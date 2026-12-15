@@ -61,6 +61,24 @@ import type { ExecutionContext, LineEnv, LineSnapshot, ScheduledEvent } from './
 const LINE_API = 'https://api.line.me';
 const MAX_REPLY_ATTEMPTS = 3;
 
+const CORS_HEADERS: Record<string, string> = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+  'Access-Control-Allow-Headers': 'Authorization, Content-Type',
+  'Access-Control-Max-Age': '86400',
+};
+
+// 瀏覽器（糯米 App 設定頁）會直接 fetch 這台 Worker（/line-status、
+// /line-snapshot、/line-sync），跨域必須回 CORS 頭，否則瀏覽器擋掉
+// 回應（Load failed）。OPTIONS 預檢直接回 204；其餘回應都補上 CORS 頭。
+const withCors = (response: Response): Response => {
+  const headers = new Headers(response.headers);
+  for (const [key, value] of Object.entries(CORS_HEADERS)) {
+    headers.set(key, value);
+  }
+  return new Response(response.body, { status: response.status, headers });
+};
+
 const json = (data: unknown, status = 200): Response =>
   new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json' } });
 
@@ -439,30 +457,34 @@ const handleCron = async (env: LineEnv): Promise<void> => {
 export default {
   async fetch(request: Request, env: LineEnv, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
+    // 瀏覽器預檢：先回 204＋CORS 頭，不進路由。
+    if (request.method === 'OPTIONS') {
+      return new Response(null, { status: 204, headers: CORS_HEADERS });
+    }
     try {
       await ensureSchema(env.DB);
       // Threads 路由（/threads-*）：非 Threads 路徑回 null，交給 LINE 的路由繼續處理。
       const threadsRes = await handleThreadsRequest(request, env);
-      if (threadsRes) return threadsRes;
+      if (threadsRes) return withCors(threadsRes);
       if (url.pathname === '/line-webhook' && request.method === 'POST') {
-        return await handleWebhook(request, env, ctx);
+        return withCors(await handleWebhook(request, env, ctx));
       }
       if (url.pathname === '/line-snapshot' && request.method === 'POST') {
-        return await handleSnapshot(request, env);
+        return withCors(await handleSnapshot(request, env));
       }
       if (url.pathname === '/line-sync' && request.method === 'GET') {
-        return await handleSync(request, env);
+        return withCors(await handleSync(request, env));
       }
       if (url.pathname === '/line-status' && request.method === 'GET') {
-        return await handleStatus(request, env);
+        return withCors(await handleStatus(request, env));
       }
       if (url.pathname === '/line-admin' && request.method === 'POST') {
-        return await handleAdmin(request, env);
+        return withCors(await handleAdmin(request, env));
       }
-      return json({ error: 'not found' }, 404);
+      return withCors(json({ error: 'not found' }, 404));
     } catch (error) {
       console.error('[sullyos-line] fetch 例外:', error);
-      return json({ error: 'internal error' }, 500);
+      return withCors(json({ error: 'internal error' }, 500));
     }
   },
 
