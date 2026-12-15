@@ -90,7 +90,9 @@ export async function callJuziChat(
 ): Promise<LlmCallResult> {
   const apiKey = env.JUZI_API_KEY;
   if (!apiKey) throw new LlmError('auth', 'JUZI_API_KEY 未設定');
-  const baseUrl = (env.JUZI_BASE_URL || 'https://juziqishui.org/v1beta').replace(/\/+$/, '');
+  // OpenAI 相容端點在 /v1（/v1beta 是 Gemini 原生 API，沒有 /chat/completions，
+  // 會 404）。2026-12-15 實測：/v1beta/chat/completions → 404，/v1/chat/completions → 401（端點存在）。
+  const baseUrl = (env.JUZI_BASE_URL || 'https://juziqishui.org/v1').replace(/\/+$/, '');
   const delays = options?.retryDelays ?? [5000, 20000];
   let lastError: LlmError | null = null;
   for (let attempt = 0; attempt <= delays.length; attempt += 1) {
