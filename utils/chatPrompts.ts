@@ -22,6 +22,7 @@ import { formatTransferRecord } from './transferFormat';
 import { computeCurrentListening, getCurrentSlot } from './charMusicSchedule';
 import { getCharLyricSnippet } from './charLyricCache';
 import { MusicCfg, loadMusicCfgStandalone, loadMusicPlaybackSnapshot, canAddSongToCharPlaylist } from '../context/MusicContext';
+import { loadLastMusicSearch } from './musicTools';
 import { packageHas } from './iosPackage';
 import { RealtimeContextManager, NotionManager, FeishuManager, defaultRealtimeConfig } from './realtimeContext';
 import { getBackgroundUserLocationContext, getUserLocationContext } from './userLocation';
@@ -634,6 +635,7 @@ ${groupLogStr}\n`;
                 }
             } catch { /* 静默失败，不影响主 prompt */ }
 
+            const lastSearch = loadLastMusicSearch();
             const musicBlock = ContextBuilder.buildMusicAtmosphere(
                 char,
                 userProfile.name,
@@ -641,11 +643,19 @@ ${groupLogStr}\n`;
                 charListening,
                 isListeningTogether,
                 recentTrackSwitch,
+                lastSearch
+                    ? { query: lastSearch.query, items: lastSearch.items.map(it => ({ title: it.title, artist: it.channelTitle })) }
+                    : null,
             );
             if (musicBlock) {
                 volatileState += `\n${musicBlock}\n`;
                 if (canCharSeeUserListening(char, userListeningContext, isListeningTogether) && promptOptions?.appRules === undefined) {
-                    const guide = ContextBuilder.buildMusicActionGuide(isListeningTogether, canAddSongToCharPlaylist(loadMusicPlaybackSnapshot()?.current));
+                    const snapshot = loadMusicPlaybackSnapshot();
+                    const guide = ContextBuilder.buildMusicActionGuide(
+                        isListeningTogether,
+                        canAddSongToCharPlaylist(snapshot?.current),
+                        { isYouTube: snapshot?.current?.source === 'youtube' },
+                    );
                     if (guide) volatileState += `\n${guide}\n`;
                 }
             }

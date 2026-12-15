@@ -16,6 +16,13 @@ import { trackDiaryEvent } from './analytics';
 import { notifyTimeContractChanged } from './timeContract';
 import { createLocalId } from './localId';
 import { wallClockToTimestamp } from './timezone';
+import {
+    executeMusicToolCommand,
+    extractMusicToolBlocks,
+    parseMusicToolCommand,
+    recordMusicToolEvent,
+    type MusicToolRuntime,
+} from './musicTools';
 import { CollaborationStore } from '../features/collaboration/store';
 import {
     collaborationFileMessageMetadata,
@@ -31,6 +38,9 @@ export interface MusicActionSnapshot {
     albumPic: string;
     duration: number;
     fee: number;
+    /** 音源（YouTube 的歌不能收进角色歌单） */
+    source?: 'netease' | 'youtube';
+    videoId?: string;
 }
 
 /**
@@ -62,6 +72,26 @@ export interface MusicActionHooks {
         song: CharPlaylistSong,
         target?: AddSongTarget,
     ) => Promise<CharPlaylistAddResult | null>;
+    /** 当前曲目的统一模型（YouTube / 网易云通用，给音乐工具读元数据用） */
+    getCurrentTrack?: () => {
+        id: string;
+        source: 'netease' | 'youtube';
+        title: string;
+        artist: string;
+        coverUrl?: string;
+        duration?: number;
+        videoId?: string;
+    } | null;
+    /** 当前一起听的会话（没有时 null） */
+    getListeningSession?: () => any | null;
+    /** 搜 YouTube（只在提交时调；Key 在设置里填了就直调，不过 Worker） */
+    searchYoutube?: (query: string) => Promise<any[]>;
+    /** 把一首 YouTube 曲目排进队列；autoplay=true 时立即播放 */
+    queueYoutubeTrack?: (track: any, opts?: { autoplay?: boolean }) => Promise<boolean>;
+    /** 暂停当前播放（YouTube / 网易云都走这里） */
+    pausePlayback?: () => void;
+    /** 结束这次一起听（清掉伙伴名单 + 会话） */
+    endListeningSession?: () => void;
 }
 
 export type CharPlaylistAddResult = { playlistTitle: string; created: boolean } | { refused: 'local-file' };
@@ -394,7 +424,12 @@ export const ChatParser = {
                 if (wantsJoin) {
                     musicHooks.joinListeningTogether(charId);
                 }
-                if (wantsAdd) {
+                // YouTube 的歌没有网易云歌曲 id，收不进角色歌单（同本地导入文件）
+                let refusedYoutube = false;
+                if (wantsAdd && snap.source === 'youtube') {
+                    refusedYoutube = true;
+                }
+                if (wantsAdd && !refusedYoutube) {
                     try {
                         const playlistSong: CharPlaylistSong = {
                             id: snap.songId,
@@ -448,6 +483,7 @@ export const ChatParser = {
                     );
                 }
                 if (refusedLocalFile) addToast(`${charName} 想收进歌单，但本地导入的歌不能加入角色歌单`, 'info');
+                if (refusedYoutube) addToast(`${charName} 想收进歌单，但 YouTube 的歌不能加入角色歌单`, 'info');
             } else {
                 // 两头都空：推送里没冻歌（比如那一刻角色的日程不在听歌的时段，或者是本地
                 // 聊天路径），用户此刻也没在放歌。剩下的选择只有跳过 —— 但静默跳过的结果是
@@ -464,6 +500,71 @@ export const ChatParser = {
         } else if (musicMatch) {
             // 没有 hooks（无音乐上下文）— 静默丢弃
             content = content.replace(MUSIC_TAG_GLOBAL_RE, '').trim();
+        }
+
+        // MUSIC_TOOL — 角色输出的结构化音乐工具命令（```music-tool JSON ```）。
+        // 每轮最多认第一个块；校验不过就整条丢弃、不执行、不留痕；执行失败
+        // 也不谎报成功（toast 提示 + 记 log）。角色只能读到元数据，听不到声音。
+        if (content.includes('```music-tool')) {
+            const { cleaned, raws } = extractMusicToolBlocks(content);
+            content = cleaned;
+            if (raws.length > 0) {
+                const raw = raws[0] as Record<string, unknown> | null;
+                if (raw && (raw as any).__parseError) {
+                    console.warn('[MusicTool] music-tool 代码块 JSON 写坏了，已丢弃');
+                } else {
+                    const parsed = parseMusicToolCommand(raw);
+                    if (!parsed.ok) {
+                        console.warn('[MusicTool] 音乐工具命令校验失败，已丢弃:', parsed.error);
+                    } else if (!musicHooks) {
+                        console.warn('[MusicTool] 没有音乐上下文，音乐工具命令已丢弃');
+                    } else {
+                        recordMusicToolEvent(parsed.command.tool, 'requested');
+                        // music_invite_listening 的 charId 可省：这里填入当前聊天的角色 id
+                        const command = parsed.command.tool === 'music_invite_listening' && !parsed.command.charId
+                            ? { ...parsed.command, charId }
+                            : parsed.command;
+                        const runtime: MusicToolRuntime = {
+                            getCurrentTrack: () => {
+                                if (musicHooks.getCurrentTrack) return musicHooks.getCurrentTrack();
+                                const snap = musicHooks.getListeningSnapshot();
+                                return snap ? {
+                                    id: String(snap.songId),
+                                    source: snap.source ?? 'netease',
+                                    title: snap.name,
+                                    artist: snap.artists,
+                                    coverUrl: snap.albumPic || undefined,
+                                    duration: snap.duration || undefined,
+                                    videoId: snap.videoId,
+                                } : null;
+                            },
+                            getListeningSession: () => musicHooks.getListeningSession?.() ?? null,
+                            searchYouTube: async (query) => {
+                                if (!musicHooks.searchYoutube) throw new Error('音乐上下文不可用（缺 searchYoutube）');
+                                return musicHooks.searchYoutube(query);
+                            },
+                            queueTrack: async (track, opts) => {
+                                if (!musicHooks.queueYoutubeTrack) throw new Error('音乐上下文不可用（缺 queueYoutubeTrack）');
+                                return musicHooks.queueYoutubeTrack(track, opts);
+                            },
+                            inviteListening: (charId) => musicHooks.joinListeningTogether(charId),
+                            pausePlayback: () => {
+                                if (!musicHooks.pausePlayback) throw new Error('音乐上下文不可用（缺 pausePlayback）');
+                                musicHooks.pausePlayback();
+                            },
+                            endListeningSession: () => {
+                                if (!musicHooks.endListeningSession) throw new Error('音乐上下文不可用（缺 endListeningSession）');
+                                musicHooks.endListeningSession();
+                            },
+                            notify: addToast,
+                        };
+                        const result = await replyStep(async () => executeMusicToolCommand(command, runtime));
+                        if (result?.status === 'failed') {
+                            addToast(`音乐工具失败：${result.detail || command.tool}`, 'error');
+                        }
+                    }
+                }
+            }
         }
 
         // NEWS_CARD — char 主动把某条热点当作新闻卡片分享（来源 + 标题）

@@ -17,8 +17,9 @@
 | 接收方 | 归属 | 用途 | 触发 | 带了什么 | 是否留存 | iOS 包 |
 |---|---|---|---|---|---|---|
 | `receipts.friedsully.com` | 官方 | 翻阅公开署名、认领 11 月投喂小票 | 打开或翻页仅送页码；提交查询时发送线索 | 实付金额、付款分钟与账单时区，或原始留言前两个字搭配实付金额、完整留言署名中的一项 | 月度索引保存在 Worker Secrets；查询不写库 | 不带 |
-| `proxy.friedsully.com` | 官方 | 语音、搜索、Notion、飞书、WebDAV、微博、小红书、网易云、链接展开、作曲、点单、一键部署 | 用户开启对应功能 | 用户的各类凭据、文本、录音、备份文件、Cookie | 不落库；有边缘缓存；日志不带目标地址 | 保留；微博、小红书、网易云三路不带 |
+| `proxy.friedsully.com` | 官方 | 语音、搜索、Notion、飞书、WebDAV、微博、小红书、网易云、YouTube 搜索（没填 Key 时才走）、链接展开、作曲、点单、一键部署 | 用户开启对应功能 | 用户的各类凭据、文本、录音、备份文件、Cookie | 不落库；有边缘缓存；日志不带目标地址 | 保留；微博、小红书、网易云三路不带 |
 | 网易云上游（Vercel 上的 api-enhanced 实例） | 官方 | 网易云接口 | 打开音乐 App | Cookie、搜索词、手机号和验证码，都在 POST 表单正文里，请求地址只带 `timestamp` | 不落库；每个成功的请求把地址写进 Vercel 运行日志，地址里没有用户数据；上游自带缓存被请求头关掉 | 不带 |
+| YouTube Data API（`www.googleapis.com`） | 第三方 | YouTube 搜歌 | 音乐 App 切到 YouTube 搜歌时 | 搜索词、用户自己的 YouTube API Key（Key 在设置里填了就由浏览器直调；没填时才走主代理 `/youtube/search`，见下） | 服务商侧；免费额度请求内容可能被服务商用于改进产品 | 保留 |
 | `beauty.friedsully.com` | 官方 | 美化投稿、凭码领取、读者 Repo | 用户点 | 作者码和密码、作品、署名、联系说明、留言、设备 id 哈希、IP 哈希 | D1 与 R2；作品元数据不删 | 不带投稿；凭码领取、读者 Repo 保留 |
 | `beauty-library.friedsully.com` | 官方 | 公开装扮库 | 打开装扮库 | 不带用户数据 | 静态文件 | 保留 |
 | `bifang.friedsully.com` | 官方 | 彼方漂流信、诗集 | 用户点；进彼方时自动查回信 | 本机设备 id、笔名、信件正文、IP 哈希 | D1，无期限 | 不带 |
@@ -70,6 +71,7 @@
 | `/feishu/*` | 开启飞书后 | 请求体里有用户的 app_id 和 app_secret，加上表格记录 | 飞书开放平台 | 无 |
 | `/mcp/mcd`、`/mcp/luckin` | 开启麦当劳、瑞幸点单后 | 用户的 MCP token、点单请求 | 两家品牌的官方 MCP 服务器 | 无 |
 | `/netease/*` | 用户在音乐 App 搜歌、播放、登录 | 请求头里的网易云登录 Cookie、搜索词、歌曲 id；验证码登录时的手机号和验证码 | 网易云上游，见下一节 | 边缘缓存，见下 |
+| `/youtube/search` | 音乐 App 搜 YouTube、且设置里没填 Key 时（填了 Key 就直调，不过这里） | 搜索词；Key 来自 Worker Secret `YOUTUBE_API_KEY` 或请求头 `X-YouTube-Key` | YouTube Data API v3，见「YouTube 搜歌」一节 | 搜索结果边缘缓存 300 秒，缓存键只有查询词、不含 Key |
 | `/weibo`、`/weibo-image` | 用户扫码绑定微博后 | 每次请求的 body 里带整个微博 Cookie 和 UID | 微博，只读 | 无 |
 | `/api/*` | 开启小红书后（默认地址就是这里） | 请求头里的小红书 Cookie、搜索词、评论、发帖内容和图片地址 | 小红书各接口；评论不全时把笔记 id 发给 rnote.dev | 评论边缘缓存 300 秒 |
 | `/expand-url`、`/fetch-webpage` | 聊天里发出带链接的消息（默认开，首次询问） | 用户分享的链接 | 链接本身；`/fetch-webpage` 先把完整链接发给 `r.jina.ai` | 无 |
@@ -96,6 +98,12 @@
 上游请求失败时，`api-enhanced` 会把网易云的返回（状态码、返回正文和网易云下发的 Cookie）打进日志，这是网易云的响应，不是用户发出的凭据。
 
 `api-enhanced` 自带 apicache，对 POST 也缓存 2 分钟，缓存键是主机名、请求地址和 Cookie 请求头，不含正文。凭据挪进正文后，地址相同的两个请求会被当成同一个；Worker 转发时带 `x-apicache-bypass: 1`，让上游完全跳过这层缓存，不会出现一个用户拿到另一个用户的登录结果、歌单或播放直链。Worker 自己的边缘缓存另外按账号分桶。
+
+### YouTube 搜歌
+
+主路径是浏览器直调：用户在音乐 App 设置里粘贴自己的 YouTube Data API v3 Key（BYOK，和橘子汽水 Key 同一个做法，每个部署的人贴自己的 Key），搜歌时浏览器直接请求 `www.googleapis.com/youtube/v3/search`（参数 `part=snippet`、`type=video`、`videoEmbeddable=true`、`videoSyndicated=true`、`maxResults=15`，只返回可嵌入播放的视频），再打一次 `/videos?part=contentDetails` 补时长。请求里只有搜索词和用户自己的 Key；Key 放请求参数是这套 API 的标准做法，建 Key 时应在 Google Cloud Console 里限制为「仅 YouTube Data API v3」+ HTTP 来源限制。Key 只存在本机设置里，备份时按 `utils/backupSecrets.ts` 去掉，不进 VITE_ 环境变量（构建产物会把环境变量打进前端 JS，人人可见）。
+
+可选路径是主代理 `/youtube/search`（`worker/index.js`，YouTube 搜索代理一节）：只有设置里没填 Key 的部署才走这里。Key 的来源按顺序是 Worker Secret `YOUTUBE_API_KEY` → 请求头 `X-YouTube-Key`；Key 只放在发往 `googleapis.com` 的请求参数里，不进缓存键、日志或返回体。搜索结果是公开数据，边缘缓存 300 秒、不按用户分桶。播放不经过任何代理：点播后浏览器里的 IFrame Player 直接连 YouTube 播放，播放器必须保持可见（平台规定，见 `docs/youtube-music.md`）。客户端调用处在 `utils/youtubeMusic.ts`（`searchYouTube`）、`context/MusicContext.tsx`。
 
 ### 美化分享 `beauty.friedsully.com`
 
