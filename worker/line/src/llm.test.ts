@@ -1,0 +1,86 @@
+// worker/line/src/llm.test.ts
+// 對話請求體（buildDialogueRequestBase 同款取值）與輸出標籤過濾。
+import { describe, expect, it } from 'vitest';
+import { buildDialogueRequestBody, callJuziChat, LlmError, stripModelControlTags } from './llm';
+
+describe('buildDialogueRequestBody', () => {
+  it('取快照 dialogueApi 的 model / temperature / maxTokens，stream 固定 false', () => {
+    const body = buildDialogueRequestBody(
+      { baseUrl: 'https://juziqishui.org/v1beta', model: '[薄荷奶绿] gemini-3.1-pro-preview', temperature: 0.9, maxTokens: 4000 },
+      false,
+      [{ role: 'system', content: 'hi' }],
+    );
+    expect(body.model).toBe('[薄荷奶绿] gemini-3.1-pro-preview');
+    expect(body.temperature).toBe(0.9);
+    expect(body.max_tokens).toBe(4000);
+    expect(body.stream).toBe(false);
+    expect(body.messages).toEqual([{ role: 'system', content: 'hi' }]);
+  });
+
+  it('缺省值：temperature 0.85、maxTokens 8000、model 留空', () => {
+    const body = buildDialogueRequestBody(undefined, false, []);
+    expect(body.temperature).toBe(0.85);
+    expect(body.max_tokens).toBe(8000);
+    expect(body.model).toBe('');
+  });
+
+  it('gemini 不帶思考參數；claude 系＋開思考才帶', () => {
+    const gemini = buildDialogueRequestBody({ model: 'gemini-3.1-pro-preview' }, true, []);
+    expect(gemini.extraBody).toBeUndefined();
+    expect(gemini.temperature).toBe(0.85);
+    const claude = buildDialogueRequestBody({ model: 'claude-sonnet-4-5', maxTokens: 8000 }, true, []);
+    expect(claude.model).toBe('claude-sonnet-4-5-thinking');
+    expect(claude.temperature).toBeUndefined();
+    expect((claude.extraBody as { thinking: { budget_tokens: number } }).thinking.budget_tokens).toBe(4000);
+  });
+});
+
+describe('stripModelControlTags', () => {
+  it('去掉 [[...]] 資料標籤，保留正文', () => {
+    expect(stripModelControlTags('好啊 [[RECALL]] 明天見 [[MUSIC_ACTION:join]]')).toBe('好啊  明天見');
+    expect(stripModelControlTags('沒標籤的正文')).toBe('沒標籤的正文');
+    expect(stripModelControlTags('[[SEARCH:xxx]]只有標籤')).toBe('只有標籤');
+  });
+});
+
+describe('callJuziChat 重試', () => {
+  const body = buildDialogueRequestBody({ model: 'gemini-3.1-pro-preview' }, false, [{ role: 'user', content: '嗨' }]);
+  const env = { JUZI_API_KEY: 'k' };
+
+  it('500 兩次後成功：重試 2 次拿到回覆', async () => {
+    let n = 0;
+    const fetchFn = (async () => {
+      n += 1;
+      if (n <= 2) return new Response('err', { status: 500 });
+      return Response.json({ choices: [{ message: { content: '回來了' } }] });
+    }) as typeof fetch;
+    const result = await callJuziChat(env, body, fetchFn, { retryDelays: [0, 0] });
+    expect(result.text).toBe('回來了');
+    expect(result.attempts).toBe(3);
+  });
+
+  it('500 三次：拋 server，不回罐頭訊息', async () => {
+    const fetchFn = (async () => new Response('err', { status: 500 })) as typeof fetch;
+    await expect(callJuziChat(env, body, fetchFn, { retryDelays: [0, 0] })).rejects.toMatchObject({ kind: 'server' });
+  });
+
+  it('401 不重試：只打一次', async () => {
+    let n = 0;
+    const fetchFn = (async () => {
+      n += 1;
+      return new Response('bad', { status: 401 });
+    }) as typeof fetch;
+    await expect(callJuziChat(env, body, fetchFn, { retryDelays: [0, 0] })).rejects.toBeInstanceOf(LlmError);
+    expect(n).toBe(1);
+  });
+
+  it('缺 JUZI_API_KEY 直接拋 auth，不發請求', async () => {
+    let n = 0;
+    const fetchFn = (async () => {
+      n += 1;
+      return Response.json({});
+    }) as typeof fetch;
+    await expect(callJuziChat({}, body, fetchFn, { retryDelays: [0, 0] })).rejects.toMatchObject({ kind: 'auth' });
+    expect(n).toBe(0);
+  });
+});

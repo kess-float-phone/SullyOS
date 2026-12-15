@@ -1,0 +1,168 @@
+// worker/line/src/types.ts
+// LINE Worker 用的最小結構型別：只描述快照 JSON 裡實際用到的欄位，
+// 與前端 types.ts 的 CharacterProfile / UserProfile / MountedWorldbook 對照，
+// 不 import 前端型別（Worker bundle 不碰瀏覽器模組）。
+
+export type WorldbookPosition = 0 | 1 | 2 | 3 | 4 | 5 | 6;
+export type WorldbookDepthRole = 0 | 1 | 2;
+export type WorldbookSelectiveLogic = 0 | 1 | 2 | 3;
+
+export interface LineWorldbook {
+  id: string;
+  title?: string;
+  content?: string;
+  category?: string;
+  key?: string[];
+  keysecondary?: string[];
+  constant?: boolean;
+  selective?: boolean;
+  selectiveLogic?: WorldbookSelectiveLogic;
+  order?: number;
+  position?: WorldbookPosition;
+  disable?: boolean;
+  group?: string;
+  bookDisabled?: boolean;
+  probability?: number;
+  useProbability?: boolean;
+  depth?: number;
+  role?: WorldbookDepthRole;
+  scanDepth?: number | null;
+  caseSensitive?: boolean | null;
+  matchWholeWords?: boolean | null;
+  sourceUid?: number;
+  scenes?: string[];
+}
+
+export interface LineCharacter {
+  id: string;
+  name: string;
+  description?: string;
+  systemPrompt?: string;
+  worldview?: string;
+  mountedWorldbooks?: LineWorldbook[];
+  refinedMemories?: Record<string, string>;
+  memories?: Array<{ date: string; summary: string; mood?: string }>;
+  activeMemoryMonths?: string[];
+  impression?: unknown;
+  selfInsights?: string[];
+  buffInjection?: string;
+  emotionConfig?: { enabled?: boolean };
+  memoryPalaceEnabled?: boolean;
+  memoryPalaceInjection?: string;
+  roomPlatesInjection?: string;
+  scheduleFeatureEnabled?: boolean;
+  scheduleStyle?: string;
+  timeAwarenessEnabled?: boolean;
+  customTimezoneEnabled?: boolean;
+  customTimezone?: string;
+  userPersona?: { name?: string; appearance?: string; supplement?: string };
+  homeDefinition?: { kind: string; notes: string };
+  home3D?: unknown;
+  showThinkingChain?: boolean;
+  // 快照裡帶的是解析後的對話 API（baseUrl / model / temperature / maxTokens），
+  // 不含 apiKey——Worker 調模型用自己的 JUZI_API_KEY Secret。
+  dialogueApi?: {
+    baseUrl?: string;
+    model?: string;
+    temperature?: number;
+    maxTokens?: number;
+  };
+}
+
+export interface LineUser {
+  name: string;
+  bio?: string;
+}
+
+export interface LineHistoryMessage {
+  role: 'user' | 'assistant' | 'system';
+  content: string;
+  timestamp?: number;
+}
+
+/**
+ * 快照（瀏覽器上傳到 /line-snapshot 的那份）。
+ * 凡是 Worker 自己算不出來的，一律由快照預先帶好、Worker 原樣拼入，
+ * 絕不在 Worker 裡讀 DB / localStorage / 定位：
+ * - scheduleText：瀏覽器用 ContextBuilder.buildCurrentScheduleContext 算好的日程注入文字
+ * - anniversaryHint：瀏覽器用 ContextBuilder.todayAnniversaryHint 算好的今日紀念日文字
+ * - innerState：瀏覽器 localStorage 的 getLastInnerState
+ * - holidayReminder：瀏覽器 getCachedUserHolidayReminder 的結果文字
+ * - locationContext：瀏覽器 getUserLocationContext 的結果文字（未授權為空字串）
+ * - deviceTimeZone：瀏覽器 Intl.DateTimeFormat().resolvedOptions().timeZone
+ * - memoryPalaceInjection / recallSummary：瀏覽器算好的召回文字（Worker 不做向量檢索）
+ * - lastInteractionTs：最近一則對話的時間戳（距離上次聯繫的提示用）
+ */
+export interface LineSnapshot {
+  version: 1;
+  characterId: string;
+  snapshotVersion: number;
+  uploadedAt: number;
+  char: LineCharacter;
+  user: LineUser;
+  recentMessages: LineHistoryMessage[];
+  dialogueApi?: {
+    baseUrl?: string;
+    model?: string;
+    temperature?: number;
+    maxTokens?: number;
+  };
+  thinkingActive?: boolean;
+  scheduleText?: string;
+  anniversaryHint?: string;
+  innerState?: string;
+  holidayReminder?: string;
+  locationContext?: string;
+  deviceTimeZone?: string;
+  memoryPalaceInjection?: string;
+  recallSummary?: string;
+  lastInteractionTs?: number;
+}
+
+export interface LineOutboxRow {
+  id: number;
+  character_id: string;
+  role: 'user' | 'assistant';
+  content: string;
+  source: string;
+  line_event_id: string | null;
+  line_user_id: string | null;
+  created_at: number;
+  synced: number;
+}
+
+// 最小 Cloudflare 類型（沿用 worker/post-office 與 worker/amsg 的做法：
+// 不依賴 @cloudflare/workers-types，只寫用到的幾個方法）。
+export interface D1PreparedStatement {
+  bind(...params: unknown[]): {
+    run(): Promise<{ success: boolean; meta?: { changes?: number } }>;
+    all<T = unknown>(): Promise<{ results: T[] }>;
+    first<T = unknown>(column?: string): Promise<T | null>;
+  };
+}
+export interface D1Database {
+  prepare(sql: string): D1PreparedStatement;
+  exec(sql: string): Promise<unknown>;
+  batch?(statements: D1PreparedStatement[]): Promise<unknown[]>;
+}
+export interface ExecutionContext {
+  waitUntil(promise: Promise<unknown>): void;
+  passThroughOnException(): void;
+}
+export interface ScheduledEvent {
+  scheduledTime: number;
+  cron: string;
+}
+
+export interface LineEnv {
+  DB: D1Database;
+  LINE_CHANNEL_SECRET?: string;
+  LINE_CHANNEL_ACCESS_TOKEN?: string;
+  LINE_WORKER_TOKEN?: string;
+  LINE_OWNER_USER_ID?: string;
+  JUZI_API_KEY?: string;
+  /** 可選：語音／影片轉文字的 HTTP 端點（POST { audioBase64, mimeType } → { text }）。未設時降級為佔位描述。 */
+  LINE_ASR_URL?: string;
+  /** 可選：覆寫橘子汽水端點（預設 https://juziqishui.org/v1beta）。 */
+  JUZI_BASE_URL?: string;
+}

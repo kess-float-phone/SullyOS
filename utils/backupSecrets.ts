@@ -48,6 +48,9 @@ export const LOCAL_SECRET_KEYS: Readonly<Record<string, SecretRule>> = {
     // 主动消息 2.0 待上传的凭据（含 API 密钥）和凭据指纹，跟着密钥一起去掉。
     amsg2_pending_llm_creds: 'whole',
     amsg2_llm_cred_fingerprints: 'whole',
+    // LINE 接入：Worker 地址＋ LINE_WORKER_TOKEN，整份去掉，恢复时本机那份保留。
+    // LINE_CHANNEL_SECRET / LINE_CHANNEL_ACCESS_TOKEN / JUZI_API_KEY 只在 Worker Secret，不进 App。
+    sully_line_channel_v1: 'whole',
 };
 
 /** 按名字规律共用的键（与 userSpaces.ts 的 isSharedSpaceKey 同一套规律）。 */
