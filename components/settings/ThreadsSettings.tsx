@@ -1,0 +1,260 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import {
+    fetchThreadsStatus,
+    fetchThreadsAuthorizeUrl,
+    pullThreadsNow,
+    publishThreadsPost,
+    syncThreadsFromWorker,
+    getLocalThreadsPosts,
+} from '../../utils/threadsSync';
+import { THREADS_MAX_CHARS } from '../../worker/line/src/threads';
+
+/**
+ * Threads 設定頁（獨立元件，不改 apps/Settings.tsx；掛載位置與 props
+ * 由合併時的協調員決定）。
+ *
+ * Worker 位址與前端口令由 LINE 接入設定擁有，這裡只收 props、不自己存。
+ * 密鑰（THREADS_APP_ID／APP_SECRET／兩個 user token）只放 Cloudflare
+ * Worker Secret，絕不寫進程式碼、檔案或 App 設定頁。
+ */
+export interface ThreadsSettingsProps {
+    /** sullyos-line Worker 位址（例如 https://sullyos-line.xxx.workers.dev）。 */
+    workerUrl: string;
+    /** 前端口令（LINE_WORKER_TOKEN，與 LINE 共用）。 */
+    workerToken: string;
+}
+
+type TokenState = 'valid' | 'expiring_soon' | 'expired' | 'missing' | 'unknown';
+
+interface StatusView {
+    enabled: boolean;
+    tokens: {
+        her: { configured: boolean; status: TokenState; expiresAt: number | null };
+        him: { configured: boolean; status: TokenState; expiresAt: number | null };
+    };
+    lastPullAt: number;
+    lastPullError: string | null;
+    lastPublishAt: number;
+    herUsername: string | null;
+}
+
+const TOKEN_LABEL: Record<TokenState, string> = {
+    valid: '已授權',
+    expiring_soon: '快到期，會自動刷新',
+    expired: '已失效，請重新授權',
+    missing: '尚未授權',
+    unknown: '狀態不明',
+};
+
+function formatTime(ts: number): string {
+    if (!ts) return '還沒有';
+    return new Date(ts).toLocaleString('zh-TW', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+}
+
+export function ThreadsSettings({ workerUrl, workerToken }: ThreadsSettingsProps) {
+    const [status, setStatus] = useState<StatusView | null>(null);
+    const [loading, setLoading] = useState(false);
+    const [notice, setNotice] = useState<string | null>(null);
+    const [localCount, setLocalCount] = useState(0);
+    const [draft, setDraft] = useState('');
+    const [publishing, setPublishing] = useState(false);
+    const [lastPublished, setLastPublished] = useState<string | null>(null);
+
+    const configured = Boolean(workerUrl.trim() && workerToken.trim());
+
+    const refresh = useCallback(async () => {
+        if (!configured) return;
+        setLoading(true);
+        try {
+            const s = await fetchThreadsStatus(workerUrl, workerToken);
+            setStatus(s as StatusView);
+            const posts = await getLocalThreadsPosts();
+            setLocalCount(posts.length);
+            setNotice(null);
+        } catch (e) {
+            setNotice(e instanceof Error ? e.message : '讀取狀態失敗');
+        } finally {
+            setLoading(false);
+        }
+    }, [workerUrl, workerToken, configured]);
+
+    useEffect(() => { refresh(); }, [refresh]);
+
+    const authorize = async (account: 'her' | 'him') => {
+        try {
+            const { authorizeUrl } = await fetchThreadsAuthorizeUrl(workerUrl, workerToken, account);
+            window.open(authorizeUrl, '_blank', 'noopener');
+            setNotice('授權頁已開啟：完成授權後回來按「重新整理」');
+        } catch (e) {
+            setNotice(e instanceof Error ? e.message : '開啟授權頁失敗');
+        }
+    };
+
+    const pullNow = async () => {
+        setLoading(true);
+        try {
+            const r = await pullThreadsNow(workerUrl, workerToken);
+            setNotice(r.inserted > 0 ? `同步到 ${r.inserted} 則新貼文` : '沒有新貼文');
+            await refresh();
+        } catch (e) {
+            setNotice(e instanceof Error ? e.message : '同步失敗');
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const syncOnly = async () => {
+        setLoading(true);
+        try {
+            const r = await syncThreadsFromWorker(workerUrl, workerToken);
+            setNotice(r.fetched > 0 ? `同步到 ${r.fetched} 則貼文` : '沒有新貼文');
+            await refresh();
+        } catch (e) {
+            setNotice(e instanceof Error ? e.message : '同步失敗');
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const publish = async () => {
+        const text = draft.trim();
+        if (!text) return;
+        setPublishing(true);
+        try {
+            const r = await publishThreadsPost(workerUrl, workerToken, text);
+            setLastPublished(r.permalinks[0] ?? null);
+            setDraft('');
+            setNotice(r.publishedIds.length > 1
+                ? `已發佈 ${r.publishedIds.length} 則串文`
+                : '已發佈');
+            await refresh();
+        } catch (e) {
+            setNotice(e instanceof Error ? e.message : '發佈失敗');
+        } finally {
+            setPublishing(false);
+        }
+    };
+
+    const charCount = [...draft].length;
+    const overLimit = charCount > THREADS_MAX_CHARS;
+
+    return (
+        <div className="flex flex-col gap-4 p-4">
+            <div>
+                <h2 className="text-lg font-semibold">Threads</h2>
+                <p className="text-sm opacity-70">他用自己的帳號發文、回覆；你的貼文每半小時同步一次。</p>
+            </div>
+
+            {!configured && (
+                <p className="text-sm rounded-lg bg-slate-100 text-slate-600 px-3 py-2">
+                    先在 LINE 設定裡填好伺服器位址，才能連接 Threads。
+                </p>
+            )}
+
+            {status && !status.enabled && (
+                <p className="text-sm rounded-lg bg-red-50 text-red-700 px-3 py-2">
+                    目前已停用：拉取、發文與 token 刷新都停了。從 LINE 設定重新開啟。
+                </p>
+            )}
+
+            <section className="flex flex-col gap-2">
+                <h3 className="font-medium">授權</h3>
+                <div className="flex items-center justify-between gap-2">
+                    <span className="min-w-0 truncate">你的帳號{status?.herUsername ? `（${status.herUsername}）` : ''}</span>
+                    <span className="shrink-0 flex items-center gap-2">
+                        <span className="text-sm opacity-70">{status ? TOKEN_LABEL[status.tokens.her.status] : '—'}</span>
+                        <button
+                            type="button"
+                            className="shrink-0 rounded-full bg-primary text-white text-sm px-3 py-1.5 disabled:opacity-50"
+                            disabled={!configured || loading}
+                            onClick={() => authorize('her')}
+                        >
+                            授權
+                        </button>
+                    </span>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                    <span className="min-w-0 truncate">他的帳號（caleb613_xyz）</span>
+                    <span className="shrink-0 flex items-center gap-2">
+                        <span className="text-sm opacity-70">{status ? TOKEN_LABEL[status.tokens.him.status] : '—'}</span>
+                        <button
+                            type="button"
+                            className="shrink-0 rounded-full bg-primary text-white text-sm px-3 py-1.5 disabled:opacity-50"
+                            disabled={!configured || loading}
+                            onClick={() => authorize('him')}
+                        >
+                            授權
+                        </button>
+                    </span>
+                </div>
+                <p className="text-xs opacity-60">授權每 60 天自動刷新一次；失效時會在這裡提醒重新授權。</p>
+            </section>
+
+            <section className="flex flex-col gap-2">
+                <h3 className="font-medium">你的貼文</h3>
+                <div className="text-sm flex flex-col gap-1 opacity-80">
+                    <span>本機已存 {localCount} 則</span>
+                    <span>上次同步：{formatTime(status?.lastPullAt ?? 0)}</span>
+                    {status?.lastPullError && <span className="text-red-600">上次同步失敗，請稍後再試</span>}
+                </div>
+                <div className="flex gap-2">
+                    <button
+                        type="button"
+                        className="rounded-full bg-slate-100 text-slate-600 text-sm px-3 py-1.5 disabled:opacity-50"
+                        disabled={!configured || loading}
+                        onClick={pullNow}
+                    >
+                        立即同步
+                    </button>
+                    <button
+                        type="button"
+                        className="rounded-full bg-slate-100 text-slate-600 text-sm px-3 py-1.5 disabled:opacity-50"
+                        disabled={!configured || loading}
+                        onClick={syncOnly}
+                    >
+                        只拉回本機
+                    </button>
+                    <button
+                        type="button"
+                        className="rounded-full bg-slate-100 text-slate-600 text-sm px-3 py-1.5 disabled:opacity-50"
+                        disabled={!configured || loading}
+                        onClick={refresh}
+                    >
+                        重新整理
+                    </button>
+                </div>
+            </section>
+
+            <section className="flex flex-col gap-2">
+                <h3 className="font-medium">發文</h3>
+                <textarea
+                    className="w-full rounded-lg border border-slate-300 bg-white text-slate-900 p-2 text-sm min-h-20"
+                    placeholder="想說的話……（公開發佈在他的 Threads 帳號上）"
+                    value={draft}
+                    onChange={(e) => setDraft(e.target.value)}
+                    disabled={!configured}
+                />
+                <div className="flex items-center justify-between gap-2">
+                    <span className={`text-xs ${overLimit ? 'text-amber-600' : 'opacity-60'}`}>
+                        {charCount}／{THREADS_MAX_CHARS} 字{overLimit ? '，會自動拆成串文' : ''}
+                    </span>
+                    <button
+                        type="button"
+                        className="rounded-full bg-primary text-white text-sm px-4 py-1.5 disabled:opacity-50"
+                        disabled={!configured || publishing || !draft.trim()}
+                        onClick={publish}
+                    >
+                        {publishing ? '發佈中…' : '發佈'}
+                    </button>
+                </div>
+                {lastPublished && (
+                    <a className="text-sm text-primary underline truncate" href={lastPublished} target="_blank" rel="noreferrer">
+                        看剛發的貼文
+                    </a>
+                )}
+            </section>
+
+            {notice && <p className="text-sm rounded-lg bg-slate-100 text-slate-600 px-3 py-2">{notice}</p>}
+        </div>
+    );
+}

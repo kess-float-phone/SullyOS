@@ -22,7 +22,7 @@ const tableFields: Partial<Record<keyof FullBackupData, string>> = {
     characters: 'characters', characterGroups: 'character_groups', messages: 'messages', groups: 'groups',
     customThemes: 'themes', savedEmojis: 'emojis', emojiCategories: 'emoji_categories', savedJournalStickers: 'journal_stickers',
     assets: 'assets', galleryImages: 'gallery', diaries: 'diaries', tasks: 'tasks', anniversaries: 'anniversaries',
-    roomTodos: 'room_todos', roomNotes: 'room_notes', socialPosts: 'social_posts', courses: 'courses', games: 'games',
+    roomTodos: 'room_todos', roomNotes: 'room_notes', socialPosts: 'social_posts', threadsPosts: 'threads_posts', courses: 'courses', games: 'games',
     worldbooks: 'worldbooks', storyTheaters: 'story_theaters', storyTheaterPresets: 'story_theater_presets', storyTheaterMasks: 'story_theater_masks',
     novels: 'novels', songs: 'songs', quizSessions: 'quizzes', guidebookSessions: 'guidebook', scheduledMessages: 'scheduled_messages',
     bankTransactions: 'bank_transactions', xhsActivities: 'xhs_activities', xhsOwnedPosts: 'xhs_owned_posts', xhsStockImages: 'xhs_stock',

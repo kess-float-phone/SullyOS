@@ -59,7 +59,7 @@ import { sanitizeRestoredCustomApps } from './customApps/restoredApps';
 import {
     CharacterProfile, ChatTheme, Message, UserProfile,
     Task, Anniversary, DiaryEntry, RoomTodo, RoomNote, DailySchedule,
-    GalleryImage, FullBackupData, GroupProfile, SocialPost, StudyCourse, GameSession, Worldbook, NovelBook, Emoji, EmojiCategory,
+    GalleryImage, FullBackupData, GroupProfile, SocialPost, ThreadsPost, StudyCourse, GameSession, Worldbook, NovelBook, Emoji, EmojiCategory,
     BankTransaction, SavingsGoal, BankFullState, DollhouseState, XhsStockImage, XhsActivityRecord, XhsOwnedPost, SongSheet, QuizSession, GuidebookSession,
     LifeSimState, HandbookEntry, Tracker, TrackerEntry, HotNewsSnapshot,
     LifeRecord, MedPlan, LifeRecordSettings, WorkoutRoutine, CharacterGroup,
@@ -97,7 +97,9 @@ const DB_NAME = spaceDatabaseName('AetherOS_Data');
 // v78：生活记录独立 App 新增 workout_routines（跟练动作本）。
 // v79：自定义 App（custom_apps 已安装的包，custom_app_data 各 App 自己的键值数据，见 docs/custom-apps.md）。
 //      有的测试库在更早的版本号上就建了这两张表，所以建表和建索引都按「不存在才建」写，不看 oldVersion。
-const DB_VERSION = 79;
+// v80：Threads 真貼文（threads_posts：她的貼文＋他發的文，與 social_posts 的哔哔本機模擬貼文分開；
+//      顯示層未定——只做拉取＋儲存，不混進哔哔、不改顯示 UI，見 docs/threads-setup.md）。
+const DB_VERSION = 80;
 
 const STORE_CHARACTERS = 'characters';
 const STORE_CHAR_GROUPS = 'character_groups'; // 角色分组定义（角色通过 groupId 指向；与群聊 groups 无关）
@@ -118,6 +120,7 @@ const STORE_ROOM_NOTES = 'room_notes';
 const STORE_GROUPS = 'groups'; 
 const STORE_JOURNAL_STICKERS = 'journal_stickers';
 const STORE_SOCIAL_POSTS = 'social_posts';
+const STORE_THREADS_POSTS = 'threads_posts'; // Threads 真貼文（她的＋他發的），見上 v80
 const STORE_COURSES = 'courses';
 const STORE_GAMES = 'games';
 const STORE_WORLDBOOKS = 'worldbooks'; 
@@ -499,6 +502,7 @@ function makeSpaceOpener(DB_NAME: string) {
       createStore(STORE_GROUPS, { keyPath: 'id' });
       createStore(STORE_JOURNAL_STICKERS, { keyPath: 'name' });
       createStore(STORE_SOCIAL_POSTS, { keyPath: 'id' });
+      createStore(STORE_THREADS_POSTS, { keyPath: 'id' });
       createStore(STORE_COURSES, { keyPath: 'id' });
       createStore(STORE_GAMES, { keyPath: 'id' }); 
       createStore(STORE_WORLDBOOKS, { keyPath: 'id' }); 
@@ -1802,6 +1806,51 @@ export const DB = {
       const db = await openDB();
       const transaction = db.transaction(STORE_SOCIAL_POSTS, 'readwrite');
       transaction.objectStore(STORE_SOCIAL_POSTS).clear();
+  },
+
+  // ─── Threads 真貼文（threads_posts；與 social_posts 的哔哔本機模擬貼文分開） ───
+  getThreadsPosts: async (): Promise<ThreadsPost[]> => {
+      const db = await openDB();
+      if (!db.objectStoreNames.contains(STORE_THREADS_POSTS)) return [];
+      return new Promise((resolve, reject) => {
+          const transaction = db.transaction(STORE_THREADS_POSTS, 'readonly');
+          const store = transaction.objectStore(STORE_THREADS_POSTS);
+          const request = store.getAll();
+          request.onsuccess = () => resolve(request.result || []);
+          request.onerror = () => reject(request.error);
+      });
+  },
+
+  saveThreadsPost: async (post: ThreadsPost): Promise<void> => {
+      const db = await openDB();
+      const transaction = db.transaction(STORE_THREADS_POSTS, 'readwrite');
+      transaction.objectStore(STORE_THREADS_POSTS).put(post);
+  },
+
+  /** 一個事務寫一批拉回的貼文（/threads-sync 同步用，id 相同直接覆蓋）。 */
+  saveThreadsPosts: async (posts: ThreadsPost[]): Promise<void> => {
+      if (posts.length === 0) return;
+      const db = await openDB();
+      return new Promise((resolve, reject) => {
+          const transaction = db.transaction(STORE_THREADS_POSTS, 'readwrite');
+          const store = transaction.objectStore(STORE_THREADS_POSTS);
+          for (const post of posts) store.put(post);
+          transaction.oncomplete = () => resolve();
+          transaction.onerror = () => reject(transaction.error);
+          transaction.onabort = () => reject(transaction.error || new Error('saveThreadsPosts aborted'));
+      });
+  },
+
+  deleteThreadsPost: async (id: string): Promise<void> => {
+      const db = await openDB();
+      const transaction = db.transaction(STORE_THREADS_POSTS, 'readwrite');
+      transaction.objectStore(STORE_THREADS_POSTS).delete(id);
+  },
+
+  clearThreadsPosts: async (): Promise<void> => {
+      const db = await openDB();
+      const transaction = db.transaction(STORE_THREADS_POSTS, 'readwrite');
+      transaction.objectStore(STORE_THREADS_POSTS).clear();
   },
 
   getEmojis: async (): Promise<Emoji[]> => {
@@ -4580,7 +4629,7 @@ export const DB = {
           });
       };
 
-      const [characters, characterGroups, messages, themes, emojis, emojiCategories, assets, galleryImages, userProfiles, diaries, tasks, anniversaries, roomTodos, roomNotes, groups, journalStickers, socialPosts, courses, games, worldbooks, storyTheaters, storyTheaterPresets, storyTheaterMasks, novels, bankTx, bankData, xhsActivities, xhsOwnedPosts, xhsStockImages, songs, quizzes, guidebookSessions, scheduledMessages, lifeSimStates, handbooks, trackers, trackerEntries, hotNewsSnapshots, vrNovels, vrAnnotations, customCreatorParts, vrMusic, vrGuestbook, vrScripts, vrStagedPlays, vrPresets, vrLetters, vrSettings, worlds, worldEpisodes, lifeRecords, medPlans, lifeRecordSettings, customApps, customAppData, workoutRoutines] = await Promise.all([
+      const [characters, characterGroups, messages, themes, emojis, emojiCategories, assets, galleryImages, userProfiles, diaries, tasks, anniversaries, roomTodos, roomNotes, groups, journalStickers, socialPosts, threadsPosts, courses, games, worldbooks, storyTheaters, storyTheaterPresets, storyTheaterMasks, novels, bankTx, bankData, xhsActivities, xhsOwnedPosts, xhsStockImages, songs, quizzes, guidebookSessions, scheduledMessages, lifeSimStates, handbooks, trackers, trackerEntries, hotNewsSnapshots, vrNovels, vrAnnotations, customCreatorParts, vrMusic, vrGuestbook, vrScripts, vrStagedPlays, vrPresets, vrLetters, vrSettings, worlds, worldEpisodes, lifeRecords, medPlans, lifeRecordSettings, customApps, customAppData, workoutRoutines] = await Promise.all([
           getAllFromStore(STORE_CHARACTERS),
           getAllFromStore(STORE_CHAR_GROUPS),
           getAllFromStore(STORE_MESSAGES),
@@ -4598,6 +4647,7 @@ export const DB = {
           getAllFromStore(STORE_GROUPS),
           getAllFromStore(STORE_JOURNAL_STICKERS),
           getAllFromStore(STORE_SOCIAL_POSTS),
+          getAllFromStore(STORE_THREADS_POSTS),
           getAllFromStore(STORE_COURSES),
           getAllFromStore(STORE_GAMES),
           getAllFromStore(STORE_WORLDBOOKS),
@@ -4648,7 +4698,7 @@ export const DB = {
       const dollhouseRecord = bankData.find((d: any) => d.id === 'dollhouse_state');
 
       return {
-          characters, characterGroups, messages, customThemes: themes, savedEmojis: emojis, emojiCategories, assets, galleryImages, userProfile, diaries, tasks, anniversaries, roomTodos, roomNotes, groups, savedJournalStickers: journalStickers, socialPosts, courses, games, worldbooks, storyTheaters, storyTheaterPresets, storyTheaterMasks, novels,
+          characters, characterGroups, messages, customThemes: themes, savedEmojis: emojis, emojiCategories, assets, galleryImages, userProfile, diaries, tasks, anniversaries, roomTodos, roomNotes, groups, savedJournalStickers: journalStickers, socialPosts, threadsPosts, courses, games, worldbooks, storyTheaters, storyTheaterPresets, storyTheaterMasks, novels,
           bankState: mainState ? { ...mainState, id: undefined } : undefined,
           bankDollhouse: dollhouseRecord?.data || undefined,
           bankTransactions: bankTx,
@@ -4725,7 +4775,7 @@ export const DB = {
           STORE_CHARACTERS, STORE_CHAR_GROUPS, STORE_MESSAGES, STORE_THEMES, STORE_EMOJIS, STORE_EMOJI_CATEGORIES,
           STORE_ASSETS, STORE_GALLERY, STORE_USER, STORE_DIARIES,
           STORE_TASKS, STORE_ANNIVERSARIES, STORE_ROOM_TODOS, STORE_ROOM_NOTES,
-          STORE_GROUPS, STORE_JOURNAL_STICKERS, STORE_SOCIAL_POSTS, STORE_COURSES, STORE_GAMES, STORE_WORLDBOOKS, STORE_STORY_THEATERS, STORE_STORY_THEATER_PRESETS, STORE_STORY_THEATER_MASKS, STORE_NOVELS, STORE_SONGS,
+          STORE_GROUPS, STORE_JOURNAL_STICKERS, STORE_SOCIAL_POSTS, STORE_THREADS_POSTS, STORE_COURSES, STORE_GAMES, STORE_WORLDBOOKS, STORE_STORY_THEATERS, STORE_STORY_THEATER_PRESETS, STORE_STORY_THEATER_MASKS, STORE_NOVELS, STORE_SONGS,
           STORE_BANK_TX, STORE_BANK_DATA,
           STORE_XHS_ACTIVITIES, STORE_XHS_OWNED_POSTS, STORE_XHS_STOCK,
           STORE_QUIZZES,
@@ -4817,6 +4867,7 @@ export const DB = {
           data.roomNotes !== undefined,
           data.groups !== undefined,
           data.socialPosts !== undefined,
+          data.threadsPosts !== undefined,
           data.courses !== undefined,
           data.games !== undefined,
           data.worldbooks !== undefined,
@@ -5228,6 +5279,10 @@ export const DB = {
           await clearAndAdd(STORE_SOCIAL_POSTS, data.socialPosts, '动态帖子', true);
           data.socialPosts = undefined as any;
       }, data.socialPosts?.length || 0);
+      await runSection('Threads 贴文', data.threadsPosts !== undefined, async () => {
+          await clearAndAdd(STORE_THREADS_POSTS, data.threadsPosts, 'Threads 贴文', true);
+          data.threadsPosts = undefined as any;
+      }, data.threadsPosts?.length || 0);
       await runSection('学习课程', data.courses !== undefined, async () => {
           await clearAndAdd(STORE_COURSES, data.courses, '学习课程', false);
           data.courses = undefined as any;
