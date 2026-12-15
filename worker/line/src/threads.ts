@@ -34,6 +34,9 @@
  */
 
 // ─── 主機名與端點（集中常數，一行可切） ──────────────────────────────────
+import type { D1Database } from './types';
+export type { D1Database };
+
 export const THREADS_API_HOST = 'graph.threads.com';
 export const THREADS_API_BASE = `https://${THREADS_API_HOST}/v1.0`;
 export const THREADS_OAUTH_AUTHORIZE_URL = 'https://www.threads.com/oauth/authorize';
@@ -63,19 +66,6 @@ export interface ThreadsEnv {
     THREADS_USER_TOKEN_HIM?: string;
     /** 前端口令（與 LINE 共用）：/threads-status、/threads-pull、/threads-sync、/threads-publish 用。 */
     LINE_WORKER_TOKEN?: string;
-}
-
-// 最小 D1 類型（避免依賴 @cloudflare/workers-types；仿 worker/post-office 寫法）
-export interface D1Database {
-    prepare(q: string): D1PreparedStatement;
-    batch(s: D1PreparedStatement[]): Promise<unknown[]>;
-    exec(q: string): Promise<unknown>;
-}
-export interface D1PreparedStatement {
-    bind(...a: unknown[]): D1PreparedStatement;
-    run(): Promise<unknown>;
-    first<T = unknown>(c?: string): Promise<T | null>;
-    all<T = unknown>(): Promise<{ results: T[] }>;
 }
 
 export type ThreadsAccount = 'her' | 'him';

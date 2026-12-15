@@ -4,7 +4,8 @@
 --   wrangler d1 create sullyos-line
 --   wrangler d1 execute sullyos-line --file schema.sql
 --
--- 五張表（計畫 §1.4；不要建 line_threads_state，那是 Threads 組的）。
+-- 八張表：LINE 五張（計畫 §1.4）＋ Threads 三張（line_threads_state、threads_posts、threads_outbox；
+-- 與 worker/line/src/threads.ts 的 THREADS_SCHEMA_SQL 是同一份定義，改了一邊就要改另一邊）。
 
 -- 訊息佇列。id 用 webhookEventId 作主鍵（缺失時用時間戳＋replyToken 合成，
 -- 與小手機相同規則）；LINE 重發同一事件時 INSERT OR IGNORE 去重。
@@ -74,3 +75,41 @@ CREATE TABLE IF NOT EXISTS line_sync_outbox (
   synced INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS idx_line_outbox_sync ON line_sync_outbox(character_id, synced, created_at);
+
+-- ── Threads（第一階段：路線 A 只讀 → 發文）──
+CREATE TABLE IF NOT EXISTS line_threads_state (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS threads_posts (
+  id TEXT PRIMARY KEY,
+  account TEXT NOT NULL,
+  username TEXT NOT NULL,
+  text TEXT NOT NULL DEFAULT '',
+  media_type TEXT,
+  media_url TEXT,
+  permalink TEXT NOT NULL DEFAULT '',
+  posted_at INTEGER NOT NULL,
+  replied INTEGER NOT NULL DEFAULT 0,
+  reply_id TEXT,
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_threads_posts_posted_at ON threads_posts (posted_at DESC);
+
+CREATE TABLE IF NOT EXISTS threads_outbox (
+  id TEXT PRIMARY KEY,
+  kind TEXT NOT NULL,
+  text TEXT NOT NULL,
+  reply_to_id TEXT,
+  status TEXT NOT NULL DEFAULT 'pending',
+  container_id TEXT,
+  published_id TEXT,
+  permalink TEXT,
+  attempts INTEGER NOT NULL DEFAULT 0,
+  error TEXT,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_threads_outbox_created ON threads_outbox (created_at DESC);

@@ -36,6 +36,11 @@ enabled = true
 #   JUZI_API_KEY               橘子汽水 API key（帳號 kess0919；Worker 端調模型，必填）
 #   LINE_OWNER_USER_ID         選填：Kess 的 LINE userId；不填則等第一位傳訊者自動鎖定
 #   LINE_ASR_URL               選填：語音／影片轉文字的 HTTP 端點；未設時降級為佔位描述
+# Threads（與 LINE 同一台 Worker、同一顆 D1；Secrets 也用 `wrangler secret put <名字>` 或面板設定）：
+#   THREADS_APP_ID             Meta App 的 App ID（建好 Meta App 後填，必填才能授權）
+#   THREADS_APP_SECRET         Meta App 的 App Secret（必填才能授權）
+#   THREADS_USER_TOKEN_HER     她的 long-lived user token 初始值（路線 A 讀她自己的貼文；刷新後的新 token 存 D1）
+#   THREADS_USER_TOKEN_HIM     他的 long-lived user token 初始值（caleb613_xyz 發文／回覆；刷新後的新 token 存 D1）
 
 [[d1_databases]]
 binding = "DB"
@@ -44,5 +49,6 @@ database_id = "REPLACE_WITH_YOUR_D1_ID"
 
 # 每 5 分鐘一跳：重試＋回收 processing 超 10 分鐘的任務，
 # 以及處理 webhook 背景處理沒跑完的待辦。
+# 同一跳也跑 Threads（runThreadsCron，內部自己節流：拉取 30 分鐘、token 效期檢查）。
 [triggers]
 crons = ["*/5 * * * *"]

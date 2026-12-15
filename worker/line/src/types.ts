@@ -165,4 +165,10 @@ export interface LineEnv {
   LINE_ASR_URL?: string;
   /** 可選：覆寫橘子汽水端點（預設 https://juziqishui.org/v1beta）。 */
   JUZI_BASE_URL?: string;
+  /** 可選：Threads App（Meta App Dashboard 建好後填進 Worker Secret；與 LINE 同一台 Worker）。 */
+  THREADS_APP_ID?: string;
+  THREADS_APP_SECRET?: string;
+  /** 可選：Threads 雙帳號 long-lived token 初始值。刷新後的新 token 存 D1（line_threads_state），Secret 只當初始值。 */
+  THREADS_USER_TOKEN_HER?: string;
+  THREADS_USER_TOKEN_HIM?: string;
 }

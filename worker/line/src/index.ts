@@ -7,7 +7,11 @@
 //   GET  /line-sync     瀏覽器拉回 LINE 對話，寫進 IndexedDB（同上）
 //   GET  /line-status   設定頁顯示：佇列待處理數、快照新舊、最近錯誤（同上）
 //   POST /line-admin    緊急停用開關、重設擁有者、白名單編輯（同上）
-//   cron 每 5 分鐘：重試＋回收 processing 超 10 分鐘的任務。
+//   /threads-*          Threads 官方 API（見 worker/line/src/threads.ts）：
+//                       狀態、OAuth 授權、拉取她的貼文、同步回瀏覽器、手動發文、刷新 token。
+//                       非 Threads 路徑時 handleThreadsRequest 回 null，交給 LINE 路由。
+//   cron 每 5 分鐘：重試＋回收 processing 超 10 分鐘的任務；
+//   同一跳也跑 Threads（拉取節流 30 分鐘、token 效期檢查），見 runThreadsCron。
 //
 // 關鍵契約（計畫 §1.4）：
 // - 驗簽用收到的原始 body（request.text()），驗完才 JSON.parse。
@@ -31,6 +35,7 @@ import {
 import { buildLineCharacterRequest, type ContextMessage } from './context';
 import { buildDialogueRequestBody, callJuziChat, LlmError } from './llm';
 import { analyseIncomingMedia, extractThreadsUrl } from './media';
+import { handleThreadsRequest, runThreadsCron } from './threads';
 import {
   claimNextPending,
   ensureSchema,
@@ -436,6 +441,9 @@ export default {
     const url = new URL(request.url);
     try {
       await ensureSchema(env.DB);
+      // Threads 路由（/threads-*）：非 Threads 路徑回 null，交給 LINE 的路由繼續處理。
+      const threadsRes = await handleThreadsRequest(request, env);
+      if (threadsRes) return threadsRes;
       if (url.pathname === '/line-webhook' && request.method === 'POST') {
         return await handleWebhook(request, env, ctx);
       }
@@ -460,5 +468,7 @@ export default {
 
   async scheduled(_event: ScheduledEvent, env: LineEnv, ctx: ExecutionContext): Promise<void> {
     ctx.waitUntil(handleCron(env));
+    // Threads 與 LINE 共用同一顆每 5 分鐘觸發；runThreadsCron 內部自己節流（拉取 30 分鐘、token 效期檢查）。
+    ctx.waitUntil(runThreadsCron(env));
   },
 };

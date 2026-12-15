@@ -8,7 +8,7 @@
 ## 先決條件
 
 - `sullyos-line` Worker 已部署，D1 `sullyos-line` 已建（表由 Worker 自動建，
-  也可以手動跑 `worker/line/schema-threads.sql`）。
+  也可以手動跑 `worker/line/schema.sql`）。
 - Cloudflare 帳號用 `xyz613@muse.ai`（與糯嘰嘰 relay 同一帳號）；
   `m***06@g***.com` 是不同帳號，絕對不要用。
 - 她的 Threads 帳號是公開的、追蹤者 100 以上（已確認，2026-12-15）。
@@ -131,7 +131,7 @@ wrangler secret put THREADS_USER_TOKEN_HIM
 | 檔案 | 內容 |
 |---|---|
 | `worker/line/src/threads.ts` | Threads API 客戶端＋路由（`handleThreadsRequest`／`runThreadsCron`） |
-| `worker/line/schema-threads.sql` | D1 表結構（與 threads.ts 內的 `THREADS_SCHEMA_SQL` 同一份定義） |
+| `worker/line/schema.sql` | D1 表結構（八張表；Threads 三張與 threads.ts 內的 `THREADS_SCHEMA_SQL` 同一份定義） |
 | `worker/line/threads.test.ts` | vitest（mocked fetch＋記憶體假 D1），19 項 |
 | `worker/line/threads-cron.md` | cron 節流、掛載接線、build manifest 補法、顯示層取捨 |
 | `components/settings/ThreadsSettings.tsx` | 設定頁元件（獨立，不改 `apps/Settings.tsx`） |

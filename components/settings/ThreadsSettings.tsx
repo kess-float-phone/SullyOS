@@ -10,8 +10,7 @@ import {
 import { THREADS_MAX_CHARS } from '../../worker/line/src/threads';
 
 /**
- * Threads 設定頁（獨立元件，不改 apps/Settings.tsx；掛載位置與 props
- * 由合併時的協調員決定）。
+ * Threads 設定頁（已掛進 apps/Settings.tsx，入口在 LINE 接入旁邊）。
  *
  * Worker 位址與前端口令由 LINE 接入設定擁有，這裡只收 props、不自己存。
  * 密鑰（THREADS_APP_ID／APP_SECRET／兩個 user token）只放 Cloudflare
@@ -25,6 +24,22 @@ export interface ThreadsSettingsProps {
 }
 
 type TokenState = 'valid' | 'expiring_soon' | 'expired' | 'missing' | 'unknown';
+
+/** 設定列表入口（與 LineSettingsEntry 同款式）。Worker 位址與口令與 LINE 共用。 */
+export function ThreadsSettingsEntry({ onOpen, configured, enabled }: {
+  onOpen: () => void;
+  configured: boolean;
+  enabled?: boolean;
+}) {
+  return <div className="amsg-settings-entry-row"><button type="button" className="amsg-settings-entry" onClick={onOpen}>
+    <span className="amsg-entry-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="M12 21a9 9 0 1 0-9-9c0 2 .8 3.9 2.1 5.3L3 21l3.7-2.1A9 9 0 0 0 12 21Z" /><path strokeLinecap="round" strokeLinejoin="round" d="M8.5 12h.01M12 12h.01M15.5 12h.01" /></svg></span>
+    <span className="min-w-0 flex-1 text-left">
+      <span className="block text-sm font-semibold text-slate-600 tracking-wider">Threads</span>
+      <span className="mt-0.5 block truncate text-xs text-slate-400">{configured ? (enabled === false ? '已停用' : '他的帳號發文、回覆；她的貼文每半小時同步') : '還沒設定 Worker（先設 LINE 接入）'}</span>
+    </span>
+    <svg className="amsg-entry-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="m9 6 6 6-6 6" /></svg>
+  </button></div>;
+}
 
 interface StatusView {
     enabled: boolean;
