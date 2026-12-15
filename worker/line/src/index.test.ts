@@ -74,7 +74,7 @@ const makeEnv = (opts: { juziOk?: boolean; juziStatus?: number } = {}): {
       if (opts.juziOk === false) return new Response('bad key', { status: 401 });
       return Response.json({ choices: [{ message: { content: '嗨，在呢。' } }] });
     }
-    if (urlStr.includes('/v2/bot/message/reply') || urlStr.includes('/v2/bot/message/push')) {
+    if (urlStr.includes('/v2/bot/message/reply') || urlStr.includes('/v2/bot/message/push') || urlStr.includes('/v2/bot/message/markAsRead')) {
       return Response.json({});
     }
     return new Response('not found', { status: 404 });
@@ -168,6 +168,19 @@ describe('sullyos-line webhook', () => {
     expect((await getStatusSummary(env.DB as unknown as SqlExecutor, 'char-1')).pending).toBe(0);
   });
 
+  it('已讀：queue 認領擁有者訊息後呼叫 markAsRead（chat.userId），非白名單不呼叫', async () => {
+    const body = webhookEvent();
+    const res = await worker.fetch(webhookRequest(body, sign(body)), env, ctx(waitUntils));
+    expect(res.status).toBe(200);
+    // webhook 只入隊，不呼叫任何 LINE API。
+    expect(calls.filter(c => c.url.includes('/v2/bot/message/'))).toHaveLength(0);
+    // queue 認領後才標示已讀。
+    await deliverQueue(env, queued);
+    const read = calls.find(c => c.url.includes('/v2/bot/message/markAsRead'));
+    expect(read).toBeDefined();
+    expect(JSON.parse(read!.body)).toEqual({ chat: { userId: 'U111' } });
+  });
+
   it('首則訊息：回 200、只入隊不寫 D1；queue 投遞後自動鎖定擁有者、生成 Reply、outbox 寫回兩則', async () => {
     const body = webhookEvent();
     const res = await worker.fetch(webhookRequest(body, sign(body)), env, ctx(waitUntils));
@@ -251,7 +264,10 @@ describe('sullyos-line webhook', () => {
     const delivery = await deliverQueue(env, queued);
     expect(delivery.acked).toHaveLength(0);
     expect(delivery.retried).toHaveLength(1);
-    expect(calls.filter(c => c.url.includes('/v2/bot/message/'))).toHaveLength(0);
+    // 模型失敗也不回罐頭訊息：唯一 LINE API 呼叫是認領後的 markAsRead（已讀），沒有 reply／push。
+    const lineCalls = calls.filter(c => c.url.includes('/v2/bot/message/'));
+    expect(lineCalls).toHaveLength(1);
+    expect(lineCalls[0].url).toContain('/v2/bot/message/markAsRead');
     const summary = await getStatusSummary(env.DB as unknown as SqlExecutor, 'char-1');
     expect(summary.pending).toBe(1);
   });
@@ -324,7 +340,10 @@ describe('sullyos-line queue consumer', () => {
     const delivery = await deliverQueue(env, queued);
     expect(delivery.acked).toHaveLength(0);
     expect(delivery.retried).toHaveLength(1);
-    expect(calls.filter(c => c.url.includes('/v2/bot/message/'))).toHaveLength(0);
+    // 模型失敗不回覆：唯一 LINE API 呼叫是認領後的 markAsRead（已讀），沒有 reply／push。
+    const lineCalls = calls.filter(c => c.url.includes('/v2/bot/message/'));
+    expect(lineCalls).toHaveLength(1);
+    expect(lineCalls[0].url).toContain('/v2/bot/message/markAsRead');
     const summary = await getStatusSummary(env.DB as unknown as SqlExecutor, 'char-1');
     expect(summary.pending).toBe(1);
     expect(summary.failed).toBe(0);

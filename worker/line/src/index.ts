@@ -178,6 +178,23 @@ const sendReply = async (
   return { sent: false, kind: null, detail: `Push ${push.status}：${push.detail}` };
 };
 
+/** 標示已讀：讓她的訊息在 LINE 裡顯示「已讀」。失敗不擋入隊（best-effort，
+ *  只記 log）。1:1 用 userId，群組用 groupId，聊天室用 roomId。 */
+const markAsRead = async (
+  env: LineEnv,
+  event: ParsedLineEvent,
+  fetchFn: typeof fetch = fetch,
+): Promise<{ ok: boolean; detail: string }> => {
+  const source = event.raw?.source;
+  const chat = source?.type === 'group' && source.groupId
+    ? { groupId: source.groupId }
+    : source?.type === 'room' && source.roomId
+      ? { roomId: source.roomId }
+      : { userId: event.userId };
+  const result = await lineApiPost(env, '/v2/bot/message/markAsRead', { chat }, fetchFn);
+  return { ok: result.ok, detail: result.ok ? '' : `${result.status}：${result.detail}` };
+};
+
 // ─── 生成管線 ───
 
 /** 結構化階段日誌：只記 stage／elapsedMs／inboxId，不記 key、token、完整 prompt。 */
@@ -430,6 +447,12 @@ export const ingestAndProcessEvent = async (
     // 已被其他路徑（cron 或另一次 queue 投遞）領走，交給那邊處理，這裡直接 ack。
     log('already_claimed');
     return { ok: true, note: '已被其他路徑領取' };
+  }
+  // 已認領＝確認是擁有者的訊息且要處理：先標示已讀（讓她的訊息顯示「已讀」）。
+  // best-effort：失敗只記 log，不擋生成與回覆。
+  if (event.kind === 'message') {
+    const read = await markAsRead(env, event, deps.fetchFn ?? fetch);
+    if (!read.ok) console.error('[sullyos-line] markAsRead 失敗:', read.detail);
   }
   const result = await processClaimedRow(env, claimed, { ...deps, log });
   return result;
