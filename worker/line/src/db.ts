@@ -76,9 +76,11 @@ export const SCHEMA_STATEMENTS: readonly string[] = [
 ];
 
 export const ensureSchema = async (db: SqlExecutor): Promise<void> => {
+  // 注意：不要用 db.exec() 跑這些多行 DDL——Workers 執行時的 D1 exec()
+  // 只吃第一行（CREATE TABLE … ( 後就斷掉，報 incomplete input）。
+  // prepare().bind().run() 才能完整送出多行建表語句。
   for (const statement of SCHEMA_STATEMENTS) {
-    if (db.exec) await db.exec(statement);
-    else await db.prepare(statement).bind().run();
+    await db.prepare(statement).bind().run();
   }
   await db.prepare(
     `INSERT OR IGNORE INTO line_bot_config (id, owner_user_id, whitelist, character_id, enabled, updated_at)
