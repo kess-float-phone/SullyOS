@@ -47,8 +47,26 @@ binding = "DB"
 database_name = "sullyos-line"
 database_id = "REPLACE_WITH_YOUR_D1_ID"
 
-# 每 5 分鐘一跳：重試＋回收 processing 超 10 分鐘的任務，
-# 以及處理 webhook 背景處理沒跑完的待辦。
+# Cloudflare Queues（LINE webhook 入隊＋即時處理）：
+# 部署前必須先建好兩個 queue，否則 wrangler deploy 會因綁定找不到 queue 而失敗：
+#   wrangler queues create line-inbox
+#   wrangler queues create line-inbox-dlq
+# （或在 Cloudflare 面板 → Workers & Pages → Queues 建立。）
+# consumer 一次一則、併發 1（保順序）、重試 3 次後進 DLQ。
+[[queues.producers]]
+binding = "LINE_QUEUE"
+queue = "line-inbox"
+
+[[queues.consumers]]
+queue = "line-inbox"
+max_batch_size = 1
+max_batch_timeout = 0
+max_concurrency = 1
+max_retries = 3
+dead_letter_queue = "line-inbox-dlq"
+
+# 每 1 分鐘一跳（watchdog／恢復機制）：重試＋回收 processing 超 10 分鐘的任務，
+# 以及處理 queue 沒跑完／失敗的待辦。
 # 同一跳也跑 Threads（runThreadsCron，內部自己節流：拉取 30 分鐘、token 效期檢查）。
 [triggers]
 crons = ["*/1 * * * *"]

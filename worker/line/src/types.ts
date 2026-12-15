@@ -154,6 +154,26 @@ export interface ScheduledEvent {
   cron: string;
 }
 
+// 最小 Cloudflare Queues 型別（不依賴 @cloudflare/workers-types，
+// 只寫本 Worker 用到的幾個方法；正式環境由 wrangler 綁定提供）。
+export interface QueueMessage<T = unknown> {
+  id: string;
+  timestamp: Date;
+  body: T;
+  ack(): void;
+  retry(options?: { delaySeconds?: number }): void;
+}
+export interface QueueMessageBatch<T = unknown> {
+  queue: string;
+  messages: QueueMessage<T>[];
+  ackAll(): void;
+  retryAll(options?: { delaySeconds?: number }): void;
+}
+export interface QueueProducer {
+  send(message: unknown): Promise<void>;
+  sendBatch(messages: Array<{ body: unknown }>): Promise<void>;
+}
+
 export interface LineEnv {
   DB: D1Database;
   LINE_CHANNEL_SECRET?: string;
@@ -163,8 +183,10 @@ export interface LineEnv {
   JUZI_API_KEY?: string;
   /** 可選：語音／影片轉文字的 HTTP 端點（POST { audioBase64, mimeType } → { text }）。未設時降級為佔位描述。 */
   LINE_ASR_URL?: string;
-  /** 可選：覆寫橘子汽水端點（預設 https://juziqishui.org/v1beta）。 */
+  /** 可選：覆寫橘子汽水端點（預設 https://juziqishui.org/v1；/v1beta 是 Gemini 原生 API，沒有 /chat/completions，會 404）。 */
   JUZI_BASE_URL?: string;
+  /** Cloudflare Queue（LINE webhook 入隊用）。部署前需先建 queue（見 wrangler.toml）；未建時 webhook 回 503，等建好再收。 */
+  LINE_QUEUE?: QueueProducer;
   /** 可選：Threads App（Meta App Dashboard 建好後填進 Worker Secret；與 LINE 同一台 Worker）。 */
   THREADS_APP_ID?: string;
   THREADS_APP_SECRET?: string;

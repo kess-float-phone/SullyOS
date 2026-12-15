@@ -184,6 +184,17 @@ export const getInboxById = async (db: SqlExecutor, id: string): Promise<InboxRo
   return row ?? null;
 };
 
+/** 按 id 認領一則 pending（queue 路徑處理「這則」訊息用；已被認領／已終結時回 null，避免重複處理）。 */
+export const claimInboxById = async (db: SqlExecutor, id: string, nowMs: number): Promise<InboxRow | null> => {
+  const row = await getInboxById(db, id);
+  if (!row || row.status !== 'pending') return null;
+  const claimed = await db.prepare(
+    `UPDATE line_inbox SET status = 'processing', updated_at = ? WHERE id = ? AND status = 'pending'`,
+  ).bind(nowMs, id).run();
+  if ((claimed.meta?.changes ?? 0) === 0) return null;
+  return { ...row, status: 'processing', updated_at: nowMs };
+};
+
 /** 領取最舊一則 pending（按 event_timestamp_ms 順序，一次一則）。 */
 export const claimNextPending = async (db: SqlExecutor, nowMs: number): Promise<InboxRow | null> => {
   const row = await db.prepare(
