@@ -117,6 +117,7 @@ import { isUsageReminderEnabled, setUsageReminderEnabled } from '../utils/usageR
 import { collectContractAppearance, collectAppearance, collectCharSettings, collectDataScale, collectFeatureFlagsAsync, collectSARFeatureFlags } from '../utils/analyticsSnapshot';
 import { parseSparkRetention, readSparkRetention, saveSparkRetention, SPARK_RETENTION_KEY } from '../utils/sparkRetention';
 import { mergeApiConfigUpdate, normalizeApiBaseUrl, normalizeApiConfig, normalizeApiCredential, normalizeApiModel, normalizeApiPreset, normalizeDialogueSlot } from '../utils/apiConfigNormalize';
+import { initLineSnapshotSync, markLineSnapshotDirty, requestLineSnapshotSync } from '../utils/lineSnapshotSync';
 import { autoBindUniquePreset, bumpApiConfigVersion, slotFromPreset } from '../utils/apiSlots';
 import { autoBindLegacyStorageSlotsOnce, claimEmotionApiMigration, isSlotActivelyBoundToPreset, refreshPresetSnapshotsEverywhere } from '../utils/apiSlotSync';
 import { fetchLlm } from '../utils/anthropicApi';
@@ -1081,6 +1082,15 @@ export const OSProvider: React.FC<{ children: React.ReactNode }> = ({ children }
   // LOGS
   const errorRoutes = useRef({ apiConfig, apiPresets, memoryPalaceConfig, characters });
   errorRoutes.current = { apiConfig, apiPresets, memoryPalaceConfig, characters };
+
+  // LINE 快照自動上傳：服務讀 OSContext 手上的最新 state（用 ref，閉包不會舊）。
+  const lineSnapshotSyncStateRef = useRef({ characters, userProfile, apiConfig, apiPresets: [] as Array<{ id: string; model?: string; baseUrl?: string }> });
+  lineSnapshotSyncStateRef.current = {
+    characters,
+    userProfile,
+    apiConfig,
+    apiPresets: apiPresets.map(preset => ({ id: preset.id, model: preset.config.model, baseUrl: preset.config.baseUrl })),
+  };
   const [systemLogs, setSystemLogs] = useState<SystemLog[]>([]);
 
   
@@ -1230,6 +1240,21 @@ export const OSProvider: React.FC<{ children: React.ReactNode }> = ({ children }
       if (!shouldReportSnapshot('char-settings')) return;
       trackCurrentCharSettingsOnce(collectCharSettings(characters, activeCharacterId, userProfile));
   }, [isDataLoaded, characters, activeCharacterId, userProfile]);
+
+  // --- LINE 快照自動上傳（utils/lineSnapshotSync）---
+  // App 打開後推一次（指紋不變就跳過，順便把 LINE 新對話拉回私聊）。
+  useEffect(() => {
+      if (!isDataLoaded) return;
+      initLineSnapshotSync(() => lineSnapshotSyncStateRef.current);
+      requestLineSnapshotSync('app-open');
+  }, [isDataLoaded]);
+
+  // 使用者資料／角色卡／世界書／系統提示詞／記憶／模型設定／預設變了就標髒，
+  // 服務端 debounce 3 秒後比對指紋、變了才推；指紋不變連請求都不發。
+  useEffect(() => {
+      if (!isDataLoaded) return;
+      markLineSnapshotDirty('state-change');
+  }, [isDataLoaded, characters, userProfile, apiConfig, apiPresets]);
 
   // --- 使用统计：现在开着哪些功能 ---
   // 跟「当前外观」一个道理：外部服务这类配置配一次就长期生效，只看「打开过配置页」

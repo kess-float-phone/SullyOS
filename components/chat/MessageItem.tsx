@@ -3486,6 +3486,13 @@ const MessageItem = React.memo(({
             </ChatTranslationText>
             )}
 
+            {/* Layer 4b: 經 line_send 工具發去 LINE 的訊息——氣泡裡留一個小標記，讓她看得出這則是走 LINE 發的（也是他記得自己在 LINE 上發過的依據；提示詞那側另有 [LINE] 標記）。 */}
+            {!isUser && m.metadata?.linePush && displayContent && !isForeignVoiceMsg && (
+                <div className="relative z-10 mt-1.5 text-[10px] font-medium select-none" style={{ color: styleConfig.textColor, opacity: 0.45 }}>
+                    透過 LINE 發送
+                </div>
+            )}
+
             {hasSarSurface && (displayContent || hasVoiceContent) && (
                 <div className="sar-chat-speech-control" style={{ color: styleConfig.textColor }}>
                     <SARSpeechSwitch truth={showSarTruth} moduleTitle={m.metadata?.sarModuleSurface?.moduleTitle}

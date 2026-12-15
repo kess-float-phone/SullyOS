@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 import { buildChatRequestPayload } from './chatRequestPayload';
+import { LINE_CHANNEL_STORAGE_KEY } from './lineChannel';
 import type { BuildChatPayloadInput } from './chatRequestPayload';
 import { RealtimeContextManager } from './realtimeContext';
 import { installSARModuleOnCharacter, installSARModuleOnUser } from './vrWorld/sarModuleRuntime';
@@ -520,4 +521,35 @@ it('原生 tools 开关关着时，发出去的 MCP 请求里没有末尾提醒'
     } finally {
         localStorage.removeItem('aetheros.mcp.useNativeTools');
     }
+});
+
+// line_send 工具（2026-12-16）：只有 1:1 私聊、且 LINE 已設定＋開啟時，系統提示詞才告訴模型
+// 他可以被叫去用 LINE 發訊息；其他入口不提供，LINE 沒開也不提供。
+describe('line_send 工具說明（LINE 發訊息）', () => {
+    const setChannel = (enabled: boolean) => localStorage.setItem(LINE_CHANNEL_STORAGE_KEY, JSON.stringify({
+        workerUrl: 'https://sullyos-line.example.workers.dev', token: 'tok', characterId: 'char-timely', enabled,
+    }));
+    afterEach(() => { localStorage.removeItem(LINE_CHANNEL_STORAGE_KEY); });
+
+    it('1:1 私聊＋LINE 已設定開啟 → 系統提示詞有 line_send 工具說明', async () => {
+        setChannel(true);
+        const payload = await buildChatRequestPayload({ ...baseInput(), recallEntryPoint: 'chat_app' });
+        expect(payload.systemPrompt).toContain('line_send');
+        expect(payload.systemPrompt).toContain('{"tool": "line_send"');
+    });
+
+    it('LINE 沒開／沒設定 → 沒有工具說明', async () => {
+        setChannel(false);
+        const off = await buildChatRequestPayload({ ...baseInput(), recallEntryPoint: 'chat_app' });
+        expect(off.systemPrompt).not.toContain('line_send');
+        localStorage.removeItem(LINE_CHANNEL_STORAGE_KEY);
+        const unset = await buildChatRequestPayload({ ...baseInput(), recallEntryPoint: 'chat_app' });
+        expect(unset.systemPrompt).not.toContain('line_send');
+    });
+
+    it('非私聊入口（home_3d）即使 LINE 開著 → 沒有工具說明', async () => {
+        setChannel(true);
+        const payload = await buildChatRequestPayload({ ...baseInput(), recallEntryPoint: 'home_3d' });
+        expect(payload.systemPrompt).not.toContain('line_send');
+    });
 });

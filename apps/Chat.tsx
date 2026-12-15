@@ -120,6 +120,7 @@ import { fetchBlobForShare, shareOrDownloadBlob } from '../utils/shareExport';
 import { CollaborationStore } from '../features/collaboration/store';
 import { resolveTtsProvider } from '../utils/ttsProvider';
 import { unlockWhiteboxAudio } from '../utils/whiteboxSound';
+import { primeAudioKeepAlive } from '../utils/audioKeepAlive';
 import { useChatNotificationSound } from '../hooks/useChatNotificationSound';
 import { normalizeTranslationLangLabel, isTranslationLangPreset } from '../utils/translationLang';
 import { CharacterGroupFilterBar, filterCharactersByGroup, GROUP_FILTER_ALL } from '../components/character/CharacterGroupFilter';
@@ -1557,6 +1558,10 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
         noteMessageSent();
         // 借用户"发送"这个手势解锁音频上下文，好让稍后 AI 回复时的白框提示音能顺利播放（移动端自动播放策略）。
         unlockWhiteboxAudio();
+        // 同一个手势、第一个 await 之前，同步把保活振荡器的音频上下文也解锁：
+        // KeepAlive.start() 要等 DB 写完才跑得到，那时手势窗口已经过了，iOS 会拒掉
+        // resume()，振荡器一直 suspended、切走就断。prime 不碰 refcount，只解锁。
+        primeAudioKeepAlive();
         if (char.chatVoiceEnabled && char.chatVoiceAutoPlay && isTtsReady()) {
             primeVoiceAudio(prepareChatAudio());
             if (apiConfig.ttsProvider === 'elevenlabs') streamingVoice.prime();

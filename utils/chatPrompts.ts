@@ -1230,9 +1230,15 @@ ${voiceActingGuide()}`;
                     if (source === 'call') return '[通话]';
                     if (source === 'date') return '[约会]';
                     if (source === 'home') return '[家园]';
+                    if (source === 'line') return '[LINE]';
                     if (source === 'story_theater_memory') return `[剧情：${m.metadata?.theaterTitle || '共同经历'}]`;
                     return '[聊天]';
                 })();
+                // 地點標記（2026-12-16）：LINE 同步進來的訊息必須認作 LINE 上說的，
+                // 不能跟這個 App 裡的聊天混成同一處。文字訊息走下面統一的 sourceTag；
+                // 圖片／表情提早 return、不經過那行，這裡單獨補一個 LINE 標記。
+                // （其他地點不動：App 圖片／表情維持原樣，不多加 [聊天]。）
+                const linePlaceTag = m.metadata?.source === 'line' ? ' [LINE]' : '';
                 
                 if (m.replyTo) {
                     // 引用回复：把"被引用的原话"做成独立的上下文框，用户的新回复另起一行突出出来。
@@ -1269,7 +1275,7 @@ ${voiceActingGuide()}`;
                          ? m.metadata.visionDescription.trim()
                          : '';
                      if (visionDescription) {
-                         let textPart = `${timeStr} [图片：${visionDescription}]`;
+                         let textPart = `${timeStr}${linePlaceTag} [图片：${visionDescription}]`;
                          if (index === historySlice.length - 1 && timeGapHint && m.role === 'user') textPart += `\n\n${timeGapHint}`;
                          return { role: m.role, content: textPart.trimStart() };
                      }
@@ -1281,8 +1287,8 @@ ${voiceActingGuide()}`;
                      const hasImageData = typeof m.content === 'string'
                          && (m.content.startsWith('data:') || m.content.startsWith('http') || isBlobRef(m.content));
                      let textPart = hasImageData
-                         ? `${timeStr} [User sent an image]`
-                         : `${timeStr} [User sent an image, but the image data is no longer available]`;
+                         ? `${timeStr}${linePlaceTag} [User sent an image]`
+                         : `${timeStr}${linePlaceTag} [User sent an image, but the image data is no longer available]`;
                      if (index === historySlice.length - 1 && timeGapHint && m.role === 'user') textPart += `\n\n${timeGapHint}`;
                      if (!hasImageData) {
                          return { role: m.role, content: textPart.trimStart() };
@@ -1448,7 +1454,7 @@ ${voiceActingGuide()}`;
                 }
                 else if (m.type === 'emoji') {
                      const stickerName = m.metadata?.stickerName || stickerNameFromUrl(emojis, m.content);
-                     content = `${timeStr} [${m.role === 'user' ? '用户' : '你'} 发送了表情包: ${stickerName}]`;
+                     content = `${timeStr}${linePlaceTag} [${m.role === 'user' ? '用户' : '你'} 发送了表情包: ${stickerName}]`;
                      if (options?.stickerVision && m.role === 'user') {
                          if (options.useVisionDescriptions) {
                              if (m.metadata?.visionDescription) content += ` ${m.metadata.visionDescription}`;

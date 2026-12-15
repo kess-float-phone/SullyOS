@@ -26,6 +26,7 @@ import { buildMcdMiniAppContextBlock } from './mcdToolBridge';
 import type { McdMiniAppSnapshot } from './mcdToolBridge';
 import { buildLuckinMiniAppContextBlock, buildLuckinChatSystemBlock } from './luckinToolBridge';
 import type { LuckinMiniAppSnapshot, LuckinChatState } from './luckinToolBridge';
+import { isLinePushAvailable, buildLineSendToolSpec } from './linePush';
 import { isMcpChatAvailable } from './mcpClient';
 import { buildMcpSystemBlock, MCP_TAIL_REMINDER } from './mcpToolBridge';
 import type { MusicCfg, Song, LyricLine, MusicPlaybackSnapshot, RecentTrackChange } from '../context/MusicContext';
@@ -433,6 +434,20 @@ export async function buildChatRequestPayload(input: BuildChatPayloadInput): Pro
         ...(!input.appPrompt ? { translationConfig, htmlMode, thinkingChain, sarEnvelopeActive } : {}),
     });
     systemPrompt += outputStylePrompt;
+
+    // 地點標記（2026-12-16）：歷史裡有 LINE 同步進來的對話時，告訴模型 [LINE] /
+    // [聊天] 標記是什麼意思——否則他會把 LINE 上說過的話當成在這個 App 裡說的。
+    // 只在真的有 LINE 訊息時才加這段，沒 LINE 對話的輪次 prompt 一字不動。
+    if (historyMsgsForPrompt.some(message => message.metadata?.source === 'line')) {
+        systemPrompt += `\n\n### 【对话地点 · 不要认错地方】\n（下面对话记录里，每句话前面都有地点标记：[LINE] 表示那句话是在 LINE 上说的，[聊天] 表示是在这个 App（糯米）里说的。LINE 和这个 App 是两个分开的地方——LINE 上说过的话，不要说成是在这里说的；在这里说过的话，也不要说成是在 LINE 上说的。对方问起「我们刚刚是在哪里聊的」时，按标记回答，不要猜。）\n`;
+    }
+
+    // line_send 工具（2026-12-16）：只有 1:1 私聊、且 LINE 已設定＋開啟時才告訴模型
+    // 他可以被叫去用 LINE 發訊息。群聊／家園／彼方等其他入口不提供（發送對象是鎖定的她一人）。
+    // 工具說明本身不含任何憑證；模型輸出指令後由 useChatAI 攔截、驗證、再調 Worker 真的發。
+    if (input.recallEntryPoint === 'chat_app' && isLinePushAvailable()) {
+        systemPrompt += `\n\n${buildLineSendToolSpec()}\n`;
+    }
 
     const messagesWithWorldbookDepth = parts.history;
 

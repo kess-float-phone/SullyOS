@@ -6,6 +6,8 @@ import { createReplyRun, withReplyCancellation } from '../utils/chatReplyCancell
 import { useState, useRef, useEffect, useSyncExternalStore, MutableRefObject } from 'react';
 import { CharacterProfile, UserProfile, Message, Emoji, EmojiCategory, GroupProfile, RealtimeConfig, CharacterBuff, Amsg2ExpiredNoticeRecord, DialogueApiConfig } from '../types';
 import { DB } from '../utils/db';
+import { loadLineChannel } from '../utils/lineChannel';
+import { isLinePushAvailable, LinePushError, maskLineSendCommandForPreview, parseLineSendCommand, sendLinePush } from '../utils/linePush';
 import { ChatPrompts } from '../utils/chatPrompts';
 import { safeFetchJson, safeResponseJson } from '../utils/safeApi';
 import { formatUnknownError } from '../utils/errorSelfCheck';
@@ -1414,7 +1416,8 @@ export const useChatAI = ({
                 pendingStreamText = null;
                 if (fullText !== null && streamPreviewEligible) {
                     // 角色会把排程写成一行调用（没教过的模式下也可能照着历史写），预览里不能先闪给用户看。
-                    const bubbles = computeStreamPreviewBubbles(maskAmsg2ScheduleSyntaxForPreview(fullText));
+                    // line_send 指令同理：原始 JSON 不能闪出来，改由落库后的「透过 LINE 发送」气泡呈现。
+                    const bubbles = computeStreamPreviewBubbles(maskLineSendCommandForPreview(maskAmsg2ScheduleSyntaxForPreview(fullText)));
                     latestStreamPreviewBubbles = bubbles;
                     if (bubbles.length > 0) streamPreviewShown = true;
                     setStreamingBubbles(prev =>
@@ -2396,45 +2399,80 @@ export const useChatAI = ({
                 commentAuthorNameCache: commentAuthorNameCacheRef.current,
                 commentParentIdCache: commentParentIdCacheRef.current,
             };
-            await replyStep(async () => applyAssistantPostProcessing(sarReply.canonical, {
-                replyRun,
-                char,
-                userProfile,
-                emojis,
-                categories,
-                realtimeConfig,
-                groups,
-                contextMsgs,
-                fullMessages,
-                initialData: effectivePostProcessData,
-                historyMsgCount,
-                mcdInheritMeta,
-                xhsCaches,
-                api: {
-                    baseUrl,
-                    headers,
-                    effectiveApi,
-                },
-                hooks: {
-                    setMessages: setMessagesWithPreviewHandover,
-                    loadRefreshMessages: readRefreshTailForHandover,
-                    addToast,
-                    setRecallStatus,
-                    setSearchStatus,
-                    setDiaryStatus,
-                    setXhsStatus,
-                    updateTokenUsage,
-                    // 整组 musicHooks 由 MusicProvider 注册到模块级 slot, 本地 fetch 路径和
-                    // 云端回复的冲刷 (activeMsgRuntime) 共享同一份, 见 MusicContext.loadMusicHooks.
-                    musicHooks: loadMusicHooks() ?? undefined,
-                },
-                // 流式预览已把气泡展示过 → 落库免打字延迟，秒回填（未预览时行为不变）
-                instantRender: streamPreviewShown,
-                // Phase 0: 本地 fetch 路径保持原逻辑, 不跳 2nd-pass LLM, 也没有结构化 directives。
-                skipSecondPassLLM: false,
-                directives: [],
-                sarModuleSurface: assistantSurfaceMeta,
-            }));
+            // line_send 工具（2026-12-16）：模型按工具說明只輸出 {"tool": "line_send", "text": "..."} 時，
+            // 這裡攔下來真的發去 LINE，不把原始 JSON 存進對話。發成功後把這則以
+            // metadata {source: 'line', linePush: true} 存進私聊（氣泡顯示「透过 LINE 发送」，
+            // 提示詞那側也會給它 [LINE]，他記得自己是在 LINE 上發的）；Worker 同時寫了
+            // outbox，下次同步也會把它拉回來，兩邊記錄一致。沒設定／沒開 LINE 時不執行、
+            // 不攔截，原始回覆照常落庫（模型不該輸出這個指令，但萬一寫了也不誤發）。
+            // 發送失敗（限流、沒鎖定擁有者、Worker 還沒更新…）時留一條 system 訊息說明，
+            // 不進模型上下文，讓她知道這則沒有發出去。
+            const lineSendText = parseLineSendCommand(sarReply.canonical);
+            let lineSendHandled = false;
+            if (lineSendText !== null && isLinePushAvailable()) {
+                lineSendHandled = true;
+                const channel = loadLineChannel();
+                const idempotencyKey = `lp-app-${char.id}-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+                try {
+                    const sent = await replyStep(async () => sendLinePush(channel, lineSendText, idempotencyKey));
+                    await replyStep(async () => DB.saveMessage({
+                        charId: char.id, role: 'assistant', type: 'text', content: lineSendText,
+                        timestamp: Date.now(),
+                        metadata: { source: 'line', linePush: true, linePushMessageId: sent.messageId },
+                    }));
+                    const lineSendTail = await readRefreshTailForHandover();
+                    setMessagesWithPreviewHandover(lineSendTail);
+                    addToast('已用 LINE 發送', 'success');
+                } catch (error) {
+                    const detail = error instanceof LinePushError ? error.message : formatUnknownError(error, '未知錯誤');
+                    await replyStep(async () => DB.saveMessage({
+                        charId: char.id, role: 'system', type: 'text',
+                        content: `[LINE 發送失敗：${detail}]`,
+                    }));
+                    setMessages(await readRefreshTail());
+                }
+            }
+            if (!lineSendHandled) {
+                await replyStep(async () => applyAssistantPostProcessing(sarReply.canonical, {
+                    replyRun,
+                    char,
+                    userProfile,
+                    emojis,
+                    categories,
+                    realtimeConfig,
+                    groups,
+                    contextMsgs,
+                    fullMessages,
+                    initialData: effectivePostProcessData,
+                    historyMsgCount,
+                    mcdInheritMeta,
+                    xhsCaches,
+                    api: {
+                        baseUrl,
+                        headers,
+                        effectiveApi,
+                    },
+                    hooks: {
+                        setMessages: setMessagesWithPreviewHandover,
+                        loadRefreshMessages: readRefreshTailForHandover,
+                        addToast,
+                        setRecallStatus,
+                        setSearchStatus,
+                        setDiaryStatus,
+                        setXhsStatus,
+                        updateTokenUsage,
+                        // 整组 musicHooks 由 MusicProvider 注册到模块级 slot, 本地 fetch 路径和
+                        // 云端回复的冲刷 (activeMsgRuntime) 共享同一份, 见 MusicContext.loadMusicHooks.
+                        musicHooks: loadMusicHooks() ?? undefined,
+                    },
+                    // 流式预览已把气泡展示过 → 落库免打字延迟，秒回填（未预览时行为不变）
+                    instantRender: streamPreviewShown,
+                    // Phase 0: 本地 fetch 路径保持原逻辑, 不跳 2nd-pass LLM, 也没有结构化 directives。
+                    skipSecondPassLLM: false,
+                    directives: [],
+                    sarModuleSurface: assistantSurfaceMeta,
+                }));
+            }
             replyRun.markCompleted();
             // 最后一批正式消息已交给 setMessages；同一轮更新撤掉预览，不再逐条补弹。
             setStreamingBubbles([]);

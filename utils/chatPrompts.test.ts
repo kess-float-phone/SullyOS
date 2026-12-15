@@ -70,6 +70,60 @@ describe('私聊引用回复：被引用的是图片消息', () => {
     });
 });
 
+describe('地點標記：LINE 同步進來的對話不能跟 App 聊天混成同一處', () => {
+    // 她在 LINE 上跟他說過話，同步進 App 後他必須認得出那是 LINE 上說的，
+    // 不能以為一直在 App 裡聊（2026-12-15 17:08 的地點標記規則）。
+    const mixedHistory = (): Message[] => ([
+        { id: 1, charId: 'c1', role: 'user', type: 'text', content: '在 LINE 上跟你說早安', timestamp: t0, metadata: { source: 'line' } },
+        { id: 2, charId: 'c1', role: 'assistant', type: 'text', content: '早安，在 LINE 上回你', timestamp: t0 + 1000, metadata: { source: 'line' } },
+        { id: 3, charId: 'c1', role: 'user', type: 'text', content: '回到 App 繼續聊', timestamp: t0 + 2000 },
+        { id: 4, charId: 'c1', role: 'assistant', type: 'text', content: '在 App 裡回你', timestamp: t0 + 3000 },
+    ] as any[]);
+
+    it('LINE 來的文字訊息標 [LINE]，App 的標 [聊天]，兩邊分得開', () => {
+        const { apiMessages } = ChatPrompts.buildMessageHistory(mixedHistory(), 10, char, userProfile, []);
+        const texts = apiMessages.map((m: any) => (typeof m.content === 'string' ? m.content : ''));
+        expect(texts[0]).toContain('[LINE]');
+        expect(texts[0]).toContain('在 LINE 上跟你說早安');
+        expect(texts[1]).toContain('[LINE]');
+        expect(texts[2]).toContain('[聊天]');
+        expect(texts[2]).not.toContain('[LINE]');
+        expect(texts[3]).toContain('[聊天]');
+        expect(texts[3]).not.toContain('[LINE]');
+    });
+
+    it('LINE 來的圖片／表情也有 [LINE] 標記（不走文字那行提早 return 的分支）', () => {
+        const { apiMessages } = ChatPrompts.buildMessageHistory([
+            { id: 1, charId: 'c1', role: 'user', type: 'image', content: 'data:image/jpeg;base64,AAAA', timestamp: t0, metadata: { source: 'line' } },
+            { id: 2, charId: 'c1', role: 'user', type: 'emoji', content: 'sticker-url', timestamp: t0 + 1000, metadata: { source: 'line', stickerName: '貼圖' } },
+        ] as any, 10, char, userProfile, []);
+        const payload = JSON.stringify(apiMessages);
+        expect(payload).toContain('[LINE]');
+        expect(payload).toContain('User sent an image');
+        expect(payload).toContain('貼圖');
+    });
+
+    it('沒有 LINE 訊息時，App 訊息維持 [聊天]、不出現 [LINE]', () => {
+        const { apiMessages } = ChatPrompts.buildMessageHistory([
+            { id: 1, charId: 'c1', role: 'user', type: 'text', content: '只在 App 聊', timestamp: t0 },
+        ] as any, 10, char, userProfile, []);
+        const payload = JSON.stringify(apiMessages);
+        expect(payload).toContain('[聊天]');
+        expect(payload).not.toContain('[LINE]');
+    });
+
+    it('其他地點標記不變：通話／約會／家園照舊', () => {
+        const { apiMessages } = ChatPrompts.buildMessageHistory([
+            { id: 1, charId: 'c1', role: 'assistant', type: 'text', content: '通話結束', timestamp: t0, metadata: { source: 'call' } },
+            { id: 2, charId: 'c1', role: 'assistant', type: 'text', content: '約會回來', timestamp: t0 + 1000, metadata: { source: 'date' } },
+        ] as any, 10, char, userProfile, []);
+        const payload = JSON.stringify(apiMessages);
+        expect(payload).toContain('[通话]');
+        expect(payload).toContain('[约会]');
+        expect(payload).not.toContain('[LINE]');
+    });
+});
+
 describe('群聊引用回复：被引用的是图片消息', () => {
     const chars: CharacterProfile[] = [{ id: 'c1', name: '小夏' } as CharacterProfile];
 

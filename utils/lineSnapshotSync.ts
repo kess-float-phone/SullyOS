@@ -1,0 +1,311 @@
+// utils/lineSnapshotSync.ts
+// LINE 快照自動上傳（SnapshotSyncService）：Kess 2026-12-15 17:10 的決定——
+// 「開著的時候就推：有變化就推／定時推…打開 App 就先把 LINE 新對話拉進來」。
+// 在此之前上傳只有 LineSettings 裡的「上傳快照」按鈕（手動），她填好個人資料後
+// Worker 還是拿舊快照，直到她想起來按。
+//
+// 觸發：App 打開、使用者資料／綁定角色／角色卡／世界書／系統提示詞／長期記憶／
+// 模型設定／LINE 綁定設定改變（OSContext 的 state effect 全部匯到
+// markLineSnapshotDirty）、斷網恢復、每 10 分鐘一次指紋複查。
+// 指紋（fingerprint）只算「會進快照的內容」：user.name/bio、綁定角色的
+// userPersona/systemPrompt/世界書（含內容與停用）/記憶宮殿注入/思考鏈/對話 API、
+// 全域對話 API、預設（id＋模型＋地址）、LINE 綁定（角色 id＋開關＋地址）。
+// 最近訊息／行程／紀念日／定位不算——那些本來就每則訊息都在變，算進去就等於每則都推。
+// 只有指紋變了才真的組快照＋上傳；不變時連請求都不發。
+// lastSyncedHash／修訂號／指紋只在後端 ACK 之後寫（見 utils/lineSnapshot），
+// 上傳失敗按 5s／30s／2min／10min 退避重試，最多 4 次，之後等下一次觸發。
+// 任何一步失敗都只記 log、絕不阻塞 App、不拋到呼叫方。
+// Token、API key 絕不進指紋、不進 log、不上雲（快照本身也不帶 key）。
+import { loadLineChannel, LINE_CHANNEL_STORAGE_KEY, type LineChannelConfig } from './lineChannel';
+import {
+  buildLineSnapshot,
+  readLineSnapshotSyncMeta,
+  recordLineSnapshotSynced,
+  stableStringify,
+  syncLineMessages,
+  uploadLineSnapshot,
+  type LineSnapshotPayload,
+} from './lineSnapshot';
+import type { APIConfig, CharacterProfile, UserProfile } from '../types';
+
+export interface LineSnapshotSyncState {
+  characters: CharacterProfile[];
+  userProfile: UserProfile;
+  apiConfig: APIConfig;
+  /** 對話預設（id＋模型＋地址）：預設內容變了，有效模型可能跟著變。 */
+  apiPresets?: Array<{ id: string; model?: string; baseUrl?: string }>;
+}
+
+export interface LineSnapshotSyncStatus {
+  /** 最後一次成功同步（ms epoch），0 = 還沒成功過。 */
+  lastSyncAt: number;
+  /** 最後一次失敗的錯誤訊息，成功後清掉。 */
+  lastError: string | null;
+  /** 目前有待處理的上傳（debounce 中或重試排程中）。 */
+  pending: boolean;
+  /** 目前的重試次數（0 = 沒在重試）。 */
+  retryCount: number;
+  /** 上次成功同步的指紋（空字串 = 還沒成功過）。 */
+  lastFingerprint: string;
+}
+
+/** 防抖：狀態連續變化時等 3 秒再推，避免邊打字邊推。 */
+export const LINE_SNAPSHOT_SYNC_DEBOUNCE_MS = 3000;
+/** 失敗重試退避：5s／30s／2min／10min。 */
+export const LINE_SNAPSHOT_SYNC_RETRY_DELAYS_MS = [5000, 30000, 120000, 600000];
+/** 定期複查間隔：指紋不變就不發請求，純本機比對。 */
+export const LINE_SNAPSHOT_SYNC_INTERVAL_MS = 10 * 60 * 1000;
+
+type Listener = () => void;
+
+let provider: (() => LineSnapshotSyncState | null) | null = null;
+let listenersAttached = false;
+let debounceTimer: ReturnType<typeof setTimeout> | null = null;
+let retryTimer: ReturnType<typeof setTimeout> | null = null;
+let intervalTimer: ReturnType<typeof setInterval> | null = null;
+let retryCount = 0;
+let lastError: string | null = null;
+let pending = false;
+let lastSyncAt = 0;
+/** 一次上傳／拉取正在進行中：重疊的觸發（StrictMode、定時＋重試撞期）直接跳過，
+// 不會同時推兩次同一份快照。 */
+let attemptInFlight = false;
+
+function clearTimer(timer: ReturnType<typeof setTimeout> | null): null {
+  if (timer !== null) clearTimeout(timer);
+  return null;
+}
+
+/** 綁定角色的快照相關欄位投影（完整角色物件太大、也含不會進快照的欄位）。 */
+function characterProjection(char: CharacterProfile): unknown {
+  return {
+    id: char.id,
+    userPersona: char.userPersona ?? null,
+    systemPrompt: char.systemPrompt ?? '',
+    mountedWorldbooks: (char.mountedWorldbooks ?? []).map(book => ({
+      id: book.id,
+      title: book.title,
+      content: book.content,
+      disable: book.disable ?? false,
+    })),
+    memoryPalaceInjection: char.memoryPalaceInjection ?? '',
+    showThinkingChain: char.showThinkingChain === true,
+    dialogueApi: char.dialogueApi ?? null,
+  };
+}
+
+/**
+ * 狀態指紋：只有「會進快照的內容」變了才算變。最近訊息、行程、定位等
+ * 每次都變的欄位刻意不算，否則等於每則訊息都推一次。
+ */
+export function computeLineSnapshotFingerprint(
+  state: LineSnapshotSyncState,
+  channel: Pick<LineChannelConfig, 'characterId' | 'enabled' | 'workerUrl'>,
+): string {
+  const char = state.characters.find(item => item.id === channel.characterId) ?? null;
+  return stableStringify({
+    user: { name: state.userProfile.name, bio: state.userProfile.bio ?? '' },
+    char: char ? characterProjection(char) : null,
+    globalApi: {
+      baseUrl: state.apiConfig.baseUrl ?? '',
+      model: state.apiConfig.model ?? '',
+      temperature: state.apiConfig.temperature ?? null,
+      maxTokens: state.apiConfig.maxTokens ?? null,
+    },
+    presets: (state.apiPresets ?? []).map(preset => ({ id: preset.id, model: preset.model ?? '', baseUrl: preset.baseUrl ?? '' })),
+    channel: { characterId: channel.characterId, enabled: channel.enabled, workerUrl: channel.workerUrl },
+  });
+}
+
+function setStatusAfterSuccess(uploaded: boolean): void {
+  retryCount = 0;
+  lastError = null;
+  pending = false;
+  // 只有真的上傳成功才更新 lastSyncAt；指紋不變跳過時不動（上次成功時間不變）。
+  if (uploaded) lastSyncAt = Date.now();
+}
+
+export function getLineSnapshotSyncStatus(): LineSnapshotSyncStatus {
+  const meta = readLineSnapshotSyncMeta();
+  return {
+    lastSyncAt: lastSyncAt || meta.lastSyncedAt,
+    lastError,
+    pending,
+    retryCount,
+    lastFingerprint: meta.lastFingerprint ?? '',
+  };
+}
+
+function scheduleRetry(reason: string): void {
+  if (retryCount >= LINE_SNAPSHOT_SYNC_RETRY_DELAYS_MS.length) {
+    // 退避用完就停，等下一次觸發（狀態變化／斷網恢復／定期複查）再推。
+    pending = false;
+    return;
+  }
+  const delay = LINE_SNAPSHOT_SYNC_RETRY_DELAYS_MS[retryCount];
+  retryCount += 1;
+  pending = true;
+  retryTimer = setTimeout(() => {
+    retryTimer = null;
+    // 重試時指紋重算：兩次嘗試之間狀態可能變了，用舊指紋寫水位會把新內容誤判為已同步。
+    void attemptSync(reason, null, false);
+  }, delay);
+}
+
+/**
+ * 真正推一次：指紋不變就跳過（不發請求）；變了才組快照＋上傳。
+ * 成功後把水位＋指紋一起寫（recordLineSnapshotSynced 只在 ACK 後呼叫，
+ * 這裡是它之外的唯一寫水位點——同樣只在成功後）。
+ * PUSH 和 PULL 各自獨立：上傳失敗不擋拉取（打開 App 時兩個方向都要跑，
+ * 只是一個方向失敗不該拖另一個下水）；拉取失敗也不影響上傳的重試。
+ * pullMessages 只在 App 打開時帶：順便把 LINE 新對話拉回私聊（她的 17:10 決定），
+ * 拉取失敗只記 log、不 toast、不重試，下次打開再拉。
+ */
+async function attemptSync(reason: string, expectedFingerprint: string | null, pullMessages: boolean): Promise<void> {
+  let channel: LineChannelConfig;
+  try {
+    channel = loadLineChannel();
+  } catch {
+    pending = false;
+    return;
+  }
+  if (!channel.workerUrl.trim() || !channel.token.trim() || !channel.characterId || !channel.enabled) {
+    pending = false;
+    return;
+  }
+  const state = provider?.() ?? null;
+  if (!state) {
+    pending = false;
+    return;
+  }
+  const char = state.characters.find(item => item.id === channel.characterId);
+  if (!char) {
+    pending = false;
+    return;
+  }
+  const fingerprint = expectedFingerprint ?? computeLineSnapshotFingerprint(state, channel);
+  const meta = readLineSnapshotSyncMeta();
+  const upToDate = meta.lastFingerprint === fingerprint && meta.lastContentHash !== '';
+  let snapshot: LineSnapshotPayload | null = null;
+  let retryScheduled = false;
+  if (!upToDate) {
+    try {
+      snapshot = await buildLineSnapshot(char, state.userProfile, state.apiConfig);
+      await uploadLineSnapshot(channel, snapshot);
+      recordLineSnapshotSynced(snapshot.contentHash, snapshot.revision, fingerprint);
+      setStatusAfterSuccess(true);
+    } catch (error) {
+      lastError = error instanceof Error ? error.message : String(error);
+      console.warn('[LineSnapshotSync] 快照上傳失敗，將重試：', lastError);
+      scheduleRetry(reason);
+      retryScheduled = true;
+    }
+  } else {
+    setStatusAfterSuccess(false);
+  }
+  if (pullMessages) {
+    try {
+      await syncLineMessages(channel, channel.characterId);
+    } catch (error) {
+      // 拉回對話是順帶的：失敗只記 log，不影響快照同步結果、不重試、不 toast。
+      // 打開 App 時不要因為 Worker 連不上就彈錯。
+      console.warn('[LineSnapshotSync] 打開 App 時拉回 LINE 對話失敗：', error instanceof Error ? error.message : String(error));
+    }
+  }
+  // 有重試排程時 pending 保持 true（scheduleRetry 已經設了），不要在這裡清掉。
+  if (!retryScheduled) pending = false;
+}
+
+function attemptSyncGuarded(reason: string, pullMessages: boolean): void {
+  // 進行中就跳過：同一個指紋不會同時推兩次；下一輪觸發會再比對。
+  if (attemptInFlight) return;
+  attemptInFlight = true;
+  pending = true;
+  void attemptSync(reason, null, pullMessages).catch(error => {
+    lastError = error instanceof Error ? error.message : String(error);
+    console.warn('[LineSnapshotSync] 快照同步出錯：', lastError);
+    pending = false;
+  }).finally(() => {
+    attemptInFlight = false;
+  });
+}
+
+/**
+ * 標記快照內容髒了：debounce 3 秒後推一次。連續呼叫只會重設計時器，
+ * 不會多推。任何觸發點（OSContext state effect、LINE 設定頁、斷網恢復）
+ * 都走這裡。
+ */
+export function markLineSnapshotDirty(_reason: string): void {
+  if (!provider) return;
+  pending = true;
+  debounceTimer = clearTimer(debounceTimer);
+  retryTimer = clearTimer(retryTimer);
+  debounceTimer = setTimeout(() => {
+    debounceTimer = null;
+    attemptSyncGuarded('dirty', false);
+  }, LINE_SNAPSHOT_SYNC_DEBOUNCE_MS);
+}
+
+/**
+ * 立刻推一次（App 打開時用，順便拉回 LINE 對話）。不會被 debounce 擋，
+ * 但指紋不變時仍然跳過上傳。
+ */
+export function requestLineSnapshotSync(reason: string): void {
+  if (!provider) return;
+  debounceTimer = clearTimer(debounceTimer);
+  retryTimer = clearTimer(retryTimer);
+  attemptSyncGuarded(reason === 'app-open' ? 'app-open' : reason, reason === 'app-open');
+}
+
+function onOnline(): void {
+  markLineSnapshotDirty('online');
+}
+
+function onStorage(event: StorageEvent): void {
+  // LINE 綁定設定在別的分頁改了也推一次（同頁改設定走 LineSettings 的 markDirty）。
+  if (event.key === LINE_CHANNEL_STORAGE_KEY) markLineSnapshotDirty('line-channel-storage');
+}
+
+/**
+ * 啟動同步服務：provider 讀 OSContext 的最新 state（用 ref，閉包不會舊）。
+ * 只做一次；重複呼叫只換 provider。App 打開的上傳由 OSContext 在
+ * isDataLoaded 後呼叫 requestLineSnapshotSync('app-open') 觸發。
+ */
+export function initLineSnapshotSync(nextProvider: () => LineSnapshotSyncState | null): void {
+  provider = nextProvider;
+  if (listenersAttached) return;
+  listenersAttached = true;
+  if (typeof window === 'undefined') return;
+  try {
+    window.addEventListener('online', onOnline);
+    window.addEventListener('storage', onStorage);
+    intervalTimer = setInterval(() => {
+      if (!provider) return;
+      // debounce／重試已經排了下一次上傳時，定期複查不插隊、不打亂退避。
+      if (debounceTimer !== null || retryTimer !== null) return;
+      attemptSyncGuarded('interval', false);
+    }, LINE_SNAPSHOT_SYNC_INTERVAL_MS);
+  } catch { /* 監聽器掛不上時，state effect 的 markDirty 仍能推。 */ }
+}
+
+/** 測試／StrictMode 清理：停掉所有計時器與監聽器。 */
+export function shutdownLineSnapshotSync(): void {
+  debounceTimer = clearTimer(debounceTimer);
+  retryTimer = clearTimer(retryTimer);
+  attemptInFlight = false;
+  if (intervalTimer !== null) {
+    clearInterval(intervalTimer);
+    intervalTimer = null;
+  }
+  if (listenersAttached && typeof window !== 'undefined') {
+    try {
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('storage', onStorage);
+    } catch { /* ignore */ }
+  }
+  listenersAttached = false;
+  provider = null;
+  retryCount = 0;
+  lastError = null;
+  pending = false;
+}

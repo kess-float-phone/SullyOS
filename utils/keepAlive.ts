@@ -20,7 +20,8 @@
 
 import { changeWebUpdateActivity, watchWebUpdates } from './webUpdateSession';
 import { recordDatabaseOpen } from './databaseOpenDiagnostics';
-import { startAudioKeepAlive, stopAudioKeepAlive } from './audioKeepAlive';
+import { ensureStartupGestureListener, startAudioKeepAlive, stopAudioKeepAlive } from './audioKeepAlive';
+import { setKeepAliveActiveGenerationCount, startKeepAliveDiagnostics } from './keepAliveDiagnostics';
 
 let registered = false;
 let registering: Promise<void> | null = null;
@@ -65,8 +66,18 @@ function postToSW(msg: { type: string }) {
 }
 
 export const KeepAlive = {
-  /** Register the SW on app startup (idempotent, call early). */
-  init: ensureRegistered,
+  /**
+   * Register the SW on app startup (idempotent, call early). Also starts
+   * the keep-alive diagnostics listeners and the startup gesture unlock:
+   * ANY tap primes the audio context long before a generation starts, so
+   * the send → wait → switch-apps flow has a running oscillator. None of
+   * these block startup or throw.
+   */
+  init(): Promise<void> {
+    startKeepAliveDiagnostics();
+    ensureStartupGestureListener();
+    return ensureRegistered();
+  },
 
   /** True while at least one generation holds the keep-alive. */
   isActive(): boolean {
@@ -82,6 +93,7 @@ export const KeepAlive = {
    */
   async start() {
     activeCount += 1;
+    setKeepAliveActiveGenerationCount(activeCount);
     if (activeCount > 1) return;
     startAudioKeepAlive();
     changeWebUpdateActivity(1);
@@ -98,6 +110,7 @@ export const KeepAlive = {
   stop() {
     if (activeCount <= 0) return;
     activeCount -= 1;
+    setKeepAliveActiveGenerationCount(activeCount);
     if (activeCount > 0) return;
     swStartPending = false;
     stopAudioKeepAlive();

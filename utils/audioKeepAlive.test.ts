@@ -27,10 +27,22 @@ class FakeAudioContext {
   static instances: FakeAudioContext[] = [];
   state = 'suspended';
   destination = {};
+  currentTime = 0;
   resume = vi.fn(async () => { this.state = 'running'; });
   suspend = vi.fn(async () => { this.state = 'suspended'; });
   createOscillator = vi.fn(() => new FakeOscillator());
   createGain = vi.fn(() => new FakeGainNode());
+  private listeners: Record<string, Array<() => void>> = {};
+  addEventListener = vi.fn((type: string, handler: () => void) => {
+    (this.listeners[type] ??= []).push(handler);
+  });
+  removeEventListener = vi.fn((type: string, handler: () => void) => {
+    this.listeners[type] = (this.listeners[type] ?? []).filter(item => item !== handler);
+  });
+  /** Test helper: fire a statechange the way iOS would when backgrounding. */
+  emitStateChange() {
+    [...(this.listeners.statechange ?? [])].forEach(handler => handler());
+  }
   constructor() { FakeAudioContext.instances.push(this); }
 }
 
@@ -249,4 +261,106 @@ it('切回前景：visibilitychange / pageshow 時，生成中被打斷的 conte
   ctx.state = 'suspended';
   window.dispatchEvent(new window.Event('pageshow'));
   expect(ctx.resume).not.toHaveBeenCalled();
+});
+
+it('手勢內 prime：primeAudioKeepAlive 不碰 refcount，context 直接跑起來', async () => {
+  installFakeAudio();
+  const audio = await loadAudio();
+  // 還沒任何 start：模擬發送手勢裡同步呼叫 prime。
+  audio.primeAudioKeepAlive();
+  const ctx = FakeAudioContext.instances[0];
+  expect(FakeOscillator.instances).toHaveLength(1);
+  expect(FakeOscillator.instances[0].start).toHaveBeenCalledOnce();
+  expect(FakeGainNode.instances[0].gain.value).toBe(0);
+  await new Promise(resolve => setTimeout(resolve, 0));
+  expect(ctx.resume).toHaveBeenCalled();
+  expect(ctx.state).toBe('running');
+
+  // prime 沒動 refcount：沒有配對的 start，stop 是 no-op，振盪器還在跑。
+  audio.stopAudioKeepAlive();
+  expect(FakeOscillator.instances[0].stop).not.toHaveBeenCalled();
+  expect(ctx.suspend).not.toHaveBeenCalled();
+
+  // 之後的 start 重用同一個已解鎖的 context，不新建。
+  audio.startAudioKeepAlive();
+  expect(FakeAudioContext.instances).toHaveLength(1);
+  audio.stopAudioKeepAlive();
+  expect(FakeOscillator.instances[0].stop).toHaveBeenCalledOnce();
+});
+
+it('啟動手勢監聽器：生成開始前隨便點一下就 prime，跑起來後不再重複 resume', async () => {
+  installFakeAudio();
+  const audio = await loadAudio();
+  audio.ensureStartupGestureListener();
+  // 生成還沒開始：一次 pointerdown 就該把 context 建起來並 resume。
+  window.dispatchEvent(new window.Event('pointerdown'));
+  const ctx = FakeAudioContext.instances[0];
+  expect(ctx).toBeDefined();
+  expect(FakeOscillator.instances).toHaveLength(1);
+  await new Promise(resolve => setTimeout(resolve, 0));
+  expect(ctx.state).toBe('running');
+  const resumeCalls = ctx.resume.mock.calls.length;
+  expect(resumeCalls).toBeGreaterThanOrEqual(1);
+
+  // 跑起來後監聽器已拆掉：再點不會重複 resume。
+  window.dispatchEvent(new window.Event('pointerdown'));
+  await new Promise(resolve => setTimeout(resolve, 0));
+  expect(ctx.resume.mock.calls.length).toBe(resumeCalls);
+  audio.stopAudioKeepAlive();
+});
+
+it('中斷後重掛：context 變 interrupted 時，下一次點擊能再次解鎖', async () => {
+  installFakeAudio();
+  const audio = await loadAudio();
+  audio.ensureStartupGestureListener();
+  window.dispatchEvent(new window.Event('pointerdown'));
+  // 取最後建的那個 context：同檔案前面的測試在 resetModules 後留下的 window
+  // 監聽器也會 prime，各自的模組實例會先建一個；本模組的監聽器最後掛上、最後建。
+  const ctx = FakeAudioContext.instances[FakeAudioContext.instances.length - 1];
+  await new Promise(resolve => setTimeout(resolve, 0));
+  expect(ctx.state).toBe('running');
+
+  // iOS 把頁面切走時 context 變 interrupted：statechange 要把監聽器掛回去。
+  ctx.resume.mockClear();
+  ctx.state = 'interrupted';
+  ctx.emitStateChange();
+  window.dispatchEvent(new window.Event('pointerdown'));
+  expect(ctx.resume).toHaveBeenCalled();
+  await new Promise(resolve => setTimeout(resolve, 0));
+  expect(ctx.state).toBe('running');
+  audio.stopAudioKeepAlive();
+});
+
+it('interrupted 也能 resume：resume 不只認 suspended', async () => {
+  installFakeAudio();
+  const audio = await loadAudio();
+  audio.startAudioKeepAlive();
+  const ctx = FakeAudioContext.instances[0];
+  ctx.resume.mockClear();
+  ctx.state = 'interrupted';
+  audio.primeAudioKeepAlive();
+  expect(ctx.resume).toHaveBeenCalledOnce();
+  audio.stopAudioKeepAlive();
+});
+
+it('診斷事件：start 後記錄 settled 的 audioContextState 與完整快照', async () => {
+  installFakeAudio();
+  const audio = await loadAudio();
+  const diagnostics = await import('./keepAliveDiagnostics');
+  audio.startAudioKeepAlive();
+  await new Promise(resolve => setTimeout(resolve, 0));
+  const events = diagnostics.getKeepAliveDiagnosticEvents();
+  const startEvent = events.find(event => event.kind === 'start');
+  expect(startEvent).toBeDefined();
+  expect(startEvent!.audioContextState).toBe('running');
+  expect(startEvent!.oscillatorStarted).toBe(true);
+  expect(startEvent!.gainValue).toBe(0);
+  expect(typeof startEvent!.currentTime).toBe('number');
+  expect(typeof startEvent!.visibilityState).toBe('string');
+  expect(typeof startEvent!.userActivation).toBe('boolean');
+  expect(typeof startEvent!.serviceWorkerControlled).toBe('boolean');
+  expect(startEvent!.activeGenerationCount).toBe(0);
+  expect(Number.isFinite(startEvent!.timestamp)).toBe(true);
+  expect(diagnostics.keepAliveDiagnosticReport()).toContain('audio=running');
+  audio.stopAudioKeepAlive();
 });

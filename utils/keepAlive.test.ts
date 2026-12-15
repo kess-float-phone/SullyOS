@@ -89,3 +89,48 @@ it('競態：start 的 SW 註冊還沒回來就 stop，不會補發 keepalive-st
   expect(controller.postMessage).toHaveBeenCalledWith({ type: 'keepalive-stop' });
   expect(controller.postMessage).toHaveBeenCalledTimes(1);
 });
+
+it('init 掛上啟動手勢解鎖：生成開始前隨便點一下，context 就跑起來', async () => {
+  vi.resetModules();
+  class FakeOscillator {
+    connect = vi.fn();
+    start = vi.fn();
+  }
+  class FakeGainNode {
+    gain = { value: 1 };
+    connect = vi.fn();
+  }
+  class FakeAudioContext {
+    static instances: FakeAudioContext[] = [];
+    state = 'suspended';
+    destination = {};
+    resume = vi.fn(async () => { this.state = 'running'; });
+    suspend = vi.fn(async () => { this.state = 'suspended'; });
+    createOscillator = vi.fn(() => new FakeOscillator());
+    createGain = vi.fn(() => new FakeGainNode());
+    constructor() { FakeAudioContext.instances.push(this); }
+  }
+  (window as any).AudioContext = FakeAudioContext;
+  const controller = { postMessage: vi.fn() };
+  vi.stubGlobal('navigator', {
+    serviceWorker: {
+      register: vi.fn().mockResolvedValue({ scope: '/' }),
+      ready: Promise.resolve(),
+      controller,
+    },
+  });
+  const { KeepAlive } = await import('./keepAlive');
+  const diagnostics = await import('./keepAliveDiagnostics');
+  await KeepAlive.init();
+  // 還沒任何生成：一次 pointerdown 就該把保活 context 解鎖。
+  // 斷言以本模組實例的診斷事件為準：同檔案前面的測試在 resetModules 後留下的
+  // window 監聽器也會 prime（各自的模組實例），FakeAudioContext 計數會跟著膨脹。
+  window.dispatchEvent(new window.Event('pointerdown'));
+  await new Promise(resolve => setTimeout(resolve, 0));
+  expect(FakeAudioContext.instances.length).toBeGreaterThanOrEqual(1);
+  const primeEvents = diagnostics.getKeepAliveDiagnosticEvents().filter(event => event.kind === 'prime');
+  expect(primeEvents).toHaveLength(1);
+  expect(primeEvents[0].audioContextState).toBe('running');
+  expect(primeEvents[0].oscillatorStarted).toBe(true);
+  delete (window as any).AudioContext;
+});

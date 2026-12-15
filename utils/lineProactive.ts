@@ -1,0 +1,213 @@
+// utils/lineProactive.ts
+// LINE 主動訊息的開關、每日上限與安靜時段：調 Worker 的 /proactive-status / /proactive-config。
+// Worker 已經支援（D1 flag，預設每天 3 則、回覆不吃上限；安靜時段預設 0:00–7:00 台北、
+// 每則至少間隔 1 小時）；這裡只是 App 端的控制 UI，不改 Worker 的節流語意。
+// 安靜時段要新版 Worker 才認 quietStartHour/quietEndHour：POST 回應的生效值對不上要求時，
+// 回傳的 quietHoursPending 為 true，設定頁顯示「Worker 還沒更新」而不是靜默失敗。
+// 開關預設關：App 絕不主動幫她開，只顯示 Worker 現在的狀態，由她自己開。
+// Worker 連不上時回 null、呼叫方顯示上次看到的狀態（localStorage），設定頁不 crash。
+// Token、API key 絕不進這裡的狀態或 log。
+import { lineAuthHeaders, type LineChannelConfig } from './lineChannel';
+
+/** Worker /proactive-status 回來的 proactive 物件（正規化後）。 */
+export interface LineProactiveStatus {
+  /** 主動訊息總開關（Worker 端 D1 flag）。 */
+  enabled: boolean;
+  /** 每天最多主動發幾則（0 = 完全不主動發）。 */
+  dailyCap: number;
+  /** 今天已經主動發了幾則（回覆不算）。 */
+  todaySent: number;
+  /** 下一次允許發的時間（ms epoch；0 = 沒有下一次限制）。 */
+  nextAllowedAt: number;
+  nextAllowedAtIso: string | null;
+  /** Worker 看到的現在台北時間（顯示用）。 */
+  taipeiNow: string | null;
+  /** 安靜時段（Worker 回的字串，例如 "0:00–7:00 Asia/Taipei"）。 */
+  quietHours: string | null;
+  /** 安靜時段開始小時（台北時間，0–23；新版 Worker 直接給數字，舊版從 quietHours 字串解析）。 */
+  quietStartHour: number | null;
+  /** 安靜時段結束小時（台北時間，0–23）。 */
+  quietEndHour: number | null;
+  /** App 剛 POST 改過安靜時段、但 Worker 回的生效值對不上：舊版 Worker 還沒支援這兩個欄位。 */
+  quietHoursPending: boolean;
+  /** 每則主動訊息至少間隔多少 ms。 */
+  minSpacingMs: number | null;
+  /** Worker 的預設每日上限（顯示用）。 */
+  defaultDailyCap: number | null;
+}
+
+/** 上次成功看到的狀態（localStorage）：Worker 連不上時顯示這個，不 crash。 */
+export const LINE_PROACTIVE_LAST_KNOWN_KEY = 'sully_line_proactive_last_known_v1';
+
+const DEFAULT_STATUS: LineProactiveStatus = {
+  enabled: false,
+  dailyCap: 3,
+  todaySent: 0,
+  nextAllowedAt: 0,
+  nextAllowedAtIso: null,
+  taipeiNow: null,
+  quietHours: null,
+  quietStartHour: null,
+  quietEndHour: null,
+  quietHoursPending: false,
+  minSpacingMs: null,
+  defaultDailyCap: null,
+};
+
+function asFiniteNumber(value: unknown): number | null {
+  return typeof value === 'number' && Number.isFinite(value) ? value : null;
+}
+
+function asNonEmptyString(value: unknown): string | null {
+  return typeof value === 'string' && value.trim() ? value : null;
+}
+
+function asHour(value: unknown): number | null {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 23 ? value : null;
+}
+
+/** 舊版 Worker 只給 quietHours 字串（例如 "0:00–7:00 Asia/Taipei"），從裡面拆出起訖小時。 */
+function parseQuietHoursLabel(value: string | null): { start: number | null; end: number | null } {
+  if (!value) return { start: null, end: null };
+  const match = /(\d{1,2})\s*:\s*\d{1,2}\s*[–—-]\s*(\d{1,2})\s*:\s*\d{1,2}/.exec(value);
+  if (!match) return { start: null, end: null };
+  const start = Number(match[1]);
+  const end = Number(match[2]);
+  return {
+    start: start >= 0 && start <= 23 ? start : null,
+    end: end >= 0 && end <= 23 ? end : null,
+  };
+}
+
+/** 把 Worker 回的 JSON（status 或 config 兩種形狀）正規化成同一份狀態。 */
+export function normalizeLineProactiveStatus(data: unknown, previous: LineProactiveStatus | null = null): LineProactiveStatus | null {
+  if (!data || typeof data !== 'object') return null;
+  const root = data as Record<string, unknown>;
+  // /proactive-status 包一層 proactive＋limits；/proactive-config 也包 proactive。
+  const raw = (root.proactive && typeof root.proactive === 'object' ? root.proactive : root) as Record<string, unknown>;
+  const limits = (root.limits && typeof root.limits === 'object' ? root.limits : {}) as Record<string, unknown>;
+  const base = previous ?? DEFAULT_STATUS;
+  const dailyCap = asFiniteNumber(raw.dailyCap);
+  const todaySent = asFiniteNumber(raw.todaySent);
+  const nextAllowedAt = asFiniteNumber(raw.nextAllowedAt);
+  const quietHours = asNonEmptyString(raw.quietHours) ?? base.quietHours;
+  // 新版 Worker 直接給數字；舊版只有字串，從字串解析；都沒有就沿用上次已知值。
+  const parsedLabel = parseQuietHoursLabel(quietHours);
+  const quietStartHour = asHour(raw.quietStartHour) ?? parsedLabel.start ?? base.quietStartHour;
+  const quietEndHour = asHour(raw.quietEndHour) ?? parsedLabel.end ?? base.quietEndHour;
+  return {
+    enabled: typeof raw.enabled === 'boolean' ? raw.enabled : base.enabled,
+    dailyCap: dailyCap !== null ? Math.max(0, Math.floor(dailyCap)) : base.dailyCap,
+    todaySent: todaySent !== null ? Math.max(0, Math.floor(todaySent)) : base.todaySent,
+    nextAllowedAt: nextAllowedAt !== null ? Math.max(0, nextAllowedAt) : base.nextAllowedAt,
+    nextAllowedAtIso: asNonEmptyString(raw.nextAllowedAtIso) ?? base.nextAllowedAtIso,
+    taipeiNow: asNonEmptyString(raw.taipeiNow) ?? base.taipeiNow,
+    quietHours,
+    quietStartHour,
+    quietEndHour,
+    // 這是「剛改完、對不上」的瞬時驗證結果，不是 Worker 的狀態：正規化一律歸零，
+    // 只有 updateLineProactiveConfig 在 POST 回應對不上時才把它打開。
+    quietHoursPending: false,
+    minSpacingMs: asFiniteNumber(limits.minSpacingMs) ?? base.minSpacingMs,
+    defaultDailyCap: asFiniteNumber(limits.defaultDailyCap) ?? base.defaultDailyCap,
+  };
+}
+
+export function loadLastKnownLineProactiveStatus(): LineProactiveStatus | null {
+  try {
+    if (typeof localStorage === 'undefined') return null;
+    const raw = localStorage.getItem(LINE_PROACTIVE_LAST_KNOWN_KEY);
+    if (!raw) return null;
+    return normalizeLineProactiveStatus(JSON.parse(raw));
+  } catch {
+    return null;
+  }
+}
+
+function saveLastKnownLineProactiveStatus(status: LineProactiveStatus): void {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      // quietHoursPending 是「剛改完對不上」的瞬時驗證結果，不進 last-known：
+      // 下次打開設定頁重讀 Worker 才是準的，舊的 pending 提示不能留著誤導。
+      const { quietHoursPending: _pending, ...persisted } = status;
+      localStorage.setItem(LINE_PROACTIVE_LAST_KNOWN_KEY, JSON.stringify(persisted));
+    }
+  } catch { /* 顯示用的快取寫不進去不影響功能。 */ }
+}
+
+function workerBase(config: LineChannelConfig): string | null {
+  const headers = lineAuthHeaders(config);
+  if (!config.workerUrl.trim() || !headers) return null;
+  return config.workerUrl.trim().replace(/\/+$/, '');
+}
+
+/** 讀 Worker 現在的主動訊息狀態。連不上／非 200／格式不對都回 null（不拋錯）。 */
+export async function fetchLineProactiveStatus(config: LineChannelConfig): Promise<LineProactiveStatus | null> {
+  const base = workerBase(config);
+  const headers = lineAuthHeaders(config);
+  if (!base || !headers) return null;
+  try {
+    const res = await fetch(`${base}/proactive-status`, { headers });
+    if (!res.ok) return null;
+    const status = normalizeLineProactiveStatus(await res.json(), loadLastKnownLineProactiveStatus());
+    if (!status) return null;
+    saveLastKnownLineProactiveStatus(status);
+    return status;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * 改開關／每日上限／安靜時段。成功回正規化後的新狀態（POST 回應缺的欄位沿用上次已知值）；
+ * 失敗拋錯（呼叫方 toast，不 crash）。dailyCap 會被 Worker 再夾一次（>= 0 整數）；
+ * quietStartHour/quietEndHour 是台北時間整點（0–23），不合法先在本機擋下來。
+ * 安靜時段改完會對一次 POST 回應的生效值：舊版 Worker 不認這兩個欄位、回應仍是舊時段，
+ * 這時 quietHoursPending 為 true（呼叫方顯示「Worker 還沒更新」的提示），不是靜默失敗。
+ */
+export async function updateLineProactiveConfig(
+  config: LineChannelConfig,
+  update: { enabled?: boolean; dailyCap?: number; quietStartHour?: number; quietEndHour?: number },
+  previous: LineProactiveStatus | null = null,
+): Promise<LineProactiveStatus> {
+  const base = workerBase(config);
+  const headers = lineAuthHeaders(config);
+  if (!base || !headers) throw new Error('請先填 Worker 地址和 LINE_WORKER_TOKEN');
+  const body: Record<string, unknown> = {};
+  if (typeof update.enabled === 'boolean') body.enabled = update.enabled;
+  if (typeof update.dailyCap === 'number' && Number.isFinite(update.dailyCap)) {
+    body.dailyCap = Math.max(0, Math.floor(update.dailyCap));
+  }
+  const wantsQuietHours = typeof update.quietStartHour === 'number' || typeof update.quietEndHour === 'number';
+  if (typeof update.quietStartHour === 'number') {
+    if (!Number.isInteger(update.quietStartHour) || update.quietStartHour < 0 || update.quietStartHour > 23) {
+      throw new Error('安靜時段開始時間必須是 0–23 的整點');
+    }
+    body.quietStartHour = update.quietStartHour;
+  }
+  if (typeof update.quietEndHour === 'number') {
+    if (!Number.isInteger(update.quietEndHour) || update.quietEndHour < 0 || update.quietEndHour > 23) {
+      throw new Error('安靜時段結束時間必須是 0–23 的整點');
+    }
+    body.quietEndHour = update.quietEndHour;
+  }
+  const res = await fetch(`${base}/proactive-config`, {
+    method: 'POST',
+    headers: { ...headers, 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) {
+    const detail = await res.text().catch(() => '');
+    throw new Error(`主動訊息設定失敗（${res.status}）${detail ? `：${detail.slice(0, 120)}` : ''}`);
+  }
+  const status = normalizeLineProactiveStatus(await res.json(), previous ?? loadLastKnownLineProactiveStatus());
+  if (!status) throw new Error('主動訊息設定失敗：Worker 回應看不懂');
+  // POST 200 但生效值對不上要求 = 舊版 Worker 忽略了安靜時段欄位（400 也會直接進上面的拋錯）。
+  const quietHoursPending = wantsQuietHours && (
+    (typeof update.quietStartHour === 'number' && status.quietStartHour !== update.quietStartHour) ||
+    (typeof update.quietEndHour === 'number' && status.quietEndHour !== update.quietEndHour)
+  );
+  const next = { ...status, quietHoursPending };
+  saveLastKnownLineProactiveStatus(next);
+  return next;
+}
