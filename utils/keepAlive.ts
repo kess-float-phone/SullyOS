@@ -12,6 +12,7 @@
 
 import { changeWebUpdateActivity, watchWebUpdates } from './webUpdateSession';
 import { recordDatabaseOpen } from './databaseOpenDiagnostics';
+import { startAudioKeepAlive, stopAudioKeepAlive } from './audioKeepAlive';
 
 let registered = false;
 let registering: Promise<void> | null = null;
@@ -51,6 +52,7 @@ export const KeepAlive = {
 
   /** Signal that a long-running request is starting. */
   async start() {
+    startAudioKeepAlive();
     changeWebUpdateActivity(1);
     await ensureRegistered();
     postToSW({ type: 'keepalive-start' });
@@ -58,6 +60,7 @@ export const KeepAlive = {
 
   /** Signal that the request has finished. */
   stop() {
+    stopAudioKeepAlive();
     changeWebUpdateActivity(-1);
     postToSW({ type: 'keepalive-stop' });
   },
