@@ -189,3 +189,64 @@ it('KeepAlive 接線：start() 建振盪器、stop() 拆掉，SW ping 邏輯不�
   expect(FakeOscillator.instances[0].stop).toHaveBeenCalledOnce();
   expect(controller.postMessage).toHaveBeenCalledWith({ type: 'keepalive-stop' });
 });
+
+it('跨代重用：stop 後再 start 重用同一個 AudioContext（不再新建），振盪器照樣跑起來', async () => {
+  installFakeAudio();
+  const audio = await loadAudio();
+  audio.startAudioKeepAlive();
+  const ctx = FakeAudioContext.instances[0];
+  expect(ctx.resume).toHaveBeenCalled();
+  audio.stopAudioKeepAlive();
+  expect(ctx.suspend).toHaveBeenCalledOnce();
+
+  // 第二代：沒有新手勢、沒有新建 context，直接 resume 舊的——舊寫法在這裡
+  // 會新建一個 suspended 的 context，resume 因不在手勢裡被拒，保活實際是死的。
+  ctx.resume.mockClear();
+  ctx.state = 'suspended';
+  audio.startAudioKeepAlive();
+  expect(FakeAudioContext.instances).toHaveLength(1);
+  expect(FakeOscillator.instances).toHaveLength(2);
+  expect(ctx.resume).toHaveBeenCalled();
+  expect(ctx.state).toBe('running');
+  audio.stopAudioKeepAlive();
+});
+
+it('手勢監聽器：第一次 start 的監聽器被消耗後，下一次 start 會重新掛上', async () => {
+  installFakeAudio();
+  const audio = await loadAudio();
+  audio.startAudioKeepAlive();
+  const ctx = FakeAudioContext.instances[0];
+  ctx.resume.mockClear();
+  ctx.state = 'suspended';
+  window.dispatchEvent(new window.Event('pointerdown'));
+  expect(ctx.resume).toHaveBeenCalledOnce();
+  audio.stopAudioKeepAlive();
+
+  // 第二代 start 重新掛監聽器，下一次點擊還能解鎖。
+  audio.startAudioKeepAlive();
+  ctx.resume.mockClear();
+  ctx.state = 'suspended';
+  window.dispatchEvent(new window.Event('pointerdown'));
+  expect(ctx.resume).toHaveBeenCalledOnce();
+  expect(ctx.state).toBe('running');
+  audio.stopAudioKeepAlive();
+});
+
+it('切回前景：visibilitychange / pageshow 時，生成中被打斷的 context 會被 resume', async () => {
+  installFakeAudio();
+  const audio = await loadAudio();
+  audio.startAudioKeepAlive();
+  const ctx = FakeAudioContext.instances[0];
+  ctx.resume.mockClear();
+  ctx.state = 'suspended';
+  document.dispatchEvent(new window.Event('visibilitychange'));
+  expect(ctx.resume).toHaveBeenCalledOnce();
+  expect(ctx.state).toBe('running');
+
+  // 生成結束後切回前景不再 resume。
+  audio.stopAudioKeepAlive();
+  ctx.resume.mockClear();
+  ctx.state = 'suspended';
+  window.dispatchEvent(new window.Event('pageshow'));
+  expect(ctx.resume).not.toHaveBeenCalled();
+});

@@ -36,6 +36,7 @@ import { formatFireTimeShort, renderFirePack, type AmsgFirePack } from './amsgFi
 import { browserHolidayCache, deviceTimeZone, getUserHolidayReminder, insertUserHolidayInProfile } from './userHolidays';
 import { renderWorldbookRolls } from './worldbook';
 import { createReplyRun, isReplyAbort } from './chatReplyCancellation';
+import { KeepAlive } from './keepAlive';
 import { ActiveMsgStore } from './activeMsgStore';
 import { checkSpecialDates, pickRandomNews, renderRealtimeWorldBlock, REALTIME_NEWS_PICK_COUNT } from './realtimeWorldCore';
 import { defaultRealtimeConfig, RealtimeContextManager } from './realtimeContext';
@@ -443,91 +444,98 @@ export const runLocalProactiveTurn = async (char: CharacterProfile, turn: LocalP
   });
   const baseUrl = api.baseUrl.replace(/\/+$/, '');
   const headers = { 'Content-Type': 'application/json', Authorization: `Bearer ${api.apiKey || 'sk-none'}` };
-  turn.signal?.throwIfAborted();
-  const data = await safeFetchJson(`${baseUrl}/chat/completions`, {
-    method: 'POST', headers, signal: turn.signal,
-    body: JSON.stringify({
-      model: llm.model || api.model,
-      messages,
-      ...(llm.temperature !== undefined ? { temperature: llm.temperature } : {}),
-      max_tokens: llm.maxTokens,
-      stream: false,
-      ...llm.extraBody,
-    }),
-  }, 2, 0, { appName: '消息', charId: char.id, charName: char.name, purpose: turn.purpose });
-  turn.signal?.throwIfAborted();
-
-  const raw = extractContent(data);
-  let placed = turn.place(raw).filter(p => p.text.trim());
-  // 召回、搜索这类标签由后处理回连模型执行，二轮写的是整条新回复，没法再按段落到各自的时刻：
-  // 这一轮合成一次，落在第一个时刻。
-  const regenerates = hasSecondPassTag(raw);
-  if (regenerates && placed.length > 1) placed = [{ text: placed.map(p => p.text).join('\n'), at: placed[0].at }];
-  if (!placed.length) return false;
-  const secondPassMessages = regenerates && turn.singleHint ? toMessages(turn.singleHint) : messages;
-
-  // 用户回来了（stillWanted 为 false）就中止：每一段落库前、每一轮回连请求前都重新确认。
-  // 中止走私聊停止回复那一套（replyRun）：之后的落库和回连都会被拦下。
-  const run = createReplyRun(char.id);
-  const savedTexts: string[] = [];
-  const save = run.saveMessage;
-  run.saveMessage = async (message) => {
-    const id = await save(message);
-    if (message.type === 'text' && typeof message.content === 'string') savedTexts.push(message.content);
-    return id;
-  };
-  const ensureWanted = async () => {
-    if (!await turn.stillWanted()) run.stop();
-    run.check();
-  };
-  const notifyProgress = () => window.dispatchEvent(new CustomEvent('active-msg-progress'));
-  let failure: unknown = null;
+  // 全局保活：本地离开后消息生成也持有保活（refcounted），切到别的 App / 别的界面
+  // 不会因为离开当前界面而断掉；finally 里释放，覆盖提前返回与抛错。
+  await KeepAlive.start();
   try {
-    for (const [i, { text, at }] of placed.entries()) {
-      await ensureWanted();
-      await applyAssistantPostProcessing(text, {
-        char, userProfile, emojis, categories, realtimeConfig, groups,
-        spokenAt: at,
-        contextMsgs: range.messages,
-        fullMessages: secondPassMessages,
-        // 思考链只挂在第一段：整轮只有一份推理。
-        initialData: i === 0 ? data : null,
-        historyMsgCount: range.messages.length,
-        mcdInheritMeta: turn.meta,
-        xhsCaches: {
-          xsecTokenCache: new Map(), noteTitleCache: new Map(), commentUserIdCache: new Map(),
-          commentAuthorNameCache: new Map(), commentParentIdCache: new Map(),
-        },
-        api: { baseUrl, headers, effectiveApi: { baseUrl, apiKey: api.apiKey, model: api.model, maxTokens: api.maxTokens } },
-        hooks: { setMessages: notifyProgress, addToast: () => {} },
-        instantRender: true,
-        messageTimestamp: at,
-        replyRun: run,
-        beforeSecondPass: ensureWanted,
-      });
+    turn.signal?.throwIfAborted();
+    const data = await safeFetchJson(`${baseUrl}/chat/completions`, {
+      method: 'POST', headers, signal: turn.signal,
+      body: JSON.stringify({
+        model: llm.model || api.model,
+        messages,
+        ...(llm.temperature !== undefined ? { temperature: llm.temperature } : {}),
+        max_tokens: llm.maxTokens,
+        stream: false,
+        ...llm.extraBody,
+      }),
+    }, 2, 0, { appName: '消息', charId: char.id, charName: char.name, purpose: turn.purpose });
+    turn.signal?.throwIfAborted();
+
+    const raw = extractContent(data);
+    let placed = turn.place(raw).filter(p => p.text.trim());
+    // 召回、搜索这类标签由后处理回连模型执行，二轮写的是整条新回复，没法再按段落到各自的时刻：
+    // 这一轮合成一次，落在第一个时刻。
+    const regenerates = hasSecondPassTag(raw);
+    if (regenerates && placed.length > 1) placed = [{ text: placed.map(p => p.text).join('\n'), at: placed[0].at }];
+    if (!placed.length) return false;
+    const secondPassMessages = regenerates && turn.singleHint ? toMessages(turn.singleHint) : messages;
+
+    // 用户回来了（stillWanted 为 false）就中止：每一段落库前、每一轮回连请求前都重新确认。
+    // 中止走私聊停止回复那一套（replyRun）：之后的落库和回连都会被拦下。
+    const run = createReplyRun(char.id);
+    const savedTexts: string[] = [];
+    const save = run.saveMessage;
+    run.saveMessage = async (message) => {
+      const id = await save(message);
+      if (message.type === 'text' && typeof message.content === 'string') savedTexts.push(message.content);
+      return id;
+    };
+    const ensureWanted = async () => {
+      if (!await turn.stillWanted()) run.stop();
+      run.check();
+    };
+    const notifyProgress = () => window.dispatchEvent(new CustomEvent('active-msg-progress'));
+    let failure: unknown = null;
+    try {
+      for (const [i, { text, at }] of placed.entries()) {
+        await ensureWanted();
+        await applyAssistantPostProcessing(text, {
+          char, userProfile, emojis, categories, realtimeConfig, groups,
+          spokenAt: at,
+          contextMsgs: range.messages,
+          fullMessages: secondPassMessages,
+          // 思考链只挂在第一段：整轮只有一份推理。
+          initialData: i === 0 ? data : null,
+          historyMsgCount: range.messages.length,
+          mcdInheritMeta: turn.meta,
+          xhsCaches: {
+            xsecTokenCache: new Map(), noteTitleCache: new Map(), commentUserIdCache: new Map(),
+            commentAuthorNameCache: new Map(), commentParentIdCache: new Map(),
+          },
+          api: { baseUrl, headers, effectiveApi: { baseUrl, apiKey: api.apiKey, model: api.model, maxTokens: api.maxTokens } },
+          hooks: { setMessages: notifyProgress, addToast: () => {} },
+          instantRender: true,
+          messageTimestamp: at,
+          replyRun: run,
+          beforeSecondPass: ensureWanted,
+        });
+      }
+      run.markCompleted();
+    } catch (error) {
+      if (!run.signal.aborted && !isReplyAbort(error)) failure = error;
+    } finally {
+      await run.settle();
     }
-    run.markCompleted();
-  } catch (error) {
-    if (!run.signal.aborted && !isReplyAbort(error)) failure = error;
+    // 中止：不弹通知、不评估、不销回执。
+    if (run.signal.aborted) return false;
+    // 出错时已经落库的那几段照样送达，不留「在库里、但没有通知」的消息；错误随后照常抛出。
+    if (savedTexts.length) {
+      void evaluateLocalTurnEmotion(char, userProfile, turn.apiConfig, messages[0].content);
+      // 回执随提示词带给了角色，发出去才算告知过（与云端定时消息落地时同一口径）。
+      if (pack.noticeIds?.length) {
+        await ActiveMsgStore.markExpiredNoticesNotified(char.id, pack.noticeIds)
+          .catch(error => console.warn('[AwayMessage] 回执销账失败', error));
+      }
+      const preview = savedTexts.map(t => t.split('%%BILINGUAL%%')[0]).join(' ').replace(/\s+/g, ' ').trim();
+      // 未读、提示和系统通知沿用主动消息送达那一套。
+      window.dispatchEvent(new CustomEvent('active-msg-received', {
+        detail: { charId: char.id, charName: char.name, body: preview.slice(0, 120) },
+      }));
+    }
+    if (failure) throw failure;
+    return savedTexts.length > 0;
   } finally {
-    await run.settle();
+    KeepAlive.stop();
   }
-  // 中止：不弹通知、不评估、不销回执。
-  if (run.signal.aborted) return false;
-  // 出错时已经落库的那几段照样送达，不留「在库里、但没有通知」的消息；错误随后照常抛出。
-  if (savedTexts.length) {
-    void evaluateLocalTurnEmotion(char, userProfile, turn.apiConfig, messages[0].content);
-    // 回执随提示词带给了角色，发出去才算告知过（与云端定时消息落地时同一口径）。
-    if (pack.noticeIds?.length) {
-      await ActiveMsgStore.markExpiredNoticesNotified(char.id, pack.noticeIds)
-        .catch(error => console.warn('[AwayMessage] 回执销账失败', error));
-    }
-    const preview = savedTexts.map(t => t.split('%%BILINGUAL%%')[0]).join(' ').replace(/\s+/g, ' ').trim();
-    // 未读、提示和系统通知沿用主动消息送达那一套。
-    window.dispatchEvent(new CustomEvent('active-msg-received', {
-      detail: { charId: char.id, charName: char.name, body: preview.slice(0, 120) },
-    }));
-  }
-  if (failure) throw failure;
-  return savedTexts.length > 0;
 };

@@ -8,6 +8,7 @@ import { ContextBuilder, type CharacterContextInput, type ContextMessage } from 
 import { injectMemoryPalace } from './memoryPalace/pipeline';
 import { DB } from './db';
 import { safeResponseJson } from './safeApi';
+import { KeepAlive } from './keepAlive';
 import { phoneTranscriptToText } from './phoneTranscript';
 import type { ApiCallMeta } from './apiCallLog';
 
@@ -231,27 +232,34 @@ async function chatCompletion(api: MiniApiConfig,
     history: ContextMessage[] = [],
     meta?: ApiCallMeta,
 ): Promise<string> {
-    const res = await fetch(`${api.baseUrl.replace(/\/+$/, '')}/chat/completions`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${api.apiKey}` },
-        body: JSON.stringify({
-            model: api.model,
-            messages: characterContext ? (await ContextBuilder.buildCharacterRequest({ ...characterContext, scene: 'group.charPrivate' }, [
-                { role: 'system', content: userContent }, ...history,
-                { role: 'user', content: '请按上述要求继续。' },
-            ])) : [{ role: 'user', content: userContent }],
-            temperature,
-        }),
-        __sullyMeta: {
-            appId: 'checkphone',
-            appName: '查手机',
-            ...(characterContext?.char ? { charId: characterContext.char.id, charName: characterContext.char.name } : {}),
-            ...meta,
-        },
-    } as RequestInit);
-    if (!res.ok) throw new Error(`LLM ${res.status}`);
-    const data = await safeResponseJson(res);
-    return (data?.choices?.[0]?.message?.content || '').trim();
+    // 全局保活：这一路生成也持有保活（refcounted），切到别的 App / 别的界面
+    // 不会因为离开当前界面而断掉；finally 里释放。
+    await KeepAlive.start();
+    try {
+        const res = await fetch(`${api.baseUrl.replace(/\/+$/, '')}/chat/completions`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${api.apiKey}` },
+            body: JSON.stringify({
+                model: api.model,
+                messages: characterContext ? (await ContextBuilder.buildCharacterRequest({ ...characterContext, scene: 'group.charPrivate' }, [
+                    { role: 'system', content: userContent }, ...history,
+                    { role: 'user', content: '请按上述要求继续。' },
+                ])) : [{ role: 'user', content: userContent }],
+                temperature,
+            }),
+            __sullyMeta: {
+                appId: 'checkphone',
+                appName: '查手机',
+                ...(characterContext?.char ? { charId: characterContext.char.id, charName: characterContext.char.name } : {}),
+                ...meta,
+            },
+        } as RequestInit);
+        if (!res.ok) throw new Error(`LLM ${res.status}`);
+        const data = await safeResponseJson(res);
+        return (data?.choices?.[0]?.message?.content || '').trim();
+    } finally {
+        KeepAlive.stop();
+    }
 }
 
 /** 取某角色的有效原文范围（自适应 / 手动），压成纯文本 */

@@ -4,6 +4,7 @@ import { ContextBuilder, type ContextMessage } from '../context';
 import { llmApiType, normalizeLlmBaseUrl } from '../llmEndpoint';
 import { injectMemoryPalace } from '../memoryPalace/pipeline';
 import { extractContent, safeFetchJson } from '../safeApi';
+import { KeepAlive } from '../keepAlive';
 import { resolveCharacterUser } from '../userPersona';
 import { resolveVisionApiEndpoint } from '../visionApi';
 import { buildGroupTopicContext } from './topicBoxes';
@@ -29,19 +30,26 @@ async function complete(
         appId: 'groupchat', appName: '群聊', charId: member.id, charName: member.name, purpose,
         slotStream: api.stream ?? false,
     };
-    const data = await safeFetchJson(`${base}/chat/completions`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${api.apiKey || 'sk-none'}` },
-        body: JSON.stringify({
-            model: api.model, messages, temperature: api.temperature ?? 0.85,
-            max_tokens: maxTokens, stream: api.stream ?? false,
-        }),
-        signal,
-    }, 0, 90_000, meta);
-    checkCancelled(signal);
-    const reply = extractContent(data);
-    if (!reply) throw new Error('模型没有返回游戏答案');
-    return reply;
+    // 全局保活：这一路生成也持有保活（refcounted），切到别的 App / 别的界面
+    // 不会因为离开当前界面而断掉；finally 里释放。
+    await KeepAlive.start();
+    try {
+        const data = await safeFetchJson(`${base}/chat/completions`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${api.apiKey || 'sk-none'}` },
+            body: JSON.stringify({
+                model: api.model, messages, temperature: api.temperature ?? 0.85,
+                max_tokens: maxTokens, stream: api.stream ?? false,
+            }),
+            signal,
+        }, 0, 90_000, meta);
+        checkCancelled(signal);
+        const reply = extractContent(data);
+        if (!reply) throw new Error('模型没有返回游戏答案');
+        return reply;
+    } finally {
+        KeepAlive.stop();
+    }
 }
 
 export function createGroupGameModel({ group, characters, user, apiConfig }: GameContext) {

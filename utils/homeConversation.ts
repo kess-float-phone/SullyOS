@@ -1,5 +1,6 @@
 import {makeDebugLogger} from './devDebug';
 import {resolveDialogueApi} from './characterApi';
+import {KeepAlive} from './keepAlive';
 const timingLog=makeDebugLogger('api','Home timing');
 import {awaitHomeStage} from './homeReplyStage';
 import {evaluateHomeReplyEmotion} from './homeReplyEmotion';
@@ -147,6 +148,9 @@ export async function generateHomeReply(args:HomeReplyRequest):Promise<HomeReply
  timingLog.info('上下文准备完成，启动主回复与情绪评估',{ms:Math.round(performance.now()-started)});
  if(signal.aborted)throw new DOMException('已取消','AbortError');
  args.onStage?.('等待角色回复');
+ // 全局保活：家园交流生成也持有保活（refcounted），切到别的 App / 别的界面
+ // 不会因为离开家园界面而断掉；下面已有的 finally 里释放。
+ await KeepAlive.start();
  const request=fetch(`${api.baseUrl.replace(/\/+$/,'')}/chat/completions`,{
   method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${api.apiKey||'sk-none'}`},signal,
   body:JSON.stringify({model:api.model,messages,temperature:api.temperature??.8,max_tokens:2500,stream:false}),
@@ -167,6 +171,7 @@ export async function generateHomeReply(args:HomeReplyRequest):Promise<HomeReply
  if(friendTask)await acknowledgeFriendFeedNotices(char.id,friendTask.id);
  return result;
  }finally{
+  KeepAlive.stop();
   if(friendTask)await releaseFriendFeedEmotionTask(char.id,friendTask.id).catch(error=>console.warn('[Friend feed] Home task release failed',error));
  }
 }

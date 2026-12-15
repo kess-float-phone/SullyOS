@@ -38,6 +38,7 @@ import { parseDirectorActions, stripSkipMarker, parseGroupTopicBox } from '../ut
 import { GroupPacketMeta, PacketReceiptMeta, ClaimResult, claimPacket, effectivePacketStatus, makePacketMeta } from '../utils/groupChat/redpacket';
 import { messageLogText } from '../utils/groupChat/format';
 import { trackEvent } from '../utils/analytics';
+import { KeepAlive } from '../utils/keepAlive';
 import { markAmsgStateDirty, type AmsgDirtyReason } from '../utils/amsgStateSync';
 import { buildMemberTimeline, DEFAULT_MEMBER_TIMELINE_CAP } from '../utils/groupChat/timeline';
 import { buildEmojiContextStr, buildGroupHistoryBlock, buildDirectorInstruction, buildRoundRobinInstruction, GroupHistoryBlock } from '../utils/groupChat/prompts';
@@ -1513,6 +1514,10 @@ ${memberTimeline || '(暂无互动记录)'}
         const abort = new AbortController();
         abortRef.current = abort;
 
+        // 全局保活：群聊生成也持有保活（refcounted），切到别的 App / 别的界面
+        // 不会因为离开群聊界面而断掉；finally 里释放。
+        await KeepAlive.start();
+
         try {
             // 1. Prepare Group Context
             const groupMembers = characters.filter(c => activeGroup.members.includes(c.id));
@@ -1609,6 +1614,7 @@ ${memberTimeline || '(暂无互动记录)'}
                 addToast(`群聊生成失败: ${e.message || e}`, 'error');
             }
         } finally {
+            KeepAlive.stop();
             setIsTyping(false);
             setMcpStatus('');
             abortRef.current = null;
@@ -1627,6 +1633,9 @@ ${memberTimeline || '(暂无互动记录)'}
         setIsTyping(true);
         const abort = new AbortController();
         abortRef.current = abort;
+
+        // 全局保活：轮询模式整轮持有保活（refcounted），同导演模式。
+        await KeepAlive.start();
 
         const failed: string[] = [];
         let tokenPrompt = 0;
@@ -1736,6 +1745,7 @@ ${memberTimeline || '(暂无互动记录)'}
                 addToast(`${failed.join('、')} 本轮回复失败（已跳过）`, 'error');
             }
         } finally {
+            KeepAlive.stop();
             setIsTyping(false);
             setMcpStatus('');
             abortRef.current = null;

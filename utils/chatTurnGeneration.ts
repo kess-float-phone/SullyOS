@@ -5,6 +5,7 @@ import { buildChatRequestPayload, type BuildChatPayloadInput } from './chatReque
 import { loadCharacterContextRange } from './chatContextRange';
 import { dialogueMaxTokens, resolveDialogueApi } from './characterApi';
 import { extractContent, extractJson, safeFetchJson } from './safeApi';
+import { KeepAlive } from './keepAlive';
 import { ChatParser } from './chatParser';
 import { extractHtmlBlocks } from './htmlPrompt';
 import { readAssistantThinking, splitInlineThinking } from './assistantThinking';
@@ -95,56 +96,63 @@ ${prompt}
             buildChatRerollPrompt(originals, guidance, targetIds) + '\n本次是预览，只输出可展示的回复，不执行新的后台工具操作。' }];
 
     }
-    signal.throwIfAborted();
-    const response = await safeFetchJson(`${api.baseUrl.replace(/\/+$/, '')}/chat/completions`, {
-        method: 'POST', signal, headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${api.apiKey || 'sk-none'}` },
-        body: JSON.stringify({ model: api.model, messages, stream: api.stream ?? false, max_tokens: dialogueMaxTokens(api),
-            temperature: mode === 'format' ? 0.1 : api.temperature }),
-    }, 0, 0, { appId: 'chat', charId: char.id, charName: char.name, purpose: mode === 'format' ? '本轮格式修复' : '本轮重新生成' });
-    signal.throwIfAborted();
-    if (response.choices?.[0]?.finish_reason === 'length') throw new Error('候选回复被截断，请提高输出上限后重试。');
-    const content = splitInlineThinking(extractContent(response)).content.trim();
-    if (!content) throw new Error('模型没有返回正文，请重试。');
-    let bubbles: DraftBubble[];
-    if (mode === 'format') {
-        const result = extractJson(content);
-        if (!Array.isArray(result?.edits)) throw new Error('没有收到有效的修复结果，请重试。');
-        const edits = new Map<number, string>();
-        for (const item of result.edits) {
-            if (!item || !Number.isInteger(item.index) || item.index < 0 || item.index >= originals.length
-                || typeof item.replacement !== 'string' || edits.has(item.index)) throw new Error('修复结果没有对应到原气泡，请重试。');
-            edits.set(item.index, item.replacement);
-        }
-        bubbles = originals.flatMap((row, i) => {
-            const edit = edits.get(i);
-            if (edit === undefined || edit === describeRevisionBubble(row)) return [row];
-            const parts = renderDraft(edit, settings, []);
-            if (edit.trim() && !parts.length) throw new Error('修复后的气泡没有可显示内容。');
-            if (parts.length) parts[0] = { ...parts[0], replyTo: row.replyTo, metadata: {
-                ...parts[0].metadata, ...(row.metadata?.thinkingChain ? { thinkingChain: row.metadata.thinkingChain } : {}),
-            } };
-            return parts;
-        });
-    } else {
-        const plan = getSARModuleRuntimePlan(char, settings.userProfile);
-        const reply = parseSARModuleReply(content, plan);
-        bubbles = renderDraft(reply.canonical, settings, history);
-        if (reply.assistantSurface && plan.character) {
-            const surfaces = renderDraft(reply.assistantSurface, settings, history).filter(bubble => bubble.type === 'text');
-            const spoken = bubbles.filter(bubble => bubble.type === 'text');
-            if (spoken.length !== surfaces.length) throw new Error('候选回复的外显与正文气泡没有对齐，请重试。');
-            spoken.forEach((bubble, i) => {
-                bubble.metadata = { ...bubble.metadata, sarModuleSurface: createSARModuleSurfaceMeta(plan.character!, surfaces[i].content) };
+    // 全局保活：这一路生成也持有保活（refcounted），切到别的 App / 别的界面
+    // 不会因为离开当前界面而断掉；finally 里释放。
+    await KeepAlive.start();
+    try {
+        signal.throwIfAborted();
+        const response = await safeFetchJson(`${api.baseUrl.replace(/\/+$/, '')}/chat/completions`, {
+            method: 'POST', signal, headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${api.apiKey || 'sk-none'}` },
+            body: JSON.stringify({ model: api.model, messages, stream: api.stream ?? false, max_tokens: dialogueMaxTokens(api),
+                temperature: mode === 'format' ? 0.1 : api.temperature }),
+        }, 0, 0, { appId: 'chat', charId: char.id, charName: char.name, purpose: mode === 'format' ? '本轮格式修复' : '本轮重新生成' });
+        signal.throwIfAborted();
+        if (response.choices?.[0]?.finish_reason === 'length') throw new Error('候选回复被截断，请提高输出上限后重试。');
+        const content = splitInlineThinking(extractContent(response)).content.trim();
+        if (!content) throw new Error('模型没有返回正文，请重试。');
+        let bubbles: DraftBubble[];
+        if (mode === 'format') {
+            const result = extractJson(content);
+            if (!Array.isArray(result?.edits)) throw new Error('没有收到有效的修复结果，请重试。');
+            const edits = new Map<number, string>();
+            for (const item of result.edits) {
+                if (!item || !Number.isInteger(item.index) || item.index < 0 || item.index >= originals.length
+                    || typeof item.replacement !== 'string' || edits.has(item.index)) throw new Error('修复结果没有对应到原气泡，请重试。');
+                edits.set(item.index, item.replacement);
+            }
+            bubbles = originals.flatMap((row, i) => {
+                const edit = edits.get(i);
+                if (edit === undefined || edit === describeRevisionBubble(row)) return [row];
+                const parts = renderDraft(edit, settings, []);
+                if (edit.trim() && !parts.length) throw new Error('修复后的气泡没有可显示内容。');
+                if (parts.length) parts[0] = { ...parts[0], replyTo: row.replyTo, metadata: {
+                    ...parts[0].metadata, ...(row.metadata?.thinkingChain ? { thinkingChain: row.metadata.thinkingChain } : {}),
+                } };
+                return parts;
             });
+        } else {
+            const plan = getSARModuleRuntimePlan(char, settings.userProfile);
+            const reply = parseSARModuleReply(content, plan);
+            bubbles = renderDraft(reply.canonical, settings, history);
+            if (reply.assistantSurface && plan.character) {
+                const surfaces = renderDraft(reply.assistantSurface, settings, history).filter(bubble => bubble.type === 'text');
+                const spoken = bubbles.filter(bubble => bubble.type === 'text');
+                if (spoken.length !== surfaces.length) throw new Error('候选回复的外显与正文气泡没有对齐，请重试。');
+                spoken.forEach((bubble, i) => {
+                    bubble.metadata = { ...bubble.metadata, sarModuleSurface: createSARModuleSurfaceMeta(plan.character!, surfaces[i].content) };
+                });
+            }
+            const thinking = readAssistantThinking(response.choices?.[0]?.message);
+            if ((settings.thinkingChain?.enabled ?? !!char.showThinkingChain) && thinking && bubbles.length) bubbles[0].metadata = { ...bubbles[0].metadata, thinkingChain: thinking };
         }
-        const thinking = readAssistantThinking(response.choices?.[0]?.message);
-        if ((settings.thinkingChain?.enabled ?? !!char.showThinkingChain) && thinking && bubbles.length) bubbles[0].metadata = { ...bubbles[0].metadata, thinkingChain: thinking };
+        if (!bubbles.length && mode === 'reroll') throw new Error('候选版本没有可显示的回复，已保留原版。');
+        if (targetIds) {
+            if (bubbles.length !== targets.length) throw new Error('候选气泡数量与所选数量不一致，请重试。');
+            const replacements = new Map(targets.map((row, index) => [row.id, bubbles[index]]));
+            return { originals, bubbles: originals.map(row => replacements.get(row.id) ?? row), mode, targetIds };
+        }
+        return { originals, bubbles, mode, recalledIds };
+    } finally {
+        KeepAlive.stop();
     }
-    if (!bubbles.length && mode === 'reroll') throw new Error('候选版本没有可显示的回复，已保留原版。');
-    if (targetIds) {
-        if (bubbles.length !== targets.length) throw new Error('候选气泡数量与所选数量不一致，请重试。');
-        const replacements = new Map(targets.map((row, index) => [row.id, bubbles[index]]));
-        return { originals, bubbles: originals.map(row => replacements.get(row.id) ?? row), mode, targetIds };
-    }
-    return { originals, bubbles, mode, recalledIds };
 }

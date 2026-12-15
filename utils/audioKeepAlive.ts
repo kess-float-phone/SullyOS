@@ -12,6 +12,14 @@
  *   (pointerdown / touchstart, once-only listeners). If the AudioContext
  *   cannot be created, resume is refused, or Web Audio is unsupported, the
  *   module silently degrades: no throw, no interruption to chat, no UI.
+ * - The AudioContext is kept across generations (never nulled on stop):
+ *   iOS only lets a resume outside a gesture succeed on a context that was
+ *   already unlocked. A fresh context per generation would stay suspended
+ *   from the second generation on, because its one gesture listener was
+ *   already spent on the first tap. The gesture listener is therefore
+ *   re-attachable on every start, and returning to the foreground
+ *   (visibilitychange / pageshow) resumes an interrupted context while a
+ *   generation is in progress.
  * - Enabled by default; persisted in localStorage under
  *   `audioKeepAliveEnabled` (missing value = true). While disabled, start
  *   and stop are no-ops.
@@ -47,7 +55,10 @@ let refCount = 0;
 let audioContext: AudioContext | null = null;
 let oscillator: OscillatorNode | null = null;
 let gainNode: GainNode | null = null;
-let gestureListenerAttached = false;
+/** A gesture unlock listener is currently attached (and not yet fired). */
+let gestureListenerPending = false;
+/** The foreground-return recovery listener was attached (once per page load). */
+let visibilityListenerAttached = false;
 
 function getAudioContextCtor(): (new () => AudioContext) | null {
   try {
@@ -72,16 +83,42 @@ function resumeAudioContext(): void {
 
 /**
  * iOS only unlocks audio inside a user gesture. Attach once-only listeners
- * on the first start; the first pointerdown / touchstart resumes the
- * context. Listeners are attached at most once per page load.
+ * on every start that doesn't already have one pending: the first
+ * pointerdown / touchstart after that start resumes the context. The
+ * listener must be re-attachable — the old "at most once per page load"
+ * version was spent by the first tap after the first generation, so later
+ * generations had no listener left to unlock a (then freshly created)
+ * context. The pending flag only prevents stacking two listeners at once.
  */
 function ensureGestureListener(): void {
-  if (gestureListenerAttached) return;
+  if (gestureListenerPending) return;
   if (typeof window === 'undefined' || typeof window.addEventListener !== 'function') return;
-  gestureListenerAttached = true;
-  const unlock = () => { resumeAudioContext(); };
+  gestureListenerPending = true;
+  const unlock = () => {
+    gestureListenerPending = false;
+    resumeAudioContext();
+  };
   window.addEventListener('pointerdown', unlock, { once: true, passive: true });
   window.addEventListener('touchstart', unlock, { once: true, passive: true });
+}
+
+/**
+ * Returning to the foreground resumes a context iOS interrupted while the
+ * page was in the background. Attached once per page load; the handler is a
+ * no-op when no generation is in progress. `pageshow` covers a bfcache
+ * restore, where `visibilitychange` does not always fire.
+ */
+function ensureVisibilityListener(): void {
+  if (visibilityListenerAttached) return;
+  if (typeof window === 'undefined' || typeof document === 'undefined') return;
+  if (typeof window.addEventListener !== 'function' || typeof document.addEventListener !== 'function') return;
+  visibilityListenerAttached = true;
+  const recover = () => {
+    if (refCount <= 0) return;
+    resumeAudioContext();
+  };
+  document.addEventListener('visibilitychange', recover);
+  window.addEventListener('pageshow', recover);
 }
 
 /** Create the silent oscillator if there isn't one yet; silently no-op when unsupported. */
@@ -113,14 +150,21 @@ function ensureOscillator(): void {
   }
 }
 
-/** Stop the oscillator, disconnect the graph, and suspend the context. */
+/**
+ * Stop the oscillator, disconnect the graph, and suspend the context.
+ * The AudioContext itself is deliberately KEPT, not nulled: a context that
+ * was already unlocked can be resumed without a user gesture, so the next
+ * generation reuses it and the oscillator actually runs. Nulling it here
+ * (the old behaviour) forced every generation after the first to create a
+ * brand-new context whose resume — outside any gesture — iOS refuses, which
+ * silently killed the keep-alive even with the toggle on.
+ */
 function teardownAudioSession(): void {
   const osc = oscillator;
   const gain = gainNode;
   const ctx = audioContext;
   oscillator = null;
   gainNode = null;
-  audioContext = null;
   try { osc?.stop(); } catch { /* ignore */ }
   try { osc?.disconnect(); } catch { /* ignore */ }
   try { gain?.disconnect(); } catch { /* ignore */ }
@@ -136,9 +180,12 @@ export function startAudioKeepAlive(): void {
   refCount += 1;
   if (refCount > 1) return;
   ensureGestureListener();
+  ensureVisibilityListener();
   ensureOscillator();
   // Best-effort resume now (covers desktop and calls made inside a gesture);
-  // on iOS the first-gesture listener above does the real unlock.
+  // on iOS the first-gesture listener above does the real unlock. The
+  // context is kept across stops, so from the second generation on this
+  // resume succeeds without a gesture because the context is already unlocked.
   resumeAudioContext();
 }
 
