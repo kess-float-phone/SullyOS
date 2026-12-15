@@ -43,6 +43,30 @@ describe('stripModelControlTags', () => {
   });
 });
 
+describe('callJuziChat 端點', () => {
+  const body = buildDialogueRequestBody({ model: 'gemini-3.1-pro-preview' }, false, [{ role: 'user', content: '嗨' }]);
+
+  it('預設 base URL 是 https://juziqishui.org/v1（/v1beta 沒有 /chat/completions，會 404）', async () => {
+    let seenUrl = '';
+    const fetchFn = (async (url: string | URL | Request) => {
+      seenUrl = String(url);
+      return Response.json({ choices: [{ message: { content: 'ok' } }] });
+    }) as typeof fetch;
+    await callJuziChat({ JUZI_API_KEY: 'k' }, body, fetchFn, { retryDelays: [0, 0] });
+    expect(seenUrl).toBe('https://juziqishui.org/v1/chat/completions');
+  });
+
+  it('明確設定 JUZI_BASE_URL 時照用（去掉尾端斜線）', async () => {
+    let seenUrl = '';
+    const fetchFn = (async (url: string | URL | Request) => {
+      seenUrl = String(url);
+      return Response.json({ choices: [{ message: { content: 'ok' } }] });
+    }) as typeof fetch;
+    await callJuziChat({ JUZI_API_KEY: 'k', JUZI_BASE_URL: 'https://example.test/v1/' }, body, fetchFn, { retryDelays: [0, 0] });
+    expect(seenUrl).toBe('https://example.test/v1/chat/completions');
+  });
+});
+
 describe('callJuziChat 重試', () => {
   const body = buildDialogueRequestBody({ model: 'gemini-3.1-pro-preview' }, false, [{ role: 'user', content: '嗨' }]);
   const env = { JUZI_API_KEY: 'k' };

@@ -10,21 +10,30 @@
 //   /threads-*          Threads 官方 API（見 worker/line/src/threads.ts）：
 //                       狀態、OAuth 授權、拉取她的貼文、同步回瀏覽器、手動發文、刷新 token。
 //                       非 Threads 路徑時 handleThreadsRequest 回 null，交給 LINE 路由。
-//   cron 每 5 分鐘：重試＋回收 processing 超 10 分鐘的任務；
+//   queue line-inbox    webhook 入隊後由 consumer 處理（15 分鐘上限，即時回覆）。
+//   cron 每 1 分鐘：重試＋回收 processing 超 10 分鐘的任務（watchdog／恢復機制）；
 //   同一跳也跑 Threads（拉取節流 30 分鐘、token 效期檢查），見 runThreadsCron。
 //
-// 關鍵契約（計畫 §1.4）：
+// 關鍵契約（計畫 §1.4＋Queues 架構）：
 // - 驗簽用收到的原始 body（request.text()），驗完才 JSON.parse。
-// - 收到先 INSERT OR IGNORE 寫 line_inbox、立刻回 200，生成走 ctx.waitUntil。
+// - webhook 只驗簽＋入隊（await LINE_QUEUE.sendBatch），成功才回 200；
+//   webhook 不碰 D1、不生成（waitUntil 只有 30 秒，Gemini 生成常超時被砍）。
+// - consumer（queue）與 cron 共用同一套處理：insertInboxIgnore 去重 →
+//   tryLockOwner 自動鎖定擁有者 → 認領 → processInboxRow 生成＋發送＋寫回 outbox。
 // - 同一使用者多則訊息按 event_timestamp_ms 順序處理，一次一則。
 // - Reply 只在事件 45 秒內用；逾時或 Reply 失敗改 Push（只 Push 一次，
-//   以 line_inbox.id 作冪等鍵記 line_sent_log）。
-// - 模型失敗不回罐頭訊息；驗簽失敗 401 不寫佇列；D1 寫不進去 503（LINE 會重發）。
+//   以 line_inbox.id 作冪等鍵記 line_sent_log）。queue／cron 處理時事件多半
+//   已逾 45 秒，直接走 Push，不受 reply token 效期影響。
+// - 模型失敗不回罐頭訊息；驗簽失敗 401 不入隊；入隊失敗回 503（LINE 會重發，
+//   需在 LINE Developers 開啟 webhook redelivery；去重靠 webhookEventId）。
+// - 橘子汽水 OpenAI 相容端點是 /v1（/v1beta 是 Gemini 原生 API，沒有
+//   /chat/completions，會 404），見 llm.ts。
 
 import {
   buildPushPayload,
   buildReplyPayload,
   isLineSenderAllowed,
+  parseLineEvent,
   parseLineWebhookBody,
   shouldAutoLockOwner,
   shouldUseReplyApi,
@@ -37,6 +46,7 @@ import { buildDialogueRequestBody, callJuziChat, LlmError } from './llm';
 import { analyseIncomingMedia, extractThreadsUrl } from './media';
 import { handleThreadsRequest, runThreadsCron } from './threads';
 import {
+  claimInboxById,
   claimNextPending,
   ensureSchema,
   getBotConfig,
@@ -56,7 +66,7 @@ import {
   tryLockOwner,
   type InboxRow,
 } from './db';
-import type { ExecutionContext, LineEnv, LineSnapshot, ScheduledEvent } from './types';
+import type { ExecutionContext, LineEnv, LineSnapshot, QueueMessageBatch, ScheduledEvent } from './types';
 
 const LINE_API = 'https://api.line.me';
 const MAX_REPLY_ATTEMPTS = 3;
@@ -168,12 +178,43 @@ const sendReply = async (
   return { sent: false, kind: null, detail: `Push ${push.status}：${push.detail}` };
 };
 
+/** 標示已讀：讓她的訊息在 LINE 裡顯示「已讀」。失敗不擋入隊（best-effort，
+ *  只記 log）。1:1 用 userId，群組用 groupId，聊天室用 roomId。 */
+const markAsRead = async (
+  env: LineEnv,
+  event: ParsedLineEvent,
+  fetchFn: typeof fetch = fetch,
+): Promise<{ ok: boolean; detail: string }> => {
+  const source = event.raw?.source;
+  const chat = source?.type === 'group' && source.groupId
+    ? { groupId: source.groupId }
+    : source?.type === 'room' && source.roomId
+      ? { roomId: source.roomId }
+      : { userId: event.userId };
+  const result = await lineApiPost(env, '/v2/bot/message/markAsRead', { chat }, fetchFn);
+  return { ok: result.ok, detail: result.ok ? '' : `${result.status}：${result.detail}` };
+};
+
 // ─── 生成管線 ───
+
+/** 結構化階段日誌：只記 stage／elapsedMs／inboxId，不記 key、token、完整 prompt。 */
+export type StageLogger = (stage: string, extra?: Record<string, unknown>) => void;
+const makeStageLogger = (eventId: string): StageLogger => {
+  const t0 = Date.now();
+  return (stage, extra) => {
+    console.log(JSON.stringify({
+      service: 'sullyos-line', path: 'queue', eventId, stage,
+      elapsedMs: Date.now() - t0, ...(extra ?? {}),
+    }));
+  };
+};
 
 export interface ProcessDeps {
   fetchFn?: typeof fetch;
   now?: () => number;
   retryDelays?: number[];
+  /** 結構化階段日誌（queue 路徑用；不傳則不記錄）。 */
+  log?: StageLogger;
 }
 
 /** 處理一則 inbox：讀快照 → 組 prompt → 調模型 → Reply/Push → 寫回 outbox。 */
@@ -191,8 +232,10 @@ export const processInboxRow = async (
   }
   const snapshot = await getSnapshot(env.DB, characterId);
   if (!snapshot) {
+    deps.log?.('error', { reason: 'no_snapshot' });
     return { ok: false, note: '尚無快照（瀏覽器未上傳 /line-snapshot）' };
   }
+  deps.log?.('snapshot_loaded');
   if (inbox.event_type === 'follow') {
     // 加好友不主動發訊息：等她先開口再回（省一次模型呼叫）。
     return { ok: true, note: 'follow：已記錄，不主動發訊息' };
@@ -215,19 +258,25 @@ export const processInboxRow = async (
 
   let replyText: string;
   try {
+    deps.log?.('llm_start');
     const result = await callJuziChat(env, body, fetchFn, { retryDelays: deps.retryDelays });
+    deps.log?.('llm_done', { attempts: result.attempts });
     replyText = result.text;
   } catch (error) {
     const message = error instanceof LlmError
       ? `模型呼叫失敗（${error.kind}）：${error.message}`
       : `模型呼叫失敗：${(error as Error)?.message || error}`;
+    deps.log?.('error', { reason: 'llm_failed', note: message.slice(0, 200) });
     return { ok: false, note: message.slice(0, 500) };
   }
 
+  deps.log?.('line_send_start');
   const sent = await sendReply(env, inbox, replyText, fetchFn);
   if (!sent.sent) {
+    deps.log?.('error', { reason: 'line_send_failed', note: sent.detail.slice(0, 200) });
     return { ok: false, note: `發送失敗：${sent.detail}`.slice(0, 500) };
   }
+  deps.log?.('line_send_done', { kind: sent.kind });
 
   // 寫回 App：她的訊息（分析結果文字）＋他的回覆，source='line'。
   const createdAt = now();
@@ -249,7 +298,38 @@ export const processInboxRow = async (
     line_user_id: inbox.user_id,
     created_at: createdAt + 1,
   });
+  deps.log?.('finalize_done', { kind: sent.kind });
   return { ok: true, note: `已回覆（${sent.kind}）：${replyText.slice(0, 80)}` };
+};
+
+/** 處理一則已認領（processing）的 row：生成＋發送＋寫回，並依結果標記
+ *  done／failed（滿 3 次）／pending（待重試）。cron 與 queue 共用。 */
+const processClaimedRow = async (
+  env: LineEnv,
+  inbox: InboxRow,
+  deps: ProcessDeps = {},
+): Promise<{ ok: boolean; note: string }> => {
+  const now = deps.now ?? Date.now;
+  try {
+    const result = await processInboxRow(env, inbox, deps);
+    if (result.ok) {
+      await markInbox(env.DB, inbox.id, 'done', result.note, now());
+    } else if (inbox.reply_attempts + 1 >= MAX_REPLY_ATTEMPTS) {
+      await markInbox(env.DB, inbox.id, 'failed', result.note, now(), true);
+    } else {
+      await markInbox(env.DB, inbox.id, 'pending', result.note, now(), true);
+    }
+    return result;
+  } catch (error) {
+    const note = `處理例外：${(error as Error)?.message || error}`.slice(0, 500);
+    deps.log?.('error', { reason: 'process_exception', note: note.slice(0, 200) });
+    if (inbox.reply_attempts + 1 >= MAX_REPLY_ATTEMPTS) {
+      await markInbox(env.DB, inbox.id, 'failed', note, now(), true);
+    } else {
+      await markInbox(env.DB, inbox.id, 'pending', note, now(), true);
+    }
+    return { ok: false, note };
+  }
 };
 
 /** 領取並處理下一則 pending；回傳是否還有待處理（cron 迴圈用）。 */
@@ -260,29 +340,13 @@ export const processNextPending = async (env: LineEnv, deps: ProcessDeps = {}): 
   if (!config.enabled) return false;
   const inbox = await claimNextPending(env.DB, now());
   if (!inbox) return false;
-  try {
-    const result = await processInboxRow(env, inbox, deps);
-    if (result.ok) {
-      await markInbox(env.DB, inbox.id, 'done', result.note, now());
-    } else if (inbox.reply_attempts + 1 >= MAX_REPLY_ATTEMPTS) {
-      await markInbox(env.DB, inbox.id, 'failed', result.note, now(), true);
-    } else {
-      await markInbox(env.DB, inbox.id, 'pending', result.note, now(), true);
-    }
-  } catch (error) {
-    const note = `處理例外：${(error as Error)?.message || error}`.slice(0, 500);
-    if (inbox.reply_attempts + 1 >= MAX_REPLY_ATTEMPTS) {
-      await markInbox(env.DB, inbox.id, 'failed', note, now(), true);
-    } else {
-      await markInbox(env.DB, inbox.id, 'pending', note, now(), true);
-    }
-  }
+  await processClaimedRow(env, inbox, deps);
   return true;
 };
 
 // ─── 路由 ───
 
-const handleWebhook = async (request: Request, env: LineEnv, ctx: ExecutionContext): Promise<Response> => {
+const handleWebhook = async (request: Request, env: LineEnv, _ctx: ExecutionContext): Promise<Response> => {
   const rawBody = await request.text();
   const signature = request.headers.get('x-line-signature');
   const secret = env.LINE_CHANNEL_SECRET;
@@ -296,42 +360,130 @@ const handleWebhook = async (request: Request, env: LineEnv, ctx: ExecutionConte
     return json({ error: 'invalid json' }, 400);
   }
   const { events } = parseLineWebhookBody(body);
-  // LINE 的 webhook 逾時很嚴（冷啟動跑 DDL 會超時，Verify 失敗、訊息也進不來）：
-  // 先回 200，建表＋收件＋生成全放背景做。
-  ctx.waitUntil((async () => {
+  // 只入隊需要處理的事件（message／follow）；ignore 類（postback 等）不處理。
+  const toQueue = events.filter(e => e.kind === 'message' || e.kind === 'follow');
+  if (toQueue.length === 0) return json({ ok: true, received: events.length, queued: 0 });
+  // webhook 不碰 D1、不生成（waitUntil 只有 30 秒，Gemini 生成常超時被砍）：
+  // 先把事件寫進 durable queue，成功才回 200。入隊失敗回 503，LINE 會重發
+  //（需在 LINE Developers 開啟 webhook redelivery；去重靠 webhookEventId）。
+  if (!env.LINE_QUEUE) {
+    console.error('[sullyos-line] webhook 入隊失敗：LINE_QUEUE 未綁定（部署前需先建 queue）');
+    return json({ error: 'LINE_QUEUE 未設定' }, 503);
+  }
+  try {
+    await env.LINE_QUEUE.sendBatch(toQueue.map(event => ({ body: event })));
+  } catch (error) {
+    console.error('[sullyos-line] webhook 入隊失敗:', error);
+    return json({ error: 'queue unavailable' }, 503);
+  }
+  return json({ ok: true, received: events.length, queued: toQueue.length });
+};
+
+// ─── Queue consumer ───
+
+/** queue 訊息 body 正規化：正式環境送的是 ParsedLineEvent（含 raw）；
+ *  若拿到的是原始 LINE 事件（有 type／source、無 kind），重新解析一次。 */
+const normalizeQueueEvent = (body: unknown): ParsedLineEvent | null => {
+  if (!body || typeof body !== 'object') return null;
+  const obj = body as Record<string, unknown>;
+  if (typeof obj.id === 'string' && typeof obj.userId === 'string' && typeof obj.kind === 'string') {
+    return body as ParsedLineEvent;
+  }
+  // 原始事件：走同一套解析（parseLineEvent 會回傳 null 給無法處理的事件）。
+  return parseLineEvent(body);
+};
+
+/**
+ * queue 收到一則事件：去重 → 自動鎖定擁有者 → 認領 → 生成＋發送＋寫回。
+ * 與 cron 共用 processClaimedRow／processInboxRow，不重複生成／發送邏輯。
+ * 回傳 ok=true 表示已處理完畢（可 ack）；ok=false 表示暫時失敗（queue retry，
+ * 同時 D1 列留 pending，cron 也會撿回來重試；認領機制避免兩邊重複處理）。
+ */
+export const ingestAndProcessEvent = async (
+  env: LineEnv,
+  event: ParsedLineEvent,
+  deps: ProcessDeps = {},
+): Promise<{ ok: boolean; note: string }> => {
+  const log = makeStageLogger(event.id);
+  const nowMs = Date.now();
+  log('queue_received');
+  await ensureSchema(env.DB);
+  const config = await getBotConfig(env.DB);
+  const allowed = isLineSenderAllowed(event.userId, {
+    ownerUserId: config.owner_user_id,
+    whitelist: config.whitelist,
+  }, env.LINE_OWNER_USER_ID);
+  if (!allowed) {
+    await insertInboxIgnore(env.DB, toInboxRow(event, 'ignored', nowMs));
+    log('ignored', { reason: 'not_whitelisted' });
+    return { ok: true, note: '非白名單，不回覆' };
+  }
+  if (!config.enabled) {
+    // 緊急停用：仍收件，但不處理（等重新啟用，cron 再處理）。
+    await insertInboxIgnore(env.DB, toInboxRow(event, 'pending', nowMs));
+    log('queued_disabled');
+    return { ok: true, note: '已停用，僅收件' };
+  }
+  if (shouldAutoLockOwner({
+    ownerUserId: config.owner_user_id,
+    whitelist: config.whitelist,
+  }, env.LINE_OWNER_USER_ID)) {
+    await tryLockOwner(env.DB, event.userId, nowMs);
+  }
+  const inserted = await insertInboxIgnore(env.DB, toInboxRow(event, 'pending', nowMs));
+  log('inbox_inserted', { inserted });
+  if (!inserted) {
+    // 已存在：看狀態決定是去重還是重試。
+    const existing = await getInboxById(env.DB, event.id);
+    if (existing && (existing.status === 'done' || existing.status === 'failed' || existing.status === 'ignored')) {
+      log('deduped', { status: existing.status });
+      return { ok: true, note: '重複事件，已處理過' };
+    }
+    log('reprocess', { status: existing?.status ?? 'unknown' });
+  }
+  log('claim');
+  const claimed = await claimInboxById(env.DB, event.id, nowMs);
+  if (!claimed) {
+    // 已被其他路徑（cron 或另一次 queue 投遞）領走，交給那邊處理，這裡直接 ack。
+    log('already_claimed');
+    return { ok: true, note: '已被其他路徑領取' };
+  }
+  // 已認領＝確認是擁有者的訊息且要處理：先標示已讀（讓她的訊息顯示「已讀」）。
+  // best-effort：失敗只記 log，不擋生成與回覆。
+  if (event.kind === 'message') {
+    const read = await markAsRead(env, event, deps.fetchFn ?? fetch);
+    if (!read.ok) console.error('[sullyos-line] markAsRead 失敗:', read.detail);
+  }
+  const result = await processClaimedRow(env, claimed, { ...deps, log });
+  return result;
+};
+
+/** Cloudflare Queues consumer：一次一則，成功 ack，失敗 30 秒後重試（最多 3 次，之後進 DLQ）。 */
+const handleQueue = async (
+  batch: QueueMessageBatch<ParsedLineEvent>,
+  env: LineEnv,
+): Promise<void> => {
+  for (const message of batch.messages) {
+    const event = normalizeQueueEvent(message.body);
+    if (!event) {
+      // 無法解析的訊息：直接 ack，避免一直重試佔用佇列。
+      console.error('[sullyos-line] queue 訊息無法解析，直接 ack:', JSON.stringify({ messageId: message.id }));
+      message.ack();
+      continue;
+    }
     try {
-      await ensureSchema(env.DB);
-      const config = await getBotConfig(env.DB);
-      const nowMs = Date.now();
-      for (const event of events) {
-        const allowed = isLineSenderAllowed(event.userId, {
-          ownerUserId: config.owner_user_id,
-          whitelist: config.whitelist,
-        }, env.LINE_OWNER_USER_ID);
-        if (!allowed) {
-          await insertInboxIgnore(env.DB, toInboxRow(event, 'ignored', nowMs));
-          continue;
-        }
-        if (!config.enabled) {
-          // 緊急停用：仍收件，但不處理。
-          await insertInboxIgnore(env.DB, toInboxRow(event, 'pending', nowMs));
-          continue;
-        }
-        if (shouldAutoLockOwner({
-          ownerUserId: config.owner_user_id,
-          whitelist: config.whitelist,
-        }, env.LINE_OWNER_USER_ID)) {
-          await tryLockOwner(env.DB, event.userId, nowMs);
-        }
-        await insertInboxIgnore(env.DB, toInboxRow(event, 'pending', nowMs));
-        // 生成不在 webhook 做：waitUntil 只有 30 秒，Gemini 生成常超時被砍，
-        // 列會永久卡在 processing。生成只走 cron（15 分鐘上限）＋ Push 發送。
+      const result = await ingestAndProcessEvent(env, event);
+      if (result.ok) {
+        message.ack();
+      } else {
+        console.error('[sullyos-line] queue 處理未成功，30 秒後重試:', JSON.stringify({ eventId: event.id, note: result.note.slice(0, 200) }));
+        message.retry({ delaySeconds: 30 });
       }
     } catch (error) {
-      console.error('[sullyos-line] webhook 背景收件失敗:', error);
+      console.error('[sullyos-line] queue 處理例外，30 秒後重試:', JSON.stringify({ eventId: event.id, error: String(error).slice(0, 200) }));
+      message.retry({ delaySeconds: 30 });
     }
-  })());
-  return json({ ok: true, received: events.length });
+  }
 };
 
 const toInboxRow = (event: ParsedLineEvent, status: 'pending' | 'ignored', nowMs: number): InboxRow => {
@@ -463,7 +615,8 @@ export default {
       return new Response(null, { status: 204, headers: CORS_HEADERS });
     }
     try {
-      // LINE webhook：先回 200，建表＋收件放背景（LINE 逾時很嚴，冷啟動跑 DDL 會超時）。
+      // LINE webhook：驗簽＋入隊（handleWebhook 內 await sendBatch），成功才回 200。
+      // webhook 不碰 D1、不生成（waitUntil 只有 30 秒，生成走 queue／cron）。
       if (url.pathname === '/line-webhook' && request.method === 'POST') {
         return withCors(await handleWebhook(request, env, ctx));
       }
@@ -492,7 +645,13 @@ export default {
 
   async scheduled(_event: ScheduledEvent, env: LineEnv, ctx: ExecutionContext): Promise<void> {
     ctx.waitUntil(handleCron(env));
-    // Threads 與 LINE 共用同一顆每 5 分鐘觸發；runThreadsCron 內部自己節流（拉取 30 分鐘、token 效期檢查）。
+    // Threads 與 LINE 共用同一顆每 1 分鐘觸發；runThreadsCron 內部自己節流（拉取 30 分鐘、token 效期檢查）。
     ctx.waitUntil(runThreadsCron(env));
+  },
+
+  // Cloudflare Queues consumer：LINE webhook 入隊後在這裡處理（15 分鐘上限）。
+  // 佇列設定見 wrangler.toml（line-inbox，max_concurrency=1，max_retries=3，DLQ line-inbox-dlq）。
+  async queue(batch: QueueMessageBatch<ParsedLineEvent>, env: LineEnv, _ctx: ExecutionContext): Promise<void> {
+    await handleQueue(batch, env);
   },
 };
