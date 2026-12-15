@@ -51,4 +51,4 @@ database_id = "REPLACE_WITH_YOUR_D1_ID"
 # 以及處理 webhook 背景處理沒跑完的待辦。
 # 同一跳也跑 Threads（runThreadsCron，內部自己節流：拉取 30 分鐘、token 效期檢查）。
 [triggers]
-crons = ["*/5 * * * *"]
+crons = ["*/1 * * * *"]

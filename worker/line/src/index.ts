@@ -323,10 +323,9 @@ const handleWebhook = async (request: Request, env: LineEnv, ctx: ExecutionConte
         }, env.LINE_OWNER_USER_ID)) {
           await tryLockOwner(env.DB, event.userId, nowMs);
         }
-        const inserted = await insertInboxIgnore(env.DB, toInboxRow(event, 'pending', nowMs));
-        if (inserted && event.kind !== 'ignore') {
-          await processNextPending(env);
-        }
+        await insertInboxIgnore(env.DB, toInboxRow(event, 'pending', nowMs));
+        // 生成不在 webhook 做：waitUntil 只有 30 秒，Gemini 生成常超時被砍，
+        // 列會永久卡在 processing。生成只走 cron（15 分鐘上限）＋ Push 發送。
       }
     } catch (error) {
       console.error('[sullyos-line] webhook 背景收件失敗:', error);

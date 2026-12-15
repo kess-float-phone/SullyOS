@@ -4,7 +4,7 @@
 import { createRequire } from 'node:module';
 import { createHmac } from 'node:crypto';
 import { beforeEach, describe, expect, it } from 'vitest';
-import worker from './index';
+import worker, { processNextPending } from './index';
 import { ensureSchema, putSnapshot, setBotConfigFields, getStatusSummary } from './db';
 import type { LineEnv, LineSnapshot } from './types';
 import type { D1Database, ExecutionContext } from './types';
@@ -130,11 +130,15 @@ describe('sullyos-line webhook', () => {
     expect((await getStatusSummary(env.DB as unknown as SqlExecutor, 'char-1')).pending).toBe(0);
   });
 
-  it('首則訊息：回 200、自動鎖定擁有者、背景生成後 Reply、outbox 寫回兩則', async () => {
+  it('首則訊息：回 200、自動鎖定擁有者、webhook 只入佇、cron 生成後 Reply、outbox 寫回兩則', async () => {
     const body = webhookEvent();
     const res = await worker.fetch(webhookRequest(body, sign(body)), env, ctx(waitUntils));
     expect(res.status).toBe(200);
     await Promise.all(waitUntils);
+    // webhook 只收件入佇，不生成（生成走 cron，避開 waitUntil 30 秒上限）。
+    expect((await getStatusSummary(env.DB as unknown as SqlExecutor, 'char-1')).pending).toBe(1);
+    // 模擬 cron：生成＋Reply＋寫回 outbox。
+    await processNextPending(env);
     const summary = await getStatusSummary(env.DB as unknown as SqlExecutor, 'char-1');
     expect(summary.pending).toBe(0);
     expect(summary.failed).toBe(0);
@@ -165,6 +169,8 @@ describe('sullyos-line webhook', () => {
     const res2 = await worker.fetch(webhookRequest(body, sign(body)), env, ctx(waitUntils));
     expect(res2.status).toBe(200);
     await Promise.all(waitUntils);
+    // 兩次 webhook 只入佇一則（去重），再由 cron 生成一次。
+    await processNextPending(env);
     const replies = calls.filter(c => c.url.includes('/v2/bot/message/reply'));
     expect(replies).toHaveLength(1);
   });
