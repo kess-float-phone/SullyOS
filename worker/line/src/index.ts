@@ -296,40 +296,42 @@ const handleWebhook = async (request: Request, env: LineEnv, ctx: ExecutionConte
     return json({ error: 'invalid json' }, 400);
   }
   const { events } = parseLineWebhookBody(body);
-  const config = await getBotConfig(env.DB);
-  const nowMs = Date.now();
-  for (const event of events) {
-    const allowed = isLineSenderAllowed(event.userId, {
-      ownerUserId: config.owner_user_id,
-      whitelist: config.whitelist,
-    }, env.LINE_OWNER_USER_ID);
-    if (!allowed) {
-      await insertInboxIgnore(env.DB, toInboxRow(event, 'ignored', nowMs));
-      continue;
-    }
-    if (!config.enabled) {
-      // 緊急停用：仍收件回 200，但不處理。
-      await insertInboxIgnore(env.DB, toInboxRow(event, 'pending', nowMs));
-      continue;
-    }
-    if (shouldAutoLockOwner({
-      ownerUserId: config.owner_user_id,
-      whitelist: config.whitelist,
-    }, env.LINE_OWNER_USER_ID)) {
-      await tryLockOwner(env.DB, event.userId, nowMs);
-    }
-    const inserted = await insertInboxIgnore(env.DB, toInboxRow(event, 'pending', nowMs));
-    if (inserted && event.kind !== 'ignore') {
-      // 生成不在 webhook 請求裡做：先回 200，再於背景處理。
-      ctx.waitUntil((async () => {
-        try {
-          await processNextPending(env);
-        } catch (error) {
-          console.error('[sullyos-line] waitUntil 處理失敗:', error);
+  // LINE 的 webhook 逾時很嚴（冷啟動跑 DDL 會超時，Verify 失敗、訊息也進不來）：
+  // 先回 200，建表＋收件＋生成全放背景做。
+  ctx.waitUntil((async () => {
+    try {
+      await ensureSchema(env.DB);
+      const config = await getBotConfig(env.DB);
+      const nowMs = Date.now();
+      for (const event of events) {
+        const allowed = isLineSenderAllowed(event.userId, {
+          ownerUserId: config.owner_user_id,
+          whitelist: config.whitelist,
+        }, env.LINE_OWNER_USER_ID);
+        if (!allowed) {
+          await insertInboxIgnore(env.DB, toInboxRow(event, 'ignored', nowMs));
+          continue;
         }
-      })());
+        if (!config.enabled) {
+          // 緊急停用：仍收件，但不處理。
+          await insertInboxIgnore(env.DB, toInboxRow(event, 'pending', nowMs));
+          continue;
+        }
+        if (shouldAutoLockOwner({
+          ownerUserId: config.owner_user_id,
+          whitelist: config.whitelist,
+        }, env.LINE_OWNER_USER_ID)) {
+          await tryLockOwner(env.DB, event.userId, nowMs);
+        }
+        const inserted = await insertInboxIgnore(env.DB, toInboxRow(event, 'pending', nowMs));
+        if (inserted && event.kind !== 'ignore') {
+          await processNextPending(env);
+        }
+      }
+    } catch (error) {
+      console.error('[sullyos-line] webhook 背景收件失敗:', error);
     }
-  }
+  })());
   return json({ ok: true, received: events.length });
 };
 
@@ -462,13 +464,14 @@ export default {
       return new Response(null, { status: 204, headers: CORS_HEADERS });
     }
     try {
+      // LINE webhook：先回 200，建表＋收件放背景（LINE 逾時很嚴，冷啟動跑 DDL 會超時）。
+      if (url.pathname === '/line-webhook' && request.method === 'POST') {
+        return withCors(await handleWebhook(request, env, ctx));
+      }
       await ensureSchema(env.DB);
       // Threads 路由（/threads-*）：非 Threads 路徑回 null，交給 LINE 的路由繼續處理。
       const threadsRes = await handleThreadsRequest(request, env);
       if (threadsRes) return withCors(threadsRes);
-      if (url.pathname === '/line-webhook' && request.method === 'POST') {
-        return withCors(await handleWebhook(request, env, ctx));
-      }
       if (url.pathname === '/line-snapshot' && request.method === 'POST') {
         return withCors(await handleSnapshot(request, env));
       }
