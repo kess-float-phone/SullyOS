@@ -46,6 +46,9 @@ const WORKERS = [
   // public/ 副本给设置页「复制 Worker 代码」按钮 fetch。amsg-server 2.6.0-next.2 起
   // 全 Web Crypto，免 nodejs_compat flag。
   { name: 'amsg', outName: 'amsg-worker.bundle.js' },
+  // line = 糯米 LINE 伺服器端生成 + Threads 官方 API（同一台 Worker，同一顆 D1）。
+  // 纯后端，不被前端静态 fetch，只产 worker.bundle.js 供粘进 CF 面板或对照 wrangler deploy。
+  { name: 'line', skipPublicOut: true },
 ];
 
 console.log(`Building ${WORKERS.length} worker bundle(s)...`);

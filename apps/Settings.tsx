@@ -50,6 +50,9 @@ import UserHolidaySettings from '../components/settings/UserHolidaySettings';
 import UserLocationSettings, { awarenessSections, USER_LOCATION_PAGE_TITLES, getUserLocationParentPage, type UserLocationSettingsPage } from '../components/settings/UserLocationSettings';
 import { useLocalBackHandler } from '../hooks/useLocalBackHandler';
 import { ActiveMsgSettingsEntry, ActiveMsgSettingsPages, type AmsgSettingsPage } from '../components/settings/ActiveMsgSettings';
+import { LineSettingsEntry, LineSettingsPages } from '../components/settings/LineSettings';
+import { ThreadsSettings, ThreadsSettingsEntry } from '../components/settings/ThreadsSettings';
+import { loadLineChannel } from '../utils/lineChannel';
 import { loadUserLocationConfig, type UserLocationConfig } from '../utils/userLocationPrivacy';
 import { saveUserLocationConfig } from '../utils/userLocation';
 import { consumeHolidaySettings, hasHolidaySettingsRequest, type UserHolidayConfig } from '../utils/userHolidays';
@@ -1006,6 +1009,9 @@ const Settings: React.FC = () => {
   const [luckinTesting, setLuckinTesting] = useState(false);
 
   const [amsgPage, setAmsgPage] = useState<AmsgSettingsPage | null>(entry === 'amsg2' ? 'config' : null);
+  const [linePage, setLinePage] = useState(false);
+  const [threadsPage, setThreadsPage] = useState(false);
+  const [lineChannelSummary, setLineChannelSummary] = useState(() => loadLineChannel());
   const amsgEntryFocus = useRef<HTMLElement | null>(null);
   const amsgWasOpen = useRef(false);
   useEffect(() => {
@@ -3394,6 +3400,10 @@ const Settings: React.FC = () => {
 
         <ActiveMsgSettingsEntry onOpen={openAmsgPage} connected={Boolean(amsgGlobalConfig?.initializedAt && amsgGlobalConfig.workerUrl?.trim())} enabled={amsgGlobalConfig?.workerUrl?.trim() ? isAmsg2GloballyEnabled(amsgGlobalConfig) : undefined} cronPaused={amsgCloudCronPaused} toggling={amsgGlobalToggling} onToggle={next => void handleToggleAmsg2Global(next)} />
 
+        <LineSettingsEntry onOpen={() => { setLineChannelSummary(loadLineChannel()); setLinePage(true); }} configured={Boolean(lineChannelSummary.workerUrl.trim() && lineChannelSummary.token.trim() && lineChannelSummary.characterId)} enabled={lineChannelSummary.enabled} />
+
+        <ThreadsSettingsEntry onOpen={() => { setLineChannelSummary(loadLineChannel()); setThreadsPage(true); }} configured={Boolean(lineChannelSummary.workerUrl.trim() && lineChannelSummary.token.trim())} enabled={lineChannelSummary.enabled} />
+
         {/* 自定义网络代理 — 刻意低调的高级入口。默认折叠，不主动指引基本发现不了。
             普通用户无需配置：默认走作者部署的公共 Worker，所有功能开箱即用。 */}
         {!showProxyConfig ? (
@@ -4452,6 +4462,18 @@ const Settings: React.FC = () => {
         onToggleGlobalEnabled={handleToggleAmsg2Global}
         onReenabledAfterConnect={() => void flushAmsg2AfterReenable({ characters, userProfile, groups, realtimeConfig, apiConfig })}
       />}
+
+      {linePage && <LineSettingsPages
+        onClose={() => { setLineChannelSummary(loadLineChannel()); setLinePage(false); }}
+        addToast={addToast}
+        characters={characters}
+        userProfile={userProfile}
+        apiConfig={apiConfig}
+      />}
+
+      {threadsPage && <SettingsDetailPage isOpen title="Threads" onClose={() => setThreadsPage(false)}>
+        <ThreadsSettings workerUrl={lineChannelSummary.workerUrl} workerToken={lineChannelSummary.token} />
+      </SettingsDetailPage>}
 
       {confirmDialog}
     </div>

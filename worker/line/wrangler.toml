@@ -1,0 +1,54 @@
+name = "sullyos-line"
+main = "src/index.ts"
+compatibility_date = "2026-01-01"
+
+# Worker 要對外打 api.line.me 與橘子汽水。缺這個 flag，發往同一個
+# Cloudflare 帳號／區域下的地址會被當成內網調用直接拒掉。
+compatibility_flags = ["global_fetch_strictly_public"]
+
+# 部署時保留面板上手填的環境變數。
+# wrangler 預設「先刪光所有 vars，再按設定檔裡的 [vars] 重設」，
+# 而這份設定根本沒有 [vars] 段——於是每次部署都會把面板上手加的
+# 明文變數清空。加密的 Secret 不受影響。
+keep_vars = true
+
+# wrangler deploy 會用本地這份設定整體覆蓋 Cloudflare 面板上的設定——
+# 不顯式寫這段，面板裡手動開的 Workers Logs（即時日誌）會被一起關掉。
+[observability]
+enabled = true
+
+[observability.logs]
+enabled = true
+
+# LINE 伺服器端生成 —— 獨立 Worker，不掛 AMSG。
+#
+# 部署：
+#   1) wrangler d1 create sullyos-line      # 拿到 database_id
+#   2) 把 database_id 填到下面（或走 Cloudflare 面板的 Build 變數 D1_DATABASE_ID，
+#      由 deploy-prepare.sh 在部署前填入）
+#   3) 設祕密（見文末），然後 wrangler deploy
+#   （表結構 Worker 啟動時自動建，加性、不破壞老資料；不必手動跑 schema.sql）
+#
+# Secrets（用 `wrangler secret put <名字>` 或面板設定，別寫進本檔案）：
+#   LINE_CHANNEL_SECRET        LINE Developers → channel → Messaging API → Channel secret（驗簽，必填）
+#   LINE_CHANNEL_ACCESS_TOKEN  LINE Developers 簽發的 channel access token（Reply／Push／下載媒體，必填）
+#   LINE_WORKER_TOKEN          隨機生成的前端口令（snapshot／sync／status／admin 用，必填）
+#   JUZI_API_KEY               橘子汽水 API key（帳號 kess0919；Worker 端調模型，必填）
+#   LINE_OWNER_USER_ID         選填：Kess 的 LINE userId；不填則等第一位傳訊者自動鎖定
+#   LINE_ASR_URL               選填：語音／影片轉文字的 HTTP 端點；未設時降級為佔位描述
+# Threads（與 LINE 同一台 Worker、同一顆 D1；Secrets 也用 `wrangler secret put <名字>` 或面板設定）：
+#   THREADS_APP_ID             Meta App 的 App ID（建好 Meta App 後填，必填才能授權）
+#   THREADS_APP_SECRET         Meta App 的 App Secret（必填才能授權）
+#   THREADS_USER_TOKEN_HER     她的 long-lived user token 初始值（路線 A 讀她自己的貼文；刷新後的新 token 存 D1）
+#   THREADS_USER_TOKEN_HIM     他的 long-lived user token 初始值（caleb613_xyz 發文／回覆；刷新後的新 token 存 D1）
+
+[[d1_databases]]
+binding = "DB"
+database_name = "sullyos-line"
+database_id = "REPLACE_WITH_YOUR_D1_ID"
+
+# 每 5 分鐘一跳：重試＋回收 processing 超 10 分鐘的任務，
+# 以及處理 webhook 背景處理沒跑完的待辦。
+# 同一跳也跑 Threads（runThreadsCron，內部自己節流：拉取 30 分鐘、token 效期檢查）。
+[triggers]
+crons = ["*/5 * * * *"]

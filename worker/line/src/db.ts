@@ -1,0 +1,325 @@
+// worker/line/src/db.ts
+// D1 存取層。SQL 只走這裡；函式收一個最小的 prepare/bind/run/all/first
+// 介面（D1Database 原生滿足），測試用 node:sqlite  adapter 代入同一介面驗真 SQL。
+// 五張表（計畫 §1.4；不要建 line_threads_state，那是 Threads 組的）：
+// line_inbox / line_bot_config / line_context_snapshots / line_sent_log / line_sync_outbox。
+
+import type { LineOutboxRow, LineSnapshot } from './types';
+
+export interface SqlStatement {
+  bind(...params: unknown[]): {
+    run(): Promise<{ success?: boolean; meta?: { changes?: number } }>;
+    all<T = Record<string, unknown>>(): Promise<{ results: T[] }>;
+    first<T = Record<string, unknown>>(): Promise<T | null>;
+  };
+}
+
+export interface SqlExecutor {
+  prepare(sql: string): SqlStatement;
+  exec?(sql: string): Promise<unknown>;
+}
+
+export const SCHEMA_STATEMENTS: readonly string[] = [
+  `CREATE TABLE IF NOT EXISTS line_inbox (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    reply_token TEXT,
+    event_type TEXT NOT NULL,
+    message_type TEXT NOT NULL,
+    message_text TEXT NOT NULL DEFAULT '',
+    media_id TEXT,
+    share_url TEXT,
+    event_timestamp_ms INTEGER NOT NULL,
+    status TEXT NOT NULL DEFAULT 'pending',
+    payload TEXT NOT NULL DEFAULT '{}',
+    reply_attempts INTEGER NOT NULL DEFAULT 0,
+    result_note TEXT,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_line_inbox_pending ON line_inbox(status, event_timestamp_ms) WHERE status = 'pending'`,
+  `CREATE INDEX IF NOT EXISTS idx_line_inbox_user ON line_inbox(user_id, event_timestamp_ms)`,
+  `CREATE TABLE IF NOT EXISTS line_bot_config (
+    id TEXT PRIMARY KEY,
+    owner_user_id TEXT,
+    whitelist TEXT NOT NULL DEFAULT '[]',
+    character_id TEXT,
+    enabled INTEGER NOT NULL DEFAULT 1,
+    updated_at INTEGER NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS line_context_snapshots (
+    character_id TEXT PRIMARY KEY,
+    snapshot_json TEXT NOT NULL,
+    snapshot_version INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS line_sent_log (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    inbox_id TEXT NOT NULL,
+    send_kind TEXT NOT NULL,
+    line_message_id TEXT,
+    created_at INTEGER NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_line_sent_log_inbox ON line_sent_log(inbox_id, send_kind)`,
+  `CREATE TABLE IF NOT EXISTS line_sync_outbox (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    character_id TEXT NOT NULL,
+    role TEXT NOT NULL,
+    content TEXT NOT NULL,
+    source TEXT NOT NULL DEFAULT 'line',
+    line_event_id TEXT,
+    line_user_id TEXT,
+    created_at INTEGER NOT NULL,
+    synced INTEGER NOT NULL DEFAULT 0
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_line_outbox_sync ON line_sync_outbox(character_id, synced, created_at)`,
+];
+
+export const ensureSchema = async (db: SqlExecutor): Promise<void> => {
+  // 注意：不要用 db.exec() 跑這些多行 DDL——Workers 執行時的 D1 exec()
+  // 只吃第一行（CREATE TABLE … ( 後就斷掉，報 incomplete input）。
+  // prepare().bind().run() 才能完整送出多行建表語句。
+  for (const statement of SCHEMA_STATEMENTS) {
+    await db.prepare(statement).bind().run();
+  }
+  await db.prepare(
+    `INSERT OR IGNORE INTO line_bot_config (id, owner_user_id, whitelist, character_id, enabled, updated_at)
+     VALUES ('default', NULL, '[]', NULL, 1, ?)`,
+  ).bind(Date.now()).run();
+};
+
+export interface BotConfig {
+  owner_user_id: string | null;
+  whitelist: string[];
+  character_id: string | null;
+  enabled: boolean;
+}
+
+export const getBotConfig = async (db: SqlExecutor): Promise<BotConfig> => {
+  const row = await db.prepare(
+    `SELECT owner_user_id, whitelist, character_id, enabled FROM line_bot_config WHERE id = 'default'`,
+  ).bind().first<{ owner_user_id: string | null; whitelist: string; character_id: string | null; enabled: number }>();
+  if (!row) return { owner_user_id: null, whitelist: [], character_id: null, enabled: true };
+  let whitelist: string[] = [];
+  try {
+    const parsed: unknown = JSON.parse(row.whitelist || '[]');
+    if (Array.isArray(parsed)) whitelist = parsed.filter((v): v is string => typeof v === 'string');
+  } catch { whitelist = []; }
+  return {
+    owner_user_id: row.owner_user_id ?? null,
+    whitelist,
+    character_id: row.character_id ?? null,
+    enabled: row.enabled !== 0,
+  };
+};
+
+/** 擁有者鎖定：條件寫入，先搶先贏。回傳是否由這次呼叫鎖定。 */
+export const tryLockOwner = async (db: SqlExecutor, userId: string, nowMs: number): Promise<boolean> => {
+  const result = await db.prepare(
+    `UPDATE line_bot_config SET owner_user_id = ?, updated_at = ?
+     WHERE id = 'default' AND owner_user_id IS NULL`,
+  ).bind(userId, nowMs).run();
+  return (result.meta?.changes ?? 0) > 0;
+};
+
+export const setBotConfigFields = async (
+  db: SqlExecutor,
+  patch: { owner_user_id?: string | null; whitelist?: string[]; character_id?: string | null; enabled?: boolean },
+  nowMs: number,
+): Promise<void> => {
+  const sets: string[] = [];
+  const params: unknown[] = [];
+  if ('owner_user_id' in patch) { sets.push('owner_user_id = ?'); params.push(patch.owner_user_id ?? null); }
+  if ('whitelist' in patch) { sets.push('whitelist = ?'); params.push(JSON.stringify(patch.whitelist ?? [])); }
+  if ('character_id' in patch) { sets.push('character_id = ?'); params.push(patch.character_id ?? null); }
+  if ('enabled' in patch) { sets.push('enabled = ?'); params.push(patch.enabled ? 1 : 0); }
+  if (sets.length === 0) return;
+  sets.push('updated_at = ?');
+  params.push(nowMs);
+  await db.prepare(`UPDATE line_bot_config SET ${sets.join(', ')} WHERE id = 'default'`).bind(...params).run();
+};
+
+export interface InboxRow {
+  id: string;
+  user_id: string;
+  reply_token: string | null;
+  event_type: string;
+  message_type: string;
+  message_text: string;
+  media_id: string | null;
+  share_url: string | null;
+  event_timestamp_ms: number;
+  status: string;
+  payload: string;
+  reply_attempts: number;
+  result_note: string | null;
+  created_at: number;
+  updated_at: number;
+}
+
+export const insertInboxIgnore = async (db: SqlExecutor, row: InboxRow): Promise<boolean> => {
+  const result = await db.prepare(
+    `INSERT OR IGNORE INTO line_inbox
+     (id, user_id, reply_token, event_type, message_type, message_text, media_id, share_url,
+      event_timestamp_ms, status, payload, reply_attempts, result_note, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  ).bind(
+    row.id, row.user_id, row.reply_token, row.event_type, row.message_type, row.message_text,
+    row.media_id, row.share_url, row.event_timestamp_ms, row.status, row.payload,
+    row.reply_attempts, row.result_note, row.created_at, row.updated_at,
+  ).run();
+  return (result.meta?.changes ?? 0) > 0;
+};
+
+export const getInboxById = async (db: SqlExecutor, id: string): Promise<InboxRow | null> => {
+  const row = await db.prepare(`SELECT * FROM line_inbox WHERE id = ?`).bind(id).first<InboxRow>();
+  return row ?? null;
+};
+
+/** 領取最舊一則 pending（按 event_timestamp_ms 順序，一次一則）。 */
+export const claimNextPending = async (db: SqlExecutor, nowMs: number): Promise<InboxRow | null> => {
+  const row = await db.prepare(
+    `SELECT * FROM line_inbox WHERE status = 'pending' ORDER BY event_timestamp_ms ASC LIMIT 1`,
+  ).bind().first<InboxRow>();
+  if (!row) return null;
+  const claimed = await db.prepare(
+    `UPDATE line_inbox SET status = 'processing', updated_at = ? WHERE id = ? AND status = 'pending'`,
+  ).bind(nowMs, row.id).run();
+  if ((claimed.meta?.changes ?? 0) === 0) return null;
+  return { ...row, status: 'processing', updated_at: nowMs };
+};
+
+export const markInbox = async (
+  db: SqlExecutor,
+  id: string,
+  status: 'done' | 'failed' | 'ignored' | 'pending',
+  resultNote: string | null,
+  nowMs: number,
+  bumpAttempts = false,
+): Promise<void> => {
+  if (bumpAttempts) {
+    await db.prepare(
+      `UPDATE line_inbox SET status = ?, result_note = ?, reply_attempts = reply_attempts + 1, updated_at = ? WHERE id = ?`,
+    ).bind(status, resultNote, nowMs, id).run();
+  } else {
+    await db.prepare(
+      `UPDATE line_inbox SET status = ?, result_note = ?, updated_at = ? WHERE id = ?`,
+    ).bind(status, resultNote, nowMs, id).run();
+  }
+};
+
+/** cron：processing 超過 10 分鐘視為卡住。嘗試滿 3 次改 failed，其餘撈回 pending。 */
+export const reclaimStaleProcessing = async (db: SqlExecutor, nowMs: number): Promise<{ failed: number; requeued: number }> => {
+  const cutoff = nowMs - 10 * 60 * 1000;
+  const failed = await db.prepare(
+    `UPDATE line_inbox SET status = 'failed', result_note = '處理逾時（processing 超過 10 分鐘），重試 3 次未完成', updated_at = ?
+     WHERE status = 'processing' AND reply_attempts >= 3 AND updated_at < ?`,
+  ).bind(nowMs, cutoff).run();
+  const requeued = await db.prepare(
+    `UPDATE line_inbox SET status = 'pending', reply_attempts = reply_attempts + 1, updated_at = ?
+     WHERE status = 'processing' AND updated_at < ?`,
+  ).bind(nowMs, cutoff).run();
+  return { failed: failed.meta?.changes ?? 0, requeued: requeued.meta?.changes ?? 0 };
+};
+
+export const getSnapshot = async (db: SqlExecutor, characterId: string): Promise<LineSnapshot | null> => {
+  const row = await db.prepare(
+    `SELECT snapshot_json FROM line_context_snapshots WHERE character_id = ?`,
+  ).bind(characterId).first<{ snapshot_json: string }>();
+  if (!row) return null;
+  try {
+    return JSON.parse(row.snapshot_json) as LineSnapshot;
+  } catch {
+    return null;
+  }
+};
+
+export const putSnapshot = async (db: SqlExecutor, snapshot: LineSnapshot, nowMs: number): Promise<void> => {
+  await db.prepare(
+    `INSERT INTO line_context_snapshots (character_id, snapshot_json, snapshot_version, updated_at)
+     VALUES (?, ?, ?, ?)
+     ON CONFLICT(character_id) DO UPDATE SET snapshot_json = excluded.snapshot_json,
+       snapshot_version = excluded.snapshot_version, updated_at = excluded.updated_at`,
+  ).bind(snapshot.characterId, JSON.stringify(snapshot), snapshot.snapshotVersion, nowMs).run();
+};
+
+export const getSnapshotMeta = async (db: SqlExecutor, characterId: string): Promise<{ snapshot_version: number; updated_at: number } | null> => {
+  const row = await db.prepare(
+    `SELECT snapshot_version, updated_at FROM line_context_snapshots WHERE character_id = ?`,
+  ).bind(characterId).first<{ snapshot_version: number; updated_at: number }>();
+  return row ?? null;
+};
+
+export const insertOutbox = async (
+  db: SqlExecutor,
+  row: Omit<LineOutboxRow, 'id' | 'synced'>,
+): Promise<void> => {
+  await db.prepare(
+    `INSERT INTO line_sync_outbox (character_id, role, content, source, line_event_id, line_user_id, created_at, synced)
+     VALUES (?, ?, ?, ?, ?, ?, ?, 0)`,
+  ).bind(row.character_id, row.role, row.content, row.source, row.line_event_id, row.line_user_id, row.created_at).run();
+};
+
+export const listUnsyncedOutbox = async (
+  db: SqlExecutor,
+  characterId: string,
+  sinceMs: number,
+  limit = 100,
+): Promise<LineOutboxRow[]> => {
+  const { results } = await db.prepare(
+    `SELECT * FROM line_sync_outbox
+     WHERE character_id = ? AND synced = 0 AND created_at > ?
+     ORDER BY created_at ASC LIMIT ?`,
+  ).bind(characterId, sinceMs, limit).all<LineOutboxRow>();
+  return results;
+};
+
+export const markOutboxSynced = async (db: SqlExecutor, ids: number[]): Promise<void> => {
+  if (ids.length === 0) return;
+  const placeholders = ids.map(() => '?').join(', ');
+  await db.prepare(`UPDATE line_sync_outbox SET synced = 1 WHERE id IN (${placeholders})`).bind(...ids).run();
+};
+
+export const hasSentLog = async (db: SqlExecutor, inboxId: string, sendKind: 'reply' | 'push'): Promise<boolean> => {
+  const row = await db.prepare(
+    `SELECT id FROM line_sent_log WHERE inbox_id = ? AND send_kind = ? LIMIT 1`,
+  ).bind(inboxId, sendKind).first<{ id: number }>();
+  return !!row;
+};
+
+export const insertSentLog = async (
+  db: SqlExecutor,
+  inboxId: string,
+  sendKind: 'reply' | 'push',
+  nowMs: number,
+): Promise<void> => {
+  await db.prepare(
+    `INSERT INTO line_sent_log (inbox_id, send_kind, line_message_id, created_at) VALUES (?, ?, NULL, ?)`,
+  ).bind(inboxId, sendKind, nowMs).run();
+};
+
+export interface LineStatusSummary {
+  pending: number;
+  processing: number;
+  failed: number;
+  lastError: string | null;
+  snapshot: { snapshot_version: number; updated_at: number } | null;
+}
+
+export const getStatusSummary = async (db: SqlExecutor, characterId: string | null): Promise<LineStatusSummary> => {
+  const counts = await db.prepare(
+    `SELECT status, COUNT(*) AS n FROM line_inbox WHERE status IN ('pending', 'processing', 'failed') GROUP BY status`,
+  ).bind().all<{ status: string; n: number }>();
+  const byStatus = new Map(counts.results.map(r => [r.status, r.n]));
+  const lastFailed = await db.prepare(
+    `SELECT result_note FROM line_inbox WHERE status = 'failed' ORDER BY updated_at DESC LIMIT 1`,
+  ).bind().first<{ result_note: string | null }>();
+  const snapshot = characterId ? await getSnapshotMeta(db, characterId) : null;
+  return {
+    pending: byStatus.get('pending') ?? 0,
+    processing: byStatus.get('processing') ?? 0,
+    failed: byStatus.get('failed') ?? 0,
+    lastError: lastFailed?.result_note ?? null,
+    snapshot,
+  };
+};
