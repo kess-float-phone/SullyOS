@@ -75,7 +75,14 @@ export const SCHEMA_STATEMENTS: readonly string[] = [
   `CREATE INDEX IF NOT EXISTS idx_line_outbox_sync ON line_sync_outbox(character_id, synced, created_at)`,
 ];
 
+const ensuredDbs = new WeakMap<object, boolean>();
+
 export const ensureSchema = async (db: SqlExecutor): Promise<void> => {
+  // 同一個 D1 連線只建一次表：每次請求都重跑 10 句 DDL 會讓 webhook
+  // 回 200 變慢，LINE 的 Verify 逾時就是這樣來的。WeakMap 以 db 實例
+  // 為 key——Worker 裡 env.DB 同一個 isolate 共用同一實例，暖機後直接
+  // 跳過；測試每回都用新的 adapter，不會誤跳過。
+  if (ensuredDbs.has(db as object)) return;
   // 注意：不要用 db.exec() 跑這些多行 DDL——Workers 執行時的 D1 exec()
   // 只吃第一行（CREATE TABLE … ( 後就斷掉，報 incomplete input）。
   // prepare().bind().run() 才能完整送出多行建表語句。
@@ -86,6 +93,7 @@ export const ensureSchema = async (db: SqlExecutor): Promise<void> => {
     `INSERT OR IGNORE INTO line_bot_config (id, owner_user_id, whitelist, character_id, enabled, updated_at)
      VALUES ('default', NULL, '[]', NULL, 1, ?)`,
   ).bind(Date.now()).run();
+  ensuredDbs.set(db as object, true);
 };
 
 export interface BotConfig {
