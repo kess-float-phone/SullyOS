@@ -20,6 +20,11 @@ import { formatUnknownError } from '../utils/errorSelfCheck';
 import { packageHas } from '../utils/iosPackage';
 import { keepHiddenEntries } from '../utils/packageHiddenEntries';
 import { readLocalTrackFile } from '../utils/localMusic';
+import {
+  createListeningSession, musicTrackToSong, recalibrateSession, searchYouTube,
+  songToMusicTrack, YouTubePlayerAdapter,
+  type ListeningSession, type ListeningSessionStatus, type MusicTrack, type YouTubeSearchItem,
+} from '../utils/youtubeMusic';
 
 /* ───────────── 类型 ───────────── */
 export type MusicQuality = 'standard' | 'higher' | 'exhigh' | 'lossless' | 'hires';
@@ -28,6 +33,14 @@ export interface MusicCfg {
   workerUrl: string;
   cookie: string;
   quality: MusicQuality;
+  /**
+   * YouTube Data API v3 的 Key（BYOK：用户在音乐设置里自己粘贴，和橘子汽水
+   * Key 同一个做法）。每个部署的人贴自己的 Key，不用搭服务器就能用 YouTube
+   * 搜歌；没填时搜索走 Worker 代理（Worker 读自己的 YOUTUBE_API_KEY
+   * Secret），代理只是可选项。绝不放 VITE_ 环境变量。备份时按
+   * utils/backupSecrets.ts 的登记去掉（见 sully_music_cfg_v1 的规则）。
+   */
+  youtubeApiKey: string;
 }
 
 export interface Song {
@@ -49,6 +62,10 @@ export interface Song {
   localMimeType?: string;
   /** Cover gradient/color for songs without album art. */
   localCoverStyle?: string;
+  /** 音源：不填就是网易云。'youtube' 时用 videoId 走 IFrame 播放器。 */
+  source?: 'netease' | 'youtube';
+  /** YouTube 视频 id（source === 'youtube' 时必填）。 */
+  videoId?: string;
   /** Char ID(s) credited as co-author. */
   customAuthorCharIds?: string[];
   /** Raw lyric text (with [Verse]/[Chorus] markers OK) — for synced display. */
@@ -97,6 +114,7 @@ export const MUSIC_DEFAULT_CFG: MusicCfg = {
   workerUrl: '',
   cookie: '',
   quality: 'exhigh',
+  youtubeApiKey: '',
 };
 
 /* ───────────── 工具 ───────────── */
@@ -171,6 +189,8 @@ export interface MusicPlaybackSnapshot {
   listeningTogetherWith: string[];
   cfg: MusicCfg;
   recentTrackChange?: RecentTrackChange | null;
+  /** 当前一起听的会话（YouTube / 网易云都走同一个会话模型） */
+  listeningSession?: ListeningSession | null;
 }
 let __musicPlaybackSnapshot: MusicPlaybackSnapshot | null = null;
 export const loadMusicPlaybackSnapshot = (): MusicPlaybackSnapshot | null => __musicPlaybackSnapshot;
@@ -208,11 +228,11 @@ const withoutNeteaseSongs = (state: { queue: Song[]; idx: number }) => {
 
 /**
  * 角色能不能把这首收进自己的歌单。角色歌单按网易云歌曲 id 存、之后还会按 id 拉歌词，
- * 所以本地导入的文件和 iOS 包（没有网易云音源，见 docs/ios-package.md）都不提供。
+ * 所以本地导入的文件、YouTube 的歌和 iOS 包（没有网易云音源，见 docs/ios-package.md）都不提供。
  * 不知道在放哪首时按网页版原样放行。
  */
 export const canAddSongToCharPlaylist = (song?: Song | null): boolean =>
-  packageHas('neteaseMusic') && song?.localFileId == null;
+  packageHas('neteaseMusic') && song?.localFileId == null && song?.source !== 'youtube';
 
 const saveState = (queue: Song[], idx: number) => {
   try {
@@ -434,6 +454,21 @@ interface MusicContextType {
   /** 最近一次一起听途中换歌的记录（供 prompt 注入"察觉换歌"，不触发主动消息） */
   recentTrackChange: RecentTrackChange | null;
 
+  // 一起听会话 — 共享的 now-playing 状态（曲目 / 状态 / 估算进度 / 修订号）。
+  // 角色只能读到元数据，听不到声音。第一版只在本机维护、经快照进 prompt，
+  // 不走 WebSocket、不做快照同步（见 docs/youtube-music.md）。
+  listeningSession: ListeningSession | null;
+  endListeningSession: () => void;
+
+  // YouTube — IFrame 播放器挂载容器由音乐 App 播放页提供（播放器必须可见）
+  registerYoutubePlayerContainer: (el: HTMLElement | null) => void;
+  /** 搜 YouTube（只在提交时调；Key 在设置里填了就直调，不过 Worker） */
+  searchYouTubeTracks: (query: string) => Promise<YouTubeSearchItem[]>;
+  /** 把一首 YouTube 曲目排进队列；autoplay=true 时立即播放 */
+  queueYoutubeTrack: (track: MusicTrack, opts?: { autoplay?: boolean }) => Promise<boolean>;
+  /** 当前曲目的统一模型（给角色音乐工具读元数据用） */
+  getCurrentTrack: () => MusicTrack | null;
+
   // toast 转发 (解耦)
   toast: (msg: string, type?: 'info' | 'success' | 'error') => void;
   setToastHandler: (h: (msg: string, type?: 'info' | 'success' | 'error') => void) => void;
@@ -641,6 +676,8 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   );
   const toggleLike = useCallback(async () => {
     if (!current) return false;
+    // YouTube 的歌没有网易云喜欢列表，不走 /like
+    if (current.source === 'youtube') { toast('YouTube 的歌不能收进喜欢', 'info'); return false; }
     // ── 本地歌：toggle from album ──
     if (current.local) {
       const inAlbum = localAlbumSongs.some(s => s.id === current.id);
@@ -689,6 +726,17 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setListeningTogetherWith(prev => prev.length ? [] : prev);
   }, []);
 
+  // 一起听会话 — 共享的 now-playing 状态（见 ListeningSession）。
+  // 会话的生命周期跟 listeningTogetherWith 走：有人加入就建、人都走了
+  // 就结束、切歌就结束（换歌后 char 重新加入才建新的）。
+  const [listeningSession, setListeningSession] = useState<ListeningSession | null>(null);
+  const listeningSessionRef = useRef<ListeningSession | null>(null);
+  listeningSessionRef.current = listeningSession;
+  const endListeningSession = useCallback(() => {
+    setListeningTogetherWith([]);
+    setListeningSession(null);
+  }, []);
+
   // 切歌后清空上一首的"一起听"。只结束状态，不触发主动消息 ——
   // 换歌信息记进 recentTrackChange，char 下一轮正常回复时经 prompt 注入察觉，
   // 自行决定是否重新加入。
@@ -708,9 +756,39 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         });
       }
       setListeningTogetherWith([]);
+      // 切歌 = 这次一起听结束（会话不跟着歌走，换歌后 char 重新加入才建新的）
+      setListeningSession(null);
     }
     previousSongRef.current = current;
   }, [current]);
+
+  // 会话生命周期（跟 listeningTogetherWith 走）：
+  //   有人加入且还没会话 → 建一个（锚点 = 此刻进度）；人都走了 → 结束。
+  //   播放/暂停翻转 → 重新打锚（位置估算 P(t)=P0+(t-t0)*r 的 t0 就在这里换）。
+  useEffect(() => {
+    if (listeningTogetherWith.length === 0 || listeningSessionRef.current || !current) return;
+    setListeningSession(createListeningSession({
+      ownerId: 'user',
+      characterId: listeningTogetherWith[0],
+      track: songToMusicTrack(current),
+      status: playing ? 'playing' : 'paused',
+      positionSec: progress,
+      initiatedBy: 'character',
+    }));
+  }, [listeningTogetherWith, current, playing, progress]);
+  useEffect(() => {
+    if (listeningTogetherWith.length === 0) {
+      setListeningSession(prev => (prev ? null : prev));
+    }
+  }, [listeningTogetherWith]);
+  useEffect(() => {
+    setListeningSession(prev => {
+      if (!prev || prev.status === 'ended') return prev;
+      const nextStatus: ListeningSessionStatus = playing ? 'playing' : 'paused';
+      if (prev.status === nextStatus) return prev;
+      return recalibrateSession(prev, { status: nextStatus });
+    });
+  }, [playing]);
 
   // 前进/后退 refs (避免循环依赖 & audio 事件闭包陷阱)
   const queueRef = useRef(queue); queueRef.current = queue;
@@ -719,6 +797,67 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const cfgRef = useRef(cfg); cfgRef.current = cfg;
   const endedHandlerRef = useRef<() => void>(() => {});
   const playSeqRef = useRef(0);
+
+  // ── YouTube IFrame 适配器 ──
+  // 播放器必须保持可见（YouTube 政策）：挂载容器由音乐 App 播放页提供，
+  // 切出播放页（容器卸载）时 suspend 停掉，回来从断点续播。
+  const youtubeAdapterRef = useRef<YouTubePlayerAdapter | null>(null);
+  const youtubeContainerRef = useRef<HTMLElement | null>(null);
+  const pendingYoutubeTrackRef = useRef<MusicTrack | null>(null);
+  const getYoutubeAdapter = useCallback(() => {
+    if (!youtubeAdapterRef.current) youtubeAdapterRef.current = new YouTubePlayerAdapter();
+    return youtubeAdapterRef.current;
+  }, []);
+  const registerYoutubePlayerContainer = useCallback((el: HTMLElement | null) => {
+    if (!el) {
+      youtubeContainerRef.current = null;
+      const adapter = youtubeAdapterRef.current;
+      if (adapter) { adapter.suspend(); adapter.detach(); }
+      return;
+    }
+    youtubeContainerRef.current = el;
+    const adapter = youtubeAdapterRef.current;
+    if (!adapter) return; // 还没播过 YouTube：playSong 时再 attach
+    adapter.attach(el);
+    const pending = pendingYoutubeTrackRef.current;
+    if (pending) {
+      pendingYoutubeTrackRef.current = null;
+      adapter.load(pending);
+    }
+  }, []);
+
+  // IFrame 状态 / 报错 → 同步到 playing，并沿用 <audio> 那路的失败处理
+  //（报错就清掉一起听伙伴，防止 UI 卡在残留状态）。
+  useEffect(() => {
+    const adapter = getYoutubeAdapter();
+    const offState = adapter.onStateChange((state) => {
+      if (state === 'ended') { endedHandlerRef.current(); return; }
+      if (state === 'playing') setPlaying(true);
+      if (state === 'paused') setPlaying(false);
+    });
+    const offError = adapter.onError((message) => {
+      setPlaying(false);
+      setListeningTogetherWith([]);
+      toast(`播放失败：${message}`, 'error');
+    });
+    return () => { offState(); offError(); };
+  }, [getYoutubeAdapter, toast]);
+
+  // YouTube 没有 timeupdate 事件：播放页开着时每 500ms 从适配器读进度/时长。
+  useEffect(() => {
+    if (current?.source !== 'youtube') return;
+    const adapter = youtubeAdapterRef.current;
+    if (!adapter) return;
+    const tick = () => {
+      setProgress(adapter.getCurrentTime());
+      const d = adapter.getDuration();
+      if (d > 0) setDuration(d);
+      setPlaying(adapter.getPlayerState() === 'playing');
+    };
+    tick();
+    const id = window.setInterval(tick, 500);
+    return () => window.clearInterval(id);
+  }, [current]);
 
   // 初始化 audio（仅 Provider 生命周期创建一次）
   useEffect(() => {
@@ -867,6 +1006,35 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         return;
       }
 
+      // ── YouTube branch ── 走 IFrame 播放器（必须保持可见，容器在播放页）。
+      // 先停掉 <audio> 那路，避免两路同时出声。播放页还没挂上容器时先把
+      // 曲目记成 pending，等容器注册（registerYoutubePlayerContainer）再 load。
+      if (song.source === 'youtube' && song.videoId) {
+        const a = audioRef.current!;
+        if (!a.paused) a.pause();
+        const track = songToMusicTrack(song);
+        const adapter = getYoutubeAdapter();
+        setLyric([]); setTlyric([]);
+        setDuration(song.duration || 0);
+        if (youtubeContainerRef.current) {
+          adapter.attach(youtubeContainerRef.current);
+          adapter.load(track);
+        } else {
+          pendingYoutubeTrackRef.current = track;
+        }
+        if ('mediaSession' in navigator) {
+          try {
+            (navigator as any).mediaSession.metadata = new (window as any).MediaMetadata({
+              title: song.name,
+              artist: song.artists,
+              album: song.album,
+            });
+          } catch {}
+        }
+        setLoadingSong(false);
+        return;
+      }
+
       // 播放直链与歌词各自结算：直链受风控或版权失败时仍正常落盘歌词，避免播放页误显示 no lyrics。
       const [urlOutcome, lyricOutcome] = await Promise.allSettled([
         musicApi.songUrl(cfgRef.current, song.id),
@@ -955,6 +1123,14 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   }, [nextSong]);
 
   const togglePlay = useCallback(() => {
+    // YouTube 由 IFrame 适配器控制；容器还没挂上（不在播放页）时 play/pause
+    // 是空操作——点 MiniPlayer 会先切到播放页。
+    if (current?.source === 'youtube') {
+      const adapter = youtubeAdapterRef.current;
+      if (!adapter) return;
+      if (adapter.getPlayerState() === 'playing') adapter.pause(); else adapter.play();
+      return;
+    }
     const a = audioRef.current; if (!a) return;
     // 刷新后 audio 元素是新创建的、尚未设置 src；此时按播放键应根据持久化的队列按需加载当前曲目
     if (!a.src) {
@@ -964,12 +1140,33 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       return;
     }
     if (a.paused) a.play().catch(() => {}); else a.pause();
-  }, [playSong]);
+  }, [playSong, current]);
 
   const seek = useCallback((pct: number) => {
+    if (current?.source === 'youtube') {
+      const adapter = youtubeAdapterRef.current;
+      const d = adapter?.getDuration() || duration;
+      if (adapter && d > 0) {
+        adapter.seekTo(d * pct);
+        // 拖进度 = 重新打锚（会话位置估算的 t0 换掉）
+        setListeningSession(prev => (prev ? recalibrateSession(prev, { positionSec: d * pct }) : prev));
+      }
+      return;
+    }
     const a = audioRef.current; if (!a || !duration) return;
     a.currentTime = Math.max(0, Math.min(duration, duration * pct));
-  }, [duration]);
+    setListeningSession(prev => (prev ? recalibrateSession(prev, { positionSec: duration * pct }) : prev));
+  }, [duration, current]);
+
+  // 只暂停、不切换（给角色音乐工具 music_pause 用；togglePlay 会反着来）
+  const pausePlayback = useCallback(() => {
+    if (current?.source === 'youtube') {
+      youtubeAdapterRef.current?.pause();
+      return;
+    }
+    const a = audioRef.current;
+    if (a && !a.paused) a.pause();
+  }, [current]);
 
   const forgetLocalFile = useCallback((fileId: number) => {
     const q = queueRef.current;
@@ -1035,8 +1232,35 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       listeningTogetherWith,
       cfg,
       recentTrackChange,
+      listeningSession,
     };
-  }, [current, playing, lyric, activeLyricIdx, listeningTogetherWith, cfg, recentTrackChange]);
+  }, [current, playing, lyric, activeLyricIdx, listeningTogetherWith, cfg, recentTrackChange, listeningSession]);
+
+  // ── YouTube / 音乐工具的运行时 ──
+  /** 搜 YouTube（只在提交时调；Key 在设置里填了就直调，不过 Worker） */
+  const searchYouTubeTracks = useCallback((query: string) => {
+    return searchYouTube({ workerUrl: effectiveWorkerUrl, apiKey: cfgRef.current.youtubeApiKey, query });
+  }, [effectiveWorkerUrl]);
+  /** 当前曲目的统一模型（给角色音乐工具读元数据用） */
+  const getCurrentTrack = useCallback((): MusicTrack | null => {
+    const q = queueRef.current; const i = idxRef.current;
+    const cur = i >= 0 && i < q.length ? q[i] : null;
+    return cur ? songToMusicTrack(cur) : null;
+  }, []);
+  /** 把一首 YouTube 曲目排进队列；autoplay=true 时立即播放 */
+  const queueYoutubeTrack = useCallback(async (track: MusicTrack, opts?: { autoplay?: boolean }): Promise<boolean> => {
+    const song = musicTrackToSong(track);
+    try {
+      if (opts?.autoplay) {
+        await playSong(song);
+      } else {
+        setQueueState(prev => (prev.some(s => s.id === song.id) ? prev : [...prev, song]));
+      }
+      return true;
+    } catch {
+      return false;
+    }
+  }, [playSong]);
 
   // 把整组 musicHooks 写到模块级 slot — useChatAI 和 activeMsgRuntime 都从这里取.
   // current / addListeningPartner 变化时刷新闭包, 保证读到的是最新 React state.
@@ -1054,11 +1278,18 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           albumPic: current.albumPic,
           duration: current.duration,
           fee: current.fee,
+          ...(current.source === 'youtube' ? { source: 'youtube' as const, videoId: current.videoId } : {}),
         };
       },
       joinListeningTogether: (cid: string) => {
         addListeningPartner(cid);
       },
+      getCurrentTrack,
+      getListeningSession: () => listeningSessionRef.current,
+      searchYoutube: searchYouTubeTracks,
+      queueYoutubeTrack,
+      pausePlayback,
+      endListeningSession,
       addSongToCharPlaylist: async (cid, song, target) => {
         if (song.id === current?.id && !canAddSongToCharPlaylist(current)) {
           return current?.localFileId != null ? { refused: 'local-file' as const } : null;
@@ -1139,7 +1370,7 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         }
       },
     };
-  }, [current, addListeningPartner]);
+  }, [current, addListeningPartner, getCurrentTrack, searchYouTubeTracks, queueYoutubeTrack, pausePlayback, endListeningSession]);
 
   const value: MusicContextType = {
     cfg, setCfg, effectiveWorkerUrl,
@@ -1152,6 +1383,8 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     liked, toggleLike,
     listeningTogetherWith, addListeningPartner, removeListeningPartner, clearListeningPartners,
     recentTrackChange,
+    listeningSession, endListeningSession,
+    registerYoutubePlayerContainer, searchYouTubeTracks, queueYoutubeTrack, getCurrentTrack,
     toast, setToastHandler,
     localAlbumSongs, addLocalSong, removeLocalSong, forgetLocalFile,
     regeneratingId, regeneratingStatus, markRegenerating,

@@ -2,6 +2,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useOS } from '../context/OSContext';
 import { useMusic, musicApi, normalizeCookie, toHttps, Song } from '../context/MusicContext';
+import { youtubeSearchItemToTrack, type YouTubeSearchItem } from '../utils/youtubeMusic';
 import { DB } from '../utils/db';
 import { trackEvent } from '../utils/analytics';
 import { Gear, User as UserIcon, Crosshair, Play as PlayIcon, Pause as PauseIcon } from '@phosphor-icons/react';
@@ -48,9 +49,15 @@ const MusicApp: React.FC = () => {
     addLocalSong, removeLocalSong, localAlbumSongs,
     playMode, setPlayMode,
     regeneratingId, regeneratingStatus,
+    searchYouTubeTracks, queueYoutubeTrack, registerYoutubePlayerContainer,
   } = useMusic();
   const isCurrentRegenerating = !!current && current.id === regeneratingId;
   const [showMusicCookie, setShowMusicCookie] = useState(false);
+  const [showYtKey, setShowYtKey] = useState(false);
+  // YouTube 搜歌状态（和网易云分开记，两个源不互相顶掉结果）
+  const [searchSource, setSearchSource] = useState<'netease' | 'youtube'>('netease');
+  const [ytResults, setYtResults] = useState<YouTubeSearchItem[]>([]);
+  const [ytSearching, setYtSearching] = useState(false);
   // 诊断结果直接显示在按钮下方（不用原生 alert），方便截图发给排障的人
   const [diagLines, setDiagLines] = useState<string[] | null>(null);
   const [diagRunning, setDiagRunning] = useState(false);
@@ -113,8 +120,8 @@ const MusicApp: React.FC = () => {
   const neteaseOn = packageHas('neteaseMusic');
   const homeView: View = neteaseOn ? 'profile' : 'local';
   const [view, setView] = useState<View>(homeView);
-  // 显示开关挂在整个 App 上，离开设置页要收回，否则下次进来 Cookie 还是明文
-  useEffect(() => { if (view !== 'settings') setShowMusicCookie(false); }, [view]);
+  // 显示开关挂在整个 App 上，离开设置页要收回，否则下次进来 Cookie / Key 还是明文
+  useEffect(() => { if (view !== 'settings') { setShowMusicCookie(false); setShowYtKey(false); } }, [view]);
   const needsAccount = view !== 'settings';
   useEffect(() => {
     setAccountViewOpen(needsAccount);
@@ -175,6 +182,35 @@ const MusicApp: React.FC = () => {
     }
   }, [keyword, cfg, addToast]);
 
+  // ── YouTube 搜索 ──
+  // 只在提交时调（不要按 keystroke 调）：每次搜索都要花 YouTube API 配额。
+  // Key 在设置里填了就直调 YouTube Data API，不过 Worker；没填才走 Worker 代理。
+  const doYouTubeSearch = useCallback(async () => {
+    const kw = keyword.trim(); if (!kw) return;
+    setYtSearching(true);
+    trackEvent('搜索一首歌');
+    try {
+      const items = await searchYouTubeTracks(kw);
+      setYtResults(items);
+      if (!items.length) addToast('没找到', 'info');
+    } catch (e: any) {
+      addToast(`搜索失败：${e.message}`, 'error');
+    } finally {
+      setYtSearching(false);
+    }
+  }, [keyword, searchYouTubeTracks, addToast]);
+
+  const playYoutubeResult = useCallback(async (item: YouTubeSearchItem) => {
+    trackEvent('播放搜索结果里的一首歌');
+    await queueYoutubeTrack(youtubeSearchItemToTrack(item), { autoplay: true });
+  }, [queueYoutubeTrack]);
+
+  // YouTube 播放器必须保持可见（平台规定）：一切到 YouTube 就进播放页，
+  // 播放器挂在那里；切出播放页会暂停（容器卸载时 suspend）。
+  useEffect(() => {
+    if (current?.source === 'youtube') setView('player');
+  }, [current?.source, current?.id]);
+
   // ════════════════ 搜索页 ════════════════
   const renderSearch = () => (
     <div className="flex flex-col h-full relative"
@@ -203,7 +239,23 @@ const MusicApp: React.FC = () => {
           </div>
         }
       />
-      <SearchBar value={keyword} onChange={setKeyword} onSearch={doSearch} searching={searching} />
+      <SearchBar value={keyword} onChange={setKeyword} onSearch={searchSource === 'youtube' ? doYouTubeSearch : doSearch} searching={searchSource === 'youtube' ? ytSearching : searching} />
+
+      {/* 音源切换 — 网易云 / YouTube */}
+      <div className="px-5 pb-2 flex gap-1.5 relative z-10">
+        {(['netease', 'youtube'] as const).map(src => (
+          <button
+            key={src}
+            onClick={() => setSearchSource(src)}
+            className="px-3 py-1 rounded-full text-[10px] transition-all"
+            style={{
+              background: searchSource === src ? `linear-gradient(135deg, ${C.primary}, ${C.accent})` : C.glass,
+              color: searchSource === src ? 'white' : C.muted,
+              border: searchSource === src ? '1px solid transparent' : `1px solid rgba(255,255,255,0.3)`,
+            }}
+          >{src === 'netease' ? '网易云' : 'YouTube'}</button>
+        ))}
+      </div>
 
       {/* 用户状态 — 玻璃标签 */}
       {profile && (
@@ -234,31 +286,63 @@ const MusicApp: React.FC = () => {
 
       {/* 歌曲列表 */}
       <div className="flex-1 overflow-y-auto px-2 pb-24 relative z-10 shizuku-scrollbar">
-        {results.length === 0 && !searching && (
-          <div className="text-center mt-16 space-y-4">
-            <div className="relative inline-block">
-              <Sparkle size={24} className="mx-auto" color={C.glow} delay={0} />
-              <Sparkle size={12} className="absolute -top-1 -right-3" color={C.sakura} delay={0.8} />
-              <Sparkle size={8} className="absolute -bottom-2 -left-2" color={C.lavender} delay={1.5} />
-            </div>
-            <div className="text-xs italic" style={{ color: C.muted, fontFamily: `'Georgia', serif` }}>
-              搜一首想听的歌吧
-            </div>
-          </div>
+        {searchSource === 'youtube' ? (
+          <>
+            {ytResults.length === 0 && !ytSearching && (
+              <div className="text-center mt-16 space-y-4">
+                <div className="relative inline-block">
+                  <Sparkle size={24} className="mx-auto" color={C.glow} delay={0} />
+                  <Sparkle size={12} className="absolute -top-1 -right-3" color={C.sakura} delay={0.8} />
+                  <Sparkle size={8} className="absolute -bottom-2 -left-2" color={C.lavender} delay={1.5} />
+                </div>
+                <div className="text-xs italic" style={{ color: C.muted, fontFamily: `'Georgia', serif` }}>
+                  {cfg.youtubeApiKey.trim() ? '搜一首想听的歌吧' : '先在设置里粘贴 YouTube API Key 才能搜歌'}
+                </div>
+              </div>
+            )}
+            {ytResults.map(item => (
+              <SongRow
+                key={item.videoId}
+                name={item.title}
+                artists={item.channelTitle}
+                album="YouTube"
+                albumPic={item.coverUrl}
+                duration={fmtTime(item.durationSec || 0)}
+                isVip={false}
+                isActive={current?.videoId === item.videoId}
+                onClick={() => playYoutubeResult(item)}
+              />
+            ))}
+          </>
+        ) : (
+          <>
+            {results.length === 0 && !searching && (
+              <div className="text-center mt-16 space-y-4">
+                <div className="relative inline-block">
+                  <Sparkle size={24} className="mx-auto" color={C.glow} delay={0} />
+                  <Sparkle size={12} className="absolute -top-1 -right-3" color={C.sakura} delay={0.8} />
+                  <Sparkle size={8} className="absolute -bottom-2 -left-2" color={C.lavender} delay={1.5} />
+                </div>
+                <div className="text-xs italic" style={{ color: C.muted, fontFamily: `'Georgia', serif` }}>
+                  搜一首想听的歌吧
+                </div>
+              </div>
+            )}
+            {results.map(s => (
+              <SongRow
+                key={s.id}
+                name={s.name}
+                artists={s.artists}
+                album={s.album}
+                albumPic={s.albumPic}
+                duration={fmtTime(s.duration)}
+                isVip={s.fee === 1}
+                isActive={current?.id === s.id}
+                onClick={() => { playSong(s); trackEvent('播放搜索结果里的一首歌'); }}
+              />
+            ))}
+          </>
         )}
-        {results.map(s => (
-          <SongRow
-            key={s.id}
-            name={s.name}
-            artists={s.artists}
-            album={s.album}
-            albumPic={s.albumPic}
-            duration={fmtTime(s.duration)}
-            isVip={s.fee === 1}
-            isActive={current?.id === s.id}
-            onClick={() => { playSong(s); trackEvent('播放搜索结果里的一首歌'); }}
-          />
-        ))}
       </div>
 
       {current && (
@@ -300,8 +384,22 @@ const MusicApp: React.FC = () => {
         <MizuHeader title="正在播放" onBack={() => setView(neteaseOn ? 'search' : 'local')} />
 
         <div className="flex-1 flex flex-col items-center px-5 pt-4 pb-3 relative z-10 overflow-hidden">
-          <div className="shrink-0 mt-1 relative">
-            <VinylDisc albumPic={current.albumPic} playing={playing} size={150} bitrate={current.localFileId != null ? undefined : bitrateMap[cfg.quality]} />
+          {/* YouTube 播放器必须保持可见（平台规定：不能藏起来只放背景音）。
+              容器由 MusicContext 注册，切出播放页时 suspend 暂停、回来从断点续播。 */}
+          {current.source === 'youtube' ? (
+            <div className="w-full max-w-sm shrink-0">
+              <div
+                ref={registerYoutubePlayerContainer}
+                className="w-full aspect-video rounded-2xl overflow-hidden bg-black"
+                style={{ boxShadow: `0 4px 24px ${C.glow}30` }}
+              />
+              <div className="text-[9px] mt-1.5 text-center italic" style={{ color: C.faint }}>
+                YouTube 播放器需保持可见 · 切出播放页会暂停
+              </div>
+            </div>
+          ) : (
+            <div className="shrink-0 mt-1 relative">
+              <VinylDisc albumPic={current.albumPic} playing={playing} size={150} bitrate={current.localFileId != null ? undefined : bitrateMap[cfg.quality]} />
             {/* 重录中覆盖层 — 只在本地歌且 regeneratingId 匹配时显示 */}
             {isCurrentRegenerating && (
               <div className="absolute inset-0 rounded-full flex items-center justify-center pointer-events-none"
@@ -324,7 +422,8 @@ const MusicApp: React.FC = () => {
                 </div>
               </div>
             )}
-          </div>
+            </div>
+          )}
 
           {/* 横幅形式的重录提示 — 进入播放页第一时间看到状态 */}
           {isCurrentRegenerating && (
@@ -364,7 +463,7 @@ const MusicApp: React.FC = () => {
               <div className="pt-6 flex flex-col items-center gap-2" style={{ color: C.faint }}>
                 <Sparkle size={12} color={C.glow} />
                 <span className="text-[11px] italic tracking-wider" style={{ fontFamily: `'Noto Serif','Georgia',serif` }}>
-                  {loadingSong ? '加载中…' : '暂无歌词'}
+                  {loadingSong ? '加载中…' : current.source === 'youtube' ? 'YouTube 暂无歌词' : '暂无歌词'}
                 </span>
               </div>
             ) : (
@@ -460,8 +559,8 @@ const MusicApp: React.FC = () => {
             <SubActions
               liked={liked}
               likeStatus={current.local || !cfg.cookie ? 'ready' : likesStatus}
-              // 导入的文件不进「一起写的歌」，也没有网易云的喜欢列表
-              onLike={current.localFileId != null ? undefined : async () => {
+              // 导入的文件不进「一起写的歌」，也没有网易云的喜欢列表；YouTube 的歌也没有
+              onLike={current.localFileId != null || current.source === 'youtube' ? undefined : async () => {
                 if (!current.local && cfg.cookie && likesStatus === 'error') { retryAccount(); return; }
                 if (await toggleLike()) trackEvent('收藏或取消收藏当前歌', { action: liked ? 'unlike' : 'like' });
               }}
@@ -546,6 +645,47 @@ const MusicApp: React.FC = () => {
             )}
             <div className="text-[9px] mt-1.5 italic" style={{ color: C.faint }}>
               也可以在「我的」页面里扫码 / 手机号登录，自动填入 cookie
+            </div>
+          </div>
+          {/* YouTube API Key（BYOK）：每个部署的人贴自己的 Key，不用搭服务器。
+              填了就直调 YouTube Data API 搜歌；没填时搜歌走 Worker 代理（如果部署了的话）。
+              Key 只存在这台设备，备份时去掉。绝不放 VITE_ 环境变量。 */}
+          <div className="rounded-2xl p-3.5 shizuku-glass" style={{ boxShadow: `0 2px 16px ${C.glow}08` }}>
+            <div className="text-[10px] mb-2 tracking-wider flex items-center justify-between" style={{ color: C.muted }}>
+              <span className="flex items-center gap-1.5">
+                <Sparkle size={6} color={C.sakura} delay={0.5} /> YouTube API Key
+              </span>
+              {cfg.youtubeApiKey.trim() && showYtKey ? (
+                <button type="button" onClick={() => setShowYtKey(false)} className="text-[10px] underline" style={{ color: C.primary }}>
+                  隐藏
+                </button>
+              ) : null}
+            </div>
+            {cfg.youtubeApiKey.trim() && !showYtKey ? (
+              <div className="w-full rounded-xl px-3 py-2.5 text-[11px] shizuku-glass flex items-center justify-between" style={{ color: C.muted }}>
+                <span>已填写（{cfg.youtubeApiKey.trim().length} 字符，已隐藏）</span>
+                <button type="button" onClick={() => setShowYtKey(true)} className="text-[10px] font-medium shrink-0 ml-2" style={{ color: C.primary }}>显示 / 编辑</button>
+              </div>
+            ) : (
+              <input
+                type={showYtKey ? 'text' : 'password'}
+                className="w-full rounded-xl px-3 py-2 outline-none text-[10px] shizuku-glass"
+                value={cfg.youtubeApiKey}
+                onFocus={() => setShowYtKey(true)}
+                onChange={e => {
+                  const next = e.target.value;
+                  setDraft({ youtubeApiKey: next });
+                  setShowYtKey(Boolean(next.trim()));
+                }}
+                placeholder="AIza…（粘贴你的 YouTube Data API Key）"
+                autoComplete="off"
+                style={{ color: C.text, fontFamily: 'monospace', border: FIELD_BORDER }}
+              />
+            )}
+            <div className="text-[9px] mt-1.5 italic" style={{ color: C.faint }}>
+              {cfg.youtubeApiKey.trim()
+                ? '已填 Key：搜歌直接调 YouTube，不用经过服务器。Key 只存在这台设备，不进备份。'
+                : '还没填 Key：去 Google Cloud Console 建一个免费 Key（只开 YouTube Data API v3、不用开通结算；建议再限制成「仅这个 API」+ 来源只限你的网址），粘贴到这里就能搜 YouTube 的歌。'}
             </div>
           </div>
           <div className="rounded-2xl p-3.5 shizuku-glass" style={{ boxShadow: `0 2px 16px ${C.glow}08` }}>

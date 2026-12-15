@@ -504,6 +504,9 @@ export interface PostProcessMusicHooks {
         albumPic: string;
         duration: number;
         fee: number;
+        /** 音源（YouTube 的歌不能收进角色歌单，见 canAddSongToCharPlaylist） */
+        source?: 'netease' | 'youtube';
+        videoId?: string;
     } | null;
     joinListeningTogether: (charId: string) => void;
     addSongToCharPlaylist: (
@@ -511,6 +514,26 @@ export interface PostProcessMusicHooks {
         song: any,
         target?: any,
     ) => Promise<CharPlaylistAddResult | null>;
+    /** 当前曲目的统一模型（YouTube / 网易云通用，给音乐工具读元数据用） */
+    getCurrentTrack?: () => {
+        id: string;
+        source: 'netease' | 'youtube';
+        title: string;
+        artist: string;
+        coverUrl?: string;
+        duration?: number;
+        videoId?: string;
+    } | null;
+    /** 当前一起听的会话（没有时 null） */
+    getListeningSession?: () => any | null;
+    /** 搜 YouTube（只在提交时调；Key 在设置里填了就直调，不过 Worker） */
+    searchYoutube?: (query: string) => Promise<any[]>;
+    /** 把一首 YouTube 曲目排进队列；autoplay=true 时立即播放 */
+    queueYoutubeTrack?: (track: any, opts?: { autoplay?: boolean }) => Promise<boolean>;
+    /** 暂停当前播放（YouTube / 网易云都走这里） */
+    pausePlayback?: () => void;
+    /** 结束这次一起听（清掉伙伴名单 + 会话） */
+    endListeningSession?: () => void;
 }
 
 export interface PostProcessHooks {

@@ -903,6 +903,19 @@ const NETEASE_UPSTREAMS = [
 // 国内 IP 伪装, 部分接口需要 realIP 参数才会返回内地版权数据
 const NETEASE_REAL_IP = "116.25.146.177";
 
+// YouTube 搜索边缘缓存（秒）：搜索结果是公开数据，不按用户分桶，
+// 缓存键里只有查询词，不含任何 Key。
+const YOUTUBE_SEARCH_CACHE_TTL = 300;
+
+// ISO 8601 时长（PT1H2M3S / PT4M5S / PT33S）→ 秒。YouTube Data API 的
+// contentDetails.duration 就是这个格式。
+function parseYouTubeDuration(iso) {
+  if (typeof iso !== 'string') return 0;
+  const m = /^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/.exec(iso.trim());
+  if (!m) return 0;
+  return (Number(m[1] || 0) * 3600) + (Number(m[2] || 0) * 60) + Number(m[3] || 0);
+}
+
 // ========== 边缘缓存 TTL 配置 ==========
 // 单位: 秒。0 或未列出的 action 不缓存（登录/用户数据等）。
 // 命中缓存 → 不打上游, 零成本。Cloudflare 免费 KV-like 缓存, 每 PoP 独立。
@@ -4543,6 +4556,128 @@ export default {
         return new Response(text, { status: upstream.status, headers: respHeaders });
       } catch (e) {
         return jsonResponse({ error: 'Luckin MCP upstream fetch failed', detail: String(e && e.message || e) }, { status: 502, origin });
+      }
+    }
+
+    // ========== YouTube 搜索代理 (YouTube Data API v3，可选路径) ==========
+    // 前端 GET /youtube/search?q=...&maxResults=15
+    //   part=snippet, type=video, videoEmbeddable=true, videoSyndicated=true
+    //   （只返回可嵌入播放的视频，IFrame 才能放出来）
+    // 这只是可选项：主路径是浏览器拿 App 设置里的 youtubeApiKey 直接调
+    // YouTube Data API（BYOK，每个部署的人贴自己的 Key，不用搭服务器）。
+    // 只有没填 Key 的部署才走这里，Key 的来源（按顺序）：Worker Secret
+    // env.YOUTUBE_API_KEY → 请求头 X-YouTube-Key。Key 只放在发往
+    // googleapis.com 的请求参数里，绝不写进缓存键、日志或返回体。
+    // 搜索是公开数据，边缘缓存 5 分钟、不按用户分桶；每次搜索花 100
+    // 配额单位（search）+ 1 单位（videos contentDetails），前端只在
+    // 提交时调，不要按 keystroke 调。
+    if (url.pathname === '/youtube/search') {
+      if (request.method !== 'GET') {
+        return jsonResponse({ error: 'Method not allowed. Use GET.' }, { status: 405, origin });
+      }
+      const q = (url.searchParams.get('q') || '').trim();
+      if (!q) {
+        return jsonResponse({ error: 'Missing query param: q' }, { status: 400, origin });
+      }
+      const maxResults = Math.max(1, Math.min(15, Number(url.searchParams.get('maxResults') || 15) || 15));
+      const apiKey = (env && env.YOUTUBE_API_KEY ? String(env.YOUTUBE_API_KEY) : '').trim()
+        || (request.headers.get('X-YouTube-Key') || '').trim();
+      if (!apiKey) {
+        return jsonResponse({
+          error: 'YouTube API Key 未配置',
+          hint: '在 App「音乐 → 设置 → YouTube API Key」里粘贴 Key，或给 Worker 配 YOUTUBE_API_KEY Secret（见 docs/youtube-music.md）',
+        }, { status: 401, origin });
+      }
+
+      const edgeCache = (typeof caches !== 'undefined' && caches && caches.default) ? caches.default : null;
+      const cacheKey = edgeCache
+        ? `https://sully-youtube-cache.internal/search/${encodeURIComponent(q)}?maxResults=${maxResults}`
+        : null;
+      if (edgeCache && cacheKey) {
+        const cached = await edgeCache.match(cacheKey);
+        if (cached) {
+          const text = await cached.text();
+          return new Response(text, {
+            status: 200,
+            headers: {
+              'Content-Type': 'application/json; charset=utf-8',
+              'X-Sully-Cache': 'HIT',
+              ...corsHeaders(origin),
+            },
+          });
+        }
+      }
+
+      try {
+        const searchUrl = new URL('https://www.googleapis.com/youtube/v3/search');
+        searchUrl.searchParams.set('part', 'snippet');
+        searchUrl.searchParams.set('type', 'video');
+        searchUrl.searchParams.set('videoEmbeddable', 'true');
+        searchUrl.searchParams.set('videoSyndicated', 'true');
+        searchUrl.searchParams.set('maxResults', String(maxResults));
+        searchUrl.searchParams.set('q', q);
+        searchUrl.searchParams.set('key', apiKey);
+        const searchRes = await fetch(searchUrl.toString());
+        const searchJson = await searchRes.json().catch(() => ({}));
+        if (!searchRes.ok) {
+          const detail = searchJson?.error?.message || `YouTube API HTTP ${searchRes.status}`;
+          return jsonResponse({ error: 'YouTube 搜索失败', detail }, { status: 502, origin });
+        }
+        const found = Array.isArray(searchJson.items) ? searchJson.items : [];
+        const ids = found
+          .map(it => it?.id?.videoId)
+          .filter(id => typeof id === 'string' && id);
+        // 补时长：search 不返回 duration，再打一次 videos（1 配额单位）
+        let durations = {};
+        if (ids.length > 0) {
+          const videosUrl = new URL('https://www.googleapis.com/youtube/v3/videos');
+          videosUrl.searchParams.set('part', 'contentDetails');
+          videosUrl.searchParams.set('id', ids.join(','));
+          videosUrl.searchParams.set('key', apiKey);
+          const videosRes = await fetch(videosUrl.toString());
+          const videosJson = await videosRes.json().catch(() => ({}));
+          if (videosRes.ok && Array.isArray(videosJson.items)) {
+            for (const v of videosJson.items) {
+              if (v?.id) durations[v.id] = parseYouTubeDuration(v?.contentDetails?.duration);
+            }
+          }
+        }
+        const items = found.map(it => {
+          const videoId = it?.id?.videoId || '';
+          const sn = it?.snippet || {};
+          return {
+            videoId,
+            title: sn.title || '',
+            channelTitle: sn.channelTitle || '',
+            coverUrl: sn.thumbnails?.high?.url || sn.thumbnails?.medium?.url || sn.thumbnails?.default?.url || '',
+            durationSec: durations[videoId] || 0,
+          };
+        }).filter(it => it.videoId && it.title);
+        const body = JSON.stringify({ items });
+        if (edgeCache && cacheKey) {
+          const cacheResp = new Response(body, {
+            status: 200,
+            headers: {
+              'Content-Type': 'application/json; charset=utf-8',
+              'Cache-Control': `public, max-age=${YOUTUBE_SEARCH_CACHE_TTL}`,
+            },
+          });
+          if (ctx && typeof ctx.waitUntil === 'function') {
+            ctx.waitUntil(edgeCache.put(cacheKey, cacheResp));
+          } else {
+            edgeCache.put(cacheKey, cacheResp).catch(() => {});
+          }
+        }
+        return new Response(body, {
+          status: 200,
+          headers: {
+            'Content-Type': 'application/json; charset=utf-8',
+            'X-Sully-Cache': 'MISS',
+            ...corsHeaders(origin),
+          },
+        });
+      } catch (e) {
+        return jsonResponse({ error: 'YouTube upstream fetch failed', detail: String(e && e.message || e) }, { status: 502, origin });
       }
     }
 

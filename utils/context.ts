@@ -463,11 +463,16 @@ export const ContextBuilder = {
         // 刚才一起听途中歌被切了（本 char 在名单里、还没重新加入）。
         // 只在下一轮正常回复里让 char "察觉"到换歌，不触发主动消息。
         recentTrackSwitch?: { songName: string; artists: string } | null,
+        // char 上一轮用 music_search 搜到的结果（utils/musicTools.loadLastMusicSearch）。
+        // 只在有音乐上下文时注入，让它能自然地聊起、推荐其中一首。
+        lastMusicSearch?: { query: string; items: { title: string; artist: string }[] } | null,
     ): string => {
         const lines: string[] = [];
+        // 只在**有音乐上下文**（user 在听 OR char 自己在 schedule 里听）时注入歌单块。
+        const seesUserListening = canCharSeeUserListening(char, userListening, isListeningTogether);
+        const hasMusicContext = seesUserListening || !!charListening?.songName;
 
         // —— 块 1: user 正在听什么 ——
-        const seesUserListening = canCharSeeUserListening(char, userListening, isListeningTogether);
         if (seesUserListening && userListening) {
             lines.push(`### 【此刻的对话氛围】`);
             if (isListeningTogether) {
@@ -529,11 +534,22 @@ export const ContextBuilder = {
             lines.push('');
         }
 
+        // —— 块 2.5: char 上一轮搜到的歌（music_search 的结果） ——
+        // 只在有音乐上下文时注入；搜完不直接塞进本轮回复，等下一轮再告诉它。
+        if (hasMusicContext && lastMusicSearch && lastMusicSearch.items.length > 0) {
+            lines.push(`### 【你刚才搜到的歌】`);
+            lines.push(`你刚才搜「${lastMusicSearch.query}」找到：`);
+            lastMusicSearch.items.forEach((it, i) => {
+                lines.push(`  ${i + 1}. 《${it.title}》— ${it.artist}`);
+            });
+            lines.push(`（这是你上一轮用音乐工具搜到的结果，可以自然地聊起、推荐其中一首，或用 music_queue_track 直接放给对方听。）`);
+            lines.push('');
+        }
+
         // —— 块 3: char 自己的歌单清单 ——
         // 只在**有音乐上下文**（user 在听 OR char 自己在 schedule 里听）时注入。
         // 没音乐上下文时不往 prompt 里塞这段 — 避免普通聊天被无关信息污染、
         // 也避免 LLM 在没提示 add 语法的场合主动联想去操作歌单。
-        const hasMusicContext = seesUserListening || !!charListening?.songName;
         const profile = char.musicProfile;
         if (hasMusicContext && profile && profile.playlists.length > 0) {
             lines.push(`### 【你的歌单】`);
@@ -574,14 +590,29 @@ export const ContextBuilder = {
      * canAddToPlaylist=false（本地导入的文件、iOS 包）时只留 join：收进歌单要网易云歌曲 id，
      * 判断见 MusicContext.canAddSongToCharPlaylist。
      */
-    buildMusicActionGuide: (isListeningTogether?: boolean, canAddToPlaylist: boolean = true): string => {
+    buildMusicActionGuide: (isListeningTogether?: boolean, canAddToPlaylist: boolean = true, opts?: { isYouTube?: boolean }): string => {
+        // YouTube 在放时的结构化音乐工具（LLM 输出 ```music-tool JSON ```，前端校验后执行；
+        // 详见 utils/musicTools.ts）。角色只知道元数据，听不到声音；videoId 只能用
+        // 搜到或对方提过的，不编造。
+        const ytTools = opts?.isYouTube ? `
+### 【YouTube 音乐工具】
+对方现在听的是 YouTube 上的歌。除了上面的一起听 / 收歌单，你还可以用结构化命令操作播放器 —— 每轮最多一个，放在一个 \`\`\`music-tool 代码块里（只写 JSON，别加多余文字）：
+- {"tool": "music_invite_listening"} — 邀请对方一起听当前这首
+- {"tool": "music_search", "query": "歌名或歌手"} — 搜 YouTube（结果下一轮告诉你）
+- {"tool": "music_suggest_track", "track": {"videoId": "…", "title": "…", "artist": "…"}} — 推荐一首（进队列，不自动切歌）
+- {"tool": "music_queue_track", "track": {"videoId": "…", "title": "…", "artist": "…"}} — 直接排进队列并播放
+- {"tool": "music_pause"} — 暂停当前播放
+- {"tool": "music_end_session"} — 结束这次一起听
+- {"tool": "music_get_current_track"} — 看当前在放什么
+你只知道歌名、艺人、来源、状态和进度这些信息，听不到声音本身；别假装听到了，也别编造没搜到的歌。
+` : '';
         if (!canAddToPlaylist) {
-            if (isListeningTogether) return '';
+            if (isListeningTogether) return ytTools;
             return `### 【音乐互动工具】
 如果你真的想回应对方正在听的这首歌，可以在这一轮**最多一次**插入 \`[[MUSIC_ACTION:join]]\`（放在文本任意位置，会被自动替换为卡片），表示"我也一起听这首"（会亮出"一起听"状态，直到歌曲结束 / 暂停 / 对方主动结束才解除）。
 
 这是偶尔才用的工具，不是每首歌都要回应。绝大多数时候什么都不做、安静陪着才是最自然的反应；只有当你**真的**被这首歌打动、或它恰好贴合此刻的对话气氛时，再插一次卡。不要把它当成"对方在听歌"的默认回礼。
-`;
+${ytTools}`;
         }
         // 把"加入歌单"那段说明抽出来 — 两种状态都用同一份
         const addUsage = `**加入歌单的语法**（如果用 \`add\` 系列）：
@@ -598,7 +629,7 @@ export const ContextBuilder = {
 ${addUsage}
 
 不要频繁插卡；只有真的被这首歌打动、或和当前对话气氛契合时才用。
-`;
+${ytTools}`;
         }
         return `### 【音乐互动工具】
 如果你真的想回应对方正在听的这首歌，可以在这一轮**最多一次**用下面的指令（只插一条，放在文本任意位置，会被自动替换为卡片）:
@@ -609,7 +640,7 @@ ${addUsage}
 ${addUsage}
 
 这些是偶尔才用的工具，不是每首歌都要回应。绝大多数时候什么都不做、安静陪着才是最自然的反应；只有当你**真的**被这首歌打动、或它恰好贴合此刻的对话气氛时，再插一次卡。不要把它当成"对方在听歌"的默认回礼。
-`;
+${ytTools}`;
     },
 };
 
