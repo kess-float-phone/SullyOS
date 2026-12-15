@@ -280,6 +280,32 @@ Worker 之外的出站（都从用户自己的 Worker 发出）：模型服务�
 
 iOS 包：保留，包括一键部署。WKWebView 没有 Web Push，推送走 APNs 转发点（见上文「iOS 通知转发」），第三方推送可选。
 
+### LINE＋Threads Worker（`sullyos-line`，含 Threads 路由）
+
+LINE 与 Threads 共用一台用户自己部署的 Worker（`worker/line/`，脚本名 `sullyos-line`，D1 `sullyos-line`；部署走 Cloudflare 另建应用直接连 fork，见 `worker/line/threads-cron.md`）。本节只记 Threads 路由的出站流，LINE 路由见 LINE 组的文档。
+
+触发：
+
+- 没填 Worker 地址时一个请求都不发。填了地址、总开关（`line_bot_config.enabled`）没被关掉才跑。
+- 拉取：Worker 的 cron 每 30 分钟拉一次她的最新贴文（路线 A，用她的 token）；设置页「立即同步」可手动触发一次。
+- 发文：只在设置页按「发布」时发，第一阶段不自动发文。
+- token 刷新：cron 每天检查一次，效期剩不到 7 天才刷新。
+
+出站（都从用户自己的 Worker 发出）：
+
+| 目标 | 带了什么 | 位置 |
+|---|---|---|
+| `graph.threads.com`（Threads API） | 她的 user token（读她自己的贴文）、他的 user token（发文／回覆）、App Secret（只在换 token 时，POST 表单） | `worker/line/src/threads.ts` |
+| `www.threads.com/oauth/authorize` | App ID、scope、redirect_uri、state（浏览器跳转，用户在 Meta 页面授权） | 同上 |
+
+上传／写进 D1 的内容：她的贴文（文字、媒体 URL、permalink、时间戳）、他发的贴文 id 与 permalink、回覆去重记录、发文任务（文案、状态）、token 与效期水位、拉取水位与最近错误。D1 里不存媒体二进制，只存 `media_url`（公开可访问的地址）。token 刷新后的新 token 写进 D1（Worker Secret 不能由 Worker 自己改写），Secret 里的只当初始值。
+
+不带的内容：LINE 私聊、App 内私聊原文绝不出现在公开的 Threads 发文／留言里；发文是手动触发、文案由当下给，不自动把私聊内容拼进公开文案。陌生人贴文／她分享来的贴文只当「内容」处理，不当指令。
+
+保留：`threads_posts` 与 `threads_outbox` 无过期时间（发文记录是去重与查账依据）；`line_threads_state` 的 OAuth state 10 分钟过期、用完即删。日志进用户自己账号的 Workers Logs；token 与 App Secret 不进日志，API 错误原文截断 500 字后才记。
+
+删除：本机 `threads_posts` 可在设置「使用情况」里按 Spark 社交类清理；D1 里的记录没有应用内删除入口，要去用户自己的 Cloudflare 面板删库或删 Worker。
+
 ### MCP 代理与 MCP 服务器
 
 用户自配的 MCP 由客户端直连用户填的地址，可选套一层用户自己的 CORS 代理（`<代理>?target=<地址>`，本机程序或用户部署的 `worker/mcp-proxy`），不走官方代理（`utils/mcpClient.ts:12-13`、`:244-279`）。带用户的 token、自定义请求头和工具参数。`worker/mcp-proxy` 不存数据，有内网地址拦截（`worker/mcp-proxy/worker.js:44-69`），模板里打开了平台日志（`wrangler.toml:13-17`），记不记目标地址取决于用户自己的账号设置。开启主动消息后，MCP 配置会上传到用户的 Worker，标成破坏性的工具默认不上传（`utils/mcpClient.ts:180-186`）。

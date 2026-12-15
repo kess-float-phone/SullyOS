@@ -4399,6 +4399,22 @@ export interface SocialPost {
     authorCharId?: string;
 }
 
+export interface ThreadsPost {
+    id: string;
+    /** 'her' = 她發的（路線 A 拉取）、'him' = 他發的（caleb613_xyz）。 */
+    account: 'her' | 'him';
+    username: string;
+    text: string;
+    mediaType: string | null;
+    mediaUrl: string | null;
+    permalink: string;
+    /** Threads 發文時間（毫秒）。 */
+    postedAt: number;
+    /** 是否已回覆過（回覆去重用）。 */
+    replied?: boolean;
+    replyId?: string | null;
+}
+
 export interface SubAccount {
     id: string;
     handle: string; 
@@ -4627,6 +4643,7 @@ export interface FullBackupData {
     roomTodos?: RoomTodo[]; 
     roomNotes?: RoomNote[];
     socialPosts?: SocialPost[]; 
+    threadsPosts?: ThreadsPost[]; // Threads 真貼文（她的＋他發的），與哔哔本機模擬貼文分開存
     courses?: StudyCourse[]; 
     games?: GameSession[];
     worldbooks?: Worldbook[]; 

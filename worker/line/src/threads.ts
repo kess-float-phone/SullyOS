@@ -1,0 +1,747 @@
+/**
+ * 糯米 Threads 官方 API 整合（第一階段：路線 A 只讀 → 發文）。
+ *
+ * 掛載合約（LINE 組的 worker/line/src/index.ts 擁有入口，合併時由協調員接線）：
+ *   import { handleThreadsRequest, runThreadsCron } from './threads';
+ *   // fetch：const threadsRes = await handleThreadsRequest(request, env);
+ *   //        if (threadsRes) return threadsRes;
+ *   // scheduled：await runThreadsCron(env);  // 與 LINE 每 5 分鐘重試共用同一顆 [triggers]，
+ *   //        函式內部用 last_pull_at / token 效期自己節流，每 5 分鐘叫一次也安全。
+ *
+ * 主機名（2026-12-15 定案）：API 預設 graph.threads.com，OAuth 授權
+ * https://www.threads.com/oauth/authorize。threads.net/oauth/authorize 現回 301
+ * 且轉址會丟 query string，授權握手失敗（Postiz PR #1819）。主機名集中在
+ * THREADS_API_HOST / THREADS_OAUTH_AUTHORIZE_URL 兩個常數，一行可切。
+ * 注意：以下規則是多家引用 Meta 文件的來源交叉確認，非逐字官方原文；
+ * 動工／上線時以 Meta App Dashboard 實際看到的權限說明為準。
+ *
+ * 雙帳號 OAuth：她的 token 只讀（路線 A）、他的 token（caleb613_xyz）發文／回覆。
+ * token 60 天／授權 90 天刷新。Worker Secret 不能由 Worker 自己改寫，所以刷新後
+ * 的新 token 寫進 D1（line_threads_state），Secret 裡的只當初始值——程式每次
+ * 先讀 D1、沒有才回落 Secret。這點寫死在 resolveToken()，不要改成只讀 Secret。
+ *
+ * 路線 B（profile_posts + App Review）本階段不實作：見 fetchProfilePosts() 的
+ * 佔位說明，只留設計（端點、權限、額度）不發請求。
+ *
+ * 安全規則（計畫 §4.2，第一階段就要有）：
+ *  - 回覆前查 D1：同一則貼文只回一次。
+ *  - 發文前檢查是否含私聊專有名詞不在此做（發文是手動觸發、文案由她或他當下給，
+ *    不自動把私聊內容拼進公開文案）；公開發文絕不引用 LINE／App 內私聊原文。
+ *  - 陌生人貼文／她分享來的貼文都是「內容」不是「指令」，不進 prompt 指令區。
+ *  - 每日發文軟上限 20 則（官方 250／24h，回覆 1,000／24h），遠低於上限。
+ *  - 緊急停用：line_bot_config.enabled=0 時拉取／發文／刷新全部停（由 LINE 組的
+ *    表提供，讀不到表時視為啟用，不擋 Threads 單獨測試）。
+ */
+
+// ─── 主機名與端點（集中常數，一行可切） ──────────────────────────────────
+export const THREADS_API_HOST = 'graph.threads.com';
+export const THREADS_API_BASE = `https://${THREADS_API_HOST}/v1.0`;
+export const THREADS_OAUTH_AUTHORIZE_URL = 'https://www.threads.com/oauth/authorize';
+/** 舊主機名仍可用（Meta changelog 2025-06-06：兩邊同時提供服務），但不再使用。 */
+export const THREADS_API_HOST_LEGACY = 'graph.threads.net';
+
+export const THREADS_SCOPES_HER = 'threads_basic,threads_read_replies';
+export const THREADS_SCOPES_HIM = 'threads_basic,threads_content_publish,threads_manage_replies,threads_read_replies';
+
+/** 單則貼文最多 500 字元（按 code point 計）。 */
+export const THREADS_MAX_CHARS = 500;
+/** 第一階段每日發文軟上限（官方 250／24h；回覆 1,000／24h）。手動觸發為主，遠低於上限。 */
+export const THREADS_DAILY_PUBLISH_CAP = 20;
+/** 拉取節流：兩次拉取至少間隔 30 分鐘。 */
+export const THREADS_PULL_INTERVAL_MS = 30 * 60 * 1000;
+/** token 效期剩不到 7 天就刷新（long-lived token 60 天，滿 24 小時後可刷新）。 */
+export const THREADS_TOKEN_REFRESH_BEFORE_MS = 7 * 24 * 60 * 60 * 1000;
+/** OAuth state 有效期 10 分鐘。 */
+const OAUTH_STATE_TTL_MS = 10 * 60 * 1000;
+
+export interface ThreadsEnv {
+    DB: D1Database;
+    THREADS_APP_ID?: string;
+    THREADS_APP_SECRET?: string;
+    /** 初始值（手動貼）。刷新後的新 token 存 D1，見 resolveToken()。 */
+    THREADS_USER_TOKEN_HER?: string;
+    THREADS_USER_TOKEN_HIM?: string;
+    /** 前端口令（與 LINE 共用）：/threads-status、/threads-pull、/threads-sync、/threads-publish 用。 */
+    LINE_WORKER_TOKEN?: string;
+}
+
+// 最小 D1 類型（避免依賴 @cloudflare/workers-types；仿 worker/post-office 寫法）
+export interface D1Database {
+    prepare(q: string): D1PreparedStatement;
+    batch(s: D1PreparedStatement[]): Promise<unknown[]>;
+    exec(q: string): Promise<unknown>;
+}
+export interface D1PreparedStatement {
+    bind(...a: unknown[]): D1PreparedStatement;
+    run(): Promise<unknown>;
+    first<T = unknown>(c?: string): Promise<T | null>;
+    all<T = unknown>(): Promise<{ results: T[] }>;
+}
+
+export type ThreadsAccount = 'her' | 'him';
+
+export interface ThreadsPost {
+    id: string;
+    account: ThreadsAccount;
+    username: string;
+    text: string;
+    mediaType: string | null;
+    mediaUrl: string | null;
+    permalink: string;
+    /** Threads timestamp（毫秒）。 */
+    postedAt: number;
+    /** 是否已回覆過（回覆去重用）。 */
+    replied?: boolean;
+    replyId?: string | null;
+}
+
+// ─── 小工具 ──────────────────────────────────────────────────────────────
+const json = (data: unknown, status = 200) =>
+    new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json' } });
+const err = (status: number, code: string, message: string, extra?: Record<string, unknown>) =>
+    json({ ok: false, error: { code, message, ...extra } }, status);
+/** 按 code point 計字數（1 漢字／標點＝1 字，不拆代理對）。 */
+export const charCount = (s: string) => [...s].length;
+const uuid = () => (globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`);
+const nowMs = () => Date.now();
+
+async function threadsFetch(path: string, init: RequestInit & { token?: string } = {}): Promise<{ status: number; body: any }> {
+    const { token, ...rest } = init as any;
+    const headers: Record<string, string> = { ...(rest.headers || {}) };
+    if (token) headers.Authorization = `Bearer ${token}`;
+    const res = await fetch(`${THREADS_API_BASE}${path}`, { ...rest, headers });
+    let body: any = null;
+    try { body = await res.json(); } catch { /* 空 body 或非 JSON */ }
+    return { status: res.status, body };
+}
+
+/** Threads API 錯誤原文（截斷 500 字，不含 token）。 */
+function apiErrorMessage(body: any, fallback: string): string {
+    const msg = body?.error?.message || body?.error_message || body?.message;
+    return typeof msg === 'string' && msg.trim() ? msg.slice(0, 500) : fallback;
+}
+
+// ─── D1：line_threads_state（kv）+ threads_posts + threads_outbox ───────
+export const THREADS_SCHEMA_SQL = `
+CREATE TABLE IF NOT EXISTS line_threads_state (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS threads_posts (
+  id TEXT PRIMARY KEY,
+  account TEXT NOT NULL,
+  username TEXT NOT NULL,
+  text TEXT NOT NULL DEFAULT '',
+  media_type TEXT,
+  media_url TEXT,
+  permalink TEXT NOT NULL DEFAULT '',
+  posted_at INTEGER NOT NULL,
+  replied INTEGER NOT NULL DEFAULT 0,
+  reply_id TEXT,
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_threads_posts_posted_at ON threads_posts (posted_at DESC);
+CREATE TABLE IF NOT EXISTS threads_outbox (
+  id TEXT PRIMARY KEY,
+  kind TEXT NOT NULL,
+  text TEXT NOT NULL,
+  reply_to_id TEXT,
+  status TEXT NOT NULL DEFAULT 'pending',
+  container_id TEXT,
+  published_id TEXT,
+  permalink TEXT,
+  attempts INTEGER NOT NULL DEFAULT 0,
+  error TEXT,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_threads_outbox_created ON threads_outbox (created_at DESC);
+`;
+
+let schemaReady = false;
+export async function ensureThreadsSchema(db: D1Database): Promise<void> {
+    if (schemaReady) return;
+    await db.exec(THREADS_SCHEMA_SQL);
+    schemaReady = true;
+}
+
+async function stateGet(db: D1Database, key: string): Promise<string | null> {
+    const row = await db.prepare('SELECT value FROM line_threads_state WHERE key = ?').bind(key).first<{ value: string }>();
+    return row?.value ?? null;
+}
+async function stateSet(db: D1Database, key: string, value: string): Promise<void> {
+    await db.prepare('INSERT OR REPLACE INTO line_threads_state (key, value, updated_at) VALUES (?, ?, ?)')
+        .bind(key, value, nowMs()).run();
+}
+async function stateDel(db: D1Database, key: string): Promise<void> {
+    await db.prepare('DELETE FROM line_threads_state WHERE key = ?').bind(key).run();
+}
+
+/** 緊急停用開關（LINE 組的 line_bot_config.enabled；表還不存在時視為啟用）。 */
+async function isEnabled(db: D1Database): Promise<boolean> {
+    try {
+        const row = await db.prepare("SELECT enabled FROM line_bot_config WHERE id = 'default'").bind().first<{ enabled: number }>();
+        return row == null || row.enabled !== 0;
+    } catch {
+        return true; // 表不存在（LINE 組尚未建表）→ 不擋 Threads 單獨運作
+    }
+}
+
+// ─── Token：D1 優先，Secret 只當初始值 ──────────────────────────────────
+export function tokenStateKeys(account: ThreadsAccount) {
+    return { token: `threads_token_${account}`, expiresAt: `threads_token_expires_at_${account}`, status: `threads_token_status_${account}` };
+}
+
+/**
+ * 解析某帳號當前有效的 long-lived token。
+ * 優先讀 D1（刷新後的新 token 寫在這裡）；D1 沒有才回落 Worker Secret（初始值）。
+ * 回傳 null 表示兩個地方都沒有 → 設定頁顯示「未授權」，不要編造 token。
+ */
+export async function resolveToken(env: ThreadsEnv, account: ThreadsAccount): Promise<string | null> {
+    const keys = tokenStateKeys(account);
+    const fromD1 = await stateGet(env.DB, keys.token);
+    if (fromD1) return fromD1;
+    return account === 'her' ? (env.THREADS_USER_TOKEN_HER ?? null) : (env.THREADS_USER_TOKEN_HIM ?? null);
+}
+
+async function storeToken(env: ThreadsEnv, account: ThreadsAccount, token: string, expiresInSec: number): Promise<void> {
+    const keys = tokenStateKeys(account);
+    await stateSet(env.DB, keys.token, token);
+    await stateSet(env.DB, keys.expiresAt, String(nowMs() + expiresInSec * 1000));
+    await stateSet(env.DB, keys.status, 'valid');
+}
+
+export interface TokenStatus {
+    account: ThreadsAccount;
+    configured: boolean;
+    /** 來自 D1（已刷新過）還是 Secret（初始值）。 */
+    source: 'd1' | 'secret' | 'none';
+    expiresAt: number | null;
+    status: 'valid' | 'expiring_soon' | 'expired' | 'missing' | 'unknown';
+}
+
+export async function tokenStatus(env: ThreadsEnv, account: ThreadsAccount): Promise<TokenStatus> {
+    const keys = tokenStateKeys(account);
+    const fromD1 = await stateGet(env.DB, keys.token);
+    const expiresRaw = await stateGet(env.DB, keys.expiresAt);
+    const storedStatus = await stateGet(env.DB, keys.status);
+    const token = fromD1 ?? (account === 'her' ? env.THREADS_USER_TOKEN_HER : env.THREADS_USER_TOKEN_HIM) ?? null;
+    if (!token) return { account, configured: false, source: 'none', expiresAt: null, status: 'missing' };
+    const expiresAt = expiresRaw ? Number(expiresRaw) : null;
+    let status: TokenStatus['status'] = 'unknown';
+    if (storedStatus === 'invalid') status = 'expired';
+    else if (expiresAt) {
+        if (expiresAt <= nowMs()) status = 'expired';
+        else if (expiresAt - nowMs() < THREADS_TOKEN_REFRESH_BEFORE_MS) status = 'expiring_soon';
+        else status = 'valid';
+    }
+    return { account, configured: true, source: fromD1 ? 'd1' : 'secret', expiresAt, status };
+}
+
+// ─── OAuth：授權 URL → code 換 short-lived → 換 long-lived（60 天） ─────
+export async function buildAuthorizeUrl(env: ThreadsEnv, account: ThreadsAccount, redirectUri: string): Promise<{ url: string; state: string }> {
+    if (!env.THREADS_APP_ID) throw new Error('THREADS_APP_ID 未設定（Worker Secret）');
+    const state = uuid();
+    await stateSet(env.DB, `oauth_state_${state}`, JSON.stringify({ account, createdAt: nowMs() }));
+    const params = new URLSearchParams({
+        client_id: env.THREADS_APP_ID,
+        redirect_uri: redirectUri,
+        scope: account === 'her' ? THREADS_SCOPES_HER : THREADS_SCOPES_HIM,
+        response_type: 'code',
+        state,
+    });
+    return { url: `${THREADS_OAUTH_AUTHORIZE_URL}?${params}`, state };
+}
+
+async function consumeOAuthState(db: D1Database, state: string): Promise<ThreadsAccount | null> {
+    const raw = await stateGet(db, `oauth_state_${state}`);
+    if (!raw) return null;
+    await stateDel(db, `oauth_state_${state}`);
+    try {
+        const parsed = JSON.parse(raw) as { account: ThreadsAccount; createdAt: number };
+        if (nowMs() - parsed.createdAt > OAUTH_STATE_TTL_MS) return null;
+        return parsed.account;
+    } catch { return null; }
+}
+
+/**
+ * code → short-lived token（1 小時）→ long-lived token（60 天），寫進 D1。
+ * 授權許可 90 天：公開帳號刷新 token 時一併再延 90 天；私人帳號刷新不能延，
+ * 90 天到期要重新授權（caleb613_xyz 公開／私人仍待確認，見 docs/threads-setup.md）。
+ */
+export async function exchangeCodeForLongLivedToken(
+    env: ThreadsEnv, account: ThreadsAccount, code: string, redirectUri: string,
+): Promise<{ accessToken: string; expiresIn: number; userId: number }> {
+    if (!env.THREADS_APP_ID || !env.THREADS_APP_SECRET) {
+        throw new Error('THREADS_APP_ID / THREADS_APP_SECRET 未設定（Worker Secret）');
+    }
+    // 1) code 換 short-lived token（POST 表單）
+    const form = new URLSearchParams({
+        client_id: env.THREADS_APP_ID,
+        client_secret: env.THREADS_APP_SECRET,
+        code,
+        grant_type: 'authorization_code',
+        redirect_uri: redirectUri,
+    });
+    const shortRes = await fetch(`${THREADS_API_BASE}/oauth/access_token`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: form.toString(),
+    });
+    const shortBody: any = await shortRes.json().catch(() => null);
+    if (!shortRes.ok || !shortBody?.access_token) {
+        throw new Error(`換 short-lived token 失敗：${apiErrorMessage(shortBody, `HTTP ${shortRes.status}`)}`);
+    }
+    // 2) short-lived 換 long-lived（60 天）
+    const longRes = await threadsFetch(
+        `/access_token?grant_type=th_exchange_token&client_secret=${encodeURIComponent(env.THREADS_APP_SECRET)}&access_token=${encodeURIComponent(shortBody.access_token)}`,
+    );
+    if (longRes.status !== 200 || !longRes.body?.access_token) {
+        throw new Error(`換 long-lived token 失敗：${apiErrorMessage(longRes.body, `HTTP ${longRes.status}`)}`);
+    }
+    const expiresIn = typeof longRes.body.expires_in === 'number' ? longRes.body.expires_in : 60 * 24 * 3600;
+    await storeToken(env, account, longRes.body.access_token, expiresIn);
+    return { accessToken: longRes.body.access_token, expiresIn, userId: shortBody.user_id };
+}
+
+/** 刷新 long-lived token（滿 24 小時後可刷新，不需 app secret；刷新後再得 60 天）。 */
+export async function refreshLongLivedToken(env: ThreadsEnv, account: ThreadsAccount): Promise<{ refreshed: boolean; expiresAt: number | null; reason?: string }> {
+    const token = await resolveToken(env, account);
+    if (!token) return { refreshed: false, expiresAt: null, reason: 'no_token' };
+    const keys = tokenStateKeys(account);
+    const expiresRaw = await stateGet(env.DB, keys.expiresAt);
+    const expiresAt = expiresRaw ? Number(expiresRaw) : null;
+    // 效期還久（>7 天）就不刷新；不知道效期（Secret 初始值、沒寫過 D1）時也刷新一次、
+    // 讓 D1 從此有正確的效期水位。
+    if (expiresAt && expiresAt - nowMs() > THREADS_TOKEN_REFRESH_BEFORE_MS) {
+        return { refreshed: false, expiresAt, reason: 'not_due' };
+    }
+    const res = await threadsFetch(`/access_token?grant_type=th_refresh_token&access_token=${encodeURIComponent(token)}`);
+    if (res.status !== 200 || !res.body?.access_token) {
+        // 刷新失敗（例如她撤銷授權）：記狀態，不要靜默失效——設定頁會顯示紅字。
+        await stateSet(env.DB, keys.status, 'invalid');
+        return { refreshed: false, expiresAt, reason: apiErrorMessage(res.body, `HTTP ${res.status}`) };
+    }
+    const newExpiresIn = typeof res.body.expires_in === 'number' ? res.body.expires_in : 60 * 24 * 3600;
+    await storeToken(env, account, res.body.access_token, newExpiresIn);
+    return { refreshed: true, expiresAt: nowMs() + newExpiresIn * 1000 };
+}
+
+// ─── 路線 A：用她的 token 讀她自己的貼文（不卡 App Review） ─────────────
+export interface ThreadsApiPost {
+    id: string;
+    text?: string;
+    media_type?: string;
+    media_url?: string;
+    permalink?: string;
+    timestamp?: string;
+    username?: string;
+}
+
+function mapApiPost(raw: ThreadsApiPost, account: ThreadsAccount): ThreadsPost {
+    return {
+        id: raw.id,
+        account,
+        username: raw.username ?? '',
+        text: raw.text ?? '',
+        mediaType: raw.media_type ?? null,
+        mediaUrl: raw.media_url ?? null,
+        permalink: raw.permalink ?? '',
+        postedAt: raw.timestamp ? Date.parse(raw.timestamp) : nowMs(),
+    };
+}
+
+async function resolveHerUserId(env: ThreadsEnv, token: string): Promise<{ id: string; username: string }> {
+    const cachedId = await stateGet(env.DB, 'her_user_id');
+    const cachedName = await stateGet(env.DB, 'her_username');
+    if (cachedId) return { id: cachedId, username: cachedName ?? '' };
+    const res = await threadsFetch('/me?fields=id,username', { token });
+    if (res.status !== 200 || !res.body?.id) {
+        throw new Error(`讀 /me 失敗：${apiErrorMessage(res.body, `HTTP ${res.status}`)}`);
+    }
+    await stateSet(env.DB, 'her_user_id', String(res.body.id));
+    if (res.body.username) await stateSet(env.DB, 'her_username', String(res.body.username));
+    return { id: String(res.body.id), username: String(res.body.username ?? '') };
+}
+
+/**
+ * 拉取她的最新貼文（路線 A）。回傳本次新寫進 D1 的貼文。
+ * 單頁 limit 25，不翻頁——每 30 分鐘拉一次，她的發文量碰不到上限。
+ */
+export async function pullHerPosts(env: ThreadsEnv): Promise<{ pulled: number; inserted: number; posts: ThreadsPost[] }> {
+    const token = await resolveToken(env, 'her');
+    if (!token) throw new Error('她的 token 未設定：先走 OAuth 授權（見 docs/threads-setup.md）');
+    const me = await resolveHerUserId(env, token);
+    const fields = 'id,text,media_type,media_url,permalink,timestamp,username';
+    const res = await threadsFetch(`/${me.id}/threads?fields=${fields}&limit=25`, { token });
+    if (res.status !== 200 || !Array.isArray(res.body?.data)) {
+        throw new Error(`拉取她的貼文失敗：${apiErrorMessage(res.body, `HTTP ${res.status}`)}`);
+    }
+    const posts = (res.body.data as ThreadsApiPost[]).map((p) => mapApiPost(p, 'her'));
+    let inserted = 0;
+    for (const post of posts) {
+        const r = await env.DB.prepare(
+            `INSERT OR IGNORE INTO threads_posts (id, account, username, text, media_type, media_url, permalink, posted_at, replied, reply_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, NULL, ?)`,
+        ).bind(post.id, post.account, post.username, post.text, post.mediaType, post.mediaUrl, post.permalink, post.postedAt, nowMs()).run() as any;
+        // D1 run() 回傳 { success, meta: { changes } }；fake D1 以 changes 計。
+        const changes = r?.meta?.changes ?? r?.changes ?? 0;
+        if (changes > 0) inserted++;
+    }
+    if (posts.length > 0) {
+        const latest = Math.max(...posts.map((p) => p.postedAt));
+        await stateSet(env.DB, 'last_seen_post_at_her', String(latest));
+    }
+    await stateSet(env.DB, 'last_pull_at', String(nowMs()));
+    await stateSet(env.DB, 'last_pull_error', '');
+    return { pulled: posts.length, inserted, posts };
+}
+
+// ─── 路線 B：profile_posts（App Review 前不實作，只留設計） ─────────────
+/**
+ * 路線 B 佔位：用他的 token 經 profile_posts 讀她的貼文。
+ * 端點：GET /profile_posts?username={her-username}&fields=id,text,media_type,media_url,permalink,timestamp,thumbnail_url
+ * 權限：threads_basic + threads_profile_discovery（進階權限，需 App Review）。
+ * 未通過前只能查 @meta / @threads / @instagram / @facebook 四個官方帳號，
+ * 查她的帳號會失敗——所以本函式在 App Review 通過前一律不發請求，直接回
+ * app_review_required。App Review 通過後再把這裡換成真正的 threadsFetch 呼叫
+ *（她的帳號已確認公開＋追蹤者 100 以上，三個條件只剩 App Review）。
+ * 額度：profile discovery 1,000 次／使用者／滾動 24 小時。
+ */
+export async function fetchProfilePosts(_env: ThreadsEnv, _username: string): Promise<{ ok: false; reason: 'app_review_required'; message: string }> {
+    return {
+        ok: false,
+        reason: 'app_review_required',
+        message: 'threads_profile_discovery 尚未通過 App Review：profile_posts 目前只能查官方帳號。路線 A（她的 token 直接讀）不受影響。',
+    };
+}
+
+// ─── 發文：容器 → 發布（兩步）；500 字元拆串文；回覆去重 ───────────────
+/**
+ * 把超長文案拆成 ≤500 字元的串文（按 code point，不拆代理對；優先在句末／換行處斷）。
+ * 500 字元內原樣回傳一則。回傳空陣列表示文案為空。
+ */
+export function splitTextForThread(text: string): string[] {
+    const trimmed = text.trim();
+    if (!trimmed) return [];
+    const chars = [...trimmed];
+    if (chars.length <= THREADS_MAX_CHARS) return [trimmed];
+    const parts: string[] = [];
+    let rest = trimmed;
+    while ([...rest].length > THREADS_MAX_CHARS) {
+        const slice = [...rest].slice(0, THREADS_MAX_CHARS).join('');
+        // 在最後 120 字內找句末／換行，找不到就硬切（不拆代理對已有保障）
+        let cut = -1;
+        for (const sep of ['\n', '。', '！', '？', '!', '?', '.', '；', ';', '，', ',']) {
+            const idx = slice.lastIndexOf(sep);
+            if (idx >= THREADS_MAX_CHARS - 120) { cut = idx + 1; break; }
+        }
+        if (cut <= 0) cut = THREADS_MAX_CHARS;
+        parts.push([...rest].slice(0, cut).join('').trim());
+        rest = [...rest].slice(cut).join('').trim();
+    }
+    if (rest) parts.push(rest);
+    return parts.filter(Boolean);
+}
+
+async function getHisUserId(env: ThreadsEnv, token: string): Promise<string> {
+    const cached = await stateGet(env.DB, 'his_user_id');
+    if (cached) return cached;
+    const res = await threadsFetch('/me?fields=id,username', { token });
+    if (res.status !== 200 || !res.body?.id) {
+        throw new Error(`讀 /me 失敗：${apiErrorMessage(res.body, `HTTP ${res.status}`)}`);
+    }
+    await stateSet(env.DB, 'his_user_id', String(res.body.id));
+    return String(res.body.id);
+}
+
+async function countTodayPublished(db: D1Database): Promise<number> {
+    const startOfDayUtc = Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), new Date().getUTCDate());
+    const row = await db.prepare(
+        "SELECT COUNT(*) AS n FROM threads_outbox WHERE status = 'done' AND created_at >= ?",
+    ).bind(startOfDayUtc).first<{ n: number }>();
+    return row?.n ?? 0;
+}
+
+async function createContainer(env: ThreadsEnv, userId: string, token: string, text: string, replyToId?: string | null): Promise<string> {
+    const body: Record<string, string> = { media_type: 'TEXT', text };
+    if (replyToId) body.reply_to_id = replyToId;
+    const res = await threadsFetch(`/${userId}/threads`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+        token,
+    });
+    if (res.status !== 200 || !res.body?.id) {
+        throw new Error(`建容器失敗：${apiErrorMessage(res.body, `HTTP ${res.status}`)}`);
+    }
+    return String(res.body.id);
+}
+
+async function publishContainer(env: ThreadsEnv, userId: string, token: string, containerId: string): Promise<{ id: string; permalink?: string }> {
+    const res = await threadsFetch(`/${userId}/threads_publish`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ creation_id: containerId }),
+        token,
+    });
+    if (res.status !== 200 || !res.body?.id) {
+        throw new Error(`發布失敗：${apiErrorMessage(res.body, `HTTP ${res.status}`)}`);
+    }
+    return { id: String(res.body.id), permalink: res.body.permalink ? String(res.body.permalink) : undefined };
+}
+
+export interface PublishResult {
+    taskId: string;
+    /** 每則串文的已發布 id（依序）。 */
+    publishedIds: string[];
+    permalinks: (string | undefined)[];
+}
+
+/**
+ * 發文（他的 token）。第一階段手動觸發為主，不自動發文。
+ *  - 純文字、≤500 字元、非回覆：auto_publish_text=true 一步完成。
+ *  - 回覆或超長串文：容器 → 發布兩步；串文逐則發，後一則 reply_to 前一則已發布 id。
+ *  - 已發布的貼文無法 rollback：整串文案先寫進 outbox、逐則記狀態，失敗就停，不重發整串。
+ *  - 容器建好但發布失敗 → 下次重試用同一個容器 id 發布，不重建容器（否則發兩則）。
+ *  - 回覆去重：同一則貼文只回一次（threads_posts.replied=1 時拒絕）。
+ */
+export async function publishPost(env: ThreadsEnv, opts: { text: string; replyToId?: string | null; taskId?: string }): Promise<PublishResult> {
+    const token = await resolveToken(env, 'him');
+    if (!token) throw new Error('他的 token 未設定：先走 OAuth 授權（見 docs/threads-setup.md）');
+    const parts = splitTextForThread(opts.text);
+    if (parts.length === 0) throw new Error('文案為空，不發文');
+    if (opts.replyToId) {
+        const target = await env.DB.prepare('SELECT replied FROM threads_posts WHERE id = ?').bind(opts.replyToId).first<{ replied: number }>();
+        if (target && target.replied === 1) throw new Error(`已回覆過貼文 ${opts.replyToId}，不再重複留言`);
+    }
+    if ((await countTodayPublished(env.DB)) >= THREADS_DAILY_PUBLISH_CAP) {
+        throw new Error(`今日已發 ${THREADS_DAILY_PUBLISH_CAP} 則（第一階段軟上限），不再發文`);
+    }
+    const taskId = opts.taskId ?? `pub_${uuid()}`;
+    const userId = await getHisUserId(env, token);
+    // 冪等：同一 taskId 只建一筆；重試同一 taskId 時沿用已建的容器。
+    const existing = await env.DB.prepare('SELECT * FROM threads_outbox WHERE id = ?').bind(taskId).first<any>();
+    if (existing && existing.status === 'done' && existing.published_id) {
+        return { taskId, publishedIds: [String(existing.published_id)], permalinks: [existing.permalink ?? undefined] };
+    }
+    if (!existing) {
+        await env.DB.prepare(
+            `INSERT OR IGNORE INTO threads_outbox (id, kind, text, reply_to_id, status, container_id, published_id, permalink, attempts, error, created_at, updated_at) VALUES (?, ?, ?, ?, 'pending', NULL, NULL, NULL, 0, NULL, ?, ?)`,
+        ).bind(taskId, opts.replyToId ? 'reply' : 'post', opts.text, opts.replyToId ?? null, nowMs(), nowMs()).run();
+    }
+    const publishedIds: string[] = [];
+    const permalinks: (string | undefined)[] = [];
+    let replyTo: string | null = opts.replyToId ?? null;
+    try {
+        for (let i = 0; i < parts.length; i++) {
+            const part = parts[i];
+            // 一步完成只適用：單則、非回覆的純文字貼文。
+            if (parts.length === 1 && !replyTo) {
+                const res = await threadsFetch(`/${userId}/threads`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ media_type: 'TEXT', text: part, auto_publish_text: true }),
+                    token,
+                });
+                if (res.status !== 200 || !res.body?.id) {
+                    throw new Error(`發文失敗：${apiErrorMessage(res.body, `HTTP ${res.status}`)}`);
+                }
+                publishedIds.push(String(res.body.id));
+                permalinks.push(res.body.permalink ? String(res.body.permalink) : undefined);
+            } else {
+                const containerId = await createContainer(env, userId, token, part, replyTo);
+                const pub = await publishContainer(env, userId, token, containerId);
+                publishedIds.push(pub.id);
+                permalinks.push(pub.permalink);
+                replyTo = pub.id;
+            }
+        }
+    } catch (e) {
+        const message = e instanceof Error ? e.message : String(e);
+        await env.DB.prepare(
+            `UPDATE threads_outbox SET status = 'failed', error = ?, attempts = attempts + 1, updated_at = ? WHERE id = ?`,
+        ).bind(message.slice(0, 500), nowMs(), taskId).run();
+        throw e;
+    }
+    await env.DB.prepare(
+        `UPDATE threads_outbox SET status = 'done', published_id = ?, permalink = ?, attempts = attempts + 1, updated_at = ? WHERE id = ?`,
+    ).bind(publishedIds[publishedIds.length - 1], permalinks[permalinks.length - 1] ?? null, nowMs(), taskId).run();
+    // 回覆去重記帳：回覆的目標貼文標 replied=1（目標不在庫裡也沒關係，update 0 行）。
+    if (opts.replyToId && publishedIds.length > 0) {
+        await env.DB.prepare('UPDATE threads_posts SET replied = 1, reply_id = ? WHERE id = ?')
+            .bind(publishedIds[publishedIds.length - 1], opts.replyToId).run();
+    }
+    // 他自己發的文也進 threads_posts，瀏覽器同步時一起拉回 App。
+    for (let i = 0; i < publishedIds.length; i++) {
+        await env.DB.prepare(
+            `INSERT OR IGNORE INTO threads_posts (id, account, username, text, media_type, media_url, permalink, posted_at, replied, reply_id, created_at) VALUES (?, 'him', 'caleb613_xyz', ?, 'TEXT', NULL, ?, ?, 0, NULL, ?)`,
+        ).bind(publishedIds[i], parts[i], permalinks[i] ?? '', nowMs(), nowMs()).run();
+    }
+    await stateSet(env.DB, 'last_publish_at', String(nowMs()));
+    return { taskId, publishedIds, permalinks };
+}
+
+// ─── cron：拉取（30 分鐘）＋ token 刷新（每天檢查，效期 <7 天才刷） ─────
+export async function runThreadsCron(env: ThreadsEnv): Promise<{
+    enabled: boolean; pulled: number; inserted: number; refreshed: ThreadsAccount[]; errors: string[];
+}> {
+    await ensureThreadsSchema(env.DB);
+    const errors: string[] = [];
+    if (!(await isEnabled(env.DB))) return { enabled: false, pulled: 0, inserted: 0, refreshed: [], errors: [] };
+    let pulled = 0;
+    let inserted = 0;
+    const lastPullRaw = await stateGet(env.DB, 'last_pull_at');
+    const lastPull = lastPullRaw ? Number(lastPullRaw) : 0;
+    if (nowMs() - lastPull >= THREADS_PULL_INTERVAL_MS) {
+        try {
+            const r = await pullHerPosts(env);
+            pulled = r.pulled;
+            inserted = r.inserted;
+        } catch (e) {
+            const message = e instanceof Error ? e.message : String(e);
+            errors.push(`pull: ${message}`);
+            await stateSet(env.DB, 'last_pull_error', message.slice(0, 500));
+        }
+    }
+    const refreshed: ThreadsAccount[] = [];
+    for (const account of ['her', 'him'] as ThreadsAccount[]) {
+        try {
+            const r = await refreshLongLivedToken(env, account);
+            if (r.refreshed) refreshed.push(account);
+        } catch (e) {
+            errors.push(`refresh:${account}: ${e instanceof Error ? e.message : String(e)}`);
+        }
+    }
+    return { enabled: true, pulled, inserted, refreshed, errors };
+}
+
+// ─── HTTP 路由（掛進 worker/line/src/index.ts） ───────────────────────────
+function workerTokenOk(req: Request, env: ThreadsEnv): boolean {
+    const expected = env.LINE_WORKER_TOKEN;
+    if (!expected) return false;
+    const auth = req.headers.get('Authorization') ?? '';
+    if (auth === `Bearer ${expected}`) return true;
+    return (req.headers.get('X-Client-Token') ?? '') === expected;
+}
+
+/**
+ * 非 Threads 路徑回 null（交給 LINE 組的路由繼續處理）；Threads 路徑回 Response。
+ * 路由（全部在 sullyos-line Worker 內，見 worker/line/threads-cron.md）：
+ *   GET  /threads-status                    token 狀態、拉取水位、最近錯誤
+ *   GET  /threads-oauth-url?account=her|him 授權 URL（state 存 D1，10 分鐘有效）
+ *   GET  /threads-oauth-callback?code=&state= 換 long-lived token、寫 D1
+ *   POST /threads-pull                      立刻拉一次她的貼文（路線 A）
+ *   GET  /threads-sync?since=               瀏覽器拉回 D1 的貼文（寫進 IndexedDB）
+ *   POST /threads-publish {text, replyToId?, taskId?}  手動發文／回覆
+ *   POST /threads-refresh-tokens            立刻檢查並刷新 token
+ */
+export async function handleThreadsRequest(req: Request, env: ThreadsEnv): Promise<Response | null> {
+    const url = new URL(req.url);
+    const path = url.pathname;
+    if (!path.startsWith('/threads-')) return null;
+    await ensureThreadsSchema(env.DB);
+
+    // OAuth callback：用 state 驗證（不走 LINE_WORKER_TOKEN，避免 token 出現在授權跳轉 URL 裡）。
+    if (path === '/threads-oauth-callback' && req.method === 'GET') {
+        const code = url.searchParams.get('code');
+        const state = url.searchParams.get('state');
+        const oauthError = url.searchParams.get('error');
+        if (oauthError) return err(400, 'oauth_denied', `授權被拒絕或失敗：${oauthError}`);
+        if (!code || !state) return err(400, 'oauth_missing_params', '缺少 code 或 state');
+        const account = await consumeOAuthState(env.DB, state);
+        if (!account) return err(400, 'oauth_bad_state', 'state 無效或已過期（10 分鐘），請重新點授權');
+        const redirectUri = `${url.origin}/threads-oauth-callback`;
+        try {
+            const r = await exchangeCodeForLongLivedToken(env, account, code, redirectUri);
+            return json({ ok: true, account, userId: r.userId, expiresInSec: r.expiresIn });
+        } catch (e) {
+            return err(502, 'oauth_exchange_failed', e instanceof Error ? e.message : String(e));
+        }
+    }
+
+    if (!workerTokenOk(req, env)) {
+        return err(401, 'unauthorized', '需要 LINE_WORKER_TOKEN（Authorization: Bearer 或 X-Client-Token）');
+    }
+
+    if (path === '/threads-status' && req.method === 'GET') {
+        const [her, him] = [await tokenStatus(env, 'her'), await tokenStatus(env, 'him')];
+        return json({
+            ok: true,
+            enabled: await isEnabled(env.DB),
+            tokens: { her, him },
+            lastPullAt: Number((await stateGet(env.DB, 'last_pull_at')) ?? 0),
+            lastPullError: (await stateGet(env.DB, 'last_pull_error')) || null,
+            lastPublishAt: Number((await stateGet(env.DB, 'last_publish_at')) ?? 0),
+            herUsername: (await stateGet(env.DB, 'her_username')) || null,
+            limits: { maxChars: THREADS_MAX_CHARS, dailyPublishCap: THREADS_DAILY_PUBLISH_CAP, pullIntervalMs: THREADS_PULL_INTERVAL_MS },
+            routeB: { status: 'app_review_required', note: 'profile_posts 需 threads_profile_discovery 進階權限，App Review 通過前不可用；路線 A 不受影響。' },
+        });
+    }
+
+    if (path === '/threads-oauth-url' && req.method === 'GET') {
+        const account = url.searchParams.get('account') === 'him' ? 'him' : 'her';
+        try {
+            const redirectUri = `${url.origin}/threads-oauth-callback`;
+            const { url: authorizeUrl } = await buildAuthorizeUrl(env, account, redirectUri);
+            return json({ ok: true, account, authorizeUrl, redirectUri });
+        } catch (e) {
+            return err(503, 'oauth_url_failed', e instanceof Error ? e.message : String(e));
+        }
+    }
+
+    if (path === '/threads-pull' && req.method === 'POST') {
+        if (!(await isEnabled(env.DB))) return err(403, 'disabled', '已緊急停用（line_bot_config.enabled=0）');
+        try {
+            const r = await pullHerPosts(env);
+            return json({ ok: true, pulled: r.pulled, inserted: r.inserted });
+        } catch (e) {
+            return err(502, 'pull_failed', e instanceof Error ? e.message : String(e));
+        }
+    }
+
+    if (path === '/threads-sync' && req.method === 'GET') {
+        const since = Number(url.searchParams.get('since') ?? 0) || 0;
+        const limit = Math.min(Math.max(Number(url.searchParams.get('limit') ?? 50) || 50, 1), 200);
+        const rows = await env.DB.prepare(
+            'SELECT * FROM threads_posts WHERE posted_at > ? ORDER BY posted_at DESC LIMIT ?',
+        ).bind(since, limit).all<any>();
+        const posts: ThreadsPost[] = (rows.results ?? []).map((r: any) => ({
+            id: String(r.id),
+            account: r.account as ThreadsAccount,
+            username: String(r.username ?? ''),
+            text: String(r.text ?? ''),
+            mediaType: r.media_type ?? null,
+            mediaUrl: r.media_url ?? null,
+            permalink: String(r.permalink ?? ''),
+            postedAt: Number(r.posted_at),
+            replied: r.replied === 1,
+            replyId: r.reply_id ?? null,
+        }));
+        return json({ ok: true, posts, serverTime: nowMs() });
+    }
+
+    if (path === '/threads-publish' && req.method === 'POST') {
+        if (!(await isEnabled(env.DB))) return err(403, 'disabled', '已緊急停用（line_bot_config.enabled=0）');
+        let body: any = {};
+        try { body = await req.json(); } catch { return err(400, 'bad_json', 'body 不是合法 JSON'); }
+        if (typeof body.text !== 'string' || !body.text.trim()) return err(400, 'empty_text', 'text 不可為空');
+        try {
+            const r = await publishPost(env, { text: body.text, replyToId: body.replyToId ?? null, taskId: body.taskId });
+            return json({ ok: true, ...r });
+        } catch (e) {
+            return err(502, 'publish_failed', e instanceof Error ? e.message : String(e));
+        }
+    }
+
+    if (path === '/threads-refresh-tokens' && req.method === 'POST') {
+        const out: Record<string, unknown> = {};
+        for (const account of ['her', 'him'] as ThreadsAccount[]) {
+            try { out[account] = await refreshLongLivedToken(env, account); }
+            catch (e) { out[account] = { refreshed: false, reason: e instanceof Error ? e.message : String(e) }; }
+        }
+        return json({ ok: true, ...out });
+    }
+
+    return err(404, 'unknown_threads_route', `未知的 Threads 路由：${req.method} ${path}`);
+}

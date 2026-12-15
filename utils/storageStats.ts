@@ -196,6 +196,7 @@ const STORE_CATEGORY: Record<string, StorageCategoryKey> = {
     novels: 'novel',
     songs: 'songwriting',
     social_posts: 'social',
+    threads_posts: 'social', // Threads 真貼文：與哔哔同一類（Spark 社交），不另開類別
     xhs_stock: 'xhs',
     xhs_activities: 'xhs',
     xhs_owned_posts: 'xhs',
