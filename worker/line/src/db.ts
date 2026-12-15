@@ -34,6 +34,10 @@ export const SCHEMA_STATEMENTS: readonly string[] = [
     payload TEXT NOT NULL DEFAULT '{}',
     reply_attempts INTEGER NOT NULL DEFAULT 0,
     result_note TEXT,
+    mark_as_read_token TEXT,
+    read_at INTEGER,
+    read_attempts INTEGER NOT NULL DEFAULT 0,
+    read_error TEXT,
     created_at INTEGER NOT NULL,
     updated_at INTEGER NOT NULL
   )`,
@@ -88,6 +92,23 @@ export const ensureSchema = async (db: SqlExecutor): Promise<void> => {
   // prepare().bind().run() 才能完整送出多行建表語句。
   for (const statement of SCHEMA_STATEMENTS) {
     await db.prepare(statement).bind().run();
+  }
+  // 2026-12-15 已讀欄位遷移：線上 D1 的 line_inbox 表已存在，
+  // CREATE TABLE IF NOT EXISTS 不會補欄位；逐欄 ALTER 補上。
+  // 新庫 CREATE TABLE 已含這些欄位，ALTER 會報 duplicate column——接住忽略，
+  // 其他錯誤才拋出（prepare().bind().run() 單句 DDL，見上方 exec() 警告）。
+  const readColumns: Array<[string, string]> = [
+    ['mark_as_read_token', 'TEXT'],
+    ['read_at', 'INTEGER'],
+    ['read_attempts', 'INTEGER NOT NULL DEFAULT 0'],
+    ['read_error', 'TEXT'],
+  ];
+  for (const [name, def] of readColumns) {
+    try {
+      await db.prepare(`ALTER TABLE line_inbox ADD COLUMN ${name} ${def}`).bind().run();
+    } catch (error) {
+      if (!/duplicate column/i.test(String((error as Error)?.message || error))) throw error;
+    }
   }
   await db.prepare(
     `INSERT OR IGNORE INTO line_bot_config (id, owner_user_id, whitelist, character_id, enabled, updated_at)
@@ -161,6 +182,15 @@ export interface InboxRow {
   payload: string;
   reply_attempts: number;
   result_note: string | null;
+  /** webhook message 事件的 markAsReadToken（無有效期限）；舊事件／follow 為 null。 */
+  mark_as_read_token: string | null;
+  /** 已讀成功時間（毫秒）；null 表示尚未成功標示。webhook 主路徑不寫 D1，
+   *  由 queue／cron 的備援路徑寫入。 */
+  read_at: number | null;
+  /** 已讀嘗試次數（含成功那次）。 */
+  read_attempts: number;
+  /** 最近一次已讀失敗的錯誤（成功時清掉）。 */
+  read_error: string | null;
   created_at: number;
   updated_at: number;
 }
@@ -169,14 +199,37 @@ export const insertInboxIgnore = async (db: SqlExecutor, row: InboxRow): Promise
   const result = await db.prepare(
     `INSERT OR IGNORE INTO line_inbox
      (id, user_id, reply_token, event_type, message_type, message_text, media_id, share_url,
-      event_timestamp_ms, status, payload, reply_attempts, result_note, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      event_timestamp_ms, status, payload, reply_attempts, result_note,
+      mark_as_read_token, read_at, read_attempts, read_error, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   ).bind(
     row.id, row.user_id, row.reply_token, row.event_type, row.message_type, row.message_text,
     row.media_id, row.share_url, row.event_timestamp_ms, row.status, row.payload,
-    row.reply_attempts, row.result_note, row.created_at, row.updated_at,
+    row.reply_attempts, row.result_note, row.mark_as_read_token, row.read_at,
+    row.read_attempts, row.read_error, row.created_at, row.updated_at,
   ).run();
   return (result.meta?.changes ?? 0) > 0;
+};
+
+/** 記錄一次已讀嘗試：成功寫 read_at 並清掉 read_error；失敗只記 read_error。
+ *  每次嘗試 read_attempts 都＋1（可觀測：webhook 主路徑成功後備援仍會再試一次，
+ *  markAsRead 冪等，多呼叫一次無副作用）。 */
+export const markInboxRead = async (
+  db: SqlExecutor,
+  id: string,
+  ok: boolean,
+  errorDetail: string | null,
+  nowMs: number,
+): Promise<void> => {
+  if (ok) {
+    await db.prepare(
+      `UPDATE line_inbox SET read_at = ?, read_attempts = read_attempts + 1, read_error = NULL, updated_at = ? WHERE id = ?`,
+    ).bind(nowMs, nowMs, id).run();
+  } else {
+    await db.prepare(
+      `UPDATE line_inbox SET read_attempts = read_attempts + 1, read_error = ?, updated_at = ? WHERE id = ?`,
+    ).bind(errorDetail, nowMs, id).run();
+  }
 };
 
 export const getInboxById = async (db: SqlExecutor, id: string): Promise<InboxRow | null> => {

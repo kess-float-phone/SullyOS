@@ -25,6 +25,9 @@ export type LineMessage = {
     type?: string;
     text?: string;
     quoteToken?: string;
+    /** 已讀 token：官方「Mark messages as read」用的 markAsReadToken（無有效期限），
+     *  只有 message 事件的 message 物件裡有；follow 等事件沒有。 */
+    markAsReadToken?: string;
 };
 
 export type LineEvent = {
@@ -48,6 +51,11 @@ export type ParsedLineEvent = {
     /** 回覆目標：1:1 為 userId；群組／聊天室為 groupId／roomId（Push 用）。 */
     targetId: string;
     replyToken?: string;
+    /** 已讀 token（message.markAsReadToken，無有效期限）；沒有時為 undefined
+     * （舊事件／follow 事件），呼叫端不得用 userId 拼已讀——舊版
+     *  POST /v2/bot/message/markAsRead + {"chat": ...} 是企業版 API，
+     *  一般頻道會失敗；新版一律用 POST /v2/bot/chat/markAsRead + token。 */
+    markAsReadToken?: string;
     /** 文字內容；非文字訊息為佔位描述。 */
     text: string;
     messageType: string;
@@ -151,6 +159,7 @@ export function parseLineEvent(item: unknown): ParsedLineEvent | null {
     }
     const msg = ev.message && typeof ev.message === "object" ? ev.message : undefined;
     const messageType = typeof msg?.type === "string" ? msg.type : "unknown";
+    const markAsReadToken = cleanText(msg?.markAsReadToken) || undefined;
     let text: string;
     if (messageType === "text") {
         text = cleanText(msg?.text);
@@ -158,7 +167,7 @@ export function parseLineEvent(item: unknown): ParsedLineEvent | null {
     } else {
         text = NON_TEXT_PLACEHOLDERS[messageType] || "[對方發來一則訊息]";
     }
-    return { id, kind: "message", userId, targetId, replyToken, text, messageType, timestampMs, raw: ev };
+    return { id, kind: "message", userId, targetId, replyToken, markAsReadToken, text, messageType, timestampMs, raw: ev };
 }
 
 // ── 白名單 ────────────────────────────────────────────────────

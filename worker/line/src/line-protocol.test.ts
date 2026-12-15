@@ -55,7 +55,7 @@ const baseEvent = {
   source: { type: 'user', userId: 'U111' },
   replyToken: 'reply-token-1',
   webhookEventId: 'ev-1',
-  message: { id: 'm1', type: 'text', text: '你好' },
+  message: { id: 'm1', type: 'text', text: '你好', markAsReadToken: 'read-token-1' },
 };
 
 describe('parseLineWebhookBody', () => {
@@ -67,6 +67,8 @@ describe('parseLineWebhookBody', () => {
     expect(events[0].targetId).toBe('U111');
     expect(events[0].text).toBe('你好');
     expect(events[0].replyToken).toBe('reply-token-1');
+    // 已讀 token 從 message.markAsReadToken 解析（新版 /v2/bot/chat/markAsRead 用）。
+    expect(events[0].markAsReadToken).toBe('read-token-1');
   });
 
   it('follow 事件進佇列、其他事件標 ignore、壞 JSON 回空', () => {
