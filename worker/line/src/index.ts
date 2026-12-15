@@ -17,7 +17,13 @@
 // 關鍵契約（計畫 §1.4＋Queues 架構）：
 // - 驗簽用收到的原始 body（request.text()），驗完才 JSON.parse。
 // - webhook 只驗簽＋入隊（await LINE_QUEUE.sendBatch），成功才回 200；
-//   webhook 不碰 D1、不生成（waitUntil 只有 30 秒，Gemini 生成常超時被砍）。
+//   webhook 不生成（waitUntil 只有 30 秒，Gemini 生成常超時被砍）。
+//   唯一例外：已讀主路徑讀一次 bot config（單一輕量 SELECT，只為判定是否為
+//   擁有者訊息），標示本身走 ctx.waitUntil 不擋 200；讀失敗就跳過靠備援。
+// - 已讀：主路徑 webhook（waitUntil，僅擁有者）＋備援 processClaimedRow
+//   （queue／cron 共用，認領後補讀）。新版端點 POST /v2/bot/chat/markAsRead，
+//   body 只有 {"markAsReadToken": token}（官方文件，見 markAsRead 上方註解）；
+//   舊版 /v2/bot/message/markAsRead + {"chat": ...} 是企業版 API，一般頻道會失敗。
 // - consumer（queue）與 cron 共用同一套處理：insertInboxIgnore 去重 →
 //   tryLockOwner 自動鎖定擁有者 → 認領 → processInboxRow 生成＋發送＋寫回 outbox。
 // - 同一使用者多則訊息按 event_timestamp_ms 順序處理，一次一則。
@@ -59,6 +65,7 @@ import {
   insertSentLog,
   listUnsyncedOutbox,
   markInbox,
+  markInboxRead,
   markOutboxSynced,
   putSnapshot,
   reclaimStaleProcessing,
@@ -178,21 +185,36 @@ const sendReply = async (
   return { sent: false, kind: null, detail: `Push ${push.status}：${push.detail}` };
 };
 
-/** 標示已讀：讓她的訊息在 LINE 裡顯示「已讀」。失敗不擋入隊（best-effort，
- *  只記 log）。1:1 用 userId，群組用 groupId，聊天室用 roomId。 */
+/** 標示已讀（官方「Mark messages as read」）：
+ *  POST /v2/bot/chat/markAsRead，body 只有 {"markAsReadToken": token}。
+ *  依據：https://developers.line.biz/en/docs/messaging-api/mark-as-read/
+ *  - 舊版 POST /v2/bot/message/markAsRead + {"chat": {"userId": ...}} 是企業版 API，
+ *    需特別申請，一般頻道呼叫會失敗——這就是已讀一直出不來的原因。
+ *  - token 取自 webhook message 事件的 message.markAsReadToken；官方說無有效期限。
+ *  - 成功回 200＋空 JSON；token 無效回 400。呼叫本身是冪等（重複標示無副作用）。
+ *  - 失敗不擋入隊／生成／回覆（best-effort，只記 log 與 D1 read_error）。
+ *  - token 不進 log（只記 HTTP 狀態與錯誤文字）。 */
 const markAsRead = async (
   env: LineEnv,
-  event: ParsedLineEvent,
+  token: string,
   fetchFn: typeof fetch = fetch,
 ): Promise<{ ok: boolean; detail: string }> => {
-  const source = event.raw?.source;
-  const chat = source?.type === 'group' && source.groupId
-    ? { groupId: source.groupId }
-    : source?.type === 'room' && source.roomId
-      ? { roomId: source.roomId }
-      : { userId: event.userId };
-  const result = await lineApiPost(env, '/v2/bot/message/markAsRead', { chat }, fetchFn);
+  if (!token) return { ok: false, detail: 'markAsReadToken 缺失' };
+  const result = await lineApiPost(env, '/v2/bot/chat/markAsRead', { markAsReadToken: token }, fetchFn);
   return { ok: result.ok, detail: result.ok ? '' : `${result.status}：${result.detail}` };
+};
+
+/** webhook 主路徑的已讀判定：只標「已知擁有者」的訊息。
+ *  effective owner = 環境變數 LINE_OWNER_USER_ID 或 D1 鎖定的 owner_user_id；
+ *  尚未鎖定（首則訊息）時回 false——webhook 不讀，等 queue 鎖定後由備援路徑讀。
+ *  白名單成員不在此列（他們的訊息由備援路徑處理時才標示）。 */
+const isKnownOwnerMessage = (
+  senderUserId: string,
+  config: { owner_user_id: string | null },
+  envOwnerUserId?: string | null,
+): boolean => {
+  const effectiveOwner = (envOwnerUserId || '').trim() || config.owner_user_id;
+  return !!effectiveOwner && senderUserId === effectiveOwner;
 };
 
 // ─── 生成管線 ───
@@ -310,6 +332,18 @@ const processClaimedRow = async (
   deps: ProcessDeps = {},
 ): Promise<{ ok: boolean; note: string }> => {
   const now = deps.now ?? Date.now;
+  // 已讀備援（queue＋cron 共用）：webhook 主路徑沒讀到時在這裡補讀——
+  // 例如首則訊息（webhook 當下尚未鎖定擁有者）、webhook config 讀失敗、
+  // 或 queue 重試。token 無有效期限，晚一點讀也有效。
+  // 只在尚未成功標示過（read_at 為空）且有 token 時試一次；結果寫 D1 供觀測。
+  // 備援與 webhook 主路徑可能重複呼叫同一 token，markAsRead 是冪等，無副作用。
+  // best-effort：失敗不擋生成與回覆。
+  if (inbox.event_type === 'message' && inbox.mark_as_read_token && !inbox.read_at) {
+    const read = await markAsRead(env, inbox.mark_as_read_token, deps.fetchFn ?? fetch);
+    await markInboxRead(env.DB, inbox.id, read.ok, read.ok ? null : read.detail, now());
+    if (!read.ok) console.error('[sullyos-line] markAsRead 備援失敗:', read.detail);
+    deps.log?.('read', { ok: read.ok });
+  }
   try {
     const result = await processInboxRow(env, inbox, deps);
     if (result.ok) {
@@ -346,7 +380,7 @@ export const processNextPending = async (env: LineEnv, deps: ProcessDeps = {}): 
 
 // ─── 路由 ───
 
-const handleWebhook = async (request: Request, env: LineEnv, _ctx: ExecutionContext): Promise<Response> => {
+const handleWebhook = async (request: Request, env: LineEnv, ctx: ExecutionContext): Promise<Response> => {
   const rawBody = await request.text();
   const signature = request.headers.get('x-line-signature');
   const secret = env.LINE_CHANNEL_SECRET;
@@ -375,6 +409,34 @@ const handleWebhook = async (request: Request, env: LineEnv, _ctx: ExecutionCont
   } catch (error) {
     console.error('[sullyos-line] webhook 入隊失敗:', error);
     return json({ error: 'queue unavailable' }, 503);
+  }
+  // 已讀（主路徑）：入隊成功後，用 waitUntil 在回 200 後標示已讀，不擋回應。
+  // 只標擁有者的訊息。取捨：webhook 原則上不碰 D1（求快），但擁有者判定必須讀
+  // 一次 bot config（單一輕量 SELECT）；讀失敗就跳過 webhook 已讀，靠
+  // processClaimedRow 的備援補讀（token 無有效期限，晚讀也有效），不影響 200。
+  // 尚未鎖定擁有者（首則訊息）時也跳過，同樣靠備援。
+  try {
+    const config = await getBotConfig(env.DB);
+    const readEvents = toQueue.filter(
+      (e): e is ParsedLineEvent & { markAsReadToken: string } =>
+        e.kind === 'message' && !!e.markAsReadToken && isKnownOwnerMessage(e.userId, config, env.LINE_OWNER_USER_ID),
+    );
+    if (readEvents.length > 0) {
+      ctx.waitUntil((async () => {
+        const results = await Promise.allSettled(
+          readEvents.map((e) => markAsRead(env, e.markAsReadToken)),
+        );
+        for (const result of results) {
+          if (result.status === 'fulfilled' && !result.value.ok) {
+            console.error('[sullyos-line] webhook markAsRead 失敗:', result.value.detail);
+          } else if (result.status === 'rejected') {
+            console.error('[sullyos-line] webhook markAsRead 例外:', String(result.reason).slice(0, 200));
+          }
+        }
+      })());
+    }
+  } catch (error) {
+    console.error('[sullyos-line] webhook 已讀跳過（config 讀取失敗）:', String(error).slice(0, 200));
   }
   return json({ ok: true, received: events.length, queued: toQueue.length });
 };
@@ -448,12 +510,8 @@ export const ingestAndProcessEvent = async (
     log('already_claimed');
     return { ok: true, note: '已被其他路徑領取' };
   }
-  // 已認領＝確認是擁有者的訊息且要處理：先標示已讀（讓她的訊息顯示「已讀」）。
-  // best-effort：失敗只記 log，不擋生成與回覆。
-  if (event.kind === 'message') {
-    const read = await markAsRead(env, event, deps.fetchFn ?? fetch);
-    if (!read.ok) console.error('[sullyos-line] markAsRead 失敗:', read.detail);
-  }
+  // 已讀由 processClaimedRow 的備援統一處理（queue＋cron 共用；webhook 主路徑已先讀過的，
+  // 備援再呼叫一次同一 token 是冪等，無副作用）。
   const result = await processClaimedRow(env, claimed, { ...deps, log });
   return result;
 };
@@ -505,6 +563,10 @@ const toInboxRow = (event: ParsedLineEvent, status: 'pending' | 'ignored', nowMs
     payload: JSON.stringify(event.raw),
     reply_attempts: 0,
     result_note: status === 'ignored' ? '非白名單，不回覆' : null,
+    mark_as_read_token: event.markAsReadToken ?? null,
+    read_at: null,
+    read_attempts: 0,
+    read_error: null,
     created_at: nowMs,
     updated_at: nowMs,
   };
@@ -616,7 +678,8 @@ export default {
     }
     try {
       // LINE webhook：驗簽＋入隊（handleWebhook 內 await sendBatch），成功才回 200。
-      // webhook 不碰 D1、不生成（waitUntil 只有 30 秒，生成走 queue／cron）。
+      // webhook 不生成（waitUntil 只有 30 秒，生成走 queue／cron）；已讀主路徑
+      // 例外讀一次 bot config 判定擁有者（見 handleWebhook 內註解）。
       if (url.pathname === '/line-webhook' && request.method === 'POST') {
         return withCors(await handleWebhook(request, env, ctx));
       }

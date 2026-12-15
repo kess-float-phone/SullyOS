@@ -16,6 +16,7 @@ import {
   insertSentLog,
   listUnsyncedOutbox,
   markInbox,
+  markInboxRead,
   markOutboxSynced,
   putSnapshot,
   reclaimStaleProcessing,
@@ -69,6 +70,10 @@ const inboxRow = (id: string, ts: number, userId = 'U111'): InboxRow => ({
   payload: '{}',
   reply_attempts: 0,
   result_note: null,
+  mark_as_read_token: `read-${id}`,
+  read_at: null,
+  read_attempts: 0,
+  read_error: null,
   created_at: NOW,
   updated_at: NOW,
 });
@@ -141,6 +146,28 @@ describe('line db', () => {
     ).bind(NOW - 11 * 60 * 1000).run();
     const second = await reclaimStaleProcessing(adapter, NOW);
     expect(second).toEqual({ failed: 1, requeued: 0 });
+  });
+
+  it('已讀欄位：遷移補欄＋markInboxRead 成功寫 read_at、失敗記 read_error', async () => {
+    // ensureSchema 已跑過遷移：新欄位存在（舊庫靠 ALTER 補，見 db.ts）。
+    const row = inboxRow('ev-read', NOW);
+    expect(await insertInboxIgnore(adapter, row)).toBe(true);
+    const inserted = await adapter.prepare(
+      `SELECT mark_as_read_token, read_at, read_attempts, read_error FROM line_inbox WHERE id = 'ev-read'`,
+    ).bind().first<{ mark_as_read_token: string | null; read_at: number | null; read_attempts: number; read_error: string | null }>();
+    expect(inserted).toEqual({ mark_as_read_token: 'read-ev-read', read_at: null, read_attempts: 0, read_error: null });
+    // 失敗一次：read_error 留下，read_at 仍空。
+    await markInboxRead(adapter, 'ev-read', false, '400：invalid markAsReadToken', NOW + 1000);
+    const failed = await adapter.prepare(
+      `SELECT read_at, read_attempts, read_error FROM line_inbox WHERE id = 'ev-read'`,
+    ).bind().first<{ read_at: number | null; read_attempts: number; read_error: string | null }>();
+    expect(failed).toEqual({ read_at: null, read_attempts: 1, read_error: '400：invalid markAsReadToken' });
+    // 成功：read_at 寫入、read_error 清掉、attempts 累計。
+    await markInboxRead(adapter, 'ev-read', true, null, NOW + 2000);
+    const done = await adapter.prepare(
+      `SELECT read_at, read_attempts, read_error FROM line_inbox WHERE id = 'ev-read'`,
+    ).bind().first<{ read_at: number | null; read_attempts: number; read_error: string | null }>();
+    expect(done).toEqual({ read_at: NOW + 2000, read_attempts: 2, read_error: null });
   });
 
   it('快照寫入／讀回／版本', async () => {

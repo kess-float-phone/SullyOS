@@ -57,7 +57,7 @@ const testSnapshot = (): LineSnapshot => ({
 });
 
 interface StubCall { url: string; body: string }
-const makeEnv = (opts: { juziOk?: boolean; juziStatus?: number } = {}): {
+const makeEnv = (opts: { juziOk?: boolean; juziStatus?: number; readStatus?: number } = {}): {
   env: LineEnv; calls: StubCall[]; queued: Array<{ body: unknown }>; waitUntils: Array<Promise<unknown>>;
 } => {
   const calls: StubCall[] = [];
@@ -74,7 +74,14 @@ const makeEnv = (opts: { juziOk?: boolean; juziStatus?: number } = {}): {
       if (opts.juziOk === false) return new Response('bad key', { status: 401 });
       return Response.json({ choices: [{ message: { content: '嗨，在呢。' } }] });
     }
-    if (urlStr.includes('/v2/bot/message/reply') || urlStr.includes('/v2/bot/message/push') || urlStr.includes('/v2/bot/message/markAsRead')) {
+    if (urlStr.includes('/v2/bot/chat/markAsRead')) {
+      // 新版已讀端點：成功 200＋空 JSON；readStatus 可模擬失敗（例如 400 token 無效）。
+      if (typeof opts.readStatus === 'number') {
+        return new Response('{"error":{"message":"invalid markAsReadToken"}}', { status: opts.readStatus });
+      }
+      return Response.json({});
+    }
+    if (urlStr.includes('/v2/bot/message/reply') || urlStr.includes('/v2/bot/message/push')) {
       return Response.json({});
     }
     return new Response('not found', { status: 404 });
@@ -120,10 +127,16 @@ const webhookEvent = (overrides: Record<string, unknown> = {}): string => JSON.s
     source: { type: 'user', userId: 'U111' },
     replyToken: 'rt-1',
     webhookEventId: 'ev-1',
-    message: { id: 'm1', type: 'text', text: '在嗎' },
+    message: { id: 'm1', type: 'text', text: '在嗎', markAsReadToken: 'read-token-1' },
     ...overrides,
   }],
 });
+
+/** 把 ctx.waitUntil 排入的 promise 全部跑完（webhook 已讀主路徑用 waitUntil，不擋 200）。 */
+const flushWaitUntils = async (waitUntils: Array<Promise<unknown>>): Promise<void> => {
+  const pending = waitUntils.splice(0);
+  await Promise.all(pending);
+};
 
 /** 把 mock queue 裡的訊息餵給 worker.queue，模擬 consumer 投遞；回傳 ack／retry 的下標。 */
 const deliverQueue = async (env: LineEnv, queued: Array<{ body: unknown }>): Promise<{ acked: number[]; retried: number[] }> => {
@@ -168,17 +181,59 @@ describe('sullyos-line webhook', () => {
     expect((await getStatusSummary(env.DB as unknown as SqlExecutor, 'char-1')).pending).toBe(0);
   });
 
-  it('已讀：queue 認領擁有者訊息後呼叫 markAsRead（chat.userId），非白名單不呼叫', async () => {
+  it('(a) 已讀主路徑：擁有者訊息 webhook 回 200 後用新端點＋token 標示已讀，事件照常入隊', async () => {
+    // 擁有者已鎖定：webhook 才能判定這是擁有者的訊息。
+    await setBotConfigFields(env.DB as unknown as SqlExecutor, { owner_user_id: 'U111' }, Date.now());
     const body = webhookEvent();
     const res = await worker.fetch(webhookRequest(body, sign(body)), env, ctx(waitUntils));
     expect(res.status).toBe(200);
-    // webhook 只入隊，不呼叫任何 LINE API。
-    expect(calls.filter(c => c.url.includes('/v2/bot/message/'))).toHaveLength(0);
-    // queue 認領後才標示已讀。
-    await deliverQueue(env, queued);
-    const read = calls.find(c => c.url.includes('/v2/bot/message/markAsRead'));
+    expect(queued).toHaveLength(1);
+    // 已讀走 waitUntil，不擋 200：flush 後才發出。
+    await flushWaitUntils(waitUntils);
+    const read = calls.find(c => c.url.includes('/v2/bot/chat/markAsRead'));
     expect(read).toBeDefined();
-    expect(JSON.parse(read!.body)).toEqual({ chat: { userId: 'U111' } });
+    expect(JSON.parse(read!.body)).toEqual({ markAsReadToken: 'read-token-1' });
+    // 舊版企業版端點絕對不能再呼叫。
+    expect(calls.some(c => c.url.includes('/v2/bot/message/markAsRead'))).toBe(false);
+  });
+
+  it('(b) 已讀主路徑：非擁有者訊息 webhook 不標示已讀', async () => {
+    await setBotConfigFields(env.DB as unknown as SqlExecutor, { owner_user_id: 'U111' }, Date.now());
+    const body = webhookEvent({ source: { type: 'user', userId: 'U999' }, webhookEventId: 'ev-2', replyToken: 'rt-2' });
+    const res = await worker.fetch(webhookRequest(body, sign(body)), env, ctx(waitUntils));
+    expect(res.status).toBe(200);
+    expect(queued).toHaveLength(1);
+    await flushWaitUntils(waitUntils);
+    expect(calls.filter(c => c.url.includes('/v2/bot/'))).toHaveLength(0);
+  });
+
+  it('(c) 已讀主路徑：markAsRead 回 400，webhook 照樣回 200、事件照常入隊', async () => {
+    ({ env, calls, queued, waitUntils } = makeEnv({ readStatus: 400 }));
+    await ensureSchema(env.DB as unknown as SqlExecutor);
+    await putSnapshot(env.DB as unknown as SqlExecutor, testSnapshot(), Date.now());
+    await setBotConfigFields(env.DB as unknown as SqlExecutor, { character_id: 'char-1', owner_user_id: 'U111' }, Date.now());
+    const body = webhookEvent();
+    const res = await worker.fetch(webhookRequest(body, sign(body)), env, ctx(waitUntils));
+    expect(res.status).toBe(200);
+    expect(queued).toHaveLength(1);
+    // waitUntil 裡的失敗被接住，不會讓 webhook 掛掉。
+    await flushWaitUntils(waitUntils);
+    expect(queued).toHaveLength(1);
+  });
+
+  it('(d) 已讀備援：webhook 當下尚未鎖定擁有者不讀，queue 認領後備援補讀', async () => {
+    // 擁有者尚未鎖定：webhook 無法判定，跳過主路徑。
+    const body = webhookEvent();
+    const res = await worker.fetch(webhookRequest(body, sign(body)), env, ctx(waitUntils));
+    expect(res.status).toBe(200);
+    await flushWaitUntils(waitUntils);
+    expect(calls.filter(c => c.url.includes('/v2/bot/chat/markAsRead'))).toHaveLength(0);
+    // queue 認領（同時鎖定擁有者）後，備援補讀同一 token。
+    const delivery = await deliverQueue(env, queued);
+    expect(delivery.acked).toHaveLength(1);
+    const read = calls.find(c => c.url.includes('/v2/bot/chat/markAsRead'));
+    expect(read).toBeDefined();
+    expect(JSON.parse(read!.body)).toEqual({ markAsReadToken: 'read-token-1' });
   });
 
   it('首則訊息：回 200、只入隊不寫 D1；queue 投遞後自動鎖定擁有者、生成 Reply、outbox 寫回兩則', async () => {
@@ -235,7 +290,7 @@ describe('sullyos-line webhook', () => {
     const res = await worker.fetch(webhookRequest(body, sign(body)), env, ctx(waitUntils));
     expect(res.status).toBe(200);
     await deliverQueue(env, queued);
-    expect(calls.filter(c => c.url.includes('/v2/bot/message/'))).toHaveLength(0);
+    expect(calls.filter(c => c.url.includes('/v2/bot/'))).toHaveLength(0);
   });
 
   it('follow 事件：記錄但不主動發訊息', async () => {
@@ -250,7 +305,7 @@ describe('sullyos-line webhook', () => {
     expect(res.status).toBe(200);
     const delivery = await deliverQueue(env, queued);
     expect(delivery.acked).toHaveLength(1);
-    expect(calls.filter(c => c.url.includes('/v2/bot/message/'))).toHaveLength(0);
+    expect(calls.filter(c => c.url.includes('/v2/bot/'))).toHaveLength(0);
     expect((await getStatusSummary(env.DB as unknown as SqlExecutor, 'char-1')).failed).toBe(0);
   });
 
@@ -264,10 +319,11 @@ describe('sullyos-line webhook', () => {
     const delivery = await deliverQueue(env, queued);
     expect(delivery.acked).toHaveLength(0);
     expect(delivery.retried).toHaveLength(1);
-    // 模型失敗也不回罐頭訊息：唯一 LINE API 呼叫是認領後的 markAsRead（已讀），沒有 reply／push。
-    const lineCalls = calls.filter(c => c.url.includes('/v2/bot/message/'));
-    expect(lineCalls).toHaveLength(1);
-    expect(lineCalls[0].url).toContain('/v2/bot/message/markAsRead');
+    // 模型失敗也不回罐頭訊息：唯一 LINE API 呼叫是備援的 markAsRead（已讀），沒有 reply／push。
+    const readCalls = calls.filter(c => c.url.includes('/v2/bot/chat/markAsRead'));
+    expect(readCalls).toHaveLength(1);
+    expect(JSON.parse(readCalls[0].body)).toEqual({ markAsReadToken: 'read-token-1' });
+    expect(calls.filter(c => c.url.includes('/v2/bot/message/reply') || c.url.includes('/v2/bot/message/push'))).toHaveLength(0);
     const summary = await getStatusSummary(env.DB as unknown as SqlExecutor, 'char-1');
     expect(summary.pending).toBe(1);
   });
@@ -298,7 +354,7 @@ describe('sullyos-line webhook', () => {
     expect(res.status).toBe(200);
     const delivery = await deliverQueue(env, queued);
     expect(delivery.acked).toHaveLength(1);
-    expect(calls.filter(c => c.url.includes('/v2/bot/message/'))).toHaveLength(0);
+    expect(calls.filter(c => c.url.includes('/v2/bot/'))).toHaveLength(0);
     expect((await getStatusSummary(env.DB as unknown as SqlExecutor, 'char-1')).pending).toBe(1);
   });
 });
@@ -340,10 +396,11 @@ describe('sullyos-line queue consumer', () => {
     const delivery = await deliverQueue(env, queued);
     expect(delivery.acked).toHaveLength(0);
     expect(delivery.retried).toHaveLength(1);
-    // 模型失敗不回覆：唯一 LINE API 呼叫是認領後的 markAsRead（已讀），沒有 reply／push。
-    const lineCalls = calls.filter(c => c.url.includes('/v2/bot/message/'));
-    expect(lineCalls).toHaveLength(1);
-    expect(lineCalls[0].url).toContain('/v2/bot/message/markAsRead');
+    // 模型失敗不回覆：唯一 LINE API 呼叫是備援的 markAsRead（已讀），沒有 reply／push。
+    const readCalls = calls.filter(c => c.url.includes('/v2/bot/chat/markAsRead'));
+    expect(readCalls).toHaveLength(1);
+    expect(JSON.parse(readCalls[0].body)).toEqual({ markAsReadToken: 'read-token-1' });
+    expect(calls.filter(c => c.url.includes('/v2/bot/message/reply') || c.url.includes('/v2/bot/message/push'))).toHaveLength(0);
     const summary = await getStatusSummary(env.DB as unknown as SqlExecutor, 'char-1');
     expect(summary.pending).toBe(1);
     expect(summary.failed).toBe(0);
