@@ -165,7 +165,7 @@ export function WidgetInstanceSheet({ name, sizes, size, fields, config, removab
             onClose={onClose}
             footer={<>
                 {removable && (
-                    <button type="button" aria-label={`删除${name}`} onClick={onRemove}
+                    <button type="button" aria-label={`刪除${name}`} onClick={onRemove}
                         className="flex-1 min-h-[44px] py-3 rounded-2xl bg-[#fdeeee] text-[#a93232] font-bold active:scale-95 transition-transform">刪除</button>
                 )}
                 <button type="button" aria-label="完成設定" onClick={onClose}

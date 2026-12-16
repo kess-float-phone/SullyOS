@@ -24,7 +24,7 @@ const CustomAppModelPill: React.FC = () => {
   return (
     <div className="absolute left-0 w-full flex justify-center px-4 z-[66] pointer-events-none"
       style={{ top: 'max(1.75rem, calc(var(--chrome-top, 1.5rem) + 0.25rem))' }}>
-      <div role="alertdialog" aria-label={`「${app.name}」要调用模型`}
+      <div role="alertdialog" aria-label={`「${app.name}」要呼叫模型`}
         className="pointer-events-auto w-full max-w-sm rounded-2xl bg-white p-3 shadow-[0_8px_30px_rgba(0,0,0,0.25)] border border-slate-100 animate-fade-in">
         <div className="flex items-center gap-2">
           <CustomAppIcon name={app.name} icon={app.icon} className="w-6 h-6 rounded-md text-xs" />

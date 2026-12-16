@@ -358,7 +358,7 @@ const ImportRecoveryPopup: React.FC<{
           <p className="text-[13px] text-slate-600 leading-relaxed">
             {hasError
               ? '系統檢測到上一次匯入過程中發生了錯誤。請重新匯入同一個備份檔案，避免資料只恢復了一半。'
-              : `系统检测到上一次导入没有走到完成步骤，可能是${IS_IOS_PACKAGE ? ' App ' : '浏览器'}或系统在导入过程中强制重启了。请重新导入同一个备份文件，避免数据只恢复了一半。`}
+              : `系統偵測到上一次匯入沒有走到完成步驟，可能是${IS_IOS_PACKAGE ? ' App ' : '浏览器'}或系統在匯入過程中強制重啟了。請重新匯入同一個備份檔案，避免資料只恢復了一半。`}
           </p>
           {hasError && (
             <div className="bg-red-50 border border-red-200 rounded-2xl p-3 text-[12px] text-red-700 leading-relaxed whitespace-pre-wrap break-words select-text">
@@ -1012,7 +1012,7 @@ const PhoneShell: React.FC = () => {
                             <span className="text-[10px] opacity-70">刚刚</span>
                         </div>
                         <div className="text-xs opacity-90 truncate">
-                            {unreadCount > 1 ? `收到 ${unreadCount} 条新消息` : '發來了一條新訊息'}
+                            {unreadCount > 1 ? `收到 ${unreadCount} 條新訊息` : '發來了一條新訊息'}
                         </div>
                     </div>
                 </div>

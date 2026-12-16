@@ -439,14 +439,14 @@ const VoiceDesignerEditor: React.FC = () => {
         <div>
           <h2 className="text-sm font-bold text-slate-800">捏聲音</h2>
           <p className="text-[10px] text-slate-400">
-            {selectedChar ? `为「${selectedChar.name}」设计声线` : 'MiniMax 音色設計器'}
+            {selectedChar ? `為「${selectedChar.name}」設計聲線` : 'MiniMax 音色設計器'}
           </p>
         </div>
         <div className="flex gap-2">
           <button onClick={handleApply} className="text-[10px] px-3 py-1.5 rounded-full bg-violet-500 text-white font-bold flex items-center gap-1 active:scale-95 transition-transform">
             <FloppyDisk size={12} weight="bold" /> 應用
           </button>
-          <button onClick={() => closeApp()} className="text-[10px] px-3 py-1.5 rounded-full bg-slate-100 text-slate-600 font-bold">关闭</button>
+          <button onClick={() => closeApp()} className="text-[10px] px-3 py-1.5 rounded-full bg-slate-100 text-slate-600 font-bold">關閉</button>
         </div>
       </header>
 
@@ -687,7 +687,7 @@ const VoiceDesignerEditor: React.FC = () => {
           <div className="bg-white w-full rounded-t-3xl max-h-[70%] flex flex-col animate-slide-up">
             <div className="p-4 border-b border-slate-100 flex items-center justify-between shrink-0">
               <span className="text-sm font-bold text-slate-700">選擇音色</span>
-              <button onClick={() => setShowVoicePicker(false)} className="text-xs px-3 py-1 bg-slate-100 rounded-full">关闭</button>
+              <button onClick={() => setShowVoicePicker(false)} className="text-xs px-3 py-1 bg-slate-100 rounded-full">關閉</button>
             </div>
             <div className="px-4 pt-3 shrink-0">
               <input value={voiceSearch} onChange={e => setVoiceSearch(e.target.value)}

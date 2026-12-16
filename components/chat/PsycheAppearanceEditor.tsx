@@ -200,7 +200,7 @@ return <div className="space-y-5">                    {/* 2. 卡片风格 */}
                                     className="inline-flex items-center gap-1 text-[10px] px-2 py-1 rounded-lg bg-slate-100 text-slate-600 active:scale-95 transition"
                                 >
                                     <MagnifyingGlass size={12} aria-hidden="true" />
-                                    <span>搜索</span>
+                                    <span>搜尋</span>
                                 </button>
                                 <button
                                     type="button"

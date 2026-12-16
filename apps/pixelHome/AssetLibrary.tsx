@@ -297,7 +297,7 @@ const AssetLibrary: React.FC<Props> = ({ assets, onChanged, onSelectAsset, isSel
         <div className="flex gap-1.5 items-center">
           <button onClick={() => { setSelectMode(!selectMode); setSelectedIds(new Set()); }}
             className={`px-2 py-1 rounded text-[10px] font-bold ${selectMode ? 'bg-amber-500 text-white' : 'bg-slate-700 text-slate-300'}`}>
-            {selectMode ? `已选 ${selectedIds.size}` : '多選'}
+            {selectMode ? `已選 ${selectedIds.size}` : '多選'}
           </button>
           <button onClick={() => setSortBy(sortBy === 'newest' ? 'name' : 'newest')}
             className="px-2 py-1 rounded text-[10px] font-bold bg-slate-700 text-slate-300">

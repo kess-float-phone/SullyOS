@@ -316,7 +316,7 @@ const RoomPlatePanel: React.FC<RoomPlatePanelProps> = ({ charId, userName }) => 
                                                             {e.text}
                                                         </p>
                                                         <p className="text-[10px] text-primary/45 mt-1">
-                                                            {fmtDate(e.firstLearnedAt)} · 得知{e.sourceCount > 1 ? ` · 印证 ${e.sourceCount} 次` : ''}
+                                                            {fmtDate(e.firstLearnedAt)} · 得知{e.sourceCount > 1 ? ` · 印證 ${e.sourceCount} 次` : ''}
                                                         </p>
                                                     </div>
                                                     <div className="shrink-0 flex flex-col items-end gap-1.5">

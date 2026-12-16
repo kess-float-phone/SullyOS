@@ -1008,7 +1008,7 @@ const ChatModals: React.FC<ChatModalsProps> = ({
                         selectedEmoji && <EmojiImage value={selectedEmoji.url} className="w-24 h-24 object-contain rounded-xl border" />
                     )}
                     <p className="text-center text-sm text-slate-500">
-                        {Array.isArray(selectedEmoji) ? `确定要删除这 ${selectedEmoji.length} 个表情包吗？` : "確定要刪除這個表情包嗎？"}
+                        {Array.isArray(selectedEmoji) ? `確定要刪除這 ${selectedEmoji.length} 個表情包嗎？` : "確定要刪除這個表情包嗎？"}
                     </p>
                 </div>
             </Modal>

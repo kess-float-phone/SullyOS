@@ -1646,7 +1646,7 @@ Output: A concise summary in Chinese (e.g. "探索了地牢并击败了史莱姆
                                 onClick={() => setShowArchived(v => !v)}
                                 className={`w-full text-[11px] py-2 px-3 rounded-lg border border-dashed ${theme.border} opacity-60 hover:opacity-100 transition-opacity flex items-center justify-center gap-2 font-mono`}
                             >
-                                已归档 {archivedLogs.length} 條劇情 · {summaries.length} 段前情提要 {showArchived ? '（點選摺疊）' : '（點選展開）'}
+                                已歸檔 {archivedLogs.length} 條劇情 · {summaries.length} 段前情提要 {showArchived ? '（點選摺疊）' : '（點選展開）'}
                             </button>
                             {showArchived && (
                                 <div className="mt-3 space-y-4">

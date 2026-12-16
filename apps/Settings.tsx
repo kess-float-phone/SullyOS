@@ -429,7 +429,7 @@ const McpServersCard: React.FC<{
                         <button className="flex-1 text-left min-w-0" onClick={() => setExpandedId(expandedId === server.id ? null : server.id)}>
                             <div className="text-xs font-bold text-slate-700 truncate">{server.name || '(未命名)'}</div>
                             <div className="text-[10px] text-slate-400 truncate">
-                                {server.url || '未填 URL'}{server.tools?.length ? ` · ${server.tools.length} 个工具` : ' · 未獲取工具'}{server.charIds?.length ? (server.charIds.filter(id => id !== '__space_unselected__').length ? ` · 绑定 ${server.charIds.filter(id => id !== '__space_unselected__').length} 个聊天` : ' · 未選擇聊天') : ''}
+                                {server.url || '未填 URL'}{server.tools?.length ? ` · ${server.tools.length} 個工具` : ' · 未獲取工具'}{server.charIds?.length ? (server.charIds.filter(id => id !== '__space_unselected__').length ? ` · 綁定 ${server.charIds.filter(id => id !== '__space_unselected__').length} 個聊天` : ' · 未選擇聊天') : ''}
                             </div>
                         </button>
                         <Switch aria-label={`启用 ${server.name || 'MCP 服务器'}`} checked={server.enabled} onChange={next => {
@@ -444,7 +444,7 @@ const McpServersCard: React.FC<{
                     {expandedId === server.id && (
                         <div className="space-y-2 pt-1">
                             <div>
-                                <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">名称</label>
+                                <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">名稱</label>
                                 <ApiInput type="text" value={server.name} onChange={e => update(server.id, { name: e.target.value })} className="w-full bg-white/80 border border-violet-200 rounded-xl px-3 py-2 text-sm" placeholder="例如：Notion" />
                             </div>
                             <div>
@@ -485,7 +485,7 @@ const McpServersCard: React.FC<{
                                             type="button"
                                             onClick={() => update(server.id, { customHeaders: (server.customHeaders || []).filter((_, i) => i !== index) })}
                                             className="w-9 shrink-0 rounded-xl bg-red-50 text-red-500 text-base"
-                                            aria-label={`删除自定义请求头 ${index + 1}`}
+                                            aria-label={`刪除自訂請求頭 ${index + 1}`}
                                         >×</button>
                                     </div>
                                 ))}
@@ -3376,7 +3376,7 @@ const Settings: React.FC = () => {
                 const toolCount = on.reduce((n, s) => n + (s.tools?.length || 0), 0);
                 return (
                     <p className="text-[10px] text-slate-400 mt-2">
-                        已配置 {list.length} 個伺服器 · {on.length} 個啟用中{toolCount ? ` · 共 ${toolCount} 个工具` : ''}
+                        已配置 {list.length} 個伺服器 · {on.length} 個啟用中{toolCount ? ` · 共 ${toolCount} 個工具` : ''}
                     </p>
                 );
             })()}
@@ -4188,7 +4188,7 @@ const Settings: React.FC = () => {
                                   />
                               )}
                           </div>
-                          <button onClick={testXhsMcp} className="w-full py-2 bg-slate-100 text-slate-600 text-xs font-bold rounded-xl active:scale-95 transition-transform">测试连接</button>
+                          <button onClick={testXhsMcp} className="w-full py-2 bg-slate-100 text-slate-600 text-xs font-bold rounded-xl active:scale-95 transition-transform">測試連線</button>
                           {renderRtTestStatus('xhs-lite')}
                           <div className="grid grid-cols-2 gap-2">
                               <div>
@@ -4232,7 +4232,7 @@ const Settings: React.FC = () => {
                               <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">伺服器 URL</label>
                               <ApiInput value={rtXhsLocalUrl} onChange={e => setRtXhsLocalUrl(e.target.value)} className="w-full bg-white/80 border border-slate-200 rounded-xl px-3 py-2 text-[11px] font-mono" placeholder="http://localhost:18060/mcp" />
                           </div>
-                          <button onClick={testXhsMcp} className="w-full py-2 bg-slate-100 text-slate-600 text-xs font-bold rounded-xl active:scale-95 transition-transform">测试连接</button>
+                          <button onClick={testXhsMcp} className="w-full py-2 bg-slate-100 text-slate-600 text-xs font-bold rounded-xl active:scale-95 transition-transform">測試連線</button>
                           {renderRtTestStatus('xhs-local')}
                           <div className="grid grid-cols-2 gap-2">
                               <div>

@@ -329,7 +329,7 @@ const TogetherHeader: React.FC<{
       {onKick && main && (
         <button
           onClick={(e) => { e.stopPropagation(); onKick(main.id); }}
-          aria-label={`结束和 ${main.name} 的一起听`}
+          aria-label={`結束和 ${main.name} 的一起聽`}
           className="absolute top-1 right-1.5 p-0.5 rounded-full transition-colors"
           style={{ color: C.primary, background: 'rgba(255,255,255,0.5)' }}
           title="結束一起聽"
@@ -416,7 +416,7 @@ export const MiniPlayer: React.FC<{
     {(!companions || companions.length === 0) && charsWithSong && charsWithSong.length > 0 && (
       <div className="mt-1.5 text-[9px] italic truncate" style={{ color: C.muted }}>
         🎵 {charsWithSong[0].name} 的《{charsWithSong[0].playlistTitle}》裡也有
-        {charsWithSong.length > 1 && ` · 还有 ${charsWithSong.length - 1} 位`}
+        {charsWithSong.length > 1 && ` · 還有 ${charsWithSong.length - 1} 位`}
       </div>
     )}
   </div>

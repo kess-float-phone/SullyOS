@@ -342,7 +342,7 @@ function GameTable({ group, characters, user, apiConfig, onPublish, onClose }: P
                                         <span>{option}</span><Check className="gg-tick" aria-hidden="true" />
                                     </label>)}
                                 </fieldset> : <label className="gg-field">
-                                    <span>{round.kind === 'draw' ? '你的猜詞' : `猜猜${host?.name || '出题人'}会怎么答`}</span>
+                                    <span>{round.kind === 'draw' ? '你的猜詞' : `猜猜${host?.name || '出题人'}會怎麼答`}</span>
                                     <input type="text" value={choice} maxLength={180} autoComplete="off" disabled={!!busy}
                                         placeholder={round.kind === 'draw' ? '寫下一個詞' : '寫下你的猜測'}
                                         onChange={e => setAnswer(e.target.value)} />

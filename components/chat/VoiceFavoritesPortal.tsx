@@ -521,7 +521,7 @@ const FavoritesPortal: React.FC<FavoritesPortalProps> = ({ onClose, onJumpToMess
                         <div className="h-full min-h-64 grid place-items-center text-center px-8">
                             <div>
                                 {searchActive ? <MagnifyingGlass size={34} className="mx-auto text-slate-300" /> : tab === 'chat' ? <ChatCircleDots size={34} className="mx-auto text-slate-300" /> : tab === 'voice' ? <Waveform size={34} className="mx-auto text-slate-300" /> : <Image size={34} className="mx-auto text-slate-300" />}
-                                <p className="mt-4 text-sm font-bold text-slate-500">{searchActive ? `没有找到“${searchQuery.trim()}”` : `这里还没有${tab === 'chat' ? '聊天收藏' : tab === 'voice' ? '语音' : '图片'}`}</p>
+                                <p className="mt-4 text-sm font-bold text-slate-500">{searchActive ? `沒有找到“${searchQuery.trim()}”` : `這裡還沒有${tab === 'chat' ? '聊天收藏' : tab === 'voice' ? '语音' : '图片'}`}</p>
                                 <p className="mt-1.5 text-xs leading-5 text-slate-400">{searchActive ? '試試縮短關鍵詞，或換一個更具體的詞。' : emptyText}</p>
                             </div>
                         </div>
@@ -532,7 +532,7 @@ const FavoritesPortal: React.FC<FavoritesPortalProps> = ({ onClose, onJumpToMess
                 {audioError && <div className="shrink-0 py-2 text-center text-[11px] text-rose-600">{audioError}</div>}
                 <footer className="shrink-0 min-h-[62px] pb-[max(12px,env(safe-area-inset-bottom))] pt-2 border-t border-slate-900/10 flex items-center justify-between">
                     <button type="button" disabled={page === 0} onClick={() => setPage(value => Math.max(0, value - 1))} className="w-10 h-10 grid place-items-center rounded-full text-slate-600 disabled:opacity-20 active:bg-black/5" aria-label="上一頁"><CaretLeft size={18} weight="bold" /></button>
-                    <span className="text-[11px] tabular-nums text-slate-500">第 {page + 1} / {pageCount} 頁 · {searchActive ? `共 ${activeItems.length} 条` : `每页 ${PAGE_SIZE} 条`}</span>
+                    <span className="text-[11px] tabular-nums text-slate-500">第 {page + 1} / {pageCount} 頁 · {searchActive ? `共 ${activeItems.length} 條` : `每頁 ${PAGE_SIZE} 條`}</span>
                     <button type="button" disabled={page >= pageCount - 1} onClick={() => setPage(value => Math.min(pageCount - 1, value + 1))} className="w-10 h-10 grid place-items-center rounded-full text-slate-600 disabled:opacity-20 active:bg-black/5" aria-label="下一頁"><CaretRight size={18} weight="bold" /></button>
                 </footer>
             </div>

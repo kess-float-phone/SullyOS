@@ -144,7 +144,7 @@ const FontLibraryPanel: React.FC<{
                                         <button type="button" disabled={busyId !== null} onClick={() => void handleUse(font)}
                                             className="text-[11px] font-bold text-slate-600 bg-white border border-slate-200 rounded-lg px-2.5 py-1 disabled:opacity-50">使用</button>
                                     )}
-                                    <button type="button" disabled={busyId !== null} onClick={() => void handleDelete(font)} aria-label={`删除字体 ${font.name}`}
+                                    <button type="button" disabled={busyId !== null} onClick={() => void handleDelete(font)} aria-label={`刪除字型 ${font.name}`}
                                         className="p-1.5 text-red-400 rounded-lg hover:bg-red-50 disabled:opacity-50">
                                         {busy ? <span className="text-[10px]">…</span> : <Trash size={14} />}
                                     </button>

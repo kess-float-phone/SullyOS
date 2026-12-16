@@ -617,7 +617,7 @@ const DevDebugPanel: React.FC = () => {
                                         onClick={copyLog}
                                         disabled={logCount === 0}
                                         icon={<ClipboardText size={13} weight="bold" />}
-                                        label={copied ? '已複製' : logCount > 0 ? `复制 (${logCount})` : '暫無日誌'}
+                                        label={copied ? '已複製' : logCount > 0 ? `複製 (${logCount})` : '暫無日誌'}
                                     />
                                     <LogActionButton
                                         onClick={downloadLog}
@@ -661,7 +661,7 @@ const DevDebugPanel: React.FC = () => {
                             {blobGcResult && (
                                 <div className="mt-2 text-[11px] leading-relaxed text-white/55">
                                     {blobGcResult.kind === 'error' ? (
-                                        `清理出错：${blobGcResult.message}`
+                                        `清理出錯：${blobGcResult.message}`
                                     ) : (
                                         <>
                                             已清理 {blobGcResult.deleted} · 保留 {blobGcResult.kept} · 邊界豁免 {blobGcResult.keptBoundary}
@@ -781,7 +781,7 @@ const DevDebugPanel: React.FC = () => {
                             className="flex h-8 shrink-0 items-center gap-1 rounded-full bg-white/10 px-3 text-[11px] font-bold text-white/70 active:scale-95"
                         >
                             <Power size={13} weight="bold" />
-                            关闭
+                            關閉
                         </button>
                         <button
                             type="button"

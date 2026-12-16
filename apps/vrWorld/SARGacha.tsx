@@ -92,7 +92,7 @@ const PoolSwitch: React.FC<{
                 <button key={item} type="button" role="tab" aria-selected={pool === item} disabled={disabled}
                     className={pool === item ? 'is-active' : ''} onClick={() => onChange(item)}>
                     <span>{poolCopy(item).cn}</span>
-                    <small>{available ? '今日免費' : `${SAR_EXTRA_DRAW_PRICE} 鳞币 / 次`}</small>
+                    <small>{available ? '今日免費' : `${SAR_EXTRA_DRAW_PRICE} 鱗幣 / 次`}</small>
                 </button>
             );
         })}
@@ -177,7 +177,7 @@ const SARModuleDetail: React.FC<{
     quantity: number;
     onClose: () => void;
 }> = ({ module, quantity, onClose }) => (
-    <div className="sarg-detail-backdrop" role="dialog" aria-modal="true" aria-label={`${module.title}模块详情`} onClick={onClose}>
+    <div className="sarg-detail-backdrop" role="dialog" aria-modal="true" aria-label={`${module.title}模組詳情`} onClick={onClose}>
         <div className="sarg-detail" onClick={event => event.stopPropagation()}>
             <button type="button" className="sarg-detail__close" onClick={onClose} aria-label="关闭模块详情"><X size={16} /></button>
             <div className="sarg-detail__card"><SARModuleCard module={module} quantity={quantity} /></div>
@@ -352,9 +352,9 @@ export const SARGachaOverlay: React.FC<{
                                     <>
                                         <div className="sarg-draw-panel__meta"><span>我的鱗幣</span><b>{balance}</b></div>
                                         <button type="button" className="sarg-draw-button" disabled={!available||paying} onClick={()=>void startDraw()}>
-                                            <span>{paying?'正在儲存…':!ready?'正在讀取…':available?(free?'今日免費抽取':`支付 ${SAR_EXTRA_DRAW_PRICE} 鳞币抽取`):'鱗幣不足'}</span><small>{poolCopy(pool).cn}</small>
+                                            <span>{paying?'正在儲存…':!ready?'正在讀取…':available?(free?'今日免費抽取':`支付 ${SAR_EXTRA_DRAW_PRICE} 鱗幣抽取`):'鱗幣不足'}</span><small>{poolCopy(pool).cn}</small>
                                         </button>
-                                        <p>{available?`两池每天各免费一次，其后每次 ${SAR_EXTRA_DRAW_PRICE} 鳞币。`:'可以去釣魚、逛佈告板賺取鱗幣，也可以明天再免費抽取。'}</p>
+                                        <p>{available?`兩池每天各免費一次，其後每次 ${SAR_EXTRA_DRAW_PRICE} 鱗幣。`:'可以去釣魚、逛佈告板賺取鱗幣，也可以明天再免費抽取。'}</p>
                                         {error&&<p role="alert" style={{color:'#bd795e'}}>{error}</p>}
                                     </>
                                 )}

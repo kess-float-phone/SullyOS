@@ -72,7 +72,7 @@ export default function SARClubRoom({onOpenGacha,onOpenCabinet,onOpenModuleShop,
                     const char=npc?undefined:occupants.find(c=>c.id===actor.id),chibi=char?getChibi(char):null;
                     const name=npc==='caian'?'凯恩':npc==='aiven'?'艾文':char?.name||'';
                     return <button key={actor.id} type="button" className={`sar-room-person ${npc?'is-npc':''}`}
-                        aria-label={npc?`与${name}交谈`:`查看 ${name}`} data-actor-id={actor.id} data-zone={actor.zone} data-foot-x={actor.x} data-foot-y={actor.y}
+                        aria-label={npc?`與${name}交談`:`檢視 ${name}`} data-actor-id={actor.id} data-zone={actor.zone} data-foot-x={actor.x} data-foot-y={actor.y}
                         style={{left:`${actor.x/SAR_ROOM_SIZE.width*100}%`,top:`${actor.y/SAR_ROOM_SIZE.height*100}%`,zIndex:20+Math.round(actor.y/SAR_ROOM_SIZE.height*30)}}
                         onClick={()=>{if(npc==='caian')onTalkToCaian?.();else if(npc==='aiven')onTalkToAiven?.();else if(char&&char.id!=='user')onSelectCharacter?.(char);else setRoster(r=>!r);}}>
                         <span className="sar-room-person__shadow"/>

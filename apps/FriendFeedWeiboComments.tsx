@@ -30,7 +30,7 @@ export default function FriendFeedWeiboComments({post,onReply,onProfile}:{post:F
             <FriendFeedAvatar name={c.authorName}/><div>{onProfile?<button className="ff-setting-link" onClick={()=>onProfile(c.authorId)}>{c.authorName}</button>:<strong>{c.authorName}</strong>}
                 {c.parentId&&<small className="ff-discussion-hint"> · 樓中樓回覆</small>}
                 <p>{c.text}</p><time>{new Date(c.createdAt).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}</time>
-                {onReply&&<button type="button" className="ff-comment-reply" aria-label={`在本地回复${c.authorName}的微博评论`} onClick={()=>onReply(c.id)}>在本地回覆</button>}
+                {onReply&&<button type="button" className="ff-comment-reply" aria-label={`在這裡回覆${c.authorName}的微博評論`} onClick={()=>onReply(c.id)}>在這裡回覆</button>}
             </div></article>)}
         {page?.cursor&&page.rows.length<200&&<button className="ff-following-load" disabled={busy} onClick={()=>void load(true)}>檢視更早的原評論</button>}
     </section>;

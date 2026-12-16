@@ -1530,7 +1530,7 @@ ${answerSummary}
                     >
                         {allAnswered
                             ? '提交答案，等 TA 評分 →'
-                            : `还有 ${userAnswers.filter(a => a < 0).length} 题未答`}
+                            : `還有 ${userAnswers.filter(a => a < 0).length} 題未答`}
                     </button>
                 </div>
             </div>
@@ -1923,7 +1923,7 @@ ${answerSummary}
                             {isSendingToRoom
                                 ? '正在裝修中…'
                                 : exportedBase64
-                                    ? `发送到 ${char?.name || ''} 的小屋`
+                                    ? `傳送到 ${char?.name || ''} 的小屋`
                                     : '請先下載以生成檔案'}
                         </button>
                         <button

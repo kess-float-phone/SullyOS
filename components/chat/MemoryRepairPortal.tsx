@@ -533,7 +533,7 @@ const MemoryRepairPortal: React.FC<MemoryRepairPortalProps> = ({
                                     type="search"
                                     value={searchQuery}
                                     onChange={event => setSearchQuery(event.target.value)}
-                                    placeholder={`模糊搜索 ${char.name} 的记忆、日期或标签`}
+                                    placeholder={`模糊搜尋 ${char.name} 的記憶、日期或標籤`}
                                     aria-label="模糊搜尋可修改的記憶"
                                 />
                                 {searchActive && (
@@ -553,7 +553,7 @@ const MemoryRepairPortal: React.FC<MemoryRepairPortalProps> = ({
                                 <div className="memory-search-status">
                                     {searching
                                         ? '正在記憶庫裡尋找相近的痕跡……'
-                                        : `找到 ${searchResults.length} 条可修改的记忆 · 仅本地搜索`}
+                                        : `找到 ${searchResults.length} 條可修改的記憶 · 僅本地搜尋`}
                                 </div>
                                 {!searching && searchResults.map(item => (
                                     <button

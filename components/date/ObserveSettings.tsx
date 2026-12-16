@@ -183,7 +183,7 @@ const ObserveSettings: React.FC<ObserveSettingsProps> = ({ char }) => {
                                                     value={draft[dim.key]?.label || ''}
                                                     onChange={e => setDraft(d => ({ ...d, [dim.key]: { ...d[dim.key], label: e.target.value } }))}
                                                     onBlur={() => commitField(dim.key, 'label')}
-                                                    placeholder={`显示标签（默认「${dim.label}」）`}
+                                                    placeholder={`顯示標籤（預設「${dim.label}」）`}
                                                     className="w-full text-[12px] px-2.5 py-1.5 rounded-lg border border-slate-200 focus:border-primary focus:outline-none bg-white text-slate-800 placeholder:text-slate-400"
                                                 />
                                                 <textarea

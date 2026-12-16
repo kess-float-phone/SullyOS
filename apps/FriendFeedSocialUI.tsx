@@ -18,7 +18,7 @@ export function SocialHeader({theme, profileId, profileName, count, onBack, onPr
         <BackButton onClick={onBack} aria-label={profileId?'返回嗶嗶':'返回桌面'}/>
         {theme==='weibo'&&!profileId ? <div className="ff-weibo-top-tabs"><button className="is-active" onClick={()=>onProfile('')}>關注</button>
             <button onClick={()=>onProfile('user')}>我的</button><small>嗶嗶</small></div>
-            : <div className="ff-social-title"><h1>{profileId?profileName:'主頁'}</h1><small>{profileId?`${count} 条动态`:'嗶嗶'}</small></div>}
+            : <div className="ff-social-title"><h1>{profileId?profileName:'主頁'}</h1><small>{profileId?`${count} 條動態`:'嗶嗶'}</small></div>}
         {notifications}<button onClick={onSettings} aria-label="嗶嗶設定"><GearSix size={22}/></button>
     </header>;
 }
@@ -43,7 +43,7 @@ export function SocialProfile({theme,name,avatar,posts,circle,onSettings,canMana
     theme:SocialTheme;name:string;avatar?:string;posts:FriendPost[];circle:FriendCircle;onSettings?:()=>void;canManage:boolean;onFollowing?:()=>void;followingCount?:number;coverImage?:string;onEditCover?:()=>void;
 }) {
     const pictures=posts.filter(p=>friendPostMediaCount(p)).length, replies=posts.reduce((n,p)=>n+p.comments.length,0);
-    return <section className={`ff-social-profile ff-${theme}-profile`} aria-label={`${name}的个人主页`}>
+    return <section className={`ff-social-profile ff-${theme}-profile`} aria-label={`${name}的個人主頁`}>
         <div className="ff-profile-cover"><FriendFeedCoverLayer value={coverImage} onEdit={canManage?onEditCover:undefined}/></div>
         <div className="ff-profile-identity"><FriendFeedAvatar name={name} avatar={avatar}/>
             {canManage&&onSettings&&<button className="ff-profile-edit" onClick={onSettings}>主頁設定</button>}
@@ -80,10 +80,10 @@ export function SocialPost({theme,post,user,characters,onProfile,onComment,onDel
     const avatar=post.accountId&&post.accountId!=='main'?undefined:post.authorId==='user'?user.avatar:characters.find(c=>c.id===post.authorId)?.avatar||(post.authorId.startsWith('weibo:')||post.authorKind==='external'?post.source?.authorAvatar:undefined);
     const visible=post.comments.slice(0,2);
     const time=new Date(post.createdAt).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
-    return <article className={`ff-social-post ff-${theme}-post${post.synced?' is-real':''}`} tabIndex={0} aria-label={`查看动态评论区：${post.text.slice(0,30)}`}
+    return <article className={`ff-social-post ff-${theme}-post${post.synced?' is-real':''}`} tabIndex={0} aria-label={`檢視動態評論區：${post.text.slice(0,30)}`}
         onClick={e=>{if(!(e.target as Element).closest('button,a,input,summary,details,dialog')&&!window.getSelection()?.toString())onComment();}}
         onKeyDown={e=>{if(e.target===e.currentTarget&&e.key==='Enter')onComment();}}>
-        <header className="ff-post-byline"><button className="ff-byline-avatar" onClick={()=>onProfile(post.authorId,post.accountId)} aria-label={`查看${name}的主页`}><FriendFeedAvatar name={name} avatar={avatar}/></button>
+        <header className="ff-post-byline"><button className="ff-byline-avatar" onClick={()=>onProfile(post.authorId,post.accountId)} aria-label={`檢視${name}的主頁`}><FriendFeedAvatar name={name} avatar={avatar}/></button>
             <div className="ff-byline-identity"><button onClick={()=>onProfile(post.authorId,post.accountId)}>{name}</button>
                 <time dateTime={new Date(post.createdAt).toISOString()}>{time}</time>
                 {theme==='weibo'&&post.synced&&<span>來自真實微博</span>}</div>
@@ -105,7 +105,7 @@ export function SocialPost({theme,post,user,characters,onProfile,onComment,onDel
         {!!visible.length&&<div className="ff-post-replies">{visible.map(c=><div className="ff-post-reply" key={c.id}>
             {theme==='twitter'&&<FriendFeedAvatar name={c.authorName} avatar={c.accountId&&c.accountId!=='main'?undefined:c.authorId==='user'?user.avatar:characters.find(char=>char.id===c.authorId)?.avatar}/>}
             <p><strong>{c.authorName}</strong><span>{theme==='weibo'?'：':''}{c.text}</span></p></div>)}
-            {post.comments.length>2&&<button className="ff-expand-replies" onClick={onComment}>{`查看全部 ${post.comments.length} 条回复`}</button>}
+            {post.comments.length>2&&<button className="ff-expand-replies" onClick={onComment}>{`檢視全部 ${post.comments.length} 條回覆`}</button>}
         </div>}
         {children}
     </article>;

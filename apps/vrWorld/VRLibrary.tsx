@@ -43,9 +43,9 @@ export function LibraryView({ novels, categories, characters, onOpen, onAdd, onD
         <div className="vrl-books">
             {!visible.length && <p className="vrl-empty">{novels.length ? '這裡還沒有書，換個分類或搜尋詞試試。' : '上架第一本書，等角色在頁邊留下批註。'}</p>}
             {visible.map(n => { const reading = characters.filter(c => getBookmark(c.vrState?.novelBookmarks,n.id) > 0); return <article key={n.id} className="vrl-book">
-                {organize ? <input type="checkbox" aria-label={`选择《${n.title}》`} checked={selected.includes(n.id)} onChange={e => setSelected(s => e.target.checked ? [...s,n.id] : s.filter(id => id !== n.id))}/> : <BookOpen size={24} weight="light"/>}
-                <div className="vrl-book-copy"><button className="vrl-book-title" onClick={() => onOpen(n)}>{n.title}</button><p>{n.author || '佚名'} · {categoryMap.get(n.categoryId || '') || '未分類'}</p><small>{n.totalChars.toLocaleString()} 字{reading.length ? ` · ${reading.map(c => c.name).slice(0,3).join('、')}${reading.length > 3 ? ` 等 ${reading.length} 人` : ''}读过` : ' · 等待翻開'}</small></div>
-                {organize ? <button className="vrl-delete" disabled={busy} onClick={async () => {if (busy) return; if (!await requestConfirm({ title: `下架《${n.title}》？`, message: '这本书连同所有批注都会一并删除，无法恢复。', confirmText: '下架' })) return; await run(async () => {await onDelete(n.id);setSelected(s => s.filter(id => id !== n.id));});}}>下架</button> : <button aria-label={`阅读《${n.title}》的批注`} onClick={() => onOpen(n)}>翻開</button>}
+                {organize ? <input type="checkbox" aria-label={`選擇《${n.title}》`} checked={selected.includes(n.id)} onChange={e => setSelected(s => e.target.checked ? [...s,n.id] : s.filter(id => id !== n.id))}/> : <BookOpen size={24} weight="light"/>}
+                <div className="vrl-book-copy"><button className="vrl-book-title" onClick={() => onOpen(n)}>{n.title}</button><p>{n.author || '佚名'} · {categoryMap.get(n.categoryId || '') || '未分類'}</p><small>{n.totalChars.toLocaleString()} 字{reading.length ? ` · ${reading.map(c => c.name).slice(0,3).join('、')}${reading.length > 3 ? ` 等 ${reading.length} 人` : ''}讀過` : ' · 等待翻開'}</small></div>
+                {organize ? <button className="vrl-delete" disabled={busy} onClick={async () => {if (busy) return; if (!await requestConfirm({ title: `下架《${n.title}》？`, message: '这本书连同所有批注都会一并删除，无法恢复。', confirmText: '下架' })) return; await run(async () => {await onDelete(n.id);setSelected(s => s.filter(id => id !== n.id));});}}>下架</button> : <button aria-label={`閱讀《${n.title}》的批註`} onClick={() => onOpen(n)}>翻開</button>}
             </article>; })}
         </div>
         {pages > 1 && <div className="vrl-pagination"><button disabled={!currentPage} onClick={() => setPage(currentPage - 1)}>上一頁</button><span>{currentPage + 1} / {pages}</span><button disabled={currentPage === pages - 1} onClick={() => setPage(currentPage + 1)}>下一頁</button></div>}
@@ -70,7 +70,7 @@ export function NovelPreferenceModal({char,novels,categories,onClose,onSave}:{ch
     const pages = Math.max(1,Math.ceil(list.length / 18)), p = Math.min(page,pages-1);
     const toggle = (id:string,values:string[],setter:(values:string[])=>void) => setter(values.includes(id) ? values.filter(x=>x!==id) : [...values,id]);
     const missing = chosen.filter(id=>!categories.some(c=>c.id===id));
-    return <div className="vrl-modal-backdrop" onClick={onClose} onKeyDown={e=>{if(e.key==='Escape'){e.stopPropagation();onClose();}}}><section ref={panel} className="vrl-modal vr-library" role="dialog" aria-modal="true" aria-label={`${char.name}的阅读偏好`} onClick={e=>e.stopPropagation()} onKeyDown={e=>{
+    return <div className="vrl-modal-backdrop" onClick={onClose} onKeyDown={e=>{if(e.key==='Escape'){e.stopPropagation();onClose();}}}><section ref={panel} className="vrl-modal vr-library" role="dialog" aria-modal="true" aria-label={`${char.name}的閱讀偏好`} onClick={e=>e.stopPropagation()} onKeyDown={e=>{
         if(e.key!=='Tab')return;
         const items=Array.from(panel.current?.querySelectorAll<HTMLElement>('button:not(:disabled),input,select')||[]).filter(el=>el.getClientRects().length);
         const target=e.shiftKey?items.at(-1):items[0];

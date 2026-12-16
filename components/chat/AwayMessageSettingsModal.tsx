@@ -134,7 +134,7 @@ const AwayMessageSettingsModal: React.FC<AwayMessageSettingsModalProps> = ({ isO
                                                         : 'bg-slate-100 text-slate-500 hover:bg-slate-200'
                                                     }`}
                                                 >
-                                                    {zone ? `按 ${char.name} 的时间（${tzShortLabel(charTz!)}）` : `按我的时间（${tzShortLabel(deviceTz)}）`}
+                                                    {zone ? `按 ${char.name} 的時間（${tzShortLabel(charTz!)}）` : `按我的時間（${tzShortLabel(deviceTz)}）`}
                                                 </button>
                                             ))}
                                         </div>
@@ -149,7 +149,7 @@ const AwayMessageSettingsModal: React.FC<AwayMessageSettingsModalProps> = ({ isO
                         <p className="pt-2 border-t border-slate-100 text-[11px] text-slate-400 leading-relaxed">
                             {cloud === null ? '' : cloud
                                 ? `${char.name} 开着主动消息 2.0：到时间会直接推送给你。这一次算作「没回时找你」，受主动频率里的上限管。`
-                                : `你下次打开 SullyOS 时，${char.name} 会补上你不在时发的消息。每次打开，每个开了这项的角色会调一次聊天 API。`}
+                                : `你下次開啟 SullyOS 時，${char.name} 會補上你不在時發的訊息。每次開啟，每個開了這項的角色會調一次聊天 API。`}
                         </p>
                     </>
                 )}

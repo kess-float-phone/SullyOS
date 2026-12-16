@@ -59,13 +59,13 @@ export function ClassicPost({theme, post, index, user, characters, onProfile, on
     const text = Array.from(post.text), truncated = text.length > limit;
     const body = post.authorKind !== 'external' ? <><p className="ff-classic-text">{fullText || !truncated ? post.text : text.slice(0, limit).join('') + '…'}</p>
         {truncated && <button className="ff-classic-expand" onClick={() => setFullText(v => !v)}>{fullText ? '收起正文' : '展開全文'}</button>}</> : null;
-    return <article className={`ff-classic-post ff-${theme}-entry${post.synced ? ' is-real' : ''}${media ? ' has-media' : ''}`} tabIndex={0} aria-label={`查看动态评论区：${post.text.slice(0,30)}`}
+    return <article className={`ff-classic-post ff-${theme}-entry${post.synced ? ' is-real' : ''}${media ? ' has-media' : ''}`} tabIndex={0} aria-label={`檢視動態評論區：${post.text.slice(0,30)}`}
         onClick={e=>{if(!(e.target as Element).closest('button,a,input,summary,details,dialog')&&!window.getSelection()?.toString())onComment();}}
         onKeyDown={e=>{if(e.target===e.currentTarget&&e.key==='Enter')onComment();}}>
         {theme === 'journal' && <div className="ff-editorial-index"><span>{String(index + 1).padStart(2, '0')}</span><small>{media ? 'PHOTO DIARY' : 'FIELD NOTES'}</small></div>}
-        <header className="ff-classic-byline"><button onClick={() => onProfile(post.authorId,post.accountId)} aria-label={`查看${name}的主页`}><FriendFeedAvatar name={name} avatar={avatar}/></button>
+        <header className="ff-classic-byline"><button onClick={() => onProfile(post.authorId,post.accountId)} aria-label={`檢視${name}的主頁`}><FriendFeedAvatar name={name} avatar={avatar}/></button>
             <div><button onClick={() => onProfile(post.authorId,post.accountId)}><strong>{name}</strong></button><time dateTime={new Date(post.createdAt).toISOString()}>{time}</time></div>
-            {onDelete&&<details className="ff-post-menu"><summary aria-label="動態操作"><DotsThree size={22}/></summary><button aria-label={`删除动态：${post.text.slice(0, 12)}`} onClick={e=>{e.currentTarget.closest('details')?.removeAttribute('open');onDelete();}}><Trash size={15}/>刪除動態</button></details>}
+            {onDelete&&<details className="ff-post-menu"><summary aria-label="動態操作"><DotsThree size={22}/></summary><button aria-label={`刪除動態：${post.text.slice(0, 12)}`} onClick={e=>{e.currentTarget.closest('details')?.removeAttribute('open');onDelete();}}><Trash size={15}/>刪除動態</button></details>}
         </header>
         <div className="ff-classic-content">
             {theme === 'insta' && media}
@@ -75,9 +75,9 @@ export function ClassicPost({theme, post, index, user, characters, onProfile, on
             {post.source && !post.synced && <FriendFeedSourceQuote source={post.source}/>}
             {post.source && <a className="friend-feed-source-hint" href={post.source.url} target="_blank" rel="noopener noreferrer">{post.synced ? '來自真實微博' : post.authorKind === 'external' ? '匯入的公開資料' : '角色轉發'} ↗{post.source.truncated ? ' · 正文摘錄' : ''}</a>}
         </div>
-        <footer className="ff-classic-actions"><span>{theme === 'island' ? '留一句話吧' : theme === 'journal' ? 'CONVERSATION' : ''}</span><button className="friend-feed-comment-button" onClick={onComment}><ChatCircle size={theme === 'insta' ? 24 : 18}/>{post.comments.length ? `${post.comments.length} 条评论` : '評論'}</button></footer>
+        <footer className="ff-classic-actions"><span>{theme === 'island' ? '留一句話吧' : theme === 'journal' ? 'CONVERSATION' : ''}</span><button className="friend-feed-comment-button" onClick={onComment}><ChatCircle size={theme === 'insta' ? 24 : 18}/>{post.comments.length ? `${post.comments.length} 條評論` : '評論'}</button></footer>
         {!!post.comments.length && <div className="ff-classic-replies">{post.comments.slice(0, theme === 'moments' ? 5 : 2).map(c => <p key={c.id}><strong>{c.authorName}</strong><span>：{c.text}</span></p>)}
-            {post.comments.length > (theme === 'moments' ? 5 : 2) && <button onClick={onComment}>{`查看全部 ${post.comments.length} 条评论`}</button>}
+            {post.comments.length > (theme === 'moments' ? 5 : 2) && <button onClick={onComment}>{`檢視全部 ${post.comments.length} 條評論`}</button>}
         </div>}
         {children}
     </article>;

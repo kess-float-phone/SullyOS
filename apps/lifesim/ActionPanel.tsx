@@ -231,7 +231,7 @@ const ActionPanel: React.FC<{
                 {/* Close button */}
                 <div style={{ padding: '6px 10px', borderTop: '1px solid rgba(0,0,0,0.08)' }}>
                     <button onClick={onClose} className="retro-btn w-full" style={{ padding: '5px 12px' }}>
-                        关闭
+                        關閉
                     </button>
                 </div>
             </div>

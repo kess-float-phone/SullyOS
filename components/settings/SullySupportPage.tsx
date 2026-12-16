@@ -161,9 +161,9 @@ export default function SullySupportPage({ onClose, initialReport = false, initi
         {notice && <SullySupportNotice onVisit={openReport} onDone={() => setNotice(false)} onDonate={() => {
             setNotice(false); requestAnimationFrame(() => document.getElementById('sully-payment-panel')?.scrollIntoView({ block: 'start' }));
         }} />}
-        {originalOpen && <section className="original-page" aria-label={`${data.label}原始码`}>
+        {originalOpen && <section className="original-page" aria-label={`${data.label}原始碼`}>
             <header className="support-header"><button ref={originalBackRef} className="header-back" type="button" aria-label="返回打賞頁面" onClick={() => setOriginalOpen(false)}><SupportIcon name="back" /></button><h1>{data.label}原始碼</h1><span /></header>
-            <div className="support-scroll original-content"><img src={data.original} alt={`${data.label}原始收款码`} /><p>可長按圖片儲存，或截圖後從微信掃一掃的相簿中識別。</p><button className="save-button" type="button" disabled={saving || preparing} onClick={() => void saveImage(true)}>{saving ? '正在開啟儲存選項…' : preparing ? '正在準備圖片…' : prepareFailed ? '重新準備圖片' : '儲存原始碼'}</button><p className="download-status" role="status">{status || (prepareFailed ? '圖片暫未準備好，可重試或長按上方原圖儲存。' : '')}</p></div>
+            <div className="support-scroll original-content"><img src={data.original} alt={`${data.label}原始收款碼`} /><p>可長按圖片儲存，或截圖後從微信掃一掃的相簿中識別。</p><button className="save-button" type="button" disabled={saving || preparing} onClick={() => void saveImage(true)}>{saving ? '正在開啟儲存選項…' : preparing ? '正在準備圖片…' : prepareFailed ? '重新準備圖片' : '儲存原始碼'}</button><p className="download-status" role="status">{status || (prepareFailed ? '圖片暫未準備好，可重試或長按上方原圖儲存。' : '')}</p></div>
         </section>}
     </section>;
 }

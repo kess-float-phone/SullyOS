@@ -294,7 +294,7 @@ export default function BankGameMenu({
                                             ? '今日已簽約入職'
                                             : Number.isFinite(hirePrice(state))
                                               ? hirePrice(state) > 0
-                                                  ? `签约入职 · ${hirePrice(state)} 币`
+                                                  ? `簽約入職 · ${hirePrice(state)} 幣`
                                                   : '免費簽約入職'
                                               : '排班崗位已滿'}
                                     </button>
@@ -466,7 +466,7 @@ export default function BankGameMenu({
                                     </span>
                                     <span>
                                         {t.name}
-                                        {isCurrent ? ' · 使用中' : cost ? ` · ${cost} 币` : ' · 免費'}
+                                        {isCurrent ? ' · 使用中' : cost ? ` · ${cost} 幣` : ' · 免費'}
                                     </span>
                                 </button>
                             );

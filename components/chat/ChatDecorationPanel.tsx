@@ -69,8 +69,8 @@ export default function ChatDecorationPanel({character:char,theme,themes,updateC
     <div className="chat-decoration-tools"><button type="button" disabled={presetBusy} onClick={()=>setCollapsed(!collapsed)}>{collapsed?'展開':'看效果'}</button><button type="button" disabled={presetBusy} onClick={onClose}>完成</button></div>
    </header>
    {!collapsed&&<>
-    <div className="chat-decoration-scope"><span>正在設定</span><div className="chat-decoration-scope-buttons" role="group" aria-label="正在設定"><button type="button" aria-pressed={!global} disabled={presetBusy} onClick={()=>setScope('character')} title={`${char.name}专属`}>{char.name}專屬</button><button type="button" aria-pressed={global} disabled={presetBusy} onClick={()=>setScope('global')}>全域預設</button></div></div>
-    <p className="chat-decoration-summary">{global?'全域修改會影響未單獨定製的聊天。':`布局${customized?'已单独定制':'跟随全局'} · 气泡 ${activeBubble?.name||'默认'}`}</p>
+    <div className="chat-decoration-scope"><span>正在設定</span><div className="chat-decoration-scope-buttons" role="group" aria-label="正在設定"><button type="button" aria-pressed={!global} disabled={presetBusy} onClick={()=>setScope('character')} title={`${char.name}專屬`}>{char.name}專屬</button><button type="button" aria-pressed={global} disabled={presetBusy} onClick={()=>setScope('global')}>全域預設</button></div></div>
+    <p className="chat-decoration-summary">{global?'全域修改會影響未單獨定製的聊天。':`佈局${customized?'已单独定制':'跟随全局'} · 氣泡 ${activeBubble?.name||'默认'}`}</p>
     <nav className="chat-decoration-tabs" aria-label="裝扮分類">{tabs.map(item=><button key={item.id} type="button" aria-pressed={tab===item.id} disabled={presetBusy} onClick={()=>switchTab(item.id)}>{item.name}</button>)}</nav>
     <div className="chat-decoration-body" key={tab}>
      {tab==='presets'&&<ChatDecorationPresets onBusyChange={setPresetBusy} target={global?'全局默认':`${char.name}专属`} scope={scope} currentBubble={activeBubble} exportCurrent={name=>exportDecoration(name,theme,global?undefined:char,activeBubble)} onApply={async(preset,parts)=>{await applyPreset(preset,parts);await startBeautyUsage(await decorationSourceKey(preset),global?'chat:global':'chat:'+char.id);}}/>}
@@ -140,7 +140,7 @@ export default function ChatDecorationPanel({character:char,theme,themes,updateC
      await (global ? updateTheme({ chatBackground: undefined }) : updateCharacter({ chatBackground: undefined }));
     }}
    >
-    <p>{global ? '全域預設聊天背景圖片將被移除。' : `${char.name} 的专属背景图片将被移除，恢复跟随全局背景。`}</p>
+    <p>{global ? '全域預設聊天背景圖片將被移除。' : `${char.name} 的專屬背景圖片將被移除，恢復跟隨全域背景。`}</p>
    </BeautyConfirmDialog>
   )}
   {tab==='css'&&<>

@@ -52,7 +52,7 @@ const CompanionStageLoadingCurtain: React.FC<CompanionStageLoadingCurtainProps> 
       }}
       role="status"
       aria-live="polite"
-      aria-label={`${characterName}舞台正在准备`}
+      aria-label={`${characterName}舞臺正在準備`}
       data-testid="companion-stage-loading-curtain"
       data-phase={phase}
     >

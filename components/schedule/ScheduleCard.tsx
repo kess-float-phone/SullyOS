@@ -201,7 +201,7 @@ export const ScheduleCardView: React.FC<ScheduleCardProps & {theme:OSTheme;previ
                             {formatClock(wallClock)}
                         </span>
                         <span className="text-[10px] font-bold opacity-40">
-                            {charTzName ? `${charName}那边` : '现在'}
+                            {charTzName ? `${charName}那邊` : '现在'}
                         </span>
                     </div>
                 </div>

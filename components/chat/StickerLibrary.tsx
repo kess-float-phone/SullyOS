@@ -597,7 +597,7 @@ export default function StickerLibrary({
                                                 })
                                             }
                                         >
-                                            确认删除
+                                            確定刪除
                                         </button>
                                     </>
                                 )}

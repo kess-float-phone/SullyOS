@@ -295,7 +295,7 @@ export function CssCodeExpandModal({
             className="css-code-dialog"
             data-tone={tone}
             tabIndex={-1}
-            aria-label={`放大编辑 ${title}`}
+            aria-label={`放大編輯 ${title}`}
             onKeyDown={handleDialogKeyDown}
             onClick={event => {
                 if (event.target === dialogRef.current) {
@@ -505,13 +505,13 @@ export default function CssCodeEditor({
                         onClick={event => openExpanded(true, event.currentTarget)}
                     >
                         <MagnifyingGlass size={14} aria-hidden="true" />
-                        <span>搜索</span>
+                        <span>搜尋</span>
                     </button>
                     <button
                         type="button"
                         className="css-code-toolbar-btn"
                         disabled={props.disabled}
-                        aria-label={`放大编辑${modalTitle}`}
+                        aria-label={`放大編輯${modalTitle}`}
                         onClick={event => openExpanded(false, event.currentTarget)}
                     >
                         <ArrowsOutSimple size={14} aria-hidden="true" />

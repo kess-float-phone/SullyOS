@@ -50,7 +50,7 @@ export default function ProfileEmotionList({ character, preview }: { character: 
         {!!buffs.length && <ul className="chat-profile-emotions" aria-label="目前情緒">
             {buffs.map(buff => {
                 const caption = <><i className="chat-profile-seal" aria-hidden="true">{buff.emoji || '✦'}</i>{buff.label || buff.name}</>;
-                return <li key={buff.id} tabIndex={preview ? undefined : 0} aria-label={`情绪：${buff.label || buff.name}`}
+                return <li key={buff.id} tabIndex={preview ? undefined : 0} aria-label={`情緒：${buff.label || buff.name}`}
                     onContextMenu={e => { if (!preview) { e.preventDefault(); edit(buff); } }}
                     onKeyDown={e => { if (e.target === e.currentTarget && e.key === 'Enter') { e.preventDefault(); edit(buff); } }}
                     onPointerDown={e => { if (!preview && e.button === 0) { clearPress(); start.current = { x: e.clientX, y: e.clientY }; timer.current = setTimeout(() => edit(buff), 550); } }}

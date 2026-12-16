@@ -740,7 +740,7 @@ function CompanionCall({ archive, char, returnToPartners, user, api: storedApi, 
         {quickEnabled && <label>接話設定<textarea value={style} maxLength={2400} disabled={!!session.current} onChange={event => setStyle(event.target.value)}/></label>}
       </section>}
       {settings === 'debug' && <><section><h3>本輪迴覆</h3>
-        <p>正式回覆沿用{char.name}的聊天設定，{resolveContextRangeMode(char) === 'adaptive' ? '讀取記憶水位線之後的聊天記錄' : `最多读取最近 ${clampManualContextLimit(char.contextLimit)} 条聊天记录`}。</p>
+        <p>正式回覆沿用{char.name}的聊天設定，{resolveContextRangeMode(char) === 'adaptive' ? '讀取記憶水位線之後的聊天記錄' : `最多讀取最近 ${clampManualContextLimit(char.contextLimit)} 條聊天記錄`}。</p>
         <CompanionReplyProgress store={debug}/><CompanionDebugPanel store={debug}/>
       </section>{(listening || camera || observation) && <section><h3>聲音與畫面</h3>
         {listening && <p>{micStatus}</p>}<LiveCompanionMicMeter levels={micLevels} active={listening}/>

@@ -59,7 +59,7 @@ export function renderChatDecorationSample(value:unknown,sceneId:string,thumbnai
     <div className="meeting-reading-page flex-1 min-h-0 overflow-hidden px-5 py-4"><div className="meeting-prose"><p>窗邊的燈亮了，書頁上留下了一小片暖色。</p><p>“今天讀到哪裡了？”</p></div></div>
     <footer className="meeting-story-footer border-t px-4 py-3">
       <div className="meeting-story-note mb-2 rounded-2xl border px-3 py-2"><strong className="meeting-story-label block">這輪關係備註 · 可選</strong><span className="meeting-story-meta">先選擇角色，再分別填寫你對 TA 的變化</span></div>
-      <div className="meeting-story-composer flex items-end gap-2 rounded-2xl border p-2"><button type="button">继续</button><textarea className="meeting-story-input min-w-0 flex-1 bg-transparent" rows={2} readOnly placeholder="写下动作、对白……"/><button type="button" aria-label="推进">➤</button></div>
+      <div className="meeting-story-composer flex items-end gap-2 rounded-2xl border p-2"><button type="button">繼續</button><textarea className="meeting-story-input min-w-0 flex-1 bg-transparent" rows={2} readOnly placeholder="写下动作、对白……"/><button type="button" aria-label="推进">➤</button></div>
     </footer>
   </main> : <main className="meeting-reading" data-reading-preset={style.id}>
     <div className="meeting-reading-page" style={{height:thumbnailPart?360:600,padding:'28px 24px',overflow:'hidden'}}>

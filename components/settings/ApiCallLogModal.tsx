@@ -151,7 +151,7 @@ const ApiCallLogModal: React.FC<ApiCallLogModalProps> = ({ isOpen, onClose, embe
                         onClick={onClose}
                         className="flex-1 py-3 bg-slate-100 text-slate-600 font-bold rounded-2xl active:scale-95 transition-transform"
                     >
-                        关闭
+                        關閉
                     </button>}
                     <button
                         onClick={handleClear}
@@ -294,7 +294,7 @@ const ApiCallLogModal: React.FC<ApiCallLogModalProps> = ({ isOpen, onClose, embe
                                         >
                                             {e.superseded ? '已頂替'
                                                 : e.pending ? '生成中'
-                                                    : e.ok ? '成功' : `失败${e.status ? ` ${e.status}` : ''}`}
+                                                    : e.ok ? '成功' : `失敗${e.status ? ` ${e.status}` : ''}`}
                                         </span>
                                     </div>
                                 </div>
@@ -376,7 +376,7 @@ function InputBreakdownDialog({ entry, onClose }: { entry: ApiCallLogEntry; onCl
         onCancel={event => { event.preventDefault(); onClose(); }}
         onClick={event => { if (event.target === event.currentTarget) onClose(); }}>
         <section className="api-log-breakdown-panel">
-            <header><h3 id="api-log-breakdown-title">輸入構成</h3><button type="button" onClick={onClose}>关闭</button></header>
+            <header><h3 id="api-log-breakdown-title">輸入構成</h3><button type="button" onClick={onClose}>關閉</button></header>
             <div className="api-log-breakdown-body">
                 <p className="text-xs text-slate-500 break-words">{entry.presetName} · {entry.purpose || '模型呼叫'}</p>
                 <p className="text-xs text-slate-500 mt-2 break-all">请求模型：{entry.model}<br />後端自報：{entry.backendModel || '未返回'}</p>
@@ -631,19 +631,19 @@ const OneShotCapturePanel: React.FC<{
                                 }`}>
                                     {duplicateSummary.groups === 0
                                         ? '✓ 客戶端發出前未發現完全重複的大段內容'
-                                        : `! 客户端请求内发现 ${duplicateSummary.groups} 组重复大段`}
+                                        : `! 客戶端請求內發現 ${duplicateSummary.groups} 組重複大段`}
                                 </div>
                                 <p className="mt-0.5 text-[9px] leading-relaxed text-slate-500">
                                     {duplicateSummary.groups === 0
                                         ? '若服務商後臺仍顯示同一提示詞出現兩份，重複發生在請求離開客戶端之後。'
-                                        : `重复内容额外占用 ${fmt(duplicateSummary.extraChars)} 字符；请在下方逐段核对来源。`}
+                                        : `重複內容額外佔用 ${fmt(duplicateSummary.extraChars)} 字元；請在下方逐段核對來源。`}
                                 </p>
                             </div>
                         )}
 
                         <p className="mt-2 text-[10px] leading-relaxed text-amber-700/80">
                             內容僅儲存在本機，可能含聊天和記憶隱私。發給別人排查前請先檢查。
-                            {capture.binaryPlaceholders > 0 && ` ${capture.binaryPlaceholders} 个图片/音频二进制只保留了类型和原始长度。`}
+                            {capture.binaryPlaceholders > 0 && ` ${capture.binaryPlaceholders} 個圖片/音訊二進位制只保留了類型和原始長度。`}
                         </p>
 
                         <div className="mt-3 grid grid-cols-2 gap-2">

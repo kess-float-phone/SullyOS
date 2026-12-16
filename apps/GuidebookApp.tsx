@@ -527,7 +527,7 @@ const EndCard: React.FC<{
                     style={{ background: 'linear-gradient(0deg, #ece6e9 0%, transparent 100%)' }}>
                     <button onClick={onClose}
                         className="flex-1 py-2.5 bg-white/80 text-sm font-bold rounded-xl active:scale-95 transition-transform shadow-sm" style={{ color: '#8b7a7e', border: '1px solid rgba(200,185,190,0.3)' }}>
-                        关闭
+                        關閉
                     </button>
                     <button onClick={onSendToChat}
                         className="flex-1 py-2.5 text-white text-sm font-bold rounded-xl active:scale-95 transition-transform shadow-md" style={{ background: 'linear-gradient(135deg, #b8909a, #a07880)' }}>
@@ -1718,7 +1718,7 @@ const GuidebookApp: React.FC = () => {
                                         {String.fromCharCode(65 + i)}
                                     </span>
                                     <span className="flex-1 text-left text-xs leading-relaxed truncate" style={{ color: optionTexts[i] ? '#5a4a50' : 'rgba(160,140,145,0.5)' }}>
-                                        {optionTexts[i] || `${charName}的行为${String.fromCharCode(65 + i)}...`}
+                                        {optionTexts[i] || `${charName}的行為${String.fromCharCode(65 + i)}...`}
                                     </span>
                                     <span className="text-[10px] font-bold shrink-0 px-1.5 py-0.5 rounded-lg" style={{ color: optionScores[i] >= 0 ? '#7a5a5e' : '#5a5a7a', background: optionScores[i] >= 0 ? 'rgba(200,170,175,0.2)' : 'rgba(170,170,200,0.2)' }}>
                                         {optionScores[i] >= 0 ? '+' : ''}{optionScores[i]}

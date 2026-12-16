@@ -69,7 +69,7 @@ export default function CharacterLinkActions({ onCreate }: { onCreate: () => voi
                 {sections.map(section => {
                     const count = section.characters.filter(c => selected.includes(c.id)).length;
                     return <section key={section.id} className="border-t border-slate-100 pt-3">
-                        <label className="flex items-center gap-2 text-xs font-medium text-slate-500"><input type="checkbox" aria-label={`全选${section.name}`} disabled={busy} checked={count === section.characters.length} ref={el => { if (el) el.indeterminate = count > 0 && count < section.characters.length; }} onChange={e => toggle(section.characters.map(c => c.id), e.target.checked)} />{section.name}<span className="ml-auto">{count} / {section.characters.length}</span></label>
+                        <label className="flex items-center gap-2 text-xs font-medium text-slate-500"><input type="checkbox" aria-label={`全選${section.name}`} disabled={busy} checked={count === section.characters.length} ref={el => { if (el) el.indeterminate = count > 0 && count < section.characters.length; }} onChange={e => toggle(section.characters.map(c => c.id), e.target.checked)} />{section.name}<span className="ml-auto">{count} / {section.characters.length}</span></label>
                         {section.characters.map(c => <label key={c.id} className="flex gap-3 items-center py-2 pl-4"><input type="checkbox" disabled={busy} checked={selected.includes(c.id)} onChange={e => toggle([c.id], e.target.checked)} /><TokenImg value={c.avatar} className="w-9 h-9 rounded-full object-cover" /><span>{c.name}</span></label>)}
                     </section>;
                 })}
@@ -82,7 +82,7 @@ export default function CharacterLinkActions({ onCreate }: { onCreate: () => voi
                     remove ? <p className="text-xs text-slate-600">取消勾選「同時刪除來源使用者下的角色」後，可跳過缺失錄音。</p>
                         : <button disabled={busy || loading} onClick={() => inherit(true)} className="w-full rounded-xl border border-primary/35 py-2 text-sm text-primary">僅跳過缺失錄音並載入</button>
                 )}
-                <div className="flex gap-3"><button disabled={busy} onClick={() => setOpen(false)} className="flex-1 py-2 rounded-xl bg-slate-100">取消</button><button disabled={busy || loading || !selected.length} className="flex-1 py-2 rounded-xl bg-primary text-white disabled:opacity-40" onClick={() => inherit()}>{busy ? '正在繼承…' : `继承 ${selected.length} 位`}</button></div>
+                <div className="flex gap-3"><button disabled={busy} onClick={() => setOpen(false)} className="flex-1 py-2 rounded-xl bg-slate-100">取消</button><button disabled={busy || loading || !selected.length} className="flex-1 py-2 rounded-xl bg-primary text-white disabled:opacity-40" onClick={() => inherit()}>{busy ? '正在繼承…' : `繼承 ${selected.length} 位`}</button></div>
             </div>
         </div>}</>;
 }

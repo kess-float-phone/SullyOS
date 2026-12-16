@@ -281,8 +281,8 @@ export const SARSimulationSession: React.FC<{
                         {sending&&<div className="sars-loading" role="status"><CircleNotch size={16} className="animate-spin"/>{streamText||'正在接續這一刻……'}</div>}
                         {!active&&!pendingReply&&<section className="sars-sealed">
                             <SealCheck size={28} weight="light"/><h2>{run.archiveReason==='completed'?'這一段故事，已收好':'故事暫存於此'}</h2>
-                            <p>{run.archiveReason==='completed'?'這段共同經歷已經結束，原文留在這裡，隨時可以回來。':`保留到第 ${run.interactionsUsed} 次互动。封存后可以阅读和导出，当前无法直接续写。`}</p>
-                            <div className="sars-archive-actions"><button type="button" onClick={reread}><BookOpenText size={17}/>從頭重讀</button><button type="button" onClick={()=>void downloadArchive()}><DownloadSimple size={17}/>保存全文</button><button type="button" disabled={sharing||!!run.sharedAt} onClick={()=>void shareToCharacter()}><ShareNetwork size={17}/>{run.sharedAt?'已分享':sharing?'正在分享…':`分享给${card.charName}`}</button></div>
+                            <p>{run.archiveReason==='completed'?'這段共同經歷已經結束，原文留在這裡，隨時可以回來。':`保留到第 ${run.interactionsUsed} 次互動。封存後可以閱讀和匯出，目前無法直接續寫。`}</p>
+                            <div className="sars-archive-actions"><button type="button" onClick={reread}><BookOpenText size={17}/>從頭重讀</button><button type="button" onClick={()=>void downloadArchive()}><DownloadSimple size={17}/>保存全文</button><button type="button" disabled={sharing||!!run.sharedAt} onClick={()=>void shareToCharacter()}><ShareNetwork size={17}/>{run.sharedAt?'已分享':sharing?'正在分享…':`分享給${card.charName}`}</button></div>
                             {archiveAction&&<output role="status">{archiveAction}</output>}
                         </section>}
                     </div>
@@ -319,7 +319,7 @@ export const SARSimulationSession: React.FC<{
                 </div>:replyAction.mode==='edit'?<>
                     {replyAction.message.role==='assistant'&&<label className="sars-edit-label">世界旁白<textarea aria-label="修改世界旁白" value={editNarration} maxLength={2400} disabled={sending} onChange={e=>setEditNarration(e.target.value)}/></label>}
                     <label className="sars-edit-label">{replyAction.message.role==='user'?'我的訊息':'角色回覆'}<textarea aria-label={replyAction.message.role==='user'?'修改我的消息':'修改角色回复'} value={editText} maxLength={replyAction.message.role==='user'?4000:12000} disabled={sending} onChange={e=>setEditText(e.target.value)}/></label>
-                    <p>後續已有劇情不會自動改寫。</p><button type="button" className="sars-reply-submit" disabled={sending||!editText.trim()} onClick={()=>void saveReply()}>保存修改</button>
+                    <p>後續已有劇情不會自動改寫。</p><button type="button" className="sars-reply-submit" disabled={sending||!editText.trim()} onClick={()=>void saveReply()}>儲存變更</button>
                 </>:replyAction.mode==='regenerate'?<>
                     <p>重新生成這一幕的回覆與旁白，會覆蓋目前的回覆內容。後續已有劇情保留。</p>
                     <div><button type="button" disabled={sending} onClick={()=>setReplyAction(null)}>取消</button><button type="button" disabled={sending||!char} onClick={()=>void send(replyAction.message.id)}>确认重新生成</button></div>

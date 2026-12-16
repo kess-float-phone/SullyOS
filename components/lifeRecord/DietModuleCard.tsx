@@ -279,7 +279,7 @@ export const DietModuleCard: React.FC<DietModuleCardProps> = ({
                             onClick={() => setShowMetricConfig(v => !v)}
                             className="px-2.5 py-1 rounded-xl text-[10.5px] font-bold lf-btn-brass"
                         >
-                            {visibleMetrics.length === 0 ? '純手賬模式 ▾' : `只看 ${visibleMetrics.length} 项指标 ▾`}
+                            {visibleMetrics.length === 0 ? '純手賬模式 ▾' : `只看 ${visibleMetrics.length} 項指標 ▾`}
                         </button>
                     }
                 />

@@ -73,7 +73,7 @@ const ModuleCard: React.FC<{
             className="sar-module-card"
             style={{ '--module-color': meta.color, '--module-glow': meta.glow, '--card-order': index } as React.CSSProperties}
             onClick={onOpen}
-            aria-label={`查看模块：${module.title}`}
+            aria-label={`檢視模組：${module.title}`}
         >
             <div className="sar-module-card__serial">M-{String(SAR_MODULE_CATALOG.indexOf(module) + 1).padStart(2, '0')}</div>
             <div className="sar-module-card__kind">{meta.code} / {meta.label}</div>
@@ -139,10 +139,10 @@ const ModuleDetail: React.FC<{
                 </div>
                 {!inventoryMode && quote.source !== 'regular' && <div className="sar-module-discount" role="status"><Ticket size={14}/><div><b>{quote.label}</b><span>原價 <del>{quote.originalPrice}</del> → {quote.price} 鱗幣 · {quote.source === 'coupon' ? '本次自動使用 1 張' : `有效至 ${new Date(quote.expiresAt!).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })}`}<br/>自動採用最優惠的一項，不疊加。</span></div></div>}
                 <button type="button" className="sar-module-buy" disabled={busy||(!inventoryMode&&balance<quote.price)} onClick={inventoryMode ? onInstall : onPurchase}>
-                    <span>{inventoryMode ? <><MagicWand size={17} weight="fill" />{targetName ? `装载给 ${targetName}` : '選擇裝載物件'}</> : <><ShoppingBag size={17} weight="fill" />{busy?'正在儲存…':balance<quote.price?'鱗幣不足':'購買模組'}</>}</span>
-                    <span>{inventoryMode ? '消耗 1 枚' : `${quote.price} 鳞币`}</span>
+                    <span>{inventoryMode ? <><MagicWand size={17} weight="fill" />{targetName ? `裝載給 ${targetName}` : '選擇裝載物件'}</> : <><ShoppingBag size={17} weight="fill" />{busy?'正在儲存…':balance<quote.price?'鱗幣不足':'購買模組'}</>}</span>
+                    <span>{inventoryMode ? '消耗 1 枚' : `${quote.price} 鱗幣`}</span>
                 </button>
-                <div className="sar-module-detail__owned">目前持有 {owned} 枚 · {inventoryMode ? '角色端持續 10 次成功互動' : `余额 ${balance} 鳞币 · 购买后收入模块袋`}</div>
+                <div className="sar-module-detail__owned">目前持有 {owned} 枚 · {inventoryMode ? '角色端持續 10 次成功互動' : `餘額 ${balance} 鱗幣 · 購買後收入模組袋`}</div>
                 {error&&<p role="alert" className="sar-module-detail__owned">{error}</p>}
             </section>
         </div>
@@ -353,7 +353,7 @@ export const SARModuleShopOverlay: React.FC<{
     const installTargetChibi = installTarget ? getChibi(installTarget) : null;
 
     return (
-        <div className="sar-module-shop" role="dialog" aria-modal="true" aria-label={capturedTarget ? `给 ${capturedTarget.name} 使用模块` : 'SAR 模組商店'}>
+        <div className="sar-module-shop" role="dialog" aria-modal="true" aria-label={capturedTarget ? `給 ${capturedTarget.name} 使用模組` : 'SAR 模組商店'}>
             <style>{`
                 .sar-module-shop{position:fixed;inset:0;z-index:390;overflow:hidden;color:#edf4f0;background:linear-gradient(180deg,rgba(7,15,20,.94),rgba(10,15,19,.985));font-family:ui-sans-serif,system-ui,-apple-system,"Noto Sans SC",sans-serif;isolation:isolate}
                 .sar-module-shop:before{content:"";position:absolute;inset:0;z-index:-2;background:radial-gradient(circle at 76% 10%,rgba(111,173,170,.13),transparent 32%),radial-gradient(circle at 10% 62%,rgba(142,123,193,.11),transparent 38%),linear-gradient(rgba(151,203,196,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(151,203,196,.035) 1px,transparent 1px);background-size:auto,auto,28px 28px,28px 28px}
@@ -438,7 +438,7 @@ export const SARModuleShopOverlay: React.FC<{
                     </>
                 )}
                 <div className="sar-module-shop__rack-head">
-                    <div><small>{capturedTarget ? 'SELECT FROM YOUR BAG' : view === 'market' ? 'DAILY ARRIVALS' : 'YOUR INVENTORY'}</small><h2>{capturedTarget ? `给 ${capturedTarget.name} 选模块` : view === 'market' ? '今日到貨' : '我的模組'}</h2></div>
+                    <div><small>{capturedTarget ? 'SELECT FROM YOUR BAG' : view === 'market' ? 'DAILY ARRIVALS' : 'YOUR INVENTORY'}</small><h2>{capturedTarget ? `給 ${capturedTarget.name} 選模組` : view === 'market' ? '今日到貨' : '我的模組'}</h2></div>
                     <div className="sar-module-shop__rack-date">{capturedTarget ? `${ownedTotal} 枚` : state.market.dayKey.replaceAll('-', '.')}</div>
                 </div>
                 <div className="sar-module-grid">
@@ -546,7 +546,7 @@ export const SARModuleShopOverlay: React.FC<{
                                         )}
                                         <div className="sar-module-install__actions">
                                             <button type="button" onClick={closeInstall}>取消</button>
-                                            <button type="button" disabled={!installTarget} onClick={() => setInstallPhase('confirm')}>继续</button>
+                                            <button type="button" disabled={!installTarget} onClick={() => setInstallPhase('confirm')}>繼續</button>
                                         </div>
                                     </>
                                 ) : (

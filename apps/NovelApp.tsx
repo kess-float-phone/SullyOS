@@ -285,7 +285,7 @@ const NovelApp: React.FC = () => {
                         <button onClick={savePersonaDraft} className="flex-1 py-3 bg-slate-800 text-white font-bold rounded-2xl active:scale-95 transition-transform">儲存</button>
                     </>) : (<>
                         <button onClick={startEditPersona} className="flex-1 py-3 bg-indigo-50 text-indigo-600 font-bold rounded-2xl active:scale-95 transition-transform">編輯檔案</button>
-                        <button onClick={closePersonaModal} className="flex-1 py-3 bg-slate-100 text-slate-500 font-bold rounded-2xl active:scale-95 transition-transform">关闭</button>
+                        <button onClick={closePersonaModal} className="flex-1 py-3 bg-slate-100 text-slate-500 font-bold rounded-2xl active:scale-95 transition-transform">關閉</button>
                     </>)
                 }>
                     <div className="max-h-[60vh] overflow-y-auto space-y-4 p-1">

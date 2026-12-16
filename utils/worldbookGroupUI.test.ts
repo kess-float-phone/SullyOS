@@ -128,9 +128,9 @@ describe('WorldbookApp 分组与全开全关交互', () => {
         expect(osMock.addWorldbook).not.toHaveBeenCalled();
         expect(trackEventMock).toHaveBeenCalledWith('世界书文档导入', { 格式: format, 结果: '放弃' });
         await importFile(file);
-        await setInputValue(host.querySelector<HTMLInputElement>('input[placeholder*="魔法体系"]')!, '自己的标题');
-        await setInputValue(host.querySelector<HTMLInputElement>('input[placeholder*="赛博世界观"]')!, '自己的书');
-        await clickButton('保存');
+        await setInputValue(host.querySelector<HTMLInputElement>('input[placeholder*="魔法體系"]')!, '自己的标题');
+        await setInputValue(host.querySelector<HTMLInputElement>('input[placeholder*="賽博龐克世界觀"]')!, '自己的书');
+        await clickButton('儲存');
         expect(osMock.addWorldbook).toHaveBeenCalledTimes(1);
         const saved = state.worldbooks.at(-1)!;
         expect(saved).toMatchObject({ title: '自己的标题', category: '自己的书', content, key: [] });
@@ -157,12 +157,12 @@ describe('WorldbookApp 分组与全开全关交互', () => {
     it('写入失败保留手填标题和正文，重试成功才记为已导入', async () => {
         await renderApp();
         await importFile(new NodeFile(['保留这段正文'], 'draft.txt'));
-        await setInputValue(host.querySelector<HTMLInputElement>('input[placeholder*="魔法体系"]')!, '重试标题');
+        await setInputValue(host.querySelector<HTMLInputElement>('input[placeholder*="魔法體系"]')!, '重试标题');
         osMock.addWorldbook.mockImplementationOnce(() => { throw new Error('写入失败'); });
-        await clickButton('保存');
+        await clickButton('儲存');
         expect(host.querySelector('textarea')?.value).toBe('保留这段正文');
         expect(trackEventMock).not.toHaveBeenCalledWith('导入世界书文件');
-        await clickButton('保存');
+        await clickButton('儲存');
         expect(state.worldbooks.at(-1)).toMatchObject({ title: '重试标题', content: '保留这段正文' });
         expect(trackEventMock).toHaveBeenCalledWith('导入世界书文件');
     });
@@ -172,14 +172,14 @@ describe('WorldbookApp 分组与全开全关交互', () => {
 
         // 1) 未建分组时不显示「未分组」外层壳，但每本世界书已有整书开关
         expect(document.querySelector('[data-worldbook-outer-group]')).toBeNull();
-        expect(document.querySelector('[role="switch"][aria-label="启用世界书 世界书A"]')?.getAttribute('aria-checked')).toBe('true');
+        expect(document.querySelector('[role="switch"][aria-label="啟用世界書 世界书A"]')?.getAttribute('aria-checked')).toBe('true');
 
         // 2) 点击顶部「分组」按钮，把 世界书A 与 世界书B 归入「AB组」
-        const openGroupBtn = Array.from(document.querySelectorAll('button')).find(btn => btn.textContent?.trim() === '分组');
+        const openGroupBtn = Array.from(document.querySelectorAll('button')).find(btn => btn.textContent?.trim() === '分組');
         expect(openGroupBtn).toBeTruthy();
         await act(async () => { openGroupBtn!.click(); });
 
-        const groupNameInput = document.querySelector('input[aria-label="外层分组名称"]') as HTMLInputElement;
+        const groupNameInput = document.querySelector('input[aria-label="外層分組名稱"]') as HTMLInputElement;
         expect(groupNameInput).toBeTruthy();
         await setInputValue(groupNameInput, 'AB组');
 
@@ -191,7 +191,7 @@ describe('WorldbookApp 分组与全开全关交互', () => {
         await checkBook('世界书A');
         await checkBook('世界书B');
 
-        const saveGroupBtn = Array.from(document.querySelectorAll('button')).find(btn => btn.textContent?.trim() === '保存分组');
+        const saveGroupBtn = Array.from(document.querySelectorAll('button')).find(btn => btn.textContent?.trim() === '儲存分組');
         expect(saveGroupBtn).toBeTruthy();
         await act(async () => { saveGroupBtn!.click(); });
         await renderApp();
@@ -202,7 +202,7 @@ describe('WorldbookApp 分组与全开全关交互', () => {
         expect(JSON.stringify(trackEventMock.mock.calls)).not.toContain('AB组');
 
         // 3) 点击「AB组」总开关：同时关闭 世界书A 和 世界书B，但不改动 a2 词条自身的 disable
-        const abSwitch = document.querySelector('[role="switch"][aria-label="启用分组 AB组"]') as HTMLElement;
+        const abSwitch = document.querySelector('[role="switch"][aria-label="啟用分組 AB组"]') as HTMLElement;
         expect(abSwitch?.getAttribute('aria-checked')).toBe('true');
         await act(async () => { abSwitch.click(); });
         await renderApp();
@@ -211,11 +211,11 @@ describe('WorldbookApp 分组与全开全关交互', () => {
         expect(state.worldbooks.find(wb => wb.id === 'a1')?.disable).toBe(false);
         expect(state.worldbooks.find(wb => wb.id === 'a2')?.disable).toBe(true);
         expect(state.worldbooks.find(wb => wb.id === 'c1')?.bookDisabled).toBeUndefined();
-        expect(document.querySelector('[role="switch"][aria-label="启用分组 AB组"]')?.getAttribute('aria-checked')).toBe('false');
+        expect(document.querySelector('[role="switch"][aria-label="啟用分組 AB组"]')?.getAttribute('aria-checked')).toBe('false');
 
         // 再点「AB组」总开关：同时重新开启 世界书A 和 世界书B，作者分割线 a2 仍然停用
         await act(async () => {
-            (document.querySelector('[role="switch"][aria-label="启用分组 AB组"]') as HTMLElement).click();
+            (document.querySelector('[role="switch"][aria-label="啟用分組 AB组"]') as HTMLElement).click();
         });
         await renderApp();
         expect(state.worldbooks.filter(wb => wb.group === 'AB组').every(wb => wb.bookDisabled === false)).toBe(true);
@@ -223,12 +223,12 @@ describe('WorldbookApp 分组与全开全关交互', () => {
 
         // 4) 组内单独关闭「世界书B」：世界书A 保持开启，AB组总开关仍为开启（再点会整组全关）
         await act(async () => {
-            (document.querySelector('[role="switch"][aria-label="启用世界书 世界书B"]') as HTMLElement).click();
+            (document.querySelector('[role="switch"][aria-label="啟用世界書 世界书B"]') as HTMLElement).click();
         });
         await renderApp();
         expect(state.worldbooks.find(wb => wb.id === 'a1')?.bookDisabled).toBe(false);
         expect(state.worldbooks.find(wb => wb.id === 'b1')?.bookDisabled).toBe(true);
-        expect(document.querySelector('[role="switch"][aria-label="启用分组 AB组"]')?.getAttribute('aria-checked')).toBe('true');
+        expect(document.querySelector('[role="switch"][aria-label="啟用分組 AB组"]')?.getAttribute('aria-checked')).toBe('true');
 
         // 5) 解散「AB组」：取消确认时不改动、不埋点；确认后退回未分组且不删除任何世界书
         trackEventMock.mockClear();
@@ -243,7 +243,7 @@ describe('WorldbookApp 分组与全开全关交互', () => {
         expect(trackEventMock).not.toHaveBeenCalled();
 
         await act(async () => { dissolveBtn.click(); });
-        const confirmBtn = Array.from(document.querySelectorAll('button')).find(btn => btn.textContent?.trim() === '确认解散');
+        const confirmBtn = Array.from(document.querySelectorAll('button')).find(btn => btn.textContent?.trim() === '確定解散');
         expect(confirmBtn).toBeTruthy();
         await act(async () => { confirmBtn!.click(); });
         await renderApp();

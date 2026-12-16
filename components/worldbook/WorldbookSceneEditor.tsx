@@ -25,8 +25,8 @@ const pillClass = 'px-2 py-1 rounded-full text-[11px] font-bold border active:sc
 
 const OnOffButtons: React.FC<{ onAll: () => void; onNone: () => void; scope: string }> = ({ onAll, onNone, scope }) => (
     <div className="flex shrink-0 gap-1">
-        <button type="button" aria-label={`${scope}全选开`} onClick={onAll} className={`${pillClass} bg-primary-light text-primary border-primary/20`}>全選開</button>
-        <button type="button" aria-label={`${scope}全选关`} onClick={onNone} className={`${pillClass} bg-white text-slate-500 border-slate-200`}>全選關</button>
+        <button type="button" aria-label={`${scope}全選開`} onClick={onAll} className={`${pillClass} bg-primary-light text-primary border-primary/20`}>全選開</button>
+        <button type="button" aria-label={`${scope}全選關`} onClick={onNone} className={`${pillClass} bg-white text-slate-500 border-slate-200`}>全選關</button>
     </div>
 );
 

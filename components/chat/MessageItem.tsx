@@ -1468,7 +1468,7 @@ const MessageItem = React.memo(({
         return (
             <>
                 <Wrap type={opensProfile ? 'button' : undefined}
-                    aria-label={opensProfile ? `查看${charName}的角色名片` : undefined}
+                    aria-label={opensProfile ? `檢視${charName}的角色名片` : undefined}
                     onClick={opensProfile ? (event: React.MouseEvent) => { event.stopPropagation(); onOpenCharacterProfile?.(); } : undefined}
                     className={`${visible ? 'sully-chat-avatar-wrap' : ''} ${hasCaption ? 'block' : ''} relative ${avatarSizeClass} z-0 ${turnAvatar ? 'sully-chat-turn-avatar' : 'sully-chat-message-avatar'}`}>
                     {visible && (
@@ -1595,7 +1595,7 @@ const MessageItem = React.memo(({
                                 <div className="px-4 py-2 flex items-center justify-between" style={{ borderTop: '1px dashed rgba(200,160,100,0.25)', background: 'linear-gradient(135deg, rgba(245,210,150,0.12), rgba(240,195,130,0.06))' }}>
                                     <span className="text-[9px]" style={{ color: '#b89060' }}>
                                         {(scoreData.userStickerCount || 0) + (scoreData.charStickerCount || 0) > 0
-                                            ? `贴了 ${(scoreData.userStickerCount || 0) + (scoreData.charStickerCount || 0)} 张贴纸`
+                                            ? `貼了 ${(scoreData.userStickerCount || 0) + (scoreData.charStickerCount || 0)} 張貼紙`
                                             : '今天的紙面很乾淨'}
                                     </span>
                                     <span className="text-[9px] font-bold" style={{ color: '#a07840' }}>交換日記 ✿</span>
@@ -2512,7 +2512,7 @@ const MessageItem = React.memo(({
                 </div>
                 <div className="px-4 py-2 border-t border-violet-100 text-[9px] text-violet-400 flex justify-between">
                     <span>{box.groupName || '群聊'} · 共同經歷</span>
-                    <span>{box.messageCount ? `${box.messageCount} 条原文` : ''}</span>
+                    <span>{box.messageCount ? `${box.messageCount} 條原文` : ''}</span>
                 </div>
             </div>
         );
@@ -2840,7 +2840,7 @@ const MessageItem = React.memo(({
                     </div>
                     {/* 页脚 */}
                     <div className="px-3.5 py-2 border-t border-white/10 flex items-center justify-between">
-                        <span className="text-[9px] text-purple-300/70 italic truncate">{partyNames.length ? `与 ${partyNames.join('、')} 同行` : '我們的冒險'}</span>
+                        <span className="text-[9px] text-purple-300/70 italic truncate">{partyNames.length ? `與 ${partyNames.join('、')} 同行` : '我們的冒險'}</span>
                         <span className="text-[9px] text-pink-200/80 font-bold tracking-wide shrink-0 ml-2">＋共同回憶</span>
                     </div>
                 </div>
@@ -2884,7 +2884,7 @@ const MessageItem = React.memo(({
                     </div>
                     {/* 页脚 */}
                     <div className="px-3.5 py-2 border-t border-amber-900/10 flex items-center justify-between">
-                        <span className="text-[9px] text-amber-700/60 italic truncate">{isCoauthor ? (coauthors.length ? `与 ${coauthors.join('、')} 合著` : '我們合寫的手稿') : '遞到你手裡的手稿'}</span>
+                        <span className="text-[9px] text-amber-700/60 italic truncate">{isCoauthor ? (coauthors.length ? `與 ${coauthors.join('、')} 合著` : '我們合寫的手稿') : '遞到你手裡的手稿'}</span>
                         <span className="text-[9px] text-amber-700/90 font-bold tracking-wide shrink-0 ml-2">＋共同回憶</span>
                     </div>
                 </div>
@@ -3259,7 +3259,7 @@ const MessageItem = React.memo(({
                 onClick={openFile}
                 disabled={openingCollaborationFile && !selectionMode}
                 className="sully-chat-card-face sully-collaboration-file group w-[min(276px,72vw)] overflow-hidden rounded-[18px] border border-slate-200/90 bg-white text-left shadow-[0_8px_24px_rgba(15,23,42,0.08)] transition-[transform,box-shadow,opacity] duration-150 active:scale-[0.985] disabled:opacity-70"
-                aria-label={`打开文件 ${fileName}`}
+                aria-label={`開啟檔案 ${fileName}`}
             >
                 <span className="flex min-w-0 items-center gap-3.5 px-3.5 py-3.5">
                     <span className={`sully-collaboration-file-icon relative grid h-12 w-11 shrink-0 place-items-center rounded-[13px] border ${accentClass}`}>

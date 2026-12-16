@@ -293,7 +293,7 @@ export function SullyHelpDesk({ knowledge }: { knowledge: ReturnType<typeof buil
                             {os.characters.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
                         </select>}
                     </div>
-                    <p>{char ? `查看共用设置和「${char.name}」的角色设置，如记忆宫殿。`
+                    <p>{char ? `檢視共用設定和「${char.name}」的角色设置，如记忆宫殿。`
                         : charId ? '原角色已不在目前空間，本次只能檢視共用設定。'
                         : '只檢視所有角色共用的設定，如主 API、自動回覆。'}</p>
                 </div>}

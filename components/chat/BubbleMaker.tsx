@@ -1084,7 +1084,7 @@ const ThemeMaker: React.FC<ThemeMakerProps> = ({embedded=false,initialTheme,onCl
             <div 
                 className={`relative w-full flex items-end transition-all duration-300 cursor-pointer opacity-100 scale-100 ${isUser ? 'justify-end' : 'justify-start'}`}
                 onClick={() => panel === 'A' && requestTabSwitch(role)}
-                title={panel === 'A' ? `点击编辑${isUser ? '用户' : '角色'}气泡` : '上次儲存版本'}
+                title={panel === 'A' ? `點選編輯${isUser ? '用户' : '角色'}氣泡` : '上次儲存版本'}
             >
                 {/* Avatar + decoration: align with MessageItem layering */}
                 <div className={`absolute bottom-0 ${isUser ? 'right-0' : 'left-0'} w-9 h-9 z-10`}>
@@ -1489,7 +1489,7 @@ const ThemeMaker: React.FC<ThemeMakerProps> = ({embedded=false,initialTheme,onCl
                                         className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-600 hover:bg-slate-50"
                                     >
                                         <MagnifyingGlass size={12} aria-hidden="true" />
-                                        <span>搜索</span>
+                                        <span>搜尋</span>
                                     </button>
                                     <button
                                         type="button"

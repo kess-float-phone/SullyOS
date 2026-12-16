@@ -106,13 +106,13 @@ export function SARModuleMonitor() {
             {expanded && <div className="sar-module-monitor-body">
                 <ul>{entries.map(entry => <li key={entry.runtime.runId} data-sar-target={entry.runtime.target}>
                     <div className="sar-module-monitor-person"><strong>{entry.name}</strong>
-                        <span>{entry.runtime.phase === 'active' ? `剩 ${entry.runtime.remainingTurns} 轮` : '已解除'}</span></div>
+                        <span>{entry.runtime.phase === 'active' ? `剩 ${entry.runtime.remainingTurns} 輪` : '已解除'}</span></div>
                     <div className="sar-module-monitor-source">裝載者：{entry.runtime.source === 'user'
                         ? (userProfile.name || '我')
                         : (characters.find(char => char.id === entry.runtime.sourceCharacterId)?.name || entry.runtime.sourceCharacterName || '角色')}</div>
                     <div className="sar-module-monitor-detail"><span>{entry.runtime.moduleTitle}</span>
                         {entry.runtime.phase === 'active'
-                            ? <button type="button" onClick={() => end(entry)} aria-label={`提前结束${entry.name}的模块`}>提前结束</button>
+                            ? <button type="button" onClick={() => end(entry)} aria-label={`提前結束${entry.name}的模組`}>提前结束</button>
                             : <small>解除提醒剩 {entry.runtime.afterglowTurns} 輪</small>}</div>
                 </li>)}</ul>
                 <p>成功回覆一次算一輪。提前結束後，下次回覆就會收到解除提示；正在生成的這一條可能仍受影響。</p>

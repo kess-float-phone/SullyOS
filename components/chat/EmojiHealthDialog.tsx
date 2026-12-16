@@ -51,13 +51,13 @@ export default function EmojiHealthDialog({ emojis, onClose, onRemove, onRefresh
     const footer = <>
         <button className={secondary} disabled={removing} onClick={confirming ? () => setConfirming(false) : close}>{confirming ? '返回' : report ? '完成' : '停止排查'}</button>
         {problemCount > 0 && <button className="flex-1 rounded-2xl bg-red-50 py-3 text-sm font-semibold text-red-600 disabled:opacity-50" disabled={removing}
-            onClick={confirming ? remove : () => setConfirming(true)}>{removing ? '正在複查並清除…' : confirming ? `确认清除 ${problemCount} 张` : `一键清理（${problemCount} 张）`}</button>}
+            onClick={confirming ? remove : () => setConfirming(true)}>{removing ? '正在複查並清除…' : confirming ? `確認清除 ${problemCount} 張` : `一鍵清理（${problemCount} 張）`}</button>}
     </>;
     return createPortal(<Modal isOpen title="重新整理與排查表情包" onClose={close} footer={footer}>
         <div className="space-y-3 text-sm leading-relaxed text-slate-600">
             <p>檢查目前使用者的全部分類，含其他角色的專屬分類。</p>
             {!report ? <div role="status">正在檢查 {progress} / {emojis.length} 張…</div> : <>
-                <p role="status">{message || `可用 ${report.usable.length} 张 · 可清理 ${problemCount} 张 · 待重试 ${report.unknown.length} 张`}</p>
+                <p role="status">{message || `可用 ${report.usable.length} 張 · 可清理 ${problemCount} 張 · 待重試 ${report.unknown.length} 張`}</p>
                 {!!report.missing.length && <details open>
                     <summary className="font-medium text-slate-800">確認失效（{report.missing.length}）</summary>
                     <p className="mt-1 break-words">{report.missing.map(e => e.name).join('、')}</p>

@@ -93,7 +93,7 @@ const FakeLlmDebugSection: React.FC = () => {
             </div>
             {ownApi.length > 0 && (
                 <div className="mt-2 text-[11px] leading-relaxed text-amber-200/70">
-                    這些角色用獨立 API，不走假模型：{ownApi.slice(0, 3).map(c => c.name).join('、')}{ownApi.length > 3 ? ` 等 ${ownApi.length} 个` : ''}
+                    這些角色用獨立 API，不走假模型：{ownApi.slice(0, 3).map(c => c.name).join('、')}{ownApi.length > 3 ? ` 等 ${ownApi.length} 個` : ''}
                 </div>
             )}
             {error && <div className="mt-2 text-[11px] leading-relaxed text-red-300/80">{error}</div>}

@@ -1843,7 +1843,7 @@ const Live2DAvatarCanvas: React.FC<Live2DAvatarCanvasProps> = ({
         onPointerDown={handleTouchRegionPointerDown} onPointerMove={handleTouchRegionPointerMove}
         onPointerUp={event => finishTouchRegion(event, true)} onPointerCancel={event => finishTouchRegion(event, false)}
         data-testid="live2d-touch-region-editor" data-placement-editor
-        aria-label={`正在圈选${LIVE2D_TOUCH_ZONE_LABELS[touchRegionEditingZone]}触摸区域`} /> :
+        aria-label={`正在圈選${LIVE2D_TOUCH_ZONE_LABELS[touchRegionEditingZone]}觸控區域`} /> :
         onTouchProbe && <div className="absolute inset-0 z-10 touch-none cursor-crosshair" data-placement-editor
           data-testid="live2d-touch-probe" aria-label="試點模型部位"
           onPointerDown={event => {

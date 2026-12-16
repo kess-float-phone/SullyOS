@@ -2344,7 +2344,7 @@ ${!shouldGenerateTodo ? `(系统: 今日待办已存在，无需生成，请忽�
                                     {/* Import Room Template Button（导出的另一半：读 .room.json 样板房） */}
                                     <button onClick={() => importRoomInputRef.current?.click()} className="flex flex-col items-center gap-1 shrink-0"><div className="w-12 h-12 bg-slate-100 rounded-xl flex items-center justify-center text-slate-600 border border-slate-200"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-6 h-6"><path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3" /></svg></div><span className="text-[10px] font-bold text-slate-500">匯入小屋</span></button>
                                     {/* Settings Button */}
-                                    <button onClick={() => setShowSettingsModal(true)} className="flex flex-col items-center gap-1 shrink-0"><div className="w-12 h-12 bg-slate-100 rounded-xl flex items-center justify-center text-slate-600 border border-slate-200"><GearSix size={24} /></div><span className="text-[10px] font-bold text-slate-500">设置</span></button>
+                                    <button onClick={() => setShowSettingsModal(true)} className="flex flex-col items-center gap-1 shrink-0"><div className="w-12 h-12 bg-slate-100 rounded-xl flex items-center justify-center text-slate-600 border border-slate-200"><GearSix size={24} /></div><span className="text-[10px] font-bold text-slate-500">設定</span></button>
                                     {/* Developer Export Button */}
                                     <button onClick={() => { setShowDevModal(true); trackEvent('打开小小窝开发者工具'); }} className="flex flex-col items-center gap-1 shrink-0"><div className="w-12 h-12 bg-slate-100 rounded-xl flex items-center justify-center text-slate-600 border border-slate-200 font-mono font-bold">{'{}'}</div><span className="text-[10px] font-bold text-slate-500">Dev</span></button>
                                     
@@ -2434,7 +2434,7 @@ ${!shouldGenerateTodo ? `(系统: 今日待办已存在，无需生成，请忽�
                             <TokenImg value={editImage} className="w-14 h-14 object-contain rounded-lg bg-slate-100 border shrink-0" />
                             <div className="flex-1 space-y-2">
                                 <div>
-                                    <label className="text-[10px] font-bold text-slate-400 block mb-1">名称</label>
+                                    <label className="text-[10px] font-bold text-slate-400 block mb-1">名稱</label>
                                     <input value={editName} onChange={e => setEditName(e.target.value)} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm font-bold focus:outline-blue-500" />
                                 </div>
                                 <div>
@@ -2628,7 +2628,7 @@ ${!shouldGenerateTodo ? `(系统: 今日待办已存在，无需生成，请忽�
                 isOpen={showDevModal} 
                 title="開發者工具 (Dev Tools)"
                 onClose={() => setShowDevModal(false)} 
-                footer={<button onClick={() => setShowDevModal(false)} className="w-full py-3 bg-slate-100 text-slate-600 font-bold rounded-2xl">关闭</button>}
+                footer={<button onClick={() => setShowDevModal(false)} className="w-full py-3 bg-slate-100 text-slate-600 font-bold rounded-2xl">關閉</button>}
             >
                 <div className="space-y-4">
                     <div>

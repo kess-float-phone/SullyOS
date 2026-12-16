@@ -2610,7 +2610,7 @@ const SongwritingApp: React.FC = () => {
                                                 background: `${MusicC.glow}15`,
                                                 border: `1px solid ${MusicC.glow}30`,
                                             }}
-                                            title={cooldownSecsLeft > 0 ? `冷却中 ${cooldownSecsLeft}s` : '換個版本'}
+                                            title={cooldownSecsLeft > 0 ? `冷卻中 ${cooldownSecsLeft}s` : '換個版本'}
                                         >
                                             ↻ 重錄{cooldownSecsLeft > 0 ? ` ${cooldownSecsLeft}s` : ''}
                                         </button>
@@ -3009,7 +3009,7 @@ const SongwritingApp: React.FC = () => {
                                 )}
                                 <span className="relative inline-flex items-center justify-center gap-2">
                                     {cooldownSecsLeft > 0 ? (
-                                        `冷却中 ${cooldownSecsLeft}s`
+                                        `冷卻中 ${cooldownSecsLeft}s`
                                     ) : (
                                         <>
                                             <CrossStar size={11} color="white" delay={0} solid />
@@ -3161,8 +3161,8 @@ const SongwritingApp: React.FC = () => {
                                     <>
                                         <SparkleP size={14} weight="fill" />
                                         {promptGuidance.trim()
-                                            ? `让 AI 结合${collaborator?.name || '角色'}的气质改`
-                                            : `让 AI 凭${collaborator?.name || '角色'}的气质写一段`}
+                                            ? `讓 AI 結合${collaborator?.name || '角色'}的氣質改`
+                                            : `讓 AI 憑${collaborator?.name || '角色'}的氣質寫一段`}
                                     </>
                                 )}
                             </button>
@@ -3553,7 +3553,7 @@ const SongwritingApp: React.FC = () => {
                                                     disabled={generatingSlotIndex !== null}
                                                     className="w-9 h-9 rounded-full flex items-center justify-center active:scale-90 transition-all disabled:opacity-45"
                                                     style={{ color: paper.ink, border: `1px solid ${paper.rule}`, background: 'rgba(255,255,255,.24)' }}
-                                                    title={line ? `让 ${collaborator?.name || 'C'} 重写第 ${slot.index + 1} 句` : `让 ${collaborator?.name || 'C'} 生成第 ${slot.index + 1} 句`}
+                                                    title={line ? `讓 ${collaborator?.name || 'C'} 重寫第 ${slot.index + 1} 句` : `讓 ${collaborator?.name || 'C'} 生成第 ${slot.index + 1} 句`}
                                                     aria-label={line ? '重新整理這一句' : '生成這一句'}
                                                 >
                                                     {isGenerating
@@ -3613,7 +3613,7 @@ const SongwritingApp: React.FC = () => {
                                                 <div className="flex items-center gap-2 mt-1.5 px-1">
                                                     {!isUserMessage && details.length > 0 && (
                                                         <button onClick={() => toggleFeedback(group.id)} className="text-[9px]" style={{ color: paper.muted }}>
-                                                            {expanded ? '收起' : `展开 ${details.length} 条细节`}
+                                                            {expanded ? '收起' : `展開 ${details.length} 條細節`}
                                                         </button>
                                                     )}
                                                     <button onClick={() => void handleDeleteFeedback(group.id)} className="text-[9px] opacity-60 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity" style={{ color: paper.muted }}>刪除</button>

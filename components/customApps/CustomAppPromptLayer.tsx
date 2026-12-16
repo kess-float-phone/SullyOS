@@ -61,11 +61,11 @@ const CustomAppPromptLayer: React.FC<{ appId: string; unreviewed: boolean }> = (
       <>
         <p className="text-base font-bold text-slate-800">想要一個角色</p>
         <p className="mt-1 text-xs text-slate-500">
-          選中的角色的名字、頭像和設定{prompt.bundle.length > 0 && `，连同${prompt.bundle.map((item) => BUNDLE_TEXT[item]).join('和')}，`}會交給它
+          選中的角色的名字、頭像和設定{prompt.bundle.length > 0 && `，連同${prompt.bundle.map((item) => BUNDLE_TEXT[item]).join('和')}，`}會交給它
         </p>
         <div className="mt-3 max-h-[45vh] overflow-y-auto -mx-1 space-y-1">
           {characters.length === 0
-            ? <p className="py-6 text-center text-sm text-slate-400">还没有角色</p>
+            ? <p className="py-6 text-center text-sm text-slate-400">還沒有角色</p>
             : characters.map((character) => (
               <button
                 key={character.id}
@@ -100,7 +100,7 @@ const CustomAppPromptLayer: React.FC<{ appId: string; unreviewed: boolean }> = (
     actions = (
       <>
         <button onClick={() => answer(false)} className={secondary}>停下</button>
-        <button onClick={() => answer(true)} className={primary}>继续</button>
+        <button onClick={() => answer(true)} className={primary}>繼續</button>
       </>
     );
   }

@@ -11,7 +11,7 @@ export default function FriendFeedUserAccounts({value,onChange,disabled}:{value:
         <label className="ff-setting-field">主號網上人設 / 公開簡介<textarea aria-label="我的主号公开简介" value={value.userBio||''} maxLength={1000} rows={3} disabled={disabled} placeholder="例如：记录两个人生活的情侣博主。只填写希望网友知道的内容。" onChange={e=>onChange({...value,userBio:e.target.value})}/></label>
         {accounts.map((account,index)=><fieldset className="ff-account-editor" key={account.id} disabled={disabled}>
             <legend>我的小號 {index+1}</legend>
-            <label className="ff-setting-field">帳號名<input aria-label={`我的小号 ${index+1} 账号名`} value={account.name} required maxLength={40} onChange={e=>onChange({...value,userAccounts:accounts.map(a=>a.id===account.id?{...a,name:e.target.value}:a)})}/></label>
+            <label className="ff-setting-field">帳號名<input aria-label={`我的小號 ${index+1} 帳號名`} value={account.name} required maxLength={40} onChange={e=>onChange({...value,userAccounts:accounts.map(a=>a.id===account.id?{...a,name:e.target.value}:a)})}/></label>
             <label className="ff-setting-field">網上人設 / 公開簡介<textarea aria-label={`我的小号 ${index+1} 公开简介`} value={account.bio||''} maxLength={1000} rows={3} placeholder="这个账号公开经营什么内容、呈现什么形象？不要填写想对网友保密的身份。" onChange={e=>onChange({...value,userAccounts:accounts.map(a=>a.id===account.id?{...a,bio:e.target.value}:a)})}/></label>
             <label className="ff-setting-field">話題標籤<input value={account.tags.join('，')} maxLength={240} placeholder="攝影，咖啡，日常" onChange={e=>onChange({...value,userAccounts:accounts.map(a=>a.id===account.id?{...a,tags:e.target.value.split(/[,，、]/).slice(0,8)}:a)})}/></label>
             {confirmingRemoveId===account.id?(

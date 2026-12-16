@@ -45,7 +45,7 @@ export default function FriendFeedRelations({feed,characters,groups=[],user,onPr
             </label>}/>
         </section>}
         <div className="ff-relation-list" aria-label={preview?'角色可見帳號':'帳號關係列表'}>
-            {source&&<h3>{preview?`${ownerName(owner)} 能看到的账号`:`「${name(source)}」的关注`}</h3>}
+            {source&&<h3>{preview?`${ownerName(owner)} 能看到的帳號`:`「${name(source)}」的關注`}</h3>}
             {source&&<FriendFeedGroupedList key={`${owner}:${preview}`} stateKey={`relations:${owner}:${preview}`} items={targetRows} groups={[{id:'__bibi_user__',name:'我',order:-1},...groups]}
                 label="關係帳號" searchLabel="搜索账号" showGroups={!preview} disabled={busy} renderItem={a=>{
                 const following=graph?.follows[source.id]?.includes(a.id)===true,back=graph?.follows[a.id]?.includes(source.id)===true,known=knowsFriendAccount(feed,owner,a);
@@ -56,8 +56,8 @@ export default function FriendFeedRelations({feed,characters,groups=[],user,onPr
                     </div>
                     <div className="ff-relation-edges">
                         {preview?<><span>{following?'已關注':'未關注'}{following&&back?' · 互關':''}</span><span>{known?'認得身份':'只認網名'}</span></>:<>
-                            <label><input type="checkbox" role="switch" aria-label={`关注 ${name(a)}`} checked={following} disabled={busy} onChange={e=>void change({kind:'follow',sourceId:source.id,targetId:a.id,value:e.target.checked})}/>{following&&back?'互相關注':'關注這個號'}</label>
-                            {owner!=='user'&&<label><input type="checkbox" role="switch" aria-label={`知道 ${name(a)} 是谁`} checked={known} disabled={busy} onChange={e=>void change({kind:'known',viewerId:owner,targetId:a.id,value:e.target.checked})}/>知道是 {ownerName(a.ownerId)}</label>}
+                            <label><input type="checkbox" role="switch" aria-label={`關注 ${name(a)}`} checked={following} disabled={busy} onChange={e=>void change({kind:'follow',sourceId:source.id,targetId:a.id,value:e.target.checked})}/>{following&&back?'互相關注':'關注這個號'}</label>
+                            {owner!=='user'&&<label><input type="checkbox" role="switch" aria-label={`知道 ${name(a)} 是誰`} checked={known} disabled={busy} onChange={e=>void change({kind:'known',viewerId:owner,targetId:a.id,value:e.target.checked})}/>知道是 {ownerName(a.ownerId)}</label>}
                         </>}
                     </div>
                 </article>;

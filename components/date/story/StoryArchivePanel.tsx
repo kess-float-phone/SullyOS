@@ -118,17 +118,17 @@ export default function StoryArchivePanel({entry,masks,onBack,onUpdated}:{entry:
      const canUnpack=latestUnpackable?.archive.id===box.id;
      const blockedByVector=isLastSummary&&!canUnpack&&entry.archives[entry.archives.length-1]?.strategy==='vector';
      return <section key={box.id} className='py-4 space-y-3'>
-      <label className='flex gap-3 items-start cursor-pointer'><input type='checkbox' aria-label={`选择事件盒 ${index+1}`} checked={checked} disabled={busy} onChange={()=>toggle(box.id)} className='mt-1 accent-violet-600'/><span><strong className='text-sm'>事件盒 {index+1}</strong><span className='block mt-1 text-[11px] text-slate-500'>{box.messageCount} 條原文{receipt?` · 已转化给 ${char?.name} · ${receipt.date} · ${receipt.memoryIds.length} 条记忆${receipt.skipped?`，去重跳过 ${receipt.skipped} 条`:''}`:''}</span></span></label>
+      <label className='flex gap-3 items-start cursor-pointer'><input type='checkbox' aria-label={`選擇事件盒 ${index+1}`} checked={checked} disabled={busy} onChange={()=>toggle(box.id)} className='mt-1 accent-violet-600'/><span><strong className='text-sm'>事件盒 {index+1}</strong><span className='block mt-1 text-[11px] text-slate-500'>{box.messageCount} 條原文{receipt?` · 已轉化給 ${char?.name} · ${receipt.date} · ${receipt.memoryIds.length} 條記憶${receipt.skipped?`，去重跳过 ${receipt.skipped} 条`:''}`:''}</span></span></label>
       <details className='ml-6'><summary className='cursor-pointer text-xs text-violet-700 py-2'>檢視摘要</summary><p className='whitespace-pre-wrap text-sm leading-7'>{box.summary||'暫無摘要，可從原文重新總結。'}</p></details>
       <div className='ml-6'>
        <div className='flex flex-wrap items-center gap-2'>
-        <button disabled={busy} onClick={()=>void regenerate(box.id)} aria-label={`重新总结事件盒 ${index+1}`} className='min-h-[44px] px-3 rounded-xl border border-violet-200 text-violet-700 inline-flex items-center gap-2 text-xs disabled:opacity-30'>{regeneratingId===box.id?<SpinnerGap size={15} className='animate-spin'/>:<ArrowClockwise size={15}/>} {regeneratingId===box.id?'正在重新總結…':'重新總結'}</button>
-        {canUnpack&&<button disabled={busy} onClick={()=>void unpack(box.id)} aria-label={`拆开事件盒 ${index+1}`} className='min-h-[44px] px-3 rounded-xl border border-slate-300 bg-white text-slate-700 inline-flex items-center gap-2 text-xs disabled:opacity-30'>{unpackingId===box.id?<SpinnerGap size={15} className='animate-spin'/>:<Archive size={15}/>} {unpackingId===box.id?'正在拆開…':'拆開事件盒'}</button>}
+        <button disabled={busy} onClick={()=>void regenerate(box.id)} aria-label={`重新總結事件盒 ${index+1}`} className='min-h-[44px] px-3 rounded-xl border border-violet-200 text-violet-700 inline-flex items-center gap-2 text-xs disabled:opacity-30'>{regeneratingId===box.id?<SpinnerGap size={15} className='animate-spin'/>:<ArrowClockwise size={15}/>} {regeneratingId===box.id?'正在重新總結…':'重新總結'}</button>
+        {canUnpack&&<button disabled={busy} onClick={()=>void unpack(box.id)} aria-label={`拆開事件盒 ${index+1}`} className='min-h-[44px] px-3 rounded-xl border border-slate-300 bg-white text-slate-700 inline-flex items-center gap-2 text-xs disabled:opacity-30'>{unpackingId===box.id?<SpinnerGap size={15} className='animate-spin'/>:<Archive size={15}/>} {unpackingId===box.id?'正在拆開…':'拆開事件盒'}</button>}
        </div>
        {blockedByVector&&<p className='mt-2 text-[11px] leading-5 text-slate-500'>後面還有一批獨立向量歸檔，拆開會讓時間線中間空一段，目前無法拆開。</p>}
        {!!Object.keys(box.memoryConversions||{}).length&&<p className='mt-2 text-[11px] leading-5 text-slate-500'>只更新本劇情的摘要；已轉為角色記憶的內容需到神經連結或記憶宮殿單獨修改。</p>}
       </div>
-      {checked&&!receipt&&<label className='block ml-6 text-xs text-slate-600'>記憶日期<input type='date' aria-label={`事件盒 ${index+1} 记忆日期`} required disabled={busy} value={dates[box.id]??''} onChange={e=>setDates(current=>({...current,[box.id]:e.target.value}))} className='block mt-2 p-3 max-w-full rounded-xl border border-slate-200 bg-white'/></label>}
+      {checked&&!receipt&&<label className='block ml-6 text-xs text-slate-600'>記憶日期<input type='date' aria-label={`事件盒 ${index+1} 記憶日期`} required disabled={busy} value={dates[box.id]??''} onChange={e=>setDates(current=>({...current,[box.id]:e.target.value}))} className='block mt-2 p-3 max-w-full rounded-xl border border-slate-200 bg-white'/></label>}
      </section>;
     })}</div>
    </>}
@@ -137,7 +137,7 @@ export default function StoryArchivePanel({entry,masks,onBack,onUpdated}:{entry:
   </div></main>
   {!!boxes.length&&<footer className='shrink-0 px-5 pt-3 pb-[max(16px,env(safe-area-inset-bottom))] border-t border-slate-200 flex gap-3'>
    <button disabled={busy||!selected.length} onClick={()=>void exportSelected()} className='min-h-[44px] px-4 rounded-xl border border-slate-300 flex items-center gap-2 text-xs disabled:opacity-30'><DownloadSimple size={17}/>匯出選中</button>
-   <button disabled={busy||!char||!chosen.length||chosen.some(box=>!dateValid(dates[box.id]))} onClick={()=>void convert()} className='min-h-[44px] flex-1 px-4 rounded-xl bg-violet-700 text-white text-xs font-semibold disabled:opacity-30'>{busy?(regeneratingId?'正在重新總結…':unpackingId?'正在拆開…':'正在轉化…'):`一键转为记忆${chosen.length?`（${chosen.length} 个）`:''}`}</button>
+   <button disabled={busy||!char||!chosen.length||chosen.some(box=>!dateValid(dates[box.id]))} onClick={()=>void convert()} className='min-h-[44px] flex-1 px-4 rounded-xl bg-violet-700 text-white text-xs font-semibold disabled:opacity-30'>{busy?(regeneratingId?'正在重新總結…':unpackingId?'正在拆開…':'正在轉化…'):`一鍵轉為記憶${chosen.length?`（${chosen.length} 个）`:''}`}</button>
   </footer>}
   {confirmDialog}
  </div>;

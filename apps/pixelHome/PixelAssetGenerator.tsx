@@ -433,7 +433,7 @@ const PixelAssetGenerator: React.FC<Props> = ({ onGenerated }) => {
               className={`w-full py-3 rounded-xl text-sm font-bold transition-all active:scale-95 ${
                 saving ? 'bg-slate-700 text-slate-400 cursor-wait' : 'bg-emerald-500 text-white'
               }`}>
-              {saving ? '导入中...' : `确认导入 (${importItems.length})`}
+              {saving ? '导入中...' : `確認匯入 (${importItems.length})`}
             </button>
           </div>
         )}
@@ -560,7 +560,7 @@ const PixelAssetGenerator: React.FC<Props> = ({ onGenerated }) => {
               saving ? 'bg-slate-700 text-slate-400 cursor-wait'
                 : readyCount > 0 ? 'bg-amber-500 text-white' : 'bg-slate-700 text-slate-500'
             }`}>
-            {saving ? '儲存中...' : `确定生成 (${readyCount})`}
+            {saving ? '儲存中...' : `確定生成 (${readyCount})`}
           </button>
         </div>
       )}

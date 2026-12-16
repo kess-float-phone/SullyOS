@@ -3371,7 +3371,7 @@ export const Like520Session: React.FC<SessionProps> = ({ charId, onClose }) => {
                 <div className="text-[#C76182] mb-3">⚠</div>
                 <div className="text-[#5C3A4A] text-sm text-center mb-6">{errorMsg}</div>
                 <button onClick={onClose} className="px-7 py-2.5 rounded-full bg-white text-[#C76182] text-sm font-bold border border-[#FFB6C8] active:scale-95 transition-transform">
-                    关闭
+                    關閉
                 </button>
             </div>
         );

@@ -63,7 +63,7 @@ const LeaveReminderSection: React.FC<{ char: CharacterProfile }> = ({ char }) =>
                 {enabled && (
                     <>
                         <div>
-                            <div className="flex justify-between text-[10px] text-slate-500 mb-2"><span>走開多久後</span><span>{delay} 分钟</span></div>
+                            <div className="flex justify-between text-[10px] text-slate-500 mb-2"><span>走開多久後</span><span>{delay} 分鐘</span></div>
                             <input
                                 type="range" min={DATE_LEAVE_MIN_MINUTES} max={DATE_LEAVE_MAX_MINUTES} step={1} value={delay}
                                 aria-label="走開多久後提醒"

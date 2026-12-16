@@ -142,7 +142,7 @@ export default function ChatHistoryCleanupModal({ character, onClose, onDeleted 
                     <p className='text-slate-500'>起止之間的全部記錄都會選中，搜尋僅用於定位。</p>
                     <div className='flex items-center justify-between gap-2'>
                         <button type='button' disabled={preparing || loading || !hasOlder || !rows.length} onClick={() => setCursor({ beforeId: rows[0].id })} className='rounded-lg border px-3 py-2 disabled:opacity-30'>更早</button>
-                        <span>{loading ? '讀取中…' : `本页 ${rows.length} 条`}</span>
+                        <span>{loading ? '讀取中…' : `本頁 ${rows.length} 條`}</span>
                         <button type='button' disabled={preparing || loading || !hasNewer || !rows.length} onClick={() => setCursor({ afterId: rows.at(-1)!.id })} className='rounded-lg border px-3 py-2 disabled:opacity-30'>更新</button>
                     </div>
                     {!loading && rows.map(message => <div key={message.id} className={`rounded-xl border p-3 space-y-2 ${start && end && message.id >= Math.min(start.id, end.id) && message.id <= Math.max(start.id, end.id) ? 'border-red-200 bg-red-50' : 'border-slate-200'}`}>
@@ -166,7 +166,7 @@ export default function ChatHistoryCleanupModal({ character, onClose, onDeleted 
         </Modal>
 
         <Modal isOpen={phase === 'confirm' || phase === 'deleting'} title='第二次確認：永久刪除' onClose={() => { if (!deleting.current) backToSelection(); }} footer={<>
-            {!deleting.current && cancelButton}<button type='button' disabled={phase === 'deleting' || !reviewed || confirmation !== CHAT_CLEANUP_CONFIRMATION} onClick={() => void remove()} className='flex-1 rounded-2xl bg-red-600 p-3 text-sm font-bold text-white disabled:bg-slate-200 disabled:text-slate-400'>{phase === 'deleting' ? '正在永久刪除…' : `永久删除 ${plan?.ids.length.toLocaleString() || 0} 条`}</button>
+            {!deleting.current && cancelButton}<button type='button' disabled={phase === 'deleting' || !reviewed || confirmation !== CHAT_CLEANUP_CONFIRMATION} onClick={() => void remove()} className='flex-1 rounded-2xl bg-red-600 p-3 text-sm font-bold text-white disabled:bg-slate-200 disabled:text-slate-400'>{phase === 'deleting' ? '正在永久刪除…' : `永久刪除 ${plan?.ids.length.toLocaleString() || 0} 條`}</button>
         </>}>
             <div className='space-y-4'>{summary}<p className='text-sm font-bold text-red-700'>刪除後無法復原。請完整輸入以下文字：</p><p className='select-text rounded-xl bg-slate-100 p-3 text-sm font-bold text-slate-800'>{CHAT_CLEANUP_CONFIRMATION}</p><input aria-label='永久刪除確認文字' autoComplete='off' value={confirmation} disabled={phase === 'deleting'} onChange={event => setConfirmation(event.target.value)} placeholder='在這裡輸入確認文字' className='w-full rounded-xl border border-red-200 p-3 text-sm' /></div>
         </Modal>

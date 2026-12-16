@@ -31,8 +31,8 @@ export default function FriendFeedImagePicker({value,onChange,disabled,onBusy,on
     };
     return <div className="ff-compose-images">
         {!!value.length&&<div className="ff-compose-thumbnails">{value.map((blob,i)=><div key={i}><DraftPhoto blob={blob}/>
-            <button type="button" aria-label={`移除配图 ${i+1}`} disabled={disabled||processing} onClick={()=>onChange(value.filter((_,n)=>n!==i))}><X size={16}/></button></div>)}</div>}
-        <label className="ff-add-photos"><ImageSquare size={22}/>{processing?'正在處理圖片…':`添加图片 · ${value.length}/9`}
+            <button type="button" aria-label={`移除配圖 ${i+1}`} disabled={disabled||processing} onClick={()=>onChange(value.filter((_,n)=>n!==i))}><X size={16}/></button></div>)}</div>}
+        <label className="ff-add-photos"><ImageSquare size={22}/>{processing?'正在處理圖片…':`新增圖片 · ${value.length}/9`}
             <input type="file" aria-label="新增動態配圖" multiple accept="image/jpeg,image/png,image/webp,image/gif,image/avif" disabled={disabled||processing||value.length>=9} onChange={select}/></label>
         <small>圖片儲存在本機，不會發布到微博。可以只發圖片。</small>
     </div>;

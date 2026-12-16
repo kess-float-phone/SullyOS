@@ -28,7 +28,7 @@ export default function DecorationPresetThumb({getUsage,entry,category,disabled,
  useEffect(()=>{let alive=true;setPreset(null);setError(false);Promise.resolve().then(()=>read.current()).then(value=>{if(alive)setPreset(validateDecoration(value));}).catch(()=>{if(alive)setError(true);});return()=>{alive=false;};},[entry.id,entry.revision]);
  const [usage,setUsage]=useState<WardrobeUsage>('');
  useEffect(()=>{let alive=true;setUsage('');if(preset&&getUsage)void getUsage(preset).then(value=>{if(alive)setUsage(value);});return()=>{alive=false;};},[preset,getUsage]);
- return <button className="decoration-preset-tile" aria-label={`选择 ${entry.name}`} disabled={disabled} onClick={onChoose}>
+ return <button className="decoration-preset-tile" aria-label={`選擇 ${entry.name}`} disabled={disabled} onClick={onChoose}>
   <span className="decoration-preset-tile-image" data-category={category}>{preset?<DecorationMiniPreview preset={preset} category={category}/>:<span className="decoration-thumbnail-loading">{error?'預覽暫不可用':'載入預覽…'}</span>}</span>
   <strong>{entry.name}</strong>{usage&&<span className="wardrobe-usage">{usage}</span>}<small>選擇這款 <span aria-hidden="true">↗</span></small>
  </button>;

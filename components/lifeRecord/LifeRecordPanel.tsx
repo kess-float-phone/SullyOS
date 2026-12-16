@@ -843,7 +843,7 @@ const LifeRecordPanel: React.FC<LifeRecordPanelProps> = ({
                         className="text-[10.5px] px-2 py-0.5 rounded-full font-semibold tabular-nums whitespace-nowrap"
                         style={{ background: 'var(--lf-chip-bg)', color: 'var(--lf-crimson)' }}
                     >
-                        {dayOpenTodoCount > 0 ? `${dayOpenTodoCount} 项待办` : (dayAllTodos.length > 0 ? '全部達成 ✓' : '輕手賬')}
+                        {dayOpenTodoCount > 0 ? `${dayOpenTodoCount} 項待辦` : (dayAllTodos.length > 0 ? '全部達成 ✓' : '輕手賬')}
                     </span>
                     {asHero && !hiddenModules.includes('period') && periodStatus.inPeriod && (
                         <button
@@ -946,7 +946,7 @@ const LifeRecordPanel: React.FC<LifeRecordPanelProps> = ({
 
             <div className="flex items-center justify-between pt-0.5 px-0.5">
                 <span className="text-[10.5px]" style={{ color: 'var(--lf-faint)' }}>
-                    {dayAllTodos.length > 5 ? `还有 ${dayAllTodos.length - 5} 项待办收在分册内` : '輕點圓圈即可勾選完成'}
+                    {dayAllTodos.length > 5 ? `還有 ${dayAllTodos.length - 5} 項待辦收在分冊內` : '輕點圓圈即可勾選完成'}
                 </span>
                 <button
                     type="button"
@@ -1039,8 +1039,8 @@ const LifeRecordPanel: React.FC<LifeRecordPanelProps> = ({
                             <span className="lf-luggage-grommet" />
                             <span style={{ color: 'var(--lf-ink)' }}>
                                 {recordDate < today
-                                    ? `正在查阅 / 补记 ${fmtCN(recordDate)} 的记录`
-                                    : `正在查看 ${fmtCN(recordDate)} 的排期`}
+                                    ? `正在查閱 / 補記 ${fmtCN(recordDate)} 的記錄`
+                                    : `正在檢視 ${fmtCN(recordDate)} 的排期`}
                             </span>
                             <button
                                 type="button"
@@ -1140,7 +1140,7 @@ const LifeRecordPanel: React.FC<LifeRecordPanelProps> = ({
                                                     const sum = Math.round(dayDiet.reduce((s, r) => s + (Number(r.payload?.metrics?.[k]) || 0), 0));
                                                     return `${def.shortLabel} ${sum}${def.unit}`;
                                                 }).join(' · ')
-                                                : `已记 ${dayDiet.length} 餐`}
+                                                : `已記 ${dayDiet.length} 餐`}
                                         </span>
                                         <button
                                             type="button"
@@ -1200,9 +1200,9 @@ const LifeRecordPanel: React.FC<LifeRecordPanelProps> = ({
                                             <div className="text-base font-bold" style={{ color: 'var(--lf-ink)' }}>
                                                 {daySleep.length > 0
                                                     ? (daySleep[0].payload?.durationMin
-                                                        ? `${Math.floor(daySleep[0].payload.durationMin / 60)}小时${daySleep[0].payload.durationMin % 60 ? `${daySleep[0].payload.durationMin % 60}分` : ''}`
+                                                        ? `${Math.floor(daySleep[0].payload.durationMin / 60)}小時${daySleep[0].payload.durationMin % 60 ? `${daySleep[0].payload.durationMin % 60}分` : ''}`
                                                         : (daySleep[0].payload?.note || '已籤晚安 ✓'))
-                                                    : `目标入睡 ${settings?.sleepTargetBedtime || '23:30'}`}
+                                                    : `目標入睡 ${settings?.sleepTargetBedtime || '23:30'}`}
                                             </div>
                                             <div className="text-xs mt-0.5" style={{ color: 'var(--lf-muted)' }}>溫柔收尾，規律作息</div>
                                         </div>
@@ -1422,7 +1422,7 @@ const LifeRecordPanel: React.FC<LifeRecordPanelProps> = ({
                                                 ? (daySleep[0].payload?.durationMin
                                                     ? `${Math.floor(daySleep[0].payload.durationMin / 60)}h`
                                                     : '已籤晚安 ✓')
-                                                : `晚安约定 ${settings?.sleepTargetBedtime || '23:30'} ›`}
+                                                : `晚安約定 ${settings?.sleepTargetBedtime || '23:30'} ›`}
                                         </button>
                                     )}
                                     {!hiddenModules.includes('expense') && (
@@ -1681,8 +1681,8 @@ const LifeRecordPanel: React.FC<LifeRecordPanelProps> = ({
                                             style={{ color: 'var(--lf-crimson)', background: 'var(--lf-chip-bg)' }}
                                         >
                                             {periodStatus.daysUntilNext >= 0
-                                                ? `下次经期约 ${fmtCN(periodStatus.nextPredicted!)} · ${periodStatus.daysUntilNext} 天后`
-                                                : `较预测推迟 ${-periodStatus.daysUntilNext} 天`}
+                                                ? `下次經期約 ${fmtCN(periodStatus.nextPredicted!)} · ${periodStatus.daysUntilNext} 天后`
+                                                : `較預測推遲 ${-periodStatus.daysUntilNext} 天`}
                                         </span>
                                         {periodStatus.ovulationDate && (
                                             <span
@@ -1740,7 +1740,7 @@ const LifeRecordPanel: React.FC<LifeRecordPanelProps> = ({
                                     <p className="text-xs text-center py-3" style={{ color: 'var(--lf-muted)' }}>
                                         {plans.filter(p => p.enabled).length === 0
                                             ? '藥盒還是空的，可在下方新增常服維生素或短期藥方'
-                                            : `按频率，${recordDateLabel}轮空无需服药`}
+                                            : `按頻率，${recordDateLabel}輪空無需服藥`}
                                     </p>
                                 ) : (
                                     <div className="space-y-2">
@@ -1765,7 +1765,7 @@ const LifeRecordPanel: React.FC<LifeRecordPanelProps> = ({
                                                             {p.name}{p.dosage ? ` · ${p.dosage}` : ''}
                                                         </span>
                                                         <span className="text-[10.5px]" style={{ color: 'var(--lf-muted)' }}>
-                                                            {medFreqLabel(p)}{p.planKind === 'course' && p.endDate ? ` · 疗程至${fmtCN(p.endDate)}` : ' · 長期'}
+                                                            {medFreqLabel(p)}{p.planKind === 'course' && p.endDate ? ` · 療程至${fmtCN(p.endDate)}` : ' · 長期'}
                                                         </span>
                                                     </span>
                                                     <WaxSealStamp text={taken ? '已服' : '待服'} active={taken} />
@@ -2168,7 +2168,7 @@ const LifeRecordPanel: React.FC<LifeRecordPanelProps> = ({
                             onClick={() => setShowRestore(false)}
                             className="w-full py-2 text-xs font-bold lf-btn-brass"
                         >
-                            关闭
+                            關閉
                         </button>
                     </div>
                 </div>

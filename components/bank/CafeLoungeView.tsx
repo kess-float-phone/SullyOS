@@ -812,7 +812,7 @@ export default function CafeLoungeView({
                         <div>
                             <small className="cafe-kicker">
                                 💬 門廊留言簿 · 客人情報志
-                                {guestbook.length > 0 ? ` · 共 ${guestbook.length} 条` : ''}
+                                {guestbook.length > 0 ? ` · 共 ${guestbook.length} 條` : ''}
                             </small>
                             <h2>門廊留言簿</h2>
                             <p>
@@ -827,7 +827,7 @@ export default function CafeLoungeView({
                         >
                             {guestbookBusy
                                 ? '✦ AI 生成客評中…'
-                                : `✦ 刷新情报 · ${guestbookRefreshCost} 币`}
+                                : `✦ 重新整理情報 · ${guestbookRefreshCost} 幣`}
                         </button>
                     </div>
                     {characters.length === 0 ? (

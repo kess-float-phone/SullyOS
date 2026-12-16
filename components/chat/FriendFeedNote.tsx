@@ -14,7 +14,7 @@ export function FriendFeedNote({note}: {note: FriendFeedCommentNote}) {
             <span className="friend-feed-note-preview">{note.kind === 'post' || note.kind === 'repost' ? note.postExcerpt : note.comment}</span></summary>
         <div className="friend-feed-note-detail">
             {note.accountName && <p><span>使用的帳號</span>{note.accountName}</p>}
-            <p><span>{note.kind&&note.kind!=='replied' ? '你釋出的動態' : `${note.postAuthor}的动态`}</span>{note.postExcerpt}</p>
+            <p><span>{note.kind&&note.kind!=='replied' ? '你釋出的動態' : `${note.postAuthor}的動態`}</span>{note.postExcerpt}</p>
             {note.replyTo && <p><span>回應的評論</span>{note.replyTo}</p>}
             {note.kind !== 'post' && note.kind !== 'repost' && <p><span>{note.kind === 'received'||note.kind==='replied' ? '收到的評論' : '已釋出的評論'}</span>{note.comment}</p>}
             {note.source && <p><span>原帖 · {note.source.author}</span>{note.source.text}</p>}

@@ -207,7 +207,7 @@ const StatusBar: React.FC = () => {
                 <div className="flex gap-2">
                   <button onClick={copyAll} disabled={!systemLogs.length || copyState === 'pending'} className="flex-1 py-3 bg-slate-100 font-bold rounded-xl text-slate-600">{copyState === 'pending' ? '複製中…' : copyState === 'copied' ? '✓ 已複製' : '複製全部'}</button>
                   <button onClick={clearLogs} disabled={!systemLogs.length} className="flex-1 py-3 bg-slate-100 font-bold rounded-xl text-slate-600">清空日誌</button>
-                  <button onClick={() => setShowLogModal(false)} className="flex-1 py-3 bg-slate-800 text-white font-bold rounded-xl">关闭</button>
+                  <button onClick={() => setShowLogModal(false)} className="flex-1 py-3 bg-slate-800 text-white font-bold rounded-xl">關閉</button>
                 </div>
               </div>
           }

@@ -39,7 +39,7 @@ function PhotoViewer({ urls, files, originals, onToggle, onClose }: {
             <div ref={pager} tabIndex={-1} onScroll={e => setIndex(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}
                 className="absolute inset-0 flex overflow-x-auto overflow-y-hidden snap-x snap-mandatory overscroll-x-contain no-scrollbar outline-none">
                 {urls.map((url, i) => <div key={url} className="w-full h-full shrink-0 snap-center snap-always flex items-center justify-center p-2">
-                    <img src={url} alt={`第 ${i + 1} 张`} className="max-w-full max-h-full object-contain" />
+                    <img src={url} alt={`第 ${i + 1} 張`} className="max-w-full max-h-full object-contain" />
                 </div>)}
             </div>
             {/* 鼠标没法横向拖动，有悬停能力的设备才露出翻页键；触屏直接左右滑 */}
@@ -76,7 +76,7 @@ export default function PhotoSendDialog({ files, truncated, onSend, onClose }: {
     const multiple = files.length > 1;
     return createPortal(<>{confirmDialog}<div role="dialog" aria-modal="true" aria-label="傳送相簿圖片" className="fixed inset-0 z-[9999] bg-black/40 flex items-center justify-center p-5 text-slate-800">
         <div className="bg-white rounded-2xl p-5 w-full max-w-sm space-y-4 [color-scheme:light]">
-            <h2 className="font-bold">{multiple ? `发送 ${files.length} 张图片` : '傳送相簿圖片'}</h2>
+            <h2 className="font-bold">{multiple ? `傳送 ${files.length} 張圖片` : '傳送相簿圖片'}</h2>
             <button type="button" aria-label="預覽圖片" onClick={() => setViewing(true)} className="relative mx-auto mt-3 mb-9 block w-36 h-36 active:scale-95 transition-transform">
                 {urls.slice(1, 1 + SPREAD.length).map((url, i) => <img key={url} src={url} alt="" draggable={false}
                     className="absolute inset-0 w-full h-full object-cover rounded-xl border-4 border-white bg-slate-100 shadow-md"

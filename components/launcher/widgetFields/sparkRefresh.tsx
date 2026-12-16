@@ -48,7 +48,7 @@ export const SparkRefreshFieldEditor = ({ config, onChange }: {
                             onClick={() => onChange({ ...config, sparkRefresh: 'auto', sparkInterval: String(hours) })}
                             className={`flex-1 min-h-[40px] rounded-xl text-[13px] font-semibold transition-colors ${hours === intervalHours ? 'bg-[#4b4136] text-white' : 'bg-[#f6f2ec] text-[#4b4136]'}`}
                         >
-                            {hours} 小时
+                            {hours} 小時
                         </button>
                     ))}
                 </div>

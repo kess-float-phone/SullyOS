@@ -684,7 +684,7 @@ const VRWorldApp: React.FC = () => {
                 <SARUpdateModal step={sarPromptStep} onContinue={() => setSarPromptStep('preference')} onChoose={chooseSarNpcPreference} />
             )}
             {halloweenNpc && sarState.npcPreference === 'show' && <HalloweenDialogue key={halloweenNpc} npc={halloweenNpc} userName={userName} onClose={() => setHalloweenNpc(null)}/>}
-            {halloweenCharacter && halloween.active && <div className="fixed inset-0 z-[550] flex items-end bg-black/50" role="presentation" onClick={() => setHalloweenCharacter(null)}><section role="dialog" aria-modal="true" aria-label={`${halloweenCharacter.name}的万圣节`} className="w-full rounded-t-2xl p-5 text-white bg-[#1a2236]" style={{ paddingBottom: vrBottomPad('1rem') }} onClick={e => e.stopPropagation()}><div className="flex items-center justify-between"><strong>{halloweenCharacter.name}</strong><button className="p-3" onClick={() => setHalloweenCharacter(null)} aria-label="关闭角色弹窗"><X size={20}/></button></div><HalloweenActions actorId={halloweenCharacter.id} name={halloweenCharacter.name}/><button className="mt-3 min-h-[44px] w-full" onClick={() => { setSarModuleTargetCharId(halloweenCharacter.id); setShowSarModuleShop(true); setHalloweenCharacter(null); }}>抓住 TA · 使用模組</button></section></div>}
+            {halloweenCharacter && halloween.active && <div className="fixed inset-0 z-[550] flex items-end bg-black/50" role="presentation" onClick={() => setHalloweenCharacter(null)}><section role="dialog" aria-modal="true" aria-label={`${halloweenCharacter.name}的萬聖節`} className="w-full rounded-t-2xl p-5 text-white bg-[#1a2236]" style={{ paddingBottom: vrBottomPad('1rem') }} onClick={e => e.stopPropagation()}><div className="flex items-center justify-between"><strong>{halloweenCharacter.name}</strong><button className="p-3" onClick={() => setHalloweenCharacter(null)} aria-label="关闭角色弹窗"><X size={20}/></button></div><HalloweenActions actorId={halloweenCharacter.id} name={halloweenCharacter.name}/><button className="mt-3 min-h-[44px] w-full" onClick={() => { setSarModuleTargetCharId(halloweenCharacter.id); setShowSarModuleShop(true); setHalloweenCharacter(null); }}>抓住 TA · 使用模組</button></section></div>}
             {showSarDialogue && sarState.npcPreference === 'show' && (
                 <SARCaianDialogue onClose={() => setShowSarDialogue(false)} onComplete={completeSarIntro} />
             )}
@@ -954,7 +954,7 @@ const Chibi: React.FC<{ char: CharacterProfile; bubble?: string; onTap?: () => v
             onClick={onTap}
             role={onTap ? 'button' : undefined}
             tabIndex={onTap ? 0 : undefined}
-            aria-label={onTap ? `查看 ${char.name}` : undefined}
+            aria-label={onTap ? `檢視 ${char.name}` : undefined}
             onKeyDown={event => {
                 if (onTap && (event.key === 'Enter' || event.key === ' ')) {
                     event.preventDefault();
@@ -1071,7 +1071,7 @@ const PendingLetterRow: React.FC<{ l: VRLetter; onMenu: (l: VRLetter) => void }>
             style={{ background: pressing ? 'rgba(244,180,90,0.16)' : 'rgba(255,255,255,.05)', border: `1px solid ${over ? 'rgba(244,120,90,0.5)' : pressing ? 'rgba(244,180,90,0.4)' : 'transparent'}` }}>
             <div className="flex items-center gap-1.5 mb-0.5">
                 <span className="text-amber-200/90 font-bold text-[10.5px]">{l.pen}</span>
-                <span className={`ml-auto text-[9px] ${over ? 'text-red-300 font-semibold' : 'text-white/25'}`}>{over ? `${len}/${MAX_LETTER_CHARS} 超长·需精简` : '長按編輯/刪除'}</span>
+                <span className={`ml-auto text-[9px] ${over ? 'text-red-300 font-semibold' : 'text-white/25'}`}>{over ? `${len}/${MAX_LETTER_CHARS} 超長·需精簡` : '長按編輯/刪除'}</span>
             </div>
             <p className="leading-snug whitespace-pre-wrap">{l.content}</p>
         </div>
@@ -1123,7 +1123,7 @@ const IdentityModal: React.FC<{ onImport: (code: string) => void; onClose: () =>
                     <label className="text-[10px] text-amber-200/60">匯入身份碼（換回舊身份）</label>
                     <input value={input} onChange={e => setInput(e.target.value)} placeholder="貼上 sullypo.… 身份碼" className="w-full mt-1 rounded-lg bg-black/25 px-3 py-2 text-[11.5px] text-amber-50 placeholder-white/25 outline-none" style={{ border: '1px solid rgba(220,190,120,.2)' }} />
                     <div className="flex gap-2 mt-3.5">
-                        <button onClick={onClose} className="flex-1 rounded-full py-2 text-[12.5px] text-white/70" style={{ border: '1px solid rgba(255,255,255,.16)' }}>关闭</button>
+                        <button onClick={onClose} className="flex-1 rounded-full py-2 text-[12.5px] text-white/70" style={{ border: '1px solid rgba(255,255,255,.16)' }}>關閉</button>
                         <button onClick={() => setConfirmImport(true)} disabled={!input.trim()} className="flex-1 rounded-full py-2 text-[12.5px] font-semibold text-black disabled:opacity-40" style={{ background: 'linear-gradient(120deg,#f3d08a,#e8b75e)' }}>匯入</button>
                     </div>
                 </div>
@@ -1189,7 +1189,7 @@ const AdminModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
                     ))}
                     {!letters && !loading && <p className="text-[10.5px] text-white/30">填入 token 後點「拉取」。</p>}
                 </div>
-                <button onClick={onClose} className="mt-3 rounded-full py-2 text-[12.5px] text-white/70 shrink-0" style={{ border: '1px solid rgba(255,255,255,.16)' }}>关闭</button>
+                <button onClick={onClose} className="mt-3 rounded-full py-2 text-[12.5px] text-white/70 shrink-0" style={{ border: '1px solid rgba(255,255,255,.16)' }}>關閉</button>
             </div>
         </div>
     );
@@ -1388,7 +1388,7 @@ const SARWorldPage: React.FC<{
             </div>
             <div className="sar-hub-tools">
                 <button type="button" onClick={onToggleLabels} aria-label={SAR_ROOM_VIEW_ACTIONS[roomView].description} title={SAR_ROOM_VIEW_ACTIONS[roomView].description} data-room-view={roomView}>{roomView==='characters-hidden' ? <Eye size={21}/> : <EyeSlash size={21}/>}<span>{SAR_ROOM_VIEW_ACTIONS[roomView].label}</span></button>
-                <button type="button" onClick={onOpenSarSettings} aria-label="活動室設定"><Gear size={21}/><span>设置</span></button>
+                <button type="button" onClick={onOpenSarSettings} aria-label="活動室設定"><Gear size={21}/><span>設定</span></button>
                 <button type="button" onClick={onOpenSarWarehouse} aria-label="開啟倉庫"><Package size={21}/><span>倉庫</span></button>
             </div>
         </div>
@@ -1462,7 +1462,7 @@ const WorldView: React.FC<{
             {shownRooms.map(room => {
                 const occupants = occupantsByRoom[room.id] || [];
                 return (
-                    <button key={room.id} aria-label={room.implemented ? `进入 ${room.name}` : `${room.name}开发中`} onClick={() => { if (room.implemented) { onEnterRoom(room.id); trackEvent('进入彼方房间', { room: room.id }); } }}
+                    <button key={room.id} aria-label={room.implemented ? `進入 ${room.name}` : `${room.name}開發中`} onClick={() => { if (room.implemented) { onEnterRoom(room.id); trackEvent('进入彼方房间', { room: room.id }); } }}
                         className={`relative rounded-2xl h-36 overflow-hidden text-left active:scale-[0.98] transition-transform ${room.implemented ? '' : 'opacity-65'}`}
                         style={{ boxShadow: '0 8px 28px rgba(0,0,0,.4)', border: room.implemented ? '1px solid rgba(255,255,255,.12)' : '1px solid rgba(255,255,255,.05)' }}>
                         <RoomBackground roomId={room.id} />
@@ -1929,7 +1929,7 @@ export const PostOfficePanel: React.FC<{ addToast?: (m: string, t?: any) => void
                                                 className="min-h-10 px-3 rounded-lg text-xs text-amber-200 bg-white/5 disabled:opacity-40"
                                                 onClick={() => void sendOutbox(l.id)}>只寄這封</button>
                                         </div>} />
-                                        <button onClick={() => void sendOutbox()} disabled={!!busy || full} className="w-full mt-1 rounded-full py-2 text-[12px] font-semibold text-black disabled:opacity-40" style={{ background: 'linear-gradient(120deg,#f3d08a,#e8b75e)' }}>{busy === 'send' ? '寄出中…' : full ? `寄信已到上限（${PO_SEND_QUOTA.limit} 封/${PO_SEND_QUOTA.windowMs / 3600_000}h）` : `一键寄出（${outQueued.length}）`}</button>
+                                        <button onClick={() => void sendOutbox()} disabled={!!busy || full} className="w-full mt-1 rounded-full py-2 text-[12px] font-semibold text-black disabled:opacity-40" style={{ background: 'linear-gradient(120deg,#f3d08a,#e8b75e)' }}>{busy === 'send' ? '寄出中…' : full ? `寄信已到上限（${PO_SEND_QUOTA.limit} 封/${PO_SEND_QUOTA.windowMs / 3600_000}h）` : `一鍵寄出（${outQueued.length}）`}</button>
                                     </>
                                 )}
                                 <button onClick={startCompose} className="w-full mt-1.5 rounded-full py-1.5 text-[11px] text-amber-100/90" style={{ border: '1px solid rgba(220,190,120,.3)' }}>自己寫一封新漂流信</button>
@@ -1960,7 +1960,7 @@ export const PostOfficePanel: React.FC<{ addToast?: (m: string, t?: any) => void
                                                     className="w-full mt-1.5 rounded-md bg-black/20 px-2 py-1 text-[11px] text-white placeholder-white/30 outline-none" />
                                             </div>
                                         )} />
-                                        <button onClick={sendReplies} disabled={!!busy || full} className="w-full mt-1 rounded-full py-2 text-[12px] font-semibold text-black disabled:opacity-40" style={{ background: 'linear-gradient(120deg,#f3d08a,#e8b75e)' }}>{busy === 'reply' ? '傳送中…' : full ? `今日已回满 ${PO_REPLY_QUOTA.limit} 封` : `一键发送回信（${replyQueued.length}）`}</button>
+                                        <button onClick={sendReplies} disabled={!!busy || full} className="w-full mt-1 rounded-full py-2 text-[12px] font-semibold text-black disabled:opacity-40" style={{ background: 'linear-gradient(120deg,#f3d08a,#e8b75e)' }}>{busy === 'reply' ? '傳送中…' : full ? `今日已回滿 ${PO_REPLY_QUOTA.limit} 封` : `一鍵傳送回信（${replyQueued.length}）`}</button>
                                     </>
                                 )}
                             </>
@@ -2058,20 +2058,20 @@ export const PostOfficePanel: React.FC<{ addToast?: (m: string, t?: any) => void
                 onConfirm={() => { if (confirmDelSent) void deleteSent(confirmDelSent); setConfirmDelSent(null); }} onCancel={() => setConfirmDelSent(null)} />
 
             {/* 来信长按菜单：指定角色回 / 亲自回 / 删除 */}
-            <ActionSheet open={!!inboxMenu} title={inboxMenu ? `回「${inboxMenu.pen}」的来信` : ''}
+            <ActionSheet open={!!inboxMenu} title={inboxMenu ? `回「${inboxMenu.pen}」的來信` : ''}
                 actions={[
                     { label: '指定角色去回（用 AI）', onClick: () => { if (enabledChars.length === 0) { addToast?.('先在「角色接入」里启用角色', 'info'); setInboxMenu(null); return; } setAssignFor(inboxMenu); setInboxMenu(null); } },
                     { label: '我亲自回（不用 AI）', onClick: () => { setReplyFor(inboxMenu); setInboxMenu(null); } },
                     { label: '删除这封来信', danger: true, onClick: () => { setConfirmDel(inboxMenu); setInboxMenu(null); } },
                 ]} onClose={() => setInboxMenu(null)} />
             {/* 选哪个角色去回 */}
-            <ActionSheet open={!!assignFor} title={assignFor ? `让谁去回「${assignFor.pen}」的信？` : ''}
+            <ActionSheet open={!!assignFor} title={assignFor ? `讓誰去回「${assignFor.pen}」的信？` : ''}
                 actions={enabledChars.map(c => ({ label: c.name, onClick: () => assignReply(c.id) }))}
                 onClose={() => setAssignFor(null)} />
             {replyFor && <ReplyComposeModal letter={replyFor} defaultPen={userName} onSave={saveManualReply} onCancel={() => setReplyFor(null)} />}
 
             {/* 待发送回信：编辑 / 删除 */}
-            <ActionSheet open={!!replyMenu} title={replyMenu ? `这条待发送的回信（回 ${replyMenu.pen}）` : ''}
+            <ActionSheet open={!!replyMenu} title={replyMenu ? `這條待傳送的回信（回 ${replyMenu.pen}）` : ''}
                 actions={[
                     { label: '编辑回信', onClick: () => { setEditReplyFor(replyMenu); setReplyMenu(null); } },
                     { label: '删除（连来信一起丢弃）', danger: true, onClick: () => { setConfirmDel(replyMenu); setReplyMenu(null); } },
@@ -2183,7 +2183,7 @@ const SignalAdminPanel: React.FC<{ onClose: () => void; addToast?: (m: string, t
                     <div key={p.id} className="rounded-xl overflow-hidden" style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.07)' }}>
                         <div className="flex items-center gap-2 px-3 py-2 border-b border-white/8">
                             <span className="text-[12px] font-bold text-indigo-50 truncate" style={{ fontFamily: `'Noto Serif SC',serif` }}>《{cleanTitle(p.title)}》</span>
-                            <span className="text-[8.5px] tabular-nums shrink-0" style={{ color: p.status === 'open' ? 'rgba(134,239,172,.7)' : 'rgba(165,180,252,.5)' }}>{p.status === 'open' ? `写作中 ${p.lineCount}/${p.targetLines}` : `已封存 ${p.lineCount}句`}</span>
+                            <span className="text-[8.5px] tabular-nums shrink-0" style={{ color: p.status === 'open' ? 'rgba(134,239,172,.7)' : 'rgba(165,180,252,.5)' }}>{p.status === 'open' ? `寫作中 ${p.lineCount}/${p.targetLines}` : `已封存 ${p.lineCount}句`}</span>
                             {confirmPoem === p.id ? (
                                 <span className="ml-auto flex items-center gap-1 shrink-0">
                                     <button onClick={() => delPoem(p.id)} disabled={busy} className="text-[10px] px-2 py-0.5 rounded-full text-white font-semibold" style={{ background: 'rgba(244,63,94,.85)' }}>確認刪整首</button>
@@ -2203,7 +2203,7 @@ const SignalAdminPanel: React.FC<{ onClose: () => void; addToast?: (m: string, t
                                         <span className="flex-1 text-[12px] leading-relaxed text-white/85" style={{ fontStyle: 'italic' }}>{l.content} <span className="text-indigo-300/35 text-[9px] not-italic">— {l.pen}</span></span>
                                         {confirmLineKey === lineKey ? (
                                             <span className="ml-auto flex items-center gap-1 shrink-0">
-                                                <button onClick={() => delLine(p.id, l.seq)} disabled={busy} className="text-[10px] px-2 py-0.5 rounded-full text-white font-semibold" style={{ background: 'rgba(244,63,94,.85)' }}>确认删除</button>
+                                                <button onClick={() => delLine(p.id, l.seq)} disabled={busy} className="text-[10px] px-2 py-0.5 rounded-full text-white font-semibold" style={{ background: 'rgba(244,63,94,.85)' }}>確定刪除</button>
                                                 <button onClick={() => setConfirmLineKey(null)} disabled={busy} className="text-[10px] px-2 py-0.5 rounded-full text-white/70 bg-white/10">取消</button>
                                             </span>
                                         ) : (
@@ -2375,7 +2375,7 @@ const SignalMemorial: React.FC<{ feed: SignalPoem[]; leftover: SignalPoem | null
                 <div className="rounded-lg px-4 py-3.5 text-center" style={{ border: '1px solid rgba(201,168,106,.22)', background: 'rgba(201,168,106,.05)' }}>
                     <div className="text-[12px] tracking-[0.18em]" style={{ fontFamily: SIG_SERIF, color: '#e0c98f' }}>你見證了這場合唱</div>
                     <p className="mt-1.5 text-[10.5px] leading-relaxed" style={{ fontFamily: SIG_SERIF, color: 'rgba(224,208,176,.6)' }}>
-                        沒有落筆也是一種在場。{feed.length > 0 ? `${feed.length} 颗卫星仍在星图里绕着不开口的核心转，` : '封存的詩都收在星圖裡，'}隨時回來讀。
+                        沒有落筆也是一種在場。{feed.length > 0 ? `${feed.length} 顆衛星仍在星圖裡繞著不開口的核心轉，` : '封存的詩都收在星圖裡，'}隨時回來讀。
                     </p>
                     <p className="mt-1.5 text-[9px] leading-relaxed" style={{ color: 'rgba(224,208,176,.4)' }}>參與過但換了裝置？去郵局匯入身份碼，你的信箋會回來。</p>
                 </div>
@@ -2798,12 +2798,12 @@ const GuestbookMessageButton: React.FC<{
         onPointerUp={cancel} onPointerMove={e => { if (Math.hypot(e.clientX - pressOrigin.current.x, e.clientY - pressOrigin.current.y) > 10) cancel(); }} onPointerCancel={cancel} onPointerLeave={cancel}
         onContextMenu={e => { e.preventDefault(); cancel(); held.current = true; onMenu(); }}
         onClick={() => { if (!held.current) onReply(); held.current = false; }}
-        aria-label={`${m.authorName}：${m.content}，长按编辑或删除`}
+        aria-label={`${m.authorName}：${m.content}，長按編輯或刪除`}
         className="block text-left text-[12.5px] leading-relaxed text-white/85 px-2.5 py-1 rounded-lg w-fit max-w-full select-none"
         style={{ background: selected ? 'rgba(96,165,250,0.18)' : 'rgba(255,255,255,0.055)', border: selected ? '1px solid rgba(125,211,252,.35)' : '1px solid transparent', WebkitTouchCallout: 'none' }}>
         {m.replyToName && <span className="text-[10px] text-sky-200/45 mr-1">↩{m.replyToName}</span>}
         {m.content}
-        {m.authorId !== 'user' && <span className="ml-2 text-[9px] text-sky-200/35">回复</span>}
+        {m.authorId !== 'user' && <span className="ml-2 text-[9px] text-sky-200/35">回覆</span>}
     </button>;
 };
 
@@ -3101,7 +3101,7 @@ const RoomScene: React.FC<{
                         style={{ bottom: vrBottomPad('0px'), background: 'linear-gradient(0deg,rgba(5,12,22,.92),transparent)' }}>
                         {replyingTo && (
                             <div className="flex items-center gap-2 px-3 text-[10px] text-sky-100/70 min-w-0">
-                                <span className="shrink-0">回复 {replyingTo.authorName}</span>
+                                <span className="shrink-0">回覆 {replyingTo.authorName}</span>
                                 <span className="truncate text-white/35">{replyingTo.content}</span>
                                 <button type="button" onClick={() => setReplyingTo(null)} aria-label="取消回覆" className="ml-auto shrink-0 text-white/45 active:text-white"><X size={13} /></button>
                             </div>
@@ -3109,7 +3109,7 @@ const RoomScene: React.FC<{
                         <div className="flex items-center gap-2 w-full">
                             <input ref={postInputRef} value={postText} onChange={e => setPostText(e.target.value)}
                                 onKeyDown={e => { if (e.key === 'Enter') submitPost(); }}
-                                placeholder={replyingTo ? `回复 ${replyingTo.authorName}…` : `以 ${userName} 的身份留句话…`}
+                                placeholder={replyingTo ? `回覆 ${replyingTo.authorName}…` : `以 ${userName} 的身份留句話…`}
                                 className="flex-1 min-w-0 rounded-full px-4 py-2 text-[12.5px] text-white placeholder-white/35 outline-none backdrop-blur-md"
                                 style={{ background: 'rgba(255,255,255,.08)', border: '1px solid rgba(140,200,255,.25)' }} />
                             <button onClick={submitPost} disabled={!postText.trim() || posting}
@@ -3159,8 +3159,8 @@ const RoomScene: React.FC<{
                                 {detail.vrState?.sarModule && (
                                     <p className="mt-3 text-[10px] leading-relaxed text-emerald-100/55">
                                         目前模組：{detail.vrState.sarModule.moduleTitle} · {detail.vrState.sarModule.phase === 'active'
-                                            ? `剩余 ${detail.vrState.sarModule.remainingTurns} 回合`
-                                            : `稳定期 ${detail.vrState.sarModule.afterglowTurns}/3`}
+                                            ? `剩餘 ${detail.vrState.sarModule.remainingTurns} 回合`
+                                            : `穩定期 ${detail.vrState.sarModule.afterglowTurns}/3`}
                                     </p>
                                 )}
                                 <button
@@ -3337,7 +3337,7 @@ const UploadModal: React.FC<{
                             <BookOpen size={16} weight="fill" className="text-amber-200 shrink-0" />
                             <span className="text-[12.5px] text-white font-semibold truncate flex-1">{fileInfo.name}</span>
                             <span className="text-[8.5px] text-indigo-300/60 border border-indigo-300/30 rounded px-1 uppercase">
-                                {fileInfo.kind === 'pdf' ? `PDF · ${fileInfo.pages} 页` : fileInfo.encoding}
+                                {fileInfo.kind === 'pdf' ? `PDF · ${fileInfo.pages} 頁` : fileInfo.encoding}
                             </span>
                             {!busy && <button onClick={clearFile} className="text-indigo-300/60 p-1"><X size={14} /></button>}
                         </div>
@@ -3648,8 +3648,8 @@ const UserVRPanel: React.FC<{
                     {uv?.sarModule && (
                         <div className="mt-2 rounded-lg border border-emerald-200/15 bg-emerald-300/[0.06] px-3 py-2 text-[9.5px] text-emerald-100/65">
                             你身上的模組：{uv.sarModule.moduleTitle} · {uv.sarModule.phase === 'active'
-                                ? `剩余 ${uv.sarModule.remainingTurns}/${uv.sarModule.totalTurns} 次`
-                                : `退场稳定 ${uv.sarModule.afterglowTurns}/3`}
+                                ? `剩餘 ${uv.sarModule.remainingTurns}/${uv.sarModule.totalTurns} 次`
+                                : `退場穩定 ${uv.sarModule.afterglowTurns}/3`}
                         </div>
                     )}
                     <p className="text-[9.5px] text-indigo-300/45 mt-2 leading-relaxed">角色聊天裡會知道"你此刻在彼方做什麼"，但已明確告知 TA：這只是虛擬空間掛機、你本人不一定線上，一切以聊天記錄為準。</p>
@@ -3762,8 +3762,8 @@ const SettingsView: React.FC<{
                                 <div className="text-[13px] font-bold truncate">{char.name}</div>
                                 {enabled ? (
                                     <div className="text-[10px] text-indigo-300/60">
-                                        {automatic ? `每 ${formatActivityInterval(interval)}自动活动一次` : '僅手動活動 · 等你邀請'}
-                                        {st?.sarModule && <span className="text-emerald-200/70"> · {st.sarModule.moduleTitle} {st.sarModule.phase === 'active' ? `${st.sarModule.remainingTurns}/${st.sarModule.totalTurns}` : `稳定 ${st.sarModule.afterglowTurns}/3`}</span>}
+                                        {automatic ? `每 ${formatActivityInterval(interval)}自動活動一次` : '僅手動活動 · 等你邀請'}
+                                        {st?.sarModule && <span className="text-emerald-200/70"> · {st.sarModule.moduleTitle} {st.sarModule.phase === 'active' ? `${st.sarModule.remainingTurns}/${st.sarModule.totalTurns}` : `穩定 ${st.sarModule.afterglowTurns}/3`}</span>}
                                         {/* 后台失败本来一点声响都没有，攒到熔断前先让用户看见 */}
                                         {automatic && failStreak > 0 && <span className="text-amber-300/80"> · 已連續 {failStreak} 次沒調通</span>}
                                     </div>
@@ -3776,7 +3776,7 @@ const SettingsView: React.FC<{
                         </div>
                         {enabled && (
                             <>
-                                <div className="mt-3 grid grid-cols-2 gap-2" role="group" aria-label={`${char.name}的活动方式`}>
+                                <div className="mt-3 grid grid-cols-2 gap-2" role="group" aria-label={`${char.name}的活動方式`}>
                                     <button type="button" aria-pressed={!automatic} onClick={() => setActivityMode(char, 'manual')}
                                         className={`rounded-xl px-3 py-2.5 text-left border ${!automatic ? 'bg-indigo-400/20 border-indigo-300/60 text-indigo-100' : 'border-white/10 text-indigo-200/60'}`}>
                                         <b className="block text-[12px]">僅手動活動</b><span className="text-[10px]">你選擇時才行動</span>

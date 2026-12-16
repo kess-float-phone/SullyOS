@@ -551,7 +551,7 @@ export default function ScheduleApp() {
             onClick={e => { if (e.target === e.currentTarget) setMenu(null); }}>
             <section><h2 id="tc-option-title">{menu.entry.record.title}</h2>
                 <div className="tc-entry-options">{rowActions(menu.entry, menu.alarmDate)}</div>
-                <button className="tc-option-close" onClick={() => setMenu(null)}>关闭</button>
+                <button className="tc-option-close" onClick={() => setMenu(null)}>關閉</button>
             </section>
         </dialog>}
         {editor && <ContractEditor entry={editor} characters={selectedRole ? [selectedRole] : characters} groups={characterGroups} activeCharacterId={selectedRole?.id || activeCharacterId} today={today} dark={isDark} onClose={() => setEditor(null)} onSave={(entry, onError) => save(entry, !!editor.record, onError, editor)} />}

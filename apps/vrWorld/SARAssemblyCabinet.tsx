@@ -72,7 +72,7 @@ const ModulePicker: React.FC<{
 }> = ({ pool, collection, onChoose, onClose }) => {
     const modules = getSARModules(pool).filter(module => (collection[module.id] || 0) > 0);
     return (
-        <div className="sarc-picker-backdrop" role="dialog" aria-modal="true" aria-label={`选择${poolLabel(pool).cn}`} onClick={onClose}>
+        <div className="sarc-picker-backdrop" role="dialog" aria-modal="true" aria-label={`選擇${poolLabel(pool).cn}`} onClick={onClose}>
             <section className="sarc-picker" onClick={event => event.stopPropagation()}>
                 <header><div><small>{poolLabel(pool).en} COLLECTION</small><h2>裝載{poolLabel(pool).cn}</h2></div><button type="button" onClick={onClose} aria-label="關閉模組選擇"><X size={16} /></button></header>
                 {modules.length ? (

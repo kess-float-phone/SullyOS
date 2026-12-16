@@ -496,9 +496,9 @@ const WorldbookApp: React.FC = () => {
     const handleDissolveGroup = async (event: React.MouseEvent, groupName: string, packageCount: number) => {
         event.stopPropagation();
         const ok = await requestConfirm({
-            title: `解散分组「${groupName}」？`,
+            title: `解散分組「${groupName}」？`,
             message: `组内的 ${packageCount} 本世界书将退回「未分组」，世界书内容、开关状态和角色挂载都会保留。`,
-            confirmText: '确认解散',
+            confirmText: '確定解散',
             variant: 'warning',
         });
         if (!ok) return;
@@ -623,7 +623,7 @@ const WorldbookApp: React.FC = () => {
                             size="sm"
                             checked={!bookDisabled}
                             disabled={togglingBusy}
-                            aria-label={`启用世界书 ${category}`}
+                            aria-label={`啟用世界書 ${category}`}
                             onChange={(_next, event) => void handleTogglePackage(event, pkg)}
                         />
                     )}
@@ -715,7 +715,7 @@ const WorldbookApp: React.FC = () => {
                                             size="sm"
                                             checked={!book.disable}
                                             disabled={togglingBusy}
-                                            aria-label={`启用词条 ${book.title}`}
+                                            aria-label={`啟用詞條 ${book.title}`}
                                             onChange={(_next, e) => void handleToggleEntry(e, book)}
                                         />
                                     </div>
@@ -770,7 +770,7 @@ const WorldbookApp: React.FC = () => {
                             <div className="text-[10px] font-bold tracking-[0.16em] text-primary/70 uppercase">Worldbook</div>
                             <div className="text-sm font-bold text-slate-800 mt-0.5">{editingBook ? '編輯詞條' : '新建詞條'}</div>
                         </div>
-                        <button disabled={savingEntry} onClick={handleSave} className="px-4 py-2 -mr-1 bg-primary text-white rounded-xl text-xs font-bold shadow-sm shadow-primary/20 active:scale-95 transition-all hover:bg-primary/90">{savingEntry ? '保存中…' : '儲存'}</button>
+                        <button disabled={savingEntry} onClick={handleSave} className="px-4 py-2 -mr-1 bg-primary text-white rounded-xl text-xs font-bold shadow-sm shadow-primary/20 active:scale-95 transition-all hover:bg-primary/90">{savingEntry ? '儲存中…' : '儲存'}</button>
                     </div>
                 </div>
 
@@ -795,7 +795,7 @@ const WorldbookApp: React.FC = () => {
                                 <input
                                     value={tempCategory}
                                     onChange={e => setTempCategory(e.target.value)}
-                                    placeholder="例如: 賽博世界觀、人物設定..."
+                                    placeholder="例如: 賽博龐克世界觀、人物設定..."
                                     className="w-full text-sm text-slate-700 bg-slate-50/80 border border-slate-200 rounded-xl px-4 py-3 outline-none focus:bg-white focus:border-primary/60 focus:ring-4 focus:ring-primary/10 transition-all"
                                 />
                                 {categoryNames.length > 0 && (
@@ -854,7 +854,7 @@ const WorldbookApp: React.FC = () => {
                                         <div className="text-sm font-semibold text-slate-700">启用关键词触发</div>
                                         <p className="mt-1 text-[10px] text-slate-400">關閉後改為常駐，已填關鍵詞會保留。</p>
                                     </div>
-                                    <Switch checked={!tempConstant} onChange={next => setTempConstant(!next)} aria-label="启用关键词触发" />
+                                    <Switch checked={!tempConstant} onChange={next => setTempConstant(!next)} aria-label="啟用關鍵詞觸發" />
                                 </div>
                                 <p className={`text-[10px] leading-relaxed mt-1 ${tempConstant ? 'text-slate-400' : 'text-primary'}`}>
                                     {tempConstant
@@ -1005,7 +1005,7 @@ const WorldbookApp: React.FC = () => {
                             </div>
                             <div className="rounded-xl border border-primary/20 bg-primary/10 px-4 py-3 text-[10px] leading-relaxed text-primary">
                                 <span className="font-bold">「啟用隨機機率」關閉不代表詞條沒有啟用。</span>
-                                關閉時會跳過隨機判定：只要詞條與所屬世界書已啟用且滿足常駐／關鍵詞條件，就會按 100% 透過；開啟後，才會在條件滿足時按上方百分比再次隨機判斷。
+                                關閉時會跳過隨機判定：只要詞條與所屬世界書已啟用且滿足常駐／關鍵詞條件，就會視為 100% 通過；開啟後，才會在條件滿足時按上方百分比再次隨機判斷。
                             </div>
                         </div>
 
@@ -1094,7 +1094,7 @@ const WorldbookApp: React.FC = () => {
                     <div>
                         <p><strong>掛載到角色</strong>在「神經連結」的角色編輯頁開啟「擴充套件設定」，掛載整本書或單條詞條。世界書按條件提供補充設定，與角色記憶獨立。</p>
                         <p><strong>按組管理</strong>有書後可用「分組」歸類，一次啟停整組，也可以單獨開關一本書。</p>
-                        <p><strong>隨機機率</strong>關閉「啟用隨機機率」時，滿足其他條件的詞條會按 100% 透過。</p>
+                        <p><strong>隨機機率</strong>關閉「啟用隨機機率」時，滿足其他條件的詞條會視為 100% 通過。</p>
                     </div>
                 </details>
                 {hasBooks && (
@@ -1171,7 +1171,7 @@ const WorldbookApp: React.FC = () => {
                                                 <Switch
                                                     checked={section.anyEnabled}
                                                     disabled={togglingBusy}
-                                                    aria-label={`启用分组 ${section.name}`}
+                                                    aria-label={`啟用分組 ${section.name}`}
                                                     onChange={(_next, e) => void handleToggleOuterGroup(e, section.packages, section.anyEnabled)}
                                                 />
                                             </div>
@@ -1248,7 +1248,7 @@ const WorldbookApp: React.FC = () => {
                             onClick={() => void saveFolder()}
                             className="flex-1 py-3 rounded-2xl bg-primary text-white font-bold shadow-lg shadow-primary/20 active:scale-95 transition-transform disabled:opacity-50"
                         >
-                            {savingFolder ? '保存中…' : '儲存分組'}
+                            {savingFolder ? '儲存中…' : '儲存分組'}
                         </button>
                     </div>
                 }
@@ -1288,7 +1288,7 @@ const WorldbookApp: React.FC = () => {
                                             <span className="min-w-0 flex-1">
                                                 <span className="block text-xs font-bold text-slate-700 truncate">{pkg.category}</span>
                                                 <span className="block text-[10px] text-slate-400">
-                                                    {pkg.books.length} 條詞條{inOtherGroup ? ` · 当前在「${pkg.group}」` : ''}
+                                                    {pkg.books.length} 條詞條{inOtherGroup ? ` · 目前在「${pkg.group}」` : ''}
                                                 </span>
                                             </span>
                                         </button>
@@ -1315,7 +1315,7 @@ const WorldbookApp: React.FC = () => {
                         onClick={() => void saveGroup()}
                         className="w-full py-3 rounded-2xl bg-primary text-white font-bold disabled:opacity-50"
                     >
-                        {savingGroup ? '保存中…' : '保存整本'}
+                        {savingGroup ? '儲存中…' : '儲存整本'}
                     </button>
                 }
             >

@@ -13,10 +13,10 @@ export default function HomelyMusic({editor,visible=true,active=true}:{editor:Ho
   useEffect(()=>{editor.setHomelyMusic?.({playing:active&&playing&&!loadingSong,position:progress});},[editor,active,playing,loadingSong,progress,current?.id]);
   useEffect(()=>()=>editor.setHomelyMusic?.({playing:false,position:0}),[editor]);
   if(!visible||!current)return null;
-  if(!expanded)return <section className="homely-music homely-music-compact" aria-label="音樂播放器"><button className="homely-music-summary" aria-label={`展开音乐播放器：${current.name}`} aria-expanded={false} onClick={()=>setExpanded(true)}><MusicNotes size={14}/><span>{current.name}</span></button><button className="homely-music-toggle" onClick={togglePlay} disabled={loadingSong} aria-label={playing?'暫停音樂':'播放音樂'}>{playing?<Pause size={15} weight="fill"/>:<Play size={15} weight="fill"/>}</button></section>;
+  if(!expanded)return <section className="homely-music homely-music-compact" aria-label="音樂播放器"><button className="homely-music-summary" aria-label={`展開音樂播放器：${current.name}`} aria-expanded={false} onClick={()=>setExpanded(true)}><MusicNotes size={14}/><span>{current.name}</span></button><button className="homely-music-toggle" onClick={togglePlay} disabled={loadingSong} aria-label={playing?'暫停音樂':'播放音樂'}>{playing?<Pause size={15} weight="fill"/>:<Play size={15} weight="fill"/>}</button></section>;
   return <section className="homely-music" aria-label="音樂播放器">
     <button className="homely-music-collapse" aria-label="收起音樂播放器" aria-expanded={true} onClick={()=>setExpanded(false)}><Minus size={18}/></button>
-    <button className="homely-music-track" onClick={()=>openApp(AppID.Music)} aria-label={`打开音乐：${current.name}`}>
+    <button className="homely-music-track" onClick={()=>openApp(AppID.Music)} aria-label={`開啟音樂：${current.name}`}>
       <span className="homely-music-cover">{current.albumPic?<TokenImg value={current.albumPic}/>:<MusicNotes size={20}/>}</span>
       <span><strong>{current.name}</strong><small>{current.artists||'音乐'}</small></span>
     </button>

@@ -76,7 +76,7 @@ export default function NovemberJournal() {
                 </article>
                 <footer>
                     <button type="button" disabled={!index} onClick={() => turn(index - 1)}>上一頁</button>
-                    <span aria-live="polite" aria-atomic="true" aria-label={`第 ${index + 1} 页，共 ${pages.length} 页，${current[0]}`}>{index + 1} / {pages.length}</span>
+                    <span aria-live="polite" aria-atomic="true" aria-label={`第 ${index + 1} 頁，共 ${pages.length} 頁，${current[0]}`}>{index + 1} / {pages.length}</span>
                     {index < pages.length - 1
                         ? <button type="button" onClick={() => turn(index + 1)}>下一頁</button>
                         : <button type="button" onClick={close}>合上手記</button>}

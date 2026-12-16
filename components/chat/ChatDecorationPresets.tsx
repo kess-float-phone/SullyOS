@@ -46,7 +46,7 @@ export default function ChatDecorationPresets({target,scope,currentBubble,export
    <div className="chat-decoration-preset-actions"><button disabled={busy||(pending.kind==='preset'&&!parts.length)} onClick={apply}>{busy?'處理中…':'确认应用'}</button><button disabled={busy} onClick={()=>setPending(null)}>取消</button></div>
   </section>}
   <section className="chat-decoration-preset-save"><h3>儲存目前整套裝扮</h3><label className="chat-decoration-field">預設名稱<input value={name} maxLength={60} onChange={e=>setName(e.target.value)} aria-label="裝扮預設名稱"/></label><p className="chat-decoration-note">包含目前佈局、氣泡、背景、聲音和 CSS。本地圖片會打包進檔案，外鏈素材仍需連線。</p><div className="chat-decoration-preset-actions"><button disabled={busy} onClick={save}>存為預設</button><button disabled={busy} onClick={share}>导出分享</button></div></section>
-  <section className="chat-decoration-preset-save"><h3>我的預設</h3>{saved.length?saved.map((preset,index)=><div key={index} className="chat-decoration-saved"><button disabled={busy} onClick={()=>stage({kind:'preset',preset})}>{preset.name}<small>檢視並應用 →</small></button><button aria-label={`删除预设 ${preset.name}`} disabled={busy} onClick={()=>setDeletingPreset(preset)}>刪除</button></div>):<p className="chat-decoration-note">儲存喜歡的搭配，下次可以整套換上。</p>}</section>
+  <section className="chat-decoration-preset-save"><h3>我的預設</h3>{saved.length?saved.map((preset,index)=><div key={index} className="chat-decoration-saved"><button disabled={busy} onClick={()=>stage({kind:'preset',preset})}>{preset.name}<small>檢視並應用 →</small></button><button aria-label={`刪除預設 ${preset.name}`} disabled={busy} onClick={()=>setDeletingPreset(preset)}>刪除</button></div>):<p className="chat-decoration-note">儲存喜歡的搭配，下次可以整套換上。</p>}</section>
   {deletingPreset && (
    <BeautyConfirmDialog
     title="刪除這套預設？"

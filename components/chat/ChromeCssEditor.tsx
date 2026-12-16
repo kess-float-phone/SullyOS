@@ -478,7 +478,7 @@ const ChromeCssEditor: React.FC<{ value: string; onChange: (css: string) => void
                             className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[10px] font-semibold text-slate-600 hover:bg-slate-100"
                         >
                             <MagnifyingGlass size={12} aria-hidden="true" />
-                            <span>搜索</span>
+                            <span>搜尋</span>
                         </button>
                         <button
                             type="button"

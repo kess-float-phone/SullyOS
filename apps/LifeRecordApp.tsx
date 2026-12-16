@@ -149,7 +149,7 @@ const LifeRecordApp: React.FC = () => {
                                 type="button"
                                 aria-label="切換手賬配色"
                                 aria-expanded={paletteOpen}
-                                title={`手账配色：${activeSwatch.label}`}
+                                title={`手賬配色：${activeSwatch.label}`}
                                 onClick={() => setPaletteOpen(v => !v)}
                                 className="px-2.5 py-1 text-[11px] font-bold flex items-center gap-1.5 rounded-full bg-white/90 active:scale-95 transition-transform"
                                 style={{

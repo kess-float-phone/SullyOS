@@ -502,7 +502,7 @@ const HandbookApp: React.FC = () => {
                         <Sparkle weight="fill" className="w-3 h-3" />
                         {generating
                             ? (genProgress
-                                ? `${genProgress.name} 正在写… ${genProgress.i}/${genProgress.n}`
+                                ? `${genProgress.name} 正在寫… ${genProgress.i}/${genProgress.n}`
                                 : '正在落筆…')
                             : (activeEntry ? '再寫一份' : '讓 AI 替我寫')}
                     </button>

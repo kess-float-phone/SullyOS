@@ -3047,7 +3047,7 @@ ${sentencePlan}`;
               </button>
               <div className="flex items-center gap-1.5">
                 {Array.from({ length: totalPages }).map((_, i) => (
-                  <button key={i} onClick={() => setRolePage(i)} aria-label={`第${i + 1}页`}
+                  <button key={i} onClick={() => setRolePage(i)} aria-label={`第${i + 1}頁`}
                     className={`rounded-full transition-all ${i === page ? '' : 'bg-white/25'}`} style={{ width: i === page ? 16 : 6, height: 6, ...(i === page ? { background: accentColor } : {}) }} />
                 ))}
               </div>
@@ -3065,7 +3065,7 @@ ${sentencePlan}`;
                 onClick={() => setCallMode('voice')}
                 className={`flex-1 flex items-center justify-center gap-2 rounded-xl py-2 text-xs font-medium transition ${callMode === 'voice' ? 'bg-white/12 text-white' : 'text-white/40'}`}
               >
-                <Phone size={15} weight={callMode === 'voice' ? 'fill' : 'regular'} /> 语音
+                <Phone size={15} weight={callMode === 'voice' ? 'fill' : 'regular'} /> 語音
               </button>
               <button
                 onClick={() => setCallMode('video')}
@@ -3223,7 +3223,7 @@ ${sentencePlan}`;
                 <Gear size={16} weight="fill" />
               </button>
               <button onClick={closeApp} className="flex items-center gap-2 text-sm text-white/45 active:scale-95 transition">
-                <span style={{ color: accentColor }}>✦</span> 关闭 <span style={{ color: accentColor }}>✦</span>
+                <span style={{ color: accentColor }}>✦</span> 關閉 <span style={{ color: accentColor }}>✦</span>
               </button>
               <button onClick={() => setCallTheme(lightTheme ? 'dark' : 'light')} title={lightTheme ? '切換到深色主題' : '切換到淺色主題'}
                 className="w-9 h-9 rounded-full border border-white/15 bg-white/[0.04] flex items-center justify-center text-white/60 active:scale-90 transition">
@@ -3627,7 +3627,7 @@ ${sentencePlan}`;
                     <button
                       key={option.id}
                       type="button"
-                      aria-label={`用户镜头${option.label}号`}
+                      aria-label={`使用者鏡頭${option.label}號`}
                       aria-pressed={userCameraPreviewSize === option.id}
                       data-testid={`user-camera-preview-size-${option.id}`}
                       onClick={() => chooseUserCameraPreviewSize(option.id)}
@@ -3721,7 +3721,7 @@ ${sentencePlan}`;
                   : latestCallBubble.text
                 : callState === 'connecting'
                   ? '正在接通，請稍等……'
-                  : `${selectedChar?.name || '对方'}在等你开口。`}
+                  : `${selectedChar?.name || '对方'}在等你開口。`}
             </div>
           </div>
           <button onClick={() => setVideoTranscriptExpanded(true)} className="shrink-0 rounded-full border border-white/12 px-2.5 py-1.5 text-[9px] text-white/52 active:scale-95">記錄</button>
@@ -3738,8 +3738,8 @@ ${sentencePlan}`;
             <p className="text-base text-white/85">電話已接通</p>
             <p className="text-sm text-white/55 mt-2">
               {callState === 'connecting'
-                ? `${selectedChar?.name || '对方'}正在接听……`
-                : selectedChar?.name ? `${selectedChar.name}在等你开口……` : '對方在等你開口……'}
+                ? `${selectedChar?.name || '对方'}正在接聽……`
+                : selectedChar?.name ? `${selectedChar.name}在等你開口……` : '對方在等你開口……'}
             </p>
             {callState === 'connecting'
               ? <p className="text-xs text-white/35 mt-4 animate-pulse">請稍等</p>
@@ -3834,7 +3834,7 @@ ${sentencePlan}`;
             <button
               onClick={toggleStt}
               disabled={sendingBusy || isTranscribing}
-              title={isTranscribing ? '正在轉寫語音…' : isListening ? '結束語音輸入' : `按一下开始说话（${getSttProviderLabel(activeSttProvider)}）`}
+              title={isTranscribing ? '正在轉寫語音…' : isListening ? '結束語音輸入' : `按一下開始說話（${getSttProviderLabel(activeSttProvider)}）`}
               className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 transition active:scale-90 disabled:opacity-40 ${!isListening && !isTranscribing ? 'bg-white/8' : ''}`}
               style={
                 isListening
@@ -3851,7 +3851,7 @@ ${sentencePlan}`;
               value={draftInput}
               onChange={(e) => setDraftInput(e.target.value)}
               className="flex-1 min-w-0 bg-transparent px-2 text-sm outline-none placeholder:text-white/35"
-              placeholder={isTranscribing ? `正在转写语音（${getSttProviderLabel(activeSttProvider)}）……` : isListening ? '在聽你說，說完再點一下麥克風……' : sendingBusy ? `${selectedChar?.name || '对方'}正在想……` : pendingCallRetryText ? '上次回覆中斷，可直接重試' : `想对${selectedChar?.name || '对方'}说什么？`}
+              placeholder={isTranscribing ? `正在轉錄語音（${getSttProviderLabel(activeSttProvider)}）……` : isListening ? '在聽你說，說完再點一下麥克風……' : sendingBusy ? `${selectedChar?.name || '对方'}正在想……` : pendingCallRetryText ? '上次回覆中斷，可直接重試' : `想對${selectedChar?.name || '对方'}說什麼？`}
             />
             <button onClick={handleTurn} disabled={sendingBusy || isTranscribing} className="keep-white shrink-0 px-4 py-2 rounded-xl text-sm font-medium text-white disabled:opacity-40 transition active:scale-95" style={{ backgroundColor: accentColor, boxShadow: `0 0 16px ${accentColor}66` }}>{sendingBusy ? '…' : '傳送'}</button>
           </div>
@@ -3860,7 +3860,7 @@ ${sentencePlan}`;
             <div className="text-[10px] text-white/45 mt-1 px-1 animate-pulse">
               {activeSttProvider === 'doubao'
                 ? '正在聆聽，點麥克風結束'
-                : `正在录音（${getSttProviderLabel(activeSttProvider)}），说完再点一下麦克风转成文字`}
+                : `正在錄音（${getSttProviderLabel(activeSttProvider)}），說完再點一下麥克風轉成文字`}
             </div>
           )}
           {!isListening && isTranscribing && (

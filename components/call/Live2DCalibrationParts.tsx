@@ -133,7 +133,7 @@ export function Live2DCalibrationParts({ c, options, probeLabel }: { c: Calibrat
       {(confirmRegroup || !c.classified) && <p className="live2d-calibration__hint">{confirmRegroup ? '重新傳送部件及上級名稱，替換分組並保留手動分配。' : '僅傳送部件及上級名稱'}</p>}
       {(applied || c.report) && <p role="status">{applied || c.report}</p>}
     </div>
-    {c.probe !== undefined && <p role="status">{c.probe === null ? '這裡沒有點到模型。' : `试点结果 · ${probeLabel}${c.probe.source === 'live2d-custom-region' ? '（手画区域优先）' : ''}`}</p>}
+    {c.probe !== undefined && <p role="status">{c.probe === null ? '這裡沒有點到模型。' : `試點結果 · ${probeLabel}${c.probe.source === 'live2d-custom-region' ? '（手画区域优先）' : ''}`}</p>}
     {singleOpen && <SinglePart c={c} options={options} />}
     {groups.length > 0 && <div className="live2d-calibration__groups" aria-label="部件分組" role="group">
       {selected.length > 0 && <div className="live2d-calibration__batch">

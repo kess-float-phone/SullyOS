@@ -561,7 +561,7 @@ ${chapterText.substring(0, 200000)}
                     <div className="flex items-center gap-3 overflow-x-auto no-scrollbar flex-1 mr-4">
                         <div className="flex items-center gap-2 shrink-0">
                             {targetChar && <TokenImg value={targetChar.avatar} className="w-6 h-6 rounded-full object-cover" />}
-                            <span className="text-xs font-bold text-slate-700">{targetChar?.name ? `${targetChar.name}的风格` : '未选择角色'}</span>
+                            <span className="text-xs font-bold text-slate-700">{targetChar?.name ? `${targetChar.name}的風格` : '未选择角色'}</span>
                         </div>
                         <div className="flex-1 flex gap-2 overflow-x-auto no-scrollbar">
                             {targetChar && extractWritingTags(targetChar).slice(0, 3).map((tag, idx) => {
@@ -698,7 +698,7 @@ ${chapterText.substring(0, 200000)}
             {/* 转发章节：选择目标角色（默认勾上共创者，也可以分享给圈外角色） */}
             <Modal isOpen={showForwardModal} title="轉發章節到聊天" onClose={() => setShowForwardModal(false)} footer={
                 <button onClick={handleForwardChapters} disabled={isForwarding || forwardTargets.size === 0} className="w-full py-3 bg-indigo-500 text-white font-bold rounded-2xl shadow-lg disabled:opacity-40 flex items-center justify-center gap-2">
-                    {isForwarding ? <><div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div> 轉發中...</> : `转发 ${selectedChapterIds.size} 章给 ${forwardTargets.size} 位角色`}
+                    {isForwarding ? <><div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div> 轉發中...</> : `轉貼 ${selectedChapterIds.size} 章給 ${forwardTargets.size} 位角色`}
                 </button>
             }>
                 <p className="text-xs text-slate-400 mb-3">章節歸檔會進入所選角色的聊天記錄，之後聊天時 Ta 就"讀過"這本書了。共創者已預設勾選。</p>

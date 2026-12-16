@@ -65,7 +65,7 @@ export default function HomeSecretsReveal({charId, active, ready = true}: {charI
             {error && <p role="alert" className="home-secret-error">{error}</p>}
             <footer className="home-secret-footer">
                 {secret ? <>
-                    <span className="home-secret-progress">{opened ? `第 ${index + 1} 张 / 共 ${secrets.length} 张` : `${secrets.length} 张小纸条，等你拆开`}</span>
+                    <span className="home-secret-progress">{opened ? `第 ${index + 1} 張 / 共 ${secrets.length} 張` : `${secrets.length} 張小紙條，等你拆開`}</span>
                     <button ref={action} type="button" disabled={saving} onClick={() => opened ? void acknowledge() : setOpened(true)}>
                         {saving ? '正在收好…' : !opened ? '拆開紙條' : index + 1 < secrets.length ? '讀完了，下一張' : '讀完了，收好紙條'}
                     </button>

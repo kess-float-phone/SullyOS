@@ -281,7 +281,7 @@ const HandbookCover: React.FC<CoverProps> = ({
                                 style={{ ...CUTE_STACK, color: PAPER_TONES.inkSoft }}
                             >
                                 {todayEntry
-                                    ? `今天已经记下 ${todayEntry.pages.length} 页 ♡`
+                                    ? `今天已經記下 ${todayEntry.pages.length} 頁 ♡`
                                     : `今天還沒翻開 · 想寫就寫`}
                             </div>
                             <div className="flex gap-2">

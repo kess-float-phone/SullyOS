@@ -248,7 +248,7 @@ const XhsFreeRoamApp: React.FC = () => {
             <div className="fixed inset-0 z-50 bg-black/30" onClick={() => setShowCharPicker(false)}>
                 <div className="absolute top-14 left-4 right-4 bg-white rounded-2xl shadow-xl border border-slate-100 overflow-hidden animate-fade-in" onClick={e => e.stopPropagation()}>
                     <div className="p-3 border-b border-slate-50">
-                        <p className="text-xs font-bold text-slate-400">选择角色</p>
+                        <p className="text-xs font-bold text-slate-400">選擇角色</p>
                         {/* 分组筛选（没建分组时不渲染），白底下拉走浅色 */}
                         <CharacterGroupFilterBar characters={characters} groups={characterGroups}
                             value={pickerGroupId} onChange={setPickerGroupId} className="mt-2" />
@@ -432,7 +432,7 @@ const XhsFreeRoamApp: React.FC = () => {
                             <p className="text-[10px] font-bold tracking-[0.16em] text-rose-400 uppercase">{char?.name}的筆記</p>
                             <h2 className="text-lg font-bold text-slate-900 mt-1 leading-snug">{post.title || '無標題'}</h2>
                         </div>
-                        <button onClick={() => setShowOwnedPost(null)} className="text-xs text-slate-400 px-2 py-1 active:text-slate-700">关闭</button>
+                        <button onClick={() => setShowOwnedPost(null)} className="text-xs text-slate-400 px-2 py-1 active:text-slate-700">關閉</button>
                     </div>
 
                     <p className="text-sm text-slate-600 leading-7 whitespace-pre-wrap mt-5">{post.body || '（沒有正文）'}</p>
@@ -473,7 +473,7 @@ const XhsFreeRoamApp: React.FC = () => {
                                 <h2 className="text-base font-bold text-slate-900">認領舊帖子</h2>
                                 <p className="text-[11px] text-slate-500 mt-1">從共享真實帳號中，選擇由{char?.name || '该角色'}釋出的帖子。</p>
                             </div>
-                            <button onClick={() => setShowClaimPicker(false)} className="text-xs text-slate-400 px-2 py-1 active:text-slate-700">关闭</button>
+                            <button onClick={() => setShowClaimPicker(false)} className="text-xs text-slate-400 px-2 py-1 active:text-slate-700">關閉</button>
                         </div>
                     </div>
 
@@ -800,7 +800,7 @@ const XhsFreeRoamApp: React.FC = () => {
                     ) : (
                         <span className="flex items-center justify-center gap-2">
                             <Book size={18} weight="fill" />
-                            {char ? `${char.name}，去自由活动吧！` : '请先选择角色'}
+                            {char ? `${char.name}，去自由活動吧！` : '请先选择角色'}
                         </span>
                     )}
                 </button>

@@ -39,7 +39,7 @@ export function FriendFeedGroupedList<T extends DirectoryItem>({items, groups = 
     return <div className="ff-grouped-directory" aria-label={label} ref={top}>
         <div className="ff-directory-filters">
             <input type="search" aria-label={searchLabel} placeholder={searchLabel} value={query} disabled={disabled} onChange={e=>update({query:e.target.value,page:0})}/>
-            {showGroups&&<select aria-label={`${label}分组`} value={activeGroup} disabled={disabled} onChange={e=>update({group:e.target.value,page:0})}>
+            {showGroups&&<select aria-label={`${label}分組`} value={activeGroup} disabled={disabled} onChange={e=>update({group:e.target.value,page:0})}>
                 <option value={ALL}>全部分组 · {items.length}</option>
                 {orderedGroups.map(g=><option key={g.id} value={g.id}>{g.name} · {counts.get(g.id)??0}</option>)}
                 <option value={UNGROUPED}>未分组 · {counts.get(UNGROUPED)??0}</option>
@@ -51,9 +51,9 @@ export function FriendFeedGroupedList<T extends DirectoryItem>({items, groups = 
             {renderItem(item)}
         </React.Fragment>)}</div>
         <div className="ff-directory-pagination">
-            <button type="button" aria-label={`${label}上一页`} disabled={disabled||current===0} onClick={()=>changePage(current-1)}>上一頁</button>
+            <button type="button" aria-label={`${label}上一頁`} disabled={disabled||current===0} onClick={()=>changePage(current-1)}>上一頁</button>
             <span role="status">{current+1} / {pages} 頁 · {filtered.length} 項</span>
-            <button type="button" aria-label={`${label}下一页`} disabled={disabled||current>=pages-1} onClick={()=>changePage(current+1)}>下一頁</button>
+            <button type="button" aria-label={`${label}下一頁`} disabled={disabled||current>=pages-1} onClick={()=>changePage(current+1)}>下一頁</button>
         </div>
     </div>;
 }

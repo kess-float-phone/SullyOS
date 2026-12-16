@@ -117,7 +117,7 @@ export default function ContractEditor({ entry, characters, groups, activeCharac
             <button disabled={busy || picker.reading} onClick={save} className="tc-save">{busy ? '保存中…' : '保存' + noun}</button>
         </>}>
         <div className="tc-fields">
-            <label>名称<input autoFocus aria-label={noun + '名称'} value={title} onChange={e => setTitle(e.target.value)}
+            <label>名稱<input autoFocus aria-label={noun + '名称'} value={title} onChange={e => setTitle(e.target.value)}
                 placeholder={isTask ? '例如，讀完這本書' : '例如，第一次見面'} /></label>
             {isTask && <fieldset className="tc-kind"><legend>約定類型</legend>
                 {(Object.keys(pactLabels) as (keyof typeof pactLabels)[]).map(k => <button key={k} disabled={k !== pact && (!!sealed || !!task?.isCompleted || !!task?.checkInDates?.length)}

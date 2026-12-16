@@ -193,7 +193,7 @@ const CompanionWardrobeDrawer: React.FC<CompanionWardrobeDrawerProps> = ({
                 data-static-outfit={outfit.id}
               >
                 <span className="companion-wardrobe-thumb"><StaticOutfitPreview value={outfit.preview} /></span>
-                <span className="companion-wardrobe-copy"><strong>{outfit.name}</strong><small>{staticSource === 'upload' ? '靜態圖片' : `${outfit.expressionCount}/5 个基础表情`}</small></span>
+                <span className="companion-wardrobe-copy"><strong>{outfit.name}</strong><small>{staticSource === 'upload' ? '靜態圖片' : `${outfit.expressionCount}/5 個基礎表情`}</small></span>
                 <span className="companion-wardrobe-play">{active ? <Check weight="bold" /> : <Play weight="fill" />}</span>
               </WardrobeItemButton>
             );
@@ -233,7 +233,7 @@ const CompanionWardrobeDrawer: React.FC<CompanionWardrobeDrawerProps> = ({
                 data-wardrobe-action={action.id}
               >
                 <span className="companion-wardrobe-index">{String(index + 1).padStart(2, '0')}</span>
-                <span className="companion-wardrobe-copy"><strong>{action.name}</strong><small>{action.hotkey ? `原按键 ${action.hotkey}` : action.kind === 'motion' ? '服裝動作' : action.kind === 'params' ? '服裝參數組' : '服裝表情'}</small></span>
+                <span className="companion-wardrobe-copy"><strong>{action.name}</strong><small>{action.hotkey ? `原按鍵 ${action.hotkey}` : action.kind === 'motion' ? '服裝動作' : action.kind === 'params' ? '服裝參數組' : '服裝表情'}</small></span>
                 <span className="companion-wardrobe-play">{active ? <Check weight="bold" /> : <Play weight="fill" />}</span>
               </WardrobeItemButton>
             );
@@ -249,7 +249,7 @@ const CompanionWardrobeDrawer: React.FC<CompanionWardrobeDrawerProps> = ({
 
         <footer className="companion-wardrobe-footer">
           {staticSource !== 'date' && onImportOutfit && (
-            <button type="button" onClick={onImportOutfit} disabled={importBusy}><UploadSimple weight="bold" /> {importBusy ? '正在匯入…' : `导入更多${staticSource === 'upload' ? '图片' : modelOutfits[0]?.format === 'vrm' ? ' VRM' : ' Live2D'}`}</button>
+            <button type="button" onClick={onImportOutfit} disabled={importBusy}><UploadSimple weight="bold" /> {importBusy ? '正在匯入…' : `匯入更多${staticSource === 'upload' ? '图片' : modelOutfits[0]?.format === 'vrm' ? ' VRM' : ' Live2D'}`}</button>
           )}
           <button type="button" onClick={onManageActions}><Gear weight="bold" /> {staticSource === 'date' ? '管理見面立繪' : staticMode ? '更換靜態圖片' : '管理服裝動作'}</button>
           <small>{staticSource === 'date' ? 'DATE SPRITES · 5 EXPRESSIONS' : staticMode ? 'STATIC IMAGE · PNG / GIF · 長按刪除' : 'WARDROBE ACTIONS · USER ONLY · 長按刪除'}</small>

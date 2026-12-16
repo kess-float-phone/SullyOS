@@ -54,8 +54,8 @@ export default function CharacterStatsPanel({ character, user, emojis = EMPTY_EM
         {error ? <p role="alert" className="py-8 text-sm">讀取失敗，請點選重新整理重試。</p> : !stats ? <p role="status" className="py-8 text-sm text-slate-400">正在讀取目前範圍…</p> : <>
             <div className="border-y border-slate-200 py-5">
                 <div className="flex items-center justify-between text-xs"><span>记忆宫殿</span><span className={character.memoryPalaceEnabled ? 'text-primary' : 'text-slate-400'}>● {character.memoryPalaceEnabled ? '已啟動' : '未啟動'}</span></div>
-                <div className="mt-4 flex items-start justify-between gap-4 text-xs"><span>上下文水位線</span><span className="text-right font-medium">{stats.range.mode === 'adaptive' ? '跟隨記憶宮殿' : `用户设定 · 最近 ${clampManualContextLimit(character.contextLimit)} 条`}</span></div>
-                <p className="mt-3 text-[11px] leading-5 text-slate-400">{stats.range.mode === 'adaptive' ? '讀取記憶宮殿整理水位之後的對話原文。' : '手動範圍不隨宮殿整理水位收縮。'}{stats.range.effectiveStartMessageId ? ` 当前共读取 ${stats.range.messages.length} 条原文。` : ' 目前範圍為空。'}{stats.range.userStartMessageId ? ' 已按你指定的起點擷取。' : ''}{stats.range.userBreakpointExpired ? ' 之前手動指定的起點已隨新訊息自動失效。' : ''}</p>
+                <div className="mt-4 flex items-start justify-between gap-4 text-xs"><span>上下文水位線</span><span className="text-right font-medium">{stats.range.mode === 'adaptive' ? '跟隨記憶宮殿' : `使用者設定 · 最近 ${clampManualContextLimit(character.contextLimit)} 條`}</span></div>
+                <p className="mt-3 text-[11px] leading-5 text-slate-400">{stats.range.mode === 'adaptive' ? '讀取記憶宮殿整理水位之後的對話原文。' : '手動範圍不隨宮殿整理水位收縮。'}{stats.range.effectiveStartMessageId ? ` 目前共讀取 ${stats.range.messages.length} 條原文。` : ' 目前範圍為空。'}{stats.range.userStartMessageId ? ' 已按你指定的起點擷取。' : ''}{stats.range.userBreakpointExpired ? ' 之前手動指定的起點已隨新訊息自動失效。' : ''}</p>
                 <p className="mt-1 text-[11px] leading-5 text-slate-400">自動歸檔{character.autoArchiveEnabled ? '開啟' : '关闭'} · 平時保留 {waterline.hotZoneSize} 條原文 / 每滿 {waterline.bufferThreshold} 條整理一次（整理節奏，不是上下文條數上限）</p>
             </div>
             <div className="py-7"><p className="text-xs text-slate-500">已統計正文</p><p className="mt-2 font-mono text-4xl tracking-tight text-slate-900">{number(stats.total)}<span className="ml-2 font-sans text-xs tracking-normal text-slate-400">字元</span></p>
@@ -70,7 +70,7 @@ export default function CharacterStatsPanel({ character, user, emojis = EMPTY_EM
             </div>
             <details open className="border-t border-slate-200 py-5"><summary className="cursor-pointer text-sm font-semibold">神經連結記憶 <span className="float-right font-mono text-xs font-normal text-slate-400">{stats.memoryRows.length} 條 / {number(stats.memoryCharacters)} 字</span></summary>
                 <div className="my-4 border-l-2 border-primary/50 bg-primary/5 px-3 py-3 text-xs leading-6 text-primary">
-                    {stats.memories.daily.length ? `小眼睛已开启：${stats.memories.daily.map(g => `${g.month}（${g.entries.length} 条）`).join('、')}。这些日度记忆仍可被读取。` : '所有日度記憶的小眼睛均已關閉。'}
+                    {stats.memories.daily.length ? `小眼睛已開啟：${stats.memories.daily.map(g => `${g.month}（${g.entries.length} 条）`).join('、')}。這些日度記憶仍可被讀取。` : '所有日度記憶的小眼睛均已關閉。'}
                     <span className="block">月度總結 {stats.memories.monthly.length} 條，關閉小眼睛後仍然可讀。</span>
                     <button onClick={onOpenMemory} className="mt-1 underline underline-offset-4">前往記憶檢查 →</button>
                 </div><TextRows rows={stats.memoryRows} />

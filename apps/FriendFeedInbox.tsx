@@ -4,7 +4,7 @@ import type {FriendFeedState} from '../utils/friendFeed';
 import {friendUserInbox} from '../utils/friendFeedInbox';
 
 export function FriendFeedInboxButton({unread,onClick}:{unread:number;onClick:()=>void}){
-    return <button type="button" className="ff-inbox-button" aria-label={`互动提醒${unread?`，${unread} 条未读`:''}`} onClick={onClick}><Bell size={21}/>{unread>0&&<span>{unread>99?'99+':unread}</span>}</button>;
+    return <button type="button" className="ff-inbox-button" aria-label={`互動提醒${unread?`，${unread} 条未读`:''}`} onClick={onClick}><Bell size={21}/>{unread>0&&<span>{unread>99?'99+':unread}</span>}</button>;
 }
 export default function FriendFeedInbox({feed,onOpen,onReadAll}:{feed:FriendFeedState;onOpen:(postId:string,commentId:string)=>void;onReadAll:(ids:string[])=>void}){
     const rows=friendUserInbox(feed),unread=rows.filter(r=>!r.notice.read);

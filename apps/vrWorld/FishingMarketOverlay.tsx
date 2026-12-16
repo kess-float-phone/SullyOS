@@ -217,13 +217,13 @@ export const FishingMarketOverlay:React.FC<Props> = ({initialEntry='water',apiCo
     const viewPicker=<select aria-label="檢視誰的錢包和收藏" className="fish-input" value={viewer} onChange={e=>{setViewer(e.target.value);setInventoryPage(0);setArchivePage(0);}}>{actors.map(a=><option key={a.id} value={a.id}>{a.name} · {state.accounts[a.id]||0} 鳞币</option>)}</select>;
     const characterTripControls=(mode:'fishing'|'market')=><section className={mode==='fishing'?'fish-divider mt-5 pt-4':'board-visit'}>
         <div className="mb-2 text-[13px]">{mode==='fishing'?'角色自己的閒暇':'一起逛逛'}</div>
-        <p className="fish-note mb-3">{mode==='fishing'?`由 TA 决定保留、放生或交给${sarNpcContentEnabled()?'艾文':'回收站'}，使用一次模型调用。`:'讓 TA 自己決定看看、交易，或留一句話。每次邀請使用一次模型呼叫。'}</p>
+        <p className="fish-note mb-3">{mode==='fishing'?`由 TA 決定保留、放生或交給${sarNpcContentEnabled()?'艾文':'回收站'}，使用一次模型呼叫。`:'讓 TA 自己決定看看、交易，或留一句話。每次邀請使用一次模型呼叫。'}</p>
         <select className="fish-input" aria-label={mode==='fishing'?'选择去水域的角色':'选择逛布告板的角色'} value={tripChar} onChange={e=>setTripChar(e.target.value)}><option value="">选择已接入彼方的角色</option>{characters.filter(c=>c.vrState?.enabled).map(c=><option value={c.id} key={c.id}>{c.name}</option>)}</select>
         <button disabled={!tripChar||!!trip||busy} className="fish-action mt-2 w-full" onClick={()=>void runTrip(mode)}>{trip?'活動進行中…':mode==='fishing'?(pendingTrip?'繼續處理這一竿':'讓 TA 去釣魚'):'讓 TA 逛佈告板'}</button>
         {mode==='market'&&refreshNotice&&<p role="status" className="board-refresh-notice">{refreshNotice}</p>}
         {mode==='fishing'&&latestTrip&&<div ref={tripResultRef} className="mt-3 rounded-xl bg-white/5 p-3" aria-live="polite">
             <div className="text-[13px]">{speciesById(latestTrip.catch.speciesId)?.name} · {latestTrip.catch.sizeCm} cm · {'✦'.repeat(latestTrip.catch.quality)}</div>
-            <p className="fish-note mt-1">{latestTrip.status==='pending'?'魚獲已暫存，等 TA 決定去向。':latestTrip.result?.disposition==='release'?'已放生，個人圖鑑記錄保留。':latestTrip.sale?`已交给${sarNpcContentEnabled()?'艾文':'回收站'}，获得 ${latestTrip.sale.amount} 鳞币，个人图鉴记录保留。`:'已放進 TA 自己的收藏櫃。'}</p>
+            <p className="fish-note mt-1">{latestTrip.status==='pending'?'魚獲已暫存，等 TA 決定去向。':latestTrip.result?.disposition==='release'?'已放生，個人圖鑑記錄保留。':latestTrip.sale?`已交給${sarNpcContentEnabled()?'艾文':'回收站'}，獲得 ${latestTrip.sale.amount} 鱗幣，個人圖鑑記錄保留。`:'已放進 TA 自己的收藏櫃。'}</p>
             {latestTrip.sale&&<AivenFishSaleReceipt sale={latestTrip.sale} sellerName={marketActorName(actors,latestTrip.catch.ownerId,latestTrip.catch.ownerName)} sellerWords={latestTrip.result?.saleWords}/>}
             {latestTrip.result&&<p className="mt-2 text-[12px] leading-6">{latestTrip.result.reaction}</p>}
             {latestTrip.result?.shareToUser&&<p className="fish-note mt-1">{latestTrip.shareSent?'TA 已在私聊裡告訴你了。':'私聊分享待傳送。'}</p>}
@@ -232,10 +232,10 @@ export const FishingMarketOverlay:React.FC<Props> = ({initialEntry='water',apiCo
         {mode==='fishing'&&deliveryPending&&<button disabled={busy} className="fish-action mt-2 w-full" onClick={retryDelivery}>重試傳送記錄與分享</button>}
     </section>;
     const postRow=(p:BoardPost)=><button key={p.id} type="button" onClick={()=>{setSelectedPost(p);setPostText('');setFulfillmentCatchId('');setError('');}} className="board-note">
-        <div className="board-note-meta"><span>{ownerName(p)} · {postKind(p)}</span><span>{p.status==='open'?(p.comments.length?`${p.comments.length} 条回复`:''):statusLabel[p.status]}</span></div>
+        <div className="board-note-meta"><span>{ownerName(p)} · {postKind(p)}</span><span>{p.status==='open'?(p.comments.length?`${p.comments.length} 條回覆`:''):statusLabel[p.status]}</span></div>
         <div className="board-note-title">{p.itemLabel}</div>
         <p className="board-note-excerpt">{('note' in p?p.note:(p as MarketRequest).body)||'點開看看這張便箋。'}</p>
-        <div className="board-note-foot"><span>{isFreeNote(p)?'留句話':`${amountLabel(p)} ${postAmount(p)} 鳞币`}</span><CaretRight size={15} aria-hidden/></div>
+        <div className="board-note-foot"><span>{isFreeNote(p)?'留句話':`${amountLabel(p)} ${postAmount(p)} 鱗幣`}</span><CaretRight size={15} aria-hidden/></div>
     </button>;
     const boardTitle=tab==='more'?'更多':tab==='prices'?'当日行情':tab==='archive'?'往期便笺':tab==='visit'?'邀请角色':'布告板';
     return <div className={`fishing-shell ${tab==='water'?'fishing-water-shell':''} ${!atWater||compose?'fishing-board-shell':''} fixed inset-0 z-[380] flex flex-col overflow-hidden`} role="dialog" aria-modal="true" aria-label={atWater?'彼方水域':'彼方佈告板'}>
@@ -397,7 +397,7 @@ export const FishingMarketOverlay:React.FC<Props> = ({initialEntry='water',apiCo
                     <p className="fish-note mt-1">{fulfillmentCatches.length?'交付後，這件藏品歸對方，你收到出價的鱗幣。':'沒有可交付的同種藏品；已掛板、孵化中或等待角色處理的藏品不能交付。'}</p>
                 </div>}
                 <div className="board-detail-actions">
-                {ownerId(activePost)!=='user'&&<button disabled={busy||!!needsSpecimen&&!fulfillmentCatches.some(c=>c.id===fulfillmentCatchId)} className="fish-action primary" onClick={()=>void act(s=>'price' in activePost?buyListing(s,activePost.id,user):fulfillRequest(s,activePost.id,user,postText,Date.now(),fulfillmentCatchId))}>{activePost.encounter?('price' in activePost?(activePost.price?`支付 ${activePost.price} 鳞币，参与`:'去看看'):activePost.offer?`接下这份活 · 酬谢 ${activePost.offer} 鳞币`:'接受邀請'):'price' in activePost?`支付 ${activePost.price} 鳞币，买下`:activePost.kind==='tip'?`赠予 ${activePost.offer} 鳞币`:activePost.kind==='favor'?(isFreeNote(activePost)?'提交回應並完成':`提交并领取 ${activePost.offer} 鳞币`):`交付并领取 ${activePost.offer} 鳞币`}</button>}
+                {ownerId(activePost)!=='user'&&<button disabled={busy||!!needsSpecimen&&!fulfillmentCatches.some(c=>c.id===fulfillmentCatchId)} className="fish-action primary" onClick={()=>void act(s=>'price' in activePost?buyListing(s,activePost.id,user):fulfillRequest(s,activePost.id,user,postText,Date.now(),fulfillmentCatchId))}>{activePost.encounter?('price' in activePost?(activePost.price?`支付 ${activePost.price} 鱗幣，參與`:'去看看'):activePost.offer?`接下這份活 · 酬謝 ${activePost.offer} 鱗幣`:'接受邀請'):'price' in activePost?`支付 ${activePost.price} 鱗幣，買下`:activePost.kind==='tip'?`贈予 ${activePost.offer} 鱗幣`:activePost.kind==='favor'?(isFreeNote(activePost)?'提交回應並完成':`送出並領取 ${activePost.offer} 鱗幣`):`交付並領取 ${activePost.offer} 鱗幣`}</button>}
                 {/* 撤下并存档仅将便笺收入往期便笺、不删除内容，保留单击完成 */}
                 <div className="flex justify-between gap-3"><button disabled={busy||!postText.trim()} className="board-text-button" onClick={()=>void act(s=>commentOnPost(s,activePost.id,user,postText),()=>setPostText(''))}>{isFreeNote(activePost)?'回复':'僅回覆'}</button>{ownerId(activePost)==='user'&&<button disabled={busy} className="board-text-button" onClick={()=>void act(s=>removeMarketPost(s,activePost.id,'user'))}>撤下並存檔</button>}</div></div></>}
             {error&&<p role="alert" className="mt-3 text-[12px] text-amber-100">{error}</p>}

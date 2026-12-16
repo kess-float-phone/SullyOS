@@ -193,7 +193,7 @@ const WorldMap: React.FC<{ gameState: LifeSimState }> = ({ gameState }) => {
                     <div className="absolute flex flex-wrap gap-0.5 items-center justify-center"
                         style={{ left: '50%', top: '80%', transform: 'translate(-50%,-50%)', maxWidth: '80px', zIndex: 8 }}>
                         {independentNPCs.map(npc => (
-                            <span key={npc.id} title={`${npc.name}（独居）`}
+                            <span key={npc.id} title={`${npc.name}（獨居）`}
                                 style={{ filter: 'drop-shadow(0 1px 3px rgba(0,0,0,0.5))' }}>
                                 <NPCAvatar name={npc.name} size={12} className="rounded-sm" />
                             </span>

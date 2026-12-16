@@ -144,7 +144,7 @@ export default function DateArtworkSettings({ char }: { char: CharacterProfile }
                         className="w-full min-h-14 flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-100 px-3 py-3 text-left text-sm text-slate-800"
                         onClick={() => { if (skinPickerOpen) closeSkinPicker(); else { setSkinPickerOpen(true); requestAnimationFrame(() => skinPicker.current?.querySelector<HTMLElement>('[aria-checked="true"]')?.focus()); } }}>
                         <span className="min-w-0 flex-1 break-words">{skin?.name || '默认立绘'}</span>
-                        <span className="shrink-0 flex items-center gap-1 text-[11px] text-slate-600"><SkinCheck />当前使用</span>
+                        <span className="shrink-0 flex items-center gap-1 text-[11px] text-slate-600"><SkinCheck />目前使用</span>
                         <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" className={`w-4 h-4 shrink-0 ${skinPickerOpen ? 'rotate-180' : ''}`}><path d="m5 8 5 5 5-5" stroke="currentColor" strokeWidth="1.3" /></svg>
                     </button>
                     {skinPickerOpen && <div id={skinPickerId} ref={skinPicker} className="mt-2 rounded-xl border border-slate-200 bg-white overflow-hidden">
@@ -162,12 +162,12 @@ export default function DateArtworkSettings({ char }: { char: CharacterProfile }
                                 return <button key={item.id} type="button" role="radio" data-skin-id={item.id} tabIndex={current ? 0 : -1} aria-label={item.name} aria-checked={current} onClick={() => selectSkin(item.id || null)}
                                     className={`w-full min-h-12 flex items-center gap-3 rounded-lg px-3 py-3 text-left text-sm text-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-slate-500 ${current ? 'bg-slate-100' : 'hover:bg-slate-50'}`}>
                                     <span className="flex-1 min-w-0 break-words">{item.name}</span>
-                                    {current && <span className="shrink-0 flex items-center gap-1 text-[11px] text-slate-600"><SkinCheck />当前使用</span>}
+                                    {current && <span className="shrink-0 flex items-center gap-1 text-[11px] text-slate-600"><SkinCheck />目前使用</span>}
                                 </button>;
                             })}
                         </div>
                         <div className="border-t border-slate-100 p-2">
-                            {creatingSkin ? <div className="flex gap-2"><input autoFocus aria-label="新皮膚名稱" value={skinName} onChange={event => setSkinName(event.target.value)} onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); createSkin(); } }} placeholder="例如冬裝、日常" className={field} /><button type="button" className={`${secondary} shrink-0 disabled:opacity-40`} disabled={!skinName.trim()} onClick={createSkin}>创建</button></div>
+                            {creatingSkin ? <div className="flex gap-2"><input autoFocus aria-label="新皮膚名稱" value={skinName} onChange={event => setSkinName(event.target.value)} onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); createSkin(); } }} placeholder="例如冬裝、日常" className={field} /><button type="button" className={`${secondary} shrink-0 disabled:opacity-40`} disabled={!skinName.trim()} onClick={createSkin}>建立</button></div>
                                 : <button type="button" aria-label="新建套裝" className="w-full min-h-11 flex items-center gap-2 px-3 text-left text-sm text-slate-600" onClick={() => setCreatingSkin(true)}><span aria-hidden="true" className="text-lg">＋</span>新建套裝</button>}
                         </div>
                     </div>}
@@ -175,12 +175,12 @@ export default function DateArtworkSettings({ char }: { char: CharacterProfile }
                 {skin && <div className="flex justify-end"><button type="button" className="min-h-11 px-3 text-xs text-slate-500" onClick={() => void deleteSkin()}>刪除這套皮膚</button></div>}
                 {artOpen && <div className="grid grid-cols-3 gap-3">
                     {keys.map(key => <div key={key} className="min-w-0">
-                        <button type="button" aria-label={`设置${spriteLabels[key] || key}立绘`} onClick={() => chooseImage({ kind: 'sprite', key, skinId: editingId })} className="w-full aspect-[3/4] rounded-xl bg-slate-100 border border-slate-200 overflow-hidden flex items-center justify-center">
+                        <button type="button" aria-label={`设置${spriteLabels[key] || key}立繪`} onClick={() => chooseImage({ kind: 'sprite', key, skinId: editingId })} className="w-full aspect-[3/4] rounded-xl bg-slate-100 border border-slate-200 overflow-hidden flex items-center justify-center">
                             {sprites[key] ? <TokenImg value={sprites[key]} className="w-full h-full object-contain" loading="lazy" decoding="async" /> : <span className="text-xl text-slate-400">+</span>}
                         </button>
                         <div className="flex items-center justify-center gap-1 min-h-10">
                             <span className="truncate text-xs text-slate-600" title={key}>{spriteLabels[key] || key}</span>
-                            {!spriteLabels[key] && <button type="button" aria-label={`删除情绪${key}`} onClick={() => void deleteEmotion(key)} className="shrink-0 w-8 h-10 text-slate-400">×</button>}
+                            {!spriteLabels[key] && <button type="button" aria-label={`刪除情緒${key}`} onClick={() => void deleteEmotion(key)} className="shrink-0 w-8 h-10 text-slate-400">×</button>}
                         </div>
                     </div>)}
                 </div>}
@@ -196,7 +196,7 @@ export default function DateArtworkSettings({ char }: { char: CharacterProfile }
                 if (event.shiftKey && index <= 0) { event.preventDefault(); elements.at(-1)?.focus(); }
                 else if (!event.shiftKey && index === elements.length - 1) { event.preventDefault(); elements[0]?.focus(); }
             }}>
-        <Modal isOpen={!!target} title={target?.kind === 'sprite' ? `设置${spriteLabels[target.key] || target.key}立绘` : target?.kind === 'entryBackground' ? '設定入口背景' : '設定背景圖片'} onClose={close} className="z-[240]">
+        <Modal isOpen={!!target} title={target?.kind === 'sprite' ? `設定${spriteLabels[target.key] || target.key}立繪` : target?.kind === 'entryBackground' ? '設定入口背景' : '設定背景圖片'} onClose={close} className="z-[240]">
             <div ref={dialogContent} className="space-y-3">
                 <button type="button" className={`${secondary} w-full`} disabled={busy} onClick={() => fileInput.current?.click()}>{busy ? '正在上傳…' : '從本地選擇'}</button>
                 <button type="button" className={`${secondary} w-full`} disabled={busy} onClick={() => setUrlMode(true)}>使用圖片連結</button>

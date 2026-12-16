@@ -728,7 +728,7 @@ export const ValentineSession: React.FC<ValentineSessionProps> = ({ charId, onCl
                                     onClick={() => handleDeleteRecord(deleteTargetId)}
                                     className="flex-1 py-2.5 bg-red-500 text-white font-bold rounded-xl active:scale-95 transition-transform text-sm"
                                 >
-                                    确认删除
+                                    確定刪除
                                 </button>
                             </div>
                         </div>
@@ -1198,7 +1198,7 @@ const SpecialEventCardImpl: React.FC<EventCardProps> = ({
                     </p>
 
                     {characters.length === 0 ? (
-                        <div className="text-center text-xs text-white/70 py-3">还没有角色</div>
+                        <div className="text-center text-xs text-white/70 py-3">還沒有角色</div>
                     ) : (
                         <div className="max-h-64 overflow-y-auto -mx-1 px-1">
                             <div className="grid grid-cols-3 gap-3">

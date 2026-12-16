@@ -54,7 +54,7 @@ export default function DeploymentNotice({ source, onAccept }: {
       <p>糯米機官方不為使用{source === 'unknown' ? '非官方版本' : '此版本'}產生的任何問題負責。</p>
     </div>
     <footer><button type="button" disabled={remaining > 0} onClick={confirm}>
-      {remaining > 0 ? `确定（${remaining} 秒）` : '確定'}
+      {remaining > 0 ? `確定（${remaining} 秒）` : '確定'}
     </button></footer>
   </dialog>;
 }

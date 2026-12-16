@@ -2927,7 +2927,7 @@ const CompanionHome: React.FC = () => {
                 {startupActionGenerating
                   ? '動作導演正在編排（只請求一次）…'
                   : startupCuesMatchDraft
-                    ? `重新编排动作 · 当前 ${startupPerformanceCues.length} 拍`
+                    ? `重新編排動作 · 目前 ${startupPerformanceCues.length} 拍`
                     : '讓動作導演按臺詞編排'}
               </button>
               <div className="mt-1 text-center text-[7px] leading-relaxed text-white/30">
@@ -3010,7 +3010,7 @@ const CompanionHome: React.FC = () => {
                 maxLength={40}
                 disabled={settingsGenerating}
                 onChange={event => setStartupPresetName(event.target.value)}
-                placeholder={`开场演出 ${startupPresets.length + 1}`}
+                placeholder={`開場演出 ${startupPresets.length + 1}`}
                 className="mt-1 w-full border border-white/12 bg-black/15 px-3 py-2 text-[10px] text-white outline-none placeholder:text-white/24 disabled:opacity-45"
               />
               <div className="mt-1 text-[7px] leading-relaxed text-white/30">
@@ -3033,7 +3033,7 @@ const CompanionHome: React.FC = () => {
                 {!touchVoiceAvailable
                   ? '角色尚未配置可用音色'
                   : startupVoiceMatchesDraft
-                    ? `已保存${savedStartup?.voiceGeneratedAt ? ` · ${new Date(savedStartup.voiceGeneratedAt).toLocaleString()}` : ''}，以后开场直接复用`
+                    ? `已儲存${savedStartup?.voiceGeneratedAt ? ` · ${new Date(savedStartup.voiceGeneratedAt).toLocaleString()}` : ''}，以後開場直接沿用`
                     : savedStartup?.voiceAssetId
                       ? '目前臺詞已變化；舊語音仍儲存在本地，重新生成後才會播放'
                       : '生成一次後寫入本地語音資產，重新整理或重啟不會重新呼叫 TTS'}
@@ -3041,7 +3041,7 @@ const CompanionHome: React.FC = () => {
 
               <details className="mt-3 border-t border-white/10 pt-2" data-testid="companion-startup-precision">
                 <summary className="cursor-pointer select-none text-[9px] font-medium tracking-wide text-white/62">
-                  {startupCuesMatchDraft ? `精调第 ${selectedStartupCueIndex + 1} 句` : '精調預設動作'} · 眼 / 身體 / 過沖回正
+                  {startupCuesMatchDraft ? `精調第 ${selectedStartupCueIndex + 1} 句` : '精調預設動作'} · 眼 / 身體 / 過沖回正
                 </summary>
                 <div className="mt-3 grid grid-cols-2 gap-2">
                   <label className="text-[8px] text-white/46">
@@ -3237,7 +3237,7 @@ const CompanionHome: React.FC = () => {
                   >
                     <span>
                       <span className="block text-[11px] font-medium text-white/90">{avatarTouchZoneLabel(zone)}</span>
-                      <span className="mt-0.5 block text-[8px] text-white/40">{count ? `已有 ${count} 条` : '尚未生成'}</span>
+                      <span className="mt-0.5 block text-[8px] text-white/40">{count ? `已有 ${count} 條` : '尚未生成'}</span>
                     </span>
                     <span
                       className="flex h-5 w-5 items-center justify-center rounded-full border text-[10px]"
@@ -3294,7 +3294,7 @@ const CompanionHome: React.FC = () => {
                 <span className="mt-0.5 block text-[8px] leading-relaxed text-white/42">
                   {touchVoiceAvailable
                     ? '勾選後預先合成並儲存在本地；觸控時不會臨時呼叫 TTS'
-                    : `角色尚未配置可用音色，当前只生成${touchPackContentLabel}`}
+                    : `角色尚未配置可用音色，目前只生成${touchPackContentLabel}`}
                 </span>
               </span>
               <span
@@ -3319,7 +3319,7 @@ const CompanionHome: React.FC = () => {
               maxLength={40}
               disabled={settingsGenerating}
               onChange={event => setTouchPresetName(event.target.value)}
-              placeholder={`触摸反馈 ${touchPresets.length + 1}`}
+              placeholder={`觸控回饋 ${touchPresets.length + 1}`}
               className="mt-1 w-full border border-white/12 bg-black/15 px-3 py-2 text-[10px] text-white outline-none placeholder:text-white/24 disabled:opacity-45"
             />
             <div className="mt-1 text-[7px] leading-relaxed text-white/30">
@@ -3336,14 +3336,14 @@ const CompanionHome: React.FC = () => {
               <Sparkle size={15} weight="fill" />
               {touchGenerating
                 ? touchVoiceProgress
-                  ? `正在合成本地语音 ${touchVoiceProgress.completed}/${touchVoiceProgress.total}…`
+                  ? `正在裝置上合成語音 ${touchVoiceProgress.completed}/${touchVoiceProgress.total}…`
                   : `正在生成${touchPackContentLabel}…`
                 : '生成並儲存新預設'}
             </button>
             <div className="mt-2 text-center text-[8px] tracking-wide text-white/30">
               {savedTouchSettings?.generatedAt
-                ? `上次生成 ${new Date(savedTouchSettings.generatedAt).toLocaleString()} · 台词 ${preparedReactionCount} 条 · 语音 ${preparedVoiceCount} 条`
-                : `${touchPackContentLabel}正常只请求一次；语音仅在勾选时批量预生成`}
+                ? `上次生成 ${new Date(savedTouchSettings.generatedAt).toLocaleString()} · 臺詞 ${preparedReactionCount} 條 · 語音 ${preparedVoiceCount} 條`
+                : `${touchPackContentLabel}通常只呼叫一次；勾選語音時才會批次預先產生`}
             </div>
           </section>
         </div>

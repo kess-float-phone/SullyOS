@@ -36,6 +36,6 @@ export function ChatLocationPin({charId}: {charId: string}) {
         <LocationPinPreference />
         <button disabled={busy} onClick={async () => { setBusy(true); try { setManual(await refreshChatLocation(charId) ?? null); } catch { setManual(null); } finally { setBusy(false); } }}>重新獲取定位</button>
         {manual && manual.kind !== 'unavailable' && <p>下輪迴覆將使用這次位置。</p>}
-        <button className="block w-full py-2" onClick={() => setOpen(false)}>关闭</button>
+        <button className="block w-full py-2" onClick={() => setOpen(false)}>關閉</button>
     </div></div>, document.body)}</>;
 }

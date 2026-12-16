@@ -677,7 +677,7 @@ export const BankPatisserieStudio: React.FC<BankPatisserieStudioProps> = ({
                         type="button"
                         className="atelier-mochi-peek"
                         aria-label="選擇陪伴店員"
-                        title={`陪伴团子：${companionName}（选择在职店员）`}
+                        title={`陪伴糰子：${companionName}（選擇在職店員）`}
                         onClick={() => setDrawer(drawer === 'pet' ? null : 'pet')}
                     >
                         {companion ? <StaffPortrait staff={companion} /> : <span>選店員</span>}
@@ -1043,7 +1043,7 @@ export const BankPatisserieStudio: React.FC<BankPatisserieStudioProps> = ({
                             <button
                                 type="button"
                                 className="atelier-icon-btn"
-                                aria-label="关闭面板"
+                                aria-label="關閉面板"
                                 onClick={() => setDrawer(null)}
                             >
                                 <X size={15} />

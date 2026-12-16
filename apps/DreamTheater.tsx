@@ -818,7 +818,7 @@ const DreamTheater: React.FC<{ char: CharacterProfile; onExit: () => void }> = (
                     <button onClick={() => start()}
                         className="mt-9 w-full max-w-[280px] py-3.5 rounded-2xl text-[13px] font-semibold flex items-center justify-center gap-2 active:scale-[0.99] transition"
                         style={{ background: '#cdd6ff', color: '#15121c' }}>
-                        <Eye size={16} weight="fill" /> {forcedArchetype ? `测试：${THEMES[forcedArchetype].label}` : '走進 TA 的夢'}
+                        <Eye size={16} weight="fill" /> {forcedArchetype ? `測試：${THEMES[forcedArchetype].label}` : '走進 TA 的夢'}
                     </button>
                     <p className="text-[10px] text-white/25 mt-3 max-w-[250px] leading-relaxed">
                         將讀取 TA 的設定、記憶與最近的對話，編織成一場夢。可能需要一點時間。

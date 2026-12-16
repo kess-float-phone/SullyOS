@@ -469,7 +469,7 @@ const MealDetailCard: React.FC<{ data: any }> = ({ data }) => {
                 rounds.map((r: any, i: number) => (
                     <div key={i} className="bg-white/70 rounded-lg p-2 border border-yellow-100">
                         <div className="text-[11px] font-bold text-slate-700">
-                            {r.name || `第 ${r.id || i + 1} 项`}
+                            {r.name || `第 ${r.id || i + 1} 項`}
                             <span className="text-[10px] text-slate-400 font-normal ml-1.5">×{r.quantity ?? 1}</span>
                         </div>
                         {Array.isArray(r.choices) && r.choices.length > 0 && (

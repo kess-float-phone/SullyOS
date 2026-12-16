@@ -42,9 +42,9 @@ export function CharacterWeatherCities({characters, value, defaultCity, onChange
     const [editing,setEditing] = useState('');
     const setCity = (id:string, city:string) => {const next={...value};if(city)next[id]=city;else delete next[id];onChange(next);};
     const count=characters.filter(c=>value[c.id]?.trim()).length;
-    return <details className="character-awareness ca-weather"><summary><span><strong>按角色設定城市</strong><small>{count?`${count} 位角色使用专属城市`:'所有角色沿用預設城市'}</small></span><span aria-hidden="true">＋</span></summary>
+    return <details className="character-awareness ca-weather"><summary><span><strong>按角色設定城市</strong><small>{count?`${count} 位角色使用專屬城市`:'所有角色沿用預設城市'}</small></span><span aria-hidden="true">＋</span></summary>
         <p className="ca-note">預設：{defaultCity.trim()||'尚未設定'}。城市用於天氣感知，不改變角色時區，也不使用你的真實定位。</p>
-        <CharacterList characters={characters}>{c=><div className="ca-weather-person"><button type="button" className="ca-row" aria-label={`设置${c.name}的天气城市`} aria-expanded={editing===c.id} onClick={()=>setEditing(editing===c.id?'':c.id)}><Avatar character={c}/><span className="ca-name">{c.name}<small>{value[c.id]?.trim()||`默认 · ${defaultCity.trim()||'未设置'}`}</small></span><PencilSimple size={17}/></button>
-            {editing===c.id&&<div className="ca-city-editor"><label>天氣城市<input aria-label={`${c.name}的天气城市`} value={value[c.id]||''} maxLength={100} placeholder={defaultCity||'例如 上海 / London'} onChange={e=>setCity(c.id,e.target.value)}/></label><div><button type="button" onClick={()=>setCity(c.id,'')}>恢復預設</button><button type="button" onClick={()=>setEditing('')}>完成</button></div></div>}</div>}</CharacterList>
+        <CharacterList characters={characters}>{c=><div className="ca-weather-person"><button type="button" className="ca-row" aria-label={`设置${c.name}的天氣城市`} aria-expanded={editing===c.id} onClick={()=>setEditing(editing===c.id?'':c.id)}><Avatar character={c}/><span className="ca-name">{c.name}<small>{value[c.id]?.trim()||`預設 · ${defaultCity.trim()||'未设置'}`}</small></span><PencilSimple size={17}/></button>
+            {editing===c.id&&<div className="ca-city-editor"><label>天氣城市<input aria-label={`${c.name}的天氣城市`} value={value[c.id]||''} maxLength={100} placeholder={defaultCity||'例如 上海 / London'} onChange={e=>setCity(c.id,e.target.value)}/></label><div><button type="button" onClick={()=>setCity(c.id,'')}>恢復預設</button><button type="button" onClick={()=>setEditing('')}>完成</button></div></div>}</div>}</CharacterList>
     </details>;
 }

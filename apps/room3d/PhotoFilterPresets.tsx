@@ -13,7 +13,7 @@ export default function PhotoLookLibrary({look,onApply}:{look:PhotoLook;onApply:
   {!items.length&&<p>還沒有收藏的濾鏡，調到喜歡的效果就存下來吧。</p>}
   {items.map(item=><div className="photo-look-row" key={item.id}>
    <button className="photo-look-apply" aria-pressed={samePhotoLook(look,item.look)} onClick={()=>onApply({...item.look})}><strong>{item.name}</strong><span>{item.look.glow.toFixed(2)} / {item.look.fringe.toFixed(2)} / {item.look.vignette.toFixed(2)} / {item.look.exposure.toFixed(2)}</span></button>
-   <button aria-label={`删除滤镜 ${item.name}`} onClick={()=>{if(commit(items.filter(p=>p.id!==item.id)))setRemoved(item);}}>×</button>
+   <button aria-label={`刪除濾鏡 ${item.name}`} onClick={()=>{if(commit(items.filter(p=>p.id!==item.id)))setRemoved(item);}}>×</button>
   </div>)}
   {removed&&<p>已移除「{removed.name}」<button onClick={()=>{if(commit([...items,removed]))setRemoved(undefined);}}>撤銷</button></p>}
   {error&&<p role="alert">{error}</p>}

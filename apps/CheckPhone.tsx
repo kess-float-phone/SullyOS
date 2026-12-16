@@ -2539,7 +2539,7 @@ ${olderText}
         const list = contacts.filter(c => !isUserName(c.name)).sort((a, b) => (b.lastInteraction || b.createdAt) - (a.lastInteraction || a.createdAt));
         return (
             <SubAppShell>
-                <TermHeader title={contactSelectMode ? `已选 ${selectedContactIds.length}` : '聯絡人'} sub={contactSelectMode ? '长按进入了多选' : `${list.length} 位联系人`} accent={accent}
+                <TermHeader title={contactSelectMode ? `已選 ${selectedContactIds.length}` : '聯絡人'} sub={contactSelectMode ? '长按进入了多选' : `${list.length} 位联系人`} accent={accent}
                     onBack={() => { if (contactSelectMode) exitContactSelect(); else setActiveAppId('home'); }}
                     right={contactSelectMode
                         ? <button onClick={exitContactSelect} className="text-[12px] font-semibold text-white/80 active:scale-90 transition">取消</button>
@@ -2783,7 +2783,7 @@ ${olderText}
                         <div className="min-w-0 text-center">
                             <div className="text-[15px] font-semibold tracking-wide truncate">{isTavern ? s.title : t.label}</div>
                             <div className="text-[10px] tracking-[0.15em] uppercase truncate" style={{ color: t.accent }}>
-                                {isTavern ? `${partnerName} · 潜入对戏` : `${s.title} · 你来当 AI`}
+                                {isTavern ? `${partnerName} · 潛入對戲` : `${s.title} · 你來當 AI`}
                             </div>
                         </div>
                     </div>
@@ -3118,7 +3118,7 @@ ${olderText}
                                             <p className="text-[9.5px] text-white/30">留空儲存會恢復顯示真名；人工儲存後，掃描和角色互聊都會沿用這個稱呼</p>
                                         </div>
                                     ) : (
-                                        <p className="text-[12.5px] text-white/70 leading-relaxed">{c.identity || `（显示真名：${linkedCharOf(c)?.name || c.name}）`}</p>
+                                        <p className="text-[12.5px] text-white/70 leading-relaxed">{c.identity || `（顯示真名：${linkedCharOf(c)?.name || c.name}）`}</p>
                                     )}
                                 </div>
                             )}
@@ -3190,7 +3190,7 @@ ${olderText}
                                 className="w-full flex items-center gap-2 rounded-xl px-3 py-2.5 bg-white/[0.04] border border-white/[0.07] active:scale-[0.99] transition">
                                 <LinkSimple size={13} weight="bold" className="shrink-0 text-white/50" />
                                 <span className="text-[11px] text-white/55 flex-1 text-left truncate">
-                                    {isReal ? `绑定真实角色：${linkedCharOf(c)?.name || '已绑定'}` : '虛構聯絡人（未繫結真實角色）'}
+                                    {isReal ? `綁定真實角色：${linkedCharOf(c)?.name || '已绑定'}` : '虛構聯絡人（未繫結真實角色）'}
                                 </span>
                                 <span className="text-[11px] font-semibold shrink-0" style={{ color: accent }}>改繫結</span>
                             </button>
@@ -3288,7 +3288,7 @@ ${olderText}
                         <div className="text-[12px] text-white/55 leading-relaxed line-clamp-3 whitespace-pre-wrap">{r.detail}</div>
                         <div className="flex items-center gap-3 mt-2.5 text-[10px] text-white/35">
                             <span className="flex items-center gap-1">{app.icon} {charName}</span>
-                            <span>· {1 + (r.id.length % 200)} 回复</span>
+                            <span>· {1 + (r.id.length % 200)} 回覆</span>
                             <span>· {fmtClock(r.timestamp)}</span>
                         </div>
                         <DelBtn onDelete={() => confirmDeleteRecord(r)} />
@@ -3332,7 +3332,7 @@ ${olderText}
         return (
             <SubAppShell>
                 <TermHeader title={app.name} sub={layoutMeta?.name || '自定义 App'} accent={accent} onBack={() => setActiveAppId('home')}
-                    right={<button onClick={() => openCustomAppEditor(app)} className="px-3 py-2 text-xs" aria-label={`编辑${app.name}`}>編輯</button>} />
+                    right={<button onClick={() => openCustomAppEditor(app)} className="px-3 py-2 text-xs" aria-label={`編輯${app.name}`}>編輯</button>} />
                 <div className="flex-1 overflow-y-auto px-4 pt-2 no-scrollbar pb-28 overscroll-contain space-y-3">
                     {list.length === 0 && <EmptyState text="暂无数据" />}
                     {list.map((r, idx) => renderCustomItem(r, idx, list.length, accent, layout, app))}
@@ -3661,7 +3661,7 @@ ${olderText}
                                     </button>
                                     <div className="flex items-center gap-2">
                                         {Array.from({ length: pageCount }, (_, pi) => (
-                                            <button key={pi} onClick={() => setSelectPage(pi)} aria-label={`第 ${pi + 1} 页`}
+                                            <button key={pi} onClick={() => setSelectPage(pi)} aria-label={`第 ${pi + 1} 頁`}
                                                 className={`h-2 rounded-full transition-all active:scale-90 ${pi === cur ? 'w-5 bg-violet-400' : 'w-2 bg-white/25'}`} />
                                         ))}
                                     </div>
@@ -3754,7 +3754,7 @@ ${olderText}
                         <div className="px-6 pb-6 pt-3">
                             <button onClick={() => setShowInner(false)}
                                 className="w-full py-3.5 rounded-2xl text-white font-bold active:scale-[0.99] transition"
-                                style={{ background: '#5f82ef' }}>关闭</button>
+                                style={{ background: '#5f82ef' }}>關閉</button>
                         </div>
                     </div>
                 </div>

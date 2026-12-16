@@ -144,7 +144,7 @@ const TheaterPanel: React.FC<{ addToast?: (m: string, t?: any) => void }> = ({ a
                                 {t === 'scripts' ? '劇本投稿' : '歷史舞臺劇'}
                             </button>;
                         })}
-                        <span className="ml-auto" style={{ fontSize: 9, color: TH.sub }}>{tab === 'scripts' ? `${scripts.length} 份剧本` : `${plays.length} 场演出`}</span>
+                        <span className="ml-auto" style={{ fontSize: 9, color: TH.sub }}>{tab === 'scripts' ? `${scripts.length} 份劇本` : `${plays.length} 場演出`}</span>
                     </div>
                 )}
 
@@ -362,7 +362,7 @@ const StageView: React.FC<{ script: VRScript; ctx: TheaterCtx; apiConfig: any; a
                             </button>;
                         })}
                     </div>
-                    <p style={{ fontSize: 9.5, color: TH.sub, marginBottom: 8, textAlign: 'center' }}>本次大約要生成 <b style={{ color: TH.gold }}>{mode === 'two-call' ? (charCount > 0 ? 2 : 1) : charCount + 1}</b> 段{mode === 'per-role' ? `（${charCount} 角色 + 1 导演；NPC 不计）` : '（演員 1 段 + 導演 1 段）'}</p>
+                    <p style={{ fontSize: 9.5, color: TH.sub, marginBottom: 8, textAlign: 'center' }}>本次大約要生成 <b style={{ color: TH.gold }}>{mode === 'two-call' ? (charCount > 0 ? 2 : 1) : charCount + 1}</b> 段{mode === 'per-role' ? `（${charCount} 角色 + 1 導演；NPC 不計）` : '（演員 1 段 + 導演 1 段）'}</p>
                     <TButton variant="primary" block disabled={!allCast} onClick={runStaging}>{allCast ? '開始編排 →' : '先給每個角色選演員'}</TButton>
                 </>
             )}

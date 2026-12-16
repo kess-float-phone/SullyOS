@@ -364,7 +364,7 @@ export const WorkoutRoutineStudio: React.FC<WorkoutRoutineStudioProps> = ({
                 <OrnateFanCard alt className="space-y-3">
                     <div className="flex items-center justify-between gap-2">
                         <span className="text-xs font-bold" style={{ color: 'var(--lf-crimson)' }}>
-                            ✦ {editingRoutine ? `编辑动作单：${editingRoutine.title}` : '新建圖文跟練動作單'}
+                            ✦ {editingRoutine ? `編輯動作單：${editingRoutine.title}` : '新建圖文跟練動作單'}
                         </span>
                         <button
                             type="button"
@@ -497,7 +497,7 @@ export const WorkoutRoutineStudio: React.FC<WorkoutRoutineStudioProps> = ({
                                             </span>
                                             <button
                                                 type="button"
-                                                aria-label={`移除图 ${ti + 1}`}
+                                                aria-label={`移除圖 ${ti + 1}`}
                                                 onClick={() => removeDraftMoveThumb(idx, ti)}
                                                 className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-black/65 text-white text-[9px] flex items-center justify-center"
                                             >
@@ -599,7 +599,7 @@ export const WorkoutRoutineStudio: React.FC<WorkoutRoutineStudioProps> = ({
                                         </div>
                                         <div className="text-[11px] mt-0.5 tabular-nums" style={{ color: 'var(--lf-muted)' }}>
                                             共 {r.moves.length} 組 · {formatSecondsClock(r.totalDurationSec)}
-                                            {totalThumbs > 0 ? ` · ${totalThumbs} 张参考图` : ''}
+                                            {totalThumbs > 0 ? ` · ${totalThumbs} 張參考圖` : ''}
                                         </div>
                                     </button>
                                     <button

@@ -41,17 +41,17 @@ export default function FriendFeedPostDetail({post,characters,user,onComment,onP
     const name=post.accountId&&post.accountId!=='main'?post.authorName:post.authorId==='user'?user.name||'我':author?.name||post.authorName;
     const renderComment=(c:FriendComment,level:1|2|3=1)=><article className="ff-detail-comment" key={c.id} data-comment-id={c.id} data-level={level} tabIndex={-1} data-highlighted={focusComment?.id===c.id||undefined}>
         <FriendFeedAvatar name={c.authorName} avatar={c.accountId&&c.accountId!=='main'?undefined:c.authorId==='user'?user.avatar:characters.find(char=>char.id===c.authorId)?.avatar}/>
-        <div><button type="button" className="ff-setting-link" onClick={()=>onProfile(c.authorId,c.accountId)}>{c.authorName}</button>{c.localReply&&(level>1?<small className="ff-comment-to"> 回覆 @{c.localReply.authorName}</small>:<blockquote className="ff-source-reply"><small>回复 {c.localReply.authorName}</small><p>{c.localReply.text}</p></blockquote>)}
+        <div><button type="button" className="ff-setting-link" onClick={()=>onProfile(c.authorId,c.accountId)}>{c.authorName}</button>{c.localReply&&(level>1?<small className="ff-comment-to"> 回覆 @{c.localReply.authorName}</small>:<blockquote className="ff-source-reply"><small>回覆 {c.localReply.authorName}</small><p>{c.localReply.text}</p></blockquote>)}
             {c.sourceReply&&<blockquote className="ff-source-reply"><small>回覆微博原評論 · {c.sourceReply.authorName}</small><p>{c.sourceReply.text}</p></blockquote>}<p>{c.text}</p>
             <footer><span className="ff-comment-meta"><time>{new Date(c.createdAt).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}</time>
                 {c.editedAt&&<small>已編輯</small>}</span><span className="ff-comment-actions">
-                {onReply&&<button type="button" className="ff-comment-reply" aria-label={`回复${c.authorName}的评论`} onClick={()=>onReply({kind:'local',id:c.id})}>回复</button>}
-                {onEdit&&<button type="button" className="ff-comment-reply" aria-label={`编辑${c.authorName}的评论`} onClick={()=>onEdit(c)}>編輯</button>}
-                {onDelete&&<button type="button" className="ff-comment-reply" aria-label={`删除${c.authorName}的评论`} onClick={()=>onDelete(c)}>刪除</button>}</span></footer>
+                {onReply&&<button type="button" className="ff-comment-reply" aria-label={`回复${c.authorName}的評論`} onClick={()=>onReply({kind:'local',id:c.id})}>回覆</button>}
+                {onEdit&&<button type="button" className="ff-comment-reply" aria-label={`編輯${c.authorName}的評論`} onClick={()=>onEdit(c)}>編輯</button>}
+                {onDelete&&<button type="button" className="ff-comment-reply" aria-label={`刪除${c.authorName}的評論`} onClick={()=>onDelete(c)}>刪除</button>}</span></footer>
         </div>
     </article>;
     return <div className="ff-post-detail" ref={container}>
-        <article className="ff-detail-original"><header><button onClick={()=>onProfile(post.authorId,post.accountId)} aria-label={`查看${name}的主页`}>
+        <article className="ff-detail-original"><header><button onClick={()=>onProfile(post.authorId,post.accountId)} aria-label={`檢視${name}的主頁`}>
             <FriendFeedAvatar name={name} avatar={post.accountId&&post.accountId!=='main'?undefined:post.authorId==='user'?user.avatar:author?.avatar||(post.authorId.startsWith('weibo:')||post.authorKind==='external'?post.source?.authorAvatar:undefined)}/><strong>{name}</strong></button>
             <time>{new Date(post.createdAt).toLocaleString('zh-CN')}</time></header>
             {!!post.accountTags?.length&&<small className="ff-account-tags">{post.accountTags.map(t=>'#'+t).join(' · ')}</small>}
@@ -68,9 +68,9 @@ export default function FriendFeedPostDetail({post,characters,user,onComment,onP
             {replying&&<p role="status">朋友們正在接話…</p>}
             {!post.comments.length&&<p className="ff-comments-empty">還沒有評論，留句話吧。</p>}
             {threads.map(({root,replies})=><div className="ff-comment-thread" key={root.id}>
-                {renderComment(root)}{!!replies.length&&<div className="ff-thread-replies" aria-label={`${root.authorName}的评论下的回复`}>
+                {renderComment(root)}{!!replies.length&&<div className="ff-thread-replies" aria-label={`${root.authorName}的評論下的回覆`}>
                     {(expanded.has(root.id)?replies:replies.slice(0,3)).map(c=>renderComment(c,c.localReply?.id===root.id?2:3))}
-                    {replies.length>3&&<button type="button" className="ff-thread-toggle" aria-expanded={expanded.has(root.id)} onClick={()=>onExpand(root.id,!expanded.has(root.id))}>{expanded.has(root.id)?'收起回覆':`查看全部 ${replies.length} 条回复`}</button>}
+                    {replies.length>3&&<button type="button" className="ff-thread-toggle" aria-expanded={expanded.has(root.id)} onClick={()=>onExpand(root.id,!expanded.has(root.id))}>{expanded.has(root.id)?'收起回覆':`檢視全部 ${replies.length} 條回覆`}</button>}
                 </div>}
             </div>)}
         </section>

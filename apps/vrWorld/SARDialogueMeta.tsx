@@ -12,7 +12,7 @@ export function SARDialogueMeta({ speaker, npc, stars, replayTitle, onClose, clo
         <div className="srf-meta-content">
             <div className="srf-speaker">
                 <b>{speaker}</b>
-                {stars !== undefined && <span className={`srf-stars srf-stars-${npc}`} aria-label={`${SAR_NPC_NAMES[npc]} ${stars} 星，共五颗星`}>
+                {stars !== undefined && <span className={`srf-stars srf-stars-${npc}`} aria-label={`${SAR_NPC_NAMES[npc]} ${stars} 星，共五顆星`}>
                     {[1,2,3,4,5].map(n => <Star key={n} size={13} weight={n <= stars ? 'fill' : 'regular'}/>)}
                 </span>}
             </div>

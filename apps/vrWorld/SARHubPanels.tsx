@@ -123,9 +123,9 @@ export function SARHubPanels({ panel, onClose, npcEnabled, onChangeNpc, caianMet
                     </div>
                     {shown.length ? <div className="sar-hub-items">{visibleItems.map(item => <button type="button" className="sar-hub-item" key={item.id} aria-pressed={selectedId === item.id} onClick={() => setSelectedId(selectedId === item.id ? null : item.id)} aria-label={`${item.title} · ${item.count} 件 · ${item.status}`}>
                         <span className={`sar-hub-item-art is-${item.kind}`}>{item.speciesId ? <FishArt speciesId={item.speciesId} halloweenHat={item.halloweenHat} size={84}/> : item.kind === 'candy' ? <HalloweenCandyArt id={item.id}/> : item.kind === 'chip' ? <Stack size={35} weight="duotone"/> : item.kind === 'souvenir' ? <IdentificationCard size={35} weight="duotone"/> : item.kind === 'coupon' ? <Ticket size={35} weight="duotone"/> : <Cpu size={35} weight="duotone"/>}<b>×{item.count}</b></span><strong>{item.title}</strong><small>{item.status}</small>
-                    </button>)}</div> : <div className="sar-hub-empty"><Package size={38} weight="light"/><h3>{filter === 'all' ? '倉庫還是空的' : '還沒有這類物品'}</h3><p>{owner.id === 'user' ? '釣到的收藏、抽到的晶片和買下的模組，會放在這裡。' : `${owner.name}获得的物品，会留在自己的仓库里。`}</p></div>}
+                    </button>)}</div> : <div className="sar-hub-empty"><Package size={38} weight="light"/><h3>{filter === 'all' ? '倉庫還是空的' : '還沒有這類物品'}</h3><p>{owner.id === 'user' ? '釣到的收藏、抽到的晶片和買下的模組，會放在這裡。' : `${owner.name}獲得的物品，會留在自己的倉庫裡。`}</p></div>}
                     {selected && !keepsake && <aside className="sar-hub-item-detail" aria-live="polite"><button type="button" aria-label="收起物品詳情" onClick={() => setSelectedId(null)}><X size={17}/></button><h3>{selected.title}</h3><p>{selected.detail}</p><small>{selected.count} 件 · {selected.status}</small></aside>}
-                    {runtime && <p className="sar-hub-equipped"><Cpu size={16}/><span>正在裝載「{runtime.moduleTitle}」<small>{runtime.phase === 'active' ? `还剩 ${runtime.remainingTurns} 次成功互动` : '效果已結束，餘韻中'}</small></span></p>}
+                    {runtime && <p className="sar-hub-equipped"><Cpu size={16}/><span>正在裝載「{runtime.moduleTitle}」<small>{runtime.phase === 'active' ? `還剩 ${runtime.remainingTurns} 次成功互動` : '效果已結束，餘韻中'}</small></span></p>}
                 </>}
             </main>}
             </>}

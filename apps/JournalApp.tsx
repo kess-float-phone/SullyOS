@@ -1051,7 +1051,7 @@ ${charPart}
                                         <div className="sully-journal-entry-badges flex gap-2">
                                             {d.charPage && <span className="px-2 py-0.5 bg-green-100 text-green-600 rounded-full text-[9px] font-bold">已回覆</span>}
                                             {d.chatCardMessageId && <span className="px-2 py-0.5 bg-emerald-50 text-emerald-500 rounded-full text-[9px] font-bold">同步聊天</span>}
-                                            {d.isArchived && <span className="px-2 py-0.5 bg-amber-100 text-amber-600 rounded-full text-[9px] font-bold">已归档</span>}
+                                            {d.isArchived && <span className="px-2 py-0.5 bg-amber-100 text-amber-600 rounded-full text-[9px] font-bold">已歸檔</span>}
                                         </div>
                                     </div>
                                 </div>
@@ -1116,7 +1116,7 @@ ${charPart}
                         {currentEntry?.isArchived && (
                             <div className="px-3 py-1 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-300 flex items-center gap-1.5" title="該日記已歸檔進神經連結">
                                 <Archive size={11} weight="fill" />
-                                已归档
+                                已歸檔
                             </div>
                         )}
                         {/* 老日记 (本次更新前留下的, autoSync 未设) 且角色已回复 → 右上角出现归档按钮.

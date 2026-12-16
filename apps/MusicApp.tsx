@@ -47,7 +47,7 @@ const TogetherListenSection: React.FC<{
           style={{ boxShadow: `0 2px 16px ${C.glow}08` }}>
           <div className="flex items-center -space-x-1.5">
             {companions.map(c => (
-              <button key={c.id} onClick={() => onKick(c.id)} title={`点一下让 ${c.name} 先走`}
+              <button key={c.id} onClick={() => onKick(c.id)} title={`點一下讓 ${c.name} 先走`}
                 className="w-6 h-6 rounded-full overflow-hidden shrink-0 active:scale-90 transition-transform"
                 style={{ border: `1.5px solid ${C.primary}` }}>
                 {c.avatar ? (
@@ -84,7 +84,7 @@ const TogetherListenSection: React.FC<{
           {picking && (
             <div className="mt-2 flex flex-wrap gap-2 justify-center">
               {characters.length === 0 && (
-                <span className="text-[10px]" style={{ color: C.faint }}>还没有角色</span>
+                <span className="text-[10px]" style={{ color: C.faint }}>還沒有角色</span>
               )}
               {characters.map(c => (
                 <button

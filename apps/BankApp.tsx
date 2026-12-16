@@ -971,7 +971,7 @@ export default function BankApp() {
                         onClick={handleSaveStaff}
                         className="w-full py-4 bg-gradient-to-r from-[#42A5F5] to-[#1E88E5] text-white font-bold rounded-2xl shadow-lg hover:shadow-xl active:scale-[0.98] transition-all text-base"
                     >
-                        保存修改
+                        儲存變更
                     </button>
                 }
             >
@@ -1075,7 +1075,7 @@ export default function BankApp() {
                                         <span className="inline-flex items-center gap-1 text-xs text-[#9E4462] bg-[#FCE7EF] border border-[#F3BBD0] px-2.5 py-1 rounded-full font-bold">
                                             {editingStaff.inHouseCat
                                                 ? '鎮店專屬外觀'
-                                                : `${editingStaff.recruitRarity} 限定外观`}
+                                                : `${editingStaff.recruitRarity} 限定外觀`}
                                         </span>
                                     )}
                                 </div>

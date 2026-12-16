@@ -20,7 +20,7 @@ function BubbleContent({ row }: { row: DraftBubble }) {
     const displayText = row.metadata?.sarModuleSurface?.surface || row.content;
     const [original, translation] = displayText.split(/\s*%%BILINGUAL%%\s*/);
     return <div className="whitespace-pre-wrap break-words rounded-xl bg-white/10 px-3 py-2">
-        {row.replyTo && <small className="block opacity-65">回复 {row.replyTo.name} · {row.replyTo.content}</small>}
+        {row.replyTo && <small className="block opacity-65">回覆 {row.replyTo.name} · {row.replyTo.content}</small>}
         {renderContent(original.replace(/<语音[^>]*>([\s\S]*?)<\/语音>/g, '♫ $1').replace(/<字幕>([\s\S]*?)<\/字幕>/g, '\n$1'))}{translation && <span className="block mt-1 pt-1 border-t border-white/20 text-violet-200">{renderContent(translation)}</span>}
     </div>;
 }
@@ -97,7 +97,7 @@ export default function TurnRevisionPanel({ mode, roundRows = [], canRevise, onP
                 const selected = targetIds.includes(row.id);
                 return <li key={row.id} className={`relative rounded-xl border pr-9 transition-colors ${selected ? 'border-violet-200 bg-violet-300/20' : 'border-white/15 bg-white/5'}`}>
                     <div {...{ inert: '' }} className="pointer-events-none"><BubbleContent row={row}/></div>
-                    <button type="button" aria-label={`选择第 ${i + 1} 个气泡：${row.metadata?.stickerName || row.content.slice(0, 60)}`} aria-pressed={selected} disabled={busy}
+                    <button type="button" aria-label={`選擇第 ${i + 1} 個氣泡：${row.metadata?.stickerName || row.content.slice(0, 60)}`} aria-pressed={selected} disabled={busy}
                         onClick={() => setTargetIds(ids => ids.includes(row.id) ? ids.filter(id => id !== row.id) : [...ids, row.id])} className="absolute inset-0 flex w-full items-center justify-end rounded-xl px-3 focus-visible:outline-violet-200">
                         <span aria-hidden="true" className={`grid h-5 w-5 place-items-center rounded-full border text-xs ${selected ? 'border-violet-200 bg-violet-200 text-violet-950' : 'border-white/40'}`}>{selected && '✓'}</span>
                     </button>
@@ -108,7 +108,7 @@ export default function TurnRevisionPanel({ mode, roundRows = [], canRevise, onP
                     onChange={e => setGuidance(e.target.value)} placeholder={mode === 'format' ? '例如「第二句的译文跑到了气泡外」。留空可自动检查。' : '可写方向和原因，例如「我刚在说告别，希望 TA 回应这件事」。'}/>
             </label>
             <p className="text-xs leading-relaxed text-white/65">{mode === 'format' ? '只校對本輪迴覆的顯示格式，保留原話和原意。' : '按本輪迴覆前的聊天上下文生成候選，可與原版對照。'}</p>
-            <button className="memory-action-primary disabled:opacity-50" disabled={busy || !canRevise} onClick={generate}>{busy ? '正在生成候選…' : mode === 'format' ? '檢查並修復本輪' : targetIds.length === 0 ? '生成候選回覆' : `重写选中的 ${targetIds.length} 条`}</button>
+            <button className="memory-action-primary disabled:opacity-50" disabled={busy || !canRevise} onClick={generate}>{busy ? '正在生成候選…' : mode === 'format' ? '檢查並修復本輪' : targetIds.length === 0 ? '生成候選回覆' : `重寫選中的 ${targetIds.length} 條`}</button>
         </>}
         {!canRevise && <p className="text-sm text-violet-200">請等目前回覆完成，並在聊天末尾為角色回覆時使用。</p>}
         {notice && <p role="status" className="text-sm text-violet-200">{notice}</p>}

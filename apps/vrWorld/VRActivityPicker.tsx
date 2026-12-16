@@ -27,12 +27,12 @@ export function VRActivityPicker({char,libraryAvailable,gardenReason,onGo,onClos
         return ()=>{if(previous instanceof HTMLElement&&previous.isConnected)previous.focus({preventScroll:true});};
     },[]);
     return <div className="vra-backdrop" onClick={onClose} onKeyDown={e=>{if(e.key==='Escape'){e.stopPropagation();back();}}}>
-        <section ref={panel} className="vra-picker" role="dialog" aria-modal="true" aria-label={`邀请${char.name}活动`} onClick={e=>e.stopPropagation()} onKeyDown={e=>{
+        <section ref={panel} className="vra-picker" role="dialog" aria-modal="true" aria-label={`邀請${char.name}活动`} onClick={e=>e.stopPropagation()} onKeyDown={e=>{
             if(e.key!=='Tab')return;
             const elements=Array.from(panel.current?.querySelectorAll<HTMLElement>('button:not(:disabled)')||[]);
             if(document.activeElement===(e.shiftKey?elements[0]:elements.at(-1))){e.preventDefault();(e.shiftKey?elements.at(-1):elements[0])?.focus();}
         }}>
-            <header><button aria-label={group?'返回活動分類':'关闭活动选择'} onClick={back}>{group?<ArrowLeft size={20}/>:<X size={20}/>}</button><div><small>KANATA · INVITATION</small><h2>{group==='ordinary'?'普通空间':group==='sar'?'SAR 活動室':`让 ${char.name} 去哪里？`}</h2></div></header>
+            <header><button aria-label={group?'返回活動分類':'关闭活动选择'} onClick={back}>{group?<ArrowLeft size={20}/>:<X size={20}/>}</button><div><small>KANATA · INVITATION</small><h2>{group==='ordinary'?'普通空间':group==='sar'?'SAR 活動室':`讓 ${char.name} 去哪裡？`}</h2></div></header>
             <main>{!group?<>
                 <button className="vra-group" onClick={()=>setGroup('ordinary')}><span><b>普通空间</b><small>讀書、聽歌、版聊、寫信……</small></span><CaretRight size={18}/></button>
                 <button className="vra-group" onClick={()=>setGroup('sar')}><span><b>SAR 活動室</b><small>晶片、模組、釣魚、佈告板、箱庭</small></span><CaretRight size={18}/></button>
@@ -46,10 +46,10 @@ export function VRActivityRestrictions({char,onChange}:{char:CharacterProfile;on
     const rooms=char.vrState?.excludedAutoRooms||[], sar=char.vrState?.excludedAutoSARActivities||[];
     const sarBlocked=rooms.includes('sar');
     const count=ORDINARY_ACTIVITIES.filter(a=>rooms.includes(a.id)).length+(sarBlocked?SAR_ACTIVITIES.length:SAR_ACTIVITIES.filter(a=>sar.includes(a.id)).length);
-    return <details className="vra-restrictions"><summary>高階選項 <span>{count?`${count} 项不自动前往`:'自由活動範圍'}</span></summary>
+    return <details className="vra-restrictions"><summary>高階選項 <span>{count?`${count} 項不自動前往`:'自由活動範圍'}</span></summary>
         <p>勾選不希望 TA 自動去的地方。僅限制自動活動，手動邀請仍然有效；正在進行的一輪可以完成。</p>
-        <fieldset><legend>普通空间</legend>{ORDINARY_ACTIVITIES.map(a=><label key={a.id}><input type="checkbox" aria-label={`不自动去${a.name}`} checked={rooms.includes(a.id)} onChange={()=>onChange(s=>({...s,excludedAutoRooms:toggle(s.excludedAutoRooms,a.id)}))}/><span>{a.name}</span></label>)}</fieldset>
-        <fieldset><legend>SAR 活動室</legend><label className="vra-whole"><input type="checkbox" aria-label="不自动去整个SAR活动室" checked={sarBlocked} onChange={()=>onChange(s=>({...s,excludedAutoRooms:toggle(s.excludedAutoRooms,'sar')}))}/><span>整個活動室都不去</span></label>{SAR_ACTIVITIES.map(a=><label key={a.id} className={sarBlocked?'is-inherited':''}><input type="checkbox" aria-label={`不自动玩${a.name}`} checked={sarBlocked||sar.includes(a.id)} disabled={sarBlocked} onChange={()=>onChange(s=>({...s,excludedAutoSARActivities:toggle(s.excludedAutoSARActivities,a.id)}))}/><span>{a.name}</span></label>)}</fieldset>
+        <fieldset><legend>普通空间</legend>{ORDINARY_ACTIVITIES.map(a=><label key={a.id}><input type="checkbox" aria-label={`不自動去${a.name}`} checked={rooms.includes(a.id)} onChange={()=>onChange(s=>({...s,excludedAutoRooms:toggle(s.excludedAutoRooms,a.id)}))}/><span>{a.name}</span></label>)}</fieldset>
+        <fieldset><legend>SAR 活動室</legend><label className="vra-whole"><input type="checkbox" aria-label="不自动去整个SAR活动室" checked={sarBlocked} onChange={()=>onChange(s=>({...s,excludedAutoRooms:toggle(s.excludedAutoRooms,'sar')}))}/><span>整個活動室都不去</span></label>{SAR_ACTIVITIES.map(a=><label key={a.id} className={sarBlocked?'is-inherited':''}><input type="checkbox" aria-label={`不自動玩${a.name}`} checked={sarBlocked||sar.includes(a.id)} disabled={sarBlocked} onChange={()=>onChange(s=>({...s,excludedAutoSARActivities:toggle(s.excludedAutoSARActivities,a.id)}))}/><span>{a.name}</span></label>)}</fieldset>
         {count===ORDINARY_ACTIVITIES.length+SAR_ACTIVITIES.length&&<p role="status">全部自動活動已排除；到點會跳過，不呼叫模型。你仍可手動邀請。</p>}
         {/* 这份构建里没有的房间（iOS 包的邮局）界面上看不到，它的排除项不跟着清掉（docs/ios-package.md「数据往返无损」） */}
         <button type="button" disabled={!count} onClick={()=>onChange(s=>({...s,excludedAutoRooms:(s.excludedAutoRooms||[]).filter(id=>!vrRoomInPackage(id)),excludedAutoSARActivities:[]}))}>恢復全部可去</button>

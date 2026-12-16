@@ -704,7 +704,7 @@ const MemoryWaterlineEditor: React.FC<{
                                     <span style={{ display: 'block', fontSize: 10, fontWeight: 800 }}>{WATERLINE_PRESET_COPY[preset].label}</span>
                                     <span style={{ display: 'block', marginTop: 2, fontSize: 9, opacity: 0.72 }}>
                                         {presetNumbers
-                                            ? `最近 ${presetNumbers.hotZoneSize} · 攒 ${presetNumbers.bufferThreshold}`
+                                            ? `最近 ${presetNumbers.hotZoneSize} · 攢 ${presetNumbers.bufferThreshold}`
                                             : WATERLINE_PRESET_COPY[preset].short}
                                     </span>
                                 </button>
@@ -1428,7 +1428,7 @@ export default function MemoryPalaceApp() {
             title: `重新整合「${box.name || '未命名事件'}」？`,
             message: (
                 <span className="whitespace-pre-line">
-                    {`副 API 会重新读取盒内全部 ${sourceCount} 条原始记忆，不使用当前整合回忆；随后重新生成记忆索引。\n\n成功后，本次参与整合的近期片段会合入总结（保留原文），累计合入满 12 条会封盒；失败则保持原样。`}
+                    {`副 API 會重新讀取盒內全部 ${sourceCount} 條原始記憶，不使用目前整合回憶；隨後重新產生記憶索引。\n\n成功後，本次參與整合的近期片段會合入總結（保留原文），累計合入滿 12 條會封盒；失敗則保持原樣。`}
                 </span>
             ),
             confirmText: '重新整合',
@@ -1482,7 +1482,7 @@ export default function MemoryPalaceApp() {
             title: '一键移出近期片段？',
             message: (
                 <span className="whitespace-pre-line">
-                    {`把「${box.name || '未命名'}」里的 ${liveCount} 条近期片段全部移出？\n\n这些记忆不会被删除，只是脱离当前事件盒、变回普通独立记忆。整合回忆和已合入总结的旧片段保持不动。`}
+                    {`把「${box.name || '未命名'}」裡的 ${liveCount} 條近期片段全部移出？\n\n這些記憶不會被刪除，只是脫離目前事件盒、變回普通獨立記憶。整合回憶和已合入總結的舊片段保持不動。`}
                 </span>
             ),
             confirmText: '全部移出',
@@ -2648,7 +2648,7 @@ export default function MemoryPalaceApp() {
                 title: `导入 ${totalNodes} 条记忆？`,
                 message: (
                     <span className="whitespace-pre-line">
-                        {`即将把文件里的 ${totalNodes} 条记忆合并进【${char.name}】的记忆宫殿。\n\n· 不会覆盖现有记忆，是追加合并（重复导入会得到多份副本）。\n${hadVectors ? '· 文件含向量，将一并导入。' : '· 文件不含向量，导入后这些记忆需重建向量才能被语义检索。'}`}
+                        {`即將把檔案裡的 ${totalNodes} 條記憶合併進【${char.name}】的记忆宫殿。\n\n· 不会覆盖现有记忆，是追加合并（重复导入会得到多份副本）。\n${hadVectors ? '· 文件含向量，将一并导入。' : '· 文件不含向量，导入后这些记忆需重建向量才能被语义检索。'}`}
                     </span>
                 ),
                 confirmText: '导入合并',
@@ -3292,7 +3292,7 @@ export default function MemoryPalaceApp() {
                                         <div style={{ fontSize: 9, fontWeight: 700, color: '#ec4899', letterSpacing: '0.16em', textTransform: 'uppercase' }}>預計</div>
                                         <div style={{ fontSize: 22, fontWeight: 800, color: '#9d174d', marginTop: 4, fontFamily: `'Space Grotesk', sans-serif`, lineHeight: 1 }}>
                                             ~{autoArchiveConfirm.minutes}
-                                            <span style={{ fontSize: 13, fontWeight: 700, marginLeft: 2 }}>分钟</span>
+                                            <span style={{ fontSize: 13, fontWeight: 700, marginLeft: 2 }}>分鐘</span>
                                         </div>
                                         <div style={{ fontSize: 10, color: '#db2777', marginTop: 2 }}>保持應用開啟</div>
                                     </div>
@@ -3574,7 +3574,7 @@ export default function MemoryPalaceApp() {
                         <Icon name="settings" size={28} />
                     </div>
                     <div style={{ fontSize: 16, fontWeight: 700 }}>
-                        {isGlobal ? '記憶宮殿 · 全域配置' : `${char?.name ?? ''} 的记忆设置`}
+                        {isGlobal ? '記憶宮殿 · 全域配置' : `${char?.name ?? ''} 的記憶設定`}
                     </div>
                     <div style={{ fontSize: 12, color: '#9ca3af', marginTop: 4 }}>
                         {isGlobal ? '所有角色共用同一套 API · 與角色無關' : '僅對目前角色生效'}
@@ -3839,7 +3839,7 @@ export default function MemoryPalaceApp() {
                         {testingEmb ? '測試中...' : (
                             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
                                 <Icon name="beaker" size={13} />
-                                <span>测试连接</span>
+                                <span>測試連線</span>
                             </span>
                         )}
                     </button>
@@ -4262,7 +4262,7 @@ export default function MemoryPalaceApp() {
                         {rvTesting ? '測試中...' : (
                             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
                                 <Icon name="beaker" size={13} />
-                                <span>测试连接</span>
+                                <span>測試連線</span>
                             </span>
                         )}
                     </button>
@@ -4297,7 +4297,7 @@ export default function MemoryPalaceApp() {
                     {rvCredentialsSaved && rvSync && (
                         <div role="status" aria-live="polite" style={{ marginTop: 8, fontSize: 12, lineHeight: 1.6 }}>
                             <div>{rvSyncing ? '本次上傳進度' : '最近一次上傳'} · {rvSync.synced + rvSync.failed} / {rvSync.total} 條</div>
-                            <div>成功 {rvSync.synced} · 失敗 {rvSync.failed} {rvSync.uploading > 0 && `· 上传中 ${rvSync.uploading} `}· 尚未嘗試 {rvSync.total - rvSync.synced - rvSync.failed - rvSync.uploading}</div>
+                            <div>成功 {rvSync.synced} · 失敗 {rvSync.failed} {rvSync.uploading > 0 && `· 上傳中 ${rvSync.uploading} `}· 尚未嘗試 {rvSync.total - rvSync.synced - rvSync.failed - rvSync.uploading}</div>
                             {rvSync.reason && <div style={{ color: '#b91c1c' }}>{rvSync.reason}。修復後可重新同步，已寫入的記錄按原 ID 更新。</div>}
                         </div>
                     )}
@@ -4875,8 +4875,8 @@ export default function MemoryPalaceApp() {
                     {migrationProgress && (
                         <div style={{ fontSize: 11, color: '#92400e', marginBottom: 8 }}>
                             {migrationProgress.phase === 'grouping' && `按月分組中...`}
-                            {migrationProgress.phase === 'extracting' && `LLM 提取中... ${migrationProgress.currentMonth || ''} (${migrationProgress.current}/${migrationProgress.total} 块)`}
-                            {migrationProgress.phase === 'vectorizing' && `Embedding 向量化中... ${migrationProgress.current}/${migrationProgress.total} 条`}
+                            {migrationProgress.phase === 'extracting' && `LLM 提取中... ${migrationProgress.currentMonth || ''} (${migrationProgress.current}/${migrationProgress.total} 塊)`}
+                            {migrationProgress.phase === 'vectorizing' && `Embedding 向量化中... ${migrationProgress.current}/${migrationProgress.total} 條`}
                             {migrationProgress.phase === 'linking' && `建立記憶關聯中...`}
                             {migrationProgress.phase === 'done' && `完成`}
                         </div>
@@ -4899,7 +4899,7 @@ export default function MemoryPalaceApp() {
                             cursor: migrating || !hasEmbeddingConfig ? 'not-allowed' : 'pointer',
                         }}
                     >
-                        {migrating ? '遷移中...' : !hasEmbeddingConfig ? '請先配置 Embedding API' : selectedMonths.size > 0 ? `开始迁移（${selectedMonths.size} 个分块）` : '開始遷移（全部）'}
+                        {migrating ? '遷移中...' : !hasEmbeddingConfig ? '請先配置 Embedding API' : selectedMonths.size > 0 ? `開始遷移（${selectedMonths.size} 個分塊）` : '開始遷移（全部）'}
                     </button>
 
                     <button
@@ -4961,7 +4961,7 @@ export default function MemoryPalaceApp() {
                             cursor: digesting ? 'not-allowed' : 'pointer',
                         }}
                     >
-                        {digesting ? `${char.name}正在静静地回想…` : '手動觸發消化'}
+                        {digesting ? `${char.name}正在靜靜地回想…` : '手動觸發消化'}
                     </button>
 
                     {/* 门牌历史回填：老用户的积压不该白攒——分批扫全部历史立牌 */}
@@ -5562,7 +5562,7 @@ export default function MemoryPalaceApp() {
                     <div style={{ marginBottom: 20 }}>
                         <div style={{ fontSize: 12, color: '#9ca3af', marginBottom: 8 }}>
                             {globalSearchResults.length > 0
-                                ? `找到 ${globalSearchResults.length} 条记忆`
+                                ? `找到 ${globalSearchResults.length} 條記憶`
                                 : '沒有找到匹配的記憶'}
                         </div>
                         {globalSearchResults.map(node => {
@@ -5831,7 +5831,7 @@ export default function MemoryPalaceApp() {
                                 cursor: selectedIds.size > 0 && !busy ? 'pointer' : 'not-allowed',
                             }}
                         >
-                            {deleting ? '刪除中...' : `删除 (${selectedIds.size})`}
+                            {deleting ? '刪除中...' : `刪除 (${selectedIds.size})`}
                         </button>
                     </div>
                 </div>
@@ -5863,7 +5863,7 @@ export default function MemoryPalaceApp() {
                                     cursor: selectedIds.size > 0 && !busy ? 'pointer' : 'not-allowed',
                                 }}
                             >
-                                {updatingDates ? '儲存中...' : `应用日期 (${selectedIds.size})`}
+                                {updatingDates ? '儲存中...' : `應用日期 (${selectedIds.size})`}
                             </button>
                             <button
                                 type="button"
@@ -6664,7 +6664,7 @@ export default function MemoryPalaceApp() {
                                         )}
                                         <span style={{ color: '#6b7280', fontSize: 10 }}>
                                             {' '}· 近期 {currentBox.liveMemoryIds.length} · 已合入總結 {currentBox.archivedMemoryIds.length}
-                                            {currentBox.compressionCount > 0 && ` · 压缩过 ${currentBox.compressionCount} 次`}
+                                            {currentBox.compressionCount > 0 && ` · 壓縮過 ${currentBox.compressionCount} 次`}
                                         </span>
                                     </div>
                                 )}

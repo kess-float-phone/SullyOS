@@ -139,7 +139,7 @@ const GroupPacketCard = ({ msg, nameOf, onOpen }: {
             <div className="text-3xl drop-shadow-sm">🧧</div>
             <div className="z-10 min-w-0 flex-1 pb-3">
                 <div className="font-bold text-sm tracking-wide truncate">{m.note}</div>
-                <div className="text-[10px] opacity-90">{m.packetType === 'lucky' ? `拼手气红包 · ${m.shares} 份` : `专属红包 · 给 ${nameOf(m.targetId || '')}`}</div>
+                <div className="text-[10px] opacity-90">{m.packetType === 'lucky' ? `拼手氣紅包 · ${m.shares} 份` : `專屬紅包 · 給 ${nameOf(m.targetId || '')}`}</div>
             </div>
             <div className="absolute right-2 bottom-1.5 text-[9px] bg-black/20 px-1.5 py-0.5 rounded-full whitespace-nowrap">{statusText}</div>
         </div>
@@ -1847,7 +1847,7 @@ ${memberTimeline || '(暂无互动记录)'}
                     )}
                 </div>
 
-                <Modal isOpen={modalType === 'create'} title="建立群聊" onClose={() => setModalType('none')} footer={<button onClick={handleCreateGroup} className="w-full py-3 bg-primary text-white font-bold rounded-2xl">创建</button>}>
+                <Modal isOpen={modalType === 'create'} title="建立群聊" onClose={() => setModalType('none')} footer={<button onClick={handleCreateGroup} className="w-full py-3 bg-primary text-white font-bold rounded-2xl">建立</button>}>
                     <div className="space-y-4">
                         <input value={tempGroupName} onChange={e => setTempGroupName(e.target.value)} placeholder="群聊名稱" className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-primary/20 transition-all" />
                         <div>

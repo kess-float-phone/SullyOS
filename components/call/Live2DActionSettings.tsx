@@ -505,7 +505,7 @@ const Live2DActionSettings: React.FC<Live2DActionSettingsProps> = ({
                     onClick={() => setPreviewAction({ id: action.id, nonce: Date.now() + Math.random() })}
                     className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.07] text-white/70 active:scale-90"
                     disabled={loading}
-                    aria-label={`预览 ${action.name}`}
+                    aria-label={`預覽 ${action.name}`}
                   >
                     <Play size={13} weight="fill" />
                   </button>
@@ -513,11 +513,11 @@ const Live2DActionSettings: React.FC<Live2DActionSettingsProps> = ({
                     <div className="truncate text-sm text-white/85">{action.name}</div>
                     <div className="mt-0.5 truncate text-[9px] text-white/30">
                       {action.authoredMotion ? ['AI 动作', authoredMotionDuration(action)].filter(Boolean).join(' · ') : action.kind === 'motion'
-                        ? `动作 · ${action.group || 'Motion'} #${(action.index ?? 0) + 1}`
+                        ? `動作 · ${action.group || 'Motion'} #${(action.index ?? 0) + 1}`
                         : action.kind === 'params'
-                          ? `参数动作 · ${(action.params || []).length} 项参数`
+                          ? `參數動作 · ${(action.params || []).length} 項參數`
                           : `表情 · ${action.expressionId || action.id}`}
-                      {action.hotkey ? ` · 热键 ${action.hotkey}` : ''}
+                      {action.hotkey ? ` · 熱鍵 ${action.hotkey}` : ''}
                       {action.source === 'vtube' ? ' · VTube Studio' : action.source === 'discovered' ? ' · 自動掃描' : action.source === 'custom' ? ' · 自建' : ''}
                       {action.tags.length ? ` · ${action.tags.join(' / ')}` : ''}
                     </div>
@@ -527,14 +527,14 @@ const Live2DActionSettings: React.FC<Live2DActionSettingsProps> = ({
                       <button
                         onClick={() => action.authoredMotion ? openAuthor(action) : openCustomDraft({ id: action.id, name: action.name, params: [...(action.params || [])] })}
                         className="flex h-8 w-8 items-center justify-center rounded-full border border-white/10 bg-white/[0.05] text-white/55 active:scale-90"
-                        aria-label={`编辑 ${action.name}`}
+                        aria-label={`編輯 ${action.name}`}
                       >
                         <PencilSimple size={12} weight="bold" />
                       </button>
                       <button
                         onClick={() => action.authoredMotion ? void removeAuthored(action) : setActions(current => current.filter(item => item.id !== action.id))}
                         className="flex h-8 w-8 items-center justify-center rounded-full border border-white/10 bg-white/[0.05] text-rose-300/70 active:scale-90"
-                        aria-label={`删除 ${action.name}`}
+                        aria-label={`刪除 ${action.name}`}
                       >
                         <Trash size={12} weight="bold" />
                       </button>
@@ -701,11 +701,11 @@ const Live2DActionSettings: React.FC<Live2DActionSettingsProps> = ({
                       <div
                         className="pointer-events-none absolute -top-1 h-3 w-px bg-white/30"
                         style={{ left: `${defaultPosition}%` }}
-                        title={`默认值 ${defaultValue.toFixed(2)}`}
+                        title={`預設值 ${defaultValue.toFixed(2)}`}
                       />
                       <input
                         type="range"
-                        aria-label={`${semantics.label}目标值`}
+                        aria-label={`${semantics.label}目標值`}
                         min={min}
                         max={max}
                         step={0.01}

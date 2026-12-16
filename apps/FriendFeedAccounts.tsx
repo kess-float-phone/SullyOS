@@ -20,13 +20,13 @@ export default function FriendFeedAccounts({value, onChange, characters, groups 
         {section === 'weights' && <section className="ff-preferences-section" tabIndex={-1} aria-label="重新整理與抽取">
             <p className="friend-feed-settings-hint">{packageHas('weibo')?'首頁先同步微博再生成動態，':''}評論區只重新整理目前帖子的討論。每次抽一位角色、抽一種內容，只呼叫這位角色的 API。數值越大越容易被抽中，0 表示不參與；角色權重也用於使用者評論後的接話。</p>
             <fieldset disabled={disabled} className="ff-weight-list"><legend>角色权重</legend>
-                <FriendFeedGroupedList items={characters.map(c=>({...c,searchText:`${c.name} ${value.identities[c.id]?.nickname??''}`}))} groups={groups} label="角色权重" disabled={disabled} renderItem={c => <label key={c.id}><span>{c.name}</span><input aria-label={`${c.name}的抽取权重`} type="number" min={0} max={100}
+                <FriendFeedGroupedList items={characters.map(c=>({...c,searchText:`${c.name} ${value.identities[c.id]?.nickname??''}`}))} groups={groups} label="角色权重" disabled={disabled} renderItem={c => <label key={c.id}><span>{c.name}</span><input aria-label={`${c.name}的抽取權重`} type="number" min={0} max={100}
                     value={value.characterWeights[c.id] ?? 10} onChange={e => onChange({...value, characterWeights: {...value.characterWeights, [c.id]: Math.max(0, Math.min(100, Number(e.target.value)))}})}/></label>}/>
                 {!characters.length && <p>建立角色後即可設定。</p>}
             </fieldset>
             <fieldset disabled={disabled} className="ff-weight-list"><legend>內容權重</legend>
                 {([['self', '角色本人'], ['related', '身边的路人 / NPC'], ['stranger', '无关的陌生网友']] as const).map(([key, label]) => <label key={key}><span>{label}</span>
-                    <input aria-label={`${label}的内容权重`} type="number" min={0} max={100} disabled={key !== 'self' && !value.npcEnabled}
+                    <input aria-label={`${label}的內容權重`} type="number" min={0} max={100} disabled={key !== 'self' && !value.npcEnabled}
                         value={value.contentWeights[key]} onChange={e => onChange({...value, contentWeights: {...value.contentWeights, [key]: Math.max(0, Math.min(100, Number(e.target.value)))}})}/></label>)}
             </fieldset>
             <p className="friend-feed-settings-hint">評論可有 3–6 位路人。關閉路人串場後，只抽角色本人{packageHas('weibo')?'；全部設為 0 時只同步微博':''}。</p>

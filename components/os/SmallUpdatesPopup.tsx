@@ -41,7 +41,7 @@ export default function SmallUpdatesPopup({ onDone }: { onDone: () => void }) {
             <h2 id="small-updates-title">{photo === null ? TITLES[page] : PHOTOS[photo].label}</h2>
             {photo !== null ? <>
                 <p>左右滑動，檢視原圖、溶圖和 CCD 的細節。</p>
-                <div className="small-updates-zoom" tabIndex={0} aria-label="可橫向滾動的相機對比圖"><img src={imageUrl(PHOTOS[photo].src)} alt={`${PHOTOS[photo].label}：原图贴入、溶图、溶图加 CCD 三种效果`} /></div>
+                <div className="small-updates-zoom" tabIndex={0} aria-label="可橫向滾動的相機對比圖"><img src={imageUrl(PHOTOS[photo].src)} alt={`${PHOTOS[photo].label}：原圖貼入、溶圖、溶圖加 CCD 三種效果`} /></div>
             </> : page === 0 ? <>
                 <p>感謝 <a href="https://github.com/Tosd0" target="_blank" rel="noopener noreferrer">TO（@Tosd0）</a> 帶來的這些更新。</p>
                 <section><h3>主動訊息 2.0，更好掌握節奏</h3>
@@ -58,8 +58,8 @@ export default function SmallUpdatesPopup({ onDone }: { onDone: () => void }) {
                 </ul></section>
             </> : page === 1 ? <>
                 <p>聊天裡的「＋ → 相簿 → 拍照」，可以把角色立繪、Live2D 快照和貼紙放進照片，再搭配溶圖、濾鏡、CCD 效果與相框。</p>
-                <div className="small-updates-photos">{PHOTOS.map((item, index) => <button type="button" key={item.src} onClick={() => setPhoto(index)} aria-label={`放大查看${item.label}`}>
-                    <img src={imageUrl(item.src)} alt={`${item.label}：原图、溶图与 CCD 效果对比`} loading="lazy" width={1480} height={700} />
+                <div className="small-updates-photos">{PHOTOS.map((item, index) => <button type="button" key={item.src} onClick={() => setPhoto(index)} aria-label={`放大檢視${item.label}`}>
+                    <img src={imageUrl(item.src)} alt={`${item.label}：原圖、溶圖與 CCD 效果對比`} loading="lazy" width={1480} height={700} />
                     <span>{item.label}<span><MagnifyingGlassPlus size={15} /> 放大對比</span></span>
                 </button>)}</div>
                 <section><h3>喜歡這張照片，記得主動儲存</h3>
@@ -81,7 +81,7 @@ export default function SmallUpdatesPopup({ onDone }: { onDone: () => void }) {
         </div>
         <footer className="small-updates-footer">
             {photo !== null ? <button type="button" className="small-updates-primary" onClick={() => setPhoto(null)}><ArrowLeft size={16} /> 返回說明</button> : <>
-                <div className="small-updates-pages" aria-label={`第 ${page + 1} 页，共 3 页`}>{TITLES.map((title, index) => <button key={title} type="button" aria-label={`查看${title}`} aria-current={page === index ? 'step' : undefined} onClick={() => setPage(index)} />)}</div>
+                <div className="small-updates-pages" aria-label={`第 ${page + 1} 頁，共 3 頁`}>{TITLES.map((title, index) => <button key={title} type="button" aria-label={`檢視${title}`} aria-current={page === index ? 'step' : undefined} onClick={() => setPage(index)} />)}</div>
                 <div className="small-updates-actions">
                     <button type="button" onClick={() => page === 0 ? close() : setPage(page - 1)}>{page === 0 ? '先收下' : '上一頁'}</button>
                     <button type="button" className="small-updates-primary" autoFocus onClick={() => page === 2 ? close() : setPage(page + 1)}>{page === 2 ? '知道啦' : '下一頁'}{page < 2 && <ArrowRight size={16} />}</button>

@@ -364,7 +364,7 @@ const PhoneModal: React.FC<{
                         <div ref={scrollRef} className="flex-1 overflow-y-auto no-scrollbar px-3.5 py-3 space-y-2">
                             {tab === 'feed' && (
                                 feed.length === 0
-                                    ? <div className="text-center text-[11px] text-white/40 pt-16">還沒發過動態{archivedDays > 0 ? `（更早 ${archivedDays} 天已归档进编年史）` : ''}</div>
+                                    ? <div className="text-center text-[11px] text-white/40 pt-16">還沒發過動態{archivedDays > 0 ? `（更早 ${archivedDays} 天已歸檔進編年史）` : ''}</div>
                                     : (() => {
                                         const pages = Math.max(1, Math.ceil(feed.length / PER));
                                         const p = Math.min(feedPage, pages - 1);
@@ -564,7 +564,7 @@ const PhoneModal: React.FC<{
                                         {editing.canDelete && (
                                             confirmDel ? (
                                                 <button onClick={() => submitEdit(null)} className="flex items-center gap-1 px-3 py-2 rounded-xl bg-rose-500 text-white text-[12px] font-bold active:scale-95 transition-transform">
-                                                    <Trash size={13} weight="bold" />确认删除
+                                                    <Trash size={13} weight="bold" />確定刪除
                                                 </button>
                                             ) : (
                                                 <button onClick={() => setConfirmDel(true)} className="flex items-center gap-1 px-3 py-2 rounded-xl bg-white border border-rose-200 text-rose-500 text-[12px] font-bold active:scale-95 transition-transform">
@@ -949,7 +949,7 @@ const WorldEditor: React.FC<{
                                     <div key={`${fromId}_${toId}`} className="space-y-1.5">
                                         <div className="flex items-center gap-2">
                                             <span className="text-[12px] font-bold text-stone-700 shrink-0">{fromName} → {toName}</span>
-                                            <input className="flex-1 min-w-0 px-2 py-0.5 rounded-lg bg-stone-50 border border-stone-100 text-[11px]" placeholder={`${fromName} 眼中的关系（挚友/单恋/死对头…）`}
+                                            <input className="flex-1 min-w-0 px-2 py-0.5 rounded-lg bg-stone-50 border border-stone-100 text-[11px]" placeholder={`${fromName} 眼中的關係（摯友/單戀/死對頭…）`}
                                                 value={rel?.label || ''} onChange={e => updRel(fromId, toId, { label: e.target.value })} />
                                             <span className={`text-[11px] font-bold w-8 text-right ${(rel?.value ?? 0) < 0 ? 'text-rose-600' : 'text-amber-700'}`}>{rel?.value ?? 0}</span>
                                         </div>
@@ -1572,7 +1572,7 @@ const WorldView: React.FC<{
                     {progress && (
                         <div className="mt-3 rounded-xl bg-black/25 backdrop-blur px-3 py-2">
                             <div className="flex justify-between text-[10px] text-white/90 mb-1.5 font-semibold">
-                                <span className="flex items-center gap-1"><span className="inline-block w-1.5 h-1.5 rounded-full bg-amber-300 animate-pulse" />{progress.charName ? `正在演绎：${progress.charName}` : '世界引擎運轉中（NPC）…'}</span>
+                                <span className="flex items-center gap-1"><span className="inline-block w-1.5 h-1.5 rounded-full bg-amber-300 animate-pulse" />{progress.charName ? `正在演繹：${progress.charName}` : '世界引擎運轉中（NPC）…'}</span>
                                 <span>{progress.done}/{progress.total}</span>
                             </div>
                             <div className="h-1.5 rounded-full bg-white/15 overflow-hidden">
@@ -1592,7 +1592,7 @@ const WorldView: React.FC<{
                         <div className={`rounded-2xl border p-3 ${t.panel}`}>
                             <div className="flex items-center justify-between mb-1.5">
                                 <span className={`text-[11px] font-bold ${t.textMain}`}>本捲進度</span>
-                                <span className={`text-[10px] ${t.textSub}`}>{daysToNextChapter > 0 ? `还有 ${daysToNextChapter} 天结第 ${chapters.length + 1} 卷` : '即將結卷'}</span>
+                                <span className={`text-[10px] ${t.textSub}`}>{daysToNextChapter > 0 ? `還有 ${daysToNextChapter} 天結第 ${chapters.length + 1} 卷` : '即將結卷'}</span>
                             </div>
                             <div className={`h-1.5 rounded-full overflow-hidden ${t.barTrack}`}>
                                 <div className="h-full rounded-full transition-all duration-500" style={{ width: `${Math.round((daysIntoChapter / SIM_CHAPTER_DAYS) * 100)}%`, background: 'linear-gradient(90deg,#a78bfa,#7c3aed)' }} />
@@ -2112,7 +2112,7 @@ const WorldHomeApp: React.FC<{ embedded?: boolean; launchWorldId?: string; onLau
                                     <div className="min-w-0">
                                         <div className="text-[14px] font-black font-serif text-stone-800 truncate">{w.name}</div>
                                         <div className="text-[10px] text-stone-500 mt-0.5">
-                                            {ms.length} 位角色{w.npcs.length > 0 ? ` · ${w.npcs.length} 个NPC` : ''} · {worldTimeLabel(w)}
+                                            {ms.length} 位角色{w.npcs.length > 0 ? ` · ${w.npcs.length} 個NPC` : ''} · {worldTimeLabel(w)}
                                         </div>
                                     </div>
                                     <CaretRight size={14} className="text-stone-400 shrink-0 ml-auto" />

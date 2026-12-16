@@ -194,7 +194,7 @@ function UsageStatsTab() {
                     </ol>
                     {ranking.length > RANKING_PREVIEW && <button type="button" onClick={() => setShowAllRanking(value => !value)}
                         className="mt-3 w-full rounded-xl bg-slate-100 py-2 text-xs font-bold text-slate-600">
-                        {showAllRanking ? '收合' : `查看全部 ${ranking.length} 位`}
+                        {showAllRanking ? '收合' : `檢視全部 ${ranking.length} 位`}
                     </button>}
                 </>}
         </Card>}

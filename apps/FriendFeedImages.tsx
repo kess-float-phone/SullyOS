@@ -58,7 +58,7 @@ export default function FriendFeedImages({images, imageCards, previewLimit = 9, 
     const limit = carousel ? safe.length : previewLimit;
     return <><div ref={strip} className={`ff-photo-grid${carousel ? ' ff-photo-carousel' : ''}`} data-count={Math.min(safe.length,limit)} aria-label="動態配圖"
         onScroll={carousel ? e => setSlide(Math.max(0, Math.min(safe.length - 1, Math.round(e.currentTarget.scrollLeft / Math.max(1, e.currentTarget.clientWidth))))) : undefined}>
-        {safe.slice(0,limit).map((image, i) => <button type="button" key={`${i}:${image.url}`} aria-label={`查看配图 ${i + 1}，共 ${safe.length} 张`}
+        {safe.slice(0,limit).map((image, i) => <button type="button" key={`${i}:${image.url}`} aria-label={`檢視配圖 ${i + 1}，共 ${safe.length} 張`}
             onClick={() => setOpened(i)}><Photo image={image} alt={`动态配图 ${i + 1}`}/>
             {i === limit-1 && safe.length > limit && <span className="ff-photo-extra">+{safe.length - limit}</span>}</button>)}
     </div>{carousel && safe.length > 1 && <div className="ff-carousel-controls"><button type="button" aria-label="輪播上一張" disabled={slide === 0}

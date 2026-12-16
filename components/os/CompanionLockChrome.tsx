@@ -105,7 +105,7 @@ const CompanionLockChrome: React.FC<CompanionLockChromeProps> = ({
           <span className="companion-lock-notice-icon">
             {variant === 'cat' ? <PawPrint weight="fill" /> : variant === 'idol' ? <Broadcast weight="fill" /> : variant === 'archive' ? <Sparkle weight="fill" /> : <ChatCircleDots weight="fill" />}
           </span>
-          <span><strong>{unreadCharacter?.name || 'Message'}</strong><small>{unreadCount > 1 ? `${unreadCount} 条新消息` : '發來了一條新訊息'}</small></span>
+          <span><strong>{unreadCharacter?.name || 'Message'}</strong><small>{unreadCount > 1 ? `${unreadCount} 條新訊息` : '發來了一條新訊息'}</small></span>
           <em>刚刚</em>
         </section>
       )}

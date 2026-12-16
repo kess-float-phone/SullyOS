@@ -79,7 +79,7 @@ export function HalloweenActions({ actorId, name }: { actorId: string; name: str
         } catch (e) { setError((e as Error).message); }
         finally { lock.current = false; setBusy(false); }
     };
-    return <section className="kanata-halloween-actions" aria-label={`${name}的万圣节活动`}>
+    return <section className="kanata-halloween-actions" aria-label={`${name}的萬聖節活動`}>
         <div><button disabled={busy} onClick={() => void run('change')}>更換萬聖節裝扮</button>
             {state.costumes[actorId] && <button disabled={busy} onClick={() => void run('remove')}>去除萬聖節裝扮</button>}</div>
         {actorId !== 'user' && <button className="kanata-trick-or-treat" disabled={busy} onClick={() => void run('candy')}>不給糖就搗蛋！！</button>}
@@ -138,7 +138,7 @@ export function HalloweenDialogue({ npc, userName, onClose, replay = false }: { 
         } catch (e) { lock.current = false; setError((e as Error).message); }
         finally { setBusy(false); }
     };
-    return createPortal(<dialog ref={dialog} className={`srf-dialog srf-${npc} kanata-halloween-dialog`} aria-label={`${npc === 'caian' ? '凯恩' : '艾文'}的万圣节对话`} onCancel={e => { e.preventDefault(); if (!busy) onClose(); }}>
+    return createPortal(<dialog ref={dialog} className={`srf-dialog srf-${npc} kanata-halloween-dialog`} aria-label={`${npc === 'caian' ? '凯恩' : '艾文'}的萬聖節對話`} onCancel={e => { e.preventDefault(); if (!busy) onClose(); }}>
         <SARDialogueBackdrop/><button className="kanata-halloween-close" onClick={onClose} disabled={busy} aria-label="關閉對話">×</button>
         <div className="srf-body"><div className="srf-stage"><SARDialogueCast speaker={npc}/></div><div className="srf-script">
             <SARDialogueMeta npc={npc} speaker={npc === 'caian' ? '凯恩' : '艾文'}/>

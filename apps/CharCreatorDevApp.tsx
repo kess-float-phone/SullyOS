@@ -297,7 +297,7 @@ const CharCreatorDevApp: React.FC = () => {
                         )}
                     </button>
                     {/* 名称 + tintable */}
-                    <input value={name} onChange={e => setName(e.target.value)} placeholder={`名称（默认「自定义${labelOf(categoryKey)}」）`}
+                    <input value={name} onChange={e => setName(e.target.value)} placeholder={`名稱（預設「自訂${labelOf(categoryKey)}」）`}
                         className="w-full rounded-lg bg-white/8 px-3 py-2 text-[13px] text-white placeholder-white/40 outline-none" />
                     <label className="flex items-center gap-2 text-[12px] text-white/80">
                         <input type="checkbox" checked={tintable} onChange={e => setTintable(e.target.checked)} className="accent-amber-400 w-4 h-4" />
@@ -313,7 +313,7 @@ const CharCreatorDevApp: React.FC = () => {
                 {parts.length > 0 && (
                     <button onClick={() => void downloadPack(parts.map(toPackItem), 'saved')} disabled={exporting}
                         className="w-full mb-2 rounded-xl py-2 text-[12px] font-bold text-white/90 border border-white/20 active:bg-white/5 disabled:opacity-50 flex items-center justify-center gap-1.5">
-                        <FileArrowUp size={14} weight="bold" />{exporting ? '打包中…' : `把已有 ${parts.length} 个部件导出为内置素材包`}
+                        <FileArrowUp size={14} weight="bold" />{exporting ? '打包中…' : `把已有 ${parts.length} 個元件匯出為內建素材包`}
                     </button>
                 )}
                 {parts.length === 0 ? (

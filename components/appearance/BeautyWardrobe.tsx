@@ -39,7 +39,7 @@ function WardrobeTile({ entry, onOpen, getUsage, ...actions }: WardrobeActions &
   }, [visible, entry.id, entry.revision]);
   const [usage,setUsage]=useState<WardrobeUsage>('');
   useEffect(()=>{let alive=true;setUsage('');if(loaded&&getUsage)void getUsage(loaded.pack).then(value=>{if(alive)setUsage(value);});return()=>{alive=false;};},[loaded,getUsage]);
-  return <article className="wardrobe-item"><button ref={tile} type="button" className="wardrobe-tile" onClick={() => onOpen(entry, loaded)} aria-label={`预览 ${entry.name}`}>
+  return <article className="wardrobe-item"><button ref={tile} type="button" className="wardrobe-tile" onClick={() => onOpen(entry, loaded)} aria-label={`預覽 ${entry.name}`}>
     <div className="wardrobe-cover" aria-hidden="true">
       {loaded ? <BeautyPresetPreview data={loaded.pack} compact/> : <span className="wardrobe-placeholder">{error ? '點按重試預覽' : '預覽載入中'}</span>}
     </div>

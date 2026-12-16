@@ -18,8 +18,8 @@ function RequestPrompt({ request, title }: { request?: CompanionDebugRequest; ti
     <summary>{title} · 實際請求提示詞 · {body.messages.length} 條</summary>
     <p>模型：{body.model} · {body.stream ? '串流' : '整包'} · temperature {body.temperature} · max_tokens {body.max_tokens ?? '未指定'}</p>
     <p>文字 {counts!.text.toLocaleString()} 字元 · 請求體 {(counts!.bytes / 1024).toFixed(1)} KiB（含附圖編碼；不是 Token 數）</p>
-    <p>傳輸層響應：{request.headers ? `提交后 ${seconds(request.headers.at - request.submitted)} · HTTP ${request.headers.status} · ${request.headers.streaming ? '流式响应' : '整包响应'}` : '尚未收到響應頭'}；收到響應頭不代表已生成正文。</p>
-    <p>提交於 +{seconds(request.submitted)}；首段正文：{request.firstDelta === undefined ? '未觀測到（不推算首字耗時）' : `提交后 ${seconds(request.firstDelta - request.submitted)}`}</p>
+    <p>傳輸層響應：{request.headers ? `送出後 ${seconds(request.headers.at - request.submitted)} · HTTP ${request.headers.status} · ${request.headers.streaming ? '流式响应' : '整包响应'}` : '尚未收到響應頭'}；收到響應頭不代表已生成正文。</p>
+    <p>提交於 +{seconds(request.submitted)}；首段正文：{request.firstDelta === undefined ? '未觀測到（不推算首字耗時）' : `送出後 ${seconds(request.firstDelta - request.submitted)}`}</p>
     <button type="button" onClick={async () => {
       try { await navigator.clipboard.writeText(request.body); setCopied('已复制请求体'); }
       catch { setCopied('复制失败，可选中下方文字复制'); }

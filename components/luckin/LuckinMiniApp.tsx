@@ -435,7 +435,7 @@ const MenuStep: React.FC<{
         <div className="flex flex-col h-full">
             <div className="flex items-center justify-between px-3 py-2 border-b border-[#ECE6D8]/70 bg-[#FAF7F0]/70">
                 <button onClick={onBack} className="text-[12px] text-[#16386F] active:scale-95">‹ 換門店</button>
-                <div className="text-[12px] font-bold text-[#0B1F3A] truncate mx-2">{ctx.storeName || `门店${ctx.deptId}`}</div>
+                <div className="text-[12px] font-bold text-[#0B1F3A] truncate mx-2">{ctx.storeName || `門店${ctx.deptId}`}</div>
                 <div className="w-14" />
             </div>
             <div className="p-2 border-b border-[#EFE9DC] space-y-2">
@@ -455,7 +455,7 @@ const MenuStep: React.FC<{
             <div className="flex-1 overflow-y-auto luckin-scroll p-2 space-y-2">
                 {!loading && !err && items.length > 0 && (
                     <div className="flex items-center justify-between px-1 pb-0.5">
-                        <span className="text-[11px] font-bold text-[#0B1F3A]/70">{mode === 'browse' ? '☕ 熱門精選' : `搜索 "${query.trim()}"`} · {items.length} 款</span>
+                        <span className="text-[11px] font-bold text-[#0B1F3A]/70">{mode === 'browse' ? '☕ 熱門精選' : `搜尋 "${query.trim()}"`} · {items.length} 款</span>
                         {mode === 'search' && (
                             <button onClick={() => { setQuery(''); browseLoad(); }} className="text-[11px] text-[#16386F] active:scale-95">← 看看熱門</button>
                         )}
@@ -606,7 +606,7 @@ const ReviewStep: React.FC<{
             </div>
             <div className="flex-1 overflow-y-auto luckin-scroll p-3 space-y-2">
                 <div className="text-[10px] text-[#16386F]/70 font-bold uppercase">取餐門店</div>
-                <div className="bg-white rounded-xl border border-[#EFE9DC] p-2.5 text-[12px] text-slate-700">🏪 {ctx.storeName || `门店 ${ctx.deptId}`} (到店自提)</div>
+                <div className="bg-white rounded-xl border border-[#EFE9DC] p-2.5 text-[12px] text-slate-700">🏪 {ctx.storeName || `門店 ${ctx.deptId}`} (到店自提)</div>
 
                 <div className="text-[10px] text-[#16386F]/70 font-bold uppercase mt-2">商品</div>
                 <div className="bg-white rounded-xl border border-[#EFE9DC] overflow-hidden">

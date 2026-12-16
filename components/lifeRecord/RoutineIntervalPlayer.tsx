@@ -125,7 +125,7 @@ export const RoutineIntervalPlayer: React.FC<RoutineIntervalPlayerProps> = ({
     return (
         <div
             role="dialog"
-            aria-label={`正在跟练：${routine.title}`}
+            aria-label={`正在跟練：${routine.title}`}
             className="absolute inset-0 z-[120] flex flex-col justify-between p-4 select-none overflow-y-auto"
             style={{
                 background: 'linear-gradient(180deg, var(--lf-desk-top) 0%, var(--lf-desk-bot) 100%)',
@@ -172,7 +172,7 @@ export const RoutineIntervalPlayer: React.FC<RoutineIntervalPlayerProps> = ({
                             跟練打卡完成啦！
                         </h3>
                         <p className="text-xs" style={{ color: 'var(--lf-muted)' }}>
-                            共完成 {moves.length} 組動作 · 約 {Math.max(1, Math.round(routine.totalDurationSec / 60))} 分钟
+                            共完成 {moves.length} 組動作 · 約 {Math.max(1, Math.round(routine.totalDurationSec / 60))} 分鐘
                         </p>
                     </div>
                 ) : (
@@ -258,7 +258,7 @@ export const RoutineIntervalPlayer: React.FC<RoutineIntervalPlayerProps> = ({
 
                         <div className="text-[11px]" style={{ color: 'var(--lf-faint)' }}>
                             {nextMove
-                                ? `下一组：${nextMove.name}（${nextMove.durationSec}s）`
+                                ? `下一組：${nextMove.name}（${nextMove.durationSec}s）`
                                 : '已是最後一組動作'}
                         </div>
                     </>

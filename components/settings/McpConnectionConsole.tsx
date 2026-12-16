@@ -296,7 +296,7 @@ const McpConnectionConsole: React.FC<{
                                         <span className="block truncate text-xs font-bold text-slate-700">{server.name || '未命名伺服器'}</span>
                                         <span className="mt-0.5 block truncate text-[9px] text-slate-400">
                                             {live ? '已启用' : ready ? '已連線，未啟用' : '尚未測試'}
-                                            {ready ? ` · ${server.tools?.length} 个工具` : ''}
+                                            {ready ? ` · ${server.tools?.length} 個工具` : ''}
                                             {server.lastConnection?.protocolVersion ? ` · ${server.lastConnection.protocolVersion}` : ''}
                                         </span>
                                     </span>
@@ -357,7 +357,7 @@ const McpConnectionConsole: React.FC<{
                                                         type="button"
                                                         onClick={() => update(server.id, { customHeaders: (server.customHeaders || []).filter((_, itemIndex) => itemIndex !== index) })}
                                                         className="rounded-xl border border-slate-200 text-slate-400"
-                                                        aria-label={`删除请求头 ${index + 1}`}
+                                                        aria-label={`刪除請求頭 ${index + 1}`}
                                                     >×</button>
                                                 </div>
                                             ))}

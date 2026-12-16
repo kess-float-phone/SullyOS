@@ -1044,7 +1044,7 @@ const DateApp: React.FC = () => {
                 {pages.length > 1 && (
                     <div className="relative z-10 shrink-0 flex justify-center items-center gap-2 py-3">
                         {pages.map((_, pi) => (
-                            <button key={pi} onClick={() => goSelectPage(pi)} aria-label={`第 ${pi + 1} 页`}
+                            <button key={pi} onClick={() => goSelectPage(pi)} aria-label={`第 ${pi + 1} 頁`}
                                     className="h-2 rounded-full transition-all"
                                     style={{ width: pi === selectPage ? 24 : 8, background: pi === selectPage ? '#a78bd6' : 'rgba(170,140,210,0.35)' }} />
                         ))}
@@ -1098,7 +1098,7 @@ const DateApp: React.FC = () => {
                     <label className="text-xs text-slate-500">年月 <select aria-label="見面記錄年月" className="p-2 rounded-lg bg-slate-100" value={historyMonth} onChange={e => { setHistoryMonth(e.target.value); setHistoryDay(''); }}><option value="">全部年月</option>{months.map(month => <option key={month} value={month}>{month.replace('-', '年')}月</option>)}</select></label>
                     <label className="text-xs text-slate-500">定位日期 <input aria-label="定位見面日期" type="date" className="p-2 rounded-lg bg-slate-100 max-w-40" value={historyDay} onChange={e => { setHistoryDay(e.target.value); setHistoryMonth(''); setHistoryView('date'); }}/></label>
                     {(historyMonth || historyDay) && <button className="text-xs text-blue-500" onClick={() => {setHistoryMonth('');setHistoryDay('');}}>顯示全部</button>}
-                    <span className="text-xs text-slate-400">{historyBusy ? '正在讀取記錄…' : `${visibleGroups.length} 组 · 点击日期展开正文`}</span>
+                    <span className="text-xs text-slate-400">{historyBusy ? '正在讀取記錄…' : `${visibleGroups.length} 組 · 點選日期展開正文`}</span>
                 </div>
                 <div className="flex-1 overflow-y-auto p-4 space-y-6 pb-20">
                     {visibleGroups.length === 0 ? <div className="flex flex-col items-center justify-center h-64 text-slate-400 gap-2"><BookOpen size={48} className="opacity-50" /><span className="text-xs">{historyBusy ? '正在讀取見面記錄…' : '這個範圍暫無見面記錄'}</span></div> : visibleGroups.map((group) => (
@@ -1112,7 +1112,7 @@ const DateApp: React.FC = () => {
                                     <div className="text-[10px] text-slate-400 mt-1">
                                         {historyView === 'encounter'
                                             ? (group.hasOpeningAnchor ? '一次完整見面' : '舊記錄 · 按日期相容整理')
-                                            : (group.encounterCount > 0 ? `${group.encounterCount} 次见面` : '舊記錄')}
+                                            : (group.encounterCount > 0 ? `${group.encounterCount} 次見面` : '舊記錄')}
                                         {' · '}{group.messages.length} 句
                                     </div>
                                 </button>

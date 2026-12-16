@@ -280,7 +280,7 @@ export const CustomTrackerSheet: React.FC<CustomTrackerSheetProps> = ({
                         onClick={() => (latestToday ? void onDeleteRecord(latestToday) : void onLogValue('已完成'))}
                         className={`w-full py-3 text-xs font-bold ${latestToday ? 'lf-btn-brass' : 'lf-btn-primary'}`}
                     >
-                        {latestToday ? `✓ ${dateLabel}已打卡（轻点可撤销）` : `✦ 今日打卡「${tracker.name}」`}
+                        {latestToday ? `✓ ${dateLabel}已打卡（輕點可撤銷）` : `✦ 今日打卡「${tracker.name}」`}
                     </button>
                 )}
 
@@ -308,7 +308,7 @@ export const CustomTrackerSheet: React.FC<CustomTrackerSheetProps> = ({
                             inputMode="decimal"
                             value={numInput}
                             onChange={e => setNumInput(e.target.value)}
-                            placeholder={latestToday ? `当前已记：${latestToday.payload?.value}${tracker.unit || ''}` : `输入${tracker.name}数值`}
+                            placeholder={latestToday ? `目前已記：${latestToday.payload?.value}${tracker.unit || ''}` : `輸入${tracker.name}數值`}
                             className="lf-ruled-input flex-1 min-w-0 text-base font-bold tabular-nums"
                         />
                         {tracker.unit && (
