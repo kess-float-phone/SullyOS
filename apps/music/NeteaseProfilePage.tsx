@@ -9,8 +9,9 @@ import { useMusic, musicApi, toHttps, Song } from '../../context/MusicContext';
 import {
   C, Sparkle, MizuHeader, BokehBg, MiniPlayer, CoverArt,
 } from './MusicUI';
-import { MagnifyingGlass, Gear, User as UserIcon, MusicNote } from '@phosphor-icons/react';
+import { MagnifyingGlass, Gear, User as UserIcon, MusicNote, YoutubeLogo } from '@phosphor-icons/react';
 import NeteaseLoginPanel from './NeteaseLoginPanel';
+import YouTubeConnectPanel from './YouTubeConnectPanel';
 import TokenImg from '../../components/os/TokenImg';
 import { isBlobRef } from '../../utils/blobRef';
 import { trackEvent } from '../../utils/analytics';
@@ -37,6 +38,8 @@ interface Props {
   onOpenSearch?: () => void;
   onOpenSettings?: () => void;
   onOpenLocal?: () => void;
+  /** 打开搜歌页并切到 YouTube 音源（YouTube 卡已连接时用）。 */
+  onOpenYouTubeSearch?: () => void;
   onVisitChar?: (charId: string) => void;
 }
 
@@ -166,7 +169,7 @@ const LocalAlbumCard: React.FC<LocalAlbumCardProps> = ({ songs, expanded, setExp
   </div>
 );
 
-const NeteaseProfilePage: React.FC<Props> = ({ onBack, onOpenPlayer, onOpenSearch, onOpenSettings, onOpenLocal, onVisitChar }) => {
+const NeteaseProfilePage: React.FC<Props> = ({ onBack, onOpenPlayer, onOpenSearch, onOpenSettings, onOpenLocal, onOpenYouTubeSearch, onVisitChar }) => {
   const { addToast, characters, userProfile } = useOS();
   const { requestConfirm, confirmDialog } = useConfirmDialog({ portal: true });
   const {
@@ -189,6 +192,7 @@ const NeteaseProfilePage: React.FC<Props> = ({ onBack, onOpenPlayer, onOpenSearc
   }, [requestConfirm, removeLocalSong]);
   const [localAlbumExpanded, setLocalAlbumExpanded] = useState(false);
   const [showNeteaseLogin, setShowNeteaseLogin] = useState(false);
+  const [showYoutubeConnect, setShowYoutubeConnect] = useState(false);
 
   // 伴听 char 名单（MiniPlayer 徽章用）—— 带头像
   const companions = useMemo(() => {
@@ -349,6 +353,14 @@ const NeteaseProfilePage: React.FC<Props> = ({ onBack, onOpenPlayer, onOpenSearc
   );
   if (!cfg.cookie || !profile) {
     const hasLocalEntries = localAlbumSongs.length > 0 || !!onOpenLocal;
+    // YouTube 连接面板优先于登录面板：未登录网易云时也能从「我的」页连 YouTube。
+    if (showYoutubeConnect) {
+      return (
+        <YouTubeConnectPanel
+          onBack={() => setShowYoutubeConnect(false)}
+        />
+      );
+    }
     if (!hasLocalEntries || showNeteaseLogin) {
       return (
         <NeteaseLoginPanel
@@ -397,6 +409,28 @@ const NeteaseProfilePage: React.FC<Props> = ({ onBack, onOpenPlayer, onOpenSearc
             <div className="flex-1 text-left">
               <div className="text-sm" style={{ color: C.text }}>登录网易云</div>
               <div className="text-[10.5px]" style={{ color: C.muted }}>解锁海量曲库 · 自己的歌单 · 一起听</div>
+            </div>
+            <span className="text-[12px]" style={{ color: C.accent }}>→</span>
+          </button>
+          {/* YouTube 连接卡 — 跟网易云登录卡同一层入口：没 Key 点开粘贴连接，有 Key 点开直接去搜 YouTube 的歌 */}
+          <button
+            onClick={() => {
+              if (cfg.youtubeApiKey.trim()) {
+                if (onOpenYouTubeSearch) onOpenYouTubeSearch();
+                else if (onOpenSearch) onOpenSearch();
+              } else {
+                setShowYoutubeConnect(true);
+              }
+            }}
+            className="mt-3 w-full rounded-2xl shizuku-glass p-4 flex items-center gap-3 transition-all active:scale-[0.99]"
+          >
+            <div className="w-10 h-10 rounded-full flex items-center justify-center"
+              style={{ background: `linear-gradient(135deg, ${C.faint}40, ${C.muted}30)`, border: `1px solid ${C.faint}40` }}>
+              <YoutubeLogo size={18} color={C.muted} weight="duotone" />
+            </div>
+            <div className="flex-1 text-left">
+              <div className="text-sm" style={{ color: C.text }}>{cfg.youtubeApiKey.trim() ? 'YouTube 已连接' : '连接 YouTube'}</div>
+              <div className="text-[10.5px]" style={{ color: C.muted }}>{cfg.youtubeApiKey.trim() ? '搜歌 · 一起听' : '粘贴 API Key 搜歌 · 一起听'}</div>
             </div>
             <span className="text-[12px]" style={{ color: C.accent }}>→</span>
           </button>

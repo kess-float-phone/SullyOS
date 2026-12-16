@@ -795,6 +795,7 @@ const MusicApp: React.FC = () => {
           onOpenSearch={() => setView('search')}
           onOpenSettings={() => setView('settings')}
           onOpenLocal={() => setView('local')}
+          onOpenYouTubeSearch={() => { setSearchSource('youtube'); setView('search'); }}
           onVisitChar={id => { setVisitCharId(id); setView('visit_char'); trackEvent('进入角色音乐角落'); }}
         />
       )}
