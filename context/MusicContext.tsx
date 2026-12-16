@@ -1015,80 +1015,25 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       //（顺带刷主动消息 2.0 的云端快照）。YouTube 的歌按 videoId 存、按 videoId 播；
       // 本地导入的文件拒绝（没有可跨设备播放的引用），生成的歌也拒绝（音频在本地资产里）。
       addSongToCharPlaylist: async (cid, song, target) => {
-        if (song.id === current?.id && !canAddSongToCharPlaylist(current)) {
-          return current?.localFileId != null ? { refused: 'local-file' as const } : null;
+        // Local track ids are only a fallback to explain why a local file can't
+        // be saved; never match a search-selected YouTube video by numeric id.
+        if (!song.videoId && song.id === current?.id && current?.localFileId != null) {
+          return { refused: 'local-file' as const };
         }
+        let saved: Awaited<ReturnType<typeof DB.addYouTubeSongToCharacterPlaylist>>;
         try {
-          const all = await DB.getAllCharacters();
-          const targetChar = all.find(c => c.id === cid);
-          if (!targetChar) return null;
-          const profile = targetChar.musicProfile;
-          if (!profile) return null;
-
-          const now = Date.now();
-          let playlists = profile.playlists.slice();
-          let chosenIdx = -1;
-          let created = false;
-
-          if (target?.kind === 'new') {
-            // 新建歌单 — 标题去重（已存在同名就当成 existing 处理）
-            const dup = playlists.findIndex(p =>
-              p.title.trim().toLowerCase() === target.title.trim().toLowerCase());
-            if (dup >= 0) {
-              chosenIdx = dup;
-            } else {
-              playlists.push({
-                id: `pl-${now}-${playlists.length}`,
-                title: target.title.trim(),
-                description: (target.description || '').trim(),
-                coverStyle: `gradient-0${(playlists.length % 6) + 1}`,
-                songs: [],
-                createdAt: now,
-                updatedAt: now,
-              });
-              chosenIdx = playlists.length - 1;
-              created = true;
-            }
-          } else if (target?.kind === 'existing') {
-            const t = target.title.trim().toLowerCase();
-            chosenIdx = playlists.findIndex(p => p.title.trim().toLowerCase() === t);
-            if (chosenIdx < 0) chosenIdx = playlists.findIndex(p =>
-              p.title.trim().toLowerCase().includes(t) || t.includes(p.title.trim().toLowerCase()));
-            if (chosenIdx < 0 && playlists.length > 0) chosenIdx = 0;
-          } else {
-            if (playlists.length > 0) chosenIdx = 0;
-          }
-
-          if (chosenIdx < 0) {
-            playlists.push({
-              id: `pl-${now}-0`,
-              title: '我喜欢的音乐',
-              description: '',
-              coverStyle: 'gradient-01',
-              songs: [],
-              createdAt: now,
-              updatedAt: now,
-            });
-            chosenIdx = 0;
-            created = true;
-          }
-
-          const pl = playlists[chosenIdx];
-          if (pl.songs.find(s => s.id === song.id)) {
-            return { playlistTitle: pl.title, created: false };
-          }
-          const updatedPl = { ...pl, songs: [...pl.songs, song], updatedAt: now };
-          playlists[chosenIdx] = updatedPl;
-
-          const updatedProfile = { ...profile, playlists, updatedAt: now };
-          await DB.saveCharacter({ ...targetChar, musicProfile: updatedProfile });
-          window.dispatchEvent(new CustomEvent('char-music-profile-updated', {
-            detail: { charId: cid, musicProfile: updatedProfile },
-          }));
-          return { playlistTitle: pl.title, created };
+          saved = await DB.addYouTubeSongToCharacterPlaylist(cid, song, target);
         } catch {
           return null;
         }
+        if (!saved) return null;
+        const { updatedProfile, ...result } = saved;
+        if (updatedProfile) {
+          window.dispatchEvent(new CustomEvent('char-music-profile-updated', {
+            detail: { charId: cid, musicProfile: updatedProfile },
+          }));
+        }
+        return result;
       },
     };
   }, [current, addListeningPartner, getCurrentTrack, searchYouTubeTracks, queueYoutubeTrack, pausePlayback, endListeningSession]);

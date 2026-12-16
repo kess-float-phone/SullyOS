@@ -56,6 +56,18 @@ export function computeStreamPreviewBubbles(fullText: string): string[] {
     // A streamed opening tag can itself span lines before its final ">" arrives.
     fullText = fullText.replace(/<(?:think|thinking|thought)(?=\s|>)[^>]*$/i, '');
     fullText = extractFriendFeedReplyTags(extractFriendFeedReplyTags(fullText).text,'HOME_VISIT_REPLY').text;
+    // Music JSON is a command envelope, not a chat bubble. Suppress even while it is incomplete.
+    const musicFence = '```music-tool';
+    let musicStart = fullText.toLowerCase().indexOf(musicFence);
+    while (musicStart >= 0) {
+        const close = fullText.indexOf('```', musicStart + musicFence.length);
+        fullText = fullText.slice(0, musicStart) + (close >= 0 ? fullText.slice(close + 3) : '');
+        musicStart = fullText.toLowerCase().indexOf(musicFence);
+    }
+    const remainingTail = fullText.slice(fullText.lastIndexOf('\n') + 1).trim().toLowerCase();
+    if (remainingTail && musicFence.startsWith(remainingTail)) {
+        fullText = fullText.slice(0, fullText.lastIndexOf('\n') + 1);
+    }
     const lastNl = fullText.lastIndexOf('\n');
     const completed = lastNl < 0 ? '' : fullText.slice(0, lastNl);
     const trailing = lastNl < 0 ? fullText : fullText.slice(lastNl + 1);

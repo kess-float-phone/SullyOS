@@ -33,7 +33,7 @@ import { CharacterProfile, UserProfile, Message, Emoji, EmojiCategory, RealtimeC
 import { DB } from './db';
 import { readAssistantThinking, splitInlineThinking } from './assistantThinking';
 import { extractContractDirectives } from './contractDirective';
-import { ChatParser, type AddSongTarget, type CharPlaylistAddResult, type FrozenMusicSong } from './chatParser';
+import { ChatParser, type AddSongTarget, type CharPlaylistAddResult, type FrozenMusicSong, type MusicTurnContext } from './chatParser';
 import type { CharPlaylistSong } from '../types';
 import { resolveCharTimeZone } from './timezone';
 import { NotionManager, FeishuManager, XhsNote } from './realtimeContext';
@@ -554,6 +554,7 @@ export interface PostProcessHooks {
     updateTokenUsage?: (data: any, msgCount: number, pass: string) => void;
     /** 给 ChatParser.parseAndExecuteActions 用的音乐钩子 */
     musicHooks?: PostProcessMusicHooks;
+    musicTurn?: MusicTurnContext;
     /**
      * 日程改动没能落地时的告知出口。不传就走 addToast（本地聊天：用户正看着屏幕，
      * 一条 toast 就够）。
@@ -1833,7 +1834,7 @@ export async function applyAssistantPostProcessing(
         )?.song;
         const actionText = contractTags.length ? contractTags.join('\n') + '\n' + aiContent : aiContent;
         contractTags = [];
-        aiContent = await replyStep(async () => ChatParser.parseAndExecuteActions(actionText, char.id, char.name, addToast, musicHooks, resolveCharTimeZone(char), messageTimestamp, mcdInheritMeta, frozenMusicSong, ctx.replyRun));
+        aiContent = await replyStep(async () => ChatParser.parseAndExecuteActions(actionText, char.id, char.name, addToast, musicHooks, resolveCharTimeZone(char), messageTimestamp, mcdInheritMeta, frozenMusicSong, ctx.replyRun, hooks.musicTurn));
 
         // ─── Step 4: thinking chain（这一轮的思考链挂在这一轮的第一条气泡上）───
         let pendingThinkingChain: string | null = roundThinkingChain;

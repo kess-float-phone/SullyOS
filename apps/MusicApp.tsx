@@ -11,6 +11,7 @@ import {
   VinylDisc, GlassProgress, PlayControls, BokehBg,
   SubActions, FIELD_BORDER,
 } from './music/MusicUI';
+import CharacterPlaylistPage from './music/CharacterPlaylistPage';
 import LocalLibraryPage from './music/LocalLibraryPage';
 import YouTubeConnectPanel from './music/YouTubeConnectPanel';
 import { shareOrDownloadBlob } from '../utils/shareExport';
@@ -23,7 +24,7 @@ const fmtTime = (s: number) => {
   return `${m}:${ss.toString().padStart(2, '0')}`;
 };
 
-type View = 'search' | 'settings' | 'player' | 'local' | 'youtube';
+type View = 'search' | 'settings' | 'player' | 'local' | 'youtube' | 'playlists';
 
 /** 一起听 — 用户主动邀请角色一起听当前这首。
  * 角色加入后会在聊天里收到这首歌（经 ListeningSession 进 prompt），
@@ -252,6 +253,14 @@ const MusicApp: React.FC = () => {
         onClose={closeApp}
         right={
           <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => setView('playlists')}
+              className="px-2.5 py-1 rounded-full text-[10px] transition-all"
+              style={{ color: C.primary, border: `1px solid ${C.primary}40`, background: C.glass }}
+            >
+              角色歌單
+            </button>
             <button
               onClick={() => setView('local')}
               className="px-2.5 py-1 rounded-full text-[10px] transition-all"
@@ -620,6 +629,18 @@ const MusicApp: React.FC = () => {
       {view === 'settings' && renderSettings()}
       {view === 'youtube' && (
         <YouTubeConnectPanel onBack={() => setView('search')} />
+      )}
+      {view === 'playlists' && (
+        <CharacterPlaylistPage
+          characters={characters}
+          reserveYouTubeSpace={current?.source === 'youtube'}
+          onBack={() => setView('search')}
+          onPlayTrack={async (track) => {
+            const opened = await queueYoutubeTrack(track, { autoplay: true });
+            if (opened) setView('player');
+            return opened;
+          }}
+        />
       )}
       {view === 'local' && (
         <LocalLibraryPage

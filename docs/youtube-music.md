@@ -113,6 +113,13 @@ ListeningSession {
   本地导入的文件收不了（没有可跨设备播放的引用），生成的歌也收不了；收歌失败时不插卡，
   只 toast 一句。播放页没有「喜欢」（喜欢只对写歌 App 生成的歌开放，存在本机）。
 
+## 打开角色歌单
+
+音乐首页 →「角色歌單」→ 选角色。页面每次打开都读本机 IndexedDB；首次成功收藏一个可播放的
+YouTube videoId 时才建立角色音乐档案与默认歌单（或命令指定的新歌单）。同一份歌单以 videoId
+去重，旧曲目无可用 videoId 时仍显示但不能点播。点有效曲目走现有的 YouTube 播放队列；
+收藏本身不开始播放、不改 YouTube 帐号，也不需要另做 OAuth。
+
 ## 角色音乐工具（结构化 JSON 命令）
 
 LLM 在回复里用一个 fenced 代码块发出命令，每轮最多一个（`utils/musicTools.ts`）：
@@ -129,7 +136,9 @@ LLM 在回复里用一个 fenced 代码块发出命令，每轮最多一个（`u
 
 | 工具 | 行为 |
 |---|---|
-| `music_search` | 搜 YouTube（只调一次）；结果先存进 `lastMusicSearch`，下一轮 prompt 里告诉角色，不直接塞进本轮回复 |
+| `music_search` | 搜 YouTube，按当前用户空间和角色暂存最近结果（10 分钟），下轮提示词带可信 videoId |
+| `music_save_search_result` | 按 videoId 收藏该角色最近搜索中的一条；不采信模型自填的歌曲元数据 |
+| `music_search_and_save` | 搜歌并收藏第一条有效结果，一个回合完成；不播放 |
 | `music_get_current_track` | 读当前曲目的元数据（标题/艺人/来源/状态/进度） |
 | `music_invite_listening` | 邀请对方一起听当前这首（charId 由 chatParser 填入当前角色 id） |
 | `music_suggest_track` | 推荐一首 YouTube 曲目（进队列，不自动切歌） |
@@ -137,15 +146,13 @@ LLM 在回复里用一个 fenced 代码块发出命令，每轮最多一个（`u
 | `music_pause` | 暂停当前播放 |
 | `music_end_session` | 结束这次一起听 |
 
-`music_search` 的结果注入见 `ContextBuilder.buildMusicAtmosphere` 的
-`lastMusicSearch` 参数（`utils/chatPrompts.ts` 传入）；YouTube 工具的 prompt 说明见
-`ContextBuilder.buildMusicActionGuide` 的 `opts.isYouTube` 分支。`[[MUSIC_ACTION:…]]`
-标签那套有 join 和 add 两系（`join` / `add` / `add_new` / `join_and_add` /
-`join_and_add_new`），收歌单的开关是 `canAddSongToCharPlaylist`（YouTube 的歌能收，
-本地导入的文件不能），两种通道互不干扰。
-**搜歌和推荐下一首都用同一个 BYOK Key**（`music_search` → `searchYouTube` → 直调 Data API；
-没填 Key 时走 Worker 代理），不用第二个 Key；`music_suggest_track` 只进队列不自动切歌，
-`music_queue_track` 进队列并直接播。
+搜索和收藏工具只在前台、本机执行的一对一私聊开放，不依赖正在播放。提示词由
+`buildChatRequestPayload` 添加，主动消息、云端即时对话、群聊和家园不执行这组新增工具。
+只搜索的结果不会自行发送第二条回复；希望当轮完成可以直接用 `music_search_and_save`。
+查询使用已有的 YouTube BYOK，没设置时用已配置的 Worker 代理；收藏与点播已知 ID 不要求第二把 Key。
+
+原 `[[MUSIC_ACTION:…]]` 仍可用来加入共听、收藏发送该轮时的曲目。等待模型期间切歌，
+不会转而收藏新曲目。播放/推荐队列与本机收藏分开，原有共听播放器不变。
 
 ## iOS 安装包
 

@@ -1,3 +1,4 @@
+import { buildMusicPlaylistPrompt } from './musicTools';
 import { getMemoryPalaceHighWaterMarkForContext, selectCharacterContextMessages } from './chatContextRange';
 import type { ThinkingChainSettings } from './thinkingChainPrompt';
 import { expandHomeContextHistory } from './homeContextSegments';
@@ -111,6 +112,8 @@ export interface BuildChatPayloadInput {
     isListeningTogether?: boolean;
     /** 备选：传一份原始播放快照，helper 内部按主路径同样的逻辑算 listening 三件套 */
     musicSnapshot?: MusicPlaybackSnapshot | null;
+    /** Only foreground private chat with the local music action executor. */
+    enableMusicSearchPlaylist?: boolean;
     /** 最近一次一起听途中换歌的记录（React 主路径显式传；snapshot 路径从快照里取） */
     recentTrackChange?: RecentTrackChange | null;
     /** 最近一次 user 在音乐 App 里点「一起听」邀请本 char 的记录（同上） */
@@ -454,6 +457,10 @@ export async function buildChatRequestPayload(input: BuildChatPayloadInput): Pro
     input.signal?.throwIfAborted();
     let systemPrompt = parts.stable;
     let volatileTail = parts.volatileState;
+    if (input.enableMusicSearchPlaylist && input.scene === 'chat.private' && input.recallEntryPoint === 'chat_app'
+        && !input.appPrompt && !input.timelyByWorker) {
+        volatileTail += `\n${buildMusicPlaylistPrompt(char.id)}\n`;
+    }
     const sarModulePlan = input.recallEntryPoint === 'chat_app' && !input.appPrompt
         ? getSARModuleRuntimePlan(char, userProfile)
         : undefined;

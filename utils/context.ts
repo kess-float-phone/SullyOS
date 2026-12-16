@@ -470,9 +470,6 @@ export const ContextBuilder = {
         // user 刚在音乐 App 里点「一起听」邀请本 char（10 分钟内有效）。
         // 只在下一轮正常回复里让 char 回一句"来了"，不触发主动消息。
         justInvitedToListen?: boolean,
-        // char 上一轮用 music_search 搜到的结果（utils/musicTools.loadLastMusicSearch）。
-        // 只在有音乐上下文时注入，让它能自然地聊起、推荐其中一首。
-        lastMusicSearch?: { query: string; items: { title: string; artist: string }[] } | null,
     ): string => {
         const lines: string[] = [];
         // 只在**有音乐上下文**（user 在听 OR char 自己在 schedule 里听）时注入歌单块。
@@ -559,18 +556,6 @@ export const ContextBuilder = {
             lines.push('');
         }
 
-        // —— 块 2.5: char 上一轮搜到的歌（music_search 的结果） ——
-        // 只在有音乐上下文时注入；搜完不直接塞进本轮回复，等下一轮再告诉它。
-        if (hasMusicContext && lastMusicSearch && lastMusicSearch.items.length > 0) {
-            lines.push(`### 【你刚才搜到的歌】`);
-            lines.push(`你刚才搜「${lastMusicSearch.query}」找到：`);
-            lastMusicSearch.items.forEach((it, i) => {
-                lines.push(`  ${i + 1}. 《${it.title}》— ${it.artist}`);
-            });
-            lines.push(`（这是你上一轮用音乐工具搜到的结果，可以自然地聊起、推荐其中一首，或用 music_queue_track 直接放给对方听。）`);
-            lines.push('');
-        }
-
         // —— 块 3: char 自己的歌单清单 ——
         // 只在**有音乐上下文**（user 在听 OR char 自己在 schedule 里听）时注入。
         // 没音乐上下文时不往 prompt 里塞这段 — 避免普通聊天被无关信息污染、
@@ -624,7 +609,6 @@ export const ContextBuilder = {
 ### 【YouTube 音乐工具】
 对方现在听的是 YouTube 上的歌。除了上面的一起听 / 收歌单，你还可以用结构化命令操作播放器 —— 每轮最多一个，放在一个 \`\`\`music-tool 代码块里（只写 JSON，别加多余文字）：
 - {"tool": "music_invite_listening"} — 邀请对方一起听当前这首
-- {"tool": "music_search", "query": "歌名或歌手"} — 搜 YouTube（结果下一轮告诉你）
 - {"tool": "music_suggest_track", "track": {"videoId": "…", "title": "…", "artist": "…"}} — 推荐一首（进队列，不自动切歌）
 - {"tool": "music_queue_track", "track": {"videoId": "…", "title": "…", "artist": "…"}} — 直接排进队列并播放
 - {"tool": "music_pause"} — 暂停当前播放

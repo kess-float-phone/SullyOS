@@ -22,7 +22,6 @@ import { formatTransferRecord } from './transferFormat';
 import { computeCurrentListening, getCurrentSlot } from './charMusicSchedule';
 import { getCharLyricSnippet } from './charLyricCache';
 import { canAddSongToCharPlaylist, loadMusicPlaybackSnapshot } from '../context/MusicContext';
-import { loadLastMusicSearch } from './musicTools';
 import { packageHas } from './iosPackage';
 import { RealtimeContextManager, NotionManager, FeishuManager, defaultRealtimeConfig } from './realtimeContext';
 import { getBackgroundUserLocationContext, getUserLocationContext } from './userLocation';
@@ -635,7 +634,6 @@ ${groupLogStr}\n`;
                 }
             } catch { /* 静默失败，不影响主 prompt */ }
 
-            const lastSearch = loadLastMusicSearch();
             const musicBlock = ContextBuilder.buildMusicAtmosphere(
                 char,
                 userProfile.name,
@@ -644,9 +642,6 @@ ${groupLogStr}\n`;
                 isListeningTogether,
                 recentTrackSwitch,
                 promptOptions?.justInvitedToListen,
-                lastSearch
-                    ? { query: lastSearch.query, items: lastSearch.items.map(it => ({ title: it.title, artist: it.channelTitle })) }
-                    : null,
             );
             if (musicBlock) {
                 volatileState += `\n${musicBlock}\n`;

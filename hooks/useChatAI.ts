@@ -14,7 +14,7 @@ import { formatUnknownError } from '../utils/errorSelfCheck';
 import type { ApiCallMeta } from '../utils/apiCallLog';
 import { KeepAlive } from '../utils/keepAlive';
 import { ContextBuilder } from '../utils/context';
-import { ChatParser } from '../utils/chatParser';
+import { ChatParser, type MusicTurnContext } from '../utils/chatParser';
 // 思考链 / HTML / MCD / memoryPalace 注入已下沉到 chatRequestPayload；这里不再直接调用
 import { loadMusicPlaybackSnapshot, loadMusicHooks } from '../context/MusicContext';
 import { processNewMessagesWithAutoArchive } from '../utils/memoryPalace/autoArchive';
@@ -931,6 +931,15 @@ export const useChatAI = ({
             });
             if (!instantChatRoute) sendProgress.local(!!instantChatVeto || !['disabled', 'char-disabled'].includes(instantChatReadiness.reason ?? ''));
 
+            const songAtSend = musicSnapshot?.current;
+            const musicTurn: MusicTurnContext | undefined = worldbookScene === 'chat.private' && !instantChatRoute ? {
+                allowSearchPlaylist: !!loadMusicHooks()?.searchYoutube,
+                currentSong: songAtSend ? {
+                    songId: songAtSend.id, name: songAtSend.name, artists: songAtSend.artists,
+                    album: songAtSend.album, albumPic: songAtSend.albumPic, duration: songAtSend.duration,
+                    fee: songAtSend.fee, source: songAtSend.source, videoId: songAtSend.videoId,
+                } : null,
+            } : undefined;
             const payload = await replyStep(async () => stageT('payload', buildChatRequestPayload({
                 scene: worldbookScene,
                 char: charForGen, userProfile, groups, emojis, categories,
@@ -942,6 +951,7 @@ export const useChatAI = ({
                 realtimeConfig,
                 innerState: skipEmotionInjection ? '' : undefined,
                 musicSnapshot,
+                enableMusicSearchPlaylist: musicTurn?.allowSearchPlaylist,
                 translationConfig,
                 htmlMode: { enabled: !!(char as any).htmlModeEnabled, customPrompt: (char as any).htmlModeCustomPrompt },
                 thinkingChain: getThinkingChainSettings(char, userProfile),
@@ -2464,6 +2474,7 @@ export const useChatAI = ({
                         // 整组 musicHooks 由 MusicProvider 注册到模块级 slot, 本地 fetch 路径和
                         // 云端回复的冲刷 (activeMsgRuntime) 共享同一份, 见 MusicContext.loadMusicHooks.
                         musicHooks: loadMusicHooks() ?? undefined,
+                        musicTurn,
                     },
                     // 流式预览已把气泡展示过 → 落库免打字延迟，秒回填（未预览时行为不变）
                     instantRender: streamPreviewShown,

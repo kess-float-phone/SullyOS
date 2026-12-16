@@ -130,6 +130,19 @@ afterEach(() => {
     localStorage.removeItem(MCP_SERVERS_KEY);
 });
 
+it('offers local playlist tools in an idle foreground private chat, not for worker/home turns', async () => {
+    const input: BuildChatPayloadInput = {
+        ...baseInput(), enableMusicSearchPlaylist: true, musicSnapshot: null, recallEntryPoint: 'chat_app',
+    };
+    expect(joinMessages((await buildChatRequestPayload(input)).fullMessages)).toContain('music_search_and_save');
+    expect(joinMessages((await buildChatRequestPayload({ ...input, enableMusicSearchPlaylist: false })).fullMessages))
+        .not.toContain('music_search_and_save');
+    expect(joinMessages((await buildChatRequestPayload({ ...input, timelyByWorker: true })).fullMessages))
+        .not.toContain('music_search_and_save');
+    expect(joinMessages((await buildChatRequestPayload({ ...input, recallEntryPoint: 'home_3d' })).fullMessages))
+        .not.toContain('music_search_and_save');
+});
+
 describe('timelyByWorker —— 时效段交给 worker，前端这份不重复烤', () => {
     it.each([
         [false, '我胃突然有点痛，好怕是胃癌'],

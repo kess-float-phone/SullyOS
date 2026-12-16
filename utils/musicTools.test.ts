@@ -6,6 +6,7 @@ import { describe, expect, it, vi, beforeEach } from 'vitest';
 import {
   __clearLastMusicSearch,
   __clearMusicToolLog,
+  buildMusicPlaylistPrompt,
   executeMusicToolCommand,
   extractMusicToolBlocks,
   getMusicToolLog,
@@ -85,7 +86,7 @@ describe('extractMusicToolBlocks', () => {
 const makeRuntime = (overrides: Partial<MusicToolRuntime> = {}): MusicToolRuntime => ({
   getCurrentTrack: () => ({ id: 'yt:a1', source: 'youtube', title: 'Song A', artist: 'Ch A', videoId: 'a1' }),
   getListeningSession: () => null,
-  searchYouTube: vi.fn(async () => [{ videoId: 'a1', title: 'Song A', channelTitle: 'Ch A', coverUrl: '' }]),
+  searchYouTube: vi.fn(async () => [{ videoId: 'dQw4w9WgXcQ', title: 'Song A', channelTitle: 'Ch A', coverUrl: '' }]),
   queueTrack: vi.fn(async () => true),
   inviteListening: vi.fn(),
   pausePlayback: vi.fn(),
@@ -102,18 +103,18 @@ describe('executeMusicToolCommand', () => {
 
   it('music_search：搜完把结果存进 last search，状态 accepted → executed', async () => {
     const runtime = makeRuntime();
-    const result = await executeMusicToolCommand({ tool: 'music_search', query: '晴天' }, runtime);
+    const result = await executeMusicToolCommand({ tool: 'music_search', query: '晴天' }, runtime, 'c1');
     expect(result).toEqual({ tool: 'music_search', status: 'executed', data: { count: 1 } });
     expect(runtime.searchYouTube).toHaveBeenCalledWith('晴天');
-    expect(loadLastMusicSearch()?.query).toBe('晴天');
-    expect(loadLastMusicSearch()?.items).toHaveLength(1);
+    expect(loadLastMusicSearch('c1')?.query).toBe('晴天');
+    expect(loadLastMusicSearch('c1')?.items).toHaveLength(1);
     const log = getMusicToolLog();
     expect(log.map(e => e.status)).toEqual(['accepted', 'executed']);
   });
 
   it('music_search 失败：状态 failed，带原因', async () => {
     const runtime = makeRuntime({ searchYouTube: vi.fn(async () => { throw new Error('Key 无效'); }) });
-    const result = await executeMusicToolCommand({ tool: 'music_search', query: '晴天' }, runtime);
+    const result = await executeMusicToolCommand({ tool: 'music_search', query: '晴天' }, runtime, 'c1');
     expect(result.status).toBe('failed');
     expect(result.detail).toBe('Key 无效');
     expect(getMusicToolLog().map(e => e.status)).toEqual(['accepted', 'failed']);
@@ -151,6 +152,65 @@ describe('executeMusicToolCommand', () => {
     expect(runtime.queueTrack).toHaveBeenCalledWith(track, { autoplay: true });
     await executeMusicToolCommand({ tool: 'music_suggest_track', track }, runtime);
     expect(runtime.queueTrack).toHaveBeenCalledWith(track, { autoplay: false });
+  });
+
+  it('saves the first valid search result in one turn without starting playback', async () => {
+    const saveSearchTrack = vi.fn(async () => ({ playlistTitle: 'Night', created: true }));
+    const runtime = makeRuntime({ saveSearchTrack });
+    const command = parseMusicToolCommand({
+      tool: 'music_search_and_save', query: 'Song A Ch A', target: { kind: 'new', title: 'Night' },
+    });
+    if (!command.ok) throw new Error(command.error);
+    expect(await executeMusicToolCommand(command.command, runtime, 'c1')).toMatchObject({
+      status: 'executed', savedTrack: { playlistTitle: 'Night', created: true, item: {videoId:'dQw4w9WgXcQ'} },
+    });
+    expect(saveSearchTrack).toHaveBeenCalledWith(expect.objectContaining({ title: 'Song A', channelTitle: 'Ch A' }), {kind:'new',title:'Night'});
+    expect(runtime.queueTrack).not.toHaveBeenCalled();
+    expect(buildMusicPlaylistPrompt('c1')).toContain('"videoId":"dQw4w9WgXcQ"');
+    expect(buildMusicPlaylistPrompt('c2')).not.toContain('dQw4w9WgXcQ');
+  });
+
+  it('rejects unauthorized actors, guessed/expired results and commands aimed at another character', async () => {
+    expect(parseMusicToolCommand({tool:'music_save_search_result',videoId:'bad'}).ok).toBe(false);
+    expect(parseMusicToolCommand({tool:'music_search_and_save',query:'song',charId:'c2'}).ok).toBe(false);
+    const saveSearchTrack = vi.fn(async () => ({playlistTitle:'Night',created:false}));
+    const runtime = makeRuntime({ saveSearchTrack });
+    const search = {tool:'music_search',query:'Song A'} as const;
+    const add = {tool:'music_save_search_result',videoId:'dQw4w9WgXcQ'} as const;
+    expect((await executeMusicToolCommand(search, runtime)).status).toBe('failed');
+    expect(runtime.searchYouTube).not.toHaveBeenCalled();
+    await executeMusicToolCommand(search, runtime, 'c1');
+    expect((await executeMusicToolCommand(add, runtime, 'c2')).status).toBe('failed');
+    expect((await executeMusicToolCommand({...add,videoId:'AbcDefGhI_1'}, runtime, 'c1')).status).toBe('failed');
+    expect(saveSearchTrack).not.toHaveBeenCalled();
+    expect((await executeMusicToolCommand(add, runtime, 'c1')).status).toBe('executed');
+    const now = vi.spyOn(Date,'now').mockReturnValue(Date.now() + 10 * 60_000);
+    try { expect((await executeMusicToolCommand(add, runtime, 'c1')).status).toBe('failed'); }
+    finally { now.mockRestore(); }
+    expect(saveSearchTrack).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not announce a save if no search result exists or the storage rejects it', async () => {
+    const saveSearchTrack = vi.fn(async () => null);
+    const noHits = makeRuntime({ searchYouTube: vi.fn(async () => []), saveSearchTrack });
+    const command = {tool:'music_search_and_save',query:'none'} as const;
+    expect(await executeMusicToolCommand(command,noHits,'c1')).not.toHaveProperty('savedTrack');
+    expect(saveSearchTrack).not.toHaveBeenCalled();
+    expect(await executeMusicToolCommand(command,makeRuntime({saveSearchTrack}),'c1')).toMatchObject({status:'failed'});
+    expect(saveSearchTrack).toHaveBeenCalledTimes(1);
+  });
+
+  it('prefers the newer search even if an older request finishes late', async () => {
+    let release: (() => void) | undefined;
+    const older = makeRuntime({searchYouTube: vi.fn(async () => {
+      await new Promise<void>(resolve => { release = resolve; });
+      return [{videoId:'AbcDefGhI_1',title:'Old',channelTitle:'Old',coverUrl:''}];
+    })});
+    const oldTask = executeMusicToolCommand({tool:'music_search',query:'older'},older,'c1');
+    await executeMusicToolCommand({tool:'music_search',query:'newest'},makeRuntime(),'c1');
+    release!();
+    expect((await oldTask).status).toBe('failed');
+    expect(loadLastMusicSearch('c1')?.query).toBe('newest');
   });
 
   it('music_pause / music_end_session 调对应 runtime', async () => {
