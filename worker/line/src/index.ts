@@ -4,7 +4,8 @@
 // 路由（全部在這台 Worker 內）：
 //   POST /line-webhook  LINE webhook 收件（唯一公開入口，x-line-signature 驗簽）
 //   POST /line-snapshot 瀏覽器上傳角色卡／世界書／對話快照（Bearer LINE_WORKER_TOKEN）
-//   GET  /line-sync     瀏覽器拉回 LINE 對話，寫進 IndexedDB（同上）
+//   GET  /line-sync     瀏覽器讀取可重播的 LINE 對話（不標記）
+//   POST /line-sync/ack IndexedDB 提交後才確認指定 outbox id
 //   GET  /line-status   設定頁顯示：佇列待處理數、快照新舊、最近錯誤（同上）
 //   POST /line-admin    緊急停用開關、重設擁有者、白名單編輯（同上）
 //   /threads-*          Threads 官方 API（見 worker/line/src/threads.ts）：
@@ -72,6 +73,7 @@ import {
   setBotConfigFields,
   tryLockOwner,
   type InboxRow,
+  type OutboxCursor,
 } from './db';
 import type { ExecutionContext, LineEnv, LineSnapshot, QueueMessageBatch, ScheduledEvent } from './types';
 
@@ -597,11 +599,20 @@ const handleSync = async (request: Request, env: LineEnv): Promise<Response> => 
   const characterId = url.searchParams.get('characterId') || '';
   const since = Number(url.searchParams.get('since') || '0') || 0;
   if (!characterId) return json({ error: 'characterId required' }, 400);
-  const rows = await listUnsyncedOutbox(env.DB, characterId, since, 100);
-  await markOutboxSynced(env.DB, rows.map(r => r.id));
+  const cursor = url.searchParams.get('cursor');
+  let after: OutboxCursor | undefined;
+  if (cursor !== null) {
+    const parsed = parseOutboxCursor(cursor);
+    if (!parsed) return json({ error: 'invalid cursor' }, 400);
+    after = parsed;
+  }
+  const rows = await listUnsyncedOutbox(env.DB, characterId, since, 100, after);
+  const last = rows[rows.length - 1];
   return json({
     ok: true,
+    nextCursor: rows.length === 100 && last ? `${last.created_at}:${last.id}` : null,
     messages: rows.map(r => ({
+      outboxId: r.id,
       role: r.role,
       content: r.content,
       source: r.source,
@@ -610,6 +621,37 @@ const handleSync = async (request: Request, env: LineEnv): Promise<Response> => 
       createdAt: r.created_at,
     })),
   });
+};
+
+// Keyset cursor for outbox delivery; separate from the App's memory watermark.
+const parseOutboxCursor = (raw: string): OutboxCursor | null => {
+  if (!/^\d+:\d+$/.test(raw)) return null;
+  const [createdAt, id] = raw.split(':').map(Number);
+  if (!Number.isSafeInteger(createdAt) || !Number.isSafeInteger(id)) return null;
+  return { createdAt, id };
+};
+
+const handleSyncAck = async (request: Request, env: LineEnv): Promise<Response> => {
+  if (!(await requireWorkerToken(request, env))) return json({ error: 'unauthorized' }, 401);
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return json({ error: 'invalid json' }, 400);
+  }
+  if (!body || typeof body !== 'object') return json({ error: 'invalid acknowledgement' }, 400);
+  const { characterId, ids } = body as { characterId?: unknown; ids?: unknown };
+  if (typeof characterId !== 'string' || !characterId.trim()) {
+    return json({ error: 'characterId required' }, 400);
+  }
+  if (!Array.isArray(ids) || ids.length < 1 || ids.length > 100 ||
+      !ids.every((id: unknown) => typeof id === 'number' && Number.isSafeInteger(id) && id > 0)) {
+    return json({ error: 'ids must contain 1–100 positive safe integers' }, 400);
+  }
+  const config = await getBotConfig(env.DB);
+  if (config.character_id !== characterId) return json({ error: 'character mismatch' }, 403);
+  await markOutboxSynced(env.DB, characterId, [...new Set<number>(ids)]);
+  return json({ ok: true });
 };
 
 const handleStatus = async (request: Request, env: LineEnv): Promise<Response> => {
@@ -692,6 +734,9 @@ export default {
       }
       if (url.pathname === '/line-sync' && request.method === 'GET') {
         return withCors(await handleSync(request, env));
+      }
+      if (url.pathname === '/line-sync/ack' && request.method === 'POST') {
+        return withCors(await handleSyncAck(request, env));
       }
       if (url.pathname === '/line-status' && request.method === 'GET') {
         return withCors(await handleStatus(request, env));

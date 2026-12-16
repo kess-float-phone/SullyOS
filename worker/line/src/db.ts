@@ -332,24 +332,54 @@ export const insertOutbox = async (
   ).bind(row.character_id, row.role, row.content, row.source, row.line_event_id, row.line_user_id, row.created_at).run();
 };
 
+/** outbox keyset 遊標：(created_at, id)。id 是 AUTOINCREMENT 單調序列，
+ *  與 created_at 並用才能跨過「同一毫秒多則」的分頁邊界——單用 created_at
+ *  當 since 時，分頁邊界上同時間戳的列會被 `created_at > since` 永遠漏掉
+ *  （列本身還留在 synced=0，之後再也拉不到）。
+ *  與記憶 watermark 無關：那是 App 端的記憶生成水位，這裡只是拉取位置。 */
+export interface OutboxCursor {
+  createdAt: number;
+  id: number;
+}
+
+/**
+ * 拉回未同步的 outbox 列（created_at 升冪；同毫秒按 id 升冪，順序確定）。
+ * `after` 有值時走 keyset 分頁：只取 (created_at, id) 嚴格大於遊標的列，
+ * 並忽略 `sinceMs`（遊標更精確）；不帶 `after` 時是舊行為（`created_at > sinceMs`），
+ * 兩種模式都只取 synced=0；GET 不標記，由客戶端落盤後另送 ACK。
+ */
 export const listUnsyncedOutbox = async (
   db: SqlExecutor,
   characterId: string,
   sinceMs: number,
   limit = 100,
+  after?: OutboxCursor,
 ): Promise<LineOutboxRow[]> => {
+  if (after) {
+    const { results } = await db.prepare(
+      `SELECT * FROM line_sync_outbox
+       WHERE character_id = ? AND synced = 0
+         AND (created_at > ? OR (created_at = ? AND id > ?))
+       ORDER BY created_at ASC, id ASC LIMIT ?`,
+    ).bind(characterId, after.createdAt, after.createdAt, after.id, limit).all<LineOutboxRow>();
+    return results;
+  }
   const { results } = await db.prepare(
     `SELECT * FROM line_sync_outbox
      WHERE character_id = ? AND synced = 0 AND created_at > ?
-     ORDER BY created_at ASC LIMIT ?`,
+     ORDER BY created_at ASC, id ASC LIMIT ?`,
   ).bind(characterId, sinceMs, limit).all<LineOutboxRow>();
   return results;
 };
 
-export const markOutboxSynced = async (db: SqlExecutor, ids: number[]): Promise<void> => {
-  if (ids.length === 0) return;
-  const placeholders = ids.map(() => '?').join(', ');
-  await db.prepare(`UPDATE line_sync_outbox SET synced = 1 WHERE id IN (${placeholders})`).bind(...ids).run();
+export const markOutboxSynced = async (db: SqlExecutor, characterId: string, ids: number[]): Promise<void> => {
+  // D1 allows at most 100 bound parameters per statement, one of which is characterId.
+  // If a later chunk fails, replaying this ACK safely retries the still-pending rows.
+  for (let start = 0; start < ids.length; start += 99) {
+    const chunk = ids.slice(start, start + 99);
+    const placeholders = chunk.map(() => '?').join(', ');
+    await db.prepare(`UPDATE line_sync_outbox SET synced = 1 WHERE character_id = ? AND synced = 0 AND id IN (${placeholders})`).bind(characterId, ...chunk).run();
+  }
 };
 
 export const hasSentLog = async (db: SqlExecutor, inboxId: string, sendKind: 'reply' | 'push'): Promise<boolean> => {
