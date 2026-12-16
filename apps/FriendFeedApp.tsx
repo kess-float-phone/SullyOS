@@ -13,7 +13,11 @@ import FriendFeedInbox, {FriendFeedInboxButton} from './FriendFeedInbox';
 import {friendUserInbox, markFriendInboxRead, consumeFriendInbox, subscribeFriendInboxOpen} from '../utils/friendFeedInbox';
 import './friendFeedInbox.css';
 import {readFriendFeedApi} from '../utils/friendFeedApi';
-import type {DialogueApiConfig} from '../types';
+import type {DialogueApiConfig, ThreadsPost} from '../types';
+import {loadLineChannel} from '../utils/lineChannel';
+import {findAppLock, readAppLocks} from '../utils/appLock';
+import {isThreadsFeedVisible, stageThreadsChatDraft} from '../utils/threadsChatDraft';
+import FriendFeedThreadsPanel from './FriendFeedThreadsPanel';
 import {putImageBlob} from '../utils/blobRef';
 import {AppID} from '../types';
 import './friendFeedCompose.css';
@@ -54,7 +58,7 @@ type Panel = {kind: 'post'; circleId: string}
     | {kind:'weibo-detail';post:FriendFeedSource} | {kind:'weibo-home'}
     | {kind:'cover';ownerId:string}
     | {kind:'edit-comment';postId:string;commentId:string;original:string;authorName:string}
-    | {kind: 'comment'; postId: string; replyTarget?:FriendReplyTarget} | {kind:'share';postId:string} | {kind:'detail';postId:string;focusComment?:{id:string};expanded?:ReadonlySet<string>} | {kind: 'settings'; section?: PreferenceSection} | {kind:'inbox'} | {kind:'api'} | {kind: 'weibo'} | {kind:'sources'} | {kind:'following'} | {kind:'relations'};
+    | {kind: 'comment'; postId: string; replyTarget?:FriendReplyTarget} | {kind:'share';postId:string} | {kind:'detail';postId:string;focusComment?:{id:string};expanded?:ReadonlySet<string>} | {kind: 'settings'; section?: PreferenceSection} | {kind:'inbox'} | {kind:'api'} | {kind: 'weibo'} | {kind:'sources'} | {kind:'following'} | {kind:'relations'} | {kind:'threads'};
 
 const collapsedThreads: ReadonlySet<string> = new Set();
 type ReadingPosition = {top: number; anchors: {id: string; offset: number}[]};
@@ -72,7 +76,27 @@ function rememberReadingPosition(scroller: HTMLElement | null, detail: boolean):
 }
 
 export default function FriendFeedApp({embedded = false, initialCharacterId, onBack}: FriendFeedProps) {
-    const {characters, characterGroups = [], userProfile, closeApp, openApp, apiConfig, realtimeConfig} = useOS();
+    const {characters, characterGroups = [], userProfile, closeApp, openApp, apiConfig, realtimeConfig, activeCharacterId, setActiveCharacterId, addToast} = useOS();
+    const threadsConnection = isThreadsFeedVisible() && !embedded ? loadLineChannel() : null;
+    const showThreadsTab = Boolean(threadsConnection?.workerUrl && threadsConnection.token);
+    const threadsRecipient = characters.find(character => character.id === activeCharacterId) ?? characters[0];
+    const discussThreadsPost = (post: ThreadsPost) => {
+        if (!showThreadsTab || !isThreadsFeedVisible() || !threadsRecipient) return;
+        const now = Date.now();
+        const locks = readAppLocks();
+        if (findAppLock(locks, 'app', AppID.Chat, now) || findAppLock(locks, 'chat', threadsRecipient.id, now)) {
+            addToast('這個私聊目前已鎖定，沒有寫入草稿。', 'info');
+            return;
+        }
+        try {
+            const result = stageThreadsChatDraft(post, threadsRecipient.id);
+            if (result === 'already-attached') addToast('私聊已有一篇 Threads 引文，沒有加入第二篇。', 'info');
+            setActiveCharacterId(threadsRecipient.id);
+            openApp(AppID.Chat);
+        } catch {
+            addToast('無法儲存 Threads 私聊草稿，沒有送出任何訊息。', 'error');
+        }
+    };
     const [feed, setFeed] = useState(emptyFriendFeed), [loaded, setLoaded] = useState(false);
     const [limit, setLimit] = useState(5);
     const [panel, setPanel] = useState<Panel>(), [body, setBody] = useState('');
@@ -264,7 +288,7 @@ export default function FriendFeedApp({embedded = false, initialCharacterId, onB
         if(next.kind==='sources'&&panel?.kind==='sources'){scroller.current?.querySelector('.friend-feed-weibo-connection')?.scrollIntoView?.({block:'start'});return;}
         if(next.kind==='sources')setWeiboBindingOwner(profileOwner==='user'||characters.some(c=>c.id===profileOwner)?profileOwner:'user');
         if(next.kind==='post'&&profileOwner==='user')setSpeakingAccount(profileAccount);
-        trackBibiFeature(next.kind);
+        if(next.kind!=='threads')trackBibiFeature(next.kind);
         rememberPage();
         setSettingsSection('');
         if(next.kind==='detail'){detailOriginProfile.current=profileId;setReturnToInbox(panel?.kind==='inbox');}
@@ -357,22 +381,32 @@ export default function FriendFeedApp({embedded = false, initialCharacterId, onB
             onBack={back} onProfile={navigateProfile} onSettings={()=>open({kind:'settings'})}/> : !panel ? <ClassicHeader backLabel={profileId || showSetup ? '返回上一级' : undefined} notifications={inboxButton} theme={theme as 'island'|'moments'|'insta'|'journal'} onBack={back} onSettings={()=>open({kind:'settings'})} onProfile={()=>navigateProfile('user')} onHome={()=>navigateProfile('')}/> : <header className={`friend-feed-header${settingsPageTitle?' ff-preferences-header':''}`}>
             <BackButton aria-label="返回上一级" onClick={back}/>
             {/* 二级页标题统一写页面名，不带副标题 */}
-            <div>{panel.kind==='detail'?<h1><button type="button" className="ff-detail-title" aria-label="动态，回到评论区顶部" title="双击回到顶部" onClick={scrollDetailToTop}>动态</button></h1>:<h1>{settingsPageTitle||(panel.kind==='inbox'?'互动提醒':panel.kind==='following'?'我的关注':panel.kind==='share'?'分享给角色':panel.kind==='comment'?'写评论':panel.kind==='edit-comment'?'编辑评论':'发动态')}</h1>}</div>
+            <div>{panel.kind==='detail'?<h1><button type="button" className="ff-detail-title" aria-label="动态，回到评论区顶部" title="双击回到顶部" onClick={scrollDetailToTop}>动态</button></h1>:<h1>{settingsPageTitle||(panel.kind==='threads'?'Threads':panel.kind==='inbox'?'互动提醒':panel.kind==='following'?'我的关注':panel.kind==='share'?'分享给角色':panel.kind==='comment'?'写评论':panel.kind==='edit-comment'?'编辑评论':'发动态')}</h1>}</div>
             <div className="friend-feed-header-actions">{panel.kind!=='inbox'&&inboxButton}{!panel && loaded && <>
                 <button type="button" aria-label="哔哔设置" onClick={() => open({kind: 'settings'})}><GearSix size={21}/></button>
                 <button ref={actionButton} type="button" aria-label="发布新动态" disabled={!circle} onClick={() => circle&&open({kind: 'post',circleId:circle.id})}><Plus size={21}/></button>
             </>}</div>
         </header>}
+        {showThreadsTab && ((!panel && !profileId && !showSetup) || panel?.kind === 'threads') &&
+            <nav aria-label="社群分頁" className="flex shrink-0 justify-center gap-2 border-b px-3 py-2 text-sm">
+                <button type="button" className="rounded-full border px-3 py-1 aria-pressed:font-bold"
+                    aria-pressed={panel?.kind !== 'threads'} onClick={() => { if (panel?.kind === 'threads') back(); }}>哔哔</button>
+                <button type="button" className="rounded-full border px-3 py-1 aria-pressed:font-bold"
+                    aria-pressed={panel?.kind === 'threads'} onClick={() => { if (panel?.kind !== 'threads') open({kind:'threads'}); }}>Threads</button>
+            </nav>}
         <div className="friend-feed-scroll" ref={scroller} tabIndex={0} aria-label="哔哔内容">
-            {(pullDistance>0||!panel&&!profileId&&!refreshTarget&&refreshStatus)&&<div className="ff-pull-status" role="status" style={pullDistance?{height:pullDistance}:undefined}>
+            {panel?.kind!=='threads'&&(pullDistance>0||!panel&&!profileId&&!refreshTarget&&refreshStatus)&&<div className="ff-pull-status" role="status" style={pullDistance?{height:pullDistance}:undefined}>
                 <ArrowClockwise size={16} className={refreshing?'friend-feed-spinner':''}/>{pullDistance?(pullDistance>=42?'松开刷新':'下拉刷新'):refreshStatus}
             </div>}
-            {error && <div className="friend-feed-error" role="alert">{error}{!loaded && <button onClick={() => {setError(''); setRetry(v => v + 1);}}>重试</button>}</div>}
-            {!loaded && !error && <p className="friend-feed-loading" role="status"><CircleNotch className="friend-feed-spinner"/>正在读取哔哔…</p>}
+            {panel?.kind!=='threads' && error && <div className="friend-feed-error" role="alert">{error}{!loaded && <button onClick={() => {setError(''); setRetry(v => v + 1);}}>重试</button>}</div>}
+            {panel?.kind!=='threads' && !loaded && !error && <p className="friend-feed-loading" role="status"><CircleNotch className="friend-feed-spinner"/>正在读取哔哔…</p>}
             {loaded&&!panel&&(showSetup||!feed.setupSeen)&&<FriendFeedSetup characters={characters} api={apiConfig} appApi={appApi} settings={settings} busy={busy}
                 onApi={()=>open({kind:'api'})} onCharacters={()=>openApp(AppID.Character)}
                 onPreferences={section=>{open({kind:'settings',section});setSettingsSection(section);}} onWeibo={weiboInPackage?()=>open({kind:'weibo'}):undefined} onDone={()=>void finishSetup()}/>}
-            {panel?.kind==='inbox'?<FriendFeedInbox feed={feed} onOpen={(postId,commentId)=>open({kind:'detail',postId,focusComment:{id:commentId}})} onReadAll={ids=>{void markFriendInboxRead(ids).catch(e=>setError(e instanceof Error?e.message:'标记已读失败'));}}/>
+            {panel?.kind==='threads' ? (showThreadsTab && threadsConnection ? <FriendFeedThreadsPanel
+                workerUrl={threadsConnection.workerUrl} workerToken={threadsConnection.token}
+                characterName={threadsRecipient?.name} onDiscuss={discussThreadsPost}/> : null)
+            : panel?.kind==='inbox'?<FriendFeedInbox feed={feed} onOpen={(postId,commentId)=>open({kind:'detail',postId,focusComment:{id:commentId}})} onReadAll={ids=>{void markFriendInboxRead(ids).catch(e=>setError(e instanceof Error?e.message:'标记已读失败'));}}/>
             : panel?.kind==='detail'?<FriendFeedPostDetail expanded={panel.expanded ?? collapsedThreads} onExpand={setThreadExpanded} onReadVisible={readVisibleComments} key={panel.postId} focusComment={panel.focusComment} post={feed.posts.find(p=>p.id===panel.postId&&syncedPostEnabled(feed,p)&&(!settings.hideRealPosts||sourceFilter==='weibo'||!(p.synced||p.authorKind==='external')))} characters={displayCharacters} user={displayUser}
                 onProfile={(id,accountId)=>{if(openRealProfile(id))return;setProfileReturnPost(panel.postId);setProfileId(accountProfile(id,accountId));setPanel(undefined);}} onComment={()=>open({kind:'comment',postId:panel.postId})}
                 onShare={()=>open({kind:'share',postId:panel.postId})}

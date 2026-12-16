@@ -166,7 +166,7 @@ function installFetch() {
         const u = new URL(url);
         if (u.pathname === '/v1.0/me') {
             return new Response(JSON.stringify(auth.includes('him-secret') || auth.includes('long-him')
-                ? { id: '222', username: 'caleb613_xyz' }
+                ? { id: '222', username: 'oauth_author_fixture' }
                 : { id: '111', username: 'her_name' }));
         }
         if (u.pathname === '/v1.0/111/threads' && (!init.method || init.method === 'GET')) {
@@ -289,7 +289,7 @@ describe('發文（T3／T4／T7）', () => {
     it('單則純文字用 auto_publish_text 一步完成，outbox 記 done', async () => {
         installFetch();
         const db = new FakeD1();
-        const env = makeEnv(db);
+        const env = makeEnv(db, { THREADS_PUBLISH_ENABLED: 'true' });
         const r = await publishPost(env, { text: '測試貼文' });
         expect(r.publishedIds).toEqual(['pub-1']);
         const task = db.outbox.get(r.taskId);
@@ -297,12 +297,13 @@ describe('發文（T3／T4／T7）', () => {
         expect(task?.published_id).toBe('pub-1');
         // 他自己發的文也進 threads_posts
         expect(db.posts.get('pub-1')?.account).toBe('him');
+        expect(db.posts.get('pub-1')?.username).toBe('oauth_author_fixture');
     });
 
     it('超長文案拆串文：後一則 reply_to 前一則已發布 id', async () => {
         installFetch();
         const db = new FakeD1();
-        const env = makeEnv(db);
+        const env = makeEnv(db, { THREADS_PUBLISH_ENABLED: 'true' });
         const text = '句'.repeat(600);
         const r = await publishPost(env, { text });
         expect(r.publishedIds.length).toBe(2);
@@ -315,7 +316,7 @@ describe('發文（T3／T4／T7）', () => {
     it('回覆去重：同一則貼文只回一次（T4）', async () => {
         installFetch();
         const db = new FakeD1();
-        const env = makeEnv(db);
+        const env = makeEnv(db, { THREADS_PUBLISH_ENABLED: 'true' });
         await pullHerPosts(env);
         const first = await publishPost(env, { text: '回覆妳', replyToId: 'post-1' });
         expect(first.publishedIds).toHaveLength(1);
@@ -327,7 +328,7 @@ describe('發文（T3／T4／T7）', () => {
     it('同一 taskId 重試不重發：已 done 直接回上次結果', async () => {
         installFetch();
         const db = new FakeD1();
-        const env = makeEnv(db);
+        const env = makeEnv(db, { THREADS_PUBLISH_ENABLED: 'true' });
         const r1 = await publishPost(env, { text: '冪等測試', taskId: 'task-1' });
         const callsAfterFirst = calls.length;
         const r2 = await publishPost(env, { text: '冪等測試', taskId: 'task-1' });
@@ -368,9 +369,52 @@ describe('handleThreadsRequest 路由', () => {
         expect(ok?.status).toBe(200);
         const body: any = await ok?.json();
         expect(body.ok).toBe(true);
+        expect(body.publishEnabled).toBe(false);
+        expect(body.himUsername).toBe('oauth_author_fixture');
         expect(body.tokens.her.configured).toBe(true);
         expect(body.tokens.her.source).toBe('secret'); // 還沒刷新過，Secret 是初始值
         expect(body.routeB.status).toBe('app_review_required');
+    });
+
+    it('預設拒絕發布路由及直接呼叫，均不觸發 Meta', async () => {
+        const fetchMock = installFetch();
+        const db = new FakeD1();
+        const env = makeEnv(db);
+        const res = await handleThreadsRequest(req('/threads-publish', {
+            method: 'POST', headers: { Authorization: 'Bearer worker-token' }, body: 'not JSON',
+        }), env);
+        expect(res?.status).toBe(403);
+        expect(((await res?.json()) as any).error.code).toBe('threads_publish_disabled');
+        await expect(publishPost(env, { text: '不應發出' })).rejects.toThrow('Threads 發布未啟用');
+        expect(fetchMock).not.toHaveBeenCalled();
+        expect(db.outbox.size).toBe(0);
+    });
+
+    it('唯讀模式封鎖發布帳號 OAuth，但仍可授權讀取帳號', async () => {
+        const env = makeEnv(new FakeD1());
+        const options = { headers: { Authorization: 'Bearer worker-token' } };
+        const him = await handleThreadsRequest(req('/threads-oauth-url?account=him', options), env);
+        expect(him?.status).toBe(403);
+        const her = await handleThreadsRequest(req('/threads-oauth-url?account=her', options), env);
+        expect(her?.status).toBe(200);
+        const body: any = await her?.json();
+        expect(new URL(body.authorizeUrl).searchParams.get('scope')).not.toContain('threads_content_publish');
+    });
+
+    it('明確開啟 Threads 發布後由 OAuth 帳號發文，不查 LINE 發布許可', async () => {
+        installFetch();
+        const db = new FakeD1();
+        const prepare = db.prepare.bind(db);
+        const statements: string[] = [];
+        db.prepare = (sql: string) => { statements.push(sql); return prepare(sql); };
+        const env = makeEnv(db, { THREADS_PUBLISH_ENABLED: 'true' });
+        const res = await handleThreadsRequest(req('/threads-publish', {
+            method: 'POST', headers: { Authorization: 'Bearer worker-token' },
+            body: JSON.stringify({ text: '已授權發布' }),
+        }), env);
+        expect(res?.status).toBe(200);
+        expect(statements.every(sql => !sql.includes('line_bot_config'))).toBe(true);
+        expect(db.posts.get('pub-1')?.username).toBe('oauth_author_fixture');
     });
 
     it('/threads-sync 回 D1 的貼文（瀏覽器拉回用）', async () => {
