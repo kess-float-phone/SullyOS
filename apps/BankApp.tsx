@@ -45,6 +45,7 @@ import {
     relationKey,
     weatherNames,
 } from '../utils/bank/cafeWeatherAndZine';
+import { cafeShopLabel } from '../utils/bank/cafeDisplayCopy';
 import { cafeRank, serveCreation } from '../utils/bank/cafeRecipeEngine';
 import { dailyReceiptReward, resolveShiftChoice, shiftDecisionReward } from '../utils/bank/cafeShift';
 import { deliverShiftCard, pendingShiftOwners } from '../utils/bank/cafeShiftCards';
@@ -59,9 +60,9 @@ import {
 
 const tabs = [
     ['game', '茶席', Storefront],
-    ['studio', '料理台', Cake],
-    ['manage', '店务', ClipboardText],
-    ['report', '账本', ChartBar],
+    ['studio', '料理臺', Cake],
+    ['manage', '店務', ClipboardText],
+    ['report', '帳本', ChartBar],
 ] as const;
 type Tab = (typeof tabs)[number][0];
 
@@ -140,9 +141,9 @@ export default function BankApp() {
     }, [today, retry]);
     async function update(fn: (p: BankFullState) => BankFullState) {
         return serial(async () => {
-            if (!alive.current) throw new Error('店铺已关闭');
+            if (!alive.current) throw new Error('店家已關閉');
             const saved = await DB.getBankState();
-            if (!saved?.shop.patisserieStudio) throw new Error('请重新打开店铺');
+            if (!saved?.shop.patisserieStudio) throw new Error('請重新開啟店家');
             const next = fn(saved);
             if (next !== saved) await DB.saveBankState(next);
             if (alive.current) setState(next);
@@ -253,7 +254,7 @@ export default function BankApp() {
         const tx = transactions.find((t) => t.id === id);
         if (!tx) return;
         const confirmed = await requestConfirm({
-            title: '刪除這條賬目？',
+            title: '刪除這條帳目？',
             message: `確定刪除「${tx.note || '未備註'}」（${state.config.currencySymbol}${tx.amount}）嗎？刪除後無法復原。`,
             confirmText: '刪除',
             variant: 'danger',
@@ -349,12 +350,12 @@ export default function BankApp() {
         });
         if (resolved) {
             trackEvent('拍板团子值班手记');
-            addToast(`店长已拍板！今日值班手记定稿，领到 ${shiftDecisionReward} 甜点币`, 'success');
+            addToast(`店長已拍板！今日值班手記定稿，領到 ${shiftDecisionReward} 甜點幣`, 'success');
         }
     }
     async function handleRefreshGuestbook(preferredCharId?: string) {
         if (state.shop.actionPoints < guestbookRefreshCost) {
-            addToast(`甜点币不足（需 ${guestbookRefreshCost} 币），先去茶席出餐或记一笔账吧`, 'error');
+            addToast(`甜點幣不足（需 ${guestbookRefreshCost} 幣），先去茶席出餐或記一筆帳吧`, 'error');
             return;
         }
         const visitor = pickGuestbookVisitor(
@@ -369,7 +370,7 @@ export default function BankApp() {
         try {
             const char = structuredClone(visitor);
             const api = resolveDialogueApi(apiConfig, char);
-            if (!api.baseUrl || !api.model) throw new Error('请先配置角色对话 API');
+            if (!api.baseUrl || !api.model) throw new Error('請先設定角色的聊天 API');
             await injectMemoryPalace(char);
             const recentMessages = await loadCharacterContextMessages(char);
             const chatSnippet = summarizeRecentChatForGuestbook(recentMessages);
@@ -429,7 +430,7 @@ export default function BankApp() {
             );
             const rawReply = extractContent(result);
             if (typeof rawReply !== 'string' || !rawReply.trim()) {
-                throw new Error('没有收到留言正文，甜点币未扣除');
+                throw new Error('沒有收到留言，未扣除甜點幣');
             }
             const newEntries = parseGuestbookResponse(rawReply, char);
             if (!alive.current) return;
@@ -474,7 +475,7 @@ export default function BankApp() {
             });
             if (committed) {
                 trackEvent('手动刷新店铺情报志');
-                addToast(`${char.name}与客人们在留言簿留下了新反应！`, 'success');
+                addToast(`${char.name}與客人們在留言簿留下了新反應！`, 'success');
             }
         } catch (e) {
             addToast(e instanceof Error ? e.message : '重新整理留言簿失敗', 'error');
@@ -516,11 +517,11 @@ export default function BankApp() {
                 <button className="cafe-back" onClick={() => activeTab === 'manage' && staffRoom ? setStaffRoom(false) : closeApp()} aria-label={activeTab === 'manage' && staffRoom ? '返回店務' : '返回桌面'}>
                     <CaretLeft size={18} weight="bold" />返回
                 </button>
-                <strong>{state.shop.shopName}</strong>
+                <strong>{cafeShopLabel(state.shop.shopName)}</strong>
                 <small>{state.shop.actionPoints} 甜點幣</small>
                 <button
                     className="cafe-btn"
-                    aria-label="玩法说明"
+                    aria-label="玩法說明"
                     onClick={() => {
                         setShowTutorial(true);
                         trackEvent('打开玩法说明');
@@ -536,7 +537,7 @@ export default function BankApp() {
                         trackEvent('打开记一笔弹窗');
                     }}
                 >
-                    <Plus className="inline" /> 記賬
+                    <Plus className="inline" /> 記帳
                 </button>
             </header>
             {!ready ? (
@@ -593,8 +594,8 @@ export default function BankApp() {
                             onDeleteIssue={async (id) => {
                                 if (
                                     !(await confirmRemoval(
-                                        '删除这篇往期手记？',
-                                        '删除后将从往期值班手账中移除。',
+                                        '刪除這篇舊手記？',
+                                        '刪除後會從過往的值班手帳移除。',
                                     ))
                                 )
                                     return;
@@ -622,7 +623,7 @@ export default function BankApp() {
                                         items.filter((z) => z.starred).length >= 50 &&
                                         !items.find((z) => z.id === id)?.starred
                                     ) {
-                                        addToast('星标已满 50 期', 'info');
+                                        addToast('星標已滿 50 期', 'info');
                                         return p;
                                     }
                                     return {
@@ -700,7 +701,7 @@ export default function BankApp() {
                                 trackEvent('打开新增心愿弹窗');
                             }}
                             onDeleteGoal={async (id) => {
-                                if (await confirmRemoval('删除存钱心愿？', '删除后无法恢复这只心愿罐。'))
+                                if (await confirmRemoval('刪除存錢心願？', '這個心願罐刪除後無法復原。'))
                                     await update((p) => ({
                                         ...p,
                                         goals: p.goals.filter((g) => g.id !== id),
@@ -745,7 +746,7 @@ export default function BankApp() {
                                 });
                                 if (fed) {
                                     trackEvent('投喂团子店员');
-                                    addToast('茶点吃完，精力已满', 'success');
+                                    addToast('茶點吃完，精力已滿', 'success');
                                 }
                             }}
                             onHire={async (staff) => {
@@ -783,14 +784,14 @@ export default function BankApp() {
                                 });
                                 if (hired) {
                                     trackEvent('雇一个新店员');
-                                    addToast(staff.name + ' 已签入排班表', 'success');
+                                    addToast(staff.name + ' 已簽入排班表', 'success');
                                 } else addToast('崗位、餘額或應聘信已變化，請檢視最新排班表', 'info');
                             }}
                             onFire={async (id) => {
                                 if (
                                     !(await confirmRemoval(
-                                        '解雇店员？',
-                                        '档案会留在离职员工中，可随时复聘。',
+                                        '解僱店員？',
+                                        '檔案會保留在離職店員名單，可隨時重新聘用。',
                                     ))
                                 )
                                     return;
@@ -834,7 +835,7 @@ export default function BankApp() {
                                 });
                             }}
                             onDeleteStaff={async (id) => {
-                                if (await confirmRemoval('彻底删除前员工？', '删除后无法重新入职。'))
+                                if (await confirmRemoval('永久刪除離職店員？', '刪除後無法重新聘用。'))
                                     await update((p) => ({
                                         ...p,
                                         firedStaff: p.firedStaff?.filter((s) => s.id !== id),
@@ -872,7 +873,7 @@ export default function BankApp() {
                         onClick={handleAddTransaction}
                         className="w-full py-4 bg-gradient-to-r from-[#FF8A65] to-[#FF7043] text-white font-bold rounded-2xl shadow-lg hover:shadow-xl active:scale-[0.98] transition-all text-base"
                     >
-                        確認入賬
+                        確認入帳
                     </button>
                 }
             >
@@ -884,7 +885,7 @@ export default function BankApp() {
                     </div>
                     <div>
                         <label className="text-xs font-bold text-[#A1887F] uppercase tracking-wider mb-2 block">
-                            金额
+                            金額
                         </label>
                         <div className="relative">
                             <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[#A1887F] text-lg font-bold">

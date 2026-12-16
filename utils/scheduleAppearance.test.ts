@@ -5,6 +5,7 @@ import {
     resolveScheduleDesktopPalette,
     validateScheduleAppearance,
     SCHEDULE_CSS_SCOPE_HINT,
+    SCHEDULE_CARD_PRESETS,
     SCHEDULE_CSS_SCOPE_REGEX,
 } from './scheduleAppearance';
 
@@ -54,11 +55,13 @@ describe('schedule custom CSS scope', () => {
             '.sully-schedule-root { border-radius: 22px !important; }\n.sully-schedule-item-current { opacity: 1; }',
             SCHEDULE_CSS_SCOPE_REGEX,
             SCHEDULE_CSS_SCOPE_HINT,
+    SCHEDULE_CARD_PRESETS,
         );
         const leaking = validateScopedCss(
             '.sully-chat-root { display: none; }',
             SCHEDULE_CSS_SCOPE_REGEX,
             SCHEDULE_CSS_SCOPE_HINT,
+    SCHEDULE_CARD_PRESETS,
         );
 
         expect(valid.isValid).toBe(true);
@@ -97,4 +100,11 @@ describe('validateScheduleAppearance desktopGlass', () => {
         expect(validateScheduleAppearance({ preset: 'mint' }).desktopGlass).toBeUndefined();
         expect(() => validateScheduleAppearance({ preset: 'mint', desktopGlass: 'yes' })).toThrow();
     });
+});
+
+it('uses Taiwan copy for the existing palette IDs', () => {
+    expect(SCHEDULE_CARD_PRESETS.map(({id,description}) => [id,description])).toEqual([
+        ['original','跟隨角色主題色'],['cream','暖白與焦糖棕'],['sakura','淺粉與莓果紅'],
+        ['mint','霧綠與深松石'],['twilight','柔紫與月光白'],['midnight','墨藍與冷青光'],
+    ]);
 });

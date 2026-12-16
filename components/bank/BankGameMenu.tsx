@@ -5,6 +5,7 @@ import type { BankFullState, CharacterProfile, DollhouseState, ShopStaff } from 
 import { getLocalDateKey } from '../../utils/localDate';
 import { parseLedgerAmount } from '../../utils/bankLedger';
 import { relationKey, relationName } from '../../utils/bank/cafeWeatherAndZine';
+import { cafeGuestLabel, cafeShopLabel } from '../../utils/bank/cafeDisplayCopy';
 import { DEFAULT_POSTER_THEME, RefinedRosetteSeal, StaffPortrait, staffOwnerLabel, posterStyle, themes } from './CafePosterTheme';
 import { BankMochiPetSvg, MOCHI_PRESET_TEMPLATES } from './BankMochiPetSvg';
 import { candidates, drawCandidate } from '../../utils/bank/cafeRecruitment';
@@ -82,7 +83,7 @@ export default function BankGameMenu({
         <main className="cafe-scroll cafe-form"><div className="cafe-content">                <section className="cafe-sheet cafe-flow">
                     <button className="cafe-room-back" onClick={() => onRoom(false)}>‹ 返回店務</button>
                     <h2>糰子休息室</h2>
-                    <div className="cafe-news-tabs">{([['staff','在职团子'],['recruit','每日抽卡招募'],['create','捏新团子入职']] as const).map(([key,label]) =>
+                    <div className="cafe-news-tabs">{([['staff','在職糰子'],['recruit','每日抽卡招募'],['create','新增糰子店員']] as const).map(([key,label]) =>
                         <button key={key} aria-pressed={roomTab === key} onClick={() => setRoomTab(key)}>{label}</button>)}</div>
                     {roomTab === 'staff' && <>
                     <div className="cafe-picker-field">
@@ -318,7 +319,7 @@ export default function BankGameMenu({
                                 <div className="cafe-picker-field">
                                     所屬角色
                                     <SettingsSelect label="所屬角色" value={owner}
-                                options={[{value: '', label: '小店员工'}, {value: '@player', label: '我的店员'}, ...characters.map(c => ({value: c.id, label: c.name}))]} onChange={setOwner} />
+                                options={[{value: '', label: '小店員工'}, {value: '@player', label: '我的店員'}, ...characters.map(c => ({value: c.id, label: c.name}))]} onChange={setOwner} />
                                 </div>
                                 <button
                                     disabled={!petName.trim() || shop.actionPoints < hirePrice(state)}
@@ -358,7 +359,7 @@ export default function BankGameMenu({
                                         復聘
                                         {hirePrice(state)
                                             ? Number.isFinite(hirePrice(state))
-                                                ? ' · ' + hirePrice(state) + ' 币扩位'
+                                                ? ' · ' + hirePrice(state) + ' 幣擴位'
                                                 : ' · 滿員'
                                             : ''}
                                     </button>
@@ -380,7 +381,7 @@ export default function BankGameMenu({
                     <label>
                         店名
                         <input
-                            value={shopName}
+                            value={cafeShopLabel(shopName)}
                             maxLength={32}
                             onChange={(e) => setShopName(e.target.value)}
                         />
@@ -394,20 +395,20 @@ export default function BankGameMenu({
                             value={budget}
                             onChange={(e) => setBudget(e.target.value)}
                         />
-                        <small>賬本立即使用新預算。糰子的備料額度每天開門時定下，修改從下一天起生效。</small>
+                        <small>帳本立即使用新預算。糰子的備料額度每天開門時定下，修改從下一天起生效。</small>
                     </label>
                     </div>
                     <button
                         onClick={async () => {
                             const n = Number(budget);
                             if (!shopName.trim() || !budget.trim() || !Number.isFinite(n) || n < 0)
-                                return onToast('请填写店名和有效预算');
+                                return onToast('請填寫店名和有效的預算');
                             await onUpdate((p) => ({
                                 ...p,
                                 config: { ...p.config, dailyBudget: n },
                                 shop: { ...p.shop, shopName: shopName.trim() },
                             }));
-                            onToast('店铺设置已保存');
+                            onToast('店家設定已儲存');
                         }}
                     >
                         儲存店鋪設定
@@ -456,7 +457,7 @@ export default function BankGameMenu({
                                                 t.id === 'band' ? 'ui-monospace, monospace' : 'Georgia, serif',
                                         }}
                                     >
-                                        <i className="cafe-shop-awning" aria-hidden="true" /><span className="cafe-preview-sign">{shopName || shop.shopName}</span>
+                                        <i className="cafe-shop-awning" aria-hidden="true" /><span className="cafe-preview-sign">{cafeShopLabel(shopName || shop.shopName)}</span>
                                         <small>{t.subtitle}</small>
                                     </span>
                                     <span className="cafe-theme-inks">
@@ -474,7 +475,7 @@ export default function BankGameMenu({
                     </div>
                     <div className="cafe-layout-picks" aria-label="店鋪排版">{(['editorial','collage'] as const).map(mode =>
                         <button key={mode} aria-pressed={(studio.layoutMode || 'editorial') === mode} onClick={() => { if ((studio.layoutMode || 'editorial') !== mode) onLayout(); }}>
-                            <i data-mode={mode} aria-hidden="true" />{mode === 'editorial' ? '端正畫報' : '手賬斜貼'}
+                            <i data-mode={mode} aria-hidden="true" />{mode === 'editorial' ? '端正畫報' : '手帳斜貼'}
                         </button>)}</div>
                 </section>
                 <button className="cafe-sheet cafe-roster-entry" onClick={() => { setRoomTab('staff'); onRoom(true); }}>
@@ -524,7 +525,7 @@ export default function BankGameMenu({
                                         <button
                                             onClick={async () => {
                                                 const a = parseLedgerAmount(amounts[g.id] || '');
-                                                if (a === null) return onToast('请输入有效金额');
+                                                if (a === null) return onToast('請輸入有效金額');
                                                 await onDeposit(g.id, a);
                                                 setAmounts({ ...amounts, [g.id]: '' });
                                             }}
@@ -546,13 +547,13 @@ export default function BankGameMenu({
                     ))}
                 </section>
                 <section className="cafe-sheet">
-                    <h2>角色偏愛手賬</h2>
+                    <h2>角色偏愛手帳</h2>
                     {Object.entries(studio.charFavorites || {}).map(([id, f]) => (
                         <article key={id}>
                             <b>{characters.find((c) => c.id === id)?.name || '舊日熟客'}</b>
                             <p>
                                 {f.count} 次上餐 · {f.lastDishName}
-                                {f.chefSpecial ? ' · 主厨特批「' + f.chefSpecial + '」' : ''}
+                                {f.chefSpecial ? ' · 主廚特批「' + f.chefSpecial + '」' : ''}
                             </p>
                             <p>「{f.lastQuote}」</p>
                         </article>
@@ -565,7 +566,7 @@ export default function BankGameMenu({
                             <summary>舊料理臺點單簿</summary>
                             {studio.legacyOrders.map((o) => (
                                 <p key={o.id}>
-                                    <b>{o.guestName}</b>　{o.requestLine}　
+                                    <b>{cafeGuestLabel(o)}</b>　{o.requestLine}　
                                     {o.fulfilled ? '已上餐 · ' + (o.servedName || '') : '舊店點單'}
                                 </p>
                             ))}

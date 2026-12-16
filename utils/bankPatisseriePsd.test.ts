@@ -166,9 +166,9 @@ describe('bankPatisseriePsd & patisserie pack integrity', () => {
                     onUpdateShop: async () => {},
                 }),
             );
-            expect(html).toContain('圆鼓甜品');
-            expect(html).toContain('微弧冰饮');
-            expect(html).toContain('黑猫咖啡');
+            expect(html).toContain('圓鼓甜點');
+            expect(html).toContain('微狐冰飲');
+            expect(html).toContain('黑貓咖啡');
             expect(html).toContain('目前蛋糕');
             expect(html).toContain('草莓鲜奶');
             expect(html).toContain('做好了');
@@ -237,7 +237,7 @@ describe('bankPatisseriePsd & patisserie pack integrity', () => {
             const manageHtml = renderToStaticMarkup(
                 React.createElement(BankGameMenu, { ...menuProps, room: false }),
             );
-            expect(manageHtml).toContain('云朵甜盒 · 使用中');
+            expect(manageHtml).toContain('雲朵甜盒 · 使用中');
             expect(manageHtml).toContain('進入團子休息室');
             expect(manageHtml).not.toMatch(/undefined|NaN/);
 
@@ -246,7 +246,7 @@ describe('bankPatisseriePsd & patisserie pack integrity', () => {
             );
             expect(staffRoomHtml).toContain('糰子休息室');
             expect(staffRoomHtml).toContain('每日抽卡招募');
-            expect(staffRoomHtml).toContain('捏新团子入职');
+            expect(staffRoomHtml).toContain('新增糰子店員');
             expect(staffRoomHtml).not.toMatch(/undefined|NaN/);
 
         } finally {

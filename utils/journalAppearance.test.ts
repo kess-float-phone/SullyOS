@@ -153,3 +153,13 @@ describe('journalAppearance', () => {
         expect(settings).toContain('重置交换日记美化');
     });
 });
+
+it('shows Taiwan preset names and descriptions without changing the CSS layout IDs', () => {
+    expect(JOURNAL_APPEARANCE_PRESETS.map(({id,name,description,layout}) => [id,name,description,layout])).toEqual([
+        ['original','原本琥珀','保留目前的交換日記介面','classic'],
+        ['letterpress','郵局檔案冊','橫式信封、郵戳與打字機索引卡','postal-archive'],
+        ['sakura','星夜角色相簿','深藍硬殼、金屬星盤與大張拍立得','celestial-album'],
+        ['forest','野外觀察手冊','皮革包角、活頁裝訂與標本索引','field-dossier'],
+        ['midnight','午夜記憶編輯器','藍紫復古視窗、線路與物件檢查器','memory-editor'],
+    ]);
+});

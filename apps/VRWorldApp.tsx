@@ -40,6 +40,7 @@ import { useResilientAssetUrl, attachAudioMirrorFallback } from '../utils/assetU
 import { VRScheduler, VR_FAIL_LIMIT } from '../utils/vrWorld/scheduler';
 import { allowsAutomaticVR, joinVRState, isSARActivityOccupant } from '../utils/vrWorld/participation';
 import { collectVRDiagnostics } from '../utils/vrWorld/diagnostics';
+import { vrRoomDisplayName } from '../utils/vrWorld/roomDisplayCopy';
 import { VR_ROOMS, getRoom, vrRoomInPackage, VR_DEFAULT_INTERVAL_MIN, SIGNAL_EPIGRAPH, signalActFor, signalActRanges, SIGNAL_POEMS_PER_BOOKLET, SIGNAL_EVENT_ENDED, SIGNAL_MEMORIAL_CLOSING } from '../utils/vrWorld/constants';
 import { buildNovelAsync } from '../utils/vrWorld/novel';
 import { decodeBytes } from '../utils/vrWorld/decodeText';
@@ -404,7 +405,7 @@ const VRWorldApp: React.FC = () => {
         const generation = ++reloadGeneration.current;
         const results = await Promise.allSettled([loadNovels(), loadFeed()]);
         if (generation !== reloadGeneration.current) return;
-        setLoadError(results.flatMap((result, index) => result.status === 'rejected' ? [index === 0 ? '书库' : '动态'] : []));
+        setLoadError(results.flatMap((result, index) => result.status === 'rejected' ? [index === 0 ? '書庫' : '動態'] : []));
         setLoading(false);
     }, [loadNovels, loadFeed]);
 
@@ -612,7 +613,7 @@ const VRWorldApp: React.FC = () => {
 
             {/* Tab — 发丝下划线 */}
             <div className="vr-tabs relative flex px-4 gap-3 sm:px-5 sm:gap-5 shrink-0 z-10 pb-px">
-                {([['world', '世界'], ['sar', 'SAR'], ['library', '书库'], ['settings', '角色接入'], ['api', 'API']] as [Tab, string][]).map(([t, label]) => (
+                {([['world', '世界'], ['sar', 'SAR'], ['library', '書庫'], ['settings', '角色接入'], ['api', 'API']] as [Tab, string][]).map(([t, label]) => (
                     <button key={t} aria-current={tab === t ? 'page' : undefined} onClick={() => { setTab(t); if (t === 'sar' && userProfile?.vrState?.enabled) updateUserProfile({vrState:{...userProfile.vrState,currentRoom:'sar',activity:userProfile.vrState.activity || '在 SAR 活动室闲逛',updatedAt:Date.now()}}); trackEvent('切换彼方顶部标签', { tab: t }); }} className="relative shrink-0 whitespace-nowrap pb-2 text-[13.5px] tracking-[0.12em] sm:tracking-[0.22em] transition-colors"
                         style={{ fontFamily: `'Noto Serif SC',serif`, color: tab === t ? 'rgba(255,255,255,.95)' : 'rgba(255,255,255,.38)' }}>
                         {label}
@@ -1462,7 +1463,7 @@ const WorldView: React.FC<{
             {shownRooms.map(room => {
                 const occupants = occupantsByRoom[room.id] || [];
                 return (
-                    <button key={room.id} aria-label={room.implemented ? `進入 ${room.name}` : `${room.name}開發中`} onClick={() => { if (room.implemented) { onEnterRoom(room.id); trackEvent('进入彼方房间', { room: room.id }); } }}
+                    <button key={room.id} aria-label={room.implemented ? `進入 ${vrRoomDisplayName(room)}` : `${vrRoomDisplayName(room)}開發中`} onClick={() => { if (room.implemented) { onEnterRoom(room.id); trackEvent('进入彼方房间', { room: room.id }); } }}
                         className={`relative rounded-2xl h-36 overflow-hidden text-left active:scale-[0.98] transition-transform ${room.implemented ? '' : 'opacity-65'}`}
                         style={{ boxShadow: '0 8px 28px rgba(0,0,0,.4)', border: room.implemented ? '1px solid rgba(255,255,255,.12)' : '1px solid rgba(255,255,255,.05)' }}>
                         <RoomBackground roomId={room.id} />
@@ -1471,7 +1472,7 @@ const WorldView: React.FC<{
                         {/* 内描边光 */}
                         <div className="absolute inset-0 rounded-2xl pointer-events-none" style={{ boxShadow: 'inset 0 1px 0 rgba(255,255,255,.12)' }} />
                         <div className="absolute top-2.5 left-3 flex items-center gap-1.5">
-                            <span className="text-[12.5px] tracking-[0.14em] text-white drop-shadow" style={{ fontFamily: `'Noto Serif SC',serif`, fontWeight: 500 }}>{room.name}</span>
+                            <span className="text-[12.5px] tracking-[0.14em] text-white drop-shadow" style={{ fontFamily: `'Noto Serif SC',serif`, fontWeight: 500 }}>{vrRoomDisplayName(room)}</span>
                             {!room.implemented && <span className="text-[7px] tracking-wider text-white/60 border border-white/25 rounded-full px-1.5 ml-0.5">開發中</span>}
                         </div>
                         {room.id === 'postoffice' && (poBadge.toCollect > 0 || poBadge.toSend > 0) && (
@@ -1604,7 +1605,7 @@ const FeedCard: React.FC<{ item: FeedItem; onJump: (novelId: string | undefined,
             <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-1.5 text-[11px]">
                     <span className="font-bold text-amber-200">{item.charName}</span>
-                    <span className="text-indigo-300/50">{room.name}</span>
+                    <span className="text-indigo-300/50">{vrRoomDisplayName(room)}</span>
                     <span className="ml-auto text-indigo-300/40 text-[9px] shrink-0">{new Date(item.timestamp).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</span>
                 </div>
                 <p className="text-[11.5px] text-indigo-50/90 mt-0.5 leading-snug">{stripSelfName(item.meta.activity, item.charName)}</p>
@@ -2933,8 +2934,8 @@ const RoomScene: React.FC<{
                 {/* 顶栏 */}
                 <div className="absolute top-0 left-0 right-0 flex items-center gap-2.5 px-4 pb-3 z-[120]"
                     style={{ background: 'linear-gradient(180deg,rgba(5,6,14,.55),transparent)', paddingTop: VR_TOP }}>
-                    <button onClick={onClose} aria-label={`離開 ${room.name}`} className="h-10 w-10 -ml-2 rounded-full bg-white/10 backdrop-blur-md active:bg-white/20 text-white/90 border border-white/10 flex items-center justify-center"><CaretLeft size={20} weight="regular" /></button>
-                    <span className="text-[16px] text-white drop-shadow flex items-center gap-1.5 tracking-[0.14em]" style={{ fontFamily: `'Noto Serif SC',serif`, fontWeight: 500 }}>{room.name}</span>
+                    <button onClick={onClose} aria-label={`離開 ${vrRoomDisplayName(room)}`} className="h-10 w-10 -ml-2 rounded-full bg-white/10 backdrop-blur-md active:bg-white/20 text-white/90 border border-white/10 flex items-center justify-center"><CaretLeft size={20} weight="regular" /></button>
+                    <span className="text-[16px] text-white drop-shadow flex items-center gap-1.5 tracking-[0.14em]" style={{ fontFamily: `'Noto Serif SC',serif`, fontWeight: 500 }}>{vrRoomDisplayName(room)}</span>
                     <div className="ml-auto flex items-center gap-2">
                         {occupants.length > 0 && (
                             <button onClick={() => setHideChibi(h => !h)} title={hideChibi ? '顯示小人' : '隱藏小人（避免擋住文字）'}
@@ -3570,7 +3571,7 @@ const UserVRPanel: React.FC<{
     // userProfile 外部变化（如刚捏完 chibi）时同步本地草稿
     useEffect(() => { setRoom(uv?.currentRoom || 'guestbook'); setActivity(uv?.activity || ''); }, [uv?.currentRoom, uv?.activity]);
 
-    const ROOMS = ([['library', '图书馆'], ['music', '听歌房'], ['guestbook', '留言簿'], ['gym', '娱乐室'], ['postoffice', '邮局'], ['sar', 'SAR 活动空间']] as [VRRoomId, string][]).filter(([rid]) => vrRoomInPackage(rid));
+    const ROOMS = ([['library', '圖書館'], ['music', '聽歌房'], ['guestbook', '留言簿'], ['gym', '娛樂室'], ['postoffice', '郵局'], ['sar', 'SAR 活動空間']] as [VRRoomId, string][]).filter(([rid]) => vrRoomInPackage(rid));
 
     const join = () => {
         if (!chibi?.img) { onEditChibi(); return; } // 没捏小人 → 先捏，再回来开接入

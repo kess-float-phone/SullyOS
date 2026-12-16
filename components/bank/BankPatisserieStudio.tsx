@@ -1,5 +1,6 @@
 import { atelierGroups, prepareSignature, signatures } from './atelierRecipes';
 import { parseLedgerAmount } from '../../utils/bankLedger';
+import { cafeCategoryLabel, cafeTagLabel } from '../../utils/bank/cafeDisplayCopy';
 import { cafeRank, evaluateCreationStats, partLocked, ingredientPackPrices, stamps } from '../../utils/bank/cafeRecipeEngine';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
@@ -71,27 +72,27 @@ const CATEGORY_META: Array<{
     defaultPrice: number;
     Icon: typeof Cake;
 }> = [
-    { key: 'cake', title: '圆鼓甜品', defaultPrice: 38, Icon: Cake },
-    { key: 'drink', title: '微弧冰饮', defaultPrice: 28, Icon: PintGlass },
-    { key: 'coffee', title: '黑猫咖啡', defaultPrice: 34, Icon: Coffee },
+    { key: 'cake', title: cafeCategoryLabel.cake, defaultPrice: 38, Icon: Cake },
+    { key: 'drink', title: cafeCategoryLabel.drink, defaultPrice: 28, Icon: PintGlass },
+    { key: 'coffee', title: cafeCategoryLabel.coffee, defaultPrice: 34, Icon: Coffee },
 ];
 
 const DRINK_SLOT_LABELS: Record<string, string> = {
     drink_s00: '冰杯',
-    drink_s01: '茶汤底',
-    drink_s02: '分层带',
-    drink_s03: '鲜果冰',
-    drink_s04: '搅拌棒',
-    drink_s05: '雪顶盖',
-    drink_s06: '顶果',
-    drink_s07: '杯盖',
+    drink_s01: '茶湯底',
+    drink_s02: '分層帶',
+    drink_s03: '鮮果冰',
+    drink_s04: '攪拌棒',
+    drink_s05: '雪頂蓋',
+    drink_s06: '頂部水果',
+    drink_s07: '杯蓋',
     coffee_s00: '杯座',
     coffee_s01: '奶咖底',
-    coffee_s02: '浓缩波',
+    coffee_s02: '濃縮波',
     coffee_s03: '方冰',
-    coffee_s04: '奶盖拉花',
-    coffee_s05: '顶插片',
-    coffee_s06: '黑猫杯罩',
+    coffee_s04: '奶蓋拉花',
+    coffee_s05: '頂部插片',
+    coffee_s06: '黑貓杯罩',
 };
 
 type ActiveDrawer = null | 'pet' | 'menu';
@@ -163,7 +164,7 @@ export const BankPatisserieStudio: React.FC<BankPatisserieStudioProps> = ({
                 });
             })
             .catch((err) => {
-                if (!cancelled) setLoadError(err?.message || '素材清单加载失败');
+                if (!cancelled) setLoadError(err?.message || '無法載入素材清單');
             });
         return () => {
             cancelled = true;
@@ -270,12 +271,12 @@ export const BankPatisserieStudio: React.FC<BankPatisserieStudioProps> = ({
     async function choosePart(slot: PatisserieSlotSpec, id: string | null) {
         if (!id || !partLocked(slot, id, packs)) return handleSelectPart(slot.key, id);
         const cost = ingredientPackPrices[activeCategory];
-        if (shopState.actionPoints < cost) return onToast('甜点币不足', 'info');
+        if (shopState.actionPoints < cost) return onToast('甜點幣不足', 'info');
         if (
             !(await onRequestConfirm({
-                title: '解锁进阶食材包？',
-                message: '花 ' + cost + ' 甜点币解锁本品类的全部进阶食材。',
-                confirmText: '解锁',
+                title: '解鎖進階食材包？',
+                message: '花 ' + cost + ' 甜點幣解鎖這類餐點的全部進階食材。',
+                confirmText: '解鎖',
             }))
         )
             return;
@@ -295,7 +296,7 @@ export const BankPatisserieStudio: React.FC<BankPatisserieStudioProps> = ({
             };
         });
         if (unlocked) handleSelectPart(slot.key, id);
-        else onToast('甜点币不足', 'info');
+        else onToast('甜點幣不足', 'info');
     }
 
     const handleRandomize = () => {
@@ -359,12 +360,12 @@ export const BankPatisserieStudio: React.FC<BankPatisserieStudioProps> = ({
     const handleSaveCreation = async () => {
         if (!currentCatSpec || saving) return false;
         if (savedCreations.length >= rank.capacity) {
-            onToast('餐牌展位已满，可下架一款或提升声望。', 'info');
+            onToast('菜單已滿，可先下架一道餐點或提升聲望。', 'info');
             return false;
         }
         const customPrice = price ? parseLedgerAmount(price) : null;
         if (price && customPrice === null) {
-            onToast('售价须大于零，最多两位小数。', 'error');
+            onToast('售價必須大於零，最多兩位小數。', 'error');
             return false;
         }
         setSaving(true);
@@ -425,7 +426,7 @@ export const BankPatisserieStudio: React.FC<BankPatisserieStudioProps> = ({
                     },
                 };
             });
-            if (!listed) { onToast('餐牌展位已满', 'info'); return false; }
+            if (!listed) { onToast('菜單已滿', 'info'); return false; }
             setCompleted({ dish: newCreation, earned: newStamps, tags: dishStats.tags.slice(0, 5) });
             if (earned) onTrackEvent?.('点亮甜品名品邮票');
             setRecipeName('');
@@ -433,7 +434,7 @@ export const BankPatisserieStudio: React.FC<BankPatisserieStudioProps> = ({
             setFinishing(false);
             onTrackEvent?.('上架自制甜品特调', { category: activeCategory });
             onToast(
-                `「${finalName}」已上架！${earned ? '新邮票 +' + earned + '，甜点币 +' + earned * 50 : '店铺人气 +8'}`,
+                `「${finalName}」已上架！${earned ? '新郵票 +' + earned + '，甜點幣 +' + earned * 50 : '店鋪人氣 +8'}`,
                 'success',
             );
             return true;
@@ -444,8 +445,8 @@ export const BankPatisserieStudio: React.FC<BankPatisserieStudioProps> = ({
 
     const handleDeleteCreation = async (item: BankPatisserieCreation) => {
         const ok = await onRequestConfirm({
-            title: '下架这款招牌作品？',
-            message: `确定从本店招牌单移除「${item.name}」吗？`,
+            title: '下架這款招牌作品？',
+            message: `確定從本店招牌菜單移除「${item.name}」嗎？`,
             confirmText: '移除',
             variant: 'danger',
         });
@@ -462,7 +463,7 @@ export const BankPatisserieStudio: React.FC<BankPatisserieStudioProps> = ({
             };
         });
         onTrackEvent?.('下架自制甜品特调');
-        onToast('已从招牌菜单移除', 'info');
+        onToast('已從招牌菜單移除', 'info');
     };
 
     const handleLoadSavedCreation = (item: BankPatisserieCreation) => {
@@ -489,7 +490,7 @@ export const BankPatisserieStudio: React.FC<BankPatisserieStudioProps> = ({
             ...prev,
             [item.category]: savedMix(item),
         }));
-        onToast(`已载入「${item.name}」配方`, 'info');
+        onToast(`已載入「${item.name}」配方`, 'info');
     };
 
     const renderLayeredPreview = (
@@ -691,7 +692,7 @@ export const BankPatisserieStudio: React.FC<BankPatisserieStudioProps> = ({
                         <p className="atelier-completed-meta">
                             定價 {currencySymbol}
                             {completed.dish.price}
-                            {completed.tags.length > 0 ? ` · ${completed.tags.join(' / ')}` : ''}
+                            {completed.tags.length > 0 ? ` · ${completed.tags.map(cafeTagLabel).join(' / ')}` : ''}
                         </p>
                         {completed.earned.length > 0 && (
                             <p className="atelier-completed-stamp">
@@ -734,7 +735,7 @@ export const BankPatisserieStudio: React.FC<BankPatisserieStudioProps> = ({
                     >
                         {flavor.tags.length > 0 && (
                             <small style={{ fontSize: 11, opacity: 0.7 }}>
-                                風味印記：{flavor.tags.slice(0, 6).join(' · ')}
+                                風味印記：{flavor.tags.slice(0, 6).map(cafeTagLabel).join(' · ')}
                             </small>
                         )}
                         <div className="atelier-finish-fields">
@@ -774,7 +775,7 @@ export const BankPatisserieStudio: React.FC<BankPatisserieStudioProps> = ({
                             <div className="atelier-tabs" role="tablist" aria-label="部件分類">
                                 {['presets', ...Object.keys(groups), ...(activeCategory === 'cake' ? [] : ['口味微调'])].map(key =>
                                     <button key={key} type="button" aria-pressed={key === activeTabKey} onClick={() => { setActiveTabKey(key); setSubSlot(''); }}>
-                                        {key === 'presets' ? activeCategory === 'cake' ? '推薦搭配' : '招牌搭配' : key}
+                                        {key === 'presets' ? activeCategory === 'cake' ? '推薦搭配' : '招牌搭配' : key === '口味微调' ? '口味微調' : key}
                                     </button>)}
                             </div>
 
@@ -915,9 +916,9 @@ export const BankPatisserieStudio: React.FC<BankPatisserieStudioProps> = ({
                                 <div className="atelier-chip-row">
                                     {(
                                         [
-                                            ['bottom', '底浆', activeCategory === 'coffee' ? '#fff8ec' : '#f25774'],
+                                            ['bottom', '底漿', activeCategory === 'coffee' ? '#fff8ec' : '#f25774'],
                                             ['middle', '主液', activeCategory === 'coffee' ? '#ebd7c0' : '#ffb356'],
-                                            ['top', '顶萃', activeCategory === 'coffee' ? '#462314' : '#fff6d8'],
+                                            ['top', '頂萃', activeCategory === 'coffee' ? '#462314' : '#fff6d8'],
                                         ] as const
                                     ).map(([channel, label, fallback]) => (
                                         <label key={channel} className="atelier-color-pill cursor-pointer">
@@ -930,7 +931,7 @@ export const BankPatisserieStudio: React.FC<BankPatisserieStudioProps> = ({
                                             >
                                                 <input
                                                     type="color"
-                                                    aria-label={label + '颜色'}
+                                                    aria-label={label + '顏色'}
                                                     value={currentDrinkCraft?.palette?.[channel] || fallback}
                                                     onChange={(e) => {
                                                         const old = currentDrinkCraft?.palette || {
@@ -977,9 +978,9 @@ export const BankPatisserieStudio: React.FC<BankPatisserieStudioProps> = ({
                                     ))}
                                     {(
                                         [
-                                            [0, '无泡'],
+                                            [0, '無泡'],
                                             [55, '微泡'],
-                                            [90, '满泡'],
+                                            [90, '滿泡'],
                                         ] as const
                                     ).map(([val, label]) => (
                                         <button
@@ -1077,7 +1078,7 @@ export const BankPatisserieStudio: React.FC<BankPatisserieStudioProps> = ({
                                                 <button
                                                     type="button"
                                                     className="flex w-full flex-col items-center"
-                                                    aria-label={'载入配方 · ' + item.name}
+                                                    aria-label={'載入配方 · ' + item.name}
                                                     onClick={() => handleLoadSavedCreation(item)}
                                                 >
                                                     {renderLayeredPreview(

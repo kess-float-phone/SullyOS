@@ -201,7 +201,7 @@ ${txList}
                         ))}
                     </div>
 
-                    {viewMode === 'month' && <label className="block text-center text-xs text-[var(--ink)] mb-4">選擇月份 <input aria-label="賬本月份" type="month" value={selectedMonth} onChange={e => setSelectedMonth(e.target.value || currentMonth)} className="ml-2 p-2 rounded-xl text-[var(--ink)]"/></label>}
+                    {viewMode === 'month' && <label className="block text-center text-xs text-[var(--ink)] mb-4">選擇月份 <input aria-label="帳本月份" type="month" value={selectedMonth} onChange={e => setSelectedMonth(e.target.value || currentMonth)} className="ml-2 p-2 rounded-xl text-[var(--ink)]"/></label>}
                     {/* Main Stats */}
                     <div className="text-center mb-4">
                         <div className="text-xs text-[var(--ink)] uppercase tracking-widest mb-1">
@@ -353,7 +353,7 @@ ${txList}
                             <div className="text-sm text-[var(--ink)]">
                                 這個範圍暫無收支記錄
                             </div>
-                            <div className="text-xs text-[var(--ink)] mt-1">點選右上角開始記賬吧！</div>
+                            <div className="text-xs text-[var(--ink)] mt-1">點選右上角開始記帳吧！</div>
                         </div>
                     ) : (
                         <div className="space-y-3 max-h-[400px] overflow-y-auto no-scrollbar">

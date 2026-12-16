@@ -14,7 +14,8 @@ import {
     partTint,
 } from '../../utils/bankPatisseriePsd';
 import type { PatisserieCategoryKey, PatisserieManifest } from '../../utils/bankPatisseriePsd';
-import { cafeRank, categoryNames } from '../../utils/bank/cafeRecipeEngine';
+import { cafeCategoryLabel, cafeGuestLabel, cafeOrderHint, cafeRankLabel, cafeShopLabel, cafeWeatherLabel } from '../../utils/bank/cafeDisplayCopy';
+import { cafeRank } from '../../utils/bank/cafeRecipeEngine';
 import { shiftDecisionReward } from '../../utils/bank/cafeShift';
 import { guestbookPageSize, guestbookRefreshCost } from '../../utils/bank/cafeGuestbook';
 import { relationKey, relationName, weatherNames } from '../../utils/bank/cafeWeatherAndZine';
@@ -78,7 +79,7 @@ function Plate({
         ...(category === 'coffee' ? { coffee_s06: 'coffee_s06_p01', coffee_s04: 'coffee_s04_p01' } : {}),
     });
     return (
-        <div className="cafe-plate" role="img" aria-label={dish?.name || previewCake?.name || categoryNames[category]}>
+        <div className="cafe-plate" role="img" aria-label={dish?.name || previewCake?.name || cafeCategoryLabel[category]}>
             {category !== 'cake' ? (
                 <CafeDrinkGlass
                     spec={spec}
@@ -132,7 +133,7 @@ function GuestbookEntryCard({
                 <button
                     type="button"
                     className="cafe-guestbook-delete"
-                    aria-label={'删除' + entry.authorName + '的留言'}
+                    aria-label={'刪除' + entry.authorName + '的留言'}
                     onClick={() => onDelete(entry.id)}
                 >
                     撕下
@@ -342,7 +343,7 @@ export default function CafeLoungeView({
             ? relationName(
                   studio.petRelations?.[relationKey(shift.actorIds[0], shift.actorIds[1])] || 0,
               )
-            : '今日搭档';
+            : '今日搭檔';
     const prepSurplusPct =
         shift && shift.closing.reference > 0
             ? Math.max(0, Math.min(100, Math.round((shift.closing.surplus / shift.closing.reference) * 100)))
@@ -378,11 +379,11 @@ export default function CafeLoungeView({
                     <header className="cafe-showcase-head">
                         <h1>{theme.title}</h1>
                         <p className="cafe-showcase-ribbon">
-                            <span>✿ {shop.shopName}</span>
+                            <span>✿ {cafeShopLabel(shop.shopName)}</span>
                             <span>·</span>
-                            <span>Lv.{rank.level} {rank.title}</span>
+                            <span>Lv.{rank.level} {cafeRankLabel(rank)}</span>
                             <span>·</span>
-                            <span>{todayWeather} ✿</span>
+                            <span>{cafeWeatherLabel(todayWeather)} ✿</span>
                         </p>
                     </header>
 
@@ -476,8 +477,8 @@ export default function CafeLoungeView({
                                 onClick={() => setSeatId(o.id)}
                             >
                                 <span>{o.seatLabel}</span>
-                                <strong>{o.guestName}</strong>
-                                <small>{o.fulfilled ? '已出餐 ♡' : categoryNames[o.category]}</small>
+                                <strong>{cafeGuestLabel(o)}</strong>
+                                <small>{o.fulfilled ? '已出餐 ♡' : cafeCategoryLabel[o.category]}</small>
                             </button>
                         ))}
                     </div>
@@ -491,10 +492,10 @@ export default function CafeLoungeView({
                             return (
                                 <article key={order.id} className="cafe-order-detail">
                                     <small className="cafe-kicker">
-                                        {order.seatLabel}　·　{order.hintLabel}
+                                        {order.seatLabel}　·　{cafeOrderHint(order)}
                                     </small>
                                     <div className="cafe-row">
-                                        <h2>{order.guestName}</h2>
+                                        <h2>{cafeGuestLabel(order)}</h2>
                                         {order.fulfilled && (
                                             <RefinedRosetteSeal
                                                 label={
@@ -526,7 +527,7 @@ export default function CafeLoungeView({
                                             {menu.length > 0 && (
                                                 <div
                                                     className="cafe-dish-strip"
-                                                    aria-label={order.seatLabel + '选择招牌'}
+                                                    aria-label={order.seatLabel + '選擇招牌'}
                                                 >
                                                     {menu.map((d) => (
                                                         <button
@@ -746,7 +747,7 @@ export default function CafeLoungeView({
                                     }
                                 >
                                     {studio.rewardDate === issue.dateStr
-                                        ? '今日記賬 +24 幣已領'
+                                        ? '今日記帳 +24 幣已領'
                                         : '記一筆領 +24 幣'}
                                 </span>
                                 <span className="cafe-slip-arrow" aria-hidden="true">
@@ -759,14 +760,14 @@ export default function CafeLoungeView({
                                     {shift.closing.recorded ? (
                                         <dl className="cafe-slip-dl">
                                             <div>
-                                                <dt>昨日賬面收入</dt>
+                                                <dt>昨日帳面收入</dt>
                                                 <dd>
                                                     {currencySymbol}
                                                     {shift.closing.income}
                                                 </dd>
                                             </div>
                                             <div>
-                                                <dt>昨日賬面支出</dt>
+                                                <dt>昨日帳面支出</dt>
                                                 <dd>
                                                     {currencySymbol}
                                                     {shift.closing.expense}
