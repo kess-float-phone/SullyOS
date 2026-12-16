@@ -239,7 +239,7 @@ describe('组件库面板', () => {
 
     it('搜索只留命中的 App 行，管理入口进对应子页', async () => {
         const el = await mount(vi.fn(), vi.fn());
-        await changeSearch(el, '日預算');
+        await changeSearch(el, '日预算');
         expect(el.textContent).toContain('存錢罐');
         expect(el.textContent).not.toContain('Message');
         expect(el.textContent).not.toContain('管理自製範本');

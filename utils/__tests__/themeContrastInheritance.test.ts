@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import fs from 'node:fs';
 import path from 'node:path';
+import { parse, type ChildNode, type Root as CssRoot } from 'postcss';
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -48,6 +49,24 @@ import ObserveHUD from '../../components/date/ObserveHUD';
 
 const REPO_ROOT = path.resolve(__dirname, '../..');
 const readRepo = (relPath: string) => fs.readFileSync(path.join(REPO_ROOT, relPath), 'utf8');
+
+// BlobRefStyle may reserialize selector lists onto separate lines. Compare the
+// ordered CSS tree, not formatting; declarations, !important, at-rules and comments
+// must still match. User-authored trailing overrides are checked byte for byte.
+function cssTree(node: ChildNode | CssRoot): unknown {
+  switch (node.type) {
+    case 'root': return ['root', node.nodes.map(cssTree)];
+    case 'rule': return ['rule', node.selectors, node.nodes.map(cssTree)];
+    case 'atrule': return ['atrule', node.name, node.params, node.nodes?.map(cssTree)];
+    case 'decl': return ['decl', node.prop, node.value, Boolean(node.important)];
+    case 'comment': return ['comment', node.text];
+  }
+}
+
+function expectRepairedCss(rendered: string | null | undefined, bundled: string, personal: string) {
+  expect(rendered?.endsWith(personal)).toBe(true);
+  expect(cssTree(parse(rendered!.slice(0, -personal.length)))).toEqual(cssTree(parse(bundled)));
+}
 
 type SpecTuple = [number, number, number];
 
@@ -232,6 +251,14 @@ afterEach(async () => {
 });
 
 describe('theme contrast & style inheritance boundaries', () => {
+  it('accepts selector-list reformatting but not changed declarations or personal overrides', () => {
+    const bundled = '.composer,.toolbar { color: red !important; }';
+    const reserialized = '.composer,\n.toolbar { color: red !important; }';
+    const personal = '\n.composer { color: navy !important; }';
+    expect(() => expectRepairedCss(reserialized + personal, bundled, personal)).not.toThrow();
+    expect(() => expectRepairedCss(reserialized.replace('red', 'blue') + personal, bundled, personal)).toThrow();
+    expect(() => expectRepairedCss(reserialized + personal.replace('navy', 'blue'), bundled, personal)).toThrow();
+  });
   it.each(['acid-orbit', 'acid-orbit-lavender'])('updates the saved %s composer focus rule without overriding later custom CSS', async name => {
     const bundled: string = JSON.parse(readRepo(`presets/chat/${name}.json`)).parts.css;
     const current = bundled.match(/\.sully-chat-root :is\(button,a,textarea\):not\(:where\(\.sully-chat-textarea\)\):focus-visible[^}]+\}\n\.sully-chat-textarea:focus[^}]+\}\n\.sully-chat-root \.sully-chat-input-wrap:focus-within[^}]+\}/)?.[0];
@@ -240,7 +267,7 @@ describe('theme contrast & style inheritance boundaries', () => {
     const custom = '\n.sully-chat-root .sully-chat-input-wrap:focus-within { border-color: navy !important; }';
     const saved = bundled.replace(current!, old) + custom;
     await act(async () => { root.render(React.createElement(BlobRefStyle, {css: saved})); });
-    expect(host.querySelector('style')?.textContent).toBe(bundled + custom);
+    expectRepairedCss(host.querySelector('style')?.textContent, bundled, custom);
   });
   it.each(['acid-orbit', 'acid-orbit-lavender'])('repairs saved %s input bar edges in place', async name => {
     const bundled = JSON.parse(readRepo(`presets/chat/${name}.json`)).parts.css as string;
@@ -250,7 +277,7 @@ describe('theme contrast & style inheritance boundaries', () => {
     expect(bundled).toContain(newRule);
     const saved = bundled.replace(newRule, oldRule) + personalCss;
     await act(async () => { root.render(React.createElement(BlobRefStyle, {css: saved})); });
-    expect(host.querySelector('style')?.textContent).toBe(bundled + personalCss);
+    expectRepairedCss(host.querySelector('style')?.textContent, bundled, personalCss);
   });
 
   it('keeps the lavender card palette on existing whiteboxes and preserves later user overrides', async () => {
@@ -261,7 +288,7 @@ describe('theme contrast & style inheritance boundaries', () => {
     const personalCss = '\n.sully-bubble-user {color: navy !important;}';
     const saved = bundled.replace(palette, oldRule) + personalCss;
     await act(async () => { root.render(React.createElement(BlobRefStyle, {css: saved})); });
-    expect(host.querySelector('style')?.textContent).toBe(bundled + personalCss);
+    expectRepairedCss(host.querySelector('style')?.textContent, bundled, personalCss);
     for (const kind of ['vr_card', 'friend_feed_card', 'friend_feed_share_card']) {
       const card = document.createElement('div');
       card.className = 'sully-chat-card';
