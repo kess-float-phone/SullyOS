@@ -48,9 +48,9 @@ describe('first home entry', () => {
     it('reminds for legacy schedules without automatically calling the API and allows postponing', async () => {
         mocks.load.mockResolvedValue({slots: [{activity: '休息'}]});
         await render();
-        expect(host.textContent).toContain('重新生成并补全位置');
+        expect(host.textContent).toContain('重新產生並補全位置');
         expect(mocks.generate).not.toHaveBeenCalled();
-        const skip = [...host.querySelectorAll('button')].find(button => button.textContent?.includes('稍后'))!;
+        const skip = [...host.querySelectorAll('button')].find(button => button.textContent?.includes('稍後'))!;
         act(() => skip.click()); expect(host.querySelector('[data-testid="scene"]')).not.toBeNull();
     });
     it('does not prompt for a disabled schedule', async () => {
