@@ -1,0 +1,60 @@
+import type { LauncherWidgetKind } from './launcherWidgetKinds';
+
+// Display only: keep registry labels searchable and never rewrite user widgets.
+const labels: Readonly<Record<string, readonly [name: string, description: string]>> = {
+    clock: ["時鐘", "顯示目前的時間和日期。"],
+    character: ["角色卡", "角色頭貼、最新訊息與未讀數。"],
+    schedule: ["今日日程", "角色今天的安排。"],
+    music: ["正在播放", "顯示目前的歌曲，可以暫停或切歌。"],
+    imageTL: ["左上裝飾圖", "外觀設定裡的左上裝飾圖。"],
+    imageTR: ["右上裝飾圖", "外觀設定裡的右上裝飾圖。"],
+    imageWide: ["寬版圖片", "外觀設定裡的寬版圖片。"],
+    calendar: ["時光契約月曆", "依範圍瀏覽這個月的紀念日、約定和待辦。"],
+    chatShortcut: ["聊天快捷入口", "點一下就能開啟這個角色的聊天室。"],
+    chatPreview: ["最近訊息", "你和角色的最新一則訊息。"],
+    charStatus: ["角色此刻", "角色現在在做什麼，心情如何。"],
+    bankMonth: ["本月收支", "這個月花了多少、收入多少。"],
+    anniversary: ["紀念日", "查看接下來或指定紀念日的倒數與累計天數。"],
+    photo: ["照片", "放一張你自己選的照片。"],
+    charImpression: ["TA 眼中的你", "角色對你的印象：MBTI 和一句話。"],
+    palaceAnticipation: ["TA 在期待", "看看角色在期待什麼。"],
+    memoryNote: ["記憶便利貼", "顯示置頂記憶；沒有置頂時隨機選一則。"],
+    chatDays: ["相識天數", "你們認識幾天，聊了多少則訊息。"],
+    unreadSummary: ["未讀訊息", "一次查看各角色的未讀訊息。"],
+    lastCall: ["最近通話", "上次通話的時間與長度。"],
+    groupLatest: ["群聊的最新訊息", "這個群組的最新一則訊息。"],
+    phoneSnoop: ["TA 的手機動態", "角色手機裡最近幾筆紀錄。"],
+    friendFeedLatest: ["嗶嗶新動態", "好友圈的最新動態和給你的回覆。"],
+    dateResume: ["繼續見面", "回到上次還沒結束的見面。"],
+    userCard: ["我的名片", "你的頭貼、名字和簡介。"],
+    bankToday: ["今日預算", "今天花了多少，預算還剩多少。"],
+    bankGoals: ["存錢目標", "查看每個目標存了多少。"],
+    journalLatest: ["交換日記", "最新一篇日記；角色回信時會標示。"],
+    studyProgress: ["學習進度", "正在學的課程到了哪一章。"],
+    trpgProgress: ["冒險進度", "最近一局跑團的狀態和場景。"],
+    novelLatest: ["正在寫的書", "最近在寫的書目前的進度。"],
+    songLatest: ["我們的歌", "最近一起寫的歌。"],
+    vrRecent: ["TA 剛才在彼方", "角色上次在彼方做了什麼，下次什麼時候來。"],
+    vrMusicRoom: ["聽歌房", "彼方聽歌房正在播放的歌曲。"],
+    vrGuestbook: ["留言簿", "彼方留言簿的最新留言。"],
+    taskList: ["待辦清單", "還沒完成的待辦，依截止時間排列。"],
+    hotNews: ["熱門話題", "上次取得的熱門話題。"],
+    askSully: ["問 Sully", "點一下就能開啟使用說明的諮詢台。"],
+    charGallery: ["TA 的相簿", "顯示角色相簿裡的照片，隔一段時間換一張。"],
+    apiUsage: ["API 用量", "今天呼叫幾次 API，其中幾次失敗。"],
+    storage: ["儲存空間", "這部裝置已使用多少空間。"],
+    guidebookProgress: ["攻略進度", "最近一次攻略的好感度和回合。"],
+    charListening: ["TA 在聽", "角色現在在聽的歌。"],
+    roomTodo: ["TA 的今日待辦", "角色今天的待辦事項。"],
+    roomNote: ["TA 的小紙條", "角色在小小窩留下的最新紙條。"],
+    battery: ["電量", "這部裝置的電量和充電狀態。"],
+    weather: ["天氣", "顯示即時感知所設定城市的天氣與預報。"],
+    sparkHot: ["Spark 熱門貼文", "顯示 Spark 熱門貼文，可在桌面重新整理。"],
+    todaySpecial: ["今天是什麼日子", "今天和近期的節日。"],
+};
+
+export function widgetDisplayCopy(def: LauncherWidgetKind) {
+    if (!Object.prototype.hasOwnProperty.call(labels, def.kind)) return { name: def.name, description: def.description };
+    const [name, description] = labels[def.kind];
+    return { name, description };
+}

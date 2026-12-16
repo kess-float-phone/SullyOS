@@ -24,16 +24,16 @@ const LastCallWidget: React.FC<LauncherWidgetProps> = ({ size, config, editing, 
 
     if (!char) {
         return (
-            <WidgetCard kind={KIND} size={size} label="还没有角色，去创建" editing={editing} onClick={() => openApp(AppID.Character)}
+            <WidgetCard kind={KIND} size={size} label="還沒有角色，先建立一個" editing={editing} onClick={() => openApp(AppID.Character)}
                 className="flex items-center justify-center gap-2 p-3 text-center">
                 <WidgetAvatar char={null} className="w-8 h-8 text-sm" />
-                <WidgetPlaceholder>还没有角色</WidgetPlaceholder>
+                <WidgetPlaceholder>還沒有角色</WidgetPlaceholder>
             </WidgetCard>
         );
     }
 
     const open = () => openShortcut({ appId: AppID.Call, characterId: char.id });
-    const mode = call?.mode === 'video' ? '视频通话' : '语音通话';
+    const mode = call?.mode === 'video' ? '視訊通話' : '語音通話';
     const time = call ? formatWidgetMessageTime(call.endedAt) : '';
     const duration = (className: string) => (
         <span className={`sully-widget-value block font-bold leading-none tabular-nums ${className}`} style={{ color: accent }}>{call ? formatCallDuration(call.durationSec) : ''}</span>

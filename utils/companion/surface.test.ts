@@ -37,7 +37,7 @@ const click = async (label: string) => act(async () => {
 });
 const chooseCamera = async (id: string) => {
   await click('同行設定'); await click('鏡頭與形象');
-  await act(async () => { host.querySelector<HTMLInputElement>(`[role="radiogroup"][aria-label="攝像頭來源"] input[value="${id}"]`)!.click(); });
+  await act(async () => { host.querySelector<HTMLInputElement>(`[role="radiogroup"][aria-label="鏡頭來源"] input[value="${id}"]`)!.click(); });
   await click('回到通話');
 };
 
@@ -77,32 +77,32 @@ it('recovers from a busy automatic camera by explicitly selecting the virtual so
   await act(async () => root.render(React.createElement(CompanionSurface, props)));
   expect(getUserMedia).not.toHaveBeenCalled();
   await click('同行設定'); await click('鏡頭與形象');
-  expect(host.querySelector('[role="radiogroup"][aria-label="攝像頭來源"]')!.textContent).not.toContain('麦克风'); await click('回到通話');
-  await click('开启镜头');
+  expect(host.querySelector('[role="radiogroup"][aria-label="鏡頭來源"]')!.textContent).not.toContain('麦克风'); await click('回到通話');
+  await click('開啟鏡頭');
   expect(host.textContent).toContain('可能被占用或驱动尚未就绪');
   expect(getUserMedia).toHaveBeenCalledOnce();
-  await click('摄像头来源');
-  let selector = host.querySelector<HTMLElement>('[data-choice-label="攝像頭來源"]')!;
-  expect(host.querySelector('[role=dialog]')?.getAttribute('aria-label')).toBe('镜头与形象');
+  await click('鏡頭來源');
+  let selector = host.querySelector<HTMLElement>('[data-choice-label="鏡頭來源"]')!;
+  expect(host.querySelector('[role=dialog]')?.getAttribute('aria-label')).toBe('鏡頭與形象');
   expect(document.activeElement).toBe(selector);
-  expect(selector.textContent).toContain('自动选择');
+  expect(selector.textContent).toContain('自動選擇');
   await click('返回');
   expect(host.querySelector('[role=dialog]')).toBeNull();
-  expect(document.activeElement?.textContent).toBe('摄像头来源');
+  expect(document.activeElement?.textContent).toBe('鏡頭來源');
   await click('VTubeStudioCam');
-  selector = host.querySelector<HTMLElement>('[data-choice-label="攝像頭來源"]')!;
+  selector = host.querySelector<HTMLElement>('[data-choice-label="鏡頭來源"]')!;
   expect(document.activeElement).toBe(selector);
-  expect(selector.textContent).toContain('自动选择');
-  await act(async () => { host.querySelector<HTMLInputElement>('[role="radiogroup"][aria-label="攝像頭來源"] input[value="vts"]')!.click(); });
+  expect(selector.textContent).toContain('自動選擇');
+  await act(async () => { host.querySelector<HTMLInputElement>('[role="radiogroup"][aria-label="鏡頭來源"] input[value="vts"]')!.click(); });
   await click('回到通話');
-  expect(document.activeElement?.getAttribute('aria-label')).toBe('开启镜头');
+  expect(document.activeElement?.getAttribute('aria-label')).toBe('開啟鏡頭');
   expect(getUserMedia).toHaveBeenCalledOnce();
-  await click('开启镜头');
+  await click('開啟鏡頭');
   expect(getUserMedia.mock.calls[1][0]).toEqual({ audio: false, video: {
     deviceId: { exact: 'vts' }, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 },
   } });
   expect(host.querySelector('video')!.srcObject).toBe(stream);
-  await click('同行設定'); await click('鏡頭與形象'); expect(host.querySelector('[data-choice-label="攝像頭來源"]')?.textContent).toContain('VTubeStudioCam');
+  await click('同行設定'); await click('鏡頭與形象'); expect(host.querySelector('[data-choice-label="鏡頭來源"]')?.textContent).toContain('VTubeStudioCam');
   expect(host.querySelector('[role=alert]')).toBeNull();
 });
 
@@ -117,9 +117,9 @@ it('keeps a disconnected explicit source selected and never falls back to the ph
   await click('同行設定'); await click('鏡頭與形象');
   media.enumerateDevices.mockResolvedValue([cameraDevices[0]]);
   await act(async () => { media.dispatchEvent(new Event('devicechange')); });
-  const select = host.querySelector('[role="radiogroup"][aria-label="攝像頭來源"]') as HTMLElement;
-  expect(select.querySelector<HTMLInputElement>('input:checked')?.value).toBe('vts'); expect(select.textContent).toContain('所选设备暂不可见'); await click('回到通話');
-  await click('开启镜头');
+  const select = host.querySelector('[role="radiogroup"][aria-label="鏡頭來源"]') as HTMLElement;
+  expect(select.querySelector<HTMLInputElement>('input:checked')?.value).toBe('vts'); expect(select.textContent).toContain('找不到選取的裝置'); await click('回到通話');
+  await click('開啟鏡頭');
   expect(media.getUserMedia).toHaveBeenCalledOnce();
   expect(media.getUserMedia.mock.calls[0][0].video.deviceId).toEqual({ exact: 'vts' });
   expect(host.textContent).toContain('没有找到所选摄像头');
@@ -135,7 +135,7 @@ it('releases a late old camera after changing source without replacing the new v
   vi.stubGlobal('navigator', { mediaDevices: { getUserMedia, enumerateDevices: vi.fn(async () => cameraDevices) } });
   vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue();
   await act(async () => root.render(React.createElement(CompanionSurface, props)));
-  await chooseCamera('physical'); await click('开启镜头');
+  await chooseCamera('physical'); await click('開啟鏡頭');
   await chooseCamera('vts');
   await act(async () => old.resolve({ getTracks: () => [oldTrack], getVideoTracks: () => [oldTrack] }));
   expect(oldTrack.stop).toHaveBeenCalledOnce(); expect(nextTrack.stop).not.toHaveBeenCalled();
@@ -248,10 +248,10 @@ it('keeps one opted-in call through the Sully desktop and a hidden tab, then rel
         close: () => select(false), api, requestFactory: () => ({ prepare: async () => ({}), full }) }) });
   };
   await act(async () => root.render(React.createElement(Harness)));
-  await click('同行設定'); await click('亮屏與暫離');
+  await click('同行設定'); await click('螢幕與暫離');
   const option = host.querySelector<HTMLInputElement>('[aria-label="暫離時繼續同行"]')!;
   expect(option.checked).toBe(true);
-  await click('回到通話'); await click('开启镜头'); await click('麥克風');
+  await click('回到通話'); await click('開啟鏡頭'); await click('麥克風');
   const callbacks = vi.mocked(startDoubaoListening).mock.calls.at(-1)![1];
   await act(async () => callbacks.final('看看这家店')); await click('傳送');
   await click('麥克風');
@@ -282,11 +282,11 @@ it('restores a camera requested for this outing after a foreground-only pause, a
   const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(false);
   const visibility = (value: boolean) => act(async () => { hidden.mockReturnValue(value); document.dispatchEvent(new Event('visibilitychange')); });
   await act(async () => root.render(React.createElement(CompanionSurface, { ...props, api: { companionContinueAway: false } })));
-  await click('开启镜头'); await visibility(true);
+  await click('開啟鏡頭'); await visibility(true);
   expect(tracks[0].stop).toHaveBeenCalledOnce();
   await visibility(false);
   expect(getUserMedia).toHaveBeenCalledTimes(2);
-  await click('关闭镜头'); await visibility(true); await visibility(false);
+  await click('關閉鏡頭'); await visibility(true); await visibility(false);
   expect(getUserMedia).toHaveBeenCalledTimes(2);
   await click('結束同行'); await click('同行伙伴');
   expect(host.querySelector('video')!.srcObject).toBeFalsy();
@@ -299,12 +299,12 @@ it('saves both outing preferences across remounts without rewriting them on hang
   vi.stubGlobal('navigator', { wakeLock: { request: vi.fn(async () => Object.assign(new EventTarget(), { release: async () => {} })) } });
   const render = (key: number) => act(async () => root.render(React.createElement(CompanionSurface, { ...props, key, api: saved, saveServiceConfig })));
   await render(1);
-  await click('同行設定'); await click('亮屏與暫離'); await click('保持亮屏'); await click('暫離時繼續同行');
+  await click('同行設定'); await click('螢幕與暫離'); await click('保持螢幕開啟'); await click('暫離時繼續同行');
   await click('回到通話'); await click('結束同行');
   expect(saveServiceConfig.mock.calls).toEqual([[{ companionKeepAwake: false }], [{ companionContinueAway: false }]]);
   await render(2);
-  await click('同行設定'); await click('亮屏與暫離');
-  expect(host.querySelector<HTMLInputElement>('[aria-label="保持亮屏"]')!.checked).toBe(false);
+  await click('同行設定'); await click('螢幕與暫離');
+  expect(host.querySelector<HTMLInputElement>('[aria-label="保持螢幕開啟"]')!.checked).toBe(false);
   expect(host.querySelector<HTMLInputElement>('[aria-label="暫離時繼續同行"]')!.checked).toBe(false);
 });
 
@@ -316,8 +316,8 @@ it('releases the screen lock on hide, reacquires on return and releases a late g
   vi.stubGlobal('navigator', { wakeLock: { request } });
   const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(false);
   await act(async () => root.render(React.createElement(CompanionSurface, props)));
-  await click('同行設定'); await click('亮屏與暫離');
-  const option = host.querySelector<HTMLInputElement>('[aria-label="保持亮屏"]')!;
+  await click('同行設定'); await click('螢幕與暫離');
+  const option = host.querySelector<HTMLInputElement>('[aria-label="保持螢幕開啟"]')!;
   expect(option.checked).toBe(true);
   expect(host.textContent).toContain('屏幕正保持常亮'); expect(request).toHaveBeenCalledWith('screen');
   await act(async () => { hidden.mockReturnValue(true); document.dispatchEvent(new Event('visibilitychange')); });
@@ -411,7 +411,7 @@ it('stops a camera stream whose permission resolves after the user has cancelled
   const track = { stop: vi.fn() };
   Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: { getUserMedia: vi.fn(() => permission.promise) } });
   await act(async () => root.render(React.createElement(CompanionSurface, { ...props, api: { companionVideoApi: { baseUrl: 'https://video.test', apiKey: 'test', model: 'video' } } })));
-  await click('开启镜头'); await click('取消开启');
+  await click('開啟鏡頭'); await click('取消開啟');
   await act(async () => permission.resolve({ getTracks: () => [track] } as any));
   expect(track.stop).toHaveBeenCalledOnce();
   expect(host.querySelector('.companion-stage')?.getAttribute('data-camera')).toBe('off');
@@ -432,7 +432,7 @@ it('uses the stored domestic key for real camera observations and switches an ex
   const switched = { ...ark, preferSharedMiniMax: true };
   // Starting with no saved video API is the other normal entry into the same camera loop.
   await render({ minimaxApiKey: 'shared-key' });
-  await click('开启镜头');
+  await click('開啟鏡頭');
   const first = currentLoop();
   await act(async () => { await first.observe(clip); });
   expect(observe).toHaveBeenLastCalledWith(clip, { ...DEFAULT_COMPANION_VIDEO, apiKey: 'shared-key' }, 'c', '同行伙伴', first.signal, expect.anything(), expect.any(Function));
@@ -444,7 +444,7 @@ it('uses the stored domestic key for real camera observations and switches an ex
   expect(observe).toHaveBeenLastCalledWith(clip, { ...DEFAULT_COMPANION_VIDEO, apiKey: 'rotated-key' }, 'c', '同行伙伴', next.signal, expect.anything(), expect.any(Function));
   await render({ minimaxRegion: 'overseas', minimaxApiKey: 'overseas-key', companionVideoApi: switched });
   expect(next.signal.aborted).toBe(true);
-  expect(host.textContent).toContain('僅實時預覽');
+  expect(host.textContent).toContain('只有即時預覽');
 });
 
 it('keeps the same live preview through recording, analysis failure and retry; closing alone releases camera', async () => {
@@ -461,7 +461,7 @@ it('keeps the same live preview through recording, analysis failure and retry; c
   const characterLayer = scene.querySelector<HTMLElement>('.companion-foreground')!;
   const placement = characterLayer.style.transform;
   expect(scene.querySelector('.companion-call-background')).toBeTruthy();
-  await click('开启镜头');
+  await click('開啟鏡頭');
   Object.defineProperties(video, { videoWidth: { configurable: true, value: 1280 }, videoHeight: { configurable: true, value: 720 } });
   await act(async () => video.dispatchEvent(new Event('resize')));
   expect(scene.querySelector('.companion-foreground')).toBe(characterLayer);
@@ -489,7 +489,7 @@ it('keeps the same live preview through recording, analysis failure and retry; c
   expect(vi.mocked(startCompanionVideoLoop).mock.calls.length).toBe(before + 1);
   expect(navigator.mediaDevices.getUserMedia).toHaveBeenCalledOnce();
   expect(video.srcObject).toBe(stream);
-  await click('关闭镜头'); expect(track.stop).toHaveBeenCalledOnce(); expect(video.srcObject).toBeNull();
+  await click('關閉鏡頭'); expect(track.stop).toHaveBeenCalledOnce(); expect(video.srcObject).toBeNull();
   expect(scene.querySelector('.companion-foreground img')).toBeTruthy();
   expect(scene.querySelector('.companion-call-background')).toBeTruthy();
   await click('關閉角色鏡頭');
@@ -532,13 +532,13 @@ it('opens preview even without video API or with an unsupported recorder', async
   vi.stubGlobal('navigator', { mediaDevices: { getUserMedia: vi.fn(async () => stream) } });
   vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue();
   await act(async () => root.render(React.createElement(CompanionSurface, props)));
-  await click('开启镜头'); expect(host.textContent).toContain('僅實時預覽'); expect(host.querySelector('video')!.srcObject).toBe(stream);
-  await click('关闭镜头');
+  await click('開啟鏡頭'); expect(host.textContent).toContain('只有即時預覽'); expect(host.querySelector('video')!.srcObject).toBe(stream);
+  await click('關閉鏡頭');
   vi.mocked(createCompanionClipRecorder).mockImplementationOnce(() => { throw new Error('不支持 MP4'); });
   await act(async () => root.render(React.createElement(CompanionSurface, { ...props,
     api: { companionVideoApi: { baseUrl: 'https://video.test', apiKey: 'test', model: 'video' } },
   })));
-  await click('开启镜头'); await click('同行設定'); await click('本輪除錯'); expect(host.textContent).toContain('不支持 MP4');
+  await click('開啟鏡頭'); await click('同行設定'); await click('本輪除錯'); expect(host.textContent).toContain('不支持 MP4');
   expect(host.querySelector('video')!.classList.contains('is-on')).toBe(true);
   expect(track.stop).toHaveBeenCalledOnce();
 });
@@ -622,7 +622,7 @@ it('counts only fixed role-camera actions and keeps both lenses independent whil
   await click('回到通話');
   expect(host.querySelector('[aria-label="開啟角色鏡頭"]')).toBeTruthy();
   await click('開啟角色鏡頭');
-  expect(host.querySelector('[aria-label="开启镜头"]')).toBeTruthy();
+  expect(host.querySelector('[aria-label="開啟鏡頭"]')).toBeTruthy();
   expect(vi.mocked(trackEvent).mock.calls).toEqual([
     ['开关角色镜头', { 状态: '关' }], ['切换角色镜头形象', { 形象: 'Chibi' }], ['切换同行画面布局', { 布局: '左右分屏' }],
     ['开关同行沉浸式表演', { 状态: '开' }], ['开关同行主动开口', { 状态: '开' }],
@@ -677,15 +677,15 @@ it('keeps the tools overview short and returns from each task to its own entry',
   vi.stubGlobal('navigator', { mediaDevices: { getUserMedia, enumerateDevices } });
   await act(async () => root.render(React.createElement(CompanionSurface, props)));
   await click('同行設定');
-  const overview = () => host.querySelector<HTMLElement>('[role=dialog][aria-label="通话工具"]')!;
+  const overview = () => host.querySelector<HTMLElement>('[role=dialog][aria-label="通話工具"]')!;
   expect([...overview().querySelectorAll('.call-choice summary')].map(select => select.getAttribute('data-choice-label')))
     .toEqual(['自動續聊', '通話翻譯']);
   expect(overview().querySelector('.companion-debug, .companion-camera-source, .companion-services')).toBeNull();
   expect(enumerateDevices).not.toHaveBeenCalled();
-  for (const [name, title] of [['鏡頭與形象', '镜头与形象'], ['連線與服務', '连接与服务'], ['本輪除錯', '本轮调试']] as const) {
+  for (const name of ['鏡頭與形象', '連線與服務', '本輪除錯']) {
     await click(name);
     const panel = host.querySelector<HTMLElement>('[role=dialog]')!;
-    expect(panel.getAttribute('aria-label')).toBe(title);
+    expect(panel.getAttribute('aria-label')).toBe(name);
     await act(async () => { panel.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); });
     expect(overview().contains(document.activeElement)).toBe(true);
     expect(document.activeElement?.textContent).toContain(name);
@@ -699,7 +699,7 @@ it('leaves a browser permission error as permission guidance and keeps dismiss s
   const getUserMedia = vi.fn().mockRejectedValue(new DOMException('denied', 'NotAllowedError'));
   vi.stubGlobal('navigator', { mediaDevices: { getUserMedia } });
   await act(async () => root.render(React.createElement(CompanionSurface, props)));
-  await click('开启镜头');
+  await click('開啟鏡頭');
   const notice = host.querySelector('[role=alert]')!;
   expect(notice.textContent).toContain('浏览器地址栏');
   expect(notice.querySelector('.companion-error-action')).toBeNull();

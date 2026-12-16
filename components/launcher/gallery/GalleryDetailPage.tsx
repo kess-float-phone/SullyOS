@@ -1,6 +1,7 @@
 /**
  * 组件库详情页：一个 App 下每种组件的每个尺寸各占一页，左右滑切换，底部「添加组件」按当前页的种类和尺寸加到桌面。
  */
+import { widgetDisplayCopy } from '../../../utils/launcherWidgetDisplayCopy';
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import { CaretLeft, CaretRight, Plus, X } from '@phosphor-icons/react';
 import type { WidgetSize } from '../../../utils/launcherWidgetKinds';
@@ -83,8 +84,8 @@ export function GalleryDetailPage({ app, pages, initialIndex, metrics, onAdd, on
         <div className="h-full flex flex-col">
             <GalleryHeader title={app.name} icon={<GalleryAppIcon app={app.app} size={28} />} onBack={onBack} onClose={onClose} />
             <div className="shrink-0 px-6 pt-3 pb-4 text-center">
-                <h3 className="text-[26px] leading-tight font-bold truncate">{current.def.name}</h3>
-                <p className="mt-1.5 text-[15px] leading-snug text-[color:var(--wg-muted)] line-clamp-2 min-h-[2.6em]">{current.def.description}</p>
+                <h3 className="text-[26px] leading-tight font-bold truncate">{widgetDisplayCopy(current.def).name}</h3>
+                <p className="mt-1.5 text-[15px] leading-snug text-[color:var(--wg-muted)] line-clamp-2 min-h-[2.6em]">{widgetDisplayCopy(current.def).description}</p>
             </div>
             <WallpaperLayer className="flex-1 min-h-0 mx-5 rounded-[28px]">
                 <div

@@ -11,7 +11,7 @@ try {
   await page.goto(new URL('/test/fixtures/companion-camera.html?view=scene', process.env.BASE_URL || 'http://127.0.0.1:5220').href);
   const button = name => page.getByRole('button', { name, exact: true });
   await button('进入同行').click();
-  const cameraSettings = async () => { await button('同行设置').click(); await button('镜头与形象').click(); };
+  const cameraSettings = async () => { await button('同行設定').click(); await button('鏡頭與形象').click(); };
   const video = page.locator('.companion-scene video');
   const portrait = page.locator('.companion-foreground img');
   await portrait.first().evaluate(el => el.decode());
@@ -26,7 +26,7 @@ try {
   const dragged = await portrait.first().boundingBox();
   assert.ok(Math.abs(dragged.x - portraitBox.x - 44) < 1 && Math.abs(dragged.y - portraitBox.y - 32) < 1, 'left drag pans the portrait');
   await mousePan(234, 382, -44, -32);
-  await button('开启镜头').click();
+  await button('開啟鏡頭').click();
   await page.waitForFunction(() => document.querySelector('.companion-scene video').videoWidth > 0);
   assert.deepEqual(await portrait.first().boundingBox(), portraitBox, 'the actual portrait keeps its screen position and size');
   await cameraSettings();
@@ -84,12 +84,12 @@ try {
   const composed = await pixels();
   assert.ok(composed.n < moved.n * .75, 'the pinch visibly scales down the rendered model');
   const reference = await canvas.boundingBox();
-  await button('关闭镜头').click();
+  await button('關閉鏡頭').click();
   const cameraOff = await pixels();
   assert.deepEqual(await canvas.boundingBox(), reference);
   assert.ok(Math.abs(cameraOff.x - composed.x) < .03 && Math.abs(cameraOff.y - composed.y) < .03
     && Math.abs(cameraOff.n / composed.n - 1) < .07, 'switching the camera preserves rendered model pixels');
-  await button('开启镜头').click();
+  await button('開啟鏡頭').click();
   for (const layout of ['rows', 'columns', 'pip', 'overlay']) {
     await cameraSettings(); await page.locator('input[name=companion-layout][value=' + layout + ']').check();
     if (layout === 'pip') await page.getByRole('group', {name:'主画面'}).getByRole('radio', {name:'我的镜头'}).check();
@@ -101,9 +101,9 @@ try {
     if (layout === 'pip') assert.ok(role.width < street.width * .4);
     const frame = await canvas.boundingBox();
     assert.equal(frame.width, reference.width); assert.equal(frame.height, reference.height);
-    await button('关闭镜头').click();
+    await button('關閉鏡頭').click();
     assert.deepEqual(await canvas.boundingBox(), frame, 'turning the camera off keeps the composition in ' + layout);
-    await button('开启镜头').click();
+    await button('開啟鏡頭').click();
   }
   const stage = page.locator('.companion-stage'), controls = page.locator('.companion-actions');
   const originalStage = await stage.boundingBox(), originalControls = await controls.boundingBox();

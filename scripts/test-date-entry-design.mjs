@@ -25,15 +25,15 @@ try {
     await page.screenshot({ path: join(output, '390-entry.png'), fullPage: true });
     await page.locator('.date-entry').screenshot({ path: join(output, 'preview.png') });
     assert.equal(await page.getByRole('radio', { name: '靠近 TA', exact: true }).getAttribute('aria-checked'), 'true');
-    await page.getByRole('radio', { name: '让 TA 靠近', exact: true }).click();
+    await page.getByRole('radio', { name: '讓 TA 靠近', exact: true }).click();
     await page.waitForTimeout(600);
     assert.equal(calls, 0, 'selecting a ticket must not generate an opening');
-    assert.equal(await page.getByRole('radio', { name: '让 TA 靠近', exact: true }).getAttribute('aria-checked'), 'true');
+    assert.equal(await page.getByRole('radio', { name: '讓 TA 靠近', exact: true }).getAttribute('aria-checked'), 'true');
     await page.screenshot({ path: join(output, '390-invite.png'), fullPage: true });
-    await page.getByRole('radio', { name: '让 TA 靠近', exact: true }).press('ArrowRight');
-    assert.equal(await page.getByRole('radio', { name: '直接见面', exact: true }).getAttribute('aria-checked'), 'true');
+    await page.getByRole('radio', { name: '讓 TA 靠近', exact: true }).press('ArrowRight');
+    assert.equal(await page.getByRole('radio', { name: '直接見面', exact: true }).getAttribute('aria-checked'), 'true');
     await page.getByRole('button', { name: '场景与微调', exact: true }).click();
-    await page.getByLabel('陪伴场景描述').fill('雨夜里的书房');
+    await page.getByLabel('陪伴場景描述').fill('雨夜里的书房');
     await page.getByRole('button', { name: '本次写作风格', exact: true }).click();
     await page.getByLabel('搜索文风').fill('日式');
     assert.equal(await page.locator('[data-style-id="playful"]').count(), 1);
@@ -41,12 +41,12 @@ try {
     await page.screenshot({ path: join(output, '390-style-picker.png'), fullPage: true });
     await page.keyboard.press('Escape');
     assert.equal(await page.getByRole('dialog', { name: '选择写作风格', exact: true }).count(), 0);
-    assert.equal(await page.getByLabel('陪伴场景描述').isVisible(), true);
+    assert.equal(await page.getByLabel('陪伴場景描述').isVisible(), true);
 
     await page.screenshot({ path: join(output, '390-settings.png'), fullPage: true });
     await page.keyboard.press('Escape');
     assert.equal(await page.getByRole('dialog').count(), 0);
-    assert.equal(await page.getByRole('radio', { name: '直接见面', exact: true }).getAttribute('aria-checked'), 'true');
+    assert.equal(await page.getByRole('radio', { name: '直接見面', exact: true }).getAttribute('aria-checked'), 'true');
     await page.getByRole('button', { name: '打开见面设置', exact: true }).click();
     const features = page.getByRole('region', { name: '见面互动设置', exact: true });
     assert.equal(await features.locator(':scope > .date-feature').count(), 3);
@@ -75,7 +75,7 @@ try {
     }
     const switches = await page.locator('.date-setting-switch').evaluateAll(elements => elements.filter(el => el.checkVisibility()).map(el => ({width: el.getBoundingClientRect().width, height: el.getBoundingClientRect().height})));
     assert.ok(switches.every(size => size.width >= 44 && size.height >= 44));
-    assert.equal(await page.getByLabel('陪伴场景描述').isVisible(), true, 'common settings start expanded');
+    assert.equal(await page.getByLabel('陪伴場景描述').isVisible(), true, 'common settings start expanded');
     assert.equal(await page.getByLabel('陪伴互动基调').isVisible(), true);
     assert.equal(await page.getByRole('button', { name: '保存当前布置', exact: true }).count(), 0);
     assert.equal(await page.getByLabel('本次写作风格').count(), 1);
@@ -111,7 +111,7 @@ try {
     const saved = await page.evaluate(async () => (await import('/utils/db.ts')).DB.getCharacter('fixture-date-companion'));
     assert.deepEqual(saved.spriteConfig, { scale: 1.1, x: 20, y: 15 });
     await page.getByRole('button', { name: '返回', exact: true }).click();
-    assert.equal(await page.getByRole('radio', { name: '直接见面', exact: true }).getAttribute('aria-checked'), 'true');
+    assert.equal(await page.getByRole('radio', { name: '直接見面', exact: true }).getAttribute('aria-checked'), 'true');
     for (const [width, height] of [[320, 640], [430, 932], [1100, 900]]) {
         await page.setViewportSize({ width, height });
         await page.waitForTimeout(120);
@@ -126,7 +126,7 @@ try {
     await page.getByRole('radio', { name: '靠近 TA', exact: true }).click();
     assert.equal(await page.locator('.date-ticket.is-selected .date-ticket__icon').evaluate(el => getComputedStyle(el).animationName), 'none');
     assert.equal(calls, 0);
-    await page.getByRole('radio', { name: '直接见面', exact: true }).click();
+    await page.getByRole('radio', { name: '直接見面', exact: true }).click();
     await page.getByRole('button', { name: '确认进入见面' }).click();
     await page.getByRole('button', { name: '打开见面菜单', exact: true }).waitFor();
     assert.equal(calls, 0, 'direct entry does not request an opening');

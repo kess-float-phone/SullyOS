@@ -92,6 +92,7 @@ describe('搜索', () => {
     const apps = galleryApps(BUILTIN_WIDGET_KINDS, 'portrait', NAMES);
     it('按组件名、App 名、说明匹配，返回整行 App', () => {
         expect(searchGalleryApps(apps, '最近消息').map(a => a.app)).toEqual(['chat']);
+        expect(searchGalleryApps(apps, '最近訊息').map(a => a.app)).toEqual(['chat']);
         expect(searchGalleryApps(apps, 'message').map(a => a.app)).toEqual(['chat']);
         expect(searchGalleryApps(apps, '日预算').map(a => a.app)).toEqual(['bank']);
         expect(searchGalleryApps(apps, 'ＭＥＳＳＡＧＥ').map(a => a.app)).toEqual(['chat']);
@@ -201,8 +202,8 @@ describe('组件库面板', () => {
 
     it('点推荐的预览，详情页停在那个组件；返回回到主页', async () => {
         const el = await mount(vi.fn(), vi.fn());
-        await act(async () => { button(el, '存錢罐：今日预算').click(); });
-        expect(el.querySelector('h3')?.textContent).toBe('今日预算');
+        await act(async () => { button(el, '存錢罐：今日預算').click(); });
+        expect(el.querySelector('h3')?.textContent).toBe('今日預算');
         await act(async () => { button(el, '返回').click(); });
         expect(el.querySelector('h3')).toBeNull();
     });

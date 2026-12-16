@@ -9,16 +9,16 @@ vi.mock('../components/share/BeautyPresetPreview',()=>({default:()=>null}));
 it('requires source choice for legacy CSS and separates album from file input',async()=>{
  const host=document.createElement('div');const root=createRoot(host);const onCss=vi.fn(async()=>{});const click=async(label:string)=>act(async()=>{Array.from(host.querySelectorAll('button')).find(b=>b.textContent===label)!.click();});
  try{await act(async()=>root.render(React.createElement(BeautyImportHub,{codePanel:React.createElement('p',null,'领取'),busy:false,onFile:()=>{},onCss})));
- await click('文件 / 图片');expect(host.querySelector('input[aria-label="裝扮檔案"]')?.getAttribute('accept')).toBe('*/*');expect(host.querySelector('input[aria-label="裝扮相簿圖片"]')?.getAttribute('accept')).toBe('image/*');
- await click('直接 CSS');await act(async()=>Simulate.change(host.querySelector('textarea')!,{target:{value:'.sully-chat-root {color:red}'}} as any));await click('儲存到裝扮庫');expect(onCss).not.toHaveBeenCalled();expect(host.textContent).toContain('请选择这份 CSS 是自制还是外部导入');
- await act(async()=>Simulate.change(host.querySelectorAll('input[type=radio]')[1],{target:{checked:true}} as any));await click('儲存到裝扮庫');expect(onCss).toHaveBeenCalledWith(expect.objectContaining({name:'导入的白框'}),expect.objectContaining({kind:'imported'}));
+ await click('檔案 / 圖片');expect(host.querySelector('input[aria-label="裝扮檔案"]')?.getAttribute('accept')).toBe('*/*');expect(host.querySelector('input[aria-label="裝扮相簿圖片"]')?.getAttribute('accept')).toBe('image/*');
+ await click('貼上 CSS');await act(async()=>Simulate.change(host.querySelector('textarea')!,{target:{value:'.sully-chat-root {color:red}'}} as any));await click('儲存到裝扮收藏');expect(onCss).not.toHaveBeenCalled();expect(host.textContent).toContain('請選擇這份 CSS 是自己製作，還是從其他地方取得。');
+ await act(async()=>Simulate.change(host.querySelectorAll('input[type=radio]')[1],{target:{checked:true}} as any));await click('儲存到裝扮收藏');expect(onCss).toHaveBeenCalledWith(expect.objectContaining({name:'导入的白框'}),expect.objectContaining({kind:'imported'}));
  }finally{await act(async()=>root.unmount());}
 });
 
 it('requires source confirmation for old batches and submits all presets together',async()=>{
  const host=document.createElement('div');const root=createRoot(host);const batch=vi.fn(async()=>{});const single=vi.fn(async()=>{});
  const text=JSON.stringify([{name:'甲',code:'.sully-chat-root {color:red}'},{name:'乙',code:'.sully-chat-root {color:blue}'}]);
- const click=()=>act(async()=>Array.from(host.querySelectorAll('button')).find(b=>b.textContent==='儲存到裝扮庫')!.click());
+ const click=()=>act(async()=>Array.from(host.querySelectorAll('button')).find(b=>b.textContent==='儲存到裝扮收藏')!.click());
  try{await act(async()=>root.render(React.createElement(BeautyImportHub,{codePanel:null,busy:false,onFile:()=>{},onCss:single,onCssBatch:batch,initialCss:{text,name:'合集'}})));
  await click();expect(batch).not.toHaveBeenCalled();await act(async()=>Simulate.change(host.querySelectorAll('input[type=radio]')[1],{target:{checked:true}} as any));await click();
  expect(single).not.toHaveBeenCalled();expect(batch).toHaveBeenCalledWith([expect.objectContaining({preset:expect.objectContaining({name:'甲'}),origin:expect.objectContaining({kind:'imported'})}),expect.objectContaining({preset:expect.objectContaining({name:'乙'})})]);

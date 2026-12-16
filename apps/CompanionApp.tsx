@@ -54,6 +54,7 @@ import { runCallMemoryPalacePostFlow } from '../utils/memoryPalace/callPostFlow'
 
 const AvatarSettings = React.lazy(() => import('../components/companion/CompanionAvatarSettings'));
 const layouts = { overlay: '同屏叠放', rows: '上下分屏', columns: '左右分屏', pip: '大小窗' } as const;
+const layoutLabels = { overlay: '畫面重疊', rows: '上下分割', columns: '左右分割', pip: '子母畫面' } satisfies Record<keyof typeof layouts, string>;
 
 type Requests = ReturnType<typeof createCompanionRequests>;
 type RequestFactory = (context: Parameters<typeof createCompanionRequests>[0]) => Omit<Requests, 'saveLine'> & Partial<Pick<Requests, 'saveLine'>>;
@@ -552,7 +553,7 @@ function CompanionCall({ archive, char, returnToPartners, user, api: storedApi, 
     document.addEventListener('visibilitychange', sync);
     return () => { current.setIdleConversation(0); document.removeEventListener('visibilitychange', sync); };
   }, [idleSeconds, charId, overlay, foreground, input]);
-  const cameraAction = cameraPending ? '取消开启' : camera ? '关闭镜头' : '开启镜头';
+  const cameraAction = cameraPending ? '取消開啟' : camera ? '關閉鏡頭' : '開啟鏡頭';
   const retryVideo = () => { resumePreview(); setAnalysisProblem(''); setAnalysisPaused(false); };
 
   return <section className="companion-app" aria-label="同行" ref={callViewport}>
@@ -566,7 +567,7 @@ function CompanionCall({ archive, char, returnToPartners, user, api: storedApi, 
       <div className="companion-stage" data-layout={roleCamera.view === 'off' ? 'overlay' : layout} data-camera-main={cameraMain} data-camera={camera ? 'on' : 'off'} data-vision={analysisPaused ? 'paused' : observing ? 'analyzing' : 'idle'}>
         <div className="companion-scene">
           {idleBackground && !camera && roleCamera.enabled && <img className="companion-call-background" src={idleBackground} alt=""/>}
-          <video ref={videoRef} muted playsInline autoPlay aria-label="鏡頭實時畫面" className={camera || cameraPending ? 'is-on' : ''}/>
+          <video ref={videoRef} muted playsInline autoPlay aria-label="鏡頭即時畫面" className={camera || cameraPending ? 'is-on' : ''}/>
           <div className="companion-role-pane">{foreground && roleCamera.view !== 'off' && !avatarSettings && <RolePlacementLayer key={char.id} control={placement}
             sceneModel={roleCamera.view === 'model' && char.videoAvatar?.format === 'live2d'}
             className="companion-foreground" view={roleCamera.view} label="角色畫面">
@@ -583,7 +584,7 @@ function CompanionCall({ archive, char, returnToPartners, user, api: storedApi, 
           <button type="button" aria-pressed={roleCamera.enabled} aria-label={roleCamera.enabled ? '關閉角色鏡頭' : '開啟角色鏡頭'} onClick={roleCamera.toggle}>
             {roleCamera.enabled ? <Camera size={17}/> : <CameraSlash size={17}/>}<span>角色鏡頭</span></button>
         </div>
-        {camera && (observing || !companionVideoReady(videoApi)) && <span className="companion-scene-status">{observing ? '正在看' : '僅實時預覽'}</span>}
+        {camera && (observing || !companionVideoReady(videoApi)) && <span className="companion-scene-status">{observing ? '正在看' : '只有即時預覽'}</span>}
         {camera && analysisPaused && <button type="button" className="companion-retry" onClick={retryVideo} aria-label="重試影片理解">鏡頭已開 · 影片理解已暫停　<strong>重試</strong></button>}
       </div>
       {latest && <CompanionSubtitles key={latest.id} line={latest} clock={subtitleClock} visible={foreground && !overlay}
@@ -593,7 +594,7 @@ function CompanionCall({ archive, char, returnToPartners, user, api: storedApi, 
       <footer className="companion-controls">
         {error && <div className="companion-error" role="alert">
           <span>{typeof error === 'string' ? error : error.setting === 'camera' ? <>
-            {error.message}{cameraSettingLink('摄像头来源')}選擇裝置。
+            {error.message}{cameraSettingLink('鏡頭來源')}選擇裝置。
             {error.suggestVts && <>用 VTS 時，先開啟虛擬輸出，再選{cameraSettingLink('VTubeStudioCam')}。</>}
           </> : <>{error.message} <button type="button" className="companion-error-action" onClick={() => error.setting === 'stt' ? openSettings('stt', speechProvider) : openService('dialogue')}>{error.setting === 'stt' ? '語音識別設定' : '對話模型設定'}</button></>}</span>
           <button type="button" className="companion-error-close" aria-label="關閉提示" onClick={() => setError('')}>×</button>
@@ -621,7 +622,7 @@ function CompanionCall({ archive, char, returnToPartners, user, api: storedApi, 
       <button type="button" className="companion-primary" onClick={dismissIntro}>進入同行</button>
     </CompanionDialog>}
     {foreground && settings && !service && !avatarSettings && !historyOpen && <CompanionDialog toolPage={settings}
-      title={{ home: '通话工具', camera: '镜头与形象', services: '连接与服务', outing: '亮屏与暂离', quick: '即时接话', debug: '本轮调试' }[settings]}
+      title={{ home: '通話工具', camera: '鏡頭與形象', services: '連線與服務', outing: '螢幕與暫離', quick: '即時接話', debug: '本輪除錯' }[settings]}
       close={settings === 'home' || cameraHintTrigger.current ? closeTools : () => setSettings('home')} dismissTools={closeTools}
       focusTarget={settings === 'camera' && cameraHintTrigger.current ? cameraSelect : undefined}>
       {settings === 'home' && <>
@@ -667,13 +668,13 @@ function CompanionCall({ archive, char, returnToPartners, user, api: storedApi, 
         </section>
           <nav className="companion-tool-list companion-menu-index" aria-label="裝置與服務">
             <button type="button" aria-label="鏡頭與形象" data-tool="camera" className="companion-tool-row" onClick={() => setSettings('camera')}>
-              <VideoCamera size={22} aria-hidden="true"/><span className="companion-tool-copy"><strong>鏡頭與形象</strong></span><small>{layouts[layout]}</small><CaretRight size={17} aria-hidden="true"/>
+              <VideoCamera size={22} aria-hidden="true"/><span className="companion-tool-copy"><strong>鏡頭與形象</strong></span><small>{layoutLabels[layout]}</small><CaretRight size={17} aria-hidden="true"/>
             </button>
             <button type="button" aria-label="連線與服務" data-tool="services" className="companion-tool-row" onClick={() => setSettings('services')}>
               <PlugsConnected size={22} aria-hidden="true"/><span className="companion-tool-copy"><strong>連線與服務</strong></span><small>影片與語音</small><CaretRight size={17} aria-hidden="true"/>
             </button>
-            <button type="button" aria-label="亮屏與暫離" data-tool="outing" className="companion-tool-row" onClick={() => setSettings('outing')}>
-              <SunHorizon size={22} aria-hidden="true"/><span className="companion-tool-copy"><strong>亮屏與暫離</strong></span><CaretRight size={17} aria-hidden="true"/>
+            <button type="button" aria-label="螢幕與暫離" data-tool="outing" className="companion-tool-row" onClick={() => setSettings('outing')}>
+              <SunHorizon size={22} aria-hidden="true"/><span className="companion-tool-copy"><strong>螢幕與暫離</strong></span><CaretRight size={17} aria-hidden="true"/>
             </button>
           </nav>
         <button type="button" data-tool="debug" className="companion-tool-advanced" onClick={() => setSettings('debug')}>
@@ -681,8 +682,8 @@ function CompanionCall({ archive, char, returnToPartners, user, api: storedApi, 
         </button>
       </>}
       {settings === 'outing' && <section className="companion-tool-group"><p className="companion-preference-note">下次進入同行時沿用。</p><div className="companion-tool-list">
-        <label className="companion-tool-row"><span className="companion-tool-copy"><strong>保持亮屏</strong><small id="companion-wake-hint" role="status">{wake.hint}</small></span>
-          <input className="companion-switch" type="checkbox" aria-label="保持亮屏" aria-describedby="companion-wake-hint" disabled={!wake.supported} checked={keepAwake} onChange={event => {
+        <label className="companion-tool-row"><span className="companion-tool-copy"><strong>保持螢幕開啟</strong><small id="companion-wake-hint" role="status">{wake.hint}</small></span>
+          <input className="companion-switch" type="checkbox" aria-label="保持螢幕開啟" aria-describedby="companion-wake-hint" disabled={!wake.supported} checked={keepAwake} onChange={event => {
             savePreference({ companionKeepAwake: event.target.checked }); trackEvent('开关同行保持亮屏', { 状态: event.target.checked ? '开' : '关' });
           }}/>
         </label>
@@ -693,14 +694,14 @@ function CompanionCall({ archive, char, returnToPartners, user, api: storedApi, 
         </label>
       </div></section>}
       {settings === 'camera' && <>
-        <section><h3>雙鏡頭佈局</h3>
-          <div className="companion-layout-picker" role="radiogroup" aria-label="畫面佈局">
+        <section><h3>雙鏡頭配置</h3>
+          <div className="companion-layout-picker" role="radiogroup" aria-label="畫面配置">
             {(Object.keys(layouts) as (keyof typeof layouts)[]).map(value =>
               <label key={value}>
                 <input type="radio" name="companion-layout" value={value} checked={layout === value}
                   onChange={() => { setLayout(value); trackEvent('切换同行画面布局', { 布局: layouts[value] }); }}/>
                 <span aria-hidden="true" className="companion-layout-diagram" data-layout={value}><User size={12} weight="fill"/></span>
-                <span>{layouts[value]}</span>
+                <span>{layoutLabels[value]}</span>
               </label>)}
           </div>
           {layout === 'pip' && <fieldset className="companion-main-picker"><legend>主畫面</legend>
@@ -715,7 +716,7 @@ function CompanionCall({ archive, char, returnToPartners, user, api: storedApi, 
             }}/>
           </label>
           <ResetRolePlacement control={placement}/>
-          <p className="companion-preference-note">滑鼠左鍵拖動角色。觸屏用雙指移動、縮放或旋轉。</p>
+          <p className="companion-preference-note">用滑鼠左鍵拖曳角色。觸控螢幕可用雙指移動、縮放或旋轉。</p>
           {editAvatar && <button className="companion-link" onClick={() => { stopConversation(); setAvatarSettings(true); }}>管理角色形象</button>}
         </section>
         <section><h3>我的畫面</h3><CompanionCameraSource selectRef={cameraSelect} selected={cameraDeviceId} active={camera} change={deviceId => {

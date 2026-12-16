@@ -8,6 +8,7 @@ import { HIDDEN_APP_NAMES, INSTALLED_APPS } from '../../constants';
 import { useOS } from '../../context/OSContext';
 import { useLocalBackHandler } from '../../hooks/useLocalBackHandler';
 import { launcherDisplayName } from '../../utils/launcherDisplayNames';
+import { widgetDisplayCopy } from '../../utils/launcherWidgetDisplayCopy';
 import { useModalOpenMarker } from '../../utils/modalOpenMarker';
 import { WIDGET_CUSTOM_APP, WIDGET_SYSTEM_APP, type LauncherOrientation, type LauncherWidgetKind, type WidgetSize } from '../../utils/launcherWidgetKinds';
 import {
@@ -106,9 +107,9 @@ function RecommendedTile({ page, appName, tileWidth, metrics, onOpen }: {
             </WallpaperLayer>
             <div className="mt-2 text-center text-[12px] leading-[15px]">
                 <div className="font-semibold truncate">{appName}</div>
-                <div className="text-[color:var(--wg-muted)] truncate">{page.def.name}</div>
+                <div className="text-[color:var(--wg-muted)] truncate">{widgetDisplayCopy(page.def).name}</div>
             </div>
-            <button type="button" aria-label={`${appName}：${page.def.name}`} onClick={onOpen} className="absolute inset-0 rounded-[1.75rem]" />
+            <button type="button" aria-label={`${appName}：${widgetDisplayCopy(page.def).name}`} onClick={onOpen} className="absolute inset-0 rounded-[1.75rem]" />
         </div>
     );
 }

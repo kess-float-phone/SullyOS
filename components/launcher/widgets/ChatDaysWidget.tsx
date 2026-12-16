@@ -25,10 +25,10 @@ const ChatDaysWidget: React.FC<LauncherWidgetProps> = ({ size, config, editing, 
 
     if (!char) {
         return (
-            <WidgetCard kind={KIND} size={size} label="还没有角色，去创建" editing={editing} onClick={() => openApp(AppID.Character)}
+            <WidgetCard kind={KIND} size={size} label="還沒有角色，先建立一個" editing={editing} onClick={() => openApp(AppID.Character)}
                 className="flex items-center justify-center gap-2 p-3 text-center">
                 <WidgetAvatar char={null} className="w-8 h-8 text-sm" />
-                <WidgetPlaceholder>还没有角色</WidgetPlaceholder>
+                <WidgetPlaceholder>還沒有角色</WidgetPlaceholder>
             </WidgetCard>
         );
     }
@@ -64,7 +64,7 @@ const ChatDaysWidget: React.FC<LauncherWidgetProps> = ({ size, config, editing, 
             <span className="sully-widget-label block mt-2 text-[11px] font-semibold opacity-65">相識</span>
             {never ? <WidgetPlaceholder className="mt-1">還沒有聊過，點一下打個招呼</WidgetPlaceholder> : dayValue('text-[38px]')}
             <span className="flex-1" />
-            {!never && ([['聊了', stats ? `${stats.count} 条` : ''], ['开始于', since]] as const).map(([name, value]) => (
+            {!never && ([['聊了', stats ? `${stats.count} 則` : ''], ['開始於', since]] as const).map(([name, value]) => (
                 <span key={name} className="sully-widget-row flex items-baseline gap-2 min-w-0 py-1 border-t" style={{ borderColor: 'color-mix(in srgb, currentColor 14%, transparent)' }}>
                     <span className="sully-widget-label shrink-0 text-[10.5px] font-semibold opacity-65">{name}</span>
                     <span className="sully-widget-value flex-1 min-w-0 truncate text-right text-[12px] font-semibold tabular-nums">{value}</span>

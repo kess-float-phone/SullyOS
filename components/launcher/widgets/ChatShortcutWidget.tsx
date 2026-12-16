@@ -30,7 +30,7 @@ const ChatShortcutWidget: React.FC<LauncherWidgetProps> = ({ size, config, editi
     const last = useLastChatMessage(wide ? char?.id : undefined, staticPreview);
 
     // 有角色时卡片上的名字和角标就是读屏名字；未读数不进属性（见 WidgetCard 的 label）
-    const label = char ? undefined : '还没有角色，去创建';
+    const label = char ? undefined : '還沒有角色，先建立一個';
     const onClick = () => { if (char) openChat(char.id); else openApp(AppID.Character); };
 
     if (!wide) {
@@ -47,7 +47,7 @@ const ChatShortcutWidget: React.FC<LauncherWidgetProps> = ({ size, config, editi
 
     const summary = unread > 0
         ? `${unread} 則未讀`
-        : last ? last.text : last === null ? '还没有聊过，打个招呼吧' : '';
+        : last ? last.text : last === null ? '還沒聊過，打個招呼吧' : '';
     return (
         <WidgetCard kind={KIND} size={size} label={label} editing={editing} onClick={onClick}
             className="flex items-center gap-3 px-3">
@@ -58,7 +58,7 @@ const ChatShortcutWidget: React.FC<LauncherWidgetProps> = ({ size, config, editi
                         <span className="sully-widget-title block text-[14px] font-bold truncate">{char.name}</span>
                         <span className={`sully-widget-text block text-[11px] leading-snug truncate ${unread > 0 ? 'font-bold' : 'opacity-75'}`}>{summary}</span>
                     </>
-                ) : <WidgetPlaceholder>还没有角色</WidgetPlaceholder>}
+                ) : <WidgetPlaceholder>還沒有角色</WidgetPlaceholder>}
             </span>
         </WidgetCard>
     );

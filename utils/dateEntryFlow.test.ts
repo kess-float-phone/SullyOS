@@ -68,7 +68,7 @@ beforeEach(() => {
     root = createRoot(container);
 });
 
-it.each(['靠近 TA', '让 TA 靠近'])('%s 生成对应开场并保存场次和开场方式', async label => {
+it.each(['靠近 TA', '讓 TA 靠近'])('%s 生成对应开场并保存场次和开场方式', async label => {
     await act(async () => root.render(React.createElement(DateApp)));
     await clickText('测试角色');
     await clickText(label);
@@ -115,8 +115,8 @@ it('切换票券不请求也不计开场，连续确认只生成一次', async (
     await act(async () => root.render(React.createElement(DateApp)));
     await clickText('测试角色');
     vi.mocked(trackEvent).mockClear();
-    await clickText('直接见面');
-    await clickText('让 TA 靠近');
+    await clickText('直接見面');
+    await clickText('讓 TA 靠近');
     expect(mocks.session).toBeNull();
     expect(mocks.fetch).not.toHaveBeenCalled();
     expect(trackEvent).not.toHaveBeenCalled();
@@ -150,10 +150,10 @@ it('有旧快照仍显示三个入口；直接见面不请求开场，退出无�
     await act(async () => root.render(React.createElement(DateApp)));
     await clickText('测试角色');
     expect(container.textContent).toContain('靠近 TA');
-    expect(container.textContent).toContain('让 TA 靠近');
-    expect(container.textContent).toContain('直接见面');
+    expect(container.textContent).toContain('讓 TA 靠近');
+    expect(container.textContent).toContain('直接見面');
     expect(container.textContent).not.toContain('继续上次');
-    await clickText('直接见面');
+    await clickText('直接見面');
     await clickText('確認進入');
     const firstId = mocks.session.encounterId;
     expect(firstId).toBeTruthy();
@@ -166,7 +166,7 @@ it('有旧快照仍显示三个入口；直接见面不请求开场，退出无�
     mocks.rows = [{ id: 1, role: 'assistant', content: '上一场', timestamp: 1,
         metadata: { source: 'date', dateEncounterId: firstId } }];
     await clickText('测试角色');
-    await clickText('直接见面');
+    await clickText('直接見面');
     await clickText('確認進入');
     expect(mocks.session.encounterId).not.toBe(firstId);
     expect(mocks.session.messages.map((message: any) => message.content)).toEqual(['上一场']);
@@ -177,7 +177,7 @@ it('有旧快照仍显示三个入口；直接见面不请求开场，退出无�
 it('对话中走开（没点结束就离开见面）→ 挂起，带上场次和画面状态', async () => {
     await act(async () => root.render(React.createElement(DateApp)));
     await clickText('测试角色');
-    await clickText('直接见面');
+    await clickText('直接見面');
     await clickText('確認進入');
     const encounterId = mocks.session.encounterId;
     await act(async () => root.unmount());
@@ -191,7 +191,7 @@ it('对话中走开（没点结束就离开见面）→ 挂起，带上场次和
 it('从聊天进来、菜单离开回聊天 → 不挂起，但同样开始离开提醒', async () => {
     mocks.autoStart = 'c';
     await act(async () => root.render(React.createElement(DateApp)));
-    await clickText('直接见面');
+    await clickText('直接見面');
     await clickText('確認進入');
     await clickText('退出见面');
     expect(mocks.openApp).toHaveBeenCalled();
@@ -231,7 +231,7 @@ it('本场预设进入实际开场请求、挂起后恢复，结束后不覆盖�
     await act(async () => document.querySelector<HTMLButtonElement>('[data-style-id="playful"]')!.click());
     const defaultsWrites = () => mocks.updateCharacter.mock.calls.filter(call => typeof call[1] === 'function' || call[1]?.dateStyleConfig);
     expect(defaultsWrites()).toHaveLength(0);
-    await clickText('让 TA 靠近');
+    await clickText('讓 TA 靠近');
     await clickText('確認進入');
     const request = JSON.parse(mocks.fetch.mock.calls[0][1].body);
     expect(JSON.stringify(request.messages)).toContain('轻快幽默');
@@ -247,7 +247,7 @@ it('本场预设进入实际开场请求、挂起后恢复，结束后不覆盖�
     expect(mocks.session.experience).toEqual(suspended.experience);
     await clickText('退出见面');
     await clickText('测试角色');
-    await clickText('直接见面');
+    await clickText('直接見面');
     await clickText('確認進入');
     expect(mocks.session.experience).toMatchObject({ style: 'cinematic', tone: 'character', sceneSeed: '' });
     expect(defaultsWrites()).toHaveLength(0);

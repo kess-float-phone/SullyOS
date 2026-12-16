@@ -58,7 +58,7 @@ export default function DateEntryScreen({ char, experience, onExperienceChange, 
         if (enteringRef.current) return;
         enteringRef.current = true; setEntering(true); setError('');
         try { await onConfirm(choice); }
-        catch { if (mounted.current) setError('进入失败，请重试'); }
+        catch { if (mounted.current) setError('進入失敗，請再試一次'); }
         finally { if (mounted.current) { enteringRef.current = false; setEntering(false); } }
     };
     const current = DATE_ENTRY_CHOICES.find(item => item.id === choice)!;
@@ -74,11 +74,11 @@ export default function DateEntryScreen({ char, experience, onExperienceChange, 
                 {/* 入口页整体是压暗的照片配浅色字，状态栏跟着换白字 */}
                 <header className="date-entry__header" data-statusbar-tone="light">
                     <button type="button" aria-label="返回" onClick={onBack} disabled={entering}><CaretLeft size={25} weight="thin" /></button>
-                    <div className="date-entry__masthead"><span aria-hidden="true" /><h1>见面</h1><span aria-hidden="true" /></div>
+                    <div className="date-entry__masthead"><span aria-hidden="true" /><h1>見面</h1><span aria-hidden="true" /></div>
                     <button type="button" aria-label="開啟見面設定" disabled={entering} onClick={() => { setPanel('settings'); trackEvent('打开见面设置面板', { from: 'entry' }); }}><GearSix size={25} weight="thin" /></button>
                 </header>
                 <div className="date-entry__identity"><div className="date-entry__name"><h2 title={char.name}>{char.name}</h2></div><DateFlourish /></div>
-                <div className="date-entry__question"><p>這次，怎樣見面？</p><DateFlourish /></div>
+                <div className="date-entry__question"><p>這次想怎麼見面？</p><DateFlourish /></div>
                 <div className="date-entry__tickets" role="radiogroup" aria-label="選擇見面方式">
                     {DATE_ENTRY_CHOICES.map((item, index) => <button key={item.id} type="button" role="radio" aria-checked={choice === item.id} aria-label={item.label}
                         tabIndex={choice === item.id ? 0 : -1} ref={el => { radios.current[index] = el; }} disabled={entering}

@@ -24,10 +24,10 @@ const RoomNoteWidget: React.FC<LauncherWidgetProps> = ({ size, config, editing, 
 
     if (!char) {
         return (
-            <WidgetCard kind={KIND} size={size} label="还没有角色，去创建" editing={editing} onClick={() => openApp(AppID.Character)}
+            <WidgetCard kind={KIND} size={size} label="還沒有角色，先建立一個" editing={editing} onClick={() => openApp(AppID.Character)}
                 className="flex flex-col items-center justify-center gap-2 p-4 text-center">
                 {!compact && <WidgetAvatar char={null} className="w-10 h-10 text-base" />}
-                <WidgetPlaceholder>还没有角色</WidgetPlaceholder>
+                <WidgetPlaceholder>還沒有角色</WidgetPlaceholder>
             </WidgetCard>
         );
     }
@@ -44,7 +44,7 @@ const RoomNoteWidget: React.FC<LauncherWidgetProps> = ({ size, config, editing, 
     if (compact) {
         return (
             <WidgetCard kind={KIND} size={size} editing={editing} onClick={open} className="flex flex-col justify-center gap-1 px-3.5">
-                <WidgetAppHeader app={AppID.Room} title={`${char.name} 的纸条`} right={typeLabel} />
+                <WidgetAppHeader app={AppID.Room} title={`${char.name} 的紙條`} right={typeLabel} />
                 <span className="block text-[11.5px] leading-snug line-clamp-2 break-words">{body}</span>
             </WidgetCard>
         );
@@ -52,7 +52,7 @@ const RoomNoteWidget: React.FC<LauncherWidgetProps> = ({ size, config, editing, 
 
     return (
         <WidgetCard kind={KIND} size={size} editing={editing} onClick={open} className="flex flex-col gap-1.5 p-3.5">
-            <WidgetAppHeader app={AppID.Room} title={`${char.name} 的纸条`} right={typeLabel} />
+            <WidgetAppHeader app={AppID.Room} title={`${char.name} 的紙條`} right={typeLabel} />
             <span className="flex-1 min-h-0 text-[12.5px] leading-relaxed line-clamp-4 break-words">{body}</span>
             {note && <span className="sully-widget-time block text-[10px] font-medium opacity-60 tabular-nums">{formatWidgetMessageTime(note.timestamp)}</span>}
         </WidgetCard>

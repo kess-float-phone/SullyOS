@@ -11,6 +11,7 @@ vi.mock('../components/share/BeautyPresetPreview',()=>({default:()=>{mocks.paint
 import BeautyCatalog from '../components/appearance/BeautyCatalog';
 import BeautyTermsEditor from '../components/share/BeautyTermsEditor';
 import { handleLocalBack } from './localBackHandlers';
+import { BEAUTY_REPORT_EMAIL } from './beautyReport';
 const metadata={name:'月光',credit:'作者',platforms:['糯米机美化群'],contact:'',allowRemix:false,allowRedistribute:false,exportVersion:'test',bugFeedback:'welcome' as const,message:'',allowPublicListing:true};
 const entries=Array.from({length:13},(_,i)=>({code:'S-'+i.toString(16).padStart(12,'0').toUpperCase(),revision:'a'.repeat(32),sha256:'b'.repeat(64),bytes:100,kind:'chat-decoration' as const,metadata:{...metadata,name:'月光 '+i},categories:['chat','whitebox'],file:'unused.json',cover:'unused.webp'}));
 let root:Root|undefined;
@@ -39,6 +40,25 @@ describe('装扮库与批量协议交互',()=>{
     expect(document.querySelector('.wardrobe-tile')?.textContent).toContain(entries[0].metadata.name);
     expect(mocks.download).not.toHaveBeenCalled();
   });
+  it('copies the unchanged report address and work code through Taiwanese labels',async()=>{
+    const writeText=vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal('navigator',{...navigator,clipboard:{writeText}});
+    try {
+      mocks.catalog.mockResolvedValue({version:1,generatedAt:1,entries:[entries[0]]});
+      await mount(React.createElement(BeautyCatalog,{onBack:vi.fn(),onReceive:vi.fn()}));
+      await click(document.querySelector<HTMLElement>('[aria-label="預覽 月光 0"]')!);
+      const report=document.querySelector('.catalog-report')!;
+      const [email,code]=report.querySelectorAll('button');
+      await click(email);
+      expect(report.querySelector('[role="status"]')?.textContent).toBe('已複製信箱');
+      await click(code);
+      expect(report.querySelector('[role="status"]')?.textContent).toBe('已複製作品代碼');
+      expect(writeText.mock.calls).toEqual([[BEAUTY_REPORT_EMAIL],[entries[0].code]]);
+      expect(mocks.request).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
   it('returns from the preview to the catalog before exiting the catalog',async()=>{
     mocks.catalog.mockResolvedValue({version:1,generatedAt:1,entries});
     const back=vi.fn();await mount(React.createElement(BeautyCatalog,{onBack:back,onReceive:vi.fn()}));
@@ -58,7 +78,7 @@ describe('装扮库与批量协议交互',()=>{
     mocks.request.mockResolvedValue(latest);mocks.download.mockResolvedValue({parts:{}});
     await click(document.querySelector<HTMLElement>('.catalog-accept [role=checkbox]')!);await click(button('領取裝扮'));
     expect(receive).not.toHaveBeenCalled();expect(document.querySelector('.catalog-accept [role=checkbox]')!.getAttribute('aria-checked')).toBe('false');
-    expect(document.body.textContent).toContain('请重新阅读并确认');
+    expect(document.body.textContent).toContain('請重新閱讀並確認');
     await click(document.querySelector<HTMLElement>('.catalog-accept [role=checkbox]')!);await click(button('領取裝扮'));
     expect(receive).toHaveBeenCalledTimes(1);expect(mocks.download).toHaveBeenCalledWith(latest,latest.kind);expect(mocks.catalog).toHaveBeenCalledTimes(1);
   });
@@ -72,7 +92,7 @@ describe('装扮库与批量协议交互',()=>{
     await act(async()=>{const select=document.querySelector('select')!;select.value='true';select.dispatchEvent(new Event('change',{bubbles:true}));});
     await click(button('提交協議修改'));
     expect(mocks.request).toHaveBeenCalledTimes(2);expect(mocks.request.mock.calls[0][1].body.terms).toEqual({allowRemix:true});
-    expect(document.body.textContent).toContain('暂时失败');await click(button('重試未成功'));
+    expect(document.body.textContent).toContain('暂时失败');await click(button('重試未成功的作品'));
     expect(mocks.request).toHaveBeenCalledTimes(3);expect(mocks.request.mock.calls[2][0]).toBe('/submissions/1/terms');expect(done).toHaveBeenCalledTimes(2);
   });
 });

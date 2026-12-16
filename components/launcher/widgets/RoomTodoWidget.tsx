@@ -31,10 +31,10 @@ const RoomTodoWidget: React.FC<LauncherWidgetProps> = ({ size, config, editing, 
 
     if (!char) {
         return (
-            <WidgetCard kind={KIND} size={size} label="还没有角色，去创建" editing={editing} onClick={() => openApp(AppID.Character)}
+            <WidgetCard kind={KIND} size={size} label="還沒有角色，先建立一個" editing={editing} onClick={() => openApp(AppID.Character)}
                 className="flex flex-col items-center justify-center gap-2 p-4 text-center">
                 <WidgetAvatar char={null} className="w-10 h-10 text-base" />
-                <WidgetPlaceholder>还没有角色</WidgetPlaceholder>
+                <WidgetPlaceholder>還沒有角色</WidgetPlaceholder>
             </WidgetCard>
         );
     }
@@ -63,7 +63,7 @@ const RoomTodoWidget: React.FC<LauncherWidgetProps> = ({ size, config, editing, 
 
     return (
         <WidgetCard kind={KIND} size={size} editing={editing} onClick={open} className="flex flex-col gap-1.5 p-3.5">
-            <WidgetAppHeader app={AppID.Room} title={`${char.name} 的待办`} right={progress} />
+            <WidgetAppHeader app={AppID.Room} title={`${char.name} 的待辦`} right={progress} />
             {list}
         </WidgetCard>
     );

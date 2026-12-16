@@ -22,11 +22,11 @@ const AnniversaryWidget: React.FC<LauncherWidgetProps> = ({ size, config, editin
 
     if (!pick) {
         const missingTarget = pick === null && !!config.anniversaryId;
-        const prompt = missingTarget ? '纪念日已删除，点此重选' : '还没有纪念日，去添加';
+        const prompt = missingTarget ? '紀念日已刪除，點一下重選' : '還沒有紀念日，先新增一個';
         return (
-            <WidgetCard {...(config.style === 'classic' ? {} : paper)} kind={KIND} size={size} label={pick === null ? prompt : '纪念日'} editing={editing} onClick={missingTarget ? onSettings : open}
+            <WidgetCard {...(config.style === 'classic' ? {} : paper)} kind={KIND} size={size} label={pick === null ? prompt : '紀念日'} editing={editing} onClick={missingTarget ? onSettings : open}
                 className={(config.style === 'classic' ? 'anniversary-classic' : 'anniversary-paper') + ' flex flex-col justify-center gap-1'}>
-                <span className="sully-widget-title block text-[11px] font-semibold opacity-65">纪念日</span>
+                <span className="sully-widget-title block text-[11px] font-semibold opacity-65">紀念日</span>
                 {pick === null && <WidgetPlaceholder>{prompt}</WidgetPlaceholder>}
             </WidgetCard>
         );
@@ -37,7 +37,7 @@ const AnniversaryWidget: React.FC<LauncherWidgetProps> = ({ size, config, editin
     const classic = !photo && config.style === 'classic';
     const surface = photo ? { bare:true, style:{color:'white'} } : classic ? {} : paper;
     const count = String(Math.abs(days)).padStart(2, '0');
-    const unit = state === 'future' ? '天后' : state === 'past' ? '天前' : '天';
+    const unit = state === 'future' ? '天後' : state === 'past' ? '天前' : '天';
     const role = anniversary.charId ? characters.find(c => c.id === anniversary.charId) : undefined;
     const showPair = config.showAvatars === '1' && !!role;
     const userAvatar = role ? (userProfile.perCharAvatars?.[role.id] || userProfile.avatar) : userProfile.avatar;

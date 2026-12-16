@@ -30,10 +30,10 @@ const CharListeningWidget: React.FC<LauncherWidgetProps> = ({ size, config, edit
 
     if (!char) {
         return (
-            <WidgetCard kind={KIND} size={size} label="还没有角色，去创建" editing={editing} onClick={() => openApp(AppID.Character)}
+            <WidgetCard kind={KIND} size={size} label="還沒有角色，先建立一個" editing={editing} onClick={() => openApp(AppID.Character)}
                 className="flex flex-col items-center justify-center gap-2 p-4 text-center">
                 {!compact && <WidgetAvatar char={null} className="w-10 h-10 text-base" />}
-                <WidgetPlaceholder>还没有角色</WidgetPlaceholder>
+                <WidgetPlaceholder>還沒有角色</WidgetPlaceholder>
             </WidgetCard>
         );
     }
@@ -52,7 +52,7 @@ const CharListeningWidget: React.FC<LauncherWidgetProps> = ({ size, config, edit
             <WidgetCard kind={KIND} size={size} editing={editing} onClick={open} className="flex items-center gap-2.5 px-3">
                 <Cover accent={accent} className="w-11 h-11" />
                 <span className="flex-1 min-w-0 flex flex-col gap-0.5">
-                    <WidgetAppHeader app={AppID.Music} title={`${char.name} 在听`} />
+                    <WidgetAppHeader app={AppID.Music} title={`${char.name} 在聽`} />
                     {song}{idle}
                 </span>
             </WidgetCard>
@@ -61,7 +61,7 @@ const CharListeningWidget: React.FC<LauncherWidgetProps> = ({ size, config, edit
 
     return (
         <WidgetCard kind={KIND} size={size} editing={editing} onClick={open} className="flex flex-col gap-2 p-3.5">
-            <WidgetAppHeader app={AppID.Music} title={`${char.name} 在听`} />
+            <WidgetAppHeader app={AppID.Music} title={`${char.name} 在聽`} />
             <span className="flex items-center gap-2.5 min-w-0">
                 <Cover accent={accent} className="w-12 h-12" />
                 {song}{idle}

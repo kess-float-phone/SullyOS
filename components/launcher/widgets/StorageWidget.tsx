@@ -22,14 +22,14 @@ const StorageWidget: React.FC<LauncherWidgetProps> = ({ size, editing, staticPre
     const view = useStorageView(staticPreview);
     const open = () => { requestSettingsFocus('usage'); openApp(AppID.Settings); };
     const compact = size.h < 2;
-    const header = <WidgetAppHeader app={AppID.Settings} title="存储空间"
+    const header = <WidgetAppHeader app={AppID.Settings} title="儲存空間"
         right={compact && view?.percentText ? <span className="sully-widget-value shrink-0 text-[12px] font-bold tabular-nums">{view.percentText}</span> : undefined} />;
 
     if (view === null) {
         return (
             <WidgetCard kind={KIND} size={size} editing={editing} onClick={open} className={`flex flex-col gap-1.5 ${compact ? 'justify-center px-3.5' : 'p-3.5'}`}>
                 {header}
-                <WidgetPlaceholder>這臺裝置讀不到</WidgetPlaceholder>
+                <WidgetPlaceholder>這部裝置讀不到儲存空間資訊</WidgetPlaceholder>
             </WidgetCard>
         );
     }
@@ -44,7 +44,7 @@ const StorageWidget: React.FC<LauncherWidgetProps> = ({ size, editing, staticPre
     );
     // iOS 包里网页内核拿不到持久化许可，这一行换成自动备份的状态（docs/auto-backup.md）
     const persistedText = isAutoBackupSupported() ? (view ? autoBackupStatusText(readAutoBackupState()) : '')
-        : view?.persisted === true ? '已获得持久化许可' : view?.persisted === false ? '没有持久化许可' : '';
+        : view?.persisted === true ? '已允許長期保留資料' : view?.persisted === false ? '尚未允許長期保留資料' : '';
 
     if (compact) {
         return (

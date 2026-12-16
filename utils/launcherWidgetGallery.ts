@@ -2,6 +2,7 @@
  * 组件库（整理模式里的「添加组件」面板）用到的纯函数：按 App 分组排序、挑推荐、搜索、算预览尺寸。
  * 界面在 components/launcher/WidgetGallery.tsx。
  */
+import { widgetDisplayCopy } from './launcherWidgetDisplayCopy';
 import {
     WIDGET_CUSTOM_APP,
     WIDGET_SYSTEM_APP,
@@ -109,7 +110,10 @@ export function searchGalleryApps(
     if (!needle) return [...apps];
     return apps.filter(app => normalize(app.name).includes(needle)
         || (displayName !== undefined && normalize(displayName(app)).includes(needle))
-        || app.widgets.some(({ def }) => normalize(def.name).includes(needle) || normalize(def.description).includes(needle)));
+        || app.widgets.some(({ def }) => {
+            const display = widgetDisplayCopy(def);
+            return [def.name, def.description, display.name, display.description].some(text => normalize(text).includes(needle));
+        }));
 }
 
 /** 桌面一格的大小和格子间距（px）。 */

@@ -1,5 +1,5 @@
 /**
- * TA 的相册：角色相册里的照片铺满卡片，每到整点换下一张（同一小时里不换）。
+ * TA 的相簿：角色相册里的照片铺满卡片，每到整点换下一张（同一小时里不换）。
  * 4×2、4×4 底部叠一层渐变，写角色对这张照片的点评。没有照片时给空状态。点击切到这个角色打开相册。
  */
 import React from 'react';
@@ -28,10 +28,10 @@ const CharGalleryWidget: React.FC<LauncherWidgetProps> = ({ size, config, editin
 
     if (!char) {
         return (
-            <WidgetCard kind={KIND} size={size} label="还没有角色，去创建" editing={editing} onClick={() => openApp(AppID.Character)}
+            <WidgetCard kind={KIND} size={size} label="還沒有角色，先建立一個" editing={editing} onClick={() => openApp(AppID.Character)}
                 className="flex flex-col items-center justify-center gap-2 p-4 text-center">
                 <WidgetAvatar char={null} className="w-10 h-10 text-base" />
-                <WidgetPlaceholder>还没有角色</WidgetPlaceholder>
+                <WidgetPlaceholder>還沒有角色</WidgetPlaceholder>
             </WidgetCard>
         );
     }
@@ -51,7 +51,7 @@ const CharGalleryWidget: React.FC<LauncherWidgetProps> = ({ size, config, editin
 
     const image = photo && isLocalImage(photo.url) ? photo.url : '';
     return (
-        <WidgetCard kind={KIND} size={size} label={`${char.name} 的相册`} editing={editing} onClick={open} className="isolate">
+        <WidgetCard kind={KIND} size={size} label={`${char.name} 的相簿`} editing={editing} onClick={open} className="isolate">
             {image
                 ? <TokenImg value={image} alt="" className="absolute inset-0 w-full h-full object-cover" loading="lazy" draggable={false} />
                 : photo && (

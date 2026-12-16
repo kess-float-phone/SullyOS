@@ -1,5 +1,5 @@
 /**
- * TA 的手机动态：查手机里翻到的最新几条记录（聊天、购物、朋友圈……）。2×2 两条；4×2 三条，抬头右边带通讯录人数。
+ * TA 的手機动态：查手机里翻到的最新几条记录（聊天、购物、朋友圈……）。2×2 两条；4×2 三条，抬头右边带通讯录人数。
  * 记录就在角色数据里，生成完角色更新了组件就跟着变。还没翻过手机时给一句占位。点击进这个角色的手机。
  */
 import React from 'react';
@@ -22,10 +22,10 @@ const PhoneSnoopWidget: React.FC<LauncherWidgetProps> = ({ size, config, editing
 
     if (!char) {
         return (
-            <WidgetCard kind={KIND} size={size} label="还没有角色，去创建" editing={editing} onClick={() => openApp(AppID.Character)}
+            <WidgetCard kind={KIND} size={size} label="還沒有角色，先建立一個" editing={editing} onClick={() => openApp(AppID.Character)}
                 className="flex flex-col items-center justify-center gap-2 p-4 text-center">
                 <WidgetAvatar char={null} className="w-10 h-10 text-base" />
-                <WidgetPlaceholder>还没有角色</WidgetPlaceholder>
+                <WidgetPlaceholder>還沒有角色</WidgetPlaceholder>
             </WidgetCard>
         );
     }
@@ -38,7 +38,7 @@ const PhoneSnoopWidget: React.FC<LauncherWidgetProps> = ({ size, config, editing
         <WidgetCard kind={KIND} size={size} editing={editing}
             onClick={() => openShortcut({ appId: AppID.CheckPhone, characterId: char.id })}
             className="flex flex-col gap-1.5 p-3.5">
-            <WidgetAppHeader app={AppID.CheckPhone} title={`${char.name} 的手机`}
+            <WidgetAppHeader app={AppID.CheckPhone} title={`${char.name} 的手機`}
                 right={wide && contacts > 0 ? <span className="sully-widget-meta shrink-0 text-[10px] font-semibold opacity-60 tabular-nums">通訊錄 {contacts} 人</span> : undefined} />
             {records.length ? (
                 <span className="flex-1 min-h-0 flex flex-col justify-center">

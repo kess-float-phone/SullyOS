@@ -47,6 +47,7 @@ import { LauncherOverlayContext, isEventFromPortal } from '../components/launche
 import { WidgetGallery } from '../components/launcher/WidgetGallery';
 import { launcherCellMetrics } from '../utils/launcherWidgetGallery';
 import { LauncherWidgetCssStyle } from '../components/launcher/WidgetCustomCss';
+import { widgetDisplayCopy } from '../utils/launcherWidgetDisplayCopy';
 import { WidgetInstanceSheet } from '../components/launcher/WidgetInstanceSheet';
 
 const CompanionHome = React.lazy(() => import('../components/os/CompanionHome'));
@@ -1245,7 +1246,7 @@ const Launcher: React.FC<{ staticPreview?: boolean }> = ({ staticPreview = false
               {layoutEditing && <WidgetGallery open={galleryOpen} kinds={widgetKinds} orientation={orientation} measureCell={measureGalleryCell} onAdd={addWidget} onClose={() => setGalleryOpen(false)} />}
               {settingsOpen && (
                   <WidgetInstanceSheet
-                      name={settingsDef.name}
+                      name={widgetDisplayCopy(settingsDef).name}
                       sizes={widgetSizesFor(settingsDef, orientation)}
                       size={itemSize(settingsItem)}
                       fields={settingsDef.fields || []}

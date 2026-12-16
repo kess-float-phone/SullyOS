@@ -51,7 +51,7 @@ export default function DateExperiencePicker({ char, value, presets = [], onChan
     return <div className={`date-writing${dark ? ' date-writing--dark' : ''}`}>
         <section className="date-writing__group">
             <label className="date-writing__heading" htmlFor={sceneId}>場景 · 在哪裡，做什麼</label>
-            <textarea id={sceneId} aria-label="陪伴场景描述" value={value.sceneSeed || ''} onChange={e => patch({ sceneSeed: e.target.value })} placeholder="例如：雨夜，在书房一起挑一部电影。" rows={3} className={`${field} resize-y`} />
+            <textarea id={sceneId} aria-label="陪伴場景描述" value={value.sceneSeed || ''} onChange={e => patch({ sceneSeed: e.target.value })} placeholder="例如：下雨的晚上，在書房一起挑部電影。" rows={3} className={`${field} resize-y`} />
             <p className="date-writing__hint">留空沿用目前場景，不替你預設行動。</p>
         </section>
         <section className="date-writing__group" aria-label="陪伴互動基調">
@@ -76,7 +76,7 @@ export default function DateExperiencePicker({ char, value, presets = [], onChan
                 <button type="button" disabled={saving} className="min-h-10 underline underline-offset-4 disabled:opacity-40" onClick={async () => {
                     if (!confirmDefault) { setConfirmDefault(true); return; }
                     setSaving(true); setError('');
-                    try { await onSaveDefault(); setConfirmDefault(false); } catch { setError('保存失败，请重试'); } finally { setSaving(false); }
+                    try { await onSaveDefault(); setConfirmDefault(false); } catch { setError('儲存失敗，請再試一次'); } finally { setSaving(false); }
                 }}>{saving ? '正在儲存…' : confirmDefault ? '確認覆蓋角色預設體驗' : '設為角色預設'}</button>
             </div>
             {error && <p role="alert" className="text-xs text-red-500">{error}</p>}
