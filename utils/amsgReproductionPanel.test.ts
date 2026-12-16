@@ -53,7 +53,7 @@ describe('复现面板默认沿用当前设置', () => {
   });
   it('自定义以当前配置为起点，编辑后不被设置更新覆盖', async () => {
     await click('更换 API');
-    await click('复制主 API 参数微调');
+    await click('複製主 API 設定再調整');
     const input = host.querySelector('[data-api-field="base-url"] input') as HTMLInputElement;
     expect(input.value).toBe(initial.baseUrl);
     await act(async () => {

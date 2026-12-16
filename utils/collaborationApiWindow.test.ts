@@ -91,7 +91,7 @@ async function send() {
 it('中度窗口打开对应模式，修改模型后自动保存、发送及重新打开都保持 Gemini', async () => {
     await chooseFocused();
     await click('[aria-label="协同设置"]');
-    await button('复制主 API 参数微调');
+    await button('複製主 API 設定再調整');
     await click('button[title="claude-model"]');
     const geminiOption = [...document.querySelectorAll<HTMLButtonElement>('button')].find(item => item.getAttribute('title') === 'gemini-model');
     expect(geminiOption).toBeDefined();

@@ -93,7 +93,7 @@ describe('VRNovelReader · 书内批注编辑与删除交互', () => {
             annNode.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
         });
 
-        const editBtn = Array.from(document.body.querySelectorAll('button')).find(b => b.textContent?.trim() === '编辑批注');
+        const editBtn = Array.from(document.body.querySelectorAll('button')).find(b => b.textContent?.trim() === '編輯批註');
         expect(editBtn).toBeTruthy();
         await act(async () => {
             editBtn!.click();
@@ -109,7 +109,7 @@ describe('VRNovelReader · 书内批注编辑与删除交互', () => {
             textarea.dispatchEvent(new Event('input', { bubbles: true }));
         });
 
-        const saveBtn = Array.from(document.body.querySelectorAll('button')).find(b => b.textContent?.trim() === '保存');
+        const saveBtn = Array.from(document.body.querySelectorAll('button')).find(b => b.textContent?.trim() === '儲存');
         await act(async () => {
             saveBtn!.click();
         });
@@ -123,7 +123,7 @@ describe('VRNovelReader · 书内批注编辑与删除交互', () => {
         await act(async () => {
             updatedNode.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
         });
-        const delBtn = Array.from(document.body.querySelectorAll('button')).find(b => b.textContent?.trim() === '删除批注');
+        const delBtn = Array.from(document.body.querySelectorAll('button')).find(b => b.textContent?.trim() === '刪除批註');
         await act(async () => {
             delBtn!.click();
         });
@@ -140,7 +140,7 @@ describe('VRNovelReader · 书内批注编辑与删除交互', () => {
         await act(async () => {
             updatedNode.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
         });
-        const delBtn2 = Array.from(document.body.querySelectorAll('button')).find(b => b.textContent?.trim() === '删除批注');
+        const delBtn2 = Array.from(document.body.querySelectorAll('button')).find(b => b.textContent?.trim() === '刪除批註');
         await act(async () => {
             delBtn2!.click();
         });

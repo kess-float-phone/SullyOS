@@ -219,6 +219,6 @@ describe('amsg2TimeAwarenessGate', () => {
     expect(charApp).toMatch(/shouldPromptDisableAmsg2OnTimeAwarenessOff\(formData\)/);
     expect(charApp).toMatch(/on(?:Click|Change)=\{handleToggleChatTimeAwareness\}/);
     expect(charApp).not.toMatch(/handleChange\('timeAwarenessEnabled',\s*formData\.timeAwarenessEnabled === false\)/);
-    expect(charApp).toContain('我知道自己在做什么，保留 2.0');
+    expect(charApp).toContain('我知道自己在做什麼，保留 2.0');
   });
 });

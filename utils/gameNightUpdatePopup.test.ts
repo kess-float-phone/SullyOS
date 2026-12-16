@@ -31,17 +31,17 @@ const renderQueue = async (onClose = vi.fn()) => {
 it('comes before older notices, pages through, and hands over to the next one after reading', async () => {
     const track = vi.spyOn(analytics, 'trackEvent').mockImplementation(() => {});
     const close = await renderQueue();
-    expect(title()).toBe('群聊小游戏来了');
+    expect(title()).toBe('群聊小遊戲來了');
     expect(host.textContent).toContain('1 / 5');
     for (const next of ['桌面可以自由摆了', '同行与生活记录', 'TA 可以管你的糯米机了', '还有这些']) {
-        act(() => button('下一页').click());
+        act(() => button('下一頁').click());
         expect(title()).toBe(next);
     }
     expect(localStorage.getItem(GAME_NIGHT_UPDATE_KEY)).toBeNull();
     act(() => button('知道了').click());
     expect(localStorage.getItem(GAME_NIGHT_UPDATE_KEY)).toBe('1');
     expect(close).not.toHaveBeenCalled();
-    expect(title()).toBe('Sully-11 答疑与表情包更新');
+    expect(title()).toBe('Sully-11 答疑與表情包更新');
     expect(track.mock.calls.slice(0, 2)).toEqual([
         ['弹出版本更新提醒', { 版本: 'changelog-2026-12-04-game-night' }],
         ['查看更新说明', { 版本: 'changelog-2026-12-04-game-night' }],

@@ -41,7 +41,7 @@ describe('iOS 安装包的调试面板入口', () => {
         expect(rowButton.textContent).toContain('打开');
         await act(async () => { rowButton.click(); });
         expect(isDevDebugAvailable()).toBe(true);
-        expect(rowButton.textContent).toContain('已打开');
+        expect(rowButton.textContent).toContain('已開啟');
         await row.unmount();
     });
 });

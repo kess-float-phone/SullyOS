@@ -94,7 +94,7 @@ describe('本地音乐统计', () => {
     await importLocalTracks([new File(['a'], `${SECRET}.mp3`, { type: 'audio/mpeg' })]);
     await mount();
 
-    await click(host.querySelector('button[title="删除"]') as HTMLButtonElement);
+    await click(host.querySelector('button[title="刪除"]') as HTMLButtonElement);
     await click(buttonByText('取消'));
     expect(trackEvent).not.toHaveBeenCalled();
 
@@ -102,7 +102,7 @@ describe('本地音乐统计', () => {
     expect(trackEvent.mock.calls).toEqual([['播放「我的」页列表里的一首歌', { source: 'imported' }]]);
     trackEvent.mockClear();
 
-    await click(host.querySelector('button[title="删除"]') as HTMLButtonElement);
+    await click(host.querySelector('button[title="刪除"]') as HTMLButtonElement);
     await click(buttonByText('删除'));
     expect(trackEvent.mock.calls).toEqual([['删除一首本地音乐']]);
     expect(await listLocalTracks()).toEqual([]);

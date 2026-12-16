@@ -111,7 +111,7 @@ it('imports files and a downloaded ZIP through the manager controls and only rep
         await act(async () => {
             input.dispatchEvent(new Event('change', { bubbles: true }));
         });
-        await wait(() => expect(button('确认导入')).toBeDefined());
+        await wait(() => expect(button('確認匯入')).toBeDefined());
         if (folderName) {
             const target = document.querySelector<HTMLSelectElement>('.st-work select')!;
             await act(async () => {
@@ -123,12 +123,12 @@ it('imports files and a downloaded ZIP through the manager controls and only rep
                 Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(name, folderName);
                 name.dispatchEvent(new Event('input', { bubbles: true }));
             });
-            await click('创建并选用');
+            await click('建立並選用');
             await wait(() => expect(target.selectedOptions[0].textContent).toBe(folderName));
         }
-        await click('确认导入');
+        await click('確認匯入');
         await wait(() => expect(button('完成')).toBeDefined());
-        expect(button('为新导入的 2 张看图起名')).toBeDefined();
+        expect(button('為新匯入的 2 張看圖起名')).toBeDefined();
         await click('完成');
     };
     try {
@@ -137,24 +137,24 @@ it('imports files and a downloaded ZIP through the manager controls and only rep
         });
         const a = new File([Uint8Array.of(137, 80, 78, 71, 1)], '一个私密名字.png', { type: 'image/png' });
         const b = new File([Uint8Array.of(137, 80, 78, 71, 2)], '一个私密名字.png', { type: 'image/png' });
-        await click('导入');
+        await click('匯入');
         await pick('image/*', [a, b, a], '我的文件夹');
         const [folder] = await DB.getEmojiCategories();
         expect(folder).toMatchObject({ name: '我的文件夹', personalOnly: true });
         expect((await DB.getEmojis()).every(e => e.categoryId === folder.id)).toBe(true);
         expect((await DB.getEmojis()).map((row) => row.name)).toEqual(['一个私密名字', '一个私密名字 2']);
-        await click('选择');
-        await click('全选当前结果');
-        await click('导出');
-        await wait(() => expect(button('分享 / 保存文件')?.disabled).toBe(false));
-        await click('分享 / 保存文件');
+        await click('選擇');
+        await click('全選目前結果');
+        await click('匯出');
+        await wait(() => expect(button('分享 / 儲存檔案')?.disabled).toBe(false));
+        await click('分享 / 儲存檔案');
         expect(downloaded?.name).toMatch(/\.zip$/);
         const before = await DB.getEmojis();
-        await click('删除');
-        await click('确认删除');
+        await click('刪除');
+        await click('確定刪除');
         await wait(() => expect(document.body.textContent).toContain('已删除 2 张'));
         expect(await DB.getEmojis()).toHaveLength(0);
-        await click('导入');
+        await click('匯入');
         await pick('.zip,application/zip', [downloaded!]);
         expect(await DB.getEmojis()).toEqual(before);
         await click('角色分配');
@@ -174,9 +174,9 @@ it('imports files and a downloaded ZIP through the manager controls and only rep
         expect(document.body.textContent).toContain('另一个模型');
         expect(vision).not.toHaveBeenCalled();
         await click('表情库');
-        await click('选择');
-        await click('全选当前结果');
-        await click('看图起名');
+        await click('選擇');
+        await click('全選目前結果');
+        await click('看圖起名');
         expect(vision).not.toHaveBeenCalled();
         // jsdom's FileReader cannot read Node Blobs in fake IndexedDB. Use the browser's equivalent data URL.
         vi.stubGlobal(
@@ -194,7 +194,7 @@ it('imports files and a downloaded ZIP through the manager controls and only rep
                 }
             }
         );
-        await click('一键起名');
+        await click('一鍵起名');
         await wait(() =>
             expect(document.querySelector<HTMLInputElement>('[aria-label="一个私密名字的新名称"]')?.value).toBe(
                 '新建议名'
@@ -206,7 +206,7 @@ it('imports files and a downloaded ZIP through the manager controls and only rep
                 (part: { type: string }) => part.type === 'image_url'
             ).length;
         expect(imagesSent(0)).toBe(2);
-        await click('重试剩余 1 张');
+        await click('重試剩餘 1 張');
         await wait(() =>
             expect(
                 document.querySelector<HTMLInputElement>('[aria-label="一个私密名字 2的新名称"]')?.value
@@ -223,11 +223,11 @@ it('imports files and a downloaded ZIP through the manager controls and only rep
         expect(track.mock.calls).toContainEqual(['批量导入表情', { 方式: 'ZIP', 结果: '完成' }]);
         expect(track.mock.calls).toContainEqual(['批量删除表情']);
         expect(track.mock.calls.filter(([event]) => event === '打开表情管理')).toHaveLength(1);
-        await click('导入');
-        await click('粘贴链接');
+        await click('匯入');
+        await click('貼上連結');
         await act(async () => { expect(handleLocalBack()).toBe(true); });
-        expect(button('粘贴链接')).toBeDefined();
-        await click('粘贴链接');
+        expect(button('貼上連結')).toBeDefined();
+        await click('貼上連結');
         const dest = document.querySelector<HTMLSelectElement>('.st-work select')!;
         await act(async () => {
             dest.value = folder.id;

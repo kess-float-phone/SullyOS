@@ -62,8 +62,8 @@ it('does not acknowledge on unmount and requires ten seconds again when reopened
 it('shows uncertain wording for unknown sources and emphasizes all chat records and API keys', async () => {
   vi.mocked(getDeploymentSource).mockResolvedValue('unknown');
   await render();
-  expect(host.textContent).toContain('无法确认');
-  expect(host.querySelector('strong.text-red-700')?.textContent).toContain('全部聊天记录、API 密钥');
+  expect(host.textContent).toContain('無法確認');
+  expect(host.querySelector('strong.text-red-700')?.textContent).toContain('全部聊天記錄、API 金鑰');
 });
 
 it('continues immediately for official sources without marking the warning read', async () => {

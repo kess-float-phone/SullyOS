@@ -19,15 +19,15 @@ it('requires confirmation and reports only fixed action and outcome values', asy
     vi.mocked(mergeDuplicateChatVoices).mockRejectedValueOnce(new Error('private-message-id')).mockResolvedValue({ count: 1, bytes: scan.bytes });
     try {
         await act(async () => root.render(React.createElement(StorageUsagePanel)));
-        expect(button('确认合并重复语音')).toBeUndefined();
-        await act(async () => button('扫描重复语音')!.click());
+        expect(button('確認合併重複語音')).toBeUndefined();
+        await act(async () => button('掃描重複語音')!.click());
         expect(mergeDuplicateChatVoices).not.toHaveBeenCalled();
-        await act(async () => button('确认合并重复语音')!.click());
-        expect(button('确认合并重复语音')).toBeUndefined();
-        await act(async () => button('扫描重复语音')!.click());
-        await act(async () => button('确认合并重复语音')!.click());
+        await act(async () => button('確認合併重複語音')!.click());
+        expect(button('確認合併重複語音')).toBeUndefined();
+        await act(async () => button('掃描重複語音')!.click());
+        await act(async () => button('確認合併重複語音')!.click());
         vi.mocked(scanDuplicateChatVoices).mockRejectedValueOnce(new Error('private-file-name'));
-        await act(async () => button('扫描重复语音')!.click());
+        await act(async () => button('掃描重複語音')!.click());
         expect(vi.mocked(trackEvent).mock.calls).toEqual([
             ['整理重复语音', { 操作: '扫描', 结果: '完成' }],
             ['整理重复语音', { 操作: '合并', 结果: '失败' }],

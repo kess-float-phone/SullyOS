@@ -49,8 +49,8 @@ describe('用户反馈回归保护', () => {
         expect(maker).toContain("['frequencyPenalty', '重复惩罚', 'Frequency penalty'");
         expect(maker).toContain("['presencePenalty', '话题惩罚', 'Presence penalty'");
         expect(maker).toContain("['maxTokens', '最大输出', 'Max tokens'");
-        expect(maker).toContain('使用 Claude 时会自动按 1.0 发送');
-        expect(maker).toContain("<h2 className='text-sm font-bold'>续写参数</h2>");
+        expect(maker).toContain('使用 Claude 時會自動按 1.0 傳送');
+        expect(maker).toContain("<h2 className='text-sm font-bold'>續寫參數</h2>");
     });
 
     it('剧情预设导出复用原生分享链路，不依赖 Android WebView 的 a.download', () => {

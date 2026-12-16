@@ -36,15 +36,15 @@ it('uses the character’s video-call model, selects clothing and keeps it when 
   const button = (text: string) => [...host.querySelectorAll('button')].find(item => item.textContent?.includes(text))!;
   try {
     await act(async () => root.render(React.createElement(Fixture)));
-    const clothes = [...host.querySelectorAll('label')].find(label => label.textContent?.includes('穿戴服装'))!.querySelector('select')!;
+    const clothes = [...host.querySelectorAll('label')].find(label => label.textContent?.includes('穿戴服裝'))!.querySelector('select')!;
     await act(async () => { clothes.value = 'coat'; clothes.dispatchEvent(new Event('change', { bubbles: true })); });
     expect(os.characters[0].videoAvatar).toMatchObject({ assetId: 'existing', activeWardrobeActionId: 'coat' });
-    await act(async () => button('校准构图').click());
+    await act(async () => button('校準構圖').click());
     expect(host.textContent).toContain('街头外套');
-    await act(async () => button('保存权限').click());
+    await act(async () => button('保存并完成').click());
     expect(os.characters[0].videoAvatar).toMatchObject({ actions: [{ id: 'coat', permission: 'manual', wardrobe: true }] });
     vi.mocked(saveLive2DModelFromZip).mockResolvedValue({ ...model, assetId: 'summer', fileName: 'summer.zip' });
-    await act(async () => button('模型文件').click());
+    await act(async () => button('模型檔案').click());
     const picker = document.body.querySelector<HTMLInputElement>('input[type=file]')!;
     const file = new File(['demo'], 'summer.zip');
     Object.defineProperty(picker, 'files', { value: [file] });

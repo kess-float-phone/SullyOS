@@ -29,12 +29,12 @@ it('opens the matching page without exposing the payment fields, memo or directo
         const help = host.querySelector<HTMLButtonElement>('.feeding-missing')!;
         act(() => help.click());
         expect(help.getAttribute('aria-expanded')).toBe('true');
-        expect(host.querySelector('aside:not([hidden])')?.textContent).toContain('私信给 DC（Discord）管理员');
+        expect(host.querySelector('aside:not([hidden])')?.textContent).toContain('私信給 DC（Discord）管理員');
         expect(host.querySelector('aside:not([hidden])')?.textContent).toContain('北京时间 11 月 30 日 23:59');
         expect(lookup).toHaveBeenCalledTimes(1);
         act(() => host.querySelector<HTMLButtonElement>('.feeding-help button')!.click());
         expect(host.querySelector('input[type=datetime-local]')).toBeNull();
-        expect(host.textContent).toContain('原始留言前两个字');
+        expect(host.textContent).toContain('原始留言前兩個字');
         act(() => host.querySelector<HTMLButtonElement>('.feeding-method')!.click());
         const [amount, time] = Array.from(host.querySelectorAll('input'));
         function input(el: HTMLInputElement, value: string) {
@@ -53,7 +53,7 @@ it('opens the matching page without exposing the payment fields, memo or directo
         expect(host.querySelector('input[inputmode=decimal]')).toHaveProperty('value', '6.25');
         expect(host.querySelector('[role="alert"]')).toBeNull();
         expect(lookup).toHaveBeenCalledTimes(2);
-        expect(host.textContent).toContain('二选一');
+        expect(host.textContent).toContain('二選一');
         act(() => host.querySelectorAll<HTMLInputElement>('input[type=radio]')[1].click());
         const [memoStart, signedName] = Array.from(host.querySelectorAll<HTMLInputElement>('input:not([type=radio])'));
         act(() => { input(memoStart, '给猫加餐'); input(signedName, '完整的测试署名'); });

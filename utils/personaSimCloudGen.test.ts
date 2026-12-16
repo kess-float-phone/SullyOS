@@ -206,6 +206,6 @@ describe('全局指示条', () => {
     it('云端失败时弹出与本机失败相同的提示', async () => {
         await render();
         await act(async () => { window.dispatchEvent(new CustomEvent(PERSONA_SIM_CLOUD_FAILED, { detail: { charId: 'c1' } })); });
-        expect(h.addToast).toHaveBeenCalledWith('演出生成失败，请重试', 'error');
+        expect(h.addToast).toHaveBeenCalledWith('演出生成失敗，請再試一次', 'error');
     });
 });

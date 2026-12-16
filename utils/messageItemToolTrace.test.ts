@@ -33,7 +33,7 @@ describe('MessageItem 工具记录胶囊', () => {
         expect(slot).toBeGreaterThan(trace);
         const traceClass = markup.slice(markup.lastIndexOf('class="', trace), markup.indexOf('"', trace));
         expect(traceClass).not.toMatch(/\babsolute\b|\s-mt-/);
-        expect(markup).toContain('调用了工具：搜索网页 ×2 · 读取记忆');
+        expect(markup).toContain('呼叫了工具：搜索网页 ×2 · 读取记忆');
     });
 
     it('没有记录时不画', () => {

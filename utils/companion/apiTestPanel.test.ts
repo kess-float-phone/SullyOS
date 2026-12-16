@@ -41,7 +41,7 @@ it('cancels immediately and ignores a late completion, including after a configu
 
 it('shows actionable failures with credentials redacted and enforces a hard deadline', async () => {
   await act(async () => root.render(React.createElement(CompanionApiTest, { ...props, run: async () => { throw new Error('HTTP 401 secret-key'); } })));
-  await click(); expect(host.textContent).toContain('测试失败'); expect(host.textContent).toContain('鉴权失败'); expect(host.textContent).not.toContain('secret-key');
+  await click(); expect(host.textContent).toContain('測試失敗'); expect(host.textContent).toContain('鉴权失败'); expect(host.textContent).not.toContain('secret-key');
   let signal!: AbortSignal;
   await act(async () => root.render(React.createElement(CompanionApiTest, { ...props, run: s => { signal = s; return new Promise(() => {}); } })));
   await click(); await act(async () => vi.advanceTimersByTime(90_000));

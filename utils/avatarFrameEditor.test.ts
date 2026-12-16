@@ -45,7 +45,7 @@ it('keeps original image data out of text layout, adjusts the uploaded frame and
         expect(saved).toContain('aspect-ratio: 1080 / 1440');
         expect(saved).toContain('blobref:img_uploaded');
         expect(saved).not.toContain('base64');
-        await act(async () => [...host.querySelectorAll('button')].find(b => b.textContent === '复制完整 CSS（含图片）')!.click());
+        await act(async () => [...host.querySelectorAll('button')].find(b => b.textContent === '複製完整 CSS（含圖片）')!.click());
         expect(copy).toHaveBeenCalledWith(saved.replaceAll('blobref:img_uploaded',image));
         expect(revoke).toHaveBeenCalledWith('blob:upload');
         expect(error).toHaveBeenCalledWith('');

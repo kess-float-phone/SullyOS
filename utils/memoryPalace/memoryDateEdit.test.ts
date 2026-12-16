@@ -183,22 +183,22 @@ describe('MemoryPalaceApp single and multi-select partial date UI', () => {
             findClickable('阿泽').click();
         });
         await act(async () => {
-            findClickable('查看全部记忆').click();
+            findClickable('檢視全部記憶').click();
         });
 
         // 1. 多选全选，只填「年 = 2025」，月日留空保留各自原值
         await act(async () => {
-            findClickable('选择').click();
+            findClickable('選擇').click();
         });
         await act(async () => {
-            findClickable('全选').click();
+            findClickable('全選').click();
         });
         await act(async () => {
             findClickable('改日期').click();
         });
         await fillInput('批量记忆年份', '2025');
         await act(async () => {
-            findClickable('应用日期 (2)').click();
+            findClickable('應用日期 (2)').click();
             await new Promise(resolve => setTimeout(resolve, 30));
         });
 
@@ -211,12 +211,12 @@ describe('MemoryPalaceApp single and multi-select partial date UI', () => {
             findClickable('7.15当晚去看海').click();
         });
         await act(async () => {
-            findClickable('编辑').click();
+            findClickable('編輯').click();
         });
         await fillInput('单条记忆月份', '7');
         await fillInput('单条记忆日期', '15');
         await act(async () => {
-            findClickable('保存修改').click();
+            findClickable('儲存變更').click();
             await new Promise(resolve => setTimeout(resolve, 30));
         });
         await act(async () => {

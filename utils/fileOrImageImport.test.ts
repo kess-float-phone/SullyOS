@@ -9,7 +9,7 @@ describe('文件与图片入口分离', () => {
         expect(html).toContain('accept="*/*"');
         expect(html).toContain('accept="image/png"');
         expect(html).not.toContain('image/png,text');
-        expect(html).toContain('从文件导入');
-        expect(html).toContain('从图片导入');
+        expect(html).toContain('從檔案匯入');
+        expect(html).toContain('從圖片匯入');
     });
 });

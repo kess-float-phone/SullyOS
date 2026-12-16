@@ -25,7 +25,7 @@ it('两轮阅读各自折叠，展开上一轮可从第六条跳回当轮原文'
         createElement(VRFeedAnnotations, { key: start, meta: session(start), onJump })))));
     const [latest, older] = Array.from(container.children);
     const toggle = older.querySelector<HTMLButtonElement>('[aria-expanded]')!;
-    expect(toggle.textContent).toBe('展开其余 3 条批注');
+    expect(toggle.textContent).toBe('展開其餘 3 條批註');
     expect(older.textContent).not.toContain('批注13');
     act(() => toggle.click());
     expect(toggle.getAttribute('aria-expanded')).toBe('true');

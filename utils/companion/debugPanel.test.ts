@@ -25,9 +25,9 @@ it('shows the latest turn on entry, selects interrupted turns and keeps the trac
     expect(host.textContent).toContain('已打断');
     expect(host.textContent).toContain('system'); expect(host.textContent).toContain('same-model');
     expect(host.textContent).toContain('HTTP 524'); expect(host.textContent).toContain('KiB');
-    expect(host.textContent).toContain('不是 Token 数');
+    expect(host.textContent).toContain('不是 Token 數');
     expect(host.querySelector('pre')?.textContent).toBe('<不要渲染成 HTML>\n完整提示词');
-    expect(host.textContent).toContain('长回复 a′：尚未提交请求');
+    expect(host.textContent).toContain('长回复 a′：尚未提交請求');
     await act(async () => root.render(null));
     expect(store.getSnapshot()).toHaveLength(2);
     expect(store.getSnapshot()[0].status).toBe('cancelled');

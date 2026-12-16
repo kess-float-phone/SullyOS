@@ -25,7 +25,7 @@ it('sends the chosen draft independently of other drafts and uses one remaining 
     const upload = vi.spyOn(PostOffice, 'uploadLetters').mockRejectedValueOnce(Error('offline')).mockResolvedValueOnce(['receipt']);
     const host = document.createElement('div');
     const root = createRoot(host);
-    const controls = () => [...host.querySelectorAll('button')].filter(b => b.textContent === '只寄这封');
+    const controls = () => [...host.querySelectorAll('button')].filter(b => b.textContent === '只寄這封');
     try {
         await act(async () => root.render(React.createElement(PostOfficePanel, { characters: [], userName: '测试' })));
         expect(controls()).toHaveLength(3);

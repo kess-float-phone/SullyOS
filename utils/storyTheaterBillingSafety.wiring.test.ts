@@ -48,8 +48,8 @@ describe('story theater billing safety wiring', () => {
         expect(storySource).toContain('prepareStoryGenerationSettings(settings, entry.omitSamplingParams === true)');
         expect(editorSource).toContain("value={draft.omitSamplingParams === true}");
         expect(editorSource).toContain("update('omitSamplingParams', value)");
-        expect(editorSource).toContain('默认关闭');
-        expect(storySource).toContain('剧情请求被上游/网关断开');
+        expect(editorSource).toContain('預設關閉');
+        expect(storySource).toContain('劇情請求被上游/閘道器斷開');
         expect(interceptorSource).toContain('recentSuccessfulFetches.set(requestComparisonKey');
         // 失败日志把实际发出的请求体交给 buildFetchFailureSystemLog，由它生成请求摘要
         expect(interceptorSource).toContain('const body = (sendArgs[1] as any)?.body;');
