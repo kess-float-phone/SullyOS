@@ -208,8 +208,8 @@ export function createWebUpdateSession(deps: Dependencies) {
     const worker = deps.container?.controller;
     if (!worker || state.working) return;
     update({ working: true });
-    try { update({ stats: await deps.request(worker, 'SULLY_CACHE_CLEAR'), message: '已清理按需资源，下次使用时会重新下载' }); }
-    catch { update({ message: '缓存暂时无法清理，请稍后再试' }); }
+    try { update({ stats: await deps.request(worker, 'SULLY_CACHE_CLEAR'), message: '已清除下載快取，下次使用時會重新下載' }); }
+    catch { update({ message: '暫時無法清除快取，請稍後再試' }); }
     finally { update({ working: false }); }
   };
 
