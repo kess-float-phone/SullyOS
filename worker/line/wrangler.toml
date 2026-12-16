@@ -59,7 +59,7 @@ enabled = true
 [[d1_databases]]
 binding = "DB"
 database_name = "sullyos-line"
-database_id = "REPLACE_WITH_YOUR_D1_ID"
+database_id = "6e22318f-de90-4fab-af73-4d82347b3728"
 
 # Cloudflare Queues（LINE webhook 入隊＋即時處理）：
 # 部署前必須先建好兩個 queue，否則 wrangler deploy 會因綁定找不到 queue 而失敗：
