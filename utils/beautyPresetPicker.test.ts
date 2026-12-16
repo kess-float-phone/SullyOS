@@ -19,7 +19,7 @@ it('paginates large collections and filters without reading every preset', async
   await act(async () => root.render(React.createElement(BeautyPresetPicker,{sources,source:'file',file:null,kind:'chat-decoration',onSource,onFile:()=>{}})));
   const click = async (text:string) => { const button=Array.from(host.querySelectorAll('dialog button')).find(item=>item.textContent===text) as HTMLButtonElement; await act(async()=>button.click()); };
   expect(host.querySelectorAll('.beauty-preset-row')).toHaveLength(12);
-  await click('下一页');
+  await click('下一頁');
   expect(host.querySelector('.beauty-preset-row')?.textContent).toContain('作品 12');
   await click('心象');
   expect(host.querySelectorAll('.beauty-preset-row')).toHaveLength(5);

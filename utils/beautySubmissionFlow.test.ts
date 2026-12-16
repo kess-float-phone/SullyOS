@@ -31,34 +31,34 @@ it('opens the author inbox, refreshes reviewed letters and clears them on logout
   mocks.request.mockResolvedValueOnce(empty);
   await ui.click('作者收件箱');
   expect(mocks.request).toHaveBeenCalledWith('/repo-inbox?offset=0', {token: 'test-token'});
-  expect(ui.host.textContent).toContain('还没有收到 Repo');
+  expect(ui.host.textContent).toContain('還沒有收到 Repo');
   const letter = {id: 'first', workName: '云朵', signature: '读者', message: '喜欢这套配色', writtenAt: 12};
   mocks.request.mockResolvedValueOnce({...empty, repos: [letter], total: 1});
-  await ui.click('刷新收件箱');
+  await ui.click('重新整理收件箱');
   expect(ui.host.querySelector('article')?.textContent).toContain(letter.message);
   expect(ui.host.textContent).toContain(letter.signature);
   mocks.request.mockResolvedValueOnce({ok: true});
-  await ui.click('退出登录');
+  await ui.click('退出登入');
   expect(ui.host.textContent).not.toContain(letter.message);
-  expect(ui.host.textContent).toContain('用投稿时的作者码和密码登录');
+  expect(ui.host.textContent).toContain('用投稿時的作者碼和密碼登入');
  } finally { await ui.close(); }
 });
 it('confirms a preview before identity or metadata, and allows choosing again',async()=>{
  mocks.session=null;const ui=await mount(async()=>pack());
- try{expect(ui.host.textContent).toContain('先看看');expect(ui.host.querySelector('input[type=password]')).toBeNull();await ui.click('就是这份');expect(ui.host.textContent).toContain('已确认');expect(ui.host.querySelector('input[type=password]')).not.toBeNull();expect(mocks.request).not.toHaveBeenCalled();await ui.click('重新选择');expect(ui.host.textContent).toContain('就是这份');expect(ui.host.querySelector('input[type=password]')).toBeNull();}finally{await ui.close();}
+ try{expect(ui.host.textContent).toContain('先看看');expect(ui.host.querySelector('input[type=password]')).toBeNull();await ui.click('就是這份');expect(ui.host.textContent).toContain('已確認');expect(ui.host.querySelector('input[type=password]')).not.toBeNull();expect(mocks.request).not.toHaveBeenCalled();await ui.click('重新選擇');expect(ui.host.textContent).toContain('就是這份');expect(ui.host.querySelector('input[type=password]')).toBeNull();}finally{await ui.close();}
 });
 it('does not allow confirmation when preview loading fails',async()=>{
  const ui=await mount(async()=>{throw Error('素材已丢失');});
- try{expect(ui.host.textContent).toContain('素材已丢失');const next=Array.from(ui.host.querySelectorAll('button')).find(b=>b.textContent?.startsWith('就是这份'));expect(next?.disabled).toBe(true);expect(mocks.request).not.toHaveBeenCalled();}finally{await ui.close();}
+ try{expect(ui.host.textContent).toContain('素材已丢失');const next=Array.from(ui.host.querySelectorAll('button')).find(b=>b.textContent?.startsWith('就是這份'));expect(next?.disabled).toBe(true);expect(mocks.request).not.toHaveBeenCalled();}finally{await ui.close();}
 });
 it('submits the confirmed snapshot and preserves it for retry after a failed upload',async()=>{
  const value=pack();const read=vi.fn(async()=>value);const ui=await mount(read);
  try{
-  await ui.click('就是这份');value.name='changed-after-confirmation';
+  await ui.click('就是這份');value.name='changed-after-confirmation';
   mocks.request.mockRejectedValueOnce(Error('暂时无法上传'));
-  await ui.click('送交审核');expect(ui.host.textContent).toContain('暂时无法上传');expect(ui.host.textContent).toContain('已确认');
+  await ui.click('送交審核');expect(ui.host.textContent).toContain('暂时无法上传');expect(ui.host.textContent).toContain('已確認');
   mocks.request.mockResolvedValueOnce({}).mockResolvedValueOnce({submissions:[],offset:0,total:0,pageSize:12,nextOffset:null});
-  await ui.click('送交审核');await settle(()=>expect(ui.host.textContent).toContain('作品已送达'));
+  await ui.click('送交審核');await settle(()=>expect(ui.host.textContent).toContain('作品已送达'));
   expect(mocks.request.mock.calls[1][1].body.package.name).toBe('奶油气泡');expect(read).toHaveBeenCalledTimes(1);expect(ui.host.textContent).toContain('作品已送达');
  }finally{await ui.close();}
 });
@@ -69,40 +69,40 @@ it('binds the submitted snapshot and sends a changed original only after confirm
  const listing={submissions:[item],offset:0,total:1,pageSize:12,nextOffset:null};
  try{
   mocks.request.mockResolvedValueOnce({id:'work',revision:'r1'}).mockResolvedValueOnce(listing);
-  await ui.click('就是这份');
+  await ui.click('就是這份');
   await act(async()=>{const label=Array.from(ui.host.querySelectorAll('label')).find(x=>x.textContent?.includes('包含聊天提示音'));expect(label).toBeTruthy();label!.querySelector<HTMLElement>('[role=checkbox]')!.click();});
-  await ui.click('送交审核');await settle(()=>expect(mocks.assets.get('beauty_binding_test-author_work')).toBeTruthy());
+  await ui.click('送交審核');await settle(()=>expect(mocks.assets.get('beauty_binding_test-author_work')).toBeTruthy());
   expect(mocks.request.mock.calls[0][1].body.package.parts.sound).toBeUndefined();
   expect(value.parts.sound.src).toContain('private');
   const key='beauty_binding_test-author_work';expect(JSON.parse(mocks.assets.get(key)!)).toMatchObject({sourceId:'stable-original',revision:'r1',selection:{sound:false}});
   value.parts.sound.src='https://example.com/new-private.mp3';
-  await ui.click('一键更新');await vi.waitFor(async()=>{await act(async()=>{});expect(ui.host.textContent).toContain('没有变化');});expect(mocks.request).toHaveBeenCalledTimes(2);
-  value.parts.css='.sully-chat-header{color:blue}';await ui.click('一键更新');await vi.waitFor(async()=>{await act(async()=>{});expect(document.querySelector('dialog')).not.toBeNull();});
-  expect(document.querySelector('dialog')?.textContent).toContain('原始装扮已经更新');expect(mocks.request).toHaveBeenCalledTimes(2);
+  await ui.click('一鍵更新');await vi.waitFor(async()=>{await act(async()=>{});expect(ui.host.textContent).toContain('没有变化');});expect(mocks.request).toHaveBeenCalledTimes(2);
+  value.parts.css='.sully-chat-header{color:blue}';await ui.click('一鍵更新');await vi.waitFor(async()=>{await act(async()=>{});expect(document.querySelector('dialog')).not.toBeNull();});
+  expect(document.querySelector('dialog')?.textContent).toContain('原始裝扮已經更新');expect(mocks.request).toHaveBeenCalledTimes(2);
   value.parts.css='.sully-chat-header{color:green}';
   mocks.request.mockResolvedValueOnce({id:'work',revision:'r2'}).mockResolvedValueOnce({...listing,submissions:[{...item,latestRevision:'r2',pendingRevision:'r2',status:'pending'}]});
   await act(async()=>{Array.from(document.querySelectorAll('dialog button')).find(b=>b.textContent==='提交审核')!.dispatchEvent(new MouseEvent('click',{bubbles:true}));});
   await settle(()=>expect(JSON.parse(mocks.assets.get(key)!)).toMatchObject({revision:'r2'}));
   const post=mocks.request.mock.calls[2];expect(post[0]).toBe('/submissions/work');expect(post[1].body.expectedRevision).toBe('r1');expect(post[1].body.package.parts.css).toContain('blue');expect(post[1].body.package.parts.sound).toBeUndefined();
   expect(JSON.parse(mocks.assets.get(key)!)).toMatchObject({revision:'r2'});
-  expect(Array.from(ui.host.querySelectorAll('button')).find(b=>b.textContent==='一键更新')?.disabled).toBe(true);
+  expect(Array.from(ui.host.querySelectorAll('button')).find(b=>b.textContent==='一鍵更新')?.disabled).toBe(true);
  }finally{await ui.close();}
 });
 it('does not guess an original for old submissions with no binding',async()=>{
  const ui=await mount(async()=>pack(),'stable');
- try{mocks.request.mockResolvedValueOnce({submissions:[{id:'old',kind:'chat-decoration',metadata:{name:'旧投稿'},latestRevision:'r1',status:'approved'}],offset:0,total:1,pageSize:12,nextOffset:null});await ui.click('我的提交');await ui.click('一键更新');expect(ui.host.textContent).toContain('本机没有关联');expect(mocks.request).toHaveBeenCalledTimes(1);expect(document.querySelector('dialog')).toBeNull();}finally{await ui.close();}
+ try{mocks.request.mockResolvedValueOnce({submissions:[{id:'old',kind:'chat-decoration',metadata:{name:'旧投稿'},latestRevision:'r1',status:'approved'}],offset:0,total:1,pageSize:12,nextOffset:null});await ui.click('我的提交');await ui.click('一鍵更新');expect(ui.host.textContent).toContain('本机没有关联');expect(mocks.request).toHaveBeenCalledTimes(1);expect(document.querySelector('dialog')).toBeNull();}finally{await ui.close();}
 });
 
 it('shows every structured section checked by default and submits only the author selection',async()=>{
  const value={...pack(),parts:{...pack().parts,layout:{chatAvatarShape:'square'},background:{image:'https://example.com/bg.png',style:'plain'},psyche:{styleId:'echo'},sound:{src:'bell'},bubbles:{name:'粉'}}};
  const original=structuredClone(value);const ui=await mount(async()=>value);
  try{
-  await ui.click('就是这份');
+  await ui.click('就是這份');
   const checks=Array.from(ui.host.querySelectorAll('.beauty-share-contents [role=checkbox]'));
   expect(checks).toHaveLength(6);expect(checks.every(box=>box.getAttribute('aria-checked')==='true')).toBe(true);
   for(const text of ['包含聊天布局','包含聊天背景','包含心象'])await act(async()=>{Array.from(ui.host.querySelectorAll('label')).find(label=>label.textContent?.includes(text))!.querySelector<HTMLElement>('[role=checkbox]')!.click();});
   mocks.request.mockResolvedValueOnce({}).mockResolvedValueOnce({submissions:[],offset:0,total:0,pageSize:12,nextOffset:null});
-  await ui.click('送交审核');await settle(()=>expect(mocks.request).toHaveBeenCalled());
+  await ui.click('送交審核');await settle(()=>expect(mocks.request).toHaveBeenCalled());
   expect(Object.keys(mocks.request.mock.calls[0][1].body.package.parts).sort()).toEqual(['bubbles','css','sound']);expect(value).toEqual(original);
  }finally{await ui.close();}
 });
@@ -113,9 +113,9 @@ it('confirms withdrawal, supports cancellation, and sends the exact pending revi
  mocks.request.mockResolvedValue(listing);const ui=await mount(async()=>pack());
  try{
   await ui.click('我的提交');mocks.request.mockClear();await ui.click('撤回本次提交');
-  expect(document.querySelector('dialog')?.textContent).toContain('已上线版本和原分享码继续保留');expect(mocks.request).not.toHaveBeenCalled();
+  expect(document.querySelector('dialog')?.textContent).toContain('已上線版本和原分享碼繼續保留');expect(mocks.request).not.toHaveBeenCalled();
   await act(async()=>{Array.from(document.querySelectorAll('dialog button')).find(b=>b.textContent==='取消')!.dispatchEvent(new MouseEvent('click',{bubbles:true}));});
-  expect(mocks.request).not.toHaveBeenCalled();expect(ui.host.textContent).toContain('人工审核中');
+  expect(mocks.request).not.toHaveBeenCalled();expect(ui.host.textContent).toContain('人工審核中');
   await ui.click('撤回本次提交');
   mocks.request.mockResolvedValueOnce({withdrawn:true}).mockResolvedValueOnce({...listing,submissions:[{...item,status:'withdrawn',pendingRevision:null}]});
   await act(async()=>{Array.from(document.querySelectorAll('dialog button')).find(b=>b.textContent==='确认撤回')!.dispatchEvent(new MouseEvent('click',{bubbles:true}));});
@@ -130,7 +130,7 @@ it('shows withdrawal conflicts and refreshes rather than pretending to have with
   await ui.click('我的提交');await ui.click('撤回本次提交');
   mocks.request.mockRejectedValueOnce(Error('这份提交已处理')).mockResolvedValueOnce({...listing,submissions:[{...item,status:'approved',pendingRevision:null}]});
   await act(async()=>{Array.from(document.querySelectorAll('dialog button')).find(b=>b.textContent==='确认撤回')!.dispatchEvent(new MouseEvent('click',{bubbles:true}));});
-  expect(document.querySelector('dialog [role=alert]')?.textContent).toBe('这份提交已处理');expect(ui.host.textContent).toContain('审核通过');expect(ui.host.querySelector('article .beauty-status')?.textContent).toBe('审核通过');
+  expect(document.querySelector('dialog [role=alert]')?.textContent).toBe('这份提交已处理');expect(ui.host.textContent).toContain('審核通過');expect(ui.host.querySelector('article .beauty-status')?.textContent).toBe('審核通過');
  }finally{await ui.close();}
 });
 
@@ -142,12 +142,12 @@ it('allows the same local original to be resubmitted after withdrawal',async()=>
  mocks.assets.set('beauty_binding_test-author_work',JSON.stringify({sourceId:'stable',kind:'chat-decoration',fingerprint,revision:'r2'}));
  mocks.request.mockResolvedValue(listing);const ui=await mount(async()=>value,'stable',async()=>value);
  try{
-  await ui.click('我的提交');await ui.click('一键更新');
+  await ui.click('我的提交');await ui.click('一鍵更新');
   await vi.waitFor(async()=>{await act(async()=>{});expect(document.querySelector('dialog')).not.toBeNull();});
   mocks.request.mockResolvedValueOnce({id:'work',revision:'r3'}).mockResolvedValueOnce({...listing,submissions:[{...item,status:'pending',pendingRevision:'r3',latestRevision:'r3'}]});
   await act(async()=>{Array.from(document.querySelectorAll('dialog button')).find(b=>b.textContent==='提交审核')!.dispatchEvent(new MouseEvent('click',{bubbles:true}));});
-  await settle(()=>expect(ui.host.querySelector('article .beauty-status')?.textContent).toBe('人工审核中'));
+  await settle(()=>expect(ui.host.querySelector('article .beauty-status')?.textContent).toBe('人工審核中'));
   expect(mocks.request).toHaveBeenCalledWith('/submissions/work',expect.objectContaining({body:expect.objectContaining({expectedRevision:'r2'})}));
-  expect(ui.host.querySelector('article .beauty-status')?.textContent).toBe('人工审核中');
+  expect(ui.host.querySelector('article .beauty-status')?.textContent).toBe('人工審核中');
  }finally{await ui.close();}
 });

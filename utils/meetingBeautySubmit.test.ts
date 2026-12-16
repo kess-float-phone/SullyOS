@@ -29,13 +29,13 @@ describe('reading appearance cloud handoff',()=>{
   const button=(text:string)=>Array.from(document.querySelectorAll('button')).find(item=>item.textContent?.includes(text))!;
   try{
    await act(async()=>root.render(React.createElement(OSPreviewProvider,{value:os},React.createElement(BeautyShareChannel,{presets:[],onExport:os.exportAppearancePreset,onImport:os.importAppearancePreset,onBusyChange:()=>{},initialCategory:'story',initialMaker:'story'}))));
-   await act(async()=>button('保存并投稿云端').click());
+   await act(async()=>button('儲存並投稿雲端').click());
    await waitForUi(()=>!!host.querySelector('.beauty-preset-source')?.textContent?.includes('我的剧情界面'));
-   await waitForUi(()=>button('就是这份，继续')?.disabled===false);
-   expect(host.textContent).toContain('这一步只确认作品，还不会上传');
-   await act(async()=>button('就是这份，继续').click());
+   await waitForUi(()=>button('就是這份，繼續')?.disabled===false);
+   expect(host.textContent).toContain('這一步只確認作品，還不會上傳');
+   await act(async()=>button('就是這份，繼續').click());
    expect(host.querySelector('.beauty-confirmed-work')?.textContent).toContain('我的剧情界面');
-   expect(host.textContent).toContain('署名与规范');
+   expect(host.textContent).toContain('署名與規範');
    expect(network).not.toHaveBeenCalled();
   }finally{await act(async()=>root.unmount());host.remove();network.mockRestore();vi.unstubAllGlobals();}
  });
@@ -46,7 +46,7 @@ describe('reading appearance cloud handoff',()=>{
   const onShareSaved=vi.fn(async(value:string)=>{id=value;expect((await readLibraryDecorations()).find(item=>item._libraryId===id)?.parts).toEqual(preset.parts);});
   try{
    await act(async()=>root.render(React.createElement(DecorationDraftEditor,{preset,origin:{kind:'self'},theme:{} as any,sources:[],maker,onSaved,onApply,onShareSaved,onOpenWorkshop:()=>{},onClose:()=>{}})));
-   const button=Array.from(document.querySelectorAll('button')).find(item=>item.textContent==='保存并投稿云端')!;
+   const button=Array.from(document.querySelectorAll('button')).find(item=>item.textContent==='儲存並投稿雲端')!;
    expect(button.disabled).toBe(false);
    await act(async()=>button.click());
    await act(async()=>vi.waitFor(()=>{
@@ -62,7 +62,7 @@ describe('reading appearance cloud handoff',()=>{
   const host=document.createElement('div');document.body.append(host);const root=createRoot(host);const onShareSaved=vi.fn();
   try{
    await act(async()=>root.render(React.createElement(DecorationDraftEditor,{preset:makeWorkshopPreset('story'),origin:{kind:'imported',allowRemix:true,allowRedistribute:false},theme:{} as any,sources:[],maker:'story',onSaved:()=>{},onShareSaved,onOpenWorkshop:()=>{},onClose:()=>{}})));
-   const button=Array.from(document.querySelectorAll('button')).find(item=>item.textContent==='保存并投稿云端')!;
+   const button=Array.from(document.querySelectorAll('button')).find(item=>item.textContent==='儲存並投稿雲端')!;
    expect(button.disabled).toBe(true);await act(async()=>button.click());expect(onShareSaved).not.toHaveBeenCalled();
   }finally{await act(async()=>root.unmount());host.remove();}
  });

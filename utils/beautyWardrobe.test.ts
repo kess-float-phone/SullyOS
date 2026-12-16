@@ -25,12 +25,12 @@ it('keeps deletion available for unreadable presets and provenance without unloc
  ];
  try{
   await act(async()=>root.render(React.createElement(BeautyWardrobe,{entries,onApply:vi.fn(),onEdit:vi.fn(),onShare:vi.fn(),onDelete:remove})));
-  expect(host.textContent).not.toContain('正在读取来源');
+  expect(host.textContent).not.toContain('正在讀取來源');
   expect(host.textContent).toContain('部分素材已丢失');
   expect(host.textContent).toContain('来源读取失败');
   for(const entry of entries){
    const buttons=Array.from(host.querySelector(`[aria-label="${entry.name}的操作"]`)!.querySelectorAll('button'));
-   expect(buttons.map(b=>b.textContent)).toEqual(['删除']);
+   expect(buttons.map(b=>b.textContent)).toEqual(['刪除']);
    await act(async()=>buttons[0].click());expect(remove).toHaveBeenCalledWith(entry);
   }
  }finally{await act(async()=>root.unmount());vi.stubGlobal('IntersectionObserver',class {observe(){}disconnect(){}});}
@@ -41,19 +41,19 @@ it('paginates only local entries, clamps a shortened list, and does not eagerly 
   const read = vi.fn(async () => ({}));
   const entries: WardrobeEntry[] = Array.from({ length: 25 }, (_, i) => ({ id: String(i), name: `Preset ${i + 1}`, read, attributionKey: async () => String(i) }));
   const render = async (items: WardrobeEntry[]) => act(async () => root.render(React.createElement(BeautyWardrobe, { entries: items, onApply: vi.fn() })));
-  const next = async () => act(async () => { Array.from(host.querySelectorAll('button')).find(button => button.textContent === '下一页')!.click(); });
+  const next = async () => act(async () => { Array.from(host.querySelectorAll('button')).find(button => button.textContent === '下一頁')!.click(); });
   try {
     await render(entries);
     expect(host.querySelectorAll('.wardrobe-tile')).toHaveLength(12);
     expect(read).not.toHaveBeenCalled();
     await next();
-    expect(host.querySelector('.wardrobe-tile')?.getAttribute('aria-label')).toBe('预览 Preset 13');
+    expect(host.querySelector('.wardrobe-tile')?.getAttribute('aria-label')).toBe('預覽 Preset 13');
     await next();
     expect(host.querySelectorAll('.wardrobe-tile')).toHaveLength(1);
-    expect(host.querySelector('.wardrobe-tile')?.getAttribute('aria-label')).toBe('预览 Preset 25');
+    expect(host.querySelector('.wardrobe-tile')?.getAttribute('aria-label')).toBe('預覽 Preset 25');
     await render(entries.slice(0, 13));
     expect(host.querySelector('.wardrobe-pagination')?.textContent).toContain('2 / 2');
-    expect(host.querySelector('.wardrobe-tile')?.getAttribute('aria-label')).toBe('预览 Preset 13');
+    expect(host.querySelector('.wardrobe-tile')?.getAttribute('aria-label')).toBe('預覽 Preset 13');
   } finally { await act(async () => root.unmount()); }
 });
 
@@ -67,9 +67,9 @@ it('offers updates only for code originals, sharing only for self, and locks for
   await act(async()=>root.render(React.createElement(BeautyWardrobe,{entries,onApply:vi.fn(),onEdit:edit,onDelete:remove,onShare:shareClick,onUpdate:update})));
   const actions=(id:string)=>host.querySelector(`[aria-label="${id}的操作"]`)!;
   const buttons=(id:string)=>Array.from(actions(id).querySelectorAll('button'));
-  expect(buttons('self').map(b=>b.textContent)).toEqual(['编辑','分享','删除']);
-  expect(buttons('code').map(b=>b.textContent)).toEqual(['检查更新','编辑','删除']);expect(buttons('code')[1].disabled).toBe(true);
-  expect(buttons('file').map(b=>b.textContent)).toEqual(['编辑','删除']);expect(buttons('remix').map(b=>b.textContent)).toEqual(['编辑','删除']);
+  expect(buttons('self').map(b=>b.textContent)).toEqual(['編輯','分享','刪除']);
+  expect(buttons('code').map(b=>b.textContent)).toEqual(['檢查更新','編輯','刪除']);expect(buttons('code')[1].disabled).toBe(true);
+  expect(buttons('file').map(b=>b.textContent)).toEqual(['編輯','刪除']);expect(buttons('remix').map(b=>b.textContent)).toEqual(['編輯','刪除']);
   await act(async()=>buttons('code')[0].click());expect(update).toHaveBeenCalledWith(entries[1]);
   await act(async()=>buttons('self')[1].click());expect(shareClick).toHaveBeenCalledWith(entries[0]);
  }finally{origins.clear();await act(async()=>root.unmount());}
@@ -105,15 +105,15 @@ it('checks a visible received code once per visit and marks only the copies with
  try{
    await act(async()=>root.render(React.createElement(Library,{items:entries})));
    expect(lookup.mock.calls.map(([path])=>path).sort()).toEqual(['/shares/S-999999999999','/shares/'+code]);
-   expect(button('older')?.getAttribute('aria-label')).toBe('检查更新，有新版本');
+   expect(button('older')?.getAttribute('aria-label')).toBe('檢查更新，有新版本');
    expect(host.querySelectorAll('.wardrobe-update-dot')).toHaveLength(1);
-   expect(button('offline')?.textContent).toBe('检查更新');
+   expect(button('offline')?.textContent).toBe('檢查更新');
    expect(button('offline')?.disabled).toBe(false);
    expect(host.querySelector('[role="alert"]')).toBeNull();
-   await act(async()=>host.querySelector<HTMLButtonElement>('[aria-label="预览 older"]')!.click());
+   await act(async()=>host.querySelector<HTMLButtonElement>('[aria-label="預覽 older"]')!.click());
    expect(document.querySelector('dialog .wardrobe-update-dot')).not.toBeNull();
    expect(lookup).toHaveBeenCalledTimes(2);
-   await act(async()=>document.querySelector<HTMLButtonElement>('[aria-label="返回我的装扮"]')!.click());
+   await act(async()=>document.querySelector<HTMLButtonElement>('[aria-label="返回我的裝扮"]')!.click());
    origins.set('beauty_source_older',source('v2'));
    await act(async()=>root.render(React.createElement(Library,{items:entries.map(e=>e.id==='older'?{...e,revision:2}:e)})));
    expect(host.querySelector('.wardrobe-update-dot')).toBeNull();

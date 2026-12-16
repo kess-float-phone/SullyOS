@@ -44,13 +44,13 @@ describe('装扮库与批量协议交互',()=>{
     expect(document.querySelectorAll('.wardrobe-cover img')).toHaveLength(12);expect(mocks.paint).not.toHaveBeenCalled();expect(mocks.request).not.toHaveBeenCalled();
     await click(document.querySelector('.wardrobe-tile')!);
     expect(mocks.preview).not.toHaveBeenCalled();expect(mocks.paint).not.toHaveBeenCalled();
-    await click(button('交互预览'));expect(mocks.preview).toHaveBeenCalledTimes(1);expect(mocks.paint).toHaveBeenCalled();
+    await click(button('互動預覽'));expect(mocks.preview).toHaveBeenCalledTimes(1);expect(mocks.paint).toHaveBeenCalled();
     const entry=mocks.preview.mock.calls[0][0],latest={...entry,revision:'c'.repeat(32),metadata:{...entry.metadata,allowRemix:true}};
     mocks.request.mockResolvedValue(latest);mocks.download.mockResolvedValue({parts:{}});
-    await click(document.querySelector<HTMLElement>('.catalog-accept [role=checkbox]')!);await click(button('领取装扮'));
+    await click(document.querySelector<HTMLElement>('.catalog-accept [role=checkbox]')!);await click(button('領取裝扮'));
     expect(receive).not.toHaveBeenCalled();expect(document.querySelector('.catalog-accept [role=checkbox]')!.getAttribute('aria-checked')).toBe('false');
     expect(document.body.textContent).toContain('请重新阅读并确认');
-    await click(document.querySelector<HTMLElement>('.catalog-accept [role=checkbox]')!);await click(button('领取装扮'));
+    await click(document.querySelector<HTMLElement>('.catalog-accept [role=checkbox]')!);await click(button('領取裝扮'));
     expect(receive).toHaveBeenCalledTimes(1);expect(mocks.download).toHaveBeenCalledWith(latest,latest.kind);expect(mocks.catalog).toHaveBeenCalledTimes(1);
   });
   it('批量默认保持协议，只提交选择字段，重试不重复提交成功项',async()=>{
@@ -59,11 +59,11 @@ describe('装扮库与批量协议交互',()=>{
     mocks.request.mockResolvedValueOnce({revision:'d'.repeat(32)}).mockRejectedValueOnce(Error('暂时失败')).mockResolvedValueOnce({revision:'e'.repeat(32)});
     await mount(React.createElement(BeautyTermsEditor,{items,session:{authorCode:'test',token:'test',expiresAt:1},onClose:vi.fn(),onDone:done}));
     expect([...document.querySelectorAll('select')].every(el=>el.value==='keep')).toBe(true);
-    await click(button('提交协议修改'));expect(mocks.request).not.toHaveBeenCalled();
+    await click(button('提交協議修改'));expect(mocks.request).not.toHaveBeenCalled();
     await act(async()=>{const select=document.querySelector('select')!;select.value='true';select.dispatchEvent(new Event('change',{bubbles:true}));});
-    await click(button('提交协议修改'));
+    await click(button('提交協議修改'));
     expect(mocks.request).toHaveBeenCalledTimes(2);expect(mocks.request.mock.calls[0][1].body.terms).toEqual({allowRemix:true});
-    expect(document.body.textContent).toContain('暂时失败');await click(button('重试未成功'));
+    expect(document.body.textContent).toContain('暂时失败');await click(button('重試未成功'));
     expect(mocks.request).toHaveBeenCalledTimes(3);expect(mocks.request.mock.calls[2][0]).toBe('/submissions/1/terms');expect(done).toHaveBeenCalledTimes(2);
   });
 });

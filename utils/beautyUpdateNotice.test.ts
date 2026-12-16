@@ -14,13 +14,13 @@ it('用户与作者分别确认一次，说明不会自动公开旧作品，关�
   try {
     expect(needsBeautyNotice(BEAUTY_CATALOG_NOTICE)).toBe(true);
     await act(async () => root.render(React.createElement(BeautyUpdateNotice, { onClose: close })));
-    expect(document.querySelector('dialog')?.textContent).toContain('按需体验交互预览');
+    expect(document.querySelector('dialog')?.textContent).toContain('按需體驗互動預覽');
     await act(async () => (document.querySelector('dialog button') as HTMLButtonElement).click());
     expect(needsBeautyNotice(BEAUTY_CATALOG_NOTICE)).toBe(false);
     expect(needsBeautyNotice(BEAUTY_AUTHOR_NOTICE)).toBe(true);
     await act(async () => root.render(React.createElement(BeautyUpdateNotice, { author: true, onClose: close })));
-    expect(document.querySelector('dialog')?.textContent).toContain('原有作品不会自动公开');
-    expect(document.querySelector('dialog')?.textContent).toContain('批量修改协议');
+    expect(document.querySelector('dialog')?.textContent).toContain('原有作品不會自動公開');
+    expect(document.querySelector('dialog')?.textContent).toContain('批次修改協議');
     await act(async () => document.querySelector('dialog')!.dispatchEvent(new Event('cancel', { cancelable: true })));
     expect(needsBeautyNotice(BEAUTY_AUTHOR_NOTICE)).toBe(false);
     expect(close).toHaveBeenCalledTimes(2);

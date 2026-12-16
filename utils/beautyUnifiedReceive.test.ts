@@ -25,10 +25,10 @@ it.each(['appearance', 'chat-decoration'] as const)('receives %s by the code typ
     const input = host.querySelector('input')!;
     await act(async () => Simulate.change(input, { target: { value: share.code } } as any));
     const click = async (label: string) => act(async () => { Array.from(host.querySelectorAll('button')).find(b => b.textContent === label)!.click(); });
-    await click('查看说明');
+    await click('檢視說明');
     expect(host.querySelector('[role=alert]')).toBeNull();
     await act(async () => host.querySelector<HTMLButtonElement>('[role=checkbox]')!.click());
-    await click('领取并载入预设');
+    await click('領取並載入預設');
     expect(downloadBeauty).toHaveBeenCalledWith(share, kind);
     expect(receive).toHaveBeenCalledWith(pack, share);
   } finally { await act(async () => root.unmount()); }

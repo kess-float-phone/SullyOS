@@ -74,8 +74,8 @@ describe('iOS 包不带美化投稿', () => {
     expect(host.innerHTML).toBe('');
     await act(async () => root.render(React.createElement(BeautySharePanel, { ...base, initialTab: 'submit' })));
     const labels = [...host.querySelectorAll('button')].map(b => b.textContent);
-    expect(labels).toContain('查看说明');
-    expect(labels.some(t => /投稿|我的提交|作者收件箱|登录/.test(t || ''))).toBe(false);
+    expect(labels).toContain('檢視說明');
+    expect(labels.some(t => /投稿|我的提交|作者收件箱|登入/.test(t || ''))).toBe(false);
     expect(host.querySelector('input[placeholder="S-…"]')).not.toBeNull();
     expect(fetchMock).not.toHaveBeenCalled();
     await act(async () => root.unmount());
