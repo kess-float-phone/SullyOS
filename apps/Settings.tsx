@@ -2514,7 +2514,7 @@ const Settings: React.FC = () => {
         {!floating && <NavigationBallSettings characters={characters} loadWorlds={() => DB.getWorlds()} />}
         {/* 外观救急入口统一放在设置顶部，无需进入已被错误 CSS 遮住的聊天或日记。 */}
         {(!entry || section === 'appearance') && <SettingsSection
-            title="外观急救"
+            title="外觀急救"
             badge={hasJournalAppearanceOverride
                 ? <span className="text-[9px] bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded-full font-bold shrink-0">日記美化已啟用</span>
                 : undefined}
@@ -3555,7 +3555,7 @@ const Settings: React.FC = () => {
         )}
 
         <SettingsSection
-            title="关于"
+            title="關於"
             icon={
                 <div className="p-2 bg-slate-100/60 rounded-xl text-slate-500">
                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-4 h-4"><path strokeLinecap="round" strokeLinejoin="round" d="m11.25 11.25.041-.02a.75.75 0 0 1 1.063.852l-.708 2.836a.75.75 0 0 0 1.063.853l.041-.021M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9-3.75h.008v.008H12V8.25Z" /></svg>
