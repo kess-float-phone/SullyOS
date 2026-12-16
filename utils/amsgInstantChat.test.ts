@@ -625,14 +625,24 @@ describe('即时对话的图片按哈希外置', () => {
 
   // ── 补传撞上 503（免费套餐计算额度用尽，平台回 HTML 错误页）──
 
-  /** 跑一轮会补传的发送，期间把假定时器一路拨到底。 */
-  const sendWithClock = async (messages: Array<{ role: string; content: unknown }>, signal?: AbortSignal) => {
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-    const outcome = send(messages, signal).then((value) => ({ value }), (error) => ({ error }));
-    let done = false;
-    void outcome.then(() => { done = true; });
-    for (let i = 0; i < 400 && !done; i += 1) await vi.advanceTimersByTimeAsync(1000);
-    return outcome as Promise<{ value?: unknown; error?: any }>;
+  /** Shorten only the retry ladder, not the real asynchronous request setup. */
+  const sendWithClock = async (messages: Array<{ role: string; content: unknown }>) => {
+    const backoffs: number[] = [];
+    const realSetTimeout = globalThis.setTimeout;
+    const timers = vi.spyOn(globalThis, 'setTimeout').mockImplementation((callback, delay, ...args) => {
+      if (delay === 10_000 || delay === 30_000 || delay === 60_000) {
+        backoffs.push(delay);
+        return realSetTimeout(callback, 0, ...args);
+      }
+      return realSetTimeout(callback, delay, ...args);
+    });
+    try {
+      return { value: await send(messages), error: undefined, backoffs };
+    } catch (error) {
+      return { error: error as Error, backoffs };
+    } finally {
+      timers.mockRestore();
+    }
   };
 
   it('503 一次后等 10 秒重传这一张，成功就照常重发', async () => {
@@ -643,6 +653,7 @@ describe('即时对话的图片按哈希外置', () => {
     const outcome = await sendWithClock(messages);
     expect(outcome.error).toBeUndefined();
     expect(uploads).toHaveLength(2);
+    expect(outcome.backoffs).toEqual([10_000]);
   });
 
   it('连着 503 用完三次退避 → 说人话报错，不漏出 HTML 或解析错误', async () => {
@@ -655,6 +666,7 @@ describe('即时对话的图片按哈希外置', () => {
     expect(outcome.error?.message).not.toMatch(/HTML|Unexpected token|503|网页/);
     // 首传 + 三次退避，内层不再叠加快速重试
     expect(uploads).toHaveLength(4);
+    expect(outcome.backoffs).toEqual([10_000, 30_000, 60_000]);
     expect(posts).toHaveLength(1);
   });
 
@@ -664,11 +676,26 @@ describe('即时对话的图片按哈希外置', () => {
     mockSequence([missing(keys), accepted]);
     blobReply = () => busyHtml;
     const controller = new AbortController();
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    // Web Crypto runs asynchronously. Use the native clock and wait for the
+    // retry to be scheduled, then abort before that timer fires.
+    const realSetTimeout = globalThis.setTimeout;
+    let markBackoff!: () => void;
+    const backoffStarted = new Promise<void>(resolve => { markBackoff = resolve; });
+    const timers = vi.spyOn(globalThis, 'setTimeout').mockImplementation((callback, delay, ...args) => {
+      const timer = realSetTimeout(callback, delay, ...args);
+      if (delay === 10_000) markBackoff();
+      return timer;
+    });
     const outcome = send(messages, controller.signal).then(() => null, (error) => error);
-    for (let i = 0; i < 50 && uploads.length === 0; i += 1) await vi.advanceTimersByTimeAsync(0);
-    expect(uploads).toHaveLength(1);
-    controller.abort();
+    try {
+      await Promise.race([backoffStarted, outcome.then(error => {
+        throw error ?? new Error('send completed before entering the 503 backoff');
+      })]);
+      expect(uploads).toHaveLength(1);
+    } finally {
+      controller.abort();
+      timers.mockRestore();
+    }
     const error = await outcome;
     expect(error?.name).toBe('AbortError');
     expect(uploads).toHaveLength(1);
@@ -682,6 +709,7 @@ describe('即时对话的图片按哈希外置', () => {
     const outcome = await sendWithClock(messages);
     expect(outcome.error).toBeUndefined();
     expect(uploads.map((e) => e.key)).toEqual([keys[0], keys[1], keys[1], keys[2]]);
+    expect(outcome.backoffs).toEqual([10_000]);
   });
 
   it('Worker 版本不够 → 整条走老路：图片内联、不带 chatBlobKeys、仍按 2 MiB 拍平', async () => {

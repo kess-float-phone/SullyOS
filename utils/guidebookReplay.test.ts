@@ -9,14 +9,24 @@ const state = vi.hoisted(() => ({ characters:[{id:'guide-char',name:'角色',ava
 vi.mock('../context/OSContext', () => ({useOS:()=>state}));
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 let host: HTMLDivElement, root: Root;
+const scrollTo = vi.fn();
+let originalScrollTo: PropertyDescriptor | undefined;
 beforeEach(async () => {
+    originalScrollTo = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'scrollTo');
+    scrollTo.mockClear();
+    Object.defineProperty(HTMLElement.prototype, 'scrollTo', { configurable: true, value: scrollTo });
     state.characters=[{id:'guide-char',name:'角色',avatar:''}];state.addToast.mockClear();
     vi.stubGlobal('fetch', vi.fn(() => { throw new Error('回放发送不应调用模型'); }));
     await DB.saveGuidebookSession({id:'replay-fixture',charId:'guide-char',status:'ended',initialAffinity:20,currentAffinity:35,currentRound:1,maxRounds:1,
         rounds:[],createdAt:1,lastPlayedAt:1,endCard:{title:'旧存档结局',finalAffinity:35,charVerdict:'很开心',highlights:[]}} as any);
     host=document.createElement('div');document.body.append(host);root=createRoot(host);
 });
-afterEach(async()=>{await act(async()=>root.unmount());host.remove();vi.restoreAllMocks();vi.unstubAllGlobals();});
+afterEach(async()=>{
+    await act(async()=>root.unmount());host.remove();
+    if (originalScrollTo) Object.defineProperty(HTMLElement.prototype, 'scrollTo', originalScrollTo);
+    else Reflect.deleteProperty(HTMLElement.prototype, 'scrollTo');
+    vi.useRealTimers();vi.restoreAllMocks();vi.unstubAllGlobals();
+});
 async function button(text:string) {
     const node=[...host.querySelectorAll('button')].find(item=>item.textContent?.trim()===text);
     expect(node,text).toBeDefined();await act(async()=>node!.click());
@@ -25,7 +35,15 @@ async function replay() {
     await act(async()=>root.render(createElement(GuidebookApp)));
     await act(async()=>{await new Promise(resolve=>setTimeout(resolve,30));});
     const label=[...host.querySelectorAll('span')].find(item=>item.textContent==='「旧存档结局」');
-    expect(label).toBeDefined();await act(async()=>(label!.closest('.cursor-pointer') as HTMLElement).click());
+    expect(label).toBeDefined();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+        await act(async()=>(label!.closest('.cursor-pointer') as HTMLElement).click());
+        await act(async()=>{ await vi.advanceTimersByTimeAsync(100); });
+        expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'smooth' });
+    } finally {
+        vi.useRealTimers();
+    }
 }
 it('重开旧存档可以查看结算再补发，只写入原角色聊天且不重新生成',async()=>{
     const save=vi.spyOn(DB,'saveMessage');

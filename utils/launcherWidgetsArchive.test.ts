@@ -393,15 +393,18 @@ const attributesOf = (markup: string) => [...markup.matchAll(/<[^>]+>/g)].flatMa
 const textOf = (markup: string) => markup.replace(/<[^>]+>/g, ' ');
 
 describe('静态预览：每个尺寸同步排出示例内容', () => {
-    it.each(WIDGETS)('%s', async (kind, path, sizes, expected) => {
-        mode.poison = false;
-        for (const size of sizes) {
-            const html = await render(kind, path, size, true);
-            expect(html, `${kind} ${size}`).toContain(expected);
-            expect(html).toContain(`data-widget-kind="${kind}"`);
-            expect(html).toMatch(/^<button[^>]*class="sully-widget-card/);
-        }
-    });
+    for (const [kind, path, sizes, expected] of WIDGETS) {
+        it(kind, async () => {
+            mode.poison = false;
+            for (const size of sizes) {
+                const html = await render(kind, path, size, true);
+                expect(html, `${kind} ${size}`).toContain(expected);
+                expect(html).toContain(`data-widget-kind="${kind}"`);
+                expect(html).toMatch(/^<button[^>]*class="sully-widget-card/);
+            }
+        // memoryNote is the first cold import and loads the memory graph before rendering.
+        }, kind === 'memoryNote' ? 15_000 : undefined);
+    }
 });
 
 describe('私人数据只在文本节点里', () => {
