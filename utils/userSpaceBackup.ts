@@ -368,7 +368,7 @@ async function writeUserSpaces(zip: BackupArchiveWriter<BackupArchiveFile | Nati
             for (const character of rows) if (character?.id) characterNames.set(character.id, character.name);
         }, { preScan: true });
         const spaceLocal = Object.fromEntries(Object.entries(readSpaceLocal(space.id)).filter(([k]) => !privateLocalExcluded(k) && (mode !== 'media_only' || /^(os_theme|tama_style|companion_frame|companion_layout|mg_style)/.test(k))));
-        const rawLocal = includeApiKeys ? spaceLocal : stripLocalEntries(spaceLocal);
+        const rawLocal = stripLocalEntries(spaceLocal, includeApiKeys);
         let packedLocal: Record<string, any> = rawLocal;
         try {
             packedLocal = await pack(rawLocal, '', backupAssetSource(space.name, 'local'));
@@ -427,7 +427,7 @@ async function writeUserSpaces(zip: BackupArchiveWriter<BackupArchiveFile | Nati
                 const processed = [];
                 for (const stored of rows) {
                     try {
-                        const row = includeApiKeys ? stored : stripStoreRow(store, stored);
+                        const row = stripStoreRow(store, stored, includeApiKeys);
                         const value = mode === 'media_only' ? spaceMediaRow(store, row)
                             : mode === 'text_only' && store === 'assets' && row.id === HELP_HISTORY_KEY ? { id: row.id, data: helpTextHistory(row.data) } : row;
                         if (isOpaqueStore(store)) {
@@ -477,7 +477,7 @@ async function writeUserSpaces(zip: BackupArchiveWriter<BackupArchiveFile | Nati
             const key = rawSpaceStorage.key(i)!;
             if (!isSharedSpaceKey(key) || privateLocalExcluded(key)) continue;
             const value = sharedSettingForBackup(key, rawSpaceStorage.getItem(key)!);
-            const kept = includeApiKeys ? value : stripLocalValue(key, value);
+            const kept = stripLocalValue(key, value, includeApiKeys);
             if (kept !== undefined) manifest.settings[key] = kept;
         }
     }
@@ -998,7 +998,10 @@ async function importUserSpacesUnderLease(zip: any, allowBackendConnection: bool
     if (!asNewUsers && !mediaOnly) for (const [key, value] of Object.entries(manifest.settings || {})) {
         if (!isSharedSpaceKey(key) || privateLocalExcluded(key) || typeof value !== 'string') continue;
         if (key === BACKUP_REMINDER_KEY) restoreBackupReminder(value);
-        else rawSpaceStorage?.setItem(key, value);
+        else {
+            const restored = stripLocalValue(key, value, true);
+            if (restored !== undefined) rawSpaceStorage?.setItem(key, restored);
+        }
     }
     if (userLocation && rawSpaceStorage) {
         for (const { space } of prepared) {

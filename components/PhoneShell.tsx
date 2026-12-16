@@ -1208,7 +1208,7 @@ const PhoneShell: React.FC = () => {
 
           {/* Overlays: Global Mini Player (when music is playing in background) */}
           <GlobalMiniPlayer />
-          {/* Overlays: YouTube 迷你播放器（YouTube 的歌切出音乐 App 时 IFrame 搬到这里，不断播） */}
+          {/* Single visible YouTube host; intentionally outside the keyed app stage */}
           <YoutubeMiniPlayer />
           <NavigationBall />
           {isDataLoaded&&!isLocked&&<Suspense fallback={null}><FriendFeedNotification/></Suspense>}

@@ -6,16 +6,14 @@
  *     与 MusicTrack 之间用 songToMusicTrack / musicTrackToSong 互转。
  *   - MusicPlayerAdapter 是播放路径的统一接口；YouTubePlayerAdapter 包住
  *     IFrame Player API，本地歌直接走 MusicContext 里的 <audio>。
- *     YouTube 播放器必须保持可见（平台规定：不能藏起来只放背景音、
- *     不能拆音频视频、不能挡广告），所以它挂在音乐 App 播放页的容器里；
- *     切出音乐 App 时它搬进全局悬浮迷你播放器（YoutubeMiniPlayer），
- *     全程不重建、不停播。
+ *     YouTube 播放器必须保持可见；音乐页与聊天共用 PhoneShell 外壳
+ *     上同一宿主，不移动 iframe。宿主不合格就停止播放。
  *   - 搜索：主路径是浏览器拿 App 设置里的 youtubeApiKey（用户自己粘贴的
  *     BYOK，和橘子汽水 Key 同一个做法）直接调 YouTube Data API v3；
  *     没有 Key 时才走中心 Worker 代理 /youtube/search（Worker 读自己的
  *     YOUTUBE_API_KEY Secret），代理只是可选项、不是必需的。Key 绝不进
  *     VITE_ 环境变量（构建产物会把环境变量打进前端 JS，人人可见），
- *     也不进备份（见 utils/backupSecrets.ts）。
+ *     备份时遵守用户的 API 密钥开关（见 utils/backupSecrets.ts）。
  *   - 角色只能知道曲目的元数据（标题/艺人/来源/状态/进度），听不到
  *     声音本身；一起听的状态经 ListeningSession 同步（见下）。
  */
@@ -177,13 +175,27 @@ export const loadYouTubeIframeApi = (): Promise<any> => {
     const w = window as any;
     if (w.YT?.Player) { resolve(w.YT); return; }
     const prev = w.onYouTubeIframeAPIReady;
-    w.onYouTubeIframeAPIReady = () => {
+    const tag = document.createElement('script');
+    const fail = () => {
+      cleanup();
+      tag.remove();
+      reject(new Error('YouTube IFrame API 載入失敗，請重試。'));
+    };
+    const onReady = () => {
+      if (!w.YT?.Player) return;
+      cleanup();
       try { if (typeof prev === 'function') prev(); } catch {}
       resolve(w.YT);
     };
-    const tag = document.createElement('script');
+    const timer = window.setTimeout(fail, 12000);
+    function cleanup() {
+      window.clearTimeout(timer);
+      tag.onerror = null;
+      if (w.onYouTubeIframeAPIReady === onReady) w.onYouTubeIframeAPIReady = prev;
+    }
+    w.onYouTubeIframeAPIReady = onReady;
     tag.src = 'https://www.youtube.com/iframe_api';
-    tag.onerror = () => reject(new Error('YouTube IFrame API 加载失败'));
+    tag.onerror = fail;
     document.head.appendChild(tag);
   });
   // 加载失败允许下次重试
@@ -193,12 +205,10 @@ export const loadYouTubeIframeApi = (): Promise<any> => {
 
 /**
  * YouTube IFrame 播放器适配器。
- * 播放器必须保持可见：attach 的容器由音乐 App 播放页渲染，不能 display:none、
- * 不能移出可视区、不能用透明/1px 遮罩盖住（YouTube 政策，见 docs/youtube-music.md）。
- * 切出音乐 App 时播放器不销毁：attach 到新容器时把已有的 IFrame 整个搬过去
- * （appendChild），同一文档内同步搬运不会重载、不会断播；重建的话 iOS 会因
- * 没有用户手势拦住自动播放。容器真的全没了（不再放 YouTube 的歌）才 suspend。
- * iOS 上首次播放仍需用户点一下（自动播放限制），load 后只 cue，不自动 play。
+ * attach 只接收可见且符合最低尺寸的 PhoneShell 宿主（政策见 docs/youtube-music.md）。
+ * PhoneShell 提供一个固定宿主；路由切换不搬运 iframe，只变更布局。
+ * 宿主不可见或不足最小尺寸时暂停并清理，以免隐藏播放。
+ * 首次点播会在播放器就绪时尝试；若浏览器拦截，需要再点一次可见的播放按钮。
  */
 export class YouTubePlayerAdapter implements MusicPlayerAdapter {
   private container: HTMLElement | null = null;
@@ -211,105 +221,159 @@ export class YouTubePlayerAdapter implements MusicPlayerAdapter {
   private errorEmitter = makeEmitter<string>();
   private destroyed = false;
 
+  private initializing = false;
+  private requestedPlay = false;
+  private generation = 0;
+  private failed = false;
+  private mountedVideoId: string | undefined;
+  private autoplayBlockedEmitter = makeEmitter<void>();
+
   attach(container: HTMLElement | null): void {
-    if (!container) { this.container = null; return; }
-    if (this.container === container && this.player) return;
-    // 播放器已存在且容器变了：把已有的 IFrame 整个搬过去，不重建。
-    // 重建会丢播放状态，iOS 下新播放器没有用户手势还会被自动播放限制拦住。
-    // 同一文档内同步搬运（React 提交的同一轮里旧容器卸载、新容器挂载）
-    // 不会让 iframe 重载，视频不断播。
-    if (this.player) {
-      const iframe = this.player.getIframe?.();
-      if (iframe) {
-        iframe.style.width = '100%';
-        iframe.style.height = '100%';
-        container.appendChild(iframe);
-        this.container = container;
-        return;
-      }
-      // 拿不到 iframe（极少数情况）：走老路，销毁重建。
-      this.suspend();
-    }
+    if (this.container === container) return;
+    if (this.player || this.initializing) this.suspend();
     this.container = container;
-    if (!this.pendingTrack) return;
-    this.createPlayer(this.pendingTrack);
+    if (container && this.pendingTrack) void this.createPlayer(this.pendingTrack);
   }
 
-  detach(): void {
-    this.container = null;
-  }
+  detach(): void { this.attach(null); }
 
-  /**
-   * 暂停并销毁播放器，但记住当前曲目与进度：只有容器真的全没了
-   * （不再放 YouTube 的歌）才调用；切 App 时容器由播放页换到迷你播放器，
-   * attach 会把 IFrame 搬过去，不走这里。
-   */
   suspend(): void {
-    try { this.resumeAtSec = this.player?.getCurrentTime?.() || 0; } catch { this.resumeAtSec = 0; }
-    try { this.player?.pauseVideo(); } catch {}
-    try { this.player?.destroy(); } catch {}
+    ++this.generation;
+    this.initializing = false;
+    this.requestedPlay = false;
+    if (this.player) {
+      if (this.ready && !this.failed && this.pendingTrack?.videoId === this.mountedVideoId) {
+        try { this.resumeAtSec = this.player.getCurrentTime?.() || 0; } catch {}
+      }
+      try { this.player.pauseVideo(); } catch {}
+      try { this.player.destroy(); } catch {}
+      this.container?.replaceChildren();
+    }
     this.player = null;
+    this.mountedVideoId = undefined;
+    this.failed = false;
     this.ready = false;
     this.state = 'paused';
     this.stateEmitter.emit('paused');
   }
 
-  load(track: MusicTrack): void {
+  /** Explicit user tap: resume the same player, or retry a failed/uninitialized one. */
+  retryOrPlay(): void {
+    if (!this.pendingTrack || !this.container || (this.state === 'playing' && !this.failed)) return;
+    if (this.failed) this.suspend();
+    if (!this.ready) this.requestedPlay = true;
+    if (!this.player) {
+      void this.createPlayer(this.pendingTrack);
+    } else if (this.ready) {
+      this.play();
+    }
+  }
+
+  hasTrack(videoId?: string): boolean { return !!videoId && this.pendingTrack?.videoId === videoId; }
+
+  onAutoplayBlocked(cb: () => void): () => void { return this.autoplayBlockedEmitter.on(cb); }
+
+  load(track: MusicTrack, startWhenReady = false): void {
     if (track.source !== 'youtube' || !track.videoId) return;
+    const changed = this.pendingTrack?.videoId !== track.videoId;
+    if (changed) this.resumeAtSec = 0;
     this.pendingTrack = track;
-    this.resumeAtSec = 0;
-    if (!this.container) return; // 容器还没挂上：等 attach 时再建播放器
+    if (this.failed) this.suspend();
+    this.requestedPlay = startWhenReady;
+    if (!this.container) return;
     if (this.player) {
       if (this.ready) {
-        try { this.player.loadVideoById(track.videoId); } catch {}
+        if (changed) {
+          try {
+            if (startWhenReady) this.player.loadVideoById(track.videoId);
+            else this.player.cueVideoById(track.videoId);
+            this.mountedVideoId = track.videoId;
+          } catch {}
+        } else if (startWhenReady && this.state !== 'playing') {
+          this.play();
+        }
+        this.requestedPlay = false;
       }
       return;
     }
-    this.createPlayer(track);
+    void this.createPlayer(track);
   }
 
   private async createPlayer(track: MusicTrack): Promise<void> {
-    if (this.destroyed || !this.container || !track.videoId) return;
+    const host = this.container;
+    if (this.destroyed || !host || !track.videoId || this.player || this.initializing) return;
+    if (!host.isConnected || host.clientWidth < 200 || host.clientHeight < 200) return;
+    const generation = ++this.generation;
+    this.initializing = true;
+    const current = () => generation === this.generation && !this.destroyed && this.container === host;
     let YT: any;
     try {
       YT = await loadYouTubeIframeApi();
     } catch (e: any) {
-      this.errorEmitter.emit(e?.message || 'YouTube IFrame API 加载失败');
+      if (current()) {
+        this.initializing = false; this.failed = true;
+        this.errorEmitter.emit(e?.message || 'YouTube IFrame API 加载失败');
+      }
       return;
     }
-    if (this.destroyed || !this.container) return;
+    if (!current()) return;
+    this.initializing = false;
+    if (!host.isConnected || host.clientWidth < 200 || host.clientHeight < 200) return;
     // API 加载期间可能已经切了歌：以最新的 pendingTrack 为准
     const latest = this.pendingTrack;
     if (!latest?.videoId) return;
-    const host = this.container;
-    // 容器里可能已有旧 iframe（重建时），先清掉
-    host.innerHTML = '';
+    host.replaceChildren();
     const el = document.createElement('div');
     host.appendChild(el);
     try {
+      this.mountedVideoId = latest.videoId;
       this.player = new YT.Player(el, {
         videoId: latest.videoId,
+        width: '100%', height: '100%',
         playerVars: {
           playsinline: 1, rel: 0, modestbranding: 1,
           ...(this.resumeAtSec > 0 ? { start: Math.floor(this.resumeAtSec) } : {}),
         },
         events: {
-          onReady: () => { this.ready = true; },
+          onReady: () => {
+            if (!current()) return;
+            this.ready = true;
+            const iframe = this.player?.getIframe?.();
+            if (iframe) { iframe.style.width = '100%'; iframe.style.height = '100%'; }
+            // Best effort for the explicit request. WebKit may require another real
+            // tap after async initialization; onAutoplayBlocked exposes this fallback.
+            const shouldPlay = this.requestedPlay;
+            this.requestedPlay = false;
+            const newest = this.pendingTrack?.videoId;
+            if (newest && newest !== this.mountedVideoId) {
+              if (shouldPlay) this.player?.loadVideoById(newest);
+              else this.player?.cueVideoById(newest);
+              this.mountedVideoId = newest;
+            } else if (shouldPlay) {
+              this.play();
+            }
+          },
+          onAutoplayBlocked: () => { if (current()) this.autoplayBlockedEmitter.emit(); },
           onStateChange: (ev: any) => {
+            if (!current()) return;
             const next = YT_STATE_MAP[ev?.data] || 'unstarted';
             this.state = next;
             this.stateEmitter.emit(next);
           },
           onError: (ev: any) => {
+            if (!current()) return;
+            this.failed = true;
             const code = typeof ev?.data === 'number' ? ev.data : -1;
             this.errorEmitter.emit(youtubeIframeErrorMessage(code));
           },
         },
       });
-      // IFrame 按容器尺寸撑满：播放页容器和迷你播放器尺寸不同，搬运时靠这组样式自适应。
+      // Fill the single host before and after YouTube fires onReady.
       const iframe = this.player.getIframe?.();
       if (iframe) { iframe.style.width = '100%'; iframe.style.height = '100%'; }
     } catch (e: any) {
+      if (!current()) return;
+      this.failed = true;
       this.errorEmitter.emit(e?.message || 'YouTube 播放器创建失败');
     }
   }
@@ -334,9 +398,7 @@ export class YouTubePlayerAdapter implements MusicPlayerAdapter {
   onError(cb: Listener<string>): () => void { return this.errorEmitter.on(cb); }
   destroy(): void {
     this.destroyed = true;
-    try { this.player?.destroy(); } catch {}
-    this.player = null;
-    this.container = null;
+    this.detach();
     this.pendingTrack = null;
   }
 }

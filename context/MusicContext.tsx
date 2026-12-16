@@ -1,17 +1,15 @@
 /**
  * 全局音乐播放上下文
  *
- * 让音乐在 App 间切换、锁屏、甚至后台退出时都能继续播放：
- *   1. <audio> 元素挂在 Provider 上，不随 MusicApp 卸载销毁。
- *   2. 播放队列、进度、用户 cookie/配置 全部在 Context 中。
- *   3. localStorage 持久化 cookie/工作台地址/队列，刷新后可恢复。
- *   4. Media Session API 暴露锁屏控件 (Android/iOS 原生通知栏也能控制)。
+ * 本地音轨使用常驻 <audio>，YouTube 使用 PhoneShell 的可见宿主。
+ * 播放队列和设置由本 Context 管理；YouTube 不做锁屏或不可见时的后台播放。
  */
 import React, {
   createContext, useCallback, useContext, useEffect,
   useMemo, useRef, useState,
 } from 'react';
 import { DB } from '../utils/db';
+import { stripLocalValue } from '../utils/backupSecrets';
 import { getProxyWorkerUrl, PROXY_WORKER_CHANGED_EVENT } from '../utils/proxyWorker';
 import type { PostProcessMusicHooks } from '../utils/applyAssistantPostProcessing';
 import { resolveRefToDataUrl } from '../utils/blobRef';
@@ -101,7 +99,14 @@ const loadCfg = (): MusicCfg => {
   try {
     const raw = localStorage.getItem(LS_CFG_KEY);
     if (!raw) return { ...MUSIC_DEFAULT_CFG };
-    const cfg = { ...MUSIC_DEFAULT_CFG, ...JSON.parse(raw) };
+    const cleaned = stripLocalValue(LS_CFG_KEY, raw, true);
+    if (cleaned === undefined) return { ...MUSIC_DEFAULT_CFG };
+    if (cleaned !== raw) {
+      try {
+        if (localStorage.getItem(LS_CFG_KEY) === raw) localStorage.setItem(LS_CFG_KEY, cleaned);
+      } catch { /* export guard still protects storage when cleanup fails */ }
+    }
+    const cfg = { ...MUSIC_DEFAULT_CFG, ...JSON.parse(cleaned) };
     // 旧版配置里可能还留着已移除的网易云字段（cookie / quality / workerUrl），读出来直接丢掉。
     const { cookie: _cookie, quality: _quality, workerUrl: _workerUrl, ...rest } = cfg as MusicCfg & { cookie?: unknown; quality?: unknown; workerUrl?: unknown };
     void _cookie; void _quality; void _workerUrl;
@@ -278,10 +283,9 @@ interface MusicContextType {
   listeningSession: ListeningSession | null;
   endListeningSession: () => void;
 
-  // YouTube — IFrame 播放器挂载容器有两个：音乐 App 播放页（'player'）和
-  // 全局悬浮迷你播放器（'mini'）。播放页优先；切出音乐 App 时迷你播放器
-  // 接手，IFrame 整个搬过去不断播（见 YouTubePlayerAdapter.attach）。
-  registerYoutubePlayerContainer: (el: HTMLElement | null, owner?: 'player' | 'mini') => void;
+  // One stable visible slot outside the keyed PhoneShell app stage.
+  registerYoutubePlayerContainer: (el: HTMLElement | null) => void;
+  youtubePlaybackIssue: string | null;
   /** 搜 YouTube（只在提交时调；Key 在设置里填了就直调，不过 Worker） */
   searchYouTubeTracks: (query: string) => Promise<YouTubeSearchItem[]>;
   /** 把一首 YouTube 曲目排进队列；autoplay=true 时立即播放 */
@@ -540,61 +544,29 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const endedHandlerRef = useRef<() => void>(() => {});
   const playSeqRef = useRef(0);
 
-  // ── YouTube IFrame 适配器 ──
-  // 播放器必须保持可见（YouTube 政策）：挂载容器有两个来源——音乐 App 播放页
-  // （'player'）和全局悬浮迷你播放器（'mini'，YoutubeMiniPlayer）。
-  // 播放页优先：它在就用它；切出音乐 App 时播放页卸载，迷你播放器接手，
-  // attach 把已有的 IFrame 整个搬过去（见 YouTubePlayerAdapter.attach），
-  // 不重建、不停播。两个容器都没了才 suspend（比如切到本地歌）。
-  // 卸载和挂载发生在 React 提交的同一轮里：先记下"没容器了"，100ms 后
-  // 再真正 suspend，中间有新容器注册就取消——避免切 App 的瞬间误停。
   const youtubeAdapterRef = useRef<YouTubePlayerAdapter | null>(null);
-  const youtubePlayerContainerRef = useRef<HTMLElement | null>(null);
-  const youtubeMiniContainerRef = useRef<HTMLElement | null>(null);
-  const youtubeSuspendTimerRef = useRef<number | null>(null);
-  const pendingYoutubeTrackRef = useRef<MusicTrack | null>(null);
+  const youtubeContainerRef = useRef<HTMLElement | null>(null);
+  const pendingYoutubeTrackRef = useRef<{ track: MusicTrack; playOnAttach: boolean } | null>(null);
+  const [youtubePlaybackIssue, setYoutubePlaybackIssue] = useState<string | null>(null);
   const getYoutubeAdapter = useCallback(() => {
     if (!youtubeAdapterRef.current) youtubeAdapterRef.current = new YouTubePlayerAdapter();
     return youtubeAdapterRef.current;
   }, []);
-  const clearYoutubeSuspendTimer = useCallback(() => {
-    if (youtubeSuspendTimerRef.current != null) {
-      window.clearTimeout(youtubeSuspendTimerRef.current);
-      youtubeSuspendTimerRef.current = null;
+  const registerYoutubePlayerContainer = useCallback((el: HTMLElement | null) => {
+    // If the viewport was ineligible before the first iframe even existed,
+    // recover the track later without carrying the old autoplay request across.
+    if (!el && pendingYoutubeTrackRef.current) pendingYoutubeTrackRef.current.playOnAttach = false;
+    if (youtubeContainerRef.current === el) return;
+    youtubeContainerRef.current = el;
+    const adapter = youtubeAdapterRef.current;
+    if (!adapter) return;
+    adapter.attach(el);
+    if (el && pendingYoutubeTrackRef.current) {
+      const pending = pendingYoutubeTrackRef.current;
+      pendingYoutubeTrackRef.current = null;
+      adapter.load(pending.track, pending.playOnAttach);
     }
   }, []);
-  const attachYoutubeToActiveContainer = useCallback(() => {
-    const adapter = youtubeAdapterRef.current;
-    if (!adapter) return; // 还没播过 YouTube：playSong 时再 attach
-    const active = youtubePlayerContainerRef.current ?? youtubeMiniContainerRef.current;
-    if (active) {
-      clearYoutubeSuspendTimer();
-      adapter.attach(active);
-      const pending = pendingYoutubeTrackRef.current;
-      if (pending) {
-        pendingYoutubeTrackRef.current = null;
-        adapter.load(pending);
-      }
-      return;
-    }
-    // 两个容器都没了：先等一轮（切 App 时新容器马上就来），再真正停掉。
-    if (youtubeSuspendTimerRef.current == null) {
-      youtubeSuspendTimerRef.current = window.setTimeout(() => {
-        youtubeSuspendTimerRef.current = null;
-        if (youtubePlayerContainerRef.current || youtubeMiniContainerRef.current) return;
-        const a = youtubeAdapterRef.current;
-        if (a) { a.suspend(); a.detach(); }
-      }, 100);
-    }
-  }, [clearYoutubeSuspendTimer]);
-  const registerYoutubePlayerContainer = useCallback((el: HTMLElement | null, owner: 'player' | 'mini' = 'player') => {
-    if (owner === 'mini') {
-      youtubeMiniContainerRef.current = el;
-    } else {
-      youtubePlayerContainerRef.current = el;
-    }
-    attachYoutubeToActiveContainer();
-  }, [attachYoutubeToActiveContainer]);
 
   // IFrame 状态 / 报错 → 同步到 playing，并沿用 <audio> 那路的失败处理
   //（报错就清掉一起听伙伴，防止 UI 卡在残留状态）。
@@ -602,15 +574,17 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     const adapter = getYoutubeAdapter();
     const offState = adapter.onStateChange((state) => {
       if (state === 'ended') { endedHandlerRef.current(); return; }
-      if (state === 'playing') setPlaying(true);
+      if (state === 'playing') { setPlaying(true); setYoutubePlaybackIssue(null); }
       if (state === 'paused') setPlaying(false);
     });
     const offError = adapter.onError((message) => {
       setPlaying(false);
       setListeningTogetherWith([]);
+      setYoutubePlaybackIssue(message);
       toast(`播放失败：${message}`, 'error');
     });
-    return () => { offState(); offError(); };
+    const offBlocked = adapter.onAutoplayBlocked(() => setYoutubePlaybackIssue('自動播放被瀏覽器阻擋，請點播放。'));
+    return () => { offState(); offError(); offBlocked(); };
   }, [getYoutubeAdapter, toast]);
 
   // YouTube 没有 timeupdate 事件：播放页开着时每 500ms 从适配器读进度/时长。
@@ -690,6 +664,7 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }
 
     const seq = ++playSeqRef.current;
+    if (song.source !== 'youtube') pendingYoutubeTrackRef.current = null;
     setLoadingSong(true); setLyric([]); setTlyric([]); setProgress(0); setDuration(0);
     try {
       // ── Local-source branch ── 本地生成的歌（写歌 App 出歌）和本地曲库导入的文件，从 IndexedDB 取 blob
@@ -786,12 +761,13 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         const adapter = getYoutubeAdapter();
         setLyric([]); setTlyric([]);
         setDuration(song.duration || 0);
-        const activeContainer = youtubePlayerContainerRef.current ?? youtubeMiniContainerRef.current;
+        setYoutubePlaybackIssue(null);
+        const activeContainer = youtubeContainerRef.current;
         if (activeContainer) {
           adapter.attach(activeContainer);
-          adapter.load(track);
+          adapter.load(track, true);
         } else {
-          pendingYoutubeTrackRef.current = track;
+          pendingYoutubeTrackRef.current = { track, playOnAttach: true };
         }
         if ('mediaSession' in navigator) {
           try {
@@ -855,12 +831,16 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   }, [nextSong]);
 
   const togglePlay = useCallback(() => {
-    // YouTube 由 IFrame 适配器控制；容器还没挂上（不在播放页）时 play/pause
-    // 是空操作——点 MiniPlayer 会先切到播放页。
+    // Reuse the mounted YouTube player when possible. A restored queue loads
+    // its track only after an explicit play tap.
     if (current?.source === 'youtube') {
       const adapter = youtubeAdapterRef.current;
       if (!adapter) return;
-      if (adapter.getPlayerState() === 'playing') adapter.pause(); else adapter.play();
+      if (adapter.getPlayerState() === 'playing') adapter.pause();
+      else {
+        if (adapter.hasTrack(current.videoId)) adapter.retryOrPlay();
+        else void playSong(current, { alsoSetQueue: false });
+      }
       return;
     }
     const a = audioRef.current; if (!a) return;
@@ -987,7 +967,12 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     const song = musicTrackToSong(track);
     try {
       if (opts?.autoplay) {
-        await playSong(song);
+        const adapter = youtubeAdapterRef.current;
+        if (track.videoId && getCurrentTrack()?.videoId === track.videoId && adapter?.hasTrack(track.videoId)) {
+          adapter.retryOrPlay();
+        } else {
+          await playSong(song);
+        }
       } else {
         setQueueState(prev => (prev.some(s => s.id === song.id) ? prev : [...prev, song]));
       }
@@ -995,7 +980,7 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     } catch {
       return false;
     }
-  }, [playSong]);
+  }, [playSong, getCurrentTrack]);
 
   // 把整组 musicHooks 写到模块级 slot — useChatAI 和 activeMsgRuntime 都从这里取.
   // current / addListeningPartner 变化时刷新闭包, 保证读到的是最新 React state.
@@ -1119,7 +1104,7 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     listeningTogetherWith, addListeningPartner, removeListeningPartner, clearListeningPartners,
     recentTrackChange, recentUserInvite, inviteListeningPartner,
     listeningSession, endListeningSession,
-    registerYoutubePlayerContainer, searchYouTubeTracks, queueYoutubeTrack, getCurrentTrack,
+    registerYoutubePlayerContainer, youtubePlaybackIssue, searchYouTubeTracks, queueYoutubeTrack, getCurrentTrack,
     toast, setToastHandler,
     localAlbumSongs, addLocalSong, removeLocalSong, forgetLocalFile,
     regeneratingId, regeneratingStatus, markRegenerating,
