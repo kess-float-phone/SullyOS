@@ -1,7 +1,7 @@
 import {afterEach, describe, expect, it, vi} from 'vitest';
 import {DB} from './db';
 import type {ThreadsPost} from '../types';
-import {disconnectThreads, fetchThreadsAuthorizeUrl, getLocalThreadsPosts, normalizeWorkerUrl, saveThreadsSettings, syncThreadsFromWorker} from './threadsSync';
+import {disconnectThreads, fetchThreadsAuthorizeUrl, getLocalThreadsPosts, normalizeWorkerUrl, refreshThreadsImage, saveThreadsSettings, syncThreadsFromWorker} from './threadsSync';
 
 afterEach(async () => {
     vi.unstubAllGlobals();
@@ -29,6 +29,49 @@ describe('Threads browser read scope', () => {
         await syncThreadsFromWorker('https://one.test','front-password');
         expect(await getLocalThreadsPosts('https://one.test')).toEqual([own]);
         expect(await DB.getThreadsPosts()).toHaveLength(3);
+    });
+
+    it('replaces an old IndexedDB image URL without a duplicate row', async () => {
+        const old = {...own, text: '', mediaType: 'IMAGE', mediaUrl: null};
+        const fresh = {...old, mediaUrl: 'https://scontent.cdninstagram.com/fixture.jpg'};
+        await DB.saveThreadsPosts([old]);
+        vi.stubGlobal('fetch', vi.fn(async () => res({posts:[fresh],herUsername:'reader',publicUsername:null})));
+        await syncThreadsFromWorker('https://images.test','fixture');
+        expect(await DB.getThreadsPosts()).toEqual([fresh]);
+        expect(await getLocalThreadsPosts('https://images.test')).toEqual([fresh]);
+    });
+
+    it('updates a previously cached old owned image outside the current sync window', async () => {
+        const old = {...own, id:'179000000000005', text:'', mediaType:'IMAGE', mediaUrl:null, postedAt:1000};
+        const image = { ...old, mediaUrl:'https://scontent.cdninstagram.com/backfill.jpg' };
+        await DB.saveThreadsPosts([old]);
+        const fetchMock = vi.fn(async (url: string) => url.endsWith('/threads-refresh-image')
+            ? res({ok:true,image}) : res({posts:[own],herUsername:'reader',publicUsername:null}));
+        vi.stubGlobal('fetch',fetchMock);
+        await syncThreadsFromWorker('https://manual-image.test', 'fixture');
+        await expect(refreshThreadsImage('https://manual-image.test','fixture',old.id)).resolves.toEqual([own,image]);
+        expect(fetchMock).toHaveBeenCalledTimes(2);
+        expect(fetchMock).toHaveBeenLastCalledWith('https://manual-image.test/threads-refresh-image', expect.objectContaining({method:'POST'}));
+    });
+
+    it('does not restore an image response that races with disconnect', async () => {
+        const old = {...own, id:'179000000000005', mediaType:'IMAGE', mediaUrl:null};
+        const image = {...old, mediaUrl:'https://scontent.cdninstagram.com/stale.jpg'};
+        let resolve!: (response: Response) => void;
+        let requestStarted!: () => void;
+        const started = new Promise<void>(done => { requestStarted = done; });
+        vi.stubGlobal('fetch', vi.fn((url: string) => {
+            if (url.endsWith('/threads-refresh-image')) return new Promise<Response>(done => { resolve = done; requestStarted(); });
+            if (url.endsWith('/threads-disconnect')) return Promise.resolve(res({ok:true}));
+            return Promise.resolve(res({posts:[old],herUsername:'reader',publicUsername:null}));
+        }));
+        await syncThreadsFromWorker('https://race-image.test','fixture');
+        const refreshed = refreshThreadsImage('https://race-image.test','fixture',old.id);
+        await started;
+        await disconnectThreads('https://race-image.test','fixture','her');
+        resolve(res({ok:true,image}));
+        await expect(refreshed).rejects.toThrow('讀取帳號已變更');
+        expect(await DB.getThreadsPosts()).toEqual([old]);
     });
 
     it('once disconnected cannot restore prior posts with a racing read', async () => {

@@ -1,6 +1,7 @@
 /** Import authorized Threads posts into the separate local Threads store. */
 import { DB } from './db';
 import type { ThreadsPost } from '../types';
+import { isThreadsImageUrl } from './threadsImageUrl';
 
 export type ThreadsAccount = 'her' | 'him';
 type TokenStatus = {configured: boolean; status: 'valid' | 'expiring_soon' | 'expired' | 'missing' | 'unknown'; expiresAt: number | null};
@@ -107,6 +108,36 @@ export async function pullThreadsNow(workerUrl: string, workerToken: string): Pr
     const pull = await callWorker(workerUrl, workerToken, '/threads-pull', { method: 'POST' });
     const sync = await syncThreadsFromWorker(workerUrl, workerToken);
     return { pulled: pull.pulled, inserted: pull.inserted, ...sync };
+}
+
+/** Refresh one already-synced owned post without relying on the regular latest-200 view. */
+export async function refreshThreadsImage(workerUrl: string, workerToken: string, postId: string): Promise<ThreadsPost[]> {
+    const url = normalizeWorkerUrl(workerUrl);
+    const owner = currentScopes.get(url)?.her;
+    const revision = scopeRevisions.get(url) ?? 0;
+    const assertScope = () => {
+        if (!owner || currentScopes.get(url)?.her !== owner || (scopeRevisions.get(url) ?? 0) !== revision) {
+            throw new Error('讀取帳號已變更，請重新整理。');
+        }
+    };
+    assertScope();
+    const rows = await getLocalThreadsPosts(url);
+    const post = rows.find(row => row.id === postId && row.account === 'her' && row.mediaType?.toUpperCase() === 'IMAGE');
+    assertScope();
+    if (!post) throw new Error('沒有找到已同步的圖片。');
+    const {image} = await callWorker(url, workerToken, '/threads-refresh-image', {
+        method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({postId}),
+    });
+    assertScope();
+    if (image?.id !== postId || handleName(image.username) !== owner || image.mediaType !== 'IMAGE' || !isThreadsImageUrl(image.mediaUrl)) {
+        throw new Error('Threads 未提供可用的圖片。');
+    }
+    // Read again so a concurrent sync does not lose updated non-media fields.
+    const current = (await getLocalThreadsPosts(url)).find(row => row.id === postId && row.account === 'her');
+    assertScope();
+    if (!current) throw new Error('貼文已不在快取。');
+    await DB.saveThreadsPosts([{...current, mediaUrl: image.mediaUrl, mediaType: image.mediaType}]);
+    return getLocalThreadsPosts(url);
 }
 
 /**

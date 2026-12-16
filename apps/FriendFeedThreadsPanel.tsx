@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import type { ThreadsPost } from '../types';
-import { getLocalThreadsPosts, pullThreadsNow, syncThreadsFromWorker } from '../utils/threadsSync';
+import { getLocalThreadsPosts, pullThreadsNow, refreshThreadsImage, syncThreadsFromWorker } from '../utils/threadsSync';
 import type { ThreadsLocalReply } from '../utils/threadsLocalReply';
+import FriendFeedThreadsImage from './FriendFeedThreadsImage';
 import { threadsPermalink } from '../utils/threadsChatDraft';
 
 interface Props {
@@ -109,6 +110,7 @@ export default function FriendFeedThreadsPanel({ workerUrl, workerToken, canRepl
         {error && <p role="alert" className="break-words text-sm text-red-700">{error}</p>}
         {ready && posts.length === 0 && !error && <p className="text-sm opacity-70">還沒有貼文。先按「立即同步」。</p>}
         {posts.slice(0, limit).map(post => {
+            const isImage = post.mediaType?.toUpperCase() === 'IMAGE';
             const permalink = threadsPermalink(post.permalink);
             return <article key={post.id} className="space-y-2 rounded-xl border p-3">
                 <div className="flex flex-wrap items-center gap-2 text-sm">
@@ -116,7 +118,15 @@ export default function FriendFeedThreadsPanel({ workerUrl, workerToken, canRepl
                     <strong className="break-all">{post.username ? '@' + post.username : (post.account === 'her' ? '已授權帳號' : '公開帳號')}</strong>
                     {Number.isFinite(post.postedAt) && post.postedAt > 0 && <span className="text-xs opacity-70">{new Date(post.postedAt).toLocaleString('zh-TW')}</span>}
                 </div>
-                <p className="whitespace-pre-wrap break-words text-sm">{post.text || '這篇沒有文字。'}</p>
+                {(post.text || !isImage) && <p className="whitespace-pre-wrap break-words text-sm">{post.text || '這篇沒有文字。'}</p>}
+                {isImage && <FriendFeedThreadsImage key={post.mediaUrl ?? ''} mediaUrl={post.mediaUrl}
+                    onRefresh={post.account === 'her' && workerUrl && workerToken ? async () => {
+                        const scope = sourceVersion.current;
+                        const rows = await refreshThreadsImage(workerUrl, workerToken, post.id);
+                        if (scope === sourceVersion.current) {
+                            setPosts(rows);
+                        }
+                    } : undefined}/>}
                 <div className="flex flex-wrap items-center gap-3 text-sm">
                     {permalink && <a href={permalink} target="_blank" rel="noopener noreferrer" className="underline">在 Threads 看原文</a>}
                     <button type="button" disabled={!canReply || pending.has(post.id) || Object.hasOwn(replies, post.id)}

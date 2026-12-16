@@ -19,7 +19,8 @@
  *  - proactive_enabled：'1' 開／'0' 關；沒設過＝關（預設安全）。
  *  - proactive_daily_cap：每日主動上限（預設 3）。
  *  - proactive_quiet_start_hour／proactive_quiet_end_hour：安靜時段（台北小時，0–23 整數；沒設過＝預設 0–7）。
- *  - proactive_next_allowed_at：下一次允許主動發送的時間戳（發送後＋60 分鐘間隔）。
+ *  - proactive_min_spacing_ms：每則最短間隔（沒設過＝1 小時，可調 0.5–24 小時）。
+ *  - proactive_next_allowed_at：下一次允許發送的時間戳（成功推播後＋當時的間隔）。
  *
  * 台北時間：安靜時段（預設 00:00–07:00，Asia/Taipei；她可在 App 調）不主動發送，不叫模型（省額度）。
  * 安靜時段可跨午夜（例如 23–7 表示 23:00–07:00）；起訖相同表示不設安靜時段。
@@ -34,14 +35,22 @@ import { ensureSchema, getBotConfig, getSnapshot, insertOutbox, insertSentLog, t
 import { buildPushPayload, splitLineTextMessages, truncateLineReply } from './line-protocol';
 import { ensureThreadsSchema, stateGet, stateSet, workerTokenOk, type ThreadsEnv } from './threads';
 import type { D1Database, LineEnv } from './types';
+import { LINE_PROACTIVE_HOUR_MS, normalizeLineProactiveSpacingMs } from '../../../utils/lineProactiveSpacing';
 
 export type ProactiveEnv = LineEnv & ThreadsEnv & {
 };
 
 /** 每日主動上限預設（她可在 App 調）。 */
 export const PROACTIVE_DAILY_CAP_DEFAULT = 3;
-/** 兩次主動發送的最短間隔（60 分鐘）。 */
-export const PROACTIVE_MIN_SPACING_MS = 60 * 60 * 1000;
+/** 兩次主動發送的預設最短間隔（1 小時）。 */
+export const PROACTIVE_MIN_SPACING_MS = LINE_PROACTIVE_HOUR_MS;
+const PROACTIVE_TEST_DRAFT = '這是一則 LINE 測試訊息。';
+
+async function readProactiveSpacingMs(db: D1Database): Promise<number> {
+    const raw = await stateGet(db, 'proactive_min_spacing_ms');
+    return normalizeLineProactiveSpacingMs(Number(raw)) ?? PROACTIVE_MIN_SPACING_MS;
+}
+
 /** 台北安靜時段預設：00:00–07:00 不主動發送（沒設過時用這組）。 */
 export const PROACTIVE_QUIET_START_HOUR_TAIPEI = 0;
 export const PROACTIVE_QUIET_END_HOUR_TAIPEI = 7;
@@ -306,6 +315,7 @@ export async function listMemoryContext(db: SqlExecutor): Promise<MemoryItemRow[
 export interface ProactiveConfig {
     enabled: boolean;
     dailyCap: number;
+    minSpacingMs: number;
     nextAllowedAt: number;
     todaySent: number;
     /** 安靜時段（台北小時）；沒設過＝預設 0–7。 */
@@ -317,6 +327,7 @@ export async function getProactiveConfig(db: SqlExecutor, now: number = Date.now
     await ensureProactiveSchema(db);
     const enabledRaw = await stateGet(db as unknown as D1Database, 'proactive_enabled');
     const capRaw = await stateGet(db as unknown as D1Database, 'proactive_daily_cap');
+    const spacing = await readProactiveSpacingMs(db as unknown as D1Database);
     const nextRaw = await stateGet(db as unknown as D1Database, 'proactive_next_allowed_at');
     const quietStartRaw = await stateGet(db as unknown as D1Database, 'proactive_quiet_start_hour');
     const quietEndRaw = await stateGet(db as unknown as D1Database, 'proactive_quiet_end_hour');
@@ -328,6 +339,7 @@ export async function getProactiveConfig(db: SqlExecutor, now: number = Date.now
     return {
         enabled: enabledRaw === '1',
         dailyCap,
+        minSpacingMs: spacing,
         nextAllowedAt: nextRaw ? Number(nextRaw) : 0,
         todaySent: await countProactiveSentToday(db, now),
         quietStartHour: quietStart,
@@ -491,21 +503,24 @@ export async function runProactive(
     const fetchFn = deps.fetchFn ?? fetch;
     const now = nowMs(deps);
     const dryRun = opts?.dryRun === true;
+    const force = opts?.force === true;
     await ensureProactiveSchema(env.DB);
     const config = await getProactiveConfig(env.DB, now);
+    const forceBotConfig = force ? await getBotConfig(env.DB) : null;
 
     // 節流先行（dry-run 也回報會不會被擋，但照樣跑決策、方便檢查草稿）。
     let blockedBy: string | null = null;
-    if (!config.enabled) blockedBy = 'proactive_disabled';
+    if (forceBotConfig && !forceBotConfig.enabled) blockedBy = 'line_disabled';
+    else if (!config.enabled) blockedBy = 'proactive_disabled';
     else if (isQuietHoursTaipei(now, { start: config.quietStartHour, end: config.quietEndHour })) blockedBy = 'quiet_hours_taipei';
-    else if (!opts?.force && config.todaySent >= config.dailyCap) blockedBy = `daily_cap_reached_${config.todaySent}/${config.dailyCap}`;
-    else if (!opts?.force && config.nextAllowedAt > now) blockedBy = `spacing_wait_until_${new Date(config.nextAllowedAt).toISOString()}`;
+    else if (!force && config.todaySent >= config.dailyCap) blockedBy = `daily_cap_reached_${config.todaySent}/${config.dailyCap}`;
+    else if (!force && config.nextAllowedAt > now) blockedBy = `spacing_wait_until_${new Date(config.nextAllowedAt).toISOString()}`;
     if (!dryRun && blockedBy) {
         await logProactive(env.DB, { kind: 'none', decision: 'skip', draft: null, reason: blockedBy, sent: false, dryRun: false }, now);
         return { ok: true, decision: 'skip', kind: 'none', draft: null, reason: blockedBy, sent: false, dryRun: false };
     }
 
-    const botConfig = await getBotConfig(env.DB);
+    const botConfig = forceBotConfig ?? await getBotConfig(env.DB);
     const characterId = botConfig.character_id;
     if (!characterId) return { ok: false, decision: 'skip', kind: 'none', draft: null, reason: 'no_character_bound', sent: false, dryRun };
     const snapshot = await getSnapshot(env.DB, characterId, env.LINE_MEMORY_CUTOVER_MS !== undefined);
@@ -527,6 +542,7 @@ export async function runProactive(
         '判斷原則：早上可以打招呼、想起什麼可以自然提起、答應過的事快到期可以提醒；沒什麼好說的時候，寧可不傳，也不要硬湊一句去打擾她。不要為了傳而傳。',
         '只輸出 JSON，不要輸出其他文字：{"decision":"send"|"wait"|"skip","kind":"morning"|"remember"|"unfinished"|"checkin"|"none","draft":"要傳的訊息（decision 是 send 時必填，1–2 句短訊息，總共不到 100 字）","reason":"一句話原因"}。',
         '注意：decision 是 send 時，draft 就是會直接傳給她的文字——用你平常傳訊息的語氣，不要寫成公告、不要加稱謂前綴。',
+        ...(force ? ['這是使用者按下的 LINE 傳送測試，不用判斷時機，請將 decision 設為 send，並在 draft 寫一句簡短測試訊息。'] : []),
     ].join('\n');
     const messages = buildLineCharacterRequest(snapshot, [{ role: 'user', content: userContent }]);
     const owner = (env.LINE_OWNER_USER_ID || '').trim() || botConfig.owner_user_id;
@@ -544,17 +560,22 @@ export async function runProactive(
         messages,
     );
 
-    let rawDecision: string;
+    let rawDecision = '';
     try {
         const result = await callLineChat(env, characterId, buildBody, fetchFn, { retryDelays: deps.retryDelays ?? [5000] });
         rawDecision = result.text;
     } catch (e) {
         const reason = `llm_failed:${e instanceof Error ? e.message : String(e)}`.slice(0, 500);
-        await logProactive(env.DB, { kind: 'none', decision: 'skip', draft: null, reason, sent: false, dryRun }, now);
-        return { ok: false, decision: 'skip', kind: 'none', draft: null, reason, sent: false, dryRun };
+        if (!force) {
+            await logProactive(env.DB, { kind: 'none', decision: 'skip', draft: null, reason, sent: false, dryRun }, now);
+            return { ok: false, decision: 'skip', kind: 'none', draft: null, reason, sent: false, dryRun };
+        }
     }
 
-    const parsed = parseProactiveDecision(rawDecision);
+    const modelDecision = parseProactiveDecision(rawDecision);
+    const parsed: ParsedProactiveDecision = force
+        ? { ...modelDecision, decision: 'send', draft: modelDecision.draft || PROACTIVE_TEST_DRAFT, reason: 'manual_test' }
+        : modelDecision;
     const rawPreview = parsed.reason === 'decision_parse_failed' ? rawDecision.slice(0, 500) : null;
     if (rawPreview) console.log('[proactive] decision parse failed, raw:', rawPreview);
     // LINE 同款簡短硬上限：超過 150 字截到最後一個完整句尾。
@@ -576,9 +597,20 @@ export async function runProactive(
         return { ok: true, decision: 'wait', kind: parsed.kind, draft, reason: blockedBy, sent: false, dryRun: false, wouldBeBlockedBy: blockedBy };
     }
 
+    // 草稿生成期間，使用者可能已關掉開關，或已跨進安靜時段。
+    if (force) {
+        const currentTime = nowMs(deps);
+        const current = await getProactiveConfig(env.DB, currentTime);
+        const reason = !(await getBotConfig(env.DB)).enabled ? 'line_disabled'
+            : !current.enabled ? 'proactive_disabled'
+            : isQuietHoursTaipei(currentTime, { start: current.quietStartHour, end: current.quietEndHour })
+                ? 'quiet_hours_taipei' : null;
+        if (reason) return { ok: true, decision: 'skip', kind: 'none', draft: null, reason, sent: false, dryRun: false };
+    }
+
     // 真發送：LINE Push 到擁有者（私訊）。冪等：同一 log id 一把 X-Line-Retry-Key。
     const publication = activityScope && draft ? await prepareActivityPublication(env.DB, {
-        scope: activityScope, origin: 'line_dm', emissionId: newUuidV4(), draft, now: () => nowMs(deps), neutral: '',
+        scope: activityScope, origin: 'line_dm', emissionId: newUuidV4(), draft, now: () => nowMs(deps), neutral: force ? PROACTIVE_TEST_DRAFT : '',
     }) : null;
     if (activityScope && !publication) return { ok: true, decision: 'wait', kind: parsed.kind, draft: null, reason: 'activity_busy', sent: false, dryRun: false };
     let sent: Awaited<ReturnType<typeof sendProactivePush>>;
@@ -608,7 +640,8 @@ export async function runProactive(
             audience: 'owner_dm',
             created_at: now,
         });
-        await stateSet(env.DB, 'proactive_next_allowed_at', String(now + PROACTIVE_MIN_SPACING_MS));
+        const nextAllowedAt = nowMs(deps) + await readProactiveSpacingMs(env.DB);
+        await stateSet(env.DB, 'proactive_next_allowed_at', String(nextAllowedAt));
         await logProactive(env.DB, { kind: parsed.kind, decision: 'send', draft, reason: `${parsed.reason} | push_sent`, sent: true, dryRun: false }, now);
         return { ok: true, decision: 'send', kind: parsed.kind, draft, reason: parsed.reason, sent: true, dryRun: false };
     }
@@ -796,9 +829,9 @@ export async function requestLinePush(
 /**
  * 路由（全部要 LINE_WORKER_TOKEN；掛進 index.ts，放在 Threads 路由之前）：
  *   GET  /proactive-status                      開關、每日上限、今日已發、間隔、安靜時段
- *   POST /proactive-config {enabled?, dailyCap?, quietStartHour?, quietEndHour?} 開／關、改每日上限、改安靜時段（App 可調）
+ *   POST /proactive-config {enabled?, dailyCap?, minSpacingMs?, quietStartHour?, quietEndHour?} 開／關、改每日上限、改安靜時段（App 可調）
  *   POST /proactive-dry-run {}                  只決策不起草外發送、不吃上限
- *   POST /proactive-run {force?}                決策＋真的 Push（開關／上限／間隔都管）
+ *   POST /proactive-run {force?}                決策＋真的 Push（force 略過排程節流，不略過開關／安靜時段）
  *   POST /line-push {text, idempotencyKey?}     她叫他用 LINE 發一則訊息給她（只發給鎖定的擁有者；每分鐘 1 則、每天 20 則）
  *   POST /memory-sync {items:[...]}             App 推記憶上來（delta-only upsert）
  *   GET  /memory-sync?since=&limit=             App 拉記憶回去（delta-only）
@@ -828,13 +861,16 @@ export async function handleProactiveRequest(req: Request, env: ProactiveEnv): P
                 taipeiNow: taipeiParts(Date.now()).label,
                 quietHours: quietHoursLabel({ start: config.quietStartHour, end: config.quietEndHour }),
             },
-            limits: { minSpacingMs: PROACTIVE_MIN_SPACING_MS, defaultDailyCap: PROACTIVE_DAILY_CAP_DEFAULT },
+            limits: { minSpacingMs: config.minSpacingMs, defaultDailyCap: PROACTIVE_DAILY_CAP_DEFAULT },
         });
     }
 
     if (path === '/proactive-config' && req.method === 'POST') {
         let body: any = {};
         try { body = await req.json(); } catch { return err(400, 'bad_json', 'body 不是合法 JSON'); }
+        if (body.minSpacingMs !== undefined && normalizeLineProactiveSpacingMs(body.minSpacingMs) === null) {
+            return err(400, 'invalid_min_spacing_ms', '每則間隔須為 0.5–24 小時，以半小時為單位');
+        }
         if (typeof body.enabled === 'boolean') await setProactiveEnabled(env.DB, body.enabled);
         if (typeof body.dailyCap === 'number' && Number.isFinite(body.dailyCap)) {
             await setProactiveDailyCap(env.DB, body.dailyCap);
@@ -848,6 +884,9 @@ export async function handleProactiveRequest(req: Request, env: ProactiveEnv): P
                 return err(400, 'bad_quiet_hours', 'quietStartHour / quietEndHour 必須是 0–23 的整數');
             }
             await setProactiveQuietHours(env.DB, start, end);
+        }
+        if (body.minSpacingMs !== undefined) {
+            await stateSet(env.DB, 'proactive_min_spacing_ms', String(body.minSpacingMs));
         }
         const config = await getProactiveConfig(env.DB);
         return json({ ok: true, proactive: config });

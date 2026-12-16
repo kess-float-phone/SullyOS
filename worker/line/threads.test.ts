@@ -73,6 +73,21 @@ class FakeStmt {
             Object.assign(row, { account: 'public', text: p[0], media_type: p[1], media_url: p[2], permalink: p[3], posted_at: p[4] });
             return { success: true, meta: { changes: 1 } };
         }
+        if (/UPDATE threads_posts SET media_url/i.test(sql)) {
+            const row = this.db.posts.get(String(p[1]));
+            if (!row || row.account !== 'her' || row.username?.toLowerCase() !== p[2] || row.media_type?.toUpperCase() !== 'IMAGE') {
+                return { success: true, meta: { changes: 0 } };
+            }
+            row.media_url = p[0];
+            return { success: true, meta: { changes: 1 } };
+        }
+        if (/UPDATE threads_posts SET media_type/i.test(sql)) {
+            const row = this.db.posts.get(String(p[2]));
+            if (!row || row.account !== p[3] || row.username?.toLowerCase() !== p[4] ||
+                (row.media_type === p[5] && row.media_url === p[6])) return { success: true, meta: { changes: 0 } };
+            Object.assign(row, { media_type: p[0], media_url: p[1] });
+            return { success: true, meta: { changes: 1 } };
+        }
         if (/UPDATE threads_posts SET replied = 1/i.test(sql)) {
             const row = this.db.posts.get(String(p[1]));
             if (row) { row.reply_id = p[0]; row.replied = 1; }
@@ -107,6 +122,12 @@ class FakeStmt {
     async first<T = unknown>(): Promise<T | null> {
         const sql = this.sql;
         const p = this.params;
+        if (/SELECT id FROM threads_posts WHERE id = /i.test(sql)) {
+            const row = this.db.posts.get(String(p[0]));
+            return row?.account === 'her' && row.username?.toLowerCase() === p[1] && row.media_type?.toUpperCase() === 'IMAGE'
+                ? {id: row.id} as T : null;
+        }
+
         if (/DELETE FROM line_threads_state WHERE key = \? RETURNING value/i.test(sql)) {
             const row = this.db.kv.get(String(p[0]));
             this.db.kv.delete(String(p[0]));
@@ -185,7 +206,7 @@ let containerStatusQueue: Array<{ status: string; error_message?: string }> = []
 /** publish 失敗注入：{ status, body }，測錯誤全文捕捉用；null 表示正常發。 */
 let publishFailBody: { status: number; body: any } | null = null;
 
-function installFetch() {
+function installFetch(ownPosts?: typeof herPosts) {
     calls = [];
     const fetchMock = vi.fn(async (url: string, init: any = {}) => {
         calls.push({ url, init });
@@ -198,7 +219,7 @@ function installFetch() {
         }
         if (u.pathname === '/v1.0/profile_posts') return new Response(JSON.stringify(publicFixture.body), { status: publicFixture.status ?? 200 });
         if (u.pathname === '/v1.0/111/threads' && (!init.method || init.method === 'GET')) {
-            return new Response(JSON.stringify({ data: herPosts }));
+            return new Response(JSON.stringify({ data: ownPosts ?? herPosts }));
         }
         if (u.pathname === '/v1.0/oauth/access_token' && init.method === 'POST') {
             return new Response(JSON.stringify({ access_token: 'short-lived', user_id: 111 }));
@@ -342,6 +363,60 @@ describe('路線 A 拉取（T2）', () => {
         const second = await pullHerPosts(env);
         expect(second.inserted).toBe(0);
         expect(db.posts.size).toBe(2);
+    });
+
+    it('requests and syncs image-only posts and refreshes an existing URL without re-firing a reply', async () => {
+        const image = { id: 'nov5-fixture', media_type: 'IMAGE', text: '', username: 'her_name',
+            timestamp: '2026-11-05T07:00:00Z', media_url: 'https://scontent.cdninstagram.com/fixture.jpg?sig=first' };
+        const db = new FakeD1();
+        const env = makeEnv(db);
+        installFetch([image]);
+        expect((await pullHerPosts(env)).inserted).toBe(1);
+        const api = calls.find(call => new URL(call.url).pathname === '/v1.0/111/threads')!;
+        expect(new URL(api.url).searchParams.get('fields')?.split(',')).toContain('media_url');
+        const row = db.posts.get(image.id)!;
+        expect(row.media_url).toBe(image.media_url);
+
+        Object.assign(row, { media_url: null, replied: 1, reply_id: 'old-reply' });
+        image.media_url = 'https://scontent.cdninstagram.com/fixture.jpg?sig=fresh';
+        installFetch([image]);
+        expect(await pullHerPosts(env)).toMatchObject({ inserted: 0, insertedPosts: [] });
+        expect(row).toMatchObject({ media_url: image.media_url, replied: 1, reply_id: 'old-reply' });
+
+        const refreshed = await handleThreadsRequest(new Request('https://worker.test/threads-sync', { headers: { Authorization: 'Bearer worker-token' } }), env);
+        expect((await refreshed!.json()).posts).toEqual([expect.objectContaining({
+            id: image.id, mediaType: 'IMAGE', mediaUrl: image.media_url, text: '',
+        })]);
+    });
+
+    it('refreshes a single old owned image and never fetches public or absent posts', async () => {
+        const id = '180000000000055';
+        const image = { id, media_type: 'IMAGE', username: 'her_name', text: '',
+            timestamp: '2026-11-05T07:00:00Z' };
+        installFetch([image]);
+        const db = new FakeD1();
+        const env = makeEnv(db);
+        await pullHerPosts(env);
+        db.posts.set('180000000000056', {...db.posts.get(id), id: '180000000000056', account: 'public'});
+        const mediaUrl = 'https://scontent.cdninstagram.com/old-photo.jpg';
+        const fetchMedia = vi.fn(async () => new Response(JSON.stringify({ ...image, media_url: mediaUrl })));
+        vi.stubGlobal('fetch', fetchMedia);
+        const request = (postId: string) => new Request('https://worker.test/threads-refresh-image', {
+            method: 'POST', headers: {Authorization: 'Bearer worker-token'}, body: JSON.stringify({postId}),
+        });
+        for (const noAccess of ['180000000000056', '180000000000057']) {
+            const r = await handleThreadsRequest(request(noAccess), env);
+            expect(r?.status).toBe(404);
+        }
+        expect(fetchMedia).not.toHaveBeenCalled();
+        expect((await handleThreadsRequest(request(id), env))?.status).toBe(200);
+        expect(fetchMedia).toHaveBeenCalledWith(expect.stringContaining(`/${id}?fields=id,username,media_type,media_url`), expect.anything());
+        expect(db.posts.get(id)?.media_url).toBe(mediaUrl);
+        expect(db.posts.get('180000000000056')?.media_url).toBeNull();
+
+        fetchMedia.mockResolvedValueOnce(new Response(JSON.stringify({ ...image, username: 'different_owner', media_url: mediaUrl + '?other' })));
+        expect((await handleThreadsRequest(request(id), env))?.status).toBe(404);
+        expect(db.posts.get(id)?.media_url).toBe(mediaUrl);
     });
 
     it('沒有她的 token 時拉取失敗並報清楚原因', async () => {

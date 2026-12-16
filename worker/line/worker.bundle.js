@@ -2801,6 +2801,17 @@ ${summary.text}` });
   return { content: placeholder, summary: placeholder, mediaKind: messageType, mediaFailed: false };
 };
 
+// utils/threadsImageUrl.ts
+function isThreadsImageUrl(value) {
+  if (typeof value !== "string") return false;
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && !url.username && !url.password && !url.port && /(?:^|\.)(?:cdninstagram\.com|fbcdn\.net|cdnthreads\.net)$/i.test(url.hostname);
+  } catch {
+    return false;
+  }
+}
+
 // worker/line/src/threads.ts
 var THREADS_API_HOST = "graph.threads.com";
 var THREADS_API_BASE = `https://${THREADS_API_HOST}/v1.0`;
@@ -3164,6 +3175,14 @@ async function insertPosts(env, posts, epoch) {
                    WHERE id = ? AND account = 'him' AND lower(username) = ?
                    AND COALESCE((SELECT value FROM line_threads_state WHERE key = ?), '') = ?`
       ).bind(post.text, post.mediaType, post.mediaUrl, post.permalink, post.postedAt, post.id, post.username, epochKey("her"), epoch).run();
+    }
+    if ((r?.meta?.changes ?? r?.changes ?? 0) === 0 && post.mediaType?.toUpperCase() === "IMAGE" && isThreadsImageUrl(post.mediaUrl)) {
+      await env.DB.prepare(
+        `UPDATE threads_posts SET media_type = ?, media_url = ?
+                   WHERE id = ? AND account = ? AND lower(username) = ?
+                   AND (media_type IS NOT ? OR media_url IS NOT ?)
+                   AND COALESCE((SELECT value FROM line_threads_state WHERE key = ?), '') = ?`
+      ).bind(post.mediaType, post.mediaUrl, post.id, post.account, post.username, post.mediaType, post.mediaUrl, epochKey("her"), epoch).run();
     }
   }
   return inserted;
@@ -3545,6 +3564,39 @@ async function handleThreadsRequest(req, env) {
       return json2({ ok: true, pulled: r.pulled, inserted: r.inserted, ...await getThreadsSettings(env) });
     } catch (e) {
       return err(502, "pull_failed", e instanceof Error ? e.message : String(e));
+    }
+  }
+  if (path === "/threads-refresh-image" && req.method === "POST") {
+    if (!await isEnabled(env.DB)) return err(403, "disabled", "Threads \u5DF2\u505C\u7528\u3002");
+    const body = await req.json().catch(() => null);
+    const id = body?.postId;
+    if (typeof id !== "string" || !/^\d{1,64}$/.test(id)) return err(400, "invalid_post_id", "\u8CBC\u6587\u8B58\u5225\u78BC\u7121\u6548\u3002");
+    const epoch = await tokenEpoch(env.DB, "her");
+    const token = await resolveToken(env, "her");
+    const username = normalizeUsername(await stateGet(env.DB, "her_username"));
+    if (!token || !username || await tokenEpoch(env.DB, "her") !== epoch) {
+      return err(409, "read_scope_changed", "\u8ACB\u91CD\u65B0\u6AA2\u67E5\u8B80\u53D6\u5E33\u865F\u3002");
+    }
+    const row = await env.DB.prepare(
+      `SELECT id FROM threads_posts WHERE id = ? AND account = 'her' AND lower(username) = ? AND upper(media_type) = 'IMAGE'`
+    ).bind(id, username).first();
+    if (!row) return err(404, "no_image", "\u76EE\u524D\u6C92\u6709\u53EF\u91CD\u65B0\u8F09\u5165\u7684\u5716\u7247\u3002");
+    try {
+      const { status, body: image } = await threadsFetch(`/${encodeURIComponent(id)}?fields=id,username,media_type,media_url`, { token });
+      if (status !== 200 || image?.id !== id || normalizeUsername(image.username) !== username || image.media_type !== "IMAGE" || !isThreadsImageUrl(image.media_url)) {
+        return err(404, "no_image", "Threads \u672A\u63D0\u4F9B\u53EF\u7528\u7684\u5716\u7247\u3002");
+      }
+      const saved = await env.DB.prepare(
+        `UPDATE threads_posts SET media_url = ?
+                   WHERE id = ? AND account = 'her' AND lower(username) = ? AND upper(media_type) = 'IMAGE'
+                   AND COALESCE((SELECT value FROM line_threads_state WHERE key = ?), '') = ?`
+      ).bind(image.media_url, id, username, epochKey("her"), epoch).run();
+      if ((saved?.meta?.changes ?? saved?.changes ?? 0) === 0 || await tokenEpoch(env.DB, "her") !== epoch) {
+        return err(409, "read_scope_changed", "\u8B80\u53D6\u5E33\u865F\u5DF2\u8B8A\u66F4\u6216\u8CBC\u6587\u5DF2\u4E0D\u5728\u5FEB\u53D6\u3002");
+      }
+      return json2({ ok: true, image: { id, username, mediaType: "IMAGE", mediaUrl: image.media_url } });
+    } catch {
+      return err(502, "image_refresh_failed", "\u7121\u6CD5\u5F9E Threads \u53D6\u5F97\u5716\u7247\u3002");
     }
   }
   if (path === "/threads-sync" && req.method === "GET") {
@@ -4053,9 +4105,24 @@ async function handleThreadsAutoRequest(req, env) {
   return err2(404, "unknown_threads_auto_route", `\u672A\u77E5\u7684\u81EA\u4E3B\u56DE\u8986\u8DEF\u7531\uFF1A${req.method} ${path}`);
 }
 
+// utils/lineProactiveSpacing.ts
+var LINE_PROACTIVE_HOUR_MS = 36e5;
+var LINE_PROACTIVE_MIN_SPACING_HOURS = 0.5;
+var LINE_PROACTIVE_MAX_SPACING_HOURS = 24;
+var LINE_PROACTIVE_SPACING_STEP_HOURS = 0.5;
+function normalizeLineProactiveSpacingMs(value) {
+  const ms = typeof value === "number" && Number.isFinite(value) ? value : null;
+  return ms !== null && ms >= LINE_PROACTIVE_MIN_SPACING_HOURS * LINE_PROACTIVE_HOUR_MS && ms <= LINE_PROACTIVE_MAX_SPACING_HOURS * LINE_PROACTIVE_HOUR_MS && ms % (LINE_PROACTIVE_SPACING_STEP_HOURS * LINE_PROACTIVE_HOUR_MS) === 0 ? ms : null;
+}
+
 // worker/line/src/proactive.ts
 var PROACTIVE_DAILY_CAP_DEFAULT = 3;
-var PROACTIVE_MIN_SPACING_MS = 60 * 60 * 1e3;
+var PROACTIVE_MIN_SPACING_MS = LINE_PROACTIVE_HOUR_MS;
+var PROACTIVE_TEST_DRAFT = "\u9019\u662F\u4E00\u5247 LINE \u6E2C\u8A66\u8A0A\u606F\u3002";
+async function readProactiveSpacingMs(db) {
+  const raw = await stateGet(db, "proactive_min_spacing_ms");
+  return normalizeLineProactiveSpacingMs(Number(raw)) ?? PROACTIVE_MIN_SPACING_MS;
+}
 var PROACTIVE_QUIET_START_HOUR_TAIPEI = 0;
 var PROACTIVE_QUIET_END_HOUR_TAIPEI = 7;
 var LINE_PUSH_MAX_CHARS = 1e3;
@@ -4242,6 +4309,7 @@ async function getProactiveConfig(db, now = Date.now()) {
   await ensureProactiveSchema(db);
   const enabledRaw = await stateGet(db, "proactive_enabled");
   const capRaw = await stateGet(db, "proactive_daily_cap");
+  const spacing = await readProactiveSpacingMs(db);
   const nextRaw = await stateGet(db, "proactive_next_allowed_at");
   const quietStartRaw = await stateGet(db, "proactive_quiet_start_hour");
   const quietEndRaw = await stateGet(db, "proactive_quiet_end_hour");
@@ -4251,6 +4319,7 @@ async function getProactiveConfig(db, now = Date.now()) {
   return {
     enabled: enabledRaw === "1",
     dailyCap,
+    minSpacingMs: spacing,
     nextAllowedAt: nextRaw ? Number(nextRaw) : 0,
     todaySent: await countProactiveSentToday(db, now),
     quietStartHour: quietStart,
@@ -4357,18 +4426,21 @@ async function runProactive(env, opts, deps = {}) {
   const fetchFn = deps.fetchFn ?? fetch;
   const now = nowMs3(deps);
   const dryRun = opts?.dryRun === true;
+  const force = opts?.force === true;
   await ensureProactiveSchema(env.DB);
   const config = await getProactiveConfig(env.DB, now);
+  const forceBotConfig = force ? await getBotConfig(env.DB) : null;
   let blockedBy = null;
-  if (!config.enabled) blockedBy = "proactive_disabled";
+  if (forceBotConfig && !forceBotConfig.enabled) blockedBy = "line_disabled";
+  else if (!config.enabled) blockedBy = "proactive_disabled";
   else if (isQuietHoursTaipei(now, { start: config.quietStartHour, end: config.quietEndHour })) blockedBy = "quiet_hours_taipei";
-  else if (!opts?.force && config.todaySent >= config.dailyCap) blockedBy = `daily_cap_reached_${config.todaySent}/${config.dailyCap}`;
-  else if (!opts?.force && config.nextAllowedAt > now) blockedBy = `spacing_wait_until_${new Date(config.nextAllowedAt).toISOString()}`;
+  else if (!force && config.todaySent >= config.dailyCap) blockedBy = `daily_cap_reached_${config.todaySent}/${config.dailyCap}`;
+  else if (!force && config.nextAllowedAt > now) blockedBy = `spacing_wait_until_${new Date(config.nextAllowedAt).toISOString()}`;
   if (!dryRun && blockedBy) {
     await logProactive(env.DB, { kind: "none", decision: "skip", draft: null, reason: blockedBy, sent: false, dryRun: false }, now);
     return { ok: true, decision: "skip", kind: "none", draft: null, reason: blockedBy, sent: false, dryRun: false };
   }
-  const botConfig = await getBotConfig(env.DB);
+  const botConfig = forceBotConfig ?? await getBotConfig(env.DB);
   const characterId = botConfig.character_id;
   if (!characterId) return { ok: false, decision: "skip", kind: "none", draft: null, reason: "no_character_bound", sent: false, dryRun };
   const snapshot = await getSnapshot(env.DB, characterId, env.LINE_MEMORY_CUTOVER_MS !== void 0);
@@ -4384,7 +4456,8 @@ async function runProactive(env, opts, deps = {}) {
     unfinished.length > 0 ? `\u5176\u4E2D\u9084\u6C92\u5B8C\u6210\u7684\u4E8B\u6709 ${unfinished.length} \u4EF6\uFF08\u7B54\u61C9\u904E\u5979\u3001\u9084\u6C92\u505A\u7684\uFF09\u3002` : "\u76EE\u524D\u6C92\u6709\u9084\u6C92\u5B8C\u6210\u7684\u4E8B\u3002",
     "\u5224\u65B7\u539F\u5247\uFF1A\u65E9\u4E0A\u53EF\u4EE5\u6253\u62DB\u547C\u3001\u60F3\u8D77\u4EC0\u9EBC\u53EF\u4EE5\u81EA\u7136\u63D0\u8D77\u3001\u7B54\u61C9\u904E\u7684\u4E8B\u5FEB\u5230\u671F\u53EF\u4EE5\u63D0\u9192\uFF1B\u6C92\u4EC0\u9EBC\u597D\u8AAA\u7684\u6642\u5019\uFF0C\u5BE7\u53EF\u4E0D\u50B3\uFF0C\u4E5F\u4E0D\u8981\u786C\u6E4A\u4E00\u53E5\u53BB\u6253\u64FE\u5979\u3002\u4E0D\u8981\u70BA\u4E86\u50B3\u800C\u50B3\u3002",
     '\u53EA\u8F38\u51FA JSON\uFF0C\u4E0D\u8981\u8F38\u51FA\u5176\u4ED6\u6587\u5B57\uFF1A{"decision":"send"|"wait"|"skip","kind":"morning"|"remember"|"unfinished"|"checkin"|"none","draft":"\u8981\u50B3\u7684\u8A0A\u606F\uFF08decision \u662F send \u6642\u5FC5\u586B\uFF0C1\u20132 \u53E5\u77ED\u8A0A\u606F\uFF0C\u7E3D\u5171\u4E0D\u5230 100 \u5B57\uFF09","reason":"\u4E00\u53E5\u8A71\u539F\u56E0"}\u3002',
-    "\u6CE8\u610F\uFF1Adecision \u662F send \u6642\uFF0Cdraft \u5C31\u662F\u6703\u76F4\u63A5\u50B3\u7D66\u5979\u7684\u6587\u5B57\u2014\u2014\u7528\u4F60\u5E73\u5E38\u50B3\u8A0A\u606F\u7684\u8A9E\u6C23\uFF0C\u4E0D\u8981\u5BEB\u6210\u516C\u544A\u3001\u4E0D\u8981\u52A0\u7A31\u8B02\u524D\u7DB4\u3002"
+    "\u6CE8\u610F\uFF1Adecision \u662F send \u6642\uFF0Cdraft \u5C31\u662F\u6703\u76F4\u63A5\u50B3\u7D66\u5979\u7684\u6587\u5B57\u2014\u2014\u7528\u4F60\u5E73\u5E38\u50B3\u8A0A\u606F\u7684\u8A9E\u6C23\uFF0C\u4E0D\u8981\u5BEB\u6210\u516C\u544A\u3001\u4E0D\u8981\u52A0\u7A31\u8B02\u524D\u7DB4\u3002",
+    ...force ? ["\u9019\u662F\u4F7F\u7528\u8005\u6309\u4E0B\u7684 LINE \u50B3\u9001\u6E2C\u8A66\uFF0C\u4E0D\u7528\u5224\u65B7\u6642\u6A5F\uFF0C\u8ACB\u5C07 decision \u8A2D\u70BA send\uFF0C\u4E26\u5728 draft \u5BEB\u4E00\u53E5\u7C21\u77ED\u6E2C\u8A66\u8A0A\u606F\u3002"] : []
   ].join("\n");
   const messages = buildLineCharacterRequest(snapshot, [{ role: "user", content: userContent }]);
   const owner = (env.LINE_OWNER_USER_ID || "").trim() || botConfig.owner_user_id;
@@ -4402,16 +4475,19 @@ ${timeline}` };
     false,
     messages
   );
-  let rawDecision;
+  let rawDecision = "";
   try {
     const result = await callLineChat(env, characterId, buildBody, fetchFn, { retryDelays: deps.retryDelays ?? [5e3] });
     rawDecision = result.text;
   } catch (e) {
     const reason = `llm_failed:${e instanceof Error ? e.message : String(e)}`.slice(0, 500);
-    await logProactive(env.DB, { kind: "none", decision: "skip", draft: null, reason, sent: false, dryRun }, now);
-    return { ok: false, decision: "skip", kind: "none", draft: null, reason, sent: false, dryRun };
+    if (!force) {
+      await logProactive(env.DB, { kind: "none", decision: "skip", draft: null, reason, sent: false, dryRun }, now);
+      return { ok: false, decision: "skip", kind: "none", draft: null, reason, sent: false, dryRun };
+    }
   }
-  const parsed = parseProactiveDecision(rawDecision);
+  const modelDecision = parseProactiveDecision(rawDecision);
+  const parsed = force ? { ...modelDecision, decision: "send", draft: modelDecision.draft || PROACTIVE_TEST_DRAFT, reason: "manual_test" } : modelDecision;
   const rawPreview = parsed.reason === "decision_parse_failed" ? rawDecision.slice(0, 500) : null;
   if (rawPreview) console.log("[proactive] decision parse failed, raw:", rawPreview);
   let draft = parsed.decision === "send" ? truncateLineReply(parsed.draft) : parsed.draft || null;
@@ -4435,13 +4511,19 @@ ${timeline}` };
   if (blockedBy) {
     return { ok: true, decision: "wait", kind: parsed.kind, draft, reason: blockedBy, sent: false, dryRun: false, wouldBeBlockedBy: blockedBy };
   }
+  if (force) {
+    const currentTime = nowMs3(deps);
+    const current = await getProactiveConfig(env.DB, currentTime);
+    const reason = !(await getBotConfig(env.DB)).enabled ? "line_disabled" : !current.enabled ? "proactive_disabled" : isQuietHoursTaipei(currentTime, { start: current.quietStartHour, end: current.quietEndHour }) ? "quiet_hours_taipei" : null;
+    if (reason) return { ok: true, decision: "skip", kind: "none", draft: null, reason, sent: false, dryRun: false };
+  }
   const publication = activityScope && draft ? await prepareActivityPublication(env.DB, {
     scope: activityScope,
     origin: "line_dm",
     emissionId: newUuidV4(),
     draft,
     now: () => nowMs3(deps),
-    neutral: ""
+    neutral: force ? PROACTIVE_TEST_DRAFT : ""
   }) : null;
   if (activityScope && !publication) return { ok: true, decision: "wait", kind: parsed.kind, draft: null, reason: "activity_busy", sent: false, dryRun: false };
   let sent;
@@ -4475,7 +4557,8 @@ ${timeline}` };
       audience: "owner_dm",
       created_at: now
     });
-    await stateSet(env.DB, "proactive_next_allowed_at", String(now + PROACTIVE_MIN_SPACING_MS));
+    const nextAllowedAt = nowMs3(deps) + await readProactiveSpacingMs(env.DB);
+    await stateSet(env.DB, "proactive_next_allowed_at", String(nextAllowedAt));
     await logProactive(env.DB, { kind: parsed.kind, decision: "send", draft, reason: `${parsed.reason} | push_sent`, sent: true, dryRun: false }, now);
     return { ok: true, decision: "send", kind: parsed.kind, draft, reason: parsed.reason, sent: true, dryRun: false };
   }
@@ -4638,7 +4721,7 @@ async function handleProactiveRequest(req, env) {
         taipeiNow: taipeiParts(Date.now()).label,
         quietHours: quietHoursLabel({ start: config.quietStartHour, end: config.quietEndHour })
       },
-      limits: { minSpacingMs: PROACTIVE_MIN_SPACING_MS, defaultDailyCap: PROACTIVE_DAILY_CAP_DEFAULT }
+      limits: { minSpacingMs: config.minSpacingMs, defaultDailyCap: PROACTIVE_DAILY_CAP_DEFAULT }
     });
   }
   if (path === "/proactive-config" && req.method === "POST") {
@@ -4647,6 +4730,9 @@ async function handleProactiveRequest(req, env) {
       body = await req.json();
     } catch {
       return err3(400, "bad_json", "body \u4E0D\u662F\u5408\u6CD5 JSON");
+    }
+    if (body.minSpacingMs !== void 0 && normalizeLineProactiveSpacingMs(body.minSpacingMs) === null) {
+      return err3(400, "invalid_min_spacing_ms", "\u6BCF\u5247\u9593\u9694\u9808\u70BA 0.5\u201324 \u5C0F\u6642\uFF0C\u4EE5\u534A\u5C0F\u6642\u70BA\u55AE\u4F4D");
     }
     if (typeof body.enabled === "boolean") await setProactiveEnabled(env.DB, body.enabled);
     if (typeof body.dailyCap === "number" && Number.isFinite(body.dailyCap)) {
@@ -4660,6 +4746,9 @@ async function handleProactiveRequest(req, env) {
         return err3(400, "bad_quiet_hours", "quietStartHour / quietEndHour \u5FC5\u9808\u662F 0\u201323 \u7684\u6574\u6578");
       }
       await setProactiveQuietHours(env.DB, start, end);
+    }
+    if (body.minSpacingMs !== void 0) {
+      await stateSet(env.DB, "proactive_min_spacing_ms", String(body.minSpacingMs));
     }
     const config = await getProactiveConfig(env.DB);
     return json4({ ok: true, proactive: config });

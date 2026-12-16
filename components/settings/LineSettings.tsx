@@ -14,7 +14,8 @@ import { lineAuthHeaders, lineWebhookUrl, loadLineChannel, saveLineChannel, type
 import { migrateLegacyLineMirrors, syncLineMessages, uploadCurrentLineSnapshot } from '../../utils/lineSnapshot';
 import { markLineSnapshotDirty } from '../../utils/lineSnapshotSync';
 import { LineProviderSyncError, resolveLineProvider, syncLineProvider } from '../../utils/lineProvider';
-import { describeProactiveRunResult, fetchLineProactiveStatus, loadLastKnownLineProactiveStatus, runLineProactiveNow, updateLineProactiveConfig, type LineProactiveStatus } from '../../utils/lineProactive';
+import { describeProactiveRunResult, fetchLineProactiveStatus, loadLastKnownLineProactiveStatus, runLineProactiveNow, updateLineProactiveConfig, type LineProactiveConfigUpdate, type LineProactiveStatus } from '../../utils/lineProactive';
+import { LINE_PROACTIVE_HOUR_MS, LINE_PROACTIVE_MIN_SPACING_HOURS, LINE_PROACTIVE_MAX_SPACING_HOURS, LINE_PROACTIVE_SPACING_STEP_HOURS } from '../../utils/lineProactiveSpacing';
 
 export function LineSettingsEntry({ onOpen, configured, enabled }: {
   onOpen: () => void;
@@ -60,6 +61,20 @@ export function LineSettingsPages({ onClose, addToast, characters, userProfile, 
   const [proactive, setProactive] = useState<LineProactiveStatus | null>(() => loadLastKnownLineProactiveStatus());
   const [proactiveStale, setProactiveStale] = useState(false);
   const [capDraft, setCapDraft] = useState('');
+  const [spacingDraft, setSpacingDraft] = useState<string | null>(null);
+  const effectiveSpacingHours = (proactive?.minSpacingMs ?? LINE_PROACTIVE_HOUR_MS) / LINE_PROACTIVE_HOUR_MS;
+  const spacingValue = spacingDraft ?? String(effectiveSpacingHours);
+  const spacingHours = Number(spacingValue);
+  const validSpacing = spacingHours >= LINE_PROACTIVE_MIN_SPACING_HOURS &&
+    spacingHours <= LINE_PROACTIVE_MAX_SPACING_HOURS &&
+    spacingHours % LINE_PROACTIVE_SPACING_STEP_HOURS === 0;
+  const stepSpacing = (direction: -1 | 1) => {
+    const hours = validSpacing ? spacingHours : effectiveSpacingHours;
+    const next = Math.min(LINE_PROACTIVE_MAX_SPACING_HOURS, Math.max(
+      LINE_PROACTIVE_MIN_SPACING_HOURS, hours + direction * LINE_PROACTIVE_SPACING_STEP_HOURS,
+    ));
+    setSpacingDraft(String(next));
+  };
   // 安靜時段（台北時間整點）：預設 0:00–7:00，跟 Worker 的 fallback 一致；她改了才變。
   const [quietStartDraft, setQuietStartDraft] = useState('0');
   const [quietEndDraft, setQuietEndDraft] = useState('7');
@@ -108,6 +123,7 @@ export function LineSettingsPages({ onClose, addToast, characters, userProfile, 
       setProactive(next);
       setProactiveStale(false);
       setCapDraft(String(next.dailyCap));
+      setSpacingDraft(null);
       setQuietStartDraft(String(next.quietStartHour ?? 0));
       setQuietEndDraft(String(next.quietEndHour ?? 7));
       setQuietHoursPending(false);
@@ -120,8 +136,8 @@ export function LineSettingsPages({ onClose, addToast, characters, userProfile, 
 
   useEffect(() => { void fetchProactiveStatus(); }, [fetchProactiveStatus]);
 
-  /** 改主動訊息開關／每日上限／安靜時段：直接寫 Worker 的 D1 flag，成功才更新畫面。 */
-  const updateProactive = async (update: { enabled?: boolean; dailyCap?: number; quietStartHour?: number; quietEndHour?: number }) => {
+  /** 改主動訊息開關／每日上限／發送間隔／安靜時段：直接寫 Worker 的 D1 flag，成功才更新畫面。 */
+  const updateProactive = async (update: LineProactiveConfigUpdate) => {
     if (proactiveBusy) return;
     setProactiveBusy(true);
     try {
@@ -136,6 +152,9 @@ export function LineSettingsPages({ onClose, addToast, characters, userProfile, 
         addToast(update.enabled ? `主動訊息已開啟：他每天最多主動找你 ${next.dailyCap} 則` : '主動訊息已關閉', 'info');
       } else if (typeof update.dailyCap === 'number') {
         addToast(`每日上限已改成 ${next.dailyCap} 則`, 'success');
+      } else if (typeof update.minSpacingMs === 'number') {
+        setSpacingDraft(null);
+        addToast(`發送間隔已改成 ${update.minSpacingMs / LINE_PROACTIVE_HOUR_MS} 小時`, 'success');
       } else if (typeof update.quietStartHour === 'number' || typeof update.quietEndHour === 'number') {
         if (next.quietHoursPending) {
           // POST 成功但 Worker 沒認安靜時段欄位：畫面顯示的仍是舊的生效時段，別讓她以為改好了。
@@ -160,7 +179,7 @@ export function LineSettingsPages({ onClose, addToast, characters, userProfile, 
     }
     setProactiveBusy(true);
     setProactiveTestBusy(true);
-    setProactiveTestResult('正在請他決定要不要發…');
+    setProactiveTestResult('正在傳送測試訊息…');
     try {
       const result = await runLineProactiveNow(config);
       setProactiveTestResult(describeProactiveRunResult(result));
@@ -329,7 +348,7 @@ export function LineSettingsPages({ onClose, addToast, characters, userProfile, 
             <li>今日已發：{proactive.todaySent} / {proactive.dailyCap} 則</li>
             <li>下次可發：{proactive.nextAllowedAt > 0 && proactive.nextAllowedAt > Date.now() ? new Date(proactive.nextAllowedAt).toLocaleString() : '沒有間隔限制'}</li>
             {proactive.quietHours ? <li>安靜時段：{proactive.quietHours}（不發）</li> : null}
-            {proactive.minSpacingMs ? <li>每則至少間隔：{proactive.minSpacingMs >= 3600000 ? `${proactive.minSpacingMs / 3600000} 小時` : `${Math.round(proactive.minSpacingMs / 60000)} 分鐘`}</li> : null}
+            <li>每則至少間隔：{effectiveSpacingHours} 小時</li>
           </ul>
           <div className="flex items-center gap-2 pt-1">
             <span className="text-xs font-semibold text-slate-500">每日上限</span>
@@ -348,6 +367,23 @@ export function LineSettingsPages({ onClose, addToast, characters, userProfile, 
               onClick={() => void updateProactive({ dailyCap: Number(clampCapDraft(capDraft)) })}>{proactiveBusy ? '儲存中…' : '儲存'}</button>
           </div>
           <p className="text-xs leading-5 text-slate-400">設為 0 就不會排程主動傳訊息；不影響手動測試。</p>
+          <div className="flex flex-wrap items-center gap-2 pt-1" role="group" aria-label="每則最短發送間隔">
+            <span className="text-xs font-semibold text-slate-500">發送間隔</span>
+            <button type="button" className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-300 text-sm font-semibold disabled:opacity-50"
+              disabled={proactiveBusy || (validSpacing && spacingHours === LINE_PROACTIVE_MIN_SPACING_HOURS)}
+              aria-label="發送間隔減半小時" onClick={() => stepSpacing(-1)}>−</button>
+            <input type="number" inputMode="decimal" min={LINE_PROACTIVE_MIN_SPACING_HOURS} max={LINE_PROACTIVE_MAX_SPACING_HOURS}
+              step={LINE_PROACTIVE_SPACING_STEP_HOURS} value={spacingValue} aria-label="最短發送間隔（小時）"
+              className="h-8 w-16 rounded-lg border border-slate-200 bg-white px-2 text-center text-sm"
+              disabled={proactiveBusy} onChange={event => setSpacingDraft(event.target.value)} />
+            <button type="button" className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-300 text-sm font-semibold disabled:opacity-50"
+              disabled={proactiveBusy || (validSpacing && spacingHours === LINE_PROACTIVE_MAX_SPACING_HOURS)}
+              aria-label="發送間隔加半小時" onClick={() => stepSpacing(1)}>＋</button>
+            <span className="text-xs text-slate-400">小時</span>
+            <button type="button" className="rounded-lg bg-slate-800 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50"
+              disabled={proactiveBusy || !validSpacing || spacingHours === effectiveSpacingHours}
+              onClick={() => void updateProactive({ minSpacingMs: spacingHours * LINE_PROACTIVE_HOUR_MS })}>{proactiveBusy ? '儲存中…' : '儲存'}</button>
+          </div>
           <div className="flex items-center gap-2 pt-1">
             <span className="text-xs font-semibold text-slate-500">安靜時段（臺北時間）</span>
             <select aria-label="安靜時段開始時間" value={quietStartDraft} disabled={proactiveBusy}
@@ -369,7 +405,7 @@ export function LineSettingsPages({ onClose, addToast, characters, userProfile, 
             <button type="button" className="rounded-lg bg-slate-800 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50"
               disabled={proactiveBusy || proactiveTestBusy}
               onClick={() => void testProactiveNow()}>{proactiveTestBusy ? '測試中…' : '立即測試'}</button>
-            <span className="text-xs text-slate-400">可能真的傳 LINE。跳過每日上限和傳送間隔，仍遵守安靜時段。</span>
+            <span className="text-xs text-slate-400">會真的傳一則 LINE 訊息（測試用）。開關關閉或在安靜時段時不傳。</span>
           </div>
           {proactiveTestResult ? <p className="text-xs leading-5 text-slate-500">{proactiveTestResult}</p> : null}
           {quietHoursPending ? <p className="text-xs leading-5 text-amber-600">新時段還沒生效。請更新 Worker 後再試。</p> : null}

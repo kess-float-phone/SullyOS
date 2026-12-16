@@ -1,13 +1,21 @@
 // utils/lineProactive.ts
-// LINE 主動訊息的開關、每日上限與安靜時段：調 Worker 的 /proactive-status / /proactive-config。
-// Worker 已經支援（D1 flag，預設每天 3 則、回覆不吃上限；安靜時段預設 0:00–7:00 台北、
-// 每則至少間隔 1 小時）；這裡只是 App 端的控制 UI，不改 Worker 的節流語意。
+// LINE 主動訊息使用 Worker 的 /proactive-status 與 /proactive-config；設定由 D1 保存。
 // 安靜時段要新版 Worker 才認 quietStartHour/quietEndHour：POST 回應的生效值對不上要求時，
 // 回傳的 quietHoursPending 為 true，設定頁顯示「Worker 還沒更新」而不是靜默失敗。
 // 開關預設關：App 絕不主動幫她開，只顯示 Worker 現在的狀態，由她自己開。
 // Worker 連不上時回 null、呼叫方顯示上次看到的狀態（localStorage），設定頁不 crash。
 // Token、API key 絕不進這裡的狀態或 log。
 import { lineAuthHeaders, type LineChannelConfig } from './lineChannel';
+
+import { normalizeLineProactiveSpacingMs } from './lineProactiveSpacing';
+
+export interface LineProactiveConfigUpdate {
+  enabled?: boolean;
+  dailyCap?: number;
+  minSpacingMs?: number;
+  quietStartHour?: number;
+  quietEndHour?: number;
+}
 
 /** Worker /proactive-status 回來的 proactive 物件（正規化後）。 */
 export interface LineProactiveStatus {
@@ -108,7 +116,7 @@ export function normalizeLineProactiveStatus(data: unknown, previous: LineProact
     // 這是「剛改完、對不上」的瞬時驗證結果，不是 Worker 的狀態：正規化一律歸零，
     // 只有 updateLineProactiveConfig 在 POST 回應對不上時才把它打開。
     quietHoursPending: false,
-    minSpacingMs: asFiniteNumber(limits.minSpacingMs) ?? base.minSpacingMs,
+    minSpacingMs: normalizeLineProactiveSpacingMs(raw.minSpacingMs) ?? normalizeLineProactiveSpacingMs(limits.minSpacingMs) ?? base.minSpacingMs,
     defaultDailyCap: asFiniteNumber(limits.defaultDailyCap) ?? base.defaultDailyCap,
   };
 }
@@ -167,7 +175,7 @@ export async function fetchLineProactiveStatus(config: LineChannelConfig): Promi
  */
 export async function updateLineProactiveConfig(
   config: LineChannelConfig,
-  update: { enabled?: boolean; dailyCap?: number; quietStartHour?: number; quietEndHour?: number },
+  update: LineProactiveConfigUpdate,
   previous: LineProactiveStatus | null = null,
 ): Promise<LineProactiveStatus> {
   const base = workerBase(config);
@@ -177,6 +185,12 @@ export async function updateLineProactiveConfig(
   if (typeof update.enabled === 'boolean') body.enabled = update.enabled;
   if (typeof update.dailyCap === 'number' && Number.isFinite(update.dailyCap)) {
     body.dailyCap = Math.max(0, Math.floor(update.dailyCap));
+  }
+  if (update.minSpacingMs !== undefined) {
+    if (normalizeLineProactiveSpacingMs(update.minSpacingMs) === null) {
+      throw new Error('發送間隔須介於 0.5–24 小時，每次以半小時調整');
+    }
+    body.minSpacingMs = update.minSpacingMs;
   }
   const wantsQuietHours = typeof update.quietStartHour === 'number' || typeof update.quietEndHour === 'number';
   if (typeof update.quietStartHour === 'number') {
@@ -200,8 +214,14 @@ export async function updateLineProactiveConfig(
     const detail = await res.text().catch(() => '');
     throw new Error(`主動訊息設定失敗（${res.status}）${detail ? `：${detail.slice(0, 120)}` : ''}`);
   }
-  const status = normalizeLineProactiveStatus(await res.json(), previous ?? loadLastKnownLineProactiveStatus());
+  const response: unknown = await res.json();
+  const status = normalizeLineProactiveStatus(response, previous ?? loadLastKnownLineProactiveStatus());
   if (!status) throw new Error('主動訊息設定失敗：Worker 回應看不懂');
+  // 舊版 Worker 可能回 200 卻忽略新欄位；不能把快取當成成功證據。
+  if (update.minSpacingMs !== undefined &&
+      normalizeLineProactiveStatus(response)?.minSpacingMs !== update.minSpacingMs) {
+    throw new Error('發送間隔未變更，請更新 LINE Worker 後再試');
+  }
   // POST 200 但生效值對不上要求 = 舊版 Worker 忽略了安靜時段欄位（400 也會直接進上面的拋錯）。
   const quietHoursPending = wantsQuietHours && (
     (typeof update.quietStartHour === 'number' && status.quietStartHour !== update.quietStartHour) ||
@@ -229,8 +249,7 @@ function asDecision(value: unknown): LineProactiveRunResult['decision'] {
 
 /**
  * 立即跑一次主動訊息檢查（跟每 2 小時排程同一條路，POST /proactive-run + force）：
- * 模型看時間、對話、記憶、未完成的事，決定要不要發；決定發就真的送到 LINE。
- * force 只跳過每日上限與間隔檢查；開關關著、安靜時段、沒綁角色、沒上傳快照時仍不發。
+ * 模型仍撰寫內容，但不用它決定是否發送；跳過每日上限與間隔，仍遵守開關、安靜時段與綁定檢查。
  * 502（模型失敗／推播失敗）也會帶 decision/draft/reason：照樣回結果，讓畫面說清楚發生什麼；
  * 只有完全看不懂的回應才拋錯（呼叫方 toast，不 crash）。Token 絕不進 log。
  */
@@ -273,6 +292,7 @@ export async function runLineProactiveNow(config: LineChannelConfig): Promise<Li
 export function describeProactiveRunResult(result: LineProactiveRunResult): string {
   if (result.sent) return `已發送到 LINE：${result.draft ?? ''}`;
   const reason = result.reason ?? '';
+  if (reason === 'line_disabled') return 'LINE 接入已停用，先啟用再測試';
   if (reason === 'proactive_disabled') return '主動訊息開關是關的，先打開再測試';
   if (reason === 'quiet_hours_taipei') return '現在是安靜時段，他不會發';
   if (reason.startsWith('daily_cap_reached_')) {

@@ -3,10 +3,10 @@ import React, { act } from 'react';
 import {createRoot, type Root} from 'react-dom/client';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import FriendFeedThreadsPanel from '../apps/FriendFeedThreadsPanel';
-import {getLocalThreadsPosts, pullThreadsNow, syncThreadsFromWorker} from './threadsSync';
+import {getLocalThreadsPosts, pullThreadsNow, refreshThreadsImage, syncThreadsFromWorker} from './threadsSync';
 import type {ThreadsPost} from '../types';
 
-vi.mock('./threadsSync', () => ({ getLocalThreadsPosts: vi.fn(), pullThreadsNow: vi.fn(), syncThreadsFromWorker: vi.fn() }));
+vi.mock('./threadsSync', () => ({ getLocalThreadsPosts: vi.fn(), pullThreadsNow: vi.fn(), refreshThreadsImage: vi.fn(), syncThreadsFromWorker: vi.fn() }));
 const first: ThreadsPost = {id: 'first', account: 'her', username: 'one', text: '第一篇', mediaType: 'TEXT', mediaUrl: null,
     permalink: 'https://threads.com/@one/post/first', postedAt: 1000};
 const second: ThreadsPost = {...first, id: 'second', username: 'two', text: '', mediaType: 'VIDEO', permalink: 'javascript:bad()'};
@@ -89,5 +89,68 @@ describe('Threads local replies without publishing', () => {
         expect(host.textContent).toContain('前次保留的回覆');
         expect(host.querySelector<HTMLButtonElement>('article button')?.disabled).toBe(true);
         expect(onReply).not.toHaveBeenCalled();
+    });
+});
+
+
+describe('Threads pictures', () => {
+    const mediaUrl = 'https://scontent.cdninstagram.com/fixture.jpg?sig=test-only';
+    const imagePost: ThreadsPost = {...first, text: '', mediaType: 'IMAGE', mediaUrl, postedAt: Date.parse('2026-11-05T07:00:00Z')};
+
+    it('shows and enlarges a captionless image through the shared feed viewer without replying', async () => {
+        const modal = HTMLDialogElement.prototype;
+        const previous = Object.getOwnPropertyDescriptors(modal);
+        Object.defineProperties(modal, {
+            showModal: { configurable: true, value(this: HTMLDialogElement) { this.setAttribute('open', ''); } },
+            close: { configurable: true, value(this: HTMLDialogElement) { this.removeAttribute('open'); } },
+        });
+        vi.mocked(getLocalThreadsPosts).mockResolvedValue([imagePost]);
+        try {
+            await render(true);
+            expect(host.querySelector('article img')?.getAttribute('src')).toBe(mediaUrl);
+            expect(host.querySelector('article img')?.getAttribute('referrerpolicy')).toBe('no-referrer');
+            expect(host.textContent).not.toContain('這篇沒有文字。');
+            await act(async () => host.querySelector<HTMLButtonElement>('button[aria-label^="檢視配圖"]')!.click());
+            const dialog = host.querySelector('dialog[open]')!;
+            expect(dialog.querySelector('img')?.getAttribute('src')).toBe(mediaUrl);
+            await act(async () => dialog.querySelector<HTMLButtonElement>('button[aria-label="放大配圖"]')!.click());
+            expect(dialog.querySelector('.ff-photo-stage.is-zoomed')).not.toBeNull();
+            await act(async () => dialog.querySelector<HTMLButtonElement>('button[aria-label="關閉配圖預覽"]')!.click());
+            expect(host.querySelector('dialog')).toBeNull();
+            expect(onReply).not.toHaveBeenCalled();
+        } finally {
+            for (const name of ['showModal', 'close'] as const) {
+                if (previous[name]) Object.defineProperty(modal, name, previous[name]);
+                else Reflect.deleteProperty(modal, name);
+            }
+        }
+    });
+
+    it('recovers an already-synced old photo only on an explicit tap', async () => {
+        vi.mocked(getLocalThreadsPosts).mockResolvedValue([{...imagePost, mediaUrl: null}]);
+        vi.mocked(refreshThreadsImage).mockResolvedValue([imagePost]);
+        await render(true);
+        expect(refreshThreadsImage).not.toHaveBeenCalled();
+        const reload = [...host.querySelectorAll<HTMLButtonElement>('article button')].find(button => button.textContent === '重新載入圖片')!;
+        await act(async () => reload.click());
+        expect(refreshThreadsImage).toHaveBeenCalledTimes(1);
+        expect(refreshThreadsImage).toHaveBeenCalledWith('https://worker.example', 'fixture', imagePost.id);
+        expect(host.querySelector('article img')?.getAttribute('src')).toBe(mediaUrl);
+        expect(onReply).not.toHaveBeenCalled();
+    });
+
+    it('does not request invalid URLs or retry missing CDN images through the Weibo proxy', async () => {
+        vi.mocked(getLocalThreadsPosts).mockResolvedValue([
+            imagePost,
+            {...imagePost, id: 'spoof', mediaUrl:'https://cdninstagram.com.bad.test/file.jpg'},
+            {...imagePost, id: 'rejected', mediaUrl:'javascript:bad()'},
+            {...imagePost, id: 'missing', mediaUrl: null},
+        ]);
+        await render(true);
+        expect(host.querySelectorAll('article img')).toHaveLength(1);
+        const img = host.querySelector('article img')!;
+        await act(async () => { img.dispatchEvent(new Event('error')); });
+        expect(host.querySelectorAll('article img')).toHaveLength(0);
+        expect(host.textContent?.match(/圖片暫時無法載入/g)).toHaveLength(4);
     });
 });

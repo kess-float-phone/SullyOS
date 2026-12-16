@@ -4,7 +4,7 @@ import { writeLineProvider } from './src/provider';
 // 驗記憶 delta-only upsert／修正／刪除、台北安靜時段、每日上限、
 // dry-run 只決策不發送（不碰 api.line.me）、決策解析失敗→skip。
 import { createRequire } from 'node:module';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
     ensureProactiveSchema,
     extractJsonObject,
@@ -532,6 +532,119 @@ describe('runProactive', () => {
 describe('主動發送寫回 outbox（App 才知道他發過）', () => {
     const proactiveEnv = (adapter: SqlExecutor) =>
         ({ DB: adapter, LINE_PROVIDER_ALLOWED_ORIGINS: 'https://juziqishui.org', LINE_PROVIDER_ENCRYPTION_KEY: btoa('01234567890123456789012345678901'), LINE_CHANNEL_ACCESS_TOKEN: 'chan-token', LINE_OWNER_USER_ID: 'U123' }) as unknown as ProactiveEnv;
+
+    it('儲存半小時間隔，不回溯修改已排的時間，下一次發送使用新間隔', async () => {
+        const { adapter } = makeDb();
+        await seedSnapshot(adapter);
+        await setProactiveEnabled(adapter, true);
+        const env = { ...proactiveEnv(adapter), LINE_WORKER_TOKEN: 'tok-123' } as ProactiveEnv;
+        const headers = { Authorization: 'Bearer tok-123', 'Content-Type': 'application/json' };
+        const req = (path: string, body?: unknown) => handleProactiveRequest(
+            new Request('https://w' + path, { headers, ...(body === undefined ? {} : { method: 'POST', body: JSON.stringify(body) }) }), env);
+        const counter = { juzi: 0, line: 0 };
+        const run = (at: number) => runProactive(env, {}, { fetchFn: modelFetch(SEND_JSON, counter), now: () => at, retryDelays: [] });
+        const hour = 3600000;
+        const status = await req('/proactive-status');
+        expect(await status!.json()).toMatchObject({ proactive: { minSpacingMs: hour }, limits: { minSpacingMs: hour } });
+        expect((await run(NOW_DAY)).sent).toBe(true);
+        for (const bad of [null, '1800000', 0, 2700000, hour * 25]) {
+            expect((await req('/proactive-config', { minSpacingMs: bad, enabled: false }))?.status).toBe(400);
+        }
+        const updated = await req('/proactive-config', { minSpacingMs: hour / 2 });
+        expect(await updated!.json()).toMatchObject({
+            proactive: { enabled: true, minSpacingMs: hour / 2, nextAllowedAt: NOW_DAY + hour },
+        });
+        expect(await (await req('/proactive-status'))!.json()).toMatchObject({
+            proactive: { minSpacingMs: hour / 2 }, limits: { minSpacingMs: hour / 2 },
+        });
+        expect((await run(NOW_DAY + hour - 1)).reason).toMatch(/^spacing_wait_until_/);
+        expect((await run(NOW_DAY + hour)).sent).toBe(true);
+        expect((await getProactiveConfig(adapter, NOW_DAY)).nextAllowedAt).toBe(NOW_DAY + hour * 1.5);
+        expect(counter).toEqual({ juzi: 2, line: 2 });
+        const upper = await req('/proactive-config', { minSpacingMs: hour * 24 });
+        expect(await upper!.json()).toMatchObject({ proactive: { minSpacingMs: hour * 24 } });
+    });
+
+    it('同一個 HTTP 端點只有 App 的 force:true 測試才把 skip 改成發送', async () => {
+        const { adapter } = makeDb();
+        await seedSnapshot(adapter);
+        await setProactiveEnabled(adapter, true);
+        await setProactiveQuietHours(adapter, 0, 0);
+        const env = { ...proactiveEnv(adapter), LINE_WORKER_TOKEN: 'tok-123' } as ProactiveEnv;
+        const counter = { juzi: 0, line: 0 };
+        const req = (body: unknown) => handleProactiveRequest(new Request('https://w/proactive-run', {
+            method: 'POST',
+            headers: { Authorization: 'Bearer tok-123', 'Content-Type': 'application/json' },
+            body: JSON.stringify(body),
+        }), env);
+        vi.stubGlobal('fetch', modelFetch(SKIP_JSON, counter));
+        try {
+            expect(await (await req({}))!.json()).toMatchObject({ decision: 'skip', sent: false });
+            expect(await (await req({force:true}))!.json()).toMatchObject({
+                decision: 'send', sent: true, draft: '這是一則 LINE 測試訊息。',
+            });
+            expect(counter).toEqual({ juzi: 2, line: 1 });
+        } finally {
+            vi.unstubAllGlobals();
+        }
+    });
+
+    it('從推播成功開始算完整間隔，生成中的設定更新只影響新的發送', async () => {
+        const { adapter } = makeDb();
+        await seedSnapshot(adapter);
+        await setProactiveEnabled(adapter, true);
+        const env = { ...proactiveEnv(adapter), LINE_WORKER_TOKEN: 'tok-123' } as ProactiveEnv;
+        const counter = { juzi: 0, line: 0 };
+        const baseFetch = modelFetch(SEND_JSON, counter);
+        let time = NOW_DAY;
+        const fetchFn: typeof fetch = async (input, init) => {
+            if (String(input).includes('api.line.me')) {
+                time += 60_000;
+                const response = await handleProactiveRequest(new Request('https://w/proactive-config', {
+                    method: 'POST',
+                    headers: { Authorization: 'Bearer tok-123', 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ minSpacingMs: 1_800_000 }),
+                }), env);
+                expect(response?.status).toBe(200);
+            }
+            return baseFetch(input, init);
+        };
+        expect((await runProactive(env, {}, { fetchFn, now: () => time, retryDelays: [] })).sent).toBe(true);
+        expect((await getProactiveConfig(adapter, time)).nextAllowedAt).toBe(NOW_DAY + 60_000 + 1_800_000);
+    });
+
+    it.each([
+        [JSON.stringify({ decision: 'wait', draft: '模型的測試草稿。' }), '模型的測試草稿。'],
+        [SKIP_JSON, '這是一則 LINE 測試訊息。'],
+        ['not JSON', '這是一則 LINE 測試訊息。'],
+    ])('立即測試叫一次模型，無論決策都推送一次：%s', async (raw, expected) => {
+        const { adapter } = makeDb();
+        await seedSnapshot(adapter);
+        await setProactiveEnabled(adapter, true);
+        await setProactiveDailyCap(adapter, 0);
+        const counter = { juzi: 0, line: 0 };
+        const result = await runProactive(proactiveEnv(adapter), { force: true }, {
+            fetchFn: modelFetch(raw, counter), now: () => NOW_DAY, retryDelays: [],
+        });
+        expect(result).toMatchObject({ decision: 'send', sent: true, draft: expected });
+        expect(counter).toEqual({ juzi: 1, line: 1 });
+        expect((await listUnsyncedOutbox(adapter, 'char-xia', 0))[0]?.content).toBe(expected);
+    });
+
+    it('立即測試仍不略過開關及安靜時段', async () => {
+        const { adapter } = makeDb();
+        await seedSnapshot(adapter);
+        const counter = { juzi: 0, line: 0 };
+        const run = (at: number) => runProactive(proactiveEnv(adapter), { force: true }, {
+            fetchFn: modelFetch(SEND_JSON, counter), now: () => at, retryDelays: [],
+        });
+        expect((await run(NOW_DAY)).reason).toBe('proactive_disabled');
+        await setProactiveEnabled(adapter, true);
+        expect((await run(NOW_QUIET)).reason).toBe('quiet_hours_taipei');
+        await setBotConfigFields(adapter, { enabled: false }, NOW_DAY);
+        expect((await run(NOW_DAY)).reason).toBe('line_disabled');
+        expect(counter).toEqual({ juzi: 0, line: 0 });
+    });
 
     it('真發送成功：寫一筆 outbox（assistant、source=line、發送的文字、messageId、擁有者）', async () => {
         const { adapter } = makeDb();

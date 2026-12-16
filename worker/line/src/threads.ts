@@ -1,3 +1,4 @@
+import { isThreadsImageUrl } from '../../../utils/threadsImageUrl';
 /**
  * 糯米 Threads 官方 API 整合（第一階段：路線 A 只讀 → 發文）。
  *
@@ -555,6 +556,16 @@ async function insertPosts(env: ThreadsEnv, posts: ThreadsPost[], epoch: string)
                    AND COALESCE((SELECT value FROM line_threads_state WHERE key = ?), '') = ?`,
             ).bind(post.text, post.mediaType, post.mediaUrl, post.permalink, post.postedAt, post.id, post.username, epochKey('her'), epoch).run();
         }
+        if ((r?.meta?.changes ?? r?.changes ?? 0) === 0 && post.mediaType?.toUpperCase() === 'IMAGE' && isThreadsImageUrl(post.mediaUrl)) {
+            // Refresh signed CDN links, including previously stored image-only posts.
+            // Keep reply markers and never count this as a new post.
+            await env.DB.prepare(
+                `UPDATE threads_posts SET media_type = ?, media_url = ?
+                   WHERE id = ? AND account = ? AND lower(username) = ?
+                   AND (media_type IS NOT ? OR media_url IS NOT ?)
+                   AND COALESCE((SELECT value FROM line_threads_state WHERE key = ?), '') = ?`,
+            ).bind(post.mediaType, post.mediaUrl, post.id, post.account, post.username, post.mediaType, post.mediaUrl, epochKey('her'), epoch).run();
+        }
     }
     return inserted;
 }
@@ -882,6 +893,7 @@ export function workerTokenOk(req: Request, env: ThreadsEnv): boolean {
  *   GET  /threads-oauth-url?account=her|him 授權 URL（state 存 D1，10 分鐘有效）
  *   GET  /threads-oauth-callback?code=&state= 換 long-lived token、寫 D1
  *   POST /threads-pull                      立刻拉一次她的貼文（路線 A）
+ *   POST /threads-refresh-image {postId}    重新取回已同步的本人貼文圖片
  *   GET  /threads-sync?since=               瀏覽器拉回 D1 的貼文（寫進 IndexedDB）
  *   POST /threads-publish {text, replyToId?, taskId?}  手動發文／回覆
  *   GET  /threads-diag?postId=                 唯讀診斷：他的 token 讀目標貼文＋列 mentions
@@ -1004,6 +1016,42 @@ export async function handleThreadsRequest(req: Request, env: ThreadsEnv): Promi
             return json({ ok: true, pulled: r.pulled, inserted: r.inserted, ...await getThreadsSettings(env) });
         } catch (e) {
             return err(502, 'pull_failed', e instanceof Error ? e.message : String(e));
+        }
+    }
+
+    // Recover an already-synced own photo outside the normal latest-25 window.
+    if (path === '/threads-refresh-image' && req.method === 'POST') {
+        if (!(await isEnabled(env.DB))) return err(403, 'disabled', 'Threads 已停用。');
+        const body = await req.json().catch(() => null) as {postId?: unknown} | null;
+        const id = body?.postId;
+        if (typeof id !== 'string' || !/^\d{1,64}$/.test(id)) return err(400, 'invalid_post_id', '貼文識別碼無效。');
+        const epoch = await tokenEpoch(env.DB, 'her');
+        const token = await resolveToken(env, 'her');
+        const username = normalizeUsername(await stateGet(env.DB, 'her_username'));
+        if (!token || !username || await tokenEpoch(env.DB, 'her') !== epoch) {
+            return err(409, 'read_scope_changed', '請重新檢查讀取帳號。');
+        }
+        const row = await env.DB.prepare(
+            `SELECT id FROM threads_posts WHERE id = ? AND account = 'her' AND lower(username) = ? AND upper(media_type) = 'IMAGE'`,
+        ).bind(id, username).first();
+        if (!row) return err(404, 'no_image', '目前沒有可重新載入的圖片。');
+        try {
+            const { status, body: image } = await threadsFetch(`/${encodeURIComponent(id)}?fields=id,username,media_type,media_url`, { token });
+            if (status !== 200 || image?.id !== id || normalizeUsername(image.username) !== username
+                || image.media_type !== 'IMAGE' || !isThreadsImageUrl(image.media_url)) {
+                return err(404, 'no_image', 'Threads 未提供可用的圖片。');
+            }
+            const saved = await env.DB.prepare(
+                `UPDATE threads_posts SET media_url = ?
+                   WHERE id = ? AND account = 'her' AND lower(username) = ? AND upper(media_type) = 'IMAGE'
+                   AND COALESCE((SELECT value FROM line_threads_state WHERE key = ?), '') = ?`,
+            ).bind(image.media_url, id, username, epochKey('her'), epoch).run() as any;
+            if ((saved?.meta?.changes ?? saved?.changes ?? 0) === 0 || await tokenEpoch(env.DB, 'her') !== epoch) {
+                return err(409, 'read_scope_changed', '讀取帳號已變更或貼文已不在快取。');
+            }
+            return json({ ok: true, image: { id, username, mediaType: 'IMAGE', mediaUrl: image.media_url } });
+        } catch {
+            return err(502, 'image_refresh_failed', '無法從 Threads 取得圖片。');
         }
     }
 

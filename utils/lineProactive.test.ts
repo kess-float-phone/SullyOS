@@ -255,3 +255,22 @@ describe('describeProactiveRunResult（人話）', () => {
       .toBe('這次他決定不發：現在沒什麼特別的事想說');
   });
 });
+
+describe('LINE 主動訊息發送間隔', () => {
+  it('新版生效值優先於舊 limits，並可從快取讀回', async () => {
+    const { fetchLineProactiveStatus, loadLastKnownLineProactiveStatus } = await import('./lineProactive');
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok:true, json:async () => statusResponse({minSpacingMs:86400000}) })));
+    expect((await fetchLineProactiveStatus(config))?.minSpacingMs).toBe(86400000);
+    expect(loadLastKnownLineProactiveStatus()?.minSpacingMs).toBe(86400000);
+  });
+
+  it('拒絕非半小時刻度、超界和非有限值，不發請求', async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    const { updateLineProactiveConfig } = await import('./lineProactive');
+    for (const minSpacingMs of [0, 900000, 2700000, 88200000, Infinity, NaN]) {
+      await expect(updateLineProactiveConfig(config, {minSpacingMs})).rejects.toThrow('0.5–24 小時');
+    }
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
