@@ -5,18 +5,38 @@ import { loadRangeMessageContents, loadRangeMessagePage } from './rangeMessagePa
 describe('手动总结按页读取', () => {
     it('十万条记录只返回一页短预览，前后翻页没有重复或遗漏', async () => {
         const db = await openDB();
+        const total = 100_050;
         await new Promise<void>((resolve, reject) => {
             const tx = db.transaction('messages', 'readwrite');
             const store = tx.objectStore('messages');
-            for (let i = 0; i < 100050; i++) store.add({ charId: 'range-large', role: 'user', type: 'text', content: `记录${i}`, timestamp: 1700000000000 + i });
-            tx.oncomplete = () => resolve(); tx.onerror = () => reject(tx.error);
+            tx.oncomplete = () => resolve();
+            tx.onabort = () => reject(tx.error ?? new Error('Range fixture transaction aborted'));
+            // fake-indexeddb shifts requests off an array. Bound that queue without
+            // shrinking the history, changing its indexes, or closing the transaction.
+            const batchSize = 500;
+            let i = 0;
+            const enqueueBatch = () => {
+                const end = Math.min(i + batchSize, total);
+                for (; i < end; i += 1) {
+                    const write = store.add({ charId: 'range-large', role: 'user', type: 'text', content: `记录${i}`, timestamp: 1700000000000 + i });
+                    if (i + 1 === end && end < total) write.onsuccess = enqueueBatch;
+                }
+            };
+            enqueueBatch();
         });
+        const count = await new Promise<number>((resolve, reject) => {
+            const request = db.transaction('messages', 'readonly').objectStore('messages').index('charId').count('range-large');
+            request.onsuccess = () => resolve(request.result);
+            request.onerror = () => reject(request.error);
+        });
+        expect(count).toBe(total);
         const latest = await loadRangeMessagePage('range-large');
-        expect(latest.messages).toHaveLength(50);
-        expect(latest.messages[0].content).toBe('记录100000');
+        const expectedContents = (from: number) => Array.from({ length: 50 }, (_, i) => `记录${from + i}`);
+        expect(latest.messages.map(message => message.content)).toEqual(expectedContents(100_000));
         expect(latest.hasMore).toBe(true);
         const older = await loadRangeMessagePage('range-large', { beforeId: latest.messages[0].id });
-        expect(older.messages.at(-1)?.content).toBe('记录99999');
+        expect(older.messages.map(message => message.content)).toEqual(expectedContents(99_950));
+        expect(older.hasMore).toBe(true);
         const newer = await loadRangeMessagePage('range-large', { afterId: older.messages.at(-1)!.id });
         expect(newer.messages).toEqual(latest.messages);
         expect(newer.hasMore).toBe(false);

@@ -665,7 +665,8 @@ describe('写 App 时能用的页面接口', () => {
     const app = launch(`
       const out = [];
       document.body.innerHTML = '<ul id="l"><li data-id="7"><span id="sp">x</span></li></ul><input id="cb" type="checkbox">'
-        + '<select id="se"><option value="a">A</option><option value="b">B</option></select><input id="k"><input id="rg" type="range" value="3">';
+        + '<select id="se"><option value="a">A</option><option value="b">B</option></select><input id="k"><input id="rg" type="range" value="3">'
+        + '<button id="report">Report events</button>';
       document.body.addEventListener('click', (e) => {
         const li = e.target.closest('li');
         if (li) out.push('deleg:' + li.dataset.id + ':' + (e.currentTarget === document.body));
@@ -677,22 +678,31 @@ describe('写 App 时能用的页面接口', () => {
       document.getElementById('k').addEventListener('keydown', (e) => out.push('key:' + e.key + ':' + e.isComposing));
       document.getElementById('k').addEventListener('dblclick', () => out.push('dbl'));
       document.getElementById('rg').addEventListener('input', (e) => out.push('rg:' + typeof e.target.value + ':' + e.target.value));
-      setTimeout(() => console.log(out.join('|')), 30);
+      document.getElementById('report').addEventListener('click', () => console.log(out.join('|')));
     `);
-    await app.settle();
-    const { window } = app;
-    byId(app, 'sp').dispatchEvent(new window.MouseEvent('click', { bubbles: true, clientX: 12, clientY: 34 }));
-    byId(app, 'cb').click();
-    const select = byId(app, 'se') as HTMLSelectElement;
-    select.value = 'b';
-    select.dispatchEvent(new window.Event('change', { bubbles: true }));
-    byId(app, 'k').dispatchEvent(new window.KeyboardEvent('keydown', { bubbles: true, key: 'Enter' }));
-    byId(app, 'k').dispatchEvent(new window.MouseEvent('dblclick', { bubbles: true }));
-    type(app, byId(app, 'rg') as HTMLInputElement, '7');
-    await new Promise((resolve) => setTimeout(resolve, 50));
-    await app.settle();
-    // stopPropagation 让勾选框的 click 没冒泡到 body 上的委托监听
-    expect(app.side).toContainEqual({ t: 'log', level: 'log', text: 'sp:12,34|deleg:7:true|cb:true|se:b|key:Enter:undefined|rg:string:7' });
+    try {
+      await app.settle();
+      const { window } = app;
+      byId(app, 'sp').dispatchEvent(new window.MouseEvent('click', { bubbles: true, clientX: 12, clientY: 34 }));
+      byId(app, 'cb').click();
+      const select = byId(app, 'se') as HTMLSelectElement;
+      select.value = 'b';
+      select.dispatchEvent(new window.Event('change', { bubbles: true }));
+      byId(app, 'k').dispatchEvent(new window.KeyboardEvent('keydown', { bubbles: true, key: 'Enter' }));
+      byId(app, 'k').dispatchEvent(new window.MouseEvent('dblclick', { bubbles: true }));
+      type(app, byId(app, 'rg') as HTMLInputElement, '7');
+      // 用同一条渲染器→Worker 通道送出日志请求，排在被验证的事件之后。
+      byId(app, 'report').click();
+      await app.settle();
+      // stopPropagation 让勾选框的 click 没冒泡到 body 上的委托监听
+      expect(app.side.filter(message => message.t === 'log')).toEqual([
+        { t: 'log', level: 'log', text: 'sp:12,34|deleg:7:true|cb:true|se:b|key:Enter:undefined|rg:string:7' },
+      ]);
+      expect(app.workerErrors).toEqual([]);
+    } finally {
+      app.terminate();
+      app.window.close();
+    }
   });
 
   it('document.head 只留下 <style>', async () => {
