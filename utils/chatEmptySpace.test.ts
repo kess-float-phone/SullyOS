@@ -3,6 +3,7 @@ import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, expect, it, vi } from 'vitest';
 import Chat from '../apps/Chat';
+import { MusicProvider } from '../context/MusicContext';
 import { AppID } from '../types';
 import { DB } from './db';
 
@@ -37,20 +38,20 @@ it('renders an empty space and remains stable when characters appear and disappe
     vi.spyOn(DB, 'getEmojiCategories').mockResolvedValue([]);
     const host = document.createElement('div'), root = createRoot(host);
     try {
-        await act(async () => root.render(React.createElement(Chat)));
-        expect(host.textContent).toContain('暂时没有可用的角色');
-        const entry = Array.from(host.querySelectorAll('button')).find(b => b.textContent === '前往神经链接');
+        await act(async () => root.render(React.createElement(MusicProvider, null, React.createElement(Chat))));
+        expect(host.textContent).toContain('暫時沒有可用的角色');
+        const entry = Array.from(host.querySelectorAll('button')).find(b => b.textContent === '前往神經連結');
         expect(entry).toBeDefined();
         await act(async () => entry!.click());
         expect(state.open).toHaveBeenCalledWith(AppID.Character);
 
         state.characters = [{ id: 'new', name: '新角色', avatar: '', memories: [], description: '', systemPrompt: '' }];
-        await act(async () => root.render(React.createElement(Chat)));
+        await act(async () => root.render(React.createElement(MusicProvider, null, React.createElement(Chat))));
         expect(host.querySelector('.sully-chat-root')).not.toBeNull();
 
         state.characters = [];
-        await act(async () => root.render(React.createElement(Chat)));
-        expect(host.textContent).toContain('暂时没有可用的角色');
+        await act(async () => root.render(React.createElement(MusicProvider, null, React.createElement(Chat))));
+        expect(host.textContent).toContain('暫時沒有可用的角色');
         await act(async () => Array.from(host.querySelectorAll('button')).find(b => b.textContent === '返回桌面')!.click());
         expect(state.close).toHaveBeenCalledOnce();
     } finally { await act(async () => root.unmount()); }
