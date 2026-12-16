@@ -5,7 +5,7 @@
  */
 import { act, createElement } from 'react';
 import { createRoot } from 'react-dom/client';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 vi.mock('./iosPackage', () => ({ IS_IOS_PACKAGE: true, packageHas: () => false }));
 // 版本信息下面那几块诊断要 OSProvider，跟这里无关
@@ -20,14 +20,23 @@ const mount = async (component: React.FC) => {
     document.body.appendChild(host);
     const root = createRoot(host);
     await act(async () => { root.render(createElement(component)); });
-    return { host, unmount: () => act(() => root.unmount()) };
+    return { host, unmount: async () => { await act(() => root.unmount()); host.remove(); } };
 };
 
 describe('iOS 安装包的调试面板入口', () => {
+    let VersionInfo: typeof import('../components/settings/VersionInfo').default;
+    let DevDebugAboutRow: typeof import('../components/settings/DevDebugAboutRow').default;
+    let isDevDebugAvailable: typeof import('./devDebug').isDevDebugAvailable;
+    beforeAll(async () => {
+        const [debug, version, row] = await Promise.all([
+            import('./devDebug'), import('../components/settings/VersionInfo'), import('../components/settings/DevDebugAboutRow'),
+        ]);
+        isDevDebugAvailable = debug.isDevDebugAvailable;
+        VersionInfo = version.default;
+        DevDebugAboutRow = row.default;
+    }, 15_000);
+
     it('连点版本号不解锁，「关于 → 调试工具」才打开', async () => {
-        const { isDevDebugAvailable } = await import('./devDebug');
-        const { default: VersionInfo } = await import('../components/settings/VersionInfo');
-        const { default: DevDebugAboutRow } = await import('../components/settings/DevDebugAboutRow');
         expect(isDevDebugAvailable()).toBe(false);
 
         const version = await mount(VersionInfo);

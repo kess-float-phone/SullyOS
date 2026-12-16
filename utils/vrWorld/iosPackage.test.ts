@@ -60,8 +60,10 @@ it('「恢复全部可去」只清掉看得到的排除项，邮局的排除项�
     const host = document.createElement('div');
     const root = createRoot(host);
     await act(async () => root.render(createElement(VRActivityRestrictions, { char: char(state as any), onChange: update => { saved = update(state); } })));
-    const reset = [...host.querySelectorAll('button')].find(b => b.textContent === '恢复全部可去')!;
-    await act(async () => reset.click());
+    const reset = [...host.querySelectorAll('button')].find(b => b.textContent?.trim() === '恢復全部可去');
+    expect(reset, '恢復全部可去').toBeInstanceOf(HTMLButtonElement);
+    expect(reset?.disabled).toBe(false);
+    await act(async () => reset!.click());
     expect(saved?.excludedAutoRooms).toEqual(['postoffice']);
     expect(saved?.excludedAutoSARActivities).toEqual([]);
     await act(async () => root.unmount());

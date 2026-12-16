@@ -807,11 +807,34 @@ it.each(['island','moments','insta','journal','weibo','twitter'] as const)('hide
             {id:'repost',circleId,authorId:m.chars[1].id,authorName:'小绿',text:'自己的转发感想',createdAt:Date.now(),audienceIds:m.chars.map(c=>c.id),comments:[],source});});
     const host=await render(React.createElement(FriendFeedApp));
     expect(host.textContent).toContain('同步的原帖');
-    const toggleReal=async()=>{await click(host,'嗶嗶設定');await click(host,'微博与真实内容');await act(async()=>{(Array.from(host.querySelectorAll('label')).find(l=>l.textContent?.startsWith('隱藏真實微博帖子'))!.querySelector('input') as HTMLInputElement).click();await new Promise(r=>setTimeout(r,30));});await click(host,'返回上一级');await click(host,'返回上一级');};
+    const toggleReal = async (hidden: boolean) => {
+        await click(host, '嗶嗶設定');
+        await click(host, '微博与真实内容');
+        const sources = host.querySelector('[aria-label="微博與真實內容設定"]');
+        expect(sources).not.toBeNull();
+        const toggle = [...sources!.querySelectorAll('label')].find(label =>
+            label.textContent?.startsWith('隱藏真實微博帖子'))?.querySelector('input[type="checkbox"]') as HTMLInputElement | null;
+        expect(toggle).toBeInstanceOf(HTMLInputElement);
+        await act(async () => {
+            toggle!.click();
+            // Back is ignored while the visibility setting is still being saved.
+            await vi.waitFor(async () => expect((await readFriendFeed()).settings?.hideRealPosts).toBe(hidden));
+        });
+        await vi.waitFor(() => expect(toggle!.disabled).toBe(false));
+        expect(toggle!.checked).toBe(hidden);
+        await click(host, '返回上一级');
+        expect(host.querySelector('[aria-label="微博與真實內容設定"]')).toBeNull();
+        expect(host.querySelector('header.ff-preferences-header')).not.toBeNull();
+        await click(host, '返回上一级');
+        expect(host.querySelector('header.ff-preferences-header')).toBeNull();
+    };
     expect(host.querySelector('[aria-label="更多动态选项"]')).toBeNull();
-    await toggleReal();expect(host.textContent).not.toContain('同步的原帖');expect(host.textContent).toContain('自己的转发感想');
+    await toggleReal(true);
+    expect(host.textContent).not.toContain('同步的原帖');
+    expect(host.textContent).toContain('自己的转发感想');
     const feed=await readFriendFeed();expect(feed.posts).toHaveLength(2);expect(feed.settings?.realContentEnabled).toBe(true);
-    await toggleReal();expect(host.textContent).toContain('同步的原帖');
+    await toggleReal(false);
+    expect(host.textContent).toContain('同步的原帖');
 });
 it('saves three aliases and per-character refresh weights without a model request',async()=>{
     const host=await render(React.createElement(FriendFeedApp));await click(host,'嗶嗶設定');await click(host,'角色与小号');
