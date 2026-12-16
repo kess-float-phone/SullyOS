@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import React, { act } from 'react';
-import { createRoot } from 'react-dom/client';
+import { createRoot, type Root } from 'react-dom/client';
 import { launcherDisplayName } from './launcherDisplayNames';
 import { AppID } from '../types';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { BUILTIN_WIDGET_KINDS, launcherWidgetKinds, type LauncherWidgetKind } from './launcherWidgetKinds';
 import {
     fitScale,
@@ -142,19 +142,50 @@ vi.mock('../components/launcher/WidgetCustomCss', () => ({ LauncherWidgetCssEdit
 describe('组件库面板', () => {
     (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     let container: HTMLDivElement | null = null;
-    afterEach(() => { container?.remove(); container = null; });
+    let root: Root | null = null;
+    let Gallery: typeof import('../components/launcher/WidgetGallery').WidgetGallery;
+    let AppIcon: typeof import('../components/os/AppIcon').default;
+    // Cold Vite transforms belong to module setup, not to the button interaction tests.
+    beforeAll(async () => {
+        const [galleryModule, iconModule] = await Promise.all([
+            import('../components/launcher/WidgetGallery'), import('../components/os/AppIcon'),
+        ]);
+        Gallery = galleryModule.WidgetGallery;
+        AppIcon = iconModule.default;
+    }, 15_000);
+    afterEach(async () => {
+        const mounted = root;
+        root = null;
+        if (mounted) await act(async () => mounted.unmount());
+        container?.remove();
+        container = null;
+    });
 
     const mount = async (onAdd: (kind: string, size: { w: number; h: number }) => void, onClose: () => void) => {
-        const { WidgetGallery } = await import('../components/launcher/WidgetGallery');
         container = document.createElement('div');
         document.body.appendChild(container);
-        const root = createRoot(container);
+        const mounted = createRoot(container);
+        root = mounted;
         await act(async () => {
-            root.render(React.createElement(WidgetGallery, { open: true, kinds: BUILTIN_WIDGET_KINDS, orientation: 'portrait', onAdd, onClose }));
+            mounted.render(React.createElement(Gallery, { open: true, kinds: BUILTIN_WIDGET_KINDS, orientation: 'portrait', onAdd, onClose }));
         });
         return container;
     };
-    const button = (el: HTMLElement, text: string) => [...el.querySelectorAll('button')].find(b => b.textContent?.includes(text) || b.getAttribute('aria-label') === text)!;
+    const button = (el: HTMLElement, text: string) => {
+        const matches = [...el.querySelectorAll('button')].filter(node =>
+            !node.closest('[inert], [aria-hidden="true"]') &&
+            (node.getAttribute('aria-label') ?? node.textContent?.trim()) === text);
+        expect(matches, `Visible button: ${text}`).toHaveLength(1);
+        return matches[0];
+    };
+    const changeSearch = async (el: HTMLElement, value: string) => {
+        const input = el.querySelector<HTMLInputElement>('input[type="search"][aria-label="搜尋小工具"]');
+        expect(input, '搜尋小工具').toBeInstanceOf(HTMLInputElement);
+        await act(async () => {
+            Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, value);
+            input!.dispatchEvent(new Event('input', { bubbles: true }));
+        });
+    };
 
     it('点 App 行进详情页，「添加组件」按第一页的种类和尺寸加，再关面板', async () => {
         const onAdd = vi.fn();
@@ -178,19 +209,13 @@ describe('组件库面板', () => {
 
     it.each(['存錢罐', '存钱罐'])('finds the same widget group from current and older labels: %s', async query => {
         const el = await mount(vi.fn(), vi.fn());
-        const input = el.querySelector('input[aria-label="搜尋小工具"]')!;
-        await act(async () => {
-            Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, query);
-            input.dispatchEvent(new Event('input', { bubbles: true }));
-        });
+        await changeSearch(el, query);
         const result = button(el, '存錢罐');
-        expect(result).toBeDefined();
         await act(async () => { result.click(); });
         expect(el.querySelector('h3')?.textContent).toBe('本月收支');
     });
 
     it('uses the localized name for actual desktop icon activation, but leaves custom names as entered', async () => {
-        const { default: AppIcon } = await import('../components/os/AppIcon');
         const open = vi.fn();
         const el = document.createElement('div');
         document.body.appendChild(el);
@@ -198,7 +223,8 @@ describe('组件库面板', () => {
         const app = { id: AppID.Settings, name: '设置', icon: 'Settings', color: 'slate' };
         try {
             await act(async () => { root.render(React.createElement(AppIcon, { app, onClick: open })); });
-            const node = el.querySelector('button[aria-label="設定"]') as HTMLButtonElement;
+            const node = button(el, '設定');
+            expect(node.getAttribute('aria-label')).toBe('設定');
             expect(node.textContent).toBe('設定');
             await act(async () => node.click());
             expect(open).toHaveBeenCalledOnce();
@@ -213,18 +239,11 @@ describe('组件库面板', () => {
 
     it('搜索只留命中的 App 行，管理入口进对应子页', async () => {
         const el = await mount(vi.fn(), vi.fn());
-        const input = el.querySelector('input')!;
-        await act(async () => {
-            Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, '日预算');
-            input.dispatchEvent(new Event('input', { bubbles: true }));
-        });
+        await changeSearch(el, '日預算');
         expect(el.textContent).toContain('存錢罐');
         expect(el.textContent).not.toContain('Message');
         expect(el.textContent).not.toContain('管理自製範本');
-        await act(async () => {
-            Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, '');
-            input.dispatchEvent(new Event('input', { bubbles: true }));
-        });
+        await changeSearch(el, '');
         await act(async () => { button(el, '小工具樣式').click(); });
         expect(el.textContent).toContain('样式编辑桩');
     });
