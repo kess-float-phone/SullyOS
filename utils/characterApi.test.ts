@@ -52,3 +52,10 @@ describe('dialogue routing', () => {
     expect(stripSensitiveCardFields({ ...char, name: 'A' })).toEqual({ id: 'a', name: 'A' });
   });
 });
+
+it('localizes the preset prefix without rewriting the provider channel name', () => {
+  const model = '[热红酒]gemini-3.8-flash';
+  expect(describeDialogueApi({ ...personal, presetId:'fake-preset' },
+    [{id:'fake-preset', name:'🍊', config:{...personal, model} }]))
+    .toBe(`預設「🍊」 · role.test · ${model}`);
+});

@@ -139,7 +139,7 @@ describe('collaboration sidecar wiring', () => {
       expect(windowSource).not.toContain(brand);
     }
     expect(appearanceSource).toContain("label: '黑白助手'");
-    expect(appearanceSource).toContain("label: '渐光协作'");
+    expect(appearanceSource).toContain("label: '漸光協作'");
     expect(windowSource).toContain('collab-message-bubble-assistant');
   });
 

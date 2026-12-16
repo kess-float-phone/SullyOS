@@ -174,7 +174,7 @@ export const removeVoiceFavoriteById = async (favoriteId: string): Promise<boole
 
 export const voiceFavoriteSourceLabel = (source: VoiceFavoriteSource): string => ({
     chat: '聊天',
-    call: '通话',
+    call: '通話',
     companion: '同行',
-    date: '见面',
+    date: '見面',
 }[source]);

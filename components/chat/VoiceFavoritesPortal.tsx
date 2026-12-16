@@ -49,9 +49,9 @@ interface FavoritesPortalProps {
 const voiceFilters: Array<{ value: VoiceSourceFilter; label: string }> = [
     { value: 'all', label: '全部' },
     { value: 'chat', label: '聊天' },
-    { value: 'call', label: '通话' },
+    { value: 'call', label: '通話' },
     { value: 'companion', label: '同行' },
-    { value: 'date', label: '见面' },
+    { value: 'date', label: '見面' },
 ];
 
 const timeFormatter = new Intl.DateTimeFormat('zh-CN', {
@@ -66,7 +66,7 @@ const formatTime = (timestamp: number) => timeFormatter.format(new Date(timestam
 
 const messageTypeLabel = (type?: string): string => ({
     text: '文字',
-    voice: '语音消息',
+    voice: '語音訊息',
     emoji: '表情',
     transfer: '转账',
     social_card: '动态卡片',
@@ -274,8 +274,8 @@ const FavoritesPortal: React.FC<FavoritesPortalProps> = ({ onClose, onJumpToMess
 
     const tabs: Array<{ value: FavoriteTab; label: string; count: number; icon: React.ReactNode }> = [
         { value: 'chat', label: '聊天', count: chatItems.length, icon: <ChatCircleDots size={16} weight="fill" /> },
-        { value: 'voice', label: '语音', count: voiceItems.length, icon: <Waveform size={16} weight="bold" /> },
-        { value: 'image', label: '图片', count: imageItems.length, icon: <Image size={16} weight="fill" /> },
+        { value: 'voice', label: '語音', count: voiceItems.length, icon: <Waveform size={16} weight="bold" /> },
+        { value: 'image', label: '圖片', count: imageItems.length, icon: <Image size={16} weight="fill" /> },
     ];
 
     const renderChat = () => (visibleItems as ContentFavorite[]).map(item => {
@@ -377,7 +377,7 @@ const FavoritesPortal: React.FC<FavoritesPortalProps> = ({ onClose, onJumpToMess
                         <time>{formatTime(item.sourceTimestamp)}</time>
                     </div>
                     <p className="mt-2 text-[14px] leading-6 text-slate-800 whitespace-pre-wrap break-words">{item.originalText || item.spokenText || '（無文字）'}</p>
-                    {showSecondary && <p className="mt-1 text-[12px] leading-5 text-slate-500 whitespace-pre-wrap break-words"><span className="mr-1.5 text-[10px] font-bold text-amber-700">{item.translation ? '翻译' : '语音'}</span>{secondary}</p>}
+                    {showSecondary && <p className="mt-1 text-[12px] leading-5 text-slate-500 whitespace-pre-wrap break-words"><span className="mr-1.5 text-[10px] font-bold text-amber-700">{item.translation ? '翻譯' : '語音'}</span>{secondary}</p>}
                     <button type="button" disabled={!!exportingVoice} className="mt-1 inline-flex items-center gap-1.5 py-2 text-xs text-slate-600" onClick={() => void downloadVoice(item)}>
                         <DownloadSimple size={15} />{exportingVoice === item.id ? '正在準備音訊…' : '下載音訊'}
                     </button>
@@ -427,8 +427,8 @@ const FavoritesPortal: React.FC<FavoritesPortalProps> = ({ onClose, onJumpToMess
     const emptyText = tab === 'chat'
         ? '长按消息可单条收藏，也可进入多选，将一段对话合并收藏。'
         : tab === 'voice'
-            ? '在聊天、通话或见面里长按语音，就能收藏到这里。'
-            : '在聊天或相册里收藏图片；这里只保存引用，不复制图片。';
+            ? '在聊天、通話或見面裡長按語音，就能收藏到這裡。'
+            : '在聊天或相簿收藏圖片；這裡只保留連結，不複製圖片。';
 
     const portal = (
         <div className="favorites-root">
@@ -521,7 +521,7 @@ const FavoritesPortal: React.FC<FavoritesPortalProps> = ({ onClose, onJumpToMess
                         <div className="h-full min-h-64 grid place-items-center text-center px-8">
                             <div>
                                 {searchActive ? <MagnifyingGlass size={34} className="mx-auto text-slate-300" /> : tab === 'chat' ? <ChatCircleDots size={34} className="mx-auto text-slate-300" /> : tab === 'voice' ? <Waveform size={34} className="mx-auto text-slate-300" /> : <Image size={34} className="mx-auto text-slate-300" />}
-                                <p className="mt-4 text-sm font-bold text-slate-500">{searchActive ? `沒有找到“${searchQuery.trim()}”` : `這裡還沒有${tab === 'chat' ? '聊天收藏' : tab === 'voice' ? '语音' : '图片'}`}</p>
+                                <p className="mt-4 text-sm font-bold text-slate-500">{searchActive ? `沒有找到“${searchQuery.trim()}”` : `這裡還沒有${tab === 'chat' ? '聊天收藏' : tab === 'voice' ? '語音' : '圖片'}`}</p>
                                 <p className="mt-1.5 text-xs leading-5 text-slate-400">{searchActive ? '試試縮短關鍵詞，或換一個更具體的詞。' : emptyText}</p>
                             </div>
                         </div>

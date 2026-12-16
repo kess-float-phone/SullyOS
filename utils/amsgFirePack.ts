@@ -467,7 +467,7 @@ export const describeLastSkip = (skip: AmsgLastSkip, formatTime: (ms: number) =>
       // 跟上面几条不一样：这条会自己回来，得说清楚，不然用户以为每天的问候被删了。
       return `${when} 那条重复消息这次没发——你已经连续几次没回它了，先停一停；你回一句话，它就照常恢复。`;
     case 'daily-limit':
-      return `${when} 那次主动消息没发——今天 ta 主动找你的次数已经到了你设的每日上限，跳过的这次不会补发，明天重新计数。`;
+      return `${when} 那次主動訊息沒發——今天 TA 主動找你的次數已達你設定的每日上限，這次不會補發，明天重新計數。`;
     case 'chat-overlap':
       return `${when} 那次主动消息没发——ta 写好的时候你们正好聊上了，那句话没看到你刚说的，就没发出去。`;
     case 'in-person':

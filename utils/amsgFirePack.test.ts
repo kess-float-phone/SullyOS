@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import {
   AMSG_SLOT_AWAY_HINT,
   AMSG_SLOT_CURRENT_TIME,
@@ -1082,4 +1082,12 @@ describe('renderFirePack — 应用内锁状态', () => {
     expect(parseFirePack(JSON.stringify({ ...lockPack, appLocks: [{ label: '彼方' }] }))).toBeNull();
     expect(parseFirePack(JSON.stringify({ ...lockPack, appLocks: '彼方' }))).toBeNull();
   });
+});
+
+it('uses Taiwan daily-limit display copy without changing the original occurrence', () => {
+  const occurrenceMs = Date.parse('2026-12-16T17:15:00+08:00');
+  const clock = vi.fn(() => '2026/12/16 17:15');
+  const result = describeLastSkip({ reason:'daily-limit', occurrenceMs } as Parameters<typeof describeLastSkip>[0], clock);
+  expect(clock).toHaveBeenCalledWith(occurrenceMs);
+  expect(result).toBe('2026/12/16 17:15 那次主動訊息沒發——今天 TA 主動找你的次數已達你設定的每日上限，這次不會補發，明天重新計數。');
 });

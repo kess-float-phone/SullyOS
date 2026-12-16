@@ -472,3 +472,24 @@ ${STYLE_EXAMPLE_GUIDE}
 [happy] "怎么不行？"`,
     }
 ].map(preset => ({ ...preset, peekHint: preset.hint }));
+
+// Menu copy only. DatePrompts still reads the original label, peekRule and block.
+const DATE_STYLE_DISPLAY: Record<string, readonly [label: string, subtitle: string]> = {
+    cinematic: ['電影感', '美式實景鏡頭 × 生活摩擦'],
+    plain: ['簡潔白描', '美日極簡冰山 × 玻璃汽水'],
+    lyrical: ['細膩文藝', '俄英抒情意識流 × 鈍刀餘韻'],
+    playful: ['輕快幽默', '日式輕小說吐槽 × 荒誕日常'],
+    intense: ['濃烈熾熱', '俄式高燒心理 × 英倫哥德貼身'],
+    syrup: ['糖漿', '英倫古典戀愛 × 東方熟稔甜寵'],
+    dark_comedy: ['棺材邊的野餐', '美英冷面荒誕 × 黑色喜劇'],
+    suspense: ['潮雨走廊', '北歐冷暗戲劇 × 哥德／日式怪談'],
+    drama: ['冷峻正劇', '英倫推理智鬥 × 東方權謀世故'],
+    slice_of_life: ['活人碎嘴', '日系日常碎念 × 美式酒館閒聊'],
+};
+
+export function dateStyleDisplayCopy(preset: Pick<DateStylePreset, 'id' | 'label' | 'title'>) {
+    const display = DATE_STYLE_DISPLAY[preset.id];
+    return display
+        ? { label: display[0], title: `${display[0]} · ${display[1]}`, subtitle: display[1] }
+        : { label: preset.label, title: preset.title, subtitle: preset.title.split(' · ').slice(1).join(' · ') };
+}

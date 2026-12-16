@@ -3,7 +3,7 @@ import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { expect, it, vi } from 'vitest';
 import DateExperiencePicker from '../components/date/DateExperiencePicker';
-import { DATE_STYLE_PRESETS } from './dateStylePresets';
+import { DATE_STYLE_PRESETS, dateStyleDisplayCopy } from './dateStylePresets';
 import type { CharacterProfile } from '../types';
 
 const updateCharacter = vi.fn();
@@ -22,7 +22,7 @@ it('入口列出全部十套文风，切换只改文风并保留当前场景与�
         await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="選擇陪伴文風"]')!.click());
         const options = Array.from(document.querySelectorAll('[role="option"]'));
         expect(options.map(o => o.getAttribute('data-style-id'))).toEqual(DATE_STYLE_PRESETS.map(p => p.id));
-        expect(options.map(o => o.getAttribute('aria-label'))).toEqual(DATE_STYLE_PRESETS.map(p => p.title));
+        expect(options.map(o => o.getAttribute('aria-label'))).toEqual(DATE_STYLE_PRESETS.map(p => dateStyleDisplayCopy(p).title));
         await act(async () => document.querySelector<HTMLButtonElement>('[data-style-id="slice_of_life"]')!.click());
         expect(onChange).toHaveBeenCalledOnce();
         expect(onChange).toHaveBeenCalledWith({ ...value, style: 'slice_of_life' });
@@ -39,7 +39,8 @@ it('常用项直接展开；文风搜索可按文学风格筛选，关闭不改�
         expect(host.querySelector<HTMLTextAreaElement>('[aria-label="自訂補充"]')?.value).toBe('我的长期补充');
         expect(host.querySelector('select')).toBeNull();
         expect(host.querySelector('[aria-label="陪伴場景描述"]')?.closest('details')).toBeNull();
-        await act(async () => [...host.querySelectorAll('button')].find(el => el.textContent === '心动推拉')!.click());
+        for (const label of ['隨角色','鬆弛日常','心動推拉','直球偏愛']) expect(host.textContent).toContain(label);
+        await act(async () => [...host.querySelectorAll('button')].find(el => el.textContent === '心動推拉')!.click());
         expect(onChange).toHaveBeenLastCalledWith({ style: 'cinematic', tone: 'push_pull' });
         onChange.mockClear();
         const trigger = host.querySelector<HTMLButtonElement>('[aria-label="本次寫作風格"]')!;
@@ -56,4 +57,13 @@ it('常用项直接展开；文风搜索可按文学风格筛选，关闭不改�
         expect(onChange).not.toHaveBeenCalled();
         expect(document.activeElement).toBe(trigger);
     } finally { await act(async () => root.unmount()); host.remove(); }
+});
+
+it('shows the localized style while the generation block keeps its original literal', () => {
+    const preset = DATE_STYLE_PRESETS.find(p=>p.id==='cinematic')!;
+    expect(dateStyleDisplayCopy(preset)).toEqual({
+        label:'電影感', title:'電影感 · 美式實景鏡頭 × 生活摩擦', subtitle:'美式實景鏡頭 × 生活摩擦',
+    });
+    expect(preset.label).toBe('电影感');
+    expect(preset.block).toContain('风格：电影感 · 美式实景镜头 × 生活摩擦');
 });

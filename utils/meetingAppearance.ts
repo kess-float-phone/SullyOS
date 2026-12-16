@@ -9,10 +9,10 @@ export const STORY_READING_CSS_EXAMPLE = '.meeting-reading { --meeting-paper: #f
 export const STORY_CSS_PROMPT = MEETING_CSS_PROMPT + `
 剧情放映厅可分别设置 .meeting-story-summary（角色与楼层摘要）、.meeting-story-footer（整个底栏）、.meeting-story-note（关系备注）、.meeting-story-composer（输入栏外框）和 .meeting-story-input（输入文字）。在 .meeting-reading 上设置 --meeting-story-bar（摘要与底栏底色）、--meeting-story-card（备注和输入框底色）、--meeting-story-line（分隔线和边框色）、--meeting-story-label-size、--meeting-story-meta-size、--meeting-story-input-size。只给对应容器加边框；需要分别调整时，在对应容器上重设变量。示例：${STORY_READING_CSS_EXAMPLE}`;
 export const MEETING_APPEARANCES = [
-    { id: 'none', name: '无', description: '保留原有界面', background: '#faf8f5', ink: '#292524' },
-    { id: 'novel', name: '纯小说', description: '素白正文 · 连续阅读', background: '#fcfcfa', ink: '#292929' },
-    { id: 'paper', name: '旧书纸页', description: '暖纸衬底 · 宽松行距', background: '#f3ead8', ink: '#51432f' },
-    { id: 'night', name: '静夜阅读', description: '深色页面 · 柔和文字', background: '#191d24', ink: '#d6d9df' },
+    { id: 'none', name: '無', description: '保留原有介面', background: '#faf8f5', ink: '#292524' },
+    { id: 'novel', name: '純小說', description: '素白正文 · 連續閱讀', background: '#fcfcfa', ink: '#292929' },
+    { id: 'paper', name: '舊書紙頁', description: '暖紙襯底 · 寬鬆行距', background: '#f3ead8', ink: '#51432f' },
+    { id: 'night', name: '靜夜閱讀', description: '深色頁面 · 柔和文字', background: '#191d24', ink: '#d6d9df' },
 ] as const;
 export type MeetingAppearance = { preset: typeof MEETING_APPEARANCES[number]['id']; name?: string; customCss?: string };
 export function validateMeetingAppearance(value: unknown): MeetingAppearance {

@@ -2466,7 +2466,7 @@ ${memberTimeline || '(暂无互动记录)'}
                 <div className="space-y-4">
                     {/* Tab 切换 */}
                     <div className="flex gap-2">
-                        {([['lucky', '拼手气'], ['direct', '专属']] as const).map(([key, label]) => (
+                        {([['lucky', '拼手氣'], ['direct', '專屬']] as const).map(([key, label]) => (
                             <button
                                 key={key}
                                 onClick={() => setPacketTab(key)}

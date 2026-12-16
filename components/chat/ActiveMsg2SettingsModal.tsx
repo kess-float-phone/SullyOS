@@ -103,12 +103,12 @@ const RECURRENCE_OPTIONS = [
 ] as const;
 
 /** 「主动频率」卡片上那一行摘要：只挑三项最能说明「多久找你一次」的。 */
-const describePacingSummary = (config: AmsgPacingSettings | undefined): string => {
+export const describePacingSummary = (config: AmsgPacingSettings | undefined): string => {
   const limits = resolveAmsgLimits(config);
   const gapMinutes = Math.round(limits.minSendGapMs / 60_000);
   return [
-    Number.isFinite(limits.maxUnansweredSends) ? `未回复时主动联系 ${limits.maxUnansweredSends} 次` : '未回复时主动联系不限次数',
-    gapMinutes > 0 ? `至少隔 ${describeMinutes(gapMinutes)}` : '间隔不限',
+    Number.isFinite(limits.maxUnansweredSends) ? `未回覆時主動聯絡 ${limits.maxUnansweredSends} 次` : '未回覆時主動聯絡不限次数',
+    gapMinutes > 0 ? `至少隔 ${describeMinutes(gapMinutes).replace('小时', '小時').replace('分钟', '分鐘')}` : '間隔不限',
     Number.isFinite(limits.dailySendCap) ? `每天最多 ${limits.dailySendCap} 次` : '每天不限',
   ].join(' · ');
 };
@@ -734,8 +734,8 @@ const ActiveMsg2SettingsModal: React.FC<ActiveMsg2SettingsModalProps> = ({
     && dailySends.day === dayKeyInZone(now, Intl.DateTimeFormat().resolvedOptions().timeZone)
     ? dailySends : null;
   const todayLine = todayCount && todayCount.sends > 0
-    ? `今天 TA 已主动找你 ${todayCount.sends} 次`
-      + (todayCount.llmCalls ? `，后台一共调用了 ${todayCount.llmCalls} 次 AI` : '')
+    ? `今天 TA 已主動找你 ${todayCount.sends} 次`
+      + (todayCount.llmCalls ? `，後台共呼叫了 ${todayCount.llmCalls} 次 AI` : '')
     : null;
   // 关掉「可以排重复的」时会一起取消的那几条（在那一页上提前说）。
   const selfRecurringTaskCount = tasks.filter((t) => t.source === 'character'
@@ -766,7 +766,7 @@ const ActiveMsg2SettingsModal: React.FC<ActiveMsg2SettingsModalProps> = ({
     <Panel
       isOpen={isOpen}
       hidden={fullPage && pacingOpen}
-      title={taskEditorOpen ? (editingTaskUuid ? '编辑定时任务' : '手动安排消息') : fullPage ? `${char.name} · 主动消息` : '主动消息 2.0'}
+      title={taskEditorOpen ? (editingTaskUuid ? '编辑定时任务' : '手动安排消息') : fullPage ? `${char.name} · 主動訊息` : '主動訊息 2.0'}
       onClose={() => { if (isSubmitting) return; if (taskEditorOpen) closeTaskEditor(); else onClose(); }}
       footer={(
         <>
@@ -806,12 +806,12 @@ const ActiveMsg2SettingsModal: React.FC<ActiveMsg2SettingsModalProps> = ({
             </button>
           </div>
         ) : null}
-        <section className="amsg-overview-controls" aria-label="角色功能开关">
+        <section className="amsg-overview-controls" aria-label="角色功能開關">
         <div className="amsg-overview-control">
-          <h4>启用主动消息 2.0</h4>
+          <h4>啟用主動訊息 2.0</h4>
           <Switch
             size="sm"
-            aria-label="角色主动消息"
+            aria-label="角色主動訊息"
             checked={enabled}
             onChange={handleToggleEnabled}
             disabled={isSubmitting}
@@ -821,10 +821,10 @@ const ActiveMsg2SettingsModal: React.FC<ActiveMsg2SettingsModalProps> = ({
         {/* 即时对话按角色单独关，和上面的排程开关互相独立（只排程不即时、只即时不排程
             都行），所以不裹在 enabled 里。全局那道门没开时这里只置灰说明，不代替它。 */}
         <div className="amsg-character-instant"><div className="amsg-overview-control">
-          <h4>私聊云端生成</h4>
+          <h4>私聊雲端生成</h4>
           <Switch
             size="sm"
-            aria-label="角色私聊云端生成"
+            aria-label="角色私聊雲端生成"
             checked={globalInstantChatOn && instantChatOn}
             onChange={handleToggleInstantChat}
             disabled={!globalInstantChatOn || isSubmitting}
@@ -832,8 +832,8 @@ const ActiveMsg2SettingsModal: React.FC<ActiveMsg2SettingsModalProps> = ({
         </div></div>
         </section>
         <div className="amsg-overview-footnote">
-          <p>仅调整 {char.name}，与系统设置中的角色开关同步。</p>
-          {!globalInstantChatOn && <p>私聊云端生成需先在系统设置的「云端生成」里开启。</p>}
+          <p>僅調整 {char.name}，與系統設定中的角色開關同步。</p>
+          {!globalInstantChatOn && <p>私聊雲端生成需先在系統設定的「雲端生成」開啟。</p>}
           {!globalReady && setupHint ? <p>{setupHint}</p> : null}
           {!enabled && isAmsg2EnabledForChar(char) && <p>关闭尚未保存，请点击下方「确认关闭」。</p>}
         </div>
@@ -901,9 +901,9 @@ const ActiveMsg2SettingsModal: React.FC<ActiveMsg2SettingsModalProps> = ({
         {/* 「主动频率」：几条上限集中在自己那一页改、自己那一页存，这里只放一行摘要。
             今天主动找了几次摆在摘要下面——上限是不是在起作用，用户一眼能看到。 */}
         {enabled ? (
-          <section aria-label="主动频率" className="amsg-character-pacing">
+          <section aria-label="主動頻率" className="amsg-character-pacing">
             <div className="min-w-0 pr-3">
-              <div className="font-bold text-slate-700">主动频率</div>
+              <div className="font-bold text-slate-700">主動頻率</div>
               <div className="text-xs text-slate-400 mt-1 leading-relaxed">{describePacingSummary(saved)}</div>
               {todayLine ? <div className="text-xs text-primary mt-1 leading-relaxed">{todayLine}</div> : null}
               {/* 「可以排重复的」没开、TA 名下却还挂着重复消息（多半是这项设置出现之前排的）：
@@ -915,7 +915,7 @@ const ActiveMsg2SettingsModal: React.FC<ActiveMsg2SettingsModalProps> = ({
               ) : null}
             </div>
             <button onClick={() => setPacingOpen(true)} className="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-600 font-bold text-xs shrink-0">
-              调整
+              調整
             </button>
           </section>
         ) : null}
@@ -930,10 +930,10 @@ const ActiveMsg2SettingsModal: React.FC<ActiveMsg2SettingsModalProps> = ({
 
         {/* 关着 2.0 也照样列出来：关闭时没取消掉的任务还会响，藏起来的话用户只能对着
             一个空面板盲点底部按钮重试。关着时只给「取消」，不给编辑。 */}
-          <section className="amsg-character-schedule" aria-label="消息排期">
-            <div className="amsg-schedule-heading"><h4>消息排期</h4><span>{tasks.length} 项</span></div>
+          <section className="amsg-character-schedule" aria-label="訊息排期">
+            <div className="amsg-schedule-heading"><h4>訊息排期</h4><span>{tasks.length} 項</span></div>
             {tasks.length === 0 && <div className="amsg-schedule-empty">
-              <p>暂无排期</p><span>TA 或你安排的消息会显示在这里。</span>
+              <p>暫無排期</p><span>TA 或你安排的訊息會顯示在這裡。</span>
             </div>}
             {/* 一次 render 内所有任务用同一个 now，免得同屏卡片踩在不同的时刻上判定。 */}
             <div className="space-y-2">

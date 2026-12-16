@@ -30,9 +30,9 @@ interface Props {
 }
 
 const games = {
-    avoid: { title: '默契避雷', rule: '各选一项，和别人错开就得分。', icon: CirclesThree },
-    know: { title: '谁最懂 TA', rule: '猜出题人的私藏答案，由 TA 选出最懂的人。', icon: Cards },
-    draw: { title: '你画我猜', rule: '看群友画的草图，三次机会猜中谜底。', icon: PencilSimple },
+    avoid: { title: '默契避雷', rule: '各選一項，和別人錯開就得分。', icon: CirclesThree },
+    know: { title: '谁最懂 TA', rule: '猜出題人的私藏答案，由 TA 選出最懂的人。', icon: Cards },
+    draw: { title: '你画我猜', rule: '看群友畫的草圖，三次機會猜中謎底。', icon: PencilSimple },
 } as const;
 const kinds: GameKind[] = ['avoid', 'know', 'draw'];
 type Task = 'start' | 'submit' | 'hint' | 'reveal' | 'publish';

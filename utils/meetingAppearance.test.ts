@@ -47,8 +47,8 @@ describe('meeting appearance presets', () => {
     it('rejects invalid or mixed packs; none restores the unmodified surface', () => {
         expect(()=>validateMeetingAppearance({preset:'evil'})).toThrow();
         expect(()=>validateDecoration({format:'sullyos-chat-decoration',version:1,name:'bad',parts:{date:{preset:'novel'},css:'body{}'}})).toThrow();
-        expect(meetingAppearance(undefined).name).toBe('无');
-        expect(meetingAppearance({preset:'none',name:'旧书页'}).name).toBe('无');
+        expect(meetingAppearance(undefined)).toMatchObject({ id: 'none', name: '無', description: '保留原有介面' });
+        expect(meetingAppearance({preset:'none',name:'旧书页'}).name).toBe('無');
         expect(meetingAppearance({preset:'novel',name:'自定义名字'}).name).toBe('自定义名字');
     });
 });

@@ -1,5 +1,5 @@
 import type { DecorationPreset } from './chatDecoration';
-export const BEAUTY_CATEGORIES = [['all', '全部'], ['appearance', '桌面主题'], ['chat', '全部聊天'], ['whitebox', '白框'], ['bubbles', '气泡'], ['avatar', '头像框'], ['background', '聊天背景'], ['psyche', '心象'], ['profile', '角色名片'], ['sound', '提示音'], ['collaboration', '协同工作'], ['date', '见面界面'], ['story', '剧情界面'], ['schedule', '日程表'], ['journal', '交换日记']] as const;
+export const BEAUTY_CATEGORIES = [['all', '全部'], ['appearance', '桌面主题'], ['chat', '全部聊天'], ['whitebox', '白框'], ['bubbles', '氣泡'], ['avatar', '頭像框'], ['background', '聊天背景'], ['psyche', '心象'], ['profile', '角色名片'], ['sound', '提示音'], ['collaboration', '协同工作'], ['date', '见面界面'], ['story', '剧情界面'], ['schedule', '日程表'], ['journal', '交换日记']] as const;
 export type BeautyCategory = typeof BEAUTY_CATEGORIES[number][0];
 /** Classify structured content only. Never try to split or infer the scope of arbitrary CSS. */
 export function decorationCategories(preset: DecorationPreset): BeautyCategory[] {
@@ -22,8 +22,8 @@ export function decorationContents(preset: DecorationPreset): string {
   if (p.profile) labels.push('角色名片');
   if (p.psyche) labels.push('心象');
   if (p.layout) labels.push('界面布局');
-  if (p.bubbles) labels.push('气泡');
-  if (p.bubbles?.user.avatarDecoration || p.bubbles?.ai.avatarDecoration || p.css?.includes('/* sully-composer:avatar */')) labels.push('头像框');
+  if (p.bubbles) labels.push('氣泡');
+  if (p.bubbles?.user.avatarDecoration || p.bubbles?.ai.avatarDecoration || p.css?.includes('/* sully-composer:avatar */')) labels.push('頭像框');
   if (p.background || p.css?.includes('/* sully-composer:background */')) labels.push('聊天背景');
   if (p.sound !== undefined) labels.push('提示音');
   if (p.css?.replace(/\/\* sully-composer:(avatar|background) \*\/[\s\S]*?\/\* end-sully-composer:\1 \*\//g,'').trim()) labels.push('白框 / 自定义样式（以预览为准）');

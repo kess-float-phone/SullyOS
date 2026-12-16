@@ -56,7 +56,7 @@ const LeaveReminderSection: React.FC<{ char: CharacterProfile }> = ({ char }) =>
 
     return (
         <section className="date-feature">
-            <DateFeatureHeader title="離開提醒" description={`走开后没有继续找 ${char.name}，过一会儿 TA 会来私聊。`}
+            <DateFeatureHeader title="離開提醒" description={`走開後沒有繼續找 ${char.name}，過一會兒 TA 會來私聊。`}
                 open={open} onExpand={() => setOpen(value => !value)} checked={enabled} onChange={enabled => save({ enabled, delayMinutes: delay })} switchLabel="切换离开提醒" />
             {open && <div className="date-feature__body space-y-4">
                 <p>見面聊到一半走開，如果沒有回來或繼續在私聊裡找 {char.name}，過一會兒 TA 會在私聊裡找你。</p>

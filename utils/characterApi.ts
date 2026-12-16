@@ -49,5 +49,5 @@ export function describeDialogueApi(
   let host = '';
   try { host = new URL(effective.baseUrl).host; } catch { /* Unconfigured/invalid URL. Never display credentials. */ }
   const detail = [host, effective.model || '未设置模型'].filter(Boolean).join(' · ');
-  return bound ? `预设「${bound.name}」 · ${detail}` : detail;
+  return bound ? `預設「${bound.name}」 · ${detail}` : detail;
 }

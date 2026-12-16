@@ -101,14 +101,14 @@ const ThinkingChainSettingsModal: React.FC<Props> = ({ isOpen, onClose, characte
                         <select id="thinking-prompt-mode" value={value.mode === 'replace' ? 'replace' : 'append'}
                             onChange={event => editPrompt({ mode: event.target.value === 'replace' ? 'replace' : 'append' })}>
                             <option value="append">追加</option>
-                            <option value="replace">替换默认提示词</option>
+                            <option value="replace">替換預設提示詞</option>
                         </select>
                     </div>
                     <p className="thinking-setting-hint">{value.mode === 'replace'
                         ? '只使用你填寫的心象提示詞。留空時不傳送心象提示詞。'
                         : '把下方內容加在預設心象提示詞之後。留空沿用預設。'}</p>
                     <textarea aria-label="自定义心象提示词" value={draftPrompt} onChange={event => setDraftPrompt(event.target.value)} onBlur={commitPrompt}
-                        placeholder="比如：请用中文概括思考，多写一些感官细节…" />
+                        placeholder="比如：請用中文概括思考，多寫一些感官細節…" />
                 </section>
                 <details className="thinking-help" open={helpOpen} onToggle={event => setHelpOpen(event.currentTarget.open)}>
                     <summary>關於心象與常見問題</summary>

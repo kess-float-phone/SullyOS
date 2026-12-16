@@ -64,9 +64,9 @@ const PRESETS: Preset[] = [
 .sully-chat-token{background:rgba(168,85,247,.15)!important;color:#d8b4fe!important;border-color:rgba(168,85,247,.4)!important;}`,
     },
     {
-        name: '薄荷奶绿',
+        name: '薄荷奶綠',
         swatch: 'linear-gradient(135deg,#e3f9ee,#f0fff4 60%,#e0f5ff)',
-        code: `/* 薄荷奶绿 */
+        code: `/* 薄荷奶綠 */
 .sully-chat-header{
   background:linear-gradient(135deg,#e3f9ee,#f0fff4 60%,#e0f5ff)!important;
   border-bottom:none!important;
@@ -97,9 +97,9 @@ const PRESETS: Preset[] = [
 .sully-chat-token{background:rgba(255,255,255,.14)!important;color:#f0e0ff!important;border-color:rgba(255,255,255,.25)!important;}`,
     },
     {
-        name: '极简白',
+        name: '極簡白',
         swatch: 'linear-gradient(135deg,#ffffff,#f3f4f6)',
-        code: `/* 极简白 */
+        code: `/* 極簡白 */
 .sully-chat-header{background:#ffffff!important;border-bottom:1px solid #eef1f5!important;box-shadow:none!important;}
 .sully-chat-name{color:#1f2937!important;}
 .sully-chat-avatar{border:1.5px solid #e5e7eb!important;}
@@ -108,9 +108,9 @@ const PRESETS: Preset[] = [
 .sully-chat-token{background:#f5f6f8!important;color:#9ca3af!important;border-color:#e5e7eb!important;}`,
     },
     {
-        name: '淡紫毛绒',
+        name: '淡紫毛絨',
         swatch: 'radial-gradient(150% 120% at 50% -30%,#ddc9ff,#c9b2f4 45%,#bda0ee)',
-        code: `/* ===== 淡紫毛绒 · 温柔风 ===== */
+        code: `/* ===== 淡紫毛絨 · 溫柔風 ===== */
 .sully-chat-root{
   background:
     radial-gradient(120% 80% at 18% 0%, #f4ecff 0%, transparent 58%),
@@ -162,9 +162,9 @@ const PRESETS: Preset[] = [
 }`,
     },
     {
-        name: '和风温泉',
+        name: '和風溫泉',
         swatch: 'linear-gradient(165deg,#ffe3c4,#ffd0b0 38%,#ffb9ad 62%,#f7a9b0 84%,#ef9bb0)',
-        code: `/* ===== 和风温泉・晨光汤屋 ===== */
+        code: `/* ===== 和風溫泉・晨光湯屋 ===== */
 .sully-chat-root{background:linear-gradient(180deg,#fdf3e7 0%, #fbe9da 45%, #f6e4ea 100%) !important;}
 .sully-chat-header{
   overflow:visible !important;border-bottom:none !important;box-shadow:0 .3rem .9rem rgba(180,120,110,.28) !important;
@@ -397,7 +397,7 @@ const ChromeCssEditor: React.FC<{ value: string; onChange: (css: string) => void
                 <span className="text-lg leading-none">{copied ? '✓' : '🪄'}</span>
                 <span className="min-w-0">
                     <span className="block text-[12px] font-bold text-primary">{copied ? '已複製！丟給任意 AI 即可' : '讓 AI 幫你寫一套'}</span>
-                    <span className="block text-[10px] leading-snug text-slate-500">複製提示詞 → 發給任何 AI，說出你想要的風格，把它給的 CSS 粘回來</span>
+                    <span className="block text-[10px] leading-snug text-slate-500">複製提示詞 → 發給任何 AI，說出你想要的風格，把它給的 CSS 貼回來</span>
                 </span>
             </button>
 

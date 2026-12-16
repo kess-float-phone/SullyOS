@@ -17,7 +17,7 @@ import type { APIConfig, CharacterProfile, UserProfile } from '../../types';
 import { useBlobRefUrl } from '../../utils/blobRef';
 import {
     diagnoseRecallIssue,
-    formatRepairMemoryDate,
+    formatRepairMemoryDate as formatMemoryDate,
     getMemoryGuideCopy,
     loadRecallRepairSnapshot,
     patchRecallMemory,
@@ -25,7 +25,10 @@ import {
     type RecallRepairSnapshot,
     type RepairNode,
 } from '../../utils/memoryPalace/memoryRepair';
-import { getRoomLabel, type EmbeddingConfig, type RemoteVectorConfig } from '../../utils/memoryPalace/types';
+import type { EmbeddingConfig, RemoteVectorConfig } from '../../utils/memoryPalace/types';
+import { getMemoryRoomDisplayLabel } from '../../utils/memoryPalace/roomDisplayCopy';
+
+const formatRepairMemoryDate = (createdAt: number) => formatMemoryDate(createdAt).replace('距今约', '距今約');
 
 const SKIP_ANIMATION_KEY = 'os_memory_repair_skip_animation';
 
@@ -502,7 +505,7 @@ const MemoryRepairPortal: React.FC<MemoryRepairPortalProps> = ({
             <div className="memory-repair-scroll">
                 <main className="memory-repair-shell">
                     <nav aria-label="對話校準工具" className="flex gap-1 p-1 rounded-2xl bg-white/10">
-                        {([['memory', '记忆修补'], ['format', '修复格式'], ['reroll', '重新生成']] as const).map(([value, label]) =>
+                        {([['memory', '記憶修補'], ['format', '修復格式'], ['reroll', '重新生成']] as const).map(([value, label]) =>
                             <button key={value} aria-pressed={tab === value} disabled={saving}
                                 className={`flex-1 rounded-xl min-h-11 text-sm ${tab === value ? 'bg-violet-100 text-slate-900 font-bold' : 'text-white/75'}`}
                                 onClick={() => { setTab(value); setSettingsOpen(false); }}>{label}</button>)}
@@ -523,7 +526,7 @@ const MemoryRepairPortal: React.FC<MemoryRepairPortalProps> = ({
                     </details>}
                     <section className="memory-trail">
                         <div className="memory-trail-title">
-                            {loading ? '正在辨認剛才的腳印……' : snapshot?.receipt ? guideCopy.trail : guideCopy.empty}
+                            {loading ? '正在辨認剛才的腳印……' : snapshot?.receipt ? guideCopy.trail.replace('沿着微光，记忆正在依次出现……', '沿著微光，記憶正在依次出現……') : guideCopy.empty}
                         </div>
 
                         {!loading && (
@@ -566,7 +569,7 @@ const MemoryRepairPortal: React.FC<MemoryRepairPortalProps> = ({
                                             <span>·</span>
                                             <span>{formatRepairMemoryDate(item.node.createdAt)}</span>
                                             <span>·</span>
-                                            <span>{getRoomLabel(item.node.room, user.name)}</span>
+                                            <span>{getMemoryRoomDisplayLabel(item.node.room, user.name)}</span>
                                             {item.recalled && <span>剛才用到了這條</span>}
                                             {item.kind === 'archived' && <span>已合入總結 · 剛才沒直接讀</span>}
                                         </div>
@@ -595,7 +598,7 @@ const MemoryRepairPortal: React.FC<MemoryRepairPortalProps> = ({
                                             <span>·</span>
                                             <span>{formatRepairMemoryDate(item.node.createdAt)}</span>
                                             <span>·</span>
-                                            <span>{getRoomLabel(item.node.room, user.name)}</span>
+                                            <span>{getMemoryRoomDisplayLabel(item.node.room, user.name)}</span>
                                             {suspectIds.includes(item.node.id) && <span>可能有關</span>}
                                         </div>
                                         <div className="memory-strip-copy">{item.node.content}</div>
@@ -810,7 +813,7 @@ const NodeEditor: React.FC<{
                     <span>·</span>
                     <span>{formatRepairMemoryDate(item.node.createdAt)}</span>
                     <span>·</span>
-                    <span>{getRoomLabel(item.node.room)}</span>
+                    <span>{getMemoryRoomDisplayLabel(item.node.room)}</span>
                     {item.recalled && <span className="text-violet-200/75">剛才用到了這條</span>}
                     {item.kind === 'archived' && <span className="text-white/35">已合入總結 · 剛才沒直接讀</span>}
                     {!item.recalled && item.kind !== 'archived' && <span className="text-white/35">同事件順帶列出 · 剛才沒直接讀</span>}
