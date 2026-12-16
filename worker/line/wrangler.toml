@@ -4,14 +4,14 @@ compatibility_date = "2026-01-01"
 
 # Worker 要對外打 api.line.me 與橘子汽水。缺這個 flag，發往同一個
 # Cloudflare 帳號／區域下的地址會被當成內網調用直接拒掉。
-compatibility_flags = ["global_fetch_strictly_public"]
+# fetch_redirect_error：llm.ts 用 redirect: 'error' 擋轉址（不讓 API key
+# 跟著轉址外洩）；compatibility_date 2026-01-01 下缺這個旗標時，fetch
+# 會在發請求前直接拋 TypeError（LINE 曾因此全數 network_error）。
+compatibility_flags = ["global_fetch_strictly_public", "fetch_redirect_error"]
 
 # LINE model BYOK: no provider API key is configured in Worker variables/secrets.
 # LINE_PROVIDER_ENCRYPTION_KEY is vault material only: base64 encoding of 32 random bytes.
-# LINE_PROVIDER_ALLOWED_ORIGINS is no longer consulted (hotfix 334c8b16): BYOK means
-# each deployment uses its own relay, so any public HTTPS origin is accepted;
-# SSRF shape checks (non-https, userinfo, query/hash, localhost/intranet/IP/onion)
-# still apply in provider.ts. The secret is left in place, unused.
+# LINE_PROVIDER_ALLOWED_ORIGINS 已停用（allowlist 檢查已拿掉，任何公開 HTTPS 位址皆可；secret 留著無害）。
 
 # 部署時保留面板上手填的環境變數。
 # wrangler 預設「先刪光所有 vars，再按設定檔裡的 [vars] 重設」，
