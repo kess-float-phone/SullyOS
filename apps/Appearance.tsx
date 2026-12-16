@@ -952,29 +952,29 @@ const Appearance: React.FC = () => {
                         {TIME_CONTRACT_THEMES.map(mode => <button key={mode} aria-pressed={resolveTimeContractTheme(theme.scheduleAppTheme) === mode}
                             onClick={() => { updateTheme({ scheduleAppTheme: mode }); trackEvent('切换日程界面主题', { theme: mode }); }}
                             className={`rounded-xl border px-3 py-3 text-xs ${resolveTimeContractTheme(theme.scheduleAppTheme) === mode ? 'border-primary bg-primary/10 text-primary font-bold' : 'border-slate-200 text-slate-600'}`}>
-                            {{ system: '跟随系统', cyber: '赛博深色', soft: '柔和粉色', minimal: '简约浅色' }[mode]}
+                            {{ system: '跟隨系統', cyber: '賽博深色', soft: '柔和粉色', minimal: '簡約淺色' }[mode]}
                         </button>)}
                     </div>
                 </section>
                 <section className="bg-white rounded-3xl p-5 shadow-sm border border-slate-100">
                     <h2 className="text-sm font-bold text-slate-400 uppercase tracking-widest mb-1">動畫與過場</h2>
-                    <p className="text-[10px] text-slate-400 mb-2">三項動畫都預設開啟，可以分別關閉；關閉載入動畫後，超過 15 秒的卡死恢復提示仍會保留。</p>
+                    <p className="text-[10px] text-slate-400 mb-2">三項動畫都預設開啟，可以分別關閉；關閉載入動畫後，等候超過 15 秒時，仍會顯示復原提示。</p>
                     <div className="divide-y divide-slate-100">
                         {([
                             {
                                 key: 'bootAnimationEnabled' as const,
-                                title: '开机动画',
-                                description: '启动 SullyOS·糯米机 时的整机入场过场。',
+                                title: '開機動畫',
+                                description: '開啟糯米機時顯示的動畫。',
                             },
                             {
                                 key: 'chatCharacterSwitchAnimationEnabled' as const,
-                                title: '聊天切换角色动画',
-                                description: '进入聊天或换角色时的头像登场过场。',
+                                title: '聊天切換角色動畫',
+                                description: '進入聊天或切換角色時，顯示角色頭貼的登場動畫。',
                             },
                             {
                                 key: 'appLoadingAnimationEnabled' as const,
-                                title: '进入 App 加载动画',
-                                description: 'App 首次加载较慢时显示的柔光等待画面。',
+                                title: '進入 App 載入動畫',
+                                description: 'App 第一次載入較慢時，顯示柔光等待畫面。',
                             },
                         ]).map(option => {
                             const enabled = theme[option.key] !== false;

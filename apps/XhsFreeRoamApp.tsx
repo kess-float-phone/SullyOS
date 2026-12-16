@@ -18,11 +18,11 @@ const TwemojiImg: React.FC<{ code: string; alt?: string; className?: string }> =
 );
 
 const ACTION_LABELS: Record<string, string> = {
-    post: '发帖',
-    browse: '刷首页',
-    search: '搜索',
-    comment: '评论',
-    save_topic: '收藏话题',
+    post: '發文',
+    browse: '瀏覽首頁',
+    search: '搜尋',
+    comment: '留言',
+    save_topic: '收藏話題',
     idle: '休息',
 };
 
@@ -141,7 +141,7 @@ const XhsFreeRoamApp: React.FC = () => {
             onThinking: (t) => setThinking(t),
             onActivity: (a) => setLiveActivities(prev => [...prev, a]),
             onComplete: (session) => {
-                setStatus(`活动结束: ${session.summary || '完成'}`);
+                setStatus(`活動結束：${session.summary || '完成'}`);
                 setIsRunning(false);
                 loadActivities();
                 addToast(`${char.name}的自由活動結束了`, 'success');
@@ -149,7 +149,7 @@ const XhsFreeRoamApp: React.FC = () => {
             onError: (err) => {
                 setStatus(`出错: ${err}`);
                 setIsRunning(false);
-                addToast(`自由活动出错: ${err}`, 'error');
+                addToast(`自由活動出錯：${err}`, 'error');
             },
         };
 
@@ -171,8 +171,8 @@ const XhsFreeRoamApp: React.FC = () => {
         if (!char) return;
         setConfirmDialog({
             isOpen: true,
-            title: '清除活动记录',
-            message: `确定清除${char.name}的所有小红书活动记录吗？`,
+            title: '清除活動記錄',
+            message: `確定清除 ${char.name} 的所有小紅書活動記錄嗎？`,
             variant: 'danger',
             onConfirm: async () => {
                 await DB.clearXhsActivities(char.id);
@@ -397,7 +397,7 @@ const XhsFreeRoamApp: React.FC = () => {
                             setConfirmDialog({
                                 isOpen: true,
                                 title: '删除此条记录',
-                                message: `确定删除这条${ACTION_LABELS[a.actionType] || '活动'}记录吗？`,
+                                message: `確定刪除這筆${ACTION_LABELS[a.actionType] || '活動'}記錄嗎？`,
                                 variant: 'danger',
                                 onConfirm: async () => {
                                     await DB.deleteXhsActivity(a.id);
@@ -648,12 +648,12 @@ const XhsFreeRoamApp: React.FC = () => {
                             <p className="text-[10px] font-bold text-slate-400">TA可能會：</p>
                             <div className="grid grid-cols-2 gap-1.5">
                                 {[
-                                    { code: '270d', text: '发一条笔记' },
-                                    { code: '1f50d', text: '搜感兴趣的话题' },
-                                    { code: '1f4f1', text: '刷首页看看热门' },
-                                    { code: '1f3e0', text: '查看自己的主页' },
-                                    { code: '1f4ac', text: '回复自己帖子的评论' },
-                                    { code: '1f634', text: '或者什么都不做' },
+                                    { code: '270d', text: '發一條筆記' },
+                                    { code: '1f50d', text: '搜感興趣的話題' },
+                                    { code: '1f4f1', text: '刷首頁看看熱門' },
+                                    { code: '1f3e0', text: '查看自己的主頁' },
+                                    { code: '1f4ac', text: '回覆自己帖子的評論' },
+                                    { code: '1f634', text: '或者什麼都不做' },
                                 ].map((item, i) => (
                                     <div key={i} className="flex items-center gap-1.5 bg-slate-50 rounded-lg px-2 py-1.5">
                                         <TwemojiImg code={item.code} className="w-3.5 h-3.5 inline-block" />
@@ -771,7 +771,7 @@ const XhsFreeRoamApp: React.FC = () => {
                         className={`flex-1 py-3 flex items-center justify-center gap-1.5 text-xs font-medium border-b-2 transition-colors ${viewMode === 'activity' ? 'text-rose-500 border-rose-400' : 'text-slate-400 border-transparent'}`}
                     >
                         <Book size={15} weight={viewMode === 'activity' ? 'fill' : 'regular'} />
-                        活动
+                        活動
                     </button>
                 </div>
             )}

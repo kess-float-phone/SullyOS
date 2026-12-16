@@ -1,3 +1,4 @@
+import { lifeSimDisplayLabel } from '../../utils/lifeSimDisplayCopy';
 /**
  * NPCGrid - city residents
  */
@@ -102,11 +103,11 @@ const NPCCard: React.FC<{
                                     border: `1px solid ${profInfo.color}25`,
                                 }}
                             >
-                                {profInfo.zh}
+                                {lifeSimDisplayLabel(profInfo.zh)}
                             </span>
                             {family && (
                                 <span style={{ fontSize: 8, color: '#888', fontWeight: 500 }}>
-                                    {family.name}
+                                    {lifeSimDisplayLabel(family.name)}
                                 </span>
                             )}
                         </div>
@@ -126,14 +127,14 @@ const NPCCard: React.FC<{
                                     }}
                                 />
                             </div>
-                            <span style={{ fontSize: 8, color: MOOD_COLORS(moodNorm), fontWeight: 600 }}>{moodLabel}</span>
+                            <span style={{ fontSize: 8, color: MOOD_COLORS(moodNorm), fontWeight: 600 }}>{lifeSimDisplayLabel(moodLabel)}</span>
                         </div>
                     </div>
                 </div>
 
                 <div className="flex flex-wrap gap-0.5 mt-1.5">
                     {npc.personality.slice(0, 3).map(item => (
-                        <span key={item} className="retro-tag">{item}</span>
+                        <span key={item} className="retro-tag">{lifeSimDisplayLabel(item)}</span>
                     ))}
                 </div>
 

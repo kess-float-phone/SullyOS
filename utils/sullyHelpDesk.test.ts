@@ -312,6 +312,7 @@ it('opens from chat, looks up missing areas once, and resumes the same local que
         await act(async () => root.render(React.createElement(FAQApp)));
         await observe(() => expect(button('具體 App').disabled).toBe(false));
         expect(host.querySelector('[role="log"] img')?.getAttribute('src')).toBe('sully/sully-11.png');
+        expect(host.querySelector('textarea')?.placeholder).toBe('描述你遇到的問題…');
         await ask('发完消息怎么让角色回复？');
         expect(transport).not.toHaveBeenCalled();
         transport.mockResolvedValueOnce(response('<think>internal</think>点闪电按钮。'));
@@ -350,6 +351,7 @@ it('opens from chat, looks up missing areas once, and resumes the same local que
         expect(payload(3)[0].content).toContain('second-model');
         expect(payload(3)[0].content).not.toMatch(/PRIVATE-|override\.test/);
         expect(button('指定角色').getAttribute('aria-pressed')).toBe('true');
+        expect(host.querySelector('.s11-config p')?.textContent).toContain('角色設定，例如記憶宮殿。');
         await click('所有角色');
         expect(host.querySelector('form select')).toBeNull();
         expect(host.querySelector('.s11-config p')?.textContent).toContain('只檢視所有角色共用的設定');

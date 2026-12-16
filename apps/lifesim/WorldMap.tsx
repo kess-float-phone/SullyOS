@@ -1,3 +1,4 @@
+import { lifeSimDisplayLabel } from '../../utils/lifeSimDisplayCopy';
 /**
  * WorldMap — 城市天际线地图 (retro pixel art style)
  * Fits inside retro-window frame, cleaner layout
@@ -183,7 +184,7 @@ const WorldMap: React.FC<{ gameState: LifeSimState }> = ({ gameState }) => {
                                 fontSize: '7px', fontWeight: 700, color: '#d4d8e8',
                                 textShadow: '0 1px 3px rgba(0,0,0,0.9), 0 0 6px rgba(100,80,140,0.3)',
                                 letterSpacing: '0.02em',
-                            }}>{family.name}</div>
+                            }> {lifeSimDisplayLabel(family.name)}</div>
                         </div>
                     );
                 })}
@@ -311,7 +312,7 @@ const WorldMap: React.FC<{ gameState: LifeSimState }> = ({ gameState }) => {
                                                 </div>
                                                 <div style={{ minWidth: 0 }}>
                                                     <p style={{ fontSize: 10, fontWeight: 700, color: '#444' }} className="truncate">{npc.name}</p>
-                                                    <p style={{ color: profInfo.color, fontSize: 8, fontWeight: 600 }}>{profInfo.zh}</p>
+                                                    <p style={{ color: profInfo.color, fontSize: 8, fontWeight: 600 }}>{lifeSimDisplayLabel(profInfo.zh)}</p>
                                                 </div>
                                             </div>
                                             <div className="flex items-center gap-1">
@@ -320,7 +321,7 @@ const WorldMap: React.FC<{ gameState: LifeSimState }> = ({ gameState }) => {
                                                 }}>
                                                     <div style={{ height: '100%', width: `${moodNorm}%`, background: moodColor, borderRadius: 1, transition: 'all 0.3s' }} />
                                                 </div>
-                                                <span style={{ fontSize: 7, color: moodColor, fontWeight: 600 }}>{moodLabel}</span>
+                                                <span style={{ fontSize: 7, color: moodColor, fontWeight: 600 }}>{lifeSimDisplayLabel(moodLabel)}</span>
                                             </div>
                                             {(hasGrudge || hasCrush) && (
                                                 <div className="flex gap-1 mt-0.5">

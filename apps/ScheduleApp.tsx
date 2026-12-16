@@ -36,7 +36,7 @@ import './ScheduleApp.css';
 
 type Tab = 'quest' | 'server_events';
 type Filter = 'all' | 'upcoming' | 'elapsed' | 'past';
-const filters: Record<Filter, string> = { all: '全部', upcoming: '即将到来', elapsed: '累积中', past: '已过去' };
+const filters: Record<Filter, string> = { all: '全部', upcoming: '即將到來', elapsed: '累積中', past: '已過去' };
 const AI_CHANGED = 'time-contract-ai-changed';
 const pendingAI = new Set<string>();
 const subscribeAI = (callback: () => void) => {

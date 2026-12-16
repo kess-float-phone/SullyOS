@@ -61,3 +61,22 @@ it('角色已删除的存档仍可回顾，补发不会误发给其他角色',as
     expect(save).not.toHaveBeenCalled();
     expect(state.addToast).toHaveBeenCalledWith(expect.stringContaining('角色已不存在'),'error');
 });
+
+it('用繁中顯示攻略本玩法和場景選項，選擇仍會填入原場景資料', async () => {
+    await act(async()=>root.render(createElement(GuidebookApp)));
+    await button('?');
+    for (const title of ['基本概念','好感度系統','AI 一鍵填入','點擊選項快速編輯','幻想場景','結算卡片']) {
+        expect(host.textContent).toContain(title);
+    }
+    await button('明白了！開始攻略');
+    const roleButton = [...host.querySelectorAll('button')].find(item=>item.textContent?.includes('角色'))!;
+    expect(roleButton).toBeDefined();
+    await act(async()=>roleButton.click());
+    for (const label of ['遊戲世界','小說劇情','校園日常','異世界','自由想像']) {
+        expect([...host.querySelectorAll('button')].some(item=>item.textContent?.trim()===label)).toBe(true);
+    }
+    await button('遊戲世界');
+    const field = [...host.querySelectorAll('input')].find(input=>input.placeholder.startsWith('自由描述'))!;
+    expect(field.value).toBe('你们在一起玩的游戏世界里冒险（RPG/开放世界），角色用游戏内的方式攻略用户');
+    expect(fetch).not.toHaveBeenCalled();
+});

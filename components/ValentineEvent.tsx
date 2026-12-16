@@ -1515,7 +1515,7 @@ export const SpecialMomentsApp: React.FC = () => {
                     icon="✦"
                     eyebrow="七 月 初 七"
                     title="星月夢境童話"
-                    subtitleActive="2026 七夕 — 掉进上下文夹层，寻找也正在寻找你的 TA"
+                    subtitleActive="2026 七夕 — 掉進上下文夾層，尋找也正在尋找你的 TA"
                     subtitlePast="2026 七夕 — 重温那场星月梦境"
                     isPast={false}
                     characters={characters}
@@ -1532,7 +1532,7 @@ export const SpecialMomentsApp: React.FC = () => {
                         eyebrow="5 · 2 · 0"
                         title="如果 TA 變得小小的"
                         subtitleActive="2026.5.20 — 和 TA 一起度过一个小小的下午"
-                        subtitlePast="2026.5.20 — 重温那个小小的下午"
+                        subtitlePast="2026.5.20 — 重溫那個小小的下午"
                         isPast={visibility.like520.past}
                         characters={characters}
                         recordKey={LIKE520_RECORD_KEY}

@@ -294,7 +294,7 @@ export function SullyHelpDesk({ knowledge }: { knowledge: ReturnType<typeof buil
                             {os.characters.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
                         </select>}
                     </div>
-                    <p>{char ? `檢視共用設定和「${char.name}」的角色设置，如记忆宫殿。`
+                    <p>{char ? `檢視共用設定和「${char.name}」的角色設定，例如記憶宮殿。`
                         : charId ? '原角色已不在目前空間，本次只能檢視共用設定。'
                         : '只檢視所有角色共用的設定，如主 API、自動回覆。'}</p>
                 </div>}
@@ -303,7 +303,7 @@ export function SullyHelpDesk({ knowledge }: { knowledge: ReturnType<typeof buil
                         <button type="button" disabled={busy || !ready} aria-expanded={stickers} onClick={() => setStickers(s => !s)}><Smiley />表情包</button></div>
                 </div>
                 <div className="s11-inputline">
-                    <textarea aria-label="你的糯米机问题" placeholder="描述你遇到的问题…" rows={1} maxLength={HELP_QUESTION_LIMIT} value={draft} onChange={e => setDraft(e.target.value)} disabled={busy || !ready}
+                    <textarea aria-label="你遇到的糯米機問題" placeholder="描述你遇到的問題…" rows={1} maxLength={HELP_QUESTION_LIMIT} value={draft} onChange={e => setDraft(e.target.value)} disabled={busy || !ready}
                         onKeyDown={e => {
                             if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229) return;
                             e.preventDefault();

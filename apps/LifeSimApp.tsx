@@ -55,6 +55,7 @@ function TwemojiImg({ emoji, size = 16, className = '' }: { emoji: string; size?
 
 // 子组件
 import WorldMap from './lifesim/WorldMap';
+import { lifeSimDisplayLabel } from '../utils/lifeSimDisplayCopy';
 import NPCGrid from './lifesim/NPCGrid';
 import DramaFeed from './lifesim/DramaFeed';
 import RelationsTab from './lifesim/RelationsTab';
@@ -294,7 +295,7 @@ const LifeSimApp: React.FC = () => {
         }
 
         if (festival) {
-            setFestivalAnnounce(`${festival.name}：${festival.description}`);
+            setFestivalAnnounce(`${lifeSimDisplayLabel(festival.name)}：${festival.description}`);
             setTimeout(() => setFestivalAnnounce(''), 4000);
         }
 
@@ -365,7 +366,7 @@ const LifeSimApp: React.FC = () => {
         }
 
         if (festival) {
-            setFestivalAnnounce(`${festival.name}：${festival.description}`);
+            setFestivalAnnounce(`${lifeSimDisplayLabel(festival.name)}：${festival.description}`);
             setTimeout(() => setFestivalAnnounce(''), 4000);
         }
 
@@ -887,7 +888,7 @@ const LifeSimApp: React.FC = () => {
     const pal = seasonPalette[season] || seasonPalette.spring;
     const topSafePadding = 'max(12px, var(--chrome-top))';
 
-    const TAB_LABELS: Record<string, string> = { npcs: '住户.exe', drama: '动态.log', relations: '关系.dat' };
+    const TAB_LABELS: Record<string, string> = { npcs: '住户.exe', drama: '動態.log', relations: '關係.dat' };
 
     return (
         <div className="h-full w-full max-w-full flex flex-col overflow-hidden select-none" style={{ background: pal.bg, overflowX: 'hidden' }}>
@@ -1059,7 +1060,7 @@ const LifeSimApp: React.FC = () => {
                     background: `linear-gradient(90deg, ${pal.titlebar}cc, ${pal.accent}cc)`,
                     fontSize: 10, fontWeight: 700, color: 'white', letterSpacing: '0.05em',
                 }}>
-                    {todayFestival ? <><TwemojiImg emoji={todayFestival.emoji} size={11} /> {todayFestival.name}</> : festivalAnnounce}
+                    {todayFestival ? <><TwemojiImg emoji={todayFestival.emoji} size={11} /> {lifeSimDisplayLabel(todayFestival.name)}</> : festivalAnnounce}
                 </div>
             )}
 
@@ -1190,8 +1191,8 @@ const LifeSimApp: React.FC = () => {
                 <div className="retro-titlebar" style={{ padding: 0 }}>
                     {([
                         ['npcs', '住户', UsersThree],
-                        ['drama', '动态', MaskSad],
-                        ['relations', '关系', HeartHalf],
+                        ['drama', '動態', MaskSad],
+                        ['relations', '關係', HeartHalf],
                     ] as const).map(([tab, label, Icon]) => (
                         <button key={tab} onClick={() => { trackEvent('切换城市面板标签', { tab }); setActiveTab(tab as any); }}
                             className="flex items-center gap-1 px-3 py-1"

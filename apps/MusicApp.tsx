@@ -585,7 +585,7 @@ const MusicApp: React.FC = () => {
       <div className="flex flex-col h-full relative"
         style={{ background: `linear-gradient(180deg, #ffffff 0%, ${C.bg} 50%, ${C.bgDeep} 100%)` }}>
         <BokehBg />
-        <MizuHeader title="设置" onBack={() => setView('search')} />
+        <MizuHeader title="設置" onBack={() => setView('search')} />
         <div className="flex-1 overflow-y-auto px-4 py-4 space-y-5 text-sm relative z-10 shizuku-scrollbar">
           {/* YouTube API Key（BYOK）：每个部署的人贴自己的 Key，不用搭服务器。
               填了就直调 YouTube Data API 搜歌；没填时搜歌走 Worker 代理（如果部署了的话）。

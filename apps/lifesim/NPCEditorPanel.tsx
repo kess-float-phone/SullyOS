@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { SimGender, SimNPC } from '../../types';
 import { CheckCircle, X } from '@phosphor-icons/react';
 import { NPCAvatar } from '../../utils/styledIcons';
+import { lifeSimDisplayLabel } from '../../utils/lifeSimDisplayCopy';
 import { trackEvent } from '../../utils/analytics';
 
 const PERSONALITY_OPTIONS = [
@@ -146,14 +147,15 @@ const NPCEditorPanel: React.FC<{
                                         } : {}),
                                     }}
                                 >
-                                    {item}
+                                    {lifeSimDisplayLabel(item)}
                                 </button>
                             );
                         })}
                     </div>
 
-                    <div style={{ fontSize: 10, fontWeight: 700, color: '#666', margin: '10px 0 4px' }}>简介</div>
+                    <div style={{ fontSize: 10, fontWeight: 700, color: '#666', margin: '10px 0 4px' }}>簡介</div>
                     <textarea
+                        aria-label="簡介"
                         value={bio}
                         onChange={event => setBio(event.target.value)}
                         rows={3}
@@ -173,6 +175,7 @@ const NPCEditorPanel: React.FC<{
 
                     <div style={{ fontSize: 10, fontWeight: 700, color: '#666', margin: '10px 0 4px' }}>背景</div>
                     <textarea
+                        aria-label="背景"
                         value={backstory}
                         onChange={event => setBackstory(event.target.value)}
                         rows={4}
