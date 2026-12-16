@@ -107,8 +107,8 @@ const sceneArgs: Record<string, { index: number; key?: string }> = {
     buildGroupWorldbookRequest: { index: 0, key: 'scene' },
     buildChatRequestPayload: { index: 0, key: 'scene' },
     buildCoreContext: { index: 5, key: 'worldbookScene' },
-    buildSystemPrompt: { index: 11, key: 'scene' },
-    buildSystemPromptParts: { index: 12, key: 'scene' },
+    buildSystemPrompt: { index: 10, key: 'scene' },
+    buildSystemPromptParts: { index: 11, key: 'scene' },
     inspectWorldbooks: { index: 3 },
     buildGroupSharedScene: { index: 3 },
 };

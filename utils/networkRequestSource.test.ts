@@ -326,15 +326,25 @@ describe('identifyNetworkRequestSource（多来源精确识别）', () => {
         expect(githubDeployBundle.category).toBe('amsg2');
     });
 
-    it('识别主代理 Worker 下的网易云、微博、WebDAV、点单 MCP、热榜搜索等各条支线', () => {
+    it('识别主代理 Worker 下的 YouTube 搜歌、微博、WebDAV、点单 MCP、热榜搜索等各条支线', () => {
         expect(identifyNetworkRequestSource({
-            url: 'https://proxy.friedsully.com/netease/song/url',
-            method: 'POST',
+            url: 'https://proxy.friedsully.com/youtube/search',
+            method: 'GET',
             endpoints: baseEndpoints,
         })).toMatchObject({
-            source: '音乐 · 网易云代理 (song/url)',
+            source: '音乐 · YouTube 搜索代理',
             category: 'music',
             via: 'proxy-worker',
+        });
+
+        expect(identifyNetworkRequestSource({
+            url: 'https://www.googleapis.com/youtube/v3/search?part=snippet&q=%E6%99%B4%E5%A4%A9',
+            method: 'GET',
+            endpoints: baseEndpoints,
+        })).toMatchObject({
+            source: '音乐 · YouTube 搜歌（直调）',
+            category: 'music',
+            via: 'direct',
         });
 
         expect(identifyNetworkRequestSource({
@@ -626,7 +636,7 @@ describe('SystemLog 组装与关键排障守卫', () => {
         expect(snap.apiPresets).toEqual([{ name: '嵌套预设', baseUrl: 'https://nested.preset.example/v1' }]);
         expect(snap.mcpServers).toEqual([{ name: '搜索MCP', url: 'https://mcp.search.example/sse', proxyUrl: undefined }]);
 
-        const musicId = identifyNetworkRequestSource({ url: 'https://proxy.friedsully.com/netease/song/url', method: 'POST', endpoints: baseEndpoints });
+        const musicId = identifyNetworkRequestSource({ url: 'https://proxy.friedsully.com/youtube/search', method: 'GET', endpoints: baseEndpoints });
         expect(shouldLogHttpStatusError({ status: 502, identity: musicId, method: 'POST' })).toBe(true);
         expect(isSilentHttpStatusError({ status: 502, identity: musicId, ambientMeta: { appName: '音乐' } })).toBe(false);
         expect(isSilentHttpStatusError({ status: 502, identity: musicId, ambientMeta: { appName: '消息' } })).toBe(true);

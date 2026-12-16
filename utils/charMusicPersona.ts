@@ -5,9 +5,9 @@
  * 基于 char 的 systemPrompt + worldview + impression 生成一份 CharMusicProfile。
  *
  * 设计原则：
- * 1. 生成的 signatureArtists 名字都是真实存在的网易云可搜的艺人（LLM 要知道真艺人）。
+ * 1. 生成的 signatureArtists 名字都是真实存在的艺人（LLM 要知道真艺人）。
  * 2. 生成的 playlists 是 3 个概念，不预先填真歌曲 — 歌曲等到用户打开某个歌单再实时搜。
- * 3. 产出是纯本地数据，不打网易云 upstream —— 零 Worker 成本。
+ * 3. 产出是纯本地数据，不打任何音乐平台接口 —— 零 Worker 成本。
  * 4. 失败就抛错，绝不降级 —— 否则会得到一份"告五人/陈绮贞"的通用档案，
  *    让用户误以为 char 真的喜欢这些艺人。宁可让用户重试，也不能污染人格。
  */
@@ -165,10 +165,10 @@ interface PersonaDraft {
 
 const buildPersonaPrompt = async (char: CharacterProfile, user: UserProfile): Promise<{ sys: string; usr: string }> => {
     const core = (await ContextBuilder.buildRoleSettingsContext(char, { skipMemories: true }));
-    const sys = `你是一个"音乐人格生成器"。根据给定的角色设定，为这个角色设计一份网易云音乐个人主页的品味档案。
+    const sys = `你是一个"音乐人格生成器"。根据给定的角色设定，为这个角色设计一份音乐品味档案。
 
 要求:
-1. 艺人必须是真实存在、可以在网易云搜到的华语 / 日系 / 英语 / 韩语艺人（不要虚构）
+1. 艺人必须是真实存在、可以在主流音乐平台搜到的华语 / 日系 / 英语 / 韩语艺人（不要虚构）
 2. 曲风标签要具体 (shoegaze / city-pop / post-rock / 民谣 / trip-hop / R&B / 后朋克 ...)，避免泛泛 ("流行"/"摇滚")
 3. **3 个歌单必须主题彻底不同** —— 不是"3 个差不多但换了名字"，而是 3 个**真正不同的场景 / 心境 / 用途**，
    彼此 mood、曲风、使用场合都要分开。可以参考维度 (任选 3 个不同的)：

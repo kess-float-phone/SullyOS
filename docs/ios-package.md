@@ -42,7 +42,6 @@ AI 生成的 HTML 卡片、协同工作作品、美化装扮、桌面的自制�
 |---|---|
 | 彼方 · 邮局 / 漂流瓶 | 用户之间互相可见的内容。审核指南 1.2 要求过滤、举报、屏蔽和公开联系方式，现有手段只有「踩」 |
 | 彼方 · 信号坠落处诗集 | 同上，且活动已结束 |
-| 网易云音乐音源 | 非官方接口播放有版权的音乐（5.2.3）；改用本地导入的音频 |
 | 小红书自由活动、小红书图库 | 用用户的登录凭据在第三方平台自动发帖评论，无官方接口（5.2.2） |
 | 哔哔的微博接入 | 同上；哔哔本体保留 |
 | 美化投稿 | 投稿有作者账号，但没有删除账号的途径（5.1.1(v)）；凭码领取与装扮库浏览保留，装扮库补举报入口 |
@@ -55,9 +54,9 @@ AI 生成的 HTML 卡片、协同工作作品、美化装扮、桌面的自制�
 各项的闸落在哪里：
 
 - 小红书没有统一的启用判断，闸在配置的来源处：`gateXhsForPackage`（`utils/xhsMcpConfig.ts`）让界面、提示词、聊天工具和云端快照读到的小红书配置一律是关闭，存储和备份导出用原值。新增直接读 `os_realtime_config` 的地方也要过这道闸。
-- 邮局、诗集、微博、网易云、美化投稿的闸在各自的请求出口和「是否已接入」的判定处；彼方的房间用 `vrRoomInPackage`（`utils/vrWorld/constants.ts`）。
+- 邮局、诗集、微博、美化投稿的闸在各自的请求出口和「是否已接入」的判定处；彼方的房间用 `vrRoomInPackage`（`utils/vrWorld/constants.ts`）。
 - 自定义 App（[`custom-apps.md`](./custom-apps.md)）的闸落在每个入口和安装处：应用管理不进内置 App 清单；`isAppInPackage`（`constants.tsx`）让 `openApp` 打不开应用管理和运行页，`openCustomApp`、`openAppManager` 一开头就返回；`installCustomApp` 直接拒装；桌面不画 `capp:` 图标；启动时不出「上次没有正常退出」的提示；冷启动快照不报安装数。从网页版备份恢复来的 App 和它们的数据照常留在库里、照常进出备份，桌面上的格子按「数据往返无损」原样写回。运行库和渲染器仍在包里，但没有入口能走到它们，判断放在「是否生效」处，构建时不另外剔除。`utils/customAppsPackageGate.test.ts` 钉住。
-- 音乐 App 在 iOS 包里只有本地导入的音频，见 [`local-music.md`](./local-music.md)。
+- 音乐 App 在 iOS 包里和网页版一样：YouTube + 本地导入的音频，见 [`local-music.md`](./local-music.md) 与 [`youtube-music.md`](./youtube-music.md)。
 - 公开装扮库的举报入口见 [`beauty-share.md`](./beauty-share.md)。读者给作者的留言（Repo）经人工审核后才转交，iOS 包保留。
 
 ### 内置剧情预设
@@ -80,7 +79,7 @@ AI 生成的 HTML 卡片、协同工作作品、美化装扮、桌面的自制�
 | 桌面图标顺序 | 小红书两个 App、应用管理和自定义 App 留在存储顺序里原来的格子上 | `launcherOrderForSave`（`utils/packageHiddenEntries.ts`） |
 | 桌面坐标布局 | 小红书两个 App、应用管理和自定义 App 带着原来的页号和格子写回存储，回到网页版优先占回原位 | `mergeLayoutForSave`（`utils/launcherLayout.ts`） |
 | 悬浮球快捷导航 | 只写改动的那一格，其余格子按存储原值写回 | `setNavigationBallSlot`（`utils/navigationBall.ts`） |
-| 音乐播放队列 | 网易云歌留在原位置，本地歌那几格换成现在的；没在放本地歌时仍指向原来那首 | `saveState`（`context/MusicContext.tsx`） |
+| 音乐播放队列 | YouTube 和本地的歌原样保留；旧队列里残留的网易云歌读出来就丢掉 | `loadState`（`context/MusicContext.tsx`） |
 | 哔哔接话任务 | 挂在微博帖子上的任务不因「帖子看不到」被标记结束 | `prepareFriendFeedEmotionTask`（`utils/friendFeedEmotion.ts`） |
 | 彼方自动活动排除项 | 「恢复全部可去」不清掉邮局的排除项 | `VRActivityRestrictions`（`apps/vrWorld/VRActivityPicker.tsx`） |
 | 实时感知里的小红书配置 | 保存时不写这两项；存储与备份导出用原值 | `gateXhsForPackage`、`updateRealtimeConfig` |

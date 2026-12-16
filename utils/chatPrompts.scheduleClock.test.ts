@@ -35,7 +35,7 @@ const buildVolatile = async (timeAwarenessEnabled: boolean | undefined) => {
     } as any;
     const parts = await ChatPrompts.buildSystemPromptParts(
         char, userProfile, [], [], [], [],
-        undefined, undefined, undefined, undefined, undefined, undefined,
+        undefined, undefined, undefined, undefined, undefined,
         undefined,
     );
     return parts.volatileState;

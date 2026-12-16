@@ -2926,7 +2926,7 @@ export interface BankFullState {
 }
 // ---------------------------------
 
-// --- CHAR MUSIC PROFILE (网易云风格 · 角色的音乐人格) ---
+// --- CHAR MUSIC PROFILE (角色的音乐人格) ---
 
 /** 角色本地歌单里的轻量歌曲快照 — 字段与 MusicContext 的 Song 对齐（无运行时 url） */
 export interface CharPlaylistSong {
@@ -2947,10 +2947,17 @@ export interface CharPlaylistSong {
     source?: 'user' | 'discovered';
     /** 加入歌单时间，用来排序 / 显示"最近收藏" */
     addedAt?: number;
+    /**
+     * YouTube 曲目的 videoId — 只有带它，歌单里的这首才能按 videoId 播放（IFrame）。
+     * 没有它就是网易云时代的老条目（当时歌单按网易云歌曲 id 存、没有音源字段），
+     * 只能当叙事数据（角色知道自己收藏过），放不了。
+     * 本地导入的文件从来不进歌单（没有可跨设备播放的引用），所以也没有这个字段。
+     */
+    videoId?: string;
 }
 
 export interface CharPlaylist {
-    id: string;                 // 本地 id (不与网易云 playlistId 冲突)
+    id: string;                 // 本地 id（全局唯一）
     title: string;
     description: string;        // 角色自己写的歌单简介
     coverStyle: string;         // 渐变色标识 or 第一首歌封面
@@ -3005,7 +3012,7 @@ export interface CharMusicProfile {
     reviews?: CharMusicReview[];
     /** 此刻在听（Schedule 运行时填充，UI 展示用） */
     currentListening?: CharCurrentListening;
-    /** 是否允许 char 读取 user 的网易云数据（默认 true） */
+    /** 是否允许 char 读取 user 正在听的歌（默认 true） */
     canReadUserMusic?: boolean;
     /** 初始化时间 */
     initializedAt?: number;
@@ -3620,8 +3627,7 @@ export interface CharacterProfile {
   // 此字段不再增长；存量仍照常注入 contextBuilder，避免老角色突然"失忆"。
   selfInsights?: string[];
 
-  // 音乐人格 — 角色自己的网易云式歌单 / 品味 / 正在听
-  // 在音乐 App 里以"拜访"形式访问
+  // 音乐人格 — 角色自己的歌单 / 品味 / 正在听
   musicProfile?: CharMusicProfile;
 
   /**

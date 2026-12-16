@@ -282,7 +282,7 @@ const CHANGELOG_ENTRIES: ChangelogEntry[] = [
     },
 ];
 
-// iOS 包不显示提到包里没有的功能（小红书、网易云、彼方邮局与全服写诗）的更新说明（docs/ios-package.md）。
+// iOS 包不显示提到包里没有的功能（小红书、彼方邮局与全服写诗）的更新说明（docs/ios-package.md）。
 // 说明页是和网页版共用的静态文件，没法只删其中几句，所以整条隐藏。
 const IOS_HIDDEN_CHANGELOG_SRC = new Set(['2026-11-24', '2026-8-3', '2026-7-10', '2026-6-21', '2026-6-5', '2026-5-27', '2026-5-17', '2026-4'].map(date => `changelogs/${date}.html`));
 const VISIBLE_CHANGELOG_ENTRIES = IS_IOS_PACKAGE ? CHANGELOG_ENTRIES.filter(entry => !IOS_HIDDEN_CHANGELOG_SRC.has(entry.src)) : CHANGELOG_ENTRIES;

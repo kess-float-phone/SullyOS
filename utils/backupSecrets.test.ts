@@ -284,12 +284,12 @@ describe('登记表', () => {
         expect(Object.keys(STORE_SECRETS).sort()).toEqual(['assets', 'characters', 'collab_settings', 'life_sim', 'vr_settings', 'worlds']);
     });
 
-    it('音乐设置里的 YouTube Key 和 Cookie 导出时去掉，其余设置留着', () => {
+    it('音乐设置里的 YouTube Key 导出时去掉，其余设置留着', () => {
         const stripped = stripLocalValue('sully_music_cfg_v1', JSON.stringify({
-            workerUrl: '', cookie: secret('netease'), quality: 'exhigh', youtubeApiKey: secret('youtube'),
+            youtubeApiKey: secret('youtube'),
         }));
         expect(stripped).toBeDefined();
-        expect(JSON.parse(stripped!)).toEqual({ workerUrl: '', cookie: '', quality: 'exhigh', youtubeApiKey: '' });
+        expect(JSON.parse(stripped!)).toEqual({ youtubeApiKey: '' });
         expect(stripped).not.toContain(MARK);
     });
 

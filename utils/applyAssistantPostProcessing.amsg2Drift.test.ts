@@ -65,17 +65,17 @@ describe('directive 重放出来的副作用产物带推送标记', () => {
     });
 
     // 冻结的那首歌只能顺着 directive 显式递给 chatParser: 重放时拼回的
-    // `[[MUSIC_ACTION:add|深夜]]` 标签里只有歌单名, 带不动歌名。这条接线断了的话,
+    // `[[MUSIC_ACTION:join]]` 标签里没有歌名。这条接线断了的话,
     // 音乐动作会静默退回「取用户此刻在听的那首」—— 补收那刻用户多半什么都没放,
-    // 于是正文聊着这首歌, 卡片和加歌单整个不发生。
+    // 于是正文聊着这首歌, 卡片整个不发生。
     it('music_action directive 里冻结的歌递到卡片上（用户此刻没在听也照样出卡）', async () => {
         const charId = `c-replay-music-${Date.now()}`;
-        const addSong = vi.fn().mockResolvedValue({ playlistTitle: '深夜', created: false });
+        const join = vi.fn();
 
         await applyAssistantPostProcessing('这首真好听', makeCtx({ id: charId, name: '阿一' }, {
             skipSecondPassLLM: true,
             directives: [{
-                type: 'music_action', verb: 'add', args: ['深夜'],
+                type: 'music_action', verb: 'join', args: [],
                 song: { id: 33, name: '夜航星', artists: '某某' },
             }],
             hooks: {
@@ -83,15 +83,17 @@ describe('directive 重放出来的副作用产物带推送标记', () => {
                 addToast: vi.fn(),
                 musicHooks: {
                     getListeningSnapshot: () => null,
-                    joinListeningTogether: vi.fn(),
-                    addSongToCharPlaylist: addSong,
+                    joinListeningTogether: join,
+                    addSongToCharPlaylist: vi.fn(),
                 },
             },
         }));
 
         const card = (await DB.getMessagesByCharId(charId, true)).find(m => m.type === 'music_card');
+        expect(card?.metadata?.intent).toBe('join');
         expect(card?.metadata?.song?.name).toBe('夜航星');
-        expect(addSong.mock.calls[0][1]).toMatchObject({ id: 33, name: '夜航星' });
+        expect(join).toHaveBeenCalledTimes(1);
+        expect(join).toHaveBeenCalledWith(charId);
     });
 });
 

@@ -20,7 +20,7 @@ import { formatUnknownError } from './errorSelfCheck';
 import { summarizeHtmlErrorBody } from './networkFailureDiagnosis';
 
 // ── Endpoint config ──
-// Same Cloudflare Worker that hosts /netease, /xhs, /webdav etc. — address comes
+// Same Cloudflare Worker that hosts /xhs, /webdav etc. — address comes
 // from the central config (utils/proxyWorker.ts); users can point it at their own
 // self-hosted worker via 「设置 → 网络代理 (Worker)」.
 const workerBase = (): string => getProxyWorkerUrl();

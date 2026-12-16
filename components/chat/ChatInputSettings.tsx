@@ -42,7 +42,7 @@ const ChatInputSettings: React.FC<ChatInputSettingsProps> = ({ value, onChange, 
                 },
                 {
                     key: 'linkCards', label: '分享链接自动转卡片（私聊）',
-                    help: '自动解析抖音、网易云等网页分享链接。关闭后原文和链接直接发给角色，可交给你配置的 MCP 处理；小红书由下面的独立开关控制。卡片也会保留原链接和附带文字。',
+                    help: '自动解析抖音等网页分享链接。关闭后原文和链接直接发给角色，可交给你配置的 MCP 处理；小红书由下面的独立开关控制。卡片也会保留原链接和附带文字。',
                 },
                 {
                     key: 'xhsCards', label: '小红书链接自动转卡片（私聊）',

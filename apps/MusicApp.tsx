@@ -1,21 +1,19 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useOS } from '../context/OSContext';
-import { useMusic, musicApi, normalizeCookie, toHttps, Song } from '../context/MusicContext';
+import { useMusic, Song } from '../context/MusicContext';
 import { youtubeSearchItemToTrack, type YouTubeSearchItem } from '../utils/youtubeMusic';
 import { DB } from '../utils/db';
 import { trackEvent } from '../utils/analytics';
-import { Gear, User as UserIcon, Crosshair, Play as PlayIcon, Pause as PauseIcon } from '@phosphor-icons/react';
+import { Gear, Play as PlayIcon, Pause as PauseIcon } from '@phosphor-icons/react';
 import {
   C, Sparkle, CrossStar, MizuHeader, SearchBar, SongRow, MiniPlayer,
   VinylDisc, GlassProgress, PlayControls, BokehBg,
   SubActions, FIELD_BORDER,
 } from './music/MusicUI';
-import NeteaseProfilePage from './music/NeteaseProfilePage';
-import CharVisitPage from './music/CharVisitPage';
 import LocalLibraryPage from './music/LocalLibraryPage';
+import YouTubeConnectPanel from './music/YouTubeConnectPanel';
 import { shareOrDownloadBlob } from '../utils/shareExport';
-import { packageHas } from '../utils/iosPackage';
 
 // ------------------------- 工具 -------------------------
 const fmtTime = (s: number) => {
@@ -25,42 +23,114 @@ const fmtTime = (s: number) => {
   return `${m}:${ss.toString().padStart(2, '0')}`;
 };
 
-type View = 'search' | 'settings' | 'player' | 'profile' | 'visit_char' | 'local';
+type View = 'search' | 'settings' | 'player' | 'local' | 'youtube';
+
+/** 一起听 — 用户主动邀请角色一起听当前这首。
+ * 角色加入后会在聊天里收到这首歌（经 ListeningSession 进 prompt），
+ * 切歌 / 结束时自动解除。以前只有角色自己决定加入，入口藏在 prompt 里，
+ * 用户在播放页看不到、也点不了。 */
+const TogetherListenSection: React.FC<{
+  current: Song;
+  characters: { id: string; name: string; avatar?: string }[];
+  companions: { id: string; name: string; avatar?: string }[];
+  onInvite: (charId: string) => void;
+  onKick: (charId: string) => void;
+  onEnd: () => void;
+}> = ({ current, characters, companions, onInvite, onKick, onEnd }) => {
+  const [picking, setPicking] = useState(false);
+  const listening = companions.length > 0;
+  return (
+    <div className="shrink-0 mt-2 w-full max-w-sm">
+      {listening ? (
+        <div className="rounded-2xl px-3 py-2 shizuku-glass flex items-center gap-2"
+          style={{ boxShadow: `0 2px 16px ${C.glow}08` }}>
+          <div className="flex items-center -space-x-1.5">
+            {companions.map(c => (
+              <button key={c.id} onClick={() => onKick(c.id)} title={`点一下让 ${c.name} 先走`}
+                className="w-6 h-6 rounded-full overflow-hidden shrink-0 active:scale-90 transition-transform"
+                style={{ border: `1.5px solid ${C.primary}` }}>
+                {c.avatar ? (
+                  <img src={c.avatar} alt={c.name} className="w-full h-full object-cover" />
+                ) : (
+                  <span className="w-full h-full flex items-center justify-center text-[9px] text-white"
+                    style={{ background: `linear-gradient(135deg, ${C.primary}, ${C.accent})` }}>
+                    {c.name.slice(0, 1)}
+                  </span>
+                )}
+              </button>
+            ))}
+          </div>
+          <span className="flex-1 min-w-0 text-[10px] truncate" style={{ color: C.muted }}>
+            正在和 {companions.map(c => c.name).join('、')} 一起听
+          </span>
+          <button onClick={onEnd} className="text-[10px] underline shrink-0" style={{ color: C.muted }}>
+            结束
+          </button>
+        </div>
+      ) : (
+        <div>
+          <button
+            onClick={() => setPicking(v => !v)}
+            className="w-full py-2 rounded-2xl text-[11px] tracking-wider transition-all"
+            style={{
+              background: `linear-gradient(135deg, ${C.primary}18, ${C.accent}18)`,
+              border: `1px solid ${C.primary}40`,
+              color: C.primary,
+            }}
+          >
+            {picking ? '收起' : '♪ 一起听 — 邀请他一起听这首'}
+          </button>
+          {picking && (
+            <div className="mt-2 flex flex-wrap gap-2 justify-center">
+              {characters.length === 0 && (
+                <span className="text-[10px]" style={{ color: C.faint }}>还没有角色</span>
+              )}
+              {characters.map(c => (
+                <button
+                  key={c.id}
+                  onClick={() => { onInvite(c.id); setPicking(false); }}
+                  className="flex items-center gap-1.5 pl-1 pr-2.5 py-1 rounded-full text-[10px] active:scale-95 transition-transform"
+                  style={{ background: C.glass, border: `1px solid ${C.primary}30`, color: C.text }}
+                >
+                  {c.avatar ? (
+                    <img src={c.avatar} alt="" className="w-5 h-5 rounded-full object-cover" />
+                  ) : (
+                    <span className="w-5 h-5 rounded-full flex items-center justify-center text-[9px] text-white"
+                      style={{ background: `linear-gradient(135deg, ${C.primary}, ${C.accent})` }}>
+                      {c.name.slice(0, 1)}
+                    </span>
+                  )}
+                  {c.name}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+};
 
 // ========================= 主组件 =========================
-// 音质档位：值是网易云接口的枚举，按钮上显示中文
-const QUALITY_OPTIONS = [
-  ['standard', '标准'],
-  ['higher', '较高'],
-  ['exhigh', '极高'],
-  ['lossless', '无损'],
-  ['hires', 'Hi-Res'],
-] as const;
-
 const MusicApp: React.FC = () => {
   const { closeApp, addToast, characters, userProfile } = useOS();
   const {
-    cfg, setCfg, effectiveWorkerUrl,
+    cfg, setCfg,
     current, playing, progress, duration, loadingSong,
     lyric, tlyric, activeLyricIdx,
-    profile, playSong, togglePlay, nextSong, prevSong, seek,
-    liked, likesStatus, toggleLike, retryAccount, setAccountViewOpen, setToastHandler,
-    listeningTogetherWith, removeListeningPartner,
-    addLocalSong, removeLocalSong, localAlbumSongs,
+    playSong, togglePlay, nextSong, prevSong, seek,
+    liked, toggleLike, setToastHandler,
+    listeningTogetherWith, inviteListeningPartner, removeListeningPartner, endListeningSession,
+    addLocalSong,
     playMode, setPlayMode,
     regeneratingId, regeneratingStatus,
     searchYouTubeTracks, queueYoutubeTrack, registerYoutubePlayerContainer,
   } = useMusic();
   const isCurrentRegenerating = !!current && current.id === regeneratingId;
-  const [showMusicCookie, setShowMusicCookie] = useState(false);
   const [showYtKey, setShowYtKey] = useState(false);
-  // YouTube 搜歌状态（和网易云分开记，两个源不互相顶掉结果）
-  const [searchSource, setSearchSource] = useState<'netease' | 'youtube'>('netease');
+  // YouTube 搜歌状态
   const [ytResults, setYtResults] = useState<YouTubeSearchItem[]>([]);
   const [ytSearching, setYtSearching] = useState(false);
-  // 诊断结果直接显示在按钮下方（不用原生 alert），方便截图发给排障的人
-  const [diagLines, setDiagLines] = useState<string[] | null>(null);
-  const [diagRunning, setDiagRunning] = useState(false);
   // 把对轴入口和单曲循环按钮移到 SubActions 里，避免散乱
   // 下载本地生成的歌曲到本地文件系统
   const downloadCurrentLocal = useCallback(async () => {
@@ -116,30 +186,23 @@ const MusicApp: React.FC = () => {
   // 把 OS toast 注入到 Music Context（这样全局播放报错也能弹 toast）
   useEffect(() => { setToastHandler(addToast); }, [addToast, setToastHandler]);
 
-  // iOS 包没有网易云音源（docs/ios-package.md）：搜索、登录、歌单、角色音乐角落都不出现，打开就是本地音乐
-  const neteaseOn = packageHas('neteaseMusic');
-  const homeView: View = neteaseOn ? 'profile' : 'local';
-  const [view, setView] = useState<View>(homeView);
-  // 显示开关挂在整个 App 上，离开设置页要收回，否则下次进来 Cookie / Key 还是明文
-  useEffect(() => { if (view !== 'settings') { setShowMusicCookie(false); setShowYtKey(false); } }, [view]);
-  const needsAccount = view !== 'settings';
-  useEffect(() => {
-    setAccountViewOpen(needsAccount);
-    return () => setAccountViewOpen(false);
-  }, [needsAccount, setAccountViewOpen]);
+  // 首页就是 YouTube 搜索（YouTube-first）；本地音乐在搜索页右上角的「本地音乐」入口。
+  const [view, setView] = useState<View>('search');
+  // 显示开关挂在整个 App 上，离开设置页要收回，否则下次进来 Key 还是明文
+  useEffect(() => { if (view !== 'settings') { setShowYtKey(false); } }, [view]);
   // ── 手动对轴 modal state ──
   const [showLyricSync, setShowLyricSync] = useState(false);
   const [syncDraft, setSyncDraft] = useState<number[]>([]);
-  const [visitCharId, setVisitCharId] = useState<string | null>(null);
   useAppShortcut(ShortcutAppID.Music, intent => {
-    if (!neteaseOn) { setView('local'); return; }
-    setVisitCharId(intent.characterId || null);
-    setView(intent.entryId === 'visit_char' ? (intent.characterId ? 'visit_char' : 'profile') : (intent.entryId || 'profile') as View);
+    setView((intent.entryId || 'search') as View);
   });
   const [keyword, setKeyword] = useState('');
-  const [results, setResults] = useState<Song[]>([]);
-  const [searching, setSearching] = useState(false);
   const lyricBoxRef = useRef<HTMLDivElement | null>(null);
+
+  // YouTube 播放器容器（播放页）—— 用稳定回调注册，避免每次渲染都触发卸载/挂载。
+  const youtubePlayerContainerRef = useCallback((el: HTMLElement | null) => {
+    registerYoutubePlayerContainer(el, 'player');
+  }, [registerYoutubePlayerContainer]);
 
   // 歌词自动滚动：把 current line 对齐到滚动容器视觉中心
   // 注意 offsetTop 依赖 offsetParent，容器没 position:relative 时会跨到祖先节点、值偏大，
@@ -154,33 +217,6 @@ const MusicApp: React.FC = () => {
     const elTopInBox = elRect.top - boxRect.top + box.scrollTop;
     box.scrollTo({ top: elTopInBox - box.clientHeight / 2 + el.clientHeight / 2, behavior: 'smooth' });
   }, [activeLyricIdx, view]);
-
-  // ── 搜索 ──
-  const doSearch = useCallback(async () => {
-    const kw = keyword.trim(); if (!kw) return;
-    setSearching(true);
-    trackEvent('搜索一首歌');
-    try {
-      const r = await musicApi.search(cfg, kw);
-      const songs: Song[] = (r?.result?.songs || []).map((s: any) => ({
-        id: s.id, name: s.name,
-        artists: (s.ar || s.artists || []).map((a: any) => a.name).join(' / '),
-        album: s.al?.name || s.album?.name || '',
-        albumPic: toHttps(s.al?.picUrl || s.album?.picUrl || ''),
-        duration: (s.dt || s.duration || 0) / 1000,
-        fee: s.fee ?? 0,
-      }));
-      setResults(songs);
-      if (!songs.length) {
-        const hint = r?.msg || r?.message || (r?.code != null ? `code=${r.code}` : '') || '无数据';
-        addToast(`没找到: ${hint}`, 'info');
-      }
-    } catch (e: any) {
-      addToast(`搜索失败：${e.message}`, 'error');
-    } finally {
-      setSearching(false);
-    }
-  }, [keyword, cfg, addToast]);
 
   // ── YouTube 搜索 ──
   // 只在提交时调（不要按 keystroke 调）：每次搜索都要花 YouTube API 配额。
@@ -206,12 +242,13 @@ const MusicApp: React.FC = () => {
   }, [queueYoutubeTrack]);
 
   // YouTube 播放器必须保持可见（平台规定）：一切到 YouTube 就进播放页，
-  // 播放器挂在那里；切出播放页会暂停（容器卸载时 suspend）。
+  // 播放器挂在那里；切出音乐 App 时它搬进全局迷你播放器继续放，不断播。
   useEffect(() => {
     if (current?.source === 'youtube') setView('player');
   }, [current?.source, current?.id]);
 
-  // ════════════════ 搜索页 ════════════════
+  // ════════════════ 搜索页（首页，YouTube-first） ════════════════
+  const hasYtKey = cfg.youtubeApiKey.trim().length > 0;
   const renderSearch = () => (
     <div className="flex flex-col h-full relative"
       style={{ background: `linear-gradient(180deg, #ffffff 0%, ${C.bg} 50%, ${C.bgDeep} 100%)` }}>
@@ -222,12 +259,11 @@ const MusicApp: React.FC = () => {
         right={
           <div className="flex items-center gap-1">
             <button
-              onClick={() => setView('profile')}
-              className="p-1.5 rounded-full transition-all"
-              style={{ color: C.primary }}
-              title="我的"
+              onClick={() => setView('local')}
+              className="px-2.5 py-1 rounded-full text-[10px] transition-all"
+              style={{ color: C.primary, border: `1px solid ${C.primary}40`, background: C.glass }}
             >
-              <UserIcon size={16} weight="bold" />
+              本地音乐
             </button>
             <button
               onClick={() => setView('settings')}
@@ -239,110 +275,50 @@ const MusicApp: React.FC = () => {
           </div>
         }
       />
-      <SearchBar value={keyword} onChange={setKeyword} onSearch={searchSource === 'youtube' ? doYouTubeSearch : doSearch} searching={searchSource === 'youtube' ? ytSearching : searching} />
+      <SearchBar value={keyword} onChange={setKeyword} onSearch={doYouTubeSearch} searching={ytSearching} />
 
-      {/* 音源切换 — 网易云 / YouTube */}
-      <div className="px-5 pb-2 flex gap-1.5 relative z-10">
-        {(['netease', 'youtube'] as const).map(src => (
-          <button
-            key={src}
-            onClick={() => setSearchSource(src)}
-            className="px-3 py-1 rounded-full text-[10px] transition-all"
-            style={{
-              background: searchSource === src ? `linear-gradient(135deg, ${C.primary}, ${C.accent})` : C.glass,
-              color: searchSource === src ? 'white' : C.muted,
-              border: searchSource === src ? '1px solid transparent' : `1px solid rgba(255,255,255,0.3)`,
-            }}
-          >{src === 'netease' ? '网易云' : 'YouTube'}</button>
-        ))}
+      {/* YouTube 连接状态 — 没填 Key 时搜歌走 Worker 代理也能用，填了更快更稳 */}
+      <div className="px-5 pb-2 relative z-10">
+        <button
+          onClick={() => setView('youtube')}
+          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] cursor-pointer"
+          style={{
+            background: hasYtKey ? `${C.primary}14` : `${C.vip}14`,
+            color: hasYtKey ? C.primary : C.vip,
+            border: `1px solid ${hasYtKey ? C.primary + '30' : C.vip + '30'}`,
+          }}
+        >
+          {hasYtKey ? 'YouTube 已连接 · 点此更换' : '连接 YouTube（粘贴 API Key 才能搜歌）'}
+        </button>
       </div>
-
-      {/* 用户状态 — 玻璃标签 */}
-      {profile && (
-        <div className="px-5 -mt-1 mb-1.5 flex items-center gap-1.5 relative z-10">
-          <button
-            onClick={() => setView('profile')}
-            className="inline-flex items-center gap-2 pl-0.5 pr-3 py-0.5 rounded-full text-[10px] shizuku-glass cursor-pointer"
-            style={{ color: C.muted }}
-          >
-            {profile.avatarUrl ? (
-              <img src={profile.avatarUrl} alt="" className="w-5 h-5 rounded-full object-cover" />
-            ) : <Sparkle size={6} color={C.sakura} delay={0.3} />}
-            {profile.nickname} · {cfg.quality}
-          </button>
-        </div>
-      )}
-      {!cfg.cookie && (
-        <div className="px-5 -mt-1 mb-1.5 relative z-10">
-          <button
-            onClick={() => setView('profile')}
-            className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] cursor-pointer"
-            style={{ background: `${C.vip}18`, color: C.vip, border: `1px solid ${C.vip}30` }}
-          >
-            未登录 — 点击登录网易云
-          </button>
-        </div>
-      )}
 
       {/* 歌曲列表 */}
       <div className="flex-1 overflow-y-auto px-2 pb-24 relative z-10 shizuku-scrollbar">
-        {searchSource === 'youtube' ? (
-          <>
-            {ytResults.length === 0 && !ytSearching && (
-              <div className="text-center mt-16 space-y-4">
-                <div className="relative inline-block">
-                  <Sparkle size={24} className="mx-auto" color={C.glow} delay={0} />
-                  <Sparkle size={12} className="absolute -top-1 -right-3" color={C.sakura} delay={0.8} />
-                  <Sparkle size={8} className="absolute -bottom-2 -left-2" color={C.lavender} delay={1.5} />
-                </div>
-                <div className="text-xs italic" style={{ color: C.muted, fontFamily: `'Georgia', serif` }}>
-                  {cfg.youtubeApiKey.trim() ? '搜一首想听的歌吧' : '先在设置里粘贴 YouTube API Key 才能搜歌'}
-                </div>
-              </div>
-            )}
-            {ytResults.map(item => (
-              <SongRow
-                key={item.videoId}
-                name={item.title}
-                artists={item.channelTitle}
-                album="YouTube"
-                albumPic={item.coverUrl}
-                duration={fmtTime(item.durationSec || 0)}
-                isVip={false}
-                isActive={current?.videoId === item.videoId}
-                onClick={() => playYoutubeResult(item)}
-              />
-            ))}
-          </>
-        ) : (
-          <>
-            {results.length === 0 && !searching && (
-              <div className="text-center mt-16 space-y-4">
-                <div className="relative inline-block">
-                  <Sparkle size={24} className="mx-auto" color={C.glow} delay={0} />
-                  <Sparkle size={12} className="absolute -top-1 -right-3" color={C.sakura} delay={0.8} />
-                  <Sparkle size={8} className="absolute -bottom-2 -left-2" color={C.lavender} delay={1.5} />
-                </div>
-                <div className="text-xs italic" style={{ color: C.muted, fontFamily: `'Georgia', serif` }}>
-                  搜一首想听的歌吧
-                </div>
-              </div>
-            )}
-            {results.map(s => (
-              <SongRow
-                key={s.id}
-                name={s.name}
-                artists={s.artists}
-                album={s.album}
-                albumPic={s.albumPic}
-                duration={fmtTime(s.duration)}
-                isVip={s.fee === 1}
-                isActive={current?.id === s.id}
-                onClick={() => { playSong(s); trackEvent('播放搜索结果里的一首歌'); }}
-              />
-            ))}
-          </>
+        {ytResults.length === 0 && !ytSearching && (
+          <div className="text-center mt-16 space-y-4">
+            <div className="relative inline-block">
+              <Sparkle size={24} className="mx-auto" color={C.glow} delay={0} />
+              <Sparkle size={12} className="absolute -top-1 -right-3" color={C.sakura} delay={0.8} />
+              <Sparkle size={8} className="absolute -bottom-2 -left-2" color={C.lavender} delay={1.5} />
+            </div>
+            <div className="text-xs italic" style={{ color: C.muted, fontFamily: `'Georgia', serif` }}>
+              {hasYtKey ? '搜一首想听的歌吧' : '先连接 YouTube 再搜歌'}
+            </div>
+          </div>
         )}
+        {ytResults.map(item => (
+          <SongRow
+            key={item.videoId}
+            name={item.title}
+            artists={item.channelTitle}
+            album="YouTube"
+            albumPic={item.coverUrl}
+            duration={fmtTime(item.durationSec || 0)}
+            isVip={false}
+            isActive={current?.videoId === item.videoId}
+            onClick={() => playYoutubeResult(item)}
+          />
+        ))}
       </div>
 
       {current && (
@@ -366,40 +342,33 @@ const MusicApp: React.FC = () => {
     </div>
   );
 
-  // ════════════════ 播放页 ════════════════
-  const bitrateMap: Record<string, string> = {
-    standard: '128 kbps',
-    higher:   '192 kbps',
-    exhigh:   '320 kbps',
-    lossless: '1411 kbps',
-    hires:    '24bit · Hi-Res',
-  };
 
+  // ════════════════ 播放页 ════════════════
   const renderPlayer = () => {
     if (!current) return null;
     return (
       <div className="flex flex-col h-full relative"
         style={{ background: `linear-gradient(180deg, #ffffff 0%, ${C.bg} 60%, ${C.bgDeep} 100%)` }}>
         <BokehBg />
-        <MizuHeader title="正在播放" onBack={() => setView(neteaseOn ? 'search' : 'local')} />
+        <MizuHeader title="正在播放" onBack={() => setView('search')} />
 
         <div className="flex-1 flex flex-col items-center px-5 pt-4 pb-3 relative z-10 overflow-hidden">
           {/* YouTube 播放器必须保持可见（平台规定：不能藏起来只放背景音）。
-              容器由 MusicContext 注册，切出播放页时 suspend 暂停、回来从断点续播。 */}
+              容器由 MusicContext 注册：切出音乐 App 时它搬进全局迷你播放器继续放，不断播。 */}
           {current.source === 'youtube' ? (
             <div className="w-full max-w-sm shrink-0">
               <div
-                ref={registerYoutubePlayerContainer}
+                ref={youtubePlayerContainerRef}
                 className="w-full aspect-video rounded-2xl overflow-hidden bg-black"
                 style={{ boxShadow: `0 4px 24px ${C.glow}30` }}
               />
               <div className="text-[9px] mt-1.5 text-center italic" style={{ color: C.faint }}>
-                YouTube 播放器需保持可见 · 切出播放页会暂停
+                切出音乐 App 也会继续放（右下角迷你播放器）
               </div>
             </div>
           ) : (
             <div className="shrink-0 mt-1 relative">
-              <VinylDisc albumPic={current.albumPic} playing={playing} size={150} bitrate={current.localFileId != null ? undefined : bitrateMap[cfg.quality]} />
+              <VinylDisc albumPic={current.albumPic} playing={playing} size={150} />
             {/* 重录中覆盖层 — 只在本地歌且 regeneratingId 匹配时显示 */}
             {isCurrentRegenerating && (
               <div className="absolute inset-0 rounded-full flex items-center justify-center pointer-events-none"
@@ -558,10 +527,9 @@ const MusicApp: React.FC = () => {
           <div className="shrink-0 mt-3 w-full">
             <SubActions
               liked={liked}
-              likeStatus={current.local || !cfg.cookie ? 'ready' : likesStatus}
-              // 导入的文件不进「一起写的歌」，也没有网易云的喜欢列表；YouTube 的歌也没有
+              likeStatus="ready"
+              // 导入的文件不进「一起写的歌」；YouTube 的歌没有喜欢列表
               onLike={current.localFileId != null || current.source === 'youtube' ? undefined : async () => {
-                if (!current.local && cfg.cookie && likesStatus === 'error') { retryAccount(); return; }
                 if (await toggleLike()) trackEvent('收藏或取消收藏当前歌', { action: liked ? 'unlike' : 'like' });
               }}
               showSync={!!(current.local && current.localLyrics && lyric.length > 0)}
@@ -576,6 +544,16 @@ const MusicApp: React.FC = () => {
               onCyclePlayMode={cyclePlayMode}
             />
           </div>
+
+          {/* 一起听 — 用户主动邀请角色一起听当前这首（以前只有角色自己决定加入，入口藏在 prompt 里） */}
+          <TogetherListenSection
+            current={current}
+            characters={characters}
+            companions={companions}
+            onInvite={charId => { inviteListeningPartner(charId); trackEvent('邀请角色一起听'); }}
+            onKick={charId => { removeListeningPartner(charId); trackEvent('结束和角色的一起听'); }}
+            onEnd={endListeningSession}
+          />
         </div>
       </div>
     );
@@ -588,65 +566,12 @@ const MusicApp: React.FC = () => {
       addToast('已保存', 'success');
       setView('search');
     };
-    const followsCentral = !cfg.workerUrl.trim();
     return (
       <div className="flex flex-col h-full relative"
         style={{ background: `linear-gradient(180deg, #ffffff 0%, ${C.bg} 50%, ${C.bgDeep} 100%)` }}>
         <BokehBg />
         <MizuHeader title="设置" onBack={() => setView('search')} />
         <div className="flex-1 overflow-y-auto px-4 py-4 space-y-5 text-sm relative z-10 shizuku-scrollbar">
-          <div className="rounded-2xl p-3.5 shizuku-glass" style={{ boxShadow: `0 2px 16px ${C.glow}08` }}>
-            <div className="text-[10px] mb-2 tracking-wider flex items-center justify-between" style={{ color: C.muted }}>
-              <span className="flex items-center gap-1.5"><Sparkle size={6} color={C.glow} delay={0} /> 服务地址</span>
-              {!followsCentral && (
-                <button onClick={() => setDraft({ workerUrl: '' })}
-                  className="text-[9px] underline" style={{ color: C.muted }}>改回跟随中心</button>
-              )}
-            </div>
-            <input className="w-full rounded-xl px-3 py-2 outline-none text-xs shizuku-glass" value={cfg.workerUrl}
-              onChange={e => setDraft({ workerUrl: e.target.value })} placeholder={effectiveWorkerUrl}
-              style={{ color: C.text, border: FIELD_BORDER }} />
-            <div className="text-[9px] mt-1.5 italic" style={{ color: C.faint }}>
-              {followsCentral
-                ? <>跟随「设置 → 网络代理」：{effectiveWorkerUrl}</>
-                : <>只在音乐里用这个地址，「设置 → 网络代理」改了也不跟</>}
-            </div>
-          </div>
-          <div className="rounded-2xl p-3.5 shizuku-glass" style={{ boxShadow: `0 2px 16px ${C.glow}08` }}>
-            <div className="text-[10px] mb-2 tracking-wider flex items-center justify-between" style={{ color: C.muted }}>
-              <span className="flex items-center gap-1.5">
-                <Sparkle size={6} color={C.sakura} delay={0.5} /> 会员 Cookie
-              </span>
-              {cfg.cookie.trim() && showMusicCookie ? (
-                <button type="button" onClick={() => setShowMusicCookie(false)} className="text-[10px] underline" style={{ color: C.primary }}>
-                  隐藏
-                </button>
-              ) : null}
-            </div>
-            {cfg.cookie.trim() && !showMusicCookie ? (
-              <div className="w-full rounded-xl px-3 py-2.5 text-[11px] shizuku-glass flex items-center justify-between" style={{ color: C.muted }}>
-                <span>已填写（{cfg.cookie.trim().length} 字符，已隐藏）</span>
-                <button type="button" onClick={() => setShowMusicCookie(true)} className="text-[10px] font-medium shrink-0 ml-2" style={{ color: C.primary }}>显示 / 编辑</button>
-              </div>
-            ) : (
-              <textarea
-                className="w-full rounded-xl px-3 py-2 outline-none text-[10px] shizuku-glass"
-                rows={3}
-                value={cfg.cookie}
-                onFocus={() => setShowMusicCookie(true)}
-                onChange={e => {
-                  const next = e.target.value;
-                  setDraft({ cookie: next });
-                  setShowMusicCookie(Boolean(next.trim()));
-                }}
-                placeholder="MUSIC_U=xxx 或直接粘贴值..."
-                style={{ color: C.text, fontFamily: 'monospace', resize: 'none', border: FIELD_BORDER }}
-              />
-            )}
-            <div className="text-[9px] mt-1.5 italic" style={{ color: C.faint }}>
-              也可以在「我的」页面里扫码 / 手机号登录，自动填入 cookie
-            </div>
-          </div>
           {/* YouTube API Key（BYOK）：每个部署的人贴自己的 Key，不用搭服务器。
               填了就直调 YouTube Data API 搜歌；没填时搜歌走 Worker 代理（如果部署了的话）。
               Key 只存在这台设备，备份时去掉。绝不放 VITE_ 环境变量。 */}
@@ -688,86 +613,7 @@ const MusicApp: React.FC = () => {
                 : '还没填 Key：去 Google Cloud Console 建一个免费 Key（只开 YouTube Data API v3、不用开通结算；建议再限制成「仅这个 API」+ 来源只限你的网址），粘贴到这里就能搜 YouTube 的歌。'}
             </div>
           </div>
-          <div className="rounded-2xl p-3.5 shizuku-glass" style={{ boxShadow: `0 2px 16px ${C.glow}08` }}>
-            <div className="text-[10px] mb-2 tracking-wider flex items-center gap-1.5" style={{ color: C.muted }}>
-              <Sparkle size={6} color={C.lavender} delay={1} /> 音质
-            </div>
-            <div className="grid grid-cols-5 gap-1.5">
-              {QUALITY_OPTIONS.map(([q, label]) => (
-                <button key={q} onClick={() => { setDraft({ quality: q }); trackEvent('切换音质档位', { quality: q }); }}
-                  className="py-2 rounded-xl text-[10px] transition-all"
-                  style={{
-                    background: cfg.quality === q ? `linear-gradient(135deg, ${C.primary}, ${C.accent})` : C.glass,
-                    color: cfg.quality === q ? 'white' : C.muted,
-                    border: cfg.quality === q ? '1px solid transparent' : `1px solid rgba(255,255,255,0.3)`,
-                    boxShadow: cfg.quality === q ? `0 2px 12px ${C.glow}30` : 'none',
-                    backdropFilter: 'blur(8px)',
-                  }}
-                >{label}</button>
-              ))}
-            </div>
-            <div className="text-[9px] mt-1.5 italic" style={{ color: C.faint }}>无损 / Hi-Res 需要黑胶 SVIP</div>
-          </div>
           <div className="space-y-3 pt-1">
-            <button
-              disabled={diagRunning}
-              onClick={async () => {
-                trackEvent('运行音乐服务诊断');
-                setDiagRunning(true);
-                setDiagLines(null);
-                const lines: string[] = [];
-                const ck = normalizeCookie(cfg.cookie);
-                lines.push(`Worker: ${effectiveWorkerUrl}${followsCentral ? '（跟随中心）' : '（音乐单独设的）'}`);
-                lines.push(`Cookie: ${ck ? `已填 (${ck.length} 字符)` : '(未填)'}`);
-                try {
-                  const res = await fetch(`${effectiveWorkerUrl}/netease/search`, {
-                    method: 'POST', headers: { 'Content-Type': 'application/json', ...(ck ? { 'X-Netease-Cookie': ck } : {}) },
-                    body: JSON.stringify({ keyword: '晴天', limit: 3 }),
-                  });
-                  lines.push(`[搜歌] HTTP ${res.status}${res.headers.get('X-Sully-Cache') ? ` · cache=${res.headers.get('X-Sully-Cache')}` : ''}`);
-                  const txt = await res.text();
-                  let firstSongId: number | null = null;
-                  try {
-                    const j = JSON.parse(txt);
-                    firstSongId = j?.result?.songs?.[0]?.id ?? null;
-                    lines.push(`code=${j.code}  songs=${j?.result?.songs?.length ?? 'N/A'}`);
-                  } catch {
-                    lines.push(txt.slice(0, 300));
-                  }
-                  const testId = firstSongId || 186016;
-                  const urlRes = await fetch(`${effectiveWorkerUrl}/netease/song/url`, {
-                    method: 'POST', headers: { 'Content-Type': 'application/json', ...(ck ? { 'X-Netease-Cookie': ck } : {}) },
-                    body: JSON.stringify({ ids: [testId], level: cfg.quality }),
-                  });
-                  lines.push(`[播放直链 #${testId}] HTTP ${urlRes.status}${urlRes.headers.get('X-Sully-Cache') ? ` · cache=${urlRes.headers.get('X-Sully-Cache')}` : ''}${urlRes.headers.get('X-Sully-Upstream') ? ` · upstream=${urlRes.headers.get('X-Sully-Upstream')}` : ''}`);
-                  const urlTxt = await urlRes.text();
-                  try {
-                    const uj = JSON.parse(urlTxt);
-                    const item = uj?.data?.[0];
-                    if (urlRes.ok && item) {
-                      lines.push(`code=${uj.code}  hasUrl=${!!item.url}  br=${item.br || 0}  trial=${!!item.freeTrialInfo}`);
-                    } else {
-                      lines.push(urlTxt.slice(0, 400));
-                    }
-                  } catch {
-                    lines.push(urlTxt.slice(0, 400));
-                  }
-                } catch (e: any) { lines.push(`异常: ${e.message}`); }
-                setDiagLines(lines);
-                setDiagRunning(false);
-              }}
-              className="w-full py-2.5 rounded-2xl text-[10px] tracking-wider shizuku-glass transition-all disabled:opacity-60"
-              style={{ color: C.vip, border: `1px solid ${C.vip}30` }}
-            >{diagRunning ? '诊断中…' : '诊断（搜索晴天）'}</button>
-            {diagLines && (
-              <div className="rounded-2xl p-3 shizuku-glass" style={{ border: `1px solid ${C.vip}30` }}>
-                <div className="flex items-center justify-between mb-1.5">
-                  <span className="text-[10px] tracking-wider" style={{ color: C.muted }}>诊断结果</span>
-                  <button type="button" onClick={() => setDiagLines(null)} className="text-[10px] underline" style={{ color: C.primary }}>收起</button>
-                </div>
-                <pre className="text-[10px] whitespace-pre-wrap break-all select-text" style={{ color: C.text, fontFamily: 'monospace' }}>{diagLines.join('\n')}</pre>
-              </div>
-            )}
             <button onClick={commit}
               className="w-full py-3 rounded-2xl text-xs text-white tracking-wider transition-all relative overflow-hidden"
               style={{ background: `linear-gradient(135deg, ${C.primary}, ${C.accent})`, boxShadow: `0 3px 18px ${C.glow}30` }}>
@@ -785,23 +631,15 @@ const MusicApp: React.FC = () => {
 
   return (
     <div className="absolute inset-0 overflow-hidden">
-      {neteaseOn && view === 'search' && renderSearch()}
+      {view === 'search' && renderSearch()}
       {view === 'player' && renderPlayer()}
-      {neteaseOn && view === 'settings' && renderSettings()}
-      {neteaseOn && view === 'profile' && (
-        <NeteaseProfilePage
-          onBack={closeApp}
-          onOpenPlayer={() => setView('player')}
-          onOpenSearch={() => setView('search')}
-          onOpenSettings={() => setView('settings')}
-          onOpenLocal={() => setView('local')}
-          onOpenYouTubeSearch={() => { setSearchSource('youtube'); setView('search'); }}
-          onVisitChar={id => { setVisitCharId(id); setView('visit_char'); trackEvent('进入角色音乐角落'); }}
-        />
+      {view === 'settings' && renderSettings()}
+      {view === 'youtube' && (
+        <YouTubeConnectPanel onBack={() => setView('search')} />
       )}
       {view === 'local' && (
         <LocalLibraryPage
-          onBack={neteaseOn ? () => setView('profile') : closeApp}
+          onBack={() => setView('search')}
           onOpenPlayer={() => setView('player')}
         />
       )}
@@ -971,13 +809,6 @@ const MusicApp: React.FC = () => {
         );
       })()}
 
-      {neteaseOn && view === 'visit_char' && visitCharId && (
-        <CharVisitPage
-          charId={visitCharId}
-          onBack={() => { setView('profile'); setVisitCharId(null); }}
-          onOpenPlayer={() => setView('player')}
-        />
-      )}
     </div>
   );
 };

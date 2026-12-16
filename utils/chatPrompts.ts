@@ -21,7 +21,7 @@ import { normalizeMessageContent, stickerNameFromUrl, theaterWhenPhrase } from '
 import { formatTransferRecord } from './transferFormat';
 import { computeCurrentListening, getCurrentSlot } from './charMusicSchedule';
 import { getCharLyricSnippet } from './charLyricCache';
-import { MusicCfg, loadMusicCfgStandalone, loadMusicPlaybackSnapshot, canAddSongToCharPlaylist } from '../context/MusicContext';
+import { canAddSongToCharPlaylist, loadMusicPlaybackSnapshot } from '../context/MusicContext';
 import { loadLastMusicSearch } from './musicTools';
 import { packageHas } from './iosPackage';
 import { RealtimeContextManager, NotionManager, FeishuManager, defaultRealtimeConfig } from './realtimeContext';
@@ -195,6 +195,8 @@ export interface PromptBuildOptions {
     forFirePack?: boolean;
     /** Device-only foreground lookup; cloud templates never carry a location snapshot. */
     includeUserLocation?: boolean;
+    /** user 刚在音乐 App 里点「一起听」邀请本 char（10 分钟内有效）—— 氛围块里注入"回一句表示你来了"。 */
+    justInvitedToListen?: boolean;
     /** 主 API 从完整数据库历史识别出的「刚从哪种模式回到 ChatApp」。 */
     returningFromMode?: ChatModeTransition;
     /**
@@ -296,14 +298,16 @@ export const ChatPrompts = {
             artists: string;
             lyricWindow: string[];
             activeIdx: number;
+            positionSec?: number;
+            durationSec?: number;
+            playing?: boolean;
         } | null,
         isListeningTogether?: boolean,
-        musicCfg?: MusicCfg,
         promptOptions?: PromptBuildOptions,
     ): Promise<string> => {
         const parts = await ChatPrompts.buildSystemPromptParts(
             char, userProfile, groups, emojis, categories, currentMsgs,
-            realtimeConfig, evolvedNarrative, userListeningContext, isListeningTogether, musicCfg,
+            realtimeConfig, evolvedNarrative, userListeningContext, isListeningTogether,
             // 本接口只返回文本，不能把深度条目移交给会被丢弃的 history 返回值。
             undefined, { ...promptOptions, history: undefined },
         );
@@ -336,13 +340,13 @@ export const ChatPrompts = {
             artists: string;
             lyricWindow: string[];
             activeIdx: number;
+            positionSec?: number;
+            durationSec?: number;
+            playing?: boolean;
         } | null,
         // char 是否和 user 处于"一起听"状态（来自 MusicContext.listeningTogetherWith）。
         // 影响氛围措辞和互动工具提示；暂停/切歌/user 踢出都会让这个值变 false。
         isListeningTogether?: boolean,
-        // MusicContext 的 cfg —— 用来给 char 自己的"此刻在听"拉稳定的歌词片段。
-        // 不传也能用，只是 char 的 block 2 只有歌名 + 艺人，没有歌词。
-        musicCfg?: MusicCfg,
         // 刚才一起听途中歌被切了（char 还没重新加入）—— 注入"察觉换歌"提示。
         recentTrackSwitch?: { songName: string; artists: string } | null,
         promptOptions?: PromptBuildOptions,
@@ -621,17 +625,13 @@ ${groupLogStr}\n`;
                 const cur = computeCurrentListening(char, schedule);
                 if (cur) {
                     charListening = { songId: cur.songId, songName: cur.songName, artists: cur.artists, vibe: cur.vibe };
-                    // 拉歌词。优先用调用方传进来的 cfg；没传就从 localStorage 取
-                    // —— Proactive / activeMsgClient 走这条路也能享受到歌词。
-                    const cfgForLyric = musicCfg ?? loadMusicCfgStandalone();
-                    if (cfgForLyric) {
-                        try {
-                            const slot = getCurrentSlot(schedule, charNow);
-                            const seed = `${char.id}-${today}-${slot?.startTime || '00:00'}-${cur.songId}`;
-                            const snippet = await getCharLyricSnippet(cfgForLyric, cur.songId, seed, 6);
-                            if (snippet.length > 0) charListening.lyricSnippet = snippet;
-                        } catch { /* 歌词失败不拦住主 prompt */ }
-                    }
+                    // 拉歌词片段（只读本地缓存；没缓存就只有歌名 + 艺人）。
+                    try {
+                        const slot = getCurrentSlot(schedule, charNow);
+                        const seed = `${char.id}-${today}-${slot?.startTime || '00:00'}-${cur.songId}`;
+                        const snippet = await getCharLyricSnippet(cur.songId, seed, 6);
+                        if (snippet.length > 0) charListening.lyricSnippet = snippet;
+                    } catch { /* 歌词失败不拦住主 prompt */ }
                 }
             } catch { /* 静默失败，不影响主 prompt */ }
 
@@ -643,6 +643,7 @@ ${groupLogStr}\n`;
                 charListening,
                 isListeningTogether,
                 recentTrackSwitch,
+                promptOptions?.justInvitedToListen,
                 lastSearch
                     ? { query: lastSearch.query, items: lastSearch.items.map(it => ({ title: it.title, artist: it.channelTitle })) }
                     : null,
