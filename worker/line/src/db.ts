@@ -708,9 +708,26 @@ export const getStatusSummary = async (db: SqlExecutor, characterId: string | nu
     `SELECT status, COUNT(*) AS n FROM line_inbox WHERE status IN ('pending', 'processing', 'failed') GROUP BY status`,
   ).bind().all<{ status: string; n: number }>();
   const byStatus = new Map(counts.results.map(r => [r.status, r.n]));
-  const lastFailed = await db.prepare(
-    `SELECT result_note FROM line_inbox WHERE status = 'failed' ORDER BY updated_at DESC LIMIT 1`,
-  ).bind().first<{ result_note: string | null }>();
+  // 「最近錯誤」只認 provider 寫入之後的失敗：成功換過 provider（App 重新同步）
+  // 後，寫入前的舊失敗不再顯示（Kess 2026-12-16：重新同步成功後設定頁仍掛著
+  // 14:22 的 line_provider_not_configured）。失敗計數是歷史記錄，不動。
+  // 沒寫過 provider、或舊列 updated_at 為 0（遷移前寫入）時不過濾，維持舊行為。
+  let providerWrittenAt: number | null = null;
+  if (characterId) {
+    try {
+      const row = await db.prepare(
+        'SELECT updated_at FROM line_provider_sealed_v1 WHERE character_id = ?',
+      ).bind(characterId).first<{ updated_at: number }>();
+      if (row && row.updated_at > 0) providerWrittenAt = row.updated_at;
+    } catch { /* 表還不存在（從未寫過 provider）→ 不過濾 */ }
+  }
+  const lastFailed = providerWrittenAt != null
+    ? await db.prepare(
+        `SELECT result_note FROM line_inbox WHERE status = 'failed' AND updated_at > ? ORDER BY updated_at DESC LIMIT 1`,
+      ).bind(providerWrittenAt).first<{ result_note: string | null }>()
+    : await db.prepare(
+        `SELECT result_note FROM line_inbox WHERE status = 'failed' ORDER BY updated_at DESC LIMIT 1`,
+      ).bind().first<{ result_note: string | null }>();
   const snapshot = characterId ? await getSnapshotMeta(db, characterId) : null;
   return {
     pending: byStatus.get('pending') ?? 0,

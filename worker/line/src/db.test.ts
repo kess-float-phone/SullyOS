@@ -36,6 +36,10 @@ import {
   type SqlExecutor,
 } from './db';
 import type { LineSnapshot } from './types';
+import { writeLineProvider } from './provider';
+
+// index.test.ts 同款 fixture key：32 字元 → 32 bytes AES-GCM key。
+const PROVIDER_KEY = btoa('01234567890123456789012345678901');
 
 // node:sqlite 是 Node 22.5+ 的內建模組，vitest/vite 靜態 import 解析不到，
 // 沿用 worker/amsg 既有做法（auditInstant/autoUpdate/chatBlobs.e2e）：createRequire 動態取。
@@ -124,6 +128,49 @@ describe('line db', () => {
     expect(await insertInboxIgnore(adapter, inboxRow('ev-1', NOW))).toBe(false);
     const summary = await getStatusSummary(adapter, null);
     expect(summary.pending).toBe(1);
+  });
+
+  // Kess 2026-12-16：重新同步成功後，設定頁仍掛著寫入前的舊錯誤
+  //（14:22 的 line_provider_not_configured）。寫入新 provider 後 lastError
+  // 必須為 null（失敗計數仍留著）；寫入後的新失敗照常顯示。
+  it('最近錯誤：provider 重寫後不再顯示寫入前的舊失敗', async () => {
+    await insertInboxIgnore(adapter, inboxRow('ev-old', NOW));
+    await markInbox(adapter, 'ev-old', 'failed', '舊錯誤：line_provider_not_configured', NOW);
+    // 還沒寫過 provider：舊行為，顯示舊錯誤。
+    let summary = await getStatusSummary(adapter, 'char-1');
+    expect(summary.failed).toBe(1);
+    expect(summary.lastError).toBe('舊錯誤：line_provider_not_configured');
+    // 寫入新 provider（真的 Date.now，遠晚於固定的 NOW）。
+    const wrote = await writeLineProvider(
+      { DB: adapter, LINE_PROVIDER_ENCRYPTION_KEY: PROVIDER_KEY } as never,
+      'char-1', { baseUrl: 'https://juziqishui.org/v1', apiKey: 'k', model: 'm' });
+    expect(wrote).toBe(true);
+    summary = await getStatusSummary(adapter, 'char-1');
+    expect(summary.failed).toBe(1);
+    expect(summary.lastError).toBeNull();
+    // 寫入後的新失敗：正常顯示。
+    await insertInboxIgnore(adapter, inboxRow('ev-new', NOW + 1000));
+    await markInbox(adapter, 'ev-new', 'failed', '新錯誤：upstream 500', Date.now() + 60000);
+    summary = await getStatusSummary(adapter, 'char-1');
+    expect(summary.failed).toBe(2);
+    expect(summary.lastError).toBe('新錯誤：upstream 500');
+  });
+
+  it('provider 表遷移：舊表沒有 updated_at 欄時寫入自動補欄', async () => {
+    await adapter.prepare(
+      'CREATE TABLE line_provider_sealed_v1 (character_id TEXT PRIMARY KEY, sealed TEXT NOT NULL)',
+    ).bind().run();
+    await adapter.prepare(
+      `INSERT INTO line_provider_sealed_v1(character_id, sealed) VALUES ('char-1', 'legacy')`,
+    ).bind().run();
+    const wrote = await writeLineProvider(
+      { DB: adapter, LINE_PROVIDER_ENCRYPTION_KEY: PROVIDER_KEY } as never,
+      'char-1', { baseUrl: 'https://juziqishui.org/v1', apiKey: 'k', model: 'm' });
+    expect(wrote).toBe(true);
+    const row = await adapter.prepare(
+      'SELECT updated_at FROM line_provider_sealed_v1 WHERE character_id = ?',
+    ).bind('char-1').first<{ updated_at: number }>();
+    expect(row && row.updated_at > 0).toBe(true);
   });
 
   it('擁有者鎖定：條件寫入先搶先贏', async () => {

@@ -49,8 +49,20 @@ async function keyFor(env: Binding): Promise<CryptoKey> {
   } catch { throw new LineProviderError('key-unavailable'); }
 }
 const aad = (charId: string) => new TextEncoder().encode(JSON.stringify(['sully-line-provider', 1, charId]));
-const createTable = 'CREATE TABLE IF NOT EXISTS line_provider_sealed_v1 (character_id TEXT PRIMARY KEY, sealed TEXT NOT NULL)';
-async function table(env: ProviderEnv) { await env.DB.prepare(createTable).bind().run(); }
+const createTable = 'CREATE TABLE IF NOT EXISTS line_provider_sealed_v1 (character_id TEXT PRIMARY KEY, sealed TEXT NOT NULL, updated_at INTEGER NOT NULL DEFAULT 0)';
+// 遷移只跑一次（同一 DB 實例）：既有庫的表沒有 updated_at 欄，ALTER 補上；
+// 新庫 CREATE TABLE 已含該欄，報 duplicate column 時忽略（與 db.ts ensureSchema 同款做法）。
+const ensuredProviderTables = new WeakMap<object, true>();
+async function table(env: ProviderEnv) {
+  await env.DB.prepare(createTable).bind().run();
+  if (ensuredProviderTables.has(env.DB as object)) return;
+  try {
+    await env.DB.prepare('ALTER TABLE line_provider_sealed_v1 ADD COLUMN updated_at INTEGER NOT NULL DEFAULT 0').bind().run();
+  } catch (error) {
+    if (!/duplicate column/i.test(String((error as Error)?.message || error))) throw error;
+  }
+  ensuredProviderTables.set(env.DB as object, true);
+}
 
 export async function ensureProviderBindingPolicy(env: ProviderEnv): Promise<void> {
   await table(env);
@@ -62,7 +74,7 @@ export async function ensureProviderBindingPolicy(env: ProviderEnv): Promise<voi
 }
 
 export async function writeLineProvider(env: ProviderEnv, charId: string, provider: LineProvider | null,
-  requireBoundCharacter = false): Promise<boolean> {
+  requireBoundCharacter = false, nowMs = Date.now()): Promise<boolean> {
   await table(env);
   if (provider === null) {
     await env.DB.prepare('DELETE FROM line_provider_sealed_v1 WHERE character_id = ?').bind(charId).run();
@@ -73,12 +85,14 @@ export async function writeLineProvider(env: ProviderEnv, charId: string, provid
   const data = await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: aad(charId) },
     await keyFor(env), new TextEncoder().encode(JSON.stringify(safe)));
   const sealed = 'v1.' + base64(iv) + '.' + base64(new Uint8Array(data));
+  // updated_at 記下這次寫入時間：getStatusSummary 只把寫入之後的失敗當「最近錯誤」，
+  // 寫入前的舊失敗不再顯示（Kess 2026-12-16：重新同步成功後設定頁仍掛著舊錯誤）。
   const stmt = env.DB.prepare(requireBoundCharacter
-    ? `INSERT INTO line_provider_sealed_v1(character_id, sealed)
-       SELECT ?, ? WHERE EXISTS(SELECT 1 FROM line_bot_config WHERE id='default' AND character_id=?)
-       ON CONFLICT(character_id) DO UPDATE SET sealed=excluded.sealed`
-    : 'INSERT INTO line_provider_sealed_v1(character_id, sealed) VALUES (?, ?) ON CONFLICT(character_id) DO UPDATE SET sealed=excluded.sealed');
-  const result = await stmt.bind(...(requireBoundCharacter ? [charId,sealed,charId] : [charId,sealed])).run();
+    ? `INSERT INTO line_provider_sealed_v1(character_id, sealed, updated_at)
+       SELECT ?, ?, ? WHERE EXISTS(SELECT 1 FROM line_bot_config WHERE id='default' AND character_id=?)
+       ON CONFLICT(character_id) DO UPDATE SET sealed=excluded.sealed, updated_at=excluded.updated_at`
+    : 'INSERT INTO line_provider_sealed_v1(character_id, sealed, updated_at) VALUES (?, ?, ?) ON CONFLICT(character_id) DO UPDATE SET sealed=excluded.sealed, updated_at=excluded.updated_at');
+  const result = await stmt.bind(...(requireBoundCharacter ? [charId, sealed, nowMs, charId] : [charId, sealed, nowMs])).run();
   return !requireBoundCharacter || (result.meta?.changes ?? 0) > 0;
 }
 
