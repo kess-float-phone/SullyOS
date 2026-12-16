@@ -408,7 +408,7 @@ const StoryTheaterSession: React.FC<Props> = ({ entry, preset, masks, onBack, on
     // Hold both sendLock and archiveLock during floor/box mutations so background post-reply archiving cannot interleave.
     const runExclusiveMutation = useCallback(async (work: () => Promise<void>): Promise<boolean> => {
         if (sendLock.current || archiveLock.current || memoryPipelineLock.current || mutatingMessage) {
-            addToast('当前正在生成或整理剧情，请稍候再操作', 'info');
+            addToast('目前正在生成或整理劇情，請稍候再操作', 'info');
             return false;
         }
         sendLock.current = true;
@@ -431,9 +431,9 @@ const StoryTheaterSession: React.FC<Props> = ({ entry, preset, masks, onBack, on
                 await loadMessages();
                 setEditingMessage(null);
                 setEditDraft('');
-                addToast(entry.writesToCharacterMemory ? '这一层和角色侧镜像记忆已同步修改' : '这一层已修改', 'success');
+                addToast(entry.writesToCharacterMemory ? '這一層和角色側映象記憶已同步修改' : '這一層已修改', 'success');
             } catch (error: any) {
-                addToast(`修改失败：${error?.message || error}`, 'error');
+                addToast(`修改失敗：${error?.message || error}`, 'error');
             }
         });
     }, [addToast, editDraft, editingMessage, entry.writesToCharacterMemory, loadMessages, mutatingMessage, relatedMessageIds, runExclusiveMutation]);
@@ -449,9 +449,9 @@ const StoryTheaterSession: React.FC<Props> = ({ entry, preset, masks, onBack, on
                 }
                 await loadMessages();
                 setDeletingMessage(null);
-                addToast(entry.writesToCharacterMemory ? '这一层和角色侧镜像记忆已同步删除' : '这一层已删除', 'success');
+                addToast(entry.writesToCharacterMemory ? '這一層和角色側映象記憶已同步刪除' : '這一層已刪除', 'success');
             } catch (error: any) {
-                addToast(`删除失败：${error?.message || error}`, 'error');
+                addToast(`刪除失敗：${error?.message || error}`, 'error');
             }
         });
     }, [addToast, deletingMessage, entry.writesToCharacterMemory, loadMessages, messages, mutatingMessage, relatedMessageIds, runExclusiveMutation]);
@@ -473,7 +473,7 @@ const StoryTheaterSession: React.FC<Props> = ({ entry, preset, masks, onBack, on
                 addToast(`已拆开事件盒 ${boxNumber}，还原 ${result.restoredCount} 层正文`, 'success');
             } catch (error: any) {
                 trackEvent('拆开剧情事件盒', { 入口: '剧情页', 结果: '失败' });
-                addToast(`拆开失败：${error?.message || error}`, 'error');
+                addToast(`拆開失敗：${error?.message || error}`, 'error');
             }
         });
     }, [actors, addToast, entry, loadMessages, onEntryChange, requestConfirm, runExclusiveMutation, sessionBusy]);
@@ -494,10 +494,10 @@ const StoryTheaterSession: React.FC<Props> = ({ entry, preset, masks, onBack, on
                 await onEntryChange(result.entry);
                 await loadMessages();
                 trackEvent('删除剧情后续楼层', { 起点: '普通楼层', 结果: '成功' });
-                addToast(`已删除 ${result.deletedFloorCount} 层剧情`, 'success');
+                addToast(`已刪除 ${result.deletedFloorCount} 层剧情`, 'success');
             } catch (error: any) {
                 trackEvent('删除剧情后续楼层', { 起点: '普通楼层', 结果: '失败' });
-                addToast(`删除失败：${error?.message || error}`, 'error');
+                addToast(`刪除失敗：${error?.message || error}`, 'error');
             }
         });
     }, [addToast, entry, loadMessages, onEntryChange, requestConfirm, runExclusiveMutation, sessionBusy]);
@@ -518,13 +518,13 @@ const StoryTheaterSession: React.FC<Props> = ({ entry, preset, masks, onBack, on
                 await onEntryChange(result.entry);
                 await loadMessages();
                 trackEvent('删除剧情后续楼层', { 起点: '事件盒', 结果: '成功' });
-                addToast(`已移除事件盒 ${boxNumber} 并删除 ${result.deletedFloorCount} 层剧情`, 'success');
+                addToast(`已移除事件盒 ${boxNumber} 並刪除 ${result.deletedFloorCount} 层剧情`, 'success');
             } catch (error: any) {
                 const fresh = (await DB.getStoryTheaters()).find(item => item.id === entry.id);
                 if (fresh) await onEntryChange(fresh);
                 await loadMessages();
                 trackEvent('删除剧情后续楼层', { 起点: '事件盒', 结果: '失败' });
-                addToast(`删除失败：${error?.message || error}`, 'error');
+                addToast(`刪除失敗：${error?.message || error}`, 'error');
             }
         });
     }, [actors, addToast, entry.id, loadMessages, onEntryChange, requestConfirm, runExclusiveMutation, sessionBusy]);
@@ -542,7 +542,7 @@ const StoryTheaterSession: React.FC<Props> = ({ entry, preset, masks, onBack, on
                 await loadMessages();
                 addToast(`已恢复 ${result.restoredCount} 层正文`, 'success');
             } catch (error: any) {
-                addToast(`恢复失败：${error?.message || error}`, 'error');
+                addToast(`恢復失敗：${error?.message || error}`, 'error');
             }
         });
     }, [addToast, entry.id, loadMessages, requestConfirm, runExclusiveMutation, sessionBusy]);
@@ -584,7 +584,7 @@ const StoryTheaterSession: React.FC<Props> = ({ entry, preset, masks, onBack, on
 
     const exportStory = useCallback(async () => {
         if (messages.length === 0 || exporting) {
-            if (messages.length === 0) addToast('暂无可导出的剧情原文', 'info');
+            if (messages.length === 0) addToast('暫無可匯出的劇情原文', 'info');
             return;
         }
         setExporting(true);
@@ -595,10 +595,10 @@ const StoryTheaterSession: React.FC<Props> = ({ entry, preset, masks, onBack, on
                 mimeType: 'text/plain;charset=utf-8',
                 shareTitle: `${entry.title || '未命名剧情'}的完整原文`,
             });
-            addToast(result === 'shared' ? '已打开分享面板' : '剧情原文已导出', 'success');
+            addToast(result === 'shared' ? '已開啟分享面板' : '劇情原文已匯出', 'success');
         } catch (error: any) {
             console.error('[StoryTheater] export failed', error);
-            addToast(`剧情原文导出失败：${error?.message || error}`, 'error');
+            addToast(`劇情原文匯出失敗：${error?.message || error}`, 'error');
         } finally {
             setExporting(false);
         }
@@ -757,7 +757,7 @@ const StoryTheaterSession: React.FC<Props> = ({ entry, preset, masks, onBack, on
             return next;
         } catch (error: any) {
             console.error('[StoryTheater] archive failed', error);
-            addToast(`剧情归档失败：${error?.message || error}`, 'error');
+            addToast(`劇情歸檔失敗：${error?.message || error}`, 'error');
             return null;
         } finally {
             archiveLock.current = false;
@@ -931,10 +931,10 @@ const StoryTheaterSession: React.FC<Props> = ({ entry, preset, masks, onBack, on
             const isOpaqueBrowserFailure = /load failed|failed to fetch|networkerror|network request failed/i.test(message);
             addToast(
                 isOpaqueBrowserFailure
-                    ? '剧情请求被上游/网关断开，浏览器读不到真实错误。若陪伴原版同 API 正常，可在剧情设置尝试“不发送高级采样参数”或“400 兼容模式”；请求差异已写入 Network 日志，请勿连续重发。'
+                    ? '劇情請求被上游/閘道器斷開，瀏覽器讀不到真實錯誤。若陪伴原版同 API 正常，可在劇情設定嘗試“不傳送高階取樣參數”或“400 相容模式”；請求差異已寫入 Network 日誌，請勿連續重新傳送。'
                     : message.includes('API Error 400') && isStoryUserLastCompatibilityError(message) && !entry.forceUserLastMessage
-                    ? '剧情续写失败：API 400。若日志提示最后一条必须是 user，可在右上角设置开启“400 兼容模式”；更建议更换模型。'
-                    : `剧情续写失败：${message}`,
+                    ? '劇情續寫失敗：API 400。若日誌提示最後一條必須是 user，可在右上角設定開啟“400 相容模式”；更建議更換模型。'
+                    : `劇情續寫失敗：${message}`,
                 'error',
             );
         } finally {
@@ -1089,7 +1089,7 @@ const StoryTheaterSession: React.FC<Props> = ({ entry, preset, masks, onBack, on
                 const ok = await requestConfirm({ title: '重新载入预设？', message: '本剧情保存的预设和快捷选项将替换为预设库里的当前版本。剧情记录会保留。', confirmText: '重新载入' });
                 if (!ok) return false;
                 await onEntryChange({ ...entry, presetOverride: preset.builtIn ? preset.document : undefined, updatedAt: Date.now() });
-                addToast('已重新载入预设', 'info');
+                addToast('已重新載入預設', 'info');
                 return true;
             }}
             onClose={() => setShowQuickPreset(false)}
@@ -1129,8 +1129,8 @@ const StoryTheaterSession: React.FC<Props> = ({ entry, preset, masks, onBack, on
         </div>}
         {deletingMessage && <div className='fixed inset-0 z-[75] flex items-end bg-slate-900/30' onClick={() => !mutatingMessage && setDeletingMessage(null)}>
             <div className='story-safe-sheet w-full rounded-t-3xl bg-stone-100 px-5 pt-5 shadow-2xl' onClick={event => event.stopPropagation()}>
-                <div className='text-[9px] tracking-[.18em] font-bold text-rose-500'>刪除樓層</div><h2 className='mt-1 text-lg font-semibold'>只刪除選中的這一層？</h2><p className='mt-3 text-[10px] leading-5 text-slate-500'>相鄰樓層會保留。{entry.writesToCharacterMemory ? '尚未归档的角色陪伴记录会一并删除；已经整理进长期记忆的旧内容不受影响。' : '本劇情已生成的事件盒或歸檔記憶不受影響。'}</p>
-                <div className='mt-5 grid grid-cols-2 gap-3'><button disabled={mutatingMessage} onClick={() => setDeletingMessage(null)} className='h-12 rounded-2xl border border-slate-200 bg-white text-xs font-bold text-slate-600 disabled:opacity-30'>取消</button><button disabled={mutatingMessage} onClick={() => void deleteStoryMessage()} className='h-12 rounded-2xl bg-rose-600 text-white text-xs font-bold disabled:opacity-30'>{mutatingMessage ? '正在刪除…' : '确认删除'}</button></div>
+                <div className='text-[9px] tracking-[.18em] font-bold text-rose-500'>刪除樓層</div><h2 className='mt-1 text-lg font-semibold'>只刪除選中的這一層？</h2><p className='mt-3 text-[10px] leading-5 text-slate-500'>相鄰樓層會保留。{entry.writesToCharacterMemory ? '尚未歸檔的角色陪伴記錄會一併刪除；已經整理進長期記憶的舊內容不受影響。' : '本劇情已生成的事件盒或歸檔記憶不受影響。'}</p>
+                <div className='mt-5 grid grid-cols-2 gap-3'><button disabled={mutatingMessage} onClick={() => setDeletingMessage(null)} className='h-12 rounded-2xl border border-slate-200 bg-white text-xs font-bold text-slate-600 disabled:opacity-30'>取消</button><button disabled={mutatingMessage} onClick={() => void deleteStoryMessage()} className='h-12 rounded-2xl bg-rose-600 text-white text-xs font-bold disabled:opacity-30'>{mutatingMessage ? '正在刪除…' : '確定刪除'}</button></div>
             </div>
         </div>}
         {confirmDialog}

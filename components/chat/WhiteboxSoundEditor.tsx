@@ -98,9 +98,9 @@ const WhiteboxSoundEditor: React.FC<Props> = ({ sound, onChangeSound, showBind =
         const file = e.target.files?.[0];
         e.target.value = '';
         if (!file) return;
-        if (!file.type.startsWith('audio/')) { addToast('请选择音频文件（mp3 / wav / ogg 等）。', 'error'); return; }
+        if (!file.type.startsWith('audio/')) { addToast('請選擇音訊檔案（mp3 / wav / ogg 等）。', 'error'); return; }
         if (file.size > MAX_UPLOAD_BYTES) {
-            addToast(`音频太大（${Math.round(file.size / 1024)}KB）。绑定到进阶样式分享时会进分享码，请用 ≤ ${MAX_UPLOAD_BYTES / 1024}KB 的短提示音，或改用「音频 URL」。`, 'error');
+            addToast(`音频太大（${Math.round(file.size / 1024)}KB）。綁定到進階樣式分享時會進分享碼，請用 ≤ ${MAX_UPLOAD_BYTES / 1024}KB 的短提示音，或改用「音频 URL」。`, 'error');
             return;
         }
         setBusy(true);
@@ -111,7 +111,7 @@ const WhiteboxSoundEditor: React.FC<Props> = ({ sound, onChangeSound, showBind =
             onChangeSound(next);
             playWhiteboxSound(next);
         } catch {
-            addToast('读取音频失败，请换个文件重试。', 'error');
+            addToast('讀取音訊失敗，請換個檔案重試。', 'error');
         } finally {
             setBusy(false);
         }
@@ -120,7 +120,7 @@ const WhiteboxSoundEditor: React.FC<Props> = ({ sound, onChangeSound, showBind =
     const applyUrl = () => {
         const u = urlDraft.trim();
         if (!u) return;
-        if (!/^https?:\/\//i.test(u)) { addToast('请填写 http(s):// 开头的音频直链。', 'error'); return; }
+        if (!/^https?:\/\//i.test(u)) { addToast('請填寫 http(s):// 開頭的音訊直鏈。', 'error'); return; }
         const next = { src: u, volume };
         if (isUpload) {
             setPendingOverwrite({ kind: 'replace', next });
@@ -134,8 +134,8 @@ const WhiteboxSoundEditor: React.FC<Props> = ({ sound, onChangeSound, showBind =
     const handleShareExport = async () => {
         if (!sound) return;
         const ok = await copyText(encodeSoundShare(sound));
-        if (ok) addToast('已复制提示音分享码，发给别人粘贴导入即可（不含界面样式）。', 'success');
-        else addToast('复制失败，请重试。', 'error');
+        if (ok) addToast('已複製提示音分享碼，發給別人貼上匯入即可（不含介面樣式）。', 'success');
+        else addToast('複製失敗，請再試一次。', 'error');
     };
     const handleShareImport = () => setImportDraft('');
     const submitImportDraft = () => {
@@ -146,7 +146,7 @@ const WhiteboxSoundEditor: React.FC<Props> = ({ sound, onChangeSound, showBind =
     };
     const importSoundCode = (code: string) => {
         const incoming = decodeSoundShare(code);
-        if (!incoming) { addToast('分享码无法识别，请确认完整粘贴。', 'error'); return; }
+        if (!incoming) { addToast('分享碼無法識別，請確認完整貼上。', 'error'); return; }
         unlockWhiteboxAudio();
         onChangeSound(incoming);
         playWhiteboxSound(incoming);
@@ -273,13 +273,13 @@ const WhiteboxSoundEditor: React.FC<Props> = ({ sound, onChangeSound, showBind =
                     <input type="file" accept=".png,.txt,image/png,text/plain" className="sr-only" onChange={async event => {
                         const file = event.target.files?.[0]; event.target.value = ''; if (!file) return;
                         try { importSoundCode(await readShareText(file, 'whitebox-sound')); }
-                        catch (error: any) { addToast(error?.message || '提示音导入失败', 'error'); }
+                        catch (error: any) { addToast(error?.message || '提示音匯入失敗', 'error'); }
                     }} />
                 </label>
                 <button disabled={!sound} className="rounded-lg px-2.5 py-1 text-[10px] font-semibold text-primary disabled:opacity-30" onClick={async () => {
                     if (!sound) return;
                     try { await shareOrDownloadFile({ content: encodeSoundShare(sound), fileName: '白框提示音.txt', mimeType: 'text/plain', card: { kind: 'whitebox-sound', title: '白框提示音' } }); }
-                    catch (error: any) { addToast(error?.message || '提示音导出失败', 'error'); }
+                    catch (error: any) { addToast(error?.message || '提示音匯出失敗', 'error'); }
                 }}>圖片分享</button>
             </div>
             <div className="flex items-center gap-2">

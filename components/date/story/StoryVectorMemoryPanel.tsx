@@ -77,9 +77,9 @@ const StoryVectorMemoryPanel: React.FC<Props> = ({ entry, onBack }) => {
             const updated = await updateStoryVectorMemory(entry.id, editing.id, draft, memoryPalaceConfig.embedding, remoteVectorConfig);
             setNodes(current => current.map(node => node.id === updated.id ? updated : node));
             setEditing(null);
-            addToast('剧情记忆与向量已同步更新', 'success');
+            addToast('劇情記憶與向量已同步更新', 'success');
         } catch (error: any) {
-            addToast(error?.message || '剧情记忆修改失败', 'error');
+            addToast(error?.message || '劇情記憶修改失敗', 'error');
         } finally {
             setSaving(false);
         }
@@ -92,9 +92,9 @@ const StoryVectorMemoryPanel: React.FC<Props> = ({ entry, onBack }) => {
             const result = await deleteStoryVectorMemory(entry.id, deleting.id, remoteVectorConfig);
             setNodes(current => current.filter(node => node.id !== deleting.id));
             setDeleting(null);
-            addToast(result.remoteDeleted === false ? '本地已删除；远端暂未同步，请检查网络' : '已从本剧情向量分区删除', result.remoteDeleted === false ? 'info' : 'success');
+            addToast(result.remoteDeleted === false ? '本地已刪除；遠端暫未同步，請檢查網路' : '已從本劇情向量分割槽刪除', result.remoteDeleted === false ? 'info' : 'success');
         } catch (error: any) {
-            addToast(error?.message || '剧情记忆删除失败', 'error');
+            addToast(error?.message || '劇情記憶刪除失敗', 'error');
         } finally {
             setSaving(false);
         }
@@ -138,9 +138,9 @@ const StoryVectorMemoryPanel: React.FC<Props> = ({ entry, onBack }) => {
 
         {menuNode && <div className='fixed inset-0 z-[80] bg-slate-950/35 flex items-end justify-center' onClick={() => setMenuNode(null)}><div className='story-safe-sheet w-full sm:max-w-sm rounded-t-[28px] bg-stone-100 px-5 pt-5 shadow-2xl' onClick={event => event.stopPropagation()}><div className='flex items-center justify-between'><div><div className='text-[9px] uppercase tracking-[.2em] text-violet-500 font-bold'>劇情記憶</div><h3 className='mt-1 font-semibold'>這條劇情記憶</h3></div><button onClick={() => setMenuNode(null)} className='w-9 h-9 rounded-full bg-white border border-slate-200 grid place-items-center'><X size={15} /></button></div><div className='mt-5 border-t border-slate-200'><button onClick={() => openEdit(menuNode)} className='w-full py-4 flex items-center gap-3 text-sm font-semibold'><PencilSimple size={18} className='text-violet-500' />編輯記憶內容</button><button onClick={() => { setDeleting(menuNode); setMenuNode(null); }} className='w-full py-4 border-t border-slate-200 flex items-center gap-3 text-sm font-semibold text-rose-600'><Trash size={18} />刪除這條記憶</button></div></div></div>}
 
-        {editing && <div className='fixed inset-0 z-[80] bg-slate-950/35 flex items-end justify-center' onClick={() => !saving && setEditing(null)}><div className='story-safe-sheet story-keyboard-sheet w-full sm:max-w-lg rounded-t-[28px] bg-stone-100 px-5 pt-5 shadow-2xl' onClick={event => event.stopPropagation()}><div className='flex items-start justify-between gap-3'><div><div className='text-[9px] uppercase tracking-[.2em] text-violet-500 font-bold'>直接修改</div><h3 className='mt-1 font-semibold'>編輯劇情記憶</h3><p className='mt-1 text-[10px] text-slate-500'>修改後會直接更新原記憶，不會產生重複記錄。</p></div><button disabled={saving} onClick={() => setEditing(null)} className='w-9 h-9 rounded-full bg-white border border-slate-200 grid place-items-center'><X size={15} /></button></div><textarea autoFocus value={draft} onChange={event => setDraft(event.target.value)} className='mt-5 w-full min-h-40 resize-none rounded-2xl border border-slate-200 bg-white p-4 text-sm leading-6 outline-none focus:border-violet-400' /><button disabled={saving || !draft.trim()} onClick={() => void saveEdit()} className='mt-4 w-full h-12 rounded-2xl bg-slate-900 text-white font-semibold disabled:opacity-40'>{saving ? <SpinnerGap size={18} className='mx-auto animate-spin' /> : '保存修改'}</button></div></div>}
+        {editing && <div className='fixed inset-0 z-[80] bg-slate-950/35 flex items-end justify-center' onClick={() => !saving && setEditing(null)}><div className='story-safe-sheet story-keyboard-sheet w-full sm:max-w-lg rounded-t-[28px] bg-stone-100 px-5 pt-5 shadow-2xl' onClick={event => event.stopPropagation()}><div className='flex items-start justify-between gap-3'><div><div className='text-[9px] uppercase tracking-[.2em] text-violet-500 font-bold'>直接修改</div><h3 className='mt-1 font-semibold'>編輯劇情記憶</h3><p className='mt-1 text-[10px] text-slate-500'>修改後會直接更新原記憶，不會產生重複記錄。</p></div><button disabled={saving} onClick={() => setEditing(null)} className='w-9 h-9 rounded-full bg-white border border-slate-200 grid place-items-center'><X size={15} /></button></div><textarea autoFocus value={draft} onChange={event => setDraft(event.target.value)} className='mt-5 w-full min-h-40 resize-none rounded-2xl border border-slate-200 bg-white p-4 text-sm leading-6 outline-none focus:border-violet-400' /><button disabled={saving || !draft.trim()} onClick={() => void saveEdit()} className='mt-4 w-full h-12 rounded-2xl bg-slate-900 text-white font-semibold disabled:opacity-40'>{saving ? <SpinnerGap size={18} className='mx-auto animate-spin' /> : '儲存變更'}</button></div></div>}
 
-        {deleting && <div className='fixed inset-0 z-[80] bg-slate-950/35 flex items-end justify-center' onClick={() => !saving && setDeleting(null)}><div className='story-safe-sheet w-full sm:max-w-sm rounded-t-[28px] bg-stone-100 px-5 pt-5 shadow-2xl' onClick={event => event.stopPropagation()}><div className='text-[9px] uppercase tracking-[.2em] text-rose-500 font-bold'>刪除確認</div><h3 className='mt-1 text-lg font-semibold'>刪除後無法復原</h3><p className='mt-2 text-[11px] leading-5 text-slate-500'>只會刪除目前劇情裡的這一條記憶，不影響其它劇本和日常聊天。</p><div className='mt-5 grid grid-cols-2 gap-3'><button disabled={saving} onClick={() => setDeleting(null)} className='h-11 rounded-2xl bg-white border border-slate-200 text-xs font-bold'>取消</button><button disabled={saving} onClick={() => void confirmDelete()} className='h-11 rounded-2xl bg-rose-600 text-white text-xs font-bold'>{saving ? '刪除中…' : '确认删除'}</button></div></div></div>}
+        {deleting && <div className='fixed inset-0 z-[80] bg-slate-950/35 flex items-end justify-center' onClick={() => !saving && setDeleting(null)}><div className='story-safe-sheet w-full sm:max-w-sm rounded-t-[28px] bg-stone-100 px-5 pt-5 shadow-2xl' onClick={event => event.stopPropagation()}><div className='text-[9px] uppercase tracking-[.2em] text-rose-500 font-bold'>刪除確認</div><h3 className='mt-1 text-lg font-semibold'>刪除後無法復原</h3><p className='mt-2 text-[11px] leading-5 text-slate-500'>只會刪除目前劇情裡的這一條記憶，不影響其它劇本和日常聊天。</p><div className='mt-5 grid grid-cols-2 gap-3'><button disabled={saving} onClick={() => setDeleting(null)} className='h-11 rounded-2xl bg-white border border-slate-200 text-xs font-bold'>取消</button><button disabled={saving} onClick={() => void confirmDelete()} className='h-11 rounded-2xl bg-rose-600 text-white text-xs font-bold'>{saving ? '刪除中…' : '確定刪除'}</button></div></div></div>}
     </div>;
 };
 

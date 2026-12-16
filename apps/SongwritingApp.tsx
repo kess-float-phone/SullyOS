@@ -202,7 +202,7 @@ const SongwritingApp: React.FC = () => {
         if (intent.entryId === 'create') { setTempCollaboratorId(intent.characterId || ''); setView('create'); return; }
         const target = songs.find(song => song.id === intent.resourceId);
         setActiveSong(target || null); setLineDrafts({}); setWorkMode('notebook'); setView(target ? 'write' : 'shelf');
-        if (intent.resourceId && !target) addToast('这份乐谱已不存在，请重新设置槽位', 'error');
+        if (intent.resourceId && !target) addToast('這份樂譜已不存在，請重新設定槽位', 'error');
     });
     const [partnerGroupId, setPartnerGroupId] = useState(GROUP_FILTER_ALL); // 创作伙伴页的分组筛选
     const [tempCoverStyle, setTempCoverStyle] = useState(COVER_STYLES[0]?.id || 'dawn-blush');
@@ -380,13 +380,13 @@ const SongwritingApp: React.FC = () => {
 
     /** Step 1 → step 2: validate basics, then jump to partner-pick view. */
     const handleGoPartner = () => {
-        if (!tempTitle.trim()) { addToast('请给歌曲起个名字', 'error'); return; }
+        if (!tempTitle.trim()) { addToast('請給歌曲起個名字', 'error'); return; }
         setView('partner');
     };
 
     const handleCreate = () => {
-        if (!tempTitle.trim()) { addToast('请给歌曲起个名字', 'error'); return; }
-        if (!tempCollaboratorId) { addToast('请选择一个角色作为创作伙伴', 'error'); return; }
+        if (!tempTitle.trim()) { addToast('請給歌曲起個名字', 'error'); return; }
+        if (!tempCollaboratorId) { addToast('請選擇一個角色作為創作夥伴', 'error'); return; }
 
         const newSong: SongSheet = {
             id: `song-${Date.now()}`,
@@ -441,7 +441,7 @@ const SongwritingApp: React.FC = () => {
         if (!confirmed) return;
         deleteSong(id);
         if (activeSong?.id === id) { setActiveSong(null); setView('shelf'); }
-        addToast('已删除', 'success');
+        addToast('已刪除', 'success');
     };
 
     // --- AI Interaction ---
@@ -835,7 +835,7 @@ const SongwritingApp: React.FC = () => {
 
         if (!activeSong || !collaborator || generatingSlotIndex !== null) return;
         if (!apiConfig.baseUrl || !apiConfig.apiKey) {
-            addToast('请先在设置里配置 AI 模型。', 'error');
+            addToast('請先到「設定」填寫 AI 模型。', 'error');
             return;
         }
         const existingLine = (lineDrafts[slot.index] ?? lineAtSlot(activeSong, slot.index)?.content ?? '').trim();
@@ -926,7 +926,7 @@ const SongwritingApp: React.FC = () => {
             await saveNotebookLine(slot, generated, collaborator.id);
             addToast(existing ? `第 ${slot.index + 1} 句已刷新` : `第 ${slot.index + 1} 句已生成`, 'success');
         } catch (error: any) {
-            addToast(`生成失败: ${error?.message || error}`, 'error');
+            addToast(`生成失敗: ${error?.message || error}`, 'error');
         } finally {
             setGeneratingSlotIndex(null);
         }
@@ -1026,7 +1026,7 @@ const SongwritingApp: React.FC = () => {
         });
 
         setShowPreviewModal(false);
-        addToast('歌曲已完成！乐谱已保存', 'success');
+        addToast('歌曲已完成！樂譜已儲存', 'success');
         setView('shelf');
     };
 
@@ -1185,12 +1185,12 @@ const SongwritingApp: React.FC = () => {
         // Provider-specific key check
         if (providerArg === 'ace-step') {
             if (!apiConfig.aceStepApiKey?.trim()) {
-                addToast('请先在「设置」里填 Replicate API Token', 'error');
+                addToast('請先在「設定」裡填 Replicate API Token', 'error');
                 return;
             }
         } else {
             if (!apiConfig.minimaxApiKey && !apiConfig.apiKey) {
-                addToast('请先在「设置」里填 MiniMax API Key', 'error');
+                addToast('請先在「設定」裡填 MiniMax API Key', 'error');
                 return;
             }
         }
@@ -1336,7 +1336,7 @@ const SongwritingApp: React.FC = () => {
                 console.error('[Music] generate failed', err);
                 const msg = err?.message || String(err);
                 setAudioError(msg);
-                addToast(`出歌失败: ${msg.slice(0, 60)}`, 'error');
+                addToast(`出歌失敗: ${msg.slice(0, 60)}`, 'error');
             }
         } finally {
             setIsGeneratingAudio(false);
@@ -1422,7 +1422,7 @@ const SongwritingApp: React.FC = () => {
     const handleAiWritePrompt = async () => {
         if (!activeSong) return;
         if (!apiConfig.baseUrl || !apiConfig.apiKey) {
-            addToast('请先在设置里配置 AI 模型。', 'error');
+            addToast('請先到「設定」填寫 AI 模型。', 'error');
             return;
         }
         setIsAiWritingPrompt(true);
@@ -1433,10 +1433,10 @@ const SongwritingApp: React.FC = () => {
             const lang: 'en' | 'zh' = provider === 'ace-step' ? 'en' : 'zh';
             const generated = await generatePromptViaLLM(promptGuidance.trim(), activeSong, apiConfig, collaborator, undefined, lang);
             setPromptDraft(generated);
-            addToast(promptGuidance.trim() ? 'AI 已结合角色生成' : `AI 凭${collaborator?.name || '角色'}的气质写了一段`, 'success');
+            addToast(promptGuidance.trim() ? 'AI 已結合角色生成' : `AI 憑${collaborator?.name || '角色'}的氣質寫了一段`, 'success');
         } catch (err: any) {
             console.error('[ACE-Step] LLM prompt failed', err);
-            addToast(`生成失败: ${err?.message?.slice(0, 80) || err}`, 'error');
+            addToast(`生成失敗: ${err?.message?.slice(0, 80) || err}`, 'error');
         } finally {
             setIsAiWritingPrompt(false);
         }
@@ -1544,7 +1544,7 @@ const SongwritingApp: React.FC = () => {
      *  (user previously removed) it re-adds. */
     const handleSendToMusicApp = async () => {
         if (!activeSong || !activeSong.audio) {
-            addToast('歌还没生成出来', 'info');
+            addToast('歌還沒生成出來', 'info');
             return;
         }
         // Prefer the user's artwork when this song already has one.
@@ -1556,11 +1556,11 @@ const SongwritingApp: React.FC = () => {
     const handleCoverUpload = async (file: File) => {
         if (!activeSong) return;
         if (!file.type.startsWith('image/')) {
-            addToast('请选择图片文件', 'error');
+            addToast('請選擇圖片檔案', 'error');
             return;
         }
         if (file.size > 12 * 1024 * 1024) {
-            addToast('图片请控制在 12MB 以内', 'error');
+            addToast('圖片請控制在 12MB 以內', 'error');
             return;
         }
         try {
@@ -1571,7 +1571,7 @@ const SongwritingApp: React.FC = () => {
             setCoverMode('upload');
             addToast('封面已放进歌词本', 'success');
         } catch {
-            addToast('封面保存失败', 'error');
+            addToast('封面儲存失敗', 'error');
         }
     };
 

@@ -98,11 +98,11 @@ export default function DateArtworkSettings({ char }: { char: CharacterProfile }
         const id = `skin_${crypto.randomUUID()}`;
         updateCharacter(char.id, previous => ({ dateSkinSets: [...(previous.dateSkinSets || []), { id, name, sprites: {} }], activeSkinSetId: id }));
         setSkinName(''); closeSkinPicker();
-        addToast('套装已创建并使用，可以开始添加立绘', 'success');
+        addToast('套裝已建立並使用，可以開始新增立繪', 'success');
     };
     const addEmotion = () => {
         const key = emotionName.trim().toLowerCase().replace(/\s+/g, '_');
-        if (!/^[a-z][a-z0-9_-]*$/.test(key) || key === 'chibi' || key === 'default') { addToast('请用英文字母命名情绪，可含数字、下划线或短横线', 'error'); return; }
+        if (!/^[a-z][a-z0-9_-]*$/.test(key) || key === 'chibi' || key === 'default') { addToast('請用英文字母命名情緒，可含數字、下劃線或短橫線', 'error'); return; }
         if (keys.includes(key)) { addToast('这个情绪已在列表中', 'error'); return; }
         updateCharacter(char.id, previous => ({ customDateSprites: [...(previous.customDateSprites || []), key] }));
         setEmotionName('');

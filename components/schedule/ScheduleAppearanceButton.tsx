@@ -144,7 +144,7 @@ const ScheduleAppearanceButton: React.FC<{ compact?: boolean }> = ({ compact = f
             return;
         }
         await updateTheme({ scheduleCardAppearance: { ...draft } });
-        addToast('日程卡片样式已同步', 'success');
+        addToast('日程卡片樣式已同步', 'success');
         setOpen(false);
     };
 
@@ -160,7 +160,7 @@ const ScheduleAppearanceButton: React.FC<{ compact?: boolean }> = ({ compact = f
             setCopied(true);
             window.setTimeout(() => setCopied(false), 1400);
         } catch {
-            addToast('复制失败，请手动选择文本', 'error');
+            addToast('複製失敗，請手動選擇文字', 'error');
         }
     };
 

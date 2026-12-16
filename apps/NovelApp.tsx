@@ -69,7 +69,7 @@ const NovelApp: React.FC = () => {
         if (!personaDraft.trim()) { addToast('档案内容不能为空', 'error'); return; }
         updateCharacter(libraryChar.id, { writerPersona: personaDraft.trim(), writerPersonaGeneratedAt: Date.now() });
         setIsEditingPersona(false);
-        addToast('创作档案已保存', 'success');
+        addToast('創作檔案已儲存', 'success');
         trackEvent('保存角色创作档案');
     };
 
@@ -87,7 +87,7 @@ const NovelApp: React.FC = () => {
         else {
             const target = novels.find(book => book.id === intent.resourceId);
             setActiveBook(target || null); setTargetCharId(null); setView(target ? 'write' : 'shelf');
-            if (intent.resourceId && !target) addToast('这份书稿已不存在，请重新设置槽位', 'error');
+            if (intent.resourceId && !target) addToast('這份書稿已不存在，請重新設定槽位', 'error');
         }
     });
 
@@ -126,7 +126,7 @@ const NovelApp: React.FC = () => {
     // --- CRUD ---
 
     const handleCreateBook = () => {
-        if (!tempTitle.trim()) { addToast('请输入标题', 'error'); return; }
+        if (!tempTitle.trim()) { addToast('請輸入標題', 'error'); return; }
         const newBook: NovelBook = {
             id: `novel-${Date.now()}`,
             title: tempTitle, subtitle: tempSubtitle, summary: tempSummary,
@@ -167,7 +167,7 @@ const NovelApp: React.FC = () => {
         await updateNovel(activeBook.id, updated);
         setActiveBook(updated);
         setView('write');
-        addToast('设定已更新，内容完好', 'success');
+        addToast('設定已更新，內容完好', 'success');
     };
 
     const resetTempState = () => {
@@ -184,7 +184,7 @@ const NovelApp: React.FC = () => {
         if (!confirmed) return;
         deleteNovel(id);
         if (activeBook?.id === id) setView('shelf');
-        addToast('已删除', 'success');
+        addToast('已刪除', 'success');
         trackEvent('删除一本书稿');
     };
 
@@ -196,7 +196,7 @@ const NovelApp: React.FC = () => {
                 const base64 = await processImage(file, { maxWidth: 800, quality: 0.8 });
                 setTempCoverImage(base64);
                 trackEvent('上传书稿封面图');
-            } catch (e) { addToast('图片处理失败', 'error'); }
+            } catch (e) { addToast('圖片處理失敗', 'error'); }
         }
     };
 

@@ -43,6 +43,6 @@ export default function FriendFeedCoverEditor({ownerId,value,onBack,onSaved,onBu
         <p className="ff-setting-status">圖片儲存在本機，居中裁切顯示。橫向圖片更適合作封面。</p>
         <button type="button" className="ff-setting-link" disabled={busy} onClick={()=>{setReset(true);setBlob(undefined);}}>恢復預設封面</button>
         {error&&<p role="alert" className="friend-feed-error">{error}</p>}
-        <div className="friend-feed-form-actions"><button type="button" disabled={busy} onClick={onBack}>取消</button><button type="button" disabled={busy} className="friend-feed-primary" onClick={save}>{busy?'正在儲存…':'保存封面'}</button></div>
+        <div className="friend-feed-form-actions"><button type="button" disabled={busy} onClick={onBack}>取消</button><button type="button" disabled={busy} className="friend-feed-primary" onClick={save}>{busy?'正在儲存…':'儲存封面'}</button></div>
     </div>;
 }

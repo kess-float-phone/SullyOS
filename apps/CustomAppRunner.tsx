@@ -117,7 +117,7 @@ const CustomAppRunner: React.FC = () => {
     // 非安全上下文里没有 clipboard，按失败处理
     (navigator.clipboard?.writeText(text) ?? Promise.reject()).then(
       () => addToast('日志已复制', 'success'),
-      () => addToast('复制失败，可以长按日志手动选取', 'error'),
+      () => addToast('複製失敗，可以長按日誌手動選取', 'error'),
     );
   };
 

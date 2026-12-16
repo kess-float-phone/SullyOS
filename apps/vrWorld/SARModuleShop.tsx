@@ -282,7 +282,7 @@ export const SARModuleShopOverlay: React.FC<{
     const commitInstall = () => {
         if (!installing || !installTarget || installPhase === 'loading') return;
         if (installing.configuration && !installConfiguration) {
-            addToast?.(`请先填写${installing.configuration.label}`, 'error');
+            addToast?.(`請先填寫${installing.configuration.label}`, 'error');
             return;
         }
         setInstallPhase('loading');
@@ -514,7 +514,7 @@ export const SARModuleShopOverlay: React.FC<{
                         ) : (
                             <>
                                 <div className="sar-module-install__head">
-                                    <div><small>MODULE INSTALLATION</small><h2>{installPhase === 'select' ? '選擇裝載物件' : '确认装载'}</h2></div>
+                                    <div><small>MODULE INSTALLATION</small><h2>{installPhase === 'select' ? '選擇裝載物件' : '確認裝載'}</h2></div>
                                     <button type="button" onClick={closeInstall} aria-label="取消裝載"><X size={17} /></button>
                                 </div>
                                 <div className="sar-module-install__summary">

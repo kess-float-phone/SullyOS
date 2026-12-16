@@ -130,7 +130,7 @@ export const WorkoutRoutineStudio: React.FC<WorkoutRoutineStudioProps> = ({
             );
             addToast(`已添加 ${addedRefs.length} 张动作参考图`, 'success');
         } catch (err: any) {
-            addToast(err?.message || '动作配图处理失败', 'error');
+            addToast(err?.message || '動作配圖處理失敗', 'error');
         }
     };
 
@@ -184,7 +184,7 @@ export const WorkoutRoutineStudio: React.FC<WorkoutRoutineStudioProps> = ({
             await onSaveRoutine(updated);
             addToast(`已为「${move.name}」添加配图（${nextThumbs.length}/${MAX_MOVE_THUMBS}）`, 'success');
         } catch (err: any) {
-            addToast(err?.message || '配图保存失败', 'error');
+            addToast(err?.message || '配圖儲存失敗', 'error');
         }
     };
 
@@ -241,7 +241,7 @@ export const WorkoutRoutineStudio: React.FC<WorkoutRoutineStudioProps> = ({
             .filter(m => m.name);
 
         if (!draftTitle.trim() || valid.length === 0) {
-            addToast('请填写动作单标题，并至少保留一组动作', 'error');
+            addToast('請填寫動作單標題，並至少保留一組動作', 'error');
             return;
         }
 
@@ -274,7 +274,7 @@ export const WorkoutRoutineStudio: React.FC<WorkoutRoutineStudioProps> = ({
 
     const handleAiTextToDraft = async () => {
         if (!rawText.trim()) {
-            addToast('请先粘贴动作清单或训练笔记', 'error');
+            addToast('請先貼上動作清單或訓練筆記', 'error');
             return;
         }
         setBusyStage('正在将文字整理进编排草稿…');
@@ -297,9 +297,9 @@ export const WorkoutRoutineStudio: React.FC<WorkoutRoutineStudioProps> = ({
             );
             setRawText('');
             setShowAiHelper(false);
-            addToast(`已生成 ${parsed.moves.length} 组动作草稿，可为任意动作配 0～4 张图后保存`, 'success');
+            addToast(`已生成 ${parsed.moves.length} 組動作草稿，可為任意動作配 0～4 張圖後儲存`, 'success');
         } catch (err: any) {
-            addToast(err?.message || 'AI 整理未成功，可直接手动填写', 'error');
+            addToast(err?.message || 'AI 整理未成功，可直接手動填寫', 'error');
         } finally {
             setBusyStage(null);
         }
@@ -330,9 +330,9 @@ export const WorkoutRoutineStudio: React.FC<WorkoutRoutineStudioProps> = ({
                 })),
             );
             setShowAiHelper(false);
-            addToast(`已填入 ${parsed.moves.length} 组动作草稿，可继续补充配图后保存`, 'success');
+            addToast(`已填入 ${parsed.moves.length} 組動作草稿，可繼續補充配圖後儲存`, 'success');
         } catch (err: any) {
-            addToast(err?.message || '视频拆解未成功，建议直接图文编排或粘贴简介文字', 'error');
+            addToast(err?.message || '影片拆解未成功，建議直接圖文編排或貼上簡介文字', 'error');
         } finally {
             setBusyStage(null);
         }

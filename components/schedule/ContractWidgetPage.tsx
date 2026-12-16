@@ -14,7 +14,7 @@ function CardAppearance({id,config}: {id:string; config:Readonly<Record<string,s
     const {requestConfirm,confirmDialog} = useConfirmDialog();
     async function patch(value:Record<string,string>) {
         try { await updateTheme(setWidgetConfigPatch(theme,id,{...config,...value})); }
-        catch { addToast('小卡设置未能保存，请重试','error'); }
+        catch { addToast('小卡設定未能儲存，請重試','error'); }
     }
     const picker = usePhotoPicker(image=>void patch({image}));
     const isClassic = config.style === 'classic';
@@ -68,7 +68,7 @@ export default function ContractWidgetPage({ events }: { events: Anniversary[] }
                     await updateTheme(setWidgetConfigPatch(theme,id,next));
                     setOpened(null);
                     trackDiaryEvent('选择纪念日小卡内容',{ mode:value ? 'pinned' : 'auto' });
-                } catch { addToast('小卡设置未能保存，请再试一次','error'); }
+                } catch { addToast('小卡設定未能儲存，請再試一次','error'); }
                 finally { setSaving(false); }
             }
             const boundEvent = current ? events.find(e => e.id === current) : undefined;

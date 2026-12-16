@@ -21,7 +21,7 @@ export default function BeautyCatalogConsent({pack,cover,onCover}:{pack:unknown;
         const source=await preview.current.capture();
         if(alive.current&&latestPack.current===startedPack)onCover(encodeBeautyCatalogCover(source,source.width,source.height));
       }catch(e){setError(e instanceof Error?e.message:'封面生成失败，请重试');}finally{setBusy(false);}
-    }}>{busy?'正在生成封面…':cover?'重新生成封面':'生成裝扮庫封面'}</button>
+    }}>{busy?'正在生成封面…':cover?'重新產生封面':'生成裝扮庫封面'}</button>
     <p>圖床限制導致生成失敗時，可擷取上方示例預覽，再上傳為封面。請只保留作品預覽，不要包含真實聊天或個人資訊；封面將隨作品一起審核。</p>
     <input ref={upload} type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={async event=>{
       const file=event.target.files?.[0];event.target.value='';if(!file||busy)return;

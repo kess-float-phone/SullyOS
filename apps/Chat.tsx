@@ -1354,7 +1354,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
             }).catch(() => {
                 if (current) {
                     setAllHistoryMessages([]);
-                    addToast('读取聊天记录失败，请重新打开原文范围。', 'error');
+                    addToast('讀取聊天記錄失敗，請重新開啟原文範圍。', 'error');
                 }
             });
         }
@@ -1586,7 +1586,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
         if (!customContent && type === 'text' && text === MCD_ACTIVATE_TRIGGER) {
             setInput(''); localStorage.removeItem(draftKey);
             if (!isMcdConfigured()) {
-                addToast('请先到设置 → 麦当劳 启用并填入 MCP Token', 'info');
+                addToast('請先到設定 → 麥當勞 啟用並填入 MCP Token', 'info');
                 return;
             }
             setMcdAppOpen(true);
@@ -1658,7 +1658,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
                     savedDate: localDateKey,
                     chatContext: imageChatContext || undefined,
                 });
-                addToast('图片已保存至相册', 'info');
+                addToast('圖片已儲存至相簿', 'info');
             } catch (err) {
                 console.warn('[Chat] 图片存相册失败，消息照常发送', err);
                 addToast('图片没能存进相册，消息照常发送', 'error');
@@ -1724,11 +1724,11 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
                                     url: sourceLink?.url || fetched.url, xsecSource: sourceLink?.xsecSource || fetched.xsecSource };
                             } else if (!result.success) {
                                 // 基础卡仍然可以发送，只提示详情读取失败，避免误以为整次分享失败。
-                                addToast(`小红书正文读取失败，已发送基础卡片。请尝试开启/关闭科学上网、切换 Wi‑Fi/流量，或检查 Lite 配置。${result.error ? `（${result.error}）` : ''}`, 'info');
+                                addToast(`小紅書正文讀取失敗，已傳送基礎卡片。請嘗試開啟/關閉科學上網、切換 Wi‑Fi/流量，或檢查 Lite 設定。${result.error ? `（${result.error}）` : ''}`, 'info');
                             }
                         } catch (e) {
                             console.warn('XHS link fetch via MCP failed (已用文案兜底):', e);
-                            addToast('小红书正文读取失败，已发送基础卡片。请尝试开启/关闭科学上网、切换 Wi‑Fi/流量，或检查 Lite 配置。', 'info');
+                            addToast('小紅書正文讀取失敗，已傳送基礎卡片。請嘗試開啟/關閉科學上網、切換 Wi‑Fi/流量，或檢查 Lite 設定。', 'info');
                         }
                     }
 
@@ -1749,7 +1749,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
                     }
                     xhsCardCreated = true;
                 } else {
-                    addToast(`小红书链接解析失败，原消息已保留。通常是网络或代理导致短链无法展开：请尝试开启/关闭科学上网、切换 Wi‑Fi/流量，并检查网络代理与小红书 Lite 配置。${shortLinkError ? `（${shortLinkError}）` : ''}`, 'error');
+                    addToast(`小紅書連結解析失敗，原訊息已保留。通常是網路或代理導致短連結無法展開：請嘗試開啟/關閉科學上網、切換 Wi‑Fi/流量，並檢查網路代理與小紅書 Lite 設定。${shortLinkError ? `（${shortLinkError}）` : ''}`, 'error');
                 }
             }
 
@@ -1774,7 +1774,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
                         webpage = await extractWebpageContent(sharedUrl);
                     } catch (e: any) {
                         console.warn('Webpage fetch failed:', e);
-                        addToast(`网页抓取失败：${e?.message || '可能被这个站点拦截了，换个链接或稍后再试。'}`, 'error');
+                        addToast(`網頁抓取失敗：${e?.message || '可能被這個站點攔截了，換個連結或稍後再試。'}`, 'error');
                     }
                 }
                 if (webpage) {
@@ -1861,7 +1861,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
             // 角色的共享素材，所以逐个打脏（同表情库）。
             markAmsgStateDirtyForAll({ characters, userProfile, groups, realtimeConfig });
             trackDiaryEvent('处理角色代记的生活记录', { result: action });
-            addToast(action === 'confirmed' ? '已确认记录' : '已否决，记录撤销', action === 'confirmed' ? 'success' : 'info');
+            addToast(action === 'confirmed' ? '已確認記錄' : '已否決，記錄撤銷', action === 'confirmed' ? 'success' : 'info');
         } catch (e) {
             console.error('[LifeRecord] resolve failed:', e);
         }
@@ -1979,7 +1979,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
             // 不 await 弹窗：等用户点掉期间不该一直挂着发送暂停。
             if (await claimLargeImageRoundNotice([...messages, { role: 'user', type: 'image', content: token }])) void requestConfirm(LARGE_IMAGE_ROUND_NOTICE);
         } catch (err: any) {
-            addToast(err.message || '图片处理失败', 'error');
+            addToast(err.message || '圖片處理失敗', 'error');
         } finally {
             // 是否真正发出由 handleSendText 标记；这里仅解除图片处理期间的暂停。
             finishImage(false);
@@ -2026,7 +2026,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
             case 'emotion': setModalType('schedule'); break; // 情绪已并入日程，打开同一 modal
             case 'schedule': setModalType('schedule'); break;
             case 'mcd-not-configured':
-                addToast('请先到设置 → 麦当劳 启用并填入 MCP Token', 'info');
+                addToast('請先到設定 → 麥當勞 啟用並填入 MCP Token', 'info');
                 break;
             case 'mcd-request':
                 setMcdAppOpen(true);
@@ -2036,7 +2036,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
                 handleSendText(MCD_DEACTIVATE_TRIGGER, 'text', { mcdDeactivate: true });
                 break;
             case 'luckin-not-configured':
-                addToast('请先到设置 → 瑞幸 启用并填入 MCP Token', 'info');
+                addToast('請先到設定 → 瑞幸 啟用並填入 MCP Token', 'info');
                 break;
             case 'luckin-request':
                 activateLuckin();
@@ -2048,7 +2048,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
                 if (!char) break;
                 const next = !((char as any).htmlModeEnabled);
                 updateCharacter(char.id, { htmlModeEnabled: next } as any);
-                addToast(next ? 'HTML 模式已开启' : 'HTML 模式已关闭', next ? 'success' : 'info');
+                addToast(next ? 'HTML 模式已開啟' : 'HTML 模式已關閉', next ? 'success' : 'info');
                 break;
             }
             case 'html-mode-settings': {
@@ -2084,7 +2084,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
     const luckinConfiguredFlag = useMemo(() => isLuckinConfigured(), [showPanel, luckinActivated]);
 
     const activateLuckin = useCallback(() => {
-        if (!isLuckinConfigured()) { addToast('请先到设置 → 瑞幸 启用并填入 MCP Token', 'info'); return; }
+        if (!isLuckinConfigured()) { addToast('請先到設定 → 瑞幸 啟用並填入 MCP Token', 'info'); return; }
         setShowPanel('none');
         setShowLuckinLoc(true); // 先选定位 (GPS 常抓到机房位置, 让用户选城市)
     }, [addToast]);
@@ -2095,7 +2095,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
         setLuckinMode(true);
         setShowLuckinLoc(false);
         trackEvent('开启瑞一杯聊天点单');
-        addToast(`瑞一杯已开启 ☕ 定位: ${cityName || '已设置'}`, 'info');
+        addToast(`瑞一杯已開啟 ☕ 定位: ${cityName || '已设置'}`, 'info');
         // 首次启动: 自动弹一次使用说明 (之后收在 banner 的 ? 里)
         try {
             if (localStorage.getItem('aetheros.luckin.helpSeen') !== '1') {
@@ -2339,7 +2339,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
         if (pendingTheater.current) {
             if (pendingTheater.current.scheduleId === scheduleData.id && pendingTheater.current.index === index) {
                 setTheaterSlotIdx(index);
-            } else addToast('上一个时段的小剧场还在生成', 'info');
+            } else addToast('上一個時段的小劇場還在生成', 'info');
             return;
         }
         setTheaterError('');
@@ -2461,10 +2461,10 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
         updateCharacter(char.id, patch);
         if (!nextEnabled) {
             setScheduleData(null);
-            addToast('日程与情绪已关闭', 'info');
+            addToast('日程與情緒已關閉', 'info');
             return;
         }
-        addToast('日程与情绪已开启', 'success');
+        addToast('日程與情緒已開啟', 'success');
         // 打开后立刻尝试生成（若今日未生成且已选风格）
         const updatedChar = { ...char, ...patch };
         if (updatedChar.scheduleStyle) {
@@ -2488,7 +2488,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
 
     const handleAddCategory = async () => {
         if (!newCategoryName.trim()) {
-             addToast('请输入分类名称', 'error');
+             addToast('請輸入分類名稱', 'error');
              return;
         }
         const newCat = { id: `cat-${Date.now()}`, name: newCategoryName.trim() };
@@ -2497,7 +2497,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
         setActiveCategory(newCat.id);
         setModalType('none');
         setNewCategoryName('');
-        addToast('分类创建成功', 'success');
+        addToast('分類建立成功', 'success');
     };
 
     const handleRenameCategory = async () => {
@@ -2510,7 +2510,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
             markEmojiLibraryChanged();
             setModalType('none'); setSelectedCategory(null); setNewCategoryName('');
             addToast('分类已重命名', 'success');
-        } catch { addToast('分类重命名失败', 'error'); }
+        } catch { addToast('分類重新命名失敗', 'error'); }
     };
     const handleDownloadCategory = () => {
         if (!selectedCategory) return;
@@ -2527,7 +2527,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
         setActiveCategory('default');
         setModalType('none');
         setSelectedCategory(null);
-        addToast('分类及包含表情已删除', 'success');
+        addToast('分類及包含表情已刪除', 'success');
     };
 
     const handleSaveCategoryVisibility = async (categoryId: string, allowedCharacterIds: string[] | undefined) => {
@@ -2537,12 +2537,12 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
         await loadEmojiData();
         markEmojiLibraryChanged();
         setSelectedCategory(null);
-        addToast(allowedCharacterIds ? `已设置 ${allowedCharacterIds.length} 个角色可见` : '已设为所有角色可见', 'success');
+        addToast(allowedCharacterIds ? `已設定 ${allowedCharacterIds.length} 個角色可見` : '已設為所有角色可見', 'success');
     };
 
     const handleSavePrompt = () => {
         if (!editingPrompt || !editingPrompt.name.trim() || !editingPrompt.content.trim()) {
-            addToast('请填写完整', 'error');
+            addToast('請填寫完整', 'error');
             return;
         }
         setArchivePrompts(prev => {
@@ -2563,7 +2563,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
 
     const handleDeletePrompt = async (id: string) => {
         if (id.startsWith('preset_')) {
-            addToast('默认预设不可删除', 'error');
+            addToast('預設預設不可刪除', 'error');
             return;
         }
         const target = archivePrompts.find(p => p.id === id);
@@ -2579,7 +2579,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
             return next;
         });
         if (selectedPromptId === id) setSelectedPromptId('preset_rational');
-        addToast('预设已删除', 'success');
+        addToast('預設已刪除', 'success');
     };
 
     const createNewPrompt = () => {
@@ -2644,7 +2644,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
         setInputPreferences(settingsInputPreferences);
         saveChatInputPreferences(settingsInputPreferences);
         setModalType('none');
-        addToast('设置已保存', 'success');
+        addToast('設定已儲存', 'success');
     };
 
     const handleToggleContextSuite = () => {
@@ -2661,7 +2661,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
                 deepEngagement: enabled,
             },
         });
-        addToast(enabled ? '已开启智能语境' : '已关闭智能语境，回复恢复旧流程', 'success');
+        addToast(enabled ? '已開啟智慧語境' : '已關閉智慧語境，回覆恢復舊流程', 'success');
     };
 
     const restoreAdaptiveContext = () => {
@@ -2835,9 +2835,9 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
                 waterlineAlreadyAhead,
             });
             setModalType('memory-vectorize-result');
-            addToast('✅ 记忆处理完成，原文范围已同步', 'success');
+            addToast('✅ 記憶處理完成，原文範圍已同步', 'success');
         } catch (e: any) {
-            addToast(`❌ 向量化失败：${e.message}`, 'error');
+            addToast(`❌ 向量化失敗：${e.message}`, 'error');
             if (charIdAtStart === activeCharIdRef.current) setModalType('chat-settings');
         } finally {
             setIsVectorizing(false);
@@ -2884,7 +2884,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
             contextUserStartMessageId: messageId,
         });
         setModalType('none');
-        addToast('已设置 AI 原文读取断点', 'success');
+        addToast('已設定 AI 原文讀取斷點', 'success');
     };
 
     // 跳转到旧消息：先定位到目标周围的小窗口，再在用户滑到窗口边缘时按批次
@@ -2957,16 +2957,16 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
                     next.delete(favoriteId);
                     return next;
                 });
-                addToast(msg.type === 'image' ? '已取消收藏图片' : '已取消收藏聊天消息', 'info');
+                addToast(msg.type === 'image' ? '已取消收藏圖片' : '已取消收藏聊天訊息', 'info');
                 return;
             }
             await saveMessageContentFavorite(msg, char?.name || '未知角色');
             setContentFavoriteIds(previous => new Set(previous).add(favoriteId));
-            addToast(msg.type === 'image' ? '已收藏图片（仅保存引用）' : '已收藏聊天消息', 'success');
+            addToast(msg.type === 'image' ? '已收藏圖片（僅儲存引用）' : '已收藏聊天消息', 'success');
             trackEvent(msg.type === 'image' ? '收藏聊天图片' : '收藏聊天消息');
         } catch (error) {
             console.warn('[Chat] favorite content failed', error);
-            addToast('收藏失败，请稍后重试', 'error');
+            addToast('收藏失敗，請稍後再試', 'error');
         }
     };
 
@@ -3014,7 +3014,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
 
     const handleFullArchive = async () => {
         if (!apiConfig.apiKey || !char) {
-            addToast('请先配置 API Key', 'error');
+            addToast('請先設定 API Key', 'error');
             return;
         }
         const allMessages = await DB.getMessagesByCharId(char.id, true);
@@ -3030,7 +3030,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
 
         const datesToProcess = Object.keys(msgsByDate).sort();
         if (datesToProcess.length === 0) {
-            addToast('聊天记录为空，无法归档', 'info');
+            addToast('聊天記錄為空，無法歸檔', 'info');
             return;
         }
 
@@ -3089,7 +3089,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
             const total = datesToProcess.length;
 
             if (processedCount === 0) {
-                addToast(`归档失败：${total} 天均未生成摘要（请检查 API/模型）`, 'error');
+                addToast(`歸檔失敗：${total} 天均未生成摘要（請檢查 API/模型）`, 'error');
                 setModalType('none');
             } else {
                 const finalMemories = [...(char.memories || []), ...newMemories];
@@ -3130,9 +3130,9 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
                     ? `（已隐藏 ${hiddenCount} 条旧消息，保留最近 ${reservedCount} 条可见）`
                     : '';
                 if (processedCount < total) {
-                    addToast(`归档完成：${processedCount}/${total} 天成功（部分失败，下次再点会补上）`, 'info');
+                    addToast(`归档完成：${processedCount}/${total} 天成功（部分失敗，下次再點會補上）`, 'info');
                 } else {
-                    addToast(`归档完成：成功归档 ${processedCount} 天${hideStr}`, 'success');
+                    addToast(`歸檔完成：成功歸檔 ${processedCount} 天${hideStr}`, 'success');
                 }
                 setModalType('none');
             }
@@ -3225,10 +3225,10 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
         const emojisToDelete = Array.isArray(selectedEmoji) ? selectedEmoji : [selectedEmoji];
         try {
             await Promise.all(emojisToDelete.map(emoji => DB.deleteEmoji(emoji.name)));
-            addToast(Array.isArray(selectedEmoji) ? `已删除 ${selectedEmoji.length} 个表情包` : '表情包已删除', 'success');
+            addToast(Array.isArray(selectedEmoji) ? `已刪除 ${selectedEmoji.length} 個表情包` : '表情包已刪除', 'success');
         } catch (err) {
             console.error('Failed to delete emojis:', err);
-            addToast('删除表情包失败', 'error');
+            addToast('刪除表情包失敗', 'error');
         } finally {
             await loadEmojiData();
             // 放 finally：Promise.all 部分失败时也已经删掉了几个，云端那份照样过期了。
@@ -3253,7 +3253,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
             setNewEmojiName('');
         } catch (err: any) {
             console.error('Failed to rename emoji:', err);
-            addToast(err?.message || '修改名称失败', 'error');
+            addToast(err?.message || '修改名稱失敗', 'error');
         }
     };
 
@@ -3387,7 +3387,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
     const handleFavoriteSelected = async () => {
         if (!char || savingConversationFavorite.current) return;
         const selected = messages.filter(message => message.charId === char.id && selectedMsgIds.has(message.id));
-        if (!selected.length) { addToast('请勾选消息正文后再收藏', 'info'); return; }
+        if (!selected.length) { addToast('請勾選訊息正文後再收藏', 'info'); return; }
         savingConversationFavorite.current = true;
         try {
             await saveConversationContentFavorite(selected, char.id, char.name, userProfile.name);
@@ -3396,7 +3396,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
             setSelectedMsgIds(new Set());
             setSelectedThinkingMsgIds(new Set());
         } catch (error) {
-            addToast(error instanceof Error ? error.message : '收藏失败，请重试', 'error');
+            addToast(error instanceof Error ? error.message : '收藏失敗，請再試一次', 'error');
         } finally {
             savingConversationFavorite.current = false;
         }
@@ -3480,7 +3480,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
         try {
             const blob = await CollaborationStore.getAsset(assetId);
             if (!blob) {
-                addToast('原始文件已不存在，无法打开', 'error');
+                addToast('原始檔案已不存在，無法開啟', 'error');
                 return;
             }
             const result = await shareOrDownloadBlob({
@@ -3490,9 +3490,9 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
                 preferDownloadOnWeb: true,
             });
             if (result === 'cancelled') return;
-            addToast(result === 'shared' ? '已打开系统保存/分享' : '文件已开始下载', 'success');
+            addToast(result === 'shared' ? '已開啟系統儲存/分享' : '檔案已開始下載', 'success');
         } catch (error: any) {
-            addToast(error?.message || '文件打开失败', 'error');
+            addToast(error?.message || '檔案開啟失敗', 'error');
         }
     }, [addToast, char?.name]);
 
@@ -4083,7 +4083,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
                     const newBuffs = currentBuffs.filter(b => b.id !== buffId);
                     const newInjection = '';
                     updateCharacter(char.id, { activeBuffs: newBuffs, buffInjection: newInjection });
-                    addToast('已删除该情绪状态', 'info');
+                    addToast('已刪除該情緒狀態', 'info');
                 }}
                 headerStyle={osTheme.chatHeaderStyle}
                 avatarShape={osTheme.chatAvatarShape}

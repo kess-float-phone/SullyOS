@@ -339,7 +339,7 @@ const SocialApp: React.FC = () => {
             // 按库算，不按列表算：列表可能还没读完，少算了就会在下次刷新时不经确认删掉
             count = selectSparkPostsToPrune(await DB.getSocialPosts(), next, Date.now(), socialProfile.name).length;
         } catch {
-            addToast('读取帖子失败，设置没有改', 'error');
+            addToast('讀取帖子失敗，設定沒有改', 'error');
             return;
         }
         if (count > 0) {
@@ -357,11 +357,11 @@ const SocialApp: React.FC = () => {
             if (!count) return;
             const removed = await pruneSparkPosts(socialProfile.name, next);
             if (removed > 0) {
-                addToast(`已删除 ${removed} 条帖子`, 'success');
+                addToast(`已刪除 ${removed} 条帖子`, 'success');
                 trackEvent('按保留设置删除 Spark 帖子', { 条数: sparkPruneCountBucket(removed) });
             }
         } catch {
-            addToast('清理帖子失败', 'error');
+            addToast('清理帖子失敗', 'error');
         }
     };
 
@@ -389,7 +389,7 @@ const SocialApp: React.FC = () => {
                 await DB.saveAsset('spark_user_bg', ref);
                 addToast('背景图已更新', 'success');
             } catch (err) {
-                addToast('图片处理失败', 'error');
+                addToast('圖片處理失敗', 'error');
             }
         }
     };
@@ -415,7 +415,7 @@ const SocialApp: React.FC = () => {
         // Save Profile to DB Assets（avatar 是 blobref 令牌，二进制在 IndexedDB）
         await DB.saveAsset('spark_social_profile', JSON.stringify(socialProfile));
         setIsEditingId(false);
-        addToast('主页资料已保存 (仅在 Spark 生效)', 'success');
+        addToast('主頁資料已儲存 (僅在 Spark 生效)', 'success');
     };
 
     const prependPostsToFeed = (newPosts: SocialPost[]) => {
@@ -454,7 +454,7 @@ const SocialApp: React.FC = () => {
 
     const handleRefresh = async () => {
 
-        if (!apiConfig.apiKey) { addToast('请配置 API Key', 'error'); return; }
+        if (!apiConfig.apiKey) { addToast('請設定 API Key', 'error'); return; }
         if (refreshRequestRef.current) return;
         const controller = new AbortController();
         refreshRequestRef.current = controller;
@@ -463,7 +463,7 @@ const SocialApp: React.FC = () => {
             const newPosts = await refreshSparkFeed({
                 apiConfig, characters, userProfile, identity: { socialProfile, characterHandles }, source: 'app', signal: controller.signal,
             });
-            if (newPosts) addToast('首页已刷新: 冲浪模式开启', 'success');
+            if (newPosts) addToast('首頁已重新整理: 衝浪模式開啟', 'success');
         } catch (e: any) {
             addToast('刷新失败: ' + e.message, 'error');
         } finally {
@@ -563,7 +563,7 @@ ${post.content || '(楼主没写正文)'}
                 }));
             }
         } catch (e: any) {
-            if (e?.name !== 'AbortError') addToast(`评论加载失败: ${e?.message || e}`, 'error');
+            if (e?.name !== 'AbortError') addToast(`評論載入失敗: ${e?.message || e}`, 'error');
         } finally {
             if (commentRequestRef.current?.controller === controller) {
                 commentRequestRef.current = null;
@@ -658,7 +658,7 @@ ${buildSparkCommentHistory(post)}
                 }
             }
         } catch (e: any) {
-            if (e?.name !== 'AbortError') addToast(`回复生成失败: ${e?.message || e}`, 'error');
+            if (e?.name !== 'AbortError') addToast(`回覆生成失敗: ${e?.message || e}`, 'error');
         } finally {
             if (replyRequestRef.current?.controller === controller) {
                 replyRequestRef.current = null;
@@ -674,7 +674,7 @@ ${buildSparkCommentHistory(post)}
             setShowShareModal(false);
             addToast('分享成功', 'success');
             trackEvent('分享帖子到聊天');
-        } catch (e) { addToast('分享失败', 'error'); }
+        } catch (e) { addToast('分享失敗', 'error'); }
     };
 
     const handleCreatePost = () => {
@@ -701,7 +701,7 @@ ${buildSparkCommentHistory(post)}
         setNewPostContent(''); setNewPostTitle(''); 
         setIsCreateOpen(false); // Close Modal
         setActiveTab('home'); 
-        addToast('发布成功', 'success');
+        addToast('釋出成功', 'success');
     };
 
     const handleDeletePost = async (postId: string) => {
@@ -713,7 +713,7 @@ ${buildSparkCommentHistory(post)}
         });
         if (!ok) return;
         removePostFromFeed(postId);
-        addToast('帖子已删除', 'success');
+        addToast('帖子已刪除', 'success');
         trackEvent('删除一条帖子');
     };
     const handleLike = (e: any, post: SocialPost) => {

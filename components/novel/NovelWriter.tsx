@@ -74,7 +74,7 @@ const PersonaPanel: React.FC<PersonaPanelProps> = ({
         if (!draft.trim()) { addToast('档案内容不能为空', 'error'); return; }
         updateCharacter(char.id, { writerPersona: draft.trim(), writerPersonaGeneratedAt: Date.now() });
         setIsEditing(false);
-        addToast('创作档案已保存', 'success');
+        addToast('創作檔案已儲存', 'success');
     };
 
     if (isEditing) {
@@ -116,7 +116,7 @@ const PersonaPanel: React.FC<PersonaPanelProps> = ({
                         await generateWriterPersonaDeep(char, userProfile, apiConfig, updateCharacter, true); 
                         addToast('风格已更新', 'success'); 
                     } catch (e) { 
-                        addToast(e instanceof Error ? e.message : '分析失败，请重试', 'error');
+                        addToast(e instanceof Error ? e.message : '分析失敗，請再試一次', 'error');
                     } finally { 
                         setIsTyping(false); 
                     } 
@@ -301,7 +301,7 @@ const NovelWriter: React.FC<NovelWriterProps> = ({
     };
 
     const handleSend = async () => {
-        if (!targetCharId) { addToast('请先选择一个角色', 'error'); return; }
+        if (!targetCharId) { addToast('請先選擇一個角色', 'error'); return; }
         const selectedChar = characters.find(c => c.id === targetCharId);
         if (!selectedChar) return;
 
@@ -454,7 +454,7 @@ ${chapterText.substring(0, 200000)}
         }
         setShowSummaryModal(false);
         setSummaryContent('');
-        addToast('章节已归档，记忆已同步', 'success');
+        addToast('章節已歸檔，記憶已同步', 'success');
     };
 
     // --- 历史章节多选 → 转发到聊天 ---
@@ -472,7 +472,7 @@ ${chapterText.substring(0, 200000)}
     };
 
     const openForwardModal = () => {
-        if (selectedChapterIds.size === 0) { addToast('请先选择要转发的章节', 'error'); return; }
+        if (selectedChapterIds.size === 0) { addToast('請先選擇要轉貼的章節', 'error'); return; }
         // 默认勾上共创者——他们是最需要"记得这本书"的人
         setForwardTargets(new Set(activeBook.collaboratorIds.filter(id => characters.some(c => c.id === id))));
         setForwardGroupId(GROUP_FILTER_ALL);
@@ -512,7 +512,7 @@ ${chapterText.substring(0, 200000)}
             setShowForwardModal(false);
             setSelectedChapterIds(new Set());
         } catch (e: any) {
-            addToast(`转发失败: ${e.message}`, 'error');
+            addToast(`轉貼失敗: ${e.message}`, 'error');
         } finally {
             setIsForwarding(false);
         }

@@ -357,7 +357,7 @@ const McpServersCard: React.FC<{
     };
 
     const discover = async (server: McpServerConfig) => {
-        if (!server.url.trim()) { addToast('请先填写服务器 URL', 'error'); return; }
+        if (!server.url.trim()) { addToast('請先填寫伺服器 URL', 'error'); return; }
         setTestingId(server.id);
         setTestStatus(prev => ({ ...prev, [server.id]: '' }));
         try {
@@ -434,7 +434,7 @@ const McpServersCard: React.FC<{
                         </button>
                         <Switch aria-label={`启用 ${server.name || 'MCP 服务器'}`} checked={server.enabled} onChange={next => {
                                 if (next && !(server.tools?.length)) {
-                                    addToast('先点「测试连接」拿到工具清单再启用', 'error');
+                                    addToast('先點「測試連線」拿到工具清單再啟用', 'error');
                                     trackEvent('启用未测通的 MCP 服务器被拦下');
                                     return;
                                 }
@@ -817,7 +817,7 @@ const Settings: React.FC = () => {
     if (!ok) return;
     trackEvent('使用外观急救', { 操作: '重置交换日记美化' });
     await updateTheme({ journalAppearance: undefined });
-    addToast('已从系统设置还原交换日记原版样式', 'success');
+    addToast('已從系統設定還原交換日記原版樣式', 'success');
   };
 
   // Cloud backup local config state (WebDAV)
@@ -1096,7 +1096,7 @@ const Settings: React.FC = () => {
               );
           } else {
               addToast(
-                  result.cronNotice || '已恢复主动消息 2.0。',
+                  result.cronNotice || '已恢復主动消息 2.0。',
                   result.cronNotice ? 'info' : 'success',
               );
           }
@@ -1297,7 +1297,7 @@ const Settings: React.FC = () => {
       // 改的正好是当前生效那条 → 生效配置跟着走，否则界面写着新 Key、请求还在用旧的
       if (wasActive) commitApiConfig(configFromPreset({ ...preset, name, config: nextConfig }));
       setEditingPresetId(null);
-      addToast(wasActive ? `「${name}」已更新，当前配置同步生效` : `「${name}」已更新`, 'success');
+      addToast(wasActive ? `「${name}」已更新，新設定已生效` : `「${name}」已更新`, 'success');
   };
 
   const copyEditedPreset = () => {
@@ -1326,7 +1326,7 @@ const Settings: React.FC = () => {
 
   const handleSavePreset = () => {
       if (!newPresetName.trim()) {
-          addToast('请输入预设名称', 'error');
+          addToast('請輸入預設名稱', 'error');
           return;
       }
       addApiPreset(newPresetName, {
@@ -1341,7 +1341,7 @@ const Settings: React.FC = () => {
       setNewPresetName('');
       setNewPresetGroup('');
       setShowPresetModal(false);
-      addToast('预设已保存', 'success');
+      addToast('預設已儲存', 'success');
   };
 
   /**
@@ -1614,13 +1614,13 @@ const Settings: React.FC = () => {
     setLocalTtsProvider(provider);
     updateApiConfig(buildOtherApiConfig({ ttsProvider: provider }));
     const providerLabel = provider === 'fishaudio' ? '鱼声 Fish' : provider === 'elevenlabs' ? 'ElevenLabs' : 'MiniMax';
-    addToast(`语音生成已切到 ${providerLabel}`, 'success');
+    addToast(`語音生成已切到 ${providerLabel}`, 'success');
   };
 
   const selectSttProvider = (provider: SttProvider) => {
     if (!isSttProviderConfigured(provider, draftSttLookupConfig)) {
       const opt = STT_PROVIDER_OPTIONS.find(o => o.id === provider);
-      addToast(opt?.keyHint || '请先在上方填写对应平台的 API Key', 'error');
+      addToast(opt?.keyHint || '請先在上方填寫對應平臺的 API Key', 'error');
       return;
     }
     setLocalSttProvider(provider);
@@ -1690,7 +1690,7 @@ const Settings: React.FC = () => {
           const lines = [
               scan.removedCategories.length > 0 ? `• 删除 ${scan.removedCategories.length} 个失效专属分类：${scan.removedCategories.map(c => `「${c.name}」`).join('、')}` : '',
               scan.removedEmojiCount > 0 ? `• 删除 ${scan.removedEmojiCount} 个随分类失效/无主的表情` : '',
-              scan.fixedCategories.length > 0 ? `• 修复 ${scan.fixedCategories.length} 个分类里指向已删角色的绑定：${scan.fixedCategories.map(c => `「${c.name}」`).join('、')}` : '',
+              scan.fixedCategories.length > 0 ? `• 修复 ${scan.fixedCategories.length} 個分類里指向已删角色的绑定：${scan.fixedCategories.map(c => `「${c.name}」`).join('、')}` : '',
           ].filter(Boolean).join('\n');
           const ok = await requestConfirm({
               title: '清理无主表情分类？',
@@ -1705,10 +1705,10 @@ const Settings: React.FC = () => {
           });
           if (!ok) return;
           const report = await DB.cleanupEmojiResidue(validIds);
-          addToast(`清理完成：删除 ${report.removedCategories.length} 个分类、${report.removedEmojiCount} 个表情${report.fixedCategories.length > 0 ? `，修复 ${report.fixedCategories.length} 处绑定` : ''}`, 'success');
+          addToast(`清理完成：刪除 ${report.removedCategories.length} 個分類、${report.removedEmojiCount} 個表情${report.fixedCategories.length > 0 ? `，修复 ${report.fixedCategories.length} 处绑定` : ''}`, 'success');
       } catch (err) {
           console.error('[Settings] 表情包残留清理失败', err);
-          addToast('清理失败，请重试', 'error');
+          addToast('清理失敗，請再試一次', 'error');
       } finally {
           setIsCleaningResidue(false);
       }
@@ -1875,7 +1875,7 @@ const Settings: React.FC = () => {
           });
           const details = errorDetails(err);
           showError('导入失败', details);
-          addToast('导入失败，错误信息已展开', 'error');
+          addToast('匯入失敗，錯誤資訊已展開', 'error');
       }
   };
 
@@ -1901,11 +1901,11 @@ const Settings: React.FC = () => {
           const blob = await createAvatarModelBackup(setAvatarModelBackupProgress);
           const fileName = `Sully_Models_${new Date().toISOString().slice(0, 10)}_${Date.now()}.zip`;
           await deliverStandaloneBackup(blob, fileName, 'Sully 模型备份');
-          addToast(`模型备份已生成（${formatBackupBytes(blob.size)}）`, 'success');
+          addToast(`模型備份已生成（${formatBackupBytes(blob.size)}）`, 'success');
       } catch (error: any) {
           const details = errorDetails(error);
           showError('模型备份导出失败', details);
-          addToast(error?.message || '模型备份导出失败', 'error');
+          addToast(error?.message || '模型備份匯出失敗', 'error');
       } finally {
           setAvatarModelBackupBusy(false);
           setAvatarModelBackupProgress(null);
@@ -1939,14 +1939,14 @@ const Settings: React.FC = () => {
           await refreshAvatarModelInventory();
           addToast(
               skipped > 0
-                  ? `已恢复 ${restored} 个模型，跳过 ${skipped} 个未找到的角色`
+                  ? `已恢復 ${restored} 個模型，跳過 ${skipped} 個未找到的角色`
                   : `已顺序恢复 ${restored} 个模型（${formatBackupBytes(restoredBytes)}）`,
               skipped > 0 ? 'info' : 'success',
           );
       } catch (error: any) {
           const details = errorDetails(error);
           showError('模型备份导入失败', details);
-          addToast(restored > 0 ? `已恢复 ${restored} 个模型后中断` : '模型备份导入失败', 'error');
+          addToast(restored > 0 ? `已恢復 ${restored} 個模型後中斷` : '模型備份匯入失敗', 'error');
       } finally {
           for (const [id, models] of restoredModels) updateCharacter(id, models);
           setAvatarModelBackupBusy(false);
@@ -1991,7 +1991,7 @@ const Settings: React.FC = () => {
           webdavUrl: cbUrl, username: cbUsername, password: cbPassword,
           remotePath: cbPath,
       });
-      addToast('云端备份配置已保存', 'success');
+      addToast('雲端備份設定已儲存', 'success');
       setShowCloudModal(false);
   };
 
@@ -2011,7 +2011,7 @@ const Settings: React.FC = () => {
       // 上云那份的 proxyWorkerUrl 是现算的（读 getProxyWorkerUrl），所以要在生效之后再传。
       syncAmsgToolConfig(realtimeConfig);
       if (applied === DEFAULT_PROXY_WORKER) trackEvent('恢复默认代理 Worker', { via: 'save-empty' });
-      addToast(applied === DEFAULT_PROXY_WORKER ? '已恢复为默认 Worker' : 'Worker 地址已保存', 'success');
+      addToast(applied === DEFAULT_PROXY_WORKER ? '已恢復為預設 Worker' : 'Worker 地址已儲存', 'success');
   };
 
   const handleResetProxyWorker = () => {
@@ -2019,7 +2019,7 @@ const Settings: React.FC = () => {
       setProxyWorkerInput(getProxyWorkerUrl());
       syncAmsgToolConfig(realtimeConfig);
       trackEvent('恢复默认代理 Worker', { via: 'reset-button' });
-      addToast('已恢复为默认 Worker', 'info');
+      addToast('已恢復為預設 Worker', 'info');
   };
 
   const handleCheckFirecrawl = async () => {
@@ -2052,7 +2052,7 @@ const Settings: React.FC = () => {
       setFirecrawlKeyInput('');
       setFirecrawlUsage(null);
       setFirecrawlCheckResult(null);
-      addToast('已停用 Firecrawl，网页读取将继续使用原有兜底', 'info');
+      addToast('已停用 Firecrawl，網頁讀取將繼續使用原有兜底', 'info');
   };
 
   const handleCloudBackup = async (mode: 'text_only' | 'full') => {
@@ -2181,7 +2181,7 @@ const Settings: React.FC = () => {
       addToast(
           enabled ? '已改用应用内 Cloudflare 中转，下次备份立即生效'
               : Capacitor.isNativePlatform() ? '已改为直连 GitHub 附件域名'
-              : '已关闭中转。网页里 GitHub 备份将无法运行，重新勾选即可恢复',
+              : '已關閉中轉。網頁裡 GitHub 備份將無法執行，重新勾選即可恢復',
           'info',
       );
   };
@@ -2191,7 +2191,7 @@ const Settings: React.FC = () => {
       updateCloudBackupConfig({ enabled: false });
       setShowCloudModal(false);
       setShowGithubModal(false);
-      addToast('云端备份已关闭', 'info');
+      addToast('雲端備份已關閉', 'info');
   };
 
   // One-click provider switch — if the target provider was already configured
@@ -2249,10 +2249,10 @@ const Settings: React.FC = () => {
   // 保存实时感知配置
   const handleSaveUserLocation = () => {
       try { saveUserLocationConfig(rtUserLocation); return true; }
-      catch (error: any) { addToast(error?.message || '定位配置未保存', 'error'); return false; }
+      catch (error: any) { addToast(error?.message || '定位設定未儲存', 'error'); return false; }
   };
   const handleSaveRealtimeConfig = () => {
-      if (rtUserHolidays.enabled && !rtUserHolidays.countryCode) { addToast('请选择生活所在的国家／地区，或关闭节假日感知', 'error'); return; }
+      if (rtUserHolidays.enabled && !rtUserHolidays.countryCode) { addToast('請選擇生活所在的國家／地區，或關閉節假日感知', 'error'); return; }
       if (!handleSaveUserLocation()) return;
       const updates = {
           weatherEnabled: rtWeatherEnabled,
@@ -2293,7 +2293,7 @@ const Settings: React.FC = () => {
       const nextRealtimeConfig = { ...realtimeConfig, ...updates };
       // 云端凭据 + 按配置裁剪过的提示词一起刷，否则角色到点会照着旧提示词调已关掉的工具。
       syncAmsgToolConfigAndPrompts(nextRealtimeConfig, { characters, userProfile, groups });
-      addToast('实时感知配置已保存', 'success');
+      addToast('實時感知設定已儲存', 'success');
       setShowRealtimeModal(false);
       if (entry === 'location') floating?.close();
   };
@@ -2477,7 +2477,7 @@ const Settings: React.FC = () => {
                       trackEvent('取消正在打包的本地备份');
                       exportController.abort();
                       setExportController(null);
-                      addToast('正在停止导出…', 'info');
+                      addToast('正在停止匯出…', 'info');
                   } : undefined}
               /> : <div className="relative bg-white px-6 pt-10 pb-6 rounded-3xl shadow-2xl flex flex-col items-center gap-4 w-64">
                   <div className="w-12 h-12 border-4 border-slate-200 border-t-primary rounded-full animate-spin"></div>
@@ -3201,7 +3201,7 @@ const Settings: React.FC = () => {
                             setLocalSttProvider(provider);
                             commitOtherApisNow({ companionStt: config, sttProvider: provider });
                             doubaoSpeech.reset();
-                            addToast(config.apiKey ? '已保存，电话和同行均使用豆包识别' : '已移除豆包语音 Key', 'success');
+                            addToast(config.apiKey ? '已儲存，電話和同行均使用豆包識別' : '已移除豆包语音 Key', 'success');
                         }}/>
                     </div>
                     <div className="space-y-2">
@@ -4205,7 +4205,7 @@ const Settings: React.FC = () => {
                               {rtXhsGuideOpen && (
                                   <div className="mt-1 bg-white/70 rounded-lg p-2 space-y-1.5">
                                       <pre className="text-[10px] text-slate-600 whitespace-pre-wrap font-sans leading-relaxed">{XHS_COOKIE_GUIDE}</pre>
-                                      <button type="button" onClick={async () => { try { await navigator.clipboard.writeText(XHS_COOKIE_GUIDE); trackEvent('复制 cookie 教程文本', { result: 'copied' }); addToast('教程已复制，可粘贴去问别的 AI', 'success'); } catch { trackEvent('复制 cookie 教程文本', { result: 'clipboard-failed' }); addToast('复制失败，请长按手动选择', 'error'); } }} className="w-full py-1.5 bg-slate-100 text-slate-600 text-[11px] font-bold rounded-lg active:scale-95 transition-transform">複製教程</button>
+                                      <button type="button" onClick={async () => { try { await navigator.clipboard.writeText(XHS_COOKIE_GUIDE); trackEvent('复制 cookie 教程文本', { result: 'copied' }); addToast('教學已複製，可貼上去問別的 AI', 'success'); } catch { trackEvent('复制 cookie 教程文本', { result: 'clipboard-failed' }); addToast('複製失敗，請長按手動選擇', 'error'); } }} className="w-full py-1.5 bg-slate-100 text-slate-600 text-[11px] font-bold rounded-lg active:scale-95 transition-transform">複製教程</button>
                                   </div>
                               )}
                           </div>
@@ -4391,7 +4391,7 @@ const Settings: React.FC = () => {
                       onClick={async () => {
                           const text = `请阅读这份教程，然后一步一步教我把 MCP 工具服务器接入 SullyOS·糯米机。先问清楚我想接什么工具、准备部署在哪（云端/本地电脑/本地+内网穿透），再给对应路线的步骤：\n${MCP_USER_GUIDE_URL}`;
                           try { await navigator.clipboard.writeText(text); trackEvent('复制 MCP 部署指引给 AI', { result: 'copied' }); addToast('已复制，去粘贴给你的 AI 吧', 'success'); }
-                          catch { trackEvent('复制 MCP 部署指引给 AI', { result: 'clipboard-failed' }); addToast('复制失败，请手动复制教程链接', 'error'); }
+                          catch { trackEvent('复制 MCP 部署指引给 AI', { result: 'clipboard-failed' }); addToast('複製失敗，請手動複製教程連結', 'error'); }
                       }}
                       className="w-full py-2.5 bg-slate-100 text-slate-600 text-xs font-bold rounded-xl active:scale-95 transition-transform"
                   >🤖 複製連結給你的 AI，讓它帶你部署</button>

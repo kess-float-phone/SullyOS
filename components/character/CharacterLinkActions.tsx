@@ -45,7 +45,7 @@ export default function CharacterLinkActions({ onCreate }: { onCreate: () => voi
                 trackEvent('跨用户来源角色删除失败');
                 await requestConfirm({ title: '复制成功，来源未删除', message: '来源角色删除未完成，源角色已保留。请勿重复复制；可稍后在来源用户中删除角色。', confirmText: '知道了', variant: 'warning' });
             }
-            addToast('角色已载入', 'success');
+            addToast('角色已載入', 'success');
             window.location.reload();
         } catch (e) {
             trackEvent('跨用户角色载入失败');

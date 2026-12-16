@@ -502,7 +502,7 @@ const CheckPhone: React.FC = () => {
         updateCharacter(targetChar.id, {
             phoneState: { ...targetChar.phoneState, records: targetChar.phoneState?.records || [], sendToChat: next },
         });
-        addToast(next ? '已开启 · 查手机内容会同步到私聊' : '已关闭 · 查手机内容仅本地可见', 'info');
+        addToast(next ? '已開啟 · 查手機內容會同步到私聊' : '已關閉 · 查手機內容只在本機顯示', 'info');
     };
 
     // 打开 Messages：把已读时间戳推到现在 → 清掉未读红点
@@ -559,7 +559,7 @@ const CheckPhone: React.FC = () => {
             setSelectedEvidenceRecord(null);
         }
 
-        addToast('记录已删除', 'success');
+        addToast('記錄已刪除', 'success');
     };
 
     const confirmDeleteRecord = (record: PhoneEvidence) => askConfirm({
@@ -592,7 +592,7 @@ const CheckPhone: React.FC = () => {
     const handleBindRecordToRelationship = async (record: PhoneEvidence) => {
         if (!targetChar) return;
         const pureName = (record.title || '').replace(/[（(].*?[）)]/g, '').trim() || record.title || '';
-        if (!pureName || isUserName(pureName)) { addToast('无法绑定该记录', 'error'); return; }
+        if (!pureName || isUserName(pureName)) { addToast('無法綁定該記錄', 'error'); return; }
         const roster = characters.filter(c => c.id !== targetChar.id).map(c => ({ id: c.id, name: c.name }));
         const linkedId = matchRealChar(pureName, roster);
         const linkedChar = linkedId ? characters.find(c => c.id === linkedId) : undefined;
@@ -625,9 +625,9 @@ const CheckPhone: React.FC = () => {
                     : [...recs, { id: `rec-${now}-${Math.random()}`, type: 'chat', title: targetChar.name, detail: flipped, timestamp: now, contactId: cid }];
                 return { phoneState: { ...cur.phoneState, contacts: cs, records: nextRecs } };
             });
-            addToast(`已绑定到联系人 · 已与 ${linkedChar.name} 双向同步`, 'success');
+            addToast(`已綁定到聯絡人 · 已与 ${linkedChar.name} 雙向同步`, 'success');
         } else {
-            addToast('已绑定到联系人（虚构联系人）', 'success');
+            addToast('已綁定到聯絡人（虛構聯絡人）', 'success');
         }
         trackEvent('把归档记录绑定到人际关系');
     };
@@ -697,7 +697,7 @@ const CheckPhone: React.FC = () => {
     const handleGenerate = async (type: string, customPrompt?: string, layout?: LayoutId) => {
 
         if (!targetChar || !effectiveApiConfig.apiKey) {
-            addToast('配置错误', 'error');
+            addToast('設定錯誤', 'error');
             return;
         }
         setIsLoading(true);
@@ -933,7 +933,7 @@ ${realCharRule}
 
         } catch (e: any) {
             console.error(e);
-            addToast(e?.message || '生成或保存失败，请重试', 'error');
+            addToast(e?.message || '生成或儲存失敗，請再試一次', 'error');
         } finally {
             setIsLoading(false);
         }
@@ -986,7 +986,7 @@ ${realCharRule}
     // 生成：偷看机主在某个 AI 服务里的使用记录
     const handleGenerateAiAgent = async (service: AiServiceKind) => {
 
-        if (!targetChar || !effectiveApiConfig.apiKey) { addToast('配置错误', 'error'); return; }
+        if (!targetChar || !effectiveApiConfig.apiKey) { addToast('設定錯誤', 'error'); return; }
         setIsLoading(true);
         trackEvent('偷看 AI 助手使用记录', { service });
         try {
@@ -1085,7 +1085,7 @@ ${AI_VENDOR_LORE}
                 }
             }
 
-            if (!newSessions.length) { addToast('没抓到内容，再试一次', 'error'); return; }
+            if (!newSessions.length) { addToast('沒抓到內容，再試一次', 'error'); return; }
 
             // 漏风：跟随查手机全局 sendToChat —— 开则往私聊塞一张卡片。
             // 措辞同样是「你自己手机上的 AI 记录」，第二人称，不暗示用户在偷看。
@@ -1116,7 +1116,7 @@ ${AI_VENDOR_LORE}
             addToast(`偷看到 ${newSessions.length} 段 AI 对话`, 'success');
         } catch (e) {
             console.error(e);
-            addToast('生成失败，请重试', 'error');
+            addToast('生成失敗，請再試一次', 'error');
         } finally {
             setIsLoading(false);
         }
@@ -1235,7 +1235,7 @@ ${olderText}
 
             let reply = (await callLLM(prompt, 0.85, true, 'TA的AI助手回复')).trim();
             reply = reply.replace(/^(我|对方|Me|Them|AI|助手)\s*[:：]\s*/i, '').trim();
-            if (!reply) { addToast('对方没说话，再试一次', 'error'); return; }
+            if (!reply) { addToast('對方沒說話，再試一次', 'error'); return; }
             const full = `${transcript}\n${replyPrefix}: ${reply}`;
             const now = Date.now();
             patchAiSession(session.id, (s) => ({ ...s, transcript: full, updatedAt: now }));
@@ -1277,7 +1277,7 @@ ${olderText}
             }
             let out = (await callLLM(prompt, 0.85, true, 'TA的AI会话续写')).trim().replace(/```/g, '').trim();
             if (!/^(我|对方|Me|Them)\s*[:：]/m.test(out)) out = `${lastIsMe ? '对方' : '我'}: ${out}`;
-            if (!out.trim()) { addToast('没续出内容，再试一次', 'error'); return; }
+            if (!out.trim()) { addToast('沒續出內容，再試一次', 'error'); return; }
             const transcript = `${session.transcript}\n${out}`;
             const now = Date.now();
             patchAiSession(session.id, (s) => ({ ...s, transcript, updatedAt: now }));
@@ -1285,7 +1285,7 @@ ${olderText}
             await maybeSummarizeSession(session.id, transcript);
         } catch (e) {
             console.error(e);
-            addToast('续写失败', 'error');
+            addToast('續寫失敗', 'error');
         } finally {
             setAiSending(false);
         }
@@ -1327,7 +1327,7 @@ ${olderText}
         turns[aiTurnEdit.idx] = { ...turns[aiTurnEdit.idx], text: aiTurnEdit.text };
         patchAiSession(s.id, (x) => ({ ...x, transcript: serializeTurns(turns), updatedAt: Date.now() }));
         setAiTurnEdit(null);
-        addToast('已保存', 'success');
+        addToast('已儲存', 'success');
     };
     const handleDeleteAiTurn = (idx: number) => {
         const s = selectedAiSession;
@@ -1387,13 +1387,13 @@ ${olderText}
             }));
         }
         setAiEdit(null);
-        addToast('已保存', 'success');
+        addToast('已儲存', 'success');
     };
 
     // 用指定的卡开一局：生成一段以这张卡为对手的酒馆剧情（卡片本身不新增、不顶掉）
     const handlePlayCard = async (card: TavernCard) => {
 
-        if (!targetChar || !effectiveApiConfig.apiKey) { addToast('配置错误', 'error'); return; }
+        if (!targetChar || !effectiveApiConfig.apiKey) { addToast('設定錯誤', 'error'); return; }
         setIsLoading(true);
         trackEvent('用角色卡开一局');
         try {
@@ -1406,7 +1406,7 @@ ${olderText}
             const fullPrompt = `\n\n### [Recent Chat Context]\n${recentMsgs}\n\n### [Task]\n${task}\n只输出 JSON，不要解释。`;
             const content = await callLLM(fullPrompt, 0.85, true, '酒馆角色卡开场');
             const obj: any = extractJson(content) || {};
-            if (!obj.transcript) { addToast('没生成出来，再试一次', 'error'); return; }
+            if (!obj.transcript) { addToast('沒生成出來，再試一次', 'error'); return; }
             const now = Date.now();
             const sess: AiSession = normalizePhoneAiSession({
                 id: `ai-${now}-${Math.random().toString(36).slice(2, 6)}`, service: 'tavern',
@@ -1426,7 +1426,7 @@ ${olderText}
             setSelectedAiSessionId(sess.id);
             setActiveAppId('ai_session');
         } catch (e) {
-            console.error(e); addToast('生成失败', 'error');
+            console.error(e); addToast('生成失敗', 'error');
         } finally { setIsLoading(false); }
     };
 
@@ -1490,7 +1490,7 @@ ${olderText}
     const handleSaveNote = (contact: PhoneContact) => {
         mutateContacts(cs => cs.map(c => c.id === contact.id ? { ...c, note: noteDraft } : c));
         setEditingNote(false);
-        addToast('备注已保存', 'success');
+        addToast('備註已儲存', 'success');
     };
 
     // 真人联系人列表显示 identity 作为「备注名」。人工保存后锁定，避免下次扫描被模型覆盖。
@@ -1502,7 +1502,7 @@ ${olderText}
             identityManual: true,
         } : c));
         setEditingIdentity(false);
-        addToast(identity ? '备注名已保存' : '已恢复显示真名', 'success');
+        addToast(identity ? '備註名已儲存' : '已恢复显示真名', 'success');
     };
 
     // 彻底移除联系人：连同 TA 的聊天记录 + 私聊里的 phone_card 一起清；
@@ -1578,9 +1578,9 @@ ${olderText}
             const d = characters.find(c => c.id === target.charId);
             if (!d) { addToast('角色不存在', 'error'); return; }
             if (d.id === targetChar.id) { addToast('不能把联系人绑定成 TA 自己', 'error'); return; }
-            // 防重复：通讯录里已有「另一条」联系人对应这个角色
+            // 防重复：通訊錄裡已有「另一条」联系人对应这个角色
             const dupe = (targetChar.phoneState?.contacts || []).find(c => c.id !== contact.id && (c.linkedCharId === d.id || normName(c.name) === normName(d.name)));
-            if (dupe) { addToast(`通讯录里已有「${dupe.name}」对应该角色，先处理掉再绑`, 'error'); return; }
+            if (dupe) { addToast(`通訊錄裡已有「${dupe.name}」對應該角色，先處理掉再綁`, 'error'); return; }
         }
 
         setShowRebindModal(false);
@@ -1675,10 +1675,10 @@ ${olderText}
         let linkedCharId: string | undefined;
         if (ncKind === 'real') {
             const rc = characters.find(c => c.id === ncLinkedId);
-            if (!rc) { addToast('请选择要绑定的真实角色', 'error'); return; }
+            if (!rc) { addToast('請選擇要綁定的真實角色', 'error'); return; }
             name = rc.name; linkedCharId = rc.id;
         } else if (!name) {
-            addToast('请填写联系人名字', 'error'); return;
+            addToast('請填寫聯絡人名字', 'error'); return;
         }
         mutateContacts(cs => upsertContact(cs, { name, kind: ncKind, linkedCharId, affinity: 0, status: 'friend' }));
         setShowContactModal(false);
@@ -1764,7 +1764,7 @@ ${olderText}
 
     // P1：真角色双向对话（A 发 B 回，双 LLM，镜像到 B）
     const handleRealConversation = async (contact: PhoneContact) => {
-        if (!targetChar || !effectiveApiConfig.apiKey) { addToast('请先配置 API', 'error'); return; }
+        if (!targetChar || !effectiveApiConfig.apiKey) { addToast('請先設定 API', 'error'); return; }
         const b = characters.find(c => c.id === contact.linkedCharId);
         if (!b) { addToast('该联系人未绑定真实角色', 'error'); return; }
         setIsLoading(true);
@@ -1800,7 +1800,7 @@ ${olderText}
             addToast(`${targetChar.name} 和 ${b.name} 聊了一会儿`, 'success');
         } catch (e) {
             console.error(e);
-            addToast('真实对话生成失败', 'error');
+            addToast('真實對話生成失敗', 'error');
         } finally {
             setIsLoading(false);
         }
@@ -1808,7 +1808,7 @@ ${olderText}
 
     // 与虚构 NPC 的对话（机主脑补，单 LLM，纯虚构、不镜像）
     const handleNpcConversation = async (contact: PhoneContact) => {
-        if (!targetChar || !effectiveApiConfig.apiKey) { addToast('请先配置 API', 'error'); return; }
+        if (!targetChar || !effectiveApiConfig.apiKey) { addToast('請先設定 API', 'error'); return; }
         setIsLoading(true);
         trackEvent('生成一段与联系人的对话', { contactKind: 'npc' });
         try {
@@ -1843,10 +1843,10 @@ ${olderText}
                     : cur.phoneState?.contacts;
                 return { phoneState: { ...cur.phoneState, records: next, ...(contactsNext ? { contacts: contactsNext } : {}) } };
             });
-            addToast(pushToChat ? '偷看到一段对话 · 已同步私聊' : '偷看到一段对话', 'success');
+            addToast(pushToChat ? '偷看到一段對話 · 已同步私聊' : '偷看到一段對話', 'success');
         } catch (e) {
             console.error(e);
-            addToast('对话生成失败', 'error');
+            addToast('對話生成失敗', 'error');
         } finally {
             setIsLoading(false);
         }
@@ -1957,14 +1957,14 @@ ${olderText}
         const newDetail = serializeTurns(keep);
         const newArchived = Math.max(0, (c.archivedThru ?? 0) - deletedInArchived);
         await saveEditedConversation(c, newDetail, newArchived);
-        addToast(`已删除 ${sel.size} 条`, 'success');
+        addToast(`已刪除 ${sel.size} 条`, 'success');
         exitMsgSelect();
     };
 
     // ----- 人格模拟：后台生成（生成期间用户可离开本 App 去别处逛） -----
     const runSim = async (m: 'daily' | 'event', t: string, presence: 'default' | 'light' | 'none' = 'default', tone: 'mix' | 'depressive' | 'darkhumor' | 'cute' = 'mix') => {
         if (!targetChar) return;
-        if (!effectiveApiConfig.apiKey) { addToast('请先配置 API', 'error'); return; }
+        if (!effectiveApiConfig.apiKey) { addToast('請先設定 API', 'error'); return; }
         const cid = targetChar.id, cname = targetChar.name;
         personaSimStore.set({ status: 'loading', mode: m, theme: t, charId: cid, charName: cname });
         // 只报模式（日常/事件）这个固定枚举；主题 t 是用户自己写的文本，不上报
@@ -1990,7 +1990,7 @@ ${olderText}
         } catch (e) {
             console.error(e);
             personaSimStore.set({ status: 'error', mode: m, theme: t, charId: cid, charName: cname });
-            addToast('演出生成失败，请重试', 'error');
+            addToast('演出生成失敗，請再試一次', 'error');
         }
     };
 
@@ -2010,7 +2010,7 @@ ${olderText}
                         simLogs: (cur.phoneState?.simLogs || []).filter(item => item.id !== log.id),
                     },
                 }));
-                addToast('已删除生活记录', 'success');
+                addToast('已刪除生活記錄', 'success');
             },
         });
     };
@@ -2061,10 +2061,10 @@ ${olderText}
             const app = record.type === 'chat' ? '聊天软件' : appLabel(record.type);
             const { inserted } = await DB.syncPhoneEvidenceToChat(targetChar.id, record.id, app);
             setEvidenceMenu(current => current?.record === record ? null : current);
-            addToast(inserted ? '已把这条查手机记录同步到私聊' : '私聊中已有这条记录，无需重复同步', inserted ? 'success' : 'info');
+            addToast(inserted ? '已把這條查手機記錄同步到私聊' : '私聊中已有這條記錄，無需重複同步', inserted ? 'success' : 'info');
             if (inserted) trackEvent('事后同步查手机记录到私聊', { kind: record.type });
         } catch (error: any) {
-            addToast(error?.message || '同步失败，请重试', 'error');
+            addToast(error?.message || '同步失敗，請再試一次', 'error');
         } finally {
             evidenceSyncLock.current = false;
             setEvidenceSyncBusy(false);
@@ -3917,7 +3917,7 @@ ${olderText}
 
             {/* Create App Modal */}
             <Modal isOpen={showCreateModal} title={editingAppId ? '編輯自訂 App' : '安裝自訂 App'} onClose={() => setShowCreateModal(false)}
-                footer={<button onClick={handleCreateCustomApp} disabled={!newAppName.trim() || !newAppPrompt.trim()} className="w-full py-3 bg-violet-500 text-white font-bold rounded-2xl disabled:opacity-40">{editingAppId ? '保存修改' : '安裝到桌面'}</button>}>
+                footer={<button onClick={handleCreateCustomApp} disabled={!newAppName.trim() || !newAppPrompt.trim()} className="w-full py-3 bg-violet-500 text-white font-bold rounded-2xl disabled:opacity-40">{editingAppId ? '儲存變更' : '安裝到桌面'}</button>}>
                 <div className="space-y-4">
                     <div className="flex gap-4">
                         <div className="w-16 h-16 rounded-2xl flex items-center justify-center text-3xl shadow-md border border-white/10 shrink-0"
@@ -4066,7 +4066,7 @@ ${olderText}
                                 onConfirm: () => {
                                     mutateContacts(cs => cs.map(c => c.id === contactId ? { ...c, topicBox: (c.topicBox || []).filter(t => t.id !== topicId) } : c));
                                     setTopicEdit(null);
-                                    addToast('已删除该条记忆', 'success');
+                                    addToast('已刪除該條記憶', 'success');
                                 },
                             });
                         }} className="px-4 py-3 bg-rose-500 text-white font-bold rounded-2xl">刪除</button>
@@ -4074,7 +4074,7 @@ ${olderText}
                             const { contactId, topicId, text } = topicEdit;
                             mutateContacts(cs => cs.map(c => c.id === contactId ? { ...c, topicBox: (c.topicBox || []).map(t => t.id === topicId ? { ...t, text: text.trim() } : t) } : c));
                             setTopicEdit(null);
-                            addToast('已保存', 'success');
+                            addToast('已儲存', 'success');
                         }} className="flex-1 py-3 bg-pink-500 text-white font-bold rounded-2xl">儲存</button>
                     </div>
                 ) : undefined}>

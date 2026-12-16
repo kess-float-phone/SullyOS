@@ -180,7 +180,7 @@ const PersonaSim: React.FC<Props> = ({ targetChar, onExit, openLifeLog, sim, onS
     // ----- kick off background generation (runs in CheckPhone) -----
     const requestStart = (m: 'daily' | 'event', t: string) => {
         const trimmed = t.trim();
-        if (!trimmed) { addToast('请选择或输入体验内容', 'error'); return; }
+        if (!trimmed) { addToast('請選擇或輸入體驗內容', 'error'); return; }
         setMode(m); setTheme(trimmed);
         onStart(m, trimmed, presence, tone);
     };
@@ -345,7 +345,7 @@ const PersonaSim: React.FC<Props> = ({ targetChar, onExit, openLifeLog, sim, onS
             addToast('已作为回忆发送给 TA', 'success');
         } catch (e) {
             console.error(e);
-            addToast('发送失败，请重试', 'error');
+            addToast('傳送失敗，請再試一次', 'error');
         }
     };
 
@@ -1052,7 +1052,7 @@ export const LifeLog: React.FC<{
             } as any);
             setSent(s => ({ ...s, [log.id]: true }));
             addToast('已作为回忆发送给 TA', 'success');
-        } catch (e) { console.error(e); addToast('发送失败，请重试', 'error'); }
+        } catch (e) { console.error(e); addToast('傳送失敗，請再試一次', 'error'); }
     };
     return (
         <Shell>

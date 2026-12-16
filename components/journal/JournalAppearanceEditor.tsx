@@ -211,7 +211,7 @@ const JournalAppearanceButton: React.FC<JournalAppearanceButtonProps> = ({
         }
         await updateTheme({ journalAppearance: { ...draft } });
         onCancelPreview();
-        addToast('交换日记样式已保存', 'success');
+        addToast('交換日記樣式已儲存', 'success');
         setOpen(false);
     };
 
@@ -243,7 +243,7 @@ const JournalAppearanceButton: React.FC<JournalAppearanceButtonProps> = ({
             setCopied(true);
             window.setTimeout(() => setCopied(false), 1400);
         } else {
-            addToast('复制失败，请手动选择提示词', 'error');
+            addToast('複製失敗，請手動選擇提示詞', 'error');
         }
     };
 
@@ -280,9 +280,9 @@ const JournalAppearanceButton: React.FC<JournalAppearanceButtonProps> = ({
                 return;
             }
             setDraft({ preset: 'original', customCss: css });
-            addToast('CSS 已导入并转为独立样式', 'success');
+            addToast('CSS 已匯入並轉為獨立樣式', 'success');
         } catch {
-            addToast('CSS 文件读取失败', 'error');
+            addToast('CSS 檔案讀取失敗', 'error');
         } finally {
             event.target.value = '';
         }
@@ -291,7 +291,7 @@ const JournalAppearanceButton: React.FC<JournalAppearanceButtonProps> = ({
     const exportCss = async () => {
         const css = resolveJournalAppearanceCss(draft);
         if (!css.trim()) {
-            addToast('当前是原版样式，没有可导出的 CSS', 'info');
+            addToast('目前是原版樣式，沒有可匯出的 CSS', 'info');
             return;
         }
         const date = new Date();
@@ -306,9 +306,9 @@ const JournalAppearanceButton: React.FC<JournalAppearanceButtonProps> = ({
                 shareTitle: 'SullyOS·糯米机 交换日记样式',
             });
             if (result === 'cancelled') return;
-            addToast(result === 'shared' ? '已打开 CSS 分享面板' : '完整 CSS 已导出', 'success');
+            addToast(result === 'shared' ? '已開啟 CSS 分享面板' : '完整 CSS 已匯出', 'success');
         } catch (error: any) {
-            if (error?.name !== 'AbortError') addToast('CSS 导出失败，请重试', 'error');
+            if (error?.name !== 'AbortError') addToast('CSS 匯出失敗，請再試一次', 'error');
         }
     };
 

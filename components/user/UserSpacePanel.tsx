@@ -13,7 +13,7 @@ export default function UserSpacePanel() {
     const [deleting, setDeleting] = useState<UserSpace | null>(null);
     const run = async (action: () => Promise<void>) => {
         setBusy(true);
-        try { await action(); } catch (e) { addToast(e instanceof Error ? e.message : '操作失败', 'error'); }
+        try { await action(); } catch (e) { addToast(e instanceof Error ? e.message : '操作失敗', 'error'); }
         finally { setBusy(false); }
     };
     return <section className="bg-white rounded-2xl p-5 border border-slate-100 space-y-3">
@@ -39,7 +39,7 @@ export default function UserSpacePanel() {
         <p className="text-[11px] text-slate-400">新空間沒有角色，可在神經連結中建立、匯入或繼承。切換前請先結束正在進行的對話。</p>
         {deleting && <UserSpaceDeleteDialog key={deleting.id} space={deleting} onClose={() => { setDeleting(null); setSpaces(listUserSpaces()); }} onDeleted={result => {
             setDeleting(null); setSpaces(listUserSpaces());
-            addToast(result.cloudPending ? '用户已删除，云端正在继续清理' : '用户及其存档已删除', 'success');
+            addToast(result.cloudPending ? '使用者已刪除，雲端正在繼續清理' : '使用者及其存檔已刪除', 'success');
             if (result.assetsRetained) addToast('部分闲置素材暂时保留，未影响用户数据清理', 'info');
         }} />}
     </section>;

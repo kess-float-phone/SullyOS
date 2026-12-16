@@ -325,7 +325,7 @@ export default function StickerLibrary({
                                                 )
                                             }
                                         >
-                                            {selected.size === results.length ? '取消全選' : '全选当前结果'}
+                                            {selected.size === results.length ? '取消全選' : '全選目前結果'}
                                         </button>
                                     )}
                                     {!results.length && (

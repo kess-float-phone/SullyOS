@@ -487,7 +487,7 @@ const BankDollhouse: React.FC<Props> = ({
             }
             if (droppedOnTrash && editMode) {
                 await handleDeleteSticker(draggingStickerInfo.roomId, draggingStickerInfo.stickerId);
-                addToast('家具已删除', 'success');
+                addToast('傢俱已刪除', 'success');
             } else {
                 // Persist final position to DB on pointer up
                 const pos = localStickerPos[draggingStickerInfo.stickerId];
@@ -609,15 +609,15 @@ const BankDollhouse: React.FC<Props> = ({
             ]);
             textureFullRef.current = full;
             setTextureUrl(preview);
-            addToast('图片已载入', 'success');
+            addToast('圖片已載入', 'success');
         } catch {
-            addToast('图片读取失败', 'error');
+            addToast('圖片讀取失敗', 'error');
         }
     };
 
     const handleSaveCustomTexture = async () => {
         if (!textureUrl.trim()) {
-            addToast('请填写图床 URL 或上传本地图片', 'error');
+            addToast('請填寫圖床 URL 或上傳本機圖片', 'error');
             return;
         }
         // Use full-res image if available (local upload), otherwise use the URL as-is
@@ -646,7 +646,7 @@ const BankDollhouse: React.FC<Props> = ({
     const handleAddCustomAsset = async () => {
         const finalAssetUrl = assetUrl.trim() || assetUploadedData;
         if (!assetName.trim() || !finalAssetUrl) {
-            addToast('请填写家具名称并提供图片（URL 或本地上传）', 'error');
+            addToast('請填寫傢俱名稱並提供圖片（URL 或本地上傳）', 'error');
             return;
         }
         const next = [...customAssets, { id: `custom-${Date.now()}`, name: assetName.trim(), url: finalAssetUrl }];
@@ -655,7 +655,7 @@ const BankDollhouse: React.FC<Props> = ({
         setAssetUrl('');
         setAssetUploadedData('');
         setShowAssetModal(false);
-        addToast('自定义家具已保存', 'success');
+        addToast('自訂傢俱已儲存', 'success');
     };
 
     const handleDeleteCustomAsset = async (id: string) => {
@@ -668,7 +668,7 @@ const BankDollhouse: React.FC<Props> = ({
         });
         if (!confirmed) return;
         await persistCustomAssets(customAssets.filter(a => a.id !== id));
-        addToast('已删除自定义家具', 'success');
+        addToast('已刪除自訂傢俱', 'success');
     };
 
     const handleUploadCustomAsset = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -678,9 +678,9 @@ const BankDollhouse: React.FC<Props> = ({
         try {
             const base64 = await processImage(file, { maxWidth: 400, quality: 0.85 });
             setAssetUploadedData(base64);
-            addToast('本地图片已载入（不会自动改写 URL 输入框）', 'success');
+            addToast('本機圖片已載入（不會自動改寫 URL 輸入框）', 'success');
         } catch {
-            addToast('图片读取失败', 'error');
+            addToast('圖片讀取失敗', 'error');
         }
     };
 

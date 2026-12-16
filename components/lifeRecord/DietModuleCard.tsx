@@ -110,7 +110,7 @@ export const DietModuleCard: React.FC<DietModuleCardProps> = ({
         try {
             setPhoto(await compressMealPhoto(file));
         } catch (err: any) {
-            addToast(err?.message || '图片处理失败', 'error');
+            addToast(err?.message || '圖片處理失敗', 'error');
         }
     };
 
@@ -186,7 +186,7 @@ export const DietModuleCard: React.FC<DietModuleCardProps> = ({
             resetForm();
             addToast('已记下这一餐', 'success');
         } catch (err: any) {
-            addToast(err?.message || '餐食保存失败，可重试', 'error');
+            addToast(err?.message || '餐食儲存失敗，可重試', 'error');
         } finally {
             setIsSaving(false);
         }
@@ -194,7 +194,7 @@ export const DietModuleCard: React.FC<DietModuleCardProps> = ({
 
     const handleAiSave = async () => {
         if (!mealText.trim() && !photo) {
-            addToast('请先写一句餐食或附图，也可直接点「拍餐食 AI 直记」', 'error');
+            addToast('請先寫一句餐食或附圖，也可直接點「拍餐食 AI 直記」', 'error');
             return;
         }
         setAiBusy(true);
@@ -216,7 +216,7 @@ export const DietModuleCard: React.FC<DietModuleCardProps> = ({
             resetForm();
             addToast('AI 已估算并记入饮食手札', 'success');
         } catch (err: any) {
-            addToast(err?.message || 'AI 估算未完成，可直接点「直接记下」保存文字', 'error');
+            addToast(err?.message || 'AI 估算未完成，可直接點「直接記下」儲存文字', 'error');
         } finally {
             setAiBusy(false);
         }

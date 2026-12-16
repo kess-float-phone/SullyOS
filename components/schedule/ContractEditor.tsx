@@ -114,7 +114,7 @@ export default function ContractEditor({ entry, characters, groups, activeCharac
     return <Modal isOpen title={(entry.record ? '编辑' : '新建') + noun} onClose={() => { if (!busy) onClose(); }}
         className="tc-modal" footer={<>
             <button disabled={busy} onClick={onClose} className="tc-cancel">取消</button>
-            <button disabled={busy || picker.reading} onClick={save} className="tc-save">{busy ? '保存中…' : '保存' + noun}</button>
+            <button disabled={busy || picker.reading} onClick={save} className="tc-save">{busy ? '儲存中…' : '保存' + noun}</button>
         </>}>
         <div className="tc-fields">
             <label>名稱<input autoFocus aria-label={noun + '名称'} value={title} onChange={e => setTitle(e.target.value)}

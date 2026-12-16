@@ -155,7 +155,7 @@ function UnlockedNavigationBall() {
     if (id === 'chat-presets') {
       trackQuickPreset('点击入口');
       if (!apiPresets.length) {
-        trackQuickPreset('无预设'); addToast('请先新建聊天 API 预设', 'info'); id = 'api';
+        trackQuickPreset('无预设'); addToast('請先新建聊天 API 預設', 'info'); id = 'api';
       }
     }
     trackSettingsPanel(id, '点击入口');
@@ -166,7 +166,7 @@ function UnlockedNavigationBall() {
   return <>{enabled && !pickerOpen && !panel && <DraggableNavigationBall onBack={handleBack} onHome={closeApp}
     onApi={() => openSettingsPanel('api')} characters={characters}
     onShortcut={shortcut => launchNavigationShortcut(shortcut, { characters, openApp, setActiveCharacterId, openSettingsPanel,
-      onMissingTarget: () => { addToast('这个角色已不存在，请重新设置槽位', 'error'); openSettingsPanel('navigation'); } })}
+      onMissingTarget: () => { addToast('這個角色已不存在，請重新設定槽位', 'error'); openSettingsPanel('navigation'); } })}
     onConfigure={() => openSettingsPanel('navigation')} />}
     {panel && <LocalBackLayerOffset.Provider value={1000}>
       <FloatingSettingsPanel entry={panel} close={close} open={openSettingsPanel} />

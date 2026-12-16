@@ -299,7 +299,7 @@ const ChromeCssEditor: React.FC<{ value: string; onChange: (css: string) => void
             setPendingApply({ name: presetName, code: targetCss });
             return;
         }
-        if (onSelectPreset) void onSelectPreset(targetCss).catch(error => addToast(error?.message || '白框应用失败', 'error'));
+        if (onSelectPreset) void onSelectPreset(targetCss).catch(error => addToast(error?.message || '白框應用失敗', 'error'));
         else onChange(targetCss);
     };
 
@@ -314,7 +314,7 @@ const ChromeCssEditor: React.FC<{ value: string; onChange: (css: string) => void
             }
             await (onSelectPreset ?? onChange)(css);
         } catch (error: any) {
-            addToast(error?.message || '样式导入失败，请确认文件可以正常读取。', 'error');
+            addToast(error?.message || '樣式匯入失敗，請確認檔案可以正常讀取。', 'error');
         } finally {
             event.target.value = '';
         }
@@ -335,7 +335,7 @@ const ChromeCssEditor: React.FC<{ value: string; onChange: (css: string) => void
     const handleImport = () => setInlineInput({ kind: 'import', text: '' });
     const importPresetCode = (code: string) => {
         let incoming: Preset[] = [];
-        try { incoming = decodePresets(code); } catch { addToast('导出码无法识别，请确认完整粘贴。', 'error'); return; }
+        try { incoming = decodePresets(code); } catch { addToast('匯出碼無法識別，請確認完整貼上。', 'error'); return; }
         if (!incoming.length) { addToast('没解析到有效预设。', 'error'); return; }
         // 同名覆盖，其余追加
         const map = new Map(custom.map((p) => [p.name, p] as const));
@@ -422,12 +422,12 @@ const ChromeCssEditor: React.FC<{ value: string; onChange: (css: string) => void
                         <input ref={presetImageRef} type="file" accept=".png,.txt,image/png,text/plain" hidden onChange={async event => {
                             const file = event.target.files?.[0]; event.target.value = ''; if (!file) return;
                             try { importPresetCode(await readShareText(file, 'chrome-presets')); }
-                            catch (error: any) { addToast(error?.message || '预设导入失败', 'error'); }
+                            catch (error: any) { addToast(error?.message || '預設匯入失敗', 'error'); }
                         }} />
                         <button onClick={() => presetImageRef.current?.click()} className="rounded-md px-2 py-1 text-[10px] font-semibold text-primary hover:bg-primary/10 disabled:text-slate-300 disabled:hover:bg-transparent">圖片匯入</button>
                         <button disabled={!custom.length} onClick={async () => {
                             try { await shareOrDownloadFile({ content: encodePresets(custom), fileName: '白框预设集.txt', mimeType: 'text/plain', card: { kind: 'chrome-presets', title: '白框预设集' } }); }
-                            catch (error: any) { addToast(error?.message || '预设导出失败', 'error'); }
+                            catch (error: any) { addToast(error?.message || '預設匯出失敗', 'error'); }
                         }} className="rounded-md px-2 py-1 text-[10px] font-semibold text-primary hover:bg-primary/10 disabled:text-slate-300 disabled:hover:bg-transparent">圖片分享</button>
                         <button onClick={handleImport} className="rounded-md px-2 py-1 text-[10px] font-semibold text-primary hover:bg-primary/10 disabled:text-slate-300 disabled:hover:bg-transparent">匯入</button>
                         <button onClick={handleExport} disabled={!custom.length} className="rounded-md px-2 py-1 text-[10px] font-semibold text-primary hover:bg-primary/10 disabled:text-slate-300 disabled:hover:bg-transparent">匯出</button>

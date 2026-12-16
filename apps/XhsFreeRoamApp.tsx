@@ -122,11 +122,11 @@ const XhsFreeRoamApp: React.FC = () => {
     const handleStart = async () => {
         if (!char || isRunning) return;
         if (!mcpEnabled || !mcpUrl) {
-            addToast('请先在设置中配置小红书 MCP Server', 'error');
+            addToast('請先在設定中配置小紅書 MCP Server', 'error');
             return;
         }
         if (!apiConfig.baseUrl) {
-            addToast('请先在设置中配置 API', 'error');
+            addToast('請先到「設定」填寫 API', 'error');
             return;
         }
 
@@ -144,7 +144,7 @@ const XhsFreeRoamApp: React.FC = () => {
                 setStatus(`活动结束: ${session.summary || '完成'}`);
                 setIsRunning(false);
                 loadActivities();
-                addToast(`${char.name}的自由活动结束了`, 'success');
+                addToast(`${char.name}的自由活動結束了`, 'success');
             },
             onError: (err) => {
                 setStatus(`出错: ${err}`);
@@ -187,7 +187,7 @@ const XhsFreeRoamApp: React.FC = () => {
         if (!char || claimLoading) return;
         const userId = realtimeConfig?.xhsMcpConfig?.loggedInUserId;
         if (!mcpEnabled || !mcpUrl || !userId) {
-            addToast('请先在设置中连接小红书并获取登录用户 ID', 'error');
+            addToast('請先在設定中連線小紅書並取得登入帳號 ID', 'error');
             return;
         }
         setClaimLoading(true);
@@ -204,7 +204,7 @@ const XhsFreeRoamApp: React.FC = () => {
             setClaimCandidates(accountNotes.filter(note => !claimedIds.has(note.noteId)));
             setShowClaimPicker(true);
         } catch (error: any) {
-            addToast(error?.message || '读取真实账号帖子失败', 'error');
+            addToast(error?.message || '讀取真實帳號帖子失敗', 'error');
         } finally {
             setClaimLoading(false);
         }
@@ -404,7 +404,7 @@ const XhsFreeRoamApp: React.FC = () => {
                                     setShowDetail(null);
                                     setConfirmDialog(null);
                                     await loadActivities();
-                                    addToast('已删除', 'success');
+                                    addToast('已刪除', 'success');
                                 }
                             });
                         }}
@@ -726,7 +726,7 @@ const XhsFreeRoamApp: React.FC = () => {
                         )}
                         <div>
                             <div className="flex items-center gap-1">
-                                <h1 className="text-sm font-bold text-slate-800">{char?.name || '选择角色'}</h1>
+                                <h1 className="text-sm font-bold text-slate-800">{char?.name || '選擇角色'}</h1>
                                 {!isRunning && (
                                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor" className="w-3 h-3 text-slate-400"><path strokeLinecap="round" strokeLinejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" /></svg>
                                 )}
@@ -800,7 +800,7 @@ const XhsFreeRoamApp: React.FC = () => {
                     ) : (
                         <span className="flex items-center justify-center gap-2">
                             <Book size={18} weight="fill" />
-                            {char ? `${char.name}，去自由活動吧！` : '请先选择角色'}
+                            {char ? `${char.name}，去自由活動吧！` : '請先選擇角色'}
                         </span>
                     )}
                 </button>

@@ -86,7 +86,7 @@ const CreatorPartsUploader: React.FC<{ onClose: () => void }> = ({ onClose }) =>
             variant: 'danger',
         });
         if (!ok) return;
-        try { await DB.deleteCustomCreatorPart(part.id); await load(); addToast('已删除', 'success'); }
+        try { await DB.deleteCustomCreatorPart(part.id); await load(); addToast('已刪除', 'success'); }
         catch (e) { addToast('删除失败：' + String((e as Error)?.message || e), 'error'); }
     };
 
@@ -173,7 +173,7 @@ const CreatorPartsUploader: React.FC<{ onClose: () => void }> = ({ onClose }) =>
                             ))}
                             <button onClick={() => void savePsdParts()} disabled={busy}
                                 className="w-full rounded-xl py-2.5 text-[13px] font-bold text-black disabled:opacity-50" style={{ background: 'linear-gradient(135deg,#fbbf24,#f59e0b)' }}>
-                                {busy ? '保存中…' : `全部加入（${psdParts.length}）`}
+                                {busy ? '儲存中…' : `全部加入（${psdParts.length}）`}
                             </button>
                         </div>
                     )}

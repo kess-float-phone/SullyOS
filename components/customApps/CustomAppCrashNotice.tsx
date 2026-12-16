@@ -49,7 +49,7 @@ const CustomAppCrashNotice: React.FC<{ blocked: boolean }> = ({ blocked }) => {
         await setCustomAppDisabled(id, true);
         addToast(`已停用「${name}」`, 'success');
       } catch {
-        addToast('停用失败，请稍后再试', 'error');
+        addToast('停用失敗，請稍後再試', 'error');
       }
     });
   }, [blocked, crashed, requestConfirm, addToast]);

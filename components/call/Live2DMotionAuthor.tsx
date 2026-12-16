@@ -170,7 +170,7 @@ export function Live2DMotionAuthorPanel({ author, ready, loading, canPlay, back,
           <button type="button" className="live2d-author__generate" onClick={() => void author.generate()}
             disabled={saving || !ready || !draft.text.trim()}><Robot size={15} aria-hidden />{draft.clarification ? '補充並試播' : hasVersion ? '修改並試播' : '生成並試播'}</button>}
         {hasVersion && <button type="button" className="live2d-author__save" disabled={!draft.changed || busy || saving} onClick={save}>
-          {saving ? '正在儲存…' : '保存到动作库'}
+          {saving ? '正在儲存…' : '儲存到動作庫'}
         </button>}
       </div>
       {draft.previousVersion && <button type="button" className="live2d-author__restore" disabled={busy || saving} onClick={author.restore}>还原上一版</button>}

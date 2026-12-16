@@ -48,7 +48,7 @@ export default function UserSpaceNotice() {
                     if (realtimeConfig.weatherEnabled) updateRealtimeConfig({ weatherCities: cities });
                     saveMcpServers(loadMcpServers().map(s => ({ ...s, charIds: servers.find(own => own.id === s.id)?.charIds ?? s.charIds })));
                     dismiss();
-                } catch (error) { addToast(error instanceof Error ? error.message : '选择未保存', 'error'); }
+                } catch (error) { addToast(error instanceof Error ? error.message : '選擇未儲存', 'error'); }
             }}>{needsSelection ? '儲存並繼續' : '知道了'}</button>
             {needsSelection && <button className="w-full text-xs text-slate-500 py-2" onClick={dismiss}>稍後設定</button>}
         </div>

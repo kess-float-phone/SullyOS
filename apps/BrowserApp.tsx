@@ -159,7 +159,7 @@ const BrowserApp: React.FC = () => {
         localStorage.setItem('browser_brave_key', braveKey);
         localStorage.setItem('browser_use_real_search', String(useRealSearch));
         setShowSettings(false);
-        addToast('浏览器设置已保存', 'success');
+        addToast('瀏覽器設定已儲存', 'success');
     };
 
     // --- Navigation Logic ---
@@ -231,7 +231,7 @@ const BrowserApp: React.FC = () => {
 
     const loadPageContent = async (url: string) => {
         if (!apiConfig.apiKey) {
-            addToast('请先在设置中配置 API Key', 'error');
+            addToast('請先到「設定」填寫 API Key', 'error');
             return;
         }
 

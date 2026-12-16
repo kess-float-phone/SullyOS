@@ -471,7 +471,7 @@ export default function StickerImportPanel({
                                 ? '完成'
                                 : rows.some((r) => r.done)
                                   ? '繼續匯入剩餘圖片'
-                                  : '确认导入'}
+                                  : '確認匯入'}
                         </button>
                     </div>
                 </>

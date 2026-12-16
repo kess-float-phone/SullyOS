@@ -160,7 +160,7 @@ export default function ScheduleApp() {
             if (!saved) throw new Error('条目已变更，请重新打开');
             notifyTimeContractChanged();
             trackDiaryEvent('删除时光契约留言', { outcome: 'success' });
-        } catch { addToast('未能删除，请重新打开后重试','error'); trackDiaryEvent('删除时光契约留言', { outcome: 'failed' }); }
+        } catch { addToast('未能刪除，請重新開啟後重試','error'); trackDiaryEvent('删除时光契约留言', { outcome: 'failed' }); }
     }
 
     async function generate(entry: SavedEntry) {
@@ -169,11 +169,11 @@ export default function ScheduleApp() {
         const isTask = entry.type === 'task';
         const charId = isTask ? pactCharId(entry.record) : entry.record.charId;
         const source = characters.find(c => c.id === charId);
-        if (!source) { addToast(isTask ? '请先选择关联角色' : '请先为这条纪念日关联角色', 'error'); return; }
+        if (!source) { addToast(isTask ? '請先選擇關聯角色' : '請先為這條紀念日關聯角色', 'error'); return; }
         const capsule = isTask && resolveTaskPactKind(entry.record) === 'capsule';
         if (isTask && !entry.record.isCompleted) return;
         const api = resolveDialogueApi(apiConfig, source);
-        if (!api.baseUrl?.trim() || !api.model?.trim()) { addToast('请先配置该角色或设置中的对话 API', 'error'); return; }
+        if (!api.baseUrl?.trim() || !api.model?.trim()) { addToast('請先設定角色專用或全域聊天 API', 'error'); return; }
         pendingAI.add(key);
         notifyAI();
         let finish: (() => void) | undefined;
@@ -205,18 +205,18 @@ export default function ScheduleApp() {
             if (!text) throw new Error('AI 未返回正文，请重试');
             if (isTask) {
                 if (!await DB.saveTaskWitness(entry.record, text)) {
-                    trackDiaryEvent('丢弃过期待办评价'); addToast('待办已变更，本次评价未保存', 'info'); return;
+                    trackDiaryEvent('丢弃过期待办评价'); addToast('待辦已變更，本次評價未儲存', 'info'); return;
                 }
                 notifyTimeContractChanged();
                 trackDiaryEvent('生成待办评价完成');
                 addToast(char.name + '：' + text + '（已存入与 TA 的私聊）', 'success');
             } else {
                 if (!await DB.saveAnniversaryThought(entry.record, text)) {
-                    trackDiaryEvent('丢弃过期纪念日留言'); addToast('纪念日已变更，本次留言未保存', 'info'); return;
+                    trackDiaryEvent('丢弃过期纪念日留言'); addToast('紀念日已變更，本次留言未儲存', 'info'); return;
                 }
                 notifyTimeContractChanged();
                 trackDiaryEvent('生成纪念日留言完成');
-                addToast('角色留言已保存', 'success');
+                addToast('角色留言已儲存', 'success');
             }
         } catch (err) {
             const message = err instanceof Error ? err.message : '生成失败，请重试';
@@ -262,7 +262,7 @@ export default function ScheduleApp() {
             return;
         }
         if (!(tab === 'server_events' ? scopedEvents : scopedTasks).some(t=>t.id === focus.id)) {
-            setFocus(null); addToast('原条目已删除或已移到其他分册','info'); return;
+            setFocus(null); addToast('原條目已刪除或已移到其他分冊','info'); return;
         }
         if (tab === 'server_events') {
             const index = shown.findIndex(a=>a.record.id === focus.id);
@@ -315,7 +315,7 @@ export default function ScheduleApp() {
                     await updateTheme({timeContractPinnedCovers:pins});
                     trackDiaryEvent('选择分册封面',{mode:pins[scope] ? 'pinned' : 'auto',outcome:'success'}); setMenu(null);
                 }
-                catch { trackDiaryEvent('选择分册封面',{mode:pins[scope] ? 'pinned' : 'auto',outcome:'failed'}); addToast('封面选择未保存，请再试一次','error'); }
+                catch { trackDiaryEvent('选择分册封面',{mode:pins[scope] ? 'pinned' : 'auto',outcome:'failed'}); addToast('封面選擇未儲存，請再試一次','error'); }
             }}>{theme.timeContractPinnedCovers?.[scope] === entry.record.id ? '取消置頂' : '設為封面'}</button>}
             <button aria-label={'编辑' + noun + ' ' + entry.record.title} autoFocus onClick={() => { setMenu(null); setEditor(entry); }}><PencilSimple size={17} />編輯</button>
             {android && !(entry.type === 'task' && entry.record.isCompleted) && <button aria-label={'为' + noun + ' ' + entry.record.title + ' 设置系统闹钟'} onClick={() => { setMenu(null); setAlarm({ title: entry.record.title, date: alarmDate, kind: entry.type }); }}><Bell size={17} />鬧鐘</button>}
@@ -555,7 +555,7 @@ export default function ScheduleApp() {
             </section>
         </dialog>}
         {editor && <ContractEditor entry={editor} characters={selectedRole ? [selectedRole] : characters} groups={characterGroups} activeCharacterId={selectedRole?.id || activeCharacterId} today={today} dark={isDark} onClose={() => setEditor(null)} onSave={(entry, onError) => save(entry, !!editor.record, onError, editor)} />}
-        <SystemAlarmDialog target={alarm} onClose={() => setAlarm(null)} onOpened={() => addToast('已交给系统时钟，请核对闹钟是否保存', 'info')} />
+        <SystemAlarmDialog target={alarm} onClose={() => setAlarm(null)} onOpened={() => addToast('已交給系統時鐘，請核對鬧鐘是否儲存', 'info')} />
         {confirmDialog}
     </div>;
 }

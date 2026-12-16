@@ -89,15 +89,15 @@
     if (trace.events.length) history.unshift(trace);
     var lines = history.slice(0, 8).map(function (record) {
       return new Date(record.at).toISOString() + ' build ' + record.build +
-        (record.mountedAfterFailure ? '（同页随后挂载；不代表全部功能正常）' : '（未记录到同页挂载）') + '\n' +
+        (record.mountedAfterFailure ? '（同一頁後來已載入；不代表所有功能都正常）' : '（未記錄到同一頁載入完成）') + '\n' +
         record.events.map(function (event) {
-          return '  +' + event.elapsedMs + 'ms ' + event.kind + ' ' + (event.online ? '在线' : '离线') +
+          return '  +' + event.elapsedMs + 'ms ' + event.kind + ' ' + (event.online ? '連線' : '離線') +
             ' SW=' + (event.controlled ? '控制中' : '未控制') + (event.resource ? ' ' + event.resource + ':' + event.line : '');
         }).join('\n');
     });
-    return '\n\n最近启动异常（本机时间，UTC；最多 8 次）\n' + (lines.join('\n') || '暂无记录；旧版本的故障无法补记。') +
-      '\n历史仅保留错误类别和静态文件位置，不保存异常全文、不自动上传。' +
-      (storageUnavailable ? '\n本页无法访问或写入本地诊断存储，刷新后可能无法保留。' : '');
+    return '\n\n最近的啟動異常（UTC，最多 8 次）\n' + (lines.join('\n') || '沒有紀錄。舊版發生的錯誤無法補記。') +
+      '\n只保留錯誤類型和靜態檔案位置，不儲存完整錯誤內容，也不會自動上傳。' +
+      (storageUnavailable ? '\n這一頁無法讀取或寫入裝置上的診斷紀錄，重新整理後可能不會保留。' : '');
   }
   window.__sullyStartupDiagnosticReport = diagnostics;
   window.addEventListener('pagehide', saveTrace);
@@ -116,15 +116,15 @@
     return true;
   }
   function message(text) { if (status) status.textContent = text; }
-  // iOS 安装包从本机读页面、不走网页更新（docs/ios-package.md），没有可检查的更新，只留「重新打开」。
+  // iOS 安装包从本机读页面、不走网页更新（docs/ios-package.md），没有可检查的更新，只留「重新開啟」。
   // 这个脚本先于应用模块运行、不能 import，Capacitor 的原生桥在页面加载前已注入 window.Capacitor。
   function iosApp() {
     try { return !!(window.Capacitor && window.Capacitor.getPlatform && window.Capacitor.getPlatform() === 'ios'); } catch (_) { return false; }
   }
   function diagnostics() {
-    return 'SullyOS 启动诊断\n构建：' + build + '\n页面：' + location.origin + location.pathname +
-      '\n浏览器：' + navigator.userAgent + '\n网络：' + (navigator.onLine === false ? '离线' : '在线') +
-      '\n本页报错：' + (lastError || (blank() ? '暂未捕获到错误' : '未捕获到启动错误，页面已有内容')) + historyReport();
+    return 'SullyOS 啟動診斷\n版本：' + build + '\n頁面：' + location.origin + location.pathname +
+      '\n瀏覽器：' + navigator.userAgent + '\n網路：' + (navigator.onLine === false ? '離線' : '連線') +
+      '\n這一頁的錯誤：' + (lastError || (blank() ? '目前沒有偵測到錯誤' : '沒有偵測到啟動錯誤，頁面已顯示內容')) + historyReport();
   }
   function refreshDetail() { if (detail) detail.value = diagnostics(); }
   function navigate() {
@@ -136,9 +136,9 @@
   }
   function update() {
     if (busy) return;
-    if (!navigator.serviceWorker) { message('当前浏览器无法使用网页更新服务，请先尝试重新打开；仍失败时复制诊断反馈。'); return; }
+    if (!navigator.serviceWorker) { message('這個瀏覽器無法檢查網頁更新。請重新開啟；如果還是不行，請複製診斷資訊回報。'); return; }
     clearTimeout(timer);
-    busy = true; updateButton.disabled = true; message('正在检查网页更新，聊天与存档不会被删除…');
+    busy = true; updateButton.disabled = true; message('正在檢查網頁更新，不會刪除聊天或存檔…');
     var active = true, registration, approved, preparing, prepared, channel;
     function stopped() {
       active = false; busy = false; clearTimeout(timer); clearInterval(poll);
@@ -149,7 +149,7 @@
     }
     function fail() {
       if (!active) return;
-      stopped(); message('更新尚未完成。请检查网络后重试；也可以关闭这个站点的其他标签页和桌面入口，再重新打开。');
+      stopped(); message('更新尚未完成。請確認網路後再試，或先關閉這個網站的其他分頁和桌面捷徑，再重新開啟。');
     }
     function changed() {
       if (active && approved && navigator.serviceWorker.controller === approved) navigate();
@@ -158,7 +158,7 @@
       if (preparing || !active) return;
       if (!worker) { fail(); return; }
       preparing = worker;
-      message('正在校验并补齐启动资源，完成后重新打开；已下好的文件会保留…');
+      message('正在檢查並補齊啟動檔案。完成後會重新開啟，已下載的檔案會保留…');
       try {
         channel = new MessageChannel();
         channel.port1.onmessage = function (event) {
@@ -179,9 +179,9 @@
       if (registration.waiting) {
         if (approved === registration.waiting) return;
         if (prepared !== registration.waiting) { prepare(registration.waiting); return; }
-        approved = registration.waiting; message('新版已准备好，正在重新打开…');
+        approved = registration.waiting; message('新版已準備好，正在重新開啟…');
         try { approved.postMessage({type:'SULLY_ACTIVATE_UPDATE'}); } catch (_) { fail(); }
-      } else if (registration.installing) message('正在下载新版启动资源，请保持页面打开…');
+      } else if (registration.installing) message('正在下載新版的啟動檔案，請不要關閉頁面…');
       else if (!approved || approved.state === 'activated') {
         if (!registration.active) { fail(); return; }
         if (prepared !== registration.active) { prepare(registration.active); return; }
@@ -213,32 +213,32 @@
     panel.setAttribute('role', 'alert');
     panel.style.cssText = 'position:fixed;inset:0;z-index:2147483647;overflow:auto;background:#f8f3ec;color:#473b34;padding:calc(32px + env(safe-area-inset-top,0px)) 24px 32px;box-sizing:border-box;font:15px/1.7 system-ui,sans-serif;text-align:left';
     var card = document.createElement('div'); card.style.cssText = 'max-width:480px;margin:8vh auto'; panel.appendChild(card);
-    var title = document.createElement('h1'); title.textContent = standalone ? '网页启动修复' : lastError ? '启动遇到问题' : '启动尚未完成';
+    var title = document.createElement('h1'); title.textContent = standalone ? '網頁啟動修復' : lastError ? '啟動時發生問題' : '啟動尚未完成';
     title.style.cssText = 'font-size:24px;font-weight:600;margin:0 0 16px'; card.appendChild(title);
     var ios = iosApp();
-    status = document.createElement('p'); status.textContent = (ios ? '可以重新打开后重试' : '可以检查网页更新后重试') + '，不会清除聊天或存档。最近的启动异常会自动保留在本机；恢复后也可在设置底部复制，不会自动上传。'; card.appendChild(status);
+    status = document.createElement('p'); status.textContent = (ios ? '你可以重新開啟再試一次' : '你可以檢查網頁更新後再試一次') + '。聊天和存檔不會被清除。最近的啟動異常會留在裝置上，恢復後可在設定底部複製，不會自動上傳。'; card.appendChild(status);
     function button(label, action) {
       var el = document.createElement('button'); el.type = 'button'; el.textContent = label;
       el.style.cssText = 'font:inherit;border:1px solid #bca895;border-radius:12px;padding:10px 16px;background:#fffaf4;color:#473b34;margin:8px 8px 8px 0;cursor:pointer';
       el.onclick = action; card.appendChild(el); return el;
     }
-    if (!ios) updateButton = button('检查更新并重试', update);
-    button('重新打开', navigate);
+    if (!ios) updateButton = button('檢查更新並重試', update);
+    button('重新開啟', navigate);
     var details = document.createElement('details'), summary = document.createElement('summary');
-    summary.textContent = '启动诊断（可复制给开发者）'; details.appendChild(summary);
-    detail = document.createElement('textarea'); detail.readOnly = true; detail.setAttribute('aria-label','启动诊断');
+    summary.textContent = '啟動診斷（可複製給開發者）'; details.appendChild(summary);
+    detail = document.createElement('textarea'); detail.readOnly = true; detail.setAttribute('aria-label','啟動診斷');
     detail.style.cssText = 'box-sizing:border-box;width:100%;height:180px;margin:12px 0;padding:12px;font:12px/1.6 monospace;color:#473b34;background:white;border:1px solid #d8cbbd;border-radius:8px;user-select:text';
     details.appendChild(detail); card.appendChild(details); refreshDetail();
-    button('复制启动诊断', function () {
+    button('複製啟動診斷', function () {
       details.open = true; refreshDetail(); detail.focus(); detail.select();
-      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(detail.value).then(function () { message('启动诊断已复制，可粘贴给开发者。'); }, function () { message('请长按诊断文字复制。'); });
-      else message('请长按诊断文字复制。');
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(detail.value).then(function () { message('已複製啟動診斷，可以貼給開發者。'); }, function () { message('請長按診斷文字來複製。'); });
+      else message('請長按診斷文字來複製。');
     });
     (document.body || document.documentElement).appendChild(panel);
   }
   function capture(text, kind, resource, line) {
     if (!blank()) return;
-    text = String(text || '启动资源加载失败').slice(0, 3000);
+    text = String(text || '無法載入啟動檔案').slice(0, 3000);
     // Keep the first error: a later "tailwind is not defined" must not hide its failed download.
     if (!lastError) lastError = text;
     var category = errorKind(text, kind);
@@ -252,11 +252,11 @@
   window.addEventListener('error', function (event) {
     var target = event.target;
     if (event.message) capture(event.message + (event.filename ? '\n' + event.filename.split('?')[0] + ':' + event.lineno : ''), 'runtime-error', event.filename, event.lineno);
-    else if (target && target.tagName === 'SCRIPT') capture('启动脚本加载失败：' + (target.src || '').split('?')[0], 'script-load', target.src);
+    else if (target && target.tagName === 'SCRIPT') capture('無法載入啟動指令碼：' + (target.src || '').split('?')[0], 'script-load', target.src);
   }, true);
   function formatRejectionReason(reason) {
     try {
-      if (!reason) return '未说明原因的异步启动异常';
+      if (!reason) return '非同步啟動發生不明錯誤';
       if (typeof reason === 'string') return reason;
       if (typeof reason === 'object') {
         var name = typeof reason.name === 'string' && reason.name ? reason.name : '';
@@ -266,7 +266,7 @@
           var target = reason.target;
           var src = target && (target.src || target.href);
           var safeSrc = src ? (/^(?:data|blob):/i.test(String(src)) ? String(src).split(':')[0] + ':<inline>' : String(src).split('?')[0].split('#')[0]) : '';
-          return '资源加载事件失败 (' + (reason.type || 'error') + (safeSrc ? ': ' + safeSrc : '') + ')';
+          return '檔案載入事件失敗 (' + (reason.type || 'error') + (safeSrc ? ': ' + safeSrc : '') + ')';
         }
         if (reason.code !== undefined || reason.error !== undefined) {
           var parts = [];
@@ -275,11 +275,11 @@
           if (parts.length) return parts.join(' ');
         }
         if (name) return name;
-        return '未知启动异常对象';
+        return '無法辨識的啟動錯誤';
       }
       return String(reason);
     } catch (_) {
-      return '未说明原因的异步启动异常';
+      return '非同步啟動發生不明錯誤';
     }
   }
   window.addEventListener('unhandledrejection', function (event) { capture(formatRejectionReason(event.reason), 'unhandled-rejection'); });

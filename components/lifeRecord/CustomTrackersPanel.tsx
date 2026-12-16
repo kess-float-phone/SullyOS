@@ -55,7 +55,7 @@ export const AddCustomTabModal: React.FC<AddCustomTabModalProps> = ({
     const handleSubmit = async () => {
         const trimmed = name.trim();
         if (!trimmed) {
-            addToast('请先给这张便签起个名字哦', 'error');
+            addToast('請先給這張便籤起個名字哦', 'error');
             return;
         }
         if (existingTrackers.some(t => t.name === trimmed)) {
@@ -321,7 +321,7 @@ export const CustomTrackerSheet: React.FC<CustomTrackerSheetProps> = ({
                             onClick={async () => {
                                 const n = parseFloat(numInput);
                                 if (!Number.isFinite(n)) {
-                                    addToast('请输入有效数字哦', 'error');
+                                    addToast('請輸入有效數字哦', 'error');
                                     return;
                                 }
                                 await onLogValue(n);

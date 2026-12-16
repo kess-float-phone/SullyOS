@@ -300,7 +300,7 @@ const VRWorldApp: React.FC = () => {
             addToast?.('凯恩与艾文已来到活动室', 'success');
         } else {
             setShowSarDialogue(false);
-            addToast?.('NPC 与相关内容已关闭，进度已保留', 'success');
+            addToast?.('NPC 與相關內容已關閉，進度已保留', 'success');
         }
     }, [addToast]);
 
@@ -482,11 +482,11 @@ const VRWorldApp: React.FC = () => {
         try {
             const novel = await DB.getVRNovel(novelId);
             if (generation !== readerLoadGeneration.current) return;
-            if (!novel) { addToast?.('这本书已不存在，请刷新书库', 'info'); return; }
+            if (!novel) { addToast?.('這本書已不存在，請重新整理書庫', 'info'); return; }
             if (segIdx === undefined) setReaderNovel(novel);
             else setReaderJump({ novel, seg: segIdx });
         } catch {
-            if (generation === readerLoadGeneration.current) addToast?.('书籍载入失败，请重试', 'error');
+            if (generation === readerLoadGeneration.current) addToast?.('書籍載入失敗，請再試一次', 'error');
         }
     }, [addToast]);
     const jumpToAnnotation = useCallback((novelId: string | undefined, segIdx: number) => {
@@ -554,7 +554,7 @@ const VRWorldApp: React.FC = () => {
         await DB.deleteMessages(ids);
         const idSet = new Set(ids);
         setFeed(prev => prev.filter(f => !idSet.has(f.msgId)));
-        addToast?.(`已删除 ${ids.length} 条彼方动态`, 'success');
+        addToast?.(`已刪除 ${ids.length} 条彼方动态`, 'success');
     }, [addToast]);
 
     // 启用某角色（带 chibi 设定门槛）
@@ -653,7 +653,7 @@ const VRWorldApp: React.FC = () => {
                         onEdit={async edit => { await DB.editVRLibrary(edit); await loadNovels(); }}
                         onPreference={char => setReadingPreferenceCharId(char.id)}
                         onAdd={categoryId => { setUploadCategoryId(categoryId); setShowUpload(true); trackEvent('打开小说上架弹窗'); }}
-                        onDelete={async (id) => { await DB.deleteVRNovel(id); await loadNovels(); addToast?.('已删除', 'success'); }} />
+                        onDelete={async (id) => { await DB.deleteVRNovel(id); await loadNovels(); addToast?.('已刪除', 'success'); }} />
                 ) : tab === 'settings' ? (
                     <div className="space-y-3">
                         <UserVRPanel userProfile={userProfile} updateUserProfile={updateUserProfile}
@@ -747,7 +747,7 @@ const VRWorldApp: React.FC = () => {
                         updateCharacter(readingPreferenceChar.id, latest => ({
                             vrState: { ...(latest.vrState || { enabled: false, intervalMinutes: VR_DEFAULT_INTERVAL_MIN }), ...preference },
                         }));
-                        addToast?.('阅读偏好已保存', 'success');
+                        addToast?.('閱讀偏好已儲存', 'success');
                         setReadingPreferenceCharId(null);
                     }}
                 />
@@ -1694,9 +1694,9 @@ export const PostOfficePanel: React.FC<{ addToast?: (m: string, t?: any) => void
         const selected = letterId === undefined ? outQueued : outQueued.filter(letter => letter.id === letterId);
         if (!selected.length) return;
         // A：正文超长就拦下，让用户先编辑精简，不静默截断
-        if (selected.some(letter => !letter.content.trim())) { addToast?.('所选信件里有空白正文，请长按编辑后再寄', 'error'); return; }
+        if (selected.some(letter => !letter.content.trim())) { addToast?.('所選信件裡有空白正文，請長按編輯後再寄', 'error'); return; }
         const tooLong = selected.filter(l => charLen(l.content) > MAX_LETTER_CHARS);
-        if (tooLong.length) { addToast?.(`有 ${tooLong.length} 封超过 ${MAX_LETTER_CHARS} 字，请长按编辑精简后再寄`, 'error'); return; }
+        if (tooLong.length) { addToast?.(`有 ${tooLong.length} 封超過 ${MAX_LETTER_CHARS} 字，請長按編輯精簡後再寄`, 'error'); return; }
         // B：前端日额度（给后端减负），额度不够就只寄能寄的那几封，其余留队列
         const q = readQuota(PO_SEND_QUOTA);
         const remaining = Math.max(0, PO_SEND_QUOTA.limit - q.count);
@@ -1842,13 +1842,13 @@ export const PostOfficePanel: React.FC<{ addToast?: (m: string, t?: any) => void
         if (!composeNew) return;
         await DB.saveVRLetter({ ...composeNew, pen: pen.trim() || userName, content: content.trim() });
         setComposeNew(null); await load();
-        addToast?.('写好了，可在「待寄出」选择要寄的信', 'success');
+        addToast?.('寫好了，可在「待寄出」選擇要寄的信', 'success');
     };
 
     // 导入身份码
     const doImport = (code: string) => {
-        if (importIdentity(code)) { addToast?.('身份已导入', 'success'); setIdentityOpen(false); void load(); void loadStats(); }
-        else addToast?.('身份码无效（格式或校验位不对）', 'error');
+        if (importIdentity(code)) { addToast?.('身份已匯入', 'success'); setIdentityOpen(false); void load(); void loadStats(); }
+        else addToast?.('身份碼無效（格式或校驗位不對）', 'error');
     };
 
     // 作者停止传播：后端删（退出公共池、不再被陌生人抽到/回信），本地留档
@@ -1859,7 +1859,7 @@ export const PostOfficePanel: React.FC<{ addToast?: (m: string, t?: any) => void
     };
     // 作者删除已寄出的信：后端删 + 本地删
     const deleteSent = async (l: VRLetter) => {
-        try { if (l.remoteId && !l.released) await PostOffice.release([l.remoteId]); await DB.deleteVRLetter(l.id); await load(); addToast?.('已删除', 'success'); }
+        try { if (l.remoteId && !l.released) await PostOffice.release([l.remoteId]); await DB.deleteVRLetter(l.id); await load(); addToast?.('已刪除', 'success'); }
         catch (e: any) { addToast?.('删除失败：' + (e?.message || '检查网络'), 'error'); }
     };
 
@@ -2060,7 +2060,7 @@ export const PostOfficePanel: React.FC<{ addToast?: (m: string, t?: any) => void
             {/* 来信长按菜单：指定角色回 / 亲自回 / 删除 */}
             <ActionSheet open={!!inboxMenu} title={inboxMenu ? `回「${inboxMenu.pen}」的來信` : ''}
                 actions={[
-                    { label: '指定角色去回（用 AI）', onClick: () => { if (enabledChars.length === 0) { addToast?.('先在「角色接入」里启用角色', 'info'); setInboxMenu(null); return; } setAssignFor(inboxMenu); setInboxMenu(null); } },
+                    { label: '指定角色去回（用 AI）', onClick: () => { if (enabledChars.length === 0) { addToast?.('先在「角色接入」裡啟用角色', 'info'); setInboxMenu(null); return; } setAssignFor(inboxMenu); setInboxMenu(null); } },
                     { label: '我亲自回（不用 AI）', onClick: () => { setReplyFor(inboxMenu); setInboxMenu(null); } },
                     { label: '删除这封来信', danger: true, onClick: () => { setConfirmDel(inboxMenu); setInboxMenu(null); } },
                 ]} onClose={() => setInboxMenu(null)} />
@@ -2149,7 +2149,7 @@ const SignalAdminPanel: React.FC<{ onClose: () => void; addToast?: (m: string, t
     const delPoem = async (id: string) => {
         setBusy(true);
         try { await Signal.adminDelete(token.trim(), { poemId: id }); setPoems(ps => ps.filter(p => p.id !== id)); addToast?.('整首已删', 'success'); }
-        catch { addToast?.('删除失败', 'error'); } finally { setBusy(false); setConfirmPoem(null); }
+        catch { addToast?.('刪除失敗', 'error'); } finally { setBusy(false); setConfirmPoem(null); }
     };
     const delLine = async (poemId: string, seq: number) => {
         setBusy(true);
@@ -2157,7 +2157,7 @@ const SignalAdminPanel: React.FC<{ onClose: () => void; addToast?: (m: string, t
             await Signal.adminDelete(token.trim(), { poemId, seq });
             setPoems(ps => ps.map(p => p.id === poemId ? { ...p, lines: p.lines.filter(l => l.seq !== seq), lineCount: p.lineCount - 1 } : p));
             addToast?.('该句已删', 'success');
-        } catch { addToast?.('删除失败', 'error'); } finally { setBusy(false); setConfirmLineKey(null); }
+        } catch { addToast?.('刪除失敗', 'error'); } finally { setBusy(false); setConfirmLineKey(null); }
     };
 
     return (
@@ -2846,7 +2846,7 @@ const RoomScene: React.FC<{
             setBoard(await DB.getVRGuestbook());
             if (replyingTo?.id === message.id) setReplyingTo(content === null ? null : { ...message, content });
             setEditingMessage(null); setDeletingMessage(null);
-        } catch { addToast?.('留言保存失败，请重试', 'error'); }
+        } catch { addToast?.('留言儲存失敗，請再試一次', 'error'); }
         finally { setSavingMessage(false); }
     };
     const [hideChibi, setHideChibi] = useState(false);  // 隐藏小人（留言簿等文字面板会被小人挡住时用）
@@ -3065,7 +3065,7 @@ const RoomScene: React.FC<{
                     <div className="w-full max-w-md rounded-2xl bg-slate-900 p-4 text-white">
                         <h3>編輯留言</h3>
                         <textarea autoFocus aria-label="留言内容" value={messageDraft} onChange={e => setMessageDraft(e.target.value)} className="w-full h-32 my-3 p-3 rounded-xl bg-white/10" />
-                        <div className="flex justify-end gap-4"><button disabled={savingMessage} onClick={() => setEditingMessage(null)}>取消</button><button disabled={savingMessage || !messageDraft.trim()} onClick={() => void changeMessage(editingMessage, messageDraft.trim())}>{savingMessage ? '保存中…' : '儲存'}</button></div>
+                        <div className="flex justify-end gap-4"><button disabled={savingMessage} onClick={() => setEditingMessage(null)}>取消</button><button disabled={savingMessage || !messageDraft.trim()} onClick={() => void changeMessage(editingMessage, messageDraft.trim())}>{savingMessage ? '儲存中…' : '儲存'}</button></div>
                     </div>
                 </div>}
                 {isPostOffice && <PostOfficePanel addToast={addToast} characters={characters} userName={userName} />}
@@ -3691,13 +3691,13 @@ const SettingsView: React.FC<{
     const go = (room?: VRRoomId, sarActivity?: VRSARActivity) => {
         if (!pickFor) return;
         if (room === 'library' && !readableNovels(novels, pickFor).length) {
-            addToast?.('当前阅读范围内还没有书，请先归入书籍或调整阅读偏好。', 'info');
+            addToast?.('目前閱讀範圍內還沒有書，請先歸入書籍或調整閱讀偏好。', 'info');
             return;
         }
         if (sarActivity === 'garden') {
             const market = readFishingMarketState();
             if (!market.dinosaurGarden?.visitsEnabled || !gardenResidents(market).length) {
-                addToast?.('先在恐龙箱庭开启共同摆弄，并在桌上放一只恐龙。', 'info');
+                addToast?.('先在恐龍箱庭開啟共同擺弄，並在桌上放一隻恐龍。', 'info');
                 return;
             }
         }
@@ -3865,10 +3865,10 @@ const VRApiSettings: React.FC<{
                 addToast?.('排障快照已复制，可以直接粘给开发者', 'success');
             } catch {
                 // 剪贴板被浏览器挡住也不算失败——下面把正文摊开，截图一样能用
-                addToast?.('快照已生成（这台设备不让自动复制，长按下面的文字选中即可）', 'info');
+                addToast?.('快照已生成（這臺裝置不讓自動複製，長按下面的文字選中即可）', 'info');
             }
         } catch (e: any) {
-            addToast?.(`收集失败: ${e?.message || e}`, 'error');
+            addToast?.(`收集失敗: ${e?.message || e}`, 'error');
         } finally { setCollecting(false); }
     };
 

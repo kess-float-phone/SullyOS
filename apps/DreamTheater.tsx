@@ -568,7 +568,7 @@ const DreamTheater: React.FC<{ char: CharacterProfile; onExit: () => void }> = (
     // ----- generate（后台进行：生成期间用户可离开小屋，好了全局提示 + 深链回来）-----
     const start = useCallback(async (opts?: { override?: boolean }) => {
         if (!apiConfig?.baseUrl || !apiConfig?.apiKey || !apiConfig?.model) {
-            addToast('请先在设置里配置 API', 'error'); return;
+            addToast('請先到「設定」填寫 API', 'error'); return;
         }
         // 每日限制：一天原则上只看一个梦；重复生成会提醒，可「少管我！」强行再看；
         // 但同一天对同一角色最多只能看到 DREAM_DAILY_TYPE_CAP 种不同类型的梦。
@@ -613,7 +613,7 @@ const DreamTheater: React.FC<{ char: CharacterProfile; onExit: () => void }> = (
         } catch (e) {
             console.error('dream gen failed', e);
             dreamSimStore.set({ status: 'error', charId: cid, charName: cname });
-            addToast('梦没能成形，请重试', 'error');
+            addToast('夢沒能成形，請重試', 'error');
         }
     }, [apiConfig, char, userProfile, addToast, forcedArchetype]);
 
@@ -631,7 +631,7 @@ const DreamTheater: React.FC<{ char: CharacterProfile; onExit: () => void }> = (
         } else if (taken?.status === 'error') {
             setPhase('error');
             // 本机失败在 start() 里已经提示过；云端失败到这时才看得到
-            if (taken.cloudJobId) addToast('梦没能成形，请重试', 'error');
+            if (taken.cloudJobId) addToast('夢沒能成形，請重試', 'error');
         } else if (dreamSim.status === 'loading') {
             setPhase(p => (p === 'idle' || p === 'error') ? 'loading' : p);
         }

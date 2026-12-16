@@ -83,18 +83,18 @@ const CharCreatorDevApp: React.FC = () => {
         if (!ok) return;
         await DB.deleteCustomCreatorPart(part.id);
         await load();
-        addToast?.('已删除', 'success');
+        addToast?.('已刪除', 'success');
     };
 
     // 导出「内置素材包」ZIP（parts/*.png 二进制 + parts.json 清单）——供管理员把部件作为
     // 内置素材随包发给所有用户，而不是每台设备各存 base64 / 把 base64 塞进 HTML 撑大体积。
     const [exporting, setExporting] = useState(false);
     const downloadPack = async (items: BuiltinPackItem[], hint: string) => {
-        if (!items.length) { addToast?.('没有可导出的部件', 'error'); return; }
+        if (!items.length) { addToast?.('沒有可匯出的部件', 'error'); return; }
         setExporting(true);
         try {
             const { blob, plan } = await buildBuiltinPartsPackZip(items);
-            if (!plan.manifest.length) { addToast?.('没有可导出的部件（都缺类目）', 'error'); return; }
+            if (!plan.manifest.length) { addToast?.('沒有可匯出的部件（都缺類目）', 'error'); return; }
             const result = await shareOrDownloadBlob({
                 blob,
                 fileName: `creator_builtin_parts_${hint}_${Date.now()}.zip`,
@@ -102,8 +102,8 @@ const CharCreatorDevApp: React.FC = () => {
             });
             if (result === 'cancelled') return;
             addToast?.(plan.skipped
-                ? `已导出 ${plan.manifest.length} 个内置部件（跳过 ${plan.skipped} 个缺类目）`
-                : `已导出 ${plan.manifest.length} 个内置部件`, 'success');
+                ? `已匯出 ${plan.manifest.length} 個內建部件（跳過 ${plan.skipped} 個缺類目）`
+                : `已匯出 ${plan.manifest.length} 個內建部件`, 'success');
             trackEvent('导出内置素材包', { source: hint });
         } catch (e) {
             console.error('[CharCreatorDev] 导出内置素材包失败', e);

@@ -161,7 +161,7 @@ const JournalApp: React.FC = () => {
         setMode(target ? 'calendar' : 'select');
         if (target) void DB.getDiariesByCharId(target.id).then(items => {
             if (isCurrent()) setDiaries(items.sort((a, b) => b.date.localeCompare(a.date)));
-        }).catch(() => { if (isCurrent()) addToast('日记读取失败，请重试', 'error'); });
+        }).catch(() => { if (isCurrent()) addToast('日記讀取失敗，請再試一次', 'error'); });
     });
 
     const openEntry = (date: string) => {
@@ -245,7 +245,7 @@ const JournalApp: React.FC = () => {
         setCustomStickers(await DB.getJournalStickers()); // Changed Store
         setImportText('');
         setShowImportModal(false);
-        addToast(`成功添加 ${count} 个贴纸`, 'success');
+        addToast(`成功新增 ${count} 個貼紙`, 'success');
         trackEvent('导入自定义贴纸');
     };
 
@@ -264,7 +264,7 @@ const JournalApp: React.FC = () => {
         if (!ok) return;
         await DB.deleteJournalSticker(sticker.name); // Changed Store
         setCustomStickers(prev => prev.filter(s => s.name !== sticker.name));
-        addToast('贴纸已删除', 'success');
+        addToast('貼紙已刪除', 'success');
         trackEvent('删除一个自定义贴纸');
     };
 
@@ -331,7 +331,7 @@ const JournalApp: React.FC = () => {
         await DB.saveDiary(toSave);
         if (toSave !== currentEntry) setCurrentEntry(toSave);
         await loadDiaries(toSave.charId);
-        if (!options.silent) addToast('日记已保存', 'success');
+        if (!options.silent) addToast('日記已儲存', 'success');
     };
 
     const handleDeleteDiary = async (deletingDiary: DiaryEntry) => {
@@ -350,7 +350,7 @@ const JournalApp: React.FC = () => {
         }
         await DB.deleteDiary(deletingDiary.id);
         await loadDiaries(selectedChar.id);
-        addToast('日记已删除', 'success');
+        addToast('日記已刪除', 'success');
         trackEvent('删除一篇日记');
     };
 
@@ -457,11 +457,11 @@ const JournalApp: React.FC = () => {
     const handleExchange = async () => {
 
         if (!currentEntry || !selectedChar || !apiConfig.apiKey) {
-            addToast('配置错误或内容为空', 'error');
+            addToast('設定錯誤或內容為空', 'error');
             return;
         }
         if (!currentEntry.userPage.text.trim()) {
-            addToast('请先写下今天的日记', 'info');
+            addToast('請先寫下今天的日記', 'info');
             return;
         }
 
@@ -476,7 +476,7 @@ const JournalApp: React.FC = () => {
             if (!confirmed) return;
         }
         setIsThinking(true);
-        addToast(isRewrite ? `正在请 ${selectedChar.name} 重新写这篇日记…` : `正在请 ${selectedChar.name} 写交换日记…`, 'info');
+        addToast(isRewrite ? `正在請 ${selectedChar.name} 重新寫這篇日記…` : `正在請 ${selectedChar.name} 寫交換日記…`, 'info');
         trackEvent(isRewrite ? '重新生成角色日记' : '邀请角色交换日记');
 
         try {
@@ -595,10 +595,10 @@ Structure:
             await DB.saveDiary(synced);
             await loadDiaries(selectedChar.id);
             setActiveTab('char');
-            addToast(isRewrite ? '角色日记已重新写好 · 已同步到聊天' : '对方已回复 · 已同步到聊天', 'success');
+            addToast(isRewrite ? '角色日記已重新寫好 · 已同步到聊天' : '對方已回覆 · 已同步到聊天', 'success');
 
         } catch (e: any) {
-            addToast(`${isRewrite ? '重新写日记' : '交换日记'}失败: ${e.message}`, 'error');
+            addToast(`${isRewrite ? '重新寫日記' : '交換日記'}失敗: ${e.message}`, 'error');
         } finally {
             setIsThinking(false);
         }
@@ -616,9 +616,9 @@ Structure:
     // 召回链路不看 mood,只是元数据 / UI 徽章,所以两种 mood 都正常进 chat 上下文。
     const handleArchiveDiary = async (diary: DiaryEntry) => {
         if (!selectedChar || diary.isArchived) return;
-        if (!apiConfig.apiKey) { addToast('请先配置主 API', 'error'); return; }
+        if (!apiConfig.apiKey) { addToast('請先設定主 API', 'error'); return; }
         if (!diary.userPage.text.trim() && !diary.charPage?.text?.trim()) {
-            addToast('日记内容为空,无法归档', 'info');
+            addToast('日記內容為空,無法歸檔', 'info');
             return;
         }
 
@@ -748,7 +748,7 @@ ${charPart}
             });
         } catch (e: any) {
             console.error(e);
-            addToast(`归档失败: ${e.message}`, 'error');
+            addToast(`歸檔失敗: ${e.message}`, 'error');
         } finally {
             setArchivingId(null);
         }

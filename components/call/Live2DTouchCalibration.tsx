@@ -179,7 +179,7 @@ export function Live2DTouchCalibrationPanel({ calibration: c }: { calibration: C
           <button type="button" onClick={() => {
             if (confirmRemove !== region.id) { setConfirmRemove(region.id); return; }
             c.removeRegion(region.id); setConfirmRemove('');
-          }}>{confirmRemove === region.id ? '确认移除' : '移除'}</button>
+          }}>{confirmRemove === region.id ? '確認移除' : '移除'}</button>
         </div>)}
       </>}
     </section>

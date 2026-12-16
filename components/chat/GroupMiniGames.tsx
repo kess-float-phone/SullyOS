@@ -274,7 +274,7 @@ function GameTable({ group, characters, user, apiConfig, onPublish, onClose }: P
             onCancel={e => { e.preventDefault(); void leave(!kind); }}>
             <div className="gg-sheet">
                 <header className="gg-header">
-                    <button type="button" className="gg-icon" disabled={busy === 'publish'} aria-label={kind ? '返回小遊戲' : '关闭小游戏'}
+                    <button type="button" className="gg-icon" disabled={busy === 'publish'} aria-label={kind ? '返回小遊戲' : '關閉小遊戲'}
                         onClick={() => void leave(!kind)}>{kind ? <ArrowLeft /> : <X />}</button>
                     <h2 id={titleId} ref={heading} tabIndex={-1}>{kind ? games[kind].title : '群聊小遊戲'}</h2>
                     {kind && <span className="gg-round">第 {roundNumber} 局</span>}

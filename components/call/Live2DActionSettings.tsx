@@ -768,7 +768,7 @@ const Live2DActionSettings: React.FC<Live2DActionSettingsProps> = ({
               className="flex-1 rounded-2xl py-3 text-sm font-semibold text-white transition active:scale-[0.98] disabled:opacity-35"
               style={{ background: `linear-gradient(90deg, ${accentColor}aa, ${accentColor})` }}
             >
-              {savingParameter ? '正在儲存…' : '保存这个动作'}
+              {savingParameter ? '正在儲存…' : '儲存這個動作'}
             </button>
           </div>
         </fieldset>

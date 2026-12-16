@@ -357,7 +357,7 @@ const ImportRecoveryPopup: React.FC<{
         <div className="px-6 pb-4 space-y-3 max-h-[58vh] overflow-y-auto no-scrollbar">
           <p className="text-[13px] text-slate-600 leading-relaxed">
             {hasError
-              ? '系統檢測到上一次匯入過程中發生了錯誤。請重新匯入同一個備份檔案，避免資料只恢復了一半。'
+              ? '系統偵測到上一次匯入過程中發生了錯誤。請重新匯入同一個備份檔案，避免資料只恢復了一半。'
               : `系統偵測到上一次匯入沒有走到完成步驟，可能是${IS_IOS_PACKAGE ? ' App ' : '浏览器'}或系統在匯入過程中強制重啟了。請重新匯入同一個備份檔案，避免資料只恢復了一半。`}
           </p>
           {hasError && (

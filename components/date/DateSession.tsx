@@ -489,7 +489,7 @@ const DateSession: React.FC<DateSessionProps> = ({
             setGalVoiceLoading(true);
             speech = await speakDateText(dialogueText, currentLineEmotionRef.current) || undefined;
             setGalVoiceLoading(false);
-            if (!speech) { addToast('语音合成失败，请稍后重试', 'error'); return; }
+            if (!speech) { addToast('語音合成失敗，請稍後再試', 'error'); return; }
             voiceCacheRef.current[cacheKey] = speech;
         }
         if (!dateAudioRef.current) dateAudioRef.current = new Audio();
@@ -528,7 +528,7 @@ const DateSession: React.FC<DateSessionProps> = ({
         setNovelVoiceLoading(prev => new Set(prev).add(lineKey));
         const speech = await speakDateText(dialogueText, voiceEmotion);
         setNovelVoiceLoading(prev => { const n = new Set(prev); n.delete(lineKey); return n; });
-        if (!speech) { addToast('语音合成失败，请稍后重试', 'error'); return; }
+        if (!speech) { addToast('語音合成失敗，請稍後再試', 'error'); return; }
         if (!dateAudioRef.current) dateAudioRef.current = new Audio();
         dateAudioRef.current.src = speech.url;
         dateAudioRef.current.onended = () => setNovelPlayingId(null);
@@ -598,7 +598,7 @@ const DateSession: React.FC<DateSessionProps> = ({
             if (voiceFavoriteSaved) {
                 await removeVoiceFavorite('date', target.sourceKey);
                 setVoiceFavoriteSaved(false);
-                addToast('已取消收藏语音', 'info');
+                addToast('已取消收藏語音', 'info');
                 return;
             }
             const speechText = target.speechText || target.originalText;
@@ -622,7 +622,7 @@ const DateSession: React.FC<DateSessionProps> = ({
             setVoiceFavoriteSaved(true);
             addToast('已收藏见面语音', 'success');
         } catch (error: any) {
-            addToast(error?.message || '收藏失败，请检查浏览器存储空间', 'error');
+            addToast(error?.message || '收藏失敗，請檢查瀏覽器儲存空間', 'error');
         } finally {
             setVoiceFavoriteBusy(false);
         }
@@ -903,7 +903,7 @@ const DateSession: React.FC<DateSessionProps> = ({
         } catch(e: any) {
             // 父级 handleReroll 只抛不提示；这里不给反馈的话，点了「重新生成」
             // 没动静用户会以为没点上（旧版更糟：消息已被删还毫无提示）
-            addToast(`重新生成失败: ${e?.message || '未知错误'}`, 'error');
+            addToast(`重新產生失敗: ${e?.message || '未知错误'}`, 'error');
         } finally {
             setIsTyping(false);
         }
@@ -1058,7 +1058,7 @@ const DateSession: React.FC<DateSessionProps> = ({
                                     setShowVoiceLangPicker(prev => !prev);
                                 } else {
                                     updateCharacter(char.id, { dateVoiceEnabled: true });
-                                    addToast('语音已开启', 'info');
+                                    addToast('語音已開啟', 'info');
                                     setShowVoiceLangPicker(true);
                                 }
                             }}
@@ -1079,7 +1079,7 @@ const DateSession: React.FC<DateSessionProps> = ({
                                         {opt.label}
                                     </button>
                                 ))}
-                                <button onClick={() => { updateCharacter(char.id, { dateVoiceEnabled: false }); setShowVoiceLangPicker(false); addToast('语音已关闭', 'info'); }}
+                                <button onClick={() => { updateCharacter(char.id, { dateVoiceEnabled: false }); setShowVoiceLangPicker(false); addToast('語音已關閉', 'info'); }}
                                     className="h-7 px-2.5 rounded-full text-[10px] font-bold transition-all active:scale-95 whitespace-nowrap bg-red-500/50 text-white border border-red-300/40 shadow-md">
                                     關閉語音
                                 </button>
@@ -1106,7 +1106,7 @@ const DateSession: React.FC<DateSessionProps> = ({
                         <button onClick={() => {
                                 const next = !observeEnabled;
                                 updateCharacter(char.id, { dateObserve: { ...char.dateObserve, enabled: next } });
-                                addToast(next ? '观测已开启 · 下条回复生效' : '观测已关闭', 'info');
+                                addToast(next ? '觀測已開啟 · 下條回覆生效' : '觀測已關閉', 'info');
                                 setShowMenu(false); setShowVoiceLangPicker(false);
                             }}
                             className={`h-9 px-3.5 rounded-full flex items-center gap-2 text-xs font-bold border shadow-lg active:scale-95 transition-all backdrop-blur-md ${observeEnabled ? 'bg-cyan-400/20 border-cyan-300/40 text-cyan-50' : 'bg-black/40 border-white/15 text-white/60 hover:bg-white/20'}`}>
@@ -1147,7 +1147,7 @@ const DateSession: React.FC<DateSessionProps> = ({
                             const script = source.map(message => extractObservation(message.content || '', { lenient: observeEnabled, custom: char.dateObserve?.custom }).rest)
                                 .map(body => buildDateReadingScript(body, voiceLang, preserveAudioTags)).join('\n\n');
                             if (script.trim()) void speakDateText(script, undefined, 'reading');
-                            else addToast('请先选择有正文的角色消息', 'info');
+                            else addToast('請先選擇有正文的角色訊息', 'info');
                         }}>{isBatchSelectMode ? '連續朗讀所選內容' : '朗讀最新一段'}</button>}
                         <div className="max-w-2xl mx-auto animate-fade-in space-y-6">
                             {isBatchSelectMode && (
@@ -1468,7 +1468,7 @@ const DateSession: React.FC<DateSessionProps> = ({
                     <button onClick={() => {
                         if (selectedMessage) {
                             const clean = (selectedMessage.content || '').replace(/\[.*?\]/g, '').trim();
-                            navigator.clipboard.writeText(clean).then(() => addToast('已复制', 'success')).catch(() => addToast('复制失败', 'error'));
+                            navigator.clipboard.writeText(clean).then(() => addToast('已复制', 'success')).catch(() => addToast('複製失敗', 'error'));
                         }
                         setModalType('none');
                     }} className="w-full py-3 bg-slate-50 text-slate-700 font-medium rounded-2xl">複製文字</button>

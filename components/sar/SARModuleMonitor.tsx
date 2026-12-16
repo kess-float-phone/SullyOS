@@ -64,7 +64,7 @@ export function SARModuleMonitor() {
             }));
         }
         trackSARModuleEnd(runtime.target);
-        addToast('模块已提前结束，下次回复会收到解除提示', 'success');
+        addToast('模組已提前結束，下次回覆會收到解除提示', 'success');
     };
 
     return <div ref={layerRef} className="sar-module-monitor-layer">

@@ -148,7 +148,7 @@ export default function BankApp() {
             if (alive.current) setState(next);
             return next;
         }).catch((e) => {
-            if (alive.current) addToast('店铺保存失败，请重试', 'error');
+            if (alive.current) addToast('店鋪儲存失敗，請再試一次', 'error');
             throw e;
         });
     }
@@ -206,7 +206,7 @@ export default function BankApp() {
         try {
             const amount = parseLedgerAmount(txAmount);
             if (amount === null || !txNote.trim()) {
-                addToast('请填写大于零的金额（最多两位小数）和内容哦', 'error');
+                addToast('請填寫大於零的金額（最多兩位小數）和內容哦', 'error');
                 return;
             }
 
@@ -244,7 +244,7 @@ export default function BankApp() {
             trackEvent('存钱罐小票结果', { 结果: '已出小票' });
         } catch {
             trackEvent('存钱罐小票结果', { 结果: recorded ? '店务保存失败' : '流水保存失败' });
-            addToast(recorded ? '流水已保存，小店回执未完成。' : '流水保存失败，请重试。', 'error');
+            addToast(recorded ? '流水已儲存，小店回執未完成。' : '流水儲存失敗，請再試一次。', 'error');
         } finally {
             txBusy.current = false;
         }
@@ -271,11 +271,11 @@ export default function BankApp() {
                     ? Math.max(0, roundMoney(p.todaySpent - tx.amount))
                     : p.todaySpent,
         }));
-        addToast('记录已删除', 'success');
+        addToast('記錄已刪除', 'success');
     };
     const handleAddGoal = async () => {
         const target = parseLedgerAmount(goalTarget);
-        if (!goalName.trim() || target === null) return addToast('请填写心愿和有效金额', 'error');
+        if (!goalName.trim() || target === null) return addToast('請填寫心願和有效金額', 'error');
         await update((p) => ({
             ...p,
             goals: [
@@ -327,7 +327,7 @@ export default function BankApp() {
                 const avatar = await processImage(file);
                 setEditingStaff({ ...editingStaff, avatar, showMochi: false });
             } catch {
-                addToast('图片读取失败', 'error');
+                addToast('圖片讀取失敗', 'error');
             }
     };
     const studio = state.shop.patisserieStudio;
@@ -363,7 +363,7 @@ export default function BankApp() {
             preferredCharId,
         );
         if (!visitor) {
-            addToast('请先创建至少一位角色再来邀请串门', 'error');
+            addToast('請先建立至少一位角色再來邀請串門', 'error');
             return;
         }
         try {
@@ -477,7 +477,7 @@ export default function BankApp() {
                 addToast(`${char.name}与客人们在留言簿留下了新反应！`, 'success');
             }
         } catch (e) {
-            addToast(e instanceof Error ? e.message : '刷新留言簿失败', 'error');
+            addToast(e instanceof Error ? e.message : '重新整理留言簿失敗', 'error');
         }
     }
     async function handleDeleteGuestbookEntry(entryId: string) {
@@ -784,7 +784,7 @@ export default function BankApp() {
                                 if (hired) {
                                     trackEvent('雇一个新店员');
                                     addToast(staff.name + ' 已签入排班表', 'success');
-                                } else addToast('岗位、余额或应聘信已变化，请查看最新排班表', 'info');
+                                } else addToast('崗位、餘額或應聘信已變化，請檢視最新排班表', 'info');
                             }}
                             onFire={async (id) => {
                                 if (

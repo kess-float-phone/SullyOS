@@ -39,7 +39,7 @@ export function LauncherWidgetCssEditor() {
         }
         await updateTheme({ launcherWidgetCss: draft.trim() ? draft : undefined });
         trackEvent('保存桌面组件样式', { 结果: '保存' });
-        addToast('组件样式已保存', 'success');
+        addToast('元件樣式已儲存', 'success');
     };
 
     const clear = async () => {

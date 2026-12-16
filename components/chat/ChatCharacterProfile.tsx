@@ -139,7 +139,7 @@ export default function ChatCharacterProfile({ character, schedule, initialTab =
                     </header>
                     {scheduleOn && character.emotionConfig?.enabled && <ProfileEmotion preview={preview} key={character.id} character={character} fallback={slots[current]?.innerThought} />}
                 </div> : <>
-                    <header className="chat-profile-page-heading"><p>{character.name}</p><h2>{tab === '设定' ? '角色设定' : '今日日程'}</h2></header>
+                    <header className="chat-profile-page-heading"><p>{character.name}</p><h2>{tab === '设定' ? '角色設定' : '今日日程'}</h2></header>
                     {tab === '设定' ? <div className="chat-profile-editor">
                         {preview ? <details open><summary>核心指令</summary><textarea aria-label="核心指令" readOnly value="喜欢安静的书店，习惯在页边写下今天的见闻。" /></details> : <Suspense fallback={<p>正在開啟角色設定…</p>}><CharacterEditor key={character.id} profileCharacterId={character.id} /></Suspense>}
                     </div> : <section className="chat-profile-schedule">

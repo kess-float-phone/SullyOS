@@ -410,7 +410,7 @@ const DateApp: React.FC = () => {
                     console.error("Failed to save opening", e);
                     // 落库失败不能静默：开场白进不了 DB，阅读模式/见面记录会缺这次开场，
                     // 表现和「阅读模式播旧剧情」一样，让用户知道出了什么事
-                    addToast('开场白保存失败，请重试', 'error');
+                    addToast('開場白儲存失敗，請再試一次', 'error');
                     return;
                 }
             }
@@ -458,7 +458,7 @@ const DateApp: React.FC = () => {
             if (requestId === peekRequestRef.current) { setPeekStatus(content); setPeekChoices(choices); }
 
         } catch (e: any) {
-            if (requestId === peekRequestRef.current) addToast(`开场生成失败：${formatUnknownError(e, '请求异常')}`, 'error');
+            if (requestId === peekRequestRef.current) addToast(`開場生成失敗：${formatUnknownError(e, '请求异常')}`, 'error');
         } finally {
             if (requestId === peekRequestRef.current) setPeekLoading(false);
         }
@@ -505,7 +505,7 @@ const DateApp: React.FC = () => {
             }
         } catch (e: any) {
             console.error('❌ [DateApp MemoryPalace] 后台处理异常:', e?.message || e);
-            addToast('记忆整理失败', 'error');
+            addToast('記憶整理失敗', 'error');
         } finally {
             const current = memoryPalaceStatusRef.current;
             if (current && current.includes('完成')) {
@@ -733,7 +733,7 @@ const DateApp: React.FC = () => {
         await Promise.all(ids.map(id => DB.deleteMessage(id)));
         setDateMessages(prev => prev.filter(m => !ids.includes(m.id)));
         markDateTurnDirty(char, { syncAway: false });
-        addToast(`已删除 ${ids.length} 条记录`, 'success');
+        addToast(`已刪除 ${ids.length} 條記錄`, 'success');
         trackEvent('批量删除见面消息');
     };
 
@@ -777,7 +777,7 @@ const DateApp: React.FC = () => {
         await DB.deleteMessage(msg.id);
         setHistoryMessages(prev => prev.filter(m => m.id !== msg.id));
         markDateTurnDirty(char, { syncAway: false });
-        addToast('已删除', 'success');
+        addToast('已刪除', 'success');
         trackEvent('删除见面记录里的一条消息');
     };
 
@@ -834,7 +834,7 @@ const DateApp: React.FC = () => {
         setHistorySortOrder('newest');
         setMode('history');
         trackEvent('打开见面记录');
-        } catch { if (request === historyRequestRef.current) addToast('见面记录读取失败，请重试', 'error'); }
+        } catch { if (request === historyRequestRef.current) addToast('見面記錄讀取失敗，請再試一次', 'error'); }
         finally { if (request === historyRequestRef.current) setHistoryBusy(false); }
     };
 
@@ -868,11 +868,11 @@ const DateApp: React.FC = () => {
                 mimeType: 'text/plain;charset=utf-8',
                 shareTitle: `${char.name}的见面记录`,
             });
-            addToast(result === 'shared' ? '已打开分享面板' : '见面记录已导出', 'success');
+            addToast(result === 'shared' ? '已開啟分享面板' : '見面記錄已匯出', 'success');
             trackEvent('导出见面记录', { 范围: scope, 整理方式: historyView === 'encounter' ? '按次' : '按日期' });
         } catch (error) {
             console.error('Export Date History Error', error);
-            addToast('见面记录导出失败', 'error');
+            addToast('見面記錄匯出失敗', 'error');
         } finally {
             setHistoryBusy(false);
         }
@@ -886,7 +886,7 @@ const DateApp: React.FC = () => {
             const allDateMessages = await DB.getRecentMessagesByCharIdAndSource(char.id, 'date', Number.MAX_SAFE_INTEGER);
             const allGroups = buildDateHistoryGroups(allDateMessages, historyView, historySortOrder);
             if (allGroups.length === 0) {
-                addToast('暂无可导出的见面记录', 'info');
+                addToast('暫無可匯出的見面記錄', 'info');
                 return;
             }
             const result = await shareOrDownloadFile({
@@ -895,11 +895,11 @@ const DateApp: React.FC = () => {
                 mimeType: 'text/plain;charset=utf-8',
                 shareTitle: `${char.name}的全部见面记录`,
             });
-            addToast(result === 'shared' ? '已打开分享面板' : '全部见面记录已导出', 'success');
+            addToast(result === 'shared' ? '已開啟分享面板' : '全部見面記錄已匯出', 'success');
             trackEvent('导出全部见面记录', { 整理方式: historyView === 'encounter' ? '按次' : '按日期' });
         } catch (error) {
             console.error('Export All Date History Error', error);
-            addToast('全部见面记录导出失败', 'error');
+            addToast('全部見面記錄匯出失敗', 'error');
         } finally {
             setHistoryBusy(false);
         }

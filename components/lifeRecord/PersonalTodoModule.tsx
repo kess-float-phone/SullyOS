@@ -94,7 +94,7 @@ export default function PersonalTodoModule({ allTasks, day, onSelectDay }: { all
             trackDiaryEvent('保存时光契约条目', { kind: 'task', action, outcome: 'success' });
             return true;
         } catch {
-            addToast('待办未能保存，请重试', 'error');
+            addToast('待辦未能儲存，請重試', 'error');
             trackDiaryEvent('保存时光契约条目', { kind: 'task', action, outcome: 'failed' });
             return false;
         } finally { setSaving(false); }
@@ -431,14 +431,14 @@ export default function PersonalTodoModule({ allTasks, day, onSelectDay }: { all
                                 disabled={!title.trim() || saving}
                                 className="flex-1 py-2 text-xs font-bold lf-btn-primary disabled:opacity-45"
                             >
-                                {editing ? '保存修改' : '✦ 記入待辦'}
+                                {editing ? '儲存變更' : '✦ 記入待辦'}
                             </button>
                         </div>
                     </form>
                 </div>
             )}
 
-            <SystemAlarmDialog target={alarm} onClose={() => setAlarm(null)} onOpened={() => addToast('已交给系统时钟，请核对是否保存', 'info')} />
+            <SystemAlarmDialog target={alarm} onClose={() => setAlarm(null)} onOpened={() => addToast('已交給系統時鐘，請核對是否儲存', 'info')} />
             {confirmDialog}
         </section>
     );

@@ -842,7 +842,7 @@ const NodeEditor: React.FC<{
                             disabled={!dirty || saving || !content.trim()}
                         >
                             {saving ? <Sparkle size={15} className="animate-pulse" /> : <FloppyDisk size={15} />}
-                            {saving ? '正在儲存…' : '保存修改'}
+                            {saving ? '正在儲存…' : '儲存變更'}
                         </button>
                     </div>
                 </>

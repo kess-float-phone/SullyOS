@@ -691,7 +691,7 @@ const GuidebookApp: React.FC = () => {
     // --- Start Game ---
     const handleStartGame = async () => {
 
-        if (!selectedCharId) { addToast('请先选择角色', 'error'); return; }
+        if (!selectedCharId) { addToast('請先選擇角色', 'error'); return; }
 
         trackEvent('开始一局攻略');
         setIsLoading(true);
@@ -888,7 +888,7 @@ const GuidebookApp: React.FC = () => {
     const handleSubmitRound = async () => {
 
         if (!session || !selectedChar) return;
-        if (optionTexts.some(t => !t.trim())) { addToast('请填写所有选项', 'error'); return; }
+        if (optionTexts.some(t => !t.trim())) { addToast('請填寫所有選項', 'error'); return; }
         setIsLoading(true);
         setError('');
         const roundNum = session.currentRound + 1;
@@ -1047,7 +1047,7 @@ const GuidebookApp: React.FC = () => {
     const handleSendToChat = async () => {
         if (!session?.endCard || sendingToChat.current) return;
         if (!selectedChar || selectedChar.id !== session.charId) {
-            addToast('这份存档的角色已不存在，无法发送到聊天', 'error');
+            addToast('這份存檔的角色已不存在，無法傳送到聊天', 'error');
             return;
         }
         sendingToChat.current = true;
@@ -1090,7 +1090,7 @@ const GuidebookApp: React.FC = () => {
             setSession(null);
             setView('lobby');
         }
-        addToast('已删除', 'success');
+        addToast('已刪除', 'success');
     };
 
     // --- Open Replay ---
@@ -1757,7 +1757,7 @@ const GuidebookApp: React.FC = () => {
             {isReplay && (
                 <div className="shrink-0 p-3 space-y-2" style={{ background: 'linear-gradient(0deg, rgba(236,230,233,0.9) 0%, transparent 100%)' }}>
                     {session?.endCard && (
-                        <button onClick={() => selectedChar ? setShowEndCard(true) : addToast('这份存档的角色已不存在，无法发送到聊天', 'error')}
+                        <button onClick={() => selectedChar ? setShowEndCard(true) : addToast('這份存檔的角色已不存在，無法傳送到聊天', 'error')}
                             className="w-full py-2.5 text-white text-sm font-bold rounded-xl active:scale-95 transition-transform shadow-sm"
                             style={{ background: 'linear-gradient(135deg, #b8909a, #a07880)' }}>
                             檢視結算 · 傳送到聊天

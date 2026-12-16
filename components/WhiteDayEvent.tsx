@@ -987,7 +987,7 @@ ${answerSummary}
             setPhase('commenting');
         } catch (e: any) {
             console.error('Comment generation failed:', e);
-            addToast('评价生成失败（需要支持视觉功能的模型）', 'error');
+            addToast('評價生成失敗（需要支援視覺功能的模型）', 'error');
             setPhase('decorate');
         }
     };
@@ -1288,10 +1288,10 @@ ${answerSummary}
                 });
             }
             try { localStorage.setItem(WHITEDAY_COMPLETED_KEY, Date.now().toString()); } catch { /* */ }
-            addToast('导出成功！', 'success');
+            addToast('匯出成功！', 'success');
         } catch (e: any) {
             console.error('Export failed:', e);
-            addToast('导出失败，请截图保存', 'error');
+            addToast('匯出失敗，請截圖儲存', 'error');
         } finally {
             setIsExporting(false);
         }
@@ -1966,9 +1966,9 @@ ${answerSummary}
                 if (!dataUrl) { addToast('明信片图片已丢失', 'error'); return; }
                 const fileName = `whiteday_${char?.name || 'chocolate'}_2026.png`;
                 await downloadOrShare(dataUrl, fileName, '白色情人节巧克力');
-                addToast('导出成功！', 'success');
+                addToast('匯出成功！', 'success');
             } catch (e: any) {
-                if (e?.name !== 'AbortError') addToast('导出失败', 'error');
+                if (e?.name !== 'AbortError') addToast('匯出失敗', 'error');
             } finally { setIsExporting(false); }
         };
 

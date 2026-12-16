@@ -229,7 +229,7 @@ const StatusBar: React.FC = () => {
           <details className="mt-3"><summary className="cursor-pointer py-2 text-xs text-slate-600">技術詳情（{systemLogs.length} 條）</summary>
           {hasIndexedDbBackingStoreError && (
               <div className="mb-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs leading-relaxed text-amber-900">
-                  <div className="font-bold mb-1">{IS_IOS_PACKAGE ? '檢測到本地儲存無法開啟' : '檢測到瀏覽器儲存無法開啟'}</div>
+                  <div className="font-bold mb-1">{IS_IOS_PACKAGE ? '偵測到本機儲存無法開啟' : '偵測到瀏覽器儲存無法開啟'}</div>
                   <div>{IS_IOS_PACKAGE
                       ? '請先不要刪除 App、格式化或重置糯米機。從後臺徹底關閉 App 後重啟裝置；若恢復開啟，請立即完整匯出備份。此錯誤通常來自系統的本地儲存，而不是應用主動刪除資料。'
                       : '請先不要清除瀏覽器資料、格式化或重置 SullyOS·糯米機。徹底關閉瀏覽器後重啟裝置，並確認仍從原來的網址進入；若恢復開啟，請立即完整匯出備份。此錯誤通常來自瀏覽器/WebView 的站點儲存，而不是應用主動刪除資料。'}</div>

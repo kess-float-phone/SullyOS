@@ -304,7 +304,7 @@ const ChibiStudio: React.FC<{ charId: string; onClose: () => void }> = ({ charId
             }
             addToast(`${SLOTS.find(s => s.id === slot)?.label}的手办已上架 ✓`, 'success');
         } catch (e: any) {
-            addToast(`保存失败：${e?.message || e}`, 'error');
+            addToast(`儲存失敗：${e?.message || e}`, 'error');
         }
         setEditing(null);
     };
@@ -355,7 +355,7 @@ const ChibiStudio: React.FC<{ charId: string; onClose: () => void }> = ({ charId
             });
             addToast('三处形象已对齐 ✓', 'success');
         } catch (e: any) {
-            addToast(`同步失败：${e?.message || e}`, 'error');
+            addToast(`同步失敗：${e?.message || e}`, 'error');
         }
         setSyncing(false);
         setSyncConfirm(null);

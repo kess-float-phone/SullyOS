@@ -66,7 +66,7 @@ const StoryTheaterContent: React.FC<Props> = ({ onSwitchCompanion, onClose }) =>
             addToast(`已导入糯米机剧情预设「${imported.name}」`, 'success');
             return imported;
         } catch (error: any) {
-            addToast(error?.message || '预设导入失败', 'error');
+            addToast(error?.message || '預設匯入失敗', 'error');
             return null;
         }
     }, [addToast]);
@@ -91,7 +91,7 @@ const StoryTheaterContent: React.FC<Props> = ({ onSwitchCompanion, onClose }) =>
         await DB.saveStoryTheaterPreset(next);
         setCustomPresets(current => [next, ...current.filter(item => item.id !== next.id)]);
         setEditingPreset(next);
-        addToast('剧情预设已保存', 'success');
+        addToast('劇情預設已儲存', 'success');
     }, [addToast]);
 
     const copyPreset = useCallback(async (copy: StoryTheaterPreset) => {
@@ -106,7 +106,7 @@ const StoryTheaterContent: React.FC<Props> = ({ onSwitchCompanion, onClose }) =>
         setCustomPresets(current => current.filter(item => item.id !== preset.id));
         setEditingPreset(null);
         setView(activeEntry ? 'editor' : 'list');
-        addToast('预设已删除；使用它的剧情会回退到内置预设', 'info');
+        addToast('預設已刪除；使用它的劇情會回退到內建預設', 'info');
     }, [activeEntry, addToast]);
 
     const saveMask = useCallback(async (mask: StoryTheaterMask) => {
@@ -136,12 +136,12 @@ const StoryTheaterContent: React.FC<Props> = ({ onSwitchCompanion, onClose }) =>
             setView('list');
             addToast(
                 result.remoteVectorDeleteFailures > 0
-                    ? `剧情已删除；${result.remoteVectorDeleteFailures} 条远端向量暂未同步，请检查网络`
-                    : `整个剧情「${deletingEntry.title}」已删除`,
+                    ? `劇情已刪除；${result.remoteVectorDeleteFailures} 條遠端向量暫未同步，請檢查網路`
+                    : `整個劇情「${deletingEntry.title}」已刪除`,
                 result.remoteVectorDeleteFailures > 0 ? 'info' : 'success',
             );
         } catch (error: any) {
-            addToast(error?.message || '删除整个剧情失败', 'error');
+            addToast(error?.message || '刪除整個劇情失敗', 'error');
         } finally {
             setDeletingStory(false);
         }

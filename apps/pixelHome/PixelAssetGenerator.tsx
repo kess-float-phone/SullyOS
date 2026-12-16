@@ -433,7 +433,7 @@ const PixelAssetGenerator: React.FC<Props> = ({ onGenerated }) => {
               className={`w-full py-3 rounded-xl text-sm font-bold transition-all active:scale-95 ${
                 saving ? 'bg-slate-700 text-slate-400 cursor-wait' : 'bg-emerald-500 text-white'
               }`}>
-              {saving ? '导入中...' : `確認匯入 (${importItems.length})`}
+              {saving ? '匯入中...' : `確認匯入 (${importItems.length})`}
             </button>
           </div>
         )}

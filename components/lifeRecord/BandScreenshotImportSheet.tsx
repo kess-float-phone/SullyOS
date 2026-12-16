@@ -41,7 +41,7 @@ export const BandScreenshotImportSheet: React.FC<BandScreenshotImportSheetProps>
             });
             setDraft(parsed);
         } catch (err: any) {
-            addToast(err?.message || '手环截图识别失败，请检查识图/多模态 API 配置', 'error');
+            addToast(err?.message || '手環截圖辨識失敗，請檢查圖片辨識/多模態 API 設定', 'error');
         } finally {
             setBusy(false);
         }
@@ -50,7 +50,7 @@ export const BandScreenshotImportSheet: React.FC<BandScreenshotImportSheetProps>
     const handleSave = async () => {
         if (!draft || saving.current || !isRecordableLifeDate(draft.date)) return;
         if (!draft.steps && !draft.activeKcal && !draft.exerciseMinutes && !draft.sleepDurationMin && !(draft.sleepAt && draft.wakeAt)) {
-            addToast('请至少填写或识别出步数、消耗、运动时长或睡眠中的一项', 'error');
+            addToast('請至少填寫或識別出步數、消耗、運動時長或睡眠中的一項', 'error');
             return;
         }
         saving.current = true;
@@ -59,7 +59,7 @@ export const BandScreenshotImportSheet: React.FC<BandScreenshotImportSheetProps>
             await onConfirmImport(draft);
             onClose();
         } catch (error) {
-            addToast(error instanceof Error ? error.message : '保存失败，请重试', 'error');
+            addToast(error instanceof Error ? error.message : '儲存失敗，請再試一次', 'error');
         } finally {
             saving.current = false;
             setBusy(false);

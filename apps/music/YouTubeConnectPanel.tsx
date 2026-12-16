@@ -1,9 +1,9 @@
 /**
- * YouTube 连接面板（BYOK）
- * - 未连接：粘贴 YouTube Data API Key，保存即连接
- * - 已连接：显示已填写状态，可更换或断开
- * Key 只存在本机音乐设置（sully_music_cfg_v1），备份时去掉；绝不放 VITE_ 环境变量。
- * 跟「设置 → YouTube API Key」是同一个字段，这里是让搜索页也能直接连上。
+ * YouTube 連接面板（BYOK）
+ * - 未連接：貼上 YouTube Data API Key，儲存即連接
+ * - 已連接：顯示已填寫狀態，可更換或中斷
+ * Key 只存在本機音樂設定（sully_music_cfg_v1），備份時去掉；絕不放 VITE_ 環境變數。
+ * 跟「設定 → YouTube API Key」是同一個欄位，這裡是讓搜尋頁也能直接連上。
  */
 import React, { useState } from 'react';
 import { useOS } from '../../context/OSContext';

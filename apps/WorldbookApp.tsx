@@ -67,7 +67,7 @@ const WorldbookApp: React.FC = () => {
                 });
             }
         }
-        if (intent.resourceId && !target) addToast('这条世界书已不存在，请重新设置槽位', 'error');
+        if (intent.resourceId && !target) addToast('這條世界書已不存在，請重新設定槽位', 'error');
     });
 
     const [categoryPages, setCategoryPages] = useState<Record<string, number>>({});
@@ -196,7 +196,7 @@ const WorldbookApp: React.FC = () => {
 
     const handleSave = async () => {
         if (!tempTitle.trim()) {
-            addToast('请输入标题', 'error');
+            addToast('請輸入標題', 'error');
             return;
         }
 
@@ -236,7 +236,7 @@ const WorldbookApp: React.FC = () => {
                 ...entryConfig,
                 ...(movedBook ? { group: targetMeta.group, bookDisabled: targetMeta.bookDisabled ?? false } : {}),
             });
-            addToast('已保存 (同步至相关角色)', 'success');
+            addToast('已儲存 (同步至相關角色)', 'success');
         } else {
             const newBook: Worldbook = {
                 id: `wb-${Date.now()}`,
@@ -258,7 +258,7 @@ const WorldbookApp: React.FC = () => {
                     draft.saving = false;
                     trackEvent('世界书文档导入', { 格式: draft.format, 结果: '失败', 原因: '写入失败' });
                 }
-                addToast('词条保存失败，正文仍在编辑页，可以重试', 'error');
+                addToast('詞條儲存失敗，正文仍在編輯頁，可以重試', 'error');
                 return;
             } finally {
                 setSavingEntry(false);
@@ -268,7 +268,7 @@ const WorldbookApp: React.FC = () => {
                 trackEvent('导入世界书文件');
                 if (draft === importingDocument.current) importingDocument.current = null;
             }
-            addToast('新词条已创建', 'success');
+            addToast('新詞條已建立', 'success');
         }
         setIsEditing(false);
     };
@@ -291,7 +291,7 @@ const WorldbookApp: React.FC = () => {
                 if (!content.trim()) {
                     importingDocument.current = null;
                     trackEvent('世界书文档导入', { 格式: format, 结果: '失败', 原因: '无正文' });
-                    addToast('这个文件没有可导入的文字', 'error');
+                    addToast('這個檔案沒有可匯入的文字', 'error');
                     return;
                 }
                 handleCreate(content);
@@ -299,7 +299,7 @@ const WorldbookApp: React.FC = () => {
                 if (importingDocument.current !== attempt) return;
                 importingDocument.current = null;
                 trackEvent('世界书文档导入', { 格式: format, 结果: '失败', 原因: '读取失败' });
-                addToast(`无法读取 ${format} 文件，请检查文件是否损坏或加密`, 'error');
+                addToast(`無法讀取 ${format} 檔案，請檢查檔案是否損壞或加密`, 'error');
             }
             return;
         }
@@ -314,7 +314,7 @@ const WorldbookApp: React.FC = () => {
             addToast(`已导入 ${imported.length} 条世界书词条`, 'success');
             setExpandedCategory(category);
         } catch (error: any) {
-            addToast(error?.message || '世界书导入失败', 'error');
+            addToast(error?.message || '世界書匯入失敗', 'error');
         }
     };
 
@@ -392,24 +392,24 @@ const WorldbookApp: React.FC = () => {
         try {
             await deleteWorldbooks(ids);
         } catch (error: any) {
-            addToast(error?.message || '删除失败，未更改世界书', 'error');
+            addToast(error?.message || '刪除失敗，未更改世界書', 'error');
             return;
         } finally { setDeletingBooks(false); }
         leaveSelectionMode();
-        addToast(`已删除 ${ids.length} 条世界书词条`, 'success');
+        addToast(`已刪除 ${ids.length} 条世界书词条`, 'success');
     };
 
     const saveGroup = async () => {
         if (!groupEditor || savingGroup) return;
         const name = groupEditor.name.trim();
-        if (!name) { addToast('请填写世界书名称', 'error'); return; }
+        if (!name) { addToast('請填寫世界書名稱', 'error'); return; }
         if (name !== groupEditor.category && categoryNames.includes(name)) {
-            addToast('已有同名世界书，请换一个名称，避免意外合并', 'error'); return;
+            addToast('已有同名世界書，請換一個名稱，避免意外合併', 'error'); return;
         }
         const pkg = catalog.packages.find(item => item.category === groupEditor.category);
         const books = pkg?.books || [];
         if (groupEditor.mode === 'keyword' && books.some(book => !book.key?.length)) {
-            addToast('有词条尚未设置主要关键词，请先补齐；本次未修改', 'error'); return;
+            addToast('有詞條尚未設定主要關鍵詞，請先補齊；本次未修改', 'error'); return;
         }
         const nextOuterGroup = normalizeWorldbookGroup(groupEditor.outerGroup);
         setSavingGroup(true);
@@ -422,8 +422,8 @@ const WorldbookApp: React.FC = () => {
             });
             setExpandedCategory(name);
             setGroupEditor(null);
-            addToast('整本世界书已保存，原有角色挂载保持不变', 'success');
-        } catch (error: any) { addToast(error?.message || '保存失败', 'error'); }
+            addToast('整本世界書已儲存，原有角色掛載保持不變', 'success');
+        } catch (error: any) { addToast(error?.message || '儲存失敗', 'error'); }
         finally { setSavingGroup(false); }
     };
 
@@ -461,15 +461,15 @@ const WorldbookApp: React.FC = () => {
         if (!folderEditor || savingFolder) return;
         const name = folderEditor.name.trim();
         if (!name) {
-            addToast('请填写分组名称', 'error');
+            addToast('請填寫分組名稱', 'error');
             return;
         }
         if ((folderEditor.mode === 'create' || name !== folderEditor.previousName) && outerGroupNames.includes(name)) {
-            addToast('已有同名分组，请换一个名称', 'error');
+            addToast('已有同名分組，請換一個名稱', 'error');
             return;
         }
         if (folderEditor.selectedCategories.size === 0) {
-            addToast('请至少勾选一本世界书归入该分组', 'error');
+            addToast('請至少勾選一本世界書歸入該分組', 'error');
             return;
         }
         const changes = computeWorldbookGroupMembershipChanges(
@@ -487,7 +487,7 @@ const WorldbookApp: React.FC = () => {
             setFolderEditor(null);
             addToast(`已保存分组「${name}」`, 'success');
         } catch (error: any) {
-            addToast(error?.message || '分组保存失败', 'error');
+            addToast(error?.message || '分組儲存失敗', 'error');
         } finally {
             setSavingFolder(false);
         }
@@ -512,7 +512,7 @@ const WorldbookApp: React.FC = () => {
             trackEvent('保存世界书分组', { 动作: '解散' });
             addToast(`已解散分组「${groupName}」`, 'success');
         } catch (error: any) {
-            addToast(error?.message || '解散分组失败', 'error');
+            addToast(error?.message || '解散分組失敗', 'error');
         } finally {
             setSavingFolder(false);
         }
@@ -533,7 +533,7 @@ const WorldbookApp: React.FC = () => {
             await updateWorldbooks(ids, { bookDisabled: nextBookDisabled });
             trackEvent('切换世界书启用状态', { 范围: '分组', 状态: nextBookDisabled ? '关' : '开' });
         } catch (error: any) {
-            addToast(error?.message || '切换分组状态失败', 'error');
+            addToast(error?.message || '切換分組狀態失敗', 'error');
         } finally {
             setTogglingBusy(false);
         }
@@ -550,7 +550,7 @@ const WorldbookApp: React.FC = () => {
             await updateWorldbooks(ids, { bookDisabled: nextBookDisabled });
             trackEvent('切换世界书启用状态', { 范围: '整本', 状态: nextBookDisabled ? '关' : '开' });
         } catch (error: any) {
-            addToast(error?.message || '切换世界书状态失败', 'error');
+            addToast(error?.message || '切換世界書狀態失敗', 'error');
         } finally {
             setTogglingBusy(false);
         }
@@ -565,7 +565,7 @@ const WorldbookApp: React.FC = () => {
             await updateWorldbook(book.id, { disable: nextDisable });
             trackEvent('切换世界书启用状态', { 范围: '单条', 状态: nextDisable ? '关' : '开' });
         } catch (error: any) {
-            addToast(error?.message || '切换词条状态失败', 'error');
+            addToast(error?.message || '切換詞條狀態失敗', 'error');
         } finally {
             setTogglingBusy(false);
         }

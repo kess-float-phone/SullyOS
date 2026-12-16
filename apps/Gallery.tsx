@@ -140,17 +140,17 @@ const Gallery: React.FC = () => {
             if (imageFavorited) {
                 await removeContentFavoriteById(favoriteId);
                 setImageFavorited(false);
-                addToast('已取消收藏图片', 'info');
+                addToast('已取消收藏圖片', 'info');
                 return;
             }
             const charName = characters.find(character => character.id === selectedImage.charId)?.name || '未知角色';
             await saveGalleryImageContentFavorite(selectedImage, charName);
             setImageFavorited(true);
-            addToast('已收藏图片（仅保存引用）', 'success');
+            addToast('已收藏圖片（僅儲存引用）', 'success');
             trackEvent('收藏相册图片');
         } catch (error) {
             console.warn('[Gallery] favorite image failed', error);
-            addToast('收藏失败，请稍后重试', 'error');
+            addToast('收藏失敗，請稍後再試', 'error');
         }
     };
 
@@ -205,7 +205,7 @@ const Gallery: React.FC = () => {
                 setImages(prev => prev.filter(img => img.id !== selectedImage.id));
                 setView('grid');
                 setSelectedImage(null);
-                addToast('照片已删除', 'success');
+                addToast('照片已刪除', 'success');
                 trackEvent('删除一张照片');
                 setConfirmDialog(null);
             }
@@ -306,11 +306,11 @@ CRITICAL: Stay in character. If there's conversation context, your comment shoul
             setSelectedImage(updatedImage);
             setImages(prev => prev.map(img => img.id === selectedImage.id ? updatedImage : img));
 
-            addToast('点评生成成功', 'success');
+            addToast('點評生成成功', 'success');
 
         } catch (e: any) {
             console.error('Review Error:', e);
-            addToast(`点评失败: ${e.message}`, 'error');
+            addToast(`點評失敗: ${e.message}`, 'error');
         } finally {
             setIsReviewing(false);
         }
@@ -436,7 +436,7 @@ CRITICAL: Stay in character. If there's conversation context, your comment shoul
                                 className="min-h-10 text-xs text-white/70 hover:text-primary transition-colors flex items-center gap-1 px-2 py-1 ml-auto"
                             >
                                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-3 h-3"><path strokeLinecap="round" strokeLinejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99" /></svg>
-                                {isReviewing ? 'Thinking...' : '重新生成'}
+                                {isReviewing ? 'Thinking...' : '重新產生'}
                             </button>
                         </div>
                         {/* Chat context expandable */}

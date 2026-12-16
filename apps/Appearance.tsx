@@ -354,9 +354,9 @@ const PresetManager: React.FC<PresetManagerProps> = ({ presets, onSave, onApply,
             const result = await shareOrDownloadBlob({ blob, fileName, shareTitle: title, card: { kind: 'appearance', title: preset?.name || '外观预设' } });
             if (result === 'cancelled') return;
             trackEvent('按内容导出外观预设', presetSelectionAnalytics({ type: 'sully_appearance_preset', ...preset }, selection, 'share'));
-            addToast(result === 'shared' ? '已打开预设分享面板' : '预设已导出', 'success');
+            addToast(result === 'shared' ? '已開啟預設分享面板' : '預設已匯出', 'success');
         } catch (e: any) {
-            addToast(e.message || '导出失败', 'error');
+            addToast(e.message || '匯出失敗', 'error');
         }
     };
 
@@ -568,7 +568,7 @@ const Appearance: React.FC = () => {
 
   const chooseCompanionSource = (source: 'model' | 'upload' | 'date') => {
       if (!appearanceCharacter) {
-          addToast('请先创建并选择一个角色', 'error');
+          addToast('請先建立並選擇一個角色', 'error');
           return;
       }
       if (source === 'upload' && !appearanceCharacter.companionAvatar?.imageRef) {
@@ -576,7 +576,7 @@ const Appearance: React.FC = () => {
           return;
       }
       if (source === 'date' && !hasDatePortraits(appearanceCharacter)) {
-          addToast('这个角色还没有见面立绘，请先去见面模式添加', 'info');
+          addToast('這個角色還沒有見面立繪，請先去見面模式新增', 'info');
           openApp(AppID.Date);
           return;
       }
@@ -590,7 +590,7 @@ const Appearance: React.FC = () => {
       trackEvent('切换桌面陪伴形象来源', {
           来源: source === 'model' ? '动态模型' : source === 'upload' ? '静态图片' : '见面立绘',
       });
-      addToast(source === 'model' ? '桌面已使用动态模型' : source === 'date' ? '已沿用见面模式立绘' : '已使用导入图片', 'success');
+      addToast(source === 'model' ? '桌面已使用动态模型' : source === 'date' ? '已沿用见面模式立绘' : '已使用匯入圖片', 'success');
   };
 
   const handleCompanionPortraitUpload = async (file: File) => {
@@ -601,7 +601,7 @@ const Appearance: React.FC = () => {
           return;
       }
       if (file.size > 20 * 1024 * 1024) {
-          addToast('图片超过 20 MB，请压缩后再导入', 'error');
+          addToast('圖片超過 20 MB，請壓縮後再匯入', 'error');
           return;
       }
       try {
@@ -623,9 +623,9 @@ const Appearance: React.FC = () => {
               await deleteBlobRef(previousRef);
           }
           trackEvent('导入桌面静态形象', { 格式: file.type === 'image/gif' ? 'GIF' : 'PNG' });
-          addToast(file.type === 'image/gif' ? 'GIF 已原样导入，动画会保留' : 'PNG 形象已导入', 'success');
+          addToast(file.type === 'image/gif' ? 'GIF 已原樣匯入，動畫會保留' : 'PNG 形象已匯入', 'success');
       } catch (error: any) {
-          addToast(error?.message || '图片形象导入失败', 'error');
+          addToast(error?.message || '圖片形象匯入失敗', 'error');
       }
   };
 
@@ -640,7 +640,7 @@ const Appearance: React.FC = () => {
           },
       });
       trackEvent('切换桌面见面立绘衣服');
-      addToast('桌面衣服已切换，见面模式的选择不会被改动', 'success');
+      addToast('桌面衣服已切換，見面模式的選擇不會被改動', 'success');
   };
 
   const removeCompanionUpload = async () => {
@@ -667,7 +667,7 @@ const Appearance: React.FC = () => {
           await deleteBlobRef(previousRef);
       }
       trackEvent('移除桌面静态形象');
-      addToast('已移除导入图片', 'success');
+      addToast('已移除匯入圖片', 'success');
   };
 
   // Preset decoration SVGs (cute decorative elements)
@@ -756,12 +756,12 @@ const Appearance: React.FC = () => {
 
   const handleWallpaperUpload = async (file: File) => {
       try {
-          addToast('正在处理壁纸 (原画质)...', 'info');
+          addToast('正在處理桌布 (原畫質)...', 'info');
           // 改存 Blob：原画质不重绘，二进制进 blob_assets，字段只存 blobref 令牌（省 ~33% 空间、不占 JS 堆）。
           const blob = await processImageToBlob(file, { skipCompression: true });
           const ref = await putImageBlob(blob);
           await updateTheme({ wallpaper: ref });
-          addToast('壁纸更新成功', 'success');
+          addToast('桌布更新成功', 'success');
       } catch (e: any) {
           addToast(e.message, 'error');
       }
@@ -771,7 +771,7 @@ const Appearance: React.FC = () => {
       const url = wallpaperUrl.trim();
       if (!url) return;
       if (!/^https?:\/\//i.test(url) && !url.startsWith('data:') && !url.startsWith('blob:')) {
-          addToast('请填写以 http(s):// 开头的图片地址', 'error');
+          addToast('請填寫以 http(s):// 開頭的圖片地址', 'error');
           return;
       }
       await updateTheme({ wallpaper: url });
@@ -795,7 +795,7 @@ const Appearance: React.FC = () => {
       const url = lockWallpaperUrl.trim();
       if (!url) return;
       if (!/^https?:\/\//i.test(url) && !url.startsWith('data:') && !url.startsWith('blob:')) {
-          addToast('请填写以 http(s):// 开头的图片地址', 'error');
+          addToast('請填寫以 http(s):// 開頭的圖片地址', 'error');
           return;
       }
       await updateTheme({ lockWallpaper: url });
@@ -837,7 +837,7 @@ const Appearance: React.FC = () => {
       if (fontInputRef.current) fontInputRef.current.value = '';
       if (!file) return;
 
-      addToast('正在处理字体文件...', 'info');
+      addToast('正在處理字型檔案...', 'info');
       try {
           // 存进共用字体库（同一个文件只存一份），外观只记字体编号。
           const font = await importFontFile(file);
@@ -845,7 +845,7 @@ const Appearance: React.FC = () => {
           setFontLibraryVersion(version => version + 1);
           addToast('系统字体已更新', 'success');
       } catch (err) {
-          addToast(err instanceof Error ? err.message : '字体加载失败', 'error');
+          addToast(err instanceof Error ? err.message : '字型載入失敗', 'error');
       }
   };
 

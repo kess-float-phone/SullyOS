@@ -18,7 +18,7 @@ export default function MeetingAppearanceControl({ surface, characterId }: { sur
         try {
             if (surface === 'date' && char) await updateCharacter(char.id, { dateAppearance: { preset } });
             else if (surface === 'story') await updateTheme({ storyAppearance: { preset } });
-        } catch { addToast('美化保存失败，请重试', 'error'); }
+        } catch { addToast('美化儲存失敗，請再試一次', 'error'); }
     };
     return <div className="p-4 border-b border-slate-200">
         <div className="flex items-center justify-between gap-3">

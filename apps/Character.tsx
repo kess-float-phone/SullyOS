@@ -232,7 +232,7 @@ const Character: React.FC<{ profileCharacterId?: string }> = ({ profileCharacter
   const handleLoadMiniMaxVoices = async () => {
       const minimaxApiKey = resolveMiniMaxApiKey(apiConfig);
       if (!minimaxApiKey) {
-          addToast('请先在设置中填入 MiniMax API Key（未填写时会回退使用通用 API Key）', 'error');
+          addToast('請先在設定中填入 MiniMax API Key（未填寫時會回退使用通用 API Key）', 'error');
           return;
       }
 
@@ -247,7 +247,7 @@ const Character: React.FC<{ profileCharacterId?: string }> = ({ profileCharacter
           addToast(`已拉取音色：系统 ${result.system_voice.length} / 复刻 ${result.voice_cloning.length} / 文生 ${result.voice_generation.length}`, 'success');
       } catch (e: any) {
           console.error('[MiniMax Voice] load failed', e);
-          addToast(e?.message || '拉取 MiniMax 音色失败', 'error');
+          addToast(e?.message || '拉取 MiniMax 音色失敗', 'error');
       } finally {
           setIsLoadingVoices(false);
       }
@@ -272,11 +272,11 @@ const Character: React.FC<{ profileCharacterId?: string }> = ({ profileCharacter
       if (!formData || isTestingElevenLabsVoice) return;
       const voiceId = normalizeElevenLabsVoiceId(formData.voiceProfile?.elevenLabsVoiceId);
       if (!voiceId) {
-          addToast('请先填写 ElevenLabs Voice ID', 'info');
+          addToast('請先填寫 ElevenLabs Voice ID', 'info');
           return;
       }
       if (!apiConfig.elevenLabsApiKey?.trim()) {
-          addToast('请先在设置 → 语音与写歌 保存 ElevenLabs Key', 'info');
+          addToast('請先在設定 → 語音與寫歌 儲存 ElevenLabs Key', 'info');
           return;
       }
       setIsTestingElevenLabsVoice(true);
@@ -300,10 +300,10 @@ const Character: React.FC<{ profileCharacterId?: string }> = ({ profileCharacter
           audio.onended = releasePreviewUrl;
           audio.onerror = releasePreviewUrl;
           await audio.play();
-          addToast('ElevenLabs 试听已开始', 'success');
+          addToast('ElevenLabs 試聽已開始', 'success');
       } catch (error: any) {
           releasePreviewUrl();
-          addToast(error?.message || 'ElevenLabs 试听失败', 'error');
+          addToast(error?.message || 'ElevenLabs 試聽失敗', 'error');
       } finally {
           setIsTestingElevenLabsVoice(false);
       }
@@ -536,9 +536,9 @@ const Character: React.FC<{ profileCharacterId?: string }> = ({ profileCharacter
               // 头像存令牌，二进制单独躺在 blob_assets 里（省掉 base64 那 ~33% 的膨胀）。
               // 同一张图之前存过就复用它的令牌；转不动时原样还回这条 data URL，图不会丢。
               handleChange('avatar', await migrateDataUrlToRef(processedBase64));
-              addToast('头像上传成功', 'success');
+              addToast('頭像上傳成功', 'success');
           } catch (error: any) { 
-              addToast(error.message || '图片处理失败', 'error'); 
+              addToast(error.message || '圖片處理失敗', 'error');
           } finally {
               setIsCompressing(false);
               if (fileInputRef.current) fileInputRef.current.value = '';
@@ -547,7 +547,7 @@ const Character: React.FC<{ profileCharacterId?: string }> = ({ profileCharacter
   };
   
   const handleRefineMonth = async (year: string, month: string, rawText: string, formattedPrompt?: string) => {
-      if (!apiConfig.apiKey) { addToast('请先配置 API Key', 'error'); return; }
+      if (!apiConfig.apiKey) { addToast('請先設定 API Key', 'error'); return; }
       if (!formData) return;
 
       const targetId = formData.id; // LOCK ID
@@ -602,7 +602,7 @@ const Character: React.FC<{ profileCharacterId?: string }> = ({ profileCharacter
               const rawContent = typeof msg?.content === 'string' ? msg.content : '';
               const finishReason = data?.choices?.[0]?.finish_reason;
               console.warn(`🧠 [Refine ${year}-${month}] 模型返回空: dt=${dt}ms finish=${finishReason} content.length=${rawContent.length} preview=${rawContent.slice(0, 120)} usage=`, data?.usage);
-              addToast(`精炼失败: 模型返回为空 (${dt}ms, finish=${finishReason || 'n/a'})，详情见控制台`, 'error');
+              addToast(`精煉失敗: 模型返回為空 (${dt}ms, finish=${finishReason || 'n/a'})，详情见控制台`, 'error');
               return;
           }
           const key = `${year}-${month}`;
@@ -618,10 +618,10 @@ const Character: React.FC<{ profileCharacterId?: string }> = ({ profileCharacter
               updateCharacter(targetId, { refinedMemories: { ...currentRefined, [key]: summary } });
               addToast('后台任务完成：记忆已保存到原角色', 'success');
           }
-      } catch (e: any) { addToast(`精炼失败: ${e.message}`, 'error'); }
+      } catch (e: any) { addToast(`精煉失敗: ${e.message}`, 'error'); }
   };
 
-  const handleDeleteMemories = (ids: string[]) => { if (!formData) return; handleChange('memories', (formData.memories || []).filter(m => !ids.includes(m.id))); addToast(`已删除 ${ids.length} 条记忆`, 'success'); };
+  const handleDeleteMemories = (ids: string[]) => { if (!formData) return; handleChange('memories', (formData.memories || []).filter(m => !ids.includes(m.id))); addToast(`已刪除 ${ids.length} 条记忆`, 'success'); };
   const handleUpdateMemory = async (id: string, newSummary: string) => {
       if (!formData) return;
       const targetId = formData.id;
@@ -650,7 +650,7 @@ const Character: React.FC<{ profileCharacterId?: string }> = ({ profileCharacter
    */
   const handleForceArchiveDate = async (dateStr: string, overridePromptId?: string): Promise<void> => {
 
-      if (!apiConfig.apiKey || !formData) { addToast('请先配置 API Key', 'error'); return; }
+      if (!apiConfig.apiKey || !formData) { addToast('請先設定 API Key', 'error'); return; }
       const targetId = formData.id;
       try {
           const allMsgs = await DB.getMessagesByCharId(targetId, true);
@@ -707,7 +707,7 @@ const Character: React.FC<{ profileCharacterId?: string }> = ({ profileCharacter
           }
           addToast(`${dateStr} 已强制重新总结`, 'success');
       } catch (e: any) {
-          addToast(`重总结失败: ${e.message || '未知错误'}`, 'error');
+          addToast(`重總結失敗: ${e.message || '未知错误'}`, 'error');
       }
   };
 
@@ -725,10 +725,10 @@ const Character: React.FC<{ profileCharacterId?: string }> = ({ profileCharacter
       const newRefined = { ...formData.refinedMemories };
       delete newRefined[key];
       handleChange('refinedMemories', newRefined);
-      addToast('核心记忆已删除', 'success');
+      addToast('核心記憶已刪除', 'success');
   };
 
-  const handleExportPreview = async () => { if (!formData) return; let mems: MemoryFragment[]; try { mems = linkedMemoryEnabled ? await resolveLinkedArchives(formData.id, formData.memories || [], true) : (formData.memories || []); } catch { addToast("读取关联记忆失败，请重试", "error"); return; } if (!mems || mems.length === 0) { addToast('暂无记忆数据可导出', 'info'); return; } const sortedMemories = [...mems].sort((a, b) => a.date.localeCompare(b.date)); let text = `【角色档案】\nName: ${formData.name}\nExported: ${new Date().toLocaleString()}\n\n`; if (formData.refinedMemories) { text += `=== 核心记忆 ===\n`; Object.entries(formData.refinedMemories).sort().forEach(([k, v]) => { text += `[${k}]: ${v}\n`; }); text += `\n=== 详细日志 ===\n`; } let currentYear = '', currentMonth = ''; sortedMemories.forEach(mem => { const match = mem.date.match(/(\d{4})[-/年](\d{1,2})/); if (match) { const y = match[1], m = match[2]; if (y !== currentYear) { text += `\n[ ${y}年 ]\n`; currentYear = y; currentMonth = ''; } if (m !== currentMonth) { text += `\n-- ${parseInt(m)}月 --\n\n`; currentMonth = m; } } text += `${mem.date} ${mem.mood ? `(#${mem.mood})` : ''}\n${mem.summary}\n\n--------------------------\n\n`; }); setExportText(text); setShowExportModal(true); navigator.clipboard.writeText(text).then(() => addToast('内容已自动复制到剪贴板', 'info')).catch(() => {}); };
+  const handleExportPreview = async () => { if (!formData) return; let mems: MemoryFragment[]; try { mems = linkedMemoryEnabled ? await resolveLinkedArchives(formData.id, formData.memories || [], true) : (formData.memories || []); } catch { addToast("讀取關聯記憶失敗，請再試一次", "error"); return; } if (!mems || mems.length === 0) { addToast('暫無記憶資料可匯出', 'info'); return; } const sortedMemories = [...mems].sort((a, b) => a.date.localeCompare(b.date)); let text = `【角色档案】\nName: ${formData.name}\nExported: ${new Date().toLocaleString()}\n\n`; if (formData.refinedMemories) { text += `=== 核心记忆 ===\n`; Object.entries(formData.refinedMemories).sort().forEach(([k, v]) => { text += `[${k}]: ${v}\n`; }); text += `\n=== 详细日志 ===\n`; } let currentYear = '', currentMonth = ''; sortedMemories.forEach(mem => { const match = mem.date.match(/(\d{4})[-/年](\d{1,2})/); if (match) { const y = match[1], m = match[2]; if (y !== currentYear) { text += `\n[ ${y}年 ]\n`; currentYear = y; currentMonth = ''; } if (m !== currentMonth) { text += `\n-- ${parseInt(m)}月 --\n\n`; currentMonth = m; } } text += `${mem.date} ${mem.mood ? `(#${mem.mood})` : ''}\n${mem.summary}\n\n--------------------------\n\n`; }); setExportText(text); setShowExportModal(true); navigator.clipboard.writeText(text).then(() => addToast('内容已自动复制到剪贴板', 'info')).catch(() => {}); };
   const handleExportMemoryFile = async () => {
       if (!exportText) return;
       try {
@@ -738,20 +738,20 @@ const Character: React.FC<{ profileCharacterId?: string }> = ({ profileCharacter
               mimeType: 'text/plain;charset=utf-8',
               shareTitle: '记忆档案',
           });
-          addToast(result === 'shared' ? '已打开记忆档案分享面板' : '记忆档案已导出', 'success');
+          addToast(result === 'shared' ? '已開啟記憶檔案分享面板' : '記憶檔案已匯出', 'success');
       } catch (error) {
           console.error('Memory export failed', error);
-          addToast('文件导出失败，请直接复制文本', 'error');
+          addToast('檔案匯出失敗，請直接複製文字', 'error');
       }
   };
   
   const handleImportMemories = async () => { 
-      if (!importText.trim() || !apiConfig.apiKey) { addToast('请检查输入内容或 API 设置', 'error'); return; } 
+      if (!importText.trim() || !apiConfig.apiKey) { addToast('請檢查輸入內容或 API 設定', 'error'); return; }
       if (!formData) return;
       if (importLengthInfo.overLimit) {
           const message = getExternalMemoryOverLimitMessage(importText);
           setImportStatus(message);
-          addToast(`内容超过 5 万字，建议分 ${importLengthInfo.suggestedBatches} 批导入`, 'error');
+          addToast(`內容超過 5 萬字，建议分 ${importLengthInfo.suggestedBatches} 批匯入`, 'error');
           return;
       }
       
@@ -798,14 +798,14 @@ const Character: React.FC<{ profileCharacterId?: string }> = ({ profileCharacter
               handleChange('memories', [...(formData.memories || []), ...newMems]);
               setShowImportModal(false);
               setImportText('');
-              addToast(`成功导入 ${newMems.length} 条记忆`, 'success');
+              addToast(`成功匯入 ${newMems.length} 条记忆`, 'success');
           } else {
               // Background update
               const currentMems = characters.find(c => c.id === targetId)?.memories || [];
               updateCharacter(targetId, { memories: [...currentMems, ...newMems] });
-              addToast(`后台任务完成：已保存 ${newMems.length} 条导入记忆`, 'success');
+              addToast(`后台任务完成：已保存 ${newMems.length} 條匯入記憶`, 'success');
           }
-      } catch (e: any) { setImportStatus(`错误: ${e.message || '未知错误'}`); addToast('记忆清洗失败', 'error'); } finally { setIsProcessingMemory(false); } 
+      } catch (e: any) { setImportStatus(`错误: ${e.message || '未知错误'}`); addToast('記憶清洗失敗', 'error'); } finally { setIsProcessingMemory(false); }
   };
   
   const handleBatchSummarize = async () => {
@@ -927,14 +927,14 @@ const Character: React.FC<{ profileCharacterId?: string }> = ({ profileCharacter
             setBatchProgress(`Error: ${e.message}`);
             setIsBatchProcessing(false);
             setShowBatchModal(false);
-            addToast(`批量总结失败: ${e.message}`, 'error');
+            addToast(`批次總結失敗: ${e.message}`, 'error');
         }
     };
 
   const handleGenerateImpression = async (type: 'initial' | 'update') => {
 
       if (!formData || !apiConfig.apiKey) {
-          addToast('请先配置 API Key', 'error');
+          addToast('請先設定 API Key', 'error');
           return;
       }
       
@@ -1068,7 +1068,7 @@ ${isInitialGeneration ? `
 
           if (editingIdRef.current === targetId) {
               handleChange('impression', parsed);
-              addToast(isInitialGeneration ? '印象档案已生成' : '印象档案已更新', 'success');
+              addToast(isInitialGeneration ? '印象檔案已生成' : '印象档案已更新', 'success');
           } else {
               updateCharacter(targetId, { impression: parsed });
               addToast('后台任务完成：印象已更新到原角色', 'success');
@@ -1076,7 +1076,7 @@ ${isInitialGeneration ? `
 
       } catch (e: any) {
           console.error(e);
-          addToast(`生成失败: ${e.message}`, 'error');
+          addToast(`生成失敗: ${e.message}`, 'error');
       } finally {
           setIsGeneratingImpression(false);
       }
@@ -1094,7 +1094,7 @@ ${isInitialGeneration ? `
               return;
           }
           setCloudCleanupFailTarget(null);
-          addToast(result.cloudUnconfirmed ? '本地角色已删除，云端清理未确认，请到设置里的云端数据管理重试。' : result.cloudPending ? '角色已删除，云端清理已受理，可在设置里查看进度。' : '连接已断开', result.cloudUnconfirmed ? 'error' : 'success');
+          addToast(result.cloudUnconfirmed ? '本地角色已刪除，雲端清理未確認，請到設定裡的雲端資料管理重試。' : result.cloudPending ? '角色已刪除，雲端清理已受理，可在設定裡檢視進度。' : '連線已中斷', result.cloudUnconfirmed ? 'error' : 'success');
       } finally {
           setIsDeleting(false);
       }
@@ -1143,7 +1143,7 @@ ${isInitialGeneration ? `
       try {
           await resolveBlobRefsDeep(portableData);
       } catch {
-          addToast('导出失败：角色身上的图读取不出来', 'error');
+          addToast('匯出失敗：角色身上的圖讀取不出來', 'error');
           return;
       }
 
@@ -1161,8 +1161,8 @@ ${isInitialGeneration ? `
               shareTitle: '导出角色卡',
           });
           if (result === 'cancelled') return;
-          addToast(result === 'shared' ? '已打开角色卡分享面板' : '角色卡已生成并导出', 'success');
-      } catch (error: any) { addToast(error?.message || '角色卡导出失败', 'error'); }
+          addToast(result === 'shared' ? '已開啟角色卡分享面板' : '角色卡已生成並匯出', 'success');
+      } catch (error: any) { addToast(error?.message || '角色卡匯出失敗', 'error'); }
   };
 
   const handleImportCard = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -1233,7 +1233,7 @@ ${isInitialGeneration ? `
           setTimeout(() => window.location.reload(), 500);
 
           const wbToastSuffix = importedWbCount > 0 ? `，并同步 ${importedWbCount} 本世界书` : '';
-          addToast(`角色 ${newChar.name} 导入成功${wbToastSuffix}`, 'success');
+          addToast(`角色 ${newChar.name} 匯入成功${wbToastSuffix}`, 'success');
 
       } catch (err: any) {
           console.error(err);
@@ -1436,12 +1436,12 @@ ${isInitialGeneration ? `
                                                const u = new URL(v);
                                                if (!/^https?:$/.test(u.protocol)) throw new Error();
                                            } catch {
-                                               addToast('请填写有效的 http(s) 图片链接', 'error');
+                                               addToast('請填寫有效的 http(s) 圖片連結', 'error');
                                                return;
                                            }
                                            if (v !== formData.avatar) {
                                                handleChange('avatar', v);
-                                               addToast('头像 URL 已保存', 'success');
+                                               addToast('頭像 URL 已儲存', 'success');
                                            }
                                        }}
                                        onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }}
@@ -2059,7 +2059,7 @@ ${isInitialGeneration ? `
            localStorage.setItem('chat_archive_prompts', JSON.stringify(next.filter(p => !p.id.startsWith('preset_'))));
            localStorage.setItem('chat_active_archive_prompt_id', editingPrompt.id);
            setShowPromptEditor(false);
-           addToast('提示词已保存', 'success');
+           addToast('提示詞已儲存', 'success');
        }} className="w-full py-3 bg-primary text-white font-bold rounded-2xl">儲存</button>}>
            <div className="space-y-3">
                <input
@@ -2251,7 +2251,7 @@ ${isInitialGeneration ? `
                                         });
                                         if (!ok) return;
                                         deleteCharacterGroup(g.id);
-                                        addToast(`分组「${g.name}」已删除，组内角色回到未分组`, 'info');
+                                        addToast(`分組「${g.name}」已刪除，組內角色回到未分組`, 'info');
                                     }}
                                     className="p-1.5 rounded-full text-slate-300 hover:bg-red-50 hover:text-red-400 transition-all shrink-0"
                                 >

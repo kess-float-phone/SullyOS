@@ -118,7 +118,7 @@ export const FoodQuickLookupModal: React.FC<FoodQuickLookupModalProps> = ({
     const queryBarcode = async (rawCode: string) => {
         const code = normalizeBarcode(rawCode);
         if (!code) {
-            addToast('请输入 8～14 位有效商品条码数字', 'error');
+            addToast('請輸入 8～14 位有效商品條碼數字', 'error');
             return;
         }
         setBarcodeInput(code);
@@ -128,7 +128,7 @@ export const FoodQuickLookupModal: React.FC<FoodQuickLookupModalProps> = ({
         const cached = settings?.barcodeFoodCache?.[code];
         if (cached) {
             applyFoundItem(cached);
-            addToast('已命中本机条码记忆，0 秒同步', 'success');
+            addToast('已命中本機條碼記憶，0 秒同步', 'success');
             return;
         }
 
@@ -146,7 +146,7 @@ export const FoodQuickLookupModal: React.FC<FoodQuickLookupModalProps> = ({
             }
         } catch (err: any) {
             setNotFoundCode(code);
-            addToast(err?.message || '公开条码库暂时无法连接，可直接拍包装背面营养成分表识读', 'info');
+            addToast(err?.message || '公開條碼庫暫時無法連線，可直接拍包裝背面營養成分表識讀', 'info');
         } finally {
             setBusyMsg(null);
         }
@@ -182,7 +182,7 @@ export const FoodQuickLookupModal: React.FC<FoodQuickLookupModalProps> = ({
             }, 380);
         } catch {
             stopCamera();
-            addToast('无法调起摄像头权限，可改点「拍条码或营养表照片」', 'info');
+            addToast('無法取得鏡頭使用權限，可改點「拍條碼或營養表照片」', 'info');
         }
     };
 
@@ -209,7 +209,7 @@ export const FoodQuickLookupModal: React.FC<FoodQuickLookupModalProps> = ({
                     applyFoundItem(offHit);
                     await cacheBarcodeItem(offHit);
                     setBusyMsg(null);
-                    addToast(`扫码同步成功：${offHit.name}`, 'success');
+                    addToast(`掃碼同步成功：${offHit.name}`, 'success');
                     return;
                 }
             }
@@ -240,7 +240,7 @@ export const FoodQuickLookupModal: React.FC<FoodQuickLookupModalProps> = ({
             }
             addToast(`已识读营养表：${item.name}${finalCode ? '（已记住该条码）' : ''}`, 'success');
         } catch (err: any) {
-            addToast(err?.message || '包装照片识读未成功，请靠近营养表重试', 'error');
+            addToast(err?.message || '包裝照片識讀未成功，請靠近營養表重試', 'error');
         } finally {
             setBusyMsg(null);
         }

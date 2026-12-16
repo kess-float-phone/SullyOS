@@ -357,10 +357,10 @@ export const ValentineSession: React.FC<ValentineSessionProps> = ({ charId, onCl
             if (valentineIds.length > 0) {
                 await DB.deleteMessages(valentineIds);
             }
-            addToast(`已删除 ${targetChar?.name || ''} 的情人节记录`, 'success');
+            addToast(`已刪除 ${targetChar?.name || ''} 的情人節記錄`, 'success');
         } catch (e) {
             console.error('Delete valentine record failed:', e);
-            addToast('删除失败', 'error');
+            addToast('刪除失敗', 'error');
         } finally {
             setDeleteTargetId(null);
         }
@@ -651,10 +651,10 @@ export const ValentineSession: React.FC<ValentineSessionProps> = ({ charId, onCl
             });
             const result = await shareOrDownloadBlob({ blob, fileName, shareTitle: '特别时光 - 导出长图' });
             if (result === 'cancelled') return;
-            addToast('导出成功', 'success');
+            addToast('匯出成功', 'success');
         } catch (e: any) {
             console.error('Export failed:', e);
-            addToast('导出失败，请截图保存', 'error');
+            addToast('匯出失敗，請截圖儲存', 'error');
         } finally {
             setIsExporting(false);
         }
@@ -1341,9 +1341,9 @@ export const SpecialMomentsApp: React.FC = () => {
                 .map(m => m.id)
                 .filter((id): id is number => id !== undefined);
             if (l520Ids.length > 0) await DB.deleteMessages(l520Ids);
-            addToast(`已删除 ${targetChar?.name || ''} 的 520 记录`, 'success');
+            addToast(`已刪除 ${targetChar?.name || ''} 的 520 記錄`, 'success');
         } catch {
-            addToast('删除失败', 'error');
+            addToast('刪除失敗', 'error');
         } finally {
             setL520DeleteTargetId(null);
         }
@@ -1357,9 +1357,9 @@ export const SpecialMomentsApp: React.FC = () => {
                 delete updated[WHITEDAY_RECORD_KEY];
                 updateCharacter(cId, { specialMomentRecords: updated });
             }
-            addToast(`已删除 ${targetChar?.name || ''} 的白色情人节记录`, 'success');
+            addToast(`已刪除 ${targetChar?.name || ''} 的白色情人節記錄`, 'success');
         } catch {
-            addToast('删除失败', 'error');
+            addToast('刪除失敗', 'error');
         } finally {
             setWdDeleteTargetId(null);
         }
@@ -1381,10 +1381,10 @@ export const SpecialMomentsApp: React.FC = () => {
             if (valentineIds.length > 0) {
                 await DB.deleteMessages(valentineIds);
             }
-            addToast(`已删除 ${targetChar?.name || ''} 的情人节记录`, 'success');
+            addToast(`已刪除 ${targetChar?.name || ''} 的情人節記錄`, 'success');
         } catch (e) {
             console.error('Delete valentine record failed:', e);
-            addToast('删除失败', 'error');
+            addToast('刪除失敗', 'error');
         } finally {
             setDeleteTargetId(null);
         }
@@ -1426,7 +1426,7 @@ export const SpecialMomentsApp: React.FC = () => {
             openApp(AppID.Chat);
         } catch (error) {
             console.error('[Qixi] return to chat failed:', error);
-            addToast('七夕消息保存失败，请再试一次', 'error');
+            addToast('七夕訊息儲存失敗，請再試一次', 'error');
             throw error;
         }
     };
@@ -1461,7 +1461,7 @@ export const SpecialMomentsApp: React.FC = () => {
                 replaySnapshot={qixiReplaySnapshot}
                 onPortraitConfigSave={(spriteConfig) => {
                     updateCharacter(qixiChar.id, { spriteConfig });
-                    addToast('七夕立绘位置已保存，并同步到见面模式', 'success');
+                    addToast('七夕立繪位置已儲存，並同步到見面模式', 'success');
                 }}
                 onClose={() => { setShowQixiSession(false); setQixiCharId(''); setQixiReplaySnapshot(null); }}
                 onReturnToChat={handleQixiReturnToChat}

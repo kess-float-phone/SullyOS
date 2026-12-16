@@ -77,7 +77,7 @@ export default function DateExperiencePicker({ char, value, presets = [], onChan
                     if (!confirmDefault) { setConfirmDefault(true); return; }
                     setSaving(true); setError('');
                     try { await onSaveDefault(); setConfirmDefault(false); } catch { setError('保存失败，请重试'); } finally { setSaving(false); }
-                }}>{saving ? '正在儲存…' : confirmDefault ? '确认覆盖角色默认体验' : '设为角色默认'}</button>
+                }}>{saving ? '正在儲存…' : confirmDefault ? '確認覆蓋角色預設體驗' : '設為角色預設'}</button>
             </div>
             {error && <p role="alert" className="text-xs text-red-500">{error}</p>}
         </div>}

@@ -29,7 +29,7 @@ export default function EmojiExportDialog({ emojis, title = '表情包', groups,
         } catch (e) { trackEvent('表情导出未完成',{原因:'保存失败'}); setError(e instanceof Error ? e.message : '无法拉起分享，请重试'); }
         finally { setSharing(false); }
     };
-    return createPortal(<Modal isOpen title="匯出表情" onClose={onClose} footer={<button disabled={!file || sharing} onClick={share} className="w-full py-3 bg-primary text-white rounded-2xl disabled:opacity-40">{sharing ? '正在分享…' : '分享 / 保存文件'}</button>}>
+    return createPortal(<Modal isOpen title="匯出表情" onClose={onClose} footer={<button disabled={!file || sharing} onClick={share} className="w-full py-3 bg-primary text-white rounded-2xl disabled:opacity-40">{sharing ? '正在分享…' : '分享 / 儲存檔案'}</button>}>
         <p className="text-sm text-slate-600">{file ? [emojis.length > links && `${emojis.length - links} 张本地表情随文件导出`, links > 0 && `${links} 条图床表情只导出链接`].filter(Boolean).join('，') + '。' : error ? '檔案準備失敗，請關閉後重試。' : '正在準備匯出檔案…'}</p>
         {error && <p role="alert" className="mt-3 text-sm text-red-500">{error}</p>}
     </Modal>, document.body);

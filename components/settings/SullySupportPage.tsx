@@ -149,7 +149,7 @@ export default function SullySupportPage({ onClose, initialReport = false, initi
                 <h3 className="payment-heading" id="sully-payment-title">微信讚賞</h3>
                 <section id="sully-payment-panel" aria-labelledby="sully-payment-title">
                     <div className="ticket"><div className="ticket-top">A LITTLE LOVE, A BIG THANK YOU</div><div className="ticket-main"><div className="qr-crop"><img src={data.image} alt={data.alt} width={data.size} height={data.size} /></div><p className="code-caption">{data.caption}</p></div><div className="ticket-footer"><span>心意我會好好收著。</span><span className="footer-scribble" aria-hidden="true" /></div><img className="ticket-sticker" src={phone} alt="" width="256" height="270" /></div>
-                    <button className="save-button" type="button" onClick={() => void saveImage()} disabled={saving || preparing}><SupportIcon name="download" /><span>{saving ? '正在開啟儲存選項…' : preparing ? '正在準備圖片…' : prepareFailed ? '重新準備圖片' : '保存投喂小票'}</span></button>
+                    <button className="save-button" type="button" onClick={() => void saveImage()} disabled={saving || preparing}><SupportIcon name="download" /><span>{saving ? '正在開啟儲存選項…' : preparing ? '正在準備圖片…' : prepareFailed ? '重新準備圖片' : '儲存投餵小票'}</span></button>
                     <p className="save-help">{data.help}</p>
                     <button ref={originalTriggerRef} className="original-link" type="button" onClick={() => { trackEvent('查看原始赞赏码'); setStatus(''); setOriginalOpen(true); }}>{data.fallback} <span aria-hidden="true">↗</span></button>
                     <p className="download-status" role="status">{status || (prepareFailed ? '圖片暫未準備好，可重試或開啟原始碼長按儲存。' : '')}</p>

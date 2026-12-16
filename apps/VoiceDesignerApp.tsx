@@ -128,15 +128,15 @@ const VoiceDesignerEditor: React.FC = () => {
   // ── Load voices ──
   const handleLoadVoices = async () => {
     const apiKey = resolveMiniMaxApiKey(apiConfig);
-    if (!apiKey) return addToast('请先在设置里配置 MiniMax API Key', 'error');
+    if (!apiKey) return addToast('請先到「設定」填寫 MiniMax API 金鑰', 'error');
     setIsLoadingVoices(true);
     try {
       const result = await fetchMiniMaxVoices(apiKey, 'all');
       const allVoices = [...result.system_voice, ...result.voice_cloning, ...result.voice_generation];
       setAvailableVoices(allVoices);
-      addToast(`已加载 ${allVoices.length} 个音色`, 'success');
+      addToast(`已載入 ${allVoices.length} 個音色`, 'success');
     } catch (err: any) {
-      addToast(err?.message || '加载音色失败', 'error');
+      addToast(err?.message || '載入音色失敗', 'error');
     } finally {
       setIsLoadingVoices(false);
     }
@@ -160,7 +160,7 @@ const VoiceDesignerEditor: React.FC = () => {
   const buildPayload = (text: string, languageBoost?: string) => {
     const validTimbers = timberWeights.filter(tw => tw.voice_id.trim());
     if (validTimbers.length === 0) {
-      addToast('请至少添加一个音色', 'error');
+      addToast('請至少新增一個音色', 'error');
       return null;
     }
 
@@ -246,9 +246,9 @@ const VoiceDesignerEditor: React.FC = () => {
   // ── Preview ──
   const handlePreview = async () => {
     const apiKey = resolveMiniMaxApiKey(apiConfig);
-    if (!apiKey) return addToast('请先在设置里配置 MiniMax API Key', 'error');
+    if (!apiKey) return addToast('請先到「設定」填寫 MiniMax API 金鑰', 'error');
     const text = previewText.trim();
-    if (!text) return addToast('请输入试听文本', 'error');
+    if (!text) return addToast('請輸入試聽文字', 'error');
 
     const boost = PREVIEW_SAMPLES.find(s => s.code === previewLang)?.boost;
     const payload = buildPayload(text, boost);
@@ -297,7 +297,7 @@ const VoiceDesignerEditor: React.FC = () => {
       setAudioUrl(url);
       setTimeout(() => { audioRef.current?.play().catch(() => {}); }, 50);
     } catch (err: any) {
-      addToast(err?.message || '预览失败', 'error');
+      addToast(err?.message || '預覽失敗', 'error');
     } finally {
       setIsGenerating(false);
     }
@@ -306,7 +306,7 @@ const VoiceDesignerEditor: React.FC = () => {
   // ── Bake voice: server synthesizes long audio with timber_weights → upload → clone ──
   const handleBakeVoice = async () => {
     const apiKey = resolveMiniMaxApiKey(apiConfig);
-    if (!apiKey) return addToast('请先在设置里配置 MiniMax API Key', 'error');
+    if (!apiKey) return addToast('請先到「設定」填寫 MiniMax API 金鑰', 'error');
 
     const payload = buildPayload('');  // just to validate timber_weights
     if (!payload) return;
@@ -317,7 +317,7 @@ const VoiceDesignerEditor: React.FC = () => {
       const timestamp = Date.now().toString(36);
       const customVoiceId = `vc${charName.replace(/[^a-zA-Z0-9]/g, '').slice(0, 8).toLowerCase()}${timestamp}`;
 
-      addToast('正在合成长音频并克隆声音，请稍候...', 'success');
+      addToast('正在合成長音訊並克隆聲音，請稍候...', 'success');
 
       const groupId = (apiConfig.minimaxGroupId || '').trim();
       const region = apiConfig.minimaxRegion === 'overseas' ? 'overseas' : 'domestic';
@@ -362,7 +362,7 @@ const VoiceDesignerEditor: React.FC = () => {
         setTimeout(() => { audioRef.current?.play().catch(() => {}); }, 50);
       }
     } catch (err: any) {
-      addToast(err?.message || '固定声音失败', 'error');
+      addToast(err?.message || '固定聲音失敗', 'error');
     } finally {
       setIsBaking(false);
     }
@@ -372,7 +372,7 @@ const VoiceDesignerEditor: React.FC = () => {
   const handleApply = () => {
     if (!selectedChar) return addToast('没有选中角色', 'error');
     const validTimbers = timberWeights.filter(tw => tw.voice_id.trim());
-    if (validTimbers.length === 0) return addToast('请至少添加一个音色', 'error');
+    if (validTimbers.length === 0) return addToast('請至少新增一個音色', 'error');
 
     const hasModify = modifyPitch !== 0 || modifyIntensity !== 0 || modifyTimbre !== 0 || soundEffect;
     const updatedProfile = {

@@ -561,7 +561,7 @@ const GroupChat: React.FC = () => {
         setActiveGroup(target || null); setView(target ? 'chat' : 'list');
         setModalType('none'); setShowPanel('none'); setReplyTarget(null);
         if (activeGroup?.id !== target?.id) setMessages([]);
-        if (intent.resourceId && !target) addToast('这个群聊已不存在，请重新设置槽位', 'error');
+        if (intent.resourceId && !target) addToast('這個群聊已不存在，請重新設定槽位', 'error');
     });
     const [messages, setMessages] = useState<Message[]>([]);
     const [totalMsgCount, setTotalMsgCount] = useState(0);
@@ -826,7 +826,7 @@ const GroupChat: React.FC = () => {
         setMessages(prev => prev.filter(m => m.id !== targetId));
         setModalType('none');
         setSelectedMessage(null);
-        addToast('消息已删除', 'success');
+        addToast('訊息已刪除', 'success');
         trackEvent('删除一条群消息');
     };
 
@@ -868,7 +868,7 @@ const GroupChat: React.FC = () => {
         setMessages(prev => prev.filter(m => !deletedSet.has(m.id)));
         setSelectionMode(false);
         setSelectedMsgIds(new Set());
-        addToast(`已删除 ${ids.length} 条消息`, 'success');
+        addToast(`已刪除 ${ids.length} 条消息`, 'success');
         trackEvent('批量删除选中的消息');
     };
 
@@ -910,14 +910,14 @@ const GroupChat: React.FC = () => {
 
     const handleCreateGroup = () => {
         if (!tempGroupName.trim() || selectedMembers.size < 2) {
-            addToast('请输入群名并至少选择2名成员', 'error');
+            addToast('請輸入群名並至少選擇2名成員', 'error');
             return;
         }
         createGroup(tempGroupName, Array.from(selectedMembers));
         setModalType('none');
         setTempGroupName('');
         setSelectedMembers(new Set());
-        addToast('群聊已创建', 'success');
+        addToast('群聊已建立', 'success');
     };
 
     const handleUpdateGroupInfo = async () => {
@@ -952,7 +952,7 @@ const GroupChat: React.FC = () => {
             setActiveGroup({ ...activeGroup, avatar });
             addToast('群头像已修改', 'success');
         } catch (err: any) {
-            addToast('图片处理失败', 'error');
+            addToast('圖片處理失敗', 'error');
         }
     };
 
@@ -1096,7 +1096,7 @@ const GroupChat: React.FC = () => {
             // 不 await 弹窗：等用户点掉期间不该一直挂着发送暂停。
             if (await claimLargeImageRoundNotice([...messages, { role: 'user', type: 'image', content }])) void requestConfirm(LARGE_IMAGE_ROUND_NOTICE);
         } catch (err) {
-            addToast('图片发送失败', 'error');
+            addToast('圖片傳送失敗', 'error');
         } finally {
             // 实际发送由 handleSendMessage 标记；这里仅覆盖图片处理期间的等待。
             finishImage(false);
@@ -1113,7 +1113,7 @@ const GroupChat: React.FC = () => {
     const handleSendPacket = () => {
         if (!activeGroup) return;
         const total = parseFloat(transferAmount);
-        if (!Number.isFinite(total) || total <= 0) { addToast('请输入有效金额', 'error'); return; }
+        if (!Number.isFinite(total) || total <= 0) { addToast('請輸入有效金額', 'error'); return; }
         let meta: GroupPacketMeta;
         if (packetTab === 'lucky') {
             const shares = parseInt(packetShares, 10);
@@ -1159,7 +1159,7 @@ const GroupChat: React.FC = () => {
                 not_target: '这个红包不是发给你的',
                 not_pending: '红包已经被处理过了',
             };
-            addToast(reasonText[outcome.reason] || '操作失败', 'info');
+            addToast(reasonText[outcome.reason] || '操作失敗', 'info');
         } else {
             const senderName = msg.role === 'user' ? userProfile.name : nameOf(msg.charId);
             const receipt: PacketReceiptMeta = {
@@ -1269,7 +1269,7 @@ const GroupChat: React.FC = () => {
             case 'category-options':
             case 'add-category':
             case 'delete-emoji-req':
-                addToast('请在私聊的表情面板里管理表情包', 'info');
+                addToast('請在私聊的表情面板裡管理表情包', 'info');
                 break;
             default:
                 break;
@@ -1446,7 +1446,7 @@ ${memberTimeline || '(暂无互动记录)'}
             return true;
         } catch (err: any) {
             console.warn('[GroupChat] 公共话题盒整理失败:', err);
-            if (force) addToast(`话题盒整理失败：${err.message || err}`, 'error');
+            if (force) addToast(`話題盒整理失敗：${err.message || err}`, 'error');
             return false;
         } finally {
             topicArchiveLockRef.current = false;
@@ -1481,7 +1481,7 @@ ${memberTimeline || '(暂无互动记录)'}
             }));
         }));
         setEditingTopicBoxId(null);
-        addToast('话题盒已更新，成员私聊卡片同步完成', 'success');
+        addToast('話題盒已更新，成員私聊卡片同步完成', 'success');
     };
 
     const deleteTopicBox = async (boxId: string) => {
@@ -1500,14 +1500,14 @@ ${memberTimeline || '(暂无互动记录)'}
             const ids = msgs.filter(m => m.type === 'group_topic_card' && m.metadata?.groupTopicBox?.id === boxId).map(m => m.id);
             if (ids.length) await DB.deleteMessages(ids);
         }));
-        addToast('话题盒和成员私聊卡片已删除', 'success');
+        addToast('話題盒和成員私聊卡片已刪除', 'success');
     };
 
     const triggerDirector = async (currentMsgs: Message[]) => {
 
         if (!activeGroup) return;
         if (!apiConfig.apiKey) {
-            addToast('请先在设置里填好 API', 'error');
+            addToast('請先在設定裡填好 API', 'error');
             return;
         }
         setIsTyping(true);
@@ -1588,7 +1588,7 @@ ${memberTimeline || '(暂无互动记录)'}
             const actions = parseDirectorActions(rawContent, groupMembers);
             if (actions.length === 0 && String(rawContent).trim()) {
                 console.warn('[GroupChat] Director 输出格式无法解析', { length: String(rawContent).length });
-                addToast('AI 输出格式无法解析，请重试', 'error');
+                addToast('AI 輸出格式無法解析，請重試', 'error');
             }
 
             // Execute Actions（PRIVATE 侧信道/表情/气泡分段/打字延迟在 utils/groupChat/dispatch.ts）
@@ -1611,7 +1611,7 @@ ${memberTimeline || '(暂无互动记录)'}
                 addToast('已停止生成', 'info');
             } else {
                 console.error(e);
-                addToast(`群聊生成失败: ${e.message || e}`, 'error');
+                addToast(`群聊生成失敗: ${e.message || e}`, 'error');
             }
         } finally {
             KeepAlive.stop();
@@ -1742,7 +1742,7 @@ ${memberTimeline || '(暂无互动记录)'}
             if (abort.signal.aborted) {
                 addToast('已停止生成', 'info');
             } else if (failed.length > 0) {
-                addToast(`${failed.join('、')} 本轮回复失败（已跳过）`, 'error');
+                addToast(`${failed.join('、')} 本輪迴覆失敗（已跳過）`, 'error');
             }
         } finally {
             KeepAlive.stop();
@@ -2007,7 +2007,7 @@ ${memberTimeline || '(暂无互动记录)'}
                     const lines = messages.filter(message => selectedMsgIds.has(message.id) && message.role === 'assistant' && message.type === 'text')
                         .map(message => ({ text: message.content, character: characters.find(character => character.id === message.charId) }))
                         .filter((line): line is DialogueLine => !!line.character);
-                    if (!lines.length) { addToast('请先选中要配音的角色文字消息', 'info'); return; }
+                    if (!lines.length) { addToast('請先選中要配音的角色文字訊息', 'info'); return; }
                     setVoiceDialogueLines(lines);
                 }}>{selectionMode ? `為所選角色訊息配音` : '選擇訊息配音'}</button>
             </div>}
@@ -2182,7 +2182,7 @@ ${memberTimeline || '(暂无互动记录)'}
                                 const next = !activeGroup.htmlModeEnabled;
                                 updateGroup(activeGroup.id, { htmlModeEnabled: next });
                                 setActiveGroup({ ...activeGroup, htmlModeEnabled: next });
-                                addToast(next ? 'HTML 模式已开启' : 'HTML 模式已关闭', 'info');
+                                addToast(next ? 'HTML 模式已開啟' : 'HTML 模式已關閉', 'info');
                                 trackEvent('开启群聊 HTML 模式', { state: next ? 'on' : 'off' });
                             }}
                             onContextMenu={(e) => { e.preventDefault(); setTempHtmlPrompt(activeGroup?.htmlModeCustomPrompt || ''); setModalType('html-prompt'); setShowPanel('none'); }}
@@ -2655,7 +2655,7 @@ ${memberTimeline || '(暂无互动记录)'}
             {/* HTML 模式自定义提示词 Modal（瓦片右键/长按进入） */}
             <Modal
                 isOpen={modalType === 'html-prompt'} title="HTML 模式 · 自訂提示詞" onClose={() => setModalType('none')}
-                footer={<button onClick={() => { if (activeGroup) { updateGroup(activeGroup.id, { htmlModeCustomPrompt: tempHtmlPrompt }); setActiveGroup({ ...activeGroup, htmlModeCustomPrompt: tempHtmlPrompt }); } setModalType('none'); addToast('已保存', 'success'); }} className="w-full py-3 bg-fuchsia-500 text-white font-bold rounded-2xl shadow-lg shadow-fuchsia-200">儲存</button>}
+                footer={<button onClick={() => { if (activeGroup) { updateGroup(activeGroup.id, { htmlModeCustomPrompt: tempHtmlPrompt }); setActiveGroup({ ...activeGroup, htmlModeCustomPrompt: tempHtmlPrompt }); } setModalType('none'); addToast('已儲存', 'success'); }} className="w-full py-3 bg-fuchsia-500 text-white font-bold rounded-2xl shadow-lg shadow-fuchsia-200">儲存</button>}
             >
                 <div className="space-y-3">
                     <p className="text-[10px] text-slate-400 leading-relaxed">追加在內建 HTML 提示詞之後（不覆蓋）。可以寫卡片風格偏好、常用配色、想要的卡片類型等。</p>

@@ -44,7 +44,7 @@ const FontLibraryPanel: React.FC<{
                 });
             }
         }
-        catch { setFonts([]); addToast('已导入字体读取失败，请稍后重试', 'error'); }
+        catch { setFonts([]); addToast('已匯入字型讀取失敗，請稍後再試', 'error'); }
     }, [addToast]);
     useEffect(() => { void reload(); }, [reload, refreshKey]);
 
@@ -59,7 +59,7 @@ const FontLibraryPanel: React.FC<{
             addToast(`已换成「${font.name}」`, 'success');
         } catch (error) {
             trackEvent('管理已导入字体', { 操作: '应用', 结果: '失败', 原因: fontFailureReason(error) });
-            addToast('字体切换失败，请重试', 'error');
+            addToast('字型切換失敗，請再試一次', 'error');
         }
         finally { setBusyId(null); }
     };
@@ -88,7 +88,7 @@ const FontLibraryPanel: React.FC<{
             try { await deleteSavedFont(font.id); }
             catch (error) {
                 trackEvent('管理已导入字体', { 操作: '删除', 结果: '失败', 原因: fontFailureReason(error), 引用: referenced });
-                addToast('删除失败，字体仍然保留', 'error');
+                addToast('刪除失敗，字型仍然保留', 'error');
                 return;
             }
             trackEvent('管理已导入字体', { 操作: '删除', 结果: '成功', 引用: referenced });
@@ -99,9 +99,9 @@ const FontLibraryPanel: React.FC<{
                     saveSubtitleSettings(charId, { ...rest, font: DEFAULT_SUBTITLE_SETTINGS.font });
                 }
                 if (usage.appearance) await onCurrentDeleted();
-                addToast(`已删除「${font.name}」`, 'success');
+                addToast(`已刪除「${font.name}」`, 'success');
             } catch {
-                addToast(`已删除「${font.name}」，但有设置没能换回默认，显示时会自动用默认字体`, 'info');
+                addToast(`已刪除「${font.name}」，但有設定沒能換回預設，顯示時會自動用預設字型`, 'info');
             }
         }
         finally { setBusyId(null); void reload(); }

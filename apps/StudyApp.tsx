@@ -455,7 +455,7 @@ const StudyApp: React.FC = () => {
         setEditingPreset(null);
         setPresetName('');
         setPresetPrompt('');
-        addToast('预设已保存', 'success');
+        addToast('預設已儲存', 'success');
     };
 
     const deletePreset = async (id: string) => {
@@ -478,7 +478,7 @@ const StudyApp: React.FC = () => {
         // Android 的部分 DocumentsProvider 会给 PDF 空 MIME 或
         // application/octet-stream；扩展名正确时仍应允许进入解析器。
         if (!isPdfFile(file)) {
-            addToast('请上传 PDF 文件', 'error');
+            addToast('請上傳 PDF 檔案', 'error');
             return;
         }
 
@@ -506,7 +506,7 @@ const StudyApp: React.FC = () => {
 
         } catch (e: any) {
             console.error(e);
-            addToast(`处理失败: ${e.message}`, 'error');
+            addToast(`處理失敗: ${e.message}`, 'error');
             setIsProcessing(false);
         } finally {
             if (fileInputRef.current) fileInputRef.current.value = '';
@@ -523,9 +523,9 @@ const StudyApp: React.FC = () => {
             const newCourse = await generateCurriculum(tempPdfData.name, tempPdfData.text, importPreference);
             await DB.saveCourse(newCourse);
             await loadCourses();
-            addToast('课程创建成功', 'success');
+            addToast('課程建立成功', 'success');
         } catch (e: any) {
-            addToast(`生成失败: ${e.message}`, 'error');
+            addToast(`生成失敗: ${e.message}`, 'error');
         } finally {
             setIsProcessing(false);
             setTempPdfData(null);
@@ -938,7 +938,7 @@ Note: Use "我" (I) to refer to yourself.
         await DB.deleteCourse(course.id);
         setCourses(prev => prev.filter(c => c.id !== course.id));
         trackEvent('删除一门课程');
-        addToast('课程已删除', 'success');
+        addToast('課程已刪除', 'success');
     };
 
     // --- Quiz Logic ---
@@ -1075,7 +1075,7 @@ ${chunkText.substring(0, 10000)}
             setQuizLoading('');
         } catch (e: any) {
             console.error('Quiz generation error:', e);
-            addToast(`试题生成失败: ${e.message}`, 'error');
+            addToast(`試題生成失敗: ${e.message}`, 'error');
             setQuizLoading('');
             setMode('classroom');
         }
@@ -1199,7 +1199,7 @@ ${resultsText}
         await DB.deleteQuiz(quiz.id);
         setAllQuizzes(prev => prev.filter(q => q.id !== quiz.id));
         trackEvent('删除一份试卷');
-        addToast('试卷已删除', 'success');
+        addToast('試卷已刪除', 'success');
     };
 
     const resumeQuiz = (quiz: QuizSession) => {
@@ -1285,7 +1285,7 @@ Answer in character. Be helpful and clear. If they're confused about a concept, 
             if (reviewingQuiz) setReviewingQuiz(updatedSession);
 
         } catch (e: any) {
-            addToast(`追问失败: ${e.message}`, 'error');
+            addToast(`追問失敗: ${e.message}`, 'error');
         } finally {
             setFollowUpLoading(false);
         }

@@ -816,7 +816,7 @@ const TamagotchiHome: React.FC = () => {
             try { localStorage.setItem(`tama_board_img_${charId}`, ref); } catch { /* 存不进也能用到刷新前 */ }
             addToast('看板图已更新 ✦', 'success');
         } catch (err: any) {
-            addToast(err?.message || '图片处理失败', 'error');
+            addToast(err?.message || '圖片處理失敗', 'error');
         }
     }, [addToast, char?.id]);
     const clearBoardImg = useCallback(async () => {

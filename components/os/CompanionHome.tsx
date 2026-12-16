@@ -1117,7 +1117,7 @@ const CompanionHome: React.FC = () => {
         closeWardrobe();
         addToast(`${file.name} 已加入 VRM 衣橱`, 'success');
       } catch (error: any) {
-        addToast(error?.message || '衣橱导入失败', 'error');
+        addToast(error?.message || '衣櫥匯入失敗', 'error');
       } finally {
         setWardrobeImportBusy(false);
         removeInput();
@@ -1206,7 +1206,7 @@ const CompanionHome: React.FC = () => {
       }));
       setEditing(false);
       setCompositionEditorCollapsed(false);
-      addToast('当前形象模式的位置已保存', 'success');
+      addToast('目前形象模式的位置已儲存', 'success');
       return;
     }
     updateCharacter(character.id, prev => (
@@ -1225,8 +1225,8 @@ const CompanionHome: React.FC = () => {
     setEditing(false);
     addToast(
       touchRegionsDraft.length
-        ? `角色构图与 ${touchRegionsDraft.length} 个触摸圈已保存`
-        : faceAnchorDraftEnabled ? '角色构图与面部特写锚点已保存' : '角色构图已保存',
+        ? `角色構圖與 ${touchRegionsDraft.length} 個觸控圈已儲存`
+        : faceAnchorDraftEnabled ? '角色構圖與面部特寫錨點已儲存' : '角色構圖已儲存',
       'success',
     );
   };
@@ -1287,13 +1287,13 @@ const CompanionHome: React.FC = () => {
       if (!file) return removeInput();
       try {
         if (file.size > 20 * 1024 * 1024) {
-          addToast('图片超过 20 MB，请压缩后再用作背景', 'error');
+          addToast('圖片超過 20 MB，請壓縮後再用作背景', 'error');
           return;
         }
         await applyCompanionBackground(await putImageBlob(file), true);
         addToast('桌面背景已更新', 'success');
       } catch (error: any) {
-        addToast(error?.message || '背景导入失败', 'error');
+        addToast(error?.message || '背景匯入失敗', 'error');
       } finally {
         removeInput();
       }
@@ -1438,7 +1438,7 @@ const CompanionHome: React.FC = () => {
     cleanupUnreferencedCompanionVoices(before, after);
     setSelectedStartupPresetId('');
     setStartupPresetName('');
-    addToast('开场预设已删除；当前草稿仍保留', 'success');
+    addToast('開場預設已刪除；目前草稿仍保留', 'success');
   };
 
   const deleteTouchPreset = async () => {
@@ -1458,7 +1458,7 @@ const CompanionHome: React.FC = () => {
     cleanupUnreferencedCompanionVoices(before, after);
     setSelectedTouchPresetId('');
     setTouchPresetName('');
-    addToast('触摸预设已删除；当前反馈仍保留', 'success');
+    addToast('觸控預設已刪除；目前回饋仍保留', 'success');
   };
 
   const patchStartupPerformance = (patch: Partial<AvatarPerformanceDirection>) => {
@@ -1562,11 +1562,11 @@ const CompanionHome: React.FC = () => {
     if (!character || settingsGenerating) return;
     const startup = makeStartupSettings();
     if (startup.enabled && !startup.line) {
-      addToast('开启开场演出前，请先填写中文原文', 'error');
+      addToast('開啟開場演出前，請先填寫中文原文', 'error');
       return;
     }
     if (startup.enabled && startup.voiceLanguage && !startup.translation) {
-      addToast(`已选择 ${voiceLanguageLabel(startup.voiceLanguage)}，请填写对应的语音译文`, 'error');
+      addToast(`已選擇 ${voiceLanguageLabel(startup.voiceLanguage)}，請填寫對應的語音譯文`, 'error');
       return;
     }
     const saved = saveCompanionStartupPreset(
@@ -1589,11 +1589,11 @@ const CompanionHome: React.FC = () => {
     const translation = normalizeCompanionDialogue(startupTranslation, character.name);
     const spokenText = translation || text;
     if (!text) {
-      addToast('请先填写中文原文', 'error');
+      addToast('請先填寫中文原文', 'error');
       return;
     }
     if (startupVoiceLanguage && !translation) {
-      addToast(`请填写 ${voiceLanguageLabel(startupVoiceLanguage)} 语音译文`, 'error');
+      addToast(`請填寫 ${voiceLanguageLabel(startupVoiceLanguage)} 语音译文`, 'error');
       return;
     }
     setTouchSettingsOpen(false);
@@ -1625,11 +1625,11 @@ const CompanionHome: React.FC = () => {
     const originalText = normalizeCompanionDialogue(startupLine, character.name);
     const translation = normalizeCompanionDialogue(startupTranslation, character.name);
     if (!originalText) {
-      addToast('请先填写开场中文原文', 'error');
+      addToast('請先填寫開場中文原文', 'error');
       return;
     }
     if (startupVoiceLanguage && !translation) {
-      addToast(`请填写 ${voiceLanguageLabel(startupVoiceLanguage)} 语音译文`, 'error');
+      addToast(`請填寫 ${voiceLanguageLabel(startupVoiceLanguage)} 语音译文`, 'error');
       return;
     }
     const requestToken = ++requestTokenRef.current;
@@ -1658,11 +1658,11 @@ const CompanionHome: React.FC = () => {
       setStartupPerformanceCuePhase('start');
       setStartupPerformance(cues[0].direction);
       setSelectedStartupPresetId('');
-      addToast(`已按台词编排 ${cues.length} 个动作拍点；点击“保存为新预设”后永久复用`, 'success');
+      addToast(`已按台词编排 ${cues.length} 個動作拍點；點選“儲存為新預設”後永久沿用`, 'success');
     } catch (error: any) {
       if (!mountedRef.current || requestToken !== requestTokenRef.current) return;
       console.warn('[companion] startup performance direction failed:', error);
-      addToast(error?.message || '开场动作编排失败；未保存，也不会重试', 'error');
+      addToast(error?.message || '開場動作編排失敗；未儲存，也不會重試', 'error');
     } finally {
       if (requestToken === requestTokenRef.current) {
         busyRef.current = false;
@@ -1676,16 +1676,16 @@ const CompanionHome: React.FC = () => {
     const originalText = normalizeCompanionDialogue(startupLine, character.name);
     const translation = normalizeCompanionDialogue(startupTranslation, character.name);
     if (!originalText) {
-      addToast('先填写开场中文原文，再生成语音包', 'error');
+      addToast('先填寫開場中文原文，再生成語音套件', 'error');
       return;
     }
     if (startupVoiceLanguage && !translation) {
-      addToast(`请填写 ${voiceLanguageLabel(startupVoiceLanguage)} 语音译文`, 'error');
+      addToast(`請填寫 ${voiceLanguageLabel(startupVoiceLanguage)} 语音译文`, 'error');
       return;
     }
     const spokenText = translation || originalText;
     if (!characterHasVoice(character, apiConfig)) {
-      addToast('这个角色还没有配置可用音色，请先去语音设置配置', 'error');
+      addToast('這個角色還沒設定可用的音色，請先去語音設定選擇音色', 'error');
       return;
     }
     const requestToken = ++requestTokenRef.current;
@@ -1730,11 +1730,11 @@ const CompanionHome: React.FC = () => {
       setStartupLine(originalText);
       setStartupTranslation(translation);
       setSelectedStartupPresetId('');
-      addToast('开场语音包已生成并永久保存在本地；保存为预设后可随时切换', 'success');
+      addToast('開場語音套件已生成並永久儲存在本地；儲存為預設後可隨時切換', 'success');
     } catch (error: any) {
       if (!mountedRef.current || requestToken !== requestTokenRef.current) return;
       console.warn('[companion] startup voice pack generation failed:', error);
-      addToast(error?.message || '开场语音包生成失败', 'error');
+      addToast(error?.message || '開場語音套件生成失敗', 'error');
     } finally {
       if (requestToken === requestTokenRef.current) {
         busyRef.current = false;
@@ -1746,11 +1746,11 @@ const CompanionHome: React.FC = () => {
   const generateTouchReactionPack = async () => {
     if (!character || settingsGenerating) return;
     if (!touchDraftZones.length) {
-      addToast('请至少选择一个可触摸部位', 'error');
+      addToast('請至少選擇一個可觸控部位', 'error');
       return;
     }
     if (touchGenerateVoice && !characterHasVoice(character, apiConfig)) {
-      addToast('这个角色还没有配置可用音色，先关闭语音勾选或去语音设置配置', 'error');
+      addToast('這個角色還沒設定可用的音色，先關閉語音勾選或去語音設定選擇音色', 'error');
       return;
     }
     const requestToken = ++requestTokenRef.current;
@@ -1820,12 +1820,12 @@ const CompanionHome: React.FC = () => {
       const voiceSummary = touchGenerateVoice ? ` · 本地语音 ${voiceGenerated}/${voiceTotal}` : '';
       addToast(`已保存新的触摸预设「${saved.preset.name}」${voiceSummary}`, 'success');
       if (voiceFailures) {
-        addToast(`${voiceFailures} 条语音未能保存，触摸时只演动作与台词，不会临时调用 TTS`, 'info');
+        addToast(`${voiceFailures} 條語音未能儲存，觸控時只演動作與台詞，不會臨時呼叫 TTS`, 'info');
       }
     } catch (error: any) {
       if (!mountedRef.current || requestToken !== requestTokenRef.current) return;
       console.warn('[companion] touch reaction pack failed:', error);
-      addToast(error?.message || '触摸反馈包生成失败', 'error');
+      addToast(error?.message || '觸控回饋包生成失敗', 'error');
     } finally {
       if (requestToken === requestTokenRef.current) {
         busyRef.current = false;
@@ -1939,7 +1939,7 @@ const CompanionHome: React.FC = () => {
     const reactions = settings?.reactions?.[hit.zone] || [];
     if (!enabled || !reactions.length) {
       settleAfter(18);
-      addToast(`“${avatarTouchZoneLabel(hit.zone)}”还没有本地反馈，点右侧触摸设置生成一次即可`, 'info');
+      addToast(`“${avatarTouchZoneLabel(hit.zone)}”還沒有本地回饋，點右側的觸控設定產生一次即可`, 'info');
       return;
     }
 
@@ -1951,7 +1951,7 @@ const CompanionHome: React.FC = () => {
     const spokenText = translation || text;
     if (!text) {
       settleAfter(18);
-      addToast('这条缓存台词为空，请在触摸设置中补生成反馈包', 'error');
+      addToast('這條快取台詞為空，請在觸控設定中補生成回饋包', 'error');
       return;
     }
 
@@ -2615,7 +2615,7 @@ const CompanionHome: React.FC = () => {
               )),
             }));
             setWardrobeLive2DSettings(null);
-            addToast('Live2D 衣橱模型已保存', 'success');
+            addToast('Live2D 衣櫥模型已儲存', 'success');
           }}
         />
       )}
@@ -3027,7 +3027,7 @@ const CompanionHome: React.FC = () => {
                 <SpeakerHigh size={12} style={{ color: uiTint }} />
                 {startupVoiceGenerating
                   ? '正在生成並永久儲存語音套件…'
-                  : startupVoiceMatchesDraft ? '重新生成開場語音套件' : '生成並永久儲存開場語音套件'}
+                  : startupVoiceMatchesDraft ? '重新產生開場語音套件' : '生成並永久儲存開場語音套件'}
               </button>
               <div className="mt-1 text-center text-[7px] leading-relaxed text-white/30">
                 {!touchVoiceAvailable
@@ -3035,7 +3035,7 @@ const CompanionHome: React.FC = () => {
                   : startupVoiceMatchesDraft
                     ? `已儲存${savedStartup?.voiceGeneratedAt ? ` · ${new Date(savedStartup.voiceGeneratedAt).toLocaleString()}` : ''}，以後開場直接沿用`
                     : savedStartup?.voiceAssetId
-                      ? '目前臺詞已變化；舊語音仍儲存在本地，重新生成後才會播放'
+                      ? '目前台詞已變化；舊語音仍儲存在本地，重新產生後才會播放'
                       : '生成一次後寫入本地語音資產，重新整理或重啟不會重新呼叫 TTS'}
               </div>
 

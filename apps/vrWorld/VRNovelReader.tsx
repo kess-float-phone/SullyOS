@@ -296,7 +296,7 @@ export const VRNovelReader: React.FC<{
             setEditingAnnotation(null);
             addToast?.('批注已更新', 'success');
         } catch (err) {
-            addToast?.(err instanceof Error ? err.message : '批注保存失败，请重试', 'error');
+            addToast?.(err instanceof Error ? err.message : '批註儲存失敗，請再試一次', 'error');
         } finally {
             setSaving(false);
         }
@@ -317,9 +317,9 @@ export const VRNovelReader: React.FC<{
         try {
             await DB.editVRAnnotation(target.id, null);
             await reloadAnnotations();
-            addToast?.('批注已删除', 'success');
+            addToast?.('批註已刪除', 'success');
         } catch (err) {
-            addToast?.(err instanceof Error ? err.message : '批注删除失败，请重试', 'error');
+            addToast?.(err instanceof Error ? err.message : '批註刪除失敗，請再試一次', 'error');
         } finally {
             setSaving(false);
         }
@@ -409,7 +409,7 @@ export const VRNovelReader: React.FC<{
                                 onClick={() => { void handleSaveEdit(); }}
                                 className="rounded-xl bg-indigo-500 px-4 py-2 text-[12.5px] font-semibold text-white active:bg-indigo-600 disabled:opacity-40"
                             >
-                                {saving ? '保存中…' : '儲存'}
+                                {saving ? '儲存中…' : '儲存'}
                             </button>
                         </div>
                     </div>

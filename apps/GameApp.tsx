@@ -429,7 +429,7 @@ ${recentLog}
     // --- AI 世界观生成 (帮想不出剧本的用户起一个设定) ---
     const handleGenerateWorld = async () => {
         if (!apiConfig.apiKey) {
-            addToast('请先配置 API Key', 'error');
+            addToast('請先設定 API Key', 'error');
             return;
         }
         setIsGeneratingWorld(true);
@@ -455,9 +455,9 @@ ${worldIdea.trim() ? `**玩家的灵感/想法（请务必围绕它发挥）**: 
             const parsed = parseWorldGen(raw);
             if (parsed.worldSetting) setNewWorld(parsed.worldSetting);
             if (parsed.title && !newTitle.trim()) setNewTitle(parsed.title);
-            addToast('世界观已生成，可继续编辑', 'success');
+            addToast('世界觀已生成，可繼續編輯', 'success');
         } catch (e: any) {
-            addToast(`生成失败: ${e.message}`, 'error');
+            addToast(`生成失敗: ${e.message}`, 'error');
         } finally {
             setIsGeneratingWorld(false);
         }
@@ -467,12 +467,12 @@ ${worldIdea.trim() ? `**玩家的灵感/想法（请务必围绕它发挥）**: 
     const handleCreateGame = async () => {
 
         if (!newTitle.trim() || !newWorld.trim() || selectedPlayers.size === 0) {
-            addToast('请填写完整信息并选择至少一名角色', 'error');
+            addToast('請填寫完整資訊並選擇至少一名角色', 'error');
             return;
         }
         
         if (!apiConfig.apiKey) {
-            addToast('请先配置 API Key 以生成序章', 'error');
+            addToast('請先設定 API Key 以生成序章', 'error');
             return;
         }
 
@@ -601,7 +601,7 @@ ${playerContext}
             setSelectedPlayers(new Set());
 
         } catch (e: any) {
-            addToast(`创建失败: ${e.message}`, 'error');
+            addToast(`建立失敗: ${e.message}`, 'error');
         } finally {
             setIsCreating(false);
         }
@@ -627,7 +627,7 @@ ${playerContext}
         const updated = { ...activeGame, diceDisabled: newDisabled };
         setActiveGame(updated);
         await DB.saveGame(updated);
-        addToast(newDisabled ? '已关闭骰子，行动不再骰点' : '已开启骰子', 'info');
+        addToast(newDisabled ? '已關閉骰子，行動不再骰點' : '已開啟骰子', 'info');
         trackEvent('切换骰子判定', { state: newDisabled ? '关' : '开' });
     };
 
@@ -935,7 +935,7 @@ ${logText}
                         content: `[TRPG 进度卡: 你正和${playerNames}玩《${game.title}》。${summaryText}]`
                     });
                 }
-                addToast('已自动总结并归档（已同步到角色聊天）', 'success');
+                addToast('已自動總結並歸檔（已同步到角色聊天）', 'success');
             } else {
                 addToast('已自动总结并归档前文', 'success');
             }
@@ -997,7 +997,7 @@ ${logText}
         const updated = { ...activeGame, logs: newLogs };
         await DB.saveGame(updated);
         setActiveGame(updated);
-        addToast('时间回溯成功', 'success');
+        addToast('時間回溯成功', 'success');
         trackEvent('回退剧情到某条记录');
     };
 
@@ -1099,7 +1099,7 @@ Output: A concise summary in Chinese (e.g. "探索了地牢并击败了史莱姆
             trackEvent('归档冒险并写进角色记忆');
         } catch (e) {
             console.error(e);
-            addToast('归档失败', 'error');
+            addToast('歸檔失敗', 'error');
         } finally {
             setIsArchiving(false);
             setView('lobby'); 
@@ -1166,7 +1166,7 @@ Output: A concise summary in Chinese (e.g. "探索了地牢并击败了史莱姆
             trackEvent('转发剧情片段到聊天');
             exitSelectMode();
         } catch (e: any) {
-            addToast(`转发失败: ${e.message}`, 'error');
+            addToast(`轉貼失敗: ${e.message}`, 'error');
         } finally {
             setIsForwarding(false);
         }
@@ -1181,7 +1181,7 @@ Output: A concise summary in Chinese (e.g. "探索了地牢并击败了史莱姆
         })) return;
         await DB.deleteGame(id);
         setGames(prev => prev.filter(g => g.id !== id));
-        addToast('存档已删除', 'success');
+        addToast('存檔已刪除', 'success');
         trackEvent('删除跑团存档');
     };
 

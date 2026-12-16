@@ -36,7 +36,7 @@ const XhsStockApp: React.FC = () => {
 
     const handleAdd = async () => {
         const url = newUrl.trim();
-        if (!url) { addToast('请填写图片URL', 'error'); return; }
+        if (!url) { addToast('請填寫圖片URL', 'error'); return; }
         if (!/^https?:\/\//i.test(url)) { addToast('URL必须以 http(s):// 开头', 'error'); return; }
 
         const tags = newTags.split(/[,，\s#]+/).map(t => t.trim()).filter(Boolean);
@@ -68,7 +68,7 @@ const XhsStockApp: React.FC = () => {
             onConfirm: async () => {
                 await DB.deleteXhsStockImage(img.id);
                 await loadImages();
-                addToast('已删除', 'success');
+                addToast('已刪除', 'success');
                 setConfirmDialog(null);
             }
         });

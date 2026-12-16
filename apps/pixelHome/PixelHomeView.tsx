@@ -104,7 +104,7 @@ const PixelHomeView: React.FC<Props> = ({ charId, charName, charAvatar, userName
         }
       } catch (err) {
         console.error('❌ [PixelHome] Failed to load:', err);
-        addToast?.('加载像素家园失败', 'error');
+        addToast?.('載入像素家園失敗', 'error');
       } finally { if (!cancelled) setLoading(false); }
     })();
     return () => { cancelled = true; };
@@ -117,17 +117,17 @@ const PixelHomeView: React.FC<Props> = ({ charId, charName, charAvatar, userName
         await DB.saveAsset(`pixel_char_user`, JSON.stringify(cfg));
         setPixelUserConfig(cfg);
         setPixelUserSprite(imageUri);
-        addToast?.('你的像素形象已保存', 'success');
+        addToast?.('你的像素形象已儲存', 'success');
       } else {
         await DB.saveAsset(`pixel_char_${charId}`, JSON.stringify(cfg));
         setPixelCharConfig(cfg);
         setPixelCharSprite(imageUri);
-        addToast?.(`${charName}的像素形象已保存`, 'success');
+        addToast?.(`${charName}的像素形象已儲存`, 'success');
       }
     } catch (err) {
       // 写库失败（多为存储配额不足）如实报错，别让用户以为存上了、下次进来形象又没了
       console.error('❌ [PixelHome] 像素形象保存失败:', err);
-      addToast?.('像素形象保存失败，可能是存储空间不足', 'error');
+      addToast?.('像素形象儲存失敗，可能是儲存空間不足', 'error');
       return;
     }
     setViewMode('map');
@@ -163,7 +163,7 @@ const PixelHomeView: React.FC<Props> = ({ charId, charName, charAvatar, userName
       setLastDiveResult(result);
       const primaryBuff = result.buffs[0];
       if (primaryBuff) {
-        addToast?.(`记忆潜行结束！获得「${primaryBuff.label}」+${primaryBuff.value}`, 'success');
+        addToast?.(`記憶潛行結束！獲得「${primaryBuff.label}」+${primaryBuff.value}`, 'success');
       }
     }
   }, [addToast]);
@@ -183,7 +183,7 @@ const PixelHomeView: React.FC<Props> = ({ charId, charName, charAvatar, userName
     const name = charName + '的家';
     const result = await downloadPreset(homeState, assets, name, userName);
     if (result === 'cancelled') return;
-    addToast?.('预设已导出', 'success');
+    addToast?.('預設已匯出', 'success');
     trackEvent('导出像素家园预设');
   }, [homeState, assets, charName, userName, addToast]);
 
@@ -195,17 +195,17 @@ const PixelHomeView: React.FC<Props> = ({ charId, charName, charAvatar, userName
       try {
         parsed = JSON.parse(json);
       } catch {
-        addToast?.('导入失败: 无效的预设文件格式', 'error');
+        addToast?.('匯入失敗: 無效的預設檔案格式', 'error');
         return;
       }
       if (!parsed?.version || !Array.isArray(parsed?.rooms)) {
-        addToast?.('无效的预设文件格式', 'error');
+        addToast?.('無效的預設檔案格式', 'error');
         return;
       }
       const presetTitle = typeof parsed.name === 'string' && parsed.name.trim() ? `「${parsed.name.trim()}」` : '';
       const ok = await requestConfirm({
         title: `导入预设${presetTitle}并覆盖当前角色全部房间布局？`,
-        message: `将用预设里的 ${parsed.rooms.length} 个房间布局覆盖 ${charName} 当前所有房间的家具与装修；新增素材会追加到仓库。`,
+        message: `将用预设里的 ${parsed.rooms.length} 個房間布局覆盖 ${charName} 当前所有房间的家具与装修；新增素材会追加到仓库。`,
         confirmText: '确认导入',
         variant: 'warning',
       });
@@ -215,7 +215,7 @@ const PixelHomeView: React.FC<Props> = ({ charId, charName, charAvatar, userName
         await handleRoomUpdate();
         const allAssets = await PixelAssetDB.getAll();
         setAssets(allAssets);
-        addToast?.(`导入成功！${result.roomsImported}个房间，${result.assetsImported}个新资产`, 'success');
+        addToast?.(`匯入成功！${result.roomsImported}個房間，${result.assetsImported}個新資產`, 'success');
         trackEvent('导入像素家园预设');
       } else {
         addToast?.(result.error || '导入失败', 'error');

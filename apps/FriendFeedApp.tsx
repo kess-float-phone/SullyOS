@@ -461,7 +461,7 @@ export default function FriendFeedApp({embedded = false, initialCharacterId, onB
                 </>}
                 {(panel.kind !== 'settings' || preferenceSection) && <div className="friend-feed-form-actions"><button type="button" onClick={back} disabled={busy}>取消</button>
                     <button className="friend-feed-primary" disabled={busy||processingImages} type="submit">
-                        {busy ? '正在儲存…' : panel.kind === 'settings' ? '保存设置' : panel.kind === 'edit-comment' ? '保存修改' : panel.kind === 'comment' ? '發表評論' : '釋出動態'}</button></div>}
+                        {busy ? '正在儲存…' : panel.kind === 'settings' ? '儲存設定' : panel.kind === 'edit-comment' ? '儲存變更' : panel.kind === 'comment' ? '發表評論' : '釋出動態'}</button></div>}
             </form> : loaded && circle ? <>
                 {profileId&&<nav className="ff-account-tabs" aria-label={profileOwner==='user'?'我的帳號':'此角色的帳號（管理視角）'}>{activeFriendAccounts(feed,characters).filter(a=>a.ownerId===profileOwner).map(a=><button key={a.id} aria-pressed={a.accountId===profileAccount} onClick={()=>{setProfileId(a.id);if(a.ownerId==='user')setSpeakingAccount(a.accountId);}}>{friendAccountName(feed,a,characters,displayUser.name)}</button>)}</nav>}
                 {profileId&&profileBio&&<p className="ff-profile-bio">{profileBio}</p>}

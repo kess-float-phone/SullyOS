@@ -285,7 +285,7 @@ const LifeRecordPanel: React.FC<LifeRecordPanelProps> = ({
     };
     useEffect(() => {
         loadDiary();
-        const onTasksChanged = () => { void readTasks().catch(() => addToast('待办读取失败', 'error')); };
+        const onTasksChanged = () => { void readTasks().catch(() => addToast('待辦讀取失敗', 'error')); };
         window.addEventListener('time-contract-changed', onTasksChanged);
         return () => window.removeEventListener('time-contract-changed', onTasksChanged);
     }, []);
@@ -395,7 +395,7 @@ const LifeRecordPanel: React.FC<LifeRecordPanelProps> = ({
         setRecords(current => current.filter(r => r.id !== rec.id));
         if (rec.bankTxId) await readTransactions();
         dirty();
-        addToast('记录已删除', 'success');
+        addToast('記錄已刪除', 'success');
     };
 
     const recordedByLabel = (r: LifeRecord) => r.recordedBy === 'user' ? '' : ` · ${r.recordedByName || '角色'}代记`;
@@ -443,7 +443,7 @@ const LifeRecordPanel: React.FC<LifeRecordPanelProps> = ({
     const handleQuickAddTodo = async () => {
         const trimmed = quickTodoText.trim();
         if (!trimmed) {
-            addToast('请先填写待办事项内容', 'error');
+            addToast('請先填寫待辦事項內容', 'error');
             return;
         }
         const s = quickTodoStart || recordDate;
@@ -560,10 +560,10 @@ const LifeRecordPanel: React.FC<LifeRecordPanelProps> = ({
             await readRecords();
             dirty();
             setPeriodBackfillDay(null);
-            addToast(`已保存 ${date} 的更改`, 'success');
+            addToast(`已儲存 ${date} 的更改`, 'success');
         } catch (error) {
             await readRecords();
-            addToast(error instanceof Error ? error.message : '保存失败，请重试', 'error');
+            addToast(error instanceof Error ? error.message : '儲存失敗，請再試一次', 'error');
         } finally {
             periodBusy.current = false;
         }
@@ -602,7 +602,7 @@ const LifeRecordPanel: React.FC<LifeRecordPanelProps> = ({
 
     const handleAddPlan = async () => {
         if (!planName.trim()) { addToast('先填写药名或保健品名哦', 'error'); return; }
-        if (planKind === 'course' && planEnd < planStart) { addToast('疗程结束日期需不早于起始日期', 'error'); return; }
+        if (planKind === 'course' && planEnd < planStart) { addToast('療程結束日期需不早於起始日期', 'error'); return; }
         await DB.saveMedPlan({
             id: newId('med'),
             name: planName.trim(),
@@ -637,7 +637,7 @@ const LifeRecordPanel: React.FC<LifeRecordPanelProps> = ({
     const handleAddTx = async () => {
         if (!isRecordableLifeDate(recordDate)) return;
         const amount = parseLedgerAmount(txAmount);
-        if (amount === null || !txNote.trim()) { addToast('请填写正数金额（最多两位小数）和备注', 'error'); return; }
+        if (amount === null || !txNote.trim()) { addToast('請填寫正數金額（最多兩位小數）和備註', 'error'); return; }
         await DB.saveTransaction({
             id: newId('tx-life'),
             amount,
@@ -673,7 +673,7 @@ const LifeRecordPanel: React.FC<LifeRecordPanelProps> = ({
     const weekGoal = settings?.exerciseWeeklyGoal || 0;
 
     const handleAddExercise = async () => {
-        if (!exActivity.trim()) { addToast('请填写运动项目名称', 'error'); return; }
+        if (!exActivity.trim()) { addToast('請填寫運動專案名稱', 'error'); return; }
         await addUserRecord('exercise', 'session', {
             activity: exActivity.trim(),
             ...(exDuration.trim() ? { duration: exDuration.trim() } : {}),
@@ -706,7 +706,7 @@ const LifeRecordPanel: React.FC<LifeRecordPanelProps> = ({
             }
         }
         await readRoutines();
-        addToast('已删除跟练动作单', 'success');
+        addToast('已刪除跟練動作單', 'success');
     };
 
     const handleCompleteRoutineWorkout = async (routine: WorkoutRoutine, elapsedMinutes: number) => {
@@ -1634,7 +1634,7 @@ const LifeRecordPanel: React.FC<LifeRecordPanelProps> = ({
                             onSaveSettings={saveSettings}
                             onAddSleep={async (kind, payload) => {
                                 await addUserRecord('sleep', kind, payload, { date: recordDate });
-                                addToast('睡眠记录已保存', 'success');
+                                addToast('睡眠記錄已儲存', 'success');
                             }}
                             onDeleteRecord={removeRecord}
                             onOpenBandImport={() => setShowBandSheet(true)}
@@ -1987,7 +1987,7 @@ const LifeRecordPanel: React.FC<LifeRecordPanelProps> = ({
                                                         if (!confirmed) return;
                                                         await DB.deleteTransaction(t.id);
                                                         await readTransactions(); dirty();
-                                                        addToast('账目已删除', 'success');
+                                                        addToast('賬目已刪除', 'success');
                                                     }}
                                                     aria-label="刪除這條賬目"
                                                     className="px-1 opacity-60 hover:opacity-100"

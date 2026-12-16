@@ -307,7 +307,7 @@ const McpConnectionConsole: React.FC<{
                                     checked={server.enabled}
                                     onChange={next => {
                                         if (next && !ready) {
-                                            addToast('请先测试连接并读取工具，再启用这个服务器', 'error');
+                                            addToast('請先測試連線並讀取工具，再啟用這個伺服器', 'error');
                                             return;
                                         }
                                         update(server.id, { enabled: next });

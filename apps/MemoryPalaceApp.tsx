@@ -1176,7 +1176,7 @@ export default function MemoryPalaceApp() {
             })
             .catch(e => {
                 console.warn('🎭 手动性格评估失败:', e?.message || e);
-                addToast(`评估失败：${e?.message || e}`, 'error');
+                addToast(`評估失敗：${e?.message || e}`, 'error');
             })
             .finally(() => setDetectingPersonality(false));
     };
@@ -1293,7 +1293,7 @@ export default function MemoryPalaceApp() {
             setAnticipations(prev => prev.filter(ant => ant.id !== editingAnticipation.id));
             setEditingAnticipation(null);
             setAnticipationDraft('');
-            addToast('窗台期盼已删除', 'success');
+            addToast('窗臺期盼已刪除', 'success');
         } finally {
             setSavingAnticipation(false);
         }
@@ -1361,7 +1361,7 @@ export default function MemoryPalaceApp() {
             setAllBoxes(boxes);
             loadStats();
         } catch (e: any) {
-            addToast(`复活失败：${e?.message || e}`, 'error');
+            addToast(`復活失敗：${e?.message || e}`, 'error');
         }
     };
 
@@ -1393,7 +1393,7 @@ export default function MemoryPalaceApp() {
             setAllBoxes(boxes);
             cancelEditBoxMeta();
         } catch (e: any) {
-            addToast(`保存失败：${e?.message || e}`, 'error');
+            addToast(`儲存失敗：${e?.message || e}`, 'error');
         } finally {
             setSavingBox(false);
         }
@@ -1466,7 +1466,7 @@ export default function MemoryPalaceApp() {
             await loadStats();
             addToast(`已重新整合并归档 ${result.sourceCount} 条原始记忆，语义向量已更新`, 'success');
         } catch (e: any) {
-            addToast(`重新整合失败：${e?.message || e}`, 'error');
+            addToast(`重新整合失敗：${e?.message || e}`, 'error');
         } finally {
             setRegeneratingBoxId(null);
         }
@@ -1511,7 +1511,7 @@ export default function MemoryPalaceApp() {
             }
             loadStats();
         } catch (e: any) {
-            addToast(`移出失败：${e?.message || e}`, 'error');
+            addToast(`移出失敗：${e?.message || e}`, 'error');
         }
     };
 
@@ -1705,7 +1705,7 @@ export default function MemoryPalaceApp() {
             setEditDateDraft(EMPTY_PARTIAL_DATE_DRAFT);
             setEditing(false);
             addToast(
-                result.reembedded ? '记忆已保存，语义向量已同步更新' : '记忆设置已保存',
+                result.reembedded ? '記憶已儲存，語義向量已同步更新' : '記憶設定已儲存',
                 'success',
             );
             if (selectedRoom) {
@@ -1715,7 +1715,7 @@ export default function MemoryPalaceApp() {
             }
             loadStats();
         } catch (error: any) {
-            addToast(error?.message || '保存记忆失败', 'error');
+            addToast(error?.message || '儲存記憶失敗', 'error');
         } finally {
             setSaving(false);
         }
@@ -1881,7 +1881,7 @@ export default function MemoryPalaceApp() {
                     const items = await EventBoxDB.getByCharId(target.id); if (isCurrent()) setAllBoxes(items.sort((a, b) => b.updatedAt - a.updatedAt));
                 }
             };
-            void load().catch(() => { if (isCurrent()) addToast('记忆读取失败，请重试', 'error'); });
+            void load().catch(() => { if (isCurrent()) addToast('記憶讀取失敗，請再試一次', 'error'); });
         } else setView(intent.entryId === 'pixelHome' ? 'pixelHome' : intent.entryId === 'settings' ? 'settings' : 'palace');
     });
 
@@ -1949,7 +1949,7 @@ export default function MemoryPalaceApp() {
         const unprocessedCount = await getMemoryPalaceUnprocessedBufferCount(charId);
 
         if (unprocessedCount < 10) {
-            addToast('全自动记忆已开启（历史消息都已同步）', 'success');
+            addToast('全自動記憶已開啟（歷史訊息都已同步）', 'success');
             return;
         }
 
@@ -1980,11 +1980,11 @@ export default function MemoryPalaceApp() {
             && after.bufferThreshold >= before.bufferThreshold
             && (after.hotZoneSize > before.hotZoneSize || after.bufferThreshold > before.bufferThreshold);
         if (faster) {
-            addToast('已调快：下次达到新阈值时开始整理，成功前不会隐藏原文', 'success');
+            addToast('已調快：下次達到新閾值時開始整理，成功前不會隱藏原文', 'success');
         } else if (slower) {
             addToast('已调慢：旧水位不会倒退，原文窗口会随新对话逐渐变长', 'success');
         } else {
-            addToast('已保存这个角色的记忆处理节奏', 'success');
+            addToast('已儲存這個角色的記憶處理節奏', 'success');
         }
     };
 
@@ -2053,7 +2053,7 @@ export default function MemoryPalaceApp() {
                 // 软跳过：缓冲区没到阈值 / 热区还没被挤出 / 已有任务在跑 —— 不是 palace 失败
                 if (result?.skipReason) {
                     if (result.skipReason !== 'lock') {
-                        addToast('当前聊天不足以触发总结，请保持这个状态聊天~', 'info');
+                        addToast('對話還不夠多，請再聊幾句後試試。', 'info');
                     }
                     break;
                 }
@@ -2072,9 +2072,9 @@ export default function MemoryPalaceApp() {
             }
 
             updateCharacter(charId, { memories: accumulatedMemories, hideBeforeMessageId: latestHideBefore } as any);
-            addToast(`历史追平完成，处理了 ${totalProcessed} 条消息`, 'success');
+            addToast(`歷史追平完成，處理了 ${totalProcessed} 条消息`, 'success');
         } catch (e: any) {
-            addToast(`追平失败：${e?.message || '未知错误'}（开关保持开启，后续会按常规进度处理）`, 'error');
+            addToast(`追平失敗：${e?.message || '未知错误'}（開關保持開啟，後續會按常規進度處理）`, 'error');
         } finally {
             setAutoArchiveSyncingId(null);
             setAutoArchiveSyncProgress('');
@@ -2175,7 +2175,7 @@ export default function MemoryPalaceApp() {
         rvDirtyRef.current = false;
         setRvAutoSaveHint('');
         updateRemoteVectorConfig({ enabled: false, initialized: false });
-        addToast('远程向量存储已关闭', 'info');
+        addToast('遠端向量儲存已關閉', 'info');
     };
 
     // 远程向量：同步本地到远程
@@ -2187,7 +2187,7 @@ export default function MemoryPalaceApp() {
             const summary = `同步结束：成功 ${result.synced} 条，失败 ${result.failed} 条`;
             addToast(result.reason ? `${summary}。${result.reason}` : summary, result.reason ? 'error' : 'success');
         } catch (error) {
-            addToast(error instanceof Error ? error.message : '同步未启动', 'error');
+            addToast(error instanceof Error ? error.message : '同步未啟動', 'error');
         }
     };
 
@@ -2206,7 +2206,7 @@ export default function MemoryPalaceApp() {
                 } finally { ta.remove(); }
             }
             addToast('SQL 已复制到剪贴板', 'success');
-        } catch { addToast('复制失败', 'error'); }
+        } catch { addToast('複製失敗', 'error'); }
     };
 
     // ─── 手动总结与向量化（保底机制） ───────────────────────
@@ -2243,13 +2243,13 @@ export default function MemoryPalaceApp() {
     const runRangeSummary = async () => {
         if (!char || rangeRunning) return;
         if (rangeStartId == null || rangeEndId == null) {
-            addToast('请先点选起点和终点', 'info');
+            addToast('請先點選起點和終點', 'info');
             return;
         }
         const emb = memoryPalaceConfig.embedding;
         const llm = resolveMemoryPalaceLlm(memoryPalaceConfig.lightLLM, apiConfig);
         if (!emb?.baseUrl || !emb?.apiKey) {
-            addToast('请先配置 Embedding API', 'error');
+            addToast('請先設定 Embedding API', 'error');
             return;
         }
         if (!hasRunnableMemoryPalaceLlm(llm)) {
@@ -2440,7 +2440,7 @@ export default function MemoryPalaceApp() {
         try {
             patch = parsePartialDateDraft(batchDateDraft, { requireAtLeastOne: true });
         } catch (error: any) {
-            addToast(error?.message || '日期格式无效', 'error');
+            addToast(error?.message || '日期格式無效', 'error');
             return;
         }
         setUpdatingDates(true);
@@ -2455,7 +2455,7 @@ export default function MemoryPalaceApp() {
             resetSelectionState(false);
             loadStats();
         } catch (error: any) {
-            addToast(error?.message || '修改日期失败，请重试', 'error');
+            addToast(error?.message || '修改日期失敗，請再試一次', 'error');
         } finally {
             setUpdatingDates(false);
         }
@@ -2491,7 +2491,7 @@ export default function MemoryPalaceApp() {
             resetSelectionState(false);
             loadStats();
         } catch (error) {
-            addToast(error instanceof Error ? error.message : '删除失败，请重试', 'error');
+            addToast(error instanceof Error ? error.message : '刪除失敗，請再試一次', 'error');
         } finally {
             setDeleting(false);
         }
@@ -2523,7 +2523,7 @@ export default function MemoryPalaceApp() {
             }
             loadStats();
         } catch (error) {
-            addToast(error instanceof Error ? error.message : '删除失败，请重试', 'error');
+            addToast(error instanceof Error ? error.message : '刪除失敗，請再試一次', 'error');
         } finally {
             setDeleting(false);
         }
@@ -3216,7 +3216,7 @@ export default function MemoryPalaceApp() {
                         }}
                         onClick={() => {
                             setAutoArchiveConfirm(null);
-                            addToast('已开启全自动记忆，历史消息将按常规进度处理', 'info');
+                            addToast('已開啟全自動記憶，歷史訊息將按常規進度處理', 'info');
                         }}
                     >
                         <div
@@ -3339,7 +3339,7 @@ export default function MemoryPalaceApp() {
                                 <button
                                     onClick={() => {
                                         setAutoArchiveConfirm(null);
-                                        addToast('已开启全自动记忆，历史消息将按常规进度处理', 'info');
+                                        addToast('已開啟全自動記憶，歷史訊息將按常規進度處理', 'info');
                                     }}
                                     style={{
                                         padding: '11px 0', borderRadius: 16,
@@ -5766,7 +5766,7 @@ export default function MemoryPalaceApp() {
                                         opacity: savingAnticipation || !anticipationDraft.trim() ? 0.5 : 1,
                                     }}
                                 >
-                                    {savingAnticipation ? '保存中…' : '儲存'}
+                                    {savingAnticipation ? '儲存中…' : '儲存'}
                                 </button>
                             </div>
                         </div>
@@ -6132,7 +6132,7 @@ export default function MemoryPalaceApp() {
                                                 }}
                                             >
                                                 <Icon name="check" size={12} />
-                                                <span>{savingBox ? '保存中…' : '儲存'}</span>
+                                                <span>{savingBox ? '儲存中…' : '儲存'}</span>
                                             </button>
                                             <button
                                                 onClick={cancelEditBoxMeta}
@@ -6495,7 +6495,7 @@ export default function MemoryPalaceApp() {
                                         cursor: saving ? 'not-allowed' : 'pointer',
                                     }}
                                 >
-                                    {saving ? '儲存中...' : '保存修改'}
+                                    {saving ? '儲存中...' : '儲存變更'}
                                 </button>
                                 <button
                                     onClick={() => {
@@ -6718,7 +6718,7 @@ export default function MemoryPalaceApp() {
                                                             setLinkedMemories(prev => prev.filter(l => l.id !== id));
                                                         }
                                                     } else if (isSummary) {
-                                                        addToast('整合回忆是事件盒的压缩产物，不能单独解除；若要重建请删除事件盒所有成员。', 'info');
+                                                        addToast('整合回憶是事件盒的壓縮產物，不能單獨解除；若要重建請刪除事件盒所有成員。', 'info');
                                                     } else {
                                                         const confirmed = await requestConfirm({
                                                             title: '移出事件盒？',

@@ -74,7 +74,7 @@ export default function ContractCover({ record, today, person, user, pair, onCha
                         </div>}
                         <button className="tc-photo-pick" disabled={busy} aria-label={photo ? '更換照片' : '選一張照片'} title={photo ? '更換照片' : '選一張照片'} onClick={() => picker.current?.click()}>
                             <Camera size={14} weight="regular" />
-                            {!photo && <span>{busy ? '保存中…' : '放一張照片'}</span>}
+                            {!photo && <span>{busy ? '儲存中…' : '放一張照片'}</span>}
                         </button>
                     </div>
                 </div>

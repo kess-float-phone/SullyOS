@@ -265,7 +265,7 @@ const CompanionWardrobeDrawer: React.FC<CompanionWardrobeDrawerProps> = ({
             <div className="mt-1 text-[9px] leading-relaxed opacity-60">{pendingDelete.detail}</div>
             <div className="mt-4 grid grid-cols-2 gap-2">
               <button type="button" disabled={deleteBusy} onClick={() => setPendingDelete(null)} className="border px-3 py-2 text-[10px]">取消</button>
-              <button type="button" disabled={deleteBusy} onClick={() => { void confirmDelete(); }} className="border border-rose-300/45 bg-rose-500/18 px-3 py-2 text-[10px] text-rose-100">{deleteBusy ? '正在刪除…' : '确认删除'}</button>
+              <button type="button" disabled={deleteBusy} onClick={() => { void confirmDelete(); }} className="border border-rose-300/45 bg-rose-500/18 px-3 py-2 text-[10px] text-rose-100">{deleteBusy ? '正在刪除…' : '確定刪除'}</button>
             </div>
           </div>
         </div>

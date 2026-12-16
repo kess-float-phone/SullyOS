@@ -218,7 +218,7 @@ export const FishingMarketOverlay:React.FC<Props> = ({initialEntry='water',apiCo
     const characterTripControls=(mode:'fishing'|'market')=><section className={mode==='fishing'?'fish-divider mt-5 pt-4':'board-visit'}>
         <div className="mb-2 text-[13px]">{mode==='fishing'?'角色自己的閒暇':'一起逛逛'}</div>
         <p className="fish-note mb-3">{mode==='fishing'?`由 TA 決定保留、放生或交給${sarNpcContentEnabled()?'艾文':'回收站'}，使用一次模型呼叫。`:'讓 TA 自己決定看看、交易，或留一句話。每次邀請使用一次模型呼叫。'}</p>
-        <select className="fish-input" aria-label={mode==='fishing'?'选择去水域的角色':'选择逛布告板的角色'} value={tripChar} onChange={e=>setTripChar(e.target.value)}><option value="">选择已接入彼方的角色</option>{characters.filter(c=>c.vrState?.enabled).map(c=><option value={c.id} key={c.id}>{c.name}</option>)}</select>
+        <select className="fish-input" aria-label={mode==='fishing'?'選擇去水域的角色':'選擇逛佈告板的角色'} value={tripChar} onChange={e=>setTripChar(e.target.value)}><option value="">選擇已接入彼方的角色</option>{characters.filter(c=>c.vrState?.enabled).map(c=><option value={c.id} key={c.id}>{c.name}</option>)}</select>
         <button disabled={!tripChar||!!trip||busy} className="fish-action mt-2 w-full" onClick={()=>void runTrip(mode)}>{trip?'活動進行中…':mode==='fishing'?(pendingTrip?'繼續處理這一竿':'讓 TA 去釣魚'):'讓 TA 逛佈告板'}</button>
         {mode==='market'&&refreshNotice&&<p role="status" className="board-refresh-notice">{refreshNotice}</p>}
         {mode==='fishing'&&latestTrip&&<div ref={tripResultRef} className="mt-3 rounded-xl bg-white/5 p-3" aria-live="polite">

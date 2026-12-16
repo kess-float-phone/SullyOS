@@ -612,7 +612,7 @@ const WorldEditor: React.FC<{
     const [rolling, setRolling] = useState(false);
     const rollNpcs = async () => {
         const api = w.api?.baseUrl ? w.api : apiConfig;
-        if (!api?.baseUrl) { addToast('还没有可用的 API（先在设置里配一个，或给这个世界选个预设）', 'error'); return; }
+        if (!api?.baseUrl) { addToast('還沒有可用的 API（先在設定裡配一個，或給這個世界選個預設）', 'error'); return; }
         setRolling(true);
         trackEvent('用 AI roll 出 NPC');
         try {
@@ -633,11 +633,11 @@ const WorldEditor: React.FC<{
                 }),
             }, 2, 0, { appName: '家园', purpose: `roll NPC · ${w.name || '新世界'}` });
             const rolled = parseRolledNpcs(data.choices?.[0]?.message?.content || '', w.npcs.map(n => n.name));
-            if (rolled.length === 0) { addToast('这次没 roll 出新的，再试一次？', 'error'); return; }
+            if (rolled.length === 0) { addToast('這次沒 roll 出新的，再試一次？', 'error'); return; }
             upd({ npcs: [...w.npcs, ...rolled.map(n => ({ id: genId('npc'), name: n.name, persona: n.persona, emoji: n.emoji }))] });
             addToast(`roll 到 ${rolled.length} 个 NPC，可以再改`, 'success');
         } catch (e) {
-            addToast('roll 失败了，检查下 API', 'error');
+            addToast('roll 失敗了，檢查下 API', 'error');
         } finally {
             setRolling(false);
         }
@@ -650,7 +650,7 @@ const WorldEditor: React.FC<{
         if (!txt) return;
         const next = [txt, ...savedStyles.filter(s => s !== txt)].slice(0, 12);
         setSavedStyles(next); persistSavedStyles(next);
-        addToast('文风已收藏，下次创建世界能直接选', 'success');
+        addToast('文風已收藏，下次建立世界能直接選', 'success');
     };
     const removeSavedStyle = async (txt: string) => {
         const preview = txt.length > 24 ? `${txt.slice(0, 24)}…` : txt;
@@ -1305,7 +1305,7 @@ const WorldView: React.FC<{
             trackEvent('补发观测到聊天');
             addToast(`已把这段观测发到和 ${beat.charName} 的聊天里`, 'success');
         } catch {
-            addToast('发送失败，稍后再试', 'error');
+            addToast('傳送失敗，稍後再試', 'error');
         }
     };
 
@@ -1343,7 +1343,7 @@ const WorldView: React.FC<{
             else fr[target.key] = { ...rx, comments };
             await DB.updateWorld(world.id, { feedReactions: fr, updatedAt: Date.now() });
             onWorldUpdated();
-            addToast('已删除', 'success');
+            addToast('已刪除', 'success');
             return;
         }
         if (target.type === 'post' || target.type === 'memo') {
@@ -1393,7 +1393,7 @@ const WorldView: React.FC<{
             });
             await mutateWorld({ threads });
         }
-        addToast(newText === null ? '已删除' : '已更新', 'success');
+        addToast(newText === null ? '已刪除' : '已更新', 'success');
     };
 
     const sendDirective = (charId: string, impulseText: string, text: string) => {
@@ -1411,7 +1411,7 @@ const WorldView: React.FC<{
 
     const deleteSeed = (seedId: string) => {
         void mutateWorld({ seeds: (world.seeds || []).filter(s => s.id !== seedId) });
-        addToast('伏笔已删除', 'success');
+        addToast('伏筆已刪除', 'success');
     };
     // 长按删除：按住 ~550ms 弹确认框；手指移动超过 10px（在滚动）就取消，避免误删
     const [pendingSeed, setPendingSeed] = useState<{ id: string; charName: string; text: string } | null>(null);
@@ -1951,7 +1951,7 @@ const WorldHomeApp: React.FC<{ embedded?: boolean; launchWorldId?: string; onLau
         if (!worldsLoaded || !launchWorldId || appliedLaunch.current) return;
         appliedLaunch.current = true;
         if (worlds.some(world => world.id === launchWorldId)) { setActiveId(launchWorldId); setView('world'); }
-        else addToast('这个家园世界已不存在，请重新设置悬浮球槽位', 'error');
+        else addToast('這個家園世界已不存在，請重新設定懸浮球槽位', 'error');
         onLaunchConsumed?.();
     }, [worldsLoaded, worlds, launchWorldId, addToast, onLaunchConsumed]);
     // 内嵌进「小小窝」时：开始玩（进世界/编辑）就让外层隐去三栏，回列表恢复
@@ -1984,7 +1984,7 @@ const WorldHomeApp: React.FC<{ embedded?: boolean; launchWorldId?: string; onLau
         setActiveId(w.id);
         setDraft(null);
         setView('world');
-        addToast('世界已保存', 'success');
+        addToast('世界已儲存', 'success');
     };
 
     const deleteWorld = async (id: string) => {
@@ -2003,7 +2003,7 @@ const WorldHomeApp: React.FC<{ embedded?: boolean; launchWorldId?: string; onLau
         setDraft(null);
         setActiveId(null);
         setView('list');
-        addToast('世界已删除', 'success');
+        addToast('世界已刪除', 'success');
     };
 
     const headerTitle = view === 'edit' ? (draft && worlds.some(w => w.id === draft.id) ? '世界设置' : '创建世界')

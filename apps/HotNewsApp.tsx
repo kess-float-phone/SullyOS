@@ -52,7 +52,7 @@ const HotNewsApp: React.FC = () => {
             } else {
                 const latest = await DB.getLatestHotNewsSnapshot();
                 setSnapshot(latest);
-                addToast('刷新失败，沿用上次结果', 'error');
+                addToast('重新整理失敗，沿用上次結果', 'error');
             }
         } catch (e: any) {
             setError(e?.message || '刷新失败');

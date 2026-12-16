@@ -733,7 +733,7 @@ const RoomApp: React.FC = () => {
                         actorAction: 'idle'
                     }
                 });
-                addToast("这次房间没完全生成好，先用了简化版，可稍后重试。", "info");
+                addToast("這次房間沒完全生成好，先用了簡化版，可稍後再試。", "info");
             } else {
                 throw new Error(`Fallback API Error ${response.status}`);
             }
@@ -751,7 +751,7 @@ const RoomApp: React.FC = () => {
         // 不能静默 return：API 配置缺失时「更新这一天」会变成点了毫无反应的死按钮
         // （用户现场：localStorage 被清 → os_api_config 丢失 → 此处静默退出）。
         if (!apiConfig?.baseUrl || !apiConfig?.apiKey) {
-            addToast('请先在设置里配置 API（生成今日房间需要调用模型）', 'error');
+            addToast('請先到「設定」填寫 API（生成今日房間需要呼叫模型）', 'error');
             return;
         }
 
@@ -1040,7 +1040,7 @@ ${!shouldGenerateTodo ? `(系统: 今日待办已存在，无需生成，请忽�
         const newTodo = { ...todaysTodo, items: newItems };
         setTodaysTodo(newTodo);
         await DB.saveRoomTodo(newTodo);
-        addToast('条目已删除', 'success');
+        addToast('條目已刪除', 'success');
     };
 
     const handleDeleteNote = async (id: string) => {
@@ -1235,7 +1235,7 @@ ${!shouldGenerateTodo ? `(系统: 今日待办已存在，无需生成，请忽�
 
     const saveCustomItem = async () => {
         const imageToUse = customItemUrl || customItemImage;
-        if(!customItemName.trim() || !imageToUse) { addToast('请填写完整信息', 'error'); return; }
+        if(!customItemName.trim() || !imageToUse) { addToast('請填寫完整資訊', 'error'); return; }
 
         addItem({
             name: customItemName,
@@ -1312,7 +1312,7 @@ ${!shouldGenerateTodo ? `(系统: 今日待办已存在，无需生成，请忽�
         const filtered = allCustomAssets.filter(a => a.id !== target.id);
         await persistAssets(filtered);
         setEditingAsset(null);
-        addToast('素材已删除', 'success');
+        addToast('素材已刪除', 'success');
     };
 
     // New: Handle Background Config Update
@@ -1396,11 +1396,11 @@ ${!shouldGenerateTodo ? `(系统: 今日待办已存在，无需生成，请忽�
                     shareTitle: `小屋样板房：${template.name}`,
                 });
                 if (result === 'cancelled') return;
-                addToast(result === 'shared' ? '已打开小屋样板房分享面板' : '小屋样板房已导出', 'success');
+                addToast(result === 'shared' ? '已開啟小屋樣板房分享面板' : '小屋樣板房已匯出', 'success');
             }
             trackEvent('导出小屋样板房', { action });
         } catch (e: any) {
-            addToast(`导出失败: ${e?.message || e}`, 'error');
+            addToast(`匯出失敗: ${e?.message || e}`, 'error');
         } finally {
             setIsExporting(false);
         }
@@ -1431,7 +1431,7 @@ ${!shouldGenerateTodo ? `(系统: 今日待办已存在，无需生成，请忽�
         if (imported.length) await persistAssets([...allCustomAssets, ...imported]);
         addToast(
             failed
-                ? `已导入 ${imported.length} 件素材，${failed} 件失败`
+                ? `已导入 ${imported.length} 件素材，${failed} 件失敗`
                 : `已批量导入 ${imported.length} 件素材，在「家具超市 · 自定义」里摆放`,
             failed ? 'info' : 'success'
         );
@@ -1450,7 +1450,7 @@ ${!shouldGenerateTodo ? `(系统: 今日待办已存在，无需生成，请忽�
             if (!data || !Array.isArray(data.items)) throw new Error('缺少 items，不是有效的小屋样板房文件');
             setPendingImport(data);
         } catch (err: any) {
-            addToast(`无法读取小屋文件: ${err?.message || err}`, 'error');
+            addToast(`無法讀取小屋檔案: ${err?.message || err}`, 'error');
         }
     };
 
@@ -1472,7 +1472,7 @@ ${!shouldGenerateTodo ? `(系统: 今日待办已存在，无需生成，请忽�
             setPendingImport(await loadBuiltInRoomTemplate(template));
             setShowLibrary(false);
         } catch (err: any) {
-            addToast(`无法打开样板房: ${err?.message || err}`, 'error');
+            addToast(`無法開啟樣板房: ${err?.message || err}`, 'error');
         } finally {
             setSampleRoomLoadingId(null);
         }
@@ -1536,7 +1536,7 @@ ${!shouldGenerateTodo ? `(系统: 今日待办已存在，无需生成，请忽�
             addToast(`已导入 ${importedItems.length} 件物品${importMode === 'replace' ? '（替换原布局）' : ''}`, 'success');
             return true;
         } catch (err: any) {
-            addToast(`导入失败: ${err?.message || err}`, 'error');
+            addToast(`匯入失敗: ${err?.message || err}`, 'error');
             return false;
         } finally {
             setIsImportingRoom(false);
@@ -1564,7 +1564,7 @@ ${!shouldGenerateTodo ? `(系统: 今日待办已存在，无需生成，请忽�
                 setShowSampleRoomOffer(false);
             }
         } catch (err: any) {
-            addToast(`样板房导入失败: ${err?.message || err}`, 'error');
+            addToast(`樣板房匯入失敗: ${err?.message || err}`, 'error');
         } finally {
             setSampleRoomLoadingId(null);
         }
@@ -2154,7 +2154,7 @@ ${!shouldGenerateTodo ? `(系统: 今日待办已存在，无需生成，请忽�
                                     <p className="text-xs text-slate-400">{todoPanelStatus === 'failed' ? '這次沒生成出今日計劃' : '今天的計劃還沒生成'}</p>
                                     {/* 今天的房间已生成过时，重试会覆盖物品反应和问候，走「强制刷新」那道确认 */}
                                     <button onClick={() => { setShowSidebar(false); if (todayGenerated) setShowRefreshConfirm(true); else handleGenerateToday(); }} className="px-4 py-2 rounded-xl bg-primary text-white text-xs font-bold active:scale-95 transition-transform">
-                                        {todoPanelStatus === 'failed' ? '重新生成' : '更新這一天'}
+                                        {todoPanelStatus === 'failed' ? '重新產生' : '更新這一天'}
                                     </button>
                                 </div>
                             )}
@@ -2601,7 +2601,7 @@ ${!shouldGenerateTodo ? `(系统: 今日待办已存在，无需生成，请忽�
                 footer={
                     <div className="flex gap-2 w-full">
                         <button onClick={() => applyRoomImport('merge')} disabled={isImportingRoom} className="flex-1 py-3 bg-slate-100 text-slate-600 font-bold rounded-2xl text-xs disabled:opacity-50">合併進目前小屋</button>
-                        <button onClick={() => applyRoomImport('replace')} disabled={isImportingRoom} className="flex-1 py-3 bg-sky-500 text-white font-bold rounded-2xl text-xs disabled:opacity-50">{isImportingRoom ? '导入中...' : '替換目前小屋'}</button>
+                        <button onClick={() => applyRoomImport('replace')} disabled={isImportingRoom} className="flex-1 py-3 bg-sky-500 text-white font-bold rounded-2xl text-xs disabled:opacity-50">{isImportingRoom ? '匯入中...' : '替換目前小屋'}</button>
                     </div>
                 }
             >

@@ -133,7 +133,7 @@ const HandbookApp: React.FC = () => {
 
     const runGenerate = async () => {
         if (!apiConfig.apiKey || !apiConfig.baseUrl) {
-            addToast('请先在设置里配置主 API', 'error');
+            addToast('請先到「設定」填寫主 API', 'error');
             return;
         }
         if (activeEntry?.pages.some(p => p.generatedBy === 'llm')) {
@@ -294,7 +294,7 @@ const HandbookApp: React.FC = () => {
                 characters, userProfile, apiConfig,
             });
             if (!result.newPage) {
-                addToast('这次没写出来，再试一次吧。', 'error');
+                addToast('這次沒寫出來，再試一次吧。', 'error');
                 return;
             }
 

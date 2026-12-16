@@ -150,10 +150,10 @@ const MusicApp: React.FC = () => {
       const safe = (current.name || 'song').replace(/[\\/:*?"<>|]+/g, '_').slice(0, 80);
       const result = await shareOrDownloadBlob({ blob, fileName: `${safe}.${ext}`, shareTitle: current.name || '生成的歌曲' });
       if (result === 'cancelled') return;
-      addToast(result === 'shared' ? '已打开系统保存/分享' : '已开始下载', 'success');
+      addToast(result === 'shared' ? '已開啟系統儲存/分享' : '已開始下載', 'success');
       trackEvent('下载生成的歌到本地文件');
     } catch {
-      addToast('下载失败', 'error');
+      addToast('下載失敗', 'error');
     }
   }, [current, addToast]);
 
@@ -226,7 +226,7 @@ const MusicApp: React.FC = () => {
       setYtResults(items);
       if (!items.length) addToast('没找到', 'info');
     } catch (e: any) {
-      addToast(`搜索失败：${e.message}`, 'error');
+      addToast(`搜尋失敗：${e.message}`, 'error');
     } finally {
       setYtSearching(false);
     }
@@ -556,7 +556,7 @@ const MusicApp: React.FC = () => {
   const renderSettings = () => {
     const setDraft = (updates: Partial<typeof cfg>) => setCfg({ ...cfg, ...updates });
     const commit = () => {
-      addToast('已保存', 'success');
+      addToast('已儲存', 'success');
       setView('search');
     };
     return (
@@ -680,7 +680,7 @@ const MusicApp: React.FC = () => {
           // 重新 playSong 让 LyricLine 立即用新时间
           playSong(updated, { alsoSetQueue: false });
           setShowLyricSync(false);
-          addToast('对轴已保存 ✦', 'success');
+          addToast('對軸已儲存 ✦', 'success');
           trackEvent('保存歌词对轴');
         };
 

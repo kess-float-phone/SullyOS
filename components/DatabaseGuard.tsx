@@ -122,7 +122,7 @@ export default function DatabaseGuard({ children, readiness }: { children: React
                 {savingFile ? '正在調起儲存…' : '儲存搶救備份 (.zip)'}
               </button>
               <button type="button" onClick={handleStartRescue} disabled={rescuing || savingFile}>
-                {rescuing ? '正在重新打包…' : '重新生成'}
+                {rescuing ? '正在重新打包…' : '重新產生'}
               </button>
             </>
           )}

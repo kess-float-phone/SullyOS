@@ -119,7 +119,7 @@ const IdentityCardView: React.FC<{
             {confirmDelete && <div className="sarc-delete-backdrop"><section role="alertdialog" aria-modal="true" aria-label="刪除異格檔案" className="sarc-delete-dialog">
                 <h3>刪除「{card.profile.title}」？</h3><p>這張身份卡和它的全部故事記錄會一併刪除，無法撤銷。原角色、私聊及收藏的模組不受影響。</p>
                 <button type="button" className="sarc-card-another" disabled={deleting} onClick={() => setConfirmDelete(false)}>取消</button>
-                <button type="button" className="sarc-card-another" disabled={deleting} onClick={async () => { setDeleting(true); try { await onDelete(); } finally { setDeleting(false); } }}>{deleting ? '正在刪除…' : '确认删除档案'}</button>
+                <button type="button" className="sarc-card-another" disabled={deleting} onClick={async () => { setDeleting(true); try { await onDelete(); } finally { setDeleting(false); } }}>{deleting ? '正在刪除…' : '確定刪除檔案'}</button>
             </section></div>}
         </div>
         <footer className="sarc-card-start">{error && <p className="sarc-error" role="alert">{error}</p>}<button type="button" disabled={deleting || card.deletionPending} aria-label={!run?'進入故事':run.status==='active'?'繼續故事':'重讀這段故事'} onClick={run?onEnterRun:onStartRun}><Play size={16} weight="fill"/>{!run?'進入故事':run.status==='active'?'繼續故事':'重讀這段故事'}{run&&<small>{run.interactionsUsed} / {run.maxInteractions}</small>}</button></footer>
@@ -239,7 +239,7 @@ const CharacterNoteView: React.FC<{ note: CharacterCabinetNoteRecord; actor?: Ch
             <section><small>WHAT HAPPENED</small><h3>事情怎麼變成這樣的</h3><p>{note.story}</p></section>
             <section className="is-handwritten"><small>PRIVATE MARGIN NOTES</small><h3>{note.actorName} 留在櫃子裡的隨筆</h3><p>{note.notes}</p></section>
             <div className="flex items-center gap-4 flex-wrap">
-                <button type="button" className="sarc-library-retry" disabled={busy || !actor} onClick={() => void edit(false)}>{busy ? '處理中…' : '重新生成隨筆'}</button>
+                <button type="button" className="sarc-library-retry" disabled={busy || !actor} onClick={() => void edit(false)}>{busy ? '處理中…' : '重新產生隨筆'}</button>
                 <button type="button" className="px-2 py-2 text-sm" disabled={busy} onClick={() => void edit(true)}>刪除隨筆</button>
             </div>
             {error && <p role="alert">{error}</p>}

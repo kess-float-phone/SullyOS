@@ -683,14 +683,14 @@ const ThemeMaker: React.FC<ThemeMakerProps> = ({embedded=false,initialTheme,onCl
             const parsed = JSON.parse(await readShareText(file, 'chat-theme'));
             const raw = (parsed && typeof parsed === 'object' && parsed.kind === 'sullyos-chat-theme') ? parsed.theme : parsed;
             if (!raw || typeof raw !== 'object' || !raw.user || !raw.ai) {
-                addToast('导入失败：不是有效的气泡主题文件', 'error');
+                addToast('匯入失敗：不是有效的氣泡主題檔案', 'error');
                 return;
             }
             const css = typeof raw.customCss === 'string' ? raw.customCss : '';
             if (css) {
                 const renderability = runCssRenderabilityCheck(css, validateCustomCss(css));
                 if (!renderability.ok) {
-                    addToast(`导入失败：${renderability.message}`, 'error');
+                    addToast(`匯入失敗：${renderability.message}`, 'error');
                     return;
                 }
             }
@@ -703,9 +703,9 @@ const ThemeMaker: React.FC<ThemeMakerProps> = ({embedded=false,initialTheme,onCl
             imported.ai = await bubbleStyleToBlobRefs(imported.ai);
             await addCustomTheme(imported);
             await writeDecorationOrigin('bubble-'+imported.id,importedOrigin(parsed));
-            addToast(`已导入「${name}」，在作品区可选用`, 'success');
+            addToast(`已匯入「${name}」，在作品區可選用`, 'success');
         } catch {
-            addToast('导入失败：无法解析文件', 'error');
+            addToast('匯入失敗：無法解析檔案', 'error');
         }
     };
 
@@ -717,7 +717,7 @@ const ThemeMaker: React.FC<ThemeMakerProps> = ({embedded=false,initialTheme,onCl
         try {
             await resolveBlobRefsDeep(portable);
         } catch {
-            addToast('导出失败：图片读取不出来', 'error');
+            addToast('匯出失敗：圖片讀取不出來', 'error');
             return;
         }
 
@@ -732,9 +732,9 @@ const ThemeMaker: React.FC<ThemeMakerProps> = ({embedded=false,initialTheme,onCl
                 shareTitle: `气泡主题：${theme.name || '自定义气泡'}`,
             });
             if (result === 'cancelled') return;
-            addToast(result === 'shared' ? `已打开「${theme.name}」分享面板` : `已导出「${theme.name}」`, 'success');
+            addToast(result === 'shared' ? `已開啟「${theme.name}」分享面板` : `已匯出「${theme.name}」`, 'success');
         } catch {
-            addToast('导出失败：无法分享或下载文件', 'error');
+            addToast('匯出失敗：無法分享或下載檔案', 'error');
         }
     };
 
@@ -747,7 +747,7 @@ const ThemeMaker: React.FC<ThemeMakerProps> = ({embedded=false,initialTheme,onCl
         if (editingTheme.id === theme.id) {
             setIsAppliedToPreview(false);
         }
-        addToast(`已删除「${theme.name}」`, 'success');
+        addToast(`已刪除「${theme.name}」`, 'success');
     };
 
     // Initialize padding state from CSS on load
@@ -817,7 +817,7 @@ const ThemeMaker: React.FC<ThemeMakerProps> = ({embedded=false,initialTheme,onCl
             if (type === 'bg') updateStyle('backgroundImage', stored);
             else if (type === 'deco') updateStyle('decoration', stored);
             else if (type === 'avatarDeco' && activeTab !== 'css') updateTheme(prev => ({...prev,[activeTab]:{...prev[activeTab],...UPLOADED_AVATAR_FRAME_STYLE,avatarDecoration:stored}}));
-            addToast('图片上传成功', 'success');
+            addToast('圖片上傳成功', 'success');
         } catch (e: any) {
             addToast(e.message, 'error');
         }
@@ -826,11 +826,11 @@ const ThemeMaker: React.FC<ThemeMakerProps> = ({embedded=false,initialTheme,onCl
     const handleUrlApply = (type: 'bg' | 'deco' | 'avatarDeco') => {
         const url = assetUrlDraft[type].trim();
         if (!url) {
-            addToast('请输入图床 URL', 'error');
+            addToast('請輸入圖床 URL', 'error');
             return;
         }
         if (!isValidHttpImageUrl(url)) {
-            addToast('URL 无效，请填写 http(s) 图床地址', 'error');
+            addToast('URL 無效，請填寫 http(s) 圖床地址', 'error');
             return;
         }
 
@@ -844,7 +844,7 @@ const ThemeMaker: React.FC<ThemeMakerProps> = ({embedded=false,initialTheme,onCl
 
     const [savingEmbedded,setSavingEmbedded]=useState(false);
     const doSaveTheme = async (exitAfterSave: boolean) => {
-        if(onSaveTheme){if(savingEmbedded)return;setSavingEmbedded(true);try{const {checkWorkshopCss}=await import('../../utils/decorationWorkshop');checkWorkshopCss('bubbles',editingTheme.customCss||'');await onSaveTheme(editingTheme);setLastSavedTheme(cloneTheme(editingTheme));setIsDirty(false);}catch(e){addToast(e instanceof Error?e.message:'保存失败','error');}finally{setSavingEmbedded(false);}return;}
+        if(onSaveTheme){if(savingEmbedded)return;setSavingEmbedded(true);try{const {checkWorkshopCss}=await import('../../utils/decorationWorkshop');checkWorkshopCss('bubbles',editingTheme.customCss||'');await onSaveTheme(editingTheme);setLastSavedTheme(cloneTheme(editingTheme));setIsDirty(false);}catch(e){addToast(e instanceof Error?e.message:'儲存失敗','error');}finally{setSavingEmbedded(false);}return;}
         const existing=customThemes.some(item=>item.id===editingTheme.id);
         let savedTheme=editingTheme;
         try{
@@ -853,11 +853,11 @@ const ThemeMaker: React.FC<ThemeMakerProps> = ({embedded=false,initialTheme,onCl
             if(origin.kind==='imported')savedTheme={...editingTheme,id:'custom-'+crypto.randomUUID()};
             await addCustomTheme(savedTheme);await writeDecorationOrigin('bubble-'+savedTheme.id,remixOrigin(origin));
             setEditingTheme(savedTheme);
-        }catch(e){addToast(e instanceof Error?e.message:'保存失败','error');return;}
+        }catch(e){addToast(e instanceof Error?e.message:'儲存失敗','error');return;}
         setLastSavedTheme(cloneTheme(savedTheme));
         setIsDirty(false);
         setIsAppliedToPreview(true);
-        addToast('已保存到气泡库', 'success');
+        addToast('已儲存到氣泡庫', 'success');
         if (exitAfterSave) { closeApp(); return; }
         // 保存 ≠ 生效：气泡要指派给角色才会在聊天里出现。保存完直接弹「应用到角色」，
         // 预勾选已经在用这套气泡的角色（再次保存同名主题时不打乱现状）。
@@ -1222,7 +1222,7 @@ const ThemeMaker: React.FC<ThemeMakerProps> = ({embedded=false,initialTheme,onCl
                         <h1 className="text-xl font-medium text-slate-700">氣泡製作器</h1>
                         <div className="text-[10px] flex items-center gap-1.5 text-slate-500">
                             <span className={`inline-flex w-2 h-2 rounded-full ${isAppliedToPreview && !isDirty ? 'bg-emerald-500' : 'bg-amber-400'}`}></span>
-                            {isAppliedToPreview && !isDirty ? '已保存到气泡库' : '有未儲存的改動'}
+                            {isAppliedToPreview && !isDirty ? '已儲存到氣泡庫' : '有未儲存的改動'}
                         </div>
                     </div>
                 </div>

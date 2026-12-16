@@ -54,7 +54,7 @@ const PwaAppIconEditor: React.FC = () => {
       const ref = await putImageBlob(blob);
       await saveIcon(ref);
     } catch (err: any) {
-      addToast(err.message || '图片处理失败', 'error');
+      addToast(err.message || '圖片處理失敗', 'error');
     } finally {
       setProcessing(false);
       // 清掉 input 以便再次选同一文件时仍触发 onChange
@@ -70,7 +70,7 @@ const PwaAppIconEditor: React.FC = () => {
 
     // 基础校验
     if (!/^https?:\/\//i.test(trimmed)) {
-      addToast('请输入有效的 http/https 链接', 'error');
+      addToast('請輸入有效的 http/https 連結', 'error');
       return;
     }
     if (trimmed.length > 2048) {
@@ -94,7 +94,7 @@ const PwaAppIconEditor: React.FC = () => {
       await saveIcon(ref);
       setUrlInput('');
     } catch (err: any) {
-      addToast(err.message || '获取图片失败', 'error');
+      addToast(err.message || '獲取圖片失敗', 'error');
     } finally {
       setProcessing(false);
     }
@@ -140,7 +140,7 @@ const PwaAppIconEditor: React.FC = () => {
     try {
       if (classic) await saveIcon(PWA_CLASSIC_ICON_VALUE);
       else await performReset();
-    } catch { addToast('图标保存失败，请重试', 'error'); }
+    } catch { addToast('圖示儲存失敗，請再試一次', 'error'); }
     finally { setProcessing(false); }
   };
 

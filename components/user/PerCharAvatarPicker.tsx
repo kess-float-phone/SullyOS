@@ -78,11 +78,11 @@ const PerCharAvatarPicker: React.FC = () => {
         if (!editingId) return;
         const url = urlDraft.trim();
         if (!isValidHttpImageUrl(url)) {
-            addToast('URL 无效，请填写 http(s) 图片直链', 'error');
+            addToast('URL 無效，請填寫 http(s) 圖片直鏈', 'error');
             return;
         }
         setOverride(editingId, url);
-        addToast('已设置该角色的聊天头像', 'success');
+        addToast('已設定該角色的聊天頭像', 'success');
     };
 
     const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -94,7 +94,7 @@ const PerCharAvatarPicker: React.FC = () => {
             // 本地上传的图存令牌（图床外链那条路不经过这里，原样存字符串即可）
             setOverride(editingId, await migrateDataUrlToRef(base64));
             setUrlDraft('');
-            addToast('已设置该角色的聊天头像', 'success');
+            addToast('已設定該角色的聊天頭像', 'success');
         } catch (err: any) {
             addToast(err.message, 'error');
         }

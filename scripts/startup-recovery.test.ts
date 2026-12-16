@@ -42,13 +42,13 @@ describe('startup recovery independent of application modules',()=>{
   const {window,document}=boot();
   window.dispatchEvent(new window.ErrorEvent('error',{message:'createBlobStore: prefix must be a non-empty string',filename:'https://app.invalid/assets/vendor.js?private=secret',lineno:40}));
   vi.advanceTimersByTime(1);
-  expect(document.querySelector('h1')?.textContent).toBe('启动遇到问题');
+  expect(document.querySelector('h1')?.textContent).toBe('啟動時發生問題');
   expect(document.querySelector('textarea')?.value).toContain('createBlobStore');
   expect(document.querySelector('textarea')?.value).not.toContain('private=secret');
  });
  it('offers recovery for a stalled startup, then disappears if the app finishes loading',async()=>{
   const {document}=boot();vi.advanceTimersByTime(11999);expect(document.querySelector('section')).toBeNull();
-  vi.advanceTimersByTime(1);expect(document.querySelector('h1')?.textContent).toBe('启动尚未完成');
+  vi.advanceTimersByTime(1);expect(document.querySelector('h1')?.textContent).toBe('啟動尚未完成');
   document.getElementById('root')!.appendChild(document.createElement('main'));await flush();
   expect(document.querySelector('section')).toBeNull();
  });
@@ -61,7 +61,7 @@ describe('startup recovery independent of application modules',()=>{
   const container=new EventTarget() as any,waiting=cachedWorker();
   const registration={scope:'https://app.invalid/SullyOS/',waiting,update:vi.fn().mockResolvedValue(undefined),unregister:vi.fn()};
   container.getRegistration=vi.fn().mockResolvedValue(registration);container.register=vi.fn();
-  const {document,location}=boot(true,container);click(document,'检查更新并重试');await flush();
+  const {document,location}=boot(true,container);click(document,'檢查更新並重試');await flush();
   expect(registration.update).toHaveBeenCalledOnce();expect(container.register).not.toHaveBeenCalled();expect(registration.unregister).not.toHaveBeenCalled();
   expect(waiting.postMessage).toHaveBeenCalledWith({type:'SULLY_ACTIVATE_UPDATE'});expect(location.replace).not.toHaveBeenCalled();
   container.controller=waiting;container.dispatchEvent(new Event('controllerchange'));
@@ -71,21 +71,21 @@ describe('startup recovery independent of application modules',()=>{
   const container={getRegistration:vi.fn(),register:vi.fn()};
   const {document}=boot(false,container,{},{getPlatform:()=>'ios'});vi.advanceTimersByTime(12000);
   const labels=[...document.querySelectorAll('button')].map(b=>b.textContent);
-  expect(labels).toContain('重新打开');expect(labels).not.toContain('检查更新并重试');
-  expect(document.body.textContent).not.toContain('网页更新');expect(container.getRegistration).not.toHaveBeenCalled();
+  expect(labels).toContain('重新開啟');expect(labels).not.toContain('檢查更新並重試');
+  expect(document.body.textContent).not.toContain('網頁更新');expect(container.getRegistration).not.toHaveBeenCalled();
   const web=boot(false,container,{},{getPlatform:()=>'android'});vi.advanceTimersByTime(12000);
-  expect([...web.document.querySelectorAll('button')].map(b=>b.textContent)).toContain('检查更新并重试');
+  expect([...web.document.querySelectorAll('button')].map(b=>b.textContent)).toContain('檢查更新並重試');
  });
  it('shows a bounded failure when offline instead of a reload loop or deleting data',async()=>{
   const container=new EventTarget() as any;container.getRegistration=vi.fn().mockRejectedValue(Error('offline'));
-  const {document,location}=boot(true,container);click(document,'检查更新并重试');await flush();
+  const {document,location}=boot(true,container);click(document,'檢查更新並重試');await flush();
   expect(document.body.textContent).toContain('更新尚未完成');expect(location.replace).not.toHaveBeenCalled();
   expect(document.querySelector('button')?.disabled).toBe(false);
  });
  it('leaves slow installation retryable after the timeout',async()=>{
   const container=new EventTarget() as any;
   container.getRegistration=vi.fn().mockResolvedValue({scope:'https://app.invalid/SullyOS/',installing:{},update:vi.fn().mockResolvedValue(undefined)});
-  const {document,location}=boot(true,container);click(document,'检查更新并重试');await flush();vi.advanceTimersByTime(120000);
+  const {document,location}=boot(true,container);click(document,'檢查更新並重試');await flush();vi.advanceTimersByTime(120000);
   expect(document.body.textContent).toContain('更新尚未完成');expect(location.replace).not.toHaveBeenCalled();expect(document.querySelector('button')?.disabled).toBe(false);
  });
  it('cancels a pending recovery if the main app becomes usable',async()=>{
@@ -93,7 +93,7 @@ describe('startup recovery independent of application modules',()=>{
   container.getRegistration=vi.fn().mockResolvedValue({scope:'https://app.invalid/SullyOS/',waiting,update:vi.fn().mockResolvedValue(undefined)});
   const {window,document,location}=boot(false,container);
   window.dispatchEvent(new window.ErrorEvent('error',{message:'temporary error'}));vi.advanceTimersByTime(1);
-  click(document,'检查更新并重试');await flush();document.getElementById('root')!.innerHTML='<main>聊天</main>';await flush();
+  click(document,'檢查更新並重試');await flush();document.getElementById('root')!.innerHTML='<main>聊天</main>';await flush();
   container.controller=waiting;container.dispatchEvent(new Event('controllerchange'));
   expect(document.querySelector('section')).toBeNull();expect(location.reload).not.toHaveBeenCalled();
  });
@@ -104,7 +104,7 @@ describe('repairing the current startup cache before reopening',()=>{
   const container=new EventTarget() as any,active=cachedWorker();active.state='activated';
   container.getRegistration=vi.fn().mockResolvedValue({scope:'https://app.invalid/SullyOS/',active,update:vi.fn().mockResolvedValue(undefined)});
   const {document,location,channels}=boot(true,container);
-  click(document,'检查更新并重试');await flush();
+  click(document,'檢查更新並重試');await flush();
   expect(active.postMessage).toHaveBeenCalledWith({type:'SULLY_CACHE_PREPARE'},[channels[0].port2]);
   expect(location.replace).toHaveBeenCalledOnce();expect(location.replace).toHaveBeenCalledWith('https://app.invalid/SullyOS/');
   expect(channels[0].port1.close).toHaveBeenCalled();expect(channels[0].port2.close).toHaveBeenCalled();
@@ -113,9 +113,9 @@ describe('repairing the current startup cache before reopening',()=>{
   const container=new EventTarget() as any,active={postMessage:vi.fn()};
   container.getRegistration=vi.fn().mockResolvedValue({scope:'https://app.invalid/SullyOS/',active,update:vi.fn().mockResolvedValue(undefined)});
   const {document,location,channels}=boot(true,container);
-  click(document,'检查更新并重试');await flush();vi.advanceTimersByTime(3000);
+  click(document,'檢查更新並重試');await flush();vi.advanceTimersByTime(3000);
   expect(active.postMessage).toHaveBeenCalledOnce();expect(location.replace).not.toHaveBeenCalled();
-  expect(document.body.textContent).toContain('校验并补齐启动资源');
+  expect(document.body.textContent).toContain('檢查並補齊啟動檔案');
   channels[0].port2.postMessage({offlineReady:true});await flush();
   expect(location.replace).toHaveBeenCalledOnce();
  });
@@ -123,10 +123,10 @@ describe('repairing the current startup cache before reopening',()=>{
   const container=new EventTarget() as any,waiting={state:'installed',postMessage:vi.fn()};
   container.getRegistration=vi.fn().mockResolvedValue({scope:'https://app.invalid/SullyOS/',waiting,update:vi.fn().mockResolvedValue(undefined)});
   const {document,location,channels}=boot(true,container);
-  click(document,'检查更新并重试');await flush();channels[0].port2.postMessage({error:'download failed'});await flush();
+  click(document,'檢查更新並重試');await flush();channels[0].port2.postMessage({error:'download failed'});await flush();
   expect(location.replace).not.toHaveBeenCalled();expect(document.querySelector('button')!.disabled).toBe(false);
   expect(waiting.postMessage).not.toHaveBeenCalledWith({type:'SULLY_ACTIVATE_UPDATE'});
-  click(document,'检查更新并重试');await flush();channels[1].port2.postMessage({offlineReady:true});await flush();
+  click(document,'檢查更新並重試');await flush();channels[1].port2.postMessage({offlineReady:true});await flush();
   expect(waiting.postMessage).toHaveBeenCalledWith({type:'SULLY_ACTIVATE_UPDATE'});
   container.controller=waiting;container.dispatchEvent(new Event('controllerchange'));
   expect(location.replace).toHaveBeenCalledOnce();
@@ -135,7 +135,7 @@ describe('repairing the current startup cache before reopening',()=>{
   const container=new EventTarget() as any,active={postMessage:vi.fn()};
   container.getRegistration=vi.fn().mockResolvedValue({scope:'https://app.invalid/SullyOS/',active,update:vi.fn().mockResolvedValue(undefined)});
   const {document,location,channels}=boot(true,container);
-  click(document,'检查更新并重试');await flush();vi.advanceTimersByTime(120000);
+  click(document,'檢查更新並重試');await flush();vi.advanceTimersByTime(120000);
   expect(document.querySelector('button')!.disabled).toBe(false);expect(channels[0].port1.close).toHaveBeenCalled();
   channels[0].port2.postMessage({offlineReady:true});await flush();
   expect(location.replace).not.toHaveBeenCalled();
@@ -151,12 +151,12 @@ describe('local startup failure history',()=>{
   first.window.dispatchEvent(new first.window.ErrorEvent('error',{message:'tailwind is not defined',filename:'https://app.invalid/SullyOS/?key=secret',lineno:4}));
   first.window.dispatchEvent(new first.window.ErrorEvent('error',{message:'private chat and API secret',filename:'https://api.invalid/private/key-secret.js',lineno:6}));
   vi.advanceTimersByTime(1000);
-  expect(first.document.querySelector('textarea')!.value).toContain('本页报错：启动脚本加载失败');
+  expect(first.document.querySelector('textarea')!.value).toContain('這一頁的錯誤：無法載入啟動指令碼');
   const saved=snapshot(first.window),raw=Object.values(saved).join('');
   expect(raw).toContain('assets/build/main-abc.js');
   expect(raw).not.toMatch(/private|secret|key=|tailwind is not defined|api.invalid/);
   const recovered=boot(true,undefined,saved);
-  expect(report(recovered.window)).toContain('script-load 在线 SW=控制中 assets/build/main-abc.js');
+  expect(report(recovered.window)).toContain('script-load 連線 SW=控制中 assets/build/main-abc.js');
   expect(report(recovered.window)).toContain('missing-global');
   expect(report(recovered.window)).not.toContain('private chat');
   // Opening the repair page must not manufacture a new startup failure.
@@ -182,7 +182,7 @@ describe('local startup failure history',()=>{
   vi.advanceTimersByTime(1000);
   const record=JSON.parse(Object.values(snapshot(window))[0]);
   expect(record.events[0].kind).toBe('startup-waiting');expect(record.mountedAfterFailure).toBe(true);
-  expect(report(window)).toContain('同页随后挂载；不代表全部功能正常');
+  expect(report(window)).toContain('同一頁後來已載入；不代表所有功能都正常');
   expect(document.querySelector('#sully-startup-recovery')).toBeNull();
  });
  it('preserves independent failing sessions, bounds records and never removes application data',()=>{
@@ -202,8 +202,8 @@ describe('local startup failure history',()=>{
   Object.defineProperty(window,'localStorage',{get(){throw Error('denied');}});
   window.dispatchEvent(new window.ErrorEvent('error',{message:'Unexpected EOF',filename:'https://app.invalid/SullyOS/assets/build/main-abc.js'}));
   vi.advanceTimersByTime(15000);
-  expect(report(window)).toContain('unexpected-eof');expect(report(window)).toContain('无法访问或写入');
-  click(document,'重新打开');expect(location.reload).toHaveBeenCalledOnce();
+  expect(report(window)).toContain('unexpected-eof');expect(report(window)).toContain('無法讀取或寫入');
+  click(document,'重新開啟');expect(location.reload).toHaveBeenCalledOnce();
  });
  it('ignores malformed history and unapproved fields when exporting',()=>{
   const saved={

@@ -505,7 +505,7 @@ const CallApp: React.FC = () => {
   const blockedCallLock = blockedCallCharId ? findAppLock(appLocks, 'chat', blockedCallCharId, Date.now()) : null;
   useEffect(() => { if (blockedCallCharId && !blockedCallLock) setBlockedCallCharId(null); }, [blockedCallCharId, blockedCallLock]);
   useAppShortcut(ShortcutAppID.Call, intent => {
-    if (callState !== 'idle') { addToast('请先结束当前通话，再切换快捷入口', 'info'); return; }
+    if (callState !== 'idle') { addToast('請先結束目前通話，再切換快捷入口', 'info'); return; }
     const index = characters.findIndex(c => c.id === intent.characterId);
     if (index >= 0) { setSelectedCharId(characters[index].id); setRoleGroupId(GROUP_FILTER_ALL); setRolePage(Math.floor(index / ROLES_PER_PAGE)); }
     setViewMode(intent.entryId === 'history' ? 'history' : 'role-select');
@@ -703,7 +703,7 @@ const CallApp: React.FC = () => {
         void preloadUserCameraEmotionDetector().catch(error => {
           console.warn('[camera-emotion] local detector preload failed:', error);
           if (userCameraStreamRef.current === stream && stream.active) {
-            addToast('摄像头已开启，但本地情绪识别加载失败；本轮不会注入识别结果', 'info');
+            addToast('鏡頭已開啟，但裝置上的情緒辨識載入失敗；這一輪不使用辨識結果', 'info');
           }
         });
       } else {
@@ -712,7 +712,7 @@ const CallApp: React.FC = () => {
     } catch (error: any) {
       if (requestId !== userCameraRequestRef.current) return;
       const denied = error?.name === 'NotAllowedError' || error?.name === 'PermissionDeniedError';
-      addToast(denied ? '没有获得摄像头权限' : (error?.message || '摄像头开启失败'), 'error');
+      addToast(denied ? '沒有獲得鏡頭權限' : (error?.message || '鏡頭開啟失敗'), 'error');
       stopUserCamera();
     } finally {
       if (requestId === userCameraRequestRef.current) setUserCameraLoading(false);
@@ -731,7 +731,7 @@ const CallApp: React.FC = () => {
       if (!file) return removeInput();
       try {
         if (file.size > 12 * 1024 * 1024) {
-          addToast('静态画面超过 12 MB，请换一张小一点的图片', 'error');
+          addToast('靜態畫面超過 12 MB，請換一張小一點的圖片', 'error');
           return;
         }
         const nextRef = await putImageBlob(file);
@@ -744,9 +744,9 @@ const CallApp: React.FC = () => {
         }
         try { localStorage.setItem(FAKE_USER_CAMERA_IMAGE_KEY, nextRef); } catch { /* private WebView */ }
         if (previous && previous !== nextRef) await deleteBlobRef(previous);
-        addToast(activate ? '假摄像头已启用；这张图只用于画面，不会发送给角色' : '静态机位已准备；确认接通后才会启用', 'success');
+        addToast(activate ? '已改用替代圖片；這張圖只用於畫面，不會傳送給角色' : '靜態機位已準備；確認接通後才會啟用', 'success');
       } catch (error: any) {
-        addToast(error?.message || '静态画面导入失败', 'error');
+        addToast(error?.message || '靜態畫面匯入失敗', 'error');
       } finally {
         removeInput();
       }
@@ -794,7 +794,7 @@ const CallApp: React.FC = () => {
       if (nextMode === 'emotion') {
         void preloadUserCameraEmotionDetector().catch(error => {
           console.warn('[camera-emotion] local detector preload failed:', error);
-          addToast('本地情绪识别加载失败；画面仍可使用', 'info');
+          addToast('裝置上的情緒辨識載入失敗；畫面仍可使用', 'info');
         });
       } else {
         releaseUserCameraEmotionDetector();
@@ -954,7 +954,7 @@ const CallApp: React.FC = () => {
       if (lastStatus.includes('完成')) addToast(lastStatus, 'success');
     }).catch(e => {
       console.error('❌ [CallApp MemoryPalace] 后台处理异常:', e?.message || e);
-      addToast('记忆整理失败', 'error');
+      addToast('記憶整理失敗', 'error');
     }).finally(() => setMemoryPalaceStatus(''));
   };
   const recordDetail = useMemo(() => callRecords.find(r => r.id === recordDetailId) || null, [callRecords, recordDetailId]);
@@ -1174,7 +1174,7 @@ const CallApp: React.FC = () => {
     } catch (singleErr: any) {
       const textChunks = splitTextForTts(speechText, 120);
       if (!textChunks.length) throw singleErr;
-      if (textChunks.length > 1) addToast('语音生成中，稍等一下', 'info');
+      if (textChunks.length > 1) addToast('語音生成中，稍等一下', 'info');
       if (textChunks.length > 20) addToast('这段话比较长，多等一会儿', 'info');
       console.warn('[call] tts single-shot failed, fallback to chunk mode', singleErr?.message || singleErr);
 
@@ -1269,7 +1269,7 @@ const CallApp: React.FC = () => {
   // Voice input: toggle speech-to-text into the draft input box.
   const toggleStt = async () => {
     if (isTranscribing) {
-      addToast('正在转写刚才的语音，请稍候…', 'info');
+      addToast('正在轉錄剛才的語音，請稍候…', 'info');
       return;
     }
     if (isListening) {
@@ -1278,11 +1278,11 @@ const CallApp: React.FC = () => {
       return;
     }
     if (!activeSttProvider) {
-      addToast('请先在「设置 → 语音与写歌」填写平台 Key，并选择通话语音转文字平台', 'info');
+      addToast('請先在「設定 → 語音與寫歌」填寫平臺 Key，並選擇通話語音轉文字平臺', 'info');
       return;
     }
     if (!isAudioRecordingSupported()) {
-      addToast('当前环境不支持麦克风录音，请检查浏览器权限或使用 HTTPS 访问', 'info');
+      addToast('目前環境不支援麥克風錄音，請檢查瀏覽器許可權或使用 HTTPS 訪問', 'info');
       return;
     }
     try {
@@ -1311,7 +1311,7 @@ const CallApp: React.FC = () => {
       setIsListening(false);
       setIsTranscribing(false);
       sttSessionRef.current = null;
-      addToast(e?.message || '无法启动语音输入', 'error');
+      addToast(e?.message || '無法啟動語音輸入', 'error');
     }
   };
   // 下载某条通话语音：移动端优先调系统分享/保存，避免 WebView 的 <a download> 假成功。
@@ -1322,11 +1322,11 @@ const CallApp: React.FC = () => {
       const fname = `${(selectedChar?.name || '通话').replace(/[\\/:*?"<>|]/g, '_')}_语音_${ts || Date.now()}.${blob.type.includes('wav') ? 'wav' : 'mp3'}`;
       const result = await shareOrDownloadBlob({ blob, fileName: fname, shareTitle: `${selectedChar?.name || '通话'}的语音` });
       if (result === 'cancelled') return;
-      addToast(result === 'shared' ? '已打开系统保存/分享' : '语音已开始下载', 'success');
+      addToast(result === 'shared' ? '已開啟系統儲存/分享' : '語音已開始下載', 'success');
       trackEvent('下载一条通话语音');
     } catch (error) {
       console.error('[Call] download audio failed', error);
-      addToast('语音文件已失效或无法读取，请重新生成后再下载', 'error');
+      addToast('語音檔案已失效或無法讀取，請重新產生後再下載', 'error');
     }
   };
   useEffect(() => {
@@ -1555,7 +1555,7 @@ const CallApp: React.FC = () => {
     resetCurrentCall();
     setViewMode('history');
     setShowHangupConfirm(false);
-    addToast('通话记录已保存', 'success');
+    addToast('通話記錄已儲存', 'success');
   };
   const handleHangup = () => {
     setShowHangupConfirm(true);
@@ -2116,7 +2116,7 @@ ${sentencePlan}`;
     } catch (error: any) {
       setCallState('listening');
       setErrorMessage(error?.message || '语音生成失败');
-      addToast(`语音生成失败：${error?.message || '未知错误'}`, 'error');
+      addToast(`語音生成失敗：${error?.message || '未知错误'}`, 'error');
       return null;
     } finally {
       setGeneratingAudioBubbleId(null);
@@ -2156,7 +2156,7 @@ ${sentencePlan}`;
       if (voiceFavoriteSaved) {
         await removeVoiceFavorite('call', sourceKey);
         setVoiceFavoriteSaved(false);
-        addToast('已取消收藏语音', 'info');
+        addToast('已取消收藏語音', 'info');
         return;
       }
 
@@ -2193,7 +2193,7 @@ ${sentencePlan}`;
       addToast('已收藏通话语音', 'success');
       trackEvent('收藏通话语音');
     } catch (error: any) {
-      addToast(error?.message || '收藏失败，请检查浏览器存储空间', 'error');
+      addToast(error?.message || '收藏失敗，請檢查瀏覽器儲存空間', 'error');
     } finally {
       setVoiceFavoriteBusy(false);
     }
@@ -2201,7 +2201,7 @@ ${sentencePlan}`;
   const resumeAudio = () => {
     if (streamedCallAudio.current.has(audioUrl)) { playAudio(audioUrl); return; }
     if (!audioRef.current || !audioUrl) return;
-    startCallAudioElement(audioRef.current).catch(() => addToast('继续播放失败，请点击重播', 'error'));
+    startCallAudioElement(audioRef.current).catch(() => addToast('繼續播放失敗，請點選重播', 'error'));
   };
   const pauseAudio = () => {
     streamingVoice.stop();
@@ -2543,7 +2543,7 @@ ${sentencePlan}`;
       if (err?.name === 'AbortError') return;
       setErrorMessage(err?.message || '文本回复失败');
       setCallState('error');
-      return addToast(`文本回复失败：${err?.message || '未知错误'}`, 'error');
+      return addToast(`文字回覆失敗：${err?.message || '未知错误'}`, 'error');
     }
     const assistantBubbleId = `${Date.now()}-a`;
     const assistantBubble: CallBubble = {
@@ -2611,7 +2611,7 @@ ${sentencePlan}`;
       setErrorMessage(e?.message || '语音生成失败');
       if (callMode === 'video') playSilentAvatarSpeech(assistantText, turnPerformanceCues);
       else setCallState('listening');
-      addToast(`TTS失败：${e?.message || '语音生成失败'}，已保留文本并启用无声表演`, 'info');
+      addToast(`TTS失敗：${e?.message || '语音生成失败'}，已保留文字並啟用無聲表演`, 'info');
     }
   };
   const sendingBusy = ['connecting', 'thinking'].includes(callState);
@@ -2647,7 +2647,7 @@ ${sentencePlan}`;
       setViewMode('history');
     }
     await loadCallRecords(record.characterId);
-    addToast('通话记录已删除', 'success');
+    addToast('通話記錄已刪除', 'success');
     trackEvent('删除一条通话记录');
   };
   const startEditBubble = (bubble: CallBubble) => {
@@ -2729,7 +2729,7 @@ ${sentencePlan}`;
           }
         } catch (ttsErr: any) {
           console.warn('[call] reroll TTS failed:', ttsErr?.message);
-          addToast('语音合成失败，已保留文本', 'info');
+          addToast('語音合成失敗，已保留文字', 'info');
         }
       }
       if (!rerollAudioPlayed && callMode === 'video' && callPreferences.voiceAutoPlay) {
@@ -2740,7 +2740,7 @@ ${sentencePlan}`;
     } catch (e: any) {
       if (e?.name === 'AbortError') return;
       setCallState('error');
-      addToast(`重 roll 失败：${e?.message || '未知错误'}`, 'error');
+      addToast(`重 roll 失敗：${e?.message || '未知错误'}`, 'error');
     } finally {
       setRerollingBubbleId(null);
     }
@@ -2843,7 +2843,7 @@ ${sentencePlan}`;
   const handleFaceAnchorChange = (faceFraming: AvatarStageFraming | null) => {
     if (!selectedChar?.videoAvatar) return;
     updateCharacter(selectedChar.id, { videoAvatar: { ...selectedChar.videoAvatar, faceFraming: faceFraming || undefined } });
-    addToast(faceFraming ? '脸部锚点已保存，AI 拉近镜头会落到这里' : '脸部锚点已清除', 'success');
+    addToast(faceFraming ? '臉部錨點已儲存，AI 拉近鏡頭會落到這裡' : '脸部锚点已清除', 'success');
   };
   // ── 视频舞台自定义背景：blobref 令牌（本地图片）或 http(s) 图床直链 ──
   const stageBackgroundUrl = useBlobRefUrl(selectedChar?.videoCallBackground);
@@ -2869,14 +2869,14 @@ ${sentencePlan}`;
       if (!file) return removeInput();
       try {
         if (file.size > 20 * 1024 * 1024) {
-          addToast('图片超过 20 MB，请压缩后再用作背景', 'error');
+          addToast('圖片超過 20 MB，請壓縮後再用作背景', 'error');
           return;
         }
         await applyStageBackground(await putImageBlob(file));
         setShowBgPicker(false);
         addToast('视频背景已更新', 'success');
       } catch (error: any) {
-        addToast(error?.message || '背景导入失败', 'error');
+        addToast(error?.message || '背景匯入失敗', 'error');
       } finally {
         removeInput();
       }
@@ -2891,7 +2891,7 @@ ${sentencePlan}`;
   const applyBgUrlInput = async () => {
     const url = bgUrlInput.trim();
     if (!/^https?:\/\//i.test(url)) {
-      addToast('请输入 http(s) 开头的图片直链', 'error');
+      addToast('請輸入 http(s) 開頭的圖片直鏈', 'error');
       return;
     }
     await applyStageBackground(url);
@@ -2949,7 +2949,7 @@ ${sentencePlan}`;
             onSttProviderChange={provider => {
               if (!isSttProviderConfigured(provider, apiConfig)) {
                 const opt = STT_PROVIDER_OPTIONS.find(o => o.id === provider);
-                addToast(`${opt?.keyHint || '请先填写对应 Key'}（可在「设置 → 语音与写歌」配置）`, 'info');
+                addToast(`${opt?.keyHint || '請先填寫對應 Key'}（可在「設定 → 語音與寫歌」配置）`, 'info');
                 return;
               }
               updateApiConfig({ sttProvider: provider });
@@ -3179,7 +3179,7 @@ ${sentencePlan}`;
                             updateCharacter(selectedChar.id, { videoCallPerformanceQuality: option.value });
                             addToast(
                               option.value === 'high'
-                                ? '已开启高质量动作排练：每轮会多调用一次情绪 Buff API'
+                                ? '已開啟高質量動作排練：每輪會多呼叫一次情緒 Buff API'
                                 : '已切换基础动作排练',
                               'success',
                             );
@@ -3249,7 +3249,7 @@ ${sentencePlan}`;
                 updateCharacter(selectedChar.id, { videoAvatar: config });
                 setShowLive2DSettings(false);
                 setLive2DWardrobeOnboarding(false);
-                addToast(`已保存：衣橱 ${config.actions.filter(action => action.wardrobe).length} 套 · AI 可用 ${getLive2DAIActions(config).length} 个动作`, 'success');
+                addToast(`已保存：衣橱 ${config.actions.filter(action => action.wardrobe).length} 套 · AI 可用 ${getLive2DAIActions(config).length} 個動作`, 'success');
               }}
             />
           </div>
@@ -4076,7 +4076,7 @@ ${sentencePlan}`;
               updateCharacter(selectedChar.id, { videoAvatar: config });
               setShowLive2DSettings(false);
               setLive2DWardrobeOnboarding(false);
-              addToast(`动作库已保存：衣橱 ${config.actions.filter(action => action.wardrobe).length} 套 · AI 可用 ${getLive2DAIActions(config).length} 个动作`, 'success');
+              addToast(`動作庫已儲存：衣櫥 ${config.actions.filter(action => action.wardrobe).length} 套 · AI 可用 ${getLive2DAIActions(config).length} 個動作`, 'success');
             }}
           />
         </div>

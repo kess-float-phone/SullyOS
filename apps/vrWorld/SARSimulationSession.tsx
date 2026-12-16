@@ -310,7 +310,7 @@ export const SARSimulationSession: React.FC<{
             </section>}
             {replyAction&&<div className="sars-confirm" role="dialog" aria-modal="true" aria-label="回覆操作"><section>
                 <button type="button" className="sars-confirm-close" aria-label="關閉回覆操作" disabled={sending} onClick={()=>setReplyAction(null)}><X size={18}/></button>
-                <h2>{messageScene(replyAction.message)} · {replyAction.message.role==='user'?(replyAction.mode==='edit'?'修改我的訊息':'我的訊息操作'):replyAction.mode==='edit'?'修改回覆':replyAction.mode==='delete'?'刪除回覆？':replyAction.mode==='regenerate'?'重新生成回覆？':'回覆操作'}</h2>
+                <h2>{messageScene(replyAction.message)} · {replyAction.message.role==='user'?(replyAction.mode==='edit'?'修改我的訊息':'我的訊息操作'):replyAction.mode==='edit'?'修改回覆':replyAction.mode==='delete'?'刪除回覆？':replyAction.mode==='regenerate'?'重新產生回覆？':'回覆操作'}</h2>
                 {replyAction.mode==='menu'?<div className="sars-reply-actions">
                     <button type="button" onClick={()=>void copyReply(replyAction.message)}>複製</button>
                     <button type="button" onClick={()=>{setEditText(replyAction.message.content);setEditNarration(getSARWorldNarration(replyAction.message));setReplyAction({...replyAction,mode:'edit'});}}>修改</button>

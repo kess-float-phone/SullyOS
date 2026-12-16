@@ -58,7 +58,7 @@ export default function CompanionAvatarSettings({ char, close, placement }: { ch
     {editor && model?.format === 'live2d' && <Live2DActionSettings key={char.id + ':' + model.assetId} characterId={char.id} apiConfig={apiConfig} config={model}
       onSaveAction={action => saveLive2DAction(char.id, model.assetId, action)} rolePlacement={placement} characterName={char.name}
       accentColor={accentColor} setupMode={editor} onClose={() => setEditor(undefined)} onSave={videoAvatar => {
-        updateCharacter(char.id, { videoAvatar }); setEditor(undefined); addToast('已保存角色动作与衣橱', 'success');
+        updateCharacter(char.id, { videoAvatar }); setEditor(undefined); addToast('已儲存角色動作與衣櫥', 'success');
       }}/>}
   </div>;
 }

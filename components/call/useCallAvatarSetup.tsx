@@ -63,8 +63,8 @@ export function useCallAvatarSetup(selectedChar: CharacterProfile | null, onSele
     }
     addToast(
       videoAvatar.format === 'live2d'
-        ? `${videoAvatar.fileName} 导入完成：请标记哪些按键动作属于服装切换`
-        : `${videoAvatar.fileName} 已绑定给 ${character.name}`,
+        ? `${videoAvatar.fileName} 匯入完成：請標記哪些按鍵動作屬於服裝切換`
+        : `${videoAvatar.fileName} 已綁定給 ${character.name}`,
       'success',
     );
     if (previous?.assetId !== videoAvatar.assetId && previous?.format !== videoAvatar.format) {
@@ -75,7 +75,7 @@ export function useCallAvatarSetup(selectedChar: CharacterProfile | null, onSele
 
   const chooseStaticAvatarImage = () => {
     if (!selectedChar) {
-      addToast('先选择一个角色', 'info');
+      addToast('先選擇一個角色', 'info');
       return;
     }
     const character = selectedChar;
@@ -95,7 +95,7 @@ export function useCallAvatarSetup(selectedChar: CharacterProfile | null, onSele
         return removeInput();
       }
       if (file.size > 20 * 1024 * 1024) {
-        addToast('图片超过 20 MB，请压缩后再导入', 'error');
+        addToast('圖片超過 20 MB，請壓縮後再匯入', 'error');
         return removeInput();
       }
       try {
@@ -118,7 +118,7 @@ export function useCallAvatarSetup(selectedChar: CharacterProfile | null, onSele
         trackEvent('导入桌面静态形象', { 格式: file.type === 'image/gif' ? 'GIF' : 'PNG' });
         addToast(`${file.name} 已设为角色形象`, 'success');
       } catch (error: any) {
-        addToast(error?.message || '静态形象导入失败', 'error');
+        addToast(error?.message || '靜態形象匯入失敗', 'error');
       } finally {
         removeInput();
       }
@@ -154,7 +154,7 @@ export function useCallAvatarSetup(selectedChar: CharacterProfile | null, onSele
 
   const chooseAvatarModel = () => {
     if (!selectedChar) {
-      addToast('先选择一个角色', 'info');
+      addToast('先選擇一個角色', 'info');
       return;
     }
     const character = selectedChar;
@@ -176,7 +176,7 @@ export function useCallAvatarSetup(selectedChar: CharacterProfile | null, onSele
         if (/\.zip$/i.test(file.name)) {
           if (file.size > 200 * 1024 * 1024) {
             trackEvent('导入通话形象', { 来源: source, 结果: '体积超限' });
-            addToast('Live2D ZIP 超过 200 MB，移动端很可能无法稳定解压加载', 'error');
+            addToast('Live2D ZIP 超過 200 MB，行動裝置很可能無法穩定解壓載入', 'error');
             return;
           }
           void preloadLive2DRuntime().catch(() => { /* loading UI will surface a retryable error */ });
@@ -200,14 +200,14 @@ export function useCallAvatarSetup(selectedChar: CharacterProfile | null, onSele
         }
         if (file.size > 80 * 1024 * 1024) {
           trackEvent('导入通话形象', { 来源: source, 结果: '体积超限' });
-          addToast('模型超过 80 MB，移动端通话可能无法稳定加载，请在导出时降低纹理尺寸', 'error');
+          addToast('模型超過 80 MB，行動裝置通話可能無法穩定載入，請在匯出時降低紋理尺寸', 'error');
           return;
         }
         // VRM 到这里只是通过体检，真正落库在确认 beta 提示之后，成功与否由 confirmVRoidImport 记。
         setPendingVRoidImport({ file, characterId: character.id, projectFile: false });
       } catch (error: any) {
         trackEvent('导入通话形象', { 来源: source, 结果: '失败' });
-        addToast(error?.message || '模型导入失败', 'error');
+        addToast(error?.message || '模型匯入失敗', 'error');
       } finally {
         setAvatarImportStatus('');
         removeInput();
@@ -222,7 +222,7 @@ export function useCallAvatarSetup(selectedChar: CharacterProfile | null, onSele
     const character = charactersRef.current.find(item => item.id === pending.characterId);
     if (!character) {
       setPendingVRoidImport(null);
-      addToast('原角色已不存在，已取消导入', 'error');
+      addToast('原角色已不存在，已取消匯入', 'error');
       return;
     }
     setVRoidImportBusy(true);
@@ -234,7 +234,7 @@ export function useCallAvatarSetup(selectedChar: CharacterProfile | null, onSele
       setPendingVRoidImport(null);
     } catch (error: any) {
       trackEvent('导入通话形象', { 来源: 'VRM', 结果: '失败' });
-      addToast(error?.message || 'VRM 测试模型导入失败；原模型未被覆盖', 'error');
+      addToast(error?.message || 'VRM 測試模型匯入失敗；原模型未被覆蓋', 'error');
     } finally {
       setAvatarImportStatus('');
       setVRoidImportBusy(false);
@@ -243,7 +243,7 @@ export function useCallAvatarSetup(selectedChar: CharacterProfile | null, onSele
 
   const chooseLive2DDirectory = () => {
     if (!selectedChar) {
-      addToast('先选择一个角色', 'info');
+      addToast('先選擇一個角色', 'info');
       return;
     }
     void preloadLive2DRuntime().catch(() => { /* loading UI will surface a retryable error */ });
@@ -264,7 +264,7 @@ export function useCallAvatarSetup(selectedChar: CharacterProfile | null, onSele
         const totalSize = files.reduce((sum, file) => sum + file.size, 0);
         if (totalSize > 250 * 1024 * 1024) {
           trackEvent('导入通话形象', { 来源: 'Live2D 文件夹', 结果: '体积超限' });
-          addToast('Live2D 文件夹超过 250 MB，请先压缩纹理尺寸或删掉无关文件', 'error');
+          addToast('Live2D 資料夾超過 250 MB，請先壓縮紋理尺寸或刪掉無關檔案', 'error');
           return;
         }
         setAvatarImportStatus(`已选择 ${files.length} 个文件，正在扫描模型…`);
@@ -272,7 +272,7 @@ export function useCallAvatarSetup(selectedChar: CharacterProfile | null, onSele
         trackEvent('导入通话形象', { 来源: 'Live2D 文件夹', 结果: '成功' });
       } catch (error: any) {
         trackEvent('导入通话形象', { 来源: 'Live2D 文件夹', 结果: '失败' });
-        addToast(error?.message || 'Live2D 文件夹导入失败', 'error');
+        addToast(error?.message || 'Live2D 資料夾匯入失敗', 'error');
       } finally {
         setAvatarImportStatus('');
         removeInput();
