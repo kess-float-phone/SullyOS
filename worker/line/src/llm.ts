@@ -79,8 +79,10 @@ export interface LlmCallResult {
 }
 
 /**
- * 調一次模型（含重試）。單次呼叫 50 秒逾時；5xx／逾時指數退避最多 2 次
+ * 調一次模型（含重試）。單次呼叫 90 秒逾時；5xx／逾時指數退避最多 2 次
  *（間隔 5 秒、20 秒）；仍失敗由呼叫方記 failed，絕不用罐頭訊息回她。
+ * 90 秒：[热红酒] gemini-3.1-pro-preview 長上下文生成常超過 50 秒，
+ * 50 秒會把一次還算得完的呼叫切掉，燒掉整輪重試（曾因此 5 分鐘才回）。
  * 401（key 失效）與其餘 4xx 不重試；429 照 Retry-After 等一次再試。
  */
 export async function callLineChat(
@@ -110,7 +112,7 @@ export async function callConfiguredChat(
   for (let attempt = 0; attempt <= delays.length; attempt += 1) {
     try {
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 50000);
+      const timer = setTimeout(() => controller.abort(), 90000);
       let response: Response;
       try {
         response = await fetchFn(`${baseUrl}/chat/completions`, {
