@@ -55,6 +55,15 @@ const THEMES: Record<DreamArchetype, DreamTheme> = {
     deepsleep: { label: '深眠',     sub: 'Deep Sleep',      accent: 'rgba(255,255,255,0.35)', bg: 'radial-gradient(120% 120% at 50% 50%, #0a0b10 0%, #050608 70%, #000 100%)', ambient: 'none', serif: true },
 };
 
+// Only the collection, accessibility labels and other displayed chrome use these names.
+const DREAM_DISPLAY_LABELS: Record<DreamArchetype, string> = {
+    sweet: '甜夢', nightmare: '惡夢', flower: '花之夢', flying: '飛翔之夢', falling: '墜落之夢',
+    starry: '星空之夢', ocean: '海之夢', childhood: '童年之夢', anxiety: '焦慮之夢',
+    forgotten: '遺忘之夢', prophetic: '預言之夢', lucid: '清醒夢', deepsleep: '深眠',
+};
+const dreamDisplayLabel = (archetype: DreamArchetype) =>
+    DREAM_DISPLAY_LABELS[archetype] || DREAM_DISPLAY_LABELS.starry;
+
 // 选择器/调试用的固定顺序与「修正后的连续编号」。
 // （原规格编号有误：10 遗忘之后直接跳到 12 预言、13 清醒，缺了 11；
 //   这里按正确顺序连续编号：预言=11、清醒=12，深眠为隐藏项不计号。）
@@ -64,7 +73,7 @@ const ALL_ARCHETYPES: DreamArchetype[] = [
 ];
 // 测试选择器格子上显示的序号（深眠是隐藏项 → 标「隐」而非数字）
 const archetypeNo = (a: DreamArchetype): string =>
-    a === 'deepsleep' ? '隐' : String(ALL_ARCHETYPES.indexOf(a) + 1).padStart(2, '0');
+    a === 'deepsleep' ? '隱' : String(ALL_ARCHETYPES.indexOf(a) + 1).padStart(2, '0');
 
 // 隐藏款（深眠）掉率：约每 12 次出 1 次。
 const DEEPSLEEP_RATE = 1 / 12;
@@ -127,7 +136,7 @@ function unlockCollectible(a: DreamArchetype): { collection: DreamCollection; is
 const BoxCat: React.FC<{ archetype: DreamArchetype; size?: number; className?: string }> = ({ archetype, size = 128, className }) => (
     <div className={`relative flex items-center justify-center ${className || ''}`} style={{ width: size, height: size }}>
         <div className="absolute inset-0 rounded-2xl" style={{ background: `radial-gradient(circle at 50% 40%, ${THEMES[archetype].accent}22, transparent 70%)` }} />
-        <CdnImg path={boxPath(archetype)} alt={THEMES[archetype].label} loading="lazy"
+        <CdnImg path={boxPath(archetype)} alt={dreamDisplayLabel(archetype)} loading="lazy"
             className="relative w-full h-full object-contain"
             style={{ filter: 'drop-shadow(0 8px 22px rgba(0,0,0,0.45))' }}
             onError={(e) => { (e.currentTarget as HTMLImageElement).style.visibility = 'hidden'; }} />
@@ -751,7 +760,7 @@ const DreamTheater: React.FC<{ char: CharacterProfile; onExit: () => void }> = (
     const handleDeleteLog = (log: DreamLog) => {
         updateCharacter(char.id, (cur) => ({ dreamLogs: (cur.dreamLogs || []).filter(l => l.id !== log.id) }));
         setConfirmDelete(null);
-        addToast('已撕掉这页梦', 'success');
+        addToast('已撕掉這頁夢', 'success');
         trackEvent('撕掉一页梦的残页');
     };
 
@@ -761,7 +770,7 @@ const DreamTheater: React.FC<{ char: CharacterProfile; onExit: () => void }> = (
     // 每日限制提醒弹窗（idle 与 end 两处都可能触发「再生成」，共用同一份）
     const dayPromptPopups = (<>
         {dayPrompt === 'seen' && (
-            <DreamPopup title={`今天已经看过 ${char.name} 的梦了哦`} onClose={() => setDayPrompt(null)}
+            <DreamPopup title={`今天已經看過 ${char.name} 的夢了喔`} onClose={() => setDayPrompt(null)}
                 actions={<>
                     <button onClick={() => setDayPrompt(null)} className="flex-1 py-2.5 rounded-xl text-[12px] font-semibold text-white/70 bg-white/[0.06] border border-white/[0.1]">好的</button>
                     <button onClick={() => { setDayPrompt(null); trackEvent('无视今日提醒再看一场梦'); start({ override: true }); }} className="flex-1 py-2.5 rounded-xl text-[12px] font-semibold text-[#15121c]" style={{ background: '#cdd6ff' }}>少管我！</button>
@@ -770,7 +779,7 @@ const DreamTheater: React.FC<{ char: CharacterProfile; onExit: () => void }> = (
             </DreamPopup>
         )}
         {dayPrompt === 'limit' && (
-            <DreamPopup title={`今天 ${char.name} 的梦看满啦`} onClose={() => setDayPrompt(null)}
+            <DreamPopup title={`今天 ${char.name} 的夢看滿啦`} onClose={() => setDayPrompt(null)}
                 actions={<button onClick={() => setDayPrompt(null)} className="flex-1 py-2.5 rounded-xl text-[12px] font-semibold text-[#15121c]" style={{ background: '#cdd6ff' }}>好吧，明天見</button>}>
                 同一天最多只能窺見 {DREAM_DAILY_TYPE_CAP} 種不同的夢。<br />剩下的，留給明晚。🌙
             </DreamPopup>
@@ -818,7 +827,7 @@ const DreamTheater: React.FC<{ char: CharacterProfile; onExit: () => void }> = (
                     <button onClick={() => start()}
                         className="mt-9 w-full max-w-[280px] py-3.5 rounded-2xl text-[13px] font-semibold flex items-center justify-center gap-2 active:scale-[0.99] transition"
                         style={{ background: '#cdd6ff', color: '#15121c' }}>
-                        <Eye size={16} weight="fill" /> {forcedArchetype ? `測試：${THEMES[forcedArchetype].label}` : '走進 TA 的夢'}
+                        <Eye size={16} weight="fill" /> {forcedArchetype ? `測試：${dreamDisplayLabel(forcedArchetype)}` : '走進 TA 的夢'}
                     </button>
                     <p className="text-[10px] text-white/25 mt-3 max-w-[250px] leading-relaxed">
                         將讀取 TA 的設定、記憶與最近的對話，編織成一場夢。可能需要一點時間。
@@ -856,7 +865,7 @@ const DreamTheater: React.FC<{ char: CharacterProfile; onExit: () => void }> = (
                                             style={active
                                                 ? { background: THEMES[a].accent, color: '#15121c', borderColor: 'transparent', fontWeight: 700 }
                                                 : { background: 'rgba(255,255,255,0.035)', borderColor: 'rgba(255,255,255,0.08)', color: 'rgba(255,255,255,0.7)' }}>
-                                            <span className="tabular-nums opacity-50 text-[8.5px]">{archetypeNo(a)}</span>{THEMES[a].label}
+                                            <span className="tabular-nums opacity-50 text-[8.5px]">{archetypeNo(a)}</span>{dreamDisplayLabel(a)}
                                         </button>
                                     );
                                 })}
@@ -873,7 +882,7 @@ const DreamTheater: React.FC<{ char: CharacterProfile; onExit: () => void }> = (
                     <DreamPopup title="🌙 夢境規則" onClose={() => setShowHelp(false)}
                         actions={<button onClick={() => setShowHelp(false)} className="flex-1 py-2.5 rounded-xl text-[12px] font-semibold text-[#15121c]" style={{ background: '#cdd6ff' }}>明白了</button>}>
                         <div className="text-left space-y-2">
-                            <p>· 一天原則上只看 <b className="text-white/80">一个</b> {char.name} 的夢。重複生成會被提醒，你仍可選「少管我！」繼續。</p>
+                            <p>· 一天原則上只看 <b className="text-white/80">一個</b> {char.name} 的夢。重複生成會被提醒，你仍可選「少管我！」繼續。</p>
                             <p>· 但同一天對同一個人，最多只能看到 <b className="text-white/80">{DREAM_DAILY_TYPE_CAP} 種</b>不同類型的夢——看滿了就明天再來。</p>
                             <p>· 一共有 <b className="text-white/80">{ALL_ARCHETYPES.length}</b> 種夢，其中含 <b style={{ color: '#ffe08a' }}>1 個隱藏款 · 深眠</b>，小機率才會遇到。</p>
                             <p>· 做完一場夢會抽到對應的夢境小貓，集進收藏冊。</p>
@@ -915,7 +924,7 @@ const DreamTheater: React.FC<{ char: CharacterProfile; onExit: () => void }> = (
                                 style={{ boxShadow: `0 6px 30px ${lt.accent}10` }}>
                                 <div className="flex items-center justify-between mb-1.5">
                                     <span className="text-[9px] px-2 py-0.5 rounded-full tracking-wider" style={{ color: lt.accent, background: `${lt.accent}1f` }}>
-                                        {lt.label}
+                                        {dreamDisplayLabel(log.archetype)}
                                     </span>
                                     <span className="text-[9px] text-white/30 tabular-nums">
                                         {new Date(log.timestamp).toLocaleString('zh-CN', { month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
@@ -996,7 +1005,7 @@ const DreamTheater: React.FC<{ char: CharacterProfile; onExit: () => void }> = (
                                                 )}
                                             </div>
                                             <div className="text-center pb-2 px-1">
-                                                <div className="text-[10.5px] leading-tight" style={{ fontFamily: SERIF, color: isSecret ? GOLD : 'rgba(255,255,255,0.85)' }}>{t.label}</div>
+                                                <div className="text-[10.5px] leading-tight" style={{ fontFamily: SERIF, color: isSecret ? GOLD : 'rgba(255,255,255,0.85)' }}>{dreamDisplayLabel(a)}</div>
                                                 <div className="text-[7.5px] tracking-wider uppercase mt-0.5" style={{ color: isSecret ? `${GOLD}cc` : `${t.accent}cc` }}>{t.sub}</div>
                                             </div>
                                         </>
@@ -1063,7 +1072,7 @@ const DreamTheater: React.FC<{ char: CharacterProfile; onExit: () => void }> = (
                     <MoonStars size={isDeepSleep ? 28 : 26} weight="light" className="text-white/30 mb-5" />
                     <div className="text-[10px] tracking-[0.3em] uppercase text-white/35 mb-3">{isDeepSleep ? '一夜無夢' : '夢醒了'}</div>
                     <h2 className="text-[21px] font-light text-white mb-3" style={{ fontFamily: SERIF }}>{script?.title || (isDeepSleep ? '深眠' : '無題的夢')}</h2>
-                    <div className="text-[10px] mb-4 px-3 py-1 rounded-full" style={{ color: theme.accent, background: `${theme.accent}1f` }}>{theme.label}</div>
+                    <div className="text-[10px] mb-4 px-3 py-1 rounded-full" style={{ color: theme.accent, background: `${theme.accent}1f` }}>{dreamDisplayLabel(script?.archetype || 'starry')}</div>
                     {script?.afterglow && (
                         <p className="text-[14px] text-white/65 leading-loose max-w-[280px]" style={{ fontFamily: SERIF }}>{script.afterglow}</p>
                     )}
@@ -1091,7 +1100,7 @@ const DreamTheater: React.FC<{ char: CharacterProfile; onExit: () => void }> = (
                                 {boxReveal.isNew
                                     ? <span className="px-2 py-0.5 rounded-full text-[10px] font-bold tracking-wider" style={{ background: theme.accent, color: '#15121c' }}>NEW ✦</span>
                                     : <span className="px-2 py-0.5 rounded-full text-[10px] text-white/60 border border-white/15">已有 · 再抽到 ×{boxReveal.count}</span>}
-                                <span className="text-[12px] text-white/80" style={{ fontFamily: SERIF }}>{THEMES[boxReveal.archetype].label}喵</span>
+                                <span className="text-[12px] text-white/80" style={{ fontFamily: SERIF }}>{dreamDisplayLabel(boxReveal.archetype)}喵</span>
                             </div>
                             <button onClick={() => { setPhase('collection'); trackEvent('打开梦境盲盒收藏册'); }} className="mt-2 text-[11px] text-white/45 underline active:scale-95">
                                 {boxReveal.isNew ? '已收入收藏冊 · 去看看' : '檢視收藏冊'}
@@ -1111,7 +1120,7 @@ const DreamTheater: React.FC<{ char: CharacterProfile; onExit: () => void }> = (
                             <MoonStars size={14} weight="fill" /> 再做一個夢
                         </button>
                     </div>
-                    <button onClick={onExit} className="mt-4 text-[11px] text-white/30">离开</button>
+                    <button onClick={onExit} className="mt-4 text-[11px] text-white/30">離開</button>
                 </div>
                 {/* 「再做一个梦」也会触发每日限制提醒 */}
                 {dayPromptPopups}

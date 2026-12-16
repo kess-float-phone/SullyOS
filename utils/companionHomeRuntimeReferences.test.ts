@@ -178,15 +178,15 @@ describe('CompanionHome touch request boundaries', () => {
     expect(source).toContain("@media (orientation:landscape) and (min-width:720px)");
     expect(source).toContain("[data-companion-frame='otome'] .companion-stage-canvas");
     expect(source).toContain('width:100%');
-    expect(otomeSource).toContain("key: AppID.Date, label: '见面'");
+    expect(otomeSource).toContain("key: AppID.Date, label: '見面'");
     expect(otomeSource).toContain("testId: 'companion-otome-date-button'");
     expect(otomeSource).toContain('className="otome-day-progress"');
     expect(otomeSource).toContain('className="otome-episode-ribbon pointer-events-auto" onClick={openCharacterSchedule}');
     expect(otomeSource).toContain('目前行程 ·');
     expect(otomeSource).not.toContain("id: AppID.Schedule, label: '日程'");
     expect(otomeSource).not.toContain("{ id: AppID.SpecialMoments, label: '日程'");
-    expect(otomeSource).toContain("{ key: AppID.SpecialMoments, label: '时光'");
-    expect(otomeSource).toContain("key: AppID.Call, label: '通话'");
+    expect(otomeSource).toContain("{ key: AppID.SpecialMoments, label: '時光'");
+    expect(otomeSource).toContain("key: AppID.Call, label: '通話'");
     expect(otomeSource).toContain('openApp(AppID.VRWorld)');
     expect(otomeSource).not.toContain('openApp(AppID.WorldHome)');
     expect(otomeSource).toContain("key: AppID.Date, label: '篇章'");
@@ -214,7 +214,7 @@ describe('CompanionHome touch request boundaries', () => {
     expect(catSource).toContain('NIGHT COMPANION');
     expect(catSource).toContain('CURRENT ROUTE · 目前行程');
     expect(catSource).toContain('onClick={openCharacterSchedule}');
-    expect(catSource).toContain("id: AppID.Date, label: '见面'");
+    expect(catSource).toContain("id: AppID.Date, label: '見面'");
     expect(catSource).toContain("id: 'wardrobe'");
     expect(catSource).toContain('action: openWardrobe');
     expect(catCss).toContain("[data-companion-frame='cat'] .companion-dialogue-shell");

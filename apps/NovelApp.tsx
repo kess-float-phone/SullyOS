@@ -66,7 +66,7 @@ const NovelApp: React.FC = () => {
 
     const savePersonaDraft = () => {
         if (!libraryChar) return;
-        if (!personaDraft.trim()) { addToast('档案内容不能为空', 'error'); return; }
+        if (!personaDraft.trim()) { addToast('請輸入檔案內容', 'error'); return; }
         updateCharacter(libraryChar.id, { writerPersona: personaDraft.trim(), writerPersonaGeneratedAt: Date.now() });
         setIsEditingPersona(false);
         addToast('創作檔案已儲存', 'success');
@@ -209,7 +209,7 @@ const NovelApp: React.FC = () => {
     };
 
     const saveProtagonist = () => {
-        if (!editingProtagonist || !editingProtagonist.name.trim()) { addToast('角色名不能为空', 'error'); return; }
+        if (!editingProtagonist || !editingProtagonist.name.trim()) { addToast('請輸入角色名稱', 'error'); return; }
         setTempProtagonists(prev => {
             const exists = prev.find(p => p.id === editingProtagonist.id);
             return exists ? prev.map(p => p.id === editingProtagonist.id ? editingProtagonist : p) : [...prev, editingProtagonist];
@@ -223,7 +223,7 @@ const NovelApp: React.FC = () => {
         const newP: NovelProtagonist = { id: `proto-${Date.now()}-${Math.random()}`, name: p.name, role: p.role || '主角', description: p.description || '' };
         setTempProtagonists(prev => [...prev, newP]);
         setIsProtoImportOpen(false);
-        addToast(`已导入角色: ${p.name}`, 'success');
+        addToast(`已匯入角色： ${p.name}`, 'success');
         trackEvent('导入一个剧中人', { source: importTab });
     };
 
@@ -231,7 +231,7 @@ const NovelApp: React.FC = () => {
         const textToAppend = `\n\n【${wb.title}】\n${wb.content}`;
         setTempWorld(prev => (prev + textToAppend).trim());
         setIsWorldbookModalOpen(false);
-        addToast(`已导入设定: ${wb.title}`, 'success');
+        addToast(`已匯入設定： ${wb.title}`, 'success');
         trackEvent('导入一条世界书设定');
     };
 
@@ -367,7 +367,7 @@ const NovelApp: React.FC = () => {
                     <section className="space-y-4">
                         <input value={tempTitle} onChange={e => setTempTitle(e.target.value)} placeholder="書名" className="w-full text-2xl font-bold bg-transparent border-b border-slate-200 py-2 outline-none focus:border-slate-800 font-serif" />
                         <input value={tempSubtitle} onChange={e => setTempSubtitle(e.target.value)} placeholder="卷名/副標題" className="w-full text-sm font-bold bg-transparent border-b border-slate-200 py-2 outline-none focus:border-slate-800 text-slate-600" />
-                        <textarea value={tempSummary} onChange={e => setTempSummary(e.target.value)} placeholder="一句话简介..." className="w-full h-20 bg-slate-100 rounded-xl p-3 text-sm resize-none outline-none" />
+                        <textarea value={tempSummary} onChange={e => setTempSummary(e.target.value)} placeholder="一句話簡介⋯⋯" className="w-full h-20 bg-slate-100 rounded-xl p-3 text-sm resize-none outline-none" />
                         <div>
                             <label className="text-xs font-bold text-slate-400 uppercase mb-2 block">內頁風格</label>
                             <div className="flex gap-3 overflow-x-auto pb-2 no-scrollbar">{NOVEL_THEMES.map(t => (<button key={t.id} onClick={() => setActiveTheme(t)} className={`w-12 h-16 rounded-md shadow-sm border-2 shrink-0 ${t.bg} ${activeTheme.id === t.id ? 'border-slate-800 scale-105' : 'border-transparent'}`}></button>))}</div>
@@ -382,7 +382,7 @@ const NovelApp: React.FC = () => {
                     </section>
                     <section className="space-y-4">
                         <div className="flex justify-between items-center"><label className="text-xs font-bold text-slate-400 uppercase block">世界觀設定</label><button onClick={() => { setIsWorldbookModalOpen(true); trackEvent('打开导入世界书弹窗'); }} className="text-[10px] bg-indigo-50 text-indigo-600 px-2 py-1 rounded font-bold hover:bg-indigo-100 flex items-center gap-1"><Books size={12} /> 匯入世界書</button></div>
-                        <textarea value={tempWorld} onChange={e => setTempWorld(e.target.value)} placeholder="世界觀設定..." className="w-full h-32 bg-white border border-slate-200 rounded-xl p-3 text-sm resize-none outline-none focus:border-slate-400" />
+                        <textarea value={tempWorld} onChange={e => setTempWorld(e.target.value)} placeholder="世界觀設定⋯⋯" className="w-full h-32 bg-white border border-slate-200 rounded-xl p-3 text-sm resize-none outline-none focus:border-slate-400" />
                     </section>
                     <section className="space-y-4">
                         <label className="text-xs font-bold text-slate-400 uppercase block">共創者</label>
@@ -395,7 +395,7 @@ const NovelApp: React.FC = () => {
                         <div className="grid grid-cols-2 gap-3">{tempProtagonists.map((p, idx) => (<ProtagonistCard key={p.id} p={p} onClick={() => openProtagonistEdit(p)} onDelete={() => setTempProtagonists(tempProtagonists.filter((_, i) => i !== idx))} />))}</div>
                     </section>
                 </div>
-                <Modal isOpen={isProtagonistModalOpen} title="編輯角色" onClose={() => setIsProtagonistModalOpen(false)} footer={<button onClick={saveProtagonist} className="w-full py-3 bg-slate-800 text-white font-bold rounded-2xl">儲存</button>}>{editingProtagonist && (<div className="space-y-4"><div><label className="text-xs font-bold text-slate-400 uppercase block mb-1">姓名</label><input value={editingProtagonist.name} onChange={e => setEditingProtagonist({...editingProtagonist, name: e.target.value})} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm font-bold" /></div><div><label className="text-xs font-bold text-slate-400 uppercase block mb-1">定位</label><input value={editingProtagonist.role} onChange={e => setEditingProtagonist({...editingProtagonist, role: e.target.value})} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm" placeholder="主角 / 反派" /></div><div><label className="text-xs font-bold text-slate-400 uppercase block mb-1">设定</label><textarea value={editingProtagonist.description} onChange={e => setEditingProtagonist({...editingProtagonist, description: e.target.value})} className="w-full h-32 bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm resize-none leading-relaxed" /></div></div>)}</Modal>
+                <Modal isOpen={isProtagonistModalOpen} title="編輯角色" onClose={() => setIsProtagonistModalOpen(false)} footer={<button onClick={saveProtagonist} className="w-full py-3 bg-slate-800 text-white font-bold rounded-2xl">儲存</button>}>{editingProtagonist && (<div className="space-y-4"><div><label className="text-xs font-bold text-slate-400 uppercase block mb-1">姓名</label><input value={editingProtagonist.name} onChange={e => setEditingProtagonist({...editingProtagonist, name: e.target.value})} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm font-bold" /></div><div><label className="text-xs font-bold text-slate-400 uppercase block mb-1">定位</label><input value={editingProtagonist.role} onChange={e => setEditingProtagonist({...editingProtagonist, role: e.target.value})} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm" placeholder="主角 / 反派" /></div><div><label className="text-xs font-bold text-slate-400 uppercase block mb-1">設定</label><textarea value={editingProtagonist.description} onChange={e => setEditingProtagonist({...editingProtagonist, description: e.target.value})} className="w-full h-32 bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm resize-none leading-relaxed" /></div></div>)}</Modal>
                 <Modal isOpen={isProtoImportOpen} title="匯入角色" onClose={() => setIsProtoImportOpen(false)}><div className="flex p-1 bg-slate-100 rounded-xl mb-3"><button onClick={() => setImportTab('system')} className={`flex-1 py-1.5 text-xs font-bold rounded-lg transition-all ${importTab === 'system' ? 'bg-white shadow text-indigo-600' : 'text-slate-400'}`}>系統角色 (AI)</button><button onClick={() => setImportTab('history')} className={`flex-1 py-1.5 text-xs font-bold rounded-lg transition-all ${importTab === 'history' ? 'bg-white shadow text-indigo-600' : 'text-slate-400'}`}>歷史角色</button></div><div className="max-h-[50vh] overflow-y-auto no-scrollbar space-y-3 p-1">{importTab === 'system' && characters.map(c => (<button key={c.id} onClick={() => handleImportProtagonist({name: c.name, role: '客串', description: c.description})} className="w-full flex items-center gap-3 p-3 bg-white border border-slate-100 rounded-xl hover:border-indigo-200 shadow-sm active:scale-95 transition-all text-left"><TokenImg value={c.avatar} className="w-8 h-8 rounded-full object-cover" /><div className="flex-1 min-w-0"><div className="font-bold text-sm text-slate-700">{c.name}</div><div className="text-[10px] text-slate-400 truncate">{c.description}</div></div></button>))}{importTab === 'history' && historyProtagonists.map((p, idx) => (<button key={`hist-${idx}`} onClick={() => handleImportProtagonist(p)} className="w-full flex items-center gap-3 p-3 bg-white border border-slate-100 rounded-xl hover:border-indigo-200 shadow-sm active:scale-95 transition-all text-left"><div className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-xs font-bold text-slate-500 border border-slate-200">{p.name[0]}</div><div className="flex-1 min-w-0"><div className="font-bold text-sm text-slate-700">{p.name}</div><div className="text-[10px] text-slate-400 truncate">{p.role} - {p.description || "無描述"}</div></div></button>))}</div></Modal>
                 <Modal isOpen={isWorldbookModalOpen} title="匯入世界書設定" onClose={() => setIsWorldbookModalOpen(false)}><div className="max-h-[50vh] overflow-y-auto no-scrollbar space-y-2 p-1">{worldbooks.map(wb => (<button key={wb.id} onClick={() => importWorldbook(wb)} className="w-full text-left p-3 rounded-xl border border-slate-100 hover:border-indigo-300 bg-white shadow-sm active:scale-95 transition-all"><div className="font-bold text-slate-700 text-sm">{wb.title}</div><div className="text-[10px] text-slate-400 mt-1">{wb.category || '未分類'}</div></button>))}</div></Modal>
             </div>

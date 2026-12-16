@@ -495,7 +495,7 @@ const StudyApp: React.FC = () => {
 
             // Scanned PDF Detection
             if (fullText.trim().length < 50 && pageCount > 0) {
-                addToast('检测到文本极少，可能是扫描件/图片PDF。建议先进行OCR识别。', 'error');
+                addToast('偵測到的文字很少，可能是掃描檔或圖片型 PDF。建議先做 OCR 文字辨識。', 'error');
             }
 
             // Set temp data and open modal
@@ -1716,7 +1716,7 @@ Answer in character. Be helpful and clear. If they're confused about a concept, 
                             <textarea
                                 value={importPreference}
                                 onChange={e => setImportPreference(e.target.value)}
-                                placeholder="例如：请用中文讲解，多用简单的比喻，针对数学公式详细推导..."
+                                placeholder="例如：請用中文講解，多用簡單的比喻，並詳細推導數學公式⋯⋯"
                                 className="w-full h-32 bg-slate-100 rounded-xl p-3 text-sm focus:outline-emerald-500 resize-none"
                             />
                         </div>
@@ -1737,8 +1737,8 @@ Answer in character. Be helpful and clear. If they're confused about a concept, 
                                     if (next) localStorage.setItem('study_api_config', JSON.stringify(next));
                                     else localStorage.removeItem('study_api_config');
                                 }}
-                                followButtonLabel="恢复跟随主 API"
-                                helperText="未單獨配置時跟隨全域主對話 API。"
+                                followButtonLabel="恢復跟隨主 API"
+                                helperText="未單獨設定時，沿用全域主對話 API。"
                                 meta={{ appId: 'study', appName: '自习室' }}
                             />
                         </div>
@@ -1766,7 +1766,7 @@ Answer in character. Be helpful and clear. If they're confused about a concept, 
                             )}
                             <div className="space-y-2 bg-slate-100 rounded-xl p-3">
                                 <input value={presetName} onChange={e => setPresetName(e.target.value)} placeholder="預設名稱（如：數學輔導）" className="w-full bg-white rounded-lg p-2.5 text-sm focus:outline-emerald-500" />
-                                <textarea value={presetPrompt} onChange={e => setPresetPrompt(e.target.value)} placeholder="提示词内容（如：请用中文讲解，多用简单的比喻...）" className="w-full bg-white rounded-lg p-2.5 text-sm focus:outline-emerald-500 resize-none h-24" />
+                                <textarea value={presetPrompt} onChange={e => setPresetPrompt(e.target.value)} placeholder="提示詞內容（例如：請用中文講解，多用簡單的比喻⋯⋯）" className="w-full bg-white rounded-lg p-2.5 text-sm focus:outline-emerald-500 resize-none h-24" />
                                 <button onClick={handleSavePreset} disabled={!presetName.trim() || !presetPrompt.trim()} className="w-full py-2.5 bg-emerald-500 text-white font-bold rounded-xl text-xs disabled:opacity-40">
                                     {editingPreset ? '更新預設' : '新增預設'}
                                 </button>

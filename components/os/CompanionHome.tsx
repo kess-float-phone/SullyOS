@@ -3294,7 +3294,7 @@ const CompanionHome: React.FC = () => {
                 <span className="mt-0.5 block text-[8px] leading-relaxed text-white/42">
                   {touchVoiceAvailable
                     ? '勾選後預先合成並儲存在本地；觸控時不會臨時呼叫 TTS'
-                    : `角色尚未配置可用音色，目前只生成${touchPackContentLabel}`}
+                    : `角色還沒有可用的音色，目前只會產生${touchPackContentLabel}`}
                 </span>
               </span>
               <span

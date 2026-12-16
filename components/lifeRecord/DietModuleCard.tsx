@@ -272,7 +272,7 @@ export const DietModuleCard: React.FC<DietModuleCardProps> = ({
             <OrnateTicketPlaque>
                 <OrnateSectionTitle
                     numeral="01"
-                    title={`${dateLabel}三餐与关注营养`}
+                    title={`${dateLabel}三餐與營養重點`}
                     rightSlot={
                         <button
                             type="button"
@@ -512,7 +512,7 @@ export const DietModuleCard: React.FC<DietModuleCardProps> = ({
 
             {/* 03 — 当日餐食手札 */}
             <OrnateFanCard alt>
-                <OrnateSectionTitle numeral="03" title={`${dateLabel}已记餐食（${records.length}）`} />
+                <OrnateSectionTitle numeral="03" title={`${dateLabel}餐食記錄（${records.length}）`} />
                 {records.length === 0 ? (
                     <p className="text-[11px] text-center py-4 italic" style={{ color: 'var(--lf-muted)' }}>
                         ✦ 尚無記錄 · 拍張照片、掃個條碼或和角色順口提一句皆可 ✦

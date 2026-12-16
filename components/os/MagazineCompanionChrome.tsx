@@ -59,8 +59,8 @@ const MagazineCompanionChrome: React.FC<MagazineCompanionChromeProps> = ({
       <div className="mag-cover-qr" aria-hidden>{Array.from({ length: 16 }, (_, index) => <i key={index} />)}</div>
 
       <nav className="mag-cover-nav pointer-events-auto" aria-label="夜刊封面導覽">
-        <button type="button" onClick={() => openApp(AppID.Chat)}><Icons.Chat /><span>对话</span></button>
-        <button type="button" onClick={() => openApp(AppID.Date)}><Icons.Date /><span>见面</span></button>
+        <button type="button" onClick={() => openApp(AppID.Chat)}><Icons.Chat /><span>對話</span></button>
+        <button type="button" onClick={() => openApp(AppID.Date)}><Icons.Date /><span>見面</span></button>
         <button type="button" onClick={() => openApp(AppID.SpecialMoments)}><Icons.SpecialMoments /><span>時光</span></button>
         <button type="button" onClick={openAllApps}><Icons.Settings /><span>目錄</span></button>
       </nav>

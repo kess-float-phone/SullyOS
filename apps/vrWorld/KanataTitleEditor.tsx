@@ -26,7 +26,7 @@ export function KanataTitleEditor({ ownerId, unlocked = true, earnedTitles = [] 
     if (!sarNpcContentEnabled()) return null;
     if (!unlocked) return <div className="sar-title-editor"><p>彼方稱號 · 與艾文的二星迴憶後開放</p></div>;
     return <div ref={root} className="sar-title-editor">
-        {!editing ? <button type="button" aria-label="修改彼方稱號" onClick={() => { setDraft(title); setError(''); setEditing(true); }}><span>彼方稱號<strong>{title || '还没有称号'}</strong></span><PencilSimple size={16}/></button>
+        {!editing ? <button type="button" aria-label="修改彼方稱號" onClick={() => { setDraft(title); setError(''); setEditing(true); }}><span>彼方稱號<strong>{title || '還沒有稱號'}</strong></span><PencilSimple size={16}/></button>
             : <form onSubmit={save} onKeyDown={event => { if (event.key === 'Escape') { event.stopPropagation(); setEditing(false); } }}>
                 <label htmlFor="kanata-title">彼方稱號<small>{length} / {KANATA_TITLE_LIMIT}</small></label>
                 <input id="kanata-title" aria-label="彼方稱號" autoFocus value={draft} onChange={event => setDraft(event.target.value)} placeholder="寫一個喜歡的稱號" aria-invalid={length > KANATA_TITLE_LIMIT} disabled={saving}/>

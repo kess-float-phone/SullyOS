@@ -20,7 +20,7 @@ export const FishingGame: React.FC<{
         if(!pending.current||notified.current||savingRef.current)return;
         notified.current=true;savingRef.current=true;setSaving(true);setError('');
         try{await callback.current(pending.current);}
-        catch(e){setError(e instanceof Error?e.message:'存档失败，请重试收鱼');}
+        catch(e){setError(e instanceof Error?e.message:'儲存失敗，請重試收魚');}
         finally{savingRef.current=false;setSaving(false);}
     },[]);
     const draw=useCallback(()=>{
@@ -109,7 +109,7 @@ export const FishingGame: React.FC<{
     const cast=(aim?:{x:number;y:number})=>{
         if(savingRef.current||frame.current.phase==='waiting'||frame.current.phase==='hooked'||(error&&pending.current))return;
         setError('');notified.current=false;
-        try{pending.current=onCast();}catch(e){pending.current=null;setError(e instanceof Error?e.message:'没能抛竿，请再试一次');return;}
+        try{pending.current=onCast();}catch(e){pending.current=null;setError(e instanceof Error?e.message:'拋竿失敗，請再試一次');return;}
         frame.current=simple?castSimpleFishingGame(frame.current,Math.random(),aim):{...createFishingGame(speciesById(pending.current.speciesId)?.difficulty),phase:'waiting'};
         setPhase(frame.current.phase);canvas.current?.focus();draw();
     };
@@ -119,10 +119,10 @@ export const FishingGame: React.FC<{
     return <section className="fishing-game" data-simple={simple} onContextMenu={e=>e.preventDefault()} onDragStart={e=>e.preventDefault()}>
         <div className="fishing-game-toolbar">
             <span className="fishing-weather" title={weather.detail}>{weather.label}<small>{weather.source==='real'?'真實':'模擬'}</small></span>
-            <div className="fishing-mode" role="group" aria-label="釣魚方式">{[[false,'手动'],[true,'简单']].map(([value,label])=><button type="button" key={String(label)} disabled={active||saving||!!error} aria-pressed={simple===value} onClick={()=>switchMode(value as boolean)}>{label}</button>)}</div>
+            <div className="fishing-mode" role="group" aria-label="釣魚方式">{[[false,'手动'],[true,'简单']].map(([value,label])=><button type="button" key={String(label)} disabled={active||saving||!!error} aria-pressed={simple===value} onClick={()=>switchMode(value as boolean)}>{value?'簡易':'手動'}</button>)}</div>
         </div>
         <div className="fishing-water">
-            <canvas ref={canvas} tabIndex={0} aria-label={simple?'釣魚水面，看到魚影后點附近拋竿':'釣魚水面，按住空格或水面控制光弧'}
+            <canvas ref={canvas} tabIndex={0} aria-label={simple?'釣魚水面，看到魚影後點附近拋竿':'釣魚水面，按住空格或水面控制光弧'}
                 onPointerDown={e=>{if(e.button!==0)return;e.preventDefault();e.currentTarget.focus();e.currentTarget.setPointerCapture(e.pointerId);if(!simple)frame.current.held=true;else{const rect=e.currentTarget.getBoundingClientRect();cast({x:(e.clientX-rect.left)/rect.width,y:(e.clientY-rect.top)/rect.height});}}}
                 onPointerUp={release} onPointerCancel={release} onLostPointerCapture={release}/>
             {phase==='caught'&&!saving&&!error&&pending.current&&<div className="fishing-catch fish-reveal" role="status">

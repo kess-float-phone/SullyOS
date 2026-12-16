@@ -120,7 +120,7 @@ it.each(['island','moments','insta','journal','weibo','twitter'] as const)('keep
     await act(async()=>{card.querySelector('summary')!.click();});
     expect(card.open).toBe(true);expect(host.querySelector('.ff-post-detail')).toBeNull();
     await act(async()=>{card.querySelector('summary')!.click();});expect(card.open).toBe(false);
-    if(theme==='weibo'||theme==='twitter') {await click(host,'图片');expect(host.textContent).not.toContain('无配图的文字');expect(host.querySelector('.ff-image-card')).not.toBeNull();}
+    if(theme==='weibo'||theme==='twitter') {await click(host,'圖片');expect(host.textContent).not.toContain('无配图的文字');expect(host.querySelector('.ff-image-card')).not.toBeNull();}
     const post=host.querySelector('.ff-image-card')!.closest('article')!;
     await act(async()=>{post.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));});
     expect(host.querySelector('.ff-post-detail .ff-image-card')?.textContent).toContain('猫的耳朵');
@@ -150,13 +150,13 @@ it('separates preference pages and returns through sources and connection withou
     expect(host.querySelector('.friend-feed-header h1')?.textContent).toBe('微博与真实内容');
     expect(host.querySelector('[aria-label="真實內容權限"]')).not.toBeNull();
     expect(host.textContent).toContain('連線微博');expect(host.textContent).toContain('同步最新動態');expect(host.textContent).toContain('主頁綁定');
-    await click(host,'返回上一级');
+    await click(host,'回到上一頁');
     expect(host.querySelector('[aria-label="設定目錄"]')).not.toBeNull();expect(scroll.scrollTop).toBe(143);
-    await click(host,'重新查看入门引导');await click(host,'選擇 API');await click(host,'返回上一级');
+    await click(host,'重新查看入门引导');await click(host,'選擇 API');await click(host,'回到上一頁');
     expect(host.querySelector('[aria-label="嗶嗶入門引導"]')).not.toBeNull();
     await act(async()=>{expect(handleLocalBack()).toBe(true);});
     expect(host.querySelector('[aria-label="設定目錄"]')).not.toBeNull();
-    await click(host,'返回上一级');expect(host.querySelector('[aria-label="設定目錄"]')).toBeNull();
+    await click(host,'回到上一頁');expect(host.querySelector('[aria-label="設定目錄"]')).toBeNull();
     expect(m.close).not.toHaveBeenCalled();
     await act(async()=>{expect(handleLocalBack()).toBe(false);});
 });
@@ -196,7 +196,7 @@ it('syncs the connected profile, then follows the current archive avatar after t
 
     await click(host,'嗶嗶設定');await click(host,'微博与真实内容');
     await click(host,'斷開連線');await click(host,'確認斷開連線');
-    await click(host,'返回上一级');await click(host,'返回上一级');
+    await click(host,'回到上一頁');await click(host,'回到上一頁');
     const profileAvatar=()=>host.querySelector('.ff-classic-profile .friend-feed-avatar img')?.getAttribute('src');
     expect(profileAvatar()).toBe(m.userProfile.avatar);
     expect(host.querySelector('.ff-classic-profile h2')?.textContent).toBe(m.userProfile.name);
@@ -279,14 +279,14 @@ it('refreshes ranked batches, retains them on return, changes endpoint through s
     await vi.waitFor(async()=>{await act(async()=>{});expect(host.textContent).toContain('推荐在前的旧微博');});
     expect([...host.querySelectorAll('.ff-post-text')].map(p=>p.textContent)).toEqual(['推荐在前的旧微博','排在后的新微博']);
     expect((await readFriendFeed()).posts.map(p=>p.source?.externalId).sort()).toEqual(['111111','222222']);
-    await act(async()=>{host.querySelector<HTMLElement>('[aria-label="檢視動態評論區：推荐在前的旧微博"]')!.click();await new Promise(r=>setTimeout(r,20));});await click(host,'返回上一级');
+    await act(async()=>{host.querySelector<HTMLElement>('[aria-label="檢視動態評論區：推荐在前的旧微博"]')!.click();await new Promise(r=>setTimeout(r,20));});await click(host,'回到上一頁');
     expect(reads).toBe(1);expect(host.textContent).toContain('推荐在前的旧微博');
     await click(host,'重新整理微博首頁');expect(host.textContent).toContain('刷新后的另一批');expect(host.textContent).not.toContain('推荐在前的旧微博');
     expect(JSON.parse(fetcher.mock.calls.filter(([,o])=>JSON.parse(o.body).action==='home').at(-1)![1].body).cursor).toBe('0');
     fail=true;await click(host,'重新整理微博首頁');expect(host.textContent).toContain('微博读取测试错误');expect(host.textContent).toContain('刷新后的另一批');fail=false;
     await click(host,'首頁設定');const select=host.querySelector<HTMLSelectElement>('[aria-label="微博首頁模式"]')!;
     await act(async()=>{select.value='latest';select.dispatchEvent(new Event('change',{bubbles:true}));await new Promise(r=>setTimeout(r,20));});
-    await click(host,'返回上一级');await vi.waitFor(async()=>{await act(async()=>{});expect(fetcher.mock.calls.some(([,o])=>JSON.parse(o.body).action==='following')).toBe(true);});
+    await click(host,'回到上一頁');await vi.waitFor(async()=>{await act(async()=>{});expect(fetcher.mock.calls.some(([,o])=>JSON.parse(o.body).action==='following')).toBe(true);});
     expect(host.textContent).toContain('最新關注');expect((await readFriendFeed()).settings?.realContentEnabled).toBe(true);expect(refreshFriendFeed).not.toHaveBeenCalled();
 });
 it('automatically restores my own posts on entry and retries a failed read without requiring an AI API',async()=>{
@@ -333,8 +333,8 @@ it('filters real and local posts visually without changing either model context 
     const host=await render(React.createElement(FriendFeedApp));
     const before=await readFriendFeed(),contextBefore=friendPostsForCharacter(before,m.chars[0].id);
     expect(contextBefore).toHaveLength(2);
-    await click(host,'真实微博');expect(host.querySelector('.friend-feed-posts')?.textContent).toContain('真实平台原帖');expect(host.querySelector('.friend-feed-posts')?.textContent).not.toContain('本地生活动态');
-    await click(host,'本地动态');expect(host.querySelector('.friend-feed-posts')?.textContent).toContain('本地生活动态');expect(host.querySelector('.friend-feed-posts')?.textContent).not.toContain('真实平台原帖');
+    await click(host,'真實微博');expect(host.querySelector('.friend-feed-posts')?.textContent).toContain('真实平台原帖');expect(host.querySelector('.friend-feed-posts')?.textContent).not.toContain('本地生活动态');
+    await click(host,'本機動態');expect(host.querySelector('.friend-feed-posts')?.textContent).toContain('本地生活动态');expect(host.querySelector('.friend-feed-posts')?.textContent).not.toContain('真实平台原帖');
     const after=await readFriendFeed();expect(after.settings).toEqual(before.settings);expect(after.weiboBindings).toEqual(before.weiboBindings);expect(friendPostsForCharacter(after,m.chars[0].id)).toEqual(contextBefore);
     await click(host,'全部');expect(host.querySelectorAll('.ff-classic-post')).toHaveLength(2);
 });
@@ -344,7 +344,7 @@ it('keeps one filter row in the Weibo and Twitter themes instead of two rows tha
         await saveFriendFeedSettings({...defaultFriendFeedSettings(),theme});
         const host=await render(React.createElement(FriendFeedApp));
         expect(host.querySelector('.ff-source-filter')).toBeNull();
-        expect([...host.querySelectorAll('.ff-social-filter button')].map(b=>b.textContent)).toEqual(['全部','图片','真实微博','本地动态']);
+        expect([...host.querySelectorAll('.ff-social-filter button')].map(b=>b.textContent)).toEqual(['全部','圖片','真實微博','本機動態']);
     }
 });
 it('allows another real Weibo refresh while the character API is still pending',async()=>{
@@ -381,7 +381,7 @@ it('keeps nickname edits local to their page and returns from relations to the s
     await click(host,'管理關係');
     await act(async()=>{(host.querySelector('[aria-label="知道 半夜吃面 是誰"]') as HTMLInputElement).click();await new Promise(r=>setTimeout(r,30));});
     feed=await readFriendFeed();expect(knowsFriendAccount(feed,m.chars[0].id,alias)).toBe(true);
-    await click(host,'返回上一级');
+    await click(host,'回到上一頁');
     expect(host.querySelector('[aria-label="設定目錄"]')).not.toBeNull();
     await click(host,'我的账号与小号');
     expect((host.querySelector('[aria-label="我的嗶嗶網名"]') as HTMLInputElement).value).toBe('橘子汽水');
@@ -455,7 +455,7 @@ it('restores an expanded thread and its reading position after reply, edit and d
     await act(async()=>{requestFriendInbox({postId:id});});await settle(host);
     await click(host,'檢視全部 8 條回覆');
     const scroll=host.querySelector<HTMLElement>('.friend-feed-scroll')!;
-    for(const [action,submit] of [['回复','發表評論'],['編輯','儲存變更'],['刪除','删除']]){
+    for(const [action,submit] of [['回覆','發表評論'],['編輯','儲存變更'],['刪除','刪除']]){
         scroll.scrollTop=513;
         await click(host,action+'楼内6的評論');
         if(action!=='刪除') await act(async()=>{
@@ -479,9 +479,9 @@ it.each(['island','moments','insta','journal','weibo','twitter'] as const)('lets
     const id=await seedUserNotices();await saveFriendFeedSettings({...defaultFriendFeedSettings(),theme});
     const host=await render(React.createElement(FriendFeedApp));
     await act(async()=>{requestFriendInbox({postId:id});});await settle(host);
-    await click(host,'回复网友0的評論');expect(host.querySelector('blockquote')?.textContent).toContain('一起来聊0');
+    await click(host,'回覆网友0的評論');expect(host.querySelector('blockquote')?.textContent).toContain('一起来聊0');
     await click(host,'取消');expect(runImmediateFriendReplies).not.toHaveBeenCalled();
-    await click(host,'回复网友0的評論');
+    await click(host,'回覆网友0的評論');
     await act(async()=>{const textarea=host.querySelector('textarea')!;
         Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value')!.set!.call(textarea,'你说的是哪种咖啡');textarea.dispatchEvent(new Event('input',{bubbles:true}));});
     await click(host,'發表評論');
@@ -514,7 +514,7 @@ it.each(['island','moments','insta','journal','weibo','twitter'] as const)('show
         await click(host,'一起来聊0');
         expect(host.textContent).toContain('我的咖啡动态');
         expect(friendUserInbox(await readFriendFeed()).filter(r=>!r.notice.read)).toHaveLength(0);
-        await click(host,'返回上一级');expect(host.querySelector('[aria-label="嗶嗶互動提醒"]')).not.toBeNull();
+        await click(host,'回到上一頁');expect(host.querySelector('[aria-label="嗶嗶互動提醒"]')).not.toBeNull();
         expect(runImmediateFriendReplies).not.toHaveBeenCalled();expect(refreshFriendFeed).not.toHaveBeenCalled();
     }finally{visible.mockRestore();}
 });
@@ -529,7 +529,7 @@ it('aggregates global replies into one clickable banner and opens the target aft
         const host=await render(React.createElement(FriendFeedApp));
         expect(host.textContent).toContain('我的咖啡动态');expect(host.textContent).toContain('一起来聊0');
         expect(host.querySelector('[data-highlighted=true]')?.textContent).toContain('一起来聊');
-        await click(host,'返回上一级');expect(host.querySelector('[aria-label="嗶嗶互動提醒"]')).not.toBeNull();
+        await click(host,'回到上一頁');expect(host.querySelector('[aria-label="嗶嗶互動提醒"]')).not.toBeNull();
         await act(async()=>{requestFriendInbox();});expect(host.querySelector('[aria-label="嗶嗶互動提醒"]')).not.toBeNull();
         expect(runImmediateFriendReplies).not.toHaveBeenCalled();expect(refreshFriendFeed).not.toHaveBeenCalled();
     }finally{visible.mockRestore();}
@@ -561,7 +561,7 @@ it('keeps API setup inside Bibi, discards incomplete custom drafts on back and t
     await vi.waitFor(()=>expect(host.querySelector('[data-api-field="base-url"] input')).not.toBeNull());
     const urlInput=host.querySelector('[data-api-field="base-url"] input') as HTMLInputElement;
     await act(async()=>{urlInput.focus(); Object.getOwnPropertyDescriptor(Object.getPrototypeOf(urlInput),'value')!.set!.call(urlInput,'https://half.invalid/v1');urlInput.dispatchEvent(new Event('input',{bubbles:true}));});
-    await click(host,'返回上一级');
+    await click(host,'回到上一頁');
     expect(await readFriendFeedApi()).toBeNull();
     expect(host.querySelector('[aria-label="嗶嗶入門引導"]')).not.toBeNull();
     await click(host,'調整朋友');
@@ -576,7 +576,7 @@ it('auto-saves an independent preset immediately and retains it when appearance 
     await act(async () => host.querySelector<HTMLButtonElement>('.api-preset-trigger')!.click());
     await click(host,'哔哔测试预设');
     expect(await readFriendFeedApi()).toMatchObject({model:'test-bibi',apiKey:'test-only',presetId:'bibi-test'});
-    await click(host,'返回上一级');
+    await click(host,'回到上一頁');
     expect(host.textContent).toContain('已使用嗶嗶獨立 API');
     await click(host,'嗶嗶設定');await click(host,'外观与阅读');await click(host,'儲存設定');
     expect(await readFriendFeedApi()).toMatchObject({model:'test-bibi',presetId:'bibi-test'});
@@ -596,7 +596,7 @@ it('selects, removes and publishes local photos without text, then finds the pos
         await click(host,'釋出動態');
         await act(async()=>{await vi.waitFor(async()=>expect((await readFriendFeed()).posts).toHaveLength(1));});
         const state=await readFriendFeed();expect(state.posts[0].text).toBe('');expect(state.posts[0].images).toHaveLength(1);
-        await click(host,'图片');expect(host.querySelectorAll('.ff-social-post')).toHaveLength(1);
+        await click(host,'圖片');expect(host.querySelectorAll('.ff-social-post')).toHaveLength(1);
         expect(runImmediateFriendReplies).not.toHaveBeenCalled();expect(refreshFriendFeed).not.toHaveBeenCalled();
     } finally {compression.mockRestore();}
 });
@@ -642,7 +642,7 @@ it('registers a standalone app and shows the same persisted circle inside the ho
     expect(desktop.textContent).not.toContain('管理生活圈');
     await click(desktop, '嗶嗶設定');
     expect(desktop.textContent).toContain('角色与小号');
-    await click(desktop, '返回上一级');
+    await click(desktop, '回到上一頁');
     await act(async () => {await publishFriendPost(circleId, '小雨', '新的一条'); await new Promise(resolve => setTimeout(resolve, 15));});
     expect(phone.textContent).toContain('新的一条'); expect(desktop.textContent).toContain('新的一条');
     await click(phone, '評論');
@@ -675,8 +675,8 @@ it('publishes as the user and requires confirmation before deleting a post', asy
     // 确认框挂在 body 上、不在 .friend-feed 里，好友圈的按钮重置吃不到它；确认键是红色危险档
     const dialog = document.querySelector('[role="dialog"]')!;
     expect(dialog.closest('.friend-feed')).toBeNull();
-    expect([...dialog.querySelectorAll('button')].find(b => b.textContent?.trim() === '删除')?.className).toContain('red');
-    await confirmDialog(host, '删除');
+    expect([...dialog.querySelectorAll('button')].find(b => b.textContent?.trim() === '刪除')?.className).toContain('red');
+    await confirmDialog(host, '刪除');
     await vi.waitFor(async () => expect((await readFriendFeed()).posts).toHaveLength(0));
 });
 it('previews settings locally, discards cancelled edits and shares saved preferences with the embedded entry', async () => {
@@ -728,7 +728,7 @@ it.each(['weibo','twitter'] as const)('keeps %s media, profiles, source settings
     const fetcher=vi.fn();vi.stubGlobal('fetch',fetcher);
     const host=await render(React.createElement(FriendFeedApp));
     expect(host.querySelectorAll('.ff-social-post')).toHaveLength(2);
-    await click(host,'图片');
+    await click(host,'圖片');
     expect(host.querySelectorAll('.ff-social-post')).toHaveLength(1);expect(host.textContent).not.toContain('本地文字日常');
     expect(host.querySelectorAll('.ff-photo-grid button')).toHaveLength(theme==='twitter'?4:5);
     await click(host,'檢視小白的主頁');expect(host.querySelector('.ff-social-profile')?.textContent).toContain('小白');
@@ -761,7 +761,7 @@ it('always starts immediate replies and retains their saved comment when the API
     expect(host.textContent).toContain('评论已保存');
     expect(host.textContent).not.toContain('现在接话');
     expect(host.textContent).not.toContain('搭主 API 便车');
-    await click(host,'返回上一级');
+    await click(host,'回到上一頁');
     await click(host, '嗶嗶設定');
     await click(host,'互动方式');expect(host.textContent).toContain('立即呼叫一次對話 API'); expect(host.textContent).toContain('讓路人也來串場');
 });
@@ -822,10 +822,10 @@ it.each(['island','moments','insta','journal','weibo','twitter'] as const)('hide
         });
         await vi.waitFor(() => expect(toggle!.disabled).toBe(false));
         expect(toggle!.checked).toBe(hidden);
-        await click(host, '返回上一级');
+        await click(host, '回到上一頁');
         expect(host.querySelector('[aria-label="微博與真實內容設定"]')).toBeNull();
         expect(host.querySelector('header.ff-preferences-header')).not.toBeNull();
-        await click(host, '返回上一级');
+        await click(host, '回到上一頁');
         expect(host.querySelector('header.ff-preferences-header')).toBeNull();
     };
     expect(host.querySelector('[aria-label="更多动态选项"]')).toBeNull();
@@ -924,7 +924,7 @@ it.each(['island','moments','insta','journal','weibo','twitter'] as const)('open
         }
         expect(refreshFriendFeed).not.toHaveBeenCalled();
         await click(host,'寫評論');expect(host.querySelector('textarea')).not.toBeNull();await click(host,'取消');
-        expect(host.querySelector('.ff-post-detail')).not.toBeNull();await click(host,'返回上一级');
+        expect(host.querySelector('.ff-post-detail')).not.toBeNull();await click(host,'回到上一頁');
     }
     await click(host,theme==='twitter'?'回复':'評論');await click(host,'重新整理評論區');expect(refreshFriendFeed).toHaveBeenCalledTimes(1);
     expect(vi.mocked(refreshFriendFeed).mock.calls[0][5]).toBeTruthy();
@@ -943,6 +943,6 @@ it.each(['island','moments','insta','journal','weibo','twitter'] as const)('edit
     await act(async()=>{Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value')!.set!.call(input,'修改后的评论');input.dispatchEvent(new Event('input',{bubbles:true}));});
     await click(host,'儲存變更');expect(host.querySelector('.ff-post-detail')?.textContent).toContain('修改后的评论');
     await click(host,'刪除小白的評論');await confirmDialog(host,'取消');expect((await readFriendFeed()).posts[0].comments).toHaveLength(1);
-    await click(host,'刪除小白的評論');await confirmDialog(host,'删除');await vi.waitFor(async()=>expect((await readFriendFeed()).posts[0].comments).toHaveLength(0));
+    await click(host,'刪除小白的評論');await confirmDialog(host,'刪除');await vi.waitFor(async()=>expect((await readFriendFeed()).posts[0].comments).toHaveLength(0));
     expect(host.querySelector('.ff-post-detail')).not.toBeNull();expect(runImmediateFriendReplies).not.toHaveBeenCalled();
 });

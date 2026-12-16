@@ -525,7 +525,7 @@ const CheckPhone: React.FC = () => {
         ...longPress(() => setEvidenceMenu({ record, backAppId })),
         role: 'button' as const,
         tabIndex: 0,
-        'aria-label': `查看${record.title}详情，长按可同步到私聊`,
+        'aria-label': `查看「${record.title}」的詳細資料；長按可同步到私聊`,
         onClick: () => {
             if (lpFired.current) { lpFired.current = false; return; }
             openEvidenceRecord(record, backAppId);
@@ -583,7 +583,7 @@ const CheckPhone: React.FC = () => {
         });
         setSelectedChatRecord(null);
         setActiveAppId('chat');
-        addToast('已清空全部聊天记录', 'success');
+        addToast('已清空所有聊天記錄', 'success');
         trackEvent('清空全部聊天归档');
     };
 
@@ -2133,10 +2133,10 @@ ${olderText}
         const list = records.filter(r => r.type === 'chat').sort((a, b) => b.timestamp - a.timestamp);
         return (
             <SubAppShell>
-                <TermHeader title="消息" sub="已归档 · 只读" accent={accent} onBack={() => setActiveAppId('home')}
+                <TermHeader title="訊息" sub="已歸檔 · 唯讀" accent={accent} onBack={() => setActiveAppId('home')}
                     right={list.length > 0 ? (
                         <button onClick={() => askConfirm({
-                            title: '清空全部聊天记录？', desc: `将删除这台手机里归档的全部 ${list.length} 段聊天记录，且无法恢复。`,
+                            title: '清空所有聊天記錄？', desc: `會刪除這支手機內已歸檔的 ${list.length} 段聊天記錄，無法復原。`,
                             confirmLabel: '清空', danger: true, onConfirm: handleClearAllChats,
                         })} className="text-rose-300/80 active:scale-90 transition"><Trash size={18} weight="bold" /></button>
                     ) : undefined} />
@@ -2147,7 +2147,7 @@ ${olderText}
                     </div>
                 </div>
                 <div className="flex-1 overflow-y-auto px-4 pt-1 space-y-2.5 no-scrollbar pb-28 overscroll-contain">
-                    {list.length === 0 && <EmptyState text="归档里没有聊天记录" />}
+                    {list.length === 0 && <EmptyState text="沒有已歸檔的聊天記錄" />}
                     {list.map(r => {
                         const segs = parseTranscript(r.detail);
                         const last = segs.length ? segs[segs.length - 1].text : '...';
@@ -2175,7 +2175,7 @@ ${olderText}
                                     <div className="text-[11.5px] text-white/45 truncate mt-0.5">{last}</div>
                                 </div>
                                 <button onClick={(e) => { e.stopPropagation(); askConfirm({
-                                    title: '删除这段聊天记录？', desc: `「${r.title}」的这段归档记录将被删除。`,
+                                    title: '刪除這段聊天記錄？', desc: `「${r.title}」的這段歸檔記錄將被刪除。`,
                                     confirmLabel: '删除', danger: true, onConfirm: () => handleDeleteRecord(r),
                                 }); }}
                                     className="absolute top-2 right-2 w-5 h-5 bg-rose-500/80 text-white rounded-full flex items-center justify-center text-[11px] leading-none opacity-0 group-hover:opacity-100 transition">×</button>
@@ -2202,7 +2202,7 @@ ${olderText}
 
         return (
             <SubAppShell>
-                <TermHeader title={selectedChatRecord.title} sub="归档 · 只读" accent={accent} onBack={() => setActiveAppId('chat')} />
+                <TermHeader title={selectedChatRecord.title} sub="歸檔 · 唯讀" accent={accent} onBack={() => setActiveAppId('chat')} />
                 <div className="flex-1 overflow-y-auto px-4 py-3 space-y-3 no-scrollbar overscroll-contain min-h-0">
                     {hiddenCount > 0 && (
                         <button onClick={() => setTranscriptExpanded(true)}
@@ -2281,7 +2281,7 @@ ${olderText}
 
         return (
             <SubAppShell>
-                <TermHeader title={title} sub="记录详情" accent={accent}
+                <TermHeader title={title} sub="記錄詳細資料" accent={accent}
                     onBack={() => { setSelectedEvidenceRecord(null); setActiveAppId(evidenceBackAppId); }}
                     right={<span style={{ color: accent }}>{detailIcon}</span>} />
                 <div className="flex-1 overflow-y-auto no-scrollbar overscroll-contain px-5 pt-3 pb-10">
@@ -2337,7 +2337,7 @@ ${olderText}
                                 <div className="py-5 border-b border-white/[0.07]">
                                     <div className="text-[10px] text-white/30 mb-3">訂單進度</div>
                                     <div className="flex items-center text-[11px] text-white/55">
-                                        {['已下单', '处理中', r.detail?.includes('签收') || r.detail?.includes('送达') ? '已完成' : '等待更新'].map((step, i) => (
+                                        {['已下單', '處理中', r.detail?.includes('签收') || r.detail?.includes('送达') ? '已完成' : '等待更新'].map((step, i) => (
                                             <React.Fragment key={step}>
                                                 {i > 0 && <div className="h-px flex-1 mx-2" style={{ background: accent + '55' }} />}
                                                 <span className="shrink-0" style={{ color: i === 0 ? accent : undefined }}>{step}</span>
@@ -2376,7 +2376,7 @@ ${olderText}
         const list = records.filter(r => r.type === 'call').sort((a, b) => b.timestamp - a.timestamp);
         return (
             <SubAppShell>
-                <TermHeader title="通话" sub="最近通话" accent={accent} onBack={() => setActiveAppId('home')} />
+                <TermHeader title="通話" sub="最近通話" accent={accent} onBack={() => setActiveAppId('home')} />
                 <div className="flex-1 overflow-y-auto px-4 pt-2 no-scrollbar pb-28 overscroll-contain space-y-2">
                     {list.length === 0 && <EmptyState text="暂无通话记录" />}
                     {list.map(r => {
@@ -2414,7 +2414,7 @@ ${olderText}
         const list = records.filter(r => r.type === 'order').sort((a, b) => b.timestamp - a.timestamp);
         return (
             <SubAppShell>
-                <TermHeader title="淘宝" sub="我的订单" accent={accent} onBack={() => setActiveAppId('home')}
+                <TermHeader title="淘宝" sub="我的訂單" accent={accent} onBack={() => setActiveAppId('home')}
                     right={<ShoppingBag size={20} weight="fill" style={{ color: accent }} />} />
                 {/* banner */}
                 <div className="px-4 pb-2 shrink-0">
@@ -2458,7 +2458,7 @@ ${olderText}
         const list = records.filter(r => r.type === 'delivery').sort((a, b) => b.timestamp - a.timestamp);
         return (
             <SubAppShell>
-                <TermHeader title="外卖" sub="最近订单" accent={accent} onBack={() => setActiveAppId('home')}
+                <TermHeader title="外送" sub="最近訂單" accent={accent} onBack={() => setActiveAppId('home')}
                     right={<Hamburger size={20} weight="fill" style={{ color: accent }} />} />
                 <div className="flex-1 overflow-y-auto px-4 pt-2 no-scrollbar pb-28 overscroll-contain space-y-3">
                     {list.length === 0 && <EmptyState text="还没有外卖记录" />}
@@ -2493,7 +2493,7 @@ ${olderText}
         const list = records.filter(r => r.type === 'social').sort((a, b) => b.timestamp - a.timestamp);
         return (
             <SubAppShell>
-                <TermHeader title="朋友圈" sub="动态" accent={accent} onBack={() => setActiveAppId('home')}
+                <TermHeader title="朋友圈" sub="動態" accent={accent} onBack={() => setActiveAppId('home')}
                     right={<ImagesSquare size={20} weight="fill" style={{ color: accent }} />} />
                 <div className="flex-1 overflow-y-auto px-4 pt-2 no-scrollbar pb-28 overscroll-contain space-y-3">
                     {list.length === 0 && <EmptyState text="还没有动态" />}
@@ -2539,7 +2539,7 @@ ${olderText}
         const list = contacts.filter(c => !isUserName(c.name)).sort((a, b) => (b.lastInteraction || b.createdAt) - (a.lastInteraction || a.createdAt));
         return (
             <SubAppShell>
-                <TermHeader title={contactSelectMode ? `已選 ${selectedContactIds.length}` : '聯絡人'} sub={contactSelectMode ? '长按进入了多选' : `${list.length} 位联系人`} accent={accent}
+                <TermHeader title={contactSelectMode ? `已選 ${selectedContactIds.length}` : '聯絡人'} sub={contactSelectMode ? '長按後可多選' : `${list.length} 位聯絡人`} accent={accent}
                     onBack={() => { if (contactSelectMode) exitContactSelect(); else setActiveAppId('home'); }}
                     right={contactSelectMode
                         ? <button onClick={exitContactSelect} className="text-[12px] font-semibold text-white/80 active:scale-90 transition">取消</button>
@@ -2550,11 +2550,11 @@ ${olderText}
                         <button onClick={toggleAllowFictional} className="flex-1 min-w-0 text-left active:scale-[0.99] transition">
                             <span className="text-[11px] text-white/55">{allowFictional ? '允許 TA 結交虛構 NPC' : '只與神經連結裡的真實角色來往'}</span>
                         </button>
-                        <button onClick={() => setShowFictionHelp(v => !v)} aria-label="说明"
+                        <button onClick={() => setShowFictionHelp(v => !v)} aria-label="說明"
                             className={`w-4 h-4 rounded-full flex items-center justify-center shrink-0 transition ${showFictionHelp ? 'text-white/80' : 'text-white/35 active:text-white/70'}`}>
                             <Question size={13} weight="bold" />
                         </button>
-                        <button onClick={toggleAllowFictional} aria-label="切换" className="relative w-9 h-5 rounded-full transition shrink-0" style={{ background: allowFictional ? accent : 'rgba(255,255,255,0.15)' }}>
+                        <button onClick={toggleAllowFictional} aria-label="切換" className="relative w-9 h-5 rounded-full transition shrink-0" style={{ background: allowFictional ? accent : 'rgba(255,255,255,0.15)' }}>
                             <span className="absolute top-0.5 w-4 h-4 rounded-full bg-white transition-all" style={{ left: allowFictional ? '18px' : '2px' }} />
                         </button>
                     </div>
@@ -2650,7 +2650,7 @@ ${olderText}
         const list = aiSessions.filter(s => s.service === aiService).sort((a, b) => b.updatedAt - a.updatedAt);
         return (
             <SubAppShell>
-                <TermHeader title="智慧體" sub="TA 的小手机" accent={svc.accent} onBack={() => setActiveAppId('home')}
+                <TermHeader title="智慧體" sub="TA 的小手機" accent={svc.accent} onBack={() => setActiveAppId('home')}
                     right={<Robot size={20} weight="fill" style={{ color: svc.accent }} />} />
                 {/* 服务 tab */}
                 <div className="px-4 pb-2 shrink-0 flex gap-2">
@@ -3131,7 +3131,7 @@ ${olderText}
                                 </div>
                                 {editingNote ? (
                                     <div className="space-y-2">
-                                        <textarea value={noteDraft} onChange={e => setNoteDraft(e.target.value)} placeholder="机主对 TA 的备注（事实/关系）…"
+                                        <textarea value={noteDraft} onChange={e => setNoteDraft(e.target.value)} placeholder="手機主人對 TA 的備註，例如關係或共同經歷…"
                                             className="w-full h-16 bg-white/[0.05] border border-white/[0.08] rounded-xl p-2.5 text-[12px] text-white/90 resize-none" />
                                         <button onClick={() => handleSaveNote(c)} className="w-full py-2 rounded-xl text-[12px] font-semibold text-white" style={{ background: accent }}>儲存</button>
                                     </div>
@@ -3331,7 +3331,7 @@ ${olderText}
         const list = records.filter(r => r.type === app.id).sort((a, b) => b.timestamp - a.timestamp);
         return (
             <SubAppShell>
-                <TermHeader title={app.name} sub={layoutMeta?.name || '自定义 App'} accent={accent} onBack={() => setActiveAppId('home')}
+                <TermHeader title={app.name} sub={layoutMeta?.name || '自訂 App'} accent={accent} onBack={() => setActiveAppId('home')}
                     right={<button onClick={() => openCustomAppEditor(app)} className="px-3 py-2 text-xs" aria-label={`編輯${app.name}`}>編輯</button>} />
                 <div className="flex-1 overflow-y-auto px-4 pt-2 no-scrollbar pb-28 overscroll-contain space-y-3">
                     {list.length === 0 && <EmptyState text="暂无数据" />}
@@ -3841,7 +3841,7 @@ ${olderText}
             </Modal>
 
             {/* 智能体 · 编辑弹窗 */}
-            <Modal isOpen={!!aiEdit} title={aiEdit?.kind === 'session' ? '編輯對話' : aiEdit?.id === '__new__' ? '新建角色卡' : '編輯角色卡'} onClose={() => setAiEdit(null)}
+            <Modal isOpen={!!aiEdit} title={aiEdit?.kind === 'session' ? '編輯對話' : aiEdit?.id === '__new__' ? '新增角色卡' : '編輯角色卡'} onClose={() => setAiEdit(null)}
                 footer={<button onClick={handleSaveAiEdit} className="w-full py-3 bg-violet-500 text-white font-bold rounded-2xl">{aiEdit?.id === '__new__' ? '创建' : '儲存'}</button>}>
                 {aiEdit && (aiEdit.kind === 'session' ? (
                     <div className="space-y-2">
@@ -3937,7 +3937,7 @@ ${olderText}
                         <textarea
                             value={newAppPrompt}
                             onChange={e => setNewAppPrompt(e.target.value)}
-                            placeholder="例如: 显示该用户的存款余额、近期的转账记录以及理财收益。"
+                            placeholder="例如：顯示帳戶餘額、最近的轉帳記錄和投資收益。"
                             className="w-full h-24 bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs resize-none"
                         />
                         <p className="text-[9px] text-slate-400 mt-1">AI 將根據此指令生成該 App 內部的資料。</p>

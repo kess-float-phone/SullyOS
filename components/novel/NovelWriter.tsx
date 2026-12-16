@@ -71,7 +71,7 @@ const PersonaPanel: React.FC<PersonaPanelProps> = ({
     useEffect(() => { setIsEditing(false); }, [char.id]);
 
     const saveDraft = () => {
-        if (!draft.trim()) { addToast('档案内容不能为空', 'error'); return; }
+        if (!draft.trim()) { addToast('請輸入檔案內容', 'error'); return; }
         updateCharacter(char.id, { writerPersona: draft.trim(), writerPersonaGeneratedAt: Date.now() });
         setIsEditing(false);
         addToast('創作檔案已儲存', 'success');
@@ -114,7 +114,7 @@ const PersonaPanel: React.FC<PersonaPanelProps> = ({
                     setIsTyping(true); 
                     try { 
                         await generateWriterPersonaDeep(char, userProfile, apiConfig, updateCharacter, true); 
-                        addToast('风格已更新', 'success'); 
+                        addToast('風格已更新', 'success');
                     } catch (e) { 
                         addToast(e instanceof Error ? e.message : '分析失敗，請再試一次', 'error');
                     } finally { 
@@ -297,7 +297,7 @@ const NovelWriter: React.FC<NovelWriterProps> = ({
                     return next;
                 });
             } else { throw new Error(`API Error: ${response.status}`); }
-        } catch (e: any) { addToast('请求失败: ' + e.message, 'error'); } finally { setIsTyping(false); }
+        } catch (e: any) { addToast('請求失敗：' + e.message, 'error'); } finally { setIsTyping(false); }
     };
 
     const handleSend = async () => {
@@ -328,7 +328,7 @@ const NovelWriter: React.FC<NovelWriterProps> = ({
             const last = newSegments[newSegments.length - 1];
             if (last.authorId !== 'user') { newSegments.pop(); deletedCount++; } else { break; }
         }
-        if (deletedCount === 0) { addToast('没有可重随的 AI 内容', 'info'); return; }
+        if (deletedCount === 0) { addToast('沒有可以重新生成的 AI 內容', 'info'); return; }
         const confirmed = await requestConfirm({
             title: '重新生成最後一段？',
             message: `將刪除末尾的 ${deletedCount} 段 AI 內容，並讓 ${selectedChar.name} 重新生成。`,
@@ -338,7 +338,7 @@ const NovelWriter: React.FC<NovelWriterProps> = ({
         if (!confirmed) return;
         setSegments(newSegments);
         updateNovel(activeBook.id, { segments: newSegments });
-        addToast('正在重随...', 'info');
+        addToast('正在重新生成⋯⋯', 'info');
         void runGeneration(selectedChar, "", newSegments);
     };
 
@@ -508,7 +508,7 @@ ${chapterText.substring(0, 200000)}
                     metadata: { novel },
                 });
             }
-            addToast(`已转发到 ${targets.length} 位角色的聊天`, 'success');
+            addToast(`已轉貼到 ${targets.length} 位角色的聊天`, 'success');
             setShowForwardModal(false);
             setSelectedChapterIds(new Set());
         } catch (e: any) {
@@ -561,7 +561,7 @@ ${chapterText.substring(0, 200000)}
                     <div className="flex items-center gap-3 overflow-x-auto no-scrollbar flex-1 mr-4">
                         <div className="flex items-center gap-2 shrink-0">
                             {targetChar && <TokenImg value={targetChar.avatar} className="w-6 h-6 rounded-full object-cover" />}
-                            <span className="text-xs font-bold text-slate-700">{targetChar?.name ? `${targetChar.name}的風格` : '未选择角色'}</span>
+                            <span className="text-xs font-bold text-slate-700">{targetChar?.name ? `${targetChar.name}的風格` : '未選擇角色'}</span>
                         </div>
                         <div className="flex-1 flex gap-2 overflow-x-auto no-scrollbar">
                             {targetChar && extractWritingTags(targetChar).slice(0, 3).map((tag, idx) => {
@@ -637,7 +637,7 @@ ${chapterText.substring(0, 200000)}
                     <button onClick={() => setGenOptions({...genOptions, analyze: !genOptions.analyze})} className={`px-3 py-1.5 rounded-full text-xs font-bold border flex items-center gap-1.5 ${genOptions.analyze ? 'bg-slate-800 text-white border-slate-800' : 'bg-white text-slate-500 border-slate-200'}`}>深度分析</button>
                 </div>
                 <div className="p-3 flex gap-2 items-end">
-                    <textarea value={inputText} onChange={e => setInputText(e.target.value)} placeholder={genOptions.write ? (inputText.trim() ? "输入剧情大纲..." : "输入指令或留空AI续写...") : "输入讨论内容..."} className="flex-1 bg-slate-100 rounded-2xl px-4 py-3 text-sm text-slate-700 outline-none resize-none max-h-32 placeholder:text-slate-400 focus:bg-white focus:ring-2 focus:ring-slate-200 transition-all" rows={1} style={{ minHeight: '44px' }} />
+                    <textarea value={inputText} onChange={e => setInputText(e.target.value)} placeholder={genOptions.write ? (inputText.trim() ? "輸入劇情大綱⋯⋯" : "輸入指令，或留空讓 AI 續寫⋯⋯") : "輸入討論內容⋯⋯"} className="flex-1 bg-slate-100 rounded-2xl px-4 py-3 text-sm text-slate-700 outline-none resize-none max-h-32 placeholder:text-slate-400 focus:bg-white focus:ring-2 focus:ring-slate-200 transition-all" rows={1} style={{ minHeight: '44px' }} />
                     {canReroll && !isTyping && !inputText.trim() && <button onClick={handleReroll} className={`w-11 h-11 rounded-full flex items-center justify-center text-slate-500 bg-slate-100 hover:bg-slate-200 active:scale-95 transition-all shrink-0`}><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-5 h-5"><path strokeLinecap="round" strokeLinejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99" /></svg></button>}
                     <button onClick={handleSend} disabled={isTyping || (!inputText.trim() && !genOptions.write)} className={`w-11 h-11 rounded-full flex items-center justify-center text-white shadow-md active:scale-95 transition-all shrink-0 ${inputText.trim() || genOptions.write ? activeTheme.button : 'bg-slate-300'}`}><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5"><path d="M3.478 2.404a.75.75 0 0 0-.926.941l2.432 7.905H13.5a.75.75 0 0 1 0 1.5H4.984l-2.432 7.905a.75.75 0 0 0 .926.94 60.519 60.519 0 0 0 18.445-8.986.75.75 0 0 0 0-1.218A60.517 60.517 0 0 0 3.478 2.404Z" /></svg></button>
                 </div>
@@ -660,7 +660,7 @@ ${chapterText.substring(0, 200000)}
                 <textarea value={editSegmentContent} onChange={e => setEditSegmentContent(e.target.value)} className="w-full h-48 bg-slate-100 rounded-xl p-3 text-sm resize-none focus:outline-none leading-relaxed" />
             </Modal>
             <Modal isOpen={showSummaryModal} title="章節總結" onClose={() => setShowSummaryModal(false)} footer={isGeneratingSummary ? <div className="w-full py-3 bg-slate-100 text-slate-500 font-bold rounded-2xl text-center">AI生成中...</div> : <button onClick={confirmChapterSummary} className="w-full py-3 bg-indigo-500 text-white font-bold rounded-2xl shadow-lg">確認歸檔並開啟新章</button>}>
-                <textarea value={summaryContent} onChange={e => setSummaryContent(e.target.value)} className="w-full h-64 bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm resize-none focus:outline-none leading-relaxed" placeholder="总结生成中..." />
+                <textarea value={summaryContent} onChange={e => setSummaryContent(e.target.value)} className="w-full h-64 bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm resize-none focus:outline-none leading-relaxed" placeholder="正在生成摘要⋯⋯" />
             </Modal>
             <Modal isOpen={showHistoryModal} title="歷史章節" onClose={() => { setShowHistoryModal(false); setSelectedChapterIds(new Set()); }}>
                 {historicalSummaries.length > 0 && (
@@ -698,7 +698,7 @@ ${chapterText.substring(0, 200000)}
             {/* 转发章节：选择目标角色（默认勾上共创者，也可以分享给圈外角色） */}
             <Modal isOpen={showForwardModal} title="轉貼章節到聊天" onClose={() => setShowForwardModal(false)} footer={
                 <button onClick={handleForwardChapters} disabled={isForwarding || forwardTargets.size === 0} className="w-full py-3 bg-indigo-500 text-white font-bold rounded-2xl shadow-lg disabled:opacity-40 flex items-center justify-center gap-2">
-                    {isForwarding ? <><div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div> 轉發中...</> : `轉貼 ${selectedChapterIds.size} 章給 ${forwardTargets.size} 位角色`}
+                    {isForwarding ? <><div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div> 轉貼中⋯⋯</> : `轉貼 ${selectedChapterIds.size} 章給 ${forwardTargets.size} 位角色`}
                 </button>
             }>
                 <p className="text-xs text-slate-400 mb-3">章節歸檔會進入所選角色的聊天記錄，之後聊天時 Ta 就"讀過"這本書了。共創者已預設勾選。</p>

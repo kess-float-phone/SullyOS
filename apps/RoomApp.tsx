@@ -57,12 +57,12 @@ const ROOM_CARD_TINTS_LIGHT = [
 
 // 家具超市里各分类的标题（库里用的是英文 key，界面上只显示中文名）
 const LIBRARY_CATEGORY_LABELS: Record<string, string> = {
-    sully_special: 'Sully 专属',
+    sully_special: 'Sully 專屬',
     furniture: '家具',
     rug: '地毯',
-    decor: '装饰',
+    decor: '裝飾',
     food: '食物',
-    custom: '自定义',
+    custom: '自訂',
 };
 
 // --- 1. 免版权贴纸素材库 (Sticker Library) ---
@@ -1432,7 +1432,7 @@ ${!shouldGenerateTodo ? `(系统: 今日待办已存在，无需生成，请忽�
         addToast(
             failed
                 ? `已导入 ${imported.length} 件素材，${failed} 件失敗`
-                : `已批量导入 ${imported.length} 件素材，在「家具超市 · 自定义」里摆放`,
+                : `已匯入 ${imported.length} 件素材，可在「家具超市 → 自訂」放置`,
             failed ? 'info' : 'success'
         );
         trackEvent('批量导入家具素材');
@@ -2211,7 +2211,7 @@ ${!shouldGenerateTodo ? `(系统: 今日待办已存在，无需生成，请忽�
                             <button onClick={() => setHideActorInEdit(v => !v)} className={`p-2 rounded-full shadow-md active:scale-90 transition-all ${hideActorInEdit ? 'bg-primary text-white' : 'bg-white/90 text-slate-500'}`} title={hideActorInEdit ? '顯示角色' : '隱藏角色'} aria-label={hideActorInEdit ? '顯示角色' : '隱藏角色'}>
                                 {hideActorInEdit ? <EyeSlash size={22} weight="bold" /> : <Eye size={22} weight="bold" />}
                             </button>
-                            <button onClick={undo} disabled={!history.length} className="p-2 bg-white/90 rounded-full shadow-md text-slate-500 disabled:opacity-40 active:scale-90 transition-transform" title="撤銷">
+                            <button onClick={undo} disabled={!history.length} className="p-2 bg-white/90 rounded-full shadow-md text-slate-500 disabled:opacity-40 active:scale-90 transition-transform" title="復原">
                                 <ArrowUUpLeft size={22} weight="bold" />
                             </button>
                             <button onClick={redo} disabled={!future.length} className="p-2 bg-white/90 rounded-full shadow-md text-slate-500 disabled:opacity-40 active:scale-90 transition-transform" title="重做">
@@ -2326,14 +2326,14 @@ ${!shouldGenerateTodo ? `(系统: 今日待办已存在，无需生成，请忽�
                                         {sel.isInteractive ? '開' : '關'}
                                     </button>
                                 </div>
-                                <p className="text-[9px] text-slate-300 text-center">小技巧：單指拖動時再落下第二根手指，可直接捏合縮放 / 旋轉；桌面端選中後滾輪也能縮放</p>
+                                <p className="text-[9px] text-slate-300 text-center">小技巧：用一指拖曳時，再放上第二指即可縮放或旋轉。在電腦上選取物品後，也可以用滾輪縮放。</p>
                             </div>
                             );
                         })() : (
                             <div className="space-y-4">
                                 <div className="flex gap-3 overflow-x-auto no-scrollbar pb-2">
                                     <button onClick={() => { setShowLibrary(true); trackEvent('打开家具超市'); }} className="flex flex-col items-center gap-1 shrink-0"><div className="w-12 h-12 bg-primary rounded-xl flex items-center justify-center text-white shadow-md text-xl">+</div><span className="text-[10px] font-bold text-slate-500">傢俱庫</span></button>
-                                    <button onClick={() => setShowCustomModal(true)} className="flex flex-col items-center gap-1 shrink-0"><div className="w-12 h-12 bg-slate-100 rounded-xl flex items-center justify-center text-slate-600 border border-slate-200"><Sparkle size={24} /></div><span className="text-[10px] font-bold text-slate-500">自定义</span></button>
+                                    <button onClick={() => setShowCustomModal(true)} className="flex flex-col items-center gap-1 shrink-0"><div className="w-12 h-12 bg-slate-100 rounded-xl flex items-center justify-center text-slate-600 border border-slate-200"><Sparkle size={24} /></div><span className="text-[10px] font-bold text-slate-500">自訂</span></button>
                                     <button onClick={() => setShowActorArtModal(true)} className="flex flex-col items-center gap-1 shrink-0"><div className="w-12 h-12 bg-slate-100 rounded-xl flex items-center justify-center text-slate-600 border border-slate-200"><Camera size={24} /></div><span className="text-[10px] font-bold text-slate-500">角色立繪</span></button>
                                     {/* 批量导入：一次选多张图，全部入库为自定义素材 */}
                                     <button onClick={() => batchAssetInputRef.current?.click()} disabled={isBatchImporting} className="flex flex-col items-center gap-1 shrink-0 disabled:opacity-50"><div className="w-12 h-12 bg-slate-100 rounded-xl flex items-center justify-center text-slate-600 border border-slate-200"><Images size={24} /></div><span className="text-[10px] font-bold text-slate-500">{isBatchImporting ? '匯入中…' : '批次匯入'}</span></button>
@@ -2616,8 +2616,8 @@ ${!shouldGenerateTodo ? `(系统: 今日待办已存在，无需生成，请忽�
                         </div>
                         <div className="bg-sky-50 border border-sky-100 rounded-xl px-3 py-2.5 text-[10px] text-sky-700 leading-relaxed">
                             <b>替換</b>：清掉現有傢俱，按樣板房原樣復原（含牆面/地板）。
-                            <br /><b>合并</b>：保留現有佈局，把樣板房的物品追加進來（不動背景）。
-                            <br />物品改動可用裝修模式左上角的「撤銷」恢復。
+                            <br /><b>合併</b>：保留現有配置，加上樣板房的物品（不改背景）。
+                            <br />可以在裝潢模式左上方使用「復原」，回到改動前的狀態。
                         </div>
                     </div>
                 )}

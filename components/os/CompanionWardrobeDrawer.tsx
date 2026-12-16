@@ -161,7 +161,7 @@ const CompanionWardrobeDrawer: React.FC<CompanionWardrobeDrawerProps> = ({
       <section className="companion-wardrobe-drawer absolute inset-y-0 right-0 flex w-[78%] max-w-[31rem] flex-col">
         <header className="companion-wardrobe-header">
           <div><small>MANUAL WARDROBE</small><h2><TShirt weight="fill" /> {characterName} 的衣櫥</h2></div>
-          <button type="button" onClick={onClose} aria-label="关闭"><X weight="bold" /></button>
+          <button type="button" onClick={onClose} aria-label="關閉"><X weight="bold" /></button>
         </header>
 
         <div className="companion-wardrobe-tabs">
@@ -228,7 +228,7 @@ const CompanionWardrobeDrawer: React.FC<CompanionWardrobeDrawerProps> = ({
                 onClick={() => onSelect(action)}
                 onLongPress={onDeleteWardrobeAction ? () => setPendingDelete({
                   kind: 'action', id: action.id, name: action.name,
-                  detail: '只从衣橱移除；原动作仍保留在动作库，并保持“仅手动”。',
+                  detail: '只從衣櫥移除。原動作仍留在動作庫，且維持「僅手動」。',
                 }) : undefined}
                 data-wardrobe-action={action.id}
               >

@@ -114,7 +114,7 @@ function PhotoStudio(props: SARFamiliarityEffectsProps) {
                     <Person actor={actor} />
                 </button>)}
                 <span className="srf-fx-viewfinder" aria-hidden="true" />
-                {back && <div className="srf-fx-photo-back"><SARArtifactSeal/><small>寫在照片背面</small><p>沒有得到答案。<br />不過是一次很好的會議！</p><span>Caian</span>{photo.actors.some(actor => actor.id.startsWith('char:')) && <em>似乎朋友们也都在！</em>}</div>}
+                {back && <div className="srf-fx-photo-back"><SARArtifactSeal/><small>寫在照片背面</small><p>沒有得到答案。<br />不過是一次很好的會議！</p><span>Caian</span>{photo.actors.some(actor => actor.id.startsWith('char:')) && <em>好像朋友們也都在！</em>}</div>}
             </div>
             <div className="srf-fx-photo-caption"><span>第一次 SAR 會議</span><time>{photo.date || dateLabel(draft)}</time></div>
         </div>
@@ -142,7 +142,7 @@ function IdentityCard(props: SARFamiliarityEffectsProps) {
         <div className="sar-id-signature"><span>記錄人 <b>Caian</b></span><SARArtifactSeal/><small>{membership ? 'WELCOME TO SAR' : 'OFFICIAL RECORD'}</small></div>
         <footer><span>SAR / {membership ? 'MEMBERSHIP' : 'STAFF'}</span><span>{dateLabel(props.draft)}</span></footer>
     </article><p className="srf-fx-artifact-note">{membership ? '他為第一位訪客，認真留了一個編號。' : '照片是系統拍的。本人比這個精神多了。'}</p>
-        {membership && !props.replay && <div className="srf-fx-id-actions">{props.onEditUserChibi && <button type="button" onClick={props.onEditUserChibi}><User size={16}/>調整我的形象</button>}<button type="button" className="srf-fx-primary" onClick={() => props.onDraftChange({ ...props.draft, date: new Date().toLocaleDateString('zh-CN'), confirmed: true, membership: { name: props.userName, chibi: props.userChibi || '' } })}>{props.draft.confirmed ? <><Check size={16}/>形象已确认</> : '就用這個形象'}</button></div>}
+        {membership && !props.replay && <div className="srf-fx-id-actions">{props.onEditUserChibi && <button type="button" onClick={props.onEditUserChibi}><User size={16}/>調整我的形象</button>}<button type="button" className="srf-fx-primary" onClick={() => props.onDraftChange({ ...props.draft, date: new Date().toLocaleDateString('zh-CN'), confirmed: true, membership: { name: props.userName, chibi: props.userChibi || '' } })}>{props.draft.confirmed ? <><Check size={16}/>形象已確認</> : '就用這個形象'}</button></div>}
     </div>;
 }
 

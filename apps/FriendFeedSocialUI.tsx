@@ -48,7 +48,7 @@ export function SocialProfile({theme,name,avatar,posts,circle,onSettings,canMana
         <div className="ff-profile-identity"><FriendFeedAvatar name={name} avatar={avatar}/>
             {canManage&&onSettings&&<button className="ff-profile-edit" onClick={onSettings}>主頁設定</button>}
             <h2>{name}</h2><p>{circle.name}</p></div>
-        <div className="ff-profile-stats"><span><b>{posts.length}</b> 动态</span>{onFollowing?<button aria-label="我的關注" onClick={onFollowing}><b>{followingCount}</b> 角色關注</button>:<span><b>{pictures}</b> 圖文</span>}<span><b>{replies}</b> 收到的評論</span></div>
+        <div className="ff-profile-stats"><span><b>{posts.length}</b> 動態</span>{onFollowing?<button aria-label="我的關注" onClick={onFollowing}><b>{followingCount}</b> 角色關注</button>:<span><b>{pictures}</b> 圖文</span>}<span><b>{replies}</b> 收到的評論</span></div>
     </section>;
 }
 

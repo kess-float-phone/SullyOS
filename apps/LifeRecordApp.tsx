@@ -125,7 +125,7 @@ const LifeRecordApp: React.FC = () => {
                                     className="text-[15.5px] font-bold leading-tight truncate"
                                     style={{ color: 'var(--lf-ink)' }}
                                 >
-                                    生活记录
+                                    生活記錄
                                 </h1>
                                 <FourPointStar size={8} color="var(--lf-brass)" />
                             </div>

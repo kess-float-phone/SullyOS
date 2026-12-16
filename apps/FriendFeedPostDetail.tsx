@@ -45,7 +45,7 @@ export default function FriendFeedPostDetail({post,characters,user,onComment,onP
             {c.sourceReply&&<blockquote className="ff-source-reply"><small>回覆微博原評論 · {c.sourceReply.authorName}</small><p>{c.sourceReply.text}</p></blockquote>}<p>{c.text}</p>
             <footer><span className="ff-comment-meta"><time>{new Date(c.createdAt).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}</time>
                 {c.editedAt&&<small>已編輯</small>}</span><span className="ff-comment-actions">
-                {onReply&&<button type="button" className="ff-comment-reply" aria-label={`回复${c.authorName}的評論`} onClick={()=>onReply({kind:'local',id:c.id})}>回覆</button>}
+                {onReply&&<button type="button" className="ff-comment-reply" aria-label={`回覆${c.authorName}的評論`} onClick={()=>onReply({kind:'local',id:c.id})}>回覆</button>}
                 {onEdit&&<button type="button" className="ff-comment-reply" aria-label={`編輯${c.authorName}的評論`} onClick={()=>onEdit(c)}>編輯</button>}
                 {onDelete&&<button type="button" className="ff-comment-reply" aria-label={`刪除${c.authorName}的評論`} onClick={()=>onDelete(c)}>刪除</button>}</span></footer>
         </div>

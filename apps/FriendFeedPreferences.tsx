@@ -14,7 +14,7 @@ export default function FriendFeedPreferences({value, onChange, disabled, embedd
     useEffect(() => { setConfirmingAction(null); }, [section]);
     const change = (patch: Partial<FriendFeedSettings>) => onChange({...value, ...patch});
     return <div className="ff-preferences">
-        {section === 'appearance' && <section className="ff-preferences-section" aria-label="外观与阅读">
+        {section === 'appearance' && <section className="ff-preferences-section" aria-label="外觀與閱讀">
         {embedded ? <p className="friend-feed-home-theme">小屋手機使用森間手記。其他主題可在桌面嗶嗶中切換。</p> : <fieldset className="friend-feed-theme-options" disabled={disabled}><legend>介面主題</legend>
             <div>{([
                 ['island', '森间手记', '奶油纸与薄荷绿'],

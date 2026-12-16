@@ -32,9 +32,9 @@ export function SARCharacterPicker({ characters, groups = [], selectedId, onSele
             <label><span className="sr-only">角色分組</span><select aria-label="角色分組" value={group} onChange={event => { setGroup(event.target.value); setPage(0); }}>
                 <option value="all">全部角色 · {characters.length}</option>
                 {groups.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-                <option value="ungrouped">未分组</option>
+                <option value="ungrouped">未分組</option>
             </select></label>
-            <label><MagnifyingGlass size={15}/><input aria-label="搜索角色" placeholder="找角色" value={query} onChange={event => { setQuery(event.target.value); setPage(0); }}/></label>
+            <label><MagnifyingGlass size={15}/><input aria-label="搜尋角色" placeholder="找角色" value={query} onChange={event => { setQuery(event.target.value); setPage(0); }}/></label>
         </div>
         <div className="sar-character-picker-grid">{shown.map(char => <button type="button" key={char.id} aria-pressed={selectedId === char.id}
             aria-label={`選擇角色 ${char.name}`} onClick={() => onSelect(char.id)}>

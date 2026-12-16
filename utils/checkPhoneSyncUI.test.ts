@@ -36,7 +36,7 @@ beforeEach(async () => {
 afterEach(async () => { await act(async () => root.unmount()); host.remove(); vi.unstubAllGlobals(); });
 
 it.each(['detail', 'menu'])('%s 入口有旧同步编号也允许补发，不依赖自动同步开关', async entry => {
-    const record = host.querySelector('[aria-label="查看一杯咖啡详情，长按可同步到私聊"]')!;
+    const record = host.querySelector('[aria-label="查看「一杯咖啡」的詳細資料；長按可同步到私聊"]')!;
     expect(record).not.toBeNull();
     await act(async () => record.dispatchEvent(new MouseEvent(entry === 'detail' ? 'click' : 'contextmenu', { bubbles: true, cancelable: true })));
     const sync = button('檢查並補同步到私聊');
@@ -47,7 +47,7 @@ it.each(['detail', 'menu'])('%s 入口有旧同步编号也允许补发，不依
 });
 
 it('同步期间防连点，已有卡片给出提示，失败后仍可再试', async () => {
-    const record = host.querySelector('[aria-label="查看一杯咖啡详情，长按可同步到私聊"]')!;
+    const record = host.querySelector('[aria-label="查看「一杯咖啡」的詳細資料；長按可同步到私聊"]')!;
     await act(async () => record.dispatchEvent(new MouseEvent('click', { bubbles: true })));
     let reject!: (error: Error) => void;
     mocks.sync.mockReturnValueOnce(new Promise((_resolve, fail) => { reject = fail; }));

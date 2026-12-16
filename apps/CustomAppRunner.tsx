@@ -20,10 +20,10 @@ import { trackCustomAppFullscreen, trackCustomAppStopped } from '../utils/custom
 
 const LOG_LIMIT = 200;
 const STOP_REASON_TEXT: Record<CustomAppStopReason, string> = {
-  'node-limit': '页面上的元素太多了',
-  'message-rate': '它发消息太频繁了',
-  'worker-error': '启动失败了，可以在右上角菜单的运行日志里看报错',
-  'unresponsive': '它太久没有响应',
+  'node-limit': '頁面上的元素太多了',
+  'message-rate': '這個 App 傳送訊息太頻繁了',
+  'worker-error': '啟動失敗。可從右上角選單開啟「執行日誌」查看錯誤。',
+  'unresponsive': '這個 App 暫時沒有回應',
 };
 
 interface LogLine extends CustomAppLogEntry { time: number }
@@ -116,7 +116,7 @@ const CustomAppRunner: React.FC = () => {
     const text = logsRef.current.map((line) => `[${clock(line.time)}] ${line.level}: ${line.text}`).join('\n');
     // 非安全上下文里没有 clipboard，按失败处理
     (navigator.clipboard?.writeText(text) ?? Promise.reject()).then(
-      () => addToast('日志已复制', 'success'),
+      () => addToast('已複製日誌', 'success'),
       () => addToast('複製失敗，可以長按日誌手動選取', 'error'),
     );
   };
@@ -154,13 +154,13 @@ const CustomAppRunner: React.FC = () => {
     // 存不上只影响下次打开时的样子
     setCustomAppFullscreen(app.id, next).catch(() => {});
   };
-  const menuItems: Array<[string, () => void]> = [
-    [fullscreen ? '退出全屏' : '全屏', toggleFullscreen],
-    ['查看源码', () => setPanel('source')],
-    ['运行日志', () => setPanel('logs')],
-    ['重新启动', restart],
-    ['应用管理', () => openAppManager(app.id)],
-    ['关闭', closeApp],
+  const menuItems: Array<[string, string, () => void]> = [
+    ['fullscreen', fullscreen ? '離開全螢幕' : '全螢幕', toggleFullscreen],
+    ['source', '檢視原始碼', () => setPanel('source')],
+    ['logs', '執行日誌', () => setPanel('logs')],
+    ['restart', '重新啟動', restart],
+    ['manage', '應用程式管理', () => openAppManager(app.id)],
+    ['close', '關閉', closeApp],
   ];
 
   return (
@@ -169,7 +169,7 @@ const CustomAppRunner: React.FC = () => {
       {fullscreen && <div className="shrink-0" style={{ height: 'var(--chrome-top)' }} />}
       <div hidden={fullscreen} className="bg-white border-b border-slate-100 shrink-0 z-10" style={{ paddingTop: 'var(--chrome-top)' }}>
         <div className="h-14 flex items-center gap-2 px-4">
-          <button onClick={closeApp} aria-label="关闭" className="p-2 -ml-2 rounded-full hover:bg-black/5 active:scale-90 transition-transform">
+          <button onClick={closeApp} aria-label="關閉" className="p-2 -ml-2 rounded-full hover:bg-black/5 active:scale-90 transition-transform">
             <X size={22} weight="bold" className="text-slate-600" />
           </button>
           <div className="flex-1 min-w-0 flex items-center justify-center gap-2">
@@ -196,7 +196,7 @@ const CustomAppRunner: React.FC = () => {
         <CustomAppPromptLayer appId={app.id} unreviewed={unreviewed} />
         {stopReason && (
           <Notice
-            title={`「${name}」停止运行了`}
+            title={`「${name}」已停止執行`}
             detail={STOP_REASON_TEXT[stopReason]}
             extra={stopReason === 'worker-error' && (
               <button onClick={() => setPanel('logs')} className="mt-3 text-sm font-bold text-slate-700 underline underline-offset-2">
@@ -236,9 +236,9 @@ const CustomAppRunner: React.FC = () => {
                 {unreviewed && <span className="shrink-0 rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-700">未經審核</span>}
               </div>
             )}
-            {menuItems.map(([label, action]) => (
+            {menuItems.map(([key, label, action]) => (
               <button
-                key={label}
+                key={key}
                 onClick={() => { setPanel(null); action(); }}
                 className="block w-full px-4 py-3 text-left text-sm text-slate-700 active:bg-slate-100"
               >

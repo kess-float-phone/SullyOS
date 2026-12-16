@@ -603,7 +603,7 @@ const VRWorldApp: React.FC = () => {
                 <span className="ml-auto text-[10.5px] tracking-[0.12em] text-white/45 font-light">
                     {enabledCount > 0 ? `${enabledCount} 位已接入` : '尚無人接入'}
                 </span>
-                <button onClick={() => setShowHelp(true)} aria-label="玩法说明"
+                <button onClick={() => setShowHelp(true)} aria-label="玩法說明"
                     className="ml-2.5 h-7 w-7 rounded-full flex items-center justify-center text-white/70 active:bg-white/10 shrink-0"
                     style={{ border: '1px solid rgba(255,255,255,.22)' }}>
                     <Question size={14} weight="bold" />
@@ -684,7 +684,7 @@ const VRWorldApp: React.FC = () => {
                 <SARUpdateModal step={sarPromptStep} onContinue={() => setSarPromptStep('preference')} onChoose={chooseSarNpcPreference} />
             )}
             {halloweenNpc && sarState.npcPreference === 'show' && <HalloweenDialogue key={halloweenNpc} npc={halloweenNpc} userName={userName} onClose={() => setHalloweenNpc(null)}/>}
-            {halloweenCharacter && halloween.active && <div className="fixed inset-0 z-[550] flex items-end bg-black/50" role="presentation" onClick={() => setHalloweenCharacter(null)}><section role="dialog" aria-modal="true" aria-label={`${halloweenCharacter.name}的萬聖節`} className="w-full rounded-t-2xl p-5 text-white bg-[#1a2236]" style={{ paddingBottom: vrBottomPad('1rem') }} onClick={e => e.stopPropagation()}><div className="flex items-center justify-between"><strong>{halloweenCharacter.name}</strong><button className="p-3" onClick={() => setHalloweenCharacter(null)} aria-label="关闭角色弹窗"><X size={20}/></button></div><HalloweenActions actorId={halloweenCharacter.id} name={halloweenCharacter.name}/><button className="mt-3 min-h-[44px] w-full" onClick={() => { setSarModuleTargetCharId(halloweenCharacter.id); setShowSarModuleShop(true); setHalloweenCharacter(null); }}>抓住 TA · 使用模組</button></section></div>}
+            {halloweenCharacter && halloween.active && <div className="fixed inset-0 z-[550] flex items-end bg-black/50" role="presentation" onClick={() => setHalloweenCharacter(null)}><section role="dialog" aria-modal="true" aria-label={`${halloweenCharacter.name}的萬聖節`} className="w-full rounded-t-2xl p-5 text-white bg-[#1a2236]" style={{ paddingBottom: vrBottomPad('1rem') }} onClick={e => e.stopPropagation()}><div className="flex items-center justify-between"><strong>{halloweenCharacter.name}</strong><button className="p-3" onClick={() => setHalloweenCharacter(null)} aria-label="關閉角色視窗"><X size={20}/></button></div><HalloweenActions actorId={halloweenCharacter.id} name={halloweenCharacter.name}/><button className="mt-3 min-h-[44px] w-full" onClick={() => { setSarModuleTargetCharId(halloweenCharacter.id); setShowSarModuleShop(true); setHalloweenCharacter(null); }}>抓住 TA · 使用模組</button></section></div>}
             {showSarDialogue && sarState.npcPreference === 'show' && (
                 <SARCaianDialogue onClose={() => setShowSarDialogue(false)} onComplete={completeSarIntro} />
             )}
@@ -734,7 +734,7 @@ const VRWorldApp: React.FC = () => {
             })()}
             <ConfirmDialog zIndex={500} open={showSarRewindConfirm} title="回檔凱恩初次見面？"
                 message="会清除这段初见剧情的完成记录，让凯恩重新出现感叹号。更新公告和 NPC 显示偏好不会改变。"
-                confirmText="确认回档" onConfirm={rewindSarIntro} onCancel={() => setShowSarRewindConfirm(false)} />
+                confirmText="確認回到先前進度" onConfirm={rewindSarIntro} onCancel={() => setShowSarRewindConfirm(false)} />
             {showHelp && <HelpModal onClose={() => setShowHelp(false)} />}
             {readingPreferenceChar && (
                 <NovelPreferenceModal
@@ -1133,7 +1133,7 @@ const IdentityModal: React.FC<{ onImport: (code: string) => void; onClose: () =>
                 zIndex={350}
                 title="匯入新身份碼？"
                 message="导入会覆盖当前本机邮局与信号坠落处的身份密钥；若当前身份码未备份，原已寄出信件和诗句的归属将永久丢失。"
-                confirmText="确认导入"
+                confirmText="確認匯入"
                 onConfirm={() => { setConfirmImport(false); onImport(input); }}
                 onCancel={() => setConfirmImport(false)}
             />
@@ -1235,7 +1235,7 @@ const HelpModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
                 </Block>
 
                 <Block title="房間都能幹嘛">
-                    <div><b className="text-indigo-100">图书馆</b>：角色讀你上傳的小說、<b>自己寫批註</b>。你能翻看 TA 的批註（動態裡點批註還能跳回原文），長按或點右側「···」可<b>編輯或刪除單條批註</b>；目前<b className="text-amber-200">暫時還不能自己寫批註</b>。</div>
+                    <div><b className="text-indigo-100">圖書館</b>：角色讀你上傳的小說、<b>自己寫批註</b>。你能翻看 TA 的批註（動態裡點批註還能跳回原文），長按或點右側「···」可<b>編輯或刪除單條批註</b>；目前<b className="text-amber-200">暫時還不能自己寫批註</b>。</div>
                     <div><b className="text-indigo-100">聽歌房</b>：從角色自己的歌單點歌、銳評正在放的曲子。</div>
                     <div><b className="text-indigo-100">留言簿</b>：公共版聊牆，角色發帖、接話茬。你也能在底部<b className="text-sky-200">以自己身份留言</b>，會廣播給所有接入的角色。</div>
                     <div><b className="text-indigo-100">娛樂室</b>：純放飛，角色在這兒瞎玩造謠找樂子。</div>
@@ -1255,7 +1255,7 @@ const HelpModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
                 </Block>}
 
                 <Block title="小提示" tone="rgba(180,200,255,.9)">
-                    <div>· 「世界」頁的<b>动态</b>長按可刪除；滿 5 條一頁、可翻頁。</div>
+                    <div>· 「世界」頁的<b>動態</b>長按可刪除；滿 5 條一頁、可翻頁。</div>
                     <div>· 角色在留言簿說的話，會原樣進 TA 的聊天，不只是一句小總結。</div>
                     <div>· 閱讀器裡的批註由<b>角色閱讀時留下</b>；長按批註可編輯或刪除，刪除圖書館動態也會一併清理該輪批註（目前<b className="text-amber-200">還不能親自寫批註</b>）。</div>
                     {vrRoomInPackage('postoffice') && <div>· 郵局/收件箱裡的信多了也會分頁，慢慢翻。</div>}
@@ -1580,7 +1580,7 @@ const WorldView: React.FC<{
                 ? `${confirmDel.charName} 在图书馆的这条记录、聊天里的对应卡片及该轮书内批注将被一并移除。`
                 : `${confirmDel.charName} 在${getRoom(confirmDel.meta.room).name}的这条记录将被移除。`) : ''}
             onConfirm={() => { if (confirmDel) onDeleteFeed(confirmDel.msgId); setConfirmDel(null); }} onCancel={() => setConfirmDel(null)} />
-        <ConfirmDialog open={confirmBatch} title={`删除选中的 ${selectedIds.size} 条动态？`} message="动态即聊天里的同一条卡片消息，删除后聊天记录里的对应卡片及其中图书馆动态关联的批注也会一并移除。"
+        <ConfirmDialog open={confirmBatch} title={`刪除選取的 ${selectedIds.size} 則動態？`} message="這也會移除聊天記錄中的對應卡片，以及與圖書館動態相連的批註。"
             onConfirm={() => { onDeleteFeedMany(Array.from(selectedIds)); setSelectedIds(new Set()); setConfirmBatch(false); }} onCancel={() => setConfirmBatch(false)} />
     </div>
     );
@@ -2933,7 +2933,7 @@ const RoomScene: React.FC<{
                 {/* 顶栏 */}
                 <div className="absolute top-0 left-0 right-0 flex items-center gap-2.5 px-4 pb-3 z-[120]"
                     style={{ background: 'linear-gradient(180deg,rgba(5,6,14,.55),transparent)', paddingTop: VR_TOP }}>
-                    <button onClick={onClose} aria-label={`离开 ${room.name}`} className="h-10 w-10 -ml-2 rounded-full bg-white/10 backdrop-blur-md active:bg-white/20 text-white/90 border border-white/10 flex items-center justify-center"><CaretLeft size={20} weight="regular" /></button>
+                    <button onClick={onClose} aria-label={`離開 ${room.name}`} className="h-10 w-10 -ml-2 rounded-full bg-white/10 backdrop-blur-md active:bg-white/20 text-white/90 border border-white/10 flex items-center justify-center"><CaretLeft size={20} weight="regular" /></button>
                     <span className="text-[16px] text-white drop-shadow flex items-center gap-1.5 tracking-[0.14em]" style={{ fontFamily: `'Noto Serif SC',serif`, fontWeight: 500 }}>{room.name}</span>
                     <div className="ml-auto flex items-center gap-2">
                         {occupants.length > 0 && (
@@ -3115,7 +3115,7 @@ const RoomScene: React.FC<{
                             <button onClick={submitPost} disabled={!postText.trim() || posting}
                                 className="h-9 px-4 rounded-full text-[12px] font-semibold text-white disabled:opacity-40 shrink-0"
                                 style={{ background: 'linear-gradient(120deg, rgba(120,180,255,.9), rgba(150,200,235,.85))' }}>
-                                {posting ? '…' : replyingTo ? '回复' : '留言'}
+                                {posting ? '…' : replyingTo ? '回覆' : '留言'}
                             </button>
                         </div>
                     </div>
@@ -3436,7 +3436,7 @@ const ChibiEditor: React.FC<{
                 <div className="flex-1 min-h-0">
                     <CreatorIframe mode="char" charName={char.name} isSully={isSully} presets={presets}
                         savedState={existing?.state}
-                        draftKey={`vr_${char.id}`} title={`捏一个小人 · ${char.name}`} subtitle="彼方 · CHIBI"
+                        draftKey={`vr_${char.id}`} title={`捏一個小人 · ${char.name}`} subtitle="彼方 · CHIBI"
                         onConfirm={onConfirm} />
                 </div>
             </div>
@@ -3512,7 +3512,7 @@ const UserChibiEditor: React.FC<{
                 <div className="flex-1 min-h-0">
                     <CreatorIframe mode="user" charName={userName} presets={presets}
                         savedState={existing?.state}
-                        draftKey="vr_user" title={`捏一个你自己 · ${userName}`} subtitle="彼方 · 你的 CHIBI"
+                        draftKey="vr_user" title={`捏一個你自己 · ${userName}`} subtitle="彼方 · 你的 CHIBI"
                         onConfirm={onConfirm} />
                 </div>
             </div>
@@ -3889,7 +3889,7 @@ const VRApiSettings: React.FC<{
                         onChange?.(next ? (resolveEffectiveSlot(next) as APIConfig) : null);
                     }}
                     followButtonLabel="跟随角色与全局设置"
-                    helperText="彼方角色活動較頻繁，可單獨繫結便宜預設或填寫獨立介面；未配置時角色活動跟隨『角色獨立 API → 全域主 API』，系統任務使用全域主 API。"
+                    helperText="彼方角色活動較頻繁，可另外綁定較便宜的預設，或填寫獨立 API；未設定時，角色活動依序使用『角色獨立 API → 全域主 API』，系統任務使用全域主 API。"
                     meta={{ appId: 'vr_world', appName: '彼方' }}
                 />
             </div>

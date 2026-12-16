@@ -122,19 +122,19 @@ const FONT_CN = `'ZCOOL KuaiLe', 'Noto Sans SC', sans-serif`; // 中文圆润可
 const FONT_SCRIPT = `'Caveat', cursive`;              // 问候手写
 
 const QUICK_ENTRIES: { id: AppID; cn: string }[] = [
-    { id: AppID.Character, cn: '神经链接' },
-    { id: AppID.MemoryPalace, cn: '记忆宫殿' },
-    { id: AppID.Call, cn: '电话' },
-    { id: AppID.Room, cn: '小小窝' },
+    { id: AppID.Character, cn: '神經連結' },
+    { id: AppID.MemoryPalace, cn: '記憶宮殿' },
+    { id: AppID.Call, cn: '通話' },
+    { id: AppID.Room, cn: '小小窩' },
 ];
 
 const GRID_CARDS: { id: AppID; cn: string; en: string }[] = [
-    { id: AppID.CheckPhone, cn: '查手机', en: 'PHONE' },
-    { id: AppID.Date, cn: '见面', en: 'CONTACTS' },
+    { id: AppID.CheckPhone, cn: '查手機', en: 'PHONE' },
+    { id: AppID.Date, cn: '見面', en: 'CONTACTS' },
     { id: AppID.VRWorld, cn: '彼方', en: 'KANATA' },
-    { id: AppID.Bank, cn: '存钱罐', en: 'PIGGYBANK' },
+    { id: AppID.Bank, cn: '存錢罐', en: 'PIGGYBANK' },
     { id: AppID.Schedule, cn: '日程', en: 'SCHEDULE' },
-    { id: AppID.Settings, cn: '设置', en: 'SETTINGS' },
+    { id: AppID.Settings, cn: '設定', en: 'SETTINGS' },
 ];
 
 const DAYS = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
@@ -326,7 +326,7 @@ const MobileGameHome: React.FC = () => {
                             style={{ background: 'var(--mg-chip)', border: '1px solid var(--mg-chip-line)', color: PAL.grape }}>
                             <span className="w-4 h-4">{MG_PALETTE_ICON}</span>
                         </button>
-                        <button onClick={() => openApp(AppID.Appearance)} aria-label="菜单" className="flex flex-col items-end gap-[3.5px] py-2 active:opacity-60 transition-opacity">
+                        <button onClick={() => openApp(AppID.Appearance)} aria-label="選單" className="flex flex-col items-end gap-[3.5px] py-2 active:opacity-60 transition-opacity">
                             <span className="w-5 h-[2px] rounded-full" style={{ background: PAL.grape }} />
                             <span className="w-5 h-[2px] rounded-full" style={{ background: PAL.grape }} />
                             <span className="w-5 h-[2px] rounded-full" style={{ background: PAL.grape }} />
@@ -515,7 +515,7 @@ const MobileGameHome: React.FC = () => {
                 </div>
 
                 {/* ===== 应用目录 ===== */}
-                <SectionLabel cn="应用目录" en="INDEX" />
+                <SectionLabel cn="App 目錄" en="INDEX" />
                 <div className="grid grid-cols-2 gap-3">
                     {GRID_CARDS.map((card, i) => (
                         <button key={card.id} onClick={() => openApp(card.id)}
@@ -539,7 +539,7 @@ const MobileGameHome: React.FC = () => {
             <div className="absolute bottom-0 left-0 w-full px-3.5 z-30 pointer-events-none" style={{ paddingBottom: 'calc(var(--safe-bottom, 0px) + 0.75rem)' }}>
                 <div className="relative pointer-events-auto rounded-[1.9rem] px-3 py-2.5 flex items-end justify-between"
                     style={{ background: 'var(--mg-dock)', border: '1px solid var(--mg-dock-line)', boxShadow: '0 -6px 30px var(--mg-glow20), inset 0 1px 0 var(--mg-dock-line)', backdropFilter: 'blur(18px)', WebkitBackdropFilter: 'blur(18px)' }}>
-                    <DockItem id={AppID.Chat} cn="消息" badge={totalUnread} onClick={() => openApp(AppID.Chat)} />
+                    <DockItem id={AppID.Chat} cn="訊息" badge={totalUnread} onClick={() => openApp(AppID.Chat)} />
                     <DockItem id={AppID.Character} cn="好友" onClick={() => openApp(AppID.Character)} />
                     {/* 中央罗盘 */}
                     <button onClick={() => setDrawerOpen(true)} aria-label="全部應用" className="-mt-8 w-[4.2rem] h-[4.2rem] rounded-full flex items-center justify-center active:scale-95 transition-transform shrink-0"
@@ -548,8 +548,8 @@ const MobileGameHome: React.FC = () => {
                             <StarBurst className="w-8 h-8" fill="#ffffff" />
                         </div>
                     </button>
-                    <DockItem id={AppID.Social} cn="动态" onClick={() => openApp(AppID.Social)} />
-                    <DockItem id={AppID.Appearance} cn="外观" onClick={() => openApp(AppID.Appearance)} />
+                    <DockItem id={AppID.Social} cn="動態" onClick={() => openApp(AppID.Social)} />
+                    <DockItem id={AppID.Appearance} cn="外觀" onClick={() => openApp(AppID.Appearance)} />
                 </div>
             </div>
 
@@ -558,7 +558,7 @@ const MobileGameHome: React.FC = () => {
                 <div className="absolute inset-0 z-40 flex flex-col animate-fade-in" style={{ background: 'var(--mg-drawer)', backdropFilter: 'blur(24px)', WebkitBackdropFilter: 'blur(24px)' }} onClick={() => setDrawerOpen(false)}>
                     <div className="flex items-center justify-between px-6" style={{ paddingTop: 'calc(var(--safe-top, 0px) + 1.25rem)', paddingBottom: '0.5rem' }}>
                         <h2 className="text-lg tracking-wide" style={{ fontFamily: FONT_CN, color: PAL.grape }}>全部應用</h2>
-                        <button onClick={(e) => { e.stopPropagation(); setDrawerOpen(false); }} aria-label="关闭" className="w-9 h-9 rounded-full flex items-center justify-center active:scale-90 transition-transform" style={{ background: 'var(--mg-chip)', border: '1px solid var(--mg-chip-line)' }}>
+                        <button onClick={(e) => { e.stopPropagation(); setDrawerOpen(false); }} aria-label="關閉" className="w-9 h-9 rounded-full flex items-center justify-center active:scale-90 transition-transform" style={{ background: 'var(--mg-chip)', border: '1px solid var(--mg-chip-line)' }}>
                             <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke={PAL.ink} strokeWidth="2.5"><path strokeLinecap="round" d="M6 6l12 12M18 6L6 18" /></svg>
                         </button>
                     </div>

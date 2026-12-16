@@ -21,7 +21,7 @@ afterEach(()=>{act(()=>root.unmount());container.remove();vi.restoreAllMocks();v
 it('simple fishing animates casting and reeling, saves once, and blocks duplicate casts',async()=>{
     let finish!:()=>void;const onCaught=vi.fn(()=>new Promise<void>(resolve=>{finish=resolve;})),onCast=vi.fn(()=>catchData);
     await act(async()=>root.render(React.createElement(FishingGame,{weather,onCast,onCaught})));
-    act(()=>button('简单').click());const cast=button('拋竿');act(()=>{cast.click();cast.click();});
+    act(()=>button('簡易').click());const cast=button('拋竿');act(()=>{cast.click();cast.click();});
     expect(onCast).toHaveBeenCalledTimes(1);expect(onCaught).not.toHaveBeenCalled();
     expect(JSON.parse((window as any).render_game_to_text()).phase).toBe('waiting');
     act(()=>(window as any).advanceTime(2000));expect(onCaught).not.toHaveBeenCalled();
@@ -42,7 +42,7 @@ it('retries the same catch after storage failure and blocks rerolling it away',a
 it('cancels a manual cast without saving and suppresses the water context menu',async()=>{
     const onCaught=vi.fn().mockResolvedValue(undefined);
     await act(async()=>root.render(React.createElement(FishingGame,{weather,onCast:()=>catchData,onCaught})));
-    act(()=>button('拋竿').click());expect(button('简单').disabled).toBe(true);act(()=>button('收竿').click());expect(onCaught).not.toHaveBeenCalled();
+    act(()=>button('拋竿').click());expect(button('簡易').disabled).toBe(true);act(()=>button('收竿').click());expect(onCaught).not.toHaveBeenCalled();
     const event=new MouseEvent('contextmenu',{bubbles:true,cancelable:true});container.querySelector('canvas')!.dispatchEvent(event);expect(event.defaultPrevented).toBe(true);
 });
 

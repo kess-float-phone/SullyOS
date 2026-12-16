@@ -28,7 +28,7 @@ const WEEK_LABELS = ['一', '二', '三', '四', '五', '六', '日'] as const;
 
 const weekdayLabelCN = (dateStr: string): string => {
     const d = new Date(`${dateStr}T12:00:00`);
-    return `周${'日一二三四五六'[d.getDay()]}`;
+    return `週${'日一二三四五六'[d.getDay()]}`;
 };
 
 export const UnifiedLifeCalendar: React.FC<UnifiedLifeCalendarProps> = ({
@@ -171,15 +171,15 @@ export const UnifiedLifeCalendar: React.FC<UnifiedLifeCalendarProps> = ({
     const layerOptions = useMemo(() => {
         const all: Array<[typeof layerFilter, string]> = [
             ['all', '全部'],
-            ['todo', '待办'],
-            ['diet', '饮食'],
-            ['exercise', '锻炼'],
-            ['period', '生理期与排卵'],
-            ['med', '药盒'],
-            ['water', '饮水'],
+            ['todo', '待辦'],
+            ['diet', '飲食'],
+            ['exercise', '運動'],
+            ['period', '生理期與排卵'],
+            ['med', '藥盒'],
+            ['water', '飲水'],
             ['sleep', '睡眠'],
-            ['expense', '记账'],
-            ...((settings?.customTrackers?.length || 0) > 0 ? [['custom', '自定义'] as [typeof layerFilter, string]] : []),
+            ['expense', '記帳'],
+            ...((settings?.customTrackers?.length || 0) > 0 ? [['custom', '自訂'] as [typeof layerFilter, string]] : []),
         ];
         return all.filter(([k]) => k === 'all' || !hiddenSet.has(k));
     }, [hiddenSet, settings?.customTrackers?.length]);
@@ -442,7 +442,7 @@ export const UnifiedLifeCalendar: React.FC<UnifiedLifeCalendarProps> = ({
                 <div className="flex items-center gap-1">
                     <button
                         type="button"
-                        aria-label="上个月"
+                        aria-label="上個月"
                         onClick={() => shiftStep(-1)}
                         className="w-6 h-6 rounded-full flex items-center justify-center text-sm font-bold lf-btn-brass"
                     >

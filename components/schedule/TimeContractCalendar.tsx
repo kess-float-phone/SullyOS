@@ -58,7 +58,7 @@ export default function TimeContractCalendar({ contentColor, openApp, anniversar
         <div className="contract-month-panel shrink-0">
             <div className="contract-month-heading flex items-center gap-1">
                 <h2 className="flex-1 min-w-0"><span>{first.getFullYear()}年</span>{first.getMonth() + 1}月 {scopeLabel && <small>{scopeLabel}</small>}</h2>
-                <button aria-label="上个月" className="w-9 h-9 rounded-full" onClick={() => changeMonth(-1)}>‹</button>
+                <button aria-label="上個月" className="w-9 h-9 rounded-full" onClick={() => changeMonth(-1)}>‹</button>
                 <button aria-label="下個月" className="w-9 h-9 rounded-full" onClick={() => changeMonth(1)}>›</button>
                 <button aria-label="開啟時光契約" title="開啟時光契約" className="contract-open-book" onClick={() => openApp(AppID.Schedule)}><BookOpen size={19} weight="regular" aria-hidden="true" /></button>
             </div>
@@ -70,7 +70,7 @@ export default function TimeContractCalendar({ contentColor, openApp, anniversar
                     const date = `${month}-${String(day).padStart(2, '0')}`;
                     const anniversary = monthEntries.some(e => e.date === date && e.kind === 'anniversary');
                     const task = monthEntries.some(e => e.date === date && e.kind === 'task');
-                    return <button key={index} aria-label={`${date}${anniversary ? ' 纪念日' : ''}${task ? ' 待办' : ''}`} aria-pressed={selectedDate === date}
+                    return <button key={index} aria-label={`${date}${anniversary ? ' 紀念日' : ''}${task ? ' 待辦' : ''}`} aria-pressed={selectedDate === date}
                         onClick={() => { setSelectedDate(selectedDate === date ? null : date); setPage(0); trackDiaryEvent('浏览时光契约日历', { action: 'select_day' }); }}
                         aria-current={today === date ? 'date' : undefined}
                         className={`contract-day relative ${anniversary ? 'has-anniversary' : ''}`}>
@@ -84,14 +84,14 @@ export default function TimeContractCalendar({ contentColor, openApp, anniversar
             <div className="contract-agenda-heading flex items-center gap-2 shrink-0">
                 <h3 className="flex-1">{selectedDate ? `${monthLabel}${Number(selectedDate.slice(-2))}日` : '本月記事'} <span> / {visibleEntries.length} 項</span></h3>
                 {!contractsOnly && <div className="contract-agenda-filter" aria-label="記事篩選">
-                    {([['all','全部'],['contract','契约'],['personal','待办']] as const).map(([key,label])=><button key={key}
+                    {([['all','全部'],['contract','契約'],['personal','待辦']] as const).map(([key,label])=><button key={key}
                         aria-pressed={key===filter} onClick={()=>{setFilter(key);setPage(0);}}>{label}</button>)}</div>}
                 {selectedDate && <button className="text-[11px] py-2" onClick={() => { setSelectedDate(null); setPage(0); }}>整月</button>}
             </div>
             <div key={`${month}-${selectedDate}-${filter}-${safePage}`} data-calendar-list className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain no-scrollbar">
                 {visibleEntries.slice(safePage * 50, safePage * 50 + 50).map(entry => <button key={`${entry.kind}-${entry.id}`} onClick={() => openEntry(!!entry.personal,entry.kind === 'anniversary',entry.id,entry.characterId)} className="contract-record flex gap-3 w-full py-3 text-left">
                     <span className="contract-entry-date shrink-0">{entry.date.slice(5).replace('-', '/')}</span>
-                    <span className="min-w-0"><span className="block text-sm font-medium break-words">{entry.title}</span><span className="block text-[10px] mt-1 opacity-70">{entry.kind === 'anniversary' ? '纪念日' : entry.personal ? '待辦' : '約定'}{characters.find(c => c.id === entry.characterId)?.name ? ` · ${characters.find(c => c.id === entry.characterId)?.name}` : ''}</span></span>
+                    <span className="min-w-0"><span className="block text-sm font-medium break-words">{entry.title}</span><span className="block text-[10px] mt-1 opacity-70">{entry.kind === 'anniversary' ? '紀念日' : entry.personal ? '待辦' : '約定'}{characters.find(c => c.id === entry.characterId)?.name ? ` · ${characters.find(c => c.id === entry.characterId)?.name}` : ''}</span></span>
                 </button>)}
                 {!visibleEntries.length && <p className="text-xs opacity-70 py-5 text-center">{selectedDate ? '這一天沒有安排' : '這個月沒有安排'}</p>}
             </div>

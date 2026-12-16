@@ -198,7 +198,7 @@ export function SARFamiliarityDialog({ npc, sceneId, onClose, onEditUserChibi, o
                 {error&&<p className="srf-error" role="alert">{error}{!market&&<button disabled={busy} onClick={()=>void run(open)}>重新開啟</button>}</p>}
             </div>
         </div>
-        {serviceText!==null&&canSellFish&&<SARDialogueChoices><button type="button" onClick={onSellFish}>卖鱼</button><button type="button" onClick={onClose}>离开</button></SARDialogueChoices>}
+        {serviceText!==null&&canSellFish&&<SARDialogueChoices><button type="button" onClick={onSellFish}>賣魚</button><button type="button" onClick={onClose}>離開</button></SARDialogueChoices>}
         {showChoices&&!reviewOpen&&<SARDialogueChoices key={pageKey}>
             {node?.choices?.map((choice,i)=><button type="button" key={i} disabled={busy} onClick={()=>advance(i)}>{familiarityText(choice.label,userName,cursor?.flags)}</button>)}
         </SARDialogueChoices>}

@@ -850,7 +850,7 @@ ${rollInstruction}
             await runAutoSummaryIfNeeded(finalGame);
 
         } catch (e: any) {
-            addToast(`GM 掉线了: ${e.message}`, 'error');
+            addToast(`GM 斷線了： ${e.message}`, 'error');
         } finally {
             setIsTyping(false);
         }
@@ -937,7 +937,7 @@ ${logText}
                 }
                 addToast('已自動總結並歸檔（已同步到角色聊天）', 'success');
             } else {
-                addToast('已自动总结并归档前文', 'success');
+                addToast('已自動摘要並歸檔前文', 'success');
             }
         } catch (e) {
             console.error('[GameApp] auto summary failed', e);
@@ -961,7 +961,7 @@ ${logText}
         }
 
         if (lastUserIndex === -1) {
-            addToast('没有可以重新推演的内容。', 'info');
+            addToast('沒有可以重新推演的內容。', 'info');
             return;
         }
 
@@ -1095,7 +1095,7 @@ Output: A concise summary in Chinese (e.g. "探索了地牢并击败了史莱姆
                     content: `[TRPG 归档提醒: 刚刚你们一起玩了《${activeGame.title}》。${summary}。]`
                 });
             }
-            addToast('记忆传递完成 (Chat & Memory)', 'success');
+            addToast('記憶傳遞完成（聊天與記憶）', 'success');
             trackEvent('归档冒险并写进角色记忆');
         } catch (e) {
             console.error(e);
@@ -1162,7 +1162,7 @@ Output: A concise summary in Chinese (e.g. "探索了地牢并击败了史莱姆
                     metadata: { trpg },
                 });
             }
-            addToast(`已转发到 ${players.length} 位角色的聊天`, 'success');
+            addToast(`已轉貼到 ${players.length} 位角色的聊天`, 'success');
             trackEvent('转发剧情片段到聊天');
             exitSelectMode();
         } catch (e: any) {
@@ -1362,7 +1362,7 @@ Output: A concise summary in Chinese (e.g. "探索了地牢并击败了史莱姆
                     {/* 世界观设定 */}
                     <div>
                         <label className="text-[11px] font-bold text-white/40 uppercase tracking-wider block mb-2">世界觀設定 (Lore)</label>
-                        <textarea value={newWorld} onChange={e => setNewWorld(e.target.value)} className="w-full h-36 bg-white/5 border border-white/10 rounded-2xl px-4 py-3.5 text-sm leading-relaxed text-white placeholder-white/25 focus:border-purple-400/60 focus:bg-white/10 outline-none resize-none transition-all" placeholder="描述你的世界... 没思路的话，用下方 AI 帮你生成" />
+                        <textarea value={newWorld} onChange={e => setNewWorld(e.target.value)} className="w-full h-36 bg-white/5 border border-white/10 rounded-2xl px-4 py-3.5 text-sm leading-relaxed text-white placeholder-white/25 focus:border-purple-400/60 focus:bg-white/10 outline-none resize-none transition-all" placeholder="描述你的世界⋯⋯沒有靈感時，可用下方 AI 協助生成" />
 
                         {/* AI 世界观生成面板 */}
                         <div className="mt-3 rounded-2xl p-4 bg-gradient-to-br from-purple-500/10 to-pink-500/5 border border-purple-400/20 backdrop-blur-sm">
@@ -1464,7 +1464,7 @@ Output: A concise summary in Chinese (e.g. "探索了地牢并击败了史莱姆
                                     <div className="mt-2.5 text-[10px] text-white/50 leading-relaxed bg-black/30 rounded-xl p-3 space-y-1.5 border border-white/10">
                                         <p>兩種模式都會<b className="text-white/70">每滿 20 條劇情自動總結一次</b>，總結會一直保留在遊戲的前情提要裡，GM 也會一直記得。區別只在於：</p>
                                         <p><b className="text-purple-300">自動歸檔</b>：每次總結會<b className="text-white/70">立即同步到參與角色的聊天 App</b>（角色會"記得"和你跑過團）。</p>
-                                        <p><b className="text-purple-300">手動歸檔</b>：自動總結<b className="text-white/70">不会</b>打擾角色的聊天，只有你在選單裡點「歸檔記憶並退出」時，才把整段經歷送進角色聊天。</p>
+                                        <p><b className="text-purple-300">手動歸檔</b>：自動總結<b className="text-white/70">不會</b>打擾角色的聊天，只有你在選單裡點「歸檔記憶並退出」時，才把整段經歷送進角色聊天。</p>
                                     </div>
                                 )}
                             </div>
@@ -1777,7 +1777,7 @@ Output: A concise summary in Chinese (e.g. "探索了地牢并击败了史莱姆
                         disabled={selectedLogIds.size === 0 || isForwarding}
                         className="px-5 h-11 rounded-xl bg-gradient-to-r from-purple-500 to-pink-500 text-white text-sm font-bold active:scale-95 transition-transform disabled:opacity-40 flex items-center gap-2 shadow-lg shadow-purple-500/20"
                     >
-                        {isForwarding ? <><div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div> 轉發中...</> : '轉貼到聊天'}
+                        {isForwarding ? <><div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div> 轉貼中⋯⋯</> : '轉貼到聊天'}
                     </button>
                 </div>
             )}

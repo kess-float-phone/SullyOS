@@ -105,7 +105,7 @@ const AnnotationCard: React.FC<{
         >
             <div className="min-w-0 flex-1 whitespace-pre-wrap break-words leading-relaxed">
                 <span className="font-bold" style={{ color: theme.accent, fontSize: fontSize - 3 }}>{authorLabel}</span>
-                {ann.targetAnnotationId && <span style={{ color: theme.sub, fontSize: fontSize - 3 }}> 回应</span>}
+                {ann.targetAnnotationId && <span style={{ color: theme.sub, fontSize: fontSize - 3 }}> 回應</span>}
                 <span style={{ color: theme.text, fontSize: fontSize - 3 }}>：{displayText}</span>
             </div>
             <button

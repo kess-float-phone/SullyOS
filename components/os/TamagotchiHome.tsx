@@ -1099,7 +1099,7 @@ const TamagotchiHome: React.FC = () => {
                             <span className="w-4 h-4">{ICON.palette}</span>
                         </button>
                         {/* 通话圆钮（聊天入口已经够多：dock/气泡卡/地板手机，这颗给打电话） */}
-                        <button onClick={() => openApp(AppID.Call)} aria-label="通话"
+                        <button onClick={() => openApp(AppID.Call)} aria-label="通話"
                             className="relative w-9 h-9 rounded-full flex items-center justify-center shrink-0 active:scale-90 transition-transform"
                             style={{ background: PAL.cardHi, border: `1.5px solid ${PAL.frame}`, color: PAL.grape }}>
                             <svg viewBox="0 0 24 24" className="w-[17px] h-[17px]" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
@@ -1283,7 +1283,7 @@ const TamagotchiHome: React.FC = () => {
                 <div className="absolute inset-0 z-40 flex flex-col animate-fade-in" style={{ background: 'var(--tg-drawer)' }} onClick={() => setDrawerOpen(false)}>
                     <div className="flex items-center justify-between px-6" style={{ paddingTop: 'calc(var(--chrome-top, var(--safe-top, 0px)) + 1.25rem)', paddingBottom: '0.5rem' }}>
                         <h2 className="text-lg tracking-wide" style={{ fontFamily: FONT_CN, color: PAL.ink }}>全部應用</h2>
-                        <button onClick={(e) => { e.stopPropagation(); setDrawerOpen(false); }} aria-label="关闭"
+                        <button onClick={(e) => { e.stopPropagation(); setDrawerOpen(false); }} aria-label="關閉"
                             className="w-9 h-9 rounded-xl flex items-center justify-center active:scale-90 transition-transform"
                             style={{ background: PAL.cardHi, border: `1.5px solid ${PAL.frameSoft}` }}>
                             <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ color: PAL.ink }}><path strokeLinecap="round" d="M6 6l12 12M18 6L6 18" /></svg>

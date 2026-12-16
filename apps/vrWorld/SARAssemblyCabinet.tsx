@@ -234,7 +234,7 @@ const CharacterNoteView: React.FC<{ note: CharacterCabinetNoteRecord; actor?: Ch
                 <CharacterPortrait char={actor || { name: note.actorName, avatar: '' }} large />
                 <div><small>{shortDate(note.createdAt)} · CHARACTER CABINET NOTE</small><h2>{note.title}</h2><p>{note.actorName} 給 {note.targetName} 裝上的一次臨時異界事故</p></div>
             </header>
-            <div className="sarc-note-view__chips"><span><small>異界異格</small><b>{note.variantTitle}</b></span><i>×</i><span><small>异界坐标</small><b>{note.storyTitle}</b></span></div>
+            <div className="sarc-note-view__chips"><span><small>異界異格</small><b>{note.variantTitle}</b></span><i>×</i><span><small>異界座標</small><b>{note.storyTitle}</b></span></div>
             <blockquote>{note.highlight}</blockquote>
             <section><small>WHAT HAPPENED</small><h3>事情怎麼變成這樣的</h3><p>{note.story}</p></section>
             <section className="is-handwritten"><small>PRIVATE MARGIN NOTES</small><h3>{note.actorName} 留在櫃子裡的隨筆</h3><p>{note.notes}</p></section>
@@ -436,7 +436,7 @@ export const SARAssemblyCabinetOverlay: React.FC<{
                         <div className="sarc-assembly__core">
                             <div className="sarc-assembly__subject">
                                 {selectedChar ? <CharacterPortrait char={selectedChar} large /> : <div className="sarc-subject-empty">?</div>}
-                                <strong>{selectedChar?.name || '未选择角色'}</strong><small>IDENTITY SOURCE</small>
+                                <strong>{selectedChar?.name || '還沒選角色'}</strong><small>IDENTITY SOURCE</small>
                             </div>
                             <div className="sarc-assembly__line sarc-assembly__line--left" /><div className="sarc-assembly__line sarc-assembly__line--right" />
                             <div className="sarc-assembly__slots"><ModuleSocket pool="variant" module={variant} onClick={() => setPicker('variant')} /><ModuleSocket pool="story" module={story} onClick={() => setPicker('story')} /></div>

@@ -48,7 +48,7 @@ export const HydrationPanel: React.FC<HydrationPanelProps> = ({
             <OrnateTicketPlaque className="space-y-3">
                 <OrnateSectionTitle
                     numeral="01"
-                    title={`${dateLabel}饮水刻度`}
+                    title={`${dateLabel}飲水進度`}
                     rightSlot={
                         <label className="flex items-baseline gap-1 text-[10.5px]" style={{ color: 'var(--lf-muted)' }}>
                             <span>日目標</span>
@@ -134,7 +134,7 @@ export const HydrationPanel: React.FC<HydrationPanelProps> = ({
 
             {records.length > 0 && (
                 <OrnateFanCard alt>
-                    <OrnateSectionTitle numeral="02" title={`${dateLabel}饮水明细（${records.length}）`} />
+                    <OrnateSectionTitle numeral="02" title={`${dateLabel}飲水明細（${records.length}）`} />
                     <div className="space-y-1">
                         {records.map(r => (
                             <div
@@ -232,7 +232,7 @@ export const SleepPanel: React.FC<SleepPanelProps> = ({
             <OrnateTicketPlaque className="space-y-3">
                 <OrnateSectionTitle
                     numeral="01"
-                    title={`${dateLabel}睡眠与夜休`}
+                    title={`${dateLabel}睡眠與就寢`}
                     rightSlot={
                         <label className="flex items-center gap-1 text-[10.5px]" style={{ color: 'var(--lf-muted)' }}>
                             <span>早睡約定</span>
@@ -258,7 +258,7 @@ export const SleepPanel: React.FC<SleepPanelProps> = ({
                         className={`flex-1 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 disabled:opacity-65 ${hasEarlyCheckIn ? 'lf-btn-brass' : 'lf-btn-primary'}`}
                     >
                         {LifeIcons.sleep('currentColor')}
-                        <span>{hasEarlyCheckIn ? '已籤今夜早睡卡 ✓' : '準備睡了 · 籤晚安卡'}</span>
+                        <span>{hasEarlyCheckIn ? '已簽今夜早睡卡 ✓' : '準備睡了 · 簽晚安卡'}</span>
                     </button>
                     <button
                         type="button"
@@ -266,19 +266,19 @@ export const SleepPanel: React.FC<SleepPanelProps> = ({
                         className="px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1 lf-btn-brass shrink-0"
                     >
                         {LifeIcons.watch('currentColor')}
-                        <span>手環睡眠識圖</span>
+                        <span>讀取手環睡眠截圖</span>
                     </button>
                 </div>
 
                 <div className="pt-2.5 space-y-2.5 border-t border-dashed" style={{ borderColor: 'var(--lf-rule)' }}>
-                    <div className="text-[10.5px]" style={{ color: 'var(--lf-muted)' }}>補記整段入睡與晨起時刻：</div>
+                    <div className="text-[10.5px]" style={{ color: 'var(--lf-muted)' }}>補記入睡和起床時間：</div>
                     <div className="grid grid-cols-2 gap-2">
                         <label className="flex items-center justify-between px-2.5 py-1.5 rounded-xl text-xs" style={{ background: 'var(--lf-card-alt)', border: '1px solid var(--lf-rule)' }}>
                             <span style={{ color: 'var(--lf-muted)' }}>入睡</span>
                             <input type="time" value={sleepAt} onChange={e => setSleepAt(e.target.value)} className="bg-transparent font-bold outline-none tabular-nums" style={{ color: 'var(--lf-ink)' }} />
                         </label>
                         <label className="flex items-center justify-between px-2.5 py-1.5 rounded-xl text-xs" style={{ background: 'var(--lf-card-alt)', border: '1px solid var(--lf-rule)' }}>
-                            <span style={{ color: 'var(--lf-muted)' }}>晨起</span>
+                            <span style={{ color: 'var(--lf-muted)' }}>起床</span>
                             <input type="time" value={wakeAt} onChange={e => setWakeAt(e.target.value)} className="bg-transparent font-bold outline-none tabular-nums" style={{ color: 'var(--lf-ink)' }} />
                         </label>
                     </div>
@@ -291,7 +291,7 @@ export const SleepPanel: React.FC<SleepPanelProps> = ({
                                     onClick={() => setQuality(q)}
                                     className={`px-2.5 py-1 rounded-xl text-[10.5px] font-bold ${quality === q ? 'lf-btn-primary' : 'lf-btn-brass'}`}
                                 >
-                                    {q}
+                                    {q === '精神不错' ? '精神不錯' : q}
                                 </button>
                             ))}
                         </div>
@@ -312,7 +312,7 @@ export const SleepPanel: React.FC<SleepPanelProps> = ({
                     <div className="space-y-1">
                         {records.map(r => {
                             const dur = Number(r.payload?.durationMin);
-                            const durStr = Number.isFinite(dur) && dur > 0 ? `${Math.floor(dur / 60)}小时${dur % 60 ? `${dur % 60}分` : ''}` : '';
+                            const durStr = Number.isFinite(dur) && dur > 0 ? `${Math.floor(dur / 60)} 小時${dur % 60 ? `${dur % 60}分` : ''}` : '';
                             return (
                                 <div
                                     key={r.id}

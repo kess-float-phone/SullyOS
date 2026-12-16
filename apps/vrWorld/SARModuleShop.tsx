@@ -396,7 +396,7 @@ export const SARModuleShopOverlay: React.FC<{
             <header className="sar-module-shop__header" data-statusbar-tone="light" style={{ paddingTop: SAFE_TOP, height: `calc(58px + ${SAFE_TOP})` }}>
                 <button type="button" className="sar-module-shop__back" onClick={onClose} aria-label={capturedTarget ? '放開角色並返回' : '離開模組商店'}><CaretLeft size={18} /></button>
                 <div className="sar-module-shop__title"><small>{capturedTarget ? 'SAR · FIELD LOADOUT' : 'SAR · MODULE COUNTER'}</small><h1>{capturedTarget ? '現場裝載' : '模組商店'}</h1></div>
-                <div className="sar-module-shop__currency">{capturedTarget ? ownedTotal : balance}<span>{capturedTarget ? '袋中模組' : '鳞币'}</span></div>
+                <div className="sar-module-shop__currency">{capturedTarget ? ownedTotal : balance}<span>{capturedTarget ? '袋中模組' : '鱗幣'}</span></div>
                 <SARFacilityGuide facility="modules" auto={!capturedTarget}/>
             </header>
             <main className="sar-module-shop__body" style={{ top: `calc(58px + ${SAFE_TOP})` }}>
@@ -432,8 +432,8 @@ export const SARModuleShopOverlay: React.FC<{
                             <button type="button" role="switch" aria-checked={allowReverse} aria-label="允許角色對我使用模組" className={allowReverse ? 'is-on' : ''} onClick={toggleReversePermission} />
                         </div>
                         <div className="sar-module-shop__switch" role="tablist" aria-label="商店檢視">
-                            <button type="button" role="tab" aria-selected={view === 'market'} className={view === 'market' ? 'is-active' : ''} onClick={() => setView('market')}><span><Sparkle size={13} />今日货架 <i>5</i></span></button>
-                            <button type="button" role="tab" aria-selected={view === 'inventory'} className={view === 'inventory' ? 'is-active' : ''} onClick={() => setView('inventory')}><span><Package size={13} />模块袋 <i>{ownedTotal}</i></span></button>
+                            <button type="button" role="tab" aria-selected={view === 'market'} className={view === 'market' ? 'is-active' : ''} onClick={() => setView('market')}><span><Sparkle size={13} />今日貨架 <i>5</i></span></button>
+                            <button type="button" role="tab" aria-selected={view === 'inventory'} className={view === 'inventory' ? 'is-active' : ''} onClick={() => setView('inventory')}><span><Package size={13} />模組袋 <i>{ownedTotal}</i></span></button>
                         </div>
                     </>
                 )}

@@ -24,9 +24,9 @@ const twemojiUrl = (codepoint: string) => `${TWEMOJI_BASE}/${codepoint.includes(
 
 // 「我的」页三个数字：用户可在编辑资料里改，没填时显示这里的默认数
 const SPARK_PROFILE_STATS = [
-    ['followingCount', '关注', '142'],
-    ['followerCount', '粉丝', '12.5k'],
-    ['likeCount', '获赞与收藏', '8902'],
+    ['followingCount', '追蹤', '142'],
+    ['followerCount', '粉絲', '12.5k'],
+    ['likeCount', '獲得的讚與收藏', '8902'],
 ] as const;
 
 const STICKER_OPTIONS = [
@@ -387,7 +387,7 @@ const SocialApp: React.FC = () => {
                 setUserBgImage(ref);
                 // Save to DB Assets
                 await DB.saveAsset('spark_user_bg', ref);
-                addToast('背景图已更新', 'success');
+                addToast('背景圖片已更新', 'success');
             } catch (err) {
                 addToast('圖片處理失敗', 'error');
             }
@@ -463,9 +463,9 @@ const SocialApp: React.FC = () => {
             const newPosts = await refreshSparkFeed({
                 apiConfig, characters, userProfile, identity: { socialProfile, characterHandles }, source: 'app', signal: controller.signal,
             });
-            if (newPosts) addToast('首頁已重新整理: 衝浪模式開啟', 'success');
+            if (newPosts) addToast('首頁已重新整理，已開啟瀏覽模式', 'success');
         } catch (e: any) {
-            addToast('刷新失败: ' + e.message, 'error');
+            addToast('重新整理失敗：' + e.message, 'error');
         } finally {
             if (refreshRequestRef.current === controller) refreshRequestRef.current = null;
         }
@@ -654,7 +654,7 @@ ${buildSparkCommentHistory(post)}
                         ...current,
                         comments: mergeSocialComments(current.comments || [], newReplies),
                     }));
-                    addToast(`收到 ${newReplies.length} 条新回复`, 'info');
+                    addToast(`收到 ${newReplies.length} 則新回覆`, 'info');
                 }
             }
         } catch (e: any) {
@@ -785,7 +785,7 @@ ${buildSparkCommentHistory(post)}
         setSelectedPost(null);
         DB.clearSocialPosts();
         setShowSettings(false);
-        addToast('推荐流已清空', 'success');
+        addToast('已清空所有貼文', 'success');
         trackEvent('清空 Spark 推荐流');
     };
 
@@ -932,13 +932,13 @@ ${buildSparkCommentHistory(post)}
             {/* --- Modals (Settings, Share) --- */}
             {/* 整个弹窗只用 Modal 自己的一层滚动；「完成」放进 footer，替掉 Modal 默认的「关闭」，只留一个出口 */}
             <Modal isOpen={showSettings} title="管理" onClose={() => setShowSettings(false)} footer={<>
-                <button onClick={() => void handleClearFeed()} className="flex-1 py-3 bg-white border border-slate-200 text-slate-500 font-bold rounded-xl text-xs active:bg-slate-50">清空推薦流</button>
+                <button onClick={() => void handleClearFeed()} className="flex-1 py-3 bg-white border border-slate-200 text-slate-500 font-bold rounded-xl text-xs active:bg-slate-50">清空所有貼文</button>
                 <button onClick={() => setShowSettings(false)} className="flex-1 py-3 bg-[#ff2442] text-white font-bold rounded-xl text-xs shadow-lg shadow-red-200 active:scale-95 transition-transform">完成</button>
             </>}>
                 <div className="space-y-6">
                     <div className="space-y-6 px-1">
                         <p className="text-xs text-slate-400 bg-slate-50 p-2 rounded-lg">
-                            為角色新增“馬甲”。AI 發帖時會根據內容選擇合適的身份。
+                            可替角色新增分身帳號，角色會依貼文內容選擇帳號。
                         </p>
                         {/* 分组筛选（没建分组时不渲染） */}
                         <CharacterGroupFilterBar characters={characters} groups={characterGroups} value={identityGroupId} onChange={setIdentityGroupId} className="!mt-3 -mx-1 px-1" />
@@ -947,7 +947,7 @@ ${buildSparkCommentHistory(post)}
                                 <div className="flex items-center gap-2">
                                     <TokenImg value={c.avatar} className="w-6 h-6 rounded-full object-cover" />
                                     <span className="text-sm font-bold text-slate-700">{c.name}</span>
-                                    <button onClick={() => addSubAccount(c.id)} className="ml-auto text-[10px] bg-[#ff2442] text-white px-2 py-1 rounded-full shadow-sm active:scale-95 transition-transform">+ 新增馬甲</button>
+                                    <button onClick={() => addSubAccount(c.id)} className="ml-auto text-[10px] bg-[#ff2442] text-white px-2 py-1 rounded-full shadow-sm active:scale-95 transition-transform">＋ 新增分身帳號</button>
                                 </div>
                                 
                                 <div className="space-y-2 pl-4 border-l-2 border-slate-100">
@@ -975,7 +975,7 @@ ${buildSparkCommentHistory(post)}
                                                 <input 
                                                     value={acct.note} 
                                                     onChange={(e) => updateSubAccount(c.id, acct.id, 'note', e.target.value)} 
-                                                    placeholder="例如: 吐槽號 / 認真模式"
+                                                    placeholder="例如：吐槽用／認真發文用"
                                                     className="w-full text-xs text-slate-500 bg-slate-50 rounded px-2 py-1 focus:bg-white transition-colors outline-none" 
                                                 />
                                             </div>
@@ -1035,7 +1035,7 @@ ${buildSparkCommentHistory(post)}
                         <input 
                             value={newPostTitle} 
                             onChange={e => setNewPostTitle(e.target.value)} 
-                            placeholder="填寫標題會有更多贊哦~"
+                            placeholder="輸入標題"
                             className="text-xl font-black placeholder:text-slate-300 outline-none mb-4 w-full" 
                         />
                         <textarea 
@@ -1074,7 +1074,7 @@ ${buildSparkCommentHistory(post)}
                     <div className="h-11 flex items-center justify-between px-4">
                         <BackButton onClick={closeApp} className="text-slate-800" />
                         <div className="flex gap-6 text-base font-bold text-slate-300">
-                            <button className={`${activeTab === 'home' ? 'text-slate-800 scale-110 border-b-2 border-[#ff2442] pb-1' : 'hover:text-slate-500'} transition-all`} onClick={() => { setActiveTab('home'); trackEvent('切换 Spark 主标签', { tab: 'home' }); }}>发现</button>
+                            <button className={`${activeTab === 'home' ? 'text-slate-800 scale-110 border-b-2 border-[#ff2442] pb-1' : 'hover:text-slate-500'} transition-all`} onClick={() => { setActiveTab('home'); trackEvent('切换 Spark 主标签', { tab: 'home' }); }}>探索</button>
                             <button className={`${activeTab === 'me' ? 'text-slate-800 scale-110 border-b-2 border-[#ff2442] pb-1' : 'hover:text-slate-500'} transition-all`} onClick={() => { setActiveTab('me'); trackEvent('切换 Spark 主标签', { tab: 'me' }); }}>我的</button>
                         </div>
                         <button onClick={() => { setShowSettings(true); trackEvent('打开身份管理面板'); }} className="text-slate-800 font-bold text-sm">管理</button>
@@ -1170,7 +1170,7 @@ ${buildSparkCommentHistory(post)}
                                         onChange={e => setSocialProfile({...socialProfile, bio: e.target.value})}
                                         className="w-full mt-3 text-sm text-slate-600 bg-slate-50 p-2 rounded-lg outline-none resize-none border border-slate-200 focus:border-primary/50"
                                         rows={3}
-                                        placeholder="填写你的个人简介..."
+                                        placeholder="填寫個人簡介…"
                                     />
                                 ) : (
                                     socialProfile.bio?.trim()

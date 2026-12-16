@@ -619,7 +619,7 @@ const LifeRecordPanel: React.FC<LifeRecordPanelProps> = ({
         setPlanDosage('');
         await readPlans();
         dirty();
-        addToast('已放入药盒，将按频率出现在待服清单', 'success');
+        addToast('已放入藥盒，會依服用頻率顯示在待服藥品中', 'success');
     };
 
     // ─── 记账 ───
@@ -1473,7 +1473,7 @@ const LifeRecordPanel: React.FC<LifeRecordPanelProps> = ({
                             />
 
                             <OrnateFanCard className="space-y-3">
-                                <OrnateSectionTitle title={`${recordDateLabel}运动打卡与手环`} />
+                                <OrnateSectionTitle title={`${recordDateLabel}運動打卡與手環`} />
                                 <div className="flex items-end gap-2">
                                     <input
                                         value={exActivity}
@@ -1735,7 +1735,7 @@ const LifeRecordPanel: React.FC<LifeRecordPanelProps> = ({
                     {tab === 'med' && visibleModules.includes('med') && (
                         <div className="space-y-3.5">
                             <OrnateTicketPlaque withTape className="space-y-2.5">
-                                <OrnateSectionTitle title={`${recordDateLabel}待服清单`} />
+                                <OrnateSectionTitle title={`${recordDateLabel}待服藥品`} />
                                 {duePlans.length === 0 ? (
                                     <p className="text-xs text-center py-3" style={{ color: 'var(--lf-muted)' }}>
                                         {plans.filter(p => p.enabled).length === 0
@@ -1892,7 +1892,7 @@ const LifeRecordPanel: React.FC<LifeRecordPanelProps> = ({
                         <div className="space-y-3.5">
                             <OrnateTicketPlaque withTape className="space-y-2.5">
                                 <OrnateSectionTitle
-                                    title={`${recordDateLabel}收支账页`}
+                                    title={`${recordDateLabel}收支帳頁`}
                                     rightSlot={
                                         <button
                                             type="button"
@@ -1937,7 +1937,7 @@ const LifeRecordPanel: React.FC<LifeRecordPanelProps> = ({
                                         value={txAmount}
                                         onChange={e => setTxAmount(e.target.value)}
                                         inputMode="decimal"
-                                        placeholder="金额"
+                                        placeholder="金額"
                                         className="lf-ruled-input w-20 tabular-nums font-bold"
                                     />
                                     <input
@@ -1957,7 +1957,7 @@ const LifeRecordPanel: React.FC<LifeRecordPanelProps> = ({
                             </OrnateTicketPlaque>
 
                             <OrnateFanCard>
-                                <OrnateSectionTitle title={`${recordDateLabel}账目明细`} />
+                                <OrnateSectionTitle title={`${recordDateLabel}帳目明細`} />
                                 {dayTxs.length === 0 ? (
                                     <p className="text-xs text-center py-3" style={{ color: 'var(--lf-muted)' }}>當日暫無收支記錄</p>
                                 ) : (

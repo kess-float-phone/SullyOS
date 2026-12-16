@@ -11,7 +11,7 @@ import { tzShortLabel } from '../../utils/timezone';
 
 export type ContractEntry = { type: 'task'; record?: Task; initialPact?: keyof typeof pactLabels } | { type: 'anniversary'; record?: Anniversary };
 export type SavedEntry = { type: 'task'; record: Task } | { type: 'anniversary'; record: Anniversary };
-export const anniversaryKinds = { once: '只记这一次', annual: '每年这一天', elapsed: '从这天开始数' } as const;
+export const anniversaryKinds = { once: '只記這一次', annual: '每年這一天', elapsed: '從這一天開始計算' } as const;
 type AnniversaryKind = keyof typeof anniversaryKinds;
 
 interface Props {
@@ -29,7 +29,7 @@ export default function ContractEditor({ entry, characters, groups, activeCharac
     const task = entry.type === 'task' ? entry.record : undefined;
     const anniversary = entry.type === 'anniversary' ? entry.record : undefined;
     const isTask = entry.type === 'task';
-    const noun = isTask ? '约定' : '纪念日';
+    const noun = isTask ? '約定' : '紀念日';
     const [title, setTitle] = useState(entry.record?.title ?? '');
     const [kind, setKind] = useState<AnniversaryKind>(anniversary?.kind ?? 'once');
     const [date, setDate] = useState((task?.deadline ?? anniversary?.date ?? '').slice(0, 10));
@@ -71,19 +71,19 @@ export default function ContractEditor({ entry, characters, groups, activeCharac
 
     const save = async () => {
         if (busy || picker.reading) return;
-        if (!title.trim()) { setError('请填写名称'); return; }
-        if (!selected && (isTask || !anniversary || role)) { setError('请选择关联角色'); return; }
+        if (!title.trim()) { setError('請填寫名稱'); return; }
+        if (!selected && (isTask || !anniversary || role)) { setError('請選擇關聯角色'); return; }
         if (isTask && pact === 'habit' && (!Number.isSafeInteger(Number(count)) || Number(count) < Math.max(1, task?.checkInDates?.length || 0))) {
-            setError('目标次数须为正整数，且至少覆盖已有打卡'); return;
+            setError('目標次數須為正整數，且不能少於已打卡的次數'); return;
         }
         if (isTask && pact === 'capsule' && (!note.trim() || (!sealed && date <= today))) {
-            setError('请填写未来的解锁日期和胶囊正文'); return;
+            setError('請選擇未來的解鎖日期，並填寫時光膠囊的內容'); return;
         }
-        if ((!isTask || withAppointment || date) && !parseLocalDateKey(storedDate)) { setError('请选择有效日期'); return; }
+        if ((!isTask || withAppointment || date) && !parseLocalDateKey(storedDate)) { setError('請選擇有效日期'); return; }
         if (withAppointment && (!partnerProfile || !time || !appointment?.activity)) {
-            setError('请补全约定角色、时间和活动'); return;
+            setError('請填寫約定的角色、時間及活動'); return;
         }
-        if (withAppointment && !preview) { setError('这个当地时间无效，请调整约定时间'); return; }
+        if (withAppointment && !preview) { setError('這個當地時間無效，請調整約定時間'); return; }
         setError('');
         setBusy(true);
         try {
@@ -111,13 +111,13 @@ export default function ContractEditor({ entry, characters, groups, activeCharac
         } finally { setBusy(false); }
     };
 
-    return <Modal isOpen title={(entry.record ? '编辑' : '新建') + noun} onClose={() => { if (!busy) onClose(); }}
+    return <Modal isOpen title={(entry.record ? '編輯' : '新增') + noun} onClose={() => { if (!busy) onClose(); }}
         className="tc-modal" footer={<>
             <button disabled={busy} onClick={onClose} className="tc-cancel">取消</button>
-            <button disabled={busy || picker.reading} onClick={save} className="tc-save">{busy ? '儲存中…' : '保存' + noun}</button>
+            <button disabled={busy || picker.reading} onClick={save} className="tc-save">{busy ? '儲存中…' : '儲存' + noun}</button>
         </>}>
         <div className="tc-fields">
-            <label>名稱<input autoFocus aria-label={noun + '名称'} value={title} onChange={e => setTitle(e.target.value)}
+            <label>名稱<input autoFocus aria-label={noun + '名稱'} value={title} onChange={e => setTitle(e.target.value)}
                 placeholder={isTask ? '例如，讀完這本書' : '例如，第一次見面'} /></label>
             {isTask && <fieldset className="tc-kind"><legend>約定類型</legend>
                 {(Object.keys(pactLabels) as (keyof typeof pactLabels)[]).map(k => <button key={k} disabled={k !== pact && (!!sealed || !!task?.isCompleted || !!task?.checkInDates?.length)}

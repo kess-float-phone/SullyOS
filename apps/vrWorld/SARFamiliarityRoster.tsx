@@ -73,19 +73,19 @@ export function SARFamiliarityRoster({ onOpenScene }: { onOpenScene: (npc: Famil
     const row = (scene: FamiliarityScene, index: number) => <MemoryRow key={scene.id} scene={scene} index={index} progress={progress} onOpen={() => { if (!error && (progress.completed[scene.id] || canPreviewFamiliarityEvent(scene))) onOpenScene(npc, scene.id); }}/>;
     return <section className="sar-familiarity-roster" ref={root}>
         <main className="sar-roster-scroll" ref={scroll}>
-            <nav className="sar-roster-person-tabs" aria-label="选择名册角色">{(['caian', 'aiven'] as const).map(who => <button type="button" key={who} aria-pressed={npc === who} onClick={() => setNpc(who)}><small>{PROFILES[who].number}</small>{PROFILES[who].name}<span>{PROFILES[who].roman}</span></button>)}</nav>
+            <nav className="sar-roster-person-tabs" aria-label="選擇名冊角色">{(['caian', 'aiven'] as const).map(who => <button type="button" key={who} aria-pressed={npc === who} onClick={() => setNpc(who)}><small>{PROFILES[who].number}</small>{PROFILES[who].name}<span>{PROFILES[who].roman}</span></button>)}</nav>
             <div className={`sar-roster-hero is-${npc}`}>
                 <div className="sar-roster-identity"><small>彼方常駐成員</small><h3>{profile.name}</h3><span className="sar-roster-roman">{profile.roman}</span><p>18 歲 · 大學一年級</p><p>{profile.role}<br/>{profile.occupation}</p></div>
                 <div className="sar-roster-portrait"><SARPortrait who={npc} expression="normal"/></div>
                 <div className="sar-roster-familiarity"><span>熟悉度</span><div className="sar-roster-stars" role="img" aria-label={`熟悉度 ${progress.stars} / 5 星`}>{[1, 2, 3, 4, 5].map(star => <Star key={star} size={19} weight={progress.stars >= star ? 'fill' : 'regular'} className={progress.stars >= star ? 'is-lit' : ''}/>)}</div><small>{completedCount} 段回憶</small></div>
             </div>
-            <nav className="sar-roster-detail-tabs" aria-label="名冊內容"><button type="button" aria-pressed={tab === 'profile'} onClick={() => setTab('profile')}>人物檔案</button><button type="button" aria-pressed={tab === 'memories'} onClick={() => setTab('memories')}>回忆 <span>{completedCount}</span></button></nav>
+            <nav className="sar-roster-detail-tabs" aria-label="名冊內容"><button type="button" aria-pressed={tab === 'profile'} onClick={() => setTab('profile')}>人物檔案</button><button type="button" aria-pressed={tab === 'memories'} onClick={() => setTab('memories')}>回憶 <span>{completedCount}</span></button></nav>
             {error ? <p role="alert" className="sar-roster-error">{error}</p> : tab === 'profile' ? <article className="sar-roster-biography" key={npc}>
                 {profile.description.map(text => <p key={text}>{text}</p>)}
                 <blockquote>{profile.quote.map(text => <p key={text}>{text}</p>)}</blockquote>
             </article> : <div className="sar-roster-memories" key={npc}>
                 {reviewEnabled?<div className="sar-roster-review-note"><p>臨時校對 · 兩人全部話題、事件和彩蛋已開放。進入回顧後點「表情校對」逐句調整。</p><SARExpressionExport edits={edits}/>{reviewError&&<p role="alert">{reviewError}</p>}</div>:<p className="sar-roster-hint">相遇過的話題會留在這裡，隨時可以再看一遍。</p>}
-                <section><h4>星級事件 <span>{events.filter(scene => progress.completed[scene.id]).length} / 3</span></h4>{events.map(row)}<div className="sar-roster-coming"><LockKey size={13}/><span>四星、五星故事尚未开放</span></div></section>
+                <section><h4>星級事件 <span>{events.filter(scene => progress.completed[scene.id]).length} / 3</span></h4>{events.map(row)}<div className="sar-roster-coming"><LockKey size={13}/><span>四星、五星故事尚未開放</span></div></section>
                 <section><h4>日常話題</h4>{ranks.map(rank => { const topics = scenes.filter(scene => scene.kind === 'topic' && scene.rank === rank); return <details className="sar-roster-topic-group" key={rank} open={rank === Math.min(3, progress.stars + 1)}><summary tabIndex={0}><span>{rankNames[rank - 1]}星篇章</span><small>{topics.filter(scene => progress.completed[scene.id]).length} / {topics.length}</small><CaretDown size={14}/></summary>{topics.map(row)}</details>; })}</section>
                 <section><h4>彩蛋與偶遇 <span>{eggs.filter(scene => progress.completed[scene.id]).length} / {eggs.length}</span></h4>{eggs.length ? eggs.map(row) : <p className="sar-roster-hint">暫時沒有收錄條目。</p>}</section>
             </div>}

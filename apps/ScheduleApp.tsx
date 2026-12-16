@@ -307,6 +307,7 @@ export default function ScheduleApp() {
     }
     function rowActions(entry: SavedEntry, alarmDate?: string) {
         const noun = entry.type === 'task' ? '约定' : '纪念日';
+        const displayNoun = entry.type === 'task' ? '約定' : '紀念日';
         return <>
             {entry.type === 'anniversary' && <button onClick={async () => {
                 const pins = {...theme.timeContractPinnedCovers};
@@ -317,9 +318,9 @@ export default function ScheduleApp() {
                 }
                 catch { trackDiaryEvent('选择分册封面',{mode:pins[scope] ? 'pinned' : 'auto',outcome:'failed'}); addToast('封面選擇未儲存，請再試一次','error'); }
             }}>{theme.timeContractPinnedCovers?.[scope] === entry.record.id ? '取消置頂' : '設為封面'}</button>}
-            <button aria-label={'编辑' + noun + ' ' + entry.record.title} autoFocus onClick={() => { setMenu(null); setEditor(entry); }}><PencilSimple size={17} />編輯</button>
+            <button aria-label={'編輯' + displayNoun + ' ' + entry.record.title} autoFocus onClick={() => { setMenu(null); setEditor(entry); }}><PencilSimple size={17} />編輯</button>
             {android && !(entry.type === 'task' && entry.record.isCompleted) && <button aria-label={'为' + noun + ' ' + entry.record.title + ' 设置系统闹钟'} onClick={() => { setMenu(null); setAlarm({ title: entry.record.title, date: alarmDate, kind: entry.type }); }}><Bell size={17} />鬧鐘</button>}
-            <button className="tc-trash" title={'删除' + noun} aria-label={'删除' + (entry.type === 'task' && entry.record.isCompleted ? '已完成' : '') + noun + ' ' + entry.record.title} onClick={() => { setMenu(null); void remove(entry); }}><Trash size={17} />刪除</button>
+            <button className="tc-trash" title={'刪除' + displayNoun} aria-label={'刪除' + (entry.type === 'task' && entry.record.isCompleted ? '已完成' : '') + displayNoun + ' ' + entry.record.title} onClick={() => { setMenu(null); void remove(entry); }}><Trash size={17} />刪除</button>
         </>;
     }
     function roleBubble(entry: SavedEntry) {
@@ -404,13 +405,13 @@ export default function ScheduleApp() {
                             const next = applyHabitCheckIn(task,today);
                             const saved = await save({type:'task',record:next},true);
                             trackDiaryEvent('契约打卡结果',{outcome:saved ? next.isCompleted ? 'completed' : 'progress' : 'write_failed'});
-                            if (saved && next.isCompleted) addToast('契约达成，已收进履约册','success');
+                            if (saved && next.isCompleted) addToast('已完成契約，並收進履約冊','success');
                         }}>{canCheckInToday(task,today) ? '今日打卡' : '今日已打卡'}</button>}
                     </div>}
                     {kind === 'capsule' && <div className={'tc-capsule-sealed' + (opened ? ' is-open' : '')}>
                         {opened ? <p>{task.capsuleNote}</p>
                             : unlocked ? <div className="tc-capsule-ready"><span>✦ 時光膠囊已到期，可以拆封</span><button className="tc-checkin-btn" onClick={async()=>{if (await finish()) trackDiaryEvent('手动拆开时光胶囊');}}>拆開膠囊</button></div>
-                            : <span>✦ 距拆封還有 {getCalendarDayDifference(today,task.deadline?.slice(0,10) || '') ?? '—'} 天 · {task.deadline?.slice(0,10).replaceAll('-','.')} 解锁</span>}
+                            : <span>✦ 距拆封還有 {getCalendarDayDifference(today,task.deadline?.slice(0,10) || '') ?? '—'} 天 · {task.deadline?.slice(0,10).replaceAll('-','.')} 解鎖</span>}
                     </div>}
                     {kind === 'appointment' && task.appointment && !task.isCompleted && <div className="tc-actions">
                         {pastAppointment && <small>已過約定時刻</small>}<button disabled={!pastAppointment} onClick={finish}>已赴約</button>
@@ -444,7 +445,7 @@ export default function ScheduleApp() {
                     <button className="tc-icon-btn" onClick={() => openApp(AppID.Appearance)} aria-label="外觀設定"><SlidersHorizontal size={18} /></button>
                 </header>
                 {!choosing && (selectedRole || scope === 'unbound') && <nav className="tc-tabs" aria-label="時光契約欄目">
-                    <button aria-current={!extraPage && tab === 'server_events' ? 'page' : undefined} onClick={() => changeTab('server_events')}>纪念日</button>
+                    <button aria-current={!extraPage && tab === 'server_events' ? 'page' : undefined} onClick={() => changeTab('server_events')}>紀念日</button>
                     <button aria-label="待辦事項" aria-current={!extraPage && tab === 'quest' ? 'page' : undefined} onClick={() => changeTab('quest')}>約定</button>
                     <button aria-current={extraPage === 'calendar' ? 'page' : undefined} onClick={() => showExtra('calendar')}>月曆</button>
                     <button aria-current={extraPage === 'widgets' ? 'page' : undefined} onClick={() => showExtra('widgets')}>桌面小卡</button>
@@ -465,7 +466,7 @@ export default function ScheduleApp() {
                                 <button type="button" onClick={() => showExtra('widgets')}>桌面小卡</button>
                             </div>
                         </div>
-                        <input className="tc-chooser-search" placeholder="搜索角色" aria-label="搜索角色" value={roleQuery} onChange={e => setRoleQuery(e.target.value)} />
+                        <input className="tc-chooser-search" placeholder="搜尋角色" aria-label="搜尋角色" value={roleQuery} onChange={e => setRoleQuery(e.target.value)} />
                         <CharacterGroupFilterBar className="tc-role-groups" characters={characters} groups={characterGroups} value={group} onChange={setGroup} dark={isDark} />
                         {(filteredRoles.length > 0 || hasUnbound) ? <div className="tc-chooser-card">
                             {filteredRoles.map(c => {

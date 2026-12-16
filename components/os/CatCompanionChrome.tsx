@@ -28,15 +28,15 @@ const CatCompanionChrome: React.FC<CatCompanionChromeProps> = ({
   onHome,
 }) => {
   const quickActions = [
-    { id: AppID.Date, label: '见面', Icon: Icons.Date },
-    { id: 'wardrobe', label: '衣橱', Icon: TShirt, action: openWardrobe },
-    { id: AppID.Call, label: '通话', Icon: Icons.Call },
+    { id: AppID.Date, label: '見面', Icon: Icons.Date },
+    { id: 'wardrobe', label: '衣櫥', Icon: TShirt, action: openWardrobe },
+    { id: AppID.Call, label: '通話', Icon: Icons.Call },
   ];
   const dockActions = [
-    { key: 'home', label: '归巢', Icon: Icons.Room, action: onHome },
-    { key: AppID.Chat, label: '对话', Icon: Icons.Chat, action: () => openApp(AppID.Chat) },
-    { key: AppID.SpecialMoments, label: '时光', Icon: Icons.SpecialMoments, action: () => openApp(AppID.SpecialMoments) },
-    { key: AppID.Settings, label: '设置', Icon: Icons.Settings, action: () => openApp(AppID.Settings) },
+    { key: 'home', label: '歸巢', Icon: Icons.Room, action: onHome },
+    { key: AppID.Chat, label: '對話', Icon: Icons.Chat, action: () => openApp(AppID.Chat) },
+    { key: AppID.SpecialMoments, label: '時光', Icon: Icons.SpecialMoments, action: () => openApp(AppID.SpecialMoments) },
+    { key: AppID.Settings, label: '設定', Icon: Icons.Settings, action: () => openApp(AppID.Settings) },
   ];
 
   return (

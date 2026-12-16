@@ -27,20 +27,20 @@ const OtomeCompanionChrome: React.FC<OtomeCompanionChromeProps> = ({
   openAllApps,
   onHome,
 }) => {
-  const dateLabel = new Intl.DateTimeFormat('zh-CN', { month: '2-digit', day: '2-digit' })
+  const dateLabel = new Intl.DateTimeFormat('zh-TW', { month: '2-digit', day: '2-digit' })
     .format(new Date())
     .replace('/', '.');
   const rightBookmarks = [
-    { key: AppID.CheckPhone, label: '心声', eyebrow: 'NOTE', Icon: Icons.CheckPhone, action: () => openApp(AppID.CheckPhone) },
-    { key: 'wardrobe', label: '衣橱', eyebrow: 'LOOK', Icon: TShirt, action: openWardrobe, testId: 'companion-otome-wardrobe-button' },
-    { key: AppID.Date, label: '见面', eyebrow: 'MEET', Icon: Icons.Date, action: () => openApp(AppID.Date), testId: 'companion-otome-date-button' },
-    { key: AppID.Call, label: '通话', eyebrow: 'CALL', Icon: Icons.Call, action: () => openApp(AppID.Call) },
+    { key: AppID.CheckPhone, label: '心聲', eyebrow: 'NOTE', Icon: Icons.CheckPhone, action: () => openApp(AppID.CheckPhone) },
+    { key: 'wardrobe', label: '衣櫥', eyebrow: 'LOOK', Icon: TShirt, action: openWardrobe, testId: 'companion-otome-wardrobe-button' },
+    { key: AppID.Date, label: '見面', eyebrow: 'MEET', Icon: Icons.Date, action: () => openApp(AppID.Date), testId: 'companion-otome-date-button' },
+    { key: AppID.Call, label: '通話', eyebrow: 'CALL', Icon: Icons.Call, action: () => openApp(AppID.Call) },
   ];
   const bottomActions = [
-    { key: 'home', label: '主页', Icon: Icons.Room, action: onHome, active: true },
-    { key: AppID.Chat, label: '对话', Icon: Icons.Chat, action: () => openApp(AppID.Chat) },
+    { key: 'home', label: '首頁', Icon: Icons.Room, action: onHome, active: true },
+    { key: AppID.Chat, label: '對話', Icon: Icons.Chat, action: () => openApp(AppID.Chat) },
     { key: AppID.Date, label: '篇章', Icon: Icons.Date, action: () => openApp(AppID.Date) },
-    { key: AppID.SpecialMoments, label: '时光', Icon: Icons.SpecialMoments, action: () => openApp(AppID.SpecialMoments) },
+    { key: AppID.SpecialMoments, label: '時光', Icon: Icons.SpecialMoments, action: () => openApp(AppID.SpecialMoments) },
   ];
 
   return (
@@ -104,7 +104,7 @@ const OtomeCompanionChrome: React.FC<OtomeCompanionChromeProps> = ({
         </div>
         <button type="button" className="otome-menu-pearl" onClick={openAllApps} aria-label="開啟全部功能">
           <Icons.Settings />
-          <span>菜单</span>
+          <span>選單</span>
         </button>
       </nav>
     </div>

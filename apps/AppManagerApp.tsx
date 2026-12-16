@@ -137,36 +137,36 @@ const DetailPage: React.FC<{ app: CustomAppSummary; onViewSource: () => void; on
       await setCustomAppIcon(app.id, await processImage(file, { maxWidth: 256 }));
       trackCustomAppIconChanged(false);
     } catch (error) {
-      addToast(error instanceof Error && error.message ? error.message : '图标没换成，请稍后再试', 'error');
+      addToast(error instanceof Error && error.message ? error.message : '圖示未更換，請稍後再試', 'error');
     }
   };
   const resetIcon = async () => {
-    if (await run(() => resetCustomAppIcon(app.id), '没改成功，请稍后再试')) trackCustomAppIconChanged(true);
+    if (await run(() => resetCustomAppIcon(app.id), '未儲存這次變更，請稍後再試')) trackCustomAppIconChanged(true);
   };
 
   const clearData = async () => {
     const confirmed = await requestConfirm({
-      title: `清空「${app.name}」的数据？`,
-      message: '它存的东西会全部删掉，找不回来。App 本身留着。',
+      title: `清空「${app.name}」的資料？`,
+      message: '會刪除這個 App 儲存的所有資料，且無法復原。App 本身會保留。',
       confirmText: '清空',
     });
     if (!confirmed) return;
-    if (await run(() => clearCustomAppData(app.id), '清空失败，请稍后再试')) {
+    if (await run(() => clearCustomAppData(app.id), '清空失敗，請稍後再試')) {
       setUsageVersion((n) => n + 1);
-      addToast('数据已清空', 'success');
+      addToast('已清空資料', 'success');
     }
   };
 
   const uninstall = async () => {
     const confirmed = await requestConfirm({
-      title: `卸载「${app.name}」？`,
-      message: '会连它的全部数据一起删除，找不回来。',
-      confirmText: '卸载',
+      title: `解除安裝「${app.name}」？`,
+      message: '這個 App 與它儲存的資料會一起刪除，且無法復原。',
+      confirmText: '解除安裝',
     });
     if (!confirmed) return;
-    if (await run(() => uninstallCustomApp(app.id), '卸载失败，请稍后再试')) {
+    if (await run(() => uninstallCustomApp(app.id), '解除安裝失敗，請稍後再試')) {
       trackCustomAppUninstalled();
-      addToast(`已卸载「${app.name}」`, 'success');
+      addToast(`已解除安裝「${app.name}」`, 'success');
       onUninstalled();
     }
   };
@@ -181,7 +181,7 @@ const DetailPage: React.FC<{ app: CustomAppSummary; onViewSource: () => void; on
         unreviewed={app.source === 'file'}
         onIconClick={() => iconInputRef.current?.click()}
         note={app.iconCustomized && (
-          <button onClick={() => void resetIcon()} className="mt-1 text-xs font-bold text-slate-400 active:opacity-60">恢復原圖示</button>
+          <button onClick={() => void resetIcon()} className="mt-1 text-xs font-bold text-slate-400 active:opacity-60">還原原圖示</button>
         )}
       >
         <button
@@ -189,7 +189,7 @@ const DetailPage: React.FC<{ app: CustomAppSummary; onViewSource: () => void; on
           disabled={app.disabled}
           className="shrink-0 rounded-full bg-primary px-4 py-1.5 text-xs font-bold text-white active:scale-95 transition-transform disabled:opacity-30"
         >
-          打开
+          開啟
         </button>
       </AppHeading>
       <Description text={app.description} />
@@ -199,7 +199,7 @@ const DetailPage: React.FC<{ app: CustomAppSummary; onViewSource: () => void; on
       <section className={card}>
         <h2 className={sectionTitle}>儲存</h2>
         <div className="space-y-1 text-sm text-slate-700">
-          <p className="flex justify-between"><span>数据</span><span>{usage === null ? '…' : formatBytes(usage) || '0 B'} / {formatBytes(app.storageQuotaBytes)}</span></p>
+          <p className="flex justify-between"><span>資料</span><span>{usage === null ? '…' : formatBytes(usage) || '0 B'} / {formatBytes(app.storageQuotaBytes)}</span></p>
           <p className="flex justify-between text-slate-500"><span>App 本身</span><span>{formatBytes(app.codeBytes + app.icon.length)}</span></p>
         </div>
         {usage !== null && usage > app.storageQuotaBytes && (
@@ -212,7 +212,7 @@ const DetailPage: React.FC<{ app: CustomAppSummary; onViewSource: () => void; on
               label="儲存配額"
               value={String(quotaMb)}
               options={quotaOptions}
-              onChange={(value) => void run(() => setCustomAppQuota(app.id, Number(value) * MB), '没改成功，请稍后再试')}
+              onChange={(value) => void run(() => setCustomAppQuota(app.id, Number(value) * MB), '未儲存這次變更，請稍後再試')}
             />
           </div>
         </div>
@@ -226,12 +226,12 @@ const DetailPage: React.FC<{ app: CustomAppSummary; onViewSource: () => void; on
         <Switch
           aria-label="停用"
           checked={app.disabled}
-          onChange={(next) => void run(() => setCustomAppDisabled(app.id, next), '没改成功，请稍后再试')}
+          onChange={(next) => void run(() => setCustomAppDisabled(app.id, next), '未儲存這次變更，請稍後再試')}
         />
       </section>
 
       <section className={card}>
-        <h2 className={sectionTitle}>申請的許可權</h2>
+        <h2 className={sectionTitle}>要求的權限</h2>
         <CustomAppPermissions permissions={app.permissions} requiredPermissions={app.requiredPermissions} modelPurposes={app.modelPurposes} />
       </section>
 
@@ -279,7 +279,7 @@ const AppManagerApp: React.FC = () => {
       trackCustomAppImport('review', 'file');
     } catch (error) {
       trackCustomAppImport('invalid', 'file');
-      addToast(error instanceof Error ? error.message : 'App 包读取失败', 'error');
+      addToast(error instanceof Error ? error.message : '無法讀取 App 安裝包', 'error');
     } finally {
       setImporting(false);
     }
@@ -296,7 +296,7 @@ const AppManagerApp: React.FC = () => {
       trackCustomAppGuideDownload(result === 'cancelled' ? 'cancelled' : 'saved');
     } catch {
       trackCustomAppGuideDownload('failed');
-      addToast('开发文档保存失败', 'error');
+      addToast('無法儲存開發文件', 'error');
     }
   };
 
@@ -305,11 +305,11 @@ const AppManagerApp: React.FC = () => {
     try {
       await installCustomApp(pkg, 'file');
       trackCustomAppImport(updating ? 'updated' : 'installed', origin);
-      addToast(updating ? `已更新「${pkg.manifest.name}」` : `已安装「${pkg.manifest.name}」`, 'success');
+      addToast(updating ? `已更新「${pkg.manifest.name}」` : `已安裝「${pkg.manifest.name}」`, 'success');
       toList();
     } catch {
       trackCustomAppImport('failed', origin);
-      addToast('安装失败，请稍后再试', 'error');
+      addToast('安裝失敗，請稍後再試', 'error');
     } finally {
       setInstalling(false);
     }
@@ -320,12 +320,12 @@ const AppManagerApp: React.FC = () => {
       const app = await DB.getCustomApp(id);
       if (app) setSource(app);
     } catch {
-      addToast('源码读取失败，请稍后再试', 'error');
+      addToast('讀取原始碼失敗，請稍後再試', 'error');
     }
   };
 
   const detailApp = page.kind === 'detail' ? apps.find((app) => app.id === page.id) : undefined;
-  const title = page.kind === 'install' ? '安装 App' : page.kind === 'detail' ? (detailApp?.name ?? '应用详情') : '应用管理';
+  const title = page.kind === 'install' ? '安裝 App' : page.kind === 'detail' ? (detailApp?.name ?? 'App 詳細資訊') : '應用程式管理';
 
   const renderList = () => (
     <>
