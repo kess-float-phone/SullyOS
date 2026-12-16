@@ -39,16 +39,16 @@ it('shows oldest date beyond 500 records, filters by day, and mounts text only a
  appShortcutLaunch.request({appId:AppID.Date,entryId:'history',characterId:'date-ui'});
  await act(async()=>root.render(React.createElement(DateApp)));
  expect(read).toHaveBeenCalledWith('date-ui','date',Number.MAX_SAFE_INTEGER);
- expect(host.textContent).toContain('530 组');
+ expect(host.textContent).toContain('530 組');
  expect(host.textContent).not.toContain('记录正文');
- await click('新 → 旧');
+ await click('新 → 舊');
  const first=host.querySelector('button[aria-expanded]')!;
  expect(first.textContent).toContain('2025-01-01');
  await change(host.querySelector('input[type="date"]')!, '2025-01-01');
  expect(host.querySelectorAll('button[aria-expanded]')).toHaveLength(1);
  await act(async()=> (host.querySelector('button[aria-expanded]') as HTMLButtonElement).click());
  expect(host.textContent).toContain('记录正文 1');
- await click('导出当天');
+ await click('匯出當天');
  expect(vi.mocked(shareOrDownloadFile).mock.calls.at(-1)![0].content).toContain('记录正文 1');
 });
 
@@ -80,12 +80,12 @@ it('ledger all-history and month views separate income and export their actual s
  const txs:BankTransaction[]=[{id:'old',amount:12.35,note:'去年午餐',category:'food',dateStr:'2025-01-02',timestamp:1},{id:'new',amount:3000,type:'income',note:'稿费',category:'general',dateStr:'2026-10-27',timestamp:2}];
  vi.spyOn(DB,'getAllTransactions').mockResolvedValue(txs);
  await act(async()=>root.render(React.createElement(BankAnalytics,{transactions:txs,goals:[],currency:'¥',onDeleteTx:()=>{}})));
- await click('全部'); expect(host.textContent).toContain('收入 ¥3000 · 结余 ¥2987.65');
+ await click('全部'); expect(host.textContent).toContain('收入 ¥3000 · 結餘 ¥2987.65');
  await click('按月');await change(host.querySelector('input[type="month"]')!,'2025-01');
  expect(host.textContent).toContain('去年午餐');expect(host.textContent).not.toContain('稿费');
- await click('导出当前范围 CSV');
+ await click('匯出目前範圍 CSV');
  expect(vi.mocked(shareOrDownloadFile).mock.calls.at(-1)![0].content).not.toContain('稿费');
- await click('导出全部 CSV');
+ await click('匯出全部 CSV');
  expect(vi.mocked(shareOrDownloadFile).mock.calls.at(-1)![0].content).toContain('稿费');
 });
 
@@ -95,6 +95,6 @@ it('story maker edits CSS and keeps it when changing the base preset before savi
  await change(document.querySelector('textarea[aria-label="剧情界面 CSS"]')!,css);
  await change(document.querySelector('select')!,'night');
  expect((document.querySelector('textarea') as HTMLTextAreaElement).value).toBe(css);
- await click('保存预设');
+ await click('儲存預設');
  expect(saveLibraryDecoration).toHaveBeenCalledWith(expect.objectContaining({parts:{story:{preset:'night',customCss:css}}}),expect.anything(),undefined,undefined);
 });
