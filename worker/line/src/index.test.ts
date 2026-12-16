@@ -7,7 +7,7 @@ import { createRequire } from 'node:module';
 import { createHmac } from 'node:crypto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import worker, { processNextPending } from './index';
-import { ensureSchema, putSnapshot, setBotConfigFields, getStatusSummary } from './db';
+import { ensureSchema, putSnapshot, setBotConfigFields, getStatusSummary, insertOutbox } from './db';
 import type { LineEnv, LineSnapshot, QueueMessageBatch } from './types';
 import type { D1Database, ExecutionContext } from './types';
 import type { SqlExecutor } from './db';
@@ -258,15 +258,74 @@ describe('sullyos-line webhook', () => {
     const sync = await worker.fetch(new Request('https://sullyos-line.test/line-sync?characterId=char-1&since=0', {
       headers: { Authorization: 'Bearer worker-token' },
     }), env, ctx(waitUntils));
-    const syncJson = await sync.json() as { messages: Array<{ role: string; content: string; source: string }> };
+    const syncJson = await sync.json() as { messages: Array<{ outboxId: number; role: string; content: string; source: string }> };
     expect(syncJson.messages).toHaveLength(2);
     expect(syncJson.messages[0]).toMatchObject({ role: 'user', content: '在嗎', source: 'line' });
     expect(syncJson.messages[1]).toMatchObject({ role: 'assistant', content: '嗨，在呢。', source: 'line' });
-    // 第二次拉取：已標記同步，不再出現。
-    const sync2 = await worker.fetch(new Request('https://sullyos-line.test/line-sync?characterId=char-1&since=0', {
+    // A lost response or failed local commit is recoverable: GET does not acknowledge.
+    const fetchAgain = () => worker.fetch(new Request('https://sullyos-line.test/line-sync?characterId=char-1&since=0', {
       headers: { Authorization: 'Bearer worker-token' },
     }), env, ctx(waitUntils));
-    expect(((await sync2.json()) as { messages: unknown[] }).messages).toHaveLength(0);
+    expect(await (await fetchAgain()).json()).toEqual(syncJson);
+    const ids = syncJson.messages.map(row => row.outboxId);
+    expect(ids).toHaveLength(2);
+    expect(new Set(ids).size).toBe(2);
+    expect(ids.every(id => Number.isSafeInteger(id) && id > 0)).toBe(true);
+    const ack = (body: unknown, authorized = true) => worker.fetch(new Request('https://sullyos-line.test/line-sync/ack', {
+      method: 'POST',
+      headers: authorized ? { Authorization: 'Bearer worker-token' } : {},
+      body: JSON.stringify(body),
+    }), env, ctx(waitUntils));
+    expect((await ack({ characterId: 'char-1', ids }, false)).status).toBe(401);
+    expect((await ack({ characterId: 'char-2', ids })).status).toBe(403);
+    for (const invalid of [[], [0], [-1], [1.5], ['1'], [Number.MAX_SAFE_INTEGER + 1], Array(101).fill(ids[0])]) {
+      expect((await ack({ characterId: 'char-1', ids: invalid })).status).toBe(400);
+    }
+    expect(await (await fetchAgain()).json()).toEqual(syncJson);
+    expect((await ack({ characterId: 'char-1', ids: [...ids, ...Array.from({ length: 98 }, (_, i) => i + 1000)] })).status).toBe(200);
+    expect((await ack({ characterId: 'char-1', ids })).status).toBe(200);
+    expect(((await (await fetchAgain()).json()) as { messages: unknown[] }).messages).toHaveLength(0);
+  });
+
+  it('cursor 同毫秒跨頁，未確認的首末頁可重播，舊 since 行為不變', async () => {
+    const createdAt = 1765800000000;
+    for (let i = 1; i <= 105; i++) {
+      await insertOutbox(env.DB, { character_id: 'char-1', role: 'user', source: 'line',
+        content: String(i), line_event_id: 'event-' + i, line_user_id: 'U111', created_at: createdAt });
+    }
+    const read = async (query = '') => {
+      const res = await worker.fetch(new Request('https://sullyos-line.test/line-sync?characterId=char-1' + query,
+        { headers: { Authorization: 'Bearer worker-token' } }), env, ctx(waitUntils));
+      return { status: res.status, body: await res.json() as {
+        nextCursor: string | null; error?: string; messages: { outboxId: number; content: string }[];
+      } };
+    };
+    const first = await read();
+    expect(first.status).toBe(200);
+    expect(first.body.messages).toHaveLength(100);
+    expect(first.body.nextCursor).toBe(createdAt + ':100');
+    expect(await read()).toEqual(first);
+    expect((await read('&since=' + createdAt)).body.messages).toHaveLength(0);
+    const nextQuery = '&cursor=' + encodeURIComponent(first.body.nextCursor!) + '&since=' + (createdAt + 1);
+    const next = await read(nextQuery);
+    expect(next.body.messages.map(row => row.content)).toEqual(['101', '102', '103', '104', '105']);
+    expect(new Set([...first.body.messages, ...next.body.messages].map(row => row.outboxId)).size).toBe(105);
+    expect(next.body.nextCursor).toBeNull();
+    expect(await read(nextQuery)).toEqual(next);
+    for (const bad of ['', '1:', ':1', ' :1', '1e0:1', '1:2:3', '1:x', '-1:2', '1.5:2', '1:9007199254740992']) {
+      const invalid = await read('&cursor=' + encodeURIComponent(bad));
+      expect(invalid.status).toBe(400);
+      expect(invalid.body.error).toBe('invalid cursor');
+    }
+    const confirm = (messages: { outboxId: number }[]) => worker.fetch(
+      new Request('https://sullyos-line.test/line-sync/ack', {
+        method: 'POST', headers: { Authorization: 'Bearer worker-token' },
+        body: JSON.stringify({ characterId: 'char-1', ids: messages.map(row => row.outboxId) }),
+      }), env, ctx(waitUntils));
+    expect((await confirm(first.body.messages)).status).toBe(200);
+    expect((await read()).body.messages).toEqual(next.body.messages);
+    expect((await confirm(next.body.messages)).status).toBe(200);
+    expect((await read()).body).toMatchObject({ messages: [], nextCursor: null });
   });
 
   it('L6 去重：LINE 重發同一事件，queue 兩次投遞只回一次', async () => {

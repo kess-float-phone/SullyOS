@@ -192,7 +192,8 @@ export function LineSettingsPages({ onClose, addToast, characters, userProfile, 
     if (!config.characterId) throw new Error('請先選一個角色');
     const result = await syncLineMessages(config, config.characterId);
     setSyncInfo(result.pulled ? `拉回 ${result.pulled} 則，寫入 ${result.saved} 則` : '沒有新訊息');
-    return result.pulled ? `已把 LINE 對話寫回私聊（${result.saved} 則）` : 'LINE 上沒有新訊息';
+    if (result.saved > 0) return `已把 LINE 對話寫回私聊（${result.saved} 則）`;
+    return result.pulled ? '已確認重播訊息，沒有重複寫入' : 'LINE 上沒有新訊息';
   });
 
   const toggleEnabled = async (next: boolean) => {

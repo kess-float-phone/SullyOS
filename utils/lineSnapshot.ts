@@ -17,6 +17,14 @@ import { getCachedUserHolidayReminder } from './userHolidays';
 import { DB } from './db';
 import type { APIConfig, CharacterProfile, DialogueApiConfig, UserProfile } from '../types';
 import { lineAuthHeaders, type LineChannelConfig } from './lineChannel';
+import {
+  importLineOutbox,
+  isLineOutboxCursor,
+  recordLineImportCursor,
+  type LineOutboxCursor,
+  type LineOutboxImportRow,
+  type LineOutboxPage,
+} from './lineOutboxImport';
 import type { EmbeddingConfig } from './memoryPalace/types';
 
 /**
@@ -220,15 +228,6 @@ export function computeLineSnapshotContentHash(content: Omit<LineSnapshotPayload
   return hash.toString(16).padStart(8, '0');
 }
 
-export interface LineSyncMessage {
-  role: 'user' | 'assistant';
-  content: string;
-  source: string;
-  lineEventId: string | null;
-  lineUserId: string | null;
-  createdAt: number;
-}
-
 const RECENT_MESSAGE_LIMIT = 30;
 
 /** 组装快照。世界书不过滤关键字：关键字要由 Worker 拿 LINE 那句新消息现匹配，
@@ -346,38 +345,6 @@ export const uploadCurrentLineSnapshot = async (
   return ok;
 };
 
-/** 從 Worker 拉回 LINE 對話，寫進 App 私聊；按 line 事件去重，重复拉取不产生重复消息。
- * Delta-only：預設用本機水位（上次成功拉回的最新 createdAt）當 since，只拉新的；
- * 傳 since=0 可以強制整段重拉（去重仍由 saveMessageOnce 保證）。拉取失敗不動水位，
- * 下次打開 App 會從同一個水位重試，不會漏訊息。 */
-export const LINE_SYNC_WATERMARK_KEY = 'sully_line_sync_watermark_v1';
-
-export function getLineSyncWatermark(characterId: string): number {
-  try {
-    if (typeof localStorage === 'undefined' || !characterId) return 0;
-    const raw = localStorage.getItem(LINE_SYNC_WATERMARK_KEY);
-    if (!raw) return 0;
-    const parsed = JSON.parse(raw) as Record<string, unknown>;
-    const value = parsed[characterId];
-    return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : 0;
-  } catch {
-    return 0;
-  }
-}
-
-/** 只往前推水位（舊的 createdAt 不會把它拉回去）。 */
-function recordLineSyncWatermark(characterId: string, createdAt: number): void {
-  try {
-    if (typeof localStorage === 'undefined' || !characterId || !Number.isFinite(createdAt) || createdAt <= 0) return;
-    const raw = localStorage.getItem(LINE_SYNC_WATERMARK_KEY);
-    const parsed: Record<string, unknown> = raw ? (JSON.parse(raw) as Record<string, unknown>) : {};
-    const previous = typeof parsed[characterId] === 'number' ? (parsed[characterId] as number) : 0;
-    if (createdAt <= previous) return;
-    parsed[characterId] = createdAt;
-    localStorage.setItem(LINE_SYNC_WATERMARK_KEY, JSON.stringify(parsed));
-  } catch { /* 水位寫不進去不影響本次拉取，下次會從舊水位重拉、去重保證不重複。 */ }
-}
-
 /** 記憶宮殿全域設定（localStorage `os_memory_palace_config`，與
  *  utils/activeMsgRuntime.ts、utils/memoryPalace/pipeline.ts 同一個 key；
  *  正式的 key 常數在 utils/apiSlots.ts MEMORY_PALACE_STORAGE_KEY）。 */
@@ -412,8 +379,8 @@ function readStoredMemoryPalaceConfig(): StoredMemoryPalaceConfig | undefined {
  *  - 這裡直接呼叫 processNewMessagesWithAutoArchive()，管線自己的
  *    hot-zone／buffer 閾值決定要不要真的做事（不夠條數就 skip，不調 LLM）。
  *
- * 觸發條件是「這次拉取成功」，不用 saved 計數判斷：saveMessageOnce
- * 重放也回傳既有 ID，saved 數不代表真的新寫了幾則。
+ * 觸發條件是「本次拉取和確認成功」，不依賴新增數：上次可能已落盤，
+ * 卻在 ACK 或後續分頁失敗而沒觸發。
  * fire-and-forget：跑在背景，同步結果不等它；內部絕不拋錯，記憶整理失敗
  * 只記 log，同步本身一定成功。Threads 不走這條私聊入口，不會經過這裡。
  *
@@ -447,41 +414,78 @@ async function runLineMemoryBridge(characterId: string): Promise<void> {
   }
 }
 
+function parseLineOutboxPage(value: unknown): LineOutboxPage {
+  const mismatch = () => new Error('LINE Worker 未回傳有效的游標和確認資料，請確認 App 與 Worker 版本相符');
+  if (!value || typeof value !== 'object') throw mismatch();
+  const { ok, messages, nextCursor } = value as Record<string, unknown>;
+  if (ok !== true || !Array.isArray(messages) || messages.length > 100) throw mismatch();
+  const rows = messages.map((item: unknown): LineOutboxImportRow => {
+    if (!item || typeof item !== 'object') throw mismatch();
+    const row = item as Record<string, unknown>;
+    const { role, content, lineEventId, lineUserId } = row;
+    const position = { createdAt: row.createdAt, id: row.outboxId };
+    if (!isLineOutboxCursor(position) || row.source !== 'line'
+      || (role !== 'user' && role !== 'assistant') || typeof content !== 'string'
+      || (lineEventId !== null && typeof lineEventId !== 'string')
+      || (lineUserId !== null && typeof lineUserId !== 'string')) throw mismatch();
+    return { ...position, eventId: lineEventId, role, content, lineUserId };
+  });
+  if (nextCursor === null && rows.length < 100) return { rows, nextCursor };
+  if (typeof nextCursor !== 'string' || !/^\d+:\d+$/.test(nextCursor) || rows.length !== 100) throw mismatch();
+  const [createdAt, id] = nextCursor.split(':').map(Number);
+  const position = { createdAt, id };
+  if (!isLineOutboxCursor(position)) throw mismatch();
+  return { rows, nextCursor: position };
+}
+
 export const syncLineMessages = async (
   config: LineChannelConfig,
   characterId: string,
-  since?: number,
+  since = 0,
 ): Promise<{ pulled: number; saved: number }> => {
   const headers = lineAuthHeaders(config);
   if (!config.workerUrl.trim() || !headers) throw new Error('请先填 Worker 地址和 LINE_WORKER_TOKEN');
   if (!characterId) throw new Error('请先绑定角色');
-  const cursor = since ?? getLineSyncWatermark(characterId);
-  const url = `${config.workerUrl.trim().replace(/\/+$/, '')}/line-sync?characterId=${encodeURIComponent(characterId)}&since=${cursor}`;
-  const res = await fetch(url, { headers });
-  if (!res.ok) throw new Error(`同步失败（${res.status}）`);
-  const data = await res.json() as { messages?: LineSyncMessage[] };
-  const messages = Array.isArray(data.messages) ? data.messages : [];
-  let saved = 0;
-  let maxCreatedAt = 0;
-  for (const message of messages) {
-    if (!message.content || (message.role !== 'user' && message.role !== 'assistant')) continue;
-    const deliveryId = `line:${message.lineEventId || 'unknown'}:${message.role}`;
-    const id = await DB.saveMessageOnce(deliveryId, {
-      charId: characterId,
-      role: message.role,
-      type: 'text',
-      content: message.content,
-      timestamp: message.createdAt || Date.now(),
-      metadata: { source: 'line', lineUserId: message.lineUserId, lineEventId: message.lineEventId, deliveryId },
-    });
-    if (id) saved += 1;
-    if (Number.isFinite(message.createdAt) && (message.createdAt as number) > maxCreatedAt) maxCreatedAt = message.createdAt as number;
-  }
-  // 整批處理完才推水位：中途失敗不推，下次從舊水位重拉（去重保證不重複寫入）。
-  if (maxCreatedAt > 0) recordLineSyncWatermark(characterId, maxCreatedAt);
-  // 記憶橋：拉取成功就觸發一次原生記憶檢查（fire-and-forget，見 runLineMemoryBridge）。
-  // 注意 saved 只是 saveMessageOnce 回傳 ID 的次數——重放也回傳既有 ID，所以
-  // 不能用它判斷「真的新寫了幾則」；觸發條件只看「這次拉取成功」。
+  const workerUrl = config.workerUrl.trim().replace(/\/+$/, '');
+  const endpoint = `${workerUrl}/line-sync`;
+  // 每輪先從未確認隊首拉，不拿上次游標過濾。這也補得到舊 since
+  // 漏掉的同毫秒列，以及前一輪分頁期間新增、但時間較早的列。
+  const result = await importLineOutbox(null, {
+    async fetchPage(cursor: LineOutboxCursor | null) {
+      const params = new URLSearchParams({ characterId });
+      if (cursor) params.set('cursor', `${cursor.createdAt}:${cursor.id}`);
+      else params.set('since', String(since));
+      const res = await fetch(`${endpoint}?${params}`, { headers, cache: 'no-store' });
+      if (!res.ok) throw new Error(`同步失败（${res.status}）`);
+      return parseLineOutboxPage(await res.json());
+    },
+    saveRow(row) {
+      // 保留已匯入訊息的去重鍵；沒事件 ID 才用該 Worker 的 outbox ID。
+      const deliveryId = row.eventId
+        ? `line:${row.eventId}:${row.role}`
+        : `line-outbox:${workerUrl}:${row.id}`;
+      return DB.saveMessageOnceWithResult(deliveryId, {
+        charId: characterId,
+        role: row.role,
+        type: 'text',
+        content: row.content,
+        timestamp: row.createdAt,
+        metadata: { source: 'line', lineUserId: row.lineUserId, lineEventId: row.eventId, deliveryId },
+      });
+    },
+    async acknowledge(ids) {
+      const res = await fetch(`${endpoint}/ack`, {
+        method: 'POST',
+        headers: { ...headers, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ characterId, ids }),
+      });
+      if (!res.ok) throw new Error(`確認 LINE 同步失敗（${res.status}）`);
+      const body = await res.json() as { ok?: unknown } | null;
+      if (body?.ok !== true) throw new Error('Worker 未確認 LINE 同步');
+    },
+    recordImportCursor: cursor => recordLineImportCursor(workerUrl, characterId, cursor),
+  });
+  // 仍用 B6 原生橋的觸發規則：完整同步成功後檢查一次，就算 saved=0。
   void runLineMemoryBridge(characterId);
-  return { pulled: messages.length, saved };
+  return result;
 };

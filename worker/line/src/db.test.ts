@@ -189,7 +189,9 @@ describe('line db', () => {
     const rows = await listUnsyncedOutbox(adapter, 'char-1', 0);
     expect(rows).toHaveLength(2);
     expect(rows[0].content).toBe('嗨');
-    await markOutboxSynced(adapter, rows.map(r => r.id));
+    await markOutboxSynced(adapter, 'char-2', rows.map(r => r.id));
+    expect(await listUnsyncedOutbox(adapter, 'char-1', 0)).toHaveLength(2);
+    await markOutboxSynced(adapter, 'char-1', rows.map(r => r.id));
     expect(await listUnsyncedOutbox(adapter, 'char-1', 0)).toHaveLength(0);
     // since 過濾：只拉比 since 新的。
     await insertOutbox(adapter, {
@@ -197,6 +199,37 @@ describe('line db', () => {
       line_event_id: 'ev-2', line_user_id: 'U111', created_at: NOW + 5000,
     });
     expect(await listUnsyncedOutbox(adapter, 'char-1', NOW + 1000)).toHaveLength(1);
+  });
+
+  it('outbox 遊標：同毫秒多則跨分頁不漏；舊 since 模式在同時間戳邊界會漏（保留行為）', async () => {
+    // 同一毫秒 5 則＋晚 1 毫秒 1 則（同批寫回就是同一毫秒）。
+    for (let i = 0; i < 5; i++) {
+      await insertOutbox(adapter, {
+        character_id: 'char-1', role: 'user', content: `第${i + 1}則`, source: 'line',
+        line_event_id: `ev-same-${i + 1}`, line_user_id: 'U111', created_at: NOW,
+      });
+    }
+    await insertOutbox(adapter, {
+      character_id: 'char-1', role: 'assistant', content: '回覆', source: 'line',
+      line_event_id: 'ev-same-1', line_user_id: 'U111', created_at: NOW + 1,
+    });
+    // 舊模式：limit 2 取 2 則後，since 推進到 NOW 就只剩晚 1 毫秒那則，
+    // 剩下 3 則同毫秒列被 `created_at > since` 永遠排除（列仍是 synced=0，
+    // 之後也拉不到）——這正是遊標要修的問題；舊 App 只送 since，行為保留。
+    const legacyPage1 = await listUnsyncedOutbox(adapter, 'char-1', 0, 2);
+    expect(legacyPage1.map(r => r.content)).toEqual(['第1則', '第2則']);
+    expect((await listUnsyncedOutbox(adapter, 'char-1', NOW, 10)).map(r => r.content)).toEqual(['回覆']);
+    // 遊標模式：同樣 limit 2，(created_at, id) 逐頁推進，6 則全取、無重複、順序不變。
+    const page1 = await listUnsyncedOutbox(adapter, 'char-1', 0, 2);
+    const page2 = await listUnsyncedOutbox(adapter, 'char-1', 0, 2, { createdAt: NOW, id: page1[1].id });
+    const page3 = await listUnsyncedOutbox(adapter, 'char-1', 0, 2, { createdAt: NOW, id: page2[1].id });
+    const page4 = await listUnsyncedOutbox(adapter, 'char-1', 0, 2, { createdAt: NOW + 1, id: page3[1].id });
+    expect([...page1, ...page2, ...page3].map(r => r.content))
+      .toEqual(['第1則', '第2則', '第3則', '第4則', '第5則', '回覆']);
+    expect(page4).toEqual([]);
+    // 遊標有值時忽略 sinceMs（遊標更精確）：即使 since 遠在未來也照遊標取。
+    expect((await listUnsyncedOutbox(adapter, 'char-1', NOW + 9999, 10, { createdAt: NOW, id: 0 }))
+      .map(r => r.content)).toEqual(['第1則', '第2則', '第3則', '第4則', '第5則', '回覆']);
   });
 
   it('發送冪等：sent_log 查得到才算發過', async () => {

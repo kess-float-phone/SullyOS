@@ -1484,8 +1484,15 @@ export const DB = {
     });
   },
 
-  /** One persisted message per logical delivery, including retries after a tab closes. */
-  saveMessageOnce: async (deliveryId: string, msg: Omit<Message, 'id' | 'timestamp'> & { timestamp?: number }): Promise<number> => {
+  /** Compatibility API: replay returns the existing message ID. */
+  saveMessageOnce: async (deliveryId: string, msg: Omit<Message, 'id' | 'timestamp'> & { timestamp?: number }): Promise<number> =>
+    (await DB.saveMessageOnceWithResult(deliveryId, msg)).id,
+
+  /** Return insertion status from the same committed transaction as deduplication. */
+  saveMessageOnceWithResult: async (
+      deliveryId: string,
+      msg: Omit<Message, 'id' | 'timestamp'> & { timestamp?: number },
+  ): Promise<{ id: number; inserted: boolean }> => {
     const db = await openDB();
     return new Promise((resolve, reject) => {
       const tx = db.transaction([STORE_MESSAGES, STORE_ASSETS], 'readwrite');
@@ -1517,7 +1524,8 @@ export const DB = {
             }
           } catch { /* message was committed even if browser preferences are unavailable */ }
         }
-        resolve(savedId);
+        if (savedId > 0) resolve({ id: savedId, inserted });
+        else reject(new Error('訊息交易未回傳有效 ID'));
       };
       tx.onerror = () => reject(tx.error);
       tx.onabort = () => reject(tx.error || new Error('消息未能保存'));
