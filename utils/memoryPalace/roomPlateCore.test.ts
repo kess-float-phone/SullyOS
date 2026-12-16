@@ -251,10 +251,14 @@ describe('叶子纪律', () => {
         ['门牌提示词与合并', './roomPlateCore.ts'],
         ['门牌上云契约', '../amsgPlateJob.ts'],
         ['后台任务通用约定', '../amsgTaskKinds.ts'],
+        ['輸出語言常數', '../modelOutputLanguage.ts'],
     ])('%s 保持环境无关', (_label, rel) => {
         const src = readFileSync(new URL(rel, import.meta.url), 'utf8');
         const specifiers = [...src.matchAll(/\bfrom\s*['"]([^'"]+)['"]/g)].map((m) => m[1]);
-        expect(specifiers.filter((s) => !ALLOWED.has(s))).toEqual([]);
+        const localAllowlist = rel === './roomPlateCore.ts'
+            ? new Set([...ALLOWED, '../modelOutputLanguage'])
+            : rel === '../modelOutputLanguage.ts' ? new Set<string>() : ALLOWED;
+        expect(specifiers.filter((s) => !localAllowlist.has(s))).toEqual([]);
         // 只认 `from` 的话，`import '../db';` 这种**只为副作用**的引入会整条漏过去——
         // 它一样会把 db 打进 bundle、一样在 worker 里炸，而这道守卫的意义正是别等真机
         // 跑到那一步才发现。这种写法在这三份叶子里没有任何正当用途，见一个拦一个。

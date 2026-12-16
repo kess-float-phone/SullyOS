@@ -103,8 +103,10 @@ describe('本地音乐统计', () => {
     trackEvent.mockClear();
 
     await click(host.querySelector('button[title="刪除"]') as HTMLButtonElement);
-    await click(buttonByText('删除'));
-    expect(trackEvent.mock.calls).toEqual([['删除一首本地音乐']]);
+    await click(buttonByText('刪除'));
+    await act(async () => {
+      await vi.waitFor(() => expect(trackEvent.mock.calls).toEqual([['删除一首本地音乐']]));
+    });
     expect(await listLocalTracks()).toEqual([]);
     expect(reported()).not.toContain(SECRET);
   });

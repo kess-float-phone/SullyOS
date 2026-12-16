@@ -841,7 +841,7 @@ export const DB = {
       await spaceOpeners.get(spaceId)?.close();
       spaceOpeners.delete(spaceId);
       seededSafetySpaces.delete(spaceId);
-      await (await import('./lineReceipts')).clearLineReceipts(spaceId);
+      await (await import('./lineReceipts')).deleteLineReceiptDatabase(spaceId);
       await clearEmojiOriginals(spaceId);
       await deleteSpaceSafetySnapshots(spaceId);
       return new Promise((resolve, reject) => {

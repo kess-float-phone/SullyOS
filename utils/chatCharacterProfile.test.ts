@@ -177,7 +177,7 @@ it('long-press emotion editing persists the description, and confirmed deletion 
     act(() => host.querySelector('.chat-profile-emotions li')!.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true })));
     await act(async () => (Array.from(editor().querySelectorAll('button')).find(b => b.textContent === '刪除') as HTMLButtonElement).click());
     expect((await DB.getCharacter(character.id))?.activeBuffs).toHaveLength(1);
-    await act(async () => { const saved = new Promise(resolve => window.addEventListener('emotion-updated', resolve, { once: true })); (Array.from(document.querySelectorAll('button')).filter(b => b.textContent === '删除').at(-1) as HTMLButtonElement).click(); await saved; });
+    await act(async () => { const saved = new Promise(resolve => window.addEventListener('emotion-updated', resolve, { once: true })); (Array.from(document.querySelectorAll('button')).filter(b => b.textContent === '刪除').at(-1) as HTMLButtonElement).click(); await saved; });
     const current = (await DB.getCharacter(character.id))!;
     expect(current.activeBuffs).toEqual([]); expect(current.buffInjection).toBe('');
     expect(ContextBuilder.buildEmotionContext(current, { surface: 'chat' })).not.toContain('期待');

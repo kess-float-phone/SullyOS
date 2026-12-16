@@ -135,6 +135,16 @@ export function expireReceipts() {
   });
 }
 
+/** Whole-space rollback/reset must not open or recreate a receipt database. */
+export function deleteLineReceiptDatabase(space: string): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.deleteDatabase(spaceDatabaseName('SullyLineInbox', space));
+    request.onsuccess = () => resolve();
+    request.onerror = () => reject(request.error);
+    request.onblocked = () => reject(new Error('LINE 收件資料庫仍在使用，請關閉其他分頁後再試'));
+  });
+}
+
 export function clearLineReceipts(space:string, charId?:string) {
   return transaction<void>((store,finish) => {
     if (charId === undefined) { store.clear(); return finish(); }

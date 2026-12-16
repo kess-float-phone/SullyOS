@@ -103,9 +103,9 @@ describe('群聊小遊戲面板', () => {
         await enter('苹果'); await click('提交猜測');
         await enter('梨'); await click('提交猜測'); await click('請畫手補一筆');
         expect(table().querySelector('img')!.src).not.toBe(original);
-        await click('結束猜測並揭曉'); await click('继续猜');
+        await click('結束猜測並揭曉'); await click('繼續猜');
         expect(table().innerHTML).not.toContain('雨伞');
-        await click('結束猜測並揭曉'); await click('揭晓谜底');
+        await click('結束猜測並揭曉'); await click('揭曉謎底');
         expect(table().textContent).toContain('雨伞');
         expect(table().querySelector('.gg-ledger')!.textContent).not.toContain('北');
         await click('發戰報到群聊');
@@ -121,7 +121,7 @@ describe('群聊小遊戲面板', () => {
         await click('開始本局');
         const signal = ask.mock.calls[0][2] as AbortSignal;
         await act(async () => { expect(handleLocalBack()).toBe(true); });
-        await click('接着玩');
+        await click('接著玩');
         expect(signal.aborted).toBe(false);
         await act(async () => { handleLocalBack(); });
         await click('退出本局');

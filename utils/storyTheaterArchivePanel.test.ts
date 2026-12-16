@@ -52,7 +52,7 @@ it('regenerates one box without selection or a memory date, disables actions whi
  mount();const regenerateButton=host.querySelector<HTMLButtonElement>('[aria-label="重新總結事件盒 1"]')!;
  await act(async()=>regenerateButton.click());
  expect(regenerateStoryArchiveSummary).not.toHaveBeenCalled();
- await act(async()=>confirmButton('重新总结').click());
+ await act(async()=>confirmButton('重新總結').click());
  expect(regenerateStoryArchiveSummary).toHaveBeenCalledWith('story','one',expect.objectContaining({model:'test'}));
  expect(regenerateButton.disabled).toBe(true);expect(button('匯出選中').disabled).toBe(true);expect(host.querySelector<HTMLButtonElement>('[aria-label="返回劇情"]')!.disabled).toBe(true);
  expect(convertStoryArchiveToMemory).not.toHaveBeenCalled();
@@ -63,7 +63,7 @@ it('retains summary after a failed regeneration, and exposes empty boxes for rec
  entry.archives[1].summary='';vi.mocked(regenerateStoryArchiveSummary).mockRejectedValueOnce(new Error('模型没有返回事件盒正文'));
  mount();expect(host.querySelector('[aria-label="重新總結事件盒 2"]')).not.toBeNull();
  await act(async()=>host.querySelector<HTMLButtonElement>('[aria-label="重新總結事件盒 1"]')!.click());
- await act(async()=>confirmButton('重新总结').click());
+ await act(async()=>confirmButton('重新總結').click());
  expect(host.querySelector('[role="alert"]')!.textContent).toContain('没有返回事件盒正文');expect(host.textContent).toContain('雨夜等待的完整摘要');
  expect(host.querySelector<HTMLButtonElement>('[aria-label="重新總結事件盒 1"]')!.disabled).toBe(false);
 });
@@ -86,7 +86,7 @@ it('exposes unpack only on the latest summary box, respects confirmation cancel,
  expect(trackEvent).not.toHaveBeenCalled();
 
  await act(async()=>unpackBtn.click());
- await act(async()=>confirmButton('拆开还原').click());
+ await act(async()=>confirmButton('拆開還原').click());
  expect(unpackLatestStoryArchive).toHaveBeenCalledWith('story','two');
  expect(trackEvent).toHaveBeenCalledWith('拆开剧情事件盒',{入口:'事件盒页',结果:'成功'});
  expect(host.querySelector('[aria-label="拆開事件盒 2"]')).toBeNull();

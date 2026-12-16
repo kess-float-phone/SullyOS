@@ -272,7 +272,7 @@ describe('dual avatar frame wardrobe & outfit workflow', () => {
 
             await act(async () => (Array.from(document.querySelectorAll('.decoration-draft header button')).find(b => b.textContent?.includes('返回')) as HTMLButtonElement).click());
             await clickAction('刪除');
-            await clickDialog('删除');
+            await clickDialog('刪除');
             await waitForUi(() => !host.querySelector('[aria-label="我的头像框的操作"]'));
             expect((await readLibraryDecorations()).some(p => p._libraryId === idUser)).toBe(false);
             expect((await readLibraryDecorations()).some(p => p._libraryId === idRole)).toBe(true);

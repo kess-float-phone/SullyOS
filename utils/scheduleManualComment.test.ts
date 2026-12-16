@@ -73,7 +73,7 @@ afterEach(() => { act(() => root.unmount()); host.remove(); vi.unstubAllGlobals(
 
 it('opening tabs, following a shortcut and reopening are free', async () => {
     await mount();
-    await click('纪念日'); await click('待辦事項');
+    await click('紀念日'); await click('待辦事項');
     await act(async () => appShortcutLaunch.request({ appId: AppID.Schedule, entryId: 'server_events', resourceId: 'event' }));
     expect(document.activeElement?.textContent).toContain(event.title);
     act(() => root.unmount()); root = createRoot(host); await mount();
@@ -85,7 +85,7 @@ it('covers recall and model work with one persistent status across tabs and disa
     let finishRecall!: () => void, finishModel!: (v: Response) => void;
     m.recall.mockImplementation(() => new Promise<void>(resolve => { finishRecall = resolve; }));
     fetcher.mockImplementation(() => new Promise(resolve => { finishModel = resolve; }));
-    await mount(); await click('纪念日'); await click('让小梨说点什么：纪念日测试');
+    await mount(); await click('紀念日'); await click('让小梨说点什么：纪念日测试');
     expect(status()).toContain('小梨正在为你写纪念日留言');
     expect(fetcher).not.toHaveBeenCalled();
     expect(button('让小梨说点什么：纪念日测试').disabled).toBe(true);
@@ -102,7 +102,7 @@ it('covers recall and model work with one persistent status across tabs and disa
 
 it('regeneration cancellation is free; failure retains the old comment and enables retry', async () => {
     m.events[0].aiThought = '原有留言';
-    await mount(); await click('纪念日');
+    await mount(); await click('紀念日');
     m.confirm.mockResolvedValueOnce(false);
     await click('听小梨再说一句：纪念日测试');
     expect(fetcher).not.toHaveBeenCalled();
@@ -129,7 +129,7 @@ it('uses the role’s native Messages credentials and model when the global API 
     m.os.characters[0].dialogueApi = { baseUrl: 'https://role.invalid', apiType: 'anthropic', apiKey: 'role-only-key', model: 'claude-test' };
     fetcher.mockResolvedValue(Response.json({ type: 'message', id: 'msg', role: 'assistant', model: 'claude-test',
         content: [{ type: 'text', text: '明年见。' }], stop_reason: 'end_turn', usage: { input_tokens: 2, output_tokens: 2 } }));
-    await mount(); await click('纪念日'); await click('让小梨说点什么：纪念日测试');
+    await mount(); await click('紀念日'); await click('让小梨说点什么：纪念日测试');
     expect(fetcher).toHaveBeenCalledTimes(1);
     const [url, init] = fetcher.mock.calls[0];
     expect(url).toBe('https://role.invalid/v1/messages');
@@ -143,7 +143,7 @@ it('completing and editing a completed task retain metadata and call no model; c
     const completedAt = m.tasks[0].completedAt;
     expect(completedAt).toBeGreaterThan(0);
     await click('履约册');
-    await openRowMenu(); await click('编辑约定 读书'); await fill('约定名称', '读完十二章'); await click('保存约定');
+    await openRowMenu(); await click('編輯約定 读书'); await fill('約定名稱', '读完十二章'); await click('儲存約定');
     expect(m.tasks[0]).toMatchObject({ ...task, pactKind:'goal',isCompleted: true, completedAt, title: '读完十二章' });
     expect(m.recall).not.toHaveBeenCalled();
     expect(fetcher).not.toHaveBeenCalled();
@@ -157,12 +157,12 @@ it('completing and editing a completed task retain metadata and call no model; c
 
 it('edits a legacy anniversary, preserves its message, and supports month/day-only annual entries', async () => {
     m.events[0].aiThought = '以前的留言';
-    await mount(); await click('纪念日'); await openRowMenu(); await click('编辑纪念日 纪念日测试');
-    await click('从这天开始数'); await fill('纪念日日期', '2020-09-12'); await click('保存纪念日');
+    await mount(); await click('紀念日'); await openRowMenu(); await click('編輯紀念日 纪念日测试');
+    await click('從這一天開始計算'); await fill('紀念日日期', '2020-09-12'); await click('儲存紀念日');
     expect(m.events[0]).toMatchObject({ id: 'event', kind: 'elapsed', date: '2020-09-12', aiThought: '以前的留言' });
-    await click('新建紀念日'); await fill('纪念日名称', '生日'); await click('每年这一天');
+    await click('新建紀念日'); await fill('紀念日名稱', '生日'); await click('每年這一天');
     expect(host.querySelector('[aria-label=月份]')).toBeTruthy();
-    await click('保存纪念日');
+    await click('儲存紀念日');
     expect(m.events[1]).toMatchObject({ kind: 'annual', title: '生日', date: '2000-' + getLocalDateKey().slice(5) });
     await click('累积中');
     const rows = Array.from(host.querySelectorAll('article')).map(row => row.textContent);
@@ -176,7 +176,7 @@ it('keeps a proposed appointment out of the role schedule until explicitly accep
     m.events[0].proposedAppointment = proposal;
     m.os.characters[0].customTimezoneEnabled = true;
     m.os.characters[0].customTimezone = 'America/Los_Angeles';
-    await mount(); await click('纪念日');
+    await mount(); await click('紀念日');
     expect(host.textContent).toContain('跨日');
     expect(m.events[0].appointment).toBeUndefined();
     await click('加入 TA 日程');
@@ -190,16 +190,16 @@ it('previews the role date and prevents a conflicting appointment without losing
     m.tasks[0].appointment = { charId: 'role', time: '12:00', timeZone: deviceZone, activity: '吃午饭' };
     m.os.characters[0].customTimezoneEnabled = true;
     m.os.characters[0].customTimezone = 'Pacific/Kiritimati';
-    await mount(); await click('待辦事項'); await click('新建約定'); await fill('约定名称', '看海'); await fill('约定日期', '2031-04-08');
+    await mount(); await click('待辦事項'); await click('新建約定'); await fill('約定名稱', '看海'); await fill('約定日期', '2031-04-08');
     await click('日程相约');
     await fill('約定時間', '12:00'); await fill('約定活動', '去海边');
     expect(host.textContent).toContain('小梨 當地時間');
-    await click('保存约定');
+    await click('儲存約定');
     expect(host.querySelector('[role=alert]')?.textContent).toContain('已有约定');
     expect(host.querySelector('[role=dialog]')).toBeTruthy();
     expect(m.tasks).toHaveLength(1);
     await fill('約定時間', '23:05');
-    await click('保存约定');
+    await click('儲存約定');
     expect(m.tasks[1].appointment).toEqual({ charId: 'role', time: '23:05', timeZone: deviceZone, activity: '去海边' });
     expect(host.querySelector('[role=dialog]')).toBeNull();
     expect(fetcher).not.toHaveBeenCalled();

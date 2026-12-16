@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { buildCollaborationModelMessages, selectCollaborationMemories, selectRecentCollaborationChatMessages, stripFrozenCollaborationMemoryContext } from '../features/collaboration/context';
 import type { Message } from '../types';
 import type { MemoryNode } from './memoryPalace/types';
+import { TAIWAN_TRADITIONAL_CHINESE_OUTPUT } from './modelOutputLanguage';
 
 const memory = (id: string, content: string, patch: Partial<MemoryNode> = {}): MemoryNode => ({
   id,
@@ -57,7 +58,7 @@ describe('collaboration context isolation', () => {
       { id: 'm2', sessionId: 'session-a', role: 'assistant', content: '这个窗口的回答', createdAt: 2 },
     ]);
     expect(modelMessages).toEqual([
-      { role: 'system', content: '角色快照' },
+      { role: 'system', content: `角色快照\n\n${TAIWAN_TRADITIONAL_CHINESE_OUTPUT}` },
       { role: 'system', content: expect.stringContaining('当前未选择专用制作类型') },
       { role: 'user', content: '这个窗口的任务' },
       { role: 'assistant', content: '这个窗口的回答' },
@@ -78,7 +79,7 @@ describe('collaboration context isolation', () => {
       { role: 'system', content: 'ChatApp 完整 ContextBuilder' },
       { role: 'user', content: '日常聊天里的上一句' },
       { role: 'assistant', content: '日常聊天里的上一条回复' },
-      { role: 'system', content: '协同任务协议' },
+      { role: 'system', content: `协同任务协议\n\n${TAIWAN_TRADITIONAL_CHINESE_OUTPUT}` },
       { role: 'system', content: expect.stringContaining('当前未选择专用制作类型') },
       { role: 'user', content: '现在做报告' },
     ]);
@@ -99,7 +100,7 @@ describe('collaboration context isolation', () => {
       { id: 'm1', sessionId: 'session-a', role: 'user', content: '继续昨天那份报告', createdAt: 1 },
     ], undefined, [], '### 本轮动态记忆（仅本次请求）\n- 昨天一起确定了目录');
     expect(messages).toEqual([
-      { role: 'system', content: '冻结角色身份' },
+      { role: 'system', content: `冻结角色身份\n\n${TAIWAN_TRADITIONAL_CHINESE_OUTPUT}` },
       { role: 'system', content: expect.stringContaining('当前未选择专用制作类型') },
       { role: 'system', content: '### 本轮动态记忆（仅本次请求）\n- 昨天一起确定了目录' },
       { role: 'user', content: '继续昨天那份报告' },

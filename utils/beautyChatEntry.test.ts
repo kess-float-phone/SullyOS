@@ -152,7 +152,7 @@ it.each([undefined,'a'])('separates browsing but supplies every category to the 
   const tabs=host.querySelector('.wardrobe-categories')!.textContent!;
   expect(tabs.includes('心象')).toBe(!!targetCharacterId);expect(tabs.includes('日程表')).toBe(!targetCharacterId);
   const click=async(text:string)=>act(async()=>{Array.from(host.querySelectorAll('button')).find(b=>b.textContent?.includes(text))!.click();});
-  await click('分享裝扮');await click('码分享');
+  await click('分享裝扮');await click('分享碼');
   const author=mocks.share.mock.lastCall![0];expect(author.surface).toBe('author');expect(author.unified).toBe(true);
   expect(author.sources.map((item:any)=>item.name)).toEqual(['桌面','整套搭配','我的白框','我的日程','我的日记']);
  }finally{await act(async()=>root.unmount());mocks.read.mockImplementation(async()=>null);}

@@ -2,7 +2,7 @@ import { beforeEach, afterEach, expect, it, vi } from 'vitest';
 import JSZip from 'jszip';
 import { DB, openSpaceDB } from './db';
 import { commitSpaceRows, readSpaceStore } from './userSpaceData';
-import { listUserSpaces, saveUserSpaces, readSpaceLocal } from './userSpaces';
+import { listUserSpaces, saveUserSpaces, readSpaceLocal, spaceDatabaseName } from './userSpaces';
 import { importUserSpaces } from './userSpaceBackup';
 import { importLegacyAsIndependentUser } from './legacyIndependentUserImport';
 import { writeV2Backup, openLegacyBackup, pendingBackupField } from './backupFormat';
@@ -11,6 +11,7 @@ import { remapIndependentUser } from './independentUserImport';
 import { openCollaborationSpace } from '../features/collaboration/store';
 import * as activeMsgStore from './activeMsgStore';
 import * as spaceData from './userSpaceData';
+import { clearLineReceipts, deleteLineReceiptDatabase } from './lineReceipts';
 
 beforeEach(async () => {
     localStorage.clear();
@@ -293,6 +294,49 @@ it('keeps composite world-home threads and structured cards connected after part
     expect(result.tables.worlds[0].messages[0]).toMatchObject({ threadId, fromId: a.id, content: '原话' });
     expect(result.tables.messages[0].content).not.toBe('blobref:img_card');
     expect(JSON.parse(result.tables.messages[1].content)).toEqual({ authorId: a.id, content: 'alpha' });
+});
+
+it('deletes an existing receipt database during a whole-space reset without removing another space’s receipt', async () => {
+    const target = 'u_b10-receipts-target';
+    const other = 'u_b10-receipts-other';
+    const receiptName = (space: string) => spaceDatabaseName('SullyLineInbox', space);
+    const openReceipts = (space: string) => new Promise<IDBDatabase>((resolve, reject) => {
+        const req = indexedDB.open(receiptName(space));
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+    });
+    const row = { key: 'same-key', charId: 'same-character', text: 'synthetic receipt' };
+    const seed = async (space: string) => {
+        await clearLineReceipts(space);
+        const db = await openReceipts(space);
+        try {
+            await new Promise<void>((resolve, reject) => {
+                const tx = db.transaction('receipts', 'readwrite');
+                tx.oncomplete = () => resolve();
+                tx.onabort = () => reject(tx.error);
+                tx.objectStore('receipts').add(row);
+            });
+        } finally { db.close(); }
+    };
+    try {
+        await seed(target);
+        await seed(other);
+        await DB.deleteDB(target);
+        expect((await indexedDB.databases()).map(db => db.name)).not.toContain(receiptName(target));
+        expect((await indexedDB.databases()).map(db => db.name)).toContain(receiptName(other));
+        const db = await openReceipts(other);
+        try {
+            const preserved = await new Promise<unknown>((resolve, reject) => {
+                const req = db.transaction('receipts').objectStore('receipts').get(row.key);
+                req.onsuccess = () => resolve(req.result);
+                req.onerror = () => reject(req.error);
+            });
+            expect(preserved).toEqual(row);
+        } finally { db.close(); }
+    } finally {
+        await deleteLineReceiptDatabase(target);
+        await deleteLineReceiptDatabase(other);
+    }
 });
 
 it('removes only the newly allocated user if writing fails after collaboration data was staged', async () => {

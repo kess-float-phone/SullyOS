@@ -85,7 +85,7 @@ describe('VRNovelReader · 书内批注编辑与删除交互', () => {
         await flush();
 
         expect(container.textContent).toContain('抽风的OOC原批注');
-        expect(container.textContent).toContain('回应');
+        expect(container.textContent).toContain('回應');
 
         const annNode = container.querySelector(`[data-annotation-id="${ann1.id}"]`) as HTMLElement;
         expect(annNode).toBeTruthy();
@@ -146,7 +146,7 @@ describe('VRNovelReader · 书内批注编辑与删除交互', () => {
         });
         await flush();
 
-        const confirmDelete = Array.from(document.body.querySelectorAll('button')).find(b => b.textContent?.trim() === '删除');
+        const confirmDelete = Array.from(document.body.querySelectorAll('button')).find(b => b.textContent?.trim() === '刪除');
         expect(confirmDelete).toBeTruthy();
         await act(async () => {
             confirmDelete!.click();
@@ -155,7 +155,7 @@ describe('VRNovelReader · 书内批注编辑与删除交互', () => {
 
         expect(container.textContent).not.toContain('改回贴合苏离性格的温和批注');
         expect(container.textContent).toContain('附议你说的');
-        expect(container.textContent).not.toContain('回应');
+        expect(container.textContent).not.toContain('回應');
         expect((await DB.getVRAnnotations(novel.id)).map(a => a.id)).toEqual([ann2.id]);
     });
 });

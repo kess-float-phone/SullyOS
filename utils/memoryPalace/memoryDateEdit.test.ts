@@ -199,10 +199,8 @@ describe('MemoryPalaceApp single and multi-select partial date UI', () => {
         await fillInput('批量记忆年份', '2025');
         await act(async () => {
             findClickable('應用日期 (2)').click();
-            await new Promise(resolve => setTimeout(resolve, 30));
+            await vi.waitFor(() => expect(addToast).toHaveBeenCalledWith('已修改 2 条记忆的日期', 'success'));
         });
-
-        expect(addToast).toHaveBeenCalledWith('已修改 2 条记忆的日期', 'success');
         expect(host.textContent).toContain('2025/11/12');
         expect(host.textContent).toContain('2025/7/1');
 
@@ -217,10 +215,10 @@ describe('MemoryPalaceApp single and multi-select partial date UI', () => {
         await fillInput('单条记忆日期', '15');
         await act(async () => {
             findClickable('儲存變更').click();
-            await new Promise(resolve => setTimeout(resolve, 30));
+            await vi.waitFor(() => expect(addToast).toHaveBeenCalledWith('記憶設定已儲存', 'success'));
         });
         await act(async () => {
-            host.querySelector<HTMLElement>('button[aria-label="返回全部记忆"]')!.click();
+            host.querySelector<HTMLElement>('button[aria-label="返回全部記憶"]')!.click();
         });
 
         expect(host.textContent).toContain('2025/7/15');
