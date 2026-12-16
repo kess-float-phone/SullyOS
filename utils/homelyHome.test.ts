@@ -12,26 +12,27 @@ vi.mock('../constants',async()=>{const {AppID}=await import('../types');return {
 vi.mock('../components/os/AppIcon',()=>({default:({app,onClick}:any)=>React.createElement('button',{onClick},app.name)}));
 let host:HTMLDivElement,root:ReturnType<typeof createRoot>;
 const click=(label:string)=>act(async()=>host.querySelector<HTMLButtonElement>(`[aria-label="${label}"]`)!.click());
-const input=async(value:string)=>act(async()=>{const el=host.querySelector<HTMLInputElement>('[aria-label="搜索应用"]')!;Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value')!.set!.call(el,value);el.dispatchEvent(new Event('input',{bubbles:true}));});
+const input=async(value:string)=>act(async()=>{const el=host.querySelector<HTMLInputElement>('[aria-label="搜尋 App"]')!;Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value')!.set!.call(el,value);el.dispatchEvent(new Event('input',{bubbles:true}));});
 beforeEach(()=>{vi.clearAllMocks();vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT',true);host=document.createElement('div');document.body.append(host);root=createRoot(host);act(()=>root.render(React.createElement(HomelyHome)));});
 afterEach(()=>{act(()=>root.unmount());host.remove();vi.unstubAllGlobals();});
 it('filters app names, handles empty results and opens the selected real app',async()=>{
- await click('打开全部应用');
- await input('不存在');expect(host.textContent).toContain('没有找到这个应用');
+ await click('開啟所有 App');
+ await input('不存在');expect(host.textContent).toContain('找不到這個 App');
+ await input('  音樂  ');expect(host.textContent).toContain('音乐');
  await input('  音乐  ');expect(host.textContent).toContain('音乐');expect(host.textContent).not.toContain('聊聊');
  const music=[...host.querySelectorAll('button')].find(el=>el.textContent==='音乐')!;
  await act(async()=>music.click());expect(m.open).toHaveBeenCalledWith(AppID.Music);expect(host.querySelector('[role="dialog"]')).toBeNull();
 });
 it('resets a dismissed search and includes the search field in the keyboard focus loop',async()=>{
- await click('打开全部应用');await input('不存在');
- const close=host.querySelector<HTMLButtonElement>('[aria-label="关闭"]')!;close.focus();
+ await click('開啟所有 App');await input('不存在');
+ const close=host.querySelector<HTMLButtonElement>('[aria-label="關閉"]')!;close.focus();
  await act(async()=>close.dispatchEvent(new KeyboardEvent('keydown',{key:'Tab',shiftKey:true,bubbles:true,cancelable:true})));
- expect(document.activeElement).toBe(host.querySelector('[aria-label="搜索应用"]'));
- await click('关闭');await click('打开全部应用');
- expect(host.querySelector<HTMLInputElement>('[aria-label="搜索应用"]')?.value).toBe('');
+ expect(document.activeElement).toBe(host.querySelector('[aria-label="搜尋 App"]'));
+ await click('關閉');await click('開啟所有 App');
+ expect(host.querySelector<HTMLInputElement>('[aria-label="搜尋 App"]')?.value).toBe('');
  expect(host.textContent).toContain('聊聊');
 });
 it('palette selection updates only the existing appearance preference',async()=>{
- await click('更换居家配色');const blue=[...host.querySelectorAll('button')].find(el=>el.textContent==='云朵雾蓝')!;
+ await click('更換居家配色');const blue=[...host.querySelectorAll('button')].find(el=>el.textContent==='云朵雾蓝')!;
  await act(async()=>blue.click());expect(m.theme).toHaveBeenCalledWith({homelyPalette:'blue'});expect(m.open).not.toHaveBeenCalled();
 });

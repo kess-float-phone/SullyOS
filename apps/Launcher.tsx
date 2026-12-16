@@ -93,12 +93,12 @@ const LauncherGridCell = React.memo(({ id, col, row, w, h, editing, staticPrevie
                 <Widget id={id} size={size} config={config} editing={editing} staticPreview={staticPreview} onSettings={configurable ? openSettings : undefined} />
                 {editing && configurable && (
                     <button type="button" data-launcher-control className="sr-only"
-                        aria-label={`设置${widgetName}`}
-                        onClick={e => { e.stopPropagation(); openSettings(); }}>设置</button>
+                        aria-label={`設定${widgetName}`}
+                        onClick={e => { e.stopPropagation(); openSettings(); }}>設定</button>
                 )}
                 {editing && removable && (
                     <button type="button" data-launcher-control className="launcher-widget-remove"
-                        aria-label={`删除${widgetName}`}
+                        aria-label={`移除${widgetName}`}
                         onClick={e => { e.stopPropagation(); onRemove?.(id); }}><span aria-hidden="true">×</span></button>
                 )}
               </div>
@@ -476,8 +476,8 @@ const Launcher: React.FC<{ staticPreview?: boolean }> = ({ staticPreview = false
   const removeWidget = async (id: string) => {
       if (themeRef.current.launcherWidgetInstances?.[id]?.config?.image) {
           const confirmed = await requestConfirm({
-              title: '移除这个组件？',
-              message: '组件里放的图片会一起移除。',
+              title: '移除這個小工具？',
+              message: '小工具裡的圖片也會一起移除。',
               confirmText: '移除',
           });
           if (!confirmed) return;
@@ -494,7 +494,7 @@ const Launcher: React.FC<{ staticPreview?: boolean }> = ({ staticPreview = false
       const next = resizeLayoutItem(currentEditLayout(), id, size, orientation);
       if (!next) {
           layoutEditTally.current.resizeBlocked = true;
-          addToast('这一页放不下这个尺寸', 'info');
+          addToast('這一頁放不下這個尺寸', 'info');
           return;
       }
       // 工作布局只在整理期间有；整理之外从设置面板换尺寸直接落盘
@@ -1074,7 +1074,7 @@ const Launcher: React.FC<{ staticPreview?: boolean }> = ({ staticPreview = false
 
       {layoutEditing && (
           <div className="launcher-edit-bar absolute inset-x-0 z-50 flex items-center justify-between">
-              <button type="button" data-launcher-control aria-label="添加组件" className="launcher-edit-button"
+              <button type="button" data-launcher-control aria-label="加入小工具" className="launcher-edit-button"
                   onClick={() => { setGalleryOpen(true); trackEvent('打开桌面组件库'); }}>
                   <span aria-hidden="true">
                       <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M8 2.5v11M2.5 8h11" /></svg>

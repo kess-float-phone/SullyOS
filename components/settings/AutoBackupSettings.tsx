@@ -38,15 +38,15 @@ const AutoBackupSettings: React.FC = () => {
 
             <div className="mt-3 pt-3 border-t border-slate-100 space-y-1.5">
                 <div className="flex items-baseline justify-between gap-2 text-xs">
-                    <span className="font-bold text-slate-600 shrink-0">上次备份</span>
+                    <span className="font-bold text-slate-600 shrink-0">上次備份</span>
                     <span className="text-slate-500 tabular-nums min-w-0 truncate">
-                        {running ? '备份中…' : state.lastSuccessAt ? `${formatAutoBackupTime(state.lastSuccessAt)} · ${formatBytes(state.lastSize)}` : '无'}
+                        {running ? '備份中…' : state.lastSuccessAt ? `${formatAutoBackupTime(state.lastSuccessAt)} · ${formatBytes(state.lastSize)}` : '無'}
                     </span>
                 </div>
                 {!running && lastFailed && (
                     <div className="flex items-baseline justify-between gap-2 text-xs">
-                        <span className="font-bold text-slate-600 shrink-0">上次尝试</span>
-                        <span className="text-amber-600 tabular-nums">{formatAutoBackupTime(state.lastAttemptAt)} · {state.lastResult}</span>
+                        <span className="font-bold text-slate-600 shrink-0">上次嘗試</span>
+                        <span className="text-amber-600 tabular-nums">{formatAutoBackupTime(state.lastAttemptAt)} · {state.lastResult === '失败' ? '失敗' : state.lastResult === '空间不足' ? '空間不足' : state.lastResult === '中断' ? '中斷' : state.lastResult}</span>
                     </div>
                 )}
             </div>
@@ -66,7 +66,7 @@ const AutoBackupSettings: React.FC = () => {
             <button type="button" disabled={running || sysOperation.status === 'processing'}
                 onClick={() => { void runAutoBackup(exportToFile, '立即备份'); }}
                 className="mt-3 w-full py-2.5 bg-slate-100 text-slate-600 rounded-xl text-xs font-bold active:scale-95 transition-all disabled:opacity-50">
-                {running ? '备份中…' : '立即备份'}
+                {running ? '備份中…' : '立即備份'}
             </button>
         </div>
     );

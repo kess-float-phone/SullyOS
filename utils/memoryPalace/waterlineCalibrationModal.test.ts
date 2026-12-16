@@ -12,6 +12,8 @@ vi.mock('../analytics', () => ({ trackEvent: vi.fn() }));
 it('查看三条日期参考、重选、关闭和确认；统计只有固定结果', async () => {
     (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
     const charId = 'calibration-ui';
+    // Load the real writer before testing the 3-second confirmation; compilation time is not part of that behavior.
+    await import('./pipeline');
     const db = await openDB();
     const tx = db.transaction('memory_nodes', 'readwrite');
     for (let i = 1; i <= 4; i++) tx.objectStore('memory_nodes').put({
@@ -20,6 +22,7 @@ it('查看三条日期参考、重选、关闭和确认；统计只有固定结�
     await new Promise<void>((resolve, reject) => { tx.oncomplete = () => resolve(); tx.onerror = () => reject(tx.error); });
     const end = await DB.saveMessage({ charId, role: 'user', type: 'text', content: '这句已经总结' });
     await DB.saveMessage({ charId, role: 'assistant', type: 'text', content: '这句还要整理' });
+    await DB.saveMessage({ charId, role: 'user', type: 'image', content: 'fixture.jpg' });
     const messages = await DB.getMessagesByCharId(charId, true);
     const onSaved = vi.fn(), onClose = vi.fn();
     const host = document.createElement('div');
@@ -45,29 +48,42 @@ it('查看三条日期参考、重选、关闭和确认；统计只有固定结�
     };
     try {
         await render('first');
+        const input = host.querySelector<HTMLInputElement>('input[aria-label="搜尋聊天日期或原文"]')!;
+        async function setQuery(value: string) {
+            await act(async () => {
+                Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, value);
+                input.dispatchEvent(new Event('input', { bubbles: true }));
+            });
+        }
+        for (const spelling of ['图片', '圖片']) {
+            await setQuery(spelling);
+            expect(host.textContent).toContain('[圖片]');
+            expect(host.textContent).not.toContain('这句已经总结');
+        }
+        await setQuery('');
         expect(Array.from(host.querySelectorAll('li p'), el => el.textContent)).toEqual(['记忆原文4', '记忆原文3', '记忆原文2']);
         await click('这句已经总结');
-        expect(host.textContent).toContain('共 1 条');
-        expect(host.textContent).toMatch(/下一条待整理.*这句还要整理/);
-        await click('重新选点');
-        await click('关闭');
+        expect(host.textContent).toContain('共 1 則');
+        expect(host.textContent).toMatch(/下一則待整理.*这句还要整理/);
+        await click('重新選取');
+        await click('關閉');
         expect(onClose).toHaveBeenCalledOnce();
         expect(await getReliableMemoryPalaceHighWaterMark(charId)).toBe(0);
         await render('again');
         await click('这句已经总结');
-        await click('已核对范围，继续');
-        const finalButton = () => Array.from(document.body.querySelectorAll('button')).find(el => el.textContent?.includes('整段已整理，推进水位'))!;
-        expect(document.body.textContent).toContain('需要你手动补记');
+        await click('已核對範圍，繼續');
+        const finalButton = () => Array.from(document.body.querySelectorAll('button')).find(el => el.textContent?.includes('整段已整理，推進水位線'))!;
+        expect(document.body.textContent).toContain('須手動補記');
         expect(finalButton().disabled).toBe(true);
         await act(async () => finalButton().click());
         expect(await getReliableMemoryPalaceHighWaterMark(charId)).toBe(0);
         await act(async () => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); });
-        expect(host.textContent).toContain('最后一条已整理的原文');
+        expect(host.textContent).toContain('最後一則已整理的原文');
         expect(onSaved).not.toHaveBeenCalled();
         expect(await getReliableMemoryPalaceHighWaterMark(charId)).toBe(0);
         vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
         try {
-            await click('已核对范围，继续');
+            await click('已核對範圍，繼續');
             expect(finalButton().disabled).toBe(true);
             for (let second = 0; second < 3; second++) await act(async () => { vi.advanceTimersByTime(1000); });
             expect(finalButton().disabled).toBe(false);
@@ -79,4 +95,4 @@ it('查看三条日期参考、重选、关闭和确认；统计只有固定结�
             ['手动线校准', { 结果: '退出' }], ['手动线校准', { 结果: '已校准' }],
         ]);
     } finally { await act(async () => root.unmount()); }
-}, 10000);
+}, 30000);

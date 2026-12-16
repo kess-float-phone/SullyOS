@@ -3,6 +3,7 @@ import React from 'react';
 import { AppConfig } from '../../types';
 import { Icons } from '../../constants';
 import { isPaperWallpaper, useOS } from '../../context/OSContext';
+import { launcherDisplayName } from '../../utils/launcherDisplayNames';
 import { useBlobRefUrl } from '../../utils/blobRef';
 import { getAcnhIcon } from './acnhIcons';
 import { preloadApp } from './appPreload';
@@ -34,6 +35,7 @@ const AppIcon: React.FC<AppIconProps> = React.memo(({ app, onClick, size = 'md',
   const IconComponent = Icons[app.icon] || Icons.Settings;
   const customIconUrl = useBlobRefUrl(customIcons[app.id]);
   const isCustomApp = customAppIcon !== undefined;
+  const displayName = launcherDisplayName(app.id, app.name, isCustomApp);
   const packageIconUrl = isCustomApp ? customAppIconSrc(customAppIcon) : undefined;
   const initial = isCustomApp && !packageIconUrl
     ? <span className="w-full h-full flex items-center justify-center text-[1.5rem] font-bold leading-none">{customAppInitial(app.name)}</span>
@@ -55,6 +57,7 @@ const AppIcon: React.FC<AppIconProps> = React.memo(({ app, onClick, size = 'md',
     const tileColor = NOOK_TILE_COLORS[app.color] || NOOK_TILE_COLORS.slate;
     return (
       <button
+        aria-label={displayName}
         onClick={onClick}
         onPointerDown={() => preloadApp(app.id)}
         className="flex flex-col items-center gap-1.5 group relative active:scale-95 transition-transform duration-200"
@@ -78,7 +81,7 @@ const AppIcon: React.FC<AppIconProps> = React.memo(({ app, onClick, size = 'md',
             className={`${size === 'sm' ? 'text-[9px] tracking-wide' : 'text-[10.5px] tracking-wide'} font-bold max-w-full truncate ${variant === 'dock' ? 'hidden' : 'block'}`}
             style={{ color: contentColor }}
           >
-            {app.name}
+            {displayName}
           </span>
         )}
       </button>
@@ -87,6 +90,7 @@ const AppIcon: React.FC<AppIconProps> = React.memo(({ app, onClick, size = 'md',
 
   return (
     <button
+      aria-label={displayName}
       onClick={onClick}
       onPointerDown={() => preloadApp(app.id)}
       className="flex flex-col items-center gap-1.5 group relative active:scale-95 transition-transform duration-200"
@@ -113,12 +117,12 @@ const AppIcon: React.FC<AppIconProps> = React.memo(({ app, onClick, size = 'md',
 
         {/* 图标里的图都不接触摸：手指按到的是外面的按钮，长按才会进整理模式，而不是弹出系统的图片菜单。 */}
         {packageIconUrl ? (
-            <img src={packageIconUrl} className="w-full h-full object-cover rounded-[1.2rem] pointer-events-none" alt={app.name} loading="lazy" />
+            <img src={packageIconUrl} className="w-full h-full object-cover rounded-[1.2rem] pointer-events-none" alt={displayName} loading="lazy" />
         ) : customIconUrl ? (
             <img
               src={customIconUrl}
               className={`pointer-events-none w-full h-full ${preserveCustomOutline ? 'object-contain' : 'object-cover rounded-[1.2rem]'}`}
-              alt={app.name}
+              alt={displayName}
               loading="lazy"
             />
         ) : (
@@ -140,7 +144,7 @@ const AppIcon: React.FC<AppIconProps> = React.memo(({ app, onClick, size = 'md',
             className={`${size === 'sm' ? 'text-[8.5px]' : 'text-[10px]'} ${isPaperDesktop ? 'tracking-[0.08em] font-semibold opacity-75' : 'tracking-widest font-bold uppercase opacity-80 text-shadow-md'} transition-opacity max-w-full truncate ${variant === 'dock' ? 'hidden' : 'block'}`}
             style={{ color: contentColor }}
         >
-          {app.name}
+          {displayName}
         </span>
       )}
     </button>

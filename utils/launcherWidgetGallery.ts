@@ -101,11 +101,14 @@ export function recommendedGalleryPages(apps: readonly GalleryApp[], count = 4):
 }
 
 /** 搜索：组件名、App 名、说明里出现关键词（不分大小写、全半角）的 App 行。空关键词返回全部。 */
-export function searchGalleryApps(apps: readonly GalleryApp[], query: string): GalleryApp[] {
+export function searchGalleryApps(
+    apps: readonly GalleryApp[], query: string, displayName?: (entry: GalleryApp) => string,
+): GalleryApp[] {
     const normalize = (text: string) => text.normalize('NFKC').toLowerCase();
     const needle = normalize(query.trim());
     if (!needle) return [...apps];
     return apps.filter(app => normalize(app.name).includes(needle)
+        || (displayName !== undefined && normalize(displayName(app)).includes(needle))
         || app.widgets.some(({ def }) => normalize(def.name).includes(needle) || normalize(def.description).includes(needle)));
 }
 

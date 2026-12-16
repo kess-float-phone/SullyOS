@@ -6,12 +6,12 @@ export default function TranslationStylePicker({ value, onChange }: {
     onChange?: (value: ChatTranslationMode) => void;
 }) {
     return <fieldset className="m-0 min-w-0 border-0 p-0">
-        <legend className="mb-1 text-[11px] font-semibold text-slate-500">译文显示</legend>
+        <legend className="mb-1 text-[11px] font-semibold text-slate-500">譯文顯示</legend>
         <div className="divide-y divide-slate-100">
             {([
-                ['collapsed', '点击切换', '默认收起译文，点「译」切换。'],
-                ['bubble', '同时展开', '原文、译文都放在气泡里。'],
-                ['subtitle', '外挂字幕', '译文贴在原文下方，不撑大气泡。'],
+                ['collapsed', '點一下切換', '預設收起譯文，點「譯」切換。'],
+                ['bubble', '同時展開', '原文和譯文都顯示在泡泡裡。'],
+                ['subtitle', '外掛字幕', '譯文顯示在原文下方，不會撐大泡泡。'],
             ] as const).map(([id, label, detail]) => (
                 <label key={id} className="flex min-h-11 cursor-pointer items-center gap-2 py-2 text-[11px]">
                     <input type="radio" name="chat-translation-style" value={id} checked={value === id}

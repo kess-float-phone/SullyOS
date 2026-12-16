@@ -380,65 +380,65 @@ const ChatModals: React.FC<ChatModalsProps> = ({
     return (
         <>
             <Modal 
-                isOpen={modalType === 'transfer'} className="sully-chat-transfer-compose" title="转账" onClose={() => setModalType('none')}
-                footer={<><button onClick={() => setModalType('none')} className="flex-1 py-3 bg-slate-100 text-slate-700 rounded-2xl">取消</button><button onClick={onTransfer} className="flex-1 py-3 bg-primary text-white font-bold rounded-2xl">转账</button></>}
+                isOpen={modalType === 'transfer'} className="sully-chat-transfer-compose" title="轉帳" onClose={() => setModalType('none')}
+                footer={<><button onClick={() => setModalType('none')} className="flex-1 py-3 bg-slate-100 text-slate-700 rounded-2xl">取消</button><button onClick={onTransfer} className="flex-1 py-3 bg-primary text-white font-bold rounded-2xl">轉帳</button></>}
             >
                 <TransferAmountInput value={transferAmt} onChange={setTransferAmt} autoFocus />
-                <input type="text" value={transferNote} onChange={e => setTransferNote(e.target.value)} maxLength={30} placeholder="添加转账留言（选填）" className="w-full bg-slate-100 text-slate-800 placeholder:text-slate-400 rounded-2xl px-5 py-3 text-sm mt-3" />
+                <input type="text" value={transferNote} onChange={e => setTransferNote(e.target.value)} maxLength={30} placeholder="轉帳留言（選填）" className="w-full bg-slate-100 text-slate-800 placeholder:text-slate-400 rounded-2xl px-5 py-3 text-sm mt-3" />
             </Modal>
 
             {/* New Category Modal */}
             <Modal 
-                isOpen={modalType === 'add-category'} title="新建表情分类" onClose={() => setModalType('none')}
-                footer={<button onClick={onAddCategory} className="w-full py-3 bg-primary text-white font-bold rounded-2xl">创建</button>}
+                isOpen={modalType === 'add-category'} title="新增貼圖分類" onClose={() => setModalType('none')}
+                footer={<button onClick={onAddCategory} className="w-full py-3 bg-primary text-white font-bold rounded-2xl">新增</button>}
             >
                 <input 
                     value={newCategoryName} 
                     onChange={e => setNewCategoryName(e.target.value)} 
-                    placeholder="输入分类名称..." 
+                    placeholder="輸入分類名稱…"
                     className="w-full bg-slate-100 rounded-2xl px-5 py-4 text-base font-bold focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all text-slate-700" 
                     autoFocus 
                 />
             </Modal>
 
             <Modal 
-                isOpen={modalType === 'chat-settings'} title="聊天设置" onClose={() => setModalType('none')}
-                footer={<button onClick={onSaveSettings} className="w-full py-3 bg-primary text-white font-bold rounded-2xl">保存设置</button>}
+                isOpen={modalType === 'chat-settings'} title="聊天設定" onClose={() => setModalType('none')}
+                footer={<button onClick={onSaveSettings} className="w-full py-3 bg-primary text-white font-bold rounded-2xl">儲存設定</button>}
             >
                 {subtitleSettingsOpen && <SubtitleSettingsDialog key={activeCharacter.id} value={subtitleSettings} appearanceFonts={appearanceFonts} appearanceFontId={appearanceFontId} onChange={settings => onSetSubtitleSettings?.(settings)} onClose={() => setSubtitleSettingsOpen(false)} />}
                 <div className="space-y-3">
-                    <ChatSettingsSection title="输入与发送" summary="表情联想、回车与自动回复">
+                    <ChatSettingsSection sectionKey="input" legacyTitle="输入与发送" title="輸入與傳送" summary="貼圖建議、Enter 與自動回覆">
                         <ChatInputSettings value={settingsInputPreferences} onChange={setSettingsInputPreferences} />
                     </ChatSettingsSection>
-                    <ChatSettingsSection title="消息显示" summary="系统日志显示设置">
+                    <ChatSettingsSection sectionKey="display" legacyTitle="消息显示" title="訊息顯示" summary="系統提示的顯示方式">
                         <div className="pt-2 border-t border-slate-100">
-                            <SettingSwitchRow label="隐藏系统日志" checked={settingsHideSysLogs} onToggle={() => setSettingsHideSysLogs(!settingsHideSysLogs)} />
+                            <SettingSwitchRow label="隱藏系統提示" checked={settingsHideSysLogs} onToggle={() => setSettingsHideSysLogs(!settingsHideSysLogs)} />
                             <p className="text-[10px] text-slate-400 mt-2 leading-relaxed">
-                                开启后隐藏见面/小程序等自动产生的灰色提示（转账、戳一戳、发图提示除外）。
+                                隱藏見面或小程式自動產生的灰色提示。轉帳、戳一戳及傳圖片的提示仍會顯示。
                             </p>
                         </div>
                     </ChatSettingsSection>
-                    <ChatSettingsSection title="上下文与记忆" summary="智能语境、原文范围与记忆整理">
+                    <ChatSettingsSection sectionKey="memory" legacyTitle="上下文与记忆" title="上下文與記憶" summary="智慧語境、原文範圍與記憶整理">
                         <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3.5">
                             <div className="flex items-center gap-3">
                                 <div className="min-w-0 flex-1">
-                                    <div className="text-xs font-bold text-slate-700">智能语境</div>
+                                    <div className="text-xs font-bold text-slate-700">智慧語境</div>
                                     <p className="mt-1 text-[10px] leading-relaxed text-slate-500">
-                                        更准确地承接上下文、跟随交流节奏，并持续关注正在展开的事情。对所有私聊生效；配了决策模型时由它辅助判断，可在决策模型里关闭。
+                                        讓角色接續話題，留意還在進行的事。適用所有私聊。若已設定決策模型，它會協助判斷；可在決策模型設定關閉。
                                     </p>
                                     <p className={`mt-1.5 text-[10px] font-bold ${contextSuiteAllEnabled ? 'text-primary' : 'text-slate-500'}`}>
                                         {contextSuiteAllEnabled
-                                            ? '已开启'
+                                            ? '已開啟'
                                             : contextSuiteAnyEnabled
-                                                ? '旧版的部分能力仍在运行；关闭后可统一重新开启'
-                                                : '已关闭，回复保持原有行为'}
+                                                ? '舊版部分功能仍在使用；可關閉後重新開啟'
+                                                : '已關閉，維持原本的回覆方式'}
                                     </p>
                                 </div>
                                 <Switch
                                     size="sm"
                                     checked={contextSuiteAnyEnabled}
                                     onChange={() => onToggleContextSuite()}
-                                    aria-label="智能语境"
+                                    aria-label="智慧語境"
                                 />
                             </div>
                         </div>
@@ -449,14 +449,14 @@ const ChatModals: React.FC<ChatModalsProps> = ({
                                     <div className="flex items-start justify-between gap-3">
                                         <div>
                                             <div className="text-xs font-bold text-slate-700">
-                                                {activeCharacter.autoArchiveEnabled ? '自适应全自动记忆中' : '原文范围跟随记忆水位线'}
+                                                {activeCharacter.autoArchiveEnabled ? '全自動記憶正在調整範圍' : '原文範圍跟隨記憶水位線'}
                                             </div>
                                             <p className="text-[10px] text-slate-500 mt-1 leading-relaxed">
-                                                已处理原文不再重复注入，更早内容通过向量记忆召回。非特殊需求请勿调整。
+                                                模型不會重讀已整理的原文，較早的內容仍可透過記憶宮殿找回。
                                             </p>
                                             {activeCharacter.contextUserStartMessageId && (
                                                 <p className="text-[10px] text-sky-700 mt-1.5 leading-relaxed">
-                                                    当前另有用户断点，实际原文范围会在自适应上限内进一步缩小。
+                                                    你設了閱讀起點，模型能直接讀到的原文會更少。
                                                 </p>
                                             )}
                                         </div>
@@ -466,7 +466,7 @@ const ChatModals: React.FC<ChatModalsProps> = ({
                                                 onClick={() => setSettingsContextRangeMode('manual')}
                                                 className="px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-[11px] font-bold text-slate-600"
                                             >
-                                                自定义范围
+                                                自訂範圍
                                             </button>
                                             {activeCharacter.contextUserStartMessageId && (
                                                 <button
@@ -474,7 +474,7 @@ const ChatModals: React.FC<ChatModalsProps> = ({
                                                     onClick={onRestoreAdaptiveContext}
                                                     className="px-3 py-1.5 rounded-xl bg-primary text-[11px] font-bold text-white"
                                                 >
-                                                    一键还原
+                                                    還原
                                                 </button>
                                             )}
                                         </div>
@@ -483,14 +483,14 @@ const ChatModals: React.FC<ChatModalsProps> = ({
                             ) : (
                                 <>
                                     <div className="flex items-center justify-between gap-2 mb-2">
-                                        <label className="text-xs font-bold text-slate-400 uppercase">上下文最大条数 ({settingsContextLimit})</label>
+                                        <label className="text-xs font-bold text-slate-400 uppercase">上下文最多讀取幾則 ({settingsContextLimit})</label>
                                         {(activeCharacter.autoArchiveEnabled || activeCharacter.contextFollowsMemoryPalaceHwm) && (
                                             <button
                                                 type="button"
                                                 onClick={onRestoreAdaptiveContext}
                                                 className="text-[10px] font-bold text-primary bg-primary/10 rounded-full px-2.5 py-1"
                                             >
-                                                {activeCharacter.autoArchiveEnabled ? '一键恢复自适应' : '恢复水位跟随'}
+                                                {activeCharacter.autoArchiveEnabled ? '恢復自動調整' : '恢復跟隨水位線'}
                                             </button>
                                         )}
                                     </div>
@@ -506,10 +506,10 @@ const ChatModals: React.FC<ChatModalsProps> = ({
                                         }}
                                         className="w-full h-2 bg-slate-200 rounded-full appearance-none accent-primary"
                                     />
-                                    <div className="flex justify-between text-[10px] text-slate-400 mt-1"><span>10 (省流)</span><span>5000 (最大范围)</span></div>
+                                    <div className="flex justify-between text-[10px] text-slate-400 mt-1"><span>10（省用量）</span><span>5000（最多）</span></div>
                                     {(activeCharacter.autoArchiveEnabled || activeCharacter.contextFollowsMemoryPalaceHwm) && (
                                         <p className="text-[10px] text-amber-600 mt-2 leading-relaxed">
-                                            自定义只改变 AI 可直接读取的原文范围，不会回退记忆宫殿水位线，也不会让旧消息重新向量化。
+                                            自訂範圍只影響 AI 直接讀取哪些原文。不會移動記憶水位線，也不會重新整理舊訊息。
                                         </p>
                                     )}
                                 </>
@@ -520,20 +520,20 @@ const ChatModals: React.FC<ChatModalsProps> = ({
 
                         <div className="pt-2 border-t border-slate-100">
                             <button onClick={() => setModalType('history-manager')} className="w-full py-2.5 bg-slate-50 text-xs text-slate-600 font-bold rounded-xl border border-slate-200 active:scale-95 transition-transform flex items-center justify-center gap-2">
-                                查看原文范围 / 设置用户断点
+                                查看原文範圍／設定閱讀起點
                             </button>
-                            <p className="text-[10px] text-slate-400 mt-2 text-center">查看拉杆上限、记忆水位线，并可在最大范围内进一步缩小 AI 原文范围。</p>
+                            <p className="text-[10px] text-slate-400 mt-2 text-center">查看上限與記憶水位線，也能縮小 AI 讀取的原文範圍。</p>
                         </div>
 
                         {/* 记忆宫殿：一键向量化所有聊天记录 */}
                         {isMemoryPalaceEnabled && <p className="mt-3 rounded-xl bg-slate-50 p-3 text-[11px] leading-relaxed text-slate-600">
-                            全自动记忆用户大部分时候无需操作下方的一键向量化等手动工具。日常聊天会按条件自动整理；这些不是常规必点按钮，仅在明确了解用途与影响时使用。查看和修改记忆可前往「神经链接」中的角色记忆页。
+                            開啟全自動記憶後，聊天符合條件時會自動整理，平常不必手動操作。要查看或修改記憶，請到「神經連結」的角色記憶頁。
                         </p>}
                         {isMemoryPalaceEnabled && onForceVectorize && (
                             <div className="pt-2 border-t border-slate-100">
                                 <div className="mb-2.5 rounded-2xl border border-slate-200 bg-slate-50 p-3">
-                                    <SettingSwitchRow label="为我保留最近 10 条注入到上下文" checked={retainRecentForVectorize} onToggle={() => setRetainRecentForVectorize?.(!retainRecentForVectorize)} />
-                                    <p className="mt-1 text-[10px] leading-relaxed text-slate-400">不开启则处理到当前最后一条，已处理原文不再直接发送给模型。</p>
+                                    <SettingSwitchRow label="保留最近 10 則原文給模型" checked={retainRecentForVectorize} onToggle={() => setRetainRecentForVectorize?.(!retainRecentForVectorize)} />
+                                    <p className="mt-1 text-[10px] leading-relaxed text-slate-400">關閉後會整理到最新一則。已整理的原文不再直接送給模型。</p>
                                 </div>
                                 <button
                                     onClick={() => { setModalType('memory-vectorize-confirm'); trackEvent('一键把聊天存进记忆宫殿'); }}
@@ -541,48 +541,48 @@ const ChatModals: React.FC<ChatModalsProps> = ({
                                     className="w-full py-2.5 bg-slate-50 text-xs text-slate-600 font-bold rounded-xl border border-slate-200 active:scale-95 transition-transform flex items-center justify-center gap-2 disabled:opacity-70"
                                 >
                                     {(vectorizePendingCount != null && vectorizePendingCount > 0)
-                                        ? `🏰 一键存进记忆宫殿 · 待处理 ${vectorizePendingCount} 条`
+                                        ? `🏰 存入記憶宮殿 · 待處理 ${vectorizePendingCount} 則`
                                         : (vectorizePendingCount === 0)
-                                            ? '🏰 同步原文范围 · 当前无待处理'
-                                            : '🏰 一键把所有聊天存进记忆宫殿'}
+                                            ? '🏰 同步原文範圍 · 目前沒有待處理訊息'
+                                            : '🏰 把聊天存入記憶宮殿'}
                                 </button>
                                 <p className="text-[10px] text-slate-400 mt-2 text-center leading-relaxed">
-                                    使用副 API 分批整理。正式开始前会再次说明影响，不会直接执行。
+                                    使用副 API 分批整理。確認前不會執行。
                                 </p>
                             </div>
                         )}
                     </ChatSettingsSection>
-                    <ChatSettingsSection title="翻译与语音" summary="消息语言、语音与自动播放">
+                    <ChatSettingsSection sectionKey="voice" legacyTitle="翻译与语音" title="翻譯與語音" summary="訊息語言、語音與自動播放">
                         {/* Translation Settings */}
                         <div className="pt-2 border-t border-slate-100">
-                            <SettingSwitchRow label="消息翻译" checked={translationEnabled} onToggle={onToggleTranslation} />
+                            <SettingSwitchRow label="訊息翻譯" checked={translationEnabled} onToggle={onToggleTranslation} />
                             <p className="text-[10px] text-slate-400 mt-1 leading-relaxed">
-                                开启后，AI 消息自动翻译为「选」的语言显示，点「译」切换到目标语言。
+                                開啟後，訊息會以「選」的語言顯示。點「譯」可切換成翻譯語言。
                             </p>
                             {translationEnabled && (
                                 <div className="mt-3 space-y-3">
                                     <TranslationLanguagePicker
-                                        label="选（气泡显示语言）"
+                                        label="選（泡泡顯示語言）"
                                         value={translateSourceLang}
                                         tone="source"
-                                        inputPlaceholder="自定义，如 粤语"
+                                        inputPlaceholder="自行輸入，例如粵語"
                                         onSelect={onSetTranslateSourceLang}
                                     />
                                     <TranslationLanguagePicker
-                                        label="译（翻译目标语言）"
+                                        label="譯（翻譯語言）"
                                         value={translateTargetLang}
                                         tone="target"
-                                        inputPlaceholder="自定义，如 中文（繁體）"
+                                        inputPlaceholder="自行輸入，例如繁體中文"
                                         onSelect={onSetTranslateLang}
                                     />
                                     <TranslationStylePicker value={translationExpanded ? translationStyle : 'collapsed'} onChange={onSetTranslationMode} />
                                     {translationExpanded && translationStyle === 'subtitle' && <button type="button" onClick={() => setSubtitleSettingsOpen(true)}
                                         className="flex min-h-11 w-full items-center justify-between border-t border-slate-100 py-2 text-left text-[11px] text-primary">
-                                        <span>字幕设置与预览<span className="mt-0.5 block text-[10px] text-slate-400">字号、颜色与字体</span></span><span aria-hidden="true">›</span>
+                                        <span>字幕設定與預覽<span className="mt-0.5 block text-[10px] text-slate-400">字體、大小與顏色</span></span><span aria-hidden="true">›</span>
                                     </button>}
                                     {/* Preview */}
                                     <div className="text-[11px] text-center text-slate-500 bg-slate-50 rounded-lg py-2">
-                                        选<span className="font-bold text-slate-700">{translateSourceLang || '?'}</span> 译<span className="font-bold text-primary">{translateTargetLang || '?'}</span>
+                                        選<span className="font-bold text-slate-700">{translateSourceLang || '?'}</span> 譯<span className="font-bold text-primary">{translateTargetLang || '?'}</span>
                                     </div>
                                 </div>
                             )}
@@ -590,18 +590,18 @@ const ChatModals: React.FC<ChatModalsProps> = ({
 
                         {/* Voice TTS */}
                         <div className="pt-2 border-t border-slate-100">
-                            <p className="text-[10px] text-slate-400">角色主动发语音可在「神经链接 → 角色语音音色」中开关。</p>
+                            <p className="text-[10px] text-slate-400">要讓角色主動傳語音，請到「神經連結 → 角色語音音色」設定。</p>
                             {chatVoiceEnabled && (
                                 <div className="mt-3 pt-3 border-t border-slate-100">
-                                    <SettingSwitchRow label="收到就自动播放" checked={chatVoiceAutoPlay} onToggle={onToggleChatVoiceAutoPlay} small />
+                                    <SettingSwitchRow label="收到後自動播放" checked={chatVoiceAutoPlay} onToggle={onToggleChatVoiceAutoPlay} small />
                                     <p className="text-[10px] text-slate-400 mt-1 leading-relaxed">
-                                        开启后收到消息就合成语音并播放。关闭时语音条照常出现，点一下才合成并播放，不听就不消耗语音额度（也可以点「转文字」直接看内容）。
+                                        開啟後，收到語音訊息就會合成並播放。關閉時，點一下才會合成並播放。也可以點「轉成文字」，不會使用語音額度。
                                     </p>
                                 </div>
                             )}
                             {chatVoiceEnabled && (
                                 <div className="mt-3">
-                                    <label className="text-[10px] font-bold text-slate-400 mb-1.5 block">语音语种</label>
+                                    <label className="text-[10px] font-bold text-slate-400 mb-1.5 block">語音語言</label>
                                     <div className="flex flex-wrap gap-1.5">
                                         {VOICE_LANGUAGE_OPTIONS.map(opt => (
                                             <button key={opt.value} onClick={() => onSetChatVoiceLang?.(opt.value)}
@@ -611,44 +611,44 @@ const ChatModals: React.FC<ChatModalsProps> = ({
                                         ))}
                                     </div>
                                     {chatVoiceLang === 'yue' && <p className="text-[10px] text-amber-600/80 mt-1.5">{CANTONESE_VOICE_SUPPORT_NOTE}</p>}
-                                    {chatVoiceLang && <p className="text-[10px] text-slate-400 mt-1.5">选择非默认语种时，AI 台词会先翻译再生成语音。</p>}
+                                    {chatVoiceLang && <p className="text-[10px] text-slate-400 mt-1.5">選用非預設語言時，會先翻譯，再生成語音。</p>}
                                 </div>
                             )}
                         </div>
                     </ChatSettingsSection>
-                    <ChatSettingsSection title="扩展功能" summary={packageHas('xiaohongshu') ? '小红书与 HTML 卡片' : 'HTML 卡片'}>
+                    <ChatSettingsSection sectionKey="extensions" legacyTitle="扩展功能" title="擴充功能" summary={packageHas('xiaohongshu') ? '小紅書與 HTML 卡片' : 'HTML 卡片'}>
                         {/* XHS Toggle；iOS 包不带小红书（docs/ios-package.md） */}
                         {packageHas('xiaohongshu') && <div className="pt-2 border-t border-slate-100">
-                            <SettingSwitchRow label="小红书" checked={xhsEnabled} onToggle={onToggleXhs} />
+                            <SettingSwitchRow label="小紅書" checked={xhsEnabled} onToggle={onToggleXhs} />
                             <p className="text-[10px] text-slate-400 mt-2 leading-relaxed">
-                                开启后，角色在聊天中可以搜索、浏览、发帖、评论小红书。需要在全局设置中配置 MCP 或 Cookie。
+                                開啟後，角色能搜尋、瀏覽、發文或留言。請先在全域設定中設定小紅書的 MCP 或 Cookie。
                             </p>
                         </div>}
 
-                        {/* HTML 模块模式 */}
+                        {/* HTML 卡片模式 */}
                         <div className="pt-2 border-t border-slate-100">
-                            <SettingSwitchRow label="HTML 模块模式" checked={htmlModeEnabled} onToggle={onToggleHtmlMode} />
+                            <SettingSwitchRow label="HTML 卡片模式" checked={htmlModeEnabled} onToggle={onToggleHtmlMode} />
                             <p className="text-[10px] text-slate-400 mt-2 leading-relaxed">
-                                开启后注入"用 [html]...[/html] 包裹的精美卡片"提示词，AI 会在合适场景输出邀请函 / 票据 / 通知等可视化模块。
+                                開啟後，AI 可用 [html]…[/html] 生成邀請函、票券或通知等卡片。
                             </p>
                             {htmlModeEnabled && (
                                 <div className="mt-3">
-                                    <label className="text-[10px] font-bold text-slate-400 mb-1.5 block">自定义提示词补充（追加在内置提示词之后，不会覆盖）</label>
+                                    <label className="text-[10px] font-bold text-slate-400 mb-1.5 block">補充提示詞（不取代內建提示詞）</label>
                                     <textarea
                                         value={htmlModeCustomPrompt || ''}
                                         onChange={e => setHtmlModeCustomPrompt?.(e.target.value)}
-                                        placeholder="比如：偏好暖色调 / 默认风格走 minimal 杂志感 / 票据类必须含二维码占位…"
+                                        placeholder="例如：用暖色調、簡約版面，或在票券留 QR Code 位置…"
                                         className="w-full h-28 bg-slate-50 text-slate-800 placeholder:text-slate-400 rounded-2xl p-3 text-[12px] resize-none border border-slate-200 focus:outline-none focus:border-primary/40"
                                     />
-                                    <p className="text-[10px] text-slate-400 mt-1">留空则只使用内置提示词。</p>
+                                    <p className="text-[10px] text-slate-400 mt-1">留白時只使用內建提示詞。</p>
                                 </div>
                             )}
                         </div>
                     </ChatSettingsSection>
-                    <ChatSettingsSection title="聊天记录" summary="按范围清理或保留最近消息">
+                    <ChatSettingsSection sectionKey="history" legacyTitle="聊天记录" title="聊天記錄" summary="依範圍清理或保留近期訊息">
                         {onOpenHistoryCleanup && <div>
-                            <button type="button" onClick={onOpenHistoryCleanup} className="w-full rounded-2xl border border-red-100 bg-red-50 py-3 text-sm font-bold text-red-600">清理指定范围 / 保留最近 N 条</button>
-                            <p className="mt-2 text-center text-[10px] text-slate-400">按页选择记录，永久删除前需要两次确认。</p>
+                            <button type="button" onClick={onOpenHistoryCleanup} className="w-full rounded-2xl border border-red-100 bg-red-50 py-3 text-sm font-bold text-red-600">清理指定範圍／保留最近幾則</button>
+                            <p className="mt-2 text-center text-[10px] text-slate-400">按頁選取訊息，永久刪除前要確認兩次。</p>
                         </div>}
                     </ChatSettingsSection>
                 </div>
@@ -656,57 +656,57 @@ const ChatModals: React.FC<ChatModalsProps> = ({
 
             <Modal
                 isOpen={modalType === 'memory-vectorize-confirm'}
-                title="确认存进记忆宫殿"
+                title="確認存入記憶宮殿"
                 onClose={() => { if (!isVectorizing) setModalType('chat-settings'); }}
                 footer={isVectorizing ? (
                     <div className="w-full py-3 rounded-2xl bg-slate-100 text-primary text-center text-sm font-bold flex items-center justify-center gap-2">
                         <span className="w-4 h-4 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-                        {vectorizeProgress || '正在处理...'}
+                        {vectorizeProgress || '處理中…'}
                     </div>
                 ) : (
                     <div className="w-full flex gap-2">
                         <button type="button" onClick={() => setModalType('chat-settings')} className="flex-1 py-3 rounded-2xl bg-slate-100 text-slate-600 font-bold">取消</button>
-                        <button type="button" onClick={onForceVectorize} className="flex-1 py-3 rounded-2xl bg-primary text-white font-bold">确认开始</button>
+                        <button type="button" onClick={onForceVectorize} className="flex-1 py-3 rounded-2xl bg-primary text-white font-bold">確認開始</button>
                     </div>
                 )}
             >
                 <div className="space-y-3 text-sm text-slate-600 leading-relaxed">
                     <div className="rounded-2xl bg-emerald-50 border border-emerald-100 p-4">
-                        <p className="font-bold text-emerald-800 mb-2">按下确认后：</p>
+                        <p className="font-bold text-emerald-800 mb-2">確認後：</p>
                         <ul className="space-y-1.5 text-xs text-emerald-900/80 list-disc pl-4">
-                            <li>当前可处理的聊天内容会全部完成记忆整理。</li>
-                            <li>{retainRecentForVectorize ? '最近 10 条原文继续注入聊天上下文。' : '已处理原文不再直接注入聊天上下文。'}</li>
-                            <li>紫色水位线与橙色原文范围会同步，待处理统计从新水位重新开始。</li>
-                            <li className="font-bold text-red-600">该功能非常规使用功能，全自动模式下记忆宫殿会自己处理，如您确认确实需要使用该功能，请点击“确认开始”</li>
+                            <li>會整理目前可處理的聊天訊息。</li>
+                            <li>{retainRecentForVectorize ? '最近 10 則原文仍會送給模型。' : '已整理的原文不再直接送給模型。'}</li>
+                            <li>紫色記憶水位線和橘色原文範圍會同步。待處理筆數從新的水位線開始計算。</li>
+                            <li className="font-bold text-red-600">全自動記憶會自己整理，不必手動執行。</li>
                         </ul>
                     </div>
-                    <p className="text-[11px] text-slate-400">处理期间请保持应用打开，不要清空聊天。任何一批失败都不会移动水位线，可安全重试。</p>
+                    <p className="text-[11px] text-slate-400">整理期間請保持 App 開啟，不要清空聊天。任一批失敗都不會移動水位線，可以重試。</p>
                 </div>
             </Modal>
 
             <Modal
                 isOpen={modalType === 'memory-vectorize-result'}
-                title="记忆处理完成"
+                title="記憶整理完成"
                 onClose={() => { setModalType('none'); }}
                 footer={<button type="button" onClick={() => setModalType('none')} className="w-full py-3 rounded-2xl bg-primary text-white font-bold">知道了</button>}
             >
                 <div className="space-y-3">
                     <div className="rounded-2xl bg-emerald-50 border border-emerald-100 p-4 text-center">
                         <div className="text-2xl mb-1">✓</div>
-                        <p className="text-sm font-bold text-emerald-800">当前聊天的记忆处理边界已同步</p>
+                        <p className="text-sm font-bold text-emerald-800">已同步這個聊天室的記憶水位線</p>
                         <p className="text-[11px] text-emerald-700/70 mt-1">
-                            处理 {vectorizeResult?.processedMessages || 0} 条内容 · 新增 {vectorizeResult?.storedMemories || 0} 条长期记忆
+                            已整理 {vectorizeResult?.processedMessages || 0} 則訊息 · 新增 {vectorizeResult?.storedMemories || 0} 則長期記憶
                         </p>
                     </div>
                     <div className="rounded-2xl border border-slate-200 bg-white p-3.5 text-xs text-slate-600 leading-relaxed">
                         {(vectorizeResult?.retainedMessages || 0) > 0
-                            ? <>最近 <b>{vectorizeResult?.retainedMessages}</b> 条原文会继续注入聊天上下文；更早的已处理原文不再重复注入。</>
-                            : <>已处理原文不会再直接注入聊天上下文，更早内容改由记忆宫殿按需召回。</>}
+                            ? <>最近 <b>{vectorizeResult?.retainedMessages}</b> 則原文仍會送給模型。較早的原文若已整理，就不會重複送出。</>
+                            : <>已整理的原文不再直接送給模型。較早的內容可由記憶宮殿找回。</>}
                     </div>
-                    <p className="text-[11px] text-slate-400 text-center">向量化待处理统计已经从新的水位线重新开始。</p>
+                    <p className="text-[11px] text-slate-400 text-center">待處理筆數已從新的水位線開始計算。</p>
                     {vectorizeResult?.waterlineAlreadyAhead && (
                         <p className="text-[10px] text-amber-700 bg-amber-50 border border-amber-100 rounded-xl p-2.5 leading-relaxed">
-                            最近 10 条此前已经处理过。为避免重复向量化，水位线没有回退，但这 10 条原文仍已按你的选择保留在上下文中。
+                            最近 10 則之前已整理過。水位線沒有往回移，但仍會依照設定讓模型直接讀到這 10 則原文。
                         </p>
                     )}
                 </div>
@@ -814,29 +814,29 @@ const ChatModals: React.FC<ChatModalsProps> = ({
 
             {/* History Manager Modal */}
             <Modal
-                isOpen={modalType === 'history-manager'} title="AI 原文读取范围" onClose={() => { setModalType('none'); setHistoryPage(0); setHistorySearch(''); }}
-                footer={<><button onClick={() => onSetHistoryStart(undefined)} className="flex-1 py-3 bg-slate-100 text-slate-600 font-bold rounded-2xl">清除用户断点</button><button onClick={() => { setModalType('none'); setHistoryPage(0); setHistorySearch(''); }} className="flex-1 py-3 bg-primary text-white font-bold rounded-2xl">完成</button></>}
+                isOpen={modalType === 'history-manager'} title="AI 原文讀取範圍" onClose={() => { setModalType('none'); setHistoryPage(0); setHistorySearch(''); }}
+                footer={<><button onClick={() => onSetHistoryStart(undefined)} className="flex-1 py-3 bg-slate-100 text-slate-600 font-bold rounded-2xl">清除閱讀起點</button><button onClick={() => { setModalType('none'); setHistoryPage(0); setHistorySearch(''); }} className="flex-1 py-3 bg-primary text-white font-bold rounded-2xl">完成</button></>}
             >
                 <div className="space-y-2 max-h-[50vh] overflow-y-auto no-scrollbar p-1">
-                    <p className="text-xs text-slate-400 text-center mb-2"><b>短按</b>记录 = 设置用户断点（只能缩小范围） · <b>长按</b>普通消息 = 跳转查看原文。秘密小纸条在此查看，每张占一条上下文。LINE 私訊不列在這裡，仍可由記憶宮殿整理。</p>
+                    <p className="text-xs text-slate-400 text-center mb-2"><b>短按</b>設定閱讀起點，只能縮小範圍。<b>長按</b>訊息可回原處查看。秘密小紙條也在這裡，每張算一則。LINE 私訊不列在這裡，仍可由記憶宮殿整理。</p>
                     <div className="grid gap-2 mb-2">
                         <div className="bg-violet-50 border border-violet-200 rounded-xl p-2.5 text-[11px] text-violet-800 leading-relaxed">
-                            <b>紫色 · 记忆宫殿水位线</b>：此前消息已经处理，不会因调整上下文再次向量化。
+                            <b>紫色 · 記憶宮殿水位線</b>：這之前的訊息已整理過，調整範圍不會讓它們重新整理。
                             {isMemoryPalaceEnabled && onWaterlineSaved && <details className="mt-1">
-                                <summary className="cursor-pointer">高级工具</summary>
+                                <summary className="cursor-pointer">進階工具</summary>
                                 <button type="button" disabled={!historyLoaded} className="mt-1 py-1 font-bold underline disabled:opacity-40" onClick={() => {
                                     trackEvent('手动线校准', { 结果: '打开' });
                                     setModalType('memory-line-calibration');
-                                }}>手动线校准</button>
+                                }}>手動校準水位線</button>
                             </details>}
                         </div>
                         <div className="bg-orange-50 border border-orange-200 rounded-xl p-2.5 text-[11px] text-orange-800 leading-relaxed">
-                            <b>橙色 · 最大范围起点</b>：由{contextRangeSnapshot?.mode === 'adaptive' ? (activeCharacter.contextFollowsMemoryPalaceHwm ? '记忆水位线' : '全自动记忆') : `拉杆 ${settingsContextLimit} 条`}决定，用户断点不能越过它读取更早内容。
-                            {contextRangeSnapshot?.mode === 'adaptive' && !contextRangeSnapshot.maxRangeStartMessageId && ' 当前水位线后为 0 条，因此列表中没有额外橙色起点。'}
+                            <b>橘色 · 最大範圍起點</b>：由{contextRangeSnapshot?.mode === 'adaptive' ? (activeCharacter.contextFollowsMemoryPalaceHwm ? '記憶水位線' : '全自動記憶') : `上限 ${settingsContextLimit} 則`}決定。閱讀起點不能往前超出這個範圍。
+                            {contextRangeSnapshot?.mode === 'adaptive' && !contextRangeSnapshot.maxRangeStartMessageId && ' 水位線之後沒有訊息，因此不另標橘色起點。'}
                         </div>
                         {contextRangeSnapshot?.userStartMessageId && (
                             <div className="bg-sky-50 border border-sky-200 rounded-xl p-2.5 text-[11px] text-sky-800 leading-relaxed">
-                                <b>蓝色 · 用户断点</b>：只在最大范围内进一步隐藏更早原文；被移动中的最大范围越过后会自动失效。
+                                <b>藍色 · 閱讀起點</b>：可縮小模型讀取的範圍。若超出最大範圍，就會自動失效。
                             </div>
                         )}
                     </div>
@@ -846,7 +846,7 @@ const ChatModals: React.FC<ChatModalsProps> = ({
                                 type="text"
                                 value={historySearch}
                                 onChange={(e) => { setHistorySearch(e.target.value); setHistoryPage(0); }}
-                                placeholder="模糊搜索历史消息（关键词 / 字符顺序匹配）"
+                                placeholder="搜尋歷史訊息（關鍵字或依字元順序）"
                                 className="w-full pl-8 pr-8 py-2 text-xs text-slate-800 placeholder:text-slate-400 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-primary focus:bg-white transition-colors"
                             />
                             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-4 h-4 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">
@@ -871,21 +871,21 @@ const ChatModals: React.FC<ChatModalsProps> = ({
                         return (<>
                             {query && (
                                 <div className="text-xs text-slate-500 px-1 py-1">
-                                    找到 <b className="text-primary">{filtered.length}</b> 条匹配
-                                    {filtered.length > HISTORY_SEARCH_MAX && <span className="text-slate-400">（仅显示前 {HISTORY_SEARCH_MAX} 条）</span>}
+                                    找到 <b className="text-primary">{filtered.length}</b> 則
+                                    {filtered.length > HISTORY_SEARCH_MAX && <span className="text-slate-400">（只顯示前 {HISTORY_SEARCH_MAX} 則）</span>}
                                 </div>
                             )}
                             {!query && filtered.length === 0 && (
-                                <div className="text-xs text-slate-400 text-center py-4">暂无历史消息</div>
+                                <div className="text-xs text-slate-400 text-center py-4">目前沒有歷史訊息</div>
                             )}
                             {query && filtered.length === 0 && (
-                                <div className="text-xs text-slate-400 text-center py-4">没有匹配的消息</div>
+                                <div className="text-xs text-slate-400 text-center py-4">找不到符合的訊息</div>
                             )}
                             {limited.length > HISTORY_PAGE_SIZE && (
                                 <div className="flex items-center justify-between px-1 py-1">
-                                    <button onClick={() => setHistoryPage(p => Math.max(0, p - 1))} disabled={historyPage === 0} className={`px-3 py-1 text-xs rounded-lg ${historyPage === 0 ? 'text-slate-300' : 'text-primary hover:bg-primary/10'}`}>上一页</button>
-                                    <span className="text-xs text-slate-400">{historyPage + 1} / {totalPages}（共 {limited.length} 条）</span>
-                                    <button onClick={() => setHistoryPage(p => Math.min(totalPages - 1, p + 1))} disabled={historyPage >= totalPages - 1} className={`px-3 py-1 text-xs rounded-lg ${historyPage >= totalPages - 1 ? 'text-slate-300' : 'text-primary hover:bg-primary/10'}`}>下一页</button>
+                                    <button onClick={() => setHistoryPage(p => Math.max(0, p - 1))} disabled={historyPage === 0} className={`px-3 py-1 text-xs rounded-lg ${historyPage === 0 ? 'text-slate-300' : 'text-primary hover:bg-primary/10'}`}>上一頁</button>
+                                    <span className="text-xs text-slate-400">{historyPage + 1} / {totalPages}（共 {limited.length} 則）</span>
+                                    <button onClick={() => setHistoryPage(p => Math.min(totalPages - 1, p + 1))} disabled={historyPage >= totalPages - 1} className={`px-3 py-1 text-xs rounded-lg ${historyPage >= totalPages - 1 ? 'text-slate-300' : 'text-primary hover:bg-primary/10'}`}>下一頁</button>
                                 </div>
                             )}
                             {pageMessages.map(m => {
@@ -922,10 +922,10 @@ const ChatModals: React.FC<ChatModalsProps> = ({
                                             {m.type === 'secret_note' ? <SecretNote text={m.content}/> : <div className="truncate">{renderHighlighted(m.content || '', query, contentClass)}</div>}
                                         </div>
                                         <div className="flex flex-wrap justify-end gap-1 max-w-[42%]">
-                                            {isWatermark && <span className="text-violet-600 font-bold text-[9px] bg-white px-1.5 rounded-full border border-violet-200">水位线</span>}
-                                            {isMaxStart && <span className="text-orange-600 font-bold text-[9px] bg-white px-1.5 rounded-full border border-orange-200">最大范围</span>}
-                                            {isUserStart && <span className="text-sky-600 font-bold text-[9px] bg-white px-1.5 rounded-full border border-sky-200">用户断点</span>}
-                                            {!isWatermark && !isMaxStart && !isUserStart && isHidden && <span className="text-slate-400 font-bold text-[9px] bg-white px-1.5 rounded-full border border-slate-200">AI 不读原文</span>}
+                                            {isWatermark && <span className="text-violet-600 font-bold text-[9px] bg-white px-1.5 rounded-full border border-violet-200">水位線</span>}
+                                            {isMaxStart && <span className="text-orange-600 font-bold text-[9px] bg-white px-1.5 rounded-full border border-orange-200">最大範圍</span>}
+                                            {isUserStart && <span className="text-sky-600 font-bold text-[9px] bg-white px-1.5 rounded-full border border-sky-200">閱讀起點</span>}
+                                            {!isWatermark && !isMaxStart && !isUserStart && isHidden && <span className="text-slate-400 font-bold text-[9px] bg-white px-1.5 rounded-full border border-slate-200">AI 不讀原文</span>}
                                             {!isWatermark && !isMaxStart && !isUserStart && isVectorized && !isHidden && <span className="text-violet-400 font-bold text-[9px] bg-white px-1.5 rounded-full border border-violet-100">已向量化</span>}
                                         </div>
                                     </div>

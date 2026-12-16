@@ -33,8 +33,13 @@ const helpSearchTerms: Record<string, string> = {
     自动回复: '自動回覆',
     水位线: '水位線',
     语音键: '語音鍵',
+    加小组件: '加入小工具',
+    添加组件: '加入小工具',
+    从其他网址迁入: '從其他網址匯入獨立使用者',
+    恢复个人备份: '還原個人備份',
+    存储用量: '儲存空間用量',
 };
-const helpSearchTermPattern = /活动时间线|复制预设|自动回复|水位线|语音键/g;
+const helpSearchTermPattern = /活动时间线|复制预设|自动回复|水位线|语音键|加小组件|添加组件|从其他网址迁入|恢复个人备份|存储用量/g;
 const normalizeSearch = (text: string) => text.normalize('NFKC').toLowerCase().replace(/\s+/g, '')
     .replace(helpSearchTermPattern, term => helpSearchTerms[term]);
 

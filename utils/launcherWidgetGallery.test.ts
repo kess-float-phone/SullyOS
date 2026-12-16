@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
+import { launcherDisplayName } from './launcherDisplayNames';
+import { AppID } from '../types';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BUILTIN_WIDGET_KINDS, launcherWidgetKinds, type LauncherWidgetKind } from './launcherWidgetKinds';
 import {
@@ -158,20 +160,55 @@ describe('组件库面板', () => {
         const onAdd = vi.fn();
         const onClose = vi.fn();
         const el = await mount(onAdd, onClose);
-        expect(el.textContent).toContain('系统');
-        await act(async () => { button(el, '存钱罐').click(); });
+        expect(el.textContent).toContain('系統');
+        await act(async () => { button(el, '存錢罐').click(); });
         expect(el.querySelector('h3')?.textContent).toBe('本月收支');
-        await act(async () => { button(el, '添加组件').click(); });
+        await act(async () => { button(el, '加入小工具').click(); });
         expect(onAdd).toHaveBeenCalledWith('bankMonth', { w: 2, h: 2 });
         expect(onClose).toHaveBeenCalled();
     });
 
     it('点推荐的预览，详情页停在那个组件；返回回到主页', async () => {
         const el = await mount(vi.fn(), vi.fn());
-        await act(async () => { button(el, '存钱罐：今日预算').click(); });
+        await act(async () => { button(el, '存錢罐：今日预算').click(); });
         expect(el.querySelector('h3')?.textContent).toBe('今日预算');
         await act(async () => { button(el, '返回').click(); });
         expect(el.querySelector('h3')).toBeNull();
+    });
+
+    it.each(['存錢罐', '存钱罐'])('finds the same widget group from current and older labels: %s', async query => {
+        const el = await mount(vi.fn(), vi.fn());
+        const input = el.querySelector('input[aria-label="搜尋小工具"]')!;
+        await act(async () => {
+            Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, query);
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+        });
+        const result = button(el, '存錢罐');
+        expect(result).toBeDefined();
+        await act(async () => { result.click(); });
+        expect(el.querySelector('h3')?.textContent).toBe('本月收支');
+    });
+
+    it('uses the localized name for actual desktop icon activation, but leaves custom names as entered', async () => {
+        const { default: AppIcon } = await import('../components/os/AppIcon');
+        const open = vi.fn();
+        const el = document.createElement('div');
+        document.body.appendChild(el);
+        const root = createRoot(el);
+        const app = { id: AppID.Settings, name: '设置', icon: 'Settings', color: 'slate' };
+        try {
+            await act(async () => { root.render(React.createElement(AppIcon, { app, onClick: open })); });
+            const node = el.querySelector('button[aria-label="設定"]') as HTMLButtonElement;
+            expect(node.textContent).toBe('設定');
+            await act(async () => node.click());
+            expect(open).toHaveBeenCalledOnce();
+            await act(async () => { root.render(React.createElement(AppIcon, { app, onClick: open, customAppIcon: '' })); });
+            expect(el.querySelector('button')?.getAttribute('aria-label')).toBe('设置');
+            expect(launcherDisplayName('unregistered', '原本的名字')).toBe('原本的名字');
+        } finally {
+            await act(async () => root.unmount());
+            el.remove();
+        }
     });
 
     it('搜索只留命中的 App 行，管理入口进对应子页', async () => {
@@ -181,14 +218,14 @@ describe('组件库面板', () => {
             Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, '日预算');
             input.dispatchEvent(new Event('input', { bubbles: true }));
         });
-        expect(el.textContent).toContain('存钱罐');
+        expect(el.textContent).toContain('存錢罐');
         expect(el.textContent).not.toContain('Message');
-        expect(el.textContent).not.toContain('管理自制模板');
+        expect(el.textContent).not.toContain('管理自製範本');
         await act(async () => {
             Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, '');
             input.dispatchEvent(new Event('input', { bubbles: true }));
         });
-        await act(async () => { button(el, '组件样式').click(); });
+        await act(async () => { button(el, '小工具樣式').click(); });
         expect(el.textContent).toContain('样式编辑桩');
     });
 });

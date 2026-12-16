@@ -7,8 +7,9 @@ import { MagnifyingGlass, PaintBrush, PuzzlePiece } from '@phosphor-icons/react'
 import { HIDDEN_APP_NAMES, INSTALLED_APPS } from '../../constants';
 import { useOS } from '../../context/OSContext';
 import { useLocalBackHandler } from '../../hooks/useLocalBackHandler';
+import { launcherDisplayName } from '../../utils/launcherDisplayNames';
 import { useModalOpenMarker } from '../../utils/modalOpenMarker';
-import type { LauncherOrientation, LauncherWidgetKind, WidgetSize } from '../../utils/launcherWidgetKinds';
+import { WIDGET_CUSTOM_APP, WIDGET_SYSTEM_APP, type LauncherOrientation, type LauncherWidgetKind, type WidgetSize } from '../../utils/launcherWidgetKinds';
 import {
     DEFAULT_CELL_METRICS,
     galleryApps,
@@ -42,6 +43,9 @@ const PALETTE_VARS = (dark: boolean) => ({
     colorScheme: dark ? 'dark' : 'light',
 }) as React.CSSProperties;
 
+const galleryDisplayName = (entry: GalleryApp) => entry.app === WIDGET_SYSTEM_APP ? '系統'
+    : entry.app === WIDGET_CUSTOM_APP ? '自製' : launcherDisplayName(entry.app, entry.name);
+
 const GALLERY_STYLE = `
 @keyframes sully-gallery-sheet-in { from { transform: translateY(100%); } }
 @keyframes sully-gallery-push-in { from { transform: translateX(28px); opacity: 0; } }
@@ -52,8 +56,8 @@ const GALLERY_STYLE = `
 
 /** 底部两个入口：自制模板的导入与管理、组件样式 CSS。 */
 const EXTRA_PANELS = [
-    { key: 'custom', label: '管理自制模板', Glyph: PuzzlePiece, Panel: CustomWidgetManager },
-    { key: 'css', label: '组件样式', Glyph: PaintBrush, Panel: LauncherWidgetCssEditor },
+    { key: 'custom', label: '管理自製範本', Glyph: PuzzlePiece, Panel: CustomWidgetManager },
+    { key: 'css', label: '小工具樣式', Glyph: PaintBrush, Panel: LauncherWidgetCssEditor },
 ] as const;
 
 type ExtraKey = typeof EXTRA_PANELS[number]['key'];
@@ -120,9 +124,12 @@ function GalleryHome({ apps, metrics, onOpenApp, onOpenExtra }: {
     const gridRef = useRef<HTMLDivElement>(null);
     const gridSize = useElementSize(gridRef);
     const recommended = useMemo(() => recommendedGalleryPages(apps), [apps]);
-    const results = useMemo(() => searchGalleryApps(apps, query), [apps, query]);
+    const results = useMemo(() => searchGalleryApps(apps, query, galleryDisplayName), [apps, query]);
     const searching = query.trim() !== '';
-    const appName = (app: string) => apps.find(entry => entry.app === app)?.name ?? '';
+    const appName = (app: string) => {
+        const entry = apps.find(item => item.app === app);
+        return entry ? galleryDisplayName(entry) : '';
+    };
     const gap = 23;
 
     return (
@@ -134,12 +141,12 @@ function GalleryHome({ apps, metrics, onOpenApp, onOpenExtra }: {
                         type="search"
                         value={query}
                         onChange={e => setQuery(e.target.value)}
-                        aria-label="搜索组件"
+                        aria-label="搜尋小工具"
                         className={`w-full h-full bg-transparent outline-none pr-4 ${searching ? 'pl-10' : 'pl-4'}`}
                     />
                     <span aria-hidden="true" className={`pointer-events-none absolute inset-y-0 flex items-center gap-1.5 text-[color:var(--wg-muted)] ${searching ? 'left-3.5' : 'inset-x-0 justify-center'}`}>
                         <MagnifyingGlass className="w-[18px] h-[18px] shrink-0" weight="bold" />
-                        {!searching && '搜索组件'}
+                        {!searching && '搜尋小工具'}
                     </span>
                 </label>
             </div>
@@ -159,12 +166,12 @@ function GalleryHome({ apps, metrics, onOpenApp, onOpenExtra }: {
                     </div>
                 )}
                 {searching && results.length === 0 && (
-                    <p className="py-10 text-center text-[15px] text-[color:var(--wg-muted)]">没有找到相关组件</p>
+                    <p className="py-10 text-center text-[15px] text-[color:var(--wg-muted)]">找不到符合的小工具</p>
                 )}
                 {results.length > 0 && (
                     <div style={{ marginInline: -SIDE }}>
                         {results.map((app, i) => (
-                            <GalleryRow key={app.app} first={i === 0} label={app.name}
+                            <GalleryRow key={app.app} first={i === 0} label={galleryDisplayName(app)}
                                 icon={<GalleryAppIcon app={app.app} size={48} />}
                                 onClick={() => onOpenApp(app.app)} />
                         ))}
@@ -214,13 +221,13 @@ function GallerySheet({ kinds, orientation, measureCell, onAdd, onClose }: {
     const extra = subPage?.type === 'extra' ? EXTRA_PANELS.find(item => item.key === subPage.key) : undefined;
 
     return (
-        <div role="dialog" aria-modal="true" aria-label="添加组件"
+        <div role="dialog" aria-modal="true" aria-label="加入小工具"
             className="fixed inset-0 z-[100] flex flex-col justify-end"
             // 面板顶在屏幕高度 20% 处，和 iOS 一样露出桌面第一排；刘海很高的屏幕至少让开安全区
             style={{ ...PALETTE_VARS(!!theme.darkMode), paddingTop: 'max(calc(var(--safe-top, 0px) + 3rem), calc(var(--visual-viewport-height, 100dvh) * 0.2))', maxHeight: 'var(--visual-viewport-height, 100dvh)' }}>
             <style>{GALLERY_STYLE}</style>
             {/* 主页不放关闭按钮（照 iOS），点面板上方露出的桌面关掉 */}
-            <button type="button" aria-label="关闭组件库" className="absolute inset-0 bg-black/40 animate-fade-in cursor-default" onClick={onClose} />
+            <button type="button" aria-label="關閉小工具清單" className="absolute inset-0 bg-black/40 animate-fade-in cursor-default" onClick={onClose} />
             <div className="sully-gallery-sheet relative flex-1 min-h-0 w-full max-w-[640px] mx-auto flex flex-col overflow-hidden rounded-t-[22px] bg-[color:var(--wg-bg)] text-[color:var(--wg-fg)] shadow-2xl">
                 <div aria-hidden="true" className="shrink-0 mx-auto mt-[10px] h-[4px] w-[60px] rounded-full bg-[color:var(--wg-muted)] opacity-50" />
                 <div className="relative flex-1 min-h-0">
@@ -231,7 +238,7 @@ function GallerySheet({ kinds, orientation, measureCell, onAdd, onClose }: {
                     </div>
                     {detailApp && subPage?.type === 'app' && (
                         <div key={detailApp.app} className="sully-gallery-push absolute inset-0 bg-[color:var(--wg-bg)]">
-                            <GalleryDetailPage app={detailApp} pages={galleryPages(detailApp)} initialIndex={subPage.startIndex}
+                            <GalleryDetailPage app={{ ...detailApp, name: galleryDisplayName(detailApp) }} pages={galleryPages(detailApp)} initialIndex={subPage.startIndex}
                                 metrics={metrics} onAdd={onAdd} onBack={() => setSubPage(null)} onClose={onClose} />
                         </div>
                     )}

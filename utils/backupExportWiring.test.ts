@@ -311,21 +311,21 @@ describe('local export', () => {
     });
     afterEach(async () => { await act(async () => root.unmount()); host.remove(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
-    const exportButton = () => Array.from(host.querySelectorAll('button')).find(node => node.textContent?.includes('整合导出 (文字+媒体)'))!;
+    const exportButton = () => Array.from(host.querySelectorAll('button')).find(node => node.textContent?.includes('整合匯出（文字＋媒體）'))!;
     const confirmExport = async () => {
-        const confirmBtn = Array.from(host.querySelectorAll('button')).find(node => node.textContent?.trim() === '继续导出')!;
+        const confirmBtn = Array.from(host.querySelectorAll('button')).find(node => node.textContent?.trim() === '繼續匯出')!;
         expect(confirmBtn).toBeTruthy();
         await act(async () => confirmBtn.click());
     };
     const exportFull = async () => {
         await act(async () => root.render(createElement(Settings)));
-        const section = Array.from(host.querySelectorAll('section')).find(node => node.querySelector('h2')?.textContent === '备份与恢复')!;
+        const section = Array.from(host.querySelectorAll('section')).find(node => node.querySelector('h2')?.textContent === '備份與還原')!;
         await act(async () => section.querySelector('button')!.click());
         await act(async () => exportButton().click());
         await confirmExport();
     };
     const clickManualDownload = async () => {
-        const link = Array.from(host.querySelectorAll('a')).find(node => node.textContent?.includes('点击手动下载'))!;
+        const link = Array.from(host.querySelectorAll('a')).find(node => node.textContent?.includes('手動下載'))!;
         expect(link).toBeTruthy();
         link.addEventListener('click', event => event.preventDefault(), { once: true }); // jsdom 不支持真的下载
         await act(async () => link.click());
@@ -342,7 +342,7 @@ describe('local export', () => {
         await exportFull();
         expect(share).toHaveBeenCalledWith(expect.objectContaining({ systemBackup: true }));
         expect(markBackupDone).toHaveBeenCalledOnce();
-        expect(host.textContent).toContain('上次备份是在 0 天前');
+        expect(host.textContent).toContain('上次備份是在 0 天前');
         const completedAt = getBackupReminderState().lastBackupAt;
         expect(shouldShowBackupReminder(completedAt + 86400000 - 1)).toBe(false);
         expect(shouldShowBackupReminder(completedAt + 86400000)).toBe(true);

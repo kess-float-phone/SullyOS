@@ -20,6 +20,7 @@ import {
 import { useOS } from '../../context/OSContext';
 import { AppID, type AvatarTouchRegion, type CompanionStartupSettings, type CompanionTouchReaction, type CompanionTouchSettings, type DailySchedule } from '../../types';
 import { Icons, INSTALLED_APPS } from '../../constants';
+import { launcherDisplayName } from '../../utils/launcherDisplayNames';
 import VRMVideoCallStage from '../call/VRMVideoCallStage';
 import { ScheduleFullscreenViewer } from '../schedule/ScheduleHomeWidget';
 import type { AvatarMotionState } from '../call/VRMAvatarCanvas';
@@ -398,7 +399,7 @@ const COMPANION_STAR_APPS: Array<{
   icon: keyof typeof Icons;
 }> = INSTALLED_APPS
   .filter(app => app.id !== AppID.CharCreatorDev || import.meta.env.DEV)
-  .map(app => ({ id: app.id, label: app.name, icon: app.icon as keyof typeof Icons }));
+  .map(app => ({ id: app.id, label: launcherDisplayName(app.id, app.name), icon: app.icon as keyof typeof Icons }));
 
 const CompanionHome: React.FC = () => {
   const {

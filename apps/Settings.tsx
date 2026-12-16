@@ -190,7 +190,7 @@ const formatBackupBytes = (bytes: number): string => {
 const SettingsSection: React.FC<{
     icon: React.ReactNode;
     title: string;
-    focusSection?: 'api';
+    focusSection?: 'api' | 'backup';
     badge?: React.ReactNode;
     actions?: React.ReactNode;
     sectionProps?: Record<string, any>;
@@ -204,7 +204,7 @@ const SettingsSection: React.FC<{
     const [open, setOpen] = useState(() => focusSection === 'api' && guideStep === 0);
     const sectionRef = useRef<HTMLElement>(null);
     const [focusRequest, setFocusRequest] = useState(0);
-    useSettingsFocus(focusSection === 'api' ? 'api' : title === '备份与恢复' ? 'backup' : undefined, detail => {
+    useSettingsFocus(focusSection === 'api' ? 'api' : focusSection === 'backup' ? 'backup' : undefined, detail => {
         onFocusRequest?.(detail); setOpen(true); setFocusRequest(value => value + 1);
     });
     const detailSelector = useRef('');
@@ -1724,19 +1724,19 @@ const Settings: React.FC = () => {
           const includesKeys = includesSettings && exportApiKeys;
           const includesBackend = includesSettings && exportBackendConnection;
           const msg = includesKeys && includesBackend
-              ? '该导出数据包含了明文密钥，以及主动消息 2.0 的后端连接（Worker 地址与主密钥）。拿到这个文件的人可以连上你那台 Worker，请不要发送给任何人'
+              ? '這份備份含未加密的金鑰，以及主動訊息 2.0 的後端連線（Worker 網址和主金鑰）。取得檔案的人可以連上你的 Worker。請勿分享。'
               : includesKeys
-              ? '该导出数据包含了明文密钥，请不要发送给任何人'
+              ? '這份備份含未加密的金鑰，請勿分享。'
               : includesBackend
-              ? '该导出数据包含主动消息 2.0 的后端连接（Worker 地址与主密钥）。拿到这个文件的人可以连上你那台 Worker，请不要发送给任何人'
+              ? '這份備份含主動訊息 2.0 的後端連線（Worker 網址和主金鑰）。取得檔案的人可以連上你的 Worker。請勿分享。'
               : includesSettings
-              ? '该导出数据不含 API 密钥，但包含聊天记录等个人数据'
-              : '该导出内容安全，可以用于分享';
+              ? '這份備份不含 API 金鑰，但包含聊天記錄等個人資料。'
+              : '這份媒體備份不含設定。分享前仍請確認圖片、語音等素材是否適合給別人。';
           const warn = includesKeys || includesBackend;
           const ok = await requestConfirm({
-              title: warn ? '导出前安全提醒' : includesSettings ? '确认导出' : '确认导出媒体包',
+              title: warn ? '匯出前的安全提醒' : includesSettings ? '確認匯出' : '確認匯出媒體備份',
               message: msg,
-              confirmText: '继续导出',
+              confirmText: '繼續匯出',
               cancelText: '取消',
               variant: warn ? 'warning' : 'info',
           });
@@ -1846,9 +1846,9 @@ const Settings: React.FC = () => {
 
       if (!asNewUsers) {
           const ok = await requestConfirm({
-              title: '用备份文件覆盖当前数据？',
-              message: `将导入「${file.name}」并覆盖当前用户空间数据（主动消息 2.0 救援文件会自动迁入独立用户；如需保留现有数据，请取消并改用「从其他网址 / App 迁入独立用户」）。`,
-              confirmText: '确认覆盖',
+              title: '用備份覆蓋目前資料？',
+              message: `將匯入「${file.name}」，並覆蓋目前的使用者資料。主動訊息 2.0 的救援檔案會自動匯入為獨立使用者。要保留現有資料，請取消並改用「從其他網址或 App 匯入為獨立使用者」。`,
+              confirmText: '確認覆蓋',
               variant: 'danger',
           });
           if (!ok) return;
@@ -2080,13 +2080,13 @@ const Settings: React.FC = () => {
 
   const handleCloudRestore = async (file: import('../types').CloudBackupFile) => {
       if (file.status === 'incomplete') {
-          addToast(file.statusMessage || '这个备份上传未完成，暂时不能恢复', 'error');
+          addToast(file.statusMessage || '這份備份尚未上傳完成，無法還原。', 'error');
           return;
       }
       const ok = await requestConfirm({
-          title: '用云端备份覆盖当前数据？',
-          message: `将下载并导入「${file.name}」，覆盖当前用户空间的聊天、角色与设置数据，完成后页面会自动刷新。`,
-          confirmText: '确认恢复',
+          title: '用雲端備份覆蓋目前資料？',
+          message: `將下載並匯入「${file.name}」，覆蓋目前使用者的聊天、角色和設定資料。完成後會重新整理頁面。`,
+          confirmText: '確認還原',
           variant: 'danger',
       });
       if (!ok) return;
@@ -2101,7 +2101,7 @@ const Settings: React.FC = () => {
               stage: /^恢复失败/.test(String(err?.message || '')) ? 'import' : 'download',
           });
           const details = errorDetails(err);
-          showError('云端恢复失败', details);
+          showError('無法從雲端還原', details);
       }
   };
 
@@ -2549,8 +2549,8 @@ const Settings: React.FC = () => {
         
         {/* 数据备份区域 */}
         {(!entry || section === 'backup') && <SettingsSection
-            // 名字保持「备份与恢复」：提醒弹窗、文档和救援页（Worker 内）都写着「设置 → 备份与恢复」
-            title="备份与恢复"
+            // The localized heading must not control routing from reminders or rescue.
+            title="備份與還原" focusSection="backup"
             onFocusRequest={() => setBackupTab('local')}
             icon={
                 <div className="p-2 bg-blue-100 rounded-xl text-blue-600">
@@ -2558,88 +2558,88 @@ const Settings: React.FC = () => {
                 </div>
             }
         >
-            <SettingsTabs prefix="settings-backup" label="备份方式" selected={backupTab} onSelect={setBackupTab}
-                tabs={[{ id: 'local', label: '本地文件' }, { id: 'cloud', label: '云端' }]}>
+            <SettingsTabs prefix="settings-backup" label="備份方式" selected={backupTab} onSelect={setBackupTab}
+                tabs={[{ id: 'local', label: '本機檔案' }, { id: 'cloud', label: '雲端' }]}>
             {backupTab === 'local' ? <>
             {/* 自动备份目前只有 iOS 安装包有，见 docs/auto-backup.md */}
             {isAutoBackupSupported() && <AutoBackupSettings />}
-            {listUserSpaces().length > 1 && <fieldset className="mb-4 p-3 bg-white border border-slate-200 rounded-xl"><legend className="text-xs font-bold">先选择导出范围</legend><div role="radiogroup" aria-label="导出范围" className="mt-2 flex bg-slate-50 border border-slate-200 rounded-xl p-1 gap-1">{(['current', 'all'] as const).map(scope => <button key={scope} type="button" role="radio" aria-checked={exportUserScope === scope} onClick={() => setExportUserScope(scope)} className={`flex-1 py-1.5 rounded-lg text-xs font-semibold transition-all ${exportUserScope === scope ? 'bg-primary text-white shadow-sm' : 'text-slate-600 active:bg-white/60'}`}>{scope === 'current' ? '当前用户' : '所有用户'}</button>)}</div><p className="text-xs text-slate-400 mt-2">再选择下面的导出样式。共享素材只打包一次。</p></fieldset>}
+            {listUserSpaces().length > 1 && <fieldset className="mb-4 p-3 bg-white border border-slate-200 rounded-xl"><legend className="text-xs font-bold">先選擇匯出範圍</legend><div role="radiogroup" aria-label="匯出範圍" className="mt-2 flex bg-slate-50 border border-slate-200 rounded-xl p-1 gap-1">{(['current', 'all'] as const).map(scope => <button key={scope} type="button" role="radio" aria-checked={exportUserScope === scope} onClick={() => setExportUserScope(scope)} className={`flex-1 py-1.5 rounded-lg text-xs font-semibold transition-all ${exportUserScope === scope ? 'bg-primary text-white shadow-sm' : 'text-slate-600 active:bg-white/60'}`}>{scope === 'current' ? '目前使用者' : '所有使用者'}</button>)}</div><p className="text-xs text-slate-400 mt-2">再選下方的匯出方式。共用素材只打包一次。</p></fieldset>}
             <BackupMissingAssetsNotice items={exportMissingAssets} />
 
             <div className="mb-3 flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-3">
-                <span className="min-w-0 flex-1 text-[11px] font-bold leading-relaxed text-slate-600">导出文件包含 API 密钥</span>
-                <Switch size="sm" aria-label="导出文件包含 API 密钥" checked={exportApiKeys}
+                <span className="min-w-0 flex-1 text-[11px] font-bold leading-relaxed text-slate-600">匯出檔案包含 API 金鑰</span>
+                <Switch size="sm" aria-label="匯出檔案包含 API 金鑰" checked={exportApiKeys}
                     onChange={next => setExportApiKeys(updateBackupPreferences({ includeApiKeys: next }).includeApiKeys)} />
             </div>
             <div className="mb-3 flex items-start gap-3 rounded-xl border border-slate-200 bg-white p-3">
                 <span className="min-w-0 flex-1 text-[11px] leading-relaxed text-slate-600">
-                    <span className="font-bold">导出文件包含主动消息 2.0 的后端连接</span>
+                    <span className="font-bold">匯出檔案包含主動訊息 2.0 的後端連線</span>
                     <span className="block text-slate-400">
-                        导出文件用于自己换机时打开，会带上后台地址、密钥和原用户身份。云端备份会自动包含这些信息。
-                        <span className="font-bold text-rose-500">开着导出的备份不要分享给别人</span>
-                        ——拿到文件的人能连上你那台 Worker，也能解开里面的聊天记录。
+                        換機時可用這份備份恢復後端網址、金鑰和原使用者身分。雲端備份會自動包含這些資料。
+                        <span className="font-bold text-rose-500">請勿分享含後端連線的備份</span>
+                        別人拿到檔案就能連上你的 Worker，也能解開裡面的聊天記錄。
                     </span>
                 </span>
-                <Switch size="sm" className="mt-0.5" aria-label="导出文件包含主动消息 2.0 的后端连接" checked={exportBackendConnection}
+                <Switch size="sm" className="mt-0.5" aria-label="匯出檔案包含主動訊息 2.0 的後端連線" checked={exportBackendConnection}
                     onChange={next => setExportBackendConnection(updateBackupPreferences({ includeBackendConnection: next }).includeBackendConnection)} />
             </div>
 
-            <p className="mb-3 text-[11px] leading-relaxed text-slate-400">文字与完整备份也包含真实定位设置（地图 Key、隐藏地点、可见角色），以及字幕设置和已导入字体，请仅自己保管。设备实时位置不会导出。</p>
+            <p className="mb-3 text-[11px] leading-relaxed text-slate-400">文字與完整備份也包含定位設定（地圖金鑰、隱藏地點、可查看的角色）、字幕設定和已匯入字型。請自行保管備份。裝置的即時位置不會匯出。</p>
             <div className="mb-3">
                 <button onClick={() => handleExport('full')} className="w-full py-4 bg-primary rounded-xl text-xs font-bold text-white shadow-sm active:scale-95 transition-all flex flex-col items-center gap-2 relative overflow-hidden mb-3">
                     <div className="absolute top-0 right-0 px-1.5 py-0.5 bg-white/20 text-[9px] text-white rounded-bl-lg font-bold">完整</div>
                     <div className="p-2 bg-white/20 rounded-full"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-5 h-5"><path strokeLinecap="round" strokeLinejoin="round" d="M20.25 7.5l-.625 10.632a2.25 2.25 0 0 1-2.247 2.118H6.622a2.25 2.25 0 0 1-2.247-2.118L3.75 7.5m8.25 3v6.75m0 0-3-3m3 3 3-3M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125Z" /></svg></div>
-                    <span>整合导出 (文字+媒体)</span>
+                    <span>整合匯出（文字＋媒體）</span>
                 </button>
             </div>
 
-            <p className="text-[10px] text-slate-400 px-1 mb-3 text-center">以下为分步导出，适合低配设备分次备份</p>
+            <p className="text-[10px] text-slate-400 px-1 mb-3 text-center">如果裝置空間或效能有限，可以分開匯出。</p>
 
             <div className="grid grid-cols-2 gap-3 mb-3">
                 <button onClick={() => handleExport('text_only')} className="py-4 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-600 shadow-sm active:scale-95 transition-all flex flex-col items-center gap-2 relative overflow-hidden">
                     <div className="p-2 bg-slate-100 rounded-full text-slate-500"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-5 h-5"><path strokeLinecap="round" strokeLinejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z" /></svg></div>
-                    <span>纯文字备份</span>
+                    <span>純文字備份</span>
                 </button>
                  <button onClick={() => handleExport('media_only')} className="py-4 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-600 shadow-sm active:scale-95 transition-all flex flex-col items-center gap-2">
                     <div className="p-2 bg-slate-100 rounded-full text-slate-500"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-5 h-5"><path strokeLinecap="round" strokeLinejoin="round" d="m2.25 15.75 5.159-5.159a2.25 2.25 0 0 1 3.182 0l5.159 5.159m-1.5-1.5 1.409-1.409a2.25 2.25 0 0 1 3.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 0 0 1.5-1.5V6a1.5 1.5 0 0 0-1.5-1.5H3.75A1.5 1.5 0 0 0 2.25 6v12a1.5 1.5 0 0 0 1.5 1.5Zm10.5-11.25h.008v.008h-.008V8.25Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z" /></svg></div>
-                    <span>媒体与美化素材</span>
+                    <span>媒體與美化素材</span>
                 </button>
             </div>
 
             <div className="grid grid-cols-1 gap-3 mb-4">
                  <button type="button" data-amsg-backup-restore onClick={() => importInputRef.current?.click()} className="py-4 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-600 shadow-sm active:scale-95 transition-all flex flex-col items-center gap-2 cursor-pointer">
                     <div className="p-2 bg-slate-100 rounded-full text-slate-500"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-5 h-5"><path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3" /></svg></div>
-                    <span>导入备份 (.zip / .json)</span>
+                    <span>匯入備份（.zip／.json）</span>
                 </button>
                 <input type="file" ref={importInputRef} className="hidden" accept=".json,.zip" onChange={handleImport} />
                 <button onClick={() => independentImportInputRef.current?.click()} className="py-4 px-3 bg-slate-100 rounded-xl text-xs font-bold text-slate-600 active:scale-95 transition-all">
-                    从其他网址 / App 迁入独立用户
-                    <span className="block mt-2 text-[11px] font-normal leading-relaxed">建议使用整合备份，自动新建用户并保留聊天、记忆和素材。共用当前系统设置，主动消息和离开后消息需重新开启。</span>
+                    從其他網址或 App 匯入為獨立使用者
+                    <span className="block mt-2 text-[11px] font-normal leading-relaxed">建議使用整合備份。會新增使用者，並保留聊天、記憶和素材。共用目前的系統設定，但主動訊息和離開後訊息要重新開啟。</span>
                 </button>
-                <input type="file" ref={independentImportInputRef} aria-label="迁入独立用户备份" className="hidden" accept=".json,.zip" onChange={event => handleImport(event, true)} />
+                <input type="file" ref={independentImportInputRef} aria-label="匯入獨立使用者備份" className="hidden" accept=".json,.zip" onChange={event => handleImport(event, true)} />
             </div>
 
             <p className="text-[10px] text-slate-400 px-1 mb-4 leading-relaxed">
-                • <b>整合导出</b>: {listUserSpaces().length > 1 ? '导出所选用户的文字、图片与引用的模型，共享文件只保存一份。' : '一次性导出文字与图片媒体；VRM / Live2D 模型请使用下方独立备份。'}<br/>
-                • <b>纯文字备份</b>: 包含所有聊天记录、角色设定、剧情数据。所有图片会被移除（减小体积）。<br/>
-                • <b>媒体与美化素材</b>: 导出相册、表情包、聊天图片、头像、主题气泡、壁纸、图标等图片资源和外观配置。<br/>
-                • <b>活动与哔哔</b>: 万圣节收集、装扮选择、恐龙箱庭、哔哔正文与设置、家园串门和秘密记录随纯文字/整合备份保存；哔哔上传配图随媒体/整合备份保存，补导媒体不覆盖正文或活动进度。<br/>
-                • <b>装扮与搭配</b>: 整合/媒体备份包含桌面主题、聊天装扮、搭配收藏、旧气泡及实际素材，并保留来源权限{IS_IOS_PACKAGE ? '和角色搭配' : '、角色搭配和投稿更新绑定'}。纯文字备份不能完整恢复美化。<br/>
-                {!IS_IOS_PACKAGE && <>• <b>作者搬家</b>: 整合备份还包含 Repo 状态、美化偏好和引导记录；已在作者页开启“记住作者身份”时，也携带作者码与密码。导入后恢复这些数据，不会自动登录或投稿。<br/></>}
-                • <b>语音范围</b>: 整合/媒体备份仅包含已收藏语音，以及 Live2D 开机、触摸预设实际引用的语音；未收藏的聊天、通话等临时语音不会导出。<br/>
-                • 兼容旧版 JSON 备份文件的导入。
+                • <b>整合匯出</b>: {listUserSpaces().length > 1 ? '匯出所選使用者的文字、圖片與使用中的模型。共用檔案只保留一份。' : '一次匯出文字與圖片。VRM 或 Live2D 模型請用下方的獨立備份。'}<br/>
+                • <b>純文字備份</b>: 包含聊天記錄、角色設定和劇情資料，不含圖片。<br/>
+                • <b>媒體與美化素材</b>: 匯出相簿、表情包、聊天圖片、頭像、主題泡泡、桌布、圖示及外觀設定。<br/>
+                • <b>活動與嗶嗶</b>: 純文字或整合備份含萬聖節收集、裝扮、恐龍箱庭、嗶嗶文字與設定、串門子和秘密記錄。圖片在媒體或整合備份裡；補匯入媒體不會覆蓋文字或活動進度。<br/>
+                • <b>裝扮與搭配</b>: 整合或媒體備份含桌面主題、聊天裝扮、收藏的搭配、舊泡泡和素材，並保留來源權限{IS_IOS_PACKAGE ? '和角色搭配' : '、角色搭配與投稿更新連結'}。純文字備份無法完整還原美化。<br/>
+                {!IS_IOS_PACKAGE && <>• <b>作者換機</b>: 整合備份也含 Repo 狀態、美化偏好與引導記錄。若開啟「記住作者身分」，也會帶上作者代碼和密碼。匯入不會自動登入或投稿。<br/></>}
+                • <b>語音範圍</b>: 整合或媒體備份只含已收藏的語音，以及 Live2D 開機或觸碰時使用的語音。未收藏的聊天或通話錄音不會匯出。<br/>
+                • 也可匯入舊版 JSON 備份。
             </p>
 
             <div data-testid="avatar-model-backup-section" className="mb-5 border-y border-slate-100 py-4">
                 <div className="mb-2 flex items-center justify-between gap-3">
                     <div>
-                        <h3 className="text-xs font-bold text-slate-700">视频模型 · 单独备份</h3>
-                        <p className="mt-0.5 text-[10px] text-slate-400">{listUserSpaces().length > 1 ? '也可单独备份当前用户的 VRM / Live2D' : 'VRM / Live2D 不再混进普通数据包'}</p>
+                        <h3 className="text-xs font-bold text-slate-700">視訊模型 · 獨立備份</h3>
+                        <p className="mt-0.5 text-[10px] text-slate-400">{listUserSpaces().length > 1 ? '也能獨立備份目前使用者的 VRM 或 Live2D' : '一般備份不會包含 VRM 或 Live2D 模型'}</p>
                     </div>
                     <span className="shrink-0 rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-bold text-slate-500">
                         {avatarModelInventory
-                            ? `${avatarModelInventory.availableCount} 个 · ${formatBackupBytes(avatarModelInventory.totalBytes)}`
-                            : '正在扫描…'}
+                            ? `${avatarModelInventory.availableCount} 個 · ${formatBackupBytes(avatarModelInventory.totalBytes)}`
+                            : '正在掃描…'}
                     </span>
                 </div>
 
@@ -2652,7 +2652,7 @@ const Settings: React.FC = () => {
                                     <p className="truncate text-[9px] uppercase tracking-wide text-slate-400">{model.format} · {model.fileName}</p>
                                 </div>
                                 <span className={`shrink-0 text-[10px] font-medium ${model.available ? 'text-emerald-500' : 'text-rose-500'}`}>
-                                    {model.available ? formatBackupBytes(model.byteLength) : '文件缺失'}
+                                    {model.available ? formatBackupBytes(model.byteLength) : '找不到檔案'}
                                 </span>
                             </div>
                         ))}
@@ -2667,7 +2667,7 @@ const Settings: React.FC = () => {
                         className="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-primary px-3 text-xs font-bold text-white transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40"
                     >
                         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="h-4 w-4"><path strokeLinecap="round" strokeLinejoin="round" d="M12 16.5V3.75m0 0 4.5 4.5M12 3.75l-4.5 4.5M3.75 15v4.125c0 .621.504 1.125 1.125 1.125h14.25c.621 0 1.125-.504 1.125-1.125V15" /></svg>
-                        导出模型包
+                        匯出模型備份
                     </button>
                     <button
                         type="button"
@@ -2676,7 +2676,7 @@ const Settings: React.FC = () => {
                         className="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-slate-100 px-3 text-xs font-bold text-slate-600 transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40"
                     >
                         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="h-4 w-4"><path strokeLinecap="round" strokeLinejoin="round" d="M12 7.5v12m0 0 4.5-4.5M12 19.5 7.5 15M3.75 9V4.875c0-.621.504-1.125 1.125-1.125h14.25c.621 0 1.125.504 1.125 1.125V9" /></svg>
-                        顺序导入
+                        依順序匯入
                     </button>
                     <input
                         ref={avatarModelBackupInputRef}
@@ -2706,11 +2706,11 @@ const Settings: React.FC = () => {
                 )}
 
                 <p className="mt-3 text-[10px] leading-relaxed text-slate-400">
-                    一个 ZIP 可以包含多个角色模型。恢复时请先导入上方普通数据，再导入模型包；系统会逐个读取、逐个写入。一次选择多个模型包时，也会按选择顺序处理。
+                    一個 ZIP 可以包含多個角色模型。先匯入上方的一般備份，再匯入模型備份。一次選多個會依選擇順序處理。
                 </p>
                 {avatarModelInventory && avatarModelInventory.missingCount > 0 && (
                     <p className="mt-2 text-[10px] leading-relaxed text-rose-500">
-                        有 {avatarModelInventory.missingCount} 个角色的模型文件已丢失，需重新导入模型后才能导出。
+                        有 {avatarModelInventory.missingCount} 個角色的模型檔案遺失。要匯出，請先重新匯入模型。
                     </p>
                 )}
             </div>
@@ -2718,18 +2718,18 @@ const Settings: React.FC = () => {
             {!cloudBackupConfig.enabled ? (
                 <div className="space-y-3 py-2">
                     <p className="text-[11px] text-slate-400 leading-relaxed text-center">
-                        把备份上传到你自己的云端，换设备、丢手机都不怕。<br/>
-                        大文件推荐 <b>GitHub</b>（自动分片上传）。
+                        備份到自己的雲端，換裝置時可以還原。<br/>
+                        大檔案建議用 <b>GitHub</b>（會分段上傳）。
                     </p>
                     <div className="grid grid-cols-2 gap-2">
                         <button
                             onClick={() => { trackEvent('连接云端备份服务商', { provider: 'github' }); setShowGithubModal(true); }}
                             className="py-3 px-2 bg-primary text-white rounded-xl text-xs font-bold shadow-sm active:scale-95 transition-all flex flex-col items-center gap-1.5 relative"
                         >
-                            <span className="absolute top-1 right-1.5 text-[8px] bg-white/25 text-white px-1.5 py-0.5 rounded-full font-bold">推荐</span>
+                            <span className="absolute top-1 right-1.5 text-[8px] bg-white/25 text-white px-1.5 py-0.5 rounded-full font-bold">建議</span>
                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5"><path fillRule="evenodd" clipRule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.531 1.032 1.531 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.203 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0022 12.017C22 6.484 17.522 2 12 2z" /></svg>
                             <span>GitHub</span>
-                            <span className="text-[9px] text-white/75 font-normal">大文件自动分片</span>
+                            <span className="text-[9px] text-white/75 font-normal">大檔案會分段上傳</span>
                         </button>
                         <button
                             onClick={() => { trackEvent('连接云端备份服务商', { provider: 'webdav' }); setShowCloudModal(true); }}
@@ -2737,7 +2737,7 @@ const Settings: React.FC = () => {
                         >
                             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-5 h-5"><path strokeLinecap="round" strokeLinejoin="round" d="M2.25 15a4.5 4.5 0 004.5 4.5H18a3.75 3.75 0 001.332-7.257 3 3 0 00-3.758-3.848 5.25 5.25 0 00-10.233 2.33A4.502 4.502 0 002.25 15z" /></svg>
                             <span>WebDAV</span>
-                            <span className="text-[9px] text-slate-400 font-normal">日本/NAS · 需梯子</span>
+                            <span className="text-[9px] text-slate-400 font-normal">WebDAV 伺服器或 NAS</span>
                         </button>
                     </div>
                 </div>
@@ -2747,7 +2747,7 @@ const Settings: React.FC = () => {
                         <div className="flex items-center gap-2">
                             <div className="w-2 h-2 bg-green-400 rounded-full animate-pulse" />
                             <span className="text-[11px] text-slate-600 font-medium">
-                                已连接 · {cloudBackupConfig.provider === 'github'
+                                已連線 · {cloudBackupConfig.provider === 'github'
                                     ? `GitHub${cloudBackupConfig.githubOwner ? ` (@${cloudBackupConfig.githubOwner})` : ''}`
                                     : 'WebDAV'}
                             </span>
@@ -2756,7 +2756,7 @@ const Settings: React.FC = () => {
                             onClick={() => cloudBackupConfig.provider === 'github' ? setShowGithubModal(true) : setShowCloudModal(true)}
                             className="text-[10px] font-medium text-primary"
                         >
-                            修改配置
+                            修改設定
                         </button>
                     </div>
 
@@ -2769,7 +2769,7 @@ const Settings: React.FC = () => {
                             target="_blank" rel="noopener noreferrer"
                             className="block text-center text-[10px] text-slate-500 hover:text-slate-800 underline-offset-2 hover:underline transition-colors"
                         >
-                            🔗 在 GitHub 上查看备份 (github.com/{cloudBackupConfig.githubOwner}/{cloudBackupConfig.githubRepo || 'sully-backup'}/releases) ↗
+                            🔗 在 GitHub 查看備份 (github.com/{cloudBackupConfig.githubOwner}/{cloudBackupConfig.githubRepo || 'sully-backup'}/releases) ↗
                         </a>
                     )}
 
@@ -2785,10 +2785,10 @@ const Settings: React.FC = () => {
                                 className="w-full py-2 bg-slate-100 text-slate-600 rounded-xl text-[11px] font-bold active:scale-95 transition-all flex items-center justify-center gap-2"
                             >
                                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-3.5 h-3.5"><path fillRule="evenodd" clipRule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.531 1.032 1.531 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.203 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0022 12.017C22 6.484 17.522 2 12 2z" /></svg>
-                                <span>{cloudBackupConfig.githubToken ? '切换到 GitHub' : '试试 GitHub 备份（大文件自动分片）'}</span>
+                                <span>{cloudBackupConfig.githubToken ? '切換到 GitHub' : '改用 GitHub 備份（大檔案會分段上傳）'}</span>
                             </button>
                             <p className="text-[10px] text-slate-400 text-center">
-                                你 WebDAV 上的旧备份不会被动，可随时切回。
+                                WebDAV 裡的舊備份不會變更。可以隨時切回。
                             </p>
                         </>
                     ) : (
@@ -2796,18 +2796,18 @@ const Settings: React.FC = () => {
                             onClick={switchToWebDAV}
                             className="w-full py-1.5 text-[10px] text-slate-400 hover:text-primary transition-colors"
                         >
-                            {cloudBackupConfig.webdavUrl ? '切换回 WebDAV →' : '改用 WebDAV 备份 →'}
+                            {cloudBackupConfig.webdavUrl ? '切換回 WebDAV →' : '改用 WebDAV 備份 →'}
                         </button>
                     )}
                     {cloudBackupConfig.lastBackupTime && (
                         <p className="text-[10px] text-slate-400 text-center">
-                            上次备份: {new Date(cloudBackupConfig.lastBackupTime).toLocaleString('zh-CN')}
+                            上次備份： {new Date(cloudBackupConfig.lastBackupTime).toLocaleString('zh-TW')}
                             {cloudBackupConfig.lastBackupSize && ` (${(cloudBackupConfig.lastBackupSize / 1024 / 1024).toFixed(1)} MB)`}
                         </p>
                     )}
 
                     <p className="text-[11px] leading-relaxed text-slate-500" data-cloud-backup-amsg-note>
-                        个人云备份会包含主动消息 2.0 的后台连接、全局开关和角色设置，以及真实定位设置，无需额外勾选。恢复后，新设备的通知和定位权限仍需授权；备份请仅自己保管。
+                        個人雲端備份會包含主動訊息 2.0 的後端連線、全域開關、角色設定及定位設定，不必另行勾選。換裝置後，需重新允許通知和定位。請自行保管備份。
                     </p>
                     <div className="grid grid-cols-2 gap-2">
                         <button
@@ -2815,16 +2815,16 @@ const Settings: React.FC = () => {
                             className="py-3 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-600 shadow-sm active:scale-95 transition-all flex flex-col items-center gap-1"
                         >
                             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-4 h-4 text-slate-500"><path strokeLinecap="round" strokeLinejoin="round" d="M12 16.5V9.75m0 0l3 3m-3-3l-3 3M6.75 19.5a4.5 4.5 0 01-1.41-8.775 5.25 5.25 0 0110.233-2.33 3 3 0 013.758 3.848A3.752 3.752 0 0118 19.5H6.75z" /></svg>
-                            <span>备份到云端</span>
-                            <span className="text-[9px] text-slate-400">(纯文字)</span>
+                            <span>備份到雲端</span>
+                            <span className="text-[9px] text-slate-400">（純文字）</span>
                         </button>
                         <button
                             onClick={() => handleCloudBackup('full')}
                             className="py-3 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-600 shadow-sm active:scale-95 transition-all flex flex-col items-center gap-1"
                         >
                             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-4 h-4 text-slate-500"><path strokeLinecap="round" strokeLinejoin="round" d="M12 16.5V9.75m0 0l3 3m-3-3l-3 3M6.75 19.5a4.5 4.5 0 01-1.41-8.775 5.25 5.25 0 0110.233-2.33 3 3 0 013.758 3.848A3.752 3.752 0 0118 19.5H6.75z" /></svg>
-                            <span>备份到云端</span>
-                            <span className="text-[9px] text-slate-400">(完整)</span>
+                            <span>備份到雲端</span>
+                            <span className="text-[9px] text-slate-400">（完整）</span>
                         </button>
                     </div>
 
@@ -2833,27 +2833,27 @@ const Settings: React.FC = () => {
                         className="w-full py-3 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-600 shadow-sm active:scale-95 transition-all flex items-center justify-center gap-2"
                     >
                         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-4 h-4 text-slate-500"><path strokeLinecap="round" strokeLinejoin="round" d="M12 9.75v6.75m0 0l-3-3m3 3l3-3m-8.25 6a4.5 4.5 0 01-1.41-8.775 5.25 5.25 0 0110.233-2.33 3 3 0 013.758 3.848A3.752 3.752 0 0118 19.5H6.75z" /></svg>
-                        从云端恢复
+                        從雲端還原
                     </button>
                 </div>
             )}
 
             <p className="text-[10px] text-slate-400 px-1 mt-3 mb-4 leading-relaxed">
-                备份始终存放在你自己的 WebDAV 或 GitHub 账号中，项目不建立用户备份数据库。
-                网页里 WebDAV 和 GitHub 都因跨域限制需要中转；GitHub 的中转在连接时征求你的同意后才开启。
+                備份存在你自己的 WebDAV 或 GitHub 帳號。糯米不會另存一份。
+                網頁版的 WebDAV 和 GitHub 因瀏覽器的跨來源限制需要轉接。GitHub 的轉接會先取得你的同意。
             </p>
             </>}
             </SettingsTabs>
             {/* 以下本地、云端共用：存储用量入口、网页缓存、提醒与维护。存储用量面板在「使用情况」页，悬浮球浮窗里也从这一行打开 */}
             <button type="button" onClick={() => openUsage('备份与恢复')} className="mb-4 w-full p-3.5 bg-white border border-slate-200 rounded-xl flex items-center justify-between gap-2 text-left">
-                <span className="text-xs font-bold text-slate-600">存储用量</span>
+                <span className="text-xs font-bold text-slate-600">儲存空間用量</span>
                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-4 h-4 text-slate-400 shrink-0" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="m9 6 6 6-6 6" /></svg>
             </button>
             <WebCacheControl />
             {/* 备份提醒频率：糯米机数据只在本机，隔 N 天没导出会弹一次提醒 */}
             <div className="mb-4 p-3.5 bg-white border border-slate-200 rounded-xl">
                 <div className="flex items-center justify-between mb-1">
-                    <span className="text-xs font-bold text-slate-600">备份提醒频率</span>
+                    <span className="text-xs font-bold text-slate-600">備份提醒頻率</span>
                     <span className="text-xs font-bold text-primary">每 {backupReminderDays} 天</span>
                 </div>
                 <input
@@ -2874,22 +2874,22 @@ const Settings: React.FC = () => {
                     <span>{BACKUP_REMINDER_MAX_DAYS} 天</span>
                 </div>
                 <p className="text-[10px] text-slate-400 mt-2 leading-relaxed">
-                    超过这个天数没有导出，就会弹窗提醒一次。
+                    超過這個天數沒匯出備份，就會提醒一次。
                     {backupDaysAgo == null
-                        ? ' 你还没有导出过备份，记得留一份哦。'
-                        : ` 上次备份是在 ${backupDaysAgo} 天前。`}
+                        ? ' 你還沒匯出過備份。建議先留一份。'
+                        : ` 上次備份是在 ${backupDaysAgo} 天前。`}
                 </p>
             </div>
 
             <button onClick={handleCleanupResidue} disabled={isCleaningResidue} className="w-full py-3 mb-2 bg-slate-100 text-slate-600 rounded-xl text-xs font-bold flex items-center justify-center gap-2 active:scale-95 transition-all disabled:opacity-50">
-                {isCleaningResidue ? '正在扫描…' : '一键清理表情包残留'}
+                {isCleaningResidue ? '正在掃描…' : '清理剩餘的表情包'}
             </button>
             <p className="text-[10px] text-slate-400 px-1 mb-4 leading-relaxed">
-                清理已删除角色遗留的「幽灵表情包」：专属分类的角色没了之后，单聊表情面板看不到它、群聊面板却还冒出来。先扫描列出结果，确认后才会删除。
+                清理已刪除角色留下的表情包。它們不會出現在私聊的表情面板，但可能出現在群聊。先掃描列出結果，你確認後才會刪除。
             </p>
 
             <button onClick={() => setShowResetConfirm(true)} className="w-full py-3 bg-red-50 border border-red-100 text-red-500 rounded-xl text-xs font-bold flex items-center justify-center gap-2">
-                格式化系统 (出厂设置)
+                重設系統（回到初始設定）
             </button>
         </SettingsSection>}
 
@@ -3396,7 +3396,7 @@ const Settings: React.FC = () => {
         {!floating && <>
         <button type="button" className="amsg-settings-entry" onClick={() => openUsage('设置')}>
             <span className="amsg-entry-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="M10.5 6a7.5 7.5 0 1 0 7.5 7.5h-7.5V6Z" /><path strokeLinecap="round" strokeLinejoin="round" d="M13.5 10.5H21A7.5 7.5 0 0 0 13.5 3v7.5Z" /></svg></span>
-            <span className="min-w-0 flex-1 text-left text-sm font-semibold text-slate-600 tracking-wider">使用情况</span>
+            <span className="min-w-0 flex-1 text-left text-sm font-semibold text-slate-600 tracking-wider">使用狀況</span>
             <svg className="amsg-entry-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="m9 6 6 6-6 6" /></svg>
         </button>
 
@@ -3574,58 +3574,58 @@ const Settings: React.FC = () => {
 
       {/* Cloud Config Modal */}
       {/* 取消和保存放进弹窗底栏，替掉通用弹窗自带的「关闭」，避免两个退出入口叠在一起 */}
-      <Modal isOpen={showCloudModal} title="云端备份配置" onClose={() => setShowCloudModal(false)} footer={<>
+      <Modal isOpen={showCloudModal} title="雲端備份設定" onClose={() => setShowCloudModal(false)} footer={<>
           <button onClick={() => setShowCloudModal(false)} className="flex-1 py-3 bg-slate-100 rounded-2xl text-xs font-bold text-slate-600 active:scale-95 transition-transform">取消</button>
-          <button onClick={handleSaveCloudConfig} disabled={!cbUrl || !cbUsername || !cbPassword} className="flex-1 py-3 bg-primary rounded-2xl text-xs font-bold text-white disabled:opacity-40 active:scale-95 transition-transform">保存配置</button>
+          <button onClick={handleSaveCloudConfig} disabled={!cbUrl || !cbUsername || !cbPassword} className="flex-1 py-3 bg-primary rounded-2xl text-xs font-bold text-white disabled:opacity-40 active:scale-95 transition-transform">儲存設定</button>
       </>}>
           <div className="space-y-4 p-1">
               <div className="bg-rose-50 border border-rose-200 rounded-xl p-3">
                   <p className="text-[10px] text-rose-700 leading-relaxed">
-                      <b>🪜 需要梯子</b><br/>
-                      InfiniCloud 是日本的服务，国内直连通常打不开注册页、也无法同步备份。<b>注册和之后每次同步都需要保持梯子开启</b>，否则会连接失败或超时。
+                      <b>連線提醒</b><br/>
+                      若所在地的網路無法直接連上 InfiniCloud，註冊和同步備份都可能失敗。請先確認網路能連到該服務。
                   </p>
               </div>
               <div className="bg-sky-50 rounded-xl p-3">
                   <p className="text-[10px] text-sky-700 leading-relaxed">
-                      <b>快速上手 (InfiniCloud, 免费 20GB):</b><br/>
-                      1. 注册 <a href="https://infini-cloud.net/" target="_blank" rel="noopener noreferrer" className="text-primary underline font-bold">infini-cloud.net ↗</a>（邮箱验证）<br/>
-                      2. 登录后 <b>My Page</b> 最底 → 勾选 <b>Turn on Apps Connection</b><br/>
-                      3. 顶栏 <b>Apps</b> → 复制 <b>WebDAV URL</b> / <b>Connection ID</b> / <b>Apps Password</b><br/>
-                      4. 用户名填 <b>Connection ID</b>（不是邮箱），密码填 <b>Apps Password</b>
+                      <b>InfiniCloud 設定步驟：</b><br/>
+                      1. 註冊 <a href="https://infini-cloud.net/" target="_blank" rel="noopener noreferrer" className="text-primary underline font-bold">infini-cloud.net ↗</a>（須驗證電子郵件）<br/>
+                      2. 登入後 <b>My Page</b> 最底 → 勾選 <b>Turn on Apps Connection</b><br/>
+                      3. 頂端 <b>Apps</b> → 複製 <b>WebDAV URL</b> / <b>Connection ID</b> / <b>Apps Password</b><br/>
+                      4. 使用者名稱填 <b>Connection ID</b>（不是電子郵件），密碼填 <b>Apps Password</b>
                   </p>
               </div>
               <div className="bg-amber-50 border border-amber-200 rounded-xl p-3">
                   <p className="text-[10px] text-amber-800 leading-relaxed">
-                      <b>⚠️ Apps Password ≠ 登录密码</b><br/>
-                      <b>Apps Password</b> 是 <b>Apps</b> 页面里显示在 <b>WebDAV URL</b>、<b>Connection ID</b> <b>下方</b>的一串<b>可复制</b>的应用专用密码，往下滚就能看到。直接把它复制粘贴到上面的"密码"框即可，用账号登录密码会 401。
+                      <b>⚠️ Apps Password 不是登入密碼</b><br/>
+                      <b>Apps Password</b> 是 <b>Apps</b> 頁面上，位於 <b>WebDAV URL</b>、<b>Connection ID</b> <b>下方</b>的應用程式專用密碼。請貼到下方的「密碼」欄；使用帳號登入密碼會出現 401。
                   </p>
               </div>
               <div>
-                  <label className="text-[11px] text-slate-500 font-medium mb-1 block">WebDAV 地址</label>
+                  <label className="text-[11px] text-slate-500 font-medium mb-1 block">WebDAV 網址</label>
                   <ApiInput type="url" value={cbUrl} onChange={(e) => setCbUrl(e.target.value)} placeholder="https://xxx.infini-cloud.net/dav/" className="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs text-slate-700 focus:border-primary focus:ring-1 focus:ring-primary/30 outline-none" />
               </div>
               <div className="grid grid-cols-2 gap-3">
                   <div>
-                      <label className="text-[11px] text-slate-500 font-medium mb-1 block">用户名</label>
-                      <ApiInput type="text" value={cbUsername} onChange={(e) => setCbUsername(e.target.value)} placeholder="邮箱或用户名" className="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs text-slate-700 focus:border-primary focus:ring-1 focus:ring-primary/30 outline-none" />
+                      <label className="text-[11px] text-slate-500 font-medium mb-1 block">使用者名稱</label>
+                      <ApiInput type="text" value={cbUsername} onChange={(e) => setCbUsername(e.target.value)} placeholder="電子郵件或使用者名稱" className="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs text-slate-700 focus:border-primary focus:ring-1 focus:ring-primary/30 outline-none" />
                   </div>
                   <div>
-                      <label className="text-[11px] text-slate-500 font-medium mb-1 block">密码</label>
-                      <ApiSecretInput value={cbPassword} onApply={next => setCbPassword(next)} placeholder="应用专用密码" className="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs text-slate-700 focus:border-primary focus:ring-1 focus:ring-primary/30 outline-none" />
+                      <label className="text-[11px] text-slate-500 font-medium mb-1 block">密碼</label>
+                      <ApiSecretInput value={cbPassword} onApply={next => setCbPassword(next)} placeholder="應用程式專用密碼" className="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs text-slate-700 focus:border-primary focus:ring-1 focus:ring-primary/30 outline-none" />
                   </div>
               </div>
               <div>
-                  <label className="text-[11px] text-slate-500 font-medium mb-1 block">备份目录</label>
+                  <label className="text-[11px] text-slate-500 font-medium mb-1 block">備份資料夾</label>
                   <ApiInput type="text" value={cbPath} onChange={(e) => setCbPath(e.target.value)} placeholder="/SullyBackup/" className="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs text-slate-700 focus:border-primary focus:ring-1 focus:ring-primary/30 outline-none" />
               </div>
               <button onClick={handleTestCloudConnection} disabled={cloudTesting || !cbUrl || !cbUsername || !cbPassword} className="w-full py-2.5 bg-slate-100 border border-slate-200 rounded-xl text-xs font-bold text-slate-600 disabled:opacity-40">
-                  {cloudTesting ? '测试中...' : '测试连接'}
+                  {cloudTesting ? '測試中…' : '測試連線'}
               </button>
               {cloudTestResult && (
                   <p className={`text-[11px] text-center font-medium ${cloudTestResult.startsWith('✓') ? 'text-green-600' : 'text-red-500'}`}>{cloudTestResult}</p>
               )}
               {cloudBackupConfig.enabled && (
-                  <button onClick={() => { trackEvent('关闭云端备份', { provider: cloudBackupConfig.provider === 'github' ? 'github' : 'webdav' }); updateCloudBackupConfig({ enabled: false }); setShowCloudModal(false); addToast('云端备份已关闭', 'info'); }} className="w-full py-2 text-[11px] text-red-400 font-medium">关闭云端备份</button>
+                  <button onClick={() => { trackEvent('关闭云端备份', { provider: cloudBackupConfig.provider === 'github' ? 'github' : 'webdav' }); updateCloudBackupConfig({ enabled: false }); setShowCloudModal(false); addToast('雲端備份已關閉', 'info'); }} className="w-full py-2 text-[11px] text-red-400 font-medium">關閉雲端備份</button>
               )}
           </div>
       </Modal>
@@ -3633,36 +3633,36 @@ const Settings: React.FC = () => {
       {/* GitHub Backup Modal — minimum-input flow: paste a token, we figure
           out owner via /user and auto-create a private 'sully-backup' repo. */}
       {/* 底栏只留一个「关闭」出口；已连接时旁边放断开 */}
-      <Modal isOpen={showGithubModal} title="GitHub 备份" onClose={() => setShowGithubModal(false)} footer={<>
+      <Modal isOpen={showGithubModal} title="GitHub 備份" onClose={() => setShowGithubModal(false)} footer={<>
           {cloudBackupConfig.enabled && cloudBackupConfig.provider === 'github' && (
-              <button onClick={handleDisableCloud} className="flex-1 py-3 bg-red-50 text-red-500 rounded-2xl text-xs font-bold active:scale-95 transition-transform">断开 GitHub</button>
+              <button onClick={handleDisableCloud} className="flex-1 py-3 bg-red-50 text-red-500 rounded-2xl text-xs font-bold active:scale-95 transition-transform">中斷 GitHub 連線</button>
           )}
-          <button onClick={() => setShowGithubModal(false)} className="flex-1 py-3 bg-slate-100 rounded-2xl text-xs font-bold text-slate-600 active:scale-95 transition-transform">关闭</button>
+          <button onClick={() => setShowGithubModal(false)} className="flex-1 py-3 bg-slate-100 rounded-2xl text-xs font-bold text-slate-600 active:scale-95 transition-transform">關閉</button>
       </>}>
           <div className="space-y-4 p-1">
               <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
                   <p className="text-[11px] text-slate-700 leading-relaxed">
-                      <b>三步连接 GitHub：</b><br/>
-                      ① 点下面按钮跳到 GitHub 创建 Token<br/>
-                      ② 复制 token，回来粘到下面框里<br/>
-                      ③ 点 <b>测试并连接</b> — 我们会自动帮你建好私有仓库 <code className="bg-white px-1 rounded">{ghRepo || 'sully-backup'}</code>
+                      <b>連線到 GitHub：</b><br/>
+                      ① 點下方按鈕到 GitHub 建立 Token<br/>
+                      ② 複製 Token，回來貼到下方欄位<br/>
+                      ③ 點 <b>測試並連線</b>。糯米會建立私有儲存庫 <code className="bg-white px-1 rounded">{ghRepo || 'sully-backup'}</code>
                   </p>
                   <p className="text-[10px] text-slate-500 leading-relaxed border-t border-slate-200 pt-2">
-                      <b>连接成功不等于上传一定能通。</b> GitHub 网页、账号接口和 ZIP 附件上传分别使用
+                      <b>連線成功不代表一定能上傳。</b> GitHub 網頁、帳號 API 和 ZIP 附件上傳分別使用
                       <code className="mx-0.5 bg-white px-1 rounded">github.com</code>、
                       <code className="mx-0.5 bg-white px-1 rounded">api.github.com</code>、
                       <code className="mx-0.5 bg-white px-1 rounded">uploads.github.com</code>。
-                      {IS_IOS_PACKAGE ? '不同网络和梯子分流可能只接管其中一部分，所以会出现“别的能用但上传失败”或“开着梯子反而不通”。' : '不同网络、梯子分流和 iOS PWA 可能只接管其中一部分，所以会出现“网页能进但上传失败”或“开着梯子反而不通”。'}
+                      {IS_IOS_PACKAGE ? '網路或代理可能只能連到其中一個網址，因此其他功能正常時仍可能上傳失敗。' : '網路、代理或 iOS 主畫面版可能只連得到其中一個網址，因此能進入網頁仍可能上傳失敗。'}
                   </p>
               </div>
 
               <div className="bg-amber-50 border border-amber-200 rounded-xl p-3">
                   <p className="text-[10px] text-amber-800 leading-relaxed">
-                      <b>⚠️ 在 GitHub 那一页只改一处:</b><br/>
-                      把 <b>Expiration</b>(有效期)下拉框 <b>从 90天 改成 No expiration</b>（永不过期）。
-                      不改的话 90 天后 token 过期，备份会突然 401。<br/>
-                      其它都别动 —— Note 已经填好「Sully 备份」，<b>repo</b> 权限已经勾上了，
-                      直接拉到最底点绿色 <b>Generate token</b> 即可。
+                      <b>⚠️ GitHub 頁面上的有效期限：</b><br/>
+                      把 <b>Expiration</b>（有效期限）下拉選單 <b>可選較長的有效期限</b>，到期再重新設定。
+                      Token 到期後，備份會出現 401。<br/>
+                      Note（備註）已填好「Sully 備份」；<b>repo</b> 權限已勾選，
+                      請到頁面最下方點綠色的 <b>Generate token</b> 即可。
                   </p>
               </div>
 
@@ -3672,7 +3672,7 @@ const Settings: React.FC = () => {
                   onClick={() => trackEvent('跳去 GitHub 创建 Token')}
                   className="block w-full py-3 bg-slate-100 text-slate-600 rounded-xl text-xs font-bold text-center active:scale-95 transition-all"
               >
-                  ① 去 GitHub 创建 Token ↗
+                  ① 前往 GitHub 建立 Token ↗
               </a>
 
               <div>
@@ -3684,8 +3684,8 @@ const Settings: React.FC = () => {
                       className="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs text-slate-700 font-mono focus:border-slate-500 focus:ring-1 focus:ring-slate-300 outline-none"
                   />
                   <p className="text-[10px] text-slate-400 mt-1 leading-relaxed">
-                      Token 保存在本机配置中。GitHub 默认直连；在网页里备份和恢复都需要在下方高级选项开启应用内中转（GitHub 的附件服务器不允许网页直接上传和下载，和梯子无关）。中转本身也要你的网络连得上，开了仍然传不动时请开梯子再试。
-                      仅在你手动开启后，Token 才会随 GitHub 请求经过所选 Worker，项目不会主动留存。
+                      Token 存在本機設定中。GitHub 預設直接連線。網頁版的上傳和下載需要開啟下方「進階選項」的 App 內轉接，因為 GitHub 附件伺服器不允許網頁直接傳輸。若開啟後仍無法傳輸，請確認網路能連上轉接服務。
+                      只有你開啟轉接後，Token 才會隨請求經過所選的 Worker。糯米不會主動留存。
                   </p>
               </div>
 
@@ -3694,7 +3694,7 @@ const Settings: React.FC = () => {
                   disabled={ghTesting || !ghToken.trim()}
                   className="w-full py-3 bg-primary text-white rounded-xl text-xs font-bold shadow-sm active:scale-95 transition-all disabled:opacity-40"
               >
-                  {ghTesting ? '连接中...' : '③ 测试并连接'}
+                  {ghTesting ? '連線中…' : '③ 測試並連線'}
               </button>
               {ghTestResult && (
                   <p className={`text-[11px] text-center font-medium ${ghTestResult.startsWith('✓') ? 'text-green-600' : 'text-red-500'}`}>
@@ -3704,7 +3704,7 @@ const Settings: React.FC = () => {
               {ghTestResult.startsWith('✓') && cloudBackupConfig.githubOwner && (
                   <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-3 space-y-1.5">
                       <p className="text-[11px] text-emerald-800 font-medium">
-                          🎉 备份会上传到这里:
+                          備份會上傳到：
                       </p>
                       <a
                           href={`https://github.com/${cloudBackupConfig.githubOwner}/${cloudBackupConfig.githubRepo || 'sully-backup'}/releases`}
@@ -3714,7 +3714,7 @@ const Settings: React.FC = () => {
                           github.com/{cloudBackupConfig.githubOwner}/{cloudBackupConfig.githubRepo || 'sully-backup'}/releases ↗
                       </a>
                       <p className="text-[10px] text-emerald-700 leading-relaxed">
-                          每次备份会创建一个新的 release（带时间戳）。想看 / 删除旧备份就去这个网址。
+                          每次備份會建立一個附時間的 Release。可到這裡查看或刪除舊備份。
                       </p>
                   </div>
               )}
@@ -3723,12 +3723,12 @@ const Settings: React.FC = () => {
                   onClick={() => { if (!ghShowAdvanced) trackEvent('展开 GitHub 高级选项'); setGhShowAdvanced(v => !v); }}
                   className="w-full text-[10px] text-slate-400 underline-offset-2 hover:underline"
               >
-                  {ghShowAdvanced ? '收起高级选项 ▲' : '高级选项 ▼'}
+                  {ghShowAdvanced ? '收合進階選項 ▲' : '進階選項 ▼'}
               </button>
               {ghShowAdvanced && (
                   <div className="space-y-3 bg-slate-50 rounded-xl p-3">
                       <div>
-                          <label className="text-[11px] text-slate-500 font-medium mb-1 block">备份仓库名</label>
+                          <label className="text-[11px] text-slate-500 font-medium mb-1 block">備份儲存庫名稱</label>
                           <ApiInput
                               type="text"
                               value={ghRepo}
@@ -3736,20 +3736,20 @@ const Settings: React.FC = () => {
                               placeholder="sully-backup"
                               className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-700 font-mono focus:border-slate-500 outline-none"
                           />
-                          <p className="text-[10px] text-slate-400 mt-1">不存在会自动创建为私有仓库。</p>
+                          <p className="text-[10px] text-slate-400 mt-1">若不存在，會自動建立私有儲存庫。</p>
                       </div>
                       <div className="flex items-center justify-between gap-3 text-[11px] text-slate-600">
-                          <span>应用内 Cloudflare 中转（与手机 / 电脑的梯子是两回事）</span>
-                          <Switch size="sm" aria-label="应用内 Cloudflare 中转" checked={ghUseProxy} onChange={next => handleGithubProxyToggle(next)} />
+                          <span>App 內的 Cloudflare 轉接（與裝置代理設定不同）</span>
+                          <Switch size="sm" aria-label="App 內的 Cloudflare 轉接" checked={ghUseProxy} onChange={next => handleGithubProxyToggle(next)} />
                       </div>
                       <p className="text-[10px] text-slate-500 leading-relaxed">
-                          <b>{`当前线路：${IS_IOS_PACKAGE ? 'App' : '浏览器'} → ${ghUseProxy ? 'Cloudflare Worker → GitHub。' : 'GitHub 直连。'}`}</b>
-                          开关状态会立即保存，不必重新连接。系统梯子可能因{IS_IOS_PACKAGE ? '规则分流或节点' : '规则分流、节点或 PWA 未接管'}而漏掉
-                          <code className="mx-0.5 bg-white px-1 rounded">uploads.github.com</code>；应用内中转是另一条独立线路，也可能被某些网络拦截。
+                          <b>{`目前的連線方式：${IS_IOS_PACKAGE ? 'App' : '瀏覽器'} → ${ghUseProxy ? 'Cloudflare Worker → GitHub。' : '直接連線到 GitHub。'}`}</b>
+                          開關會立即儲存，不必重新連線。裝置代理不一定會轉接
+                          <code className="mx-0.5 bg-white px-1 rounded">uploads.github.com</code>。App 內轉接是另一種連線方式，也可能受網路限制。
                       </p>
                       <p className="text-[10px] text-slate-400 leading-relaxed">
-                          中转只负责转发，备份仍存放在你的 GitHub 私有仓库；项目不建立备份数据库，也不主动留存 Token 或备份文件。
-                          大于 32MB 时会自动分片，并在全部完成后发布。
+                          轉接只負責傳輸，備份仍放在你的 GitHub 私有儲存庫。糯米不會另存 Token 或備份檔案。
+                          超過 32 MB 會分段上傳，全部上傳後才會發布。
                       </p>
                   </div>
               )}
@@ -3760,54 +3760,54 @@ const Settings: React.FC = () => {
       {/* Cloud Restore Modal */}
       <Modal
           isOpen={ghRelayAsk}
-          title="需要开启应用内中转"
+          title="需要開啟 App 內轉接"
           onClose={declineGithubRelay}
           footer={
               <div className="flex gap-2 w-full">
                   <button onClick={declineGithubRelay} className="flex-1 py-3 bg-slate-100 text-slate-600 font-bold rounded-2xl">取消</button>
-                  <button onClick={acceptGithubRelay} className="flex-1 py-3 bg-primary text-white font-bold rounded-2xl">开启中转并连接</button>
+                  <button onClick={acceptGithubRelay} className="flex-1 py-3 bg-primary text-white font-bold rounded-2xl">開啟轉接並連線</button>
               </div>
           }
       >
           <div className="space-y-3 text-sm text-slate-600 leading-relaxed">
-              <p>在网页里，GitHub 备份要经过应用内的 Cloudflare 中转才能运行。GitHub 存放附件的服务器不允许网页直接上传和下载，和网络、梯子无关。</p>
-              <p>开启后，Token 和备份文件会经过所选 Worker 转发，项目不会主动留存。</p>
-              <p>中转只是让网页能传，能不能传成功还要看你的网络连不连得上中转；传不动时请开梯子再试。</p>
-              <p className="text-xs text-slate-400">不开启的话，这个功能无法运行，将保持关闭。</p>
+              <p>網頁版的 GitHub 備份需要使用 App 內的 Cloudflare 轉接，因為 GitHub 附件伺服器不允許網頁直接上傳或下載。</p>
+              <p>開啟後，Token 和備份檔案會經過所選 Worker 轉傳。糯米不會主動留存。</p>
+              <p>若仍無法上傳或下載，請確認網路能連上轉接服務。</p>
+              <p className="text-xs text-slate-400">不開啟轉接，網頁版的 GitHub 備份會保持關閉。</p>
           </div>
       </Modal>
 
-      <Modal isOpen={showCloudRestoreModal} title="从云端恢复" onClose={() => setShowCloudRestoreModal(false)}>
+      <Modal isOpen={showCloudRestoreModal} title="從雲端還原" onClose={() => setShowCloudRestoreModal(false)}>
           <div className="space-y-2 p-1">
               {cloudBackupListState === 'loading' ? (
-                  <div className="text-center py-8"><p className="text-[11px] text-slate-400">正在加载云端备份列表...</p></div>
+                  <div className="text-center py-8"><p className="text-[11px] text-slate-400">正在讀取雲端備份…</p></div>
               ) : cloudBackupListState === 'error' ? (
                   <div className="text-center py-7 px-3 space-y-3">
-                      <p className="text-[11px] text-red-500 leading-relaxed">{cloudBackupListError || '获取云端备份列表失败'}</p>
-                      <button onClick={handleOpenCloudRestore} className="px-4 py-2 rounded-xl bg-slate-800 text-white text-[11px] font-bold">重新加载</button>
+                      <p className="text-[11px] text-red-500 leading-relaxed">{cloudBackupListError || '無法讀取雲端備份清單'}</p>
+                      <button onClick={handleOpenCloudRestore} className="px-4 py-2 rounded-xl bg-slate-800 text-white text-[11px] font-bold">重新讀取</button>
                   </div>
               ) : cloudBackupListState === 'ready' && cloudBackupFiles.length === 0 ? (
-                  <div className="text-center py-8"><p className="text-[11px] text-slate-400">云端还没有备份</p></div>
+                  <div className="text-center py-8"><p className="text-[11px] text-slate-400">雲端還沒有備份</p></div>
               ) : (
                   <>
-                      <p className="text-[10px] text-slate-400 mb-2">选择要恢复的备份文件:</p>
+                      <p className="text-[10px] text-slate-400 mb-2">選擇要還原的備份：</p>
                       <div className="max-h-[50vh] overflow-y-auto space-y-2">
                           {cloudBackupFiles.map((file, i) => file.status === 'incomplete' ? (
                               <div key={file.href || i} className="w-full p-3 bg-amber-50/70 border border-amber-200 rounded-xl text-left">
                                   <div className="flex items-start justify-between gap-2">
                                       <p className="text-[11px] text-slate-700 font-medium truncate">{file.name}</p>
-                                      <span className="shrink-0 px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 text-[9px] font-bold">上传未完成</span>
+                                      <span className="shrink-0 px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 text-[9px] font-bold">上傳未完成</span>
                                   </div>
-                                  <p className="text-[10px] text-amber-700 mt-1 leading-relaxed">{file.statusMessage || '附件不完整，不能恢复'}</p>
+                                  <p className="text-[10px] text-amber-700 mt-1 leading-relaxed">{file.statusMessage || '附件不完整，無法還原'}</p>
                                   <div className="flex items-center justify-between gap-3 mt-2">
-                                      <span className="text-[10px] text-slate-400">{file.lastModified ? new Date(file.lastModified).toLocaleString('zh-CN') : '未知时间'}</span>
+                                      <span className="text-[10px] text-slate-400">{file.lastModified ? new Date(file.lastModified).toLocaleString('zh-TW') : '時間不明'}</span>
                                       {cloudBackupConfig.provider === 'github' && cloudBackupConfig.githubOwner && (
                                           <a
                                               href={`https://github.com/${cloudBackupConfig.githubOwner}/${cloudBackupConfig.githubRepo || 'sully-backup'}/releases`}
                                               target="_blank"
                                               rel="noopener noreferrer"
                                               className="text-[10px] text-amber-700 font-semibold hover:underline"
-                                          >去 GitHub 查看 ↗</a>
+                                          >到 GitHub 查看 ↗</a>
                                       )}
                                   </div>
                               </div>
@@ -3815,7 +3815,7 @@ const Settings: React.FC = () => {
                               <button key={file.href || i} onClick={() => handleCloudRestore(file)} className="w-full p-3 bg-white border border-slate-200 rounded-xl text-left hover:bg-slate-50 transition-colors active:scale-[0.98]">
                                   <p className="text-[11px] text-slate-700 font-medium truncate">{file.name}</p>
                                   <div className="flex items-center gap-3 mt-1">
-                                      <span className="text-[10px] text-slate-400">{file.lastModified ? new Date(file.lastModified).toLocaleString('zh-CN') : '未知时间'}</span>
+                                      <span className="text-[10px] text-slate-400">{file.lastModified ? new Date(file.lastModified).toLocaleString('zh-TW') : '時間不明'}</span>
                                       <span className="text-[10px] text-slate-400">{file.size > 0 ? `${(file.size / 1024 / 1024).toFixed(1)} MB` : ''}</span>
                                   </div>
                               </button>
@@ -3829,25 +3829,25 @@ const Settings: React.FC = () => {
       {/* API 调用记录页面 */}
 
       {/* 强制导出 Modal */}
-      <Modal isOpen={showExportModal} title="备份下载" onClose={() => { revokeDownloadUrl(); setShowExportModal(false); }} footer={
+      <Modal isOpen={showExportModal} title="下載備份" onClose={() => { revokeDownloadUrl(); setShowExportModal(false); }} footer={
           <div className="flex gap-2 w-full">
-               <button onClick={() => { revokeDownloadUrl(); setShowExportModal(false); }} className="flex-1 py-3 bg-slate-100 text-slate-600 font-bold rounded-2xl">关闭</button>
+               <button onClick={() => { revokeDownloadUrl(); setShowExportModal(false); }} className="flex-1 py-3 bg-slate-100 text-slate-600 font-bold rounded-2xl">關閉</button>
           </div>
       }>
           <div className="space-y-4 text-center py-4">
               <div className="w-16 h-16 bg-green-100 text-green-500 rounded-full flex items-center justify-center mx-auto mb-2">
                   <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-8 h-8"><path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" /></svg>
               </div>
-              <p className="text-sm font-bold text-slate-700">备份文件已生成！</p>
+              <p className="text-sm font-bold text-slate-700">備份檔案已完成</p>
               <div className="text-left"><BackupMissingAssetsNotice items={exportMissingAssets} /></div>
-              <p className="text-xs text-slate-500">{IS_IOS_PACKAGE ? '如果没有自动保存，请点击下方链接。' : '如果浏览器没有自动下载，请点击下方链接。'}</p>
-              {downloadUrl && <a href={downloadUrl} download={downloadFileName} onClick={() => recordManualBackupRef.current?.()} className="text-primary text-sm underline block py-2">点击手动下载 .zip</a>}
+              <p className="text-xs text-slate-500">{IS_IOS_PACKAGE ? '如果沒有自動儲存，請點下方連結。' : '如果瀏覽器沒有自動下載，請點下方連結。'}</p>
+              {downloadUrl && <a href={downloadUrl} download={downloadFileName} onClick={() => recordManualBackupRef.current?.()} className="text-primary text-sm underline block py-2">手動下載 .zip</a>}
           </div>
       </Modal>
 
       {/* 使用情况：浮窗模式下也挂在这里，从「备份与恢复」的存储用量一行打开时盖住浮窗内容 */}
-      <SettingsDetailPage isOpen={showUsage} title="使用情况" onClose={() => setShowUsage(false)}>
-          <React.Suspense fallback={<UsageLoading text="正在打开" />}>
+      <SettingsDetailPage isOpen={showUsage} title="使用狀況" onClose={() => setShowUsage(false)}>
+          <React.Suspense fallback={<UsageLoading text="正在開啟" />}>
               <UsageStatsPage initialTab={usageTab} onManageFonts={manageFonts} />
           </React.Suspense>
       </SettingsDetailPage>

@@ -127,13 +127,13 @@ describe('secondary confirmation regression guards', () => {
         });
 
         const backupSection = Array.from(host.querySelectorAll('section')).find(
-            node => node.querySelector('h2')?.textContent === '备份与恢复',
+            node => node.querySelector('h2')?.textContent === '備份與還原',
         )!;
         await act(async () => backupSection.querySelector('button')!.click());
         // 云端已连接时卡片默认打开云端页签，本地导入在「本地文件」页签
-        await act(async () => findButton(backupSection, '本地文件')!.click());
+        await act(async () => findButton(backupSection, '本機檔案')!.click());
 
-        const normalInput = host.querySelector<HTMLInputElement>('input[aria-label="迁入独立用户备份"]')!
+        const normalInput = host.querySelector<HTMLInputElement>('input[aria-label="匯入獨立使用者備份"]')!
             .previousElementSibling?.previousElementSibling as HTMLInputElement;
         const file = new File(['{}'], 'backup.json', { type: 'application/json' });
         Object.defineProperty(normalInput, 'files', { value: [file], configurable: true });
@@ -146,11 +146,11 @@ describe('secondary confirmation regression guards', () => {
 
         Object.defineProperty(normalInput, 'files', { value: [file], configurable: true });
         await act(async () => normalInput.dispatchEvent(new Event('change', { bubbles: true })));
-        await act(async () => topDialogButton(host, '确认覆盖')!.click());
+        await act(async () => topDialogButton(host, '確認覆蓋')!.click());
         expect(settingsContext.importSystem).toHaveBeenCalledWith(file, expect.objectContaining({ asNewUsers: false }));
 
-        await act(async () => findButton(backupSection, '云端')!.click());
-        await act(async () => findButton(host, '从云端恢复')!.click());
+        await act(async () => findButton(backupSection, '雲端')!.click());
+        await act(async () => findButton(host, '從雲端還原')!.click());
 
         const backupItem = Array.from(host.querySelectorAll('button')).find(btn => btn.textContent?.includes('backup-1.zip'))!;
         expect(backupItem).toBeTruthy();
@@ -163,7 +163,7 @@ describe('secondary confirmation regression guards', () => {
 
         const backupItemAgain = Array.from(host.querySelectorAll('button')).find(btn => btn.textContent?.includes('backup-1.zip'))!;
         await act(async () => backupItemAgain.click());
-        await act(async () => topDialogButton(host, '确认恢复')!.click());
+        await act(async () => topDialogButton(host, '確認還原')!.click());
         expect(settingsContext.cloudRestoreFromWebDAV).toHaveBeenCalledWith(
             expect.objectContaining({ name: 'backup-1.zip' }),
             expect.objectContaining({ confirmBackendRestore: expect.any(Function) }),
@@ -192,7 +192,7 @@ describe('secondary confirmation regression guards', () => {
             }));
         });
 
-        await act(async () => findButton(host, '删除 (2)')!.click());
+        await act(async () => findButton(host, '刪除 (2)')!.click());
         expect(onDeleteSelected).toHaveBeenCalledTimes(1);
         expect(trackEventMock).not.toHaveBeenCalledWith('批量删除选中的消息');
     });

@@ -11,15 +11,15 @@ import StorageUsagePanel from './StorageUsagePanel';
 import UsageLoading from './UsageLoading';
 
 export type UsageTab = 'stats' | 'storage';
-const PAGE_TABS: { id: UsageTab; label: string }[] = [{ id: 'stats', label: '统计' }, { id: 'storage', label: '存储用量' }];
+const PAGE_TABS: { id: UsageTab; label: string }[] = [{ id: 'stats', label: '統計' }, { id: 'storage', label: '儲存空間用量' }];
 /** 全部时间，或某一年 */
 type Range = 'all' | number;
 /** 排行默认显示的名次 */
 const RANKING_PREVIEW = 5;
 
-const formatNumber = (n: number) => n.toLocaleString('zh-CN');
-const formatDate = (timestamp: number) => new Date(timestamp).toLocaleDateString('zh-CN', { year: 'numeric', month: 'long', day: 'numeric' });
-const countText = (n: number, unit: string) => (n > 0 ? `${formatNumber(n)} ${unit}` : '还没有');
+const formatNumber = (n: number) => n.toLocaleString('zh-TW');
+const formatDate = (timestamp: number) => new Date(timestamp).toLocaleDateString('zh-TW', { year: 'numeric', month: 'long', day: 'numeric' });
+const countText = (n: number, unit: string) => (n > 0 ? `${formatNumber(n)} ${unit}` : '還沒有');
 
 const Card: React.FC<{ title?: string; children: React.ReactNode }> = ({ title, children }) => (
     <section className="rounded-3xl border border-slate-200/80 bg-[#fffefe] p-5 shadow-[0_8px_24px_rgba(15,23,42,0.05)]">
@@ -34,7 +34,7 @@ export default function UsageStatsPage({ initialTab, onManageFonts }: { initialT
     const [statsShown, setStatsShown] = useState(initialTab === 'stats');
     const selectTab = (id: UsageTab) => { setTab(id); if (id === 'stats') setStatsShown(true); };
     return <div className="space-y-5">
-        <div role="tablist" aria-label="使用情况" className="flex gap-1 rounded-2xl border border-slate-200 bg-slate-100/80 p-1">
+        <div role="tablist" aria-label="使用狀況" className="flex gap-1 rounded-2xl border border-slate-200 bg-slate-100/80 p-1">
             {PAGE_TABS.map(item => <button key={item.id} type="button" role="tab" id={`usage-tab-${item.id}`} aria-controls={`usage-panel-${item.id}`}
                 aria-selected={tab === item.id} tabIndex={tab === item.id ? 0 : -1} onClick={() => selectTab(item.id)}
                 onKeyDown={event => {
@@ -117,40 +117,40 @@ function UsageStatsTab() {
         return { value: count.byYear[range] ?? 0, allTime: false };
     };
     const featureRows: { label: string; unit: string; value: number | null; allTime?: boolean }[] = [
-        { label: '见面', unit: '场', value: summary ? summary.objects.reduce((sum, o) => sum + o.encounters, 0) : null },
-        { label: '通话', unit: '次', value: summary ? summary.objects.reduce((sum, o) => sum + o.calls, 0) : null },
-        { label: '群聊', unit: '条消息', value: summary ? summary.categories.group : null },
-        { label: '记忆宫殿', unit: '条记忆', ...featureValue(features?.palaceMemories) },
-        { label: '日记', unit: '篇', ...featureValue(features?.diaries) },
-        { label: '相册', unit: '张', ...featureValue(features?.gallery) },
-        { label: '记账', unit: '笔', ...featureValue(features?.bankTransactions) },
-        { label: '写歌', unit: '首', ...featureValue(features?.songs) },
-        { label: '好友圈', unit: '条动态', ...featureValue(features?.friendFeedPosts) },
+        { label: '見面', unit: '場', value: summary ? summary.objects.reduce((sum, o) => sum + o.encounters, 0) : null },
+        { label: '通話', unit: '次', value: summary ? summary.objects.reduce((sum, o) => sum + o.calls, 0) : null },
+        { label: '群聊', unit: '則訊息', value: summary ? summary.categories.group : null },
+        { label: '記憶宮殿', unit: '則記憶', ...featureValue(features?.palaceMemories) },
+        { label: '日記', unit: '篇', ...featureValue(features?.diaries) },
+        { label: '相簿', unit: '張', ...featureValue(features?.gallery) },
+        { label: '記帳', unit: '筆', ...featureValue(features?.bankTransactions) },
+        { label: '寫歌', unit: '首', ...featureValue(features?.songs) },
+        { label: '好友圈', unit: '則動態', ...featureValue(features?.friendFeedPosts) },
     ];
 
     const overview = summary && [
-        { label: '消息', value: countText(summary.messages, '条') },
-        { label: '字数', value: countText(summary.userChars + summary.assistantChars, '字') },
-        { label: '聊天天数', value: countText(summary.chatDays, '天') },
-        { label: '最长连续', value: countText(summary.longestStreak, '天') },
-        { label: range === 'all' ? '第一次发言' : '这一年第一次发言', value: summary.firstUserMessageAt === null ? '还没有' : formatDate(summary.firstUserMessageAt) },
+        { label: '訊息', value: countText(summary.messages, '則') },
+        { label: '字數', value: countText(summary.userChars + summary.assistantChars, '字') },
+        { label: '聊天總天數', value: countText(summary.chatDays, '天') },
+        { label: '最長連續聊天', value: countText(summary.longestStreak, '天') },
+        { label: range === 'all' ? '第一次發言' : '這一年第一次發言', value: summary.firstUserMessageAt === null ? '還沒有' : formatDate(summary.firstUserMessageAt) },
     ];
 
     return <div className="space-y-5">
-        <div role="radiogroup" aria-label="时间范围" className="-mx-1 flex gap-2 overflow-x-auto px-1 no-scrollbar">
+        <div role="radiogroup" aria-label="時間範圍" className="-mx-1 flex gap-2 overflow-x-auto px-1 no-scrollbar">
             {(['all', ...years] as Range[]).map(item => <button key={item} type="button" role="radio" aria-checked={range === item} onClick={() => selectRange(item)}
                 className={`shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-all ${range === item ? 'border-primary bg-primary text-white' : 'border-slate-200 bg-white text-slate-600 active:bg-slate-50'}`}>
-                {item === 'all' ? '全部时间' : `${item} 年`}
+                {item === 'all' ? '所有時間' : `${item} 年`}
             </button>)}
         </div>
 
         {/* 还没有任何结果时，总览和排行合成一张卡，显示进度或失败 */}
         {!summary && <Card>
             {statsFailed
-                ? <p className="py-6 text-center text-xs leading-relaxed text-slate-500">聊天记录没能统计出来，可以点下方「重新统计」再试。</p>
-                : <UsageLoading text="正在统计聊天记录">
+                ? <p className="py-6 text-center text-xs leading-relaxed text-slate-500">無法統計聊天記錄。可以點下方的「重新統計」再試一次。</p>
+                : <UsageLoading text="正在統計聊天記錄">
                     {progress && <>
-                        <p className="text-[11px] tabular-nums text-slate-400">{formatNumber(progress.read)} / {formatNumber(progress.total)} 条</p>
+                        <p className="text-[11px] tabular-nums text-slate-400">{formatNumber(progress.read)} / {formatNumber(progress.total)} 則</p>
                         <div className="h-1.5 w-full max-w-[220px] overflow-hidden rounded-full bg-slate-100">
                             <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${percent ?? 0}%` }} />
                         </div>
@@ -158,8 +158,8 @@ function UsageStatsTab() {
                 </UsageLoading>}
         </Card>}
 
-        {overview && <Card title="总览">
-            {statsFailed && <p className="mb-3 text-[11px] text-slate-500">这次没能更新，显示的是上次统计的结果。</p>}
+        {overview && <Card title="總覽">
+            {statsFailed && <p className="mb-3 text-[11px] text-slate-500">這次沒能更新，目前顯示上次的統計結果。</p>}
             <dl className="grid grid-cols-2 gap-2">
                 {overview.map(item => <div key={item.label} className="min-w-0 rounded-xl bg-slate-50 px-3 py-2.5 last:odd:col-span-2">
                     <dt className="text-[11px] text-slate-500">{item.label}</dt>
@@ -170,20 +170,20 @@ function UsageStatsTab() {
 
         {summary && <Card title="角色排行">
             {ranking.length === 0
-                ? <p className="text-xs text-slate-500">{range === 'all' ? '还没有聊天记录' : '这一年还没有聊天记录'}</p>
+                ? <p className="text-xs text-slate-500">{range === 'all' ? '還沒有聊天記錄' : '這一年還沒有聊天記錄'}</p>
                 : <>
                     <ol className="space-y-3">
                         {visibleRanking.map((row, index) => {
                             const meta = [
-                                row.encounters > 0 && `见面 ${formatNumber(row.encounters)} 场`,
-                                row.calls > 0 && `通话 ${formatNumber(row.calls)} 次`,
+                                row.encounters > 0 && `見面 ${formatNumber(row.encounters)} 場`,
+                                row.calls > 0 && `通話 ${formatNumber(row.calls)} 次`,
                                 row.firstChatAt !== null && `${formatDate(row.firstChatAt)}第一次聊天`,
                             ].filter(Boolean).join(' · ');
                             return <li key={row.key} className="min-w-0">
                                 <div className="flex items-baseline gap-2">
                                     <span className="w-5 shrink-0 text-xs tabular-nums text-slate-400">{index + 1}</span>
-                                    <span className={`min-w-0 flex-1 truncate text-sm font-semibold ${row.deleted ? 'text-slate-400' : 'text-slate-700'}`}>{row.name}</span>
-                                    <span className="shrink-0 text-xs font-bold tabular-nums text-slate-600">{formatNumber(row.messages)} 条</span>
+                                    <span className={`min-w-0 flex-1 truncate text-sm font-semibold ${row.deleted ? 'text-slate-400' : 'text-slate-700'}`}>{row.deleted ? (row.kind === 'group' ? '已刪除的群聊' : '已刪除的角色') : row.name}</span>
+                                    <span className="shrink-0 text-xs font-bold tabular-nums text-slate-600">{formatNumber(row.messages)} 則</span>
                                 </div>
                                 <div className="ml-7 mt-1 h-1 overflow-hidden rounded-full bg-slate-100">
                                     <div className="h-full rounded-full bg-primary" style={{ width: `${Math.max(2, (row.messages / topMessages) * 100)}%` }} />
@@ -194,7 +194,7 @@ function UsageStatsTab() {
                     </ol>
                     {ranking.length > RANKING_PREVIEW && <button type="button" onClick={() => setShowAllRanking(value => !value)}
                         className="mt-3 w-full rounded-xl bg-slate-100 py-2 text-xs font-bold text-slate-600">
-                        {showAllRanking ? '收起' : `查看全部 ${ranking.length} 个`}
+                        {showAllRanking ? '收合' : `查看全部 ${ranking.length} 位`}
                     </button>}
                 </>}
         </Card>}
@@ -205,18 +205,18 @@ function UsageStatsTab() {
                     <dt className="text-xs text-slate-600">{item.label}</dt>
                     <dd className="text-right text-xs font-bold tabular-nums text-slate-700">
                         {item.value === null ? <span className="font-normal text-slate-400">—</span> : countText(item.value, item.unit)}
-                        {item.allTime && item.value !== null && <span className="ml-1 font-normal text-slate-400">（全部时间）</span>}
+                        {item.allTime && item.value !== null && <span className="ml-1 font-normal text-slate-400">（所有時間）</span>}
                     </dd>
                 </div>)}
             </dl>
-            {featuresFailed && <p className="mt-2 text-[11px] leading-relaxed text-slate-500">记忆宫殿、日记、相册、记账、写歌、好友圈这几项没能读出来。</p>}
+            {featuresFailed && <p className="mt-2 text-[11px] leading-relaxed text-slate-500">無法讀取記憶宮殿、日記、相簿、記帳、寫歌和好友圈的資料。</p>}
         </Card>
 
         <button type="button" disabled={refreshing} onClick={() => { trackEvent('重新统计使用情况'); void refresh(true); }}
             className="w-full rounded-xl bg-slate-100 py-3 text-xs font-bold text-slate-600 disabled:opacity-50">
-            {refreshing ? `正在统计${percent !== null ? ` ${percent}%` : '…'}` : '重新统计'}
+            {refreshing ?  `正在統計${percent !== null ? ` ${percent}%` : '…'}` : '重新統計'}
         </button>
 
-        <p className="text-center text-[11px] text-slate-400">数的是这台设备上现有的记录。</p>
+        <p className="text-center text-[11px] text-slate-400">只計入這台裝置上的記錄。</p>
     </div>;
 }

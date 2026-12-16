@@ -85,7 +85,7 @@ describe('用户反馈回归保护', () => {
         expect(chat).toContain('chat_translate_expanded_${activeCharacterId}');
         const picker = read('../components/chat/TranslationStylePicker.tsx');
         expect(modals).toContain('<TranslationStylePicker value={translationExpanded ? translationStyle');
-        expect(picker).toContain("['bubble', '同时展开'");
+        expect(picker).toContain("['bubble', '同時展開'");
         expect(item).toContain('showExpandedTranslation');
         expect(item).toContain('{renderContent(langBContent)}');
     });

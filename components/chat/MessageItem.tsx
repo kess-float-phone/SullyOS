@@ -534,7 +534,7 @@ const ForwardCard: React.FC<{
                     <div className="px-4 pt-3 pb-2 border-b border-slate-50">
                         <div className="flex items-center gap-2 text-xs font-bold text-slate-700">
                             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-4 h-4 text-primary"><path strokeLinecap="round" strokeLinejoin="round" d="M7.5 8.25h9m-9 3H12m-9.75 1.51c0 1.6 1.123 2.994 2.707 3.227 1.129.166 2.27.293 3.423.379.35.026.67.21.865.501L12 21l2.755-4.133a1.14 1.14 0 0 1 .865-.501 48.172 48.172 0 0 0 3.423-.379c1.584-.233 2.707-1.626 2.707-3.228V6.741c0-1.602-1.123-2.995-2.707-3.228A48.394 48.394 0 0 0 12 3c-2.392 0-4.744.175-7.043.513C3.373 3.746 2.25 5.14 2.25 6.741v6.018Z" /></svg>
-                            {forwardData.fromUserName} 和 {forwardData.fromCharName} 的聊天记录
+                            {forwardData.fromUserName} 和 {forwardData.fromCharName} 的聊天記錄
                         </div>
                     </div>
                     <div className="px-4 py-2 space-y-1">
@@ -543,8 +543,8 @@ const ForwardCard: React.FC<{
                         ))}
                     </div>
                     <div className="px-4 py-2 border-t border-slate-50 text-[10px] text-slate-400 flex items-center justify-between">
-                        <span>共 {forwardData.count || 0} 条聊天记录</span>
-                        <span className="text-primary font-medium">点击查看</span>
+                        <span>共 {forwardData.count || 0} 則訊息</span>
+                        <span className="text-primary font-medium">點一下查看</span>
                     </div>
                 </div>
             )}
@@ -558,8 +558,8 @@ const ForwardCard: React.FC<{
                             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-5 h-5"><path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" /></svg>
                         </button>
                         <div className="flex-1 min-w-0">
-                            <div className="text-sm font-bold text-slate-700 truncate">{forwardData.fromUserName} 和 {forwardData.fromCharName} 的聊天记录</div>
-                            <div className="text-[10px] text-slate-400">共 {forwardData.count || 0} 条消息</div>
+                            <div className="text-sm font-bold text-slate-700 truncate">{forwardData.fromUserName} 和 {forwardData.fromCharName} 的聊天記錄</div>
+                            <div className="text-[10px] text-slate-400">共 {forwardData.count || 0} 則訊息</div>
                         </div>
                     </div>
 
@@ -573,8 +573,8 @@ const ForwardCard: React.FC<{
                                     <div className={`max-w-[80%] ${isUser ? 'items-end' : 'items-start'} flex flex-col`}>
                                         <div className="text-[10px] text-slate-400 mb-1 px-1">{senderName} {msg.timestamp ? formatTime(msg.timestamp) : ''}</div>
                                         <div className={`px-4 py-2.5 rounded-2xl text-sm leading-relaxed whitespace-pre-wrap break-normal [overflow-wrap:anywhere] ${isUser ? 'bg-primary text-white rounded-br-sm' : 'bg-white text-slate-700 rounded-bl-sm shadow-sm border border-slate-100'}`}>
-                                            {msg.type === 'image' ? (msg.content ? <TokenImg value={msg.content} className="max-w-[200px] rounded-xl" /> : <span className="italic opacity-60">[图片已丢失]</span>) :
-                                             msg.type === 'emoji' ? (msg.content ? <EmojiImage value={msg.content} className="max-w-[100px]" /> : <span className="italic opacity-60">[表情已丢失]</span>) :
+                                            {msg.type === 'image' ? (msg.content ? <TokenImg value={msg.content} className="max-w-[200px] rounded-xl" /> : <span className="italic opacity-60">[圖片遺失]</span>) :
+                                             msg.type === 'emoji' ? (msg.content ? <EmojiImage value={msg.content} className="max-w-[100px]" /> : <span className="italic opacity-60">[貼圖遺失]</span>) :
                                              msg.content}
                                         </div>
                                     </div>
@@ -727,7 +727,7 @@ const TransferCard: React.FC<{
                 </div>
                 <div className="min-w-0">
                     <div className={`sully-chat-transfer-status text-xs font-semibold ${accepted ? 'text-emerald-700' : 'text-slate-600'}`}>
-                        {actor}{accepted ? '已收款' : '退回了转账'}
+                        {actor}{accepted ? '已收款' : '已退回轉帳'}
                     </div>
                     {amount !== undefined && (
                         <div className="sully-chat-transfer-amount text-[10px] text-slate-400">¥ {amount}</div>
@@ -742,7 +742,7 @@ const TransferCard: React.FC<{
     // 用户是「收到方」才出现接收/退回入口：即这条是角色发来的、且仍待处理。
     const canResolve = !isUser && !resolved && !!onResolveTransfer;
 
-    const statusBadge = status === 'accepted' ? '已收款' : status === 'returned' ? '已退还' : '';
+    const statusBadge = status === 'accepted' ? '已收款' : status === 'returned' ? '已退回' : '';
 
     const handleResolve = (action: 'accepted' | 'returned') => {
         onResolveTransfer?.(m, action);
@@ -769,7 +769,7 @@ const TransferCard: React.FC<{
                         <div className="sully-chat-transfer-note text-[11px] text-white/80 truncate mb-0.5">{note}</div>
                     ) : null}
                     <div className="flex items-center justify-between">
-                        <div className="sully-chat-transfer-recipient text-[10px] text-white/70">转账给{counterparty}</div>
+                        <div className="sully-chat-transfer-recipient text-[10px] text-white/70">轉帳給{counterparty}</div>
                         {statusBadge && (
                             <span className="sully-chat-transfer-status text-[9px] bg-white/25 backdrop-blur-sm px-1.5 py-0.5 rounded-full">{statusBadge}</span>
                         )}
@@ -781,7 +781,7 @@ const TransferCard: React.FC<{
                 <div className="sully-chat-transfer-overlay fixed inset-0 z-[100] bg-black/40 flex items-center justify-center p-6 animate-fade-in" onClick={(e) => { e.stopPropagation(); setOpen(false); }}>
                     <div
                         className="sully-chat-transfer-dialog w-full max-w-[320px] bg-white text-slate-800 rounded-3xl overflow-hidden shadow-2xl"
-                        role="dialog" aria-modal="true" aria-label="转账详情"
+                        role="dialog" aria-modal="true" aria-label="轉帳明細"
                         onClick={(e) => e.stopPropagation()}
                     >
                         {/* 顶部金额区 */}
@@ -789,9 +789,9 @@ const TransferCard: React.FC<{
                             <div className="absolute -top-4 -right-4 opacity-15"><SullyPayMark className="w-28 h-28" /></div>
                             <div className="flex items-center gap-2 mb-5">
                                 <div className="p-1.5 bg-white/20 rounded-full"><SullyPayMark className="w-4 h-4" /></div>
-                                <span className="text-sm font-medium text-white/90">Sully Pay 转账</span>
+                                <span className="text-sm font-medium text-white/90">Sully Pay 轉帳</span>
                             </div>
-                            <div className="text-[11px] text-white/70 mb-1">{isUser ? `你向${charName}转账` : `${charName}向你转账`}</div>
+                            <div className="text-[11px] text-white/70 mb-1">{isUser ? `你轉帳給${charName}` : `${charName}轉帳給你`}</div>
                             <div className="sully-chat-transfer-detail-amount text-4xl font-bold tracking-tight">¥ {amount}</div>
                         </div>
 
@@ -799,7 +799,7 @@ const TransferCard: React.FC<{
                         <div className="sully-chat-transfer-detail-body px-6 py-5 space-y-3.5">
                             {note && (
                                 <div className="sully-chat-transfer-detail-note bg-slate-50 rounded-xl px-3.5 py-2.5">
-                                    <div className="text-[10px] text-slate-400 mb-0.5">转账留言</div>
+                                    <div className="text-[10px] text-slate-400 mb-0.5">轉帳留言</div>
                                     <div className="text-sm text-slate-700 break-words">{note}</div>
                                 </div>
                             )}
@@ -812,11 +812,11 @@ const TransferCard: React.FC<{
                                 <span className="text-slate-700 font-medium">{isUser ? charName : '你'}</span>
                             </div>
                             <div className="flex items-center justify-between text-xs">
-                                <span className="text-slate-400">状态</span>
+                                <span className="text-slate-400">狀態</span>
                                 <span className={`font-medium ${
                                     status === 'accepted' ? 'text-emerald-600' : status === 'returned' ? 'text-slate-500' : 'text-amber-600'
                                 }`}>
-                                    {status === 'accepted' ? '已收款' : status === 'returned' ? '已退还' : '等待对方处理'}
+                                    {status === 'accepted' ? '已收款' : status === 'returned' ? '已退回' : '等待對方處理'}
                                 </span>
                             </div>
 
@@ -829,13 +829,13 @@ const TransferCard: React.FC<{
                                     <button
                                         onClick={() => handleResolve('accepted')}
                                         className="sully-chat-transfer-accept flex-1 py-2.5 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-amber-400 to-orange-500 shadow-md active:scale-95 transition-transform"
-                                    >接收</button>
+                                    >收款</button>
                                 </div>
                             ) : (
                                 <button
                                     onClick={() => setOpen(false)}
                                     className="w-full py-2.5 rounded-xl text-sm font-medium text-slate-500 bg-slate-100 active:scale-95 transition-transform mt-1"
-                                >关闭</button>
+                                >關閉</button>
                             )}
                         </div>
                     </div>
@@ -1997,7 +1997,7 @@ const MessageItem = React.memo(({
                             {intent === 'join_and_add' && (
                                 <span className="ml-1.5 text-[9px] px-1.5 py-0.5 rounded-full align-middle"
                                     style={{ background: 'rgba(195,178,255,0.3)', color: '#7a5db0', border: '1px solid rgba(195,178,255,0.5)' }}>
-                                    + 歌单
+                                    ＋ 歌單
                                 </span>
                             )}
                         </div>
@@ -2036,7 +2036,7 @@ const MessageItem = React.memo(({
                     {!isTogether && (
                         <div className="absolute top-2 right-2 px-1.5 py-0.5 rounded-full backdrop-blur-sm text-[9px] font-medium"
                             style={{ background: 'rgba(255,255,255,0.85)', color: '#5a49a8' }}>
-                            📌 收入歌单
+                            📌 加入歌單
                         </div>
                     )}
                 </div>
@@ -2056,7 +2056,7 @@ const MessageItem = React.memo(({
                     <div className="mt-2 pt-1.5 flex items-center gap-1 text-[9px] border-t" style={{ color: '#a89bc5', borderColor: '#e0d9f0' }}>
                         <span style={{ color: '#5a49a8', fontWeight: 600 }}>Shizuku Music</span>
                         <span>·</span>
-                        <span>{isUser ? '分享' : '互动'}</span>
+                        <span>{isUser ? '分享' : '互動'}</span>
                     </div>
                 </div>
             </div>
@@ -2091,32 +2091,32 @@ const MessageItem = React.memo(({
                                 if (container.querySelector('.xhs-cover-fallback')) return;
                                 const fallback = document.createElement('div');
                                 fallback.className = 'xhs-cover-fallback w-full h-full bg-gradient-to-br from-red-50 to-pink-100 flex items-center justify-center';
-                                fallback.innerHTML = `<div class="text-center"><div class="mb-1"><img src="https://cdnjs.cloudflare.com/ajax/libs/twemoji/14.0.2/72x72/1f4d5.png" alt="" class="w-6 h-6 mx-auto" /></div><div class="text-[10px] text-red-300 font-medium">${note.title ? '封面加载失败' : '小红书笔记'}</div></div>`;
+                                fallback.innerHTML = `<div class="text-center"><div class="mb-1"><img src="https://cdnjs.cloudflare.com/ajax/libs/twemoji/14.0.2/72x72/1f4d5.png" alt="" class="w-6 h-6 mx-auto" /></div><div class="text-[10px] text-red-300 font-medium">${note.title ? '無法載入封面' : '小紅書筆記'}</div></div>`;
                                 container.appendChild(fallback);
                             }}
                         />
                         {note.type === 'video' && (
                             <div className="absolute top-2 right-2 bg-black/50 rounded-full px-1.5 py-0.5 flex items-center gap-0.5">
                                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-3 h-3 text-white"><path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z" /></svg>
-                                <span className="text-[9px] text-white font-medium">视频</span>
+                                <span className="text-[9px] text-white font-medium">影片</span>
                             </div>
                         )}
                     </div>
                 ) : (
                     <div className="sully-chat-card-banner h-14 bg-gradient-to-r from-red-400 to-pink-500 flex items-center justify-center">
-                        <span className="text-white/80 text-xs font-medium tracking-wide">小红书笔记</span>
+                        <span className="text-white/80 text-xs font-medium tracking-wide">小紅書筆記</span>
                     </div>
                 )}
                 <div className="p-3">
                     {/* Title */}
-                    <div className="font-bold text-sm text-slate-800 line-clamp-2 leading-snug mb-1.5">{note.title || '无标题笔记'}</div>
+                    <div className="font-bold text-sm text-slate-800 line-clamp-2 leading-snug mb-1.5">{note.title || '未命名筆記'}</div>
                     {/* Description */}
                     {note.desc && <p className="text-xs text-slate-500 line-clamp-3 leading-relaxed mb-2">{note.desc}</p>}
                     {/* Author + Likes */}
                     <div className="flex items-center justify-between pt-2 border-t border-slate-50">
                         <div className="flex items-center gap-1.5">
                             <div className="w-4 h-4 rounded-full bg-gradient-to-br from-red-400 to-pink-400 flex items-center justify-center text-[8px] text-white font-bold">{(note.author || '?')[0]}</div>
-                            <span className="text-[10px] text-slate-500 truncate max-w-[100px]">{note.author || '小红书用户'}</span>
+                            <span className="text-[10px] text-slate-500 truncate max-w-[100px]">{note.author || '小紅書使用者'}</span>
                         </div>
                         <div className="flex items-center gap-1 text-[10px] text-slate-400">
                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-3 h-3 text-red-300"><path d="m9.653 16.915-.005-.003-.019-.01a20.759 20.759 0 0 1-1.162-.682 22.045 22.045 0 0 1-2.582-1.9C4.045 12.733 2 10.352 2 7.5a4.5 4.5 0 0 1 8-2.828A4.5 4.5 0 0 1 18 7.5c0 2.852-2.044 5.233-3.885 6.82a22.049 22.049 0 0 1-3.744 2.582l-.019.01-.005.003h-.002a.723.723 0 0 1-.692 0l-.003-.002Z" /></svg>
@@ -2125,13 +2125,13 @@ const MessageItem = React.memo(({
                     </div>
                     {/* Footer label */}
                     <div className="mt-2 pt-1.5 flex items-center gap-1 text-[9px] text-slate-300">
-                        <span className="text-red-400 font-bold">小红书</span> <span>·</span> <span>{note.type === 'video' ? '视频' : '笔记'}{isUser ? '分享' : '推荐'}</span>
+                        <span className="text-red-400 font-bold">小紅書</span> <span>·</span> <span>{note.type === 'video' ? '影片' : '筆記'}{isUser ? '分享' : '推薦'}</span>
                     </div>
                     <div className="mt-1 text-[10px] text-slate-400"
                         onPointerDown={e => { if (!selectionMode) e.stopPropagation(); }}
                         onContextMenu={e => { if (!selectionMode) e.stopPropagation(); }}
                         style={{WebkitTouchCallout:'default'}}>
-                        {noteUrl ? '点击查看原帖 · 长按此处复制链接' : '这张卡片缺少有效链接，可按标题搜索原帖'}
+                        {noteUrl ? '點一下看原文，或長按複製連結' : '沒有可用連結，可用標題搜尋原文'}
                     </div>
                 </div>
             </a>
@@ -2182,7 +2182,7 @@ const MessageItem = React.memo(({
                         )}
                         {vd && vd.contentType === 'image' && !!vd.imageCount && (
                             <span className="absolute bottom-1.5 right-1.5 px-1.5 py-0.5 rounded-md bg-black/45 text-white text-[9px] font-medium pointer-events-none">
-                                图集 · {vd.imageCount}张
+                                相簿 · {vd.imageCount} 張
                             </span>
                         )}
                     </div>
@@ -2196,10 +2196,10 @@ const MessageItem = React.memo(({
                                 <path fillRule="evenodd" d="M11.603 7.963a.75.75 0 0 0-.977 1.138 2.5 2.5 0 0 1 .142 3.667l-3 3a2.5 2.5 0 0 1-3.536-3.536l1.225-1.224a.75.75 0 0 0-1.061-1.06l-1.224 1.224a4 4 0 1 0 5.656 5.656l3-3a4 4 0 0 0-.225-5.865Z" clipRule="evenodd" />
                             </svg>
                         </span>
-                        <span className="text-[11px] text-slate-400 font-medium truncate">{vd?.platformLabel || host || '网页'}</span>
+                        <span className="text-[11px] text-slate-400 font-medium truncate">{vd?.platformLabel || host || '網頁'}</span>
                     </div>
                     {/* 标题 */}
-                    <div className="font-semibold text-[15px] text-slate-800 line-clamp-2 leading-snug">{wp.title || host || '网页'}</div>
+                    <div className="font-semibold text-[15px] text-slate-800 line-clamp-2 leading-snug">{wp.title || host || '網頁'}</div>
                     {/* 视频分享：作者 + 热度行 */}
                     {vd ? (
                         <div className="flex items-center justify-between mt-1.5 gap-2">
@@ -2211,7 +2211,7 @@ const MessageItem = React.memo(({
                     ) : excerpt ? (
                         <p className="text-xs text-slate-500 line-clamp-3 leading-relaxed mt-1.5">{excerpt}</p>
                     ) : (
-                        <p className="text-[11px] text-slate-300 mt-1.5">未能提取到正文预览，点开看原网页</p>
+                        <p className="text-[11px] text-slate-300 mt-1.5">無法顯示預覽，點一下查看原網頁</p>
                     )}
                     {/* YouTube 视频：在音乐里播放（不是打开网页）。已经在放这首就不重播。 */}
                     {ytTrack && (

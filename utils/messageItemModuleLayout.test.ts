@@ -64,7 +64,7 @@ describe('MessageItem module layout', () => {
         expect(markup).toContain('xsec_token=abc%2B%3D');
         expect(markup).toContain('xsec_source=pc_search');
         expect(markup).toContain('rel="noopener noreferrer"');
-        expect(markup).toContain('长按此处复制链接');
+        expect(markup).toContain('長按複製連結');
     });
     const moduleModes = [
         ['center', 'grouped'],
