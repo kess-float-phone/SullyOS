@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-TW">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>大头贴机 · 出件啦 ｜ 520</title>
+<title>大頭貼機 · 拍好囉 ｜ 520</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   :root {
@@ -353,7 +353,7 @@
     filter: saturate(0.3);
   }
   #colorPickerWrap.inactive .color-picker::before {
-    content: "（当前款式无需调色）";
+    content: "（這個款式不需調色）";
     display: block;
     text-align: center;
     color: var(--text-soft);
@@ -515,7 +515,7 @@
 
 <div class="app">
   <header>
-    <div class="title-cn">大头贴机 · 出件啦</div>
+    <div class="title-cn">大頭貼機 · 拍好囉</div>
     <div class="title-en">P U R I K U R A · 5 · 2 · 0</div>
   </header>
 
@@ -537,18 +537,18 @@
         <div class="layer layer-mouth"        id="layer-mouth"></div>
         <div class="layer layer-decor"        id="layer-decor"></div>
         <div class="stage-empty-hint" id="emptyHint">
-          投币·开始定制 ♥<br>
-          <span style="font-size:11px; opacity:0.7;">从下方选个肤色开始～</span>
+          投幣·開始製作 ♥<br>
+          <span style="font-size:11px; opacity:0.7;">從下方選個膚色開始～</span>
         </div>
       </div>
     </div>
   </div>
 
   <div class="action-row">
-    <button class="pill-btn" id="btnRandom">🎲 随机</button>
+    <button class="pill-btn" id="btnRandom">🎲 隨機</button>
     <button class="pill-btn" id="btnReset">↺ 重置</button>
-    <button class="pill-btn" id="btnRestoreSaved" style="display:none">↶ 已保存形象</button>
-    <button class="pill-btn" id="btnCustom">➕ 自定义</button>
+    <button class="pill-btn" id="btnRestoreSaved" style="display:none">↶ 已儲存形象</button>
+    <button class="pill-btn" id="btnCustom">➕ 自訂</button>
     <button class="pill-btn primary" id="btnSave">📸 出件</button>
   </div>
 
@@ -557,26 +557,26 @@
     <div class="panel-body">
       <div class="section-label-row" style="margin: 4px 0 8px;">
         <span class="label" id="optionsLabel">款式</span>
-        <button id="flipBtn" class="toggle-mini" style="display:none;" title="水平翻转">⇄ 翻转</button>
+        <button id="flipBtn" class="toggle-mini" style="display:none;" title="水平翻轉">⇄ 翻轉</button>
       </div>
       <div class="options" id="options"></div>
       <div class="options-pager" id="optionsPager"></div>
 
       <div id="colorPickerWrap" style="display:none;">
         <div class="section-label-row">
-          <span class="label">颜色</span>
+          <span class="label">顏色</span>
           <span id="focusHint" class="focus-hint" style="display:none;"></span>
           <div id="eyeSideTabs" class="eye-side-tabs" style="display:none;">
             <button data-side="both" class="active">同色</button>
             <button data-side="L">左眼</button>
             <button data-side="R">右眼</button>
           </div>
-          <button id="hairLinkToggle" class="toggle-mini active" style="display:none;">🔗 跟随前发</button>
+          <button id="hairLinkToggle" class="toggle-mini active" style="display:none;">🔗 跟隨前髮</button>
         </div>
         <div class="color-picker">
           <div class="hue-row" id="hueRow"></div>
           <div class="slider-row">
-            <span class="slider-label">鲜艳度</span>
+            <span class="slider-label">鮮豔度</span>
             <div class="slider-track">
               <input type="range" id="satSlider" min="0" max="100" value="50" step="1">
             </div>
@@ -600,51 +600,51 @@
 <div class="modal-backdrop" id="modal">
   <div class="modal">
     <h3>♥ 出件 · ✦ ♥</h3>
-    <p>点击「保存 PNG」选择保存或分享<br>也可以长按图片保存到相册</p>
+    <p>點選「儲存 PNG」選擇儲存或分享<br>也可以長按圖片儲存到相簿</p>
     <div class="bg-toggle">
-      <button class="bg-btn active" data-bg="frame">带相框</button>
+      <button class="bg-btn active" data-bg="frame">帶相框</button>
       <button class="bg-btn" data-bg="transparent">透明背景</button>
     </div>
     <img class="modal-img" id="modalImg" alt="你的形象">
     <div class="modal-actions">
-      <button class="pill-btn" onclick="closeModal()">关闭</button>
-      <button class="pill-btn" id="btnSavePng" style="display:none">📥 保存 PNG</button>
-      <button class="pill-btn primary" id="btnDownload">保存 PNG</button>
+      <button class="pill-btn" onclick="closeModal()">關閉</button>
+      <button class="pill-btn" id="btnSavePng" style="display:none">📥 儲存 PNG</button>
+      <button class="pill-btn primary" id="btnDownload">儲存 PNG</button>
     </div>
   </div>
 </div>
 
 <div class="modal-backdrop" id="customModal">
   <div class="modal cc-modal">
-    <h3>➕ 自定义部件</h3>
+    <h3>➕ 自訂部件</h3>
     <div class="cc-scroll">
       <div class="cc-hint">
-        部件须是<b>透明背景 PNG</b>，与画布<b>同尺寸、同位置</b>叠层。
-        建议先<b>导出描线模板</b>，在它上面画好你的部件再传回来，就不会错位。
+        部件須是<b>透明背景 PNG</b>，與畫布<b>同尺寸、同位置</b>疊層。
+        建議先<b>匯出描線模板</b>，在它上面畫好你的部件再傳回來，就不會錯位。
       </div>
 
-      <button class="pill-btn" id="btnTemplate" type="button" style="width:100%;">🩻 导出描线模板（半透明 body）</button>
+      <button class="pill-btn" id="btnTemplate" type="button" style="width:100%;">🩻 匯出描線模板（半透明 body）</button>
 
-      <div class="cc-field-label">类目</div>
+      <div class="cc-field-label">類目</div>
       <div class="cc-chips" id="ccChips"></div>
 
-      <div class="cc-field-label">部件图（透明 PNG）</div>
+      <div class="cc-field-label">部件圖（透明 PNG）</div>
       <input type="file" id="ccFile" accept="image/png,image/webp,image/*" style="display:none">
-      <button class="cc-drop" id="ccDrop" type="button"><span>点此选择透明 PNG</span></button>
-      <input class="cc-input" id="ccUrl" placeholder="或粘贴图片直链 URL（已传图床的，省本地空间）" style="margin-top:8px">
+      <button class="cc-drop" id="ccDrop" type="button"><span>點此選擇透明 PNG</span></button>
+      <input class="cc-input" id="ccUrl" placeholder="或貼上圖片直鏈 URL（已傳圖床的，省本地空間）" style="margin-top:8px">
 
-      <div class="cc-field-label">名称</div>
-      <input class="cc-input" id="ccName" placeholder="可留空，默认「自定义xx」">
+      <div class="cc-field-label">名稱</div>
+      <input class="cc-input" id="ccName" placeholder="可留空，預設「自訂xx」">
 
       <label class="cc-check">
         <input type="checkbox" id="ccTintable">
-        <span>可换色 —— 仅当这张是单色线稿/可着色层时勾选；成品彩图请<b>别勾</b></span>
+        <span>可換色 —— 僅當這張是單色線稿/可著色層時勾選；成品彩圖請<b>別勾</b></span>
       </label>
 
       <div id="ccListWrap"></div>
     </div>
     <div class="modal-actions" style="margin-top:14px;">
-      <button class="pill-btn" type="button" onclick="closeCustomModal()">关闭</button>
+      <button class="pill-btn" type="button" onclick="closeCustomModal()">關閉</button>
       <button class="pill-btn primary" id="ccSave" type="button">加入捏人器</button>
     </div>
   </div>
@@ -1550,7 +1550,7 @@ function renderPanel() {
   /* "无" 选项 */
   const none = document.createElement("button");
   none.className = "opt none" + (isEmpty(part.key) ? " selected" : "");
-  none.innerHTML = "无";
+  none.innerHTML = "無";
   none.onclick = () => {
     state.selected[part.key] = isMulti ? [] : null;
     if (isMulti) delete state.activeItemFocus[part.key];
@@ -1598,8 +1598,8 @@ function renderPanel() {
 
   if (pageCount > 1) {
     const prev = document.createElement('button');
-    prev.type = 'button'; prev.textContent = '‹'; prev.title = '上一页款式';
-    prev.setAttribute('aria-label', '上一页款式');
+    prev.type = 'button'; prev.textContent = '‹'; prev.title = '上一頁款式';
+    prev.setAttribute('aria-label', '上一頁款式');
     prev.disabled = state.optionPage === 0;
     prev.onclick = () => {
       state.optionPage = Math.max(0, state.optionPage - 1);
@@ -1608,11 +1608,11 @@ function renderPanel() {
 
     const status = document.createElement('span');
     const rangeEnd = Math.min(pageStart + OPTION_ITEMS_PER_PAGE, visibleItems.length);
-    status.textContent = `${state.optionPage + 1}/${pageCount} 页 · ${pageStart + 1}-${rangeEnd}/${visibleItems.length}`;
+    status.textContent = `${state.optionPage + 1}/${pageCount} 頁 · ${pageStart + 1}-${rangeEnd}/${visibleItems.length}`;
 
     const next = document.createElement('button');
-    next.type = 'button'; next.textContent = '›'; next.title = '下一页款式';
-    next.setAttribute('aria-label', '下一页款式');
+    next.type = 'button'; next.textContent = '›'; next.title = '下一頁款式';
+    next.setAttribute('aria-label', '下一頁款式');
     next.disabled = state.optionPage >= pageCount - 1;
     next.onclick = () => {
       state.optionPage = Math.min(pageCount - 1, state.optionPage + 1);
@@ -1661,7 +1661,7 @@ function renderPanel() {
   if (state.hairLinked.hasOwnProperty(part.key)) {
     hairLinkBtn.style.display = "inline-block";
     hairLinkBtn.classList.toggle("active", state.hairLinked[part.key]);
-    hairLinkBtn.textContent = state.hairLinked[part.key] ? "🔗 跟随前发" : "🔓 独立调色";
+    hairLinkBtn.textContent = state.hairLinked[part.key] ? "🔗 跟隨前髮" : "🔓 分開調色";
     hairLinkBtn.onclick = () => {
       const wasLinked = state.hairLinked[part.key];
       if (wasLinked) {
@@ -1730,10 +1730,10 @@ function dyeWheelHex({h,s,v}){h=((h%360)+360)%360;s=Math.max(0,Math.min(1,s));v=
 function createDyeWheel(label,value,onCommit){
   let color=dyeWheelFromHex(value),pointer=null;
   const wrap=document.createElement('div');wrap.className='legacy-color-wheel';
-  const disk=document.createElement('div');disk.className='legacy-color-disk';disk.tabIndex=0;disk.setAttribute('role','slider');disk.setAttribute('aria-label',label+'色环');disk.setAttribute('aria-valuemin','0');disk.setAttribute('aria-valuemax','360');
+  const disk=document.createElement('div');disk.className='legacy-color-disk';disk.tabIndex=0;disk.setAttribute('role','slider');disk.setAttribute('aria-label',label+'色環');disk.setAttribute('aria-valuemin','0');disk.setAttribute('aria-valuemax','360');
   const knob=document.createElement('i');disk.append(knob);
   const preview=document.createElement('div');preview.className='legacy-color-result';
-  const swatch=document.createElement('span'),hex=document.createElement('output'),hint=document.createElement('small');hint.textContent='拖动选色 · 松手应用';preview.append(swatch,hex,hint);
+  const swatch=document.createElement('span'),hex=document.createElement('output'),hint=document.createElement('small');hint.textContent='拖曳選色 · 放開套用';preview.append(swatch,hex,hint);
   const light=document.createElement('label');light.textContent='明暗';light.className='legacy-color-light';
   const range=document.createElement('input');range.type='range';range.min=0;range.max=100;range.setAttribute('aria-label',label+'明暗');const percent=document.createElement('output');light.append(range,percent);
   const paint=()=>{const a=color.h*Math.PI/180,c=dyeWheelHex(color);disk.style.setProperty('--wheel-brightness',color.v);knob.style.left=(50+Math.cos(a)*color.s*50)+'%';knob.style.top=(50+Math.sin(a)*color.s*50)+'%';knob.style.background=c;disk.setAttribute('aria-valuenow',Math.round(color.h));disk.setAttribute('aria-valuetext','色相 '+Math.round(color.h)+'，饱和度 '+Math.round(color.s*100)+'%');swatch.style.background=c;hex.textContent=c.toUpperCase();range.value=Math.round(color.v*100);range.style.setProperty('--wheel-track','linear-gradient(to right,#000,'+dyeWheelHex({...color,v:1})+')');percent.textContent=range.value+'%';};
@@ -1776,7 +1776,7 @@ function renderColorPicker(partKey) {
   if (focusHint) {
     if (isMulti && focusedItem) {
       focusHint.style.display = "inline";
-      focusHint.textContent = `调色：${part.label} ${focusedItem.name}`;
+      focusHint.textContent = `調色：${part.label} ${focusedItem.name}`;
     } else {
       focusHint.style.display = "none";
     }
@@ -1800,9 +1800,9 @@ function renderColorPicker(partKey) {
   const addColor=(label,key,fallback)=>{
     const value=c[key]||fallback,wheelId=partKey+':'+key;
     const wrap=document.createElement('label');wrap.textContent=label;
-    const button=document.createElement('button');button.type='button';button.className='legacy-color-open';button.setAttribute('aria-label',label+'色环选择');button.setAttribute('aria-expanded',String(activeDyeWheel===wheelId));
+    const button=document.createElement('button');button.type='button';button.className='legacy-color-open';button.setAttribute('aria-label',label+'色環選擇');button.setAttribute('aria-expanded',String(activeDyeWheel===wheelId));
     const dot=document.createElement('i');dot.style.background=value;button.append(dot,document.createTextNode('色环'));button.onclick=()=>{activeDyeWheel=activeDyeWheel===wheelId?null:wheelId;renderColorPicker(partKey);};
-    const hex=document.createElement('input');hex.type='text';hex.value=value;hex.maxLength=7;hex.spellcheck=false;hex.setAttribute('aria-label',label+'颜色值');
+    const hex=document.createElement('input');hex.type='text';hex.value=value;hex.maxLength=7;hex.spellcheck=false;hex.setAttribute('aria-label',label+'色碼');
     hex.onblur=hex.onchange=()=>{if(/^#?[\da-f]{6}$/i.test(hex.value)){const color='#'+hex.value.replace(/^#/,'').toLowerCase();if(color!==value){c[key]=color;applyCustom();}}else hex.value=value;};
     hex.onkeydown=e=>{if(e.key==='Enter')hex.blur();if(e.key==='Escape'){hex.value=value;hex.blur();}};
     wrap.append(button,hex);custom.append(wrap);
@@ -1814,7 +1814,7 @@ function renderColorPicker(partKey) {
     custom.append(modes);addColor(c.gradientColor?'发根':'自定义发色','color',hexForTint(c));
     if(c.gradientColor)addColor('发梢','gradientColor','#ecc5d5');
   }else if(partKey==='skin')addColor('自定义肤色','color','#f0d3bb');
-  if(isHair||partKey==='skin'){const reset=document.createElement('button');reset.textContent='恢复原色';reset.onclick=()=>{delete c.color;delete c.gradientColor;c.hueIdx=0;c.sat=50;c.light=0;applyCustom();};custom.append(reset);}
+  if(isHair||partKey==='skin'){const reset=document.createElement('button');reset.textContent='還原原色';reset.onclick=()=>{delete c.color;delete c.gradientColor;c.hueIdx=0;c.sat=50;c.light=0;applyCustom();};custom.append(reset);}
   const hueRow = document.getElementById("hueRow");
   hueRow.innerHTML = "";
   HUE_PALETTE.forEach((hue, i) => {
@@ -1907,7 +1907,7 @@ function renderFlipButton(part) {
   }
   btn.style.display = "inline-block";
   btn.classList.toggle("active", isFlippedNow);
-  btn.textContent = isFlippedNow ? "⇄ 已翻转" : "⇄ 翻转";
+  btn.textContent = isFlippedNow ? "⇄ 已翻轉" : "⇄ 翻轉";
   btn.onclick = () => {
     state.flipped[targetKey] = !state.flipped[targetKey];
     renderFlipButton(part);
@@ -2465,7 +2465,7 @@ function setExportMode(mode) {
   const btnDownload = document.getElementById("btnDownload");
   const btnSavePng = document.getElementById("btnSavePng");
   if (IS_EMBEDDED) {
-    btnDownload.textContent = "确认 ✓";
+    btnDownload.textContent = "確認 ✓";
     btnDownload.onclick = () => {
       window.parent.postMessage({
         type: 'like520_result',
@@ -2488,7 +2488,7 @@ function setExportMode(mode) {
       return savePng(url, fileName, btnSavePng);
     };
   } else {
-    btnDownload.textContent = "保存 PNG";
+    btnDownload.textContent = "儲存 PNG";
     btnDownload.onclick = () => {
       const fileName = mode === "transparent"
         ? `大头贴_无背景_${Date.now()}.png`
@@ -2528,7 +2528,7 @@ function ccShowPreview(src) {
   drop.appendChild(img);
 }
 function ccResetPreview() {
-  document.getElementById('ccDrop').innerHTML = '<span>点此选择透明 PNG</span>';
+  document.getElementById('ccDrop').innerHTML = '<span>點一下選擇透明 PNG</span>';
 }
 
 function renderCcChips() {
@@ -2555,12 +2555,12 @@ function renderCcList() {
   if (!keys.length) {
     const p = document.createElement('div');
     p.className = 'cc-cat-title'; p.style.marginTop = '12px';
-    p.textContent = '还没有自定义部件。';
+    p.textContent = '還沒有自訂元件。';
     wrap.appendChild(p);
     return;
   }
   const title = document.createElement('div');
-  title.className = 'cc-field-label'; title.textContent = '已添加';
+  title.className = 'cc-field-label'; title.textContent = '已加入';
   wrap.appendChild(title);
   keys.forEach(key => {
     const g = document.createElement('div'); g.className = 'cc-cat-group';

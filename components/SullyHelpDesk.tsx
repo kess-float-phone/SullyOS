@@ -2,7 +2,8 @@ import { trackEvent } from '../utils/analytics';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowUpRight, BookOpenText, CaretRight, ChatsCircle, ClockCounterClockwise, Compass, NotePencil, Lightning, MagnifyingGlass, Paperclip, PaperPlaneTilt, Smiley, SquaresFour, X } from '@phosphor-icons/react';
 import { useOS } from '../context/OSContext';
-import { askSullyHelpDesk, automaticScope, helpDeskCatalog, helpTopicLabel, isAvailableHelpScope, type buildHelpDeskKnowledge, type HelpDeskScope } from '../utils/sullyHelpDesk';
+import { askSullyHelpDesk, automaticScope, helpDeskCatalog, isAvailableHelpScope, type buildHelpDeskKnowledge, type HelpDeskScope } from '../utils/sullyHelpDesk';
+import {displayHelpArea, displayHelpLookupLabel, displayHelpTopic, matchesHelpCatalogText} from '../utils/sullyHelpDeskDisplay';
 import { appendHelpRecord, CONSULTATION_IDLE_MS, currentConsultation, HELP_HISTORY_LIMIT, HELP_QUESTION_LIMIT, loadHelpHistory, newConsultation, recordConsultation, rememberConsultation, sameHelpThread, type HelpRecord, type HelpConsultation } from '../utils/sullyHelpHistory';
 import { readHelpDeskSettings } from '../utils/sullyHelpSettings';
 import { SULLY_HELP_DESK_AVATAR } from '../utils/sullyIdentity';
@@ -183,17 +184,17 @@ export function SullyHelpDesk({ knowledge }: { knowledge: ReturnType<typeof buil
             const turns = saved.filter(row => recordConsultation(row) === active.id).slice(-HELP_HISTORY_LIMIT).filter(row => sameHelpThread(row, scope, charId));
             const pending = turns[turns.length - 1];
             if (pending?.role !== 'user') return;
-            setStage('11 号在翻手册…');
+            setStage('11 號在翻手冊…');
             const settings = scope.category === 'community' ? null : await readHelpDeskSettings(os, char);
             if (controller.signal.aborted) return;
             const answer = await askSullyHelpDesk(os.apiConfig, knowledge, turns, settings, controller.signal, scope,
-                titles => { if (!controller.signal.aborted && titles.length) setStage('正在查 ' + titles.join('、')); }, textOnly);
+                titles => { if (!controller.signal.aborted && titles.length) setStage('正在查 ' + titles.map(displayHelpLookupLabel).join('、')); }, textOnly);
             if (controller.signal.aborted) return;
             const updated = await appendHelpRecord(makeRecord('assistant', answer), pending.id);
             if (alive.current) { setRows(updated); activate({ ...active, lastActive: Date.now() }); }
         } catch (cause) {
             if (alive.current && !controller.signal.aborted) {
-                setError(cause instanceof Error ? cause.message : '这次没完成，请再试一次。');
+                setError(cause instanceof Error ? cause.message : '這次沒完成，請再試一次。');
                 setImageFailed(cause instanceof HelpImageError);
             }
         } finally {
@@ -216,12 +217,12 @@ export function SullyHelpDesk({ knowledge }: { knowledge: ReturnType<typeof buil
         return list;
     }, [rows]);
     const catalogMatches = helpDeskCatalog.filter(page => filter.trim()
-        ? (helpTopicLabel(page.title) + ' ' + page.areas.map(a => a.label).join(' ')).toLowerCase().includes(filter.trim().toLowerCase())
+        ? matchesHelpCatalogText(page, filter)
         : page.category === category);
     const welcome = <div className={'s11-welcome' + (topic ? ' s11-topic' : '') + (thread.length ? ' s11-compact' : '')} aria-label="目前諮詢">
         <div><span>{topic ? 'Sully-11 · 目前正在諮詢' : thread.length ? 'Sully-11 · 目前諮詢' : '糯米機答疑'}</span>
-            <h2>{topic ? helpTopicLabel(topic.title) : thread.length ? '自动找入口' : 'Sully-11'}</h2>
-            {!thread.length && <p>{topic ? '想问「' + topic.areas.slice(0, 2).map(a => a.label).join('」或「') + '」？也可以直接说你卡在哪一步。' : <>卡在哪一步啦？<br />你說，我去翻手冊。</>}</p>}
+            <h2>{topic ? displayHelpTopic(topic.title) : thread.length ? '自動找入口' : 'Sully-11'}</h2>
+            {!thread.length && <p>{topic ? '想問「' + topic.areas.slice(0, 2).map(a => displayHelpArea(a.label)).join('」或「') + '」？也可以直接說你卡在哪一步。' : <>卡在哪一步啦？<br />你說，我去翻手冊。</>}</p>}
         </div><img src={SULLY_HELP_DESK_AVATAR} alt="戴墨鏡的 11 號黑貓" />
     </div>;
 
@@ -244,7 +245,7 @@ export function SullyHelpDesk({ knowledge }: { knowledge: ReturnType<typeof buil
                     <button key={k} aria-pressed={category === k} onClick={() => { setCategory(k); setFilter(''); }}>{categories[k]}</button>)}</div>}
                 <button className="s11-row" onClick={() => choose(automaticScope)}><Compass /><span>說不準，幫我找入口</span><CaretRight /></button>
                 {catalogMatches.map(page => <button className="s11-catalog-row" key={page.title} onClick={() => choose({ category: page.category, topic: page.title })}>
-                    <span><strong>{helpTopicLabel(page.title)}</strong><small>{page.areas.map(a => a.label).join(' · ')}</small></span><em>{page.areas.length} 區</em><CaretRight />
+                    <span><strong>{displayHelpTopic(page.title)}</strong><small>{page.areas.map(a => displayHelpArea(a.label)).join(' · ')}</small></span><em>{page.areas.length} 區</em><CaretRight />
                 </button>)}
                 {!catalogMatches.length && <p>目錄裡沒找到這個詞，可以選「幫我找入口」直接問。</p>}
             </> : <>
@@ -252,7 +253,7 @@ export function SullyHelpDesk({ knowledge }: { knowledge: ReturnType<typeof buil
                 {historyThreads.map(row => <button key={row.id} className="s11-catalog-row" onClick={() => {
                     activate({ id: recordConsultation(row), lastActive: Date.now() }); setDraft(''); setAttachment(undefined); choose(row.scope, row.characterId);
                 }}>
-                    <span><strong>{helpTopicLabel(row.scope.topic)}{row.scope.category !== 'community' && ' · ' + (row.characterId ? (os.characters.find(c => c.id === row.characterId)?.name ?? '原角色已移除') : '所有角色')}</strong><small>{recordConsultation(row) === session.id ? '進行中' : '已歸檔'}{row.sentAt ? ' · ' + new Date(row.sentAt).toLocaleString() : ''}</small><small>{(row.content || row.attachment?.name || '').slice(0, 60)}</small></span><CaretRight />
+                    <span><strong>{displayHelpTopic(row.scope.topic)}{row.scope.category !== 'community' && ' · ' + (row.characterId ? (os.characters.find(c => c.id === row.characterId)?.name ?? '原角色已移除') : '所有角色')}</strong><small>{recordConsultation(row) === session.id ? '進行中' : '已歸檔'}{row.sentAt ? ' · ' + new Date(row.sentAt).toLocaleString() : ''}</small><small>{(row.content || row.attachment?.name || '').slice(0, 60)}</small></span><CaretRight />
                 </button>)}
                 {!historyThreads.length && <p>發出第一條問題後，可以在這裡接著聊。</p>}
             </>}

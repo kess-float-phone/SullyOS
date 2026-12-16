@@ -187,7 +187,7 @@ it.each([
     ['我设置了三个不同好感度的选项，到底谁来选', '攻略本', '角色根據性格選擇一項'],
     ['城市里点了吃瓜围观会浪费一个回合吗', '都市人生', '圍觀會推進一輪'],
     ['七道默契题做完还能重看答卷吗', '特别时光', '結果頁可回顧答卷'],
-    ['歌词总是比歌声慢，怎么单独调这一首', '音乐', '歌词对轴'],
+    ['歌词总是比歌声慢，怎么单独调这一首', '音乐', '歌詞對軸'],
     ['PSD 的图层怎么分成部件', '捏脸·开发', '頂層組對應類目'],
     ['怎么把手机里的音频导入本地音乐', '音乐', '可多選'],
     ['本地导入的歌为什么不能收进角色歌单', '音乐', '本機匯入的歌不能加入角色歌單'],
@@ -335,10 +335,24 @@ it('opens from chat, looks up missing areas once, and resumes the same local que
         expect(host.querySelector<HTMLSelectElement>('form select')?.value).toBe('second');
         expect(host.querySelector('.s11-turn.assistant')?.textContent).toContain('角色独立 API');
         await click('功能目錄');
+        const filterCatalog = async (value: string) => act(async () => {
+            const field = host.querySelector<HTMLInputElement>('.s11-search input')!;
+            Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(field, value);
+            field.dispatchEvent(new Event('input', { bubbles: true }));
+        });
+        const music = helpDeskCatalog.find(page => page.title === '音乐')!;
+        expect(music.areas[0]).toMatchObject({ id: '40.1', label: '本地音乐：导入、播放与删除' });
+        await filterCatalog('本地音乐');
+        const names = () => [...host.querySelectorAll('.s11-catalog-row strong')].map(node => node.textContent);
+        expect(names()).toContain('音樂');
+        await filterCatalog('本機音樂');
+        expect(names()).toContain('音樂');
+        expect(host.querySelector('.s11-catalog-row small')?.textContent).toContain('本機音樂：匯入、播放與刪除');
+        await filterCatalog('');
         await click('社群規則');
         await act(async () => host.querySelector<HTMLButtonElement>('.s11-catalog-row')!.click());
-        expect(host.querySelector('.s11-welcome h2')?.textContent).toBe('Discord 社区规则');
-        expect(host.querySelector('.s11-welcome p')?.textContent).toContain('社区、招募与维护');
+        expect(host.querySelector('.s11-welcome h2')?.textContent).toBe('Discord 社群規則');
+        expect(host.querySelector('.s11-welcome p')?.textContent).toContain('社群、招募與維護');
         expect(host.querySelector('form select')).toBeNull();
         expect(host.querySelector('.s11-config')).toBeNull();
         await ask('有人在别的频道问原生功能，该怎么办？');
@@ -349,7 +363,7 @@ it('opens from chat, looks up missing areas once, and resumes the same local que
         transport.mockResolvedValueOnce(response('看社区的管理规则。'));
         await click('生成回覆');
         await observe(() => expect(host.querySelector('.s11-turn.assistant')?.textContent).toContain('管理规则'));
-        expect(host.querySelector('.s11-compact h2')?.textContent).toBe('Discord 社区规则');
+        expect(host.querySelector('.s11-compact h2')?.textContent).toBe('Discord 社群規則');
         expect(transport).toHaveBeenCalledTimes(7);
         const read = payload(6);
         expect(read).toHaveLength(2);
@@ -364,7 +378,7 @@ it('opens from chat, looks up missing areas once, and resumes the same local que
         await observe(() => expect(host.querySelector('.s11-turn.assistant')?.textContent).toContain('管理规则'));
         await click('最近諮詢');
         expect(host.querySelectorAll('.s11-catalog-row')).toHaveLength(4);
-        expect(host.textContent).toContain('自动找入口 · 所有角色');
+        expect(host.textContent).toContain('自動找入口 · 所有角色');
         expect(host.textContent).not.toContain('旧咨询');
         await click('新諮詢');
         expect(host.querySelectorAll('.s11-turn')).toHaveLength(0);

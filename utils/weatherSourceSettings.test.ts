@@ -25,18 +25,18 @@ it('留空显示两个免费源和各自测试按钮；预览使用自动切换'
     expect(host.querySelectorAll('input[type=radio]')).toHaveLength(2);
     expect(host.querySelector<HTMLInputElement>('input[value="open-meteo"]')!.checked).toBe(true);
     fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'));
-    await click('测试源 1');
-    expect(host.querySelector('[data-weather-status="open-meteo"]')!.textContent).toContain('连接失败');
+    await click('測試來源 1');
+    expect(host.querySelector('[data-weather-status="open-meteo"]')!.textContent).toContain('連線失敗');
     expect(fetchMock).toHaveBeenCalledTimes(1);
     fetchMock.mockResolvedValueOnce(json(wttr));
-    await click('测试源 2');
-    expect(host.querySelector('[data-weather-status="wttr"]')!.textContent).toContain('免费源 2 · wttr.in');
+    await click('測試來源 2');
+    expect(host.querySelector('[data-weather-status="wttr"]')!.textContent).toContain('免費來源 2 · wttr.in');
     // 两个测试结果互不覆盖。
-    expect(host.querySelector('[data-weather-status="open-meteo"]')!.textContent).toContain('连接失败');
+    expect(host.querySelector('[data-weather-status="open-meteo"]')!.textContent).toContain('連線失敗');
     fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch')).mockResolvedValueOnce(json(wttr));
-    await click('预览天气（自动切换）');
-    expect(host.querySelector('[data-weather-status="preview"]')!.textContent).toContain('已从免费源 1 · Open-Meteo自动切换');
-    expect(host.querySelector('[data-weather-status="preview"]')!.textContent).toContain('成都，局部多云，15°C');
+    await click('預覽天氣（自動切換）');
+    expect(host.querySelector('[data-weather-status="preview"]')!.textContent).toContain('已從 免費來源 1 · Open-Meteo 自動切換');
+    expect(host.querySelector('[data-weather-status="preview"]')!.textContent).toContain('成都，局部多雲，15°C（體感 13°C）');
     expect(result.mock.calls).toEqual([[false], [true], [true]]);
 });
 
@@ -48,17 +48,17 @@ it('选择免费源 2 后预览直接走源 2', async () => {
     act(() => root.render(React.createElement(Demo)));
     act(() => host.querySelector<HTMLInputElement>('input[value="wttr"]')!.click());
     fetchMock.mockResolvedValueOnce(json(wttr));
-    await click('预览天气（自动切换）');
+    await click('預覽天氣（自動切換）');
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(fetchMock.mock.calls[0][0]).toContain('wttr.in');
-    expect(host.querySelector('[data-weather-status="preview"]')!.textContent).not.toContain('自动切换');
+    expect(host.querySelector('[data-weather-status="preview"]')!.textContent).not.toContain('自動切換');
 });
 
 it('填 Key 后显示 OWM 测试，清空后恢复免费源选择', async () => {
     render('成都', 'key');
     expect(host.querySelectorAll('input[type=radio]')).toHaveLength(0);
     fetchMock.mockResolvedValueOnce(json({ main: { temp: 20, feels_like: 18, humidity: 70 }, weather: [{ description: '晴', icon: '01d' }], name: '成都' }));
-    await click('测试 OpenWeatherMap');
+    await click('測試 OpenWeatherMap');
     expect(fetchMock.mock.calls[0][0]).toContain('openweathermap');
     render('成都', '  ');
     expect(host.querySelectorAll('input[type=radio]')).toHaveLength(2);
@@ -69,14 +69,14 @@ it('修改城市后不显示旧请求的迟到结果，空白城市不发请求'
     let resolve!: (value: unknown) => void;
     fetchMock.mockImplementationOnce(() => new Promise(done => { resolve = done; }));
     render();
-    await click('测试源 2');
+    await click('測試來源 2');
     expect(host.querySelector<HTMLButtonElement>('button:disabled')).not.toBeNull();
     render('London');
     await act(async () => { resolve(json(wttr)); });
     expect(host.querySelector('[data-weather-status="wttr"]')).toBeNull();
     expect(result).not.toHaveBeenCalled();
     render(' ');
-    await click('预览天气（自动切换）');
-    expect(host.textContent).toContain('请先填写城市');
+    await click('預覽天氣（自動切換）');
+    expect(host.textContent).toContain('請先輸入城市');
     expect(fetchMock).toHaveBeenCalledTimes(1);
 });

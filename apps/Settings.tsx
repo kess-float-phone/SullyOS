@@ -586,10 +586,10 @@ const McpServersCard: React.FC<{
 };
 
 const awarenessGroups = [
-  { label: '环境感知', pages: ['location', 'weather', 'holidays'] },
+  { label: '環境感知', pages: ['location', 'weather', 'holidays'] },
   // iOS 包不带小红书（docs/ios-package.md）
-  { label: '资讯动态', pages: packageHas('xiaohongshu') ? ['news', 'xhs'] as const : ['news'] as const },
-  { label: '外部服务', pages: ['notion', 'feishu', 'orders'] },
+  { label: '資訊動態', pages: packageHas('xiaohongshu') ? ['news', 'xhs'] as const : ['news'] as const },
+  { label: '外部服務', pages: ['notion', 'feishu', 'orders'] },
 ] as const;
 
 function PresetNameButton({ onHold, onClick, ...props }: React.ComponentProps<'button'> & { onHold: () => void }) {
@@ -2293,7 +2293,7 @@ const Settings: React.FC = () => {
       const nextRealtimeConfig = { ...realtimeConfig, ...updates };
       // 云端凭据 + 按配置裁剪过的提示词一起刷，否则角色到点会照着旧提示词调已关掉的工具。
       syncAmsgToolConfigAndPrompts(nextRealtimeConfig, { characters, userProfile, groups });
-      addToast('實時感知設定已儲存', 'success');
+      addToast('即時感知設定已儲存', 'success');
       setShowRealtimeModal(false);
       if (entry === 'location') floating?.close();
   };
@@ -3338,20 +3338,20 @@ const Settings: React.FC = () => {
             }
         >
             <SettingsTabs prefix="settings-extension" label="擴充套件連線" selected={extensionTab} onSelect={setExtensionTab}
-                tabs={[{ id: 'realtime', label: '实时感知' }, { id: 'mcp', label: 'MCP' }]}>
+                tabs={[{ id: 'realtime', label: '即時感知' }, { id: 'mcp', label: 'MCP' }]}>
             {extensionTab === 'realtime' ? <>
             <p className="text-xs text-slate-500 mb-3 leading-relaxed">
-                讓AI角色感知真實世界：天氣、新聞熱點、目前時間。角色可以根據天氣關心你、聊聊最近的熱點話題。
+                讓角色知道天氣、新聞、時間和你同意分享的位置。
             </p>
 
             {/* 图标和实时感知页里各项的线性图标保持一致；开启态统一用主题色 */}
             <div className={`grid ${packageHas('xiaohongshu') ? 'grid-cols-5' : 'grid-cols-4'} gap-2 text-center`}>
                 {([
-                    { label: '天气', on: realtimeConfig.weatherEnabled, Icon: Sun },
-                    { label: '新闻', on: realtimeConfig.newsEnabled, Icon: Newspaper },
+                    { label: '天氣', on: realtimeConfig.weatherEnabled, Icon: Sun },
+                    { label: '新聞', on: realtimeConfig.newsEnabled, Icon: Newspaper },
                     { label: 'Notion', on: realtimeConfig.notionEnabled, Icon: NotePencil },
-                    { label: '飞书', on: realtimeConfig.feishuEnabled, Icon: Notebook },
-                    ...(packageHas('xiaohongshu') ? [{ label: '小红书', on: realtimeConfig.xhsEnabled, Icon: Book }] : []),
+                    { label: '飛書', on: realtimeConfig.feishuEnabled, Icon: Notebook },
+                    ...(packageHas('xiaohongshu') ? [{ label: '小紅書', on: realtimeConfig.xhsEnabled, Icon: Book }] : []),
                 ]).map(({ label, on, Icon }) => (
                     <div key={label} className={`py-3 rounded-xl text-xs font-bold ${on ? 'bg-primary/10 text-primary' : 'bg-slate-50 text-slate-400'}`}>
                         <Icon size={20} weight={on ? 'fill' : 'regular'} className="mx-auto mb-1" />
@@ -3360,7 +3360,7 @@ const Settings: React.FC = () => {
                 ))}
             </div>
             <button onClick={() => { trackEvent('打开实时感知配置'); setRtUserLocationPage('location'); setShowRealtimeModal(true); }} className="mt-4 w-full py-3 bg-primary text-white rounded-xl text-xs font-bold active:scale-95 transition-transform">
-                配置實時感知
+                設定即時感知
             </button>
             </> : <>
             <p className="text-xs text-slate-500 leading-relaxed">
@@ -3855,7 +3855,7 @@ const Settings: React.FC = () => {
       {/* 实时感知全屏设置 */}
       <SettingsDetailPage className="realtime-design" sectionLabel="实时感知"
           isOpen={showRealtimeModal}
-          title={primaryAwarenessPage ? '實時感知' : USER_LOCATION_PAGE_TITLES[rtUserLocationPage]}
+          title={primaryAwarenessPage ? '即時感知' : USER_LOCATION_PAGE_TITLES[rtUserLocationPage]}
           navigation={primaryAwarenessPage && <nav aria-label="感知分類" className="realtime-groups">
               {awarenessGroups.map(group => <button type="button" key={group.label} disabled={rtUserLocationBusy}
                   aria-current={group === awarenessGroup ? 'page' : undefined}
@@ -3865,7 +3865,7 @@ const Settings: React.FC = () => {
           </nav>}
           onClose={closeRealtimePage}
           footer={primaryAwarenessPage
-              ? <button disabled={rtUserLocationBusy} onClick={handleSaveRealtimeConfig} className="w-full py-3 bg-primary text-white font-bold rounded-2xl disabled:opacity-40">保存配置</button>
+              ? <button disabled={rtUserLocationBusy} onClick={handleSaveRealtimeConfig} className="w-full py-3 bg-primary text-white font-bold rounded-2xl disabled:opacity-40">儲存設定</button>
               : <button disabled={rtUserLocationBusy} onClick={() => { if (rtUserLocationPage === 'about' || handleSaveUserLocation()) setRtUserLocationPage(getUserLocationParentPage(rtUserLocationPage)); }} className="w-full py-3 bg-primary text-white font-bold rounded-2xl disabled:opacity-40">{rtUserLocationPage === 'about' ? '返回真實定位' : '儲存並返回'}</button>}
       >
           <div key={rtUserLocationPage} className={primaryAwarenessPage ? "h-full overflow-y-auto overscroll-contain" : ""}><div className={primaryAwarenessPage ? "amsg-detail-content space-y-5" : "space-y-5"}>
@@ -3891,11 +3891,11 @@ const Settings: React.FC = () => {
                       <div className="space-y-2">
                           <div>
                               <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">OpenWeatherMap API Key（可選）</label>
-                              <ApiSecretInput value={rtWeatherKey} onApply={next => setRtWeatherKey(next)} className="w-full bg-white/80 border border-slate-200 rounded-xl px-3 py-2 text-sm font-mono" placeholder="留空可選免費源 1 / 2，無需註冊" />
+                              <ApiSecretInput value={rtWeatherKey} onApply={next => setRtWeatherKey(next)} className="w-full bg-white/80 border border-slate-200 rounded-xl px-3 py-2 text-sm font-mono" placeholder="不填也能用免費天氣服務" />
                           </div>
                           <div>
                               <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">預設天氣城市</label>
-                              <ApiInput type="text" value={rtWeatherCity} onChange={e => setRtWeatherCity(e.target.value)} className="w-full bg-white/80 border border-slate-200 rounded-xl px-3 py-2 text-sm" placeholder="北京 / Beijing / Shanghai" />
+                              <ApiInput type="text" value={rtWeatherCity} onChange={e => setRtWeatherCity(e.target.value)} className="w-full bg-white/80 border border-slate-200 rounded-xl px-3 py-2 text-sm" placeholder="例如：台北、Tokyo" />
                           </div>
                           <WeatherSourceSettings city={rtWeatherCity} apiKey={rtWeatherKey} value={rtWeatherFreeSource} onChange={setRtWeatherFreeSource}
                               onTestResult={ok => trackEvent('测试天气数据源连接', { result: ok ? 'ok' : 'failed' })} />

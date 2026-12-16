@@ -31,6 +31,7 @@ import { IS_IOS_PACKAGE } from '../utils/iosPackage';
 
 const FAQ_DATA = [
     {
+        display: {"q": "記憶連結去哪了？私聊出現多餘標籤、排程提示或錯位的譯文怎麼辦？", "reason": "「記憶連結」現在叫「對話校準」，可修補記憶、修復格式或重寫這一輪。", "solution": "在私聊點「＋ → 對話校準」，也可以長按氣泡進入。選「修復格式」，填寫要修的地方，或直接檢查並修復。先對照原版，確認後再點「採用新版」。角色記錯事時，改用「記憶修補」。"},
         q: '记忆链接去哪了？私聊里露出了标签、排程提示或错位的译文怎么办？',
         reason: '原来的「记忆链接」已改名为「对话校准」。记忆修补、格式修复和本轮重写都在这里。',
         solution: '私聊点「＋ → 对话校准」，或长按任意气泡选「对话校准」。打开「修复格式」，写明哪句不对，也可以留空直接点「检查并修复本轮」。模型只校对最近一轮的待修回复。对照原版，满意后点「采用新版」。若是角色记错了事实，选「记忆修补」。',
@@ -38,6 +39,7 @@ const FAQ_DATA = [
         color: 'bg-violet-50 text-violet-700',
     },
     {
+        display: {"q": "重新生成這輪回覆後，角色還記得舊版嗎？", "reason": "在你確認前，聊天記錄仍保留原版。", "solution": "在私聊點「＋ → 重新生成」。想先預覽，請從「對話校準」進入；可選整輪或部分氣泡，也可補充重寫方向。點「採用新版」後才會替換氣泡，以後的聊天會參考確認後的內容。"},
         q: '重新生成本轮回复后，角色还会记得旧版吗？',
         reason: '生成的候选先留在预览里，聊天记录在确认前仍是原版。',
         solution: '私聊点「＋ → 重新生成」可直接重写整轮，确认时可勾选「不再提示」。要先看候选，请进「对话校准 → 重新生成」，选择整轮或其中一个或多个气泡，可填重写方向和原因，再点「生成候选回复」。展开「查看原版」进行对照。「保留原版」或退出会丢弃候选；点「采用新版」才替换气泡，以后的聊天上下文使用定稿。如果预览期间来了新消息、原文有改动或这一轮已归档，需要重新核对。',
@@ -45,6 +47,7 @@ const FAQ_DATA = [
         color: 'bg-blue-50 text-blue-700',
     },
     {
+        display: {"q": "iPhone 上怎麼離開見面的淺色閱讀和頭貼設定？", "reason": "淺色閱讀和頭貼選項都在見面模式的場景設定。", "solution": "點狀態列下方左上角的返回箭頭。"},
         q: 'iPhone 上怎么退出见面的浅色阅读和头像设置？',
         reason: '「当前美化」「浅色阅读模式」「阅读模式显示头像」都在见面的「场景布置」页。',
         solution: IS_IOS_PACKAGE ? '点状态栏下方左上角的返回箭头。' : '点状态栏下方左上角的返回箭头。若旧页面的箭头仍贴着系统状态栏，重新打开糯米机或刷新网页，载入更新后再进入场景布置。',
@@ -52,6 +55,7 @@ const FAQ_DATA = [
         color: 'bg-teal-50 text-teal-700',
     },
     {
+        display: {"q": "角色的記憶會互通嗎？自動和手動整理怎麼選？", "reason": "這裡整理了聊天、通話和見面等功能如何使用記憶。"},
         q: '角色的记忆如何互通？自动与手动整理怎么选？',
         reason: '聊天、通话、见面与其他 App 的记忆说明。',
         solution: MEMORY_GUIDE_SECTIONS.map(([title, text]) => '**' + title + '**\n' + text).join('\n\n'),
@@ -59,6 +63,7 @@ const FAQ_DATA = [
         color: 'bg-violet-50 text-violet-700',
     },
     {
+        display: {"q": "1. 網頁打不開、白畫面或按鈕沒反應", "reason": "先分辨是整個 App 打不開，還是只有特定頁面出錯。", "solution": "確認網路後重新開啟。如果還是不行，記下出問題的頁面、剛才做了什麼，以及錯誤訊息；截圖前先遮住私人資料。"},
         q: "1. 进不去网页 / 白屏 / 点了没反应",
         supportAnswer: "先问整台小手机还是单个页面白屏、在哪个操作后发生；只凭白屏无法确认是网络还是界面加载问题。",
         reason: "网络有点小脾气，不够通畅。",
@@ -67,6 +72,7 @@ const FAQ_DATA = [
         color: "bg-blue-50 text-blue-700"
     },
     {
+        display: {"q": "2. 傳了訊息，角色怎麼沒回？", "reason": "如果沒開自動回覆，傳出去後可能還要手動請他回覆。", "solution": "先點聊天頁右上角的閃電按鈕。如果希望傳完就收到回覆，可在聊天設定開啟自動回覆。"},
         q: "2. 发了消息，角色不回我？",
         reason: "为了帮大家省额度，角色不会自动秒回，他在等你戳他。",
         solution: "发完消息后，请注意观察顶部标题栏右边的 **闪电按钮**。\n点一下它，戳戳他，他就会思考并回复啦！\n也可以在聊天设置里开启“发送按钮代替生成按钮”或“自动回复”，所有私聊统一生效。",
@@ -74,6 +80,7 @@ const FAQ_DATA = [
         color: "bg-yellow-50 text-yellow-700"
     },
     {
+        display: {"q": "3. 為什麼載入不到模型清單？", "reason": "可能是 API 網址或類型不合，或供應商沒有提供清單。", "solution": "對照 API 供應商提供的網址及類型，確認沒有多餘空格。不是每個網址都要加 /v1；請依供應商的說明填寫。"},
         q: "3. 为什么拉取不到模型列表？",
         supportAnswer: "核对服务商给的接口地址、接口类型和模型列表支持情况。不同接口的路径约定不同，不能统一追加 /v1。",
         reason: "很多时候是填写的地址（URL）差了一点点。",
@@ -82,6 +89,7 @@ const FAQ_DATA = [
         color: "bg-red-50 text-red-700"
     },
     {
+        display: {"q": "4. 出現紅色的 API 錯誤", "reason": "原因要看錯誤訊息，可能是金鑰、額度、模型或請求內容。", "solution": "先看錯誤代碼和文字。只有明確顯示對話內容太長時，才需要縮短聊天原文範圍。回報錯誤時不要附 API 金鑰。"},
         q: "4. 出现红色弹窗 (API 报错)",
         supportAnswer: "看报错状态、调用用途和去掉隐私的错误短句，按接口排查手册判断；仅在提示上下文过长时检查原文范围。",
         reason: "情况A：如果你最近发了很多高清图，或者聊得太久了。\n情况B：没发图也报错？可能是提供接口的那边欠费或波动。",
@@ -90,6 +98,7 @@ const FAQ_DATA = [
         color: "bg-orange-50 text-orange-700"
     },
     {
+        display: {"q": "5. 怎麼換氣泡或匯入角色？", "reason": "氣泡樣式在聊天室；角色匯入使用糯米支援的格式。", "solution": "換氣泡：點聊天室上方的角色名稱，找「氣泡樣式」。\n匯入角色：使用糯米匯出的原始檔或 PNG 分享卡原圖。不要用截圖或經過壓縮的圖片。"},
         q: "5. 气泡主题 / 导入角色",
         reason: "想要个性化？想换角色？",
         solution: "**换气泡**：\n点顶部的名字 → 下滑找“气泡样式”。\n\n**导角色**：\n支持本模拟器导出的原格式文件与 PNG 分享卡原图。PNG 请传原文件，截图或压缩图不能恢复其中的数据；不兼容其他小手机角色卡。",
@@ -97,6 +106,7 @@ const FAQ_DATA = [
         color: "bg-purple-50 text-purple-700"
     },
     {
+        display: {"q": "6. API 不穩定怎麼辦？", "reason": "不同供應商的可用狀況不一樣。", "solution": "先確認是哪個 API 和模型出錯，再查供應商的狀態或帳號額度。回報時只提供必要的錯誤資訊。"},
         q: "6. 碎碎念：关于 API（接口）",
         reason: "接口不稳定？总是报错？",
         solution: "公益的不稳定是常态。\n接口本身的问题请找提供接口的那一方。\n作者和群友也是为爱发电，但是大家并不是专业的。",
@@ -104,6 +114,7 @@ const FAQ_DATA = [
         color: "bg-slate-50 text-slate-700"
     },
     {
+        display: {"q": "7. 遇到問題怎麼回報？", "reason": "知道問題發生在哪個畫面、做了哪些操作，才比較容易找出原因。", "solution": "記下操作步驟，附上遮住私人資料的截圖或錯誤文字。不要貼完整備份、聊天記錄或金鑰。"},
         q: "7. 遇到奇怪的 Bug 怎么办？",
         supportAnswer: "先记录所在页面、复现步骤和去掉私密信息的错误原文。客服窗口只能协助排查，无法接收备份或代为报修。",
         reason: "可以在群里问，但严肃报修需要“病历本”。",
@@ -112,6 +123,7 @@ const FAQ_DATA = [
         color: "bg-rose-50 text-rose-700"
     },
     {
+        display: {"q": "8. 怎麼提問比較好？", "reason": "先說你在哪個畫面、做了什麼、原本預期看到什麼。", "solution": "有截圖會更好；先遮住帳號、金鑰和私聊內容。"},
         q: "8. 关于提问礼仪",
         reason: "拒绝低气压。",
         solution: "遇到问题深呼吸，直接发截图 + 描述发生了什么。\n欢迎大家积极讨论，但是避免通篇抱怨，散发负面情绪解决不了问题，还会劝退想帮你的人。",
@@ -119,6 +131,7 @@ const FAQ_DATA = [
         color: "bg-pink-50 text-pink-700"
     },
     {
+        display: {"q": "9. 怎麼換小屋裡的角色圖？", "reason": "小屋的 Q 版角色圖和聊天頭貼是分開的。", "solution": "在小屋進入裝潢模式，點畫面中央的角色，選一張透明背景的圖片上傳。"},
         q: "9. 小屋里角色立绘怎么更换？",
         reason: "想给角色换个造型/衣服。",
         solution: "1. 进入小屋，点击顶部的「装修」按钮进入编辑模式。\n2. **直接点击**画面中央的角色小人。\n3. 选择一张透明背景的图片上传即可。\n(注意：这里更换的是小屋专属的 Q 版/Chibi 立绘，不是聊天头像哦)",
@@ -126,6 +139,7 @@ const FAQ_DATA = [
         color: "bg-indigo-50 text-indigo-700"
     },
     {
+        display: {"q": "10. 匯入表情貼圖後沒顯示？", "reason": "先確認圖片連結能直接開啟。", "solution": "在私聊點笑臉，選分類，再點圖片格的「＋」。每行填一個「名稱--圖片直連」。已匯入但顯示破圖時，點分類欄的鉛筆，用重新整理排查功能查看失效連結。"},
         q: "10. 导入的表情包不显示 / 导入没反应？",
         reason: "通常是格式不对，或者链接无效。",
         solution: "在私聊点笑脸，选分类 → 图片格的「＋」，每行填一个 `名字--图片直链`，点「添加至当前分类」。直链打开应直接显示图片，也可以没有文件后缀。\n已经导入却出现破图时，点分类栏最右的铅笔 →「刷新排查」。可以查看失效名单，确认后清除。显示「待重试」的表情会保留。",
@@ -133,6 +147,7 @@ const FAQ_DATA = [
         color: "bg-cyan-50 text-cyan-700"
     },
     {
+        display: {"q": "11. 點聊天輸入欄沒反應，或鍵盤沒跳出來？", "reason": "先確認是否在更換氣泡或匯入聊天裝扮後才發生。", "solution": "先試預設氣泡並關閉這個角色的聊天背景。「還原白框美化」會清掉全域與所有角色的白框 CSS，確定不需要現有搭配再用。若還是沒好，請照第 7 題回報，不必附備份。"},
         q: "11. 点聊天输入框没反应 / 键盘唤不起来？",
         supportAnswer: "询问是否在导入美化后发生。先试默认气泡和关闭该角色聊天背景。若考虑「外观 → 聊天界面 → 还原白框美化」，先说明它会重置全局和所有角色的白框 CSS，让用户决定是否保留自己的搭配。",
         reason: "多半是随备份一起导入的美化在捣乱：白框自定义 CSS、气泡主题或聊天背景把输入框盖住/禁用了。这类数据跟着备份走，所以重启、重新导入备份都没用，而全新页面（没导数据）反而正常。",
@@ -327,7 +342,7 @@ const FAQApp: React.FC = () => {
 
     const headerTitle = activeChangelog
         ? activeChangelog.title
-        : tab === 'support' ? '使用帮助' : tab === 'changelog' ? '更新日志' : '常见问题';
+        : tab === 'support' ? '使用說明' : tab === 'changelog' ? '更新日誌' : '常見問題';
 
     return (
         <div className="h-full w-full bg-slate-50 flex flex-col font-light">
@@ -413,16 +428,16 @@ const FAQApp: React.FC = () => {
                                         <img src={item.icon} className="w-5 h-5 inline" alt="" />
                                     </div>
                                     <div className="flex-1 min-w-0">
-                                        <h3 className={`text-sm font-bold mb-2 ${item.color.split(' ')[1]}`}>{item.q}</h3>
+                                        <h3 className={`text-sm font-bold mb-2 ${item.color.split(' ')[1]}`}>{item.display.q}</h3>
 
                                         <div className="space-y-2">
                                             <div className="flex gap-2 items-start">
                                                 <span className="text-xs font-bold text-slate-400 shrink-0 mt-0.5">原因:</span>
-                                                <p className="text-xs text-slate-600 leading-relaxed whitespace-pre-wrap">{item.reason}</p>
+                                                <p className="text-xs text-slate-600 leading-relaxed whitespace-pre-wrap">{item.display.reason}</p>
                                             </div>
                                             <div className="flex gap-2 items-start bg-slate-50 p-2 rounded-lg">
                                                 <span className="text-xs font-bold text-green-500 shrink-0 mt-0.5 flex items-center gap-0.5"><Sparkle size={12} weight="fill" /> 解決:</span>
-                                                <p className="text-xs text-slate-700 leading-relaxed whitespace-pre-wrap font-medium">{item.solution}</p>
+                                                <p className="text-xs text-slate-700 leading-relaxed whitespace-pre-wrap font-medium">{'solution' in item.display ? item.display.solution : item.solution}</p>
                                             </div>
                                         </div>
                                     </div>

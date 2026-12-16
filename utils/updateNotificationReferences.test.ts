@@ -9,8 +9,8 @@ describe('Archived update references', () => {
     expect(faqSource).toContain('id: CHANGELOG_2026_08_30');
     expect(faqSource).toContain("src: 'changelogs/2026-8-30.html'");
     expect(detailSource).toContain('ChatApp');
-    expect(detailSource).toContain('设置 → 导出');
-    expect(detailSource).toContain('长按删除');
+    expect(detailSource).toContain('設定 → 匯出');
+    expect(detailSource).toContain('長按刪除');
   });
 
   it('keeps the handbook card and detail page linked to the same changelog id', () => {
@@ -19,7 +19,7 @@ describe('Archived update references', () => {
 
     expect(faqSource).toContain('id: CHANGELOG_2026_08_10');
     expect(faqSource).toContain("src: 'changelogs/2026-8-10.html'");
-    expect(detailSource).toContain('新增视频通话');
-    expect(detailSource).toContain('新增面向 L2D 的桌面主题');
+    expect(detailSource).toContain('新增視訊通話');
+    expect(detailSource).toContain('新增面向 L2D 的桌面主題');
   });
 });

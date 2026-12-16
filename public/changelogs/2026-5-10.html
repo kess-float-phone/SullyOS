@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-TW">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>2026 年 5 月 10 日小更新说明</title>
+<title>2026 年 5 月 10 日小更新說明</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,400&family=Noto+Serif+SC:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -441,27 +441,27 @@
   <header class="page">
     <div class="eyebrow">May 10, 2026 · Minor Update</div>
     <h1>
-      「心象」上线
+      「心象」上線
       <span class="en">A small window into the model's mind.</span>
     </h1>
     <p class="lede">
-      这次是个<em>小更新</em> —— 主菜是新功能<em>「心象」</em>：把 AI 模型自己的思考链以二次元卡牌质感展示在角色每条回复的顶部。顺手修了「约会（见面模式）」的几个体验问题。
+      這次是個<em>小更新</em> —— 主菜是新功能<em>「心象」</em>：把 AI 模型自己的思考鏈以二次元卡牌質感展示在角色每條回覆的頂部。順手修了「約會（見面模式）」的幾個體驗問題。
     </p>
     <div class="meta">
-      <span><strong>主题</strong>新功能 + 体验修复</span>
-      <span><strong>类型</strong>小版本更新</span>
-      <span><strong>阅读</strong>约 1 分钟</span>
+      <span><strong>主題</strong>新功能 + 體驗修復</span>
+      <span><strong>型別</strong>小版本更新</span>
+      <span><strong>閱讀</strong>約 1 分鐘</span>
     </div>
   </header>
 
   <div class="overview">
-    <h4>本次更新概览</h4>
+    <h4>本次更新概覽</h4>
     <ol>
-      <li>新增<strong>「心象」</strong>：在角色回复气泡顶部展示模型自己的思考链。</li>
-      <li>提供 <strong>4 种卡片风格</strong>（心象 / 心声 / 极简 / 自定）+ 自定义配色。</li>
-      <li>支持<strong>追加自定义提示词</strong>，原生提示词不覆盖。</li>
-      <li>修复「约会（见面模式）」<strong>历史构建口径</strong>不一致导致的 token 暴涨。</li>
-      <li>「约会（见面模式）」<strong>API 失败后按发送键即可重试</strong>，不必重打字。</li>
+      <li>新增<strong>「心象」</strong>：在角色回覆氣泡頂部展示模型自己的思考鏈。</li>
+      <li>提供 <strong>4 種卡片風格</strong>（心象 / 心聲 / 極簡 / 自定）+ 自訂配色。</li>
+      <li>支援<strong>追加自訂提示詞</strong>，原生提示詞不覆蓋。</li>
+      <li>修復「約會（見面模式）」<strong>歷史構建口徑</strong>不一致導致的 token 暴漲。</li>
+      <li>「約會（見面模式）」<strong>API 失敗後按傳送鍵即可重試</strong>，不必重打字。</li>
     </ol>
   </div>
 
@@ -471,48 +471,48 @@
       <div class="item-num">01</div>
       <div class="item-title">
         <h2>新增 · 「心象」 <span class="tag-pill">NEW</span></h2>
-        <div class="sub">让你看见模型的思考。</div>
+        <div class="sub">讓你看見模型的思考。</div>
       </div>
     </div>
     <p>
-      开启后，角色每次回复，气泡顶部会浮出一张<mark>「心象」卡片</mark>——里面是 AI 模型在准备这条回复时<strong>自己原生输出的思考链</strong>（OpenAI 协议里的 <code>reasoning_content</code> 或 <code>&lt;think&gt;</code> 标签内容）。我们用 prompt 尽量把它染成角色第一人称的内心独白。
+      開啟後，角色每次回覆，氣泡頂部會浮出一張<mark>「心象」卡片</mark>——裡面是 AI 模型在準備這條回覆時<strong>自己原生輸出的思考鏈</strong>（OpenAI 協議裡的 <code>reasoning_content</code> 或 <code>&lt;think&gt;</code> 標籤內容）。我們用 prompt 盡量把它染成角色第一人稱的內心獨白。
     </p>
 
-    <p><strong>开启位置</strong></p>
+    <p><strong>開啟位置</strong></p>
     <ol class="steps">
-      <li>进入任意角色的<strong>聊天界面</strong>。</li>
-      <li>点击输入框左侧的<span class="path">＋</span>号，弹出操作面板。</li>
-      <li>滑到<strong>第二页</strong>（麦当劳 / HTML 模式所在的那页）。</li>
-      <li>点击<span class="path">展示思考</span>按钮——会直接打开「心象」设置弹窗，里面有总开关、卡片风格、自定义配色、追加提示词。</li>
+      <li>進入任意角色的<strong>聊天介面</strong>。</li>
+      <li>點選輸入框左側的<span class="path">＋</span>號，彈出操作面板。</li>
+      <li>滑到<strong>第二頁</strong>（麥當勞 / HTML 模式所在的那頁）。</li>
+      <li>點選<span class="path">展示思考</span>按鈕——會直接開啟「心象」設定彈窗，裡面有總開關、卡片風格、自訂配色、追加提示詞。</li>
     </ol>
 
-    <p><strong>卡片风格</strong></p>
+    <p><strong>卡片風格</strong></p>
     <ul class="clean">
-      <li><strong>心象</strong>（默认）：暗紫 × 暖金，二次元游戏卡牌质感。</li>
-      <li><strong>心声</strong>：羊皮纸暖色，私密日记的氛围。</li>
-      <li><strong>极简</strong>：纯白单色，OOC 调试视图。</li>
-      <li><strong>自定</strong>：背景 / 点缀 / 正文三色调教，背景支持 CSS 渐变。</li>
+      <li><strong>心象</strong>（預設）：暗紫 × 暖金，二次元遊戲卡牌質感。</li>
+      <li><strong>心聲</strong>：羊皮紙暖色，私密日記的氛圍。</li>
+      <li><strong>極簡</strong>：純白單色，OOC 除錯檢視。</li>
+      <li><strong>自定</strong>：背景 / 點綴 / 正文三色調教，背景支援 CSS 漸變。</li>
     </ul>
 
-    <p><strong>追加自定义提示词</strong></p>
+    <p><strong>追加自訂提示詞</strong></p>
     <p>
-      原生提示词（让模型用角色第一人称、中文意识流思考）保持不变；你写的内容追加在最后作为「用户对内心独白的额外要求」。比如让 ta 思考时偶尔切到日语、多写感官细节、用昵称叫你等等。
+      原生提示詞（讓模型用角色第一人稱、中文意識流思考）保持不變；你寫的內容追加在最後作為「使用者對內心獨白的額外要求」。比如讓 ta 思考時偶爾切到日語、多寫感官細節、用暱稱叫你等等。
     </p>
 
     <div class="note">
-      <div class="label">关于「心象」的本质</div>
+      <div class="label">關於「心象」的本質</div>
       <p>
-        这是模型<strong>自己原生的思考链</strong>，不是我们额外让模型为角色生成的"内心戏"。它的本质决定了它<strong>不会像角色台词那样鲜活</strong>——更像看一个演员在化妆间的喃喃自语，而不是舞台上的台词。这个功能本来就是给"喜欢看大模型思维链"的用户准备的彩蛋，<mark>不一定适合每个人</mark>，觉得跳戏直接关掉就好。
+        這是模型<strong>自己原生的思考鏈</strong>，不是我們額外讓模型為角色生成的"內心戲"。它的本質決定了它<strong>不會像角色台詞那樣鮮活</strong>——更像看一個演員在化妝間的喃喃自語，而不是舞臺上的台詞。這個功能本來就是給"喜歡看大模型思維鏈"的使用者準備的彩蛋，<mark>不一定適合每個人</mark>，覺得跳戲直接關掉就好。
       </p>
       <p style="margin-top: 10px;">
-        另外：思维链<strong>不进入上下文</strong>，也<strong>不会成为角色真实回复的一部分</strong>——所以下一轮，角色不会记得自己上一轮在想什么，ta 只会基于真正发出去的回复（+ 对话历史）往下走。
+        另外：思維鏈<strong>不進入上下文</strong>，也<strong>不會成為角色真實回覆的一部分</strong>——所以下一輪，角色不會記得自己上一輪在想什麼，ta 只會基於真正發出去的回覆（+ 對話歷史）往下走。
       </p>
     </div>
 
     <div class="tip">
-      <div class="label">没看到「心象」卡片？</div>
+      <div class="label">沒看到「心象」卡片？</div>
       <p>
-        最常见的原因是<strong>当前模型不带思考链能力</strong>——请问你 API 提供者哪些模型支持 thinking，或自己查找。次常见的原因是<strong>这一轮模型没思考</strong>（短回复 / 模型自己判断不需要），属于正常现象，下一轮可能就有。如果是<strong>代理拒绝转发 thinking 字段</strong>，跟 API 提供方确认对应模型是否启用了 extended thinking。
+        最常見的原因是<strong>目前模型不帶思考鏈能力</strong>——請問你 API 提供者哪些模型支援 thinking，或自己查詢。次常見的原因是<strong>這一輪模型沒思考</strong>（短回覆 / 模型自己判斷不需要），屬於正常現象，下一輪可能就有。如果是<strong>代理拒絕轉發 thinking 欄位</strong>，跟 API 提供方確認對應模型是否啟用了 extended thinking。
       </p>
     </div>
   </section>
@@ -522,33 +522,33 @@
     <div class="item-head">
       <div class="item-num">02</div>
       <div class="item-title">
-        <h2>修复 · 「约会（见面模式）」上下文与重发体验 <span class="tag-pill fix">FIX</span></h2>
-        <div class="sub">不再 400，按一下就重发。</div>
+        <h2>修復 · 「約會（見面模式）」上下文與重發體驗 <span class="tag-pill fix">FIX</span></h2>
+        <div class="sub">不再 400，按一下就重發。</div>
       </div>
     </div>
     <p>
-      之前在「约会（见面模式）」里偶尔会遇到 <code>prompt is too long</code>（上下文超 200K tokens）的 400 报错，明明聊天界面里看 token 才四万多。原因是「约会（见面模式）」自己写的历史构建器<mark>没对齐聊天</mark>：
+      之前在「約會（見面模式）」裡偶爾會遇到 <code>prompt is too long</code>（上下文超 200K tokens）的 400 報錯，明明聊天介面裡看 token 才四萬多。原因是「約會（見面模式）」自己寫的歷史構建器<mark>沒對齊聊天</mark>：
     </p>
     <ul class="clean">
-      <li>开了向量记忆<strong>不按高水位线裁剪</strong>，旧消息全文回放</li>
-      <li>表情包 / HTML 卡片 / 转发等<strong>没按类型脱水</strong>，原始 content 直接塞进 prompt</li>
+      <li>開了向量記憶<strong>不按高水位線裁剪</strong>，舊訊息全文回放</li>
+      <li>表情包 / HTML 卡片 / 轉發等<strong>沒按型別脫水</strong>，原始 content 直接塞進 prompt</li>
     </ul>
     <p>
-      现在两端共用同一份精细脱水逻辑，token 占用回到聊天侧的同一量级。
+      現在兩端共用同一份精細脫水邏輯，token 佔用回到聊天側的同一量級。
     </p>
     <p>
-      另外修复了「<strong>API 失败后必须重新打字才能重试</strong>」的体验问题。现在如果上一轮发出去 API 报错，输入框为空时按发送键，按钮会变成 <code>RETRY</code>，直接拿上一条已存的内容重新触发 LLM，<strong>不会重复落库</strong>。
+      另外修復了「<strong>API 失敗後必須重新打字才能重試</strong>」的體驗問題。現在如果上一輪發出去 API 報錯，輸入框為空時按傳送鍵，按鈕會變成 <code>RETRY</code>，直接拿上一條已存的內容重新觸發 LLM，<strong>不會重複落庫</strong>。
     </p>
   </section>
 
   <div class="finale">
-    <p class="big">这就是 5 月 10 日的小更新</p>
-    <p class="small">如果「心象」让你跳戏，关掉就好；如果让你着迷，欢迎调成自己的味道。</p>
+    <p class="big">這就是 5 月 10 日的小更新</p>
+    <p class="small">如果「心象」讓你跳戲，關掉就好；如果讓你著迷，歡迎調成自己的味道。</p>
   </div>
 
   <footer class="page">
     <div class="ornament">· · ·</div>
-    SullyOS·糯米机 Changelog · 2026.05.10
+    SullyOS·糯米機 Changelog · 2026.05.10
   </footer>
 
 </div>
