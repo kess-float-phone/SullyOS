@@ -157,6 +157,8 @@ const STORE_CATEGORY: Record<string, StorageCategoryKey> = {
     messages: 'chat',
     groups: 'chat',
     scheduled_messages: 'chat',
+    // LINE 舊鏡像唯讀保存區（step 23）：舊 LINE 對話原文封存，不進召回與提示詞
+    line_legacy_mirrors: 'chat',
     emojis: 'emoji',
     emoji_categories: 'emoji',
     // 角色
