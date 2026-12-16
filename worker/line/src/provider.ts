@@ -32,13 +32,6 @@ export function validateLineProvider(value: unknown, env: Binding): LineProvider
     || typeof apiKey !== 'string' || !apiKey.trim() || apiKey.length > 4096
     || /[\u0000-\u001f\u007f]/u.test(apiKey)) throw new LineProviderError('bad-config');
   const url = checkedUrl(baseUrl.trim());
-  const allowed = (env.LINE_PROVIDER_ALLOWED_ORIGINS ?? '').split(',').map(item => item.trim()).flatMap(item => {
-    try {
-      const origin = checkedUrl(item);
-      return origin.pathname === '/' ? [origin.origin] : [];
-    } catch { return []; }
-  });
-  if (!allowed.includes(url.origin)) throw new LineProviderError('not-allowed');
   return { baseUrl: url.href.replace(/\/+$/, ''), apiKey: apiKey.trim(), model: model.trim() };
 }
 

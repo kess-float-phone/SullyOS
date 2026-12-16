@@ -1252,9 +1252,14 @@ describe('LINE provider BYOK endpoint and routing', () => {
     const provider = {baseUrl:'https://provider.example/custom/v1/', apiKey:'fixture-never-in-d1', model:'custom-model'};
     expect((await worker.fetch(makeRequest(provider,'char-1','wrong'),env,ctx(waitUntils))).status).toBe(401);
     expect((await worker.fetch(makeRequest(provider,'not-mine'),env,ctx(waitUntils))).status).toBe(409);
-    expect((await worker.fetch(makeRequest({...provider,baseUrl:'https://provider.example.evil.example/v1'}),env,ctx(waitUntils))).status).toBe(403);
+    // BYOK：許可清單已拿掉，任何公開 HTTPS 位址都可做 provider（清單內容不再影響結果）。
+    expect((await worker.fetch(makeRequest({...provider,baseUrl:'https://provider.example.evil.example/v1'}),env,ctx(waitUntils))).status).toBe(200);
     env.LINE_PROVIDER_ALLOWED_ORIGINS = '';
-    expect((await worker.fetch(makeRequest(provider),env,ctx(waitUntils))).status).toBe(403);
+    expect((await worker.fetch(makeRequest(provider),env,ctx(waitUntils))).status).toBe(200);
+    // SSRF 形狀檢查仍在：非 https／localhost／內網 IP 照樣拒絕（400）。
+    expect((await worker.fetch(makeRequest({...provider,baseUrl:'http://provider.example/v1'}),env,ctx(waitUntils))).status).toBe(400);
+    expect((await worker.fetch(makeRequest({...provider,baseUrl:'https://localhost:8080/v1'}),env,ctx(waitUntils))).status).toBe(400);
+    expect((await worker.fetch(makeRequest({...provider,baseUrl:'https://192.168.1.10/v1'}),env,ctx(waitUntils))).status).toBe(400);
     env.LINE_PROVIDER_ALLOWED_ORIGINS = 'https://provider.example';
     const write = await worker.fetch(makeRequest(provider),env,ctx(waitUntils));
     expect(await write.json()).toEqual({ok:true,configured:true});
