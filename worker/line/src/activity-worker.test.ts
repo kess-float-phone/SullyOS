@@ -1,0 +1,273 @@
+import { createRequire } from 'node:module';
+import { describe, expect, it } from 'vitest';
+import worker, { processInboxRow } from './index';
+import { requestLinePush } from './proactive';
+import { deriveActivityScope, prepareActivityPublication } from './activity-store';
+import { claimInboxById, ensureSchema, getInboxById, insertInboxIgnore, insertOutbox, markInbox, putSnapshot, setBotConfigFields, type InboxRow, type SqlExecutor } from './db';
+import type { ExecutionContext, LineEnv, LineSnapshot } from './types';
+
+const { DatabaseSync } = createRequire(import.meta.url)('node:sqlite') as typeof import('node:sqlite');
+const date = '2026-12-16';
+const at = (hhmm: string) => Date.parse(`${date}T${hhmm}:00+08:00`);
+const owner = 'Ufixture-owner';
+const group = 'Cfixture-group';
+const char = 'fixture-role';
+const context: ExecutionContext = { waitUntil() {}, passThroughOnException() {} };
+const begin = '剛沖完澡出來。';
+const done = '復測報告也看完了。';
+
+async function setup() {
+  const sqlite = new DatabaseSync(':memory:');
+  const db: SqlExecutor = {
+    prepare(sql) {
+      const prepared = sqlite.prepare(sql);
+      return { bind(...params: unknown[]) {
+        return {
+          async run() { return { success: true, meta: { changes: Number(prepared.run(...params as never[]).changes) } }; },
+          async all<T>() { return { results: prepared.all(...params as never[]) as T[] }; },
+          async first<T>() { return (prepared.get(...params as never[]) as T | undefined) ?? null; },
+        };
+      } };
+    },
+  };
+  const env: LineEnv = {
+    DB: db as LineEnv['DB'], LINE_WORKER_TOKEN: 'local-fixture-token', LINE_CHANNEL_ACCESS_TOKEN: 'fixture-line-token',
+    LINE_OWNER_USER_ID: owner, JUZI_API_KEY: 'fixture-model-token', LINE_ACTIVITY_ENABLED: 'true',
+    LINE_ACTIVITY_GROUP_IDS: group, LINE_ACTIVITY_GROUP_PERSONA: 'PUBLIC-CHARACTER-FIXTURE',
+  };
+  await ensureSchema(db);
+  await setBotConfigFields(db, { character_id: char }, at('09:00'));
+  await putSnapshot(db, {
+    version: 1, characterId: char, snapshotVersion: 1, uploadedAt: at('09:00'),
+    char: { id: char, name: '角色', systemPrompt: 'PRIVATE-PERSONA-FIXTURE' },
+    user: { name: 'PRIVATE-OWNER-FIXTURE' }, deviceTimeZone: 'Asia/Taipei',
+    recentMessages: [{ role: 'assistant', content: 'PRIVATE-SNAPSHOT-FIXTURE' }],
+    locationContext: 'PRIVATE-LOCATION-FIXTURE',
+  } satisfies LineSnapshot, at('09:00'));
+  const guardLogs: string[] = [];
+  const prompts: string[] = [], sent: { to: string; text: string }[] = [];
+  async function process(id: string, hhmm: string, source: 'user' | 'group', answer: string | ((prompt: string) => string),
+    opts: { groupId?: string; legacyTarget?: boolean; pushFail?: boolean; beforeSend?: () => Promise<void>; stage?: 'sending'|'generated'; persisted?: string } = {}) {
+    const raw = { source: source === 'user' ? { type: 'user', userId: owner }
+      : { type: 'group', userId: owner, groupId: opts.groupId ?? group } };
+    const row: InboxRow = {
+      id, user_id: owner, reply_token: null,
+      event_type: 'message', message_type: 'text', message_text: '合成輸入',
+      media_id: null, share_url: null, event_timestamp_ms: at(hhmm) - 60_000,
+      status: 'pending', payload: JSON.stringify(raw), reply_attempts: 0,
+      result_note: null, mark_as_read_token: null, read_at: null, read_attempts: 0,
+      read_error: null, created_at: at(hhmm), updated_at: at(hhmm),
+      stage: opts.stage ?? 'pending', claim_id: null, claim_expires_at: null, generated_reply: opts.persisted ?? null,
+      push_retry_key: null, burst_id: null, sender_name: null,
+      target_id: source === 'user' || opts.legacyTarget ? owner : opts.groupId ?? group,
+    };
+    await insertInboxIgnore(db, row);
+    const fetchFn: typeof fetch = async (input, init) => {
+      const url = new URL(String(input));
+      const body = JSON.parse(String(init?.body));
+      if (url.pathname.endsWith('/chat/completions')) {
+        prompts.push(body.messages[0].content);
+        return Response.json({ choices: [{ message: { content: typeof answer === 'function' ? answer(body.messages[0].content) : answer } }] });
+      }
+      if (url.pathname === '/v2/bot/message/push') {
+        await opts.beforeSend?.();
+        if (opts.pushFail) return new Response('fixture send failed', { status: 500 });
+        sent.push({ to: body.to, text: body.messages.map((m: { text: string }) => m.text).join('\n') });
+        return Response.json({});
+      }
+      throw new Error('Unexpected external call in fixture');
+    };
+    const claimed = await claimInboxById(db, row.id, at(hhmm));
+    if (!claimed) throw new Error('fixture could not claim row');
+    const result = await processInboxRow(env, claimed, {
+      now: () => at(hhmm), fetchFn, retryDelays: [], log: stage => { if (stage === 'activity_final_guard') guardLogs.push(id); },
+    });
+    await markInbox(db, row.id, result.ok ? 'done' : 'pending', result.note, at(hhmm), false, claimed.claim_id);
+    return result;
+  }
+  const request = (path: string, body?: unknown, authorized = true) => worker.fetch(
+    new Request(`https://fixture.invalid${path}`, {
+      method: body === undefined ? 'GET' : 'POST',
+      headers: authorized ? { Authorization: 'Bearer local-fixture-token', 'Content-Type': 'application/json' } : {},
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    }), env, context,
+  );
+  return { db, sqlite, process, request, prompts, sent, env, guardLogs };
+}
+
+describe('LINE Worker activity continuity, production entrypoint with isolated SQL + mock LINE/LLM', () => {
+  it('10:58 group shower + 11:05 report completed → 11:19 DM cannot repeat either contradiction', async () => {
+    const f = await setup();
+    try {
+      expect((await f.process('a', '10:58', 'group', begin)).ok).toBe(true);
+      expect((await f.process('b', '11:05', 'group', done)).ok).toBe(true);
+      expect((await f.process('c', '11:19', 'user',
+        '剛洗完熱水澡出來。我先看眼手邊的復測報告。你慢慢說，我在聽。')).ok).toBe(true);
+      expect(f.sent[2].text).toBe('你慢慢說，我在聽。');
+      expect(f.guardLogs).toEqual(['c']);
+      expect(f.sent.map(s => s.to)).toEqual([group, group, owner]);
+      expect(f.prompts[1]).toContain('10:58');
+      expect(f.prompts[2]).toMatch(/10:58.*洗完澡/u);
+      expect(f.prompts[2]).toMatch(/11:05.*看完復測報告/u);
+      expect(f.prompts[0]).toContain('PUBLIC-CHARACTER-FIXTURE');
+      expect(f.prompts[0]).not.toMatch(/PRIVATE-(?:PERSONA|OWNER|SNAPSHOT|LOCATION)-FIXTURE/);
+      const outbox = f.sqlite.prepare('SELECT content FROM line_sync_outbox ORDER BY id').all();
+      expect(outbox.map(r => r.content)).toEqual(['合成輸入', '你慢慢說，我在聽。']);
+      expect(f.sqlite.prepare('SELECT kind, origin FROM role_activity_v1 ORDER BY occurred_at').all())
+        .toEqual([{ kind: 'shower', origin: 'line_group' }, { kind: 'retest_report', origin: 'line_group' }]);
+    } finally { f.sqlite.close(); }
+  });
+
+  it('passes both completed facts into generation first, so a context-aware stub never needs the guard', async () => {
+    const f = await setup();
+    try {
+      await f.process('gen-shower', '10:58', 'group', begin);
+      await f.process('gen-report', '11:05', 'group', done);
+      let calls = 0;
+      const result = await f.process('gen-dm', '11:19', 'user', prompt => {
+        calls++;
+        expect(prompt).toMatch(/10:58（LINE 群組）.*洗完澡/u);
+        expect(prompt).toMatch(/11:05（LINE 群組）.*看完復測報告/u);
+        expect(prompt).toContain('生成正文前先對照');
+        return '報告剛才已看完。我晚點再確認一下數字。';
+      });
+      expect(result.ok).toBe(true);
+      expect(calls).toBe(1);
+      expect(f.guardLogs).toEqual([]);
+      expect(f.sent.at(-1)?.text).toBe('報告剛才已看完。我晚點再確認一下數字。');
+    } finally { f.sqlite.close(); }
+  });
+
+  it('does not expose private activities to a group prompt but still blocks contradictions at send', async () => {
+    const f = await setup();
+    try {
+      await f.process('private', '10:58', 'user', begin);
+      await f.process('public', '11:19', 'group', '我剛洗完熱水澡出來。先聊正事。');
+      expect(f.prompts[1]).not.toMatch(/10:58|PRIVATE-/);
+      expect(f.sent[1]).toEqual({ to: group, text: '先聊正事。' });
+      await f.process('unauthorized', '11:25', 'group', '不能送出。', { groupId: 'Cother' });
+      expect(f.sent).toHaveLength(2);
+      expect(f.prompts).toHaveLength(2);
+    } finally { f.sqlite.close(); }
+  });
+
+  it('only projects proven owner DM history to App sync; legacy group and missing source stay out', async () => {
+    const f = await setup();
+    try {
+      await f.process('history-group', '10:58', 'group', '群組內容不可匯回。');
+      for (const id of ['history-group', 'unknown-old-event']) await insertOutbox(f.db, {
+        character_id: char, role: 'assistant', content: '未核實歷史', source: 'line',
+        line_event_id: id, line_user_id: owner, created_at: at('10:58'),
+      });
+      await f.process('history-dm', '11:05', 'user', '一對一已送達。');
+      await f.process('history-dm-next', '11:19', 'user', '延續。');
+      const res = await f.request('/line-sync?characterId=' + char);
+      const page = await res.json() as { messages: Array<{ content: string; outboxId?: number }> };
+      expect(page).toMatchObject({
+        messages: [
+          { content: '合成輸入' }, { content: '一對一已送達。' },
+          { content: '合成輸入' }, { content: '延續。' },
+        ],
+      });
+      const ids = page.messages.flatMap(item => item.outboxId ? [item.outboxId] : []);
+      if (ids.length) {
+        expect((await f.request('/line-sync/ack', { characterId: char, ids })).status).toBe(200);
+      }
+      const pending = f.sqlite.prepare('SELECT count(*) AS n FROM line_sync_outbox WHERE synced = 0').get();
+      expect(pending?.n).toBe(2);
+      expect(await (await f.request('/line-sync?characterId=some-other-character')).json()).toMatchObject({ error: expect.any(String) });
+    } finally { f.sqlite.close(); }
+  });
+
+  it('does not record an unsent reply; serializes the send boundary across LINE destinations', async () => {
+    const f = await setup();
+    try {
+      expect((await f.process('failed', '10:45', 'group', begin, { pushFail: true })).ok).toBe(false);
+      expect(f.sqlite.prepare('SELECT count(*) AS n FROM role_activity_v1').get()?.n).toBe(0);
+      let ready!: () => void, release!: () => void;
+      const started = new Promise<void>(resolve => { ready = resolve; });
+      const blocked = new Promise<void>(resolve => { release = resolve; });
+      const first = f.process('in-flight', '10:58', 'group', begin, {
+        beforeSend: async () => { ready(); await blocked; },
+      });
+      await started;
+      let attempt: Awaited<ReturnType<typeof f.process>>;
+      try {
+        attempt = await f.process('concurrent', '10:59', 'user', '我剛洗完澡出來。');
+      } finally { release(); }
+      expect((await first).ok).toBe(true);
+      expect(attempt!).toMatchObject({ ok: false, deferred: true });
+      expect((await f.process('concurrent', '11:19', 'user', '我剛洗完澡出來。')).ok).toBe(true);
+      expect(f.sent.map(row => row.text)).toEqual([begin, '嗯，我在。你接著說。']);
+    } finally { f.sqlite.close(); }
+  });
+
+  it('keeps deployed Push routing and does not guess a migrated group target from the sender', async () => {
+    const f = await setup();
+    try {
+      expect((await f.process('old-target', '10:58', 'group', begin, { legacyTarget: true })).ok).toBe(true);
+      expect(f.sent[0].to).toBe(group);
+      expect((await f.process('recover-generated', '11:19', 'user', '<not regenerated>', {
+        stage: 'generated', persisted: '我剛洗完澡出來。還有件事要聊。',
+      })).ok).toBe(true);
+      expect(f.sent[1].text).toBe('還有件事要聊。');
+      expect(f.prompts).toHaveLength(1);
+      const conflict = await f.process('recover-uncertain', '11:20', 'user', '<not regenerated>', {
+        stage: 'sending', persisted: '我剛洗完澡出來。',
+      });
+      expect(conflict).toMatchObject({ ok: false });
+      expect(f.sent).toHaveLength(2);
+    } finally { f.sqlite.close(); }
+  });
+
+  it('explicit owner Push rejects contradictory text rather than silently rewriting it', async () => {
+    const f = await setup();
+    try {
+      await f.process('group-prior', '10:58', 'group', begin);
+      const fetchFn: typeof fetch = async () => { throw new Error('must not call provider'); };
+      const result = await requestLinePush(f.env, { text: '我又洗完澡從浴室出來。', idempotencyKey: 'manual-fixture' },
+        { now: () => at('11:19'), fetchFn });
+      expect(result).toMatchObject({ ok: false, status: 409, code: 'activity_conflict' });
+    } finally { f.sqlite.close(); }
+  });
+
+  it('Threads hook records only after a simulated provider confirms, without enabling publication', async () => {
+    const f = await setup();
+    try {
+      await f.process('owner-prior', '10:58', 'user', begin);
+      const scope = await deriveActivityScope(owner, char);
+      const blocked = await prepareActivityPublication(f.db, {
+        scope, origin: 'threads_post', emissionId: 'threads-fake-only', draft: begin, now: () => at('11:10'), neutral: '',
+      });
+      expect(blocked?.text).toBe('');
+      await blocked?.close();
+      const confirmed = await prepareActivityPublication(f.db, {
+        scope, origin: 'threads_reply', emissionId: 'threads-fake-confirmed', draft: done, now: () => at('11:11'), neutral: '',
+      });
+      expect(confirmed?.text).toBe(done);
+      await confirmed?.confirm(); // Stubbed provider response: no real external publication.
+      await confirmed?.close();
+      await f.process('owner-later', '11:19', 'user', '我先看眼手邊的復測報告。先說別的。');
+      expect(f.sent.at(-1)?.text).toBe('先說別的。');
+    } finally { f.sqlite.close(); }
+  });
+
+  it('App exchange authenticates the owner, rejects raw payload/origin, and is idempotent', async () => {
+    const f = await setup();
+    try {
+      const path = `/line-activity?characterId=${char}`;
+      expect((await f.request(path, undefined, false)).status).toBe(401);
+      expect((await f.request('/line-activity?characterId=other')).status).toBe(403);
+      expect((await f.request(path, { characterId: char, emissionId: 'app-fake', kinds: ['shower'], text: 'raw' })).status).toBe(400);
+      expect((await f.request(path, { characterId: char, emissionId: 'app-fake', kinds: ['shower'], origin: 'threads_post' })).status).toBe(400);
+      const body = { characterId: char, emissionId: 'app-fake', kinds: ['retest_report'] };
+      expect((await f.request(path, body)).status).toBe(200);
+      expect((await f.request(path, body)).status).toBe(200);
+      const got = await f.request(path);
+      expect(got.headers.get('Cache-Control')).toBe('no-store');
+      expect(await got.json()).toEqual({ ok: true, facts: [{ kind: 'retest_report', origin: 'app_private', at: expect.any(Number) }] });
+      f.env.LINE_OWNER_USER_ID = 'Ualternate-owner';
+      expect(await (await f.request(path)).json()).toEqual({ ok: true, facts: [] });
+    } finally { f.sqlite.close(); }
+  });
+});

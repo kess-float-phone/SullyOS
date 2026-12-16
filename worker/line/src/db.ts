@@ -94,6 +94,7 @@ export const SCHEMA_STATEMENTS: readonly string[] = [
     source TEXT NOT NULL DEFAULT 'line',
     line_event_id TEXT,
     line_user_id TEXT,
+    audience TEXT,
     created_at INTEGER NOT NULL,
     synced INTEGER NOT NULL DEFAULT 0
   )`,
@@ -160,6 +161,10 @@ export const ensureSchema = async (db: SqlExecutor): Promise<void> => {
   }
   // 舊列回填：沒有 target_id 的列一律是私訊，目標就是傳訊者本人。
   await db.prepare(`UPDATE line_inbox SET target_id = user_id WHERE target_id IS NULL`).bind().run();
+  try { await db.prepare('ALTER TABLE line_sync_outbox ADD COLUMN audience TEXT').bind().run(); }
+  catch (error) {
+    if (!/duplicate column/i.test(String((error as Error)?.message || error))) throw error;
+  }
   // 認領回收用的 partial index：引用新欄位 claim_expires_at，必須在上方 ALTER
   // 補欄之後才建——否則舊庫建表時欄位還不存在，CREATE INDEX 直接報錯、整個
   // ensureSchema 失敗（2026-12-15 部署時就這樣把 /line-status 打成 500）。
@@ -617,9 +622,9 @@ export const insertOutbox = async (
   row: Omit<LineOutboxRow, 'id' | 'synced'>,
 ): Promise<void> => {
   await db.prepare(
-    `INSERT INTO line_sync_outbox (character_id, role, content, source, line_event_id, line_user_id, created_at, synced)
-     VALUES (?, ?, ?, ?, ?, ?, ?, 0)`,
-  ).bind(row.character_id, row.role, row.content, row.source, row.line_event_id, row.line_user_id, row.created_at).run();
+    `INSERT INTO line_sync_outbox (character_id, role, content, source, line_event_id, line_user_id, audience, created_at, synced)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0)`,
+  ).bind(row.character_id, row.role, row.content, row.source, row.line_event_id, row.line_user_id, row.audience ?? null, row.created_at).run();
 };
 
 /** outbox keyset 遊標：(created_at, id)。id 是 AUTOINCREMENT 單調序列，

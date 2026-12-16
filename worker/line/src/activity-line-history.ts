@@ -1,0 +1,53 @@
+import type { OutboxCursor, SqlExecutor } from './db';
+import type { LineOutboxRow } from './types';
+
+// Provenance is the verified webhook envelope already persisted beside the inbox event.
+// Sender ID alone is not enough: an owner can also speak in a group.
+const verifiedOwnerDm = `
+  o.character_id = ? AND o.line_user_id = ? AND (
+    o.audience = 'owner_dm' OR (i.user_id = o.line_user_id
+      AND (i.target_id IS NULL OR i.target_id = i.user_id) AND
+      CASE WHEN json_valid(i.payload) THEN
+        json_extract(i.payload, '$.source.type') = 'user'
+        AND json_extract(i.payload, '$.source.userId') = o.line_user_id
+      ELSE 0 END)
+  )
+`;
+
+export async function readVerifiedOwnerDmHistory(
+  db: SqlExecutor, characterId: string, ownerId: string, excludeEventIds: readonly string[], limit = 30,
+): Promise<LineOutboxRow[]> {
+  const excluded = excludeEventIds.slice(0, 10);
+  const exclusion = excluded.length ? `AND o.line_event_id NOT IN (${excluded.map(() => '?').join(',')})` : '';
+  const { results } = await db.prepare(
+    `SELECT o.* FROM line_sync_outbox o LEFT JOIN line_inbox i ON i.id = o.line_event_id
+     WHERE ${verifiedOwnerDm} ${exclusion} ORDER BY o.created_at DESC, o.id DESC LIMIT ?`,
+  ).bind(characterId, ownerId, ...excluded, limit).all<LineOutboxRow>();
+  return results.reverse();
+}
+
+export async function listVerifiedOwnerDmOutbox(
+  db: SqlExecutor, characterId: string, ownerId: string, sinceMs: number, limit = 100, after?: OutboxCursor,
+): Promise<LineOutboxRow[]> {
+  if (after) {
+    const { results } = await db.prepare(
+      `SELECT o.* FROM line_sync_outbox o LEFT JOIN line_inbox i ON i.id = o.line_event_id
+     WHERE ${verifiedOwnerDm} AND o.synced = 0
+       AND (o.created_at > ? OR (o.created_at = ? AND o.id > ?))
+     ORDER BY o.created_at ASC, o.id ASC LIMIT ?`,
+    ).bind(characterId, ownerId, after.createdAt, after.createdAt, after.id, limit).all<LineOutboxRow>();
+    return results;
+  }
+  const { results } = await db.prepare(
+    `SELECT o.* FROM line_sync_outbox o LEFT JOIN line_inbox i ON i.id = o.line_event_id
+     WHERE ${verifiedOwnerDm} AND o.synced = 0 AND o.created_at > ?
+     ORDER BY o.created_at ASC, o.id ASC LIMIT ?`,
+  ).bind(characterId, ownerId, sinceMs, limit).all<LineOutboxRow>();
+  return results;
+}
+
+export async function readActivitySendTime(db: SqlExecutor, inboxId: string): Promise<number | null> {
+  const row = await db.prepare(`SELECT MIN(created_at) AS at FROM line_sent_log
+    WHERE inbox_id = ? AND send_kind IN ('reply','push')`).bind(inboxId).first<{ at: number | null }>();
+  return row?.at ?? null;
+}

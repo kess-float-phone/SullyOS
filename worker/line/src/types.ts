@@ -129,6 +129,8 @@ export interface LineOutboxRow {
   line_user_id: string | null;
   created_at: number;
   synced: number;
+  /** Written only by trusted owner-DM send paths after confirmed delivery. */
+  audience?: 'owner_dm' | null;
 }
 
 // 最小 Cloudflare 類型（沿用 worker/post-office 與 worker/amsg 的做法：
@@ -180,6 +182,12 @@ export interface LineEnv {
   LINE_CHANNEL_ACCESS_TOKEN?: string;
   LINE_WORKER_TOKEN?: string;
   LINE_OWNER_USER_ID?: string;
+  /** Opt-in: typed, owner-scoped activity continuity. */
+  LINE_ACTIVITY_ENABLED?: string;
+  /** Explicit comma-separated LINE group/room IDs allowed to use the shared guard. */
+  LINE_ACTIVITY_GROUP_IDS?: string;
+  /** Public-safe persona text for approved group/room replies; never reuse the private snapshot. */
+  LINE_ACTIVITY_GROUP_PERSONA?: string;
   JUZI_API_KEY?: string;
   /** 可選：語音／影片轉文字的 HTTP 端點（POST { audioBase64, mimeType } → { text }）。未設時降級為佔位描述。 */
   LINE_ASR_URL?: string;

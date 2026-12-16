@@ -28,6 +28,8 @@
 
 import { buildDialogueRequestBody, callJuziChat } from './llm';
 import { buildLineCharacterRequest } from './context';
+import { buildActivityPrompt, guardActivityReply } from './activity-timeline';
+import { deriveActivityScope, ensureActivitySchema, prepareActivityPublication, readActivityFacts } from './activity-store';
 import { ensureSchema, getBotConfig, getSnapshot, insertOutbox, insertSentLog, type SqlExecutor } from './db';
 import { buildPushPayload, splitLineTextMessages, truncateLineReply } from './line-protocol';
 import { ensureThreadsSchema, stateGet, stateSet, workerTokenOk, type ThreadsEnv } from './threads';
@@ -526,6 +528,14 @@ export async function runProactive(
         '注意：decision 是 send 時，draft 就是會直接傳給她的文字——用你平常傳訊息的語氣，不要寫成公告、不要加稱謂前綴。',
     ].join('\n');
     const messages = buildLineCharacterRequest(snapshot, [{ role: 'user', content: userContent }]);
+    const owner = (env.LINE_OWNER_USER_ID || '').trim() || botConfig.owner_user_id;
+    const activityScope = env.LINE_ACTIVITY_ENABLED === 'true' && owner
+        ? await deriveActivityScope(owner, characterId) : null;
+    if (activityScope) {
+        await ensureActivitySchema(env.DB);
+        const timeline = buildActivityPrompt(await readActivityFacts(env.DB, activityScope, now), 'line_dm', now, snapshot.deviceTimeZone);
+        messages[0] = { role: 'system', content: `${messages[0].content}\n\n${timeline}` };
+    }
     const dialogueApi = snapshot.dialogueApi || snapshot.char.dialogueApi || {};
     const model = typeof dialogueApi.model === 'string' && dialogueApi.model.trim() ? dialogueApi.model : '[热红酒]gemini-3.1-pro-preview';
     const body = buildDialogueRequestBody(
@@ -548,7 +558,10 @@ export async function runProactive(
     const rawPreview = parsed.reason === 'decision_parse_failed' ? rawDecision.slice(0, 500) : null;
     if (rawPreview) console.log('[proactive] decision parse failed, raw:', rawPreview);
     // LINE 同款簡短硬上限：超過 150 字截到最後一個完整句尾。
-    const draft = parsed.decision === 'send' ? truncateLineReply(parsed.draft) : parsed.draft || null;
+    let draft = parsed.decision === 'send' ? truncateLineReply(parsed.draft) : parsed.draft || null;
+    if (dryRun && activityScope && draft && parsed.decision === 'send') {
+        draft = guardActivityReply(draft, await readActivityFacts(env.DB, activityScope, now), now, '').text || null;
+    }
     await logProactive(env.DB, {
         kind: parsed.kind, decision: parsed.decision, draft: draft ?? rawPreview, reason: parsed.reason, sent: false, dryRun,
     }, now);
@@ -564,7 +577,22 @@ export async function runProactive(
     }
 
     // 真發送：LINE Push 到擁有者（私訊）。冪等：同一 log id 一把 X-Line-Retry-Key。
-    const sent = await sendProactivePush(env, draft as string, fetchFn);
+    const publication = activityScope && draft ? await prepareActivityPublication(env.DB, {
+        scope: activityScope, origin: 'line_dm', emissionId: newUuidV4(), draft, now: () => nowMs(deps), neutral: '',
+    }) : null;
+    if (activityScope && !publication) return { ok: true, decision: 'wait', kind: parsed.kind, draft: null, reason: 'activity_busy', sent: false, dryRun: false };
+    let sent: Awaited<ReturnType<typeof sendProactivePush>>;
+    try {
+        if (publication) draft = publication.text;
+        if (!draft) return { ok: true, decision: 'skip', kind: parsed.kind, draft: null, reason: 'activity_conflict', sent: false, dryRun: false };
+        const bounded: typeof fetch = (input, init) => fetchFn(input, { ...init, signal: AbortSignal.timeout(15_000) });
+        sent = await sendProactivePush(env, draft, publication ? bounded : fetchFn);
+        if (sent.ok) {
+            try { await publication?.confirm(); } catch { console.warn('[proactive] activity write failed after send'); }
+        }
+    } finally {
+        try { await publication?.close(); } catch { /* bounded lease expires */ }
+    }
     if (sent.ok) {
         // 同步回 App：主動發的這則也要寫進 line_sync_outbox（assistant、source='line'），
         // 否則 App 拉回對話時看不到他主動發的訊息、不知道他發過。只在發送成功時寫；
@@ -577,6 +605,7 @@ export async function runProactive(
             source: 'line',
             line_event_id: sent.retryKey,
             line_user_id: target,
+            audience: 'owner_dm',
             created_at: now,
         });
         await stateSet(env.DB, 'proactive_next_allowed_at', String(now + PROACTIVE_MIN_SPACING_MS));
@@ -709,7 +738,29 @@ export async function requestLinePush(
     // 只做我們自己資料庫的去重（line_push_log），絕對不能拿去當 LINE 的 retry key
     //（舊版把 idempotency key 直傳過去，`lp-<uuid>`／呼叫方自訂字串都不是 UUID，
     // LINE 會直接 400 拒收）。
-    const sent = await sendProactivePush(env, text, fetchFn);
+    // The caller's explicitly requested message must not be silently rewritten.
+    const activityScope = env.LINE_ACTIVITY_ENABLED === 'true' && config.character_id
+        ? await deriveActivityScope(target, config.character_id) : null;
+    if (activityScope) await ensureActivitySchema(env.DB);
+    const publication = activityScope ? await prepareActivityPublication(env.DB, {
+        scope: activityScope, origin: 'line_dm', emissionId: idempotencyKey, draft: text, now: () => nowMs(deps), neutral: '',
+    }) : null;
+    if (activityScope && !publication) {
+        return { ok: false, status: 409, code: 'activity_busy', message: '角色正在另一個頻道確認發送，請稍後再試。' };
+    }
+    let sent: Awaited<ReturnType<typeof sendProactivePush>>;
+    try {
+        if (publication?.blocked.length) {
+            return { ok: false, status: 409, code: 'activity_conflict', message: '這段話與已送出的活動時間線衝突，請改寫後再送。' };
+        }
+        const bounded: typeof fetch = (input, init) => fetchFn(input, { ...init, signal: AbortSignal.timeout(15_000) });
+        sent = await sendProactivePush(env, text, publication ? bounded : fetchFn);
+        if (sent.ok) {
+            try { await publication?.confirm(); } catch { console.warn('[line-push] activity write failed after send'); }
+        }
+    } finally {
+        try { await publication?.close(); } catch { /* bounded lease expires */ }
+    }
     if (!sent.ok) {
         return { ok: false, status: 502, code: 'push_failed', message: 'LINE 發送失敗，請稍後再試' };
     }
@@ -734,6 +785,7 @@ export async function requestLinePush(
             source: 'line',
             line_event_id: messageId,
             line_user_id: target,
+            audience: 'owner_dm',
             created_at: now,
         });
     }

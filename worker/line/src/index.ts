@@ -69,6 +69,13 @@ import { buildLineCharacterRequest, type ContextMessage } from './context';
 import { buildDialogueRequestBody, callJuziChat, LlmError } from './llm';
 import { analyseIncomingMedia, extractThreadsUrl } from './media';
 import { handleThreadsRequest, runThreadsCron } from './threads';
+import { buildActivityPrompt } from './activity-timeline';
+import { deriveActivityScope, ensureActivitySchema, pruneActivityTimeline, readActivityFacts } from './activity-store';
+import {
+  activeOwner, activityEnabled, activityLineRoute, groupActivityMessages,
+  handleLineActivity, recoverConfirmedLineActivity, sendBurstWithActivity, type TimelineProcessResult,
+} from './activity-line-adapter';
+import { listVerifiedOwnerDmOutbox, readVerifiedOwnerDmHistory } from './activity-line-history';
 import { handleThreadsAutoRequest, runThreadsAutoReplies } from './threadsAuto';
 import { handleProactiveRequest, newUuidV4 } from './proactive';
 import { handleEnginesRequest } from './engines';
@@ -483,7 +490,7 @@ export const processBurstRows = async (
   env: LineEnv,
   rows: InboxRow[],
   deps: ProcessDeps = {},
-): Promise<{ ok: boolean; note: string }> => {
+): Promise<TimelineProcessResult> => {
   const fetchFn = deps.fetchFn ?? fetch;
   const now = deps.now ?? Date.now;
   const primary = rows[0];
@@ -506,12 +513,23 @@ export const processBurstRows = async (
 
   // 群組說話者標示：擁有者用快照裡的名字，其他人現抓 LINE 顯示名稱
   // （抓不到用朋友_末四碼，至少分得清人）；私訊不需要標籤。
-  const isGroup = rowChatKind(primary) !== 'user';
-  const ownerUserId = (env.LINE_OWNER_USER_ID || '').trim() || config.owner_user_id;
+  const ownerUserId = activeOwner(env, config) || null;
+  const route = activityEnabled(env) ? activityLineRoute(primary, env, ownerUserId ?? '') : null;
+  // Verify every row independently. A burst may never carry messages into another target.
+  if (activityEnabled(env) && (!route || rows.some(row => {
+    const other = activityLineRoute(row, env, ownerUserId ?? '');
+    return !other || other.origin !== route.origin || other.targetId !== route.targetId;
+  }))) return { ok: true, note: '活動時間線模式：不回覆未核准的頻道或非擁有者私訊' };
+  const activityScope = route ? await deriveActivityScope(ownerUserId!, characterId) : null;
+  if (activityScope) await ensureActivitySchema(env.DB);
+  const isGroup = route ? route.origin === 'line_group' : rowChatKind(primary) !== 'user';
+  // For a legacy row with the old target_id=user_id migration, recover a group
+  // destination only from matching, authenticated source provenance above.
+  const deliveryRow = route ? { ...sendRow, target_id: route.targetId } : sendRow;
   const displayNames = new Map<string, string>();
   if (isGroup) {
     const chatKind = rowChatKind(primary);
-    const targetId = primary.target_id ?? primary.user_id;
+    const targetId = route?.targetId ?? primary.target_id ?? primary.user_id;
     for (const row of rows) {
       if (ownerUserId && row.user_id === ownerUserId) continue;
       if (displayNames.has(row.user_id)) continue;
@@ -523,38 +541,40 @@ export const processBurstRows = async (
     }
   }
   const labelOf = (row: InboxRow): string | null =>
-    isGroup ? speakerLabel(row.user_id, ownerUserId, snapshot.user.name || 'Kess', displayNames) : null;
+    isGroup ? speakerLabel(row.user_id, ownerUserId, route ? '擁有者' : snapshot.user.name || 'Kess', displayNames) : null;
   const labeledSummary = (row: InboxRow, summary: string): string => {
     const label = labelOf(row);
     return label ? `${label}：${summary}` : summary;
   };
 
+  const publish = (draft: string, wasSending: boolean, recovered: boolean) =>
+    sendBurstWithActivity(env, {
+      draft, wasSending, recovered, route, activityScope, primary, deliveryRow, now, fetchFn,
+      burstSize: rows.length, log: deps.log, send: sendReply,
+    });
+
+  const syncOwnerHistory = !route || route.origin === 'line_dm';
+
   // 恢復路徑：組裡已有生成的回覆，直接發，不重叫模型。
   const persistedRow = rows.find(r => r.generated_reply && r.generated_reply.trim());
   if (persistedRow) {
-    const replyText = truncateLineReply(persistedRow.generated_reply as string);
+    let replyText = truncateLineReply(persistedRow.generated_reply as string);
     const alreadyReply = await hasSentLog(env.DB, sendRow.id, 'reply');
     const alreadyPush = await hasSentLog(env.DB, sendRow.id, 'push');
     if (!alreadyReply && !alreadyPush) {
-      const sending = await setStage(env.DB, primary.id, primary.claim_id, 'sending', now());
-      if (!sending) {
-        deps.log?.('error', { reason: 'claim_lost_before_send' });
-        return { ok: false, note: '認領已失效（租約被接手），停手不發送' };
-      }
-      deps.log?.('line_send_start', { recovered: true, burst: rows.length });
-      const sent = await sendReply(env, sendRow, replyText, fetchFn);
-      if (!sent.sent) {
-        deps.log?.('error', { reason: 'line_send_failed', note: sent.detail.slice(0, 200) });
-        return { ok: false, note: `發送失敗：${sent.detail}`.slice(0, 500) };
-      }
-      await setStage(env.DB, primary.id, primary.claim_id, 'sent', now());
-      deps.log?.('line_send_done', { kind: sent.kind, recovered: true, burst: rows.length });
+      const sent = await publish(replyText, primary.stage === 'sending' || primary.stage === 'sent', true);
+      if (!sent.ok) return sent;
+      replyText = sent.text;
     } else {
       deps.log?.('line_send_done', { kind: alreadyPush ? 'push' : 'reply', recovered: true, alreadySent: true, burst: rows.length });
+      // Recover only already confirmed delivery, not drafts. Stable emission key dedupes.
+      if (route && activityScope && !await recoverConfirmedLineActivity(env, {
+        scope: activityScope, route, primaryId: primary.id, sendId: sendRow.id, replyText, now, log: deps.log,
+      })) return { ok: false, deferred: true, note: '稍候恢復已確認的活動' };
     }
-    await writeOutboxBurst(env, characterId, rows, replyText, now(), rows.map(r => labeledSummary(r, r.message_text)));
+    if (syncOwnerHistory) await writeOutboxBurst(env, characterId, rows, replyText, now(), rows.map(r => labeledSummary(r, r.message_text)));
     deps.log?.('finalize_done', { recovered: true, burst: rows.length });
-    return { ok: true, note: `已統一回覆 ${rows.length} 則（已生成回覆直接發送）：${replyText.slice(0, 80)}` };
+    return { ok: true, note: route ? '已統一回覆' : `已統一回覆 ${rows.length} 則（已生成回覆直接發送）：${replyText.slice(0, 80)}` };
   }
 
   // 生成：逐則分析媒體（圖片 → image_url；語音／影片 → 逐字稿或佔位描述），
@@ -592,11 +612,23 @@ export const processBurstRows = async (
     userContents.push(label ? labelContent(media.content, label) : media.content);
     userSummaries.push(labeledSummary(row, media.summary));
   }
-  const history: ContextMessage[] = [
-    ...snapshot.recentMessages.map(m => ({ role: m.role, content: m.content })),
-    ...userContents.map(content => ({ role: 'user', content })),
-  ];
-  const messages = buildLineCharacterRequest(snapshot, history, { burstCount: rows.length, group: isGroup });
+  const dmHistory = route?.origin === 'line_dm'
+    ? (await readVerifiedOwnerDmHistory(env.DB, characterId, ownerUserId!, rows.map(row => row.id)))
+        .map(message => ({ role: message.role, content: message.content, timestamp: message.created_at }))
+    : route ? [] : snapshot.recentMessages;
+  const incoming: ContextMessage[] = userContents.map(content => ({ role: 'user', content }));
+  const messages = route?.origin === 'line_group'
+    ? groupActivityMessages(env, incoming)
+    : buildLineCharacterRequest({ ...snapshot, recentMessages: dmHistory }, [
+        ...dmHistory.map(m => ({ role: m.role, content: m.content } satisfies ContextMessage)),
+        ...incoming,
+      ], { burstCount: rows.length, group: isGroup });
+  if (route && activityScope) {
+    const at = now();
+    const timeline = buildActivityPrompt(await readActivityFacts(env.DB, activityScope, at), route.origin, at,
+      route.origin === 'line_dm' ? snapshot.deviceTimeZone : undefined);
+    messages[0] = { role: 'system', content: `${messages[0].content}\n\n${timeline}` };
+  }
   const dialogueApi = snapshot.dialogueApi || snapshot.char.dialogueApi;
   const body = buildDialogueRequestBody(dialogueApi, snapshot.thinkingActive ?? !!snapshot.char.showThinkingChain, messages);
 
@@ -623,23 +655,11 @@ export const processBurstRows = async (
     return { ok: false, note: '認領已失效（租約被接手），停手不發送' };
   }
   deps.log?.('generated', { burst: rows.length });
-  const sending = await setStage(env.DB, primary.id, primary.claim_id, 'sending', now());
-  if (!sending) {
-    deps.log?.('error', { reason: 'claim_lost_before_send' });
-    return { ok: false, note: '認領已失效（租約被接手），停手不發送' };
-  }
-  deps.log?.('line_send_start', { burst: rows.length });
-  const sent = await sendReply(env, sendRow, replyText, fetchFn);
-  if (!sent.sent) {
-    deps.log?.('error', { reason: 'line_send_failed', note: sent.detail.slice(0, 200) });
-    return { ok: false, note: `發送失敗：${sent.detail}`.slice(0, 500) };
-  }
-  await setStage(env.DB, primary.id, primary.claim_id, 'sent', now());
-  deps.log?.('line_send_done', { kind: sent.kind, burst: rows.length });
-
-  await writeOutboxBurst(env, characterId, rows, replyText, now(), userSummaries);
+  const sent = await publish(replyText, false, false);
+  if (!sent.ok) return sent;
+  if (syncOwnerHistory) await writeOutboxBurst(env, characterId, rows, sent.text, now(), userSummaries);
   deps.log?.('finalize_done', { kind: sent.kind, burst: rows.length });
-  return { ok: true, note: `已統一回覆 ${rows.length} 則（${sent.kind}）：${replyText.slice(0, 80)}` };
+  return { ok: true, note: route ? '已統一回覆' : `已統一回覆 ${rows.length} 則（${sent.kind}）：${sent.text.slice(0, 80)}` };
 };
 
 /** 處理一則 inbox：processBurstRows 的單則包裝（保留舊出口，follow／單則訊息共用）。 */
@@ -721,7 +741,7 @@ export const collectBurst = async (
 const markBurstResult = async (
   env: LineEnv,
   rows: InboxRow[],
-  result: { ok: boolean; note: string },
+  result: TimelineProcessResult,
   deps: ProcessDeps = {},
 ): Promise<{ ok: boolean; note: string }> => {
   const now = deps.now ?? Date.now;
@@ -729,6 +749,9 @@ const markBurstResult = async (
     if (result.ok) {
       const written = await markInbox(env.DB, row.id, 'done', result.note, now(), false, row.claim_id, 'done');
       if (!written) deps.log?.('error', { reason: 'claim_lost_on_done', inboxId: row.id });
+    } else if (result.deferred) {
+      const written = await markInbox(env.DB, row.id, 'pending', result.note, now(), false, row.claim_id);
+      if (!written) deps.log?.('error', { reason: 'claim_lost_on_activity_defer', inboxId: row.id });
     } else if (row.reply_attempts + 1 >= MAX_TOTAL_ATTEMPTS) {
       const written = await markInbox(env.DB, row.id, 'failed', result.note, now(), true, row.claim_id, 'failed');
       if (!written) deps.log?.('error', { reason: 'claim_lost_on_failed', inboxId: row.id });
@@ -1154,7 +1177,15 @@ const handleSync = async (request: Request, env: LineEnv): Promise<Response> => 
     if (!parsed) return json({ error: 'invalid cursor' }, 400);
     after = parsed;
   }
-  const rows = await listUnsyncedOutbox(env.DB, characterId, since, 100, after);
+  // Activity mode: only verified owner-DM rows are returned (source/audience checked);
+  // the cursor still applies so the App's import loop works in both modes.
+  // No mark-on-read here: the App confirms with POST /line-sync/ack after persisting (ACK fix).
+  const config = activityEnabled(env) ? await getBotConfig(env.DB) : null;
+  const owner = config ? activeOwner(env, config) : '';
+  if (config && (!owner || config.character_id !== characterId)) return json({ error: 'owner or character mismatch' }, 403);
+  const rows = config
+    ? await listVerifiedOwnerDmOutbox(env.DB, characterId, owner, since, 100, after)
+    : await listUnsyncedOutbox(env.DB, characterId, since, 100, after);
   const last = rows[rows.length - 1];
   return json({
     ok: true,
@@ -1291,6 +1322,12 @@ const handleCron = async (env: LineEnv): Promise<void> => {
   // 只回收＋重新入隊，絕不生成。生成只走 queue consumer（唯一執行者）——
   // 免費方案 cron 只有 10ms CPU，組 prompt 做到一半被砍、列卡在 processing，
   // 就是這次要修的根因；cron 再自己跑生成只會重蹈覆轍。
+  if (activityEnabled(env)) {
+    try {
+      await ensureActivitySchema(env.DB);
+      await pruneActivityTimeline(env.DB, Date.now());
+    } catch { console.warn('[sullyos-line] activity cleanup failed'); }
+  }
   const result = await reclaimAndRequeue(env);
   if (result.failed > 0 || result.requeued > 0 || result.enqueued > 0) {
     console.log(`[sullyos-line] cron 回收：failed=${result.failed} requeued=${result.requeued} enqueued=${result.enqueued}`);
@@ -1333,6 +1370,10 @@ export default {
       }
       if (url.pathname === '/line-sync/ack' && request.method === 'POST') {
         return withCors(await handleSyncAck(request, env));
+      }
+      if (url.pathname === '/line-activity') {
+        if (!(await requireWorkerToken(request, env))) return withCors(json({ error: 'unauthorized' }, 401));
+        return withCors(await handleLineActivity(request, env));
       }
       if (url.pathname === '/line-status' && request.method === 'GET') {
         return withCors(await handleStatus(request, env));
