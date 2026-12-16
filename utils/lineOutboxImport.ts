@@ -1,6 +1,7 @@
 /** LINE delivery cursor, not a Memory Palace message ID or processing waterline. */
 export interface LineOutboxCursor { createdAt: number; id: number }
 export interface LineOutboxImportRow extends LineOutboxCursor {
+  decision?: 'excluded' | 'owner-text';
   eventId: string | null;
   role: 'user' | 'assistant';
   content: string;
@@ -40,7 +41,7 @@ export async function importLineOutbox(
     for (const row of page.rows) {
       if (!isLineOutboxCursor(row) || (last && compareLineOutboxCursor(row, last) <= 0)
         || ids.has(row.id) || (row.role !== 'user' && row.role !== 'assistant')
-        || typeof row.content !== 'string' || !row.content.length) {
+        || typeof row.content !== 'string' || (!row.content.length && row.decision !== 'excluded')) {
         throw new Error('LINE outbox 內容或排序無效，未確認此頁');
       }
       ids.add(row.id);

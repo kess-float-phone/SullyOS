@@ -4,6 +4,9 @@ import worker from '../worker/line/src/index';
 import { ensureSchema, insertOutbox, setBotConfigFields, type SqlExecutor } from '../worker/line/src/db';
 import type { ExecutionContext, LineEnv } from '../worker/line/src/types';
 import { DB } from './db';
+import * as inbox from './lineReceipts';
+import { currentScope } from '../worker/line/src/lineImportScope';
+import { getBotConfig } from '../worker/line/src/db';
 import { getLineImportCursor } from './lineOutboxImport';
 import { syncLineMessages } from './lineSnapshot';
 
@@ -32,9 +35,11 @@ async function fixture(characterId: string, count: number) {
     async exec(sql) { sqlite.exec(sql); },
   };
   const config = { workerUrl: 'https://line-fixture.invalid', token: 'fixture-token', characterId, enabled: true };
-  const env = { DB: db as unknown as LineEnv['DB'], LINE_WORKER_TOKEN: config.token } as LineEnv;
+  const env = { DB: db as unknown as LineEnv['DB'], LINE_WORKER_TOKEN: config.token, LINE_MEMORY_GENERATION: crypto.randomUUID() } as LineEnv;
   await ensureSchema(db);
-  await setBotConfigFields(db, { character_id: characterId }, now);
+  await setBotConfigFields(db, { character_id: characterId, owner_user_id:'fixture-owner' }, now);
+  localStorage.setItem('sully_line_channel_v1',JSON.stringify(config));
+  const scope = (await currentScope(env,await getBotConfig(db)))!;
   async function enqueue(n: number, createdAt = now) {
     await insertOutbox(db, {
       character_id: characterId, role: n % 2 === 0 ? 'assistant' : 'user',
@@ -45,9 +50,9 @@ async function fixture(characterId: string, count: number) {
   for (let n = 1; n <= count; n++) await enqueue(n);
   const fetchWorker = async (url: string, init?: RequestInit) => worker.fetch(new Request(url, init), env, context);
   const pending = () => sqlite.prepare('SELECT id FROM line_sync_outbox WHERE synced = 0 ORDER BY id').all().map(row => row.id);
-  const importCursor = () => getLineImportCursor(config.workerUrl, characterId);
+  const importCursor = () => getLineImportCursor(scope, characterId);
   const sync = () => syncLineMessages(config, characterId);
-  const messages = () => DB.getMessagesByCharId(characterId, true);
+  const messages = () => inbox.receipts(characterId);
   return { enqueue, fetchWorker, pending, importCursor, sync, messages, close: () => sqlite.close() };
 }
 
@@ -64,6 +69,7 @@ describe('LINE transport: Worker route + SQLite outbox + App IndexedDB transacti
       const trace: string[] = [];
       const fetchWire = vi.fn(async (url: string, init?: RequestInit) => {
         const parsed = new URL(url);
+        if (parsed.pathname.endsWith('/binding')) return f.fetchWorker(url,init);
         if (parsed.pathname.endsWith('/ack')) {
           const ids = (JSON.parse(String(init?.body)) as { ids: number[] }).ids;
           const inDb = await f.messages();
@@ -77,7 +83,7 @@ describe('LINE transport: Worker route + SQLite outbox + App IndexedDB transacti
         return f.fetchWorker(url, init);
       });
       vi.stubGlobal('fetch', fetchWire);
-      const save = vi.spyOn(DB, 'saveMessageOnceWithResult').mockRejectedValueOnce(new Error('fixture: first insert aborted'));
+      const save = vi.spyOn(inbox, 'receive').mockRejectedValueOnce(new Error('fixture: first insert aborted'));
       await expect(f.sync()).rejects.toThrow('first insert aborted');
       expect(await f.messages()).toHaveLength(0);
       expect(f.pending()).toHaveLength(105);
@@ -88,17 +94,18 @@ describe('LINE transport: Worker route + SQLite outbox + App IndexedDB transacti
       // The next GET must still return the first row, even if old since state
       // would have excluded every row with this timestamp.
       localStorage.setItem('sully_line_sync_watermark_v1', JSON.stringify({ 'e2e-outbox-105': now }));
-      expect(await f.sync()).toEqual({ pulled: 105, saved: 105 });
+      expect(await f.sync()).toEqual({ pulled: 105, excluded: 105, saved: 105 });
       expect(trace.slice(1)).toEqual(['GET head', 'ACK 100', `GET ${now}:100`, 'ACK 5']);
       expect(f.pending()).toEqual([]);
       expect(f.importCursor()).toEqual({ createdAt: now, id: 105 });
       const stored = await f.messages();
-      expect(new Set(stored.map(row => row.content))).toEqual(new Set(Array.from({ length: 105 }, (_, i) => `fixture ${i + 1}`)));
-      expect(stored.every(row => row.metadata?.source === 'line')).toBe(true);
+      expect(new Set(stored.map(row=>row.outboxId)).size).toBe(105);
+      expect(stored.every(row=>row.state==='excluded' && !row.text)).toBe(true);
+      expect(await DB.getMessagesByCharId('e2e-outbox-105',true)).toHaveLength(0);
 
       // A late, older timestamp is delivered on the next sweep; checkpoint stays monotone.
       await f.enqueue(106, now - 1);
-      expect(await f.sync()).toEqual({ pulled: 1, saved: 1 });
+      expect(await f.sync()).toEqual({ pulled: 1, excluded: 1, saved: 1 });
       expect(f.importCursor()).toEqual({ createdAt: now, id: 105 });
       expect(f.pending()).toEqual([]);
     } finally { f.close(); }
@@ -119,7 +126,7 @@ describe('LINE transport: Worker route + SQLite outbox + App IndexedDB transacti
       expect(await f.messages()).toHaveLength(1);
       expect(f.pending()).toEqual([1]);
       expect(f.importCursor()).toBeNull();
-      expect(await f.sync()).toEqual({ pulled: 1, saved: 0 });
+      expect(await f.sync()).toEqual({ pulled: 1, excluded: 1, saved: 0 });
       expect(await f.messages()).toHaveLength(1);
       expect(f.pending()).toEqual([]);
       expect(f.importCursor()).toEqual({ createdAt: now, id: 1 });
@@ -131,8 +138,8 @@ describe('LINE transport: Worker route + SQLite outbox + App IndexedDB transacti
     try {
       const wire = vi.fn(f.fetchWorker);
       vi.stubGlobal('fetch', wire);
-      expect(await f.sync()).toEqual({ pulled: 100, saved: 100 });
-      expect(wire.mock.calls.map(([url]) => new URL(url).searchParams.get('cursor'))).toEqual([null, null, `${now}:100`]);
+      expect(await f.sync()).toEqual({ pulled: 100, excluded: 100, saved: 100 });
+      expect(wire.mock.calls.map(([url]) => new URL(url).searchParams.get('cursor'))).toEqual([null, null, null, `${now}:100`]);
       expect(f.pending()).toEqual([]);
       expect(f.importCursor()).toEqual({ createdAt: now, id: 100 });
     } finally { f.close(); }

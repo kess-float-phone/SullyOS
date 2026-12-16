@@ -120,6 +120,9 @@ export interface LineSnapshot {
 }
 
 export interface LineOutboxRow {
+  memory_scope?: string | null;
+  memory_text?: string | null;
+  verified_kind?: string | null;
   id: number;
   character_id: string;
   role: 'user' | 'assistant';
@@ -177,6 +180,7 @@ export interface QueueProducer {
 }
 
 export interface LineEnv {
+  LINE_MEMORY_GENERATION?: string;
   DB: D1Database;
   LINE_CHANNEL_SECRET?: string;
   LINE_CHANNEL_ACCESS_TOKEN?: string;

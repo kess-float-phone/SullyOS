@@ -94,6 +94,7 @@ export async function deleteUserSpace(id: string, progress: (message: string) =>
         const tables = Object.fromEntries(Array.from(db.objectStoreNames).filter(name => id !== 'default' || name !== 'blob_assets').map(name => [name, [] as any[]]));
         if (id === 'default') tables.assets = [{ id: 'user_spaces_catalog_v1', data: JSON.stringify(remaining) }];
         await commitSpaceRows(db, tables, true);
+        await (await import('./lineReceipts')).clearLineReceipts(id);
         await clearEmojiOriginals(id);
         await deleteSpaceSafetySnapshots(id);
         clearUserSpaceLocal(id);

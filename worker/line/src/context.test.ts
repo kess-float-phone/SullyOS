@@ -5,7 +5,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import { ContextBuilder} from '../../../utils/context';
 import type { CharacterProfile, MountedWorldbook, UserProfile} from '../../../types';
-import { buildLineCharacterRequest, buildLineCharacterRequestBare, __lineContextInternals} from './context';
+import { buildLineCharacterRequest, buildLineCharacterRequestBare, TAIWAN_TRADITIONAL_CHINESE_OUTPUT, __lineContextInternals} from './context';
 import type { LineCharacter, LineSnapshot} from './types';
 
 const FIXED_NOW = new Date('2026-12-15T10:00:00+08:00').getTime();
@@ -106,19 +106,18 @@ const w = JSON.stringify(worker);
 expect(w === f, firstDiff(f, w)).toBe(true);
 });
 
-it('buildCharacterContext：情緒開啟＋innerState，兩邊逐字一致', async () => {
+it('buildCharacterRequest：情緒開啟＋innerState，兩邊逐字一致', async () => {
 const char = makeChar({ emotionConfig: { enabled: true}});
 const innerState = '（內心：今天想她了）';
-const frontend = await ContextBuilder.buildCharacterContext({
-scene: 'chat.private', char, user, history: [...history] as never,
+const frontend = await ContextBuilder.buildCharacterRequest({
+scene: 'chat.private', char, user, timeOptions,
 layout: { emotion: { surface: 'chat', innerState}},
-timeOptions,
-});
+}, [...history] as never);
 const worker = buildLineCharacterRequestBare(
 char as unknown as LineCharacter, user as unknown as { name: string; bio?: string},
 [...history], { timeOptions, snapshotText: { innerState}},
 );
-const f = JSON.stringify(frontend.messages);
+const f = JSON.stringify(frontend);
 const w = JSON.stringify(worker);
 expect(w === f, firstDiff(f, w)).toBe(true);
 });
@@ -147,9 +146,11 @@ const messages = buildLineCharacterRequest(snapshot, [
 { role: 'user', content: '在嗎'},
 ]);
 const system = String(messages[0].content);
-// 前端同款（utils/context.ts:889）：系統訊息 = coreContext + todayHint，
-// coreContext 以日程收尾，紀念日接在最後面。
-expect(system.endsWith('\n[今日紀念日] 今天是你們的「相識紀念日」。\n')).toBe(true);
+// 前端同款（utils/context.ts:935 buildCharacterRequest）：系統訊息 =
+// coreContext + todayHint + 輸出語言段；coreContext 以日程收尾，紀念日接在
+// 核心之後、輸出語言段之前。
+expect(system).toContain('\n[今日紀念日] 今天是你們的「相識紀念日」。\n');
+expect(system.endsWith('\n\n' + TAIWAN_TRADITIONAL_CHINESE_OUTPUT)).toBe(true);
 expect(system).toContain('現在在開會。\n');
 // 日程在紀念日之前。
 expect(system.indexOf('現在在開會。')).toBeLessThan(system.indexOf('[今日紀念日]'));

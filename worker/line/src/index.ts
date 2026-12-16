@@ -1,3 +1,4 @@
+import { currentScope, project, protocol, stamp } from './lineImportScope';
 // worker/line/src/index.ts
 // sullyos-line Worker 入口：LINE webhook 收件＋伺服器端生成。
 //
@@ -463,6 +464,11 @@ const writeOutboxBurst = async (
       source: 'line',
       line_event_id: rows[i].id,
       line_user_id: rows[i].user_id,
+      verified_kind: rows[i].verified_kind,
+      memory_scope: rows[i].memory_scope,
+      // Link previews belong to the conversation, never to the signed user quotation.
+      memory_text: rows[i].memory_scope && userContents?.[i] !== rows[i].message_text
+        ? rows[i].message_text : null,
       created_at: nowMs + i,
     });
   }
@@ -473,6 +479,7 @@ const writeOutboxBurst = async (
     source: 'line',
     line_event_id: rows[0].id,
     line_user_id: rows[0].user_id,
+    verified_kind: rows[0].verified_kind,
     created_at: nowMs + rows.length,
   });
 };
@@ -913,6 +920,8 @@ const handleWebhook = async (request: Request, env: LineEnv, ctx: ExecutionConte
     return json({ error: 'LINE_QUEUE 未設定' }, 503);
   }
   try {
+    const scope = config ? await currentScope(env, config).catch(() => null) : null;
+    for (const event of toQueue) stamp(event, scope, effectiveOwner);
     await env.LINE_QUEUE.sendBatch(toQueue.map(event => ({ body: event })));
   } catch (error) {
     console.error('[sullyos-line] webhook 入隊失敗:', error);
@@ -950,9 +959,10 @@ const handleWebhook = async (request: Request, env: LineEnv, ctx: ExecutionConte
   // 尚未鎖定擁有者（首則訊息）時也跳過，同樣靠備援。
   try {
     if (!config) config = await getBotConfig(env.DB);
+    const readConfig = config;
     const readEvents = toQueue.filter(
       (e): e is ParsedLineEvent & { markAsReadToken: string } =>
-        e.kind === 'message' && !!e.markAsReadToken && isKnownOwnerMessage(e.userId, config, env.LINE_OWNER_USER_ID),
+        e.kind === 'message' && !!e.markAsReadToken && isKnownOwnerMessage(e.userId, readConfig, env.LINE_OWNER_USER_ID),
     );
     if (readEvents.length > 0) {
       ctx.waitUntil((async () => {
@@ -1123,6 +1133,8 @@ const toInboxRow = (event: ParsedLineEvent, status: 'pending' | 'ignored', nowMs
     event_timestamp_ms: event.timestampMs,
     status,
     payload: JSON.stringify(event.raw),
+    verified_kind: event.verifiedKind ?? null,
+    memory_scope: status === 'pending' ? event.verifiedScope ?? null : null,
     reply_attempts: 0,
     result_note: status === 'ignored' ? '非白名單，不回覆' : null,
     mark_as_read_token: event.markAsReadToken ?? null,
@@ -1206,6 +1218,16 @@ const handleSync = async (request: Request, env: LineEnv): Promise<Response> => 
   const characterId = url.searchParams.get('characterId') || '';
   const since = Number(url.searchParams.get('since') || '0') || 0;
   if (!characterId) return json({ error: 'characterId required' }, 400);
+  const requested = url.searchParams.get('memory');
+  const bound = await getBotConfig(env.DB);
+  const scope = await currentScope(env, bound);
+  if (requested || env.LINE_MEMORY_GENERATION || url.pathname === '/line-sync/binding') {
+    if (requested !== protocol || !env.LINE_MEMORY_GENERATION) return json({ error: 'unsupported memory protocol' }, 409);
+    if (!scope || bound.character_id !== characterId) return json({ error: 'inactive binding' }, 403);
+  }
+  if (url.pathname === '/line-sync/binding') {
+    return json({ ok:true, protocol, scope, characterId });
+  }
   const cursor = url.searchParams.get('cursor');
   let after: OutboxCursor | undefined;
   if (cursor !== null) {
@@ -1226,7 +1248,8 @@ const handleSync = async (request: Request, env: LineEnv): Promise<Response> => 
   return json({
     ok: true,
     nextCursor: rows.length === 100 && last ? `${last.created_at}:${last.id}` : null,
-    messages: rows.map(r => ({
+    ...(scope ? { protocol, scope, characterId } : {}),
+    messages: scope ? rows.map(r => project(r, scope, activeOwner(env, bound))) : rows.map(r => ({
       outboxId: r.id,
       role: r.role,
       content: r.content,
@@ -1265,6 +1288,11 @@ const handleSyncAck = async (request: Request, env: LineEnv): Promise<Response> 
   }
   const config = await getBotConfig(env.DB);
   if (config.character_id !== characterId) return json({ error: 'character mismatch' }, 403);
+  const ack = body as { protocol?: string; scope?: string };
+  if (env.LINE_MEMORY_GENERATION || ack.protocol) {
+    const scope = await currentScope(env, config);
+    if (!scope || ack.protocol !== protocol || ack.scope !== scope) return json({ error: 'binding changed' }, 409);
+  }
   await markOutboxSynced(env.DB, characterId, [...new Set<number>(ids)]);
   return json({ ok: true });
 };
@@ -1410,7 +1438,7 @@ export default {
       if (url.pathname === '/line-provider' && request.method === 'POST') {
         return withCors(await handleProvider(request, env));
       }
-      if (url.pathname === '/line-sync' && request.method === 'GET') {
+      if ((url.pathname === '/line-sync' || url.pathname === '/line-sync/binding') && request.method === 'GET') {
         return withCors(await handleSync(request, env));
       }
       if (url.pathname === '/line-sync/ack' && request.method === 'POST') {

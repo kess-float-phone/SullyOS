@@ -151,6 +151,7 @@ export const ensureSchema = async (db: SqlExecutor): Promise<void> => {
     // 2026-12-15 群組支援：回覆目標＋傳訊者顯示名稱。
     ['target_id', 'TEXT'],
     ['sender_name', 'TEXT'],
+    ['verified_kind', 'TEXT'], ['memory_scope', 'TEXT'],
   ];
   for (const [name, def] of readColumns) {
     try {
@@ -175,10 +176,17 @@ export const ensureSchema = async (db: SqlExecutor): Promise<void> => {
     `INSERT OR IGNORE INTO line_bot_config (id, owner_user_id, whitelist, character_id, enabled, updated_at)
      VALUES ('default', NULL, '[]', NULL, 1, ?)`,
   ).bind(Date.now()).run();
+  for (const column of ['line_bot_config ADD COLUMN memory_epoch TEXT',
+    'line_sync_outbox ADD COLUMN memory_text TEXT', 'line_sync_outbox ADD COLUMN verified_kind TEXT', 'line_sync_outbox ADD COLUMN memory_scope TEXT']) {
+    try { await db.prepare('ALTER TABLE ' + column).bind().run(); }
+    catch (error) { if (!/duplicate column/i.test(String(error))) throw error; }
+  }
+  await db.prepare('UPDATE line_bot_config SET memory_epoch = lower(hex(randomblob(16))) WHERE memory_epoch IS NULL').bind().run();
   ensuredDbs.set(db as object, true);
 };
 
 export interface BotConfig {
+  memory_epoch?: string;
   owner_user_id: string | null;
   whitelist: string[];
   character_id: string | null;
@@ -187,8 +195,8 @@ export interface BotConfig {
 
 export const getBotConfig = async (db: SqlExecutor): Promise<BotConfig> => {
   const row = await db.prepare(
-    `SELECT owner_user_id, whitelist, character_id, enabled FROM line_bot_config WHERE id = 'default'`,
-  ).bind().first<{ owner_user_id: string | null; whitelist: string; character_id: string | null; enabled: number }>();
+    `SELECT * FROM line_bot_config WHERE id = 'default'`,
+  ).bind().first<{ memory_epoch?: string; owner_user_id: string | null; whitelist: string; character_id: string | null; enabled: number }>();
   if (!row) return { owner_user_id: null, whitelist: [], character_id: null, enabled: true };
   let whitelist: string[] = [];
   try {
@@ -196,6 +204,7 @@ export const getBotConfig = async (db: SqlExecutor): Promise<BotConfig> => {
     if (Array.isArray(parsed)) whitelist = parsed.filter((v): v is string => typeof v === 'string');
   } catch { whitelist = []; }
   return {
+    memory_epoch: row.memory_epoch,
     owner_user_id: row.owner_user_id ?? null,
     whitelist,
     character_id: row.character_id ?? null,
@@ -206,7 +215,7 @@ export const getBotConfig = async (db: SqlExecutor): Promise<BotConfig> => {
 /** 擁有者鎖定：條件寫入，先搶先贏。回傳是否由這次呼叫鎖定。 */
 export const tryLockOwner = async (db: SqlExecutor, userId: string, nowMs: number): Promise<boolean> => {
   const result = await db.prepare(
-    `UPDATE line_bot_config SET owner_user_id = ?, updated_at = ?
+    `UPDATE line_bot_config SET owner_user_id = ?, memory_epoch = lower(hex(randomblob(16))), updated_at = ?
      WHERE id = 'default' AND owner_user_id IS NULL`,
   ).bind(userId, nowMs).run();
   return (result.meta?.changes ?? 0) > 0;
@@ -219,6 +228,11 @@ export const setBotConfigFields = async (
 ): Promise<void> => {
   const sets: string[] = [];
   const params: unknown[] = [];
+  if ('owner_user_id' in patch) sets.push('memory_epoch = lower(hex(randomblob(16)))');
+  else if ('character_id' in patch) {
+    sets.push('memory_epoch = CASE WHEN character_id IS ? THEN memory_epoch ELSE lower(hex(randomblob(16))) END');
+    params.push(patch.character_id ?? null);
+  }
   if ('owner_user_id' in patch) { sets.push('owner_user_id = ?'); params.push(patch.owner_user_id ?? null); }
   if ('whitelist' in patch) { sets.push('whitelist = ?'); params.push(JSON.stringify(patch.whitelist ?? [])); }
   if ('character_id' in patch) { sets.push('character_id = ?'); params.push(patch.character_id ?? null); }
@@ -230,6 +244,8 @@ export const setBotConfigFields = async (
 };
 
 export interface InboxRow {
+  verified_kind?: string | null;
+  memory_scope?: string | null;
   id: string;
   user_id: string;
   reply_token: string | null;
@@ -281,16 +297,16 @@ export const insertInboxIgnore = async (db: SqlExecutor, row: InboxRow): Promise
       event_timestamp_ms, status, payload, reply_attempts, result_note,
       mark_as_read_token, read_at, read_attempts, read_error,
       claim_id, claim_expires_at, generated_reply, stage, push_retry_key, burst_id,
-      target_id, sender_name,
+      target_id, sender_name, verified_kind, memory_scope,
       created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   ).bind(
     row.id, row.user_id, row.reply_token, row.event_type, row.message_type, row.message_text,
     row.media_id, row.share_url, row.event_timestamp_ms, row.status, row.payload,
     row.reply_attempts, row.result_note, row.mark_as_read_token, row.read_at,
     row.read_attempts, row.read_error, row.claim_id ?? null, row.claim_expires_at ?? null,
     row.generated_reply ?? null, row.stage ?? 'pending', row.push_retry_key ?? null,
-    row.burst_id ?? null, row.target_id ?? row.user_id, row.sender_name ?? null,
+    row.burst_id ?? null, row.target_id ?? row.user_id, row.sender_name ?? null, row.verified_kind ?? null, row.memory_scope ?? null,
     row.created_at, row.updated_at,
   ).run();
   return (result.meta?.changes ?? 0) > 0;
@@ -622,9 +638,9 @@ export const insertOutbox = async (
   row: Omit<LineOutboxRow, 'id' | 'synced'>,
 ): Promise<void> => {
   await db.prepare(
-    `INSERT INTO line_sync_outbox (character_id, role, content, source, line_event_id, line_user_id, audience, created_at, synced)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0)`,
-  ).bind(row.character_id, row.role, row.content, row.source, row.line_event_id, row.line_user_id, row.audience ?? null, row.created_at).run();
+    `INSERT INTO line_sync_outbox (character_id, role, content, source, line_event_id, line_user_id, audience, verified_kind, memory_scope, memory_text, created_at, synced)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`,
+  ).bind(row.character_id, row.role, row.content, row.source, row.line_event_id, row.line_user_id, row.audience ?? null, row.verified_kind ?? null, row.memory_scope ?? null, row.memory_text ?? null, row.created_at).run();
 };
 
 /** outbox keyset 遊標：(created_at, id)。id 是 AUTOINCREMENT 單調序列，

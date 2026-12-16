@@ -1,5 +1,5 @@
 // utils/lineChannel.ts
-// LINE 接入的本机配置：只存 Worker 地址、LINE_WORKER_TOKEN、绑定的角色、总开关。
+// LINE 接入的本机配置：只存 Worker 地址、LINE_WORKER_TOKEN、绑定的角色、本機綁定版本、总开关。
 // LINE_CHANNEL_SECRET / LINE_CHANNEL_ACCESS_TOKEN 只放 Cloudflare Worker Secret。
 // 对话密钥沿用 App 现有 API 设置，独立同步到经过认证的 Worker 模型端点。
 // 本 key 已在 utils/backupSecrets.ts 登记为 'whole'：导出备份时整份去掉，恢复时保留本机的。
@@ -39,10 +39,19 @@ export const loadLineChannel = (): LineChannelConfig => {
   }
 };
 
+export function bindingVersion(): string {
+  return JSON.parse(localStorage.getItem(LINE_CHANNEL_STORAGE_KEY) || '{}').bindingVersion || 'initial';
+}
+
 export const saveLineChannel = (next: LineChannelConfig): void => {
   try {
+    const old = loadLineChannel();
+    const same = old.workerUrl === next.workerUrl.trim().replace(/\/+$/, '')
+      && old.token === next.token.trim() && old.characterId === next.characterId;
+    const revision = same ? bindingVersion() : crypto.randomUUID();
     localStorage.setItem(LINE_CHANNEL_STORAGE_KEY, JSON.stringify({
       ...next,
+      bindingVersion: revision,
       workerUrl: next.workerUrl.trim().replace(/\/+$/, ''),
       token: next.token.trim(),
     }));

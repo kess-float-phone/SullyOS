@@ -15,26 +15,16 @@ vi.mock('./chatContextRange', () => ({
 }));
 vi.mock('./emotionState', () => ({ getLastInnerState: vi.fn(() => '內在狀態') }));
 vi.mock('./userHolidays', () => ({ getCachedUserHolidayReminder: vi.fn(() => '') }));
-// 模擬 DB 同交易去重，重播回傳原 ID 和 inserted=false。
-const saveMessageOnceStore = vi.hoisted(() => new Map<string, number>());
-const saveMessageOnceMock = vi.hoisted(() => vi.fn(async (deliveryId: string, msg: any) => {
-  const key = `${msg.charId}:${deliveryId}`;
-  const existing = saveMessageOnceStore.get(key);
-  if (existing !== undefined) return { id: existing, inserted: false };
-  const id = saveMessageOnceStore.size + 1;
-  saveMessageOnceStore.set(key, id);
-  return { id, inserted: true };
+const receiptStore = vi.hoisted(() => new Map<string, number>());
+const receiveMock = vi.hoisted(() => vi.fn(async (row:any, scope:string, id:string) => {
+  const key = id+':'+scope+':'+(row.decision==='excluded'?row.id:row.eventId);
+  const existing = receiptStore.has(key);
+  receiptStore.set(key,row.id);
+  return {id:row.id, inserted:!existing};
 }));
-const getCharacterMock = vi.hoisted(() => vi.fn(async (_id: string) => undefined as any));
-const getUserProfileMock = vi.hoisted(() => vi.fn(async () => null as any));
-vi.mock('./db', () => ({ DB: { saveMessageOnceWithResult: saveMessageOnceMock, getCharacter: getCharacterMock, getUserProfile: getUserProfileMock } }));
-// 記憶橋的邊界一律 mock：不斷言管線內部，只斷言 syncLineMessages 有沒有呼叫它、
-// 用什麼參數呼叫（force=false、不逐則強制總結）。
-const processNewMessagesWithAutoArchiveMock = vi.hoisted(() => vi.fn(async () => null));
-vi.mock('./memoryPalace/autoArchive', () => ({ processNewMessagesWithAutoArchive: processNewMessagesWithAutoArchiveMock }));
-const resolveMemoryPalaceLlmMock = vi.hoisted(() => vi.fn((_lightLLM: any) => ({ baseUrl: 'https://llm.example/v1', apiKey: 'llm-key', model: 'light-model' })));
-const hasRunnableMemoryPalaceLlmMock = vi.hoisted(() => vi.fn(() => true));
-vi.mock('./memoryPalace/pipeline', () => ({ resolveMemoryPalaceLlm: resolveMemoryPalaceLlmMock, hasRunnableMemoryPalaceLlm: hasRunnableMemoryPalaceLlmMock }));
+vi.mock('./lineReceipts',()=>({ receive:receiveMock, expireReceipts:async()=>{} }));
+vi.mock('./lineMemoryBridge',()=>({runLineMemoryBridge:vi.fn()}));
+const scope='a'.repeat(64);
 
 const config = { workerUrl: 'https://sullyos-line.example.workers.dev', token: 'tok', characterId: 'char-1', enabled: true };
 const globalApi: any = { baseUrl: 'https://api.example/v1', model: 'model-x', temperature: 0.7, maxTokens: 1000 };
@@ -62,8 +52,9 @@ function makeUser(overrides: Record<string, unknown> = {}): any {
 beforeEach(() => {
   vi.resetModules();
   vi.clearAllMocks();
-  saveMessageOnceStore.clear();
+  receiptStore.clear();
   localStorage.clear();
+  localStorage.setItem('sully_line_channel_v1',JSON.stringify(config));
 });
 
 afterEach(() => {
@@ -82,7 +73,7 @@ describe('buildLineSnapshot：個人資料原樣帶過去，不發明、不改�
     expect(snapshot.user).toEqual({ name: 'Kess', bio: '測試自介' });
     expect(snapshot.char.userPersona).toEqual({ name: '葉安冉', appearance: '黑髮', supplement: '喜歡蘋果' });
     // 停用的世界書不進快照。
-    expect(snapshot.char.mountedWorldbooks.map(book => book.id)).toEqual(['wb-1']);
+    expect(snapshot.char.mountedWorldbooks!.map(book => book.id)).toEqual(['wb-1']);
     expect(snapshot.dialogueApi).toEqual({ baseUrl: 'https://api.example/v1', model: 'model-x', temperature: 0.7, maxTokens: 1000 });
   });
 
@@ -125,7 +116,7 @@ describe('buildLineSnapshot：個人資料原樣帶過去，不發明、不改�
     expect(JSON.stringify(snapshot)).not.toMatch(/FAKE_\w+_SECRET/);
     expect(snapshot.char.emotionConfig).toEqual({ enabled: true });
     expect(snapshot.char.home3D).toEqual({ petLife: { pets: [{ name: 'Test pet', assetId: 'pet_cat' }] } });
-    expect(snapshot.char.mountedWorldbooks.map(book => book.id)).toEqual(['wb-1']);
+    expect(snapshot.char.mountedWorldbooks!.map(book => book.id)).toEqual(['wb-1']);
   });
 
   it('修訂號：內容變了＋1，內容回到已同步過的就不再跳', async () => {
@@ -186,8 +177,9 @@ describe('uploadCurrentLineSnapshot：水位只在後端 ACK 後寫', () => {
 
 type FixtureMessage = { role: string; content: string; createdAt: number; lineEventId: string | null; outboxId?: number };
 const lineMessages = (items: FixtureMessage[], nextCursor: string | null = null) => Response.json({
-  ok: true, nextCursor,
-  messages: items.map((item, i) => ({ outboxId: i + 1, ...item, source: 'line', lineUserId: 'U123' })),
+  ok: true, nextCursor, scope, characterId:'char-1',protocol:'owner-text-v1',
+  messages: items.map((item, i) => ({ outboxId: i + 1, ...item, source:'line',lineUserId:null,
+    ...(item.role==='user' && item.lineEventId ? {decision:'owner-text',chatType:'user',scope} : {decision:'excluded',scope:null,content:''}) })),
 });
 const isAck = (url: string) => new URL(url).pathname.endsWith('/ack');
 const mockBatch = (items: FixtureMessage[]) => vi.fn(async (url: string) =>
@@ -204,24 +196,25 @@ describe('syncLineMessages：游標拉取＋落盤確認', () => {
     const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
       if (isAck(url)) {
         const { ids } = JSON.parse(String(init?.body));
-        expect(saveMessageOnceStore.size).toBe(ids[ids.length - 1]);
+        expect(receiptStore.size).toBe(ids[ids.length - 1]);
         return Response.json({ ok: true });
       }
+      if (new URL(url).pathname.endsWith('/binding')) return lineMessages([]);
       const params = new URL(url).searchParams;
       if (params.get('cursor') === '1000:100') {
         return lineMessages([{ role: 'assistant', content: 'LINE fixture', createdAt: 1000, lineEventId: 'e100', outboxId: 101 }]);
       }
       expect(params.get('since')).toBe('0');
       expect(params.has('cursor')).toBe(false);
-      return saveMessageOnceStore.size ? lineMessages([]) : lineMessages(firstPage, '1000:100');
+      return receiptStore.size ? lineMessages([]) : lineMessages(firstPage, '1000:100');
     });
     vi.stubGlobal('fetch', fetchMock);
-    expect(await syncLineMessages(config, 'char-1')).toEqual({ pulled: 101, saved: 101 });
-    expect(getLineImportCursor(config.workerUrl, 'char-1')).toEqual({ createdAt: 1000, id: 101 });
-    expect(await syncLineMessages(config, 'char-1')).toEqual({ pulled: 0, saved: 0 });
-    expect(getLineImportCursor(config.workerUrl, 'char-1')).toEqual({ createdAt: 1000, id: 101 });
+    expect(await syncLineMessages(config, 'char-1')).toEqual({ pulled: 101, excluded: 1, saved: 101 });
+    expect(getLineImportCursor(scope, 'char-1')).toEqual({ createdAt: 1000, id: 101 });
+    expect(await syncLineMessages(config, 'char-1')).toEqual({ pulled: 0, excluded: 0, saved: 0 });
+    expect(getLineImportCursor(scope, 'char-1')).toEqual({ createdAt: 1000, id: 101 });
     expect(localStorage.getItem('sully_line_sync_watermark_v1')).toBe('{"char-1":5000}');
-    expect(saveMessageOnceMock.mock.calls[0][1].metadata).toMatchObject({ source: 'line', lineEventId: 'e1' });
+    expect(receiveMock.mock.calls[0][0]).toMatchObject({ decision:'owner-text',eventId:'e1' });
   });
 
   it('GET 失敗或舊回應格式時不 ACK、不落盤、不寫入游標', async () => {
@@ -234,8 +227,8 @@ describe('syncLineMessages：游標拉取＋落盤確認', () => {
     await expect(syncLineMessages(config, 'char-1')).rejects.toThrow('502');
     await expect(syncLineMessages(config, 'char-1')).rejects.toThrow('版本相符');
     expect(fetchMock).toHaveBeenCalledTimes(2);
-    expect(getLineImportCursor(config.workerUrl, 'char-1')).toBeNull();
-    expect(saveMessageOnceMock).not.toHaveBeenCalled();
+    expect(getLineImportCursor(scope, 'char-1')).toBeNull();
+    expect(receiveMock).not.toHaveBeenCalled();
   });
 
   it('不把 ACK 2xx 的錯誤回應當成功；重播只算拉回、不算新增', async () => {
@@ -246,11 +239,11 @@ describe('syncLineMessages：游標拉取＋落盤確認', () => {
     vi.stubGlobal('fetch', vi.fn(async (url: string) =>
       isAck(url) ? Response.json({ ok: validAck }) : lineMessages(batch)));
     await expect(syncLineMessages(config, 'char-1')).rejects.toThrow('未確認');
-    expect(getLineImportCursor(config.workerUrl, 'char-1')).toBeNull();
+    expect(getLineImportCursor(scope, 'char-1')).toBeNull();
     validAck = true;
-    expect(await syncLineMessages(config, 'char-1')).toEqual({ pulled: 1, saved: 0 });
-    expect(getLineImportCursor(config.workerUrl, 'char-1')).toEqual({ createdAt: 5000, id: 1 });
-    expect([...saveMessageOnceStore.keys()]).toEqual(['char-1:line:e9:user']);
+    expect(await syncLineMessages(config, 'char-1')).toEqual({ pulled: 1, excluded: 0, saved: 0 });
+    expect(getLineImportCursor(scope, 'char-1')).toEqual({ createdAt: 5000, id: 1 });
+    expect([...receiptStore.keys()]).toEqual(['char-1:'+scope+':e9']);
   });
 
   it('事件 ID 缺失時不同 outbox ID 不會被合併，重拉仍可去重', async () => {
@@ -259,83 +252,21 @@ describe('syncLineMessages：游標拉取＋落盤確認', () => {
       { role: 'user', content: 'synthetic 1', createdAt: 5000, lineEventId: null },
       { role: 'user', content: 'synthetic 2', createdAt: 5000, lineEventId: null },
     ]));
-    expect(await syncLineMessages(config, 'char-1')).toEqual({ pulled: 2, saved: 2 });
-    expect(await syncLineMessages(config, 'char-1')).toEqual({ pulled: 2, saved: 0 });
+    expect(await syncLineMessages(config, 'char-1')).toEqual({ pulled: 2, excluded: 2, saved: 2 });
+    expect(await syncLineMessages(config, 'char-1')).toEqual({ pulled: 2, excluded: 2, saved: 0 });
   });
 });
 
-describe('syncLineMessages：記憶橋（LINE → 原生記憶管線）', () => {
-  /** 記憶橋跑起來的最低條件：角色開了記憶宮殿＋embedding／lightLLM 已配置。 */
-  function enableMemoryBridge() {
-    localStorage.setItem('os_memory_palace_config', JSON.stringify({
-      embedding: { baseUrl: 'https://emb.example/v1', apiKey: 'emb-key', model: 'emb-model', dimensions: 1024 },
-      lightLLM: { baseUrl: 'https://llm.example/v1', apiKey: 'llm-key', model: 'light-model' },
-    }));
-    getCharacterMock.mockResolvedValue({ id: 'char-1', name: '夏以晝', memoryPalaceEnabled: true } as any);
-    getUserProfileMock.mockResolvedValue({ name: 'Kess' } as any);
-  }
-
-  it('拉取成功後呼叫 processNewMessagesWithAutoArchive（force=false，不逐則強制總結）', async () => {
-    enableMemoryBridge();
-    const { syncLineMessages } = await import('./lineSnapshot');
-    vi.stubGlobal('fetch', mockBatch([
-      { role: 'user', content: 'LINE 第一句', createdAt: 1000, lineEventId: 'e1' },
-    ]));
-    const result = await syncLineMessages(config, 'char-1');
-    expect(result).toEqual({ pulled: 1, saved: 1 });
-    // 橋是 fire-and-forget：等它在背景跑完再斷言。
-    await vi.waitFor(() => expect(processNewMessagesWithAutoArchiveMock).toHaveBeenCalledTimes(1));
-    expect(processNewMessagesWithAutoArchiveMock).toHaveBeenCalledWith(
-      [],
-      'char-1',
-      '夏以晝',
-      { baseUrl: 'https://emb.example/v1', apiKey: 'emb-key', model: 'emb-model', dimensions: 1024 },
-      { baseUrl: 'https://llm.example/v1', apiKey: 'llm-key', model: 'light-model' },
-      'Kess',
-      false,
-    );
-  });
-
-  it('觸發條件是「拉取成功」，不是 saved 計數：同一批重拉（0 則新寫入）也會再檢查一次', async () => {
-    enableMemoryBridge();
-    const { syncLineMessages } = await import('./lineSnapshot');
-    vi.stubGlobal('fetch', mockBatch([
-      { role: 'user', content: '重複的一句', createdAt: 5000, lineEventId: 'e9' },
-    ]));
-    await syncLineMessages(config, 'char-1');
-    await syncLineMessages(config, 'char-1');
-    // 第二次重放沒有新寫入（store 仍只有一筆），但兩次拉取都成功，橋各跑一次。
-    expect(saveMessageOnceStore.size).toBe(1);
-    await vi.waitFor(() => expect(processNewMessagesWithAutoArchiveMock).toHaveBeenCalledTimes(2));
-  });
-
-  it('角色沒開記憶宮殿／沒配 embedding 時不呼叫（靜默跳過，不報錯）', async () => {
-    getCharacterMock.mockResolvedValue({ id: 'char-1', name: '夏以晝', memoryPalaceEnabled: false } as any);
-    const { syncLineMessages } = await import('./lineSnapshot');
-    vi.stubGlobal('fetch', mockBatch([
-      { role: 'user', content: 'LINE 第一句', createdAt: 1000, lineEventId: 'e1' },
-    ]));
-    expect(await syncLineMessages(config, 'char-1')).toEqual({ pulled: 1, saved: 1 });
-    await new Promise(resolve => setTimeout(resolve, 50));
-    expect(processNewMessagesWithAutoArchiveMock).not.toHaveBeenCalled();
-  });
-
-  it('記憶呼叫拋錯時同步照樣成功（失敗隔離：只記 log）', async () => {
-    enableMemoryBridge();
-    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    processNewMessagesWithAutoArchiveMock.mockRejectedValueOnce(new Error('LLM 掛了'));
-    const { syncLineMessages } = await import('./lineSnapshot');
-    vi.stubGlobal('fetch', mockBatch([
-      { role: 'user', content: 'LINE 第一句', createdAt: 1000, lineEventId: 'e1' },
-    ]));
-    const result = await syncLineMessages(config, 'char-1');
-    expect(result).toEqual({ pulled: 1, saved: 1 });
-    await vi.waitFor(() => expect(warnSpy).toHaveBeenCalledWith(
-      expect.stringContaining('[LineMemoryBridge]'),
-    ));
-  });
+it('rejects a contradictory group classification before receipt or ACK',async()=>{
+  const {syncLineMessages}=await import('./lineSnapshot');
+  const data=await lineMessages([{role:'user',content:'test',createdAt:1,lineEventId:'e'}]).json();
+  data.messages[0].chatType='group';
+  const transport=vi.fn(async(url:string)=>url.includes('/binding?')?lineMessages([]):Response.json(data));
+  vi.stubGlobal('fetch',transport);
+  await expect(syncLineMessages(config,'char-1')).rejects.toThrow('版本相符');
+  expect(transport).toHaveBeenCalledTimes(2);
+  expect(receiveMock).not.toHaveBeenCalled();
 });
-
 describe('buildLineSnapshot：快照白名單（私聊原文與定位預設不上雲）', () => {
   it('不讀取或回傳聊天原文與定位；世界書仍保留角色設定', async () => {
     const chatContextRange = await import('./chatContextRange');

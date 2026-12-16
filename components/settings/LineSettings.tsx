@@ -207,9 +207,8 @@ export function LineSettingsPages({ onClose, addToast, characters, userProfile, 
   const syncNow = () => run('同步', async () => {
     if (!config.characterId) throw new Error('請先選一個角色');
     const result = await syncLineMessages(config, config.characterId);
-    setSyncInfo(result.pulled ? `本次從 LINE 拉回 ${result.pulled} 則` : '沒有新訊息');
-    if (result.saved > 0) return `已從 LINE 拉回 ${result.pulled} 則`;
-    return result.pulled ? '已確認重播訊息，沒有重複寫入' : 'LINE 上沒有新訊息';
+    setSyncInfo(result.pulled ? `收到 ${result.pulled} 筆，排除 ${result.excluded} 筆，新增 ${result.saved} 筆收據` : '沒有新訊息');
+    return result.pulled ? '已確認收件，記憶整理依角色設定另行處理' : 'LINE 上沒有新訊息';
   });
 
   const toggleEnabled = async (next: boolean) => {
@@ -243,7 +242,7 @@ export function LineSettingsPages({ onClose, addToast, characters, userProfile, 
   return <SettingsDetailPage isOpen title="LINE 接入" onClose={onClose}>
     <div className="space-y-5 p-1 text-sm text-slate-600">
       <p className="text-xs leading-5 text-slate-500">
-        設定好後，在 LINE 加他為好友就能聊天。不用一直開著糯米。同步的 LINE 私訊可用於記憶，不會出現在糯米私聊。
+        設定好後，在 LINE 加他為好友就能聊天。不用一直開著糯米。只有已驗證的擁有者私訊文字會交給記憶宮殿整理，不會出現在 App 聊天紀錄。
         設定方法見 <span className="font-semibold">docs/line-bot-setup.md</span>。
       </p>
 

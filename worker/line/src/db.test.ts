@@ -120,7 +120,7 @@ describe('line db', () => {
 
   it('建表＋預設設定列', async () => {
     const config = await getBotConfig(adapter);
-    expect(config).toEqual({ owner_user_id: null, whitelist: [], character_id: null, enabled: true });
+    expect(config).toEqual({ memory_epoch:expect.stringMatching(/^[0-9a-f]{32}$/), owner_user_id: null, whitelist: [], character_id: null, enabled: true });
   });
 
   it('L6 去重：同一 webhookEventId 只寫一筆', async () => {
@@ -435,4 +435,28 @@ describe('line db', () => {
     await insertInboxIgnore(adapter, inboxRow('ev-g', NOW, 'U999', 'C999'));
     expect((await getInboxById(adapter, 'ev-g'))?.target_id).toBe('C999');
   });
+});
+
+it('upgrades legacy rows without inventing proof; identical snapshot preserves epoch, owner reset rotates',async()=>{
+  const {adapter,db}=makeDb();
+  await ensureSchema(adapter);
+  await insertInboxIgnore(adapter,inboxRow('legacy',NOW));
+  await insertOutbox(adapter,{character_id:'c',role:'user',content:'preserve',source:'line',
+    line_event_id:'legacy',line_user_id:'owner',created_at:NOW});
+  for(const table of ['line_inbox','line_sync_outbox']){
+    db.exec('ALTER TABLE '+table+' DROP COLUMN verified_kind');
+    db.exec('ALTER TABLE '+table+' DROP COLUMN memory_scope');
+  }
+  db.exec('ALTER TABLE line_sync_outbox DROP COLUMN memory_text');
+  db.exec('ALTER TABLE line_bot_config DROP COLUMN memory_epoch');
+  await ensureSchema({...adapter});
+  await ensureSchema({...adapter});
+  expect(await getInboxById(adapter,'legacy')).toMatchObject({verified_kind:null,memory_scope:null});
+  expect((await listUnsyncedOutbox(adapter,'c',0))[0]).toMatchObject({content:'preserve',verified_kind:null,memory_scope:null});
+  await setBotConfigFields(adapter,{character_id:'c'},NOW);
+  const first=(await getBotConfig(adapter)).memory_epoch;
+  await setBotConfigFields(adapter,{character_id:'c'},NOW);
+  expect((await getBotConfig(adapter)).memory_epoch).toBe(first);
+  await setBotConfigFields(adapter,{owner_user_id:null},NOW);
+  expect((await getBotConfig(adapter)).memory_epoch).not.toBe(first);
 });

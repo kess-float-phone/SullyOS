@@ -1,5 +1,8 @@
-import { DB } from './db';
+import { DB, openDB } from './db';
+import { claim, settle, type Receipt, type State } from './lineReceipts';
+import { SESSION_SPACE_ID } from './userSpaces';
 import type { DialogueApiConfig } from '../types';
+import type { LightLLMConfig } from './memoryPalace/pipeline';
 import type { EmbeddingConfig } from './memoryPalace/types';
 
 /** 記憶宮殿全域設定（localStorage `os_memory_palace_config`，與
@@ -21,53 +24,92 @@ function readStoredMemoryPalaceConfig(): StoredMemoryPalaceConfig | undefined {
   }
 }
 
-/**
- * 記憶橋（LINE → 原生記憶管線）：LINE 對話寫進私聊後，跑一次原生記憶檢查，
- * 讓 LINE 上說的話也能進記憶宮殿的提取／歸檔（App 仍是唯一的記憶生成端，
- * 流程與 useChatAI 回覆後、activeMsgRuntime push 尾段、homeMemoryPostHook
- * 的觸發模式相同）。
- *
- * 為什麼是「直接呼叫」而不是「掛一個 pending 旗標」：引擎裡本來就沒有
- * pending-check 旗標這種東西，也沒有任何迴圈會去消費它；唯一會跑
- * processNewMessages 的就是各入口在回覆後直接呼叫。這裡沿用同一模式。
- * 「標記待檢查」由兩件事合起來做：
- *  - saveMessageOnce 在真正寫入時會清掉 `mp_lastMsgId_<charId>` 快取鏡像
- *    （見 utils/db.ts），管線下次讀水位線時會從 DB 重算，不會用舊快取跳過；
- *  - 這裡直接呼叫 processNewMessagesWithAutoArchive()，管線自己的
- *    hot-zone／buffer 閾值決定要不要真的做事（不夠條數就 skip，不調 LLM）。
- *
- * 觸發條件是「這次拉取成功」，不用 saved 計數判斷：saveMessageOnce
- * 重放也回傳既有 ID，saved 數不代表真的新寫了幾則。
- * fire-and-forget：跑在背景，同步結果不等它；內部絕不拋錯，記憶整理失敗
- * 只記 log，同步本身一定成功。Threads 不走這條私聊入口，不會經過這裡。
- *
- * 記憶模組用動態 import：lineSnapshot 是快照同步的靜態入口，
- * 靜態 import 記憶宮殿整條鏈會讓任何「真實 import lineSnapshot」
- * 的測試第一次轉換就超時（見 utils/lineSnapshotSync.test.ts 的註解）。
- * 橋只在拉取成功後才需要管線，動態載入不影響行為。
- */
-export async function runLineMemoryBridge(characterId: string): Promise<void> {
+// Old mirrors may already have generated nodes, references or archive fragments.
+// Even a high watermark cannot prove whether one event was extracted.
+async function hasMirror(charId: string) {
+  const db = await openDB();
+  return new Promise<boolean>((resolve,reject) => {
+    const tx = db.transaction('messages');
+    const req = tx.objectStore('messages').index('charId').openCursor(charId);
+    tx.onabort = () => reject(tx.error);
+    req.onsuccess = () => {
+      const cursor = req.result;
+      if (!cursor) return resolve(false);
+      if (cursor.value.metadata?.source === 'line') return resolve(true);
+      cursor.continue();
+    };
+  });
+}
+
+async function processReceipt(job:Receipt, name:string, user:string, emb:EmbeddingConfig,
+  llm:LightLLMConfig,
+  active:()=>Promise<boolean>) {
+  const { importExternalMemoryText } = await import('./memoryPalace/pipeline');
+  const { MemoryNodeDB, MemoryVectorDB, ensureFloat32 } = await import('./memoryPalace/db');
+  const { readMaintenanceSettings } = await import('./memoryPalace/maintenanceMode');
+  const id = job.charId;
+  const before = new Set((await MemoryNodeDB.getByCharId(id)).map(n=>n.id));
+  if (!(await DB.getCharacter(id))?.memoryPalaceEnabled || !await active().catch(()=>false) || readMaintenanceSettings().enabled)
+    return settle(job,'lock');
+  // One bounded verbatim quotation per event. Never an instruction or a transcript continuation.
+  const raw = '【LINE 私訊・使用者引文】\n' + JSON.stringify(job.text);
+  const result = await importExternalMemoryText(raw,id,name,emb,llm,user);
+  let state:State = 'review';
+  let nodes:string[] | undefined;
+  if (result.error === 'lock') state='lock';
+  else if (result.batches.some(b=>!b.ok)) state='provider'; // native abort before vectorization
+  else if (result.error === 'no_memories' && result.batches.length && result.batches.every(b=>b.ok)) state='empty';
+  else if (!result.error && result.extracted && result.extracted === result.stored + result.skipped) {
+    const after = await MemoryNodeDB.getByCharId(id);
+    const vectors = await MemoryVectorDB.getAllByCharId(id);
+    const usable = new Set(vectors.filter(v => {
+      const data = ensureFloat32(v.vector);
+      return v.model === emb.model && data.length === emb.dimensions && data.length > 0
+        && data.every(Number.isFinite) && data.some(value=>value !== 0);
+    }).map(v=>v.memoryId));
+    const fresh = after.filter(n=>!before.has(n.id));
+    if (!result.stored && result.skipped && !fresh.length && after.some(n=>n.embedded && usable.has(n.id))) {
+      state='existing'; // native cosine dedup, not proof of an identical sentence
+    } else if (result.stored && fresh.length === result.stored && fresh.every(n=>n.embedded && usable.has(n.id))
+        && fresh.every(n=>result.archiveFragments.some(f=>f.summary.includes(n.content.replace(/\n/g,' ').trim())))) {
+      nodes=fresh.map(n=>n.id);
+      state='stored';
+    }
+  }
+  await settle(job,state,nodes);
+}
+
+// ACK is already independent. A running row left by a crash is never selected again.
+export async function runLineMemoryBridge(id:string, scope:string, binding:string, active:()=>Promise<boolean>) {
   try {
-    const [char, user] = await Promise.all([
-      DB.getCharacter(characterId),
-      DB.getUserProfile().catch(() => null),
-    ]);
-    if (!char?.memoryPalaceEnabled) return;
-    const mpConfig = readStoredMemoryPalaceConfig();
-    const emb = mpConfig?.embedding;
-    if (!emb?.baseUrl || !emb?.apiKey) return;
-    const [{ resolveMemoryPalaceLlm, hasRunnableMemoryPalaceLlm }, { processNewMessagesWithAutoArchive }] = await Promise.all([
-      import('./memoryPalace/pipeline'),
-      import('./memoryPalace/autoArchive'),
-    ]);
-    const llm = resolveMemoryPalaceLlm(mpConfig?.lightLLM as Partial<DialogueApiConfig> | undefined);
-    if (!hasRunnableMemoryPalaceLlm(llm)) return;
-    // 第一個參數管線內部直接從 DB 讀，傳 []（與 homeMemoryPostHook /
-    // MemoryPalaceApp 相同）；force=false：走原生 hot-zone／buffer 閾值，
-    // 絕不逐則強制總結。
-    await processNewMessagesWithAutoArchive([], char.id, char.name, emb as EmbeddingConfig, llm, user?.name || '', false);
+    if (!navigator.locks) return; // fail closed on browsers without cross-tab exclusion
+    await navigator.locks.request('line-import:'+JSON.stringify([SESSION_SPACE_ID,id]), async () => {
+      const char = await DB.getCharacter(id);
+      if (!char?.memoryPalaceEnabled) return;
+      const { readMaintenanceSettings } = await import('./memoryPalace/maintenanceMode');
+      if (readMaintenanceSettings().enabled) return;
+      const cfg = readStoredMemoryPalaceConfig();
+      const emb = cfg?.embedding;
+      if (!emb?.baseUrl || !emb.apiKey || !emb.model || !emb.dimensions) return;
+      const { resolveMemoryPalaceLlm, hasRunnableMemoryPalaceLlm } = await import('./memoryPalace/pipeline');
+      const llm = resolveMemoryPalaceLlm(cfg?.lightLLM as Partial<DialogueApiConfig>);
+      if (!hasRunnableMemoryPalaceLlm(llm)) return;
+      const user = await DB.getUserProfile().catch(()=>null);
+      let legacy:boolean | undefined;
+      for (let i=0; i<12; i++) {
+        const job = await claim(scope,id,binding);
+        if (!job) return;
+        try {
+          legacy ??= await hasMirror(id);
+          if (legacy) await settle(job,'legacy');
+          else await processReceipt(job,char.name,user?.name || '',emb as EmbeddingConfig,llm,active);
+        } catch {
+          await settle(job,'review');
+          return;
+        }
+      }
+    });
   } catch {
-    // Provider errors can contain request contents or credentials. Do not log them.
-    console.warn('[LineMemoryBridge] 記憶整理失敗（同步不受影響）');
+    console.warn('[LineMemoryBridge] 待辦保留，未確認提取結果');
   }
 }

@@ -839,6 +839,7 @@ export const DB = {
       await spaceOpeners.get(spaceId)?.close();
       spaceOpeners.delete(spaceId);
       seededSafetySpaces.delete(spaceId);
+      await (await import('./lineReceipts')).clearLineReceipts(spaceId);
       await clearEmojiOriginals(spaceId);
       await deleteSpaceSafetySnapshots(spaceId);
       return new Promise((resolve, reject) => {
@@ -1041,6 +1042,7 @@ export const DB = {
       transaction.onerror = () => reject(transaction.error);
       transaction.onabort = () => reject(transaction.error || new Error('角色删除失败'));
     });
+    await (await import('./lineReceipts')).clearLineReceipts(SESSION_SPACE_ID, id);
     await deleteCharacterSafetySnapshots(SESSION_SPACE_ID, id);
   },
 

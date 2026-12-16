@@ -1,21 +1,19 @@
 // utils/lineSnapshot.ts
 // LINE 快照：把 Worker 自己算不出来的东西在浏览器里算好，上传到 Worker 的 /line-snapshot，
-// 再从 /line-sync 把 LINE 上的对话拉回来，留在 App 原生消息表供记忆使用（source: 'line'）。
-// 上传失败只记日志、绝不阻塞 App 打开；同步用 DB.saveMessageOnce 去重。
+// /line-sync 使用獨立的私訊收件匣與投遞收據。
 //
 // 快照白名单（2026-12-16）：上云的只有 Worker 实际读的栏位——角色绑定、
 // 模型、已经公开给角色的召回／摘要材料、使用者自介。预设不含私聊原文与定位：
 // 不回传 App / LINE 原文：历史 LINE 镜像没有可信的群聊／私聊归属。
 // locationContext 根本不组。角色档也只投影白名单
 // （见 buildLineSnapshotChar），不再整包 spread。
-// 拉回来的 LINE 对话写进原生消息表后，顺手触发一次原生记忆检查（见 runLineMemoryBridge）。
 import { ContextBuilder } from './context';
 import { resolveDialogueApi } from './characterApi';
 import { getLastInnerState } from './emotionState';
 import { getCachedUserHolidayReminder } from './userHolidays';
-import { DB } from './db';
+import { receive, expireReceipts } from './lineReceipts';
 import type { APIConfig, ApiPreset, CharacterProfile, UserProfile } from '../types';
-import { lineAuthHeaders, loadLineChannel, type LineChannelConfig } from './lineChannel';
+import { bindingVersion, lineAuthHeaders, loadLineChannel, type LineChannelConfig } from './lineChannel';
 import { LineProviderSyncError, lineWorkerEndpoint, resolveLineProvider, safeLineHttpsUrl, syncLineProvider } from './lineProvider';
 import { buildLineSnapshotChar, type LineSnapshotCharacter } from './lineSnapshotProjection';
 import { runLineMemoryBridge } from './lineMemoryBridge';
@@ -175,7 +173,9 @@ export const buildLineSnapshot = async (
   const generatedAt = Date.now();
   const content = {
     characterId: char.id,
-    char: buildLineSnapshotChar(char),
+    // A cached recall may include private LINE imports. Never send it back to a shared prompt.
+    char: buildLineSnapshotChar({ ...char, roomPlatesInjection:'', memoryPalaceInjection: '', memories:
+      char.memories?.filter(m => m.mood !== 'palace') }),
     user: { name: user.name, bio: user.bio },
     recentMessages,
     dialogueApi,
@@ -186,7 +186,7 @@ export const buildLineSnapshot = async (
     holidayReminder,
     // locationContext：白名單——預設不帶定位，欄位直接不組（Worker 讀不到就跳過）。
     deviceTimeZone,
-    memoryPalaceInjection: char.memoryPalaceInjection || '',
+    memoryPalaceInjection: '',
     recallSummary: '',
     lastInteractionTs,
   };
@@ -218,6 +218,8 @@ export const uploadLineSnapshot = async (
 ): Promise<boolean> => {
   const headers = lineAuthHeaders(config);
   if (!config.workerUrl.trim() || !headers) throw new Error('请先填 Worker 地址和 LINE_WORKER_TOKEN');
+  if (config.characterId !== snapshot.characterId || snapshot.char.id !== snapshot.characterId)
+    throw new LineProviderSyncError('LINE 角色與快照不一致');
   const endpoint = lineWorkerEndpoint(config.workerUrl, 'line-snapshot');
   let res: Response;
   try {
@@ -263,7 +265,8 @@ export const uploadCurrentLineSnapshot = async (
   return ok;
 };
 
-function parseLineOutboxPage(value: unknown): LineOutboxPage {
+const protocol = 'owner-text-v1';
+function parseLineOutboxPage(value: unknown, scope: string): LineOutboxPage {
   const mismatch = () => new Error('LINE Worker 未回傳有效的游標和確認資料，請確認 App 與 Worker 版本相符');
   if (!value || typeof value !== 'object') throw mismatch();
   const { ok, messages, nextCursor } = value as Record<string, unknown>;
@@ -277,7 +280,12 @@ function parseLineOutboxPage(value: unknown): LineOutboxPage {
       || (role !== 'user' && role !== 'assistant') || typeof content !== 'string'
       || (lineEventId !== null && typeof lineEventId !== 'string')
       || (lineUserId !== null && typeof lineUserId !== 'string')) throw mismatch();
-    return { ...position, eventId: lineEventId, role, content, lineUserId };
+    const decision = row.decision;
+    if (decision === 'owner-text') {
+      if (role !== 'user' || row.chatType !== 'user' || row.scope !== scope
+          || !lineEventId?.trim() || !content.trim()) throw mismatch();
+    } else if (decision !== 'excluded' || content !== '' || row.scope !== null) throw mismatch();
+    return { ...position, decision, eventId: lineEventId, role, content, lineUserId };
   });
   if (nextCursor === null && rows.length < 100) return { rows, nextCursor };
   if (typeof nextCursor !== 'string' || !/^\d+:\d+$/.test(nextCursor) || rows.length !== 100) throw mismatch();
@@ -291,50 +299,69 @@ export const syncLineMessages = async (
   config: LineChannelConfig,
   characterId: string,
   since = 0,
-): Promise<{ pulled: number; saved: number }> => {
+): Promise<{ pulled: number; saved: number; excluded: number }> => {
   const headers = lineAuthHeaders(config);
   if (!config.workerUrl.trim() || !headers) throw new Error('请先填 Worker 地址和 LINE_WORKER_TOKEN');
   if (!characterId) throw new Error('请先绑定角色');
   const workerUrl = config.workerUrl.trim().replace(/\/+$/, '');
+  if (!safeLineHttpsUrl(workerUrl)) throw Error('需要 HTTPS Worker');
+  const version = bindingVersion();
+  const current = () => {
+    const live = loadLineChannel();
+    return config.enabled && config.characterId === characterId && live.enabled && live.characterId === characterId
+      && live.workerUrl === workerUrl && live.token === config.token.trim() && bindingVersion() === version;
+  };
+  if (!current()) throw Error('LINE 綁定已變更');
+  await expireReceipts();
+  let excluded = 0;
   const endpoint = `${workerUrl}/line-sync`;
+  // A legacy GET can have side effects. Probe a dedicated non-consuming route first.
+  const readScope = async ():Promise<string> => {
+    if (!current()) throw Error('LINE 綁定已變更');
+    const query = new URLSearchParams({characterId, memory:protocol});
+    const res = await fetch(`${endpoint}/binding?${query}`, {headers, cache:'no-store', redirect:'error'});
+    if (!res.ok) throw Error(`未確認 LINE 私訊協議或綁定（${res.status}），請確認版本相符`);
+    const body = await res.json();
+    if (body?.ok !== true || body.protocol !== protocol || body.characterId !== characterId
+        || typeof body.scope !== 'string' || !/^[a-f0-9]{64}$/.test(body.scope) || !current())
+      throw Error('LINE Worker 不支援可信私訊，請確認版本相符');
+    return body.scope;
+  };
+  const scope = await readScope();
   // 每輪先從未確認隊首拉，不拿上次游標過濾。這也補得到舊 since
   // 漏掉的同毫秒列，以及前一輪分頁期間新增、但時間較早的列。
   const result = await importLineOutbox(null, {
     async fetchPage(cursor: LineOutboxCursor | null) {
-      const params = new URLSearchParams({ characterId });
+      if (!current()) throw Error('LINE 綁定已變更');
+      const params = new URLSearchParams({ characterId, memory:protocol });
       if (cursor) params.set('cursor', `${cursor.createdAt}:${cursor.id}`);
       else params.set('since', String(since));
-      const res = await fetch(`${endpoint}?${params}`, { headers, cache: 'no-store' });
+      const res = await fetch(`${endpoint}?${params}`, { headers, cache: 'no-store', redirect:'error' });
+      if (res.status === 409) throw Error('LINE Worker 尚未啟用可信私訊協議（409）');
       if (!res.ok) throw new Error(`同步失败（${res.status}）`);
-      return parseLineOutboxPage(await res.json());
+      const data = await res.json();
+      if (data?.protocol !== protocol || data.characterId !== characterId || scope !== data.scope || !current())
+        throw Error('LINE Worker 不支援可信私訊或綁定已變更，請確認版本相符');
+      return parseLineOutboxPage(data, scope);
     },
     saveRow(row) {
-      // 保留已匯入訊息的去重鍵；沒事件 ID 才用該 Worker 的 outbox ID。
-      const deliveryId = row.eventId
-        ? `line:${row.eventId}:${row.role}`
-        : `line-outbox:${workerUrl}:${row.id}`;
-      return DB.saveMessageOnceWithResult(deliveryId, {
-        charId: characterId,
-        role: row.role,
-        type: 'text',
-        content: row.content,
-        timestamp: row.createdAt,
-        metadata: { source: 'line', lineUserId: row.lineUserId, lineEventId: row.eventId, deliveryId },
-      });
+      if (!current()) throw Error('LINE 綁定已變更');
+      if (row.decision === 'excluded') excluded++;
+      return receive(row, scope, characterId, version);
     },
     async acknowledge(ids) {
+      if (!current()) throw Error('LINE 綁定已變更');
       const res = await fetch(`${endpoint}/ack`, {
         method: 'POST',
         headers: { ...headers, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ characterId, ids }),
+        redirect:'error', body: JSON.stringify({ characterId, ids, protocol, scope }),
       });
       if (!res.ok) throw new Error(`確認 LINE 同步失敗（${res.status}）`);
       const body = await res.json() as { ok?: unknown } | null;
       if (body?.ok !== true) throw new Error('Worker 未確認 LINE 同步');
     },
-    recordImportCursor: cursor => recordLineImportCursor(workerUrl, characterId, cursor),
+    recordImportCursor: cursor => recordLineImportCursor(scope, characterId, cursor),
   });
-  // 仍用 B6 原生橋的觸發規則：完整同步成功後檢查一次，就算 saved=0。
-  void runLineMemoryBridge(characterId);
-  return result;
+  await runLineMemoryBridge(characterId, scope, version, async () => (await readScope()) === scope);
+  return { ...result, excluded };
 };

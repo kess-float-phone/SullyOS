@@ -1,117 +1,378 @@
+import { writeLineProvider } from '../worker/line/src/provider';
+import { createRequire } from 'node:module';
+import { createHmac } from 'node:crypto';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { CharacterProfile } from '../types';
+import worker, { processBurstRows } from '../worker/line/src/index';
+import { ensureSchema, claimInboxById, insertOutbox, putSnapshot, setBotConfigFields } from '../worker/line/src/db';
+import type { LineEnv, LineSnapshot } from '../worker/line/src/types';
 import { DB } from './db';
-import { isVisibleChatMessage } from './chatMessageVisibility';
 import { buildLineSnapshot, syncLineMessages } from './lineSnapshot';
+import { saveLineChannel, bindingVersion } from './lineChannel';
+import { receipts, claim, receive } from './lineReceipts';
 import { buildChatRequestPayload } from './chatRequestPayload';
 import { MemoryNodeDB, MemoryVectorDB } from './memoryPalace/db';
+import { processNewMessagesWithAutoArchive } from './memoryPalace/autoArchive';
+import { lockMemoryForTurnRevision } from './memoryPalace/pipeline';
 import { getReliableMemoryPalaceHighWaterMark } from './memoryPalace/highWaterMark';
 
-const marker = 'CANARY-AUDIT-73：樣本鑰匙的測試收納處是紫色鐵盒。';
-const charId = 'audit-synthetic-line-recipient';
-const storeConfig = { workerUrl: 'https://line-fixture.invalid', token: 'synthetic-fixture', characterId: charId, enabled: true };
-const emb = { baseUrl:'https://embedding-fixture.invalid/v1', model:'fixture-vector', apiKey:'synthetic-fixture', dimensions: 3 };
-const llm = { baseUrl:'https://model-fixture.invalid/v1', model:'fixture-model', apiKey:'synthetic-fixture' };
-afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); localStorage.clear(); });
+const { DatabaseSync } = createRequire(import.meta.url)('node:sqlite');
+const emb = { baseUrl:'https://embedding.invalid/v1', model:'fixture-vector', apiKey:'synthetic', dimensions:3 };
+const llm = { baseUrl:'https://model.invalid/v1', model:'fixture-model', apiKey:'synthetic' };
+const waterline = {preset:'custom',hotZoneSize:20,bufferThreshold:10} as const;
+afterEach(()=>{ vi.restoreAllMocks(); vi.unstubAllGlobals(); localStorage.clear(); });
 
-it('only the real LINE sync triggers native archiving and recall while App UI and snapshot omit raw imported text', async () => {
-    const char = {id: charId, name: '測試角色', avatar: '', description: '', systemPrompt: '', memories: [],
-        memoryPalaceEnabled: true, autoArchiveEnabled: true, contextRangeMode: 'adaptive',
-        memoryPalaceWaterline: {preset:'custom', hotZoneSize:20, bufferThreshold:10},
-    } as CharacterProfile;
-    await DB.saveCharacter(char);
-    let extractionCalls = 0, embeddingCalls = 0;
-    const inputHasMarker: boolean[] = [];
-    // 模擬 Worker 的 ACK 語意：ACK 過的 outbox 列不再回傳（合併後的
-    // syncLineMessages 用游標＋ACK 迴圈，不再用 since 水位去重）。
-    const acked = new Set<number>();
-    const outbox = [
-        { role:'user', content: marker, source:'line', lineEventId:'fixture-turn-1', lineUserId:'fixture-sender', createdAt:Date.now() - 60_000, outboxId: 1 },
-        { role:'assistant', content:'我收到你的測試訊息。', source:'line', lineEventId:'fixture-turn-1', lineUserId:'fixture-sender', createdAt:Date.now() - 59_999, outboxId: 2 },
-    ];
-    const mockFetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-        const url = new URL(input instanceof Request ? input.url : String(input));
-        if (url.hostname === 'line-fixture.invalid' && url.pathname === '/line-sync/ack') {
-            const { ids } = JSON.parse(String(init?.body)) as { ids: number[] };
-            for (const id of ids) acked.add(id);
-            return Response.json({ ok: true });
-        }
-        if (url.hostname === 'line-fixture.invalid' && url.pathname === '/line-sync') {
-            const since = Number(url.searchParams.get('since') || 0);
-            const rows = outbox.filter(row => !acked.has(row.outboxId) && row.createdAt > since);
-            return Response.json({ ok: true, messages: rows, nextCursor: null });
-        }
-        if (url.hostname === 'model-fixture.invalid' && url.pathname.endsWith('/chat/completions')) {
-            const payload = JSON.parse(String(init?.body));
-            const containsMarker = JSON.stringify(payload.messages).includes(marker);
-            inputHasMarker.push(containsMarker);
-            extractionCalls++;
-            const items = containsMarker ? [{content:marker, room:'living_room', importance:9, mood:'neutral', valence:0, arousal:0,
-                tags:['樣本鑰匙','測試收納'], date:new Date().toISOString().slice(0,10)}] : [];
-            return Response.json({ choices:[{ finish_reason:'stop', message:{ content: JSON.stringify(items) } }] });
-        }
-        if (url.hostname === 'embedding-fixture.invalid' && url.pathname.endsWith('/embeddings')) {
-            embeddingCalls++;
-            const payload = JSON.parse(String(init?.body));
-            return Response.json({data:payload.input.map((_: unknown,index: number) => ({index,embedding:[1,0,0]}))});
-        }
-        throw new Error('unexpected endpoint in isolated fixture');
-    });
-    vi.stubGlobal('fetch', mockFetch);
-    await syncLineMessages(storeConfig, charId);
-    await syncLineMessages(storeConfig, charId, 0);
-    const raw = await DB.getMessagesByCharId(charId, true);
-    expect(raw).toHaveLength(2);
-    const originalId = raw.find(m=>m.role==='user')!.id;
-    expect(raw.find(m=>m.id===originalId)?.metadata?.source).toBe('line');
-    expect(await MemoryNodeDB.getByCharId(charId)).toHaveLength(0);
-    expect(await getReliableMemoryPalaceHighWaterMark(charId)).toBe(0);
-    expect(extractionCalls).toBe(0);
-    expect(embeddingCalls).toBe(0);
-    const snapshot = await buildLineSnapshot(char, { name: '測試使用者' } as never, llm as never);
-    expect(snapshot.recentMessages).toEqual([]);
-    expect(JSON.stringify(snapshot)).not.toContain(marker);
-    expect((await DB.getRecentMessagesWithCount(charId, 30, isVisibleChatMessage)).messages).toEqual([]);
-    for (let i = 0; i < 28; i++) {
-        await DB.saveMessage({charId, role:'user', type:'text', content:'純測試熱區填充 '+i, timestamp:Date.now()+i});
+async function setup(id:string) {
+  const sqlite = new DatabaseSync(':memory:');
+  const db = {
+    prepare(sql:string) {
+      const stmt = sqlite.prepare(sql);
+      return {bind(...args:never[]) {return {
+        run:async()=>({success:true,meta:{changes:stmt.run(...args).changes}}),
+        all:async()=>({results:stmt.all(...args)}),
+        first:async()=>stmt.get(...args) ?? null,
+      };}};
+    },
+    exec:async(sql:string)=>sqlite.exec(sql),
+  } as unknown as LineEnv['DB'];
+  const owner='fixture-owner';
+  const config={workerUrl:'https://worker.invalid',token:'synthetic',characterId:id,enabled:true};
+  const env={DB:db,LINE_WORKER_TOKEN:config.token,LINE_CHANNEL_SECRET:'fixture',
+    LINE_CHANNEL_ACCESS_TOKEN:'fixture',LINE_MEMORY_GENERATION:crypto.randomUUID(),
+    LINE_PROVIDER_ALLOWED_ORIGINS:'https://fixture.example.org',
+    LINE_PROVIDER_ENCRYPTION_KEY:btoa('1'.repeat(32)),
+    LINE_QUEUE:{sendBatch:async()=>{}}} as unknown as LineEnv;
+  const ctx={waitUntil(){},passThroughOnException(){}};
+  await ensureSchema(db);
+  await setBotConfigFields(db,{character_id:id,owner_user_id:owner,whitelist:['other']},Date.now());
+  await writeLineProvider(env,id,{baseUrl:'https://fixture.example.org/v1',apiKey:'synthetic',model:'fixture'});
+  await putSnapshot(db,{snapshotVersion:1,characterId:id,char:{id,name:'測試',systemPrompt:'測試',mountedWorldbooks:[]},dialogueApi:{model:'fixture'},user:{name:'測試者'},recentMessages:[]} as unknown as LineSnapshot,Date.now());
+  const char={id,name:'測試',avatar:'',description:'',systemPrompt:'',memories:[],memoryPalaceEnabled:true,
+    autoArchiveEnabled:true,contextRangeMode:'adaptive',memoryPalaceWaterline:waterline} as CharacterProfile;
+  await DB.saveCharacter(char);
+  saveLineChannel(config);
+  const settings=(manualMaintenance=false)=>localStorage.setItem('os_memory_palace_config',JSON.stringify({embedding:emb,lightLLM:llm,manualMaintenance}));
+  settings();
+  const marker='合成事實 '+crypto.randomUUID()+'，我的備用雨傘收藏在玄關的金色陶罐裡。';
+  const modelInputs:string[]=[];
+  const mode={provider:false,vector:false,loseAck:false,lostResponse:false};
+  const deliveries:string[]=[];
+  const signed=async (eventId:string, source:Record<string,string>={type:'user',userId:owner}, text=marker)=>{
+    const body=JSON.stringify({events:[{webhookEventId:eventId,type:'message',source,timestamp:Date.now(),
+      replyToken:source.type==='group'||source.type==='room'?undefined:'fixture-reply',message:{type:'text',text,id:eventId}}]});
+    const res=await worker.fetch(new Request(config.workerUrl+'/line-webhook',{method:'POST',body,
+      headers:{'x-line-signature':createHmac('sha256','fixture').update(body).digest('base64')}}),env,ctx);
+    expect(res.ok).toBe(true);
+    const row=await claimInboxById(db,eventId,Date.now());
+    expect(row).toBeTruthy();
+    const result=await processBurstRows(env,[row!],{fetchFn:async(url,init)=>{
+      if(String(url).includes('fixture.example.org'))return Response.json({choices:[{message:{content:'合成回覆'}}]});
+      deliveries.push(String(init?.body));
+      return Response.json({});
+    }});
+    expect(result.ok,result.note).toBe(true);
+  };
+  const wire=async (url:string,init?:RequestInit)=>{
+    const u=new URL(url);
+    if(u.hostname==='worker.invalid'){
+      if(u.pathname.endsWith('/ack') && mode.loseAck)throw Error('ACK lost');
+      const res=await worker.fetch(new Request(url,init),env,ctx);
+      if(u.pathname.endsWith('/ack') && mode.lostResponse)throw Error('ACK response lost');
+      return res;
     }
-    localStorage.setItem('os_memory_palace_config', JSON.stringify({embedding: emb, lightLLM: llm}));
-    // No explicit memory wrapper call: successful delta (even empty) checks previously
-    // imported native records under normal hot-zone/buffer rules.
-    expect(await syncLineMessages(storeConfig, charId)).toEqual({ pulled: 0, saved: 0 });
-    await vi.waitFor(async () => {
-        const live = await DB.getCharacter(charId);
-        expect(live?.memories.some(fragment => fragment.palaceMemoryId)).toBe(true);
-    });
-    expect(inputHasMarker[0]).toBe(true);
-    expect(extractionCalls).toBeGreaterThanOrEqual(1);
-    const nodes = await MemoryNodeDB.getByCharId(charId);
-    const found = nodes.find(node=>node.content.includes(marker))!;
-    expect(found.embedded).toBe(true);
-    expect((await MemoryVectorDB.getAllByCharId(charId)).some(v=>v.memoryId===found.id)).toBe(true);
-    expect(embeddingCalls).toBeGreaterThan(0);
-    const live = (await DB.getAllCharacters()).find(c=>c.id===charId)!;
-    expect(live.memories.some(fragment=>fragment.palaceMemoryId===found.id)).toBe(true);
-    const watermark = await getReliableMemoryPalaceHighWaterMark(charId);
-    expect(watermark).toBeGreaterThanOrEqual(originalId);
-    const question = {charId, role:'user', type:'text', content:'樣本鑰匙的測試收納處是哪裡？', timestamp:Date.now()+100} as const;
-    const questionId = await DB.saveMessage(question);
-    const receipt = vi.fn();
-    // The only history input is a fresh question. No old transcript, summary fallback, pinned
-    // entries, mounted worldbooks, remote store or already-computed injection is provided.
-    const input = {
-        char: {...live, memories: [], refinedMemories: [], activeMemoryMonths: [], mountedWorldbooks: [], memoryPalaceInjection:''},
-        scene: 'chat.private' as const, recallEntryPoint:'chat_app' as const,
-        userProfile:{name:'測試使用者'} as never, groups:[], emojis:[], categories:[],
-        contextLimit:20, historyMsgs:[{...question, id:questionId}],
-        realtimeConfig:{weatherEnabled:false, newsEnabled:false} as never,
-        contextHighWaterMark:watermark, onRecallReceipt:receipt,
-    };
-    const payload = await buildChatRequestPayload(input);
-    expect(JSON.stringify(payload.cleanedApiMessages)).not.toContain(marker);
-    expect(receipt.mock.calls.flatMap(([ids])=>ids)).toContain(found.id);
-    expect(payload.palaceRecall?.memoryPalaceInjection).toContain(marker);
-    expect(JSON.stringify(payload.fullMessages)).toContain(marker);
-    const disabled = await buildChatRequestPayload({...input, char:{...input.char, memoryPalaceEnabled:false}});
-    expect(JSON.stringify(disabled.fullMessages)).not.toContain(marker);
+    if(u.hostname==='model.invalid'){
+      const input=JSON.parse(String(init?.body)).messages.at(-1).content;
+      modelInputs.push(JSON.stringify(input));
+      if(mode.provider)return Response.json({error:{message:'fixture failure'}},{status:401});
+      const content=JSON.stringify(input).includes(marker)?marker:'普通對話的合成記憶';
+      const items=[{content,room:'living_room',importance:9,mood:'neutral',valence:0,arousal:0,tags:['雨傘'],date:null}];
+      return Response.json({choices:[{finish_reason:'stop',message:{content:JSON.stringify(items)}}]});
+    }
+    if(u.hostname==='embedding.invalid'){
+      if(mode.vector)throw Error('synthetic vector failure');
+      return Response.json({data:JSON.parse(String(init?.body)).input.map((_:unknown,index:number)=>({index,embedding:[1,0,0]}))});
+    }
+    throw Error('unexpected origin');
+  };
+  vi.stubGlobal('fetch',wire);
+  return {id,sqlite,db,char,config,env,marker,modelInputs,signed,mode,settings,wire,deliveries,
+    jobs:()=>receipts(id),sync:()=>syncLineMessages(config,id)};
+}
+
+it('signed owner DM -> committed receipt -> native external import -> private request -> ordinary archive',async()=>{
+  const f=await setup('signed');
+  const {id,marker,char}=f;
+  await f.signed('evt');
+  const row=f.sqlite.prepare("SELECT * FROM line_sync_outbox WHERE role='user'").get();
+  expect(row.verified_kind).toBe('user');
+  expect(row.memory_scope).toMatch(/^[0-9a-f]{64}$/);
+  f.mode.loseAck=true;
+  await expect(f.sync()).rejects.toThrow('ACK lost');
+  expect((await f.jobs()).find(j=>j.state==='pending')).toMatchObject({eventId:'evt',outboxId:row.id,scope:row.memory_scope,text:marker});
+  expect(f.modelInputs).toHaveLength(0);
+  f.mode.loseAck=false;
+  f.mode.lostResponse=true;
+  await expect(f.sync()).rejects.toThrow('ACK response lost');
+  expect(f.sqlite.prepare('SELECT count(*) n FROM line_sync_outbox WHERE synced=0').get().n).toBe(0);
+  f.mode.lostResponse=false;
+  await Promise.all([f.sync(),f.sync()]);
+  expect(f.modelInputs).toHaveLength(1);
+  expect(f.modelInputs[0]).toContain(marker);
+  expect(f.modelInputs[0]).toContain('LINE 私訊');
+  expect(f.modelInputs[0]).not.toContain('合成回覆');
+  expect(await DB.getMessagesByCharId(id,true)).toEqual([]);
+  expect(await getReliableMemoryPalaceHighWaterMark(id)).toBe(0);
+  const nodes=await MemoryNodeDB.getByCharId(id);
+  expect(nodes).toHaveLength(1);
+  const node=nodes[0];
+  expect(node.content).toBe(marker);
+  expect(node.embedded).toBe(true);
+  const vector=(await MemoryVectorDB.getAllByCharId(id)).find(v=>v.memoryId===node.id)!;
+  expect(Array.from(vector.vector)).toEqual([1,0,0]);
+  const receipt=(await f.jobs()).find(j=>j.state==='stored');
+  expect(receipt?.nodes).toEqual([node.id]);
+  expect(receipt?.text).toBeUndefined();
+  console.log('verified event, local receipt, native node',receipt?.eventId,receipt?.outboxId,node.id);
+  expect(JSON.stringify(await buildLineSnapshot({...char,memoryPalaceInjection:marker},
+    {name:'測試者'} as never,llm as never))).not.toContain(marker);
+  const question={charId:id,role:'user',type:'text',content:'下雨時該去哪裡找第二把傘？',timestamp:Date.now(),id:1} as const;
+  const onRecallReceipt=vi.fn();
+  const input={char:{...char,memories:[],refinedMemories:{},activeMemoryMonths:[],mountedWorldbooks:[
+      {id:'sensitive',title:'sensitive',constant:false,key:['金色陶罐'],position:4 as const,content:'PRIVATE_TRIGGER'},
+      {id:'normal',title:'normal',constant:false,key:['下雨'],position:4 as const,content:'ORDINARY_TRIGGER'}],memoryPalaceInjection:''},
+    scene:'chat.private' as const,recallEntryPoint:'chat_app' as const,userProfile:{name:'測試者'} as never,
+    groups:[],emojis:[],categories:[],contextLimit:20,historyMsgs:[question],
+    realtimeConfig:{weatherEnabled:false,newsEnabled:false} as never,contextHighWaterMark:0,onRecallReceipt};
+  const payload=await buildChatRequestPayload(input);
+  expect(onRecallReceipt.mock.calls.flatMap(([ids])=>ids)).toContain(node.id);
+  expect(payload.palaceRecall?.memoryPalaceInjection).toContain(marker);
+  expect(JSON.stringify(payload.cleanedApiMessages)).not.toContain(marker);
+  expect(JSON.stringify(payload.fullMessages)).toContain(marker);
+  expect(JSON.stringify(payload.fullMessages)).not.toContain('PRIVATE_TRIGGER');
+  expect(JSON.stringify(payload.fullMessages)).toContain('ORDINARY_TRIGGER');
+  const other=await buildChatRequestPayload({...input,char:{...input.char,id:'other'},historyMsgs:[{...question,charId:'other'}]});
+  expect(JSON.stringify(other.fullMessages)).not.toContain(marker);
+  for(let i=0;i<31;i++)await DB.saveMessage({charId:id,role:'user',type:'text',content:'普通對話 '+i});
+  const archived=await processNewMessagesWithAutoArchive([],id,char.name,emb,llm,'測試者',false,undefined,{waterline});
+  expect(archived?.stored).toBe(1);
+  expect(await getReliableMemoryPalaceHighWaterMark(id)).toBeGreaterThan(0);
+  const after=await MemoryNodeDB.getByCharId(id);
+  expect(after.filter(n=>n.content===marker).map(n=>n.id)).toEqual([node.id]);
+  expect(after.some(n=>n.content==='普通對話的合成記憶')).toBe(true);
+  expect(f.modelInputs.filter(s=>s.includes('LINE 私訊'))).toHaveLength(1);
+  expect((await DB.getCharacter(id))?.memories.some(m=>m.summary.includes(marker))).toBe(false);
+  await MemoryNodeDB.delete(node.id);
+  await MemoryVectorDB.delete(node.id);
+  expect(JSON.stringify((await buildChatRequestPayload(input)).fullMessages)).not.toContain(marker);
+},30000);
+
+it('only signed explicit owner text qualifies; group and room retain their own push targets',async()=>{
+  const f=await setup('classification');
+  const owner='fixture-owner';
+  await f.signed('group',{type:'group',groupId:'G',userId:owner},'哥哥 群組訊息');
+  await f.signed('room',{type:'room',roomId:'R',userId:owner},'哥哥 多人訊息');
+  await f.signed('other',{type:'user',userId:'other'});
+  await f.signed('unknown',{userId:owner});
+  await f.signed('bad',{type:'unexpected',userId:owner});
+  await insertOutbox(f.db,{character_id:f.id,role:'user',content:f.marker,source:'line',line_event_id:'old',
+    line_user_id:owner,created_at:Date.now()});
+  expect(f.deliveries.slice(0,2).map(s=>JSON.parse(s).to)).toEqual(['G','R']);
+  await f.sync();
+  const jobs=await f.jobs();
+  expect(jobs).toHaveLength(11);
+  expect(jobs.every(j=>j.state==='excluded' && !j.text)).toBe(true);
+  expect(f.modelInputs).toEqual([]);
+  expect(await DB.getMessagesByCharId(f.id,true)).toEqual([]);
+  expect(await MemoryNodeDB.getByCharId(f.id)).toEqual([]);
+  f.env.LINE_MEMORY_GENERATION=undefined;
+  await expect(f.sync()).rejects.toThrow('409');
+});
+
+it('manual and disabled stay pending; old mirrors above or below the archive boundary stay intact',async()=>{
+  const f=await setup('legacy');
+  await f.signed('old-event');
+  f.settings(true);
+  await f.sync();
+  expect((await f.jobs()).some(j=>j.state==='pending')).toBe(true);
+  f.settings();
+  await DB.saveCharacter({...f.char,memoryPalaceEnabled:false});
+  await f.sync();
+  expect((await f.jobs()).some(j=>j.state==='pending')).toBe(true);
+  const mid=await DB.saveMessageOnce('line:old-event:user',{charId:f.id,role:'user',type:'text',content:f.marker,
+    metadata:{source:'line',lineEventId:'old-event'}});
+  // Reproduce a pre-upgrade archive, with the same event already in the old chat table.
+  for(let i=0;i<29;i++)await DB.saveMessage({charId:f.id,role:'user',type:'text',content:'舊對話 '+i});
+  const run=await processNewMessagesWithAutoArchive([],f.id,f.char.name,emb,llm,'測試者',false,undefined,{waterline});
+  expect(run?.stored).toBe(1);
+  const original=await MemoryNodeDB.getByCharId(f.id);
+  expect(original[0].content).toBe(f.marker);
+  const mark=await getReliableMemoryPalaceHighWaterMark(f.id);
+  expect(mark).toBeGreaterThanOrEqual(mid);
+  f.modelInputs.length=0;
+  await DB.saveMessageOnce('line:unprocessed:user',{charId:f.id,role:'user',type:'text',content:'unknown',metadata:{source:'line'}});
+  await DB.saveCharacter({...await DB.getCharacter(f.id) as CharacterProfile,memoryPalaceEnabled:true});
+  await f.sync();
+  expect((await f.jobs()).some(j=>j.state==='legacy')).toBe(true);
+  expect(await DB.getMessagesByCharId(f.id,true)).toHaveLength(31);
+  expect(await getReliableMemoryPalaceHighWaterMark(f.id)).toBe(mark);
+  expect(await MemoryNodeDB.getByCharId(f.id)).toEqual(original);
+  expect(f.modelInputs).toEqual([]);
+});
+
+it('revalidates remote and local epochs; identical delivery IDs in another deployment remain independent',async()=>{
+  const f=await setup('epochs');
+  await f.signed('event');
+  f.settings(true);
+  await f.sync();
+  const first=(await f.jobs()).find(j=>j.state==='pending')!;
+  const oldScope=first.scope;
+  f.settings();
+  await setBotConfigFields(f.db,{owner_user_id:null},Date.now());
+  await expect(f.sync()).rejects.toThrow('403');
+  await setBotConfigFields(f.db,{owner_user_id:'fixture-owner'},Date.now());
+  await f.sync();
+  expect(f.modelInputs).toEqual([]);
+  const second=await setup(f.id);
+  await second.signed('event');
+  await second.sync();
+  const live=(await second.jobs()).find(j=>j.state==='stored')!;
+  expect(live.scope).not.toBe(oldScope);
+  expect(live.outboxId).toBe(first.outboxId);
+  expect(second.modelInputs[0]).toContain(second.marker);
+  expect(second.modelInputs[0]).not.toContain(f.marker);
+  second.settings(true);
+  await second.signed('local');
+  await second.sync();
+  saveLineChannel({...second.config,characterId:'away'});
+  saveLineChannel(second.config);
+  second.settings();
+  await second.sync();
+  expect(second.modelInputs).toHaveLength(1);
+  await DB.deleteCharacter(f.id);
+  expect(await second.jobs()).toEqual([]);
+});
+
+it('lock and pre-write failure back off; commit failure and interrupted claims are quarantined',async()=>{
+  const f=await setup('retry');
+  const now=Date.now();
+  const clock=vi.spyOn(Date,'now').mockReturnValue(now);
+  await f.signed('lock');
+  const release=lockMemoryForTurnRevision(f.id)!;
+  await f.sync();
+  release();
+  const state=async()=> (await f.jobs()).find(j=>j.eventId==='lock' && j.state!=='excluded')!;
+  expect((await state()).state).toBe('lock');
+  await f.sync();
+  expect(f.modelInputs).toHaveLength(0);
+  clock.mockReturnValue(now+6000);
+  f.mode.provider=true;
+  await f.sync();
+  expect((await state()).state).toBe('provider');
+  f.mode.provider=false;
+  clock.mockReturnValue(now+200000);
+  const write=vi.spyOn(MemoryNodeDB,'saveVectorizedMany').mockRejectedValueOnce(Error('synthetic abort'));
+  await f.sync();
+  expect(write).toHaveBeenCalledOnce();
+  expect((await state()).state).toBe('review');
+  expect(await MemoryVectorDB.getAllByCharId(f.id)).toEqual([]);
+  const scope=(await state()).scope;
+  const delivery={id:99,eventId:'crash',role:'user',content:f.marker,decision:'owner-text',createdAt:1,lineUserId:null} as const;
+  await receive(delivery,scope,f.id,bindingVersion());
+  expect((await claim(scope,f.id,bindingVersion()))?.eventId).toBe('crash');
+  await receive(delivery,scope,f.id,bindingVersion());
+  const calls=f.modelInputs.length;
+  await f.sync();
+  expect(f.modelInputs).toHaveLength(calls);
+  expect((await f.jobs()).some(j=>j.state==='running')).toBe(true);
+  await expect(receive({...delivery,content:'conflict'},scope,f.id,bindingVersion())).rejects.toThrow();
+},30000);
+
+it('dedup by native vector store does not invent a second node or a receipt link',async()=>{
+  const f=await setup('existing');
+  await f.signed('original');
+  await f.sync();
+  await f.signed('next');
+  await f.sync();
+  expect((await f.jobs()).some(j=>j.state==='existing' && !j.nodes)).toBe(true);
+  expect(await MemoryNodeDB.getByCharId(f.id)).toHaveLength(1);
+});
+
+it('does not retry an uncertain post-commit error or a failed embedding',async()=>{
+  const f=await setup('postcommit');
+  await f.signed('ambiguous');
+  const commit=MemoryNodeDB.saveVectorizedMany.bind(MemoryNodeDB);
+  vi.spyOn(MemoryNodeDB,'saveVectorizedMany').mockImplementationOnce(async entries=>{
+    await commit(entries);
+    throw Error('synthetic response lost after commit');
+  });
+  await f.sync();
+  await f.sync();
+  expect((await f.jobs()).some(j=>j.state==='review')).toBe(true);
+  expect(await MemoryNodeDB.getByCharId(f.id)).toHaveLength(1);
+  expect(f.modelInputs).toHaveLength(1);
+  const second=await setup('vector-down');
+  second.mode.vector=true;
+  await second.signed('vector');
+  await second.sync();
+  await second.sync();
+  expect((await second.jobs()).some(j=>j.state==='review')).toBe(true);
+  expect(second.modelInputs).toHaveLength(1);
+  expect(await MemoryNodeDB.getByCharId(second.id)).toEqual([]);
+},30000);
+
+it('refuses legacy readers and stale acknowledgements; new owner never receives prior private text',async()=>{
+  const f=await setup('stale');
+  await f.signed('before-reset');
+  const url=f.config.workerUrl+'/line-sync?characterId='+f.id;
+  const headers={Authorization:'Bearer '+f.config.token};
+  expect((await f.wire(url,{headers})).status).toBe(409);
+  const current=url+'&memory=owner-text-v1';
+  const data=await (await f.wire(current,{headers})).json();
+  expect(data.messages[0].content).toBe(f.marker);
+  await setBotConfigFields(f.db,{owner_user_id:'different'},Date.now());
+  const res=await f.wire(f.config.workerUrl+'/line-sync/ack',{headers,method:'POST',
+    body:JSON.stringify({characterId:f.id,ids:[1],scope:data.scope,protocol:data.protocol})});
+  expect(res.status).toBe(409);
+  const next=await (await f.wire(current,{headers})).json();
+  expect(next.messages).toHaveLength(2);
+  expect(JSON.stringify(next)).not.toContain(f.marker);
+  await f.sync();
+  expect(f.modelInputs).toEqual([]);
+});
+
+it('resumes a committed first page after the next GET fails; an eligible row abort prevents ACK',async()=>{
+  const f=await setup('paged');
+  await f.signed('page-head');
+  for(let i=0;i<99;i++)await insertOutbox(f.db,{character_id:f.id,role:'assistant',source:'line',
+    line_event_id:'excluded-'+i,line_user_id:null,content:'skip',created_at:Date.now()+1000+i});
+  const inbox=await import('./lineReceipts');
+  const write=vi.spyOn(inbox,'receive').mockRejectedValueOnce(Error('synthetic inbox failure'));
+  await expect(f.sync()).rejects.toThrow('synthetic inbox failure');
+  expect(f.sqlite.prepare('SELECT count(*) n FROM line_sync_outbox WHERE synced=0').get().n).toBe(101);
+  write.mockRestore();
+  vi.stubGlobal('fetch',async(url:string,init?:RequestInit)=>{
+    if(new URL(url).searchParams.has('cursor'))throw Error('page interrupted');
+    return f.wire(url,init);
+  });
+  await expect(f.sync()).rejects.toThrow('page interrupted');
+  expect(await f.jobs()).toHaveLength(100);
+  expect(f.modelInputs).toHaveLength(0);
+  vi.stubGlobal('fetch',f.wire);
+  await f.sync();
+  expect((await f.jobs()).filter(j=>j.state==='stored')).toHaveLength(1);
+  expect(f.modelInputs).toHaveLength(1);
+  expect(await DB.getMessagesByCharId(f.id,true)).toHaveLength(0);
+});
+
+it('keeps raw text out of requests while BYOK is absent and expires pending text on a later sweep',async()=>{
+  const f=await setup('ttl');
+  await f.signed('ttl');
+  localStorage.removeItem('os_memory_palace_config');
+  await f.sync();
+  expect((await f.jobs()).some(j=>j.text===f.marker)).toBe(true);
+  vi.spyOn(Date,'now').mockReturnValue(Date.now()+8*86400000);
+  f.settings();
+  await f.sync();
+  expect((await f.jobs()).some(j=>j.state==='expired' && !j.text)).toBe(true);
+  expect(f.modelInputs).toHaveLength(0);
 });

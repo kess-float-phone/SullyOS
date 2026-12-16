@@ -42,6 +42,8 @@ export type LineEvent = {
 };
 
 export type ParsedLineEvent = {
+    verifiedKind?: 'user' | 'group' | 'room';
+    verifiedScope?: string;
     /** 去重用 ID：webhookEventId，缺失時以 replyToken＋時間戳合成。 */
     id: string;
     /** message：要回覆的訊息；follow：剛加好友；ignore：其他事件不處理。 */
