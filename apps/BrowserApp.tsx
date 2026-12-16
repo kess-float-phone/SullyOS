@@ -251,7 +251,7 @@ const BrowserApp: React.FC = () => {
                 const query = decodeURIComponent(url.split('q=')[1] || '');
                 try {
                     // Attempt to fetch from Brave Search
-                    const res = await fetch(`https://api.search.brave.com/res/v1/web/search?q=${query}&count=10`, {
+                    const res = await fetch(`https://api.search.brave.com/res/v1/web/search?q=${encodeURIComponent(query)}&count=10&country=TW&search_lang=zh-hant&ui_lang=zh-TW`, {
                         headers: {
                             'Accept': 'application/json',
                             'X-Subscription-Token': braveKey

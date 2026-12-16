@@ -77,7 +77,7 @@ export const performSearch = async (query: string, apiKey: string, signal?: Abor
 
     try {
         // 使用自建的 Cloudflare Worker 代理
-        const workerUrl = `${getProxyWorkerUrl()}/search?q=${encodeURIComponent(query)}&count=5`;
+        const workerUrl = `${getProxyWorkerUrl()}/search?q=${encodeURIComponent(query)}&count=5&country=TW&search_lang=zh-hant&ui_lang=zh-TW`;
 
         const response = await fetch(workerUrl, {
             signal,

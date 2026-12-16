@@ -502,7 +502,7 @@ export async function searchBackground(
     const q = (query ?? '').trim();
     if (!q) return { configured: false, hits: [], reason: 'empty_query' };
     if (!env.BRAVE_API_KEY) return { configured: false, hits: [], reason: 'no_search_key_configured' };
-    const res = await fetchFn(`https://api.search.brave.com/res/v1/web/search?q=${encodeURIComponent(q)}&count=5`, {
+    const res = await fetchFn(`https://api.search.brave.com/res/v1/web/search?q=${encodeURIComponent(q)}&count=5&country=TW&search_lang=zh-hant&ui_lang=zh-TW`, {
         headers: { 'X-Subscription-Token': env.BRAVE_API_KEY, Accept: 'application/json' },
         signal: AbortSignal.timeout(15_000),
     });

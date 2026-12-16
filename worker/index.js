@@ -4421,7 +4421,9 @@ export default {
 
     const braveUrl = new URL(`${BRAVE_ENDPOINT}/${r.kind}/search`);
     braveUrl.searchParams.set("q", q);
-    for (const k of ["count", "offset", "country", "safesearch", "spellcheck"]) {
+    const forwardedParams = ["count", "offset", "country", "safesearch", "spellcheck"];
+    if (r.kind === "web") forwardedParams.push("search_lang", "ui_lang");
+    for (const k of forwardedParams) {
       const v = url.searchParams.get(k);
       if (v) braveUrl.searchParams.set(k, v);
     }
