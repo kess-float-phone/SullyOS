@@ -993,6 +993,14 @@ export const useChatAI = ({
                     role: 'system',
                     content: buildActivityPrompt(initialActivity, 'app_private', Date.now(), resolveCharTimeZone(char) ?? undefined),
                 });
+            } else if (instantChatRoute && activityBridge) {
+                // Unavailable is not an empty timeline. Keep the cloud route and
+                // tell the model not to infer that a recent activity hasn't happened.
+                const activityIndex = payload.flags.promptBuildSkipped ? 0 : Math.max(1, payload.volatileTailIndex);
+                fullMessages.splice(activityIndex, 0, {
+                    role: 'system',
+                    content: '【活動狀態未同步】這一輪無法確認其他頻道的近況。沒有取到資料不代表事情還沒做。除非這段對話已有明確資訊，別自稱剛完成某件事，也別把先前可能已完成的事說成還沒做。直接回應使用者這句話。',
+                });
             }
             if (opts?.rerollPrompt) fullMessages.push({ role: 'user', content: opts.rerollPrompt });
             const promptBuildSkipped = payload.flags.promptBuildSkipped;

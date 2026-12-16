@@ -111,7 +111,7 @@ it.each([true, false])('上下文组装完成不等于云端接收（回执成�
     expect(current.isTyping).toBe(false);
 });
 
-it.each([true, false])('keeps actual Instant Chat handoff when the LINE activity read is %s', async available => {
+it.each(['ready', 'unavailable', 'timeout'])('keeps actual Instant Chat handoff when the LINE activity read is %s', async availability => {
     const { DB } = await import('./db');
     const instant = await import('./amsgInstantChat');
     const runtime = await import('./activeMsgRuntime');
@@ -119,14 +119,25 @@ it.each([true, false])('keeps actual Instant Chat handoff when the LINE activity
     const activity = await import('./lineActivityBridge');
     const { loadLineChannel, saveLineChannel } = await import('./lineChannel');
     const original = loadLineChannel();
-    const charId = available ? 'handoff-activity-ready' : 'handoff-activity-unavailable';
+    const charId = `handoff-activity-${availability}`;
+    let timedOut = false;
     const now = Date.now();
     const userMessage = { charId, role: 'user' as const, type: 'text' as const, content: '測試一句。', timestamp: now };
     const id = await DB.saveMessage(userMessage);
     saveLineChannel({ enabled: true, characterId: charId, workerUrl: 'https://activity.example', token: 'synthetic-fixture-token' });
-    const fetcher = vi.spyOn(globalThis, 'fetch').mockImplementation(async url => {
+    const fetcher = vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) => {
         if (!String(url).startsWith('https://activity.example/line-activity?')) throw new Error('unexpected local generation/network');
-        return available ? Response.json({ ok: true, facts: [{ kind: 'shower', origin: 'line_dm', at: now - 1_234 }] })
+        if (availability === 'timeout') {
+            return new Promise<Response>((_, reject) => {
+                if (!init?.signal) return reject(new Error('missing timeout signal'));
+                init.signal.addEventListener('abort', () => {
+                    timedOut = true;
+                    reject(new DOMException('Timed out', 'AbortError'));
+                }, { once: true });
+            });
+        }
+        return availability === 'ready'
+            ? Response.json({ ok: true, facts: [{ kind: 'shower', origin: 'line_dm', at: now - 1_234 }] })
             : new Response('', { status: 503 });
     });
     vi.mocked(KeepAlive.start).mockResolvedValue(undefined);
@@ -147,13 +158,17 @@ it.each([true, false])('keeps actual Instant Chat handoff when the LINE activity
         expect(send).toHaveBeenCalledTimes(1);
         const params = send.mock.calls[0][0];
         const blocks = params.chatMessages.filter(row => row.role === 'system' && String(row.content).includes('【角色活動時間線'));
-        if (available) {
+        const unavailable = params.chatMessages.filter(row => row.role === 'system' && String(row.content).includes('【活動狀態未同步】'));
+        if (availability === 'ready') {
             expect(blocks).toHaveLength(1);
+            expect(unavailable).toHaveLength(0);
             expect(params.activityFacts).toEqual([{ kind: 'shower', origin: 'line_dm', at: now - 1_234 }]);
         } else {
             expect(blocks).toHaveLength(0);
+            expect(unavailable).toHaveLength(1);
             expect(params).not.toHaveProperty('activityFacts');
         }
+        expect(timedOut).toBe(availability === 'timeout');
         expect(JSON.stringify(params)).not.toContain('synthetic-fixture-token');
         expect(getChatSendProgress(charId)?.phase).toBe('accepted');
     } finally { saveLineChannel(original); }
