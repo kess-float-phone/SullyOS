@@ -973,7 +973,7 @@ ${buildSparkCommentHistory(post)}
                                             <div>
                                                 <label className="text-[9px] text-slate-400 uppercase font-bold">備註</label>
                                                 <input 
-                                                    value={acct.note} 
+                                                    value={acct.id === 'default' && acct.note === '主账号' ? '主帳號' : acct.note}
                                                     onChange={(e) => updateSubAccount(c.id, acct.id, 'note', e.target.value)} 
                                                     placeholder="例如：吐槽用／認真發文用"
                                                     className="w-full text-xs text-slate-500 bg-slate-50 rounded px-2 py-1 focus:bg-white transition-colors outline-none" 

@@ -62,14 +62,14 @@ interface ModuleMeta {
 }
 
 const MODULE_META: Record<BuiltinModule, ModuleMeta> = {
-    diet: { cn: '饮食', icon: LifeIcons.diet },
-    exercise: { cn: '锻炼', icon: LifeIcons.exercise },
-    todo: { cn: '待办', icon: LifeIcons.todo },
-    water: { cn: '饮水', icon: LifeIcons.water },
+    diet: { cn: '飲食', icon: LifeIcons.diet },
+    exercise: { cn: '鍛鍊', icon: LifeIcons.exercise },
+    todo: { cn: '待辦', icon: LifeIcons.todo },
+    water: { cn: '飲水', icon: LifeIcons.water },
     sleep: { cn: '睡眠', icon: LifeIcons.sleep },
     period: { cn: '生理期', icon: LifeIcons.period },
-    med: { cn: '药盒', icon: LifeIcons.med },
-    expense: { cn: '记账', icon: LifeIcons.expense },
+    med: { cn: '藥盒', icon: LifeIcons.med },
+    expense: { cn: '記帳', icon: LifeIcons.expense },
 };
 
 const BUILTIN_ORDER: BuiltinModule[] = [

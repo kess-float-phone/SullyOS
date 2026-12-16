@@ -59,3 +59,41 @@ it('labels the FriendFeed profile and reply action without changing names, text,
     expect(onReply).toHaveBeenCalledWith({ kind: 'local', id: 'reply-stable' });
   } finally { await act(async () => root.unmount()); }
 });
+
+it('探索的管理篩選及主帳號備註只改顯示，不改分組與既有自訂備註', async () => {
+  const host = document.createElement('div');
+  document.body.append(host);
+  const root = createRoot(host);
+  const oldHandles = localStorage.getItem('spark_char_handles');
+  const oldCharacters = mock.os.characters, oldGroups = mock.os.characterGroups;
+  const stored = {
+    orphan: [{ id: 'default', handle: '原主帳名', note: '主账号' }, { id: 'alt', handle: '分身', note: '自订备注' }],
+    grouped: [{ id: 'default', handle: '分組帳號', note: '自订主号备注' }],
+  };
+  localStorage.setItem('spark_char_handles', JSON.stringify(stored));
+  Object.assign(mock.os, {
+    characters: [{ id: 'orphan', name: '未分組角色', avatar: '' }, { id: 'grouped', name: '群組角色', groupId: 'team', avatar: '' }],
+    characterGroups: [{ id: 'team', name: '組名' }],
+  });
+  const click = async (label: string) => {
+    const button = [...host.querySelectorAll('button')].find(b => b.textContent?.trim() === label || b.textContent?.trim() === label + '1');
+    expect(button, label).toBeDefined();
+    await act(async () => button!.click());
+  };
+  const values = () => [...host.querySelectorAll('input')].map(input => input.value);
+  try {
+    await act(async () => root.render(React.createElement(SocialApp)));
+    await click('我的');
+    await click('管理');
+    expect(values()).toEqual(expect.arrayContaining(['主帳號', '自订备注', '自订主号备注']));
+    await click('未分組');
+    expect(values()).toEqual(expect.arrayContaining(['原主帳名', '主帳號', '自订备注']));
+    expect(values()).not.toContain('分組帳號');
+    expect(JSON.parse(localStorage.getItem('spark_char_handles')!)).toEqual(stored);
+  } finally {
+    await act(async () => root.unmount()); host.remove();
+    Object.assign(mock.os, { characters: oldCharacters, characterGroups: oldGroups });
+    if (oldHandles === null) localStorage.removeItem('spark_char_handles');
+    else localStorage.setItem('spark_char_handles', oldHandles);
+  }
+});

@@ -198,7 +198,7 @@ const FALLBACK_APP_LABELS: Record<string, string> = {
     settings: '设置',
     date: '见面',
     call: '电话',
-    checkphone: '查手机',
+    checkphone: '查手機',
     bank: '银行',
     browser: '浏览器',
     gallery: '相册',

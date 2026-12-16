@@ -373,3 +373,14 @@ it.each([
     expect(safeFetchJson).toHaveBeenCalledTimes(1);
     expect((await readFriendFeed()).posts).toHaveLength(0);
 });
+
+it('reports Taiwanese progress text for feed and comment refresh without changing stored content', async () => {
+    await publicSettings();
+    response({kind:'none'});
+    const onStatus = vi.fn();
+    await refreshFriendFeed(user, api, undefined, onStatus, () => 0);
+    expect(onStatus).toHaveBeenLastCalledWith('朋友們正在趕來發動態…');
+    await expect(refreshFriendFeed(user, api, undefined, onStatus, () => 0, 'missing-post'))
+        .rejects.toThrow('这条动态已经不存在');
+    expect(onStatus).toHaveBeenLastCalledWith('朋友們正在翻看留言…');
+});

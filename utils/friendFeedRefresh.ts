@@ -59,7 +59,7 @@ export async function refreshFriendFeed(user: UserProfile, globalApi: APIConfig,
     if(!acquired)return {warnings:[...warnings,'角色 API 仍在处理，本次只刷新微博'],message:weibo!.message};
     let task: Awaited<ReturnType<typeof prepareFriendFeedEmotionTask>>, charId = '';
     try {
-        onStatus(commentPostId?'朋友们正在翻看评论…':(weibo?.message?weibo.message+'；':'')+'朋友们正在赶来发动态…');
+        onStatus(commentPostId?'朋友們正在翻看留言…':(weibo?.message?weibo.message+'；':'')+'朋友們正在趕來發動態…');
         const current = await readFriendFeed(), settings = resolveFriendFeedSettings(current.settings);
         const characters = await DB.getAllCharacters();
         const post=commentPostId?current.posts.find(p=>p.id===commentPostId):undefined;

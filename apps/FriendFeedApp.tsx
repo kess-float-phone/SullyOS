@@ -144,10 +144,10 @@ export default function FriendFeedApp({embedded = false, initialCharacterId, onB
     };
     const [settingsDraft, setSettingsDraft] = useState(defaultFriendFeedSettings);
     const preferenceSection = panel?.kind === 'settings' ? panel.section : undefined;
-    const settingsPageTitle = panel?.kind === 'settings' ? (preferenceSection ? preferenceTitles[preferenceSection] : '哔哔设置')
-        : panel?.kind === 'api' ? '哔哔 API 设置' : panel?.kind === 'sources' ? '微博与真实内容'
+    const settingsPageTitle = panel?.kind === 'settings' ? (preferenceSection ? preferenceTitles[preferenceSection] : '嗶嗶設定')
+        : panel?.kind === 'api' ? '嗶嗶 API 設定' : panel?.kind === 'sources' ? '微博與真實內容'
         : panel?.kind === 'weibo-detail' ? '微博详情' : panel?.kind === 'weibo-home' ? '微博首页'
-        : panel?.kind === 'weibo' ? '微博连接' : panel?.kind === 'relations' ? '关注与身份关系' : panel?.kind === 'cover' ? '主页封面' : '';
+        : panel?.kind === 'weibo' ? '微博連線' : panel?.kind === 'relations' ? '追蹤與身分關係' : panel?.kind === 'cover' ? '主頁封面' : '';
     const savedSettings = resolveFriendFeedSettings(feed.settings);
     const settings = preferenceSection ? settingsDraft : savedSettings;
     const weiboProfile = connectedWeiboProfile(savedSettings, weiboFollowing.connection?.uid);

@@ -3,6 +3,8 @@ import React, {act} from 'react';
 import {createRoot} from 'react-dom/client';
 import {afterEach,beforeEach,expect,it,vi} from 'vitest';
 import {HydrationPanel, SleepPanel} from '../components/lifeRecord/HydrationSleepSection';
+import LifeRecordPanel from '../components/lifeRecord/LifeRecordPanel';
+import NowPlayingSquareWidget from '../components/os/NowPlayingSquareWidget';
 import UnifiedLifeCalendar from '../components/lifeRecord/UnifiedLifeCalendar';
 import TimeContractCalendar from '../components/schedule/TimeContractCalendar';
 import AnniversaryChoices from '../components/schedule/AnniversaryChoices';
@@ -11,7 +13,14 @@ import {AppID,type Anniversary,type CharacterProfile,type LifeRecord} from '../t
 import {appShortcutLaunch} from './appShortcutLaunch';
 
 const characters = [{id:'c-1',name:'角色旧名'}, {id:'c-2',name:'另一位'}] as CharacterProfile[];
-vi.mock('../context/OSContext',()=>({useOS:()=>({characters})}));
+const widget = vi.hoisted(() => ({ openApp: vi.fn(), togglePlay: vi.fn(), current: undefined as {name:string;artists:string} | undefined }));
+vi.mock('../context/OSContext',()=>({isPaperWallpaper:()=>false,useOS:()=>({
+    characters, groups: [], userProfile: {name: '使用者'}, addToast: vi.fn(),
+    theme: {skin: 'ios'}, openApp: widget.openApp,
+})}));
+vi.mock('../context/MusicContext',()=>({useMusic:()=>({
+    current:widget.current, playing:false, progress:0, duration:0, togglePlay:widget.togglePlay,
+})}));
 vi.mock('../components/launcher/widgets/PhotoWidget',()=>({usePhotoPicker:()=>({input:null,reading:false,open:vi.fn()})}));
 vi.mock('../hooks/useLocalDateKey',()=>({useLocalDateKey:()=> '2026-12-20'}));
 vi.mock('./analytics',()=>({trackDiaryEvent:vi.fn()}));
@@ -94,4 +103,46 @@ it('edits a fixture anniversary without converting its title, date, role or stor
     await act(async()=>{[...host.querySelectorAll('button')].find(button=>button.textContent==='儲存紀念日')!.click();});
     expect(onSave).toHaveBeenCalledWith({type:'anniversary',record:{...anniversary,kind:'annual',appointment:undefined,coverImage:undefined}},expect.any(Function));
     expect(onClose).toHaveBeenCalledOnce();
+});
+
+it('renders the Traditional life tabs and opens the existing water module', async () => {
+    await act(async()=>root.render(React.createElement(LifeRecordPanel)));
+    const getTablist = () => host.querySelector('[aria-label="生活記錄分冊"]');
+    await vi.waitFor(async () => {
+        await act(async () => {});
+        expect(getTablist(), host.textContent ?? '').not.toBeNull();
+    });
+    const tablist = getTablist()!;
+    for (const label of ['飲食','鍛鍊','待辦','飲水','藥盒','記帳']) expect(tablist.textContent).toContain(label);
+    clickText('飲水');
+    expect(host.textContent).toContain('今日飲水進度');
+});
+
+it('shows the water goal seal only when the unchanged threshold is met', () => {
+    const record: LifeRecord = {id:'water',recordedBy:'user',kind:'drink',module:'water',date:today,timestamp:0,payload:{amountMl:1600,drinkType:'温水'}};
+    const render = (records: LifeRecord[]) => act(()=>root.render(React.createElement(HydrationPanel,{
+        records,dateLabel:'今日',settings:null,onSaveSettings:vi.fn(),onDeleteRecord:vi.fn(),onAddDrink:vi.fn(),
+    })));
+    render([]);
+    expect(host.textContent).not.toContain('飲水達標');
+    render([record]);
+    expect(host.textContent).toContain('飲水達標');
+});
+
+it('localizes the desktop music fallback without changing playback or supplied song data', () => {
+    widget.openApp.mockClear(); widget.togglePlay.mockClear(); widget.current = undefined;
+    const render = () => act(()=>root.render(React.createElement(NowPlayingSquareWidget,{contentColor:'#000'})));
+    try {
+        render();
+        expect(host.textContent).toContain('抽一張來聽');
+        expect(host.textContent).toContain('輕觸，進入');
+        act(()=>host.querySelector<HTMLButtonElement>('button[aria-label="Play"]')!.click());
+        expect(widget.openApp).toHaveBeenCalledWith(AppID.Music);
+        widget.current = {name:'歌曲旧名',artists:'歌手旧名'};
+        render();
+        expect(host.textContent).toContain('歌曲旧名');
+        expect(host.textContent).toContain('歌手旧名');
+        act(()=>host.querySelector<HTMLButtonElement>('button[aria-label="Play"]')!.click());
+        expect(widget.togglePlay).toHaveBeenCalledOnce();
+    } finally { widget.current = undefined; }
 });

@@ -61,7 +61,7 @@ export const CharacterGroupFilterBar: React.FC<FilterBarProps> = ({ characters, 
             count: characters.filter(c => c.groupId === g.id).length,
         })),
     ];
-    if (ungroupedCount > 0) chips.push({ id: GROUP_FILTER_UNGROUPED, label: '未分组', count: ungroupedCount });
+    if (ungroupedCount > 0) chips.push({ id: GROUP_FILTER_UNGROUPED, label: '未分組', count: ungroupedCount });
 
     const base = 'shrink-0 px-3 py-1.5 rounded-full text-xs font-medium border transition-all active:scale-95 flex items-center gap-1';
     const idle = dark

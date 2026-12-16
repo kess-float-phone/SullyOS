@@ -60,3 +60,20 @@ it('同步期间防连点，已有卡片给出提示，失败后仍可再试', a
     await act(async () => sync.click());
     expect(mocks.toast).toHaveBeenLastCalledWith('私聊中已有這條記錄，無需重複同步', 'info');
 });
+
+it('查手機顯示繁中設定，但保留 API 欄位識別字', async () => {
+    await act(async () => root.unmount());
+    root = createRoot(host);
+    await act(async () => root.render(React.createElement(CheckPhone)));
+    const settings = host.querySelector<HTMLButtonElement>('[aria-label="查手機 API 設定"]')!;
+    expect(settings).not.toBeNull();
+    await act(async () => settings.click());
+    expect(host.textContent).toContain('查手機 · API 設定');
+    expect(host.textContent).toContain('查手機與人格模擬共用此設定');
+    expect(host.querySelector('[data-api-slot="查手机"]')).not.toBeNull();
+});
+
+it('查手機只翻譯介面，不改舊紀錄標題', () => {
+    expect(host.textContent).toContain('淘寶');
+    expect(host.textContent).toContain('一杯咖啡');
+});

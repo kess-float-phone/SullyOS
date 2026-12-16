@@ -76,7 +76,7 @@ export const HydrationPanel: React.FC<HydrationPanelProps> = ({
                         <span className="text-3xl font-bold tabular-nums" style={{ color: 'var(--lf-crimson)' }}>{totalMl}</span>
                         <span className="text-xs tabular-nums" style={{ color: 'var(--lf-muted)' }}>/ {goal} ml（{pct}%）</span>
                     </div>
-                    {pct >= 100 && <WaxSealStamp text="饮水达标" active />}
+                    {pct >= 100 && <WaxSealStamp text="飲水達標" active />}
                 </div>
 
                 {/* 菱格纹钟表进度条 */}

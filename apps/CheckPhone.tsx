@@ -38,18 +38,19 @@ import {
 type LayoutId = NonNullable<PhoneCustomApp['layout']>;
 
 const APP_LAYOUTS: { id: LayoutId; name: string; desc: string; icon: string }[] = [
-    { id: 'generic', name: '通用卡片', desc: '标题 + 内容信息流', icon: '🗂️' },
-    { id: 'shop', name: '购物风格', desc: '商品 / 价格 / 状态', icon: '🛍️' },
-    { id: 'feed', name: '社交动态', desc: '头像 / 正文 / 点赞', icon: '💬' },
-    { id: 'forum', name: '论坛风格', desc: '帖子 / 楼层 / 回复', icon: '📋' },
-    { id: 'novel', name: '小说风格', desc: '章节 / 正文阅读', icon: '📖' },
+    { id: 'generic', name: '通用卡片', desc: '標題 + 內容列表', icon: '🗂️' },
+    { id: 'shop', name: '購物風格', desc: '商品 / 價格 / 狀態', icon: '🛍️' },
+    { id: 'feed', name: '社群動態', desc: '頭貼 / 內文 / 按讚', icon: '💬' },
+    { id: 'forum', name: '論壇風格', desc: '貼文 / 樓層 / 回覆', icon: '📋' },
+    { id: 'novel', name: '小說風格', desc: '章節 / 閱讀內文', icon: '📖' },
 ];
 
 // 智能体 App：机主自己在玩的三类 AI 服务
+const AI_SERVICE_LABELS: Record<AiServiceKind, string> = { assistant: 'AI 助手', claude: '深度對話', tavern: '酒館' };
 const AI_SERVICES: { id: AiServiceKind; name: string; tagline: string; accent: string }[] = [
-    { id: 'assistant', name: 'AI 助手', tagline: '工具型 · 问东问西，搜索记录即日记', accent: '#34d399' },
-    { id: 'claude', name: '深度对话', tagline: '树洞 · 当面不会说的真心话都在这', accent: '#a78bfa' },
-    { id: 'tavern', name: '酒馆', tagline: '角色扮演 · TA 自己捏卡跟 AI 对戏', accent: '#fb7185' },
+    { id: 'assistant', name: 'AI 助手', tagline: '工具型 · 問東問西，搜尋紀錄就是日記', accent: '#34d399' },
+    { id: 'claude', name: '深度对话', tagline: '樹洞 · 當面說不出口的話都在這裡', accent: '#a78bfa' },
+    { id: 'tavern', name: '酒馆', tagline: '角色扮演 · 自建角色卡，和 AI 對戲', accent: '#fb7185' },
 ];
 
 // 智能体长会话自动总结（参考 TRPG 范式）：超过这么多「条」(行) 触发一次总结
@@ -564,9 +565,9 @@ const CheckPhone: React.FC = () => {
     };
 
     const confirmDeleteRecord = (record: PhoneEvidence) => askConfirm({
-        title: '删除这条记录？',
-        desc: '删除后不可恢复，聊天里同步的卡片也会一并移除。',
-        confirmLabel: '删除',
+        title: '刪除這筆紀錄？',
+        desc: '刪除後不可恢復，聊天裡同步的卡片也會一併移除。',
+        confirmLabel: '刪除',
         danger: true,
         onConfirm: () => { void handleDeleteRecord(record); },
     });
@@ -626,7 +627,7 @@ const CheckPhone: React.FC = () => {
                     : [...recs, { id: `rec-${now}-${Math.random()}`, type: 'chat', title: targetChar.name, detail: flipped, timestamp: now, contactId: cid }];
                 return { phoneState: { ...cur.phoneState, contacts: cs, records: nextRecs } };
             });
-            addToast(`已綁定到聯絡人 · 已与 ${linkedChar.name} 雙向同步`, 'success');
+            addToast(`已綁定到聯絡人 · 已與 ${linkedChar.name} 雙向同步`, 'success');
         } else {
             addToast('已綁定到聯絡人（虛構聯絡人）', 'success');
         }
@@ -637,9 +638,9 @@ const CheckPhone: React.FC = () => {
         if (!targetChar) return;
         const app = (targetChar.phoneState?.customApps || []).find(a => a.id === appId);
         askConfirm({
-            title: `卸载「${app?.name || '该应用'}」？`,
-            desc: '将删除这个自定义应用及其设定。',
-            confirmLabel: '卸载',
+            title: `解除安裝「${app?.name || '這個 App'}」？`,
+            desc: '將移除這個自訂 App 和它的設定。',
+            confirmLabel: '解除安裝',
             danger: true,
             onConfirm: () => {
                 updateCharacter(targetChar.id, (cur) => ({
@@ -649,7 +650,7 @@ const CheckPhone: React.FC = () => {
                         customApps: (cur.phoneState?.customApps || []).filter(a => a.id !== appId),
                     },
                 }));
-                addToast('App 已卸载', 'success');
+                addToast('App 已解除安裝', 'success');
             },
         });
     };
@@ -839,7 +840,7 @@ ${realCharRule}
                 }),
                 __sullyMeta: {
                     appId: 'checkphone',
-                    appName: '查手机',
+                    appName: '查手機',
                     charId: targetChar.id,
                     charName: targetChar.name,
                     purpose: purposeLabel,
@@ -927,9 +928,9 @@ ${realCharRule}
             }, logPrefix);
 
             if (type === 'contacts') {
-                addToast(`已扫描 ${contactsAcc.length} 位联系人`, 'success');
+                addToast(`已掃描 ${contactsAcc.length} 位聯絡人`, 'success');
             } else {
-                addToast(`已刷新 ${newRecordsToAdd.length} 条数据`, 'success');
+                addToast(`已更新 ${newRecordsToAdd.length} 筆資料`, 'success');
             }
 
         } catch (e: any) {
@@ -960,7 +961,7 @@ ${realCharRule}
             body: JSON.stringify({ model: effectiveApiConfig.model, messages, temperature }),
             __sullyMeta: {
                 appId: 'checkphone',
-                appName: '查手机',
+                appName: '查手機',
                 ...(targetChar ? { charId: targetChar.id, charName: targetChar.name } : {}),
                 purpose,
             },
@@ -1114,7 +1115,7 @@ ${AI_VENDOR_LORE}
                     },
                 },
             }));
-            addToast(`偷看到 ${newSessions.length} 段 AI 对话`, 'success');
+            addToast(`偷看到 ${newSessions.length} 段 AI 對話`, 'success');
         } catch (e) {
             console.error(e);
             addToast('生成失敗，請再試一次', 'error');
@@ -1188,7 +1189,7 @@ ${olderText}
                 archived: [s.archived, olderText].filter(Boolean).join('\n'),
                 summaries: [...(s.summaries || []), { id: `sum-${now}`, content: summaryText, createdAt: now }],
             }));
-            addToast('早期剧情已折叠成前情提要', 'info');
+            addToast('早期劇情已摺疊成前情提要', 'info');
         } catch (e) { console.error('ai summary failed', e); }
     };
 
@@ -1244,7 +1245,7 @@ ${olderText}
             await maybeSummarizeSession(session.id, full);
         } catch (e) {
             console.error(e);
-            addToast('发送失败', 'error');
+            addToast('傳送失敗', 'error');
             setAiInput(text);
         } finally {
             setAiSending(false);
@@ -1358,7 +1359,7 @@ ${olderText}
         } else if (aiEdit.id === '__new__') {
             // 用户自己加一张卡
             const name = (aiEdit.name || '').trim();
-            if (!name) { addToast('给卡片起个名字', 'error'); return; }
+            if (!name) { addToast('給卡片起個名稱', 'error'); return; }
             const card: TavernCard = {
                 id: `card-user-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
                 name, kind: aiEdit.cardKind === 'world' ? 'world' : 'character',
@@ -1451,7 +1452,7 @@ ${olderText}
         updateCharacter(targetChar.id, (cur) => ({
             phoneState: { ...cur.phoneState, records: cur.phoneState?.records || [], allowFictionalContacts: next },
         }));
-        addToast(next ? '已允许 TA 结交虚构 NPC' : '已限定 · TA 只与神经链接里的角色来往', 'info');
+        addToast(next ? '已允許 TA 結交虛構 NPC' : '已限定 · TA 只與神經連結裡的角色來往', 'info');
         trackEvent('切换允许虚构 NPC 开关', { enabled: next ? 'on' : 'off' });
     };
 
@@ -1480,7 +1481,7 @@ ${olderText}
                 },
             } as any);
         }
-        addToast(status === 'deleted' ? '已删好友' : status === 'blocked' ? '已拉黑' : status === 'friend' ? '已加好友' : '已更新', 'success');
+        addToast(status === 'deleted' ? '已刪好友' : status === 'blocked' ? '已封鎖' : status === 'friend' ? '已加好友' : '已更新', 'success');
     };
 
     // 用户手动调好感（拖动滑块）：只改这台手机对该联系人的好感，不动对方、不触发自动加删友
@@ -1503,7 +1504,7 @@ ${olderText}
             identityManual: true,
         } : c));
         setEditingIdentity(false);
-        addToast(identity ? '備註名已儲存' : '已恢复显示真名', 'success');
+        addToast(identity ? '備註名已儲存' : '已恢復顯示真名', 'success');
     };
 
     // 彻底移除联系人：连同 TA 的聊天记录 + 私聊里的 phone_card 一起清；
@@ -1542,7 +1543,7 @@ ${olderText}
         }
         setSelectedContact(null);
         setActiveAppId('contacts');
-        addToast('联系人及相关记录已彻底移除', 'success');
+        addToast('聯絡人及相關記錄已徹底移除', 'success');
     };
 
     // 联系人多选 / 批量删除
@@ -1554,7 +1555,7 @@ ${olderText}
         const targets = (targetChar?.phoneState?.contacts || []).filter(c => ids.includes(c.id));
         exitContactSelect();
         for (const c of targets) await handleClearContactConversation(c, true); // 静默，结尾统一一个 toast
-        addToast(`已清空 ${targets.length} 段对话`, 'success');
+        addToast(`已清空 ${targets.length} 段對話`, 'success');
     };
 
     // 改绑定：把联系人改绑到「正确的真实角色」或「转为虚构 NPC」，保留这段对话 + 备注 + 了解 + 好感。
@@ -1572,13 +1573,13 @@ ${olderText}
         const newLinked = target.kind === 'real' ? target.charId : undefined;
 
         // 无变化的早退
-        if (target.kind === 'npc' && contact.kind === 'npc') { addToast('TA 已经是虚构联系人', 'info'); setShowRebindModal(false); return; }
-        if (target.kind === 'real' && contact.kind === 'real' && contact.linkedCharId === target.charId) { addToast('已经绑定 TA 了', 'info'); setShowRebindModal(false); return; }
+        if (target.kind === 'npc' && contact.kind === 'npc') { addToast('TA 已經是虛構聯絡人', 'info'); setShowRebindModal(false); return; }
+        if (target.kind === 'real' && contact.kind === 'real' && contact.linkedCharId === target.charId) { addToast('已經綁定 TA 了', 'info'); setShowRebindModal(false); return; }
 
         if (target.kind === 'real') {
             const d = characters.find(c => c.id === target.charId);
             if (!d) { addToast('角色不存在', 'error'); return; }
-            if (d.id === targetChar.id) { addToast('不能把联系人绑定成 TA 自己', 'error'); return; }
+            if (d.id === targetChar.id) { addToast('不能把聯絡人綁定成 TA 自己', 'error'); return; }
             // 防重复：通訊錄裡已有「另一条」联系人对应这个角色
             const dupe = (targetChar.phoneState?.contacts || []).find(c => c.id !== contact.id && (c.linkedCharId === d.id || normName(c.name) === normName(d.name)));
             if (dupe) { addToast(`通訊錄裡已有「${dupe.name}」對應該角色，先處理掉再綁`, 'error'); return; }
@@ -1633,7 +1634,7 @@ ${olderText}
                     return { phoneState: { ...cur.phoneState, contacts: cs, records: next } };
                 });
             }
-            addToast(`已改绑到「${d.name}」`, 'success');
+            addToast(`已改綁到「${d.name}」`, 'success');
         } else {
             // 目标=虚构：去掉真实绑定与真人头像，对话/备注/了解/好感都留着
             updateCharacter(targetChar.id, (cur) => ({
@@ -1645,7 +1646,7 @@ ${olderText}
                         : c),
                 },
             }));
-            addToast('已转为虚构联系人', 'success');
+            addToast('已轉為虛構聯絡人', 'success');
         }
     };
 
@@ -1656,12 +1657,12 @@ ${olderText}
         if (!targetChar) return;
         const targetCharName = target.kind === 'real' ? characters.find(c => c.id === target.charId)?.name : undefined;
         const desc = target.kind === 'npc'
-            ? `将「${contact.name}」转为虚构联系人后，原绑定角色手机里的镜像记录与相关卡片将被清除（当前对话、备注、了解与好感会保留）。`
-            : `将「${contact.name}」绑定到「${targetCharName || ''}」后，原错绑角色的镜像记录与卡片将被清除，新绑定角色手机中已有的对应记录也可能被覆盖。`;
+            ? `將「${contact.name}」改為虛構聯絡人後，原綁定角色手機裡的鏡像紀錄和相關卡片會移除。這段對話、備註、了解與好感會保留。`
+            : `將「${contact.name}」綁定到「${targetCharName || ''}」後，原先綁錯的角色會失去鏡像紀錄及卡片，新綁定角色手機裡的對應紀錄也可能被覆蓋。`;
         askConfirm({
-            title: '确认更改绑定关系？',
+            title: '確認更改綁定關係？',
             desc,
-            confirmLabel: '确认更改',
+            confirmLabel: '確認更改',
             danger: true,
             onConfirm: () => {
                 setShowRebindModal(false);
@@ -1684,7 +1685,7 @@ ${olderText}
         mutateContacts(cs => upsertContact(cs, { name, kind: ncKind, linkedCharId, affinity: 0, status: 'friend' }));
         setShowContactModal(false);
         setNcName(''); setNcKind('npc'); setNcLinkedId('');
-        addToast('已添加联系人', 'success');
+        addToast('已新增聯絡人', 'success');
         trackEvent('手动添加一位联系人', { contactKind: ncKind });
     };
 
@@ -1760,14 +1761,14 @@ ${olderText}
                     ? { ...c, topicBox: [...(c.topicBox || []), ...bTopics], archivedThru: mark } : c),
             },
         }));
-        addToast(`已把更早的 ${mark} 条聊天归档成话题记忆`, 'info');
+        addToast(`已把更早的 ${mark} 條聊天歸檔成話題記憶`, 'info');
     };
 
     // P1：真角色双向对话（A 发 B 回，双 LLM，镜像到 B）
     const handleRealConversation = async (contact: PhoneContact) => {
         if (!targetChar || !effectiveApiConfig.apiKey) { addToast('請先設定 API', 'error'); return; }
         const b = characters.find(c => c.id === contact.linkedCharId);
-        if (!b) { addToast('该联系人未绑定真实角色', 'error'); return; }
+        if (!b) { addToast('該聯絡人未綁定真實角色', 'error'); return; }
         setIsLoading(true);
         trackEvent('生成一段与联系人的对话', { contactKind: 'real' });
         try {
@@ -1788,7 +1789,7 @@ ${olderText}
                 bLearned: contact.learned, aLearned: bToA?.learned,
                 aSummary: topicText(contact.topicBox), bSummary: topicText(bToA?.topicBox),
             });
-            if (!result.aDetail.trim()) { addToast('对方没有回应…', 'error'); return; }
+            if (!result.aDetail.trim()) { addToast('對方沒有回應…', 'error'); return; }
             // 把归档段拼回去，存「完整原文」给用户看（上下文用的是压缩版，互不影响）
             const aFull = serializeTurns([...archivedALines, ...parseTranscript(result.aDetail)]);
             const bFull = flipTranscript(aFull);
@@ -1798,7 +1799,7 @@ ${olderText}
             await commitConversationSide(b, targetChar.name, targetChar.id, bFull, result.bDelta, bToA?.note, result.bLearnedNew, bToA?.identity, result.bNewIdentity);
             // 聊满 100 条 → 各自第一人称总结归档进话题盒
             await maybeArchiveConversation(contact, b, aFull);
-            addToast(`${targetChar.name} 和 ${b.name} 聊了一会儿`, 'success');
+            addToast(`${targetChar.name} 和 ${b.name} 聊了一會兒`, 'success');
         } catch (e) {
             console.error(e);
             addToast('真實對話生成失敗', 'error');
@@ -1819,7 +1820,7 @@ ${olderText}
                 npcName: contact.name, identity: contact.identity, note: contact.note,
                 learned: contact.learned, rounds: 4, existingDetail: existing?.detail,
             });
-            if (!detail.trim()) { addToast('对方没有回应', 'error'); return; }
+            if (!detail.trim()) { addToast('對方沒有回應', 'error'); return; }
             const now = Date.now();
             // 同步到私聊：和真人对话一致，落一张 phone_card（受 sendToChat 控制）。
             // 续写时先删掉上一张卡片再发新的，避免同一段对话越堆越多。
@@ -1885,7 +1886,7 @@ ${olderText}
                 }));
             }
         }
-        if (!silent) addToast('已清空这段对话', 'success');
+        if (!silent) addToast('已清空這段對話', 'success');
     };
 
     // 把「编辑后的 A 视角脚本」落库：刷新机主侧记录/卡片 + 真人镜像 + 同步 archivedThru；全删空则移除记录。
@@ -1958,7 +1959,7 @@ ${olderText}
         const newDetail = serializeTurns(keep);
         const newArchived = Math.max(0, (c.archivedThru ?? 0) - deletedInArchived);
         await saveEditedConversation(c, newDetail, newArchived);
-        addToast(`已刪除 ${sel.size} 条`, 'success');
+        addToast(`已刪除 ${sel.size} 條`, 'success');
         exitMsgSelect();
     };
 
@@ -1987,7 +1988,7 @@ ${olderText}
                 },
             }));
             personaSimStore.set({ status: 'ready', mode: m, theme: t, script: generated, logId: log.id, charId: cid, charName: cname });
-            addToast('演出已就绪', 'success');
+            addToast('演出已就緒', 'success');
         } catch (e) {
             console.error(e);
             personaSimStore.set({ status: 'error', mode: m, theme: t, charId: cid, charName: cname });
@@ -1999,9 +2000,9 @@ ${olderText}
         if (!targetChar) return;
         const charId = targetChar.id;
         askConfirm({
-            title: `删除生活记录「${log.title}」？`,
-            desc: '这条记录和用于重播的演出脚本会一并删除，无法撤销。已经发送给 TA 的回忆不会被撤回。',
-            confirmLabel: '删除',
+            title: `刪除生活記錄「${log.title}」？`,
+            desc: '這筆紀錄和用於重播的演出腳本會一併刪除，無法撤銷。已傳送給 TA 的回憶不會被撤回。',
+            confirmLabel: '刪除',
             danger: true,
             onConfirm: () => {
                 updateCharacter(charId, (cur) => ({
@@ -2054,6 +2055,15 @@ ${olderText}
         }
     };
 
+    const appDisplayLabel = (type: string): string => {
+        switch (type) {
+            case 'order': return '淘寶';
+            case 'delivery': return '外送';
+            case 'call': return '通話';
+            default: return appLabel(type);
+        }
+    };
+
     const syncEvidenceRecordToChat = async (record: PhoneEvidence) => {
         if (!targetChar || evidenceSyncLock.current) return;
         evidenceSyncLock.current = true;
@@ -2075,31 +2085,31 @@ ${olderText}
     const fmtClock = (t: number) => new Date(t).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false });
 
     const lastSeenText = (() => {
-        if (!lastTs) return '等待首次同步';
+        if (!lastTs) return '等候首次同步';
         const d = Date.now() - lastTs;
         const days = Math.floor(d / 86400000);
         const hrs = Math.floor(d / 3600000);
         const mins = Math.floor(d / 60000);
-        if (days > 0) return `${days} 天前在线`;
-        if (hrs > 0) return `${hrs} 小时前在线`;
-        if (mins > 0) return `${mins} 分钟前在线`;
-        return '刚刚在线';
+        if (days > 0) return `${days} 天前上線`;
+        if (hrs > 0) return `${hrs} 小時前上線`;
+        if (mins > 0) return `${mins} 分鐘前上線`;
+        return '剛剛上線';
     })();
 
     const foodSub = deliveryRecords.length
         ? (() => {
             const t = Math.max(...deliveryRecords.map(r => r.timestamp));
             const days = Math.floor((Date.now() - t) / 86400000);
-            return days <= 0 ? '今天下过单' : `${days} 天前下过单`;
+            return days <= 0 ? '今天有下單' : `${days} 天前下單`;
         })()
-        : '还没有外卖订单';
+        : '還沒有外送訂單';
 
-    const momentsSub = socialRecords.length ? `${socialRecords.length} 条动态` : '还没有动态';
-    const taobaoSub = orderRecords.length ? `${orderRecords.length} 笔订单` : '还没有订单';
+    const momentsSub = socialRecords.length ? `${socialRecords.length} 則動態` : '還沒有動態';
+    const taobaoSub = orderRecords.length ? `${orderRecords.length} 筆訂單` : '還沒有訂單';
     // 「联系人」主卡副标题：TA 通讯录里的人数（不含用户自己）
     const contactCount = contacts.filter(c => !isUserName(c.name)).length;
-    const contactsSub = contactCount ? `${contactCount} 位联系人` : '轻触扫描通讯录';
-    const aiSub = aiSessions.length ? `${aiSessions.length} 段对话 · TA 的小手机` : '轻触偷看';
+    const contactsSub = contactCount ? `${contactCount} 位聯絡人` : '點一下掃描通訊錄';
+    const aiSub = aiSessions.length ? `${aiSessions.length} 段對話 · TA 的小手機` : '點一下偷看';
 
     // pseudo screen-time + weather (decorative, deterministic per char)
     const seed = charName.split('').reduce((a, c) => a + c.charCodeAt(0), 0);
@@ -2111,15 +2121,15 @@ ${olderText}
     const RING_C = 2 * Math.PI * 42;
 
     const activity = (() => {
-        const items = allSorted.slice(0, 4).reverse().map(r => ({ t: r.timestamp, label: `打开${appLabel(r.type)}` }));
-        if (lastTs) items.push({ t: Date.now(), label: '锁屏' });
+        const items = allSorted.slice(0, 4).reverse().map(r => ({ t: r.timestamp, label: `開啟${appDisplayLabel(r.type)}` }));
+        if (lastTs) items.push({ t: Date.now(), label: '鎖定螢幕' });
         return items;
     })();
 
     const now = new Date();
     const clockNow = now.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false });
     const dateNow = now.toLocaleDateString('zh-CN', { weekday: 'long', month: 'long', day: 'numeric' });
-    const fallbackQuote = targetChar?.socialProfile?.bio || '“有些话，隔着屏幕，反而更接近真实。”';
+    const fallbackQuote = targetChar?.socialProfile?.bio || '“有些話，隔著螢幕，反而更接近真實。”';
     const innerQuote = lastInner.trim();
 
     // ============================================================
@@ -2177,7 +2187,7 @@ ${olderText}
                                 </div>
                                 <button onClick={(e) => { e.stopPropagation(); askConfirm({
                                     title: '刪除這段聊天記錄？', desc: `「${r.title}」的這段歸檔記錄將被刪除。`,
-                                    confirmLabel: '删除', danger: true, onConfirm: () => handleDeleteRecord(r),
+                                    confirmLabel: '刪除', danger: true, onConfirm: () => handleDeleteRecord(r),
                                 }); }}
                                     className="absolute top-2 right-2 w-5 h-5 bg-rose-500/80 text-white rounded-full flex items-center justify-center text-[11px] leading-none opacity-0 group-hover:opacity-100 transition">×</button>
                             </div>
@@ -2239,11 +2249,11 @@ ${olderText}
                 {/* 归档只读：不再生成后续；改为「绑定到人际关系」（真人会双向同步） */}
                 <div className="shrink-0 w-full p-4 pb-6">
                     <button onClick={() => askConfirm({
-                        title: '绑定到联系人？',
+                        title: '綁定到聯絡人？',
                         desc: linkedReal
-                            ? `已与神经链接里的「${selectedChatRecord.title}」匹配，绑定后这段对话会同步到对方手机。`
-                            : `将把「${selectedChatRecord.title}」加进联系人（未匹配到真实角色，按虚构联系人处理）。`,
-                        confirmLabel: '绑定',
+                            ? `已與神經連結裡的「${selectedChatRecord.title}」匹配，綁定後這段對話會同步到對方手機。`
+                            : `將把「${selectedChatRecord.title}」加進聯絡人（找不到對應的真實角色，將視為虛構聯絡人）。`,
+                        confirmLabel: '綁定',
                         onConfirm: () => handleBindRecordToRelationship(selectedChatRecord),
                     })}
                         className="w-full py-3 rounded-2xl text-[13px] font-semibold text-white/90 bg-white/[0.06] border border-white/[0.08] active:scale-[0.99] transition flex items-center justify-center gap-2">
@@ -2265,14 +2275,14 @@ ${olderText}
         const isSocial = r.type === 'social' || layout === 'feed';
         const isNovel = layout === 'novel';
         const accent = customApp?.color || (isCall ? '#4ade80' : r.type === 'order' ? '#ff7a45' : r.type === 'delivery' ? '#fbbf24' : isSocial ? '#c084fc' : '#8b9cff');
-        const title = customApp?.name || appLabel(r.type);
+        const title = customApp?.name || appDisplayLabel(r.type);
         const dateText = new Date(r.timestamp).toLocaleString('zh-CN', {
             year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit',
         });
         const isMissed = isCall && (r.value?.includes('未接') || r.value?.includes('Missed'));
         const isOutgoing = isCall && (r.value?.includes('呼出') || r.value?.includes('Outgoing'));
-        const callDirection = isMissed ? '未接来电' : isOutgoing ? '呼出' : '呼入';
-        const callDuration = r.value?.match(/\((.*?)\)/)?.[1] || (isMissed ? '—' : '未记录');
+        const callDirection = isMissed ? '未接來電' : isOutgoing ? '呼出' : '呼入';
+        const callDuration = r.value?.match(/\((.*?)\)/)?.[1] || (isMissed ? '—' : '沒有紀錄');
         const detailIcon = customApp
             ? <span className="text-lg">{customApp.icon}</span>
             : isCall ? <Phone size={20} weight="fill" />
@@ -2362,7 +2372,7 @@ ${olderText}
                     </button>
                     <p className="mt-2 text-center text-[10px] text-white/40">私聊卡片已刪除時可補發，仍在時不會重複傳送。</p>
                     <button onClick={() => askConfirm({
-                        title: '删除这条记录？', desc: '删除「' + r.title + '」后无法恢复。', confirmLabel: '删除', danger: true,
+                        title: '刪除這筆紀錄？', desc: '刪除「' + r.title + '」後無法恢復。', confirmLabel: '刪除', danger: true,
                         onConfirm: () => handleDeleteRecord(r),
                     })} className="w-full mt-2 py-3 rounded-2xl text-[12px] font-semibold text-rose-200 bg-rose-400/10 border border-rose-400/20 active:scale-[0.99] transition flex items-center justify-center gap-2">
                         <Trash size={15} weight="bold" /> 刪除記錄
@@ -2379,7 +2389,7 @@ ${olderText}
             <SubAppShell>
                 <TermHeader title="通話" sub="最近通話" accent={accent} onBack={() => setActiveAppId('home')} />
                 <div className="flex-1 overflow-y-auto px-4 pt-2 no-scrollbar pb-28 overscroll-contain space-y-2">
-                    {list.length === 0 && <EmptyState text="暂无通话记录" />}
+                    {list.length === 0 && <EmptyState text="還沒有通話紀錄" />}
                     {list.map(r => {
                         const isMissed = r.value?.includes('未接') || r.value?.includes('Missed');
                         const isOutgoing = r.value?.includes('呼出') || r.value?.includes('Outgoing');
@@ -2415,7 +2425,7 @@ ${olderText}
         const list = records.filter(r => r.type === 'order').sort((a, b) => b.timestamp - a.timestamp);
         return (
             <SubAppShell>
-                <TermHeader title="淘宝" sub="我的訂單" accent={accent} onBack={() => setActiveAppId('home')}
+                <TermHeader title="淘寶" sub="我的訂單" accent={accent} onBack={() => setActiveAppId('home')}
                     right={<ShoppingBag size={20} weight="fill" style={{ color: accent }} />} />
                 {/* banner */}
                 <div className="px-4 pb-2 shrink-0">
@@ -2429,7 +2439,7 @@ ${olderText}
                     </div>
                 </div>
                 <div className="flex-1 overflow-y-auto px-4 pt-1 no-scrollbar pb-28 overscroll-contain space-y-3">
-                    {list.length === 0 && <EmptyState text="还没有订单" />}
+                    {list.length === 0 && <EmptyState text="還沒有訂單" />}
                     {list.map(r => (
                         <div key={r.id} {...evidenceEntryProps(r, 'taobao')}
                             className="group relative flex gap-3 rounded-2xl p-3 pr-8 bg-white/[0.035] border border-white/[0.06] animate-slide-up cursor-pointer active:scale-[0.99] transition focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400/60">
@@ -2462,7 +2472,7 @@ ${olderText}
                 <TermHeader title="外送" sub="最近訂單" accent={accent} onBack={() => setActiveAppId('home')}
                     right={<Hamburger size={20} weight="fill" style={{ color: accent }} />} />
                 <div className="flex-1 overflow-y-auto px-4 pt-2 no-scrollbar pb-28 overscroll-contain space-y-3">
-                    {list.length === 0 && <EmptyState text="还没有外卖记录" />}
+                    {list.length === 0 && <EmptyState text="還沒有外送紀錄" />}
                     {list.map(r => (
                         <div key={r.id} {...evidenceEntryProps(r, 'waimai')}
                             className="group relative rounded-2xl p-3.5 pr-8 bg-white/[0.035] border border-white/[0.06] animate-slide-up cursor-pointer active:scale-[0.99] transition focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/60">
@@ -2497,7 +2507,7 @@ ${olderText}
                 <TermHeader title="朋友圈" sub="動態" accent={accent} onBack={() => setActiveAppId('home')}
                     right={<ImagesSquare size={20} weight="fill" style={{ color: accent }} />} />
                 <div className="flex-1 overflow-y-auto px-4 pt-2 no-scrollbar pb-28 overscroll-contain space-y-3">
-                    {list.length === 0 && <EmptyState text="还没有动态" />}
+                    {list.length === 0 && <EmptyState text="還沒有動態" />}
                     {list.map(r => (
                         <div key={r.id} {...evidenceEntryProps(r, 'social')}
                             className="group relative rounded-2xl p-4 pr-8 bg-white/[0.035] border border-white/[0.06] animate-slide-up cursor-pointer active:scale-[0.99] transition focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400/60">
@@ -2574,7 +2584,7 @@ ${olderText}
                     </button>
                 </div>
                 <div className="flex-1 overflow-y-auto px-4 pt-2 space-y-2.5 no-scrollbar pb-28 overscroll-contain">
-                    {list.length === 0 && <EmptyState text="还没有联系人 · 扫描通讯录看看" />}
+                    {list.length === 0 && <EmptyState text="還沒有聯絡人 · 掃描通訊錄看看" />}
                     {list.map(c => {
                         const badge = kindBadge(c);
                         const dimmed = c.status === 'deleted' || c.status === 'blocked';
@@ -2606,7 +2616,7 @@ ${olderText}
                                         <span className="font-semibold text-[13.5px] text-white/95 truncate">{contactDisplayName(c)}</span>
                                         <span className="flex items-center gap-1 text-[9px] px-1.5 py-0.5 rounded-full shrink-0" style={{ color: badge.color, background: `${badge.color}1f` }}>{badge.icon}{badge.label}</span>
                                         {c.status === 'deleted' && <span className="text-[9px] text-rose-300/80 shrink-0">已刪</span>}
-                                        {c.status === 'blocked' && <span className="text-[9px] text-rose-300/80 shrink-0">已拉黑</span>}
+                                        {c.status === 'blocked' && <span className="text-[9px] text-rose-300/80 shrink-0">已封鎖</span>}
                                     </div>
                                     <div className="text-[11px] text-white/40 truncate mt-0.5">{c.note || c.identity || '—'}</div>
                                     <div className="flex items-center gap-2 mt-1.5">
@@ -2628,9 +2638,9 @@ ${olderText}
                         </button>
                         <button disabled={!selectedContactIds.length}
                             onClick={() => askConfirm({
-                                title: `清空选中的 ${selectedContactIds.length} 段对话？`,
-                                desc: '只清掉这几段聊天记录（保留联系人；真人对方手机里的镜像、相关私聊卡片、话题盒记忆一并清），之后可重新生成。',
-                                confirmLabel: '清空对话', danger: true, onConfirm: handleBatchClearConversations,
+                                title: `清空選取的 ${selectedContactIds.length} 段對話？`,
+                                desc: '只清掉這幾段聊天記錄（保留聯絡人；真人對方手機裡的鏡像、相關私聊卡片、話題盒記憶一併清），之後可重新生成。',
+                                confirmLabel: '清空對話', danger: true, onConfirm: handleBatchClearConversations,
                             })}
                             className="pointer-events-auto px-6 py-3 rounded-full text-[12px] font-semibold text-white bg-rose-500 disabled:opacity-40 active:scale-95 transition flex items-center gap-1.5 shadow-[0_8px_30px_rgba(0,0,0,0.5)]">
                             <ChatCircle size={14} weight="bold" /> 清空對話 {selectedContactIds.length || ''}
@@ -2663,7 +2673,7 @@ ${olderText}
                                 className={`flex-1 rounded-2xl px-2 py-2.5 border transition active:scale-[0.97] ${active ? 'text-white' : 'border-white/[0.07] bg-white/[0.03] text-white/55'}`}
                                 style={active ? { background: `linear-gradient(135deg, ${s.accent}33, ${s.accent}0d)`, borderColor: `${s.accent}66` } : undefined}>
                                 <Icon size={18} weight={active ? 'fill' : 'light'} style={{ color: active ? s.accent : undefined }} className="mx-auto" />
-                                <div className="text-[10.5px] font-semibold mt-1">{s.name}</div>
+                                <div className="text-[10.5px] font-semibold mt-1">{AI_SERVICE_LABELS[s.id]}</div>
                             </button>
                         );
                     })}
@@ -2696,7 +2706,7 @@ ${olderText}
                             </button>
                         </div>
                     )}
-                    {list.length === 0 && <EmptyState text={`还没偷看到 TA 用「${svc.name}」`} />}
+                    {list.length === 0 && <EmptyState text={`還沒看到 TA 使用「${AI_SERVICE_LABELS[svc.id]}」`} />}
                     {list.map(s => {
                         const lines = parseTranscript(s.transcript);
                         const last = lines[lines.length - 1];
@@ -2719,7 +2729,7 @@ ${olderText}
                                     <div className="text-[10.5px] text-white/40 mt-0.5">{s.serviceName} · {lines.length} 條</div>
                                     {last && <div className="text-[11px] text-white/55 mt-1 truncate italic">「{last.text}」</div>}
                                 </div>
-                                <button onClick={(e) => { e.stopPropagation(); askConfirm({ title: `删除会话「${s.title}」？`, desc: '这段对话记录会被删除，无法撤销。', confirmLabel: '删除', danger: true, onConfirm: () => handleDeleteAiSession(s.id) }); }}
+                                <button onClick={(e) => { e.stopPropagation(); askConfirm({ title: `刪除對話「${s.title}」？`, desc: '這段對話記錄會被刪除，無法撤銷。', confirmLabel: '刪除', danger: true, onConfirm: () => handleDeleteAiSession(s.id) }); }}
                                     className="absolute top-2 right-2 w-5 h-5 bg-rose-500/80 text-white rounded-full flex items-center justify-center text-[11px] leading-none opacity-0 group-hover:opacity-100 transition">×</button>
                             </button>
                         );
@@ -2738,7 +2748,7 @@ ${olderText}
         const lines = parseTranscript(s.transcript);
         const partnerName = isTavern ? (card?.name || s.serviceName) : s.serviceName;
         const partnerEmoji = isTavern ? (card?.emoji || '🎭') : null;
-        const inputHint = isTavern ? `以「${partnerName}」身份续写剧情…` : `以 AI「${partnerName}」身份回 TA…`;
+        const inputHint = isTavern ? `以「${partnerName}」身分續寫劇情…` : `以 AI「${partnerName}」身分回覆 TA…`;
         // 酒馆走用户选的阅读皮肤；助手/树洞走厂商换肤
         const tStyle = TAVERN_STYLES.find(x => x.key === tavernStyle) || TAVERN_STYLES[0];
         const t: VendorTheme = isTavern
@@ -2794,7 +2804,7 @@ ${olderText}
                                 <PaintBrush size={16} />
                             </button>
                         )}
-                        <button onClick={() => askConfirm({ title: `删除会话「${s.title}」？`, desc: '这段对话记录会被删除，无法撤销。', confirmLabel: '删除', danger: true, onConfirm: () => handleDeleteAiSession(s.id) })} className="w-9 h-9 rounded-full flex items-center justify-center active:scale-90 transition" style={{ color: t.sub }}>
+                        <button onClick={() => askConfirm({ title: `刪除對話「${s.title}」？`, desc: '這段對話記錄會被刪除，無法撤銷。', confirmLabel: '刪除', danger: true, onConfirm: () => handleDeleteAiSession(s.id) })} className="w-9 h-9 rounded-full flex items-center justify-center active:scale-90 transition" style={{ color: t.sub }}>
                             <Trash size={16} />
                         </button>
                     </div>
@@ -2965,7 +2975,7 @@ ${olderText}
         const CAP = 50;
         const hidden = convExpanded ? 0 : Math.max(0, parsed.length - CAP);
         const shown = hidden > 0 ? parsed.slice(-CAP) : parsed;
-        const statusLabel = c.status === 'friend' ? '好友' : c.status === 'deleted' ? '已删除' : c.status === 'blocked' ? '已拉黑' : '待定';
+        const statusLabel = c.status === 'friend' ? '好友' : c.status === 'deleted' ? '已刪除' : c.status === 'blocked' ? '已封鎖' : '待定';
         const aff = affinityDraft ?? c.affinity;
         const commitAff = () => { if (affinityDraft != null) { handleSetAffinity(c, affinityDraft); setAffinityDraft(null); } };
         const closeProfile = () => { setShowProfile(false); setEditingIdentity(false); setEditingNote(false); };
@@ -3050,9 +3060,9 @@ ${olderText}
                                 className="px-5 py-3 rounded-2xl text-[13px] font-semibold text-white/75 bg-white/[0.06] border border-white/[0.08] active:scale-[0.99] transition">取消</button>
                             <button disabled={!selectedMsgIdx.length}
                                 onClick={() => askConfirm({
-                                    title: `删除选中的 ${selectedMsgIdx.length} 条消息？`,
-                                    desc: c.kind === 'real' && c.linkedCharId ? '这几条会从两边手机里一并删除。' : '从这段对话里删掉这几条。',
-                                    confirmLabel: '删除', danger: true, onConfirm: handleDeleteSelectedMessages,
+                                    title: `刪除選取的 ${selectedMsgIdx.length} 則訊息？`,
+                                    desc: c.kind === 'real' && c.linkedCharId ? '這幾條會從兩邊手機裡一併刪除。' : '從這段對話裡刪掉這幾條。',
+                                    confirmLabel: '刪除', danger: true, onConfirm: handleDeleteSelectedMessages,
                                 })}
                                 className="flex-1 py-3 rounded-2xl text-[13px] font-semibold text-white bg-rose-500 disabled:opacity-40 active:scale-[0.99] transition flex items-center justify-center gap-2">
                                 <Trash size={16} weight="bold" /> 刪除選中 {selectedMsgIdx.length || ''}
@@ -3167,8 +3177,8 @@ ${olderText}
                                     <span className="text-[10px] tracking-[0.2em] uppercase text-white/40">瞭解 · {targetChar.name} 眼中的 TA</span>
                                     {c.learned && c.learned.trim() && (
                                         <button onClick={() => askConfirm({
-                                            title: '清空对 TA 的了解？',
-                                            desc: '已记录的关系印象内容将被清空。',
+                                            title: '清空對 TA 的瞭解？',
+                                            desc: '已記錄的關係印象內容將被清空。',
                                             confirmLabel: '清空',
                                             danger: true,
                                             onConfirm: () => mutateContacts(cs => cs.map(x => x.id === c.id ? { ...x, learned: '' } : x)),
@@ -3191,7 +3201,7 @@ ${olderText}
                                 className="w-full flex items-center gap-2 rounded-xl px-3 py-2.5 bg-white/[0.04] border border-white/[0.07] active:scale-[0.99] transition">
                                 <LinkSimple size={13} weight="bold" className="shrink-0 text-white/50" />
                                 <span className="text-[11px] text-white/55 flex-1 text-left truncate">
-                                    {isReal ? `綁定真實角色：${linkedCharOf(c)?.name || '已绑定'}` : '虛構聯絡人（未綁定真實角色）'}
+                                    {isReal ? `綁定真實角色：${linkedCharOf(c)?.name || '已綁定'}` : '虛構聯絡人（未綁定真實角色）'}
                                 </span>
                                 <span className="text-[11px] font-semibold shrink-0" style={{ color: accent }}>改綁定</span>
                             </button>
@@ -3203,13 +3213,13 @@ ${olderText}
                                 )}
                                 {c.status === 'friend' && (
                                     <button onClick={() => { closeProfile(); askConfirm({
-                                        title: `删除好友「${c.name}」？`, desc: `${targetChar.name} 会察觉是你在偷看 TA 手机时删的。`,
-                                        confirmLabel: '删好友', danger: true, onConfirm: () => handleSetContactStatus(c, 'deleted'),
+                                        title: `刪除好友「${c.name}」？`, desc: `${targetChar.name} 會察覺是你在偷看 TA 手機時刪的。`,
+                                        confirmLabel: '刪好友', danger: true, onConfirm: () => handleSetContactStatus(c, 'deleted'),
                                     }); }} className="flex-1 py-2.5 rounded-xl text-[12px] font-semibold text-rose-200 bg-rose-400/15 border border-rose-400/20 active:scale-[0.99] transition flex items-center justify-center gap-1.5"><Trash size={14} weight="bold" /> 刪好友</button>
                                 )}
                                 {c.status !== 'blocked' && (
                                     <button onClick={() => { closeProfile(); askConfirm({
-                                        title: `拉黑「${c.name}」？`, desc: `${targetChar.name} 会察觉是你在偷看 TA 手机时拉黑的。`,
+                                        title: `封鎖「${c.name}」？`, desc: `${targetChar.name} 會察覺是你在偷看 TA 手機時封鎖的。`,
                                         confirmLabel: '拉黑', danger: true, onConfirm: () => handleSetContactStatus(c, 'blocked'),
                                     }); }} className="flex-1 py-2.5 rounded-xl text-[12px] font-semibold text-white/60 bg-white/[0.05] border border-white/[0.08] active:scale-[0.99] transition flex items-center justify-center gap-1.5"><Prohibit size={14} weight="bold" /> 拉黑</button>
                                 )}
@@ -3219,19 +3229,19 @@ ${olderText}
                             <div className="flex gap-2">
                                 {rec && (
                                     <button onClick={() => { closeProfile(); askConfirm({
-                                        title: '清空这段对话？',
+                                        title: '清空這段對話？',
                                         desc: c.kind === 'real' && c.linkedCharId
-                                            ? `会把「${c.name}」这段聊天记录、话题盒记忆清掉（对方手机里的镜像也一并清除），回到干净起点、之后可重新生成。`
-                                            : `会把「${c.name}」这段聊天记录和话题盒记忆清掉，回到干净起点、之后可重新生成。`,
+                                            ? `會把「${c.name}」這段聊天記錄、話題盒記憶清掉（對方手機裡的映象也一併清除），回到乾淨起點、之後可重新生成。`
+                                            : `會把「${c.name}」這段聊天記錄和話題盒記憶清掉，回到乾淨起點、之後可重新生成。`,
                                         confirmLabel: '清空', danger: true, onConfirm: () => handleClearContactConversation(c),
                                     }); }} className="flex-1 py-2.5 rounded-xl text-[12px] font-semibold text-white/60 bg-white/[0.05] border border-white/[0.08] active:scale-[0.99] transition flex items-center justify-center gap-1.5"><ChatCircle size={14} weight="bold" /> 清空對話</button>
                                 )}
                                 <button onClick={() => { closeProfile(); askConfirm({
-                                    title: '彻底移除该联系人？',
+                                    title: '徹底移除該聯絡人？',
                                     desc: c.kind === 'real' && c.linkedCharId
-                                        ? `会把「${c.name}」连同 TA 的聊天记录、私聊里的卡片一起删除；绑定的真实角色那边的镜像联系人和记录也一并清除（绑错了就用这个清干净）。`
-                                        : `会把「${c.name}」连同 TA 的聊天记录、私聊里的卡片一起彻底删除。`,
-                                    confirmLabel: '彻底移除', danger: true, onConfirm: () => handleRemoveContact(c),
+                                        ? `會把「${c.name}」連同 TA 的聊天記錄、私聊裡的卡片一起刪除；綁定的真實角色那邊的鏡像聯絡人和紀錄也一併清除（綁錯了就用這個清乾淨）。`
+                                        : `會把「${c.name}」連同 TA 的聊天記錄、私聊裡的卡片一起徹底刪除。`,
+                                    confirmLabel: '徹底移除', danger: true, onConfirm: () => handleRemoveContact(c),
                                 }); }} className="flex-1 py-2.5 rounded-xl text-[12px] font-semibold text-rose-200 bg-rose-400/15 border border-rose-400/20 active:scale-[0.99] transition flex items-center justify-center gap-1.5"><Trash size={14} weight="bold" /> 徹底移除</button>
                             </div>
                         </div>
@@ -3335,7 +3345,7 @@ ${olderText}
                 <TermHeader title={app.name} sub={layoutMeta?.name || '自訂 App'} accent={accent} onBack={() => setActiveAppId('home')}
                     right={<button onClick={() => openCustomAppEditor(app)} className="px-3 py-2 text-xs" aria-label={`編輯${app.name}`}>編輯</button>} />
                 <div className="flex-1 overflow-y-auto px-4 pt-2 no-scrollbar pb-28 overscroll-contain space-y-3">
-                    {list.length === 0 && <EmptyState text="暂无数据" />}
+                    {list.length === 0 && <EmptyState text="還沒有資料" />}
                     {list.map((r, idx) => renderCustomItem(r, idx, list.length, accent, layout, app))}
                 </div>
                 <RefreshFab onClick={() => handleGenerate(app.id, app.prompt, layout)} label="重新整理資料" accent={accent} loading={isLoading} />
@@ -3401,9 +3411,9 @@ ${olderText}
                     onClick={() => { setActiveAppId('contacts'); trackEvent('打开查手机子应用', { subApp: 'contacts' }); }} />
                 <HomeCard icon={<ImagesSquare size={24} weight="light" />} label="朋友圈" sub={momentsSub} accent="#c084fc"
                     onClick={() => { setActiveAppId('social'); trackEvent('打开查手机子应用', { subApp: 'social' }); }} />
-                <HomeCard icon={<Hamburger size={24} weight="light" />} label="外卖" sub={foodSub} accent="#fbbf24"
+                <HomeCard icon={<Hamburger size={24} weight="light" />} label="外送" sub={foodSub} accent="#fbbf24"
                     onClick={() => { setActiveAppId('waimai'); trackEvent('打开查手机子应用', { subApp: 'waimai' }); }} />
-                <HomeCard icon={<ShoppingBag size={24} weight="light" />} label="淘宝" sub={taobaoSub} accent="#ff7a45"
+                <HomeCard icon={<ShoppingBag size={24} weight="light" />} label="淘寶" sub={taobaoSub} accent="#ff7a45"
                     onClick={() => { setActiveAppId('taobao'); trackEvent('打开查手机子应用', { subApp: 'taobao' }); }} />
             </div>
 
@@ -3684,9 +3694,9 @@ ${olderText}
                             setRawPhoneSlot(next ?? null);
                             setPhoneApiOverride(getCheckPhoneApi());
                         }}
-                        followButtonLabel="跟随聊天默认"
+                        followButtonLabel="跟隨聊天預設"
                         helperText="查手機與人格模擬共用此設定；未單獨設定時跟隨角色或全域聊天預設 API。"
-                        meta={{ appId: 'check_phone', appName: '查手机' }}
+                        meta={{ appId: 'check_phone', appName: '查手機' }}
                     />
                 </Modal>
             </div>
@@ -3777,7 +3787,7 @@ ${olderText}
                             <button onClick={() => {
                                 const record = evidenceMenu.record;
                                 setEvidenceMenu(null);
-                                askConfirm({ title: '删除这条记录？', desc: `删除「${record.title}」后无法恢复。`, confirmLabel: '删除', danger: true, onConfirm: () => handleDeleteRecord(record) });
+                                askConfirm({ title: '刪除這筆紀錄？', desc: `刪除「${record.title}」後無法恢復。`, confirmLabel: '刪除', danger: true, onConfirm: () => handleDeleteRecord(record) });
                             }} className="w-full px-4 py-3.5 text-left text-[14px] text-rose-400 active:bg-white/5 transition flex items-center gap-3 border-t border-white/10"><Trash size={17} /> 刪除記錄</button>
                         </div>
                         <button onClick={() => setEvidenceMenu(null)} className="w-full rounded-2xl bg-[#1c1d22] border border-white/10 py-3.5 text-[14px] font-semibold text-white/80">取消</button>
@@ -3791,7 +3801,7 @@ ${olderText}
                 const sObj = isSession ? aiSessions.find(s => s.id === aiMenu.id) : null;
                 const cObj = !isSession ? aiCards.find(c => c.id === aiMenu.id) : null;
                 if (isSession ? !sObj : !cObj) return null;
-                const name = isSession ? (sObj!.title || '会话') : (cObj!.name || '卡片');
+                const name = isSession ? (sObj!.title || '對話') : (cObj!.name || '卡片');
                 return (
                     <div className="fixed inset-0 z-[120] flex items-end justify-center animate-fade-in" onClick={() => setAiMenu(null)}>
                         <div className="absolute inset-0 bg-black/50" />
@@ -3800,7 +3810,7 @@ ${olderText}
                                 <div className="px-4 py-2.5 text-[12px] text-white/50 border-b border-white/10 truncate">{isSession ? '對話' : (cObj!.kind === 'world' ? '世界卡' : '角色卡')}：{name}</div>
                                 <button onClick={() => { setAiEdit(isSession ? { kind: 'session', id: aiMenu.id, title: sObj!.title } : { kind: 'card', id: aiMenu.id, name: cObj!.name, emoji: cObj!.emoji, persona: cObj!.persona, scenario: cObj!.scenario }); setAiMenu(null); }}
                                     className="w-full px-4 py-3.5 text-left text-[14px] text-white active:bg-white/5 transition flex items-center gap-3"><PencilSimple size={17} /> 編輯</button>
-                                <button onClick={() => { const id = aiMenu.id; const k = isSession; setAiMenu(null); askConfirm({ title: k ? `删除会话「${sObj!.title}」？` : `删除${cObj!.kind === 'world' ? '世界卡' : '角色卡'}「${cObj!.name}」？`, desc: k ? '这段对话记录会被删除，无法撤销。' : '这张卡会被删除（已有对戏记录保留），无法撤销。', confirmLabel: '删除', danger: true, onConfirm: () => (k ? handleDeleteAiSession : handleDeleteAiCard)(id) }); }}
+                                <button onClick={() => { const id = aiMenu.id; const k = isSession; setAiMenu(null); askConfirm({ title: k ? `刪除對話「${sObj!.title}」？` : `刪除${cObj!.kind === 'world' ? '世界卡' : '角色卡'}「${cObj!.name}」？`, desc: k ? '這段對話記錄會被刪除，無法撤銷。' : '這張卡會被刪除（已有對戲記錄保留），無法撤銷。', confirmLabel: '刪除', danger: true, onConfirm: () => (k ? handleDeleteAiSession : handleDeleteAiCard)(id) }); }}
                                     className="w-full px-4 py-3.5 text-left text-[14px] text-rose-400 active:bg-white/5 transition flex items-center gap-3 border-t border-white/10"><Trash size={17} /> 刪除</button>
                             </div>
                             <button onClick={() => setAiMenu(null)} className="w-full rounded-2xl bg-[#1c1d22] border border-white/10 py-3.5 text-[14px] font-semibold text-white/80">取消</button>
@@ -3823,7 +3833,7 @@ ${olderText}
                                 <div className="px-4 py-2.5 text-[12px] text-white/50 border-b border-white/10 truncate">這條內容：{preview}…</div>
                                 <button onClick={() => { setAiTurnEdit({ idx: aiTurnMenu, text: turn.text }); setAiTurnMenu(null); }}
                                     className="w-full px-4 py-3.5 text-left text-[14px] text-white active:bg-white/5 transition flex items-center gap-3"><PencilSimple size={17} /> 編輯</button>
-                                <button onClick={() => { const idx = aiTurnMenu; setAiTurnMenu(null); askConfirm({ title: '删除这条内容？', desc: '只删这一条对话/楼层，无法撤销。', confirmLabel: '删除', danger: true, onConfirm: () => handleDeleteAiTurn(idx) }); }}
+                                <button onClick={() => { const idx = aiTurnMenu; setAiTurnMenu(null); askConfirm({ title: '刪除這條內容？', desc: '只刪這一條對話/樓層，無法撤銷。', confirmLabel: '刪除', danger: true, onConfirm: () => handleDeleteAiTurn(idx) }); }}
                                     className="w-full px-4 py-3.5 text-left text-[14px] text-rose-400 active:bg-white/5 transition flex items-center gap-3 border-t border-white/10"><Trash size={17} /> 刪除</button>
                             </div>
                             <button onClick={() => setAiTurnMenu(null)} className="w-full rounded-2xl bg-[#1c1d22] border border-white/10 py-3.5 text-[14px] font-semibold text-white/80">取消</button>
@@ -3843,10 +3853,10 @@ ${olderText}
 
             {/* 智能体 · 编辑弹窗 */}
             <Modal isOpen={!!aiEdit} title={aiEdit?.kind === 'session' ? '編輯對話' : aiEdit?.id === '__new__' ? '新增角色卡' : '編輯角色卡'} onClose={() => setAiEdit(null)}
-                footer={<button onClick={handleSaveAiEdit} className="w-full py-3 bg-violet-500 text-white font-bold rounded-2xl">{aiEdit?.id === '__new__' ? '创建' : '儲存'}</button>}>
+                footer={<button onClick={handleSaveAiEdit} className="w-full py-3 bg-violet-500 text-white font-bold rounded-2xl">{aiEdit?.id === '__new__' ? '建立' : '儲存'}</button>}>
                 {aiEdit && (aiEdit.kind === 'session' ? (
                     <div className="space-y-2">
-                        <label className="text-[10px] font-bold text-slate-400 uppercase block">标题</label>
+                        <label className="text-[10px] font-bold text-slate-400 uppercase block">標題</label>
                         <input value={aiEdit.title || ''} onChange={e => setAiEdit({ ...aiEdit, title: e.target.value })} className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm" />
                     </div>
                 ) : (
@@ -3975,8 +3985,8 @@ ${olderText}
                             <label className="text-[10px] font-bold text-white/40 block mb-2">類型</label>
                             <div className="grid grid-cols-2 gap-2">
                                 {([
-                                    { id: 'npc', name: 'NPC', desc: '虚构路人' },
-                                    { id: 'real', name: '真人', desc: '绑定神经链接角色' },
+                                    { id: 'npc', name: 'NPC', desc: '虛構路人' },
+                                    { id: 'real', name: '真人', desc: '綁定神經連結角色' },
                                 ] as const).map(opt => {
                                     const active = ncKind === opt.id;
                                     return (
@@ -4060,9 +4070,9 @@ ${olderText}
                         <button onClick={() => {
                             const { contactId, topicId } = topicEdit;
                             askConfirm({
-                                title: '删除这段聊天记忆？',
-                                desc: '这段已总结的对话记忆删除后不可恢复。',
-                                confirmLabel: '删除',
+                                title: '刪除這段聊天記憶？',
+                                desc: '這段已總結的對話記憶刪除後不可恢復。',
+                                confirmLabel: '刪除',
                                 danger: true,
                                 onConfirm: () => {
                                     mutateContacts(cs => cs.map(c => c.id === contactId ? { ...c, topicBox: (c.topicBox || []).filter(t => t.id !== topicId) } : c));
