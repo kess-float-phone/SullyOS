@@ -20,6 +20,7 @@ import './ChatCharacterProfile.css';
 
 const CharacterEditor = lazy(() => import('../../apps/Character'));
 const tabs = ['当前', '设定', '日程'] as const;
+const tabLabels: Record<(typeof tabs)[number], string> = { 当前: '目前', 设定: '設定', 日程: '日程' };
 type ProfileTab = typeof tabs[number];
 
 function ProfileBackHandler({back}: {back: () => void}) {
@@ -37,7 +38,7 @@ function ProfileEmotion({ character, fallback, preview }: { character: Character
     useEffect(() => clearPress, []);
     const currentThought = thought ?? fallback ?? '';
     const edit = () => { if (preview) return; setDraft(currentThought); setError(''); setEditing(true); };
-    const save = (value: string) => { try { saveInnerState(character.id, value); setThought(value.trim()); setEditing(false); trackEvent(value.trim() ? '编辑角色心声' : '删除角色心声'); } catch { setError('保存失败，请检查本机存储后重试'); } };
+    const save = (value: string) => { try { saveInnerState(character.id, value); setThought(value.trim()); setEditing(false); trackEvent(value.trim() ? '编辑角色心声' : '删除角色心声'); } catch { setError('儲存失敗，請檢查本機儲存後重試'); } };
     useLocalBackHandler(() => { setEditing(false); return true; }, 70, editing);
     useEffect(() => {
         const receive = (event: Event) => {
@@ -49,12 +50,12 @@ function ProfileEmotion({ character, fallback, preview }: { character: Character
     }, [character.id]);
     return <>
         {confirmDialog}
-        {(currentThought || thought !== null) && <section className="chat-profile-thought" aria-label="心声" onContextMenu={e => { if (!preview && !editing) { e.preventDefault(); edit(); } }}
+        {(currentThought || thought !== null) && <section className="chat-profile-thought" aria-label="心聲" onContextMenu={e => { if (!preview && !editing) { e.preventDefault(); edit(); } }}
             onPointerDown={e => { if (!preview && !editing && e.button === 0) { clearPress(); pressStart.current = { x: e.clientX, y: e.clientY }; timer.current = setTimeout(edit, 550); } }}
             onPointerUp={clearPress} onPointerCancel={clearPress} onPointerMove={e => { if (Math.hypot(e.clientX - pressStart.current.x, e.clientY - pressStart.current.y) > 8) clearPress(); }} onPointerLeave={clearPress}>
-            <span className="chat-profile-caption">心声</span>
+            <span className="chat-profile-caption">心聲</span>
             {editing ? <div className="space-y-3 text-slate-800 bg-white rounded-xl p-3 [color-scheme:light]">
-                <textarea aria-label="编辑心声" className="w-full min-h-32 border rounded-lg p-2 text-base" value={draft} onChange={e => setDraft(e.target.value)} />
+                <textarea aria-label="編輯心聲" className="w-full min-h-32 border rounded-lg p-2 text-base" value={draft} onChange={e => setDraft(e.target.value)} />
                 {error && <p role="alert">{error}</p>}
                 <div className="flex gap-4"><button type="button" onClick={async () => { if (draft.trim() || await requestConfirm({ title: '清空心聲', message: '儲存空白內容後，下次請求的目前心聲為空。', confirmText: '清空', variant: 'danger' })) save(draft); }}>儲存</button><button type="button" onClick={() => setEditing(false)}>取消</button><button type="button" onClick={async () => { if (await requestConfirm({ title: '刪除心聲', message: '刪除後，下次請求的目前心聲為空，不會退回到舊心聲。', confirmText: '刪除', variant: 'danger' })) save(''); }}>刪除</button></div>
             </div> : <p tabIndex={preview ? undefined : 0} onKeyDown={e => { if (e.key === 'Enter') edit(); }}>{currentThought || '暫無心聲'}{!preview && <small className="block opacity-60 text-xs mt-2">長按編輯或刪除</small>}</p>}
@@ -109,7 +110,7 @@ export default function ChatCharacterProfile({ character, schedule, initialTab =
             <div className="chat-profile-sky" aria-hidden="true"><i /><i /><i /><i /></div>
             <div ref={tablist} className="chat-profile-tabs" role="tablist" aria-label="角色名片欄目" aria-orientation="vertical">
                 {tabs.map((label, index) => <button type="button" role="tab" key={label} data-tab={label} data-preview-scene={preview ? ['profile-current','profile-settings','profile-schedule'][index] : undefined}
-                    id={`${id}-tab-${label}`} aria-controls={`${id}-panel`} aria-label={label} aria-selected={label === tab}
+                    id={`${id}-tab-${label}`} aria-controls={`${id}-panel`} aria-label={tabLabels[label]} aria-selected={label === tab}
                     tabIndex={label === tab ? 0 : -1} onClick={() => selectTab(label)}
                     onKeyDown={event => {
                         const destinations: Record<string, number | undefined> = {
@@ -121,7 +122,7 @@ export default function ChatCharacterProfile({ character, schedule, initialTab =
                         event.preventDefault();
                         selectTab(tabs[next]);
                     }}>
-                    <span>{label}</span>
+                    <span>{tabLabels[label]}</span>
                 </button>)}
             </div>
             <button type="button" className="chat-profile-close" aria-label="關閉角色名片" onClick={onClose}><X size={18} /></button>
@@ -144,11 +145,11 @@ export default function ChatCharacterProfile({ character, schedule, initialTab =
                         {preview ? <details open><summary>核心指令</summary><textarea aria-label="核心指令" readOnly value="喜欢安静的书店，习惯在页边写下今天的见闻。" /></details> : <Suspense fallback={<p>正在開啟角色設定…</p>}><CharacterEditor key={character.id} profileCharacterId={character.id} /></Suspense>}
                     </div> : <section className="chat-profile-schedule">
                         <div className="chat-profile-schedule-tools">
-                            {timeZone && <span>{tzShortLabel(timeZone)}时间</span>}
+                            {timeZone && <span>{tzShortLabel(timeZone)}時間</span>}
                             <button type="button" onClick={onSchedule}><SlidersHorizontal size={15} />日程與情緒設定</button>
                         </div>
                         {slots.length ? <ol>{slots.map((slot, i) => <li key={slot.startTime + '-' + i} aria-current={i === current ? 'time' : undefined}>
-                            <time>{slot.startTime}</time><div><h3>{slot.emoji && <span aria-hidden="true">{slot.emoji} </span>}{slot.activity}{i === current && <small>当前</small>}</h3>
+                            <time>{slot.startTime}</time><div><h3>{slot.emoji && <span aria-hidden="true">{slot.emoji} </span>}{slot.activity}{i === current && <small>當前</small>}</h3>
                                 {slot.location && <p>{slot.location}</p>}{slot.description && <p>{slot.description}</p>}
                             </div>
                             <ScheduleTheaterButton slot={slot} future={i > current} onPlay={() => onPlayTheater(i)} />

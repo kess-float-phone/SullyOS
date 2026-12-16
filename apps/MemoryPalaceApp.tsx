@@ -1,3 +1,4 @@
+import { getMemoryRoomDisplayLabel, MEMORY_ROOM_DISPLAY_DESCRIPTIONS } from '../utils/memoryPalace/roomDisplayCopy';
 import { ApiInput, ApiSecretInput } from '../components/settings/ApiInput';
 import { INIT_SQL, getVectorSyncProgress, subscribeVectorSync, syncLocalToRemote, testConnection } from '../utils/memoryPalace/supabaseVector';
 import { ContextBuilder } from '../utils/context';
@@ -23,7 +24,7 @@ import { useOS } from '../context/OSContext';
 import BackButton from '../components/os/BackButton';
 import Switch from '../components/os/Switch';
 import {
-    MemoryRoom, MemoryNode, ROOM_CONFIGS, ROOM_LABELS, getRoomLabel,
+    MemoryRoom, MemoryNode, ROOM_CONFIGS,
     MemoryNodeDB, AnticipationDB, MemoryLinkDB, EventBoxDB,
     migrateOldMemories, runCognitiveDigestion, getAvailableMonths, getAvailableChunks,
     detectPersonalityStyle,
@@ -4727,16 +4728,16 @@ export default function MemoryPalaceApp() {
                             <div style={{ flex: 1, overflowY: 'auto', padding: '0 18px 8px', display: 'flex', flexDirection: 'column', gap: 8 }}>
                                 {rangeResultData.memories.map((m, i) => {
                                     const roomMeta: Record<string, { label: string; color: string }> = {
-                                        living_room: { label: '客厅', color: '#f59e0b' },
-                                        bedroom: { label: '卧室', color: '#8b5cf6' },
-                                        study: { label: '书房', color: '#0ea5e9' },
-                                        user_room: { label: '用户房间', color: '#ec4899' },
-                                        self_room: { label: '自我房间', color: '#10b981' },
-                                        attic: { label: '阁楼', color: '#6366f1' },
+                                        living_room: { label: '客廳', color: '#f59e0b' },
+                                        bedroom: { label: '臥室', color: '#8b5cf6' },
+                                        study: { label: '書房', color: '#0ea5e9' },
+                                        user_room: { label: '使用者房間', color: '#ec4899' },
+                                        self_room: { label: '自我房間', color: '#10b981' },
+                                        attic: { label: '閣樓', color: '#6366f1' },
                                         windowsill: { label: '窗台', color: '#14b8a6' },
                                     };
                                     const meta = roomMeta[m.room] || { label: m.room, color: '#64748b' };
-                                    const roomLabel = getRoomLabel(m.room as any, userProfile?.name) || meta.label;
+                                    const roomLabel = getMemoryRoomDisplayLabel(m.room as any, userProfile?.name) || meta.label;
                                     return (
                                         <div key={i} style={{
                                             padding: 12, borderRadius: 16,
@@ -5534,7 +5535,7 @@ export default function MemoryPalaceApp() {
                                         </div>
                                         <div style={{ fontSize: 10, color: '#92400e', marginTop: 4, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                                             <RoomIcon room={node.room} size={12} style={{ color: ROOM_COLORS[node.room] }} />
-                                            <span>{getRoomLabel(node.room, userProfile?.name)} · 剩餘 {daysLeft} 天</span>
+                                            <span>{getMemoryRoomDisplayLabel(node.room, userProfile?.name)} · 剩餘 {daysLeft} 天</span>
                                         </div>
                                     </div>
                                     <button
@@ -5583,7 +5584,7 @@ export default function MemoryPalaceApp() {
                                     <div style={{ fontSize: 10, color: '#9ca3af', marginTop: 4, display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
                                         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}>
                                             <RoomIcon room={node.room} size={12} style={{ color: ROOM_COLORS[node.room] }} />
-                                            {getRoomLabel(node.room, userProfile?.name)}
+                                            {getMemoryRoomDisplayLabel(node.room, userProfile?.name)}
                                         </span>
                                         <span>{new Date(node.createdAt).toLocaleDateString('zh-CN')}</span>
                                         <span style={{ color }}>{'★'.repeat(Math.min(node.importance, 5))}</span>
@@ -5625,8 +5626,8 @@ export default function MemoryPalaceApp() {
                                         }}
                                     >
                                         <div style={{ marginBottom: 6, color }}><RoomIcon room={room} size={26} /></div>
-                                        <div style={{ fontSize: 14, fontWeight: 600, color }}>{getRoomLabel(room, userProfile?.name)}</div>
-                                        <div style={{ fontSize: 11, color: '#9ca3af', marginTop: 2 }}>{config.description}</div>
+                                        <div style={{ fontSize: 14, fontWeight: 600, color }}>{getMemoryRoomDisplayLabel(room, userProfile?.name)}</div>
+                                        <div style={{ fontSize: 11, color: '#9ca3af', marginTop: 2 }}>{MEMORY_ROOM_DISPLAY_DESCRIPTIONS[room]}</div>
                                         <div style={{ fontSize: 20, fontWeight: 700, marginTop: 8, color }}>
                                             {count}
                                             <span style={{ fontSize: 11, fontWeight: 400, color: '#9ca3af', marginLeft: 4 }}>
@@ -5982,7 +5983,7 @@ export default function MemoryPalaceApp() {
                             <div style={{ fontSize: 11, color: '#9ca3af', marginTop: 6, display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
                                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}>
                                     <RoomIcon room={node.room} size={12} style={{ color: ROOM_COLORS[node.room] }} />
-                                    {getRoomLabel(node.room, userProfile?.name)}
+                                    {getMemoryRoomDisplayLabel(node.room, userProfile?.name)}
                                 </span>
                                 <span>重要性: {node.importance}</span>
                                 <span>{node.mood}</span>
@@ -6239,7 +6240,7 @@ export default function MemoryPalaceApp() {
                                                         </div>
                                                         <div style={{ fontSize: 10, color: '#9ca3af', marginTop: 3, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                                                             <RoomIcon room={n.room} size={11} style={{ color: ROOM_COLORS[n.room] }} />
-                                                            <span>{getRoomLabel(n.room, userProfile?.name)} · {new Date(n.createdAt).toLocaleDateString('zh-CN')}</span>
+                                                            <span>{getMemoryRoomDisplayLabel(n.room, userProfile?.name)} · {new Date(n.createdAt).toLocaleDateString('zh-CN')}</span>
                                                         </div>
                                                     </div>
                                                 ))}
@@ -6268,7 +6269,7 @@ export default function MemoryPalaceApp() {
                                                         </div>
                                                         <div style={{ fontSize: 10, color: '#9ca3af', marginTop: 3, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                                                             <RoomIcon room={n.room} size={11} style={{ color: ROOM_COLORS[n.room] }} />
-                                                            <span>{getRoomLabel(n.room, userProfile?.name)} · {new Date(n.createdAt).toLocaleDateString('zh-CN')}</span>
+                                                            <span>{getMemoryRoomDisplayLabel(n.room, userProfile?.name)} · {new Date(n.createdAt).toLocaleDateString('zh-CN')}</span>
                                                         </div>
                                                         <button
                                                             onClick={(e) => { e.stopPropagation(); handleReviveArchived(box, n); }}
@@ -6308,7 +6309,7 @@ export default function MemoryPalaceApp() {
     // ─── 房间详情视图 ────────────────────────────────
 
     if (view === 'room' && selectedRoom) {
-        const roomLabel = getRoomLabel(selectedRoom, userProfile?.name);
+        const roomLabel = getMemoryRoomDisplayLabel(selectedRoom, userProfile?.name);
         const roomColor = ROOM_COLORS[selectedRoom];
 
         return (
@@ -6399,7 +6400,7 @@ export default function MemoryPalaceApp() {
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
                     <BackButton
                         onClick={() => { setView(prevView); setSelectedNode(null); setEditing(false); }}
-                        aria-label={`返回${prevView === 'palace' ? '記憶宮殿' : prevView === 'all' ? '全部記憶' : prevView === 'boxes' ? '事件盒' : getRoomLabel(selectedRoom || selectedNode.room, userProfile?.name)}`}
+                        aria-label={`返回${prevView === 'palace' ? '記憶宮殿' : prevView === 'all' ? '全部記憶' : prevView === 'boxes' ? '事件盒' : getMemoryRoomDisplayLabel(selectedRoom || selectedNode.room, userProfile?.name)}`}
                         className={MP_BACK_CLS}
                     />
                     {!editing && (
@@ -6435,7 +6436,7 @@ export default function MemoryPalaceApp() {
                                         style={{ fontFamily: 'inherit' }}
                                     >
                                         {(Object.keys(ROOM_CONFIGS) as MemoryRoom[]).map(r => (
-                                            <option key={r} value={r}>{getRoomLabel(r, userProfile?.name)}</option>
+                                            <option key={r} value={r}>{getMemoryRoomDisplayLabel(r, userProfile?.name)}</option>
                                         ))}
                                     </select>
                                 </div>
@@ -6525,7 +6526,7 @@ export default function MemoryPalaceApp() {
                             <div style={{ fontSize: 12, color: '#6b7280', lineHeight: 1.8 }}>
                                 <div style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
                                     <RoomIcon room={selectedNode.room} size={14} style={{ color: ROOM_COLORS[selectedNode.room] }} />
-                                    <span>{getRoomLabel(selectedNode.room, userProfile?.name)}</span>
+                                    <span>{getMemoryRoomDisplayLabel(selectedNode.room, userProfile?.name)}</span>
                                 </div>
                                 <div>重要性: {'★'.repeat(selectedNode.importance)}{'☆'.repeat(10 - selectedNode.importance)}</div>
                                 <div>情緒: {selectedNode.mood}</div>
@@ -6611,7 +6612,7 @@ export default function MemoryPalaceApp() {
                                                         </div>
                                                         <div style={{ fontSize: 10, color: '#9ca3af', marginTop: 2, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                                                             <RoomIcon room={node.room} size={11} style={{ color: ROOM_COLORS[node.room] }} />
-                                                            <span>{getRoomLabel(node.room, userProfile?.name)} · {new Date(node.createdAt).toLocaleDateString('zh-CN')}</span>
+                                                            <span>{getMemoryRoomDisplayLabel(node.room, userProfile?.name)} · {new Date(node.createdAt).toLocaleDateString('zh-CN')}</span>
                                                         </div>
                                                     </div>
                                                     <button
@@ -6700,7 +6701,7 @@ export default function MemoryPalaceApp() {
                                                 </div>
                                                 <div style={{ fontSize: 10, color: '#9ca3af', marginTop: 4, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                                                     <RoomIcon room={linkedNode.room} size={11} style={{ color: ROOM_COLORS[linkedNode.room] }} />
-                                                    <span>{getRoomLabel(linkedNode.room, userProfile?.name)} · {new Date(linkedNode.createdAt).toLocaleDateString('zh-CN')}</span>
+                                                    <span>{getMemoryRoomDisplayLabel(linkedNode.room, userProfile?.name)} · {new Date(linkedNode.createdAt).toLocaleDateString('zh-CN')}</span>
                                                 </div>
                                             </div>
                                             <button

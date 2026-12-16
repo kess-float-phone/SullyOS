@@ -157,6 +157,27 @@ describe('MemoryPalaceApp list scroll preservation and return sync', () => {
         expect(host.textContent).toContain('纪念日');
     });
 
+    it('顯示台灣繁中的房間與便利貼標籤，不改已儲存的房間 ID 或回憶正文', async () => {
+        const content = '這段回憶是原本的繁體正文，不能改。';
+        const pinned = makeNode('nav_tw_pinned', content, Date.now(), {
+            room: 'living_room',
+            pinnedUntil: Date.now() + 86_400_000,
+        });
+        await MemoryNodeDB.saveMany([pinned]);
+        await act(async () => { root.render(React.createElement(MemoryPalaceApp)); });
+        await act(async () => { findClickableByText(mockChar.name).click(); });
+
+        const overview = host.querySelector('[data-mp-scroll-view="palace"]');
+        for (const expected of [
+            '客廳', '臥室', '書房', '小夏的房間', '自我房間', '閣樓', '窗台',
+            '日常閒聊、近期互動', '親密情感、深層羈絆', '工作學習、技能成長',
+            '使用者個人資料、習慣', '角色自我認同、演變', '未消化的困惑、潛意識', '期盼、目標、憧憬',
+        ]) expect(overview?.textContent).toContain(expected);
+        expect(overview?.textContent).not.toContain('客厅');
+        expect(findClickableByText(content).parentElement?.textContent).toContain('客廳');
+        expect((await MemoryNodeDB.getById(pinned.id))).toMatchObject({ room: 'living_room', content });
+    });
+
     it('returns to palace overview with preserved scroll when opening a sticky note from overview', async () => {
         const pinned = makeNode(
             'nav_pinned',

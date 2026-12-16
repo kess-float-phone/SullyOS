@@ -1,6 +1,7 @@
+import { cloudGenDisplayName } from './cloudGenDisplayName';
 import React, { useEffect, useRef, useState } from 'react';
 import { CalendarCheck, CaretRight } from '@phosphor-icons/react';
-import { CLOUD_GEN_PURPOSE_META, type CloudGenJobRecord, type CloudGenPurpose } from '../../utils/cloudGen/types';
+import type { CloudGenJobRecord, CloudGenPurpose } from '../../utils/cloudGen/types';
 import { dismissCloudGenJob, listCloudGenJobs, subscribeCloudGenJobs, sweepStaleCloudGenJobs } from '../../utils/cloudGen/registry';
 import { isCloudGenHintOff, openCloudGenSheet, subscribeCloudGenSheet } from '../../utils/cloudGen/hint';
 import { loadCloudGenLander } from '../../utils/cloudGen/landers';
@@ -29,7 +30,7 @@ export const pickCloudGenPill = (
     const landed = records
         .filter((r) => r.status === 'landed' && !OWN_READY_PILL_PURPOSES.has(r.purpose) && !hintOff(r.purpose))
         .sort((a, b) => (b.settledAt ?? 0) - (a.settledAt ?? 0))[0];
-    if (landed) return { kind: 'landed', label: `${CLOUD_GEN_PURPOSE_META[landed.purpose].label}好了 · 进入`, record: landed };
+    if (landed) return { kind: 'landed', label: `${cloudGenDisplayName(landed.purpose)}好了 · 進入`, record: landed };
     // 上传那几秒里切走照样会断，所以没有 acceptedAt 的不提示「可以切出去」。
     const running = records.filter((r) => r.status === 'running' && r.acceptedAt && !hintOff(r.purpose));
     if (running.length === 0) return null;
@@ -38,7 +39,7 @@ export const pickCloudGenPill = (
     return {
         kind: 'running',
         purpose: purposes[0],
-        label: `云端生成 · ${purposes.map((p) => CLOUD_GEN_PURPOSE_META[p].label).join('、')}${count}`,
+        label: `雲端生成 · ${purposes.map((p) => cloudGenDisplayName(p)).join('、')}${count}`,
         // 几份里有一份不发通知，说明页就不承诺通知。
         notify: running.every((r) => r.notify),
         jobIds: running.map((r) => r.jobId),

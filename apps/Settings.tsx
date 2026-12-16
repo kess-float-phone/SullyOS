@@ -400,7 +400,7 @@ const McpServersCard: React.FC<{
                 <div className="min-w-0">
                     <div className="flex items-center gap-2">
                         <div className="text-xs font-bold text-slate-700">原生 tools 工具呼叫</div>
-                        <span className="rounded-full bg-emerald-100 px-1.5 py-0.5 text-[8px] font-bold text-emerald-700">推荐</span>
+                        <span className="rounded-full bg-emerald-100 px-1.5 py-0.5 text-[8px] font-bold text-emerald-700">推薦</span>
                     </div>
                     <p className="text-[10px] text-slate-400 mt-0.5 leading-relaxed">
                         開啟後傳送標準 tools，呼叫更穩定、參數更可靠。只有模型或中轉明確不支援 function calling 時才關閉，退回文字相容模式。
@@ -430,7 +430,7 @@ const McpServersCard: React.FC<{
                                 {server.url || '未填 URL'}{server.tools?.length ? ` · ${server.tools.length} 個工具` : ' · 未獲取工具'}{server.charIds?.length ? (server.charIds.filter(id => id !== '__space_unselected__').length ? ` · 綁定 ${server.charIds.filter(id => id !== '__space_unselected__').length} 個聊天` : ' · 未選擇聊天') : ''}
                             </div>
                         </button>
-                        <Switch aria-label={`启用 ${server.name || 'MCP 服务器'}`} checked={server.enabled} onChange={next => {
+                        <Switch aria-label={`啟用 ${server.name || 'MCP 服务器'}`} checked={server.enabled} onChange={next => {
                                 if (next && !(server.tools?.length)) {
                                     addToast('先點「測試連線」拿到工具清單再啟用', 'error');
                                     trackEvent('启用未测通的 MCP 服务器被拦下');
@@ -470,14 +470,14 @@ const McpServersCard: React.FC<{
                                             onChange={e => update(server.id, { customHeaders: (server.customHeaders || []).map((item, i) => i === index ? { ...item, name: e.target.value } : item) })}
                                             className="min-w-0 flex-[0.9] bg-white/80 border border-violet-200 rounded-xl px-2.5 py-2 text-xs font-mono"
                                             placeholder="XBY-APIKEY"
-                                            aria-label={`自定义请求头 ${index + 1} 名称`}
+                                            aria-label={`自訂請求標頭 ${index + 1} 名稱`}
                                         />
                                         <ApiSecretInput
                                             value={header.value}
                                             onApply={next => update(server.id, { customHeaders: (server.customHeaders || []).map((item, i) => i === index ? { ...item, value: next } : item) })}
                                             className="min-w-0 flex-1 bg-white/80 border border-violet-200 rounded-xl px-2.5 py-2 text-xs font-mono"
                                             placeholder="請求頭的值"
-                                            aria-label={`自定义请求头 ${index + 1} 值`}
+                                            aria-label={`自訂請求標頭 ${index + 1} 值`}
                                         />
                                         <button
                                             type="button"
@@ -558,7 +558,7 @@ const McpServersCard: React.FC<{
                             </div>
                             <div className="flex gap-2">
                                 <button onClick={() => discover(server)} disabled={testingId === server.id} className="flex-1 py-2 bg-violet-100 text-violet-700 text-xs font-bold rounded-xl active:scale-95 transition-transform disabled:opacity-60">
-                                    {testingId === server.id ? '測試中…' : '测试连接'}
+                                    {testingId === server.id ? '測試中…' : '測試連線'}
                                 </button>
                                 <button onClick={() => removeServer(server.id)} className="px-4 py-2 bg-red-50 text-red-500 text-xs font-bold rounded-xl active:scale-95 transition-transform">刪除</button>
                             </div>
@@ -786,9 +786,9 @@ const Settings: React.FC = () => {
   // 和同卡片另外两项一样先弹确认框（docs/destructive-confirmations.md 第三节）。
   const handleAppearanceEmergencyReset = async () => {
     const ok = await requestConfirm({
-      title: '还原为初始外观？',
-      message: '主题色、壁纸、字体、应用图标、桌面小组件和装饰贴纸会全部还原成最初始状态。已保存的外观预设不会被删除，随时还能切回去。',
-      confirmText: '还原',
+      title: '還原為初始外觀？',
+      message: '主題色、桌布、字型、應用程式圖示、桌面小工具和裝飾貼紙會全部還原成最初狀態。已儲存的外觀預設不會被刪除，隨時都能切回去。',
+      confirmText: '還原',
     });
     if (!ok) return;
     setResettingAppearance(true);
@@ -800,9 +800,9 @@ const Settings: React.FC = () => {
   // 兼作救援：单角色的坏 CSS 把聊天界面整崩、进不去该角色设置时，从这里一键全清即可恢复。
   const resetAllChromeCss = async () => {
     const ok = await requestConfirm({
-      title: '还原全部聊天白框美化？',
-      message: '将清除全局与所有角色的聊天白框 CSS，聊天记录、角色设定与预设收藏均会保留。',
-      confirmText: '还原',
+      title: '還原全部聊天白框美化？',
+      message: '將清除全域與所有角色的聊天白框 CSS，聊天紀錄、角色設定與預設收藏都會保留。',
+      confirmText: '還原',
     });
     if (!ok) return;
     trackEvent('使用外观急救', { 操作: '还原全部聊天白框' });
@@ -811,14 +811,14 @@ const Settings: React.FC = () => {
     (characters || []).forEach((c: any) => {
       if (c?.chromeCustomCss) { updateCharacter(c.id, { chromeCustomCss: '' } as any); n++; }
     });
-    addToast(n ? `已还原 ${n} 处聊天白框美化` : '没有需要还原的白框美化', n ? 'success' : 'info');
+    addToast(n ? `已還原 ${n} 處聊天白框美化` : '沒有需要還原的白框美化', n ? 'success' : 'info');
   };
 
   const handleJournalAppearanceEmergencyReset = async () => {
     const ok = await requestConfirm({
-      title: '重置交换日记美化？',
-      message: '将清除交换日记的自定义样式与 CSS，恢复原版样式。',
-      confirmText: '重置',
+      title: '重設交換日記美化？',
+      message: '將清除交換日記的自訂樣式與 CSS，還原原版樣式。',
+      confirmText: '重設',
     });
     if (!ok) return;
     trackEvent('使用外观急救', { 操作: '重置交换日记美化' });
@@ -1090,19 +1090,19 @@ const Settings: React.FC = () => {
           });
           if (!result.ok) {
               addToast(
-                  result.errorMessage || '网络波动，未成功开启主动消息 2.0，请稍后重试。',
+                  result.errorMessage || '網路波動，未成功開啟主動訊息 2.0，請稍後重試。',
                   'error',
               );
               return;
           }
           if (!next) {
               addToast(
-                  result.cronNotice || '已暂停主动消息 2.0，云端连接与角色配置均已保留。',
+                  result.cronNotice || '已暫停主動訊息 2.0，雲端連線與角色配置均已保留。',
                   result.cronNotice ? 'info' : 'success',
               );
           } else {
               addToast(
-                  result.cronNotice || '已恢復主动消息 2.0。',
+                  result.cronNotice || '已恢復主動訊息 2.0。',
                   result.cronNotice ? 'info' : 'success',
               );
           }
@@ -1246,7 +1246,7 @@ const Settings: React.FC = () => {
       // 已经在用这条也照切：「使用中」只看 URL/Key/Model 三件套，温度、流式可能被手调过，
       // 再点一下的语义就是「整套回到这条预设存的样子」。
       commitApiConfig(configFromPreset(preset));
-      addToast(`已切换到「${preset.name}」，立即生效`, 'success');
+      addToast(`已切換到「${preset.name}」，立即生效`, 'success');
   };
 
   const openEditPreset = (preset: typeof apiPresets[0]) => {
@@ -1277,7 +1277,7 @@ const Settings: React.FC = () => {
       if (!preset) return;
       const name = editPresetName.trim();
       if (!name) {
-          addToast('预设名称不能为空', 'error');
+          addToast('預設名稱不能為空', 'error');
           return;
       }
       const nextConfig = {
@@ -1294,7 +1294,7 @@ const Settings: React.FC = () => {
           addApiPreset(name, nextConfig, editPresetGroup);
           trackEvent('保存 API 预设副本');
           setEditingPresetId(null);
-          addToast(`已保存副本「${name}」`, 'success');
+          addToast(`已儲存副本「${name}」`, 'success');
           return;
       }
       // 「正在用的就是这条」要在改之前问，改完值就对不上了
@@ -1319,15 +1319,15 @@ const Settings: React.FC = () => {
       const preset = apiPresets.find(item => item.id === editingPresetId);
       if (!preset) return;
       const ok = await requestConfirm({
-          title: `确定删除预设「${preset.name}」？`,
-          message: '删除后需要重新填写配置才能加回。',
-          confirmText: '确认删除',
+          title: `確定刪除預設「${preset.name}」？`,
+          message: '刪除後需要重新填寫配置才能加回。',
+          confirmText: '確認刪除',
       });
       if (!ok) return;
       removeApiPreset(preset.id);
       trackEvent('删除 API 预设');
       setEditingPresetId(null);
-      addToast(`已删除预设「${preset.name}」`, 'success');
+      addToast(`已刪除預設「${preset.name}」`, 'success');
   };
 
   const handleSavePreset = () => {
@@ -1387,7 +1387,7 @@ const Settings: React.FC = () => {
     const preset = apiPresets.find(item => item.id === presetWriteback.presetId);
     if (!preset) return;  // 弹窗开着的时候这条被删了
     updateApiPreset(preset.id, preset.name, { ...preset.config, ...presetWriteback.config });
-    addToast(`已存回预设「${preset.name}」`, 'success');
+    addToast(`已存回預設「${preset.name}」`, 'success');
   };
 
   // 模型弹窗：选定即保存生效（连同表单里的 URL / Key 一起，跟「保存配置」同一条路），
@@ -1625,7 +1625,7 @@ const Settings: React.FC = () => {
 
   const selectSttProvider = (provider: SttProvider) => {
     if (!isSttProviderConfigured(provider, draftSttLookupConfig)) {
-      addToast(STT_SETTINGS_COPY[provider].keyHint || '請先在上方填寫該平台的 API Key', 'error');
+      addToast(STT_SETTINGS_COPY[provider].keyHint || '請先在上方填寫該平臺的 API Key', 'error');
       return;
     }
     setLocalSttProvider(provider);
@@ -1689,7 +1689,7 @@ const Settings: React.FC = () => {
           const validIds = (await DB.getAllCharacters()).map(c => c.id);
           const scan = await DB.cleanupEmojiResidue(validIds, { dryRun: true });
           if (scan.removedCategories.length === 0 && scan.fixedCategories.length === 0 && scan.removedEmojiCount === 0) {
-              addToast('很干净，没有发现表情包残留 ✨', 'success');
+              addToast('很乾淨，沒有發現表情包殘留 ✨', 'success');
               return;
           }
           const lines = [
@@ -1698,7 +1698,7 @@ const Settings: React.FC = () => {
               scan.fixedCategories.length > 0 ? `• 修复 ${scan.fixedCategories.length} 個分類里指向已删角色的绑定：${scan.fixedCategories.map(c => `「${c.name}」`).join('、')}` : '',
           ].filter(Boolean).join('\n');
           const ok = await requestConfirm({
-              title: '清理无主表情分类？',
+              title: '清理無主表情分類？',
               message: (
                   <div className="space-y-2">
                       <p>掃描到以下殘留（角色已刪除但表情包還在）：</p>
@@ -1706,7 +1706,7 @@ const Settings: React.FC = () => {
                       <p className="text-xs text-rose-500">此操作不可撤銷。</p>
                   </div>
               ),
-              confirmText: '确认清理',
+              confirmText: '確認清理',
           });
           if (!ok) return;
           const report = await DB.cleanupEmojiResidue(validIds);
@@ -1791,7 +1791,7 @@ const Settings: React.FC = () => {
               if (Capacitor.isNativePlatform()) await releaseBackupBlob(blob).catch(error => console.warn('[backup] 临时文件清理失败', error));
           }
       } catch (e: any) {
-          if (e?.name === 'AbortError') { addToast('已取消导出', 'info'); return; }
+          if (e?.name === 'AbortError') { addToast('已取消匯出', 'info'); return; }
           // 只报导出档位，错误文案是动态串不能进属性
           trackEvent('导出备份失败', { mode });
           addToast(e.message, 'error');
@@ -1801,7 +1801,7 @@ const Settings: React.FC = () => {
   // 本地导入和云端恢复共用。备份里带着 Worker 后端连接时问一句：程序分不清这份文件是自己的
   // 还是别人的（换新设备时用户 id 本来就对不上），只有拿着文件的人知道，所以把话问出去。
   const confirmBackendRestore = (workerUrl: string) => requestConfirm({
-      title: '连上备份里的主动消息后端？',
+      title: '連上備份裡的主動訊息後端？',
       message: (
           <div className="space-y-2">
               <p>這份備份裡帶著一個主動訊息 2.0 的後端連線：</p>
@@ -1811,13 +1811,13 @@ const Settings: React.FC = () => {
               <p className="text-xs text-slate-400">（不連也不影響其它資料匯入，之後可以在設定裡手動填。）</p>
           </div>
       ),
-      confirmText: '连上后端',
-      cancelText: '不连，仅导数据',
+      confirmText: '連上後端',
+      cancelText: '不連，僅導資料',
       variant: 'warning',
   });
 
   const confirmCanaryRestore = () => requestConfirm({
-      title: '恢复来自 canary 的备份？',
+      title: '恢復來自 canary 的備份？',
       message: (
           <div className="space-y-2">
               <p>這份備份匯出自 <b>canary 測試通道</b>，而目前正在執行正式版。</p>
@@ -1825,20 +1825,20 @@ const Settings: React.FC = () => {
               <p className="text-xs text-slate-400">確定繼續在正式版恢復這份備份嗎？</p>
           </div>
       ),
-      confirmText: '继续恢复',
+      confirmText: '繼續恢復',
       cancelText: '取消',
       variant: 'warning',
   });
 
   const confirmLegacyEmotionApi = () => requestConfirm({
-      title: '情绪 API 需要重新配置',
+      title: '情緒 API 需要重新配置',
       message: (
           <div className="space-y-2">
               <p>這份備份匯出自舊版本，角色各自的情緒 API 恢復後不再生效。</p>
               <p>情緒 API 現為全域設定，恢復後可在聊天的日程面板裡重新設定「情緒 / 意識流 API」；未設定時使用主對話 API。</p>
           </div>
       ),
-      confirmText: '继续恢复',
+      confirmText: '繼續恢復',
       cancelText: '取消',
       variant: 'warning',
   });
@@ -1945,7 +1945,7 @@ const Settings: React.FC = () => {
           addToast(
               skipped > 0
                   ? `已恢復 ${restored} 個模型，跳過 ${skipped} 個未找到的角色`
-                  : `已顺序恢复 ${restored} 个模型（${formatBackupBytes(restoredBytes)}）`,
+                  : `已順序恢復 ${restored} 個模型（${formatBackupBytes(restoredBytes)}）`,
               skipped > 0 ? 'info' : 'success',
           );
       } catch (error: any) {
@@ -2006,7 +2006,7 @@ const Settings: React.FC = () => {
   const handleSaveProxyWorker = () => {
       const raw = proxyWorkerInput.trim();
       if (raw && !/^https?:\/\//i.test(raw)) {
-          addToast('地址必须以 http:// 或 https:// 开头', 'error');
+          addToast('地址必須以 http:// 或 https:// 開頭', 'error');
           trackEvent('代理地址格式被拒');
           return;
       }
@@ -2043,7 +2043,7 @@ const Settings: React.FC = () => {
           setFirecrawlKeyInput(key);
           setFirecrawlUsage(usage);
           setFirecrawlCheckResult({ ok: true, text: 'Key 有效，网页读取已启用' });
-          addToast('Firecrawl 已连接', 'success');
+          addToast('Firecrawl 已連線', 'success');
       } catch (error: any) {
           setFirecrawlUsage(null);
           setFirecrawlCheckResult({ ok: false, text: error?.message || 'Firecrawl 连接失败' });
@@ -2184,8 +2184,8 @@ const Settings: React.FC = () => {
       });
       trackEvent('切换 GitHub 备份线路', { route: enabled ? 'cloudflare_worker' : 'direct' });
       addToast(
-          enabled ? '已改用应用内 Cloudflare 中转，下次备份立即生效'
-              : Capacitor.isNativePlatform() ? '已改为直连 GitHub 附件域名'
+          enabled ? '已改用應用內 Cloudflare 中轉，下次備份立即生效'
+              : Capacitor.isNativePlatform() ? '已改為直連 GitHub 附件域名'
               : '已關閉中轉。網頁裡 GitHub 備份將無法執行，重新勾選即可恢復',
           'info',
       );
@@ -2208,7 +2208,7 @@ const Settings: React.FC = () => {
       trackEvent('切换云端备份服务商', { to: 'github' });
       if (cloudBackupConfig.githubToken && cloudBackupConfig.githubOwner) {
           updateCloudBackupConfig({ provider: 'github' });
-          addToast(`已切换到 GitHub @${cloudBackupConfig.githubOwner}`, 'success');
+          addToast(`已切換到 GitHub @${cloudBackupConfig.githubOwner}`, 'success');
       } else {
           setShowGithubModal(true);
       }
@@ -2217,7 +2217,7 @@ const Settings: React.FC = () => {
       trackEvent('切换云端备份服务商', { to: 'webdav' });
       if (cloudBackupConfig.webdavUrl && cloudBackupConfig.username) {
           updateCloudBackupConfig({ provider: 'webdav' });
-          addToast('已切换回 WebDAV，旧备份依旧在', 'success');
+          addToast('已切換回 WebDAV，舊備份依舊在', 'success');
       } else {
           setShowCloudModal(true);
       }
@@ -3891,7 +3891,7 @@ const Settings: React.FC = () => {
                           </div>
                           <div>
                               <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">預設天氣城市</label>
-                              <ApiInput type="text" value={rtWeatherCity} onChange={e => setRtWeatherCity(e.target.value)} className="w-full bg-white/80 border border-slate-200 rounded-xl px-3 py-2 text-sm" placeholder="例如：台北、Tokyo" />
+                              <ApiInput type="text" value={rtWeatherCity} onChange={e => setRtWeatherCity(e.target.value)} className="w-full bg-white/80 border border-slate-200 rounded-xl px-3 py-2 text-sm" placeholder="例如：臺北、Tokyo" />
                           </div>
                           <WeatherSourceSettings city={rtWeatherCity} apiKey={rtWeatherKey} value={rtWeatherFreeSource} onChange={setRtWeatherFreeSource}
                               onTestResult={ok => trackEvent('测试天气数据源连接', { result: ok ? 'ok' : 'failed' })} />
@@ -4015,7 +4015,7 @@ const Settings: React.FC = () => {
 
                   {firecrawlUsage && (
                       <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-[10px] text-emerald-800 leading-relaxed">
-                          <b>剩余 {firecrawlUsage.remainingCredits.toLocaleString()} / {firecrawlUsage.planCredits.toLocaleString()} credits</b>
+                          <b>剩餘 {firecrawlUsage.remainingCredits.toLocaleString()} / {firecrawlUsage.planCredits.toLocaleString()} credits</b>
                           {firecrawlUsage.billingPeriodEnd && (
                               <span> · {new Date(firecrawlUsage.billingPeriodEnd).toLocaleDateString('zh-CN')} 重新整理</span>
                           )}
@@ -4060,7 +4060,7 @@ const Settings: React.FC = () => {
                               <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">筆記資料庫 ID（可選）</label>
                               <ApiInput type="text" value={rtNotionNotesDbId} onChange={e => setRtNotionNotesDbId(e.target.value)} className="w-full bg-white/80 border border-slate-200 rounded-xl px-3 py-2 text-sm font-mono" placeholder="使用者日常筆記的資料庫ID" />
                               <p className="text-[10px] text-slate-400 leading-relaxed mt-1">
-                                  填寫后角色可以偶爾看到你的筆記標題，溫馨地提起你寫的內容。留空則不啟用。
+                                  填寫後角色可以偶爾看到你的筆記標題，溫馨地提起你寫的內容。留空則不啟用。
                               </p>
                           </div>
                           <p className="text-[10px] text-slate-400 leading-relaxed">
@@ -4131,14 +4131,14 @@ const Settings: React.FC = () => {
                       <div className="flex items-center gap-2">
                           <Book size={20} weight="fill" />
                           <span className="text-sm font-bold text-slate-700">小紅書 Lite</span>
-                          <span className="text-[9px] bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded-full">推荐</span>
+                          <span className="text-[9px] bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded-full">推薦</span>
                       </div>
                       <AwarenessSwitch aria-label="啟用小紅書 Lite" checked={rtXhsMcpEnabled && rtXhsMode === 'lite'} onChange={async e => {
                           if (e.target.checked) {
                               const ok = await requestConfirm({
-                                  title: '启用小红书 Lite 风险提示',
+                                  title: '啟用小红书 Lite 風險提示',
                                   message: XHS_RISK_TEXT,
-                                  confirmText: '确认开启',
+                                  confirmText: '確認開啟',
                                   variant: 'warning',
                               });
                               if (!ok) return;
@@ -4241,8 +4241,8 @@ const Settings: React.FC = () => {
                               </div>
                           </div>
                           <p className="text-[10px] text-slate-500 leading-relaxed">
-                              <b>MCP 模式:</b> 下载 xiaohongshu-mcp + 运行脚本，URL 填 http://localhost:18060/mcp（代理则 18061/mcp）<br/>
-                              <b>Skills 模式:</b> URL 填 http://localhost:18061/api（需 Python + xhs-bridge.mjs，额外支持视频/长文）<br/>
+                              <b>MCP 模式:</b> 下載 xiaohongshu-mcp 並執行腳本，網址填入 http://localhost:18060/mcp（代理則填 18061/mcp）<br/>
+                              <b>Skills 模式:</b> URL 填 http://localhost:18061/api（需 Python + xhs-bridge.mjs，額外支援影片/長文）<br/>
                               系統按 URL 結尾自動判斷（/mcp 或 /api）。
                           </p>
                       </div>
@@ -4270,7 +4270,7 @@ const Settings: React.FC = () => {
                               <ApiSecretInput value={mcdToken} onApply={next => handleMcdTokenChange(next)} className="w-full bg-white/80 border border-slate-200 rounded-xl px-3 py-2 text-sm font-mono" placeholder="去 open.mcd.cn/mcp 申請" />
                           </div>
                           <button onClick={testMcdApi} disabled={mcdTesting} className="w-full py-2 bg-slate-100 text-slate-600 text-xs font-bold rounded-xl active:scale-95 transition-transform disabled:opacity-60">
-                              {mcdTesting ? '測試中…' : '测试连接'}
+                              {mcdTesting ? '測試中…' : '測試連線'}
                           </button>
                           {mcdTestStatus && (
                               <div className={`p-2 rounded-lg text-[11px] whitespace-pre-line leading-relaxed ${mcdTestStatus.startsWith('✅') ? 'bg-emerald-50 text-emerald-700' : mcdTestStatus.startsWith('❌') ? 'bg-red-50 text-red-600' : 'bg-slate-50 text-slate-600'}`}>
@@ -4308,7 +4308,7 @@ const Settings: React.FC = () => {
                               <ApiSecretInput value={luckinToken} onApply={next => handleLuckinTokenChange(next)} className="w-full bg-white/80 border border-slate-200 rounded-xl px-3 py-2 text-sm font-mono" placeholder="去 open.lkcoffee.com 登入後複製" />
                           </div>
                           <button onClick={testLuckinApi} disabled={luckinTesting} className="w-full py-2 bg-slate-100 text-slate-600 text-xs font-bold rounded-xl active:scale-95 transition-transform disabled:opacity-60">
-                              {luckinTesting ? '測試中…' : '测试连接'}
+                              {luckinTesting ? '測試中…' : '測試連線'}
                           </button>
                           {luckinTestStatus && (
                               <div className={`p-2 rounded-lg text-[11px] whitespace-pre-line leading-relaxed ${luckinTestStatus.startsWith('✅') ? 'bg-emerald-50 text-emerald-700' : luckinTestStatus.startsWith('❌') ? 'bg-red-50 text-red-600' : 'bg-slate-50 text-slate-600'}`}>
@@ -4386,7 +4386,7 @@ const Settings: React.FC = () => {
                       type="button"
                       onClick={async () => {
                           const text = `请阅读这份教程，然后一步一步教我把 MCP 工具服务器接入 SullyOS·糯米机。先问清楚我想接什么工具、准备部署在哪（云端/本地电脑/本地+内网穿透），再给对应路线的步骤：\n${MCP_USER_GUIDE_URL}`;
-                          try { await navigator.clipboard.writeText(text); trackEvent('复制 MCP 部署指引给 AI', { result: 'copied' }); addToast('已复制，去粘贴给你的 AI 吧', 'success'); }
+                          try { await navigator.clipboard.writeText(text); trackEvent('复制 MCP 部署指引给 AI', { result: 'copied' }); addToast('已複製，去貼上給你的 AI 吧', 'success'); }
                           catch { trackEvent('复制 MCP 部署指引给 AI', { result: 'clipboard-failed' }); addToast('複製失敗，請手動複製教程連結', 'error'); }
                       }}
                       className="w-full py-2.5 bg-slate-100 text-slate-600 text-xs font-bold rounded-xl active:scale-95 transition-transform"

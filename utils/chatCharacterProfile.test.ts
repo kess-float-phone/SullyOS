@@ -96,6 +96,8 @@ it('ends the current page at emotion and mounts settings and the full schedule o
     render(character, { ...schedule, slots: [...schedule.slots, { startTime: '23:59', activity: '关店' }] });
     const panel = host.querySelector<HTMLElement>('[role="tabpanel"]')!;
     expect(tab('当前').getAttribute('aria-selected')).toBe('true');
+    expect([...host.querySelectorAll('[role="tab"]')].map(tab => tab.textContent)).toEqual(['目前', '設定', '日程']);
+    expect(tab('设定').getAttribute('aria-label')).toBe('設定');
     expect(panel.querySelector('.chat-profile-current')?.lastElementChild?.getAttribute('aria-label')).toBe('目前情緒');
     expect(panel.textContent).not.toMatch(/日程|整理书架|关店|角色设定/);
     expect(host.textContent).not.toContain('对话校准');
@@ -147,7 +149,7 @@ it('long-press menu deletion clears the next model context after confirmation', 
     localStorage.setItem(lastInnerStateKey(character.id), 'old private thought');
     render();
     act(() => host.querySelector('.chat-profile-thought')!.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true })));
-    expect(host.querySelector('textarea[aria-label="编辑心声"]')).not.toBeNull();
+    expect(host.querySelector('textarea[aria-label="編輯心聲"]')).not.toBeNull();
     const buttons = () => Array.from(document.querySelectorAll('button')).filter(b => b.textContent === '删除' || b.textContent === '刪除');
     await act(async () => buttons()[0].click());
     expect(localStorage.getItem(lastInnerStateKey(character.id))).toBe('old private thought');

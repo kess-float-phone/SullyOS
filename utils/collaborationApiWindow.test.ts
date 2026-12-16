@@ -71,8 +71,11 @@ async function button(text: string) {
 async function chooseFocused() {
     await render();
     await vi.waitFor(() => expect(host.querySelector('.collab-mode-option-title')).not.toBeNull());
+    expect(host.textContent).toContain('沉浸式協同');
+    expect(host.textContent).toContain('中度協同');
+    expect(host.textContent).toContain(`和 ${props.character.name} 一起做`);
     await act(async () => {
-        [...host.querySelectorAll('button')].find(item => item.textContent?.startsWith('中度协同'))!.click();
+        [...host.querySelectorAll('button')].find(item => item.textContent?.startsWith('中度協同'))!.click();
         await settle();
     });
     await vi.waitFor(() => expect(host.querySelector('textarea')).not.toBeNull());
@@ -83,14 +86,14 @@ async function send() {
         Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(input, '继续整理文件');
         input.dispatchEvent(new Event('input', { bubbles: true }));
     });
-    await click('[aria-label="发送"]');
+    await click('[aria-label="傳送"]');
     await vi.waitFor(() => expect(safeFetchJson).toHaveBeenCalled());
     return JSON.parse(vi.mocked(safeFetchJson).mock.calls.at(-1)![1]!.body as string);
 }
 
 it('中度窗口打开对应模式，修改模型后自动保存、发送及重新打开都保持 Gemini', async () => {
     await chooseFocused();
-    await click('[aria-label="协同设置"]');
+    await click('[aria-label="協同設定"]');
     await button('複製主 API 設定再調整');
     await click('button[title="claude-model"]');
     const geminiOption = [...document.querySelectorAll<HTMLButtonElement>('button')].find(item => item.getAttribute('title') === 'gemini-model');
@@ -103,7 +106,7 @@ it('中度窗口打开对应模式，修改模型后自动保存、发送及重�
     props = { ...props, chatApi: { ...claude, model: 'global-other-model' } };
     await render();
     expect((await send()).model).toBe('gemini-model');
-    await click('[aria-label="协同设置"]');
+    await click('[aria-label="協同設定"]');
     expect(host.querySelector('button[title="gemini-model"]')).not.toBeNull();
 });
 

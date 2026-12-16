@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import Modal from './Modal';
 import { useLocalBackHandler } from '../../hooks/useLocalBackHandler';
-import { CLOUD_GEN_PURPOSE_META } from '../../utils/cloudGen/types';
+import { cloudGenDisplayName } from './cloudGenDisplayName';
 import {
     closeCloudGenSheet,
     getCloudGenSheet,
@@ -21,7 +21,7 @@ export const isPushDeliverable = (status: Pick<ActiveMsg2PushStatus, 'hasSubscri
 
 /** 说明页正文。只有这次会发通知、且这台设备收得到时，才说「会弹出消息通知」。 */
 export const cloudGenSheetCopy = (willNotify: boolean): string =>
-    `这次请求交给了你的主动消息 2.0 后台，在云端生成。现在可以暂时退出应用，生成不会中断。${willNotify ? '生成完毕会弹出消息通知。' : '生成完毕后，回到应用就能看到。'}`;
+    `這次請求已交給你的主動訊息 2.0 後台，在雲端生成。現在可以暫時離開應用程式，生成不會中斷。${willNotify ? '生成完成時會顯示訊息通知。' : '生成完成後，回到應用程式就能看到。'}`;
 
 // 「云端生成」小条点开后的说明页。PhoneShell 上只挂这一份，日程小条和人格模拟、梦境的胶囊都打开它。
 const CloudGenSheet: React.FC = () => {
@@ -45,11 +45,11 @@ const CloudGenSheet: React.FC = () => {
     useLocalBackHandler(() => { closeCloudGenSheet(); return true; }, 120, !!req);
 
     if (!req) return null;
-    const feature = CLOUD_GEN_PURPOSE_META[req.purpose]?.label ?? '';
+    const feature = cloudGenDisplayName(req.purpose);
     return (
         <Modal
             isOpen
-            title={`云端生成 · ${feature}`}
+            title={`雲端生成 · ${feature}`}
             onClose={closeCloudGenSheet}
             footer={<>
                 <button
