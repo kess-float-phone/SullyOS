@@ -73,7 +73,7 @@ afterEach(() => { act(() => root.unmount()); host.remove(); vi.unstubAllGlobals(
 
 it('opening tabs, following a shortcut and reopening are free', async () => {
     await mount();
-    await click('纪念日'); await click('待办事项');
+    await click('纪念日'); await click('待辦事項');
     await act(async () => appShortcutLaunch.request({ appId: AppID.Schedule, entryId: 'server_events', resourceId: 'event' }));
     expect(document.activeElement?.textContent).toContain(event.title);
     act(() => root.unmount()); root = createRoot(host); await mount();
@@ -89,7 +89,7 @@ it('covers recall and model work with one persistent status across tabs and disa
     expect(status()).toContain('小梨正在为你写纪念日留言');
     expect(fetcher).not.toHaveBeenCalled();
     expect(button('让小梨说点什么：纪念日测试').disabled).toBe(true);
-    await click('让小梨说点什么：纪念日测试'); await click('待办事项');
+    await click('让小梨说点什么：纪念日测试'); await click('待辦事項');
     expect(status()).toContain('正在为你写纪念日留言');
     await act(async () => finishRecall());
     expect(fetcher).toHaveBeenCalledTimes(1);
@@ -139,7 +139,7 @@ it('uses the role’s native Messages credentials and model when the global API 
 });
 
 it('completing and editing a completed task retain metadata and call no model; completed feedback requires a click', async () => {
-    await mount(); await click('待办事项'); await click('完成约定 读书');
+    await mount(); await click('待辦事項'); await click('完成约定 读书');
     const completedAt = m.tasks[0].completedAt;
     expect(completedAt).toBeGreaterThan(0);
     await click('履约册');
@@ -160,7 +160,7 @@ it('edits a legacy anniversary, preserves its message, and supports month/day-on
     await mount(); await click('纪念日'); await openRowMenu(); await click('编辑纪念日 纪念日测试');
     await click('从这天开始数'); await fill('纪念日日期', '2020-09-12'); await click('保存纪念日');
     expect(m.events[0]).toMatchObject({ id: 'event', kind: 'elapsed', date: '2020-09-12', aiThought: '以前的留言' });
-    await click('新建纪念日'); await fill('纪念日名称', '生日'); await click('每年这一天');
+    await click('新建紀念日'); await fill('纪念日名称', '生日'); await click('每年这一天');
     expect(host.querySelector('[aria-label=月份]')).toBeTruthy();
     await click('保存纪念日');
     expect(m.events[1]).toMatchObject({ kind: 'annual', title: '生日', date: '2000-' + getLocalDateKey().slice(5) });
@@ -190,15 +190,15 @@ it('previews the role date and prevents a conflicting appointment without losing
     m.tasks[0].appointment = { charId: 'role', time: '12:00', timeZone: deviceZone, activity: '吃午饭' };
     m.os.characters[0].customTimezoneEnabled = true;
     m.os.characters[0].customTimezone = 'Pacific/Kiritimati';
-    await mount(); await click('待办事项'); await click('新建约定'); await fill('约定名称', '看海'); await fill('约定日期', '2031-04-08');
+    await mount(); await click('待辦事項'); await click('新建約定'); await fill('约定名称', '看海'); await fill('约定日期', '2031-04-08');
     await click('日程相约');
-    await fill('约定时间', '12:00'); await fill('约定活动', '去海边');
-    expect(host.textContent).toContain('小梨 当地时间');
+    await fill('約定時間', '12:00'); await fill('約定活動', '去海边');
+    expect(host.textContent).toContain('小梨 當地時間');
     await click('保存约定');
     expect(host.querySelector('[role=alert]')?.textContent).toContain('已有约定');
     expect(host.querySelector('[role=dialog]')).toBeTruthy();
     expect(m.tasks).toHaveLength(1);
-    await fill('约定时间', '23:05');
+    await fill('約定時間', '23:05');
     await click('保存约定');
     expect(m.tasks[1].appointment).toEqual({ charId: 'role', time: '23:05', timeZone: deviceZone, activity: '去海边' });
     expect(host.querySelector('[role=dialog]')).toBeNull();

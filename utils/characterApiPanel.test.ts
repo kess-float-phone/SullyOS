@@ -67,8 +67,8 @@ afterEach(() => {
 
 describe('CharacterApiPanel 所见即所得自动保存与预设 ID 引用', () => {
   it('点选分组预设立即按 presetId 引用保存，并支持一键恢复跟随设置', async () => {
-    expect(host.textContent).toContain('目前跟随设置中的 API：global.test · global-model');
-    await click('为角色使用独立 API');
+    expect(host.textContent).toContain('目前跟隨設定中的 API：global.test · global-model');
+    await click('為角色使用獨立 API');
     await act(async () => (host.querySelector('.api-preset-trigger') as HTMLButtonElement).click());
     await act(async () => (host.querySelector('button[aria-label="分組"]') as HTMLButtonElement).click());
     expect([...host.querySelectorAll('[role="option"]')].map(x => x.textContent)).toEqual(['所有分組', '日常', '写作']);
@@ -107,7 +107,7 @@ describe('CharacterApiPanel 所见即所得自动保存与预设 ID 引用', () 
     );
     vi.stubGlobal('fetch', network);
 
-    await click('为角色使用独立 API');
+    await click('為角色使用獨立 API');
     await click('日常预设');
     const boundChar = { ...char, dialogueApi: onChange.mock.calls[0][0] };
     onChange.mockClear();
@@ -130,7 +130,7 @@ describe('CharacterApiPanel 所见即所得自动保存与预设 ID 引用', () 
   });
 
   it('未填完整的单独填写草稿不会写入存储，关闭弹窗时自动丢弃并给出提示', async () => {
-    await click('为角色使用独立 API');
+    await click('為角色使用獨立 API');
     await click('另外填寫設定');
 
     const urlInput = host.querySelector('[data-api-field="base-url"] input') as HTMLInputElement;
@@ -156,7 +156,7 @@ describe('CharacterApiPanel 所见即所得自动保存与预设 ID 引用', () 
     let resolveFetch!: (value: Response) => void;
     vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>((done) => { resolveFetch = done; })));
 
-    await click('为角色使用独立 API');
+    await click('為角色使用獨立 API');
     await click('複製主 API 設定再調整');
     await click('重新整理模型清單');
     await click('写作预设');

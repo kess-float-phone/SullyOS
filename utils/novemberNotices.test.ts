@@ -39,8 +39,8 @@ it('shows both features once, opens the help desk, and respects existing support
     localStorage.setItem(SULLY_SUPPORT_NOTICE_KEY, '1');
     const track = vi.spyOn(analytics, 'trackEvent').mockImplementation(() => {});
     const close = await renderQueue();
-    expect(host.querySelector('h2')?.textContent).toBe('Sully-11 答疑与表情包更新');
-    expect(host.textContent).toContain('图床表情只保存链接');
+    expect(host.querySelector('h2')?.textContent).toBe('Sully-11 答疑與表情包更新');
+    expect(host.textContent).toContain('圖床表情只儲存連結');
     act(() => button('问 Sully-11').click());
     expect(close).toHaveBeenCalledOnce();
     expect(openApp).toHaveBeenCalledWith(AppID.FAQ);
@@ -63,23 +63,23 @@ it('keeps older announcements in order after the report has been read', async ()
     localStorage.setItem(SULLY_SUPPORT_NOTICE_KEY, '1');
     const track = vi.spyOn(analytics, 'trackEvent').mockImplementation(() => {});
     const firstClose = await renderQueue();
-    act(() => button('下一页').click());
+    act(() => button('下一頁').click());
     expect(host.querySelector('h2')?.textContent).toBe('新内置白框「银晕」');
-    expect(host.querySelector<HTMLImageElement>('img[alt^="银晕聊天实装预览"]')?.getAttribute('src')).toBeTruthy();
-    expect(host.textContent).toContain('「聊天装扮」→「白框」');
+    expect(host.querySelector<HTMLImageElement>('img[alt^="銀暈聊天實裝預覽"]')?.getAttribute('src')).toBeTruthy();
+    expect(host.textContent).toContain('「聊天裝扮」→「白框」');
     expect(localStorage.getItem(HELP_STICKERS_UPDATE_KEY)).toBeNull();
-    act(() => button('上一页').click());
+    act(() => button('上一頁').click());
     expect(host.textContent).toContain('问 Sully-11');
-    act(() => button('下一页').click());
-    act(() => button('下一页').click());
+    act(() => button('下一頁').click());
+    act(() => button('下一頁').click());
     expect(host.querySelector('h2')?.textContent).toBe('点头像，看角色心声');
-    expect(host.textContent).toContain('角色消息旁的头像');
-    expect(host.textContent).toContain('消息区底部向上拉一次');
+    expect(host.textContent).toContain('角色訊息旁的頭像');
+    expect(host.textContent).toContain('訊息區底部向上拉一次');
     expect(host.textContent).toContain('3 / 3');
     expect(localStorage.getItem(HELP_STICKERS_UPDATE_KEY)).toBeNull();
     act(() => { expect(handleLocalBack()).toBe(true); });
     expect(host.querySelector('h2')?.textContent).toBe('新内置白框「银晕」');
-    act(() => button('下一页').click());
+    act(() => button('下一頁').click());
     act(() => button('知道了').click());
     expect(firstClose).toHaveBeenCalledOnce();
     expect(track.mock.calls).toEqual([
@@ -88,7 +88,7 @@ it('keeps older announcements in order after the report has been read', async ()
     ]);
     await act(async () => root.render(null));
     const close = await renderQueue();
-    expect(host.querySelector('h2')?.textContent).toBe('最近的主动消息更新');
+    expect(host.querySelector('h2')?.textContent).toBe('最近的主動訊息更新');
     expect(localStorage.getItem(AMSG_RECENT_UPDATE_KEY)).toBeNull();
     const done = button('知道了');
     act(() => { done.click(); done.click(); });
@@ -102,7 +102,7 @@ it('keeps older announcements in order after the report has been read', async ()
 
 it.each([['查看感谢名单', 'report'], ['我要打赏', 'payment']])('opens %s first on launch, leaving older notices unread', async (label, target) => {
     const close = await renderQueue();
-    expect(host.querySelector('h2')?.textContent).toBe('11月打赏报告已出，快来看看吧！');
+    expect(host.querySelector('h2')?.textContent).toBe('11月打賞報告已出，快來看看吧！');
     act(() => button(label).click());
     expect(requestSettingsFocus).toHaveBeenLastCalledWith('support', target);
     expect(openApp).toHaveBeenCalledWith(AppID.Settings);
@@ -112,7 +112,7 @@ it.each([['查看感谢名单', 'report'], ['我要打赏', 'payment']])('opens 
     expect(localStorage.getItem(HELP_STICKERS_UPDATE_KEY)).toBeNull();
     await act(async () => root.render(null));
     await renderQueue();
-    expect(host.querySelector('h2')?.textContent).toBe('Sully-11 答疑与表情包更新');
+    expect(host.querySelector('h2')?.textContent).toBe('Sully-11 答疑與表情包更新');
 });
 
 it('does not offer either notice again after acknowledgement, or offer the retired standalone relay notice', async () => {
@@ -133,7 +133,7 @@ it.each(['close', 'back', 'cancel'])('supports %s when storage is unavailable', 
     act(() => {
         if (action === 'back') expect(handleLocalBack()).toBe(true);
         else if (action === 'cancel') host.querySelector('dialog')!.dispatchEvent(new Event('cancel', { bubbles: true, cancelable: true }));
-        else host.querySelector<HTMLButtonElement>('[aria-label="关闭11月打赏报告已出，快来看看吧！"]')!.click();
+        else host.querySelector<HTMLButtonElement>('[aria-label="关闭11月打賞報告已出，快來看看吧！"]')!.click();
     });
     expect(onDone).toHaveBeenCalledOnce(); expect(onVisit).not.toHaveBeenCalled();
 });
@@ -143,8 +143,8 @@ it.each([['https://friedsully.com/', true], ['https://fork.example.com/', false]
         vi.stubGlobal('location', { href });
         try {
             await act(async () => root.render(React.createElement(AmsgRecentUpdatePopup, { onDone: vi.fn(), onVisit: vi.fn() })));
-            expect(host.textContent?.includes('大陆直连中转上线')).toBe(offered);
-            expect(host.textContent).toContain('见面可以暂时挂起了');
+            expect(host.textContent?.includes('大陸直連中轉上線')).toBe(offered);
+            expect(host.textContent).toContain('見面可以暫時掛起了');
         } finally { vi.unstubAllGlobals(); }
     },
 );

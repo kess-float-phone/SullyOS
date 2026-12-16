@@ -47,25 +47,25 @@ afterEach(async () => {
     host.remove(); vi.restoreAllMocks();
 });
 
-describe('群聊小游戏面板', () => {
+describe('群聊小遊戲面板', () => {
     it('keeps choices private until the human locks a selection, and publishes once on demand', async () => {
         ask.mockResolvedValue(JSON.stringify({ choice: '面包店', reason: '秘密选项的理由' }));
         await click('默契避雷');
         expect(ask).not.toHaveBeenCalled();
         await act(async () => table().querySelectorAll<HTMLInputElement>('input[type=checkbox]')[1].click());
-        await click('开始本局');
+        await click('開始本局');
         expect(ask.mock.calls.map(([id]) => id)).toEqual(['a']);
         expect(table().textContent).not.toContain('秘密选项的理由');
-        expect(button('锁定选择').disabled).toBe(true);
+        expect(button('鎖定選擇').disabled).toBe(true);
         await act(async () => table().querySelector<HTMLInputElement>('input[type=radio]')!.click());
-        await click('锁定选择');
+        await click('鎖定選擇');
         expect(table().textContent).toContain('秘密选项的理由');
         expect(onPublish).not.toHaveBeenCalled();
         onPublish.mockRejectedValueOnce(new Error('full')).mockResolvedValueOnce();
-        await click('发战报到群聊');
+        await click('發戰報到群聊');
         expect(table().textContent).toContain('战报未能写入群聊');
-        await click('重试');
-        expect(button('战报已发到群聊').disabled).toBe(true);
+        await click('重試');
+        expect(button('戰報已發到群聊').disabled).toBe(true);
         expect(onPublish.mock.calls[0]).toEqual(onPublish.mock.calls[1]);
     });
 
@@ -82,14 +82,14 @@ describe('群聊小游戏面板', () => {
             select.dispatchEvent(new Event('change', { bubbles: true }));
         });
         expect(ask).not.toHaveBeenCalled();
-        await click('开始本局');
+        await click('開始本局');
         expect(table().textContent).toContain('出题人 · 北');
         expect(table().textContent).not.toContain('我的秘密晚餐');
         await enter('麻辣香锅');
-        await click('提交猜测');
+        await click('提交猜測');
         expect(table().textContent).toContain('我的秘密晚餐');
         expect(table().textContent).toContain('小何 最懂 TA');
-        await click('再来一局');
+        await click('再來一局');
         expect(table().textContent).toContain('出题人 · 青');
         expect(table().textContent).not.toContain('我的秘密晚餐');
     });
@@ -97,18 +97,18 @@ describe('群聊小游戏面板', () => {
     it('preserves the original sketch and supplement, and requires confirmation for an early reveal', async () => {
         ask.mockResolvedValue('{"strokes":[[[10,10],[30,30]]]}');
         await click('你画我猜');
-        await click('开始本局');
+        await click('開始本局');
         expect(table().innerHTML).not.toContain('雨伞');
         const original = table().querySelector('img')!.src;
-        await enter('苹果'); await click('提交猜测');
-        await enter('梨'); await click('提交猜测'); await click('请画手补一笔');
+        await enter('苹果'); await click('提交猜測');
+        await enter('梨'); await click('提交猜測'); await click('請畫手補一筆');
         expect(table().querySelector('img')!.src).not.toBe(original);
-        await click('结束猜测并揭晓'); await click('继续猜');
+        await click('結束猜測並揭曉'); await click('继续猜');
         expect(table().innerHTML).not.toContain('雨伞');
-        await click('结束猜测并揭晓'); await click('揭晓谜底');
+        await click('結束猜測並揭曉'); await click('揭晓谜底');
         expect(table().textContent).toContain('雨伞');
         expect(table().querySelector('.gg-ledger')!.textContent).not.toContain('北');
-        await click('发战报到群聊');
+        await click('發戰報到群聊');
         expect(onPublish.mock.calls[0][0].html?.match(/<svg /g)).toHaveLength(2);
         expect(onPublish.mock.calls[0][0].text).toContain('苹果');
         expect(guessDrawing).not.toHaveBeenCalled();
@@ -118,7 +118,7 @@ describe('群聊小游戏面板', () => {
         let finish!: (s: string) => void;
         ask.mockImplementation(() => new Promise<string>(resolve => { finish = resolve; }));
         await click('你画我猜');
-        await click('开始本局');
+        await click('開始本局');
         const signal = ask.mock.calls[0][2] as AbortSignal;
         await act(async () => { expect(handleLocalBack()).toBe(true); });
         await click('接着玩');
@@ -128,7 +128,7 @@ describe('群聊小游戏面板', () => {
         expect(signal.aborted).toBe(true);
         await act(async () => finish('{"strokes":[[[10,10],[30,30]]]}'));
         expect(table().querySelector('img')).toBeNull();
-        expect(table().textContent).toContain('群聊小游戏');
+        expect(table().textContent).toContain('群聊小遊戲');
         expect(onPublish).not.toHaveBeenCalled();
         await act(async () => { handleLocalBack(); });
         expect(onClose).toHaveBeenCalledOnce();
@@ -138,13 +138,13 @@ describe('群聊小游戏面板', () => {
         vision.enabled = true;
         vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
         ask.mockResolvedValueOnce('{}').mockResolvedValueOnce('{"strokes":[[[10,10],[30,30]]]}');
-        await click('你画我猜'); await click('开始本局');
+        await click('你画我猜'); await click('開始本局');
         expect(table().textContent).toContain('没能生成可显示的草图');
-        await click('重试'); await enter('雨伞'); await click('提交猜测');
+        await click('重試'); await enter('雨伞'); await click('提交猜測');
         expect(table().textContent).toContain('小何 猜中了');
-        expect(table().textContent).toContain('已跳过北的猜测');
+        expect(table().textContent).toContain('已跳過北的猜測');
         const entry = [...table().querySelectorAll('.gg-ledger li')].find(el => el.textContent?.includes('北'));
-        expect(entry?.textContent).toContain('本次识图跳过');
+        expect(entry?.textContent).toContain('本次識圖跳過');
         expect(entry?.textContent).not.toContain('0 分');
         expect(track.mock.calls.filter(([, action]) => action === 'visionSkipped')).toEqual([['draw', 'visionSkipped']]);
     });

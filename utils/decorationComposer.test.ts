@@ -26,11 +26,11 @@ it('recovers the current legacy psyche CSS without a matching library preset and
  try{
   await act(async()=>root.render(React.createElement(DecorationDraftEditor,{preset:{format:'sullyos-chat-decoration',version:1,name:'当前搭配',parts:{css:'.sully-chat-root{color:red}',psyche:{styleId:'custom',customColors:{bg:'#123456'},customCss:css}}},origin:{kind:'legacy'},theme:{} as any,sources:[],onClose:()=>{},onOpenWorkshop:()=>{},onSaved:()=>{},onApply:applied,onOutfitsChange:refreshed})));
   await act(async()=>{Array.from(document.querySelectorAll('.decoration-current-grid button')).find(b=>b.textContent?.includes('心象'))!.dispatchEvent(new MouseEvent('click',{bubbles:true}));});
-  await click('编辑并另存当前心象');
+  await click('編輯並另存目前心象');
   const editor=document.querySelector<HTMLTextAreaElement>('[aria-label="心象 CSS"]')!;
   expect(editor.value).toBe(css);
   await act(async()=>Simulate.change(editor,{target:{value:css.replace('purple','green')}} as any));
-  await click('保存预设');
+  await click('儲存預設');
   expect(mocks.save).toHaveBeenLastCalledWith(expect.objectContaining({parts:{psyche:{styleId:'custom',customColors:{bg:'#123456'},customCss:css.replace('purple','green')}}}),expect.anything(),undefined,undefined);
   expect(refreshed).toHaveBeenCalledOnce();expect(applied).not.toHaveBeenCalled();
   expect(document.querySelector('[aria-label="心象 CSS"]')).toBeNull();
@@ -52,7 +52,7 @@ it('keeps the preview mounted, combines a permitted preset, and rejects a locked
   await click('允许作品');expect(preview?.textContent).toContain('echo');
   expect(document.querySelector('textarea')).toBeNull();
   expect(document.querySelector('[data-testid=preview]')).toBe(preview);
-  await click('应用搭配');
+  await click('應用搭配');
   expect(mocks.save).toHaveBeenCalledWith(expect.objectContaining({parts:expect.objectContaining({psyche:expect.objectContaining({styleId:'echo'})})}),expect.objectContaining({kind:'remix',credit:'allowed'}),undefined,'outfit');
  }finally{await act(async()=>root.unmount());host.remove();}
 });
@@ -62,7 +62,7 @@ it('saves the current outfit as a new local preset without applying it',async()=
  const host=document.createElement('div');document.body.append(host);const root=createRoot(host);const applied=vi.fn();const saved=vi.fn();const refreshed=vi.fn(async()=>{});mocks.save.mockClear();
  const click=async(label:string)=>act(async()=>{Array.from(document.querySelectorAll('button')).find(b=>b.textContent===label)!.click();});
  try{await act(async()=>root.render(React.createElement(DecorationDraftEditor,{preset:{format:'sullyos-chat-decoration',version:1,name:'Sully的搭配',parts:{css:'.sully-chat-root {color:red}'}},origin:{kind:'self'},theme:{} as any,sources:[],onClose:()=>{},onOpenWorkshop:()=>{},onSaved:saved,onApply:applied,onOutfitsChange:refreshed})));
- await click('保存当前搭配');expect(document.querySelector('dialog')?.textContent).toContain('保存这次组合');await click('保存到搭配栏');expect(mocks.save).toHaveBeenCalledWith(expect.objectContaining({name:'Sully的搭配'}),expect.objectContaining({kind:'self'}),undefined,'outfit');expect(applied).not.toHaveBeenCalled();expect(saved).not.toHaveBeenCalled();expect(refreshed).toHaveBeenCalledTimes(1);
+ await click('儲存目前搭配');expect(document.querySelector('dialog')?.textContent).toContain('儲存這次組合');await click('保存到搭配栏');expect(mocks.save).toHaveBeenCalledWith(expect.objectContaining({name:'Sully的搭配'}),expect.objectContaining({kind:'self'}),undefined,'outfit');expect(applied).not.toHaveBeenCalled();expect(saved).not.toHaveBeenCalled();expect(refreshed).toHaveBeenCalledTimes(1);
  }finally{await act(async()=>root.unmount());host.remove();}
 });
 
@@ -81,7 +81,7 @@ it('replaces a whitebox in the composer, then previews and saves an explicit ava
  });
  const choose=async(name:string)=>{await click('.decoration-current-grid button','白框');await click('.decoration-shelf-results button',name);};
  const preview=()=>JSON.parse(document.querySelector('[data-testid=preview]')!.textContent!) as DecorationPreset['parts'];
- const save=async()=>{await click('button','保存当前搭配');await click('dialog button','保存到搭配栏');return mocks.save.mock.lastCall![0].parts;};
+ const save=async()=>{await click('button','儲存目前搭配');await click('dialog button','保存到搭配栏');return mocks.save.mock.lastCall![0].parts;};
  try{
   await act(async()=>root.render(React.createElement(DecorationDraftEditor,{preset:make('我的搭配',{}),origin:{kind:'self'},theme:{} as any,sources,onClose:()=>{},onOpenWorkshop:()=>{},onSaved:()=>{},onApply:applied})));
   await choose(a.name);
@@ -92,14 +92,14 @@ it('replaces a whitebox in the composer, then previews and saves an explicit ava
   expect(automatic.bubbles?.name).toBe(PRESET_THEMES.default.name);
   expect(automatic.layout).toMatchObject({chatShowTimestamp:'always',chatAvatarPlacement:'beside',chatAvatarLayoutManual:false});
   expect(await save()).toEqual(automatic);
-  await click('button[aria-label="调整布局"]');
-  await click('.decoration-layout-fields button','每轮气泡上方');
+  await click('button[aria-label="調整佈局"]');
+  await click('.decoration-layout-fields button','每輪氣泡上方');
   const manual=preview();
   expect(manual.css).toBe(b.parts.css);
   expect(manual.layout).toMatchObject({chatAvatarLayoutManual:true,chatAvatarPlacement:'above_group',chatAvatarVisibility:'both'});
   expect(await save()).toEqual(manual);
   expect(applied).not.toHaveBeenCalled();
-  await click('button','应用搭配');
+  await click('button','應用搭配');
   expect(applied.mock.lastCall![0].parts).toEqual(manual);
  }finally{await act(async()=>root.unmount());host.remove();}
 });
@@ -116,7 +116,7 @@ it('coalesces rapid CSS edits for preview but saves the latest text immediately'
    await act(async()=>{Simulate.change(textarea,{target:{value:`.flex{padding:${i}px}`} } as any);vi.advanceTimersByTime(10);});
    expect(preview.textContent).toBe(initial);
   }
-  await act(async()=>{Array.from(document.querySelectorAll('button')).find(b=>b.textContent==='保存预设')!.click();});
+  await act(async()=>{Array.from(document.querySelectorAll('button')).find(b=>b.textContent==='儲存預設')!.click();});
   expect(mocks.save).toHaveBeenCalledWith(expect.objectContaining({parts:{css:'.flex{padding:19px}'}}),expect.anything(),undefined,undefined);
   await act(async()=>vi.advanceTimersByTime(300));
   expect(document.querySelector('[data-testid=preview]')?.textContent).toContain('.flex{padding:19px}');
@@ -136,7 +136,7 @@ it('keeps whitebox hidden-avatar and reply CSS when adjusting timestamp or font 
  const preview=()=>JSON.parse(document.querySelector('[data-testid=preview]')!.textContent!) as DecorationPreset['parts'];
  try{
   await act(async()=>root.render(React.createElement(DecorationDraftEditor,{preset:{format:'sullyos-chat-decoration',version:1,name:'当前搭配',parts:{css:whiteboxCss,layout:{chatShowTimestamp:'never'}}},origin:{kind:'self'},theme:{} as any,sources,onClose:()=>{},onOpenWorkshop:()=>{},onSaved:()=>{}})));
-  await click('button[aria-label="调整布局"]');
+  await click('button[aria-label="調整佈局"]');
   await click('.decoration-layout-fields button','始终显示');
   await click('.decoration-layout-fields button','16px');
   const afterLayout=preview();
@@ -155,12 +155,12 @@ it('shows the update-original switch for legacy and self whitebox presets and ex
  mocks.save.mockClear();
  try{
   await act(async()=>root.render(React.createElement(DecorationDraftEditor,{maker:'whitebox',originalKey:'local-chat-legacy',preset:{format:'sullyos-chat-decoration',version:1,name:'旧版白框',parts:{css:'.sully-chat-header{color:red}'}},origin:{kind:'legacy'},theme:{} as any,sources:[],onClose:()=>{},onOpenWorkshop:()=>{},onSaved:()=>{}})));
-  expect(document.body.textContent).toContain('更新原预设，否则另存一份');
-  await act(async()=>{Array.from(document.querySelectorAll('button')).find(b=>b.textContent==='保存预设')!.click();});
+  expect(document.body.textContent).toContain('更新原預設，否則另存一份');
+  await act(async()=>{Array.from(document.querySelectorAll('button')).find(b=>b.textContent==='儲存預設')!.click();});
   expect(mocks.save).toHaveBeenLastCalledWith(expect.objectContaining({name:'旧版白框'}),expect.objectContaining({kind:'legacy'}),'local-chat-legacy',undefined);
 
   await act(async()=>root.render(React.createElement(DecorationDraftEditor,{key:'imp',maker:'whitebox',originalKey:'local-chat-imp',preset:{format:'sullyos-chat-decoration',version:1,name:'导入白框',parts:{css:'.sully-chat-header{color:blue}'}},origin:{kind:'imported',allowRemix:true,credit:'原作者'},theme:{} as any,sources:[],onClose:()=>{},onOpenWorkshop:()=>{},onSaved:()=>{}})));
-  expect(document.body.textContent).not.toContain('更新原预设，否则另存一份');
-  expect(document.body.textContent).toContain('导入原件会保留，本次保存为二改副本');
+  expect(document.body.textContent).not.toContain('更新原預設，否則另存一份');
+  expect(document.body.textContent).toContain('匯入原件會保留，本次儲存為二改副本');
  }finally{await act(async()=>root.unmount());host.remove();}
 });

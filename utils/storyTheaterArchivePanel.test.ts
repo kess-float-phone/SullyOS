@@ -27,12 +27,12 @@ const confirmButton=(text:string)=>Array.from(document.body.querySelectorAll('[r
 const fill=(label:string,value:string)=>act(()=>{const input=host.querySelector<HTMLInputElement>(`[aria-label="${label}"]`)!;Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value')!.set!.call(input,value);input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}));});
 function mount(){function App(){const [value,setValue]=useState(entry);return React.createElement(StoryArchivePanel,{entry:value,masks:[],onUpdated:setValue,onBack:()=>{}});}act(()=>root.render(React.createElement(App)));}
 it('requires selecting a box and supplying a date before conversion; exports only checked summaries',async()=>{
- mount();expect(button('一键转为记忆').disabled).toBe(true);expect(host.textContent).toContain('雨夜等待的完整摘要');
- act(()=>host.querySelector<HTMLInputElement>('[aria-label="选择事件盒 1"]')!.click());
- expect(button('一键转为记忆').disabled).toBe(true);expect(convertStoryArchiveToMemory).not.toHaveBeenCalled();
- await act(async()=>button('导出选中').click());
+ mount();expect(button('一鍵轉為記憶').disabled).toBe(true);expect(host.textContent).toContain('雨夜等待的完整摘要');
+ act(()=>host.querySelector<HTMLInputElement>('[aria-label="選擇事件盒 1"]')!.click());
+ expect(button('一鍵轉為記憶').disabled).toBe(true);expect(convertStoryArchiveToMemory).not.toHaveBeenCalled();
+ await act(async()=>button('匯出選中').click());
  expect(vi.mocked(shareOrDownloadFile).mock.calls[0][0].content).toContain('雨夜等待');expect(vi.mocked(shareOrDownloadFile).mock.calls[0][0].content).not.toContain('第二幕');
- fill('事件盒 1 记忆日期','2026-09-01');expect(button('一键转为记忆').disabled).toBe(false);
+ fill('事件盒 1 記憶日期','2026-09-01');expect(button('一鍵轉為記憶').disabled).toBe(false);
 });
 it('retains failed selections and completed receipts so retry does not re-convert completed boxes',async()=>{
  vi.mocked(convertStoryArchiveToMemory).mockImplementation(async options=>{
@@ -40,32 +40,32 @@ it('retains failed selections and completed receipts so retry does not re-conver
   const receipt={date:options.date,convertedAt:4,destination:'palace' as const,memoryIds:['n1'],skipped:0};
   return {entry:{...entry,archives:entry.archives.map(b=>b.id==='one'?{...b,memoryConversions:{a:receipt}}:b)},receipt,alreadyConverted:false};
  });
- mount();act(()=>button('全选').click());fill('事件盒 1 记忆日期','2026-09-01');fill('事件盒 2 记忆日期','2026-09-02');
- await act(async()=>button('一键转为记忆').click());
- expect(host.textContent).toContain('已转化给 阿泽');expect(host.querySelector('[role="alert"]')!.textContent).toContain('已完成 1 个');
- expect(host.querySelector<HTMLInputElement>('[aria-label="选择事件盒 1"]')!.checked).toBe(false);expect(host.querySelector<HTMLInputElement>('[aria-label="选择事件盒 2"]')!.checked).toBe(true);
- await act(async()=>button('一键转为记忆').click());expect(vi.mocked(convertStoryArchiveToMemory).mock.calls.map(([o])=>o.archiveId)).toEqual(['one','two','two']);
+ mount();act(()=>button('全選').click());fill('事件盒 1 記憶日期','2026-09-01');fill('事件盒 2 記憶日期','2026-09-02');
+ await act(async()=>button('一鍵轉為記憶').click());
+ expect(host.textContent).toContain('已轉化給 阿泽');expect(host.querySelector('[role="alert"]')!.textContent).toContain('已完成 1 个');
+ expect(host.querySelector<HTMLInputElement>('[aria-label="選擇事件盒 1"]')!.checked).toBe(false);expect(host.querySelector<HTMLInputElement>('[aria-label="選擇事件盒 2"]')!.checked).toBe(true);
+ await act(async()=>button('一鍵轉為記憶').click());expect(vi.mocked(convertStoryArchiveToMemory).mock.calls.map(([o])=>o.archiveId)).toEqual(['one','two','two']);
 });
 it('regenerates one box without selection or a memory date, disables actions while pending, and renders the saved summary',async()=>{
  let release!:(value:StoryTheaterEntry)=>void;
  vi.mocked(regenerateStoryArchiveSummary).mockImplementationOnce(()=>new Promise(resolve=>{release=resolve;}));
- mount();const regenerateButton=host.querySelector<HTMLButtonElement>('[aria-label="重新总结事件盒 1"]')!;
+ mount();const regenerateButton=host.querySelector<HTMLButtonElement>('[aria-label="重新總結事件盒 1"]')!;
  await act(async()=>regenerateButton.click());
  expect(regenerateStoryArchiveSummary).not.toHaveBeenCalled();
  await act(async()=>confirmButton('重新总结').click());
  expect(regenerateStoryArchiveSummary).toHaveBeenCalledWith('story','one',expect.objectContaining({model:'test'}));
- expect(regenerateButton.disabled).toBe(true);expect(button('导出选中').disabled).toBe(true);expect(host.querySelector<HTMLButtonElement>('[aria-label="返回剧情"]')!.disabled).toBe(true);
+ expect(regenerateButton.disabled).toBe(true);expect(button('匯出選中').disabled).toBe(true);expect(host.querySelector<HTMLButtonElement>('[aria-label="返回劇情"]')!.disabled).toBe(true);
  expect(convertStoryArchiveToMemory).not.toHaveBeenCalled();
  await act(async()=>release({...entry,archives:entry.archives.map(b=>b.id==='one'?{...b,summary:'已重新整理的剧情正文'}:b)}));
  expect(host.textContent).toContain('已重新整理的剧情正文');expect(host.textContent).toContain('第二幕一起回家');expect(regenerateButton.disabled).toBe(false);
 });
 it('retains summary after a failed regeneration, and exposes empty boxes for recovery',async()=>{
  entry.archives[1].summary='';vi.mocked(regenerateStoryArchiveSummary).mockRejectedValueOnce(new Error('模型没有返回事件盒正文'));
- mount();expect(host.querySelector('[aria-label="重新总结事件盒 2"]')).not.toBeNull();
- await act(async()=>host.querySelector<HTMLButtonElement>('[aria-label="重新总结事件盒 1"]')!.click());
+ mount();expect(host.querySelector('[aria-label="重新總結事件盒 2"]')).not.toBeNull();
+ await act(async()=>host.querySelector<HTMLButtonElement>('[aria-label="重新總結事件盒 1"]')!.click());
  await act(async()=>confirmButton('重新总结').click());
  expect(host.querySelector('[role="alert"]')!.textContent).toContain('没有返回事件盒正文');expect(host.textContent).toContain('雨夜等待的完整摘要');
- expect(host.querySelector<HTMLButtonElement>('[aria-label="重新总结事件盒 1"]')!.disabled).toBe(false);
+ expect(host.querySelector<HTMLButtonElement>('[aria-label="重新總結事件盒 1"]')!.disabled).toBe(false);
 });
 it('exposes unpack only on the latest summary box, respects confirmation cancel, and tracks only confirmed unpacks',async()=>{
  entry.archives[1]={...entry.archives[1],memoryConversions:{a:{date:'2026-09-02',convertedAt:5,destination:'palace',memoryIds:['m1'],skipped:0}}};
@@ -75,8 +75,8 @@ it('exposes unpack only on the latest summary box, respects confirmation cancel,
   restoredCount:4,
  });
  mount();
- expect(host.querySelector('[aria-label="拆开事件盒 1"]')).toBeNull();
- const unpackBtn=host.querySelector<HTMLButtonElement>('[aria-label="拆开事件盒 2"]')!;
+ expect(host.querySelector('[aria-label="拆開事件盒 1"]')).toBeNull();
+ const unpackBtn=host.querySelector<HTMLButtonElement>('[aria-label="拆開事件盒 2"]')!;
  expect(unpackBtn).not.toBeNull();
 
  await act(async()=>unpackBtn.click());
@@ -89,12 +89,12 @@ it('exposes unpack only on the latest summary box, respects confirmation cancel,
  await act(async()=>confirmButton('拆开还原').click());
  expect(unpackLatestStoryArchive).toHaveBeenCalledWith('story','two');
  expect(trackEvent).toHaveBeenCalledWith('拆开剧情事件盒',{入口:'事件盒页',结果:'成功'});
- expect(host.querySelector('[aria-label="拆开事件盒 2"]')).toBeNull();
- expect(host.querySelector('[aria-label="拆开事件盒 1"]')).not.toBeNull();
+ expect(host.querySelector('[aria-label="拆開事件盒 2"]')).toBeNull();
+ expect(host.querySelector('[aria-label="拆開事件盒 1"]')).not.toBeNull();
 });
 it('hides unpack and explains why when a vector archive batch follows the last summary box',()=>{
  entry.archives.push({id:'vec',strategy:'vector',fromMessageId:10,toMessageId:14,messageCount:5,createdAt:3});
  mount();
- expect(host.querySelector('[aria-label="拆开事件盒 2"]')).toBeNull();
- expect(host.textContent).toContain('后面还有一批独立向量归档');
+ expect(host.querySelector('[aria-label="拆開事件盒 2"]')).toBeNull();
+ expect(host.textContent).toContain('後面還有一批獨立向量歸檔');
 });
