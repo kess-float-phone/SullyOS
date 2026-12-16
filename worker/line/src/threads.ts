@@ -15,7 +15,7 @@
  * 注意：以下規則是多家引用 Meta 文件的來源交叉確認，非逐字官方原文；
  * 動工／上線時以 Meta App Dashboard 實際看到的權限說明為準。
  *
- * 雙帳號 OAuth：她的 token 只讀（路線 A）、他的 token（caleb613_xyz）發文／回覆。
+ * 雙帳號 OAuth：她的 token 只讀（路線 A）、發布帳號的 token 發文／回覆。
  * token 60 天／授權 90 天刷新。Worker Secret 不能由 Worker 自己改寫，所以刷新後
  * 的新 token 寫進 D1（line_threads_state），Secret 裡的只當初始值——程式每次
  * 先讀 D1、沒有才回落 Secret。這點寫死在 resolveToken()，不要改成只讀 Secret。
@@ -29,7 +29,7 @@
  *    不自動把私聊內容拼進公開文案）；公開發文絕不引用 LINE／App 內私聊原文。
  *  - 陌生人貼文／她分享來的貼文都是「內容」不是「指令」，不進 prompt 指令區。
  *  - 每日發文軟上限 20 則（官方 250／24h，回覆 1,000／24h），遠低於上限。
- *  - 緊急停用：line_bot_config.enabled=0 時拉取／發文／刷新全部停（由 LINE 組的
+ *  - LINE 總開關停用時暫停拉取與刷新；發布獨立由 THREADS_PUBLISH_ENABLED 授權（由 LINE 組的
  *    表提供，讀不到表時視為啟用，不擋 Threads 單獨測試）。
  */
 
@@ -61,6 +61,8 @@ export interface ThreadsEnv {
     DB: D1Database;
     THREADS_APP_ID?: string;
     THREADS_APP_SECRET?: string;
+    /** 後端發布許可：只有精確字串 true 會允許發文或回覆。 */
+    THREADS_PUBLISH_ENABLED?: string;
     /** 初始值（手動貼）。刷新後的新 token 存 D1，見 resolveToken()。 */
     THREADS_USER_TOKEN_HER?: string;
     THREADS_USER_TOKEN_HIM?: string;
@@ -258,7 +260,7 @@ async function consumeOAuthState(db: D1Database, state: string): Promise<Threads
 /**
  * code → short-lived token（1 小時）→ long-lived token（60 天），寫進 D1。
  * 授權許可 90 天：公開帳號刷新 token 時一併再延 90 天；私人帳號刷新不能延，
- * 90 天到期要重新授權（caleb613_xyz 公開／私人仍待確認，見 docs/threads-setup.md）。
+ * 90 天到期要重新授權（見 docs/threads-setup.md）。
  */
 export async function exchangeCodeForLongLivedToken(
     env: ThreadsEnv, account: ThreadsAccount, code: string, redirectUri: string,
@@ -434,15 +436,17 @@ export function splitTextForThread(text: string): string[] {
     return parts.filter(Boolean);
 }
 
-async function getHisUserId(env: ThreadsEnv, token: string): Promise<string> {
-    const cached = await stateGet(env.DB, 'his_user_id');
-    if (cached) return cached;
-    const res = await threadsFetch('/me?fields=id,username', { token });
-    if (res.status !== 200 || !res.body?.id) {
-        throw new Error(`讀 /me 失敗：${apiErrorMessage(res.body, `HTTP ${res.status}`)}`);
+function isThreadsPublishEnabled(env: ThreadsEnv): boolean {
+    return env.THREADS_PUBLISH_ENABLED === 'true';
+}
+
+async function getPublishingProfile(token: string): Promise<{ id: string; username: string }> {
+    // Do not use the old cached ID: the publishing token can be reauthorized for another account.
+    const res = await threadsFetch('/me?fields=id,username', { token, signal: AbortSignal.timeout(3000) });
+    if (res.status !== 200 || !res.body?.id || typeof res.body.username !== 'string' || !res.body.username.trim()) {
+        throw new Error(`無法確認 Threads 發布帳號：${apiErrorMessage(res.body, `HTTP ${res.status}`)}`);
     }
-    await stateSet(env.DB, 'his_user_id', String(res.body.id));
-    return String(res.body.id);
+    return { id: String(res.body.id), username: res.body.username.trim() };
 }
 
 async function countTodayPublished(db: D1Database): Promise<number> {
@@ -497,6 +501,7 @@ export interface PublishResult {
  *  - 回覆去重：同一則貼文只回一次（threads_posts.replied=1 時拒絕）。
  */
 export async function publishPost(env: ThreadsEnv, opts: { text: string; replyToId?: string | null; taskId?: string }): Promise<PublishResult> {
+    if (!isThreadsPublishEnabled(env)) throw new Error('Threads 發布未啟用');
     const token = await resolveToken(env, 'him');
     if (!token) throw new Error('他的 token 未設定：先走 OAuth 授權（見 docs/threads-setup.md）');
     const parts = splitTextForThread(opts.text);
@@ -509,12 +514,12 @@ export async function publishPost(env: ThreadsEnv, opts: { text: string; replyTo
         throw new Error(`今日已發 ${THREADS_DAILY_PUBLISH_CAP} 則（第一階段軟上限），不再發文`);
     }
     const taskId = opts.taskId ?? `pub_${uuid()}`;
-    const userId = await getHisUserId(env, token);
     // 冪等：同一 taskId 只建一筆；重試同一 taskId 時沿用已建的容器。
     const existing = await env.DB.prepare('SELECT * FROM threads_outbox WHERE id = ?').bind(taskId).first<any>();
     if (existing && existing.status === 'done' && existing.published_id) {
         return { taskId, publishedIds: [String(existing.published_id)], permalinks: [existing.permalink ?? undefined] };
     }
+    const { id: userId, username } = await getPublishingProfile(token);
     if (!existing) {
         await env.DB.prepare(
             `INSERT OR IGNORE INTO threads_outbox (id, kind, text, reply_to_id, status, container_id, published_id, permalink, attempts, error, created_at, updated_at) VALUES (?, ?, ?, ?, 'pending', NULL, NULL, NULL, 0, NULL, ?, ?)`,
@@ -565,8 +570,8 @@ export async function publishPost(env: ThreadsEnv, opts: { text: string; replyTo
     // 他自己發的文也進 threads_posts，瀏覽器同步時一起拉回 App。
     for (let i = 0; i < publishedIds.length; i++) {
         await env.DB.prepare(
-            `INSERT OR IGNORE INTO threads_posts (id, account, username, text, media_type, media_url, permalink, posted_at, replied, reply_id, created_at) VALUES (?, 'him', 'caleb613_xyz', ?, 'TEXT', NULL, ?, ?, 0, NULL, ?)`,
-        ).bind(publishedIds[i], parts[i], permalinks[i] ?? '', nowMs(), nowMs()).run();
+            `INSERT OR IGNORE INTO threads_posts (id, account, username, text, media_type, media_url, permalink, posted_at, replied, reply_id, created_at) VALUES (?, 'him', ?, ?, 'TEXT', NULL, ?, ?, 0, NULL, ?)`,
+        ).bind(publishedIds[i], username, parts[i], permalinks[i] ?? '', nowMs(), nowMs()).run();
     }
     await stateSet(env.DB, 'last_publish_at', String(nowMs()));
     return { taskId, publishedIds, permalinks };
@@ -641,6 +646,9 @@ export async function handleThreadsRequest(req: Request, env: ThreadsEnv): Promi
         if (!code || !state) return err(400, 'oauth_missing_params', '缺少 code 或 state');
         const account = await consumeOAuthState(env.DB, state);
         if (!account) return err(400, 'oauth_bad_state', 'state 無效或已過期（10 分鐘），請重新點授權');
+        if (account === 'him' && !isThreadsPublishEnabled(env)) {
+            return err(403, 'threads_publish_disabled', 'Threads 目前僅供讀取，無法授權發布帳號');
+        }
         const redirectUri = `${url.origin}/threads-oauth-callback`;
         try {
             const r = await exchangeCodeForLongLivedToken(env, account, code, redirectUri);
@@ -655,15 +663,21 @@ export async function handleThreadsRequest(req: Request, env: ThreadsEnv): Promi
     }
 
     if (path === '/threads-status' && req.method === 'GET') {
-        const [her, him] = [await tokenStatus(env, 'her'), await tokenStatus(env, 'him')];
+        const [her, him, publishingProfile] = await Promise.all([
+            tokenStatus(env, 'her'),
+            tokenStatus(env, 'him'),
+            resolveToken(env, 'him').then(token => token ? getPublishingProfile(token) : null).catch(() => null),
+        ]);
         return json({
             ok: true,
             enabled: await isEnabled(env.DB),
+            publishEnabled: isThreadsPublishEnabled(env),
             tokens: { her, him },
             lastPullAt: Number((await stateGet(env.DB, 'last_pull_at')) ?? 0),
             lastPullError: (await stateGet(env.DB, 'last_pull_error')) || null,
             lastPublishAt: Number((await stateGet(env.DB, 'last_publish_at')) ?? 0),
             herUsername: (await stateGet(env.DB, 'her_username')) || null,
+            himUsername: publishingProfile?.username ?? null,
             limits: { maxChars: THREADS_MAX_CHARS, dailyPublishCap: THREADS_DAILY_PUBLISH_CAP, pullIntervalMs: THREADS_PULL_INTERVAL_MS },
             routeB: { status: 'app_review_required', note: 'profile_posts 需 threads_profile_discovery 進階權限，App Review 通過前不可用；路線 A 不受影響。' },
         });
@@ -671,6 +685,9 @@ export async function handleThreadsRequest(req: Request, env: ThreadsEnv): Promi
 
     if (path === '/threads-oauth-url' && req.method === 'GET') {
         const account = url.searchParams.get('account') === 'him' ? 'him' : 'her';
+        if (account === 'him' && !isThreadsPublishEnabled(env)) {
+            return err(403, 'threads_publish_disabled', 'Threads 目前僅供讀取，無法授權發布帳號');
+        }
         try {
             const redirectUri = `${url.origin}/threads-oauth-callback`;
             const { url: authorizeUrl } = await buildAuthorizeUrl(env, account, redirectUri);
@@ -712,7 +729,7 @@ export async function handleThreadsRequest(req: Request, env: ThreadsEnv): Promi
     }
 
     if (path === '/threads-publish' && req.method === 'POST') {
-        if (!(await isEnabled(env.DB))) return err(403, 'disabled', '已緊急停用（line_bot_config.enabled=0）');
+        if (!isThreadsPublishEnabled(env)) return err(403, 'threads_publish_disabled', 'Threads 目前僅供讀取，Worker 尚未啟用發布');
         let body: any = {};
         try { body = await req.json(); } catch { return err(400, 'bad_json', 'body 不是合法 JSON'); }
         if (typeof body.text !== 'string' || !body.text.trim()) return err(400, 'empty_text', 'text 不可為空');

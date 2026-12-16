@@ -3402,7 +3402,7 @@ const Settings: React.FC = () => {
 
         <LineSettingsEntry onOpen={() => { setLineChannelSummary(loadLineChannel()); setLinePage(true); }} configured={Boolean(lineChannelSummary.workerUrl.trim() && lineChannelSummary.token.trim() && lineChannelSummary.characterId)} enabled={lineChannelSummary.enabled} />
 
-        <ThreadsSettingsEntry onOpen={() => { setLineChannelSummary(loadLineChannel()); setThreadsPage(true); }} configured={Boolean(lineChannelSummary.workerUrl.trim() && lineChannelSummary.token.trim())} enabled={lineChannelSummary.enabled} />
+        <ThreadsSettingsEntry onOpen={() => { setLineChannelSummary(loadLineChannel()); setThreadsPage(true); }} configured={Boolean(lineChannelSummary.workerUrl.trim() && lineChannelSummary.token.trim())} />
 
         {/* 自定义网络代理 — 刻意低调的高级入口。默认折叠，不主动指引基本发现不了。
             普通用户无需配置：默认走作者部署的公共 Worker，所有功能开箱即用。 */}

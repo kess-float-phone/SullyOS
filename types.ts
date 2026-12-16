@@ -4401,7 +4401,7 @@ export interface SocialPost {
 
 export interface ThreadsPost {
     id: string;
-    /** 'her' = 她發的（路線 A 拉取）、'him' = 他發的（caleb613_xyz）。 */
+    /** 'her' = 她發的（路線 A 拉取）、'him' = 發布帳號發的。 */
     account: 'her' | 'him';
     username: string;
     text: string;
