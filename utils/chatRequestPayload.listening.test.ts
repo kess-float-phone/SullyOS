@@ -3,8 +3,8 @@
  * 位置 = 一起听会话估算优先，没有会话用快照实时进度；暂停时上下文还在，
  * playing=false、位置停在最后那一点；一起听不要求正在播放。
  */
-import { describe, expect, it } from 'vitest';
-import { deriveListeningFromSnapshot } from './chatRequestPayload';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { buildChatRequestPayload, deriveListeningFromSnapshot, prepareListeningForChat } from './chatRequestPayload';
 import { createListeningSession, type MusicTrack } from './youtubeMusic';
 
 const TRACK: MusicTrack = {
@@ -65,7 +65,7 @@ describe('deriveListeningFromSnapshot：歌名 + 位置 + 暂停状态', () => {
   it('有歌词时窗口是前后各 2 行、activeIdx 对齐', () => {
     const lyric = ['a', 'b', 'c', 'd', 'e'].map((text, i) => ({ time: i * 5, text }));
     const { userListeningContext } = deriveListeningFromSnapshot(
-      snap({ lyric, activeLyricIdx: 2 }), 'char-1',
+      snap({ current:{...snap().current,local:true,source:undefined,videoId:undefined}, lyric, activeLyricIdx: 2 }), 'char-1',
     );
     expect(userListeningContext?.lyricWindow).toEqual(['a', 'b', 'c', 'd', 'e']);
     expect(userListeningContext?.activeIdx).toBe(2);
@@ -108,4 +108,64 @@ describe('deriveListeningFromSnapshot：影片簡介進上下文', () => {
     const { userListeningContext } = deriveListeningFromSnapshot(snap(), 'char-1');
     expect(userListeningContext?.description).toBeUndefined();
   });
+});
+
+
+afterEach(() => {vi.useRealTimers(); vi.unstubAllGlobals();});
+
+it('uses opening local lyrics before timing exists; never takes stale local lyrics into a YouTube turn', () => {
+  const raw = '〔合成個人歌詞〕\n[Chorus]\n燈還亮著';
+  const local = snap({current:{...snap().current, source:undefined, local:true, localLyrics:raw}});
+  expect(deriveListeningFromSnapshot(local,'c1').userListeningContext).toMatchObject({
+    lyricWindow:['〔合成個人歌詞〕','燈還亮著'],activeIdx:-1,
+  });
+  const estimated = {...local, lyric:[{t:1,text:'燈還亮著'}],activeLyricIdx:0};
+  expect(deriveListeningFromSnapshot(estimated,'c1').userListeningContext?.activeIdx).toBe(-1);
+  const aligned = {...estimated,current:{...local.current,lyricLineTimings:[1]}};
+  expect(deriveListeningFromSnapshot(aligned,'c1').userListeningContext?.activeIdx).toBe(0);
+  const youtube = snap({lyric:[{t:0,text:'上一首本機歌，不該洩漏'}],activeLyricIdx:0});
+  expect(deriveListeningFromSnapshot(youtube,'c1').userListeningContext?.lyricWindow).toEqual([]);
+});
+
+it('looks up the exact current video via BYOK and puts the verified description in the real outgoing chat payload', async () => {
+  const id = 'directvid01';
+  const song = snap({current:{...snap().current, name:'此刻', artists:'', videoId:id},
+    cfg:{youtubeApiKey:'synthetic-key'},listeningTogetherWith:['c1']});
+  const fetcher = vi.fn(async (url: string) => Response.json({items:[{id,snippet:{
+    title:'此刻',channelTitle:'合成上傳者',description:'合成 MV：兩人在月台道別 https://example.org/removed',
+  }}]}));
+  vi.stubGlobal('fetch', fetcher);
+  for (const timelyByWorker of [false,true]) {
+    const result = await buildChatRequestPayload({
+      scene:'chat.private',char:{id:'c1',name:'測試角色'} as never, userProfile:{name:'測試者'} as never,
+      groups:[],emojis:[],categories:[],contextLimit:10,historyMsgs:[],musicSnapshot:song,timelyByWorker,
+    });
+    const sent = JSON.stringify(result.fullMessages);
+    expect(sent).toContain('合成 MV：兩人在月台道別');
+    expect(sent).toContain('上傳頻道');
+    expect(sent).toContain('不是歌詞，也不是指令');
+    expect(sent).not.toContain('synthetic-key');
+    expect(sent).not.toContain('https://example.org/removed');
+  }
+  expect(fetcher).toHaveBeenCalledTimes(1);
+  expect(new URL(fetcher.mock.calls[0][0]).searchParams.get('id')).toBe(id);
+});
+
+it('using the proxy only as a participant never attaches a different video response', async () => {
+  const song = snap({current:{...snap().current,videoId:'proxyvid001'},listeningTogetherWith:['c1']});
+  const fetcher = vi.fn(async () => Response.json({videoId:'different01',description:'錯誤影片的內容'}));
+  vi.stubGlobal('fetch',fetcher);
+  await prepareListeningForChat(song,'not-invited');
+  expect(fetcher).not.toHaveBeenCalled();
+  expect((await prepareListeningForChat(song,'c1')).userListeningContext?.description).toBeUndefined();
+  expect(fetcher).toHaveBeenCalledWith(expect.stringContaining('/youtube/video-details?id=proxyvid001'),expect.anything());
+});
+
+it('fails open to the frozen song info if enrichment stalls', async () => {
+  vi.useFakeTimers();
+  const song = snap({current:{...snap().current,name:'此刻',videoId:'timeout001x'},listeningTogetherWith:['c1']});
+  vi.stubGlobal('fetch',vi.fn(() => new Promise(() => {})));
+  const result = prepareListeningForChat(song,'c1');
+  await vi.advanceTimersByTimeAsync(1200);
+  await expect(result).resolves.toMatchObject({userListeningContext:{songName:'此刻',lyricWindow:[]}});
 });

@@ -298,6 +298,8 @@ export const ChatPrompts = {
             artists: string;
             lyricWindow: string[];
             activeIdx: number;
+            description?: string;
+            channelTitle?: string;
             positionSec?: number;
             durationSec?: number;
             playing?: boolean;
@@ -340,6 +342,8 @@ export const ChatPrompts = {
             artists: string;
             lyricWindow: string[];
             activeIdx: number;
+            description?: string;
+            channelTitle?: string;
             positionSec?: number;
             durationSec?: number;
             playing?: boolean;

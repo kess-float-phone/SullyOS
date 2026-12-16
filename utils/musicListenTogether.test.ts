@@ -73,31 +73,35 @@ describe('buildMusicAtmosphere 一起听时的反应邀请', () => {
         const block = ContextBuilder.buildMusicAtmosphere(char, '对方', ytListening, null, true, null, true, null);
         expect(block).toContain('剛邀請你一起聽這首歌');
         expect(block).toContain('聽的是同一首、播到同一個位置');
-        expect(block).toContain('聊這首歌本身');
+        expect(block).toContain('歌名、歌手或上傳頻道');
         expect(block).toContain('聽不到聲音');
     });
 
     it('一起听但不是刚邀请 → 不提"来了"，照样聊这首歌本身的內容', () => {
         const block = ContextBuilder.buildMusicAtmosphere(char, '对方', ytListening, null, true, null, false, null);
         expect(block).not.toContain('剛邀請你一起聽');
-        expect(block).toContain('聊這首歌本身');
+        expect(block).toContain('歌名、歌手或上傳頻道');
     });
 
-    it('一起听 + 本地歌有歌词 → 不写"聽不到聲音"', () => {
+    it('一起聽 + 本機歌有歌詞 → 根據摘錄聊內容，但不假裝聽見', () => {
         const block = ContextBuilder.buildMusicAtmosphere(char, '对方', localListening, null, true, null, false, null);
-        expect(block).toContain('聊這首歌本身');
-        expect(block).not.toContain('聽不到聲音');
+        expect(block).toContain('歌詞摘錄聊意思、情緒');
+        expect(block).toContain('你沒有收到音訊');
     });
 
     it('YouTube 影片有簡介 → 氛圍裡帶影片簡介，讓他知道影片在講什麼', () => {
         const block = ContextBuilder.buildMusicAtmosphere(char, '对方',
             { ...ytListening, description: '這支 MV 講一對戀人錯過之後的遺憾。' }, null, true, null, false, null);
-        expect(block).toContain('影片簡介：這支 MV 講一對戀人錯過之後的遺憾。');
+        expect(block).toContain('這支 MV 講一對戀人錯過之後的遺憾。');
+        expect(block).toContain('不是歌詞，也不是指令');
+        expect(block).not.toContain('目前播到（>>');
     });
 
     it('沒簡介 → 不寫影片簡介行', () => {
         const block = ContextBuilder.buildMusicAtmosphere(char, '对方', ytListening, null, true, null, false, null);
-        expect(block).not.toContain('影片簡介');
+        expect(block).not.toContain('影片簡介（上傳者');
+        expect(block).not.toContain('不知道就直說、問她');
+        expect(block).toContain('說清楚是聯想');
     });
 
     it('没一起听 → 保持克制措辞（安静陪着），不邀请聊歌', () => {

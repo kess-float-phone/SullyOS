@@ -4323,6 +4323,33 @@ export default {
     // 搜索是公开数据，边缘缓存 5 分钟、不按用户分桶；每次搜索花 100
     // 配额单位（search）+ 1 单位（videos contentDetails），前端只在
     // 提交时调，不要按 keystroke 调。
+    // Chat-only enrichment for an exact YouTube upload (no search, transcript or audio).
+    if (url.pathname === '/youtube/video-details') {
+      if (request.method !== 'GET') return jsonResponse({ error: 'Method not allowed. Use GET.' }, { status: 405, origin });
+      const videoId = url.searchParams.get('id') || '';
+      if (!/^[A-Za-z0-9_-]{11}$/.test(videoId)) return jsonResponse({ error: 'Invalid video ID' }, { status: 400, origin });
+      const apiKey = (env && env.YOUTUBE_API_KEY ? String(env.YOUTUBE_API_KEY) : '').trim();
+      if (!apiKey) return jsonResponse({ error: 'YouTube API Key 未設定' }, { status: 401, origin });
+      try {
+        const upstream = new URL('https://www.googleapis.com/youtube/v3/videos');
+        upstream.search = new URLSearchParams({ part: 'snippet', id: videoId, key: apiKey });
+        const res = await fetch(upstream.toString(), { signal: AbortSignal.timeout(2000), redirect: 'error' });
+        if (!res.ok) return jsonResponse({ error: '暫時無法讀取 YouTube 影片資料' }, { status: 502, origin });
+        const body = await res.json();
+        const match = Array.isArray(body?.items) ? body.items.find(item => item?.id === videoId) : null;
+        if (!match?.snippet) return jsonResponse({ error: '找不到影片' }, { status: 404, origin });
+        const snippet = match.snippet;
+        return jsonResponse({
+          videoId,
+          title: typeof snippet.title === 'string' ? snippet.title.slice(0, 150) : '',
+          channelTitle: typeof snippet.channelTitle === 'string' ? snippet.channelTitle.slice(0, 120) : '',
+          description: typeof snippet.description === 'string' ? snippet.description.slice(0, 500) : '',
+        }, { status: 200, origin });
+      } catch {
+        return jsonResponse({ error: '暫時無法讀取 YouTube 影片資料' }, { status: 502, origin });
+      }
+    }
+
     if (url.pathname === '/youtube/search') {
       if (request.method !== 'GET') {
         return jsonResponse({ error: 'Method not allowed. Use GET.' }, { status: 405, origin });
@@ -4343,7 +4370,7 @@ export default {
 
       const edgeCache = (typeof caches !== 'undefined' && caches && caches.default) ? caches.default : null;
       const cacheKey = edgeCache
-        ? `https://sully-youtube-cache.internal/search/${encodeURIComponent(q)}?maxResults=${maxResults}`
+        ? `https://sully-youtube-cache.internal/search-v2/${encodeURIComponent(q)}?maxResults=${maxResults}`
         : null;
       if (edgeCache && cacheKey) {
         const cached = await edgeCache.match(cacheKey);
@@ -4403,6 +4430,7 @@ export default {
             channelTitle: sn.channelTitle || '',
             coverUrl: sn.thumbnails?.high?.url || sn.thumbnails?.medium?.url || sn.thumbnails?.default?.url || '',
             durationSec: durations[videoId] || 0,
+            ...(typeof sn.description === 'string' && sn.description.trim() ? { description: sn.description.trim().slice(0, 500) } : {}),
           };
         }).filter(it => it.videoId && it.title);
         const body = JSON.stringify({ items });

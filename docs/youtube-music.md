@@ -97,15 +97,9 @@ ListeningSession {
 - **用户刚邀请**：点邀请按钮会记一笔 `recentUserInvite`（`MusicContext`），下一轮
   prompt 经 `deriveJustInvitedToListen`（10 分钟内有效）让角色回一句「来了」——
   不触发主动消息，只在正常回复里说。
-- **一起听时角色会聊歌的内容本身**：`buildMusicAtmosphere` 在一起听时让角色聊这首歌
-  本身在讲什么——用他对这首歌的认识（歌词、意思、情绪）去聊，不知道就直说、问她，
-  别用「旋律挺好听」这种笼统场面话搪塞；不用每句都评。YouTube 的歌没有歌词在手，
-  别假装正在听到某一句。没一起听时保持克制措辞（安静陪着）。
-- **影片简介也进 prompt**：YouTube 影片的簡介（搜尋 `snippet.description`、
-  連結卡片的描述）经 `MusicTrack.description` → `Song.description` →
-  `deriveListeningFromSnapshot`（截到 500 字）进上下文，氛围里写一行「影片簡介：…」，
-  让角色知道这支影片在讲什么，而不只是歌名。歌名、频道（`artists`）、简介、进度都有了，
-  模型本身还是听不到声音、看不到画面——内容是靠准确的身份＋简介＋进度让他知道的。
+- **一起聽時可聊歌曲內容**：有本機歌詞時用少量摘錄；手動對過時間的才標示目前是哪句。沒有對過的歌詞只當開頭摘錄，不聲稱是播放器目前唱到的那行。
+- **YouTube 用影片簡介，不把它當歌詞**：搜尋或網頁卡片已有的簡介直接沿用；沒有簡介時，只有正在一起聽的角色會按目前影片 ID 向 YouTube Data API `videos.list(part=snippet)` 補查。用 App 原有的 YouTube API Key；沒填 Key 時，要更新有配置金鑰的中心代理 Worker（`GET /youtube/video-details`）。查不到或逾時就照常回覆。
+- **沒有歌詞或簡介時**：根據已知的歌名、歌手或上傳頻道自然接話。可以說歌名讓自己想到什麼，但不編故事，不假裝聽到音訊或看過 MV，也不要只把「這首歌在講什麼」丟回給對方。
 - **歌名 + 播到第几秒进 prompt**：`MusicPlaybackSnapshot` 带实时 `progress` / `duration`
   （秒；YouTube 每 500ms 从适配器读），`deriveListeningFromSnapshot`
   （`utils/chatRequestPayload.ts`）算出 `positionSec` / `durationSec` / `playing`：

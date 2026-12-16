@@ -88,7 +88,7 @@ describe('/youtube/search 上游转发与归一化', () => {
       {
         id: { videoId: 'a1' },
         snippet: {
-          title: 'Song A', channelTitle: 'Ch A',
+          title: 'Song A', channelTitle: 'Ch A', description:'合成 MV 簡介',
           thumbnails: { high: { url: 'https://x/a-hq.jpg' } },
         },
       },
@@ -113,7 +113,7 @@ describe('/youtube/search 上游转发与归一化', () => {
     const body = await res.json();
     expect(body).toEqual({
       items: [
-        { videoId: 'a1', title: 'Song A', channelTitle: 'Ch A', coverUrl: 'https://x/a-hq.jpg', durationSec: 200 },
+        { videoId: 'a1', title: 'Song A', channelTitle: 'Ch A', coverUrl: 'https://x/a-hq.jpg', durationSec: 200, description:'合成 MV 簡介' },
         { videoId: 'b2', title: 'Song B', channelTitle: 'Ch B', coverUrl: '', durationSec: 3723 },
       ],
     });
@@ -181,5 +181,37 @@ describe('/youtube/search 边缘缓存', () => {
     expect(second.headers.get('X-Sully-Cache')).toBe('HIT');
     expect(fetcher).toHaveBeenCalledTimes(2); // search + videos，只一轮
     for (const key of cache.store.keys()) expect(key).not.toContain('env-key');
+  });
+});
+
+
+describe('/youtube/video-details', () => {
+  const endpoint = 'https://proxy.test/youtube/video-details';
+  const context = {waitUntil: () => {}};
+  const videoId = 'abc12345678';
+  it('looks up only the exact video and returns the description without returning the Worker key', async () => {
+    const fetcher = vi.fn(async (url: string) => Response.json({items:[
+      {id:'different01',snippet:{description:'不相符'}},
+      {id:videoId,snippet:{title:'此刻',channelTitle:'官方頻道',description:'合成資料：用雨聲象徵回憶'}},
+    ]}));
+    vi.stubGlobal('fetch', fetcher);
+    const res = await worker.fetch(new Request(endpoint+'?id='+videoId),{YOUTUBE_API_KEY:'fixture-key'},context);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({videoId,title:'此刻',channelTitle:'官方頻道',description:'合成資料：用雨聲象徵回憶'});
+    const request = new URL(fetcher.mock.calls[0][0]);
+    expect(request.hostname).toBe('www.googleapis.com');
+    expect(request.pathname).toBe('/youtube/v3/videos');
+    expect(request.searchParams.get('id')).toBe(videoId);
+    expect(request.searchParams.get('part')).toBe('snippet');
+    expect(request.searchParams.get('key')).toBe('fixture-key');
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+
+  it('rejects missing configuration and invalid IDs without making upstream requests', async () => {
+    const fetcher = vi.fn();
+    vi.stubGlobal('fetch', fetcher);
+    expect((await worker.fetch(new Request(endpoint+'?id=foreign.invalid'),{YOUTUBE_API_KEY:'fixture-key'},context)).status).toBe(400);
+    expect((await worker.fetch(new Request(endpoint+'?id='+videoId),{},context)).status).toBe(401);
+    expect(fetcher).not.toHaveBeenCalled();
   });
 });

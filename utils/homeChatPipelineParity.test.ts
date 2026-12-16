@@ -42,7 +42,7 @@ it('compares actual ChatApp and home payloads: all shared blocks and chronologic
  vi.spyOn(cabinet,'loadCollaborationFileCabinetBlock').mockResolvedValue('协同文件柜标记');
  const recall=vi.spyOn(palace,'injectMemoryPalace').mockImplementation(async c=>{c.memoryPalaceInjection='记忆召回标记';c.roomPlatesInjection='房间门牌标记';return {stages:[]} as any;});
  const realtimeConfig:any={weatherEnabled:true,newsEnabled:true,notionEnabled:true,notionApiKey:'test',notionDatabaseId:'d',notionNotesDatabaseId:'n',feishuEnabled:true,feishuAppId:'a',feishuAppSecret:'b',feishuBaseId:'c',feishuTableId:'d'};
- const musicSnapshot:any={current:{id:1,name:'共听歌曲标记',artists:'歌手'},playing:true,lyric:[{time:0,text:'共听歌词标记'}],activeLyricIdx:0,listeningTogetherWith:[id],cfg:{}};
+ const musicSnapshot:any={current:{id:1,name:'共听歌曲标记',artists:'歌手',local:true},playing:true,lyric:[{time:0,text:'共听歌词标记'}],activeLyricIdx:0,listeningTogetherWith:[id],cfg:{}};
  const range=await loadCharacterContextRange(char);
  const chat=await buildChatRequestPayload({ scene: 'chat.private',char,userProfile:user,groups,emojis:[],categories:[],historyMsgs:range.messages,
   recentMsgsHint:range.messages.filter(m=>m.metadata?.source!=='home'),contextLimit:range.messages.length,contextHighWaterMark:range.hwm,
@@ -128,12 +128,13 @@ it.each([-1,0])('retains ChatApp music context when the active lyric index is %s
  const records:any[]=[{id:'input',at:Date.now(),actor:'user',kind:'message',source:'user',text:'一起听歌',roomId:'r',roomName:'客厅'}];
  const char:any={id,name:'C',home3D:{records}};
  await DB.saveCharacter(char);
- const musicSnapshot:any={current:{id:1,name:'前奏中的歌曲',artists:'歌手'},playing:true,lyric:[{time:10,text:'第一句歌词'}],activeLyricIdx,listeningTogetherWith:[id],cfg:{}};
+ const musicSnapshot:any={current:{id:1,name:'前奏中的歌曲',artists:'歌手',local:true},playing:true,lyric:[{time:10,text:'第一句歌词'}],activeLyricIdx,listeningTogetherWith:[id],cfg:{}};
  const range=await loadCharacterContextRange(char);
- // Reference the existing ChatApp behavior, including the intro before the first lyric.
+ // A local written excerpt is available before playback reaches the first timed line.
  const chat=await buildChatRequestPayload({ scene: 'chat.private',char,userProfile:user,groups:[],emojis:[],categories:[],historyMsgs:range.messages,contextLimit:range.messages.length,recallEntryPoint:'chat_app',
-  userListeningContext:{songName:musicSnapshot.current.name,artists:'歌手',lyricWindow:activeLyricIdx<0?[]:['第一句歌词'],activeIdx:activeLyricIdx},isListeningTogether:true});
+  userListeningContext:{songName:musicSnapshot.current.name,artists:'歌手',lyricWindow:['第一句歌词'],activeIdx:activeLyricIdx},isListeningTogether:true});
  const home=await buildHomeConversationPayload({char,user,api:{} as any,scene,records,signal:new AbortController().signal,context:{musicSnapshot}});
  expect(home.at(-1)!.content.replace(buildHomeScenePrompt(user,scene),'')).toBe(chat.fullMessages.at(-1)!.content.replace(`\n${ContextBuilder.buildMusicActionGuide(true)}\n`,''));
  expect(JSON.stringify(home)).toContain('前奏中的歌曲');
+ expect(home.at(-1)!.content).toContain(activeLyricIdx<0?'開頭歌詞摘錄（未對應播放位置）':'>> 第一句歌词');
 });

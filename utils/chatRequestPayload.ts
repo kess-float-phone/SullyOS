@@ -33,6 +33,7 @@ import { isMcpChatAvailable } from './mcpClient';
 import { buildMcpSystemBlock, MCP_TAIL_REMINDER } from './mcpToolBridge';
 import type { Song, LyricLine, MusicPlaybackSnapshot, RecentTrackChange, RecentUserInvite } from '../context/MusicContext';
 import { estimatePosition } from './youtubeMusic';
+import { cleanListeningText, getListeningVideoSummary } from './musicConversationMetadata';
 import { isPromptBuildSkipped, isSystemMessageMergeEnabled } from './devDebug';
 import { mergeSystemMessages } from './systemMessageMerge';
 import { cleanApiMessages, flattenImageContentParts } from './promptMessageCleanup';
@@ -60,6 +61,7 @@ export interface UserListeningContext {
     playing?: boolean;
     /** YouTube 影片簡介（搜尋／連結帶來的描述，截到 500 字）：讓角色知道影片在講什麼 */
     description?: string;
+    channelTitle?: string;
 }
 
 export interface BuildChatPayloadInput {
@@ -210,12 +212,23 @@ export function deriveListeningFromSnapshot(
             : (current.duration > 0 ? current.duration : 0);
         let lyricWindow: string[] = [];
         let activeIdx = -1;
-        if (lyric.length > 0 && activeLyricIdx >= 0) {
+        const hasAlignedLyrics = !current.localLyrics || current.lyricLineTimings?.length === lyric.length;
+        if (current.local && current.source !== 'youtube' && hasAlignedLyrics && lyric.length > 0 && activeLyricIdx >= 0 && activeLyricIdx < lyric.length) {
             const from = Math.max(0, activeLyricIdx - 2);
-            const to = Math.min(lyric.length, activeLyricIdx + 2 + 1);
-            lyricWindow = lyric.slice(from, to).map((l: LyricLine) => l.text);
-            activeIdx = activeLyricIdx - from;
+            const to = Math.min(lyric.length, activeLyricIdx + 3);
+            const lines = lyric.slice(from, to).map((line: LyricLine, i) => ({
+                text: cleanListeningText(line.text, 180), active: i + from === activeLyricIdx,
+            })).filter(line => line.text);
+            lyricWindow = lines.map(line => line.text);
+            activeIdx = lines.findIndex(line => line.active);
         }
+        // The browser can know the written lyrics before loadedmetadata gives them timing.
+        // Do not put a playhead beside an untimed opening excerpt or parse a YouTube description as LRC.
+        if (current.local && current.source !== 'youtube' && !lyricWindow.length) {
+            const raw = lyric.length ? lyric.slice(0, 5).map(line => line.text) : (current.localLyrics ?? '').split(/\r?\n/);
+            lyricWindow = raw.map(line => cleanListeningText(line, 180)).filter(line => line && !/^\[[^\]]+\]$/.test(line)).slice(0, 5);
+        }
+        const description = current.source === 'youtube' ? cleanListeningText(current.description, 500) : '';
         userListeningContext = {
             songName: current.name,
             artists: current.artists,
@@ -226,13 +239,30 @@ export function deriveListeningFromSnapshot(
             playing,
             // 影片簡介進上下文（YouTube 才有）：讓角色知道這支影片在講什麼，
             // 而不只是歌名。截到 500 字，免得超長簡介撐爆 prompt。
-            ...(current.description?.trim()
-                ? { description: current.description.trim().slice(0, 500) } : {}),
+            ...(description ? { description } : {}),
         };
     }
     // 一起听不要求正在播放：暂停时会话还在（只改状态），他仍知道你们在听同一首。
     const isListeningTogether = !!(current && listeningTogetherWith.includes(charId));
     return { userListeningContext, isListeningTogether };
+}
+
+/** Only a participant can cause a lookup for a missing description on the frozen track. */
+export async function prepareListeningForChat(snap: MusicPlaybackSnapshot | null | undefined, charId: string) {
+    const derived = deriveListeningFromSnapshot(snap, charId);
+    const current = snap?.current;
+    const listening = derived.userListeningContext;
+    if (!derived.isListeningTogether || !listening || listening.description ||
+        current?.source !== 'youtube' || !current.videoId) return derived;
+    const details = await getListeningVideoSummary(current.videoId, snap?.cfg?.youtubeApiKey);
+    if (!details) return derived;
+    return {...derived, userListeningContext: {
+        ...listening,
+        // Only fill absent/placeholder fields; the channel is not necessarily the singer.
+        songName: /^YouTube (?:影片|视频)$/i.test(listening.songName.trim()) && details.title ? details.title : listening.songName,
+        ...(details.channelTitle && !listening.artists.trim() ? {channelTitle: details.channelTitle} : {}),
+        ...(details.description ? {description:details.description} : {}),
+    }};
 }
 
 /** 换歌记录多久内算"刚刚"——超过就不再向 char 提起（一首歌的量级） */
@@ -405,7 +435,8 @@ export async function buildChatRequestPayload(input: BuildChatPayloadInput): Pro
     let recentTrackChange = input.recentTrackChange;
     let recentUserInvite = input.recentUserInvite;
     if (userListeningContext === undefined && input.musicSnapshot !== undefined) {
-        const derived = deriveListeningFromSnapshot(input.musicSnapshot, char.id);
+        const derived = await prepareListeningForChat(input.musicSnapshot, char.id);
+        input.signal?.throwIfAborted();
         userListeningContext = derived.userListeningContext;
         isListeningTogether = derived.isListeningTogether;
         if (recentTrackChange === undefined) recentTrackChange = input.musicSnapshot?.recentTrackChange ?? null;
