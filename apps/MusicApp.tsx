@@ -124,7 +124,7 @@ const MusicApp: React.FC = () => {
     addLocalSong,
     playMode, setPlayMode,
     regeneratingId, regeneratingStatus,
-    searchYouTubeTracks, queueYoutubeTrack, registerYoutubePlayerContainer,
+    searchYouTubeTracks, queueYoutubeTrack,
   } = useMusic();
   const isCurrentRegenerating = !!current && current.id === regeneratingId;
   const [showYtKey, setShowYtKey] = useState(false);
@@ -199,11 +199,6 @@ const MusicApp: React.FC = () => {
   const [keyword, setKeyword] = useState('');
   const lyricBoxRef = useRef<HTMLDivElement | null>(null);
 
-  // YouTube 播放器容器（播放页）—— 用稳定回调注册，避免每次渲染都触发卸载/挂载。
-  const youtubePlayerContainerRef = useCallback((el: HTMLElement | null) => {
-    registerYoutubePlayerContainer(el, 'player');
-  }, [registerYoutubePlayerContainer]);
-
   // 歌词自动滚动：把 current line 对齐到滚动容器视觉中心
   // 注意 offsetTop 依赖 offsetParent，容器没 position:relative 时会跨到祖先节点、值偏大，
   // 导致 current line 被推到中心上方。改用 getBoundingClientRect 对齐，和 DOM 嵌套解耦。
@@ -241,8 +236,7 @@ const MusicApp: React.FC = () => {
     await queueYoutubeTrack(youtubeSearchItemToTrack(item), { autoplay: true });
   }, [queueYoutubeTrack]);
 
-  // YouTube 播放器必须保持可见（平台规定）：一切到 YouTube 就进播放页，
-  // 播放器挂在那里；切出音乐 App 时它搬进全局迷你播放器继续放，不断播。
+  // Open the player layout on selection; the iframe lives in PhoneShell.
   useEffect(() => {
     if (current?.source === 'youtube') setView('player');
   }, [current?.source, current?.id]);
@@ -353,19 +347,9 @@ const MusicApp: React.FC = () => {
         <MizuHeader title="正在播放" onBack={() => setView('search')} />
 
         <div className="flex-1 flex flex-col items-center px-5 pt-4 pb-3 relative z-10 overflow-hidden">
-          {/* YouTube 播放器必须保持可见（平台规定：不能藏起来只放背景音）。
-              容器由 MusicContext 注册：切出音乐 App 时它搬进全局迷你播放器继续放，不断播。 */}
           {current.source === 'youtube' ? (
-            <div className="w-full max-w-sm shrink-0">
-              <div
-                ref={youtubePlayerContainerRef}
-                className="w-full aspect-video rounded-2xl overflow-hidden bg-black"
-                style={{ boxShadow: `0 4px 24px ${C.glow}30` }}
-              />
-              <div className="text-[9px] mt-1.5 text-center italic" style={{ color: C.faint }}>
-                切出音乐 App 也会继续放（右下角迷你播放器）
-              </div>
-            </div>
+            // The stable PhoneShell overlay sits in this space; never mount another iframe here.
+            <div aria-hidden="true" className="shrink-0" style={{ height: 246 }} />
           ) : (
             <div className="shrink-0 mt-1 relative">
               <VinylDisc albumPic={current.albumPic} playing={playing} size={150} />

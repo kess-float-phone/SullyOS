@@ -1,247 +1,110 @@
 /**
- * YouTube 全局悬浮迷你播放器
- *
- * YouTube 的歌切出音乐 App 也继续放：IFrame 播放器必须保持可见（YouTube 政策），
- * 所以它从播放页搬到这里（一个 168×94 的小视频），全程不重建、不停播。
- * 只有当前是 YouTube 的歌、且不在音乐 App 里时才显示；本地歌走 GlobalMiniPlayer。
- *
- * 点 ✕ 隐藏时会先暂停（播放器藏起来就不能出声）；切到下一首 YouTube 的歌时自动再出现。
- * 点视频区或「打开播放页」回到音乐 App 播放页。
- * 拖动条（标题那一行）可以拖动移位；按钮照常点。
+ * The single YouTube host lives outside the keyed app stage. Never move its iframe
+ * between DOM nodes: ordinary reparenting destroys the iframe's browsing context.
  */
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Play, Pause, SkipForward, SkipBack, X, ArrowsOut } from '@phosphor-icons/react';
+import React, { useLayoutEffect, useRef, useState } from 'react';
 import { useOS } from '../../context/OSContext';
 import { useMusic } from '../../context/MusicContext';
 import { AppID } from '../../types';
-import { clampBubblePos } from '../../utils/floatingBallBounds';
 
-const POS_KEY = 'youtubeMiniPlayer.pos.v1';
-const HIDDEN_KEY = 'youtubeMiniPlayer.hidden.v1';
-const DRAG_THRESHOLD = 4; // 像素：超过这个位移算拖动，不触发点击
-
-type Pos = { x: number; y: number } | null;
-
-const readPos = (): Pos => {
-  try {
-    const raw = localStorage.getItem(POS_KEY);
-    if (!raw) return null;
-    const p = JSON.parse(raw);
-    if (typeof p?.x === 'number' && typeof p?.y === 'number') return p;
-  } catch {}
-  return null;
-};
+const MIN_SIZE = 200;
+const MIN_FOOTER = 42;
 
 const YoutubeMiniPlayer: React.FC = () => {
-  const { activeApp, openApp } = useOS();
+  const { activeApp } = useOS();
   const {
-    current, playing, togglePlay, nextSong, prevSong, progress, duration,
-    registerYoutubePlayerContainer,
+    current, playing, togglePlay, registerYoutubePlayerContainer, youtubePlaybackIssue,
   } = useMusic();
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const slotRef = useRef<HTMLDivElement>(null);
+  const controlsRef = useRef<HTMLDivElement>(null);
+  const availableRef = useRef(false);
+  const [fits, setFits] = useState(false);
+  const videoId = current?.source === 'youtube' ? current.videoId : undefined;
+  const supported = activeApp === AppID.Music || activeApp === AppID.Chat;
 
-  const [pos, setPos] = useState<Pos>(() => readPos());
-  const [hidden, setHidden] = useState<boolean>(() => {
-    try { return sessionStorage.getItem(HIDDEN_KEY) === '1'; } catch { return false; }
-  });
-
-  // 只有用户真正"重新按下播放"（playing 从 false → true）才自动取消隐藏。
-  const prevPlayingRef = useRef(playing);
-  // 本次会话是否真正播放过。冷启动时 MusicContext 会从 localStorage 恢复 queue+idx，
-  // 但新建的播放器尚未播放（playing=false），这种"恢复出来但没在放"的暂停态不弹迷你播放器。
-  const [everPlayed, setEverPlayed] = useState(playing);
-  useEffect(() => {
-    if (playing) {
-      setEverPlayed(true);
-      if (!prevPlayingRef.current) {
-        setHidden(false);
-        try { sessionStorage.removeItem(HIDDEN_KEY); } catch {}
+  useLayoutEffect(() => {
+    function measure() {
+      const box = wrapRef.current;
+      const slot = slotRef.current;
+      const parent = box?.parentElement;
+      const viewport = window.visualViewport;
+      let eligible = false;
+      if (box && slot && parent && videoId && supported && document.visibilityState === 'visible') {
+        const outer = parent.getBoundingClientRect();
+        const rect = slot.getBoundingClientRect();
+        const footer = controlsRef.current?.getBoundingClientRect().height ?? MIN_FOOTER;
+        const scrollTop = viewport?.offsetTop ?? 0;
+        const scrollLeft = viewport?.offsetLeft ?? 0;
+        const bottom = Math.min(outer.bottom, scrollTop + (viewport?.height ?? window.innerHeight));
+        const right = Math.min(outer.right, scrollLeft + (viewport?.width ?? window.innerWidth));
+        eligible = slot.clientWidth >= MIN_SIZE && slot.clientHeight >= MIN_SIZE
+          && rect.left >= Math.max(outer.left, scrollLeft) - 0.5 && rect.right <= right + 0.5
+          && rect.top >= Math.max(outer.top, scrollTop) - 0.5
+          && rect.bottom + Math.max(footer, MIN_FOOTER) <= bottom + 0.5;
       }
+      // Remove an ineligible player before hiding the slot. Never continue invisible playback.
+      availableRef.current = eligible;
+      if (!eligible) registerYoutubePlayerContainer(null);
+      setFits(eligible);
     }
-    prevPlayingRef.current = playing;
-  }, [playing]);
 
-  // 切到下一首 YouTube 的歌时自动再出现（新歌需要一个可见的播放器才能放）。
-  // 首次挂载不算换歌，否则本次会话里手动隐藏的状态一进聊天就被清掉。
-  const firstTrackRef = useRef(current?.id);
-  useEffect(() => {
-    if (firstTrackRef.current === current?.id) return;
-    firstTrackRef.current = current?.id;
-    if (current?.source === 'youtube') {
-      setHidden(false);
-      try { sessionStorage.removeItem(HIDDEN_KEY); } catch {}
+    // Still the same DOM node after a Music↔Chat transition (no lifecycle detachment).
+    measure();
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : undefined;
+    if (slotRef.current) observer?.observe(slotRef.current);
+    if (wrapRef.current?.parentElement) observer?.observe(wrapRef.current.parentElement);
+    if (controlsRef.current) observer?.observe(controlsRef.current);
+    document.addEventListener('visibilitychange', measure);
+    window.addEventListener('resize', measure);
+    window.visualViewport?.addEventListener('resize', measure);
+    window.visualViewport?.addEventListener('scroll', measure);
+    return () => {
+      observer?.disconnect();
+      document.removeEventListener('visibilitychange', measure);
+      window.removeEventListener('resize', measure);
+      window.visualViewport?.removeEventListener('resize', measure);
+      window.visualViewport?.removeEventListener('scroll', measure);
+    };
+  }, [registerYoutubePlayerContainer, supported, videoId]);
+
+  useLayoutEffect(() => {
+    if (fits && availableRef.current && supported && videoId && document.visibilityState === 'visible') {
+      registerYoutubePlayerContainer(slotRef.current);
     }
-  }, [current?.id, current?.source]);
+  }, [fits, registerYoutubePlayerContainer, supported, videoId]);
 
-  // 持久化位置
-  useEffect(() => {
-    if (!pos) return;
-    try { localStorage.setItem(POS_KEY, JSON.stringify(pos)); } catch {}
-  }, [pos]);
-
-  // 迷你播放器容器（'mini'）：播放页卸载时 IFrame 搬到这里，不断播。
-  // 用稳定回调注册，避免每次渲染都触发卸载/挂载。
-  const miniContainerRef = useCallback((el: HTMLElement | null) => {
-    registerYoutubePlayerContainer(el, 'mini');
-  }, [registerYoutubePlayerContainer]);
-
-  // 拖动（拖动条那一行）：窗口级 move/up 监听，不抢按钮的点击。
-  const wrapRef = useRef<HTMLDivElement | null>(null);
-  const dragState = useRef<{
-    startX: number; startY: number;
-    offX: number; offY: number;
-    parentW: number; parentH: number;
-    moved: boolean;
-  } | null>(null);
-  const onStripPointerDown = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
-    const el = wrapRef.current;
-    if (!el) return;
-    const parent = el.parentElement as HTMLElement | null;
-    if (!parent) return;
-    const parentRect = parent.getBoundingClientRect();
-    const wrapRect = el.getBoundingClientRect();
-    dragState.current = {
-      startX: e.clientX,
-      startY: e.clientY,
-      offX: e.clientX - wrapRect.left,
-      offY: e.clientY - wrapRect.top,
-      parentW: parentRect.width,
-      parentH: parentRect.height,
-      moved: false,
-    };
-    const onMove = (ev: PointerEvent) => {
-      const ds = dragState.current;
-      if (!ds) return;
-      const dx = ev.clientX - ds.startX;
-      const dy = ev.clientY - ds.startY;
-      if (!ds.moved && Math.hypot(dx, dy) > DRAG_THRESHOLD) ds.moved = true;
-      if (!ds.moved) return;
-      const parentEl = wrapRef.current?.parentElement as HTMLElement | null;
-      if (!parentEl) return;
-      const parentRect2 = parentEl.getBoundingClientRect();
-      setPos(clampBubblePos(
-        ev.clientX - parentRect2.left - ds.offX,
-        ev.clientY - parentRect2.top - ds.offY,
-        {
-          parentW: ds.parentW,
-          parentH: ds.parentH,
-          insetTop: 0,
-          insetBottom: 0,
-        },
-      ));
-    };
-    const onUp = () => {
-      dragState.current = null;
-      window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('pointerup', onUp);
-      window.removeEventListener('pointercancel', onUp);
-    };
-    window.addEventListener('pointermove', onMove);
-    window.addEventListener('pointerup', onUp);
-    window.addEventListener('pointercancel', onUp);
-  }, []);
-
-  const hide = useCallback(() => {
-    // 播放器藏起来就不能出声：先暂停，再隐藏。
-    if (playing) togglePlay();
-    setHidden(true);
-    try { sessionStorage.setItem(HIDDEN_KEY, '1'); } catch {}
-  }, [playing, togglePlay]);
-
-  const openPlayer = useCallback(() => {
-    openApp(AppID.Music);
-  }, [openApp]);
-
-  if (!current || current.source !== 'youtube') return null;
-  if (!everPlayed && !playing) return null;
-  if (activeApp === AppID.Music) return null;
-  if (activeApp === AppID.Launcher) return null; // Launcher 的 dock 够用了
-  if (activeApp === AppID.Call) return null;     // 通话中不打扰
-  if (hidden) return null;
-
-  const pct = duration > 0 ? (progress / duration) * 100 : 0;
-  const positional: React.CSSProperties = pos
-    ? { left: pos.x, top: pos.y }
-    : { right: 12, bottom: 12 };
+  useLayoutEffect(() => () => registerYoutubePlayerContainer(null), [registerYoutubePlayerContainer]);
 
   return (
-    <div
-      ref={wrapRef}
-      className="sully-floating-ball absolute z-[55] pointer-events-none"
-      style={positional}
+    <div ref={wrapRef} data-youtube-player-surface
+      className="absolute left-1/2 z-[54] -translate-x-1/2 pointer-events-none"
+      style={{
+        top: 'calc(var(--chrome-top, 0px) + 52px)',
+        width: 'min(calc(100% - 24px), 384px)',
+        visibility: supported && videoId && fits ? 'visible' : 'hidden',
+      }}
     >
-      <div
-        className="pointer-events-auto rounded-2xl overflow-hidden"
-        style={{
-          width: 168,
-          background: 'rgba(20, 24, 35, 0.85)',
-          backdropFilter: 'blur(24px) saturate(1.6)',
-          WebkitBackdropFilter: 'blur(24px) saturate(1.6)',
-          border: '1px solid rgba(255,255,255,0.15)',
-          boxShadow: '0 8px 32px rgba(0,0,0,0.35)',
-        }}
-      >
-        {/* 视频：YouTube IFrame 播放器挂在这里，必须保持可见 */}
-        <div
-          ref={miniContainerRef}
-          className="w-full bg-black"
-          style={{ height: 94 }}
-        />
-        {/* 拖动条 + 标题（可拖动移位） */}
-        <div
-          onPointerDown={onStripPointerDown}
-          className="flex items-center gap-1 px-2 py-1.5 cursor-grab active:cursor-grabbing touch-none select-none"
-        >
-          <div className="flex-1 min-w-0 text-left">
-            <div className="text-[10px] font-medium truncate text-white">{current.name}</div>
-            <div className="text-[9px] truncate text-white/60">{current.artists}</div>
-          </div>
-          <button
-            onClick={(e) => { e.stopPropagation(); openPlayer(); }}
-            className="p-1 rounded-full text-white/70 active:scale-95 transition-transform shrink-0"
-            aria-label="打开播放页"
-            title="打开播放页"
-          >
-            <ArrowsOut size={13} weight="bold" />
-          </button>
-          <button
-            onClick={(e) => { e.stopPropagation(); hide(); }}
-            className="p-1 rounded-full text-white/70 active:scale-95 transition-transform shrink-0"
-            aria-label="隐藏迷你播放器（会先暂停）"
-            title="隐藏（会先暂停）"
-          >
-            <X size={13} weight="bold" />
-          </button>
+      <section aria-label="YouTube 播放器"
+        className="pointer-events-auto rounded-xl overflow-hidden bg-black text-white shadow-lg">
+        <div ref={slotRef} data-youtube-host className="w-full" style={{ height: 200 }} />
+        <div ref={controlsRef} className="flex items-center justify-between px-2 gap-2 text-xs" style={{ minHeight: MIN_FOOTER }}>
+          <button type="button" onClick={togglePlay} aria-label={playing ? '暫停 YouTube' : '播放或重試 YouTube'}
+            className="shrink-0 rounded px-2 py-2">{playing ? '暫停' : youtubePlaybackIssue ? '重試' : '播放'}</button>
+          <p className="min-w-0 flex-1 truncate" role="status" title={youtubePlaybackIssue ?? undefined}>
+            {youtubePlaybackIssue ?? (playing ? current?.name : '如未自動播放，請點影片或播放鍵。')}
+          </p>
+          {videoId && <a href={`https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}`} target="_blank" rel="noopener noreferrer"
+            className="shrink-0 rounded px-2 py-2">原影片</a>}
         </div>
-        {/* 控制 */}
-        <div className="flex items-center justify-center gap-1 px-2 pb-2">
-          <button
-            onClick={(e) => { e.stopPropagation(); prevSong(); }}
-            className="p-1.5 rounded-full text-white/80 active:scale-95 transition-transform"
-          >
-            <SkipBack size={14} weight="fill" />
-          </button>
-          <button
-            onClick={(e) => { e.stopPropagation(); togglePlay(); }}
-            className="p-1.5 rounded-full text-white active:scale-95 transition-transform"
-            style={{ background: 'rgba(255,255,255,0.15)' }}
-          >
-            {playing ? <Pause size={14} weight="fill" /> : <Play size={14} weight="fill" />}
-          </button>
-          <button
-            onClick={(e) => { e.stopPropagation(); nextSong(); }}
-            className="p-1.5 rounded-full text-white/80 active:scale-95 transition-transform"
-          >
-            <SkipForward size={14} weight="fill" />
-          </button>
-        </div>
-        {/* 底部细进度条 */}
-        <div className="h-[2px] bg-white/20">
-          <div
-            className="h-full bg-gradient-to-r from-sky-400 to-indigo-400 transition-all duration-150"
-            style={{ width: `${pct}%` }}
-          />
-        </div>
-      </div>
+      </section>
+      {videoId && supported && !fits &&
+        <aside role="status" className="pointer-events-auto absolute top-0 w-full rounded bg-white p-2 text-xs text-slate-800 shadow"
+          style={{ visibility: 'visible' }}>
+          目前空間不足或播放器不在前景，播放已暫停。
+          <a href={`https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}`} target="_blank" rel="noopener noreferrer"
+            className="ml-2 underline">開啟原影片</a>
+        </aside>}
     </div>
   );
 };

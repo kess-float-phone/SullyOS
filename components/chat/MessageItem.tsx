@@ -2221,8 +2221,6 @@ const MessageItem = React.memo(({
                                 e.stopPropagation();
                                 const hooks = loadMusicHooks();
                                 if (!hooks?.queueYoutubeTrack) return;
-                                const cur = hooks.getCurrentTrack?.();
-                                if (cur?.videoId === ytTrack.videoId) return;
                                 const ok = await hooks.queueYoutubeTrack(ytTrack, { autoplay: true });
                                 if (ok) trackEvent('从聊天播放 YouTube');
                             }}

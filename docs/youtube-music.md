@@ -39,9 +39,10 @@ Worker 按顺序读 `env.YOUTUBE_API_KEY`（Worker Secret）→ 请求头 `X-You
 发送流程先按视频平台走 `parseVideoShareUrl`（`utils/videoParser.ts`，apizero 视频解析），
 拿不到就走通用网页抓取，存成一张 `webpage_card`（`extractYouTubeVideoId` 从卡片链接里取 11 位 id，
 `youtubeTrackFromWebpage` 把卡片转成可播放的 `MusicTrack`：标题/作者/封面取卡片上已有的）。
-卡片上有「▶ 在音乐里播放」按钮（`components/chat/MessageItem.tsx`）：点它就是一次用户手势，
-直接调 `loadMusicHooks().queueYoutubeTrack(track, { autoplay: true })` 起播，不依赖自动播放；
-已经在放这首就不重播。播起来后右下角迷你播放器接手，MV 贴在里面继续放，留在聊天里边听边聊。
+卡片上有「▶ 在音乐里播放」按钮（`components/chat/MessageItem.tsx`），直接调用
+`loadMusicHooks().queueYoutubeTrack(track, { autoplay: true })`。首次点歌先显示可见的
+播放器，等 IFrame 就绪再尝试播放。如果浏览器拦截，需点可见的播放键或影片；同首暂停
+后从卡片再点会尝试恢复，不重复起播。
 点卡片其他地方照旧打开原网页。
 
 注意：播放本身不需要 API Key（IFrame Player API 直接放），Key 只用在搜歌/推荐。
@@ -54,22 +55,13 @@ start-seconds 入口，留待以后。
 全局 `<audio>` 元素（`context/MusicContext.tsx`）放本地导入的歌。`MusicContext`
 按当前曲目的 `source` 选路：YouTube 歌先停掉 `<audio>`，再经适配器加载。
 
-**播放器必须保持可见**：不能藏起来只放背景音、不能拆音频视频、不能挡广告。
-因此 IFrame 容器不跟音乐 App 的挂载走：`MusicContext` 维护一个容器注册表
-（`registerYoutubePlayerContainer(el, owner)`），播放页的容器（`'player'`）优先、
-迷你播放器的容器（`'mini'`）兜底；切 App 时播放器在两个容器之间**整个挪过去**
-（`appendChild` 移动 IFrame，不重建、不重新加载，播放不中断），而不是销毁重建。
-两个容器都没了才延迟 100ms 后 `suspend()` 停掉（这 100ms 是给同一次提交里
-卸载又挂载留的窗口，期间有容器注册进来就取消）。切回播放页从断点续播
-（`playerVars.start`）。iOS 上首次播放仍需用户点一下（自动播放限制），
-`load` 后只 cue、不强行自动播放。
-
-切出音乐 App 后，右下角会出现一个 168×94 的迷你播放器
-（`components/os/YoutubeMiniPlayer.tsx`，挂在 `PhoneShell` 上，和全局迷你播放器并列）：
-视频画面本身就贴在里面（可见、符合政策），可拖动位置（默认右下角），有播放/暂停、
-上一首/下一首、回播放页和隐藏按钮。点隐藏会先暂停（藏起来的播放器不能出声）。
-换一首 YouTube 歌时自动重新出现。本地音乐切 App 时照旧由全局 `<audio>` 接着放，
-不受影响。
+**播放器必须保持可见，影片视窗至少 200×200 CSS px**：不能藏起来只放背景音、
+不能拆音频视频、不能挡广告。音乐页与聊天共用一个在 `PhoneShell` 固定挂载的
+`YoutubeMiniPlayer` 宿主（`registerYoutubePlayerContainer(el)`）；导航不搬动 iframe，
+音乐页只预留空间。音乐页和聊天切换时，只要宿主仍在前景且尺寸足够，就持续使用同一播放实例。
+离开支持的页面、锁屏／切后台，或键盘／视窗导致空间不足时，停止并移除 iframe，保留曲目和
+可取得的进度；恢复可见后不会自动播放。有错误时可用可见的重试按钮或打开原影片。
+本地音乐由独立的全局 `<audio>` 继续处理。
 
 IFrame 错误码映射（`YOUTUBE_IFRAME_ERRORS`）：2 参数无效、5 HTML5 播放器出错、
 100 视频不存在或私享、101/150 禁止在其他网站播放、153 不可嵌入播放。出错时沿用
