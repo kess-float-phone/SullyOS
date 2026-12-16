@@ -1450,14 +1450,14 @@ const SongwritingApp: React.FC = () => {
 
     // ── 喜欢 → 加入「一起写的歌」专辑（同步到音乐 App） ──
 
-    /** Stable synthetic song id derived from songId — avoids netease numeric collision. */
+    /** Stable synthetic song id derived from songId — negative, so it never collides with positive song ids. */
     const localSongIdFor = useCallback((songId: string): number => {
-        // Use a hash of songId + a fixed negative offset to guarantee non-netease range
+        // Use a hash of songId + a fixed negative offset to guarantee a negative range
         let h = 0;
         for (let i = 0; i < songId.length; i++) {
             h = (Math.imul(31, h) + songId.charCodeAt(i)) | 0;
         }
-        // Negative range is "free" — netease ids are positive 32/64-bit ints.
+        // Negative range is "free" — generated song ids are positive ints.
         return -1_000_000 - Math.abs(h);
     }, []);
 

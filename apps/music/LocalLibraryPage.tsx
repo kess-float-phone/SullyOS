@@ -1,6 +1,6 @@
 /**
  * 本地音乐：从系统文件选择器导入的音频，存取见 utils/localMusic.ts。
- * iOS 安装包里音乐 App 只有这一页（没有网易云音源，见 docs/ios-package.md）。
+ * iOS 安装包里音乐 App 只有这一页（见 docs/ios-package.md）。
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Plus } from '@phosphor-icons/react';

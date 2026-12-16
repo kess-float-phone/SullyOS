@@ -11,14 +11,11 @@ import React, {
   createContext, useCallback, useContext, useEffect,
   useMemo, useRef, useState,
 } from 'react';
-import { cachedCall as _cachedCall, invalidate as _invalidateCache, clearAll as _clearAllCache } from '../utils/musicCache';
 import { DB } from '../utils/db';
-import { getProxyWorkerUrl, DEFAULT_PROXY_WORKER, PROXY_WORKER_CHANGED_EVENT, isLegacyProxyWorkerUrl } from '../utils/proxyWorker';
+import { getProxyWorkerUrl, PROXY_WORKER_CHANGED_EVENT } from '../utils/proxyWorker';
 import type { PostProcessMusicHooks } from '../utils/applyAssistantPostProcessing';
 import { resolveRefToDataUrl } from '../utils/blobRef';
 import { formatUnknownError } from '../utils/errorSelfCheck';
-import { packageHas } from '../utils/iosPackage';
-import { keepHiddenEntries } from '../utils/packageHiddenEntries';
 import { readLocalTrackFile } from '../utils/localMusic';
 import {
   createListeningSession, musicTrackToSong, recalibrateSession, searchYouTube,
@@ -27,12 +24,7 @@ import {
 } from '../utils/youtubeMusic';
 
 /* ───────────── 类型 ───────────── */
-export type MusicQuality = 'standard' | 'higher' | 'exhigh' | 'lossless' | 'hires';
-
 export interface MusicCfg {
-  workerUrl: string;
-  cookie: string;
-  quality: MusicQuality;
   /**
    * YouTube Data API v3 的 Key（BYOK：用户在音乐设置里自己粘贴，和橘子汽水
    * Key 同一个做法）。每个部署的人贴自己的 Key，不用搭服务器就能用 YouTube
@@ -52,18 +44,18 @@ export interface Song {
   duration: number;
   fee: number;
   // ── Local-source extensions (used for AI-generated songs from 写歌 App) ──
-  /** True for songs not from netease — play them via blob from IndexedDB. */
+  /** 本地歌（写歌 App 生成或本地曲库导入）——走 IndexedDB 里的音频 blob 播放。 */
   local?: boolean;
   /** IndexedDB key (under DB.assets) where the audio Blob lives. */
   localAssetKey?: string;
-  /** 本地曲库里导入的文件（utils/localMusic.ts）。有它就是用户自己导入的音频，没有网易云 id。 */
+  /** 本地曲库里导入的文件（utils/localMusic.ts）。有它就是用户自己导入的音频。 */
   localFileId?: number;
   /** Optional MIME type — used to set <audio> source correctly. */
   localMimeType?: string;
   /** Cover gradient/color for songs without album art. */
   localCoverStyle?: string;
-  /** 音源：不填就是网易云。'youtube' 时用 videoId 走 IFrame 播放器。 */
-  source?: 'netease' | 'youtube';
+  /** 音源：'youtube' 时用 videoId 走 IFrame 播放器；不填就是本地歌（写歌 App 生成或本地曲库导入），走 <audio>。 */
+  source?: 'youtube';
   /** YouTube 视频 id（source === 'youtube' 时必填）。 */
   videoId?: string;
   /** Char ID(s) credited as co-author. */
@@ -75,21 +67,6 @@ export interface Song {
 }
 
 export interface LyricLine { t: number; text: string; }
-
-export interface NeteaseProfile {
-  userId: number;
-  nickname: string;
-  avatarUrl: string;
-  signature?: string;
-  backgroundUrl?: string;
-  vipType?: number;
-  province?: number;
-  gender?: number;
-  followeds?: number;
-  follows?: number;
-  eventCount?: number;
-  playlistCount?: number;
-}
 
 /* ───────────── 默认 / 常量 ───────────── */
 const LS_CFG_KEY = 'sully_music_cfg_v1';
@@ -107,13 +84,8 @@ const loadLocalAlbum = (): Song[] => {
 const saveLocalAlbum = (songs: Song[]) => {
   try { localStorage.setItem(LS_LOCAL_ALBUM_KEY, JSON.stringify(songs)); } catch {}
 };
-// workerUrl 空串 = 跟随「设置 → 网络代理」的中心地址；非空 = 用户在播放器里手填的，
-// 只在音乐这一处生效。存的是"跟不跟随"这个意图，不是当时中心地址的一份快照——
-// 存快照的话事后分不清"用户敲的"和"当时抄的"，中心一改就留下打不通的幽灵地址。
+// YouTube 搜索走 Worker 代理（没填 Key 时）用的就是中心代理地址（设置 → 网络代理）。
 export const MUSIC_DEFAULT_CFG: MusicCfg = {
-  workerUrl: '',
-  cookie: '',
-  quality: 'exhigh',
   youtubeApiKey: '',
 };
 
@@ -121,50 +93,21 @@ export const MUSIC_DEFAULT_CFG: MusicCfg = {
 const normalizeHost = (u: string): string => (u || '').trim().replace(/\/+$/, '');
 
 /**
- * 音乐请求实际要打的地址。每次发请求现算，中心地址改了立刻生效。
- * @param central 只有 MusicProvider 传：它把中心地址放进了 state，好让界面在中心
- *                地址变化时重渲染；其余调用方省略，直接现读中心配置。
+ * 音乐请求实际要打的地址。YouTube 搜索走 Worker 代理（没填 Key 时）时用中心代理地址。
  */
-export const resolveMusicWorkerUrl = (
-  cfg?: Pick<MusicCfg, 'workerUrl'> | null,
-  central?: string,
-): string => normalizeHost(cfg?.workerUrl || '') || normalizeHost(central || '') || getProxyWorkerUrl();
-
-// 存量迁移：把"其实是跟着中心走"的地址收敛成空串（= 跟随）。命中三种：
-//   1. 已死的两个历史公共实例（sully-n.qegj567.workers.dev 国内超时、
-//      sullymeow.ccwu213.cc 域名注册过期，2026-07 起 DNS 都解析不到）；
-//   2. 当前的公共默认实例；
-//   3. 跟当前中心地址一模一样的——老版本会把中心地址抄一份存进音乐配置。
-// 只有跟以上都不同的地址才原样保留。读到需要改写时落盘一次。
-const migrateWorkerUrl = (url: string | undefined): string => {
-  const own = normalizeHost(url || '');
-  if (!own) return '';
-  const lower = own.toLowerCase();
-  if (lower === normalizeHost(DEFAULT_PROXY_WORKER).toLowerCase()) return '';
-  if (lower === normalizeHost(getProxyWorkerUrl()).toLowerCase()) return '';
-  if (isLegacyProxyWorkerUrl(own)) return '';
-  return own;
-};
+export const resolveMusicWorkerUrl = (): string => normalizeHost(getProxyWorkerUrl());
 
 const loadCfg = (): MusicCfg => {
   try {
     const raw = localStorage.getItem(LS_CFG_KEY);
     if (!raw) return { ...MUSIC_DEFAULT_CFG };
     const cfg = { ...MUSIC_DEFAULT_CFG, ...JSON.parse(raw) };
-    const migrated = migrateWorkerUrl(cfg.workerUrl);
-    if (migrated !== cfg.workerUrl) {
-      cfg.workerUrl = migrated;
-      try { localStorage.setItem(LS_CFG_KEY, JSON.stringify(cfg)); } catch {}
-    }
-    return cfg;
+    // 旧版配置里可能还留着已移除的网易云字段（cookie / quality / workerUrl），读出来直接丢掉。
+    const { cookie: _cookie, quality: _quality, workerUrl: _workerUrl, ...rest } = cfg as MusicCfg & { cookie?: unknown; quality?: unknown; workerUrl?: unknown };
+    void _cookie; void _quality; void _workerUrl;
+    return rest as MusicCfg;
   } catch { return { ...MUSIC_DEFAULT_CFG }; }
 };
-
-/**
- * 非 React 调用者（Proactive / activeMsgClient / prompt 构造层）读取当前 user 的
- * MusicCfg。走 localStorage 持久化层，不挂 Context。
- */
-export const loadMusicCfgStandalone = (): MusicCfg => loadCfg();
 
 /**
  * 实时播放快照 — 给 OSContext 主动消息流程读，避免 OSProvider 在 MusicProvider
@@ -181,6 +124,17 @@ export interface RecentTrackChange {
   at: number;
 }
 
+/**
+ * 最近一次 user 在音乐 App 里点「一起听」邀请 char 的记录 — 只用来让 char
+ * 下一轮正常回复里「回一句表示你来了」，不触发主动消息。角色自己加入（tag /
+ * 工具触发）不记在这里，只有 user 点邀请按钮才记。10 分钟内有效（见
+ * chatRequestPayload 的 TRACK_CHANGE_FRESH_MS 同级窗口）。
+ */
+export interface RecentUserInvite {
+  charId: string;
+  at: number;
+}
+
 export interface MusicPlaybackSnapshot {
   current: Song | null;
   playing: boolean;
@@ -189,11 +143,27 @@ export interface MusicPlaybackSnapshot {
   listeningTogetherWith: string[];
   cfg: MusicCfg;
   recentTrackChange?: RecentTrackChange | null;
-  /** 当前一起听的会话（YouTube / 网易云都走同一个会话模型） */
+  recentUserInvite?: RecentUserInvite | null;
+  /** 当前一起听的会话（YouTube 和本地歌都走同一个会话模型） */
   listeningSession?: ListeningSession | null;
+  /** 实时进度（秒）：YouTube 每 500ms 从适配器读，本地歌跟 <audio> timeupdate */
+  progress?: number;
+  /** 实时总时长（秒）：YouTube 从适配器读，本地歌从音频元数据 */
+  duration?: number;
 }
 let __musicPlaybackSnapshot: MusicPlaybackSnapshot | null = null;
 export const loadMusicPlaybackSnapshot = (): MusicPlaybackSnapshot | null => __musicPlaybackSnapshot;
+
+/**
+ * 这首歌能不能收进角色的歌单（给 prompt 的收歌用法开关用，也给 addSongToCharPlaylist 守门）。
+ * - YouTube 的歌可以：歌单是角色本机的一份列表（不是 YouTube 歌单），按 videoId 存、按 videoId 播，
+ *   不经过任何 YouTube API —— 所以这不是 YouTube 的限制，只是歌单的数据模型问题。
+ * - 本地导入的文件不行：歌单条目没有可跨设备播放的引用，存了也放不了。
+ * - 生成的歌（无 source）不行：同理，音频在本地资产里，歌单条目没地方挂。
+ * - song 为空（没在放歌）返回 true：模型只在「正在听」时才有机会收歌，守门交给 addSongToCharPlaylist。
+ */
+export const canAddSongToCharPlaylist = (song?: Song | null): boolean =>
+  song == null || (song.localFileId == null && song.source === 'youtube');
 
 /**
  * 模块级 musicHooks 出口 — 给 ChatParser.MUSIC_ACTION 用的三个钩子打包成一个对象, 由
@@ -208,51 +178,28 @@ const saveCfg = (cfg: MusicCfg) => {
   try { localStorage.setItem(LS_CFG_KEY, JSON.stringify(cfg)); } catch {}
 };
 
+/** 这首歌现在能不能放：本地歌（写歌 App 生成 / 本地曲库导入）或 YouTube 的歌。 */
+const isPlayableSong = (s?: Song | null): boolean => !!s && (!!s.local || s.source === 'youtube');
+
 const loadState = (): { queue: Song[]; idx: number } => {
   try {
     const raw = localStorage.getItem(LS_STATE_KEY);
     if (!raw) return { queue: [], idx: -1 };
     const s = JSON.parse(raw);
     const state = { queue: Array.isArray(s.queue) ? s.queue : [], idx: typeof s.idx === 'number' ? s.idx : -1 };
-    return packageHas('neteaseMusic') ? state : withoutNeteaseSongs(state);
+    // 网易云已移除：旧队列里残留的网易云歌放不了，读出来直接丢掉（只改内存里这份，
+    // 下次 saveState 写回的就是过滤后的）。
+    const current = state.queue[state.idx];
+    const queue = state.queue.filter(isPlayableSong);
+    return { queue, idx: current ? queue.indexOf(current) : -1 };
   } catch { return { queue: [], idx: -1 }; }
 };
-
-// iOS 包没有网易云音源（docs/ios-package.md）：备份带来的队列里的网易云歌只在内存里跳过，
-// 存着的那份不改，导回网页版照常能续播。
-const withoutNeteaseSongs = (state: { queue: Song[]; idx: number }) => {
-  const current = state.queue[state.idx];
-  const queue = state.queue.filter(s => s?.local);
-  return { queue, idx: current ? queue.indexOf(current) : -1 };
-};
-
-/**
- * 角色能不能把这首收进自己的歌单。角色歌单按网易云歌曲 id 存、之后还会按 id 拉歌词，
- * 所以本地导入的文件、YouTube 的歌和 iOS 包（没有网易云音源，见 docs/ios-package.md）都不提供。
- * 不知道在放哪首时按网页版原样放行。
- */
-export const canAddSongToCharPlaylist = (song?: Song | null): boolean =>
-  packageHas('neteaseMusic') && song?.localFileId == null && song?.source !== 'youtube';
 
 const saveState = (queue: Song[], idx: number) => {
   try {
     if (queue.length === 0 && idx === -1 && !localStorage.getItem(LS_STATE_KEY)) return;
-    localStorage.setItem(LS_STATE_KEY, JSON.stringify(packageHas('neteaseMusic') ? { queue, idx } : withStoredNeteaseSongs(queue, idx)));
+    localStorage.setItem(LS_STATE_KEY, JSON.stringify({ queue, idx }));
   } catch {}
-};
-
-// iOS 包内存里的队列不含网易云歌（见 withoutNeteaseSongs）。写回时以存储里的队列为底，
-// 网易云歌留在原位置，只把本地歌那几格换成现在的，回到网页版还能续播（docs/ios-package.md「数据往返无损」）。
-const withStoredNeteaseSongs = (queue: Song[], idx: number) => {
-  let stored: { queue?: unknown; idx?: unknown } | null = null;
-  try { stored = JSON.parse(localStorage.getItem(LS_STATE_KEY) || 'null'); } catch { /* 存的那份读不了就按没有处理 */ }
-  const storedQueue: Song[] = Array.isArray(stored?.queue) ? stored!.queue as Song[] : [];
-  const merged = keepHiddenEntries(storedQueue, queue, s => !s?.local);
-  // 正在放的是本地歌就指向它；没在放（网易云歌在 iOS 包里放不了）就保留存储里原来指向的那首网易云歌。
-  const storedIdx = stored?.idx;
-  const storedCurrent = typeof storedIdx === 'number' ? storedQueue[storedIdx] : undefined;
-  const current = queue[idx] ?? (storedCurrent && !storedCurrent.local ? storedCurrent : undefined);
-  return { queue: merged, idx: current ? merged.indexOf(current) : -1 };
 };
 
 export const parseLyric = (txt: string): LyricLine[] => {
@@ -270,142 +217,13 @@ export const parseLyric = (txt: string): LyricLine[] => {
   return out;
 };
 
-export const normalizeCookie = (raw: string): string => {
-  const s = (raw || '').trim(); if (!s) return '';
-  // 用户从浏览器开发者工具整段复制 Cookie 时可能包含多个键值对（如 "NMTID=xxx; MUSIC_U=yyy"），
-  // 已含 MUSIC_U= 时原样保留（顺带保留 NMTID/__csrf），仅在裸填令牌值时补前缀。
-  if (/(?:^|;\s*)MUSIC_U=/i.test(s)) return s;
-  return `MUSIC_U=${s}`;
-};
-
-/**
- * 把网易云返回的 http:// 资源 URL 升级成 https://
- * 浏览器在 HTTPS 页面里加载 http:// 图片会抛 Mixed Content 警告、并强制升级请求，
- * 我们直接在映射层就升级，避免控制台噪音。
- * - 只处理明文 http:// 开头的；https / data / 相对路径保持原样
- * - 空/非字符串直接返回原值
- */
-export const toHttps = (url: string): string => {
-  if (!url || typeof url !== 'string') return url;
-  if (url.startsWith('http://')) return 'https://' + url.slice('http://'.length);
-  return url;
-};
-
-/* ───────────── API ───────────── */
-export const NETEASE_UNAVAILABLE_MESSAGE = '这个版本没有网易云音源';
-
-// iOS 安装包不带网易云音源（非官方接口播放有版权的音乐，见 docs/ios-package.md）。
-// 网易云请求都从 musicApi 出去，在这里一并拦下，缓存里的旧结果也不拿出来用。
-const assertNeteaseAvailable = () => {
-  if (!packageHas('neteaseMusic')) throw new Error(NETEASE_UNAVAILABLE_MESSAGE);
-};
-
-export const musicApi = {
-  // 内部：真正打网络（不走缓存）
-  async _raw(cfg: MusicCfg, path: string, body: any = {}) {
-    assertNeteaseAvailable();
-    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-    const cookie = normalizeCookie(cfg.cookie);
-    if (cookie) headers['X-Netease-Cookie'] = cookie;
-    const url = `${resolveMusicWorkerUrl(cfg)}/netease${path.startsWith('/') ? path : '/' + path}`;
-    const res = await fetch(url, { method: 'POST', headers, body: JSON.stringify(body || {}) });
-    const j = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      // 兼容尚未更新的自建代理 Worker：detail 标明风控时转成可读提示，其余未知上游失败附带具体原因。
-      const rawErr = formatUnknownError(j?.error ?? j?.message, '') || `HTTP ${res.status}`;
-      const detail = typeof j?.detail === 'string' ? j.detail.trim() : '';
-      if (/risk-control|code=-460|code=-7/i.test(detail)) {
-        throw new Error('网易云接口触发风控，请稍后再试');
-      }
-      throw new Error(
-        rawErr === 'netease upstream fetch failed (all sources)' && detail
-          ? `${rawErr} (${detail})`
-          : rawErr
-      );
-    }
-    if (j?.code === -460 || j?.code === -7) {
-      // 单上游旧版 Worker 可能将 HTTP 200 的风控报文直接透传；在此拦截抛错，避免污染本地缓存。
-      throw new Error(j?.message || j?.msg || '网易云接口触发风控，请稍后再试');
-    }
-    return j;
-  },
-  // 对外：默认走 TTL 缓存 + in-flight 去重；无匹配规则的 path 会透传
-  async call(cfg: MusicCfg, path: string, body: any = {}) {
-    assertNeteaseAvailable();
-    return _cachedCall(path, body, cfg.cookie, () => musicApi._raw(cfg, path, body));
-  },
-  search(cfg: MusicCfg, keyword: string, offset = 0) {
-    return musicApi.call(cfg, '/search', { keyword, limit: 30, offset, type: 1 });
-  },
-  songUrl(cfg: MusicCfg, id: number) {
-    return musicApi.call(cfg, '/song/url', { ids: [id], level: cfg.quality });
-  },
-  lyric(cfg: MusicCfg, id: number) {
-    return musicApi.call(cfg, '/lyric', { id });
-  },
-  loginStatus(cfg: MusicCfg) {
-    return musicApi.call(cfg, '/login/status', {});
-  },
-  userDetail(cfg: MusicCfg, uid: number) {
-    return musicApi.call(cfg, '/user/detail', { uid });
-  },
-  userPlaylist(cfg: MusicCfg, uid: number) {
-    return musicApi.call(cfg, '/user/playlist', { uid, limit: 60 });
-  },
-  userRecord(cfg: MusicCfg, uid: number, type = 1) {
-    return musicApi.call(cfg, '/user/record', { uid, type });
-  },
-  userCloud(cfg: MusicCfg) {
-    return musicApi.call(cfg, '/user/cloud', {});
-  },
-  userSubcount(cfg: MusicCfg) {
-    return musicApi.call(cfg, '/user/subcount', {});
-  },
-  playlistDetail(cfg: MusicCfg, id: number) {
-    return musicApi.call(cfg, '/playlist/detail', { id });
-  },
-  playlistTrackAll(cfg: MusicCfg, id: number, limit = 50, offset = 0) {
-    return musicApi.call(cfg, '/playlist/track/all', { id, limit, offset });
-  },
-  recommendSongs(cfg: MusicCfg) {
-    return musicApi.call(cfg, '/recommend/songs', {});
-  },
-  personalFm(cfg: MusicCfg) {
-    return musicApi.call(cfg, '/personal_fm', {});
-  },
-  dailySignin(cfg: MusicCfg, type = 1) {
-    return musicApi.call(cfg, '/daily_signin', { type });
-  },
-  toplist(cfg: MusicCfg) {
-    return musicApi.call(cfg, '/toplist', {});
-  },
-  loginQrKey(cfg: MusicCfg) {
-    return musicApi.call(cfg, '/login/qr/key', {});
-  },
-  loginQrCreate(cfg: MusicCfg, key: string) {
-    return musicApi.call(cfg, '/login/qr/create', { key, qrimg: true });
-  },
-  loginQrCheck(cfg: MusicCfg, key: string) {
-    return musicApi.call(cfg, '/login/qr/check', { key });
-  },
-  loginCellphone(cfg: MusicCfg, phone: string, captcha: string) {
-    return musicApi.call(cfg, '/login/cellphone', { phone, captcha });
-  },
-  captchaSent(cfg: MusicCfg, phone: string) {
-    return musicApi.call(cfg, '/captcha/sent', { phone });
-  },
-  logout(cfg: MusicCfg) {
-    return musicApi.call(cfg, '/logout', {});
-  },
-};
-
 /* ───────────── Context 定义 ───────────── */
 type PlayMode = 'loop' | 'shuffle' | 'single';
 
 interface MusicContextType {
   cfg: MusicCfg;
   setCfg: (next: MusicCfg) => void;
-  /** 当前真正在用的服务地址：cfg.workerUrl 留空时 = 中心代理地址 */
+  /** YouTube 搜索走 Worker 代理时的地址（设置里没填 Key 才用），来自 getProxyWorkerUrl() */
   effectiveWorkerUrl: string;
 
   // 播放队列 / 当前曲
@@ -424,13 +242,6 @@ interface MusicContextType {
   lyric: LyricLine[];
   tlyric: LyricLine[];
   activeLyricIdx: number;
-
-  // 用户
-  profile: NeteaseProfile | null;
-  profileLoading: boolean;
-  setAccountViewOpen: (open: boolean) => void;
-  likesStatus: 'loading' | 'ready' | 'error';
-  retryAccount: () => void;
 
   // 操作
   playSong: (song: Song, opts?: { alsoSetQueue?: boolean; replaceQueue?: Song[]; startIdx?: number }) => Promise<void>;
@@ -453,6 +264,13 @@ interface MusicContextType {
   clearListeningPartners: () => void;
   /** 最近一次一起听途中换歌的记录（供 prompt 注入"察觉换歌"，不触发主动消息） */
   recentTrackChange: RecentTrackChange | null;
+  /**
+   * user 在音乐 App 里点「一起听」邀请 char（不是角色自己加入）—— 记一笔，
+   * 供 prompt 注入"刚邀请你一起听，回一句表示你来了"，不触发主动消息。
+   */
+  recentUserInvite: RecentUserInvite | null;
+  /** user 点邀请按钮：加入一起听 + 记 recentUserInvite（角色自己加入走 addListeningPartner） */
+  inviteListeningPartner: (charId: string) => void;
 
   // 一起听会话 — 共享的 now-playing 状态（曲目 / 状态 / 估算进度 / 修订号）。
   // 角色只能读到元数据，听不到声音。第一版只在本机维护、经快照进 prompt，
@@ -460,8 +278,10 @@ interface MusicContextType {
   listeningSession: ListeningSession | null;
   endListeningSession: () => void;
 
-  // YouTube — IFrame 播放器挂载容器由音乐 App 播放页提供（播放器必须可见）
-  registerYoutubePlayerContainer: (el: HTMLElement | null) => void;
+  // YouTube — IFrame 播放器挂载容器有两个：音乐 App 播放页（'player'）和
+  // 全局悬浮迷你播放器（'mini'）。播放页优先；切出音乐 App 时迷你播放器
+  // 接手，IFrame 整个搬过去不断播（见 YouTubePlayerAdapter.attach）。
+  registerYoutubePlayerContainer: (el: HTMLElement | null, owner?: 'player' | 'mini') => void;
   /** 搜 YouTube（只在提交时调；Key 在设置里填了就直调，不过 Worker） */
   searchYouTubeTracks: (query: string) => Promise<YouTubeSearchItem[]>;
   /** 把一首 YouTube 曲目排进队列；autoplay=true 时立即播放 */
@@ -492,39 +312,20 @@ export const MusicPreviewProvider = MusicContext.Provider;
 export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [cfg, setCfgState] = useState<MusicCfg>(loadCfg);
   const setCfg = useCallback((next: MusicCfg) => {
-    setCfgState(prev => {
-      // 换账号 → 上一个账号的缓存全部失效，避免看到旧账号数据。
-      // 换地址那一半由下面 effectiveWorkerUrl 的 effect 统一管（中心地址变化也走那条）。
-      if (prev.cookie !== next.cookie) _clearAllCache();
-      return next;
-    });
+    setCfgState(next);
     saveCfg(next);
   }, []);
 
-  // 中心地址（设置 → 网络代理）。cfg.workerUrl 留空时用的就是它，进 state 是为了让
-  // 设置页显示的"当前生效地址"能跟着变——请求那边不看这份，每次现读中心配置。
+  // 中心地址（设置 → 网络代理）。YouTube 搜索没填 Key 时走 Worker 代理，用的就是它。
+  // 进 state 是为了让设置页显示的"当前生效地址"能跟着变——请求那边不看这份，每次现读中心配置。
   const [centralWorkerUrl, setCentralWorkerUrl] = useState<string>(getProxyWorkerUrl);
   useEffect(() => {
-    const onProxyChanged = () => {
-      setCentralWorkerUrl(getProxyWorkerUrl());
-      // 中心变了会带动存量迁移（存的地址正好等于新中心 → 收敛成"跟随"），重读一次。
-      setCfgState(prev => {
-        const next = loadCfg();
-        return next.workerUrl === prev.workerUrl ? prev : next;
-      });
-    };
+    const onProxyChanged = () => setCentralWorkerUrl(getProxyWorkerUrl());
     window.addEventListener(PROXY_WORKER_CHANGED_EVENT, onProxyChanged);
     return () => window.removeEventListener(PROXY_WORKER_CHANGED_EVENT, onProxyChanged);
   }, []);
 
-  const effectiveWorkerUrl = resolveMusicWorkerUrl(cfg, centralWorkerUrl);
-  // 生效地址真的变了 → 上一个地址拉回来的东西全部作废（首次挂载不算变）
-  const lastWorkerUrlRef = useRef(effectiveWorkerUrl);
-  useEffect(() => {
-    if (lastWorkerUrlRef.current === effectiveWorkerUrl) return;
-    lastWorkerUrlRef.current = effectiveWorkerUrl;
-    _clearAllCache();
-  }, [effectiveWorkerUrl]);
+  const effectiveWorkerUrl = resolveMusicWorkerUrl();
 
   const initialState = useMemo(loadState, []);
   const [queue, setQueueState] = useState<Song[]>(initialState.queue);
@@ -566,7 +367,7 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   }, []);
 
   // 队列持久化。挂载时那一次跳过：读到什么就是什么，不必写回；
-  // iOS 包读出来的是去掉网易云歌的内存版本，写回会改掉存着的那份。
+  // 读时已把旧队列里残留的已移除音源的歌过滤掉（见 loadState），写回会改掉存着的那份。
   const skipInitialSaveRef = useRef(true);
   useEffect(() => {
     if (skipInitialSaveRef.current) { skipInitialSaveRef.current = false; return; }
@@ -618,65 +419,12 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     toastHandlerRef.current = h;
   }, []);
 
-  // 用户信息
-  const [accountViewOpen, setAccountViewOpen] = useState(false);
-  const [attempt, setAttempt] = useState(0);
-  const retryAccount = () => {
-    _invalidateCache('/login/status', cfg.cookie);
-    _invalidateCache('/likelist', cfg.cookie);
-    setAttempt(n => n + 1);
-  };
-  // 账号接口只依赖凭据和服务地址；切歌和调整音质无需重新读取。
-  // iOS 包按未登录处理（docs/ios-package.md）：备份带来的凭据留在 cfg 里不动，只是不拿来用。
-  const neteaseCookie = packageHas('neteaseMusic') ? cfg.cookie : '';
-  const account = useMemo(() => ({ ...MUSIC_DEFAULT_CFG, cookie: neteaseCookie, workerUrl: effectiveWorkerUrl }),
-    [neteaseCookie, effectiveWorkerUrl]);
-  const [profileResult, setProfileResult] = useState<{ account: MusicCfg; value: NeteaseProfile | null } | null>(null);
-  const [likesResult, setLikesResult] = useState<{ account: MusicCfg; ids: Set<number> | null } | null>(null);
-  useEffect(() => {
-    setProfileResult(null);
-    setLikesResult(null);
-    if (!accountViewOpen || !account.cookie) return;
-    let active = true;
-    musicApi.loginStatus(account).then(r => {
-      const p = r?.data?.profile || r?.profile;
-      if (active) setProfileResult({ account, value: p ? {
-        userId: p.userId,
-        nickname: p.nickname || '',
-        avatarUrl: toHttps(p.avatarUrl || ''),
-        signature: p.signature || '',
-        backgroundUrl: toHttps(p.backgroundUrl || ''),
-        vipType: p.vipType ?? 0,
-        province: p.province,
-        gender: p.gender,
-        followeds: p.followeds,
-        follows: p.follows,
-        eventCount: p.eventCount,
-        playlistCount: p.playlistCount,
-      } : null });
-    }).catch(() => { if (active) setProfileResult({ account, value: null }); });
-    musicApi.call(account, '/likelist', {}).then(r => {
-      const ids = r?.ids ?? r?.data?.ids;
-      if (active) setLikesResult({ account, ids: Array.isArray(ids) ? new Set<number>(ids) : null });
-    }).catch(() => { if (active) setLikesResult({ account, ids: null }); });
-    return () => { active = false; };
-  }, [accountViewOpen, account, attempt]);
-  const profile = profileResult?.account === account ? profileResult.value : null;
-  const profileLoading = !!account.cookie && profileResult?.account !== account;
-  const likedSet = likesResult?.account === account ? likesResult.ids : undefined;
-  const likesStatus = likedSet === undefined ? 'loading' : likedSet === null ? 'error' : 'ready';
-
-  // 「喜欢」逻辑分两条路:
-  //   - 网易云歌 → 走 likelist API
-  //   - 本地歌 → 在 localAlbum 里就算喜欢，不在就不喜欢；toggle = add/remove
-  const liked = !!current && (
-    current.local
-      ? localAlbumSongs.some(s => s.id === current.id)
-      : !!likedSet?.has(current.id)
-  );
+  // 「喜欢」只有本地歌这一条路：在 localAlbum（「一起写的歌」）里就算喜欢，
+  // 不在就不喜欢；toggle = add/remove。YouTube 的歌没有喜欢列表。
+  const liked = !!current && current.local && localAlbumSongs.some(s => s.id === current.id);
   const toggleLike = useCallback(async () => {
     if (!current) return false;
-    // YouTube 的歌没有网易云喜欢列表，不走 /like
+    // YouTube 的歌没有喜欢列表
     if (current.source === 'youtube') { toast('YouTube 的歌不能收进喜欢', 'info'); return false; }
     // ── 本地歌：toggle from album ──
     if (current.local) {
@@ -690,26 +438,10 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       }
       return true;
     }
-    // ── 网易云歌 ──
-    if (!cfg.cookie) { toast('需要登录网易云账号', 'error'); return false; }
-    if (!likedSet) return false;
-    const willLike = !likedSet.has(current.id);
-    try {
-      await musicApi.call(cfg, '/like', { id: current.id, like: willLike });
-      _invalidateCache('/likelist', cfg.cookie);
-      setLikesResult(prev => {
-        if (prev?.account !== account || !prev.ids) return prev;
-        const next = new Set(prev.ids);
-        if (willLike) next.add(current.id); else next.delete(current.id);
-        return { account, ids: next };
-      });
-      toast(willLike ? '已添加到喜欢' : '已取消喜欢', 'success');
-      return true;
-    } catch (e: any) {
-      toast(`喜欢失败: ${e.message}`, 'error');
-      return false;
-    }
-  }, [current, cfg, account, likedSet, localAlbumSongs, addLocalSong, removeLocalSong, toast]);
+    // 既不是本地也不是 YouTube 的歌（旧队列里残留的已移除音源）不可操作。
+    toast('这首歌已不可用', 'error');
+    return false;
+  }, [current, localAlbumSongs, addLocalSong, removeLocalSong, toast]);
 
   // 播放模式
   const [playMode, setPlayMode] = useState<PlayMode>('loop');
@@ -725,6 +457,14 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const clearListeningPartners = useCallback(() => {
     setListeningTogetherWith(prev => prev.length ? [] : prev);
   }, []);
+
+  // user 在音乐 App 里点「一起听」邀请 char：记一笔，下一轮 prompt 让 char 回一句「来了」。
+  // 角色自己加入（tag / 工具触发）走 addListeningPartner，不记在这里。
+  const [recentUserInvite, setRecentUserInvite] = useState<RecentUserInvite | null>(null);
+  const inviteListeningPartner = useCallback((charId: string) => {
+    addListeningPartner(charId);
+    setRecentUserInvite({ charId, at: Date.now() });
+  }, [addListeningPartner]);
 
   // 一起听会话 — 共享的 now-playing 状态（见 ListeningSession）。
   // 会话的生命周期跟 listeningTogetherWith 走：有人加入就建、人都走了
@@ -773,6 +513,8 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       track: songToMusicTrack(current),
       status: playing ? 'playing' : 'paused',
       positionSec: progress,
+      // initiatedBy 目前没人读；user 点邀请的入口记在 recentUserInvite 里（prompt 用那个），
+      // 不要拿这个字段判断"是不是 user 发起的"——它在这里写死 'character'。
       initiatedBy: 'character',
     }));
   }, [listeningTogetherWith, current, playing, progress]);
@@ -799,32 +541,60 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const playSeqRef = useRef(0);
 
   // ── YouTube IFrame 适配器 ──
-  // 播放器必须保持可见（YouTube 政策）：挂载容器由音乐 App 播放页提供，
-  // 切出播放页（容器卸载）时 suspend 停掉，回来从断点续播。
+  // 播放器必须保持可见（YouTube 政策）：挂载容器有两个来源——音乐 App 播放页
+  // （'player'）和全局悬浮迷你播放器（'mini'，YoutubeMiniPlayer）。
+  // 播放页优先：它在就用它；切出音乐 App 时播放页卸载，迷你播放器接手，
+  // attach 把已有的 IFrame 整个搬过去（见 YouTubePlayerAdapter.attach），
+  // 不重建、不停播。两个容器都没了才 suspend（比如切到本地歌）。
+  // 卸载和挂载发生在 React 提交的同一轮里：先记下"没容器了"，100ms 后
+  // 再真正 suspend，中间有新容器注册就取消——避免切 App 的瞬间误停。
   const youtubeAdapterRef = useRef<YouTubePlayerAdapter | null>(null);
-  const youtubeContainerRef = useRef<HTMLElement | null>(null);
+  const youtubePlayerContainerRef = useRef<HTMLElement | null>(null);
+  const youtubeMiniContainerRef = useRef<HTMLElement | null>(null);
+  const youtubeSuspendTimerRef = useRef<number | null>(null);
   const pendingYoutubeTrackRef = useRef<MusicTrack | null>(null);
   const getYoutubeAdapter = useCallback(() => {
     if (!youtubeAdapterRef.current) youtubeAdapterRef.current = new YouTubePlayerAdapter();
     return youtubeAdapterRef.current;
   }, []);
-  const registerYoutubePlayerContainer = useCallback((el: HTMLElement | null) => {
-    if (!el) {
-      youtubeContainerRef.current = null;
-      const adapter = youtubeAdapterRef.current;
-      if (adapter) { adapter.suspend(); adapter.detach(); }
-      return;
-    }
-    youtubeContainerRef.current = el;
-    const adapter = youtubeAdapterRef.current;
-    if (!adapter) return; // 还没播过 YouTube：playSong 时再 attach
-    adapter.attach(el);
-    const pending = pendingYoutubeTrackRef.current;
-    if (pending) {
-      pendingYoutubeTrackRef.current = null;
-      adapter.load(pending);
+  const clearYoutubeSuspendTimer = useCallback(() => {
+    if (youtubeSuspendTimerRef.current != null) {
+      window.clearTimeout(youtubeSuspendTimerRef.current);
+      youtubeSuspendTimerRef.current = null;
     }
   }, []);
+  const attachYoutubeToActiveContainer = useCallback(() => {
+    const adapter = youtubeAdapterRef.current;
+    if (!adapter) return; // 还没播过 YouTube：playSong 时再 attach
+    const active = youtubePlayerContainerRef.current ?? youtubeMiniContainerRef.current;
+    if (active) {
+      clearYoutubeSuspendTimer();
+      adapter.attach(active);
+      const pending = pendingYoutubeTrackRef.current;
+      if (pending) {
+        pendingYoutubeTrackRef.current = null;
+        adapter.load(pending);
+      }
+      return;
+    }
+    // 两个容器都没了：先等一轮（切 App 时新容器马上就来），再真正停掉。
+    if (youtubeSuspendTimerRef.current == null) {
+      youtubeSuspendTimerRef.current = window.setTimeout(() => {
+        youtubeSuspendTimerRef.current = null;
+        if (youtubePlayerContainerRef.current || youtubeMiniContainerRef.current) return;
+        const a = youtubeAdapterRef.current;
+        if (a) { a.suspend(); a.detach(); }
+      }, 100);
+    }
+  }, [clearYoutubeSuspendTimer]);
+  const registerYoutubePlayerContainer = useCallback((el: HTMLElement | null, owner: 'player' | 'mini' = 'player') => {
+    if (owner === 'mini') {
+      youtubeMiniContainerRef.current = el;
+    } else {
+      youtubePlayerContainerRef.current = el;
+    }
+    attachYoutubeToActiveContainer();
+  }, [attachYoutubeToActiveContainer]);
 
   // IFrame 状态 / 报错 → 同步到 playing，并沿用 <audio> 那路的失败处理
   //（报错就清掉一起听伙伴，防止 UI 卡在残留状态）。
@@ -863,7 +633,7 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   useEffect(() => {
     const a = new Audio();
     a.preload = 'metadata';
-    // 注意: 不要设置 crossOrigin — NetEase CDN 没有 CORS 头，会变成静默加载失败
+    // 注意: 不要设置 crossOrigin — 这里只放本地导入的音频（blob URL），不需要跨域
     audioRef.current = a;
 
     const onPlay = () => setPlaying(true);
@@ -946,7 +716,7 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         // ── 本地歌词时间分布 ──
         // MiniMax / ACE-Step 不返回带时间戳的歌词，但我们写歌时就有原文。
         // 等 metadata 加载完拿到 duration → 把每行歌词均匀铺到时长上，
-        // 实现「跟着歌词滚动」的网易云播放器体验。
+        // 实现「跟着歌词滚动」的播放器体验。
         if (song.localLyrics) {
           const distribute = () => {
             const dur = a.duration;
@@ -1006,8 +776,8 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         return;
       }
 
-      // ── YouTube branch ── 走 IFrame 播放器（必须保持可见，容器在播放页）。
-      // 先停掉 <audio> 那路，避免两路同时出声。播放页还没挂上容器时先把
+      // ── YouTube branch ── 走 IFrame 播放器（必须保持可见，容器在播放页或迷你播放器）。
+      // 先停掉 <audio> 那路，避免两路同时出声。容器还没挂上时先把
       // 曲目记成 pending，等容器注册（registerYoutubePlayerContainer）再 load。
       if (song.source === 'youtube' && song.videoId) {
         const a = audioRef.current!;
@@ -1016,8 +786,9 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         const adapter = getYoutubeAdapter();
         setLyric([]); setTlyric([]);
         setDuration(song.duration || 0);
-        if (youtubeContainerRef.current) {
-          adapter.attach(youtubeContainerRef.current);
+        const activeContainer = youtubePlayerContainerRef.current ?? youtubeMiniContainerRef.current;
+        if (activeContainer) {
+          adapter.attach(activeContainer);
           adapter.load(track);
         } else {
           pendingYoutubeTrackRef.current = track;
@@ -1035,49 +806,10 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         return;
       }
 
-      // 播放直链与歌词各自结算：直链受风控或版权失败时仍正常落盘歌词，避免播放页误显示 no lyrics。
-      const [urlOutcome, lyricOutcome] = await Promise.allSettled([
-        musicApi.songUrl(cfgRef.current, song.id),
-        musicApi.lyric(cfgRef.current, song.id),
-      ]);
-      if (seq !== playSeqRef.current) return;
-      if (lyricOutcome.status === 'fulfilled' && lyricOutcome.value) {
-        const lyricRes = lyricOutcome.value;
-        setLyric(parseLyric(lyricRes?.lrc?.lyric || ''));
-        setTlyric(parseLyric(lyricRes?.tlyric?.lyric || ''));
-      }
-      if (urlOutcome.status === 'rejected') {
-        throw urlOutcome.reason;
-      }
-      const urlRes = urlOutcome.value;
-      const url: string | null = urlRes?.data?.[0]?.url || null;
-      if (!url) {
-        toast(urlRes?.data?.[0]?.fee && !cfgRef.current.cookie ? '需要会员 cookie' : '暂无播放地址', 'error');
-        setLoadingSong(false);
-        return;
-      }
-      const a = audioRef.current!;
-      if (a.src.startsWith('blob:')) URL.revokeObjectURL(a.src);
-      a.src = url.replace(/^http:\/\//i, 'https://');
-      a.play().catch(() => {});
-      // 媒体会话（锁屏 / 通知栏）
-      if ('mediaSession' in navigator) {
-        try {
-          // 锁屏/通知栏的封面不是 DOM，喂不了 blobref 令牌——那边只认能直接加载的地址。
-          // 用户自己上传的歌曲封面存的就是令牌，不解析的话锁屏上是空白（而且不报错）。
-          // resolveRefToDataUrl 对非令牌原样返回，所以可以无条件走。
-          const artworkSrc = song.albumPic ? await resolveRefToDataUrl(song.albumPic) : '';
-          (navigator as any).mediaSession.metadata = new (window as any).MediaMetadata({
-            title: song.name,
-            artist: song.artists,
-            album: song.album,
-            artwork: artworkSrc ? [
-              { src: artworkSrc, sizes: '300x300', type: 'image/jpeg' },
-              { src: artworkSrc, sizes: '512x512', type: 'image/jpeg' },
-            ] : [],
-          });
-        } catch {}
-      }
+      // 走到这里的歌既不是本地也不是 YouTube——只能是旧队列里残留的已移除音源的歌，放不了。
+      toast('这首歌已不可用', 'error');
+      setLoadingSong(false);
+      return;
     } catch (e: any) {
       if (seq === playSeqRef.current) {
         toast(`播放失败：${e.message}`, 'error');
@@ -1232,9 +964,12 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       listeningTogetherWith,
       cfg,
       recentTrackChange,
+      recentUserInvite,
       listeningSession,
+      progress,
+      duration,
     };
-  }, [current, playing, lyric, activeLyricIdx, listeningTogetherWith, cfg, recentTrackChange, listeningSession]);
+  }, [current, playing, lyric, activeLyricIdx, listeningTogetherWith, cfg, recentTrackChange, recentUserInvite, listeningSession, progress, duration]);
 
   // ── YouTube / 音乐工具的运行时 ──
   /** 搜 YouTube（只在提交时调；Key 在设置里填了就直调，不过 Worker） */
@@ -1264,8 +999,8 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   // 把整组 musicHooks 写到模块级 slot — useChatAI 和 activeMsgRuntime 都从这里取.
   // current / addListeningPartner 变化时刷新闭包, 保证读到的是最新 React state.
-  // addSongToCharPlaylist 直接落 DB, 落完广播 'char-music-profile-updated' 让 OSContext
-  // 把新歌单同步回内存里的角色 (顺带刷主动消息 2.0 的云端快照).
+  // joinListeningTogether / addSongToCharPlaylist 等钩子由聊天后处理（applyAssistantPostProcessing）调用，
+  // 角色音乐工具经这里读当前曲目 / 会话。
   useEffect(() => {
     __musicHooks = {
       getListeningSnapshot: () => {
@@ -1290,6 +1025,10 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       queueYoutubeTrack,
       pausePlayback,
       endListeningSession,
+      // 把歌加进 char 自己的歌单：直接落 DB（歌单是角色本机的一份列表，不是 YouTube 歌单），
+      // 落完广播 'char-music-profile-updated' 让 OSContext 把新歌单同步回内存里的角色
+      //（顺带刷主动消息 2.0 的云端快照）。YouTube 的歌按 videoId 存、按 videoId 播；
+      // 本地导入的文件拒绝（没有可跨设备播放的引用），生成的歌也拒绝（音频在本地资产里）。
       addSongToCharPlaylist: async (cid, song, target) => {
         if (song.id === current?.id && !canAddSongToCharPlaylist(current)) {
           return current?.localFileId != null ? { refused: 'local-file' as const } : null;
@@ -1358,9 +1097,6 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
           const updatedProfile = { ...profile, playlists, updatedAt: now };
           await DB.saveCharacter({ ...targetChar, musicProfile: updatedProfile });
-          // 只落 DB 的话内存里那份角色还是旧歌单: 之后随便哪个 updateCharacter 都会拿旧内存
-          // 合并写回, 把刚加的歌反向抹掉 (情绪 buff 踩过同一个坑); 主动消息 2.0 的云端快照
-          // 也会停在加歌之前, 角色到点还当这首歌没收藏过。交给 OSContext 的监听补这两件事。
           window.dispatchEvent(new CustomEvent('char-music-profile-updated', {
             detail: { charId: cid, musicProfile: updatedProfile },
           }));
@@ -1377,12 +1113,11 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     queue, setQueue, idx, current,
     playing, progress, duration, loadingSong,
     lyric, tlyric, activeLyricIdx,
-    profile, profileLoading, setAccountViewOpen, likesStatus, retryAccount,
     playSong, togglePlay, nextSong, prevSong, seek,
     playMode, setPlayMode,
     liked, toggleLike,
     listeningTogetherWith, addListeningPartner, removeListeningPartner, clearListeningPartners,
-    recentTrackChange,
+    recentTrackChange, recentUserInvite, inviteListeningPartner,
     listeningSession, endListeningSession,
     registerYoutubePlayerContainer, searchYouTubeTracks, queueYoutubeTrack, getCurrentTrack,
     toast, setToastHandler,

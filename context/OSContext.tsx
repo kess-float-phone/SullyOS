@@ -3177,8 +3177,8 @@ export const OSProvider: React.FC<{ children: React.ReactNode }> = ({ children }
           }));
       };
       window.addEventListener(LINKED_ARCHIVE_DELETED, linkedArchiveDeletedHandler);
-      window.addEventListener('char-music-profile-updated', musicProfileSyncHandler);
       window.addEventListener(MEMORY_AUTO_ARCHIVE_SYNC_EVENT, memoryAutoArchiveSyncHandler);
+      window.addEventListener('char-music-profile-updated', musicProfileSyncHandler);
       // 删除图书馆读书动态时，事务内会按条件回退角色在 vr_annotations 对应书目的书签；
       // 只把 novelBookmarks 合并回内存，避免旧内存写回把回退后的书签重新覆盖掉。
       const vrBookmarksUpdatedHandler = (event: Event) => {
@@ -3202,8 +3202,8 @@ export const OSProvider: React.FC<{ children: React.ReactNode }> = ({ children }
           window.removeEventListener('amsg2-tasks-adopted', tasksAdoptedHandler);
           window.removeEventListener(SAR_MODULE_RUNTIME_CHANGED_EVENT, sarModuleRuntimeChangedHandler);
           window.removeEventListener(LINKED_ARCHIVE_DELETED, linkedArchiveDeletedHandler);
-          window.removeEventListener('char-music-profile-updated', musicProfileSyncHandler);
           window.removeEventListener(MEMORY_AUTO_ARCHIVE_SYNC_EVENT, memoryAutoArchiveSyncHandler);
+          window.removeEventListener('char-music-profile-updated', musicProfileSyncHandler);
           window.removeEventListener(VR_BOOKMARKS_UPDATED, vrBookmarksUpdatedHandler);
       };
   }, []);

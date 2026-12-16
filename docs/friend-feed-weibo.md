@@ -44,7 +44,7 @@
 
 `POST /weibo` 固定 action=start/poll/profile/posts/following/home/followingAccounts/comments；不提供写接口、不接受任意上游地址。followingAccounts 仅读取登录账号自己的名单，不接受 UID；每页最多 200 行、最多 200 页、游标限长且 URL 编码，仅返回 UID、昵称、简介、分页与过滤标志。登录只用用户主动扫码，不读浏览器 Cookie。上游限定微博/新浪登录域名，Cookie 按域与路径匹配，重定向仍校验白名单；有超时、响应体及分页边界。
 
-微博与原有网易云使用同一种公共转发边界：用户各自扫码，浏览器持有 `version:2` 的 Cookie jar、账号 UID 与有效期；读取时通过 HTTPS POST 的 `session` 字段发送给当前代理，代理转发后将更新后的凭据返还浏览器。没有加密票据、服务端会话库、全局账号 Cookie 或 Secret。Worker 不写数据库、KV、缓存或账号名单，不输出 Cookie、正文、原始异常到 console。扫码过程只在当前组件内存中，已连接凭据只在 `sessionStorage` 的 `sully:weibo-session:v2` 中，不进 URL、localStorage 镜像、角色上下文、备份或埋点。二维码默认 4 分钟、账号客户端最长保留 24 小时；不同标签页可能需要独立扫码。
+微博使用公共转发边界：用户各自扫码，浏览器持有 `version:2` 的 Cookie jar、账号 UID 与有效期；读取时通过 HTTPS POST 的 `session` 字段发送给当前代理，代理转发后将更新后的凭据返还浏览器。没有加密票据、服务端会话库、全局账号 Cookie 或 Secret。Worker 不写数据库、KV、缓存或账号名单，不输出 Cookie、正文、原始异常到 console。扫码过程只在当前组件内存中，已连接凭据只在 `sessionStorage` 的 `sully:weibo-session:v2` 中，不进 URL、localStorage 镜像、角色上下文、备份或埋点。二维码默认 4 分钟、账号客户端最长保留 24 小时；不同标签页可能需要独立扫码。
 
 Origin/有效期字段只做客户端误用检查，不是签名或身份认证边界；身份由微博验证 Cookie。来自客户端的 session 一律按不可信输入处理：限定 Cookie 名称/值字符、微博与新浪域名、路径和长度，最多 40 项/14 KiB；固定上游与逐跳白名单继续生效。并发请求各自使用独立 Cookie jar，不在 Worker 进程留存凭据。代理处理请求时仍能接触凭据，不能声称对运营者不可见。
 

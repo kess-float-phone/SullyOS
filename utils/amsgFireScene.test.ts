@@ -114,7 +114,7 @@ describe('renderFireSceneBlock — 到点现挑时段', () => {
         )).toContain('当前时段：08:00');
     });
 
-    // 回归守卫：`[[MUSIC_ACTION:add|歌单标题]]` 标签里只有歌单名，没有歌名。worker 要把
+    // 回归守卫：`[[MUSIC_ACTION:join]]` 标签里没有歌名。worker 要把
     // 这次挑中的那首冻进 directive，客户端重放时才知道正文说的是哪首歌 —— 冻的那首必须
     // 跟 prompt 里写的严格一致，两处各挑一次就会出现「正文说 A、卡片是 B」。
     it('挑出来的那首跟 prompt 里写的是同一首', () => {

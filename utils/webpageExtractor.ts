@@ -19,7 +19,7 @@ import { getVideoParseKey } from './videoParser';
 import { getFirecrawlApiKey, scrapeWebpageWithFirecrawl } from './firecrawl';
 import { formatUnknownError } from './errorSelfCheck';
 
-// sfworker：项目自带的通用代理 Worker（小红书签名 / 网易云 weapi / Brave 搜索 / WebDAV /
+// sfworker：项目自带的通用代理 Worker（小红书签名 / Brave 搜索 / WebDAV /
 // 网页抓取都走它，代码见 worker/index.js）。地址走中心配置 utils/proxyWorker.ts，
 // 用户可在「设置 → 网络代理 (Worker)」里换成自部署实例。
 const sfworkerUrl = (): string => getProxyWorkerUrl();

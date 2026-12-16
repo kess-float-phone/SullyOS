@@ -18,7 +18,7 @@ const TRACKS = 'tracks';
 const FILES = 'files';
 
 export interface LocalTrack {
-    /** 负数：和网易云歌曲 id（正数）共用 Song.id，不能撞上。 */
+    /** 负数：和写歌 App 生成的歌（正数 id）共用 Song.id，不能撞上。 */
     id: number;
     name: string;
     type: string;

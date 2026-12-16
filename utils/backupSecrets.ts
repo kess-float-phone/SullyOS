@@ -32,7 +32,7 @@ export const LOCAL_SECRET_KEYS: Readonly<Record<string, SecretRule>> = {
     os_cloud_backup_config: /^(?:password|githubToken)$/,
     push_vapid_v1: /^vapidPrivateKey$/,
     'aetheros.mcp.servers': /^(?:token|proxyKey|customHeaders\.value)$/,
-    sully_music_cfg_v1: /^(?:cookie|youtubeApiKey)$/,
+    sully_music_cfg_v1: /^youtubeApiKey$/,
     // 注意：这里不能只写 /^cookie$/" —— youtubeApiKey 也存在同一个键里，
     // 规则只认登记过的字段名，不按 apiKey 后缀自动猜（STORE_SECRETS 那几张
     // 表才按 /apiKey$/i 全扫）。漏登记会让 Key 跟着备份文件走。

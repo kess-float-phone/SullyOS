@@ -64,7 +64,6 @@
 | **聊天译文样式 / 外挂字幕** | [`docs/chat-translation.md`](./docs/chat-translation.md) | 改双语展示或字幕定位前必读；默认保留气泡内译文，外挂字幕独立浮层贴原文末行，样式按角色保存 |
 | **鱼声 Fish Audio 语音合成** | [`docs/fish-audio-tts.md`](./docs/fish-audio-tts.md) | 改鱼声模型列表、默认模型、语气标签收敛、S3 表演指引或语音显示清洗前必读；默认值会随保存落盘，改默认只影响新用户，旧免费版名字在读配置和发请求时都换成新名字；S3 表演指引默认开，没被关掉且实际模型是 S3 时才跳过收敛 |
 | **ElevenLabs 角色语音** | [`docs/elevenlabs-tts.md`](./docs/elevenlabs-tts.md) | 改 v4 / Turbo 语音、Audio Tags、模型参数或字幕前必读；v4 保留开放式标签，只发送稳定度与相似度，不自动降级 |
-| **网易云音乐代理与播放直链** | [`docs/netease-music-proxy.md`](./docs/netease-music-proxy.md) | 改音乐 App 播放直链、`worker/index.js` `/netease/*`、风控降级或缓存规则前必读；320k 内直走 `weapi`、高解析度失败降级，边缘缓存按凭据摘要分桶且不缓存试听或空直链 |
 | **YouTube 音乐与一起听** | [`docs/youtube-music.md`](./docs/youtube-music.md) | 改 YouTube 搜歌、IFrame 播放、一起听会话或角色音乐工具前必读；Key 是 BYOK（App 设置里的 `youtubeApiKey`），绝不进 `VITE_` 环境变量；播放器必须保持可见 |
 | **角色统计 / 上下文字数与 Token 估算** | [`docs/character-statistics.md`](./docs/character-statistics.md) | 改神经链接角色统计前必读；可读范围不等于实际请求，概率预览不得抽签，宫殿缓存单列 |
 | **使用情况与年度报告** | [`docs/year-review.md`](./docs/year-review.md) | 改本机统计、设置里的使用情况页、年度报告或分位点表前必读；消息表一遍扫完按年份和角色出一份汇总，用户打开页面才算；排名用的数与细档埋点同一种数法，本机的数不出设备，分位点表只放百分比；报告连同当时的数字整份存进历史，模型只调一次、失败时报告照样能看 |

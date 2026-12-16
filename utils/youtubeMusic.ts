@@ -2,13 +2,14 @@
  * YouTube 音乐：统一曲目模型、播放器适配器、搜索服务、一起听会话。
  *
  * 架构（见 docs/youtube-music.md）：
- *   - MusicTrack 是网易云 / YouTube 共用的曲目模型；Song（MusicContext）
+ *   - MusicTrack 是本地 / YouTube 共用的曲目模型；Song（MusicContext）
  *     与 MusicTrack 之间用 songToMusicTrack / musicTrackToSong 互转。
- *   - MusicPlayerAdapter 统一两种播放路径：NetEasePlayerAdapter 包住
- *     全局 <audio> 元素（现有路径不动），YouTubePlayerAdapter 包住
- *     IFrame Player API。YouTube 播放器必须保持可见（平台规定：不能
- *     藏起来只放背景音、不能拆音频视频、不能挡广告），所以它挂在
- *     音乐 App 播放页里，由 MusicApp 提供挂载容器。
+ *   - MusicPlayerAdapter 是播放路径的统一接口；YouTubePlayerAdapter 包住
+ *     IFrame Player API，本地歌直接走 MusicContext 里的 <audio>。
+ *     YouTube 播放器必须保持可见（平台规定：不能藏起来只放背景音、
+ *     不能拆音频视频、不能挡广告），所以它挂在音乐 App 播放页的容器里；
+ *     切出音乐 App 时它搬进全局悬浮迷你播放器（YoutubeMiniPlayer），
+ *     全程不重建、不停播。
  *   - 搜索：主路径是浏览器拿 App 设置里的 youtubeApiKey（用户自己粘贴的
  *     BYOK，和橘子汽水 Key 同一个做法）直接调 YouTube Data API v3；
  *     没有 Key 时才走中心 Worker 代理 /youtube/search（Worker 读自己的
@@ -21,10 +22,10 @@
 import type { Song } from '../context/MusicContext';
 
 /* ───────────── 统一曲目 ───────────── */
-export type MusicSource = 'netease' | 'youtube';
+export type MusicSource = 'youtube' | 'local';
 
 export interface MusicTrack {
-  /** 统一 id：网易云是数字 id 的字符串，YouTube 是 `yt:<videoId>` */
+  /** 统一 id：YouTube 是 `yt:<videoId>`，本地歌是数字 id 的字符串 */
   id: string;
   source: MusicSource;
   title: string;
@@ -33,7 +34,7 @@ export interface MusicTrack {
   /** 秒 */
   duration?: number;
   videoId?: string;
-  /** 网易云直链（YouTube 没有，走 IFrame） */
+  /** 本地歌的 <audio> 直链（YouTube 没有，走 IFrame） */
   audioUrl?: string;
 }
 
@@ -46,7 +47,7 @@ export const youtubeSongNumericId = (videoId: string): number => {
     h ^= videoId.charCodeAt(i);
     h = Math.imul(h, 16777619);
   }
-  // 负数 id 段留给 YouTube，避免和网易云数字 id 撞上
+  // 负数 id 段留给 YouTube，避免和本地歌的正数 id 撞上
   return -(Math.abs(h) % 2147483647) - 1;
 };
 
@@ -64,7 +65,7 @@ export const songToMusicTrack = (song: Song): MusicTrack => {
   }
   return {
     id: String(song.id),
-    source: 'netease',
+    source: 'local',
     title: song.name,
     artist: song.artists,
     coverUrl: song.albumPic || undefined,
@@ -94,7 +95,7 @@ export const musicTrackToSong = (track: MusicTrack): Song => {
     albumPic: track.coverUrl || '',
     duration: track.duration || 0,
     fee: 0,
-    source: 'netease',
+    local: true,
   };
 };
 
@@ -126,63 +127,6 @@ const makeEmitter = <T>() => {
     on: (cb: Listener<T>) => { set.add(cb); return () => { set.delete(cb); }; },
   };
 };
-
-/** 现有 <audio> 路径的薄适配器：不改动播放逻辑，只是包一层统一接口。 */
-export class NetEasePlayerAdapter implements MusicPlayerAdapter {
-  private audio: HTMLAudioElement;
-  private stateEmitter = makeEmitter<AdapterPlayerState>();
-  private errorEmitter = makeEmitter<string>();
-  private disposers: Array<() => void> = [];
-
-  constructor(audio: HTMLAudioElement) {
-    this.audio = audio;
-    const onPlay = () => this.stateEmitter.emit('playing');
-    const onPause = () => this.stateEmitter.emit(this.audio.ended ? 'ended' : 'paused');
-    const onEnded = () => this.stateEmitter.emit('ended');
-    const onWaiting = () => this.stateEmitter.emit('buffering');
-    const onPlaying = () => this.stateEmitter.emit('playing');
-    const onError = () => this.errorEmitter.emit('音频播放失败');
-    audio.addEventListener('play', onPlay);
-    audio.addEventListener('pause', onPause);
-    audio.addEventListener('ended', onEnded);
-    audio.addEventListener('waiting', onWaiting);
-    audio.addEventListener('playing', onPlaying);
-    audio.addEventListener('error', onError);
-    this.disposers.push(() => {
-      audio.removeEventListener('play', onPlay);
-      audio.removeEventListener('pause', onPause);
-      audio.removeEventListener('ended', onEnded);
-      audio.removeEventListener('waiting', onWaiting);
-      audio.removeEventListener('playing', onPlaying);
-      audio.removeEventListener('error', onError);
-    });
-  }
-
-  attach(): void { /* <audio> 不需要 DOM 容器 */ }
-  detach(): void {}
-
-  load(track: MusicTrack): void {
-    if (track.audioUrl) {
-      this.audio.src = track.audioUrl;
-      this.audio.load();
-    }
-  }
-  play(): void { this.audio.play().catch(() => {}); }
-  pause(): void { this.audio.pause(); }
-  seekTo(seconds: number): void {
-    if (isFinite(seconds) && seconds >= 0) this.audio.currentTime = seconds;
-  }
-  getCurrentTime(): number { return this.audio.currentTime || 0; }
-  getDuration(): number { return isFinite(this.audio.duration) ? this.audio.duration : 0; }
-  getPlayerState(): AdapterPlayerState {
-    if (this.audio.ended) return 'ended';
-    if (this.audio.seeking) return 'buffering';
-    return this.audio.paused ? 'paused' : 'playing';
-  }
-  onStateChange(cb: Listener<AdapterPlayerState>): () => void { return this.stateEmitter.on(cb); }
-  onError(cb: Listener<string>): () => void { return this.errorEmitter.on(cb); }
-  destroy(): void { this.disposers.forEach(d => d()); this.disposers = []; }
-}
 
 /** IFrame Player API 的错误码 → 可读提示（见 docs/youtube-music.md）。 */
 export const YOUTUBE_IFRAME_ERRORS: Record<number, string> = {
@@ -216,6 +160,7 @@ type YTPlayerLike = {
   getCurrentTime: () => number;
   getDuration: () => number;
   getPlayerState: () => number;
+  getIframe: () => HTMLIFrameElement | null;
   destroy: () => void;
 };
 
@@ -250,6 +195,9 @@ export const loadYouTubeIframeApi = (): Promise<any> => {
  * YouTube IFrame 播放器适配器。
  * 播放器必须保持可见：attach 的容器由音乐 App 播放页渲染，不能 display:none、
  * 不能移出可视区、不能用透明/1px 遮罩盖住（YouTube 政策，见 docs/youtube-music.md）。
+ * 切出音乐 App 时播放器不销毁：attach 到新容器时把已有的 IFrame 整个搬过去
+ * （appendChild），同一文档内同步搬运不会重载、不会断播；重建的话 iOS 会因
+ * 没有用户手势拦住自动播放。容器真的全没了（不再放 YouTube 的歌）才 suspend。
  * iOS 上首次播放仍需用户点一下（自动播放限制），load 后只 cue，不自动 play。
  */
 export class YouTubePlayerAdapter implements MusicPlayerAdapter {
@@ -264,9 +212,26 @@ export class YouTubePlayerAdapter implements MusicPlayerAdapter {
   private destroyed = false;
 
   attach(container: HTMLElement | null): void {
+    if (!container) { this.container = null; return; }
+    if (this.container === container && this.player) return;
+    // 播放器已存在且容器变了：把已有的 IFrame 整个搬过去，不重建。
+    // 重建会丢播放状态，iOS 下新播放器没有用户手势还会被自动播放限制拦住。
+    // 同一文档内同步搬运（React 提交的同一轮里旧容器卸载、新容器挂载）
+    // 不会让 iframe 重载，视频不断播。
+    if (this.player) {
+      const iframe = this.player.getIframe?.();
+      if (iframe) {
+        iframe.style.width = '100%';
+        iframe.style.height = '100%';
+        container.appendChild(iframe);
+        this.container = container;
+        return;
+      }
+      // 拿不到 iframe（极少数情况）：走老路，销毁重建。
+      this.suspend();
+    }
     this.container = container;
-    if (!container) return;
-    if (this.player || !this.pendingTrack) return;
+    if (!this.pendingTrack) return;
     this.createPlayer(this.pendingTrack);
   }
 
@@ -275,8 +240,9 @@ export class YouTubePlayerAdapter implements MusicPlayerAdapter {
   }
 
   /**
-   * 暂停并销毁播放器，但记住当前曲目与进度：播放器必须保持可见才能出声，
-   * 切出播放页（容器卸载）时就停掉；回到播放页重新 attach 时从断点续播。
+   * 暂停并销毁播放器，但记住当前曲目与进度：只有容器真的全没了
+   * （不再放 YouTube 的歌）才调用；切 App 时容器由播放页换到迷你播放器，
+   * attach 会把 IFrame 搬过去，不走这里。
    */
   suspend(): void {
     try { this.resumeAtSec = this.player?.getCurrentTime?.() || 0; } catch { this.resumeAtSec = 0; }
@@ -340,6 +306,9 @@ export class YouTubePlayerAdapter implements MusicPlayerAdapter {
           },
         },
       });
+      // IFrame 按容器尺寸撑满：播放页容器和迷你播放器尺寸不同，搬运时靠这组样式自适应。
+      const iframe = this.player.getIframe?.();
+      if (iframe) { iframe.style.width = '100%'; iframe.style.height = '100%'; }
     } catch (e: any) {
       this.errorEmitter.emit(e?.message || 'YouTube 播放器创建失败');
     }
@@ -411,6 +380,47 @@ export const parseIso8601Duration = (iso: unknown): number => {
   const m = /^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/.exec(iso.trim());
   if (!m) return 0;
   return (Number(m[1] || 0) * 3600) + (Number(m[2] || 0) * 60) + Number(m[3] || 0);
+};
+
+/**
+ * 从一段文本/链接里揪出 YouTube 视频 id（聊天里「贴链接 → 播放」的入口）。
+ * 认这些形：
+ *   https://www.youtube.com/watch?v=VIDEOID
+ *   https://youtu.be/VIDEOID
+ *   https://www.youtube.com/shorts/VIDEOID · /embed/VIDEOID · /live/VIDEOID · /v/VIDEOID
+ *   https://music.youtube.com/watch?v=VIDEOID（同上）
+ * id 必须是 11 位 [A-Za-z0-9_-]，否则不认（避免把 playlist 之类的参数当成视频）。
+ * 只返回第一个命中的；不是 YouTube 链接 → null。
+ */
+export const extractYouTubeVideoId = (text: string): string | null => {
+  if (!text) return null;
+  const m = text.match(
+    /(?:https?:\/\/)?(?:www\.|m\.|music\.)?(?:youtube\.com\/(?:watch\?[^#\s]*?v=|shorts\/|embed\/|live\/|v\/)|youtu\.be\/)([A-Za-z0-9_-]{11})(?![A-Za-z0-9_-])/,
+  );
+  return m ? m[1] : null;
+};
+
+/**
+ * 聊天里的网页卡片（webpage_card）转成可播放的 YouTube 曲目。
+ * 只有卡片链接是 YouTube 视频时才返回；标题/作者/封面取卡片上已有的（apizero
+ * 视频解析或网页抓取给的），没有就用占位——播放器放出来以后迷你播放器再显示。
+ * 不是 YouTube 视频 → null。
+ */
+export const youtubeTrackFromWebpage = (webpage: {
+  url?: string; finalUrl?: string; title?: string; image?: string;
+  video?: { authorName?: string };
+} | null | undefined): MusicTrack | null => {
+  if (!webpage) return null;
+  const videoId = extractYouTubeVideoId(webpage.finalUrl || webpage.url || '');
+  if (!videoId) return null;
+  return {
+    id: youtubeTrackId(videoId),
+    source: 'youtube',
+    title: (webpage.title || '').trim() || 'YouTube 视频',
+    artist: (webpage.video?.authorName || '').trim(),
+    coverUrl: webpage.image || undefined,
+    videoId,
+  };
 };
 
 /** Worker 代理返回的已归一化形状：{ items: [{ videoId, title, ... }] } */

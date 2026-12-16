@@ -5,7 +5,7 @@ import { BUILTIN_SULLY_ID } from './sullyIdentity';
 import { SULLY_HELP_COMMAND, SULLY_HELP_PREVIEW } from './sullyHelpCommand';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { IS_IOS_PACKAGE } from './iosPackage';
-import { CharacterProfile, CharPlaylistSong, type Task } from '../types';
+import { CharacterProfile, type CharPlaylistSong, type Task } from '../types';
 import { sanitizeForBubble } from './sanitize';
 import { extractTransferCommands } from './transferFormat';
 import { executeLifeDirectives } from './lifeRecords';
@@ -38,23 +38,10 @@ export interface MusicActionSnapshot {
     albumPic: string;
     duration: number;
     fee: number;
-    /** 音源（YouTube 的歌不能收进角色歌单） */
-    source?: 'netease' | 'youtube';
+    /** 音源：YouTube 的歌带 'youtube'，本地歌不带 */
+    source?: 'youtube';
     videoId?: string;
 }
-
-/**
- * 把 user 的歌加到 char 的歌单时，char 可以指定目标：
- * - 不传 target → 默认放进第一个歌单（兼容老 [[MUSIC_ACTION:add]]）
- * - target.kind === 'existing' → 按标题模糊匹配现有歌单；匹配不到回落到第一个
- * - target.kind === 'new' → 现场新建一个歌单，把这首作为第一首
- *
- * 不论哪种，存入 char 歌单时都会打上 source: 'user' 标签，让 char 之后"听"
- * 这首歌时知道是从 user 那里收来的（prompt 注入会用到）。
- */
-export type AddSongTarget =
-    | { kind: 'existing'; title: string }
-    | { kind: 'new'; title: string; description?: string };
 
 export interface MusicActionHooks {
     /** 返回 user 此刻正在听的歌快照（chatParser 自己不去碰 MusicContext） */
@@ -72,10 +59,10 @@ export interface MusicActionHooks {
         song: CharPlaylistSong,
         target?: AddSongTarget,
     ) => Promise<CharPlaylistAddResult | null>;
-    /** 当前曲目的统一模型（YouTube / 网易云通用，给音乐工具读元数据用） */
+    /** 当前曲目的统一模型（给音乐工具读元数据用） */
     getCurrentTrack?: () => {
         id: string;
-        source: 'netease' | 'youtube';
+        source: 'youtube' | 'local';
         title: string;
         artist: string;
         coverUrl?: string;
@@ -88,7 +75,7 @@ export interface MusicActionHooks {
     searchYoutube?: (query: string) => Promise<any[]>;
     /** 把一首 YouTube 曲目排进队列；autoplay=true 时立即播放 */
     queueYoutubeTrack?: (track: any, opts?: { autoplay?: boolean }) => Promise<boolean>;
-    /** 暂停当前播放（YouTube / 网易云都走这里） */
+    /** 暂停当前播放 */
     pausePlayback?: () => void;
     /** 结束这次一起听（清掉伙伴名单 + 会话） */
     endListeningSession?: () => void;
@@ -97,11 +84,25 @@ export interface MusicActionHooks {
 export type CharPlaylistAddResult = { playlistTitle: string; created: boolean } | { refused: 'local-file' };
 
 /**
+ * 把 user 的歌加到 char 的歌单时，char 可以指定目标：
+ * - 不传 target → 默认放进第一个歌单（兼容老 [[MUSIC_ACTION:add]]）
+ * - target.kind === 'existing' → 按标题模糊匹配现有歌单；匹配不到回落到第一个
+ * - target.kind === 'new' → 现场新建一个歌单，把这首作为第一首
+ *
+ * 不论哪种，存入 char 歌单时都会打上 source: 'user' 标签，让 char 之后"听"
+ * 这首歌时知道是从 user 那里收来的（prompt 注入会用到）。YouTube 的歌额外带
+ * videoId，之后按 videoId 播放；本地导入的文件进不了歌单。
+ */
+export type AddSongTarget =
+    | { kind: 'existing'; title: string }
+    | { kind: 'new'; title: string; description?: string };
+
+/**
  * 主动消息 2.0 冻在 music_action directive 里的那首歌（见 worker/amsg 的 attachSceneSong）。
  *
  * 为什么要有这一层：定时消息的正文是角色几小时前对着**它自己那时在听的那首**写的，
- * 而 `[[MUSIC_ACTION:add|歌单标题]]` 标签里只有歌单名、没有歌名。重放时若只能取
- * 「用户此刻在听的那首」，用户多半早就没在放歌了 —— 正文聊着这首歌，卡片和加歌单
+ * 而 `[[MUSIC_ACTION:join]]` 标签里没有歌名。重放时若只能取
+ * 「用户此刻在听的那首」，用户多半早就没在放歌了 —— 正文聊着这首歌，卡片
  * 却整个没发生。worker 到点把那首歌冻进 directive，调用方（applyAssistantPostProcessing）
  * 再显式传进来。本地聊天路径不传，走实时快照。
  */
@@ -150,6 +151,9 @@ const resolveFrozenSongSnapshot = async (
                 albumPic: hit.albumPic,
                 duration: hit.duration,
                 fee: hit.fee,
+                // 歌单里的 YouTube 条目带 videoId —— 加歌单时把它一起带上，
+                // 之后才能按 videoId 播放；没有 videoId 的是老条目，放不了。
+                ...(hit.videoId ? { source: 'youtube' as const, videoId: hit.videoId } : {}),
             };
         }
     } catch (e) {
@@ -386,6 +390,8 @@ export const ChatParser = {
         //   [[MUSIC_ACTION:join_and_add(|...)]]              → 同 add 一套
         //   [[MUSIC_ACTION:join_and_add_new|新歌单标题|描述]]  → 同 add_new
         // 用 | 分隔参数，避免和 : 冲突（标题里很容易出现 :)
+        // 歌单是角色本机的一份列表（不是 YouTube 歌单）：YouTube 的歌按 videoId 存、
+        // 按 videoId 播，所以能收；本地导入的文件没有可跨设备播放的引用，收不了。
         const MUSIC_TAG_RE = /\[\[MUSIC_ACTION:(join|add|add_new|join_and_add|join_and_add_new)(?:\|([^\]]*))?\]\]/;
         const MUSIC_TAG_GLOBAL_RE = /\[\[MUSIC_ACTION:(?:join|add|add_new|join_and_add|join_and_add_new)(?:\|[^\]]*)?\]\]/g;
         const musicMatch = content.match(MUSIC_TAG_RE);
@@ -424,12 +430,7 @@ export const ChatParser = {
                 if (wantsJoin) {
                     musicHooks.joinListeningTogether(charId);
                 }
-                // YouTube 的歌没有网易云歌曲 id，收不进角色歌单（同本地导入文件）
-                let refusedYoutube = false;
-                if (wantsAdd && snap.source === 'youtube') {
-                    refusedYoutube = true;
-                }
-                if (wantsAdd && !refusedYoutube) {
+                if (wantsAdd) {
                     try {
                         const playlistSong: CharPlaylistSong = {
                             id: snap.songId,
@@ -444,6 +445,8 @@ export const ChatParser = {
                             // 角色自己在听的，标成 'user' 等于让它以后认错来路。
                             source: frozen ? 'discovered' : 'user',
                             addedAt: Date.now(),
+                            // YouTube 的歌带 videoId 进歌单，之后才能按 videoId 播放。
+                            ...(snap.source === 'youtube' && snap.videoId ? { videoId: snap.videoId } : {}),
                         };
                         const added = await replyStep(async () => musicHooks.addSongToCharPlaylist(charId, playlistSong, target));
                         if (added && 'refused' in added) {
@@ -483,7 +486,6 @@ export const ChatParser = {
                     );
                 }
                 if (refusedLocalFile) addToast(`${charName} 想收进歌单，但本地导入的歌不能加入角色歌单`, 'info');
-                if (refusedYoutube) addToast(`${charName} 想收进歌单，但 YouTube 的歌不能加入角色歌单`, 'info');
             } else {
                 // 两头都空：推送里没冻歌（比如那一刻角色的日程不在听歌的时段，或者是本地
                 // 聊天路径），用户此刻也没在放歌。剩下的选择只有跳过 —— 但静默跳过的结果是
@@ -530,7 +532,7 @@ export const ChatParser = {
                                 const snap = musicHooks.getListeningSnapshot();
                                 return snap ? {
                                     id: String(snap.songId),
-                                    source: snap.source ?? 'netease',
+                                    source: snap.source ?? 'local',
                                     title: snap.name,
                                     artist: snap.artists,
                                     coverUrl: snap.albumPic || undefined,

@@ -10,6 +10,8 @@ import {
   createListeningSession,
   endListeningSession,
   estimatePosition,
+  extractYouTubeVideoId,
+  youtubeTrackFromWebpage,
   musicTrackToSong,
   parseYouTubeSearchResponse,
   recalibrateSession,
@@ -36,7 +38,7 @@ describe('曲目互转', () => {
     const song = musicTrackToSong(track);
     expect(song.source).toBe('youtube');
     expect(song.videoId).toBe('dQw4w9WgXcQ');
-    expect(song.id).toBeLessThan(0); // 负数段，不和网易云 id 撞
+    expect(song.id).toBeLessThan(0); // 负数段，不和写歌 App 生成的正数 id 撞
     expect(songToMusicTrack(song)).toEqual(track);
   });
 
@@ -45,12 +47,12 @@ describe('曲目互转', () => {
     expect(youtubeSongNumericId('abc123')).not.toBe(youtubeSongNumericId('xyz789'));
   });
 
-  it('网易云 Song 转 MusicTrack', () => {
+  it('本地 Song 转 MusicTrack', () => {
     const track = songToMusicTrack({
       id: 186016, name: '晴天', artists: '周杰伦', album: '叶惠美',
       albumPic: 'https://example.com/pic.jpg', duration: 269, fee: 0,
     });
-    expect(track).toMatchObject({ id: '186016', source: 'netease', title: '晴天', artist: '周杰伦' });
+    expect(track).toMatchObject({ id: '186016', source: 'local', title: '晴天', artist: '周杰伦' });
   });
 });
 
@@ -265,5 +267,48 @@ describe('IFrame 错误码', () => {
     expect(youtubeIframeErrorMessage(5)).toContain('5');
     expect(youtubeIframeErrorMessage(2)).toContain('2');
     expect(youtubeIframeErrorMessage(999)).toContain('999');
+  });
+});
+
+describe('聊天链接 → YouTube 视频 id', () => {
+  it('watch / youtu.be / shorts / embed / live / music 都能取', () => {
+    expect(extractYouTubeVideoId('https://www.youtube.com/watch?v=dQw4w9WgXcQ')).toBe('dQw4w9WgXcQ');
+    expect(extractYouTubeVideoId('https://youtu.be/dQw4w9WgXcQ?si=abc')).toBe('dQw4w9WgXcQ');
+    expect(extractYouTubeVideoId('https://www.youtube.com/shorts/dQw4w9WgXcQ')).toBe('dQw4w9WgXcQ');
+    expect(extractYouTubeVideoId('https://www.youtube.com/embed/dQw4w9WgXcQ')).toBe('dQw4w9WgXcQ');
+    expect(extractYouTubeVideoId('https://www.youtube.com/live/dQw4w9WgXcQ?feature=share')).toBe('dQw4w9WgXcQ');
+    expect(extractYouTubeVideoId('https://music.youtube.com/watch?v=dQw4w9WgXcQ&si=x')).toBe('dQw4w9WgXcQ');
+    expect(extractYouTubeVideoId('来听这首 https://youtu.be/dQw4w9WgXcQ 很好听')).toBe('dQw4w9WgXcQ');
+  });
+
+  it('不是 YouTube 链接、id 不够 11 位、或更长的 token 都不取', () => {
+    expect(extractYouTubeVideoId('https://www.bilibili.com/video/BV1xx411c7mD')).toBeNull();
+    expect(extractYouTubeVideoId('https://www.youtube.com/watch?v=short')).toBeNull();
+    // 12 位 token 不能只截前 11 位
+    expect(extractYouTubeVideoId('https://youtu.be/dQw4w9WgXcQ1')).toBeNull();
+    expect(extractYouTubeVideoId('')).toBeNull();
+  });
+
+  it('网页卡片 → 可播放曲目：标题/作者/封面取卡片上的；非 YouTube → null', () => {
+    const track = youtubeTrackFromWebpage({
+      url: 'https://youtu.be/dQw4w9WgXcQ',
+      title: 'Rick Astley - Never Gonna Give You Up',
+      image: 'https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg',
+      video: { authorName: 'Rick Astley' },
+    });
+    expect(track).toMatchObject({
+      id: 'yt:dQw4w9WgXcQ',
+      source: 'youtube',
+      title: 'Rick Astley - Never Gonna Give You Up',
+      artist: 'Rick Astley',
+      videoId: 'dQw4w9WgXcQ',
+    });
+    // finalUrl 优先于 url；没标题用占位
+    expect(youtubeTrackFromWebpage({
+      url: 'https://example.com/x',
+      finalUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+    })?.title).toBe('YouTube 视频');
+    expect(youtubeTrackFromWebpage({ url: 'https://example.com/x', title: '不是视频' })).toBeNull();
+    expect(youtubeTrackFromWebpage(null)).toBeNull();
   });
 });

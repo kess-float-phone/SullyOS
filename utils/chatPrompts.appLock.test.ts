@@ -12,7 +12,7 @@ const lockChar = { id: 'char-lock', name: '阿澈', appLockEnabled: true } as an
 const build = (char: any, options: PromptBuildOptions = { scene: 'chat.private' }) =>
     ChatPrompts.buildSystemPromptParts(
         char, userProfile, [], [], [], [],
-        undefined, undefined, undefined, undefined, undefined, undefined,
+        undefined, undefined, undefined, undefined, undefined,
         options,
     );
 
