@@ -224,7 +224,7 @@ export async function decideAction(
     const botConfig = await getBotConfig(env.DB);
     const characterId = botConfig.character_id;
     if (!characterId) return { ok: false, action: 'skip', reply: null, reason: 'no_character_bound', deferMinutes: 0, dryRun: true };
-    const snapshot = await getSnapshot(env.DB, characterId);
+    const snapshot = await getSnapshot(env.DB, characterId, env.LINE_MEMORY_CUTOVER_MS !== undefined);
     if (!snapshot) return { ok: false, action: 'skip', reply: null, reason: 'no_snapshot', deferMinutes: 0, dryRun: true };
 
     const isPublic = input.kind === 'threads-post';
@@ -317,7 +317,7 @@ export async function suggestSocialShare(
     const botConfig = await getBotConfig(env.DB);
     const characterId = botConfig.character_id;
     if (!characterId) return { ok: false, postId: null, postText: null, draft: null, reason: 'no_character_bound', dryRun: true };
-    const snapshot = await getSnapshot(env.DB, characterId);
+    const snapshot = await getSnapshot(env.DB, characterId, env.LINE_MEMORY_CUTOVER_MS !== undefined);
     if (!snapshot) return { ok: false, postId: null, postText: null, draft: null, reason: 'no_snapshot', dryRun: true };
 
     const list = results.map((p, i) => `${i + 1}. [${p.id}] ${p.text.trim() || '（無文字，只有媒體）'}${p.permalink ? `（${p.permalink}）` : ''}`).join('\n');

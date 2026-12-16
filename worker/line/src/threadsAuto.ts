@@ -465,7 +465,7 @@ export async function autoReplyToPost(
     const config = await getBotConfig(env.DB);
     const characterId = config.character_id;
     if (!characterId) return { ok: false, postId, action: 'error', reason: 'no_character_bound', replyText: null, publishedId: null, dryRun };
-    const snapshot = await getSnapshot(env.DB, characterId);
+    const snapshot = await getSnapshot(env.DB, characterId, env.LINE_MEMORY_CUTOVER_MS !== undefined);
     if (!snapshot) return { ok: false, postId, action: 'error', reason: 'no_snapshot', replyText: null, publishedId: null, dryRun };
 
     const media = await fetchThreadsPostMedia(env, post, fetchFn);

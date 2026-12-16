@@ -4,24 +4,47 @@ import { activeOwner } from './activity-line-adapter';
 import type { BotConfig } from './db';
 
 export const protocol = 'owner-text-v1';
+export const cutoverProtocol = 'owner-text-cutover-v2';
+
+// The immutable UTC millisecond boundary must come from this deployment, never from the App.
+export function readCutover(env: LineEnv): number | undefined | null {
+  const raw = env.LINE_MEMORY_CUTOVER_MS;
+  if (raw === undefined) return undefined;
+  const n = Number(raw);
+  return /^\d{13}$/.test(raw) && Number.isSafeInteger(n) ? n : null;
+}
+export function protocolFor(env: LineEnv) {
+  return env.LINE_MEMORY_CUTOVER_MS === undefined ? protocol : cutoverProtocol;
+}
+
 
 // An operator rotates this nonsecret generation on D1 restore, tenant or channel change.
 // The separate database nonce rotates atomically on owner reset or character change.
 export async function currentScope(env: LineEnv, config: BotConfig) {
   const generation = env.LINE_MEMORY_GENERATION?.trim();
+  const cutover = readCutover(env);
+  if (cutover === null) return null;
   const owner = activeOwner(env, config);
   if (!generation || !owner || !config.enabled || !config.character_id || !config.memory_epoch) return null;
-  const bytes = new TextEncoder().encode(JSON.stringify([protocol, generation, config.memory_epoch, owner, config.character_id]));
+  const bytes = new TextEncoder().encode(JSON.stringify(cutover === undefined
+    ? [protocol, generation, config.memory_epoch, owner, config.character_id]
+    : [cutoverProtocol, generation, config.memory_epoch, owner, config.character_id, cutover]));
   const digest = await crypto.subtle.digest('SHA-256', bytes);
   return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2,'0')).join('');
 }
 
 // Only called after signature verification. Never copy classification from the body.
-export function stamp(event: ParsedLineEvent, scope: string | null, owner: string | null) {
+export function stamp(event: ParsedLineEvent, scope: string | null, owner: string | null, cutover?: number | null, now = Date.now()) {
   const { source, webhookEventId, message } = event.raw;
   const kind = source?.type;
   event.verifiedKind = kind === 'group' || kind === 'room' || kind === 'user' ? kind : undefined;
-  if (scope && owner && kind === 'user' && !source?.roomId && !source?.groupId
+  const rawTime = event.raw.timestamp;
+  // Do not substitute delivery time for a missing signed occurrence time. A future event
+  // timestamp must not make an event admitted before the boundary eligible.
+  const afterCutover = cutover === undefined || (cutover !== null && now > cutover
+    && typeof rawTime === 'number' && Number.isSafeInteger(rawTime) && rawTime > cutover
+    && rawTime <= now);
+  if (afterCutover && scope && owner && kind === 'user' && !source?.roomId && !source?.groupId
       && source?.userId === owner && event.userId === owner && event.targetId === owner
       && event.kind === 'message' && message?.type === 'text' && typeof message.text === 'string'
       && message.text.trim() === event.text && webhookEventId === event.id) {

@@ -4,17 +4,17 @@ import { createHmac } from 'node:crypto';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { CharacterProfile } from '../types';
 import worker, { processBurstRows } from '../worker/line/src/index';
-import { ensureSchema, claimInboxById, insertOutbox, putSnapshot, setBotConfigFields } from '../worker/line/src/db';
+import { ensureSchema, claimInboxById, getSnapshot, insertOutbox, putSnapshot, setBotConfigFields } from '../worker/line/src/db';
 import type { LineEnv, LineSnapshot } from '../worker/line/src/types';
-import { DB } from './db';
-import { buildLineSnapshot, syncLineMessages } from './lineSnapshot';
+import { DB, openDB } from './db';
+import { buildLineSnapshot, syncLineMessages, migrateLegacyLineMirrors } from './lineSnapshot';
 import { saveLineChannel, bindingVersion } from './lineChannel';
 import { receipts, claim, receive } from './lineReceipts';
 import { buildChatRequestPayload } from './chatRequestPayload';
 import { MemoryNodeDB, MemoryVectorDB } from './memoryPalace/db';
 import { processNewMessagesWithAutoArchive } from './memoryPalace/autoArchive';
 import { lockMemoryForTurnRevision } from './memoryPalace/pipeline';
-import { getReliableMemoryPalaceHighWaterMark } from './memoryPalace/highWaterMark';
+import { getReliableMemoryPalaceHighWaterMark, setReliableMemoryPalaceHighWaterMark } from './memoryPalace/highWaterMark';
 
 const { DatabaseSync } = createRequire(import.meta.url)('node:sqlite');
 const emb = { baseUrl:'https://embedding.invalid/v1', model:'fixture-vector', apiKey:'synthetic', dimensions:3 };
@@ -57,8 +57,8 @@ async function setup(id:string) {
   const modelInputs:string[]=[];
   const mode={provider:false,vector:false,loseAck:false,lostResponse:false};
   const deliveries:string[]=[];
-  const signed=async (eventId:string, source:Record<string,string>={type:'user',userId:owner}, text=marker)=>{
-    const body=JSON.stringify({events:[{webhookEventId:eventId,type:'message',source,timestamp:Date.now(),
+  const signed=async (eventId:string, source:Record<string,string>={type:'user',userId:owner}, text=marker,timestamp=Date.now())=>{
+    const body=JSON.stringify({events:[{webhookEventId:eventId,type:'message',source,timestamp,
       replyToken:source.type==='group'||source.type==='room'?undefined:'fixture-reply',message:{type:'text',text,id:eventId}}]});
     const res=await worker.fetch(new Request(config.workerUrl+'/line-webhook',{method:'POST',body,
       headers:{'x-line-signature':createHmac('sha256','fixture').update(body).digest('base64')}}),env,ctx);
@@ -375,4 +375,128 @@ it('keeps raw text out of requests while BYOK is absent and expires pending text
   await f.sync();
   expect((await f.jobs()).some(j=>j.state==='expired' && !j.text)).toBe(true);
   expect(f.modelInputs).toHaveLength(0);
+});
+
+it('seals existing mirrors once, rejects delayed signed legacy events and recalls only fresh private text',async()=>{
+  const f=await setup('legacy-cutover');
+  const {id,marker,char}=f;
+  let clock=Date.now();
+  vi.spyOn(Date,'now').mockImplementation(()=>clock);
+  const cutoff=clock+360_000;
+  f.env.LINE_MEMORY_CUTOVER_MS=String(cutoff);
+  const archived=await DB.saveMessage({charId:id,role:'user',type:'text',content:'舊來源不明甲',
+    metadata:{source:'line',lineEventId:'old-local'}});
+  const pending=await DB.saveMessage({charId:id,role:'assistant',type:'text',content:'舊來源不明乙',metadata:{source:'line'}});
+  await DB.saveMessage({charId:id,role:'user',type:'text',content:'App 自己的原文仍在'});
+  await setReliableMemoryPalaceHighWaterMark(id,archived);
+  // No V1 ACK or pull under a cutover Worker, before the local receipt exists.
+  await expect(f.sync()).rejects.toThrow();
+  expect(await migrateLegacyLineMirrors(f.config,id).catch(error=>String(error))).toContain('手動維護');
+  f.settings(true);
+  const sealed=await migrateLegacyLineMirrors(f.config,id);
+  expect(sealed).toMatchObject({cutoff, archived:2});
+  expect(await migrateLegacyLineMirrors(f.config,id)).toEqual(sealed);
+  const db=await openDB();
+  const saved=await new Promise<any[]>((resolve,reject)=>{
+    const req=db.transaction('line_legacy_mirrors').objectStore('line_legacy_mirrors')
+      .getAll(IDBKeyRange.bound([id,1],[id,Number.MAX_SAFE_INTEGER]));
+    req.onsuccess=()=>resolve(req.result); req.onerror=()=>reject(req.error);
+  });
+  expect(saved.map(x=>x.message.id)).toEqual([archived,pending]);
+  expect(await DB.getMessagesByCharId(id,true)).toHaveLength(1);
+  expect(await getReliableMemoryPalaceHighWaterMark(id)).toBe(archived);
+  await expect(f.sync()).rejects.toThrow('切換時間未到');
+  await f.signed('received-before-cutover',{type:'user',userId:'fixture-owner'},'切換前收到',cutoff+1);
+  clock=cutoff+1000;
+  f.settings();
+  await f.signed('delayed-old',{type:'user',userId:'fixture-owner'},'舊事件晚到',cutoff-1);
+  await f.signed('at-boundary',{type:'user',userId:'fixture-owner'},'正好同毫秒',cutoff);
+  await f.signed('group-after',{type:'group',groupId:'G',userId:'fixture-owner'},'哥哥 群組文字',cutoff+1);
+  await f.signed('unknown-after',{userId:'fixture-owner'},'來源不明',cutoff+1);
+  await f.signed('new-after',{type:'user',userId:'fixture-owner'},marker,cutoff+1);
+  f.mode.loseAck=true;
+  await expect(f.sync()).rejects.toThrow('ACK lost');
+  const pendingJobs=await f.jobs();
+  expect(pendingJobs.filter(j=>j.text!==undefined).map(j=>j.eventId)).toEqual(['new-after']);
+  expect(pendingJobs.find(j=>j.eventId==='new-after')).toMatchObject({state:'pending',scope:sealed.scope,text:marker});
+  expect(f.modelInputs).toHaveLength(0);
+  f.mode.loseAck=false;
+  await f.sync();
+  await f.sync();
+  expect(f.modelInputs.filter(x=>x.includes('LINE 私訊'))).toHaveLength(1);
+  const node=(await MemoryNodeDB.getByCharId(id)).find(n=>n.content===marker)!;
+  const seen=vi.fn();
+  expect((await f.jobs()).find(j=>j.eventId==='new-after')).toMatchObject({state:'stored',nodes:[node.id]});
+  expect((await MemoryVectorDB.getAllByCharId(id)).some(v=>v.memoryId===node.id)).toBe(true);
+  expect((await DB.getMessagesByCharId(id,true)).map(m=>m.content)).toEqual(['App 自己的原文仍在']);
+  expect(await getReliableMemoryPalaceHighWaterMark(id)).toBe(archived);
+  const question={charId:id,role:'user',type:'text',content:'雨天我要去哪拿第二把傘？',timestamp:clock,id:10000} as const;
+  const result=await buildChatRequestPayload({char:{...char,memories:[],refinedMemories:{},activeMemoryMonths:[],mountedWorldbooks:[]},
+    scene:'chat.private',recallEntryPoint:'chat_app',userProfile:{name:'測試者'} as never,groups:[],emojis:[],categories:[],
+    contextLimit:20,historyMsgs:[question],contextHighWaterMark:archived,
+    realtimeConfig:{weatherEnabled:false,newsEnabled:false} as never,onRecallReceipt:seen});
+  expect(seen.mock.calls.flatMap(([ids])=>ids)).toContain(node.id);
+  expect(result.palaceRecall?.memoryPalaceInjection).toContain(marker);
+  expect(JSON.stringify(result.cleanedApiMessages)).not.toContain(marker);
+  expect(JSON.stringify(result.fullMessages)).not.toContain('舊來源不明');
+  for(let i=0;i<31;i++)await DB.saveMessage({charId:id,role:'user',type:'text',content:'普通聊天 '+i});
+  const normal=await processNewMessagesWithAutoArchive([],id,char.name,emb,llm,'測試者',false,undefined,{waterline});
+  expect(normal?.stored).toBe(1);
+  expect(await getReliableMemoryPalaceHighWaterMark(id)).toBeGreaterThan(archived);
+  expect((await MemoryNodeDB.getByCharId(id)).filter(n=>n.content===marker).map(n=>n.id)).toEqual([node.id]);
+  expect(f.modelInputs.every(x=>!x.includes('舊來源不明'))).toBe(true);
+  // Rotating the verified owner/deployment binding can't reuse the old local seal.
+  f.env.LINE_MEMORY_GENERATION=crypto.randomUUID();
+  await expect(f.sync()).rejects.toThrow('綁定已變更');
+},30000);
+
+it('keeps the ordinary message and does not create a cutover receipt when a live reply points to it',async()=>{
+  const f=await setup('legacy-reference');
+  f.env.LINE_MEMORY_CUTOVER_MS=String(Date.now()+360_000);
+  f.settings(true);
+  const legacy=await DB.saveMessage({charId:f.id,role:'user',type:'text',content:'合成的舊原文',metadata:{source:'line'}});
+  await DB.saveMessage({charId:f.id,role:'assistant',type:'text',content:'App 回覆',
+    replyTo:{id:legacy,content:'合成的舊原文',name:'測試者'}});
+  await expect(migrateLegacyLineMirrors(f.config,f.id)).rejects.toThrow('直接引用');
+  expect(await DB.getMessagesByCharId(f.id,true)).toHaveLength(2);
+  const { readLineLegacyCutover }=await import('./lineLegacyMigration');
+  expect(await readLineLegacyCutover(f.id)).toBeUndefined();
+});
+
+it('rolls back intact after a conflicting archive insert instead of deleting any source message',async()=>{
+  const f=await setup('legacy-aborted-transaction');
+  f.env.LINE_MEMORY_CUTOVER_MS=String(Date.now()+360_000);
+  f.settings(true);
+  const first=await DB.saveMessage({charId:f.id,role:'user',type:'text',content:'合成第一筆',metadata:{source:'line'}});
+  const second=await DB.saveMessage({charId:f.id,role:'user',type:'text',content:'合成第二筆',metadata:{source:'line'}});
+  const db=await openDB();
+  await new Promise<void>((resolve,reject)=>{
+    const tx=db.transaction('line_legacy_mirrors','readwrite');
+    tx.objectStore('line_legacy_mirrors').add({id:second,charId:f.id});
+    tx.oncomplete=()=>resolve(); tx.onabort=()=>reject(tx.error);
+  });
+  await expect(migrateLegacyLineMirrors(f.config,f.id)).rejects.toThrow();
+  expect((await DB.getMessagesByCharId(f.id,true)).map(row=>row.id)).toEqual([first,second]);
+  const { readLineLegacyCutover }=await import('./lineLegacyMigration');
+  expect(await readLineLegacyCutover(f.id)).toBeUndefined();
+  const firstCopy=await new Promise((resolve,reject)=>{
+    const req=db.transaction('line_legacy_mirrors').objectStore('line_legacy_mirrors').get([f.id,first]);
+    req.onsuccess=()=>resolve(req.result); req.onerror=()=>reject(req.error);
+  });
+  expect(firstCopy).toBeUndefined();
+});
+
+
+it('omits old derived snapshot text at the Worker read boundary during cutover',async()=>{
+  const f=await setup('legacy-snapshot');
+  const old='只能留在舊快照的合成資料';
+  const existing=(await getSnapshot(f.db,f.id))!;
+  await putSnapshot(f.db,{...existing,char:{...existing.char,memories:[{date:'2026-12-01',summary:old}],
+    refinedMemories:{m:old}, impression:old, memoryPalaceInjection:old},
+    recentMessages:[{role:'user',content:old}],recallSummary:old,innerState:old},Date.now());
+  expect(JSON.stringify(await getSnapshot(f.db,f.id))).toContain(old);
+  const safe=await getSnapshot(f.db,f.id,true);
+  expect(JSON.stringify(safe)).not.toContain(old);
+  expect(safe?.char.id).toBe(f.id);
+  expect(safe?.recentMessages).toEqual([]);
 });

@@ -9,7 +9,7 @@ import SettingsDetailPage from './SettingsDetailPage';
 import Switch from '../os/Switch';
 import { ApiInput, ApiSecretInput } from './ApiInput';
 import { lineAuthHeaders, lineWebhookUrl, loadLineChannel, saveLineChannel, type LineChannelConfig } from '../../utils/lineChannel';
-import { syncLineMessages, uploadCurrentLineSnapshot } from '../../utils/lineSnapshot';
+import { migrateLegacyLineMirrors, syncLineMessages, uploadCurrentLineSnapshot } from '../../utils/lineSnapshot';
 import { markLineSnapshotDirty } from '../../utils/lineSnapshotSync';
 import { LineProviderSyncError, resolveLineProvider, syncLineProvider } from '../../utils/lineProvider';
 import { describeProactiveRunResult, fetchLineProactiveStatus, loadLastKnownLineProactiveStatus, runLineProactiveNow, updateLineProactiveConfig, type LineProactiveStatus } from '../../utils/lineProactive';
@@ -211,6 +211,13 @@ export function LineSettingsPages({ onClose, addToast, characters, userProfile, 
     return result.pulled ? '已確認收件，記憶整理依角色設定另行處理' : 'LINE 上沒有新訊息';
   });
 
+  const migrateMirrors = () => run('保存舊 LINE 鏡像', async () => {
+    if (!config.characterId) throw new Error('請先選一個角色');
+    if (!window.confirm('確認已備份、關閉其他裝置和分頁，並開啟記憶宮殿手動維護？舊 LINE 紀錄只保存，不會重新整理。')) return '未搬移';
+    const result = await migrateLegacyLineMirrors(config, config.characterId);
+    return `已保存 ${result.archived} 則舊紀錄。切換時間到後，再關閉手動維護並同步新私訊。`;
+  });
+
   const toggleEnabled = async (next: boolean) => {
     const nextConfig = { ...config, enabled: next };
     persist(nextConfig);
@@ -355,6 +362,12 @@ export function LineSettingsPages({ onClose, addToast, characters, userProfile, 
             disabled={!webhookUrl} onClick={() => void copyWebhook()}>複製 Webhook 地址</button>
         </div>
         {syncInfo ? <p className="text-xs text-slate-400">{syncInfo}</p> : null}
+        <details className="text-xs text-slate-500">
+          <summary>舊 LINE 記憶遷移</summary>
+          <p className="py-1">先備份，再關閉其他裝置和分頁、開啟記憶宮殿手動維護。Worker 必須先設定切換時間。</p>
+          <button type="button" className="rounded-lg border border-slate-300 px-3 py-2 disabled:opacity-50"
+            disabled={!ready || busy !== null} onClick={migrateMirrors}>唯讀保存舊 LINE 紀錄</button>
+        </details>
         {webhookUrl ? <p className="break-all text-xs text-slate-400">Webhook：{webhookUrl}</p> : null}
       </section>
 

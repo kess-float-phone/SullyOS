@@ -1,4 +1,4 @@
-import { currentScope, project, protocol, stamp } from './lineImportScope';
+import { currentScope, project, protocolFor, readCutover, stamp } from './lineImportScope';
 // worker/line/src/index.ts
 // sullyos-line Worker 入口：LINE webhook 收件＋伺服器端生成。
 //
@@ -508,7 +508,7 @@ export const processBurstRows = async (
   if (!characterId) {
     return { ok: false, note: '尚未綁定角色（line_bot_config.character_id 為空）' };
   }
-  const snapshot = await getSnapshot(env.DB, characterId);
+  const snapshot = await getSnapshot(env.DB, characterId, env.LINE_MEMORY_CUTOVER_MS !== undefined);
   if (!snapshot) {
     deps.log?.('error', { reason: 'no_snapshot' });
     return { ok: false, note: '尚無快照（瀏覽器未上傳 /line-snapshot）' };
@@ -621,7 +621,7 @@ export const processBurstRows = async (
     userContents.push(label ? labelContent(media.content, label) : media.content);
     userSummaries.push(labeledSummary(row, media.summary));
   }
-  const dmHistory = route?.origin === 'line_dm'
+  const dmHistory = env.LINE_MEMORY_CUTOVER_MS !== undefined ? [] : route?.origin === 'line_dm'
     ? (await readVerifiedOwnerDmHistory(env.DB, characterId, ownerUserId!, rows.map(row => row.id)))
         .map(message => ({ role: message.role, content: message.content, timestamp: message.created_at }))
     : route ? [] : snapshot.recentMessages;
@@ -921,7 +921,7 @@ const handleWebhook = async (request: Request, env: LineEnv, ctx: ExecutionConte
   }
   try {
     const scope = config ? await currentScope(env, config).catch(() => null) : null;
-    for (const event of toQueue) stamp(event, scope, effectiveOwner);
+    for (const event of toQueue) stamp(event, scope, effectiveOwner, readCutover(env));
     await env.LINE_QUEUE.sendBatch(toQueue.map(event => ({ body: event })));
   } catch (error) {
     console.error('[sullyos-line] webhook 入隊失敗:', error);
@@ -1219,6 +1219,8 @@ const handleSync = async (request: Request, env: LineEnv): Promise<Response> => 
   const since = Number(url.searchParams.get('since') || '0') || 0;
   if (!characterId) return json({ error: 'characterId required' }, 400);
   const requested = url.searchParams.get('memory');
+  const protocol = protocolFor(env);
+  const cutover = readCutover(env);
   const bound = await getBotConfig(env.DB);
   const scope = await currentScope(env, bound);
   if (requested || env.LINE_MEMORY_GENERATION || url.pathname === '/line-sync/binding') {
@@ -1226,7 +1228,7 @@ const handleSync = async (request: Request, env: LineEnv): Promise<Response> => 
     if (!scope || bound.character_id !== characterId) return json({ error: 'inactive binding' }, 403);
   }
   if (url.pathname === '/line-sync/binding') {
-    return json({ ok:true, protocol, scope, characterId });
+    return json({ ok:true, protocol, scope, characterId, ...(cutover === undefined ? {} : { cutover, serverTime:Date.now() }) });
   }
   const cursor = url.searchParams.get('cursor');
   let after: OutboxCursor | undefined;
@@ -1291,7 +1293,7 @@ const handleSyncAck = async (request: Request, env: LineEnv): Promise<Response> 
   const ack = body as { protocol?: string; scope?: string };
   if (env.LINE_MEMORY_GENERATION || ack.protocol) {
     const scope = await currentScope(env, config);
-    if (!scope || ack.protocol !== protocol || ack.scope !== scope) return json({ error: 'binding changed' }, 409);
+    if (!scope || ack.protocol !== protocolFor(env) || ack.scope !== scope) return json({ error: 'binding changed' }, 409);
   }
   await markOutboxSynced(env.DB, characterId, [...new Set<number>(ids)]);
   return json({ ok: true });

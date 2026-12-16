@@ -605,13 +605,25 @@ export const reclaimStaleProcessing = async (db: SqlExecutor, nowMs: number): Pr
   };
 };
 
-export const getSnapshot = async (db: SqlExecutor, characterId: string): Promise<LineSnapshot | null> => {
+export const getSnapshot = async (db: SqlExecutor, characterId: string, excludeLegacy = false): Promise<LineSnapshot | null> => {
   const row = await db.prepare(
     `SELECT snapshot_json FROM line_context_snapshots WHERE character_id = ?`,
   ).bind(characterId).first<{ snapshot_json: string }>();
   if (!row) return null;
   try {
-    return JSON.parse(row.snapshot_json) as LineSnapshot;
+    const snapshot = JSON.parse(row.snapshot_json) as LineSnapshot;
+    if (!excludeLegacy) return snapshot;
+    // Archived mirrors had no reliable audience tags. Don't propagate derived
+    // impressions or summaries from an already-stored snapshot after cutover.
+    const {
+      memories, refinedMemories, activeMemoryMonths, impression, selfInsights,
+      buffInjection, memoryPalaceInjection, roomPlatesInjection, ...char
+    } = snapshot.char;
+    const {
+      recallSummary, memoryPalaceInjection: _oldPalace, innerState,
+      locationContext, scheduleText, ...rest
+    } = snapshot;
+    return { ...rest, char, recentMessages: [] };
   } catch {
     return null;
   }

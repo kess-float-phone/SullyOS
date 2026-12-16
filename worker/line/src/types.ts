@@ -181,6 +181,8 @@ export interface QueueProducer {
 
 export interface LineEnv {
   LINE_MEMORY_GENERATION?: string;
+  /** Operator-confirmed Unix milliseconds. Enables the cutover-only memory protocol. */
+  LINE_MEMORY_CUTOVER_MS?: string;
   DB: D1Database;
   LINE_CHANNEL_SECRET?: string;
   LINE_CHANNEL_ACCESS_TOKEN?: string;

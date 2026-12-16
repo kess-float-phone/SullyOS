@@ -17,6 +17,8 @@ import { bindingVersion, lineAuthHeaders, loadLineChannel, type LineChannelConfi
 import { LineProviderSyncError, lineWorkerEndpoint, resolveLineProvider, safeLineHttpsUrl, syncLineProvider } from './lineProvider';
 import { buildLineSnapshotChar, type LineSnapshotCharacter } from './lineSnapshotProjection';
 import { runLineMemoryBridge } from './lineMemoryBridge';
+import { LINE_CUTOVER_PROTOCOL, hasLegacyLineMirror, lineImportLock, readLineLegacyCutover, sameCutover, sealLineLegacyMirrors } from './lineLegacyMigration';
+import { SESSION_SPACE_ID } from './userSpaces';
 export { buildLineSnapshotChar, type LineSnapshotCharacter } from './lineSnapshotProjection';
 import {
   importLineOutbox,
@@ -265,7 +267,45 @@ export const uploadCurrentLineSnapshot = async (
   return ok;
 };
 
-const protocol = 'owner-text-v1';
+const legacyProtocol = 'owner-text-v1';
+
+export async function migrateLegacyLineMirrors(config: LineChannelConfig, characterId: string) {
+  const { readMaintenanceSettings } = await import('./memoryPalace/maintenanceMode');
+  const { lockMemoryForTurnRevision } = await import('./memoryPalace/pipeline');
+  const headers = lineAuthHeaders(config);
+  const url = config.workerUrl.trim().replace(/\/+$/, '');
+  if (!headers || !safeLineHttpsUrl(url) || !navigator.locks)
+    throw Error('需使用安全連線及支援跨分頁鎖的瀏覽器');
+  const binding = bindingVersion();
+  const current = () => {
+    const live = loadLineChannel();
+    return readMaintenanceSettings().enabled && config.enabled && live.enabled && live.characterId === characterId &&
+      live.workerUrl === url && live.token === config.token.trim() && bindingVersion() === binding;
+  };
+  if (!current()) throw Error('請先確認 LINE 綁定並開啟記憶宮殿手動維護');
+  return navigator.locks.request(lineImportLock(SESSION_SPACE_ID, characterId), async () => {
+    const unlock = lockMemoryForTurnRevision(characterId);
+    if (!unlock) throw Error('正在整理記憶，尚未移動任何舊資料');
+    try {
+      const query = new URLSearchParams({ characterId, memory: LINE_CUTOVER_PROTOCOL });
+      const started = performance.now();
+      const request = await fetch(`${url}/line-sync/binding?${query}`, { headers, cache:'no-store', redirect:'error' });
+      if (!request.ok) throw Error('Worker 尚未準備好遷移，沒有改動本機資料');
+      const body = await request.json();
+      if (body?.ok !== true || body.protocol !== LINE_CUTOVER_PROTOCOL || body.characterId !== characterId ||
+          !/^[a-f0-9]{64}$/.test(body.scope || '') || !Number.isSafeInteger(body.cutover) ||
+          !Number.isSafeInteger(body.serverTime) || !current())
+        throw Error('無法確認 Worker 的遷移綁定');
+      const cutover = { scope: body.scope, cutoff: body.cutover, binding };
+      const prior = await readLineLegacyCutover(characterId);
+      if (!prior && body.cutover - body.serverTime < 300_000)
+        throw Error('距切換少於五分鐘，沒有搬移資料。請先調整 Worker 切換時間');
+      const deadline = started + Math.min(body.cutover - body.serverTime - 60_000, 120_000);
+      return await sealLineLegacyMirrors(characterId, cutover, () => current() && (!!prior || performance.now() < deadline));
+    } finally { unlock(); }
+  });
+}
+
 function parseLineOutboxPage(value: unknown, scope: string): LineOutboxPage {
   const mismatch = () => new Error('LINE Worker 未回傳有效的游標和確認資料，請確認 App 與 Worker 版本相符');
   if (!value || typeof value !== 'object') throw mismatch();
@@ -306,12 +346,16 @@ export const syncLineMessages = async (
   const workerUrl = config.workerUrl.trim().replace(/\/+$/, '');
   if (!safeLineHttpsUrl(workerUrl)) throw Error('需要 HTTPS Worker');
   const version = bindingVersion();
+  const migration = await readLineLegacyCutover(characterId);
+  const protocol = migration ? LINE_CUTOVER_PROTOCOL : legacyProtocol;
+  if (migration && migration.binding !== version) throw Error('遷移綁定已變更；先核對保存收據，停止同步');
   const current = () => {
     const live = loadLineChannel();
     return config.enabled && config.characterId === characterId && live.enabled && live.characterId === characterId
       && live.workerUrl === workerUrl && live.token === config.token.trim() && bindingVersion() === version;
   };
   if (!current()) throw Error('LINE 綁定已變更');
+  if (migration && await hasLegacyLineMirror(characterId)) throw Error('仍有舊版 LINE 寫入；停止同步');
   await expireReceipts();
   let excluded = 0;
   const endpoint = `${workerUrl}/line-sync`;
@@ -325,6 +369,9 @@ export const syncLineMessages = async (
     if (body?.ok !== true || body.protocol !== protocol || body.characterId !== characterId
         || typeof body.scope !== 'string' || !/^[a-f0-9]{64}$/.test(body.scope) || !current())
       throw Error('LINE Worker 不支援可信私訊，請確認版本相符');
+    if (migration && (!sameCutover(migration, { scope: body.scope, cutoff: body.cutover, binding: version }) ||
+      !Number.isSafeInteger(body.serverTime) || body.serverTime <= migration.cutoff))
+      throw Error('LINE 切換時間未到，或綁定已變更；停止同步');
     return body.scope;
   };
   const scope = await readScope();
@@ -350,6 +397,7 @@ export const syncLineMessages = async (
       return receive(row, scope, characterId, version);
     },
     async acknowledge(ids) {
+      if (migration && await hasLegacyLineMirror(characterId)) throw Error('仍有舊版 LINE 寫入；不確認收件');
       if (!current()) throw Error('LINE 綁定已變更');
       const res = await fetch(`${endpoint}/ack`, {
         method: 'POST',

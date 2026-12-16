@@ -1,6 +1,7 @@
-import { DB, openDB } from './db';
+import { DB } from './db';
 import { claim, settle, type Receipt, type State } from './lineReceipts';
 import { SESSION_SPACE_ID } from './userSpaces';
+import { hasLegacyLineMirror, lineImportLock, readLineLegacyCutover } from './lineLegacyMigration';
 import type { DialogueApiConfig } from '../types';
 import type { LightLLMConfig } from './memoryPalace/pipeline';
 import type { EmbeddingConfig } from './memoryPalace/types';
@@ -22,23 +23,6 @@ function readStoredMemoryPalaceConfig(): StoredMemoryPalaceConfig | undefined {
   } catch {
     return undefined;
   }
-}
-
-// Old mirrors may already have generated nodes, references or archive fragments.
-// Even a high watermark cannot prove whether one event was extracted.
-async function hasMirror(charId: string) {
-  const db = await openDB();
-  return new Promise<boolean>((resolve,reject) => {
-    const tx = db.transaction('messages');
-    const req = tx.objectStore('messages').index('charId').openCursor(charId);
-    tx.onabort = () => reject(tx.error);
-    req.onsuccess = () => {
-      const cursor = req.result;
-      if (!cursor) return resolve(false);
-      if (cursor.value.metadata?.source === 'line') return resolve(true);
-      cursor.continue();
-    };
-  });
 }
 
 async function processReceipt(job:Receipt, name:string, user:string, emb:EmbeddingConfig,
@@ -83,7 +67,7 @@ async function processReceipt(job:Receipt, name:string, user:string, emb:Embeddi
 export async function runLineMemoryBridge(id:string, scope:string, binding:string, active:()=>Promise<boolean>) {
   try {
     if (!navigator.locks) return; // fail closed on browsers without cross-tab exclusion
-    await navigator.locks.request('line-import:'+JSON.stringify([SESSION_SPACE_ID,id]), async () => {
+    await navigator.locks.request(lineImportLock(SESSION_SPACE_ID, id), async () => {
       const char = await DB.getCharacter(id);
       if (!char?.memoryPalaceEnabled) return;
       const { readMaintenanceSettings } = await import('./memoryPalace/maintenanceMode');
@@ -95,12 +79,15 @@ export async function runLineMemoryBridge(id:string, scope:string, binding:strin
       const llm = resolveMemoryPalaceLlm(cfg?.lightLLM as Partial<DialogueApiConfig>);
       if (!hasRunnableMemoryPalaceLlm(llm)) return;
       const user = await DB.getUserProfile().catch(()=>null);
+      const sealed = await readLineLegacyCutover(id);
+      // A stale old tab may have written a mirror again. Leave new receipts pending.
+      if (sealed && (sealed.scope !== scope || sealed.binding !== binding || await hasLegacyLineMirror(id))) return;
       let legacy:boolean | undefined;
       for (let i=0; i<12; i++) {
         const job = await claim(scope,id,binding);
         if (!job) return;
         try {
-          legacy ??= await hasMirror(id);
+          legacy ??= await hasLegacyLineMirror(id);
           if (legacy) await settle(job,'legacy');
           else await processReceipt(job,char.name,user?.name || '',emb as EmbeddingConfig,llm,active);
         } catch {

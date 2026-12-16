@@ -64,6 +64,7 @@ const OAUTH_STATE_TTL_MS = 10 * 60 * 1000;
 
 export interface ThreadsEnv {
     DB: D1Database;
+    LINE_MEMORY_CUTOVER_MS?: string;
     THREADS_APP_ID?: string;
     THREADS_APP_SECRET?: string;
     /** 後端發布許可：只有精確字串 true 會允許發文或回覆。 */

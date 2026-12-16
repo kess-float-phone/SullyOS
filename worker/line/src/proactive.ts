@@ -505,7 +505,7 @@ export async function runProactive(
     const botConfig = await getBotConfig(env.DB);
     const characterId = botConfig.character_id;
     if (!characterId) return { ok: false, decision: 'skip', kind: 'none', draft: null, reason: 'no_character_bound', sent: false, dryRun };
-    const snapshot = await getSnapshot(env.DB, characterId);
+    const snapshot = await getSnapshot(env.DB, characterId, env.LINE_MEMORY_CUTOVER_MS !== undefined);
     if (!snapshot) return { ok: false, decision: 'skip', kind: 'none', draft: null, reason: 'no_snapshot', sent: false, dryRun };
 
     const memories = await listMemoryContext(env.DB);

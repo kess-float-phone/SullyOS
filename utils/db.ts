@@ -101,7 +101,7 @@ const DB_NAME = spaceDatabaseName('AetherOS_Data');
 //      有的测试库在更早的版本号上就建了这两张表，所以建表和建索引都按「不存在才建」写，不看 oldVersion。
 // v80：Threads 真貼文（threads_posts：她的貼文＋他發的文，與 social_posts 的哔哔本機模擬貼文分開；
 //      顯示層未定——只做拉取＋儲存，不混進哔哔、不改顯示 UI，見 docs/threads-setup.md）。
-const DB_VERSION = 80;
+const DB_VERSION = 81;
 
 const STORE_CHARACTERS = 'characters';
 const STORE_CHAR_GROUPS = 'character_groups'; // 角色分组定义（角色通过 groupId 指向；与群聊 groups 无关）
@@ -583,6 +583,8 @@ function makeSpaceOpener(DB_NAME: string) {
       createStore(STORE_CUSTOM_APP_DATA, { keyPath: ['appId', 'key'] });
 
       createStore(STORE_HOTNEWS, { keyPath: 'id' });
+      // Dedicated sealed LINE archive; the chat and memory readers never scan it.
+      createStore('line_legacy_mirrors', { keyPath: ['charId', 'id'] });
 
       // ─── Memory Palace (记忆宫殿) stores ───
       if (!db.objectStoreNames.contains('memory_nodes')) {
@@ -1036,8 +1038,9 @@ export const DB = {
   deleteCharacter: async (id: string): Promise<void> => {
     const db = await openDB();
     await new Promise<void>((resolve, reject) => {
-      const transaction = db.transaction(STORE_CHARACTERS, 'readwrite');
+      const transaction = db.transaction([STORE_CHARACTERS, 'line_legacy_mirrors'], 'readwrite');
       transaction.objectStore(STORE_CHARACTERS).delete(id);
+      transaction.objectStore('line_legacy_mirrors').delete(IDBKeyRange.bound([id, 0], [id, Number.MAX_SAFE_INTEGER]));
       transaction.oncomplete = () => resolve();
       transaction.onerror = () => reject(transaction.error);
       transaction.onabort = () => reject(transaction.error || new Error('角色删除失败'));
