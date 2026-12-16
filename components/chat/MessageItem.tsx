@@ -833,6 +833,7 @@ const TransferCard: React.FC<{
                                 </div>
                             ) : (
                                 <button
+                                    data-sully-transfer-close=""
                                     onClick={() => setOpen(false)}
                                     className="w-full py-2.5 rounded-xl text-sm font-medium text-slate-500 bg-slate-100 active:scale-95 transition-transform mt-1"
                                 >關閉</button>

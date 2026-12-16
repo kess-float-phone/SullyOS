@@ -39,7 +39,7 @@ export function CompanionSubtitles({ line, original, translation, clock, visible
   }, [visible, page, line.status, audio, finished, index, pages.length, repeatSample]);
 
   if (!visible || finished || !page || line.status === 'interrupted' || (line.status === 'speaking' && !audio)) return null;
-  return <section className="companion-caption" aria-label="目前臺詞" data-role={line.role}>
+  return <section className="companion-caption" aria-label="目前台詞" data-role={line.role}>
     <p>{page.text}</p>
     {page.translation && <p className="companion-subtitle" lang={line.language}>{page.translation}</p>}
   </section>;

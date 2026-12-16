@@ -1512,7 +1512,7 @@ const WorldView: React.FC<{
                     className="h-7 w-7 rounded-full flex items-center justify-center text-white/70 disabled:opacity-25 active:bg-white/10" style={{ border: '1px solid rgba(255,255,255,.14)' }}><CaretLeft size={13} weight="bold" /></button>
                 <span className="text-[10.5px] text-white/45 tracking-wider tabular-nums">{curRoomPage + 1} / {roomTotalPages}</span>
                 <button onClick={() => onRoomPageChange(1)} disabled={curRoomPage >= roomTotalPages - 1}
-                    aria-label="下一页房间"
+                    aria-label="下一頁房間"
                     className="h-7 w-7 rounded-full flex items-center justify-center text-white/70 disabled:opacity-25 active:bg-white/10" style={{ border: '1px solid rgba(255,255,255,.14)' }}><CaretRight size={13} weight="bold" /></button>
             </div>
         )}
@@ -3003,7 +3003,7 @@ const RoomScene: React.FC<{
                                 {all.length > 0 && <span className="text-[9px] text-white/30 tabular-nums">{all.length} 條</span>}
                                 {all.length > 0 && (confirmClear ? (
                                     <span className="ml-auto flex items-center gap-1.5">
-                                        <button onClick={submitClear} className="text-[10px] px-2 py-0.5 rounded-full text-white font-semibold" style={{ background: 'rgba(244,63,94,.85)' }}>确认清空</button>
+                                        <button onClick={submitClear} className="text-[10px] px-2 py-0.5 rounded-full text-white font-semibold" style={{ background: 'rgba(244,63,94,.85)' }}>確認清空</button>
                                         <button onClick={() => setConfirmClear(false)} className="text-[10px] px-2 py-0.5 rounded-full text-white/70 bg-white/10">取消</button>
                                     </span>
                                 ) : (
@@ -3348,10 +3348,10 @@ const UploadModal: React.FC<{
                                 <span className="text-[9.5px] text-indigo-300/55 shrink-0">亂碼？換編碼</span>
                                 <select value={chosenEncoding} onChange={e => redecode(e.target.value)}
                                     className="flex-1 text-[10px] bg-[#1b2236] text-indigo-100 [color-scheme:dark] border border-indigo-300/25 rounded px-1.5 py-1 outline-none">
-                                    <option value="auto" className="bg-[#1b2236] text-indigo-100">自动识别</option>
+                                    <option value="auto" className="bg-[#1b2236] text-indigo-100">自動識別</option>
                                     <option value="utf-8" className="bg-[#1b2236] text-indigo-100">UTF-8</option>
-                                    <option value="gb18030" className="bg-[#1b2236] text-indigo-100">简体中文 · GB18030 / GBK</option>
-                                    <option value="big5" className="bg-[#1b2236] text-indigo-100">繁体中文 · Big5</option>
+                                    <option value="gb18030" className="bg-[#1b2236] text-indigo-100">簡體中文 · GB18030 / GBK</option>
+                                    <option value="big5" className="bg-[#1b2236] text-indigo-100">繁體中文 · Big5</option>
                                     <option value="shift_jis" className="bg-[#1b2236] text-indigo-100">日文 · Shift_JIS</option>
                                     <option value="euc-jp" className="bg-[#1b2236] text-indigo-100">日文 · EUC-JP</option>
                                 </select>
@@ -3368,7 +3368,7 @@ const UploadModal: React.FC<{
                 <div className="space-y-2.5">
                     <input value={title} onChange={e => setTitle(e.target.value)} placeholder="書名（必填）" className={`${uploadFieldClass} text-[13px]`} />
                     <input value={author} onChange={e => setAuthor(e.target.value)} placeholder="作者（選填）" className={`${uploadFieldClass} text-[13px]`} />
-                    <label className="block text-[11px] text-indigo-100">書籍分類<select aria-label="上架書籍分類" value={categoryId} onChange={e => setCategoryId(e.target.value)} disabled={busy} className={`${uploadFieldClass} mt-1 text-[13px]`}><option value="">未分类</option>{categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+                    <label className="block text-[11px] text-indigo-100">書籍分類<select aria-label="上架書籍分類" value={categoryId} onChange={e => setCategoryId(e.target.value)} disabled={busy} className={`${uploadFieldClass} mt-1 text-[13px]`}><option value="">未分類</option>{categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
                     <input value={summary} onChange={e => setSummary(e.target.value)} placeholder="一句話簡介（選填，餵給角色當背景）" className={`${uploadFieldClass} text-[13px]`} />
                     {!fileInfo && (
                         <>

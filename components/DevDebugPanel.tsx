@@ -536,7 +536,7 @@ const DevDebugPanel: React.FC = () => {
                         </div>
                         <button
                             type="button"
-                            aria-label="关闭调试面板"
+                            aria-label="關閉除錯面板"
                             onClick={() => setOpen(false)}
                             className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/10 text-white/70 active:scale-95"
                         >

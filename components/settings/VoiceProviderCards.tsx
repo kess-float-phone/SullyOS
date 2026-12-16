@@ -40,7 +40,7 @@ export default function VoiceProviderCards({ selected, onSelect, panels, request
               <button type="button" aria-label={`${open ? '收起' : '配置'} ${name}`} aria-expanded={open}
                 aria-controls={panelId} onClick={() => setExpanded(open ? null : id)}
                 className="flex min-h-11 shrink-0 items-center gap-1 px-2 text-xs font-medium text-slate-600">
-                {open ? '收起' : '配置'}
+                {open ? '收起' : '設定'}
                 <CaretDown aria-hidden="true" size={13} className={open ? 'rotate-180' : ''} />
               </button>
             </div>

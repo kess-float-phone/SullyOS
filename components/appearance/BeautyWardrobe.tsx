@@ -111,7 +111,7 @@ function WardrobeDetail({ entry, initial, onClose, onApply,onEdit,onExport,onSha
         {metadata && <details><summary>作者留言與使用規範</summary>
           {metadata.message && <p className="wardrobe-message">{metadata.message}</p>}
           <p>{metadata.allowRemix ? '允許二改' : '不允許二改'} · {metadata.allowRedistribute ? '允許二次傳播' : '不允許二次傳播'}</p>
-          <p>导出版本：{metadata.exportVersion}</p><p>Repo：{metadata.platforms.join('、')}{metadata.contact && ` · ${metadata.contact}`}</p>
+          <p>匯出版本：{metadata.exportVersion}</p><p>Repo：{metadata.platforms.join('、')}{metadata.contact && ` · ${metadata.contact}`}</p>
           <p>{metadata.bugFeedback === 'welcome' ? '歡迎回饋 Bug' : 'Bug 請自行修復處理'}</p>
         </details>}
       </div>

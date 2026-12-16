@@ -28,14 +28,14 @@ it('requires explicit original selection, preserves choice on warning cancellati
     const original = document.querySelector<HTMLButtonElement>('[role=switch]')!;
     expect(original.getAttribute('aria-checked')).toBe('false');
     await act(async () => original.click());
-    await act(async () => button('发送').click());
+    await act(async () => button('傳送').click());
     expect(document.body.textContent).toContain('Token');
     await act(async () => Array.from(document.querySelectorAll('button')).filter(b => b.textContent === '取消')[0].click());
     expect(send).not.toHaveBeenCalled(); expect(original.getAttribute('aria-checked')).toBe('true');
-    await act(async () => button('发送').click());
+    await act(async () => button('傳送').click());
     const remember = Array.from(document.querySelectorAll<HTMLButtonElement>('[role=checkbox]')).find(b => b.textContent === '不再提示')!;
     await act(async () => remember.click());
-    await act(async () => button('仍然发送原图').click());
+    await act(async () => button('仍要傳送原圖').click());
     expect(send).toHaveBeenCalledWith([true]);
     expect(localStorage.getItem('chat_original_photo_notice_dismissed')).toBe('1');
 });
@@ -44,15 +44,15 @@ it('stacks several photos and lets each one be sent as original from the viewer'
     localStorage.setItem('chat_original_photo_notice_dismissed', '1');
     const send = vi.fn();
     await act(async () => root.render(React.createElement(PhotoSendDialog, { files: [photo('a.png'), photo('b.png'), photo('c.png')], onSend: send, onClose: vi.fn() })));
-    expect(document.querySelectorAll('[aria-label="预览图片"] img')).toHaveLength(3);
-    await act(async () => document.querySelector<HTMLButtonElement>('[aria-label="预览图片"]')!.click());
-    const viewer = document.querySelector('[role=dialog][aria-label="预览图片"]')!;
+    expect(document.querySelectorAll('[aria-label="預覽圖片"] img')).toHaveLength(3);
+    await act(async () => document.querySelector<HTMLButtonElement>('[aria-label="預覽圖片"]')!.click());
+    const viewer = document.querySelector('[role=dialog][aria-label="預覽圖片"]')!;
     expect(viewer.textContent).toContain('1 / 3');
     // 只给第一张开原图
     await act(async () => viewer.querySelector<HTMLButtonElement>('[role=switch]')!.click());
     await act(async () => button('完成').click());
-    expect(document.querySelector('[aria-label="发送相册图片"]')!.textContent).toContain('1/3');
-    await act(async () => button('发送').click());
+    expect(document.querySelector('[aria-label="傳送相簿圖片"]')!.textContent).toContain('1/3');
+    await act(async () => button('傳送').click());
     expect(send).toHaveBeenCalledWith([true, false, false]);
 });
 
@@ -65,9 +65,9 @@ it('caps a selection at ten photos and sends them in order with fixed analytics 
     expect(input.multiple).toBe(true);
     Object.defineProperty(input, 'files', { configurable: true, value: Array.from({ length: 12 }, (_, i) => photo(`${i}.png`)) });
     await act(async () => { input.dispatchEvent(new Event('change', { bubbles: true })); });
-    expect(document.body.textContent).toContain('发送 10 张图片');
-    expect(document.body.textContent).toContain('一次最多 10 张');
-    await act(async () => button('发送').click());
+    expect(document.body.textContent).toContain('傳送 10 張圖片');
+    expect(document.body.textContent).toContain('一次最多 10 張');
+    await act(async () => button('傳送').click());
     expect(sent).toEqual(Array.from({ length: 10 }, (_, i) => `${i}.png`));
     expect(select).toHaveBeenLastCalledWith(expect.any(File), false);
     expect(trackEvent).toHaveBeenCalledWith('发送相册图片', { 张数: '5到10张', 原图: '无' });
@@ -82,7 +82,7 @@ it('sends each later photo through the latest handler so a reply quote is not re
     await act(async () => root.render(React.createElement(AlbumPhotoPicker, { inputRef: ref, onImageSelect: first })));
     Object.defineProperty(ref.current!, 'files', { configurable: true, value: [photo('a.png'), photo('b.png')] });
     await act(async () => { ref.current!.dispatchEvent(new Event('change', { bubbles: true })); });
-    await act(async () => button('发送').click());
+    await act(async () => button('傳送').click());
     // 第一张发完前父组件已重渲染（引用回复被清空），第二张应当走新的发送函数
     await act(async () => root.render(React.createElement(AlbumPhotoPicker, { inputRef: ref, onImageSelect: latest })));
     await act(async () => finishFirst());

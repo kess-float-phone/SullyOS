@@ -1389,7 +1389,7 @@ export const QixiDemoSession: React.FC<QixiDemoSessionProps> = ({ char, user, ap
                 <p>本次旅程共會呼叫 {QIXI_MODEL_API_CALL_COUNT} 次模型 API，請確認目前 API 設定與額度合適。</p>
                 <p className="q7-api-confirm__note">確認後才會開始整理記憶；取消不會發起任何一次生成呼叫。</p>
                 <div className="q7-api-confirm__actions">
-                    <button type="button" data-qixi-action="confirm-api-and-start" onClick={confirmApiAndStart}>配置沒問題，開始</button>
+                    <button type="button" data-qixi-action="confirm-api-and-start" onClick={confirmApiAndStart}>設定沒問題，開始</button>
                     <button type="button" data-qixi-action="cancel-api-confirmation" className="is-quiet" onClick={() => setApiConfirmationOpen(false)}>先不開始</button>
                 </div>
             </section>
@@ -1407,7 +1407,7 @@ export const QixiDemoSession: React.FC<QixiDemoSessionProps> = ({ char, user, ap
                     <h2>這一段沒有生成成功</h2>
                     <p>{generationError.message}</p>
                     <p>系統沒有自動重試，也沒有用固定文案冒充生成結果。</p>
-                    <button type="button" data-qixi-action={`retry-${generationError.part}`} onClick={() => void retryGeneration()}>重新生成這一部分</button>
+                    <button type="button" data-qixi-action={`retry-${generationError.part}`} onClick={() => void retryGeneration()}>重新產生這一部分</button>
                     <button type="button" className="is-quiet" onClick={onClose}>先退出活動</button>
                 </section>
             </div>}

@@ -179,7 +179,7 @@ const SARModuleDetail: React.FC<{
 }> = ({ module, quantity, onClose }) => (
     <div className="sarg-detail-backdrop" role="dialog" aria-modal="true" aria-label={`${module.title}模組詳情`} onClick={onClose}>
         <div className="sarg-detail" onClick={event => event.stopPropagation()}>
-            <button type="button" className="sarg-detail__close" onClick={onClose} aria-label="关闭模块详情"><X size={16} /></button>
+            <button type="button" className="sarg-detail__close" onClick={onClose} aria-label="關閉模組詳情"><X size={16} /></button>
             <div className="sarg-detail__card"><SARModuleCard module={module} quantity={quantity} /></div>
             <div className="sarg-detail__copy">
                 <small>{poolCopy(module.pool).en} · {module.group}</small>

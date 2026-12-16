@@ -80,7 +80,7 @@ const CardbookCompanionChrome: React.FC<CardbookCompanionChromeProps> = ({
         <Sparkle weight="fill" />
       </button>
 
-      <nav className="cardbook-dock pointer-events-auto" aria-label="星願卡冊導航">
+      <nav className="cardbook-dock pointer-events-auto" aria-label="星願卡冊導覽">
         {nav.map(({ id, label, Icon, action, primary }) => (
           <button key={id} type="button" onClick={action} className={primary ? 'is-primary' : ''} aria-label={primary ? '開啟全部功能' : label}>
             <span><Icon weight={primary ? 'fill' : 'regular'} /></span>

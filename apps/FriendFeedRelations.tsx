@@ -29,7 +29,7 @@ export default function FriendFeedRelations({feed,characters,groups=[],user,onPr
         <FriendFeedCharacterPicker label="關係所屬人物" characters={characters} groups={groups} value={owner} includeUser disabled={busy}
             onChange={id=>{setOwner(id);onOwnerChange?.(id);setSelected('');setPreview(false);}}/>
         {own.length>1&&<label className="ff-setting-field">使用哪個帳號<select aria-label="發起關注的帳號" value={source?.id||''} onChange={e=>setSelected(e.target.value)}>
-            {own.map(a=><option value={a.id} key={a.id}>{name(a)}{a.accountId==='main'?' · 主号':''}</option>)}
+            {own.map(a=><option value={a.id} key={a.id}>{name(a)}{a.accountId==='main'?' · 主號':''}</option>)}
         </select></label>}
         {owner!=='user'&&<div className="ff-relation-modes" role="group" aria-label="關係檢視模式">
             <button type="button" aria-pressed={!preview} onClick={()=>setPreview(false)}>管理關係</button>

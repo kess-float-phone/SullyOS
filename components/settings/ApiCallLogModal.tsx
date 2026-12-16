@@ -379,7 +379,7 @@ function InputBreakdownDialog({ entry, onClose }: { entry: ApiCallLogEntry; onCl
             <header><h3 id="api-log-breakdown-title">輸入構成</h3><button type="button" onClick={onClose}>關閉</button></header>
             <div className="api-log-breakdown-body">
                 <p className="text-xs text-slate-500 break-words">{entry.presetName} · {entry.purpose || '模型呼叫'}</p>
-                <p className="text-xs text-slate-500 mt-2 break-all">请求模型：{entry.model}<br />後端自報：{entry.backendModel || '未返回'}</p>
+                <p className="text-xs text-slate-500 mt-2 break-all">請求模型：{entry.model}<br />後端自報：{entry.backendModel || '未返回'}</p>
                 {entry.route === 'cloud-instant-chat' && <p className="text-xs text-slate-500 mt-3 leading-relaxed">這裡統計的是本地交給雲端的內容；雲端傳送前可能補充目前時間、天氣等資訊，實際輸入可能更多。</p>}
                 <PromptBreakdownView blocks={entry.promptBreakdown || []} promptTokens={entry.promptTokens} />
             </div>
@@ -729,7 +729,7 @@ const OneShotCapturePanel: React.FC<{
 
                         <div className="mt-4 border-t border-slate-200/70 pt-3">
                             <div className="mb-2">
-                                <h4 className="text-[11px] font-bold text-slate-600">動態內容與請求配置</h4>
+                                <h4 className="text-[11px] font-bold text-slate-600">動態內容與請求設定</h4>
                                 <p className="mt-0.5 text-[9px] text-slate-400">按實際傳送順序列出；分割槽與來源按正文標題識別。世界書正文中的小標題保留在原分割槽內，核對實際傳送內容可檢視完整請求 JSON。</p>
                             </div>
                             <div className="space-y-1.5">

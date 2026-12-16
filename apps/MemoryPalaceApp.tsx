@@ -666,7 +666,7 @@ const MemoryWaterlineEditor: React.FC<{
                     </div>
                     <div style={{ marginTop: 7 }}><b style={{ color: '#7c3aed' }}>水位線前（較舊的一側）</b>：聊天已經經過向量化，被整理進記憶宮殿。原記錄仍在資料庫裡，沒有刪除；AI 平時不再整段重讀，需要時會從記憶宮殿召回。</div>
                     <div style={{ marginTop: 4 }}><b style={{ color: '#7c3aed' }}>水位線後（較新的一側）</b>：聊天暫時保留為原文，包括正在等待整理的內容，以及 AI 每次直接讀取的最近原文。</div>
-                    <div style={{ marginTop: 4 }}>等待區攢夠設定條數後，整批訊息都會用於提取記憶。儲存成功後，從這批末尾的下一條繼續整理。</div>
+                    <div style={{ marginTop: 4 }}>等待區攢夠設定條數後，整批訊息都會用於提取記憶。已儲存後，從這批末尾的下一條繼續整理。</div>
                     <div style={{ marginTop: 6, padding: '7px 8px', borderRadius: 9, background: '#faf5ff', color: '#6d28d9' }}>
                         例如 50 / 20：AI 每次直接讀最近 50 條；在這 50 條之外又攢夠 20 條等待內容時，約 17 條會被向量化、進入水位線前，約 3 條留下銜接。一問一答通常約 2 條訊息。
                     </div>
@@ -2863,10 +2863,10 @@ export default function MemoryPalaceApp() {
                         </span>
                         <div style={{ flex: 1, minWidth: 0 }}>
                             <div style={{ fontSize: 12, fontWeight: 700, color: '#78350f' }}>
-                                未配置 Embedding API
+                                未設定 Embedding API
                             </div>
                             <div style={{ fontSize: 10, color: '#92400e', marginTop: 2 }}>
-                                點選此處進入全域配置 · 不配置則無法向量化
+                                點選此處進入全域設定 · 不設定則無法向量化
                             </div>
                         </div>
                         <span style={{ color: '#b45309', flexShrink: 0 }}>
@@ -3127,7 +3127,7 @@ export default function MemoryPalaceApp() {
                                                     </div>
                                                     <div style={{ minWidth: 0, flex: 1 }}>
                                                         <div style={{ fontSize: 13, fontWeight: 700, color: '#1f1147' }}>
-                                                            全自动记忆
+                                                            全自動記憶
                                                         </div>
                                                         <div
                                                             style={{
@@ -3362,7 +3362,7 @@ export default function MemoryPalaceApp() {
     // The pixel home keeps its existing per-character IndexedDB records. Opening
     // it does not require enabling memory extraction or changing the active owner.
     if (view === 'pixelHome' && char) {
-        return <React.Suspense fallback={<div role="status" className="h-full grid place-items-center bg-slate-900 text-slate-200" data-statusbar-tone="light">正在開啟畫素家園…</div>}>
+        return <React.Suspense fallback={<div role="status" className="h-full grid place-items-center bg-slate-900 text-slate-200" data-statusbar-tone="light">正在開啟像素家園…</div>}>
             <PixelHomeView key={char.id} charId={char.id} charName={char.name} charAvatar={char.avatar} userName={userProfile?.name || '用户'} onBack={()=>setView('palace')} navigation={<CharacterHomePages pixel onChange={setView}/>} />
         </React.Suspense>;
     }
@@ -3643,7 +3643,7 @@ export default function MemoryPalaceApp() {
                     </div>
                     <div style={{ fontSize: 11, color: '#6b7280', marginBottom: 16, lineHeight: 1.6 }}>
                         新手可使用矽基流動（SiliconFlow），請先在網頁版完成實名認證才能使用。
-                        下方選擇向量模型並填入 API Key 後自動儲存生效。熟悉 Embedding 的使用者也可配置其他相容向量模型；不要填聊天模型。
+                        下方選擇向量模型並填入 API Key 後自動儲存生效。熟悉 Embedding 的使用者也可設定其他相容向量模型；不要填聊天模型。
                         <br/>
                         <span style={{ color: '#a16207', fontWeight: 600 }}>
                             注意：Embedding 用的是 <code>/embeddings</code> 端點，和主 API 不通用，因此
@@ -3711,7 +3711,7 @@ export default function MemoryPalaceApp() {
                                         <span>重要：</span>
                                     </span>
                                     目前已有 <b>{totalCount}</b> 條記憶使用 <b>{memoryPalaceConfig.embedding.model.split('/').pop()}</b> 模型生成。
-                                    更換模型後系統會自動重新生成所有向量（需要一點時間和 API 額度），
+                                    更換模型後系統會自動重新產生所有向量（需要一點時間和 API 額度），
                                     <b>建議選定後就不要再換了</b>。如果不確定，選「推薦」就好。
                                 </div>
                             )}
@@ -3870,7 +3870,7 @@ export default function MemoryPalaceApp() {
                                 color: (memoryPalaceConfig.rerank.baseUrl && memoryPalaceConfig.rerank.apiKey) ? '#15803d' : '#92400e',
                                 background: (memoryPalaceConfig.rerank.baseUrl && memoryPalaceConfig.rerank.apiKey) ? '#dcfce7' : '#fef3c7',
                             }}>
-                                {(memoryPalaceConfig.rerank.baseUrl && memoryPalaceConfig.rerank.apiKey) ? '已启用' : '待配置'}
+                                {(memoryPalaceConfig.rerank.baseUrl && memoryPalaceConfig.rerank.apiKey) ? '已启用' : '待設定'}
                             </span>
                         )}
                     </summary>
@@ -3926,11 +3926,11 @@ export default function MemoryPalaceApp() {
                                 cursor: (!normalizeApiBaseUrl(embUrl || memoryPalaceConfig.embedding.baseUrl) || !normalizeApiCredential(embKey || memoryPalaceConfig.embedding.apiKey)) ? 'not-allowed' : 'pointer',
                                 textAlign: 'left',
                             }}
-                            title="把上面 Embedding 的 baseUrl 和 API Key 直接複製到 rerank（同一服務商通常可以複用）"
+                            title="把上面 Embedding 的 baseUrl 和 API Key 直接複製到 rerank（同一服務商通常可以沿用）"
                         >
                             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                                 <Icon name="document" size={13} />
-                                <span>從 Embedding 配置一鍵同步（baseUrl + API Key）</span>
+                                <span>從 Embedding 設定一鍵同步（baseUrl + API Key）</span>
                             </span>
                         </button>
 
@@ -4120,7 +4120,7 @@ export default function MemoryPalaceApp() {
                                 color: remoteVectorConfig.initialized ? '#15803d' : '#92400e',
                                 background: remoteVectorConfig.initialized ? '#dcfce7' : '#fef3c7',
                             }}>
-                                {remoteVectorConfig.initialized ? '已配置' : '待驗證'}
+                                {remoteVectorConfig.initialized ? '已設定' : '待驗證'}
                             </span>
                         )}
                     </summary>
@@ -4155,7 +4155,7 @@ export default function MemoryPalaceApp() {
                     >
                         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
                             <Icon name="book" size={13} />
-                            <span>檢視詳細圖文教程（金山文件）→</span>
+                            <span>檢視詳細圖文教程（金山檔案）→</span>
                         </span>
                     </a>
 
@@ -4198,7 +4198,7 @@ export default function MemoryPalaceApp() {
                                 overflow: 'auto', maxHeight: 200, lineHeight: 1.6, whiteSpace: 'pre-wrap',
                             }}>{INIT_SQL}</pre>
                         )}
-                        <div style={{ fontSize: 10, color: '#9ca3af', marginTop: 4 }}>已配置的專案由 SullyOS 自動適配。首次建庫可複製這份 SQL，預設向量維度為 1024。</div>
+                        <div style={{ fontSize: 10, color: '#9ca3af', marginTop: 4 }}>已設定的專案由 SullyOS 自動適配。首次建庫可複製這份 SQL，預設向量維度為 1024。</div>
                     </div>
 
                     {/* Project URL & anon key */}
@@ -4333,10 +4333,10 @@ export default function MemoryPalaceApp() {
                             >
                                 {/* 未评估时如实显示，而不是假装成"情感型"（检索时按情感型默认值跑） */}
                                 {!(char as any).personalityStyle && (
-                                    <option value="" disabled>未评估（默认按情感型处理）</option>
+                                    <option value="" disabled>未評估（預設按情感型處理）</option>
                                 )}
                                 <option value="emotional">情感型</option>
-                                <option value="narrative">叙事型</option>
+                                <option value="narrative">敘事型</option>
                                 <option value="imagery">意象型</option>
                                 <option value="analytical">分析型</option>
                             </select>
@@ -4434,7 +4434,7 @@ export default function MemoryPalaceApp() {
                     <div style={{ fontSize: 11, color: '#6b7280', marginBottom: 12, lineHeight: 1.6 }}>
                         像翻聊天記錄一樣圈出一段對話（自己點<b>起點</b>和<b>終點</b>，支援模糊搜尋），單獨走一次總結 + 向量化。
                         這是給「連續總結失敗、不確定向量化成沒成」的<b>保底手段</b>——
-                        它<b>完全不碰水位線</b>，和全自動記憶互不干擾，重複總結同一段也不會刷出重複記憶（已開啟去重）。
+                        它<b>完全不碰水位線</b>，和全自動記憶互不幹擾，重複總結同一段也不會刷出重複記憶（已開啟去重）。
                     </div>
 
                     {rangeResult && (
@@ -4454,7 +4454,7 @@ export default function MemoryPalaceApp() {
                             cursor: !hasEmbeddingConfig ? 'not-allowed' : 'pointer',
                         }}
                     >
-                        {!hasEmbeddingConfig ? '請先配置 Embedding API' : '選擇聊天區間總結'}
+                        {!hasEmbeddingConfig ? '請先設定 Embedding API' : '選擇聊天區間總結'}
                     </button>
                 </div>
 
@@ -4716,7 +4716,7 @@ export default function MemoryPalaceApp() {
                                     {rangeResultData.batches.length > 1 && ` · ${rangeResultData.batches.length} 批`}
                                     {' · '}处理 {rangeResultData.processedMessages} 條訊息
                                 </div>
-                                <div style={{ fontSize: 10, color: '#16a34a', marginTop: 2 }}>未改動水位線，與全自動記憶互不干擾</div>
+                                <div style={{ fontSize: 10, color: '#16a34a', marginTop: 2 }}>未改動水位線，與全自動記憶互不幹擾</div>
                                 {rangeResultData.batches.some(b => !b.ok) && (
                                     <div style={{ fontSize: 10, color: '#ef4444', marginTop: 2 }}>
                                         {rangeResultData.batches.filter(b => !b.ok).map(b => `batch ${b.index} 失败`).join(', ')}
@@ -4899,7 +4899,7 @@ export default function MemoryPalaceApp() {
                             cursor: migrating || !hasEmbeddingConfig ? 'not-allowed' : 'pointer',
                         }}
                     >
-                        {migrating ? '遷移中...' : !hasEmbeddingConfig ? '請先配置 Embedding API' : selectedMonths.size > 0 ? `開始遷移（${selectedMonths.size} 個分塊）` : '開始遷移（全部）'}
+                        {migrating ? '遷移中...' : !hasEmbeddingConfig ? '請先設定 Embedding API' : selectedMonths.size > 0 ? `開始遷移（${selectedMonths.size} 個分塊）` : '開始遷移（全部）'}
                     </button>
 
                     <button
@@ -5095,7 +5095,7 @@ export default function MemoryPalaceApp() {
                         <span>
                             <b>同時匯出向量</b>（推薦）<br/>
                             <span style={{ color: '#64748b' }}>
-                                繼續用<b>同一個 embedding 模型</b>時向量可直接複用，免重新向量化、檢索結果一致；
+                                繼續用<b>同一個 embedding 模型</b>時向量可直接沿用，免重新向量化、檢索結果一致；
                                 換模型則無效。取消勾選只導文字結構，檔案更小。
                             </span>
                         </span>
@@ -5135,7 +5135,7 @@ export default function MemoryPalaceApp() {
                         <div style={{ fontSize: 11, color: '#6b7280', marginBottom: 10, lineHeight: 1.65 }}>
                             最多 5 萬字，字數完全在本地統計。AI 只整理時間與事件結構，<b>不摘要、不合並、不省略細節</b>；
                             隨後直接生成向量、分配宮殿房間，並把<b>同一批內容</b>同步進
-                            <b>【{char?.name || '当前角色'}】的神經連結記憶檔案</b>。
+                            <b>【{char?.name || '目前角色'}】的神經連結記憶檔案</b>。
                             5 萬字以內會自動按自然段分批，不需要手動切。
                         </div>
                         <textarea
@@ -5193,7 +5193,7 @@ export default function MemoryPalaceApp() {
                                 匯入前常見疑問
                             </summary>
                             <div style={{ marginTop: 8, lineHeight: 1.75 }}>
-                                <div><b>會導給誰？</b> 只匯入目前選中的【{char?.name || '当前角色'}】，不會串到其他角色。</div>
+                                <div><b>會導給誰？</b> 只匯入目前選中的【{char?.name || '目前角色'}】，不會串到其他角色。</div>
                                 <div><b>會覆蓋舊記憶嗎？</b> 不會；只追加新節點，相似內容會在向量階段去重。</div>
                                 <div><b>會壓縮原文嗎？</b> 不會；只整理時間、事件邊界和第一人稱視角，長事件寧可拆多條也不省略。</div>
                                 <div><b>會寫到哪裡？</b> 同一次清洗結果會雙寫：一份進記憶宮殿向量庫，一份按日期合併進神經連結的角色記憶檔案。</div>
@@ -5507,7 +5507,7 @@ export default function MemoryPalaceApp() {
                             }}
                         >
                             <Icon name="warning" size={14} />
-                            <span>尚未配置 Embedding API — 點選此處配置</span>
+                            <span>尚未設定 Embedding API — 點選此處設定</span>
                         </div>
                     )}
                 </div>
@@ -6032,7 +6032,7 @@ export default function MemoryPalaceApp() {
 
                 {allBoxes.length === 0 ? (
                     <div style={{ textAlign: 'center', color: '#9ca3af', padding: 40, fontSize: 13 }}>
-                        還沒有事件盒 —— 對話中出現關聯事件或手動繫結關聯時會自動建立
+                        還沒有事件盒 —— 對話中出現關聯事件或手動綁定關聯時會自動建立
                     </div>
                 ) : (
                     allBoxes.map(box => {
@@ -6095,7 +6095,7 @@ export default function MemoryPalaceApp() {
                                     <div style={{ padding: '0 12px 12px', borderTop: '1px solid #e0e7ff' }}>
                                         <div style={{ fontSize: 10, color: '#6b7280', margin: '10px 0 8px', lineHeight: 1.5 }}>
                                             盒名和標籤僅用於召回時的展示抬頭，不參與檢索打分（改它不影響召回哪些記憶）。
-                                            注意：盒子之後再次壓縮時，副 API 可能重新生成盒名/標籤覆蓋你的修改，不滿意再改一次即可。
+                                            注意：盒子之後再次壓縮時，副 API 可能重新產生盒名/標籤覆蓋你的修改，不滿意再改一次即可。
                                         </div>
                                         <label style={{ fontSize: 11, fontWeight: 600, color: '#4338ca' }}>盒名</label>
                                         <input
@@ -6160,7 +6160,7 @@ export default function MemoryPalaceApp() {
                                                 display: 'flex', alignItems: 'center', gap: 10,
                                             }}>
                                                 <div style={{ flex: 1, minWidth: 0, fontSize: 10, lineHeight: 1.45, color: '#6366f1' }}>
-                                                    從全部 {members.live.length + members.archived.length} 條原始記憶重做總結，並重新生成語義向量
+                                                    從全部 {members.live.length + members.archived.length} 條原始記憶重做總結，並重新產生語義向量
                                                 </div>
                                                 <button
                                                     onClick={(e) => { e.stopPropagation(); handleRegenerateBoxSummary(box); }}

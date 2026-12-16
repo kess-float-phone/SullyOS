@@ -2756,7 +2756,7 @@ const SongwritingApp: React.FC = () => {
                                     </div>
                                 ) : (
                                     <div className="text-[9.5px] tracking-[0.18em] text-center" style={{ color: MusicC.muted, fontFamily: 'monospace' }}>
-                                        點選配置聲線/風格 · 30-60s 出一首
+                                        點選設定聲線/風格 · 30-60s 出一首
                                     </div>
                                 )}
                             </div>

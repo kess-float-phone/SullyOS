@@ -50,15 +50,15 @@ export function CompanionSetupGuide({ service, char, api, canListen, navigate, s
       {(Object.keys(COMPANION_VIDEO_PROVIDERS) as CompanionVideoProvider[]).filter(id => id !== 'zhipu' || provider === id).map(id =>
         choice(id, COMPANION_VIDEO_PROVIDERS[id].name, id === provider, () => ready(id) ? save({ companionVideoProvider: id }) : navigate('video', id), ready(id) ? undefined : '去设置'))
       }
-      <p><strong>方舟 Agent Plan 套餐需要自配跨域介面。</strong>購買前請確認你能提供轉發地址。</p>
-      <button className="companion-link" onClick={() => navigate('video', provider)}>配置影片理解 ↗</button>
+      <p><strong>方舟 Agent Plan 套餐需要自配跨域介面。</strong>購買前請確認你能提供轉貼地址。</p>
+      <button className="companion-link" onClick={() => navigate('video', provider)}>設定影片理解 ↗</button>
       {ready(provider) && selected && <CompanionApiTest label="測試影片 API" description="傳送圖形樣片，核對畫面內容。" config={selected} begin={begin}
         run={(signal, progress) => isOfficialCompanionMiniMax(selected) ? testMiniMaxReferenceVideo(selected, signal, progress) : testCompanionVideo(selected, signal, progress)}/>}
     <details><summary>給角色補充截圖</summary>
       <p>預設只傳送影片摘要。本次同行可另選一種方式補充畫面細節。</p>
       <label><input type="checkbox" checked={imageMode === 'direct'} onChange={e => changeImageMode(e.target.checked ? 'direct' : 'none')}/> 主對話模型支援圖片，隨完整回覆附圖</label>
-      <label><input type="checkbox" disabled={!isVisionApiReady(api.visionApi)} checked={imageMode === 'helper'} onChange={e => changeImageMode(e.target.checked ? 'helper' : 'none')}/> 用獨立識圖 API 轉成文字</label>
-      <button type="button" className="companion-link" onClick={() => navigate('vision')}>去配置識圖 API</button>
+      <label><input type="checkbox" disabled={!isVisionApiReady(api.visionApi)} checked={imageMode === 'helper'} onChange={e => changeImageMode(e.target.checked ? 'helper' : 'none')}/> 用獨立圖片辨識 API 轉成文字</label>
+      <button type="button" className="companion-link" onClick={() => navigate('vision')}>去設定圖片辨識 API</button>
       {imageMode === 'direct' && <CompanionApiTest label="測試主模型識圖" description="傳送白底紅圓測試圖。" config={selectedApi}
         disabled={!companionDialogueReady(api, char)} begin={begin} run={signal => testCompanionImage(selectedApi, signal, char, true)}/>}
       <CompanionApiTest label="測試獨立識圖 API" description="使用已儲存的識圖配置傳送測試圖。" config={api.visionApi}
@@ -77,7 +77,7 @@ export function CompanionSetupGuide({ service, char, api, canListen, navigate, s
           ready ? opt.id === 'doubao' ? '连续听' : '点按录音' : '去设置');
       })}
       {choice('browser', '浏览器识别', !follow && active === 'browser', () => save({ companionSttProvider: 'browser' }), canListen ? '连续听' : '本机不支持')}
-      <button className="companion-link" onClick={() => navigate('stt', active)}>配置語音識別 ↗</button>
+      <button className="companion-link" onClick={() => navigate('stt', active)}>設定語音識別 ↗</button>
       {active === 'doubao' && <p>豆包識別出的語氣會隨這句話發給角色。測試時可以看到識別結果。</p>}
       {(active === 'browser' || active === 'doubao') && <CompanionApiTest label="測試語音識別" description="說一句話並停頓，核對轉寫結果。" config={[active, api.companionStt]}
         disabled={active === 'browser' ? !canListen : !api.companionStt?.apiKey} begin={begin}
@@ -92,8 +92,8 @@ export function CompanionSetupGuide({ service, char, api, canListen, navigate, s
       const ready = Boolean(api[voiceKeyFields[id]]?.trim());
       return choice(id, COMPANION_VOICE_GUIDES[id].name, id === api.companionTtsProvider, () => ready ? save({ companionTtsProvider: id }) : navigate('voice', id), ready ? undefined : '去设置');
     })}
-    <button className="companion-link" onClick={() => navigate('voice', voice)}>配置語音平臺 ↗</button>
-    <button className="companion-link" disabled={!char} onClick={() => navigate('character')}>配置目前角色音色 ↗</button>
+    <button className="companion-link" onClick={() => navigate('voice', voice)}>設定語音平臺 ↗</button>
+    <button className="companion-link" disabled={!char} onClick={() => navigate('character')}>設定目前角色音色 ↗</button>
     {voice === 'fishaudio' ? <FishVoiceTest api={draft} characters={char ? [char] : []} begin={begin}/> :
       <CompanionApiTest label="試聽角色語音" description="用目前角色音色合成一句話。" config={draft} disabled={!char || !canSynthesizeSpeech(char, draft)} begin={begin}
         run={(signal, progress) => testCompanionVoice(draft, char!, signal, progress)}/>}

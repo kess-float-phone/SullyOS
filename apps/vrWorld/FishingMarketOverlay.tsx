@@ -261,7 +261,7 @@ export const FishingMarketOverlay:React.FC<Props> = ({initialEntry='water',apiCo
             {tab==='board' && failedResponse && <MarketResponseDetails text={failedResponse} />}
                 {tab==='water'&&<>
                     {weather?<FishingGame weather={weather} onCast={()=>rollFishingCatch(user,weather)} onCaught={onCaught} onOpenCollection={()=>{goTo('catalog');setViewer('user');}}/>:<div className="grid flex-1 place-items-center fish-note">水面正在醒來……</div>}
-                    <details className="fishing-companions"><summary>角色钓鱼<CaretRight size={14}/></summary>{characterTripControls('fishing')}</details>
+                    <details className="fishing-companions"><summary>角色釣魚<CaretRight size={14}/></summary>{characterTripControls('fishing')}</details>
                 </>}
                 {tab==='catalog'&&<>
                     {!selling&&onOpenGarden&&<button className="fish-action primary w-full mb-4" onClick={onOpenGarden}>帶橡皮泥恐龍去箱庭 →</button>}
@@ -294,7 +294,7 @@ export const FishingMarketOverlay:React.FC<Props> = ({initialEntry='water',apiCo
                 </>}
                 {tab==='visit'&&<>
                     {characterTripControls('market')}
-                    <section className="board-passersby"><h2>路過的朋友</h2><p className="fish-note">主頁點「重新整理」，隨機來兩三位路人或一位自由活動中的角色。路人的發帖、接話和隔空喊話由一次模型呼叫共同生成，會接著最近的便箋聊；使用彼方 API，未單獨配置時跟隨聊天預設。想讓誰來，就點「指定角色」。</p><button type="button" className="fish-action mt-3" onClick={()=>goTo('board')}>去重新整理佈告板</button></section>
+                    <section className="board-passersby"><h2>路過的朋友</h2><p className="fish-note">主頁點「重新整理」，隨機來兩三位路人或一位自由活動中的角色。路人的發帖、接話和隔空喊話由一次模型呼叫共同生成，會接著最近的便箋聊；使用彼方 API，未單獨設定時跟隨聊天預設。想讓誰來，就點「指定角色」。</p><button type="button" className="fish-action mt-3" onClick={()=>goTo('board')}>去重新整理佈告板</button></section>
                 </>}
                 {tab==='archive'&&<>
                     {viewPicker}
@@ -357,8 +357,8 @@ export const FishingMarketOverlay:React.FC<Props> = ({initialEntry='water',apiCo
         })()}
         {compose&&<BoardPage title="寫便箋" onClose={()=>setCompose(null)}>
             <div className="board-compose">
-                <label className="block fish-note">我想<select aria-label="便箋用途" className="fish-input mt-1" value={compose} onChange={e=>{const next=e.target.value as Compose;setCompose(next);setError('');setDraft(d=>({...d,price:next==='listing'&&draftCatch?String(catchValue(state,draftCatch)):next==='tip'?'10':'0'}));}}><option value="favor">收到一句回应</option><option value="item">找到一件藏品</option><option value="listing">转让一件东西</option><option value="tip">收一份心意</option></select></label>
-                {compose==='listing'?<label className="block fish-note">商品<select className="fish-input mt-1" value={draft.catchId} onChange={e=>{const c=state.inventory.find(c=>c.id===e.target.value);setDraft(d=>({...d,catchId:e.target.value,price:c?String(catchValue(state,c)):'0'}));}}><option value="">自定义文字商品（没有实物）</option>{availableCatches(state,'user').map((c,i)=><option key={c.id} value={c.id}>{specimenLabel(marketCatchSnapshot(state,c))} · 第 {i+1} 件</option>)}</select></label>:compose==='item'?<label className="block fish-note">需要的物種<select className="fish-input mt-1" value={draft.speciesId} onChange={e=>setDraft(d=>({...d,speciesId:e.target.value}))}>{FISH_CATALOG.map(f=><option key={f.id} value={f.id}>{f.name}</option>)}</select></label>:null}
+                <label className="block fish-note">我想<select aria-label="便箋用途" className="fish-input mt-1" value={compose} onChange={e=>{const next=e.target.value as Compose;setCompose(next);setError('');setDraft(d=>({...d,price:next==='listing'&&draftCatch?String(catchValue(state,draftCatch)):next==='tip'?'10':'0'}));}}><option value="favor">收到一句回應</option><option value="item">找到一件藏品</option><option value="listing">轉讓一件東西</option><option value="tip">收一份心意</option></select></label>
+                {compose==='listing'?<label className="block fish-note">商品<select className="fish-input mt-1" value={draft.catchId} onChange={e=>{const c=state.inventory.find(c=>c.id===e.target.value);setDraft(d=>({...d,catchId:e.target.value,price:c?String(catchValue(state,c)):'0'}));}}><option value="">自訂文字商品（沒有實物）</option>{availableCatches(state,'user').map((c,i)=><option key={c.id} value={c.id}>{specimenLabel(marketCatchSnapshot(state,c))} · 第 {i+1} 件</option>)}</select></label>:compose==='item'?<label className="block fish-note">需要的物種<select className="fish-input mt-1" value={draft.speciesId} onChange={e=>setDraft(d=>({...d,speciesId:e.target.value}))}>{FISH_CATALOG.map(f=><option key={f.id} value={f.id}>{f.name}</option>)}</select></label>:null}
                 {(compose==='listing'&&!draft.catchId||compose==='favor'||compose==='tip')&&<label className="block fish-note">便箋標題<input className="fish-input mt-1" maxLength={40} value={draft.label} placeholder={compose==='tip'?'例如：想買一根新魚竿':'例如：求一句鼓勵'} onChange={e=>setDraft(d=>({...d,label:e.target.value}))}/></label>}
                 <label className="block fish-note">想說的話<textarea aria-label="便笺正文" className="fish-input mt-1" rows={4} maxLength={240} value={draft.body} placeholder="把想说的留在这里。" onChange={e=>setDraft(d=>({...d,body:e.target.value}))}/></label>
                 <label className="block fish-note">{compose==='tip'?'希望收到的鱗幣':compose==='listing'?'售價（鱗幣）':'給對方的酬謝（鱗幣）'}<input aria-label="金额" className="fish-input mt-1" type="number" min={0} max={1000000} step={1} value={draft.price} onChange={e=>setDraft(d=>({...d,price:e.target.value}))}/></label>
@@ -391,7 +391,7 @@ export const FishingMarketOverlay:React.FC<Props> = ({initialEntry='water',apiCo
             {activePost.status==='open'&&<><label className="block fish-note mt-5">{'kind' in activePost&&activePost.kind==='favor'?'寫下你的回應':'留句話'}<textarea aria-label="回复或交付内容" className="fish-input mt-1" rows={3} value={postText} maxLength={240} placeholder="说点什么……" onChange={e=>setPostText(e.target.value)}/></label>
                 {needsSpecimen&&<div className="mt-3">
                     <label className="block fish-note">选择交付的藏品<select aria-label="选择交付的藏品" className="fish-input mt-1" value={fulfillmentCatchId} onChange={e=>setFulfillmentCatchId(e.target.value)}>
-                        <option value="">请选择具体哪一件</option>
+                        <option value="">請選擇具體哪一件</option>
                         {fulfillmentCatches.map((c,i)=><option key={c.id} value={c.id}>{specimenLabel(marketCatchSnapshot(state,c))} · 第 {i+1} 件</option>)}
                     </select></label>
                     <p className="fish-note mt-1">{fulfillmentCatches.length?'交付後，這件藏品歸對方，你收到出價的鱗幣。':'沒有可交付的同種藏品；已掛板、孵化中或等待角色處理的藏品不能交付。'}</p>
@@ -417,13 +417,13 @@ const BoardPage:React.FC<{title:string;label?:string;onClose:()=>void;children:R
         return()=>{document.removeEventListener('keydown',escape,true);requestAnimationFrame(()=>previous?.isConnected&&previous.focus({preventScroll:true}));};
     },[]);
     return <section className="board-page flex min-h-0 flex-1 flex-col" role="dialog" aria-modal="true" aria-label={label||title}>
-        <header className="board-header"><button className="board-icon" aria-label="返回上一页" onClick={onClose}><ArrowLeft size={21}/></button><h1 ref={heading} tabIndex={-1}>{title}</h1></header>
+        <header className="board-header"><button className="board-icon" aria-label="返回上一頁" onClick={onClose}><ArrowLeft size={21}/></button><h1 ref={heading} tabIndex={-1}>{title}</h1></header>
         <div className="board-content min-h-0 flex-1 overflow-y-auto vr-reader-scroll"><div className="mx-auto w-full max-w-[560px]">{children}</div></div>
     </section>;
 };
 const Sheet:React.FC<{title:string;onClose:()=>void;children:React.ReactNode}> = ({title,onClose,children})=><div className="absolute inset-0 z-30 flex items-end justify-center bg-[#02080cb3] px-2 pt-16" role="dialog" aria-modal="true" aria-label={title} onClick={onClose}>
     <section className="fish-reveal max-h-full w-full max-w-[540px] overflow-y-auto rounded-t-2xl bg-[#1b303d] px-5 pt-4" style={{paddingBottom:'calc(var(--safe-bottom) + 1.5rem)'}} onClick={e=>e.stopPropagation()}>
-        <div className="mb-3 flex items-center justify-between"><h2 className="text-[16px]">{title}</h2><button className="fish-action !border-0 !p-2" aria-label="关闭详情" onClick={onClose}><X size={18}/></button></div>{children}
+        <div className="mb-3 flex items-center justify-between"><h2 className="text-[16px]">{title}</h2><button className="fish-action !border-0 !p-2" aria-label="關閉詳情" onClick={onClose}><X size={18}/></button></div>{children}
     </section>
 </div>;
 export default FishingMarketOverlay;

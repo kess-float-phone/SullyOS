@@ -36,13 +36,13 @@ export function DoubaoSpeechSettings({ form, save, beforeTest }: {
       placeholder={form.hasSavedKey ? '已儲存，留空沿用' : '填寫豆包語音控制檯的 Key'}/></label>
     {form.hasSavedKey && <label className="flex gap-2"><input type="checkbox" checked={clear} onChange={e => setClear(e.target.checked)}/>移除已儲存的 Key</label>}
     <label className="block">服務規格<select aria-label="豆包識別服務規格" className="ml-2 rounded border p-1" value={resourceId} onChange={e => setSpec(e.target.value as typeof resourceId)}>
-      <option value="volc.seedasr.sauc.duration">小时版</option><option value="volc.seedasr.sauc.concurrent">并发版</option>
+      <option value="volc.seedasr.sauc.duration">小時版</option><option value="volc.seedasr.sauc.concurrent">併發版</option>
     </select></label>
     <div className="flex flex-wrap gap-3 text-primary underline">
       <a href="https://console.volcengine.com/speech/new/overview" target="_blank" rel="noreferrer">開通豆包語音</a>
       <a href="https://console.volcengine.com/speech/new/setting/apikeys?projectName=default" target="_blank" rel="noreferrer">獲取語音 Key</a>
     </div>
-    <p>開始識別後，麥克風音訊和語音 Key 經應用語音代理發給豆包。Key 儲存在本機並隨系統配置備份。</p>
+    <p>開始識別後，麥克風音訊和語音 Key 經應用語音代理發給豆包。Key 儲存在本機並隨系統設定備份。</p>
     <CompanionApiTest label="測試豆包語音識別" description="說一句話並停頓，顯示識別文字後自動停止。測試使用目前填寫的 Key。" config={draft}
       disabled={!apiKey} begin={() => beforeTest?.()} run={(signal, progress) => testCompanionStt(draft, signal, progress)}/>
     <button type="button" className="rounded-lg bg-primary px-3 py-2 font-semibold text-white disabled:opacity-40" disabled={!apiKey && !clear}

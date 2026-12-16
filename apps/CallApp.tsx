@@ -3148,7 +3148,7 @@ ${sentencePlan}`;
                       className="mt-1 flex w-full items-center justify-between rounded-xl border border-white/10 bg-white/[0.035] px-3 py-2 text-left active:scale-[0.99]"
                     >
                       <span>
-                        <span className="block text-[11px] text-white/65">動作許可權與參數實驗臺</span>
+                        <span className="block text-[11px] text-white/65">動作權限與參數實驗台</span>
                         <span className="mt-0.5 block text-[9px] text-white/28">預覽、禁用模型動作，或手動組合參數</span>
                       </span>
                       <Gear size={14} className="text-white/30" />
@@ -3196,7 +3196,7 @@ ${sentencePlan}`;
                     })}
                   </div>
                   <p className="mt-2 px-0.5 text-[9px] leading-relaxed text-white/30">
-                    高質量版只把本輪定稿臺詞和角色性格交給情緒 Buff 的 API，不讀取聊天上下文；未單獨配置副 API 時回退主 API。
+                    高品質版只把本輪定稿台詞和角色性格交給情緒 Buff 的 API，不讀取聊天上下文；未單獨設定副 API 時回退主 API。
                   </p>
                 </div>
                   </div>
@@ -3607,7 +3607,7 @@ ${sentencePlan}`;
                     : <div className="flex h-full w-full items-center justify-center text-[8px] text-white/35">NO IMAGE</div>
                   : <video ref={userCameraVideoRef} muted playsInline autoPlay className="h-full w-full object-cover" style={{ transform: userCameraFacing === 'user' ? 'scaleX(-1)' : undefined }} />}
                 {(userCameraMode === 'emotion' || userCameraMode === 'snapshot') && <button
-                  type="button" aria-label="切換前後攝像頭" title="切換前後攝像頭"
+                  type="button" aria-label="切換前後鏡頭" title="切換前後鏡頭"
                   disabled={userCameraLoading}
                   onClick={() => void startUserCamera(userCameraMode, userCameraFacing === 'user' ? 'environment' : 'user')}
                   className="absolute right-1 top-1 z-20 flex h-9 w-9 items-center justify-center rounded-full bg-black/50 text-white disabled:opacity-40"
@@ -3834,7 +3834,7 @@ ${sentencePlan}`;
             <button
               onClick={toggleStt}
               disabled={sendingBusy || isTranscribing}
-              title={isTranscribing ? '正在轉寫語音…' : isListening ? '結束語音輸入' : `按一下開始說話（${getSttProviderLabel(activeSttProvider)}）`}
+              title={isTranscribing ? '正在轉錄語音…' : isListening ? '結束語音輸入' : `按一下開始說話（${getSttProviderLabel(activeSttProvider)}）`}
               className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 transition active:scale-90 disabled:opacity-40 ${!isListening && !isTranscribing ? 'bg-white/8' : ''}`}
               style={
                 isListening
@@ -3885,7 +3885,7 @@ ${sentencePlan}`;
             {callMode !== 'video' && <span className={`text-[8px] tracking-[0.15em] ${showInputPanel ? '' : 'text-white/30'}`} style={showInputPanel ? { color: accentColor } : undefined}>{showInputPanel ? '開' : '關'}</span>}
           </button>
           {callMode === 'video' && (
-            <button onClick={() => setShowUserCameraModePicker(true)} title="選擇使用者攝像頭方式" className="flex flex-col items-center gap-0.5 transition active:scale-95">
+            <button onClick={() => setShowUserCameraModePicker(true)} title="選擇使用者鏡頭方式" className="flex flex-col items-center gap-0.5 transition active:scale-95">
               <span className={`${callControlSize} rounded-full border flex items-center justify-center backdrop-blur-md transition mx-auto ${userCameraMode !== 'off' ? '' : 'bg-white/[0.06] border-white/15'}`}
                 style={userCameraMode !== 'off' ? { background: `${accentColor}33`, borderColor: `${accentColor}88`, boxShadow: `0 0 18px ${accentColor}55` } : undefined}>
                 {userCameraMode !== 'off'

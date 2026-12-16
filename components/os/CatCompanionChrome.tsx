@@ -77,7 +77,7 @@ const CatCompanionChrome: React.FC<CatCompanionChromeProps> = ({
         <span className="cat-route-arrow" aria-hidden>›</span>
       </button>
 
-      <nav className="cat-paw-dock pointer-events-auto" aria-label="夜巡小貓導航">
+      <nav className="cat-paw-dock pointer-events-auto" aria-label="夜巡小貓導覽">
         <div className="cat-dock-side cat-dock-side--left">
           {dockActions.slice(0, 2).map(({ key, label, Icon, action }) => (
             <button key={key} type="button" onClick={action}><Icon /><span>{label}</span></button>

@@ -488,7 +488,7 @@ const Live2DActionSettings: React.FC<Live2DActionSettingsProps> = ({
       </div>
 
       <p className="shrink-0 px-3 pb-2 text-[9px] leading-relaxed text-white/35">
-        衣櫥動作始終只允許使用者手動切換；其餘模型表情和非待機動作可按許可權交給 AI。
+        衣櫥動作始終只允許使用者手動切換；其餘模型表情和非待機動作可按權限交給 AI。
       </p>
 
       <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3 no-scrollbar">
@@ -583,11 +583,11 @@ const Live2DActionSettings: React.FC<Live2DActionSettingsProps> = ({
       </div>
         </div>
         ) : (
-        <fieldset disabled={savingParameter} className="live2d-settings-draft min-h-0 min-w-0 flex flex-1 flex-col" aria-label="動作實驗臺">
+        <fieldset disabled={savingParameter} className="live2d-settings-draft min-h-0 min-w-0 flex flex-1 flex-col" aria-label="動作實驗台">
           <div className="shrink-0 border-b border-white/10 px-4 pb-3 pt-3">
             <div className="flex items-center gap-3">
               <div className="min-w-0 flex-1">
-                <div className="text-[9px] font-medium tracking-[0.18em] text-emerald-200/55">動作實驗臺</div>
+                <div className="text-[9px] font-medium tracking-[0.18em] text-emerald-200/55">動作實驗台</div>
                 <input
                   value={customDraft.name}
                   onChange={event => setCustomDraft(current => current ? { ...current, name: event.target.value } : current)}
@@ -606,7 +606,7 @@ const Live2DActionSettings: React.FC<Live2DActionSettingsProps> = ({
               <button
                 onClick={() => void cancelDraft()}
                 className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.05] text-white/55 active:scale-90"
-                aria-label="退出動作實驗臺"
+                aria-label="退出動作實驗台"
               >
                 <X size={15} weight="bold" />
               </button>

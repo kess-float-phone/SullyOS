@@ -586,7 +586,7 @@ ${chapterText.substring(0, 200000)}
                         addToast={addToast}
                         apiConfig={apiConfig}
                         updateCharacter={updateCharacter}
-                    /> : <div className="p-4 text-center text-xs text-slate-400">请先选择一个角色</div>}
+                    /> : <div className="p-4 text-center text-xs text-slate-400">請先選擇一個角色</div>}
                 </div>
             </div>
 
@@ -671,7 +671,7 @@ ${chapterText.substring(0, 200000)}
                         </button>
                         <button onClick={openForwardModal} disabled={selectedChapterIds.size === 0} className="text-[10px] bg-indigo-500 text-white px-3 py-1.5 rounded-lg font-bold shadow-sm hover:bg-indigo-600 disabled:opacity-40 disabled:cursor-not-allowed transition-all flex items-center gap-1">
                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-3 h-3"><path d="M3.105 2.288a.75.75 0 0 0-.826.95l1.414 4.926A1.5 1.5 0 0 0 5.135 9.25h6.115a.75.75 0 0 1 0 1.5H5.135a1.5 1.5 0 0 0-1.442 1.086l-1.414 4.926a.75.75 0 0 0 .826.95 28.897 28.897 0 0 0 15.293-7.155.75.75 0 0 0 0-1.114A28.897 28.897 0 0 0 3.105 2.288Z" /></svg>
-                            轉發到聊天 ({selectedChapterIds.size})
+                            轉貼到聊天 ({selectedChapterIds.size})
                         </button>
                     </div>
                 )}
@@ -696,7 +696,7 @@ ${chapterText.substring(0, 200000)}
             </Modal>
 
             {/* 转发章节：选择目标角色（默认勾上共创者，也可以分享给圈外角色） */}
-            <Modal isOpen={showForwardModal} title="轉發章節到聊天" onClose={() => setShowForwardModal(false)} footer={
+            <Modal isOpen={showForwardModal} title="轉貼章節到聊天" onClose={() => setShowForwardModal(false)} footer={
                 <button onClick={handleForwardChapters} disabled={isForwarding || forwardTargets.size === 0} className="w-full py-3 bg-indigo-500 text-white font-bold rounded-2xl shadow-lg disabled:opacity-40 flex items-center justify-center gap-2">
                     {isForwarding ? <><div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div> 轉發中...</> : `轉貼 ${selectedChapterIds.size} 章給 ${forwardTargets.size} 位角色`}
                 </button>

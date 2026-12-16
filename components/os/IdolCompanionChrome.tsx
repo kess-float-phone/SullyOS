@@ -88,7 +88,7 @@ const IdolCompanionChrome: React.FC<IdolCompanionChromeProps> = ({
 
       <div className="idol-live-caption" aria-hidden><span>YOUR FRONT ROW</span><i /><small>映像與心跳同頻</small></div>
 
-      <nav className="idol-live-dock pointer-events-auto" aria-label="偶像直播導航">
+      <nav className="idol-live-dock pointer-events-auto" aria-label="偶像直播導覽">
         {dock.map(({ id, label, Icon, action, primary }) => (
           <button key={id} type="button" onClick={action} className={primary ? 'is-live' : ''} aria-label={primary ? '開啟全部功能' : label}>
             <span><Icon weight={primary ? 'fill' : 'regular'} /></span><small>{label}</small>

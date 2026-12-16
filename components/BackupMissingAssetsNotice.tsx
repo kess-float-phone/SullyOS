@@ -17,7 +17,7 @@ export function BackupMissingAssetsNotice({ items, context = 'export', total = i
                 {items.slice(0, 20).map(item => <li key={item.id}>
                     <span className="font-mono">{item.id}</span>{item.reason === 'damaged' && '（檔案損壞）'}
                     {item.locations.map(location => <p key={location} className="mt-1">{location}</p>)}
-                    {!item.locations.length && !restore && <p>此导出路径未记录具体位置</p>}
+                    {!item.locations.length && !restore && <p>此匯出路徑未記錄具體位置</p>}
                     {item.moreLocations && <p>另有其他引用，最多列出五處。</p>}
                 </li>)}
             </ul>

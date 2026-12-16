@@ -41,7 +41,7 @@ export default function SystemAlarmDialog({ target, onClose, onOpened }: { targe
             <label className="block text-xs">響鈴時間（手機本地時間）<input aria-label="響鈴時間" type="time" value={time} onChange={e => setTime(e.target.value)} className="mt-2 block w-full min-w-0 rounded-xl border border-slate-200 bg-white p-3 text-base text-slate-800 [color-scheme:light]" /></label>
             <div className="rounded-xl bg-amber-50 p-3 text-xs leading-relaxed text-amber-900">
                 {target?.date && <p className="font-semibold mb-1">條目日期：{target.date.slice(0, 10)}</p>}
-                <p>系統介面只接收時刻，不接收年月日。這裡建立的是下一次該時刻的鬧鐘，不會自動繫結條目日期，也不會設定每年重複。</p>
+                <p>系統介面只接收時刻，不接收年月日。這裡建立的是下一次該時刻的鬧鐘，不會自動綁定條目日期，也不會設定每年重複。</p>
                 <p className="mt-2">系統時鐘可能直接建立鬧鐘，請核對響鈴時間與重複規則。之後完成、刪除條目或恢復備份，都不會修改系統時鐘裡的鬧鐘。</p>
             </div>
             {!ready && !error && <p role="status" className="text-xs">正在檢查系統時鐘…</p>}

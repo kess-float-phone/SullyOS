@@ -866,7 +866,7 @@ export default function CafeLoungeView({
                                             setGbPage((p) => Math.min(totalGbPages - 1, p + 1))
                                         }
                                     >
-                                        下一页 ›
+                                        下一頁 ›
                                     </button>
                                 </nav>
                             )}

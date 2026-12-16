@@ -3,7 +3,7 @@ import type { CharacterProfile, Message } from '../../types';
 import Modal from '../os/Modal';
 import SecretNote from './SecretNote';
 import { formatRangeTimestamp, loadRangeMessagePage } from '../../utils/memoryPalace/rangeMessagePage';
-import { CHAT_CLEANUP_CONFIRMATION, deleteChatHistoryCleanup, prepareChatHistoryCleanup, type ChatCleanupPlan } from '../../utils/chatHistoryCleanup';
+import { CHAT_CLEANUP_CONFIRMATION, isChatCleanupConfirmation, deleteChatHistoryCleanup, prepareChatHistoryCleanup, type ChatCleanupPlan } from '../../utils/chatHistoryCleanup';
 
 interface Props {
     character: Pick<CharacterProfile, 'id' | 'name'>;
@@ -54,7 +54,7 @@ export default function ChatHistoryCleanupModal({ character, onClose, onDeleted 
                 }).catch(reason => {
                     if (controller.signal.aborted) return;
                     setRows([]); setHasOlder(false); setHasNewer(false);
-                    setError(`读取失败：${reason?.message || reason}`);
+                    setError(`讀取失敗：${reason?.message || reason}`);
                 }).finally(() => { if (!controller.signal.aborted) setLoading(false); });
         }, query ? 250 : 0);
         return () => { clearTimeout(timer); controller.abort(); };
@@ -69,10 +69,10 @@ export default function ChatHistoryCleanupModal({ character, onClose, onDeleted 
         try {
             const page = await loadRangeMessagePage(character.id, { ...(edge === 'start' ? { afterId: 0 } : {}), limit: 1, includeEmpty: true });
             if (mounted.current) {
-                if (!page.messages.length) setError('这个角色还没有聊天记录');
+                if (!page.messages.length) setError('這位角色還沒有聊天記錄');
                 else (edge === 'start' ? setStart : setEnd)(page.messages[0]);
             }
-        } catch (reason: any) { if (mounted.current) setError(reason?.message || '读取失败'); }
+        } catch (reason: any) { if (mounted.current) setError(reason?.message || '讀取失敗'); }
         finally { if (mounted.current) setLoading(false); }
     };
     const preview = async () => {
@@ -84,18 +84,18 @@ export default function ChatHistoryCleanupModal({ character, onClose, onDeleted 
             const selection = mode === 'keep' ? { keepRecent: Number(keep) } : { fromId: start!.id, toId: end!.id };
             const result = await prepareChatHistoryCleanup(character.id, selection, controller.signal);
             if (controller.signal.aborted || !mounted.current) return;
-            if (!result.ids.length) { setError('没有需要清理的记录；当前记录会全部保留。'); return; }
+            if (!result.ids.length) { setError('沒有要清理的記錄，現有記錄都會保留。'); return; }
             setPlan(result); setPhase('review');
-        } catch (reason: any) { if (!controller.signal.aborted && mounted.current) setError(reason?.message || '无法读取选区'); }
+        } catch (reason: any) { if (!controller.signal.aborted && mounted.current) setError(reason?.message || '無法讀取選取範圍'); }
         finally { if (!controller.signal.aborted && mounted.current) setPreparing(false); }
     };
     const remove = async () => {
-        if (!plan || !reviewed || confirmation !== CHAT_CLEANUP_CONFIRMATION || deleting.current) return;
+        if (!plan || !reviewed || !isChatCleanupConfirmation(confirmation) || deleting.current) return;
         deleting.current = true; setPhase('deleting'); setError('');
         try {
             await deleteChatHistoryCleanup(plan, { reviewed, text: confirmation });
         } catch (reason: any) {
-            if (mounted.current) { backToSelection(); setError(reason?.message || '删除未完成，记录已保留'); }
+            if (mounted.current) { backToSelection(); setError(reason?.message || '刪除未完成，記錄已保留'); }
             deleting.current = false;
             return;
         }
@@ -106,54 +106,54 @@ export default function ChatHistoryCleanupModal({ character, onClose, onDeleted 
     };
 
     const summary = plan && <div className='rounded-2xl border border-red-200 bg-red-50 p-4 space-y-2 text-xs text-red-900'>
-        <p className='font-bold text-sm'>角色：{character.name} · 永久刪除 {plan.ids.length.toLocaleString()} 條</p>
+        <p className='font-bold text-sm'>角色：{character.name} · 永久刪除 {plan.ids.length.toLocaleString()} 則</p>
         <p>起點：{formatRangeTimestamp(plan.firstTimestamp)}</p>
         <p>終點：{formatRangeTimestamp(plan.lastTimestamp)}</p>
-        <p>包含起點、終點及中間全部記錄。搜尋只用於定位，刪除不限於搜尋匹配項。</p>
-        {plan.afterWaterlineCount > 0 && <p className='font-bold'>其中 {plan.afterWaterlineCount.toLocaleString()} 條位於記憶宮殿整理水位之後，可能尚未整理成記憶。</p>}
+        <p>包含起點、終點及中間全部記錄。搜尋只用來找位置，不會縮小刪除範圍。</p>
+        {plan.afterWaterlineCount > 0 && <p className='font-bold'>其中 {plan.afterWaterlineCount.toLocaleString()} 則位於記憶宮殿整理水位之後，可能尚未整理成記憶。</p>}
     </div>;
     const cancelButton = <button type='button' onClick={backToSelection} className='flex-1 rounded-2xl bg-slate-100 p-3 text-sm font-bold text-slate-600'>取消，返回選擇</button>;
 
     return <>
         <Modal isOpen={phase === 'select'} title='清理指定範圍的聊天記錄' onClose={close} footer={<>
             <button type='button' onClick={close} className='rounded-2xl bg-slate-100 px-4 py-3 text-sm text-slate-600'>取消</button>
-            <button type='button' disabled={preparing || loading || (mode === 'range' ? !start || !end : !Number.isSafeInteger(Number(keep)) || Number(keep) < 1)} onClick={() => void preview()} className='flex-1 rounded-2xl bg-red-50 px-3 py-3 text-sm font-bold text-red-700 disabled:opacity-40'>{preparing ? '正在統計選區…' : '預覽清理範圍'}</button>
+            <button type='button' disabled={preparing || loading || (mode === 'range' ? !start || !end : !Number.isSafeInteger(Number(keep)) || Number(keep) < 1)} onClick={() => void preview()} className='flex-1 rounded-2xl bg-red-50 px-3 py-3 text-sm font-bold text-red-700 disabled:opacity-40'>{preparing ? '正在統計選取範圍…' : '預覽清理範圍'}</button>
         </>}>
             <div className='space-y-4 text-xs text-slate-600'>
                 <p><b>{character.name}</b> 的聊天、見面、通話及劇情陪伴記錄。清理會永久刪除原文和對應聊天語音快取；已存入的記憶、收藏及劇情正文保留。</p>
                 <div className='flex rounded-xl bg-slate-100 p-1 gap-1'>
-                    <button type='button' disabled={preparing} onClick={() => { setMode('range'); setError(''); }} className={`flex-1 rounded-lg p-2 font-bold ${mode === 'range' ? 'bg-white text-slate-800' : ''}`}>指定起止區間</button>
-                    <button type='button' disabled={preparing} onClick={() => { setMode('keep'); setError(''); }} className={`flex-1 rounded-lg p-2 font-bold ${mode === 'keep' ? 'bg-white text-slate-800' : ''}`}>保留最近 N 條</button>
+                    <button type='button' disabled={preparing} onClick={() => { setMode('range'); setError(''); }} className={`flex-1 rounded-lg p-2 font-bold ${mode === 'range' ? 'bg-white text-slate-800' : ''}`}>指定起點與終點</button>
+                    <button type='button' disabled={preparing} onClick={() => { setMode('keep'); setError(''); }} className={`flex-1 rounded-lg p-2 font-bold ${mode === 'keep' ? 'bg-white text-slate-800' : ''}`}>保留最近幾則</button>
                 </div>
-                {mode === 'keep' ? <label className='block space-y-2'>保留最近多少條記錄
-                    <input aria-label='保留最近多少條記錄' type='number' min='1' step='1' value={keep} disabled={preparing} onChange={event => setKeep(event.target.value)} className='block w-full rounded-xl border border-slate-200 bg-white p-3 text-base' />
+                {mode === 'keep' ? <label className='block space-y-2'>保留最近幾則記錄
+                    <input aria-label='保留最近幾則記錄' type='number' min='1' step='1' value={keep} disabled={preparing} onChange={event => setKeep(event.target.value)} className='block w-full rounded-xl border border-slate-200 bg-white p-3 text-base' />
                     <span className='block text-slate-500'>僅清理更早的記錄。預覽後新產生的訊息也會保留。</span>
                 </label> : <>
                     <div className='rounded-xl border border-slate-200 p-3 space-y-2'>
                         <p>起點：{start ? `${formatRangeTimestamp(start.timestamp)}` : '未選擇'}</p>
                         <p>終點：{end ? `${formatRangeTimestamp(end.timestamp)}` : '未選擇'}</p>
                         <div className='flex flex-wrap gap-3 text-violet-700'>
-                            <button type='button' disabled={preparing || loading} onClick={() => void selectEdge('start')}>從最早一條開始</button>
-                            <button type='button' disabled={preparing || loading} onClick={() => void selectEdge('end')}>選到最新一條</button>
+                            <button type='button' disabled={preparing || loading} onClick={() => void selectEdge('start')}>從最早一則開始</button>
+                            <button type='button' disabled={preparing || loading} onClick={() => void selectEdge('end')}>選到最新一則</button>
                             <button type='button' disabled={preparing} onClick={() => { setStart(null); setEnd(null); }}>重選</button>
                         </div>
                     </div>
                     <input aria-label='搜尋聊天內容或日期' placeholder='搜尋內容或日期，如 生日 / 2026-03' value={query} disabled={preparing} onChange={event => { setQuery(event.target.value); setCursor({}); }} className='w-full rounded-xl border border-slate-200 p-3' />
-                    <p className='text-slate-500'>起止之間的全部記錄都會選中，搜尋僅用於定位。</p>
+                    <p className='text-slate-500'>起點到終點之間的記錄都會選取。搜尋只用來找位置。</p>
                     <div className='flex items-center justify-between gap-2'>
                         <button type='button' disabled={preparing || loading || !hasOlder || !rows.length} onClick={() => setCursor({ beforeId: rows[0].id })} className='rounded-lg border px-3 py-2 disabled:opacity-30'>更早</button>
-                        <span>{loading ? '讀取中…' : `本頁 ${rows.length} 條`}</span>
+                        <span>{loading ? '讀取中…' : `本頁 ${rows.length} 則`}</span>
                         <button type='button' disabled={preparing || loading || !hasNewer || !rows.length} onClick={() => setCursor({ afterId: rows.at(-1)!.id })} className='rounded-lg border px-3 py-2 disabled:opacity-30'>更新</button>
                     </div>
                     {!loading && rows.map(message => <div key={message.id} className={`rounded-xl border p-3 space-y-2 ${start && end && message.id >= Math.min(start.id, end.id) && message.id <= Math.max(start.id, end.id) ? 'border-red-200 bg-red-50' : 'border-slate-200'}`}>
-                        <div className='text-[10px] text-slate-400'>{message.role === 'user' ? '你' : message.role === 'assistant' ? character.name : '系统'} · {sourceLabel(message)} · {formatRangeTimestamp(message.timestamp)}</div>
+                        <div className='text-[10px] text-slate-400'>{message.role === 'user' ? '你' : message.role === 'assistant' ? character.name : '系統'} · {sourceLabel(message)} · {formatRangeTimestamp(message.timestamp)}</div>
                         {message.type === 'secret_note' ? <SecretNote text={message.content}/> : <p className='whitespace-pre-wrap break-normal [overflow-wrap:anywhere] leading-relaxed'>{message.content}</p>}
                         <div className='flex gap-4 text-violet-700'>
                             <button type='button' disabled={preparing} onClick={() => setStart(message)}>{start?.id === message.id ? '已設為起點' : '設為起點'}</button>
                             <button type='button' disabled={preparing} onClick={() => setEnd(message)}>{end?.id === message.id ? '已設為終點' : '設為終點'}</button>
                         </div>
                     </div>)}
-                    {!loading && !rows.length && <p className='text-center py-4'>{query ? '沒有匹配的記錄' : '沒有聊天記錄'}</p>}
+                    {!loading && !rows.length && <p className='text-center py-4'>{query ? '沒有符合的記錄' : '沒有聊天記錄'}</p>}
                 </>}
                 {error && <p role='alert' className='rounded-xl bg-red-50 p-3 text-red-700'>{error}</p>}
             </div>
@@ -166,11 +166,11 @@ export default function ChatHistoryCleanupModal({ character, onClose, onDeleted 
         </Modal>
 
         <Modal isOpen={phase === 'confirm' || phase === 'deleting'} title='第二次確認：永久刪除' onClose={() => { if (!deleting.current) backToSelection(); }} footer={<>
-            {!deleting.current && cancelButton}<button type='button' disabled={phase === 'deleting' || !reviewed || confirmation !== CHAT_CLEANUP_CONFIRMATION} onClick={() => void remove()} className='flex-1 rounded-2xl bg-red-600 p-3 text-sm font-bold text-white disabled:bg-slate-200 disabled:text-slate-400'>{phase === 'deleting' ? '正在永久刪除…' : `永久刪除 ${plan?.ids.length.toLocaleString() || 0} 條`}</button>
+            {!deleting.current && cancelButton}<button type='button' disabled={phase === 'deleting' || !reviewed || !isChatCleanupConfirmation(confirmation)} onClick={() => void remove()} className='flex-1 rounded-2xl bg-red-600 p-3 text-sm font-bold text-white disabled:bg-slate-200 disabled:text-slate-400'>{phase === 'deleting' ? '正在永久刪除…' : `永久刪除 ${plan?.ids.length.toLocaleString() || 0} 則`}</button>
         </>}>
             <div className='space-y-4'>{summary}<p className='text-sm font-bold text-red-700'>刪除後無法復原。請完整輸入以下文字：</p><p className='select-text rounded-xl bg-slate-100 p-3 text-sm font-bold text-slate-800'>{CHAT_CLEANUP_CONFIRMATION}</p><input aria-label='永久刪除確認文字' autoComplete='off' value={confirmation} disabled={phase === 'deleting'} onChange={event => setConfirmation(event.target.value)} placeholder='在這裡輸入確認文字' className='w-full rounded-xl border border-red-200 p-3 text-sm' /></div>
         </Modal>
 
-        <Modal isOpen={phase === 'done'} title='清理完成' onClose={close}><p className='text-sm text-slate-700'>已永久刪除 {plan?.ids.length.toLocaleString()} 條選中記錄，其餘記錄保留。</p></Modal>
+        <Modal isOpen={phase === 'done'} title='清理完成' onClose={close}><p className='text-sm text-slate-700'>已永久刪除 {plan?.ids.length.toLocaleString()} 則選取的記錄，其餘記錄保留。</p></Modal>
     </>;
 }

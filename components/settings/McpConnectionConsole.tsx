@@ -220,7 +220,7 @@ const McpConnectionConsole: React.FC<{
                 <div className="mt-3 flex items-center gap-3 text-[10px] text-slate-500">
                     <span><b className="text-primary">{summary.live}</b> 個已啟用</span>
                     <span><b className="text-slate-700">{summary.tools}</b> 個工具</span>
-                    <span className="ml-auto">配置儲存在本機</span>
+                    <span className="ml-auto">設定儲存在本機</span>
                 </div>
             </header>
 
@@ -272,7 +272,7 @@ const McpConnectionConsole: React.FC<{
                             <Plus size={20} />
                         </div>
                         <p className="text-xs font-bold text-slate-700">還沒有 MCP 伺服器</p>
-                        <p className="mt-1 text-[10px] leading-relaxed text-slate-400">新增一個 Streamable HTTP 地址即可開始配置。</p>
+                        <p className="mt-1 text-[10px] leading-relaxed text-slate-400">新增一個 Streamable HTTP 地址即可開始設定。</p>
                     </div>
                 )}
 

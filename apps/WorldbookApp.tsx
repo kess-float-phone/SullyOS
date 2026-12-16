@@ -891,7 +891,7 @@ const WorldbookApp: React.FC = () => {
                                                 onChange={e => setTempSelectiveLogic(Number(e.target.value) as WorldbookSelectiveLogic)}
                                                 className="w-full text-sm text-slate-700 bg-slate-50/80 border border-slate-200 rounded-xl px-4 py-3 outline-none focus:bg-white focus:border-primary/60 focus:ring-4 focus:ring-primary/10 transition-all"
                                             >
-                                                <option value={0}>至少匹配一个</option>
+                                                <option value={0}>至少匹配一個</option>
                                                 <option value={3}>全部匹配</option>
                                                 <option value={2}>全部不能匹配</option>
                                                 <option value={1}>不能全部匹配</option>
@@ -940,7 +940,7 @@ const WorldbookApp: React.FC = () => {
                                 >
                                     {(Object.entries(WORLDBOOK_POSITION_LABELS) as [string, string][]).map(([value, label]) => (
                                         <option key={value} value={value}>
-                                            {label}{value === '1' ? '（默认 · 旧版位置）' : ''}
+                                            {label}{value === '1' ? '（預設 · 舊版位置）' : ''}
                                         </option>
                                     ))}
                                 </select>
@@ -1005,7 +1005,7 @@ const WorldbookApp: React.FC = () => {
                             </div>
                             <div className="rounded-xl border border-primary/20 bg-primary/10 px-4 py-3 text-[10px] leading-relaxed text-primary">
                                 <span className="font-bold">「啟用隨機機率」關閉不代表詞條沒有啟用。</span>
-                                關閉時會跳過隨機判定：只要詞條與所屬世界書已啟用且滿足常駐／關鍵詞條件，就會視為 100% 通過；開啟後，才會在條件滿足時按上方百分比再次隨機判斷。
+                                關閉時會跳過隨機判定：只要詞條與所屬世界書已啟用且滿足常駐／關鍵詞條件，就會視為 100% 透過；開啟後，才會在條件滿足時按上方百分比再次隨機判斷。
                             </div>
                         </div>
 
@@ -1032,9 +1032,9 @@ const WorldbookApp: React.FC = () => {
             <button type="button" className="wb-action wb-primary" title="新建詞條" onClick={() => { abandonDocument(); handleCreate(); }}>
                 <Plus size={18} weight="bold" /> 新建詞條
             </button>
-            <button type="button" className="wb-action wb-secondary" title="匯入世界書或文件正文"
+            <button type="button" className="wb-action wb-secondary" title="匯入世界書或檔案正文"
                 onClick={() => { setShowImportConfirm(true); trackEvent('打开导入世界书弹窗'); }}>
-                <UploadSimple size={18} /> 导入世界书
+                <UploadSimple size={18} /> 匯入世界書
             </button>
         </div>
     );
@@ -1094,7 +1094,7 @@ const WorldbookApp: React.FC = () => {
                     <div>
                         <p><strong>掛載到角色</strong>在「神經連結」的角色編輯頁開啟「擴充套件設定」，掛載整本書或單條詞條。世界書按條件提供補充設定，與角色記憶獨立。</p>
                         <p><strong>按組管理</strong>有書後可用「分組」歸類，一次啟停整組，也可以單獨開關一本書。</p>
-                        <p><strong>隨機機率</strong>關閉「啟用隨機機率」時，滿足其他條件的詞條會視為 100% 通過。</p>
+                        <p><strong>隨機機率</strong>關閉「啟用隨機機率」時，滿足其他條件的詞條會視為 100% 透過。</p>
                     </div>
                 </details>
                 {hasBooks && (
@@ -1194,7 +1194,7 @@ const WorldbookApp: React.FC = () => {
             {/* Import Notice Modal */}
             <Modal
                 isOpen={showImportConfirm}
-                title="导入世界书"
+                title="匯入世界書"
                 onClose={() => setShowImportConfirm(false)}
                 footer={
                     <div className="flex gap-3 w-full">
@@ -1373,9 +1373,9 @@ const WorldbookApp: React.FC = () => {
                                 onChange={event => setGroupEditor({ ...groupEditor, mode: event.target.value as 'keep' | 'constant' | 'keyword' })}
                                 className="mt-2 w-full rounded-xl border border-slate-200 p-3"
                             >
-                                <option value="keep">保持各词条原设置</option>
-                                <option value="constant">全部常驻</option>
-                                <option value="keyword">全部关键词触发</option>
+                                <option value="keep">保持各詞條原設定</option>
+                                <option value="constant">全部常駐</option>
+                                <option value="keyword">全部關鍵詞觸發</option>
                             </select>
                         </label>
                         <label className="block">
@@ -1386,8 +1386,8 @@ const WorldbookApp: React.FC = () => {
                                 onChange={event => setGroupEditor({ ...groupEditor, scenesMode: event.target.value as 'keep' | 'set' })}
                                 className="mt-2 w-full rounded-xl border border-slate-200 p-3"
                             >
-                                <option value="keep">保持各条原设置</option>
-                                <option value="set">统一设为…</option>
+                                <option value="keep">保持各條原設定</option>
+                                <option value="set">統一設為…</option>
                             </select>
                         </label>
                         {groupEditor.scenesMode === 'set' && (

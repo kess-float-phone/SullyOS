@@ -164,7 +164,7 @@ export function Live2DTouchCalibrationPanel({ calibration: c }: { calibration: C
           </button>
         </div>
         <label className="live2d-calibration__toggle">
-          <input type="checkbox" checked={c.canvasProps.showTouchOverlay} disabled={c.mode === 'draw'} onChange={e => c.setColorsVisible(e.target.checked)} /> 显示色块
+          <input type="checkbox" checked={c.canvasProps.showTouchOverlay} disabled={c.mode === 'draw'} onChange={e => c.setColorsVisible(e.target.checked)} /> 顯示色塊
         </label>
       </div>
       <div className="live2d-calibration__legend" aria-label="色块对应部位">

@@ -1391,7 +1391,7 @@ ${isInitialGeneration ? `
                        <button onClick={() => { setDetailTab('impression'); trackEvent('切换角色详情标签页', { tab: 'impression' }); }} className={`pb-2 transition-colors relative ${detailTab === 'impression' ? 'text-slate-800' : ''}`}>印象{detailTab === 'impression' && <div className="absolute bottom-0 left-0 w-full h-0.5 bg-primary rounded-full"></div>}</button>
                        <button onClick={() => { setDetailTab('plates'); trackEvent('切换角色详情标签页', { tab: 'plates' }); }} className={`pb-2 transition-colors relative ${detailTab === 'plates' ? 'text-slate-800' : ''}`}>門牌{detailTab === 'plates' && <div className="absolute bottom-0 left-0 w-full h-0.5 bg-primary rounded-full"></div>}</button>
                        <button onClick={() => { setDetailTab('chibi'); trackEvent('切换角色详情标签页', { tab: 'chibi' }); }} className={`pb-2 transition-colors relative ${detailTab === 'chibi' ? 'text-slate-800' : ''}`}>手辦{detailTab === 'chibi' && <div className="absolute bottom-0 left-0 w-full h-0.5 bg-primary rounded-full"></div>}</button>
-                       <button onClick={() => setDetailTab('stats')} className={`pb-2 transition-colors relative ${detailTab === 'stats' ? 'text-slate-800' : ''}`}>角色统计{detailTab === 'stats' && <div className="absolute bottom-0 left-0 w-full h-0.5 bg-primary rounded-full" />}</button>
+                       <button onClick={() => setDetailTab('stats')} className={`pb-2 transition-colors relative ${detailTab === 'stats' ? 'text-slate-800' : ''}`}>角色統計{detailTab === 'stats' && <div className="absolute bottom-0 left-0 w-full h-0.5 bg-primary rounded-full" />}</button>
                    </div>
                  </div>
                </div>}
@@ -1550,7 +1550,7 @@ ${isInitialGeneration ? `
                                            onChange={(e) => handleChange('customTimezone', e.target.value)}
                                            className="mt-3 w-full bg-slate-50 rounded-2xl px-3 py-2.5 text-xs border border-slate-200 outline-none focus:ring-1 focus:ring-primary/30"
                                        >
-                                           <option value="">请选择角色所在时区…</option>
+                                           <option value="">請選擇角色所在時區…</option>
                                            {COMMON_TIMEZONES.map(tz => (
                                                <option key={tz.id} value={tz.id}>{tz.label}</option>
                                            ))}
@@ -1672,7 +1672,7 @@ ${isInitialGeneration ? `
                                        </button>
                                    </div>
                                </div>
-                               <p className="text-[11px] text-slate-500">已有 voice_id 可直接填，不依賴查詢。聊天角色配置後，後續接 TTS 可直接讀取。</p>
+                               <p className="text-[11px] text-slate-500">已有 voice_id 可直接填，不依賴查詢。聊天角色設定後，後續接 TTS 可直接讀取。</p>
 
                                <div className="rounded-2xl border border-primary/20 bg-primary/5 p-2.5 space-y-2">
                                    <div className="flex items-center justify-between gap-2">
@@ -1750,7 +1750,7 @@ ${isInitialGeneration ? `
                                        className="w-full bg-white rounded-2xl px-3 py-2 text-xs border border-slate-200"
                                        placeholder="貼上 reference_id 或整條 fish.audio 連結"
                                    />
-                                   <p className="text-[10px] text-slate-400">從 fish.audio 選好音色後，把那一頁的連結（含 ?modelId=…）或 32 位 id 直接貼進來都行，會自動識別。設定里語音選「魚聲 Fish」後該角色就用它合成；與上面的 MiniMax voice_id 各存各的。</p>
+                                   <p className="text-[10px] text-slate-400">從 fish.audio 選好音色後，把那一頁的連結（含 ?modelId=…）或 32 位 id 直接貼進來都行，會自動識別。設定裡語音選「魚聲 Fish」後該角色就用它合成；與上面的 MiniMax voice_id 各存各的。</p>
                                </div>
 
                                {/* ElevenLabs 音色：角色独立保存，设置页只负责 Key / 模型。 */}
@@ -1775,7 +1775,7 @@ ${isInitialGeneration ? `
                                        className="w-full bg-white rounded-2xl px-3 py-2 text-xs border border-slate-200"
                                        placeholder="貼上 Voice ID 或 ElevenLabs 音色頁面連結"
                                    />
-                                   <p className="text-[10px] text-slate-400">從 ElevenLabs Voices / Voice Library 複製 Voice ID；也可直接貼上含 voiceId 的頁面連結。設定里語音選 ElevenLabs 後使用，與 MiniMax、魚聲音色分別儲存。</p>
+                                   <p className="text-[10px] text-slate-400">從 ElevenLabs Voices / Voice Library 複製 Voice ID；也可直接貼上含 voiceId 的頁面連結。設定裡語音選 ElevenLabs 後使用，與 MiniMax、魚聲音色分別儲存。</p>
                                </div>
 
                                {/* 语速：三家 TTS 共用 voiceProfile.speed */}

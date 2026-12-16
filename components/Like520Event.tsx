@@ -3616,7 +3616,7 @@ const Like520InlineApiSetup: React.FC<{ onDone: () => void; onBack: () => void }
                 <div className="px-6 pt-6 pb-2 text-center shrink-0">
                     <div className="text-2xl mb-1">🔧</div>
                     <h3 className="text-lg font-bold text-slate-800">API 設定</h3>
-                    <p className="text-[11px] text-slate-400 mt-1">配置完成後即可前往今天的特別活動</p>
+                    <p className="text-[11px] text-slate-400 mt-1">設定完成後即可前往今天的特別活動</p>
                 </div>
 
                 <div className="px-6 py-4 overflow-y-auto no-scrollbar flex-1">

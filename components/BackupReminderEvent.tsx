@@ -76,7 +76,7 @@ export const BackupReminderPopup: React.FC<BackupReminderPopupProps> = ({ onDism
                         onClick={onGoBackup}
                         className="w-full py-3.5 font-bold rounded-2xl text-sm text-white bg-gradient-to-r from-rose-500 to-orange-500 shadow-lg shadow-rose-200 active:scale-95 transition-transform"
                     >
-                        立即备份
+                        立即備份
                     </button>
                     <button
                         onClick={onDismiss}

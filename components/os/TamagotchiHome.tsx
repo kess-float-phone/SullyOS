@@ -1150,7 +1150,7 @@ const TamagotchiHome: React.FC = () => {
                             <span className="w-3.5 h-3.5">{DOCK_GLYPHS.home}</span>{extracting ? '正在打量小窩…' : '提取小窩主色'}
                         </button>
                         <p className="text-[8.5px] leading-relaxed mt-2 text-center" style={{ color: PAL.fade, fontFamily: FONT_CN }}>
-                            從 ta 的牆紙 / 地板 / 立繪里找主色，保留目前明暗基調
+                            從 ta 的牆紙 / 地板 / 立繪裡找主色，保留目前明暗基調
                         </p>
                         {/* ── 看板 Banner：换图 / 字色 / 恢复默认（铅笔从 banner 上收进来了） ── */}
                         <div className="h-px my-2.5" style={{ background: 'var(--tg-frame-a22)' }} />

@@ -39,7 +39,7 @@ const ChatShortcutWidget: React.FC<LauncherWidgetProps> = ({ size, config, editi
                 className="flex flex-col items-center justify-center gap-1.5">
                 <WidgetAvatar char={char} className="w-[3.5rem] h-[3.5rem] text-xl" unread={unread} />
                 <span className={`sully-widget-title block max-w-full truncate ${LABEL_CLASS[look]}`}>
-                    {char?.name || '还没有角色'}
+                    {char?.name || '還沒有角色'}
                 </span>
             </WidgetCard>
         );

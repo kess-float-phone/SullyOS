@@ -48,11 +48,11 @@ export function FriendFeedWeiboConnection({circleId,onTimeline}:{circleId?:strin
         <header className="ff-settings-intro"><span className="ff-settings-kicker">帳號與來源</span><h2>連線微博</h2><p>掃碼後，同步我的微博和首頁關注動態。</p></header>
         <div className="ff-connection-route"><LinkSimple size={20} aria-hidden="true"/><div><span>目前連線服務</span><code className="friend-feed-proxy">{proxy}</code><small>跟隨系統「網路代理」設定</small></div><span className="ff-connection-state" data-connected={!!connection}>{connection?'已连接':'未連線'}</span></div>
         <details className="friend-feed-privacy ff-disclosure"><summary><span>這會涉及哪些隱私？</span><CaretDown size={16} aria-hidden="true"/></summary>
-            <p>掃碼會產生微博登入憑據，相當於登入狀態，屬於敏感資訊。目前代理會處理這份憑據，以及讀取到的主頁、關注動態、原評論和你主動讀取的關注名單；代理運營者在技術上能夠接觸這些資料。</p>
+            <p>掃碼會產生微博登入憑據，相當於登入狀態，屬於敏感資訊。目前代理會處理這份憑據，以及讀取到的主頁、關注動態、原評論和你主動讀取的關註名單；代理運營者在技術上能夠接觸這些資料。</p>
             <p>登入憑據只儲存在本機目前瀏覽器對話，讀取時透過 HTTPS 傳送給上述代理轉發。公共代理不儲存帳號或憑據，不需要每位使用者配置伺服器；同步內容儲存在本機。本專案沒有檢視帳號的管理後臺，部署者仍需避免記錄敏感請求日誌。</p>
-            <p>功能只讀取，不替你在微博發帖、評論、按讚或關注。你可在網路代理設定中使用自己的 Worker。只有允許角色閱讀後，選中的內容才會傳送給你配置的 AI 服務；登入憑據不會傳送。</p>
+            <p>功能只讀取，不替你在微博發帖、評論、按讚或關注。你可在網路代理設定中使用自己的 Worker。只有允許角色閱讀後，選中的內容才會傳送給你設定的 AI 服務；登入憑據不會傳送。</p>
             <p>斷開會清除本機連線；若需撤銷微博端登入，請在微博的帳號安全設定中管理登入裝置。</p>
-            <p>配圖優先直連微博圖片伺服器；載入失敗時由目前代理轉發圖片地址，不攜帶微博登入憑據。圖片僅用於展示，不自動傳送給 AI。</p>
+            <p>配圖優先直連微博圖片伺服器；載入失敗時由目前代理轉貼圖片地址，不攜帶微博登入憑據。圖片僅用於展示，不自動傳送給 AI。</p>
         </details>
         <div className="ff-scan-stage" aria-live="polite">
             {image?<img className="friend-feed-qr" src={image} alt="微博登入二維碼" referrerPolicy="no-referrer"/>:connection?<CheckCircle size={52} weight="light" aria-hidden="true"/>:<QrCode size={68} weight="light" aria-hidden="true"/>}
@@ -88,12 +88,12 @@ export function FriendFeedProfileControls({feed,ownerId,circleId,characters,grou
     const authors=[{id:'user',name:'我',groupId:'__bibi_user__'},...characters.filter(c=>feed.circles.find(c=>c.id===circleId)?.memberIds.includes(c.id)).map(c=>({id:c.id,name:c.name,groupId:c.groupId})),
         ...feed.posts.filter(p=>p.circleId===circleId&&p.authorId.startsWith('weibo:')).map(p=>({id:p.authorId,name:p.authorName,groupId:'__bibi_weibo__'}))]
         .filter((a,i,all)=>a.id!==ownerId&&all.findIndex(b=>b.id===a.id)===i);
-    return <details open className="friend-feed-profile-controls ff-disclosure"><summary><span>主頁設定 · 微博與關注</span><small>{binding?.enabled?'已繫結':'未繫結'}</small><CaretDown size={16} aria-hidden="true"/></summary>
+    return <details open className="friend-feed-profile-controls ff-disclosure"><summary><span>主頁設定 · 微博與關注</span><small>{binding?.enabled?'已綁定':'未綁定'}</small><CaretDown size={16} aria-hidden="true"/></summary>
         <div className="ff-disclosure-body"><div className="ff-settings-section">
-        <label className="ff-setting-field">繫結微博主頁<input value={uid} onChange={e=>setUid(e.target.value)} placeholder="微博 UID 或 /u/數字 主頁連結" disabled={busy}/></label>
-        <p>{ownerId==='user'?'同步到我的動態，按釋出時間混排。':'繫結內容視為這個 RP 角色自己發過的動態；不會登入或操作被繫結的帳號。'}</p>
+        <label className="ff-setting-field">綁定微博主頁<input value={uid} onChange={e=>setUid(e.target.value)} placeholder="微博 UID 或 /u/數字 主頁連結" disabled={busy}/></label>
+        <p>{ownerId==='user'?'同步到我的動態，按釋出時間混排。':'綁定內容視為這個 RP 角色自己發過的動態；不會登入或操作被綁定的帳號。'}</p>
         {ownerId==='user'&&<button className="ff-setting-link" type="button" disabled={busy} onClick={()=>{const c=readWeiboConnection();if(c)setUid(c.uid);else onConnect();}}>使用登入帳號<ArrowRight size={14} aria-hidden="true"/></button>}
-        <div className="ff-setting-actions"><button className="ff-setting-button ff-setting-primary" type="button" disabled={busy||!uid.trim()} onClick={()=>void run(()=>saveWeiboBinding(ownerId,uid))}>儲存繫結並開啟</button>
+        <div className="ff-setting-actions"><button className="ff-setting-button ff-setting-primary" type="button" disabled={busy||!uid.trim()} onClick={()=>void run(()=>saveWeiboBinding(ownerId,uid))}>儲存綁定並開啟</button>
             {binding?.enabled&&<button className="ff-setting-link" type="button" disabled={busy} onClick={()=>void run(()=>saveWeiboBinding(ownerId,binding.uid,false))}>關閉這個來源</button>}
         </div>
         {binding?.enabled&&<div className="ff-setting-actions"><button className="ff-setting-button ff-setting-secondary" type="button" disabled={busy} onClick={()=>void run(()=>ownerId==='user'?syncWeiboOwnPosts(circleId):syncWeibo(circleId,ownerId))}><ArrowClockwise size={16} aria-hidden="true"/>同步最新微博</button>
@@ -115,7 +115,7 @@ export function FriendFeedWeiboTimeline({feed,circleId,onConnect,showConnectionL
     return <details open className="friend-feed-profile-controls ff-disclosure"><summary><span>微博同步</span><small>{feed.syncLimit||50} 條</small><CaretDown size={16} aria-hidden="true"/></summary>
         <div className="ff-disclosure-body">
         <label className="ff-setting-field">微博首頁模式<select aria-label="微博首頁模式" value={resolveFriendFeedSettings(feed.settings).weiboHomeMode} disabled={busy} onChange={e=>void run(()=>saveWeiboHomeMode(e.target.value==='latest'?'latest':'default'))}>
-            <option value="default">默认关注 · 刷新换一批</option><option value="latest">最新关注 · 按时间排序</option></select></label>
+            <option value="default">預設關注 · 重新整理換一批</option><option value="latest">最新關注 · 按時間排序</option></select></label>
         <p>預設關注保留微博推薦順序，重新整理重新讀取一批；最新關注讀取按時間排列的關注動態。獨立「微博首頁」保留所選順序，混合動態仍按釋出時間展示。</p>
         <p>模式只影響微博讀取與展示，不改變角色閱讀授權。第一次同步和翻歷史不會通知角色。</p>
         {showConnectionLink&&<button className="ff-settings-navigation" type="button" onClick={onConnect}><LinkSimple size={18} aria-hidden="true"/><span>管理微博連線<small>使用系統設定中的網路代理</small></span><ArrowRight size={17} aria-hidden="true"/></button>}

@@ -32,7 +32,7 @@ const LegalConsentGate: React.FC<{ needed: boolean; children: React.ReactNode }>
                 <ul className="mt-8 space-y-5 text-[15px] leading-7">
                     <li>本應用僅面向年滿 18 週歲的使用者。</li>
                     <li>角色的回覆由 AI 模型生成，不是真人，內容可能不準確。</li>
-                    <li>聊天內容儲存在本機，併傳送給你自己配置的模型服務商。專案方不接收你的聊天內容。</li>
+                    <li>聊天內容儲存在本機，並傳送給你自己設定的模型服務商。專案方不接收你的聊天內容。</li>
                 </ul>
                 <p className="mt-5 text-[15px] leading-7">
                     詳細說明見<DocLink doc="terms" onOpen={setReading} />和<DocLink doc="privacy" onOpen={setReading} />。

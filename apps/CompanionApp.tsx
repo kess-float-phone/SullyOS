@@ -566,7 +566,7 @@ function CompanionCall({ archive, char, returnToPartners, user, api: storedApi, 
       <div className="companion-stage" data-layout={roleCamera.view === 'off' ? 'overlay' : layout} data-camera-main={cameraMain} data-camera={camera ? 'on' : 'off'} data-vision={analysisPaused ? 'paused' : observing ? 'analyzing' : 'idle'}>
         <div className="companion-scene">
           {idleBackground && !camera && roleCamera.enabled && <img className="companion-call-background" src={idleBackground} alt=""/>}
-          <video ref={videoRef} muted playsInline autoPlay aria-label="攝像頭實時畫面" className={camera || cameraPending ? 'is-on' : ''}/>
+          <video ref={videoRef} muted playsInline autoPlay aria-label="鏡頭實時畫面" className={camera || cameraPending ? 'is-on' : ''}/>
           <div className="companion-role-pane">{foreground && roleCamera.view !== 'off' && !avatarSettings && <RolePlacementLayer key={char.id} control={placement}
             sceneModel={roleCamera.view === 'model' && char.videoAvatar?.format === 'live2d'}
             className="companion-foreground" view={roleCamera.view} label="角色畫面">
@@ -607,9 +607,9 @@ function CompanionCall({ archive, char, returnToPartners, user, api: storedApi, 
           <button type="button" aria-label="收起輸入框" onClick={() => { appendDictation(interim.current); stopMic(); setComposerOpen(false); }}>×</button>
           <button type="submit" aria-label="傳送" disabled={!(input + partial).trim() || (fileSpeech && listening)}><ArrowUp size={19}/></button></form>}
         <div className="companion-actions">
-          <button aria-label="麦克风" aria-expanded={composerOpen} aria-pressed={listening} onClick={toggleMic} disabled={fileSpeech && micStatus === '正在转写'}><Microphone size={21}/><span>{micStatus === '正在转写' ? '轉寫中' : listening ? '結束聽寫' : '麦克风'}</span></button>
-          <button aria-pressed={voiceEnabled && canVoice} onClick={() => { voiceOn.current = !voiceEnabled; setVoiceEnabled(!voiceEnabled); voice.current.prime(); void session.current?.skipReply(); }} disabled={!canVoice}>{voiceEnabled && canVoice ? <SpeakerHigh size={21}/> : <SpeakerSlash size={21}/>}<span>{canVoice ? voiceEnabled ? '角色语音' : '文字模式' : '未配音色'}</span></button>
-          <button type="button" disabled={!canReroll} onClick={() => void reroll()}><ArrowsClockwise size={21}/><span>重新生成</span></button>
+          <button aria-label="麥克風" aria-expanded={composerOpen} aria-pressed={listening} onClick={toggleMic} disabled={fileSpeech && micStatus === '正在转写'}><Microphone size={21}/><span>{micStatus === '正在转写' ? '轉錄中' : listening ? '結束聽寫' : '麥克風'}</span></button>
+          <button aria-pressed={voiceEnabled && canVoice} onClick={() => { voiceOn.current = !voiceEnabled; setVoiceEnabled(!voiceEnabled); voice.current.prime(); void session.current?.skipReply(); }} disabled={!canVoice}>{voiceEnabled && canVoice ? <SpeakerHigh size={21}/> : <SpeakerSlash size={21}/>}<span>{canVoice ? voiceEnabled ? '角色語音' : '文字模式' : '未配音色'}</span></button>
+          <button type="button" disabled={!canReroll} onClick={() => void reroll()}><ArrowsClockwise size={21}/><span>重新產生</span></button>
           <button onClick={() => void session.current?.skipReply()}><Stop size={21}/><span>打斷</span></button>
           <button className="companion-hangup" onClick={() => void leaveOuting(returnToPartners)}><PhoneDisconnect size={21} weight="fill"/><span>結束同行</span></button>
         </div>
@@ -709,7 +709,7 @@ function CompanionCall({ archive, char, returnToPartners, user, api: storedApi, 
           </fieldset>}
         </section>
         <section><h3>角色畫面</h3><div className="companion-option"><span>角色鏡頭形象</span><RoleCameraSelect char={char} camera={roleCamera}/></div>
-          <label className="companion-tool-row"><span className="companion-tool-copy"><strong>沉浸式表演</strong><small id="companion-acting-hint">動態模型隨臺詞做動作，見面立繪切換已配置的表情，Chibi 保持原樣。生成可能稍慢，取決於對話模型。</small></span>
+          <label className="companion-tool-row"><span className="companion-tool-copy"><strong>沉浸式表演</strong><small id="companion-acting-hint">動態模型隨台詞做動作，見面立繪切換已設定的表情，Chibi 保持原樣。生成可能稍慢，取決於對話模型。</small></span>
             <input type="checkbox" className="companion-switch" aria-label="沉浸式表演" aria-describedby="companion-acting-hint" checked={immersive} onChange={event => {
               const on = event.target.checked; setImmersive(on); trackEvent('开关同行沉浸式表演', { 状态: on ? '开' : '关' });
             }}/>
@@ -726,7 +726,7 @@ function CompanionCall({ archive, char, returnToPartners, user, api: storedApi, 
       </>}
       {settings === 'services' && serviceLinks}
       {settings === 'quick' && <section className="companion-quick-help">
-        <p>想讓角色快點接上你的話，可以開啟即時接話。角色只帶上精簡人設、已有的畫面描述和本次同行最近 20 條對話，先回應眼前這一句。長臺詞取節選，你剛說的話會完整保留。</p>
+        <p>想讓角色快點接上你的話，可以開啟即時接話。角色只帶上精簡人設、已有的畫面描述和本次同行最近 20 條對話，先回應眼前這一句。長台詞取節選，你剛說的話會完整保留。</p>
         <p>接話跳過記憶召回。正式回覆同時準備完整上下文，稍後接著聊。</p>
         <dl><dt>你</dt><dd>這個好好看。</dd>
           <dt>即時接話</dt><dd>是好看！你戴上給我瞧瞧？</dd>

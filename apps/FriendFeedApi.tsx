@@ -61,7 +61,7 @@ export default function FriendFeedApi(_props: { onSaved?: () => void; onBack?: (
         </div>
       )}
       <p className="friend-feed-settings-hint">
-        主回覆裡順帶互動仍用本次主 API；20% 自主瀏覽仍搭情緒副 API 的便車。在自發圖帖下接話、重新整理評論區以及分享配圖，均沿用聊天的識圖配置。
+        主回覆裡順帶互動仍用本次主 API；20% 自主瀏覽仍搭情緒副 API 的便車。在自發圖帖下接話、重新整理評論區以及分享配圖，均沿用聊天的識圖設定。
       </p>
       {error && (
         <p role="alert" className="friend-feed-error">

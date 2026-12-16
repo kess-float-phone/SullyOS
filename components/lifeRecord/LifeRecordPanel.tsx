@@ -1854,7 +1854,7 @@ const LifeRecordPanel: React.FC<LifeRecordPanelProps> = ({
                                             <option value={1}>每天</option>
                                             <option value={2}>隔天</option>
                                             <option value={3}>每3天</option>
-                                            <option value={7}>每周</option>
+                                            <option value={7}>每週</option>
                                         </select>
                                     </div>
 

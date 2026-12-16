@@ -37,7 +37,7 @@ export function CompanionCameraSource({ selected, active, change, selectRef }: {
 
   return <div className="companion-camera-source">
     <div>
-      <div className="companion-device-picker"><span>攝像頭來源</span>
+      <div className="companion-device-picker"><span>鏡頭來源</span>
         <CallChoice label="攝像頭來源" summaryRef={selectRef} value={selected} onChange={change} options={[
           { value: '', label: '自动选择（手机优先后摄）' },
           ...(selected && !devices.some(device => device.deviceId === selected) ? [{ value: selected, label: '所选设备暂不可见，请刷新设备' }] : []),
@@ -47,9 +47,9 @@ export function CompanionCameraSource({ selected, active, change, selectRef }: {
       <button type="button" onClick={() => void refresh()} disabled={refreshing}>{refreshing ? '正在重新整理' : '重新整理裝置'}</button>
     </div>
     {problem && <p role="status">{problem}</p>}
-    <details><summary>使用 VTS / OBS 虛擬攝像頭</summary>
+    <details><summary>使用 VTS / OBS 虛擬鏡頭</summary>
       <p>先在 VTS 開啟 Activate Virtual Webcam，或在 OBS 點選「啟動虛擬攝像機」，然後重新整理裝置，選擇 VTubeStudioCam 或 OBS Virtual Camera，再點「開啟鏡頭」。切換來源會關閉目前鏡頭並停止本輪迴覆。</p>
-      <p>列表不全或沒有裝置名稱時，先在瀏覽器位址列允許此站使用相機，再重新整理裝置；新裝虛擬攝像頭後可能需要重啟瀏覽器。本次選擇僅在目前頁面保留。</p>
+      <p>列表不全或沒有裝置名稱時，先在瀏覽器位址列允許此站使用相機，再重新整理裝置；新裝虛擬鏡頭後可能需要重啟瀏覽器。本次選擇僅在目前頁面保留。</p>
     </details>
   </div>;
 }

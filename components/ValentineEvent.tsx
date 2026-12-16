@@ -1003,7 +1003,7 @@ export const ValentineSession: React.FC<ValentineSessionProps> = ({ charId, onCl
                                 onClick={() => void handleRegenerate()}
                                 className="px-3 py-1.5 rounded-full bg-white/10 text-white/60 text-[11px] font-bold active:scale-95 transition-transform"
                             >
-                                重新生成
+                                重新產生
                             </button>
                             <button
                                 onClick={handleExportImage}

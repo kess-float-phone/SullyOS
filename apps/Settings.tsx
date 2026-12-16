@@ -396,7 +396,7 @@ const McpServersCard: React.FC<{
             </div>
             <p className="text-[10px] text-violet-700/70 leading-relaxed">
                 接入任意標準 MCP 伺服器（Streamable HTTP）：填 URL → 測試連線 → 開啟開關，角色就能在聊天裡呼叫這些工具。
-                被瀏覽器 CORS 攔住時配「代理 URL」：本地跑 <code className="bg-violet-100/80 px-1 rounded">node scripts/mcp-proxy.mjs</code>，或把 <code className="bg-violet-100/80 px-1 rounded">worker/mcp-proxy</code> 部署到你自己的 Cloudflare 帳號。配置只存本機，詳見 docs/mcp-client.md。
+                被瀏覽器 CORS 攔住時配「代理 URL」：本地跑 <code className="bg-violet-100/80 px-1 rounded">node scripts/mcp-proxy.mjs</code>，或把 <code className="bg-violet-100/80 px-1 rounded">worker/mcp-proxy</code> 部署到你自己的 Cloudflare 帳號。設定只存本機，詳見 docs/mcp-client.md。
             </p>
             <div className="flex items-center justify-between gap-3 bg-white/70 border border-violet-100 rounded-xl px-3 py-2.5">
                 <div className="min-w-0">
@@ -550,11 +550,11 @@ const McpServersCard: React.FC<{
                                     })}
                                 </div>
                                 <p className="text-[10px] text-slate-400 mt-1 leading-relaxed">
-                                    通用 = 所有私聊和群聊都能用；繫結後只有選中的角色或群聊能看到這批工具。
+                                    通用 = 所有私聊和群聊都能用；綁定後只有選中的角色或群聊能看到這批工具。
                                 </p>
                                 {!!server.charIds?.length && server.charIds.some(id => id !== '__space_unselected__' && !characters.some(c => c.id === id) && !groups.some(g => g.id === id)) && (
                                     <p className="text-[10px] text-amber-600 mt-1">
-                                        ⚠️ 繫結裡有已刪除的角色或群聊，對應繫結不再生效，可重新點選清理。
+                                        ⚠️ 綁定裡有已刪除的角色或群聊，對應綁定不再生效，可重新點選清理。
                                     </p>
                                 )}
                             </div>
@@ -579,7 +579,7 @@ const McpServersCard: React.FC<{
                 </div>
             ))}
             <p className="text-[10px] text-violet-700/60 leading-relaxed bg-violet-100/40 rounded-lg px-2 py-1.5">
-                開啟 MCP 工具後，聊天會改用本地工具請求，本輪思考鏈會讓位給工具呼叫；釋出、下單、刪除等操作仍會先徵得你的確認。Token、自訂請求頭與配置儲存在本機；若配置了代理，請求會按你的設定經該代理轉發。
+                開啟 MCP 工具後，聊天會改用本地工具請求，本輪思考鏈會讓位給工具呼叫；釋出、下單、刪除等操作仍會先徵得你的確認。Token、自訂請求頭與設定儲存在本機；若設定了代理，請求會按你的設定經該代理轉貼。
             </p>
         </div>
     );
@@ -1830,7 +1830,7 @@ const Settings: React.FC = () => {
       message: (
           <div className="space-y-2">
               <p>這份備份匯出自舊版本，角色各自的情緒 API 恢復後不再生效。</p>
-              <p>情緒 API 現為全域設定，恢復後可在聊天的日程面板裡重新配置「情緒 / 意識流 API」；未配置時使用主對話 API。</p>
+              <p>情緒 API 現為全域設定，恢復後可在聊天的日程面板裡重新設定「情緒 / 意識流 API」；未設定時使用主對話 API。</p>
           </div>
       ),
       confirmText: '继续恢复',
@@ -2527,14 +2527,14 @@ const Settings: React.FC = () => {
                 onClick={handleJournalAppearanceEmergencyReset}
                 className="mt-3 w-full rounded-xl bg-amber-600 px-4 py-3 text-xs font-bold text-white shadow-sm transition active:scale-[.98] disabled:bg-slate-100 disabled:text-slate-400 disabled:shadow-none"
             >
-                {hasJournalAppearanceOverride ? '重置交换日记美化' : '交換日記目前為原版'}
+                {hasJournalAppearanceOverride ? '重置交換日記美化' : '交換日記目前為原版'}
             </button>
             <div className="mt-4 border-t border-slate-100 pt-4">
                 <p className="text-xs text-slate-500 leading-relaxed">聊天白框 CSS 導致介面異常、無法進入角色設定時，還原全域及全部角色的白框美化，其他聊天外觀設定不受影響。</p>
                 <button type="button"
                     onClick={() => void resetAllChromeCss()}
                     className="mt-3 w-full rounded-xl bg-amber-600 px-4 py-3 text-xs font-bold text-white shadow-sm transition active:scale-[.98]">
-                    一键还原全部聊天白框美化（救援）
+                    一鍵還原全部聊天白框美化（救援）
                 </button>
             </div>
             <div className="mt-4 border-t border-slate-100 pt-4">
@@ -2624,7 +2624,7 @@ const Settings: React.FC = () => {
                 • <b>純文字備份</b>: 包含聊天記錄、角色設定和劇情資料，不含圖片。<br/>
                 • <b>媒體與美化素材</b>: 匯出相簿、表情包、聊天圖片、頭像、主題泡泡、桌布、圖示及外觀設定。<br/>
                 • <b>活動與嗶嗶</b>: 純文字或整合備份含萬聖節收集、裝扮、恐龍箱庭、嗶嗶文字與設定、串門子和秘密記錄。圖片在媒體或整合備份裡；補匯入媒體不會覆蓋文字或活動進度。<br/>
-                • <b>裝扮與搭配</b>: 整合或媒體備份含桌面主題、聊天裝扮、收藏的搭配、舊泡泡和素材，並保留來源許可權{IS_IOS_PACKAGE ? '和角色搭配' : '、角色搭配與投稿更新連結'}。純文字備份無法完整還原美化。<br/>
+                • <b>裝扮與搭配</b>: 整合或媒體備份含桌面主題、聊天裝扮、收藏的搭配、舊泡泡和素材，並保留來源權限{IS_IOS_PACKAGE ? '和角色搭配' : '、角色搭配與投稿更新連結'}。純文字備份無法完整還原美化。<br/>
                 {!IS_IOS_PACKAGE && <>• <b>作者換機</b>: 整合備份也含 Repo 狀態、美化偏好與引導記錄。若開啟「記住作者身分」，也會帶上作者程式碼和密碼。匯入不會自動登入或投稿。<br/></>}
                 • <b>語音範圍</b>: 整合或媒體備份只含已收藏的語音，以及 Live2D 開機或觸碰時使用的語音。未收藏的聊天或通話錄音不會匯出。<br/>
                 • 也可匯入舊版 JSON 備份。
@@ -2956,7 +2956,7 @@ const Settings: React.FC = () => {
                 <p className="text-[10px] text-slate-400 leading-relaxed px-1">
                   開啟後，每張聊天圖片會先由這裡的模型辨識一次，再將結果寫成
                   <span className="font-semibold text-slate-600">「圖片說明」</span>
-                  交給主 API。之後聊天或重新生成會沿用辨識結果，不會再次計費。關閉時會照原本的方式傳送圖片。
+                  交給主 API。之後聊天或重新產生會沿用辨識結果，不會再次計費。關閉時會照原本的方式傳送圖片。
                 </p>
 
                 <div className={localVisionEnabled ? 'opacity-100' : 'opacity-60'}>
@@ -3027,7 +3027,7 @@ const Settings: React.FC = () => {
             }
         >
             <p className="text-[11px] text-slate-400 mb-4 leading-relaxed pl-1">
-                語音 / 寫歌等非 LLM 類 API。這些設定 <span className="font-semibold text-slate-500">不會隨預設切換</span>，通常只配置一次。
+                語音 / 寫歌等非 LLM 類 API。這些設定 <span className="font-semibold text-slate-500">不會隨預設切換</span>，通常只設定一次。
             </p>
 
             <SettingsTabs prefix="settings-voice" label="语音与写歌" selected={voiceTab} onSelect={setVoiceTab}
@@ -3039,7 +3039,7 @@ const Settings: React.FC = () => {
                         <div className="group">
                             <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1.5 block pl-1">魚聲 Fish Audio Key</label>
                             <ApiSecretInput name="fish-api-key" value={localFishKey} onApply={next => { setLocalFishKey(next); commitOtherApisNow({ fishAudioApiKey: next }); }} placeholder="Fish Audio API Key（fish.audio 控制檯簽發）" className="w-full bg-white/50 border border-slate-200/60 rounded-xl px-4 py-2.5 text-sm font-mono focus:bg-white transition-all" />
-                            <p className="text-[11px] text-slate-400 mt-1 pl-1">在 <a href="https://fish.audio/zh-CN/developers/" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline font-semibold">fish.audio 開發者頁</a> 拿 Key（<span className="text-amber-600 font-medium">需梯子</span>）。角色音色在「角色 → 語音」裡填 reference_id。靜態網頁環境會在合成時透過網路 Worker 轉發 Key 與待合成文字，專案不主動留存。</p>
+                            <p className="text-[11px] text-slate-400 mt-1 pl-1">在 <a href="https://fish.audio/zh-CN/developers/" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline font-semibold">fish.audio 開發者頁</a> 拿 Key（<span className="text-amber-600 font-medium">需梯子</span>）。角色音色在「角色 → 語音」裡填 reference_id。靜態網頁環境會在合成時透過網路 Worker 轉貼 Key 與待合成文字，專案不主動留存。</p>
 
                             <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-3 mb-1.5 block pl-1">魚聲模型</label>
                             <select
@@ -3047,11 +3047,11 @@ const Settings: React.FC = () => {
                                 onChange={(e) => selectFishModel(e.target.value)}
                                 className="w-full bg-white/50 border border-slate-200/60 rounded-xl px-3 py-2.5 text-sm focus:bg-white transition-all"
                             >
-                                <option value="s3-pro-free">s3-pro-free —— 免费（同款模型 $0，测试/个人首选）</option>
-                                <option value="s3-pro">s3-pro —— 付费，最新一代，延迟更低</option>
-                                <option value="s2.1-pro">s2.1-pro —— 上一代付费版</option>
-                                <option value="s2-pro">s2-pro —— 上一代，多说话人 / 自然语言控制</option>
-                                <option value="s1">s1 —— 旧版，(圆括号) 情绪标签</option>
+                                <option value="s3-pro-free">s3-pro-free —— 免費（同款模型 $0，測試/個人首選）</option>
+                                <option value="s3-pro">s3-pro —— 付費，最新一代，延遲更低</option>
+                                <option value="s2.1-pro">s2.1-pro —— 上一代付費版</option>
+                                <option value="s2-pro">s2-pro —— 上一代，多說話人 / 自然語言控制</option>
+                                <option value="s1">s1 —— 舊版，(圓括號) 情緒標籤</option>
                             </select>
                             <p className="text-[11px] text-slate-400 mt-1 pl-1">
                                 {localFishModel.endsWith('-free')
@@ -3128,7 +3128,7 @@ const Settings: React.FC = () => {
                                 className="w-full bg-white/50 border border-slate-200/60 rounded-xl px-4 py-2.5 text-sm font-mono focus:bg-white transition-all"
                             />
                             <p className="text-[11px] text-slate-400 mt-1 pl-1">
-                                在 <a href="https://elevenlabs.io/app/settings/api-keys" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline font-semibold">ElevenLabs API Keys</a> 建立。聽寫和角色語音共用此 Key，同時使用時請授權語音轉文字和文字轉語音。角色音色在「角色 → 語音」填寫 Voice ID。網頁端合成經專案代理轉發，不寫入服務端儲存。
+                                在 <a href="https://elevenlabs.io/app/settings/api-keys" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline font-semibold">ElevenLabs API Keys</a> 建立。聽寫和角色語音共用此 Key，同時使用時請授權語音轉文字和文字轉語音。角色音色在「角色 → 語音」填寫 Voice ID。網頁端合成經專案代理轉貼，不寫入服務端儲存。
                             </p>
 
                             <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-3 mb-1.5 block pl-1">ElevenLabs 模型</label>
@@ -3193,7 +3193,7 @@ const Settings: React.FC = () => {
                 <div className="group rounded-2xl border border-slate-200/70 bg-slate-50/60 p-3">
                     <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-0.5 block">語音轉文字 · 通話麥克風</label>
                     <p className="text-[11px] text-slate-400 mb-2.5">
-                        先在上方對應平臺的「配置」裡填好 Key，再點選下方的識別平臺。通話麥克風和角色發聲可以各用一家。
+                        先在上方對應平臺的「設定」裡填好 Key，再點選下方的識別平臺。通話麥克風和角色發聲可以各用一家。
                     </p>
                     <div data-stt-settings/><div data-doubao-stt className="mb-3">
                         <DoubaoSpeechSettings form={doubaoSpeech} save={config => {
@@ -3264,7 +3264,7 @@ const Settings: React.FC = () => {
                         </button>
                     </div>
                     <ApiSecretInput name="ace-step-api-token" value={localAceStepKey} onApply={next => { setLocalAceStepKey(next); commitOtherApisNow({ aceStepApiKey: next }); }} placeholder="r8_xxx（寫歌 App 調 ACE-Step 出整首歌用）" className="w-full bg-white/50 border border-slate-200/60 rounded-xl px-4 py-2.5 text-sm font-mono focus:bg-white transition-all" />
-                    <p className="text-[11px] text-slate-400 mt-1 pl-1">填了之後，寫歌 App 的歌詞頁可以一鍵呼叫 ACE-Step 生成真人聲整首歌（約 ¥0.1/首）。生成時 Token、歌詞與風格參數會透過網路 Worker 轉發給 Replicate，專案不主動留存。</p>
+                    <p className="text-[11px] text-slate-400 mt-1 pl-1">填了之後，寫歌 App 的歌詞頁可以一鍵呼叫 ACE-Step 生成真人聲整首歌（約 ¥0.1/首）。生成時 Token、歌詞與風格參數會透過網路 Worker 轉貼給 Replicate，專案不主動留存。</p>
 
                     {showAceStepGuide && (
                         <div className="mt-3 rounded-2xl overflow-hidden border border-rose-200/60 bg-gradient-to-br from-rose-50 via-orange-50 to-amber-50 shadow-sm animate-slide-down">
@@ -3309,7 +3309,7 @@ const Settings: React.FC = () => {
                                 <div className="mt-2 pt-2.5 border-t border-rose-200/40 flex gap-2 items-start">
                                     <span className="text-rose-500 text-sm leading-none mt-0.5">💡</span>
                                     <p className="text-[11px] text-stone-500 leading-relaxed">
-                                        貼上到上面輸入框 → 點儲存配置 → 進寫歌 App 開啟任意一首歌的預覽頁 → 底部「AI 出歌」即可。
+                                        貼上到上面輸入框 → 點儲存設定 → 進寫歌 App 開啟任意一首歌的預覽頁 → 底部「AI 出歌」即可。
                                     </p>
                                 </div>
                             </div>
@@ -3367,7 +3367,7 @@ const Settings: React.FC = () => {
                 連線標準 MCP 伺服器，讓聊天可以呼叫資料庫、搜尋、筆記或智慧家居等工具。
             </p>
             <p className="text-[10px] text-slate-400 mt-2 leading-relaxed border-l-2 border-slate-200 pl-2">
-                需要自行準備 Streamable HTTP 服務；不配置不會影響內建 Sully、記憶或普通聊天。
+                需要自行準備 Streamable HTTP 服務；不設定不會影響內建 Sully、記憶或普通聊天。
             </p>
             {(() => {
                 const list = loadMcpServers();
@@ -3376,7 +3376,7 @@ const Settings: React.FC = () => {
                 const toolCount = on.reduce((n, s) => n + (s.tools?.length || 0), 0);
                 return (
                     <p className="text-[10px] text-slate-400 mt-2">
-                        已配置 {list.length} 個伺服器 · {on.length} 個啟用中{toolCount ? ` · 共 ${toolCount} 個工具` : ''}
+                        已設定 {list.length} 個伺服器 · {on.length} 個啟用中{toolCount ? ` · 共 ${toolCount} 個工具` : ''}
                     </p>
                 );
             })()}
@@ -3423,7 +3423,7 @@ const Settings: React.FC = () => {
                 </div>
 
                 <div className="text-[10px] text-slate-500 bg-slate-50 border border-slate-100 rounded-lg px-2.5 py-2 mb-3 leading-relaxed">
-                    <b>一般無需修改這裡。</b>預設地址負責靜態網頁環境中需要跨域轉發的連線功能；
+                    <b>一般無需修改這裡。</b>預設地址負責靜態網頁環境中需要跨域轉貼的連線功能；
                     GitHub 備份仍預設直連，只有你在備份設定中主動開啟中轉後才會使用 Worker。
                     如果你部署了自己的 <b>worker/index.js</b>，可以在這裡換成自己的例項。
                 </div>
@@ -3530,10 +3530,10 @@ const Settings: React.FC = () => {
                 <p className="text-xs text-slate-500 leading-relaxed">
                     只數「哪個頁面被開啟了、哪個功能被用了一次」，以及記憶條數 / 角色數落在哪個區間。
                     網頁版另外會記你這臺裝置開啟頁面花了多久（瀏覽器自己測的毫秒數），安裝包不記這一項。
-                    不碰你和角色的任何對話、記憶、設定，不碰你輸入的任何文字，不碰 API 和 MCP 配置。
+                    不碰你和角色的任何對話、記憶、設定，不碰你輸入的任何文字，不碰 API 和 MCP 設定。
                 </p>
                 <p className="text-xs text-slate-500 leading-relaxed">
-                    SullyOS·糯米機 的功能已經多到我們自己也掃不完，但「哪些真的有人用、大家配置時卡在哪一步」
+                    SullyOS·糯米機 的功能已經多到我們自己也掃不完，但「哪些真的有人用、大家設定時卡在哪一步」
                     基本靠猜。留著這個開關開著能幫我們看清這些，好把精力放在有人用的地方。
                     不想參與就關掉，功能一點不受影響。
                 </p>
@@ -3661,7 +3661,7 @@ const Settings: React.FC = () => {
                       <b>⚠️ GitHub 頁面上的有效期限：</b><br/>
                       把 <b>Expiration</b>（有效期限）下拉選單 <b>可選較長的有效期限</b>，到期再重新設定。
                       Token 到期後，備份會出現 401。<br/>
-                      Note（備註）已填好「Sully 備份」；<b>repo</b> 許可權已勾選，
+                      Note（備註）已填好「Sully 備份」；<b>repo</b> 權限已勾選，
                       請到頁面最下方點綠色的 <b>Generate token</b> 即可。
                   </p>
               </div>
@@ -3939,7 +3939,7 @@ const Settings: React.FC = () => {
                           <div className="border-t border-slate-200/50 pt-2 mt-1">
                               <button type="button" aria-expanded={rtBraveOpen} onClick={() => setRtBraveOpen(open => !open)} className="w-full text-left text-[10px] font-bold text-slate-400 select-none flex items-center gap-1.5">
                                   <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor" aria-hidden="true" className={`w-3 h-3 text-slate-300 shrink-0 transition-transform ${rtBraveOpen ? 'rotate-180' : ''}`}><path strokeLinecap="round" strokeLinejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" /></svg>
-                                  Brave Search（回落源 · <span className="text-rose-400">不建議配置</span>）
+                                  Brave Search（回落源 · <span className="text-rose-400">不建議設定</span>）
                               </button>
                               {rtBraveOpen && <div className="mt-2 space-y-1.5">
                                   <p className="text-[10px] text-slate-400/90 leading-relaxed">
@@ -4071,7 +4071,7 @@ const Settings: React.FC = () => {
                                1. 在 <a href="https://www.notion.so/my-integrations" target="_blank" className="underline">Notion開發者</a> 建立Integration（新版 Token 以 ntn_ 開頭，老版以 secret_ 開頭，都能用）<br/>
                                2. 建立一個日記資料庫，新增"Name"(標題)和"Date"(日期)屬性<br/>
                                3. 在資料庫右上角選單中 Connect 你的 Integration<br/>
-                               Token 儲存在本機配置中；啟用後，所選資料庫的請求會由網路 Worker 轉發，專案不主動留存日記內容。
+                               Token 儲存在本機設定中；啟用後，所選資料庫的請求會由網路 Worker 轉貼，專案不主動留存日記內容。
                           </p>
                       </div>
                   )}
@@ -4113,15 +4113,15 @@ const Settings: React.FC = () => {
                            <button onClick={testFeishuApi} className="w-full py-2 bg-slate-100 text-slate-600 text-xs font-bold rounded-xl active:scale-95 transition-transform">測試讀取連線</button>
                           {renderRtTestStatus('feishu')}
                            <p className="rounded-xl bg-amber-50 px-3 py-2 text-[10px] leading-relaxed text-amber-700">
-                               測試不會新增記錄，只驗證憑據、讀取許可權和 Table ID。讀取成功但寫入提示 Forbidden，說明還缺新增記錄許可權。
+                               測試不會新增記錄，只驗證憑據、讀取權限和 Table ID。讀取成功但寫入提示 Forbidden，說明還缺新增記錄權限。
                            </p>
                            <p className="text-[10px] text-slate-400 leading-relaxed">
                                 1. 在 <a href="https://open.feishu.cn/app" target="_blank" className="underline">飛書開放平臺</a> 建立企業自建應用，獲取 App ID 和 Secret<br/>
-                                2. 開通「檢視、評論、編輯和管理多維表格」許可權，建立併發布新版本，完成管理員審批<br/>
-                                3. 在目標多維表格的「新增文件應用」中加入該應用，並授予可編輯許可權（開了高階許可權時也要允許新增記錄）<br/>
+                                2. 開通「檢視、評論、編輯和管理多維表格」權限，建立併發布新版本，完成管理員審批<br/>
+                                3. 在目標多維表格的「新增檔案應用」中加入該應用，並授予可編輯權限（開了高階權限時也要允許新增記錄）<br/>
                                 4. 新增欄位: 標題(文字)、內容(文字)、日期(日期)、心情(文字)、角色(文字)<br/>
                                 5. 從多維表格 URL 中獲取 App Token 和 Table ID<br/>
-                                App Secret 儲存在本機配置中；啟用後，多維表格請求會由網路 Worker 轉發，專案不主動留存表格內容。
+                                App Secret 儲存在本機設定中；啟用後，多維表格請求會由網路 Worker 轉貼，專案不主動留存表格內容。
                            </p>
                       </div>
                   )}
@@ -4210,7 +4210,7 @@ const Settings: React.FC = () => {
                               )}
                           </div>
                           <p className="text-[10px] text-slate-400 leading-relaxed bg-slate-100/60 rounded-lg px-2 py-1.5">
-                              使用說明：Cookie 儲存在本機配置中；使用 Lite 時會隨請求傳送到網路 Worker，用於登入校驗和介面簽名，目前開源 Worker 不主動留存。建議使用小號，並在退出帳號或 Cookie 失效後及時更新。
+                              使用說明：Cookie 儲存在本機設定中；使用 Lite 時會隨請求傳送到網路 Worker，用於登入校驗和介面簽名，目前開源 Worker 不主動留存。建議使用小號，並在退出帳號或 Cookie 失效後及時更新。
                           </p>
                       </div>
                   )}
@@ -4283,7 +4283,7 @@ const Settings: React.FC = () => {
                           )}
                           <p className="text-[10px] text-slate-400 leading-relaxed">
                               1. 訪問 <a href="https://open.mcd.cn/mcp" target="_blank" className="underline">open.mcd.cn/mcp</a> 用麥當勞帳號登入申請 Token<br/>
-                              2. Token 儲存在本機配置中；使用點單功能時會隨 MCP 請求由網路 Worker 轉發，專案不主動留存<br/>
+                              2. Token 儲存在本機設定中；使用點單功能時會隨 MCP 請求由網路 Worker 轉貼，專案不主動留存<br/>
                               3. 下單類操作涉及真實支付，角色會先複述清單等你確認再下單<br/>
                               4. 僅中國大陸 (不含港澳臺)
                           </p>
@@ -4321,7 +4321,7 @@ const Settings: React.FC = () => {
                           )}
                           <p className="text-[10px] text-slate-400 leading-relaxed">
                               1. 訪問 <a href="https://open.lkcoffee.com" target="_blank" className="underline">open.lkcoffee.com</a> 用瑞幸帳號登入，複製 Token（有效期約 1 個月）<br/>
-                              2. Token 儲存在本機配置中；使用點單功能時會隨 MCP 請求由網路 Worker 轉發，專案不主動留存<br/>
+                              2. Token 儲存在本機設定中；使用點單功能時會隨 MCP 請求由網路 Worker 轉貼，專案不主動留存<br/>
                               3. 下單類操作涉及真實支付，角色會先複述清單等你確認再下單<br/>
                               4. 上游需經 Worker 代理 (/mcp/luckin)，請確保已部署最新 worker
                           </p>
@@ -4354,7 +4354,7 @@ const Settings: React.FC = () => {
                   <p className="font-bold text-violet-700">MCP 工具伺服器</p>
                   <p>
                       MCP（Model Context Protocol）是一套開放通訊協定。接上資料庫、連線搜尋、筆記或智慧家居後，
-                      Sully 可以在聊天中呼叫它們。MCP 配置不會覆蓋角色設定、關係或記憶。
+                      Sully 可以在聊天中呼叫它們。MCP 設定不會覆蓋角色設定、關係或記憶。
                   </p>
               </div>
               <div className="bg-sky-50/60 rounded-xl p-3 space-y-1.5">
@@ -4364,7 +4364,7 @@ const Settings: React.FC = () => {
                       URL 和憑據預設留在本機，工具伺服器需要你自己準備，三選一：
                   </p>
                   <p>
-                      ☁️ <b>用現成的雲端 MCP 服務</b>：對方給你一個公網 https 地址（可能還有 Token），直接填進配置即可。<br/>
+                      ☁️ <b>用現成的雲端 MCP 服務</b>：對方給你一個公網 https 地址（可能還有 Token），直接填進設定即可。<br/>
                       🖥️ <b>跑在自己電腦上</b>：電腦上的瀏覽器直接填 <code className="bg-white/80 px-1 rounded">http://localhost:端口</code>；
                       想在手機上也能用，再配個內網穿透（如 Cloudflare Tunnel）。<br/>
                       🚀 <b>自己部署到雲上</b>：VPS / Cloudflare / Zeabur 等，任何裝置隨時可用。
@@ -4374,7 +4374,7 @@ const Settings: React.FC = () => {
                   <p className="font-bold text-amber-700">🚧 測試連線報「Failed to fetch」？</p>
                   <p>
                       八成是瀏覽器的 CORS 跨域攔截（靜態網頁的另一個代價）。能改伺服器就在伺服器端配好 CORS；
-                      改不了就在配置裡填「代理 URL」——本地跑一個小代理，或把倉庫裡的 Worker 代理部署到你自己的
+                      改不了就在設定裡填「代理 URL」——本地跑一個小代理，或把倉庫裡的 Worker 代理部署到你自己的
                       Cloudflare 帳號，教程裡都有現成步驟。
                   </p>
               </div>

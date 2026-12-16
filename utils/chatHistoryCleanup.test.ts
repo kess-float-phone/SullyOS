@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { DB, openDB } from './db';
-import { CHAT_CLEANUP_CONFIRMATION, deleteChatHistoryCleanup, prepareChatHistoryCleanup } from './chatHistoryCleanup';
+import { CHAT_CLEANUP_CONFIRMATION, isChatCleanupConfirmation, deleteChatHistoryCleanup, prepareChatHistoryCleanup } from './chatHistoryCleanup';
 import { CONTENT_FAVORITES_INDEX_ASSET_ID, listContentFavorites, resolveContentFavorite, saveMessageContentFavorite } from './contentFavorites';
 
 const confirmed = { reviewed: true, text: CHAT_CLEANUP_CONFIRMATION };
@@ -16,11 +16,22 @@ describe('聊天记录区间永久清理', () => {
         const ids = await seed('cleanup-confirm');
         const plan = await prepareChatHistoryCleanup('cleanup-confirm', { fromId: ids[1], toId: ids[3] });
         for (const confirmation of [{ reviewed: false, text: CHAT_CLEANUP_CONFIRMATION }, { reviewed: true, text: '' }, { reviewed: true, text: '我确定删除' }, { reviewed: true, text: CHAT_CLEANUP_CONFIRMATION + ' ' }]) {
-            await expect(deleteChatHistoryCleanup(plan, confirmation)).rejects.toThrow('两次确认');
+            await expect(deleteChatHistoryCleanup(plan, confirmation)).rejects.toThrow('兩次確認');
             expect(await DB.countMessagesByCharId(plan.charId)).toBe(6);
         }
     });
 
+    it('keeps exact TW and legacy confirmation phrases, and always requires review', async () => {
+        const ids = await seed('cleanup-locale', 2);
+        const plan = await prepareChatHistoryCleanup('cleanup-locale', { fromId: ids[0], toId: ids[0] });
+        const legacy = '我确定永久删除我选中的内容';
+        expect(isChatCleanupConfirmation('我確定永久刪除選取的內容')).toBe(true);
+        expect(isChatCleanupConfirmation(legacy + ' ')).toBe(false);
+        expect(isChatCleanupConfirmation(legacy)).toBe(true);
+        await expect(deleteChatHistoryCleanup(plan, { reviewed: false, text: legacy })).rejects.toThrow('兩次確認');
+        expect(await deleteChatHistoryCleanup(plan, { reviewed: true, text: legacy })).toBe(1);
+        expect(await DB.countMessagesByCharId(plan.charId)).toBe(1);
+    });
     it('包含起止边界，只删除当前角色私有记录，其他角色和群聊保留', async () => {
         const ids = await seed('cleanup-scope');
         const other = await DB.saveMessage({ charId: 'cleanup-other', role: 'user', type: 'text', content: '其他角色' });
@@ -52,7 +63,7 @@ describe('聊天记录区间永久清理', () => {
         await DB.saveAssetRaw(`voice_msg_${ids[0]}`, { originalText: '语音' });
         const plan = await prepareChatHistoryCleanup('cleanup-edit', { fromId: ids[0], toId: ids[4] });
         await DB.updateMessage(ids[3], '确认期间手动编辑');
-        await expect(deleteChatHistoryCleanup(plan, confirmed)).rejects.toThrow('记录已变化');
+        await expect(deleteChatHistoryCleanup(plan, confirmed)).rejects.toThrow('記錄已變更');
         expect(await DB.countMessagesByCharId(plan.charId)).toBe(6);
         expect(await DB.getAssetRaw(`voice_msg_${ids[0]}`)).toBeTruthy();
         expect((await DB.getMessageById(ids[3]))?.content).toBe('确认期间手动编辑');
@@ -62,7 +73,7 @@ describe('聊天记录区间永久清理', () => {
         const ids = await seed('cleanup-missing');
         const plan = await prepareChatHistoryCleanup('cleanup-missing', { fromId: ids[0], toId: ids[4] });
         await DB.deleteMessage(ids[3]);
-        await expect(deleteChatHistoryCleanup(plan, confirmed)).rejects.toThrow('记录已变化');
+        await expect(deleteChatHistoryCleanup(plan, confirmed)).rejects.toThrow('記錄已變更');
         expect((await DB.getMessagesByCharId(plan.charId, true)).map(message => message.id)).toEqual(ids.filter(id => id !== ids[3]));
     });
 
@@ -70,7 +81,7 @@ describe('聊天记录区间永久清理', () => {
         const ids = await seed('cleanup-metadata');
         const plan = await prepareChatHistoryCleanup('cleanup-metadata', { fromId: ids[0], toId: ids[3] });
         await DB.updateMessageMetadata(ids[2], previous => ({ ...previous, thinkingChain: '确认期间新增的思维链' }));
-        await expect(deleteChatHistoryCleanup(plan, confirmed)).rejects.toThrow('记录已变化');
+        await expect(deleteChatHistoryCleanup(plan, confirmed)).rejects.toThrow('記錄已變更');
         expect(await DB.countMessagesByCharId(plan.charId)).toBe(6);
     });
 

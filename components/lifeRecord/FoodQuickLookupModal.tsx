@@ -370,7 +370,7 @@ export const FoodQuickLookupModal: React.FC<FoodQuickLookupModalProps> = ({
                                     className="py-2 px-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 lf-btn-primary disabled:opacity-50"
                                 >
                                     {LifeIcons.barcode('currentColor')}
-                                    <span>{cameraActive ? '停止攝像頭' : (canLiveScan ? '攝像頭掃條碼' : '拍條碼識讀')}</span>
+                                    <span>{cameraActive ? '停止鏡頭' : (canLiveScan ? '鏡頭掃條碼' : '拍條碼識讀')}</span>
                                 </button>
                                 <button
                                     type="button"
@@ -433,14 +433,14 @@ export const FoodQuickLookupModal: React.FC<FoodQuickLookupModalProps> = ({
                                         公開庫暫未收錄條碼 {notFoundCode}
                                     </div>
                                     <div className="text-[10.5px] leading-relaxed" style={{ color: 'var(--lf-muted)' }}>
-                                        {describeBarcodeRegion(notFoundCode)}部分新款零食尚未被社群錄入。點下方拍一下包裝背面的<strong>營養成分表</strong>，AI 會自動把千焦折算好並繫結到這個條碼，以後再掃直接秒出！
+                                        {describeBarcodeRegion(notFoundCode)}部分新款零食尚未被社群錄入。點下方拍一下包裝背面的<strong>營養成分表</strong>，AI 會自動把千焦折算好並綁定到這個條碼，以後再掃直接秒出！
                                     </div>
                                     <button
                                         type="button"
                                         onClick={() => labelFileRef.current?.click()}
                                         className="w-full py-2 rounded-xl text-xs font-bold lf-btn-primary"
                                     >
-                                        拍背面「營養成分表」自動提取並繫結條碼
+                                        拍背面「營養成分表」自動提取並綁定條碼
                                     </button>
                                 </OrnateFanCard>
                             )}

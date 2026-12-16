@@ -271,7 +271,7 @@ const CallSetupGuide: React.FC<CallSetupGuideProps> = ({
                 );
               })}
               <p className="border-t px-5 py-3 text-[10px] leading-5" style={{ borderColor: line, color: muted }}>
-                本地情緒只注入“識別到的情緒”文字，不上傳攝像頭畫面；每輪快照會在點選傳送時擷取一幀，並僅在本機記錄保留最近 3 輪。靜態機位永遠不隨訊息傳送。
+                本地情緒只注入“識別到的情緒”文字，不上傳鏡頭畫面；每輪快照會在點選傳送時擷取一幀，並僅在本機記錄保留最近 3 輪。靜態機位永遠不隨訊息傳送。
               </p>
             </section>
           )}

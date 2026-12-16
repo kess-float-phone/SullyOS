@@ -285,7 +285,7 @@ export function useCallAvatarSetup(selectedChar: CharacterProfile | null, onSele
       <div className="max-w-[20rem]">
         <span className="mx-auto mb-4 block h-9 w-9 animate-spin rounded-full border-2 border-white/15 border-t-violet-300" />
         <div className="text-sm leading-relaxed text-white/85">{avatarImportStatus}</div>
-        <div className="mt-3 text-[10px] leading-relaxed text-white/40">包含 8K 貼圖的模型首次匯入可能需要 10–30 秒。請保持目前頁面開啟，不要重複點選按鈕；完成後會自動進入動作許可權頁面。</div>
+        <div className="mt-3 text-[10px] leading-relaxed text-white/40">包含 8K 貼圖的模型首次匯入可能需要 10–30 秒。請保持目前頁面開啟，不要重複點選按鈕；完成後會自動進入動作權限頁面。</div>
       </div>
     </div>
   ) : null;

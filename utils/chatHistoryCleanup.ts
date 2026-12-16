@@ -5,7 +5,10 @@ import { getMemoryPalaceHighWaterMarkForContext } from './chatContextRange';
 import { preserveContentFavoritesBeforeMessageDeletion } from './contentFavorites';
 import {deleteLinkedSecretNotes, announceSecretNotesChanged} from './secretNote';
 
-export const CHAT_CLEANUP_CONFIRMATION = '我确定永久删除我选中的内容';
+export const CHAT_CLEANUP_CONFIRMATION = '我確定永久刪除選取的內容';
+// Accept the previously displayed exact phrase without relaxing either confirmation step.
+export const isChatCleanupConfirmation = (text: string): boolean =>
+    text === CHAT_CLEANUP_CONFIRMATION || text === '我确定永久删除我选中的内容';
 export type ChatCleanupSelection = { fromId: number; toId: number } | { keepRecent: number };
 export interface ChatCleanupPlan {
     charId: string;
@@ -27,9 +30,9 @@ const validId = (id: number): boolean => Number.isSafeInteger(id) && id > 0;
 
 /** 预览固定当前选区；确认期间新增消息不会被带入删除。 */
 export async function prepareChatHistoryCleanup(charId: string, selection: ChatCleanupSelection, signal?: AbortSignal): Promise<ChatCleanupPlan> {
-    if (!charId) throw new Error('请选择角色');
+    if (!charId) throw new Error('請選擇角色');
     if ('keepRecent' in selection ? !Number.isSafeInteger(selection.keepRecent) || selection.keepRecent < 1 : !validId(selection.fromId) || !validId(selection.toId)) {
-        throw new Error('请选择有效的起止消息，或输入至少 1 条保留记录');
+        throw new Error('請選擇有效的起點與終點，或至少保留 1 則記錄');
     }
     const lower = 'fromId' in selection ? Math.min(selection.fromId, selection.toId) : 1;
     const upper = 'fromId' in selection ? Math.max(selection.fromId, selection.toId) : undefined;
@@ -80,8 +83,8 @@ export async function prepareChatHistoryCleanup(charId: string, selection: ChatC
 
 /** 两次确认后原子删除；任何选中正文发生变化都回滚，重新预览再确认。 */
 export async function deleteChatHistoryCleanup(plan: ChatCleanupPlan, confirmation: { reviewed: boolean; text: string }): Promise<number> {
-    if (!confirmation.reviewed || confirmation.text !== CHAT_CLEANUP_CONFIRMATION) throw new Error('请完成两次确认并输入完整确认文字');
-    if (!plan.charId || !plan.ids.length || plan.ids.length !== plan.fingerprints.length || plan.ids.some((id, index) => !validId(id) || (index > 0 && id <= plan.ids[index - 1]))) throw new Error('删除范围无效，请重新选择');
+    if (!confirmation.reviewed || !isChatCleanupConfirmation(confirmation.text)) throw new Error('請完成兩次確認並輸入完整確認文字');
+    if (!plan.charId || !plan.ids.length || plan.ids.length !== plan.fingerprints.length || plan.ids.some((id, index) => !validId(id) || (index > 0 && id <= plan.ids[index - 1]))) throw new Error('刪除範圍無效，請重新選擇');
     const expected = new Map(plan.ids.map((id, index) => [id, plan.fingerprints[index]]));
     await preserveContentFavoritesBeforeMessageDeletion({ ids: plan.ids });
     const db = await openDB();
@@ -92,10 +95,10 @@ export async function deleteChatHistoryCleanup(plan: ChatCleanupPlan, confirmati
         let deleted = 0;
         const noteParents: Message[] = [];
         let failure: Error | undefined;
-        const fail = () => { failure = new Error('选中的记录已变化，请重新选择范围并完成两次确认'); tx.abort(); };
+        const fail = () => { failure = new Error('選取的記錄已變更，請重新選擇範圍並完成兩次確認'); tx.abort(); };
         tx.oncomplete = () => {announceSecretNotesChanged(plan.charId); resolve(deleted);};
         tx.onerror = () => reject(tx.error);
-        tx.onabort = () => reject(failure || tx.error || new Error('清理未完成，选中记录已保留'));
+        tx.onabort = () => reject(failure || tx.error || new Error('清理未完成，已保留選取的記錄'));
         const applyDeletion = () => {
             for (const parent of noteParents) deleteLinkedSecretNotes(store, parent);
             // 只有主键完全相邻才合并删除；中间的其他角色、群聊或新记录不会被跨过去。

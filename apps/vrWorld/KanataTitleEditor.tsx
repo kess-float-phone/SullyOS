@@ -30,7 +30,7 @@ export function KanataTitleEditor({ ownerId, unlocked = true, earnedTitles = [] 
             : <form onSubmit={save} onKeyDown={event => { if (event.key === 'Escape') { event.stopPropagation(); setEditing(false); } }}>
                 <label htmlFor="kanata-title">彼方稱號<small>{length} / {KANATA_TITLE_LIMIT}</small></label>
                 <input id="kanata-title" aria-label="彼方稱號" autoFocus value={draft} onChange={event => setDraft(event.target.value)} placeholder="寫一個喜歡的稱號" aria-invalid={length > KANATA_TITLE_LIMIT} disabled={saving}/>
-                {earnedTitles.length > 0 && <label>獲得的稱號<select aria-label="選擇已獲得稱號" value="" onChange={event=>setDraft(event.target.value)}><option value="">选一个称号</option>{earnedTitles.map(t=><option key={t} value={t}>{t}</option>)}</select></label>}
+                {earnedTitles.length > 0 && <label>獲得的稱號<select aria-label="選擇已獲得稱號" value="" onChange={event=>setDraft(event.target.value)}><option value="">選一個稱號</option>{earnedTitles.map(t=><option key={t} value={t}>{t}</option>)}</select></label>}
                 <p>{ownerId === 'user' ? '留空儲存即可清除。' : '角色也可以在活動中改自己的稱號。留空儲存即可清除。'}</p>
                 {error && <p role="alert">{error}</p>}
                 <div><button type="button" disabled={saving} onClick={() => setEditing(false)}>取消</button><button type="submit" disabled={saving || length > KANATA_TITLE_LIMIT}>{saving ? '儲存中…' : '儲存稱號'}</button></div>

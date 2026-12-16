@@ -58,7 +58,7 @@ function StyleDialog({ selectedId, dark, onSelect, onClose, restoreFocus }: {
             else if (!event.shiftKey && (index < 0 || index === fields.length - 1)) { event.preventDefault(); fields[0]?.focus(); }
         }}>
             <header className="date-style-header"><div><h3>寫作風格</h3><p>十套文風，按文學偏好選擇</p></div><button type="button" aria-label="关闭文风选择" onClick={onClose}><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" /></svg></button></header>
-            <input aria-label="搜索文风" className="date-style-search" value={query} onChange={event => setQuery(event.target.value)} placeholder="搜尋日式、哥特、日常……" />
+            <input aria-label="搜尋文風" className="date-style-search" value={query} onChange={event => setQuery(event.target.value)} placeholder="搜尋日式、哥特、日常……" />
             <div role="listbox" aria-label="文風列表" className="date-style-list" onKeyDown={event => {
                 if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
                 event.preventDefault();

@@ -158,7 +158,7 @@ const CabinetRecordsView: React.FC<{
         <p className="sarc-library-lead">收好另一個世界的你們。</p>
         <div className="sarc-archive__switch" role="tablist" aria-label="選擇櫃子歸屬">
             <button type="button" role="tab" aria-selected={shelf === 'mine'} onClick={() => onShelfChange('mine')}><BookOpen size={16}/><span>我的史冊</span></button>
-            <button type="button" role="tab" aria-selected={shelf === 'characters'} onClick={() => onShelfChange('characters')}><Eye size={16}/><span>角色的随笔</span></button>
+            <button type="button" role="tab" aria-selected={shelf === 'characters'} onClick={() => onShelfChange('characters')}><Eye size={16}/><span>角色的隨筆</span></button>
         </div>
         <SARCharacterPicker characters={characters} groups={characterGroups} selectedId={selectedCharId} onSelect={onSelectChar} counts={counts}/>
         {selectedChar && <header className="sarc-library-owner">

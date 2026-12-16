@@ -2667,7 +2667,7 @@ const CompanionHome: React.FC = () => {
               </button>
               <button onClick={() => openApp(AppID.Chat)} className="min-w-0 border-r border-white/10 px-3 py-2 text-left active:bg-white/5 sm:px-4 sm:py-2.5" data-testid="companion-hud-chat">
                 <span className="flex items-center gap-1 text-[8px] font-semibold tracking-[0.14em] sm:text-[9px]" style={{ color: uiTint }}><Icons.Chat className="h-[11px] w-[11px] sm:h-[13px] sm:w-[13px]" />最近聊天</span>
-                <span className="mt-1 block h-8 overflow-hidden text-[9px] leading-4 text-white/80 sm:h-9 sm:text-[11px]" style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}>{hudContent.recentChat || '还没有聊天记录'}</span>
+                <span className="mt-1 block h-8 overflow-hidden text-[9px] leading-4 text-white/80 sm:h-9 sm:text-[11px]" style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}>{hudContent.recentChat || '還沒有聊天記錄'}</span>
               </button>
               <button onClick={() => openApp(AppID.Schedule)} className="min-w-0 px-3 py-2 text-left active:bg-white/5 sm:px-4 sm:py-2.5" data-testid="companion-hud-schedule">
                 <span className="flex items-center gap-1 text-[8px] font-semibold tracking-[0.14em] sm:text-[9px]" style={{ color: uiTint }}><Icons.Schedule className="h-[11px] w-[11px] sm:h-[13px] sm:w-[13px]" />此刻日程</span>
@@ -2765,7 +2765,7 @@ const CompanionHome: React.FC = () => {
                   <h2 className="text-[15px] font-semibold tracking-wide text-white">觸控設定</h2>
                 </div>
                 <p className="mt-1 max-w-[24rem] text-[10px] leading-relaxed text-white/50">
-                  先選可觸控部位，再一次生成整包回饋。以後每次戳戳只輪播本地臺詞和動作，不會逐次呼叫 API。
+                  先選可觸控部位，再一次生成整包回饋。以後每次戳戳只輪播本地台詞和動作，不會逐次呼叫 API。
                 </p>
               </div>
               <button
@@ -2838,7 +2838,7 @@ const CompanionHome: React.FC = () => {
                   aria-label="選擇開場預設"
                   className="min-w-0 border border-white/12 bg-[#151021] px-3 py-2 text-[10px] text-white/82 [color-scheme:dark] [&>option]:bg-[#151021] [&>option]:text-white outline-none disabled:opacity-45"
                 >
-                  <option value="">{startupPresets.length ? `选择已保存预设（${startupPresets.length}）` : '还没有开场预设'}</option>
+                  <option value="">{startupPresets.length ? `選擇已儲存預設（${startupPresets.length}）` : '還沒有開場預設'}</option>
                   {startupPresets.map(preset => <option key={preset.id} value={preset.id}>{preset.name}</option>)}
                 </select>
                 <button
@@ -2885,7 +2885,7 @@ const CompanionHome: React.FC = () => {
                 className="mt-1 w-full border border-white/12 bg-[#151021] px-3 py-2 text-[10px] text-white/82 [color-scheme:dark] [&>option]:bg-[#151021] [&>option]:text-white outline-none disabled:opacity-45"
               >
                 {VOICE_LANGUAGE_OPTIONS.map(option => (
-                  <option key={option.value} value={option.value}>{option.value ? option.label : '中文原文（不翻译）'}</option>
+                  <option key={option.value} value={option.value}>{option.value ? option.label : '中文原文（不翻譯）'}</option>
                 ))}
               </select>
 
@@ -2928,7 +2928,7 @@ const CompanionHome: React.FC = () => {
                   ? '動作導演正在編排（只請求一次）…'
                   : startupCuesMatchDraft
                     ? `重新編排動作 · 目前 ${startupPerformanceCues.length} 拍`
-                    : '讓動作導演按臺詞編排'}
+                    : '讓動作導演按台詞編排'}
               </button>
               <div className="mt-1 text-center text-[7px] leading-relaxed text-white/30">
                 一次 LLM 回覆嚴格為每句話生成一個動作；失敗不重試、不兜底。鎖頭只禁止頭部轉動，表情、手臂、身體與專屬動作照常演出。
@@ -3031,7 +3031,7 @@ const CompanionHome: React.FC = () => {
               </button>
               <div className="mt-1 text-center text-[7px] leading-relaxed text-white/30">
                 {!touchVoiceAvailable
-                  ? '角色尚未配置可用音色'
+                  ? '角色尚未設定可用音色'
                   : startupVoiceMatchesDraft
                     ? `已儲存${savedStartup?.voiceGeneratedAt ? ` · ${new Date(savedStartup.voiceGeneratedAt).toLocaleString()}` : ''}，以後開場直接沿用`
                     : savedStartup?.voiceAssetId
@@ -3174,7 +3174,7 @@ const CompanionHome: React.FC = () => {
                   </label>
                 </div>
                 <div className="mt-2 text-[7px] leading-relaxed text-white/30">
-                  精調只修改目前這一句，不會清空動作編排。開場臺詞播放完之前頭部固定正中；身體、手臂、表情和模型專屬動作保持獨立。
+                  精調只修改目前這一句，不會清空動作編排。開場台詞播放完之前頭部固定正中；身體、手臂、表情和模型專屬動作保持獨立。
                 </div>
               </details>
 
@@ -3206,7 +3206,7 @@ const CompanionHome: React.FC = () => {
                 aria-label="選擇觸控預設"
                 className="min-w-0 border border-white/12 bg-[#151021] px-3 py-2 text-[10px] text-white/82 [color-scheme:dark] [&>option]:bg-[#151021] [&>option]:text-white outline-none disabled:opacity-45"
               >
-                <option value="">{touchPresets.length ? `选择已保存预设（${touchPresets.length}）` : '还没有触摸预设'}</option>
+                <option value="">{touchPresets.length ? `選擇已儲存預設（${touchPresets.length}）` : '還沒有觸控預設'}</option>
                 {touchPresets.map(preset => <option key={preset.id} value={preset.id}>{preset.name}</option>)}
               </select>
               <button
@@ -3264,7 +3264,7 @@ const CompanionHome: React.FC = () => {
               className="mt-1 w-full border border-white/12 bg-[#151021] px-3 py-2 text-[10px] text-white/82 [color-scheme:dark] [&>option]:bg-[#151021] [&>option]:text-white outline-none disabled:opacity-45"
             >
               {VOICE_LANGUAGE_OPTIONS.map(option => (
-                <option key={option.value} value={option.value}>{option.value ? option.label : '中文原文（不翻译）'}</option>
+                <option key={option.value} value={option.value}>{option.value ? option.label : '中文原文（不翻譯）'}</option>
               ))}
             </select>
             <div className="mt-1 text-[7px] leading-relaxed text-white/30">
@@ -3342,7 +3342,7 @@ const CompanionHome: React.FC = () => {
             </button>
             <div className="mt-2 text-center text-[8px] tracking-wide text-white/30">
               {savedTouchSettings?.generatedAt
-                ? `上次生成 ${new Date(savedTouchSettings.generatedAt).toLocaleString()} · 臺詞 ${preparedReactionCount} 條 · 語音 ${preparedVoiceCount} 條`
+                ? `上次生成 ${new Date(savedTouchSettings.generatedAt).toLocaleString()} · 台詞 ${preparedReactionCount} 條 · 語音 ${preparedVoiceCount} 條`
                 : `${touchPackContentLabel}通常只呼叫一次；勾選語音時才會批次預先產生`}
             </div>
           </section>
@@ -3481,7 +3481,7 @@ const CompanionHome: React.FC = () => {
         <nav
           className="companion-bottom-dock absolute inset-x-3 z-40 h-[5.65rem] overflow-visible"
           style={{ bottom: 'max(0.5rem, calc(var(--safe-bottom, 0px) + 0.35rem))' }}
-          aria-label="陪伴桌面導航"
+          aria-label="陪伴桌面導覽"
           data-testid="companion-ornate-dock"
           data-visual-style="ornate-flat"
         >

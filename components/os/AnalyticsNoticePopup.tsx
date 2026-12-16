@@ -22,7 +22,7 @@ const AnalyticsNoticePopup: React.FC<{ onAnswer: (participate: boolean) => void 
 
       <div className="px-6 pb-4 max-h-[55vh] overflow-y-auto no-scrollbar space-y-3">
         <p className="text-[13px] text-slate-600 leading-relaxed">
-          SullyOS·糯米機 會收集使用統計，用來看清哪些功能真的有人用、大家配置時卡在哪一步。
+          SullyOS·糯米機 會收集使用統計，用來看清哪些功能真的有人用、大家設定時卡在哪一步。
         </p>
         <p className="text-[13px] text-slate-600 leading-relaxed">
           只數「哪個頁面被開啟了、哪個功能被用了一次」，各項設定開沒開、選了哪一種，
@@ -30,7 +30,7 @@ const AnalyticsNoticePopup: React.FC<{ onAnswer: (participate: boolean) => void 
           螢幕尺寸、語言和國家級的地區。網頁版另外會記這臺裝置開啟頁面花了多久。
         </p>
         <p className="text-[13px] text-slate-600 leading-relaxed">
-          <strong className="text-slate-800">不碰你和角色的任何對話、記憶、設定</strong>，不碰你輸入的任何文字，不碰 API 和 MCP 的配置內容。
+          <strong className="text-slate-800">不碰你和角色的任何對話、記憶、設定</strong>，不碰你輸入的任何文字，不碰 API 和 MCP 的設定內容。
         </p>
         <p className="text-[12px] text-slate-500 leading-relaxed">
           之後隨時可以在「設定 → 使用統計」裡關掉，功能一點不受影響。

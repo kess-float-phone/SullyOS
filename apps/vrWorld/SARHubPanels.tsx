@@ -104,7 +104,7 @@ export function SARHubPanels({ panel, onClose, npcEnabled, onChangeNpc, caianMet
             {panel === 'settings' ? <main className="sar-hub-settings">
                 <div className="sar-hub-residents" aria-hidden="true"><SARNpcChibi who="caian"/><SARNpcChibi who="aiven"/></div>
                 <div className="sar-hub-setting-row"><div><h3>常駐 NPC</h3><p>讓凱恩與艾文出現在活動室裡。</p></div>
-                    <button className="sar-hub-toggle" type="button" role="switch" aria-label="显示常驻 NPC" aria-checked={npcEnabled} onClick={() => onChangeNpc(npcEnabled ? 'hide' : 'show')}><span/></button>
+                    <button className="sar-hub-toggle" type="button" role="switch" aria-label="顯示常駐 NPC" aria-checked={npcEnabled} onClick={() => onChangeNpc(npcEnabled ? 'hide' : 'show')}><span/></button>
                 </div>
                 <p className="sar-hub-muted">{npcEnabled ? '點選房間裡的他們，就能聊聊天。' : 'NPC、稱號、名冊與專屬紀念已關閉，進度會保留。'}<br/>扭蛋、模組、佈告板和水域始終開放。</p>
                 {npcEnabled && <div className="sar-hub-setting-row"><div><h3>初見回檔</h3><p>重新遇見凱恩，用其他選擇再走一遍初見。</p></div>

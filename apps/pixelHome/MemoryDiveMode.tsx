@@ -701,7 +701,7 @@ const MemoryDiveMode: React.FC<Props> = ({
           </p>
           <button onClick={handleFinalExit}
             className="px-6 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-sm font-bold transition-all active:scale-95">
-            回到畫素家園
+            回到像素家園
           </button>
         </div>
       </div>

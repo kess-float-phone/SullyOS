@@ -52,7 +52,7 @@ function CatalogDetail({entry,onClose,onReceive}:{entry:BeautyCatalogEntry;onClo
       <div className="wardrobe-detail-info"><h2>{terms.metadata.name}</h2><p>作者 · {terms.metadata.credit}</p>
         <p>{terms.metadata.allowRemix?'允許二改':'禁止二改'} · {terms.metadata.allowRedistribute?'允許二次傳播':'禁止二次傳播'}</p>
         <p className="wardrobe-message">{terms.metadata.message}</p><p>Repo：{terms.metadata.platforms.join('、')}{terms.metadata.contact&&' · '+terms.metadata.contact}</p>
-        <p>导出版本：{terms.metadata.exportVersion}</p><p>{terms.metadata.bugFeedback==='welcome'?'歡迎回饋 Bug':'Bug 請自行修復處理'}</p>
+        <p>匯出版本：{terms.metadata.exportVersion}</p><p>{terms.metadata.bugFeedback==='welcome'?'歡迎回饋 Bug':'Bug 請自行修復處理'}</p>
         <label className="catalog-accept"><Checkbox className={BEAUTY_CHECKBOX_CLASS} disabled={busy} checked={accepted} onChange={next=>setAccepted(next)}/>我已閱讀作者的使用規範</label>
         {error&&<p role="alert">{error}</p>}
         <CatalogReport code={entry.code}/>
@@ -86,7 +86,7 @@ export default function BeautyCatalog({onBack,onReceive,initialCategory='all'}:{
   const filtered=entries.filter(e=>(category==='all'||e.categories.includes(category))&&`${e.metadata.name}\n${e.metadata.credit}`.toLocaleLowerCase().includes(needle));
   const pages=Math.max(1,Math.ceil(filtered.length/12)),current=Math.min(page,pages-1);
   return <div className="beauty-wardrobe beauty-catalog" ref={pageTop}>
-    <div className="wardrobe-navigation"><header className="wardrobe-topline"><button className="wardrobe-back" aria-label="返回聊天裝扮" onClick={onBack}>‹</button><h2>裝扮庫 <small>測試版</small></h2><div className="wardrobe-header-actions"><button aria-label="搜索装扮库" onClick={()=>setSearch(v=>!v)}><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg></button></div></header>
+    <div className="wardrobe-navigation"><header className="wardrobe-topline"><button className="wardrobe-back" aria-label="返回聊天裝扮" onClick={onBack}>‹</button><h2>裝扮庫 <small>測試版</small></h2><div className="wardrobe-header-actions"><button aria-label="搜尋裝扮庫" onClick={()=>setSearch(v=>!v)}><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg></button></div></header>
       <nav className="wardrobe-categories" aria-label="裝扮庫分類">{BEAUTY_CATEGORIES.filter(([id])=>id==='all'||(id!=='chat'&&belongsInBeautyLibrary([id],'chat'))).map(([id,label])=><button key={id} aria-pressed={category===id} onClick={()=>{setCategory(id);setPage(0);}}>{label}</button>)}</nav>
     </div>
     <div className="wardrobe-content">

@@ -51,7 +51,7 @@ const UserCameraModePicker: React.FC<UserCameraModePickerProps> = ({
 
   return (
     <div className="absolute inset-0 z-[180] flex items-end bg-black/66 backdrop-blur-sm" data-testid="user-camera-mode-picker">
-      <button type="button" aria-label="關閉使用者攝像頭方式" className="absolute inset-0" disabled={busy} onClick={onClose} />
+      <button type="button" aria-label="關閉使用者鏡頭方式" className="absolute inset-0" disabled={busy} onClick={onClose} />
       <div
         ref={dialogRef}
         role="dialog"
@@ -71,7 +71,7 @@ const UserCameraModePicker: React.FC<UserCameraModePickerProps> = ({
             </div>
             <button type="button" onClick={onClose} disabled={busy} className="rounded-full border border-current/10 px-3 py-1.5 text-[11px] opacity-55 transition active:scale-95">完成</button>
           </div>
-          <p className="mt-2 text-[11px] leading-5 opacity-48">模式預設關閉；假攝像頭靜態圖絕不會傳送。只有你主動選擇的情緒文字或單幀快照會進入目前請求；快照會在本機記錄中保留最近 3 輪。</p>
+          <p className="mt-2 text-[11px] leading-5 opacity-48">模式預設關閉；假鏡頭靜態圖絕不會傳送。只有你主動選擇的情緒文字或單幀快照會進入目前請求；快照會在本機記錄中保留最近 3 輪。</p>
         </div>
 
         <div className="border-y border-current/10">

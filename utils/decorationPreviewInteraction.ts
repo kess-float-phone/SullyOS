@@ -26,7 +26,9 @@ export function bindDecorationPreview(body:HTMLElement,state:DecorationPreviewSt
   overlay?.setAttribute('data-preview-backdrop','true');
   const dialog=row.querySelector('.sully-chat-transfer-dialog');
   dialog?.setAttribute('role','dialog');dialog?.setAttribute('aria-label','轉帳明細預覽');
-  dialog?.querySelectorAll('button').forEach(button=>{if(button.textContent==='关闭')bind(button,'close-transfer');});
+  const close=dialog?.querySelector('button[data-sully-transfer-close]')
+    ?? [...(dialog?.querySelectorAll('button')??[])].find(button=>/^(關閉|关闭)$/.test(button.textContent?.trim()??''));
+  bind(close??null,'close-transfer');
  });
  if(selectScene)body.querySelectorAll<HTMLButtonElement>('.chat-profile-tabs [data-preview-scene]').forEach(button=>{
   button.setAttribute('data-preview-action','scene:'+button.dataset.previewScene);

@@ -25,7 +25,7 @@ export default function UserSpacePanel() {
                 await switchUserSpace(space.id);
             })}
             className={`px-3 py-2 rounded-xl text-xs ${space.id === SESSION_SPACE_ID ? 'bg-primary text-white' : 'bg-slate-100 text-slate-700'}`}>
-            {space.id === SESSION_SPACE_ID ? userProfile.name || space.name : space.name}{space.id === SESSION_SPACE_ID ? ' · 当前' : isUserSpaceDeleting(space.id) ? ' · 待刪除' : ''}</button>)}</div>
+            {space.id === SESSION_SPACE_ID ? userProfile.name || space.name : space.name}{space.id === SESSION_SPACE_ID ? ' · 目前' : isUserSpaceDeleting(space.id) ? ' · 待刪除' : ''}</button>)}</div>
         {managing && <div className="space-y-2 border-t border-slate-100 pt-3">
             <p className="text-xs text-slate-400">至少保留一個使用者。刪除目前使用者前，請先切換到另一個使用者。</p>
             {spaces.filter(s => s.id !== SESSION_SPACE_ID).map(space => <div key={space.id} className="flex items-center justify-between gap-3 text-sm"><span className="truncate">{space.name}</span><button disabled={busy || spaces.length < 2} onClick={() => setDeleting(space)} className="shrink-0 text-xs text-red-500 py-2">{isUserSpaceDeleting(space.id) ? '繼續刪除' : '刪除使用者'}</button></div>)}

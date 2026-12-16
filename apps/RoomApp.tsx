@@ -2208,7 +2208,7 @@ ${!shouldGenerateTodo ? `(系统: 今日待办已存在，无需生成，请忽�
                     {/* 装修模式：撤销 / 重做 */}
                     {mode === 'edit' && (
                         <>
-                            <button onClick={() => setHideActorInEdit(v => !v)} className={`p-2 rounded-full shadow-md active:scale-90 transition-all ${hideActorInEdit ? 'bg-primary text-white' : 'bg-white/90 text-slate-500'}`} title={hideActorInEdit ? '顯示角色' : '隐藏角色'} aria-label={hideActorInEdit ? '顯示角色' : '隐藏角色'}>
+                            <button onClick={() => setHideActorInEdit(v => !v)} className={`p-2 rounded-full shadow-md active:scale-90 transition-all ${hideActorInEdit ? 'bg-primary text-white' : 'bg-white/90 text-slate-500'}`} title={hideActorInEdit ? '顯示角色' : '隱藏角色'} aria-label={hideActorInEdit ? '顯示角色' : '隱藏角色'}>
                                 {hideActorInEdit ? <EyeSlash size={22} weight="bold" /> : <Eye size={22} weight="bold" />}
                             </button>
                             <button onClick={undo} disabled={!history.length} className="p-2 bg-white/90 rounded-full shadow-md text-slate-500 disabled:opacity-40 active:scale-90 transition-transform" title="撤銷">
@@ -2561,7 +2561,7 @@ ${!shouldGenerateTodo ? `(系统: 今日待办已存在，无需生成，请忽�
                 <div className="text-center py-4 space-y-2">
                     <div><img src={twemojiUrl('1f570')} alt="clock" className="w-10 h-10 mx-auto" /></div>
                     <p className="text-sm text-slate-600 font-bold">每天早上 6:00 自動重新整理</p>
-                    <p className="text-xs text-slate-400">還沒到時間哦，確定要消耗算力強制重新生成今天的房間狀態嗎？</p>
+                    <p className="text-xs text-slate-400">還沒到時間哦，確定要消耗算力強制重新產生今天的房間狀態嗎？</p>
                 </div>
             </Modal>
 
@@ -2587,7 +2587,7 @@ ${!shouldGenerateTodo ? `(系统: 今日待办已存在，无需生成，请忽�
                         <textarea value={exportDescription} onChange={e => setExportDescription(e.target.value)} rows={3} placeholder="介绍一下这套样板房：风格、亮点、适合谁住…" className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-emerald-500 resize-none" />
                     </div>
                     <div className="bg-emerald-50 border border-emerald-100 rounded-xl px-3 py-2.5 text-[10px] text-emerald-700 leading-relaxed">
-                        匯出內容：名稱、描述、牆面/地板配置，以及 {items.length} 件物品各自的影象與相對擺放位置（x/y 為房間百分比座標，任何螢幕都能原樣復原）。
+                        匯出內容：名稱、描述、牆面/地板設定，以及 {items.length} 件物品各自的影象與相對擺放位置（x/y 為房間百分比座標，任何螢幕都能原樣復原）。
                         <br />圖床連結原樣保留；本機上傳的圖會轉成 base64 內嵌進 JSON，檔案自包含、可直接分享。
                     </div>
                 </div>
@@ -2596,7 +2596,7 @@ ${!shouldGenerateTodo ? `(系统: 今日待办已存在，无需生成，请忽�
             {/* Import Room Template Modal（导入样板房：替换 or 合并） */}
             <Modal
                 isOpen={!!pendingImport}
-                title="导入小屋样板房"
+                title="匯入小屋樣板房"
                 onClose={() => !isImportingRoom && setPendingImport(null)}
                 footer={
                     <div className="flex gap-2 w-full">

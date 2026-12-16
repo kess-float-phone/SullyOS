@@ -21,10 +21,10 @@ export default function DialogueVoicePanel({ lines: initialLines, apiConfig, onC
   };
   return <Modal isOpen onClose={() => { voice.stop(); onClose(); }} title="多人配音">
     <div className="space-y-4">
-      <p className="text-xs text-slate-500">按訊息順序配音，使用各角色已設定的 ElevenLabs 音色。可先修改臺詞；不會修改原聊天記錄。只包含選中的角色文字訊息。</p>
+      <p className="text-xs text-slate-500">按訊息順序配音，使用各角色已設定的 ElevenLabs 音色。可先修改台詞；不會修改原聊天記錄。只包含選中的角色文字訊息。</p>
       <div className="max-h-64 space-y-3 overflow-y-auto">
         {lines.map((line, index) => <label key={index} className="block rounded-xl bg-slate-50 p-3">
-          <span className="mb-1 block text-xs font-semibold text-slate-600">{line.character.name}{!line.character.voiceProfile?.elevenLabsVoiceId ? ' · 尚未配置音色' : ''}</span>
+          <span className="mb-1 block text-xs font-semibold text-slate-600">{line.character.name}{!line.character.voiceProfile?.elevenLabsVoiceId ? ' · 尚未設定音色' : ''}</span>
           <textarea aria-label={`${line.character.name}的台词 ${index + 1}`} disabled={busy} className="w-full resize-y rounded-lg border border-slate-200 bg-white p-2 text-sm" value={line.text} onChange={event => setLines(previous => previous.map((item, i) => i === index ? { ...item, text: event.target.value } : item))} />
         </label>)}
       </div>

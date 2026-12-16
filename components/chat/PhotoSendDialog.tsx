@@ -96,7 +96,7 @@ export default function PhotoSendDialog({ files, truncated, onSend, onClose }: {
                 try { skip = localStorage.getItem('chat_original_photo_notice_dismissed') === '1'; } catch { /* Optional preference. */ }
                 if (originalCount > 0 && !skip) {
                     let remember = false;
-                    const accepted = await requestConfirm({ title: '发送原图提醒', variant: 'warning', confirmText: '仍然发送原图', message: <div className="space-y-3"><p>原圖可能造成模型識圖 Token 用量暴增，儲存佔用可能翻倍甚至更多。實際用量取決於圖片和模型。</p><DontRemindAgain onChange={next => { remember = next; }} /></div> });
+                    const accepted = await requestConfirm({ title: '要傳送原圖嗎？', variant: 'warning', confirmText: '仍要傳送原圖', message: <div className="space-y-3"><p>原圖可能增加圖片辨識用量（Token）和儲存空間。實際用量依圖片與模型而異。</p><DontRemindAgain onChange={next => { remember = next; }} /></div> });
                     if (!accepted) { setBusy(false); return; }
                     if (remember) try { localStorage.setItem('chat_original_photo_notice_dismissed', '1'); } catch { /* Send still works. */ }
                 }

@@ -68,7 +68,7 @@ export function GameNightUpdatePopup({ onDone, onVisit }: { onDone: () => void; 
         </section>
         <section>
             <h3>私聊按住說話</h3>
-            <p>私聊表情旁多了麥克風，按住說話、鬆開傳送。語音條跟著聊天裝扮走，可以回聽原聲，也能展開看轉寫。</p>
+            <p>私聊表情旁多了麥克風，按住說話、鬆開傳送。語音條跟著聊天裝扮走，可以回聽原聲，也能展開看轉錄。</p>
             <p className="november-notice-hint">安卓 App 要裝新版 APK 才能錄音。</p>
         </section>
     </NovemberNotice>;

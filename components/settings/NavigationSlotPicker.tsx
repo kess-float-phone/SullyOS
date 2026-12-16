@@ -151,11 +151,11 @@ export default function NavigationSlotPicker({ slot, characters, loadWorlds, res
     <div ref={panel} className="navigation-picker" tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby={titleId}>
       {/* 出口只留右上角关闭；左上箭头只在有上一级时出现，用来退回上一级，不兼做关闭 */}
       <header>{appId ? <button type="button" aria-label="返回選擇上一級" onClick={back}><ArrowLeft size={20} /></button> : <span className="navigation-picker-header-spacer" aria-hidden="true" />}
-        <div><small>槽位 {slot + 1}</small><h3 id={titleId}>{!appId ? '選擇快捷入口' : isRoomMode ? '選擇小屋分區' : isAppMode ? '選擇 App 分區' : isWorld ? '選擇家園世界' : isResource ? '選擇具體內容' : '選擇角色'}</h3></div>
+        <div><small>槽位 {slot + 1}</small><h3 id={titleId}>{!appId ? '選擇快捷入口' : isRoomMode ? '選擇小屋分割槽' : isAppMode ? '選擇 App 分割槽' : isWorld ? '選擇家園世界' : isResource ? '選擇具體內容' : '選擇角色'}</h3></div>
         <button type="button" aria-label="關閉快捷入口選擇" onClick={onClose}><X size={20} /></button></header>
       {appId && <p className="navigation-picker-path">{[appName, modeName].filter(Boolean).join(' / ')}</p>}
       <label className="navigation-picker-search"><MagnifyingGlass size={18} aria-hidden="true" />
-        <input ref={search} type="search" enterKeyHint="done" onKeyDown={event => { if (event.key === 'Enter' && !event.nativeEvent.isComposing) { event.preventDefault(); dismissSearch(); } }} value={query} aria-label="搜尋快捷入口" placeholder={stage === 'apps' ? '搜尋 App 名稱' : isWorld ? '搜尋世界名稱' : stage === 'modes' ? '搜尋分區' : isResource ? '搜尋內容名稱' : '搜尋角色名稱'} onChange={event => setQuery(event.target.value)} />
+        <input ref={search} type="search" enterKeyHint="done" onKeyDown={event => { if (event.key === 'Enter' && !event.nativeEvent.isComposing) { event.preventDefault(); dismissSearch(); } }} value={query} aria-label="搜尋快捷入口" placeholder={stage === 'apps' ? '搜尋 App 名稱' : isWorld ? '搜尋世界名稱' : stage === 'modes' ? '搜尋分割槽' : isResource ? '搜尋內容名稱' : '搜尋角色名稱'} onChange={event => setQuery(event.target.value)} />
         {query && <button type="button" aria-label="清空搜尋" onClick={() => { setQuery(''); search.current?.focus(); }}><X size={16} /></button>}
       </label>
       {appId && <button type="button" className="navigation-picker-main-entry" onClick={() => onSelect(entry?.target === 'characters' ? { appId } : destination())}>{isAppMode && entry ? `使用「${entry.name}」面板` : `只開啟${entry?.target === 'characters' ? appName : modeName || appName}${stage === 'modes' || entry?.target === 'characters' ? '首頁' : '清單'}`}<CaretRight size={16} /></button>}

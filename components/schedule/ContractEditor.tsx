@@ -155,14 +155,14 @@ export default function ContractEditor({ entry, characters, groups, activeCharac
                 <CharacterGroupFilterBar characters={characters} groups={groups} value={group} onChange={setGroup} dark={dark} />
                 <label>關聯角色<select value={role} onChange={e => {
                     setRole(e.target.value); if (!withAppointment) setPartner(e.target.value);
-                }}><option value="">请选择</option>
+                }}><option value="">請選擇</option>
                     {role && !characters.some(c => c.id === role) && <option value={role}>已移除的角色</option>}
                     {visibleRoles.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
             </div>
             {!isTask && <label className="tc-check"><input type="checkbox" checked={withAppointment} onChange={e => setWithAppointment(e.target.checked)} />加入角色日程</label>}
             {withAppointment && <div className="tc-appointment-fields">
                 {!isTask && <label>約定角色<select value={partner} onChange={e => setPartner(e.target.value)}>
-                    <option value="">请选择</option>{characters.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>}
+                    <option value="">請選擇</option>{characters.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>}
                 <label>約定時間 · {tzShortLabel(zone)}<input type="time" aria-label="約定時間" value={time} onChange={e => setTime(e.target.value)} /></label>
                 <label>約定活動<input value={activity} onChange={e => setActivity(e.target.value)} placeholder="例如，一起去散步" /></label>
                 {preview && <p className="tc-preview">{partnerProfile?.name} 當地時間 <strong>{preview.date} {preview.time}</strong>{preview.date !== previewDate && '（跨日）'}</p>}

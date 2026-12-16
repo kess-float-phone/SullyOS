@@ -23,9 +23,9 @@ export default function BeautyTermsEditor({items,session,onClose,onDone}:{items:
     <h3>{single?'修改使用協議':`批次修改協議 · ${items.length} 份`}</h3>
     <div className="beauty-confirm-body"><p>沿用各作品已審核的檔案和分享碼，只修改下方約定。新協議仍需人工審核，通常 1–2 天；透過前繼續使用舊協議。</p>
       <fieldset disabled={busy||Object.keys(results).length>0}>
-        <label>二改許可<select value={remix} onChange={e=>setRemix(e.target.value)}><option value="keep">保持各作品原设置</option><option value="true">允许二改</option><option value="false">禁止二改</option></select></label>
-        <label>二次傳播<select value={redistribute} onChange={e=>setRedistribute(e.target.value)}><option value="keep">保持各作品原设置</option><option value="true">允许二次传播</option><option value="false">禁止二次传播</option></select></label>
-        <label>Bug 回饋<select value={feedback} onChange={e=>setFeedback(e.target.value)}><option value="keep">保持各作品原设置</option><option value="welcome">欢迎反馈</option><option value="self-fix">请自行修复处理</option></select></label>
+        <label>二改許可<select value={remix} onChange={e=>setRemix(e.target.value)}><option value="keep">保持各作品原設定</option><option value="true">允許二改</option><option value="false">禁止二改</option></select></label>
+        <label>二次傳播<select value={redistribute} onChange={e=>setRedistribute(e.target.value)}><option value="keep">保持各作品原設定</option><option value="true">允许二次传播</option><option value="false">禁止二次傳播</option></select></label>
+        <label>Bug 回饋<select value={feedback} onChange={e=>setFeedback(e.target.value)}><option value="keep">保持各作品原設定</option><option value="welcome">歡迎回饋</option><option value="self-fix">請自行修復處理</option></select></label>
         <label className="beauty-share-check"><Checkbox className={BEAUTY_CHECKBOX_CLASS} checked={editMessage} onChange={next=>setEditMessage(next)}/>{single?'修改作者留言 / 補充約定':'統一替換作者留言 / 補充約定'}</label>
         {editMessage&&<textarea aria-label="作者留言与补充约定" rows={4} maxLength={2000} value={message} onChange={e=>setMessage(e.target.value)}/>}
       </fieldset>

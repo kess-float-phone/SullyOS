@@ -88,8 +88,8 @@ export function CompanionDebugPanel({ store }: { store: CompanionDebugStore }) {
   return <div className="companion-debug" aria-label="請求與耗時">
     <div className="companion-debug-body">
       {!!turns.length && <label>檢視輪次 <select aria-label="除錯輪次" value={selected} onChange={event => setSelected(event.target.value)}>
-        <option value="latest">跟随最新一轮</option>
-        {[...turns].reverse().map(item => <option key={item.id} value={item.id}>第 {item.id} 轮 · {statusText[item.status]} · {item.input.slice(0, 20)}</option>)}
+        <option value="latest">跟隨最新一輪</option>
+        {[...turns].reverse().map(item => <option key={item.id} value={item.id}>第 {item.id} 輪 · {statusText[item.status]} · {item.input.slice(0, 20)}</option>)}
       </select></label>}
       {turn ? <TurnDetails turn={turn} elapsed={Math.max(0, now - turn.origin, store.now() - turn.origin)}/> : <p>發一句話後可檢視本輪耗時和實際請求。</p>}
     </div>

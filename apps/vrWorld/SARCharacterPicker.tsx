@@ -29,7 +29,7 @@ export function SARCharacterPicker({ characters, groups = [], selectedId, onSele
     const shown = filtered.slice(shownPage * PAGE_SIZE, (shownPage + 1) * PAGE_SIZE);
     return <section className="sar-character-picker" aria-label="按角色檢視櫃子">
         <div className="sar-character-picker-filters">
-            <label><span className="sr-only">角色分组</span><select aria-label="角色分组" value={group} onChange={event => { setGroup(event.target.value); setPage(0); }}>
+            <label><span className="sr-only">角色分組</span><select aria-label="角色分組" value={group} onChange={event => { setGroup(event.target.value); setPage(0); }}>
                 <option value="all">全部角色 · {characters.length}</option>
                 {groups.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
                 <option value="ungrouped">未分组</option>

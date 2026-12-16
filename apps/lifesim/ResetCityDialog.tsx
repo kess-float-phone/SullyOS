@@ -57,7 +57,7 @@ const ResetCityDialog: React.FC<{
 
                     <div className="retro-inset" style={{ padding: '7px 9px', marginTop: 8 }}>
                         <p style={{ fontSize: 9, color: '#7d746d', lineHeight: 1.6 }}>
-                            “確定” 會把這局《都市人生》濃縮成一張畫素風結算小卡片，併傳送到參與角色的聊天記錄裡。
+                            “確定” 會把這局《都市人生》濃縮成一張像素風結算小卡片，並傳送到參與角色的聊天記錄裡。
                         </p>
                     </div>
                 </div>

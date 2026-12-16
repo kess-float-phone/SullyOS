@@ -21,7 +21,7 @@ export default function NavigationBallNotice({ onDone, onConfigure }: { onDone: 
     onCancel={event => { event.preventDefault(); finish(onDone); }}>
     <button type="button" className="navigation-ball-notice-close" aria-label="關閉懸浮球介紹" onClick={() => finish(onDone)}><X size={20} /></button>
     <div className="navigation-ball-notice-symbol" aria-hidden="true"><span /></div>
-    <p className="navigation-ball-notice-eyebrow">糯米機 · 快捷導航</p>
+    <p className="navigation-ball-notice-eyebrow">糯米機 · 快捷導覽</p>
     <h2 id={titleId}>懸浮球來了</h2>
     <p>常用入口，放在手邊。</p>
     <ul>

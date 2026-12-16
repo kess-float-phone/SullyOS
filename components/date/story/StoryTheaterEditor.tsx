@@ -176,7 +176,7 @@ const StoryTheaterEditor: React.FC<Props> = ({ initial, characters, user, masks,
             </section>
             <section className='pt-6 border-t border-slate-200'>
                 <div className='text-[9px] tracking-[.22em] uppercase font-bold text-violet-500'>06 / Budget</div>
-                <div className='mt-2 flex items-end justify-between gap-4'><div><h2 className='text-lg font-semibold'>靜態配置預算</h2><p className='mt-1 text-[10px] leading-5 text-slate-500'>這裡只比較角色、世界書、預設與歸檔；劇場內會按續寫實際使用的完整上下文統計歷史、召回和本輪輸入。</p></div><strong className='text-2xl font-serif'>{Object.values(tokenPreview).reduce((sum, value) => sum + value, 0).toLocaleString()}</strong></div>
+                <div className='mt-2 flex items-end justify-between gap-4'><div><h2 className='text-lg font-semibold'>靜態設定預算</h2><p className='mt-1 text-[10px] leading-5 text-slate-500'>這裡只比較角色、世界書、預設與歸檔；劇場內會按續寫實際使用的完整上下文統計歷史、召回和本輪輸入。</p></div><strong className='text-2xl font-serif'>{Object.values(tokenPreview).reduce((sum, value) => sum + value, 0).toLocaleString()}</strong></div>
                 <div className='mt-4 grid grid-cols-4 gap-2'>{Object.entries({ '角色': tokenPreview.actor, '世界书': tokenPreview.book, '预设': tokenPreview.preset, '归档': tokenPreview.archive }).map(([label, value]) => <div key={label} className='py-3 rounded-xl bg-white border border-slate-200 text-center'><div className='text-[9px] text-slate-400'>{label}</div><div className='mt-1 text-xs font-bold'>{value.toLocaleString()}</div></div>)}</div>
             </section>
             <div className='space-y-3'>

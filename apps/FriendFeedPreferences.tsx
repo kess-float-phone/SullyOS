@@ -77,10 +77,10 @@ export default function FriendFeedPreferences({value, onChange, disabled, embedd
             </div>
         </details>
         </section>}
-        {section === 'content' && <section className="ff-preferences-section" aria-label="真實內容許可權">
-            <label className="ff-toggle-row"><span>允許角色閱讀真實微博<small>選中的正文、最多 10 條真實評論（樓中樓也計一條）與全部本地評論會發給你配置的 AI。隱藏僅影響介面，不會關閉此許可權；所有接話只留在本地。</small></span><input type="checkbox" disabled={disabled} checked={value.realContentEnabled} onChange={e => change({realContentEnabled: e.target.checked})}/></label>
-            <label className="ff-toggle-row"><span>分享時讓角色看配圖<small>將配圖交給對話模型或已配置的識圖 API，需要支援圖片。僅影響之後分享的帖子；關閉時卡片仍可展示圖片。</small></span><input type="checkbox" disabled={disabled} checked={value.shareImagesEnabled} onChange={e=>change({shareImagesEnabled:e.target.checked})}/></label>
-            <label className="ff-toggle-row"><span>隱藏真實微博帖子<small>僅隱藏同步 / 匯入的原帖；保留角色轉發與本地動態。</small></span><input type="checkbox" disabled={disabled} checked={value.hideRealPosts} onChange={e => change({hideRealPosts: e.target.checked})}/></label>
+        {section === 'content' && <section className="ff-preferences-section" aria-label="真實內容權限">
+            <label className="ff-toggle-row"><span>允許角色閱讀真實微博<small>選中的正文、最多 10 條真實評論（樓中樓也計一條）與全部本地評論會發給你設定的 AI。隱藏僅影響介面，不會關閉此權限；所有接話只留在本地。</small></span><input type="checkbox" disabled={disabled} checked={value.realContentEnabled} onChange={e => change({realContentEnabled: e.target.checked})}/></label>
+            <label className="ff-toggle-row"><span>分享時讓角色看配圖<small>將配圖交給對話模型或已設定的圖片辨識 API，需要支援圖片。僅影響之後分享的帖子；關閉時卡片仍可展示圖片。</small></span><input type="checkbox" disabled={disabled} checked={value.shareImagesEnabled} onChange={e=>change({shareImagesEnabled:e.target.checked})}/></label>
+            <label className="ff-toggle-row"><span>隱藏真實微博帖子<small>僅隱藏同步 / 匯入的原帖；保留角色轉貼與本地動態。</small></span><input type="checkbox" disabled={disabled} checked={value.hideRealPosts} onChange={e => change({hideRealPosts: e.target.checked})}/></label>
         </section>}
         {(section === 'profile' || section === 'weights' || section === 'accounts') && <FriendFeedAccounts section={section} value={value} onChange={onChange} characters={characters} groups={groups} disabled={disabled}/>}
         {section === 'advanced' && <><FriendFeedTikHubSettings/>

@@ -601,7 +601,7 @@ const ReviewStep: React.FC<{
         <div className="flex flex-col h-full">
             <div className="flex items-center justify-between px-3 py-2 border-b border-[#ECE6D8]/70 bg-[#FAF7F0]/70">
                 <button onClick={onBack} className="text-[12px] text-[#16386F] active:scale-95">‹ 繼續選</button>
-                <div className="text-[13px] font-bold text-[#0B1F3A]">确认订单</div>
+                <div className="text-[13px] font-bold text-[#0B1F3A]">確認訂單</div>
                 <div className="w-12" />
             </div>
             <div className="flex-1 overflow-y-auto luckin-scroll p-3 space-y-2">

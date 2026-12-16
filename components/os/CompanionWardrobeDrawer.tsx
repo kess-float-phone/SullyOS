@@ -176,7 +176,7 @@ const CompanionWardrobeDrawer: React.FC<CompanionWardrobeDrawerProps> = ({
           </div>
         )}
 
-        <p className="companion-wardrobe-note">{staticSource === 'date' ? '衣服來自見面模式立繪。桌面擁有獨立選擇，AI 只負責按臺詞情緒切換同一套衣服裡的表情。' : staticSource === 'upload' ? '可以繼續匯入 PNG / GIF；衣櫥只接收相同類型，選中的圖片會在首頁與視訊通話中共用。' : '可收納同模型的換裝按鍵，也可匯入更多同類型整模。目前選擇由你鎖定，AI 和點選回饋都不能替換。'}</p>
+        <p className="companion-wardrobe-note">{staticSource === 'date' ? '衣服來自見面模式立繪。桌面擁有獨立選擇，AI 只負責按台詞情緒切換同一套衣服裡的表情。' : staticSource === 'upload' ? '可以繼續匯入 PNG / GIF；衣櫥只接收相同類型，選中的圖片會在首頁與視訊通話中共用。' : '可收納同模型的換裝按鍵，也可匯入更多同類型整模。目前選擇由你鎖定，AI 和點選回饋都不能替換。'}</p>
 
         <div className="companion-wardrobe-list">
           {staticMode && staticOutfits.map(outfit => {

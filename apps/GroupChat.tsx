@@ -2164,7 +2164,7 @@ ${memberTimeline || '(暂无互动记录)'}
                             <div className={`w-14 h-14 rounded-2xl flex items-center justify-center shadow-sm border ${canReroll ? 'bg-emerald-50 text-emerald-400 border-emerald-100' : 'bg-slate-50 text-slate-300 border-slate-100'}`}>
                                 <ArrowsClockwise className="w-6 h-6" weight="bold" />
                             </div>
-                            <span className="text-xs font-bold">重新生成</span>
+                            <span className="text-xs font-bold">重新產生</span>
                         </button>
 
                         {/* 和私聊一样只留一个「聊天装扮」入口，白框和提示音是面板里的两个分类 */}
@@ -2172,7 +2172,7 @@ ${memberTimeline || '(暂无互动记录)'}
                             <div className="w-14 h-14 rounded-2xl flex items-center justify-center shadow-sm border bg-sky-50 text-sky-500 border-sky-100">
                                 <PaintBrush className="w-6 h-6" weight="bold" />
                             </div>
-                            <span className="text-xs font-bold">聊天装扮</span>
+                            <span className="text-xs font-bold">聊天裝扮</span>
                         </button>
 
                         {/* HTML 模式：tap 切换开关；右键/长按打开自定义提示词（交互对齐私聊） */}
@@ -2214,7 +2214,7 @@ ${memberTimeline || '(暂无互动记录)'}
                 }} />}
 
             {/* Group Settings Modal */}
-            <Modal isOpen={modalType === 'settings'} title="群組設定" onClose={() => setModalType('none')} footer={<button onClick={handleUpdateGroupInfo} className="w-full py-3 bg-primary text-white font-bold rounded-2xl">保存设置</button>}>
+            <Modal isOpen={modalType === 'settings'} title="群組設定" onClose={() => setModalType('none')} footer={<button onClick={handleUpdateGroupInfo} className="w-full py-3 bg-primary text-white font-bold rounded-2xl">儲存設定</button>}>
                 <div className="space-y-6">
                     {/* Header Info */}
                     <div className="flex justify-center">
@@ -2334,7 +2334,7 @@ ${memberTimeline || '(暂无互动记录)'}
                         <div className="rounded-2xl border border-primary/20 bg-primary/5 p-3.5 space-y-2">
                             <p className="text-[11px] font-bold text-primary">一份總結，全群共同記住</p>
                             <p className="text-[10px] leading-5 text-slate-500">
-                                最近 {GROUP_TOPIC_HOT_ZONE} 條始終保留原文；更早的記錄累計 {GROUP_TOPIC_BUFFER_THRESHOLD} 條後{(activeGroup?.topicArchiveMode || 'auto') === 'auto' ? '自动整理' : '等待你手動整理'}成公共話題盒。
+                                最近 {GROUP_TOPIC_HOT_ZONE} 條始終保留原文；更早的記錄累計 {GROUP_TOPIC_BUFFER_THRESHOLD} 條後{(activeGroup?.topicArchiveMode || 'auto') === 'auto' ? '自動整理' : '等待你手動整理'}成公共話題盒。
                                 盒子只屬於本群，同時會作為卡片送到每位成員私聊，之後可被各自的私聊上下文與歸檔正常理解。
                             </p>
                             <div className="flex items-center justify-between rounded-xl bg-white/70 px-3 py-2 text-[10px]">
@@ -2347,7 +2347,7 @@ ${memberTimeline || '(暂无互动记录)'}
                             <div className="w-9 h-9 rounded-xl bg-primary/10 flex items-center justify-center">✦</div>
                             <div>
                                 <div className="text-[10px] font-bold text-slate-600">內建 · 群聊共同記憶總結</div>
-                                <p className="text-[9px] text-slate-400 mt-0.5 leading-4">總結機會讀取全體成員的簡介、核心設定、世界觀、寫作人格與核心記憶，不再複用私聊歸檔風格。</p>
+                                <p className="text-[9px] text-slate-400 mt-0.5 leading-4">總結機會讀取全體成員的簡介、核心設定、世界觀、寫作人格與核心記憶，不再沿用私聊歸檔風格。</p>
                             </div>
                         </div>
 

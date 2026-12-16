@@ -282,7 +282,7 @@ const PixelHomeView: React.FC<Props> = ({ charId, charName, charAvatar, userName
       <div className="h-full w-full flex items-center justify-center bg-slate-900" data-statusbar-tone="light">
         <div className="text-center space-y-3">
           <div className="text-4xl animate-pulse">🏠</div>
-          <p className="text-slate-400 text-sm font-light">正在開啟{charName}的畫素家園...</p>
+          <p className="text-slate-400 text-sm font-light">正在開啟{charName}的像素家園...</p>
         </div>
       </div>
     );

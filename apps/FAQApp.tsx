@@ -1,4 +1,4 @@
-import { MEMORY_GUIDE_SECTIONS } from '../utils/memoryGuide';
+import { MEMORY_GUIDE_DISPLAY_SECTIONS, MEMORY_GUIDE_SECTIONS } from '../utils/memoryGuide';
 import { SAR_CHANGELOG } from '../utils/sarUpdate';
 import { HOME_CHANGELOG } from '../utils/homeUpdate';
 
@@ -55,7 +55,11 @@ const FAQ_DATA = [
         color: 'bg-teal-50 text-teal-700',
     },
     {
-        display: {"q": "角色的記憶會互通嗎？自動和手動整理怎麼選？", "reason": "這裡整理了聊天、通話和見面等功能如何使用記憶。"},
+        display: {
+            q: "角色的記憶會互通嗎？自動和手動整理怎麼選？",
+            reason: "這裡整理了聊天、通話和見面等功能如何使用記憶。",
+            solution: MEMORY_GUIDE_DISPLAY_SECTIONS.map(([title, text]) => title + '\n' + text).join('\n\n'),
+        },
         q: '角色的记忆如何互通？自动与手动整理怎么选？',
         reason: '聊天、通话、见面与其他 App 的记忆说明。',
         solution: MEMORY_GUIDE_SECTIONS.map(([title, text]) => '**' + title + '**\n' + text).join('\n\n'),
@@ -164,6 +168,7 @@ interface ChangelogEntry {
     date: string;
     src: string;
     accent: string;
+    display?: { title: string; subtitle: string };
 }
 
 const CHANGELOG_ENTRIES: ChangelogEntry[] = [
@@ -179,6 +184,7 @@ const CHANGELOG_ENTRIES: ChangelogEntry[] = [
         id: HOME_CHANGELOG,
         title: '3D 家园测试版 · 住进同一个日常',
         subtitle: '当面聊天接入上下文 · 小手机线上私聊 · 说话邀请与自动开口图解',
+        display: { title: "3D 家園測試版 · 住進同一個日常", subtitle: "面對面聊天會帶入先前的對話 · 小手機線上私聊 · 開口邀請與角色主動接話圖解" },
         date: '2026-10-07',
         src: 'changelogs/2026-10-home3d-beta.html',
         accent: 'from-orange-50 to-amber-50 border-orange-200',
@@ -187,6 +193,7 @@ const CHANGELOG_ENTRIES: ChangelogEntry[] = [
         id: SAR_CHANGELOG,
         title: '2026 年 9 月 11 日 · 彼方来信 · SAR',
         subtitle: 'SAR 活动室与星级故事 · 钓鱼和恐龙花园 · 芯片、推演与模块 · 私聊发送习惯 · PNG 图片分享',
+        display: { title: "2026 年 9 月 11 日 · 彼方來信 · SAR", subtitle: "SAR 活動室與星級故事 · 釣魚和恐龍花園 · 晶片、推演與模組 · 私聊傳送習慣 · PNG 圖片分享" },
         date: '2026-09-11',
         src: 'changelogs/2026-9-11.html',
         accent: 'from-emerald-50 to-amber-50 border-emerald-200',
@@ -195,6 +202,7 @@ const CHANGELOG_ENTRIES: ChangelogEntry[] = [
         id: CHANGELOG_2026_08_30,
         title: '2026 年 8 月 30 日 · 协同工作台',
         subtitle: '角色协同工作双模式 · Word / PDF 与文件交付 · 可安装美化、角色卡和世界书 · 独立文件库与归档记忆 · 协同数据随系统备份导入导出',
+        display: { title: "2026 年 8 月 30 日 · 協作工作台", subtitle: "角色協作有兩種模式，可交付 Word、PDF 和其他檔案 · 可安裝外觀、角色卡和世界書 · 獨立檔案庫與歸檔記憶 · 資料可隨系統備份匯入、匯出" },
         date: '2026-08-30',
         src: 'changelogs/2026-8-30.html',
         accent: 'from-indigo-100 to-stone-100 border-indigo-200',
@@ -203,6 +211,7 @@ const CHANGELOG_ENTRIES: ChangelogEntry[] = [
         id: CHANGELOG_2026_08_10,
         title: '2026 年 8 月 10 日 · Live2D 陪伴升级',
         subtitle: '新增 VRM / Live2D 视频通话 · 新增面向 Live2D 的「触感陪伴」桌面主题',
+        display: { title: "2026 年 8 月 10 日 · Live2D 陪伴升級", subtitle: "新增 VRM／Live2D 視訊通話與為 Live2D 設計的「觸感陪伴」桌面主題" },
         date: '2026-08-10',
         src: 'changelogs/2026-8-10.html',
         accent: 'from-emerald-100 to-sky-100 border-emerald-200',
@@ -219,6 +228,7 @@ const CHANGELOG_ENTRIES: ChangelogEntry[] = [
         id: CHANGELOG_2026_07_10,
         title: '2026 年 7 月 10 日 · 生活统计',
         subtitle: '档案「生活统计」四模块 + 角色注入代记 · 彼方全服写诗 · 捏人换画风 + PSD 批量导入 + 手办区 · 神经链接角色分组 · 小屋装修大升级 + 家园「凌晨」段 · 记忆宫殿门牌（测试中）· 专属提示铃声 · 壁纸/小屋图改存 Blob · 一大批 iOS 适配与散修',
+        display: { title: "2026 年 7 月 10 日 · 生活統計", subtitle: "檔案中的「生活統計」新增四個模組，角色也能代為記錄 · 彼方全站寫詩 · 捏人可換畫風、批次匯入 PSD，並新增手辦區 · 神經連結可將角色分組 · 更新小屋裝修與家園凌晨時段 · 記憶宮殿門牌（測試中）· 專屬提示鈴聲 · 桌布和小屋圖片改用 Blob 儲存 · iOS 相容性與其他修正" },
         date: '2026-07-10',
         src: 'changelogs/2026-7-10.html',
         accent: 'from-rose-100 to-violet-100 border-rose-200',
@@ -227,6 +237,7 @@ const CHANGELOG_ENTRIES: ChangelogEntry[] = [
         id: CHANGELOG_2026_06_26,
         title: '2026 年 6 月 26 日 · 梦境盲盒',
         subtitle: '小屋梦境系统（进屋刷新 · 集齐 13 款梦境盲盒）· 查手机联系人模式 + 智能体（char 的小手机）· 见面状态栏与设置前移 · 日程窥得更细 · 时间感知归位神经链接 · TTS 新增鱼声 API',
+        display: { title: "2026 年 6 月 26 日 · 夢境盲盒", subtitle: "進小屋可更新夢境，集齊 13 款夢境盲盒 · 查手機支援聯絡人模式和角色代理人 · 見面的狀態列和設定位置調整 · 日程細節增加 · 時間感知移到神經連結 · TTS 新增魚聲 API" },
         date: '2026-06-26',
         src: 'changelogs/2026-6-26.html',
         accent: 'from-indigo-100 to-violet-100 border-indigo-200',
@@ -235,6 +246,7 @@ const CHANGELOG_ENTRIES: ChangelogEntry[] = [
         id: CHANGELOG_2026_06_21,
         title: '2026 年 6 月 21 日 · 查手机翻新',
         subtitle: '查手机 UI 翻新 + 新增「人格模拟」（可指定一场 Screenlife 演出，设置里可选是否发送给角色）· 外观新增手游风 · 小红书 Lite 可直接分享帖子给角色',
+        display: { title: "2026 年 6 月 21 日 · 查手機翻新", subtitle: "查手機介面更新，新增「人格模擬」，可指定一場 Screenlife 演出，並在設定選擇是否傳給角色 · 新增手機遊戲風格外觀 · 小紅書 Lite 可直接分享貼文給角色" },
         date: '2026-06-21',
         src: 'changelogs/2026-6-21.html',
         accent: 'from-violet-100 to-fuchsia-100 border-violet-200',
@@ -243,6 +255,7 @@ const CHANGELOG_ENTRIES: ChangelogEntry[] = [
         id: CHANGELOG_2026_06_14,
         title: '2026 年 6 月 14 日 · 家园上线',
         subtitle: '小屋翻新 · 「家园」多角色大世界（真实时间 / 模拟时间二选一）· 瑞幸咖啡点单',
+        display: { title: "2026 年 6 月 14 日 · 家園上線", subtitle: "小屋翻新 · 「家園」支援多角色共同世界，可選真實時間或模擬時間 · 瑞幸咖啡點餐" },
         date: '2026-06-14',
         src: 'changelogs/2026-6-14.html',
         accent: 'from-violet-100 to-purple-100 border-violet-200',
@@ -251,6 +264,7 @@ const CHANGELOG_ENTRIES: ChangelogEntry[] = [
         id: CHANGELOG_2026_06_05,
         title: '2026 年 6 月 5 日 · 彼方上线',
         subtitle: '角色自主登入的 VR 小世界 · 邮局漂流信 · 留言簿原话上墙 · 隐藏小人',
+        display: { title: "2026 年 6 月 5 日 · 彼方上線", subtitle: "角色可自行登入 VR 小世界 · 郵局漂流信 · 可張貼留言簿原文 · 可隱藏小人" },
         date: '2026-06-05',
         src: 'changelogs/2026-6-5.html',
         accent: 'from-indigo-100 to-purple-100 border-indigo-200',
@@ -275,6 +289,7 @@ const CHANGELOG_ENTRIES: ChangelogEntry[] = [
         id: CHANGELOG_2026_05_10,
         title: '2026 年 5 月 10 日 · 小更新',
         subtitle: '「心象」上线 · 模型思考链可视化 + 约会（见面模式）bug 修复',
+        display: { title: "2026 年 5 月 10 日 · 小更新", subtitle: "「心象」上線 · 可查看模型的思考鏈 · 修正約會（見面模式）的問題" },
         date: '2026-05-10',
         src: 'changelogs/2026-5-10.html',
         accent: 'from-purple-100 to-indigo-100 border-purple-200',
@@ -283,6 +298,7 @@ const CHANGELOG_ENTRIES: ChangelogEntry[] = [
         id: CHANGELOG_2026_05,
         title: '2026 年 5 月更新',
         subtitle: 'GitHub 备份 · 音乐 App 网络优化 · 麦当劳 MCP · SULLY 默认皮肤 等',
+        display: { title: "2026 年 5 月更新", subtitle: "GitHub 備份 · 音樂 App 網路最佳化 · 麥當勞 MCP · SULLY 預設外觀等更新" },
         date: '2026-05',
         src: 'changelogs/2026-5.html',
         accent: 'from-amber-100 to-orange-100 border-amber-200',
@@ -291,6 +307,7 @@ const CHANGELOG_ENTRIES: ChangelogEntry[] = [
         id: CHANGELOG_2026_04,
         title: '2026 年 4 月更新',
         subtitle: '向量记忆 · 更新说明与配置指南',
+        display: { title: "2026 年 4 月更新", subtitle: "向量記憶 · 更新說明與設定指南" },
         date: '2026-04',
         src: 'changelogs/2026-4.html',
         accent: 'from-indigo-100 to-purple-100 border-indigo-200',
@@ -341,7 +358,7 @@ const FAQApp: React.FC = () => {
     };
 
     const headerTitle = activeChangelog
-        ? activeChangelog.title
+        ? activeChangelog.display?.title ?? activeChangelog.title
         : tab === 'support' ? '使用說明' : tab === 'changelog' ? '更新日誌' : '常見問題';
 
     return (
@@ -401,7 +418,7 @@ const FAQApp: React.FC = () => {
                     <iframe
                         key={activeChangelog.id}
                         src={activeChangelog.src}
-                        title={activeChangelog.title}
+                        title={activeChangelog.display?.title ?? activeChangelog.title}
                         className="w-full h-full border-0"
                     />
                 </div>
@@ -437,7 +454,7 @@ const FAQApp: React.FC = () => {
                                             </div>
                                             <div className="flex gap-2 items-start bg-slate-50 p-2 rounded-lg">
                                                 <span className="text-xs font-bold text-green-500 shrink-0 mt-0.5 flex items-center gap-0.5"><Sparkle size={12} weight="fill" /> 解決:</span>
-                                                <p className="text-xs text-slate-700 leading-relaxed whitespace-pre-wrap font-medium">{'solution' in item.display ? item.display.solution : item.solution}</p>
+                                                <p className="text-xs text-slate-700 leading-relaxed whitespace-pre-wrap font-medium">{item.display.solution}</p>
                                             </div>
                                         </div>
                                     </div>
@@ -474,10 +491,10 @@ const FAQApp: React.FC = () => {
                                     </div>
                                     <div className="flex-1 min-w-0">
                                         <div className="flex items-baseline justify-between gap-2">
-                                            <h3 className="text-sm font-bold text-slate-800">{entry.title}</h3>
+                                            <h3 className="text-sm font-bold text-slate-800">{entry.display?.title ?? entry.title}</h3>
                                             <span className="text-[10px] text-slate-500 font-mono shrink-0">{entry.date}</span>
                                         </div>
-                                        <p className="text-[11px] text-slate-600 mt-1 leading-relaxed">{entry.subtitle}</p>
+                                        <p className="text-[11px] text-slate-600 mt-1 leading-relaxed">{entry.display?.subtitle ?? entry.subtitle}</p>
                                         <div className="mt-2 text-[11px] font-bold text-indigo-600 flex items-center gap-1">
                                             檢視完整更新說明
                                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-3 h-3"><path d="M8.25 4.5l7.5 7.5-7.5 7.5" /></svg>

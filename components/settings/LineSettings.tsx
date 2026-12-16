@@ -259,9 +259,9 @@ export function LineSettingsPages({ onClose, addToast, characters, userProfile, 
       </section>
 
       <section className="space-y-2">
-        <label className="block text-xs font-semibold text-slate-500">繫結的角色</label>
+        <label className="block text-xs font-semibold text-slate-500">綁定的角色</label>
         <select className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm"
-          value={config.characterId} aria-label="繫結的角色"
+          value={config.characterId} aria-label="綁定的角色"
           onChange={event => persist({ ...config, characterId: event.target.value })}>
           <option value="">請選擇…</option>
           {characters.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}

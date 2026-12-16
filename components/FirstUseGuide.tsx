@@ -150,7 +150,7 @@ export default function FirstUseGuide({ blocked = false }: { blocked?: boolean }
             {targetHint.below ? '↑ ' : '↓ '}{targetHint.text}
         </div>, document.body)}
         <div className="flex items-center justify-between gap-3">
-            <strong className="text-sm">{skippedVector && step > 2 ? step : step + 1}/{skippedVector ? 6 : 7} · {step === 6 && skippedVector ? '以後在這裡聊天，記憶稍後配置' : titles[step]}</strong>
+            <strong className="text-sm">{skippedVector && step > 2 ? step : step + 1}/{skippedVector ? 6 : 7} · {step === 6 && skippedVector ? '以後在這裡聊天，記憶稍後設定' : titles[step]}</strong>
             <button className="text-xs shrink-0 text-primary" onClick={() => setCollapsed(!collapsed)} aria-expanded={!collapsed}>{collapsed ? '展開引導' : '收起'}</button>
         </div>
         <div className="flex justify-end mt-2">
@@ -169,7 +169,7 @@ export default function FirstUseGuide({ blocked = false }: { blocked?: boolean }
                 <button onClick={() => navigate(step)} className="text-primary">回到本步頁面</button>
                 <button disabled={!ready} onClick={() => { if (step === 1) setVectorGuideSkipped(false); if (step === 6) { setGuideStep('done'); openApp(AppID.Launcher); } else setGuideStep(step + 1); }} className="ml-auto rounded-xl px-4 py-2 bg-primary text-white disabled:opacity-40">{step === 6 ? '完成引導' : step === 4 ? '知道了，回桌面' : '下一步'}</button>
             </div>
-            {!ready && <p className="mt-2 text-[11px] text-slate-500">{step <= 1 ? '請填寫並儲存完整配置後繼續（儲存不代表已驗證連通性）。' : step === 2 ? '請開啟 Sully 的兩個記憶開關後繼續。' : step === 4 ? '等待聊天頁面顯示生成按鈕；離開後可點「回到本步頁面」。' : '按上面的說明點選頁面入口，即可繼續引導。'}</p>}
+            {!ready && <p className="mt-2 text-[11px] text-slate-500">{step <= 1 ? '請填寫並儲存完整設定後繼續（儲存不代表已驗證連通性）。' : step === 2 ? '請開啟 Sully 的兩個記憶開關後繼續。' : step === 4 ? '等待聊天頁面顯示生成按鈕；離開後可點「回到本步頁面」。' : '按上面的說明點選頁面入口，即可繼續引導。'}</p>}
         </>}
     </aside>;
 }

@@ -785,7 +785,7 @@ const WorldEditor: React.FC<{
                                 if (clampRealClockToNow(probe)) patch.realClock = probe.realClock;
                                 upd(patch);
                             }}>
-                            <option value="">跟随本机时间（默认）</option>
+                            <option value="">跟隨本機時間（預設）</option>
                             {COMMON_TIMEZONES.map(t => <option key={t.id} value={t.id}>{t.label}</option>)}
                         </select>
                         <div className="text-[9.5px] text-sky-600 leading-snug">
@@ -1498,7 +1498,7 @@ const WorldView: React.FC<{
                         </div>
                         <div className="flex border-t border-stone-200">
                             <button onClick={() => { setRerollTarget(null); setRerollDir(''); }} className="flex-1 py-2.5 text-[13px] font-bold text-stone-500 active:bg-black/5">取消</button>
-                            <button onClick={() => doReroll(rerollTarget.charId, rerollTarget.charName, rerollDir)} className="flex-1 py-2.5 text-[13px] font-bold text-violet-600 border-l border-stone-200 active:bg-violet-50">重新生成</button>
+                            <button onClick={() => doReroll(rerollTarget.charId, rerollTarget.charName, rerollDir)} className="flex-1 py-2.5 text-[13px] font-bold text-violet-600 border-l border-stone-200 active:bg-violet-50">重新產生</button>
                         </div>
                     </div>
                 </div>
@@ -1514,7 +1514,7 @@ const WorldView: React.FC<{
                             return (
                                 <button key={id} onClick={() => { setRerollDir(''); setRerollTarget({ charId: id, charName: c.name }); }}
                                     className="flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-lg bg-rose-500 text-white active:scale-95 transition-transform">
-                                    <Sparkle size={11} weight="fill" />重新生成 {c.name}
+                                    <Sparkle size={11} weight="fill" />重新產生 {c.name}
                                 </button>
                             );
                         })}
@@ -1648,7 +1648,7 @@ const WorldView: React.FC<{
 
                 {/* ── 邻里：各家小屋（去串门） ── */}
                 <div>
-                    <div className={`text-[10px] font-black tracking-[0.25em] uppercase px-1 mb-2 flex items-center gap-1.5 ${t.textLabel}`}><House size={11} weight="fill" />鄰里 · 去串門</div>
+                    <div className={`text-[10px] font-black tracking-[0.25em] uppercase px-1 mb-2 flex items-center gap-1.5 ${t.textLabel}`}><House size={11} weight="fill" />鄰裡 · 去串門</div>
                     <div className="space-y-2.5">
                         {visitHouses.map(({ house, residents }) => {
                             const open = openHouseId === house.id;

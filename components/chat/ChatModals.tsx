@@ -724,20 +724,20 @@ const ChatModals: React.FC<ChatModalsProps> = ({
 
             <Modal isOpen={modalType === 'archive-settings'} title="記憶歸檔設定" onClose={() => { if (!isSummarizing) setModalType('none'); }} footer={
                 isSummarizing ?
-                <div className="w-full py-3 bg-slate-100 text-primary font-bold rounded-2xl text-center flex items-center justify-center gap-2"><div className="w-4 h-4 border-2 border-primary border-t-transparent rounded-full animate-spin"></div>{archiveProgress || '歸檔中...'}</div> :
-                <button onClick={onArchive} disabled={isSummarizing} className="w-full py-3 bg-primary text-white font-bold rounded-2xl">开始归档</button>
+                <div className="w-full py-3 bg-slate-100 text-primary font-bold rounded-2xl text-center flex items-center justify-center gap-2"><div className="w-4 h-4 border-2 border-primary border-t-transparent rounded-full animate-spin"></div>{archiveProgress || '歸檔中…'}</div> :
+                <button onClick={onArchive} disabled={isSummarizing} className="w-full py-3 bg-primary text-white font-bold rounded-2xl">開始歸檔</button>
             }>
                 <div className="space-y-4">
                     {(() => {
                         const palaceOn = !!(activeCharacter as any).memoryPalaceEnabled;
                         const autoOn = !!(activeCharacter as any).autoArchiveEnabled;
                         const activePrompt = archivePrompts.find(p => p.id === selectedPromptId);
-                        const activeName = activePrompt?.name || '理性精炼 (Rational)';
+                        const activeName = activePrompt?.name || '理性精煉 (Rational)';
                         if (palaceOn && autoOn) {
                             return (
                                 <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-[11px] text-emerald-800 leading-relaxed">
                                     ✅ <b>自動歸檔已開啟</b>。記憶宮殿整理後，系統會按日期自動把聊天歸檔到"本月日度總結"。<br/>
-                                    自動歸檔走的是 <b>記憶宮殿內建風格</b>（保證向量檢索質量穩定），
+                                    自動歸檔走的是 <b>記憶宮殿內建風格</b>（保證向量搜尋品質穩定），
                                     下方模板<b>只對這裡的"開始歸檔"按鈕生效</b>——你在這換風格不會影響自動歸檔。
                                 </div>
                             );
@@ -745,9 +745,9 @@ const ChatModals: React.FC<ChatModalsProps> = ({
                         if (palaceOn && !autoOn) {
                             return (
                                 <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 text-[11px] text-amber-900 leading-relaxed">
-                                    ⚠️ 記憶宮殿已開，但<b>自動歸檔沒開</b>——記憶宮殿只在後臺默默建記憶，不會寫進月度總結。<br/>
+                                    ⚠️ 記憶宮殿已開，但<b>自動歸檔沒開</b>——記憶宮殿只在背景整理記憶，不會寫進月度總結。<br/>
                                     想讓它自動寫 → 神經連結 → 角色 → 記憶宮殿開關下面的 <b>"📚 自動歸檔"</b>；
-                                    或者繼續用下方按鈕手動按目前選中的 <b>「{activeName}」</b> 風格跑。
+                                    或者繼續用下方按鈕手動使用已選取的 <b>「{activeName}」</b> 風格跑。
                                 </div>
                             );
                         }
@@ -790,7 +790,7 @@ const ChatModals: React.FC<ChatModalsProps> = ({
             </Modal>
 
             {/* Prompt Editor Modal */}
-            <Modal isOpen={modalType === 'prompt-editor'} title="編輯提示詞" onClose={() => setModalType('archive-settings')} footer={<button onClick={onSavePrompt} className="w-full py-3 bg-primary text-white font-bold rounded-2xl">保存预设</button>}>
+            <Modal isOpen={modalType === 'prompt-editor'} title="編輯提示詞" onClose={() => setModalType('archive-settings')} footer={<button onClick={onSavePrompt} className="w-full py-3 bg-primary text-white font-bold rounded-2xl">儲存預設</button>}>
                 <div className="space-y-3">
                     <input 
                         value={editingPrompt?.name || ''} 
@@ -802,7 +802,7 @@ const ChatModals: React.FC<ChatModalsProps> = ({
                         value={editingPrompt?.content || ''} 
                         onChange={e => setEditingPrompt((prev: any) => prev ? {...prev, content: e.target.value} : null)}
                         className="w-full h-64 bg-slate-100 text-slate-800 placeholder:text-slate-400 rounded-xl p-3 text-xs font-mono resize-none focus:outline-none focus:ring-2 focus:ring-primary/20 leading-relaxed"
-                        placeholder="输入提示词内容..."
+                        placeholder="輸入提示詞內容…"
                     />
                 </div>
             </Modal>
@@ -994,7 +994,7 @@ const ChatModals: React.FC<ChatModalsProps> = ({
             </Modal>
             
              <Modal
-                isOpen={modalType === 'delete-emoji'} title="刪除表情包" onClose={() => setModalType('none')}
+                isOpen={modalType === 'delete-emoji'} title="刪除貼圖" onClose={() => setModalType('none')}
                 footer={<><button onClick={() => setModalType('none')} className="flex-1 py-3 bg-slate-100 text-slate-700 rounded-2xl">取消</button><button onClick={onDeleteEmoji} className="flex-1 py-3 bg-red-500 text-white font-bold rounded-2xl">刪除</button></>}
             >
                 <div className="flex flex-col items-center gap-4 py-2">
@@ -1008,13 +1008,13 @@ const ChatModals: React.FC<ChatModalsProps> = ({
                         selectedEmoji && <EmojiImage value={selectedEmoji.url} className="w-24 h-24 object-contain rounded-xl border" />
                     )}
                     <p className="text-center text-sm text-slate-500">
-                        {Array.isArray(selectedEmoji) ? `確定要刪除這 ${selectedEmoji.length} 個表情包嗎？` : "確定要刪除這個表情包嗎？"}
+                        {Array.isArray(selectedEmoji) ? `確定要刪除這 ${selectedEmoji.length} 張貼圖嗎？` : "確定要刪除這張貼圖嗎？"}
                     </p>
                 </div>
             </Modal>
 
             {/* Emoji Options Modal (shown on long-press) */}
-            <Modal isOpen={modalType === 'emoji-options'} title="表情包操作" onClose={() => setModalType('none')}>
+            <Modal isOpen={modalType === 'emoji-options'} title="貼圖操作" onClose={() => setModalType('none')}>
                 <div className="flex flex-col items-center gap-4 py-1">
                     {selectedEmoji && !Array.isArray(selectedEmoji) && (
                         <div className="flex flex-col items-center gap-2">
@@ -1047,13 +1047,13 @@ const ChatModals: React.FC<ChatModalsProps> = ({
 
             {/* Rename Emoji Modal */}
             <Modal
-                isOpen={modalType === 'rename-emoji'} title="修改表情包名稱" onClose={() => setModalType('none')}
+                isOpen={modalType === 'rename-emoji'} title="修改貼圖名稱" onClose={() => setModalType('none')}
                 footer={<><button onClick={() => setModalType('none')} className="flex-1 py-3 bg-slate-100 text-slate-700 rounded-2xl">取消</button><button onClick={onRenameEmoji} className="flex-1 py-3 bg-primary text-white font-bold rounded-2xl">儲存</button></>}
             >
                 <input
                     value={newEmojiName}
                     onChange={e => setNewEmojiName(e.target.value)}
-                    placeholder="輸入表情包名稱..."
+                    placeholder="輸入貼圖名稱…"
                     className="w-full bg-slate-100 rounded-2xl px-5 py-4 text-base font-bold focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all text-slate-700"
                     autoFocus
                 />
@@ -1066,7 +1066,7 @@ const ChatModals: React.FC<ChatModalsProps> = ({
             >
                 <div className="py-4 text-center">
                     <p className="text-sm text-slate-600">確定要刪除分類 <br/><span className="font-bold">"{selectedCategory?.name}"</span> 嗎？</p>
-                    <p className="text-[10px] text-red-400 mt-2">注意：分類下的所有表情也將被刪除！</p>
+                    <p className="text-[10px] text-red-400 mt-2">注意：這個分類內的所有貼圖也會刪除！</p>
                 </div>
             </Modal>
 
@@ -1099,12 +1099,12 @@ const ChatModals: React.FC<ChatModalsProps> = ({
 
             {/* Category Visibility Modal */}
             <Modal
-                isOpen={modalType === 'category-visibility'} title={`"${selectedCategory?.name}" 可见角色`} onClose={() => setModalType('none')}
-                footer={<button onClick={handleSaveVisibility} className="w-full py-3 bg-primary text-white font-bold rounded-2xl">保存设置</button>}
+                isOpen={modalType === 'category-visibility'} title={`"${selectedCategory?.name}" 可使用的角色`} onClose={() => setModalType('none')}
+                footer={<button onClick={handleSaveVisibility} className="w-full py-3 bg-primary text-white font-bold rounded-2xl">儲存設定</button>}
             >
                 <div className="space-y-3">
                     <p className="text-xs text-slate-400 leading-relaxed">
-                        選擇哪些角色可以使用此表情分組。不勾選任何角色表示所有角色均可使用。
+                        選擇可以使用這個貼圖分類的角色。沒有勾選時，所有角色都能使用。
                     </p>
                     <div className="space-y-2 max-h-[40vh] overflow-y-auto no-scrollbar">
                         {allCharacters.map(c => (
@@ -1126,7 +1126,7 @@ const ChatModals: React.FC<ChatModalsProps> = ({
                     </div>
                     {visibilitySelection.size > 0 && (
                         <div className="text-[11px] text-center text-slate-500 bg-slate-50 rounded-lg py-2">
-                            已選 <span className="font-bold text-primary">{visibilitySelection.size}</span> 個角色可使用此分組
+                            已選 <span className="font-bold text-primary">{visibilitySelection.size}</span> 位角色可使用這個分類
                         </div>
                     )}
                 </div>
@@ -1145,7 +1145,7 @@ const ChatModals: React.FC<ChatModalsProps> = ({
 
             {/* Schedule Modal */}
             <Modal
-                isOpen={modalType === 'schedule'} title={`${activeCharacter?.name || '角色'}の日程/情绪`} onClose={() => setModalType('none')}
+                isOpen={modalType === 'schedule'} title={`${activeCharacter?.name || '角色'}的行程與情緒`} onClose={() => setModalType('none')}
             >
                 <div className="max-h-[70vh] overflow-y-auto -mx-2 px-2">
                     {/* 总开关：关闭时不调副 API、不生成日程、不注入情绪 buff */}
@@ -1153,16 +1153,16 @@ const ChatModals: React.FC<ChatModalsProps> = ({
                         <div className="mb-4 bg-slate-50 border border-slate-200 rounded-2xl p-3">
                             <div className="flex items-center justify-between">
                                 <div className="flex-1 min-w-0 pr-3">
-                                    <p className="text-xs font-bold text-slate-700">日程與情緒 Buff</p>
+                                    <p className="text-xs font-bold text-slate-700">行程與情緒</p>
                                     <p className="text-[10px] text-slate-500 leading-relaxed mt-0.5">
                                         {isScheduleFeatureEnabled
-                                            ? '已開啟：角色會有今日日程，並在聊天中帶上當下情緒。'
-                                            : '已關閉：不調副 API，不生成日程，不注入情緒 buff。'}
+                                            ? '已開啟：角色會有今日行程，聊天時也會參考當下的情緒。'
+                                            : '已關閉：不會呼叫副 API，也不會生成行程或在聊天中加入情緒。'}
                                     </p>
                                 </div>
                                 <button
                                     onClick={onToggleScheduleFeature}
-                                    aria-label="切換日程與情緒總開關"
+                                    aria-label="切換行程與情緒"
                                     className={`w-10 h-6 rounded-full p-1 transition-colors flex items-center flex-shrink-0 ${isScheduleFeatureEnabled ? 'bg-primary' : 'bg-slate-300'}`}
                                 >
                                     <div className={`w-4 h-4 bg-white rounded-full shadow-sm transition-transform ${isScheduleFeatureEnabled ? 'translate-x-4' : ''}`}></div>
@@ -1178,9 +1178,9 @@ const ChatModals: React.FC<ChatModalsProps> = ({
                                 <div className="mb-4">
                                     {!activeCharacter?.scheduleStyle && (
                                         <div className="bg-amber-50 border border-amber-200 rounded-2xl p-3 mb-3">
-                                            <p className="text-xs text-amber-700 font-bold mb-1">請選擇日程風格</p>
+                                            <p className="text-xs text-amber-700 font-bold mb-1">請選擇行程風格</p>
                                             <p className="text-[11px] text-amber-600 leading-relaxed">
-                                                不同風格會影響角色的內心獨白生成方式。選擇後會自動重新生成今日日程。
+                                                這會影響角色的內心獨白。選好後會重新生成今天的行程。
                                             </p>
                                         </div>
                                     )}
@@ -1225,7 +1225,7 @@ const ChatModals: React.FC<ChatModalsProps> = ({
                                 isGenerating={isScheduleGenerating}
                             />
                             <p className="text-[10px] text-slate-400 text-center mt-3 leading-relaxed">
-                                點選日程項可編輯 · 長按可刪除
+                                點一下行程可編輯，長按可刪除
                             </p>
 
                             {/* 情绪 / 意识流 API — 与日程强制同步 */}

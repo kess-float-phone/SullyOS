@@ -38,7 +38,7 @@ export default function UserHolidaySettings({ value, onChange }: { value: UserHo
                 {countryOptions.filter(c => c.code === value.countryCode || c.label.toLowerCase().includes(needle) || c.name.toLowerCase().includes(needle) || c.code.toLowerCase().includes(needle)).map(c => <option key={c.code} value={c.code}>{c.label}</option>)}
             </select>
             {regions.length > 0 && <label className="block text-xs text-amber-900 space-y-1">
-                <span>{value.countryCode === 'MY' ? '州屬／聯邦直轄區（可選）' : '地區範圍（可選，ISO 地區代碼）'}</span>
+                <span>{value.countryCode === 'MY' ? '州屬／聯邦直轄區（可選）' : '地區範圍（可選，ISO 地區程式碼）'}</span>
                 <select aria-label="節假日地區範圍" value={value.subdivisionCode || ''} onChange={e => onChange({ ...value, subdivisionCode: e.target.value || undefined })} className="w-full bg-white rounded-xl px-3 py-2 text-sm">
                     <option value="">只提醒全國公共假期</option>
                     {value.subdivisionCode && !regions.includes(value.subdivisionCode) && <option value={value.subdivisionCode}>{value.subdivisionCode}（已儲存）</option>}

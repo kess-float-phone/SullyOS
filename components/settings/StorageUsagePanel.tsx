@@ -322,7 +322,7 @@ const StorageUsagePanel: React.FC<{ onManageFonts?: () => void }> = ({ onManageF
                             <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${
                                 persisted === true ? 'bg-emerald-500' : persisted === false ? 'bg-amber-500' : 'bg-slate-300'
                             }`} />
-                            <span className="text-[11px] font-bold text-slate-600">資料保留許可權</span>
+                            <span className="text-[11px] font-bold text-slate-600">資料保留權限</span>
                             <span className={`text-[11px] font-bold ${
                                 persisted === true ? 'text-emerald-600' : persisted === false ? 'text-amber-600' : 'text-slate-400'
                             }`}>

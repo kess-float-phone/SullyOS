@@ -68,7 +68,7 @@ export function SARModuleMonitor() {
     };
 
     return <div ref={layerRef} className="sar-module-monitor-layer">
-        <section ref={panelRef} className="sar-module-monitor" aria-label="当前模块" data-expanded={expanded}
+        <section ref={panelRef} className="sar-module-monitor" aria-label="目前模組" data-expanded={expanded}
             style={position ? { left: position.x, top: position.y, right: 'auto' } : undefined}>
             <button type="button" className="sar-module-monitor-handle" aria-expanded={expanded}
                 aria-label={expanded ? '收起模組懸浮窗' : '展開模組懸浮窗'}
@@ -112,7 +112,7 @@ export function SARModuleMonitor() {
                         : (characters.find(char => char.id === entry.runtime.sourceCharacterId)?.name || entry.runtime.sourceCharacterName || '角色')}</div>
                     <div className="sar-module-monitor-detail"><span>{entry.runtime.moduleTitle}</span>
                         {entry.runtime.phase === 'active'
-                            ? <button type="button" onClick={() => end(entry)} aria-label={`提前結束${entry.name}的模組`}>提前结束</button>
+                            ? <button type="button" onClick={() => end(entry)} aria-label={`提前結束${entry.name}的模組`}>提前結束</button>
                             : <small>解除提醒剩 {entry.runtime.afterglowTurns} 輪</small>}</div>
                 </li>)}</ul>
                 <p>成功回覆一次算一輪。提前結束後，下次回覆就會收到解除提示；正在生成的這一條可能仍受影響。</p>

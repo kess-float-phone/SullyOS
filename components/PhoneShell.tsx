@@ -290,7 +290,7 @@ const DisclaimerPopup: React.FC<{ onAccept: () => void }> = ({ onAccept }) => (
       {/* Content */}
       <div className="px-6 pb-4 max-h-[55vh] overflow-y-auto no-scrollbar space-y-3">
         <p className="text-[13px] text-slate-600 leading-relaxed">
-          本專案「SullyOS·糯米機」是一個<strong className="text-slate-800">原始碼可見、免費使用</strong>的專案。歡迎二改，原始碼許可不包含官方服務的訪問許可權。
+          本專案「SullyOS·糯米機」是一個<strong className="text-slate-800">原始碼可見、免費使用</strong>的專案。歡迎二改，原始碼許可不包含官方服務的訪問權限。
         </p>
         <p className="text-[13px] text-slate-600 leading-relaxed">二改許可權透過官方 DC 社群授予，社群不定期開放。社群成員的二改可以自用，也可以分享給別人用：請署名原作（SullyOS）、不作商業用途、換成自己部署的後端，不冒充官方。未經另行許可，不得分發官方原版或以原版打包的整合包。</p>
         <p className="text-[13px] text-slate-600 leading-relaxed">官方服務受後端容量限制，請勿向社群外轉發訪問入口、邀請資訊或下載資源，也請勿自行組織對外推廣。二改不包含共享官方後端資源。</p>
@@ -367,11 +367,11 @@ const ImportRecoveryPopup: React.FC<{
           )}
           <div className="bg-amber-50 border border-amber-200 rounded-2xl p-3 text-[12px] text-amber-700 leading-relaxed">
             <div>中斷階段：{phaseLabel}{marker.stage ? ` · ${marker.stage}` : ''}</div>
-            {marker.current && <div>当前部分：{marker.current}</div>}
+            {marker.current && <div>目前部分：{marker.current}</div>}
             {hasItemProgress && <div>條目進度：{marker.itemDone || 0}/{marker.itemTotal}</div>}
             {hasAssetProgress && <div>素材進度：{marker.assetDone || 0}/{marker.assetTotal}</div>}
             {marker.currentFile && (
-              <div className="break-all">当前文件：{marker.currentFile}{currentFileSize ? ` · ${currentFileSize}` : ''}</div>
+              <div className="break-all">目前檔案：{marker.currentFile}{currentFileSize ? ` · ${currentFileSize}` : ''}</div>
             )}
             {startedAt && <div>開始時間：{startedAt}</div>}
             {updatedAt && <div>最後進度：{updatedAt}</div>}

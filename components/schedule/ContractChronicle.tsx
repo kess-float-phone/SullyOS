@@ -9,7 +9,7 @@ export function ContractPager({page, count, onPage}: {page:number; count:number;
     return <nav aria-label="翻頁" className="tc-pager">
         <button disabled={page === 0} onClick={()=>onPage(page-1)}>‹ 上一頁</button>
         <span>第 {page+1} / {pages} 頁</span>
-        <button disabled={page+1 >= pages} onClick={()=>onPage(page+1)}>下一页 ›</button>
+        <button disabled={page+1 >= pages} onClick={()=>onPage(page+1)}>下一頁 ›</button>
     </nav>;
 }
 
@@ -33,7 +33,7 @@ export default function ContractChronicle({tasks, renderTask, focusId, onFocused
         <header className="tc-chronicle-toggle">
             <strong>履約冊</strong><span>已共同履約 {tasks.length} 項　· 拆封 {tasks.filter(t=>t.pactKind==='capsule').length} 封</span>
         </header>
-        <div>{(tasks.length > 20 || search) && <input className="tc-search" aria-label="搜索履约册" placeholder="按標題查詢" value={search}
+        <div>{(tasks.length > 20 || search) && <input className="tc-search" aria-label="搜尋履約冊" placeholder="按標題查詢" value={search}
             onChange={e=>{setSearch(e.target.value); setPage(0);}} />}
             {filtered.slice(current*PAGE_SIZE,(current+1)*PAGE_SIZE).map(t=>{
                 const date = getLocalDateKey(new Date(t.completedAt ?? t.createdAt));

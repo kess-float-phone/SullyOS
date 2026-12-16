@@ -173,7 +173,7 @@ export function Live2DMotionAuthorPanel({ author, ready, loading, canPlay, back,
           {saving ? '正在儲存…' : '儲存到動作庫'}
         </button>}
       </div>
-      {draft.previousVersion && <button type="button" className="live2d-author__restore" disabled={busy || saving} onClick={author.restore}>还原上一版</button>}
+      {draft.previousVersion && <button type="button" className="live2d-author__restore" disabled={busy || saving} onClick={author.restore}>還原上一版</button>}
     </div>
   </section>;
 }

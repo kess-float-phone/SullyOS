@@ -28,7 +28,7 @@ export function SocialBottomNav({theme, profileId, canPost, onProfile, onCircle,
 }) {
     return <>
         {theme==='twitter' && canPost && <button className="ff-twitter-fab" aria-label="釋出新動態" onClick={onCompose}><PencilSimple size={25}/><Plus size={12}/></button>}
-        <nav className={`ff-social-bottom ff-${theme}-bottom`} aria-label="嗶嗶底部導航">
+        <nav className={`ff-social-bottom ff-${theme}-bottom`} aria-label="嗶嗶底部導覽">
             <button aria-label="朋友動態" title="再次點選重新整理首頁" aria-current={!profileId?'page':undefined} onClick={()=>onProfile('')}><House size={24} weight={!profileId?'fill':'regular'}/><span>首頁</span></button>
             <button aria-label="帳號與偏好" onClick={onCircle}><UsersThree size={24}/><span>偏好</span></button>
             {theme==='weibo'&&<button className="ff-weibo-write" aria-label="釋出新動態" disabled={!canPost} onClick={onCompose}><Plus size={28}/></button>}

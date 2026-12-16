@@ -40,7 +40,7 @@ function VideoApiFields({ config, domesticMiniMaxKey, overseasKey, save, begin }
       setKey(''); setClearKey(false); setMessage('已保存。回到同行，在「视频理解」选择这个服务即可使用。');
     } catch (error) { setMessage(error instanceof Error ? error.message : '保存失败'); }
   }}>
-    {blocked && <p role="note">這個官方入口需要自行配置跨域地址。開鏡頭時僅在本機預覽。</p>}
+    {blocked && <p role="note">這個官方入口需要自行設定跨域地址。開鏡頭時僅在本機預覽。</p>}
     {!blocked && provider === 'doubao' && <small>使用普通方舟 Key，費用單獨計算。</small>}
     {provider === 'custom' && <small>影片和專用 Key 會傳送到你填寫的地址。</small>}
     <label>影片 API Key<ApiSecretInput aria-label="影片 API Key" value={key} onApply={next => { setKey(next); setMessage(''); }}
@@ -58,12 +58,12 @@ function VideoApiFields({ config, domesticMiniMaxKey, overseasKey, save, begin }
     <CompanionApiTest label="測試影片 API" successLabel="已收到回复" description="傳送紅圓變藍方的樣片，核對模型能否說對畫面。可能消耗少量額度。" config={testConfig ?? draft}
       disabled={blocked || !testConfig || !draft.baseUrl || !draft.model} begin={begin} run={(signal, progress) => officialMiniMax
         ? testMiniMaxReferenceVideo(testConfig ?? draft, signal, progress) : testCompanionVideo(testConfig ?? draft, signal, progress)}/>
-    <details><summary>無法直連？配置自己的跨域地址</summary>
-      <p>連續上傳影片流量較大，同行不提供公共影片轉發。豆包 Agent Plan 和智譜國內介面需要自配跨域地址。可讓 AI 指導部署，再選擇「自配介面」填入自己的地址。</p>
+    <details><summary>無法直連？設定自己的跨域地址</summary>
+      <p>連續上傳影片流量較大，同行不提供公共影片轉貼。豆包 Agent Plan 和智譜國內介面需要自配跨域地址。可讓 AI 指導部署，再選擇「自配介面」填入自己的地址。</p>
       <button type="button" onClick={async () => {
         try { await navigator.clipboard.writeText(CORS_HELP); setCopyStatus('已复制，可粘贴给 AI'); }
         catch { setCopyStatus(CORS_HELP); }
-      }}>複製給 AI 的配置說明</button>
+      }}>複製給 AI 的設定說明</button>
       {copyStatus && <p role="status">{copyStatus}</p>}
       <CompanionApiTest label="檢查瀏覽器直連" successLabel="检查完成" description="傳送空請求檢查跨域，不傳送影片。" config={testConfig ?? draft}
         disabled={!draft.baseUrl} begin={begin} run={signal => testCompanionVideoDirect(testConfig ?? draft, signal)}/>

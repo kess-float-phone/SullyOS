@@ -1007,7 +1007,7 @@ const PixelRoomEditor: React.FC<Props> = ({ charId, charName, charSprite, userNa
             )}
             <button onClick={applyTexture}
               className="w-full py-2 bg-amber-500 text-white text-xs font-bold rounded-lg active:scale-95">
-              确认应用
+              確認應用
             </button>
           </div>
         )}

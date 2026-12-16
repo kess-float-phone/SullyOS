@@ -2143,7 +2143,7 @@ ${olderText}
                 {/* 归档说明：旧的 Messages 模式已不再更新，新的对话走「人际关系」 */}
                 <div className="px-4 pt-1 pb-2 shrink-0">
                     <div className="rounded-xl px-3 py-2 bg-white/[0.04] border border-white/[0.07] text-[11px] text-white/55 leading-relaxed">
-                        這是舊版聊天歸檔，已停止更新。新的來往請在「聯絡人」裡發起；可把某段記錄繫結過去。
+                        這是舊版聊天歸檔，已停止更新。新的來往請在「聯絡人」裡發起；可把某段記錄綁定過去。
                     </div>
                 </div>
                 <div className="flex-1 overflow-y-auto px-4 pt-1 space-y-2.5 no-scrollbar pb-28 overscroll-contain">
@@ -2246,7 +2246,7 @@ ${olderText}
                         onConfirm: () => handleBindRecordToRelationship(selectedChatRecord),
                     })}
                         className="w-full py-3 rounded-2xl text-[13px] font-semibold text-white/90 bg-white/[0.06] border border-white/[0.08] active:scale-[0.99] transition flex items-center justify-center gap-2">
-                        <LinkSimple size={16} weight="bold" /> 繫結到聯絡人
+                        <LinkSimple size={16} weight="bold" /> 綁定到聯絡人
                     </button>
                 </div>
             </SubAppShell>
@@ -3190,9 +3190,9 @@ ${olderText}
                                 className="w-full flex items-center gap-2 rounded-xl px-3 py-2.5 bg-white/[0.04] border border-white/[0.07] active:scale-[0.99] transition">
                                 <LinkSimple size={13} weight="bold" className="shrink-0 text-white/50" />
                                 <span className="text-[11px] text-white/55 flex-1 text-left truncate">
-                                    {isReal ? `綁定真實角色：${linkedCharOf(c)?.name || '已绑定'}` : '虛構聯絡人（未繫結真實角色）'}
+                                    {isReal ? `綁定真實角色：${linkedCharOf(c)?.name || '已绑定'}` : '虛構聯絡人（未綁定真實角色）'}
                                 </span>
-                                <span className="text-[11px] font-semibold shrink-0" style={{ color: accent }}>改繫結</span>
+                                <span className="text-[11px] font-semibold shrink-0" style={{ color: accent }}>改綁定</span>
                             </button>
 
                             {/* 关系操作 */}
@@ -3990,9 +3990,9 @@ ${olderText}
                         </div>
                         {ncKind === 'real' ? (
                             <div>
-                                <label className="text-[10px] font-bold text-white/40 block mb-1">繫結真實角色</label>
+                                <label className="text-[10px] font-bold text-white/40 block mb-1">綁定真實角色</label>
                                 <select value={ncLinkedId} onChange={e => setNcLinkedId(e.target.value)} className="w-full px-3 py-2 bg-white/[0.05] border border-white/10 rounded-lg text-sm text-white/85 [color-scheme:dark] [&_option]:bg-[#1c1d22] [&_option]:text-white">
-                                    <option value="">— 选择一个角色 —</option>
+                                    <option value="">— 選擇一個角色 —</option>
                                     {characters.filter(c => c.id !== targetChar?.id).map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
                                 </select>
                                 <p className="text-[9px] text-white/40 mt-1">真人之間可發起雙向對話，對話會同步進對方的手機。</p>
@@ -4009,11 +4009,11 @@ ${olderText}
             )}
 
             {/* 改绑定 Modal：把联系人改绑到正确的真实角色 / 转为虚构（保留对话+备注+了解+好感） */}
-            <Modal isOpen={showRebindModal} title="改繫結" onClose={() => setShowRebindModal(false)}>
+            <Modal isOpen={showRebindModal} title="改綁定" onClose={() => setShowRebindModal(false)}>
                 {selectedContact && (
                     <div className="space-y-3">
                         <p className="text-[11.5px] text-slate-500 leading-relaxed">
-                            甄別/繫結錯了在這改。會保留這段對話、備註、瞭解和好感；改成真人會把對話同步進對方手機，原來錯綁的角色那邊會清掉。
+                            甄別/綁定錯了在這改。會保留這段對話、備註、瞭解和好感；改成真人會把對話同步進對方手機，原來錯綁的角色那邊會清掉。
                         </p>
                         {/* 转为虚构 */}
                         <button
@@ -4023,12 +4023,12 @@ ${olderText}
                             <span className="w-8 h-8 rounded-lg bg-slate-200 flex items-center justify-center text-slate-500 shrink-0"><User size={16} weight="bold" /></span>
                             <div className="min-w-0">
                                 <div className="text-[13px] font-bold text-slate-700">轉為虛構聯絡人</div>
-                                <div className="text-[10px] text-slate-400">不繫結真實角色 · 當成 NPC{selectedContact.kind === 'npc' ? '（目前就是）' : ''}</div>
+                                <div className="text-[10px] text-slate-400">不綁定真實角色 · 當成 NPC{selectedContact.kind === 'npc' ? '（目前就是）' : ''}</div>
                             </div>
                         </button>
                         {/* 绑定到真实角色 */}
                         <div>
-                            <div className="text-[10px] font-bold text-slate-400 uppercase mb-1.5">繫結到真實角色</div>
+                            <div className="text-[10px] font-bold text-slate-400 uppercase mb-1.5">綁定到真實角色</div>
                             <div className="max-h-64 overflow-y-auto space-y-1.5 no-scrollbar">
                                 {characters.filter(c => c.id !== targetChar?.id).length === 0 && (
                                     <p className="text-[11px] text-slate-400 px-1 py-2">神經連結裡沒有其它角色可綁。</p>
@@ -4042,7 +4042,7 @@ ${olderText}
                                             className={`w-full flex items-center gap-2.5 rounded-xl p-2.5 border text-left transition ${current ? 'border-pink-300 bg-pink-50' : 'border-slate-200 bg-slate-50 active:scale-[0.99]'}`}>
                                             <TokenImg value={rc.avatar} alt="" className="w-8 h-8 rounded-lg object-cover shrink-0" />
                                             <span className="text-[13px] font-semibold text-slate-700 flex-1 truncate">{rc.name}</span>
-                                            {current && <span className="text-[10px] font-bold text-pink-500 shrink-0">目前繫結</span>}
+                                            {current && <span className="text-[10px] font-bold text-pink-500 shrink-0">目前綁定</span>}
                                         </button>
                                     );
                                 })}

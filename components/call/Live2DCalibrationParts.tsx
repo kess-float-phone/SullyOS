@@ -44,14 +44,14 @@ function SinglePart({ c, options }: { c: Calibration; options: React.ReactNode }
     <ElementSearch label="搜索模型部件" value={list.query} change={list.search} />
     <label className="live2d-calibration__field">模型部件
       <select aria-label="模型部件" value={selected?.id || ''} onChange={e => c.selectElement(e.target.value)}>
-        <option value="">{list.count ? '选择部件' : '没有匹配的部件'}</option>
+        <option value="">{list.count ? '選擇部件' : '沒有匹配的部件'}</option>
         {visible.map(item => <option key={item.id} value={item.id}>{item.name || item.id}{item.parentName && item.parentName !== item.name ? ' · ' + item.parentName : ''}</option>)}
       </select>
     </label>
     <Pager label="模型部件分頁" page={list.page} count={list.count} change={list.setPage} />
     {selected && <label className="live2d-calibration__field">這個部件算作
       <select aria-label="這個部件算作" value={binding ? binding.part || partForTouchZone(binding.zone) : ''} onChange={e => c.setPart(e.target.value as AvatarTouchPart | '')}>
-        <option value="">跟随模型默认识别</option>{options}
+        <option value="">跟隨模型預設識別</option>{options}
       </select>
     </label>}
   </div>;
@@ -139,7 +139,7 @@ export function Live2DCalibrationParts({ c, options, probeLabel }: { c: Calibrat
       {selected.length > 0 && <div className="live2d-calibration__batch">
         <span aria-live="polite">已選 {selected.length} 件</span>
         <select aria-label="批次分配部位" value={target} onChange={e => setTarget(e.target.value as typeof target)}>
-          <option value="" disabled>选择部位</option>{options}<option value="default">跟随模型默认识别</option>
+          <option value="" disabled>選擇部位</option>{options}<option value="default">跟隨模型預設識別</option>
         </select>
         <button type="button" aria-label="應用到所選部件" disabled={!target} onClick={apply}>應用</button>
       </div>}

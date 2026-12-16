@@ -94,7 +94,7 @@ const OtomeCompanionChrome: React.FC<OtomeCompanionChromeProps> = ({
         <Icons.Journal />
       </button>
 
-      <nav className="otome-book-dock pointer-events-auto" aria-label="晴庭手帳導航">
+      <nav className="otome-book-dock pointer-events-auto" aria-label="晴庭手帳導覽">
         <div className="otome-book-dock-items">
           {bottomActions.map(({ key, label, Icon, action, active }) => (
             <button key={key} type="button" onClick={action} className={active ? 'is-active' : ''} aria-current={active ? 'page' : undefined}>

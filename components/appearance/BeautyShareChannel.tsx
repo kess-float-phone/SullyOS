@@ -491,7 +491,7 @@ export default function BeautyShareChannel({ presets, onExport, onImport, onBusy
     <div className="wardrobe-navigation">
       <header className="wardrobe-topline">
         <button className="wardrobe-back" disabled={busy || applying} aria-label={page === 'library' ? initialCategory==='collaboration' ? '返回協同設定' : targetCharacterId ? '返回聊天' : '返回外觀設定' : '返回我的裝扮'} onClick={goBack}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 4-8 8 8 8"/></svg></button>
-        <h2>{page === 'library' ? (initialCategory==='collaboration'?'協同工作裝扮':libraryContext==='chat'?'聊天装扮':'外觀裝扮') : page==='receive'?'匯入裝扮':'分享裝扮'}</h2>
+        <h2>{page === 'library' ? (initialCategory==='collaboration'?'協同工作裝扮':libraryContext==='chat'?'聊天裝扮':'外觀裝扮') : page==='receive'?'匯入裝扮':'分享裝扮'}</h2>
         <div className="wardrobe-header-actions">{page==='library'&&<><button disabled={busy} aria-label="搜尋本機裝扮" onClick={() => { setPage('library'); setSearchOpen(v => !v); }}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg></button>{targetCharacterId&&<button disabled={busy||!targetCharacter} data-dress-guide="mine" aria-label="我 · 目前搭配" onClick={()=>void customize()}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M3 21v-2c0-4 4-6 9-6s9 2 9 6v2z"/></svg></button>}</>}</div>
       </header>
       {page === 'library' && <div className="wardrobe-categories" aria-label="按用途瀏覽本機裝扮">
@@ -499,7 +499,7 @@ export default function BeautyShareChannel({ presets, onExport, onImport, onBusy
       </div>}
     </div>
     <div className="wardrobe-content">
-    {page==='library'&&targetCharacterId&&<div className="wardrobe-character-context"><label>目前角色：<select aria-label="目前角色" disabled={busy||applying} value={target} onChange={e=>{setTarget(e.target.value);setNotice('');}}>{!characters.length&&<option value="">暂无角色</option>}{characters.map(character=><option key={character.id} value={character.id}>{character.name}</option>)}</select></label></div>}
+    {page==='library'&&targetCharacterId&&<div className="wardrobe-character-context"><label>目前角色：<select aria-label="目前角色" disabled={busy||applying} value={target} onChange={e=>{setTarget(e.target.value);setNotice('');}}>{!characters.length&&<option value="">暫無角色</option>}{characters.map(character=><option key={character.id} value={character.id}>{character.name}</option>)}</select></label></div>}
     {page==='library'&&libraryContext==='chat'&&<button className="wardrobe-catalog-entry" disabled={busy} onClick={()=>{setGuideStep(null);setPage('catalog');}}><span>裝扮庫 <small>測試版</small></span><span aria-hidden="true">↗</span></button>}
     {page === 'library' && <div className="wardrobe-entrypoints">
       <button data-dress-guide="import" disabled={busy} onClick={() => {setPage('receive');if(guideStep!==null)setGuideStep(5);}}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5M8 8h8v8H8z"/></svg><span>匯入裝扮</span><small>›</small></button>
@@ -546,7 +546,7 @@ export default function BeautyShareChannel({ presets, onExport, onImport, onBusy
         await replaceAppearancePreset(entry.id,pack,{kind:'imported',share});
       }else{await replaceReceivedDecoration(entry.id,validateDecoration(pack),share,previous);await refreshSaved();}
       trackBeauty('update',entry.kind==='appearance'?'appearance':'chat');setNotice('本机收藏已更新。当前角色的搭配保持原样，需要时可重新应用。');
-    }}><p>{updateEntry.share.metadata.name} · {updateEntry.share.metadata.credit}</p><p>{updateEntry.share.metadata.message||'作者未填寫更新說明。'}</p><p>{updateEntry.share.metadata.allowRemix?'允許二改':'禁止二改'} · {updateEntry.share.metadata.allowRedistribute?'允許二次傳播':'禁止二次傳播'}</p><p>导出版本：{updateEntry.share.metadata.exportVersion}</p><p>將替換本機這份收藏，不會自動改變角色的裝扮。</p></BeautyConfirmDialog>}
+    }}><p>{updateEntry.share.metadata.name} · {updateEntry.share.metadata.credit}</p><p>{updateEntry.share.metadata.message||'作者未填寫更新說明。'}</p><p>{updateEntry.share.metadata.allowRemix?'允許二改':'禁止二改'} · {updateEntry.share.metadata.allowRedistribute?'允許二次傳播':'禁止二次傳播'}</p><p>匯出版本：{updateEntry.share.metadata.exportVersion}</p><p>將替換本機這份收藏，不會自動改變角色的裝扮。</p></BeautyConfirmDialog>}
     {desktopEdit&&<BeautyConfirmDialog title="編輯桌面主題" confirm="保存预设" onClose={()=>setDesktopEdit(null)} onConfirm={async()=>{
       if(!desktopEdit.name.trim())throw Error('请填写名称');
       const original=await desktopEdit.entry.read() as any;
@@ -564,7 +564,7 @@ export default function BeautyShareChannel({ presets, onExport, onImport, onBusy
         <p className="text-sm mt-3 break-words">應用「{received.name}」</p>
         {received.kind === 'appearance' ? <><p className="text-xs text-slate-500 mt-2">應用後返回桌面，檢視新的主題效果。</p><div className="mt-3 text-sm [&_label]:flex [&_label]:items-start [&_label]:gap-2 [&_label]:my-2 [&_small]:block [&_small]:text-xs [&_small]:text-slate-500"><BeautyShareContents mode="apply" pack={presetPack(received.id)} selection={applySelection} onChange={setApplySelection}/></div></> : received.preset.parts.collaboration?<p className="text-xs text-slate-500 mt-2">應用到所有協同視窗，只替換主題、頭像樣式和 CSS，任務記錄與 API 設定保持不變。</p>:received.preset.parts.story?<p className="text-xs text-slate-500 mt-2">應用到劇情放映廳，不修改劇情內容或提示詞。</p>:isAppDecoration(received.preset)?<p className="text-xs text-slate-500 mt-2">{received.preset.parts.schedule?'同步桌面元件及聊天內日程表的外觀，不修改日程安排。':'同步交換日記 App 的外觀，不修改日記內容。'}已收納到外觀 App。</p>:<>
           <label className="block text-sm mt-4">選擇應用角色<select disabled={applying||applyAll} value={target} onChange={e => setTarget(e.target.value)} className="block w-full mt-2 p-3 border rounded-xl">
-            <option value="">请选择角色</option>{characters.map(character => <option key={character.id} value={character.id}>{character.name}</option>)}
+            <option value="">請選擇角色</option>{characters.map(character => <option key={character.id} value={character.id}>{character.name}</option>)}
           </select></label>
           {hasAvatarFrameCss(received.preset)&&!hasSplitAvatarFrames(received.preset)&&<label className="block text-sm mt-4">頭像框給誰用<select aria-label="頭像框給誰用" disabled={applying} value={avatarTarget} onChange={e=>setAvatarTarget(e.target.value as AvatarFrameTarget)} className="block w-full mt-2 p-3 border rounded-xl">{AVATAR_FRAME_TARGETS.map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></label>}
           <label className="beauty-share-check"><Checkbox className={BEAUTY_CHECKBOX_CLASS} disabled={applying} checked={applyAll} onChange={next=>setApplyAll(next)}/>應用到所有角色（{characters.length}）</label>

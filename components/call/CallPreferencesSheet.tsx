@@ -107,7 +107,7 @@ const CallPreferencesSheet: React.FC<CallPreferencesSheetProps> = ({
           {incrementalVoice !== undefined && <label className="flex items-center gap-3 py-3">
             <span className="min-w-0 flex-1">
               <span className={`block text-[13px] font-medium ${lightTheme ? 'text-[#262239]/90' : 'text-white/85'}`}>邊想邊說</span>
-              <span className={`mt-0.5 block text-[10px] leading-4 ${lightTheme ? 'text-[#262239]/55' : 'text-white/38'}`}>寫好一句就開始說。需要文字介面支援串流；高質量影片演出會先完成動作排練，再開始說話。</span>
+              <span className={`mt-0.5 block text-[10px] leading-4 ${lightTheme ? 'text-[#262239]/55' : 'text-white/38'}`}>寫好一句就開始說。需要文字介面支援串流；高品質影片演出會先完成動作排練，再開始說話。</span>
             </span>
             <input type="checkbox" checked={incrementalVoice} onChange={event => onIncrementalChange?.(event.target.checked)} className="h-5 w-5" style={{ accentColor }} />
           </label>}

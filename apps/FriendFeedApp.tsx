@@ -429,13 +429,13 @@ export default function FriendFeedApp({embedded = false, initialCharacterId, onB
                 <FriendFeedWeiboTimeline feed={feed} circleId={circle.id} onConnect={()=>open({kind:'weibo'})} showConnectionLink={false}/>
                 <div className="ff-settings-menu">
                     <button type="button" onClick={()=>open({kind:'weibo-home'})}><span>開啟微博首頁</span><CaretRight size={16}/></button>
-                    <button type="button" onClick={()=>open({kind:'following'})}><span>檢視微博關注名單與主頁</span><CaretRight size={16}/></button>
+                    <button type="button" onClick={()=>open({kind:'following'})}><span>檢視微博關註名單與主頁</span><CaretRight size={16}/></button>
                 </div>
-                <section className="ff-settings-section"><h2>主頁繫結</h2><p>額外同步指定帳號發過的微博。首頁關注流不需要逐個繫結。</p>
-                    <label className="ff-setting-field">繫結到誰的主頁<select aria-label="微博主頁繫結物件" value={weiboBindingOwner} onChange={e=>setWeiboBindingOwner(e.target.value)}><option value="user">我的主页</option>{characters.filter(c=>circle.memberIds.includes(c.id)).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+                <section className="ff-settings-section"><h2>主頁綁定</h2><p>額外同步指定帳號發過的微博。首頁關注流不需要逐個綁定。</p>
+                    <label className="ff-setting-field">綁定到誰的主頁<select aria-label="微博主頁綁定物件" value={weiboBindingOwner} onChange={e=>setWeiboBindingOwner(e.target.value)}><option value="user">我的主頁</option>{characters.filter(c=>circle.memberIds.includes(c.id)).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
                     <FriendFeedProfileControls key={weiboBindingOwner} feed={feed} ownerId={weiboBindingOwner} circleId={circle.id} characters={characters} groups={characterGroups} onConnect={()=>open({kind:'weibo'})}/>
                 </section>
-                <section className="ff-settings-section"><h2>真實內容與閱讀許可權</h2><FriendFeedPreferences section="content" value={settings} onChange={next=>void saveRealContent(next)} disabled={busy} embedded={embedded}/><p className="ff-setting-status">開關修改後立即儲存。</p></section>
+                <section className="ff-settings-section"><h2>真實內容與閱讀權限</h2><FriendFeedPreferences section="content" value={settings} onChange={next=>void saveRealContent(next)} disabled={busy} embedded={embedded}/><p className="ff-setting-status">開關修改後立即儲存。</p></section>
 </div>
             : panel?.kind === 'cover' ? <FriendFeedCoverEditor key={panel.ownerId} ownerId={panel.ownerId} value={settings.coverImages?.[panel.ownerId]} onBack={back} onSaved={back} onBusy={value=>{saving.current=value;setBusy(value);}}/>
             : panel?.kind === 'api' ? <FriendFeedApi onSaved={back} onBack={back}/>
@@ -448,8 +448,8 @@ export default function FriendFeedApp({embedded = false, initialCharacterId, onB
                 : <>
                     <p className="friend-feed-author-label">{panel.kind === 'edit-comment' ? `編輯 ${panel.authorName} 的評論` : `以 ${selectedUserAccount?.name || '已停用账号'} 的身份`}{panel.kind === 'edit-comment' ? '' : panel.kind === 'post' ? '釋出' : '評論'}</p>
                     {(panel.kind==='post'||panel.kind==='comment')&&<label className="ff-setting-field">發言帳號<select aria-label="發言帳號" value={speakingAccount} disabled={busy} onChange={e=>setSpeakingAccount(e.target.value)}>
-                        {!selectedUserAccount&&<option value={speakingAccount} disabled>账号已停用，请重新选择</option>}
-                        {userAccounts.map(a=><option key={a.id} value={a.id}>{a.name}{a.id==='main'?' · 主号':' · 小号'}</option>)}
+                        {!selectedUserAccount&&<option value={speakingAccount} disabled>帳號已停用，請重新選擇</option>}
+                        {userAccounts.map(a=><option key={a.id} value={a.id}>{a.name}{a.id==='main'?' · 主號':' · 小號'}</option>)}
                     </select>{selectedUserAccount?.bio&&<small>{selectedUserAccount.bio}</small>}</label>}
                     {panel.kind === 'comment' && <blockquote>{replyTarget?<><strong>{replyComment?`回覆 ${replyComment.authorName}${replyTarget.kind==='source'?'（仅本地）':''}`:'該評論已不可用'}</strong><p>{replyComment?.text}</p></>:commentPost?.text}</blockquote>}
                     <label>{panel.kind === 'post' ? '今天有什麼想說的？' : '寫下評論'}<textarea autoFocus required={panel.kind!=='post'||!draftImages.length} value={body} onChange={e => setBody(e.target.value)}

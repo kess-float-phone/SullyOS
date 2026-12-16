@@ -64,8 +64,8 @@ export function ReceiptLookupForm({ byMemo, onChangeMethod, busy, error, clearEr
                 <label>賬單顯示的時區<select value={zone} onChange={e => setZone(e.target.value)}>
                     {COMMON_TIMEZONES.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
                     {deviceZone && !COMMON_TIMEZONES.some(item => item.id === deviceZone) && deviceZone !== 'UTC' &&
-                        <option value={deviceZone}>本机时区（{deviceZone}）</option>}
-                    <option value="UTC">UTC（世界协调时）</option>
+                        <option value={deviceZone}>本機時區（{deviceZone}）</option>}
+                    <option value="UTC">UTC（世界協調時）</option>
                     {otherZones.length > 0 && <optgroup label="其他地區">{otherZones.filter(id => id !== deviceZone)
                         .map(id => <option key={id} value={id}>{id}</option>)}</optgroup>}
                 </select></label>

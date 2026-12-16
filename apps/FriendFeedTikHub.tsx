@@ -9,7 +9,7 @@ export function FriendFeedTikHubSettings() {
     return <details className="friend-feed-advanced ff-disclosure">
         <summary><span>舊版匯入</span><small>相容設定</small><CaretDown size={16} aria-hidden="true"/></summary>
         <div className="ff-disclosure-body">
-        <p>TikHub 付費接入已停用，已匯入的帖子仍可檢視和參與圈內討論。微博連線和繫結請在主頁設定或首頁「微博同步」中管理。</p>
+        <p>TikHub 付費接入已停用，已匯入的帖子仍可檢視和參與圈內討論。微博連線和綁定請在主頁設定或首頁「微博同步」中管理。</p>
         {hasKey && (confirmingClear ? (
             <div className="ff-setting-actions">
                 <button type="button" className="ff-setting-button ff-setting-secondary" onClick={() => {

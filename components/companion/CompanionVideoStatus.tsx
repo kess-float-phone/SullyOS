@@ -16,7 +16,7 @@ export function CompanionVideoStatus({ active, analyzing, paused, configured, cl
   return <div className="companion-video-status" aria-label="影片理解狀態" data-state={paused ? 'paused' : analyzing ? 'analyzing' : 'recording'}>
     <div><strong>{!configured ? '僅實時預覽' : paused ? '影片理解已暫停' : analyzing ? '正在分析一段影片' : '正在採集下一段影片'}</strong>
       {configured && paused && <button type="button" onClick={retry}>重試影片理解</button>}
-      {!configured && <button type="button" onClick={configure}>配置影片 API</button>}
+      {!configured && <button type="button" onClick={configure}>設定影片 API</button>}
     </div>
     <small>{analyzing && clip ? `分析中的片段：${Math.max(1, Math.round((clip.to - clip.from) / 1000))} 秒，結束於 ${age(clip.to)} 秒前。` : ''}
       {lastSeen !== undefined ? ` 最近已理解的畫面結束於 ${age(lastSeen)} 秒前${age(lastSeen) > 20 ? '，可能已过时' : ''}。` : ' 尚無影片理解結果。'}</small>

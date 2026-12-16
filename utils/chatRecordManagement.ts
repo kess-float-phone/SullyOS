@@ -42,10 +42,10 @@ export function parseChatRecordText(text: string): Array<Pick<Message, 'role' | 
     const input = text.replace(/^\uFEFF/, '').trim();
     const pattern = /^\[(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})\] (User|AI): /gm;
     const headers = [...input.matchAll(pattern)];
-    if (!headers.length || headers[0].index !== 0) throw new Error('请选择本应用导出的聊天记录 TXT 文件');
+    if (!headers.length || headers[0].index !== 0) throw new Error('請選擇糯米匯出的聊天記錄 TXT 檔案');
     return headers.map((h, i) => {
         const timestamp = new Date(h[1].replace(' ', 'T')).getTime();
-        if (!Number.isFinite(timestamp)) throw new Error('记录中存在无效时间');
+        if (!Number.isFinite(timestamp)) throw new Error('記錄內有無效時間');
         return { role: h[2] === 'User' ? 'user' : 'assistant', type: 'text', timestamp,
             content: input.slice(h.index! + h[0].length, headers[i + 1]?.index ?? input.length).trimEnd() };
     });
@@ -56,7 +56,7 @@ export async function importChatRecordText(owner: RecordOwner, text: string) {
     await new Promise<void>((resolve, reject) => {
         const tx = db.transaction('messages', 'readwrite');
         for (const m of messages) tx.objectStore('messages').add({ ...m, charId: owner.id, ...(owner.group ? { groupId: owner.id } : {}) });
-        tx.oncomplete = () => resolve(); tx.onerror = tx.onabort = () => reject(tx.error || new Error('导入失败'));
+        tx.oncomplete = () => resolve(); tx.onerror = tx.onabort = () => reject(tx.error || new Error('匯入失敗'));
     });
     return messages.length;
 }

@@ -46,9 +46,9 @@ export default function CharacterStatsPanel({ character, user, emojis = EMPTY_EM
     }, [character, user, emojis, revision]);
     const refresh = () => setRevision(n => n + 1);
     const waterline = resolveMemoryPalaceWaterline(character.memoryPalaceWaterline);
-    return <section className="mx-auto max-w-2xl text-slate-700" aria-label="角色统计">
+    return <section className="mx-auto max-w-2xl text-slate-700" aria-label="角色統計">
         <header className="flex items-start justify-between gap-4 pb-6">
-            <div><p className="text-[10px] font-semibold tracking-[0.2em] text-primary">CONTEXT INSIGHT</p><h2 className="mt-2 text-xl font-semibold tracking-tight text-slate-900">角色统计</h2><p className="mt-1 text-xs text-slate-400">看見記憶，也看見上下文的負擔。</p></div>
+            <div><p className="text-[10px] font-semibold tracking-[0.2em] text-primary">CONTEXT INSIGHT</p><h2 className="mt-2 text-xl font-semibold tracking-tight text-slate-900">角色統計</h2><p className="mt-1 text-xs text-slate-400">看見記憶，也看見上下文的負擔。</p></div>
             <button onClick={refresh} className="rounded-full border border-slate-200 px-3 py-1.5 text-xs transition-colors hover:border-primary/50 hover:text-primary">重新整理</button>
         </header>
         {error ? <p role="alert" className="py-8 text-sm">讀取失敗，請點選重新整理重試。</p> : !stats ? <p role="status" className="py-8 text-sm text-slate-400">正在讀取目前範圍…</p> : <>
@@ -61,7 +61,7 @@ export default function CharacterStatsPanel({ character, user, emojis = EMPTY_EM
             <div className="py-7"><p className="text-xs text-slate-500">已統計正文</p><p className="mt-2 font-mono text-4xl tracking-tight text-slate-900">{number(stats.total)}<span className="ml-2 font-sans text-xs tracking-normal text-slate-400">字元</span></p>
                 <div className="mt-5 flex h-1.5 overflow-hidden rounded-full bg-slate-100" aria-hidden="true">{[stats.historyCharacters, stats.memoryCharacters, stats.worldbookCharacters, stats.otherCharacters].map((v, i) => <div key={i} className={['bg-primary', 'bg-slate-500', 'bg-primary/20', 'bg-slate-300'][i]} style={{ width: `${stats.total ? v / stats.total * 100 : 0}%` }} />)}</div>
                 <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-[10px] text-slate-500">{[['消息', stats.historyCharacters], ['记忆', stats.memoryCharacters], ['世界书', stats.worldbookCharacters], ['其他', stats.otherCharacters]].map(([label, n]) => <span key={label}>{label} <b className="font-mono font-medium">{number(Number(n))}</b></span>)}</div>
-                <p className="mt-4 text-[11px] leading-5 text-slate-400">本地可讀範圍快照，不等於實際請求或 token 數。包含正文與訊息格式文字；不包含圖片、App 專屬規則及本輪動態召回；人設等按配置正文統計，不含提示詞包裝。不同 App 還會按場景篩選訊息。</p>
+                <p className="mt-4 text-[11px] leading-5 text-slate-400">本地可讀範圍快照，不等於實際請求或 token 數。包含正文與訊息格式文字；不包含圖片、App 專屬規則及本輪動態召回；人設等按設定正文統計，不含提示詞包裝。不同 App 還會按場景篩選訊息。</p>
             </div>
             <div className="mb-6 rounded-xl border border-amber-200 bg-amber-50 px-4 py-4">
                 <p className="text-sm font-semibold text-amber-900">≈ {number(stats.estimatedTokens)} Token · 估計值，非真實用量</p>

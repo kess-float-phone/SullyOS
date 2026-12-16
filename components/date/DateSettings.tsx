@@ -295,7 +295,7 @@ const DateSettings: React.FC<DateSettingsProps> = ({ char, onBack, experience, o
                     <DateSupplementField key={char.id} char={char} expandable
                         className="w-full h-28 px-4 pt-3 pb-11 bg-slate-100 text-slate-800 placeholder:text-slate-400 rounded-xl text-sm resize-none focus:ring-1 focus:ring-primary/30 outline-none transition-all leading-relaxed" />
                     </section>
-                    <details className="py-4"><summary className="cursor-pointer text-xs text-slate-500 mb-3">我的预设 · 保存与管理</summary>
+                    <details className="py-4"><summary className="cursor-pointer text-xs text-slate-500 mb-3">我的預設 · 儲存與管理</summary>
                         <DateExtraPresets key={char.id} presets={char.dateExtraPresets || []} value={styleConfig.extra || ''}
                             experience={snapshotDateExperience(styleConfig)}
                             onApply={(content, preset) => {

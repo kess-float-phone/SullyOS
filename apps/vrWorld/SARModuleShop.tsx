@@ -110,7 +110,7 @@ const ModuleDetail: React.FC<{
             if (event.currentTarget === event.target) onClose();
         }}>
             <section className="sar-module-detail" role="dialog" aria-modal="true" aria-labelledby="sar-module-detail-title" style={{ '--module-color': meta.color, '--module-glow': meta.glow } as React.CSSProperties}>
-                <button type="button" className="sar-module-detail__close" onClick={onClose} aria-label="关闭模块详情"><X size={17} /></button>
+                <button type="button" className="sar-module-detail__close" onClick={onClose} aria-label="關閉模組詳情"><X size={17} /></button>
                 <div className="sar-module-detail__hero">
                     <ModuleGlyph module={module} large />
                     <div>
@@ -579,7 +579,7 @@ export const SARModuleShopOverlay: React.FC<{
                                                 type="button"
                                                 disabled={Boolean(installing.configuration && !installConfiguration)}
                                                 onClick={commitInstall}
-                                            ><MagicWand size={15} weight="fill" />确认装载</button>
+                                            ><MagicWand size={15} weight="fill" />確認裝載</button>
                                         </div>
                                     </>
                                 )}

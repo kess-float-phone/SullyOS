@@ -83,7 +83,7 @@ export default function UserLocationSettings({ value, onChange, onSave, page, on
             <details className="group"><summary className={`${FOLD_SUMMARY} text-xs`}>高德 Key 申請與說明{FOLD_ARROW}</summary>
             <p className="text-xs leading-6 text-slate-600">還沒有 Key？去高德申請時選「Web服務」。</p>
             <a href="https://console.amap.com/" target="_blank" rel="noreferrer" className="flex min-h-11 items-center justify-center rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-primary">去高德申請 Key ↗</a>
-            <details className="group"><summary className={`${FOLD_SUMMARY} text-xs`}>怎麼申請？{FOLD_ARROW}</summary><ol className="space-y-2 text-xs leading-6 text-slate-600"><li>1. 登入或註冊高德控制台。</li><li>2. 建立應用程式，新增 Key 時選「Web服務」，不是「Web端 JS API」。</li><li>3. 複製 Key，回到這裡貼上。</li></ol></details>
+            <details className="group"><summary className={`${FOLD_SUMMARY} text-xs`}>怎麼申請？{FOLD_ARROW}</summary><ol className="space-y-2 text-xs leading-6 text-slate-600"><li>1. 登入或註冊高德控制檯。</li><li>2. 建立應用程式，新增 Key 時選「Web服務」，不是「Web端 JS API」。</li><li>3. 複製 Key，回到這裡貼上。</li></ol></details>
             <a href="https://lbs.amap.com/api/webservice/create-project-and-key" target="_blank" rel="noreferrer" className="inline-block py-2 text-xs text-primary underline">不會申請？看高德圖文步驟 ↗</a>
             <p className="text-[11px] leading-5 text-slate-500">查到的店家只是附近地點，不代表你一定在店裡，也不能知道樓層。隱藏地點附近仍然不查高德。</p></details>
         </div>}
@@ -128,7 +128,7 @@ export default function UserLocationSettings({ value, onChange, onSave, page, on
                 <p>室內定位可能不準，開啟 Wi-Fi 可以輔助定位；也可以到窗邊或室外重試。</p>
                 </> : <>
                 <p>先檢查系統給瀏覽器的定位權限，再檢查瀏覽器「設定 → 網站設定 → 位置資訊」中糯米機的權限。安裝到桌面的版本（PWA）也使用瀏覽器定位，不一定有單獨的 App 權限開關。</p>
-                <p>手機的「定位精度」服務可能影響室內定位。Wi-Fi／藍牙掃描可以輔助定位，但不要求必須開藍牙；也可以到窗邊或室外重試。</p>
+                <p>手機的「定位精度」服務可能影響室內定位。Wi-Fi／藍芽掃描可以輔助定位，但不要求必須開藍芽；也可以到窗邊或室外重試。</p>
                 </>}
                 <p>首次取得位置可能需要約 25 秒。如果提示「裝置定位逾時」，說明還沒拿到座標，更換地圖方式或 Key 無法解決這一步；如果提示「地點查詢失敗」，再檢查地圖服務和網路。</p>
                 {!IS_IOS_PACKAGE && <a href="https://support.google.com/chrome/answer/142065?hl=zh-Hans&co=GENIE.Platform%3DAndroid" target="_blank" rel="noreferrer" className="inline-block text-primary underline">Chrome 定位權限說明 ↗</a>}
@@ -141,7 +141,7 @@ export default function UserLocationSettings({ value, onChange, onSave, page, on
             <p>{IS_IOS_PACKAGE ? '讓角色知道你在哪。首次使用要允許糯米機使用定位。' : '讓角色知道你在哪。首次使用要允許手機或瀏覽器定位。'}</p>
             <p>任何形式的 API 中轉站，理論上都能看到你傳給角色的聊天內容。地址涉及隱私，不想把家、公司等具體地址發出去，就把這些地點隱藏。</p>
             <div className="rounded-xl bg-white/80 p-3 text-xs leading-6 text-slate-700"><div className="font-bold">舉個例子，傳給角色的內容：</div><div className="mt-1"><span className="text-slate-500">隱藏前：</span>你現在在 XX市XX區XX路123號附近。</div><div><span className="text-primary">隱藏後：</span>你現在在家附近。</div></div>
-            <p>{IS_IOS_PACKAGE ? '先從手機' : '先從手機或瀏覽器'}拿到你現在的位置，再在這台裝置上判斷是不是在隱藏地點附近。比如設定了「家周圍 3 公里」，範圍裡就只告訴角色「在家附近」，不會拿這個位置去查地圖。</p>
+            <p>{IS_IOS_PACKAGE ? '先從手機' : '先從手機或瀏覽器'}拿到你現在的位置，再在這臺裝置上判斷是不是在隱藏地點附近。比如設定了「家周圍 3 公里」，範圍裡就只告訴角色「在家附近」，不會拿這個位置去查地圖。</p>
             <p>其他地方由你的裝置直接查詢所選地圖服務，不走糯米機後端。免 Key 方式可以查全球大概地區；高德可以查街道和附近地點；Geoapify 適合海外街道地址。地圖服務會收到這次定位；免費地區服務 BigDataCloud 還會用定位和 IP 改進自己的資料。</p>
             <p>選了高德或 Geoapify，就使用所選 API 傳回的地址。查詢失敗會在位置預覽中說明是哪項服務失敗及原因，不會自動換成免費地區查詢或另一家地圖。重試裝置定位也不會更換你選的地圖服務。</p>
             <p>地址會跟天氣一起傳給角色。API 中轉站理論上能看到這段聊天內容，所以家、公司等不想傳送的地點建議先隱藏。</p>

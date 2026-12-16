@@ -43,7 +43,7 @@ export default function CompanionAvatarSettings({ char, close, placement }: { ch
           <select className="ml-2 rounded bg-[#332c40] px-2 py-1" value={model.activeWardrobeActionId ?? ''} onChange={event => {
             updateCharacter(char.id, { videoAvatar: { ...model, activeWardrobeActionId: event.target.value || undefined } });
           }}>
-            <option value="">模型原始服装</option>
+            <option value="">模型原始服裝</option>
             {model.actions.filter(action => action.wardrobe).map(action => <option key={action.id} value={action.id}>{action.name}</option>)}
           </select>
         </label>}

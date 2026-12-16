@@ -185,7 +185,7 @@ function ShareCardDialog({ options, card, onDone }: Props) {
             </section>
         </div>
         {(tooLarge || error || renderError) && <p role="alert" className="sully-share-status sully-share-error">{error || renderError || '內容超過 64 MB，請使用原格式匯出。'}</p>}
-        <footer className="sully-share-footer"><button type="button" disabled={busy} onClick={() => void save(false)}>导出原格式</button>
+        <footer className="sully-share-footer"><button type="button" disabled={busy} onClick={() => void save(false)}>匯出原格式</button>
             <button type="button" className="sully-share-primary" disabled={busy || loadingImage || !title.trim() || tooLarge || !!renderError} onClick={() => void save(true)}>{busy ? '正在导出…' : '导出 PNG 分享图'}</button></footer>
     </dialog>;
 }

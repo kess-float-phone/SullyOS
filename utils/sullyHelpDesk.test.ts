@@ -245,6 +245,34 @@ it('keeps the requested operation through consecutive short navigation questions
     }
 });
 
+it('shows Taiwan Traditional release labels and memory help without changing release destinations or push copy', async () => {
+    (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
+    const host = document.createElement('div');
+    document.body.append(host);
+    const root = createRoot(host);
+    const buttons = () => [...host.querySelectorAll<HTMLButtonElement>('button')];
+    try {
+        await act(async () => root.render(React.createElement(FAQApp)));
+        expect(host.textContent).toContain('群聊怎麼記？');
+        expect(host.textContent).toContain('立即整理目前可歸檔內容');
+        expect(host.textContent).toContain('檢視原文範圍／設定閱讀起點');
+        expect(host.textContent).not.toContain('不开全自动，怎样手动整理？');
+        await act(async () => buttons().find(button => button.textContent?.trim() === '更新日誌')!.click());
+        expect(host.textContent).toContain('2026 年 11 月 24 日 · 主动消息 2.0 · 同一个人');
+        expect(host.textContent).toContain('情绪 buff 也接入 Instant Push');
+        const house = buttons().find(button => button.textContent?.includes('3D 家園測試版 · 住進同一個日常'));
+        expect(house?.textContent).toContain('面對面聊天會帶入先前的對話');
+        await act(async () => house!.click());
+        expect(host.querySelector('h1')?.textContent).toBe('3D 家園測試版 · 住進同一個日常');
+        const frame = host.querySelector('iframe')!;
+        expect(frame.getAttribute('title')).toBe('3D 家園測試版 · 住進同一個日常');
+        expect(frame.getAttribute('src')).toBe('changelogs/2026-10-home3d-beta.html');
+    } finally {
+        await act(async () => root.unmount());
+        host.remove();
+    }
+});
+
 it('opens from chat, looks up missing areas once, and resumes the same local questions after failure or reopening', async () => {
     (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
     const host = document.createElement('div');

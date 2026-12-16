@@ -752,7 +752,7 @@ const XhsFreeRoamApp: React.FC = () => {
                 <div className="mx-4 mt-3 bg-amber-50 border border-amber-200 rounded-2xl p-3">
                     <p className="text-xs text-amber-700 font-medium">小紅書 MCP 未開啟</p>
                     <p className="text-[10px] text-amber-500 mt-1">
-                        請前往 設定 → 擴充套件連線 → 實時感知 → 小紅書 MCP，開啟並配置 Server URL。
+                        請前往 設定 → 擴充套件連線 → 實時感知 → 小紅書 MCP，開啟並設定 Server URL。
                     </p>
                 </div>
             )}

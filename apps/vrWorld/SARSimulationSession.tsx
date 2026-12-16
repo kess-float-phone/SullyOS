@@ -282,7 +282,7 @@ export const SARSimulationSession: React.FC<{
                         {!active&&!pendingReply&&<section className="sars-sealed">
                             <SealCheck size={28} weight="light"/><h2>{run.archiveReason==='completed'?'這一段故事，已收好':'故事暫存於此'}</h2>
                             <p>{run.archiveReason==='completed'?'這段共同經歷已經結束，原文留在這裡，隨時可以回來。':`保留到第 ${run.interactionsUsed} 次互動。封存後可以閱讀和匯出，目前無法直接續寫。`}</p>
-                            <div className="sars-archive-actions"><button type="button" onClick={reread}><BookOpenText size={17}/>從頭重讀</button><button type="button" onClick={()=>void downloadArchive()}><DownloadSimple size={17}/>保存全文</button><button type="button" disabled={sharing||!!run.sharedAt} onClick={()=>void shareToCharacter()}><ShareNetwork size={17}/>{run.sharedAt?'已分享':sharing?'正在分享…':`分享給${card.charName}`}</button></div>
+                            <div className="sars-archive-actions"><button type="button" onClick={reread}><BookOpenText size={17}/>從頭重讀</button><button type="button" onClick={()=>void downloadArchive()}><DownloadSimple size={17}/>儲存全文</button><button type="button" disabled={sharing||!!run.sharedAt} onClick={()=>void shareToCharacter()}><ShareNetwork size={17}/>{run.sharedAt?'已分享':sharing?'正在分享…':`分享給${card.charName}`}</button></div>
                             {archiveAction&&<output role="status">{archiveAction}</output>}
                         </section>}
                     </div>
@@ -291,7 +291,7 @@ export const SARSimulationSession: React.FC<{
                     {hasNewText&&<button type="button" className="sars-new-text" onClick={latest}><ArrowDown size={14}/>回到最新內容</button>}
                     {error&&<p role="alert" className="sars-error">{error}</p>}
                     {archiveAction&&<output className="sars-action-status" role="status">{archiveAction}</output>}
-                    {pendingReply&&<p className="sars-action-status">{messageScene(pendingReply)}等待重新生成，沿用當時的輸入。</p>}
+                    {pendingReply&&<p className="sars-action-status">{messageScene(pendingReply)}等待重新產生，沿用當時的輸入。</p>}
                     {active||pendingReply?<div className="sars-compose-row">
                         <textarea ref={draftRef} rows={1} aria-label="你说的话或动作" value={draft} maxLength={4000} disabled={sending||!char||!!pendingReply} placeholder={pendingReply?'点击生成，重试已删除的回复':char?'说些什么，或做个动作…（回车换行，点击发送）':'角色资料已不存在，无法继续'} onChange={event=>setDraft(event.target.value)}/>
                         <button type="button" aria-label={pendingReply?'生成':'傳送'} disabled={(!draft.trim()&&!pendingReply)||sending||!char} onClick={()=>void send()}>{sending?<CircleNotch size={19} className="animate-spin"/>:<ArrowUp size={21} weight="bold"/>}</button>
@@ -314,19 +314,19 @@ export const SARSimulationSession: React.FC<{
                 {replyAction.mode==='menu'?<div className="sars-reply-actions">
                     <button type="button" onClick={()=>void copyReply(replyAction.message)}>複製</button>
                     <button type="button" onClick={()=>{setEditText(replyAction.message.content);setEditNarration(getSARWorldNarration(replyAction.message));setReplyAction({...replyAction,mode:'edit'});}}>修改</button>
-                    {replyAction.message.role==='assistant'&&<><button type="button" disabled={!char} onClick={()=>setReplyAction({...replyAction,mode:'regenerate'})}>重新生成</button>
+                    {replyAction.message.role==='assistant'&&<><button type="button" disabled={!char} onClick={()=>setReplyAction({...replyAction,mode:'regenerate'})}>重新產生</button>
                     <button type="button" onClick={()=>setReplyAction({...replyAction,mode:'delete'})}>刪除</button></>}
                 </div>:replyAction.mode==='edit'?<>
                     {replyAction.message.role==='assistant'&&<label className="sars-edit-label">世界旁白<textarea aria-label="修改世界旁白" value={editNarration} maxLength={2400} disabled={sending} onChange={e=>setEditNarration(e.target.value)}/></label>}
                     <label className="sars-edit-label">{replyAction.message.role==='user'?'我的訊息':'角色回覆'}<textarea aria-label={replyAction.message.role==='user'?'修改我的消息':'修改角色回复'} value={editText} maxLength={replyAction.message.role==='user'?4000:12000} disabled={sending} onChange={e=>setEditText(e.target.value)}/></label>
                     <p>後續已有劇情不會自動改寫。</p><button type="button" className="sars-reply-submit" disabled={sending||!editText.trim()} onClick={()=>void saveReply()}>儲存變更</button>
                 </>:replyAction.mode==='regenerate'?<>
-                    <p>重新生成這一幕的回覆與旁白，會覆蓋目前的回覆內容。後續已有劇情保留。</p>
-                    <div><button type="button" disabled={sending} onClick={()=>setReplyAction(null)}>取消</button><button type="button" disabled={sending||!char} onClick={()=>void send(replyAction.message.id)}>确认重新生成</button></div>
-                </>:<><p>刪除這一幕的回覆與旁白，保留你的輸入。之後點生成會重試這一幕，後續已有劇情保留。</p><button type="button" className="sars-reply-submit" disabled={sending} onClick={()=>void saveReply(true)}>确认删除回复</button></>}
+                    <p>重新產生這一幕的回覆與旁白，會覆蓋目前的回覆內容。後續已有劇情保留。</p>
+                    <div><button type="button" disabled={sending} onClick={()=>setReplyAction(null)}>取消</button><button type="button" disabled={sending||!char} onClick={()=>void send(replyAction.message.id)}>確認重新產生</button></div>
+                </>:<><p>刪除這一幕的回覆與旁白，保留你的輸入。之後點生成會重試這一幕，後續已有劇情保留。</p><button type="button" className="sars-reply-submit" disabled={sending} onClick={()=>void saveReply(true)}>確定刪除回覆</button></>}
                 {error&&<p role="alert" className="sars-error">{error}</p>}
             </section></div>}
-            {archiveConfirm&&<div className="sars-confirm" role="alertdialog" aria-modal="true" aria-label="確認提前封存"><section><button type="button" className="sars-confirm-close" aria-label="取消封存" onClick={()=>setArchiveConfirm(false)}><X size={18}/></button><h2>把故事收在這裡？</h2><p>已完成 {run.interactionsUsed} 次互動。原文會完整保留，封存後目前無法直接續寫。</p><div><button type="button" onClick={()=>setArchiveConfirm(false)}>繼續演繹</button><button type="button" onClick={()=>{archive();setPage('story');}}>确认封存</button></div></section></div>}
+            {archiveConfirm&&<div className="sars-confirm" role="alertdialog" aria-modal="true" aria-label="確認提前封存"><section><button type="button" className="sars-confirm-close" aria-label="取消封存" onClick={()=>setArchiveConfirm(false)}><X size={18}/></button><h2>把故事收在這裡？</h2><p>已完成 {run.interactionsUsed} 次互動。原文會完整保留，封存後目前無法直接續寫。</p><div><button type="button" onClick={()=>setArchiveConfirm(false)}>繼續演繹</button><button type="button" onClick={()=>{archive();setPage('story');}}>確認封存</button></div></section></div>}
         </main>
     );
 };

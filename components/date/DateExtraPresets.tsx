@@ -46,7 +46,7 @@ export default function DateExtraPresets({ presets, value, onApply, onChange, ex
             <button type="button" onClick={() => {
                 if (!confirmDelete) { setConfirmDelete(true); setConfirmUpdate(false); return; }
                 onChange(presets.filter(preset => preset.id !== current.id)); setSelected(''); setName(''); setConfirmDelete(false); setConfirmUpdate(false);
-            }}>{confirmDelete ? '確認刪除預設（保留目前補充）' : '刪除預設'}</button>
+            }}>{confirmDelete ? '確定刪除預設（保留目前補充）' : '刪除預設'}</button>
         </div>}
         <p className="text-[10px] text-slate-400">{experience ? '選用預設會將其中的補充儲存為角色長期要求。完整預設還會應用文風、基調、深挖和場景。' : '預設儲存在目前角色中；選擇即應用，修改正文後可更新預設或另存一份。'}</p>
     </div>;

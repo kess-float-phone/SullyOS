@@ -36,7 +36,7 @@ export default function RelayUpdatePopup({ onDone, onVisit }: { onDone: () => vo
         <ul>
             <li><strong>在群裡領令牌。</strong>在 SullyOS 的 Discord 群裡領取中轉令牌（需要「已驗證」身份組）。令牌只顯示一次，再領一次就是重置。</li>
             <li><strong>填進設定就能用。</strong>在「設定 → 主動訊息 2.0 → 後端 Worker」開啟「大陸連線最佳化」，貼上令牌。連的還是你自己的 Worker，關掉就恢復直連。</li>
-            <li><strong>開啟前請讀完說明。</strong>中轉要解開連線才能轉發，技術上能看到經過的內容，但不儲存；只按帳號記每天用了多少流量，設定裡可以查。</li>
+            <li><strong>開啟前請讀完說明。</strong>中轉要解開連線才能轉貼，技術上能看到經過的內容，但不儲存；只按帳號記每天用了多少流量，設定裡可以查。</li>
             <li><strong>只給官方版本用。</strong>中轉由維護者自費搭建，會盡力維護，但不保證一直可用。</li>
         </ul>
         <footer><button type="button" onClick={() => finish(onDone)}>知道了</button><button type="button" onClick={() => finish(onVisit)}>去設定看看</button></footer>

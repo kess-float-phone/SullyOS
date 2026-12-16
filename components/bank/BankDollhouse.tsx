@@ -1653,7 +1653,7 @@ const BankDollhouse: React.FC<Props> = ({
                                 }`}
                                 disabled={!textureUrl.trim()}
                             >
-                                确认保存
+                                確認儲存
                             </button>
                         </div>
                         <input ref={textureInputRef} type="file" accept="image/*" onChange={handleTextureUpload} className="hidden" />

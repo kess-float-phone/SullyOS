@@ -73,7 +73,7 @@ const VRoidBetaWarning: React.FC<VRoidBetaWarningProps> = ({
 
           {!projectFile && (
             <p className="mt-3 text-[11px] leading-5 text-white/42">
-              不同模型的骨骼、表情、材質和行動裝置視訊記憶體佔用差異很大；匯入失敗不會覆蓋角色目前已繫結的模型。
+              不同模型的骨骼、表情、材質和行動裝置視訊記憶體佔用差異很大；匯入失敗不會覆蓋角色目前已綁定的模型。
             </p>
           )}
 
