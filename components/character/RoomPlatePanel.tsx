@@ -165,14 +165,14 @@ const RoomPlatePanel: React.FC<RoomPlatePanelProps> = ({ charId, userName }) => 
     const removeEntry = async (room: PlateRoom, entry: PlateEntry) => {
         setMenuEntryId(null);
         const ok = await requestConfirm({
-            title: '删除门牌记录？',
+            title: '刪除門牌記錄？',
             message: (
                 <div className="space-y-2">
                     <p>刪除後這條常駐認知不會再出現在每輪對話中：</p>
                     <p className="text-xs text-slate-600 bg-slate-50 border border-slate-100 rounded-xl p-2.5 leading-relaxed">{entry.text}</p>
                 </div>
             ),
-            confirmText: '确认删除',
+            confirmText: '確定刪除',
             variant: 'danger',
         });
         if (!ok) return;

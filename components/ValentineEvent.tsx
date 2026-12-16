@@ -607,9 +607,9 @@ export const ValentineSession: React.FC<ValentineSessionProps> = ({ charId, onCl
         if (!selectedCharId) return;
         if (phase !== 'error' && (char?.specialMomentRecords?.[VALENTINE_RECORD_KEY] || dialogueLines.length > 0)) {
             const ok = await requestConfirm({
-                title: '重新生成情人节特别心声？',
-                message: '将重新调用 AI 生成一段新的情人节对话，并覆盖已保存的情人节记录。',
-                confirmText: '确认重新生成',
+                title: '重新生成情人節特別心聲？',
+                message: '將重新呼叫 AI 生成一段新的情人節對話，並覆蓋已儲存的情人節記錄。',
+                confirmText: '確認重新生成',
                 variant: 'warning',
             });
             if (!ok) return;
@@ -1311,7 +1311,7 @@ export const SpecialMomentsApp: React.FC = () => {
         const seq = ++deleteAskSeq.current;
         setTarget(cId);
         const name = characters.find(c => c.id === cId)?.name || '';
-        const ok = await requestConfirm({ title, message: `将删除「${name}」的${what}此操作不可撤销。`, confirmText: '删除', variant: 'danger' });
+        const ok = await requestConfirm({ title, message: `將刪除「${name}」的${what}此操作無法復原。`, confirmText: '刪除', variant: 'danger' });
         if (ok) await onDelete(cId);
         else if (seq === deleteAskSeq.current) setTarget(null);
     };

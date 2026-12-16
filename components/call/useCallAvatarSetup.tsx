@@ -37,7 +37,7 @@ export function useCallAvatarSetup(selectedChar: CharacterProfile | null, onSele
     character = current;
     const previous = character.videoAvatar;
     if ([previous, ...(character.videoAvatarWardrobe ?? [])].some(model => model && model.format !== videoAvatar.format)) {
-      const confirmed = await requestConfirm({ title: '切换模型格式？', message: '切换 Live2D / VRM 将替换当前角色另一种格式的模型和衣柜。', confirmText: '切换格式' });
+      const confirmed = await requestConfirm({ title: '切換模型格式？', message: '切換 Live2D / VRM 將替換目前角色另一種格式的模型和衣櫃。', confirmText: '切換格式' });
       if (!confirmed || !mounted.current || charactersRef.current.find(item => item.id === character.id) !== current) {
         if (previous?.assetId !== videoAvatar.assetId) void deleteAvatarModel(videoAvatar).catch(() => {});
         return false;

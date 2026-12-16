@@ -36,7 +36,7 @@ it('常用项直接展开；文风搜索可按文学风格筛选，关闭不改�
     const root = createRoot(host), onChange = vi.fn();
     try {
         await act(async () => root.render(React.createElement(DateExperiencePicker, { char, value: { style: 'cinematic', tone: 'character' }, onChange })));
-        expect(host.querySelector<HTMLTextAreaElement>('[aria-label="自定义补充"]')?.value).toBe('我的长期补充');
+        expect(host.querySelector<HTMLTextAreaElement>('[aria-label="自訂補充"]')?.value).toBe('我的长期补充');
         expect(host.querySelector('select')).toBeNull();
         expect(host.querySelector('[aria-label="陪伴場景描述"]')?.closest('details')).toBeNull();
         await act(async () => [...host.querySelectorAll('button')].find(el => el.textContent === '心动推拉')!.click());

@@ -3,7 +3,7 @@ import { CaretDown, Check } from '@phosphor-icons/react';
 import type { TtsProvider } from '../../types';
 
 const providers = [
-  { id: 'fishaudio', name: '鱼声 Fish Audio' },
+  { id: 'fishaudio', name: '魚聲 Fish Audio' },
   { id: 'minimax', name: 'MiniMax' },
   { id: 'elevenlabs', name: 'ElevenLabs' },
 ] as const;
@@ -37,7 +37,7 @@ export default function VoiceProviderCards({ selected, onSelect, panels, request
                 </span>
                 <span className="text-sm font-semibold text-slate-800">{name}</span>
               </label>
-              <button type="button" aria-label={`${open ? '收起' : '配置'} ${name}`} aria-expanded={open}
+              <button type="button" aria-label={`${open ? '收起' : '設定'} ${name}`} aria-expanded={open}
                 aria-controls={panelId} onClick={() => setExpanded(open ? null : id)}
                 className="flex min-h-11 shrink-0 items-center gap-1 px-2 text-xs font-medium text-slate-600">
                 {open ? '收起' : '設定'}

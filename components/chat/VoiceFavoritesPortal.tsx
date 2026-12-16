@@ -249,8 +249,8 @@ const FavoritesPortal: React.FC<FavoritesPortalProps> = ({ onClose, onJumpToMess
     };
 
     const confirmUnfavorite = () => requestConfirm({
-        title: '取消收藏这条内容？',
-        message: '取消后如果原消息已删除或来自通话/见面，收藏里保留的快照与音频将无法找回。',
+        title: '取消收藏這條內容？',
+        message: '取消後如果原訊息已刪除或來自通話/見面，收藏裡保留的快照與音訊將無法找回。',
         confirmText: '取消收藏',
     });
 

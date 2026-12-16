@@ -408,9 +408,9 @@ const PhoneModal: React.FC<{
                                                                             {onEditContent && (
                                                                                 <button onClick={async () => {
                                                                                     const ok = await requestConfirm({
-                                                                                        title: `删除 ${c.from} 的这条评论？`,
-                                                                                        message: '删除后无法恢复。',
-                                                                                        confirmText: '确认删除',
+                                                                                        title: `刪除 ${c.from} 的這條評論？`,
+                                                                                        message: '刪除後無法復原。',
+                                                                                        confirmText: '確定刪除',
                                                                                         variant: 'danger',
                                                                                     });
                                                                                     if (ok) await onEditContent({ type: 'comment', key: f.key, idx: ci }, null);
@@ -655,9 +655,9 @@ const WorldEditor: React.FC<{
     const removeSavedStyle = async (txt: string) => {
         const preview = txt.length > 24 ? `${txt.slice(0, 24)}…` : txt;
         const ok = await requestConfirm({
-            title: '删除这条收藏文风？',
-            message: `「${preview}」将从常用文风中移除（不影响当前编辑区已填的文字）。`,
-            confirmText: '确认删除',
+            title: '刪除這條收藏文風？',
+            message: `「${preview}」將從常用文風中移除（不影響目前編輯區已填的文字）。`,
+            confirmText: '確定刪除',
             variant: 'danger',
         });
         if (!ok) return;
@@ -1990,9 +1990,9 @@ const WorldHomeApp: React.FC<{ embedded?: boolean; launchWorldId?: string; onLau
     const deleteWorld = async (id: string) => {
         const target = worlds.find(w => w.id === id);
         const ok = await requestConfirm({
-            title: `删除世界「${target?.name || '未命名世界'}」？`,
-            message: '该世界及其全部演绎历史、角色手机记录都将一并删除，无法恢复。',
-            confirmText: '确认删除',
+            title: `刪除世界「${target?.name || '未命名世界'}」？`,
+            message: '該世界及其全部演繹歷史、角色手機記錄都會一併刪除，無法復原。',
+            confirmText: '確定刪除',
             variant: 'danger',
         });
         if (!ok) return;

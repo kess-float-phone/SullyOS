@@ -821,9 +821,9 @@ const TamagotchiHome: React.FC = () => {
     }, [addToast, char?.id]);
     const clearBoardImg = useCallback(async () => {
         const ok = await requestConfirm({
-            title: '恢复默认看板？',
-            message: '将清除当前自定义的直播看板图片，恢复为默认样式。',
-            confirmText: '确认恢复',
+            title: '復原預設看板？',
+            message: '將清除目前自訂的直播看板圖片，復原為預設樣式。',
+            confirmText: '確認復原',
             variant: 'warning',
         });
         if (!ok) return;

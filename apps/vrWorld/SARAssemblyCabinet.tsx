@@ -196,14 +196,14 @@ const CharacterNoteView: React.FC<{ note: CharacterCabinetNoteRecord; actor?: Ch
         if ((!remove && !actor) || busy || request.current) return;
         const confirmed = remove
             ? await requestConfirm({
-                title: '删除这篇随笔？',
-                message: '将一并删除这篇随笔和聊天里对应的彼方活动卡，无法恢复。',
-                confirmText: '确认删除',
+                title: '刪除這篇隨筆？',
+                message: '會一併刪除這篇隨筆和聊天裡對應的彼方活動卡，無法復原。',
+                confirmText: '確定刪除',
                 variant: 'danger',
             })
             : await requestConfirm({
-                title: '重新生成随笔？',
-                message: '将根据这次经历重新书写随笔，并覆盖当前已保存的随笔内容。',
+                title: '重新生成隨筆？',
+                message: '將根據這次經歷重新書寫隨筆，並覆蓋目前已儲存的隨筆內容。',
                 confirmText: '重新生成',
                 variant: 'warning',
             });

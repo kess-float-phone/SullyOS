@@ -82,9 +82,9 @@ const ObserveSettings: React.FC<ObserveSettingsProps> = ({ char }) => {
         const target = customs.find(c => c.id === id);
         const label = (target?.label || '').trim();
         const ok = await requestConfirm({
-            title: label ? `删除自定义维度「${label}」？` : '删除这个自定义维度？',
-            message: '删除后该维度的显示标签与生成提示将一并清除。',
-            confirmText: '确认删除',
+            title: label ? `刪除自訂維度「${label}」？` : '刪除這個自訂維度？',
+            message: '刪除後該維度的顯示標籤與生成提示會一併清除。',
+            confirmText: '確定刪除',
             variant: 'danger',
         });
         if (!ok) return;
@@ -101,9 +101,9 @@ const ObserveSettings: React.FC<ObserveSettingsProps> = ({ char }) => {
 
     const resetAll = async () => {
         const ok = await requestConfirm({
-            title: '重置观测协议设置？',
-            message: '将清除所有自定义标题、生成提示词与自定义维度，面板样式恢复默认（总开关状态保留）。',
-            confirmText: '确认重置',
+            title: '重設觀測協議設定？',
+            message: '將清除所有自訂標題、生成提示詞與自訂維度，面板樣式復原預設（總開關狀態保留）。',
+            confirmText: '確認重設',
             variant: 'warning',
         });
         if (!ok) return;

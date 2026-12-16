@@ -48,8 +48,8 @@ export default function DateExtraEditor({ value, onChange, onClose }: {
                 <h3 className="font-bold text-sm text-slate-700">自訂補充</h3>
                 <button ref={done} type="button" onClick={() => close.current()} className="px-4 py-2 rounded-xl bg-primary text-white text-sm font-bold">完成</button>
             </div>
-            <textarea ref={input} aria-label="展开编辑自定义补充" value={value} onChange={event => onChange(event.target.value)}
-                placeholder="比如：多写环境互动；不要写心理活动；对话占比多一些……"
+            <textarea ref={input} aria-label="展開編輯自訂補充" value={value} onChange={event => onChange(event.target.value)}
+                placeholder="例如：多寫角色和場景的互動，少寫內心活動，多留一些對話。"
                 className="flex-1 min-h-0 w-full p-4 text-base leading-relaxed text-slate-700 bg-white resize-none outline-none overflow-y-auto" />
             <p className="px-4 py-2 shrink-0 text-xs text-slate-400">自動儲存到目前角色，每次見面都會使用。</p>
         </div>

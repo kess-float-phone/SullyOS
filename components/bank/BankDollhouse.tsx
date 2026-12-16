@@ -661,9 +661,9 @@ const BankDollhouse: React.FC<Props> = ({
     const handleDeleteCustomAsset = async (id: string) => {
         const asset = customAssets.find(a => a.id === id);
         const confirmed = await requestConfirm({
-            title: '删除自定义家具？',
-            message: asset ? `确定删除「${asset.name}」吗？（已摆进房间的不会消失）` : '确定删除这个自定义家具吗？',
-            confirmText: '删除',
+            title: '刪除自訂傢俱？',
+            message: asset ? `確定刪除「${asset.name}」嗎？（已擺進房間的不會消失）` : '確定刪除這個自訂傢俱嗎？',
+            confirmText: '刪除',
             variant: 'danger',
         });
         if (!confirmed) return;
@@ -1306,8 +1306,8 @@ const BankDollhouse: React.FC<Props> = ({
                                                 <button
                                                     onClick={async () => {
                                                         const confirmed = await requestConfirm({
-                                                            title: '清除全屋贴图？',
-                                                            message: `确定清除「${activeRoom.name}」当前的全屋贴图吗？`,
+                                                            title: '清除全屋貼圖？',
+                                                            message: `確定清除「${activeRoom.name}」目前的全屋貼圖嗎？`,
                                                             confirmText: '清除',
                                                             variant: 'danger',
                                                         });

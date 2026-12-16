@@ -204,9 +204,9 @@ const PixelHomeView: React.FC<Props> = ({ charId, charName, charAvatar, userName
       }
       const presetTitle = typeof parsed.name === 'string' && parsed.name.trim() ? `「${parsed.name.trim()}」` : '';
       const ok = await requestConfirm({
-        title: `导入预设${presetTitle}并覆盖当前角色全部房间布局？`,
-        message: `将用预设里的 ${parsed.rooms.length} 個房間布局覆盖 ${charName} 当前所有房间的家具与装修；新增素材会追加到仓库。`,
-        confirmText: '确认导入',
+        title: `匯入預設${presetTitle}並覆蓋目前角色全部房間佈局？`,
+        message: `將用預設裡的 ${parsed.rooms.length} 個房間佈局覆蓋 ${charName} 目前所有房間的傢俱與裝修；新增素材會追加到倉庫。`,
+        confirmText: '確認匯入',
         variant: 'warning',
       });
       if (!ok) return;

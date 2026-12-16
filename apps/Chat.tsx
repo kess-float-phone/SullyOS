@@ -1851,9 +1851,9 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
         if (msg.metadata?.reviewStatus && msg.metadata.reviewStatus !== 'active') return;
         if (action === 'rejected') {
             if (!(await requestConfirm({
-                title: '否决这条代记记录？',
-                message: '否决后对应的账本流水也会一并删除，无法恢复。',
-                confirmText: '确认否决',
+                title: '否決這條代記記錄？',
+                message: '否決後對應的帳本收支明細也會一併刪除，無法復原。',
+                confirmText: '確認否決',
             }))) return;
         }
         try {
@@ -2445,9 +2445,9 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
         if (!char || isScheduleGenerating) return;
         if (scheduleData?.slots?.length && char.scheduleStyle !== style) {
             if (!(await requestConfirm({
-                title: '切换日程风格并重新生成？',
-                message: '今日已生成的日程将被替换。',
-                confirmText: '确认切换',
+                title: '切換日程風格並重新生成？',
+                message: '今日已生成的日程將被替換。',
+                confirmText: '確認切換',
                 variant: 'warning',
             }))) return;
         }
@@ -2590,9 +2590,9 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
         }
         const target = archivePrompts.find(p => p.id === id);
         if (!(await requestConfirm({
-            title: `删除归档提示词「${target?.name || ''}」？`,
-            message: '删除后不可恢复。',
-            confirmText: '删除',
+            title: `刪除歸檔提示詞「${target?.name || ''}」？`,
+            message: '刪除後無法復原。',
+            confirmText: '刪除',
         }))) return;
         setArchivePrompts(prev => {
             const next = prev.filter(p => p.id !== id);
@@ -3333,7 +3333,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
         if (!(await requestConfirm({
             title: `確認${summaryParts.join('並')}？`,
             message: confirmMessage,
-            confirmText: '確認刪除',
+            confirmText: '確定刪除',
         }))) return;
 
         // 删消息时，如果它身上的思维链没被勾选，就尝试迁移到同一轮里下一条 assistant 消息上，

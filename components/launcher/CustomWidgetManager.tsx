@@ -95,9 +95,9 @@ export function CustomWidgetManager() {
         const widget = result.widget;
         const listOf = (current: typeof theme) => (Array.isArray(current.launcherCustomWidgets) ? current.launcherCustomWidgets : []);
         if (listOf(theme).some(item => item?.id === widget.id) && !(await requestConfirm({
-            title: '替换同名模板？',
-            message: `已经有一个 id 为「${widget.id}」的模板。替换后，桌面上已经放着的这个组件会跟着变成新模板。`,
-            confirmText: '替换',
+            title: '替換同名模板？',
+            message: `已經有一個 id 為「${widget.id}」的模板。替換後，桌面上已經放著的這個元件會跟著變成新模板。`,
+            confirmText: '替換',
             variant: 'warning',
         }))) {
             trackEvent('导入桌面组件模板', { 结果: '取消替换' });
@@ -148,9 +148,9 @@ export function CustomWidgetManager() {
 
     const remove = async (widget: LauncherCustomWidget) => {
         if (!(await requestConfirm({
-            title: `删除「${widget.name || widget.id}」？`,
-            message: '模板会从组件库里删除，桌面上用这个模板的组件也会一起移除。',
-            confirmText: '删除',
+            title: `刪除「${widget.name || widget.id}」？`,
+            message: '模板會從元件庫裡刪除，桌面上用這個模板的元件也會一起移除。',
+            confirmText: '刪除',
         }))) return;
         await osRef.current.updateTheme(removeCustomWidgetPatch(osRef.current.theme, widget.id));
         if (imported?.id === widget.id) setImported(null);

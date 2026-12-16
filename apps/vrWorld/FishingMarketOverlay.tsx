@@ -318,9 +318,9 @@ export const FishingMarketOverlay:React.FC<Props> = ({initialEntry='water',apiCo
                 if (busy || saleInFlight.current || actionInFlight.current) return;
                 if (needsSaleConfirm) {
                     const ok = await requestConfirm({
-                        title: `卖出「${f.name}」？`,
-                        message: '这是高星或珍稀藏品，卖出后无法赎回。',
-                        confirmText: '确认卖出',
+                        title: `賣出「${f.name}」？`,
+                        message: '這是高星或珍稀藏品，賣出後無法贖回。',
+                        confirmText: '確認賣出',
                         variant: 'warning',
                     });
                     if (!ok) return;
@@ -332,8 +332,8 @@ export const FishingMarketOverlay:React.FC<Props> = ({initialEntry='water',apiCo
                 if (busy || actionInFlight.current) return;
                 const ok = await requestConfirm({
                     title: `放生「${f.name}」？`,
-                    message: '放生没有鳞币收益，且这尾鱼获不会再回来。',
-                    confirmText: '确认放生',
+                    message: '放生沒有鱗幣收益，且這尾魚獲不會再回來。',
+                    confirmText: '確認放生',
                 });
                 if (!ok) return;
                 collectionAct('release');

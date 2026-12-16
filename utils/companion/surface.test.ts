@@ -550,7 +550,7 @@ it('opens the setup guide without generating, and stops a live turn before navig
   await act(async () => root.render(React.createElement(CompanionSurface, { ...props, navigateSetup, api: { companionQuickReply: true },
     requestFactory: () => ({ quick, prepare: async (_: any, a: any) => a, full: async () => 'a′' }),
   })));
-  await click('同行設定'); await click('連線與服務'); await click('语音识别');
+  await click('同行設定'); await click('連線與服務'); await click('語音辨識');
   expect(host.querySelector('[role=dialog]')).toBeTruthy();
   expect(host.querySelector('[role=dialog] .companion-service-form')?.textContent).toContain('豆包流式语音识别');
   expect(quick).not.toHaveBeenCalled();
@@ -561,7 +561,7 @@ it('opens the setup guide without generating, and stops a live turn before navig
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, 'A');
     input.dispatchEvent(new Event('input', { bubbles: true }));
   });
-  await click('傳送'); await click('同行設定'); await click('連線與服務'); await click('视频理解'); await click('去設定圖片辨識 API');
+  await click('傳送'); await click('同行設定'); await click('連線與服務'); await click('影片理解'); await click('去設定圖片辨識 API');
   expect(signal?.aborted).toBe(true);
   expect(navigateSetup).toHaveBeenCalledWith('vision', 'c');
   await act(async () => later.resolve('旧轮的答案'));
@@ -575,7 +575,7 @@ it('shows onboarding once, links to system settings and opens no capture devices
   const render = () => act(async () => root.render(React.createElement(CompanionSurface, { ...props, navigateSetup })));
   await render();
   expect(host.querySelector('[role=dialog]')?.getAttribute('aria-label')).toBe('開始同行');
-  await act(async () => [...host.querySelectorAll('.companion-services button')].find(el => el.textContent?.includes('视频理解'))!.dispatchEvent(new MouseEvent('click', { bubbles: true })));
+  await act(async () => [...host.querySelectorAll('.companion-services button')].find(el => el.textContent?.includes('影片理解'))!.dispatchEvent(new MouseEvent('click', { bubbles: true })));
   expect(navigateSetup).not.toHaveBeenCalled();
   expect(host.querySelector('.companion-service-form')?.textContent).toContain('MiniMax · 海外');
   expect(host.querySelector('input[type=password]')).toBeNull();
@@ -639,12 +639,12 @@ it.each([
     api: { ttsProvider: engine, companionStt: { provider: 'doubao', apiKey: 'test', resourceId: 'volc.seedasr.sauc.duration' } } })));
   await click('同行設定'); await click('連線與服務');
   const services = host.querySelector('[aria-label="服務設定"]')!;
-  expect(services.textContent).toContain('语音识别豆包');
-  const voice = [...services.querySelectorAll('button')].find(button => button.textContent?.startsWith('角色语音'))!;
+  expect(services.textContent).toContain('語音辨識豆包');
+  const voice = [...services.querySelectorAll('button')].find(button => button.textContent?.startsWith('角色語音'))!;
   expect(voice.textContent).toContain(label);
   await act(async () => voice.click());
   expect(navigateSetup).not.toHaveBeenCalled();
-  expect(host.querySelector('[role=dialog]')?.getAttribute('aria-label')).toBe('角色语音');
+  expect(host.querySelector('[role=dialog]')?.getAttribute('aria-label')).toBe('角色語音');
 });
 
 it('downloads and favorites the already played translation without another synthesis', async () => {
@@ -715,6 +715,6 @@ it('links a missing Doubao key directly to STT settings on tap', async () => {
   await click('麥克風');
   expect(navigateSetup).not.toHaveBeenCalled();
   expect(host.querySelector('[role=dialog]')).toBeNull();
-  await click('語音識別設定');
+  await click('語音辨識設定');
   expect(navigateSetup).toHaveBeenCalledWith('stt', 'c', 'doubao');
 });

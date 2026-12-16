@@ -1104,9 +1104,9 @@ ${isInitialGeneration ? `
   const requestDeleteCharacter = async (targetId: string) => {
       if (isDeleting) return;
       const confirmed = await requestConfirm({
-          title: '断开连接',
-          message: '确定要删除与该角色的所有连接吗？该操作不可恢复，记忆将被清空，仅对 TA 可见的专属表情分类也会一并删除。',
-          confirmText: '断开连接',
+          title: '斷開連線',
+          message: '確定要刪除與該角色的所有連線嗎？該操作無法復原，記憶將被清空，僅對 TA 可見的專屬表情分類也會一併刪除。',
+          confirmText: '斷開連線',
           variant: 'danger',
       });
       if (confirmed) void runDeleteCharacter(targetId);
@@ -2020,9 +2020,9 @@ ${isInitialGeneration ? `
                                        <button onClick={async (e) => {
                                            e.stopPropagation();
                                            const ok = await requestConfirm({
-                                               title: `删除模板「${p.name}」？`,
-                                               message: '删除后该自定义总结提示词无法恢复。',
-                                               confirmText: '确认删除',
+                                               title: `刪除模板「${p.name}」？`,
+                                               message: '刪除後該自訂總結提示詞無法復原。',
+                                               confirmText: '確定刪除',
                                                variant: 'danger',
                                            });
                                            if (!ok) return;
@@ -2244,9 +2244,9 @@ ${isInitialGeneration ? `
                                 <button
                                     onClick={async () => {
                                         const ok = await requestConfirm({
-                                            title: `删除分组「${g.name}」？`,
+                                            title: `刪除分組「${g.name}」？`,
                                             message: '不會刪除角色，只會將他們移回「未分組」。',
-                                            confirmText: '删除分组',
+                                            confirmText: '刪除分組',
                                             variant: 'danger',
                                         });
                                         if (!ok) return;

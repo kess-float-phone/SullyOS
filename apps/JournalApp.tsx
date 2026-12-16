@@ -251,14 +251,14 @@ const JournalApp: React.FC = () => {
 
     const handleDeleteStickerAsset = async (sticker: {name: string, url: string}) => {
         const ok = await requestConfirm({
-            title: '删除贴纸素材',
+            title: '刪除貼紙素材',
             message: (
                 <>
                     <img src={sticker.url} alt="" className="block w-16 h-16 object-contain rounded-lg bg-slate-100 border mb-2" />
                     確定要刪除這個貼紙素材嗎？已經貼進日記的不受影響。
                 </>
             ),
-            confirmText: '删除',
+            confirmText: '刪除',
             variant: 'danger',
         });
         if (!ok) return;
@@ -337,9 +337,9 @@ const JournalApp: React.FC = () => {
     const handleDeleteDiary = async (deletingDiary: DiaryEntry) => {
         if (!selectedChar) return;
         const ok = await requestConfirm({
-            title: '删除日记',
-            message: `确定删除 ${deletingDiary.date} 的日记吗？删除后无法恢复。`,
-            confirmText: '删除',
+            title: '刪除日記',
+            message: `確定刪除 ${deletingDiary.date} 的日記嗎？刪除後無法復原。`,
+            confirmText: '刪除',
             variant: 'danger',
         });
         if (!ok) return;
@@ -468,9 +468,9 @@ const JournalApp: React.FC = () => {
         const isRewrite = Boolean(currentEntry.charPage);
         if (isRewrite) {
             const confirmed = await requestConfirm({
-                title: '重新写角色日记？',
-                message: '现有的角色日记回复与上面贴的贴纸将被覆盖。',
-                confirmText: '重新写',
+                title: '重新寫角色日記？',
+                message: '現有的角色日記回覆與上面貼的貼紙將被覆蓋。',
+                confirmText: '重新寫',
                 variant: 'warning',
             });
             if (!confirmed) return;

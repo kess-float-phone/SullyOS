@@ -17,7 +17,7 @@ export function DateFeatureHeader({ title, description, open, onExpand, checked,
 }) {
     const descriptionId = useId();
     return <div className="date-feature__header">
-        <button type="button" className="date-feature__expand" aria-label={`${open ? '收起' : '展开'}${title}`} aria-expanded={open} aria-describedby={descriptionId} onClick={onExpand}>
+        <button type="button" className="date-feature__expand" aria-label={`${open ? '收合' : '展開'}${title}`} aria-expanded={open} aria-describedby={descriptionId} onClick={onExpand}>
             <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" className={`date-feature__chevron${open ? ' is-open' : ''}`}><path d="m5 8 5 5 5-5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" /></svg>
             <span className="date-feature__text"><span className="date-feature__title">{title}</span><span id={descriptionId} className="date-feature__description">{description}</span></span>
         </button>

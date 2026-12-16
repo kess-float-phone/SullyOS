@@ -55,7 +55,7 @@ export function useConfirmDialog(options?: { portal?: boolean; zIndex?: number }
             isOpen={!!pending}
             title={pending?.title ?? ''}
             message={pending?.message ?? ''}
-            confirmText={pending?.confirmText ?? '确认'}
+            confirmText={pending?.confirmText ?? '確認'}
             cancelText={pending?.cancelText ?? '取消'}
             variant={pending?.variant ?? 'danger'}
             confirmDelaySeconds={pending?.confirmDelaySeconds}

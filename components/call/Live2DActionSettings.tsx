@@ -244,30 +244,30 @@ const Live2DActionSettings: React.FC<Live2DActionSettingsProps> = ({
 
   const cancelDraft = async () => {
     if (savingParameterRef.current) return;
-    if (await requestConfirm({ title: '放弃这个动作的编辑？', message: '已保存的动作仍在模型动作库中。', confirmText: '放弃编辑', cancelText: '继续编辑' })) setCustomDraft(null);
+    if (await requestConfirm({ title: '放棄這個動作的編輯？', message: '已儲存的動作仍在模型動作庫中。', confirmText: '放棄編輯', cancelText: '繼續編輯' })) setCustomDraft(null);
   };
   const openAuthor = (action?: Live2DAction) => { tuning.close(); author.open(action); };
   const leaveTuning = async () => {
     if (tuning.dirty && !await requestConfirm({
-      title: '放弃本次微调？', message: '返回后可以继续编辑进入微调前的版本。',
-      confirmText: '放弃微调', cancelText: '继续微调', variant: 'danger',
+      title: '放棄本次微調？', message: '返回後可以繼續編輯進入微調前的版本。',
+      confirmText: '放棄微調', cancelText: '繼續微調', variant: 'danger',
     })) return;
     setSettingsPanelOpen(true);
     tuning.close();
   };
   const returnToActions = async () => {
     if (author.saving) return;
-    if (author.dirty && !await requestConfirm({ title: '放弃本次动作编辑？', message: '这次未保存的描述和动作版本会丢失。', confirmText: '放弃编辑', cancelText: '继续编辑', variant: 'danger' })) return;
+    if (author.dirty && !await requestConfirm({ title: '放棄本次動作編輯？', message: '這次未儲存的描述和動作版本會丟失。', confirmText: '放棄編輯', cancelText: '繼續編輯', variant: 'danger' })) return;
     author.close(); setPreviewAction(null);
   };
   const saveAuthored = () => author.save(onSaveAction, () => requestConfirm({
-    title: '保存当前试播版本？', message: '输入框里的修改要求还没有应用。', confirmText: '保存当前版本', cancelText: '继续编辑',
+    title: '儲存目前試播版本？', message: '輸入框裡的修改要求還沒有應用。', confirmText: '儲存目前版本', cancelText: '繼續編輯',
   }), action => {
     setActions(current => withDraftAction(action, current));
     setPreviewAction(null);
   });
   const removeAuthored = async (action: Live2DAction) => {
-    if (!await requestConfirm({ title: '删除这个动作？', message: `保存并完成后，将从此模型的动作库移除「${action.name}」。`, confirmText: '删除动作', cancelText: '取消', variant: 'danger' })) return;
+    if (!await requestConfirm({ title: '刪除這個動作？', message: `儲存並完成後，將從此模型的動作庫移除「${action.name}」。`, confirmText: '刪除動作', cancelText: '取消', variant: 'danger' })) return;
     setActions(current => current.filter(item => item.id !== action.id));
     if (previewAction?.id === action.id) setPreviewAction(null);
   };
@@ -277,7 +277,7 @@ const Live2DActionSettings: React.FC<Live2DActionSettingsProps> = ({
     const changed = customDraft || author.dirty || calibration.dirty || JSON.stringify(actions) !== JSON.stringify(configActions)
       || activeWardrobeActionId !== savedWardrobeId
       || JSON.stringify(framing) !== JSON.stringify(config.framing || { scale: 1, offsetX: 0, offsetY: 0 });
-    if (changed && !await requestConfirm({ title: '放弃未保存的调整？', message: '继续编辑可以保存当前调整。已经保存的自定义动作会保留。', confirmText: '放弃并退出', cancelText: '继续编辑', variant: 'danger' })) return;
+    if (changed && !await requestConfirm({ title: '放棄未儲存的調整？', message: '繼續編輯可以儲存目前調整。已經儲存的自訂動作會保留。', confirmText: '放棄並退出', cancelText: '繼續編輯', variant: 'danger' })) return;
     if (author.draft) author.close();
     onClose();
   };

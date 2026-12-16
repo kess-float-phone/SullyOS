@@ -186,7 +186,7 @@ export default function PersonalTodoModule({ allTasks, day, onSelectDay }: { all
                         type="button"
                         disabled={saving}
                         onClick={async () => {
-                            if (await requestConfirm({ title: '删除待办？', message: '删除「' + task.title + '」后无法恢复。', confirmText: '删除', variant: 'danger' })) {
+                            if (await requestConfirm({ title: '刪除待辦？', message: '刪除「' + task.title + '」後無法復原。', confirmText: '刪除', variant: 'danger' })) {
                                 if (await write('delete', task) && editing?.id === task.id) closeEditor();
                             }
                         }}

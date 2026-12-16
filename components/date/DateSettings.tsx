@@ -91,10 +91,10 @@ const ActionChoicesSection: React.FC<{ char: CharacterProfile }> = ({ char }) =>
     const { updateCharacter } = useOS();
     const [open, setOpen] = useState(false);
     return <section className="date-feature">
-        <DateFeatureHeader title="行動選擇" description="提供四種行動建議，選中後可補充再傳送。"
+        <DateFeatureHeader title="行動選擇" description="提供四種行動建議，選取後可補充再傳送。"
             open={open} onExpand={() => setOpen(value => !value)} checked={char.dateActionChoicesEnabled === true}
-            onChange={dateActionChoicesEnabled => updateCharacter(char.id, { dateActionChoicesEnabled })} switchLabel="开启行动选择" />
-        {open && <div className="date-feature__body">從下一次開場或回覆起，提供日常推進、申請變數、插科打諢、排斥反對四種建議。點選填入輸入框，可修改、補充後再傳送；不會自動代你行動。</div>}
+            onChange={dateActionChoicesEnabled => updateCharacter(char.id, { dateActionChoicesEnabled })} switchLabel="開啟行動選擇" />
+        {open && <div className="date-feature__body">從下一次開場或回覆起，提供日常推進、加入變數、開玩笑、表達反對四種建議。點選填入輸入框，可修改、補充後再傳送；不會自動代你行動。</div>}
     </section>;
 };
 
@@ -148,12 +148,12 @@ const DateSettings: React.FC<DateSettingsProps> = ({ char, onBack, experience, o
         } else updateCharacter(char.id, previous => ({ dateStyleConfig: { ...previous.dateStyleConfig, ...patch } }));
     };
     const readingAppearance = meetingAppearance(char.dateAppearance);
-    const userName = userProfile?.name || '用户';
+    const userName = userProfile?.name || '使用者';
     const POV_OPTIONS: { id: DateStyleConfig['pov']; label: string; example: string }[] = [
-        { id: undefined, label: '默认', example: '不额外指定，随模型发挥' },
-        { id: 'third-name', label: '第三人称 · 称名字', example: `${char.name}看着${userName}` },
-        { id: 'third-you', label: '第三人称 · 称"你"', example: `${char.name}看着你` },
-        { id: 'first-you', label: '第一人称', example: '我看着你' },
+        { id: undefined, label: '預設', example: '不另外指定，由模型決定' },
+        { id: 'third-name', label: '第三人稱 · 叫名字', example: `${char.name}看著${userName}` },
+        { id: 'third-you', label: '第三人稱 · 用「你」', example: `${char.name}看著你` },
+        { id: 'first-you', label: '第一人稱', example: '我看著你' },
     ];
 
     const [tempSpriteConfig, setTempSpriteConfig] = useState<SpriteConfig>(char.spriteConfig || DEFAULT_SPRITE_CONFIG);
@@ -205,7 +205,7 @@ const DateSettings: React.FC<DateSettingsProps> = ({ char, onBack, experience, o
             <MeetingAppearanceControl surface="date" characterId={char.id} />
             <button type="button" onClick={() => setPreviewOpen(open => !open)} aria-expanded={previewOpen}
                 className="w-full px-5 py-3 text-left text-xs font-bold text-slate-500 bg-white border-b border-slate-100">
-                {previewOpen ? '收起場景預覽' : '展開場景預覽'}
+                {previewOpen ? '收合場景預覽' : '展開場景預覽'}
             </button>
             {/* Live Preview Area */}
             {previewOpen && <div className="h-64 bg-black relative overflow-hidden shrink-0 border-b border-slate-200">
@@ -286,10 +286,10 @@ const DateSettings: React.FC<DateSettingsProps> = ({ char, onBack, experience, o
                     <h4 className="date-writing__heading">補充要求 · 還有什麼偏好</h4>
                     <div className="mb-4 flex items-center justify-between">
                         <div className="pr-4">
-                            <label className="text-[11px] text-slate-500 font-bold block">細節深挖引導</label>
+                            <label className="text-[11px] text-slate-500 font-bold block">善用場景細節</label>
                             <p className="text-[11px] text-slate-400 mt-1 leading-relaxed">從已有對話和現場細節中尋找可選線索，減少空話；不相關時可以跳過，也允許簡短回應。</p>
                         </div>
-                        <DateSettingSwitch label="細節深挖引導" checked={styleConfig.digDeeper !== false} onChange={enabled => patchStyleConfig({ digDeeper: enabled ? undefined : false })} />
+                        <DateSettingSwitch label="善用場景細節" checked={styleConfig.digDeeper !== false} onChange={enabled => patchStyleConfig({ digDeeper: enabled ? undefined : false })} />
                     </div>
 
                     <DateSupplementField key={char.id} char={char} expandable

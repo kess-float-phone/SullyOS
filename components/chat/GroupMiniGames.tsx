@@ -167,7 +167,7 @@ function GameTable({ group, characters, user, apiConfig, onPublish, onClose }: P
         if (active) {
             confirming.current = true;
             const confirmed = await requestConfirm({
-                title: '退出这一局？', message: '未完成的答案和进度会丢失。', confirmText: '退出本局', cancelText: '接着玩', variant: 'warning',
+                title: '退出這一局？', message: '未完成的答案和進度會丟失。', confirmText: '退出本局', cancelText: '接著玩', variant: 'warning',
             });
             confirming.current = false;
             if (!confirmed) return;
@@ -263,7 +263,7 @@ function GameTable({ group, characters, user, apiConfig, onPublish, onClose }: P
         if (!round || confirming.current || controller.current) return;
         confirming.current = true;
         const confirmed = await requestConfirm({
-            title: '现在揭晓谜底？', message: '揭晓后就不能再猜这幅画了。', confirmText: '揭晓谜底', cancelText: '继续猜', variant: 'info',
+            title: '現在揭曉謎底？', message: '揭曉後就不能再猜這幅畫了。', confirmText: '揭曉謎底', cancelText: '繼續猜', variant: 'info',
         });
         confirming.current = false;
         if (confirmed) run(round.kind, 'reveal', signal => revealGameRound(round, model, signal), keepRound);

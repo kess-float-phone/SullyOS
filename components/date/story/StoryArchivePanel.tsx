@@ -34,9 +34,9 @@ export default function StoryArchivePanel({entry,masks,onBack,onUpdated}:{entry:
   if(!target)return;
   const boxNumber=boxes.indexOf(target)+1;
   const ok=await requestConfirm({
-   title:`拆开事件盒 ${boxNumber}？`,
+   title:`拆開事件盒 ${boxNumber}？`,
    message:buildUnpackStoryArchiveConfirmMessage(entry,target,actors),
-   confirmText:'拆开还原',
+   confirmText:'拆開還原',
    variant:'warning',
   });
   if(!ok||running.current)return;
@@ -59,9 +59,9 @@ export default function StoryArchivePanel({entry,masks,onBack,onUpdated}:{entry:
   const target=boxes.find(b=>b.id===id);
   if(target?.summary?.trim()){
    const ok=await requestConfirm({
-    title:`重新总结事件盒 ${boxes.indexOf(target)+1}？`,
-    message:'将从该事件盒的原文重新提炼摘要，成功后会替换当前摘要并消耗一次 API 调用（失败时保留原内容）。',
-    confirmText:'重新总结',
+    title:`重新總結事件盒 ${boxes.indexOf(target)+1}？`,
+    message:'將從該事件盒的原文重新提煉摘要，成功後會替換目前摘要並消耗一次 API 呼叫（失敗時保留原內容）。',
+    confirmText:'重新總結',
     variant:'warning',
    });
    if(!ok||running.current)return;

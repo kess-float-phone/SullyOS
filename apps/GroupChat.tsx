@@ -818,9 +818,9 @@ const GroupChat: React.FC = () => {
         if (!selectedMessage) return;
         const targetId = selectedMessage.id;
         if (!(await requestConfirm({
-            title: '删除这条群消息？',
-            message: '删除后不可恢复。',
-            confirmText: '删除',
+            title: '刪除這條群訊息？',
+            message: '刪除後無法復原。',
+            confirmText: '刪除',
         }))) return;
         await DB.deleteMessage(targetId);
         setMessages(prev => prev.filter(m => m.id !== targetId));
@@ -859,9 +859,9 @@ const GroupChat: React.FC = () => {
         if (selectedMsgIds.size === 0) return;
         const ids = Array.from(selectedMsgIds);
         if (!(await requestConfirm({
-            title: `删除选中的 ${ids.length} 条群消息？`,
-            message: '删除后不可恢复。',
-            confirmText: '确认删除',
+            title: `刪除選中的 ${ids.length} 條群訊息？`,
+            message: '刪除後無法復原。',
+            confirmText: '確定刪除',
         }))) return;
         await DB.deleteMessages(ids);
         const deletedSet = new Set(ids);
@@ -889,8 +889,8 @@ const GroupChat: React.FC = () => {
         if (toDeleteIds.length === 0) return;
 
         if (!(await requestConfirm({
-            title: '重新生成上一轮群聊回复？',
-            message: '当前最后一轮成员回复将被删除并重新生成。',
+            title: '重新生成上一輪群聊回覆？',
+            message: '目前最後一輪成員回覆將被刪除並重新生成。',
             confirmText: '重新生成',
             variant: 'warning',
         }))) return;
@@ -967,7 +967,7 @@ const GroupChat: React.FC = () => {
         const targetGroup = groups.find(g => g.id === id);
         if (!(await requestConfirm({
             title: `解散群聊「${targetGroup?.name || ''}」？`,
-            message: '群消息、群记忆以及成员私聊里关联的话题盒卡片都会被永久清除。',
+            message: '群訊息、群記憶以及成員私聊裡關聯的話題盒卡片都會被永久清除。',
             confirmText: '解散群聊',
         }))) return;
         // 清理旧版本可能留下的群记忆副本，以及公共话题盒投递到成员私聊的卡片。
@@ -1011,9 +1011,9 @@ const GroupChat: React.FC = () => {
         }
 
         if (!(await requestConfirm({
-            title: '清空群聊记录？',
-            message: `将永久删除 ${msgsToDelete.length} 条群消息${preserveContext ? '（保留最近 10 条）' : ''}。`,
-            confirmText: '确认清空',
+            title: '清空群聊記錄？',
+            message: `將永久刪除 ${msgsToDelete.length} 條群訊息${preserveContext ? '（保留最近 10 條）' : ''}。`,
+            confirmText: '確認清空',
         }))) return;
 
         await DB.deleteMessages(msgsToDelete.map(m => m.id));
@@ -1487,9 +1487,9 @@ ${memberTimeline || '(暂无互动记录)'}
     const deleteTopicBox = async (boxId: string) => {
         if (!activeGroup) return;
         if (!(await requestConfirm({
-            title: '删除这个公共话题盒？',
-            message: '成员私聊里同步的话题盒卡片也会一并移除。',
-            confirmText: '删除',
+            title: '刪除這個公共話題盒？',
+            message: '成員私聊裡同步的話題盒卡片也會一併移除。',
+            confirmText: '刪除',
         }))) return;
         const nextBoxes = (activeGroup.topicBoxes || []).filter(box => box.id !== boxId);
         await updateGroup(activeGroup.id, { topicBoxes: nextBoxes });

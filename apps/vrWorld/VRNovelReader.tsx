@@ -306,9 +306,9 @@ export const VRNovelReader: React.FC<{
         setMenuAnnotation(null);
         const author = nameOf(target.authorId) || target.authorName;
         const confirmed = await requestConfirm({
-            title: `删除 ${author} 的这条批注？`,
-            message: '删除后书页里的这条批注会被移除；若对应动态卡片仍在，卡片上的这条批注摘要也会同步移除。',
-            confirmText: '删除',
+            title: `刪除 ${author} 的這條批註？`,
+            message: '刪除後書頁裡的這條批註會被移除；若對應動態卡片仍在，卡片上的這條批註摘要也會同步移除。',
+            confirmText: '刪除',
             cancelText: '取消',
             variant: 'danger',
         });

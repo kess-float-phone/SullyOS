@@ -393,7 +393,7 @@ function CompanionCall({ archive, char, returnToPartners, user, api: storedApi, 
         setListening(true);
         void startStt('zh-CN', {
           onFinal: text => { if (!cancelled) { callbacks.speech(); callbacks.final(text); } },
-          onTranscribing: active => { if (!cancelled) setMicStatus(active ? '正在转写' : ''); },
+          onTranscribing: active => { if (!cancelled) setMicStatus(active ? '正在轉寫' : ''); },
           onError: message => { if (!cancelled) callbacks.error(message, 'stt'); },
           onEnd: () => { if (!cancelled) { setListening(false); finishRecording.current = undefined; stopListening.current = undefined; } },
         }, { ...api, sttProvider: speechProvider }).then(session => {
@@ -596,7 +596,7 @@ function CompanionCall({ archive, char, returnToPartners, user, api: storedApi, 
           <span>{typeof error === 'string' ? error : error.setting === 'camera' ? <>
             {error.message}{cameraSettingLink('鏡頭來源')}選擇裝置。
             {error.suggestVts && <>用 VTS 時，先開啟虛擬輸出，再選{cameraSettingLink('VTubeStudioCam')}。</>}
-          </> : <>{error.message} <button type="button" className="companion-error-action" onClick={() => error.setting === 'stt' ? openSettings('stt', speechProvider) : openService('dialogue')}>{error.setting === 'stt' ? '語音識別設定' : '對話模型設定'}</button></>}</span>
+          </> : <>{error.message} <button type="button" className="companion-error-action" onClick={() => error.setting === 'stt' ? openSettings('stt', speechProvider) : openService('dialogue')}>{error.setting === 'stt' ? '語音辨識設定' : '對話模型設定'}</button></>}</span>
           <button type="button" className="companion-error-close" aria-label="關閉提示" onClick={() => setError('')}>×</button>
         </div>}
         {partial && <div className="companion-partial">{partial}</div>}
@@ -608,7 +608,7 @@ function CompanionCall({ archive, char, returnToPartners, user, api: storedApi, 
           <button type="button" aria-label="收起輸入框" onClick={() => { appendDictation(interim.current); stopMic(); setComposerOpen(false); }}>×</button>
           <button type="submit" aria-label="傳送" disabled={!(input + partial).trim() || (fileSpeech && listening)}><ArrowUp size={19}/></button></form>}
         <div className="companion-actions">
-          <button aria-label="麥克風" aria-expanded={composerOpen} aria-pressed={listening} onClick={toggleMic} disabled={fileSpeech && micStatus === '正在转写'}><Microphone size={21}/><span>{micStatus === '正在转写' ? '轉錄中' : listening ? '結束聽寫' : '麥克風'}</span></button>
+          <button aria-label="麥克風" aria-expanded={composerOpen} aria-pressed={listening} onClick={toggleMic} disabled={fileSpeech && micStatus === '正在轉寫'}><Microphone size={21}/><span>{micStatus === '正在轉寫' ? '轉錄中' : listening ? '結束聽寫' : '麥克風'}</span></button>
           <button aria-pressed={voiceEnabled && canVoice} onClick={() => { voiceOn.current = !voiceEnabled; setVoiceEnabled(!voiceEnabled); voice.current.prime(); void session.current?.skipReply(); }} disabled={!canVoice}>{voiceEnabled && canVoice ? <SpeakerHigh size={21}/> : <SpeakerSlash size={21}/>}<span>{canVoice ? voiceEnabled ? '角色語音' : '文字模式' : '未配音色'}</span></button>
           <button type="button" disabled={!canReroll} onClick={() => void reroll()}><ArrowsClockwise size={21}/><span>重新產生</span></button>
           <button onClick={() => void session.current?.skipReply()}><Stop size={21}/><span>打斷</span></button>
@@ -641,7 +641,7 @@ function CompanionCall({ archive, char, returnToPartners, user, api: storedApi, 
           </div>
           <div className="companion-tool-row">
             <label htmlFor="companion-quick-toggle"><strong>即時接話</strong></label>
-            <button type="button" data-tool="quick" className="companion-help-button" aria-label="瞭解即時接話" onClick={() => {
+            <button type="button" data-tool="quick" className="companion-help-button" aria-label="了解即時接話" onClick={() => {
               trackEvent('打开同行接话说明'); setSettings('quick');
             }}><Question size={18}/></button>
             <input id="companion-quick-toggle" aria-label="即時接話" className="companion-switch" type="checkbox" checked={quickEnabled} onChange={event => {
@@ -727,20 +727,20 @@ function CompanionCall({ archive, char, returnToPartners, user, api: storedApi, 
       </>}
       {settings === 'services' && serviceLinks}
       {settings === 'quick' && <section className="companion-quick-help">
-        <p>想讓角色快點接上你的話，可以開啟即時接話。角色只帶上精簡人設、已有的畫面描述和本次同行最近 20 條對話，先回應眼前這一句。長台詞取節選，你剛說的話會完整保留。</p>
-        <p>接話跳過記憶召回。正式回覆同時準備完整上下文，稍後接著聊。</p>
+        <p>想讓角色快點接上你的話，可以開啟即時接話。角色只帶上精簡人設、已有的畫面描述和本次同行最近 20 條對話，先回應眼前這一句。較長的台詞只取一部分，你剛說的話會完整保留。</p>
+        <p>接話不讀取長期記憶。稍後會帶上完整對話和記憶，再接著回覆。</p>
         <dl><dt>你</dt><dd>這個好好看。</dd>
           <dt>即時接話</dt><dd>是好看！你戴上給我瞧瞧？</dd>
           <dt>正式回覆</dt><dd>我想起來了，它跟你上次買的那條圍巾是一個綠。配在一起，應該剛剛好。</dd></dl>
         <p>這是測試功能。每次回應你的發言可能多用一次對話 API。提示詞短一些，實際要等多久仍取決於模型。</p>
         <div className="companion-option"><span>接話模型</span><CallChoice label="接話模型" value={config.companionQuickApi?.presetId || (config.companionQuickApi ? 'snapshot' : '')}
-          options={[{ value: '', label: '跟随正式回复' }, ...(config.companionQuickApi && !quickPresets.some(p => p.id === config.companionQuickApi?.presetId)
+          options={[{ value: '', label: '沿用正式回覆' }, ...(config.companionQuickApi && !quickPresets.some(p => p.id === config.companionQuickApi?.presetId)
             ? [{ value: config.companionQuickApi.presetId || 'snapshot', label: config.companionQuickApi.model }] : []),
             ...quickPresets.map(p => ({ value: p.id, label: p.name }))]}
           onChange={id => { const preset = quickPresets.find(p => p.id === id); savePreference({ companionQuickApi: preset ? slotFromPreset(preset) : undefined }); }}/></div>
         {quickEnabled && <label>接話設定<textarea value={style} maxLength={2400} disabled={!!session.current} onChange={event => setStyle(event.target.value)}/></label>}
       </section>}
-      {settings === 'debug' && <><section><h3>本輪迴覆</h3>
+      {settings === 'debug' && <><section><h3>本輪回覆</h3>
         <p>正式回覆沿用{char.name}的聊天設定，{resolveContextRangeMode(char) === 'adaptive' ? '讀取記憶水位線之後的聊天記錄' : `最多讀取最近 ${clampManualContextLimit(char.contextLimit)} 條聊天記錄`}。</p>
         <CompanionReplyProgress store={debug}/><CompanionDebugPanel store={debug}/>
       </section>{(listening || camera || observation) && <section><h3>聲音與畫面</h3>

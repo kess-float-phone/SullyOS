@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import DialogueApiFields from '../components/settings/DialogueApiFields';
+import ModelPicker from '../components/settings/ModelPicker';
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -69,4 +70,16 @@ it('模型选择弹窗铺满可视区，卡片带最小高度', () => {
   expect(sheetRule).toMatch(/max-height:\s*100%/);
   expect(sheetRule).toMatch(/min-height:/);
   expect(sheetRule).toMatch(/overflow-y:\s*auto/);
+});
+
+it('describes an empty model list in Taiwanese wording and submits the unmodified model ID', () => {
+  const model = 'vendor/example-model-001';
+  let picked: string | undefined;
+  act(() => root.render(React.createElement(ModelPicker, {
+    availableModels: [], localModel: model, setLocalModel: () => {},
+    confirmModelPicker: value => { picked = value; },
+  })));
+  expect(host.textContent).toContain('模型清單是空的');
+  act(() => host.querySelector<HTMLButtonElement>('button')!.click());
+  expect(picked).toBe(model);
 });

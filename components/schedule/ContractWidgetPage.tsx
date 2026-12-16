@@ -37,7 +37,7 @@ function CardAppearance({id,config}: {id:string; config:Readonly<Record<string,s
         <div className="tc-card-row">
             <span className="tc-card-row-label">小卡配圖<small>{config.image ? '已單獨配圖' : '跟隨紀念日'}</small></span>
             <div className="tc-card-photo-ops">
-                {config.image && <button type="button" className="tc-card-remove" onClick={async()=>{if(await requestConfirm({title:'移除独立配图？',message:'小卡将跟随纪念日配图。',confirmText:'移除'})) await patch({image:''});}}>移除</button>}
+                {config.image && <button type="button" className="tc-card-remove" onClick={async()=>{if(await requestConfirm({title:'移除獨立配圖？',message:'小卡將跟隨紀念日配圖。',confirmText:'移除'})) await patch({image:''});}}>移除</button>}
                 <button type="button" className="tc-card-pick" onClick={picker.open}>{config.image ? '換圖' : '選圖'}</button>
             </div>
             {picker.input}

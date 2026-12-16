@@ -31,7 +31,7 @@ it('opens settings from an active date without measuring the entrance animation 
         expect(host.querySelector('button[aria-label="保存当前布置"]')).toBeNull();
         await act(async () => host.querySelector<HTMLButtonElement>('[role="switch"][aria-label="只顯示頭像"]')!.click());
         expect(updateCharacter).toHaveBeenCalledWith('test', { dateAvatarOnly: true });
-        const scene = host.querySelector('[aria-label="陪伴场景描述"]')!;
+        const scene = host.querySelector('[aria-label="陪伴場景描述"]')!;
         expect(scene.closest('details')!.open).toBe(true);
         for (const label of ['陪伴互動基調', '本次寫作風格', '敘事人稱']) {
             expect(host.querySelector(`[aria-label="${label}"]`)!.closest('details')).toBe(scene.closest('details'));
@@ -75,13 +75,13 @@ it('scrolls the preview with the editor, collapses it, and keeps focused input a
     try {
         await act(async () => root.render(React.createElement(DateSettings, { char: { id: 'test', name: '角色' } as any, onBack: vi.fn() })));
         const scroll = host.querySelector('[data-testid="date-settings-scroll"]') as HTMLElement;
-        const toggle = [...host.querySelectorAll('button')].find(el => el.textContent === '收起場景預覽')!;
+        const toggle = [...host.querySelectorAll('button')].find(el => el.textContent === '收合場景預覽')!;
         expect(scroll.contains(toggle)).toBe(true);
         expect([...scroll.querySelectorAll('div')].some(el => el.textContent === '預覽')).toBe(true);
         await act(async () => toggle.click());
         expect([...scroll.querySelectorAll('div')].some(el => el.textContent === '預覽')).toBe(false);
         expect(toggle.textContent).toBe('展開場景預覽');
-        const textarea = host.querySelector('textarea[aria-label="自定义补充"]') as HTMLTextAreaElement;
+        const textarea = host.querySelector('textarea[aria-label="自訂補充"]') as HTMLTextAreaElement;
         vi.spyOn(scroll, 'getBoundingClientRect').mockReturnValue({ top: 64, bottom: 380, height: 316 } as DOMRect);
         vi.spyOn(textarea, 'getBoundingClientRect').mockReturnValue({ top: 500, bottom: 580, height: 80 } as DOMRect);
         await act(async () => {

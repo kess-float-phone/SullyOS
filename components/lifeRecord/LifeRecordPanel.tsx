@@ -383,9 +383,9 @@ const LifeRecordPanel: React.FC<LifeRecordPanelProps> = ({
                         ? `${rec.payload?.name || '自定义记录'}（${rec.payload?.value ?? '已打卡'}）`
                         : '这条记录';
         const confirmed = await requestConfirm({
-            title: '删除这条记录？',
-            message: `确定删除「${label}」吗？`,
-            confirmText: '删除',
+            title: '刪除這條記錄？',
+            message: `確定刪除「${label}」嗎？`,
+            confirmText: '刪除',
             variant: 'danger',
         });
         if (!confirmed) return;
@@ -511,8 +511,8 @@ const LifeRecordPanel: React.FC<LifeRecordPanelProps> = ({
 
     const handleDeleteCustomTrackerDef = async (tracker: CustomLifeTracker) => {
         const ok = await requestConfirm({
-            title: `移除「${tracker.name}」便签？`,
-            message: `确定从便签栏取下「${tracker.name}」吗？以往已记录的历史条目会保留。`,
+            title: `移除「${tracker.name}」便籤？`,
+            message: `確定從便籤欄取下「${tracker.name}」嗎？以往已記錄的歷史條目會保留。`,
             confirmText: '取下',
             variant: 'danger',
         });
@@ -545,10 +545,10 @@ const LifeRecordPanel: React.FC<LifeRecordPanelProps> = ({
                 && (r.date < date || (append && r.date === date)));
             const endNote = kind === 'end' && !previousStart ? '此前没有开始记录，只会保存结束日期。' : '';
             const ok = await requestConfirm({
-                title: kind === 'clear' ? '清除当日生理期记录？' : '确认生理期日期',
-                message: kind === 'clear' ? `清除 ${date} 的生理期开始和结束记录？`
+                title: kind === 'clear' ? '清除當日生理期記錄？' : '確認生理期日期',
+                message: kind === 'clear' ? `清除 ${date} 的生理期開始和結束記錄？`
                     : `${date} · ${!append && existing.length ? '将当天已有节点更正为' : '记录生理期'}${label}。${endNote}`,
-                confirmText: kind === 'clear' ? '确认清除' : '确认保存',
+                confirmText: kind === 'clear' ? '確認清除' : '確認儲存',
                 ...(kind === 'clear' ? { variant: 'danger' as const } : {}),
             });
             if (!ok) return;
@@ -693,9 +693,9 @@ const LifeRecordPanel: React.FC<LifeRecordPanelProps> = ({
 
     const handleDeleteRoutine = async (routine: WorkoutRoutine) => {
         const ok = await requestConfirm({
-            title: '删除跟练动作单？',
-            message: `确定删除「${routine.title}」吗？以往已完成的锻炼打卡会保留。`,
-            confirmText: '删除',
+            title: '刪除跟練動作單？',
+            message: `確定刪除「${routine.title}」嗎？以往已完成的鍛鍊打卡會保留。`,
+            confirmText: '刪除',
             variant: 'danger',
         });
         if (!ok) return;
@@ -1816,8 +1816,8 @@ const LifeRecordPanel: React.FC<LifeRecordPanelProps> = ({
                                             type="button"
                                             onClick={async () => {
                                                 const confirmed = await requestConfirm({
-                                                    title: '移除这项用药计划？',
-                                                    message: `确定从药盒移除「${p.name}」吗？已打卡历史会保留。`,
+                                                    title: '移除這項用藥計劃？',
+                                                    message: `確定從藥盒移除「${p.name}」嗎？已打卡歷史會保留。`,
                                                     confirmText: '移除',
                                                     variant: 'danger',
                                                 });
@@ -1979,9 +1979,9 @@ const LifeRecordPanel: React.FC<LifeRecordPanelProps> = ({
                                                     type="button"
                                                     onClick={async () => {
                                                         const confirmed = await requestConfirm({
-                                                            title: '删除这条账目？',
-                                                            message: `确定删除「${t.note || '未备注'}」（${currency}${formatMoney(t.amount)}）吗？`,
-                                                            confirmText: '删除',
+                                                            title: '刪除這條賬目？',
+                                                            message: `確定刪除「${t.note || '未備註'}」（${currency}${formatMoney(t.amount)}）嗎？`,
+                                                            confirmText: '刪除',
                                                             variant: 'danger',
                                                         });
                                                         if (!confirmed) return;

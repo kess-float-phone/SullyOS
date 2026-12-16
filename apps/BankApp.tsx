@@ -253,9 +253,9 @@ export default function BankApp() {
         const tx = transactions.find((t) => t.id === id);
         if (!tx) return;
         const confirmed = await requestConfirm({
-            title: '删除这条账目？',
-            message: `确定删除「${tx.note || '未备注'}」（${state.config.currencySymbol}${tx.amount}）吗？删除后无法恢复。`,
-            confirmText: '删除',
+            title: '刪除這條賬目？',
+            message: `確定刪除「${tx.note || '未備註'}」（${state.config.currencySymbol}${tx.amount}）嗎？刪除後無法復原。`,
+            confirmText: '刪除',
             variant: 'danger',
         });
         if (!confirmed) return;
@@ -484,9 +484,9 @@ export default function BankApp() {
         const entry = (state.shop.guestbook || []).find((g) => g.id === entryId);
         if (!entry) return;
         const confirmed = await requestConfirm({
-            title: '撕下这条留言？',
-            message: `确定从门廊留言簿移除「${entry.authorName}」的这条留言吗？`,
-            confirmText: '删除',
+            title: '撕下這條留言？',
+            message: `確定從門廊留言簿移除「${entry.authorName}」的這條留言嗎？`,
+            confirmText: '刪除',
             variant: 'danger',
         });
         if (!confirmed) return;
@@ -503,7 +503,7 @@ export default function BankApp() {
         addToast('留言已移除', 'info');
     }
     const confirmRemoval = (title: string, message: string) =>
-        requestConfirm({ title, message, confirmText: '确认', variant: 'danger' });
+        requestConfirm({ title, message, confirmText: '確認', variant: 'danger' });
     return (
         <div
             className="bank-cafe"

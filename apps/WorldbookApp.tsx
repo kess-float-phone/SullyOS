@@ -346,8 +346,8 @@ const WorldbookApp: React.FC = () => {
     const requestDelete = async (e: React.MouseEvent, book: Worldbook) => {
         e.stopPropagation();
         const ok = await requestConfirm({
-            title: `删除词条「${book.title}」？`,
-            message: '此操作无法撤销。',
+            title: `刪除詞條「${book.title}」？`,
+            message: '此操作無法復原。',
             confirmText: '刪除',
             variant: 'danger',
         });

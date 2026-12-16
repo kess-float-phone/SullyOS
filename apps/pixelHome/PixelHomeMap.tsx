@@ -265,9 +265,9 @@ const PixelHomeMap: React.FC<Props> = ({ homeState, assets, charSprite, userName
               <ThemeRow label="樓梯亮條" value={CORRIDOR_STEP} onChange={v => updateTheme({ corridorStep: v })} />
               <button onClick={async () => {
                 const ok = await requestConfirm({
-                  title: '还原默认家园主题配色？',
-                  message: '外围墙体、墙体高光、画布背景与楼梯亮条将恢复默认颜色。',
-                  confirmText: '确认还原',
+                  title: '還原預設家園主題配色？',
+                  message: '外圍牆體、牆體高光、畫布背景與樓梯亮條將復原預設顏色。',
+                  confirmText: '確認還原',
                   variant: 'warning',
                 });
                 if (ok) updateTheme(DEFAULT_HOME_THEME);

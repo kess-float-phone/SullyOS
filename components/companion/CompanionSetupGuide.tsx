@@ -14,7 +14,7 @@ import { FishVoiceTest } from './FishVoiceTest';
 import { CompanionApiTest } from './CompanionApiTest';
 
 export type CompanionService = 'dialogue' | 'video' | 'stt' | 'voice';
-export const serviceTitles = { dialogue: '对话模型', video: '视频理解', stt: '语音识别', voice: '角色语音' } as const;
+export const serviceTitles = { dialogue: '對話模型', video: '影片理解', stt: '語音辨識', voice: '角色語音' } as const;
 const voiceKeyFields = { minimax: 'minimaxApiKey', fishaudio: 'fishAudioApiKey', elevenlabs: 'elevenLabsApiKey' } as const;
 
 export function CompanionSetupGuide({ service, char, api, canListen, navigate, save, imageMode, changeImageMode, beforeTest }: {
@@ -48,11 +48,11 @@ export function CompanionSetupGuide({ service, char, api, canListen, navigate, s
     };
     return <div className="companion-service-form">
       {(Object.keys(COMPANION_VIDEO_PROVIDERS) as CompanionVideoProvider[]).filter(id => id !== 'zhipu' || provider === id).map(id =>
-        choice(id, COMPANION_VIDEO_PROVIDERS[id].name, id === provider, () => ready(id) ? save({ companionVideoProvider: id }) : navigate('video', id), ready(id) ? undefined : '去设置'))
+        choice(id, COMPANION_VIDEO_PROVIDERS[id].name, id === provider, () => ready(id) ? save({ companionVideoProvider: id }) : navigate('video', id), ready(id) ? undefined : '前往設定'))
       }
-      <p><strong>方舟 Agent Plan 套餐需要自配跨域介面。</strong>購買前請確認你能提供轉貼地址。</p>
+      <p><strong>方舟 Agent Plan 套餐需要自行設定相容的跨來源轉接服務。</strong>購買前請確認你已有可用的轉接網址。</p>
       <button className="companion-link" onClick={() => navigate('video', provider)}>設定影片理解 ↗</button>
-      {ready(provider) && selected && <CompanionApiTest label="測試影片 API" description="傳送圖形樣片，核對畫面內容。" config={selected} begin={begin}
+      {ready(provider) && selected && <CompanionApiTest label="測試影片 API" description="傳送範例影片，核對畫面內容。" config={selected} begin={begin}
         run={(signal, progress) => isOfficialCompanionMiniMax(selected) ? testMiniMaxReferenceVideo(selected, signal, progress) : testCompanionVideo(selected, signal, progress)}/>}
     <details><summary>給角色補充截圖</summary>
       <p>預設只傳送影片摘要。本次同行可另選一種方式補充畫面細節。</p>
@@ -61,7 +61,7 @@ export function CompanionSetupGuide({ service, char, api, canListen, navigate, s
       <button type="button" className="companion-link" onClick={() => navigate('vision')}>去設定圖片辨識 API</button>
       {imageMode === 'direct' && <CompanionApiTest label="測試主模型識圖" description="傳送白底紅圓測試圖。" config={selectedApi}
         disabled={!companionDialogueReady(api, char)} begin={begin} run={signal => testCompanionImage(selectedApi, signal, char, true)}/>}
-      <CompanionApiTest label="測試獨立識圖 API" description="使用已儲存的識圖配置傳送測試圖。" config={api.visionApi}
+      <CompanionApiTest label="測試獨立識圖 API" description="使用已儲存的圖片辨識設定傳送測試圖。" config={api.visionApi}
         disabled={!api.visionApi?.baseUrl || !api.visionApi.model} begin={begin} run={signal => testCompanionImage(api.visionApi!, signal)}/>
     </details>
     </div>;
@@ -70,16 +70,16 @@ export function CompanionSetupGuide({ service, char, api, canListen, navigate, s
     const active = companionSpeechProvider(api);
     const follow = api.companionSttProvider === 'settings' || (!api.companionSttProvider && !api.companionStt);
     return <div className="companion-service-form">
-      {choice('settings', '沿用设置里的听写平台', follow, () => save({ companionSttProvider: 'settings' }))}
+      {choice('settings', '沿用語音設定', follow, () => save({ companionSttProvider: 'settings' }))}
       {STT_PROVIDER_OPTIONS.map(opt => {
         const ready = isSttProviderConfigured(opt.id, api);
         return choice(opt.id, opt.label, !follow && active === opt.id, () => ready ? save({ companionSttProvider: opt.id }) : navigate('stt', opt.id),
-          ready ? opt.id === 'doubao' ? '连续听' : '点按录音' : '去设置');
+          ready ? opt.id === 'doubao' ? '連續收音' : '點一下開始錄音' : '前往設定');
       })}
-      {choice('browser', '浏览器识别', !follow && active === 'browser', () => save({ companionSttProvider: 'browser' }), canListen ? '连续听' : '本机不支持')}
-      <button className="companion-link" onClick={() => navigate('stt', active)}>設定語音識別 ↗</button>
-      {active === 'doubao' && <p>豆包識別出的語氣會隨這句話發給角色。測試時可以看到識別結果。</p>}
-      {(active === 'browser' || active === 'doubao') && <CompanionApiTest label="測試語音識別" description="說一句話並停頓，核對轉寫結果。" config={[active, api.companionStt]}
+      {choice('browser', '瀏覽器語音辨識', !follow && active === 'browser', () => save({ companionSttProvider: 'browser' }), canListen ? '連續收音' : '目前裝置不支援')}
+      <button className="companion-link" onClick={() => navigate('stt', active)}>設定語音辨識 ↗</button>
+      {active === 'doubao' && <p>豆包辨識出的語氣會和文字一起傳給角色，可先測試結果。</p>}
+      {(active === 'browser' || active === 'doubao') && <CompanionApiTest label="測試語音辨識" description="說一句話並停頓，確認轉成文字的結果。" config={[active, api.companionStt]}
         disabled={active === 'browser' ? !canListen : !api.companionStt?.apiKey} begin={begin}
         run={(signal, progress) => testCompanionStt({ apiKey: '', resourceId: 'volc.seedasr.sauc.duration', ...api.companionStt, provider: active }, signal, progress)}/>}
     </div>;
@@ -87,12 +87,12 @@ export function CompanionSetupGuide({ service, char, api, canListen, navigate, s
   const voice = api.companionTtsProvider ?? resolveTtsProvider(api);
   const draft = { ...api, ttsProvider: voice };
   return <div className="companion-service-form">
-    {choice('settings', '沿用设置里的角色语音', !api.companionTtsProvider, () => save({ companionTtsProvider: undefined }), COMPANION_VOICE_GUIDES[resolveTtsProvider(api)].name)}
+    {choice('settings', '沿用設定中的角色語音', !api.companionTtsProvider, () => save({ companionTtsProvider: undefined }), COMPANION_VOICE_GUIDES[resolveTtsProvider(api)].name)}
     {(Object.keys(COMPANION_VOICE_GUIDES) as TtsProvider[]).map(id => {
       const ready = Boolean(api[voiceKeyFields[id]]?.trim());
-      return choice(id, COMPANION_VOICE_GUIDES[id].name, id === api.companionTtsProvider, () => ready ? save({ companionTtsProvider: id }) : navigate('voice', id), ready ? undefined : '去设置');
+      return choice(id, COMPANION_VOICE_GUIDES[id].name, id === api.companionTtsProvider, () => ready ? save({ companionTtsProvider: id }) : navigate('voice', id), ready ? undefined : '前往設定');
     })}
-    <button className="companion-link" onClick={() => navigate('voice', voice)}>設定語音平臺 ↗</button>
+    <button className="companion-link" onClick={() => navigate('voice', voice)}>設定語音平台 ↗</button>
     <button className="companion-link" disabled={!char} onClick={() => navigate('character')}>設定目前角色音色 ↗</button>
     {voice === 'fishaudio' ? <FishVoiceTest api={draft} characters={char ? [char] : []} begin={begin}/> :
       <CompanionApiTest label="試聽角色語音" description="用目前角色音色合成一句話。" config={draft} disabled={!char || !canSynthesizeSpeech(char, draft)} begin={begin}

@@ -104,8 +104,8 @@ const PersonaPanel: React.FC<PersonaPanelProps> = ({
                 <button onClick={async () => {
                     if(!targetCharId) return; 
                     const confirmed = await requestConfirm({
-                        title: '重新生成风格',
-                        message: '确定要重新分析该角色的写作人格吗？这将消耗一定量的 Token。',
+                        title: '重新生成風格',
+                        message: '確定要重新分析該角色的寫作人格嗎？這將消耗一定量的 Token。',
                         variant: 'info',
                         confirmText: '重新生成',
                     });
@@ -330,8 +330,8 @@ const NovelWriter: React.FC<NovelWriterProps> = ({
         }
         if (deletedCount === 0) { addToast('没有可重随的 AI 内容', 'info'); return; }
         const confirmed = await requestConfirm({
-            title: '重新生成最后一段？',
-            message: `将删除末尾的 ${deletedCount} 段 AI 内容，并让 ${selectedChar.name} 重新生成。`,
+            title: '重新生成最後一段？',
+            message: `將刪除末尾的 ${deletedCount} 段 AI 內容，並讓 ${selectedChar.name} 重新生成。`,
             confirmText: '重新生成',
             variant: 'warning',
         });
@@ -359,9 +359,9 @@ const NovelWriter: React.FC<NovelWriterProps> = ({
 
     const handleDeleteSegment = async (id: string) => {
         const confirmed = await requestConfirm({
-            title: '删除这个段落？',
-            message: '删除后无法恢复。',
-            confirmText: '删除',
+            title: '刪除這個段落？',
+            message: '刪除後無法復原。',
+            confirmText: '刪除',
             variant: 'danger',
         });
         if (!confirmed) return;

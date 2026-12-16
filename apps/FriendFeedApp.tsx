@@ -354,7 +354,7 @@ export default function FriendFeedApp({embedded = false, initialCharacterId, onB
     const {requestConfirm, confirmDialog} = useConfirmDialog({portal: true});
     const confirmDelete = async (title: string, message: React.ReactNode, run: () => Promise<void>) => {
         if (saving.current) return;
-        if (!(await requestConfirm({title, message, confirmText: '删除', variant: 'danger'})) || saving.current) return;
+        if (!(await requestConfirm({title, message, confirmText: '刪除', variant: 'danger'})) || saving.current) return;
         saving.current = true; setBusy(true); setError('');
         try {await run();}
         catch (e) {if (alive.current) setError(e instanceof Error ? e.message : '删除失败，请重试');}

@@ -203,7 +203,7 @@ const TheaterPanel: React.FC<{ addToast?: (m: string, t?: any) => void }> = ({ a
                         )
                     )}
 
-                    {view === 'script' && cur && <ScriptView script={cur} onBack={() => setView('list')} onStage={() => setView('stage')} onDelete={async () => { const target = cur; const ok = await requestConfirm({ title: `删除剧本《${target.title}》？`, message: '删除后无法恢复（已上演的历史舞台剧演出会保留）。', confirmText: '确认删除', variant: 'danger' }); if (!ok) return; await DB.deleteVRScript(target.id); await reload(); setView('list'); addToast?.('已刪除', 'success'); }} />}
+                    {view === 'script' && cur && <ScriptView script={cur} onBack={() => setView('list')} onStage={() => setView('stage')} onDelete={async () => { const target = cur; const ok = await requestConfirm({ title: `刪除劇本《${target.title}》？`, message: '刪除後無法復原（已上演的歷史舞臺劇演出會保留）。', confirmText: '確定刪除', variant: 'danger' }); if (!ok) return; await DB.deleteVRScript(target.id); await reload(); setView('list'); addToast?.('已刪除', 'success'); }} />}
                     {view === 'stage' && cur && <StageView script={cur} ctx={ctx} apiConfig={apiConfig} addToast={addToast} onBack={() => setView('list')} onPolished={(body) => setCur({ ...cur, body })} onStaged={async (play) => { await DB.saveVRStagedPlay(play); await reload(); setCurPlay(play); setView('play'); }} />}
                     {view === 'play' && curPlay && <PlaybackView play={curPlay} characters={characters} onBack={() => { setView('list'); setTab('history'); }} onDelete={async () => { await DB.deleteVRStagedPlay(curPlay.id); await reload(); setView('list'); setTab('history'); addToast?.('已刪除這場演出', 'success'); }} />}
                 </div>
@@ -613,9 +613,9 @@ const PresetChips: React.FC<{ value: string; onChange: (key: string, prompt: str
     };
     const del = async (preset: WritingPreset) => {
         const ok = await requestConfirm({
-            title: `删除风格预设「${preset.name}」？`,
-            message: '删除后无法恢复。',
-            confirmText: '确认删除',
+            title: `刪除風格預設「${preset.name}」？`,
+            message: '刪除後無法復原。',
+            confirmText: '確定刪除',
             variant: 'danger',
         });
         if (!ok) return;

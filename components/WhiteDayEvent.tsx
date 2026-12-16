@@ -498,9 +498,9 @@ export const WhiteDaySession: React.FC<WhiteDaySessionProps> = ({ charId, onClos
 
     const confirmRestartQuiz = async () => {
         const ok = await requestConfirm({
-            title: '重新答题并换一套题目？',
-            message: '将清除当前的答题、评价与已保存的白色情人节明信片记录，并重新出题。',
-            confirmText: '确认重答',
+            title: '重新答題並換一套題目？',
+            message: '將清除目前的答題、評價與已儲存的白色情人節明信片記錄，並重新出題。',
+            confirmText: '確認重答',
             variant: 'danger',
         });
         if (!ok) return;
@@ -2053,9 +2053,9 @@ ${answerSummary}
                         <button
                             onClick={async () => {
                                 const ok = await requestConfirm({
-                                    title: '重新装饰图片？',
-                                    message: '将清除已保存的明信片成品图并回到装饰界面，答题与评价记录会保留。',
-                                    confirmText: '确认重做',
+                                    title: '重新裝飾圖片？',
+                                    message: '將清除已儲存的明信片成品圖並回到裝飾介面，答題與評價記錄會保留。',
+                                    confirmText: '確認重做',
                                     variant: 'warning',
                                 });
                                 if (!ok) return;

@@ -471,9 +471,9 @@ const PresetManager: React.FC<PresetManagerProps> = ({ presets, onSave, onApply,
                                         <button
                                             onClick={async () => {
                                                 const ok = await requestConfirm({
-                                                    title: '删除外观预设',
-                                                    message: `删除「${preset.name}」后无法恢复，当前正在用的外观不受影响。`,
-                                                    confirmText: '删除',
+                                                    title: '刪除外觀預設',
+                                                    message: `刪除「${preset.name}」後無法復原，目前正在用的外觀不受影響。`,
+                                                    confirmText: '刪除',
                                                 });
                                                 if (ok) onDelete(preset.id);
                                             }}
@@ -648,7 +648,7 @@ const Appearance: React.FC = () => {
       const ok = await requestConfirm({
           title: '移除已匯入的圖片？',
           message: '桌面會改回動態模型或見面立繪。沒有儲存在衣櫃裡的圖片會一併刪除。',
-          confirmText: '确认移除',
+          confirmText: '確認移除',
           variant: 'danger',
       });
       if (!ok) return;
@@ -724,9 +724,9 @@ const Appearance: React.FC = () => {
 
   const removeDecoration = useCallback(async (id: string) => {
     const ok = await requestConfirm({
-      title: '删除这个装饰贴纸？',
-      message: '将从桌面移除该装饰贴纸。',
-      confirmText: '确认删除',
+      title: '刪除這個裝飾貼紙？',
+      message: '將從桌面移除該裝飾貼紙。',
+      confirmText: '確定刪除',
       variant: 'danger',
     });
     if (!ok) return;
@@ -820,8 +820,8 @@ const Appearance: React.FC = () => {
   const removeWidget = async (slot: string, label = '小组件') => {
       const ok = await requestConfirm({
           title: `移除${label}？`,
-          message: `将从桌面移除该${label}图片，之后可以随时重新上传。`,
-          confirmText: '确认移除',
+          message: `將從桌面移除該${label}圖片，之後可以隨時重新上傳。`,
+          confirmText: '確認移除',
           variant: 'danger',
       });
       if (!ok) return false;
@@ -1381,9 +1381,9 @@ const Appearance: React.FC = () => {
                                 return;
                             }
                             const ok = await requestConfirm({
-                                title: '恢复默认手机壁纸？',
-                                message: '将把当前桌面壁纸恢复为系统默认壁纸。',
-                                confirmText: '恢复默认',
+                                title: '復原預設手機桌布？',
+                                message: '將把目前桌面桌布復原為系統預設桌布。',
+                                confirmText: '復原預設',
                                 variant: 'warning',
                             });
                             if (!ok) return;
@@ -1769,9 +1769,9 @@ const Appearance: React.FC = () => {
                             {/* Clear all button */}
                             <button onClick={async () => {
                                 const ok = await requestConfirm({
-                                    title: '清空所有桌面装饰？',
-                                    message: `将移除全部 ${decorations.length} 个桌面装饰贴纸，此操作不可撤销。`,
-                                    confirmText: '确认清空',
+                                    title: '清空所有桌面裝飾？',
+                                    message: `將移除全部 ${decorations.length} 個桌面裝飾貼紙，此操作無法復原。`,
+                                    confirmText: '確認清空',
                                     variant: 'danger',
                                 });
                                 if (!ok) return;
@@ -1828,9 +1828,9 @@ const Appearance: React.FC = () => {
                              {customUrl && (
                                  <button onClick={async () => {
                                      const ok = await requestConfirm({
-                                         title: `重置「${app.name}」图标？`,
+                                         title: `重設「${app.name}」圖示？`,
                                          message: '清除自訂圖示，改回系統預設圖示。',
-                                         confirmText: '确认重置',
+                                         confirmText: '確認重設',
                                          variant: 'warning',
                                      });
                                      if (ok) await setCustomIcon(app.id, undefined);

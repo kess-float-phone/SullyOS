@@ -926,8 +926,8 @@ const GuidebookApp: React.FC = () => {
         const laterCount = session.rounds.length - roundIdx;
         setContextMenuRound(null);
         const confirmed = await requestConfirm({
-            title: `从第 ${roundLabel} 回合重新生成？`,
-            message: `第 ${roundLabel} 回合${laterCount > 1 ? `及之后共 ${laterCount} 个回合` : ''}的当前剧情将被清空并回到该回合输入状态。`,
+            title: `從第 ${roundLabel} 回合重新生成？`,
+            message: `第 ${roundLabel} 回合${laterCount > 1 ? `及之後共 ${laterCount} 個回合` : ''}的目前劇情將被清空並回到該回合輸入狀態。`,
             confirmText: '重新生成',
             variant: 'warning',
         });
@@ -962,9 +962,9 @@ const GuidebookApp: React.FC = () => {
         const laterCount = session.rounds.length - roundIdx;
         setContextMenuRound(null);
         const confirmed = await requestConfirm({
-            title: `删除第 ${roundLabel} 回合及之后内容？`,
-            message: `将永久删除第 ${roundLabel} 回合${laterCount > 1 ? `及之后的共 ${laterCount} 个回合` : ''}，无法恢复。`,
-            confirmText: '删除',
+            title: `刪除第 ${roundLabel} 回合及之後內容？`,
+            message: `將永久刪除第 ${roundLabel} 回合${laterCount > 1 ? `及之後的共 ${laterCount} 個回合` : ''}，無法復原。`,
+            confirmText: '刪除',
             variant: 'danger',
         });
         if (!confirmed) return;

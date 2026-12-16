@@ -120,9 +120,9 @@ const MemoryArchivist: React.FC<MemoryArchivistProps> = ({ memories, refinedMemo
         const monthKey = `${viewState.selectedYear}-${viewState.selectedMonth}`;
         if (refinedMemories?.[monthKey]) {
             const ok = await requestConfirm({
-                title: '重新精炼本月核心记忆？',
-                message: '现有的月度核心记忆及手动修改将被覆盖。',
-                confirmText: '确认精炼',
+                title: '重新精煉本月核心記憶？',
+                message: '現有的月度核心記憶及手動修改將被覆蓋。',
+                confirmText: '確認精煉',
                 variant: 'warning',
             });
             if (!ok) return;
@@ -170,9 +170,9 @@ const MemoryArchivist: React.FC<MemoryArchivistProps> = ({ memories, refinedMemo
         if (selectedIds.size === 0) return;
         const hasPalaceLink = memories.some(memory => selectedIds.has(memory.id) && memory.palaceMemoryId);
         const ok = await requestConfirm({
-            title: '删除记忆',
+            title: '刪除記憶',
             message: <>確定刪除選中的 {selectedIds.size} 條記憶嗎？此操作不可恢復。{hasPalaceLink && <span className="block mt-1">這裡只刪除神經連結的檔案記錄，關聯的宮殿記憶仍保留。</span>}</>,
-            confirmText: '删除',
+            confirmText: '刪除',
         });
         if (!ok) return;
         onDeleteMemories(Array.from(selectedIds)); setSelectedIds(new Set()); setIsManageMode(false);
@@ -206,9 +206,9 @@ const MemoryArchivist: React.FC<MemoryArchivistProps> = ({ memories, refinedMemo
         if (!editingCore) return;
         const { year, month } = editingCore;
         const ok = await requestConfirm({
-            title: '删除核心记忆',
-            message: '确定要删除该月的核心记忆吗？删除后会丢失该月给角色用的核心记忆摘要。',
-            confirmText: '删除',
+            title: '刪除核心記憶',
+            message: '確定要刪除該月的核心記憶嗎？刪除後會丟失該月給角色用的核心記憶摘要。',
+            confirmText: '刪除',
         });
         if (!ok) return;
         onDeleteRefinedMemory(year, month);

@@ -56,7 +56,7 @@ function ProfileEmotion({ character, fallback, preview }: { character: Character
             {editing ? <div className="space-y-3 text-slate-800 bg-white rounded-xl p-3 [color-scheme:light]">
                 <textarea aria-label="编辑心声" className="w-full min-h-32 border rounded-lg p-2 text-base" value={draft} onChange={e => setDraft(e.target.value)} />
                 {error && <p role="alert">{error}</p>}
-                <div className="flex gap-4"><button type="button" onClick={async () => { if (draft.trim() || await requestConfirm({ title: '清空心声', message: '保存空白内容后，下次请求的当前心声为空。', confirmText: '清空', variant: 'danger' })) save(draft); }}>儲存</button><button type="button" onClick={() => setEditing(false)}>取消</button><button type="button" onClick={async () => { if (await requestConfirm({ title: '删除心声', message: '删除后，下次请求的当前心声为空，不会回退到旧心声。', confirmText: '删除', variant: 'danger' })) save(''); }}>刪除</button></div>
+                <div className="flex gap-4"><button type="button" onClick={async () => { if (draft.trim() || await requestConfirm({ title: '清空心聲', message: '儲存空白內容後，下次請求的目前心聲為空。', confirmText: '清空', variant: 'danger' })) save(draft); }}>儲存</button><button type="button" onClick={() => setEditing(false)}>取消</button><button type="button" onClick={async () => { if (await requestConfirm({ title: '刪除心聲', message: '刪除後，下次請求的目前心聲為空，不會退回到舊心聲。', confirmText: '刪除', variant: 'danger' })) save(''); }}>刪除</button></div>
             </div> : <p tabIndex={preview ? undefined : 0} onKeyDown={e => { if (e.key === 'Enter') edit(); }}>{currentThought || '暫無心聲'}{!preview && <small className="block opacity-60 text-xs mt-2">長按編輯或刪除</small>}</p>}
         </section>}
         <ProfileEmotionList character={character} preview={preview} />

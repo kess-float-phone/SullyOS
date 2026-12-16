@@ -283,9 +283,9 @@ const TrackerEntrySheet: React.FC<Props> = ({
                         <button
                             onClick={async () => {
                                 const confirmed = await requestConfirm({
-                                    title: '删除这天的打卡？',
-                                    message: `确定要删除 ${date}「${tracker.name}」的打卡记录吗？`,
-                                    confirmText: '删除',
+                                    title: '刪除這天的打卡？',
+                                    message: `確定要刪除 ${date}「${tracker.name}」的打卡記錄嗎？`,
+                                    confirmText: '刪除',
                                     variant: 'danger',
                                 });
                                 if (confirmed) onDelete();

@@ -90,8 +90,8 @@ const ImageFieldEditor = ({ config, onChange }: FieldEditorProps) => {
     const picker = usePhotoPicker(token => latest.current.onChange({ ...latest.current.config, image: token }));
     const remove = async () => {
         const confirmed = await requestConfirm({
-            title: '移除这张图片？',
-            message: '移除这张独立配图后，组件会恢复默认显示。',
+            title: '移除這張圖片？',
+            message: '移除這張獨立配圖後，元件會復原預設顯示。',
             confirmText: '移除',
         });
         if (!confirmed) return;

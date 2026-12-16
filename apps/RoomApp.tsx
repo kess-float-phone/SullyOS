@@ -1030,9 +1030,9 @@ ${!shouldGenerateTodo ? `(系统: 今日待办已存在，无需生成，请忽�
         if (!todaysTodo) return;
         const item = todaysTodo.items[index];
         const ok = await requestConfirm({
-            title: '删除这条今日计划？',
-            message: item ? `「${item.text}」将被移除。` : '该条计划将被移除。',
-            confirmText: '确认删除',
+            title: '刪除這條今日計劃？',
+            message: item ? `「${item.text}」將被移除。` : '該條計劃將被移除。',
+            confirmText: '確定刪除',
             variant: 'danger',
         });
         if (!ok) return;
@@ -1046,11 +1046,11 @@ ${!shouldGenerateTodo ? `(系统: 今日待办已存在，无需生成，请忽�
     const handleDeleteNote = async (id: string) => {
         const note = notebookEntries.find(n => n.id === id);
         const ok = await requestConfirm({
-            title: '删除这页私密记事？',
+            title: '刪除這頁私密記事？',
             message: note?.relatedMessageId
-                ? '将同时清除关联的对话记录，彻底粉碎后无法恢复。'
-                : '彻底粉碎后这页记事将无法恢复。',
-            confirmText: '确认删除',
+                ? '將同時清除關聯的對話記錄，徹底粉碎後無法復原。'
+                : '徹底粉碎後這頁記事將無法復原。',
+            confirmText: '確定刪除',
             variant: 'danger',
         });
         if (!ok) return;
@@ -1303,9 +1303,9 @@ ${!shouldGenerateTodo ? `(系统: 今日待办已存在，无需生成，请忽�
         if (!editingAsset) return;
         const target = editingAsset;
         const ok = await requestConfirm({
-            title: `删除自定义素材「${target.name}」？`,
-            message: '将从家具素材库永久移除，无法恢复。',
-            confirmText: '确认删除',
+            title: `刪除自訂素材「${target.name}」？`,
+            message: '將從傢俱素材庫永久移除，無法復原。',
+            confirmText: '確定刪除',
             variant: 'danger',
         });
         if (!ok) return;
@@ -1327,9 +1327,9 @@ ${!shouldGenerateTodo ? `(系统: 今日待办已存在，无需生成，请忽�
     const resetSullyRoom = async () => {
         if (!char) return;
         const ok = await requestConfirm({
-            title: '还原 Sully 的初始样板房？',
-            message: '当前房间内的家具布置将被替换为默认样板房布局。',
-            confirmText: '确认还原',
+            title: '還原 Sully 的初始樣板房？',
+            message: '目前房間內的傢俱佈置將被替換為預設樣板房佈局。',
+            confirmText: '確認還原',
             variant: 'warning',
         });
         if (!ok) return;

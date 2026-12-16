@@ -280,9 +280,9 @@ const JournalPageEditor: React.FC<Props> = ({
                                 <button
                                     onClick={async () => {
                                         const confirmed = await requestConfirm({
-                                            title: '再写一次这一页？',
-                                            message: `将重新生成${char ? ` ${char.name}` : '这一页'}的今日手账内容，当前这一页会被替换。`,
-                                            confirmText: '再写一次',
+                                            title: '再寫一次這一頁？',
+                                            message: `將重新生成${char ? ` ${char.name}` : '這一頁'}的今日手帳內容，目前這一頁會被替換。`,
+                                            confirmText: '再寫一次',
                                             variant: 'warning',
                                         });
                                         if (confirmed) void onRegenerate();

@@ -433,9 +433,9 @@ const SongwritingApp: React.FC = () => {
 
     const handleDeleteSong = async (id: string) => {
         const confirmed = await requestConfirm({
-            title: '删除这首歌？',
-            message: '删除后无法恢复。',
-            confirmText: '删除',
+            title: '刪除這首歌？',
+            message: '刪除後無法復原。',
+            confirmText: '刪除',
             variant: 'danger',
         });
         if (!confirmed) return;
@@ -704,9 +704,9 @@ const SongwritingApp: React.FC = () => {
     const handleDeleteFeedback = async (groupId: string) => {
         if (!activeSong) return;
         const confirmed = await requestConfirm({
-            title: '删除这条讨论消息？',
-            message: '确定删除这条创作讨论吗？删除后无法恢复。',
-            confirmText: '删除',
+            title: '刪除這條討論訊息？',
+            message: '確定刪除這條創作討論嗎？刪除後無法復原。',
+            confirmText: '刪除',
             variant: 'danger',
         });
         if (!confirmed) return;
@@ -841,9 +841,9 @@ const SongwritingApp: React.FC = () => {
         const existingLine = (lineDrafts[slot.index] ?? lineAtSlot(activeSong, slot.index)?.content ?? '').trim();
         if (existingLine) {
             const confirmed = await requestConfirm({
-                title: `重写第 ${slot.index + 1} 句歌词？`,
-                message: `当前第 ${slot.index + 1} 句已有内容（「${existingLine.length > 24 ? `${existingLine.slice(0, 24)}…` : existingLine}」），重新生成后将被覆盖。`,
-                confirmText: '重写',
+                title: `重寫第 ${slot.index + 1} 句歌詞？`,
+                message: `目前第 ${slot.index + 1} 句已有內容（「${existingLine.length > 24 ? `${existingLine.slice(0, 24)}…` : existingLine}」），重新生成後將被覆蓋。`,
+                confirmText: '重寫',
                 variant: 'warning',
             });
             if (!confirmed) return;
@@ -1579,8 +1579,8 @@ const SongwritingApp: React.FC = () => {
     const handleRemoveFromAlbum = async () => {
         if (!activeSong) return;
         const confirmed = await requestConfirm({
-            title: '移出「一起写的歌」？',
-            message: `确定把《${activeSong.title || '未命名'}》从音乐 App 的「一起写的歌」专辑中移除吗？写歌本里的歌词和音频会保留。`,
+            title: '移出「一起寫的歌」？',
+            message: `確定把《${activeSong.title || '未命名'}》從音樂 App 的「一起寫的歌」專輯中移除嗎？寫歌本里的歌詞和音訊會保留。`,
             confirmText: '移除',
             variant: 'danger',
         });

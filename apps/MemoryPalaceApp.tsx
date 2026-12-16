@@ -1281,8 +1281,8 @@ export default function MemoryPalaceApp() {
     const handleDeleteAnticipation = async () => {
         if (!editingAnticipation) return;
         const confirmed = await requestConfirm({
-            title: '删除窗台期盼？',
-            message: '确定删除这条窗台期盼吗？删除后不会自动恢复。',
+            title: '刪除窗台期盼？',
+            message: '確定刪除這條窗台期盼嗎？刪除後不會自動復原。',
             confirmText: '刪除',
             variant: 'danger',
         });
@@ -1479,7 +1479,7 @@ export default function MemoryPalaceApp() {
         const liveCount = box.liveMemoryIds.length;
         if (liveCount === 0) return;
         const confirmed = await requestConfirm({
-            title: '一键移出近期片段？',
+            title: '一鍵移出近期片段？',
             message: (
                 <span className="whitespace-pre-line">
                     {`把「${box.name || '未命名'}」裡的 ${liveCount} 條近期片段全部移出？\n\n這些記憶不會被刪除，只是脫離目前事件盒、變回普通獨立記憶。整合回憶和已合入總結的舊片段保持不動。`}
@@ -4905,8 +4905,8 @@ export default function MemoryPalaceApp() {
                     <button
                         onClick={async () => {
                             const confirmed = await requestConfirm({
-                                title: '清除已迁移数据？',
-                                message: '确定清除所有从旧版总结迁移过来的记忆吗？（平时聊天产生的记忆不受影响）',
+                                title: '清除已遷移資料？',
+                                message: '確定清除所有從舊版總結遷移過來的記憶嗎？（平時聊天產生的記憶不受影響）',
                                 confirmText: '清除',
                                 variant: 'danger',
                             });
@@ -6708,8 +6708,8 @@ export default function MemoryPalaceApp() {
                                                     if (isLegacy) {
                                                         // 遗留 causal link 删除
                                                         const confirmed = await requestConfirm({
-                                                            title: '解除早期关联？',
-                                                            message: '确定解除这条早期关联吗？（不会删除记忆本身）',
+                                                            title: '解除早期關聯？',
+                                                            message: '確定解除這條早期關聯嗎？（不會刪除記憶本身）',
                                                             confirmText: '解除',
                                                             variant: 'warning',
                                                         });
@@ -6722,7 +6722,7 @@ export default function MemoryPalaceApp() {
                                                     } else {
                                                         const confirmed = await requestConfirm({
                                                             title: '移出事件盒？',
-                                                            message: '确定把这条记忆移出事件盒吗？（记忆本身不删，会变回普通独立记忆）',
+                                                            message: '確定把這條記憶移出事件盒嗎？（記憶本身不刪，會變回普通獨立記憶）',
                                                             confirmText: '移出',
                                                             variant: 'warning',
                                                         });

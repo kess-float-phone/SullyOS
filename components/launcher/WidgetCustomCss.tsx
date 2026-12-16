@@ -44,8 +44,8 @@ export function LauncherWidgetCssEditor() {
 
     const clear = async () => {
         if (saved.trim() && !(await requestConfirm({
-            title: '清空组件样式？',
-            message: '已保存的组件样式会被删除，桌面组件回到默认外观。',
+            title: '清空元件樣式？',
+            message: '已儲存的元件樣式會被刪除，桌面元件回到預設外觀。',
             confirmText: '清空',
         }))) return;
         setDraft('');

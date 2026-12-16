@@ -357,8 +357,8 @@ const CheckPhone: React.FC = () => {
     const askConfirm = (opts: { title: string; desc?: string; confirmLabel?: string; danger?: boolean; onConfirm: () => void }) => {
         void requestConfirm({
             title: opts.title,
-            message: opts.desc || '此操作无法撤销。',
-            confirmText: opts.confirmLabel || '确定',
+            message: opts.desc || '此操作無法復原。',
+            confirmText: opts.confirmLabel || '確定',
             variant: opts.danger ? 'danger' : 'warning',
         }).then(ok => { if (ok) opts.onConfirm(); });
     };

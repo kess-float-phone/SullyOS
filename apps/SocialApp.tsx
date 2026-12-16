@@ -319,9 +319,9 @@ const SocialApp: React.FC = () => {
     const deleteSubAccount = async (charId: string, acctId: string) => {
         const acct = (characterHandles[charId] || []).find(a => a.id === acctId);
         const ok = await requestConfirm({
-            title: `删除角色马甲「${acct?.handle || ''}」？`,
-            message: '删除后会立即从列表移除并保存。',
-            confirmText: '删除',
+            title: `刪除角色馬甲「${acct?.handle || ''}」？`,
+            message: '刪除後會立即從列表移除並儲存。',
+            confirmText: '刪除',
             variant: 'danger',
         });
         if (!ok) return;
@@ -339,14 +339,14 @@ const SocialApp: React.FC = () => {
             // 按库算，不按列表算：列表可能还没读完，少算了就会在下次刷新时不经确认删掉
             count = selectSparkPostsToPrune(await DB.getSocialPosts(), next, Date.now(), socialProfile.name).length;
         } catch {
-            addToast('讀取帖子失敗，設定沒有改', 'error');
+            addToast('讀取貼文失敗，設定沒有改', 'error');
             return;
         }
         if (count > 0) {
             const ok = await requestConfirm({
-                title: `删除 ${count} 条帖子？`,
-                message: `改成「最多留 ${sparkMaxPostsLabel(next.maxPosts)} · 保存 ${next.keepDays ? sparkKeepDaysLabel(next.keepDays) : '不限时'}」后，会马上删掉 ${count} 条较早的帖子和它们下面的评论，删了找不回来。收藏的和你自己发的不删。`,
-                confirmText: '删除',
+                title: `刪除 ${count} 條貼文？`,
+                message: `改成「最多留 ${sparkMaxPostsLabel(next.maxPosts)} · 儲存 ${next.keepDays ? sparkKeepDaysLabel(next.keepDays) : '不限時間'}」後，會馬上刪掉 ${count} 條較早的貼文和它們下面的評論，刪了找不回來。收藏的和你自己發的不刪。`,
+                confirmText: '刪除',
                 variant: 'danger',
             });
             if (!ok) return;
@@ -357,11 +357,11 @@ const SocialApp: React.FC = () => {
             if (!count) return;
             const removed = await pruneSparkPosts(socialProfile.name, next);
             if (removed > 0) {
-                addToast(`已刪除 ${removed} 条帖子`, 'success');
+                addToast(`已刪除 ${removed} 條貼文`, 'success');
                 trackEvent('按保留设置删除 Spark 帖子', { 条数: sparkPruneCountBucket(removed) });
             }
         } catch {
-            addToast('清理帖子失敗', 'error');
+            addToast('清理貼文失敗', 'error');
         }
     };
 
@@ -706,14 +706,14 @@ ${buildSparkCommentHistory(post)}
 
     const handleDeletePost = async (postId: string) => {
         const ok = await requestConfirm({
-            title: '删除这条帖子？',
-            message: '帖子及所有评论删除后不可恢复。',
-            confirmText: '删除',
+            title: '刪除這條貼文？',
+            message: '貼文及所有留言刪除後無法復原。',
+            confirmText: '刪除',
             variant: 'danger',
         });
         if (!ok) return;
         removePostFromFeed(postId);
-        addToast('帖子已刪除', 'success');
+        addToast('貼文已刪除', 'success');
         trackEvent('删除一条帖子');
     };
     const handleLike = (e: any, post: SocialPost) => {
@@ -764,9 +764,9 @@ ${buildSparkCommentHistory(post)}
 
     const handleClearFeed = async () => {
         const ok = await requestConfirm({
-            title: '清空全部动态？',
-            message: '将永久清空全部推荐流动态，包括你自己发布的笔记和收藏的帖子！',
-            confirmText: '确认清空',
+            title: '清空全部動態？',
+            message: '將永久清空全部推薦流動態，包括你自己釋出的筆記和收藏的貼文！',
+            confirmText: '確認清空',
             variant: 'danger',
         });
         if (!ok) return;
@@ -990,16 +990,16 @@ ${buildSparkCommentHistory(post)}
                     </div>
                     {retention && (
                         <div className="space-y-2 pt-3 border-t border-slate-100">
-                            <div className="text-sm font-bold text-slate-700">帖子保留</div>
+                            <div className="text-sm font-bold text-slate-700">貼文保留</div>
                             {renderRetentionRow('最多留', SPARK_MAX_POSTS_OPTIONS, retention.maxPosts, sparkMaxPostsLabel, maxPosts => void changeRetention({ ...retention, maxPosts }))}
                             {renderRetentionRow('保存多久', SPARK_KEEP_DAYS_OPTIONS, retention.keepDays, sparkKeepDaysLabel, keepDays => void changeRetention({ ...retention, keepDays }))}
-                            <p className="text-[10px] text-slate-400">每次重新整理後清理較早的帖子，兩條哪條先到按哪條。收藏的和你自己發的不刪，也不佔條數。</p>
+                            <p className="text-[10px] text-slate-400">每次重新整理後清理較早的貼文，兩條哪條先到按哪條。收藏的和你自己發的不刪，也不佔條數。</p>
                         </div>
                     )}
                 </div>
             </Modal>
 
-            <Modal isOpen={showShareModal} title="分享帖子" onClose={() => setShowShareModal(false)}>
+            <Modal isOpen={showShareModal} title="分享貼文" onClose={() => setShowShareModal(false)}>
                 {/* 分组筛选（没建分组时不渲染） */}
                 <CharacterGroupFilterBar characters={characters} groups={characterGroups} value={shareGroupId} onChange={setShareGroupId} className="mb-1 px-2" />
                 <div className="grid grid-cols-4 gap-4 p-2">

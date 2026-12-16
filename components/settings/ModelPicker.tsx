@@ -82,7 +82,7 @@ export default function ModelPicker({ availableModels, localModel, setLocalModel
                         }) : (
                             <div className="text-center text-slate-400 py-8 text-xs [overflow-wrap:anywhere]">
                                 {availableModels.length === 0
-                                    ? '模型清單沒有專案。可手動輸入，或點「重新整理模型清單」。'
+                                    ? '模型清單是空的。可手動輸入，或點「重新整理模型清單」。'
                                     : `找不到符合「${modelFilter}」的模型`}
                             </div>
                         )}

@@ -120,7 +120,6 @@ import {
     STT_PROVIDER_OPTIONS,
       isSttProviderConfigured,
     resolveSttProvider,
-    getSttProviderLabel,
 } from '../utils/speechToText';
 import { describeImageWithVisionApi, VISION_API_TEST_IMAGE_DATA_URL, visionApiConfigFromPreset } from '../utils/visionApi';
 import {
@@ -190,7 +189,7 @@ const formatBackupBytes = (bytes: number): string => {
 const SettingsSection: React.FC<{
     icon: React.ReactNode;
     title: string;
-    focusSection?: 'api' | 'backup';
+    focusSection?: 'api' | 'backup' | 'audio';
     badge?: React.ReactNode;
     actions?: React.ReactNode;
     sectionProps?: Record<string, any>;
@@ -219,8 +218,8 @@ const SettingsSection: React.FC<{
         const platform = provider === 'minimax' || provider === 'fishaudio' || provider === 'elevenlabs';
         focusDetail(platform ? `[data-voice-provider="${provider}"]` : target === 'voice' ? '[data-role-voice]' : provider === 'doubao' ? '[data-doubao-stt]' : '[data-stt-settings]');
     };
-    useSettingsFocus(title === '语音与写歌' ? 'voice' : undefined, provider => focusVoice('voice', provider));
-    useSettingsFocus(title === '语音与写歌' ? 'stt' : undefined, provider => focusVoice('stt', provider));
+    useSettingsFocus(focusSection === 'audio' ? 'voice' : undefined, provider => focusVoice('voice', provider));
+    useSettingsFocus(focusSection === 'audio' ? 'stt' : undefined, provider => focusVoice('stt', provider));
     useEffect(() => {
         if (!focusRequest) return;
         if (detailSelector.current) {
@@ -584,6 +583,14 @@ const McpServersCard: React.FC<{
         </div>
     );
 };
+
+// Display labels for Settings only. The provider list and keys still come from the speech runtime.
+const STT_SETTINGS_COPY = {
+    doubao: { label: '豆包串流語音辨識 2.0', shortLabel: '豆包', desc: '邊說邊轉成文字', keyHint: '請先填寫豆包語音 Key' },
+    minimax: { label: 'MiniMax ASR', shortLabel: 'MiniMax', desc: '海螺官方 asr-1.0，支援中文、廣東話、英文、日文等語言，也支援中英混用', keyHint: '請先填寫 MiniMax API Key' },
+    fishaudio: { label: '魚聲 Fish ASR', shortLabel: '魚聲 Fish', desc: '官方 transcribe-1-pro，支援口語和多種語言', keyHint: '請先填寫魚聲 Fish Audio Key' },
+    elevenlabs: { label: 'ElevenLabs Scribe', shortLabel: 'ElevenLabs', desc: '官方 Scribe v2，支援 90 多種語言', keyHint: '請先填寫 ElevenLabs API Key' },
+} satisfies Record<SttProvider, {label: string; shortLabel: string; desc: string; keyHint: string}>;
 
 const awarenessGroups = [
   { label: '環境感知', pages: ['location', 'weather', 'holidays'] },
@@ -1613,19 +1620,18 @@ const Settings: React.FC = () => {
   const selectTtsProvider = (provider: TtsProvider) => {
     setLocalTtsProvider(provider);
     updateApiConfig(buildOtherApiConfig({ ttsProvider: provider }));
-    const providerLabel = provider === 'fishaudio' ? '鱼声 Fish' : provider === 'elevenlabs' ? 'ElevenLabs' : 'MiniMax';
-    addToast(`語音生成已切到 ${providerLabel}`, 'success');
+    const providerLabel = provider === 'fishaudio' ? '魚聲 Fish' : provider === 'elevenlabs' ? 'ElevenLabs' : 'MiniMax';
+    addToast(`角色語音已切換至 ${providerLabel}`, 'success');
   };
 
   const selectSttProvider = (provider: SttProvider) => {
     if (!isSttProviderConfigured(provider, draftSttLookupConfig)) {
-      const opt = STT_PROVIDER_OPTIONS.find(o => o.id === provider);
-      addToast(opt?.keyHint || '請先在上方填寫對應平臺的 API Key', 'error');
+      addToast(STT_SETTINGS_COPY[provider].keyHint || '請先在上方填寫該平台的 API Key', 'error');
       return;
     }
     setLocalSttProvider(provider);
     updateApiConfig(buildOtherApiConfig({ sttProvider: provider }));
-    addToast(`语音转文字已切到 ${getSttProviderLabel(provider)}`, 'success');
+    addToast(`語音轉文字已切換至 ${STT_SETTINGS_COPY[provider].shortLabel}`, 'success');
   };
 
   // 选鱼声模型：立即落库（同上，连带草稿一起提交，避免被同步 effect 冲掉）。
@@ -3013,7 +3019,8 @@ const Settings: React.FC = () => {
 
         {/* 语音与写歌 — 非 LLM 类 API，不会跟随预设切换 */}
         {(!entry || section === 'audio') && <SettingsSection
-            title="语音与写歌"
+            title="語音與寫歌"
+            focusSection="audio"
             onServiceFocus={(_, provider) => {
                 setVoiceTab('voice');
                 setVoiceFocus({ provider: provider === 'minimax' || provider === 'fishaudio' || provider === 'elevenlabs' ? provider : undefined });
@@ -3030,16 +3037,16 @@ const Settings: React.FC = () => {
                 語音 / 寫歌等非 LLM 類 API。這些設定 <span className="font-semibold text-slate-500">不會隨預設切換</span>，通常只設定一次。
             </p>
 
-            <SettingsTabs prefix="settings-voice" label="语音与写歌" selected={voiceTab} onSelect={setVoiceTab}
-                tabs={[{ id: 'voice', label: '语音' }, { id: 'song', label: '写歌' }]}>
+            <SettingsTabs prefix="settings-voice" label="語音與寫歌" selected={voiceTab} onSelect={setVoiceTab}
+                tabs={[{ id: 'voice', label: '語音' }, { id: 'song', label: '寫歌' }]}>
             <div className="space-y-4">
                 {voiceTab === 'voice' ? <>
                 <div data-role-voice/><VoiceProviderCards requested={voiceFocus} selected={localTtsProvider} onSelect={selectTtsProvider} panels={{
                     fishaudio: (
                         <div className="group">
                             <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1.5 block pl-1">魚聲 Fish Audio Key</label>
-                            <ApiSecretInput name="fish-api-key" value={localFishKey} onApply={next => { setLocalFishKey(next); commitOtherApisNow({ fishAudioApiKey: next }); }} placeholder="Fish Audio API Key（fish.audio 控制檯簽發）" className="w-full bg-white/50 border border-slate-200/60 rounded-xl px-4 py-2.5 text-sm font-mono focus:bg-white transition-all" />
-                            <p className="text-[11px] text-slate-400 mt-1 pl-1">在 <a href="https://fish.audio/zh-CN/developers/" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline font-semibold">fish.audio 開發者頁</a> 拿 Key（<span className="text-amber-600 font-medium">需梯子</span>）。角色音色在「角色 → 語音」裡填 reference_id。靜態網頁環境會在合成時透過網路 Worker 轉貼 Key 與待合成文字，專案不主動留存。</p>
+                            <ApiSecretInput name="fish-api-key" value={localFishKey} onApply={next => { setLocalFishKey(next); commitOtherApisNow({ fishAudioApiKey: next }); }} placeholder="Fish Audio API Key（在 fish.audio 控制台取得）" className="w-full bg-white/50 border border-slate-200/60 rounded-xl px-4 py-2.5 text-sm font-mono focus:bg-white transition-all" />
+                            <p className="text-[11px] text-slate-400 mt-1 pl-1">在 <a href="https://fish.audio/zh-CN/developers/" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline font-semibold">fish.audio 開發者頁</a> 取得 Key。角色音色在「角色 → 語音」裡填 reference_id。靜態網頁環境會在合成時透過網路 Worker 轉送 Key 與待合成文字，專案不主動留存。</p>
 
                             <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-3 mb-1.5 block pl-1">魚聲模型</label>
                             <select
@@ -3050,13 +3057,13 @@ const Settings: React.FC = () => {
                                 <option value="s3-pro-free">s3-pro-free —— 免費（同款模型 $0，測試/個人首選）</option>
                                 <option value="s3-pro">s3-pro —— 付費，最新一代，延遲更低</option>
                                 <option value="s2.1-pro">s2.1-pro —— 上一代付費版</option>
-                                <option value="s2-pro">s2-pro —— 上一代，多說話人 / 自然語言控制</option>
+                                <option value="s2-pro">s2-pro —— 上一代，支援多位說話者與自然語言控制</option>
                                 <option value="s1">s1 —— 舊版，(圓括號) 情緒標籤</option>
                             </select>
                             <p className="text-[11px] text-slate-400 mt-1 pl-1">
                                 {localFishModel.endsWith('-free')
-                                    ? '免費版：和付費版同一個模型、$0，但首字延遲和併發穩定性不作保證，適合自用測試。選了立即生效。'
-                                    : '切換立即生效。角色也可在「角色 → 語音」單獨覆蓋模型（留空則用這裡的全域預設）。'}
+                                    ? '免費版：和付費版同一個模型、$0，但首次出聲速度及同時處理多個請求的穩定性不保證，適合自用測試。選了立即生效。'
+                                    : '切換立即生效。角色也可在「角色 → 語音」另外指定模型（留空則用這裡的全域預設）。'}
                             </p>
                             {isFishS3Model(localFishModel) && (
                                 <div className="mt-3 flex items-center justify-between gap-3 pl-1">
@@ -3070,7 +3077,7 @@ const Settings: React.FC = () => {
                                     }} />
                                 </div>
                             )}
-                            <div className="mt-3">{renderVoicePrompt('fishaudio', '鱼声语音提示词', '聊天和电话使用鱼声时的语音表演指南。',
+                            <div className="mt-3">{renderVoicePrompt('fishaudio', '魚聲語音提示詞', '調整聊天和電話使用魚聲時的說話方式。',
                                 localVoicePromptFish, setLocalVoicePromptFish,
                                 fishS3DirectionsActive({ ...apiConfig, fishAudioModel: localFishModel }) ? FISH_S3_VOICE_ACTING_GUIDE : FISH_VOICE_ACTING_GUIDE)}</div>
                         </div>
@@ -3085,7 +3092,7 @@ const Settings: React.FC = () => {
                                         onClick={() => { setLocalMiniMaxRegion('domestic'); commitOtherApisNow({ minimaxRegion: 'domestic' }); }}
                                         className={`flex-1 py-2 rounded-lg text-sm font-semibold transition-all ${localMiniMaxRegion === 'domestic' ? 'bg-primary text-white shadow-sm' : 'text-slate-600 active:bg-white/60'}`}
                                     >
-                                        國服
+                                        中國站
                                     </button>
                                     <button
                                         type="button"
@@ -3113,7 +3120,7 @@ const Settings: React.FC = () => {
                                 <ApiInput type="text" value={localMiniMaxGroupId} onChange={(e) => { setLocalMiniMaxGroupId(e.target.value); scheduleOtherApisAutoSave({ minimaxGroupId: e.target.value }); }} onBlur={() => commitOtherApisNow()} placeholder="group_id（部分帳號/模型需要）" className="w-full bg-white/50 border border-slate-200/60 rounded-xl px-4 py-2.5 text-sm font-mono font-normal focus:bg-white transition-all" />
                                 <p className="text-[11px] text-slate-400 mt-1 pl-1">如控制檯給了 group_id，請填這裡；會透傳到 TTS 請求體和代理日誌。</p>
                             </div>
-                            {renderVoicePrompt('minimax', 'MiniMax 语音提示词', '聊天和电话使用 MiniMax 时的语音表演指南。',
+                            {renderVoicePrompt('minimax', 'MiniMax 語音提示詞', '調整聊天和電話使用 MiniMax 時的說話方式。',
                                 localVoicePromptMinimax, setLocalVoicePromptMinimax, VOICE_ACTING_GUIDE)}
                         </>
                     ),
@@ -3183,7 +3190,7 @@ const Settings: React.FC = () => {
                                     </div>}
                                 </div>}
                             </div>
-                            <div className="mt-3">{renderVoicePrompt('elevenlabs', 'ElevenLabs 语音提示词', '聊天和电话使用 ElevenLabs 时的语音表演指南。内置模板随模型切换。',
+                            <div className="mt-3">{renderVoicePrompt('elevenlabs', 'ElevenLabs 語音提示詞', '調整聊天和電話使用 ElevenLabs 時的說話方式。內建提示詞會隨模型切換。',
                                 localVoicePromptElevenLabs, setLocalVoicePromptElevenLabs, getElevenLabsVoiceActingGuide(localElevenLabsModel))}</div>
                         </div>
                     ),
@@ -3193,7 +3200,7 @@ const Settings: React.FC = () => {
                 <div className="group rounded-2xl border border-slate-200/70 bg-slate-50/60 p-3">
                     <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-0.5 block">語音轉文字 · 通話麥克風</label>
                     <p className="text-[11px] text-slate-400 mb-2.5">
-                        先在上方對應平臺的「設定」裡填好 Key，再點選下方的識別平臺。通話麥克風和角色發聲可以各用一家。
+                        先到上方的「設定」填好 Key，再選語音辨識服務。你的麥克風和角色語音可以使用不同服務。
                     </p>
                     <div data-stt-settings/><div data-doubao-stt className="mb-3">
                         <DoubaoSpeechSettings form={doubaoSpeech} save={config => {
@@ -3201,11 +3208,12 @@ const Settings: React.FC = () => {
                             setLocalSttProvider(provider);
                             commitOtherApisNow({ companionStt: config, sttProvider: provider });
                             doubaoSpeech.reset();
-                            addToast(config.apiKey ? '已儲存，電話和同行均使用豆包識別' : '已移除豆包语音 Key', 'success');
+                            addToast(config.apiKey ? '已儲存，電話和同行都會使用豆包語音辨識' : '已移除豆包語音 Key', 'success');
                         }}/>
                     </div>
                     <div className="space-y-2">
                         {STT_PROVIDER_OPTIONS.map((opt) => {
+                            const { label, desc, keyHint } = STT_SETTINGS_COPY[opt.id];
                             const configured = isSttProviderConfigured(opt.id, draftSttLookupConfig);
                             const resolvedCurrent = resolveSttProvider(draftSttLookupConfig);
                             const active = resolvedCurrent === opt.id;
@@ -3228,10 +3236,10 @@ const Settings: React.FC = () => {
                                     </span>
                                     <span className="flex-1 min-w-0">
                                         <span className={`text-sm font-semibold ${active ? 'text-primary' : configured ? 'text-slate-700' : 'text-slate-500'}`}>
-                                            {opt.label}
+                                            {label}
                                         </span>
                                         <span className="block text-[11px] text-slate-400 mt-0.5">
-                                            {configured ? opt.desc : `${opt.desc}（${opt.keyHint}）`}
+                                            {configured ? desc : `${desc}（${keyHint}）`}
                                         </span>
                                     </span>
                                     {active ? (
@@ -3280,7 +3288,7 @@ const Settings: React.FC = () => {
                                     <span className="shrink-0 w-5 h-5 rounded-full bg-rose-500 text-white text-[11px] font-bold flex items-center justify-center mt-0.5">1</span>
                                     <div className="flex-1 min-w-0">
                                         <div className="text-[12px] text-stone-700 font-medium">註冊 Replicate 帳號</div>
-                                        <p className="text-[11px] text-stone-500 leading-relaxed mt-0.5">用 GitHub 一鍵登入最快。無需郵箱驗證。</p>
+                                        <p className="text-[11px] text-stone-500 leading-relaxed mt-0.5">用 GitHub 一鍵登入最快。不用驗證電子郵件。</p>
                                         <a
                                             href="https://replicate.com/signin"
                                             target="_blank"
@@ -3295,7 +3303,7 @@ const Settings: React.FC = () => {
                                     <span className="shrink-0 w-5 h-5 rounded-full bg-orange-500 text-white text-[11px] font-bold flex items-center justify-center mt-0.5">2</span>
                                     <div className="flex-1 min-w-0">
                                         <div className="text-[12px] text-stone-700 font-medium">複製 API Token</div>
-                                        <p className="text-[11px] text-stone-500 leading-relaxed mt-0.5">登入後訪問 Account → API Tokens，複製以 <span className="font-mono text-rose-600">r8_</span> 開頭的那一串。</p>
+                                        <p className="text-[11px] text-stone-500 leading-relaxed mt-0.5">登入後開啟 Account → API Tokens，複製以 <span className="font-mono text-rose-600">r8_</span> 開頭的那一串。</p>
                                         <a
                                             href="https://replicate.com/account/api-tokens"
                                             target="_blank"
@@ -3309,7 +3317,7 @@ const Settings: React.FC = () => {
                                 <div className="mt-2 pt-2.5 border-t border-rose-200/40 flex gap-2 items-start">
                                     <span className="text-rose-500 text-sm leading-none mt-0.5">💡</span>
                                     <p className="text-[11px] text-stone-500 leading-relaxed">
-                                        貼上到上面輸入框 → 點儲存設定 → 進寫歌 App 開啟任意一首歌的預覽頁 → 底部「AI 出歌」即可。
+                                        貼到上方欄位就會自動儲存。到寫歌 App 開啟一首歌的預覽頁，再點底部的「AI 出歌」。
                                     </p>
                                 </div>
                             </div>

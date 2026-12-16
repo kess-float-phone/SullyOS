@@ -486,9 +486,9 @@ const PixelRoomEditor: React.FC<Props> = ({ charId, charName, charSprite, userNa
     const target = furniture.find(f => f.slotId === slotId);
     const assetName = target?.assetId ? assets.find(a => a.id === target.assetId)?.name : '';
     const ok = await requestConfirm({
-      title: assetName ? `删除「${assetName}」？` : '删除这件家具？',
-      message: '将从当前房间移除这件自由放置的家具（仓库里的原素材会保留）。',
-      confirmText: '确认删除',
+      title: assetName ? `刪除「${assetName}」？` : '刪除這件傢俱？',
+      message: '將從目前房間移除這件自由放置的傢俱（倉庫裡的原素材會保留）。',
+      confirmText: '確定刪除',
       variant: 'danger',
     });
     if (!ok) return;
@@ -500,9 +500,9 @@ const PixelRoomEditor: React.FC<Props> = ({ charId, charName, charSprite, userNa
   const resetFurnitureSlot = useCallback(async (slotId: string) => {
     const slotName = slotDefs.find(s => s.id === slotId)?.name || '该槽位';
     const ok = await requestConfirm({
-      title: `还原「${slotName}」？`,
-      message: '将清空该默认槽位中放置的家具素材，恢复为空槽位。',
-      confirmText: '确认还原',
+      title: `還原「${slotName}」？`,
+      message: '將清空該預設槽位中放置的傢俱素材，清空這個預設欄位。',
+      confirmText: '確認還原',
       variant: 'warning',
     });
     if (!ok) return;
@@ -516,9 +516,9 @@ const PixelRoomEditor: React.FC<Props> = ({ charId, charName, charSprite, userNa
     const total = userCount + filledDefaults;
     if (total === 0) return;
     const ok = await requestConfirm({
-      title: `清空房间里的 ${total} 件家具？`,
-      message: `自由放置的 ${userCount} 件会被删除，默认槽位的 ${filledDefaults} 件会恢复为空，无法撤销。`,
-      confirmText: '确认清空',
+      title: `清空房間裡的 ${total} 件傢俱？`,
+      message: `自由放置的 ${userCount} 件會被刪除，預設槽位的 ${filledDefaults} 件會復原為空，無法復原。`,
+      confirmText: '確認清空',
       variant: 'danger',
     });
     if (!ok) return;
@@ -617,9 +617,9 @@ const PixelRoomEditor: React.FC<Props> = ({ charId, charName, charSprite, userNa
   const resetTexture = useCallback(async (target: 'wall' | 'floor') => {
     const label = target === 'wall' ? '墙纸' : '地砖';
     const ok = await requestConfirm({
-      title: `移除当前自定义${label}？`,
-      message: `将恢复${target === 'wall' ? '默认墙面' : '默认地板'}纹理。`,
-      confirmText: '确认还原',
+      title: `移除目前自訂${label}？`,
+      message: `將復原${target === 'wall' ? '預設牆面' : '預設地板'}紋理。`,
+      confirmText: '確認還原',
       variant: 'warning',
     });
     if (!ok) return;

@@ -227,7 +227,7 @@ export const ScheduleCardView: React.FC<ScheduleCardProps & {theme:OSTheme;previ
                                 if (schedule?.slots?.length) {
                                     const confirmed = await requestConfirm({
                                         title: '重新生成今日日程？',
-                                        message: `当前的 ${schedule.slots.length} 条日程安排将被覆盖。`,
+                                        message: `目前的 ${schedule.slots.length} 條日程安排將被覆蓋。`,
                                         confirmText: '重新生成',
                                         variant: 'warning',
                                     });
@@ -479,11 +479,11 @@ export const ScheduleCardView: React.FC<ScheduleCardProps & {theme:OSTheme;previ
                                 if (i !== null && onDelete) {
                                     const targetSlot = schedule.slots[i];
                                     const confirmed = await requestConfirm({
-                                        title: '删除这条日程？',
+                                        title: '刪除這條日程？',
                                         message: targetSlot
-                                            ? `确定删除「${targetSlot.startTime} · ${targetSlot.activity}」吗？`
-                                            : '确定删除这条日程安排吗？',
-                                        confirmText: '删除',
+                                            ? `確定刪除「${targetSlot.startTime} · ${targetSlot.activity}」嗎？`
+                                            : '確定刪除這條日程安排嗎？',
+                                        confirmText: '刪除',
                                         variant: 'danger',
                                     });
                                     if (confirmed) onDelete(i);

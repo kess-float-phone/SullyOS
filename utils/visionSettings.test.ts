@@ -127,3 +127,62 @@ it('決策模型顯示台灣用詞，儲存時仍採用原有用途識別值', a
     expect(saved.decisionApi?.format).toBe('gemini');
     expect(saved.model).toBe('main');
 });
+
+it('opens the existing voice route in Taiwanese wording and saves the unchanged voice provider and model IDs', async () => {
+    saved = {
+        baseUrl: 'https://main.test/v1', apiKey: 'test-only', model: 'main',
+        ttsProvider: 'minimax', fishAudioModel: 's3-pro',
+        voicePrompts: { fishaudio: '测试角色文字，保持原样。' },
+    };
+    const scroll = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'scrollIntoView');
+    Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { value: vi.fn(), configurable: true });
+    try {
+        requestSettingsFocus('voice', 'fishaudio');
+        await act(async () => { root.render(createElement(Harness)); });
+        const fish = container.querySelector<HTMLElement>('[data-voice-provider="fishaudio"]')!;
+        const section = fish.closest('section')!;
+        expect(section.querySelector('h2')?.textContent).toBe('語音與寫歌');
+        expect(section.querySelector('[role=tab][aria-selected=true]')?.textContent).toBe('語音');
+        expect(fish.querySelector('button[aria-expanded=true]')?.getAttribute('aria-label')).toBe('收起 魚聲 Fish Audio');
+        const guide = fish.querySelector<HTMLTextAreaElement>('textarea[aria-label="魚聲語音提示詞"]')!;
+        expect(guide.value).toBe('测试角色文字，保持原样。');
+        await act(async () => { fish.querySelector<HTMLInputElement>('input[value=fishaudio]')!.click(); });
+        expect(saved.ttsProvider).toBe('fishaudio');
+        await act(async () => {
+            const select = fish.querySelector('select')!;
+            select.value = 's2.1-pro';
+            select.dispatchEvent(new Event('change', { bubbles: true }));
+        });
+        expect(saved.fishAudioModel).toBe('s2.1-pro');
+        expect(saved.voicePrompts?.fishaudio).toBe('测试角色文字，保持原样。');
+        expect(saved.model).toBe('main');
+    } finally {
+        if (scroll) Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', scroll);
+        else Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView');
+    }
+});
+
+it('the settings STT route opens the existing microphone pane without replacing its provider codes', async () => {
+    saved = {
+        baseUrl: 'https://main.test/v1', apiKey: 'test-only', model: 'main',
+        sttProvider: 'minimax', minimaxApiKey: 'fake-minimax', fishAudioApiKey: 'fake-fish',
+    };
+    const scroll = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'scrollIntoView');
+    Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { value: vi.fn(), configurable: true });
+    try {
+        requestSettingsFocus('stt', 'doubao');
+        await act(async () => { root.render(createElement(Harness)); });
+        const section = container.querySelector('[data-doubao-stt]')!.closest('section')!;
+        expect(section.textContent).toContain('豆包串流語音辨識 2.0');
+        const fish = [...section.querySelectorAll<HTMLButtonElement>('button[aria-pressed]')]
+            .find(button => button.textContent?.includes('魚聲 Fish ASR'))!;
+        expect(fish.getAttribute('aria-pressed')).toBe('false');
+        await act(async () => fish.click());
+        expect(fish.getAttribute('aria-pressed')).toBe('true');
+        expect(saved.sttProvider).toBe('fishaudio');
+        expect(saved.fishAudioApiKey).toBe('fake-fish');
+    } finally {
+        if (scroll) Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', scroll);
+        else Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView');
+    }
+});

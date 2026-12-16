@@ -176,9 +176,9 @@ const NovelApp: React.FC = () => {
 
     const handleDeleteBook = async (id: string) => {
         const confirmed = await requestConfirm({
-            title: '删除这本书稿？',
-            message: '删除后无法恢复。',
-            confirmText: '删除',
+            title: '刪除這本書稿？',
+            message: '刪除後無法復原。',
+            confirmText: '刪除',
             variant: 'danger',
         });
         if (!confirmed) return;

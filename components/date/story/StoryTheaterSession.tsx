@@ -458,9 +458,9 @@ const StoryTheaterSession: React.FC<Props> = ({ entry, preset, masks, onBack, on
     const confirmUnpackLatestBox = useCallback(async (archive: StoryTheaterArchive, boxNumber: number, restorableFloorCount: number) => {
         if (sessionBusy) return;
         const ok = await requestConfirm({
-            title: `拆开事件盒 ${boxNumber}？`,
+            title: `拆開事件盒 ${boxNumber}？`,
             message: buildUnpackStoryArchiveConfirmMessage(entry, archive, actors, restorableFloorCount),
-            confirmText: '拆开还原',
+            confirmText: '拆開還原',
             variant: 'warning',
         });
         if (!ok) return;
@@ -480,9 +480,9 @@ const StoryTheaterSession: React.FC<Props> = ({ entry, preset, masks, onBack, on
     const confirmDeleteFromMessage = useCallback(async (target: Message, tailFloorCount: number) => {
         if (sessionBusy) return;
         const ok = await requestConfirm({
-            title: `删除这层及之后共 ${tailFloorCount} 层？`,
+            title: `刪除這層及之後共 ${tailFloorCount} 層？`,
             message: buildDeleteActiveTailConfirmMessage(entry, tailFloorCount),
-            confirmText: '确认删除',
+            confirmText: '確定刪除',
             variant: 'danger',
         });
         if (!ok) return;
@@ -504,9 +504,9 @@ const StoryTheaterSession: React.FC<Props> = ({ entry, preset, masks, onBack, on
     const confirmDeleteFromArchive = useCallback(async (archive: StoryTheaterArchive, boxNumber: number, tailFloorCount: number) => {
         if (sessionBusy) return;
         const ok = await requestConfirm({
-            title: `删除事件盒 ${boxNumber} 及之后共 ${tailFloorCount} 层？`,
+            title: `刪除事件盒 ${boxNumber} 及之後共 ${tailFloorCount} 層？`,
             message: buildDeleteArchiveTailConfirmMessage(archive, tailFloorCount, actors),
-            confirmText: '确认删除',
+            confirmText: '確定刪除',
             variant: 'danger',
         });
         if (!ok) return;
@@ -531,9 +531,9 @@ const StoryTheaterSession: React.FC<Props> = ({ entry, preset, masks, onBack, on
     const confirmRestoreOrphans = useCallback(async (orphanFloorCount: number) => {
         if (sessionBusy) return;
         const ok = await requestConfirm({
-            title: `恢复 ${orphanFloorCount} 层归档原文？`,
-            message: '这批原文没有关联的事件盒摘要，恢复为普通楼层后可正常参与续写、编辑或删除。',
-            confirmText: '恢复正文',
+            title: `復原 ${orphanFloorCount} 層歸檔原文？`,
+            message: '這批原文沒有關聯的事件盒摘要，復原為普通樓層後可正常參與續寫、編輯或刪除。',
+            confirmText: '復原正文',
         });
         if (!ok) return;
         await runExclusiveMutation(async () => {
@@ -948,8 +948,8 @@ const StoryTheaterSession: React.FC<Props> = ({ entry, preset, masks, onBack, on
     const confirmReroll = useCallback(async (target: Message) => {
         if (sendLock.current) return;
         const ok = await requestConfirm({
-            title: '换一种写法重写这一层？',
-            message: '将替换当前最新的剧情正文并重新生成，本次会重新发起一次 API 请求。',
+            title: '換一種寫法重寫這一層？',
+            message: '將替換目前最新的劇情正文並重新生成，本次會重新發起一次 API 請求。',
             confirmText: '重新生成',
             variant: 'warning',
         });
@@ -1086,7 +1086,7 @@ const StoryTheaterSession: React.FC<Props> = ({ entry, preset, masks, onBack, on
             hasOverride={Boolean(entry.presetOverride)}
             onApply={async document => { await onEntryChange({ ...entry, presetOverride: document, updatedAt: Date.now() }); addToast('快捷预设已应用到本剧情', 'success'); }}
             onReset={async () => {
-                const ok = await requestConfirm({ title: '重新载入预设？', message: '本剧情保存的预设和快捷选项将替换为预设库里的当前版本。剧情记录会保留。', confirmText: '重新载入' });
+                const ok = await requestConfirm({ title: '重新載入預設？', message: '本劇情儲存的預設和快捷選項將替換為預設庫裡的目前版本。劇情記錄會保留。', confirmText: '重新載入' });
                 if (!ok) return false;
                 await onEntryChange({ ...entry, presetOverride: preset.builtIn ? preset.document : undefined, updatedAt: Date.now() });
                 addToast('已重新載入預設', 'info');

@@ -117,17 +117,17 @@ const ImpressionPanel: React.FC<ImpressionPanelProps> = ({ impression, isGenerat
                     {onDelete && <button onClick={async () => {
                         // 删整份印象档案走统一确认框；单个印象标签的删除仍是单击直达（见 docs/destructive-confirmations.md 第三节）。
                         const ok = await requestConfirm({
-                            title: '删除印象档案？',
-                            message: '这份深度分析报告将被彻底删除，删除后可以重新生成。',
-                            confirmText: '删除',
+                            title: '刪除印象檔案？',
+                            message: '這份深度分析報告將被徹底刪除，刪除後可以重新生成。',
+                            confirmText: '刪除',
                         });
                         if (ok) onDelete?.();
                     }} className="px-3 py-1.5 text-xs font-bold text-red-400 bg-red-50 rounded-lg hover:bg-red-100">刪除</button>}
                     <button onClick={async () => {
                         const ok = await requestConfirm({
-                            title: '重置印象档案？',
-                            message: '将重新进行深度分析，现有的核心印象、MBTI 侧写与标签会被全部覆盖。',
-                            confirmText: '确认重置',
+                            title: '重設印象檔案？',
+                            message: '將重新進行深度分析，現有的核心印象、MBTI 側寫與標籤會被全部覆蓋。',
+                            confirmText: '確認重設',
                             variant: 'danger',
                         });
                         if (ok) onGenerate('initial');

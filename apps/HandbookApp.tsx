@@ -138,8 +138,8 @@ const HandbookApp: React.FC = () => {
         }
         if (activeEntry?.pages.some(p => p.generatedBy === 'llm')) {
             const confirmed = await requestConfirm({
-                title: '重新生成今日 AI 手账？',
-                message: '今天已生成的 AI 手账页将被替换。',
+                title: '重新生成今日 AI 手帳？',
+                message: '今天已生成的 AI 手帳頁將被替換。',
                 confirmText: '重新生成',
                 variant: 'warning',
             });
@@ -256,8 +256,8 @@ const HandbookApp: React.FC = () => {
 
     const handleDeletePage = async (pageId: string): Promise<boolean> => {
         const confirmed = await requestConfirm({
-            title: '撕掉这页？',
-            message: '撕掉后这一页的内容将从当天手账移除，无法恢复。',
+            title: '撕掉這頁？',
+            message: '撕掉後這一頁的內容將從當天手帳移除，無法復原。',
             confirmText: '撕掉',
             variant: 'danger',
         });

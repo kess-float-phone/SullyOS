@@ -75,9 +75,9 @@ const CharCreatorDevApp: React.FC = () => {
 
     const remove = async (part: CustomCreatorPart) => {
         const ok = await requestConfirm({
-            title: `删除部件「${part.name}」？`,
-            message: '将从自定义捏人器部件库移除，无法恢复。',
-            confirmText: '确认删除',
+            title: `刪除部件「${part.name}」？`,
+            message: '將從自訂捏人器部件庫移除，無法復原。',
+            confirmText: '確定刪除',
             variant: 'danger',
         });
         if (!ok) return;

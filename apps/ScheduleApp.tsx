@@ -149,12 +149,12 @@ export default function ScheduleApp() {
     }
     async function remove(entry: SavedEntry) {
         const noun = entry.type === 'task' ? '约定' : '纪念日';
-        if (!await requestConfirm({ title: '删除' + noun + '？', message: '确定删除「' + entry.record.title + '」吗？', confirmText: '删除', variant: 'danger' })) return;
+        if (!await requestConfirm({ title: '刪除' + noun + '？', message: '確定刪除「' + entry.record.title + '」嗎？', confirmText: '刪除', variant: 'danger' })) return;
         await persist(entry.type, 'delete', entry.record.id, () => entry.type === 'task' ? DB.deleteTask(entry.record.id) : DB.deleteAnniversary(entry.record.id));
     }
 
     async function deleteNote(entry: SavedEntry) {
-        if (!await requestConfirm({title:'删除这段留言？',message:'对应的未归档私聊卡片也会删除。',confirmText:'删除',variant:'danger'})) return;
+        if (!await requestConfirm({title:'刪除這段留言？',message:'對應的未歸檔私聊卡片也會刪除。',confirmText:'刪除',variant:'danger'})) return;
         try {
             const saved = entry.type === 'task' ? await DB.saveTaskWitness(entry.record) : await DB.saveAnniversaryThought(entry.record);
             if (!saved) throw new Error('条目已变更，请重新打开');
@@ -179,9 +179,9 @@ export default function ScheduleApp() {
         let finish: (() => void) | undefined;
         try {
             if (!isTask && entry.record.aiThought?.trim() && !await requestConfirm({
-                title: '让' + source.name + '再说一句？', message: '这会使用对话 API 额度。收到新留言后会替换原来那句。', confirmText: '再听一句', variant: 'danger',
+                title: '讓' + source.name + '再說一句？', message: '這會使用對話 API 額度。收到新留言後會替換原來那句。', confirmText: '再聽一句', variant: 'danger',
             })) return;
-            if (isTask && entry.record.witnessNote && !await requestConfirm({title:'重新写见证？', message:'新回复会替换履约册中的这段见证。',confirmText:'重新写'})) return;
+            if (isTask && entry.record.witnessNote && !await requestConfirm({title:'重新寫見證？', message:'新回覆會替換履約冊中的這段見證。',confirmText:'重新寫'})) return;
             finish = startContractActivity(source.name + (isTask ? '正在读你的完成记录…' : '正在为你写纪念日留言…'));
             setAIError(null);
             trackDiaryEvent(isTask ? '手动生成待办评价' : '手动生成纪念日留言');

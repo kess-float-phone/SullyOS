@@ -461,9 +461,9 @@ const StudyApp: React.FC = () => {
     const deletePreset = async (id: string) => {
         const preset = tutorPresets.find(p => p.id === id);
         const confirmed = await requestConfirm({
-            title: '删除讲课预设？',
-            message: preset ? `确定删除预设「${preset.name}」吗？` : '确定删除这条提示词预设吗？',
-            confirmText: '删除',
+            title: '刪除講課預設？',
+            message: preset ? `確定刪除預設「${preset.name}」嗎？` : '確定刪除這條提示詞預設嗎？',
+            confirmText: '刪除',
             variant: 'danger',
         });
         if (!confirmed) return;
@@ -775,8 +775,8 @@ You are now acting as a private tutor for ${userProfile.name}.
         const chapter = activeCourse.chapters[activeCourse.currentChapterIndex];
         if (chapter?.content) {
             const confirmed = await requestConfirm({
-                title: '重新生成本章讲解？',
-                message: `「${chapter.title}」已有的黑板讲解内容将被替换。`,
+                title: '重新生成本章講解？',
+                message: `「${chapter.title}」已有的黑板講解內容會被替換。`,
                 confirmText: '重新生成',
                 variant: 'warning',
             });
@@ -929,9 +929,9 @@ Note: Use "我" (I) to refer to yourself.
     const requestDeleteCourse = async (e: React.MouseEvent, course: StudyCourse) => {
         e.stopPropagation();
         const ok = await requestConfirm({
-            title: '删除课程',
-            message: `确定要删除课程「${course.title}」吗？删除后无法恢复，学习进度将丢失。`,
-            confirmText: '删除',
+            title: '刪除課程',
+            message: `確定要刪除課程「${course.title}」嗎？刪除後無法復原，學習進度會消失。`,
+            confirmText: '刪除',
             variant: 'danger',
         });
         if (!ok) return;
@@ -1190,9 +1190,9 @@ ${resultsText}
 
     const confirmDeleteQuiz = async (quiz: QuizSession) => {
         const ok = await requestConfirm({
-            title: '删除试卷',
-            message: '确定要删除这份试卷吗？试卷和锐评内容将被永久删除。',
-            confirmText: '删除',
+            title: '刪除試卷',
+            message: '確定要刪除這份試卷嗎？試卷和銳評內容會被永久刪除。',
+            confirmText: '刪除',
             variant: 'danger',
         });
         if (!ok) return;

@@ -737,9 +737,9 @@ const DreamTheater: React.FC<{ char: CharacterProfile; onExit: () => void }> = (
     const handlePlayExit = async () => {
         if (savedRef.current) { onExit(); return; }
         const ok = await requestConfirm({
-            title: '放弃本次生成的梦境？',
-            message: '离开后这段梦境将不会保留。',
-            confirmText: '确认离开',
+            title: '放棄本次生成的夢境？',
+            message: '離開後這段夢境將不會保留。',
+            confirmText: '確認離開',
             variant: 'warning',
         });
         if (!ok) return;

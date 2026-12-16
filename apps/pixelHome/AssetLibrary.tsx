@@ -161,9 +161,9 @@ const AssetLibrary: React.FC<Props> = ({ assets, onChanged, onSelectAsset, isSel
   const handleDeleteSelected = useCallback(async () => {
     if (selectedIds.size === 0) return;
     const ok = await requestConfirm({
-      title: `删除选中的 ${selectedIds.size} 件像素素材？`,
-      message: '删除后无法恢复；房间内使用这些素材的家具也会失去对应图像。',
-      confirmText: '确认删除',
+      title: `刪除選中的 ${selectedIds.size} 件畫素素材？`,
+      message: '刪除後無法復原；房間內使用這些素材的傢俱也會失去對應影像。',
+      confirmText: '確定刪除',
       variant: 'danger',
     });
     if (!ok) return;

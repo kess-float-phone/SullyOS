@@ -80,9 +80,9 @@ const CreatorPartsUploader: React.FC<{ onClose: () => void }> = ({ onClose }) =>
 
     const removePart = async (part: CustomCreatorPart) => {
         const ok = await requestConfirm({
-            title: `删除自定义部件「${part.name}」？`,
-            message: '删除后该部件将从捏人器里移除，此操作不可撤销。',
-            confirmText: '确认删除',
+            title: `刪除自訂部件「${part.name}」？`,
+            message: '刪除後該部件將從捏人器裡移除，此操作無法復原。',
+            confirmText: '確定刪除',
             variant: 'danger',
         });
         if (!ok) return;

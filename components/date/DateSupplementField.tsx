@@ -43,8 +43,8 @@ export default function DateSupplementField({ char, className, expandable = fals
     };
     return <>
         <div className="relative">
-            <textarea aria-label="自定义补充" value={draft} onChange={e => change(e.target.value)} onBlur={flush}
-                rows={3} className={className} placeholder="例如：多些对白，少写心理活动。" />
+            <textarea aria-label="自訂補充" value={draft} onChange={e => change(e.target.value)} onBlur={flush}
+                rows={3} className={className} placeholder="例如：多一點對話，少寫內心活動。" />
             {expandable && <button type="button" aria-label="展開自訂補充" onClick={() => setExpanded(true)}
                 className="absolute bottom-2 right-2 px-3 py-1.5 rounded-lg bg-white text-xs font-semibold text-primary shadow-sm">↗ 展開</button>}
         </div>

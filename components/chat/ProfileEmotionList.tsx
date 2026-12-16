@@ -34,7 +34,7 @@ export default function ProfileEmotionList({ character, preview }: { character: 
     };
     const save = async (remove = false) => {
         if (!original || writing.current) return;
-        if (remove && !await requestConfirm({ title: '删除情绪', message: `删除「${original.label || original.name}」后，下一轮请求不再携带这条情绪。其他情绪和心声保留。`, confirmText: '删除', variant: 'danger' })) return;
+        if (remove && !await requestConfirm({ title: '刪除情緒', message: `刪除「${original.label || original.name}」後，下一輪請求不再攜帶這條情緒。其他情緒和心聲保留。`, confirmText: '刪除', variant: 'danger' })) return;
         if (writing.current) return;
         writing.current = true; setBusy(true); setError('');
         try {

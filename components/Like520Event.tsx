@@ -3385,9 +3385,9 @@ export const Like520Session: React.FC<SessionProps> = ({ charId, onClose }) => {
         const pickMode = async (mode: SessionMode) => {
             if (mode === 'fresh') {
                 const ok = await requestConfirm({
-                    title: '重新开始 520 特别活动？',
-                    message: '将清掉当前角色已保存的 520 记录，重新捏人并生成一段新的下午记忆。',
-                    confirmText: '确认重来',
+                    title: '重新開始 520 特別活動？',
+                    message: '將清掉目前角色已儲存的 520 記錄，重新捏人並生成一段新的下午記憶。',
+                    confirmText: '確認重來',
                     variant: 'danger',
                 });
                 if (!ok) return;

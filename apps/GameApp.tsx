@@ -966,8 +966,8 @@ ${logText}
         }
 
         if (!await requestConfirm({
-            title: '重新生成上一轮？',
-            message: '上一轮的旁白与角色行动将被删除并重新生成。',
+            title: '重新生成上一輪？',
+            message: '上一輪的旁白與角色行動將被刪除並重新生成。',
             confirmText: '重新生成',
             variant: 'warning',
         })) return;
@@ -987,9 +987,9 @@ ${logText}
     const handleRollbackLog = async (index: number) => {
         if (!activeGame) return;
         if (!await requestConfirm({
-            title: '回退到此条记录？',
-            message: '此操作将删除该条记录之后的所有内容，但不会自动重置 HP / 物品状态，请手动调整。',
-            confirmText: '确认回退',
+            title: '退回到此條記錄？',
+            message: '此操作將刪除該條記錄之後的所有內容，但不會自動重設 HP / 物品狀態，請手動調整。',
+            confirmText: '確認退回',
             variant: 'danger',
         })) return;
         
@@ -1004,9 +1004,9 @@ ${logText}
     const handleRestart = async () => {
         if (!activeGame) return;
         if (!await requestConfirm({
-            title: '重置当前游戏？',
-            message: '当前游戏的全部进度、剧情记录与背包状态都将被清空，无法恢复。',
-            confirmText: '确认重置',
+            title: '重設目前遊戲？',
+            message: '目前遊戲的全部進度、劇情記錄與背包狀態都將被清空，無法復原。',
+            confirmText: '確認重設',
             variant: 'danger',
         })) return;
 
@@ -1174,9 +1174,9 @@ Output: A concise summary in Chinese (e.g. "探索了地牢并击败了史莱姆
 
     const requestDeleteGame = async (id: string) => {
         if (!await requestConfirm({
-            title: '删除存档？',
-            message: '这个存档的剧情记录和进度会一起删除，无法恢复。',
-            confirmText: '删除',
+            title: '刪除存檔？',
+            message: '這個存檔的劇情記錄和進度會一起刪除，無法復原。',
+            confirmText: '刪除',
             variant: 'danger',
         })) return;
         await DB.deleteGame(id);

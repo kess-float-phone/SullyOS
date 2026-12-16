@@ -70,9 +70,9 @@ const LocalLibraryPage: React.FC<Props> = ({ onBack, onOpenPlayer }) => {
 
   const remove = async (song: Song) => {
     const confirmed = await requestConfirm({
-      title: '删除这首歌？',
-      message: `《${song.name}》的文件会从本机删除。`,
-      confirmText: '删除',
+      title: '刪除這首歌？',
+      message: `《${song.name}》的檔案會從本機刪除。`,
+      confirmText: '刪除',
       variant: 'danger',
     });
     if (!confirmed || song.localFileId == null) return;

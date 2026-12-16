@@ -9,9 +9,9 @@ import Modal from '../os/Modal';
 import TokenImg from '../os/TokenImg';
 import Section from './DateSettingsSection';
 
-const EMOTIONS: Record<string, string> = { normal: '平静', happy: '开心', angry: '生气', sad: '难过', shy: '害羞' };
+const EMOTIONS: Record<string, string> = { normal: '平靜', happy: '開心', angry: '生氣', sad: '難過', shy: '害羞' };
 type ImageTarget = { kind: 'background' } | { kind: 'entryBackground' } | { kind: 'sprite'; key: string; skinId: string | null };
-const spriteLabels: Record<string, string> = { ...EMOTIONS, default: '默认' };
+const spriteLabels: Record<string, string> = { ...EMOTIONS, default: '預設' };
 const field = 'min-w-0 w-full px-3 py-3 bg-slate-100 text-slate-800 rounded-xl text-sm outline-none focus:ring-1 focus:ring-primary/30';
 const secondary = 'min-h-11 px-3 py-2 rounded-xl bg-slate-100 text-slate-600 text-xs font-medium';
 
@@ -71,7 +71,7 @@ export default function DateArtworkSettings({ char }: { char: CharacterProfile }
             return { sprites: updateSlot(previous.sprites), customDateSprites };
         });
         setTarget(null); trigger.current?.focus({ preventScroll: true });
-        addToast(destination.kind === 'sprite' ? '立绘已更新' : '背景已更新', 'success');
+        addToast(destination.kind === 'sprite' ? '立繪已更新' : '背景已更新', 'success');
     };
     const upload = async (event: React.ChangeEvent<HTMLInputElement>) => {
         const file = event.target.files?.[0], destination = target;
@@ -80,7 +80,7 @@ export default function DateArtworkSettings({ char }: { char: CharacterProfile }
         try {
             const blob = await processImageToBlob(file, destination.kind === 'sprite' ? undefined : { skipCompression: true });
             saveImage(destination, await putImageBlob(blob));
-        } catch (cause) { setError(cause instanceof Error ? cause.message : '图片上传失败，请重试'); }
+        } catch (cause) { setError(cause instanceof Error ? cause.message : '圖片上傳失敗，請再試一次'); }
         finally { setBusy(false); if (fileInput.current) fileInput.current.value = ''; }
     };
     const saveUrl = () => {
@@ -89,12 +89,12 @@ export default function DateArtworkSettings({ char }: { char: CharacterProfile }
             const parsed = new URL(url.trim());
             if (!['http:', 'https:'].includes(parsed.protocol)) throw new Error();
             saveImage(target, url.trim());
-        } catch { setError('请填写有效的图片链接，以 http:// 或 https:// 开头。'); }
+        } catch { setError('請輸入以 http:// 或 https:// 開頭的圖片連結。'); }
     };
     const createSkin = () => {
         const name = skinName.trim();
         if (!name) return;
-        if (char.dateSkinSets?.some(item => item.name === name)) { addToast('该皮肤名称已存在', 'error'); return; }
+        if (char.dateSkinSets?.some(item => item.name === name)) { addToast('已有同名套裝', 'error'); return; }
         const id = `skin_${crypto.randomUUID()}`;
         updateCharacter(char.id, previous => ({ dateSkinSets: [...(previous.dateSkinSets || []), { id, name, sprites: {} }], activeSkinSetId: id }));
         setSkinName(''); closeSkinPicker();
@@ -102,19 +102,19 @@ export default function DateArtworkSettings({ char }: { char: CharacterProfile }
     };
     const addEmotion = () => {
         const key = emotionName.trim().toLowerCase().replace(/\s+/g, '_');
-        if (!/^[a-z][a-z0-9_-]*$/.test(key) || key === 'chibi' || key === 'default') { addToast('請用英文字母命名情緒，可含數字、下劃線或短橫線', 'error'); return; }
-        if (keys.includes(key)) { addToast('这个情绪已在列表中', 'error'); return; }
+        if (!/^[a-z][a-z0-9_-]*$/.test(key) || key === 'chibi' || key === 'default') { addToast('請用英文字母命名情緒，可含數字、底線或短橫線', 'error'); return; }
+        if (keys.includes(key)) { addToast('已有這個情緒', 'error'); return; }
         updateCharacter(char.id, previous => ({ customDateSprites: [...(previous.customDateSprites || []), key] }));
         setEmotionName('');
         chooseImage({ kind: 'sprite', key, skinId: editingId });
     };
     const deleteSkin = async () => {
-        if (!skin || !await requestConfirm({ title: `删除皮肤「${skin.name}」？`, message: '这套皮肤的立绘配置会移除，其他皮肤保留。', confirmText: '确认删除', variant: 'danger' })) return;
+        if (!skin || !await requestConfirm({ title: `刪除套裝「${skin.name}」？`, message: '只會移除這套立繪，其他套裝不變。', confirmText: '確認刪除', variant: 'danger' })) return;
         updateCharacter(char.id, previous => ({ dateSkinSets: previous.dateSkinSets?.filter(item => item.id !== skin.id),
             ...(previous.activeSkinSetId === skin.id ? { activeSkinSetId: undefined } : {}) }));
     };
     const deleteEmotion = async (key: string) => {
-        if (!await requestConfirm({ title: `删除情绪「${key}」？`, message: '默认立绘和所有皮肤中的这个情绪配置都会移除，无法恢复。', confirmText: '确认删除', variant: 'danger' })) return;
+        if (!await requestConfirm({ title: `刪除情緒「${key}」？`, message: '這個情緒會從預設立繪和所有套裝移除，無法復原。', confirmText: '確認刪除', variant: 'danger' })) return;
         updateCharacter(char.id, previous => {
             const without = (values: Record<string, string> = {}) => { const next = { ...values }; delete next[key]; return next; };
             return { customDateSprites: previous.customDateSprites?.filter(value => value !== key), sprites: without(previous.sprites),
@@ -135,20 +135,20 @@ export default function DateArtworkSettings({ char }: { char: CharacterProfile }
             </button>
             {char.dateEntryBackground && <button type="button" className={secondary} onClick={() => updateCharacter(char.id, { dateEntryBackground: '' })}>恢復預設雨夜</button>}
         </Section>
-        <Section title="立繪與皮膚" onOpenChange={setArtOpen}>
+        <Section title="立繪套裝" onOpenChange={setArtOpen}>
             <div className="space-y-4">
-                <p className="text-[11px] leading-relaxed text-slate-500">選中套裝即使用；點選情緒圖片可選擇本地上傳或圖片連結。</p>
+                <p className="text-[11px] leading-relaxed text-slate-500">選取套裝後立即套用。點選情緒圖片可上傳圖片或貼上連結。</p>
                 <div onKeyDown={event => { if (event.key === 'Escape' && skinPickerOpen) { event.preventDefault(); event.stopPropagation(); closeSkinPicker(); } }}>
                     <span className="block text-xs text-slate-500 mb-2">立繪套裝</span>
                     <button ref={skinTrigger} type="button" aria-label="選擇立繪套裝" aria-expanded={skinPickerOpen} aria-controls={skinPickerId}
                         className="w-full min-h-14 flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-100 px-3 py-3 text-left text-sm text-slate-800"
                         onClick={() => { if (skinPickerOpen) closeSkinPicker(); else { setSkinPickerOpen(true); requestAnimationFrame(() => skinPicker.current?.querySelector<HTMLElement>('[aria-checked="true"]')?.focus()); } }}>
-                        <span className="min-w-0 flex-1 break-words">{skin?.name || '默认立绘'}</span>
+                        <span className="min-w-0 flex-1 break-words">{skin?.name || '預設立繪'}</span>
                         <span className="shrink-0 flex items-center gap-1 text-[11px] text-slate-600"><SkinCheck />目前使用</span>
                         <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" className={`w-4 h-4 shrink-0 ${skinPickerOpen ? 'rotate-180' : ''}`}><path d="m5 8 5 5 5-5" stroke="currentColor" strokeWidth="1.3" /></svg>
                     </button>
                     {skinPickerOpen && <div id={skinPickerId} ref={skinPicker} className="mt-2 rounded-xl border border-slate-200 bg-white overflow-hidden">
-                        <div role="radiogroup" aria-label="立繪套裝列表" className="max-h-56 overflow-y-auto p-1" onKeyDown={event => {
+                        <div role="radiogroup" aria-label="立繪套裝清單" className="max-h-56 overflow-y-auto p-1" onKeyDown={event => {
                             if (!['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
                             event.preventDefault();
                             const options = [...event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="radio"]')];
@@ -157,7 +157,7 @@ export default function DateArtworkSettings({ char }: { char: CharacterProfile }
                             options[next]?.focus();
                             updateCharacter(char.id, { activeSkinSetId: options[next]?.dataset.skinId || undefined });
                         }}>
-                            {[{ id: '', name: '默认立绘' }, ...(char.dateSkinSets || [])].map(item => {
+                            {[{ id: '', name: '預設立繪' }, ...(char.dateSkinSets || [])].map(item => {
                                 const current = item.id === (editingId || '');
                                 return <button key={item.id} type="button" role="radio" data-skin-id={item.id} tabIndex={current ? 0 : -1} aria-label={item.name} aria-checked={current} onClick={() => selectSkin(item.id || null)}
                                     className={`w-full min-h-12 flex items-center gap-3 rounded-lg px-3 py-3 text-left text-sm text-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-slate-500 ${current ? 'bg-slate-100' : 'hover:bg-slate-50'}`}>
@@ -167,15 +167,15 @@ export default function DateArtworkSettings({ char }: { char: CharacterProfile }
                             })}
                         </div>
                         <div className="border-t border-slate-100 p-2">
-                            {creatingSkin ? <div className="flex gap-2"><input autoFocus aria-label="新皮膚名稱" value={skinName} onChange={event => setSkinName(event.target.value)} onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); createSkin(); } }} placeholder="例如冬裝、日常" className={field} /><button type="button" className={`${secondary} shrink-0 disabled:opacity-40`} disabled={!skinName.trim()} onClick={createSkin}>建立</button></div>
-                                : <button type="button" aria-label="新建套裝" className="w-full min-h-11 flex items-center gap-2 px-3 text-left text-sm text-slate-600" onClick={() => setCreatingSkin(true)}><span aria-hidden="true" className="text-lg">＋</span>新建套裝</button>}
+                            {creatingSkin ? <div className="flex gap-2"><input autoFocus aria-label="新套裝名稱" value={skinName} onChange={event => setSkinName(event.target.value)} onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); createSkin(); } }} placeholder="例如冬裝、日常" className={field} /><button type="button" className={`${secondary} shrink-0 disabled:opacity-40`} disabled={!skinName.trim()} onClick={createSkin}>建立</button></div>
+                                : <button type="button" aria-label="新增套裝" className="w-full min-h-11 flex items-center gap-2 px-3 text-left text-sm text-slate-600" onClick={() => setCreatingSkin(true)}><span aria-hidden="true" className="text-lg">＋</span>新增套裝</button>}
                         </div>
                     </div>}
                 </div>
-                {skin && <div className="flex justify-end"><button type="button" className="min-h-11 px-3 text-xs text-slate-500" onClick={() => void deleteSkin()}>刪除這套皮膚</button></div>}
+                {skin && <div className="flex justify-end"><button type="button" className="min-h-11 px-3 text-xs text-slate-500" onClick={() => void deleteSkin()}>刪除這套立繪</button></div>}
                 {artOpen && <div className="grid grid-cols-3 gap-3">
                     {keys.map(key => <div key={key} className="min-w-0">
-                        <button type="button" aria-label={`设置${spriteLabels[key] || key}立繪`} onClick={() => chooseImage({ kind: 'sprite', key, skinId: editingId })} className="w-full aspect-[3/4] rounded-xl bg-slate-100 border border-slate-200 overflow-hidden flex items-center justify-center">
+                        <button type="button" aria-label={`設定${spriteLabels[key] || key}立繪`} onClick={() => chooseImage({ kind: 'sprite', key, skinId: editingId })} className="w-full aspect-[3/4] rounded-xl bg-slate-100 border border-slate-200 overflow-hidden flex items-center justify-center">
                             {sprites[key] ? <TokenImg value={sprites[key]} className="w-full h-full object-contain" loading="lazy" decoding="async" /> : <span className="text-xl text-slate-400">+</span>}
                         </button>
                         <div className="flex items-center justify-center gap-1 min-h-10">
@@ -198,13 +198,13 @@ export default function DateArtworkSettings({ char }: { char: CharacterProfile }
             }}>
         <Modal isOpen={!!target} title={target?.kind === 'sprite' ? `設定${spriteLabels[target.key] || target.key}立繪` : target?.kind === 'entryBackground' ? '設定入口背景' : '設定背景圖片'} onClose={close} className="z-[240]">
             <div ref={dialogContent} className="space-y-3">
-                <button type="button" className={`${secondary} w-full`} disabled={busy} onClick={() => fileInput.current?.click()}>{busy ? '正在上傳…' : '從本地選擇'}</button>
+                <button type="button" className={`${secondary} w-full`} disabled={busy} onClick={() => fileInput.current?.click()}>{busy ? '正在上傳…' : '從裝置選擇'}</button>
                 <button type="button" className={`${secondary} w-full`} disabled={busy} onClick={() => setUrlMode(true)}>使用圖片連結</button>
                 {target?.kind === 'sprite' && sprites[target.key] && <button type="button" className={`${secondary} w-full`} disabled={busy} onClick={async () => {
-                    if (await requestConfirm({ title: '清空这张立绘？', message: '将移除当前套装里这个表情的图片。', confirmText: '清空立绘', variant: 'danger' })) saveImage(target, '');
-                }}>清空這張立繪</button>}
+                    if (await requestConfirm({ title: '移除這張立繪？', message: '只會移除目前套裝的這張表情圖片。', confirmText: '移除立繪', variant: 'danger' })) saveImage(target, '');
+                }}>移除這張立繪</button>}
                 {target?.kind === 'background' && char.dateBackground && <button type="button" className={`${secondary} w-full`} disabled={busy} onClick={async () => {
-                    if (await requestConfirm({ title: '恢复默认背景？', message: '将移除当前角色的见面场景背景。', confirmText: '恢复默认' })) saveImage(target, '');
+                    if (await requestConfirm({ title: '恢復預設背景？', message: '會移除目前角色的自訂見面背景。', confirmText: '恢復預設' })) saveImage(target, '');
                 }}>恢復預設背景</button>}
                 {urlMode && <div className="space-y-3"><input type="url" aria-label="圖片連結" value={url} onChange={event => { setUrl(event.target.value); setError(''); }} placeholder="https://…" className={field} /><button type="button" className="w-full min-h-11 rounded-xl bg-primary text-white text-sm" disabled={busy || !url.trim()} onClick={saveUrl}>儲存圖片</button></div>}
                 {error && <p role="alert" className="text-xs leading-relaxed text-red-600">{error}</p>}
