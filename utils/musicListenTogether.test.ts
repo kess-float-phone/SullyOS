@@ -69,23 +69,35 @@ describe('buildMusicAtmosphere 一起听时的反应邀请', () => {
     const ytListening = { songName: '没有如果', artists: '梁静茹', lyricWindow: [] as string[], activeIdx: -1 };
     const localListening = { songName: '本地歌', artists: '歌手', lyricWindow: ['第一句歌词'], activeIdx: 0 };
 
-    it('一起听 + 刚被邀请 → 回一句"来了"，并邀请聊聊这首歌（YouTube 没歌词，不逐句点评）', () => {
+    it('一起听 + 刚被邀请 → 回一句"来了"（同一首、同一個位置，不是塞耳機），並聊這首歌本身的內容', () => {
         const block = ContextBuilder.buildMusicAtmosphere(char, '对方', ytListening, null, true, null, true, null);
-        expect(block).toContain('刚邀请你一起听这首歌');
-        expect(block).toContain('可以自然地聊聊它');
-        expect(block).toContain('手上没有歌词');
+        expect(block).toContain('剛邀請你一起聽這首歌');
+        expect(block).toContain('聽的是同一首、播到同一個位置');
+        expect(block).toContain('聊這首歌本身');
+        expect(block).toContain('聽不到聲音');
     });
 
-    it('一起听但不是刚邀请 → 不提"来了"，照样邀请聊聊这首歌', () => {
+    it('一起听但不是刚邀请 → 不提"来了"，照样聊这首歌本身的內容', () => {
         const block = ContextBuilder.buildMusicAtmosphere(char, '对方', ytListening, null, true, null, false, null);
-        expect(block).not.toContain('刚邀请你一起听');
-        expect(block).toContain('可以自然地聊聊它');
+        expect(block).not.toContain('剛邀請你一起聽');
+        expect(block).toContain('聊這首歌本身');
     });
 
-    it('一起听 + 本地歌有歌词 → 不写"手上没有歌词"', () => {
+    it('一起听 + 本地歌有歌词 → 不写"聽不到聲音"', () => {
         const block = ContextBuilder.buildMusicAtmosphere(char, '对方', localListening, null, true, null, false, null);
-        expect(block).toContain('可以自然地聊聊它');
-        expect(block).not.toContain('手上没有歌词');
+        expect(block).toContain('聊這首歌本身');
+        expect(block).not.toContain('聽不到聲音');
+    });
+
+    it('YouTube 影片有簡介 → 氛圍裡帶影片簡介，讓他知道影片在講什麼', () => {
+        const block = ContextBuilder.buildMusicAtmosphere(char, '对方',
+            { ...ytListening, description: '這支 MV 講一對戀人錯過之後的遺憾。' }, null, true, null, false, null);
+        expect(block).toContain('影片簡介：這支 MV 講一對戀人錯過之後的遺憾。');
+    });
+
+    it('沒簡介 → 不寫影片簡介行', () => {
+        const block = ContextBuilder.buildMusicAtmosphere(char, '对方', ytListening, null, true, null, false, null);
+        expect(block).not.toContain('影片簡介');
     });
 
     it('没一起听 → 保持克制措辞（安静陪着），不邀请聊歌', () => {

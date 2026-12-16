@@ -88,6 +88,8 @@ ListeningSession {
 - **用户发起**：播放页的「♪ 一起听」区（`apps/MusicApp.tsx` 的
   `TogetherListenSection`）——点「邀请他一起听这首」，再点角色头像就把 TA 加进来；
   已加入的角色显示在下面，可踢出、可结束。YouTube 和本地的歌都能邀请。
+  私聊里也可以直接邀：聊天页 ＋ 号菜单的「一起听」——有歌在播就直接邀他，
+  没歌就先打开音乐 App 选歌（`apps/Chat.tsx` 的 `handlePanelAction`，`listen-together`）。
 - **角色发起**：模型发出 `[[MUSIC_ACTION:join]]` 标签，或调 `music_invite_listening`
   工具 → `__musicHooks.joinListeningTogether(charId)` → `addListeningPartner(charId)`。
   prompt 里写的是「绝大多数时候什么都不做」，所以角色很少主动加入；想一起听就点
@@ -95,9 +97,15 @@ ListeningSession {
 - **用户刚邀请**：点邀请按钮会记一笔 `recentUserInvite`（`MusicContext`），下一轮
   prompt 经 `deriveJustInvitedToListen`（10 分钟内有效）让角色回一句「来了」——
   不触发主动消息，只在正常回复里说。
-- **一起听时角色会聊歌**：`buildMusicAtmosphere` 在一起听时邀请角色自然地聊聊这首歌
-  （旋律、感觉、让你想起什么），不用每句都评；YouTube 的歌没有歌词在手，别逐句点评
-  没听到的歌词。没一起听时保持克制措辞（安静陪着）。
+- **一起听时角色会聊歌的内容本身**：`buildMusicAtmosphere` 在一起听时让角色聊这首歌
+  本身在讲什么——用他对这首歌的认识（歌词、意思、情绪）去聊，不知道就直说、问她，
+  别用「旋律挺好听」这种笼统场面话搪塞；不用每句都评。YouTube 的歌没有歌词在手，
+  别假装正在听到某一句。没一起听时保持克制措辞（安静陪着）。
+- **影片简介也进 prompt**：YouTube 影片的簡介（搜尋 `snippet.description`、
+  連結卡片的描述）经 `MusicTrack.description` → `Song.description` →
+  `deriveListeningFromSnapshot`（截到 500 字）进上下文，氛围里写一行「影片簡介：…」，
+  让角色知道这支影片在讲什么，而不只是歌名。歌名、频道（`artists`）、简介、进度都有了，
+  模型本身还是听不到声音、看不到画面——内容是靠准确的身份＋简介＋进度让他知道的。
 - **歌名 + 播到第几秒进 prompt**：`MusicPlaybackSnapshot` 带实时 `progress` / `duration`
   （秒；YouTube 每 500ms 从适配器读），`deriveListeningFromSnapshot`
   （`utils/chatRequestPayload.ts`）算出 `positionSec` / `durationSec` / `playing`：

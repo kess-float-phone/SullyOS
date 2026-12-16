@@ -34,10 +34,12 @@ describe('曲目互转', () => {
       coverUrl: 'https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg',
       duration: 213,
       videoId: 'dQw4w9WgXcQ',
+      description: 'Official video for Never Gonna Give You Up.',
     };
     const song = musicTrackToSong(track);
     expect(song.source).toBe('youtube');
     expect(song.videoId).toBe('dQw4w9WgXcQ');
+    expect(song.description).toBe('Official video for Never Gonna Give You Up.');
     expect(song.id).toBeLessThan(0); // 负数段，不和写歌 App 生成的正数 id 撞
     expect(songToMusicTrack(song)).toEqual(track);
   });
@@ -74,21 +76,22 @@ describe('搜索参数', () => {
     expect(buildYouTubeSearchParams('x', 0).maxResults).toBe('1');
   });
 
-  it('解析 Worker 返回并丢掉缺 videoId/标题的项', () => {
+  it('解析 Worker 返回并丢掉缺 videoId/标题的项；簡介跟著帶上', () => {
     const items = parseYouTubeSearchResponse({
       items: [
-        { videoId: 'a1', title: 'Song A', channelTitle: 'Ch A', coverUrl: 'https://x/a.jpg', durationSec: 200 },
+        { videoId: 'a1', title: 'Song A', channelTitle: 'Ch A', coverUrl: 'https://x/a.jpg', durationSec: 200, description: 'About Song A.' },
         { videoId: '', title: 'No id' },
         { videoId: 'b2', title: '', channelTitle: 'Ch B' },
         { videoId: 'c3', title: 'Song C', channelTitle: 'Ch C', coverUrl: '' },
       ],
     });
     expect(items).toEqual([
-      { videoId: 'a1', title: 'Song A', channelTitle: 'Ch A', coverUrl: 'https://x/a.jpg', durationSec: 200 },
+      { videoId: 'a1', title: 'Song A', channelTitle: 'Ch A', coverUrl: 'https://x/a.jpg', durationSec: 200, description: 'About Song A.' },
       { videoId: 'c3', title: 'Song C', channelTitle: 'Ch C', coverUrl: '' },
     ]);
     expect(youtubeSearchItemToTrack(items[0])).toMatchObject({
       id: 'yt:a1', source: 'youtube', title: 'Song A', artist: 'Ch A', videoId: 'a1', duration: 200,
+      description: 'About Song A.',
     });
   });
 });

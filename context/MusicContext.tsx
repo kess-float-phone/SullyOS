@@ -56,6 +56,8 @@ export interface Song {
   source?: 'youtube';
   /** YouTube 视频 id（source === 'youtube' 时必填）。 */
   videoId?: string;
+  /** YouTube 影片簡介（搜尋／連結帶來的描述）：給對話上下文用，讓角色知道影片在講什麼。 */
+  description?: string;
   /** Char ID(s) credited as co-author. */
   customAuthorCharIds?: string[];
   /** Raw lyric text (with [Verse]/[Chorus] markers OK) — for synced display. */

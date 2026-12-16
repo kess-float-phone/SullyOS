@@ -433,7 +433,8 @@ export const ContextBuilder = {
      *
      * 设计：
      * - 输出的提示词简短克制；没一起听时不引导 char 做具体动作（动作由 buildMusicActionGuide 单独注入），
-     *   一起听时邀请 char 自然地聊聊这首歌（只聊旋律/感觉，不逐句点评没到手的歌词）。
+     *   一起听时邀请 char 聊这首歌本身的内容（歌词、意思、情绪——用他对这首歌的认识去聊，
+     *   不知道就直说，别用笼统的好话搪塞）；YouTube 影片另带簡介，让他知道影片在讲什么。
      * - 纯文本块，完全可以为空字符串（无 listening 状态时不污染 prompt）
      * - char 自己的 currentListening 以 runtime 参数传入（chatPrompts 层 recompute），
      *   不依赖 char.musicProfile.currentListening 的持久状态
@@ -449,6 +450,7 @@ export const ContextBuilder = {
             positionSec?: number;       // 当前播到第几秒（没有就不知道进度）
             durationSec?: number;       // 总时长（秒）
             playing?: boolean;          // false = 停在某个位置
+            description?: string;       // YouTube 影片簡介：讓角色知道影片在講什麼
         } | null,
         charListening?: {
             songId?: number;            // 用来回查这首歌是不是从 user 收来的
@@ -482,13 +484,19 @@ export const ContextBuilder = {
             if (isListeningTogether) {
                 lines.push(`你正在和 ${userName || '对方'} 一起听${songTitle(userListening.songName, userListening.artists)}`);
                 if (justInvitedToListen) {
-                    lines.push(`（${userName || '对方'} 刚邀请你一起听这首歌 — 先回一句表示你来了，不用插卡，直接在回复里说。）`);
+                    // 一起聽是「聽同一首、播到同一個位置」，不是她把耳機塞過來：
+                    // 你知道歌名和進度，但聽不到聲音本身。
+                    lines.push(`（${userName || '对方'} 剛邀請你一起聽這首歌 — 你們聽的是同一首、播到同一個位置；你知道歌名和進度，但聽不到聲音。先回一句表示你來了，不用插卡，直接在回覆裡說。）`);
                 }
             } else {
                 lines.push(`${userName || '对方'} 正在听${songTitle(userListening.songName, userListening.artists)}`);
                 if (recentTrackSwitch && recentTrackSwitch.songName !== userListening.songName) {
                     lines.push(`（你们刚才本来在一起听${songTitle(recentTrackSwitch.songName, recentTrackSwitch.artists)}，播放器切歌后那次"一起听"自然结束了。你能察觉到歌换成了现在这首；想继续陪 ${userName || '对方'} 听下去就在回复里自然接上并重新加入，不想也不必勉强，顺其自然。）`);
                 }
+            }
+            // 影片簡介：讓他知道這支影片在講什麼，而不只是歌名。
+            if (userListening.description) {
+                lines.push(`影片簡介：${userListening.description}`);
             }
             if (userListening.lyricWindow.length > 0) {
                 lines.push(`当前播放到（>> 标记正在播放这一行）:`);
@@ -514,11 +522,12 @@ export const ContextBuilder = {
                 }
             }
             if (isListeningTogether) {
-                // 一起听的时候别只当背景音晾着：可以自然地聊聊这首歌（旋律、感觉、让你想起什么），
-                // 不用每句都评。YouTube 的歌没有歌词在手，别逐句点评你没听到的歌词。
-                lines.push(`（你们正在一起听这首歌 — 可以自然地聊聊它：旋律、感觉、让你想起什么。不用每句都评，但别只当背景音晾着。）`);
+                // 一起聽要聊內容本身，不是籠統的場面話：用你對這首歌的認識
+                //（歌詞、意思、情緒）去聊，不知道這首歌就直說、問她；
+                // 你聽不到聲音，別假裝正在聽到某一句。
+                lines.push(`（你們正在一起聽這首歌 — 聊這首歌本身：歌詞、意思、情緒，用你對這首歌的認識去聊。不知道就直說、問她，別用籠統的好話搪塞；不用每句都評。）`);
                 if (userListening.lyricWindow.length === 0) {
-                    lines.push(`（你手上没有歌词，只知道歌名和歌手 — 别逐句点评你没听到的歌词。）`);
+                    lines.push(`（你聽不到聲音本身，別假裝聽到某一句在放；歌詞的意思用你本來對這首歌的認識去聊就好。）`);
                 }
             } else {
                 lines.push(`（你只是自然地知道 ${userName || '对方'} 此刻在听这首——像共处一室时隐约听见的背景音。不用每次都评论歌名、歌词或风格，多数时候安静地陪着就好；只有真的被某句打动、或对方主动聊起时，再自然地接上。）`);

@@ -58,6 +58,8 @@ export interface UserListeningContext {
     durationSec?: number;
     /** 是否正在播放（false = 停在某个位置；播放器会报暂停状态，不是不在听） */
     playing?: boolean;
+    /** YouTube 影片簡介（搜尋／連結帶來的描述，截到 500 字）：讓角色知道影片在講什麼 */
+    description?: string;
 }
 
 export interface BuildChatPayloadInput {
@@ -222,6 +224,10 @@ export function deriveListeningFromSnapshot(
             positionSec,
             durationSec,
             playing,
+            // 影片簡介進上下文（YouTube 才有）：讓角色知道這支影片在講什麼，
+            // 而不只是歌名。截到 500 字，免得超長簡介撐爆 prompt。
+            ...(current.description?.trim()
+                ? { description: current.description.trim().slice(0, 500) } : {}),
         };
     }
     // 一起听不要求正在播放：暂停时会话还在（只改状态），他仍知道你们在听同一首。

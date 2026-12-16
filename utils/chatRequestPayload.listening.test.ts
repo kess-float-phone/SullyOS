@@ -85,3 +85,27 @@ describe('deriveListeningFromSnapshot：歌名 + 位置 + 暂停状态', () => {
     });
   });
 });
+
+describe('deriveListeningFromSnapshot：影片簡介進上下文', () => {
+  it('YouTube 影片的簡介跟著進上下文，讓角色知道影片在講什麼', () => {
+    const { userListeningContext } = deriveListeningFromSnapshot(
+      snap({ current: { ...snap().current, description: '這支 MV 講一對戀人錯過之後的遺憾。' } }),
+      'char-1',
+    );
+    expect(userListeningContext?.description).toBe('這支 MV 講一對戀人錯過之後的遺憾。');
+  });
+
+  it('超長簡介截到 500 字，免得撐爆 prompt', () => {
+    const long = '啊'.repeat(800);
+    const { userListeningContext } = deriveListeningFromSnapshot(
+      snap({ current: { ...snap().current, description: long } }),
+      'char-1',
+    );
+    expect(userListeningContext?.description).toHaveLength(500);
+  });
+
+  it('沒簡介時不帶 description 欄位', () => {
+    const { userListeningContext } = deriveListeningFromSnapshot(snap(), 'char-1');
+    expect(userListeningContext?.description).toBeUndefined();
+  });
+});

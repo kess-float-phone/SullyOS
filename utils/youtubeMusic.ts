@@ -34,6 +34,8 @@ export interface MusicTrack {
   videoId?: string;
   /** 本地歌的 <audio> 直链（YouTube 没有，走 IFrame） */
   audioUrl?: string;
+  /** YouTube 影片簡介：給對話上下文用，讓角色知道影片在講什麼 */
+  description?: string;
 }
 
 export const youtubeTrackId = (videoId: string): string => `yt:${videoId}`;
@@ -59,6 +61,7 @@ export const songToMusicTrack = (song: Song): MusicTrack => {
       coverUrl: song.albumPic || undefined,
       duration: song.duration || undefined,
       videoId: song.videoId,
+      description: song.description || undefined,
     };
   }
   return {
@@ -83,6 +86,7 @@ export const musicTrackToSong = (track: MusicTrack): Song => {
       fee: 0,
       source: 'youtube',
       videoId: track.videoId,
+      description: track.description || undefined,
     };
   }
   return {
@@ -425,6 +429,8 @@ export interface YouTubeSearchItem {
   coverUrl: string;
   /** 秒；拿不到时省略 */
   durationSec?: number;
+  /** 影片簡介（snippet.description）：給對話上下文用，讓角色知道影片在講什麼 */
+  description?: string;
 }
 
 export const buildYouTubeSearchParams = (query: string, maxResults = YOUTUBE_SEARCH_MAX_RESULTS) => ({
@@ -470,6 +476,7 @@ export const extractYouTubeVideoId = (text: string): string | null => {
  */
 export const youtubeTrackFromWebpage = (webpage: {
   url?: string; finalUrl?: string; title?: string; image?: string;
+  description?: string;
   video?: { authorName?: string };
 } | null | undefined): MusicTrack | null => {
   if (!webpage) return null;
@@ -482,6 +489,7 @@ export const youtubeTrackFromWebpage = (webpage: {
     artist: (webpage.video?.authorName || '').trim(),
     coverUrl: webpage.image || undefined,
     videoId,
+    description: (webpage.description || '').trim() || undefined,
   };
 };
 
@@ -499,6 +507,8 @@ export const parseYouTubeSearchResponse = (json: any): YouTubeSearchItem[] => {
       channelTitle: typeof it?.channelTitle === 'string' ? it.channelTitle : '',
       coverUrl: typeof it?.coverUrl === 'string' ? it.coverUrl : '',
       ...(typeof it?.durationSec === 'number' && it.durationSec > 0 ? { durationSec: it.durationSec } : {}),
+      ...(typeof it?.description === 'string' && it.description.trim()
+        ? { description: it.description.trim() } : {}),
     });
   }
   return out;
@@ -523,6 +533,8 @@ export const parseGoogleSearchResponse = (
       channelTitle: typeof sn.channelTitle === 'string' ? sn.channelTitle : '',
       coverUrl: sn.thumbnails?.high?.url || sn.thumbnails?.medium?.url || sn.thumbnails?.default?.url || '',
       ...(dur > 0 ? { durationSec: dur } : {}),
+      ...(typeof sn.description === 'string' && sn.description.trim()
+        ? { description: sn.description.trim() } : {}),
     });
   }
   return out;
@@ -668,6 +680,7 @@ export const youtubeSearchItemToTrack = (item: YouTubeSearchItem): MusicTrack =>
   coverUrl: item.coverUrl || undefined,
   duration: item.durationSec,
   videoId: item.videoId,
+  description: item.description || undefined,
 });
 
 /* ───────────── 一起听会话 ───────────── */
