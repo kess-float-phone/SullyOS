@@ -99,7 +99,6 @@ import DevDebugAboutRow from '../components/settings/DevDebugAboutRow';
 import SullySupportEntry, { SupportIcon } from '../components/settings/SullySupportEntry';
 import ApiCallLogModal from '../components/settings/ApiCallLogModal';
 import AppLockSettingsSection from '../components/settings/AppLockSettingsSection';
-import AudioKeepAliveSetting from '../components/settings/AudioKeepAliveSetting';
 import WebCacheControl from '../components/settings/WebCacheControl';
 import McpConnectionConsole from '../components/settings/McpConnectionConsole';
 import { DB } from '../utils/db';
@@ -3253,7 +3252,7 @@ const Settings: React.FC = () => {
                     </div>
                 </div>
 
-                {renderVoicePrompt('dateVoice', '见面（约会）语音提示词', '所有引擎共用这份见面指南。留空时按当前引擎和模型使用内置模板。',
+                {renderVoicePrompt('dateVoice', '見面（約會）語音提示詞', '所有引擎共用這份見面指南。留空時按當前引擎和模型使用內建模板。',
                     localVoicePromptDate, setLocalVoicePromptDate, getDateVoiceGuide(localTtsProvider, localElevenLabsModel))}
 
                 </> : <>
@@ -3479,17 +3478,6 @@ const Settings: React.FC = () => {
             }
         >
             <AppLockSettingsSection />
-        </SettingsSection>
-
-        <SettingsSection
-            title="背景執行"
-            icon={
-                <div className="p-2 bg-slate-100/60 rounded-xl text-slate-500">
-                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-4 h-4"><path strokeLinecap="round" strokeLinejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99" /></svg>
-                </div>
-            }
-        >
-            <AudioKeepAliveSetting />
         </SettingsSection>
 
         {/* 连续使用提醒只在 iOS 安装包里有，见 docs/in-use-notices.md */}

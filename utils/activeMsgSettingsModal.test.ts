@@ -357,7 +357,7 @@ describe('主动消息 2.0 配置入口', () => {
   it('本地配置还没返回时先显示可关闭的加载面板', async () => {
     client.getGlobalConfig.mockReturnValue(new Promise(() => {}));
     await render();
-    expect(host.textContent).toContain('主动消息 2.0');
+    expect(host.textContent).toContain('主動訊息 2.0');
     expect(host.textContent).toContain('正在读取本地配置');
     expect(host.querySelector('input')).toBeNull();
     await click('返回');

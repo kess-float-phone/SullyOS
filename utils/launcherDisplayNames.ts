@@ -31,6 +31,8 @@ const builtinNames = new Map<string, string>([
     [AppID.Music, '音樂'],
     [AppID.AppManager, 'App 管理'],
     [AppID.CharCreatorDev, '捏臉·開發'],
+    [AppID.Guidebook, '攻略本'],
+    [AppID.LifeSim, '都市人生'],
 ]);
 
 export function launcherDisplayName(id: string, original: string, isCustom = false): string {

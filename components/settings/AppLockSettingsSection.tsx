@@ -5,6 +5,7 @@ import { useConfirmDialog } from '../../hooks/useConfirmDialog';
 import Switch from '../os/Switch';
 import Checkbox from '../os/Checkbox';
 import { appLockTargetLabel, listLockableApps, readAppLockSettings, useAppLocks, writeAppLockSettings, type AppLockSettings } from '../../utils/appLock';
+import { launcherDisplayName } from '../../utils/launcherDisplayNames';
 import { releaseAllAppLocksByUser } from '../../utils/appLockActions';
 import { trackAppLockReleaseAll } from '../../utils/appLockAnalytics';
 
@@ -85,7 +86,7 @@ export default function AppLockSettingsSection() {
                             <button key={app.id} type="button" aria-pressed={on} onClick={() => toggleApp(app.id)}
                                 className={`min-h-11 px-3 rounded-xl border flex items-center gap-2 text-left text-sm min-w-0 touch-manipulation transition-colors ${on ? 'bg-primary/5 border-primary text-slate-700' : 'bg-white border-slate-200 text-slate-500'}`}>
                                 <Checkbox checked={on} />
-                                <span className="truncate">{app.name}</span>
+                                <span className="truncate">{launcherDisplayName(app.id, app.name)}</span>
                             </button>
                         );
                     })}

@@ -6,6 +6,7 @@
  */
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { AppID } from '../types';
+import { launcherDisplayName } from './launcherDisplayNames';
 import type { AppLockDirective, AppLockKind } from './appLockParse';
 
 export interface AppLock {
@@ -132,7 +133,10 @@ export const appLockTargetLabel = (
     lock: Pick<AppLock, 'kind' | 'targetId'>,
     ctx: { characters: { id: string; name: string }[]; apps: LockableApp[] },
 ): string => {
-    if (lock.kind === 'app') return ctx.apps.find(a => a.id === lock.targetId)?.name ?? lock.targetId;
+    if (lock.kind === 'app') {
+        const app = ctx.apps.find(a => a.id === lock.targetId);
+        return app ? launcherDisplayName(app.id, app.name) : lock.targetId;
+    }
     const name = ctx.characters.find(c => c.id === lock.targetId)?.name ?? lock.targetId;
     return `和${name}的聊天窗口`;
 };
