@@ -1,3 +1,4 @@
+import { INSTANT_SUBMISSION_KEY, rememberInstantChatSubmission, listInstantChatSubmissions } from './instantChatSubmission';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, it, expect, vi } from 'vitest';
 import { subscribePageForeground } from './pageForeground';
 
@@ -2167,6 +2168,32 @@ describe('即时对话的待收记录（走真库）', () => {
     }) as any);
     return { delays, restore: () => spy.mockRestore() };
   };
+
+  it('foreground reconciles a missing 202 from the exact outbox round, once', async () => {
+    const charId = 'char-lost-202';
+    const uuid = 'uuid-lost-202';
+    const messageId = 'msg_task_lost_202_hook_0';
+    await DB.saveCharacter({ id: charId, name: 'fixture' } as any);
+    rememberInstantChatSubmission({ charId, charName: 'fixture', uuid, scope: 'fixture-scope', startedAt: Date.now() });
+    const status = vi.spyOn(ActiveMsgClient, 'getRemoteTaskStatus').mockResolvedValue({ state: 'gone' });
+    const send = vi.spyOn(ActiveMsgClient, 'sendInstantChat');
+    vi.spyOn(ActiveMsgClient, 'listOutboxEntries').mockResolvedValue(outboxEntries(charId, messageId, uuid) as any);
+    vi.spyOn(ActiveMsgClient, 'cancelTask').mockResolvedValue({ uuid, alreadyGone: true });
+    try {
+      await runInstantChatStatusCheck();
+      await runInstantChatStatusCheck();
+      expect(status).toHaveBeenCalledOnce();
+      expect(status).toHaveBeenCalledWith(uuid, 'fixture-scope');
+      expect(send).not.toHaveBeenCalled();
+      expect(listInstantChatSubmissions()).toEqual([]);
+      expect(getInstantChatPending(charId)).toBeNull();
+      const msgs = await DB.getRecentMessagesByCharId(charId, 50);
+      expect(msgs.filter(m => m.role === 'assistant')).toHaveLength(1);
+      expect(msgs.filter(m => m.role === 'system')).toHaveLength(0);
+    } finally {
+      localStorage.removeItem(INSTANT_SUBMISSION_KEY);
+    }
+  }, 20_000);
 
   it('云端账本里有那条 → 补收上屏，不查状态也不报失败', async () => {
     const charId = 'char-instant-outbox';

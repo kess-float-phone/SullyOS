@@ -1,3 +1,4 @@
+import { INSTANT_SUBMISSION_KEY, listInstantChatSubmissions } from './instantChatSubmission';
 // 即时对话（instant chat）客户端这一半的回归守卫。
 //
 // 钉的都是「坏了也不报错、只表现成体验变差」的那类行为：
@@ -87,6 +88,7 @@ import {
   INSTANT_CHAT_REPROBE_TIMEOUT_MS,
   resetInstantChatReprobeCooldown,
   resolveInstantChatReadiness,
+  reconcileInstantChatSubmissions,
   sendInstantChatTurn,
   stopInstantChat,
   setInstantChatPending,
@@ -136,6 +138,7 @@ const mockInstantChatFetch = (status: number, body: unknown) => {
 
 beforeEach(() => {
   localStorage.removeItem(AMSG_INSTANT_CHAT_PENDING_LS_KEY);
+  localStorage.removeItem(INSTANT_SUBMISSION_KEY);
   localStorage.removeItem(AMSG_INSTANT_CHAT_STAGED_NOTICES_LS_KEY);
   localStorage.removeItem(AMSG_OUTBOX_ADOPTED_LS_KEY);
   storeState.inbox = [];
@@ -780,6 +783,88 @@ describe('即时对话的图片按哈希外置', () => {
     expect(err).toBeInstanceOf(Error);
     expect(err.message).toContain('上下文太大');
     expect(err.message).toContain('上限 2.0 MB');
+  });
+});
+
+describe('post acceptance reconciliation', () => {
+  it.each([true, false])('persists the POST UUID before a lost receipt (remote accepted=%s)', async remoteAccepted => {
+    stubFirePackDeps();
+    let uuid = '';
+    const fetcher = vi.fn(async (url: string, init: RequestInit) => {
+      if (url.endsWith('/instant-chat') && init.method === 'POST') {
+        const request = JSON.parse(String(init.body));
+        uuid = JSON.parse(request.taskPayload.encryptedData).uuid;
+        expect(listInstantChatSubmissions()).toEqual([expect.objectContaining({ uuid, charId: CHAR.id })]);
+        throw new TypeError('Load failed');
+      }
+      expect(url).toContain(`/message?id=${uuid}`);
+      expect(init.method).toBe('GET');
+      // Preserve the actual production status route and scope checks.
+      return Response.json({ success: false, error: { code: remoteAccepted ? 'TASK_ALREADY_COMPLETED' : 'TASK_NOT_FOUND' } });
+    });
+    vi.stubGlobal('fetch', fetcher);
+    vi.stubGlobal('document', { visibilityState: 'hidden' });
+    const result = await sendInstantChatTurn({
+      char: CHAR, chatMessages: [{ role: 'user', content: 'fixture' }], api: API,
+      userProfile: USER, groups: [], realtimeConfig: {} as any,
+    });
+    expect(result).toMatchObject({ ok: false, acceptanceUnknown: true, uuid });
+    const raw = localStorage.getItem(INSTANT_SUBMISSION_KEY)!;
+    expect(raw).not.toContain(API.apiKey);
+    expect(raw).not.toContain('fixture');
+    expect(getInstantChatPending(CHAR.id)).toBeNull();
+
+    // Reload / foreground reconciliation must use the same ID, never a new POST.
+    vi.stubGlobal('document', { visibilityState: 'visible' });
+    await reconcileInstantChatSubmissions();
+    expect(fetcher.mock.calls[1]?.[0]).toContain(`/message?id=${uuid}`);
+    expect(fetcher.mock.calls.filter(([, init]) => init.method === 'POST')).toHaveLength(1);
+    if (remoteAccepted) {
+      expect(getInstantChatPending(CHAR.id)?.uuid).toBe(uuid);
+      expect(listInstantChatSubmissions()).toEqual([]);
+    } else {
+      expect(getInstantChatPending(CHAR.id)).toBeNull();
+      expect(listInstantChatSubmissions()[0]?.uuid).toBe(uuid);
+    }
+  });
+
+  it('reconciles the same ID after becoming visible even if the original fetch is still unresolved', async () => {
+    stubFirePackDeps();
+    let rejectPost!: (error: Error) => void;
+    let uuid = '';
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init: RequestInit) => {
+      if (url.endsWith('/instant-chat') && init.method === 'POST') {
+        uuid = JSON.parse(JSON.parse(String(init.body)).taskPayload.encryptedData).uuid;
+        return new Promise<Response>((_resolve, reject) => { rejectPost = reject; });
+      }
+      expect(url).toContain(`/message?id=${uuid}`);
+      return Response.json({ success: false, error: { code: 'TASK_ALREADY_COMPLETED' } });
+    }));
+    const pending = sendInstantChatTurn({
+      char: CHAR, chatMessages: [{ role: 'user', content: 'fixture' }], api: API,
+      userProfile: USER, groups: [], realtimeConfig: {} as any,
+    });
+    await vi.waitFor(() => expect(uuid).toBeTruthy());
+    await reconcileInstantChatSubmissions();
+    expect(getInstantChatPending(CHAR.id)?.uuid).toBe(uuid);
+    rejectPost(new TypeError('Load failed'));
+    await expect(pending).resolves.toMatchObject({ ok: true, uuid });
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not send a receipt lookup to a newly configured worker or user', async () => {
+    stubFirePackDeps();
+    const fetcher = vi.fn(async () => { throw new TypeError('Load failed'); });
+    vi.stubGlobal('fetch', fetcher);
+    const result = await sendInstantChatTurn({
+      char: CHAR, chatMessages: [{ role: 'user', content: 'fixture' }], api: API,
+      userProfile: USER, groups: [], realtimeConfig: {} as any,
+    });
+    expect(result.acceptanceUnknown).toBe(true);
+    storeState.config = { ...storeState.config, workerUrl: 'https://other.invalid' };
+    await reconcileInstantChatSubmissions();
+    expect(fetcher).toHaveBeenCalledOnce();
+    expect(getInstantChatPending(CHAR.id)).toBeNull();
   });
 });
 

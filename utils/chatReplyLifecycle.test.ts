@@ -75,12 +75,13 @@ it('停止正在等待的初始化会立即解除占位，不留下错误消息'
     expect(await DB.getRecentMessagesByCharId('stop-lifecycle', 20)).toEqual([]);
 });
 
-it.each([true, false])('上下文组装完成不等于云端接收（回执成功：%s）', async accepted => {
+it.each(['accepted', 'failed', 'unknown'] as const)('上下文组装完成不等于云端接收（回执：%s）', async outcome => {
     const { DB } = await import('./db');
     const instant = await import('./amsgInstantChat');
     const runtime = await import('./activeMsgRuntime');
     const payload = await import('./chatRequestPayload');
-    const charId = accepted ? 'handoff-accepted' : 'handoff-failed';
+    const local = vi.spyOn(await import('./safeApi'), 'safeFetchJson');
+    const charId = `handoff-${outcome}`;
     const userMessage = { charId, role: 'user' as const, type: 'text' as const, content: '等会儿见。', timestamp: Date.now() };
     const id = await DB.saveMessage(userMessage);
     const messages = [{ ...userMessage, id }];
@@ -104,10 +105,18 @@ it.each([true, false])('上下文组装完成不等于云端接收（回执成�
     await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(1));
     expect(getChatSendProgress(charId)?.phase).toBe('sending');
     await act(async () => {
-        acknowledge(accepted ? { ok: true, uuid: 'confirmed-task' } : { ok: false, error: '模拟上传失败' });
+        acknowledge(outcome === 'accepted' ? { ok: true, uuid: 'confirmed-task' }
+            : outcome === 'unknown' ? { ok: false, uuid: 'known-round', acceptanceUnknown: true, error: '等待對帳' }
+            : { ok: false, error: '模拟上传失败' });
         await request;
     });
-    expect(getChatSendProgress(charId)?.phase).toBe(accepted ? 'accepted' : 'failed');
+    if (outcome === 'unknown') {
+        expect(getChatSendProgress(charId)).toBeNull();
+        expect((await DB.getRecentMessagesByCharId(charId, 20)).map(message => message.role)).toEqual(['user']);
+    } else {
+        expect(getChatSendProgress(charId)?.phase).toBe(outcome);
+    }
+    expect(local).not.toHaveBeenCalled();
     expect(current.isTyping).toBe(false);
 });
 

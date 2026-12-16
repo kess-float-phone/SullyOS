@@ -1,3 +1,4 @@
+import { forgetInstantChatSubmission, InstantChatAcceptanceUnknown, listInstantChatSubmissions, rememberInstantChatSubmission } from './instantChatSubmission';
 import { stageStoppedReplyReceipt } from './amsgStoppedReplyClient';
 import { listUserSpaces } from './userSpaces';
 import { amsgStateNamespace } from './amsgFirePack';
@@ -25,7 +26,7 @@ import { getReplyDisplayIds, isReplyStopped, markReplyStopped, replyAbortError }
  */
 
 import { ActiveMsg2InboxMessage, CharacterProfile, GroupProfile, RealtimeConfig, UserProfile } from '../types';
-import { ActiveMsgClient, type AmsgOutboxEntry, type InstantChatProbeOutcome } from './activeMsgClient';
+import { ActiveMsgClient, type AmsgOutboxEntry, type InstantChatProbeOutcome, type RemoteTaskStatus } from './activeMsgClient';
 import { ActiveMsgStore, isInstantChatSwitchedOn } from './activeMsgStore';
 import { isAmsg2GloballyEnabled } from './amsgGlobalGate';
 import { noteInstantChatFailure, noteInstantChatRound, trackEvent } from './analytics';
@@ -568,20 +569,53 @@ export const announceInstantChatRoute = (detail: InstantChatRouteDetail): void =
 // 写入落地，把带 chat 段的包盖掉，worker 到点只会硬失败。所以从按下发送那一刻起就
 // 占位，挡板认「占位或待收」，202 后由待收记录接棒，失败则释放。
 const inFlightSends = new Map<string, symbol>();
+const observedDuringSend = new Set<string>();
 
 /** POST /instant-chat 正在飞（还没等到 202/失败）吗。amsgStateSync 的挂起挡板用。 */
 export const isInstantChatSendInFlight = (charId: string): boolean => inFlightSends.has(charId);
 
+/** Only the authenticated task lookup or a matching durable inbox reply may
+ * turn a submission receipt into an accepted pending round. */
+export function adoptInstantChatSubmission(charId: string, uuid: string): AmsgInstantChatPending | null {
+  const receipt = listInstantChatSubmissions().find(item => item.charId === charId && item.uuid === uuid);
+  if (!receipt) return null;
+  const current = getInstantChatPending(charId);
+  if (isReplyStopped(uuid) || (current && current.uuid !== uuid && current.acceptedAt > receipt.startedAt)) {
+    forgetInstantChatSubmission(charId, uuid);
+    return null;
+  }
+  if (inFlightSends.has(charId)) observedDuringSend.add(uuid);
+  forgetInstantChatSubmission(charId, uuid);
+  if (current?.uuid === uuid) return current;
+  setInstantChatPending(charId, uuid, receipt.startedAt, receipt.charName);
+  return getInstantChatPending(charId);
+}
+
+export async function reconcileInstantChatSubmissions(): Promise<Map<string, RemoteTaskStatus>> {
+  const observed = new Map<string, RemoteTaskStatus>();
+  for (const receipt of listInstantChatSubmissions()) {
+    try {
+      const status = await ActiveMsgClient.getRemoteTaskStatus(receipt.uuid, receipt.scope);
+      // A missing row can also mean a delayed POST, or a reply already in the outbox.
+      if (status.state !== 'gone' && adoptInstantChatSubmission(receipt.charId, receipt.uuid)) {
+        observed.set(receipt.uuid, status);
+      }
+    } catch { /* The next foreground status check may reach the same worker. */ }
+  }
+  return observed;
+}
+
 export interface InstantChatSendResult {
   ok: boolean;
   uuid?: string;
+  acceptanceUnknown?: boolean;
   /** 失败时给用户看的整句（已经是能照着做的话）。 */
   error?: string;
 }
 
 /**
- * 把这一轮交给云端。**只有 202 才算发出去**，别的一律 ok:false，由调用方明确报错、
- * 允许重发，绝不悄悄退回本地生成。
+ * 202 说明受理；送出后断线但没看到回执，就只用同一 uuid 对账。
+ * 暧昧的传输失败不能触发重发或本地生成。
  *
  * 连发两条时带上一条还没销账的 uuid：包装层会尽力取消那条未认领的任务，两句话合成
  * 一次回复。上一条已经在跑了（取消不掉）也不影响这一条，最多两句相近的回复。
@@ -623,7 +657,9 @@ export const sendInstantChatTurn = async (params: {
 }): Promise<InstantChatSendResult> => {
   const supersedes = getInstantChatPending(params.char.id);
   const requestedUuid = crypto.randomUUID();
+  let submissionSaved = false;
   const stopSending = () => {
+    forgetInstantChatSubmission(params.char.id, requestedUuid);
     markReplyStopped(requestedUuid);
     const receipt = stageStoppedReplyReceipt(params.char.id, requestedUuid, Promise.resolve(''));
     void Promise.allSettled([
@@ -658,6 +694,14 @@ export const sendInstantChatTurn = async (params: {
     const { uuid } = await ActiveMsgClient.sendInstantChat({
       uuid: requestedUuid,
       signal: params.signal,
+      beforeSubmit: (scope) => {
+        if (submissionSaved) return;
+        const startedAt = Date.now();
+        rememberInstantChatSubmission({ charId: params.char.id, charName: params.char.name ?? '', uuid: requestedUuid, scope, startedAt });
+        submissionSaved = true;
+        appendInstantTraceEntry({ event: 'instant-chat-post-start', ts: new Date(startedAt).toISOString(),
+          taskUuid: requestedUuid, visibility: typeof document === 'undefined' ? undefined : document.visibilityState });
+      },
       char: params.char,
       chatMessages: params.chatMessages,
       ...(params.timelyInsertAt !== undefined ? { timelyInsertAt: params.timelyInsertAt } : {}),
@@ -681,6 +725,14 @@ export const sendInstantChatTurn = async (params: {
       throw replyAbortError();
     }
     // 先记待收再释放占位（finally），挡板的两个信号无缝交接，不留「都不认」的空窗。
+    const canSetPending = !submissionSaved || getInstantChatPending(params.char.id)?.uuid === requestedUuid
+      || listInstantChatSubmissions()
+      .some(receipt => receipt.charId === params.char.id && receipt.uuid === requestedUuid);
+    forgetInstantChatSubmission(params.char.id, requestedUuid);
+    appendInstantTraceEntry({ event: 'instant-chat-202', ts: new Date().toISOString(), taskUuid: uuid });
+    // An inbox delivery may have finished this round before the HTTP receipt
+    // arrived. Do not make that completed round "typing" again.
+    if (!canSetPending) return { ok: true, uuid };
     setInstantChatPending(params.char.id, uuid, Date.now(), params.char.name);
     recordCloudApiCall({
       id: cloudApiCallLogId(uuid),
@@ -719,6 +771,13 @@ export const sendInstantChatTurn = async (params: {
       await ActiveMsgClient.cancelTask(requestedUuid).catch(() => {});
       throw error;
     }
+    if (observedDuringSend.has(requestedUuid)) return { ok: true, uuid: requestedUuid };
+    if (submissionSaved && error instanceof InstantChatAcceptanceUnknown) {
+      appendInstantTraceEntry({ event: 'instant-chat-acceptance-unknown', ts: new Date().toISOString(), taskUuid: requestedUuid });
+      announcePendingChanged(params.char.id);
+      return { ok: false, uuid: requestedUuid, acceptanceUnknown: true, error: error.message };
+    }
+    forgetInstantChatSubmission(params.char.id, requestedUuid);
     // 只报失败、只有事件名（跟送达端那几条同一条口径）：失败原因里带着 HTTP 状态和
     // 上游报文，不进上报。用户侧同一时刻已经有明确的报错提示，这里只记「发生过」。
     trackEvent('即时对话发送失败');
@@ -757,6 +816,7 @@ export const sendInstantChatTurn = async (params: {
     return { ok: false, error: formattedErr };
   } finally {
     params.signal?.removeEventListener('abort', stopSending);
+    observedDuringSend.delete(requestedUuid);
     if (inFlightSends.get(params.char.id) === sendToken) inFlightSends.delete(params.char.id);
   }
 };

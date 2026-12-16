@@ -29,19 +29,43 @@ const safeText = '你慢慢說，我在聽。';
 afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
 it.each([
-  { name: '生成前讀時間線；正常回覆不需安全網', stubborn: false, clientBlock: false },
-  { name: '舊措辭刻意違反；攔下前後兩個矛盾且不重叫模型', stubborn: true, clientBlock: true },
-])('$name；客戶端停在 202 後，alarm 仍完成 outbox', async ({ stubborn, clientBlock }) => {
+  { name: '生成前讀時間線；正常回覆不需安全網', stubborn: false, clientBlock: false, transport: 'ok' },
+  { name: '舊措辭刻意違反；攔下前後兩個矛盾且不重叫模型', stubborn: true, clientBlock: true, transport: 'ok' },
+  { name: 'hidden→hidden：請求在 Worker 前遺失，沒有 D1 任務', stubborn: false, clientBlock: false, transport: 'drop-request' },
+  { name: 'hidden→hidden：任務已落盤、202 遺失，回前景用同一 uuid 對帳', stubborn: false, clientBlock: false, transport: 'drop-response' },
+])('$name', async ({ stubborn, clientBlock, transport }) => {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(now);
   const sqlite = new DatabaseSync(':memory:');
+  const roundTrace: Array<{ point: string; at: number }> = [];
+  const roundId = crypto.randomUUID();
+  // Deterministic transport clock; marks come from the real app/worker/D1 boundaries.
+  const mark = (point: string, offset: number) => {
+    vi.setSystemTime(now + offset);
+    roundTrace.push({ point, at: Date.now() });
+  };
+  const persist = (sql: string) => {
+    if (/\bINSERT\s+INTO\s+scheduled_messages\b/i.test(sql)) {
+      const row = sqlite.prepare('SELECT uuid FROM scheduled_messages WHERE uuid = ?').get(roundId);
+      if (row && !roundTrace.some(event => event.point === 'd1-task-created')) mark('d1-task-created', 12);
+    }
+  };
   const statement = (sql: string, params: unknown[] = []): any => ({
     sql,
     bind: (...args: unknown[]) => statement(sql, args.map(v => v ?? null)),
-    first: async () => sqlite.prepare(sql).get(...params) ?? null,
-    all: async () => ({ results: sqlite.prepare(sql).all(...params), success: true, meta: {} }),
+    first: async () => {
+      const result = sqlite.prepare(sql).get(...params) ?? null;
+      persist(sql);
+      return result;
+    },
+    all: async () => {
+      const results = sqlite.prepare(sql).all(...params);
+      persist(sql);
+      return { results, success: true, meta: {} };
+    },
     run: async () => {
       const info = sqlite.prepare(sql).run(...params);
+      persist(sql);
       return { success: true, meta: { changes: Number(info.changes), last_row_id: Number(info.lastInsertRowid) } };
     },
   });
@@ -93,7 +117,19 @@ it.each([
     const request = input instanceof Request ? input : new Request(input, init);
     if (request.url.startsWith(base)) {
       if (appSuspended) requestsAfterAccept.push(request.url);
-      return worker.fetch(request, env, executionCtx);
+      if (new URL(request.url).pathname !== '/instant-chat') return worker.fetch(request, env, executionCtx);
+      if (transport === 'drop-request') {
+        vi.setSystemTime(now + 42_600);
+        throw new TypeError('Load failed');
+      }
+      mark('worker-received', 5);
+      const response = await worker.fetch(request, env, executionCtx);
+      expect(response.status).toBe(202); // Worker generated it; the app may not see it.
+      if (transport === 'drop-response') {
+        vi.setSystemTime(now + 42_600);
+        throw new TypeError('Load failed');
+      }
+      return response;
     }
     if (request.url.startsWith('https://fixture-llm.example/')) {
       const body: any = await request.json();
@@ -129,7 +165,7 @@ it.each([
       chat: { builtAt: now, messages, activityFacts: facts, timelyInsertAt: 1 },
     };
     const task = {
-      contactName: '角色', messageType: 'instant', messageSubtype: 'instant-chat', recurrenceType: 'none', tzId: 'Asia/Taipei',
+      uuid: roundId, contactName: '角色', messageType: 'instant', messageSubtype: 'instant-chat', recurrenceType: 'none', tzId: 'Asia/Taipei',
       messages: [{ role: 'user', content: 'placeholder' }], credRefs: { chat: credentials[0].credId },
       metadata: { charId, amsgMode: 'instant', amsgInstantChat: true, amsgClientTaskId: crypto.randomUUID() },
     };
@@ -139,17 +175,47 @@ it.each([
       { namespace: AMSG_GLOBAL_NAMESPACE, key: AMSG_TOOL_CONFIG_KEY, value: JSON.stringify(buildToolConfig(undefined)), updatedAt: now },
     ];
     const encrypt = async (value: unknown) => (client as any)._encrypt(JSON.stringify(value));
-    const accepted = await fetch(`${base}/instant-chat`, { method: 'POST', headers, body: JSON.stringify({
+    const body = JSON.stringify({
       statePayload: await encrypt({ entries }), taskPayload: await encrypt(task), credPayload: await encrypt({ credentials }),
-    }) });
-    const receipt: any = await accepted.json();
-    expect(accepted.status, JSON.stringify(receipt)).toBe(202);
-    expect(receipt.uuid).toBeTruthy();
+    });
+    mark('app-send-start', 0);
+    const sending = fetch(`${base}/instant-chat`, { method: 'POST', headers, body });
+    if (transport === 'ok') {
+      const accepted = await sending;
+      const receipt: any = await accepted.json();
+      expect(accepted.status, JSON.stringify(receipt)).toBe(202);
+      expect(receipt.uuid).toBe(roundId);
+      mark('app-received-202', 16);
+    } else {
+      await expect(sending).rejects.toThrow('Load failed');
+      expect(Date.now() - now).toBe(42_600);
+    }
+    const expectedPoints = [
+      { point: 'app-send-start', at: now },
+      ...(transport === 'drop-request' ? [] : [
+        { point: 'worker-received', at: now + 5 },
+        { point: 'd1-task-created', at: now + 12 },
+      ]),
+      ...(transport === 'ok' ? [{ point: 'app-received-202', at: now + 16 }] : []),
+    ];
+    expect(roundTrace).toEqual(expectedPoints);
+    const stored = sqlite.prepare('SELECT uuid FROM scheduled_messages WHERE uuid = ?').get(roundId);
+    if (transport === 'drop-request') {
+      expect(stored).toBeUndefined();
+      expect(kick).toHaveLength(0);
+      expect(llmBodies).toHaveLength(0);
+      return;
+    }
+    expect(stored?.uuid).toBe(roundId);
+    if (transport === 'drop-response') {
+      const lookup = await fetch(`${base}/message?id=${roundId}`, { method: 'GET', headers });
+      expect(lookup.ok).toBe(true);
+    }
     expect(kick).toHaveLength(1);
     expect(llmBodies).toHaveLength(0);
 
     appSuspended = true;
-    const storage = new Map<string, unknown>([['uuid', receipt.uuid]]);
+    const storage = new Map<string, unknown>([['uuid', roundId]]);
     const state = { storage: {
       get: async (name: string) => storage.get(name), put: async (name: string, value: unknown) => { storage.set(name, value); },
       delete: async (name: string) => { storage.delete(name); }, deleteAll: async () => { storage.clear(); },

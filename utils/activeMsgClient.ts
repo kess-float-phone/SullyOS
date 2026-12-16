@@ -1,3 +1,4 @@
+import { InstantChatAcceptanceUnknown, instantChatSubmissionScope } from './instantChatSubmission';
 import { sanitizeLineActivityFacts } from './lineActivityBridge';
 import { getThinkingChainSettings } from './thinkingChainPrompt';
 import { BILINGUAL_TAIL_REMINDER, buildChatOutputStylePrompt, readChatTranslationConfig } from './chatOutputStylePrompt';
@@ -2540,6 +2541,7 @@ const fetchWithAuthRaw = async (
   config: ActiveMsg2GlobalConfig,
   init: RequestInit,
   phase = '接口',
+  beforeFetch?: () => void,
 ): Promise<{ status: number; body: any }> => {
   const headers = new Headers(init.headers);
   if (config.serverToken) headers.set('X-Client-Token', config.serverToken);
@@ -2549,6 +2551,7 @@ const fetchWithAuthRaw = async (
   if (gzipped) headers.set('Content-Encoding', 'gzip');
 
   let status: number | undefined;
+  beforeFetch?.();
   try {
     const response = await fetch(`${resolveWorkerFetchBase(config.workerUrl, config.useRelay, config.relayToken)}/${path}`, {
       ...init,
@@ -3374,8 +3377,11 @@ export const ActiveMsgClient = {
    * 同样回 404（错误码是 NOT_FOUND），照状态判就会把「压根没问到」当成「任务没了」。
    * 网络故障、鉴权失败照常抛——调用方据此什么都不结论，继续等。
    */
-  async getRemoteTaskStatus(taskUuid: string): Promise<RemoteTaskStatus> {
+  async getRemoteTaskStatus(taskUuid: string, expectedScope?: string): Promise<RemoteTaskStatus> {
     const config = await ensureWorkerReady();
+    if (expectedScope !== undefined && expectedScope !== await instantChatSubmissionScope(config)) {
+      throw new Error('Instant Chat 對帳連線已變更');
+    }
     const response = await fetchWithAuth(`message?id=${encodeURIComponent(taskUuid)}`, config, {
       method: 'GET',
       headers: {
@@ -3984,6 +3990,7 @@ export const ActiveMsgClient = {
   async sendInstantChat(params: {
     uuid?: string;
     signal?: AbortSignal;
+    beforeSubmit?: (scope: string) => void;
     char: CharacterProfile;
     /** 本地生成会 POST 给 /chat/completions 的那串 fullMessages，原样带上去。 */
     chatMessages: Array<{ role: string; content: unknown }>;
@@ -4198,15 +4205,30 @@ export const ActiveMsgClient = {
     params.signal?.throwIfAborted();
     if (credRows.length > 0) await putLlmCredentialRows(credRows, { client });
 
-    const postInstantChatOnce = () => {
+    const scope = params.beforeSubmit ? await instantChatSubmissionScope(globalConfig) : undefined;
+    const postInstantChatOnce = async () => {
       params.signal?.throwIfAborted();
+      let postStarted = false;
       // 已发出的受理请求读完 UUID 后再取消，避免请求断开却留下不知道身份的任务。
-      return fetchWithAuthRaw('instant-chat', globalConfig, {
-        method: 'POST',
-        // 外壳是明文：里头两个信封已经加密好，别再给外壳挂加密头（包装层会当它是整体密文）。
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ statePayload, taskPayload: encryptedTask, ...(credPayload ? { credPayload } : {}) }),
-      }, '即时对话');
+      try {
+        return await fetchWithAuthRaw('instant-chat', globalConfig, {
+          method: 'POST',
+          // 外壳是明文：里头两个信封已经加密好，别再给外壳挂加密头（包装层会当它是整体密文）。
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ statePayload, taskPayload: encryptedTask, ...(credPayload ? { credPayload } : {}) }),
+        }, '即时对话', () => {
+          params.signal?.throwIfAborted();
+          assertWriteCurrent();
+          if (scope) params.beforeSubmit?.(scope);
+          postStarted = true;
+        });
+      } catch (error) {
+        const status = (error as Record<string, unknown> | null)?.[HTTP_STATUS_PROP];
+        if (params.beforeSubmit && postStarted && (status === undefined || status === 202 || (typeof status === 'number' && status >= 500))) {
+          throw new InstantChatAcceptanceUnknown(error);
+        }
+        throw error;
+      }
     };
     // 云端说缺哪几张图就补哪几张，补完重发一次。有没有、缺哪张只听云端的：本机不记
     // 「传过什么」，那本账跟云端对不上的时候（清过云端、换过 Worker、过了保留期）只会坏事。
@@ -4244,6 +4266,10 @@ export const ActiveMsgClient = {
     }
 
     if (status !== 202 || typeof body?.uuid !== 'string' || !body.uuid) {
+      if (params.beforeSubmit && (status === 202 || typeof body?.error?.uuid === 'string'
+        || body?.error?.code === 'INSTANT_CHAT_TASK_UUID_MISSING')) {
+        throw new InstantChatAcceptanceUnknown();
+      }
       throw new Error(describeInstantChatFailure(status, body));
     }
     ackStoppedReplyReceipts(stateEntries, char.id);

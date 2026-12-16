@@ -1,3 +1,4 @@
+import { hasInstantChatSubmissionsForPolling, listInstantChatSubmissions } from './instantChatSubmission';
 import { calibratedDeliveryKey } from './chatDeliveryReceipts';
 import { diagnosticRunId } from './amsgReproduction';
 import { subscribePageForeground } from './pageForeground';
@@ -31,6 +32,8 @@ import {
   AMSG_INSTANT_CHAT_PENDING_EVENT,
   INSTANT_CHAT_STATUS_CHECK_INTERVAL_MS,
   clearInstantChatPending,
+  adoptInstantChatSubmission,
+  reconcileInstantChatSubmissions,
   drainOutbox,
   failInstantChatPending,
   getInstantChatPending,
@@ -2007,7 +2010,8 @@ const flushInboxToChatImpl = async (trigger: FlushTrigger, charId?: string): Pro
       const segTotal = Number((message.metadata as any)?.totalMessages);
       const isLastSegment = !Number.isFinite(segTotal) || segTotal <= 1
         || (Number.isFinite(segIndex) && segIndex >= segTotal);
-      const pendingForChar = getInstantChatPending(message.charId);
+      const pendingForChar = (isInstantReply && message.taskUuid
+        ? adoptInstantChatSubmission(message.charId, message.taskUuid) : null) ?? getInstantChatPending(message.charId);
       if (pendingForChar && message.taskUuid === pendingForChar.uuid) {
         if (isLastSegment && clearInstantChatPending(message.charId)) {
           scheduleNextInstantChatStatusCheck();
@@ -2707,7 +2711,7 @@ const scheduleNextInstantChatStatusCheck = () => {
     clearTimeout(instantChatStatusPollTimer);
     instantChatStatusPollTimer = null;
   }
-  if (listInstantChatPendings().length === 0) return;
+  if (listInstantChatPendings().length === 0 && !hasInstantChatSubmissionsForPolling()) return;
   instantChatStatusPollTimer = setTimeout(() => {
     instantChatStatusPollTimer = null;
     void runInstantChatStatusCheck();
@@ -2735,6 +2739,7 @@ const scheduleNextInstantChatStatusCheck = () => {
 export const runInstantChatStatusCheck = async (): Promise<void> => {
   if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return;
   if (!(await isGloballyEnabledNow())) return;
+  const observed = listInstantChatSubmissions().length > 0 ? await reconcileInstantChatSubmissions() : undefined;
   const pendings = listInstantChatPendings();
   // 计数器只留还在等的轮次（销账走别的路时这里顺手清，别攒垃圾）。
   const activeUuids = new Set(pendings.map((p) => p.uuid));
@@ -2747,14 +2752,14 @@ export const runInstantChatStatusCheck = async (): Promise<void> => {
   // 这趟不走上线补收那个节流：点名的语义是「下结论之前必须拿最新的账本」，为省一次
   // 往返而跳过，就可能拿着几十秒前的旧结论去判「回复取不回」。冷启动那一刻可能跟
   // 上线补收撞上一次，那是「用户正等着回复」才有的场景，多一次往返换判断可靠，值。
-  if (pendings.length > 0) await drainOutboxAndFlush('轮询补收');
+  if (pendings.length > 0 || listInstantChatSubmissions().length > 0) await drainOutboxAndFlush('轮询补收');
   for (const pending of pendings) {
     // 补收那一步如果把回复放进来了，flush 里已经销账了——这一轮就此结束。
     if (getInstantChatPending(pending.charId)?.uuid !== pending.uuid) continue;
 
     let status: RemoteTaskStatus;
     try {
-      status = await ActiveMsgClient.getRemoteTaskStatus(pending.uuid);
+      status = observed?.get(pending.uuid) ?? await ActiveMsgClient.getRemoteTaskStatus(pending.uuid);
     } catch (e) {
       // 设备自己没网不算 worker 的失败——这种失败攒不出「worker 失联」的结论。
       if (typeof navigator !== 'undefined' && navigator.onLine === false) {
@@ -3156,7 +3161,7 @@ export const ActiveMsgRuntime = {
     }
     // 上次会话发出去、回来前进程就没了的那一轮：指示灯靠 localStorage 记录挂回来，
     // 内容靠云端点名那一步补回来（它自带补收，还顺手把 60s 的点名周期排上）。
-    if (listInstantChatPendings().length > 0) {
+    if (listInstantChatPendings().length > 0 || listInstantChatSubmissions().length > 0) {
       void runInstantChatStatusCheck();
     }
     void drainPendingDiaries(loadRealtimeConfigFromLocalStorage(), (charId) => {

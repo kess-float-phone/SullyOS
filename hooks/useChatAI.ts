@@ -1405,6 +1405,10 @@ export const useChatAI = ({
                         stageInstantChatExpiredNotices(char.id, instantChatResult.uuid, amsg2ExpiredIds);
                     }
                     if(friendFeedMainTask && instantChatResult.uuid)await stageFriendFeedCloudTask(char.id,friendFeedMainTask.id,instantChatResult.uuid).catch(()=>{});
+                } else if (instantChatResult.acceptanceUnknown) {
+                    sendProgress.unconfirmed();
+                    // 已尝试提交；不能把没收到 HTTP 回执当成模型没跑。
+                    addToast(instantChatResult.error || '尚未確認雲端是否收到，回到前景時會對帳。', 'info');
                 } else {
                     sendProgress.failed();
                     // 没发出去就是没发出去：明确落一条系统消息 + 弹错，用户可以直接重发。

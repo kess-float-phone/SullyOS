@@ -53,6 +53,12 @@ export function beginChatSendProgress(charId: string, messageId: number | null) 
         sending: () => update('sending'),
         accepted: () => update('accepted'),
         failed: () => update('failed'),
+        // No acceptance proof: clear the spinner without a misleading failed or sent badge.
+        unconfirmed: () => {
+            if (entries.get(charId)?.token !== token) return;
+            entries.delete(charId);
+            notify();
+        },
         cancelled: () => update('cancelled'),
         // A local route has no cloud handoff. Keep its existing generation UI.
         local: (showNotice = false) => {
