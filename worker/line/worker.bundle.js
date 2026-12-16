@@ -3004,7 +3004,7 @@ async function buildAuthorizeUrl(env, account, redirectUri, includePublic = fals
   const params = new URLSearchParams({
     client_id: env.THREADS_APP_ID,
     redirect_uri: redirectUri,
-    scope: account === "her" ? includePublic ? `${THREADS_SCOPES_HER},${THREADS_SCOPE_PUBLIC}` : THREADS_SCOPES_HER : THREADS_SCOPES_HIM,
+    scope: account === "her" ? includePublic && isPublicProfileEnabled(env) ? `${THREADS_SCOPES_HER},${THREADS_SCOPE_PUBLIC}` : THREADS_SCOPES_HER : THREADS_SCOPES_HIM,
     response_type: "code",
     state
   });
@@ -3166,9 +3166,12 @@ async function insertPosts(env, posts, epoch) {
   }
   return inserted;
 }
+function isPublicProfileEnabled(env) {
+  return env.THREADS_PUBLIC_PROFILE_ENABLED === "true";
+}
 async function getPublicProfile(env, connected) {
   const username = normalizeUsername(await stateGet(env.DB, publicUsernameKey));
-  if (!username) return { username: "", status: "disabled" };
+  if (!isPublicProfileEnabled(env) || !username) return { username, status: "disabled" };
   if (!connected) return { username, status: "not_connected" };
   try {
     const record = JSON.parse(await stateGet(env.DB, publicStatusKey) || "null");
@@ -3186,6 +3189,7 @@ async function getThreadsSettings(env, connected) {
   };
 }
 async function pullConfiguredPublicProfile(env, token, epoch) {
+  if (!isPublicProfileEnabled(env)) return { pulled: 0, inserted: 0 };
   const username = normalizeUsername(await stateGet(env.DB, publicUsernameKey));
   if (!username || await tokenEpoch(env.DB, "her") !== epoch) return { pulled: 0, inserted: 0 };
   let status = "unavailable";
@@ -3472,7 +3476,12 @@ async function handleThreadsRequest(req, env) {
     if (hasAutoSync) changes.push([autoSyncKey, body.autoSyncEnabled ? "1" : "0"]);
     if (hasPublic) {
       const username = normalizeUsername(body.publicUsername);
-      if (username !== (await stateGet(env.DB, publicUsernameKey) ?? "")) {
+      const currentUsername = normalizeUsername(await stateGet(env.DB, publicUsernameKey));
+      if (!isPublicProfileEnabled(env)) {
+        if (username && username !== currentUsername) {
+          return err(403, "threads_public_profile_disabled", "\u76EE\u524D\u53EA\u8B80\u53D6\u6388\u6B0A\u5E33\u865F\u81EA\u5DF1\u7684\u8CBC\u6587\u3002");
+        }
+      } else if (username !== currentUsername) {
         changes.push([publicUsernameKey, username], [publicStatusKey, null], ["last_pull_at", null]);
       }
     }
@@ -3509,8 +3518,8 @@ async function handleThreadsRequest(req, env) {
       limits: { maxChars: THREADS_MAX_CHARS, dailyPublishCap: THREADS_DAILY_PUBLISH_CAP, pullIntervalMs: THREADS_PULL_INTERVAL_MS },
       ...await getThreadsSettings(env, her.configured),
       routeB: {
-        status: (await getPublicProfile(env, her.configured)).status === "ready" ? "ready" : "app_review_required",
-        note: "\u516C\u958B\u8CBC\u6587\u9700\u8981 Meta \u7684 threads_profile_discovery \u6B0A\u9650\uFF0C\u4E0D\u5F71\u97FF\u81EA\u5DF1\u7684\u8CBC\u6587\u3002"
+        status: !isPublicProfileEnabled(env) ? "disabled" : (await getPublicProfile(env, her.configured)).status === "ready" ? "ready" : "app_review_required",
+        note: isPublicProfileEnabled(env) ? "\u516C\u958B\u8CBC\u6587\u9700\u8981 Meta \u7684 threads_profile_discovery \u6B0A\u9650\uFF0C\u4E0D\u5F71\u97FF\u81EA\u5DF1\u7684\u8CBC\u6587\u3002" : "\u516C\u958B\u5E33\u865F\u8B80\u53D6\u5DF2\u505C\u7528\uFF0C\u53EA\u8B80\u53D6\u6388\u6B0A\u5E33\u865F\u81EA\u5DF1\u7684\u8CBC\u6587\u3002"
       }
     });
   }

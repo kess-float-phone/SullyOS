@@ -134,3 +134,20 @@
     .ff-settings-navigation:hover > svg:last-child, .ff-setting-link:hover > svg { transform: translateX(2px); }
     .ff-settings-navigation > svg, .ff-setting-link > svg { transition: transform .16s ease; }
 }
+
+/* Threads connection shares the Weibo settings controls and wraps on narrow screens. */
+.friend-feed .ff-threads-connection-actions > .ff-setting-button {
+    flex: 1 1 auto;
+    justify-content: center;
+}
+.friend-feed .ff-threads-settings .friend-feed-cover-option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 12px 0;
+}
+.friend-feed .ff-threads-settings .ff-setting-field > input:disabled {
+    background: color-mix(in srgb, var(--ff-ink) 7%, var(--ff-paper));
+    color: var(--ff-muted);
+    cursor: not-allowed;
+}

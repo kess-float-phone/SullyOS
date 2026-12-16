@@ -47,7 +47,7 @@ describe('Threads in-app settings', () => {
         vi.mocked(fetchThreadsStatus).mockResolvedValue({...status, publishEnabled});
         await render();
         expect(host.textContent).toContain('唯讀模式');
-        expect(host.textContent).toContain('需要 Meta 的公開帳號讀取權限');
+        expect(host.textContent).toContain('Meta 審查通過才能用，目前未申請。');
         expect(host.querySelector('textarea')).toBeNull();
         expect(button('授權發布帳號')).toBeUndefined();
         const toggle = host.querySelector<HTMLInputElement>('input[type=checkbox]')!;
@@ -57,14 +57,29 @@ describe('Threads in-app settings', () => {
         expect(publishThreadsPost).not.toHaveBeenCalled();
     });
 
-    it('uses only her OAuth for both own and optional public reads, with a real-click authorize link', async () => {
+    it('only exposes own-account OAuth and disables public discovery even with a legacy username', async () => {
         vi.mocked(fetchThreadsAuthorizeUrl).mockResolvedValue({authorizeUrl:'https://www.threads.com/oauth/authorize?state=test'});
         await render();
         await click('重新連線');
         expect(fetchThreadsAuthorizeUrl).toHaveBeenLastCalledWith('https://worker.example', 'fixture', 'her', false);
         expect(host.querySelector('a[href*="oauth/authorize"]')?.getAttribute('rel')).toContain('noopener');
-        await click('用我的帳號授權讀取公開貼文');
-        expect(fetchThreadsAuthorizeUrl).toHaveBeenLastCalledWith('https://worker.example', 'fixture', 'her', true);
+        const field = host.querySelector<HTMLInputElement>('input[aria-describedby="threads-public-review-note"]')!;
+        expect(field.disabled).toBe(true);
+        expect(field.value).toBe('public.writer');
+        expect(host.textContent).toContain('請更新 Worker 以停止同步');
+        expect(button('儲存帳號')).toBeUndefined();
+        expect(button('用我的帳號授權讀取公開貼文')).toBeUndefined();
+        expect(fetchThreadsAuthorizeUrl).toHaveBeenCalledOnce();
+        expect(saveThreadsSettings).not.toHaveBeenCalled();
+        const controls = host.querySelector('.ff-threads-connection-actions')!;
+        expect([...controls.querySelectorAll('button')].map(button => button.textContent)).toEqual(['重新連線','重新檢查','斷開連線']);
+    });
+
+    it('keeps a preserved old handle disabled without warning once the upgraded Worker confirms it cannot sync', async () => {
+        vi.mocked(fetchThreadsStatus).mockResolvedValue({...status, publicProfile:{username:'public.writer',status:'disabled'}});
+        await render();
+        expect(host.querySelector<HTMLInputElement>('input[aria-describedby="threads-public-review-note"]')?.disabled).toBe(true);
+        expect(host.textContent).not.toContain('請更新 Worker 以停止同步');
     });
 
     it('only disconnects after confirmation; leaves Meta revocation as a separate action', async () => {
@@ -95,7 +110,9 @@ describe('Threads in-app settings', () => {
         vi.mocked(saveThreadsSettings).mockResolvedValue({autoSyncEnabled:false, publicProfile:status.publicProfile!});
         vi.mocked(pullThreadsNow).mockResolvedValue({pulled:3,inserted:2,fetched:3,saved:3,serverTime:1234});
         await render();
-        const auto = host.querySelectorAll<HTMLInputElement>('input[type=checkbox]')[1];
+        const toggles = host.querySelectorAll<HTMLInputElement>('input[type=checkbox]');
+        expect(toggles[0].closest('label')).not.toBe(toggles[1].closest('label'));
+        const auto = toggles[1];
         await act(async () => { auto.click(); });
         expect(saveThreadsSettings).toHaveBeenCalledOnce();
         expect(saveThreadsSettings).toHaveBeenCalledWith('https://worker.example','fixture',{autoSyncEnabled:false});

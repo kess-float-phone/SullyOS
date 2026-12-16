@@ -416,9 +416,34 @@ describe('Threads public profile, scoped sync, and disconnect', () => {
         return new URL(authorizeUrl);
     };
 
+    it('defaults to own posts even with a previously authorized, ready public profile', async () => {
+        installFetch();
+        const db = new FakeD1();
+        const env = makeEnv(db);
+        const optedIn = { ...env, THREADS_PUBLIC_PROFILE_ENABLED: 'true' };
+        await call(optedIn, '/threads-settings', { publicUsername: 'friend' });
+        publicFixture = { body: { data: [{ id: 'public-legacy', username: 'friend' }] } };
+        await call(optedIn, '/threads-pull', {});
+        expect(db.posts.has('public-legacy')).toBe(true);
+        calls.length = 0;
+        expect((await grant(env, 'her', true)).searchParams.get('scope')).toBe(THREADS_SCOPES_HER);
+        expect((await call(env, '/threads-settings', { publicUsername: 'other' })).status).toBe(403);
+        await expect((await call(env, '/threads-settings', { publicUsername: '', autoSyncEnabled: false })).json())
+            .resolves.toMatchObject({ autoSyncEnabled: false, publicProfile: { username: 'friend', status: 'disabled' } });
+        await expect((await call(env, '/threads-pull', {})).json()).resolves.toMatchObject({
+            ok: true, pulled: 2, publicProfile: { username: 'friend', status: 'disabled' },
+        });
+        expect(calls.some(c => new URL(c.url).pathname.endsWith('/profile_posts'))).toBe(false);
+        await expect((await call(env, '/threads-sync')).json()).resolves.toMatchObject({
+            publicUsername: null, publicProfile: { username: 'friend', status: 'disabled' },
+            posts: [{ id: 'post-2' }, { id: 'post-1' }],
+        });
+        expect(db.posts.has('public-legacy')).toBe(true);
+    });
+
     it('uses her optional discovery scope, never publishing scopes, and validates authenticated settings', async () => {
         const fetchMock = installFetch();
-        const env = makeEnv(new FakeD1());
+        const env = { ...makeEnv(new FakeD1()), THREADS_PUBLIC_PROFILE_ENABLED: 'true' };
         expect((await handleThreadsRequest(request('/threads-settings', { publicUsername: 'friend' }, false), env))?.status).toBe(401);
         expect((await call(env, '/threads-settings', { publicUsername: 'https://www.threads.com/@friend' })).status).toBe(400);
         expect((await call(env, '/threads-settings', { publicUsername: 'friend,another' })).status).toBe(400);
@@ -433,7 +458,7 @@ describe('Threads public profile, scoped sync, and disconnect', () => {
 
     it('does not block or hide her own posts when public discovery is not granted', async () => {
         installFetch();
-        const env = makeEnv(new FakeD1());
+        const env = { ...makeEnv(new FakeD1()), THREADS_PUBLIC_PROFILE_ENABLED: 'true' };
         await call(env, '/threads-settings', { publicUsername: 'friend' });
         await expect((await call(env, '/threads-pull', {})).json()).resolves.toMatchObject({
             ok: true, pulled: 2, publicProfile: { username: 'friend', status: 'permission_required' },
@@ -446,7 +471,7 @@ describe('Threads public profile, scoped sync, and disconnect', () => {
     it('loads only the configured public account with her credential, then filters before LIMIT on scope changes', async () => {
         installFetch();
         const db = new FakeD1();
-        const env = makeEnv(db);
+        const env = { ...makeEnv(db), THREADS_PUBLIC_PROFILE_ENABLED: 'true' };
         await call(env, '/threads-settings', { publicUsername: 'friend' });
         db.posts.set('public-1', { id: 'public-1', account: 'him', username: 'friend', replied: 1, reply_id: 'already-replied' });
         publicFixture = { body: { data: [
@@ -477,7 +502,7 @@ describe('Threads public profile, scoped sync, and disconnect', () => {
     it('does not auto-pull when disabled, still accepts manual pulls, and never feeds public posts into cron auto-reply', async () => {
         installFetch();
         const db = new FakeD1();
-        const env = makeEnv(db);
+        const env = { ...makeEnv(db), THREADS_PUBLIC_PROFILE_ENABLED: 'true' };
         await call(env, '/threads-settings', { publicUsername: 'friend', autoSyncEnabled: false });
         publicFixture = { body: { data: [{ id: 'public-1', username: 'friend' }] } };
         expect((await runThreadsCron(env)).pulled).toBe(0);
@@ -552,7 +577,7 @@ describe('handleThreadsRequest 路由', () => {
         expect(calls).toHaveLength(0);
         expect(body.tokens.her.configured).toBe(true);
         expect(body.tokens.her.source).toBe('secret'); // 還沒刷新過，Secret 是初始值
-        expect(body.routeB.status).toBe('app_review_required');
+        expect(body.routeB.status).toBe('disabled');
     });
 
     it('預設拒絕發布路由及直接呼叫，均不觸發 Meta', async () => {

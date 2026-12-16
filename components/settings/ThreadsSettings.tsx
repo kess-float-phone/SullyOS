@@ -5,20 +5,11 @@ import {
 } from '../../utils/threadsSync';
 import {isThreadsFeedVisible, setThreadsFeedVisible, threadsPermalink} from '../../utils/threadsChatDraft';
 
-const publicLabels = {
-    disabled: '未設定公開帳號',
-    not_connected: '請先連線你的帳號',
-    pending: '等待同步',
-    ready: '已開啟讀取',
-    permission_required: '需要 Meta 的公開帳號讀取權限',
-    unavailable: 'Meta 目前無法提供這個帳號的貼文',
-} as const;
 const actionClass = 'ff-setting-button ff-setting-secondary';
 
 export function ThreadsSettings({workerUrl, workerToken}: {workerUrl: string; workerToken: string}) {
     const [status, setStatus] = useState<ThreadsStatus | null>(null);
     const [showFeed, setShowFeed] = useState(isThreadsFeedVisible);
-    const [username, setUsername] = useState('');
     const [busy, setBusy] = useState(false);
     const running = useRef(false);
     const [notice, setNotice] = useState('');
@@ -30,7 +21,6 @@ export function ThreadsSettings({workerUrl, workerToken}: {workerUrl: string; wo
     const refresh = useCallback(async () => {
         const next = await fetchThreadsStatus(workerUrl, workerToken);
         setStatus(next);
-        setUsername(next.publicProfile?.username || '');
     }, [workerUrl, workerToken]);
 
     useEffect(() => {
@@ -39,7 +29,7 @@ export function ThreadsSettings({workerUrl, workerToken}: {workerUrl: string; wo
         setStatus(null);
         setBusy(true);
         void fetchThreadsStatus(workerUrl, workerToken).then(next => {
-            if (active) { setStatus(next); setUsername(next.publicProfile?.username || ''); }
+            if (active) setStatus(next);
         }, () => { if (active) setNotice('讀不到連線狀態，請重新檢查。'); })
             .finally(() => { if (active) setBusy(false); });
         return () => { active = false; };
@@ -54,9 +44,9 @@ export function ThreadsSettings({workerUrl, workerToken}: {workerUrl: string; wo
         catch { setNotice(error); }
         finally { running.current = false; setBusy(false); }
     };
-    const prepareOAuth = (account: ThreadsAccount, includePublic = false) => run(async () => {
+    const prepareOAuth = (account: ThreadsAccount) => run(async () => {
         setOAuth(null);
-        const {authorizeUrl} = await fetchThreadsAuthorizeUrl(workerUrl, workerToken, account, includePublic);
+        const {authorizeUrl} = await fetchThreadsAuthorizeUrl(workerUrl, workerToken, account, false);
         setOAuth({account, url: authorizeUrl});
     }, '無法準備授權，請確認 Worker 已設定 Meta App。');
     const disconnect = (account: ThreadsAccount) => run(async () => {
@@ -69,13 +59,12 @@ export function ThreadsSettings({workerUrl, workerToken}: {workerUrl: string; wo
         await refresh().catch(() => undefined);
         setNotice('已斷開糯米連線。若要從 Meta 撤銷授權，請到 Threads 帳號設定。');
     }, '斷開失敗，連線尚未確認解除。');
-    const updateSettings = (change: {publicUsername?: string; autoSyncEnabled?: boolean}) => run(async () => {
+    const updateSettings = (change: {autoSyncEnabled: boolean}) => run(async () => {
         const next = await saveThreadsSettings(workerUrl, workerToken, change);
         setOAuth(null);
         setStatus(previous => previous && {...previous, ...next});
-        if (change.publicUsername !== undefined) setUsername(next.publicProfile.username);
         setNotice('已儲存。');
-    }, '無法儲存同步設定，請檢查公開帳號名稱和 Worker 版本。');
+    }, '無法儲存同步設定，請重新檢查連線。');
     const her = status?.tokens.her;
     const connected = Boolean(her?.configured && her.status !== 'expired');
     const canPublish = status?.publishEnabled === true;
@@ -91,21 +80,22 @@ export function ThreadsSettings({workerUrl, workerToken}: {workerUrl: string; wo
         </div>
     </> : <button type="button" className={actionClass} disabled={busy} onClick={() => setConfirmDisconnect(account)}>斷開連線</button>;
 
-    return <div className="friend-feed-form ff-settings-page" aria-label="連線 Threads">
+    return <div className="friend-feed-form ff-settings-page ff-threads-settings" aria-label="連線 Threads">
         <section className="ff-settings-section">
             <h2>連線狀態</h2>
             <p>{!configured ? '請先在系統設定的「LINE 接入」填 Worker 位址和連線口令。'
                 : status ? connected ? `已連線${status.herUsername ? `：@${status.herUsername}` : ''}${her?.status === 'expiring_soon' ? '（授權快到期）' : ''}`
                     : her?.status === 'expired' ? '授權已失效，請重新連線。' : '尚未連線。只看貼文，用你的帳號就好。'
                 : busy ? '正在讀取連線狀態…' : '目前無法確認連線狀態。'}</p>
-            <div className="ff-setting-actions">
+            <div className="ff-setting-actions ff-threads-connection-actions">
                 <button type="button" className="ff-setting-button ff-setting-primary" disabled={busy || !configured}
                     onClick={() => void prepareOAuth('her')}>{connected ? '重新連線' : '連線 Threads'}</button>
                 <button type="button" className={actionClass} disabled={busy || !configured}
                     onClick={() => void run(refresh, '讀不到連線狀態。')}>重新檢查</button>
-                {oauthLink('her')}
+                {her?.configured && !confirmDisconnect && disconnectButtons('her')}
             </div>
-            {her?.configured && disconnectButtons('her')}
+            {oauth?.account === 'her' && <div className="ff-setting-actions">{oauthLink('her')}</div>}
+            {confirmDisconnect === 'her' && disconnectButtons('her')}
         </section>
 
         <section className="ff-settings-section">
@@ -133,20 +123,13 @@ export function ThreadsSettings({workerUrl, workerToken}: {workerUrl: string; wo
 
         <section className="ff-settings-section">
             <h2>閱讀權限</h2>
-            <p>可讀你的貼文，也可指定一個公開帳號。不讀首頁動態或追蹤清單。</p>
-            <label className="ff-setting-field">他的公開帳號
-                <input autoCapitalize="none" autoCorrect="off" spellCheck={false} value={username}
-                    placeholder="@帳號（選填）" maxLength={61} disabled={busy || !status?.publicProfile}
-                    onChange={event => setUsername(event.currentTarget.value)}/>
+            <p>只讀你自己的 Threads 貼文，不讀首頁動態或追蹤清單。</p>
+            <label className="ff-setting-field">讀取其他公開帳號
+                <input value={status?.publicProfile?.username || ''} placeholder="未開放" disabled
+                    aria-describedby="threads-public-review-note" />
             </label>
-            <div className="ff-setting-actions">
-                <button type="button" className={actionClass} disabled={busy || !status?.publicProfile || username.trim() === status.publicProfile.username}
-                    onClick={() => void updateSettings({publicUsername: username.trim()})}>儲存帳號</button>
-                {status?.publicProfile?.username && <button type="button" className={actionClass} disabled={busy}
-                    onClick={() => void prepareOAuth('her', true)}>用我的帳號授權讀取公開貼文</button>}
-            </div>
-            {status?.publicProfile && <p>{publicLabels[status.publicProfile.status]}</p>}
-            <p>公開貼文要經 Meta 允許。若帳號不公開、被停權或權限不足，仍能讀你自己的貼文。</p>
+            <p id="threads-public-review-note">Meta 審查通過才能用，目前未申請。</p>
+            {status?.publicProfile?.username && status.publicProfile.status !== 'disabled' && <p>Worker 仍有舊的公開帳號讀取設定，請更新 Worker 以停止同步。</p>}
         </section>
 
         <section className="ff-settings-section">

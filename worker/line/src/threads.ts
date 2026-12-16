@@ -70,6 +70,8 @@ export interface ThreadsEnv {
     THREADS_APP_SECRET?: string;
     /** 後端發布許可：只有精確字串 true 會允許發文或回覆。 */
     THREADS_PUBLISH_ENABLED?: string;
+    /** 自架進階選項；只有精確的 true 會允許讀取其他公開帳號。 */
+    THREADS_PUBLIC_PROFILE_ENABLED?: string;
     /** 初始值（手動貼）。刷新後的新 token 存 D1，見 resolveToken()。 */
     THREADS_USER_TOKEN_HER?: string;
     THREADS_USER_TOKEN_HIM?: string;
@@ -352,7 +354,7 @@ export async function buildAuthorizeUrl(env: ThreadsEnv, account: ThreadsAccount
     const params = new URLSearchParams({
         client_id: env.THREADS_APP_ID,
         redirect_uri: redirectUri,
-        scope: account === 'her' ? (includePublic ? `${THREADS_SCOPES_HER},${THREADS_SCOPE_PUBLIC}` : THREADS_SCOPES_HER) : THREADS_SCOPES_HIM,
+        scope: account === 'her' ? (includePublic && isPublicProfileEnabled(env) ? `${THREADS_SCOPES_HER},${THREADS_SCOPE_PUBLIC}` : THREADS_SCOPES_HER) : THREADS_SCOPES_HIM,
         response_type: 'code',
         state,
     });
@@ -557,9 +559,13 @@ async function insertPosts(env: ThreadsEnv, posts: ThreadsPost[], epoch: string)
     return inserted;
 }
 
+function isPublicProfileEnabled(env: ThreadsEnv): boolean {
+    return env.THREADS_PUBLIC_PROFILE_ENABLED === 'true';
+}
+
 async function getPublicProfile(env: ThreadsEnv, connected: boolean): Promise<{ username: string; status: PublicStatus }> {
     const username = normalizeUsername(await stateGet(env.DB, publicUsernameKey));
-    if (!username) return { username: '', status: 'disabled' };
+    if (!isPublicProfileEnabled(env) || !username) return { username, status: 'disabled' };
     if (!connected) return { username, status: 'not_connected' };
     try {
         const record = JSON.parse(await stateGet(env.DB, publicStatusKey) || 'null') as { username: string; status: PublicStatus } | null;
@@ -578,6 +584,7 @@ async function getThreadsSettings(env: ThreadsEnv, connected?: boolean) {
 }
 
 async function pullConfiguredPublicProfile(env: ThreadsEnv, token: string, epoch: string) {
+    if (!isPublicProfileEnabled(env)) return { pulled: 0, inserted: 0 };
     const username = normalizeUsername(await stateGet(env.DB, publicUsernameKey));
     if (!username || await tokenEpoch(env.DB, 'her') !== epoch) return { pulled: 0, inserted: 0 };
     let status: PublicStatus = 'unavailable';
@@ -926,7 +933,13 @@ export async function handleThreadsRequest(req: Request, env: ThreadsEnv): Promi
         if (hasAutoSync) changes.push([autoSyncKey, body.autoSyncEnabled ? '1' : '0']);
         if (hasPublic) {
             const username = normalizeUsername(body.publicUsername);
-            if (username !== (await stateGet(env.DB, publicUsernameKey) ?? '')) {
+            const currentUsername = normalizeUsername(await stateGet(env.DB, publicUsernameKey));
+            if (!isPublicProfileEnabled(env)) {
+                if (username && username !== currentUsername) {
+                    return err(403, 'threads_public_profile_disabled', '目前只讀取授權帳號自己的貼文。');
+                }
+                // A legacy client may submit an empty field on save. Do not erase the stored choice.
+            } else if (username !== currentUsername) {
                 changes.push([publicUsernameKey, username], [publicStatusKey, null], ['last_pull_at', null]);
             }
         }
@@ -960,8 +973,13 @@ export async function handleThreadsRequest(req: Request, env: ThreadsEnv): Promi
             himUsername: publishingProfile?.username ?? null,
             limits: { maxChars: THREADS_MAX_CHARS, dailyPublishCap: THREADS_DAILY_PUBLISH_CAP, pullIntervalMs: THREADS_PULL_INTERVAL_MS },
             ...await getThreadsSettings(env, her.configured),
-            routeB: { status: (await getPublicProfile(env, her.configured)).status === 'ready' ? 'ready' : 'app_review_required',
-                note: '公開貼文需要 Meta 的 threads_profile_discovery 權限，不影響自己的貼文。' },
+            routeB: {
+                status: !isPublicProfileEnabled(env) ? 'disabled'
+                    : (await getPublicProfile(env, her.configured)).status === 'ready' ? 'ready' : 'app_review_required',
+                note: isPublicProfileEnabled(env)
+                    ? '公開貼文需要 Meta 的 threads_profile_discovery 權限，不影響自己的貼文。'
+                    : '公開帳號讀取已停用，只讀取授權帳號自己的貼文。',
+            },
         });
     }
 

@@ -980,6 +980,7 @@ it('opens Threads connection under 嗶嗶 settings and replies in place without 
     await click(host,'連線 Threads');
     expect(host.querySelector('.friend-feed-header h1')?.textContent).toBe('連線 Threads');
     expect(host.querySelector('[aria-label="連線 Threads"]')?.textContent).toContain('已連線：@reader');
+    expect(host.querySelector<HTMLInputElement>('[aria-describedby=threads-public-review-note]')?.disabled).toBe(true);
     expect(host.textContent).not.toContain('授權發布帳號');
     setThreadsFeedVisible(true);
     await act(async () => {handleLocalBack();});
