@@ -207,3 +207,39 @@ describe('web update consent', () => {
     expect(f.reloads()).toBe(0);
   });
 });
+
+describe('台灣繁中網頁更新提示', () => {
+  it('reports ready, blocked, activating and delayed takeover without changing worker messages', async () => {
+    vi.useFakeTimers();
+    try {
+      const f=fixture();
+      await f.session.attach(f.registration as unknown as ServiceWorkerRegistration);
+      expect(f.session.getSnapshot().message).toBe('新版本已準備好，可以更新了');
+      f.setBusy(true);
+      await f.session.apply();
+      expect(f.session.getSnapshot()).toMatchObject({working:false,message:'請等目前回覆、通話或資料操作完成後再更新'});
+      expect(f.worker.messages).toEqual([]);
+      f.setBusy(false);
+      await f.session.apply();
+      expect(f.session.getSnapshot()).toMatchObject({working:true,message:'正在更新，即將重新整理…'});
+      expect(f.worker.messages).toEqual([{type:'SULLY_ACTIVATE_UPDATE'}]);
+      await vi.advanceTimersByTimeAsync(15000);
+      expect(f.session.getSnapshot()).toMatchObject({working:false,message:'更新暫未接管，請稍後重試'});
+      expect(f.reloads()).toBe(0);
+    } finally {vi.useRealTimers();}
+  });
+
+  it('shows network failure and leaves the current cached version usable', async()=>{
+    const f=fixture();
+    Object.assign(f.registration,{waiting:null,update:vi.fn().mockRejectedValue(new Error('offline fixture'))});
+    await f.session.attach(f.registration as unknown as ServiceWorkerRegistration);
+    const checking=f.session.check();
+    expect(f.session.getSnapshot()).toMatchObject({working:true,message:'正在檢查更新…'});
+    await checking;
+    expect(f.session.getSnapshot()).toMatchObject({
+      supported:true,available:false,working:false,stats:{offlineReady:true},
+      message:'暫時無法檢查更新，連線後再試；已快取的內容仍可使用',
+    });
+    expect(f.reloads()).toBe(0);
+  });
+});
