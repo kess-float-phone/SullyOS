@@ -82,7 +82,7 @@ describe('可逆的相对时间补注', () => {
         const props = { node: node('昨天休假'), value: '前天休假', onChange: () => {}, enabled: true };
         const html = renderToStaticMarkup(createElement(MemoryContentEditor, props));
         expect(html).not.toContain('type="date"');
-        expect(html).toContain('系统补注日期不可直接修改');
+        expect(html).toContain('系統補註日期不可直接修改');
         expect(html).toContain('〔2026年9月14日〕');
         const off = renderToStaticMarkup(createElement(MemoryContentEditor, { ...props, enabled: false }));
         expect(off).not.toContain('补注');
@@ -92,7 +92,7 @@ describe('可逆的相对时间补注', () => {
     it('正文界面显示带来源提示的系统补注，关闭后逐字保留原文', () => {
         const memory = node('昨天休假');
         const on = renderToStaticMarkup(createElement(MemoryTimeText, { node: memory, enabled: true }));
-        expect(on).toContain('系统补注 · 参照日 2026-09-16');
+        expect(on).toContain('系統補註 · 參照日 2026-09-16');
         expect(on).toContain('〔2026年9月15日〕');
         expect(renderToStaticMarkup(createElement(MemoryTimeText, { node: memory, enabled: false }))).toBe(memory.content);
         expect(renderToStaticMarkup(createElement(MemoryTimeText, { node: memory, enabled: false, maxLength: 2 }))).toBe('昨天...');
