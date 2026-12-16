@@ -190,8 +190,8 @@ describe('recentChat', () => {
     expect(result).toEqual([
       { role: 'user', text: '你好', time: 2 },
       { role: 'character', text: '[图片]', time: 3 },
-      { role: 'user', text: '[图片]', time: 4 },
-      { role: 'character', text: '看这个 [图片] 和 [图片] 呀', time: 5 },
+      { role: 'user', text: '[圖片]', time: 4 },
+      { role: 'character', text: '看这个 [圖片] 和 [圖片] 呀', time: 5 },
       { role: 'user', text: '[系统: 用户戳了阿澄一下]', time: 6 },
     ]);
     const text = JSON.stringify(result);

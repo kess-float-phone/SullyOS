@@ -45,12 +45,12 @@ function chatMessageText(message: Message, charName: string): string {
       const metadata = JSON.parse(JSON.stringify(message.metadata), (key, value) => (key === 'userName' ? PLACEHOLDER_USER_NAME : value));
       scrubbed = { ...message, metadata };
     } catch {
-      return '[消息]';
+      return '[訊息]';
     }
   }
   const text = normalizeMessageContent(scrubbed, charName, PLACEHOLDER_USER_NAME).split('%%BILINGUAL%%')[0].trim();
-  if (MEDIA_VALUE.test(text)) return '[图片]';
-  return text.replace(EMBEDDED_MEDIA, '[图片]') || '[消息]';
+  if (MEDIA_VALUE.test(text)) return '[圖片]';
+  return text.replace(EMBEDDED_MEDIA, '[圖片]') || '[訊息]';
 }
 
 /** app 的名字来自不可信的包，只用来写调用记录。getState 每次调用时现取，拿到的是当下的角色和 API 配置。 */

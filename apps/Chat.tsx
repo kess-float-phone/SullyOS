@@ -1663,7 +1663,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
                 addToast('圖片已儲存至相簿', 'info');
             } catch (err) {
                 console.warn('[Chat] 图片存相册失败，消息照常发送', err);
-                addToast('图片没能存进相册，消息照常发送', 'error');
+                addToast('圖片未能儲存到相簿，訊息照常傳送', 'error');
             }
         }
 
@@ -1764,7 +1764,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
                 let webpage: ExtractedWebpage | null = null;
                 if (isVideoShareUrl(sharedUrl)) {
                     try {
-                        addToast('正在解析视频链接…', 'info');
+                        addToast('正在解析影片連結…', 'info');
                         webpage = await parseVideoShareUrl(sharedUrl);
                     } catch (e) {
                         console.warn('Video parse failed, fallback to webpage fetch:', e);
@@ -3414,7 +3414,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
         savingConversationFavorite.current = true;
         try {
             await saveConversationContentFavorite(selected, char.id, char.name, userProfile.name);
-            addToast(`已将 ${selected.length} 条消息合并收藏`, 'success');
+            addToast(`已將 ${selected.length} 則訊息合併收藏`, 'success');
             setSelectionMode(false);
             setSelectedMsgIds(new Set());
             setSelectedThinkingMsgIds(new Set());
@@ -3490,7 +3490,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
         const assetId = String(msg.metadata?.collaborationAssetId || '');
         const fileName = String(msg.metadata?.fileName || '协同文件');
         if (!assetId) {
-            addToast('这条文件消息缺少原始文件引用', 'error');
+            addToast('這則檔案訊息缺少原始檔案連結', 'error');
             return;
         }
         const isInstallable = msg.metadata?.collaborationAttachmentKind === 'installable'
@@ -4620,7 +4620,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
                     markAmsgStateDirty({ char, userProfile, groups, realtimeConfig }, 'invalidate');
                     if (activeCharIdRef.current !== char.id) return;
                     setModalType('chat-settings');
-                    addToast('水位线已校准，后续整理从选中消息的下一条开始。', 'success');
+                    addToast('水位線已校準，下次會從所選訊息的下一則開始整理。', 'success');
                 }}
                 contextRangeSnapshot={historyContextRange}
 

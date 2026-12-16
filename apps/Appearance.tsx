@@ -853,7 +853,7 @@ const Appearance: React.FC = () => {
       if (!webFontUrl.trim()) return;
       updateTheme({ customFont: webFontUrl.trim() });
       setWebFontUrl('');
-      addToast('网络字体已应用', 'success');
+      addToast('已套用網路字型', 'success');
   };
 
   // 切换桌面整机风格：动森模式自动撒叶子贴纸（保留用户已有装饰），切回默认时只清掉 acnh 叶子。

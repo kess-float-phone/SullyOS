@@ -2875,7 +2875,7 @@ ${sentencePlan}`;
         }
         await applyStageBackground(await putImageBlob(file));
         setShowBgPicker(false);
-        addToast('视频背景已更新', 'success');
+        addToast('視訊背景已更新', 'success');
       } catch (error: any) {
         addToast(error?.message || '背景匯入失敗', 'error');
       } finally {
@@ -2897,7 +2897,7 @@ ${sentencePlan}`;
     }
     await applyStageBackground(url);
     setShowBgPicker(false);
-    addToast('视频背景已更新', 'success');
+    addToast('視訊背景已更新', 'success');
   };
 
   if (blockedCallLock) return <AppLockScreen lock={blockedCallLock} onBack={() => setBlockedCallCharId(null)} />;
@@ -3169,7 +3169,7 @@ ${sentencePlan}`;
                   <div className="mt-2 grid grid-cols-2 gap-1.5">
                     {([
                       { value: 'basic' as const, label: '基础版', detail: '零额外请求' },
-                      { value: 'high' as const, label: '高质量版', detail: '副 API 排练' },
+                      { value: 'high' as const, label: '高品質版', detail: '使用副 API 排練' },
                     ]).map(option => {
                       const active = (selectedChar?.videoCallPerformanceQuality || 'basic') === option.value;
                       return (
@@ -3180,7 +3180,7 @@ ${sentencePlan}`;
                             updateCharacter(selectedChar.id, { videoCallPerformanceQuality: option.value });
                             addToast(
                               option.value === 'high'
-                                ? '已開啟高質量動作排練：每輪會多呼叫一次情緒 Buff API'
+                                ? '已開啟高品質動作排練：每輪會多呼叫一次情緒 Buff API'
                                 : '已切换基础动作排练',
                               'success',
                             );
@@ -3969,9 +3969,9 @@ ${sentencePlan}`;
               <button
                 onClick={async () => {
                   const confirmed = await requestConfirm({
-                    title: '恢复默认背景？',
-                    message: '将移除当前自定义视频通话背景并恢复默认画面。',
-                    confirmText: '恢复默认',
+                    title: '還原預設背景？',
+                    message: '將移除目前自訂的視訊通話背景，並還原預設畫面。',
+                    confirmText: '還原預設',
                     variant: 'warning',
                   });
                   if (!confirmed) return;

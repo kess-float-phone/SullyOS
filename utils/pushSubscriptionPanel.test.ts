@@ -77,14 +77,14 @@ describe('通知状态按实际通道展示', () => {
     expect(host.textContent).toContain('暂时无法读取');
     expect(host.textContent).not.toContain('没有登记');
     expect(host.textContent).not.toContain('已连接');
-    await click('刷新');
+    await click('重新整理');
     expect(host.textContent).toContain('已连接');
     expect(host.textContent).not.toContain('暂时无法读取');
   });
   it('APK 使用第三方 App 时仍展示选中的第三方通道', async () => {
     mock.config.mockResolvedValue({ workerUrl: 'https://worker.example.test', pushMode: 'third-party', thirdPartyPush: { provider: 'bark', token: 'test-device', serverUrl: 'https://api.day.app' } });
     await render();
-    expect(host.textContent).toContain('第三方推送 App');
+    expect(host.textContent).toContain('第三方推播 App');
     expect(host.textContent).toContain('重新登记到 Worker');
     expect(mock.status).not.toHaveBeenCalled();
     expect(mock.browser).not.toHaveBeenCalled();
@@ -94,7 +94,7 @@ describe('通知状态按实际通道展示', () => {
     mock.browser.mockResolvedValue({ supported: true, permission: 'denied', swState: 'activated', endpoint: null, endpointDead: false, channel: 'FCM', capacitorNative: false });
     mock.compare.mockReturnValue('missing');
     await render();
-    expect(host.textContent).toContain('浏览器支持');
+    expect(host.textContent).toContain('瀏覽器支援');
     expect(host.textContent).toContain('Service Worker');
     expect(host.textContent).toContain('重置订阅');
     expect(host.querySelector('.text-rose-600')).not.toBeNull();

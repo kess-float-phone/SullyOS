@@ -25,8 +25,8 @@ export default function PushModeSelector({ nativeApp, thirdParty, disabled, onSe
   // The guide and notification panel can both be mounted; each needs its own radio group.
   const id = useId();
   const options = [
-    { value: 'web-push' as const, title: '系统推送', description: nativeApp ? '仅网页 / PWA 可用，当前 App 不适用' : IS_IOS_PACKAGE ? '通过苹果推送接收通知，显示角色头像（推荐）' : '直接通过当前浏览器接收通知', selected: !thirdParty, unavailable: nativeApp },
-    { value: 'third-party' as const, title: '第三方推送 App', description: '选择一个推送 App 来接收通知', selected: thirdParty, unavailable: false },
+    { value: 'web-push' as const, title: '系統推播', description: nativeApp ? '僅網頁／PWA 支援，目前的 App 不適用' : IS_IOS_PACKAGE ? '透過 Apple 推播接收通知，顯示角色頭貼（建議）' : '直接透過目前瀏覽器接收通知', selected: !thirdParty, unavailable: nativeApp },
+    { value: 'third-party' as const, title: '第三方推播 App', description: '選擇一個推播 App 來接收通知', selected: thirdParty, unavailable: false },
   ];
   return <fieldset className="amsg-push-choice" aria-describedby={`${id}-help`}>
     <legend>通知接收方式<span>二选一</span></legend>

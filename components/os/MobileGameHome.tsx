@@ -241,7 +241,7 @@ const MobileGameHome: React.FC = () => {
             if (visible.length > 0) {
                 const last = visible[visible.length - 1];
                 const clean = last.content.replace(/\[.*?\]/g, '').trim();
-                setLastMessage(clean || (last.type === 'image' ? '[图片]' : '[消息]'));
+                setLastMessage(clean || (last.type === 'image' ? '[圖片]' : '[訊息]'));
             } else {
                 setLastMessage(target.description || '');
             }

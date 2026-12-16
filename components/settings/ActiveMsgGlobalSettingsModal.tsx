@@ -1070,7 +1070,7 @@ const ActiveMsgGlobalSettingsModal: React.FC<ActiveMsgGlobalSettingsModalProps> 
       await refresh();
       setVerifiedConnection({ workerUrl: result.workerUrl, serverToken: secrets.AMSG_SERVER_TOKEN || '' });
       warnings.forEach((warning) => addToast(warning.message, 'info'));
-      addToast('已连接成功，主动消息 2.0 可以用了。', 'success');
+      addToast('已連線成功，可以使用主動訊息 2.0。', 'success');
     } catch (error: any) {
       // 报错原文只进界面，不进上报（可能带地址、账号 id）。
       setProvisionError(error?.message || '部署过程中出错了。');
@@ -1121,7 +1121,7 @@ const ActiveMsgGlobalSettingsModal: React.FC<ActiveMsgGlobalSettingsModalProps> 
       setVerifiedConnection({ workerUrl: config.workerUrl, serverToken: config.serverToken || '' });
       // 从「直接填 Worker 地址」连上的：引导停在第 0 步，不收起的话会掉进介绍页。
       if (manualConnect) { setManualConnect(false); setView('panel'); }
-      addToast('已连接成功，主动消息 2.0 可以用了。', 'success');
+      addToast('已連線成功，可以使用主動訊息 2.0。', 'success');
       // 连上了但有一块是哑的（最典型是 VAPID 没配齐：任务建得成、到点一条都推不出去，
       // 而界面上没有任何异常）。这类问题用户自己发现不了，连接这一刻不说就没人说了。
       warnings.forEach((warning) => addToast(warning.message, 'info'));
@@ -1479,12 +1479,12 @@ const ActiveMsgGlobalSettingsModal: React.FC<ActiveMsgGlobalSettingsModalProps> 
         const res = await setAmsg2GlobalEnabled(next, { realtimeConfig });
         if (!res.ok) {
           addToast(
-            res.errorMessage || '网络波动，未成功开启主动消息 2.0，请稍后重试。',
+            res.errorMessage || '網路不穩，未能開啟主動訊息 2.0，請稍後再試。',
             'error',
           );
         } else {
           addToast(
-            res.cronNotice || (next ? '已恢复主动消息 2.0。' : '已暂停主动消息 2.0，连接配置已保留。'),
+            res.cronNotice || (next ? '已恢復主動訊息 2.0。' : '已暫停主動訊息 2.0，連線設定已保留。'),
             res.cronNotice ? 'info' : 'success',
           );
         }
@@ -2185,11 +2185,11 @@ const ActiveMsgGlobalSettingsModal: React.FC<ActiveMsgGlobalSettingsModalProps> 
   // 安卓 App 只能走 ntfy 等第三方接收；iOS 包的系统推送走 APNs，和网页版一样是「系统推送 / 第三方推送 App」二选一。
   const nativeApp = !IS_IOS_PACKAGE && (detectCapacitorNative() || pushStatus?.transport === 'unified-push');
   const pushTitle = config.pushMode === 'third-party'
-    ? '第三方推送 App'
-    : nativeApp ? '第三方推送 · ntfy' : '通知与推送通道';
+    ? '第三方推播 App'
+    : nativeApp ? '第三方推播 · ntfy' : '通知與推播通道';
   const pushProviders = thirdPartyPushProvidersForDisplay();
   const nativePermissionMissing = (pushStatus?.transport === 'unified-push' || pushStatus?.transport === 'apns') && pushStatus.permission !== 'granted';
-  const pushStatusText = globallyPaused ? '已暂停' : checkingPush ? '检查中…' : pushCheckError ? '暂时无法检查' : pushStatus?.hasSubscription ? nativePermissionMissing ? '已连接 · 待允许通知' : '已开启' : '未开启';
+  const pushStatusText = globallyPaused ? '已暫停' : checkingPush ? '檢查中…' : pushCheckError ? '暫時無法檢查' : pushStatus?.hasSubscription ? nativePermissionMissing ? '已連線 · 待允許通知' : '已開啟' : '未開啟';
   const pushStatusClass = globallyPaused || checkingPush || pushCheckError ? 'text-slate-400' : pushStatus?.hasSubscription && !nativePermissionMissing ? 'text-emerald-600' : 'text-amber-600';
   const pushBody = (
     <>
@@ -2197,7 +2197,7 @@ const ActiveMsgGlobalSettingsModal: React.FC<ActiveMsgGlobalSettingsModalProps> 
             onSelect={mode => { if (!nativeApp) void handleSwitchPushMode(mode); }} />
 
           {nativeApp && <>
-            <p id={`${tabPrefix}-native-push-note`} className="amsg-native-push-note">当前为 App 版本，系统推送仅适用于网页 / PWA。请使用 ntfy 等第三方接收方案；通知仍会显示在手机通知栏。</p>
+            <p id={`${tabPrefix}-native-push-note`} className="amsg-native-push-note">目前為 App 版，這裡的系統推播只適用於網頁／PWA。請使用 ntfy 等第三方接收方案，通知仍會顯示在手機通知中心。</p>
             <div className="amsg-native-provider">
               <label htmlFor={`${tabPrefix}-native-provider`}>第三方接收方案</label>
               <select id={`${tabPrefix}-native-provider`} disabled={loading} value={config.pushMode === 'third-party' ? getThirdPartyPushProviderMeta(config.thirdPartyPush?.provider).id : 'ntfy'} onChange={event => {
@@ -2358,7 +2358,7 @@ const ActiveMsgGlobalSettingsModal: React.FC<ActiveMsgGlobalSettingsModalProps> 
                         disabled={loading || globallyPaused}
                         className="shrink-0 px-3.5 py-2.5 bg-white border border-slate-300 text-slate-700 font-bold rounded-xl active:scale-95 transition-transform disabled:opacity-50 text-xs"
                       >
-                        发送测试通知
+                        發送測試通知
                       </button>
                     ) : null}
                   </div>
@@ -2370,7 +2370,7 @@ const ActiveMsgGlobalSettingsModal: React.FC<ActiveMsgGlobalSettingsModalProps> 
             <>
               {nativeApp ? (
                 <p className="text-xs leading-relaxed text-slate-500">
-                  保持 ntfy 在后台运行，并允许本 App 发送通知。换设备后，在这里重新连接通知，接收位置会切换到这台设备。
+                  讓 ntfy 在背景執行，並允許這個 App 發送通知。換裝置後，在這裡重新連接通知，接收位置會切換到這台裝置。
                 </p>
               ) : IS_IOS_PACKAGE ? (
                 <p className="text-xs leading-relaxed text-slate-500">
@@ -2379,8 +2379,8 @@ const ActiveMsgGlobalSettingsModal: React.FC<ActiveMsgGlobalSettingsModalProps> 
                 </p>
               ) : (
                 <p className="text-xs leading-relaxed text-slate-500">
-                  若你的 iOS 版本不支持网页推送，或受网络影响（如谷歌浏览器）收不到通知，可切换到上方的「第三方推送 App」。
-                  换了设备或浏览器，在新设备上点一次「开启通知与推送」，会覆盖原来的订阅，之后通知只发到新设备。
+                  若妳的 iOS 版本不支援網頁推播，或受網路影響（如 Google 瀏覽器）收不到通知，可切換到上方的「第三方推播 App」。
+                  換了裝置或瀏覽器，在新裝置上點一次「開啟通知與推播」，會覆蓋原本的訂閱，之後通知只發到新裝置。
                 </p>
               )}
               {pushStatus?.needsDistributor ? (
@@ -2411,7 +2411,7 @@ const ActiveMsgGlobalSettingsModal: React.FC<ActiveMsgGlobalSettingsModalProps> 
                   className="flex-1 py-2.5 bg-primary text-white font-bold rounded-xl active:scale-95 transition-transform disabled:opacity-50"
                 >
                   {/* 按钮文案按当前状态写：已经开着时点它是重建一遍订阅，不写成「开启」 */}
-                  {loading ? '处理中...' : nativeApp ? (pushStatus?.hasSubscription && !nativePermissionMissing ? '重新连接通知' : '连接 ntfy 并开启通知') : pushStatus?.hasSubscription ? '重新连接通知' : '开启通知与推送'}
+                  {loading ? '处理中...' : nativeApp ? (pushStatus?.hasSubscription && !nativePermissionMissing ? '重新連接通知' : '連接 ntfy 並開啟通知') : pushStatus?.hasSubscription ? '重新連接通知' : '開啟通知與推播'}
                 </button>
                 {isConnected && pushStatus?.hasSubscription ? (
                   <button
@@ -2420,7 +2420,7 @@ const ActiveMsgGlobalSettingsModal: React.FC<ActiveMsgGlobalSettingsModalProps> 
                     disabled={loading || globallyPaused}
                     className="shrink-0 px-3.5 py-2.5 bg-white border border-slate-300 text-slate-700 font-bold rounded-xl active:scale-95 transition-transform disabled:opacity-50 text-xs"
                   >
-                    发送测试通知
+                    發送測試通知
                   </button>
                 ) : null}
               </div>
@@ -2780,8 +2780,8 @@ const ActiveMsgGlobalSettingsModal: React.FC<ActiveMsgGlobalSettingsModalProps> 
       <AmsgConnectionGate connected={isConnected} onConnect={() => onSelectWorkspace?.('config')}>
       <p className="amsg-caption">选择接收方案，检查设备通知。</p>
       <div className="amsg-notification-controls space-y-4">{pushBody}</div>
-      {workspaceSection === 'push' && <section className="amsg-device-card"><h4><AmsgIcon name="device" />设备与状态</h4><PushSubscriptionPanel workspace active={!covered && isConnected} addToast={addToast} testResult={testPushResult} />
-        <details className="amsg-faq amsg-details"><summary><AmsgIcon name="info" />常见问题<AmsgIcon name="chevron" className="amsg-details-chevron ml-auto" /></summary><div><h5>显示已连接，为什么没弹通知？</h5><p>先点「发送测试通知」并查看手机通知栏。连接状态只说明配置情况，系统权限、后台运行限制和网络也会影响通知显示。</p><h5>换设备后，旧设备还会收到吗？</h5><p>同一个身份只登记一个接收位置，后登记的设备会替换之前的。需要切回来时，在原设备重新连接通知即可。</p></div></details>
+      {workspaceSection === 'push' && <section className="amsg-device-card"><h4><AmsgIcon name="device" />裝置與狀態</h4><PushSubscriptionPanel workspace active={!covered && isConnected} addToast={addToast} testResult={testPushResult} />
+        <details className="amsg-faq amsg-details"><summary><AmsgIcon name="info" />常见问题<AmsgIcon name="chevron" className="amsg-details-chevron ml-auto" /></summary><div><h5>顯示已連線，為什麼沒顯示通知？</h5><p>先點「發送測試通知」，再查看手機通知中心。連線狀態只代表設定情況，系統權限、背景執行限制和網路也會影響通知。</p><h5>換裝置後，舊裝置還會收到嗎？</h5><p>同一個身分只登記一個接收位置，後登記的裝置會取代原本的裝置。要切回去時，在原裝置重新連接通知即可。</p></div></details>
       </section>}
       </AmsgConnectionGate>
       </AmsgVisitedPanel>

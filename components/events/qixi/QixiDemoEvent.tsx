@@ -291,7 +291,7 @@ const QixiFlappyLoader = React.forwardRef<QixiFlappyHandle, {
             ctx.fillStyle = 'rgba(255,237,246,.62)';
             ctx.font = '9px sans-serif';
             ctx.textAlign = 'center';
-            ctx.fillText(topH % 2 ? '{…}' : '[消息]', pipe.x + 29, Math.max(24, topH - 14));
+            ctx.fillText(topH % 2 ? '{…}' : '[訊息]', pipe.x + 29, Math.max(24, topH - 14));
             ctx.fillText('上下文', pipe.x + 29, bottomY + 22);
         }
         ctx.save();
@@ -1156,7 +1156,7 @@ export const QixiDemoSession: React.FC<QixiDemoSessionProps> = ({ char, user, ap
     );
 
     const renderFakeChat = () => (
-        <main className="q7-chat"><ExitButton onClose={onClose} /><header><button>‹</button><i>{char.name.trim().charAt(0)}</i><span><b>{char.name}</b><small>在线</small></span></header><section><time>七夕 · 23:57</time>{activeBundle.openingChat.map((line, index) => <p key={index}><AnimatedText text={line} /></p>)}<em><i /> 輸入狀態反覆消失</em></section><footer><button>＋</button><button type="button" className="q7-glitch-input" data-qixi-action="send-code" onClick={() => setGame(current => ({ ...current, stage: 'distort' }))}><span>點一下異常的輸入框</span><i>│</i></button><button>↑</button></footer></main>
+        <main className="q7-chat"><ExitButton onClose={onClose} /><header><button>‹</button><i>{char.name.trim().charAt(0)}</i><span><b>{char.name}</b><small>在線</small></span></header><section><time>七夕 · 23:57</time>{activeBundle.openingChat.map((line, index) => <p key={index}><AnimatedText text={line} /></p>)}<em><i /> 輸入狀態反覆消失</em></section><footer><button>＋</button><button type="button" className="q7-glitch-input" data-qixi-action="send-code" onClick={() => setGame(current => ({ ...current, stage: 'distort' }))}><span>點一下異常的輸入框</span><i>│</i></button><button>↑</button></footer></main>
     );
 
     const renderDistort = () => (

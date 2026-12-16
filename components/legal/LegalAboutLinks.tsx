@@ -2,9 +2,10 @@ import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocalBackHandler } from '../../hooks/useLocalBackHandler';
 import { LEGAL_CONTACT_EMAIL, LEGAL_OPERATOR, type LegalDocId } from '../../utils/legalConsent';
-import LegalDocumentPage, { LEGAL_DOC_TITLES } from './LegalDocumentPage';
+import LegalDocumentPage from './LegalDocumentPage';
 
 const DOCS: LegalDocId[] = ['privacy', 'terms'];
+const ABOUT_DOC_LABELS: Record<LegalDocId, string> = { privacy: '隱私政策', terms: '使用者協議' };
 
 /** 设置页「关于」：两份协议的阅读入口与反馈邮箱。复制按钮沿用装扮库举报入口的做法。 */
 const LegalAboutLinks: React.FC = () => {
@@ -20,7 +21,7 @@ const LegalAboutLinks: React.FC = () => {
         <div className="divide-y divide-slate-100 text-sm text-slate-700">
             {DOCS.map(doc => (
                 <button key={doc} type="button" onClick={() => setReading(doc)} className="flex w-full items-center justify-between py-3 text-left active:opacity-60">
-                    <span>《{LEGAL_DOC_TITLES[doc]}》</span>
+                    <span>《{ABOUT_DOC_LABELS[doc]}》</span>
                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="h-4 w-4 text-slate-300"><path strokeLinecap="round" strokeLinejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" /></svg>
                 </button>
             ))}

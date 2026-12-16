@@ -392,7 +392,7 @@ const Character: React.FC<{ profileCharacterId?: string }> = ({ profileCharacter
       try {
           const outcome = await disableCharacterAmsg2Schedule(targetChar);
           if (outcome.cleanupFailed) {
-              addToast('TA 在云端的聊天上下文没能清掉，可以稍后进主动消息 2.0 面板再关一次。', 'error');
+              addToast('未能清除 TA 在雲端的聊天上下文。稍後可在主動訊息 2.0 面板再關閉一次。', 'error');
           }
           updateCharacter(targetId, prev => ({
               timeAwarenessEnabled: false,
@@ -415,7 +415,7 @@ const Character: React.FC<{ profileCharacterId?: string }> = ({ profileCharacter
           },
       }));
       setShowTimeAwareAmsgModal(false);
-      addToast('已关闭聊天时间感知并保留主动消息 2.0（主动消息仍按现实时间运行）。', 'info');
+      addToast('已關閉聊天時間感知。主動訊息 2.0 仍會依現實時間運作。', 'info');
   };
 
   // Worldbook Logic
@@ -661,7 +661,7 @@ const Character: React.FC<{ profileCharacterId?: string }> = ({ profileCharacter
               const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
               return key === dateStr;
           });
-          if (dayMsgs.length === 0) { addToast(`${dateStr} 当天无消息可总结`, 'info'); return; }
+          if (dayMsgs.length === 0) { addToast(`${dateStr} 當天沒有訊息可摘要`, 'info'); return; }
 
           const timeFmt = (ts: number) => new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
           const rawLog = dayMsgs

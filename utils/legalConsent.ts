@@ -13,7 +13,7 @@ export const LEGAL_CONSENT_KEY = 'sullyos_notice_legal_consent_v1';
 
 /** 反馈、举报和协议正文里统一使用的联系邮箱与运营方署名。 */
 export const LEGAL_CONTACT_EMAIL = 'legal@yukine.cc';
-export const LEGAL_OPERATOR = '糯米机开发组';
+export const LEGAL_OPERATOR = '糯米機開發組';
 
 /**
  * 「用过这台设备」的信号：启动免责弹窗的已读标记。

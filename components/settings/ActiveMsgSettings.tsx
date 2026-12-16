@@ -15,22 +15,22 @@ const SectionIcon = ({ name }: { name: AmsgSettingsPage }) => <svg viewBox="0 0 
       : <><circle cx="12" cy="12" r="9" /><path strokeLinecap="round" d="M12 7v5l3 2" /></>}
 </svg>;
 const SECTIONS: { id: AmsgSettingsPage; label: string }[] = [
-  { id: 'overview', label: '功能总览' },
-  { id: 'push', label: '通知与设备' },
-  { id: 'features', label: '后台管理' },
+  { id: 'overview', label: '功能總覽' },
+  { id: 'push', label: '通知與設備' },
+  { id: 'features', label: '後台管理' },
 ];
 
 export function ActiveMsgSettingsEntry({ onOpen, connected = false, enabled, cronPaused = false, toggling, onToggle }: { onOpen: (page: AmsgSettingsPage) => void; connected?: boolean; enabled?: boolean; cronPaused?: boolean; toggling?: boolean; onToggle?: (enabled: boolean) => void }) {
   return <div className="amsg-settings-entry-row"><button type="button" className="amsg-settings-entry" data-has-toggle={enabled !== undefined || undefined} onClick={() => onOpen(connected ? 'overview' : 'config')}>
     <span className="amsg-entry-icon"><SectionIcon name="config" /></span>
     <span className="min-w-0 flex-1 text-left">
-      <span className="block text-sm font-semibold text-slate-600 tracking-wider">主动消息 2.0</span>
+      <span className="block text-sm font-semibold text-slate-600 tracking-wider">主動訊息 2.0</span>
       {connected && enabled !== false && cronPaused ? (
-        <span className="mt-0.5 inline-block rounded-md bg-amber-50 px-1.5 py-0.5 text-[10px] font-bold text-amber-700">后台任务已暂停</span>
+        <span className="mt-0.5 inline-block rounded-md bg-amber-50 px-1.5 py-0.5 text-[10px] font-bold text-amber-700">後台任務已暫停</span>
       ) : null}
     </span>
     <svg className="amsg-entry-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="m9 6 6 6-6 6" /></svg>
-  </button>{enabled !== undefined && <Switch checked={enabled} aria-label="主动消息 2.0 总开关" disabled={toggling} onChange={next => onToggle?.(next)} className="amsg-entry-switch" />}</div>;
+  </button>{enabled !== undefined && <Switch checked={enabled} aria-label="主動訊息 2.0 總開關" disabled={toggling} onChange={next => onToggle?.(next)} className="amsg-entry-switch" />}</div>;
 }
 
 export function ActiveMsgSettingsPages({ initialPage, onClose, addToast, realtimeConfig, characters, characterGroups = [], characterSettings, onToggleGlobalEnabled, onReenabledAfterConnect, onRestoreBackup }: {
@@ -70,8 +70,8 @@ export function ActiveMsgSettingsPages({ initialPage, onClose, addToast, realtim
   const openCloud = useCallback(() => setCloudOpen(true), []);
   const openPush = useCallback(() => select('push'), [select]);
   return <>
-    <SettingsDetailPage isOpen hidden={covered} title="主动消息 2.0" onClose={onClose} navigation={
-      <AmsgTabBar tabs={SECTIONS} selected={selected} onSelect={select} label="主动消息分区" prefix={prefix} panelId={`${prefix}-workspace`} />
+    <SettingsDetailPage isOpen hidden={covered} title="主動訊息 2.0" onClose={onClose} navigation={
+      <AmsgTabBar tabs={SECTIONS} selected={selected} onSelect={select} label="主動訊息分區" prefix={prefix} panelId={`${prefix}-workspace`} />
     }>
       <SettingsPageEmbedded.Provider value>
         <div role="tabpanel" id={`${prefix}-workspace`} aria-labelledby={`${prefix}-tab-${selected}`} className="amsg-primary-panel">

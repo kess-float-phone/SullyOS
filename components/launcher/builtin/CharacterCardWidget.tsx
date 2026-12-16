@@ -153,7 +153,7 @@ export const CharacterCardWidget = ({ config, editing, staticPreview }: Launcher
                                     style={{ background: 'rgba(239,68,68,0.9)', color: 'white' }}>新訊息</div>
                             ) : (
                                 <div className="px-1.5 py-px rounded-full text-[8px] font-bold uppercase tracking-[0.15em]"
-                                    style={paper ? { background: 'rgba(120,131,105,0.16)', color: '#68725b' } : { background: 'rgba(255,255,255,0.18)' }}>在线</div>
+                                    style={paper ? { background: 'rgba(120,131,105,0.16)', color: '#68725b' } : { background: 'rgba(255,255,255,0.18)' }}>在線</div>
                             )}
                         </div>
                         {lastMessage && <div className="text-xs font-medium leading-relaxed opacity-85 flex items-start gap-1.5">

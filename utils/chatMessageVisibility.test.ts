@@ -20,9 +20,9 @@ describe('私聊与桌面预览的消息范围', () => {
         expect(isChatPreviewMessage(note)).toBe(false);
     });
     it('图片与表情只显示类型标签，不泄漏底层存储引用', () => {
-        expect(chatPreviewText(message({ type: 'image', content: 'blobref:private' }))).toBe('[图片]');
+        expect(chatPreviewText(message({ type: 'image', content: 'blobref:private' }))).toBe('[圖片]');
         expect(chatPreviewText(message({ type: 'emoji', content: 'https://example.com/emoji.png' }))).toBe('[表情]');
-        expect(chatPreviewText(message({ content: 'data:image/png;base64,abc' }))).toBe('[图片]');
+        expect(chatPreviewText(message({ content: 'data:image/png;base64,abc' }))).toBe('[圖片]');
         expect(chatPreviewText(message())).toBe('晚安');
     });
     it('双语消息只预览原文，不露出分隔标记和译文', () => {
@@ -127,4 +127,12 @@ describe('先按显示范围过滤，再计算最近 N 条', () => {
         expect(preview.messages.map(m => m.id)).toEqual([id]);
         expect(localStorage.getItem(`mp_lastMsgId_${charId}`)).toBe(String(id));
     });
+});
+
+it('uses the Taiwan fallback while still allowing historical bracketed text and bilingual separators', () => {
+    const legacy = message({ content: '[消息]%%BILINGUAL%%旧译文' });
+    expect(chatPreviewText(legacy)).toBe('[訊息]');
+    expect(chatPreviewText(message({ content: '[旧标记] 这是旧讯息。' }))).toBe('这是旧讯息。');
+    expect(chatPreviewText(message({ type:'image',content:'blobref:private' }))).toBe('[圖片]');
+    expect(legacy.content).toBe('[消息]%%BILINGUAL%%旧译文');
 });

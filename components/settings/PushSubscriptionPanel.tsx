@@ -252,13 +252,13 @@ const PushSubscriptionPanel: React.FC<PushSubscriptionPanelProps> = ({ addToast,
       <p className="text-xs text-slate-500 mb-3 leading-relaxed">
         {native && !isThirdParty
           ? '这里检查 App 的通知权限、通道与云端登记。是否实际收到通知，请用测试通知确认。'
-          : '查看当前通知通道是否登记到你的 Worker；如果有遗漏，也可以在这里补收消息。'}
+          : '查看目前通知通道是否登記到妳的 Worker；如果有遺漏，也可以在這裡補收訊息。'}
       </p>
       {readError && <p role="status" className="mb-3 text-xs leading-relaxed text-amber-700">{readError}</p>}
 
       <div className="amsg-status-box bg-slate-50/70 rounded-2xl p-4 border border-slate-100">
         <div className="flex items-center justify-between mb-3">
-          <p className="text-xs font-semibold text-slate-600">{workspace ? '当前连接' : '链路状态'}</p>
+          <p className="text-xs font-semibold text-slate-600">{workspace ? '目前連線' : '連線狀態'}</p>
           <button
             onClick={() => {
               // 全是浏览器/设备状态的固定枚举，不含端点地址、也不含任何用户配置值
@@ -282,13 +282,13 @@ const PushSubscriptionPanel: React.FC<PushSubscriptionPanelProps> = ({ addToast,
             disabled={refreshing || resetting}
             className="text-[10px] px-2.5 py-1 rounded-full bg-white border border-slate-200 text-slate-500 hover:bg-slate-50 disabled:text-slate-300"
           >
-            {refreshing ? '读取中…' : '刷新'}
+            {refreshing ? '讀取中…' : '重新整理'}
           </button>
         </div>
 
         {isThirdParty ? (
           <div className="space-y-1.5 text-[11px]">
-            <Row label="推送模式" value="第三方推送 App" />
+            <Row label="推送模式" value="第三方推播 App" />
             <Row label="推送平台" value={(IS_IOS_PACKAGE ? thirdPartyMeta?.shortLabel : thirdPartyMeta?.label) || 'WxPusher（推荐）'} />
             <Row
               label="本地配置"
@@ -312,7 +312,7 @@ const PushSubscriptionPanel: React.FC<PushSubscriptionPanelProps> = ({ addToast,
           <div className="space-y-3 text-xs">
             {nativeStatus && <Row label="系统通知权限" value={nativeStatus.permission === 'granted' ? '已授权' : nativeStatus.permission === 'denied' ? '未允许 · 请到系统设置开启' : nativeStatus.permission === 'unsupported' ? '暂时无法确认' : '尚未授权'} warning={nativeStatus.permission !== 'granted'} />}
             <Row label="运行环境" value={IS_IOS_PACKAGE ? 'iOS App' : 'Android App'} />
-            <Row label="通知通道" value={nativeStatus?.transport === 'unified-push' ? '第三方接收 · UnifiedPush / ntfy' : nativeStatus?.transport === 'apns' ? '系统推送（苹果 APNs）' : '第三方接收（App）'} />
+            <Row label="通知通道" value={nativeStatus?.transport === 'unified-push' ? '第三方接收 · UnifiedPush / ntfy' : nativeStatus?.transport === 'apns' ? '系統推播（Apple APNs）' : '第三方接收（App）'} />
             {nativeStatus ? <>
               <Row label="本机通道" value={nativeStatus.hasSubscription ? '已连接' : nativeStatus.needsDistributor ? '等待连接 ntfy' : '尚未连接'} warning={!nativeStatus.hasSubscription} />
               <Row label="云端登记" value={registrationText.value} warning={registrationText.bad} />
@@ -325,7 +325,7 @@ const PushSubscriptionPanel: React.FC<PushSubscriptionPanelProps> = ({ addToast,
           </div>
         ) : browser ? (
           <div className="space-y-1.5 text-[11px]">
-            <Row label="浏览器支持" value={describeSupport(browser)} bad={isSupportBad(browser)} />
+            <Row label="瀏覽器支援" value={describeSupport(browser)} bad={isSupportBad(browser)} />
             <Row label="通知权限" value={describePermission(browser.permission)} bad={browser.permission !== 'granted'} />
             <Row label="Service Worker" value={describeServiceWorker(browser)} bad={browser.swState !== 'activated'} />
             <Row

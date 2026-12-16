@@ -2618,7 +2618,7 @@ const MessageItem = React.memo(({
                     <div className="relative px-3 pt-2.5 pb-2 flex items-center gap-2 border-b" style={{ borderColor: 'rgba(125,211,252,0.16)' }}>
                         <span className="text-sm leading-none" style={{ color: accent }}>🔍</span>
                         <div className="flex-1 min-w-0">
-                            <div className="text-[9px] tracking-[0.25em] font-bold uppercase" style={{ color: accent }}>查手機 · {pc.app || '手機'}</div>
+                            <div className="text-[9px] tracking-[0.25em] font-bold uppercase" style={{ color: accent }}>查手機 · {pc.app === '聊天软件' ? '聊天軟體' : pc.app || '手機'}</div>
                             <div className="text-[12px] text-white/90 font-semibold truncate">{pc.title || '一條痕跡'}</div>
                         </div>
                         <span className="text-[9px] text-white/35">{timeStr}</span>

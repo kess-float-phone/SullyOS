@@ -2317,7 +2317,7 @@ const Settings: React.FC = () => {
           setRtTestStatus(result.message);
       } catch (e: any) {
           trackEvent('测试 Notion 连接', { result: 'network-error' });
-          setRtTestStatus(`网络错误: ${e.message}`);
+          setRtTestStatus(`網路錯誤：${e.message}`);
       }
   };
 
@@ -2335,7 +2335,7 @@ const Settings: React.FC = () => {
           setRtTestStatus(result.message);
       } catch (e: any) {
           trackEvent('测试飞书连接', { result: 'network-error' });
-          setRtTestStatus(`网络错误: ${e.message}`);
+          setRtTestStatus(`網路錯誤：${e.message}`);
       }
   };
 
@@ -2394,7 +2394,7 @@ const Settings: React.FC = () => {
           }
       } catch (e: any) {
           trackEvent('测试小红书桥接连接', { mode: rtXhsMode === 'lite' ? 'lite' : 'local', result: 'network-error' });
-          setRtTestStatus(`网络错误: ${e.message}`);
+          setRtTestStatus(`網路錯誤：${e.message}`);
       }
   };
 

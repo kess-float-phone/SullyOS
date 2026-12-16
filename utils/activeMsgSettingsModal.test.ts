@@ -269,7 +269,7 @@ describe('主动消息 2.0 配置入口', () => {
     client.getGlobalConfig.mockResolvedValue({ ...initialConfig, workerUrl: 'https://worker.invalid', initializedAt: 1 });
     client.getPushStatus.mockResolvedValue({ ...subscribedPush, transport: 'unified-push', permission: 'denied' });
     await render();
-    expect(host.textContent).toContain('已连接 · 待允许通知');
+    expect(host.textContent).toContain('已連線 · 待允許通知');
     await click('通知设置');
     expect(host.textContent).toContain('ntfy（UnifiedPush）');
   });
@@ -279,13 +279,13 @@ describe('主动消息 2.0 配置入口', () => {
     client.getGlobalConfig.mockResolvedValue({ ...initialConfig, workerUrl: 'https://worker.invalid', initializedAt: 1, pushMode: 'web-push' });
     client.getPushStatus.mockResolvedValue({ ...subscribedPush, transport: 'unified-push' });
     await render(); await click('通知设置');
-    const system = host.querySelector<HTMLInputElement>('input[aria-label="系统推送"]')!;
+    const system = host.querySelector<HTMLInputElement>('input[aria-label="系統推播"]')!;
     expect(system.disabled).toBe(true);
     expect(system.checked).toBe(false);
     expect(host.querySelectorAll('input[type="radio"]:checked')).toHaveLength(1);
-    expect(host.textContent).toContain('当前为 App 版本');
+    expect(host.textContent).toContain('目前為 App 版');
     expect(host.querySelector<HTMLSelectElement>('select')?.value).toBe('ntfy');
-    await click('第三方推送 App');
+    await click('第三方推播 App');
     await act(async () => { await vi.advanceTimersByTimeAsync(1100); });
     expect(client.reconcilePushSubscription).not.toHaveBeenCalled();
     for (const [saved] of vi.mocked(ActiveMsgStore.saveGlobalConfig).mock.calls) expect(saved.pushMode).not.toBe('third-party');
@@ -314,15 +314,15 @@ describe('主动消息 2.0 配置入口', () => {
     client.getGlobalConfig.mockResolvedValue({ ...initialConfig, workerUrl: 'https://worker.invalid', initializedAt: 1, pushMode: 'web-push' });
     client.getPushStatus.mockResolvedValue({ supported: true, permission: 'default', hasSubscription: false, vapidConfigured: true, transport: 'apns', localEndpoint: null });
     await render(); await click('通知设置');
-    const system = host.querySelector<HTMLInputElement>('input[aria-label="系统推送"]')!;
+    const system = host.querySelector<HTMLInputElement>('input[aria-label="系統推播"]')!;
     expect(system.disabled).toBe(false);
     expect(system.checked).toBe(true);
-    expect(host.textContent).toContain('通过苹果推送接收通知，显示角色头像（推荐）');
-    expect([...host.querySelectorAll('button')].map(item => item.textContent)).toContain('开启通知与推送');
+    expect(host.textContent).toContain('透過 Apple 推播接收通知，顯示角色頭貼（建議）');
+    expect([...host.querySelectorAll('button')].map(item => item.textContent)).toContain('開啟通知與推播');
     expect(host.querySelector('select')).toBeNull();
     expect(host.textContent).not.toMatch(/ntfy|安卓|Android|PWA|鸿蒙/);
 
-    await click('第三方推送 App');
+    await click('第三方推播 App');
     expect(ActiveMsgStore.saveGlobalConfig).toHaveBeenLastCalledWith(expect.objectContaining({ pushMode: 'third-party', thirdPartyPush: { provider: 'bark', token: '' } }));
     const providers = [...host.querySelectorAll('button')].map(item => item.textContent).filter(text => /Bark|WxPusher|MeoW/.test(text || ''));
     expect(providers[0]).toContain('Bark');
@@ -337,11 +337,11 @@ describe('主动消息 2.0 配置入口', () => {
     client.getPushStatus.mockResolvedValue({ ...subscribedPush, transport: 'third-party', thirdPartyProvider: 'bark' });
     await render(); await click('通知设置');
     await act(async () => { await vi.advanceTimersByTimeAsync(1100); });
-    expect(host.querySelector<HTMLInputElement>('input[aria-label="第三方推送 App"]')!.checked).toBe(true);
+    expect(host.querySelector<HTMLInputElement>('input[aria-label="第三方推播 App"]')!.checked).toBe(true);
     expect(vi.mocked(ActiveMsgStore.saveGlobalConfig).mock.calls.some(([saved]) => 'pushMode' in saved || 'thirdPartyPush' in saved)).toBe(false);
     expect(client.reconcilePushSubscription).not.toHaveBeenCalled();
 
-    await click('系统推送');
+    await click('系統推播');
     expect(ActiveMsgStore.saveGlobalConfig).toHaveBeenLastCalledWith(expect.objectContaining({ pushMode: 'web-push', thirdPartyPush: { provider: 'bark', token: 'fixture-bark-key' } }));
     expect(client.reconcilePushSubscription).toHaveBeenCalledOnce();
   });
@@ -351,7 +351,7 @@ describe('主动消息 2.0 配置入口', () => {
     client.getGlobalConfig.mockResolvedValue({ ...initialConfig, workerUrl: 'https://worker.invalid', initializedAt: 1 });
     client.getPushStatus.mockResolvedValue({ ...subscribedPush, transport: 'apns', permission: 'denied' });
     await render();
-    expect(host.textContent).toContain('已连接 · 待允许通知');
+    expect(host.textContent).toContain('已連線 · 待允許通知');
   });
 
   it('本地配置还没返回时先显示可关闭的加载面板', async () => {
@@ -369,7 +369,7 @@ describe('主动消息 2.0 配置入口', () => {
     await render();
     await skipGuide();
     expect(host.querySelector('input[placeholder="https://amsg.你的账号.workers.dev"]')).not.toBeNull();
-    expect(host.textContent).toContain('检查中');
+    expect(host.textContent).toContain('檢查中');
   });
 
   it('推送尚未查明时不把已连接的设备说成没有推送权限', async () => {
@@ -510,7 +510,7 @@ describe('主动消息 2.0 配置入口', () => {
     expect(host.querySelector('input')).not.toBeNull();
     await click('重试推送检查');
     expect(host.textContent).not.toContain('推送状态读取失败');
-    expect(host.textContent).toContain('已开启');
+    expect(host.textContent).toContain('已開啟');
   });
 
   it('推送检查超时后可重试，迟到的旧结果不覆盖新状态', async () => {
@@ -522,7 +522,7 @@ describe('主动消息 2.0 配置入口', () => {
     expect(host.textContent).toContain('推送状态检查超时');
     await click('重试推送检查');
     await act(async () => { pending.resolve({ ...subscribedPush, hasSubscription: false }); });
-    expect(host.textContent).toContain('已开启');
+    expect(host.textContent).toContain('已開啟');
     expect(host.textContent).not.toContain('推送状态检查超时');
   });
 
@@ -570,7 +570,7 @@ describe('主动消息 2.0 配置入口', () => {
     await render();
     await skipGuide();
     await act(async () => { pending.resolve({ ...subscribedPush, hasSubscription: false }); });
-    expect(host.textContent).toContain('已开启');
+    expect(host.textContent).toContain('已開啟');
   });
 
   it('重试推送检查不会重新载入并替换当前表单', async () => {
@@ -581,7 +581,7 @@ describe('主动消息 2.0 配置入口', () => {
     await click('重试推送检查');
     const input = host.querySelector<HTMLInputElement>('input[placeholder="https://amsg.你的账号.workers.dev"]');
     expect(input?.value).toBe('');
-    expect(host.textContent).toContain('已开启');
+    expect(host.textContent).toContain('已開啟');
   });
 });
 
@@ -625,7 +625,7 @@ describe('主动消息 2.0 引导与面板', () => {
     expect(button('通知设置')?.querySelector('.amsg-tab-attention')).not.toBeNull();
     expect(host.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toBe('后端连接');
     await click('通知设置');
-    expect(button('开启通知与推送')).toBeTruthy();
+    expect(button('開啟通知與推播')).toBeTruthy();
   });
 
   it.each(['web-push', 'unified-push'])('%s 使用对应平台入口，不自动迁移已有配置', async (transport) => {
@@ -640,14 +640,14 @@ describe('主动消息 2.0 引导与面板', () => {
     await render();
     await click('通知设置');
     const native = transport === 'unified-push';
-    expect(button('系统推送')?.disabled).toBe(native);
-    expect(button('第三方推送 App')).toBeTruthy();
-    expect(button(native ? '连接 ntfy 并开启通知' : '开启通知与推送')).toBeTruthy();
+    expect(button('系統推播')?.disabled).toBe(native);
+    expect(button('第三方推播 App')).toBeTruthy();
+    expect(button(native ? '連接 ntfy 並開啟通知' : '開啟通知與推播')).toBeTruthy();
     expect(host.textContent).toContain('测试用传输状态');
     expect(Boolean(host.querySelector('a[href="https://docs.ntfy.sh/subscribe/phone/"]'))).toBe(native);
     expect(save.mock.calls.some(([updates]) => 'pushMode' in updates || 'thirdPartyPush' in updates)).toBe(false);
 
-    await click('第三方推送 App');
+    await click('第三方推播 App');
     if (native) {
       expect(save.mock.calls.some(([updates]) => 'pushMode' in updates)).toBe(false);
       const selector = host.querySelector<HTMLSelectElement>('select')!;

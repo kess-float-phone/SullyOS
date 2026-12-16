@@ -12,7 +12,7 @@ export default function SystemErrorDiagnosticDetails() {
     const [copyStatus, setCopyStatus] = useState('');
     const exportText = systemLogs.length
         ? serializeSystemLogsExport(systemLogs)
-        : '当前会话暂无系统错误或接口异常记录。';
+        : '目前工作階段暫無系統錯誤或介面異常記錄。';
 
     return (
         <details className="group w-full py-3 text-left" onToggle={() => setCopyStatus('')}>
@@ -24,7 +24,7 @@ export default function SystemErrorDiagnosticDetails() {
                 頂部報錯膠囊關閉後仍可在此回看和複製本次開啟期間的介面及執行錯誤記錄。
             </p>
             <textarea
-                aria-label="本次运行错误记录"
+                aria-label="本次執行錯誤記錄"
                 readOnly
                 value={exportText}
                 className="mt-2 h-44 w-full select-text rounded-lg border border-slate-200 bg-white p-2 font-mono font-normal text-xs"
