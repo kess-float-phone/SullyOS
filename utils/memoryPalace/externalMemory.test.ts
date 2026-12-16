@@ -50,21 +50,23 @@ describe('外部记忆搬家', () => {
     it('提示词钉死只整理时间、不压缩内容的搬家原则', () => {
         const prompt = buildExternalMemoryPrompt('小满', '阿宁');
 
-        expect(prompt).toContain('只整理时间和结构，不压缩内容');
-        expect(prompt).toContain('输出能被程序直接解析');
-        expect(prompt).toContain('不删除、不更改、不压缩内容');
-        expect(prompt).toContain('不得总结、概括、润色、改写、合并同类项或去重');
-        expect(prompt).toContain('每个具体事实');
+        expect(prompt).toContain('繁體中文規範只適用於新撰寫的 tags');
+        expect(prompt).toContain('content 保留原文用字');
+        expect(prompt).toContain('只整理時間和結構，不壓縮內容');
+        expect(prompt).toContain('輸出能被程式直接解析');
+        expect(prompt).toContain('不刪除、不更改、不壓縮內容');
+        expect(prompt).toContain('不得總結、概括、潤色、改寫、合併同類項或去重');
+        expect(prompt).toContain('每個具體事實');
         expect(prompt).toContain('不能省略');
-        expect(prompt).toContain('严禁猜日期');
+        expect(prompt).toContain('嚴禁猜日期');
         expect(prompt).toContain('阿宁');
-        expect(prompt).toContain('姓名或角色标签 > 说话人标签与上下文 > 代词');
-        expect(prompt).toContain('引号内的第一人称属于原说话人');
-        expect(prompt).toContain('代词指向无法可靠判断');
-        expect(prompt).toContain('阿宁带了娃娃出门');
-        expect(prompt).toContain('不要看到负面内容就塞进阁楼');
-        expect(prompt).toContain('低 valence 本身都不等于阁楼');
-        expect(prompt).toContain('当前仍明确未解决');
+        expect(prompt).toContain('姓名或角色標籤 > 說話人標籤與上下文 > 代詞');
+        expect(prompt).toContain('引號內的第一人稱屬於原說話人');
+        expect(prompt).toContain('代詞指向無法可靠判斷');
+        expect(prompt).toContain('阿宁帶了娃娃出門');
+        expect(prompt).toContain('不要看到負面內容就塞進閣樓');
+        expect(prompt).toContain('低 valence 本身都不等於閣樓');
+        expect(prompt).toContain('當前仍明確未解決');
     });
 
     it('搬家只接受完整 JSON，不把截断对象抢救成半份成功', () => {

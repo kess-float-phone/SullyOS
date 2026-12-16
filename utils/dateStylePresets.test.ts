@@ -1,3 +1,4 @@
+import { dateStyleDisplayCopy } from './dateStylePresets';
 import { describe, expect, it } from 'vitest';
 import { DATE_STYLE_PRESETS } from './dateStylePresets';
 import { REQUIRED_DATE_EMOTIONS } from './datePrompts';
@@ -15,8 +16,8 @@ describe('见面十套文学文风', () => {
 
     it.each(DATE_STYLE_PRESETS)('$label 的全部示例能按现有表情与对白协议逐行读取', preset => {
         expect(preset.block).not.toMatch(/\[tag\]|参考出处|Wikisource|青空文库|公有领域|__EXAMPLES_/);
-        expect(preset.block).toContain(`风格：${preset.title}`);
-        const examples = preset.block.split(/示例[一二三]：[^\n]+\n/).slice(1);
+        expect(preset.block).toContain(`風格：${dateStyleDisplayCopy(preset).title}`);
+        const examples = preset.block.split(/範例[一二三]：[^\n]+\n/).slice(1);
         expect(examples.length).toBe(preset.id === 'playful' || preset.id === 'suspense' ? 3 : 2);
         let dialogueCount = 0;
         let narrationCount = 0;

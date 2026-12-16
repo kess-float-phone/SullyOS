@@ -39,6 +39,8 @@ const RECALL_MAX_ITEMS = 20;
 function chatMessageText(message: Message, charName: string): string {
   // chat.read 不等于 user.profile：转账、戳一戳这类事件文字里的用户名用占位。
   // 跑团、笔友会、交换日记这几种卡片把当时的用户名存在 metadata 里，转文字时优先用存下来的那个，所以先换掉。
+  // Third-party SDK wire text is separate from the model-only label.
+  if (message.type === 'image') return '[图片]';
   let scrubbed = message;
   if (message.metadata) {
     try {

@@ -1,3 +1,4 @@
+import { TAIWAN_TRADITIONAL_CHINESE_OUTPUT } from '../modelOutputLanguage';
 /**
  * Local Context Analyzer + 预留的 Recall Resolver 协议。
  *
@@ -516,19 +517,20 @@ export async function runLightRecallRouter(
     }
     const charId = messages[messages.length - 1]?.charId || messages[0]?.charId;
 
-    const systemPrompt = `你是聊天应用的记忆检索路由器，不回答用户，只生成额外检索计划。
-本地闸门已认为最后一句可能缺少指代对象。请结合给出的最近对话，判断是否能生成比原句更明确的检索词。
+    const systemPrompt = `你是聊天應用的記憶檢索路由器，不回答使用者，只生成額外檢索計劃。
+本地閘門已認為最後一句可能缺少指代對象。請結合給出的最近對話，判斷是否能生成比原句更明確的檢索詞。
 
-规则：
-1. 不得虚构对话里没有依据的人名、事件名或事实。无法可靠补全时 route=false。
-2. 原始用户消息会由系统继续检索；这里只补充 1-3 条更明确的 query，不要复述原句。
-3. scope 只能是 memory 或 event_box。memory 查人物、事实、经历；event_box 查持续事件或进度变化。不要输出 month。
+規則：
+1. 不得虛構對話裡沒有依據的人名、事件名或事實。無法可靠補全時 route=false。
+2. 原始使用者消息會由系統繼續檢索；這裡只補充 1-3 條更明確的 query，不要複述原句。
+3. scope 只能是 memory 或 event_box。memory 查人物、事實、經歷；event_box 查持續事件或進度變化。不要輸出 month。
 4. source 只能是 reference、event_update、continuation。
-5. weight 与 confidence 都是 0..1。
-6. 只输出一个 JSON 对象，不要 Markdown 或解释。
+5. weight 與 confidence 都是 0..1。
+6. 只輸出一個 JSON 物件，不要 Markdown 或解釋。
+7. queries[].text 只在需要另寫中文連接語時使用臺灣通用繁體中文；保留原對話裡的專名、引文和可比對的關鍵詞，不要改寫或翻譯這些搜尋錨點。
 
 格式：
-{"route":true,"confidence":0.82,"queries":[{"text":"雾港观测员成绩","scope":"event_box","weight":0.9,"source":"event_update"}]}`;
+{"route":true,"confidence":0.82,"queries":[{"text":"霧港觀測員成績","scope":"event_box","weight":0.9,"source":"event_update"}]}`;
 
     try {
         const data = await safeFetchJson(
@@ -542,7 +544,7 @@ export async function runLightRecallRouter(
                 body: JSON.stringify({
                     model: config.model,
                     messages: [
-                        { role: 'system', content: systemPrompt },
+                        { role: 'system', content: systemPrompt + '\n\n' + TAIWAN_TRADITIONAL_CHINESE_OUTPUT },
                         { role: 'user', content: `最近对话：\n${conversation}` },
                     ],
                     temperature: 0.1,

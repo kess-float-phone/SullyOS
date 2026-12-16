@@ -1,3 +1,4 @@
+import { TAIWAN_TRADITIONAL_CHINESE_OUTPUT } from '../../../utils/modelOutputLanguage';
 // worker/amsg/src/index.test.ts
 // onBeforeFire 的四道门 —— 这个功能最关键的决策路径，一个判断写错位就是「该拦的没拦」
 // 或者「全都不发」。门的顺序本身也是行为的一部分（注释里专门写过），一起钉住。
@@ -236,7 +237,9 @@ describe('即时对话到点填回聊天图片', () => {
     const blobReads = blobReadsOf(readState as any);
     expect(blobReads).toHaveLength(1);
     expect(blobReads[0][1]).toEqual({ keys: [...blobs.keys()] });
-    for (const message of original) {
+    const [system, ...history] = original;
+    expect(result.messages[0]).toEqual({ role: 'system', content: system.content + '\n\n' + TAIWAN_TRADITIONAL_CHINESE_OUTPUT });
+    for (const message of history) {
       expect(result.messages.some((m) => JSON.stringify(m) === JSON.stringify(message))).toBe(true);
     }
   });
@@ -4691,7 +4694,7 @@ describe('/debug — 只读诊断', () => {
 // 主动消息模板，出来的东西驴唇不对马嘴，用户还看不出这是坏了。下面每条都对着一种。
 describe('onBeforeFire — 即时对话分支', () => {
   const CHAT_MESSAGES = [
-    { role: 'system', content: '你是 Nyah。' },
+    { role: 'system', content: `你是 Nyah。\n\n${TAIWAN_TRADITIONAL_CHINESE_OUTPUT}` },
     { role: 'user', content: '在吗' },
   ];
 
@@ -4723,6 +4726,7 @@ describe('onBeforeFire — 即时对话分支', () => {
 
     expect(result.messages).toHaveLength(CHAT_MESSAGES.length + 1);
     expect(result.messages.slice(0, 2)).toEqual(CHAT_MESSAGES);
+    expect(result.messages.filter(m => m.content.includes(TAIWAN_TRADITIONAL_CHINESE_OUTPUT))).toHaveLength(1);
     const appended = result.messages[2];
     expect(appended.role).toBe('system');
     // 到点才知道的东西在这一块里：现在几点
@@ -4832,7 +4836,7 @@ describe('onBeforeFire — 即时对话分支', () => {
   it('结构化 content（图片）原样进请求消息，一个字都不动', async () => {
     const imagePart = { type: 'image_url', image_url: { url: 'data:image/png;base64,AAAA' } };
     const structured = [
-      { role: 'system', content: '你是 Nyah。' },
+      { role: 'system', content: `你是 Nyah。\n\n${TAIWAN_TRADITIONAL_CHINESE_OUTPUT}` },
       { role: 'user', content: [{ type: 'text', text: '08:00 [User sent an image]' }, imagePart] },
     ];
     const { ctx } = instantCtx({

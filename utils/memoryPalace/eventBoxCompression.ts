@@ -182,33 +182,33 @@ async function callCompressionLLM(
         .join('\n\n');
 
     const oldSummaryBlock = oldSummaryContent
-        ? `\n## 你之前已经回忆过这件事一次，那时记下的是：\n${oldSummaryContent}\n\n后来又新增了下面这些：\n`
-        : `\n## 关于这件事的零散记忆碎片：\n`;
+        ? `\n## 你之前已經回憶過這件事一次，那時記下的是：\n${oldSummaryContent}\n\n後來又新增了下面這些：\n`
+        : `\n## 關於這件事的零散記憶碎片：\n`;
     const sarMemoryBoundary = buildSARMemoryBoundaryInstruction(`${oldSummaryContent || ''}\n${livesText}`);
 
-    const systemPrompt = `你是 ${charName}。下面这些记忆都属于一件事：「${box.name}」。
-请把它们整合成一段连贯的、第一人称（「我」）的回忆。
+    const systemPrompt = `你是 ${charName}。下面這些記憶都屬於一件事：「${box.name}」。
+請把它們整合成一段連貫的、第一人稱（「我」）的回憶。
 
-**要求（严格遵守）**：
-1. **第一人称**（用「我」），从 ${charName} 的视角写。${userLabel} 用名字直接称呼。
-2. **字数目标 ${EVENT_BOX_SUMMARY_TARGET_MIN_CHARS}-${EVENT_BOX_SUMMARY_TARGET_MAX_CHARS} 字**。紧凑、务实、不口水；事实较多时允许超出，不能为了凑字数省略事实或截断句子。
-3. **只保留关键信息**：具体人物、动作、对象、场景、转折、情绪。**去掉所有语气填充、修辞铺陈、重复感慨**（如「真是的」、「怎么说呢」、「不过话说回来」等）。事实先行。
-4. **带时间点但不冗余**：每件事标一次日期就够（「3 月 20 日…4 月 5 日…」），不要每句都重复时间。
-5. **连贯但简洁**：不套「起因/经过/结果」模板，但要让读者能按顺序看懂事情怎么发展的。
-6. **覆盖所有关键词**（这是给向量检索用的）—— 每条新增的旧记忆里出现过的具体名词、地点、人物必须在 content 里出现一次。
-7. **content 字符串内严禁使用半角双引号 \`"\`**。要引用人物原话、书名、外号、术语，一律用中文方角引号「」、《》或单引号 \`'\`。否则会破坏外层 JSON 解析、整批记忆白丢。
+**要求（嚴格遵守）**：
+1. **第一人稱**（用「我」），從 ${charName} 的視角寫。${userLabel} 用名字直接稱呼。
+2. **字數目標 ${EVENT_BOX_SUMMARY_TARGET_MIN_CHARS}-${EVENT_BOX_SUMMARY_TARGET_MAX_CHARS} 字**。緊湊、務實、不口水；事實較多時允許超出，不能為了湊字數省略事實或截斷句子。
+3. **只保留關鍵資訊**：具體人物、動作、對象、場景、轉折、情緒。**去掉所有語氣填充、修辭鋪陳、重複感慨**（如「真是的」、「怎麼說呢」、「不過話說回來」等）。事實先行。
+4. **帶時間點但不冗餘**：每件事標一次日期就夠（「3 月 20 日…4 月 5 日…」），不要每句都重複時間。
+5. **連貫但簡潔**：不套「起因/經過/結果」模板，但要讓讀者能按順序看懂事情怎麼發展的。
+6. **覆蓋所有關鍵詞**（這是給向量檢索用的）—— 每條新增的舊記憶裡出現過的具體名詞、地點、人物必須在 content 裡出現一次。
+7. **content 字符串內嚴禁使用半角雙引號 \`"\`**。要引用人物原話、書名、外號、術語，一律用中文方角引號「」、《》或單引號 \`'\`。否則會破壞外層 JSON 解析、整批記憶白丟。
 ${sarMemoryBoundary ? `\n${sarMemoryBoundary}` : ''}
 
-附带输出 metadata：
-- name：5-12 字的精炼盒名
-- tags：5-10 个具体的搜索 tag（具体名词）
+附帶輸出 metadata：
+- name：5-12 字的精煉盒名
+- tags：5-10 個具體的搜索 tag（具體名詞）
 - room：${VALID_ROOMS.join(' / ')}
 - importance：1-10
 - mood：happy / sad / angry / anxious / tender / excited / peaceful / confused / hurt / grateful / nostalgic / neutral
 
-严格 JSON，不要 markdown 包裹（content 里的引用一律用「」/《》/'，不要用 "）：
+嚴格 JSON，不要 Markdown 包裹（content 裡的引用一律用「」/《》/'，不要用 "）：
 {
-  "content": "（紧凑的第一人称回忆，${EVENT_BOX_SUMMARY_TARGET_MIN_CHARS}-${EVENT_BOX_SUMMARY_TARGET_MAX_CHARS}字）",
+  "content": "（緊湊的第一人稱回憶，${EVENT_BOX_SUMMARY_TARGET_MIN_CHARS}-${EVENT_BOX_SUMMARY_TARGET_MAX_CHARS}字）",
   "name": "...",
   "tags": ["...", "..."],
   "room": "...",
@@ -310,9 +310,9 @@ async function recompressSummary(
     charName: string,
     charId: string,
 ): Promise<string | null> {
-    const systemPrompt = `你是 ${charName}。下面这段第一人称回忆写得太长了。请在**不丢关键信息**（具体人物、地点、事件、转折、情绪）的前提下，把它压缩到 ${targetMaxChars} 字以内。
-要求：保持第一人称（「我」）、连贯通顺；只删语气填充和重复铺陈，不删事实；引用一律用「」《》或单引号，不要用半角双引号。
-直接输出压缩后的回忆正文，不要解释、不要 JSON、不要 markdown 包裹。`;
+    const systemPrompt = `你是 ${charName}。下面這段第一人稱回憶寫得太長了。請在**不丟關鍵資訊**（具體人物、地點、事件、轉折、情緒）的前提下，把它壓縮到 ${targetMaxChars} 字以內。
+要求：保持第一人稱（「我」）、連貫通順；只刪語氣填充和重複鋪陳，不刪事實；引用一律用「」《》或單引號，不要用半角雙引號。
+直接輸出壓縮後的回憶正文，不要解釋、不要 JSON、不要 Markdown 包裹。`;
     try {
         const data = await safeFetchJson(
             `${llmConfig.baseUrl.replace(/\/+$/, '')}/chat/completions`,

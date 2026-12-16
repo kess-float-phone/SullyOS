@@ -10,15 +10,19 @@ interface Props {
     canReply: boolean;
     onReply: (post: ThreadsPost) => Promise<ThreadsLocalReply>;
     onLoadReplies?: () => Promise<Record<string, ThreadsLocalReply>>;
+    onSettings?: () => void;
+    refreshRequest?: number;
 }
 
-export default function FriendFeedThreadsPanel({ workerUrl, workerToken, canReply, onReply, onLoadReplies }: Props) {
+export default function FriendFeedThreadsPanel({ workerUrl, workerToken, canReply, onReply, onLoadReplies, onSettings, refreshRequest = 0 }: Props) {
     const [posts, setPosts] = useState<ThreadsPost[]>([]);
     const [ready, setReady] = useState(false);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
     const [limit, setLimit] = useState(20);
     const version = useRef(0);
+    const activeLoad = useRef(0);
+    const lastRefreshRequest = useRef(refreshRequest);
     const [replies, setReplies] = useState<Record<string, ThreadsLocalReply>>(() => Object.create(null));
     const [replyErrors, setReplyErrors] = useState<ReadonlySet<string>>(new Set());
     const [pending, setPending] = useState<ReadonlySet<string>>(new Set());
@@ -44,18 +48,25 @@ export default function FriendFeedThreadsPanel({ workerUrl, workerToken, canRepl
     };
 
     const load = async (refresh: boolean) => {
+        if (activeLoad.current) return;
         const generation = ++version.current;
+        activeLoad.current = generation;
         setBusy(true);
         setError('');
         try {
+            let syncFailed = false;
             if (refresh) await pullThreadsNow(workerUrl, workerToken);
-            else if (workerUrl && workerToken) await syncThreadsFromWorker(workerUrl, workerToken).catch(() => {});
+            else if (workerUrl && workerToken) await syncThreadsFromWorker(workerUrl, workerToken).catch(() => { syncFailed = true; });
             if (generation !== version.current) return;
             const rows = await getLocalThreadsPosts(workerUrl);
-            if (generation === version.current) setPosts(rows);
+            if (generation === version.current) {
+                setPosts(rows);
+                if (syncFailed && rows.length === 0) setError('讀取 Threads 失敗，請檢查連線後再試一次。');
+            }
         } catch {
             if (generation === version.current) setError('讀取 Threads 失敗，請檢查連線後再試一次。');
         } finally {
+            if (activeLoad.current === generation) activeLoad.current = 0;
             if (generation === version.current) { setReady(true); setBusy(false); }
         }
     };
@@ -72,8 +83,14 @@ export default function FriendFeedThreadsPanel({ workerUrl, workerToken, canRepl
         void onLoadReplies?.().then(rows => {
             if (sourceVersion.current === generation) setReplies(previous => ({...rows, ...previous}));
         }).catch(() => { /* Keep the feed usable if local reply history is unavailable. */ });
-        return () => { version.current++; sourceVersion.current++; };
+        return () => { version.current++; sourceVersion.current++; activeLoad.current = 0; };
     }, [workerUrl, workerToken]);
+
+    useEffect(() => {
+        if (lastRefreshRequest.current === refreshRequest) return;
+        lastRefreshRequest.current = refreshRequest;
+        void load(true);
+    }, [refreshRequest]);
 
     return <section aria-label="Threads 貼文" className="mx-auto w-full max-w-xl space-y-3 p-4">
         <header className="flex flex-wrap items-center justify-between gap-2">
@@ -81,10 +98,13 @@ export default function FriendFeedThreadsPanel({ workerUrl, workerToken, canRepl
                 <h2 className="text-base font-semibold">Threads</h2>
                 <p className="text-sm opacity-70">點「讓他回這篇」會把貼文文字交給既有對話模型。模型不會看到圖片或影片。回覆只留在這裡與角色私聊，不會發布到 Threads。</p>
             </div>
-            <button type="button" className="rounded-full border px-3 py-1.5 text-sm disabled:opacity-50"
-                disabled={busy || !workerUrl || !workerToken} onClick={() => void load(true)}>
-                {busy ? '讀取中…' : '立即同步'}
-            </button>
+            <div className="ff-setting-actions">
+                <button type="button" className="ff-setting-button ff-setting-secondary"
+                    disabled={busy || !workerUrl || !workerToken} onClick={() => void load(true)}>
+                    {busy ? '讀取中…' : '立即同步'}
+                </button>
+                {onSettings&&<button type="button" className="ff-setting-link" onClick={onSettings}>連線設定</button>}
+            </div>
         </header>
         {error && <p role="alert" className="break-words text-sm text-red-700">{error}</p>}
         {ready && posts.length === 0 && !error && <p className="text-sm opacity-70">還沒有貼文。先按「立即同步」。</p>}

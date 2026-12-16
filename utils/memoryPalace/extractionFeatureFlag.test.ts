@@ -63,9 +63,11 @@ describe('memory extraction smart-context compatibility gate', () => {
         );
         const prompt = capturedSystemPrompt();
 
-        expect(prompt).toContain('6. **标签**（tags）：提取 2-5 个关键词标签\n7. **不要遗漏重要记忆');
-        expect(prompt).toContain('"tags": ["标签1", "标签2"],\n    "date": "YYYY-MM-DD"');
-        expect(prompt).not.toContain('明确实体');
+        expect(prompt).toContain('臺灣通用繁體中文');
+        expect(prompt).toContain('第一人稱敘事');
+        expect(prompt).toContain('6. **標籤**（tags）：提取 2-5 個關鍵詞標籤\n7. **不要遺漏重要記憶');
+        expect(prompt).toContain('"tags": ["標籤1", "標籤2"],\n    "date": "YYYY-MM-DD"');
+        expect(prompt).not.toContain('明確實體');
         expect(prompt).not.toContain('"entities"');
         expect(Object.prototype.hasOwnProperty.call(result.memories[0], 'entities')).toBe(false);
     });
@@ -80,7 +82,7 @@ describe('memory extraction smart-context compatibility gate', () => {
         );
         const prompt = capturedSystemPrompt();
 
-        expect(prompt).toContain('明确实体');
+        expect(prompt).toContain('明確實體');
         expect(prompt).toContain('"entities"');
         expect(result.memories[0].entities).toEqual([
             { name: '雾岚', type: 'person' },

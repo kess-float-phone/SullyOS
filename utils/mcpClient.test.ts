@@ -592,13 +592,14 @@ describe('群聊 MCP 工具循环', () => {
         const result = await completeGroupChatWithMcp({
             url: 'https://api.example.com/chat/completions',
             headers: { Authorization: 'Bearer chat-key' },
-            body: { model: 'test', messages: [{ role: 'user', content: '开始游戏' }] },
+            body: { model: 'test', messages: [{ role: 'system', content: '未指定時使用台灣繁體中文。' }, { role: 'user', content: '开始游戏' }] },
             groupId: 'group_game',
             userName: '用户',
         });
 
         expect(chatBodies).toHaveLength(2);
         expect(chatBodies[0].tools[0].function.name).toBe('roll_dice');
+        for (const body of chatBodies) expect(body.messages).toContainEqual({ role: 'system', content: '未指定時使用台灣繁體中文。' });
         expect(chatBodies[1].messages).toEqual(expect.arrayContaining([
             expect.objectContaining({ role: 'tool', name: 'roll_dice', tool_call_id: 'call-1', content: expect.stringContaining('{"value":4}') }),
         ]));

@@ -58,6 +58,10 @@ describe('independent vision API', () => {
     const prepared = await materializeVisionDescriptions([message(1), message(2)], config);
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
+    const submitted = JSON.parse(fetchMock.mock.calls[0][1].body);
+    expect(submitted.messages[0].content[0].text).toContain('臺灣通用繁體中文');
+    expect(submitted.messages[0].content[0].text).toContain('原樣照錄，不翻譯');
+    expect(submitted.messages[0].content[1]).toEqual({type:'image_url',image_url:{url:image}});
     expect(updateSpy).toHaveBeenCalledTimes(2);
     expect(prepared.map(item => item.metadata?.visionDescription)).toEqual([
       '一只黑猫坐在窗边，窗外正在下雨。',

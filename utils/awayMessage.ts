@@ -1,3 +1,4 @@
+import { TAIWAN_TRADITIONAL_CHINESE_OUTPUT } from './modelOutputLanguage';
 /**
  * 离开后消息：对方多久没说话，角色就来找对方。两条路按角色二选一（见 docs/away-message.md）：
  *   - 云端：开着主动消息 2.0 且连着 Worker 的角色。每个角色挂一条到点必发的任务，
@@ -427,12 +428,16 @@ export const runLocalProactiveTurn = async (char: CharacterProfile, turn: LocalP
     ? { ...built, template: renderWorldbookRolls(built.template, built.worldbookRolls, undefined, proactiveKind) }
     : built;
   const timely = await loadLocalTimelyBlocks(char, realtimeConfig, pack, renderAt);
-  const toMessages = (instruction: string) => [{
-    role: 'user',
-    content: renderLocalProactivePrompt(pack, renderAt, instruction, {
+  const toMessages = (instruction: string) => {
+    const prompt = renderLocalProactivePrompt(pack, renderAt, instruction, {
       dateLeave, includeClock: char.timeAwarenessEnabled !== false, ...timely,
-    }),
-  }];
+    });
+    return [{
+      role: 'user',
+      content: prompt.includes(TAIWAN_TRADITIONAL_CHINESE_OUTPUT)
+        ? prompt : prompt + '\n\n' + TAIWAN_TRADITIONAL_CHINESE_OUTPUT,
+    }];
+  };
   const messages = toMessages(turn.hint);
 
   // 采样温度、输出上限、思考参数与私聊同一套；这一轮请求不带任何工具。

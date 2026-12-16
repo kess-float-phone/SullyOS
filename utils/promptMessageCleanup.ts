@@ -1,3 +1,4 @@
+import { MODEL_IMAGE_PLACEHOLDER } from './modelOutputLanguage';
 /**
  * 剥离历史里旧的双语标签：`%%BILINGUAL%%` 形态整条在标记处截断（只留原文侧），
  * `<翻译>` XML 形态只留 <原文>。
@@ -31,7 +32,7 @@ export function flattenContentPartsToText(parts: any[]): string {
         .map((part: any) => part.text || '')
         .join('\n')
         .trim();
-    return text || '[图片]';
+    return text || MODEL_IMAGE_PLACEHOLDER;
 }
 
 /**

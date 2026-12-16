@@ -40,7 +40,12 @@ describe('Live2D 部件单次归组', () => {
     const [url, init, retries, timeout, meta] = request.mock.calls[0];
     expect(rowsSent()).toEqual([{ index:1, name:'前髪', parentName:'髪' }, { index:2, parentName:'Bangs' }, { index:3, name:'Ribbon' }]);
     expect(url).toBe('https://aux.test/v1/chat/completions');
-    expect(JSON.parse(String(init.body)).model).toBe('aux-model');
+    const body = JSON.parse(String(init.body));
+    expect(body.model).toBe('aux-model');
+    expect(body.messages[0].content).toContain('只適用於新寫的 label');
+    expect(body.messages[0].content).toContain('臺灣通用繁體中文');
+    expect(body.messages[0].content).toContain('不適用於 name、parentName、evidence、index、part');
+    expect(body.messages[0].content).toContain('"label":"瀏海","part":"hair","members":[{"index":1,"evidence":"前髪"}');
     for (const privateValue of [character.name, character.id, 'secret-id', 'private/files', 'secret-texture']) {
       expect(String(init.body)).not.toContain(privateValue);
     }

@@ -47,3 +47,11 @@ describe('520 定妆照（specialMomentRecords.like520_2026.image）', () => {
         expect(like520).toMatch(/userChibi:\s*\{\s*dataUrl:\s*userChibi\.transparentDataUrl/);
     });
 });
+
+
+it('White Day labels use the default generation locale without changing the image part or output schema', () => {
+    const request = whiteDay.split('const handleSendToRoom = async () => {')[1]?.split('const handleReExport')[0];
+    expect(request).toContain('${TAIWAN_TRADITIONAL_CHINESE_OUTPUT}');
+    expect(request).toContain('{"name":"家具名","desc":"描述"}');
+    expect(request).toContain("type: 'image_url', image_url: { url: exportedBase64 }");
+});

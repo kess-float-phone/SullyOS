@@ -37,6 +37,8 @@ it('submits the entire video via video_url and never calls image understanding b
   expect(init.headers).toMatchObject({ Authorization: 'Bearer video-key' });
   const body = JSON.parse(init.body as string);
   expect(body.model).toBe('video-model');
+  expect(body.messages[0].content[1].text).toContain('臺灣通用繁體中文');
+  expect(body.messages[0].content[1].text).toContain('"keyframes"');
   expect(body.messages[0].content[0]).toEqual({ type: 'video_url', video_url: { url: 'data:video/mp4;base64,cmVhbC1jbGlwLWJ5dGVz' } });
   expect(init.body).not.toContain('image_url');
   expect(meta).toMatchObject({ appId: 'companion', purpose: '视频片段理解' });

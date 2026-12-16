@@ -53,7 +53,7 @@ it.each(['manual', 'adaptive'] as const)('matches ChatApp shared prompt bytes an
   });
   const realtimeConfig: any = { weatherEnabled: true, newsEnabled: true, notionEnabled: true, notionApiKey: 'test',
     notionDatabaseId: 'd', notionNotesDatabaseId: 'n', feishuEnabled: true, feishuAppId: 'a', feishuAppSecret: 'b', feishuBaseId: 'c', feishuTableId: 'd' };
-  const musicSnapshot: any = { current: { id: 1, name: '共听歌曲标记', artists: '歌手' }, playing: true,
+  const musicSnapshot: any = { current: { id: 1, name: '共听歌曲标记', artists: '歌手', local: true }, playing: true,
     lyric: [{ time: 0, text: '共听歌词标记' }], activeLyricIdx: 0, listeningTogetherWith: [id], cfg: {} };
   const readMusic = vi.spyOn(music, 'loadMusicPlaybackSnapshot').mockReturnValue(musicSnapshot);
   const atmosphere = vi.spyOn(ContextBuilder, 'buildMusicAtmosphere');
@@ -76,7 +76,7 @@ it.each(['manual', 'adaptive'] as const)('matches ChatApp shared prompt bytes an
 
   expect(recall.mock.calls[0][1]).toEqual(recall.mock.calls[1][1]);
   expect(companion.cleanedApiMessages).toEqual([...chat.cleanedApiMessages, { role: 'assistant', content: '本轮短回复标记' }]);
-  expect(companion.fullMessages[0].content.split('你正在「同行」中')[0])
+  expect(companion.fullMessages[0].content.split('你正在「同行」模式中')[0])
     .toBe(chat.fullMessages[0].content.split('### 聊天 App 行为规范')[0]);
   const companionTail = String(companion.fullMessages.at(-1)!.content);
   expect(atmosphere).toHaveBeenCalledOnce();

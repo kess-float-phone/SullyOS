@@ -1,3 +1,4 @@
+import { TAIWAN_TRADITIONAL_CHINESE_OUTPUT } from './modelOutputLanguage';
 import type { ApiPreset, Message, VisionApiConfig } from '../types';
 import { DB } from './db';
 import { getApiCallAmbientContext, type ApiCallMeta } from './apiCallLog';
@@ -10,8 +11,9 @@ export const VISION_DESCRIPTION_METADATA_KEY = 'visionDescription';
 /** 设置页测试识图能力时发送的 48×48 白底紫色圆点 PNG。 */
 export const VISION_API_TEST_IMAGE_DATA_URL = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAABXAvmHAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAADKSURBVGhD7Y+5DQMxDASvLtfmll2DDQYHHDYwfxGCdoBJFGg513dzLnzYDQZMw4BpGDANA568Xx+zVZQE4HEes6QC8JiMUcIBeECFEUIBOFypF3cADnbowRWAQ51aOScAB1Zo4YwA/HilGgzoVoMB3WqoAfjhajXUAAE/XakGA7rVYEC3GqYAAT9eoYVzAgQc6NTKWQECDnXowR0g4GClXkIBAg5XGCEcIOABGaOkAm7wGI9ZSgJu8Lh/VlEaMAEDpmHANAyYZvuAH2hIrK7auxVfAAAAAElFTkSuQmCC';
 
-const VISION_PROMPT = `请准确、具体地描述图片中实际可见的内容，供另一个无法看图的对话模型理解。
-请覆盖主体、动作、场景、重要物品、画面中的文字或界面信息；不要猜测画面外的信息，不要寒暄，只输出描述正文。`;
+const VISION_PROMPT = `準確描述圖片裡實際可見的內容，讓無法看圖的對話模型也能理解。
+描述主體、動作、場景、重要物品，以及畫面裡的文字或介面資訊；引用畫面上的文字時原樣照錄，不翻譯。不要猜測畫面外的資訊，不需寒暄，只輸出描述正文。
+${TAIWAN_TRADITIONAL_CHINESE_OUTPUT}`;
 
 /**
  * 这个值还能拿去识图吗。三种形态都算数：内嵌的 data URL、网络地址，以及本机存的

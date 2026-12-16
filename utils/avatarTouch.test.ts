@@ -101,6 +101,8 @@ describe('角色触碰互动', () => {
       [{ id: 'wave-special', name: '专属挥手', kind: 'motion', tags: ['wave', 'happy'] }],
     );
     expect(prompt).toContain('FULL_CONTEXT_WITH_RECENT_MEMORY');
+    expect(prompt).toContain('臺灣通用繁體中文');
+    expect(prompt).toContain('[[AVATAR: emotion=happy; gesture=tilt; gaze=viewer; intensity=0.7]]');
     expect(prompt).toContain('近期对话与记忆');
     expect(prompt).toContain('wave-special');
     expect(prompt).toContain('[motion / wave / happy]');
@@ -268,9 +270,11 @@ Thanks!`,
     ], 4, 'ja');
 
     expect(prompt).toContain('顶层键必须逐字使用上面的英文部位 ID');
-    expect(prompt).toContain('"text": "第1句角色台词"');
-    expect(prompt).toContain('"translation": "第1句日本語口语译文"');
-    expect(prompt).toContain('text 是界面显示的原文，必须使用简体中文');
+    expect(prompt).toContain('"text": "第1句角色台詞"');
+    expect(prompt).toContain('"translation": "第1句日本語口語譯文"');
+    expect(prompt).toContain('text 是畫面顯示的原文');
+    expect(prompt).toContain('若另有指定語言或字體，請依指定');
+    expect(prompt).not.toContain('必须使用简体中文');
     expect(prompt).toContain('"performance"');
     expect(prompt).toContain('body-recoil: 身体后缩 [motion / lean-back / surprised]');
     expect(prompt).toContain('faces 变化视为不完整');

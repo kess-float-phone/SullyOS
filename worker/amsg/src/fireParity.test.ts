@@ -1,3 +1,4 @@
+import { TAIWAN_TRADITIONAL_CHINESE_OUTPUT } from '../../../utils/modelOutputLanguage';
 // worker/amsg/src/fireParity.test.ts
 //
 // 回归守卫（云端 fire 与本地生成的提示词一致）：
@@ -347,7 +348,7 @@ describe('用户所在地节日的插入位置', () => {
 
   it('即时对话：插在 bio 后面（bio 里有空行也不插进中间）', async () => {
     const [system] = await run(`### 互动对象 (User)\n- 名字: 小明\n- 设定/备注: ${BIO}\n\n### 下一段`);
-    expect(system).toBe(`### 互动对象 (User)\n- 名字: 小明\n- 设定/备注: ${BIO}\n\n- 小明所在地今天是元旦。\n\n### 下一段`);
+    expect(system).toBe(`### 互动对象 (User)\n- 名字: 小明\n- 设定/备注: ${BIO}\n\n- 小明所在地今天是元旦。\n\n### 下一段\n\n${TAIWAN_TRADITIONAL_CHINESE_OUTPUT}`);
   });
 
   it('即时对话：没有「互动对象」段时不追加到末尾', async () => {

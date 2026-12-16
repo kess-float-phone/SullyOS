@@ -53,7 +53,7 @@ describe('手账 v2「今天聊了什么」不泄漏图片值', () => {
 
     it('图片 / 表情消息压成占位符', async () => {
         const text = await collect();
-        expect(text).toContain(`${USER}: [图片]`);
+        expect(text).toContain(`${USER}: [圖片]`);
         expect(text).toContain(`${USER}: [表情包]`);
     });
 

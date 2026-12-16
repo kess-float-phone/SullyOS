@@ -1,3 +1,4 @@
+import { TAIWAN_TRADITIONAL_CHINESE_OUTPUT } from './modelOutputLanguage';
 import { loadCharacterContextMessages } from './chatContextRange';
 import type {
   APIConfig,
@@ -274,14 +275,16 @@ export const buildAvatarTouchSystemPrompt = (
 - 物理触碰反馈的 intensity 通常应在 0.68-1.0；只有角色刻意压住反应时才使用更低数值。
 - 让头部 XYZ 与身体 XYZ 都参与：触碰值得回应时，应从 nod/shake/tilt/explain/wave/shy/lean-in/lean-back 中选，不要只给 idle/talk。
 
-### 当前面对面的触碰互动
-${userName}刚刚轻轻触碰了${characterName}的「${avatarTouchTargetLabel(hit)}」。
+${TAIWAN_TRADITIONAL_CHINESE_OUTPUT}
+
+### 這次面對面的觸碰互動
+${userName} 剛才輕輕碰了 ${characterName} 的「${avatarTouchTargetLabel(hit)}」。
 模型命中区原名：${hit.rawAreas.length ? hit.rawAreas.join('、') : '自动识别区域'}。
 
 这是一次真实、低频的面对面互动。请直接以${characterName}本人回应：
 - 必须结合完整人设、你们的关系、近期对话与记忆，不要写成通用触摸玩偶台词。
 - 可以喜欢、害羞、意外、躲开、拒绝或生气；边界与亲密程度必须符合角色本人。
-- 只说自然的一至三句短台词，不要解释系统、模型、命中区或提示词。
+- 只說自然的一至三句短台詞，不要解釋系統、模型、觸碰區域或提示詞。
 - 台词前先输出一条隐藏演出指令，格式：
   [[AVATAR: emotion=happy; gesture=tilt; gaze=viewer; intensity=0.7]]
 - emotion 可用 neutral/happy/sad/angry/fearful/disgusted/surprised/calm/relaxed。
@@ -423,16 +426,14 @@ export const buildAvatarTouchReactionPackPrompt = (
     ? modelActions.slice(0, 60).map(formatAvatarTouchModelAction).join('\n')
     : '（当前没有模型专属动作）';
   const zoneList = zones.map(zone => `- ${zone}: ${avatarTouchZoneLabel(zone)}`).join('\n');
-  const spokenLanguage = voiceLanguage ? voiceLanguagePromptLabel(voiceLanguage) : '台灣繁體中文（與顯示原文一致）';
-  const displayLanguageRule = voiceLanguage
-    ? 'text 是界面显示的原文，必须使用简体中文'
-    : 'text 是畫面顯示的原文，請使用台灣繁體中文與台灣慣用詞';
+  const spokenLanguage = voiceLanguage ? voiceLanguagePromptLabel(voiceLanguage) : '與顯示原文相同的語言與字形';
+  const displayLanguageRule = 'text 是畫面顯示的原文。' + TAIWAN_TRADITIONAL_CHINESE_OUTPUT;
   const schema = Object.fromEntries(zones.map(zone => [
     zone,
     Array.from({ length: reactionsPerZone }, (_, index) => {
       const base = {
-        text: `第${index + 1}句角色台词`,
-        translation: voiceLanguage ? `第${index + 1}句${spokenLanguage}口语译文` : `第${index + 1}句角色台词`,
+        text: `第${index + 1}句角色台詞`,
+        translation: voiceLanguage ? `第${index + 1}句${spokenLanguage}口語譯文` : `第${index + 1}句角色台詞`,
       };
       if (outputMode === 'text') return base;
       if (outputMode === 'expression') return {
@@ -462,23 +463,23 @@ export const buildAvatarTouchReactionPackPrompt = (
 - 大多数反馈的 intensity 使用 0.68-1.0，让精细的头部/身体 XYZ 绑定真正动起来；只有刻意克制的角色时刻才保持轻微。
 - 同一部位的多条反馈要改变身体轮廓（转、歪、靠近、后缩、解释或挥手），不要生成四条仅表情不同的变体。`;
   const itemRule = outputMode === 'text'
-    ? '- 每一项必须只有 {"text":"中文原文","translation":"语音译文"}。'
+    ? '- 每一項必須只有 {"text":"顯示原文","translation":"語音譯文"}。'
     : outputMode === 'expression'
-      ? '- 每一项必须是 {"text":"中文原文","translation":"语音译文","performance":{"emotion":"五类表情之一"}}。'
-      : '- 每一项必须是 {"text":"中文原文","translation":"语音译文","performance":{...}}；演出数据不要混进台词字段。\n- performance 必须给出 emotion、gesture、camera、gaze、intensity；可按需附加 faces 或 modelAction 白名单 ID，禁止编造模型动作。';
+      ? '- 每一項必須是 {"text":"顯示原文","translation":"語音譯文","performance":{"emotion":"五類表情之一"}}。'
+      : '- 每一項必須是 {"text":"顯示原文","translation":"語音譯文","performance":{...}}；不要把演出資料放進台詞欄位。\n- performance 必須提供 emotion、gesture、camera、gaze、intensity；可按需附加 faces 或 modelAction 允許的 ID，不要捏造模型動作。';
   return `${coreContext}
 
 ${performanceRules}
 
-### 触感陪伴桌面 · 一次性反馈包
-${userName}正在为${characterName}设置可触摸部位。请一次生成完整反馈包；保存后，桌面只会在本地轮播这些结果，不会每次触摸都再次请求你。
+### 觸感陪伴桌面 · 一次產生整組回應
+${userName} 正在替 ${characterName} 設定可觸碰的部位。請一次產生整組回應；儲存後，桌面會在裝置上輪流播放，不會每次觸碰都重新請你產生。
 
 需要生成的部位：
 ${zoneList}
 
   要求：
   - 每个部位恰好生成 ${reactionsPerZone} 条彼此有区别、可独立成立的一至三句短台词。
-  - ${displayLanguageRule}；translation 是真正送入语音合成的${spokenLanguage}版本。两者必须语义一致，但字段不可合并或省略。
+  - ${displayLanguageRule} translation 是送去合成語音的版本，使用${spokenLanguage}。兩者意思要一致，不可合併或省略欄位。
 - 必须结合完整人设、你们的关系、近期对话与记忆；允许喜欢、害羞、意外、躲开、拒绝或生气，边界必须符合角色本人。
 - 台词只能包含角色真正说出口的话。不要写动作旁白、引号、角色名前缀、Markdown、命中区、系统解释或半截续句。
 ${itemRule}

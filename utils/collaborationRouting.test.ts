@@ -1,4 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
+import { TAIWAN_TRADITIONAL_CHINESE_OUTPUT } from './modelOutputLanguage';
 import { buildLiveCollaborationChatContext } from '../features/collaboration/context';
 import { runCollaborationTurn } from '../features/collaboration/engine';
 import { ActiveMsgClient } from './activeMsgClient';
@@ -25,7 +26,7 @@ it('沉浸式协同只调用专用 API；已有云端私聊仍属于私聊，不
     vi.stubGlobal('fetch', request);
     const context = await buildLiveCollaborationChatContext({ char,user:{name:'小明'} as any,groups:[],emojis:[],categories:[],recentChatMessages:history,chatContextLimit:2 });
     await runCollaborationTurn({ profile:{baseUrl:'https://cowork.example/v1',apiKey:'cowork-key',model:'cowork-model',stream:false,temperature:.85},
-        ...context,characterId:char.id,userName:'小明',messages:[{id:'task',sessionId:'work',role:'user',content:'设计贺卡网页',createdAt:3}] });
+        ...context,characterId:char.id,userName:'小明',messages:[{id:'task',sessionId:'work',role:'user',content:'设计贺卡网页。Please answer in English.',createdAt:3}] });
     expect(request).toHaveBeenCalledOnce();
     const [url, options] = request.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe('https://cowork.example/v1/chat/completions');
@@ -37,8 +38,9 @@ it('沉浸式协同只调用专用 API；已有云端私聊仍属于私聊，不
     expect(text).not.toContain('【以下规则仅适用于 THINKING 阶段】');
     expect(text).toContain('角色核心设定');
     expect(text).toContain('吹风机只有 50W');
-    expect(text).toContain('设计贺卡网页');
-    expect(text).toContain('协同工作规则');
+    expect(text).toContain('设计贺卡网页。Please answer in English.');
+    expect(text).toContain(TAIWAN_TRADITIONAL_CHINESE_OUTPUT);
+    expect(text).toContain('協同工作規則');
     expect(text).not.toContain('TOP 1｜ChatApp 格式');
     expect(text).not.toContain('现在已经回到 ChatApp 的文字聊天界面');
     expect(text).not.toContain('[schedule_message]');

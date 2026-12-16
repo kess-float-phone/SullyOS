@@ -1,3 +1,4 @@
+import { TAIWAN_TRADITIONAL_CHINESE_OUTPUT } from './modelOutputLanguage';
 import { loadCharacterContextMessages } from './chatContextRange';
 import type {
   APIConfig,
@@ -209,16 +210,18 @@ export const buildCompanionStartupPrompt = (
     : '（当前没有模型专属动作）';
   return `${coreContext}
 
-### 陪伴桌面 · 开机自启演出
-${userName}正在为${characterName}设置“每次回到陪伴主界面时”的短开场。它像二次元手游首页的角色入场，但必须完全属于${characterName}本人。
-${hint.trim() ? `用户给的写作提示：${hint.trim()}` : '用户没有限定台词，请从完整人设、关系、近期对话和记忆出发自行决定如何开口。'}
+### 陪伴桌面 · 開場演出
+${userName}正在替 ${characterName} 設定每次回到陪伴桌面時的簡短開場。可以像手機遊戲首頁的角色登場，但說話方式必須像 ${characterName} 本人。
+${hint.trim() ? `使用者給的寫作提示：${hint.trim()}` : '使用者沒有指定台詞，請根據角色設定、關係、近期對話與記憶決定怎麼開口。'}
+
+${TAIWAN_TRADITIONAL_CHINESE_OUTPUT}
 
 要求：
-- 只写角色真正会说的一至两句短台词；不要套用通用欢迎、早安、主人、系统上线或自我介绍模板。
-- 不要替桌面主题说话，不要解释模型、API、动作参数或提示词。
-- 眼睛默认看镜头。为头部 X/Y/Z、眼睛 X/Y、身体 X/Y/Z 给出克制的细微目标；动作先略微超过目标，再轻轻回正。
+- 只寫角色真的會說的一至兩句短台詞，不要套用通用的歡迎、早安、主人、系統上線或自我介紹範本。
+- 不要替桌面主題說話，也不要解釋模型、API、動作參數或提示詞。
+- 視線預設看向鏡頭。頭部 X/Y/Z、眼睛 X/Y、身體 X/Y/Z 的目標幅度要小；動作先略微超過目標，再輕輕回正。
 - 可选择一个主 gesture、最多四个微表情，以及最多一个白名单模型专属动作；禁止编造动作 ID。
-- 只输出一个合法 JSON 对象，不要代码围栏或额外说明。
+- 只輸出一個有效的 JSON 物件，不加程式碼區塊或額外說明。
 
 模型专属动作白名单：
 ${actionList}

@@ -1,3 +1,4 @@
+import { TAIWAN_TRADITIONAL_CHINESE_OUTPUT } from '../utils/modelOutputLanguage';
 import { loadCharacterContextMessages } from '../utils/chatContextRange';
 /**
  * WhiteDayEvent.tsx
@@ -1316,7 +1317,7 @@ ${answerSummary}
                             messages: [{
                                 role: 'user',
                                 content: [
-                                    { type: 'text', text: `这是 ${char.name} 和 ${userProfile.name} 一起做的白色情人节巧克力（主要由 ${char.name} 制作）。请为它起一个可爱的家具名称（8字以内），以及一段简短的小屋摆件描述（30字以内，描述这块巧克力和你们一起制作的回忆）。\n\n严格按以下 JSON 格式回复，不要多余内容：\n{"name":"家具名","desc":"描述"}` },
+                                    { type: 'text', text: `這是 ${char.name} 和 ${userProfile.name} 一起做的白色情人節巧克力，主要由 ${char.name} 製作。請取一個可愛的家具名稱（8 字以內），再用 30 字以內描述巧克力和你們一起做它的回憶。\n\n${TAIWAN_TRADITIONAL_CHINESE_OUTPUT}\n只回傳以下 JSON，不加其他內容：\n{"name":"家具名","desc":"描述"}` },
                                     { type: 'image_url', image_url: { url: exportedBase64 } },
                                 ],
                             }],

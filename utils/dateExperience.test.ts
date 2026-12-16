@@ -57,7 +57,7 @@ describe('date experience boundaries', () => {
             const result = await DatePrompts.buildSessionPayload({ char: source, userProfile: user, allMsgs: history, emojis: [], userText: '好的', variant });
             expect(JSON.stringify(result.messages)).toContain('⟦ACTIONS⟧');
             expect(JSON.stringify(result.messages)).not.toContain('UNSELECTED_PRIVATE_OPTION');
-            expect(JSON.stringify(result.messages)).toContain('每一行都必须以');
+            expect(JSON.stringify(result.messages)).toContain('每一行都必須以');
         }
         const off = await DatePrompts.buildPeekPayload({ char, userProfile: user, allMsgs: [], emojis: [] });
         expect(JSON.stringify(off.messages)).not.toContain('⟦ACTIONS⟧');
@@ -73,15 +73,15 @@ describe('date experience boundaries', () => {
             expect(prompt).not.toContain(preset.block);
             for (const other of DATE_STYLE_PRESETS.filter(p => p.id !== preset.id)) expect(prompt).not.toContain(other.peekRule);
             expect(prompt).toContain('用户选定的新场景');
-            expect(prompt).toContain('不使用立绘标签');
-            expect(prompt).not.toContain('再写 VN 正文');
-            expect(prompt).not.toContain('[happy] "原文台词');
+            expect(prompt).toContain('不使用角色立繪標籤');
+            expect(prompt).not.toContain('再寫 VN 正文');
+            expect(prompt).not.toContain('[happy] "原文台詞');
             expect(prompt).not.toContain('没说出口的，你尽管读');
             expect(prompt).not.toContain('不应复用的召回');
-            expect(prompt).toContain('也不代表用户已经认同某种解释');
-            expect(prompt).toContain('不强行改写其世界观');
-            expect(prompt).toContain('这份基础约定不是角色必须复述的台词');
-            expect(prompt).toContain('自选身份');
+            expect(prompt).toContain('也不代表使用者已經認同某種解釋');
+            expect(prompt).toContain('不強行改寫其世界觀');
+            expect(prompt).toContain('這份基本約定不是角色必須複述的台詞');
+            expect(prompt).toContain('自行選擇的身分');
         }
         expect(char).toEqual(original);
     });
@@ -95,12 +95,12 @@ describe('date experience boundaries', () => {
         expect(prompt).toContain('房间里有张长凳');
         expect(prompt).toContain('原补充');
         expect(prompt).not.toContain('本场私人补充');
-        expect(prompt).toContain('不要求对方证明自己“认真拒绝”');
-        expect(prompt).toContain('已有且愿意的亲近也可以自然延续');
+        expect(prompt).toContain('不要求對方證明自己“認真拒絕”');
+        expect(prompt).toContain('已有且願意的親近也可以自然延續');
         expect(prompt).toContain(userText);
-        expect(prompt).toContain('每一行都必须以');
+        expect(prompt).toContain('每一行都必須以');
         expect(prompt).not.toContain('表达底线 (Anti-Filler)');
-        expect(prompt).not.toContain('深挖，别填充');
-        expect(prompt.split('### 陪伴空间的基础约定')).toHaveLength(2);
+        expect(prompt).not.toContain('深挖，別填充');
+        expect(prompt.split('### 陪伴空間的基礎約定')).toHaveLength(2);
     });
 });

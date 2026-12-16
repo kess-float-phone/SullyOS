@@ -493,22 +493,22 @@ export function buildNpcRollPrompt(args: {
     existingNames: string[];
 }): string {
     const { worldName, worldview, members, count, existingNames } = args;
-    return `你在为共同世界「${worldName}」设计 ${count} 个配角 NPC。NPC 没有记忆，纯粹为世界观氛围服务、给主角们的生活添点烟火气与可接住的小事件。
+    return `你在為共同世界「${worldName}」設計 ${count} 位配角 NPC。NPC 沒有記憶，只為世界增添生活感，並提供主角可以接話的小事件。
 
-## 世界观
-${worldview || '（一个安静的小世界，作者还没细写，请你据角色们推断这个世界大概是什么样）'}
+## 世界觀
+${worldview || '（一個安靜的小世界，作者尚未細寫，請從角色推想世界的樣貌）'}
 
-## 住在这个世界里的主角（你不设计他们，只据他们的身份/圈子推断身边会有哪些人）
-${members.length > 0 ? members.map(m => `- ${m.name}：${m.persona || '（没写人设）'}`).join('\n') : '（暂时没有主角信息）'}
-${existingNames.length > 0 ? `\n## 已有的 NPC（别重名、别重复）\n${existingNames.join('、')}` : ''}
+## 住在這個世界的主角（不要設計主角，只根據他們的身分和生活圈推想身邊會有哪些人）
+${members.length > 0 ? members.map(m => `- ${m.name}：${m.persona || '（未填寫角色設定）'}`).join('\n') : '（暫無主角資料）'}
+${existingNames.length > 0 ? `\n## 已有的 NPC（請勿重名或重複設計）\n${existingNames.join('、')}` : ''}
 
-要求：贴合世界观与主角们的生活场景（他们会去的店、会打交道的人、住在隔壁的邻居……），名字自然，人设一句话点到为止、各有记忆点，彼此别雷同。严格输出一个 JSON 对象（建议 \`\`\`json 包裹，不要输出 JSON 之外的正文）：
+要求：貼合世界觀與主角的生活場景（會去的店、常來往的人、隔壁鄰居等）。名字要自然，每位配角用一句話交代設定，特色鮮明且互不雷同。請嚴格輸出一個 JSON 物件（建議使用 \`\`\`json 程式碼區塊，不要輸出 JSON 以外的正文）：
 {
   "npcs": [
-    { "name": "NPC名字", "persona": "一句话人设（身份+一个鲜明特点，例：面包店老板娘，热心肠爱给人塞吃的）", "emoji": "一个能代表ta的 emoji" }
+    { "name": "NPC 名字", "persona": "一句話的角色設定（身分與一項鮮明特點，例如：麵包店老闆娘，熱心又愛請人吃東西）", "emoji": "一個能代表角色的 emoji" }
   ]
 }
-只要 ${count} 个，宁缺毋滥。`;
+只要 ${count} 位，寧缺勿濫。`;
 }
 
 /** 解析 roll 出来的 NPC。返回 {name, persona, emoji}[]，过滤空名/重名。 */

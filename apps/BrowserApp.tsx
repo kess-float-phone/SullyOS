@@ -1,3 +1,4 @@
+import { TAIWAN_TRADITIONAL_CHINESE_OUTPUT } from '../utils/modelOutputLanguage';
 import { ApiSecretInput } from '../components/settings/ApiInput';
 
 import React, { useState, useEffect, useRef } from 'react';
@@ -299,7 +300,8 @@ Generate 5-6 realistic video entries (anime, tech, gaming, daily).`;
 1. **Format**: Use Markdown.
 2. **Links**: Include links \`[Link Text](URL)\`.
 3. **Tone**: Match the website's tone.
-4. **Language**: Match the language of the query/URL (Chinese default for .cn/Chinese queries).
+4. **Language**: Follow an explicitly requested language or writing system. Otherwise match the language of the query/URL, with the following default for generated Chinese webpage text.
+${TAIWAN_TRADITIONAL_CHINESE_OUTPUT}
 `;
 
             let userPrompt = "";

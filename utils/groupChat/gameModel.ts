@@ -1,3 +1,4 @@
+import { TAIWAN_TRADITIONAL_CHINESE_OUTPUT } from '../modelOutputLanguage';
 import type { APIConfig, CharacterProfile, DialogueApiConfig, GroupProfile, UserProfile } from '../../types';
 import { dialogueMaxTokens, resolveDialogueApi } from '../characterApi';
 import { ContextBuilder, type ContextMessage } from '../context';
@@ -70,12 +71,12 @@ export function createGroupGameModel({ group, characters, user, apiConfig }: Gam
             const char = { ...member, memoryPalaceInjection: '', roomPlatesInjection: '' };
             const player = resolveCharacterUser(user, char);
             // 牌面和画师的题词只交给本回合角色。召回只用公开场景，避免把底牌发到向量服务。
-            const scene = `与${player.name}在群聊「${group.name}」一起玩游戏`;
+            const scene = `與 ${player.name} 在群聊「${group.name}」一起玩遊戲`;
             await injectMemoryPalace(char, [], scene, player.name);
             checkCancelled(signal);
             const messages = await ContextBuilder.buildCharacterRequest({
                 char, user: player, scene: 'group.groupChat',
-                instructions: `你正在${scene}。只完成自己的回合，遵守本轮的游戏规则和输出格式。${buildGroupTopicContext(group)}`,
+                instructions: `你正在${scene}。只完成自己的回合，遵守本輪遊戲規則與輸出格式。${TAIWAN_TRADITIONAL_CHINESE_OUTPUT}${buildGroupTopicContext(group)}`,
             }, [{ role: 'user', content: instruction }]);
             return complete(api, member, '群聊小游戏', messages, dialogueMaxTokens(api), signal);
         },
@@ -91,7 +92,7 @@ export function createGroupGameModel({ group, characters, user, apiConfig }: Gam
             return complete(api, member, '群聊小游戏猜图', [{
                 role: 'user',
                 content: [
-                    { type: 'text', text: '你在玩你画我猜。只根据这幅画，猜一个最可能的中文词语。只输出一个猜词，不加说明。' },
+                    { type: 'text', text: `你在玩你畫我猜。只根據這張圖猜一個最可能的中文詞，只輸出猜詞，不加說明。${TAIWAN_TRADITIONAL_CHINESE_OUTPUT}` },
                     { type: 'image_url', image_url: { url: png } },
                 ],
             }], Math.min(dialogueMaxTokens(api), 1000), signal);

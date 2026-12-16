@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { TAIWAN_TRADITIONAL_CHINESE_OUTPUT } from './modelOutputLanguage';
 import React from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { act } from 'react-dom/test-utils';
@@ -77,7 +78,8 @@ it.each(['靠近 TA', '讓 TA 靠近'])('%s 生成对应开场并保存场次和
     await clickText('確認進入');
     expect(mocks.fetch, JSON.stringify(mocks.toast.mock.calls)).toHaveBeenCalledTimes(1);
     const request = JSON.parse(mocks.fetch.mock.calls[0][1].body);
-    expect(JSON.stringify(request.messages)).toContain(label === '靠近 TA' ? '用户正在悄悄靠近' : '由你主动以合理的方式');
+    expect(JSON.stringify(request.messages)).toContain(TAIWAN_TRADITIONAL_CHINESE_OUTPUT);
+    expect(JSON.stringify(request.messages)).toContain(label === '靠近 TA' ? '使用者正在悄悄靠近' : '由你主動以合理的方式');
     await clickText(label === '靠近 TA' ? '走過去' : '見到 TA');
     expect(mocks.rows).toHaveLength(1);
     expect(mocks.rows[0].metadata).toMatchObject({
@@ -123,7 +125,7 @@ it('切换票券不请求也不计开场，连续确认只生成一次', async (
     const confirm = container.querySelector<HTMLButtonElement>('[aria-label="確認進入見面"]')!;
     await act(async () => { confirm.click(); confirm.click(); });
     expect(mocks.fetch).toHaveBeenCalledTimes(1);
-    expect(JSON.stringify(JSON.parse(mocks.fetch.mock.calls[0][1].body).messages)).toContain('由你主动以合理的方式');
+    expect(JSON.stringify(JSON.parse(mocks.fetch.mock.calls[0][1].body).messages)).toContain('由你主動以合理的方式');
 });
 
 it('首次到达三个选项才展示说明，确认后重新打开也不再提示', async () => {
@@ -234,8 +236,9 @@ it('本场预设进入实际开场请求、挂起后恢复，结束后不覆盖�
     await clickText('讓 TA 靠近');
     await clickText('確認進入');
     const request = JSON.parse(mocks.fetch.mock.calls[0][1].body);
-    expect(JSON.stringify(request.messages)).toContain('轻快幽默');
-    expect(JSON.stringify(request.messages)).not.toContain('### 互动基调：直球偏爱');
+    expect(JSON.stringify(request.messages)).toContain(TAIWAN_TRADITIONAL_CHINESE_OUTPUT);
+    expect(JSON.stringify(request.messages)).toContain('輕快幽默');
+    expect(JSON.stringify(request.messages)).not.toContain('### 互動基調：直球偏愛');
     await clickText('見到 TA');
     expect(mocks.session.experience).toEqual({ style: 'playful', tone: 'character', digDeeper: true, sceneSeed: '' });
     await act(async () => root.unmount());

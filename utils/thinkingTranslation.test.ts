@@ -30,6 +30,8 @@ it('translates only this visible thinking text and records explicit purpose/char
     expect(url).toBe('https://translate.invalid/v1/chat/completions');
     expect(payload.model).toBe('cheap-translator');
     expect(payload.messages).toHaveLength(2);
+    expect(payload.messages[0].content).toContain('忠實翻成台灣通用繁體中文');
+    expect(payload.messages[0].content).toContain('原本就是中文的內容維持原樣');
     expect(JSON.parse(payload.messages[1].content).segments).toEqual([{ id: 0, source: message.metadata.thinkingChain }]);
     expect(JSON.stringify(payload)).not.toContain(message.content);
     expect(payload).not.toHaveProperty('tools');

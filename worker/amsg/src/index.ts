@@ -1,3 +1,4 @@
+import { TAIWAN_TRADITIONAL_CHINESE_OUTPUT } from '../../../utils/modelOutputLanguage';
 import { guardInstantActivityPayload, readInstantActivityFacts, renderInstantActivities } from './instantActivity';
 import { INSTANT_INPUT_NAMESPACE, INSTANT_INPUT_TTL_DAYS, parseInstantInputEnvelope, parseInstantInputRef } from './instantInput';
 import { installAnthropicFetch } from '../../../utils/anthropicApi';
@@ -2791,6 +2792,17 @@ export const amsgHooks = {
         // 没有「互动对象」段时本地也没有这一行，不另外追加。
         if (profileMessage) profileMessage.content = insertUserHolidayInProfile(profileMessage.content as string, userHoliday, pack.userBioLength);
       }
+      // Older clients may not have included the shared language instruction.
+      if (!instantMessages.some(m => m.role === 'system' && typeof m.content === 'string'
+        && m.content.includes(TAIWAN_TRADITIONAL_CHINESE_OUTPUT))) {
+        // Keep the original system prefix first: emotion reconstruction reads it by position.
+        const core = instantMessages[0];
+        if (core?.role === 'system' && typeof core.content === 'string') {
+          core.content += '\n\n' + TAIWAN_TRADITIONAL_CHINESE_OUTPUT;
+        } else {
+          instantMessages.unshift({ role: 'system', content: TAIWAN_TRADITIONAL_CHINESE_OUTPUT });
+        }
+      }
       // 与本地私聊同款：有 MCP 工具时最后一条是那句提醒。
       if (mcpTailReminder) instantMessages.push({ role: 'system', content: mcpTailReminder });
 
@@ -2902,7 +2914,8 @@ export const amsgHooks = {
       })();
     }
     return {
-      messages: [{ role: 'user' as const, content: prompt }],
+      messages: [{ role: 'user' as const, content: prompt.includes(TAIWAN_TRADITIONAL_CHINESE_OUTPUT)
+        ? prompt : `${prompt}\n\n${TAIWAN_TRADITIONAL_CHINESE_OUTPUT}` }],
       ...common,
       ...(stash.emotionEvalPromise ? { totalTimeoutMs: SCHEDULED_FIRE_TIMEOUT_WITH_EMOTION_MS } : {}),
     };

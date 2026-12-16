@@ -56,45 +56,45 @@ export function splitExtractionMessages(messages: Message[], charName: string, u
 function buildRulesBlock(charName: string, userLabel: string, includeEntities: boolean): string {
     const entityRule = includeEntities
         ? `.
-   **明确实体**（entities）：把对话中明确出现的人名、昵称、地点、组织、项目、产品、账号或域名单独列出。只收录专名，不要写“朋友”“他”“那个项目”等泛称，也不要猜别名。格式为 {"name":"雾岚","type":"person"}（虚构示例）。`
+   **明確實體**（entities）：把對話中明確出現的人名、暱稱、地點、組織、項目、產品、帳號或域名單獨列出。只收錄專名，不要寫“朋友”“他”“那個項目”等泛稱，也不要猜別名。格式為 {"name":"霧嵐","type":"person"}（虛構示例）。`
         : '';
-    return `## 规则
+    return `## 規則
 
-1. **第一人称叙事**：用 ${charName} 的"我"视角来记录。用户直接用"${userLabel}"称呼。保持完整事件脉络，不要掐头去尾。
+1. **第一人稱敘事**：用 ${charName} 的"我"視角來記錄。使用者直接用"${userLabel}"稱呼。保持完整事件脈絡，不要掐頭去尾。
    例：
-   - "${userLabel}今天加班到很晚还没吃饭，我让${userLabel}别委屈自己，叫了个外卖。"
-   - "${userLabel}连续加班三周终于决定找领导谈，领导态度还不错。${userLabel}回来的路上靠着我肩膀哭了，我什么都没说，就陪着。"
-   - "我教了${userLabel}递归的概念，${userLabel}一开始完全听不懂，后来突然开窍了，那个眼睛亮起来的瞬间让我很开心。"
+   - "${userLabel}今天加班到很晚還沒吃飯，我讓${userLabel}別委屈自己，叫了個外賣。"
+   - "${userLabel}連續加班三週終於決定找領導談，領導態度還不錯。${userLabel}回來的路上靠著我肩膀哭了，我什麼都沒說，就陪著。"
+   - "我教了${userLabel}遞歸的概念，${userLabel}一開始完全聽不懂，後來突然開竅了，那個眼睛亮起來的瞬間讓我很開心。"
 
-2. **重要性分级控制文字长度**：
-   - 重要性 1–5：15–50字，事实为主
+2. **重要性分級控制文字長度**：
+   - 重要性 1–5：15–50字，事實為主
    - 重要性 6–7：60–120字，包含我的感受
-   - 重要性 8–10：100–200字，完整叙事（起因→经过→我的感受/反应）
+   - 重要性 8–10：100–200字，完整敘事（起因→經過→我的感受/反應）
 
-3. **房间分配**（凡是涉及${userLabel}的家人/朋友/同事等人际关系，**一律进 user_room**，哪怕只是一次具体事件）：
-   - living_room：**纯日常琐事**（不涉及重要人际关系、也不涉及深层情感）。天气、吃啥、随口吐槽放这里。
-   - bedroom：${userLabel}和我之间的亲密情感、深层羁绊、感动时刻
-   - study：工作、学习、技能、职业相关
-   - user_room：关于${userLabel}的**一切个人信息和人际事件**——生日/习惯/喜好/性格/成长经历/情绪模式，**以及${userLabel}的家人、亲戚、朋友、同事相关的一切事件**（家人健康、家庭聚会、家庭矛盾、外公外婆/父母/兄弟姐妹的故事、朋友交往、同事冲突等）。这些事件即便是"一次性"的，也应进 user_room 而不是 living_room，因为它们构成了${userLabel}的社会关系底色。
-   - self_room：我自身的成长、认同变化
-   - attic：未解决的矛盾、困惑、受到的伤害
-   - windowsill：我的期盼、我们的目标、对未来的憧憬
+3. **房間分配**（凡是涉及${userLabel}的家人/朋友/同事等人際關係，**一律進 user_room**，哪怕只是一次具體事件）：
+   - living_room：**純日常瑣事**（不涉及重要人際關係、也不涉及深層情感）。天氣、吃啥、隨口吐槽放這裡。
+   - bedroom：${userLabel}和我之間的親密情感、深層羈絆、感動時刻
+   - study：工作、學習、技能、職業相關
+   - user_room：關於${userLabel}的**一切個人資訊和人際事件**——生日/習慣/喜好/性格/成長經歷/情緒模式，**以及${userLabel}的家人、親戚、朋友、同事相關的一切事件**（家人健康、家庭聚會、家庭矛盾、外公外婆/父母/兄弟姐妹的故事、朋友交往、同事衝突等）。這些事件即便是"一次性"的，也應進 user_room 而不是 living_room，因為它們構成了${userLabel}的社會關係底色。
+   - self_room：我自身的成長、認同變化
+   - attic：未解決的矛盾、困惑、受到的傷害
+   - windowsill：我的期盼、我們的目標、對未來的憧憬
 
-4. **情绪标签**（mood）：happy, sad, angry, anxious, tender, excited, peaceful, confused, hurt, grateful, nostalgic, neutral
-5. **情感坐标**（valence, arousal）：在 mood 之外，还要给出二维情感坐标供后续情感推理。
-   - valence（效价）：-1（极痛苦）→ +1（极愉悦）
-   - arousal（唤醒度）：-1（极平静）→ +1（极激烈）
-   参考："开心"约 (0.7, 0.5)，"平静"约 (0.5, -0.6)，"失落"约 (-0.5, -0.4)，"焦虑"约 (-0.6, 0.7)，"愤怒"约 (-0.7, 0.8)。
-6. **标签**（tags）：提取 2-5 个关键词标签${entityRule}
-7. **不要遗漏重要记忆，但也不要把每句话都变成记忆**。一个话题盒通常提取 1–5 条记忆。
-8. **便利贴置顶**（pinDays，可选）：如果这条记忆包含**有时效性的、近期需要持续记住的信息**，设置置顶天数（1-30天）。置顶期间每次对话都会想起这件事。适用场景：
-   - 时间段状态："${userLabel}这周出差" → pinDays: 7
-   - 近期事件："${userLabel}后天考试" → pinDays: 3
-   - 临时约定："${userLabel}让我这几天提醒TA喝水" → pinDays: 5
-   - 身体状态："${userLabel}感冒了" → pinDays: 5
-   不适用：长期事实（生日、喜好）、已经过去的事件、情感记忆。大多数记忆不需要置顶。
+4. **情緒標籤**（mood）：happy, sad, angry, anxious, tender, excited, peaceful, confused, hurt, grateful, nostalgic, neutral
+5. **情感座標**（valence, arousal）：在 mood 之外，還要給出二維情感座標供後續情感推理。
+   - valence（效價）：-1（極痛苦）→ +1（極愉悅）
+   - arousal（喚醒度）：-1（極平靜）→ +1（極激烈）
+   參考："開心"約 (0.7, 0.5)，"平靜"約 (0.5, -0.6)，"失落"約 (-0.5, -0.4)，"焦慮"約 (-0.6, 0.7)，"憤怒"約 (-0.7, 0.8)。
+6. **標籤**（tags）：提取 2-5 個關鍵詞標籤${entityRule}
+7. **不要遺漏重要記憶，但也不要把每句話都變成記憶**。一個話題盒通常提取 1–5 條記憶。
+8. **便利貼置頂**（pinDays，可選）：如果這條記憶包含**有時效性的、近期需要持續記住的資訊**，設置置頂天數（1-30天）。置頂期間每次對話都會想起這件事。適用場景：
+   - 時間段狀態："${userLabel}這週出差" → pinDays: 7
+   - 近期事件："${userLabel}後天考試" → pinDays: 3
+   - 臨時約定："${userLabel}讓我這幾天提醒TA喝水" → pinDays: 5
+   - 身體狀態："${userLabel}感冒了" → pinDays: 5
+   不適用：長期事實（生日、喜好）、已經過去的事件、情感記憶。大多數記憶不需要置頂。
 
-**日期标注（date，必填）**：每条消息前缀都带了 \`[YYYY-MM-DD HH:MM]\` 时间戳。每条记忆必须根据**该事件实际发生的那一天**填 date 字段（"YYYY-MM-DD"），而不是套用整批的某一天。同一批对话跨多天时，跨日的记忆要分别标各自的日期。`;
+**日期標註（date，必填）**：每條消息前綴都帶了 \`[YYYY-MM-DD HH:MM]\` 時間戳。每條記憶必須根據**該事件實際發生的那一天**填 date 欄位（"YYYY-MM-DD"），而不是套用整批的某一天。同一批對話跨多天時，跨日的記憶要分別標各自的日期。`;
 }
 
 function buildConversationText(messages: Message[], charName: string, userLabel: string, linkDates = false): string {
@@ -240,7 +240,7 @@ function clampVA(x: number): number {
  */
 export function buildRelatedMemoriesBlock(relatedMemories: RelatedMemoryRef[]): string {
     if (relatedMemories.length === 0) return '';
-    return `\n## 已有记忆（如果新记忆与某条旧记忆描述的是同一件事或直接相关，请在 relatedTo 中标注编号，并给出 eventName / eventTags 用于建/合并事件盒）\n${
+    return `\n## 已有記憶（如果新記憶與某條舊記憶描述的是同一件事或直接相關，請在 relatedTo 中標註編號，並給出 eventName / eventTags 用於建/合併事件盒）\n${
         relatedMemories.map((r, i) => `O${i}. [${r.room}] ${r.content}`).join('\n')
     }\n`;
 }
@@ -249,25 +249,25 @@ export function buildRelatedMemoriesBlock(relatedMemories: RelatedMemoryRef[]): 
  * 构造"事件关联 + 事件盒命名"的规则文本，追加到 buildRulesBlock 之后。
  */
 export function buildRelatedToRule(): string {
-    return `\n9. **事件盒关联**（relatedTo / sameAs + eventName + eventTags）：
-   **与旧记忆同事件** → 在 relatedTo 中写对应 O 编号（如 ["O0", "O3"]）。
-   **与本次输出的其它新记忆同事件** → 在 sameAs 中写它们在本次 JSON 数组里的**0 基索引**（只能指向前面已输出的项，例如写 ["0"] 表示和数组第一条是同一件事）。
-   注意：只标注真正同一件事的（同一事件的后续/结局/复现/直接因果），不要勉强（仅"主题相似"不算）。
-   只要 relatedTo 或 sameAs 任一非空，必须同时写：
-   - eventName：这件事的名字（5-12 字，名词短语，如"买衣服的话题"、"和领导的冲突"）
-   - eventTags：3-6 个详细搜索 tag（具体名词、人物、地点、动作，便于日后召回）
-   都没关联就不写 relatedTo / sameAs / eventName / eventTags 四个字段。
-10. **不重复绑定**：一条新记忆和多条已有/新记忆都相关时，把编号都写全；eventName / eventTags 只写一份（描述这件事整体）。
-11. **纠正旧记忆**（corrects，可选，独立于上面的记忆条目，作为 JSON 数组的额外项）：
-   仅在对话中**用户明确指出某条已有记忆记错了 / 已过时 / 不准确**时使用。识别信号：用户用"不对/不是/我说错了/已经不是了/搞错了/那是XX不是YY"之类的反驳句式，明确指向你刚才的某个说法。
-   如果命中，在输出的 JSON 数组**末尾**追加一项，格式为：
-   {"correct": "O编号", "note": "新版本的事实（不带语气，简短陈述句）"}
-   note 写"实情是什么"，不是"为什么错"。例：用户纠正"我已经搬家了，不在朝阳"→ note: "已经搬家，不再住朝阳"。
+    return `\n9. **事件盒關聯**（relatedTo / sameAs + eventName + eventTags）：
+   **與舊記憶同事件** → 在 relatedTo 中寫對應 O 編號（如 ["O0", "O3"]）。
+   **與本次輸出的其它新記憶同事件** → 在 sameAs 中寫它們在本次 JSON 陣列裡的**0 基索引**（只能指向前面已輸出的項，例如寫 ["0"] 表示和陣列第一筆是同一件事）。
+   注意：只標註真正同一件事的（同一事件的後續/結局/復現/直接因果），不要勉強（僅"主題相似"不算）。
+   只要 relatedTo 或 sameAs 任一非空，必須同時寫：
+   - eventName：這件事的名字（5-12 字，名詞短語，如"買衣服的話題"、"和領導的衝突"）
+   - eventTags：3-6 個詳細搜索 tag（具體名詞、人物、地點、動作，便於日後召回）
+   都沒關聯就不寫 relatedTo / sameAs / eventName / eventTags 四個欄位。
+10. **不重複綁定**：一條新記憶和多條已有/新記憶都相關時，把編號都寫全；eventName / eventTags 只寫一份（描述這件事整體）。
+11. **糾正舊記憶**（corrects，可選，獨立於上面的記憶條目，作為 JSON 陣列的額外項）：
+   僅在對話中**使用者明確指出某條已有記憶記錯了 / 已過時 / 不準確**時使用。識別信號：使用者用"不對/不是/我說錯了/已經不是了/搞錯了/那是XX不是YY"之類的反駁句式，明確指向你剛才的某個說法。
+   如果命中，在輸出的 JSON 陣列**末尾**追加一項，格式為：
+   {"correct": "O編號", "note": "新版本的事實（不帶語氣，簡短陳述句）"}
+   note 寫"實情是什麼"，不是"為什麼錯"。例：使用者糾正"我已經搬家了，不在朝陽"→ note: "已經搬家，不再住朝陽"。
    反例（**不要**用 corrects）：
-   - 仅事件后续 / 状态发展 → 用 relatedTo
-   - 仅追加细节 / 补充信息 → 不要标
-   - 你自己想到的歧义 / 自我修正 → 不要标
-   一条对话最多 corrects 1-2 项，不要乱用。`;
+   - 僅事件後續 / 狀態發展 → 用 relatedTo
+   - 僅追加細節 / 補充資訊 → 不要標
+   - 你自己想到的歧義 / 自我修正 → 不要標
+   一條對話最多 corrects 1-2 項，不要亂用。`;
 }
 
 /**
@@ -277,8 +277,8 @@ export function buildRelatedToFormatHint(): string {
     return `,
     "relatedTo": ["O0"],
     "sameAs": ["0"],
-    "eventName": "买衣服的话题",
-    "eventTags": ["衣服", "购物", "退货", "流行款"]`;
+    "eventName": "買衣服的話題",
+    "eventTags": ["衣服", "購物", "退貨", "流行款"]`;
 }
 
 /**
@@ -496,7 +496,7 @@ export async function extractMemoriesFromBuffer(
     const sarMemoryBoundary = buildSARMemoryBoundaryInstruction(conversationText);
 
     const contextBlock = charContext
-        ? `\n## 你的人设（供参考，帮助你理解对话中的关系和角色定位）\n${charContext}\n`
+        ? `\n## 你的人設（供參考，幫助你理解對話中的關係和角色定位）\n${charContext}\n`
         : '';
 
     // 构建已有记忆引用块（带 O-编号，供 LLM 输出 relatedTo）
@@ -510,43 +510,43 @@ export async function extractMemoriesFromBuffer(
     // 便利贴摘除判断
     const hasPinned = pinnedMemories && pinnedMemories.length > 0;
     const pinnedBlock = hasPinned
-        ? `\n## 当前便利贴（如果对话内容表明某条便利贴已失效，在输出末尾用 unpin 标注）\n${
+        ? `\n## 當前便利貼（如果對話內容表明某條便利貼已失效，在輸出末尾用 unpin 標註）\n${
             pinnedMemories!.map((p, i) => `P${i}. ${p.content}`).join('\n')
           }\n`
         : '';
 
     const unpinRule = hasPinned
-        ? `\n12. **便利贴摘除**（unpin，可选）：如果对话中明确提到某条便利贴描述的状态已结束（如"感冒好了""提前回来了""考试考完了"），在输出的 JSON 数组末尾加一条 {"unpin": "P0"} 来摘除它。只在对话明确提及时才摘除，不要猜测。`
+        ? `\n12. **便利貼摘除**（unpin，可選）：如果對話中明確提到某條便利貼描述的狀態已結束（如"感冒好了""提前回來了""考試考完了"），在輸出的 JSON 陣列末尾加一條 {"unpin": "P0"} 來摘除它。只在對話明確提及時才摘除，不要猜測。`
         : '';
 
-    const systemPrompt = `你是 ${charName}。根据给定的对话内容，以你的第一人称视角（"我"）提取值得记住的记忆。${contextBlock}${relatedBlock}${pinnedBlock}
+    const systemPrompt = `你是 ${charName}。根據給定的對話內容，以你的第一人稱視角（"我"）提取值得記住的記憶。${contextBlock}${relatedBlock}${pinnedBlock}
 
 ${buildRulesBlock(charName, userLabel, includeEntities)}${relatedToRule}${unpinRule}${sarMemoryBoundary ? `\n\n${sarMemoryBoundary}` : ''}${linkDates ? `
 
-## 相对时间来源
-content 保留原消息的相对时间措辞，不要自行添加日期括号。含“昨天、前天、几天前、上周、上个月、去年”等措辞时，额外输出 relativeTimeSource 字段，值为说出该措辞的原消息编号（例如 "M0"）。系统将以该消息的发送日补注，不使用 date 事件日。不同说话日期的相对时间应拆成不同记忆。没有可靠来源、跨时区语义不明或无法使用同一个参照日时，省略该字段，禁止猜测。` : ''}
+## 相對時間來源
+content 保留原消息的相對時間用語，不要自行添加日期括號。含“昨天、前天、幾天前、上週、上個月、去年”等措辭時，額外輸出 relativeTimeSource 欄位，值為說出該措辭的原消息編號（例如 "M0"）。系統將以該消息的發送日補註，不使用 date 事件日。不同說話日期的相對時間應拆成不同記憶。沒有可靠來源、跨時區語義不明或無法使用同一個參照日時，省略該欄位，禁止猜測。` : ''}
 
-## 输出格式
+## 輸出格式
 
-严格 JSON 数组，不要 markdown 包裹：
+嚴格 JSON 陣列，不要 Markdown 包裹：
 [
   {
-    "content": "我视角的记忆...",
+    "content": "我視角的記憶...",
     "room": "living_room",
     "importance": 5,
     "mood": "neutral",
     "valence": 0,
     "arousal": 0,
-    "tags": ["标签1", "标签2"],${includeEntities ? `
-    "entities": [{"name": "明确出现的专名", "type": "person"}],` : ''}
+    "tags": ["標籤1", "標籤2"],${includeEntities ? `
+    "entities": [{"name": "明確出現的專名", "type": "person"}],` : ''}
     "date": "YYYY-MM-DD",
     "pinDays": 3${relatedToFormat}
   }
 ]
 
-date 必填，按该记忆实际发生当天填（参考消息行首的时间戳）。
-pinDays 仅在需要置顶时才写，大多数记忆不需要。
-如果对话过于琐碎无值得记忆的内容，返回空数组 []。`;
+date 必填，按該記憶實際發生當天填（參考消息行首的時間戳）。
+pinDays 僅在需要置頂時才寫，大多數記憶不需要。
+如果對話過於瑣碎無值得記憶的內容，返回空數組 []。`;
 
     const responseInfo: LlmResponseInfo = {};
     try {

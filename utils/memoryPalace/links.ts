@@ -63,19 +63,19 @@ async function batchClassifyDeepLinks(
         .map((c, i) => `[O${i}] (${c.room}, ${c.mood}): ${c.content.slice(0, 80)}`)
         .join('\n');
 
-    const prompt = `你是一个记忆关联分析器。给你一组新记忆 [N*] 和一组旧记忆 [O*]，找出它们之间的深层关联。
+    const prompt = `你是一個記憶關聯分析器。給你一組新記憶 [N*] 和一組舊記憶 [O*]，找出它們之間的深層關聯。
 
-三种关联类型：
-- causal: 因果关系（一件事导致了另一件事）
-- person: 提到了同一个人
-- metaphor: 隐喻/类比（不同事件但有相似的情感模式）
+三種關聯類型：
+- causal: 因果關係（一件事導致了另一件事）
+- person: 提到了同一個人
+- metaphor: 隱喻/類比（不同事件但有相似的情感模式）
 
-只输出存在关联的配对。严格 JSON 数组格式：
+只輸出存在關聯的配對。嚴格 JSON 陣列格式：
 [{"from": "N0", "to": "O2", "type": "person", "strength": 0.6}]
 
-strength 范围 0.3-0.8。没有关联返回 []。只输出 JSON。`;
+strength 範圍 0.3-0.8。沒有關聯返回 []。只輸出 JSON。`;
 
-    const userMsg = `新记忆：\n${newList}\n\n旧记忆：\n${oldList}`;
+    const userMsg = `新記憶：\n${newList}\n\n舊記憶：\n${oldList}`;
     const charId = newNodes[0]?.charId || candidates[0]?.charId;
 
     try {
@@ -131,9 +131,9 @@ strength 范围 0.3-0.8。没有关联返回 []。只输出 JSON。`;
 type DeepLinkType = 'causal' | 'person' | 'metaphor';
 
 const DEEP_LINK_PROMPTS: Record<DeepLinkType, string> = {
-    causal: '两者之间是否存在因果关系，即一件事导致或引出了另一件事？',
-    person: '两者是否提到了同一个人？',
-    metaphor: '两者虽然是不同的事，是否有相似的情感模式，或可以互相类比？',
+    causal: '兩者之間是否存在因果關係，即一件事導致或引出了另一件事？',
+    person: '兩者是否提到了同一個人？',
+    metaphor: '兩者雖然是不同的事，是否有相似的情感模式，或可以互相類比？',
 };
 // shortcut: 阈值没有用真实记忆数据校准，收到「关联乱连」或「明显相关却没连上」的反馈后按实际概率再调。
 export const DEEP_LINK_MIN_PROBABILITY = 0.8;

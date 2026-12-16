@@ -1,3 +1,4 @@
+import { TAIWAN_TRADITIONAL_CHINESE_OUTPUT } from '../../../utils/modelOutputLanguage';
 /**
  * Actual Instant Chat upstream and alarm-driven task, not a local chat replacement.
  * All endpoint traffic is stubbed. SQLite is the same D1 test adapter pattern
@@ -225,6 +226,8 @@ it.each([
     expect(requestsAfterAccept).toEqual([]); // no app fetch/poll/retry is needed to finish
     expect(llmBodies).toHaveLength(1);
     const sent = llmBodies[0].messages;
+    expect(sent.filter((m: any) => m.role === 'system' && typeof m.content === 'string'
+      && m.content.includes(TAIWAN_TRADITIONAL_CHINESE_OUTPUT))).toHaveLength(1);
     const blocks = sent.filter((message: any) => message.role === 'system'
       && typeof message.content === 'string' && message.content.includes('【角色活動時間線，生成正文前先對照】'));
     expect(blocks).toHaveLength(1);

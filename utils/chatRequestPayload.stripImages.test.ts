@@ -49,6 +49,6 @@ describe('flattenImageContentParts', () => {
         const flat = flattenImageContentParts([
             { role: 'user', content: [{ type: 'image_url', image_url: { url: 'data:image/png;base64,BBBB' } }] },
         ]);
-        expect(flat[0].content).toBe('[图片]');
+        expect(flat[0].content).toBe('[圖片]');
     });
 });

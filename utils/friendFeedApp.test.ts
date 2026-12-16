@@ -975,6 +975,9 @@ it('opens Threads connection under 嗶嗶 settings and replies in place without 
     });
     vi.stubGlobal('fetch',fetcher);
     const host = await render(React.createElement(FriendFeedApp));
+    const initialSourceRow = host.querySelector('[aria-label="動態來源顯示篩選"], [aria-label="動態篩選"]')!;
+    expect(initialSourceRow.textContent).not.toContain('Threads');
+    expect(fetcher).not.toHaveBeenCalled();
     await click(host,'嗶嗶設定');
     expect(host.querySelector('.ff-settings-directory')?.textContent).toContain('連線 Threads');
     await click(host,'連線 Threads');
@@ -985,14 +988,19 @@ it('opens Threads connection under 嗶嗶 settings and replies in place without 
     setThreadsFeedVisible(true);
     await act(async () => {handleLocalBack();});
     await act(async () => {handleLocalBack();});
-    // Open the dedicated feed, not the settings directory button.
-    const tab = [...host.querySelectorAll('button')].find(b=>b.textContent?.trim()==='Threads');
+    // Threads is a home filter next to real Weibo, not a separate application panel.
+    expect(host.querySelector('[aria-label="社群分頁"]')).toBeNull();
+    const nav = host.querySelector('[aria-label="動態來源顯示篩選"], [aria-label="動態篩選"]')!;
+    expect([...nav.querySelectorAll('button')].map(b=>b.textContent)).toEqual(['全部','圖片','真實微博','Threads','本機動態']);
+    const tab = [...nav.querySelectorAll('button')].find(b=>b.textContent?.trim()==='Threads');
     expect(tab).toBeTruthy();
     await act(async()=>{tab!.click();});
     for (let i=0;i<10 && !host.textContent?.includes(fakePost.text);i++) {
         await act(async()=>{await new Promise(resolve=>setTimeout(resolve,15));});
     }
     expect(host.querySelector('[aria-label="Threads 貼文"]')?.textContent).toContain(fakePost.text);
+    expect(tab?.getAttribute('aria-pressed')).toBe('true');
+    expect(host.querySelector('[aria-label="嗶嗶設定"]')).toBeTruthy();
     await click(host,'讓他回這篇');
     expect(host.querySelector('[aria-label="Threads 貼文"]')?.textContent).toContain('牠有躲到騎樓下嗎？');
     expect(fetcher.mock.calls.filter(([url]) => url.startsWith('https://role.invalid/'))).toHaveLength(1);
@@ -1000,4 +1008,55 @@ it('opens Threads connection under 嗶嗶 settings and replies in place without 
     expect(m.open).not.toHaveBeenCalled();
     const receipts = await DB.getLocalThreadsReplyMessages(m.chars[0].id,'threads-local:');
     expect(receipts.filter(message=>message.metadata?.threadsLocalReply?.postId===fakePost.id)).toHaveLength(1);
+});
+
+
+it.each(['island','weibo'] as const)('keeps Threads in the source row, refreshes only Threads and returns from settings to that source (%s)',async theme=>{
+    const {saveLineChannel} = await import('./lineChannel');
+    const {setThreadsFeedVisible} = await import('./threadsChatDraft');
+    const worker = 'https://threads-tabs-fixture.invalid';
+    saveLineChannel({workerUrl:worker,token:'fixture',characterId:m.chars[0].id,enabled:true});
+    setThreadsFeedVisible(true);
+    await saveFriendFeedSettings({...defaultFriendFeedSettings(),theme});
+    const circle=await saveFriendCircle({name:'Fixture',description:'',memberIds:m.chars.map(c=>c.id)});
+    await publishFriendPost(circle,'測試使用者','這是本機動態');
+    await mutateFriendFeed(feed=>{feed.setupSeen=true;});
+    const status={enabled:true,publishEnabled:false,herUsername:'reader',lastPullAt:0,tokens:{her:{status:'valid',configured:true},him:{status:'missing',configured:false}}};
+    const fetcher=vi.fn(async (url:string)=>{
+        if(url.startsWith(worker+'/threads-sync?'))return Response.json({herUsername:'reader',publicUsername:null,posts:[
+            {id:'tabs-test',account:'her',username:'reader',text:'這是 Threads 的內容',mediaType:'TEXT',mediaUrl:null,postedAt:1000,permalink:''},
+        ]});
+        if(url===worker+'/threads-pull') return Response.json({ok:true,pulled:1,inserted:0});
+        if(url===worker+'/threads-status') return Response.json(status);
+        throw new Error('Unexpected fixture request');
+    });
+    vi.stubGlobal('fetch',fetcher);
+    const host=await render(React.createElement(FriendFeedApp));
+    const nav=()=>host.querySelector('[aria-label="動態來源顯示篩選"], [aria-label="動態篩選"]')!;
+    const list=()=>[...nav().querySelectorAll('button')].map(button=>button.textContent);
+    expect(list()).toEqual(['全部','圖片','真實微博','Threads','本機動態']);
+    expect(host.textContent).toContain('這是本機動態');
+    expect(fetcher).not.toHaveBeenCalled();
+    await click(host,'Threads');
+    await vi.waitFor(()=>expect(host.querySelector('[aria-label="Threads 貼文"]')?.textContent).toContain('這是 Threads 的內容'));
+    expect(host.textContent).not.toContain('這是本機動態');
+    expect(fetcher.mock.calls.some(([url])=>url===worker+'/threads-pull')).toBe(false);
+    expect(nav().querySelector('[aria-pressed="true"]')?.textContent).toBe('Threads');
+
+    const scroll=host.querySelector('.friend-feed-scroll')!;
+    const touch=(type:string,y:number)=>{const event=new Event(type,{bubbles:true,cancelable:true});Object.defineProperty(event,'touches',{value:[{clientX:0,clientY:y}]});scroll.dispatchEvent(event);};
+    await act(async()=>{touch('touchstart',0);touch('touchmove',180);touch('touchend',180);await new Promise(resolve=>setTimeout(resolve,25));});
+    expect(fetcher.mock.calls.filter(([url])=>url===worker+'/threads-pull')).toHaveLength(1);
+    expect(refreshFriendFeed).not.toHaveBeenCalled();
+    expect(refreshFriendWeibo).not.toHaveBeenCalled();
+
+    await click(host,'連線設定');
+    expect(host.querySelector('h1')?.textContent).toBe('連線 Threads');
+    await act(async()=>{expect(handleLocalBack()).toBe(true);});
+    expect(nav().querySelector('[aria-pressed="true"]')?.textContent).toBe('Threads');
+    await click(host,'本機動態');
+    expect(host.textContent).toContain('這是本機動態');
+    expect(host.textContent).not.toContain('這是 Threads 的內容');
+    await click(host,'我的主頁');
+    expect(list()).not.toContain('Threads');
 });

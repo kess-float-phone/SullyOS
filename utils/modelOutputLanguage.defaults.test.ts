@@ -13,8 +13,8 @@ describe('Taiwan Traditional Chinese defaults for model output', () => {
             htmlMode: { enabled: true },
         });
         expect(htmlActive).toBe(true);
-        expect(prompt).toContain('未指定時，卡片內可見文字使用台灣繁體中文與台灣慣用詞');
-        expect(prompt).toContain('使用者、角色或場景有指定語言或字形時，請沿用指定設定');
+        expect(prompt).toContain('未指定時，卡片可見文字用台灣繁體中文與台灣慣用詞');
+        expect(prompt).toContain('使用者、角色或場景有指定語言或字形時，沿用指定設定');
         expect(prompt).toContain('想和你一起去看電影');
         expect(extractHtmlBlocks('[html]<div>本周六晚 19:30</div>[/html]').blocks).toHaveLength(1);
         expect(extractHtmlBlocks('[html]<div>本週六晚 19:30</div>[/html]').blocks).toHaveLength(1);
@@ -25,14 +25,14 @@ describe('Taiwan Traditional Chinese defaults for model output', () => {
             charName: 'Fixture',
             htmlMode: { enabled: true, customPrompt },
         });
-        expect(prompt).toContain('有指定語言或字形時，請沿用指定設定');
+        expect(prompt).toContain('有指定語言或字形時，沿用指定設定');
         expect(prompt.trim().endsWith(customPrompt)).toBe(true);
     });
 
     it('uses the Taiwan Traditional Chinese default in both touch feedback text fields', () => {
         const prompt = buildAvatarTouchReactionPackPrompt('', 'Fixture', 'User', ['head'], [], 3);
-        expect(prompt).toContain('text 是畫面顯示的原文，請使用台灣繁體中文與台灣慣用詞');
-        expect(prompt).toContain('translation 是真正送入语音合成的台灣繁體中文（與顯示原文一致）版本');
+        expect(prompt).toContain('text 是畫面顯示的原文。凡需生成中文');
+        expect(prompt).toContain('translation 是送去合成語音的版本，使用與顯示原文相同的語言與字形');
         expect(prompt).not.toContain('必须使用简体中文');
         expect(prompt).toContain('"head":');
         expect(prompt).toContain('"text":');
@@ -45,17 +45,17 @@ describe('Taiwan Traditional Chinese defaults for model output', () => {
     it.each([
         ['简体中文', '简体中文', '别闹。'],
         ['ja', '日本語', '落ち着いて。'],
-    ])('keeps the existing touch display and selected voice language for %s', (voice, label, translation) => {
+    ])('keeps explicitly selected voice language while defaulting new display text separately for %s', (voice, label, translation) => {
         const prompt = buildAvatarTouchReactionPackPrompt('', 'Fixture', 'User', ['head'], [], 3, voice);
-        expect(prompt).toContain('text 是界面显示的原文，必须使用简体中文');
-        expect(prompt).toContain(`translation 是真正送入语音合成的${label}版本`);
-        expect(prompt).not.toContain('台灣繁體中文');
+        expect(prompt).toContain('text 是畫面顯示的原文。');
+        expect(prompt).toContain('臺灣通用繁體中文');
+        expect(prompt).toContain(`translation 是送去合成語音的版本，使用${label}`);
         const pack = parseAvatarTouchReactionPack({ head: [{ text: '别闹。', translation }] }, ['head'], [], voice);
         expect(pack?.head?.[0]).toMatchObject({ text: '别闹。', translation });
     });
 
     it.each([
-        ['', '台灣繁體中文（與顯示原文一致）', '手先借我一下。', '手先借我一下。'],
+        ['', '與顯示原文相同的語言與字形', '手先借我一下。', '手先借我一下。'],
         ['ja', '日本語', '别闹。', '落ち着いて。'],
     ])('sends touch feedback instructions via the existing model endpoint (%s)', async (voiceLanguage, label, text, translation) => {
         const baseUrl = 'http://127.0.0.1:8791/v1';
@@ -70,7 +70,8 @@ describe('Taiwan Traditional Chinese defaults for model output', () => {
             const body = JSON.parse(String(init.body));
             const system = body.messages.filter((message: { role: string }) => message.role === 'system')
                 .map((message: { content: string }) => message.content).join('\n');
-            expect(system).toContain(`translation 是真正送入语音合成的${label}版本`);
+            expect(system).toContain(`translation 是送去合成語音的版本，使用${label}`);
+            expect(system).toContain('臺灣通用繁體中文');
             return Response.json({ choices: [{ message: { content: reply } }] });
         });
         vi.stubGlobal('fetch', fetchModel);

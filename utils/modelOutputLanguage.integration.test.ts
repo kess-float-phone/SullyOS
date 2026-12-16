@@ -187,7 +187,7 @@ describe('Taiwan Traditional Chinese model requests', () => {
         const result = await processMessageRange(id, '晓晓', api, api, messageId, messageId, user.name);
         const messages = expectLanguageSystem();
         expect(messages[0].content).toContain('"room": "living_room"');
-        expect(messages[0].content).toContain('严格 JSON 数组');
+        expect(messages[0].content).toContain('嚴格 JSON 陣列');
         expect(result).toMatchObject({ stored: 1, memories: [{ content: text, room: 'study', mood: 'neutral' }] });
         expect(await MemoryNodeDB.getByCharId(id)).toEqual([
             expect.objectContaining({ content: text, room: 'study', mood: 'neutral', embedded: true }),

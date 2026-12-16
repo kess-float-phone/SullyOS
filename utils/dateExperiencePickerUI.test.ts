@@ -59,11 +59,11 @@ it('常用项直接展开；文风搜索可按文学风格筛选，关闭不改�
     } finally { await act(async () => root.unmount()); host.remove(); }
 });
 
-it('shows the localized style while the generation block keeps its original literal', () => {
+it('shows localized style in the UI and generation while retaining its identifier', () => {
     const preset = DATE_STYLE_PRESETS.find(p=>p.id==='cinematic')!;
     expect(dateStyleDisplayCopy(preset)).toEqual({
         label:'電影感', title:'電影感 · 美式實景鏡頭 × 生活摩擦', subtitle:'美式實景鏡頭 × 生活摩擦',
     });
     expect(preset.label).toBe('电影感');
-    expect(preset.block).toContain('风格：电影感 · 美式实景镜头 × 生活摩擦');
+    expect(preset.block).toContain('風格：電影感 · 美式實景鏡頭 × 生活摩擦');
 });

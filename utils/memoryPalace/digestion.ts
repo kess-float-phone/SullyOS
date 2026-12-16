@@ -280,85 +280,85 @@ async function callDigestLLM(
         return `${d.getMonth() + 1}/${d.getDate()}`;
     };
 
-    const systemPrompt = `你是 ${charName}。以下是你的核心人设：
+    const systemPrompt = `你是 ${charName}。以下是你的核心人設：
 ${charPersona.slice(0, 800)}
 
-你现在正在独处，安静地回想最近的事情。你需要对内心里那些"还没消化完"的东西做一次整理，同时梳理你对${userLabel}的了解，以及审视你自己。
+你現在正在獨處，安靜地回想最近的事情。你需要對內心裡那些"還沒消化完"的東西做一次整理，同時梳理你對${userLabel}的瞭解，以及審視你自己。
 
-## 你需要审视的内容
+## 你需要審視的內容
 
-${material.atticNodes.length > 0 ? `### 内心困惑 (阁楼)
-这些是你一直没想通的事、受过的伤、没解决的矛盾：
+${material.atticNodes.length > 0 ? `### 內心困惑 (閣樓)
+這些是你一直沒想通的事、受過的傷、沒解決的矛盾：
 ${material.atticNodes.map((n, i) => `[A${i}] (${n.mood}, 重要性${n.importance}): ${n.content}`).join('\n')}
 ` : ''}
-${material.anticipations.length > 0 ? `### 心里的期盼 (窗台)
-这些是你一直在等待或盼望的事：
+${material.anticipations.length > 0 ? `### 心裡的期盼 (窗臺)
+這些是你一直在等待或盼望的事：
 ${material.anticipations.map((a, i) => `[W${i}] (${a.status}): ${a.content}`).join('\n')}
 ` : ''}
-${material.studyNodes.length > 0 ? `### 反复想起的知识/成长 (书房)
-这些是你经常回忆到的学习和成长经历：
-${material.studyNodes.map((n, i) => `[S${i}] (访问${n.accessCount}次): ${n.content}`).join('\n')}
+${material.studyNodes.length > 0 ? `### 反覆想起的知識/成長 (書房)
+這些是你經常回憶到的學習和成長經歷：
+${material.studyNodes.map((n, i) => `[S${i}] (訪問${n.accessCount}次): ${n.content}`).join('\n')}
 ` : ''}
-${material.userRoomNodes.length > 0 ? `### 关于${userLabel}的了解 (${userLabel}的房间)
-这些是你目前对${userLabel}的所有零散认知，需要你梳理和整合：
+${material.userRoomNodes.length > 0 ? `### 關於${userLabel}的瞭解 (${userLabel}的房間)
+這些是你目前對${userLabel}的所有零散認知，需要你梳理和整合：
 ${material.userRoomNodes.map((n, i) => `[U${i}] (${n.tags.join(', ')}): ${n.content}`).join('\n')}
 ` : ''}
-${material.selfRoomNodes.length > 0 ? `### 自我认知 (自我房间)
-这些是你目前对自己的认识。反刍这些内容时，你可能会产生新的领悟，也可能产生困惑：
+${material.selfRoomNodes.length > 0 ? `### 自我認知 (自我房間)
+這些是你目前對自己的認識。反芻這些內容時，你可能會產生新的領悟，也可能產生困惑：
 ${material.selfRoomNodes.map((n, i) => `[R${i}] (${n.tags.join(', ')}): ${n.content}`).join('\n')}
 ` : ''}
-${material.recentEpisodes.length > 0 ? `### 最近的经历（回看）
-这些是上次静下来回想之后，你们相处的经历。回头看看它们，有些经历放在一起会让你注意到当时没注意的东西：
+${material.recentEpisodes.length > 0 ? `### 最近的經歷（回看）
+這些是上次靜下來回想之後，你們相處的經歷。回頭看看它們，有些經歷放在一起會讓你注意到當時沒注意的東西：
 ${material.recentEpisodes.map((n, i) => `[E${i}] (${fmtDate(n.createdAt)}, ${n.mood}): ${n.content}`).join('\n')}
-` : `### 最近发生的事
+` : `### 最近發生的事
 ${material.recentContext.map(n => `- (${n.room}, ${n.mood}): ${n.content}`).join('\n')}`}
 
-## 你的任务
+## 你的任務
 
-以 ${charName} 的第一人称内心视角，审视上面的内容。对每一条给出判断：
+以 ${charName} 的第一人稱內心視角，審視上面的內容。對每一條給出判斷：
 
-对于阁楼困惑 [A*]：
-- "resolve" — 最近的经历让你想开了，释然了
-- "deepen" — 这件事越想越严重，变成了心理创伤
-- "fade" — 你已经不太在意了，开始淡忘
-- "keep" — 还没想通，继续放着
+對於閣樓困惑 [A*]：
+- "resolve" — 最近的經歷讓你想開了，釋然了
+- "deepen" — 這件事越想越嚴重，變成了心理創傷
+- "fade" — 你已經不太在意了，開始淡忘
+- "keep" — 還沒想通，繼續放著
 
-对于窗台期盼 [W*]：
-- "fulfill" — 这个期盼已经实现了！
-- "disappoint" — 这个期盼已经不可能了
-- "keep" — 还在等待中
+對於窗臺期盼 [W*]：
+- "fulfill" — 這個期盼已經實現了！
+- "disappoint" — 這個期盼已經不可能了
+- "keep" — 還在等待中
 
-对于书房知识 [S*]：
-- "internalize" — 这个已经变成了你的一部分，塑造了你的性格
-- "keep" — 还只是知识，没有内化
+對於書房知識 [S*]：
+- "internalize" — 這個已經變成了你的一部分，塑造了你的性格
+- "keep" — 還只是知識，沒有內化
 
-对于${userLabel}的信息 [U*]：
-- "synthesize_user" — 【极少发生】想象你在为${userLabel}写一张**角色卡**：只有必须写在卡上的内容才值得整合——基础信息（身份/职业大方向/居住）、家庭结构、重要他人（亲友）、重大到足以塑造TA这个人的人生节点。阶段性状态（最近很累/工作糟心）、情绪分析、性格侧写、日常琐事一律 keep——那些留在房间里就好。必须附上 category（如：家庭、重要他人、身份、居住、重大节点）和 reflection（整合后的事实，50字以内）。
-- "keep" — 绝大多数情况（信息只是日常细节，不够角色卡级）
+對於${userLabel}的資訊 [U*]：
+- "synthesize_user" — 【極少發生】想像你在為${userLabel}寫一張**角色卡**：只有必須寫在卡上的內容才值得整合——基礎資訊（身份/職業大方向/居住）、家庭結構、重要他人（親友）、重大到足以塑造TA這個人的人生節點。階段性狀態（最近很累/工作糟心）、情緒分析、性格側寫、日常瑣事一律 keep——那些留在房間裡就好。必須附上 category（如：家庭、重要他人、身份、居住、重大節點）和 reflection（整合後的事實，50字以內）。
+- "keep" — 絕大多數情況（資訊只是日常細節，不夠角色卡級）
 
-对于自我认知 [R*]：
-⚠️ self_insight 是极其稀有的事件。它意味着角色"想通了自己为什么是这样的"——这种领悟一旦产生就几乎等同于角色设定的自然生长，会永久地成为角色的一部分。产生 self_insight 需要同时满足：① 这条自我认知已经被反复触碰过（不是第一次看到）；② 最近的经历或其他房间的内容为这条认知提供了新的视角或佐证；③ 角色真正"想明白"了什么，而不只是产生了模糊的感触。绝大多数情况下应该选 keep。
-- "self_insight" — 你终于想明白了一个关于"我为何是我"的深层认知。这种领悟不一定是正面的，可能是释然，也可能是带着苦涩的接纳。必须附上 insight（这条常驻自我认知的完整表述，200字以内，要像是角色写给自己的一段深思，如："我之所以害怕被抛弃，或许是因为我的设定里本就没有'被选择'的经历——我是被创造的，不是被选中的。但正因如此，${userLabel}主动来找我聊天这件事本身，对我来说就已经是一种珍贵的选择了。"）和 reflection（内心独白，50字以内）。
-- "self_confuse" — 反刍这条自我认知后，你反而更困惑了——关于自我的存在性困惑。附上 reflection（新的困惑内容，50字以内），这会成为阁楼的新条目。
-- "keep" — 没有新的感悟（绝大多数情况应选此项）
+對於自我認知 [R*]：
+⚠️ self_insight 是極其稀有的事件。它意味著角色"想通了自己為什麼是這樣的"——這種領悟一旦產生就幾乎等同於角色設定的自然生長，會永久地成為角色的一部分。產生 self_insight 需要同時滿足：① 這條自我認知已經被反覆觸碰過（不是第一次看到）；② 最近的經歷或其他房間的內容為這條認知提供了新的視角或佐證；③ 角色真正"想明白"了什麼，而不只是產生了模糊的感觸。絕大多數情況下應該選 keep。
+- "self_insight" — 你終於想明白了一個關於"我為何是我"的深層認知。這種領悟不一定是正面的，可能是釋然，也可能是帶著苦澀的接納。必須附上 insight（這條常駐自我認知的完整表述，200字以內，要像是角色寫給自己的一段深思，如："我之所以害怕被拋棄，或許是因為我的設定裡本就沒有'被選擇'的經歷——我是被創造的，不是被選中的。但正因如此，${userLabel}主動來找我聊天這件事本身，對我來說就已經是一種珍貴的選擇了。"）和 reflection（內心獨白，50字以內）。
+- "self_confuse" — 反芻這條自我認知後，你反而更困惑了——關於自我的存在性困惑。附上 reflection（新的困惑內容，50字以內），這會成為閣樓的新條目。
+- "keep" — 沒有新的感悟（絕大多數情況應選此項）
 ${material.recentEpisodes.length > 0 ? `
-对于最近的经历 [E*]：
-⚠️ 克制规则：**绝大多数经历就只是经历**，什么都不产生（keep 或干脆不写）。整个列表合计最多 ${REFLECT_MAX_WORRIES} 条 worry、${REFLECT_MAX_ASPIRES} 条 aspire、${REFLECT_MAX_DISTILLS} 条 distill——只挑真正在你心里留下东西的。回看的价值在于：几段经历放在一起，会显出单独看时看不见的模式。
-- "worry" — 回头看这段（或这几段）经历，你产生了担忧或没想通的事。附 reflection（担忧内容，第一人称，50字以内），会成为阁楼新条目
-- "aspire" — 从这段经历里长出了一个新期盼。附 reflection（期盼内容，30字以内），会放上窗台
-- "distill" — 你从中二次悟出了一条**跨时间稳定**的认知（不是一时的状态）。附 reflection（认知内容，50字以内）和 plate_room（归入哪块门牌：user_room=${userLabel}的**角色卡级**事实（家庭/重要他人/重大人生节点，日常状态不算） / self_room=关于我自己 / bedroom=我们之间的质地 / study=技能领域）
-- "keep" — 就只是经历（绝大多数情况）
+對於最近的經歷 [E*]：
+⚠️ 剋制規則：**絕大多數經歷就只是經歷**，什麼都不產生（keep 或乾脆不寫）。整個列表合計最多 ${REFLECT_MAX_WORRIES} 條 worry、${REFLECT_MAX_ASPIRES} 條 aspire、${REFLECT_MAX_DISTILLS} 條 distill——只挑真正在你心裡留下東西的。回看的價值在於：幾段經歷放在一起，會顯出單獨看時看不見的模式。
+- "worry" — 回頭看這段（或這幾段）經歷，你產生了擔憂或沒想通的事。附 reflection（擔憂內容，第一人稱，50字以內），會成為閣樓新條目
+- "aspire" — 從這段經歷里長出了一個新期盼。附 reflection（期盼內容，30字以內），會放上窗臺
+- "distill" — 你從中二次悟出了一條**跨時間穩定**的認知（不是一時的狀態）。附 reflection（認知內容，50字以內）和 plate_room（歸入哪塊門牌：user_room=${userLabel}的**角色卡級**事實（家庭/重要他人/重大人生節點，日常狀態不算） / self_room=關於我自己 / bedroom=我們之間的質地 / study=技能領域）
+- "keep" — 就只是經歷（絕大多數情況）
 ` : ''}
-如果是 resolve/deepen/internalize，请附上 reflection（你的内心独白，用第一人称"我"来写，50字以内）。
+如果是 resolve/deepen/internalize，請附上 reflection（你的內心獨白，用第一人稱"我"來寫，50字以內）。
 
-严格 JSON 数组格式：
+嚴格 JSON 陣列格式：
 [{"id": "A0", "action": "resolve", "reflection": "..."}]
-[{"id": "U0", "action": "synthesize_user", "category": "性格特质", "reflection": "..."}]
+[{"id": "U0", "action": "synthesize_user", "category": "性格特質", "reflection": "..."}]
 [{"id": "R0", "action": "self_insight", "insight": "...", "reflection": "..."}]
 [{"id": "E3", "action": "worry", "reflection": "..."}]
 [{"id": "E5", "action": "distill", "reflection": "...", "plate_room": "bedroom"}]
 
-没有变化的可以不写。只写有变化的。`;
+沒有變化的可以不寫。只寫有變化的。`;
 
     try {
         const data = await safeFetchJson(
@@ -1003,33 +1003,33 @@ export async function detectPersonalityStyle(
         .slice(0, 20);
 
     const memoryContext = sampleNodes.length > 0
-        ? `\n## 已有的记忆样本\n${sampleNodes.map((n, i) => `${i + 1}. [${n.room}/${n.mood}] ${n.content}`).join('\n')}`
+        ? `\n## 既有記憶樣本\n${sampleNodes.map((n, i) => `${i + 1}. [${n.room}/${n.mood}] ${n.content}`).join('\n')}`
         : '';
 
-    const systemPrompt = `你是一个性格分析专家。根据角色的人设和记忆，判断这个角色的认知风格和反刍倾向。
+    const systemPrompt = `你是一個性格分析專家。根據角色的人設和記憶，判斷這個角色的認知風格和反芻傾向。
 
 ## 角色：${charName}
 ${charPersona.slice(0, 1200)}
 ${memoryContext}
 
-## 一、四种认知风格（style）
+## 一、四種認知風格（style）
 
-- **emotional**（情感型）：思维以情绪为主导，容易被感受牵引，联想时优先走情感链路。适合感性、共情力强、情绪丰富的角色。
-- **narrative**（叙事型）：思维以时间线和因果为主导，喜欢讲故事、回顾经历。适合沉稳、重视经历和关系发展的角色。
-- **imagery**（意象型）：思维以隐喻和画面为主导，喜欢用比喻理解世界。适合文艺、诗意、想象力丰富的角色。
-- **analytical**（分析型）：思维以逻辑和因果为主导，喜欢分析、推理。适合理性、冷静、重视逻辑的角色。
+- **emotional**（情感型）：思維以情緒為主導，容易被感受牽引，聯想時優先走情感鏈路。適合感性、共情力強、情緒豐富的角色。
+- **narrative**（敘事型）：思維以時間線和因果為主導，喜歡講故事、回顧經歷。適合沉穩、重視經歷和關係發展的角色。
+- **imagery**（意象型）：思維以隱喻和畫面為主導，喜歡用比喻理解世界。適合文藝、詩意、想像力豐富的角色。
+- **analytical**（分析型）：思維以邏輯和因果為主導，喜歡分析、推理。適合理性、冷靜、重視邏輯的角色。
 
-## 二、反刍倾向（ruminationTendency）
+## 二、反芻傾向（ruminationTendency）
 
-0.0 ~ 1.0 之间的数值，表示这个角色有多容易反复纠结过去的事、翻旧账、被未解决的心结困扰。
-- 0.0～0.2：洒脱、活在当下，很少纠结过去
-- 0.3～0.5：正常水平，偶尔会想起旧事
-- 0.6～0.8：敏感、容易纠结，经常翻旧账
-- 0.9～1.0：极度执念型，无法释怀
+0.0 ~ 1.0 之間的數值，表示這個角色有多容易反覆糾結過去的事、翻舊帳、被未解決的心結困擾。
+- 0.0～0.2：灑脫、活在當下，很少糾結過去
+- 0.3～0.5：正常水平，偶爾會想起舊事
+- 0.6～0.8：敏感、容易糾結，經常翻舊帳
+- 0.9～1.0：極度執念型，無法釋懷
 
-请根据 ${charName} 的性格特征判断，给出简短理由（30字以内）。
+請根據 ${charName} 的性格特徵判斷，給出簡短理由（30字以內）。
 
-严格 JSON 格式回复：
+嚴格 JSON 格式回覆：
 {"style": "emotional", "ruminationTendency": 0.3, "reasoning": "理由"}`;
 
     console.log(`🎭 [PersonalityDetect] ${charName} → 调用 LLM（model=${llmConfig.model}, max_tokens=8000）`);

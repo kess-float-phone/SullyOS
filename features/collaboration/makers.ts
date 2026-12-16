@@ -39,8 +39,8 @@ export interface CollaborationMakerDefinition {
   prompt: string;
 }
 
-const protocol = (kind: CollaborationMakerKind, schema: string, notes: string) => `### 当前制作任务（最高优先级）
-用户选择了「${kind}」制作。先在自然回复中说明你的设计判断；定稿时必须再输出一个可安装作品块：
+const protocol = (kind: CollaborationMakerKind, schema: string, notes: string) => `### 當前製作任務（最高優先順序）
+使用者選擇了「${kind}」製作。先在自然回覆中說明你的設計判斷；定稿時必須再輸出一個可安裝作品區塊：
 
 \`\`\`sully-artifact
 kind: ${kind}
@@ -49,7 +49,7 @@ title: 作品名
 ${schema}
 \`\`\`
 
-横线后必须是严格 JSON，不能写注释、不能省略双引号。不要把内部块格式解释给用户。
+橫線後必須是嚴格 JSON，不能寫註釋、不能省略雙引號。不要把內部塊格式解釋給使用者。
 ${notes}`;
 
 const bubbleSchema = `{
@@ -64,64 +64,64 @@ const formatSelectorGroups = (groups: ReadonlyArray<{ label: string; selectors: 
   .join('\n');
 
 const cssDesignBrief = (surface: string, selectorGroups: ReadonlyArray<{ label: string; selectors: readonly string[] }>, extra: string): string => `
-你要交付的是一套完整、可直接安装的「${surface}」视觉系统，不是只换背景色。先从用户描述中提炼 3—5 个设计关键词，在自然回复里简短说明材质、层级、排版和动效判断；随后在作品 JSON 中给出完整 CSS。
+你要交付的是一套完整、可直接安裝的「${surface}」視覺系統，不只換背景色。先從使用者描述中提煉 3—5 個設計關鍵詞，在自然回覆裡簡短說明材質、層級、排版和動畫效果判斷；隨後在作品 JSON 中給出完整 CSS。
 
-设计质量要求：
-1. 建立一致的颜色、圆角、阴影、间距和字体层级；优先在根选择器声明专属 CSS 变量，后续复用。
-2. 同时覆盖默认态、分组首尾态、用户/角色两侧以及实际存在的功能状态；不要只做一张静态示意图。
-3. 面向约 360—430px 的手机窄屏，长标题、长消息、刘海安全区与触控面积都要可用；必要时补 @media，但媒体查询中的规则仍必须从公开选择器起笔。
-4. 允许后代、子元素、属性、伪类与 ::before/::after；装饰伪元素必须 pointer-events:none。禁止 body、html、:root、裸标签和通配符开头，禁止外链脚本。
-5. 覆盖项目默认/内联样式时用 !important，但不要无差别滥用。持续动画只允许 transform/opacity，尊重 @media (prefers-reduced-motion: reduce)。
-6. 不得隐藏返回、发送、上传、输入、下载等关键操作，不得用负位移或透明度让它们实际不可达。文字与背景要有足够对比度。
-7. 只使用下面列出的真实稳定选择器，不得猜测类名；无需每个选择器都强行写规则，但设计涉及的区域必须覆盖完整。
+設計質量要求：
+1. 建立一致的顏色、圓角、陰影、間距和字型層級；優先在根選擇器宣告專屬 CSS 變數，後續複用。
+2. 同時覆蓋預設態、分組首尾態、使用者/角色兩側以及實際存在的功能狀態；不要只做一張靜態示意圖。
+3. 面向約 360—430px 的手機窄屏，長標題、長訊息、劉海安全區與觸控面積都要可用；必要時補 @media，但媒體查詢中的規則仍必須從公開選擇器起筆。
+4. 允許後代、子元素、屬性、偽類與 ::before/::after；裝飾偽元素必須 pointer-events:none。禁止 body、html、:root、裸標籤和萬用字元開頭，禁止外鏈指令碼。
+5. 覆蓋專案預設/內聯樣式時用 !important，但不要無差別濫用。持續動畫只允許 transform/opacity，尊重 @media (prefers-reduced-motion: reduce)。
+6. 不得隱藏返回、傳送、上傳、輸入、下載等關鍵操作，不得用負位移或透明度讓它們實際不可達。文字與背景要有足夠對比度。
+7. 只使用下面列出的真實穩定選擇器，不得猜測類名；無需每個選擇器都強行寫規則，但設計涉及的區域必須覆蓋完整。
 
-全部可用选择器：
+全部可用選擇器：
 ${formatSelectorGroups(selectorGroups)}
 
 ${extra}`;
 
-/** 模板组件点击后能打开的 App，制作提示词和安装校验用同一份（定义在 constants.tsx）。 */
+/** 範本组件点击后能打开的 App，制作提示词和安装校验用同一份（定义在 constants.tsx）。 */
 export { LAUNCHER_WIDGET_ALLOWED_APPS };
 
 // 校验规则逐条对应 utils/launcherWidgetTemplate.ts 的 validateCustomWidget；改那边的规则时同步这里。
-const LAUNCHER_WIDGET_BRIEF = `你要交付的是一个桌面「模板组件」：一段 HTML 加一段 CSS，用 {{占位符}} 取数据，安装后出现在默认桌面组件库的「自制」分组里。先在自然回复里简短说明布局、配色和每个尺寸怎么排；定稿时输出作品块，横线后的 JSON 就是模板对象本身。上面作品块里的 JSON 是一份能通过校验的示例（2x2 竖排、4x2 横排），照着它的结构写，id、name 和内容都换成你自己的。
+const LAUNCHER_WIDGET_BRIEF = `你要交付的是一個桌面「範本元件」：一段 HTML 加一段 CSS，用 {{佔位符}} 取資料，安裝後出現在預設桌面元件庫的「自制」分組裡。先在自然回覆裡簡短說明佈局、配色和每個尺寸怎麼排；定稿時輸出作品區塊，橫線後的 JSON 就是範本物件本身。上面作品區塊裡的 JSON 是一份能通過驗證的範例（2x2 直排、4x2 橫排），照著它的結構寫，id、name 和內容都換成你自己的。
 
-【字段】
-- id：模板的唯一标识，只能用小写字母、数字、- 和 _，1 到 32 个字符。用同一个 id 再次安装会替换旧模板。
-- name：组件库里显示的名字，1 到 30 个字。
-- sizes：可选尺寸，1 到 6 个，写成「宽x高」（小写 x，例如 "2x2"），单位是桌面格子，宽 1 到 4、高 1 到 6，第一个是默认尺寸。竖屏桌面是 4 列 6 行；横屏桌面只有 4 行，高超过 4 的尺寸在横屏下不可选，所以至少给一个高不超过 4 的尺寸。
-- html：组件内容，最多 20000 个字符。
-- css：组件样式，最多 50000 个字符；不需要样式时写 ""。
-- open：可选，点击组件后打开的 App 的 id，只能从文末清单里选；填 chat 时打开这个组件所指定角色的聊天。不需要点击打开时去掉这一项。
+【欄位】
+- id：範本的唯一標識，只能用小寫字母、數字、- 和 _，1 到 32 個字元。用同一個 id 再次安裝會替換舊範本。
+- name：元件庫裡顯示的名字，1 到 30 個字。
+- sizes：可選尺寸，1 到 6 個，寫成「寬x高」（小寫 x，例如 "2x2"），單位是桌面格子，寬 1 到 4、高 1 到 6，第一個是預設尺寸。直式畫面桌面是 4 列 6 行；橫式畫面桌面只有 4 行，高超過 4 的尺寸在橫式畫面下不可選，所以至少給一個高不超過 4 的尺寸。
+- html：元件內容，最多 20000 個字元。
+- css：元件樣式，最多 50000 個字元；不需要樣式時寫 ""。
+- open：可選，點選元件後開啟的 App 的 id，只能從文末清單裡選；填 chat 時開啟這個元件所指定角色的聊天。不需要點選開啟時去掉這一項。
 
-【渲染环境】
-- 模板渲染在隔离的框里：不运行任何脚本，禁止一切联网，组件里的链接和按钮都点不到，整个组件只响应一次点击（打开 open 指定的 App）。
-- 框里除了你的 html 和 css，只有几条基础样式：html 和 body 撑满组件、没有 margin 和 padding、overflow:hidden、背景透明；所有元素 box-sizing:border-box；默认字体是系统无衬线字体；color-scheme 固定为 light。
-- 不能引用外链字体和图片，引了也会被拦下、什么都不显示。图片只能用 data: 内嵌或角色头像占位符，字体只能用系统字体或 data: 内嵌字体。
-- body 带 data-size 属性（例如 data-size="2x2"）和 CSS 变量 --widget-w、--widget-h（宽高的格数，不带单位的数字）。按尺寸换排版写 [data-size="4x2"] .card{...}；需要按格数算长度时写 calc(var(--widget-w) * 12px)。
+【渲染環境】
+- 範本渲染在隔離的框裡：不執行任何指令稿，禁止一切聯網，元件裡的連結和按鈕都點不到，整個元件只響應一次點選（開啟 open 指定的 App）。
+- 框裡除了你的 html 和 css，只有幾條基礎樣式：html 和 body 撐滿元件、沒有 margin 和 padding、overflow:hidden、背景透明；所有元素 box-sizing:border-box；預設字型是系統無襯線字型；color-scheme 固定為 light。
+- 不能引用外鏈字型和圖片，引了也會被攔下、什麼都不顯示。圖片只能用 data: 內嵌或角色頭像佔位符，字型只能用系統字型或 data: 內嵌字型。
+- body 帶 data-size 屬性（例如 data-size="2x2"）和 CSS 變數 --widget-w、--widget-h（寬高的格數，不帶單位的數字）。按尺寸換排版寫 [data-size="4x2"] .card{...}；需要按格數算長度時寫 calc(var(--widget-w) * 12px)。
 
-【占位符】只能用下表里的，写成 {{键}}。值会当纯文本转义后替换进去，拿不到数据时替换成空字符串。
-${WIDGET_TEMPLATE_FIELDS.map(field => `- {{${field.key}}}：${field.label}${field.sample ? `（示例：${field.sample}）` : ''}`).join('\n')}
-用到 char、chat、schedule、mood 开头的占位符时，用户可以给每个组件指定角色，不指定时跟随当前角色。
+【佔位符】只能用下表裡的，寫成 {{鍵}}。值會當純文字跳脫後替換進去，拿不到資料時替換成空字串。
+${WIDGET_TEMPLATE_FIELDS.map(field => `- {{${field.key}}}：${field.label}${field.sample ? `（範例：${field.sample}）` : ''}`).join('\n')}
+用到 char、chat、schedule、mood 開頭的佔位符時，使用者可以給每個元件指定角色，不指定時跟隨當前角色。
 
-【校验规则】任何一条不满足都会安装失败：
-1. html 里不能有这些标签：${WIDGET_TEMPLATE_BANNED_TAGS.map(tag => `<${tag}>`).join(' ')}。样式只写在 css 字段里；SVG 动画元素（set、animate 这类）也不能用，要做动画请写在 css 里。
-2. html 里不能有 onclick、onerror 这类 on 开头的事件属性，也不能有 srcdoc 属性；html 的任何地方都不能出现 javascript: 或 vbscript:。
-3. 地址只能是 data: 开头的内嵌内容，或者恰好一个 {{char.avatar}}。这条管 src、srcset、href、xlink:href、poster、background、action、formaction、ping、data 这些属性，也管 html 里的 url()。SVG 里引用自己文档中的元素可以用片段：href="#id"、xlink:href="#id"、fill="url(#id)" 都行。
-4. 占位符放进属性时必须带双引号，例如 src="{{char.avatar}}"、class="ann ann-{{anniversary.state}}"。html 里只要出现等号后面直接跟 {{ 就会被拒。
-5. html 的 style 属性里只允许 url({{char.avatar}}) 这一种占位符写法，例如 style="background-image:url({{char.avatar}})"，其他占位符不能进 style 属性。
-6. css 里不能有任何占位符；不能用 @import、expression()、image-set()，不能出现 javascript: 和 </style；url() 里只能是 data: 开头的内嵌图片或字体，或者 url(#id) 这样的片段引用。拆开写（加注释、CSS 转义）也会被认出来。
-7. 想按数据换样式，就把占位符放进 class 或 data- 属性，再在 css 里写对应的选择器。例如 html 写 <div class="ann" data-state="{{anniversary.state}}">，css 写 .ann[data-state="today"]{...}。
-8. 不能用上表以外的占位符。
+【驗證規則】任何一條不滿足都會安裝失敗：
+1. html 裡不能有這些標籤：${WIDGET_TEMPLATE_BANNED_TAGS.map(tag => `<${tag}>`).join(' ')}。樣式只寫在 css 欄位裡；SVG 動畫元素（set、animate 這類）也不能用，要做動畫請寫在 css 裡。
+2. html 裡不能有 onclick、onerror 這類 on 開頭的事件屬性，也不能有 srcdoc 屬性；html 的任何地方都不能出現 javascript: 或 vbscript:。
+3. 地址只能是 data: 開頭的內嵌內容，或者恰好一個 {{char.avatar}}。這條管 src、srcset、href、xlink:href、poster、background、action、formaction、ping、data 這些屬性，也管 html 裡的 url()。SVG 裡引用自己文件中的元素可以用片段：href="#id"、xlink:href="#id"、fill="url(#id)" 都行。
+4. 佔位符放進屬性時必須帶雙引號，例如 src="{{char.avatar}}"、class="ann ann-{{anniversary.state}}"。html 裡只要出現等號後面直接跟 {{ 就會被拒。
+5. html 的 style 屬性裡只允許 url({{char.avatar}}) 這一種佔位符寫法，例如 style="background-image:url({{char.avatar}})"，其他佔位符不能進 style 屬性。
+6. css 裡不能有任何佔位符；不能用 @import、expression()、image-set()，不能出現 javascript: 和 </style；url() 裡只能是 data: 開頭的內嵌圖片或字型，或者 url(#id) 這樣的片段引用。拆開寫（加註釋、CSS 跳脫）也會被認出來。
+7. 想按資料換樣式，就把佔位符放進 class 或 data- 屬性，再在 css 裡寫對應的選擇器。例如 html 寫 <div class="ann" data-state="{{anniversary.state}}">，css 寫 .ann[data-state="today"]{...}。
+8. 不能用上表以外的佔位符。
 
-【设计要求】
-1. 桌面卡面按声明的宽高比显示（1x1 是正方形，4x2 是横向 2:1）。给每个尺寸单独考虑排版；1x1、2x1 这类小尺寸只放最关键的一两项。
-2. 文字一律不许溢出：单行用 white-space:nowrap、overflow:hidden、text-overflow:ellipsis，多行用 -webkit-line-clamp；flex 子项加 min-width:0。
-3. 组件格子本身是透明的，背景、圆角和阴影都要画在你自己的最外层元素上（height:100% 撑满）。用户的壁纸各不相同，文字和背景要有足够对比度。
-4. 数据可能是空的（还没有角色、此刻没有日程、没有纪念日）。用 :empty、[src=""] 或 data- 属性处理空白，别留下孤零零的分隔符或空图框。
-5. 持续动画只用 transform 和 opacity，并在 @media (prefers-reduced-motion: reduce) 里关掉。
+【設計要求】
+1. 桌面卡面按宣告的寬高比顯示（1x1 是正方形，4x2 是橫向 2:1）。給每個尺寸單獨考慮排版；1x1、2x1 這類小尺寸只放最關鍵的一兩項。
+2. 文字一律不許溢位：單行用 white-space:nowrap、overflow:hidden、text-overflow:ellipsis，多行用 -webkit-line-clamp；flex 子項加 min-width:0。
+3. 元件格子本身是透明的，背景、圓角和陰影都要畫在你自己的最外層元素上（height:100% 撐滿）。使用者的桌布各不相同，文字和背景要有足夠對比度。
+4. 資料可能是空的（還沒有角色、此刻沒有日程、沒有紀念日）。用 :empty、[src=""] 或 data- 屬性處理空白，別留下孤零零的分隔符或空圖框。
+5. 持續動畫只用 transform 和 opacity，並在 @media (prefers-reduced-motion: reduce) 裡關掉。
 
-【可以填进 open 的 App id】
+【可以填進 open 的 App id】
 ${INSTALLED_APPS.filter(app => LAUNCHER_WIDGET_ALLOWED_APPS.includes(app.id)).map(app => `${app.id}（${app.name}）`).join('、')}`;
 
 // App 的作品块和其他种类不同：横线后先是 manifest 的 JSON，再隔一行这个分隔线写源码原文。
@@ -129,8 +129,8 @@ ${INSTALLED_APPS.filter(app => LAUNCHER_WIDGET_ALLOWED_APPS.includes(app.id)).ma
 const CUSTOM_APP_SOURCE_DIVIDER = '--- app.js ---';
 const CUSTOM_APP_SOURCE_LINE = /^--- app\.js ---[ \t\r]*$/m;
 
-const CUSTOM_APP_DELIVERY = `### 当前制作任务（最高优先级）
-用户选择了「custom-app」制作。先在自然回复里简短说明这个 App 做什么、申请了哪些权限以及为什么需要；定稿时必须再输出一个可安装作品块：
+const CUSTOM_APP_DELIVERY = `### 當前製作任務（最高優先順序）
+使用者選擇了「custom-app」製作。先在自然回覆裡簡短說明這個 App 做什麼、申請了哪些權限以及為什麼需要；定稿時必須再輸出一個可安裝作品區塊：
 
 \`\`\`sully-artifact
 kind: custom-app
@@ -141,8 +141,8 @@ ${CUSTOM_APP_SOURCE_DIVIDER}
 ${CUSTOM_APP_SAMPLE.code.trim()}
 \`\`\`
 
-横线后先写 manifest，必须是严格 JSON，不能写注释、不能省略双引号；再单独一行写「${CUSTOM_APP_SOURCE_DIVIDER}」，下面是 app.js 的完整源码原文，不用转义，也不要再套代码块。源码里不能出现连续三个反引号，需要时用字符串拼接代替。上面的示例是一个能安装的完整 App，照着它的结构写，id、名字和内容都换成你自己的。
-每次修改都输出完整的 manifest 和完整的源码，不要只给改动的片段。改版时 id 保持不变，version 往上加。不要把内部块格式解释给用户。
+橫線後先寫 manifest，必須是嚴格 JSON，不能寫註釋、不能省略雙引號；再單獨一行寫「${CUSTOM_APP_SOURCE_DIVIDER}」，下面是 app.js 的完整原始碼原文，不用跳脫，也不要再套程式碼塊。原始碼裡不能出現連續三個反引號，需要時用字串拼接代替。上面的範例是一個能安裝的完整 App，照著它的結構寫，id、名字和內容都換成你自己的。
+每次修改都輸出完整的 manifest 和完整的原始碼，不要只給改動的片段。改版時 id 保持不變，version 往上加。不要把內部塊格式解釋給使用者。
 
 ${CUSTOM_APP_DEV_GUIDE_RULES}`;
 
@@ -150,12 +150,12 @@ const ALL_COLLABORATION_MAKERS: CollaborationMakerDefinition[] = [
   {
     kind: 'bubble-theme', label: '气泡制作', shortLabel: '气泡', target: 'character', accent: '#7c3aed',
     description: '角色与用户两侧气泡、语音条和装饰。',
-    prompt: protocol('bubble-theme', bubbleSchema, cssDesignBrief('聊天气泡与语音条', BUBBLE_SELECTOR_GROUPS, 'user/ai 基础字段必须与 customCss 同一套设计语言；气泡尾巴、同一轮消息的首尾衔接、长文本和语音波形都要有明确处理。')),
+    prompt: protocol('bubble-theme', bubbleSchema, cssDesignBrief('聊天气泡与语音条', BUBBLE_SELECTOR_GROUPS, 'user/ai 基礎欄位必須與 customCss 同一套設計語言；氣泡尾巴、同一輪訊息的首尾銜接、長文本和語音波形都要有明確處理。')),
   },
   {
     kind: 'whitebox-css', label: '白框制作', shortLabel: '白框', target: 'character', accent: '#ec4899',
     description: '聊天外壳与普通聊天、语音条、转账、心象；其他卡片按需设计。',
-    prompt: protocol('whitebox-css', '{ "css": ".sully-chat-root{...}" }', cssDesignBrief('聊天白框、消息布局与整屏外壳', WHITEBOX_SELECTOR_GROUPS, WHITEBOX_LAYOUT_REFERENCE + WHITEBOX_OPTIONAL_CARD_REFERENCE + '\n【实际输出要求：完整接口清单不等于必须逐项输出】\n' + WHITEBOX_DESIGN_RULES + '转账与头像框选择器已经在真实聊天页面开放，可直接使用，不需要用户另行添加白名单。转账主卡/回执用 data-status 区分 pending/accepted/returned（回执无 pending）。头像框画在 .sully-chat-avatar-wrap::after，使用透明背景图、pointer-events:none，容器 overflow:visible；圆角或 clip-path 只作用于 .sully-chat-message-avatar-img。已有贴图 .sully-chat-avatar-frame 可隐藏避免叠加。顶栏头像是 img，不可用伪元素。顶栏已预留安全区；需要贴顶时使用 var(--safe-top)。若做“每轮头像在上方”，显示 .sully-chat-turn-avatar-slot、隐藏 .sully-chat-message-avatar，并同步调整组首留白和消息列边距。')),
+    prompt: protocol('whitebox-css', '{ "css": ".sully-chat-root{...}" }', cssDesignBrief('聊天白框、消息布局与整屏外壳', WHITEBOX_SELECTOR_GROUPS, WHITEBOX_LAYOUT_REFERENCE + WHITEBOX_OPTIONAL_CARD_REFERENCE + '\n【實際輸出要求：完整介面清單不等於必須逐項輸出】\n' + WHITEBOX_DESIGN_RULES + '轉賬與頭像框選擇器已經在真實聊天頁面開放，可直接使用，不需要使用者另行新增白名單。轉賬主卡/回執用 data-status 區分 pending/accepted/returned（回執無 pending）。頭像框畫在 .sully-chat-avatar-wrap::after，使用透明背景圖、pointer-events:none，容器 overflow:visible；圓角或 clip-path 只作用於 .sully-chat-message-avatar-img。已有貼圖 .sully-chat-avatar-frame 可隱藏避免疊加。頂欄頭像是 img，不可用偽元素。頂欄已預留安全區；需要貼頂時使用 var(--safe-top)。若做“每輪頭像在上方”，顯示 .sully-chat-turn-avatar-slot、隱藏 .sully-chat-message-avatar，並同步調整組首留白和訊息列邊距。')),
   },
   {
     kind: 'appearance-preset', label: '当前界面美化', shortLabel: '整套界面', target: 'global', accent: '#2563eb',
@@ -174,24 +174,24 @@ const ALL_COLLABORATION_MAKERS: CollaborationMakerDefinition[] = [
     "chatHeaderDensity": "default", "chatStatusStyle": "subtle", "chatSendButtonStyle": "circle",
     "chatHideHeaderBuffs": false, "chatHideToolTrace": false
   }
-}`, `这是原生字段预设，不接受自造 CSS 或不存在的键。要把色相、明暗、桌面皮肤、聊天顶栏/输入栏/气泡、头像、间距和时间戳做成同一套视觉方向，不要逐字段随机选择。
-可用枚举：skin=default|animalcrossing|mobilegame|tamagotchi|companion；desktopVariant=paper|nostalgia；statusBarMode=standard|compact|hidden；chatAvatarShape=circle|rounded|square；chatAvatarSize=small|medium|large；chatEmojiSize=small|medium|large；chatAvatarMode=grouped|every_message；chatAvatarPlacement=beside|above_group；chatAvatarVisibility=both|hide_ai|hide_user|hide_both；chatAvatarAlign=bottom|top|center；chatModuleAlign=anchor|center；chatChromeStyle=soft|flat|floating|pixel；chatHeaderStyle=default|minimal|gradient|wechat|telegram|discord|pixel；chatInputStyle=default|rounded|flat|wechat|ios|telegram|discord|pixel；chatBackgroundStyle=plain|grid|paper|mesh；chatBubbleStyle=modern|flat|outline|shadow|wechat|ios；chatMessageSpacing=compact|default|spacious；chatShowTimestamp=always|hover|never；chatTimestampPosition=below|below_avatar|top_center；chatHeaderAlign=left|center；chatHeaderDensity=compact|default|airy；chatStatusStyle=subtle|pill|dot；chatSendButtonStyle=circle|pill|minimal。
-只写界面视觉字段，不写 API、角色内容、记忆、壁纸数据或任何凭据。`),
+}`, `這是原生欄位預設，不接受自造 CSS 或不存在的鍵。要把色相、明暗、桌面皮膚、聊天頂欄/輸入欄/氣泡、頭像、間距和時間戳做成同一套視覺方向，不要逐欄位隨機選擇。
+可用列舉：skin=default|animalcrossing|mobilegame|tamagotchi|companion；desktopVariant=paper|nostalgia；statusBarMode=standard|compact|hidden；chatAvatarShape=circle|rounded|square；chatAvatarSize=small|medium|large；chatEmojiSize=small|medium|large；chatAvatarMode=grouped|every_message；chatAvatarPlacement=beside|above_group；chatAvatarVisibility=both|hide_ai|hide_user|hide_both；chatAvatarAlign=bottom|top|center；chatModuleAlign=anchor|center；chatChromeStyle=soft|flat|floating|pixel；chatHeaderStyle=default|minimal|gradient|wechat|telegram|discord|pixel；chatInputStyle=default|rounded|flat|wechat|ios|telegram|discord|pixel；chatBackgroundStyle=plain|grid|paper|mesh；chatBubbleStyle=modern|flat|outline|shadow|wechat|ios；chatMessageSpacing=compact|default|spacious；chatShowTimestamp=always|hover|never；chatTimestampPosition=below|below_avatar|top_center；chatHeaderAlign=left|center；chatHeaderDensity=compact|default|airy；chatStatusStyle=subtle|pill|dot；chatSendButtonStyle=circle|pill|minimal。
+只寫介面視覺欄位，不寫 API、角色內容、記憶、桌布資料或任何憑據。`),
   },
   {
     kind: 'journal-css', label: '日记本美化', shortLabel: '日记本', target: 'global', accent: '#db2777',
     description: '交换日记的纸张、时间线、日期与编辑页。',
-    prompt: protocol('journal-css', '{ "css": ".sully-journal-root{...}" }', cssDesignBrief('交换日记 App', JOURNAL_CUSTOM_CSS_SELECTOR_GROUPS, '必须覆盖日记本选择页、日记列表、书写双页和底部工具，而不是只美化纸张。装饰层不能遮住正文、返回键、美化入口、新建按钮或输入区。')),
+    prompt: protocol('journal-css', '{ "css": ".sully-journal-root{...}" }', cssDesignBrief('交换日记 App', JOURNAL_CUSTOM_CSS_SELECTOR_GROUPS, '必須覆蓋日記本選擇頁、日記列表、書寫雙頁和底部工具，而不只美化紙張。裝飾層不能遮住正文、返回鍵、美化入口、新建按鈕或輸入區。')),
   },
   {
     kind: 'schedule-css', label: '日程卡美化', shortLabel: '日程卡', target: 'global', accent: '#d97706',
     description: '桌面、房间与聊天共用的日程卡片。',
-    prompt: protocol('schedule-css', '{ "css": ".sully-schedule-root{...}" }', cssDesignBrief('日程卡与修改回执', SCHEDULE_CUSTOM_CSS_SELECTOR_GROUPS, '可在 .sully-schedule-root 声明并复用 --schedule-bg、--schedule-text、--schedule-accent、--schedule-accent-soft、--schedule-base、--schedule-line。要同时处理当前事项、普通事项、长描述、紧凑小组件和聊天内修改回执。')),
+    prompt: protocol('schedule-css', '{ "css": ".sully-schedule-root{...}" }', cssDesignBrief('日程卡与修改回执', SCHEDULE_CUSTOM_CSS_SELECTOR_GROUPS, '可在 .sully-schedule-root 宣告並複用 --schedule-bg、--schedule-text、--schedule-accent、--schedule-accent-soft、--schedule-base、--schedule-line。要同時處理當前事項、普通事項、長描述、緊湊小元件和聊天內修改回執。')),
   },
   {
     kind: 'psyche-css', label: '心象卡制作', shortLabel: '心象卡', target: 'character', accent: '#0891b2',
     description: '角色思考过程的折叠卡片外观。',
-    prompt: protocol('psyche-css', '{ "css": ".sully-psyche-card{...}" }', cssDesignBrief('心象折叠卡', PSYCHE_SELECTOR_GROUPS, '心象卡要区分标题、折叠速览和展开正文；必须兼顾短念头与长段落，并确保展开内容仍清晰可读。')),
+    prompt: protocol('psyche-css', '{ "css": ".sully-psyche-card{...}" }', cssDesignBrief('心象折叠卡', PSYCHE_SELECTOR_GROUPS, '心象卡要區分標題、摺疊速覽和展開正文；必須兼顧短念頭與長段落，並確保展開內容仍清晰可讀。')),
   },
   {
     kind: 'launcher-widget', label: '桌面组件', shortLabel: '桌面组件', target: 'global', accent: '#0d9488',
@@ -201,7 +201,7 @@ const ALL_COLLABORATION_MAKERS: CollaborationMakerDefinition[] = [
   {
     kind: 'launcher-widget-css', label: '桌面组件样式', shortLabel: '组件样式', target: 'global', accent: '#65a30d',
     description: '默认桌面内置组件的格子、卡片和文字样式。',
-    prompt: protocol('launcher-widget-css', '{ "css": ".sully-widget-card{...}" }', cssDesignBrief('默认桌面的内置组件', LAUNCHER_WIDGET_CSS_SELECTOR_GROUPS, '组件格子 .sully-widget 本身透明，卡片外观在 .sully-widget-card 上；聊天快捷入口、最近消息、角色此刻、本月收支和纪念日用的是卡片和部件类名，时钟、日程、音乐、月历、照片等其他组件只能通过 .sully-widget[data-widget-kind="…"] 加后代选择器定位，覆盖它们的内联样式要用 !important。卡片的 data-widget-look 跟随桌面外观（paper 纸感、acnh 动森、glass 毛玻璃、reduced 减弱模糊），要分别检查对比度。同一种组件有多个尺寸，用 data-widget-size 区分 1x1、2x1 这类小尺寸的排版。自制模板组件的内容在隔离框里，这份样式改不到。\n这份样式不能联网：不能用 @import、image-set()、expression()，不能出现 javascript:；url() 里只能放 data: 开头的内嵌图片或字体，或者 url(#id) 这样的片段引用，外链图片和字体都会被拒。不支持嵌套规则和 & 选择器：每条规则都单独写、从 .sully-widget 或 .sully-widget-* 起笔；@media、@supports、@container、@layer 里可以放普通规则。这些检查在解开注释和 CSS 转义之后做，拆开写也会被拒。')),
+    prompt: protocol('launcher-widget-css', '{ "css": ".sully-widget-card{...}" }', cssDesignBrief('默认桌面的内置组件', LAUNCHER_WIDGET_CSS_SELECTOR_GROUPS, '元件格子 .sully-widget 本身透明，卡片外觀在 .sully-widget-card 上；聊天快捷入口、最近訊息、角色此刻、本月收支和紀念日用的是卡片和部件類名，時鐘、日程、音樂、月曆、照片等其他元件只能通過 .sully-widget[data-widget-kind="…"] 加後代選擇器定位，覆蓋它們的內聯樣式要用 !important。卡片的 data-widget-look 跟隨桌面外觀（paper 紙感、acnh 動森、glass 毛玻璃、reduced 減弱模糊），要分別檢查對比度。同一種元件有多個尺寸，用 data-widget-size 區分 1x1、2x1 這類小尺寸的排版。自制模板元件的內容在隔離框裡，這份樣式改不到。\n這份樣式不能聯網：不能用 @import、image-set()、expression()，不能出現 javascript:；url() 裡只能放 data: 開頭的內嵌圖片或字型，或者 url(#id) 這樣的片段引用，外鏈圖片和字型都會被拒。不支援巢狀規則和 & 選擇器：每條規則都單獨寫、從 .sully-widget 或 .sully-widget-* 起筆；@media、@supports、@container、@layer 裡可以放普通規則。這些檢查在解開註釋和 CSS 轉義之後做，拆開寫也會被拒。')),
   },
   {
     kind: 'character-card', label: '角色卡制作', shortLabel: '角色卡', target: 'new-character', accent: '#4f46e5',
@@ -211,7 +211,7 @@ const ALL_COLLABORATION_MAKERS: CollaborationMakerDefinition[] = [
   "description": "给用户看的简短介绍",
   "systemPrompt": "完整角色核心设定",
   "worldview": "角色所在世界与共同事实"
-}`, '必须把角色的动机、边界、语言习惯和关系立场写具体。不要输出 API、密钥、运行时记忆或界面美化字段。'),
+}`, '必須把角色的動機、邊界、語言習慣和關係立場寫具體。不要輸出 API、金鑰、執行時記憶或介面美化欄位。'),
   },
   {
     kind: 'worldbook', label: '世界书制作', shortLabel: '世界书', target: 'optional-character', accent: '#059669',
@@ -231,7 +231,7 @@ const ALL_COLLABORATION_MAKERS: CollaborationMakerDefinition[] = [
       "caseSensitive": false, "matchWholeWords": false
     }
   } }
-}`, '每个作品块代表一个分组。category 是安装到糯米机时的分组名。新作使用糯米机 v1 JSON，将条目写在 worldbook.entries。新建条目省略 uid，comment 作为本机标题。改编导入作品时保留原有的 uid，使原注释仅用于编辑。position 的 0 至 6 依次表示角色设定前、角色设定后、作者注释顶部、作者注释底部、聊天记录指定深度、示例消息前、示例消息后。只有 position=4 时 role 才使用 0/System、1/User、2/Assistant。常驻条目 constant=true 且 key=[]，关键词条目 constant=false 并填写 key。'),
+}`, '每個作品區塊代表一個分組。category 是安裝到糯米機時的分組名。新作使用糯米機 v1 JSON，將條目寫在 worldbook.entries。新建條目省略 uid，comment 作為本機標題。改編匯入作品時保留原有的 uid，使原註釋僅用於編輯。position 的 0 至 6 依次表示角色設定前、角色設定後、作者註釋頂部、作者註釋底部、聊天記錄指定深度、示例訊息前、示例訊息後。只有 position=4 時 role 才使用 0/System、1/User、2/Assistant。常駐條目 constant=true 且 key=[]，關鍵詞條目 constant=false 並填寫 key。'),
   },
   {
     kind: 'custom-app', label: 'App 制作', shortLabel: 'App', target: 'global', accent: '#0284c7',

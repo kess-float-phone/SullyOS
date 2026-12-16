@@ -100,3 +100,16 @@
 .friend-feed .ff-my-weibo .ff-setting-actions{margin:0}
 
 .friend-feed .ff-comment-meta{display:inline-flex;align-items:center;gap:6px;color:var(--ff-muted)}.friend-feed .ff-comment-actions{display:inline-flex;align-items:center;gap:2px;margin-left:auto}.friend-feed .ff-comment-actions .ff-comment-reply{min-width:42px;min-height:42px}
+
+
+/* 五個首頁篩選在窄螢幕也不擠字；不影響沒有 Threads 的原版頁籤。 */
+.friend-feed[data-threads-tab="true"] :is(.ff-source-filter,.ff-social-filter) {
+  flex-wrap: wrap;
+  gap: 4px;
+  padding-inline: 8px;
+}
+.friend-feed[data-threads-tab="true"] :is(.ff-source-filter,.ff-social-filter) > button {
+  flex: 1 0 auto;
+  padding-inline: 6px;
+  white-space: nowrap;
+}

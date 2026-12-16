@@ -58,6 +58,8 @@ describe('群聊小游戏请求', () => {
         const body = JSON.parse(String(init.body));
         expect(body).toMatchObject({ model: 'artist', max_tokens: 4000, stream: true });
         const text = JSON.stringify(body.messages);
+        expect(text).toContain('臺灣通用繁體中文');
+        expect(text).toContain('若另有指定語言或字體，請依指定');
         for (const item of [artist.systemPrompt, turn, '新鲜召回', '画家认识的用户', '群聊专属世界书', '大家约好带饭团。']) expect(text).toContain(item);
         for (const item of [guesser.systemPrompt, '私聊专属世界书', '过期召回', '过期门牌']) expect(text).not.toContain(item);
         expect(recall.mock.calls[0][2]).not.toContain('雨伞');
@@ -76,9 +78,10 @@ describe('群聊小游戏请求', () => {
         expect(meta).toMatchObject({ charId: 'b', purpose: '群聊小游戏猜图', slotStream: true });
         const body = JSON.parse(String(init.body));
         expect(body.messages).toEqual([{ role: 'user', content: [
-            { type: 'text', text: expect.stringContaining('只根据这幅画') },
+            { type: 'text', text: expect.stringContaining('只根據這張圖') },
             { type: 'image_url', image_url: { url: VISION_API_TEST_IMAGE_DATA_URL } },
         ] }]);
+        expect(body.messages[0].content[0].text).toContain('臺灣通用繁體中文');
         for (const item of ['雨伞', '<svg>', '私人用户档案', '玩家群', '大家约好带饭团。', artist.systemPrompt, guesser.systemPrompt]) {
             expect(String(init.body)).not.toContain(item);
         }

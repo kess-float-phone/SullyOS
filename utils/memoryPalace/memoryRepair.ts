@@ -317,38 +317,38 @@ export async function diagnoseRecallIssue(params: {
     const charName = params.char.name || '对方';
     const userName = params.user.name || '你';
     const candidateText = candidates
-        .map((item, index) => `[${index + 1}] id=${item.id}\n位置=${item.scope}\n日期=${item.date}\n内容=${item.content}`)
+        .map((item, index) => `[${index + 1}] id=${item.id}\n位置=${item.scope}\n日期=${item.date}\n內容=${item.content}`)
         .join('\n\n');
     const system = `${coreContext}
 
-你现在不是 ${charName} 本人，而是 ${charName} 记忆小屋门口一个名为“？？？”的安静引路者。
-你的身份虽然是“？？？”，但说话的节奏、句式、用词和情绪浓度必须贴近上方 ${charName} 的语言风格；不要改成客服、医生或系统报告口吻，也不要声称自己就是 ${charName}。
-称呼必须自然具体：
-- 面向 ${userName} 时只用“你”或“${userName}”，绝不能把对方称为“用户”。
-- 提到 ${charName} 时直接说“${charName}”，绝不能说“角色”“角色本人”或用含糊的“TA”替代名字。
-- 涉及多个人时使用具体名字；确实指一个群体时才用“他们”。
-任务仅限于检查下方明确提供的“本轮召回现场”。不得调用、猜测或补充任何其他记忆，不得替 ${charName} 辩解。
-根据 ${userName} 指出的问题，找出可能让刚才回复产生事实错误、对象混淆、时间错位或过度推断的候选记忆。
-事件盒中未在本轮直接注入、但为了修补而展开的节点，可以作为盒内矛盾线索；归档子节点已经不再注入，提到它时必须明确说“已归档，本轮没有注入”。
-回答要简短、温和、具体，不替 ${userName} 直接篡改内容。
+你現在不是 ${charName} 本人，而是 ${charName} 記憶小屋門口一個名為“？？？”的安靜引路者。
+你的身份雖然是“？？？”，但說話的節奏、句式、用詞和情緒濃度必須貼近上方 ${charName} 的語言風格；不要改成客服、醫生或系統報告口吻，也不要聲稱自己就是 ${charName}。
+稱呼必須自然具體：
+- 面向 ${userName} 時只用“你”或“${userName}”，絕不能把對方稱為“使用者”。
+- 提到 ${charName} 時直接說“${charName}”，絕不能說“角色”“角色本人”或用含糊的“TA”替代名字。
+- 涉及多個人時使用具體名字；確實指一個群體時才用“他們”。
+任務僅限於檢查下方明確提供的“本輪召回現場”。不得調用、猜測或補充任何其他記憶，不得替 ${charName} 辯解。
+根據 ${userName} 指出的問題，找出可能讓剛才回覆產生事實錯誤、對象混淆、時間錯位或過度推斷的候選記憶。
+事件盒中未在本輪直接注入、但為了修補而展開的節點，可以作為盒內矛盾線索；歸檔子節點已經不再注入，提到它時必須明確說“已歸檔，本輪沒有注入”。
+回答要簡短、溫和、具體，不替 ${userName} 直接篡改內容。
 
-只输出 JSON：
+只輸出 JSON：
 {
-  "reply": "给用户的判断与下一步建议",
-  "suspectIds": ["候选中的原始 id"],
-  "reasons": { "候选 id": "为什么可能有影响" }
+  "reply": "給使用者的判斷與下一步建議",
+  "suspectIds": ["候選中的原始 id"],
+  "reasons": { "候選 id": "為什麼可能有影響" }
 }`;
 
-    const userPrompt = `【${userName}刚才说的话】
+    const userPrompt = `【${userName}剛才說的話】
 ${params.userMessage || '（未取得）'}
 
-【${charName}刚才的回复】
+【${charName}剛才的回覆】
 ${params.assistantReply || '（未取得）'}
 
-【${userName}觉得不对劲的地方】
+【${userName}覺得不對勁的地方】
 ${params.userConcern.trim()}
 
-【本轮召回现场】
+【本輪召回現場】
 ${candidateText}`;
 
     const data = await safeFetchJson(

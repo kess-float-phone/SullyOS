@@ -57,7 +57,7 @@ describe.each([
         });
         const text = textOf(payload.messages);
         expect(text.includes('[2026-10-02 00:17]')).toBe(dateTimeOn);
-        expect(text.includes('**Time**: 当前时间')).toBe(dateTimeOn);
+        expect(text.includes('**Time**: 當前時間')).toBe(dateTimeOn);
         if (!dateTimeOn) expect(text).not.toContain('### 当前时间 (Now)');
         expect(text).toContain(storyTime);
         expect(text).toContain('[约会]');
@@ -70,9 +70,9 @@ describe.each([
         }));
         const text = textOf(payload.messages);
         expect(text.includes('[2026-10-02 00:17]')).toBe(dateTimeOn);
-        expect(text.includes('当前时间:')).toBe(dateTimeOn);
-        expect(text.includes('距离上次互动: 2 小时')).toBe(dateTimeOn);
-        expect(text.includes('现在是深夜/清晨')).toBe(dateTimeOn);
+        expect(text.includes('當前時間:')).toBe(dateTimeOn);
+        expect(text.includes('距離上次互動: 2 小時')).toBe(dateTimeOn);
+        expect(text.includes('現在是深夜/清晨')).toBe(dateTimeOn);
         if (!dateTimeOn) {
             expect(text).not.toContain('TIME SKIP');
             expect(text).not.toContain('刚刚还在聊天');
@@ -101,7 +101,7 @@ it('缺省开关仍开启，见面按角色时区报时', async () => {
         char, userProfile: user, allMsgs: history, emojis: [], userText: '继续剧情。', variant: 'send',
     });
     expect(textOf(payload.messages)).toContain('[2026-10-01 15:17]');
-    expect(textOf(payload.messages)).toContain('当前时间 2026-10-01 17:17');
+    expect(textOf(payload.messages)).toContain('當前時間 2026-10-01 17:17');
 });
 
 it.each([

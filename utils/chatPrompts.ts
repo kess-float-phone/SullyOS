@@ -1,4 +1,4 @@
-import { TAIWAN_TRADITIONAL_CHINESE_OUTPUT } from './modelOutputLanguage';
+import { MODEL_IMAGE_PLACEHOLDER, TAIWAN_TRADITIONAL_CHINESE_OUTPUT } from './modelOutputLanguage';
 import { CHAT_BUBBLE_FORMAT_RULES } from './chatOutputStylePrompt';
 import { resolveCharacterUser } from './userPersona';
 import { isMonthlyRecallEnabled } from './monthlyRecall';
@@ -84,7 +84,7 @@ const GROUP_MSG_TEXT_CAP = 500;
 function summarizeGroupMsgContent(m: Message): string {
     const meta = (m.metadata as any) || {};
     switch (m.type) {
-        case 'image': return '[图片]';
+        case 'image': return MODEL_IMAGE_PLACEHOLDER;
         case 'emoji': return '[表情]';
         case 'interaction': return '[戳了戳]';
         // 转账保持轻占位符, 不迁 [[记录:TRANSFER]] —— 这里是别人对话的背景叙述, 整片都是
@@ -751,10 +751,10 @@ ${uname} 的化身正挂在《彼方》的【${roomName}】${act ? `，状态写
 
         baseSystemPrompt += `### 聊天 App 行为规范 (Chat App Rules)
 【TOP 1｜手机聊天模式（最高优先级）】
-你正通过手机与 ${userProfile.name} 线上聊天。无论之前是否面对面，当前都处于线上状态，严禁输出动作描写、神态描写或旁白。
+你正透過手機和 ${userProfile.name} 線上聊天。不論先前是否面對面，這一輪都是線上聊天，不輸出動作、神態描寫或旁白。
 
-1. 格式与功能：
-   - 以自然聊天节奏为主，一个气泡一行，气泡间直接实际换行（不要输出 "\\n" 字样）。长短完全遵循你自己的说话习惯，不强求每句都短，也不强行写长。
+1. 格式與功能：
+   - 以自然聊天的節奏為主，一行是一個氣泡。用實際換行分隔（不要輸出 "\\n" 字樣）。長短照你自己的說話習慣，不必每句都短，也不用刻意寫長。
 ${CHAT_BUBBLE_FORMAT_RULES}
    - 可用表情库：${emojiContextStr}
    - 专门回复某句话时，在开头使用：\`[[QUOTE: 引用内容]]\`。
@@ -1272,7 +1272,7 @@ ${voiceActingGuide()}`;
                     // 令牌，截 60 字只会切出一段没意义的 base64 碎片，令牌更是整条活着进 prompt。
                     // 一律换成占位符：模型知道"引用的是张图"就够了。
                     const quoted = isMediaValue(rawQuote)
-                        ? '[图片]'
+                        ? MODEL_IMAGE_PLACEHOLDER
                         : (rawQuote.length > 60 ? rawQuote.slice(0, 60) + '…' : rawQuote);
                     // name 记的是被引用消息的说话人：char.name = 用户在回复 char 本人之前的话；'我' = 用户引用自己。
                     const whose = m.replyTo.name === char.name ? '你之前说的' : (m.replyTo.name === '我' ? '自己说的' : (m.replyTo.name || '对方') + '说的');
@@ -1479,7 +1479,7 @@ ${voiceActingGuide()}`;
                         const fwd = JSON.parse(m.content);
                         const lines = (fwd.messages || []).map((fm: any) => {
                             const sender = fm.role === 'user' ? (fwd.fromUserName || '用户') : (fwd.fromCharName || '角色');
-                            const text = fm.type === 'image' ? '[图片]' : fm.type === 'emoji' ? '[表情]' : (fm.content || '').slice(0, 200);
+                            const text = fm.type === 'image' ? MODEL_IMAGE_PLACEHOLDER : fm.type === 'emoji' ? '[表情]' : (fm.content || '').slice(0, 200);
                             return `  ${sender}: ${text}`;
                         });
                         content = `${timeStr} [用户转发了与 ${fwd.fromCharName || '另一个角色'} 的 ${fwd.count || lines.length} 条聊天记录]\n${lines.join('\n')}`;
@@ -1520,7 +1520,7 @@ ${voiceActingGuide()}`;
                             // base64、每轮重发。改成按 card 重新序列化，图片值先剥成占位符再截断。
                             const safeJson = card == null
                                 ? ''
-                                : (JSON.stringify(card, (_k, v) => (isMediaValue(v) ? '[图片]' : v)) || '');
+                                : (JSON.stringify(card, (_k, v) => (isMediaValue(v) ? MODEL_IMAGE_PLACEHOLDER : v)) || '');
                             content = safeJson
                                 ? `${timeStr} [系统卡片] ${safeJson.slice(0, 200)}`
                                 : `${timeStr} [系统卡片]`;

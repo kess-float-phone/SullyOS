@@ -21,6 +21,7 @@ vi.mock('./context', () => ({ ContextBuilder: { buildCharacterRequest: vi.fn(asy
 vi.mock('./analytics', () => ({ trackEvent: vi.fn() }));
 
 import { generatePersonaScript } from '../apps/PersonaSim';
+import { ContextBuilder } from './context';
 import PersonaSimIndicator from '../components/os/PersonaSimIndicator';
 import { lander } from './cloudGen/landers/personaSim';
 import { getCloudGenSheet, closeCloudGenSheet, setCloudGenHintOff } from './cloudGen/hint';
@@ -75,6 +76,10 @@ describe('本机与云端共用一份校验', () => {
         expect(result).toBeNull();
         expect(fetchSpy).not.toHaveBeenCalled();
         const input = h.submit.mock.calls[0][0];
+        expect(ContextBuilder.buildCharacterRequest).toHaveBeenCalledWith(
+            expect.objectContaining({ scene: 'apps.personaSim' }),
+            [expect.objectContaining({role: 'user', content: expect.stringContaining('導演任務：手機人生演出 Screenlife')})],
+        );
         expect(input).toMatchObject({
             purpose: 'persona-sim', messages: h.messages, params: { temperature: 0.98, max_tokens: 24000 },
             api: apiConfig, context: { mode: 'event', theme: '雨天' },

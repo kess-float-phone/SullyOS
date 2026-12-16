@@ -50,7 +50,11 @@ it('passes confirmed speech tones to both requests for the queued turn only, kee
   await session.speechEnded();
   const bodies = call.mock.calls.map(([,init]) => String(init.body));
   expect(bodies).toHaveLength(2);
-  for (const body of bodies) expect(body).toContain('第5～6字听起来可能偏惊讶');
+  for (const body of bodies) {
+    expect(body).toContain('第5～6字听起来可能偏惊讶');
+    expect(body).toContain('臺灣通用繁體中文');
+    expect(body).toContain('若另有指定語言或字體，請依指定');
+  }
   expect(saveLine.mock.calls.find(([line]) => line.role === 'user')?.[0].heard).toBe('往右走\n哇！');
   await session.send('下一条');
   expect(call.mock.calls.slice(2)).toHaveLength(2);
@@ -331,8 +335,9 @@ it('uses the active role camera format for each outgoing request when switching 
   await requests.full(payload, signal, true, 'en');
   const [first, second] = calls.mock.calls.map(call => JSON.parse(call[1].body as string).messages);
   expect(first[0].content).toContain('English');
+  expect(first[0].content).toContain('未指定就用台灣繁體中文');
   expect(first[0].content).toContain('<语音>');
-  expect(second.at(-1).content).toContain('语音语种翻译');
+  expect(second.at(-1).content).toContain('語音翻譯');
   expect(first[0].content).toContain('emotion=happy');
   expect(first[0].content).not.toContain('emotion=angry');
   expect(second.at(-1).content).toContain('固定 Chibi');

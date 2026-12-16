@@ -175,6 +175,9 @@ describe('AI roll NPC', () => {
         });
         expect(prompt).toContain('栗子镇');
         expect(prompt).toContain('小满：画师，怕生');
+        expect(prompt).toContain('海边小镇');
+        expect(prompt).toContain('一句話的角色設定');
+        expect(prompt).toContain('"npcs"');
         expect(prompt).toContain('老板娘');
         expect(prompt).toContain('3');
     });

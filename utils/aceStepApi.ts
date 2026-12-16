@@ -1,3 +1,4 @@
+import { TAIWAN_TRADITIONAL_CHINESE_OUTPUT } from './modelOutputLanguage';
 /**
  * ACE-Step song synthesis via Replicate (lucataco/ace-step).
  *
@@ -268,7 +269,7 @@ export async function generatePromptViaLLM(
 - 别用"伤感流行" / "欢快流行"这种烂大街词; 别输出大段英文 / 解释 / 引号 / Markdown / "提示词:" 前缀; 别输出 [verse]/[chorus] 章节标记 (那是歌词的事)。
 - hint 模糊或为空时, 照例 3 的方式按角色档案给出完整 8-15 个标签——不能因为没头绪就交白卷。`;
 
-  const sysPrompt = outputLanguage === 'zh' ? sysPromptZh : sysPromptEn;
+  const sysPrompt = outputLanguage === 'zh' ? sysPromptZh + '\n\n' + TAIWAN_TRADITIONAL_CHINESE_OUTPUT : sysPromptEn;
 
   const genreInfo = SONG_GENRES.find(g => g.id === song.genre);
   const moodInfo = SONG_MOODS.find(m => m.id === song.mood);

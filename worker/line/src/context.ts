@@ -33,11 +33,8 @@ import {
 
 export type ContextMessage = { role: string; content: unknown };
 
-// 與前端 utils/modelOutputLanguage.ts 的 TAIWAN_TRADITIONAL_CHINESE_OUTPUT 同文
-//（step 21 生成 R2 起，前端 buildCharacterRequest 會在系統訊息末尾追加此段；
-// Worker 版須逐字相同，否則對照測試失敗。Worker 是獨立打包，不直接 import 前端檔案。）
-export const TAIWAN_TRADITIONAL_CHINESE_OUTPUT =
-  '凡需生成中文的正文、標題與說明（含 JSON 的自由文字值），請使用臺灣通用繁體中文（台灣慣用詞）。若另有指定語言或字體，請依指定。原文引用、原名、格式、欄位名稱、識別碼、標記、列舉值、分隔符號及固定英文原樣保留。';
+import { TAIWAN_TRADITIONAL_CHINESE_OUTPUT } from '../../../utils/modelOutputLanguage';
+export { TAIWAN_TRADITIONAL_CHINESE_OUTPUT };
 
 const BUILTIN_SULLY_ID = 'preset-sully-v2';
 const SULLY_SERIES = `糯米机（SullyOS）的内置角色叫 Sully，一户一只。大家养的是各自家的猫，各家的 Sully 各有自己的聊天和记忆。\nSully 系列里还有几只各有分工的猫：Sully-08 在 Discord（DC）陪大家玩；Sully-09 负责维护社区；Sully-10 是看大门的社区答题猫；Sully-11 在糯米机的「使用帮助」值班，负责功能答疑和报错排查。问到哪只，就聊哪只。`;

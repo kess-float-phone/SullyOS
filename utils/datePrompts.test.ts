@@ -1,4 +1,6 @@
+import { dateStyleDisplayCopy } from './dateStylePresets';
 import { describe, it, expect, vi } from 'vitest';
+import { TAIWAN_TRADITIONAL_CHINESE_OUTPUT } from './modelOutputLanguage';
 import * as memoryPipeline from './memoryPalace/pipeline';
 import { DatePrompts, DATE_STYLE_PRESETS, extractObservation, stripObservation, hasObservation, resolveObserveFields, OBSERVE_OPEN, OBSERVE_CLOSE } from './datePrompts';
 import type { CharacterProfile, UserProfile, Message, MountedWorldbook } from '../types';
@@ -46,6 +48,14 @@ describe('DatePrompts.buildSessionPayload', () => {
         variant: 'send' as const,
     });
 
+    it.each(['send', 'reroll'] as const)('includes the Taiwan default without rewriting an explicit language request on %s', async variant => {
+        const request = 'Please answer in English. Quote “这是一段原文” exactly.';
+        const { messages } = await DatePrompts.buildSessionPayload({ ...baseInput(makeChar()), variant, userText: request });
+        expect(messages.some(m => m.role === 'system' && m.content.includes(TAIWAN_TRADITIONAL_CHINESE_OUTPUT))).toBe(true);
+        expect(lastUserOf(messages).content).toContain(request);
+        expect(TAIWAN_TRADITIONAL_CHINESE_OUTPUT).toContain('若另有指定語言或字體，請依指定');
+    });
+
     it('adds v4 audio directions inside VN dialogue while preserving the sprite and voice emotion channels', async () => {
         setTtsProvider('elevenlabs');
         setElevenLabsModel('eleven_v4');
@@ -70,9 +80,9 @@ describe('DatePrompts.buildSessionPayload', () => {
     it('默认注入电影感风格块，不注入人称块', async () => {
         const { messages } = await DatePrompts.buildSessionPayload(baseInput(makeChar()));
         const sys = sysOf(messages);
-        expect(sys).toContain('风格：电影感');
+        expect(sys).toContain('風格：電影感');
         expect(sys).toContain('Visual Novel Mode');
-        expect(sys).not.toContain('叙事人称');
+        expect(sys).not.toContain('敘事人稱');
     });
 
     it.each(['send', 'reroll'] as const)('%s 在生成回复时同步要求目标语译文，语音关闭或默认语种不注入', async variant => {
@@ -80,7 +90,7 @@ describe('DatePrompts.buildSessionPayload', () => {
         const { messages } = await DatePrompts.buildSessionPayload({ ...input, variant });
         expect(sysOf(messages)).toContain('<date-voice lang="ja">');
         expect(sysOf(messages)).toContain('日本語');
-        expect(sysOf(messages)).toContain('同一次回复');
+        expect(sysOf(messages)).toContain('同一次回覆');
         for (const overrides of [{ dateVoiceEnabled: false, dateVoiceLang: 'ja' }, { dateVoiceEnabled: true }]) {
             const disabled = await DatePrompts.buildSessionPayload({ ...baseInput(makeChar(overrides)), variant });
             expect(sysOf(disabled.messages)).not.toContain('<date-voice');
@@ -105,7 +115,7 @@ describe('DatePrompts.buildSessionPayload', () => {
             const system = sysOf(messages);
             expect(system).toContain(preset.block);
             for (const other of DATE_STYLE_PRESETS.filter(p => p.id !== preset.id)) {
-                expect(system).not.toContain(other.title);
+                expect(system).not.toContain(dateStyleDisplayCopy(other).title);
             }
         }
     });
@@ -114,7 +124,7 @@ describe('DatePrompts.buildSessionPayload', () => {
         const char = makeChar({ dateStyleConfig: { pov: 'third-name' } });
         const { messages } = await DatePrompts.buildSessionPayload(baseInput(char));
         const sys = sysOf(messages);
-        expect(sys).toContain('叙事人称');
+        expect(sys).toContain('敘事人稱');
         expect(sys).toContain('小白看向阿明');
     });
 
@@ -129,21 +139,21 @@ describe('DatePrompts.buildSessionPayload', () => {
         const char = makeChar({ dateStyleConfig: { extra: '不要写心理活动，多写对话。' } });
         const { messages } = await DatePrompts.buildSessionPayload(baseInput(char));
         const sys = sysOf(messages);
-        expect(sys).toContain('额外要求');
+        expect(sys).toContain('額外要求');
         expect(sys).toContain('不要写心理活动，多写对话。');
     });
 
     it('细节深挖默认开启：方法块进 system，聚焦线索进末尾 note；关闭后两者都消失', async () => {
         const on = await DatePrompts.buildSessionPayload(baseInput(makeChar()));
-        expect(sysOf(on.messages)).toContain('深挖，别填充');
-        expect(lastUserOf(on.messages).content).toContain('本轮线索');
+        expect(sysOf(on.messages)).toContain('深挖，別填充');
+        expect(lastUserOf(on.messages).content).toContain('本輪線索');
 
         const off = await DatePrompts.buildSessionPayload(baseInput(makeChar({ dateStyleConfig: { digDeeper: false } })));
-        expect(sysOf(off.messages)).not.toContain('深挖，别填充');
-        expect(lastUserOf(off.messages).content).not.toContain('本轮线索');
+        expect(sysOf(off.messages)).not.toContain('深挖，別填充');
+        expect(lastUserOf(off.messages).content).not.toContain('本輪線索');
         // 见面专用回应原则仍在，但不重复注入公共深挖段。
         expect(sysOf(off.messages)).not.toContain('表达底线');
-        expect(off.messages.at(-1)?.content).toContain('短答可以简短');
+        expect(off.messages.at(-1)?.content).toContain('短答可以簡短');
     });
 
     it('本轮 user 带 System Note，末尾 system 收束角色原则；reroll 的 note 不同', async () => {
@@ -160,7 +170,7 @@ describe('DatePrompts.buildSessionPayload', () => {
         expect(lastReroll.content).toContain('Reroll');
         for (const result of [send, reroll]) {
             expect(result.messages.slice(-1)[0].role).toBe('system');
-            expect(result.messages.slice(-1)[0].content).toContain('面对面的角色与回应');
+            expect(result.messages.slice(-1)[0].content).toContain('面對面的角色與回應');
         }
     });
 
@@ -196,12 +206,12 @@ describe('跨场景角色原则', () => {
         for (const messages of [send.messages, reroll.messages, peek.messages]) {
             const text = messages.map(m => m.content).join('\n');
             expect(text).not.toContain(shared);
-            expect(text.split('### 面对面的角色与回应')).toHaveLength(2);
-            expect(messages.slice(-1)[0].content).toContain('不把它当事实');
+            expect(text.split('### 面對面的角色與回應')).toHaveLength(2);
+            expect(messages.slice(-1)[0].content).toContain('不把它當事實');
         }
         expect(lastUserOf(send.messages).content).toContain(allMsgs[0].content);
-        expect(lastUserOf(reroll.messages).content).toContain('不必加强情绪或推进关系');
-        expect(peek.messages.slice(-1)[0].content).toContain('不新增用户的到场动作');
+        expect(lastUserOf(reroll.messages).content).toContain('不必加強情緒或推進關係');
+        expect(peek.messages.slice(-1)[0].content).toContain('不新增使用者的到場動作');
     });
 
     it.each(DATE_STYLE_PRESETS)('$id 文风下仍保留人物差异、用户自主权和稳定情绪', async preset => {
@@ -209,20 +219,20 @@ describe('跨场景角色原则', () => {
         const { messages } = await DatePrompts.buildSessionPayload({
             char, userProfile: user, allMsgs: [makeMsg()], emojis: [], userText: '你好', variant: 'send',
         });
-        expect(sysOf(messages)).toContain(`风格：${preset.label}`);
-        expect(sysOf(messages)).toContain('[normal] 用于确实平静或中性的状态，不是默认占位符');
-        expect(sysOf(messages)).toContain('同一情绪延续时，相邻行可以重复标签');
-        expect(sysOf(messages)).toContain('不为了凑标签种类制造情绪');
+        expect(sysOf(messages)).toContain(`風格：${dateStyleDisplayCopy(preset).label}`);
+        expect(sysOf(messages)).toContain('[normal] 用於確實平靜或中性的狀態，不是預設預留位置');
+        expect(sysOf(messages)).toContain('同一情緒延續時，相鄰行可以重複標籤');
+        expect(sysOf(messages)).toContain('不為了湊標籤種類製造情緒');
         const tail = messages.slice(-1)[0].content;
-        expect(tail).toContain('文风只决定怎样描写');
-        expect(tail).toContain('不要把自己磨成统一的温柔客服');
-        expect(tail).toContain('不代写接受或关系升级');
-        expect(tail).toContain('不确定判断');
-        expect(tail).toContain('已有且愿意的亲近也可以自然延续');
+        expect(tail).toContain('文風只決定怎樣描寫');
+        expect(tail).toContain('不要把自己磨成統一的溫柔客服');
+        expect(tail).toContain('不代寫接受或關係升級');
+        expect(tail).toContain('不確定判斷');
+        expect(tail).toContain('已有且願意的親近也可以自然延續');
     });
 });
 
-describe('OBSERVE 观测协议', () => {
+describe('OBSERVE 觀測協議', () => {
     const block = `${OBSERVE_OPEN}
 时间｜傍晚六点过，天刚擦黑
 地点｜便利店门口的塑料凳上
@@ -236,7 +246,7 @@ ${OBSERVE_CLOSE}`;
             userProfile: user, allMsgs: [makeMsg({ role: 'assistant', content: '[normal] 开场' }), makeMsg({ content: 'hi' })],
             emojis: [], userText: 'hi', variant: 'send',
         });
-        expect(sysOf(on.messages)).toContain('观测协议');
+        expect(sysOf(on.messages)).toContain('觀測協議');
         expect(sysOf(on.messages)).toContain(OBSERVE_OPEN);
 
         const off = await DatePrompts.buildSessionPayload({
@@ -244,7 +254,7 @@ ${OBSERVE_CLOSE}`;
             userProfile: user, allMsgs: [makeMsg({ role: 'assistant', content: '[normal] 开场' }), makeMsg({ content: 'hi' })],
             emojis: [], userText: 'hi', variant: 'send',
         });
-        expect(sysOf(off.messages)).not.toContain('观测协议');
+        expect(sysOf(off.messages)).not.toContain('觀測協議');
     });
 
     it('自定义维度：hint 注入提示词，label 只改 HUD（线格式仍用固定中文 key）', async () => {
@@ -269,7 +279,7 @@ ${OBSERVE_CLOSE}`;
             emojis: [], userText: 'hi', variant: 'send',
         });
         const sys = sysOf(messages);
-        expect(sys).toContain('观测协议');
+        expect(sys).toContain('觀測協議');
         expect(sys).toContain('时间｜');
         expect(sys).not.toContain('细节｜');
     });
@@ -282,7 +292,7 @@ ${OBSERVE_CLOSE}`;
             userProfile: user, allMsgs: [makeMsg({ role: 'assistant', content: '[normal] 开场' }), makeMsg({ content: 'hi' })],
             emojis: [], userText: 'hi', variant: 'send',
         });
-        expect(sysOf(messages)).not.toContain('观测协议');
+        expect(sysOf(messages)).not.toContain('觀測協議');
     });
 
     it('resolveObserveFields 合并默认+自定义并过滤禁用', () => {
@@ -468,7 +478,7 @@ describe('见面里的世界书', () => {
         const tail = messages[tailIndex];
         expect(tail).toEqual({ role: 'system', content: '深度零的文风' });
         expect(messages[tailIndex - 1].content).toContain('System Note');
-        expect(messages[tailIndex + 1].content).toContain('面对面的角色与回应');
+        expect(messages[tailIndex + 1].content).toContain('面對面的角色與回應');
 
         // 深度 2：插在倒数第 2 条对话之前（[开场白, 第二句, 第三句, 本轮] → 第三句前）
         const deepIndex = texts.indexOf('深度二的思考要求');
@@ -534,12 +544,12 @@ describe('DatePrompts.buildPeekPayload', async () => {
         for (const { messages } of [approach, invite]) {
             expect(JSON.stringify(messages)).toContain('我还在书店等你。');
             expect(sysOf(messages)).toContain('在街角书店见面');
-            expect(lastUserOf(messages).content).toContain('不强制续接上一句话');
+            expect(lastUserOf(messages).content).toContain('不強制續接上一句話');
         }
-        expect(lastUserOf(approach.messages).content).toContain('用户正在悄悄靠近');
-        expect(lastUserOf(invite.messages).content).toContain('由你主动以合理的方式');
-        expect(lastUserOf(invite.messages).content).not.toContain('用户正在悄悄靠近');
-        expect(invite.messages.slice(-1)[0].content).toContain('不代写用户反应');
+        expect(lastUserOf(approach.messages).content).toContain('使用者正在悄悄靠近');
+        expect(lastUserOf(invite.messages).content).toContain('由你主動以合理的方式');
+        expect(lastUserOf(invite.messages).content).not.toContain('使用者正在悄悄靠近');
+        expect(invite.messages.slice(-1)[0].content).toContain('不代寫使用者反應');
         expect(invite.messages.slice(-1)[0].content).not.toContain('用户尚未走近');
     });
     it('描写风格短语跟随风格预设；extra 追加进指令', async () => {
@@ -548,10 +558,10 @@ describe('DatePrompts.buildPeekPayload', async () => {
             char, userProfile: user, allMsgs: [makeMsg()], emojis: [],
         });
         const userMsg = lastUserOf(messages).content as string;
-        expect(userMsg).toContain('简洁白描');
+        expect(userMsg).toContain('簡潔白描');
         expect(userMsg).toContain('环境描写多一点。');
-        // peek 刻意保持第三人称旁观，不注入 pov 人称块
-        expect(userMsg).toContain('第三人称');
+        // peek 刻意保持第三人稱旁观，不注入 pov 人称块
+        expect(userMsg).toContain('第三人稱');
     });
 
     it('历史里的卡片消息被压成摘要，原始 HTML/JSON 不进 prompt', async () => {
@@ -611,7 +621,7 @@ describe('DatePrompts.buildPeekPayload', async () => {
             book('disabled', { disable: true }),
             book('miss', { constant: false, key: ['不存在'] }),
             book('instruction', { constant: false, key: ['System Note'] }),
-            book('principles', { constant: false, key: ['面对面的角色与回应'] }),
+            book('principles', { constant: false, key: ['面對面的角色與回應'] }),
         ] });
         const result = await DatePrompts.buildSessionPayload({
             char, userProfile: user, allMsgs: [makeMsg({ content: '灯塔' })],
@@ -684,7 +694,7 @@ describe('DatePrompts.buildPeekPayload', async () => {
         }
         expect(sysOf(session.messages)).toContain('借走了一本诗集');
         expect(lastUserOf(peek.messages).content).not.toContain('如果刚聊完');
-        expect(lastUserOf(peek.messages).content).toContain('根据最近记录中的剧情进展');
+        expect(lastUserOf(peek.messages).content).toContain('根據最近記錄中的劇情進展');
         expect(recall).toHaveBeenCalledTimes(2);
         } finally { recall.mockRestore(); }
     });

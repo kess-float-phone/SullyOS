@@ -94,6 +94,9 @@ describe('mergePlateEntries — 合并语义', () => {
 describe('卧室门牌 — 禁止给关系命名', () => {
     it('拦截明确的关系定义句', () => {
         expect(violatesBedroomRule('我们现在是恋人了')).toBe(true);
+        expect(violatesBedroomRule('我們現在是戀人了')).toBe(true);
+        expect(violatesBedroomRule('我們已經成為情侶了')).toBe(true);
+        expect(violatesBedroomRule('小寧說我像她理想中的家人')).toBe(false);
         expect(violatesBedroomRule('我们算是男女朋友')).toBe(true);
         expect(violatesBedroomRule('我们已经成了无话不谈的知己')).toBe(true);
     });

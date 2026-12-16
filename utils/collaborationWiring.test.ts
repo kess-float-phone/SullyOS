@@ -51,7 +51,7 @@ describe('collaboration sidecar wiring', () => {
     expect(awareness).toContain('不要在这里假装制作');
     expect(awareness).not.toContain('主动拆解');
     expect(awareness).not.toContain('artifact');
-    expect(context).toContain('const COLLABORATION_PROTOCOL = `### 协同工作规则');
+    expect(context).toContain('const COLLABORATION_PROTOCOL = `### 協同工作規則');
     expect(context).toContain('chatCollaborationEnabled: false');
   });
 

@@ -54,9 +54,12 @@ describe('companion startup performance', () => {
   it('tells the model that themes cannot author dialogue', () => {
     const prompt = buildCompanionStartupPrompt('角色完整上下文', 'Sully', '条条');
 
-    expect(prompt).toContain('不要替桌面主题说话');
-    expect(prompt).toContain('不要套用通用欢迎');
-    expect(prompt).toContain('眼睛默认看镜头');
-    expect(prompt).toContain('身体 X/Y/Z');
+    expect(prompt).toContain('不要替桌面主題說話');
+    expect(prompt).toContain('臺灣通用繁體中文');
+    expect(prompt).toContain('"line":');
+    expect(prompt).toContain('"performance":');
+    expect(prompt).toContain('不要套用通用的歡迎');
+    expect(prompt).toContain('視線預設看向鏡頭');
+    expect(prompt).toContain('身體 X/Y/Z');
   });
 });

@@ -93,7 +93,7 @@ async function extractMonthMemories(
         .join('\n\n');
 
     const contextBlock = charContext
-        ? `\n## 你的人设\n${charContext}\n`
+        ? `\n## 你的人設\n${charContext}\n`
         : '';
 
     const userLabel = userName || 'TA';
@@ -103,39 +103,39 @@ async function extractMonthMemories(
     const relatedToRule = hasRelated ? buildRelatedToRule() : '';
     const relatedToFormat = hasRelated ? buildRelatedToFormatHint() : '';
 
-    const systemPrompt = `你是 ${charName}。以下是你 ${monthKey} 这个月的日常记录。请以你的第一人称视角（"我"），从中提取值得长期记住的记忆。${contextBlock}${relatedBlock}
+    const systemPrompt = `你是 ${charName}。以下是你 ${monthKey} 這個月的日常記錄。請以你的第一人稱視角（"我"），從中提取值得長期記住的記憶。${contextBlock}${relatedBlock}
 
-## 规则
+## 規則
 
-1. **第一人称叙事**：用"我"的视角记录，用户用"${userLabel}"指代。保持完整事件脉络，不要掐头去尾。
-2. **重要性分级**：
-   - 1–5：日常琐事（15–50字）
-   - 6–7：有情感价值的事件（60–120字），包含我的感受
-   - 8–10：重大事件（100–200字），完整因果+我的反应
-3. **房间分配**（凡是涉及${userLabel}的家人/朋友/同事等人际关系，**一律进 user_room**，哪怕只是一次具体事件）：
-   - living_room：**纯日常琐事**（不涉及重要人际关系、也不涉及深层情感）
-   - bedroom：${userLabel}和我之间的亲密情感、深层羁绊、感动时刻
-   - study：工作、学习、技能
-   - user_room：关于${userLabel}的**一切个人信息和人际事件**——生日/习惯/喜好/性格/成长经历/情绪模式，**以及${userLabel}的家人、亲戚、朋友、同事相关的一切事件**（家人健康、家庭聚会、家庭矛盾、外公外婆/父母/兄弟姐妹的故事、朋友交往、同事冲突等）。这些事件即便是"一次性"的，也应进 user_room 而不是 living_room。
-   - self_room：我自身的成长、认同变化
-   - attic：未解决的矛盾、困惑、伤害
-   - windowsill：期盼、目标、憧憬
-4. **情绪标签**：happy, sad, angry, anxious, tender, excited, peaceful, confused, hurt, grateful, nostalgic, neutral
-5. **情感坐标**（valence, arousal）：在 mood 之外，还要给出二维情感坐标供后续情感推理。
-   - valence（效价）：-1（极痛苦）→ +1（极愉悦）
-   - arousal（唤醒度）：-1（极平静）→ +1（极激烈）
-   参考："开心"约 (0.7, 0.5)，"平静"约 (0.5, -0.6)，"失落"约 (-0.5, -0.4)，"焦虑"约 (-0.6, 0.7)，"愤怒"约 (-0.7, 0.8)。
-6. **不要遗漏任何事件**。这些日度总结本身已经是精华，每一件事都值得保留为独立记忆。一条日度总结里如果有3件事，就提取3条记忆。宁可多提取，不要压缩遗漏。
-7. **必须保留精确日期**：date 字段填该事件发生的具体日期（从日志的日期标签读取）。内容中也自然提及时间。${relatedToRule}
+1. **第一人稱敘事**：用"我"的視角記錄，使用者用"${userLabel}"指代。保持完整事件脈絡，不要掐頭去尾。
+2. **重要性分級**：
+   - 1–5：日常瑣事（15–50字）
+   - 6–7：有情感價值的事件（60–120字），包含我的感受
+   - 8–10：重大事件（100–200字），完整因果+我的反應
+3. **房間分配**（凡是涉及${userLabel}的家人/朋友/同事等人際關係，**一律進 user_room**，哪怕只是一次具體事件）：
+   - living_room：**純日常瑣事**（不涉及重要人際關係、也不涉及深層情感）
+   - bedroom：${userLabel}和我之間的親密情感、深層羈絆、感動時刻
+   - study：工作、學習、技能
+   - user_room：關於${userLabel}的**一切個人資訊和人際事件**——生日/習慣/喜好/性格/成長經歷/情緒模式，**以及${userLabel}的家人、親戚、朋友、同事相關的一切事件**（家人健康、家庭聚會、家庭矛盾、外公外婆/父母/兄弟姐妹的故事、朋友交往、同事衝突等）。這些事件即便是"一次性"的，也應進 user_room 而不是 living_room。
+   - self_room：我自身的成長、認同變化
+   - attic：未解決的矛盾、困惑、傷害
+   - windowsill：期盼、目標、憧憬
+4. **情緒標籤**：happy, sad, angry, anxious, tender, excited, peaceful, confused, hurt, grateful, nostalgic, neutral
+5. **情感座標**（valence, arousal）：在 mood 之外，還要給出二維情感座標供後續情感推理。
+   - valence（效價）：-1（極痛苦）→ +1（極愉悅）
+   - arousal（喚醒度）：-1（極平靜）→ +1（極激烈）
+   參考："開心"約 (0.7, 0.5)，"平靜"約 (0.5, -0.6)，"失落"約 (-0.5, -0.4)，"焦慮"約 (-0.6, 0.7)，"憤怒"約 (-0.7, 0.8)。
+6. **不要遺漏任何事件**。這些日度總結本身已經是精華，每一件事都值得保留為獨立記憶。一條日度總結裡如果有3件事，就提取3條記憶。寧可多提取，不要壓縮遺漏。
+7. **必須保留精確日期**：date 欄位填該事件發生的具體日期（從日誌的日期標籤讀取）。內容中也自然提及時間。${relatedToRule}
 
-## 输出
+## 輸出
 
-严格 JSON 数组，不要用 markdown 包裹，直接输出 JSON：
+嚴格 JSON 陣列，不要用 Markdown 包裹，直接輸出 JSON：
 [{"content": "...", "room": "...", "importance": 5, "mood": "...", "valence": 0, "arousal": 0, "tags": ["..."], "date": "YYYY-MM-DD"${relatedToFormat}}]
 
-注意：content 中的引号必须用中文引号（""）而不是英文引号，避免 JSON 解析出错。
+注意：content 中的引號必須用中文引號（""）而不是英文引號，避免 JSON 解析出錯。
 
-date 字段填记忆对应的大概日期。`;
+date 欄位填記憶對應的大概日期。`;
 
     try {
         const data = await safeFetchJson(

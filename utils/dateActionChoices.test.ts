@@ -23,7 +23,7 @@ describe('行动建议与正文分离', () => {
     it('默认关闭；开启才要求四种可编辑草稿', () => {
         expect(buildDateActionChoicesPrompt()).toBe('');
         expect(buildDateActionChoicesPrompt(false)).toBe('');
-        expect(buildDateActionChoicesPrompt(true)).toContain('用户尚未选择的可能回应');
+        expect(buildDateActionChoicesPrompt(true)).toContain('使用者尚未選擇的可能回應');
     });
     it('用户已发送或最新回复缺失时，不翻出旧轮建议', () => {
         const assistant = { id: 1, role: 'assistant', metadata: { dateActionChoices: extractDateActionChoices(raw).choices } } as any;

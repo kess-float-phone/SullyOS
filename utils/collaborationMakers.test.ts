@@ -45,7 +45,7 @@ describe('collaboration installable makers', () => {
     expect(COLLABORATION_MAKER_MAP['whitebox-css'].prompt).toContain('其他 App 卡片仅在用户明确点名时增加样式');
     expect(COLLABORATION_MAKER_MAP['whitebox-css'].prompt).toContain('.sully-psyche-body');
     expect(COLLABORATION_MAKER_MAP['whitebox-css'].prompt).toContain('diary_card');
-    expect(COLLABORATION_MAKER_MAP['whitebox-css'].prompt).toContain('完整接口清单不等于必须逐项输出');
+    expect(COLLABORATION_MAKER_MAP['whitebox-css'].prompt).toContain('完整介面清單不等於必須逐項輸出');
   });
   it('parses typed installable blocks without exposing the internal protocol', () => {
     const parsed = parseInstallableArtifactBlocks(`我按你的气质做了一版。\n\n\`\`\`sully-artifact
@@ -204,7 +204,7 @@ title: 夜航日记
     // 桌面组件模板（launcher-widget）不在这一组：它的 CSS 写在隔离框里，没有作用域和选择器清单，规则见下面它自己的测试
     for (const prompt of [bubblePrompt, whiteboxPrompt, journalPrompt, schedulePrompt, psychePrompt, launcherCssPrompt]) {
       expect(prompt).toContain('prefers-reduced-motion');
-      expect(prompt).toContain('全部可用选择器');
+      expect(prompt).toContain('全部可用選擇器');
     }
   });
 
@@ -244,7 +244,7 @@ describe('launcher-widget maker (桌面组件模板)', () => {
   it('lists every placeholder, every openable app and the size rules', () => {
     for (const field of WIDGET_TEMPLATE_FIELDS) expect(prompt).toContain(`{{${field.key}}}：${field.label}`);
     for (const app of INSTALLED_APPS.filter(app => !DEV_ONLY_APP_IDS.has(app.id))) expect(prompt).toContain(`${app.id}（${app.name}）`);
-    for (const text of ['[data-size="4x2"]', '--widget-w', '--widget-h', '小写字母、数字、- 和 _', '宽 1 到 4、高 1 到 6', '禁止一切联网', 'prefers-reduced-motion']) {
+    for (const text of ['[data-size="4x2"]', '--widget-w', '--widget-h', '小寫字母、數字、- 和 _', '寬 1 到 4、高 1 到 6', '禁止一切聯網', 'prefers-reduced-motion']) {
       expect(prompt).toContain(text);
     }
   });
@@ -261,14 +261,14 @@ describe('launcher-widget maker (桌面组件模板)', () => {
   });
 
   it('the forbidden-tag sentence is generated from the exported list, SVG animation elements included', () => {
-    const banned = /html 里不能有这些标签：([^。]+)。/.exec(prompt)![1].match(/<([A-Za-z]+)>/g)!.map(tag => tag.slice(1, -1));
+    const banned = /html 裡不能有這些標籤：([^。]+)。/.exec(prompt)![1].match(/<([A-Za-z]+)>/g)!.map(tag => tag.slice(1, -1));
     expect(banned).toEqual([...WIDGET_TEMPLATE_BANNED_TAGS]);
     expect(banned).toEqual(expect.arrayContaining(['set', 'animate', 'animateMotion', 'animateTransform', 'discard', 'mpath']));
     for (const text of ['href="#id"', 'url(#id)']) expect(prompt).toContain(text);
   });
 
   it('every tag the prompt forbids is really rejected by the validator', () => {
-    const banned = /html 里不能有这些标签：([^。]+)。/.exec(prompt)![1].match(/<([A-Za-z]+)>/g)!.map(tag => tag.slice(1, -1));
+    const banned = /html 裡不能有這些標籤：([^。]+)。/.exec(prompt)![1].match(/<([A-Za-z]+)>/g)!.map(tag => tag.slice(1, -1));
     expect(banned.length).toBeGreaterThan(10);
     for (const tag of banned) {
       const result = validateCustomWidget({ ...SAMPLE_CUSTOM_WIDGET, html: `<div><${tag}></${tag}></div>` });
@@ -312,7 +312,7 @@ describe('launcher-widget-css maker (桌面组件样式)', () => {
 
   it('the prompt states the no-network and no-nesting limits, and the installer enforces them', () => {
     const cssPrompt = COLLABORATION_MAKER_MAP['launcher-widget-css'].prompt;
-    for (const text of ['不能联网', '@import', 'url(#id)', '不支持嵌套规则和 & 选择器', '@container']) expect(cssPrompt).toContain(text);
+    for (const text of ['不能聯網', '@import', 'url(#id)', '不支援巢狀規則和 & 選擇器', '@container']) expect(cssPrompt).toContain(text);
     expect(validateInstallableArtifact({ kind: 'launcher-widget-css', title: '外链', payload: { css: '.sully-widget{background:url(https://x/a.png)}' } }).join('\n')).toContain('不能联网');
     expect(validateInstallableArtifact({ kind: 'launcher-widget-css', title: '嵌套', payload: { css: '.sully-widget{ :has(&){display:none} }' } }).join('\n')).toContain('嵌套');
   });

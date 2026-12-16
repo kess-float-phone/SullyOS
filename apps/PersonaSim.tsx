@@ -1245,18 +1245,18 @@ function buildToneRule(tone: 'mix' | 'depressive' | 'darkhumor' | 'cute'): strin
 function buildDirectorPrompt(context: string, recent: string, mode: 'daily' | 'event', theme: string, name: string, acquaintance: string, userName: string, presence: 'default' | 'light' | 'none', tone: 'mix' | 'depressive' | 'darkhumor' | 'cute'): string {
     return `${context}
 
-### [最近的聊天上下文]
-${recent || '（暂无最近对话）'}
+### [最近的聊天內容]
+${recent || '（暫無近期對話）'}
 
-### [导演任务：手机人生演出 Screenlife]
-你现在是一位沉浸式叙事导演。请把「${name}」的一段人生，编排成一场**以手机为载体的第一人称演出**。
-体验类型：${mode === 'daily' ? '日常模拟（普通日子，重生活感与陪伴）' : '事件模拟（特殊事件，重情绪张力）'}
-体验内容：「${theme}」
-关系时间线（重要护栏）：${acquaintance}
-你的存在感（${userName || '用户'}在这一天里的位置 · 必须严格遵守）：${buildPresenceRule(presence, userName)}
+### [導演任務：手機人生演出 Screenlife]
+你是一位沉浸式敘事導演。請把「${name}」的一段人生編排成一場**透過手機呈現的第一人稱演出**。
+體驗類型：${mode === 'daily' ? '日常模擬（平凡日子，著重生活感與陪伴）' : '事件模擬（特殊事件，著重情緒張力）'}
+體驗內容：「${theme}」
+關係時間線（務必遵守）：${acquaintance}
+使用者的存在感（${userName || '使用者'}在這一天裡的位置，務必遵守）：${buildPresenceRule(presence, userName)}
 ${buildToneRule(tone)}
 
-观众（用户）将**成为 ${name}**，通过 TA 使用手机的行为，亲身经历这段时间。
+觀眾（使用者）將**成為 ${name}**，透過這個角色操作手機的行為，親身經歷這段時間。
 
 ${buildVariation(tone)}
 

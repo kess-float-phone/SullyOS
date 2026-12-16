@@ -76,7 +76,7 @@ describe('群聊中的 U 与关系连续性', () => {
     it('导演模式坚持群像，但不会因切换场景重置角色与 U 的关系', () => {
         const prompt = buildDirectorInstruction(history, '无');
 
-        expect(prompt).toContain('群像优先，不等于忽视用户');
+        expect(prompt).toContain('先顧及群像，不代表忽略使用者');
         expect(prompt).toContain('U 还是 U');
         expect(prompt).toContain('关系不能因场景切换而重置');
         expect(prompt).toContain('不要自动全员跟队');

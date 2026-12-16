@@ -1655,7 +1655,7 @@ const CallApp: React.FC = () => {
           headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${directorApi.apiKey || 'sk-none'}` },
           body: JSON.stringify({
             model: directorApi.model,
-            messages: (await ContextBuilder.buildCharacterRequest({ ...characterContextInput, scene: 'offline.call' }, [{ role: 'user', content: prompt }])),
+            messages: (await ContextBuilder.buildCharacterRequest({ ...characterContextInput, scene: 'offline.call' }, [{ role: 'user', content: prompt + '\n\n' + TAIWAN_TRADITIONAL_CHINESE_OUTPUT }])),
             temperature: 0.25,
             max_tokens: AVATAR_PERFORMANCE_PERSONA_MAX_TOKENS,
             stream: false,
@@ -1734,7 +1734,7 @@ ${sentencePlan}`;
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${directorApi.apiKey || 'sk-none'}` },
       body: JSON.stringify({
         model: directorApi.model,
-        messages: [{ role: 'user', content: prompt }],
+        messages: [{ role: 'user', content: prompt + '\n\n' + TAIWAN_TRADITIONAL_CHINESE_OUTPUT }],
         temperature: 0.45,
         max_tokens: AVATAR_PERFORMANCE_REHEARSAL_MAX_TOKENS,
         stream: false,

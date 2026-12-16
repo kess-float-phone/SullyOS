@@ -1,3 +1,4 @@
+import { MODEL_IMAGE_PLACEHOLDER } from './modelOutputLanguage';
 /**
  * 消息内容规范化：把带特殊 type / metadata 的消息转成可读的单行文本。
  *
@@ -124,7 +125,7 @@ export function normalizeMessageContent(
         : msg.content || '[分享的帖子内容不可用]';
 
     // 纯视觉类给占位；语音优先使用配套转写，避免把音频资源地址送进上下文。
-    if (type === 'image') return '[图片]';
+    if (type === 'image') return MODEL_IMAGE_PLACEHOLDER;
     if (type === 'emoji') return '[表情包]';
     if (type === 'voice') {
         const transcript = getVoiceTranscript(msg);

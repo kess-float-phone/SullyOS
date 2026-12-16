@@ -251,6 +251,8 @@ describe('reserved Recall Resolver protocol', () => {
         const request = fetchMock.mock.calls[0][1] as RequestInit;
         const body = JSON.parse(String(request.body));
         expect(body.stream).toBe(false);
+        expect(body.messages[0].content).toContain('臺灣通用繁體中文');
+        expect(body.messages[0].content).toContain('保留原對話裡的專名、引文和可比對的關鍵詞');
         expect(body.messages[1].content).toContain('我过了');
     });
 

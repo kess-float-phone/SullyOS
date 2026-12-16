@@ -42,37 +42,37 @@ function clampVA(x: number): number {
 
 function buildGroupRulesBlock(groupName: string, memberNames: string[], userLabel: string): string {
     const memberList = memberNames.join('、');
-    return `## 规则
+    return `## 規則
 
-1. **第三人称叙事**：你是【${groupName}】的群聊观察者，记录"群里发生了什么"。
-   - 用户称呼为"${userLabel}"，群成员名字直接用：${memberList}
-   - **绝对不要用"我"** —— 这条记忆会平等地发给群里每个成员，所以不能站在某一个人的视角
-   - 内容前缀统一为："在【${groupName}】里，..."
+1. **第三人稱敘事**：你是【${groupName}】的群聊觀察者，記錄"群裡發生了什麼"。
+   - 使用者稱呼為"${userLabel}"，群成員名字直接用：${memberList}
+   - **絕對不要用"我"** —— 這條記憶會平等地發給群裡每個成員，所以不能站在某一個人的視角
+   - 內容前綴統一為："在【${groupName}】里，..."
    例：
-   - "在【${groupName}】里，${memberNames[0] || 'A'} 提起了最近在追的剧，${memberNames[1] || 'B'} 跟着安利，${userLabel} 表示已经被种草了。"
-   - "在【${groupName}】里，${memberNames[0] || 'A'} 抱怨了周末加班的事，大家分别支了一招，${memberNames[1] || 'B'} 让 ta 直接拒绝，${memberNames[2] || 'C'} 让 ta 先观望。"
+   - "在【${groupName}】里，${memberNames[0] || 'A'} 提起了最近在追的劇，${memberNames[1] || 'B'} 跟著推薦，${userLabel} 表示也想找來看。"
+   - "在【${groupName}】里，${memberNames[0] || 'A'} 抱怨了週末加班的事，大家各自提了建議，${memberNames[1] || 'B'} 讓 ta 直接拒絕，${memberNames[2] || 'C'} 讓 ta 先觀望。"
 
-2. **重要性分级控制文字长度**：
-   - 重要性 1–5：20–60字，事实为主
-   - 重要性 6–7：60–140字，包含群里的氛围描写
-   - 重要性 8–10：120–220字，完整叙事（起因→经过→群里的反应）
+2. **重要性分級控制文字長度**：
+   - 重要性 1–5：20–60字，事實為主
+   - 重要性 6–7：60–140字，包含群裡的氛圍描寫
+   - 重要性 8–10：120–220字，完整敘事（起因→經過→群裡的反應）
 
-3. **房间分配**（注意视角是群整体）：
-   - living_room：群里的日常闲聊、玩梗、复读、无关紧要的活跃气氛
-   - bedroom：群里的暖心瞬间、深度互动、彼此关心或起哄逗 ${userLabel} 的时刻
-   - study：群里讨论工作 / 学习 / 兴趣 / 技能 / 新闻话题
-   - user_room：群里发生的、关于 ${userLabel} 的事——${userLabel} 在群里的状态、情绪、提到的家人朋友、被起哄等
-   - self_room：群成员之间的关系演变、群整体氛围的变化、谁和谁关系变好/变差
-   - attic：群里没解决的矛盾、尴尬冷场、被搁置的话题、暗流涌动的修罗场
-   - windowsill：群里立下的约定、共同期盼、群体目标（线下聚会、集体计划等）
+3. **房間分配**（注意視角是群整體）：
+   - living_room：群裡的日常閒聊、玩梗、復讀、無關緊要的活躍氣氛
+   - bedroom：群裡的暖心瞬間、深度互動、彼此關心或起鬨逗 ${userLabel} 的時刻
+   - study：群裡討論工作 / 學習 / 興趣 / 技能 / 新聞話題
+   - user_room：群裡發生的、關於 ${userLabel} 的事——${userLabel} 在群裡的狀態、情緒、提到的家人朋友、被起鬨等
+   - self_room：群成員之間的關係演變、群整體氛圍的變化、誰和誰關係變好/變差
+   - attic：群裡沒解決的矛盾、尷尬冷場、被擱置的話題、暗流湧動的修羅場
+   - windowsill：群裡立下的約定、共同期盼、群體目標（線下聚會、集體計劃等）
 
-4. **情绪标签**（mood）：happy, sad, angry, anxious, tender, excited, peaceful, confused, hurt, grateful, nostalgic, neutral
-5. **情感坐标**（valence, arousal）：
-   - valence：-1（极痛苦）→ +1（极愉悦）
-   - arousal：-1（极平静）→ +1（极激烈）
-6. **标签**（tags）：提取 2-5 个关键词标签，最好包含涉及的角色名
-7. **不要遗漏值得记的事，但也不要把每句话都变成记忆**。一段群聊通常提取 1–5 条记忆。
-8. **不需要 pinDays / relatedTo / sameAs / eventName / eventTags** —— 群记忆 v1 不参与便利贴和事件盒系统。`;
+4. **情緒標籤**（mood）：happy, sad, angry, anxious, tender, excited, peaceful, confused, hurt, grateful, nostalgic, neutral
+5. **情感座標**（valence, arousal）：
+   - valence：-1（極痛苦）→ +1（極愉悅）
+   - arousal：-1（極平靜）→ +1（極激烈）
+6. **標籤**（tags）：提取 2-5 個關鍵詞標籤，最好包含涉及的角色名
+7. **不要遺漏值得記的事，但也不要把每句話都變成記憶**。一段群聊通常提取 1–5 條記憶。
+8. **不需要 pinDays / relatedTo / sameAs / eventName / eventTags** —— 群記憶 v1 不參與便利貼和事件盒系統。`;
 }
 
 function buildGroupConversationText(messages: Message[], speakerNameOf: (m: Message) => string): string {
@@ -110,15 +110,15 @@ export async function extractGroupMemoriesFromBuffer(
     const conversationText = buildGroupConversationText(messages, speakerNameOf);
     const memberList = memberNames.join('、');
 
-    const systemPrompt = `你是【${groupName}】的群聊观察者，请从以下群聊记录中提取值得记住的群聊记忆。
-群成员：${memberList}
-用户：${userLabel}
+    const systemPrompt = `你是【${groupName}】的群聊觀察者，請從以下群聊記錄中提取值得記住的群聊記憶。
+群成員：${memberList}
+使用者：${userLabel}
 
 ${buildGroupRulesBlock(groupName, memberNames, userLabel)}
 
-## 输出格式
+## 輸出格式
 
-严格 JSON 数组，不要 markdown 包裹：
+嚴格 JSON 陣列，不要 Markdown 包裹：
 [
   {
     "content": "在【${groupName}】里，...",
@@ -127,11 +127,11 @@ ${buildGroupRulesBlock(groupName, memberNames, userLabel)}
     "mood": "neutral",
     "valence": 0,
     "arousal": 0,
-    "tags": ["标签1", "标签2"]
+    "tags": ["標籤1", "標籤2"]
   }
 ]
 
-如果群聊过于琐碎无值得记忆的内容，返回空数组 []。`;
+如果群聊過於瑣碎無值得記憶的內容，返回空數組 []。`;
 
     try {
         const data = await safeFetchJson(

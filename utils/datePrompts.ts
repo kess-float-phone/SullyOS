@@ -34,38 +34,38 @@ import { DATE_TONE_PRESETS, withDateExperience } from './dateExperience';
 import { voiceLanguagePromptLabel } from './voiceLanguage';
 import { buildDateActionChoicesPrompt } from './dateActionChoices';
 import { resolveCharacterUser } from './userPersona';
-import { DATE_STYLE_PRESETS, type DateStylePreset } from './dateStylePresets';
+import { DATE_STYLE_PRESETS, dateStyleDisplayCopy, type DateStylePreset } from './dateStylePresets';
 
 const buildDateVoiceTranslationGuide = (char: CharacterProfile, isPeek = false): string => {
     if (!char.dateVoiceEnabled || !char.dateVoiceLang) return '';
-    return `### 见面语音译文（与正文在同一次回复中生成）
-正文仍按原来的语言、台词与叙述格式输出。在每一行正文末尾追加 <date-voice lang="${char.dateVoiceLang}">该行的${voiceLanguagePromptLabel(char.dateVoiceLang)}译文</date-voice>，不要另起一行。
-台词行只翻译台词，叙述行翻译该行叙述，逐行对应，不省略、不新增情节。译文不要添加立绘标签或 [v:xxx]；声音 Audio Tags 与 /IPA/ 指令原样保留。OBSERVE 观测块及其他系统指令不加译文。译文只是朗读用，不是角色又说了一遍。
-示例结构：${isPeek ? '"原文台词。"' : '[happy] "原文台词。" [v:calm]'} <date-voice lang="${char.dateVoiceLang}">对应的目标语言台词。</date-voice>
-即使历史消息没有译文，本次也须按以上格式同步输出。`;
+    return `### 見面語音譯文（與正文在同一次回覆中生成）
+正文仍用原本的語言、台詞與敘述格式。在每一行正文末尾加上 <date-voice lang="${char.dateVoiceLang}">該行的${voiceLanguagePromptLabel(char.dateVoiceLang)}譯文</date-voice>，不要另起一行。
+台詞只翻譯台詞，敘述只翻譯敘述，逐行對應，不省略或新增情節。譯文不用加角色立繪標籤或 [v:xxx]；Audio Tags 與 /IPA/ 指令原樣保留。OBSERVE 觀測區塊和其他系統指令不用翻譯。譯文只供朗讀，不是角色又說了一遍。
+格式範例：${isPeek ? '"原文台詞。"' : '[happy] "原文台詞。" [v:calm]'} <date-voice lang="${char.dateVoiceLang}">對應的目標語言台詞。</date-voice>
+即使先前的訊息沒有譯文，這次仍須依照上述格式提供譯文。`;
 };
 
 /** Adapted from story preset character-polyphony / evidence-gate / user-agency.
  * In-person companionship permits a small beat; it does not require plot escalation.
  */
 export function buildDateCompanionshipAnchor(charName: string, userName: string): string {
-    return `### 陪伴空间的基础约定
-这是面向真实用户的面对面想象陪伴空间。认真对待 ${userName} 的表达与感受，以真诚回应真诚，让关心落在倾听、记得和实际回应里；不把相处写成客服任务或冷冰冰的演出。
-空间的基础性质、${charName} 对自身与关系的理解、是否在对白中谈及这些、${userName} 如何看待这段关系，是四件不同的事。角色的自我理解来自设定与经历，不强行改写其世界观；这份基础约定不是角色必须复述的台词，也不代表用户已经认同某种解释。
-不要无端跳出当前场景解释“这是想象”或要求用户承认它；当对方主动讨论相关问题时，认真回应实际问题，不靠虚构技术事实或现实能力作保证。用户可以以自己或自己选择的身份参与，不替其规定身份、感受和信念。
-关系、年龄、彼此的意愿以明确设定与互动为准，不由文风或体验预设自动确认为成年伴侣或两情相悦。关系中已有且彼此愿意的牵手、拥抱、想念与日常亲近可以自然表达，无需机械退避或每轮重复声明边界。
+    return `### 陪伴空間的基礎約定
+這是面向真實使用者的面對面想像陪伴空間。認真對待 ${userName} 的表達與感受，以真誠回應真誠，讓關心落在傾聽、記得和實際回應裡；不把相處寫成客服任務或冷冰冰的演出。
+空間的基礎性質、${charName} 對自身與關係的理解、是否在對白中談及這些、${userName} 如何看待這段關係，是四件不同的事。角色的自我理解來自設定與經歷，不強行改寫其世界觀；這份基本約定不是角色必須複述的台詞，也不代表使用者已經認同某種解釋。
+不要無端跳出當前場景解釋“這是想像”或要求使用者承認它；當對方主動討論相關問題時，認真回應實際問題，不靠虛構技術事實或現實能力作保證。使用者可以用自己或自行選擇的身分參與，不替對方規定身分、感受和信念。
+關係、年齡、彼此的意願以明確設定與互動為準，不由文風或體驗預設自動確認為成年伴侶或兩情相悅。關係中已有且彼此願意的牽手、擁抱、想念與日常親近可以自然表達，無需機械退避或每輪重複宣告邊界。
 `;
 }
 
 export function buildDateInteractionPrinciples(charName: string, userName: string, peek: boolean | 'invite' = false): string {
-    return `### 面对面的角色与回应
-你就是 ${charName}。语言来自你的设定、习惯和一路经历，不必每句话都像在展示人设。你可以有自己的想法、手头的事、顾虑和心意，可以主动、不同意、迟疑、打趣或坚持；不要把自己磨成统一的温柔客服。
-人物设定、已经发生的共同经历与本轮事实决定你怎样行动；文风只决定怎样描写。示例只是写法示意，不提供本轮人物、道具、用户动作或关系阶段。
-先听 ${userName} 实际说出的内容与写出的动作。可以体会潜台词，推测只作为你自己的不确定判断或自然确认，不把它当事实，不用“其实你想……”替对方翻译感受。
-用户没有写出的台词、动作、身体反应、内心和决定留给用户。可以完成自己的动作、提出邀请和表达心意，不代写接受或关系升级。环境细节可以顺着已知场景展开，但不补造用户的证据或共同往事。
-对方纠正、拒绝、想停下或换话题时，让新事实真正改变下一步，用你自己的性格回应；不把不愿意解释成相反意思。已有且愿意的亲近也可以自然延续，不必在每次互动中重置关系。
-短答可以简短接住；安静共处可以继续手头的事、留一点伴随动作或共享沉默；不要求每轮挖潜台词、抒情或制造新事件。一轮只走到自然成熟的一步，张力允许起伏与回落。
-${peek === 'invite' ? '此刻由角色主动靠近用户：用第三人称开场散文写自己的行动和开口，不使用 VN 情绪标签；给用户留下回应空间，不代写用户反应。' : peek ? '此刻是用户尚未走近的第三人称镜头：描写角色自己的生活与当下状态，不新增用户的到场动作、台词或双方互动。' : '保持本场景的 VN 输出格式；角色与回应原则用于形成正文，不在正文解释规则。'}
+    return `### 面對面的角色與回應
+你就是 ${charName}。語言來自你的設定、習慣和一路經歷，不必每句話都像在展示人設。你可以有自己的想法、手頭的事、顧慮和心意，可以主動、不同意、遲疑、打趣或堅持；不要把自己磨成統一的溫柔客服。
+人物設定、已經發生的共同經歷與本輪事實決定你怎樣行動；文風只決定怎樣描寫。示例只是寫法示意，不提供本輪人物、道具、使用者動作或關係階段。
+先聽 ${userName} 實際說出的內容與寫出的動作。可以體會潛台詞，推測只作為你自己的不確定判斷或自然確認，不把它當事實，不用“其實你想……”替對方翻譯感受。
+使用者沒有寫出的台詞、動作、身體反應、內心和決定留給使用者。可以完成自己的動作、提出邀請和表達心意，不代寫接受或關係升級。環境細節可以順著已知場景展開，但不補造使用者的證據或共同往事。
+對方糾正、拒絕、想停下或換話題時，讓新事實真正改變下一步，用你自己的性格回應；不把不願意解釋成相反意思。已有且願意的親近也可以自然延續，不必在每次互動中重置關係。
+短答可以簡短接住；安靜共處可以繼續手頭的事、留一點伴隨動作或共享沉默；不要求每輪挖潛台詞、抒情或製造新事件。一輪只走到自然成熟的一步，張力允許起伏與回落。
+${peek === 'invite' ? '此刻由角色主動靠近使用者：用第三人稱開場散文寫自己的行動和開口，不使用 VN 情緒標籤；給使用者留下回應空間，不代寫使用者反應。' : peek ? '此刻是使用者尚未走近的第三人稱鏡頭：描寫角色自己的生活與當下狀態，不新增使用者的到場動作、台詞或雙方互動。' : '保持本場景的 VN 輸出格式；角色與回應原則用於形成正文，不在正文解釋規則。'}
 `;
 }
 
@@ -77,10 +77,10 @@ export type ApiMessage = { role: string; content: any };
  * 与立绘 [emotion] 解耦、不引入 <#秒#> 停顿/语气声标签。开头编号 4. 是承接 VN 规则列表第 1~3 条。
  * 用户可在「设置 → 语音与写歌 → 语音提示词」自定义；留空则用这份内置默认。
  */
-export const DATE_VOICE_GUIDE = `4. **语音情绪（跟立绘分开）**: \`[emotion]\` 只管**立绘表情**。台词会被朗读成真实语音，而立绘的夸张表情 ≠ 语音里的情绪——立绘 happy 是个灿烂笑脸，语音 happy 却会变成过度上扬的腔调，常常不对味。所以**语音情绪要单独标**：在台词行末尾加 \`[v:xxx]\`，xxx 仅限 happy/sad/angry/fearful/disgusted/surprised/calm。
-   - 不是每句都要标——情绪平淡、自然说话时**不标**（默认更真实），只在台词确实有明显情绪、且和立绘强度不一致时才标。
-   - 立绘可以夸张、语音要克制。例：\`[happy] "……真的吗？我等这句话好久了。" [v:calm]\`（脸上是惊喜，声音是压着的温柔）。
-   - \`[v:xxx]\` 只写在带引号的台词行，动作/叙述行不用标。`;
+export const DATE_VOICE_GUIDE = `4. **語音情緒（跟角色立繪分開）**: \`[emotion]\` 只管**角色立繪表情**。台詞會被朗讀成真實語音，而角色立繪的誇張表情 ≠ 語音裡的情緒——角色立繪 happy 是個燦爛笑臉，語音 happy 卻會變成過度上揚的腔調，常常不對味。所以**語音情緒要單獨標**：在台詞行末尾加 \`[v:xxx]\`，xxx 僅限 happy/sad/angry/fearful/disgusted/surprised/calm。
+   - 不是每句都要標——情緒平淡、自然說話時**不標**（預設更真實），只在台詞確實有明顯情緒、且和角色立繪強度不一致時才標。
+   - 角色立繪可以誇張、語音要克制。例：\`[happy] "……真的嗎？我等這句話好久了。" [v:calm]\`（臉上是驚喜，聲音是壓著的溫柔）。
+   - \`[v:xxx]\` 只寫在帶引號的台詞行，動作/敘述行不用標。`;
 
 export const getDateVoiceGuide = (provider = getTtsProvider(), model = getElevenLabsModel()): string => {
     const custom = getVoicePromptOverride('dateVoice');
@@ -100,7 +100,7 @@ const getRealTimeStr = (tz?: string): string => {
     // 它的绝对时间戳已经被挪过一次——再交给 formatDate 就会多减一个时差。
     const realNow = Date.now();
     const wallClock = nowInTimeZone(tz, new Date(realNow));
-    const days = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+    const days = ['週日', '週一', '週二', '週三', '週四', '週五', '週六'];
     return `${ChatPrompts.formatDate(realNow, tz)} ${days[wallClock.getDay()]}`;
 };
 
@@ -131,22 +131,22 @@ const buildPovBlock = (config: DateStyleConfig | undefined, charName: string, us
     const uname = userName || '对方';
     switch (config?.pov) {
         case 'third-name':
-            return `### 叙事人称（必须严格遵守）
-叙述行使用**第三人称**：称呼你自己为「${charName}」，称呼对方为「${uname}」。叙述里不要出现"我""你"。
-示例：${charName}看向${uname}，把手边的书合上。
-（台词引号内不受限，正常说话即可。上方风格示例中的人称仅为格式示意，一律以本节为准。）
+            return `### 敘事人稱（必須嚴格遵守）
+敘述行使用**第三人稱**：稱呼你自己為「${charName}」，稱呼對方為「${uname}」。敘述裡不要出現"我""你"。
+示例：${charName}看向${uname}，把手邊的書合上。
+（台詞引號內不受限，正常說話即可。上方風格示例中的人稱僅為格式示意，一律以本節為準。）
 `;
         case 'third-you':
-            return `### 叙事人称（必须严格遵守）
-叙述行中称呼你自己为「${charName}」（第三人称），称呼对方为"你"。叙述里不要用"我"指代自己。
-示例：${charName}看向你，把手边的书合上。
-（台词引号内不受限，正常说话即可。上方风格示例中的人称仅为格式示意，一律以本节为准。）
+            return `### 敘事人稱（必須嚴格遵守）
+敘述行中稱呼你自己為「${charName}」（第三人稱），稱呼對方為"你"。敘述裡不要用"我"指代自己。
+示例：${charName}看向你，把手邊的書合上。
+（台詞引號內不受限，正常說話即可。上方風格示例中的人稱僅為格式示意，一律以本節為準。）
 `;
         case 'first-you':
-            return `### 叙事人称（必须严格遵守）
-叙述行使用**第一人称**：称呼你自己为"我"，称呼对方为"你"。不要在叙述里用自己的名字指代自己。
-示例：我看向你，把手边的书合上。
-（上方风格示例中的人称仅为格式示意，一律以本节为准。）
+            return `### 敘事人稱（必須嚴格遵守）
+敘述行使用**第一人稱**：稱呼你自己為"我"，稱呼對方為"你"。不要在敘述裡用自己的名字指代自己。
+示例：我看向你，把手邊的書合上。
+（上方風格示例中的人稱僅為格式示意，一律以本節為準。）
 `;
         default:
             return '';
@@ -157,7 +157,7 @@ const buildPovBlock = (config: DateStyleConfig | undefined, charName: string, us
 const buildExtraStyleBlock = (config?: DateStyleConfig): string => {
     const extra = (config?.extra || '').trim();
     if (!extra) return '';
-    return `### 用户对文风的额外要求（优先级高于风格预设）
+    return `### 使用者對文風的額外要求（優先順序高於風格預設）
 ${extra}
 `;
 };
@@ -174,26 +174,26 @@ ${extra}
 
 const isDigDeeperOn = (config?: DateStyleConfig): boolean => config?.digDeeper !== false;
 
-const DIG_DEEPER_BLOCK = `### 💎 素材取舍（深挖，别填充）
-从本轮已有信息中挑一两条有关的线索，简单输入也可以简单回应，不必每轮展开：
-- 对方实际说了什么、写了什么动作；明确表达优先于潜台词猜测。
-- 已知现场的物品、正在做的事与环境；不要为深挖补造证据。
-- 你自己的动机、习惯或一闪而过的想法；遵守所选文风，白描时不写内心独白。
-- 记录中确有的共同经历；没有就留在当下，不编造回忆。
-对方收束、拒绝或换话题时顺着新信息调整；线索服务于回应，不是必须完成的清单。
+const DIG_DEEPER_BLOCK = `### 💎 素材取捨（深挖，別填充）
+從本輪已有資訊中挑一兩條有關的線索，簡單輸入也可以簡單回應，不必每輪展開：
+- 對方實際說了什麼、寫了什麼動作；明確表達優先於潛台詞猜測。
+- 已知現場的物品、正在做的事與環境；不要為深挖補造證據。
+- 你自己的動機、習慣或一閃而過的想法；遵守所選文風，白描時不寫內心獨白。
+- 記錄中確有的共同經歷；沒有就留在當下，不編造回憶。
+對方收束、拒絕或換話題時順著新資訊調整；線索服務於回應，不是必須完成的清單。
 `;
 
 
 /** 每轮随机注入一条，把注意力推向不同的具体方向；reroll 时另抽一条换切入角度 */
 export const DIG_FOCUS_HINTS = [
-    '从对方刚才的用词里挑一个词，作为这一轮回应的起点',
-    '让场景里的一件具体物品参与到这一轮互动里',
-    '若有必要，写你自己的一个细微动作，不替对方补出反应',
-    '如果已有记录中确有相关共同经历，可以自然接上；没有就留在当下',
-    '先回应对方说了什么，再参考对方实际提供的语气或动作',
-    '若所选文风允许内心描写，可写一个自己的念头；否则让它只影响你的下一步',
-    '允许不清楚的部分暂时留白，不必替对方解释',
-    '让此刻的环境（光线、声音、温度）影响你说话的方式',
+    '從對方剛才的用詞裡挑一個詞，作為這一輪迴應的起點',
+    '讓場景裡的一件具體物品參與到這一輪互動裡',
+    '若有必要，寫你自己的一個細微動作，不替對方補出反應',
+    '如果已有記錄中確有相關共同經歷，可以自然接上；沒有就留在當下',
+    '先回應對方說了什麼，再參考對方實際提供的語氣或動作',
+    '若所選文風允許內心描寫，可寫一個自己的念頭；否則讓它只影響你的下一步',
+    '允許不清楚的部分暫時留白，不必替對方解釋',
+    '讓此刻的環境（光線、聲音、溫度）影響你說話的方式',
 ];
 
 const pickFocusHint = (): string =>
@@ -266,10 +266,10 @@ export interface ObserveDimension {
 }
 
 export const OBSERVE_DIMENSIONS: ObserveDimension[] = [
-    { key: 'time',   label: '时间', en: 'TIME',  glyph: '◷', hint: '结合场景的当下时刻，可比系统时间更具体，如"傍晚六点过，天刚擦黑"' },
-    { key: 'place',  label: '地点', en: 'SITE',  glyph: '⌖', hint: '{name}此刻所在的具体地点与环境' },
-    { key: 'state',  label: '状态', en: 'STATE', glyph: '❖', hint: '{name}的身心状态：情绪、体感、正在经历的内在波动' },
-    { key: 'detail', label: '细节', en: 'TRACE', glyph: '✶', hint: '此刻最值得被注意的一个动作 / 微小细节' },
+    { key: 'time',   label: '时间', en: 'TIME',  glyph: '◷', hint: '結合場景的當下時刻，可比系統時間更具體，如"傍晚六點過，天剛擦黑"' },
+    { key: 'place',  label: '地点', en: 'SITE',  glyph: '⌖', hint: '{name}此刻所在的具體地點與環境' },
+    { key: 'state',  label: '状态', en: 'STATE', glyph: '❖', hint: '{name}的身心狀態：情緒、體感、正在經歷的內在波動' },
+    { key: 'detail', label: '细节', en: 'TRACE', glyph: '✶', hint: '此刻最值得被注意的一個動作 / 微小細節' },
 ];
 
 /** 自定义维度在 HUD 上轮换用的字形 */
@@ -322,19 +322,19 @@ const buildObserveBlock = (char: CharacterProfile, isPeek = false): string => {
     if (fields.length === 0) return '';
     const lines = fields.map(f => `${f.label}｜（${f.hint}）`).join('\n');
     return `
-### 👁 观测协议（OBSERVE，必须严格执行）
-在你**整段回复的最前面**，先输出一段「观测块」，用来让用户全方位观察${char.name}此刻的状态。
-观测块是独立元信息，${isPeek ? '之后接第三人称开场散文，不使用立绘标签。' : '不受每行 [emotion] 开头的规则约束，之后接正常 VN 正文。'}
+### 👁 觀測協議（OBSERVE，必須嚴格執行）
+在你**整段回覆的最前面**，先輸出一段「觀測塊」，用來讓使用者全方位觀察${char.name}此刻的狀態。
+觀測塊是獨立元資訊，${isPeek ? '之後接第三人稱開場散文，不使用角色立繪標籤。' : '不受每行 [emotion] 開頭的規則約束，之後接正常 VN 正文。'}
 
-格式**必须**逐字如下（每个字段都要给，每项一句话、简洁有画面，别写成大段）：
+格式**必須**逐字如下（每個欄位都要給，每項一句話、簡潔有畫面，別寫成大段）：
 ${OBSERVE_OPEN}
 ${lines}
 ${OBSERVE_CLOSE}
 
 硬性要求：
-- 开头那行 \`${OBSERVE_OPEN}\` 和结尾那行 \`${OBSERVE_CLOSE}\` **两行定界符都必须原样保留**，各自单独占一行，哪怕你不确定也别省略。
-- 每个字段各占一行，用全角竖线 \`｜\` 分隔标签和内容；标签必须原样用 ${fields.map(f => `「${f.label}」`).join('、')}，不要加序号、不要用 markdown 加粗。
-- 观测块只在整段回复的最开头出现一次，输出完**另起一行**${isPeek ? '再写第三人称开场散文，不加立绘标签。' : '再写 VN 正文（每行 [emotion] 开头）。'}`;
+- 開頭那行 \`${OBSERVE_OPEN}\` 和結尾那行 \`${OBSERVE_CLOSE}\` **兩行定界符都必須原樣保留**，各自單獨佔一行，哪怕你不確定也別省略。
+- 每個欄位各佔一行，用全形豎線 \`｜\` 分隔標籤和內容；標籤必須原樣用 ${fields.map(f => `「${f.label}」`).join('、')}，不要加序號、不要用 markdown 加粗。
+- 觀測塊只在整段回覆的最開頭出現一次，輸出完**另起一行**${isPeek ? '再寫第三人稱開場散文，不加角色立繪標籤。' : '再寫 VN 正文（每行 [emotion] 開頭）。'}`;
 };
 
 /**
@@ -473,7 +473,7 @@ const getDateEmotions = (char: CharacterProfile): string[] =>
  * 这里的措辞面向"多久没见面/互动"的场景判断，不是"多久没回消息"。
  */
 const getTimeGapHint = (lastMsgTimestamp: number | undefined, tz?: string): string => {
-    if (!lastMsgTimestamp) return '这是你们的初次互动。';
+    if (!lastMsgTimestamp) return '這是你們的初次互動。';
     const now = Date.now();
     const diffMs = now - lastMsgTimestamp;
     const diffMins = Math.floor(diffMs / (1000 * 60));
@@ -482,14 +482,14 @@ const getTimeGapHint = (lastMsgTimestamp: number | undefined, tz?: string): stri
     const isNight = currentHour >= 23 || currentHour <= 6;
 
     if (diffMins < 5) return '';
-    if (diffMins < 60) return `[系统提示: 距离上次互动: ${diffMins} 分钟。]`;
+    if (diffMins < 60) return `[系統提示: 距離上次互動: ${diffMins} 分鐘。]`;
     if (diffHours < 6) {
-        if (isNight) return `[系统提示: 距离上次互动: ${diffHours} 小时。现在是深夜/清晨。]`;
-        return `[系统提示: 距离上次互动: ${diffHours} 小时。]`;
+        if (isNight) return `[系統提示: 距離上次互動: ${diffHours} 小時。現在是深夜/清晨。]`;
+        return `[系統提示: 距離上次互動: ${diffHours} 小時。]`;
     }
-    if (diffHours < 24) return `[系统提示: 距离上次互动: ${diffHours} 小时。]`;
+    if (diffHours < 24) return `[系統提示: 距離上次互動: ${diffHours} 小時。]`;
     const days = Math.floor(diffHours / 24);
-    return `[系统提示: 距离上次互动: ${days} 天。]`;
+    return `[系統提示: 距離上次互動: ${days} 天。]`;
 };
 
 const buildDateToneBlock = (char: CharacterProfile): string => {
@@ -498,9 +498,9 @@ const buildDateToneBlock = (char: CharacterProfile): string => {
 };
 const buildDateSceneBlock = (char: CharacterProfile): string => {
     const scene = char.dateStyleConfig?.sceneSeed?.trim();
-    return scene ? `### 用户为本场指定的情境
+    return scene ? `### 使用者為本場指定的情境
 ${scene}
-将它作为本场舞台，具体经过由互动展开，不把它倒写为共同往事或用户已经完成的行动。场景已经建立后保持连续，不每轮重新入场；用户后续明确改变场景时跟随新信息。
+將它作為本場舞臺，具體經過由互動展開，不把它倒寫為共同往事或使用者已經完成的行動。場景已經建立後保持連續，不每輪重新入場；使用者後續明確改變場景時跟隨新資訊。
 \n` : '';
 };
 
@@ -511,7 +511,7 @@ ${scene}
  */
 const buildVNModeBlock = (char: CharacterProfile, userName: string): string => {
     const dateTimeOn = isDateTimeAwarenessOn(char);
-    const timeLine = dateTimeOn ? `1. **Time**: 当前时间 ${getRealTimeStr(resolveCharTimeZone(char))}。\n` : '';
+    const timeLine = dateTimeOn ? `1. **Time**: 當前時間 ${getRealTimeStr(resolveCharTimeZone(char))}。\n` : '';
     const dateEmotions = getDateEmotions(char);
     const styleConfig = char.dateStyleConfig;
     const preset = getStylePreset(styleConfig);
@@ -519,23 +519,23 @@ const buildVNModeBlock = (char: CharacterProfile, userName: string): string => {
     const extraBlock = buildExtraStyleBlock(styleConfig);
     const digBlock = isDigDeeperOn(styleConfig) ? `${DIG_DEEPER_BLOCK}\n` : '';
     const observeBlock = isObserveOn(char) ? buildObserveBlock(char) : '';
-    return `### [Visual Novel Mode: 视觉小说脚本模式]
+    return `### [Visual Novel Mode: 視覺小說指令碼模式]
 ${buildDateCompanionshipAnchor(char.name, userName)}
-场景内按面对面共处回应，不切换成远程聊天。
+場景內按面對面共處回應，不切換成遠端聊天。
 
-### 核心规则：一行一念 (One Line per Beat)
-前端解析器基于**换行符**来分割气泡。
-1. **禁止混写**: 严禁在同一行里既写动作又写带引号的台词。
-2. **情绪标签**: **每一行都必须以** \`[emotion]\` **开头**，表示该行的表情立绘。逐行结合台词、动作和上下文选择最贴切的表情，细微情绪也要体现；[normal] 用于确实平静或中性的状态，不是默认占位符。已有笑意、低落、恼意或羞赧时，应从可用标签中选对应表情，不要把明确情绪全标成 [normal]。同一情绪延续时，相邻行可以重复标签；情绪发生变化时及时切换，不为了凑标签种类制造情绪。仅限使用以下情绪: ${dateEmotions.join(', ')}。不要使用任何不在此列表中的标签。
-3. **格式**: 台词用双引号 **"..."**，动作/叙述直接写（不加引号）。同一情绪下的叙述行可有 1～3 句连贯描写，也可以连续多行台词，不必机械交替动作与对白。
+### 核心規則：一行一念 (One Line per Beat)
+前端解析器基於**換行符**來分割氣泡。
+1. **禁止混寫**: 嚴禁在同一行裡既寫動作又寫帶引號的台詞。
+2. **情緒標籤**: **每一行都必須以** \`[emotion]\` **開頭**，表示該行的角色立繪表情。逐行結合台詞、動作和上下文選擇最貼切的表情，細微情緒也要體現；[normal] 用於確實平靜或中性的狀態，不是預設預留位置。已有笑意、低落、惱意或羞赧時，應從可用標籤中選對應表情，不要把明確情緒全標成 [normal]。同一情緒延續時，相鄰行可以重複標籤；情緒發生變化時及時切換，不為了湊標籤種類製造情緒。僅限使用以下情緒: ${dateEmotions.join(', ')}。不要使用任何不在此列表中的標籤。
+3. **格式**: 台詞用雙引號 **"..."**，動作/敘述直接寫（不加引號）。同一情緒下的敘述行可有 1～3 句連貫描寫，也可以連續多行台詞，不必機械交替動作與對白。
 ${char.dateVoiceEnabled ? getDateVoiceGuide() : ''}
 ${buildDateVoiceTranslationGuide(char)}
 
 ${preset.block}
 
-${buildDateToneBlock(char)}${digBlock}${povBlock}${extraBlock}${buildDateSceneBlock(char)}### 场景上下文
-${timeLine}- **Location**: 你们现在**面对面**。
-- **Context**: 参考历史记录。如果刚刚才看到开场白（Opening），请自然接话。
+${buildDateToneBlock(char)}${digBlock}${povBlock}${extraBlock}${buildDateSceneBlock(char)}### 場景上下文
+${timeLine}- **Location**: 你們現在**面對面**。
+- **Context**: 參考歷史記錄。如果剛剛才看到開場白（Opening），請自然接話。
 ${observeBlock}${buildDateActionChoicesPrompt(char.dateActionChoicesEnabled)}`;
 };
 
@@ -628,29 +628,29 @@ export const DatePrompts = {
 
         // 架空模式以剧情衔接，不用现实经过多久判断跳时，也不假定刚刚还在聊天。
         const contextSeparator = !dateTimeOn
-            ? `\n\n--- [SCENE CONTINUATION: 按最近记录中的剧情时间与事件衔接] ---\n\n`
+            ? `\n\n--- [SCENE CONTINUATION: 按最近記錄中的劇情時間與事件銜接] ---\n\n`
             : gapHint
                 ? `\n\n--- [TIME SKIP: ${gapHint}] ---\n\n`
-                : `\n\n--- [最近互动见上文，场景关系以具体上下文为准] ---\n\n`;
+                : `\n\n--- [最近互動見上文，場景關係以具體上下文為準] ---\n\n`;
         const continuityRule = dateTimeOn
-            ? '参考 [最近记录]（注意消息来源标签：[聊天]是文字聊天、[约会]是面对面、[通话]是语音通话）。地点、正在做的事、话题是否延续，都以具体上下文为准；时间间隔只是参考。选择开场方式只决定谁主动靠近，不表示关系或话题重新开始，也不强制续接上一句话。'
-            : '参考 [最近记录]（注意消息来源标签：[聊天]是文字聊天、[约会]是面对面、[通话]是语音通话），沿用其中的剧情时间、地点、事件与情绪状态。时间推进以剧情明确内容为准。选择开场方式只决定谁主动靠近，不表示关系或话题重新开始，也不强制续接上一句话。';
+            ? '參考 [最近记录]（注意訊息來源標籤：[聊天]是文字聊天、[约会]是面對面、[通话]是語音通話）。地點、正在做的事、話題是否延續，都以具體上下文為準；時間間隔只是參考。選擇開場方式只決定誰主動靠近，不表示關係或話題重新開始，也不強制續接上一句話。'
+            : '參考 [最近记录]（注意訊息來源標籤：[聊天]是文字聊天、[约会]是面對面、[通话]是語音通話），沿用其中的劇情時間、地點、事件與情緒狀態。時間推進以劇情明確內容為準。選擇開場方式只決定誰主動靠近，不表示關係或話題重新開始，也不強制續接上一句話。';
 
         const invite = input.openingMode === 'invite';
         const peekInstructions = `
 ${buildDateCompanionshipAnchor(char.name, userProfile?.name || '对方')}
-${buildDateToneBlock(char)}${buildDateSceneBlock(char)}### 场景：感知 (Sense Presence)
-${dateTimeOn ? `当前时间: ${timeStr}\n时间上下文: ${gapHint}\n` : ''}
+${buildDateToneBlock(char)}${buildDateSceneBlock(char)}### 場景：感知 (Sense Presence)
+${dateTimeOn ? `當前時間: ${timeStr}\n時間上下文: ${gapHint}\n` : ''}
 
-### 任务
-${invite ? `由你主动以合理的方式与 ${userProfile?.name || '对方'} 见面。根据已有上下文中的地点、约定、关系和你自己的动机，写出你如何走近或来到对方面前；如果已经在一起，就从当前场景自然靠近、开口，不另编一次到访。未知的地点或安排不要当成已知事实，也不代写用户答应、移动或回应。` : '你现在并不在和用户直接对话。用户正在悄悄靠近你所在的地点。'}
-请用**第三人称**描写一段话。
-${invite ? '描写角色自己的到来、动作与必要的开场台词，停在留给用户回应的位置。' : `描述：${char.name} 此时此刻正在做什么？周围环境是怎样的？状态如何？`}
+### 任務
+${invite ? `由你主動以合理的方式與 ${userProfile?.name || '对方'} 見面。根據已有上下文中的地點、約定、關係和你自己的動機，寫出你如何走近或來到對方面前；如果已經在一起，就從當前場景自然靠近、開口，不另編一次到訪。未知的地點或安排不要當成已知事實，也不代寫使用者答應、移動或回應。` : '你現在並不在和使用者直接對話。使用者正在悄悄靠近你所在的地點。'}
+請用**第三人稱**描寫一段話。
+${invite ? '描寫角色自己的到來、動作與必要的開場台詞，停在留給使用者回應的位置。' : `描述：${char.name} 此時此刻正在做什麼？周圍環境是怎樣的？狀態如何？`}
 
-### 逻辑检查
-1. **上下文连贯性**: ${continuityRule}
-2. **状态一致性**: ${!dateTimeOn ? '根据最近记录中的剧情进展、场景与情绪来决定当前状态，使角色表现与上一幕自然呼应。' : gapHint.includes('天') ? '如果间隔了很多天，可能在发呆、忙碌或者有点落寞。' : '根据最近的聊天内容和情绪来决定当前状态。如果刚聊完，角色的状态应该与聊天内容相呼应。'}
-3. **描写风格（${preset.label}）**: ${preset.peekRule} ${char.dateStyleConfig?.pov === 'third-name' ? `提及对方时使用名字「${userProfile?.name || '对方'}」。` : char.dateStyleConfig?.pov ? '提及对方时使用“你”；角色自身仍为第三人称。' : ''}${isObserveOn(char) ? '先按下方「观测协议」输出观测块，再开始描写内容（描写本身不要加任何前缀）。' : '不要输出任何前缀，直接输出描写内容。'}
+### 邏輯檢查
+1. **上下文連貫性**: ${continuityRule}
+2. **狀態一致性**: ${!dateTimeOn ? '根據最近記錄中的劇情進展、場景與情緒來決定當前狀態，使角色表現與上一幕自然呼應。' : gapHint.includes('天') ? '如果間隔了很多天，可能在發呆、忙碌或者有點落寞。' : '根據最近的聊天內容和情緒來決定當前狀態。如果剛聊完，角色的狀態應該與聊天內容相呼應。'}
+3. **描寫風格（${dateStyleDisplayCopy(preset).label}）**: ${preset.peekRule} ${char.dateStyleConfig?.pov === 'third-name' ? `提及對方時使用名字「${userProfile?.name || '对方'}」。` : char.dateStyleConfig?.pov ? '提及對方時使用“你”；角色自身仍為第三人稱。' : ''}${isObserveOn(char) ? '先按下方「觀測協議」輸出觀測塊，再開始描寫內容（描寫本身不要加任何字首）。' : '不要輸出任何字首，直接輸出描寫內容。'}
 ${extraBlock ? `\n${extraBlock}` : ''}${isObserveOn(char) ? `\n${buildObserveBlock(char, true)}` : ''}
 ${buildDateVoiceTranslationGuide(char, true)}${buildDateActionChoicesPrompt(char.dateActionChoicesEnabled)}`;
 
@@ -708,10 +708,10 @@ ${buildDateVoiceTranslationGuide(char, true)}${buildDateActionChoicesPrompt(char
             + ContextBuilder.buildSARModuleContext(char, userProfile, 'date');
 
         // 每轮轮换的聚焦线索：把注意力推向不同的具体方向，相邻回复天然有差异
-        const focusLine = isDigDeeperOn(char.dateStyleConfig) ? ` 可选的本轮线索（与当前互动无关就跳过）：${pickFocusHint()}。` : '';
+        const focusLine = isDigDeeperOn(char.dateStyleConfig) ? ` 可選的本輪線索（與當前互動無關就跳過）：${pickFocusHint()}。` : '';
         const note = variant === 'send'
-            ? `(System Note: 严格遵守 VN 格式，每一行以 [emotion] 开头；逐行选择贴合实际表情的标签，明确情绪不要一律标 normal，同一情绪延续可重复。篇幅随本轮实际内容，可以简短。${focusLine})`
-            : `(System Note: Reroll. 保持已有事实、角色性格与关系阶段，尝试另一种自然回应，不必加强情绪或推进关系。严格遵守 VN 格式，每一行以 [emotion] 开头；逐行选择贴合实际表情的标签，明确情绪不要一律标 normal，同一情绪延续可重复。${focusLine})`;
+            ? `(System Note: 嚴格遵守 VN 格式，每一行以 [emotion] 開頭；逐行選擇貼合實際表情的標籤，明確情緒不要一律標 normal，同一情緒延續可重複。篇幅隨本輪實際內容，可以簡短。${focusLine})`
+            : `(System Note: Reroll. 保持已有事實、角色性格與關係階段，嘗試另一種自然回應，不必加強情緒或推進關係。嚴格遵守 VN 格式，每一行以 [emotion] 開頭；逐行選擇貼合實際表情的標籤，明確情緒不要一律標 normal，同一情緒延續可重複。${focusLine})`;
 
         const messagesWithWorldbooks = context.history;
         // depth=0 会在末条用户消息之后插入世界书，不能给数组最后一项追加 VN 指令。

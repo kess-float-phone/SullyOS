@@ -1,3 +1,4 @@
+import { TAIWAN_TRADITIONAL_CHINESE_OUTPUT } from './modelOutputLanguage';
 import type { APIConfig, WorkoutMove, WorkoutRoutine } from '../types';
 import { migrateDataUrlToRef } from './blobRef';
 import { callLifeAiCompletion, extractLooseJson } from './lifeAiParser';
@@ -242,14 +243,15 @@ export async function extractWorkoutRoutineFromVideo(opts: {
         }
 
         opts.onStage?.('正在请 AI 拆解每个动作、时长与发力要领…');
-        const prompt = `这是一段总时长 ${Math.round(duration)} 秒（${formatSecondsClock(duration)}）的运动跟练视频关键帧时间轴拼图（每格左下角为 mm:ss 时间戳）。
-${opts.titleHint ? `用户备注标题：${opts.titleHint}\n` : `视频文件名参考：${fallbackTitle}\n`}
-请将视频拆解为一份「无需再打开原视频，只看动作名与一句话要领就能原地跟做」的跟练动作清单：
-1. 识别画面中的字幕动作名或肢体动作，合并相邻同一动作的帧，估算每组动作持续秒数（通常 20~60 秒）及必要的组间休息（10~20 秒）。
-2. 为每个动作写一句简短好懂的发力/呼吸提醒（cue），让你不看视频也能回忆起动作关键。
+        const prompt = `這是一段總長 ${Math.round(duration)} 秒（${formatSecondsClock(duration)}）的運動跟練影片畫面拼圖（每格左下是 mm:ss 時間）。
+${opts.titleHint ? `使用者備註標題：${opts.titleHint}\n` : `參考影片檔名：${fallbackTitle}\n`}
+把影片整理成一份「不用再開影片，光看動作名稱和一句提示就能跟著做」的跟练动作清单：
+1. 從字幕或畫面辨識動作，合併連續的同一個動作，估算每組動作維持的秒數（通常 20~60 秒）及必要的组间休息（10~20 秒）。
+2. 为每个动作写一句簡短好懂的出力或呼吸提醒（cue），让你不看视频也能回忆起动作关键。
 3. 给出该动作最具代表性的画面秒数 atSec（整数），用于截取参考小图。
 
-请严格只输出一个 JSON 对象：
+${TAIWAN_TRADITIONAL_CHINESE_OUTPUT}
+只輸出一個 JSON 物件：
 {
   "title": "跟练套路标题",
   "moves": [
@@ -315,13 +317,14 @@ export async function extractWorkoutRoutineFromText(opts: {
 }): Promise<WorkoutRoutine> {
     const text = opts.rawText.trim();
     if (!text) throw new Error('请先输入或粘贴跟练动作说明（例如「开合跳45秒、深蹲40秒、休息15秒…」）');
-    const prompt = `请把下面这段运动/拉伸/跟练描述整理成结构化的「原地节拍跟练动作单」。
-如果原文未写秒数，请按常规跟练节奏合理补上（动作默认 40~45 秒，组间可穿插 15 秒休息），并为每个动作补充一句简短发力或呼吸要领。
+    const prompt = `把下面的運動、伸展或跟練說明整理成「原地节拍跟练动作单」。
+原文沒寫秒數時，照一般跟練節奏補上（動作預設 40～45 秒，組間可休息 15 秒）；每個動作加一句出力或呼吸提示。
 ${opts.titleHint ? `标题提示：${opts.titleHint}\n` : ''}
-原始描述：
+原始說明：
 ${text}
 
-请严格只输出一个 JSON 对象：
+${TAIWAN_TRADITIONAL_CHINESE_OUTPUT}
+只輸出一個 JSON 物件：
 {
   "title": "套路名称",
   "moves": [
