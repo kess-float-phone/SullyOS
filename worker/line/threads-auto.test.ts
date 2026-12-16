@@ -218,6 +218,9 @@ const makeEnv = (db: FakeD1): ThreadsAutoEnv => ({
     THREADS_APP_SECRET: 'app-secret',
     THREADS_USER_TOKEN_HER: 'her-secret-token',
     THREADS_USER_TOKEN_HIM: 'him-secret-token',
+    // Threads patch (step 2) gates publishPost on THREADS_PUBLISH_ENABLED === 'true';
+    // the auto-reply tests exercise the publish path, so enable it in the test env.
+    THREADS_PUBLISH_ENABLED: 'true',
     LINE_WORKER_TOKEN: 'worker-token',
     JUZI_API_KEY: 'juzi-key',
 });
