@@ -4,23 +4,33 @@
 import { createRequire } from 'node:module';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
+  claimInboxById,
   claimNextPending,
   ensureSchema,
   getBotConfig,
+  getInboxById,
   getSnapshot,
   getSnapshotMeta,
   getStatusSummary,
+  hasRecentGroupActivity,
   hasSentLog,
   insertInboxIgnore,
   insertOutbox,
   insertSentLog,
+  listBurstRows,
+  listPendingBurstCandidates,
+  listPendingBurstChainCandidates,
   listUnsyncedOutbox,
   markInbox,
   markInboxRead,
   markOutboxSynced,
+  MAX_TOTAL_ATTEMPTS,
   putSnapshot,
   reclaimStaleProcessing,
   setBotConfigFields,
+  setBurstId,
+  setGeneratedReply,
+  setStage,
   tryLockOwner,
   type InboxRow,
   type SqlExecutor,
@@ -56,7 +66,7 @@ const makeDb = (): { db: InstanceType<typeof DatabaseSync>; adapter: SqlExecutor
 
 const NOW = 1765800000000;
 
-const inboxRow = (id: string, ts: number, userId = 'U111'): InboxRow => ({
+const inboxRow = (id: string, ts: number, userId = 'U111', targetId?: string): InboxRow => ({
   id,
   user_id: userId,
   reply_token: `rt-${id}`,
@@ -74,6 +84,14 @@ const inboxRow = (id: string, ts: number, userId = 'U111'): InboxRow => ({
   read_at: null,
   read_attempts: 0,
   read_error: null,
+  claim_id: null,
+  claim_expires_at: null,
+  generated_reply: null,
+  stage: 'pending',
+  push_retry_key: `push-${id}`,
+  burst_id: null,
+  target_id: targetId ?? userId,
+  sender_name: null,
   created_at: NOW,
   updated_at: NOW,
 });
@@ -126,26 +144,81 @@ describe('line db', () => {
     expect(await claimNextPending(adapter, NOW)).toBeNull();
   });
 
-  it('超時回收：processing 超 10 分鐘撈回 pending，滿 3 次改 failed', async () => {
+  it('超時回收：processing 租約到期撈回 pending；嘗試達上限後不再認領、改 failed', async () => {
     const stale = inboxRow('ev-stale', NOW - 20 * 60 * 1000);
     await insertInboxIgnore(adapter, stale);
+    // 模擬 1 次失敗（attempts=1）。
     await markInbox(adapter, 'ev-stale', 'pending', null, NOW, true);
-    await markInbox(adapter, 'ev-stale', 'pending', null, NOW, true);
-    // 手動改成 processing 且 updated_at 很舊（模擬 Worker 當掉）。
+    // 手動改成 processing 且租約已到期（模擬 Worker 當掉）。
     await adapter.prepare(
-      `UPDATE line_inbox SET status = 'processing', updated_at = ? WHERE id = 'ev-stale'`,
-    ).bind(NOW - 11 * 60 * 1000).run();
+      `UPDATE line_inbox SET status = 'processing', claim_id = 'claim-old', claim_expires_at = ?, updated_at = ? WHERE id = 'ev-stale'`,
+    ).bind(NOW - 11 * 60 * 1000, NOW - 11 * 60 * 1000).run();
     const first = await reclaimStaleProcessing(adapter, NOW);
-    expect(first).toEqual({ failed: 0, requeued: 1 });
+    expect(first).toEqual({ failed: 0, requeued: 1, ids: ['ev-stale'] });
+    // 撈回後 attempts=2，未滿上限，可以再認領（第 3 次嘗試）。
     const claimed = await claimNextPending(adapter, NOW);
     expect(claimed?.id).toBe('ev-stale');
-    expect(claimed?.reply_attempts).toBe(3);
-    // 再卡住一次：嘗試已滿 3 次，這次直接 failed。
-    await adapter.prepare(
-      `UPDATE line_inbox SET status = 'processing', updated_at = ? WHERE id = 'ev-stale'`,
-    ).bind(NOW - 11 * 60 * 1000).run();
+    expect(claimed?.reply_attempts).toBe(2);
+    // 第 3 次也失敗（attempts=3，達上限），再卡住一次就直接 failed。
+    await markInbox(adapter, 'ev-stale', 'pending', null, NOW, true, claimed?.claim_id);
+    expect((await adapter.prepare(`SELECT reply_attempts FROM line_inbox WHERE id = 'ev-stale'`).bind().first<{ reply_attempts: number }>())?.reply_attempts).toBe(3);
+    expect(await claimNextPending(adapter, NOW)).toBeNull();
     const second = await reclaimStaleProcessing(adapter, NOW);
-    expect(second).toEqual({ failed: 1, requeued: 0 });
+    expect(second).toEqual({ failed: 1, requeued: 0, ids: [] });
+  });
+
+  it('認領圍欄：租約未到期別人搶不到；到期才能接手；耗盡不認領', async () => {
+    await insertInboxIgnore(adapter, inboxRow('ev-fence', NOW));
+    const first = await claimInboxById(adapter, 'ev-fence', NOW, 'claim-1');
+    expect(first?.claim_id).toBe('claim-1');
+    expect(first?.status).toBe('processing');
+    // 租約未到期：第二個認領者搶不到。
+    expect(await claimInboxById(adapter, 'ev-fence', NOW + 1000, 'claim-2')).toBeNull();
+    // 租約到期後才能接手，拿到新 claim。
+    const second = await claimInboxById(adapter, 'ev-fence', NOW + 11 * 60 * 1000, 'claim-2');
+    expect(second?.claim_id).toBe('claim-2');
+    expect(second?.stage).toBe('processing');
+    // 嘗試耗盡的列不認領。
+    await markInbox(adapter, 'ev-fence', 'pending', null, NOW, true, 'claim-2');
+    await markInbox(adapter, 'ev-fence', 'pending', null, NOW, true);
+    await markInbox(adapter, 'ev-fence', 'pending', null, NOW, true);
+    expect((await getInboxById(adapter, 'ev-fence'))?.reply_attempts).toBe(MAX_TOTAL_ATTEMPTS);
+    expect(await claimInboxById(adapter, 'ev-fence', NOW)).toBeNull();
+    // 回收把耗盡的 pending 改 failed。
+    const reclaimed = await reclaimStaleProcessing(adapter, NOW);
+    expect(reclaimed.failed).toBe(1);
+    expect((await getInboxById(adapter, 'ev-fence'))?.status).toBe('failed');
+  });
+
+  it('狀態轉換驗證擁有權：claim 不符寫不進去；生成持久化保留給接手者', async () => {
+    await insertInboxIgnore(adapter, inboxRow('ev-own', NOW));
+    const claimed = await claimInboxById(adapter, 'ev-own', NOW, 'claim-1');
+    expect(claimed?.claim_id).toBe('claim-1');
+    // 別人的 claim 寫不進去。
+    expect(await markInbox(adapter, 'ev-own', 'done', 'x', NOW, false, 'claim-other', 'done')).toBe(false);
+    expect((await getInboxById(adapter, 'ev-own'))?.status).toBe('processing');
+    // 生成持久化：正確的 claim 寫得進去，別人的寫不進去。
+    expect(await setGeneratedReply(adapter, 'ev-own', 'claim-other', '回覆', NOW)).toBe(false);
+    expect(await setGeneratedReply(adapter, 'ev-own', 'claim-1', '回覆', NOW)).toBe(true);
+    const row = await getInboxById(adapter, 'ev-own');
+    expect(row?.generated_reply).toBe('回覆');
+    expect(row?.stage).toBe('generated');
+    // 回收保留已生成的回覆與階段，接手者認領後 stage 仍是 generated。
+    await adapter.prepare(
+      `UPDATE line_inbox SET claim_expires_at = ?, updated_at = ? WHERE id = 'ev-own'`,
+    ).bind(NOW - 11 * 60 * 1000, NOW - 11 * 60 * 1000).run();
+    const reclaimed = await reclaimStaleProcessing(adapter, NOW);
+    expect(reclaimed).toEqual({ failed: 0, requeued: 1, ids: ['ev-own'] });
+    const after = await getInboxById(adapter, 'ev-own');
+    expect(after?.status).toBe('pending');
+    expect(after?.stage).toBe('generated');
+    expect(after?.generated_reply).toBe('回覆');
+    const next = await claimInboxById(adapter, 'ev-own', NOW, 'claim-2');
+    expect(next?.stage).toBe('generated');
+    expect(next?.generated_reply).toBe('回覆');
+    // stage 轉換也要驗證 claim。
+    expect(await setStage(adapter, 'ev-own', 'claim-1', 'sending', NOW)).toBe(false);
+    expect(await setStage(adapter, 'ev-own', 'claim-2', 'sending', NOW)).toBe(true);
   });
 
   it('已讀欄位：遷移補欄＋markInboxRead 成功寫 read_at、失敗記 read_error', async () => {
@@ -237,5 +310,82 @@ describe('line db', () => {
     await insertSentLog(adapter, 'ev-1', 'reply', NOW);
     expect(await hasSentLog(adapter, 'ev-1', 'reply')).toBe(true);
     expect(await hasSentLog(adapter, 'ev-1', 'push')).toBe(false);
+  });
+
+  it('同批候選：只取窗口內、pending、未耗盡的訊息，按時間排序', async () => {
+    await insertInboxIgnore(adapter, inboxRow('ev-a', NOW)); // 主列（pending，窗口內）
+    await insertInboxIgnore(adapter, inboxRow('ev-b', NOW + 5000)); // 同批
+    await insertInboxIgnore(adapter, inboxRow('ev-old', NOW - 60_000)); // 窗口外（60 秒前）
+    await insertInboxIgnore(adapter, inboxRow('ev-later', NOW + 60_000)); // 窗口外（60 秒後）
+    await insertInboxIgnore(adapter, inboxRow('ev-other', NOW + 1000, 'U999')); // 別人
+    const processing = inboxRow('ev-processing', NOW + 2000);
+    processing.status = 'processing';
+    await insertInboxIgnore(adapter, processing); // 已認領，不算候選
+    const exhausted = inboxRow('ev-exhausted', NOW + 3000);
+    exhausted.reply_attempts = MAX_TOTAL_ATTEMPTS;
+    await insertInboxIgnore(adapter, exhausted); // 耗盡，不算候選
+    const follow = inboxRow('ev-follow', NOW + 4000);
+    follow.event_type = 'follow';
+    await insertInboxIgnore(adapter, follow); // follow 不合併
+    const found = await listPendingBurstCandidates(adapter, 'U111', NOW, 30_000);
+    expect(found.map(r => r.id)).toEqual(['ev-a', 'ev-b']);
+    // limit：最多取 1 則。
+    expect((await listPendingBurstCandidates(adapter, 'U111', NOW, 30_000, 1)).map(r => r.id)).toEqual(['ev-a']);
+  });
+
+  it('同批編號：claim 驗證擁有權；listBurstRows 按時間取回整批', async () => {
+    await insertInboxIgnore(adapter, inboxRow('ev-1', NOW));
+    await insertInboxIgnore(adapter, inboxRow('ev-2', NOW + 1000));
+    const claimed = await claimInboxById(adapter, 'ev-1', NOW, 'claim-1');
+    expect(claimed?.claim_id).toBe('claim-1');
+    // 別人的 claim 寫不進去。
+    expect(await setBurstId(adapter, 'ev-1', 'claim-other', 'ev-1', NOW)).toBe(false);
+    expect(await setBurstId(adapter, 'ev-1', 'claim-1', 'ev-1', NOW)).toBe(true);
+    const claimed2 = await claimInboxById(adapter, 'ev-2', NOW, 'claim-2');
+    expect(await setBurstId(adapter, 'ev-2', claimed2?.claim_id, 'ev-1', NOW)).toBe(true);
+    const group = await listBurstRows(adapter, 'ev-1');
+    expect(group.map(r => r.id)).toEqual(['ev-1', 'ev-2']);
+    expect(await listBurstRows(adapter, 'no-such-burst')).toEqual([]);
+  });
+
+  it('同批鏈式候選：按 target_id 取，不分私訊／群組；只有下限、沒有上限（間隔由呼叫方切）', async () => {
+    // 私訊：同一個 user 的兩則在內，不同 user 的不在內。
+    await insertInboxIgnore(adapter, inboxRow('ev-a', NOW)); // 主列
+    await insertInboxIgnore(adapter, inboxRow('ev-b', NOW + 5000));
+    await insertInboxIgnore(adapter, inboxRow('ev-far', NOW + 120_000)); // 很久以後，但仍在候選裡（上限由鏈式切分管）
+    await insertInboxIgnore(adapter, inboxRow('ev-other', NOW + 1000, 'U999')); // 別人
+    const found = await listPendingBurstChainCandidates(adapter, 'U111', NOW, 30_000);
+    expect(found.map(r => r.id)).toEqual(['ev-a', 'ev-b', 'ev-far']);
+    // 群組：同一個 groupId 的列（不同傳訊者）都在內，不同群組不在內。
+    await insertInboxIgnore(adapter, inboxRow('ev-g1', NOW, 'U111', 'C999'));
+    await insertInboxIgnore(adapter, inboxRow('ev-g2', NOW + 2000, 'U999', 'C999'));
+    await insertInboxIgnore(adapter, inboxRow('ev-g3', NOW + 3000, 'U111', 'C888'));
+    const groupFound = await listPendingBurstChainCandidates(adapter, 'C999', NOW, 30_000);
+    expect(groupFound.map(r => r.id)).toEqual(['ev-g1', 'ev-g2']);
+    // 下限：30 秒之前的列不在內。
+    await insertInboxIgnore(adapter, inboxRow('ev-old', NOW - 31_000));
+    expect((await listPendingBurstChainCandidates(adapter, 'U111', NOW, 30_000)).map(r => r.id))
+      .toEqual(['ev-a', 'ev-b', 'ev-far']);
+  });
+
+  it('群組最近活動：擁有者續聊判定——30 秒內有 pending／processing／done 算有，否則沒有', async () => {
+    await insertInboxIgnore(adapter, inboxRow('ev-g1', NOW, 'U111', 'C999'));
+    expect(await hasRecentGroupActivity(adapter, 'C999', NOW + 29_000, 30_000)).toBe(true);
+    expect(await hasRecentGroupActivity(adapter, 'C999', NOW + 31_000, 30_000)).toBe(false);
+    expect(await hasRecentGroupActivity(adapter, 'C888', NOW + 29_000, 30_000)).toBe(false);
+    // ignored 不算：沒點名的閒聊不能當成「正在跟他聊」的依據。
+    const ignored = inboxRow('ev-ignored', NOW + 1000, 'U999', 'C777');
+    ignored.status = 'ignored';
+    await insertInboxIgnore(adapter, ignored);
+    expect(await hasRecentGroupActivity(adapter, 'C777', NOW + 29_000, 30_000)).toBe(false);
+  });
+
+  it('target_id：insert 沒帶時預設等於 user_id（私訊）；群組寫 groupId', async () => {
+    const dm = inboxRow('ev-dm', NOW);
+    dm.target_id = null;
+    await insertInboxIgnore(adapter, dm);
+    expect((await getInboxById(adapter, 'ev-dm'))?.target_id).toBe('U111');
+    await insertInboxIgnore(adapter, inboxRow('ev-g', NOW, 'U999', 'C999'));
+    expect((await getInboxById(adapter, 'ev-g'))?.target_id).toBe('C999');
   });
 });

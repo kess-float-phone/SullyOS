@@ -38,6 +38,27 @@ export const SCHEMA_STATEMENTS: readonly string[] = [
     read_at INTEGER,
     read_attempts INTEGER NOT NULL DEFAULT 0,
     read_error TEXT,
+    -- 認領圍欄（2026-12-15 架構修正）：claim_id＋租約到期，認領時原子寫入；
+    -- 每次狀態轉換都要帶 claim_id 驗證擁有權，避免兩個路徑同時處理同一則。
+    claim_id TEXT,
+    claim_expires_at INTEGER,
+    -- 生成持久化：模型回覆先寫庫（stage='generated'）再發送；認領者死在發送前，
+    -- 下一個認領者直接發已生成的回覆，不重叫模型。
+    generated_reply TEXT,
+    -- 細粒度階段：pending → processing → generated → sending → sent → done。
+    -- status 仍是粗粒度（pending／processing／done／failed／ignored），供狀態頁與佇列邏輯用。
+    stage TEXT NOT NULL DEFAULT 'pending',
+    -- Push 重試冪等：X-Line-Retry-Key，同一則訊息每次 Push 重試都用同一把 key。
+    push_retry_key TEXT,
+    -- 同批編號（2026-12-15 連續訊息統一回覆）：同批訊息共用第一則的 id；
+    -- 單則訊息也寫自己的 id。恢復／重試時用它取回整批，不再擴大、不重複回覆。
+    burst_id TEXT,
+    -- 回覆目標（2026-12-15 群組支援）：私訊＝user_id；群組／聊天室＝groupId／roomId。
+    -- Push 必須發到這裡，不是發給傳訊者本人。
+    target_id TEXT,
+    -- 傳訊者在群組裡的顯示名稱（LINE profile API 抓的，寫回 outbox／prompt 標示說話者用；
+    -- 抓不到時為 null，呼叫方用 userId 末四碼當備援標籤）。
+    sender_name TEXT,
     created_at INTEGER NOT NULL,
     updated_at INTEGER NOT NULL
   )`,
@@ -79,6 +100,22 @@ export const SCHEMA_STATEMENTS: readonly string[] = [
   `CREATE INDEX IF NOT EXISTS idx_line_outbox_sync ON line_sync_outbox(character_id, synced, created_at)`,
 ];
 
+/** 認領租約：10 分鐘。認領者死掉（免費方案 CPU 被砍、Worker 當掉）後，
+ *  租約到期才允許別人接手；cron 回收也用同一把尺。 */
+export const CLAIM_LEASE_MS = 10 * 60 * 1000;
+/** 全域重試上限（列級）：一則訊息最多處理這麼多次（含 LLM 內部重試是另一個層級，
+ *  每一次列級嘗試最多 3 次 LLM 呼叫；超過就 failed，不再重試）。
+ *  舊架構 LLM 3× × queue 3× × cron 無限，單則最多 12 次以上 LLM 呼叫且無上限；
+ *  現在由列上的 reply_attempts 統一封頂。 */
+export const MAX_TOTAL_ATTEMPTS = 3;
+
+/** 產生認領 token（圍欄用）。Workers／Node 都有 crypto.randomUUID。 */
+export const newClaimId = (): string => {
+  const c = (globalThis as { crypto?: { randomUUID?: () => string } }).crypto;
+  if (c?.randomUUID) return c.randomUUID();
+  return `claim-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+};
+
 const ensuredDbs = new WeakMap<object, boolean>();
 
 export const ensureSchema = async (db: SqlExecutor): Promise<void> => {
@@ -102,6 +139,17 @@ export const ensureSchema = async (db: SqlExecutor): Promise<void> => {
     ['read_at', 'INTEGER'],
     ['read_attempts', 'INTEGER NOT NULL DEFAULT 0'],
     ['read_error', 'TEXT'],
+    // 2026-12-15 架構修正欄位（認領圍欄＋生成持久化＋階段＋Push 重試鍵）。
+    ['claim_id', 'TEXT'],
+    ['claim_expires_at', 'INTEGER'],
+    ['generated_reply', 'TEXT'],
+    ['stage', "TEXT NOT NULL DEFAULT 'pending'"],
+    ['push_retry_key', 'TEXT'],
+    // 2026-12-15 連續訊息統一回覆：同批編號（第一則的 id）。
+    ['burst_id', 'TEXT'],
+    // 2026-12-15 群組支援：回覆目標＋傳訊者顯示名稱。
+    ['target_id', 'TEXT'],
+    ['sender_name', 'TEXT'],
   ];
   for (const [name, def] of readColumns) {
     try {
@@ -110,6 +158,14 @@ export const ensureSchema = async (db: SqlExecutor): Promise<void> => {
       if (!/duplicate column/i.test(String((error as Error)?.message || error))) throw error;
     }
   }
+  // 舊列回填：沒有 target_id 的列一律是私訊，目標就是傳訊者本人。
+  await db.prepare(`UPDATE line_inbox SET target_id = user_id WHERE target_id IS NULL`).bind().run();
+  // 認領回收用的 partial index：引用新欄位 claim_expires_at，必須在上方 ALTER
+  // 補欄之後才建——否則舊庫建表時欄位還不存在，CREATE INDEX 直接報錯、整個
+  // ensureSchema 失敗（2026-12-15 部署時就這樣把 /line-status 打成 500）。
+  await db.prepare(
+    `CREATE INDEX IF NOT EXISTS idx_line_inbox_processing ON line_inbox(status, claim_expires_at) WHERE status = 'processing'`,
+  ).bind().run();
   await db.prepare(
     `INSERT OR IGNORE INTO line_bot_config (id, owner_user_id, whitelist, character_id, enabled, updated_at)
      VALUES ('default', NULL, '[]', NULL, 1, ?)`,
@@ -191,6 +247,24 @@ export interface InboxRow {
   read_attempts: number;
   /** 最近一次已讀失敗的錯誤（成功時清掉）。 */
   read_error: string | null;
+  /** 認領圍欄：當前認領者的唯一 token；未認領／已終結時為 null。 */
+  claim_id: string | null;
+  /** 認領租約到期時間（毫秒）；null 表示未認領（舊列遷移前也是 null，視同已到期）。 */
+  claim_expires_at: number | null;
+  /** 已生成的回覆（stage='generated' 時寫入，發送前先持久化，認領者死掉也不丟）。 */
+  generated_reply: string | null;
+  /** 細粒度階段：pending → processing → generated → sending → sent → done。 */
+  stage: string;
+  /** Push 重試冪等鍵（X-Line-Retry-Key）：同一則訊息每次 Push 重試都用同一把。 */
+  push_retry_key: string | null;
+  /** 同批編號（2026-12-15 連續訊息統一回覆）：同批訊息共用第一則的 id；
+   *  單則訊息也寫自己的 id；未分組（舊列）為 null。 */
+  burst_id: string | null;
+  /** 回覆目標：私訊＝user_id；群組／聊天室＝groupId／roomId（Push 發到這裡）。
+   *  舊列遷移時由 ensureSchema 回填為 user_id；新列由 toInboxRow 寫入。 */
+  target_id: string | null;
+  /** 傳訊者顯示名稱（群組 speaker 標示用；抓不到時為 null）。 */
+  sender_name: string | null;
   created_at: number;
   updated_at: number;
 }
@@ -200,13 +274,19 @@ export const insertInboxIgnore = async (db: SqlExecutor, row: InboxRow): Promise
     `INSERT OR IGNORE INTO line_inbox
      (id, user_id, reply_token, event_type, message_type, message_text, media_id, share_url,
       event_timestamp_ms, status, payload, reply_attempts, result_note,
-      mark_as_read_token, read_at, read_attempts, read_error, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      mark_as_read_token, read_at, read_attempts, read_error,
+      claim_id, claim_expires_at, generated_reply, stage, push_retry_key, burst_id,
+      target_id, sender_name,
+      created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   ).bind(
     row.id, row.user_id, row.reply_token, row.event_type, row.message_type, row.message_text,
     row.media_id, row.share_url, row.event_timestamp_ms, row.status, row.payload,
     row.reply_attempts, row.result_note, row.mark_as_read_token, row.read_at,
-    row.read_attempts, row.read_error, row.created_at, row.updated_at,
+    row.read_attempts, row.read_error, row.claim_id ?? null, row.claim_expires_at ?? null,
+    row.generated_reply ?? null, row.stage ?? 'pending', row.push_retry_key ?? null,
+    row.burst_id ?? null, row.target_id ?? row.user_id, row.sender_name ?? null,
+    row.created_at, row.updated_at,
   ).run();
   return (result.meta?.changes ?? 0) > 0;
 };
@@ -237,30 +317,60 @@ export const getInboxById = async (db: SqlExecutor, id: string): Promise<InboxRo
   return row ?? null;
 };
 
-/** 按 id 認領一則 pending（queue 路徑處理「這則」訊息用；已被認領／已終結時回 null，避免重複處理）。 */
-export const claimInboxById = async (db: SqlExecutor, id: string, nowMs: number): Promise<InboxRow | null> => {
+/**
+ * 按 id 認領一則訊息（queue 路徑處理「這則」訊息用）。
+ * 認領條件（單一原子 UPDATE，先搶先贏）：
+ * - status='pending'，或 status='processing' 但租約已到期（claim_expires_at 為空視同到期，照顧遷移前的舊列）；
+ * - 且 reply_attempts 未滿全域上限（耗盡的列不認領，交給回收改 failed）。
+ * 認領成功寫入新的 claim_id＋租約到期＋stage='processing'，回傳帶 claim 的列；
+ * 已被認領（租約未到期）／已終結／已耗盡時回 null，呼叫方直接 ack，不重複處理。
+ */
+export const claimInboxById = async (db: SqlExecutor, id: string, nowMs: number, claimId: string = newClaimId()): Promise<InboxRow | null> => {
   const row = await getInboxById(db, id);
-  if (!row || row.status !== 'pending') return null;
+  if (!row || row.status === 'done' || row.status === 'failed' || row.status === 'ignored') return null;
+  if (row.reply_attempts >= MAX_TOTAL_ATTEMPTS) return null;
   const claimed = await db.prepare(
-    `UPDATE line_inbox SET status = 'processing', updated_at = ? WHERE id = ? AND status = 'pending'`,
-  ).bind(nowMs, id).run();
+    `UPDATE line_inbox SET status = 'processing',
+     stage = CASE WHEN stage IN ('generated', 'sending', 'sent') THEN stage ELSE 'processing' END,
+     claim_id = ?, claim_expires_at = ?, updated_at = ?
+     WHERE id = ? AND reply_attempts < ?
+       AND (status = 'pending' OR (status = 'processing' AND (claim_expires_at IS NULL OR claim_expires_at < ?)))`,
+  ).bind(claimId, nowMs + CLAIM_LEASE_MS, nowMs, id, MAX_TOTAL_ATTEMPTS, nowMs).run();
   if ((claimed.meta?.changes ?? 0) === 0) return null;
-  return { ...row, status: 'processing', updated_at: nowMs };
+  const stage = row.stage === 'generated' || row.stage === 'sending' || row.stage === 'sent' ? row.stage : 'processing';
+  return { ...row, status: 'processing', stage, claim_id: claimId, claim_expires_at: nowMs + CLAIM_LEASE_MS, updated_at: nowMs };
 };
 
-/** 領取最舊一則 pending（按 event_timestamp_ms 順序，一次一則）。 */
-export const claimNextPending = async (db: SqlExecutor, nowMs: number): Promise<InboxRow | null> => {
+/** 領取最舊一則可處理的訊息（按 event_timestamp_ms 順序，一次一則）。
+ *  只領 pending 或租約已到期的 processing，且 reply_attempts 未滿上限。
+ *  注意：cron 不再用這個函式生成（生成只走 queue）；保留給手動恢復／測試用。 */
+export const claimNextPending = async (db: SqlExecutor, nowMs: number, claimId: string = newClaimId()): Promise<InboxRow | null> => {
   const row = await db.prepare(
-    `SELECT * FROM line_inbox WHERE status = 'pending' ORDER BY event_timestamp_ms ASC LIMIT 1`,
-  ).bind().first<InboxRow>();
+    `SELECT * FROM line_inbox
+     WHERE reply_attempts < ?
+       AND (status = 'pending' OR (status = 'processing' AND (claim_expires_at IS NULL OR claim_expires_at < ?)))
+     ORDER BY event_timestamp_ms ASC LIMIT 1`,
+  ).bind(MAX_TOTAL_ATTEMPTS, nowMs).first<InboxRow>();
   if (!row) return null;
   const claimed = await db.prepare(
-    `UPDATE line_inbox SET status = 'processing', updated_at = ? WHERE id = ? AND status = 'pending'`,
-  ).bind(nowMs, row.id).run();
+    `UPDATE line_inbox SET status = 'processing',
+     stage = CASE WHEN stage IN ('generated', 'sending', 'sent') THEN stage ELSE 'processing' END,
+     claim_id = ?, claim_expires_at = ?, updated_at = ?
+     WHERE id = ? AND reply_attempts < ?
+       AND (status = 'pending' OR (status = 'processing' AND (claim_expires_at IS NULL OR claim_expires_at < ?)))`,
+  ).bind(claimId, nowMs + CLAIM_LEASE_MS, nowMs, row.id, MAX_TOTAL_ATTEMPTS, nowMs).run();
   if ((claimed.meta?.changes ?? 0) === 0) return null;
-  return { ...row, status: 'processing', updated_at: nowMs };
+  const stage = row.stage === 'generated' || row.stage === 'sending' || row.stage === 'sent' ? row.stage : 'processing';
+  return { ...row, status: 'processing', stage, claim_id: claimId, claim_expires_at: nowMs + CLAIM_LEASE_MS, updated_at: nowMs };
 };
 
+/**
+ * 狀態轉換（認領者專用）。claimId 有值時驗證擁有權：租約已被別人接手時
+ * UPDATE 影響 0 列，回傳 false，呼叫方必須停手（不要發送、不要再寫）。
+ * claimId 省略時不驗證（測試／手動恢復用；生產路徑一律帶 claim）。
+ * 終結或退回 pending 時一併清掉 claim（claim_id／租約），stage 一併更新。
+ * 回傳是否成功寫入。
+ */
 export const markInbox = async (
   db: SqlExecutor,
   id: string,
@@ -268,30 +378,210 @@ export const markInbox = async (
   resultNote: string | null,
   nowMs: number,
   bumpAttempts = false,
-): Promise<void> => {
-  if (bumpAttempts) {
-    await db.prepare(
-      `UPDATE line_inbox SET status = ?, result_note = ?, reply_attempts = reply_attempts + 1, updated_at = ? WHERE id = ?`,
-    ).bind(status, resultNote, nowMs, id).run();
-  } else {
-    await db.prepare(
-      `UPDATE line_inbox SET status = ?, result_note = ?, updated_at = ? WHERE id = ?`,
-    ).bind(status, resultNote, nowMs, id).run();
-  }
+  claimId?: string | null,
+  stage?: string | null,
+): Promise<boolean> => {
+  const sets: string[] = ['status = ?', 'result_note = ?', 'updated_at = ?', 'claim_id = NULL', 'claim_expires_at = NULL'];
+  const params: unknown[] = [status, resultNote, nowMs];
+  if (bumpAttempts) sets.push('reply_attempts = reply_attempts + 1');
+  if (stage) { sets.push('stage = ?'); params.push(stage); }
+  let sql = `UPDATE line_inbox SET ${sets.join(', ')} WHERE id = ?`;
+  params.push(id);
+  if (claimId) { sql += ' AND claim_id = ?'; params.push(claimId); }
+  const result = await db.prepare(sql).bind(...params).run();
+  return (result.meta?.changes ?? 0) > 0;
 };
 
-/** cron：processing 超過 10 分鐘視為卡住。嘗試滿 3 次改 failed，其餘撈回 pending。 */
-export const reclaimStaleProcessing = async (db: SqlExecutor, nowMs: number): Promise<{ failed: number; requeued: number }> => {
-  const cutoff = nowMs - 10 * 60 * 1000;
-  const failed = await db.prepare(
-    `UPDATE line_inbox SET status = 'failed', result_note = '處理逾時（processing 超過 10 分鐘），重試 3 次未完成', updated_at = ?
-     WHERE status = 'processing' AND reply_attempts >= 3 AND updated_at < ?`,
-  ).bind(nowMs, cutoff).run();
-  const requeued = await db.prepare(
-    `UPDATE line_inbox SET status = 'pending', reply_attempts = reply_attempts + 1, updated_at = ?
-     WHERE status = 'processing' AND updated_at < ?`,
-  ).bind(nowMs, cutoff).run();
-  return { failed: failed.meta?.changes ?? 0, requeued: requeued.meta?.changes ?? 0 };
+/**
+ * 生成持久化：模型回覆先寫庫（stage='generated'）再發送。
+ * claimId 驗證擁有權（認領者死掉、租約被接手時寫不進去，回傳 false，呼叫方不得發送）。
+ * claimId 省略時不驗證（測試用）。
+ */
+export const setGeneratedReply = async (
+  db: SqlExecutor,
+  id: string,
+  claimId: string | null | undefined,
+  replyText: string,
+  nowMs: number,
+): Promise<boolean> => {
+  let sql = `UPDATE line_inbox SET generated_reply = ?, stage = 'generated', updated_at = ? WHERE id = ?`;
+  const params: unknown[] = [replyText, nowMs, id];
+  if (claimId) { sql += ' AND claim_id = ?'; params.push(claimId); }
+  const result = await db.prepare(sql).bind(...params).run();
+  return (result.meta?.changes ?? 0) > 0;
+};
+
+/** 只改細粒度階段（sending／sent 等），認領擁有權驗證同上。回傳是否成功寫入。 */
+export const setStage = async (
+  db: SqlExecutor,
+  id: string,
+  claimId: string | null | undefined,
+  stage: string,
+  nowMs: number,
+): Promise<boolean> => {
+  let sql = `UPDATE line_inbox SET stage = ?, updated_at = ? WHERE id = ?`;
+  const params: unknown[] = [stage, nowMs, id];
+  if (claimId) { sql += ' AND claim_id = ?'; params.push(claimId); }
+  const result = await db.prepare(sql).bind(...params).run();
+  return (result.meta?.changes ?? 0) > 0;
+};
+
+// ─── 連續訊息統一回覆（2026-12-15） ───
+
+/**
+ * 列出同一使用者、指定時間窗口內、尚未處理的訊息列（合併同批的候選）：
+ * status='pending'、event_type='message'、reply_attempts 未滿全域上限、
+ * event_timestamp_ms 在 [anchorTs - windowMs, anchorTs + windowMs] 內，
+ * 按 event_timestamp_ms 排序。窗口外的待辦不是同一批，不掃進來。
+ */
+export const listPendingBurstCandidates = async (
+  db: SqlExecutor,
+  userId: string,
+  anchorTs: number,
+  windowMs: number,
+  limit = 10,
+): Promise<InboxRow[]> => {
+  const { results } = await db.prepare(
+    `SELECT * FROM line_inbox
+     WHERE user_id = ? AND status = 'pending' AND event_type = 'message'
+       AND reply_attempts < ?
+       AND event_timestamp_ms >= ? AND event_timestamp_ms <= ?
+     ORDER BY event_timestamp_ms ASC LIMIT ?`,
+  ).bind(userId, MAX_TOTAL_ATTEMPTS, anchorTs - windowMs, anchorTs + windowMs, limit).all<InboxRow>();
+  return results;
+};
+
+/** 設定同批編號：認領者專用（claimId 驗證擁有權，租約被接手時寫不進去）。 */
+export const setBurstId = async (
+  db: SqlExecutor,
+  id: string,
+  claimId: string | null | undefined,
+  burstId: string,
+  nowMs: number,
+): Promise<boolean> => {
+  let sql = `UPDATE line_inbox SET burst_id = ?, updated_at = ? WHERE id = ?`;
+  const params: unknown[] = [burstId, nowMs, id];
+  if (claimId) { sql += ' AND claim_id = ?'; params.push(claimId); }
+  const result = await db.prepare(sql).bind(...params).run();
+  return (result.meta?.changes ?? 0) > 0;
+};
+
+/**
+ * 列出同一對話（target_id：私訊是 user_id，群組是 groupId）、指定時間下限之後、
+ * 尚未處理的訊息列（合併同批的候選）：status='pending'、event_type='message'、
+ * reply_attempts 未滿全域上限、event_timestamp_ms >= anchorTs - windowMs，
+ * 按 event_timestamp_ms 排序。
+ * 注意：只有下限、沒有上限——同批的判定是「相鄰兩則的間隔」（見 index.ts
+ * selectBurstChain），不是「離第一則多遠」；上限由呼叫方按間隔切斷。
+ * 舊的 listPendingBurstCandidates（±window）保留給需要對稱窗口的呼叫方。
+ */
+export const listPendingBurstChainCandidates = async (
+  db: SqlExecutor,
+  targetId: string,
+  anchorTs: number,
+  windowMs: number,
+  limit = 10,
+): Promise<InboxRow[]> => {
+  const { results } = await db.prepare(
+    `SELECT * FROM line_inbox
+     WHERE target_id = ? AND status = 'pending' AND event_type = 'message'
+       AND reply_attempts < ?
+       AND event_timestamp_ms >= ?
+     ORDER BY event_timestamp_ms ASC LIMIT ?`,
+  ).bind(targetId, MAX_TOTAL_ATTEMPTS, anchorTs - windowMs, limit).all<InboxRow>();
+  return results;
+};
+
+/**
+ * 同一群組／對話最近有沒有一則「已經在處理或處理完」的訊息（擁有者續聊判定用）：
+ * target_id 相同、event_timestamp_ms 在 [ts - windowMs, ts + windowMs] 內、
+ * status 為 pending／processing／done。failed／ignored 不算（那代表沒回成、
+ * 或本來就不該回，不能當成「正在跟他聊」的依據）。
+ * 用途：群組裡擁有者沒點名、但 30 秒內才剛叫過他——那則是同一輪對話的續聊，
+ * 不是無關閒聊，值得併進來回一次。
+ */
+export const hasRecentGroupActivity = async (
+  db: SqlExecutor,
+  targetId: string,
+  ts: number,
+  windowMs: number,
+): Promise<boolean> => {
+  const row = await db.prepare(
+    `SELECT id FROM line_inbox
+     WHERE target_id = ? AND status IN ('pending', 'processing', 'done')
+       AND event_timestamp_ms >= ? AND event_timestamp_ms <= ?
+     LIMIT 1`,
+  ).bind(targetId, ts - windowMs, ts + windowMs).first<{ id: string }>();
+  return !!row;
+};
+
+/** 寫入傳訊者顯示名稱（群組 speaker 標示用；抓到名字後 best-effort 回填，失敗不擋回覆）。 */
+export const setSenderName = async (
+  db: SqlExecutor,
+  id: string,
+  senderName: string,
+  nowMs: number,
+): Promise<boolean> => {
+  const result = await db.prepare(
+    `UPDATE line_inbox SET sender_name = ?, updated_at = ? WHERE id = ?`,
+  ).bind(senderName, nowMs, id).run();
+  return (result.meta?.changes ?? 0) > 0;
+};
+
+/** 列出同一批的所有列（按 event_timestamp_ms 排序），供恢復／統一回覆用。 */
+export const listBurstRows = async (db: SqlExecutor, burstId: string): Promise<InboxRow[]> => {
+  const { results } = await db.prepare(
+    `SELECT * FROM line_inbox WHERE burst_id = ? ORDER BY event_timestamp_ms ASC`,
+  ).bind(burstId).all<InboxRow>();
+  return results;
+};
+
+/**
+ * cron 回收（只回收、不生成）：
+ * - pending 但嘗試已耗盡（reply_attempts ≥ 全域上限）：改 failed，不再重試。
+ * - processing 且租約已到期（claim_expires_at 為空時退回 updated_at 判斷，照顧遷移前的舊列）：
+ *   嘗試滿上限改 failed，其餘撈回 pending（嘗試＋1、清掉舊 claim、stage 回 pending），
+ *   等 cron 重新入隊給 queue consumer 處理。
+ * 回傳 failed／requeued 筆數與被撈回 pending 的 id（供 cron 重新入隊）。
+ */
+export const reclaimStaleProcessing = async (db: SqlExecutor, nowMs: number): Promise<{ failed: number; requeued: number; ids: string[] }> => {
+  const cutoff = nowMs - CLAIM_LEASE_MS;
+  const exhaustedPending = await db.prepare(
+    `UPDATE line_inbox SET status = 'failed', result_note = '重試已達全域上限，不再重試', stage = 'failed', updated_at = ?
+     WHERE status = 'pending' AND reply_attempts >= ?`,
+  ).bind(nowMs, MAX_TOTAL_ATTEMPTS).run();
+  const failedStale = await db.prepare(
+    `UPDATE line_inbox SET status = 'failed', result_note = '處理逾時（認領租約到期），重試已達全域上限', stage = 'failed', claim_id = NULL, claim_expires_at = NULL, updated_at = ?
+     WHERE status = 'processing' AND reply_attempts >= ?
+       AND (claim_expires_at IS NULL OR claim_expires_at < ?)`,
+  ).bind(nowMs, MAX_TOTAL_ATTEMPTS, cutoff).run();
+  const stale = await db.prepare(
+    `SELECT id FROM line_inbox
+     WHERE status = 'processing' AND reply_attempts < ?
+       AND ((claim_expires_at IS NOT NULL AND claim_expires_at < ?)
+         OR (claim_expires_at IS NULL AND updated_at < ?))`,
+  ).bind(MAX_TOTAL_ATTEMPTS, cutoff, cutoff).all<{ id: string }>();
+  const ids = stale.results.map(r => r.id);
+  let requeued = 0;
+  if (ids.length > 0) {
+    const placeholders = ids.map(() => '?').join(', ');
+    // 回 pending 時清掉舊 claim，但「保留已生成的回覆」：stage 已是 generated／
+    // sending／sent 的列，下一個認領者直接發已生成的回覆，不重叫模型；
+    // 還沒生成（stage='processing'）的才把 stage 重設為 pending。
+    const result = await db.prepare(
+      `UPDATE line_inbox SET status = 'pending',
+       stage = CASE WHEN stage IN ('generated', 'sending', 'sent') THEN stage ELSE 'pending' END,
+       result_note = '認領租約到期，回收待重試',
+       reply_attempts = reply_attempts + 1, claim_id = NULL, claim_expires_at = NULL, updated_at = ?
+       WHERE id IN (${placeholders})`,
+    ).bind(nowMs, ...ids).run();
+    requeued = result.meta?.changes ?? 0;
+  }
+  return {
+    failed: (exhaustedPending.meta?.changes ?? 0) + (failedStale.meta?.changes ?? 0),
+    requeued,
+    ids: ids.slice(0, requeued),
+  };
 };
 
 export const getSnapshot = async (db: SqlExecutor, characterId: string): Promise<LineSnapshot | null> => {

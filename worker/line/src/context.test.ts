@@ -5,7 +5,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import { ContextBuilder} from '../../../utils/context';
 import type { CharacterProfile, MountedWorldbook, UserProfile} from '../../../types';
-import { buildLineCharacterRequest, buildLineCharacterRequestBare} from './context';
+import { buildLineCharacterRequest, buildLineCharacterRequestBare, __lineContextInternals} from './context';
 import type { LineCharacter, LineSnapshot} from './types';
 
 const FIXED_NOW = new Date('2026-12-15T10:00:00+08:00').getTime();
@@ -158,6 +158,67 @@ expect(system).toContain('（定位：對方現在在家）');
 // LINE 平台標註有加進去（在核心之後、紀念日之前）。
 expect(system).toContain('你现在是在 LINE 上跟对方一对一私讯');
 expect(system).toContain('不要输出 [[RECALL]]');
+// 氣泡寫法照 App 主鏈路（chatPrompts.ts TOP 1＋CHAT_BUBBLE_FORMAT_RULES）：
+// 模型被教成一個氣泡一行，顯示端只按顯式換行切——2026-12-15 16:29 那則
+// 沒換行的長段落就是缺了這段教法才塞在同一顆氣泡。
+expect(system).toContain('一个气泡一行');
+expect(system).toContain('每行渲染为一个气泡');
+expect(system).toContain('不要输出动作描写、神态描写或旁白');
+});
+
+it('同批統一回覆：burstCount>1 時系統訊息多教一句一次回覆全部；單則不加', () => {
+const char = makeChar();
+const snapshot: LineSnapshot = {
+version: 1, characterId: char.id, snapshotVersion: 1, uploadedAt: FIXED_NOW,
+char: char as unknown as LineCharacter,
+user: { name: 'Kess', bio: '住在台南。'},
+recentMessages: history.map(m => ({ role: m.role as 'user' | 'assistant', content: m.content})),
+lastInteractionTs: FIXED_NOW - 3600 * 1000,
+};
+const burst = buildLineCharacterRequest(snapshot, [
+...history.map(m => ({ role: m.role, content: m.content})),
+{ role: 'user', content: '第一句'},
+{ role: 'user', content: '第二句'},
+{ role: 'user', content: '第三句'},
+], { burstCount: 3 });
+const burstSystem = String(burst[0].content);
+expect(burstSystem).toContain('一次连发了好几则讯息');
+expect(burstSystem).toContain('一次统一回覆');
+expect(burst.filter(m => m.role === 'user').slice(-3).map(m => m.content)).toEqual(['第一句', '第二句', '第三句']);
+const single = buildLineCharacterRequest(snapshot, [
+...history.map(m => ({ role: m.role, content: m.content})),
+{ role: 'user', content: '在嗎'},
+]);
+expect(String(single[0].content)).not.toContain('一次连发了好几则讯息');
+});
+
+it('簡短＋群組：私訊與群組都教「回得像真人傳訊息一樣短」；群組改成群組版教法', () => {
+const char = makeChar();
+const snapshot: LineSnapshot = {
+version: 1, characterId: char.id, snapshotVersion: 1, uploadedAt: FIXED_NOW,
+char: char as unknown as LineCharacter,
+user: { name: 'Kess', bio: '住在台南。'},
+recentMessages: [],
+lastInteractionTs: FIXED_NOW - 3600 * 1000,
+};
+const dm = buildLineCharacterRequest(snapshot, [{ role: 'user', content: '在嗎' }]);
+const dmSystem = String(dm[0].content);
+expect(dmSystem).toContain('你现在是在 LINE 上跟对方一对一私讯');
+expect(dmSystem).toContain('回覆要像真人传讯息一样短');
+expect(dmSystem).toContain('闲聊一般 1–3 个短气泡');
+expect(dmSystem).toContain('一次最多 5 个短气泡');
+// 媒體拿不到時要直說看不到、不憑空猜（2026-12-15 筆照片事件：圖片下載失敗
+// 只剩一句佔位描述，模型編出「滿螢幕都是紅字」）。
+expect(dmSystem).toContain('不要凭空猜图片、影片或连结里有什么');
+const group = buildLineCharacterRequest(snapshot, [
+{ role: 'user', content: 'Kess：以晝你在嗎' },
+{ role: 'user', content: '阿明：以晝你也看看我這個' },
+], { burstCount: 2, group: true });
+const groupSystem = String(group[0].content);
+expect(groupSystem).toContain('你现在是在 LINE 群组里跟大家聊天');
+expect(groupSystem).toContain('只有被点名');
+expect(groupSystem).toContain('回覆要像真人传讯息一样短');
+expect(groupSystem).not.toContain('一对一私讯');
 });
 
 it('CPU 實測：大份快照組裝耗時（回報用；10ms 是 Workers 免費方案上限）', () => {
@@ -183,5 +244,199 @@ const ms = (performance.now() - t0) / 20;
 // eslint-disable-next-line no-console
 console.log(`[line-cpu] buildLineCharacterRequest 大份快照（17 本 × 50 條）：${ms.toFixed(2)} ms/次`);
 expect(ms).toBeLessThan(500);
+});
+});
+
+describe('时间真实感＋LINE 媒介规则（2026-12-16 08:52–08:53）', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(FIXED_NOW);
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  const makeSnapshot = (extra: Partial<LineSnapshot> = {}): LineSnapshot => ({
+    version: 1,
+    characterId: 'parity-char',
+    snapshotVersion: 1,
+    uploadedAt: FIXED_NOW,
+    char: makeChar() as unknown as LineCharacter,
+    user: { name: 'Kess', bio: '住在台南。' },
+    recentMessages: [],
+    deviceTimeZone: 'Asia/Taipei',
+    lastInteractionTs: FIXED_NOW - 60 * 1000,
+    ...extra,
+  });
+
+  const systemOf = (snapshot: LineSnapshot, options?: { group?: boolean }) => {
+    const messages = buildLineCharacterRequest(snapshot, [
+      ...((snapshot.recentMessages || []).map(m => ({ role: m.role, content: m.content }))),
+      { role: 'user', content: '在嗎' },
+    ], options);
+    return String(messages[0].content);
+  };
+
+  it('重現 2 分鐘洗澡：他上一則 2 分鐘前，系統訊息明確給出分鐘數＋不准說已做完', () => {
+    const snapshot = makeSnapshot({
+      recentMessages: [
+        { role: 'user', content: '早安', timestamp: FIXED_NOW - 3 * 60 * 1000 },
+        { role: 'assistant', content: '等我回去沖個澡', timestamp: FIXED_NOW - 2 * 60 * 1000 },
+      ],
+      lastInteractionTs: FIXED_NOW - 60 * 1000,
+    });
+    const system = systemOf(snapshot);
+    expect(system).toContain('你上一则讯息是 2 分钟前发的');
+    expect(system).toContain('不可能完成洗澡');
+    expect(system).toContain('不要说已经做完了');
+  });
+
+  it('沒有他自己的時間戳時退回上次聯繫（同樣給數字）', () => {
+    const snapshot = makeSnapshot({
+      recentMessages: [
+        { role: 'user', content: '早安' },
+        { role: 'assistant', content: '等我回去沖個澡' },
+      ],
+      lastInteractionTs: FIXED_NOW - 2 * 60 * 1000,
+    });
+    const system = systemOf(snapshot);
+    expect(system).toContain('距离你们上次联系才过去 2 分钟');
+    expect(system).toContain('不可能完成洗澡');
+  });
+
+  it('不到 1 分鐘：寫「不到 1 分鐘」，不寫 0 分鐘', () => {
+    const snapshot = makeSnapshot({
+      recentMessages: [
+        { role: 'assistant', content: '等我回去沖個澡', timestamp: FIXED_NOW - 30 * 1000 },
+      ],
+      lastInteractionTs: FIXED_NOW - 20 * 1000,
+    });
+    const system = systemOf(snapshot);
+    expect(system).toContain('你上一则讯息是不到 1 分钟前发的');
+    expect(system).not.toContain('0 分钟前发的');
+  });
+
+  it('間隔 60 分鐘：不加這句（gap 提示的「1 小時」已足夠）', () => {
+    const snapshot = makeSnapshot({
+      recentMessages: [
+        { role: 'assistant', content: '等我回去沖個澡', timestamp: FIXED_NOW - 62 * 60 * 1000 },
+      ],
+      lastInteractionTs: FIXED_NOW - 60 * 60 * 1000,
+    });
+    const system = systemOf(snapshot);
+    expect(system).not.toContain('不可能完成洗澡');
+    expect(system).toContain('1 小时');
+  });
+
+  it('媒介規則：私訊與群組都有「沒辦法親自過去找她」', () => {
+    const dm = systemOf(makeSnapshot());
+    expect(dm).toContain('你们隔着手机用文字聊天');
+    expect(dm).toContain('没办法亲自过去找她、敲她家的门');
+    expect(dm).toContain('不要说要过去找她');
+    const group = systemOf(makeSnapshot(), { group: true });
+    expect(group).toContain('没办法亲自过去找她、敲她家的门');
+    expect(group).not.toContain('一对一私讯');
+  });
+
+  it('媒介規則 09:03：點名 LINE 是他此刻所在的地方、和糯米是兩個地方', () => {
+    const dm = systemOf(makeSnapshot());
+    expect(dm).toContain('你现在正在 LINE 上回她讯息');
+    expect(dm).toContain('LINE 和她手机里的糯米是两个不同的地方');
+    expect(dm).toContain('你现在在 LINE 这边，不是在糯米里');
+    const group = systemOf(makeSnapshot(), { group: true });
+    expect(group).toContain('你现在正在 LINE 上回她讯息');
+    expect(group).toContain('LINE 和她手机里的糯米是两个不同的地方');
+    expect(group).toContain('你现在在 LINE 这边，不是在糯米里');
+  });
+
+  it('ownActionGapLine 邊界：14 分鐘有、15 分鐘沒有、未來時間戳沒有、都沒有也沒有', () => {
+    const base: LineSnapshot = makeSnapshot();
+    const at = (mins: number) => __lineContextInternals.ownActionGapLine({
+      ...base,
+      recentMessages: [{ role: 'assistant', content: 'x', timestamp: FIXED_NOW - mins * 60 * 1000 }],
+      lastInteractionTs: FIXED_NOW - mins * 60 * 1000,
+    });
+    expect(at(14)).toContain('14 分钟前发的');
+    expect(at(15)).toBe('');
+    expect(__lineContextInternals.ownActionGapLine({
+      ...base,
+      recentMessages: [{ role: 'assistant', content: 'x', timestamp: FIXED_NOW + 60 * 1000 }],
+      lastInteractionTs: FIXED_NOW + 60 * 1000,
+    })).toBe('');
+    expect(__lineContextInternals.ownActionGapLine({ ...base, recentMessages: [], lastInteractionTs: undefined })).toBe('');
+  });
+});
+
+describe('時間觀念：主時鐘用裝置時區兜底（2026-12-15 17:54 台北事件）', () => {
+beforeEach(() => {
+vi.useFakeTimers({ toFake: ['Date']});
+vi.setSystemTime(FIXED_NOW);
+});
+afterEach(() => {
+vi.useRealTimers();
+vi.restoreAllMocks();
+});
+
+const timeBlock = (charExtra: Partial<CharacterProfile>, deviceTz?: string) =>
+__lineContextInternals.buildTimeAwarenessBlock(
+makeChar(charExtra) as unknown as LineCharacter,
+{ conversational: true, includeUserClock: true, userName: 'Kess' },
+deviceTz,
+);
+
+it('角色沒設自訂時區＋裝置時區台北：主時鐘是台北時間，不是 UTC', () => {
+const b = timeBlock({}, 'Asia/Taipei');
+expect(b).toContain('现在是 2026年12月15日 周二 上午 10:00');
+expect(b).not.toContain('凌晨 02:00');
+expect(b).toContain('台北 (UTC+8)');
+// 兩邊同一只鐘，對方時鐘提示要抑制。
+expect(b).not.toContain('对方所在时区参考');
+});
+
+it('重現 17:54 那則：傍晚 17:54，不是上午 09:54', () => {
+vi.setSystemTime(new Date('2026-12-15T17:54:00+08:00').getTime());
+const b = timeBlock({}, 'Asia/Taipei');
+expect(b).toContain('现在是 2026年12月15日 周二 傍晚 17:54');
+expect(b).not.toContain('上午 09:54');
+});
+
+it('角色自訂時區優先：設了紐約就用紐約，對方時鐘提示才出現', () => {
+const b = timeBlock({ customTimezoneEnabled: true, customTimezone: 'America/New_York' }, 'Asia/Taipei');
+expect(b).toContain('现在是 2026年12月14日 周一 晚上 21:00');
+expect(b).toContain('纽约 / 多伦多 (UTC-5/-4)');
+// 兩邊有時差，對方（台北）那邊幾點要補上。
+expect(b).toContain('对方所在时区参考');
+expect(b).toContain('上午 10:00');
+});
+
+it('沒裝置時區也沒自訂時區：維持舊行為（UTC），不報錯', () => {
+const b = timeBlock({});
+expect(b).toContain('现在是 2026年12月15日 周二 凌晨 02:00');
+});
+
+it('圖片訊息的 prompt 也帶正確的台北時間（整條生成路徑共用同一系統訊息）', () => {
+const char = makeChar();
+const snapshot: LineSnapshot = {
+version: 1, characterId: char.id, snapshotVersion: 1, uploadedAt: FIXED_NOW,
+char: char as unknown as LineCharacter,
+user: { name: 'Kess', bio: '住在台南。'},
+recentMessages: [],
+deviceTimeZone: 'Asia/Taipei',
+lastInteractionTs: FIXED_NOW - 3600 * 1000,
+};
+const messages = buildLineCharacterRequest(snapshot, [
+{ role: 'user', content: [
+{ type: 'text', text: '這張照片裡是什麼？' },
+{ type: 'image_url', image_url: { url: 'data:image/jpeg;base64,/9j/xxxx' } },
+] },
+]);
+const system = String(messages[0].content);
+expect(system).toContain('现在是 2026年12月15日 周二 上午 10:00');
+expect(system).not.toContain('凌晨 02:00');
+// 圖片內容本身有進到使用者訊息裡（messages[1] 可能是世界書深度注入，
+// 不要用固定下標找；按 role 找使用者訊息）。
+const userMsg = messages.find(m => m.role === 'user');
+expect(JSON.stringify(userMsg?.content)).toContain('image_url');
 });
 });

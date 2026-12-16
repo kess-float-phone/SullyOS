@@ -69,6 +69,43 @@ export const LINE_TEXT_MAX = 5000;
 export const LINE_MESSAGES_MAX = 5;
 /** replyToken 有效窗口：官方說 1 分鐘，留 15 秒餘裕。 */
 export const LINE_REPLY_TOKEN_MAX_AGE_MS = 45_000;
+/** 回覆總字數硬上限（2026-12-15 簡短回覆）：超過就截到句尾（見 truncateLineReply）。
+ *  閒聊通常遠低於這個數；只有對方真的問了需要解釋的事才會寫到這麼長。 */
+export const LINE_REPLY_MAX_CHARS = 150;
+/** 群組裡叫他才回的稱呼（簡繁都認）：夏以晝／以晝／哥哥。
+ *  注意「哥哥」是常用詞（例如「我哥哥」），誤判時他可能多回一次——
+ *  點名觸發本來就寧可多回，不可漏回。 */
+export const MENTION_NAMES = ['夏以晝', '夏以昼', '以晝', '以昼', '哥哥'];
+
+/** 群組訊息是否在叫他（點名觸發）。私訊不走這條（私訊只有擁有者能聊）。 */
+export function mentionsHim(text: string): boolean {
+  if (!text) return false;
+  return MENTION_NAMES.some(name => text.includes(name));
+}
+
+const SENTENCE_END = new Set(['。', '！', '？', '!', '?', '；', ';', '…', '\n']);
+const PAUSE_MARK = new Set(['，', ',', '、', '：', ':', '；', ';']);
+
+/** 回覆截短到字數上限：取上限內「最後一個句尾」作結，絕不斷在句中。
+ *  上限內沒有句尾時退到最後一個頓號／逗號；連停頓都沒有才硬切（極少見的
+ *  一整句超長回覆）。截完不補「……」，結尾就是一個完整句子。
+ *  用 Array.from 計數，emoji 不會被切成半個。 */
+export function truncateLineReply(text: string, maxChars: number = LINE_REPLY_MAX_CHARS): string {
+  const chars = Array.from((text ?? '').trim());
+  if (chars.length <= maxChars) return chars.join('');
+  const head = chars.slice(0, maxChars);
+  let cut = -1;
+  for (let i = head.length - 1; i >= 0; i--) {
+    if (SENTENCE_END.has(head[i])) { cut = i; break; }
+  }
+  if (cut < 0) {
+    for (let i = head.length - 1; i >= 0; i--) {
+      if (PAUSE_MARK.has(head[i])) { cut = i; break; }
+    }
+  }
+  if (cut < 0) return head.join('');
+  return head.slice(0, cut + 1).join('').trim();
+}
 /** 文字訊息佔位描述（v1 只回文字，富媒體轉文字描述）。 */
 const NON_TEXT_PLACEHOLDERS: Record<string, string> = {
     image: "[對方發來一張圖片]",
@@ -209,15 +246,25 @@ export function shouldUseReplyApi(eventAgeMs: number, hasReplyToken: boolean): b
     return hasReplyToken && eventAgeMs >= 0 && eventAgeMs <= LINE_REPLY_TOKEN_MAX_AGE_MS;
 }
 
-/** 把多段文字切成 LINE 文字訊息：每則 ≤5000 字（按字元切，不拆代理對）、每次呼叫 ≤5 則。超出的捨棄並在最後一則註明。 */
+/** 把多段文字切成 LINE 文字訊息（與 App 的 ChatParser.chunkText 同規則）：
+ *  1. 只認顯式換行——每一段換行分隔的內容就是一個氣泡，單一換行也斷開，
+ *     不是只有空行才斷（App 的模型被教成「一个气泡一行」，LINE 的 prompt 也
+ *     這樣教，見 context.ts buildLineCharacterRequest；切法必須跟 App 一致，
+ *     否則模型換行寫了、LINE 還黏在同一顆氣泡）。
+ *  2. 再把超過 5000 字的段落按字元切（不拆代理對，emoji 不會被切成半個）。
+ *  每次呼叫最多 5 則，超出的捨棄並在最後一則註明。空字串／只有空白的段落略過。
+ *  注意：沒有換行的長段落仍是一則——切分不能憑空發明分段，分段是 prompt 的工作。 */
 export function splitLineTextMessages(texts: string[]): LineTextMessage[] {
     const out: LineTextMessage[] = [];
     for (const raw of texts) {
         const clean = (raw ?? "").trim();
         if (!clean) continue;
-        const chars = Array.from(clean);
-        for (let i = 0; i < chars.length; i += LINE_TEXT_MAX) {
-            out.push({ type: "text", text: chars.slice(i, i + LINE_TEXT_MAX).join("") });
+        const segments = clean.split(/(?:\r\n|\r|\n|\u2028|\u2029)+/).map(s => s.trim()).filter(Boolean);
+        for (const segment of segments) {
+            const chars = Array.from(segment);
+            for (let i = 0; i < chars.length; i += LINE_TEXT_MAX) {
+                out.push({ type: "text", text: chars.slice(i, i + LINE_TEXT_MAX).join("") });
+            }
         }
     }
     if (out.length > LINE_MESSAGES_MAX) {

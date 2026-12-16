@@ -12,24 +12,39 @@
 //                       狀態、OAuth 授權、拉取她的貼文、同步回瀏覽器、手動發文、刷新 token。
 //                       非 Threads 路徑時 handleThreadsRequest 回 null，交給 LINE 路由。
 //   queue line-inbox    webhook 入隊後由 consumer 處理（15 分鐘上限，即時回覆）。
-//   cron 每 1 分鐘：重試＋回收 processing 超 10 分鐘的任務（watchdog／恢復機制）；
+//   cron 每 1 分鐘：只回收過期認領（processing 且租約到期）並重新入隊，
+//   絕不自己生成（2026-12-15 架構修正：免費方案 cron 只有 10ms CPU，組 prompt
+//   做到一半被砍、列卡在 processing；生成只走 queue consumer 唯一執行者）。
 //   同一跳也跑 Threads（拉取節流 30 分鐘、token 效期檢查），見 runThreadsCron。
 //
-// 關鍵契約（計畫 §1.4＋Queues 架構）：
+// 關鍵契約（計畫 §1.4＋Queues 架構＋2026-12-15 架構修正）：
 // - 驗簽用收到的原始 body（request.text()），驗完才 JSON.parse。
 // - webhook 只驗簽＋入隊（await LINE_QUEUE.sendBatch），成功才回 200；
-//   webhook 不生成（waitUntil 只有 30 秒，Gemini 生成常超時被砍）。
+//   入隊成功後 best-effort 把列先寫進 D1（合併同批用，見 collectBurst；
+//   寫失敗不擋 200，consumer 會自己補寫）；webhook 不生成
+//   （waitUntil 只有 30 秒，Gemini 生成常超時被砍）。
 //   唯一例外：已讀主路徑讀一次 bot config（單一輕量 SELECT，只為判定是否為
 //   擁有者訊息），標示本身走 ctx.waitUntil 不擋 200；讀失敗就跳過靠備援。
 // - 已讀：主路徑 webhook（waitUntil，僅擁有者）＋備援 processClaimedRow
-//   （queue／cron 共用，認領後補讀）。新版端點 POST /v2/bot/chat/markAsRead，
+//   （queue 共用，認領後補讀；cron 不再跑備援）。新版端點 POST /v2/bot/chat/markAsRead，
 //   body 只有 {"markAsReadToken": token}（官方文件，見 markAsRead 上方註解）；
 //   舊版 /v2/bot/message/markAsRead + {"chat": ...} 是企業版 API，一般頻道會失敗。
-// - consumer（queue）與 cron 共用同一套處理：insertInboxIgnore 去重 →
-//   tryLockOwner 自動鎖定擁有者 → 認領 → processInboxRow 生成＋發送＋寫回 outbox。
-// - 同一使用者多則訊息按 event_timestamp_ms 順序處理，一次一則。
+// - 生成只走 queue consumer（唯一執行者）：insertInboxIgnore 去重 →
+//   tryLockOwner 自動鎖定擁有者 → 認領（claim_id＋租約圍欄） → processClaimedRow
+//   生成＋發送＋寫回 outbox。cron 只回收過期認領並重新入隊，絕不生成。
+// - 去重：同一事件 id 已存在不代表已完成——只有 done／failed／ignored 才跳過；
+//   pending／processing（未完成）的 queue 重投遞必須重新認領處理（租約到期才能接手）。
+// - 認領圍欄：每次認領寫唯一 claim_id＋10 分鐘租約；狀態轉換帶 claim_id 驗證
+//   擁有權，租約被接手時寫入失敗、停手不發送。重試全域封頂：列上的 reply_attempts
+//   最多 MAX_TOTAL_ATTEMPTS 次（LLM 內部 3 次是同一層級嘗試內，另計）。
+// - 生成持久化：模型回覆先寫庫（stage='generated'）再發送；認領者死在發送前，
+//   下一個認領者直接發已生成的回覆，不重叫模型（也不重發：sent_log 冪等）。
+// - 同一使用者同時間連發的多則訊息合併一次回覆（2026-12-15，見 collectBurst／
+//   processBurstRows）：認領後等同批到齊（debounce），一次生成、一次發送；
+//   單則訊息照常一次生成、一次回覆。分批的依據是 burst_id（第一則的 id）。
 // - Reply 只在事件 45 秒內用；逾時或 Reply 失敗改 Push（只 Push 一次，
-//   以 line_inbox.id 作冪等鍵記 line_sent_log）。queue／cron 處理時事件多半
+//   以 line_inbox.id 作冪等鍵記 line_sent_log；Push 每次重試共用同一把
+//   X-Line-Retry-Key，存在列上的 push_retry_key）。queue 處理時事件多半
 //   已逾 45 秒，直接走 Push，不受 reply token 效期影響。
 // - 模型失敗不回罐頭訊息；驗簽失敗 401 不入隊；入隊失敗回 503（LINE 會重發，
 //   需在 LINE Developers 開啟 webhook redelivery；去重靠 webhookEventId）。
@@ -40,11 +55,13 @@ import {
   buildPushPayload,
   buildReplyPayload,
   isLineSenderAllowed,
+  mentionsHim,
   parseLineEvent,
   parseLineWebhookBody,
   shouldAutoLockOwner,
   shouldUseReplyApi,
   splitLineTextMessages,
+  truncateLineReply,
   verifyLineSignature,
   type ParsedLineEvent,
 } from './line-protocol';
@@ -52,6 +69,9 @@ import { buildLineCharacterRequest, type ContextMessage } from './context';
 import { buildDialogueRequestBody, callJuziChat, LlmError } from './llm';
 import { analyseIncomingMedia, extractThreadsUrl } from './media';
 import { handleThreadsRequest, runThreadsCron } from './threads';
+import { handleThreadsAutoRequest, runThreadsAutoReplies } from './threadsAuto';
+import { handleProactiveRequest, newUuidV4 } from './proactive';
+import { handleEnginesRequest } from './engines';
 import {
   claimInboxById,
   claimNextPending,
@@ -61,24 +81,31 @@ import {
   getSnapshot,
   getStatusSummary,
   hasSentLog,
+  hasRecentGroupActivity,
   insertInboxIgnore,
   insertOutbox,
   insertSentLog,
+  listBurstRows,
+  listPendingBurstChainCandidates,
   listUnsyncedOutbox,
   markInbox,
   markInboxRead,
   markOutboxSynced,
+  MAX_TOTAL_ATTEMPTS,
   putSnapshot,
   reclaimStaleProcessing,
   setBotConfigFields,
+  setBurstId,
+  setGeneratedReply,
+  setSenderName,
+  setStage,
+  type OutboxCursor,
   tryLockOwner,
   type InboxRow,
-  type OutboxCursor,
 } from './db';
 import type { ExecutionContext, LineEnv, LineSnapshot, QueueMessageBatch, ScheduledEvent } from './types';
 
 const LINE_API = 'https://api.line.me';
-const MAX_REPLY_ATTEMPTS = 3;
 
 const CORS_HEADERS: Record<string, string> = {
   'Access-Control-Allow-Origin': '*',
@@ -128,19 +155,29 @@ const lineApiPost = async (
   path: string,
   payload: unknown,
   fetchFn: typeof fetch = fetch,
+  retryKey?: string,
 ): Promise<{ ok: boolean; status: number; detail: string }> => {
   const token = env.LINE_CHANNEL_ACCESS_TOKEN;
   if (!token) return { ok: false, status: 0, detail: 'LINE_CHANNEL_ACCESS_TOKEN 未設定' };
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+    Authorization: `Bearer ${token}`,
+  };
+  // X-Line-Retry-Key：同一邏輯請求重試時共用同一把 key，LINE 端冪等去重
+  //（網路斷在回應前、其實已送達時，重試不會變成第二則）。
+  if (retryKey) headers['X-Line-Retry-Key'] = retryKey;
   const response = await fetchFn(`${LINE_API}${path}`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    headers,
     body: JSON.stringify(payload),
   });
   const detail = response.ok ? '' : (await response.text().catch(() => '')).slice(0, 500);
   return { ok: response.ok, status: response.status, detail };
 };
 
-/** 發送回覆：Reply 優先（45 秒內），否則 Push；兩邊都只發一次（冪等鍵查 sent_log）。 */
+/** 發送回覆：Reply 優先（45 秒內），否則 Push；兩邊都只發一次（冪等鍵查 sent_log）。
+ *  Push 每次重試共用列上同一把 X-Line-Retry-Key（push_retry_key）；Reply 的
+ *  replyToken 只能用一次，每次嘗試用新 key 即可。 */
 const sendReply = async (
   env: LineEnv,
   inbox: InboxRow,
@@ -149,7 +186,9 @@ const sendReply = async (
 ): Promise<{ sent: boolean; kind: 'reply' | 'push' | null; detail: string }> => {
   const messages = splitLineTextMessages([replyText]);
   if (messages.length === 0) return { sent: false, kind: null, detail: '回覆為空' };
-  const ageMs = Date.now() - inbox.event_timestamp_ms;
+  // 事件時間戳可能比 Worker 的鐘略晚（LINE 伺服器時間／測試資料），
+  // 負的年齡代表 token 才剛發出，直接當成 0（新鮮），不要因此改走 Push。
+  const ageMs = Math.max(0, Date.now() - inbox.event_timestamp_ms);
   const canReply = shouldUseReplyApi(ageMs, !!inbox.reply_token);
   if (canReply && inbox.reply_token) {
     if (await hasSentLog(env.DB, inbox.id, 'reply')) {
@@ -158,6 +197,9 @@ const sendReply = async (
     const result = await lineApiPost(
       env, '/v2/bot/message/reply',
       buildReplyPayload(inbox.reply_token, messages), fetchFn,
+      // ReplyToken 只能用一次，每次嘗試用新 key。後備也必須是合法 UUID v4
+      //（`reply-<id>` 不是 UUID，LINE 會 400 拒收 X-Line-Retry-Key）。
+      (globalThis as { crypto?: { randomUUID?: () => string } }).crypto?.randomUUID?.() ?? newUuidV4(),
     );
     if (result.ok) {
       await insertSentLog(env.DB, inbox.id, 'reply', Date.now());
@@ -178,7 +220,10 @@ const sendReply = async (
   }
   const push = await lineApiPost(
     env, '/v2/bot/message/push',
-    buildPushPayload(inbox.user_id, messages), fetchFn,
+    // Push 目標：私訊是傳訊者本人，群組／聊天室是 groupId／roomId（target_id）。
+    buildPushPayload(inbox.target_id ?? inbox.user_id, messages), fetchFn,
+    // 列上沒有就現生一把合法 UUID v4；`push-<id>` 不是 UUID，LINE 會 400 拒收。
+    inbox.push_retry_key ?? (globalThis as { crypto?: { randomUUID?: () => string } }).crypto?.randomUUID?.() ?? newUuidV4(),
   );
   if (push.ok) {
     await insertSentLog(env.DB, inbox.id, 'push', Date.now());
@@ -239,16 +284,210 @@ export interface ProcessDeps {
   retryDelays?: number[];
   /** 結構化階段日誌（queue 路徑用；不傳則不記錄）。 */
   log?: StageLogger;
+  /** 等待用（collectBurst 的 debounce 輪詢；不傳用 setTimeout，測試可注入假時鐘）。 */
+  sleep?: (ms: number) => Promise<void>;
 }
 
-/** 處理一則 inbox：讀快照 → 組 prompt → 調模型 → Reply/Push → 寫回 outbox。 */
-export const processInboxRow = async (
+// ─── 連續訊息統一回覆（2026-12-15，Kess：「同時間回他的那幾句，他只需要統一回我就好」）───
+//
+// 為什麼需要 webhook 先寫列＋認領後等一下：
+// queue 是 max_concurrency=1、一次一則，consumer 處理第一則時，同批的
+// 第二、三則還卡在 queue 裡、列還沒寫進 D1——認領時根本看不到它們，
+// 就會每則各回一次。解法分兩段：
+//   1) webhook 入隊成功後，best-effort 把列先寫進 D1（見 handleWebhook）：
+//      同批的列在 consumer 認領前就已在庫裡，寫失敗也不影響（consumer 會補寫）。
+//   2) consumer 認領後等同批到齊（debounce，見 collectBurst）：輪詢 D1，
+//      直到 30 秒內沒有新列、或最多等 300 秒。單則訊息要多等一個安靜期（約 30 秒），
+//      這是 30 秒分組規則的代價——要確定她 30 秒內不會再補一句，只能等滿 30 秒
+//      安靜才回（見下方「為什麼是 30 秒」）。
+// 群組用 burst_id（第一則的 id）固定：恢復／重試時直接取回整批，不再擴大，
+// 也不會把已回覆過的列再算進來。
+//
+// ─── 為什麼是 30 秒安靜期（Kess 2026-12-15 17:38：「60 秒等太久，改成 30 秒」）───
+// 分組規則是「相鄰兩則間隔 ≤30 秒算同一批，超過 30 秒才分開回」。
+// 要「確定」她 30 秒內不會再補一句，唯一的辦法就是等滿 30 秒安靜——
+// LINE 不會告訴機器人她正在打字，任何提早回覆的設計（例如安靜 5 秒就回）
+// 都會在她停 20 秒再補一句時把同一批拆成兩次回覆。
+// 代價：單則訊息也要等約 30 秒他才回。取捨是她親自選的（分組優先於即時），
+// 數字留在 LINE_BURST_QUIET_MS／LINE_BURST_MAX_WAIT_MS 可調，預設就是 30 秒規則。
+// （原先是 60 秒，Kess 2026-12-15 16:58 定的一分鐘；她試過後覺得等太久，17:38 改成 30 秒。）
+export const BURST_QUIET_MS = 30_000;
+export const BURST_MAX_WAIT_MS = 300_000;
+export const BURST_POLL_MS = 500;
+export const BURST_WINDOW_MS = 30_000;
+export const MAX_BURST_MESSAGES = 10;
+
+/** 等待時間解析：環境變數可覆寫（測試把等待縮短，不用每則真的等一分鐘；
+ *  正式環境不填，用上面 30 秒規則的預設）。不合法的值一律回預設。 */
+const burstTiming = (env: LineEnv): { quietMs: number; maxWaitMs: number } => {
+  const quiet = Number(env.LINE_BURST_QUIET_MS);
+  const maxWait = Number(env.LINE_BURST_MAX_WAIT_MS);
+  return {
+    quietMs: Number.isFinite(quiet) && quiet > 0 ? quiet : BURST_QUIET_MS,
+    maxWaitMs: Number.isFinite(maxWait) && maxWait > 0 ? maxWait : BURST_MAX_WAIT_MS,
+  };
+};
+
+/** 事件的對話種類：LINE webhook source.type。私訊 'user'、群組 'group'、多人聊天 'room'。
+ *  raw 沒有 source 時視為私訊（舊事件／測試事件）。 */
+export const eventChatKind = (event: ParsedLineEvent): 'user' | 'group' | 'room' => {
+  const type = (event.raw as unknown as { source?: { type?: unknown } })?.source?.type;
+  return type === 'group' || type === 'room' ? type : 'user';
+};
+
+/** 一則 inbox 列的對話種類：payload 裡的 source.type 優先；舊列沒有 payload
+ *  時用 target_id 對比（群組的 target 是 groupId，跟 user_id 不同）。 */
+const rowChatKind = (row: InboxRow): 'user' | 'group' | 'room' => {
+  try {
+    const type = (JSON.parse(row.payload) as { source?: { type?: unknown } })?.source?.type;
+    if (type === 'group' || type === 'room') return type;
+    if (type === 'user') return 'user';
+  } catch { /* payload 解析失敗就往下用 target_id 判斷 */ }
+  return row.target_id && row.target_id !== row.user_id ? 'group' : 'user';
+};
+
+/** 抓一位傳訊者的 LINE 顯示名稱（群組 speaker 標示用）：
+ *  群組 GET /v2/bot/group/{groupId}/member/{userId}、聊天室 /v2/bot/room/…、
+ *  私訊 GET /v2/bot/profile/{userId}。失敗（退群／權限／網路）回 null，
+ *  呼叫方用 userId 末四碼當備援標籤，不擋回覆。 */
+const fetchSenderDisplayName = async (
   env: LineEnv,
-  inbox: InboxRow,
+  targetId: string,
+  userId: string,
+  chatKind: 'user' | 'group' | 'room',
+  fetchFn: typeof fetch = fetch,
+): Promise<string | null> => {
+  const token = env.LINE_CHANNEL_ACCESS_TOKEN;
+  if (!token) return null;
+  const path = chatKind === 'group'
+    ? `/v2/bot/group/${encodeURIComponent(targetId)}/member/${encodeURIComponent(userId)}`
+    : chatKind === 'room'
+      ? `/v2/bot/room/${encodeURIComponent(targetId)}/member/${encodeURIComponent(userId)}`
+      : `/v2/bot/profile/${encodeURIComponent(userId)}`;
+  try {
+    const response = await fetchFn(`${LINE_API}${path}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!response.ok) return null;
+    const data = await response.json() as { displayName?: unknown };
+    return typeof data.displayName === 'string' && data.displayName.trim()
+      ? data.displayName.trim()
+      : null;
+  } catch {
+    return null;
+  }
+};
+
+/** 群組裡餵給模型的說話者標籤：擁有者用快照裡的使用者名字，其他人用抓到的
+ *  LINE 顯示名稱；抓不到時用「朋友_末四碼」（至少分得清是兩個人）。 */
+const speakerLabel = (
+  userId: string,
+  ownerUserId: string | null,
+  snapshotUserName: string,
+  displayNames: Map<string, string>,
+): string => {
+  if (ownerUserId && userId === ownerUserId) return snapshotUserName || 'Kess';
+  return displayNames.get(userId) ?? `朋友_${userId.slice(-4)}`;
+};
+
+/** 給內容加上說話者標籤（群組用）：純文字直接前綴，多模態 parts 則在前面補一段文字。 */
+const labelContent = (
+  content: ContextMessage['content'],
+  label: string,
+): ContextMessage['content'] => {
+  if (typeof content === 'string') return `${label}：${content}`;
+  if (Array.isArray(content)) return [{ type: 'text', text: `${label}：` }, ...content];
+  return content;
+};
+
+/**
+ * 從候選列裡按「相鄰間隔」選出跟主列同一批的列（2026-12-15 30 秒規則）：
+ * 候選已按時間排序；從主列往前、往後展開，相鄰兩則間隔 ≤ windowMs 就收進來，
+ * 第一次間隔超過就停（後面的只會更遠）。主列一定在內。
+ * 間隔算的是「上一則到這一則」，不是「離第一則多遠」——她每 50 秒補一句、
+ * 連補 5 分鐘，整串都算同一批（上限由 collectBurst 的最長等待封頂）。
+ */
+export const selectBurstChain = (
+  candidates: InboxRow[],
+  primary: InboxRow,
+  windowMs: number,
+): InboxRow[] => {
+  const sorted = [...candidates]
+    .filter(r => r.id !== primary.id)
+    .sort((a, b) => a.event_timestamp_ms - b.event_timestamp_ms);
+  const rows: InboxRow[] = [primary];
+  let cursor = primary.event_timestamp_ms;
+  for (const row of sorted) {
+    if (row.event_timestamp_ms < primary.event_timestamp_ms) continue;
+    if (row.event_timestamp_ms - cursor <= windowMs) {
+      rows.push(row);
+      cursor = row.event_timestamp_ms;
+    } else break;
+  }
+  let cursorBack = primary.event_timestamp_ms;
+  const before: InboxRow[] = [];
+  for (let i = sorted.length - 1; i >= 0; i--) {
+    const row = sorted[i];
+    if (row.event_timestamp_ms >= primary.event_timestamp_ms) continue;
+    if (cursorBack - row.event_timestamp_ms <= windowMs) {
+      before.unshift(row);
+      cursorBack = row.event_timestamp_ms;
+    } else break;
+  }
+  return [...before, ...rows].sort((a, b) => a.event_timestamp_ms - b.event_timestamp_ms);
+};
+
+/** 寫回 App（outbox）：同批每則使用者訊息各一則＋他的統一回覆一則，source='line'。
+ *  processBurstRows 生成／恢復兩條路共用。userContents 省略時用各列的 message_text。 */
+const writeOutboxBurst = async (
+  env: LineEnv,
+  characterId: string,
+  rows: InboxRow[],
+  replyText: string,
+  nowMs: number,
+  userContents?: string[],
+): Promise<void> => {
+  for (let i = 0; i < rows.length; i++) {
+    await insertOutbox(env.DB, {
+      character_id: characterId,
+      role: 'user',
+      content: userContents?.[i] ?? rows[i].message_text,
+      source: 'line',
+      line_event_id: rows[i].id,
+      line_user_id: rows[i].user_id,
+      created_at: nowMs + i,
+    });
+  }
+  await insertOutbox(env.DB, {
+    character_id: characterId,
+    role: 'assistant',
+    content: replyText,
+    source: 'line',
+    line_event_id: rows[0].id,
+    line_user_id: rows[0].user_id,
+    created_at: nowMs + rows.length,
+  });
+};
+
+/** 處理一組同批訊息（1 則以上，按 event_timestamp_ms 排序）：
+ *  讀快照 → 逐則分析媒體 → 全部當成同一輪的使用者訊息，一次生成 → 回覆先寫庫
+ *  （首列，stage='generated'）再發送（用最新一則的 reply token，逾時改 Push）→
+ *  寫回 outbox。單則訊息就是 rows.length===1 的同一條路。
+ *  群組：每則訊息前面標說話的人（擁有者用快照名字，其他人用 LINE 顯示名稱），
+ *  餵給模型的 prompt 跟寫回 outbox 的內容都帶標籤，免得把朋友的話算成她說的。
+ *  簡短：模型回覆超過 150 字時截到最後一個完整句尾再發（見 truncateLineReply），
+ *  不合併、不硬塞——回覆本來就該像真人傳訊息一樣短。
+ *  恢復：組裡已有生成的回覆（某次認領死在發送前），直接發已生成的回覆，不重叫模型。
+ *  已發過（sent_log）就跳過發送、只寫回 outbox。 */
+export const processBurstRows = async (
+  env: LineEnv,
+  rows: InboxRow[],
   deps: ProcessDeps = {},
 ): Promise<{ ok: boolean; note: string }> => {
   const fetchFn = deps.fetchFn ?? fetch;
   const now = deps.now ?? Date.now;
+  const primary = rows[0];
+  const sendRow = rows[rows.length - 1];
   const config = await getBotConfig(env.DB);
   const characterId = config.character_id;
   if (!characterId) {
@@ -260,32 +499,114 @@ export const processInboxRow = async (
     return { ok: false, note: '尚無快照（瀏覽器未上傳 /line-snapshot）' };
   }
   deps.log?.('snapshot_loaded');
-  if (inbox.event_type === 'follow') {
+  if (rows.length === 1 && primary.event_type === 'follow') {
     // 加好友不主動發訊息：等她先開口再回（省一次模型呼叫）。
     return { ok: true, note: 'follow：已記錄，不主動發訊息' };
   }
 
-  // 媒體轉換（圖片 → image_url；語音／影片 → 逐字稿或佔位描述）。
-  const media = await analyseIncomingMedia(env, {
-    messageType: inbox.message_type,
-    messageId: inbox.media_id ?? undefined,
-    text: inbox.message_text,
-  }, fetchFn);
+  // 群組說話者標示：擁有者用快照裡的名字，其他人現抓 LINE 顯示名稱
+  // （抓不到用朋友_末四碼，至少分得清人）；私訊不需要標籤。
+  const isGroup = rowChatKind(primary) !== 'user';
+  const ownerUserId = (env.LINE_OWNER_USER_ID || '').trim() || config.owner_user_id;
+  const displayNames = new Map<string, string>();
+  if (isGroup) {
+    const chatKind = rowChatKind(primary);
+    const targetId = primary.target_id ?? primary.user_id;
+    for (const row of rows) {
+      if (ownerUserId && row.user_id === ownerUserId) continue;
+      if (displayNames.has(row.user_id)) continue;
+      const name = await fetchSenderDisplayName(env, targetId, row.user_id, chatKind, fetchFn);
+      if (name) {
+        displayNames.set(row.user_id, name);
+        await setSenderName(env.DB, row.id, name, now()).catch(() => {});
+      }
+    }
+  }
+  const labelOf = (row: InboxRow): string | null =>
+    isGroup ? speakerLabel(row.user_id, ownerUserId, snapshot.user.name || 'Kess', displayNames) : null;
+  const labeledSummary = (row: InboxRow, summary: string): string => {
+    const label = labelOf(row);
+    return label ? `${label}：${summary}` : summary;
+  };
 
+  // 恢復路徑：組裡已有生成的回覆，直接發，不重叫模型。
+  const persistedRow = rows.find(r => r.generated_reply && r.generated_reply.trim());
+  if (persistedRow) {
+    const replyText = truncateLineReply(persistedRow.generated_reply as string);
+    const alreadyReply = await hasSentLog(env.DB, sendRow.id, 'reply');
+    const alreadyPush = await hasSentLog(env.DB, sendRow.id, 'push');
+    if (!alreadyReply && !alreadyPush) {
+      const sending = await setStage(env.DB, primary.id, primary.claim_id, 'sending', now());
+      if (!sending) {
+        deps.log?.('error', { reason: 'claim_lost_before_send' });
+        return { ok: false, note: '認領已失效（租約被接手），停手不發送' };
+      }
+      deps.log?.('line_send_start', { recovered: true, burst: rows.length });
+      const sent = await sendReply(env, sendRow, replyText, fetchFn);
+      if (!sent.sent) {
+        deps.log?.('error', { reason: 'line_send_failed', note: sent.detail.slice(0, 200) });
+        return { ok: false, note: `發送失敗：${sent.detail}`.slice(0, 500) };
+      }
+      await setStage(env.DB, primary.id, primary.claim_id, 'sent', now());
+      deps.log?.('line_send_done', { kind: sent.kind, recovered: true, burst: rows.length });
+    } else {
+      deps.log?.('line_send_done', { kind: alreadyPush ? 'push' : 'reply', recovered: true, alreadySent: true, burst: rows.length });
+    }
+    await writeOutboxBurst(env, characterId, rows, replyText, now(), rows.map(r => labeledSummary(r, r.message_text)));
+    deps.log?.('finalize_done', { recovered: true, burst: rows.length });
+    return { ok: true, note: `已統一回覆 ${rows.length} 則（已生成回覆直接發送）：${replyText.slice(0, 80)}` };
+  }
+
+  // 生成：逐則分析媒體（圖片 → image_url；語音／影片 → 逐字稿或佔位描述），
+  // 全部當成同一輪的使用者訊息，一次生成、一次回覆。
+  // 群組每則前面標說話的人，模型才分得清是她還是朋友在講話。
+  const userContents: Array<ContextMessage['content']> = [];
+  const userSummaries: string[] = [];
+  for (const row of rows) {
+    // webhook 原始事件在 payload 裡：圖片外站轉傳的 contentProvider、
+    // 貼圖的 keywords 都在這裡，media 分析需要（D1 沒有專欄位）。
+    let contentProvider: { type?: string; originalContentUrl?: string } | undefined;
+    let stickerKeywords: string[] | undefined;
+    try {
+      const payload = JSON.parse(row.payload) as { message?: { contentProvider?: { type?: unknown; originalContentUrl?: unknown }; keywords?: unknown } };
+      const cp = payload.message?.contentProvider;
+      if (cp && (typeof cp.type === 'string' || typeof cp.originalContentUrl === 'string')) {
+        contentProvider = {
+          ...(typeof cp.type === 'string' ? { type: cp.type } : {}),
+          ...(typeof cp.originalContentUrl === 'string' ? { originalContentUrl: cp.originalContentUrl } : {}),
+        };
+      }
+      if (Array.isArray(payload.message?.keywords)) {
+        stickerKeywords = payload.message.keywords.filter((k): k is string => typeof k === 'string');
+      }
+    } catch { /* payload 解析失敗：當成沒有附加資訊，照舊處理 */ }
+    const media = await analyseIncomingMedia(env, {
+      messageType: row.message_type,
+      messageId: row.media_id ?? undefined,
+      text: row.message_text,
+      contentProvider,
+      stickerKeywords,
+    }, fetchFn);
+    if (media.mediaFailed) deps.log?.('media_fallback', { kind: row.message_type });
+    const label = labelOf(row);
+    userContents.push(label ? labelContent(media.content, label) : media.content);
+    userSummaries.push(labeledSummary(row, media.summary));
+  }
   const history: ContextMessage[] = [
     ...snapshot.recentMessages.map(m => ({ role: m.role, content: m.content })),
-    { role: 'user', content: media.content },
+    ...userContents.map(content => ({ role: 'user', content })),
   ];
-  const messages = buildLineCharacterRequest(snapshot, history);
+  const messages = buildLineCharacterRequest(snapshot, history, { burstCount: rows.length, group: isGroup });
   const dialogueApi = snapshot.dialogueApi || snapshot.char.dialogueApi;
   const body = buildDialogueRequestBody(dialogueApi, snapshot.thinkingActive ?? !!snapshot.char.showThinkingChain, messages);
 
   let replyText: string;
   try {
-    deps.log?.('llm_start');
+    deps.log?.('llm_start', { burst: rows.length });
     const result = await callJuziChat(env, body, fetchFn, { retryDelays: deps.retryDelays });
     deps.log?.('llm_done', { attempts: result.attempts });
-    replyText = result.text;
+    // 簡短硬上限：超過 150 字截到最後一個完整句尾再發，不斷在句中、不合併成大氣泡。
+    replyText = truncateLineReply(result.text);
   } catch (error) {
     const message = error instanceof LlmError
       ? `模型呼叫失敗（${error.kind}）：${error.message}`
@@ -294,47 +615,143 @@ export const processInboxRow = async (
     return { ok: false, note: message.slice(0, 500) };
   }
 
-  deps.log?.('line_send_start');
-  const sent = await sendReply(env, inbox, replyText, fetchFn);
+  // 生成持久化：回覆先寫庫（首列，stage='generated'）再發送。認領圍欄驗證擁有權——
+  // 租約已被別人接手時寫不進去，直接停手不發送（接手的那邊會處理這批）。
+  const persisted = await setGeneratedReply(env.DB, primary.id, primary.claim_id, replyText, now());
+  if (!persisted) {
+    deps.log?.('error', { reason: 'claim_lost_before_send' });
+    return { ok: false, note: '認領已失效（租約被接手），停手不發送' };
+  }
+  deps.log?.('generated', { burst: rows.length });
+  const sending = await setStage(env.DB, primary.id, primary.claim_id, 'sending', now());
+  if (!sending) {
+    deps.log?.('error', { reason: 'claim_lost_before_send' });
+    return { ok: false, note: '認領已失效（租約被接手），停手不發送' };
+  }
+  deps.log?.('line_send_start', { burst: rows.length });
+  const sent = await sendReply(env, sendRow, replyText, fetchFn);
   if (!sent.sent) {
     deps.log?.('error', { reason: 'line_send_failed', note: sent.detail.slice(0, 200) });
     return { ok: false, note: `發送失敗：${sent.detail}`.slice(0, 500) };
   }
-  deps.log?.('line_send_done', { kind: sent.kind });
+  await setStage(env.DB, primary.id, primary.claim_id, 'sent', now());
+  deps.log?.('line_send_done', { kind: sent.kind, burst: rows.length });
 
-  // 寫回 App：她的訊息（分析結果文字）＋他的回覆，source='line'。
-  const createdAt = now();
-  await insertOutbox(env.DB, {
-    character_id: characterId,
-    role: 'user',
-    content: media.summary,
-    source: 'line',
-    line_event_id: inbox.id,
-    line_user_id: inbox.user_id,
-    created_at: createdAt,
-  });
-  await insertOutbox(env.DB, {
-    character_id: characterId,
-    role: 'assistant',
-    content: replyText,
-    source: 'line',
-    line_event_id: inbox.id,
-    line_user_id: inbox.user_id,
-    created_at: createdAt + 1,
-  });
-  deps.log?.('finalize_done', { kind: sent.kind });
-  return { ok: true, note: `已回覆（${sent.kind}）：${replyText.slice(0, 80)}` };
+  await writeOutboxBurst(env, characterId, rows, replyText, now(), userSummaries);
+  deps.log?.('finalize_done', { kind: sent.kind, burst: rows.length });
+  return { ok: true, note: `已統一回覆 ${rows.length} 則（${sent.kind}）：${replyText.slice(0, 80)}` };
 };
 
-/** 處理一則已認領（processing）的 row：生成＋發送＋寫回，並依結果標記
- *  done／failed（滿 3 次）／pending（待重試）。cron 與 queue 共用。 */
+/** 處理一則 inbox：processBurstRows 的單則包裝（保留舊出口，follow／單則訊息共用）。 */
+export const processInboxRow = async (
+  env: LineEnv,
+  inbox: InboxRow,
+  deps: ProcessDeps = {},
+): Promise<{ ok: boolean; note: string }> => {
+  return processBurstRows(env, [inbox], deps);
+};
+
+/**
+ * 收集同批訊息：已認領的主列＋同一對話（私訊是同一使用者，群組是同一群組）、
+ * 相鄰間隔 30 秒內、尚未處理的其他訊息列，按 event_timestamp_ms 排序回傳
+ * （至少含主列自己）。
+ * - 主列已有 burst_id（恢復／重試）：群組已固定，直接取回整批——不再等、
+ *   不再擴大；組裡非主列逐一重新認領，搶不到的（已被別人認領）不算進來。
+ * - 否則先等同批到齊（debounce）：輪詢 D1，直到 BURST_QUIET_MS 內沒有新列、
+ *   或最多等 BURST_MAX_WAIT_MS；再按相鄰間隔（selectBurstChain）把窗口內的
+ *   pending 列逐一認領、編上同一批號。單則訊息也會走這一趟（要等一個安靜期，
+ *   見上方「為什麼是 30 秒」），批號寫自己的 id。
+ * 等待時間可由環境變數覆寫（見 burstTiming；測試用短等待，正式環境是 30 秒規則）。
+ */
+export const collectBurst = async (
+  env: LineEnv,
+  primary: InboxRow,
+  deps: ProcessDeps = {},
+): Promise<InboxRow[]> => {
+  const now = deps.now ?? Date.now;
+  const db = env.DB;
+  if (primary.burst_id) {
+    const group = await listBurstRows(db, primary.burst_id);
+    const rows: InboxRow[] = [primary];
+    for (const row of group) {
+      if (row.id === primary.id) continue;
+      if (row.status === 'done' || row.status === 'failed' || row.status === 'ignored') continue;
+      const claimed = await claimInboxById(db, row.id, now());
+      if (claimed) rows.push(claimed);
+    }
+    rows.sort((a, b) => a.event_timestamp_ms - b.event_timestamp_ms);
+    return rows;
+  }
+  const { quietMs, maxWaitMs } = burstTiming(env);
+  const targetId = primary.target_id ?? primary.user_id;
+  const sleep = deps.sleep ?? ((ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms)));
+  const start = now();
+  let quietSince = start;
+  let lastKey = '';
+  const maxPolls = Math.ceil(maxWaitMs / BURST_POLL_MS) + 2;
+  for (let i = 0; i < maxPolls; i++) {
+    const candidates = await listPendingBurstChainCandidates(db, targetId, primary.event_timestamp_ms, BURST_WINDOW_MS, MAX_BURST_MESSAGES);
+    const key = candidates.map(r => r.id).join(',');
+    if (key !== lastKey) { lastKey = key; quietSince = now(); }
+    if (now() - quietSince >= quietMs) break;
+    if (now() - start >= maxWaitMs) break;
+    await sleep(BURST_POLL_MS);
+  }
+  const candidates = await listPendingBurstChainCandidates(db, targetId, primary.event_timestamp_ms, BURST_WINDOW_MS, MAX_BURST_MESSAGES);
+  // 相鄰間隔切分：間隔超過 30 秒的列不是同一批，留在 pending 等自己的認領處理。
+  const chained = selectBurstChain(candidates, primary, BURST_WINDOW_MS);
+  const rows: InboxRow[] = [primary];
+  for (const candidate of chained) {
+    if (candidate.id === primary.id) continue;
+    const claimed = await claimInboxById(db, candidate.id, now());
+    if (!claimed) continue;
+    // 批號寫不進去＝認領已失效（租約被接手），這列不算進這批，交給接手的那邊。
+    if (!(await setBurstId(db, claimed.id, claimed.claim_id, primary.id, now()))) continue;
+    rows.push(claimed);
+  }
+  // 主列也編批號（寫不進去也繼續：後面 setGeneratedReply 會再驗 claim，失敗就停手）。
+  await setBurstId(db, primary.id, primary.claim_id, primary.id, now());
+  rows.sort((a, b) => a.event_timestamp_ms - b.event_timestamp_ms);
+  deps.log?.('burst_collected', { count: rows.length, ids: rows.map(r => r.id) });
+  return rows;
+};
+
+/** 同批標記：依結果把整批列標 done／failed（嘗試達全域上限）／pending（待重試）。
+ *  每列用自己的 claim_id 驗證擁有權、自己的 reply_attempts 計數。 */
+const markBurstResult = async (
+  env: LineEnv,
+  rows: InboxRow[],
+  result: { ok: boolean; note: string },
+  deps: ProcessDeps = {},
+): Promise<{ ok: boolean; note: string }> => {
+  const now = deps.now ?? Date.now;
+  for (const row of rows) {
+    if (result.ok) {
+      const written = await markInbox(env.DB, row.id, 'done', result.note, now(), false, row.claim_id, 'done');
+      if (!written) deps.log?.('error', { reason: 'claim_lost_on_done', inboxId: row.id });
+    } else if (row.reply_attempts + 1 >= MAX_TOTAL_ATTEMPTS) {
+      const written = await markInbox(env.DB, row.id, 'failed', result.note, now(), true, row.claim_id, 'failed');
+      if (!written) deps.log?.('error', { reason: 'claim_lost_on_failed', inboxId: row.id });
+    } else {
+      const written = await markInbox(env.DB, row.id, 'pending', result.note, now(), true, row.claim_id);
+      if (!written) deps.log?.('error', { reason: 'claim_lost_on_pending', inboxId: row.id });
+    }
+  }
+  return result;
+};
+
+/** 處理一則已認領（processing）的 row：訊息走同批合併（collectBurst → 一次生成、
+ *  一次發送、整批標記），follow 走單則路徑。只由 queue consumer 呼叫；
+ *  cron 不再走這條路（cron 只回收＋重新入隊）。
+ *  所有狀態轉換都帶 claim_id 驗證擁有權：租約被接手時寫入失敗，回傳失敗讓
+ *  queue ack（接手的那邊會處理），不要繼續發送。 */
 const processClaimedRow = async (
   env: LineEnv,
   inbox: InboxRow,
   deps: ProcessDeps = {},
 ): Promise<{ ok: boolean; note: string }> => {
   const now = deps.now ?? Date.now;
-  // 已讀備援（queue＋cron 共用）：webhook 主路徑沒讀到時在這裡補讀——
+  // 已讀備援（queue 共用）：webhook 主路徑沒讀到時在這裡補讀——
   // 例如首則訊息（webhook 當下尚未鎖定擁有者）、webhook config 讀失敗、
   // 或 queue 重試。token 無有效期限，晚一點讀也有效。
   // 只在尚未成功標示過（read_at 為空）且有 token 時試一次；結果寫 D1 供觀測。
@@ -346,29 +763,53 @@ const processClaimedRow = async (
     if (!read.ok) console.error('[sullyos-line] markAsRead 備援失敗:', read.detail);
     deps.log?.('read', { ok: read.ok });
   }
-  try {
-    const result = await processInboxRow(env, inbox, deps);
-    if (result.ok) {
-      await markInbox(env.DB, inbox.id, 'done', result.note, now());
-    } else if (inbox.reply_attempts + 1 >= MAX_REPLY_ATTEMPTS) {
-      await markInbox(env.DB, inbox.id, 'failed', result.note, now(), true);
+  const markResult = async (ok: boolean, note: string): Promise<{ ok: boolean; note: string }> => {
+    if (ok) {
+      const written = await markInbox(env.DB, inbox.id, 'done', note, now(), false, inbox.claim_id, 'done');
+      if (!written) deps.log?.('error', { reason: 'claim_lost_on_done' });
+    } else if (inbox.reply_attempts + 1 >= MAX_TOTAL_ATTEMPTS) {
+      const written = await markInbox(env.DB, inbox.id, 'failed', note, now(), true, inbox.claim_id, 'failed');
+      if (!written) deps.log?.('error', { reason: 'claim_lost_on_failed' });
     } else {
-      await markInbox(env.DB, inbox.id, 'pending', result.note, now(), true);
+      const written = await markInbox(env.DB, inbox.id, 'pending', note, now(), true, inbox.claim_id);
+      if (!written) deps.log?.('error', { reason: 'claim_lost_on_pending' });
     }
-    return result;
+    return { ok, note };
+  };
+  let burst: InboxRow[] | null = null;
+  try {
+    if (inbox.event_type === 'message') {
+      // 同批合併：認領後等同批到齊，再一次生成、一次回覆、整批標記。
+      // 恢復路徑也在裡面：組裡已有生成的回覆就直接發，不重叫模型。
+      burst = await collectBurst(env, inbox, deps);
+      // 同批其他列也補標已讀（webhook 主路徑只讀了當下已知的擁有者訊息；
+      // 同批後到的列在這裡補讀，token 冪等、失敗不擋回覆）。
+      for (const row of burst) {
+        if (row.id === inbox.id) continue;
+        if (row.mark_as_read_token && !row.read_at) {
+          const read = await markAsRead(env, row.mark_as_read_token, deps.fetchFn ?? fetch);
+          await markInboxRead(env.DB, row.id, read.ok, read.ok ? null : read.detail, now());
+          if (!read.ok) console.error('[sullyos-line] markAsRead 同批補讀失敗:', read.detail);
+        }
+      }
+      deps.log?.('burst', { count: burst.length, ids: burst.map(r => r.id) });
+      const result = await processBurstRows(env, burst, deps);
+      return markBurstResult(env, burst, result, deps);
+    }
+    // follow：不合併，沿用單則路徑。
+    const result = await processInboxRow(env, inbox, deps);
+    return markResult(result.ok, result.note);
   } catch (error) {
     const note = `處理例外：${(error as Error)?.message || error}`.slice(0, 500);
     deps.log?.('error', { reason: 'process_exception', note: note.slice(0, 200) });
-    if (inbox.reply_attempts + 1 >= MAX_REPLY_ATTEMPTS) {
-      await markInbox(env.DB, inbox.id, 'failed', note, now(), true);
-    } else {
-      await markInbox(env.DB, inbox.id, 'pending', note, now(), true);
-    }
-    return { ok: false, note };
+    // 已收集到同批就整批退回 pending（待重試），否則只退主列。
+    if (burst) return markBurstResult(env, burst, { ok: false, note }, deps);
+    return markResult(false, note);
   }
 };
 
-/** 領取並處理下一則 pending；回傳是否還有待處理（cron 迴圈用）。 */
+/** 領取並處理下一則 pending；回傳是否還有待處理。
+ *  注意：cron 不再呼叫這個函式（生成只走 queue consumer）；保留給手動恢復／測試用。 */
 export const processNextPending = async (env: LineEnv, deps: ProcessDeps = {}): Promise<boolean> => {
   const now = deps.now ?? Date.now;
   // 緊急停用時不領取：待辦留著，等重新啟用再處理（不消耗重試次數）。
@@ -397,7 +838,47 @@ const handleWebhook = async (request: Request, env: LineEnv, ctx: ExecutionConte
   }
   const { events } = parseLineWebhookBody(body);
   // 只入隊需要處理的事件（message／follow）；ignore 類（postback 等）不處理。
-  const toQueue = events.filter(e => e.kind === 'message' || e.kind === 'follow');
+  // 群組／聊天室再過濾一次：沒人點名他就不入隊（不生成、不回覆、不佔佇列）；
+  // 擁有者 30 秒內的續聊例外放行（見 ingestAndProcessEvent 的同一規則，
+  // 那裡是第二道防線，webhook 這裡是第一道、省佇列與模型呼叫）。
+  // 續聊判定要讀一次 D1（hasRecentGroupActivity）＋ bot config（擁有者是誰）；
+  // config 讀失敗時退回「只認點名」，不擋 webhook 回 200。
+  let config: Awaited<ReturnType<typeof getBotConfig>> | null = null;
+  try {
+    config = await getBotConfig(env.DB);
+  } catch (error) {
+    console.error('[sullyos-line] webhook 讀取 config 失敗，群組續聊判定跳過:', String(error).slice(0, 200));
+  }
+  const effectiveOwner = config ? ((env.LINE_OWNER_USER_ID || '').trim() || config.owner_user_id) : null;
+  const toQueue: ParsedLineEvent[] = [];
+  // 同一批 webhook 裡的點名也要算：第一則點名、第二則是擁有者的續聊時，
+  // 第二則的 D1 檢查還看不到第一則（列是入隊後才寫），所以用 batch 內的集合補。
+  const mentionedTargets = new Set<string>();
+  for (const event of events) {
+    if (event.kind !== 'message' && event.kind !== 'follow') continue;
+    if (event.kind === 'message' && eventChatKind(event) !== 'user') {
+      if (mentionsHim(event.text)) {
+        mentionedTargets.add(event.targetId);
+        toQueue.push(event);
+        continue;
+      }
+      // 續聊只認擁有者本人：朋友沒點名的閒聊即使跟點名在同一批，也不能併進來。
+      let continuation = false;
+      if (effectiveOwner && event.userId === effectiveOwner) {
+        continuation = mentionedTargets.has(event.targetId);
+        if (!continuation && config) {
+          try {
+            continuation = await hasRecentGroupActivity(env.DB, event.targetId, event.timestampMs, BURST_WINDOW_MS);
+          } catch (error) {
+            console.error('[sullyos-line] webhook 群組續聊判定失敗，當成未點名:', String(error).slice(0, 200));
+          }
+        }
+      }
+      if (continuation) toQueue.push(event);
+      continue;
+    }
+    toQueue.push(event);
+  }
   if (toQueue.length === 0) return json({ ok: true, received: events.length, queued: 0 });
   // webhook 不碰 D1、不生成（waitUntil 只有 30 秒，Gemini 生成常超時被砍）：
   // 先把事件寫進 durable queue，成功才回 200。入隊失敗回 503，LINE 會重發
@@ -412,13 +893,38 @@ const handleWebhook = async (request: Request, env: LineEnv, ctx: ExecutionConte
     console.error('[sullyos-line] webhook 入隊失敗:', error);
     return json({ error: 'queue unavailable' }, 503);
   }
+  // 入隊成功後，best-effort 把列先寫進 D1（合併同批用）：consumer 認領第一則時，
+  // 同批的第二、三則若還沒寫進庫，認領時看不到、就會每則各回一次——
+  // 所以 webhook 先把列寫好，consumer 的 collectBurst 才等得到它們。
+  // 只寫允許的傳訊者：私訊看白名單（非白名單的列絕對不能以 pending 留在庫裡，
+  // 會被認領回覆）；群組事件進到這裡時已經過點名／續聊過濾，直接寫。
+  // 停用時也照寫 pending（與 consumer 行為一致：等重新啟用再處理）。
+  // 寫失敗不擋 200（consumer 收到 queue 訊息時會自己補寫，沿用舊路徑）。
+  // sendBatch 失敗時不寫（上面已回 503，LINE 會重發 webhook，列由重發時再寫）。
+  // 取捨：webhook 原則上不碰 D1（求快），但這裡只是單句 INSERT OR IGNORE——
+  // 之前 Verify 逾時是 ensureSchema 的 10 句 DDL 造成的，不是單句寫入。
+  // config 是上面過濾群組時讀過的同一份（讀失敗時 config 為 null，這裡直接跳過寫入）。
+  if (config) {
+    const nowMs = Date.now();
+    for (const event of toQueue) {
+      if (eventChatKind(event) === 'user' && !isLineSenderAllowed(event.userId, {
+        ownerUserId: config.owner_user_id,
+        whitelist: config.whitelist,
+      }, env.LINE_OWNER_USER_ID)) continue;
+      try {
+        await insertInboxIgnore(env.DB, toInboxRow(event, 'pending', nowMs));
+      } catch (error) {
+        console.error('[sullyos-line] webhook 寫入 inbox 失敗（consumer 會補寫）:', String(error).slice(0, 200));
+      }
+    }
+  }
   // 已讀（主路徑）：入隊成功後，用 waitUntil 在回 200 後標示已讀，不擋回應。
   // 只標擁有者的訊息。取捨：webhook 原則上不碰 D1（求快），但擁有者判定必須讀
   // 一次 bot config（單一輕量 SELECT）；讀失敗就跳過 webhook 已讀，靠
   // processClaimedRow 的備援補讀（token 無有效期限，晚讀也有效），不影響 200。
   // 尚未鎖定擁有者（首則訊息）時也跳過，同樣靠備援。
   try {
-    const config = await getBotConfig(env.DB);
+    if (!config) config = await getBotConfig(env.DB);
     const readEvents = toQueue.filter(
       (e): e is ParsedLineEvent & { markAsReadToken: string } =>
         e.kind === 'message' && !!e.markAsReadToken && isKnownOwnerMessage(e.userId, config, env.LINE_OWNER_USER_ID),
@@ -459,9 +965,12 @@ const normalizeQueueEvent = (body: unknown): ParsedLineEvent | null => {
 
 /**
  * queue 收到一則事件：去重 → 自動鎖定擁有者 → 認領 → 生成＋發送＋寫回。
- * 與 cron 共用 processClaimedRow／processInboxRow，不重複生成／發送邏輯。
- * 回傳 ok=true 表示已處理完畢（可 ack）；ok=false 表示暫時失敗（queue retry，
- * 同時 D1 列留 pending，cron 也會撿回來重試；認領機制避免兩邊重複處理）。
+ * 生成只走這條路（cron 不生成）。回傳 ok=true 表示已處理完畢（可 ack）；
+ * ok=false 表示暫時失敗（queue retry，同時 D1 列留 pending，cron 會回收並
+ * 重新入隊；認領圍欄避免兩邊重複處理）。
+ * 去重規則：同一事件 id 已存在「不代表已完成」——只有 done／failed／ignored
+ * （已終結）或嘗試已耗盡才跳過；pending／processing（未完成）的重投遞必須
+ * 重新認領處理（租約到期才能接手，租約未到期則交給當前認領者）。
  */
 export const ingestAndProcessEvent = async (
   env: LineEnv,
@@ -473,14 +982,34 @@ export const ingestAndProcessEvent = async (
   log('queue_received');
   await ensureSchema(env.DB);
   const config = await getBotConfig(env.DB);
-  const allowed = isLineSenderAllowed(event.userId, {
-    ownerUserId: config.owner_user_id,
-    whitelist: config.whitelist,
-  }, env.LINE_OWNER_USER_ID);
-  if (!allowed) {
-    await insertInboxIgnore(env.DB, toInboxRow(event, 'ignored', nowMs));
-    log('ignored', { reason: 'not_whitelisted' });
-    return { ok: true, note: '非白名單，不回覆' };
+  const chatKind = eventChatKind(event);
+  const effectiveOwner = (env.LINE_OWNER_USER_ID || '').trim() || config.owner_user_id;
+  if (chatKind === 'user') {
+    // 私訊：只有擁有者能聊（白名單是例外通道）。別人私訊他一律忽略，絕不生成、不回覆。
+    const allowed = isLineSenderAllowed(event.userId, {
+      ownerUserId: config.owner_user_id,
+      whitelist: config.whitelist,
+    }, env.LINE_OWNER_USER_ID);
+    if (!allowed) {
+      await insertInboxIgnore(env.DB, toInboxRow(event, 'ignored', nowMs));
+      log('ignored', { reason: 'not_whitelisted' });
+      return { ok: true, note: '非白名單，不回覆' };
+    }
+  } else {
+    // 群組／聊天室：只有被點名才回（夏以晝／以晝／哥哥）。沒人叫他就安靜，
+    // 不要跳進朋友的對話。例外：擁有者本人在 30 秒內才剛叫過他——
+    // 那是同一輪對話的續聊（她不會每句都重複叫名字），併進來一起回。
+    // 朋友沒點名的閒聊一律忽略（不合併、不生成）。
+    const mentioned = mentionsHim(event.text);
+    let continuation = false;
+    if (!mentioned && effectiveOwner && event.userId === effectiveOwner) {
+      continuation = await hasRecentGroupActivity(env.DB, event.targetId, event.timestampMs, BURST_WINDOW_MS);
+    }
+    if (!mentioned && !continuation) {
+      await insertInboxIgnore(env.DB, toInboxRow(event, 'ignored', nowMs));
+      log('ignored', { reason: 'group_not_mentioned' });
+      return { ok: true, note: '群組未點名，不回覆' };
+    }
   }
   if (!config.enabled) {
     // 緊急停用：仍收件，但不處理（等重新啟用，cron 再處理）。
@@ -488,7 +1017,8 @@ export const ingestAndProcessEvent = async (
     log('queued_disabled');
     return { ok: true, note: '已停用，僅收件' };
   }
-  if (shouldAutoLockOwner({
+  // 擁有者鎖定只認私訊：群組裡第一位叫他的可能是朋友，絕不能鎖成擁有者。
+  if (chatKind === 'user' && shouldAutoLockOwner({
     ownerUserId: config.owner_user_id,
     whitelist: config.whitelist,
   }, env.LINE_OWNER_USER_ID)) {
@@ -497,22 +1027,27 @@ export const ingestAndProcessEvent = async (
   const inserted = await insertInboxIgnore(env.DB, toInboxRow(event, 'pending', nowMs));
   log('inbox_inserted', { inserted });
   if (!inserted) {
-    // 已存在：看狀態決定是去重還是重試。
+    // 已存在：只有已終結（done／failed／ignored）或嘗試已耗盡才跳過；
+    // 未完成（pending／processing）必須重新認領處理，不能吞掉。
     const existing = await getInboxById(env.DB, event.id);
     if (existing && (existing.status === 'done' || existing.status === 'failed' || existing.status === 'ignored')) {
       log('deduped', { status: existing.status });
       return { ok: true, note: '重複事件，已處理過' };
+    }
+    if (existing && existing.reply_attempts >= MAX_TOTAL_ATTEMPTS) {
+      log('deduped', { status: existing.status, reason: 'attempts_exhausted' });
+      return { ok: true, note: '重試已達全域上限，不再處理' };
     }
     log('reprocess', { status: existing?.status ?? 'unknown' });
   }
   log('claim');
   const claimed = await claimInboxById(env.DB, event.id, nowMs);
   if (!claimed) {
-    // 已被其他路徑（cron 或另一次 queue 投遞）領走，交給那邊處理，這裡直接 ack。
+    // 已被其他路徑領走（租約未到期）或嘗試已耗盡，交給那邊處理，這裡直接 ack。
     log('already_claimed');
     return { ok: true, note: '已被其他路徑領取' };
   }
-  // 已讀由 processClaimedRow 的備援統一處理（queue＋cron 共用；webhook 主路徑已先讀過的，
+  // 已讀由 processClaimedRow 的備援統一處理（webhook 主路徑已先讀過的，
   // 備援再呼叫一次同一 token 是冪等，無副作用）。
   const result = await processClaimedRow(env, claimed, { ...deps, log });
   return result;
@@ -569,6 +1104,19 @@ const toInboxRow = (event: ParsedLineEvent, status: 'pending' | 'ignored', nowMs
     read_at: null,
     read_attempts: 0,
     read_error: null,
+    claim_id: null,
+    claim_expires_at: null,
+    generated_reply: null,
+    stage: 'pending',
+    // Push 重試冪等鍵：入隊時就固定，同一則訊息每次 Push 重試都用同一把。
+    // 必須是合法 UUID v4（`push-<id>` 不是 UUID，LINE 會 400 拒收）。
+    push_retry_key: (globalThis as { crypto?: { randomUUID?: () => string } }).crypto?.randomUUID?.() ?? newUuidV4(),
+    // 同批編號：認領合併時由 collectBurst 寫（第一則的 id）；入隊時還不知道同批。
+    burst_id: null,
+    // 回覆目標：私訊＝userId，群組／聊天室＝groupId／roomId（Push 發到這裡）。
+    target_id: event.targetId,
+    // 傳訊者顯示名稱：consumer 抓 LINE profile 後回填（群組 speaker 標示用）。
+    sender_name: null,
     created_at: nowMs,
     updated_at: nowMs,
   };
@@ -699,15 +1247,53 @@ const handleAdmin = async (request: Request, env: LineEnv): Promise<Response> =>
   return json({ ok: true, enabled: config.enabled, ownerUserId: config.owner_user_id, whitelist: config.whitelist, characterId: config.character_id });
 };
 
-const handleCron = async (env: LineEnv): Promise<void> => {
+/**
+ * cron 的唯一工作：回收過期認領並重新入隊（絕不生成）。
+ * - reclaimStaleProcessing：租約到期的 processing 撈回 pending（嘗試＋1），
+ *   嘗試耗盡的改 failed；不碰還在租約內的列。
+ * - 重新入隊：把撈回來的列按 payload 還原成 LINE 事件，送回 LINE_QUEUE，
+ *   由 queue consumer（唯一生成執行者）處理。停用時不重新入隊（等重新啟用）。
+ * 回傳回收／重入隊筆數，供日誌與測試觀測。
+ */
+export const reclaimAndRequeue = async (env: LineEnv): Promise<{ failed: number; requeued: number; enqueued: number }> => {
   const reclaimed = await reclaimStaleProcessing(env.DB, Date.now());
-  if (reclaimed.failed > 0 || reclaimed.requeued > 0) {
-    console.log(`[sullyos-line] cron 回收：failed=${reclaimed.failed} requeued=${reclaimed.requeued}`);
+  let enqueued = 0;
+  if (reclaimed.ids.length > 0 && env.LINE_QUEUE) {
+    const config = await getBotConfig(env.DB);
+    if (config.enabled) {
+      const messages: Array<{ body: unknown }> = [];
+      for (const id of reclaimed.ids) {
+        const row = await getInboxById(env.DB, id);
+        if (!row || row.status !== 'pending') continue;
+        try {
+          const event = parseLineEvent(JSON.parse(row.payload));
+          if (event) messages.push({ body: event });
+        } catch {
+          console.error('[sullyos-line] cron 重新入隊：payload 解析失敗，跳過:', id);
+        }
+      }
+      if (messages.length > 0) {
+        try {
+          await env.LINE_QUEUE.sendBatch(messages);
+          enqueued = messages.length;
+        } catch (error) {
+          console.error('[sullyos-line] cron 重新入隊失敗:', String(error).slice(0, 200));
+        }
+      }
+    }
+  } else if (reclaimed.ids.length > 0 && !env.LINE_QUEUE) {
+    console.error('[sullyos-line] cron 回收後無法重新入隊：LINE_QUEUE 未綁定，列留 pending');
   }
-  // 依序處理待辦（一次一則，避免順序亂掉）；上限 20 則，剩下的等下一跳。
-  for (let i = 0; i < 20; i += 1) {
-    const more = await processNextPending(env);
-    if (!more) break;
+  return { failed: reclaimed.failed, requeued: reclaimed.requeued, enqueued };
+};
+
+const handleCron = async (env: LineEnv): Promise<void> => {
+  // 只回收＋重新入隊，絕不生成。生成只走 queue consumer（唯一執行者）——
+  // 免費方案 cron 只有 10ms CPU，組 prompt 做到一半被砍、列卡在 processing，
+  // 就是這次要修的根因；cron 再自己跑生成只會重蹈覆轍。
+  const result = await reclaimAndRequeue(env);
+  if (result.failed > 0 || result.requeued > 0 || result.enqueued > 0) {
+    console.log(`[sullyos-line] cron 回收：failed=${result.failed} requeued=${result.requeued} enqueued=${result.enqueued}`);
   }
 };
 
@@ -726,6 +1312,16 @@ export default {
         return withCors(await handleWebhook(request, env, ctx));
       }
       await ensureSchema(env.DB);
+      // 自主回覆路由（/threads-auto-*）：先於 Threads 路由檢查——它也符合
+      // '/threads-' 前綴，晚了會被 handleThreadsRequest 當未知路由回 404。
+      const autoRes = await handleThreadsAutoRequest(request, env);
+      if (autoRes) return withCors(autoRes);
+      // 主動訊息＋記憶互通（/proactive-*、/memory-sync）：先於 Threads 路由。
+      const proactiveRes = await handleProactiveRequest(request, env);
+      if (proactiveRes) return withCors(proactiveRes);
+      // §7 引擎（/life-*、/decision-*、/social-*、/package-*、/location-state、/weather、/search-*）。
+      const enginesRes = await handleEnginesRequest(request, env);
+      if (enginesRes) return withCors(enginesRes);
       // Threads 路由（/threads-*）：非 Threads 路徑回 null，交給 LINE 的路由繼續處理。
       const threadsRes = await handleThreadsRequest(request, env);
       if (threadsRes) return withCors(threadsRes);
@@ -754,7 +1350,13 @@ export default {
   async scheduled(_event: ScheduledEvent, env: LineEnv, ctx: ExecutionContext): Promise<void> {
     ctx.waitUntil(handleCron(env));
     // Threads 與 LINE 共用同一顆每 1 分鐘觸發；runThreadsCron 內部自己節流（拉取 30 分鐘、token 效期檢查）。
-    ctx.waitUntil(runThreadsCron(env));
+    // 拉取到她的新貼文時接著跑自主回覆（一次最多一則，間隔／每日上限／冷卻都在裡面管）。
+    ctx.waitUntil((async () => {
+      const r = await runThreadsCron(env);
+      if (r.newPosts.length > 0) {
+        await runThreadsAutoReplies(env, r.newPosts);
+      }
+    })());
   },
 
   // Cloudflare Queues consumer：LINE webhook 入隊後在這裡處理（15 分鐘上限）。

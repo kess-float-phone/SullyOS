@@ -6,11 +6,21 @@
 import { createRequire } from 'node:module';
 import { createHmac } from 'node:crypto';
 import { beforeEach, describe, expect, it } from 'vitest';
-import worker, { processNextPending } from './index';
-import { ensureSchema, putSnapshot, setBotConfigFields, getStatusSummary, insertOutbox } from './db';
+import worker, {
+  BURST_MAX_WAIT_MS,
+  BURST_QUIET_MS,
+  BURST_WINDOW_MS,
+  collectBurst,
+  reclaimAndRequeue,
+  selectBurstChain,
+} from './index';
+import {
+  claimInboxById, ensureSchema, getBotConfig, getInboxById, getStatusSummary, insertInboxIgnore, insertOutbox,
+  putSnapshot, setBotConfigFields, setGeneratedReply,
+} from './db';
 import type { LineEnv, LineSnapshot, QueueMessageBatch } from './types';
 import type { D1Database, ExecutionContext } from './types';
-import type { SqlExecutor } from './db';
+import type { InboxRow, SqlExecutor } from './db';
 import type { ParsedLineEvent } from './line-protocol';
 
 // node:sqlite 動態取（同 db.test.ts：vite 靜態 import 解析不到此內建模組）。
@@ -57,7 +67,18 @@ const testSnapshot = (): LineSnapshot => ({
 });
 
 interface StubCall { url: string; body: string }
-const makeEnv = (opts: { juziOk?: boolean; juziStatus?: number; readStatus?: number } = {}): {
+const makeEnv = (opts: {
+  juziOk?: boolean; juziStatus?: number; readStatus?: number; juziText?: string;
+  /** 群組顯示名稱對照（userId → displayName）；沒寫的用 `顯示名-${userId}`。 */
+  profiles?: Record<string, string>;
+  /** LINE 媒體下載 stub（messageId → bytes；沒寫的回 404）：圖片／影片預覽共用同一份。 */
+  lineContent?: Record<string, { bytes: ArrayBuffer; contentType: string }>;
+  /** 額外 fetch 路由（測試用）：連結直讀等外部抓取的 stub；比對不到才回 404。 */
+  fetchRoutes?: Array<{ match: (url: string) => boolean; response: () => Response }>;
+  /** 合併等待（毫秒；預設安靜期 100、上限 2000，測試不用真的等 30 秒）。
+   *  傳 null 表示不設環境變數，走正式預設（30 秒規則的單元測試用）。 */
+  burstQuietMs?: number | null; burstMaxWaitMs?: number | null;
+} = {}): {
   env: LineEnv; calls: StubCall[]; queued: Array<{ body: unknown }>; waitUntils: Array<Promise<unknown>>;
 } => {
   const calls: StubCall[] = [];
@@ -72,7 +93,7 @@ const makeEnv = (opts: { juziOk?: boolean; juziStatus?: number; readStatus?: num
         return new Response(opts.juziStatus === 404 ? '{"error":{"message":"Invalid URL (POST /v1beta/chat/completions)","type":"invalid_request_error"}}' : 'err', { status: opts.juziStatus });
       }
       if (opts.juziOk === false) return new Response('bad key', { status: 401 });
-      return Response.json({ choices: [{ message: { content: '嗨，在呢。' } }] });
+      return Response.json({ choices: [{ message: { content: opts.juziText ?? '嗨，在呢。' } }] });
     }
     if (urlStr.includes('/v2/bot/chat/markAsRead')) {
       // 新版已讀端點：成功 200＋空 JSON；readStatus 可模擬失敗（例如 400 token 無效）。
@@ -81,8 +102,27 @@ const makeEnv = (opts: { juziOk?: boolean; juziStatus?: number; readStatus?: num
       }
       return Response.json({});
     }
+    if (urlStr.includes('/v2/bot/message/') && (urlStr.endsWith('/content') || urlStr.endsWith('/content/preview'))) {
+      // LINE 媒體下載／預覽：lineContent 有登記才回 bytes，否則 404（下載失敗路徑）。
+      const id = decodeURIComponent(urlStr.split('/v2/bot/message/')[1].split('/')[0]);
+      const entry = opts.lineContent?.[id];
+      if (!entry) return new Response('{"message":"not found"}', { status: 404 });
+      return new Response(entry.bytes as unknown as BodyInit, {
+        status: 200,
+        headers: { 'Content-Type': entry.contentType, 'Content-Length': String(entry.bytes.byteLength) },
+      });
+    }
+    if (urlStr.includes('/v2/bot/group/') || urlStr.includes('/v2/bot/room/') || urlStr.includes('/v2/bot/profile/')) {
+      // 群組 speaker 顯示名稱：取 URL 最後一段當 userId。
+      const userId = decodeURIComponent(urlStr.split('/').filter(Boolean).pop() || '');
+      const displayName = opts.profiles?.[userId] ?? `顯示名-${userId}`;
+      return Response.json({ displayName, userId });
+    }
     if (urlStr.includes('/v2/bot/message/reply') || urlStr.includes('/v2/bot/message/push')) {
       return Response.json({});
+    }
+    for (const route of opts.fetchRoutes ?? []) {
+      if (route.match(urlStr)) return route.response();
     }
     return new Response('not found', { status: 404 });
   };
@@ -94,6 +134,9 @@ const makeEnv = (opts: { juziOk?: boolean; juziStatus?: number; readStatus?: num
     LINE_CHANNEL_ACCESS_TOKEN: 'test-token',
     LINE_WORKER_TOKEN: 'worker-token',
     JUZI_API_KEY: 'juzi-key',
+    // 合併等待預設縮短（正式預設是 30 秒規則；傳 null 時不設，走正式預設）。
+    ...(opts.burstQuietMs !== null ? { LINE_BURST_QUIET_MS: String(opts.burstQuietMs ?? 100) } : {}),
+    ...(opts.burstMaxWaitMs !== null ? { LINE_BURST_MAX_WAIT_MS: String(opts.burstMaxWaitMs ?? 2000) } : {}),
     // mock Queue：只記錄入隊的訊息，deliverQueue 再餵給 worker.queue。
     LINE_QUEUE: {
       send: async (message: unknown) => { queued.push({ body: message }); },
@@ -130,6 +173,38 @@ const webhookEvent = (overrides: Record<string, unknown> = {}): string => JSON.s
     message: { id: 'm1', type: 'text', text: '在嗎', markAsReadToken: 'read-token-1' },
     ...overrides,
   }],
+});
+
+/** 同時間連發多則：一次 webhook 帶多個 message 事件（LINE 會把靠很近的訊息併在同一個 webhook 呼叫裡）。 */
+const webhookBurst = (texts: string[], baseTs = Date.now()): string => JSON.stringify({
+  destination: 'Uxxx',
+  events: texts.map((text, i) => ({
+    type: 'message',
+    mode: 'active',
+    timestamp: baseTs + i * 1000,
+    source: { type: 'user', userId: 'U111' },
+    replyToken: `rt-b${i + 1}`,
+    webhookEventId: `ev-b${i + 1}`,
+    message: { id: `m-b${i + 1}`, type: 'text', text, markAsReadToken: `read-token-b${i + 1}` },
+  })),
+});
+
+/** 群組訊息：一次 webhook 帶多個 group message 事件（source.type='group'）。 */
+const webhookGroup = (
+  messages: Array<{ userId: string; text: string }>,
+  groupId = 'C999',
+  baseTs = Date.now(),
+): string => JSON.stringify({
+  destination: 'Uxxx',
+  events: messages.map((m, i) => ({
+    type: 'message',
+    mode: 'active',
+    timestamp: baseTs + i * 1000,
+    source: { type: 'group', groupId, userId: m.userId },
+    replyToken: `rt-g${i + 1}`,
+    webhookEventId: `ev-g${i + 1}`,
+    message: { id: `m-g${i + 1}`, type: 'text', text: m.text, markAsReadToken: `read-token-g${i + 1}` },
+  })),
 });
 
 /** 把 ctx.waitUntil 排入的 promise 全部跑完（webhook 已讀主路徑用 waitUntil，不擋 200）。 */
@@ -236,13 +311,13 @@ describe('sullyos-line webhook', () => {
     expect(JSON.parse(read!.body)).toEqual({ markAsReadToken: 'read-token-1' });
   });
 
-  it('首則訊息：回 200、只入隊不寫 D1；queue 投遞後自動鎖定擁有者、生成 Reply、outbox 寫回兩則', async () => {
+  it('首則訊息：回 200、入隊＋寫列；queue 投遞後自動鎖定擁有者、生成 Reply、outbox 寫回兩則', async () => {
     const body = webhookEvent();
     const res = await worker.fetch(webhookRequest(body, sign(body)), env, ctx(waitUntils));
     expect(res.status).toBe(200);
-    // webhook 只入隊：D1 還是空的，什麼都還沒生成。
+    // webhook 入隊＋best-effort 寫列（合併同批用）：D1 已有一則 pending，但什麼都還沒生成。
     expect(queued).toHaveLength(1);
-    expect((await getStatusSummary(env.DB as unknown as SqlExecutor, 'char-1')).pending).toBe(0);
+    expect((await getStatusSummary(env.DB as unknown as SqlExecutor, 'char-1')).pending).toBe(1);
     // queue consumer 投遞：去重＋鎖定擁有者＋生成＋Reply＋寫回 outbox。
     const delivery = await deliverQueue(env, queued);
     expect(delivery.acked).toHaveLength(1);
@@ -264,7 +339,7 @@ describe('sullyos-line webhook', () => {
     expect(syncJson.messages[1]).toMatchObject({ role: 'assistant', content: '嗨，在呢。', source: 'line' });
     // A lost response or failed local commit is recoverable: GET does not acknowledge.
     const fetchAgain = () => worker.fetch(new Request('https://sullyos-line.test/line-sync?characterId=char-1&since=0', {
-      headers: { Authorization: 'Bearer worker-token' },
+      headers: { Authorization: 'Bearer <redacted>' },
     }), env, ctx(waitUntils));
     expect(await (await fetchAgain()).json()).toEqual(syncJson);
     const ids = syncJson.messages.map(row => row.outboxId);
@@ -273,7 +348,7 @@ describe('sullyos-line webhook', () => {
     expect(ids.every(id => Number.isSafeInteger(id) && id > 0)).toBe(true);
     const ack = (body: unknown, authorized = true) => worker.fetch(new Request('https://sullyos-line.test/line-sync/ack', {
       method: 'POST',
-      headers: authorized ? { Authorization: 'Bearer worker-token' } : {},
+      headers: authorized ? { Authorization: 'Bearer <redacted>' } : {},
       body: JSON.stringify(body),
     }), env, ctx(waitUntils));
     expect((await ack({ characterId: 'char-1', ids }, false)).status).toBe(401);
@@ -295,7 +370,7 @@ describe('sullyos-line webhook', () => {
     }
     const read = async (query = '') => {
       const res = await worker.fetch(new Request('https://sullyos-line.test/line-sync?characterId=char-1' + query,
-        { headers: { Authorization: 'Bearer worker-token' } }), env, ctx(waitUntils));
+        { headers: { Authorization: 'Bearer <redacted>' } }), env, ctx(waitUntils));
       return { status: res.status, body: await res.json() as {
         nextCursor: string | null; error?: string; messages: { outboxId: number; content: string }[];
       } };
@@ -319,7 +394,7 @@ describe('sullyos-line webhook', () => {
     }
     const confirm = (messages: { outboxId: number }[]) => worker.fetch(
       new Request('https://sullyos-line.test/line-sync/ack', {
-        method: 'POST', headers: { Authorization: 'Bearer worker-token' },
+        method: 'POST', headers: { Authorization: 'Bearer <redacted>' },
         body: JSON.stringify({ characterId: 'char-1', ids: messages.map(row => row.outboxId) }),
       }), env, ctx(waitUntils));
     expect((await confirm(first.body.messages)).status).toBe(200);
@@ -473,23 +548,655 @@ describe('sullyos-line queue consumer', () => {
     expect(res.status).toBe(503);
   });
 
-  it('queue：cron watchdog 可撿回 queue 失敗後留下的 pending（processNextPending）', async () => {
-    // 先讓 LLM 失敗：queue 投遞後列留 pending、訊息 retry。
-    const failEnv = makeEnv({ juziOk: false });
-    await ensureSchema(failEnv.env.DB as unknown as SqlExecutor);
-    await putSnapshot(failEnv.env.DB as unknown as SqlExecutor, testSnapshot(), Date.now());
-    await setBotConfigFields(failEnv.env.DB as unknown as SqlExecutor, { character_id: 'char-1' }, Date.now());
+  it('架構：cron 只回收＋重新入隊、不生成；queue 接手後完成回覆', async () => {
+    const db = env.DB as unknown as SqlExecutor;
+    // 造一則卡住的 processing：認領後死掉（租約到期），模擬免費方案 CPU 被砍。
+    const rawEvent = JSON.parse(webhookEvent({ webhookEventId: 'ev-stuck', replyToken: 'rt-stuck' })).events[0];
+    const nowMs = Date.now();
+    await insertInboxIgnore(db, {
+      id: 'ev-stuck', user_id: 'U111', reply_token: 'rt-stuck', event_type: 'message',
+      message_type: 'text', message_text: '在嗎', media_id: null, share_url: null,
+      event_timestamp_ms: nowMs, status: 'pending', payload: JSON.stringify(rawEvent),
+      reply_attempts: 0, result_note: null, mark_as_read_token: 'read-token-1',
+      read_at: null, read_attempts: 0, read_error: null, claim_id: null,
+      claim_expires_at: null, generated_reply: null, stage: 'pending',
+      push_retry_key: 'push-ev-stuck', burst_id: null, created_at: nowMs, updated_at: nowMs,
+    } as InboxRow);
+    await claimInboxById(db, 'ev-stuck', nowMs, 'claim-dead');
+    await db.prepare(
+      `UPDATE line_inbox SET claim_expires_at = ?, updated_at = ? WHERE id = 'ev-stuck'`,
+    ).bind(nowMs - 11 * 60 * 1000, nowMs - 11 * 60 * 1000).run();
+    expect((await getInboxById(db, 'ev-stuck'))?.status).toBe('processing');
+
+    // cron 一跳：不生成（沒有任何 LLM／Reply／Push 呼叫），只回收＋重新入隊。
+    calls.length = 0;
+    const cronCtx = ctx(waitUntils);
+    await worker.scheduled({ scheduledTime: Date.now(), cron: '*/1 * * * *' } as never, env, cronCtx);
+    await flushWaitUntils(waitUntils);
+    expect(calls.filter(c => c.url.includes('juziqishui.org'))).toHaveLength(0);
+    expect(calls.filter(c => c.url.includes('/v2/bot/message/reply') || c.url.includes('/v2/bot/message/push'))).toHaveLength(0);
+    expect((await getInboxById(db, 'ev-stuck'))?.status).toBe('pending');
+    expect(queued).toHaveLength(1);
+    expect((queued[0].body as ParsedLineEvent).id).toBe('ev-stuck');
+
+    // queue consumer 接手重新入隊的事件：生成＋回覆，完成。
+    const delivery = await deliverQueue(env, queued);
+    expect(delivery.acked).toHaveLength(1);
+    expect(calls.filter(c => c.url.includes('juziqishui.org'))).toHaveLength(1);
+    const reply = calls.find(c => c.url.includes('/v2/bot/message/reply'));
+    expect(reply).toBeDefined();
+    expect((await getStatusSummary(db, 'char-1')).pending).toBe(0);
+    expect((await getStatusSummary(db, 'char-1')).failed).toBe(0);
+  });
+
+  it('架構：reclaimAndRequeue 匯出函式——只回收＋重新入隊，不碰 pending', async () => {
+    const db = env.DB as unknown as SqlExecutor;
+    const result = await reclaimAndRequeue(env);
+    expect(result).toEqual({ failed: 0, requeued: 0, enqueued: 0 });
+    expect(queued).toHaveLength(0);
+  });
+
+  it('氣泡分開：模型回兩段，Reply payload 有兩則訊息（兩個氣泡）', async () => {
+    ({ env, calls, queued, waitUntils } = makeEnv({ juziText: '在呢，收到信號了。\n\n看樣子測試順利通過了？' }));
+    await ensureSchema(env.DB as unknown as SqlExecutor);
+    await putSnapshot(env.DB as unknown as SqlExecutor, testSnapshot(), Date.now());
+    await setBotConfigFields(env.DB as unknown as SqlExecutor, { character_id: 'char-1' }, Date.now());
     const body = webhookEvent();
-    await worker.fetch(webhookRequest(body, sign(body)), failEnv.env, ctx(failEnv.waitUntils));
-    await deliverQueue(failEnv.env, failEnv.queued);
-    expect((await getStatusSummary(failEnv.env.DB as unknown as SqlExecutor, 'char-1')).pending).toBe(1);
-    // LLM 恢復後，cron（processNextPending）下一跳重試成功。
-    const okEnv = makeEnv();
-    (okEnv.env as { DB: unknown }).DB = failEnv.env.DB;
-    const processed = await processNextPending(okEnv.env);
-    expect(processed).toBe(true);
-    const summary = await getStatusSummary(failEnv.env.DB as unknown as SqlExecutor, 'char-1');
+    await worker.fetch(webhookRequest(body, sign(body)), env, ctx(waitUntils));
+    const delivery = await deliverQueue(env, queued);
+    expect(delivery.acked).toHaveLength(1);
+    const reply = calls.find(c => c.url.includes('/v2/bot/message/reply'));
+    expect(reply).toBeDefined();
+    const messages = JSON.parse(reply!.body).messages as Array<{ type: string; text: string }>;
+    expect(messages).toEqual([
+      { type: 'text', text: '在呢，收到信號了。' },
+      { type: 'text', text: '看樣子測試順利通過了？' },
+    ]);
+  });
+
+  it('恢復路徑：認領者死在發送前（回覆已生成），下一個認領者直接發、不重叫模型', async () => {
+    const db = env.DB as unknown as SqlExecutor;
+    // 手動建一列（webhook 只入隊不寫 D1，這裡直接寫列，模擬已經入隊的事件）。
+    const rawEvent = JSON.parse(webhookEvent()).events[0];
+    const nowMs = Date.now();
+    await insertInboxIgnore(db, {
+      id: 'ev-1', user_id: 'U111', reply_token: 'rt-1', event_type: 'message',
+      message_type: 'text', message_text: '在嗎', media_id: null, share_url: null,
+      event_timestamp_ms: nowMs, status: 'pending', payload: JSON.stringify(rawEvent),
+      reply_attempts: 0, result_note: null, mark_as_read_token: 'read-token-1',
+      read_at: null, read_attempts: 0, read_error: null, claim_id: null,
+      claim_expires_at: null, generated_reply: null, stage: 'pending',
+      push_retry_key: 'push-ev-1', burst_id: null, created_at: nowMs, updated_at: nowMs,
+    } as InboxRow);
+    // 手動認領並寫入已生成的回覆，模擬「生成完、發送前死掉」。
+    const claimed = await claimInboxById(db, 'ev-1', nowMs, 'claim-dead');
+    expect(claimed?.status).toBe('processing');
+    expect(await setGeneratedReply(db, 'ev-1', 'claim-dead', '第一段。\n\n第二段。', nowMs)).toBe(true);
+    // 租約到期 → cron 回收＋重新入隊（不重叫模型）。
+    await db.prepare(
+      `UPDATE line_inbox SET claim_expires_at = ?, updated_at = ? WHERE id = 'ev-1'`,
+    ).bind(nowMs - 11 * 60 * 1000, nowMs - 11 * 60 * 1000).run();
+    const reclaimed = await reclaimAndRequeue(env);
+    expect(reclaimed.requeued).toBe(1);
+    expect(reclaimed.enqueued).toBe(1);
+    expect((await getInboxById(db, 'ev-1'))?.stage).toBe('generated');
+    // queue 接手：不叫模型，直接發已生成的回覆（兩段＝兩個氣泡）。
+    calls.length = 0;
+    const delivery = await deliverQueue(env, queued);
+    expect(delivery.acked).toHaveLength(1);
+    expect(calls.filter(c => c.url.includes('juziqishui.org'))).toHaveLength(0);
+    const reply = calls.find(c => c.url.includes('/v2/bot/message/reply'));
+    expect(reply).toBeDefined();
+    const messages = JSON.parse(reply!.body).messages as Array<{ type: string; text: string }>;
+    expect(messages).toEqual([
+      { type: 'text', text: '第一段。' },
+      { type: 'text', text: '第二段。' },
+    ]);
+    expect((await getStatusSummary(db, 'char-1')).pending).toBe(0);
+  });
+
+  it('全域重試上限：同一事件重複投遞，耗盡後不再認領、直接 ack', async () => {
+    const db = env.DB as unknown as SqlExecutor;
+    const body = webhookEvent();
+    await worker.fetch(webhookRequest(body, sign(body)), env, ctx(waitUntils));
+    // 手動把嘗試數寫滿（模擬已重試耗盡），再投遞一次。
+    const first = await deliverQueue(env, queued);
+    expect(first.acked).toHaveLength(1);
+    // 把列改回 pending 但嘗試已滿，再投遞同一事件。
+    await db.prepare(
+      `UPDATE line_inbox SET status = 'pending', reply_attempts = 3, claim_id = NULL, claim_expires_at = NULL WHERE id = 'ev-1'`,
+    ).bind().run();
+    calls.length = 0;
+    await worker.fetch(webhookRequest(body, sign(body)), env, ctx(waitUntils));
+    const second = await deliverQueue(env, queued);
+    expect(second.acked).toHaveLength(1);
+    expect(second.retried).toHaveLength(0);
+    // 耗盡後不認領、不叫模型。
+    expect(calls.filter(c => c.url.includes('juziqishui.org'))).toHaveLength(0);
+    expect(calls.filter(c => c.url.includes('/v2/bot/message/reply') || c.url.includes('/v2/bot/message/push'))).toHaveLength(0);
+  });
+
+  it('連續訊息統一回覆：同時間連發 3 則，只叫一次模型、只發一次回覆、三列都 done', async () => {
+    ({ env, calls, queued, waitUntils } = makeEnv({ juziText: '三句都收到了，一次回你。\n\n先說第一句的答案。' }));
+    await ensureSchema(env.DB as unknown as SqlExecutor);
+    await putSnapshot(env.DB as unknown as SqlExecutor, testSnapshot(), Date.now());
+    await setBotConfigFields(env.DB as unknown as SqlExecutor, { character_id: 'char-1' }, Date.now());
+    const db = env.DB as unknown as SqlExecutor;
+    const body = webhookBurst(['第一句', '第二句', '第三句']);
+    const res = await worker.fetch(webhookRequest(body, sign(body)), env, ctx(waitUntils));
+    expect(res.status).toBe(200);
+    expect(queued).toHaveLength(3);
+    // webhook 已把三列寫進 D1（合併同批用），還沒生成。
+    expect((await getStatusSummary(db, 'char-1')).pending).toBe(3);
+    const delivery = await deliverQueue(env, queued);
+    expect(delivery.acked).toHaveLength(3);
+    expect(delivery.retried).toHaveLength(0);
+    // 只叫一次模型，且 prompt 裡三句都在（同一輪的三則使用者訊息），
+    // 系統訊息裡有統一回覆的教法。
+    const juzi = calls.filter(c => c.url.includes('juziqishui.org'));
+    expect(juzi).toHaveLength(1);
+    const llmBody = JSON.parse(juzi[0].body) as { messages: Array<{ role: string; content: unknown }> };
+    expect(llmBody.messages.filter(m => m.role === 'user').map(m => String(m.content))).toEqual(['第一句', '第二句', '第三句']);
+    expect(String(llmBody.messages[0].content)).toContain('一次连发了好几则讯息');
+    // 只發一次回覆（用最新一則的 reply token），兩段＝兩個氣泡。
+    const replies = calls.filter(c => c.url.includes('/v2/bot/message/reply'));
+    expect(replies).toHaveLength(1);
+    expect(JSON.parse(replies[0].body).replyToken).toBe('rt-b3');
+    const messages = JSON.parse(replies[0].body).messages as Array<{ type: string; text: string }>;
+    expect(messages).toEqual([
+      { type: 'text', text: '三句都收到了，一次回你。' },
+      { type: 'text', text: '先說第一句的答案。' },
+    ]);
+    // 三列都 done，沒有 pending／failed。
+    const summary = await getStatusSummary(db, 'char-1');
     expect(summary.pending).toBe(0);
     expect(summary.failed).toBe(0);
+    // outbox：三則她的訊息＋一則他的統一回覆（不是三則回覆）。
+    const sync = await worker.fetch(new Request('https://sullyos-line.test/line-sync?characterId=char-1&since=0', {
+      headers: { Authorization: 'Bearer worker-token' },
+    }), env, ctx(waitUntils));
+    const syncJson = await sync.json() as { messages: Array<{ role: string; content: string }> };
+    expect(syncJson.messages).toHaveLength(4);
+    expect(syncJson.messages.map(m => [m.role, m.content])).toEqual([
+      ['user', '第一句'], ['user', '第二句'], ['user', '第三句'],
+      ['assistant', '三句都收到了，一次回你。\n\n先說第一句的答案。'],
+    ]);
+  }, 15000);
+
+  it('相隔超過窗口的訊息不合併：各回各的（兩次模型、兩次發送）', async () => {
+    const db = env.DB as unknown as SqlExecutor;
+    const nowMs = Date.now();
+    const body1 = webhookEvent({ timestamp: nowMs });
+    await worker.fetch(webhookRequest(body1, sign(body1)), env, ctx(waitUntils));
+    const first = await deliverQueue(env, queued);
+    expect(first.acked).toHaveLength(1);
+    // 第二則晚 61 秒才來（超過 30 秒窗口），不合併。
+    const body2 = webhookEvent({
+      timestamp: nowMs + 61_000, webhookEventId: 'ev-2', replyToken: 'rt-2',
+      message: { id: 'm2', type: 'text', text: '第二則', markAsReadToken: 'read-token-2' },
+    });
+    await worker.fetch(webhookRequest(body2, sign(body2)), env, ctx(waitUntils));
+    const second = await deliverQueue(env, queued);
+    expect(second.acked).toHaveLength(1);
+    expect(calls.filter(c => c.url.includes('juziqishui.org'))).toHaveLength(2);
+    // 兩次發送（第二則的事件時間在未來，reply token 視為逾時、改走 Push，也算一次）。
+    expect(calls.filter(c => c.url.includes('/v2/bot/message/reply') || c.url.includes('/v2/bot/message/push'))).toHaveLength(2);
+    expect((await getStatusSummary(db, 'char-1')).pending).toBe(0);
+  }, 15000);
+
+  it('恢復路徑（同批）：認領者死在發送前（回覆已生成），下一輪直接發、不重叫模型、三列都 done', async () => {
+    const db = env.DB as unknown as SqlExecutor;
+    // 手動建同批三列：burst_id 都是 ev-b1，首列已有生成的回覆，全部 processing 且租約到期。
+    const baseTs = Date.now() - 30_000;
+    const rawEvents = JSON.parse(webhookBurst(['第一句', '第二句', '第三句'], baseTs)).events as Array<Record<string, unknown>>;
+    for (let i = 0; i < 3; i++) {
+      const id = `ev-b${i + 1}`;
+      await insertInboxIgnore(db, {
+        id, user_id: 'U111', reply_token: `rt-b${i + 1}`, event_type: 'message',
+        message_type: 'text', message_text: ['第一句', '第二句', '第三句'][i],
+        media_id: null, share_url: null,
+        event_timestamp_ms: baseTs + i * 1000, status: 'processing', payload: JSON.stringify(rawEvents[i]),
+        reply_attempts: 0, result_note: null, mark_as_read_token: `read-token-b${i + 1}`,
+        read_at: null, read_attempts: 0, read_error: null, claim_id: 'claim-dead',
+        claim_expires_at: baseTs - 11 * 60 * 1000,
+        generated_reply: i === 0 ? '第一段。\n\n第二段。' : null,
+        stage: i === 0 ? 'generated' : 'processing',
+        push_retry_key: `push-${id}`, burst_id: 'ev-b1', created_at: baseTs, updated_at: baseTs,
+      } as InboxRow);
+    }
+    // cron 回收＋重新入隊（不重叫模型）。
+    const reclaimed = await reclaimAndRequeue(env);
+    expect(reclaimed.requeued).toBe(3);
+    expect(reclaimed.enqueued).toBe(3);
+    expect((await getInboxById(db, 'ev-b1'))?.stage).toBe('generated');
+    // queue 接手：不叫模型，直接發已生成的回覆（兩段＝兩個氣泡），三列都 done。
+    calls.length = 0;
+    const delivery = await deliverQueue(env, queued);
+    expect(delivery.acked).toHaveLength(3);
+    expect(calls.filter(c => c.url.includes('juziqishui.org'))).toHaveLength(0);
+    const replies = calls.filter(c => c.url.includes('/v2/bot/message/reply'));
+    expect(replies).toHaveLength(1);
+    const messages = JSON.parse(replies[0].body).messages as Array<{ type: string; text: string }>;
+    expect(messages).toEqual([
+      { type: 'text', text: '第一段。' },
+      { type: 'text', text: '第二段。' },
+    ]);
+    const summary = await getStatusSummary(db, 'char-1');
+    expect(summary.pending).toBe(0);
+    expect(summary.failed).toBe(0);
+  }, 15000);
+});
+
+describe('30 秒分組規則（collectBurst 假時鐘單元測試）', () => {
+  let env: LineEnv;
+  let calls: StubCall[];
+  let queued: Array<{ body: unknown }>;
+  let waitUntils: Array<Promise<unknown>>;
+
+  beforeEach(async () => {
+    // 不設環境變數，走正式預設（安靜期 30 秒、上限 300 秒）。
+    ({ env, calls, queued, waitUntils } = makeEnv({ burstQuietMs: null, burstMaxWaitMs: null }));
+    await ensureSchema(env.DB as unknown as SqlExecutor);
+    await putSnapshot(env.DB as unknown as SqlExecutor, testSnapshot(), Date.now());
+    await setBotConfigFields(env.DB as unknown as SqlExecutor, { character_id: 'char-1' }, Date.now());
+  });
+
+  const makeFakeClock = (startMs: number) => {
+    let t = startMs;
+    return {
+      now: () => t,
+      sleep: async (ms: number) => { t += ms; },
+      elapsed: () => t - startMs,
+    };
+  };
+
+  const insertRow = async (id: string, ts: number, userId = 'U111', targetId?: string): Promise<void> => {
+    const db = env.DB as unknown as SqlExecutor;
+    await insertInboxIgnore(db, {
+      id, user_id: userId, reply_token: `rt-${id}`, event_type: 'message',
+      message_type: 'text', message_text: `訊息 ${id}`, media_id: null, share_url: null,
+      event_timestamp_ms: ts, status: 'pending', payload: JSON.stringify({ source: { type: 'user', userId } }),
+      reply_attempts: 0, result_note: null, mark_as_read_token: `read-${id}`,
+      read_at: null, read_attempts: 0, read_error: null, claim_id: null,
+      claim_expires_at: null, generated_reply: null, stage: 'pending',
+      push_retry_key: `push-${id}`, burst_id: null, target_id: targetId ?? userId,
+      sender_name: null, created_at: ts, updated_at: ts,
+    } as InboxRow);
+  };
+
+  it('預設值就是 30 秒規則', () => {
+    expect(BURST_QUIET_MS).toBe(30_000);
+    expect(BURST_MAX_WAIT_MS).toBe(300_000);
+    expect(BURST_WINDOW_MS).toBe(30_000);
+  });
+
+  it('間隔 30 秒內的訊息算同一批（29 秒、29 秒都併進來），等滿 30 秒安靜才收', async () => {
+    const db = env.DB as unknown as SqlExecutor;
+    const base = Date.now();
+    await insertRow('ev-1', base);
+    await insertRow('ev-2', base + 29_000);
+    await insertRow('ev-3', base + 58_000);
+    const primary = await claimInboxById(db, 'ev-1', base, 'claim-test');
+    expect(primary).not.toBeNull();
+    const clock = makeFakeClock(base);
+    const rows = await collectBurst(env, primary!, { now: clock.now, sleep: clock.sleep });
+    expect(rows.map(r => r.id)).toEqual(['ev-1', 'ev-2', 'ev-3']);
+    // 安靜期等滿 30 秒才收（單則訊息也要等這麼久——30 秒規則的代價）。
+    expect(clock.elapsed()).toBe(30_000);
+  });
+
+  it('間隔超過 30 秒分開：31 秒後那則不併進來，留在 pending 等自己的認領', async () => {
+    const db = env.DB as unknown as SqlExecutor;
+    const base = Date.now();
+    await insertRow('ev-1', base);
+    await insertRow('ev-2', base + 29_000);
+    await insertRow('ev-3', base + 60_000);
+    const primary = await claimInboxById(db, 'ev-1', base, 'claim-test');
+    const clock = makeFakeClock(base);
+    const rows = await collectBurst(env, primary!, { now: clock.now, sleep: clock.sleep });
+    expect(rows.map(r => r.id)).toEqual(['ev-1', 'ev-2']);
+    expect((await getInboxById(db, 'ev-3'))?.status).toBe('pending');
+  });
+
+  it('單則訊息：只回自己一則，但也要等滿 30 秒安靜', async () => {
+    const db = env.DB as unknown as SqlExecutor;
+    const base = Date.now();
+    await insertRow('ev-1', base);
+    const primary = await claimInboxById(db, 'ev-1', base, 'claim-test');
+    const clock = makeFakeClock(base);
+    const rows = await collectBurst(env, primary!, { now: clock.now, sleep: clock.sleep });
+    expect(rows.map(r => r.id)).toEqual(['ev-1']);
+    expect(clock.elapsed()).toBe(30_000);
+  });
+
+  it('selectBurstChain：每 25 秒補一句、連補 75 秒，整串都算同一批（間隔算相鄰，不算離第一則）', () => {
+    const base = Date.now();
+    const row = (id: string, ts: number): InboxRow => ({
+      id, user_id: 'U111', reply_token: null, event_type: 'message', message_type: 'text',
+      message_text: id, media_id: null, share_url: null, event_timestamp_ms: ts,
+      status: 'pending', payload: '{}', reply_attempts: 0, result_note: null,
+      mark_as_read_token: null, read_at: null, read_attempts: 0, read_error: null,
+      claim_id: null, claim_expires_at: null, generated_reply: null, stage: 'pending',
+      push_retry_key: null, burst_id: null, target_id: 'U111', sender_name: null,
+      created_at: ts, updated_at: ts,
+    });
+    const primary = row('ev-1', base);
+    const candidates = [row('ev-2', base + 25_000), row('ev-3', base + 50_000), row('ev-4', base + 75_000)];
+    expect(selectBurstChain(candidates, primary, 30_000).map(r => r.id))
+      .toEqual(['ev-1', 'ev-2', 'ev-3', 'ev-4']);
+    // 中間斷一次（25 秒 → 56 秒，間隔 31 秒），後面的都不算同一批。
+    const broken = [row('ev-2', base + 25_000), row('ev-3', base + 56_000), row('ev-4', base + 70_000)];
+    expect(selectBurstChain(broken, primary, 30_000).map(r => r.id)).toEqual(['ev-1', 'ev-2']);
+  });
+});
+
+describe('sullyos-line 群組', () => {
+  let env: LineEnv;
+  let calls: StubCall[];
+  let queued: Array<{ body: unknown }>;
+  let waitUntils: Array<Promise<unknown>>;
+
+  beforeEach(async () => {
+    ({ env, calls, queued, waitUntils } = makeEnv({ profiles: { U999: '阿明' } }));
+    await ensureSchema(env.DB as unknown as SqlExecutor);
+    await putSnapshot(env.DB as unknown as SqlExecutor, testSnapshot(), Date.now());
+    await setBotConfigFields(env.DB as unknown as SqlExecutor, { character_id: 'char-1', owner_user_id: 'U111' }, Date.now());
+  });
+
+  const llmBody = (): { messages: Array<{ role: string; content: unknown }> } => {
+    const juzi = calls.filter(c => c.url.includes('juziqishui.org'));
+    expect(juzi).toHaveLength(1);
+    return JSON.parse(juzi[0].body) as { messages: Array<{ role: string; content: unknown }> };
+  };
+
+  it('沒點名不回：群組閒聊不入隊、不叫模型、不留 pending', async () => {
+    const body = webhookGroup([{ userId: 'U999', text: '今天天氣真好' }]);
+    const res = await worker.fetch(webhookRequest(body, sign(body)), env, ctx(waitUntils));
+    expect(res.status).toBe(200);
+    expect(queued).toHaveLength(0);
+    expect(calls.filter(c => c.url.includes('juziqishui.org'))).toHaveLength(0);
+    expect((await getStatusSummary(env.DB as unknown as SqlExecutor, 'char-1')).pending).toBe(0);
+  });
+
+  it('朋友點名就回一次：prompt 帶說話者標籤（阿明），回覆只發一次', async () => {
+    const body = webhookGroup([{ userId: 'U999', text: '以晝你看這個好不好笑' }]);
+    const res = await worker.fetch(webhookRequest(body, sign(body)), env, ctx(waitUntils));
+    expect(res.status).toBe(200);
+    expect(queued).toHaveLength(1);
+    const delivery = await deliverQueue(env, queued);
+    expect(delivery.acked).toHaveLength(1);
+    const messages = llmBody().messages;
+    expect(String(messages[0].content)).toContain('LINE 群组');
+    expect(messages.filter(m => m.role === 'user').map(m => String(m.content)))
+      .toEqual(['阿明：以晝你看這個好不好笑']);
+    const replies = calls.filter(c => c.url.includes('/v2/bot/message/reply'));
+    expect(replies).toHaveLength(1);
+    expect(JSON.parse(replies[0].body).replyToken).toBe('rt-g1');
+    // outbox：朋友的話帶名字寫回，不會被算成她說的。
+    const sync = await worker.fetch(new Request('https://sullyos-line.test/line-sync?characterId=char-1&since=0', {
+      headers: { Authorization: 'Bearer worker-token' },
+    }), env, ctx(waitUntils));
+    const syncJson = await sync.json() as { messages: Array<{ role: string; content: string }> };
+    expect(syncJson.messages[0]).toMatchObject({ role: 'user', content: '阿明：以晝你看這個好不好笑' });
+  });
+
+  it('群組合併：她點名＋朋友點名，30 秒內算同一批、一次回覆、兩邊都標名字', async () => {
+    const body = webhookGroup([
+      { userId: 'U111', text: '以晝你在嗎' },
+      { userId: 'U999', text: '以晝你也看看我這個' },
+    ]);
+    const res = await worker.fetch(webhookRequest(body, sign(body)), env, ctx(waitUntils));
+    expect(res.status).toBe(200);
+    expect(queued).toHaveLength(2);
+    const delivery = await deliverQueue(env, queued);
+    expect(delivery.acked).toHaveLength(2);
+    expect(calls.filter(c => c.url.includes('juziqishui.org'))).toHaveLength(1);
+    expect(llmBody().messages.filter(m => m.role === 'user').map(m => String(m.content)))
+      .toEqual(['Kess：以晝你在嗎', '阿明：以晝你也看看我這個']);
+    expect(calls.filter(c => c.url.includes('/v2/bot/message/reply'))).toHaveLength(1);
+    expect((await getStatusSummary(env.DB as unknown as SqlExecutor, 'char-1')).pending).toBe(0);
+  });
+
+  it('擁有者續聊：她點名後沒點名的下一句，同一批一起回（朋友沒點名的閒聊不算）', async () => {
+    const body = webhookGroup([
+      { userId: 'U111', text: '以晝你在嗎' },
+      { userId: 'U111', text: '超好笑的吧' },
+    ]);
+    await worker.fetch(webhookRequest(body, sign(body)), env, ctx(waitUntils));
+    expect(queued).toHaveLength(2);
+    const delivery = await deliverQueue(env, queued);
+    expect(delivery.acked).toHaveLength(2);
+    expect(calls.filter(c => c.url.includes('juziqishui.org'))).toHaveLength(1);
+    expect(llmBody().messages.filter(m => m.role === 'user').map(m => String(m.content)))
+      .toEqual(['Kess：以晝你在嗎', 'Kess：超好笑的吧']);
+    // 朋友的閒聊：點名後沒點名的下一句不併進來、不回。
+    ({ env, calls, queued, waitUntils } = makeEnv({ profiles: { U999: '阿明' } }));
+    await ensureSchema(env.DB as unknown as SqlExecutor);
+    await putSnapshot(env.DB as unknown as SqlExecutor, testSnapshot(), Date.now());
+    await setBotConfigFields(env.DB as unknown as SqlExecutor, { character_id: 'char-1', owner_user_id: 'U111' }, Date.now());
+    const body2 = webhookGroup([
+      { userId: 'U999', text: '以晝你看' },
+      { userId: 'U999', text: '超好笑' },
+    ]);
+    await worker.fetch(webhookRequest(body2, sign(body2)), env, ctx(waitUntils));
+    expect(queued).toHaveLength(1);
+    await deliverQueue(env, queued);
+    expect(calls.filter(c => c.url.includes('juziqishui.org'))).toHaveLength(1);
+    expect(llmBody().messages.filter(m => m.role === 'user').map(m => String(m.content)))
+      .toEqual(['阿明：以晝你看']);
+  });
+
+  it('群組 Push 發到群組（不是發給傳訊者本人）：reply token 逾時改走 Push，to 是 groupId', async () => {
+    const body = webhookGroup([{ userId: 'U999', text: '以晝在嗎' }], 'C999', Date.now() - 60_000);
+    await worker.fetch(webhookRequest(body, sign(body)), env, ctx(waitUntils));
+    const delivery = await deliverQueue(env, queued);
+    expect(delivery.acked).toHaveLength(1);
+    expect(calls.filter(c => c.url.includes('/v2/bot/message/reply'))).toHaveLength(0);
+    const push = calls.find(c => c.url.includes('/v2/bot/message/push'));
+    expect(push).toBeDefined();
+    expect(JSON.parse(push!.body).to).toBe('C999');
+  });
+
+  it('朋友叫他不會被鎖成擁有者：群組點名後擁有者還是空，她私訊後才鎖她', async () => {
+    ({ env, calls, queued, waitUntils } = makeEnv({ profiles: { U999: '阿明' } }));
+    await ensureSchema(env.DB as unknown as SqlExecutor);
+    await putSnapshot(env.DB as unknown as SqlExecutor, testSnapshot(), Date.now());
+    await setBotConfigFields(env.DB as unknown as SqlExecutor, { character_id: 'char-1' }, Date.now());
+    const body = webhookGroup([{ userId: 'U999', text: '以晝你看這個' }]);
+    await worker.fetch(webhookRequest(body, sign(body)), env, ctx(waitUntils));
+    const delivery = await deliverQueue(env, queued);
+    expect(delivery.acked).toHaveLength(1);
+    expect((await getBotConfig(env.DB as unknown as SqlExecutor)).owner_user_id).toBeNull();
+    // 她私訊：鎖定她。
+    const dm = webhookEvent();
+    await worker.fetch(webhookRequest(dm, sign(dm)), env, ctx(waitUntils));
+    await deliverQueue(env, queued);
+    expect((await getBotConfig(env.DB as unknown as SqlExecutor)).owner_user_id).toBe('U111');
+  });
+});
+
+describe('sullyos-line 簡短回覆', () => {
+  let env: LineEnv;
+  let calls: StubCall[];
+  let queued: Array<{ body: unknown }>;
+  let waitUntils: Array<Promise<unknown>>;
+
+  // 模型寫了七顆長氣泡（約 176 字）：截圖裡那則的翻版（~170 字、七個氣泡）。
+  const LONG_REPLY = [
+    '第一句很長的回覆內容，寫了很多很多的話，完全停不下來。',
+    '第二句也很長，繼續寫了很多很多的話，越寫越起勁。',
+    '第三句還是很長，沒完沒了地寫下去，根本沒有要結束。',
+    '第四句繼續寫，根本停不下來，越寫越多越寫越長。',
+    '第五句還在寫，寫到這裡已經超過一百五十個字了。',
+    '第六句依然很長，完全沒有要結束的意思，還在繼續。',
+    '第七句終於要結束了，但還是寫了一大堆有的沒的。',
+  ].join('\n');
+
+  const syncOutbox = async (): Promise<Array<{ role: string; content: string }>> => {
+    const sync = await worker.fetch(new Request('https://sullyos-line.test/line-sync?characterId=char-1&since=0', {
+      headers: { Authorization: 'Bearer worker-token' },
+    }), env, ctx(waitUntils));
+    return ((await sync.json()) as { messages: Array<{ role: string; content: string }> }).messages;
+  };
+
+  beforeEach(async () => {
+    ({ env, calls, queued, waitUntils } = makeEnv({ juziText: LONG_REPLY }));
+    await ensureSchema(env.DB as unknown as SqlExecutor);
+    await putSnapshot(env.DB as unknown as SqlExecutor, testSnapshot(), Date.now());
+    await setBotConfigFields(env.DB as unknown as SqlExecutor, { character_id: 'char-1' }, Date.now());
+  });
+
+  it('長回覆截到 150 字內的完整句尾發出：不超過上限、不斷句、氣泡不超過 5 顆', async () => {
+    const body = webhookEvent();
+    await worker.fetch(webhookRequest(body, sign(body)), env, ctx(waitUntils));
+    const delivery = await deliverQueue(env, queued);
+    expect(delivery.acked).toHaveLength(1);
+    const outbox = await syncOutbox();
+    const assistant = outbox.find(m => m.role === 'assistant');
+    expect(assistant).toBeDefined();
+    expect(assistant!.content.length).toBeLessThanOrEqual(150);
+    expect(assistant!.content.endsWith('。')).toBe(true);
+    // prompt 裡有教簡短（主因），硬上限是兜底。
+    const juzi = calls.find(c => c.url.includes('juziqishui.org'));
+    expect(String(JSON.parse(juzi!.body).messages[0].content)).toContain('回覆要像真人传讯息一样短');
+    const reply = calls.find(c => c.url.includes('/v2/bot/message/reply'));
+    const messages = JSON.parse(reply!.body).messages as Array<{ type: string; text: string }>;
+    expect(messages.length).toBeLessThanOrEqual(5);
+  });
+
+  it('截圖案例：她三句短訊息（~15 字），模型寫七顆長氣泡 → 只回 150 字內的完整句子', async () => {
+    const body = webhookBurst(['好啦好啦', '愛哥哥', '這樣以後就方便了']);
+    await worker.fetch(webhookRequest(body, sign(body)), env, ctx(waitUntils));
+    expect(queued).toHaveLength(3);
+    const delivery = await deliverQueue(env, queued);
+    expect(delivery.acked).toHaveLength(3);
+    // 三句只叫一次模型、只發一次回覆（合併還在）。
+    expect(calls.filter(c => c.url.includes('juziqishui.org'))).toHaveLength(1);
+    expect(calls.filter(c => c.url.includes('/v2/bot/message/reply'))).toHaveLength(1);
+    const outbox = await syncOutbox();
+    const assistant = outbox.find(m => m.role === 'assistant');
+    expect(assistant).toBeDefined();
+    expect(assistant!.content.length).toBeLessThanOrEqual(150);
+    expect(assistant!.content.endsWith('。')).toBe(true);
+    expect(assistant!.content.length).toBeLessThan(170);
+  });
+});
+
+describe('媒體：圖片／影片／連結（2026-12-15 筆照片事件）', () => {
+  let env: LineEnv;
+  let calls: StubCall[];
+  let queued: Array<{ body: unknown }>;
+  let waitUntils: Array<Promise<unknown>>;
+
+  const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46]).buffer;
+  const XHS_HTML = `<html><body>${'x'.repeat(600)}`
+    + `"title":"一支很好寫的筆","desc":"這支筆寫起來很滑順，筆尖很穩。","nickName":"文具控",`
+    + `"likedCount":"123","commentCount":"4"</body></html>`;
+
+  beforeEach(async () => {
+    ({ env, calls, queued, waitUntils } = makeEnv({
+      lineContent: {
+        'm-img': { bytes: JPEG, contentType: 'image/jpeg' },
+        'm-vid': { bytes: JPEG, contentType: 'image/jpeg' },
+      },
+      fetchRoutes: [{
+        match: (url) => url.includes('xiaohongshu.com'),
+        response: () => new Response(XHS_HTML, { status: 200, headers: { 'Content-Type': 'text/html' } }),
+      }],
+    }));
+    await ensureSchema(env.DB as unknown as SqlExecutor);
+    await putSnapshot(env.DB as unknown as SqlExecutor, testSnapshot(), Date.now());
+    await setBotConfigFields(env.DB as unknown as SqlExecutor, { character_id: 'char-1' }, Date.now());
+  });
+
+  const llmUserMessages = (): Array<{ role: string; content: unknown }> => {
+    const juzi = calls.filter(c => c.url.includes('juziqishui.org'));
+    expect(juzi).toHaveLength(1);
+    const body = JSON.parse(juzi[0].body) as { messages: Array<{ role: string; content: unknown }> };
+    return body.messages.filter(m => m.role === 'user');
+  };
+
+  it('圖片事件：模型拿到 image_url part（走 api-data 下載），回覆照常發出', async () => {
+    const body = webhookEvent({
+      webhookEventId: 'ev-img', replyToken: 'rt-img',
+      message: { id: 'm-img', type: 'image', contentProvider: { type: 'line' } },
+    });
+    const res = await worker.fetch(webhookRequest(body, sign(body)), env, ctx(waitUntils));
+    expect(res.status).toBe(200);
+    expect(queued).toHaveLength(1);
+    const delivery = await deliverQueue(env, queued);
+    expect(delivery.acked).toHaveLength(1);
+    // 下載走 api-data host；舊 host 的 content 端點絕對沒出現。
+    expect(calls.some(c => c.url === 'https://api-data.line.me/v2/bot/message/m-img/content')).toBe(true);
+    expect(calls.some(c => c.url === 'https://api.line.me/v2/bot/message/m-img/content')).toBe(false);
+    // 模型收到的使用者訊息含 image_url part（base64 data URL）。
+    const users = llmUserMessages();
+    expect(users).toHaveLength(1);
+    const parts = users[0].content as Array<{ type: string; image_url?: { url: string } }>;
+    expect(Array.isArray(parts)).toBe(true);
+    expect(parts.some(p => p.type === 'image_url' && p.image_url?.url.startsWith('data:image/jpeg;base64,'))).toBe(true);
+    // 回覆發出、列 done。
+    expect(calls.some(c => c.url.includes('/v2/bot/message/reply') || c.url.includes('/v2/bot/message/push'))).toBe(true);
+    const summary = await getStatusSummary(env.DB as unknown as SqlExecutor, 'char-1');
+    expect(summary.pending).toBe(0);
+    expect(summary.failed).toBe(0);
+  });
+
+  it('圖片下載失敗：模型拿到明說「下載失敗、看不到」的文字（不是空文字），照常回覆、不卡住', async () => {
+    // m-missing 沒有登記 lineContent → 404，下載失敗。
+    const body = webhookEvent({
+      webhookEventId: 'ev-img-fail', replyToken: 'rt-img-fail',
+      message: { id: 'm-missing', type: 'image', contentProvider: { type: 'line' } },
+    });
+    const res = await worker.fetch(webhookRequest(body, sign(body)), env, ctx(waitUntils));
+    expect(res.status).toBe(200);
+    const delivery = await deliverQueue(env, queued);
+    expect(delivery.acked).toHaveLength(1);
+    const users = llmUserMessages();
+    expect(users).toHaveLength(1);
+    // 關鍵：不是空文字、不是一句 bare 佔位描述——是明說看不到的文字。
+    expect(typeof users[0].content).toBe('string');
+    expect(users[0].content as string).toContain('下載失敗');
+    expect(users[0].content as string).toContain('看不到');
+    expect(users[0].content as string).toContain('不要憑空猜');
+    expect(users[0].content as string).not.toBe('[對方發來一張圖片]');
+    // 回覆照常發出、不進 failed（2026-12-15 那則就是在這裡編出「滿螢幕都是紅字」）。
+    const summary = await getStatusSummary(env.DB as unknown as SqlExecutor, 'char-1');
+    expect(summary.failed).toBe(0);
+    expect(summary.pending).toBe(0);
+  });
+
+  it('影片事件：預覽圖當封面餵模型，不下載整段影片', async () => {
+    const body = webhookEvent({
+      webhookEventId: 'ev-vid', replyToken: 'rt-vid',
+      message: { id: 'm-vid', type: 'video', duration: 5000, contentProvider: { type: 'line' } },
+    });
+    const res = await worker.fetch(webhookRequest(body, sign(body)), env, ctx(waitUntils));
+    expect(res.status).toBe(200);
+    const delivery = await deliverQueue(env, queued);
+    expect(delivery.acked).toHaveLength(1);
+    expect(calls.some(c => c.url === 'https://api-data.line.me/v2/bot/message/m-vid/content/preview')).toBe(true);
+    expect(calls.some(c => c.url === 'https://api-data.line.me/v2/bot/message/m-vid/content')).toBe(false);
+    const users = llmUserMessages();
+    const parts = users[0].content as Array<{ type: string; text?: string; image_url?: { url: string } }>;
+    expect(parts.some(p => p.type === 'image_url')).toBe(true);
+    expect(JSON.stringify(parts)).toContain('不要編造台詞');
+  });
+
+  it('文字裡的小紅書連結：直讀後餵給模型（標題＋正文＋作者）', async () => {
+    const body = webhookEvent({
+      message: { id: 'm1', type: 'text', text: '你看這個 https://www.xiaohongshu.com/explore/abc123', markAsReadToken: 'read-token-1' },
+    });
+    const res = await worker.fetch(webhookRequest(body, sign(body)), env, ctx(waitUntils));
+    expect(res.status).toBe(200);
+    const delivery = await deliverQueue(env, queued);
+    expect(delivery.acked).toHaveLength(1);
+    const users = llmUserMessages();
+    expect(users).toHaveLength(1);
+    const text = JSON.stringify(users[0].content);
+    expect(text).toContain('一支很好寫的筆');
+    expect(text).toContain('寫起來很滑順');
+    expect(text).toContain('文具控');
+    expect(text).toContain('附帶連結已讀到');
   });
 });

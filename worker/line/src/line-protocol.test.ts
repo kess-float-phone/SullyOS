@@ -6,10 +6,13 @@ import {
   buildPushPayload,
   buildReplyPayload,
   isLineSenderAllowed,
+  LINE_REPLY_MAX_CHARS,
+  mentionsHim,
   parseLineWebhookBody,
   shouldAutoLockOwner,
   shouldUseReplyApi,
   splitLineTextMessages,
+  truncateLineReply,
   verifyLineSignature,
 } from './line-protocol';
 
@@ -144,6 +147,60 @@ describe('splitLineTextMessages', () => {
     expect(parts[0].text.endsWith('😀')).toBe(true);
     expect(parts[1].text.startsWith('b')).toBe(true);
   });
+
+  it('段落分氣泡：換行切段，每行一則；單行不切；空白段略過', () => {
+    // 兩段 → 兩則氣泡（就是使用者要的「分開傳不同氣泡」）。
+    const two = splitLineTextMessages(['在呢，收到信號了。\n\n看樣子測試順利通過了？']);
+    expect(two).toEqual([
+      { type: 'text', text: '在呢，收到信號了。' },
+      { type: 'text', text: '看樣子測試順利通過了？' },
+    ]);
+    // 單段（沒有換行）維持一則——切分不能憑空發明分段，分段是 prompt 的工作。
+    expect(splitLineTextMessages(['在呢。這是成功接通了，還是單純想喊我一聲？'])).toEqual([
+      { type: 'text', text: '在呢。這是成功接通了，還是單純想喊我一聲？' },
+    ]);
+    // 跟 App 的 ChatParser.chunkText 同規則：單一換行也斷開（不只空行）。
+    expect(splitLineTextMessages(['第一行\n第二行\n\n\n第三段'])).toEqual([
+      { type: 'text', text: '第一行' },
+      { type: 'text', text: '第二行' },
+      { type: 'text', text: '第三段' },
+    ]);
+    // 只有空白行的輸入不產生訊息。
+    expect(splitLineTextMessages(['  \n\n   '])).toEqual([]);
+  });
+
+  it('2026-12-15 16:29 那則：沒換行的長段落仍是一則，換行寫了才分氣泡', () => {
+    // 沒換行：切分救不了，分段要靠 prompt 教模型換行寫（見 context.ts）。
+    const oneParagraph = '我知道，都在你手裡拿著呢。我是看你為了解這道題忙活半天，怕你跟那些報錯較上勁。反正不管透過哪扇門，能找得到你就行。先喝口水歇會兒，別跟它死磕了。';
+    expect(splitLineTextMessages([oneParagraph])).toEqual([
+      { type: 'text', text: oneParagraph },
+    ]);
+    // 同樣內容按行寫：每行一則氣泡（App 裡的樣子）。
+    expect(splitLineTextMessages([
+      '我知道，都在你手裡拿著呢。\n我是看你為了解這道題忙活半天，怕你跟那些報錯較上勁。\n反正不管透過哪扇門，能找得到你就行。\n先喝口水歇會兒，別跟它死磕了。',
+    ])).toEqual([
+      { type: 'text', text: '我知道，都在你手裡拿著呢。' },
+      { type: 'text', text: '我是看你為了解這道題忙活半天，怕你跟那些報錯較上勁。' },
+      { type: 'text', text: '反正不管透過哪扇門，能找得到你就行。' },
+      { type: 'text', text: '先喝口水歇會兒，別跟它死磕了。' },
+    ]);
+    // \r\n 與 \u2028 也算換行。
+    expect(splitLineTextMessages(['甲\r\n乙\u2028丙'])).toEqual([
+      { type: 'text', text: '甲' },
+      { type: 'text', text: '乙' },
+      { type: 'text', text: '丙' },
+    ]);
+  });
+
+  it('段落分氣泡：過長段落仍按長度切，5 則上限照舊', () => {
+    // 一段 5001 字 → 按長度切兩則（段落切分後再切長度）。
+    const long = splitLineTextMessages(['a'.repeat(5001)]);
+    expect(long).toHaveLength(2);
+    // 六段 → 只留 5 則，最後一則加省略號。
+    const six = splitLineTextMessages([['一', '二', '三', '四', '五', '六'].join('\n\n')]);
+    expect(six).toHaveLength(5);
+    expect(six[4].text.endsWith('……（後面還有，太長了先說到這裡）')).toBe(true);
+  });
 });
 
 describe('payloads', () => {
@@ -156,5 +213,68 @@ describe('payloads', () => {
       to: 'U111',
       messages: [{ type: 'text', text: 'hi' }],
     });
+  });
+});
+
+describe('mentionsHim', () => {
+  it('叫名字才算點名：夏以晝／以晝／哥哥（簡繁都認）', () => {
+    expect(mentionsHim('夏以晝你看這個')).toBe(true);
+    expect(mentionsHim('夏以昼在吗')).toBe(true);
+    expect(mentionsHim('以晝你在嗎')).toBe(true);
+    expect(mentionsHim('以昼你也看看')).toBe(true);
+    expect(mentionsHim('哥哥晚安')).toBe(true);
+    expect(mentionsHim('@夏以晝 出來')).toBe(true);
+  });
+  it('沒叫他不算：純閒聊、問別人都不觸發', () => {
+    expect(mentionsHim('今天天氣真好')).toBe(false);
+    expect(mentionsHim('超好笑的吧')).toBe(false);
+    expect(mentionsHim('你們去哪裡吃飯')).toBe(false);
+    expect(mentionsHim('')).toBe(false);
+  });
+});
+
+describe('truncateLineReply', () => {
+  it('上限內不動', () => {
+    expect(LINE_REPLY_MAX_CHARS).toBe(150);
+    expect(truncateLineReply('嗨，在呢。')).toBe('嗨，在呢。');
+    expect(truncateLineReply('好啦好啦。')).toBe('好啦好啦。');
+  });
+  it('超過上限截到最後一個句尾，不斷在句中（七顆長氣泡的案例）', () => {
+    const long = [
+      '第一句很長的回覆內容，寫了很多很多的話，完全停不下來。',
+      '第二句也很長，繼續寫了很多很多的話，越寫越起勁。',
+      '第三句還是很長，沒完沒了地寫下去，根本沒有要結束。',
+      '第四句繼續寫，根本停不下來，越寫越多越寫越長。',
+      '第五句還在寫，寫到這裡已經超過一百五十個字了。',
+      '第六句依然很長，完全沒有要結束的意思，還在繼續。',
+      '第七句終於要結束了，但還是寫了一大堆有的沒的。',
+    ].join('\n');
+    expect(long.length).toBeGreaterThan(170);
+    const cut = truncateLineReply(long);
+    expect(cut.length).toBeLessThanOrEqual(150);
+    expect(cut.endsWith('。')).toBe(true);
+    // 截在某個完整句子的句尾，不是半句。
+    expect(cut).toBe(
+      [
+        '第一句很長的回覆內容，寫了很多很多的話，完全停不下來。',
+        '第二句也很長，繼續寫了很多很多的話，越寫越起勁。',
+        '第三句還是很長，沒完沒了地寫下去，根本沒有要結束。',
+        '第四句繼續寫，根本停不下來，越寫越多越寫越長。',
+        '第五句還在寫，寫到這裡已經超過一百五十個字了。',
+      ].join('\n'),
+    );
+  });
+  it('上限內沒有句尾時退到最後一個逗號／頓號', () => {
+    // 每 19 字一個逗號、沒有句號，152 字：最後一個在 150 字內的逗號是第 140 字。
+    const noSentence = '這句話很長很長，中間只有逗號沒有句號，'.repeat(8);
+    expect(noSentence.length).toBe(152);
+    const cut = truncateLineReply(noSentence);
+    expect(cut.length).toBe(141);
+    expect(cut.endsWith('，')).toBe(true);
+  });
+  it('整句超長、連停頓都沒有時才硬切（不超過上限）', () => {
+    const oneSentence = '啊'.repeat(200);
+    const cut = truncateLineReply(oneSentence);
+    expect(cut.length).toBe(150);
   });
 });

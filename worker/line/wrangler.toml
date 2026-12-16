@@ -35,6 +35,11 @@ enabled = true
 #   LINE_WORKER_TOKEN          隨機生成的前端口令（snapshot／sync／status／admin 用，必填）
 #   JUZI_API_KEY               橘子汽水 API key（帳號 kess0919；Worker 端調模型，必填）
 #   LINE_OWNER_USER_ID         選填：Kess 的 LINE userId；不填則等第一位傳訊者自動鎖定
+#   LINE_BURST_QUIET_MS        選填：連續訊息合併的安靜期（毫秒；預設 30000）。
+#   LINE_BURST_MAX_WAIT_MS     選填：合併最長等待（毫秒；預設 300000）。
+#   兩者都不填就是 Kess 定的 30 秒規則：相鄰兩則間隔 ≤30 秒算同一批，單則訊息
+#   也要等滿 30 秒安靜才回（見 worker/line/src/index.ts「為什麼是 30 秒」）。
+#   正式環境不要改；測試用它們把等待縮短。
 #   LINE_ASR_URL               選填：語音／影片轉文字的 HTTP 端點；未設時降級為佔位描述
 # Threads（與 LINE 同一台 Worker、同一顆 D1；Secrets 也用 `wrangler secret put <名字>` 或面板設定）：
 #   THREADS_APP_ID             Meta App 的 App ID（建好 Meta App 後填，必填才能授權）
@@ -65,8 +70,8 @@ max_concurrency = 1
 max_retries = 3
 dead_letter_queue = "line-inbox-dlq"
 
-# 每 1 分鐘一跳（watchdog／恢復機制）：重試＋回收 processing 超 10 分鐘的任務，
-# 以及處理 queue 沒跑完／失敗的待辦。
+# 每 1 分鐘一跳（watchdog／恢復機制）：只回收過期認領並重新入隊，絕不自己生成
+#（2026-12-15 架構修正：生成只走 queue consumer；cron 跑生成會被免費方案 10ms CPU 砍掉）。
 # 同一跳也跑 Threads（runThreadsCron，內部自己節流：拉取 30 分鐘、token 效期檢查）。
 [triggers]
 crons = ["*/1 * * * *"]

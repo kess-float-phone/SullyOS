@@ -23,11 +23,21 @@ CREATE TABLE IF NOT EXISTS line_inbox (
   payload TEXT NOT NULL DEFAULT '{}',
   reply_attempts INTEGER NOT NULL DEFAULT 0,
   result_note TEXT,
+  mark_as_read_token TEXT,
+  read_at INTEGER,
+  read_attempts INTEGER NOT NULL DEFAULT 0,
+  read_error TEXT,
+  claim_id TEXT,
+  claim_expires_at INTEGER,
+  generated_reply TEXT,
+  stage TEXT NOT NULL DEFAULT 'pending',
+  push_retry_key TEXT,
   created_at INTEGER NOT NULL,
   updated_at INTEGER NOT NULL
 );
 -- pending 掃描用 partial index（供重試 cron 撈取）。
 CREATE INDEX IF NOT EXISTS idx_line_inbox_pending ON line_inbox(status, event_timestamp_ms) WHERE status = 'pending';
+CREATE INDEX IF NOT EXISTS idx_line_inbox_processing ON line_inbox(status, claim_expires_at) WHERE status = 'processing';
 CREATE INDEX IF NOT EXISTS idx_line_inbox_user ON line_inbox(user_id, event_timestamp_ms);
 
 -- Bot 設定單列。擁有者鎖定：第一位傳訊者自動鎖定——用條件寫入
