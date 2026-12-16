@@ -191,3 +191,67 @@ describe('安靜時段設定', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });
+
+describe('runLineProactiveNow（立即測試）', () => {
+  it('POST /proactive-run 帶 force: true 與 Bearer 頭；發送成功回 sent: true 與草稿', async () => {
+    const fetchMock = vi.fn().mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ ok: true, decision: 'send', kind: 'morning', draft: '早安，今天天氣很好', reason: '早上打個招呼', sent: true, dryRun: false }),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const { runLineProactiveNow } = await import('./lineProactive');
+    const result = await runLineProactiveNow(config);
+    expect(result).toMatchObject({ ok: true, decision: 'send', draft: '早安，今天天氣很好', sent: true });
+    expect(fetchMock).toHaveBeenCalledWith(
+      'https://sullyos-line.example.workers.dev/proactive-run',
+      {
+        method: 'POST',
+        headers: { Authorization: 'Bearer tok', 'Content-Type': 'application/json' },
+        body: JSON.stringify({ force: true }),
+      },
+    );
+  });
+
+  it('502 推播失敗也帶 decision/draft/reason：照樣回結果，不拋錯', async () => {
+    const fetchMock = vi.fn().mockResolvedValueOnce({
+      ok: false,
+      status: 502,
+      json: async () => ({ ok: false, decision: 'send', kind: 'morning', draft: '早安', reason: 'push_failed:X-Line-Retry-Key 參數無效', sent: false, dryRun: false }),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const { runLineProactiveNow, describeProactiveRunResult } = await import('./lineProactive');
+    const result = await runLineProactiveNow(config);
+    expect(result.sent).toBe(false);
+    expect(describeProactiveRunResult(result)).toContain('沒發出去');
+  });
+
+  it('回應完全看不懂（沒有 decision）才拋錯', async () => {
+    const fetchMock = vi.fn().mockResolvedValueOnce({ ok: false, status: 500, json: async () => ({ ok: false }) });
+    vi.stubGlobal('fetch', fetchMock);
+    const { runLineProactiveNow } = await import('./lineProactive');
+    await expect(runLineProactiveNow(config)).rejects.toThrow('500');
+  });
+
+  it('沒填 Worker 地址／Token 時直接拋錯、不發請求', async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    const { runLineProactiveNow } = await import('./lineProactive');
+    await expect(runLineProactiveNow({ ...config, workerUrl: '' })).rejects.toThrow('LINE_WORKER_TOKEN');
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('describeProactiveRunResult（人話）', () => {
+  it('已發送顯示草稿；安靜時段／發滿／模型決定不發各有說法', async () => {
+    const { describeProactiveRunResult } = await import('./lineProactive');
+    const base = { ok: true, kind: 'morning', draft: null, dryRun: false } as const;
+    expect(describeProactiveRunResult({ ...base, decision: 'send', draft: '早安', reason: '早上打個招呼', sent: true }))
+      .toBe('已發送到 LINE：早安');
+    expect(describeProactiveRunResult({ ...base, decision: 'skip', reason: 'quiet_hours_taipei', sent: false }))
+      .toBe('現在是安靜時段，他不會發');
+    expect(describeProactiveRunResult({ ...base, decision: 'skip', reason: 'daily_cap_reached_5/5', sent: false }))
+      .toContain('發滿 5 則');
+    expect(describeProactiveRunResult({ ...base, decision: 'wait', reason: '現在沒什麼特別的事想說', sent: false }))
+      .toBe('這次他決定不發：現在沒什麼特別的事想說');
+  });
+});

@@ -211,3 +211,84 @@ export async function updateLineProactiveConfig(
   saveLastKnownLineProactiveStatus(next);
   return next;
 }
+
+/** POST /proactive-run 回來的結果（正規化後）。 */
+export interface LineProactiveRunResult {
+  ok: boolean;
+  decision: 'send' | 'wait' | 'skip';
+  kind: string | null;
+  draft: string | null;
+  reason: string | null;
+  sent: boolean;
+  dryRun: boolean;
+}
+
+function asDecision(value: unknown): LineProactiveRunResult['decision'] {
+  return value === 'send' || value === 'wait' ? value : 'skip';
+}
+
+/**
+ * 立即跑一次主動訊息檢查（跟每 2 小時排程同一條路，POST /proactive-run + force）：
+ * 模型看時間、對話、記憶、未完成的事，決定要不要發；決定發就真的送到 LINE。
+ * force 只跳過每日上限與間隔檢查；開關關著、安靜時段、沒綁角色、沒上傳快照時仍不發。
+ * 502（模型失敗／推播失敗）也會帶 decision/draft/reason：照樣回結果，讓畫面說清楚發生什麼；
+ * 只有完全看不懂的回應才拋錯（呼叫方 toast，不 crash）。Token 絕不進 log。
+ */
+export async function runLineProactiveNow(config: LineChannelConfig): Promise<LineProactiveRunResult> {
+  const base = workerBase(config);
+  const headers = lineAuthHeaders(config);
+  if (!base || !headers) throw new Error('請先填 Worker 地址和 LINE_WORKER_TOKEN');
+  let res: Response;
+  try {
+    res = await fetch(`${base}/proactive-run`, {
+      method: 'POST',
+      headers: { ...headers, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ force: true }),
+    });
+  } catch {
+    throw new Error('連不上 Worker，檢查地址和 Token 是否填對');
+  }
+  const data: unknown = await res.json().catch(() => null);
+  if (!data || typeof data !== 'object' || typeof (data as Record<string, unknown>).decision !== 'string') {
+    const detail = data && typeof data === 'object' && typeof (data as Record<string, unknown>).message === 'string'
+      ? String((data as Record<string, unknown>).message) : '';
+    throw new Error(`主動訊息測試失敗（${res.status}）${detail ? `：${detail.slice(0, 120)}` : ''}`);
+  }
+  const raw = data as Record<string, unknown>;
+  return {
+    ok: raw.ok === true,
+    decision: asDecision(raw.decision),
+    kind: asNonEmptyString(raw.kind),
+    draft: asNonEmptyString(raw.draft),
+    reason: asNonEmptyString(raw.reason),
+    sent: raw.sent === true,
+    dryRun: raw.dryRun === true,
+  };
+}
+
+/**
+ * 把一次測試的結果翻成一句人話（畫面顯示用）。Worker 回的擋下原因（例如 quiet_hours_taipei）
+ * 是機器字串，這裡翻成她看得懂的說法；模型自己寫的 reason 直接顯示。
+ */
+export function describeProactiveRunResult(result: LineProactiveRunResult): string {
+  if (result.sent) return `已發送到 LINE：${result.draft ?? ''}`;
+  const reason = result.reason ?? '';
+  if (reason === 'proactive_disabled') return '主動訊息開關是關的，先打開再測試';
+  if (reason === 'quiet_hours_taipei') return '現在是安靜時段，他不會發';
+  if (reason.startsWith('daily_cap_reached_')) {
+    const m = /daily_cap_reached_(\d+)\/(\d+)/.exec(reason);
+    return m ? `今天已經發滿 ${m[1]} 則（上限 ${m[2]} 則），要發等明天或調高上限` : '今天已經發滿了';
+  }
+  if (reason.startsWith('spacing_wait_until_')) return '還沒到下次可發的時間，晚點再試';
+  if (reason.startsWith('llm_failed:')) return '模型那邊出錯了，稍後再試一次';
+  if (reason === 'decision_parse_failed') return '模型回的決定看不懂，沒發送；再試一次看看';
+  if (reason === 'no_character_bound') return '還沒綁角色，先選一個角色';
+  if (reason === 'no_snapshot') return '還沒上傳快照，先上傳快照';
+  if (reason.startsWith('push_failed:')) {
+    const detail = reason.slice('push_failed:'.length).trim().slice(0, 120);
+    return `他想發，但沒發出去：${detail || '推播失敗'}`;
+  }
+  if (result.decision === 'send') return `他想發，但沒發出去：${reason || '原因不明'}`;
+  if (!result.ok) return `測試失敗：${reason || '原因不明'}`;
+  return `這次他決定不發：${reason || '沒什麼好說的'}`;
+}

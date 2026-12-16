@@ -11,7 +11,7 @@ import { ApiInput, ApiSecretInput } from './ApiInput';
 import { lineAuthHeaders, lineWebhookUrl, loadLineChannel, saveLineChannel, type LineChannelConfig } from '../../utils/lineChannel';
 import { syncLineMessages, uploadCurrentLineSnapshot } from '../../utils/lineSnapshot';
 import { markLineSnapshotDirty } from '../../utils/lineSnapshotSync';
-import { fetchLineProactiveStatus, loadLastKnownLineProactiveStatus, updateLineProactiveConfig, type LineProactiveStatus } from '../../utils/lineProactive';
+import { describeProactiveRunResult, fetchLineProactiveStatus, loadLastKnownLineProactiveStatus, runLineProactiveNow, updateLineProactiveConfig, type LineProactiveStatus } from '../../utils/lineProactive';
 
 export function LineSettingsEntry({ onOpen, configured, enabled }: {
   onOpen: () => void;
@@ -60,6 +60,8 @@ export function LineSettingsPages({ onClose, addToast, characters, userProfile, 
   const [quietEndDraft, setQuietEndDraft] = useState('7');
   const [quietHoursPending, setQuietHoursPending] = useState(false);
   const [proactiveBusy, setProactiveBusy] = useState(false);
+  const [proactiveTestBusy, setProactiveTestBusy] = useState(false);
+  const [proactiveTestResult, setProactiveTestResult] = useState<string | null>(null);
 
   const persist = useCallback((next: LineChannelConfig) => {
     setConfig(next);
@@ -128,6 +130,31 @@ export function LineSettingsPages({ onClose, addToast, characters, userProfile, 
       addToast(error instanceof Error ? error.message : String(error), 'error');
     } finally {
       setProactiveBusy(false);
+    }
+  };
+
+  /** 立即測試主動訊息：跟每 2 小時排程同一條路（POST /proactive-run + force），不用等下次檢查。 */
+  const testProactiveNow = async () => {
+    if (proactiveBusy || proactiveTestBusy) return;
+    if (!proactive?.enabled) {
+      addToast('主動訊息開關還關著，先打開再測試', 'info');
+      return;
+    }
+    setProactiveBusy(true);
+    setProactiveTestBusy(true);
+    setProactiveTestResult('正在請他決定要不要發…');
+    try {
+      const result = await runLineProactiveNow(config);
+      setProactiveTestResult(describeProactiveRunResult(result));
+      if (result.sent) addToast('已發送到 LINE', 'success');
+      await fetchProactiveStatus();
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      setProactiveTestResult(`測試失敗：${message}`);
+      addToast(message, 'error');
+    } finally {
+      setProactiveBusy(false);
+      setProactiveTestBusy(false);
     }
   };
 
@@ -281,6 +308,13 @@ export function LineSettingsPages({ onClose, addToast, characters, userProfile, 
               disabled={proactiveBusy || (proactive !== null && Number(quietStartDraft) === (proactive.quietStartHour ?? 0) && Number(quietEndDraft) === (proactive.quietEndHour ?? 7))}
               onClick={() => void updateProactive({ quietStartHour: Number(quietStartDraft), quietEndHour: Number(quietEndDraft) })}>{proactiveBusy ? '儲存中…' : '儲存'}</button>
           </div>
+          <div className="flex items-center gap-2 pt-1">
+            <button type="button" className="rounded-lg bg-slate-800 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50"
+              disabled={proactiveBusy || proactiveTestBusy}
+              onClick={() => void testProactiveNow()}>{proactiveTestBusy ? '測試中…' : '立即測試'}</button>
+            <span className="text-xs text-slate-400">馬上跑一次檢查，不用等兩小時</span>
+          </div>
+          {proactiveTestResult ? <p className="text-xs leading-5 text-slate-500">{proactiveTestResult}</p> : null}
           {quietHoursPending ? <p className="text-xs leading-5 text-amber-600">Worker 還沒更新到支援安靜時段設定的版本，上面顯示的仍是目前生效的時段；等 Worker 更新後再試一次。</p> : null}
           {proactiveStale ? <p className="text-xs leading-5 text-amber-600">連不上 Worker，上面是上次看到的狀態（可能不是最新的）；改設定會再試著連一次。</p> : null}
         </> : <p className="text-xs text-slate-400">填好 Worker 地址和 Token 後才看得到主動訊息狀態。</p>}
