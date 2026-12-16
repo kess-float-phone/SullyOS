@@ -16,7 +16,7 @@ import SubtitleSettingsDialog from './SubtitleSettingsDialog';
 import SecretNote from './SecretNote';
 import WaterlineCalibrationModal from './WaterlineCalibrationModal';
 import type { ChatInputPreferences } from '../../utils/chatInputPreferences';
-import { isTranslationLangPreset, normalizeTranslationLangLabel, TRANSLATION_LANG_MAX_LENGTH, TRANSLATION_LANG_PRESETS } from '../../utils/translationLang';
+import { isTranslationLangPreset, normalizeTranslationLangLabel, resolveTranslationLangLabel, TRANSLATION_LANG_MAX_LENGTH, TRANSLATION_LANG_PRESETS } from '../../utils/translationLang';
 import type { ContextRangeMode, ContextRangeSnapshot } from '../../utils/chatContextRange';
 import { trackEvent } from '../../utils/analytics';
 import { CANTONESE_VOICE_SUPPORT_NOTE, VOICE_LANGUAGE_OPTIONS } from '../../utils/voiceLanguage';
@@ -222,7 +222,7 @@ const TranslationLanguagePicker: React.FC<TranslationLanguagePickerProps> = ({
                         onClick={() => onSelect?.(lang)}
                         className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition-all ${value === lang ? selectedClass : 'bg-slate-100 text-slate-500'}`}
                     >
-                        {lang}
+                        {resolveTranslationLangLabel(lang)}
                     </button>
                 ))}
                 {customSelected && (
@@ -582,7 +582,7 @@ const ChatModals: React.FC<ChatModalsProps> = ({
                                     </button>}
                                     {/* Preview */}
                                     <div className="text-[11px] text-center text-slate-500 bg-slate-50 rounded-lg py-2">
-                                        選<span className="font-bold text-slate-700">{translateSourceLang || '?'}</span> 譯<span className="font-bold text-primary">{translateTargetLang || '?'}</span>
+                                        選<span className="font-bold text-slate-700">{resolveTranslationLangLabel(translateSourceLang) || '?'}</span> 譯<span className="font-bold text-primary">{resolveTranslationLangLabel(translateTargetLang) || '?'}</span>
                                     </div>
                                 </div>
                             )}

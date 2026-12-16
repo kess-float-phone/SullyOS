@@ -580,3 +580,12 @@ describe('line_send 工具說明（LINE 發訊息）', () => {
         expect(payload.systemPrompt).not.toContain('line_send');
     });
 });
+
+it.each([false,true])('qualifies the existing Chinese translation preset in the actual payload (Instant Chat=%s)', async timelyByWorker => {
+    const result = await buildChatRequestPayload({...baseInput(),timelyByWorker,
+        translationConfig:{enabled:true,sourceLang:'日本語',targetLang:'中文'}});
+    expect(result.systemPrompt).toContain('<原文>日本語内容</原文>');
+    expect(result.systemPrompt).toContain('<译文>繁體中文（台灣通用）内容</译文>');
+    expect(result.systemPrompt).toContain('<译文>今天要做什麼？</译文>');
+    expect(result.systemPrompt).not.toContain('<译文>今天做什么？</译文>');
+});

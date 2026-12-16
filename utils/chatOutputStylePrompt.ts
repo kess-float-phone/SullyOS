@@ -1,6 +1,6 @@
 import { buildHtmlPrompt } from './htmlPrompt';
 import { buildThinkingChainPrompt, type ThinkingChainSettings } from './thinkingChainPrompt';
-import { normalizeTranslationLangLabel } from './translationLang';
+import { normalizeTranslationLangLabel, resolveTranslationLangLabel, TAIWAN_CHINESE_TRANSLATION_LOCALE } from './translationLang';
 
 /** 双语角色开口前最后一眼的格式提醒：格式说明压在长提示词中间，单靠它模型容易漏标签。 */
 export const BILINGUAL_TAIL_REMINDER = '[Reminder: 每句话必须用 <翻译><原文>...</原文><译文>...</译文></翻译> 标签包裹。一句一个标签。绝对不能省略。]';
@@ -19,10 +19,22 @@ export function buildChatOutputStylePrompt(input: {
     const userProfile = { name: input.userName };
     let prompt = '';
     // ── 4. 双语指令注入 ───────────────────────────────────
-    const sourceLang = normalizeTranslationLangLabel(translationConfig?.sourceLang);
-    const targetLang = normalizeTranslationLangLabel(translationConfig?.targetLang);
+    const sourceLang = resolveTranslationLangLabel(translationConfig?.sourceLang);
+    const targetLang = resolveTranslationLangLabel(translationConfig?.targetLang);
     const bilingualActive = !!(translationConfig?.enabled && sourceLang && targetLang);
     if (bilingualActive && translationConfig) {
+        const hasTaiwanChinese = [sourceLang, targetLang].includes(TAIWAN_CHINESE_TRANSLATION_LOCALE);
+        const isJapanese = ['日本語', '日語', '日语'].includes(sourceLang);
+        const example = hasTaiwanChinese && !(isJapanese && targetLang === TAIWAN_CHINESE_TRANSLATION_LOCALE)
+            ? `<翻译><原文>（以${sourceLang}寫出一句原文）</原文><译文>（譯成${targetLang}）</译文></翻译>`
+            : `<翻译>
+<原文>こんにちは！</原文>
+<译文>你好！</译文>
+</翻译>
+<翻译>
+<原文>今日は何する？</原文>
+<译文>${hasTaiwanChinese ? '今天要做什麼？' : '今天做什么？'}</译文>
+</翻译>`;
         prompt += `\n\n[CRITICAL: 双语输出模式 - 必须严格遵守]
 你的每句话都必须用以下XML标签格式输出双语内容：
 <翻译>
@@ -40,14 +52,7 @@ export function buildChatOutputStylePrompt(input: {
 - 引用命令 [[QUOTE: ...]] 也放在所有<翻译>标签外面；引用内容请原样照抄用户说过的原文（不要翻译、不要包<翻译>标签）
 
 示例（${sourceLang}→${targetLang}）：
-<翻译>
-<原文>こんにちは！</原文>
-<译文>你好！</译文>
-</翻译>
-<翻译>
-<原文>今日は何する？</原文>
-<译文>今天做什么？</译文>
-</翻译>`;
+${example}`;
     }
 
     // ── 5. HTML 卡片模式 ─────────────────────────────────

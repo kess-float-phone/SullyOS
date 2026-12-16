@@ -21,3 +21,11 @@ export function normalizeTranslationLangLabel(input: string | null | undefined):
 export function isTranslationLangPreset(lang: string | null | undefined): boolean {
   return !!lang && TRANSLATION_LANG_PRESETS.includes(lang);
 }
+
+/** Keep the stored preset key as 中文; qualify its output at the prompt and display boundaries. */
+export const TAIWAN_CHINESE_TRANSLATION_LOCALE = '繁體中文（台灣通用）';
+
+export function resolveTranslationLangLabel(input: string | null | undefined): string {
+  const label = normalizeTranslationLangLabel(input);
+  return label === '中文' ? TAIWAN_CHINESE_TRANSLATION_LOCALE : label;
+}
