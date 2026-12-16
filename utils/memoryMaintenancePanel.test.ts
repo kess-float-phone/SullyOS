@@ -26,17 +26,17 @@ beforeEach(async () => {
 afterEach(async () => { await act(async () => root.unmount()); host.remove(); });
 describe('manual maintenance dialog', () => {
     it('stops after each phase and keeps the next phase on reopening', async () => {
-        await click('开始 / 继续维护'); await click('下一步');
+        await click('開始 / 繼續維護'); await click('下一步');
         expect(mocks.extract).toHaveBeenCalledTimes(1); expect(mocks.compress).not.toHaveBeenCalled(); expect(mocks.plates).not.toHaveBeenCalled();
         expect(localStorage.getItem('mp_manualStep_manual-test')).toBe('1');
-        await click('稍后继续'); await click('开始 / 继续维护'); await click('下一步');
+        await click('稍後繼續'); await click('開始 / 繼續維護'); await click('下一步');
         expect(mocks.plates).not.toHaveBeenCalled();
         await click('下一步'); expect(mocks.plates).toHaveBeenCalledTimes(1);
         expect(host.textContent).toContain('本轮完成');
     });
     it('failed extraction stays on its step and does not run later phases', async () => {
         mocks.extract.mockResolvedValue(null);
-        await click('开始 / 继续维护'); await click('下一步');
+        await click('開始 / 繼續維護'); await click('下一步');
         expect(host.textContent).toContain('提取未完成');
         expect(localStorage.getItem('mp_manualStep_manual-test')).toBeNull();
         expect(mocks.boxes).not.toHaveBeenCalled(); expect(mocks.plates).not.toHaveBeenCalled();
@@ -44,7 +44,7 @@ describe('manual maintenance dialog', () => {
     it('compresses one box only and defers plate requests', async () => {
         localStorage.setItem('mp_manualStep_manual-test', '1');
         mocks.boxes.mockResolvedValue([{ id: 'box-1', liveMemoryIds: ['a','b','c','d'] }, { id: 'box-2', liveMemoryIds: ['e','f','g','h'] }]);
-        await click('开始 / 继续维护'); await click('下一步');
+        await click('開始 / 繼續維護'); await click('下一步');
         expect(mocks.compress.mock.calls[0][0]).toEqual(['box-1']);
         expect(mocks.compress.mock.calls[0][1].deferPlateMaintenance).toBe(true);
         expect(mocks.plates).not.toHaveBeenCalled(); expect(host.textContent).toContain('继续压缩');

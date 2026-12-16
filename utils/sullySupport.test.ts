@@ -28,12 +28,12 @@ afterEach(async () => { await act(async () => root.unmount()); host.remove(); })
 it('only offers WeChat and treats a cancelled share as cancellation', async () => {
     expect(host.textContent).not.toContain('支付宝');
     expect(host.querySelector('[role=tablist]')).toBeNull();
-    await click(button('保存投喂小票'));
+    await click(button('儲存投餵小票'));
     expect(fetchBlobForShare).toHaveBeenLastCalledWith(expect.stringContaining('wechat-support-card'), 'image/png');
     expect(shareOrDownloadBlob).toHaveBeenLastCalledWith(expect.objectContaining({ fileName: 'Sully-微信投喂小票.png' }));
     expect(host.textContent).toContain('已交给浏览器下载');
     vi.mocked(shareOrDownloadBlob).mockResolvedValueOnce('cancelled');
-    await click(button('保存投喂小票'));
+    await click(button('儲存投餵小票'));
     expect(host.querySelector('[role=status]')?.textContent).toBe('');
 });
 
@@ -41,12 +41,12 @@ it('prepares before the tap and invokes sharing synchronously in the click gestu
     let resolve!: (value: Blob) => void;
     vi.mocked(fetchBlobForShare).mockReturnValueOnce(new Promise(done => { resolve = done; }));
     await click(button('打开原始赞赏码'));
-    expect(button('正在准备图片').disabled).toBe(true);
-    await click(host.querySelector('[aria-label="返回打赏页面"]')!);
+    expect(button('正在準備圖片').disabled).toBe(true);
+    await click(host.querySelector('[aria-label="返回打賞頁面"]')!);
     await act(async () => resolve(new Blob(['original png'])));
     expect(shareOrDownloadBlob).not.toHaveBeenCalled();
     act(() => {
-        button('保存投喂小票').click();
+        button('儲存投餵小票').click();
         expect(shareOrDownloadBlob).toHaveBeenCalledWith(expect.objectContaining({ fileName: 'Sully-微信投喂小票.png' }));
     });
     await act(async () => {});
@@ -54,18 +54,18 @@ it('prepares before the tap and invokes sharing synchronously in the click gestu
 
 it('reports save errors, keeps the original-code fallback and returns one level', async () => {
     vi.mocked(shareOrDownloadBlob).mockRejectedValueOnce(new Error('share unavailable'));
-    await click(button('保存投喂小票'));
+    await click(button('儲存投餵小票'));
     expect(host.textContent).toContain('暂时无法保存');
     const trigger = button('打开原始赞赏码');
     await click(trigger);
     expect(host.querySelector('.original-page img')?.getAttribute('src')).toContain('wechat-original');
-    await click(button('保存原始码'));
+    await click(button('儲存原始碼'));
     expect(fetchBlobForShare).toHaveBeenLastCalledWith(expect.stringContaining('wechat-original'), 'image/png');
     await act(async () => { expect(handleLocalBack()).toBe(true); });
     expect(host.querySelector('.original-page')).toBeNull();
     expect(document.activeElement).toBe(trigger);
     expect(close).not.toHaveBeenCalled();
-    await click(host.querySelector('[aria-label="返回设置"]')!);
+    await click(host.querySelector('[aria-label="返回設定"]')!);
     expect(close).toHaveBeenCalledOnce();
     expect(handleLocalBack()).toBe(false);
 });
@@ -73,9 +73,9 @@ it('reports save errors, keeps the original-code fallback and returns one level'
 it('allows preparation to be retried without automatically sharing on completion', async () => {
     vi.mocked(fetchBlobForShare).mockRejectedValueOnce(new Error('offline'));
     await click(button('打开原始赞赏码'));
-    expect(host.textContent).toContain('图片暂未准备好');
-    await click(button('重新准备图片'));
+    expect(host.textContent).toContain('圖片暫未準備好');
+    await click(button('重新準備圖片'));
     expect(shareOrDownloadBlob).not.toHaveBeenCalled();
-    await click(button('保存原始码'));
+    await click(button('儲存原始碼'));
     expect(shareOrDownloadBlob).toHaveBeenCalledWith(expect.objectContaining({ fileName: 'Sully-微信赞赏-原始码.png' }));
 });

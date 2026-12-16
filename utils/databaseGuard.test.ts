@@ -84,10 +84,10 @@ it('shows actionable index-conflict diagnostics, exposes the rescue export entry
   function Child() { mounted(); return null; }
   await mount(React.createElement(Child));
   expect(mounted).not.toHaveBeenCalled();
-  expect(host.textContent).toContain('读取失败不代表数据已被清空');
-  expect(host.textContent).toContain('内部索引冲突');
-  expect(host.textContent).toContain('紧急抢救导出备份');
-  expect(host.textContent).toContain('生成抢救备份包');
+  expect(host.textContent).toContain('讀取失敗不代表資料已被清空');
+  expect(host.textContent).toContain('內部索引衝突');
+  expect(host.textContent).toContain('緊急搶救匯出備份');
+  expect(host.textContent).toContain('生成搶救備份包');
   expect(host.textContent).not.toContain('如果其他页面');
   expect(host.querySelector('textarea')!.value).toContain('UnknownError');
   expect(host.querySelector('textarea')!.value).not.toContain('secret-preserve');
@@ -101,10 +101,10 @@ it('iOS 包里不引去网页更新、清网站数据或换浏览器，网页版
   await act(async () => root!.unmount()); host.remove(); root = undefined;
   ios.on = true;
   await mount(null);
-  expect(host.textContent).toContain('读取失败不代表数据已被清空');
+  expect(host.textContent).toContain('讀取失敗不代表資料已被清空');
   expect(host.querySelector('a[href$="recover.html"]')).toBeNull();
   const guidance = [...host.querySelectorAll('p, li, a')].map(item => item.textContent).join('\n');
-  expect(guidance).not.toMatch(/浏览器|网站数据|网页更新|标签页/);
+  expect(guidance).not.toMatch(/瀏覽器|網站資料|網頁更新|標籤頁/);
 });
 
 it('unmounts the active app after an open failure caught by a background caller', async () => {
@@ -114,8 +114,8 @@ it('unmounts the active app after an open failure caught by a background caller'
   await mount(React.createElement(Child));
   await act(async () => reportDatabaseFailure(new Error('Index with the same ID already exists')));
   expect(stopped).toHaveBeenCalledOnce();
-  expect(host.querySelector('h1')!.textContent).toBe('暂时无法读取本地数据');
-  expect(host.textContent).toContain('生成抢救备份包');
+  expect(host.querySelector('h1')!.textContent).toBe('暫時無法讀取本地資料');
+  expect(host.textContent).toContain('生成搶救備份包');
 });
 
 it('explains missing-file NotReadableError and runs two-step rescue export + chunked native-safe handover', async () => {
@@ -140,9 +140,9 @@ it('explains missing-file NotReadableError and runs two-step rescue export + chu
   });
 
   await mount(React.createElement('p', null, '桌面'));
-  expect(host.textContent).toContain('浏览器报告本地数据文件缺失');
+  expect(host.textContent).toContain('浏览器報告本地資料檔案缺失');
 
-  const generateBtn = Array.from(host.querySelectorAll('button')).find(b => b.textContent?.includes('生成抢救备份包'))!;
+  const generateBtn = Array.from(host.querySelectorAll('button')).find(b => b.textContent?.includes('生成搶救備份包'))!;
   expect(generateBtn).toBeTruthy();
   await act(async () => { generateBtn.click(); });
 
@@ -152,7 +152,7 @@ it('explains missing-file NotReadableError and runs two-step rescue export + chu
 
   // First save attempt: user cancels system share -> reported as cancelled, save button stays ready
   mocks.shareBlob.mockResolvedValueOnce('cancelled');
-  const saveBtn = Array.from(host.querySelectorAll('button')).find(b => b.textContent?.includes('保存抢救备份 (.zip)'))!;
+  const saveBtn = Array.from(host.querySelectorAll('button')).find(b => b.textContent?.includes('儲存搶救備份 (.zip)'))!;
   expect(saveBtn).toBeTruthy();
   await act(async () => { saveBtn.click(); });
   expect(mocks.shareBlob).toHaveBeenCalledWith({
@@ -176,11 +176,11 @@ it('explains missing-file NotReadableError and runs two-step rescue export + chu
   await act(async () => { saveBtn.click(); });
   expect(mocks.track).toHaveBeenCalledWith('保存数据库抢救备份', { 结果: '失败' });
   mocks.rescueExport.mockRejectedValueOnce(new Error('secret-char-id'));
-  const regenerate = Array.from(host.querySelectorAll('button')).find(b => b.textContent === '重新生成')!;
+  const regenerate = Array.from(host.querySelectorAll('button')).find(b => b.textContent === '重新產生')!;
   await act(async () => { regenerate.click(); });
   expect(mocks.track).toHaveBeenCalledWith('导出数据库抢救备份', { 结果: '失败' });
-  expect(host.textContent).not.toContain('保存抢救备份 (.zip)');
-  expect(host.textContent).toContain('生成抢救备份包');
+  expect(host.textContent).not.toContain('儲存搶救備份 (.zip)');
+  expect(host.textContent).toContain('生成搶救備份包');
   expect(JSON.stringify(mocks.track.mock.calls)).not.toContain('secret-char-id');
   expect(JSON.stringify(mocks.track.mock.calls)).not.toContain('秘密名字');
 });

@@ -110,8 +110,8 @@ describe('小剧场断点播放', () => {
 
         await renderPlayer();
         expect(host.textContent).toContain('雨天小剧场');
-        button('从头播放');
-        await act(async () => button('继续上次').click());
+        button('從頭播放');
+        await act(async () => button('繼續上次').click());
         expect(host.textContent).toContain('第二段');
         expect(host.textContent).not.toContain('第一段');
     });
@@ -150,21 +150,21 @@ describe('小剧场断点播放', () => {
         })));
         expect(host.textContent).toContain('未看完');
         expect(host.textContent).not.toContain(script.summary);
-        await act(async () => button('继续上次').click());
+        await act(async () => button('繼續上次').click());
         expect(onReplay).toHaveBeenLastCalledWith(log, 'resume');
-        await act(async () => button('从头播放').click());
+        await act(async () => button('從頭播放').click());
         expect(onReplay).toHaveBeenLastCalledWith(log, 'restart');
     });
 
     it('从头播放会重置断点，随后直接离开页面也能继续新的进度', async () => {
         character.phoneState!.simLogs![0].playback = { beatIndex: 1, status: 'playing' };
         await renderPlayer();
-        await act(async () => button('从头播放').click());
+        await act(async () => button('從頭播放').click());
         expect(character.phoneState?.simLogs?.[0].playback?.beatIndex).toBe(0);
         await advance();
         await act(async () => root.render(null)); // 模拟系统返回／切换 App，不走退出按钮。
         await renderPlayer();
-        await act(async () => button('继续上次').click());
+        await act(async () => button('繼續上次').click());
         expect(host.textContent).toContain('第二段');
         expect(character.phoneState?.simLogs).toHaveLength(1);
     });

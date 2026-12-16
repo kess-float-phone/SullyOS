@@ -39,11 +39,11 @@ it.each(['detail', 'menu'])('%s 入口有旧同步编号也允许补发，不依
     const record = host.querySelector('[aria-label="查看一杯咖啡详情，长按可同步到私聊"]')!;
     expect(record).not.toBeNull();
     await act(async () => record.dispatchEvent(new MouseEvent(entry === 'detail' ? 'click' : 'contextmenu', { bubbles: true, cancelable: true })));
-    const sync = button('检查并补同步到私聊');
+    const sync = button('檢查並補同步到私聊');
     expect(sync).toBeDefined(); expect(sync.disabled).toBe(false);
     await act(async () => sync.click());
     expect(mocks.sync).toHaveBeenCalledWith('c', 'r', '淘宝');
-    expect(mocks.toast).toHaveBeenCalledWith('已把这条查手机记录同步到私聊', 'success');
+    expect(mocks.toast).toHaveBeenCalledWith('已把這條查手機記錄同步到私聊', 'success');
 });
 
 it('同步期间防连点，已有卡片给出提示，失败后仍可再试', async () => {
@@ -51,12 +51,12 @@ it('同步期间防连点，已有卡片给出提示，失败后仍可再试', a
     await act(async () => record.dispatchEvent(new MouseEvent('click', { bubbles: true })));
     let reject!: (error: Error) => void;
     mocks.sync.mockReturnValueOnce(new Promise((_resolve, fail) => { reject = fail; }));
-    const sync = button('检查并补同步到私聊');
+    const sync = button('檢查並補同步到私聊');
     await act(async () => { sync.click(); sync.click(); });
     expect(mocks.sync).toHaveBeenCalledTimes(1); expect(sync.disabled).toBe(true);
     await act(async () => reject(new Error('保存失败')));
     expect(sync.disabled).toBe(false);
     mocks.sync.mockResolvedValueOnce({ inserted: false, messageId: 99 });
     await act(async () => sync.click());
-    expect(mocks.toast).toHaveBeenLastCalledWith('私聊中已有这条记录，无需重复同步', 'info');
+    expect(mocks.toast).toHaveBeenLastCalledWith('私聊中已有這條記錄，無需重複同步', 'info');
 });

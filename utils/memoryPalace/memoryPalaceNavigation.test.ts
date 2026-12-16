@@ -108,7 +108,7 @@ describe('MemoryPalaceApp list scroll preservation and return sync', () => {
             findClickableByText('阿泽').click();
         });
         await act(async () => {
-            findClickableByText('查看全部记忆').click();
+            findClickableByText('檢視全部記憶').click();
         });
 
         const allScroll = host.querySelector<HTMLDivElement>('[data-mp-scroll-view="all"]');
@@ -128,19 +128,19 @@ describe('MemoryPalaceApp list scroll preservation and return sync', () => {
 
         // 编辑标签并保存（不改正文，不触发 Embedding API）
         await act(async () => {
-            findClickableByText('编辑').click();
+            findClickableByText('編輯').click();
         });
-        const tagInput = host.querySelector<HTMLInputElement>('input[placeholder*="标签1"]')!;
+        const tagInput = host.querySelector<HTMLInputElement>('input[placeholder*="標籤1"]')!;
         await act(async () => {
             Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(tagInput, '烟花, 纪念日');
             tagInput.dispatchEvent(new Event('input', { bubbles: true }));
             tagInput.dispatchEvent(new Event('change', { bubbles: true }));
         });
         await act(async () => {
-            findClickableByText('保存修改').click();
+            findClickableByText('儲存變更').click();
             await new Promise(resolve => setTimeout(resolve, 30));
         });
-        expect(addToast).toHaveBeenCalledWith('记忆设置已保存', 'success');
+        expect(addToast).toHaveBeenCalledWith('記憶設定已儲存', 'success');
 
         // 左上角返回「全部记忆」：滚动位置仍为 420，且新标签立即展示在列表中
         await act(async () => {
@@ -188,7 +188,7 @@ describe('MemoryPalaceApp list scroll preservation and return sync', () => {
         const restoredPalace = host.querySelector<HTMLDivElement>('[data-mp-scroll-view="palace"]');
         expect(restoredPalace).not.toBeNull();
         expect(restoredPalace!.scrollTop).toBe(260);
-        expect(host.textContent).toContain('阿泽 的记忆宫殿');
+        expect(host.textContent).toContain('阿泽 的記憶宮殿');
     });
 });
 
@@ -203,16 +203,16 @@ it('远程设置保留上传进度、错误原因和未尝试数量，统计只�
     const http = vi.fn().mockResolvedValueOnce(new Response(null, { status: 201 })).mockReturnValueOnce(pendingPage);
     vi.stubGlobal('fetch', http);
     await act(async () => { root.render(React.createElement(MemoryPalaceApp)); });
-    act(() => host.querySelector<HTMLElement>('[title="记忆宫殿全局配置（API 等）"]')!.click());
-    act(() => findClickableByText('同步本地向量到远程').click());
+    act(() => host.querySelector<HTMLElement>('[title="記憶宮殿全域配置（API 等）"]')!.click());
+    act(() => findClickableByText('同步本地向量到遠端').click());
     await act(async () => { await vi.waitFor(() => expect(http).toHaveBeenCalledTimes(2)); });
-    expect(host.querySelector('[role="status"]')?.textContent).toContain('成功 50 · 失败 0 · 上传中 50 · 尚未尝试 1');
+    expect(host.querySelector('[role="status"]')?.textContent).toContain('成功 50 · 失敗 0 · 上傳中 50 · 尚未嘗試 1');
     await act(async () => {
         rejectPage(Response.json({ code: '42501', message: '隐私正文' }, { status: 403 }));
         await vi.waitFor(() => expect(addToast).toHaveBeenCalledWith(expect.stringContaining('同步结束'), 'error'));
     });
     const summary = host.querySelector('[role="status"]')?.textContent;
-    expect(summary).toContain('成功 50 · 失败 50 · 尚未尝试 1');
+    expect(summary).toContain('成功 50 · 失敗 50 · 尚未嘗試 1');
     expect(summary).toContain('42501');
     expect(summary).toContain('读写权限');
     expect(trackEvent.mock.calls.filter(([name]) => name.includes('记忆向量'))).toEqual([

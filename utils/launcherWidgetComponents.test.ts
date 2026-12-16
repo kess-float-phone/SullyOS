@@ -81,7 +81,7 @@ describe('自制模板管理面板', () => {
         const manager = React.createElement(CustomWidgetManager);
         await render(osValue({ launcherCustomWidgets: [TEMPLATE_A] }), manager);
         await act(async () => { typeInto(container.querySelector('textarea[aria-label="模板 JSON"]')!, JSON.stringify({ ...TEMPLATE_A, name: '模板甲新版' })); });
-        await act(async () => { buttonByText('导入模板').click(); });
+        await act(async () => { buttonByText('匯入模板').click(); });
         expect(hoisted.confirmResolve).toBeTypeOf('function');
         // 确认框开着的时候，别处往主题里加了一个模板
         await render(osValue({ launcherCustomWidgets: [TEMPLATE_A, TEMPLATE_B] }), manager);
@@ -96,7 +96,7 @@ describe('自制模板管理面板', () => {
         const manager = React.createElement(CustomWidgetManager);
         const instances = { 'widget:custom:tpl-a#k3x9a': {} };
         await render(osValue({ launcherCustomWidgets: [TEMPLATE_A], launcherWidgetInstances: instances }), manager);
-        await act(async () => { buttonByText('删除').click(); });
+        await act(async () => { buttonByText('刪除').click(); });
         await render(osValue({
             launcherCustomWidgets: [TEMPLATE_A],
             launcherWidgetInstances: { ...instances, 'widget:photo#p1q2r': { config: { image: 'blobref:new' } } },
@@ -134,8 +134,8 @@ describe('自制模板管理面板', () => {
         const broken = { ...TEMPLATE_B, html: '<script>alert(1)</script>' };
         await render(osValue({ launcherCustomWidgets: [TEMPLATE_A, broken] }), React.createElement(CustomWidgetManager));
         const items = [...container.querySelectorAll('li')];
-        expect(items[0].textContent).not.toContain('有问题');
-        expect(items[1].textContent).toContain('有问题');
+        expect(items[0].textContent).not.toContain('有問題');
+        expect(items[1].textContent).toContain('有問題');
         expect(items[1].textContent).toContain('html 里不能有 <script> 标签。');
         expect(items[1].textContent).not.toContain('请删掉这个标签');
     });
@@ -153,7 +153,7 @@ describe('校验不过的模板组件', () => {
         const props = { id: 'widget:custom:tpl-a#k3x9a', size: { w: 2, h: 2 }, config: {}, staticPreview: false };
         await render(osValue(theme), React.createElement(TemplateWidget, { ...props, editing: true }));
         const placeholder = container.querySelector('.launcher-widget-placeholder');
-        expect(placeholder?.textContent).toBe('这个模板有问题，无法显示');
+        expect(placeholder?.textContent).toBe('這個模板有問題，無法顯示');
         await render(osValue(theme), React.createElement(TemplateWidget, { ...props, editing: false }));
         expect(container.innerHTML).toBe('');
         vi.doUnmock('../components/launcher/widgetData');
