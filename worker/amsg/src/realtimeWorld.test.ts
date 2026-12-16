@@ -232,6 +232,15 @@ describe('热榜快照', () => {
         expect(out).toContain('上个时段的');
     });
 
+    it('does not fall back to a fresh snapshot from a different platform set', async () => {
+        const out = await run({
+            toolConfig: cfg({ newsEnabled: true }),
+            globalRows: [hotNewsSnapshot('2026-12-25#3', ['weibo', 'zhihu', 'baidu', 'bilibili', 'douyin'], ['舊的來源快照'])],
+            timeAwarenessEnabled: false,
+        });
+        expect(out).toBe('');
+    });
+
     it('拉不到且快照是隔天的 → 整段不说热搜（那不叫「最近发生的事」了）', async () => {
         const out = await run({
             toolConfig: cfg({ newsEnabled: true, newsPlatforms: ['weibo'] }),

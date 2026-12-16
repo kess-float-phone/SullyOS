@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { DB } from './db';
 import { HOTNEWS_API_BASE_URL, RealtimeContextManager } from './realtimeContext';
 
 function jsonResponse(body: unknown, ok = true, status = 200) {
@@ -48,5 +49,18 @@ describe('RealtimeContextManager.fetchHotNews', () => {
         vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse({}, false, 503)));
 
         await expect(RealtimeContextManager.fetchHotNews(['weibo'])).resolves.toEqual([]);
+    });
+});
+
+describe('selected-platform snapshot isolation', () => {
+    it('does not reuse a latest snapshot from a different platform set', async () => {
+        vi.spyOn(DB, 'getHotNewsSnapshot').mockResolvedValue(null);
+        vi.spyOn(DB, 'getLatestHotNewsSnapshot').mockResolvedValue({
+            id: '2026-12-16#2', date: '2026-12-16', slot: 2, slotLabel: '上午',
+            items: [{ title: '舊熱榜', source: '微博' }],
+            platforms: ['weibo', 'zhihu', 'baidu', 'bilibili', 'douyin'], fetchedAt: Date.now(),
+        });
+        vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 503 })));
+        await expect(RealtimeContextManager.getSlottedHotNews({} as any)).resolves.toEqual([]);
     });
 });

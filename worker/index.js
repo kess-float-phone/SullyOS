@@ -2548,6 +2548,39 @@ export async function handleDoubaoAsr(request) {
   return new Response(null, { status: 101, webSocket: client });
 }
 
+// Keep this one fixed feed in the standalone Worker (no module imports on copy/paste deployments).
+const TAIWAN_NEWS_GOOGLE_RSS = 'https://news.google.com/rss?hl=zh-TW&gl=TW&ceid=TW%3Azh-Hant';
+const TAIWAN_NEWS_MAX_BYTES = 512 * 1024;
+async function handleTaiwanNews(request, url) {
+  const headers = { 'Access-Control-Allow-Origin': '*', 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store', 'Content-Security-Policy': "default-src 'none'; sandbox" };
+  const fail = status => new Response(null, { status, headers });
+  if (request.method !== 'GET') return fail(405);
+  if (url.searchParams.get('platform') !== 'google_tw' || [...url.searchParams].length !== 1) return fail(400);
+  try {
+    const upstream = await fetch(TAIWAN_NEWS_GOOGLE_RSS, {
+      headers: { Accept: 'application/rss+xml, application/xml, text/xml' },
+      signal: AbortSignal.timeout(5000), redirect: 'error',
+      cf: { cacheEverything: true, cacheTtlByStatus: { '200': 300, '201-599': 0 } },
+    });
+    if (!upstream.ok || !/^(?:application\/(?:rss\+xml|xml)|text\/xml)(?:;|$)/i.test(upstream.headers.get('content-type') || '')
+        || Number(upstream.headers.get('content-length')) > TAIWAN_NEWS_MAX_BYTES) return fail(502);
+    const reader = upstream.body?.getReader();
+    if (!reader) return fail(502);
+    const chunks = [];
+    let size = 0;
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      size += value.length;
+      if (size > TAIWAN_NEWS_MAX_BYTES) { await reader.cancel(); return fail(502); }
+      chunks.push(value);
+    }
+    return new Response(new Blob(chunks), { headers: { ...headers, 'Content-Type': 'application/rss+xml; charset=utf-8', 'Cache-Control': 'public, max-age=300' } });
+  } catch {
+    return fail(502);
+  }
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
@@ -2561,6 +2594,7 @@ export default {
       return new Response(null, { status: 204, headers: corsHeaders(origin) });
     }
 
+    if (url.pathname === '/taiwan-news') return handleTaiwanNews(request, url);
     if (url.pathname === '/tikhub') return handleTikHub(request);
     if (url.pathname === '/weibo') return weiboBridge.handleWeibo(request);
     if (url.pathname === '/weibo-image') return weiboBridge.handleWeiboImage(request);

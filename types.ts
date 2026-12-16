@@ -794,6 +794,7 @@ export interface RealtimeConfig {
   newsEnabled: boolean;
   newsApiKey?: string;
   newsPlatforms?: string[];  // hot_news 热榜平台 key 列表（默认主源，免鉴权），留空用内置默认
+  newsPlatformsExplicit?: boolean;
 
   // Notion 配置
   notionEnabled: boolean;
@@ -818,6 +819,7 @@ export interface RealtimeConfig {
 
 // 热点单条（与 realtimeContext 的 NewsItem 结构一致，单独放在 types 里避免循环依赖）
 export interface HotNewsItem {
+  publisher?: string;
   title: string;
   source?: string;  // 平台展示名，如「微博」
   url?: string;

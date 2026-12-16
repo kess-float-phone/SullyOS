@@ -113,6 +113,12 @@ describe('buildToolConfig / parseToolConfig', () => {
     expect('feishuAppId' in config).toBe(false);
   });
 
+  it('carries explicit legacy-news selection markers without changing platform order', () => {
+    const newsPlatforms = ['weibo', 'zhihu', 'baidu', 'bilibili', 'douyin'];
+    const config = buildToolConfig({ newsPlatforms, newsPlatformsExplicit: true } as unknown as RealtimeConfig);
+    expect(parseToolConfig(JSON.stringify(config))).toMatchObject({ newsPlatforms, newsPlatformsExplicit: true });
+  });
+
   it('无 realtimeConfig 时出全禁用配置（而不是抛错）', () => {
     const config = buildToolConfig(undefined);
     expect(config.newsEnabled).toBe(false);

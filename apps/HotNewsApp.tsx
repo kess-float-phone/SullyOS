@@ -5,14 +5,16 @@ import { ArrowClockwise, Newspaper, WarningCircle, ArrowSquareOut } from '@phosp
 import { DB } from '../utils/db';
 import { RealtimeContextManager } from '../utils/realtimeContext';
 import { trackEvent } from '../utils/analytics';
-import { IS_IOS_PACKAGE } from '../utils/iosPackage';
+import { resolveHotNewsPlatforms, sameHotNewsPlatforms } from '../utils/realtimeWorldCore';
 import type { HotNewsSnapshot, HotNewsItem } from '../types';
 
 const SLOT_WINDOW = ['00:00–04:00', '04:00–08:00', '08:00–12:00', '12:00–16:00', '16:00–20:00', '20:00–24:00'];
 
 const HotNewsApp: React.FC = () => {
     const { closeApp, realtimeConfig, addToast } = useOS();
-    const [snapshot, setSnapshot] = useState<HotNewsSnapshot | null>(null);
+    const [storedSnapshot, setSnapshot] = useState<HotNewsSnapshot | null>(null);
+    const platforms = resolveHotNewsPlatforms(realtimeConfig.newsPlatforms, realtimeConfig.newsPlatformsExplicit);
+    const snapshot = storedSnapshot && sameHotNewsPlatforms(storedSnapshot.platforms, platforms) ? storedSnapshot : null;
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
 
@@ -23,11 +25,13 @@ const HotNewsApp: React.FC = () => {
             await RealtimeContextManager.getSlottedHotNews(realtimeConfig);
             const { id } = RealtimeContextManager.getHotNewsSlot();
             let snap = await DB.getHotNewsSnapshot(id);
-            if (!snap) snap = await DB.getLatestHotNewsSnapshot();
-            setSnapshot(snap);
-            if (!snap) setError(IS_IOS_PACKAGE ? '暂时拉不到热点，可能是网络问题，请稍后再试。' : '暂时拉不到热点（可能是网络 / 浏览器 CORS 限制）。换到安卓端、或稍后再试。');
+            const selected = resolveHotNewsPlatforms(realtimeConfig.newsPlatforms, realtimeConfig.newsPlatformsExplicit);
+            if (!snap || !sameHotNewsPlatforms(snap.platforms, selected)) snap = await DB.getLatestHotNewsSnapshot();
+            const matching = snap && sameHotNewsPlatforms(snap.platforms, selected) ? snap : null;
+            setSnapshot(matching);
+            if (!matching) setError('暫時無法取得新聞，請稍後再試。');
         } catch (e: any) {
-            setError(e?.message || '加载失败');
+            setError(e?.message || '載入失敗');
         } finally {
             setLoading(false);
         }
@@ -40,22 +44,22 @@ const HotNewsApp: React.FC = () => {
         trackEvent('手动刷新热点日报');
         try {
             const { id, date, slot, label } = RealtimeContextManager.getHotNewsSlot();
-            const platforms = (realtimeConfig.newsPlatforms && realtimeConfig.newsPlatforms.length > 0)
-                ? realtimeConfig.newsPlatforms
-                : RealtimeContextManager.DEFAULT_HOTNEWS_PLATFORMS;
-            const items = await RealtimeContextManager.fetchHotNews(platforms);
+            const platforms = resolveHotNewsPlatforms(realtimeConfig.newsPlatforms, realtimeConfig.newsPlatformsExplicit);
+            const items = await RealtimeContextManager.fetchHotNews(platforms, undefined, undefined, true);
             if (items.length > 0) {
                 const fresh: HotNewsSnapshot = { id, date, slot, slotLabel: label, items, platforms, fetchedAt: Date.now() };
                 await DB.saveHotNewsSnapshot(fresh);
                 setSnapshot(fresh);
-                addToast(`已刷新 · ${label} ${items.length} 条`, 'success');
+                addToast(`已重新整理 · ${label} ${items.length} 則`, 'success');
             } else {
                 const latest = await DB.getLatestHotNewsSnapshot();
-                setSnapshot(latest);
-                addToast('重新整理失敗，沿用上次結果', 'error');
+                const matching = latest && sameHotNewsPlatforms(latest.platforms, platforms) ? latest : null;
+                setSnapshot(matching);
+                if (!matching) setError('暫時無法取得新聞，請稍後再試。');
+                addToast(matching ? '重新整理失敗，沿用上次結果' : '重新整理失敗', 'error');
             }
         } catch (e: any) {
-            setError(e?.message || '刷新失败');
+            setError(e?.message || '重新整理失敗');
         } finally {
             setLoading(false);
         }
@@ -68,7 +72,7 @@ const HotNewsApp: React.FC = () => {
     if (snapshot) {
         const map = new Map<string, HotNewsItem[]>();
         for (const it of snapshot.items) {
-            const key = it.source || '热点';
+            const key = it.source || '新聞';
             if (!map.has(key)) map.set(key, []);
             map.get(key)!.push(it);
         }
@@ -76,7 +80,7 @@ const HotNewsApp: React.FC = () => {
     }
 
     const fetchedTime = snapshot
-        ? new Date(snapshot.fetchedAt).toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
+        ? new Date(snapshot.fetchedAt).toLocaleString('zh-TW', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
         : '';
 
     return (
@@ -162,6 +166,9 @@ const HotNewsApp: React.FC = () => {
                                                 ) : (
                                                     <span className="text-stone-800">{it.title}</span>
                                                 )}
+                                                {it.publisher && !it.title.endsWith(` - ${it.publisher}`) && (
+                                                    <p className="text-[11px] text-stone-500 leading-snug mt-0.5">發布：{it.publisher}</p>
+                                                )}
                                                 {it.desc && it.desc !== it.title && (
                                                     <p className="text-[11px] text-stone-500/90 leading-snug mt-0.5">{it.desc}</p>
                                                 )}
@@ -176,7 +183,7 @@ const HotNewsApp: React.FC = () => {
 
                 {snapshot && (
                     <p className="text-center text-[10px] text-stone-400 mt-6 tracking-wide">
-                        — 資料來自 news.orz.ai 多平臺熱榜 · 每天 6 個時段自動更新 · 點右上角可手動重新整理 —
+                        資料來源：{grouped.map(({ source }) => source).join('、') || '所選來源'} · 每天 6 個時段更新 · 右上角可重新整理
                     </p>
                 )}
             </div>

@@ -57,7 +57,7 @@ import { loadUserLocationConfig, type UserLocationConfig } from '../utils/userLo
 import { saveUserLocationConfig } from '../utils/userLocation';
 import { consumeHolidaySettings, hasHolidaySettingsRequest, type UserHolidayConfig } from '../utils/userHolidays';
 import { NotionManager, FeishuManager, RealtimeContextManager } from '../utils/realtimeContext';
-import { normalizeFreeWeatherSource } from '../utils/realtimeWorldCore';
+import { HOTNEWS_PLATFORM_LABELS, normalizeFreeWeatherSource, resolveHotNewsPlatforms, sameHotNewsPlatforms } from '../utils/realtimeWorldCore';
 import WeatherSourceSettings from '../components/settings/WeatherSourceSettings';
 import { XhsMcpClient } from '../utils/xhsMcpClient';
 import { resolveXhsDeploymentMode } from '../utils/xhsMcpConfig';
@@ -135,6 +135,8 @@ import UsageLoading from '../components/settings/UsageLoading';
 
 // hot_news（news.orz.ai）可选热榜平台。key 必须与 API 的 ?platform= 完全一致。
 const HOTNEWS_PLATFORM_OPTIONS: { key: string; label: string }[] = [
+    { key: 'google_tw', label: HOTNEWS_PLATFORM_LABELS.google_tw },
+    { key: 'yahoo_tw', label: HOTNEWS_PLATFORM_LABELS.yahoo_tw },
     { key: 'weibo', label: '微博' },
     { key: 'zhihu', label: '知乎' },
     { key: 'baidu', label: '百度' },
@@ -917,7 +919,7 @@ const Settings: React.FC = () => {
       setRtWeatherCity(realtimeConfig.weatherCity);
       setRtNewsEnabled(realtimeConfig.newsEnabled);
       setRtNewsApiKey(realtimeConfig.newsApiKey || '');
-      setRtNewsPlatforms(realtimeConfig.newsPlatforms || ['weibo', 'zhihu', 'baidu', 'bilibili', 'douyin']);
+      setRtNewsPlatforms(resolveHotNewsPlatforms(realtimeConfig.newsPlatforms, realtimeConfig.newsPlatformsExplicit));
       setRtNotionEnabled(realtimeConfig.notionEnabled);
       setRtNotionKey(realtimeConfig.notionApiKey);
       setRtNotionDbId(realtimeConfig.notionDatabaseId);
@@ -957,7 +959,7 @@ const Settings: React.FC = () => {
   const [rtNewsApiKey, setRtNewsApiKey] = useState(realtimeConfig.newsApiKey || '');
   const [rtBraveOpen, setRtBraveOpen] = useState(false);
   const [elevenAdvancedOpen, setElevenAdvancedOpen] = useState(false);
-  const [rtNewsPlatforms, setRtNewsPlatforms] = useState<string[]>(realtimeConfig.newsPlatforms || ['weibo', 'zhihu', 'baidu', 'bilibili', 'douyin']);
+  const [rtNewsPlatforms, setRtNewsPlatforms] = useState<string[]>(resolveHotNewsPlatforms(realtimeConfig.newsPlatforms, realtimeConfig.newsPlatformsExplicit));
   const [rtNotionEnabled, setRtNotionEnabled] = useState(realtimeConfig.notionEnabled);
   const [rtNotionKey, setRtNotionKey] = useState(realtimeConfig.notionApiKey);
   const [rtNotionDbId, setRtNotionDbId] = useState(realtimeConfig.notionDatabaseId);
@@ -2268,7 +2270,8 @@ const Settings: React.FC = () => {
           weatherCities: cleanCharacterWeatherCities(rtWeatherCities),
           newsEnabled: rtNewsEnabled,
           newsApiKey: rtNewsApiKey,
-          newsPlatforms: rtNewsPlatforms,
+          ...(!sameHotNewsPlatforms(rtNewsPlatforms, resolveHotNewsPlatforms(realtimeConfig.newsPlatforms, realtimeConfig.newsPlatformsExplicit))
+              ? { newsPlatforms: rtNewsPlatforms, newsPlatformsExplicit: true } : {}),
           notionEnabled: rtNotionEnabled,
           notionApiKey: rtNotionKey,
           notionDatabaseId: rtNotionDbId,
@@ -3913,7 +3916,7 @@ const Settings: React.FC = () => {
                   </div>
                   {rtNewsEnabled && (
                       <div className="space-y-2">
-                          <p className="text-xs text-slate-400">預設主源：中文多平臺熱榜（免鑑權，聊天時角色會自動捕捉熱點）。選擇要關注的平臺：</p>
+                          <p className="text-xs text-slate-400">預設使用 Google 新聞（台灣）和 Yahoo 奇摩新聞。選擇你要看的來源：</p>
                           <div className="flex flex-wrap gap-1.5">
                               {HOTNEWS_PLATFORM_OPTIONS.map(p => {
                                   const active = rtNewsPlatforms.includes(p.key);
@@ -3930,7 +3933,7 @@ const Settings: React.FC = () => {
                               })}
                           </div>
                           {rtNewsPlatforms.length === 0 && (
-                              <p className="text-[10px] text-rose-500/80">未選任何平臺時會回落到 Brave / Hacker News。</p>
+                              <p className="text-[10px] text-rose-500/80">未選來源時會使用預設的台灣新聞。</p>
                           )}
                           <div className="border-t border-slate-200/50 pt-2 mt-1">
                               <button type="button" aria-expanded={rtBraveOpen} onClick={() => setRtBraveOpen(open => !open)} className="w-full text-left text-[10px] font-bold text-slate-400 select-none flex items-center gap-1.5">
@@ -3939,8 +3942,7 @@ const Settings: React.FC = () => {
                               </button>
                               {rtBraveOpen && <div className="mt-2 space-y-1.5">
                                   <p className="text-[10px] text-slate-400/90 leading-relaxed">
-                                      上面的中文熱榜在國內場景比 Brave 好用一萬倍，<b className="text-slate-500">基本不需要配這個</b>。
-                                      它只是熱榜徹底拉不到時的英文回落，配了反而可能蓋掉中文熱點。除非你清楚自己在做什麼，否則留空即可。
+                                      只有在選擇的來源都沒有結果時，角色才會用 Brave Search 查新聞。不需要就留白。
                                   </p>
                                   <ApiSecretInput value={rtNewsApiKey} onApply={next => setRtNewsApiKey(next)} className="w-full bg-white/60 border border-slate-200 rounded-xl px-3 py-2 text-sm font-mono text-slate-500" placeholder="（不建議）brave.com/search/api" />
                                   <p className="text-[10px] text-slate-400/70">僅當中文熱榜拉取失敗時才啟用；都不可用時再兜底 Hacker News（英文）。</p>

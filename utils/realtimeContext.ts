@@ -68,6 +68,7 @@ export interface RealtimeConfig {
     newsEnabled: boolean;
     newsApiKey?: string;    // 可选，Brave Search 回落源用
     newsPlatforms?: string[]; // hot_news 热榜平台 key（默认主源，免鉴权），留空用内置默认
+    newsPlatformsExplicit?: boolean;
 
     // Notion 配置
     notionEnabled: boolean;
@@ -109,7 +110,6 @@ export const defaultRealtimeConfig: RealtimeConfig = {
     weatherCity: 'Beijing',
     newsEnabled: false,
     newsApiKey: '',
-    newsPlatforms: ['weibo', 'zhihu', 'baidu', 'bilibili', 'douyin'],
     notionEnabled: false,
     notionApiKey: '',
     notionDatabaseId: '',
@@ -176,9 +176,9 @@ export const RealtimeContextManager = {
      * 免鉴权、半小时刷新。浏览器端优先直连；若被 CORS 拦截则本调用返回 []，
      * 由 fetchNews 自然回落到 Brave / Hacker News。
      */
-    fetchHotNews: async (platforms?: string[], perPlatform = 12, total = 240): Promise<NewsItem[]> => {
-        const list = resolveHotNewsPlatforms(platforms);
-        const final = await fetchHotNewsCore(list, perPlatform, total);
+    fetchHotNews: async (platforms?: string[], perPlatform = 12, total = 240, explicitPlatforms = false): Promise<NewsItem[]> => {
+        const list = resolveHotNewsPlatforms(platforms, explicitPlatforms);
+        const final = await fetchHotNewsCore(list, perPlatform, total, { browserProxy: getProxyWorkerUrl(), explicitPlatforms: true });
 
         // ── F12 探针：看角色这次到底召回了哪些热点 ──
         try {
@@ -207,7 +207,8 @@ export const RealtimeContextManager = {
      */
     getSlottedHotNews: async (config: RealtimeConfig): Promise<NewsItem[]> => {
         const { id, date, slot, label } = RealtimeContextManager.getHotNewsSlot();
-        const platforms = resolveHotNewsPlatforms(config.newsPlatforms);
+        const platforms = resolveHotNewsPlatforms(config.newsPlatforms, config.newsPlatformsExplicit);
+        const flightKey = JSON.stringify([id, [...platforms].sort()]);
 
         // 1. 命中本时段快照（平台一致）→ 复用
         try {
@@ -220,12 +221,12 @@ export const RealtimeContextManager = {
         } catch { /* 读快照失败就当没有，继续去拉 */ }
 
         // 2. in-flight 锁：本时段已有在飞请求就复用
-        const inflight = RealtimeContextManager._hotNewsInFlight.get(id);
+        const inflight = RealtimeContextManager._hotNewsInFlight.get(flightKey);
         if (inflight) return inflight;
 
         const job = (async (): Promise<NewsItem[]> => {
             console.log(`%c[hot_news] 触发今日${label}拉取…`, 'color:#2563eb;font-weight:bold');
-            const items = await RealtimeContextManager.fetchHotNews(platforms);
+            const items = await RealtimeContextManager.fetchHotNews(platforms, undefined, undefined, true);
             if (items.length > 0) {
                 try {
                     await DB.saveHotNewsSnapshot({ id, date, slot, slotLabel: label, items, platforms, fetchedAt: Date.now() });
@@ -236,7 +237,7 @@ export const RealtimeContextManager = {
             // 拉取失败 → 退回最近一次快照（不写本时段，下条消息会再试）
             try {
                 const latest = await DB.getLatestHotNewsSnapshot();
-                if (latest && latest.items?.length > 0) {
+                if (latest && latest.items?.length > 0 && sameHotNewsPlatforms(latest.platforms, platforms)) {
                     console.warn(`[hot_news] ${label}拉取失败，复用最近快照（${latest.date} ${latest.slotLabel}，${latest.items.length} 条）`);
                     return latest.items;
                 }
@@ -244,11 +245,11 @@ export const RealtimeContextManager = {
             return [];
         })();
 
-        RealtimeContextManager._hotNewsInFlight.set(id, job);
+        RealtimeContextManager._hotNewsInFlight.set(flightKey, job);
         try {
             return await job;
         } finally {
-            RealtimeContextManager._hotNewsInFlight.delete(id);
+            RealtimeContextManager._hotNewsInFlight.delete(flightKey);
         }
     },
 
@@ -258,7 +259,7 @@ export const RealtimeContextManager = {
     fetchBraveNews: async (apiKey: string): Promise<NewsItem[]> => {
         try {
             // 使用自建的 Cloudflare Worker 代理
-            const workerUrl = `${getProxyWorkerUrl()}/news?q=热点新闻&count=5&country=cn`;
+            const workerUrl = `${getProxyWorkerUrl()}/news?q=${encodeURIComponent('台灣熱門新聞')}&count=5&country=tw`;
 
             const response = await fetch(workerUrl, {
                 headers: {

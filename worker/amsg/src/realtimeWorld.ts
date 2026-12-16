@@ -161,7 +161,7 @@ const loadHotNews = async (
   globalRows: StateRow[],
   pendingWrites: Array<{ key: string; value: string }>,
 ): Promise<NewsItem[]> => {
-  const platforms = resolveHotNewsPlatforms(cfg.newsPlatforms);
+  const platforms = resolveHotNewsPlatforms(cfg.newsPlatforms, cfg.newsPlatformsExplicit);
   const slot = getHotNewsSlot({ tz: HOTNEWS_SLOT_TZ, now: new Date(nowMs) });
 
   const snap = parseSnapshot<HotNewsSnapshot>(globalRows, AMSG_HOTNEWS_SNAPSHOT_KEY,
@@ -172,7 +172,7 @@ const loadHotNews = async (
     return snap.items;
   }
 
-  const fresh = await fetchHotNews(platforms, 12, HOTNEWS_KEEP);
+  const fresh = await fetchHotNews(platforms, 12, HOTNEWS_KEEP, { explicitPlatforms: true });
   if (fresh.length > 0) {
     pendingWrites.push({
       key: AMSG_HOTNEWS_SNAPSHOT_KEY,
@@ -182,7 +182,7 @@ const loadHotNews = async (
   }
   // 一条都没拉到：用上个时段的顶一下，且不写快照，下次触发重试。
   // 隔天的旧闻不顶——那时候「最近发生的事」已经不是最近了。
-  if (snap && snap.items.length > 0 && nowMs - snap.fetchedAt <= HOTNEWS_FALLBACK_MAX_AGE_MS) {
+  if (snap && snap.items.length > 0 && sameHotNewsPlatforms(snap.platforms, platforms) && nowMs - snap.fetchedAt <= HOTNEWS_FALLBACK_MAX_AGE_MS) {
     console.warn('[amsg:world] 热榜拉取失败，先用上个时段的', { was: snap.id, want: slot.id });
     return snap.items;
   }

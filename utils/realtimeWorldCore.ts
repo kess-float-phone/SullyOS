@@ -1,3 +1,4 @@
+import { fetchTaiwanNews, isTaiwanNewsPlatform, TAIWAN_HOT_NEWS_SOURCES } from './taiwanHotNews';
 /**
  * realtimeWorldCore — 天气 / 热搜 / 节日的取数与成段渲染（环境无关叶子模块）
  *
@@ -30,6 +31,7 @@ export interface WeatherData {
 }
 
 export interface NewsItem {
+    publisher?: string;
     title: string;
     source?: string;
     url?: string;
@@ -620,6 +622,7 @@ export const HOTNEWS_API_BASE_URL = 'https://news.orz.ai/api/v1/dailynews';
 
 // hot_news（news.orz.ai）平台 key → 中文展示名。用于 source 标注，让提示词读起来自然。
 export const HOTNEWS_PLATFORM_LABELS: Record<string, string> = {
+    google_tw: TAIWAN_HOT_NEWS_SOURCES.google_tw.label, yahoo_tw: TAIWAN_HOT_NEWS_SOURCES.yahoo_tw.label,
     baidu: '百度', sspai: '少数派', weibo: '微博', zhihu: '知乎', tskr: '36氪',
     ftpojie: '吾爱破解', bilibili: 'B站', douban: '豆瓣', hupu: '虎扑', tieba: '贴吧',
     juejin: '掘金', douyin: '抖音', vtex: 'V2EX', jinritoutiao: '今日头条',
@@ -628,11 +631,15 @@ export const HOTNEWS_PLATFORM_LABELS: Record<string, string> = {
     tenxunwang: '腾讯网',
 };
 
-export const DEFAULT_HOTNEWS_PLATFORMS = ['weibo', 'zhihu', 'baidu', 'bilibili', 'douyin'];
+const OLD_IMPLICIT_HOTNEWS_PLATFORMS = ['weibo', 'zhihu', 'baidu', 'bilibili', 'douyin'];
+export const DEFAULT_HOTNEWS_PLATFORMS = ['google_tw', 'yahoo_tw'];
 
-/** 平台清单：用户没配就用内置默认。 */
-export const resolveHotNewsPlatforms = (platforms?: string[]): string[] =>
-    (platforms && platforms.length > 0) ? platforms : DEFAULT_HOTNEWS_PLATFORMS;
+/** An exact, ordered copy of the old default has no provenance. Keep custom lists intact. */
+export const resolveHotNewsPlatforms = (platforms?: string[], explicitlySelected = false): string[] => {
+    if (!platforms?.length || (!explicitlySelected && platforms.length === OLD_IMPLICIT_HOTNEWS_PLATFORMS.length
+        && platforms.every((p, i) => p === OLD_IMPLICIT_HOTNEWS_PLATFORMS[i]))) return [...DEFAULT_HOTNEWS_PLATFORMS];
+    return [...platforms];
+};
 
 /**
  * 使用 hot_news（news.orz.ai）获取中文多平台热榜。
@@ -640,12 +647,13 @@ export const resolveHotNewsPlatforms = (platforms?: string[]): string[] =>
  * 由 fetchNews 自然回落到 Brave / Hacker News。
  * 多平台并发拉取，每平台取前几条后 round-robin 交错合并，避免单一平台霸屏。
  */
-export const fetchHotNews = async (platforms?: string[], perPlatform = 12, total = 240): Promise<NewsItem[]> => {
-    const list = resolveHotNewsPlatforms(platforms);
+export const fetchHotNews = async (platforms?: string[], perPlatform = 12, total = 240, options?: { browserProxy?: string; explicitPlatforms?: boolean }): Promise<NewsItem[]> => {
+    const list = resolveHotNewsPlatforms(platforms, options?.explicitPlatforms);
 
     const perPlatformResults = await Promise.all(list.map(async (p): Promise<NewsItem[]> => {
         const label = HOTNEWS_PLATFORM_LABELS[p] || p;
         try {
+            if (isTaiwanNewsPlatform(p)) return await fetchTaiwanNews(p, perPlatform, options?.browserProxy);
             const res = await fetch(`${HOTNEWS_API_BASE_URL}/?platform=${encodeURIComponent(p)}`, {
                 headers: { 'Accept': 'application/json' }, __sullyHandlesFailure: true,
             } as RequestInit);
