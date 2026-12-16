@@ -92,7 +92,7 @@ const YoutubeMiniPlayer: React.FC = () => {
           <button type="button" onClick={togglePlay} aria-label={playing ? '暫停 YouTube' : '播放或重試 YouTube'}
             className="shrink-0 rounded px-2 py-2">{playing ? '暫停' : youtubePlaybackIssue ? '重試' : '播放'}</button>
           <p className="min-w-0 flex-1 truncate" role="status" title={youtubePlaybackIssue ?? undefined}>
-            {youtubePlaybackIssue ?? (playing ? current?.name : '如未自動播放，請點影片或播放鍵。')}
+            {youtubePlaybackIssue ?? (playing ? current?.name : '沒開始播放？點一下影片或「播放」。')}
           </p>
           {videoId && <a href={`https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}`} target="_blank" rel="noopener noreferrer"
             className="shrink-0 rounded px-2 py-2">原影片</a>}
@@ -101,7 +101,7 @@ const YoutubeMiniPlayer: React.FC = () => {
       {videoId && supported && !fits &&
         <aside role="status" className="pointer-events-auto absolute top-0 w-full rounded bg-white p-2 text-xs text-slate-800 shadow"
           style={{ visibility: 'visible' }}>
-          目前空間不足或播放器不在前景，播放已暫停。
+          播放器看不到時會暫停。回到畫面後，點「播放」繼續。
           <a href={`https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}`} target="_blank" rel="noopener noreferrer"
             className="ml-2 underline">開啟原影片</a>
         </aside>}

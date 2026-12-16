@@ -62,7 +62,7 @@ const TogetherListenSection: React.FC<{
             ))}
           </div>
           <span className="flex-1 min-w-0 text-[10px] truncate" style={{ color: C.muted }}>
-            正在和 {companions.map(c => c.name).join('、')} 一起听
+            正在和 {companions.map(c => c.name).join('、')} 一起聽
           </span>
           <button onClick={onEnd} className="text-[10px] underline shrink-0" style={{ color: C.muted }}>
             结束
@@ -79,7 +79,7 @@ const TogetherListenSection: React.FC<{
               color: C.primary,
             }}
           >
-            {picking ? '收起' : '♪ 一起听 — 邀请他一起听这首'}
+            {picking ? '收起' : '♪ 一起聽'}
           </button>
           {picking && (
             <div className="mt-2 flex flex-wrap gap-2 justify-center">
@@ -291,7 +291,7 @@ const MusicApp: React.FC = () => {
             border: `1px solid ${hasYtKey ? C.primary + '30' : C.vip + '30'}`,
           }}
         >
-          {hasYtKey ? 'YouTube 已连接 · 点此更换' : '连接 YouTube（粘贴 API Key 才能搜歌）'}
+          {hasYtKey ? 'YouTube Key 已填 · 更換' : '設定 YouTube 搜歌'}
         </button>
       </div>
 
@@ -305,7 +305,7 @@ const MusicApp: React.FC = () => {
               <Sparkle size={8} className="absolute -bottom-2 -left-2" color={C.lavender} delay={1.5} />
             </div>
             <div className="text-xs italic" style={{ color: C.muted, fontFamily: `'Georgia', serif` }}>
-              {hasYtKey ? '搜一首想听的歌吧' : '先连接 YouTube 再搜歌'}
+              {hasYtKey ? '搜一首想聽的歌' : '可先試搜；搜不到再設定 YouTube Key'}
             </div>
           </div>
         )}
@@ -602,8 +602,8 @@ const MusicApp: React.FC = () => {
             )}
             <div className="text-[9px] mt-1.5 italic" style={{ color: C.faint }}>
               {cfg.youtubeApiKey.trim()
-                ? '已填 Key：搜歌直接调 YouTube，不用经过服务器。Key 只存在这台设备，不进备份。'
-                : '还没填 Key：去 Google Cloud Console 建一个免费 Key（只开 YouTube Data API v3、不用开通结算；建议再限制成「仅这个 API」+ 来源只限你的网址），粘贴到这里就能搜 YouTube 的歌。'}
+                ? '這把 Key 只用來搜歌。備份時可選擇是否包含金鑰。'
+                : '貼上自己的 YouTube Data API Key。已知的 YouTube 連結不需要 Key 就能播放。'}
             </div>
           </div>
           <div className="space-y-3 pt-1">

@@ -39,7 +39,7 @@ wrangler secret put THREADS_USER_TOKEN_HIM
 
 ## 3. 雙帳號 OAuth（兩個帳號各走一次）
 
-1. 在糯米設定頁打開 Threads 設定（掛載位置見 `apps/Settings.tsx`，合併時接線）。
+1. 打開「設定 → Threads」。如果連不上，先到「LINE 接入」填 Worker 地址和連線口令。
 2. 先授權讀取帳號。發布預設關閉；只有明確開啟發布後，才可授權發布帳號。
    - 設定頁向 Worker 要授權 URL（App ID 在 Worker 端組，不進前端），
      開新分頁到 `https://www.threads.com/oauth/authorize`。
@@ -87,7 +87,7 @@ wrangler secret put THREADS_USER_TOKEN_HIM
 
 ## 7. 獨立 Threads 分頁
 
-在「設定 → Threads」勾選「在哔哔顯示獨立 Threads 分頁」，再回哔哔切換分頁。
+在「設定 → Threads」勾選「在哔哔顯示 Threads 分頁」，再回哔哔切換分頁。
 讀取的是獨立的 `threads_posts`；不會把貼文複製到模擬動態或背景整理進記憶宮殿。
 隱藏分頁不會停止伺服器同步或刪除已讀取的貼文。
 

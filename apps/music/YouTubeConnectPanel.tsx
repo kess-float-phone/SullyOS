@@ -25,11 +25,11 @@ const YouTubeConnectPanel: React.FC<Props> = ({ onBack }) => {
   const save = () => {
     const key = draft.trim();
     if (!key) {
-      addToast('先粘贴 Key 再连接', 'info');
+      addToast('請先貼上 YouTube Key', 'info');
       return;
     }
     setCfg({ ...cfg, youtubeApiKey: key });
-    addToast('YouTube 已连接', 'success');
+    addToast('已儲存。回音樂首頁試搜。', 'success');
     onBack();
   };
 
@@ -37,14 +37,14 @@ const YouTubeConnectPanel: React.FC<Props> = ({ onBack }) => {
     setCfg({ ...cfg, youtubeApiKey: '' });
     setDraft('');
     setEditing(true);
-    addToast('已断开 YouTube', 'info');
+    addToast('已清除 YouTube Key', 'info');
   };
 
   return (
     <div className="flex flex-col h-full relative"
       style={{ background: `linear-gradient(180deg, #ffffff 0%, ${C.bg} 50%, ${C.bgDeep} 100%)` }}>
       <BokehBg />
-      <MizuHeader title="连接 YouTube" onBack={onBack} />
+      <MizuHeader title="設定 YouTube 搜歌" onBack={onBack} />
       <div className="relative z-10 flex-1 overflow-y-auto px-4 pt-4 pb-24 shizuku-scrollbar">
         <div className="rounded-2xl p-4 shizuku-glass" style={{ boxShadow: `0 2px 16px ${C.glow}08` }}>
           <div className="text-[10px] mb-2 tracking-wider flex items-center justify-between" style={{ color: C.muted }}>
@@ -60,7 +60,7 @@ const YouTubeConnectPanel: React.FC<Props> = ({ onBack }) => {
           {hasKey && !editing ? (
             <div className="w-full rounded-xl px-3 py-2.5 text-[11px] shizuku-glass flex items-center justify-between" style={{ color: C.muted }}>
               <span>已填写（{cfg.youtubeApiKey.trim().length} 字符，已隐藏）</span>
-              <button type="button" onClick={disconnect} className="text-[10px] font-medium shrink-0 ml-2" style={{ color: C.primary }}>断开连接</button>
+              <button type="button" onClick={disconnect} className="text-[10px] font-medium shrink-0 ml-2" style={{ color: C.primary }}>清除 Key</button>
             </div>
           ) : (
             <>
@@ -82,14 +82,14 @@ const YouTubeConnectPanel: React.FC<Props> = ({ onBack }) => {
                 className="mt-3 w-full py-2.5 rounded-xl text-xs text-white transition-all active:scale-[0.99]"
                 style={{ background: `linear-gradient(135deg, ${C.primary}, ${C.accent})` }}
               >
-                连接
+                儲存
               </button>
             </>
           )}
           <div className="text-[9px] mt-2 italic" style={{ color: C.faint }}>
             {hasKey && !editing
-              ? '已填 Key：搜歌直接调 YouTube，不用经过服务器。Key 只存在这台设备，不进备份。'
-              : '去 Google Cloud Console 建一个免费 Key（只开 YouTube Data API v3、不用开通结算），粘贴到这里就能搜 YouTube 的歌。Key 只存在这台设备，不进备份。'}
+              ? '這把 Key 只用來搜歌。備份時可選擇是否包含金鑰。'
+              : '貼上自己的 YouTube Data API Key。播放已知連結不用 Key。'}
           </div>
         </div>
       </div>

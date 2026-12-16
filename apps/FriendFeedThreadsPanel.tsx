@@ -42,7 +42,7 @@ export default function FriendFeedThreadsPanel({ workerUrl, workerToken, charact
         <header className="flex flex-wrap items-center justify-between gap-2">
             <div>
                 <h2 className="text-base font-semibold">Threads</h2>
-                <p className="text-sm opacity-70">唯讀。只有你選的那篇才會帶進{characterName ? `與 ${characterName} 的` : ''}私聊草稿。</p>
+                <p className="text-sm opacity-70">這裡只看貼文。點「跟他聊這篇」會加到{characterName ? `與 ${characterName} 的` : ''}私聊草稿，不會送出。</p>
             </div>
             <button type="button" className="rounded-full border px-3 py-1.5 text-sm disabled:opacity-50"
                 disabled={busy || !workerUrl || !workerToken} onClick={() => void load(true)}>
@@ -50,7 +50,7 @@ export default function FriendFeedThreadsPanel({ workerUrl, workerToken, charact
             </button>
         </header>
         {error && <p role="alert" className="break-words text-sm text-red-700">{error}</p>}
-        {ready && posts.length === 0 && !error && <p className="text-sm opacity-70">還沒有同步的貼文。</p>}
+        {ready && posts.length === 0 && !error && <p className="text-sm opacity-70">還沒有貼文。先按「立即同步」。</p>}
         {posts.slice(0, limit).map(post => {
             const permalink = threadsPermalink(post.permalink);
             return <article key={post.id} className="space-y-2 rounded-xl border p-3">

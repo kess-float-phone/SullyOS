@@ -200,15 +200,15 @@ export function LineSettingsPages({ onClose, addToast, characters, userProfile, 
     await uploadCurrentLineSnapshot(config, character, userProfile, apiConfig);
     await fetchStatus();
     return config.enabled && resolveLineProvider(apiConfig, character).provider
-      ? '快照和 LINE 模型設定已同步'
-      : '快照已上傳，LINE 模型未啟用，不會生成回覆';
+      ? '已同步角色和 LINE 回覆設定'
+      : '已同步角色。LINE 回覆未啟用，請檢查開關和 API 設定。';
   });
 
   const syncNow = () => run('同步', async () => {
     if (!config.characterId) throw new Error('請先選一個角色');
     const result = await syncLineMessages(config, config.characterId);
-    setSyncInfo(result.pulled ? `拉回 ${result.pulled} 則，寫入 ${result.saved} 則` : '沒有新訊息');
-    if (result.saved > 0) return `已把 LINE 對話寫回私聊（${result.saved} 則）`;
+    setSyncInfo(result.pulled ? `本次從 LINE 拉回 ${result.pulled} 則` : '沒有新訊息');
+    if (result.saved > 0) return `已從 LINE 拉回 ${result.pulled} 則`;
     return result.pulled ? '已確認重播訊息，沒有重複寫入' : 'LINE 上沒有新訊息';
   });
 
@@ -243,7 +243,7 @@ export function LineSettingsPages({ onClose, addToast, characters, userProfile, 
   return <SettingsDetailPage isOpen title="LINE 接入" onClose={onClose}>
     <div className="space-y-5 p-1 text-sm text-slate-600">
       <p className="text-xs leading-5 text-slate-500">
-        在 LINE 上加他為好友就能聊天，關掉 App 也會回（伺服器端生成）。對話會寫回 App 裡跟他的私聊，兩邊是同一份記憶。
+        設定好後，在 LINE 加他為好友就能聊天。不用一直開著糯米。同步的 LINE 私訊可用於記憶，不會出現在糯米私聊。
         設定方法見 <span className="font-semibold">docs/line-bot-setup.md</span>。
       </p>
 
@@ -255,7 +255,7 @@ export function LineSettingsPages({ onClose, addToast, characters, userProfile, 
         <ApiSecretInput value={config.token} placeholder="貼上 Worker Secret 裡的 LINE_WORKER_TOKEN"
           aria-label="LINE_WORKER_TOKEN" onApply={value => persist({ ...config, token: value })} />
         <p className="text-xs leading-5 text-rose-500">Channel Secret 和 Channel Access Token 只放在 Cloudflare Worker Secret，千萬不要貼進這裡。</p>
-        <p className="text-xs leading-5 text-slate-500">請只連你自己管理的 Worker。LINE 使用 App 目前有效的對話 API（角色設定優先於全域），模型金鑰會透過已驗證的 HTTPS 連線另行同步，不放進快照。未設定可用的 OpenAI 相容 API 金鑰時，LINE 不會生成回覆。</p>
+        <p className="text-xs leading-5 text-slate-500">請只連自己的 Worker。LINE 用角色的「獨立 API」；沒設才用全域。到「API 配置」填自己的金鑰，不用在這裡再填。</p>
       </section>
 
       <section className="space-y-2">
@@ -274,12 +274,12 @@ export function LineSettingsPages({ onClose, addToast, characters, userProfile, 
           <span className="text-xs font-semibold text-slate-500">LINE 總開關</span>
           <Switch checked={config.enabled} aria-label="LINE 總開關" onChange={next => void toggleEnabled(next)} />
         </div>
-        <p className="text-xs leading-5 text-slate-400">關掉後 Worker 收到訊息只會回 200，不會生成、不會回覆；打開後待辦的訊息會繼續處理。</p>
+        <p className="text-xs leading-5 text-slate-400">關閉後不會回覆 LINE 新訊息。請在下方確認伺服器已停用。</p>
       </section>
 
       <section className="space-y-2">
-        <div className="text-xs font-semibold text-slate-500">主動訊息（LINE 上他主動找你）</div>
-        <p className="text-xs leading-5 text-slate-400">他想你／有事要說時，會自己在 LINE 上找你。回覆你的訊息不吃上限；安靜時段不發。</p>
+        <div className="text-xs font-semibold text-slate-500">LINE 主動訊息</div>
+        <p className="text-xs leading-5 text-slate-400">開啟後，他可以主動傳 LINE。安靜時段不發；平常回覆不算在每日上限。</p>
         {proactive ? <>
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-slate-500">主動訊息開關</span>
@@ -288,7 +288,7 @@ export function LineSettingsPages({ onClose, addToast, characters, userProfile, 
           <ul className="space-y-1 text-xs leading-5">
             <li>狀態：{proactive.enabled ? '開啟中' : '關閉中'}</li>
             <li>今日已發：{proactive.todaySent} / {proactive.dailyCap} 則</li>
-            <li>下次可發：{proactive.nextAllowedAt > 0 && proactive.nextAllowedAt > Date.now() ? new Date(proactive.nextAllowedAt).toLocaleString() : '現在就可以發'}</li>
+            <li>下次可發：{proactive.nextAllowedAt > 0 && proactive.nextAllowedAt > Date.now() ? new Date(proactive.nextAllowedAt).toLocaleString() : '沒有間隔限制'}</li>
             {proactive.quietHours ? <li>安靜時段：{proactive.quietHours}（不發）</li> : null}
             {proactive.minSpacingMs ? <li>每則至少間隔：{proactive.minSpacingMs >= 3600000 ? `${proactive.minSpacingMs / 3600000} 小時` : `${Math.round(proactive.minSpacingMs / 60000)} 分鐘`}</li> : null}
           </ul>
@@ -308,7 +308,7 @@ export function LineSettingsPages({ onClose, addToast, characters, userProfile, 
               disabled={proactiveBusy || Number(capDraft) === proactive.dailyCap}
               onClick={() => void updateProactive({ dailyCap: Number(clampCapDraft(capDraft)) })}>{proactiveBusy ? '儲存中…' : '儲存'}</button>
           </div>
-          <p className="text-xs leading-5 text-slate-400">0 表示完全不主動發。改上限不會動開關；開關預設是關的，要他主動找你得先打開。</p>
+          <p className="text-xs leading-5 text-slate-400">設為 0 就不會排程主動傳訊息；不影響手動測試。</p>
           <div className="flex items-center gap-2 pt-1">
             <span className="text-xs font-semibold text-slate-500">安靜時段（台北時間）</span>
             <select aria-label="安靜時段開始時間" value={quietStartDraft} disabled={proactiveBusy}
@@ -330,11 +330,11 @@ export function LineSettingsPages({ onClose, addToast, characters, userProfile, 
             <button type="button" className="rounded-lg bg-slate-800 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50"
               disabled={proactiveBusy || proactiveTestBusy}
               onClick={() => void testProactiveNow()}>{proactiveTestBusy ? '測試中…' : '立即測試'}</button>
-            <span className="text-xs text-slate-400">馬上跑一次檢查，不用等兩小時</span>
+            <span className="text-xs text-slate-400">可能真的傳 LINE。跳過每日上限和發送間隔，仍遵守安靜時段。</span>
           </div>
           {proactiveTestResult ? <p className="text-xs leading-5 text-slate-500">{proactiveTestResult}</p> : null}
-          {quietHoursPending ? <p className="text-xs leading-5 text-amber-600">Worker 還沒更新到支援安靜時段設定的版本，上面顯示的仍是目前生效的時段；等 Worker 更新後再試一次。</p> : null}
-          {proactiveStale ? <p className="text-xs leading-5 text-amber-600">連不上 Worker，上面是上次看到的狀態（可能不是最新的）；改設定會再試著連一次。</p> : null}
+          {quietHoursPending ? <p className="text-xs leading-5 text-amber-600">新時段還沒生效。請更新 Worker 後再試。</p> : null}
+          {proactiveStale ? <p className="text-xs leading-5 text-amber-600">連不上 Worker。目前顯示上次的狀態。</p> : null}
         </> : <p className="text-xs text-slate-400">填好 Worker 地址和 Token 後才看得到主動訊息狀態。</p>}
       </section>
 
@@ -342,7 +342,7 @@ export function LineSettingsPages({ onClose, addToast, characters, userProfile, 
         <div className="text-xs font-semibold text-slate-500">伺服器狀態</div>
         {status ? <ul className="space-y-1 text-xs leading-5">
           <li>狀態：{status.enabled ? '開啟中' : '已停用'}</li>
-          <li>擁有者：{status.ownerUserId ? '已鎖定（只有你能叫他）' : '還沒人傳過訊息，第一次傳訊息的人會自動鎖定'}</li>
+          <li>擁有者：{status.ownerUserId ? '已鎖定' : '還沒人傳過訊息，第一次傳訊息的人會自動鎖定'}</li>
           <li>待處理：{status.pending} 則{status.failed ? `，失敗 ${status.failed} 則` : ''}</li>
           <li>快照：{status.snapshot ? `第 ${status.snapshot.version} 版，${new Date(status.snapshot.uploadedAt).toLocaleString()}` : '還沒上傳'}</li>
           {status.lastError ? <li className="text-rose-500">最近錯誤：{status.lastError}</li> : null}
@@ -360,8 +360,8 @@ export function LineSettingsPages({ onClose, addToast, characters, userProfile, 
       </section>
 
       <section className="space-y-1 text-xs leading-5 text-slate-400">
-        <div className="font-semibold text-slate-500">白名單（只有你）</div>
-        <p>第一個在 LINE 上傳訊息給他的人會自動鎖定為擁有者，之後只回你一個人。群組以後再說，現在先不開。</p>
+        <div className="font-semibold text-slate-500">擁有者</div>
+        <p>如果部署時沒指定擁有者，請由你先在 LINE 私訊他。群組是否可用由部署設定決定。</p>
       </section>
     </div>
   </SettingsDetailPage>;

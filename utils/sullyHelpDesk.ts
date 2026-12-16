@@ -25,7 +25,8 @@ ${SULLY_PERSONALITY}
 答疑时一样可以冒一句怪话；按钮名、报错和操作步骤要说清楚。`,
 };
 
-const normalizeSearch = (text: string) => text.normalize('NFKC').toLowerCase().replace(/\s+/g, '');
+const normalizeSearch = (text: string) => text.normalize('NFKC').toLowerCase().replace(/\s+/g, '')
+    .replace(/活动时间线/g, '活動時間線'); // Search alias only; keep stored topic IDs and model text unchanged.
 
 // 这些问法只问当前位置或下一步，本身没有可检索的功能名。
 function isNavigationFollowUp(question: string) {
@@ -230,13 +231,13 @@ export async function askSullyHelpDesk(api: APIConfig, knowledge: ReturnType<typ
         }
     }
     let reply = extractContent(await complete(reading.prompt)).trim();
-    const request = /^\[\[查手册\s*[:：]\s*([\d.,，\s]+)\]\]$/u.exec(reply);
+    const request = /^\[\[查手[册冊]\s*[:：]\s*([\d.,，\s]+)\]\]$/u.exec(reply);
     if (request && !signal.aborted) {
         const extra = reading.lookup(request[1].split(/[,，\s]+/));
         onLookup?.(extra.titles);
         reply = extractContent(await complete(extra.prompt)).trim();
     }
-    if (/\[\[查手册/.test(reply)) {
+    if (/\[\[查手[册冊]/.test(reply)) {
         return `这一步我翻了手册也拿不准。要是卡在糯米机的内置功能，可以到 ${feedbackForum} 搜搜同样的情况。没找到的话，就在这个区发帖问，还没弄清是不是 Bug 也可以。你可以写「11 号建议我来问」，再写卡在哪儿、试过什么。\n\n${joinDiscord}`;
     }
     if (!reply) throw new Error('模型没有返回答复正文，请点闪电重试。');

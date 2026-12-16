@@ -35,7 +35,7 @@ export function ThreadsSettingsEntry({ onOpen, configured }: {
     <span className="amsg-entry-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="M12 21a9 9 0 1 0-9-9c0 2 .8 3.9 2.1 5.3L3 21l3.7-2.1A9 9 0 0 0 12 21Z" /><path strokeLinecap="round" strokeLinejoin="round" d="M8.5 12h.01M12 12h.01M15.5 12h.01" /></svg></span>
     <span className="min-w-0 flex-1 text-left">
       <span className="block text-sm font-semibold text-slate-600 tracking-wider">Threads</span>
-      <span className="mt-0.5 block truncate text-xs text-slate-400">{configured ? '同步唯讀貼文；發布需獨立開啟' : '還沒設定 Worker（先設 LINE 接入）'}</span>
+      <span className="mt-0.5 block truncate text-xs text-slate-400">{configured ? '在哔哔看 Threads 貼文' : '先到「LINE 接入」設定連線'}</span>
     </span>
     <svg className="amsg-entry-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="m9 6 6 6-6 6" /></svg>
   </button></div>;
@@ -173,25 +173,25 @@ export function ThreadsSettings({ workerUrl, workerToken }: ThreadsSettingsProps
         <div className="flex flex-col gap-4 p-4">
             <div>
                 <h2 className="text-lg font-semibold">Threads</h2>
-                <p className="text-sm opacity-70">你的貼文獨立同步。公開發文與回覆預設關閉。</p>
+                <p className="text-sm opacity-70">只想看貼文，授權你的帳號就好。公開發布預設關閉。</p>
             </div>
 
             {!configured && (
                 <p className="text-sm rounded-lg bg-slate-100 text-slate-600 px-3 py-2">
-                    先在 LINE 設定裡填好伺服器位址，才能連接 Threads。
+                    先到「LINE 接入」填 Worker 地址和連線口令。
                 </p>
             )}
 
             <label className="flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm">
-                <span>在哔哔顯示獨立 Threads 分頁</span>
+                <span>在哔哔顯示 Threads 分頁</span>
                 <input type="checkbox" checked={showFeed} disabled={!configured && !showFeed}
                     onChange={event => changeFeed(event.target.checked)} />
-                <small className="basis-full opacity-70">只控制分頁顯示，不會停止伺服器同步或刪除貼文。</small>
+                <small className="basis-full opacity-70">隱藏分頁不會停止同步，也不會刪除貼文。</small>
             </label>
 
             {status && !status.enabled && (
                 <p className="text-sm rounded-lg bg-red-50 text-red-700 px-3 py-2">
-                    目前暫停伺服器拉取與 token 刷新；發布許可另由 Threads 設定。
+                    目前暫停抓新貼文和更新授權。發布權限不受影響。
                 </p>
             )}
 
@@ -225,7 +225,7 @@ export function ThreadsSettings({ workerUrl, workerToken }: ThreadsSettingsProps
                         </button>
                     </span>
                 </div>
-                <p className="text-xs opacity-60">授權每 60 天自動刷新一次；失效時會在這裡提醒重新授權。</p>
+                <p className="text-xs opacity-60">授權失效時，回這裡重新授權。</p>
             </section>
 
             <section className="flex flex-col gap-2">
@@ -264,7 +264,7 @@ export function ThreadsSettings({ workerUrl, workerToken }: ThreadsSettingsProps
             </section>
 
             {!canPublish ? <p className="rounded-lg border px-3 py-2 text-sm" role="status">
-                唯讀模式：Worker 沒有開啟 Threads 發布許可。
+                唯讀模式。公開發布要由部署者另外開啟。
             </p> : <section className="flex flex-col gap-2">
                 <h3 className="font-medium">發文</h3>
                 <textarea
