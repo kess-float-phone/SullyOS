@@ -26,7 +26,7 @@ export default function CharacterApiPanel({
     <section className="bg-white rounded-3xl p-4 shadow-sm border border-slate-100 space-y-3 text-slate-800">
       <h3 className="text-xs font-bold text-slate-700">獨立 API</h3>
       <p className="text-xs text-slate-600 break-words" data-testid="character-api-status">
-        {character.dialogueApi ? '目前使用的為：' : '目前跟隨設定中的 API：'}
+        {character.dialogueApi ? '目前使用：' : '目前使用全域 API：'}
         {describeDialogueApi(character.dialogueApi || apiConfig, apiPresets)}
       </p>
       <p className="text-[11px] text-slate-400 leading-relaxed">
@@ -46,19 +46,19 @@ export default function CharacterApiPanel({
             onClick={() => onChange(undefined)}
             className="px-3 py-2 text-xs text-slate-500 rounded-xl bg-slate-100 active:scale-95 transition-transform"
           >
-            跟随设置中的 API
+            改用全域 API
           </button>
         )}
       </div>
 
-      <Modal isOpen={isOpen} title="角色独立 API" onClose={() => setIsOpen(false)}>
+      <Modal isOpen={isOpen} title="角色獨立 API" onClose={() => setIsOpen(false)}>
         <ApiSlotEditor
           slotName="角色独立"
           value={character.dialogueApi}
           onCommit={(next) => onChange(next)}
-          followButtonLabel="跟随设置中的 API"
+          followButtonLabel="改用全域 API"
           followSummary={describeDialogueApi(apiConfig, apiPresets)}
-          helperText="選擇預設立即生效；下方直接修改會同步所有使用該預設的位置。只給目前角色換 API，可選擇另一預設。"
+          helperText="選取預設後立即生效。修改預設會影響所有使用它的地方。只想替這位角色換 API，請選另一組預設。"
           meta={{
             appId: 'character',
             appName: '神经链接',

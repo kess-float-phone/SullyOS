@@ -32,7 +32,7 @@ describe('manual maintenance dialog', () => {
         await click('稍後繼續'); await click('開始 / 繼續維護'); await click('下一步');
         expect(mocks.plates).not.toHaveBeenCalled();
         await click('下一步'); expect(mocks.plates).toHaveBeenCalledTimes(1);
-        expect(host.textContent).toContain('本轮完成');
+        expect(host.textContent).toContain('本輪完成');
     });
     it('failed extraction stays on its step and does not run later phases', async () => {
         mocks.extract.mockResolvedValue(null);
@@ -47,6 +47,6 @@ describe('manual maintenance dialog', () => {
         await click('開始 / 繼續維護'); await click('下一步');
         expect(mocks.compress.mock.calls[0][0]).toEqual(['box-1']);
         expect(mocks.compress.mock.calls[0][1].deferPlateMaintenance).toBe(true);
-        expect(mocks.plates).not.toHaveBeenCalled(); expect(host.textContent).toContain('继续压缩');
+        expect(mocks.plates).not.toHaveBeenCalled(); expect(host.textContent).toContain('繼續壓縮');
     });
 });

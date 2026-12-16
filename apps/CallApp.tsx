@@ -669,7 +669,7 @@ const CallApp: React.FC = () => {
   const startUserCamera = async (nextMode: Extract<UserCameraMode, 'emotion' | 'snapshot'>, facing = userCameraFacing) => {
     if (userCameraLoading) return;
     if (!navigator.mediaDevices?.getUserMedia) {
-      addToast('当前浏览器不支持摄像头，或页面不是安全连接', 'error');
+      addToast('目前的瀏覽器不支援鏡頭，或這個網頁未使用安全連線', 'error');
       return;
     }
     const requestId = ++userCameraRequestRef.current;
@@ -744,7 +744,7 @@ const CallApp: React.FC = () => {
         }
         try { localStorage.setItem(FAKE_USER_CAMERA_IMAGE_KEY, nextRef); } catch { /* private WebView */ }
         if (previous && previous !== nextRef) await deleteBlobRef(previous);
-        addToast(activate ? '已改用替代圖片；這張圖只用於畫面，不會傳送給角色' : '靜態機位已準備；確認接通後才會啟用', 'success');
+        addToast(activate ? '已改用替代圖片；這張圖只用於畫面，不會傳送給角色' : '靜態畫面已準備好，接通後才會顯示', 'success');
       } catch (error: any) {
         addToast(error?.message || '靜態畫面匯入失敗', 'error');
       } finally {
@@ -766,7 +766,7 @@ const CallApp: React.FC = () => {
     try { localStorage.removeItem(FAKE_USER_CAMERA_IMAGE_KEY); } catch { /* private WebView */ }
     if (userCameraMode === 'fake') setUserCameraMode('off');
     if (previous) await deleteBlobRef(previous);
-    addToast('已移除假摄像头图片', 'success');
+    addToast('已移除靜態畫面', 'success');
   };
   const selectUserCameraMode = (nextMode: UserCameraMode) => {
     trackEvent('选择用户摄像头模式', {
@@ -1799,7 +1799,7 @@ ${sentencePlan}`;
         ? (userCameraSnapshotForTurn ?? captureUserCameraSnapshotContext())
         : '';
       if (includeUserCameraContext && callMode === 'video' && userCameraMode === 'snapshot' && !userCameraSnapshot && userCameraSnapshotForTurn === undefined) {
-        addToast('摄像头画面还没准备好，本轮已只发送文字', 'info');
+        addToast('鏡頭畫面還沒準備好，這次只傳送文字', 'info');
       }
       const snapshotHistory = prepareUserCameraSnapshot(messages, userCameraSnapshot);
       const characterContext = selectedChar ? (await ContextBuilder.buildCharacterContext({
@@ -1877,7 +1877,7 @@ ${sentencePlan}`;
       } catch (error) {
         if (!userCameraSnapshot || !isVisionInputUnsupportedError(error)) throw error;
         console.warn('[camera-snapshot] provider rejected vision input; retrying text-only:', error);
-        addToast('当前模型不支持图片；本轮已自动改为只发文字', 'info');
+        addToast('目前的模型不支援圖片，這次只傳送文字', 'info');
         chatData = await sendChatRequest(textOnlyMessages, baseSystemPrompt, 2, '视频通话·快照降级为文字');
       }
       if (liveSpeech && !chatData?.choices?.[0]?.message?.content) throw new Error('文字接口未返回可朗读的正文');
@@ -2427,7 +2427,7 @@ ${sentencePlan}`;
       ? captureUserCameraSnapshotContext()
       : '';
     if (callMode === 'video' && userCameraMode === 'snapshot' && !userCameraSnapshotForTurn) {
-      addToast('摄像头画面还没准备好，本轮已只发送文字', 'info');
+      addToast('鏡頭畫面還沒準備好，這次只傳送文字', 'info');
     }
     let newSnapshotRef: string | undefined;
     if (userCameraSnapshotForTurn) {
@@ -2436,7 +2436,7 @@ ${sentencePlan}`;
         trackEvent('保存视频通话单帧快照');
       } catch (error) {
         console.warn('[camera-snapshot] failed to save the local call-record frame:', error);
-        addToast('快照仍会交给角色，但未能写入本地通话记录', 'info');
+        addToast('快照仍會傳給角色，但無法儲存到裝置上的通話記錄', 'info');
       }
     }
     const nowTs = Date.now();
@@ -3072,7 +3072,7 @@ ${sentencePlan}`;
                 className={`flex-1 flex items-center justify-center gap-2 rounded-xl py-2 text-xs font-medium transition ${callMode === 'video' ? 'bg-white/12 text-white' : 'text-white/40'}`}
                 style={callMode === 'video' ? { boxShadow: `inset 0 0 0 1px ${accentColor}55` } : undefined}
               >
-                <VideoCamera size={15} weight={callMode === 'video' ? 'fill' : 'regular'} /> 视频
+                <VideoCamera size={15} weight={callMode === 'video' ? 'fill' : 'regular'} /> 視訊
               </button>
             </div>
             {callMode === 'video' && (
@@ -3210,7 +3210,7 @@ ${sentencePlan}`;
               <span className="absolute left-5 top-1/2 -translate-y-1/2 text-xs" style={{ color: accentColor }}>✦</span>
               <span className="absolute right-5 top-1/2 -translate-y-1/2 text-xs text-white/60">✦</span>
               <span className="relative text-white/90 text-[15px]">
-                {selectedChar ? <>{callMode === 'video' ? '影片接通 ' : '撥給 '}<span className="font-serif italic text-xl align-baseline" style={{ textShadow: `0 0 12px ${accentColor}` }}>{selectedChar.name}</span></> : '開始通話'}
+                {selectedChar ? <>{callMode === 'video' ? '視訊通話：' : '撥給 '}<span className="font-serif italic text-xl align-baseline" style={{ textShadow: `0 0 12px ${accentColor}` }}>{selectedChar.name}</span></> : '開始通話'}
               </span>
             </button>
             <button onClick={() => { setViewMode('history'); trackEvent('打开通话记录'); }}
@@ -3293,7 +3293,7 @@ ${sentencePlan}`;
                 <div className="w-10 h-10 shrink-0 overflow-hidden rounded-full border border-white/20 flex items-center justify-center text-sm" style={{ backgroundColor: `${accentColor}35` }}>{recordAvatar ? <TokenImg value={recordAvatar} alt={record.characterName} className="w-full h-full object-cover" /> : (record.characterName[0] || '角')}</div>
                 <div className="min-w-0 flex-1">
                   <div className="font-medium text-sm">{record.characterName}</div>
-                  <div className="text-xs text-white/45 mt-0.5">{record.mode === 'video' ? '视频' : record.mode === 'voice' ? '语音' : '通话'} · {formatDuration(record.durationSec)} · {turnCount}輪對話</div>
+                  <div className="text-xs text-white/45 mt-0.5">{record.mode === 'video' ? '視訊' : record.mode === 'voice' ? '語音' : '通話'} · {formatDuration(record.durationSec)} · {turnCount}輪對話</div>
                 </div>
                 <button onClick={(e) => { e.stopPropagation(); handleDeleteRecord(record); }} className="text-xs px-2 py-1 rounded-lg text-white/35 transition hover:text-rose-300">刪除</button>
               </div>
@@ -3327,7 +3327,7 @@ ${sentencePlan}`;
         <div className="flex items-center justify-between">
           <BackButton onClick={() => setViewMode('history')} className="text-white/60" />
           <div className="text-sm text-white/80 font-medium">{recordDetail.characterName}</div>
-          <div className="text-xs text-white/35">{recordDetail.mode === 'video' ? '影片 · ' : recordDetail.mode === 'voice' ? '語音 · ' : ''}{formatDuration(recordDetail.durationSec)}</div>
+          <div className="text-xs text-white/35">{recordDetail.mode === 'video' ? '視訊 · ' : recordDetail.mode === 'voice' ? '語音 · ' : ''}{formatDuration(recordDetail.durationSec)}</div>
         </div>
         <div className="mt-2 text-center">
           <p className="text-xs text-white/35 italic">{recordDetail.createdAt}</p>
@@ -3647,7 +3647,7 @@ ${sentencePlan}`;
               style={{ animation: 'sully-camera-emotion-readout 2.6s ease-out both' }}
               data-testid="user-camera-emotion-readout"
             >
-              識別到情緒 — <span className="text-white/80">{detectedUserEmotion.label}</span>
+              辨識到情緒 — <span className="text-white/80">{detectedUserEmotion.label}</span>
             </div>
           )}
         </div>
@@ -3885,14 +3885,14 @@ ${sentencePlan}`;
             {callMode !== 'video' && <span className={`text-[8px] tracking-[0.15em] ${showInputPanel ? '' : 'text-white/30'}`} style={showInputPanel ? { color: accentColor } : undefined}>{showInputPanel ? '開' : '關'}</span>}
           </button>
           {callMode === 'video' && (
-            <button onClick={() => setShowUserCameraModePicker(true)} title="選擇使用者鏡頭方式" className="flex flex-col items-center gap-0.5 transition active:scale-95">
+            <button onClick={() => setShowUserCameraModePicker(true)} title="設定我的鏡頭" className="flex flex-col items-center gap-0.5 transition active:scale-95">
               <span className={`${callControlSize} rounded-full border flex items-center justify-center backdrop-blur-md transition mx-auto ${userCameraMode !== 'off' ? '' : 'bg-white/[0.06] border-white/15'}`}
                 style={userCameraMode !== 'off' ? { background: `${accentColor}33`, borderColor: `${accentColor}88`, boxShadow: `0 0 18px ${accentColor}55` } : undefined}>
                 {userCameraMode !== 'off'
                   ? <VideoCamera size={21} weight="fill" className="text-white/90" />
                   : <VideoCameraSlash size={21} weight="fill" className={userCameraLoading ? 'animate-pulse text-white/70' : 'text-white/48'} />}
               </span>
-              <span className="text-[10px] text-white/70">{userCameraLoading ? '準備中' : userCameraMode === 'fake' ? '假機位' : userCameraMode === 'emotion' ? '情绪' : userCameraMode === 'snapshot' ? '快照' : '使用者畫面'}</span>
+              <span className="text-[10px] text-white/70">{userCameraLoading ? '準備中' : userCameraMode === 'fake' ? '靜態畫面' : userCameraMode === 'emotion' ? '情緒辨識' : userCameraMode === 'snapshot' ? '快照' : '使用者畫面'}</span>
             </button>
           )}
           {/* translate */}

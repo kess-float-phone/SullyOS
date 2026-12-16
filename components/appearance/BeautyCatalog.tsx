@@ -90,7 +90,7 @@ export default function BeautyCatalog({onBack,onReceive,initialCategory='all'}:{
       <nav className="wardrobe-categories" aria-label="裝扮庫分類">{BEAUTY_CATEGORIES.filter(([id])=>id==='all'||(id!=='chat'&&belongsInBeautyLibrary([id],'chat'))).map(([id,label])=><button key={id} aria-pressed={category===id} onClick={()=>{setCategory(id);setPage(0);}}>{label}</button>)}</nav>
     </div>
     <div className="wardrobe-content">
-      {search&&<input autoFocus className="wardrobe-search" aria-label="搜索作品或作者" placeholder="搜尋作品名或作者" value={query} onChange={e=>{setQuery(e.target.value);setPage(0);}}/>}
+      {search&&<input autoFocus className="wardrobe-search" aria-label="搜尋作品或作者" placeholder="搜尋作品名或作者" value={query} onChange={e=>{setQuery(e.target.value);setPage(0);}}/>}
       <div className="wardrobe-list-caption"><h3>發現裝扮</h3><span>{filtered.length} 款 <button disabled={loading} onClick={()=>{setPage(0);setAttempt(v=>v+1);}}>重新整理目錄</button> <button onClick={()=>{setEntries(v=>shuffleCatalog(v));setPage(0);}}>換一批</button></span></div>
       {loading?<p role="status">正在開啟裝扮庫…</p>:error?<div role="alert"><p>{error}</p><button onClick={()=>setAttempt(v=>v+1)}>重試</button></div>:<>
         <div className="wardrobe-grid">{filtered.slice(current*12,current*12+12).map(entry=><article className="wardrobe-item" key={entry.code}><button className="wardrobe-tile" aria-label={'预览 '+entry.metadata.name} onClick={()=>setSelected(entry)}><div className="wardrobe-cover"><img loading="lazy" decoding="async" src={BEAUTY_CATALOG_URL+'/'+entry.cover} alt={entry.metadata.name} onError={e=>{e.currentTarget.style.visibility='hidden';}}/></div><strong>{entry.metadata.name}</strong><span className="wardrobe-credit">{entry.metadata.credit}</span></button></article>)}</div>

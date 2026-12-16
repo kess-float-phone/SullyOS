@@ -597,7 +597,7 @@ const Appearance: React.FC = () => {
       if (!appearanceCharacter) return;
       const extension = file.name.split('.').pop()?.toLowerCase();
       if (!['png', 'gif'].includes(extension || '') || !['image/png', 'image/gif'].includes(file.type)) {
-          addToast('图片上传仅支持 PNG / GIF', 'error');
+          addToast('只支援上傳 PNG 或 GIF 圖片', 'error');
           return;
       }
       if (file.size > 20 * 1024 * 1024) {
@@ -646,8 +646,8 @@ const Appearance: React.FC = () => {
   const removeCompanionUpload = async () => {
       if (!appearanceCharacter?.companionAvatar?.imageRef) return;
       const ok = await requestConfirm({
-          title: '移除已导入图片？',
-          message: '将移除当前桌面静态形象图片并切回动态模型或见面立绘；若未保存在衣柜中，原图片也会一并删除。',
+          title: '移除已匯入的圖片？',
+          message: '桌面會改回動態模型或見面立繪。沒有儲存在衣櫃裡的圖片會一併刪除。',
           confirmText: '确认移除',
           variant: 'danger',
       });
@@ -1112,7 +1112,7 @@ const Appearance: React.FC = () => {
                         <div className="grid grid-cols-3 border-y border-slate-100 bg-slate-50/80 p-1.5">
                             {([
                                 ['model', '动态模型'],
-                                ['upload', '图片 / GIF'],
+                                ['upload', '圖片 / GIF'],
                                 ['date', '见面立绘'],
                             ] as const).map(([source, label]) => (
                                 <button
@@ -1292,7 +1292,7 @@ const Appearance: React.FC = () => {
                             <input 
                                 value={webFontUrl} 
                                 onChange={e => setWebFontUrl(e.target.value)} 
-                                placeholder="输入字体文件 URL (https://...)" 
+                                placeholder="輸入字型檔案網址（https://…）"
                                 className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-xs outline-none focus:border-primary transition-all"
                             />
                             <button onClick={applyWebFont} className="w-full py-2 bg-primary text-white font-bold text-xs rounded-xl shadow-md active:scale-95 transition-transform">
@@ -1414,7 +1414,7 @@ const Appearance: React.FC = () => {
                             value={wallpaperUrl}
                             onChange={e => setWallpaperUrl(e.target.value)}
                             onKeyDown={e => { if (e.key === 'Enter') applyWallpaperUrl(); }}
-                            placeholder="输入图片地址 (https://...)"
+                            placeholder="輸入圖片網址（https://…）"
                             className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-xs outline-none focus:border-primary transition-all"
                         />
                         <button
@@ -1527,7 +1527,7 @@ const Appearance: React.FC = () => {
                                         ) : (
                                             <div className="text-slate-300 text-center">
                                                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-6 h-6 mx-auto mb-1"><path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>
-                                                <span className="text-[9px]">图片</span>
+                                                <span className="text-[9px]">圖片</span>
                                             </div>
                                         )}
                                     </LongPressArea>
@@ -1814,7 +1814,7 @@ const Appearance: React.FC = () => {
                                 onClick={() => { setSelectedAppId(app.id); iconInputRef.current?.click(); }}
                               >
                                   {customUrl ? (
-                                     <CustomIconImage value={customUrl} alt={`${app.name} 自定义图标`} preserveOutline={preserveOutline} />
+                                     <CustomIconImage value={customUrl} alt={`${app.name} 的自訂圖示`} preserveOutline={preserveOutline} />
                                   ) : (
                                      <div className={`w-full h-full ${app.color} flex items-center justify-center text-white`}>
                                          <Icon className="w-8 h-8" />
@@ -1829,7 +1829,7 @@ const Appearance: React.FC = () => {
                                  <button onClick={async () => {
                                      const ok = await requestConfirm({
                                          title: `重置「${app.name}」图标？`,
-                                         message: '将清除自定义图标，恢复为系统默认图标。',
+                                         message: '清除自訂圖示，改回系統預設圖示。',
                                          confirmText: '确认重置',
                                          variant: 'warning',
                                      });

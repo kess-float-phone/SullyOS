@@ -222,12 +222,12 @@ describe('CallApp runtime references', () => {
     expect(source).toContain("roleCamera.view !== 'model'");
     expect(source).toContain('staticPortraitValue={staticVideoPortrait}');
     expect(guideSource).toContain('data-testid="call-setup-guide"');
-    expect(guideSource).toContain("['upload', '静态图片']");
-    expect(guideSource).toContain("['date', '见面立绘']");
+    expect(guideSource).toContain("['upload', '靜態圖片']");
+    expect(guideSource).toContain("['date', '見面立繪']");
     expect(guideSource).toContain('校準構圖、動作與真·衣櫥');
-    expect(guideSource).toContain('下次開啟仍從關閉開始');
-    expect(guideSource).toContain('本地情緒只注入');
-    expect(guideSource).toContain('靜態機位永遠不隨訊息傳送');
+    expect(guideSource).toContain('下次會從關閉鏡頭開始');
+    expect(guideSource).toContain('情緒辨識只傳情緒文字');
+    expect(guideSource).toContain('靜態畫面不會傳給角色');
     expect(stageSource).toContain('testId="video-call-static-portrait-stage"');
     expect(stageSource).toContain('staticAvatarActive ? `static-${staticAvatarSource}`');
   });

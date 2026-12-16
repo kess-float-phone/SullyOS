@@ -21,10 +21,10 @@ const MODES: Array<{
   tag: string;
   description: string;
 }> = [
-  { id: 'off', index: '0', title: '关闭', tag: 'DEFAULT', description: '不打开摄像头，也不添加任何视觉上下文' },
-  { id: 'fake', index: '1', title: '假摄像头', tag: 'STILL', description: '放一张自己的图片，只让通话截图更好看' },
-  { id: 'emotion', index: '2', title: '本地情绪', tag: 'LOCAL', description: '本机识别表情，只提交一小段情绪文字' },
-  { id: 'snapshot', index: '3', title: '每轮快照', tag: 'VISION', description: '发送时取一帧；记录只保留最近 3 轮，旧图显示 [图片]' },
+  { id: 'off', index: '0', title: '關閉', tag: 'DEFAULT', description: '不開鏡頭，也不把畫面或情緒資訊傳給角色' },
+  { id: 'fake', index: '1', title: '靜態畫面', tag: 'STILL', description: '用一張圖片當通話畫面，不會傳給角色' },
+  { id: 'emotion', index: '2', title: '裝置情緒辨識', tag: 'LOCAL', description: '在裝置上辨識表情，只把情緒文字傳給角色' },
+  { id: 'snapshot', index: '3', title: '每輪快照', tag: 'VISION', description: '傳送時擷取一張畫面；通話記錄只保留最近 3 輪的圖片' },
 ];
 
 const UserCameraModePicker: React.FC<UserCameraModePickerProps> = ({
@@ -71,7 +71,7 @@ const UserCameraModePicker: React.FC<UserCameraModePickerProps> = ({
             </div>
             <button type="button" onClick={onClose} disabled={busy} className="rounded-full border border-current/10 px-3 py-1.5 text-[11px] opacity-55 transition active:scale-95">完成</button>
           </div>
-          <p className="mt-2 text-[11px] leading-5 opacity-48">模式預設關閉；假鏡頭靜態圖絕不會傳送。只有你主動選擇的情緒文字或單幀快照會進入目前請求；快照會在本機記錄中保留最近 3 輪。</p>
+          <p className="mt-2 text-[11px] leading-5 opacity-48">鏡頭預設關閉。只有你選擇情緒辨識或每輪快照時，角色才會收到情緒文字或快照。</p>
         </div>
 
         <div className="border-y border-current/10">

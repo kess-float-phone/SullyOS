@@ -49,7 +49,7 @@ it('keeps the same catalog search and page through a failed claim and two succes
   await act(async()=>root.render(React.createElement(BeautyShareChannel,{presets:[],onExport:vi.fn(),onImport:vi.fn(),onBusyChange:vi.fn(),targetCharacterId:'a',initialCategory:'whitebox'})));
   await click(host.querySelector('.wardrobe-catalog-entry')!);
   await click(host.querySelector('[aria-label="搜尋裝扮庫"]')!);
-  const search=host.querySelector<HTMLInputElement>('[aria-label="搜索作品或作者"]')!;
+  const search=host.querySelector<HTMLInputElement>('[aria-label="搜尋作品或作者"]')!;
   await act(async()=>Simulate.change(search,{target:{value:'月光'}} as any));
   await click(named('下一頁'));
   const cards=Array.from(host.querySelectorAll<HTMLButtonElement>('.wardrobe-tile'));
@@ -65,7 +65,7 @@ it('keeps the same catalog search and page through a failed claim and two succes
    }
    expect(document.querySelector('dialog, [aria-modal=true]')).toBeNull();
    expect(host.querySelector('.catalog-claim-status')?.textContent).toBe('已收藏「'+card.querySelector('strong')!.textContent+'」');
-   expect(host.querySelector('[aria-label="搜索作品或作者"]')).toBe(search);
+   expect(host.querySelector('[aria-label="搜尋作品或作者"]')).toBe(search);
    expect(search.value).toBe('月光');
    expect(host.querySelector('.wardrobe-pagination')?.textContent).toContain('2 / 2');
   }

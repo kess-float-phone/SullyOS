@@ -67,8 +67,10 @@ afterEach(() => {
 
 describe('CharacterApiPanel 所见即所得自动保存与预设 ID 引用', () => {
   it('点选分组预设立即按 presetId 引用保存，并支持一键恢复跟随设置', async () => {
-    expect(host.textContent).toContain('目前跟隨設定中的 API：global.test · global-model');
+    expect(host.textContent).toContain('目前使用全域 API：global.test · global-model');
     await click('為角色使用獨立 API');
+    expect(host.querySelector('[role=dialog]')?.textContent).toContain('角色獨立 API');
+    expect(host.querySelector('[data-api-slot]')?.getAttribute('data-api-slot')).toBe('角色独立');
     await act(async () => (host.querySelector('.api-preset-trigger') as HTMLButtonElement).click());
     await act(async () => (host.querySelector('button[aria-label="分組"]') as HTMLButtonElement).click());
     expect([...host.querySelectorAll('[role="option"]')].map(x => x.textContent)).toEqual(['所有分組', '日常', '写作']);
@@ -86,7 +88,7 @@ describe('CharacterApiPanel 所见即所得自动保存与预设 ID 引用', () 
     await render(updatedChar);
     expect(host.textContent).toContain('预设「写作预设」 · b.test · model-b');
 
-    await click('跟随设置中的 API');
+    await click('改用全域 API');
     expect(onChange).toHaveBeenLastCalledWith(undefined);
   });
 

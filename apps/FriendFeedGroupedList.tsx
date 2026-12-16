@@ -15,7 +15,7 @@ export function FriendFeedDirectoryProvider({children}:{children:React.ReactNode
 }
 
 /** Filters the entire collection before paging; only the current ten rows mount. */
-export function FriendFeedGroupedList<T extends DirectoryItem>({items, groups = [], label, stateKey = label, searchLabel = '搜索角色', showGroups = true, disabled = false, renderItem}: {
+export function FriendFeedGroupedList<T extends DirectoryItem>({items, groups = [], label, stateKey = label, searchLabel = '搜尋角色', showGroups = true, disabled = false, renderItem}: {
     items: T[]; groups?: CharacterGroup[]; label: string; searchLabel?: string; showGroups?: boolean; disabled?: boolean;
     stateKey?: string; renderItem: (item: T) => React.ReactNode;
 }) {
@@ -47,7 +47,7 @@ export function FriendFeedGroupedList<T extends DirectoryItem>({items, groups = 
         </div>
         {!filtered.length&&<p className="ff-directory-empty">沒有匹配的結果</p>}
         <div className="ff-directory-rows">{visible.map((item,i)=><React.Fragment key={item.id}>
-            {showGroups&&(i===0||groupKey(visible[i-1])!==groupKey(item))&&<h4 className="ff-directory-group">{groupMap.get(item.groupId??'')?.name??'未分组'}</h4>}
+            {showGroups&&(i===0||groupKey(visible[i-1])!==groupKey(item))&&<h4 className="ff-directory-group">{groupMap.get(item.groupId??'')?.name??'未分組'}</h4>}
             {renderItem(item)}
         </React.Fragment>)}</div>
         <div className="ff-directory-pagination">
@@ -58,18 +58,18 @@ export function FriendFeedGroupedList<T extends DirectoryItem>({items, groups = 
     </div>;
 }
 
-export default function FriendFeedCharacterPicker({characters,groups=[],value,onChange,label,includeUser=false,disabled=false}: {
+export default function FriendFeedCharacterPicker({characters,groups=[],value,onChange,label,directoryStateKey,includeUser=false,disabled=false}: {
     characters: CharacterProfile[]; groups?: CharacterGroup[]; value: string; onChange: (id:string)=>void;
-    label: string; includeUser?: boolean; disabled?: boolean;
+    label: string; directoryStateKey?: string; includeUser?: boolean; disabled?: boolean;
 }) {
     const details=useRef<HTMLDetailsElement>(null);
     useLocalBackHandler(()=>{const picker=details.current;if(!picker?.open)return false;picker.open=false;picker.querySelector('summary')?.focus();return true;},85);
-    const name=value==='user'&&includeUser?'我':characters.find(c=>c.id===value)?.name??'选择角色';
+    const name=value==='user'&&includeUser?'我':characters.find(c=>c.id===value)?.name??'選擇角色';
     const select=(id:string)=>{onChange(id);if(details.current){details.current.open=false;details.current.querySelector('summary')?.focus();}};
     return <details className="ff-character-picker" ref={details}>
         <summary aria-label={label} onClick={e=>{if(disabled)e.preventDefault();}}><span>{label}<strong>{name}</strong></span><CaretDown size={16}/></summary>
         {includeUser&&<button className="ff-directory-person" type="button" disabled={disabled} aria-pressed={value==='user'} onClick={()=>select('user')}>我</button>}
-        <FriendFeedGroupedList items={characters.map(c=>({...c,searchText:c.name}))} groups={groups} label={`${label}列表`} disabled={disabled}
+        <FriendFeedGroupedList items={characters.map(c=>({...c,searchText:c.name}))} groups={groups} label={`${label}列表`} stateKey={directoryStateKey} disabled={disabled}
             renderItem={c=><button className="ff-directory-person" type="button" disabled={disabled} aria-pressed={value===c.id} onClick={()=>select(c.id)}>{c.name}{value===c.id&&<span aria-hidden="true">✓</span>}</button>}/>
     </details>;
 }

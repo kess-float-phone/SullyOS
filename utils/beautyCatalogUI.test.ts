@@ -30,6 +30,15 @@ describe('装扮库与批量协议交互',()=>{
     expect(document.querySelectorAll('.wardrobe-tile')).toHaveLength(1);
     await click(button('全部'));expect(document.querySelectorAll('.wardrobe-tile')).toHaveLength(2);
   });
+  it('opens the Taiwanese search control without changing saved catalog entry names',async()=>{
+    mocks.catalog.mockResolvedValue({version:1,generatedAt:1,entries:[entries[0]]});
+    await mount(React.createElement(BeautyCatalog,{onBack:vi.fn(),onReceive:vi.fn()}));
+    await click(document.querySelector<HTMLElement>('[aria-label="搜尋裝扮庫"]')!);
+    const input=document.querySelector<HTMLInputElement>('[aria-label="搜尋作品或作者"]')!;
+    expect(input).toBe(document.activeElement);
+    expect(document.querySelector('.wardrobe-tile')?.textContent).toContain(entries[0].metadata.name);
+    expect(mocks.download).not.toHaveBeenCalled();
+  });
   it('returns from the preview to the catalog before exiting the catalog',async()=>{
     mocks.catalog.mockResolvedValue({version:1,generatedAt:1,entries});
     const back=vi.fn();await mount(React.createElement(BeautyCatalog,{onBack:back,onReceive:vi.fn()}));

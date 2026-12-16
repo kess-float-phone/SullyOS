@@ -38,10 +38,10 @@ const CAMERA_OPTIONS: Array<{
   detail: string;
   data: string;
 }> = [
-  { id: 'off', index: '0', title: '不打开', detail: '默认与最私密的选择', data: '不采集 · 不注入' },
-  { id: 'fake', index: '1', title: '静态机位', detail: '放一张图，只用于通话画面和截图', data: '图片不发送' },
-  { id: 'emotion', index: '2', title: '本地情绪', detail: '本机识别表情，用文字轻量矫正回复', data: '仅注入情绪文字' },
-  { id: 'snapshot', index: '3', title: '每轮快照', detail: '点击发送时截一帧；本地记录只保留最近 3 轮', data: '旧图显示 [图片]' },
+  { id: 'off', index: '0', title: '關閉', detail: '預設關閉，不開啟鏡頭', data: '不傳送畫面' },
+  { id: 'fake', index: '1', title: '靜態畫面', detail: '用一張圖片當通話畫面，不會傳給角色', data: '不傳送圖片' },
+  { id: 'emotion', index: '2', title: '裝置情緒辨識', detail: '在裝置上辨識表情，只把情緒文字傳給角色', data: '只傳情緒文字' },
+  { id: 'snapshot', index: '3', title: '每輪快照', detail: '傳送時擷取一張畫面；通話記錄只保留最近 3 輪的圖片', data: '會傳送快照' },
 ];
 
 type AvatarOptionsProps = Pick<CallSetupGuideProps,
@@ -53,17 +53,17 @@ export function CallAvatarOptions({ modelName, modelFormat, avatarSource, static
   onConfigureLive2D, muted, line }: AvatarOptionsProps) {
   const visualAvailable = avatarSource === 'model' ? Boolean(modelName) : avatarSource === 'upload' ? Boolean(staticImageName) : hasDatePortraits;
   const visualName = avatarSource === 'upload'
-    ? staticImageName || '尚未导入静态图片'
+    ? staticImageName || '尚未匯入靜態圖片'
     : avatarSource === 'date'
-      ? dateOutfitName || '尚未准备见面立绘'
-      : modelName || '尚未绑定动态模型';
+      ? dateOutfitName || '尚未準備見面立繪'
+      : modelName || '尚未選擇動態模型';
   const visualDetail = avatarSource === 'upload'
-    ? 'PNG / GIF · 单图保持原样'
+    ? 'PNG / GIF · 維持原圖'
     : avatarSource === 'date'
-      ? '见面立绘 · 按通话情绪切换同套表情'
+      ? '見面立繪 · 隨通話情緒切換同一套立繪的表情'
       : modelFormat === 'live2d'
-        ? 'Live2D · 可校准构图、动作与衣橱'
-        : modelFormat === 'vrm' ? 'VRM · 测试支持' : '支持 Live2D ZIP / 文件夹与 VRM';
+        ? 'Live2D · 可調整構圖、動作及衣櫥'
+        : modelFormat === 'vrm' ? 'VRM · 測試功能' : '支援 Live2D ZIP、Live2D 資料夾與 VRM';
 
   return (
     <>
@@ -84,9 +84,9 @@ export function CallAvatarOptions({ modelName, modelFormat, avatarSource, static
       <section className="border-t" style={{ borderColor: line }}>
         <div className="grid grid-cols-3 gap-1.5 border-b p-2" style={{ borderColor: line }}>
           {([
-            ['model', '动态模型'],
-            ['upload', '静态图片'],
-            ['date', '见面立绘'],
+            ['model', '動態模型'],
+            ['upload', '靜態圖片'],
+            ['date', '見面立繪'],
           ] as const).map(([source, label]) => {
             const active = avatarSource === source;
             return (
@@ -212,15 +212,15 @@ const CallSetupGuide: React.FC<CallSetupGuideProps> = ({
             <div>
               <div className="text-[9px] font-semibold tracking-[0.28em]" style={{ color: muted }}>VIDEO LINK / PREPARATION</div>
               <h2 id="call-setup-guide-title" className="mt-1.5 text-[23px] font-semibold leading-none">
-                {step === 'model' ? '選擇對方的影片形象。' : '你要怎樣入鏡？'}
+                {step === 'model' ? '選擇對方的視訊形象。' : '你想怎麼入鏡？'}
               </h2>
               <p className="mt-2 text-[11px] leading-5" style={{ color: muted }}>
                 {step === 'model'
                   ? `動態模型、靜態圖片和見面立繪都在這裡切換，桌面與視訊通話共用同一選擇。`
-                  : '選擇只對本次通話生效；下次開啟仍從關閉開始。'}
+                  : '只套用到這次通話；下次會從關閉鏡頭開始。'}
               </p>
             </div>
-            <button type="button" onClick={onClose} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border active:scale-90" style={{ borderColor: line }} aria-label="关闭">
+            <button type="button" onClick={onClose} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border active:scale-90" style={{ borderColor: line }} aria-label="關閉">
               <X size={15} weight="bold" />
             </button>
           </div>
@@ -271,7 +271,7 @@ const CallSetupGuide: React.FC<CallSetupGuideProps> = ({
                 );
               })}
               <p className="border-t px-5 py-3 text-[10px] leading-5" style={{ borderColor: line, color: muted }}>
-                本地情緒只注入“識別到的情緒”文字，不上傳鏡頭畫面；每輪快照會在點選傳送時擷取一幀，並僅在本機記錄保留最近 3 輪。靜態機位永遠不隨訊息傳送。
+                情緒辨識只傳情緒文字，不傳鏡頭畫面。每輪快照會在傳送時擷取一張畫面；通話記錄只保留最近 3 輪的圖片。靜態畫面不會傳給角色。
               </p>
             </section>
           )}
@@ -292,7 +292,7 @@ const CallSetupGuide: React.FC<CallSetupGuideProps> = ({
             className="keep-white flex min-h-12 items-center justify-center gap-2 rounded-2xl px-4 text-[13px] font-semibold text-white transition active:scale-[.98] disabled:opacity-40"
             style={{ background: `linear-gradient(100deg, ${accentColor}c8, ${accentColor})`, boxShadow: `0 10px 28px ${accentColor}2f` }}
           >
-            {step === 'model' ? '下一步：設定我的鏡頭' : fakeImageMissing ? '先選擇靜態圖片' : '按這個方案接通'} <ArrowRight size={15} weight="bold" />
+            {step === 'model' ? '下一步：設定我的鏡頭' : fakeImageMissing ? '先選擇靜態圖片' : '開始視訊通話'} <ArrowRight size={15} weight="bold" />
           </button>
         </footer>
       </div>

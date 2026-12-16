@@ -26,29 +26,29 @@ it('pages 125 character weights by existing group, searches across every page an
     let draft=defaultFriendFeedSettings();
     function Editor(){const [value,setValue]=useState(draft);return React.createElement(FriendFeedAccounts,{section:'weights',characters,groups,value,disabled:false,onChange:next=>{draft=next;setValue(next);}});}
     await render(React.createElement(Editor));
-    const list=()=>host.querySelector('[aria-label="角色权重"]')!;
+    const list=()=>host.querySelector('[aria-label="角色權重"]')!;
     expect(list().querySelectorAll('input[type=number]')).toHaveLength(10);
     expect(list().textContent).toContain('1 / 13 頁 · 125 項');
-    await change('角色000的抽取權重','0');await click('角色权重下一頁');
+    await change('角色000的抽取權重','0');await click('角色權重下一頁');
     expect(list().querySelector('[aria-label="角色000的抽取權重"]')).toBeNull();
-    await change('角色010的抽取權重','88');await click('角色权重上一頁');
+    await change('角色010的抽取權重','88');await click('角色權重上一頁');
     expect((list().querySelector('[aria-label="角色000的抽取權重"]') as HTMLInputElement).value).toBe('0');
-    await change('角色权重分組','b');
+    await change('角色權重分組','b');
     expect(list().textContent).toContain('1 / 6 頁 · 60 項');
     expect(list().querySelector('[aria-label="角色060的抽取權重"]')).not.toBeNull();
-    await change('搜索角色','角色119');
+    await change('搜尋角色','角色119');
     expect(list().querySelectorAll('input[type=number]')).toHaveLength(1);
     await change('角色119的抽取權重','27');
-    await change('搜索角色','不存在');expect(list().textContent).toContain('沒有匹配');
-    await change('搜索角色','');await change('角色权重分組','__ungrouped__');
+    await change('搜尋角色','不存在');expect(list().textContent).toContain('沒有匹配');
+    await change('搜尋角色','');await change('角色權重分組','__ungrouped__');
     expect(list().querySelectorAll('input[type=number]')).toHaveLength(5);
     expect(draft.characterWeights).toMatchObject({c0:0,c10:88,c119:27});
 });
 
 it('selects a character on a later page without changing selection when filtering',async()=>{
     const changed=vi.fn();
-    await render(React.createElement(FriendFeedCharacterPicker,{label:'编辑角色账号',characters,groups,value:'c0',onChange:changed}));
-    await click('编辑角色账号');await change('编辑角色账号列表分組','b');await click('编辑角色账号列表下一頁');
+    await render(React.createElement(FriendFeedCharacterPicker,{label:'編輯角色帳號',characters,groups,value:'c0',onChange:changed}));
+    await click('編輯角色帳號');await change('編輯角色帳號列表分組','b');await click('編輯角色帳號列表下一頁');
     expect(changed).not.toHaveBeenCalled();
     const row=[...host.querySelectorAll('button')].find(b=>b.textContent==='角色070')!;
     await act(async()=>row.click());
@@ -74,6 +74,19 @@ it('restores the group and page when returning from a child page in the same app
     expect(host.textContent).toContain('2 / 6 頁');expect(host.textContent).toContain('角色070');
 });
 
+it('keeps the previous account-picker directory key when translating the visible label',async()=>{
+    const draw=(legacy:boolean)=>React.createElement(FriendFeedDirectoryProvider,{children:
+        React.createElement(FriendFeedCharacterPicker,{label:legacy?'编辑角色账号':'編輯角色帳號',directoryStateKey:legacy?undefined:'编辑角色账号列表',
+            key:legacy?'legacy':'tw',characters,groups,value:'c0',onChange:vi.fn()})});
+    await render(draw(true));
+    await change('编辑角色账号列表分組','b');
+    await click('编辑角色账号列表下一頁');
+    await render(draw(false));
+    const directory=host.querySelector('[aria-label="編輯角色帳號列表"]')!;
+    expect(directory.querySelector('select')?.value).toBe('b');
+    expect(directory.querySelector('[role="status"]')?.textContent).toBe('2 / 6 頁 · 60 項');
+});
+
 it('paginates relationship accounts without exposing private owner groups in character preview',async()=>{
     const feed={...emptyFriendFeed(),publicFeed:true,settings:defaultFriendFeedSettings()};
     for(const c of characters)feed.settings.identities[c.id]={nickname:`网名${c.id}`,tags:[],accounts:[]};
@@ -86,6 +99,6 @@ it('paginates relationship accounts without exposing private owner groups in cha
     const visible=host.querySelector('[aria-label="角色可見帳號"]')!;
     expect(visible.querySelector('select')).toBeNull();expect(visible.querySelectorAll('.ff-relation-item')).toHaveLength(10);
     expect(visible.textContent).not.toContain('第二组');expect(visible.querySelector('input[type=checkbox]')).toBeNull();
-    await change('搜索账号','角色119');expect(visible.querySelectorAll('.ff-relation-item')).toHaveLength(0);
-    await change('搜索账号','网名c119');expect(visible.querySelectorAll('.ff-relation-item')).toHaveLength(1);
+    await change('搜尋帳號','角色119');expect(visible.querySelectorAll('.ff-relation-item')).toHaveLength(0);
+    await change('搜尋帳號','网名c119');expect(visible.querySelectorAll('.ff-relation-item')).toHaveLength(1);
 });

@@ -348,7 +348,7 @@ const WorldbookApp: React.FC = () => {
         const ok = await requestConfirm({
             title: `删除词条「${book.title}」？`,
             message: '此操作无法撤销。',
-            confirmText: '删除',
+            confirmText: '刪除',
             variant: 'danger',
         });
         if (!ok) return;
@@ -380,11 +380,11 @@ const WorldbookApp: React.FC = () => {
         if (ids.length === 0) return;
         if (deletingBooks) return;
         const ok = await requestConfirm({
-            title: packageName ? `删除世界书「${packageName}」？` : `删除选中的 ${ids.length} 条词条？`,
+            title: packageName ? `刪除世界書「${packageName}」？` : `刪除選取的 ${ids.length} 條詞條？`,
             message: packageName
-                ? `整本 ${ids.length} 条词条会一起删除，并从已挂载的角色中移除，无法撤销。`
-                : '会同时从已挂载的角色中移除，无法撤销。',
-            confirmText: '删除',
+                ? `整本共 ${ids.length} 條詞條會一併刪除，並從已掛載的角色移除。此操作無法復原。`
+                : '也會從已掛載的角色移除。此操作無法復原。',
+            confirmText: '刪除',
             variant: 'danger',
         });
         if (!ok) return;
@@ -396,7 +396,7 @@ const WorldbookApp: React.FC = () => {
             return;
         } finally { setDeletingBooks(false); }
         leaveSelectionMode();
-        addToast(`已刪除 ${ids.length} 条世界书词条`, 'success');
+        addToast(`已刪除 ${ids.length} 條世界書詞條`, 'success');
     };
 
     const saveGroup = async () => {
@@ -497,7 +497,7 @@ const WorldbookApp: React.FC = () => {
         event.stopPropagation();
         const ok = await requestConfirm({
             title: `解散分組「${groupName}」？`,
-            message: `组内的 ${packageCount} 本世界书将退回「未分组」，世界书内容、开关状态和角色挂载都会保留。`,
+            message: `群組內的 ${packageCount} 本世界書會移回「未分組」。內容、開關狀態與角色掛載都會保留。`,
             confirmText: '確定解散',
             variant: 'warning',
         });
@@ -782,7 +782,7 @@ const WorldbookApp: React.FC = () => {
                                 <p className="text-[10px] text-slate-400 mt-1">用於識別、整理和掛載這條世界書詞條。</p>
                             </div>
                             <div>
-                                <label className="text-xs font-bold text-slate-500 mb-2 block">标题</label>
+                                <label className="text-xs font-bold text-slate-500 mb-2 block">標題</label>
                                 <input
                                     value={tempTitle}
                                     onChange={e => setTempTitle(e.target.value)}
@@ -851,7 +851,7 @@ const WorldbookApp: React.FC = () => {
                                 <label className="text-[11px] font-bold text-slate-400 uppercase mb-2 block tracking-[0.12em]">觸發方式</label>
                                 <div className="flex items-center justify-between gap-4 py-2">
                                     <div>
-                                        <div className="text-sm font-semibold text-slate-700">启用关键词触发</div>
+                                        <div className="text-sm font-semibold text-slate-700">啟用關鍵詞觸發</div>
                                         <p className="mt-1 text-[10px] text-slate-400">關閉後改為常駐，已填關鍵詞會保留。</p>
                                     </div>
                                     <Switch checked={!tempConstant} onChange={next => setTempConstant(!next)} aria-label="啟用關鍵詞觸發" />
@@ -1045,7 +1045,7 @@ const WorldbookApp: React.FC = () => {
             <header className="wb-nav" style={{ paddingTop: 'var(--chrome-top)' }}>
                 <div className="wb-width wb-nav-inner">
                     <BackButton onClick={closeApp} className="wb-back" />
-                    <h1>世界书</h1>
+                    <h1>世界書</h1>
                 </div>
             </header>
 

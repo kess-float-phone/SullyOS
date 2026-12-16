@@ -86,7 +86,7 @@ it('creates user aliases, selects their posting identity and manages per-charact
     };
     await click(host,'嗶嗶設定');await click(host,'我的账号与小号');await click(host,'新增我的小號');
     await changeValue('[aria-label="我的小號 1 帳號名"]','午夜电台');
-    await changeValue('[aria-label="我的小号 1 公开简介"]','记录深夜听到的歌');
+    await changeValue('[aria-label="我的小號 1 公開簡介"]','记录深夜听到的歌');
     await click(host,'儲存設定');
     const alias=(await readFriendFeed()).settings!.userAccounts![0];expect(alias.name).toBe('午夜电台');
     await click(host,'关注与身份关系');
@@ -375,7 +375,7 @@ it('keeps nickname edits local to their page and returns from relations to the s
     expect(knowsFriendAccount(feed,m.chars[0].id,alias)).toBe(false);
     await click(host,'以 小白 視角檢視');
     expect(host.querySelector('.ff-relation-list')?.textContent).toContain('半夜吃面');
-    expect(host.querySelector('.ff-relation-list')?.textContent).toContain('身份未知');
+    expect(host.querySelector('.ff-relation-list')?.textContent).toContain('身分不明');
     expect(host.querySelector('.ff-relation-list')?.textContent).not.toContain('小绿');
     expect(host.querySelector('.ff-relation-list input[type=checkbox]')).toBeNull();
     await click(host,'管理關係');

@@ -148,7 +148,7 @@ describe('MemoryPalaceApp list scroll preservation and return sync', () => {
 
         // 左上角返回「全部记忆」：滚动位置仍为 420，且新标签立即展示在列表中
         await act(async () => {
-            host.querySelector<HTMLElement>('button[aria-label="返回全部记忆"]')!.click();
+            host.querySelector<HTMLElement>('button[aria-label="返回全部記憶"]')!.click();
         });
 
         const restoredScroll = host.querySelector<HTMLDivElement>('[data-mp-scroll-view="all"]');
@@ -184,9 +184,9 @@ describe('MemoryPalaceApp list scroll preservation and return sync', () => {
             findClickableByText('便利贴里的约定事项').click();
         });
 
-        expect(host.querySelector('button[aria-label="返回记忆宫殿"]')).not.toBeNull();
+        expect(host.querySelector('button[aria-label="返回記憶宮殿"]')).not.toBeNull();
         await act(async () => {
-            host.querySelector<HTMLElement>('button[aria-label="返回记忆宫殿"]')!.click();
+            host.querySelector<HTMLElement>('button[aria-label="返回記憶宮殿"]')!.click();
         });
 
         const restoredPalace = host.querySelector<HTMLDivElement>('[data-mp-scroll-view="palace"]');
@@ -207,13 +207,13 @@ it('远程设置保留上传进度、错误原因和未尝试数量，统计只�
     const http = vi.fn().mockResolvedValueOnce(new Response(null, { status: 201 })).mockReturnValueOnce(pendingPage);
     vi.stubGlobal('fetch', http);
     await act(async () => { root.render(React.createElement(MemoryPalaceApp)); });
-    act(() => host.querySelector<HTMLElement>('[title="記憶宮殿全域配置（API 等）"]')!.click());
-    act(() => findClickableByText('同步本地向量到遠端').click());
+    act(() => host.querySelector<HTMLElement>('[title="記憶宮殿全域設定（API 等）"]')!.click());
+    act(() => findClickableByText('同步本機向量到遠端').click());
     await act(async () => { await vi.waitFor(() => expect(http).toHaveBeenCalledTimes(2)); });
     expect(host.querySelector('[role="status"]')?.textContent).toContain('成功 50 · 失敗 0 · 上傳中 50 · 尚未嘗試 1');
     await act(async () => {
         rejectPage(Response.json({ code: '42501', message: '隐私正文' }, { status: 403 }));
-        await vi.waitFor(() => expect(addToast).toHaveBeenCalledWith(expect.stringContaining('同步结束'), 'error'));
+        await vi.waitFor(() => expect(addToast).toHaveBeenCalledWith(expect.stringContaining('同步結束'), 'error'));
     });
     const summary = host.querySelector('[role="status"]')?.textContent;
     expect(summary).toContain('成功 50 · 失敗 50 · 尚未嘗試 1');

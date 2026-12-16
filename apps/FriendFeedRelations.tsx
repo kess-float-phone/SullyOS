@@ -40,18 +40,18 @@ export default function FriendFeedRelations({feed,characters,groups=[],user,onPr
         {owner==='user'&&source&&<section className="ff-preferences-section" aria-label="誰知道這個帳號是我">
             <h3>誰知道「{name(source)}」是我</h3>
             <p className="ff-relation-caption">只影響這個帳號。取消勾選不會刪除已經發生的聊天與記憶；新的明確身份說明仍可讓角色認出。</p>
-            <FriendFeedGroupedList items={characters.map(c=>({...c,searchText:c.name}))} groups={groups} label="知情角色" searchLabel="搜索知情角色" disabled={busy} renderItem={char=><label className="ff-toggle-row" key={char.id}>
+            <FriendFeedGroupedList items={characters.map(c=>({...c,searchText:c.name}))} groups={groups} label="知情角色" searchLabel="搜尋知情角色" disabled={busy} renderItem={char=><label className="ff-toggle-row" key={char.id}>
                 <span>{char.name}</span><input type="checkbox" aria-label={`${char.name}知道${name(source)}是我`} disabled={busy} checked={knowsFriendAccount(feed,char.id,source)} onChange={e=>void change({kind:'known',viewerId:char.id,targetId:source.id,value:e.target.checked})}/>
             </label>}/>
         </section>}
         <div className="ff-relation-list" aria-label={preview?'角色可見帳號':'帳號關係列表'}>
             {source&&<h3>{preview?`${ownerName(owner)} 能看到的帳號`:`「${name(source)}」的關注`}</h3>}
             {source&&<FriendFeedGroupedList key={`${owner}:${preview}`} stateKey={`relations:${owner}:${preview}`} items={targetRows} groups={[{id:'__bibi_user__',name:'我',order:-1},...groups]}
-                label="關係帳號" searchLabel="搜索账号" showGroups={!preview} disabled={busy} renderItem={a=>{
+                label="關係帳號" searchLabel="搜尋帳號" showGroups={!preview} disabled={busy} renderItem={a=>{
                 const following=graph?.follows[source.id]?.includes(a.id)===true,back=graph?.follows[a.id]?.includes(source.id)===true,known=knowsFriendAccount(feed,owner,a);
                 return <article className="ff-relation-item" key={a.id}>
                     <div className="ff-relation-person"><FriendFeedAvatar name={name(a)} avatar={a.accountId==='main'?(a.ownerId==='user'?user.avatar:characterMap.get(a.ownerId)?.avatar):undefined}/>
-                        <div><strong>{name(a)}</strong><small>{preview?(known?`你知道是 ${ownerName(a.ownerId)}`:'身份未知'):`${ownerName(a.ownerId)} · ${a.accountId==='main'?'主号':'小号'}`}</small></div>
+                        <div><strong>{name(a)}</strong><small>{preview?(known?`你知道是 ${ownerName(a.ownerId)}`:'身分不明'):`${ownerName(a.ownerId)} · ${a.accountId==='main'?'主帳號':'小帳號'}`}</small></div>
                         {onProfile&&!preview&&<button type="button" className="ff-setting-link" onClick={()=>onProfile(a.id)}>主頁 ↗</button>}
                     </div>
                     <div className="ff-relation-edges">
