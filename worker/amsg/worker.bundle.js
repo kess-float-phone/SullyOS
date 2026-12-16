@@ -16120,6 +16120,118 @@ var chattedDuringFire = (value, charId, nowMs, seenLastUserMessageAt) => {
   return value.lastUserMessageAt != null && (seenLastUserMessageAt == null || value.lastUserMessageAt > seenLastUserMessageAt);
 };
 
+// utils/taiwanHotNews.ts
+var TAIWAN_HOT_NEWS_SOURCES = {
+  google_tw: {
+    label: "Google \u65B0\u805E\uFF08\u53F0\u7063\uFF09",
+    url: "https://news.google.com/rss?hl=zh-TW&gl=TW&ceid=TW%3Azh-Hant"
+  },
+  yahoo_tw: {
+    label: "Yahoo \u5947\u6469\u65B0\u805E",
+    url: "https://tw.news.yahoo.com/rss/"
+  }
+};
+var isTaiwanNewsPlatform = (id) => Object.prototype.hasOwnProperty.call(TAIWAN_HOT_NEWS_SOURCES, id);
+var LIMIT = 512 * 1024;
+var TIMEOUT_MS = 6e3;
+var named = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
+var decode = (text2) => text2.replace(/&(#x[\da-f]+|#\d+|amp|lt|gt|quot|apos);/gi, (_, entity) => {
+  if (entity[0] !== "#") return named[entity] ?? `&${entity};`;
+  const code = entity[1].toLowerCase() === "x" ? parseInt(entity.slice(2), 16) : Number(entity.slice(1));
+  return (code >= 32 || [9, 10, 13].includes(code)) && code <= 1114111 && !(code >= 55296 && code <= 57343) ? String.fromCodePoint(code) : "";
+});
+var isSafeArticleUrl = (value) => {
+  try {
+    if (value.length > 8192 || /[\x00-\x20\x7f\\]/.test(value)) return false;
+    const url = new URL(value);
+    return url.protocol === "https:" && !url.username && !url.password;
+  } catch {
+    return false;
+  }
+};
+function parseTaiwanNewsRss(xml, platform, limit) {
+  const items = [];
+  const stack = [];
+  let item;
+  let seenRoot = false;
+  const tokenize = /<\?xml\s[^?]*\?>|<!--(?:[^-]|-(?!->))*-->|<!\[CDATA\[[\s\S]*?\]\]>|<\/?[A-Za-z_][\w:.-]*(?:\s+[\w:.-]+\s*=\s*(?:"[^"<]*"|'[^'<]*'))*\s*\/?>|[^<]+/gy;
+  let pos = 0;
+  while (pos < xml.length) {
+    const match = tokenize.exec(xml);
+    if (!match) return [];
+    pos = tokenize.lastIndex;
+    const token = match[0];
+    if (token.startsWith("<!--") || token.startsWith("<?xml")) continue;
+    if (!token.startsWith("<") || token.startsWith("<![CDATA[")) {
+      if (!stack.length && token.trim()) return [];
+      const field = stack[3];
+      if (item && stack.length === 4 && (field === "title" || field === "link" || field === "source")) {
+        item[field] = (item[field] || "") + (token.startsWith("<![CDATA[") ? token.slice(9, -3) : decode(token));
+      }
+      continue;
+    }
+    const tag2 = token.match(/^<\/?([\w:.-]+)/)[1];
+    const closing2 = token.startsWith("</");
+    const selfClosing = token.endsWith("/>");
+    if (closing2) {
+      if (stack.pop() !== tag2 || token.slice(2, -1).trim() !== tag2) return [];
+      if (item && tag2 === "item" && stack.length === 2) {
+        const title = item.title ?? "";
+        const url = item.link?.trim() ?? "";
+        const publisher = platform === "google_tw" ? item.source?.trim().slice(0, 150) : void 0;
+        if (items.length < limit && title.trim() && title.length <= 1e3 && isSafeArticleUrl(url)) {
+          items.push({ title, source: TAIWAN_HOT_NEWS_SOURCES[platform].label, url, ...publisher ? { publisher } : {} });
+        }
+        item = void 0;
+      }
+    } else {
+      if (!stack.length) {
+        if (seenRoot || tag2 !== "rss") return [];
+        seenRoot = true;
+      }
+      if (item && stack.length === 4 && ["title", "link", "source"].includes(stack[3])) return [];
+      if (!selfClosing) {
+        if (stack.length === 2 && stack[1] === "channel" && tag2 === "item") item = {};
+        stack.push(tag2);
+        if (stack.length > 32) return [];
+      }
+    }
+  }
+  return seenRoot && !stack.length ? items : [];
+}
+async function fetchTaiwanNews(platform, limit, browserProxy) {
+  const base = platform === "google_tw" && browserProxy !== void 0 ? new URL(browserProxy) : void 0;
+  if (platform === "google_tw" && base && (base.protocol !== "https:" || base.username || base.password)) return [];
+  const url = platform === "google_tw" && base ? new URL(`${base.pathname.replace(/\/+$/, "")}/taiwan-news?platform=${platform}`, base).href : TAIWAN_HOT_NEWS_SOURCES[platform].url;
+  const res = await fetch(url, {
+    headers: { Accept: "application/rss+xml, application/xml, text/xml" },
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+    credentials: "omit",
+    redirect: "error",
+    __sullyHandlesFailure: true
+  });
+  if (!res.ok || !/^(?:application\/(?:rss\+xml|xml)|text\/xml)(?:;|$)/i.test(res.headers.get("content-type") || "") || Number(res.headers.get("content-length")) > LIMIT) return [];
+  const reader = res.body?.getReader();
+  if (!reader) return [];
+  try {
+    const decoder = new TextDecoder("utf-8", { fatal: true });
+    let xml = "", length = 0;
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      length += value.length;
+      if (length > LIMIT) {
+        await reader.cancel();
+        return [];
+      }
+      xml += decoder.decode(value, { stream: true });
+    }
+    return parseTaiwanNewsRss(xml + decoder.decode(), platform, limit);
+  } finally {
+    reader.releaseLock();
+  }
+}
+
 // utils/realtimeWorldCore.ts
 var readJson = async (res) => {
   const text2 = await res.text();
@@ -16502,6 +16614,8 @@ var checkSpecialDates = (tz, nowMs) => {
 };
 var HOTNEWS_API_BASE_URL = "https://news.orz.ai/api/v1/dailynews";
 var HOTNEWS_PLATFORM_LABELS = {
+  google_tw: TAIWAN_HOT_NEWS_SOURCES.google_tw.label,
+  yahoo_tw: TAIWAN_HOT_NEWS_SOURCES.yahoo_tw.label,
   baidu: "\u767E\u5EA6",
   sspai: "\u5C11\u6570\u6D3E",
   weibo: "\u5FAE\u535A",
@@ -16525,13 +16639,18 @@ var HOTNEWS_PLATFORM_LABELS = {
   cls: "\u8D22\u8054\u793E",
   tenxunwang: "\u817E\u8BAF\u7F51"
 };
-var DEFAULT_HOTNEWS_PLATFORMS = ["weibo", "zhihu", "baidu", "bilibili", "douyin"];
-var resolveHotNewsPlatforms = (platforms) => platforms && platforms.length > 0 ? platforms : DEFAULT_HOTNEWS_PLATFORMS;
-var fetchHotNews = async (platforms, perPlatform = 12, total = 240) => {
-  const list = resolveHotNewsPlatforms(platforms);
+var OLD_IMPLICIT_HOTNEWS_PLATFORMS = ["weibo", "zhihu", "baidu", "bilibili", "douyin"];
+var DEFAULT_HOTNEWS_PLATFORMS = ["google_tw", "yahoo_tw"];
+var resolveHotNewsPlatforms = (platforms, explicitlySelected = false) => {
+  if (!platforms?.length || !explicitlySelected && platforms.length === OLD_IMPLICIT_HOTNEWS_PLATFORMS.length && platforms.every((p, i) => p === OLD_IMPLICIT_HOTNEWS_PLATFORMS[i])) return [...DEFAULT_HOTNEWS_PLATFORMS];
+  return [...platforms];
+};
+var fetchHotNews = async (platforms, perPlatform = 12, total = 240, options) => {
+  const list = resolveHotNewsPlatforms(platforms, options?.explicitPlatforms);
   const perPlatformResults = await Promise.all(list.map(async (p) => {
     const label = HOTNEWS_PLATFORM_LABELS[p] || p;
     try {
+      if (isTaiwanNewsPlatform(p)) return await fetchTaiwanNews(p, perPlatform, options?.browserProxy);
       const res = await fetch(`${HOTNEWS_API_BASE_URL}/?platform=${encodeURIComponent(p)}`, {
         headers: { "Accept": "application/json" },
         __sullyHandlesFailure: true
@@ -17074,7 +17193,7 @@ var loadWeather = async (cfg, nowMs, globalRows, pendingWrites) => {
   return null;
 };
 var loadHotNews = async (cfg, nowMs, globalRows, pendingWrites) => {
-  const platforms = resolveHotNewsPlatforms(cfg.newsPlatforms);
+  const platforms = resolveHotNewsPlatforms(cfg.newsPlatforms, cfg.newsPlatformsExplicit);
   const slot = getHotNewsSlot({ tz: HOTNEWS_SLOT_TZ, now: new Date(nowMs) });
   const snap = parseSnapshot(
     globalRows,
@@ -17085,7 +17204,7 @@ var loadHotNews = async (cfg, nowMs, globalRows, pendingWrites) => {
     console.log("[amsg:world] \u70ED\u699C\u547D\u4E2D\u5FEB\u7167", { slot: slot.id, count: snap.items.length });
     return snap.items;
   }
-  const fresh = await fetchHotNews(platforms, 12, HOTNEWS_KEEP);
+  const fresh = await fetchHotNews(platforms, 12, HOTNEWS_KEEP, { explicitPlatforms: true });
   if (fresh.length > 0) {
     pendingWrites.push({
       key: AMSG_HOTNEWS_SNAPSHOT_KEY,
@@ -17093,7 +17212,7 @@ var loadHotNews = async (cfg, nowMs, globalRows, pendingWrites) => {
     });
     return fresh;
   }
-  if (snap && snap.items.length > 0 && nowMs - snap.fetchedAt <= HOTNEWS_FALLBACK_MAX_AGE_MS) {
+  if (snap && snap.items.length > 0 && sameHotNewsPlatforms(snap.platforms, platforms) && nowMs - snap.fetchedAt <= HOTNEWS_FALLBACK_MAX_AGE_MS) {
     console.warn("[amsg:world] \u70ED\u699C\u62C9\u53D6\u5931\u8D25\uFF0C\u5148\u7528\u4E0A\u4E2A\u65F6\u6BB5\u7684", { was: snap.id, want: slot.id });
     return snap.items;
   }
@@ -18558,7 +18677,7 @@ var performSearch = async (query, apiKey, signal) => {
     return { success: false, results: [], message: "\u7F3A\u5C11\u641C\u7D22\u5173\u952E\u8BCD\u6216API Key", reached: false };
   }
   try {
-    const workerUrl = `${getProxyWorkerUrl()}/search?q=${encodeURIComponent(query)}&count=5`;
+    const workerUrl = `${getProxyWorkerUrl()}/search?q=${encodeURIComponent(query)}&count=5&country=TW&search_lang=zh-hant&ui_lang=zh-TW`;
     const response = await fetch(workerUrl, {
       signal,
       method: "GET",

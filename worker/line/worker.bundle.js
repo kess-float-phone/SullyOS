@@ -2803,6 +2803,7 @@ ${summary.text}` });
 var THREADS_API_HOST = "graph.threads.com";
 var THREADS_API_BASE = `https://${THREADS_API_HOST}/v1.0`;
 var THREADS_OAUTH_AUTHORIZE_URL = "https://www.threads.com/oauth/authorize";
+var THREADS_SCOPE_PUBLIC = "threads_profile_discovery";
 var THREADS_SCOPES_HER = "threads_basic,threads_read_replies";
 var THREADS_SCOPES_HIM = "threads_basic,threads_content_publish,threads_manage_replies,threads_read_replies,threads_manage_mentions,threads_keyword_search";
 var THREADS_MAX_CHARS = 500;
@@ -2810,7 +2811,7 @@ var THREADS_DAILY_PUBLISH_CAP = 20;
 var THREADS_PULL_INTERVAL_MS = 12 * 60 * 60 * 1e3;
 var THREADS_TOKEN_REFRESH_BEFORE_MS = 7 * 24 * 60 * 60 * 1e3;
 var OAUTH_STATE_TTL_MS = 10 * 60 * 1e3;
-var json2 = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json" } });
+var json2 = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
 var err = (status, code, message, extra) => json2({ ok: false, error: { code, message, ...extra } }, status);
 var uuid = () => globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 var nowMs = () => Date.now();
@@ -2818,7 +2819,7 @@ async function threadsFetch(path, init = {}) {
   const { token, ...rest } = init;
   const headers = { ...rest.headers || {} };
   if (token) headers.Authorization = `Bearer ${token}`;
-  const res = await fetch(`${THREADS_API_BASE}${path}`, { ...rest, headers });
+  const res = await fetch(`${THREADS_API_BASE}${path}`, { ...rest, headers, redirect: "error" });
   let body = null;
   try {
     body = await res.json();
@@ -2918,9 +2919,6 @@ async function stateGet(db, key) {
 async function stateSet(db, key, value) {
   await db.prepare("INSERT OR REPLACE INTO line_threads_state (key, value, updated_at) VALUES (?, ?, ?)").bind(key, value, nowMs()).run();
 }
-async function stateDel(db, key) {
-  await db.prepare("DELETE FROM line_threads_state WHERE key = ?").bind(key).run();
-}
 async function isEnabled(db) {
   try {
     const row = await db.prepare("SELECT enabled FROM line_bot_config WHERE id = 'default'").bind().first();
@@ -2933,25 +2931,54 @@ function tokenStateKeys(account) {
   return { token: `threads_token_${account}`, expiresAt: `threads_token_expires_at_${account}`, status: `threads_token_status_${account}` };
 }
 async function resolveToken(env, account) {
-  const keys = tokenStateKeys(account);
-  const fromD1 = await stateGet(env.DB, keys.token);
-  if (fromD1) return fromD1;
+  const fromD1 = await stateGet(env.DB, tokenStateKeys(account).token);
+  if (fromD1 !== null) return fromD1 || null;
   return account === "her" ? env.THREADS_USER_TOKEN_HER ?? null : env.THREADS_USER_TOKEN_HIM ?? null;
 }
-async function storeToken(env, account, token, expiresInSec) {
-  const keys = tokenStateKeys(account);
-  await stateSet(env.DB, keys.token, token);
-  await stateSet(env.DB, keys.expiresAt, String(nowMs() + expiresInSec * 1e3));
-  await stateSet(env.DB, keys.status, "valid");
-  await clearCachedUserId(env, account);
-}
-async function clearCachedUserId(env, account) {
-  if (account === "her") {
-    await stateDel(env.DB, "her_user_id");
-    await stateDel(env.DB, "her_username");
-  } else {
-    await stateDel(env.DB, "his_user_id");
+var epochKey = (account) => `threads_oauth_epoch_${account}`;
+var tokenEpoch = async (db, account) => await stateGet(db, epochKey(account)) ?? "";
+var identityKeys = (account) => account === "her" ? ["her_user_id", "her_username"] : ["his_user_id", "him_username"];
+var publicStatusKey = "threads_public_status";
+function setStateSql(db, [key, value], account, epoch) {
+  const guard = account === void 0 ? "" : " AND COALESCE((SELECT value FROM line_threads_state WHERE key = ?), '') = ?";
+  if (value === null) {
+    const sql = db.prepare(`DELETE FROM line_threads_state WHERE key = ?${guard}`);
+    return account === void 0 ? sql.bind(key) : sql.bind(key, epochKey(account), epoch);
   }
+  if (account === void 0) return db.prepare("INSERT OR REPLACE INTO line_threads_state (key, value, updated_at) VALUES (?, ?, ?)").bind(key, value, nowMs());
+  return db.prepare(`INSERT OR REPLACE INTO line_threads_state (key, value, updated_at)
+        SELECT ?, ?, ? WHERE 1 = 1${guard}`).bind(key, value, nowMs(), epochKey(account), epoch);
+}
+async function changeState(env, changes, account, epoch) {
+  const statements = changes.map((change) => setStateSql(env.DB, change, account, epoch));
+  if (env.DB.batch) return env.DB.batch(statements);
+  return Promise.all(statements.map((stmt) => stmt.run()));
+}
+async function disconnectAccount(env, account) {
+  const keys = tokenStateKeys(account);
+  await changeState(env, [
+    [epochKey(account), uuid()],
+    [keys.token, ""],
+    [keys.expiresAt, null],
+    [keys.status, null],
+    ...identityKeys(account).map((key) => [key, null]),
+    ...account === "her" ? [["last_pull_at", null], ["last_pull_error", null], [publicStatusKey, null]] : []
+  ]);
+}
+async function storeToken(env, account, token, expiresInSec, epoch, reconnect = false) {
+  if (await tokenEpoch(env.DB, account) !== epoch) return false;
+  const keys = tokenStateKeys(account);
+  const nextEpoch = reconnect ? uuid() : epoch;
+  const identityReset = reconnect ? identityKeys(account).map((key) => [key, null]) : [];
+  if (reconnect && account === "her") identityReset.push([publicStatusKey, null], ["last_pull_at", null]);
+  await changeState(env, [
+    [keys.token, token],
+    [keys.expiresAt, String(nowMs() + expiresInSec * 1e3)],
+    [keys.status, "valid"],
+    ...identityReset,
+    ...reconnect ? [[epochKey(account), nextEpoch]] : []
+  ], account, epoch);
+  return await tokenEpoch(env.DB, account) === nextEpoch;
 }
 async function tokenStatus(env, account) {
   const keys = tokenStateKeys(account);
@@ -2970,35 +2997,37 @@ async function tokenStatus(env, account) {
   }
   return { account, configured: true, source: fromD1 ? "d1" : "secret", expiresAt, status };
 }
-async function buildAuthorizeUrl(env, account, redirectUri) {
+async function buildAuthorizeUrl(env, account, redirectUri, includePublic = false) {
   if (!env.THREADS_APP_ID) throw new Error("THREADS_APP_ID \u672A\u8A2D\u5B9A\uFF08Worker Secret\uFF09");
-  const state = uuid();
-  await stateSet(env.DB, `oauth_state_${state}`, JSON.stringify({ account, createdAt: nowMs() }));
+  const state = crypto.randomUUID();
+  await stateSet(env.DB, `oauth_state_${state}`, JSON.stringify({ account, createdAt: nowMs(), epoch: await tokenEpoch(env.DB, account) }));
   const params = new URLSearchParams({
     client_id: env.THREADS_APP_ID,
     redirect_uri: redirectUri,
-    scope: account === "her" ? THREADS_SCOPES_HER : THREADS_SCOPES_HIM,
+    scope: account === "her" ? includePublic ? `${THREADS_SCOPES_HER},${THREADS_SCOPE_PUBLIC}` : THREADS_SCOPES_HER : THREADS_SCOPES_HIM,
     response_type: "code",
     state
   });
   return { url: `${THREADS_OAUTH_AUTHORIZE_URL}?${params}`, state };
 }
 async function consumeOAuthState(db, state) {
-  const raw = await stateGet(db, `oauth_state_${state}`);
-  if (!raw) return null;
-  await stateDel(db, `oauth_state_${state}`);
+  const row = await db.prepare("DELETE FROM line_threads_state WHERE key = ? RETURNING value").bind(`oauth_state_${state}`).first();
+  if (!row?.value) return null;
   try {
-    const parsed = JSON.parse(raw);
-    if (nowMs() - parsed.createdAt > OAUTH_STATE_TTL_MS) return null;
-    return parsed.account;
+    const parsed = JSON.parse(row.value);
+    if (parsed.account !== "her" && parsed.account !== "him" || typeof parsed.createdAt !== "number" || nowMs() - parsed.createdAt > OAUTH_STATE_TTL_MS || parsed.createdAt > nowMs()) return null;
+    const epoch = parsed.epoch ?? "";
+    return await tokenEpoch(db, parsed.account) === epoch ? { account: parsed.account, epoch } : null;
   } catch {
     return null;
   }
 }
-async function exchangeCodeForLongLivedToken(env, account, code, redirectUri) {
+async function exchangeCodeForLongLivedToken(env, account, code, redirectUri, requestEpoch) {
   if (!env.THREADS_APP_ID || !env.THREADS_APP_SECRET) {
     throw new Error("THREADS_APP_ID / THREADS_APP_SECRET \u672A\u8A2D\u5B9A\uFF08Worker Secret\uFF09");
   }
+  const epoch = requestEpoch ?? await tokenEpoch(env.DB, account);
+  if (await tokenEpoch(env.DB, account) !== epoch) throw new Error("\u6388\u6B0A\u5DF2\u53D6\u6D88\uFF0C\u8ACB\u91CD\u65B0\u9023\u7D50");
   const form = new URLSearchParams({
     client_id: env.THREADS_APP_ID,
     client_secret: env.THREADS_APP_SECRET,
@@ -3009,7 +3038,8 @@ async function exchangeCodeForLongLivedToken(env, account, code, redirectUri) {
   const shortRes = await fetch(`${THREADS_API_BASE}/oauth/access_token`, {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: form.toString()
+    body: form.toString(),
+    redirect: "error"
   });
   const shortText = await shortRes.text().catch(() => "");
   let shortBody = null;
@@ -3029,12 +3059,16 @@ async function exchangeCodeForLongLivedToken(env, account, code, redirectUri) {
   const expiresIn = typeof longRes.body.expires_in === "number" ? longRes.body.expires_in : 60 * 24 * 3600;
   const userIdMatch = shortText.match(/"user_id"\s*:\s*"?(\d+)"?/);
   const userId = userIdMatch ? userIdMatch[1] : String(shortBody?.user_id ?? "");
-  await storeToken(env, account, longRes.body.access_token, expiresIn);
+  if (!await storeToken(env, account, longRes.body.access_token, expiresIn, epoch, true)) {
+    throw new Error("\u6388\u6B0A\u5DF2\u53D6\u6D88\uFF0C\u8ACB\u91CD\u65B0\u9023\u7D50");
+  }
   return { accessToken: longRes.body.access_token, expiresIn, userId };
 }
 async function refreshLongLivedToken(env, account) {
+  const epoch = await tokenEpoch(env.DB, account);
+  if (account === "him" && !isThreadsPublishEnabled(env)) return { refreshed: false, expiresAt: null, reason: "publish_disabled" };
   const token = await resolveToken(env, account);
-  if (!token) return { refreshed: false, expiresAt: null, reason: "no_token" };
+  if (!token || await tokenEpoch(env.DB, account) !== epoch) return { refreshed: false, expiresAt: null, reason: "no_token" };
   const keys = tokenStateKeys(account);
   const expiresRaw = await stateGet(env.DB, keys.expiresAt);
   const expiresAt = expiresRaw ? Number(expiresRaw) : null;
@@ -3043,11 +3077,13 @@ async function refreshLongLivedToken(env, account) {
   }
   const res = await threadsFetch(`/access_token?grant_type=th_refresh_token&access_token=${encodeURIComponent(token)}`);
   if (res.status !== 200 || !res.body?.access_token) {
-    await stateSet(env.DB, keys.status, "invalid");
-    return { refreshed: false, expiresAt, reason: apiErrorMessage(res.body, `HTTP ${res.status}`) };
+    await changeState(env, [[keys.status, "invalid"]], account, epoch);
+    return { refreshed: false, expiresAt, reason: `refresh_failed_http_${res.status}` };
   }
   const newExpiresIn = typeof res.body.expires_in === "number" ? res.body.expires_in : 60 * 24 * 3600;
-  await storeToken(env, account, res.body.access_token, newExpiresIn);
+  if (!await storeToken(env, account, res.body.access_token, newExpiresIn, epoch)) {
+    return { refreshed: false, expiresAt: null, reason: "account_disconnected" };
+  }
   return { refreshed: true, expiresAt: nowMs() + newExpiresIn * 1e3 };
 }
 function mapApiPost(raw, account) {
@@ -3062,47 +3098,114 @@ function mapApiPost(raw, account) {
     postedAt: raw.timestamp ? Date.parse(raw.timestamp) : nowMs()
   };
 }
-async function resolveHerUserId(env, token) {
+async function resolveHerUserId(env, token, epoch) {
   const cachedId = await stateGet(env.DB, "her_user_id");
   const cachedName = await stateGet(env.DB, "her_username");
-  if (cachedId) return { id: cachedId, username: cachedName ?? "" };
+  if (cachedId && cachedName) return { id: cachedId, username: cachedName };
   const res = await threadsFetch("/me?fields=id,username", { token });
-  if (res.status !== 200 || !res.body?.id) {
-    throw new Error(`\u8B80 /me \u5931\u6557\uFF1A${apiErrorMessage(res.body, `HTTP ${res.status}`)}`);
+  if (res.status !== 200 || !res.body?.id || !normalizeUsername(res.body.username)) {
+    throw new Error(`\u7121\u6CD5\u78BA\u8A8D Threads \u5E33\u865F\uFF08HTTP ${res.status}\uFF09`);
   }
-  await stateSet(env.DB, "her_user_id", String(res.body.id));
-  if (res.body.username) await stateSet(env.DB, "her_username", String(res.body.username));
-  return { id: String(res.body.id), username: String(res.body.username ?? "") };
+  const id = String(res.body.id);
+  const username = normalizeUsername(res.body.username);
+  await changeState(env, [["her_user_id", id], ["her_username", username]], "her", epoch);
+  return { id, username };
 }
 async function pullHerPosts(env) {
+  const epoch = await tokenEpoch(env.DB, "her");
   const token = await resolveToken(env, "her");
-  if (!token) throw new Error("\u5979\u7684 token \u672A\u8A2D\u5B9A\uFF1A\u5148\u8D70 OAuth \u6388\u6B0A\uFF08\u898B docs/threads-setup.md\uFF09");
-  const me = await resolveHerUserId(env, token);
-  const fields = "id,text,media_type,media_url,permalink,timestamp,username";
-  const res = await threadsFetch(`/${me.id}/threads?fields=${fields}&limit=25`, { token });
+  if (!token || await tokenEpoch(env.DB, "her") !== epoch) throw new Error("\u8ACB\u5148\u9023\u7D50\u8981\u8B80\u53D6\u7684 Threads \u5E33\u865F\u3002");
+  const me = await resolveHerUserId(env, token, epoch);
+  const res = await threadsFetch(`/${encodeURIComponent(me.id)}/threads?fields=${POST_FIELDS}&limit=25`, { token });
   if (res.status !== 200 || !Array.isArray(res.body?.data)) {
-    throw new Error(`\u62C9\u53D6\u5979\u7684\u8CBC\u6587\u5931\u6557\uFF1A${apiErrorMessage(res.body, `HTTP ${res.status}`)}`);
+    throw new Error(`\u7121\u6CD5\u66F4\u65B0\u81EA\u5DF1\u7684 Threads \u8CBC\u6587\uFF08HTTP ${res.status}\uFF09`);
   }
-  const posts = res.body.data.map((p) => mapApiPost(p, "her"));
-  let inserted = 0;
-  const insertedPosts = [];
+  const posts = mapScopedPosts(res.body.data, "her", me.username);
+  const insertedPosts = await insertPosts(env, posts, epoch);
+  if (await tokenEpoch(env.DB, "her") !== epoch) throw new Error("Threads \u5E33\u865F\u5DF2\u89E3\u9664\u9023\u7D50\u3002");
+  const changes = [["last_pull_at", String(nowMs())], ["last_pull_error", ""]];
+  if (posts.length > 0) changes.push(["last_seen_post_at_her", String(Math.max(...posts.map((p) => p.postedAt)))]);
+  await changeState(env, changes, "her", epoch);
+  const publicResult = await pullConfiguredPublicProfile(env, token, epoch).catch(() => ({ pulled: 0, inserted: 0 }));
+  return { pulled: posts.length + publicResult.pulled, inserted: insertedPosts.length + publicResult.inserted, posts, insertedPosts };
+}
+var POST_FIELDS = "id,text,media_type,media_url,permalink,timestamp,username";
+var publicUsernameKey = "threads_public_username";
+var autoSyncKey = "threads_auto_sync_enabled";
+function normalizeUsername(value) {
+  if (typeof value !== "string") return "";
+  const username = value.trim().replace(/^@/, "").toLowerCase();
+  return /^[a-z0-9._]{1,30}$/.test(username) ? username : "";
+}
+function mapScopedPosts(data, account, username) {
+  return data.slice(0, 25).flatMap((raw) => {
+    if (!raw || typeof raw !== "object") return [];
+    const post = raw;
+    if (typeof post.id !== "string" || !post.id) return [];
+    if ((account === "public" || post.username !== void 0) && normalizeUsername(post.username) !== username) return [];
+    const mapped = mapApiPost({ ...post, username }, account);
+    return Number.isFinite(mapped.postedAt) ? [mapped] : [];
+  });
+}
+async function insertPosts(env, posts, epoch) {
+  const inserted = [];
   for (const post of posts) {
     const r = await env.DB.prepare(
-      `INSERT OR IGNORE INTO threads_posts (id, account, username, text, media_type, media_url, permalink, posted_at, replied, reply_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, NULL, ?)`
-    ).bind(post.id, post.account, post.username, post.text, post.mediaType, post.mediaUrl, post.permalink, post.postedAt, nowMs()).run();
-    const changes = r?.meta?.changes ?? r?.changes ?? 0;
-    if (changes > 0) {
-      inserted++;
-      insertedPosts.push(post);
+      `INSERT OR IGNORE INTO threads_posts (id, account, username, text, media_type, media_url, permalink, posted_at, replied, reply_id, created_at)
+             SELECT ?, ?, ?, ?, ?, ?, ?, ?, 0, NULL, ? WHERE COALESCE((SELECT value FROM line_threads_state WHERE key = ?), '') = ?`
+    ).bind(post.id, post.account, post.username, post.text, post.mediaType, post.mediaUrl, post.permalink, post.postedAt, nowMs(), epochKey("her"), epoch).run();
+    if ((r?.meta?.changes ?? r?.changes ?? 0) > 0) {
+      inserted.push(post);
+    } else if (post.account === "public") {
+      await env.DB.prepare(
+        `UPDATE threads_posts SET account = 'public', text = ?, media_type = ?, media_url = ?, permalink = ?, posted_at = ?
+                   WHERE id = ? AND account = 'him' AND lower(username) = ?
+                   AND COALESCE((SELECT value FROM line_threads_state WHERE key = ?), '') = ?`
+      ).bind(post.text, post.mediaType, post.mediaUrl, post.permalink, post.postedAt, post.id, post.username, epochKey("her"), epoch).run();
     }
   }
-  if (posts.length > 0) {
-    const latest = Math.max(...posts.map((p) => p.postedAt));
-    await stateSet(env.DB, "last_seen_post_at_her", String(latest));
+  return inserted;
+}
+async function getPublicProfile(env, connected) {
+  const username = normalizeUsername(await stateGet(env.DB, publicUsernameKey));
+  if (!username) return { username: "", status: "disabled" };
+  if (!connected) return { username, status: "not_connected" };
+  try {
+    const record = JSON.parse(await stateGet(env.DB, publicStatusKey) || "null");
+    if (record?.username === username && ["ready", "permission_required", "unavailable"].includes(record.status)) {
+      return { username, status: record.status };
+    }
+  } catch {
   }
-  await stateSet(env.DB, "last_pull_at", String(nowMs()));
-  await stateSet(env.DB, "last_pull_error", "");
-  return { pulled: posts.length, inserted, posts, insertedPosts };
+  return { username, status: "pending" };
+}
+async function getThreadsSettings(env, connected) {
+  return {
+    publicProfile: await getPublicProfile(env, connected ?? !!await resolveToken(env, "her")),
+    autoSyncEnabled: await stateGet(env.DB, autoSyncKey) !== "0"
+  };
+}
+async function pullConfiguredPublicProfile(env, token, epoch) {
+  const username = normalizeUsername(await stateGet(env.DB, publicUsernameKey));
+  if (!username || await tokenEpoch(env.DB, "her") !== epoch) return { pulled: 0, inserted: 0 };
+  let status = "unavailable";
+  let posts = [];
+  try {
+    const params = new URLSearchParams({ username, fields: POST_FIELDS, limit: "25" });
+    const res = await threadsFetch(`/profile_posts?${params}`, { token, signal: AbortSignal.timeout(6e3) });
+    const code = res.body?.error?.code;
+    if (res.status === 200 && Array.isArray(res.body?.data)) {
+      posts = mapScopedPosts(res.body.data, "public", username);
+      status = "ready";
+    } else if (res.status === 401 || res.status === 403 || code === 10 || code === 190 || code === 200 || /threads_profile_discovery/i.test(apiErrorMessage(res.body, ""))) {
+      status = "permission_required";
+    }
+  } catch {
+  }
+  if (await stateGet(env.DB, publicUsernameKey) !== username) return { pulled: 0, inserted: 0 };
+  const inserted = await insertPosts(env, posts, epoch);
+  await changeState(env, [[publicStatusKey, JSON.stringify({ username, status })]], "her", epoch);
+  return { pulled: posts.length, inserted: inserted.length };
 }
 function splitTextForThread(text) {
   const trimmed = text.trim();
@@ -3137,6 +3240,15 @@ async function getPublishingProfile(token) {
     throw new Error(`\u7121\u6CD5\u78BA\u8A8D Threads \u767C\u5E03\u5E33\u865F\uFF1A${apiErrorMessage(res.body, `HTTP ${res.status}`)}`);
   }
   return { id: String(res.body.id), username: res.body.username.trim() };
+}
+async function readPublishingProfile(env) {
+  if (!isThreadsPublishEnabled(env)) return null;
+  const epoch = await tokenEpoch(env.DB, "him");
+  const token = await resolveToken(env, "him");
+  if (!token) return null;
+  const profile = await getPublishingProfile(token);
+  await changeState(env, [["him_username", profile.username]], "him", epoch);
+  return await tokenEpoch(env.DB, "him") === epoch ? profile : null;
 }
 async function countTodayPublished(db) {
   const startOfDayUtc = Date.UTC((/* @__PURE__ */ new Date()).getUTCFullYear(), (/* @__PURE__ */ new Date()).getUTCMonth(), (/* @__PURE__ */ new Date()).getUTCDate());
@@ -3196,8 +3308,9 @@ async function waitForContainerReady(env, token, containerId, opts) {
 }
 async function publishPost(env, opts) {
   if (!isThreadsPublishEnabled(env)) throw new Error("Threads \u767C\u5E03\u672A\u555F\u7528");
+  const epoch = await tokenEpoch(env.DB, "him");
   const token = await resolveToken(env, "him");
-  if (!token) throw new Error("\u4ED6\u7684 token \u672A\u8A2D\u5B9A\uFF1A\u5148\u8D70 OAuth \u6388\u6B0A\uFF08\u898B docs/threads-setup.md\uFF09");
+  if (!token || await tokenEpoch(env.DB, "him") !== epoch) throw new Error("\u4ED6\u7684 token \u672A\u8A2D\u5B9A\uFF1A\u5148\u8D70 OAuth \u6388\u6B0A\uFF08\u898B docs/threads-setup.md\uFF09");
   const parts = splitTextForThread(opts.text);
   if (parts.length === 0) throw new Error("\u6587\u6848\u70BA\u7A7A\uFF0C\u4E0D\u767C\u6587");
   if (opts.replyToId) {
@@ -3213,6 +3326,7 @@ async function publishPost(env, opts) {
     return { taskId, publishedIds: [String(existing.published_id)], permalinks: [existing.permalink ?? void 0] };
   }
   const { id: userId, username } = await getPublishingProfile(token);
+  await changeState(env, [["him_username", username]], "him", epoch);
   if (!existing) {
     await env.DB.prepare(
       `INSERT OR IGNORE INTO threads_outbox (id, kind, text, reply_to_id, status, container_id, published_id, permalink, attempts, error, created_at, updated_at) VALUES (?, ?, ?, ?, 'pending', NULL, NULL, NULL, 0, NULL, ?, ?)`
@@ -3224,6 +3338,7 @@ async function publishPost(env, opts) {
   try {
     for (let i = 0; i < parts.length; i++) {
       const part = parts[i];
+      if (await tokenEpoch(env.DB, "him") !== epoch) throw new Error("Threads \u767C\u5E03\u5E33\u865F\u5DF2\u89E3\u9664\u9023\u7D50\u3002");
       if (parts.length === 1 && !replyTo) {
         const res = await threadsFetch(`/${userId}/threads`, {
           method: "POST",
@@ -3242,6 +3357,7 @@ async function publishPost(env, opts) {
           "UPDATE threads_outbox SET container_id = ?, updated_at = ? WHERE id = ?"
         ).bind(containerId, nowMs(), taskId).run();
         await waitForContainerReady(env, token, containerId);
+        if (await tokenEpoch(env.DB, "him") !== epoch) throw new Error("Threads \u767C\u5E03\u5E33\u865F\u5DF2\u89E3\u9664\u9023\u7D50\u3002");
         const pub = await publishContainer(env, userId, token, containerId);
         publishedIds.push(pub.id);
         permalinks.push(pub.permalink);
@@ -3280,7 +3396,7 @@ async function runThreadsCron(env) {
   let newPosts = [];
   const lastPullRaw = await stateGet(env.DB, "last_pull_at");
   const lastPull = lastPullRaw ? Number(lastPullRaw) : 0;
-  if (nowMs() - lastPull >= THREADS_PULL_INTERVAL_MS) {
+  if (await stateGet(env.DB, autoSyncKey) !== "0" && nowMs() - lastPull >= THREADS_PULL_INTERVAL_MS) {
     try {
       const r = await pullHerPosts(env);
       pulled = r.pulled;
@@ -3321,27 +3437,64 @@ async function handleThreadsRequest(req, env) {
     const oauthError = url.searchParams.get("error");
     if (oauthError) return err(400, "oauth_denied", `\u6388\u6B0A\u88AB\u62D2\u7D55\u6216\u5931\u6557\uFF1A${oauthError}`);
     if (!code || !state) return err(400, "oauth_missing_params", "\u7F3A\u5C11 code \u6216 state");
-    const account = await consumeOAuthState(env.DB, state);
-    if (!account) return err(400, "oauth_bad_state", "state \u7121\u6548\u6216\u5DF2\u904E\u671F\uFF0810 \u5206\u9418\uFF09\uFF0C\u8ACB\u91CD\u65B0\u9EDE\u6388\u6B0A");
+    const grant = await consumeOAuthState(env.DB, state);
+    if (!grant) return err(400, "oauth_bad_state", "state \u7121\u6548\u6216\u5DF2\u904E\u671F\uFF0810 \u5206\u9418\uFF09\uFF0C\u8ACB\u91CD\u65B0\u9EDE\u6388\u6B0A");
+    const { account, epoch } = grant;
     if (account === "him" && !isThreadsPublishEnabled(env)) {
       return err(403, "threads_publish_disabled", "Threads \u76EE\u524D\u50C5\u4F9B\u8B80\u53D6\uFF0C\u7121\u6CD5\u6388\u6B0A\u767C\u5E03\u5E33\u865F");
     }
     const redirectUri = `${url.origin}/threads-oauth-callback`;
     try {
-      const r = await exchangeCodeForLongLivedToken(env, account, code, redirectUri);
+      const r = await exchangeCodeForLongLivedToken(env, account, code, redirectUri, epoch);
       return json2({ ok: true, account, userId: r.userId, expiresInSec: r.expiresIn });
     } catch (e) {
-      return err(502, "oauth_exchange_failed", e instanceof Error ? e.message : String(e));
+      return err(502, "oauth_exchange_failed", "Threads \u6388\u6B0A\u672A\u5B8C\u6210\uFF0C\u8ACB\u91CD\u65B0\u9023\u7D50\u3002");
     }
   }
   if (!workerTokenOk(req, env)) {
     return err(401, "unauthorized", "\u9700\u8981 LINE_WORKER_TOKEN\uFF08Authorization: Bearer \u6216 X-Client-Token\uFF09");
   }
+  if (path === "/threads-settings" && req.method === "POST") {
+    let body;
+    try {
+      body = await req.json();
+    } catch {
+      return err(400, "bad_json", "body \u4E0D\u662F\u5408\u6CD5 JSON");
+    }
+    if (!body || typeof body !== "object" || Array.isArray(body)) return err(400, "bad_json", "\u8ACB\u63D0\u4F9B\u8A2D\u5B9A\u7269\u4EF6");
+    const hasPublic = Object.prototype.hasOwnProperty.call(body, "publicUsername");
+    const hasAutoSync = Object.prototype.hasOwnProperty.call(body, "autoSyncEnabled");
+    if (hasPublic && (typeof body.publicUsername !== "string" || body.publicUsername.trim() && !normalizeUsername(body.publicUsername))) {
+      return err(400, "invalid_public_username", "\u8ACB\u53EA\u586B\u4E00\u500B Threads \u5E33\u865F\u540D\u7A31\uFF0C\u4E0D\u8981\u8CBC\u7DB2\u5740\u3002");
+    }
+    if (hasAutoSync && typeof body.autoSyncEnabled !== "boolean") return err(400, "invalid_auto_sync", "autoSyncEnabled \u5FC5\u9808\u662F\u5E03\u6797\u503C");
+    const changes = [];
+    if (hasAutoSync) changes.push([autoSyncKey, body.autoSyncEnabled ? "1" : "0"]);
+    if (hasPublic) {
+      const username = normalizeUsername(body.publicUsername);
+      if (username !== (await stateGet(env.DB, publicUsernameKey) ?? "")) {
+        changes.push([publicUsernameKey, username], [publicStatusKey, null], ["last_pull_at", null]);
+      }
+    }
+    if (changes.length) await changeState(env, changes);
+    return json2({ ok: true, ...await getThreadsSettings(env) });
+  }
+  if (path === "/threads-disconnect" && req.method === "POST") {
+    let body;
+    try {
+      body = await req.json();
+    } catch {
+      return err(400, "bad_json", "body \u4E0D\u662F\u5408\u6CD5 JSON");
+    }
+    if (body?.account !== "her" && body?.account !== "him") return err(400, "invalid_account", "\u8ACB\u6307\u5B9A\u8981\u89E3\u9664\u9023\u7D50\u7684\u5E33\u865F\u3002");
+    await disconnectAccount(env, body.account);
+    return json2({ ok: true, account: body.account, ...await getThreadsSettings(env) });
+  }
   if (path === "/threads-status" && req.method === "GET") {
     const [her, him, publishingProfile] = await Promise.all([
       tokenStatus(env, "her"),
       tokenStatus(env, "him"),
-      resolveToken(env, "him").then((token) => token ? getPublishingProfile(token) : null).catch(() => null)
+      readPublishingProfile(env).catch(() => null)
     ]);
     return json2({
       ok: true,
@@ -3351,10 +3504,14 @@ async function handleThreadsRequest(req, env) {
       lastPullAt: Number(await stateGet(env.DB, "last_pull_at") ?? 0),
       lastPullError: await stateGet(env.DB, "last_pull_error") || null,
       lastPublishAt: Number(await stateGet(env.DB, "last_publish_at") ?? 0),
-      herUsername: await stateGet(env.DB, "her_username") || null,
+      herUsername: her.configured ? await stateGet(env.DB, "her_username") || null : null,
       himUsername: publishingProfile?.username ?? null,
       limits: { maxChars: THREADS_MAX_CHARS, dailyPublishCap: THREADS_DAILY_PUBLISH_CAP, pullIntervalMs: THREADS_PULL_INTERVAL_MS },
-      routeB: { status: "app_review_required", note: "profile_posts \u9700 threads_profile_discovery \u9032\u968E\u6B0A\u9650\uFF0CApp Review \u901A\u904E\u524D\u4E0D\u53EF\u7528\uFF1B\u8DEF\u7DDA A \u4E0D\u53D7\u5F71\u97FF\u3002" }
+      ...await getThreadsSettings(env, her.configured),
+      routeB: {
+        status: (await getPublicProfile(env, her.configured)).status === "ready" ? "ready" : "app_review_required",
+        note: "\u516C\u958B\u8CBC\u6587\u9700\u8981 Meta \u7684 threads_profile_discovery \u6B0A\u9650\uFF0C\u4E0D\u5F71\u97FF\u81EA\u5DF1\u7684\u8CBC\u6587\u3002"
+      }
     });
   }
   if (path === "/threads-oauth-url" && req.method === "GET") {
@@ -3364,7 +3521,7 @@ async function handleThreadsRequest(req, env) {
     }
     try {
       const redirectUri = `${url.origin}/threads-oauth-callback`;
-      const { url: authorizeUrl } = await buildAuthorizeUrl(env, account, redirectUri);
+      const { url: authorizeUrl } = await buildAuthorizeUrl(env, account, redirectUri, url.searchParams.get("public") === "1");
       return json2({ ok: true, account, authorizeUrl, redirectUri });
     } catch (e) {
       return err(503, "oauth_url_failed", e instanceof Error ? e.message : String(e));
@@ -3374,7 +3531,7 @@ async function handleThreadsRequest(req, env) {
     if (!await isEnabled(env.DB)) return err(403, "disabled", "\u5DF2\u7DCA\u6025\u505C\u7528\uFF08line_bot_config.enabled=0\uFF09");
     try {
       const r = await pullHerPosts(env);
-      return json2({ ok: true, pulled: r.pulled, inserted: r.inserted });
+      return json2({ ok: true, pulled: r.pulled, inserted: r.inserted, ...await getThreadsSettings(env) });
     } catch (e) {
       return err(502, "pull_failed", e instanceof Error ? e.message : String(e));
     }
@@ -3382,9 +3539,17 @@ async function handleThreadsRequest(req, env) {
   if (path === "/threads-sync" && req.method === "GET") {
     const since = Number(url.searchParams.get("since") ?? 0) || 0;
     const limit = Math.min(Math.max(Number(url.searchParams.get("limit") ?? 50) || 50, 1), 200);
+    const epoch = await tokenEpoch(env.DB, "her");
+    const herToken = await resolveToken(env, "her");
+    const herUsername = herToken ? normalizeUsername(await stateGet(env.DB, "her_username")) || null : null;
+    const publicProfile = await getPublicProfile(env, !!herToken);
+    const publicUsername = publicProfile.status === "ready" ? publicProfile.username : null;
     const rows = await env.DB.prepare(
-      "SELECT * FROM threads_posts WHERE posted_at > ? ORDER BY posted_at DESC LIMIT ?"
-    ).bind(since, limit).all();
+      `SELECT * FROM threads_posts WHERE posted_at > ? AND (
+                (account = 'her' AND lower(username) = ?) OR
+                (account = 'public' AND lower(username) = ?)
+            ) ORDER BY posted_at DESC LIMIT ?`
+    ).bind(since, herUsername, publicUsername, limit).all();
     const posts = (rows.results ?? []).map((r) => ({
       id: String(r.id),
       account: r.account,
@@ -3397,7 +3562,14 @@ async function handleThreadsRequest(req, env) {
       replied: r.replied === 1,
       replyId: r.reply_id ?? null
     }));
-    return json2({ ok: true, posts, serverTime: nowMs() });
+    if (await tokenEpoch(env.DB, "her") !== epoch) {
+      return err(409, "read_scope_changed", "Threads \u8B80\u53D6\u5E33\u865F\u5DF2\u8B8A\u66F4\uFF0C\u8ACB\u91CD\u65B0\u6574\u7406\u3002");
+    }
+    const latestPublic = await getPublicProfile(env, !!herToken);
+    if (latestPublic.username !== publicProfile.username || latestPublic.status !== publicProfile.status) {
+      return err(409, "read_scope_changed", "Threads \u8B80\u53D6\u4F86\u6E90\u5DF2\u8B8A\u66F4\uFF0C\u8ACB\u91CD\u65B0\u6574\u7406\u3002");
+    }
+    return json2({ ok: true, posts, serverTime: nowMs(), herUsername, publicUsername, publicProfile });
   }
   if (path === "/threads-publish" && req.method === "POST") {
     if (!isThreadsPublishEnabled(env)) return err(403, "threads_publish_disabled", "Threads \u76EE\u524D\u50C5\u4F9B\u8B80\u53D6\uFF0CWorker \u5C1A\u672A\u555F\u7528\u767C\u5E03");
@@ -3417,6 +3589,7 @@ async function handleThreadsRequest(req, env) {
     }
   }
   if (path === "/threads-diag" && req.method === "GET") {
+    if (!isThreadsPublishEnabled(env)) return err(403, "threads_publish_disabled", "Threads \u76EE\u524D\u50C5\u4F9B\u8B80\u53D6\uFF0CWorker \u5C1A\u672A\u555F\u7528\u767C\u5E03");
     const postId = url.searchParams.get("postId") ?? "";
     const token = await resolveToken(env, "him");
     if (!token) return err(503, "token_missing", "\u4ED6\u7684 token \u672A\u8A2D\u5B9A\uFF1A\u5148\u8D70 OAuth \u6388\u6B0A");
@@ -3577,8 +3750,8 @@ async function downloadImageAsDataUrl(url, fetchFn) {
   return `data:${downloaded.mimeType};base64,${arrayBufferToBase642(downloaded.bytes)}`;
 }
 async function threadsGetJson(env, path, fetchFn) {
-  const token = await resolveToken(env, "him");
-  if (!token) throw new Error("\u4ED6\u7684 token \u672A\u8A2D\u5B9A\uFF1A\u5148\u8D70 OAuth \u6388\u6B0A");
+  const token = await resolveToken(env, "her");
+  if (!token) throw new Error("\u5C1A\u672A\u9023\u7D50 Threads \u8B80\u53D6\u5E33\u865F\u3002");
   const res = await fetchFn(`${THREADS_API_BASE}${path}`, {
     headers: { Authorization: `Bearer ${token}` },
     signal: AbortSignal.timeout(3e4)
@@ -3687,7 +3860,9 @@ async function autoReplyToPost(env, postId, opts, deps = {}) {
   const dryRun = opts?.dryRun === true;
   const post = await getPostRow(env.DB, postId);
   if (!post) return { ok: false, postId, action: "error", reason: "post_not_found", replyText: null, publishedId: null, dryRun };
-  if (post.account !== "her") return { ok: false, postId, action: "error", reason: "not_her_post", replyText: null, publishedId: null, dryRun };
+  const currentHer = await stateGet(env.DB, "her_username");
+  const herConnected = await resolveToken(env, "her");
+  if (post.account !== "her" || !herConnected || !currentHer || currentHer.toLowerCase() !== post.username.toLowerCase()) return { ok: false, postId, action: "error", reason: "not_her_post", replyText: null, publishedId: null, dryRun };
   if (post.replied) return { ok: false, postId, action: "error", reason: "already_replied", replyText: null, publishedId: null, dryRun };
   if (!dryRun) {
     const throttle = await checkAutoThrottle(env.DB, now, { force: opts?.force });
