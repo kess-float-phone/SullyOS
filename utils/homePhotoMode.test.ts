@@ -40,10 +40,10 @@ it('stages a close-up only when selected and restores full-body framing when lea
  await click('全身 9:16');expect(editor.setPhotoCamera).toHaveBeenLastCalledWith(expect.objectContaining({zoom:1,height:1.2}));
 });
 it('maps sideways drags into camera coordinates and leaves the shared application unrotated',async()=>{
- const {editor}=await setup();await click('横屏取景');expect(host.querySelector('.home-photo-mode')?.getAttribute('data-sideways')).toBe('true');expect(host.style.transform).toBe('');
+ const {editor}=await setup();await click('橫屏取景');expect(host.querySelector('.home-photo-mode')?.getAttribute('data-sideways')).toBe('true');expect(host.style.transform).toBe('');
  const canvas=host.querySelector('canvas')!;const send=(type:string,x:number,y:number)=>canvas.dispatchEvent(Object.assign(new MouseEvent(type,{bubbles:true,clientX:x,clientY:y}),{pointerId:1}));
  act(()=>{send('pointerdown',50,50);send('pointermove',50,90);send('pointerup',50,90);});
- expect(editor.setPhotoCamera).toHaveBeenLastCalledWith(expect.objectContaining({yaw:-14,pitch:4}));await click('回到竖屏');expect(host.querySelector('.home-photo-mode')?.getAttribute('data-sideways')).toBe('false');
+ expect(editor.setPhotoCamera).toHaveBeenLastCalledWith(expect.objectContaining({yaw:-14,pitch:4}));await click('回到豎屏');expect(host.querySelector('.home-photo-mode')?.getAttribute('data-sideways')).toBe('false');
 });
 it('keeps portrait controls above the keyboard and follows a real rotation while editing paper text',async()=>{
  let resizeShell!:()=>void;
@@ -58,22 +58,22 @@ it('keeps portrait controls above the keyboard and follows a real rotation while
   act(resizeShell);
  };
  await setup();await click('奶油拍立得');
- const input=host.querySelector<HTMLInputElement>('[aria-label="相纸主文案"]')!;
+ const input=host.querySelector<HTMLInputElement>('[aria-label="相紙主文案"]')!;
  input.closest('details')!.open=true;input.focus();
  const mode=host.querySelector<HTMLElement>('.home-photo-mode')!;
  resize(390,360);
  expect(mode.dataset.wide).toBe('false');expect(mode.dataset.short).toBe('true');
- expect(document.activeElement).toBe(input);expect(host.textContent).toContain('横屏取景');
+ expect(document.activeElement).toBe(input);expect(host.textContent).toContain('橫屏取景');
  resize(700,950);resize(700,440);
  expect(mode.dataset.wide).toBe('false');
  resize(844,390);
- expect(mode.dataset.wide).toBe('true');expect(host.textContent).not.toContain('横屏取景');
+ expect(mode.dataset.wide).toBe('true');expect(host.textContent).not.toContain('橫屏取景');
  resize(390,844);
  expect(mode.dataset.wide).toBe('false');expect(mode.dataset.short).toBe('false');
  expect(input.value).toBe('a little moment');
 });
 it('requests real negative space through camera pan and preserves the existing exit path',async()=>{
- const {editor,close}=await setup();await click('镜头');await click('左侧留白');expect(editor.setPhotoCamera).toHaveBeenLastCalledWith(expect.objectContaining({pan:-2,zoom:.78}));expect(host.querySelector('.photo-format-label')?.textContent).toBe('竖幅 3:4');await click('退出拍照');expect(close).toHaveBeenCalledOnce();
+ const {editor,close}=await setup();await click('镜头');await click('左側留白');expect(editor.setPhotoCamera).toHaveBeenLastCalledWith(expect.objectContaining({pan:-2,zoom:.78}));expect(host.querySelector('.photo-format-label')?.textContent).toBe('竖幅 3:4');await click('退出拍照');expect(close).toHaveBeenCalledOnce();
 });
 async function edit(label:string,value:string){
  const input=host.querySelector(`[aria-label="${label}"]`) as HTMLInputElement|HTMLSelectElement;
@@ -83,19 +83,19 @@ async function edit(label:string,value:string){
 }
 it('uses edited text in preview and export, remembers each paper, and permits a blank footer',async()=>{
  await setup();await click('奶油拍立得');
- await edit('相纸主文案','和你一起过万圣节 ♡');await edit('相纸底部小字','');await edit('相纸字体','handwritten');
+ await edit('相紙主文案','和你一起过万圣节 ♡');await edit('相紙底部小字','');await edit('相紙字型','handwritten');
  const context=host.querySelector('canvas')!.getContext('2d')!;
  expect(context.fillText).toHaveBeenCalledWith('和你一起过万圣节 ♡',expect.any(Number),expect.any(Number),expect.any(Number));
  expect(context.font).toContain('KaiTi');
- await click('爱心大头贴');expect((host.querySelector('[aria-label="相纸主文案"]') as HTMLInputElement).value).toBe('you make me smile');
- await click('奶油拍立得');expect((host.querySelector('[aria-label="相纸主文案"]') as HTMLInputElement).value).toBe('和你一起过万圣节 ♡');
+ await click('爱心大头贴');expect((host.querySelector('[aria-label="相紙主文案"]') as HTMLInputElement).value).toBe('you make me smile');
+ await click('奶油拍立得');expect((host.querySelector('[aria-label="相紙主文案"]') as HTMLInputElement).value).toBe('和你一起过万圣节 ♡');
  vi.mocked(context.fillText).mockClear();await click('拍下合影');
  expect(context.fillText).toHaveBeenCalledWith('和你一起过万圣节 ♡',1024,2560*.87,2048*.58);
  expect(context.fillText).not.toHaveBeenCalledWith('S U L L Y  ·  H O M E',expect.anything(),expect.anything(),expect.anything());
  expect(JSON.parse(localStorage.getItem(PHOTO_LETTERING_KEY)!)).toMatchObject({polaroid:{title:'和你一起过万圣节 ♡',footer:'',font:'handwritten'}});
  act(()=>root.unmount());root=createRoot(host);await setup();await click('奶油拍立得');
- expect((host.querySelector('[aria-label="相纸主文案"]') as HTMLInputElement).value).toBe('和你一起过万圣节 ♡');
- await click('恢复这款相纸的文字');expect((host.querySelector('[aria-label="相纸主文案"]') as HTMLInputElement).value).toBe('a little moment');
+ expect((host.querySelector('[aria-label="相紙主文案"]') as HTMLInputElement).value).toBe('和你一起过万圣节 ♡');
+ await click('恢復這款相紙的文字');expect((host.querySelector('[aria-label="相紙主文案"]') as HTMLInputElement).value).toBe('a little moment');
 });
 it('waits for the chosen font before rendering the saved photo',async()=>{
  const {editor}=await setup();await click('奶油拍立得');
@@ -113,5 +113,5 @@ it('waits for the chosen font before rendering the saved photo',async()=>{
 it('keeps the selected pose and its adjustment controls across a shot and continue',async()=>{
  await setup([{id:'a',label:'小白'},{id:'b',label:'小绿'}]);await click('动作');
  const first=host.querySelector<HTMLButtonElement>('.photo-action-grid button')!;await act(async()=>first.click());const selected=host.querySelector('.photo-action-preview strong')!.textContent;
- await click('拍下合影');await click('继续拍');expect(host.querySelector('.photo-action-preview strong')?.textContent).toBe(selected);await click('选择动作');await click('镜头');expect(host.querySelector('.photo-formats')).toBeTruthy();
+ await click('拍下合影');await click('繼續拍');expect(host.querySelector('.photo-action-preview strong')?.textContent).toBe(selected);await click('選擇動作');await click('镜头');expect(host.querySelector('.photo-formats')).toBeTruthy();
 });

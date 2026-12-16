@@ -47,56 +47,56 @@ it('homely chat is nonmodal, preserves drafts across collapse, and uses the same
  const props={presentation:'homely' as const,editor:editor as any,character:{id:'c',name:'Sully'} as any,user:{name:'用户'} as any,api:{baseUrl:'test',model:'test'} as any,onPanel:(value:string|null)=>{panel=value;root.render(React.createElement(HomeLifePanel,{...props,panel}));}};
  await act(async()=>root.render(React.createElement(HomeLifePanel,{...props,panel})));
  expect(host.querySelector('[role="dialog"]')?.getAttribute('aria-modal')).toBeNull();
- await input('回家啦');await click('收起家园聊天');expect(host.querySelector('textarea')).toBeNull();
+ await input('回家啦');await click('收起家園聊天');expect(host.querySelector('textarea')).toBeNull();
  await act(async()=>props.onPanel('chat'));expect(host.querySelector('textarea')?.value).toBe('回家啦');
- mocks.reply.mockResolvedValue({text:'欢迎回家'});await click('发送');expect(records.map(r=>r.text)).toEqual(['回家啦','欢迎回家']);
+ mocks.reply.mockResolvedValue({text:'欢迎回家'});await click('傳送');expect(records.map(r=>r.text)).toEqual(['回家啦','欢迎回家']);
 });
 it('sends, records a real reply and performs a valid action only once',async()=>{
- mocks.reply.mockResolvedValue({text:'坐下来聊聊',actionId:'sit'});await render();await input('好呀');await click('发送');
+ mocks.reply.mockResolvedValue({text:'坐下来聊聊',actionId:'sit'});await render();await input('好呀');await click('傳送');
  expect(records.map(e=>e.text)).toEqual(['好呀','坐下来聊聊']);expect(records[1].replyTo).toBe(records[0].id);expect(editor.performHomeAction).toHaveBeenCalledOnce();
- await click('重新回复');expect(records).toHaveLength(2);expect(editor.performHomeAction).toHaveBeenCalledOnce();
+ await click('重新回覆');expect(records).toHaveLength(2);expect(editor.performHomeAction).toHaveBeenCalledOnce();
 });
 it('submits a multi-action reply as one ordered plan rather than firing all steps at once',async()=>{
  const plan=vi.fn(async(_ids:string[],_replyTo?:string)=> 'completed');(editor as any).performHomeActions=plan;
  try{
   mocks.reply.mockResolvedValue({text:'先坐下再休息',actionIds:['sit','sleep']});
-  await render();await input('坐下再睡吧');await click('发送');
+  await render();await input('坐下再睡吧');await click('傳送');
   expect(plan).toHaveBeenCalledOnce();expect(plan.mock.calls[0][0]).toEqual(['sit','sleep']);
   expect(editor.performHomeAction).not.toHaveBeenCalled();
  }finally{delete (editor as any).performHomeActions;}
 });
 it('keeps a failed user turn and retries without duplicating it',async()=>{
- mocks.reply.mockRejectedValueOnce(Error('断网')).mockResolvedValueOnce({text:'我在这里'});await render();await input('在吗');await click('发送');
- expect(records).toHaveLength(1);expect(host.textContent).toContain('断网');await click('重试');expect(records).toHaveLength(2);
+ mocks.reply.mockRejectedValueOnce(Error('断网')).mockResolvedValueOnce({text:'我在这里'});await render();await input('在吗');await click('傳送');
+ expect(records).toHaveLength(1);expect(host.textContent).toContain('断网');await click('重試');expect(records).toHaveLength(2);
 });
 it('deletes a record immediately, supports undo, and preserves records during regeneration failures',async()=>{
  records=[{id:'u',at:1,kind:'message',source:'user',actor:'user',text:'hello',roomId:'r',roomName:'客厅'},{id:'a',at:2,kind:'message',source:'model',actor:'character',text:'原回复',replyTo:'u',roomId:'r',roomName:'客厅'}];
- mocks.reply.mockRejectedValue(Error('超时'));await render('journal');await click('重新回复');expect(records[1].text).toBe('原回复');await click('删除');expect(records).toHaveLength(1);await click('撤销');expect(records).toHaveLength(2);
+ mocks.reply.mockRejectedValue(Error('超时'));await render('journal');await click('重新回覆');expect(records[1].text).toBe('原回复');await click('刪除');expect(records).toHaveLength(1);await click('撤銷');expect(records).toHaveLength(2);
 });
 
 it('retrying an older unanswered message excludes later messages from the reply input',async()=>{
  records=[{id:'old',at:1,kind:'message',source:'user',actor:'user',text:'older',roomId:'r',roomName:'客厅'},{id:'later',at:2,kind:'message',source:'user',actor:'user',text:'later',roomId:'r',roomName:'客厅'}];
- mocks.reply.mockResolvedValue({text:'answer'});await render();await click('补回回复');expect(mocks.reply.mock.calls[0][0].records.map((r:HomeRecord)=>r.id)).toEqual(['old']);
+ mocks.reply.mockResolvedValue({text:'answer'});await render();await click('補回回覆');expect(mocks.reply.mock.calls[0][0].records.map((r:HomeRecord)=>r.id)).toEqual(['old']);
 });
 
 it('a delayed model reply cannot override a newer manual interaction',async()=>{
- let resolve!:(value:any)=>void;mocks.reply.mockReturnValue(new Promise(r=>{resolve=r;}));await render();await input('坐下吧');await click('发送');manualRevision++;await act(async()=>resolve({text:'好',actionId:'sit'}));expect(records).toHaveLength(2);expect(editor.performHomeAction).not.toHaveBeenCalled();
+ let resolve!:(value:any)=>void;mocks.reply.mockReturnValue(new Promise(r=>{resolve=r;}));await render();await input('坐下吧');await click('傳送');manualRevision++;await act(async()=>resolve({text:'好',actionId:'sit'}));expect(records).toHaveLength(2);expect(editor.performHomeAction).not.toHaveBeenCalled();
 });
 it('animates the request and spoken reply, but never animates history regeneration',async()=>{
- let resolve!:(value:any)=>void;mocks.reply.mockReturnValue(new Promise(r=>{resolve=r;}));await render();await input('聊聊吧');await click('发送');
+ let resolve!:(value:any)=>void;mocks.reply.mockReturnValue(new Promise(r=>{resolve=r;}));await render();await input('聊聊吧');await click('傳送');
  expect(editor.beginHomeConversation).toHaveBeenCalledOnce();
  await act(async()=>resolve({text:'嗯，我在听你说。'}));expect(gestureEnd).toHaveBeenLastCalledWith(3);
- mocks.reply.mockResolvedValue({text:'重新说一遍'});await click('重新回复');expect(editor.beginHomeConversation).toHaveBeenCalledOnce();
+ mocks.reply.mockResolvedValue({text:'重新说一遍'});await click('重新回覆');expect(editor.beginHomeConversation).toHaveBeenCalledOnce();
 });
 it('ends conversation gestures when the request fails',async()=>{
- mocks.reply.mockRejectedValue(Error('断网'));await render();await input('你好');await click('发送');expect(gestureEnd).toHaveBeenLastCalledWith(0);
+ mocks.reply.mockRejectedValue(Error('断网'));await render();await input('你好');await click('傳送');expect(gestureEnd).toHaveBeenLastCalledWith(0);
 });
 
 it('a clicked invitation uses the same reply pipeline without inventing a user message and invokes a visible response',async()=>{mocks.reply.mockResolvedValue({text:'刚才在窗边，想和你说说。'});await render('chat',{id:'offer',roomId:'r',reason:'走到窗边'});expect(mocks.reply).toHaveBeenCalledOnce();expect(mocks.reply.mock.calls[0][0].initiative).toBe(true);expect(records[0].kind).toBe('presence');expect(records[0].actor).toBe('character');expect(records[1].replyTo).toBe(records[0].id);expect(editor.playHomeResponse).toHaveBeenCalledWith('model',records[0].id);});
 
 it('keeps an in-flight reply when the chat sheet is hidden and explains an explicit stop',async()=>{
  mocks.reply.mockImplementation(({signal}:any)=>new Promise((_,reject)=>signal.addEventListener('abort',()=>reject(signal.reason))));
- await render();await input('你好');await click('发送');const signal=mocks.reply.mock.calls[0][0].signal;
+ await render();await input('你好');await click('傳送');const signal=mocks.reply.mock.calls[0][0].signal;
  expect(editor.playUserSpeech).toHaveBeenCalledWith('你好');
  const props={editor:editor as any,character:{id:'c',name:'Sully'} as any,user:{name:'用户'} as any,api:{baseUrl:'test',model:'test'} as any,onPanel:()=>{}};
  await act(async()=>root.render(React.createElement(HomeLifePanel,{...props,panel:null})));expect(signal.aborted).toBe(false);
@@ -108,7 +108,7 @@ it('shows current buffs from the shared character profile via the mood panel',as
  const character={id:'c',name:'Sully',scheduleFeatureEnabled:true,emotionConfig:{enabled:true},activeBuffs:[{id:'warm',emoji:'❤️',label:'安心',description:'和你待着很安心',intensity:3}]} as any;
  await act(async()=>root.render(React.createElement(HomeLifePanel,{...props,character})));expect(host.textContent).toContain('Sully的心情');expect(host.textContent).toContain('和你待着很安心');expect(mocks.reply).not.toHaveBeenCalled();
  await act(async()=>root.render(React.createElement(HomeLifePanel,{...props,character:{...character,activeBuffs:[{id:'joy',label:'开心',description:'新情绪',intensity:2}]}})));expect(host.textContent).toContain('新情绪');expect(host.textContent).not.toContain('和你待着很安心');
- await act(async()=>root.render(React.createElement(HomeLifePanel,{...props,character:{...character,emotionConfig:{enabled:false}}})));expect(host.textContent).toContain('尚未开启');expect(host.textContent).not.toContain('和你待着很安心');
+ await act(async()=>root.render(React.createElement(HomeLifePanel,{...props,character:{...character,emotionConfig:{enabled:false}}})));expect(host.textContent).toContain('尚未開啟');expect(host.textContent).not.toContain('和你待着很安心');
 });
 
 it('cancels an automatic reply when leaving the home app',async()=>{
@@ -131,12 +131,12 @@ it('mood panel displays shared inner state, updates without buff changes and iso
  await act(async()=>{window.dispatchEvent(new CustomEvent('emotion-innerstate-updated',{detail:{charId:'c',innerState:'现在想喝茶'}}));});
  expect(host.textContent).toContain('现在想喝茶');
  await show({...c,id:'other'});expect(host.textContent).not.toContain('现在想喝茶');
- await show({...c,emotionConfig:{enabled:false}});expect(host.querySelector('[aria-label="内心想法"]')).toBeNull();
+ await show({...c,emotionConfig:{enabled:false}});expect(host.querySelector('[aria-label="內心想法"]')).toBeNull();
  localStorage.removeItem('sully_last_innerstate_c');
 });
 
 it('stop unlocks retry even if a shared preparation promise never settles',async()=>{
- mocks.reply.mockReturnValue(new Promise(()=>{}));await render();await input('你好');await click('发送');await click('停止');
- expect(host.textContent).toContain('用户点击停止家园回复');expect([...host.querySelectorAll('button')].find(b=>b.textContent==='重试')?.disabled).toBe(false);
- mocks.reply.mockResolvedValue({text:'重试成功'});await click('重试');expect(records.at(-1)?.text).toBe('重试成功');
+ mocks.reply.mockReturnValue(new Promise(()=>{}));await render();await input('你好');await click('傳送');await click('停止');
+ expect(host.textContent).toContain('用户点击停止家园回复');expect([...host.querySelectorAll('button')].find(b=>b.textContent==='重試')?.disabled).toBe(false);
+ mocks.reply.mockResolvedValue({text:'重试成功'});await click('重試');expect(records.at(-1)?.text).toBe('重试成功');
 });

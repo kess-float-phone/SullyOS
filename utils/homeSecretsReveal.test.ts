@@ -22,7 +22,7 @@ it('opens an envelope, acknowledges only the viewed paper, and waits for re-entr
     mocks.seen.mockImplementation(async (_charId, ids) => {current = current.map(row => ({...row, seen: row.seen || ids.includes(row.id)}));});
     await render();
     expect(host.textContent).toContain('一些秘密……');
-    expect(host.textContent).toContain('拆开纸条');
+    expect(host.textContent).toContain('拆開紙條');
     expect(host.textContent).not.toContain('秘密1');
     await click();
     expect(host.textContent).toContain('秘密1');
@@ -83,7 +83,7 @@ it('late acknowledgements cannot close a new visit or leave it stuck saving', as
     expect(host.textContent).toContain('正在收好');
     await render(false); await render();
     await act(async () => finish());
-    expect(host.textContent).toContain('拆开纸条');
+    expect(host.textContent).toContain('拆開紙條');
     expect(host.querySelector('button')?.disabled).toBe(false);
     await click(); expect(host.textContent).toContain('秘密1');
 });

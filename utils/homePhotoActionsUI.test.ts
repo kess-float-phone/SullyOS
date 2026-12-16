@@ -21,8 +21,8 @@ async function click(name:string){const button=Array.from(host.querySelectorAll(
 const browser=()=>host.querySelector<HTMLElement>('.photo-action-browser')!;
 it('collapses after a loaded action, switches in preview, and preserves selection on reopening',async()=>{
  const {pose}=setup();await click('挥手');expect(pose).toHaveBeenLastCalledWith('a','wave',1);expect(browser().hidden).toBe(true);
- await click('下一个拍照动作');expect(pose).toHaveBeenLastCalledWith('a','smile',1);expect(host.querySelector('.photo-action-preview strong')?.textContent).toBe('微笑');
- await click('选择动作');expect(browser().hidden).toBe(false);expect(host.querySelector('.photo-action-grid [aria-pressed=true]')?.textContent).toBe('微笑');
+ await click('下一個拍照動作');expect(pose).toHaveBeenLastCalledWith('a','smile',1);expect(host.querySelector('.photo-action-preview strong')?.textContent).toBe('微笑');
+ await click('選擇動作');expect(browser().hidden).toBe(false);expect(host.querySelector('.photo-action-grid [aria-pressed=true]')?.textContent).toBe('微笑');
 });
 it('keeps the list open while loading and after failure, allowing retry',async()=>{
  let reject!:(error:Error)=>void;const pose=vi.fn().mockImplementation(()=>new Promise((_,r)=>{reject=r;}));setup(pose);await click('挥手');expect(browser().hidden).toBe(false);
@@ -31,6 +31,6 @@ it('keeps the list open while loading and after failure, allowing retry',async()
 });
 it('previews both residents together and retains the selected category',async()=>{
  const {interaction}=setup();await click('双人互动 · 1');await click('拥抱');expect(interaction).toHaveBeenCalledWith('home-hug','a','b',1);expect(browser().hidden).toBe(true);
- await click('选择动作');expect(host.querySelector('.photo-options [aria-pressed=true]')?.textContent).toBe('双人互动 · 1');
+ await click('選擇動作');expect(host.querySelector('.photo-options [aria-pressed=true]')?.textContent).toBe('双人互动 · 1');
 });
 it('hides intimate photo poses for an unconfirmed pair',async()=>{const {interaction}=setup(undefined,false);await click('双人互动 · 0');expect(host.querySelector('.photo-action-grid')?.textContent).not.toContain('拥抱');expect(interaction).not.toHaveBeenCalled();});

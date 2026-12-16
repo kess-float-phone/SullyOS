@@ -16,10 +16,10 @@ async function click(label:string){await act(async()=>{[...host.querySelectorAll
 it('selects a cabinet source instead of silently preferring room or saved home',async()=>{
  await render('c');expect(mocks.editor).not.toHaveBeenCalled();
  await click('彼方');let props=mocks.editor.mock.lastCall![0];expect(props.seedState.selected.eyes).toBe('vr');expect(props.value).toBeUndefined();const key=props.draftKey;
- await click('取消编辑');await click('从头捏一个');props=mocks.editor.mock.lastCall![0];expect(props.seedState).toBeUndefined();expect(props.value).toBeUndefined();expect(props.draftKey).not.toBe(key);
+ await click('取消编辑');await click('從頭捏一個');props=mocks.editor.mock.lastCall![0];expect(props.seedState).toBeUndefined();expect(props.value).toBeUndefined();expect(props.draftKey).not.toBe(key);
  expect(mocks.save).not.toHaveBeenCalled();
 });
-it('continues saved home with its 3D settings',async()=>{await render('c');await click('继续编辑当前家园形象');expect(mocks.editor.mock.lastCall![0].value.state.selected.eyes).toBe('home');});
+it('continues saved home with its 3D settings',async()=>{await render('c');await click('繼續編輯目前家園形象');expect(mocks.editor.mock.lastCall![0].value.state.selected.eyes).toBe('home');});
 it('offers the user their own Chibi only',async()=>{await render();expect(host.textContent).not.toContain('小小窝');await click('我的 Chibi');expect(mocks.editor.mock.lastCall![0].seedState.selected.eyes).toBe('user');expect(mocks.userSave).not.toHaveBeenCalled();});
 
 it('opens fresh, source and saved figures on a LAN HTTP origin without randomUUID',async()=>{
@@ -27,7 +27,7 @@ it('opens fresh, source and saved figures on a LAN HTTP origin without randomUUI
  vi.stubGlobal('crypto',{getRandomValues:native.getRandomValues.bind(native)});
  await render('c');
  const keys=new Set<string>();
- for(const label of ['从头捏一个','彼方','继续编辑当前家园形象']){
+ for(const label of ['從頭捏一個','彼方','繼續編輯目前家園形象']){
   await click(label);expect(mocks.editor).toHaveBeenCalled();
   const props=mocks.editor.mock.lastCall![0];keys.add(props.draftKey);
   await click('取消编辑');
