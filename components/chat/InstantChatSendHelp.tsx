@@ -19,16 +19,16 @@ export default function InstantChatSendHelp() {
     if (!reason) return null;
     return createPortal(<dialog ref={dialog} className="instant-send-help" aria-labelledby={titleId}
         onCancel={event => { event.preventDefault(); closeInstantChatSendHelp(); }}>
-        <h3 id={titleId}>等「发送中」消失后再离开</h3>
-        <div className="instant-send-demo" role="img" aria-label="示意：消息下方、时间左侧显示发送中；云端接收后，发送中消失，只留下时间。">
-            <div className="instant-send-demo-bubble">等会儿见。</div>
-            <div className="instant-send-demo-meta"><span className="instant-send-demo-working">发送中<span>···</span></span><span>12:30</span></div>
-            <div className="instant-send-demo-caption">↑ 看到这里，请再等几秒</div>
+        <h3 id={titleId}>等「傳送中」消失後再離開</h3>
+        <div className="instant-send-demo" role="img" aria-label="示意：訊息下方、時間左側顯示「傳送中」。雲端收到後，只會留下時間。">
+            <div className="instant-send-demo-bubble">待會見。</div>
+            <div className="instant-send-demo-meta"><span className="instant-send-demo-working">傳送中<span>···</span></span><span>12:30</span></div>
+            <div className="instant-send-demo-caption">↑ 看到這裡，請再等幾秒</div>
         </div>
-        {reason === 'local' && <p className="instant-send-help-notice">这一轮在本机生成，请保持 App 打开，等待回复完成。</p>}
-        {reason === 'failed' && <p className="instant-send-help-notice">尚未确认云端收到，请先检查聊天中的错误提示。</p>}
-        <p>每次回复前都需要整理聊天记录和记忆，所以会花几秒准备，<strong>不开启即时聊天也一样</strong>。</p>
-        <p><strong>「发送中」消失后，可以直接离开 App，等 TA 回复，不用一直开着。</strong></p>
+        {reason === 'local' && <p className="instant-send-help-notice">這一輪在本機生成。請不要關閉 App，等回覆完成。</p>}
+        {reason === 'failed' && <p className="instant-send-help-notice">還沒確認雲端收到。請先查看聊天中的錯誤提示。</p>}
+        <p>每次回覆前都要整理聊天記錄和記憶，會花幾秒準備，<strong>不開啟即時聊天也一樣</strong>。</p>
+        <p><strong>「傳送中」消失後，可以離開 App 等回覆。</strong></p>
         <button type="button" className="instant-send-help-close" onClick={closeInstantChatSendHelp}>知道了</button>
     </dialog>, document.body);
 }

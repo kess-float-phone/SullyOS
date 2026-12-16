@@ -165,15 +165,15 @@ const ChatHeader: React.FC<ChatHeaderProps> = ({
     const onlineStatusNode =
         statusStyle === 'pill' ? (
             <div className={`text-[9px] px-1.5 py-0.5 rounded-full font-semibold border ${isDarkHeader ? 'bg-emerald-500/20 text-emerald-200 border-emerald-400/20' : isPixelHeader ? 'bg-[#fff7ed] text-[#8f674a] border-[#8f674a]/25' : 'bg-emerald-50 text-emerald-500 border-emerald-100'}`}>
-                在线
+                在線
             </div>
         ) : statusStyle === 'dot' ? (
             <div className={`flex items-center gap-1 text-[10px] ${secondaryTextClass}`}>
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                <span>在线</span>
+                <span>在線</span>
             </div>
         ) : (
-            <div className={`text-[10px] uppercase ${secondaryTextClass}`}>在线</div>
+            <div className={`text-[10px] uppercase ${secondaryTextClass}`}>在線</div>
         );
 
     return (
@@ -181,7 +181,7 @@ const ChatHeader: React.FC<ChatHeaderProps> = ({
             {selectionMode ? (
                 <div className="flex items-center justify-between w-full">
                     <button onClick={onCancelSelection} className="text-sm font-bold text-slate-500 px-2 py-1">取消</button>
-                    <span className="text-sm font-bold text-slate-800">已选 {selectedCount} 项</span>
+                    <span className="text-sm font-bold text-slate-800">已選 {selectedCount} 項</span>
                     <div className="w-10"></div>
                 </div>
             ) : (
@@ -195,7 +195,7 @@ const ChatHeader: React.FC<ChatHeaderProps> = ({
                         <div className="flex-1 min-w-0">
                             <div className="font-bold text-slate-800 break-words [overflow-wrap:anywhere]">{chatCharacterDisplayName(activeCharacter)}</div>
                             <div className="flex items-center gap-2">
-                                <div className="text-[10px] text-slate-400 uppercase">在线</div>
+                                <div className="text-[10px] text-slate-400 uppercase">在線</div>
                                 {lastTokenUsage && (
                                     <div className="text-[9px] px-1.5 py-0.5 bg-slate-100 text-slate-400 rounded-md font-mono border border-slate-200" title={tokenBreakdown ? `prompt: ${tokenBreakdown.prompt} | completion: ${tokenBreakdown.completion} | msgs: ${tokenBreakdown.msgCount} | pass: ${tokenBreakdown.pass}` : ''}>
                                         {lastTokenUsage} tok
@@ -203,7 +203,7 @@ const ChatHeader: React.FC<ChatHeaderProps> = ({
                                 )}
                                 {isEmotionEvaluating && (
                                     <div className="text-[9px] px-1.5 py-0.5 bg-violet-50 text-violet-500 rounded-md font-semibold border border-violet-200 animate-pulse">
-                                        情绪分析中…
+                                        正在分析情緒…
                                     </div>
                                 )}
                             </div>
@@ -233,7 +233,7 @@ const ChatHeader: React.FC<ChatHeaderProps> = ({
                                             onClick={(e) => { e.stopPropagation(); setIsBuffListExpanded(prev => !prev); }}
                                             className="shrink-0 text-[9px] px-1.5 py-0.5 rounded-md font-bold border border-slate-300 text-slate-500 bg-slate-100/80 hover:bg-slate-200/70 transition-colors"
                                         >
-                                            {isBuffListExpanded ? '收起' : `展开 +${hiddenBuffCount}`}
+                                            {isBuffListExpanded ? '收起' : `展開 +${hiddenBuffCount}`}
                                         </button>
                                     )}
                                 </div>
@@ -241,7 +241,7 @@ const ChatHeader: React.FC<ChatHeaderProps> = ({
                         </div>
                     </div>
 
-                    <button data-guide="generate" onClick={onTriggerAI} className="p-2 text-indigo-500 hover:bg-indigo-50 rounded-full ml-auto" title="触发AI">
+                    <button data-guide="generate" onClick={onTriggerAI} className="p-2 text-indigo-500 hover:bg-indigo-50 rounded-full ml-auto" title="生成 AI 回覆">
                         <Lightning className="w-5 h-5" weight="bold" />
                     </button>
                 </div>
@@ -250,7 +250,7 @@ const ChatHeader: React.FC<ChatHeaderProps> = ({
             {/* Buff list panel */}
             {isBuffListExpanded && buffs.length > collapsedBuffCount && (
                 <div ref={buffPanelRef} className="absolute top-full left-4 right-4 mt-1 bg-white text-slate-800 rounded-xl shadow-lg border border-slate-200 p-3 z-40">
-                    <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">全部状态</div>
+                    <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">所有狀態</div>
                     <div className="max-h-36 overflow-y-auto pr-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                         <div className="flex flex-wrap gap-1.5">
                             {buffs.map(buff => (
@@ -286,7 +286,7 @@ const ChatHeader: React.FC<ChatHeaderProps> = ({
                             </span>
                             <div className="text-xs font-bold tracking-wide" style={{ color: openBuff.color || '#db2777' }}>
                                 {INTENSITY_DOTS(openBuff.intensity)}{' '}
-                                {normalizeIntensity(openBuff.intensity) === 1 ? '轻微' : normalizeIntensity(openBuff.intensity) === 2 ? '中等' : '强烈'}
+                                {normalizeIntensity(openBuff.intensity) === 1 ? '輕微' : normalizeIntensity(openBuff.intensity) === 2 ? '中等' : '強烈'}
                             </div>
                         </div>
                         <button onClick={() => setOpenBuff(null)} className="text-slate-300 hover:text-slate-500 text-lg leading-none px-1">{'\u00d7'}</button>
@@ -294,7 +294,7 @@ const ChatHeader: React.FC<ChatHeaderProps> = ({
                     {openBuff.description ? (
                         <p className="text-sm text-slate-600 leading-relaxed">{openBuff.description}</p>
                     ) : (
-                        <p className="text-xs text-slate-400 italic">暂无详情</p>
+                        <p className="text-xs text-slate-400 italic">目前沒有詳細資料</p>
                     )}
                 </div>
             )}
@@ -307,10 +307,10 @@ const ChatHeader: React.FC<ChatHeaderProps> = ({
                             <div className="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-rose-100 to-red-100 text-xl shadow-inner">
                                 {confirmDeleteBuff.emoji || '🗑️'}
                             </div>
-                            <div className="font-bold text-slate-800 text-sm">删除情绪状态</div>
+                            <div className="font-bold text-slate-800 text-sm">刪除情緒狀態</div>
                             <div className="text-xs text-slate-500 mt-1 leading-relaxed">
-                                确定要删除「{confirmDeleteBuff.label}」吗？<br />
-                                对应的情绪提示词也会一并移除。
+                                確定要刪除「{confirmDeleteBuff.label}」嗎？<br />
+                                對應的情緒提示詞也會一併移除。
                             </div>
                         </div>
                         <div className="flex gap-2.5">
@@ -324,7 +324,7 @@ const ChatHeader: React.FC<ChatHeaderProps> = ({
                                 onClick={handleConfirmDelete}
                                 className="flex-1 py-2.5 text-sm font-semibold text-white bg-gradient-to-r from-rose-500 to-red-500 rounded-2xl hover:from-rose-600 hover:to-red-600 shadow-lg shadow-red-200/80 transition-all"
                             >
-                                删除
+                                刪除
                             </button>
                         </div>
                     </div>

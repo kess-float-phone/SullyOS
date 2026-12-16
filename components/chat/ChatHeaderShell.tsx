@@ -272,19 +272,20 @@ const ChatHeaderShell: React.FC<ChatHeaderShellProps> = ({
           : 'text-indigo-500 hover:bg-indigo-50 rounded-full';
 
     // 在线状态由独立的外观设置决定，头部风格不能覆盖它。预览采样的默认「在线」与真实单聊一致归入 online。
-    const isOnlineStatus = !statusText || statusText === '在线' || statusText.toLowerCase() === 'online';
+    const isOnlineStatus = !statusText || statusText === '在线' || statusText === '在線' || statusText.toLowerCase() === 'online';
+    const displayedStatusText = statusText === '在线' ? '在線' : statusText ?? '在線';
     const statusKindClass = isOnlineStatus ? 'sully-chat-online-status' : 'sully-chat-custom-status';
     const onlineStatusNode = statusStyle === 'pill' ? (
             <div className={`${statusKindClass} text-[9px] px-1.5 py-0.5 rounded-full font-semibold border ${isDarkHeader ? 'bg-emerald-500/20 text-emerald-200 border-emerald-400/20' : isPixelHeader ? 'bg-[#fff7ed] text-[#8f674a] border-[#8f674a]/25' : 'bg-emerald-50 text-emerald-500 border-emerald-100'}`}>
-                {statusText ?? '在线'}
+                {displayedStatusText}
             </div>
         ) : statusStyle === 'dot' ? (
             <div className={`${statusKindClass} flex items-center gap-1 text-[10px] ${secondaryTextClass}`}>
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                <span>{statusText ?? '在线'}</span>
+                <span>{displayedStatusText}</span>
             </div>
         ) : (
-            <div className={`${statusKindClass} text-[10px] uppercase ${secondaryTextClass}`}>{statusText ?? '在线'}</div>
+            <div className={`${statusKindClass} text-[10px] uppercase ${secondaryTextClass}`}>{displayedStatusText}</div>
         );
 
     const triggerIconNode = triggerIcon === 'stop'
@@ -321,7 +322,7 @@ const ChatHeaderShell: React.FC<ChatHeaderShellProps> = ({
                         <button
                             onClick={(e) => { e.stopPropagation(); setIsBuffListExpanded((prev) => !prev); }}
                             className={`shrink-0 min-w-[22px] text-[8px] leading-none px-1 py-[3px] rounded-[10px] font-bold border transition-colors ${acnh ? 'border-[#e6dab4] text-[#6b5a3e] bg-[#fbf4de]' : 'border-slate-300 text-slate-500 bg-slate-100/90 hover:bg-slate-200/80'}`}
-                            title="查看全部状态"
+                            title="查看所有狀態"
                         >
                             +{hiddenBuffCount}
                         </button>
@@ -356,12 +357,12 @@ const ChatHeaderShell: React.FC<ChatHeaderShellProps> = ({
             )}
             {isEmotionEvaluating && (
                 <div className={`text-[9px] px-1.5 py-0.5 rounded-md font-semibold border animate-pulse ${isDarkHeader ? 'bg-violet-500/15 text-violet-200 border-violet-400/20' : isPixelHeader ? 'bg-[#fff7ed] text-[#8f674a] border-[#8f674a]/20' : 'bg-violet-50/95 text-violet-500 border-violet-200'}`}>
-                    情绪分析中
+                    正在分析情緒
                 </div>
             )}
             {isMemoryPalaceProcessing && (
                 <div className={`text-[9px] px-1.5 py-0.5 rounded-md font-semibold border animate-pulse ${isDarkHeader ? 'bg-indigo-500/15 text-indigo-200 border-indigo-400/20' : isPixelHeader ? 'bg-[#f5f3ff] text-[#4338ca] border-[#4338ca]/20' : 'bg-indigo-50/95 text-indigo-600 border-indigo-200'}`}>
-                    {memoryPalaceStatusText || '记忆整理中'}
+                    {memoryPalaceStatusText || '正在整理記憶'}
                 </div>
             )}
         </div>
@@ -396,7 +397,7 @@ const ChatHeaderShell: React.FC<ChatHeaderShellProps> = ({
                     )}
                     {isEmotionEvaluating && (
                         <div className={`text-[9px] px-1.5 py-0.5 rounded-md font-semibold border animate-pulse ${isDarkHeader ? 'bg-violet-500/15 text-violet-200 border-violet-400/20' : isPixelHeader ? 'bg-[#fff7ed] text-[#8f674a] border-[#8f674a]/20' : 'bg-violet-50 text-violet-500 border-violet-200'}`}>
-                            情绪分析中
+                            正在分析情緒
                         </div>
                     )}
                 </div>
@@ -424,7 +425,7 @@ const ChatHeaderShell: React.FC<ChatHeaderShellProps> = ({
             {selectionMode ? (
                 <div className="sully-chat-selection-bar flex items-center justify-between w-full">
                     <button onClick={onCancelSelection} className={`sully-chat-selection-cancel text-sm font-bold px-2 py-1 ${secondaryTextClass}`}>取消</button>
-                    <span className={`sully-chat-selection-count text-sm font-bold ${primaryTextClass}`}>已选 {selectedCount} 项</span>
+                    <span className={`sully-chat-selection-count text-sm font-bold ${primaryTextClass}`}>已選 {selectedCount} 項</span>
                     <div className="w-10" />
                 </div>
             ) : useCenteredLayout ? (
@@ -442,7 +443,7 @@ const ChatHeaderShell: React.FC<ChatHeaderShellProps> = ({
                         {renderCenteredInfo()}
                     </div>
 
-                    {!hideTrigger && <button data-guide="generate" data-icon={triggerIcon} onClick={onTriggerAI} className={`sully-chat-trigger absolute right-0 bottom-2 p-2 ${actionButtonClass}`} title={triggerIcon === 'stop' ? '停止生成' : '触发 AI'}>
+                    {!hideTrigger && <button data-guide="generate" data-icon={triggerIcon} onClick={onTriggerAI} className={`sully-chat-trigger absolute right-0 bottom-2 p-2 ${actionButtonClass}`} title={triggerIcon === 'stop' ? '停止生成' : '生成 AI 回覆'}>
                         {triggerIconNode}
                     </button>}
                     {extraAction && (
@@ -467,7 +468,7 @@ const ChatHeaderShell: React.FC<ChatHeaderShellProps> = ({
                             {extraAction.icon}
                         </button>
                     )}
-                    {!hideTrigger && <button data-guide="generate" data-icon={triggerIcon} onClick={onTriggerAI} className={`sully-chat-trigger p-2 ${extraAction ? '' : 'ml-auto'} ${actionButtonClass}`} title={triggerIcon === 'stop' ? '停止生成' : '触发 AI'}>
+                    {!hideTrigger && <button data-guide="generate" data-icon={triggerIcon} onClick={onTriggerAI} className={`sully-chat-trigger p-2 ${extraAction ? '' : 'ml-auto'} ${actionButtonClass}`} title={triggerIcon === 'stop' ? '停止生成' : '生成 AI 回覆'}>
                         {triggerIconNode}
                     </button>}
                 </div>
@@ -475,7 +476,7 @@ const ChatHeaderShell: React.FC<ChatHeaderShellProps> = ({
 
             {isBuffListExpanded && hiddenBuffCount > 0 && (
                 <div ref={buffPanelRef} className="absolute top-full left-4 right-4 mt-1 bg-white text-slate-800 rounded-xl shadow-lg border border-slate-200 p-3 z-40">
-                    <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">全部状态</div>
+                    <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">所有狀態</div>
                     <div className="max-h-36 overflow-y-auto pr-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                         <div className="flex flex-wrap gap-1.5">
                             {buffs.map((buff) => (
@@ -510,7 +511,7 @@ const ChatHeaderShell: React.FC<ChatHeaderShellProps> = ({
                             </span>
                             <div className="text-xs font-bold tracking-wide" style={{ color: openBuff.color || '#db2777' }}>
                                 {intensityDots(openBuff.intensity)}{' '}
-                                {normalizeIntensity(openBuff.intensity) === 1 ? '轻微' : normalizeIntensity(openBuff.intensity) === 2 ? '中等' : '强烈'}
+                                {normalizeIntensity(openBuff.intensity) === 1 ? '輕微' : normalizeIntensity(openBuff.intensity) === 2 ? '中等' : '強烈'}
                             </div>
                         </div>
                         <button onClick={() => setOpenBuff(null)} className="text-slate-300 hover:text-slate-500 text-lg leading-none px-1">
@@ -520,7 +521,7 @@ const ChatHeaderShell: React.FC<ChatHeaderShellProps> = ({
                     {openBuff.description ? (
                         <p className="text-sm text-slate-600 leading-relaxed">{openBuff.description}</p>
                     ) : (
-                        <p className="text-xs text-slate-400 italic">暂无详情</p>
+                        <p className="text-xs text-slate-400 italic">目前沒有詳細資料</p>
                     )}
                 </div>
             )}
@@ -532,11 +533,11 @@ const ChatHeaderShell: React.FC<ChatHeaderShellProps> = ({
                             <div className="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-rose-100 to-red-100 text-xl shadow-inner">
                                 {confirmDeleteBuff.emoji || '🗑'}
                             </div>
-                            <div className="font-bold text-slate-800 text-sm">删除情绪状态</div>
+                            <div className="font-bold text-slate-800 text-sm">刪除情緒狀態</div>
                             <div className="text-xs text-slate-500 mt-1 leading-relaxed">
-                                确定要删除“{confirmDeleteBuff.label}”吗？
+                                確定要刪除「{confirmDeleteBuff.label}」嗎？
                                 <br />
-                                对应的提示也会一起移除。
+                                對應的提示也會一起移除。
                             </div>
                         </div>
                         <div className="flex gap-2.5">
@@ -550,7 +551,7 @@ const ChatHeaderShell: React.FC<ChatHeaderShellProps> = ({
                                 onClick={handleConfirmDelete}
                                 className="flex-1 py-2.5 text-sm font-semibold text-white bg-gradient-to-r from-rose-500 to-red-500 rounded-2xl hover:from-rose-600 hover:to-red-600 shadow-lg shadow-red-200/80 transition-all"
                             >
-                                删除
+                                刪除
                             </button>
                         </div>
                     </div>

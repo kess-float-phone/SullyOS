@@ -33,7 +33,10 @@ export function bindDecorationPreview(body:HTMLElement,state:DecorationPreviewSt
   button.tabIndex=0;
  });
  bind(body.querySelector('.sully-chat-actions-button'),'panel','聊天功能');
- body.querySelectorAll('button[aria-label]').forEach(button=>{const match=button.getAttribute('aria-label')?.match(/^第 (\d+) 页$/);if(match)bind(button,'page:'+String(Number(match[1])-1));});
+ body.querySelectorAll('button[data-sully-action-page],button[aria-label]').forEach(button=>{
+  const index=button.getAttribute('data-sully-action-page')??button.getAttribute('aria-label')?.match(/^第 (\d+) [页頁]$/)?.[1];
+  if(index&&/^\d+$/.test(index)&&Number(index)>0)bind(button,'page:'+String(Number(index)-1));
+ });
  // Inert controls remain visibly previews and never focus/trigger real handlers.
  body.querySelectorAll('button,input,textarea,[role=button],a').forEach(element=>{
   if(element.hasAttribute('data-preview-action'))return;

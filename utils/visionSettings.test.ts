@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, createElement, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import Settings from '../apps/Settings';
+import { requestSettingsFocus } from './settingsNavigation';
 import type { APIConfig } from '../types';
 
 vi.mock('../context/OSContext', () => ({ useOS: () => context }));
@@ -36,12 +37,12 @@ function Harness() {
     return createElement(Settings);
 }
 function visionSection() {
-    return Array.from(container.querySelectorAll('section')).find(section => section.querySelector('h2')?.textContent === 'API 配置')!;
+    return Array.from(container.querySelectorAll('section')).find(section => section.matches('[data-guide="api"]'))!;
 }
 async function openVision() {
     // 识图是「API 配置」卡片里的一个页签；卡片可能已被首次引导展开
     if (!visionSection().querySelector('[role="tab"]')) await act(async () => { visionSection().querySelector('button')!.click(); });
-    const tab = Array.from(visionSection().querySelectorAll<HTMLButtonElement>('[role="tab"]')).find(node => node.textContent?.startsWith('识图'))!;
+    const tab = Array.from(visionSection().querySelectorAll<HTMLButtonElement>('[role="tab"]')).find(node => node.textContent?.startsWith('圖片辨識'))!;
     await act(async () => { tab.click(); });
 }
 afterEach(async () => { await act(async () => { root.render(null); }); vi.restoreAllMocks(); });
@@ -53,7 +54,7 @@ describe('识图设置开关', () => {
         await openVision();
         await act(async () => { visionSection().querySelector<HTMLButtonElement>('[role="switch"]')!.click(); });
         expect(saved.visionApi?.enabled).not.toBe(true);
-        expect(visionSection().textContent).toContain('未接入');
+        expect(visionSection().textContent).toContain('未啟用');
         const urlInput = visionSection().querySelector<HTMLInputElement>('input[type="text"]')!;
         await act(async () => {
             // ApiInput 只接受聚焦状态下的输入（挡浏览器自动填充），先像用户一样点进输入框
@@ -71,10 +72,10 @@ describe('识图设置开关', () => {
             visionApi: { enabled: true, baseUrl: 'https://vision.test/v1', apiKey: 'vision-key', model: 'vision' } };
         await act(async () => { root.render(createElement(Harness)); });
         await openVision();
-        expect(visionSection().textContent).toContain('已接入');
+        expect(visionSection().textContent).toContain('已啟用');
         await act(async () => { visionSection().querySelector<HTMLButtonElement>('[role="switch"]')!.click(); });
         expect(visionSection().querySelector('[role="switch"]')!.getAttribute('aria-checked')).toBe('false');
-        expect(visionSection().textContent).toContain('未接入');
+        expect(visionSection().textContent).toContain('未啟用');
         expect(JSON.parse(localStorage.getItem('os_api_config')!).visionApi).toEqual({
             enabled: false, baseUrl: 'https://vision.test/v1', apiKey: 'vision-key', model: 'vision',
         });
@@ -84,7 +85,45 @@ describe('识图设置开关', () => {
         expect(visionSection().querySelector('[role="switch"]')!.getAttribute('aria-checked')).toBe('false');
         await act(async () => { visionSection().querySelector<HTMLButtonElement>('[role="switch"]')!.click(); });
         expect(saved.visionApi?.enabled).toBe(true);
-        expect(visionSection().textContent).toContain('已接入');
+        expect(visionSection().textContent).toContain('已啟用');
         expect(saved.model).toBe('main');
     });
+});
+
+it('沿用 API 程式入口，不依賴畫面標題，也能直接開啟圖片辨識', async () => {
+    saved = { baseUrl: 'https://main.test/v1', apiKey: 'test-only', model: 'main' };
+    const scroll = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'scrollIntoView');
+    Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { value: vi.fn(), configurable: true });
+    try {
+        requestSettingsFocus('vision');
+        await act(async () => { root.render(createElement(Harness)); });
+        expect(visionSection().querySelector('h2')?.textContent).toBe('API 設定');
+        expect(visionSection().querySelector('[data-vision-settings]')).toBeTruthy();
+        expect(visionSection().querySelector('[role="tab"][aria-selected="true"]')?.textContent).toContain('圖片辨識');
+        await act(async () => { requestSettingsFocus('api'); });
+        expect(visionSection().querySelector('[role="tab"][aria-selected="true"]')?.textContent).toBe('對話');
+    } finally {
+        if (scroll) Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', scroll);
+        else Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView');
+    }
+});
+
+it('決策模型顯示台灣用詞，儲存時仍採用原有用途識別值', async () => {
+    saved = {
+        baseUrl: 'https://main.test/v1', apiKey: 'main-test-only', model: 'main',
+        decisionApi: { baseUrl: '', apiKey: 'decision-test-only', model: '', format: 'gemini' },
+    };
+    await act(async () => { root.render(createElement(Harness)); });
+    if (!visionSection().querySelector('[role="tab"]')) {
+        await act(async () => { visionSection().querySelector('button')!.click(); });
+    }
+    const decisionTab = Array.from(visionSection().querySelectorAll<HTMLButtonElement>('[role="tab"]'))
+        .find(tab => tab.textContent === '決策模型')!;
+    await act(async () => { decisionTab.click(); });
+    const memoryUse = visionSection().querySelector<HTMLButtonElement>('[role="switch"][aria-label="記憶關聯"]')!;
+    expect(memoryUse.getAttribute('aria-checked')).toBe('true');
+    await act(async () => { memoryUse.click(); });
+    expect(saved.decisionApi?.uses).toEqual({ memoryLinks: false });
+    expect(saved.decisionApi?.format).toBe('gemini');
+    expect(saved.model).toBe('main');
 });

@@ -16,17 +16,17 @@ export default function ModelPicker({ availableModels, localModel, setLocalModel
                     <div className="flex gap-2">
                         <ApiInput
                             type="text"
-                            aria-label="手动输入模型名称"
+                            aria-label="手動輸入模型名稱"
                             value={localModel}
                             onChange={(e) => setLocalModel(e.target.value)}
-                            placeholder="手动输入模型名称..."
+                            placeholder="手動輸入模型名稱..."
                             className="min-w-0 flex-1 bg-white/50 border border-slate-200/60 rounded-xl px-4 py-2.5 text-sm font-mono focus:outline-primary focus:bg-white transition-all"
                         />
                         <button
                             onClick={() => confirmModelPicker(localModel)}
                             className="px-4 py-2.5 bg-primary text-white text-sm font-bold rounded-xl active:scale-95 transition-all"
                         >
-                            确定
+                            確定
                         </button>
                     </div>
                     {availableModels.length > 0 && (
@@ -35,15 +35,15 @@ export default function ModelPicker({ availableModels, localModel, setLocalModel
                                 className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                             <ApiInput
                                 type="text"
-                                aria-label="搜索模型"
+                                aria-label="搜尋模型"
                                 value={modelFilter}
                                 onChange={(e) => setModelFilter(e.target.value)}
-                                placeholder={`搜索 ${availableModels.length} 个模型…`}
+                                placeholder={`搜尋 ${availableModels.length} 個模型…`}
                                 className="w-full bg-slate-50 border border-slate-200/60 rounded-xl pl-9 pr-9 py-2 text-xs focus:outline-primary focus:bg-white transition-all"
                             />
                             {modelFilter && (
                                 <button
-                                    aria-label="清空搜索"
+                                    aria-label="清除搜尋"
                                     onClick={() => setModelFilter('')}
                                     className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 text-xs px-2"
                                 >
@@ -54,9 +54,9 @@ export default function ModelPicker({ availableModels, localModel, setLocalModel
                     )}
                     {commonPrefix && (
                         <div className="text-[10px] text-slate-400 px-1 flex items-center gap-1 flex-wrap">
-                            <span>共同前缀:</span>
+                            <span>共同開頭：</span>
                             <code className="font-mono bg-slate-100 text-slate-500 px-1.5 py-0.5 rounded break-all">{commonPrefix}</code>
-                            <span className="text-slate-300">(下方已弱化显示)</span>
+                            <span className="text-slate-300">（下方以淺色顯示）</span>
                         </div>
                     )}
                     <div className="max-h-[40vh] overflow-y-auto no-scrollbar space-y-2">
@@ -82,8 +82,8 @@ export default function ModelPicker({ availableModels, localModel, setLocalModel
                         }) : (
                             <div className="text-center text-slate-400 py-8 text-xs [overflow-wrap:anywhere]">
                                 {availableModels.length === 0
-                                    ? '列表为空，可手动输入或点击"刷新模型列表"拉取'
-                                    : `没有匹配 "${modelFilter}" 的模型`}
+                                    ? '模型清單沒有項目。可手動輸入，或點「重新整理模型清單」。'
+                                    : `找不到符合「${modelFilter}」的模型`}
                             </div>
                         )}
                     </div>

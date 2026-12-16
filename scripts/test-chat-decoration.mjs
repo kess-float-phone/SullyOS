@@ -28,9 +28,9 @@ try{
  await page.goto('http://127.0.0.1:5183/test/fixtures/sar-user-module.html');await page.waitForFunction(()=>!!window.sarQA);
  await page.evaluate(async()=>{const DB=window.sarQA.DB;await DB.saveCharacter({id:'decoration-real',name:'装扮测试',avatar:'',systemPrompt:'测试',showThinkingChain:false});await DB.saveUserProfile({name:'小雨',avatar:'',bio:''});await DB.saveMessage({charId:'decoration-real',role:'assistant',type:'text',content:'来换个喜欢的样子吧。'});localStorage.setItem('os_last_active_char_id','decoration-real');});
  await page.reload();await page.locator('.sully-chat-name').filter({hasText:'装扮测试'}).waitFor();
- await page.getByRole('button',{name:'聊天功能',exact:true}).click();await page.getByRole('button',{name:'第 2 页',exact:true}).click();
+ await page.getByRole('button',{name:'聊天功能',exact:true}).click();await page.getByRole('button',{name:'第 2 頁',exact:true}).click();
  assert.equal(await page.getByRole('button',{name:'白框',exact:true}).count(),0);
- await page.getByRole('button',{name:'聊天装扮',exact:true}).click();await panel.waitFor();
+ await page.getByRole('button',{name:'聊天裝扮',exact:true}).click();await panel.waitFor();
  await tab('气泡').click();await panel.getByRole('button',{name:/Dream/}).click();
  for(let i=0;i<30;i++){if(await page.evaluate(async()=>(await window.sarQA.DB.getAllCharacters()).find(c=>c.id==='decoration-real')?.bubbleStyle==='dream'))break;await page.waitForTimeout(100);}
  assert.equal(await page.evaluate(async()=>(await window.sarQA.DB.getAllCharacters()).find(c=>c.id==='decoration-real').bubbleStyle),'dream');

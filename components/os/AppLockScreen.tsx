@@ -31,7 +31,7 @@ export default function AppLockScreen({ lock, onBack, compact }: { lock: AppLock
 
     const locker = characters.find(c => c.id === lock.byCharId);
     const avatarUrl = useBlobRefUrl(isImageValue(locker?.avatar) ? locker?.avatar : undefined);
-    const lockerName = locker?.name || '已删除的角色';
+    const lockerName = locker?.name || '已刪除的角色';
     const target = appLockTargetLabel(lock, { characters, apps: INSTALLED_APPS });
     // 上锁的角色自己的窗口也锁着时，「去找 TA」只会撞上另一张遮罩页。
     const canVisit = !!locker && !findAppLock(locks, 'chat', locker.id, now);
@@ -43,7 +43,7 @@ export default function AppLockScreen({ lock, onBack, compact }: { lock: AppLock
                     ? <img src={avatarUrl} alt="" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
                     : (locker && !isImageValue(locker.avatar) && locker.avatar) || Array.from(lockerName)[0]}
             </div>
-            <div className="text-slate-700 text-sm font-semibold">{lockerName} 锁了「{target}」</div>
+            <div className="text-slate-700 text-sm font-semibold">{lockerName} 鎖住了「{target}」</div>
             {lock.note && <div className="max-w-xs rounded-2xl bg-white px-4 py-2.5 text-xs text-slate-600 leading-relaxed shadow-sm break-words">{lock.note}</div>}
             <div className={`${compact ? 'text-2xl' : 'text-4xl'} font-light tabular-nums text-slate-800 tracking-wide`}>{formatRemaining(lock.until - now)}</div>
             {canVisit && (
@@ -52,7 +52,7 @@ export default function AppLockScreen({ lock, onBack, compact }: { lock: AppLock
                 </button>
             )}
             <button onClick={onBack ?? closeApp} className="px-4 py-2 text-slate-500 text-xs">{onBack ? '返回' : '返回桌面'}</button>
-            <div className="text-[10px] text-slate-400">可在「设置 › 应用锁」里解除</div>
+            <div className="text-[10px] text-slate-400">可到設定解除這把鎖</div>
         </div>
     );
 }

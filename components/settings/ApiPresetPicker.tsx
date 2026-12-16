@@ -7,7 +7,7 @@ import SettingsSelect from './SettingsSelect';
 
 const groupOf = (preset: ApiPreset) => preset.group?.trim() || '未分组';
 
-export default function ApiPresetPicker({ presets, activePresetId, children, onDismiss, label = '当前预设', emptyLabel = '自定义配置 · 选择预设', helpText = '（点选立即引用）（长按进行编辑）' }: {
+export default function ApiPresetPicker({ presets, activePresetId, children, onDismiss, label = '目前預設', emptyLabel = '自訂設定 · 選擇預設', helpText = '點一下套用，長按編輯。' }: {
   presets: ApiPreset[];
   activePresetId?: string | null;
   label?: string;
@@ -55,7 +55,7 @@ export default function ApiPresetPicker({ presets, activePresetId, children, onD
     {!onDismiss && <button ref={trigger} type="button" className="api-preset-trigger" aria-haspopup="dialog" aria-expanded={open}
       onClick={() => { setQuery(null); setGroup(''); setOpen(true); }}>
       <span className="api-preset-trigger-label">{label}</span>
-      <span className="api-preset-trigger-value">{active ? `${groupOf(active)} · ${active.name}` : emptyLabel}</span>
+      <span className="api-preset-trigger-value">{active ? `${active.group?.trim() || '未分組'} · ${active.name}` : emptyLabel}</span>
       <svg aria-hidden="true" viewBox="0 0 20 20" fill="none"><path d="m5 8 5 5 5-5" stroke="currentColor" strokeWidth="1.5" /></svg>
     </button>}
     {open && <dialog ref={dialog} tabIndex={-1} autoFocus className="api-preset-dialog api-preset-library" aria-labelledby="api-preset-title"
@@ -64,26 +64,26 @@ export default function ApiPresetPicker({ presets, activePresetId, children, onD
       <div className="api-preset-sheet" onPointerDown={event => {
         if (document.activeElement === search.current && event.target !== search.current) search.current?.blur();
       }}>
-        <header><h3 id="api-preset-title">选择预设 <span>{presets.length}</span></h3><button type="button" onClick={close}>关闭</button></header>
+        <header><h3 id="api-preset-title">選擇預設 <span>{presets.length}</span></h3><button type="button" onClick={close}>關閉</button></header>
         <p id="api-preset-help" className="api-preset-help">{helpText}</p>
         <div className="api-preset-tools">
           <div className="api-preset-search">
             {query === null ? (
-              <button type="button" onClick={() => setQuery('')}>搜索预设名称</button>
+              <button type="button" onClick={() => setQuery('')}>搜尋預設名稱</button>
             ) : (
               <ApiInput ref={search} type="search" autoFocus name="preset-name-search"
-                aria-label="搜索全部预设" value={query} placeholder="搜索预设名称"
+                aria-label="搜尋所有預設" value={query} placeholder="搜尋預設名稱"
                 onChange={event => { setQuery(event.target.value); setGroup(''); }}
                 onKeyDown={event => { if (event.key === 'Enter' && !event.nativeEvent.isComposing) { search.current?.blur(); dialog.current?.focus(); } }} />
             )}
           </div>
           <div className="api-preset-filter">
-            <SettingsSelect label="分组" value={group} onChange={next => { setQuery(null); setGroup(next); }} options={[{ value: '', label: '全部分组' }, ...groups.map(name => ({ value: name, label: name }))]} />
+            <SettingsSelect label="分組" value={group} onChange={next => { setQuery(null); setGroup(next); }} options={[{ value: '', label: '所有分組' }, ...groups.map(name => ({ value: name, label: name === '未分组' && !presets.some(preset => preset.group?.trim() === name) ? '未分組' : name }))]} />
           </div>
         </div>
         <div className="api-preset-results" key={`${query ?? ''}:${group}`}>
           {filtered.map(preset => <div key={preset.id} className="api-preset-row">{children(preset, close)}</div>)}
-          {!filtered.length && <p className="api-preset-empty" role="status">没有匹配的预设</p>}
+          {!filtered.length && <p className="api-preset-empty" role="status">沒有符合的預設</p>}
         </div>
       </div>
     </dialog>}

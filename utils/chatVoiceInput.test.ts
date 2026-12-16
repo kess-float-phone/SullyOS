@@ -92,12 +92,15 @@ it('sends one recording after release and discards late transcripts after closin
     const stop = vi.fn(), cancel = vi.fn(), send = vi.fn(async () => {});
     vi.mocked(startStt).mockImplementation(async (_, callbacks) => { cb = callbacks; cb.onListening?.(); return { stop, cancel }; });
     await act(async () => root.render(React.createElement(ChatVoiceInput, { config: { sttProvider: 'fishaudio', fishAudioApiKey: 'test' } as APIConfig, onSend: send, onClose: vi.fn() })));
-    const hold = document.querySelector('button[aria-label="按住说话，松开发送"]')!;
+    const hold = document.querySelector('button[aria-label="按住說話，放開即可傳送"]')!;
     const key = (type: string) => hold.dispatchEvent(new KeyboardEvent(type, { key: ' ', bubbles: true }));
     await act(async () => { key('keydown'); cb.onPartial?.('在吗'); });
+    expect(hold.getAttribute('data-live')).toBe('true');
+    expect(document.querySelector('.chat-voice-recorder [role="status"]')?.textContent).toBe('放開即可傳送');
     expect(send).not.toHaveBeenCalled();
     await act(async () => { key('keyup'); key('keyup'); });
     expect(stop).toHaveBeenCalledOnce();
+    expect(hold.getAttribute('data-live')).toBe('false');
     await act(async () => { cb.onRecording?.(wav); cb.onFinal?.('在吗'); cb.onFinal?.('在吗'); cb.onEnd?.(); });
     expect(send).toHaveBeenCalledWith('在吗', wav);
     await act(async () => { key('keydown'); });

@@ -255,7 +255,7 @@ export function LineSettingsPages({ onClose, addToast, characters, userProfile, 
         <ApiSecretInput value={config.token} placeholder="貼上 Worker Secret 裡的 LINE_WORKER_TOKEN"
           aria-label="LINE_WORKER_TOKEN" onApply={value => persist({ ...config, token: value })} />
         <p className="text-xs leading-5 text-rose-500">Channel Secret 和 Channel Access Token 只放在 Cloudflare Worker Secret，千萬不要貼進這裡。</p>
-        <p className="text-xs leading-5 text-slate-500">請只連自己的 Worker。LINE 用角色的「獨立 API」；沒設才用全域。到「API 配置」填自己的金鑰，不用在這裡再填。</p>
+        <p className="text-xs leading-5 text-slate-500">請只連自己的 Worker。LINE 用角色的「獨立 API」；沒設才用全域。到「API 設定」填自己的金鑰，不用在這裡再填。</p>
       </section>
 
       <section className="space-y-2">

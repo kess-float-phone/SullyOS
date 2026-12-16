@@ -25,7 +25,7 @@ const ErrorDialog: React.FC<ErrorDialogProps> = ({ isOpen, title, details, advic
     const safeTitle = redactRelayTokensInText(String(advice?.title ?? title));
     const cleanedDetails = cleanErrorStack(redactRelayTokensInText(String(details || '')));
     const lines = cleanedDetails.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-    const primarySummary = lines[0]?.replace(/^Error:\s*/i, '') || '发生未知错误';
+    const primarySummary = lines[0]?.replace(/^Error:\s*/i, '') || '發生未知錯誤';
     const hasTechnicalTrace = lines.length > 1 || Boolean(advice);
 
     const buildCopyPayload = () => {
@@ -98,12 +98,12 @@ const ErrorDialog: React.FC<ErrorDialogProps> = ({ isOpen, title, details, advic
                     </p>
                     {copyState === 'manual' && (
                         <p role="status" className="mb-2 text-xs text-amber-700">
-                            自动复制受限，请长按下方详情框手动全选复制。
+                            無法自動複製。請長按下方文字，全選後複製。
                         </p>
                     )}
                     {hasTechnicalTrace && (
                         <details key={`${cleanedDetails}:${copyState === 'manual'}`} open={copyState === 'manual' ? true : undefined}>
-                            <summary className="cursor-pointer text-xs text-slate-500">技术详情</summary>
+                            <summary className="cursor-pointer text-xs text-slate-500">錯誤詳細資料</summary>
                             <pre className="mt-1.5 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-[11px] leading-relaxed text-slate-700 whitespace-pre-wrap break-words max-h-[40vh] overflow-y-auto font-mono select-text">
                                 {copyState === 'manual' ? buildCopyPayload() : cleanedDetails}
                             </pre>
@@ -115,13 +115,13 @@ const ErrorDialog: React.FC<ErrorDialogProps> = ({ isOpen, title, details, advic
                         onClick={handleCopy}
                         className="px-4 py-2 bg-white border border-slate-200 rounded-xl text-sm font-bold text-slate-600 active:scale-95 transition-transform"
                     >
-                        {copyState === 'copied' ? '已复制' : copyState === 'manual' ? '请手动复制' : '复制'}
+                        {copyState === 'copied' ? '已複製' : copyState === 'manual' ? '請手動複製' : '複製'}
                     </button>
                     <button
                         onClick={onClose}
                         className="px-4 py-2 bg-red-500 rounded-xl text-sm font-bold text-white shadow-lg shadow-red-200 active:scale-95 transition-transform"
                     >
-                        关闭
+                        關閉
                     </button>
                 </div>
             </div>

@@ -25,8 +25,18 @@ ${SULLY_PERSONALITY}
 答疑时一样可以冒一句怪话；按钮名、报错和操作步骤要说清楚。`,
 };
 
+// These pairs are only for manual lookup. Keep the displayed text, persisted topic
+// identifiers and tokens sent by/to the model untouched.
+const helpSearchTerms: Record<string, string> = {
+    活动时间线: '活動時間線',
+    复制预设: '複製預設',
+    自动回复: '自動回覆',
+    水位线: '水位線',
+    语音键: '語音鍵',
+};
+const helpSearchTermPattern = /活动时间线|复制预设|自动回复|水位线|语音键/g;
 const normalizeSearch = (text: string) => text.normalize('NFKC').toLowerCase().replace(/\s+/g, '')
-    .replace(/活动时间线/g, '活動時間線'); // Search alias only; keep stored topic IDs and model text unchanged.
+    .replace(helpSearchTermPattern, term => helpSearchTerms[term]);
 
 // 这些问法只问当前位置或下一步，本身没有可检索的功能名。
 function isNavigationFollowUp(question: string) {

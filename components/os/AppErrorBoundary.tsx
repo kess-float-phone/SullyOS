@@ -6,18 +6,18 @@ import { trackEvent } from '../../utils/analytics';
 import { INSTALLED_APPS, HIDDEN_APP_NAMES } from '../../constants';
 import { AppID } from '../../types';
 
-const ERROR_COPY_LABEL = '\u590d\u5236\u62a5\u9519\u4fe1\u606f';
-const ERROR_COPIED_LABEL = '\u5df2\u590d\u5236';
-const ERROR_MANUAL_COPY_LABEL = '\u8bf7\u624b\u52a8\u590d\u5236';
-const ERROR_PROMPT_LABEL = '\u8bf7\u624b\u52a8\u590d\u5236\u62a5\u9519\u4fe1\u606f';
-const ERROR_TITLE = '\u5e94\u7528\u8fd0\u884c\u9519\u8bef';
-const ERROR_RETURN_LABEL = '\u8fd4\u56de\u684c\u9762';
-const CHUNK_ERROR_TITLE = '\u8d44\u6e90\u52a0\u8f7d\u5931\u8d25';
-const CHUNK_ERROR_HINT = '页面组件未能加载或解析，可能与网络中断或版本更新有关。可以刷新重试；如果仍然报错，请复制报错信息反馈。';
-const CHUNK_ERROR_OFFLINE_HINT = '检测到网络已断开，已暂停自动刷新。请联网后点击「刷新重试」；如果仍然报错，请复制报错信息反馈。';
-const CHUNK_ERROR_RELOADING = '\u6b63\u5728\u81ea\u52a8\u5237\u65b0\u6062\u590d\u2026';
-const CHUNK_ERROR_RELOAD_LABEL = '\u5237\u65b0\u91cd\u8bd5';
-const CHUNK_ERROR_RECOVERY_LABEL = '检查更新并修复';
+const ERROR_COPY_LABEL = '複製錯誤資訊';
+const ERROR_COPIED_LABEL = '已複製';
+const ERROR_MANUAL_COPY_LABEL = '請手動複製';
+const ERROR_PROMPT_LABEL = '請手動複製錯誤資訊';
+const ERROR_TITLE = 'App 發生錯誤';
+const ERROR_RETURN_LABEL = '返回桌面';
+const CHUNK_ERROR_TITLE = '載入失敗';
+const CHUNK_ERROR_HINT = '頁面載入失敗，可能是網路中斷或版本更新。請重新載入；如果還是失敗，請複製錯誤資訊回報。';
+const CHUNK_ERROR_OFFLINE_HINT = '網路已中斷，暫停自動重新載入。請連上網路後點「重新載入」。如果還是失敗，請複製錯誤資訊回報。';
+const CHUNK_ERROR_RELOADING = '正在自動重新載入…';
+const CHUNK_ERROR_RELOAD_LABEL = '重新載入';
+const CHUNK_ERROR_RECOVERY_LABEL = '檢查更新並修復';
 
 type AppErrorBoundaryProps = {
     children: React.ReactNode;
@@ -222,10 +222,10 @@ class AppErrorBoundary extends Component<AppErrorBoundaryProps, AppErrorBoundary
                     <h2 className="text-lg font-bold">{CHUNK_ERROR_TITLE}{appName ? `（${appName}）` : ''}</h2>
                     <p className="text-xs text-slate-300 max-w-xs leading-relaxed">
                         {this.state.offlineRecovery ? CHUNK_ERROR_OFFLINE_HINT : CHUNK_ERROR_HINT}
-                        {!this.state.offlineRecovery && import.meta.env.MODE !== 'capacitor' && '刷新无效时，可点击「检查更新并修复」。'}
+                        {!this.state.offlineRecovery && import.meta.env.MODE !== 'capacitor' && '重新載入無效時，可點「檢查更新並修復」。'}
                     </p>
                     <details className="w-full max-w-xs text-left">
-                        <summary className="cursor-pointer text-center text-xs text-slate-400">查看具体异常摘要</summary>
+                        <summary className="cursor-pointer text-center text-xs text-slate-400">查看錯誤摘要</summary>
                         <p className="mt-2 text-xs text-slate-300 font-mono bg-black/30 p-3 rounded-2xl max-w-full overflow-auto max-h-40 select-text break-all whitespace-pre-wrap">
                             {safeErrorSummary}
                         </p>

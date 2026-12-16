@@ -53,7 +53,7 @@ export default function SettingsSelect({ label, value, options, onChange }: {
     onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget as Node)) setOpen(false); }}>
     <button ref={trigger} type="button" className="settings-select-trigger" aria-label={label} aria-haspopup="listbox" aria-expanded={open} aria-controls={open ? id : undefined}
       onClick={() => open ? close() : show()} onKeyDown={event => { if (event.key === 'ArrowDown' || event.key === 'ArrowUp') { event.preventDefault(); show(); } }}>
-      <span>{options.find(option => option.value === value)?.label || '请选择'}</span>
+      <span>{options.find(option => option.value === value)?.label || '請選擇'}</span>
       <svg aria-hidden="true" viewBox="0 0 20 20" fill="none"><path d="m6 8 4 4 4-4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
     </button>
     {open && <div ref={menu} id={id} role="listbox" aria-label={label} aria-activedescendant={`${id}-${index}`} tabIndex={0}

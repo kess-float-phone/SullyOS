@@ -137,9 +137,9 @@ try {
   assert.equal(await instant.isChecked(), false);
   await instant.click();
   assert.equal(await instant.isChecked(), true);
-  await page.getByRole('dialog', { name: '等「发送中」消失后再离开' }).waitFor();
+  await page.getByRole('dialog', { name: '等「傳送中」消失後再離開' }).waitFor();
   await page.keyboard.press('Escape');
-  assert.equal(await page.getByRole('dialog', { name: '等「发送中」消失后再离开' }).count(), 0);
+  assert.equal(await page.getByRole('dialog', { name: '等「傳送中」消失後再離開' }).count(), 0);
   assert.equal(await detail.isVisible(), true);
   assert.match(await yueRow.innerText(), /即时对话：单独关闭/);
   await openConnection();
@@ -539,19 +539,19 @@ try {
   // Actual MessageItem: the tiny receipt stays beside the timestamp through
   // preparation/upload and an app-internal navigation, and only acceptance hides it.
   await page.goto(`${base}?send`);
-  const progress = page.getByRole('button', { name: '发送中，查看说明', exact: true });
+  const progress = page.getByRole('button', { name: '傳送中，查看說明', exact: true });
   for (const width of [320, 390]) {
     await page.setViewportSize({ width, height: 844 });
     await page.getByRole('button', { name: '模拟准备', exact: true }).click();
     await progress.waitFor();
     assert.ok((await progress.boundingBox()).height <= 16);
-    assert.match(await progress.locator('..').innerText(), /发送中[\s\S]*\d{2}:\d{2}/);
+    assert.match(await progress.locator('..').innerText(), /傳送中[\s\S]*\d{2}:\d{2}/);
     const before = await page.locator('.sully-chat-message-content').boundingBox();
     await page.getByRole('button', { name: '模拟接收', exact: true }).click();
     await progress.waitFor(); // Preparation alone cannot acknowledge a send.
     await page.screenshot({ path: `${out}/send-inline-${width}.png`, animations: 'disabled' });
     await progress.click();
-    const help = page.getByRole('dialog', { name: '等「发送中」消失后再离开' });
+    const help = page.getByRole('dialog', { name: '等「傳送中」消失後再離開' });
     await help.waitFor();
     assert.match(await help.innerText(), /不开启即时聊天也一样/);
     assert.equal(await help.evaluate(element => element.scrollWidth <= element.clientWidth), true);

@@ -1978,7 +1978,7 @@ ${memberTimeline || '(暂无互动记录)'}
                 memoryPalaceStatusText={groupPalaceStatus}
                 lastTokenUsage={lastTokenUsage}
                 tokenBreakdown={tokenBreakdown}
-                statusText={`${activeGroup?.members.length ?? 0} 成员`}
+                statusText={`${activeGroup?.members.length ?? 0} 位成員`}
                 extraAction={{
                     label: '群聊记忆规则',
                     icon: <Question className="w-5 h-5" weight="bold" />,

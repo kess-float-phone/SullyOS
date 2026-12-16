@@ -15,7 +15,7 @@ let container: HTMLDivElement;
 let root: Root;
 let props: React.ComponentProps<typeof ChatInputArea>;
 const textarea = () => container.querySelector('textarea')!;
-const primary = () => container.querySelector<HTMLButtonElement>('button[aria-label="发送文字"], button[aria-label="生成回复"], button[aria-label="停止回复"]')!;
+const primary = () => container.querySelector<HTMLButtonElement>('button[aria-label="傳送文字"], button[aria-label="生成回覆"], button[aria-label="停止回覆"]')!;
 const renderInput = (patch: Partial<typeof props> = {}) => {
     props = { ...props, ...patch };
     act(() => root.render(React.createElement(ChatInputArea, props)));
@@ -78,7 +78,7 @@ describe('private chat input controls', () => {
         const pages = container.querySelectorAll<HTMLElement>('.sully-chat-action-page');
         const lastPage = pages[pages.length - 1];
         const tile = lastPage.lastElementChild as HTMLButtonElement;
-        expect(tile.textContent).toBe('发语音');
+        expect(tile.textContent).toBe('傳送語音');
         expect(tile.getAttribute('aria-haspopup')).toBe('dialog');
         expect(container.querySelectorAll('.sully-chat-action-voice')).toHaveLength(1);
         act(() => inline.click());
@@ -89,8 +89,8 @@ describe('private chat input controls', () => {
         expect(textarea()).toBe(originalInput);
         expect(textarea().value).toBe('你好');
         const emoji = container.querySelector<HTMLButtonElement>('.sully-chat-input-wrap > textarea + button:last-child')!;
-        expect(emoji.getAttribute('aria-label')).toBe('表情包面板');
-        act(() => container.querySelector<HTMLButtonElement>(`[aria-label="第 ${pages.length} 页"]`)!.click());
+        expect(emoji.getAttribute('aria-label')).toBe('貼圖面板');
+        act(() => container.querySelector<HTMLButtonElement>(`[aria-label="第 ${pages.length} 頁"]`)!.click());
         expect(lastPage.classList.contains('hidden')).toBe(false);
         act(() => tile.click());
         expect(onToggleVoice).toHaveBeenCalledTimes(2);
@@ -134,7 +134,7 @@ describe('private chat input controls', () => {
 
     it('puts the away status dot on the same icon tile the theme paints', () => {
         renderInput({ showPanel: 'actions', previewActionsPage: 1 });
-        const action = Array.from(container.querySelectorAll('button')).find(button => button.textContent === '离开后消息')!;
+        const action = Array.from(container.querySelectorAll('button')).find(button => button.textContent === '離開後訊息')!;
         const tile = action.firstElementChild!;
         expect(tile.querySelector(':scope > svg')).toBeTruthy();
         expect(tile.querySelector('.sully-chat-badge-dot')).toBeNull();
@@ -155,7 +155,7 @@ describe('private chat input controls', () => {
 
     it('keeps the existing send button and Enter behavior by default', () => {
         renderInput();
-        expect(primary().getAttribute('aria-label')).toBe('发送文字');
+        expect(primary().getAttribute('aria-label')).toBe('傳送文字');
         expect(keydown().defaultPrevented).toBe(true);
         expect(props.onSend).toHaveBeenCalledTimes(1);
         expect(props.onGenerate).not.toHaveBeenCalled();
@@ -181,9 +181,9 @@ describe('private chat input controls', () => {
 
     it('sends without switching to generation during pointer focus changes', () => {
         renderInput({ sendButtonGenerates: true });
-        expect(primary().getAttribute('aria-label')).toBe('生成回复');
+        expect(primary().getAttribute('aria-label')).toBe('生成回覆');
         act(() => textarea().focus());
-        expect(primary().getAttribute('aria-label')).toBe('发送文字');
+        expect(primary().getAttribute('aria-label')).toBe('傳送文字');
         const button = primary();
         const press = pointerdown(button.querySelector('svg')!);
         expect(press.defaultPrevented).toBe(true);
@@ -202,7 +202,7 @@ describe('private chat input controls', () => {
         act(() => textarea().focus());
         pointerdown(container);
         expect(document.activeElement).not.toBe(textarea());
-        expect(primary().getAttribute('aria-label')).toBe('生成回复');
+        expect(primary().getAttribute('aria-label')).toBe('生成回覆');
         expect(textarea().value).toBe('你好');
         act(() => primary().click());
         expect(props.onGenerate).toHaveBeenCalledTimes(1);
@@ -213,7 +213,7 @@ describe('private chat input controls', () => {
     it('offers stop while replying and still allows sending text when editing', () => {
         renderInput({ sendButtonGenerates: true, isTyping: true });
         expect(primary().disabled).toBe(false);
-        expect(primary().getAttribute('aria-label')).toBe('停止回复');
+        expect(primary().getAttribute('aria-label')).toBe('停止回覆');
         act(() => primary().click());
         expect(props.onGenerate).toHaveBeenCalledTimes(1);
         act(() => textarea().focus());
@@ -228,7 +228,7 @@ describe('private chat input controls', () => {
         keydown({ key: 'Escape' });
         expect(primary().textContent).toBe('生成');
         renderInput({ onGenerate: undefined });
-        expect(primary().textContent).toBe('发送');
+        expect(primary().textContent).toBe('傳送');
     });
 
     it('removes the top lightning in standard and centered headers only when requested', () => {
@@ -251,7 +251,7 @@ describe('private chat input controls', () => {
         act(() => root.render(React.createElement(ChatInputSettings, { value: loadChatInputPreferences(), onChange })));
         const boxes = container.querySelectorAll<HTMLButtonElement>('button[role="switch"]');
         expect(Array.from(boxes, box => box.getAttribute('aria-checked') === 'true')).toEqual([false, true, false, false, false, true, true]);
-        const help = container.querySelector<HTMLButtonElement>('button[aria-label="发送按钮代替生成按钮说明"]')!;
+        const help = container.querySelector<HTMLButtonElement>('button[aria-label="用傳送鍵生成回覆說明"]')!;
         act(() => help.click());
         expect(help.getAttribute('aria-expanded')).toBe('true');
         expect(container.querySelector<HTMLParagraphElement>('#chat-input-help-sendButtonGenerates')!.hidden).toBe(false);
@@ -263,7 +263,7 @@ describe('private chat input controls', () => {
     it('offers the menu-only voice setting in private chat and keeps it across a group settings save', () => {
         const olderGroupDraft = loadChatInputPreferences();
         act(() => root.render(React.createElement(ChatInputSettings, { value: olderGroupDraft, onChange: saveChatInputPreferences })));
-        const selector = '[role="switch"][aria-label="语音键只放在＋里"]';
+        const selector = '[role="switch"][aria-label="語音鍵只放在＋裡"]';
         act(() => container.querySelector<HTMLButtonElement>(selector)!.click());
         expect(loadChatInputPreferences().voiceInMenuOnly).toBe(true);
         act(() => root.render(React.createElement(ChatInputSettings, { value: olderGroupDraft, scope: 'group', onChange: vi.fn() })));
@@ -286,13 +286,13 @@ describe('private chat input controls', () => {
     it('only suggests when enabled, using the supplied visible library across categories', () => {
         const hug = { name: '抱抱', url: 'hug.png', categoryId: 'another-category' };
         renderInput({ input: '抱', suggestionEmojis: [hug] });
-        expect(container.querySelector('[aria-label="表情包联想"]')).toBeNull();
+        expect(container.querySelector('[aria-label="表情貼圖建議"]')).toBeNull();
         renderInput({ emojiSuggestionsEnabled: true });
-        expect(container.querySelector('[aria-label="发送表情：抱抱"]')).not.toBeNull();
+        expect(container.querySelector('[aria-label="傳送貼圖：抱抱"]')).not.toBeNull();
         renderInput({ showPanel: 'emojis' });
-        expect(container.querySelector('[aria-label="表情包联想"]')).toBeNull();
+        expect(container.querySelector('[aria-label="表情貼圖建議"]')).toBeNull();
         renderInput({ showPanel: 'none', suggestionEmojis: [] });
-        expect(container.querySelector('[aria-label="表情包联想"]')).toBeNull();
+        expect(container.querySelector('[aria-label="表情貼圖建議"]')).toBeNull();
     });
 
     it('preserves community composer selectors and input identity when auxiliary rows appear', () => {
@@ -321,19 +321,19 @@ describe('private chat input controls', () => {
     it('hides suggestions during IME composition and never sends the confirmation key', () => {
         renderInput({ input: '抱', emojiSuggestionsEnabled: true, emojis: [{ name: '抱抱', url: 'hug.png' }] });
         act(() => textarea().dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true })));
-        expect(container.querySelector('[aria-label="表情包联想"]')).toBeNull();
+        expect(container.querySelector('[aria-label="表情貼圖建議"]')).toBeNull();
         keydown({ isComposing: true });
         expect(props.onPanelAction).not.toHaveBeenCalled();
         expect(props.onSend).not.toHaveBeenCalled();
         act(() => textarea().dispatchEvent(new CompositionEvent('compositionend', { bubbles: true, data: '抱' })));
-        expect(container.querySelector('[aria-label="发送表情：抱抱"]')).not.toBeNull();
+        expect(container.querySelector('[aria-label="傳送貼圖：抱抱"]')).not.toBeNull();
     });
 
     it('sends a chosen sticker once, clears the keyword and keeps focus', () => {
         const hug = { name: '抱抱', url: 'hug.png' };
         renderInput({ input: '抱', emojiSuggestionsEnabled: true, emojis: [hug], sendButtonGenerates: true });
         act(() => textarea().focus());
-        const suggestion = container.querySelector<HTMLButtonElement>('[aria-label="发送表情：抱抱"]')!;
+        const suggestion = container.querySelector<HTMLButtonElement>('[aria-label="傳送貼圖：抱抱"]')!;
         pointerdown(suggestion);
         expect(document.activeElement).toBe(textarea());
         act(() => suggestion.click());
@@ -356,7 +356,7 @@ describe('private chat input controls', () => {
         expect(header.getAttribute('aria-expanded')).toBe('false');
         expect(body.hidden).toBe(true);
         act(() => header.click());
-        const box = container.querySelector<HTMLButtonElement>('button[role="switch"][aria-label="表情包智能匹配"]')!;
+        const box = container.querySelector<HTMLButtonElement>('button[role="switch"][aria-label="輸入時建議貼圖"]')!;
         expect(box.getAttribute('aria-checked')).toBe('false');
         act(() => box.click());
         act(() => header.click());
@@ -374,7 +374,7 @@ describe('private chat input controls', () => {
         };
         act(() => root.render(React.createElement(StatefulHarness)));
 
-        const albumTile = Array.from(container.querySelectorAll('button')).find(button => button.textContent?.includes('相册'))!;
+        const albumTile = Array.from(container.querySelectorAll('button')).find(button => button.textContent?.includes('相簿'))!;
         expect(albumTile).toBeDefined();
         pointerdown(albumTile);
         act(() => albumTile.click());

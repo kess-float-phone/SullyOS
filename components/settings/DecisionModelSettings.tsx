@@ -13,9 +13,9 @@ const FORMAT_LABELS: Record<DecisionApiConfig['format'], string> = { gemini: 'Ge
 const EMPTY: DecisionApiConfig = { format: 'gemini', apiKey: '', baseUrl: '', model: '' };
 // 说明只写发出去的是什么：这是用户决定开不开时要知道的。
 const USE_ROWS: { use: DecisionUse; label: string; sends: string }[] = [
-    { use: 'study', label: '自习室填空题', sends: '发送题目与作答' },
-    { use: 'smartContext', label: '聊天智能语境', sends: '发送最近几轮对话' },
-    { use: 'memoryLinks', label: '记忆关联', sends: '发送记忆片段' },
+    { use: 'study', label: '自習室填空題', sends: '會送出題目和答案' },
+    { use: 'smartContext', label: '聊天語境判斷', sends: '會送出最近幾輪對話' },
+    { use: 'memoryLinks', label: '記憶關聯', sends: '會送出部分記憶' },
 ];
 const labelClass = 'text-[10px] font-bold text-slate-400 tracking-widest mb-1.5 block pl-1';
 const fieldClass = 'w-full bg-white/50 border border-slate-200/60 rounded-xl px-4 py-2.5 text-sm font-mono focus:bg-white transition-all';
@@ -38,7 +38,7 @@ export default function DecisionModelSettings() {
     const commitBaseUrl = () => {
         const value = normalizeApiBaseUrl(baseUrl);
         if (value && !/^https?:\/\/[^/]/i.test(value)) {
-            setStatus({ ok: false, text: '地址需以 http:// 或 https:// 开头' });
+            setStatus({ ok: false, text: '網址須以 http:// 或 https:// 開頭' });
             return;
         }
         setBaseUrl(value);
@@ -108,25 +108,25 @@ export default function DecisionModelSettings() {
             </div>
             <label className="block">
                 <span className={labelClass}>API Key</span>
-                <ApiSecretInput aria-label="决策模型 API Key" value={saved.apiKey} onApply={next => save({ apiKey: next.trim() })}
-                    placeholder="填写密钥" className={fieldClass + ' text-left'} />
+                <ApiSecretInput aria-label="決策模型 API 金鑰" value={saved.apiKey} onApply={next => save({ apiKey: next.trim() })}
+                    placeholder="填寫金鑰" className={fieldClass + ' text-left'} />
             </label>
             <label className="block">
-                <span className={labelClass}>地址</span>
-                <ApiInput aria-label="决策模型地址" type="url" value={baseUrl} onChange={event => setBaseUrl(event.target.value)}
+                <span className={labelClass}>網址</span>
+                <ApiInput aria-label="決策模型網址" type="url" value={baseUrl} onChange={event => setBaseUrl(event.target.value)}
                     onBlur={commitBaseUrl} placeholder={defaults.defaultBaseUrl} className={fieldClass} />
             </label>
             <label className="block">
                 <span className={labelClass}>模型</span>
-                <ApiInput aria-label="决策模型名称" value={model} onChange={event => setModel(event.target.value)}
+                <ApiInput aria-label="決策模型名稱" value={model} onChange={event => setModel(event.target.value)}
                     onBlur={commitModel} placeholder={defaults.defaultModel} className={fieldClass} />
             </label>
             {saved.format === 'gemini' && (
-                <p className="text-[11px] text-slate-400 leading-relaxed pl-1">免费额度下的请求内容会被服务商用于改进产品，付费层不会。</p>
+                <p className="text-[11px] text-slate-400 leading-relaxed pl-1">免費方案的請求內容可能用於改善服務；付費方案不會。</p>
             )}
             <button type="button" onClick={runTest} disabled={testing || !saved.apiKey.trim()}
                 className="w-full py-2.5 bg-primary text-white rounded-xl text-sm font-bold active:scale-95 transition-all disabled:opacity-50">
-                {testing ? '测试中…' : '测试连接'}
+                {testing ? '測試中…' : '測試連線'}
             </button>
             {status && (
                 <div role="status" aria-live="polite" className={`p-3 rounded-xl text-xs font-medium break-words [overflow-wrap:anywhere] ${status.ok ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-600'}`}>

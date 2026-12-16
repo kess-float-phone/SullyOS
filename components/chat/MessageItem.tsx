@@ -310,7 +310,7 @@ export const ThinkingChainBlock: React.FC<{
             const translated = await onTranslate();
             if (alive.current && latestChain.current === source) { setResult(translated); setTranslationView('translation'); }
         } catch (error) {
-            if (alive.current && latestChain.current === source) setTranslationError(error instanceof Error ? error.message : '翻译失败，请重试。');
+            if (alive.current && latestChain.current === source) setTranslationError(error instanceof Error ? error.message : '翻譯失敗，請重試。');
         } finally {
             if (alive.current && latestChain.current === source) { setTranslating(false); translationBusy.current = false; }
         }
@@ -327,11 +327,11 @@ export const ThinkingChainBlock: React.FC<{
     };
 
     const copyStatusLabel = copyState === 'ok'
-        ? '已复制'
+        ? '已複製'
         : copyState === 'ready'
-            ? '松开查看操作'
+            ? '放開即可查看操作'
             : copyState === 'error'
-                ? '请用系统复制'
+                ? '請用系統功能複製'
                 : expanded ? spec.silenceLabel : spec.listenLabel;
 
     return (
@@ -339,8 +339,8 @@ export const ThinkingChainBlock: React.FC<{
             className="sully-psyche relative mb-2 w-full max-w-full select-text cursor-pointer group"
             role="button"
             tabIndex={0}
-            aria-label="心象：点击展开，长按选择复制或翻译"
-            title="长按选择复制或翻译"
+            aria-label="心象：點一下展開，長按可複製或翻譯"
+            title="長按可複製或翻譯"
             onClick={handleClick}
             onPointerDown={handlePointerDown}
             onPointerMove={handlePointerMove}
@@ -485,9 +485,9 @@ export const ThinkingChainBlock: React.FC<{
                             </div>)}</div> : displayedText}
                         </div>
                         {(onTranslate || translatedText) && <div className="sully-psyche-translation-tools" style={{ color: spec.subtext }} onPointerDown={event => event.stopPropagation()} onClick={event => event.stopPropagation()}>
-                            {translating ? <span role="status">翻译中…</span> : translatedText ? <div className="sully-psyche-view-switch" role="group" aria-label="心象显示方式">
-                                {([['translation', '译文'], ['original', '原文'], ['parallel', '中英对照']] as const).map(([mode, label]) => <button key={mode} type="button" aria-pressed={translationView === mode} onClick={() => setTranslationView(mode)}>{label}</button>)}
-                            </div> : <span>长按可复制或翻译</span>}
+                            {translating ? <span role="status">翻譯中…</span> : translatedText ? <div className="sully-psyche-view-switch" role="group" aria-label="心象顯示方式">
+                                {([['translation', '譯文'], ['original', '原文'], ['parallel', '中英對照']] as const).map(([mode, label]) => <button key={mode} type="button" aria-pressed={translationView === mode} onClick={() => setTranslationView(mode)}>{label}</button>)}
+                            </div> : <span>長按可複製或翻譯</span>}
                             {translationError && <span role="alert" className="sully-psyche-translation-error">{translationError}</span>}
                         </div>}
                     </div>
@@ -3500,7 +3500,7 @@ const MessageItem = React.memo(({
                 {renderContent(displayContent)}
                 {showExpandedTranslation && translationStyle !== 'subtitle' && (
                     <div className="mt-2.5 pt-2 border-t border-current/15">
-                        <div className="mb-1 text-[9px] font-bold tracking-[0.16em] opacity-40 select-none">翻译</div>
+                        <div className="mb-1 text-[9px] font-bold tracking-[0.16em] opacity-40 select-none">翻譯</div>
                         {renderContent(langBContent)}
                     </div>
                 )}
@@ -3540,7 +3540,7 @@ const MessageItem = React.memo(({
                         ) : (
                             <>
                                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-3 h-3"><path d="M7.75 2.75a.75.75 0 0 0-1.5 0v1.258a32.987 32.987 0 0 0-3.599.278.75.75 0 1 0 .198 1.487A31.545 31.545 0 0 1 8.7 5.545 19.381 19.381 0 0 1 7.257 9.04a19.391 19.391 0 0 1-1.727-2.29.75.75 0 1 0-1.29.77 20.9 20.9 0 0 0 2.023 2.684 19.549 19.549 0 0 1-3.158 2.57.75.75 0 1 0 .86 1.229A21.056 21.056 0 0 0 7.5 11.03c1.1.95 2.3 1.79 3.593 2.49a.75.75 0 1 0 .69-1.331A19.545 19.545 0 0 1 8.46 9.89a20.893 20.893 0 0 0 1.91-4.644h2.38a.75.75 0 0 0 0-1.5h-3v-1a.75.75 0 0 0-.75-.75Z" /><path d="M12.75 10a.75.75 0 0 1 .692.462l2.5 6a.75.75 0 1 1-1.384.576l-.532-1.278h-3.052l-.532 1.278a.75.75 0 1 1-1.384-.576l2.5-6A.75.75 0 0 1 12.75 10Zm-1.018 4.26h2.036L12.75 11.6l-1.018 2.66Z" /></svg>
-                                <span>翻译</span>
+                                <span>翻譯</span>
                             </>
                         )}
                     </button>
@@ -3617,7 +3617,7 @@ const MessageItem = React.memo(({
                                         if (!showVoiceText) trackEvent('把语音条转成文字');
                                     }}
                                 >
-                                    {showVoiceText ? '收起' : '转文字'}
+                                    {showVoiceText ? '收起' : '轉成文字'}
                                 </div>
                             </button>
                             {/* Expandable text area — shows spoken text + Chinese translation */}
@@ -3688,7 +3688,7 @@ const MessageItem = React.memo(({
                                 style={{ background: vbBg || 'linear-gradient(135deg, rgba(0,0,0,0.03) 0%, rgba(0,0,0,0.06) 100%)', border: '1px solid rgba(0,0,0,0.05)' }}
                             >
                                 <button
-                                    aria-label={userVoice ? '查看语音条文字' : '播放语音条'}
+                                    aria-label={userVoice ? '查看語音訊息文字' : '播放語音訊息'}
                                     onClick={(e) => { e.stopPropagation(); e.preventDefault(); if (userVoice) setShowVoiceText(v => !v); else onPlayVoice?.(m.id); }}
                                     className="sully-voice-bar-button shrink-0 w-7 h-7 rounded-full flex items-center justify-center active:scale-[0.92] transition-transform"
                                     style={{ backgroundColor: vbBg ? 'rgba(255,255,255,0.25)' : 'rgba(148,163,184,0.2)' }}
@@ -3709,10 +3709,10 @@ const MessageItem = React.memo(({
                                         }}
                                         onClick={(e) => { e.stopPropagation(); e.preventDefault(); setShowVoiceText(v => !v); if (!showVoiceText) trackEvent('把语音条转成文字'); }}
                                     >
-                                        {showVoiceText ? '收起' : '转文字'}
+                                        {showVoiceText ? '收起' : '轉成文字'}
                                     </div>
                                 ) : (
-                                    <span className="text-[9px] shrink-0" style={{ color: vbText || 'rgba(100,116,139,0.7)' }}>语音</span>
+                                    <span className="text-[9px] shrink-0" style={{ color: vbText || 'rgba(100,116,139,0.7)' }}>語音</span>
                                 )}
                             </div>
                             {showVoiceText && (voiceTagText || displayContent) && (

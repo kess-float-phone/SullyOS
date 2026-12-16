@@ -163,13 +163,13 @@ export default function ApiPresetEditorModal({
     const nextGroup = (override?.group ?? latestStateRef.current.group).trim();
     const nextDraft = override?.draft ?? latestStateRef.current.draft;
     if (!nextName) {
-      if (!silentIncomplete) setHint('还缺：预设名称');
+      if (!silentIncomplete) setHint('請填寫預設名稱');
       return 'incomplete';
     }
     const check = validateApiSlotDraft(nextDraft);
     if (check.kind !== 'valid') {
       if (!silentIncomplete) {
-        setHint(check.kind === 'blank' ? '还缺：API 地址与模型' : check.message);
+        setHint(check.kind === 'blank' ? '請填寫 API 網址和模型' : check.message);
       }
       return 'incomplete';
     }
@@ -198,7 +198,7 @@ export default function ApiPresetEditorModal({
     if (mode === 'edit' && !latestStateRef.current.copying && dirtyRef.current) {
       const outcome = flushEditCommit(undefined, true);
       if (outcome === 'incomplete') {
-        addToast('预设还有必填项未填完，未完成的修改未生效', 'info');
+        addToast('還有必填欄位沒填。這次修改未儲存。',  'info');
       }
     }
     requestVersionRef.current += 1;
@@ -244,7 +244,7 @@ export default function ApiPresetEditorModal({
     const apiType = llmApiType(draft);
     const normalizedUrl = normalizeLlmBaseUrl(normalizeApiBaseUrl(draft.baseUrl), apiType);
     if (!normalizedUrl) {
-      setStatus('请先填写 API URL');
+      setStatus('請先填寫 API 網址');
       return;
     }
     const version = ++requestVersionRef.current;
@@ -260,11 +260,11 @@ export default function ApiPresetEditorModal({
       if (version !== requestVersionRef.current) return;
       const saved = writeCachedModelsForEndpoint({ baseUrl: normalizedUrl, apiType }, list);
       setModels(saved);
-      setStatus(saved.length ? `获取到 ${saved.length} 个模型` : '模型列表为空，可手动输入');
+      setStatus(saved.length ? `找到 ${saved.length} 個模型` : '模型清單沒有項目，可手動輸入');
       return saved.length > 0;
     } catch (err) {
       if (version === requestVersionRef.current) {
-        setStatus(`获取失败：${err instanceof Error ? err.message : '请检查地址或密钥'}`);
+        setStatus(`無法讀取模型：${err instanceof Error ? err.message : '請檢查網址或金鑰'}`);
       }
     } finally {
       if (version === requestVersionRef.current) setLoadingModels(false);
@@ -274,7 +274,7 @@ export default function ApiPresetEditorModal({
   const testConnection = async () => {
     const check = validateApiSlotDraft(draft);
     if (check.kind !== 'valid') {
-      setStatus(check.kind === 'blank' ? '请先填写 API 地址和模型' : check.message);
+      setStatus(check.kind === 'blank' ? '請先填寫 API 網址和模型' : check.message);
       return;
     }
     const api = check.normalized;
@@ -286,7 +286,7 @@ export default function ApiPresetEditorModal({
       if (customTestRunner) {
         const message = await customTestRunner(api);
         if (version !== requestVersionRef.current) return;
-        setStatus(message || '连接成功'); setTestTone('success');
+        setStatus(message || '連線成功'); setTestTone('success');
         trackApiConnectionTest({ slot: testSlotName, ok: true });
         return;
       }
@@ -310,7 +310,7 @@ export default function ApiPresetEditorModal({
       const content = extractContent(await safeResponseJson(res));
       if (version !== requestVersionRef.current) return;
       const ok = Boolean(content);
-      setStatus(ok ? '连接成功' : '接口已响应，但回复内容为空'); setTestTone(ok ? 'success' : 'error');
+      setStatus(ok ? '連線成功' : 'API 已連線，但沒有回覆內容'); setTestTone(ok ? 'success' : 'error');
       trackApiConnectionTest({
         slot: testSlotName,
         ok,
@@ -318,7 +318,7 @@ export default function ApiPresetEditorModal({
       });
     } catch (err) {
       if (version !== requestVersionRef.current) return;
-      setStatus(`连接失败：${err instanceof Error ? err.message : '请检查配置'}`); setTestTone('error');
+      setStatus(`連線失敗：${err instanceof Error ? err.message : '請檢查設定'}`); setTestTone('error');
       trackApiConnectionTest({
         slot: testSlotName,
         ok: false,
@@ -345,18 +345,18 @@ export default function ApiPresetEditorModal({
     }
     setCopying(true);
     setName((prev) => createUniqueCopyName(prev));
-    setHint('正在复制为新预设，调整参数后点「保存副本」生成');
+    setHint('調整設定後，點「儲存副本」即可新增預設。');
   };
 
   const handleCreateOrDuplicate = (asDuplicate = false) => {
     const targetName = name.trim();
     if (!targetName) {
-      setHint('请填写预设名称');
+      setHint('請填寫預設名稱');
       return;
     }
     const check = validateApiSlotDraft(draft);
     if (check.kind !== 'valid') {
-      setHint(check.kind === 'blank' ? '请先填写有效的 API 地址与模型' : check.message);
+      setHint(check.kind === 'blank' ? '請先填寫有效的 API 網址和模型' : check.message);
       return;
     }
     const trimmedGroup = group.trim() || undefined;
@@ -365,7 +365,7 @@ export default function ApiPresetEditorModal({
     if (!asDuplicate && created && onCreatedPreset) {
       onCreatedPreset(created);
     }
-    addToast(asDuplicate ? `已另存副本「${targetName}」` : `已保存预设「${targetName}」`, 'success');
+    addToast(asDuplicate ? `已另存副本「${targetName}」` : `已儲存預設「${targetName}」`, 'success');
     onClose();
   };
 
@@ -373,22 +373,22 @@ export default function ApiPresetEditorModal({
     if (!preset) return;
     const count = usage?.totalCount ?? 0;
     const scopeLine = count > 0
-      ? `当前有 ${count} 处正在使用「${preset.name}」（${[
+      ? `目前有 ${count} 處正在使用「${preset.name}」（${ [
         ...usage!.currentSpaceLabels,
-        ...(usage!.otherSpacesCount > 0 ? [`其他用户空间 ${usage!.otherSpacesCount} 处`] : []),
-      ].join('、')}）。删除后这些位置不会断网，会自动保留删除前的连接配置继续运行。`
-      : `确定要删除预设「${preset.name}」吗？`;
+        ...(usage!.otherSpacesCount > 0 ? [`其他使用者空間 ${usage!.otherSpacesCount} 處`] : []),
+      ].join('、')}）。刪除後，這些地方會沿用刪除前的連線設定。`
+      : `確定刪除預設「${preset.name}」？`;
     const confirmed = await requestConfirm({
-      title: '删除预设',
+      title: '刪除預設',
       message: scopeLine,
-      confirmText: '确认删除',
+      confirmText: '確認刪除',
       variant: 'danger',
     });
     if (!confirmed) return;
     dirtyRef.current = false;
     removeApiPreset?.(preset.id);
     trackApiPresetAction({ source, action: '删除' });
-    addToast(`已删除预设「${preset.name}」`, 'info');
+    addToast(`已刪除預設「${preset.name}」`, 'info');
     onClose();
   };
 
@@ -402,7 +402,7 @@ export default function ApiPresetEditorModal({
     <>
       <EditorFrame inline={inline}
         isOpen={isOpen}
-        title={copying ? '复制 API 预设' : mode === 'edit' ? '编辑 API 预设' : '新建 API 预设'}
+        title={copying ? '複製 API 預設' : mode === 'edit' ? '編輯 API 預設' : '新增 API 預設'}
         onClose={handleClose}
         footer={
           mode === 'create' || copying ? (
@@ -419,7 +419,7 @@ export default function ApiPresetEditorModal({
                 onClick={() => handleCreateOrDuplicate(copying)}
                 className="flex-1 py-3 bg-primary text-white font-bold rounded-2xl text-sm active:scale-95 transition-transform"
               >
-                {copying ? '保存副本' : '创建并选用'}
+                {copying ? '儲存副本' : '新增並套用'}
               </button>
             </>
           ) : (
@@ -438,41 +438,41 @@ export default function ApiPresetEditorModal({
           {!inline && mode === 'edit' && !copying && preset && (
             <div className="rounded-2xl bg-amber-50 border border-amber-200/80 px-3.5 py-2.5 text-[11px] text-amber-900 leading-relaxed space-y-1.5">
               <div className="flex items-center justify-between gap-2">
-                <span className="font-bold">修改会同时更新所有使用此预设的位置</span>
+                <span className="font-bold">修改後會一併更新所有使用此預設的地方。</span>
                 <div className="flex items-center gap-2 shrink-0">
                   <button
                     type="button"
                     onClick={startCopyMode}
                     className="text-[11px] font-bold text-primary hover:underline"
                   >
-                    复制预设
+                    複製預設
                   </button>
                   <button
                     type="button"
                     onClick={handleDelete}
                     className="text-[11px] font-bold text-red-500 hover:underline"
                   >
-                    删除预设
+                    刪除預設
                   </button>
                 </div>
               </div>
               {usage && usage.totalCount > 0 ? (
                 <p className="text-[10.5px] text-amber-800/90 break-words">
-                  正在使用（共 {usage.totalCount} 处）：
+                  正在使用（共 {usage.totalCount} 處）：
                   {[
                     ...usage.currentSpaceLabels,
-                    ...(usage.otherSpacesCount > 0 ? [`其他用户空间 ${usage.otherSpacesCount} 处`] : []),
+                    ...(usage.otherSpacesCount > 0 ? [`其他使用者空間 ${usage.otherSpacesCount} 處`] : []),
                   ].join('、')}
                 </p>
               ) : (
-                <p className="text-[10.5px] text-amber-700/80">当前暂无位置绑定此预设；修改会自动保存。</p>
+                <p className="text-[10.5px] text-amber-700/80">目前沒有使用此預設的地方。修改會自動儲存。</p>
               )}
             </div>
           )}
 
           {mode === 'create' && apiPresets.length > 0 && <div className="api-preset-library">
-            <ApiPresetPicker presets={apiPresets} activePresetId={seedPresetId} label="沿用已有预设" emptyLabel="选择已有预设"
-              helpText="选中后填入当前表单，修改不会影响原预设。">
+            <ApiPresetPicker presets={apiPresets} activePresetId={seedPresetId} label="沿用現有預設" emptyLabel="選擇現有預設"
+              helpText="選擇後會填入這份表單，修改不影響原預設。">
               {(sourcePreset, close) => <button type="button" className="api-preset-option" onClick={() => {
                 const next = pickDialogueApi(sourcePreset.config);
                 delete next.presetId; delete next.presetFp;
@@ -481,7 +481,7 @@ export default function ApiPresetEditorModal({
                 setDraft(next); setModels(readCachedModelsForEndpoint(next));
                 setName(current => current.trim() || createUniqueCopyName(sourcePreset.name));
                 setGroup(sourcePreset.group || ''); setSeedPresetId(sourcePreset.id);
-                setHint('已填入所选预设的配置，确认名称后创建即可。');
+                setHint('已填入預設內容。確認名稱後，點「新增並套用」。');
                 close();
               }}><span className="api-preset-name">{sourcePreset.name}</span></button>}
             </ApiPresetPicker>
@@ -491,9 +491,9 @@ export default function ApiPresetEditorModal({
           {/* 名称、分组和下面的接口类型 / URL / Key 用同一种「左侧标签」排法 */}
           <div className="dialogue-api-fields">
             <label className="api-field-row">
-              <span>名称</span>
+              <span>名稱</span>
               <ApiInput
-                aria-label="预设名称"
+                aria-label="預設名稱"
                 type="text"
                 value={name}
                 onChange={(e) => {
@@ -502,28 +502,28 @@ export default function ApiPresetEditorModal({
                   markEditDirty({ name: next });
                 }}
                 onBlur={() => flushEditCommit()}
-                placeholder="预设名称"
+                placeholder="預設名稱"
                 className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800"
               />
             </label>
             <div className="api-field-row">
-              <label htmlFor={groupFieldId}>分组</label>
+              <label htmlFor={groupFieldId}>分組</label>
               <div className="api-group-field" onBlur={event => {
                 if (!event.currentTarget.contains(event.relatedTarget as Node)) flushEditCommit();
               }}>
                 <ApiInput
                   id={groupFieldId}
-                  aria-label="预设分组"
+                  aria-label="預設分組"
                   type="text"
                   value={group}
                   onChange={event => updateGroup(event.target.value)}
-                  placeholder="选填，例如：主力对话"
+                  placeholder="選填，例如：常用對話"
                   className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800"
                 />
                 {existingGroups.length > 0 && (
                   <div className="api-group-picker">
                     <select
-                      aria-label="选择已有分组"
+                      aria-label="選擇現有分組"
                       value={existingGroups.includes(group) ? group : ''}
                       onChange={event => {
                         const next = event.currentTarget.value;
@@ -531,7 +531,7 @@ export default function ApiPresetEditorModal({
                         flushEditCommit({ group: next });
                       }}
                     >
-                      <option value="" disabled>选择已有分组</option>
+                      <option value="" disabled>選擇現有分組</option>
                       {existingGroups.map(name => <option key={name} value={name}>{name}</option>)}
                     </select>
                     <svg aria-hidden="true" viewBox="0 0 20 20" fill="none">
@@ -564,7 +564,7 @@ export default function ApiPresetEditorModal({
             disabled={testing || !draft.baseUrl.trim() || !draft.model.trim()}
             className="w-full py-2.5 rounded-xl border border-primary/30 text-primary text-xs font-bold disabled:opacity-40"
           >
-            {testing ? '测试中…' : '测试连接'}
+            {testing ? '測試中…' : '測試連線'}
           </button>
 
           {hint && (

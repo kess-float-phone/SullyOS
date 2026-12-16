@@ -20,9 +20,9 @@ export default function ThinkingActionsMenu({ onCopy, onTranslate, translated, p
         onClick={event => event.stopPropagation()} onPointerDown={event => event.stopPropagation()}
         onKeyDown={event => event.stopPropagation()}>
         <p>心象</p>
-        <button type="button" onClick={onCopy}>复制全文{parallel ? '（对照）' : translated ? '（译文）' : ''}</button>
-        {onTranslate && <button type="button" disabled={busy} onClick={onTranslate}>{busy ? '翻译中…' : translated ? '查看原文' : hasTranslation ? '查看译文' : '翻译成中文'}</button>}
-        {onSettings && <button type="button" onClick={onSettings}>心象设置</button>}
+        <button type="button" onClick={onCopy}>複製全文{parallel ? '（對照）' : translated ? '（譯文）' : ''}</button>
+        {onTranslate && <button type="button" disabled={busy} onClick={onTranslate}>{busy ? '翻譯中…' : translated ? '查看原文' : hasTranslation ? '查看譯文' : '翻譯成中文'}</button>}
+        {onSettings && <button type="button" onClick={onSettings}>心象設定</button>}
         <button type="button" className="thinking-actions-cancel" onClick={onClose}>取消</button>
     </dialog>, document.body);
 }

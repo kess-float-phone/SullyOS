@@ -17,7 +17,7 @@ export function openApiSecret(trigger: HTMLElement) {
 export function applyApiSecret(trigger: HTMLElement, value: string) {
   const dialog = openApiSecret(trigger);
   editApiText(dialog.querySelector('input')!, value);
-  act(() => [...dialog.querySelectorAll('button')].find(button => button.textContent === '应用')!.click());
+  act(() => [...dialog.querySelectorAll('button')].find(button => button.textContent === '套用')!.click());
 }
 
 export function readApiSecret(trigger: HTMLElement) {

@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE || 'playwright');
 
-const browser = await chromium.launch({ headless: true, ...(process.env.QA_BROWSER ? { channel: process.env.QA_BROWSER } : {}) });
+const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROMIUM_PATH, ...(process.env.QA_BROWSER ? { channel: process.env.QA_BROWSER } : {}) });
 try {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
     await page.goto(`${process.env.SAR_QA_URL || 'http://127.0.0.1:5199'}/test/fixtures/chat-voice-beauty.html`);
@@ -25,7 +25,7 @@ try {
 
     async function checkVoiceDialog() {
         await page.locator('dialog[open]').waitFor();
-        await page.getByRole('button', { name: '关闭语音输入', exact: true }).click();
+        await page.getByRole('button', { name: '關閉語音輸入', exact: true }).click();
         assert.equal(await input.inputValue(), '测试', 'opening and closing voice retains the draft');
     }
     async function openVoiceFromLastPage() {
@@ -38,10 +38,10 @@ try {
             await dots.nth(i).click();
             const group = pages.nth(i);
             assert(await group.isVisible());
-            const item = group.getByRole('button', { name: '发语音', exact: true });
+            const item = group.getByRole('button', { name: '傳送語音', exact: true });
             assert.equal(await item.count(), Number(i === count - 1), 'only the final page offers voice input');
             if (i === count - 1) {
-                assert.equal(await group.getByRole('button').last().textContent(), '发语音');
+                assert.equal(await group.getByRole('button').last().textContent(), '傳送語音');
                 await item.click();
             }
         }
@@ -82,7 +82,7 @@ try {
 
         await page.evaluate(() => window.voiceBeautyQA.setVoice(false));
         await actions.click();
-        assert.equal(await page.locator('.sully-chat-action-page button').filter({ hasText: /^发语音$/ }).count(), 0);
+        assert.equal(await page.locator('.sully-chat-action-page button').filter({ hasText: /^傳送語音$/ }).count(), 0);
         await actions.click();
         assert.deepEqual(menuOnlyLayout, await layout(), 'menu-only layout matches the original controls without microphone support');
     }

@@ -14,39 +14,39 @@ const ChatInputSettings: React.FC<ChatInputSettingsProps> = ({ value, onChange, 
     const [openHelp, setOpenHelp] = useState<keyof ChatInputPreferences | null>(null);
     return (
         <div className="space-y-1">
-            <p className="mb-2 text-[10px] text-slate-400">{scope === 'group' ? '这些输入习惯与私聊共用' : '发送方式和表情联想与群聊共用，语音键和链接设置用于私聊'}</p>
+            <p className="mb-2 text-[10px] text-slate-400">{scope === 'group' ? '這些輸入習慣和私聊共用' : '傳送方式和貼圖建議與群聊共用；語音鍵和連結設定只用於私聊。'}</p>
             {([
                 {
                     key: 'sendButtonGenerates',
-                    label: '发送按钮代替生成按钮',
-                    help: '开启后，不用够右上角的闪电了。输入框里有光标时，右下角发文字；点一下聊天空白处，右下角就变成闪电，让对方回复已发送的消息。只收起键盘可能还留着光标，点一下空白处就好。没发出的草稿会保留。',
+                    label: '用傳送鍵生成回覆',
+                    help: '輸入框有游標時，右下角會傳送文字。點聊天空白處，右下角會變成閃電，請角色回覆已傳送的訊息。草稿會保留。',
                 },
                 {
                     key: 'enterToSend',
-                    label: '回车发送文字',
-                    help: '开启时，按回车发送文字，Shift + 回车换行；关闭时，回车只换行，点发送按钮发出文字。输入法选字时按回车不会误发。',
+                    label: '按 Enter 傳送文字',
+                    help: '開啟時，Enter 傳送，Shift + Enter 換行。關閉時，Enter 只會換行。輸入法選字時不會誤傳。',
                 },
                 {
                     key: 'autoReply',
-                    label: '发完后自动生成回复',
-                    help: '发过文字、图片或表情后，等输入框没有草稿和光标、加号等底部面板全部收起，再等 2 秒让对方回复。继续输入、打开面板或发送新消息，就重新等待。倒计时可以取消。' + (scope === 'group' ? '群聊沿用本群的导演或轮询模式；退出群聊会取消等待。' : ''),
+                    label: '傳送後自動生成回覆',
+                    help: '傳送文字、圖片或貼圖後，清空草稿、移開游標並收起面板，角色會在 2 秒後開始回覆。繼續輸入、打開面板或傳新訊息會重新計時。你可以取消倒數。' + (scope === 'group' ? '群聊沿用目前的導演或輪流回覆模式。離開群聊會取消倒數。' : ''),
                 },
                 {
                     key: 'emojiSuggestions',
-                    label: '表情包智能匹配',
-                    help: '输入框里只有“抱”时，会联想名称里有“抱”的表情包，点击候选即可发送，并清空输入框。输入框里还有其他文字时不联想。私聊匹配当前角色可见的所有分类，群聊匹配群聊表情库的所有分类。两者共用开关，默认关闭。',
+                    label: '輸入時建議貼圖',
+                    help: '例如只輸入「抱」，就會建議名稱含「抱」的貼圖。點一下就傳送並清空輸入框。私聊只找角色能看到的貼圖；群聊則用群聊貼圖。兩邊共用此開關，預設關閉。',
                 },
                 {
-                    key: 'voiceInMenuOnly', label: '语音键只放在＋里',
-                    help: '开启后，输入框会腾出麦克风的位置。要发语音，点「＋」翻到最后一页。关闭后也可以直接点输入框里的麦克风。',
+                    key: 'voiceInMenuOnly', label: '語音鍵只放在＋裡',
+                    help: '開啟後，輸入框旁不顯示麥克風。要傳語音，點「＋」翻到最後一頁。',
                 },
                 {
-                    key: 'linkCards', label: '分享链接自动转卡片（私聊）',
-                    help: '自动解析抖音等网页分享链接。关闭后原文和链接直接发给角色，可交给你配置的 MCP 处理；小红书由下面的独立开关控制。卡片也会保留原链接和附带文字。',
+                    key: 'linkCards', label: '私聊連結自動轉成卡片',
+                    help: '支援的分享連結會顯示為卡片，保留連結與附帶文字。關閉後直接傳送原文。小紅書用下一個開關。',
                 },
                 {
-                    key: 'xhsCards', label: '小红书链接自动转卡片（私聊）',
-                    help: packageHas('xiaohongshu') ? '独立识别小红书官网和 xhslink.com / xhslink.cn 分享链接。关闭后直接发送原文；不影响角色主动浏览小红书的配置。' : '独立识别小红书官网和 xhslink.com / xhslink.cn 分享链接。关闭后直接发送原文。',
+                    key: 'xhsCards', label: '私聊的小紅書連結轉成卡片',
+                    help: packageHas('xiaohongshu') ? '支援小紅書官網及 xhslink.com／xhslink.cn。關閉後直接傳送原文，不影響角色主動瀏覽小紅書。' : '支援小紅書官網及 xhslink.com／xhslink.cn。關閉後直接傳送原文。',
                 },
             ] as const).filter(item => scope === 'private' || !['voiceInMenuOnly', 'linkCards', 'xhsCards'].includes(item.key)).map(({ key, label, help }) => (
                 <div key={key}>
@@ -62,7 +62,7 @@ const ChatInputSettings: React.FC<ChatInputSettingsProps> = ({ value, onChange, 
                         </div>
                         <button
                             type="button"
-                            aria-label={`${label}说明`}
+                            aria-label={`${label}說明`}
                             aria-expanded={openHelp === key}
                             aria-controls={`chat-input-help-${key}`}
                             onClick={() => setOpenHelp(openHelp === key ? null : key)}

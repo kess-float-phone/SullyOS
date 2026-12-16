@@ -732,10 +732,10 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
             if (!autoTriggered && !ttsWarnedRef.current) {
                 ttsWarnedRef.current = true;
                 const tip = ttsProvider === 'fishaudio'
-                    ? '该角色未配置鱼声音色或缺少 Fish API Key，无法播放真实语音，可点「转文字」查看内容'
+                    ? '這位角色未設定魚聲音色或 Fish API 金鑰。可以點「轉成文字」查看內容。'
                     : ttsProvider === 'elevenlabs'
-                        ? '该角色未配置 ElevenLabs Voice ID 或缺少 ElevenLabs Key，无法播放真实语音，可点「转文字」查看内容'
-                        : '该角色未配置 MiniMax 语音，无法播放真实语音，可点「转文字」查看内容';
+                        ? '這位角色未設定 ElevenLabs 音色 ID 或金鑰。可以點「轉成文字」查看內容。'
+                        : '這位角色未設定 MiniMax 語音。可以點「轉成文字」查看內容。';
                 addToast(tip, 'info');
             }
             return null;
@@ -851,7 +851,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
             // 记一笔失败：自动那条路下次扫到就跳过（见 voiceFailedRef 的说明）。
             if (err?.name === 'AbortError') return null;
             voiceFailedRef.current.add(msg.id);
-            addToast(`语音生成失败: ${err?.message || '未知错误'}`, 'error');
+            addToast(`語音生成失敗：${err?.message || '不明錯誤'}`, 'error');
             return null;
         } finally {
             if (voiceStreamAborts.current.get(msg.id) === abort) voiceStreamAborts.current.delete(msg.id);
@@ -872,15 +872,15 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
             const speaker = msg.role === 'user' ? '我' : (char?.name || '角色');
             const fname = `${speaker.replace(/[\\/:*?"<>|]/g, '_')}_语音_${msg.id}.${blob?.type === 'audio/wav' ? 'wav' : 'mp3'}`;
             if (!blob) {
-                addToast('这条还没有可下载的语音', 'error');
+                addToast('這則訊息還沒有可下載的語音', 'error');
                 return;
             }
             const result = await shareOrDownloadBlob({ blob, fileName: fname, shareTitle: `${speaker}的语音` });
             if (result === 'cancelled') return;
-            addToast(result === 'shared' ? '已打开系统保存/分享' : '语音已开始下载', 'success');
+            addToast(result === 'shared' ? '已開啟系統儲存與分享' : '已開始下載語音', 'success');
             trackEvent('下载语音条');
         } catch {
-            addToast('语音下载失败', 'error');
+            addToast('語音下載失敗', 'error');
         }
     };
 
@@ -892,7 +892,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
                 await removeVoiceFavorite('chat', sourceKey);
                 setChatFavoriteKeys(prev => { const next = new Set(prev); next.delete(sourceKey); return next; });
                 setVoiceDataMap(prev => prev[msg.id] ? ({ ...prev, [msg.id]: { ...prev[msg.id], favorite: false } }) : prev);
-                addToast('已取消收藏语音', 'info');
+                addToast('已取消收藏語音', 'info');
                 return;
             }
             let current: GeneratedVoiceData | VoiceData | undefined = voiceDataMap[msg.id];
@@ -907,7 +907,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
                 try { blob = await fetchBlobForShare(current.url, 'audio/mpeg'); } catch { /* handled below */ }
             }
             if (!blob) {
-                addToast('暂时拿不到这条语音的音频文件，无法收藏', 'error');
+                addToast('目前無法讀取語音檔，不能收藏', 'error');
                 return;
             }
             await saveVoiceFavorite({
@@ -923,11 +923,11 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
             });
             setChatFavoriteKeys(prev => new Set(prev).add(sourceKey));
             setVoiceDataMap(prev => ({ ...prev, [msg.id]: { ...prev[msg.id], favorite: true } }));
-            addToast('已收藏语音，可在“收藏”里查看', 'success');
+            addToast('已收藏語音，可在「收藏」查看', 'success');
             trackEvent('收藏语音条');
         } catch (e) {
             console.warn('[Chat] favorite voice failed', e);
-            addToast('收藏失败，请检查浏览器存储空间', 'error');
+            addToast('收藏失敗，請檢查瀏覽器的儲存空間', 'error');
         }
     };
 
@@ -1569,7 +1569,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
         const text = customContent || input.trim();
         const type = customType || 'text';
 
-        // 发消息隐含"回到当前聊天"——退出 windowed 旧消息浏览模式
+        // 发消息隐含"回到目前的聊天"——退出 windowed 旧消息浏览模式
         if (windowedFocusMsgId !== null) {
             setWindowedFocusMsgId(null);
             setHistoryWindowRange(null);
@@ -1876,7 +1876,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
             stopReplyRuns(char.id);
             void stopInstantChat(char.id).catch(error => {
                 console.warn('[Chat] remote stop failed', error);
-                addToast('已停止接收回复，但云端取消失败，后台操作可能仍在执行', 'error');
+                addToast('已停止接收回覆，但沒能取消雲端生成。雲端可能還在處理。', 'error');
             });
             return;
         }
@@ -1909,8 +1909,8 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
 
         let skipNext = false;
         if (!inputPreferences.skipRerollConfirm && !(await requestConfirm({
-            title: '重新生成上一轮回复？',
-            message: <span>当前最后一轮角色回复（及已合成的语音）将被删除并重新生成。
+            title: '重新生成上一輪回覆？',
+            message: <span>上一輪角色回覆和已合成的語音會被刪除，再重新生成。
                     <span className="mt-4 flex"><DontRemindAgain onChange={next => { skipNext = next; }} /></span>
                 </span>,
             confirmText: '重新生成',
@@ -1931,7 +1931,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
         markAmsgStateDirty({ char, userProfile, groups, realtimeConfig });
         const newHistory = messages.slice(0, index + 1);
         setMessages(newHistory);
-        addToast('回溯对话中...', 'info');
+        addToast('正在回溯對話…', 'info');
         trackEvent('重新生成回复');
 
         // 重 roll：不注入上一轮残留的情绪 buff 与意识流（innerState），两边独立重新生成。
@@ -1943,10 +1943,10 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
 
     const applyCalibration = async (preview: TurnPreview) => {
         if (activeCharIdRef.current !== char.id || isTypingRef.current || getInstantChatPending(char.id) || isSummarizing) {
-            throw new Error('当前对话正在变化，请稍后重试。');
+            throw new Error('對話有變更，請稍後重試。');
         }
         const release = acquireChatReply(char.id);
-        if (!release) throw new Error('角色正在回复，请稍后重试。');
+        if (!release) throw new Error('角色正在回覆，請稍後重試。');
         try {
             const changed = await acceptRevision(preview);
             if (preview.recalledIds) recordRecallReceipt(char.id, preview.recalledIds, { replaceEmpty: true });
@@ -3164,9 +3164,9 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
         if (!selectedMessage) return;
         const deletedId = selectedMessage.id;
         if (!(await requestConfirm({
-            title: '删除这条消息？',
-            message: '删除后不可恢复，关联的合成语音也会一并清除。',
-            confirmText: '删除',
+            title: '刪除這則訊息？',
+            message: '刪除後無法復原，這則訊息的合成語音也會一併刪除。',
+            confirmText: '刪除',
         }))) return;
         await DB.deleteMessage(deletedId);
         discardVoiceForMessages([deletedId]);
@@ -3177,7 +3177,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
         setTotalMsgCount(prev => Math.max(0, prev - 1));
         setModalType('none');
         setSelectedMessage(null);
-        addToast('消息已删除', 'success');
+        addToast('已刪除訊息', 'success');
         trackEvent('删除一条消息');
     };
 
@@ -3192,7 +3192,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
         setMessages(prev => prev.map(m => m.id === selectedMessage.id ? { ...m, content: editContent } : m));
         setModalType('none');
         setSelectedMessage(null);
-        addToast('消息已修改', 'success');
+        addToast('已修改訊息', 'success');
         trackEvent('编辑一条消息');
     };
 
@@ -3216,7 +3216,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
         navigator.clipboard.writeText(selectedMessage.content);
         setModalType('none');
         setSelectedMessage(null);
-        addToast('已复制到剪贴板', 'success');
+        addToast('已複製到剪貼簿', 'success');
         trackEvent('复制一条消息');
     };
 
@@ -3301,17 +3301,17 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
         if (msgIdsToDelete.size === 0 && thinkingIdsToClear.size === 0) return;
 
         const summaryParts: string[] = [];
-        if (msgIdsToDelete.size > 0) summaryParts.push(`删除选中的 ${msgIdsToDelete.size} 条消息`);
-        if (thinkingIdsToClear.size > 0) summaryParts.push(`清除选中的 ${thinkingIdsToClear.size} 条思维链`);
+        if (msgIdsToDelete.size > 0) summaryParts.push(`刪除選取的 ${msgIdsToDelete.size} 則訊息`);
+        if (thinkingIdsToClear.size > 0) summaryParts.push(`清除選取的 ${thinkingIdsToClear.size} 則思考內容`);
         const confirmMessage = msgIdsToDelete.size > 0 && thinkingIdsToClear.size > 0
-            ? `将永久删除选中的 ${msgIdsToDelete.size} 条消息，并清除选中的 ${thinkingIdsToClear.size} 条思维链，操作后不可恢复。`
+            ? `會永久刪除選取的 ${msgIdsToDelete.size} 則訊息，並清除 ${thinkingIdsToClear.size} 則思考內容。此操作無法復原。`
             : msgIdsToDelete.size > 0
-                ? `将永久删除选中的 ${msgIdsToDelete.size} 条消息，关联的合成语音也会一并清除，操作后不可恢复。`
-                : `将清除选中的 ${thinkingIdsToClear.size} 条思维链，操作后不可恢复。`;
+                ? `會永久刪除選取的 ${msgIdsToDelete.size} 則訊息和相應的合成語音。此操作無法復原。`
+                : `會清除選取的 ${thinkingIdsToClear.size} 則思考內容。此操作無法復原。`;
         if (!(await requestConfirm({
-            title: `确认${summaryParts.join('并')}？`,
+            title: `確認${summaryParts.join('並')}？`,
             message: confirmMessage,
-            confirmText: '确认删除',
+            confirmText: '確認刪除',
         }))) return;
 
         // 删消息时，如果它身上的思维链没被勾选，就尝试迁移到同一轮里下一条 assistant 消息上，
@@ -3369,8 +3369,8 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
         setTotalMsgCount(prev => Math.max(0, prev - msgIdsToDelete.size));
 
         const parts: string[] = [];
-        if (msgIdsToDelete.size > 0) parts.push(`已删除 ${msgIdsToDelete.size} 条消息`);
-        if (thinkingIdsToClear.size > 0) parts.push(`已清除 ${thinkingIdsToClear.size} 条思维链`);
+        if (msgIdsToDelete.size > 0) parts.push(`已刪除 ${msgIdsToDelete.size} 則訊息`);
+        if (thinkingIdsToClear.size > 0) parts.push(`已清除 ${thinkingIdsToClear.size} 則思考內容`);
         addToast(parts.join('，'), 'success');
         trackEvent('批量删除选中的消息');
 
@@ -3457,7 +3457,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
             reloadMessages(visibleCountRef.current);
         }
 
-        addToast(`已转发 ${selectedMsgs.length} 条记录给 ${targetChar?.name || ''}`, 'success');
+        addToast(`已轉傳 ${selectedMsgs.length} 則訊息給 ${targetChar?.name || ''}`, 'success');
         setShowForwardModal(false);
         setSelectionMode(false);
         setSelectedMsgIds(new Set());
@@ -4103,7 +4103,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
                     <div className="sticky top-0 z-20 flex justify-center pb-2 pointer-events-none">
                         <button onClick={handleBackToCurrent} className="pointer-events-auto px-4 py-2 bg-primary text-white rounded-full text-xs font-bold shadow-lg active:scale-95 transition-transform flex items-center gap-1.5">
                             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2.2} stroke="currentColor" className="w-3.5 h-3.5"><path strokeLinecap="round" strokeLinejoin="round" d="M19.5 13.5 12 21m0 0-7.5-7.5M12 21V3" /></svg>
-                            回到当前聊天
+                            回到目前的聊天
                         </button>
                     </div>
                 )}
@@ -4114,7 +4114,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
                             visibleCountRef.current = nextVisibleCount;
                             setVisibleCount(nextVisibleCount);
                             await reloadMessages(nextVisibleCount);
-                        }} className="sully-chat-history-load px-4 py-2 bg-white/60 bg-white/50 backdrop-blur-sm rounded-full text-xs text-slate-500 shadow-sm border border-white hover:bg-white transition-colors">加载历史消息 ({collapsedCount})</button>
+                        }} className="sully-chat-history-load px-4 py-2 bg-white/60 bg-white/50 backdrop-blur-sm rounded-full text-xs text-slate-500 shadow-sm border border-white hover:bg-white transition-colors">載入較早的訊息 ({collapsedCount})</button>
                     </div>
                 )}
                 {windowedFocusMsgId !== null && (
@@ -4124,10 +4124,10 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
                                 onClick={() => extendHistoryWindow('older')}
                                 className="sully-chat-history-load sully-chat-history-older px-3 py-1.5 bg-white/60 backdrop-blur-sm rounded-full text-[11px] text-slate-500 shadow-sm border border-white hover:bg-white transition-colors"
                             >
-                                向上滑继续看更早消息
+                                往上滑看較早的訊息
                             </button>
                         ) : (
-                            <span className="text-[11px] text-slate-400">已到最早一条消息</span>
+                            <span className="text-[11px] text-slate-400">已到最早一則訊息</span>
                         )}
                     </div>
                 )}
@@ -4222,10 +4222,10 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
                                 onClick={() => extendHistoryWindow('newer')}
                                 className="sully-chat-history-load sully-chat-history-newer px-3 py-1.5 bg-white/60 backdrop-blur-sm rounded-full text-[11px] text-slate-500 shadow-sm border border-white hover:bg-white transition-colors"
                             >
-                                向下滑继续看较新消息
+                                往下滑看較新的訊息
                             </button>
                         ) : (
-                            <span className="text-[11px] text-slate-400">已到当前最新消息</span>
+                            <span className="text-[11px] text-slate-400">已到最新一則訊息</span>
                         )}
                     </div>
                 )}
@@ -4327,13 +4327,13 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
                     <div className="flex items-center justify-between px-4 py-1.5 bg-yellow-50 border-b border-yellow-200 text-xs">
                         <div className="flex items-center gap-1.5 text-yellow-700 font-bold">
                             <span className="inline-block w-1.5 h-1.5 rounded-full bg-yellow-500 animate-pulse"/>
-                            🍔 麦请求进行中
+                            🍔 麥當勞請求處理中
                         </div>
                         <button
                           onClick={() => handleSendText(MCD_DEACTIVATE_TRIGGER, 'text', { mcdDeactivate: true })}
                           className="px-2.5 py-0.5 bg-yellow-200/80 text-yellow-800 rounded-full text-[11px] font-bold active:scale-95"
                         >
-                          结束
+                          結束
                         </button>
                     </div>
                 )}
@@ -4341,13 +4341,13 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
                     <div className="flex items-center justify-between px-4 py-1.5 bg-[#eef3fa]/95 backdrop-blur-sm border-b border-[#0B1F3A]/15 text-[#0B1F3A] text-xs">
                         <div className="flex items-center gap-1.5 text-[#0B1F3A] font-bold">
                             <span className="inline-block w-1.5 h-1.5 rounded-full bg-[#C6A15B] animate-pulse"/>
-                            🦌 瑞一杯进行中
+                            🦌 瑞一杯處理中
                             {luckinChatRef.current?.cityName && <span className="font-normal text-[#0B1F3A]/60">· {luckinChatRef.current.cityName}</span>}
                         </div>
                         <div className="flex items-center gap-1.5">
                             <button
                               onClick={() => setShowLuckinHelp(true)}
-                              title="瑞一杯怎么用"
+                              title="瑞一杯怎麼用"
                               className="w-5 h-5 flex items-center justify-center bg-[#0B1F3A]/10 text-[#0B1F3A] rounded-full text-[11px] font-bold active:scale-95"
                             >
                               ?
@@ -4356,13 +4356,13 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
                               onClick={() => setShowLuckinLoc(true)}
                               className="px-2.5 py-0.5 bg-[#0B1F3A]/10 text-[#0B1F3A] rounded-full text-[11px] font-bold active:scale-95"
                             >
-                              📍 改定位
+                              📍 更改位置
                             </button>
                             <button
                               onClick={deactivateLuckin}
                               className="px-2.5 py-0.5 bg-[#0B1F3A]/10 text-[#0B1F3A] rounded-full text-[11px] font-bold active:scale-95"
                             >
-                              结束
+                              結束
                             </button>
                         </div>
                     </div>
@@ -4370,7 +4370,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
                 {replyTarget && (
                     <div className="flex items-center justify-between px-4 py-2 bg-slate-50 border-b border-slate-200 text-xs text-slate-500">
                         {/* 引用的是图片 / 表情时这里显示占位符，跟落库的快照同一口径 */}
-                        <div className="flex items-center gap-2 truncate"><span className="font-bold text-slate-700">正在回复:</span><span className="truncate max-w-[200px]">{buildReplySnapshotContent(replyTarget)}</span></div>
+                        <div className="flex items-center gap-2 truncate"><span className="font-bold text-slate-700">回覆：</span><span className="truncate max-w-[200px]">{buildReplySnapshotContent(replyTarget)}</span></div>
                         <button onClick={() => setReplyTarget(null)} className="p-1 text-slate-400 hover:text-slate-600">×</button>
                     </div>
                 )}
@@ -5041,13 +5041,13 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
                 const closing = new Set(months);
                 updateCharacter(char.id, current => ({ activeMemoryMonths: (current.activeMemoryMonths || []).filter(month => !closing.has(month)) }));
             }} />}
-            <Modal isOpen={showForwardModal} title="转发聊天记录" onClose={() => setShowForwardModal(false)}>
+            <Modal isOpen={showForwardModal} title="轉傳聊天記錄" onClose={() => setShowForwardModal(false)}>
                 {(() => {
                     const forwardCandidates = characters.filter(c => c.id !== activeCharacterId);
                     const forwardChars = filterCharactersByGroup(forwardCandidates, characterGroups, forwardGroupId);
                     return (
                         <div className="space-y-2 max-h-64 overflow-y-auto">
-                            <p className="text-xs text-slate-400 mb-3">选择要转发给的角色 (已选 {selectedMsgIds.size} 条消息)</p>
+                            <p className="text-xs text-slate-400 mb-3">選擇收件角色（已選 {selectedMsgIds.size} 則訊息）</p>
                             <CharacterGroupFilterBar characters={forwardCandidates} groups={characterGroups} value={forwardGroupId} onChange={setForwardGroupId} className="mb-2 -mx-1 px-1" />
                             {forwardChars.map(c => (
                                 <button
@@ -5064,7 +5064,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
                                 </button>
                             ))}
                             {forwardChars.length === 0 && (
-                                <div className="text-center text-xs text-slate-400 py-8">{forwardCandidates.length === 0 ? '没有其他角色可以转发' : '该分组下没有角色'}</div>
+                                <div className="text-center text-xs text-slate-400 py-8">{forwardCandidates.length === 0 ? '沒有其他角色可以收訊息' : '這個群組沒有角色'}</div>
                             )}
                         </div>
                     );

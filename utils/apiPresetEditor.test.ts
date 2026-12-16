@@ -46,10 +46,10 @@ it('copies the edit form into a separate preset and only deletes through the edi
     try {
         await act(async () => root.render(createElement(Settings)));
         if (!host.querySelector('.api-preset-trigger')) await click(host.querySelector<HTMLButtonElement>('section[data-guide="api"] button')!);
-        expect(button('删除预设')).toBeUndefined();
+        expect(button('刪除預設')).toBeUndefined();
         await editPreset();
-        await click(button('复制预设'));
-        expect(host.querySelector<HTMLInputElement>('[aria-label="预设名称"]')!.value).toBe('写作 副本');
+        await click(button('複製預設'));
+        expect(host.querySelector<HTMLInputElement>('[aria-label="預設名稱"]')!.value).toBe('写作 副本');
         await click(button('取消'));
         expect(os.addApiPreset).not.toHaveBeenCalled();
 
@@ -63,24 +63,24 @@ it('copies the edit form into a separate preset and only deletes through the edi
             name.dispatchEvent(new MouseEvent('pointerup', { bubbles: true }));
             name.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
         });
-        await click(button('复制预设'));
+        await click(button('複製預設'));
         await click(host.querySelector<HTMLButtonElement>('[data-api-preset-editor] button[aria-label="模型"]')!);
-        const model = host.querySelector<HTMLInputElement>('[aria-label="手动输入模型名称"]')!;
+        const model = host.querySelector<HTMLInputElement>('[aria-label="手動輸入模型名稱"]')!;
         await act(async () => {
             model.focus(); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(model, 'second');
             model.dispatchEvent(new Event('input', { bubbles: true }));
         });
-        await click(button('确定'));
-        await click(button('保存副本'));
+        await click(button('確定'));
+        await click(button('儲存副本'));
         expect(os.addApiPreset).toHaveBeenCalledWith('写作 副本', expect.objectContaining({ ...source.config, model: 'second' }), '日常');
         expect(os.updateApiPreset).not.toHaveBeenCalled();
         expect(os.updateApiConfig).not.toHaveBeenCalled();
         await editPreset();
-        await click(button('删除预设'));
+        await click(button('刪除預設'));
         await click(topDialogButton('取消'));
         expect(os.removeApiPreset).not.toHaveBeenCalled();
-        await click(button('删除预设'));
-        await click(topDialogButton('确认删除'));
+        await click(button('刪除預設'));
+        await click(topDialogButton('確認刪除'));
         expect(os.removeApiPreset).toHaveBeenCalledWith('one');
         expect(os.updateApiConfig).not.toHaveBeenCalled();
     } finally {
@@ -100,8 +100,8 @@ it.each(['create', 'edit'] as const)('selects an existing group from the menu in
             preset: mode === 'edit' ? { ...source, group: '其他' } : undefined,
             onClose: () => {},
         })));
-        const input = host.querySelector<HTMLInputElement>('[aria-label="预设分组"]')!;
-        const picker = host.querySelector<HTMLSelectElement>('select[aria-label="选择已有分组"]')!;
+        const input = host.querySelector<HTMLInputElement>('[aria-label="預設分組"]')!;
+        const picker = host.querySelector<HTMLSelectElement>('select[aria-label="選擇現有分組"]')!;
         await act(async () => {
             input.focus();
             Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, '临时分组');
@@ -124,7 +124,7 @@ it.each(['create', 'edit'] as const)('selects an existing group from the menu in
         expect(picker.value).toBe('日常');
         expect(os.addApiPreset).not.toHaveBeenCalled();
         if (mode === 'create') {
-            const save = Array.from(host.querySelectorAll('button')).find(b => b.textContent === '创建并选用')!;
+            const save = Array.from(host.querySelectorAll('button')).find(b => b.textContent === '新增並套用')!;
             await act(async () => save.click());
             expect(os.addApiPreset).toHaveBeenCalledWith('新预设', expect.objectContaining({ model: 'first' }), '日常');
             expect(os.updateApiPreset).not.toHaveBeenCalled();

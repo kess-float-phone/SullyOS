@@ -58,7 +58,7 @@ export interface ApiSlotEditorProps {
 
 
 const mapDiscardReason = (reason: 'missing_url' | 'invalid_url' | 'missing_model'): ApiSlotDiscardReason =>
-  reason === 'missing_url' ? '缺地址' : reason === 'invalid_url' ? '地址不合法' : '缺模型';
+  reason === 'missing_url' ? '缺地址' : reason === 'invalid_url' ? '網址格式不正確' : '未填模型';
 
 function serializeComparableSlot(slot: DialogueApiConfig | null | undefined): string {
   if (!slot) return '';
@@ -80,7 +80,7 @@ export default function ApiSlotEditor({
   value,
   onCommit,
   allowFollow = true,
-  followButtonLabel = '恢复跟随主 API',
+  followButtonLabel = '改用主 API',
   followSummary,
   globalScopeNotice,
   helperText,
@@ -198,7 +198,7 @@ export default function ApiSlotEditor({
     if (result.kind === 'incomplete') {
       if (options.onUnmount) {
         dirtyCustomRef.current = false;
-        toastFn('API 还有必填项未填完，未完成的修改没有生效', 'info');
+        toastFn('還有必填欄位沒填。這次修改未儲存。', 'info');
         trackApiSlotCommit({
           slot: sName,
           mode: '单独填写',
@@ -218,7 +218,7 @@ export default function ApiSlotEditor({
       return 'unchanged';
     }
     lastCommittedSerializedRef.current = serialized;
-    setAutoSaveHint('已自动保存');
+    setAutoSaveHint('已自動儲存');
     void commitFn(result.normalized);
     trackApiSlotCommit({ slot: sName, mode: '单独填写', result: '已生效' });
     return 'saved';
@@ -254,7 +254,7 @@ export default function ApiSlotEditor({
     setManualCustomOpen(false);
     const nextSlot = slotFromPreset(preset);
     lastCommittedSerializedRef.current = serializeComparableSlot(nextSlot);
-    void Promise.resolve(onCommit(nextSlot)).then(() => setSaveRevision(value => value + 1)).catch(() => addToast('修改未成功，请重试', 'error'));
+    void Promise.resolve(onCommit(nextSlot)).then(() => setSaveRevision(value => value + 1)).catch(() => addToast('未能儲存，請再試一次',  'error'));
     trackApiSlotCommit({ slot: slotName, mode: '绑定预设', result: '已生效' });
   };
 
@@ -319,7 +319,7 @@ export default function ApiSlotEditor({
     const apiType = llmApiType(customDraft);
     const normalizedUrl = normalizeLlmBaseUrl(normalizeApiBaseUrl(customDraft.baseUrl), apiType);
     if (!normalizedUrl) {
-      setStatus('请先填写 API URL');
+      setStatus('請先填寫 API 網址');
       return;
     }
     const version = ++requestVersionRef.current;
@@ -338,11 +338,11 @@ export default function ApiSlotEditor({
         saveModels?.(saved);
       }
       setModels(saved);
-      setStatus(saved.length ? `获取到 ${saved.length} 个模型` : '模型列表为空，可手动输入');
+      setStatus(saved.length ? `找到 ${saved.length} 個模型` : '模型清單沒有項目，可手動輸入');
       return saved.length > 0;
     } catch (err) {
       if (version === requestVersionRef.current) {
-        setStatus(`获取失败：${err instanceof Error ? err.message : '请检查配置'}`);
+        setStatus(`無法讀取模型：${err instanceof Error ? err.message : '請檢查設定'}`);
       }
     } finally {
       if (version === requestVersionRef.current) setLoadingModels(false);
@@ -355,7 +355,7 @@ export default function ApiSlotEditor({
     }
     const check = validateApiSlotDraft(customDraft);
     if (check.kind === 'valid') return check.normalized;
-    setStatus(check.kind === 'blank' ? '请先填写 API 地址和模型' : check.message);
+    setStatus(check.kind === 'blank' ? '請先填寫 API 網址和模型' : check.message);
     return null;
   };
 
@@ -370,7 +370,7 @@ export default function ApiSlotEditor({
       if (customTestRunner) {
         const message = await customTestRunner(target);
         if (version !== requestVersionRef.current) return;
-        setStatus(message || '连接成功'); setTestTone('success');
+        setStatus(message || '連線成功'); setTestTone('success');
         trackApiConnectionTest({ slot: slotName, ok: true });
         return;
       }
@@ -401,7 +401,7 @@ export default function ApiSlotEditor({
       const content = extractContent(await safeResponseJson(res));
       if (version !== requestVersionRef.current) return;
       const ok = Boolean(content);
-      setStatus(ok ? '连接成功' : '接口已响应，但回复为空'); setTestTone(ok ? 'success' : 'error');
+      setStatus(ok ? '連線成功' : 'API 已連線，但沒有回覆內容'); setTestTone(ok ? 'success' : 'error');
       trackApiConnectionTest({
         slot: slotName,
         ok,
@@ -409,7 +409,7 @@ export default function ApiSlotEditor({
       });
     } catch (err) {
       if (version !== requestVersionRef.current) return;
-      setStatus(`连接失败：${err instanceof Error ? err.message : '请检查配置'}`); setTestTone('error');
+      setStatus(`連線失敗：${err instanceof Error ? err.message : '請檢查設定'}`); setTestTone('error');
       trackApiConnectionTest({
         slot: slotName,
         ok: false,
@@ -441,7 +441,7 @@ export default function ApiSlotEditor({
         <div className="space-y-2">
           <div className="flex items-center justify-between gap-2">
             <h4 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest pl-1">
-              API 预设
+              API 預設
             </h4>
             {showCreatePresetHeaderButton && !needsFirstPreset && (
               <button
@@ -455,7 +455,7 @@ export default function ApiSlotEditor({
                 }
                 className="text-[11px] font-bold text-primary px-2.5 py-1 rounded-lg bg-primary/10 active:scale-95 transition-transform"
               >
-                新建预设
+                新增預設
               </button>
             )}
           </div>
@@ -464,7 +464,7 @@ export default function ApiSlotEditor({
             <div className="api-preset-library">
               <ApiPresetPicker presets={apiPresets} activePresetId={activePresetId}>{(preset, close) => (
                 <PresetNameButton key={preset.id} className="api-preset-option" aria-pressed={activePresetId === preset.id}
-                  aria-describedby="api-preset-help" aria-keyshortcuts="F2" title={`${preset.name}：点选立即引用，长按进行编辑`}
+                  aria-describedby="api-preset-help" aria-keyshortcuts="F2" title={`${preset.name}：點一下套用，長按編輯。`}
                   onHold={() => { close(); setPresetModal({ open: true, mode: 'edit', preset }); }}
                   onClick={() => { handleSelectPreset(preset); close(); }}>
                   <span className="api-preset-name">{preset.name}</span>
@@ -474,9 +474,9 @@ export default function ApiSlotEditor({
             </div>
           ) : (
             <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 px-4 py-6 text-center text-sm text-slate-500">
-              您还没有 API 预设，请先
+              還沒有 API 預設，可以先
               <button type="button" data-guide="api-create-preset" onClick={() => setPresetModal({ open: true, mode: 'create', seedConfig: value ?? undefined })}
-                className="inline-flex min-h-11 items-center px-1 font-bold text-primary underline underline-offset-4">新建预设</button>
+                className="inline-flex min-h-11 items-center px-1 font-bold text-primary underline underline-offset-4">新增預設</button>
             </div>
           )}
         </div>
@@ -485,7 +485,7 @@ export default function ApiSlotEditor({
       {/* 状态 1：跟随默认（未单独配置） */}
       {allowFollow && binding.status === 'empty' && !manualCustomOpen && (
         <div className="rounded-2xl bg-slate-50 border border-slate-200/80 p-3.5 space-y-2.5">
-          <div className="text-xs font-bold text-slate-700">当前状态：跟随默认配置</div>
+          <div className="text-xs font-bold text-slate-700">目前使用預設的 API</div>
           <div className="text-[11px] text-slate-500 font-mono break-all">
             {followSummary ?? describeDialogueApi(apiConfig, apiPresets)}
           </div>
@@ -495,7 +495,7 @@ export default function ApiSlotEditor({
               onClick={() => handleOpenManualCustomFromFollow(false)}
               className="px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 active:scale-95 transition-transform"
             >
-              单独填写配置
+              另外填寫設定
             </button>
             {Boolean(apiConfig.baseUrl && apiConfig.model) && (
               <button
@@ -503,7 +503,7 @@ export default function ApiSlotEditor({
                 onClick={() => handleOpenManualCustomFromFollow(true)}
                 className="px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs text-slate-500 active:scale-95 transition-transform"
               >
-                复制主 API 参数微调
+                複製主 API 設定再調整
               </button>
             )}
           </div>
@@ -519,7 +519,7 @@ export default function ApiSlotEditor({
       {/* 状态 2b：原绑定预设已被删除的提示条 */}
       {binding.status === 'deleted_preset' && (
         <div className="rounded-xl bg-amber-50 border border-amber-200 px-3 py-2 text-[11px] text-amber-800 leading-relaxed">
-          原绑定的预设已被删除，当前保留删除前的连接配置正常运行；可直接选其它预设，或在下方修改后自动保存为独立配置。
+          原本使用的預設已刪除。連線會沿用刪除前的設定。可以選別的預設，也可以在下方改成獨立設定。
         </div>
       )}
 
@@ -528,7 +528,7 @@ export default function ApiSlotEditor({
         <div className="space-y-3 pt-1">
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <span className="text-[11px] font-bold text-slate-500 pl-1">
-              {allowFollow ? '单独填写（仅当前位置生效 · 自动保存）' : '单独填写连接（自动保存）'}
+              {allowFollow ? '獨立設定（只在這裡生效，會自動儲存）' : '自訂連線（自動儲存）'}
             </span>
             <div className="flex items-center gap-2">
               {allowFollow && (
@@ -565,7 +565,7 @@ export default function ApiSlotEditor({
             disabled={testing || !customDraft.baseUrl.trim() || !customDraft.model.trim()}
             className="w-full py-2.5 rounded-xl border border-primary/30 text-primary text-xs font-bold disabled:opacity-40"
           >
-            {testing ? '测试中…' : '测试连接'}
+            {testing ? '測試中…' : '測試連線'}
           </button>
 
           {autoSaveHint && (

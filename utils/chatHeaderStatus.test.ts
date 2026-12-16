@@ -28,14 +28,19 @@ describe('chat header online appearance', () => {
         render({ ...options, headerDensity: 'compact' });
         const status = container.querySelector('.sully-chat-status')!;
         expect(status).not.toBeNull();
-        expect(status.textContent).toBe('在线');
+        expect(status.textContent).toBe('在線');
         expect(status.querySelector('.bg-emerald-400') !== null).toBe(options.statusStyle === 'dot');
         expect(status.querySelector('.rounded-full.font-semibold') !== null).toBe(options.statusStyle === 'pill');
     });
     it.each(aligns)('keeps group status text and custom CSS hook with %s alignment', headerAlign => {
         render({ headerAlign, headerStyle: 'telegram', statusStyle: 'dot', statusText: '3 成员' });
         expect(container.querySelector('.sully-chat-status')?.textContent).toBe('3 成员');
-        expect(container.textContent).not.toContain('在线');
+        expect(container.textContent).not.toContain('在線');
+    });
+    it.each(['在线', '在線'])('keeps the online class for legacy and TW labels (%s)', statusText => {
+        render({ statusText, statusStyle: 'dot' });
+        expect(container.querySelector('.sully-chat-online-status')?.textContent).toBe('在線');
+        expect(container.querySelector('.sully-chat-custom-status')).toBeNull();
     });
     it('token 数带单位显示成「1200 tok」', () => {
         render({ headerAlign: 'left', lastTokenUsage: 1200 });

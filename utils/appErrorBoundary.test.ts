@@ -72,13 +72,13 @@ describe('AppErrorBoundary resource recovery', () => {
         await renderFailure();
 
         const link = host.querySelector<HTMLAnchorElement>('a');
-        expect(link?.textContent).toBe('检查更新并修复');
+        expect(link?.textContent).toBe('檢查更新並修復');
         expect(new URL(link!.getAttribute('href')!, page).href).toBe(expected);
         expect(link?.target).toBe('');
-        expect(host.textContent).toContain('刷新无效时');
+        expect(host.textContent).toContain('重新載入無效時');
         expect(mocks.reload).not.toHaveBeenCalled();
-        button('刷新重试');
-        button('复制报错信息');
+        button('重新載入');
+        button('複製錯誤資訊');
         button('返回桌面');
     });
 
@@ -87,8 +87,8 @@ describe('AppErrorBoundary resource recovery', () => {
         vi.spyOn(recovery, 'tryAutoReloadForChunkError').mockReturnValue('cooldown');
         await renderFailure();
         expect(host.querySelector('a')).toBeNull();
-        expect(host.textContent).not.toContain('检查更新并修复');
-        button('刷新重试');
+        expect(host.textContent).not.toContain('檢查更新並修復');
+        button('重新載入');
     });
 
     it('keeps offline recovery manual, preserves all recovery controls and uploads no exception or character data', async () => {
@@ -96,10 +96,10 @@ describe('AppErrorBoundary resource recovery', () => {
         const attempt = vi.spyOn(recovery, 'tryAutoReloadForChunkError');
         await renderFailure();
 
-        expect(host.textContent).toContain('请联网后点击「刷新重试」');
-        expect(host.textContent).not.toContain('正在自动刷新恢复');
-        button('刷新重试');
-        button('复制报错信息');
+        expect(host.textContent).toContain('請連上網路後點「重新載入」');
+        expect(host.textContent).not.toContain('正在自動重新載入');
+        button('重新載入');
+        button('複製錯誤資訊');
         button('返回桌面');
         expect(mocks.reload).not.toHaveBeenCalled();
         expect(mocks.trackEvent).toHaveBeenCalledWith('自动刷新恢复资源加载失败', { 恢复方式: '离线不刷' });
@@ -111,9 +111,9 @@ describe('AppErrorBoundary resource recovery', () => {
         expect(mocks.reload).not.toHaveBeenCalled();
         expect(attempt).toHaveBeenCalledTimes(1);
 
-        await click('复制报错信息');
+        await click('複製錯誤資訊');
         expect(mocks.copy).toHaveBeenCalledWith(expect.stringContaining(POISON));
-        await click('刷新重试');
+        await click('重新載入');
         expect(mocks.reload).toHaveBeenCalledTimes(1);
         await click('返回桌面');
         expect(mocks.closeApp).toHaveBeenCalledTimes(1);
@@ -133,9 +133,9 @@ describe('AppErrorBoundary resource recovery', () => {
         await renderFailure();
 
         expect(mocks.trackEvent).toHaveBeenCalledWith('自动刷新恢复资源加载失败', { 恢复方式: recoveryMethod });
-        expect(host.textContent).not.toContain('请联网后点击');
-        button('刷新重试');
-        button('复制报错信息');
+        expect(host.textContent).not.toContain('請連上網路後點');
+        button('重新載入');
+        button('複製錯誤資訊');
         button('返回桌面');
         expect(mocks.reload).not.toHaveBeenCalled();
     });

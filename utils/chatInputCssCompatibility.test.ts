@@ -42,7 +42,16 @@ describe('legacy chat input CSS rendering', () => {
 
     it('honors explicit microphone styles and direct-child selectors', () => {
         const source = '.sully-chat-input-wrap > .sully-chat-voice-button{color:blue}.sully-chat-inputbar button[aria-label="语音输入"]{order:2}';
-        expect(resolveChatInputCss(source)).toBe(source);
+        const expected = source.replace('语音输入', '語音輸入');
+        expect(resolveChatInputCss(source)).toBe(expected);
+        expect(resolveChatInputCss(expected)).toBe(expected);
+    });
+
+    it('migrates only old exact input labels before matching, even without a microphone', () => {
+        const source = ".sully-chat-composer button[aria-label='发送文字']{color:red}.outside [aria-label='发送文字']{color:blue}";
+        const result = resolveChatInputCss(source, false);
+        expect(result).toContain(".sully-chat-composer button[aria-label='傳送文字']");
+        expect(result).toContain(".outside [aria-label='发送文字']");
     });
 
     it('lets the microphone inherit the author palette from generic input rules', () => {

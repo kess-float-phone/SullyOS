@@ -13,11 +13,11 @@ const DemoModelRow: React.FC = () => {
     return (
         <div className="flex items-center justify-between gap-3 rounded-2xl border border-emerald-100 bg-emerald-50/60 p-3.5">
             <div>
-                <div className="text-xs font-bold text-slate-600">{on ? '演示模式已开启' : '演示模式'}</div>
+                <div className="text-xs font-bold text-slate-600">{on ? '已開啟示範模式' : '示範模式'}</div>
                 <p className="mt-1 text-[10px] leading-relaxed text-slate-400">
                     {on
-                        ? '现在的回复是固定的演示内容，不是 AI 生成的。接入自己的模型服务前先退出演示。'
-                        : '还没有模型服务时，用固定的演示回复看看聊天流程。回复在本机生成，不联网。'}
+                        ? '目前只會顯示固定的示範回覆，不使用 AI。設定自己的模型前，請先離開示範模式。'
+                        : '還沒有模型服務時，可以先用固定的回覆試聊。不會連線到網路。'}
                 </p>
             </div>
             <button
@@ -25,7 +25,7 @@ const DemoModelRow: React.FC = () => {
                 onClick={() => (on ? exitDemoModel(updateApiConfig) : enterDemoModel(apiConfig, updateApiConfig))}
                 className="shrink-0 rounded-full bg-emerald-500 px-3.5 py-1.5 text-xs font-bold text-white active:scale-95"
             >
-                {on ? '退出演示' : '开启'}
+                {on ? '離開示範模式' : '開啟'}
             </button>
         </div>
     );

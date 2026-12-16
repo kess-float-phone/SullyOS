@@ -70,8 +70,8 @@ describe('CharacterApiPanel 所见即所得自动保存与预设 ID 引用', () 
     expect(host.textContent).toContain('目前跟随设置中的 API：global.test · global-model');
     await click('为角色使用独立 API');
     await act(async () => (host.querySelector('.api-preset-trigger') as HTMLButtonElement).click());
-    await act(async () => (host.querySelector('button[aria-label="分组"]') as HTMLButtonElement).click());
-    expect([...host.querySelectorAll('[role="option"]')].map(x => x.textContent)).toEqual(['全部分组', '日常', '写作']);
+    await act(async () => (host.querySelector('button[aria-label="分組"]') as HTMLButtonElement).click());
+    expect([...host.querySelectorAll('[role="option"]')].map(x => x.textContent)).toEqual(['所有分組', '日常', '写作']);
     await act(async () => (host.querySelector('[role="option"]') as HTMLElement).click());
 
     await click('写作预设');
@@ -116,14 +116,14 @@ describe('CharacterApiPanel 所见即所得自动保存与预设 ID 引用', () 
     expect(host.textContent).not.toContain('复制为独立配置');
     expect(host.querySelector('[data-api-field="base-url"] input')).not.toBeNull();
 
-    await act(async () => (host.querySelector('button[aria-label="接口类型"]') as HTMLButtonElement).click());
+    await act(async () => (host.querySelector('button[aria-label="API 類型"]') as HTMLButtonElement).click());
     await act(async () => (Array.from(host.querySelectorAll('[role="option"]')).find(option => option.textContent?.includes('Anthropic')) as HTMLElement).click());
     expect(os.updateApiPreset).toHaveBeenLastCalledWith('a', '日常预设',
       expect.objectContaining({ baseUrl: 'https://a.test/v1/messages', apiType: 'anthropic' }), '日常');
     expect(onChange).not.toHaveBeenCalled();
 
-    await click('测试连接');
-    expect(host.textContent).toContain('连接成功');
+    await click('測試連線');
+    expect(host.textContent).toContain('連線成功');
     const [url, options] = network.mock.calls[0] as any;
     expect(url).toBe('https://a.test/v1/messages');
     expect(new Headers(options.headers).get('anthropic-dangerous-direct-browser-access')).toBe('true');
@@ -131,7 +131,7 @@ describe('CharacterApiPanel 所见即所得自动保存与预设 ID 引用', () 
 
   it('未填完整的单独填写草稿不会写入存储，关闭弹窗时自动丢弃并给出提示', async () => {
     await click('为角色使用独立 API');
-    await click('单独填写配置');
+    await click('另外填寫設定');
 
     const urlInput = host.querySelector('[data-api-field="base-url"] input') as HTMLInputElement;
     await act(async () => {
@@ -149,7 +149,7 @@ describe('CharacterApiPanel 所见即所得自动保存与预设 ID 引用', () 
     const consumed = await act(async () => handleLocalBack());
     expect(consumed).toBe(true);
     expect(onChange).not.toHaveBeenCalled();
-    expect(os.addToast).toHaveBeenCalledWith(expect.stringContaining('未填完'), 'info');
+    expect(os.addToast).toHaveBeenCalledWith(expect.stringContaining('未儲存'), 'info');
   });
 
   it('拉取模型中途切换到其他预设时，丢弃上一家服务商的晚到模型列表响应', async () => {
@@ -157,8 +157,8 @@ describe('CharacterApiPanel 所见即所得自动保存与预设 ID 引用', () 
     vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>((done) => { resolveFetch = done; })));
 
     await click('为角色使用独立 API');
-    await click('复制主 API 参数微调');
-    await click('刷新模型列表');
+    await click('複製主 API 設定再調整');
+    await click('重新整理模型清單');
     await click('写作预设');
     await act(async () =>
       resolveFetch(new Response(JSON.stringify({ data: [{ id: 'stale-model' }] }), { status: 200 })),
@@ -182,7 +182,7 @@ it('主对话没有预设时仅显示新建入口，点击直达创建表单', a
  const saved = os.apiPresets; os.apiPresets = [];
  try {
   await act(async () => root.render(React.createElement(ApiSlotEditor, { slotName: '主对话', allowFollow: false, showCreatePresetHeaderButton: true, value: undefined, onCommit: onChange })));
-  expect(host.textContent).toContain('您还没有 API 预设，请先');
+  expect(host.textContent).toContain('還沒有 API 預設，可以先');
   expect(host.querySelector('[data-api-field="base-url"]')).toBeNull();
   await act(async () => (host.querySelector('[data-guide="api-create-preset"]') as HTMLButtonElement).click());
   expect(host.querySelector('[data-api-preset-editor] [data-api-field="base-url"]')).not.toBeNull();

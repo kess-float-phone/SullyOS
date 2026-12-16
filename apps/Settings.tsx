@@ -190,6 +190,7 @@ const formatBackupBytes = (bytes: number): string => {
 const SettingsSection: React.FC<{
     icon: React.ReactNode;
     title: string;
+    focusSection?: 'api';
     badge?: React.ReactNode;
     actions?: React.ReactNode;
     sectionProps?: Record<string, any>;
@@ -197,13 +198,13 @@ const SettingsSection: React.FC<{
     onFocusRequest?: (detail?: string) => void;
     onServiceFocus?: (target: string, provider?: string) => void;
     children: React.ReactNode;
-}> = ({ icon, title, badge, actions, sectionProps, onFocusRequest, onServiceFocus, children }) => {
+}> = ({ icon, title, focusSection, badge, actions, sectionProps, onFocusRequest, onServiceFocus, children }) => {
     const floating = React.useContext(FloatingSettingsContext);
     const guideStep = useFirstUseGuideStep();
-    const [open, setOpen] = useState(() => title === 'API 配置' && guideStep === 0);
+    const [open, setOpen] = useState(() => focusSection === 'api' && guideStep === 0);
     const sectionRef = useRef<HTMLElement>(null);
     const [focusRequest, setFocusRequest] = useState(0);
-    useSettingsFocus(title === 'API 配置' ? 'api' : title === '备份与恢复' ? 'backup' : undefined, detail => {
+    useSettingsFocus(focusSection === 'api' ? 'api' : title === '备份与恢复' ? 'backup' : undefined, detail => {
         onFocusRequest?.(detail); setOpen(true); setFocusRequest(value => value + 1);
     });
     const detailSelector = useRef('');
@@ -211,8 +212,8 @@ const SettingsSection: React.FC<{
         detailSelector.current = selector;
         setOpen(true); setFocusRequest(value => value + 1);
     };
-    useSettingsFocus(title === 'API 配置' ? 'video' : undefined, provider => { onServiceFocus?.('video', provider); focusDetail('[data-companion-video]'); });
-    useSettingsFocus(title === 'API 配置' ? 'vision' : undefined, () => { onServiceFocus?.('vision'); focusDetail('[data-vision-settings]'); });
+    useSettingsFocus(focusSection === 'api' ? 'video' : undefined, provider => { onServiceFocus?.('video', provider); focusDetail('[data-companion-video]'); });
+    useSettingsFocus(focusSection === 'api' ? 'vision' : undefined, () => { onServiceFocus?.('vision'); focusDetail('[data-vision-settings]'); });
     const focusVoice = (target: 'stt' | 'voice', provider?: string) => {
         onServiceFocus?.(target, provider);
         const platform = provider === 'minimax' || provider === 'fishaudio' || provider === 'elevenlabs';
@@ -234,11 +235,11 @@ const SettingsSection: React.FC<{
         else sectionRef.current?.scrollIntoView({ block: 'start' });
     }, [focusRequest]);
     useEffect(() => {
-        const reveal = () => { if (title === 'API 配置' && guideStep === 0) setOpen(true); };
+        const reveal = () => { if (focusSection === 'api' && guideStep === 0) setOpen(true); };
         reveal();
         window.addEventListener('sully:guide-navigate', reveal);
         return () => window.removeEventListener('sully:guide-navigate', reveal);
-    }, [guideStep, title]);
+    }, [guideStep, focusSection]);
     useEffect(() => {
         if (floating?.entry === 'stt') sectionRef.current?.querySelector('[data-stt-settings]')?.scrollIntoView({ block: 'start' });
     }, [floating?.entry]);
@@ -1409,14 +1410,14 @@ const Settings: React.FC = () => {
       model: normalizeApiModel(localVisionModel),
     };
     if (nextVisionApi.enabled && (!nextVisionApi.baseUrl || !nextVisionApi.apiKey || !nextVisionApi.model)) {
-      addToast('开启识图 API 前，请填写完整的 URL、Key 和 Model', 'error');
+      addToast('請先填好圖片辨識 API 的網址、金鑰和模型。', 'error');
       return;
     }
     setLocalVisionUrl(nextVisionApi.baseUrl);
     setLocalVisionKey(nextVisionApi.apiKey);
     setLocalVisionModel(nextVisionApi.model);
     updateApiConfig({ visionApi: nextVisionApi });
-    setVisionStatusMsg(nextVisionApi.enabled ? '识图 API 已接入' : '已关闭，沿用原有识图方式');
+    setVisionStatusMsg(nextVisionApi.enabled ? '已啟用圖片辨識 API' : '已關閉，沿用原本的圖片處理方式');
     setTimeout(() => setVisionStatusMsg(''), 2200);
   };
 
@@ -1427,14 +1428,14 @@ const Settings: React.FC = () => {
       updateApiConfig({ visionApi: {
         baseUrl: '', apiKey: '', model: '', ...apiConfig.visionApi, enabled: false,
       } });
-      setVisionStatusMsg('已关闭，沿用原有识图方式');
+      setVisionStatusMsg('已關閉，沿用原本的圖片處理方式');
       setTimeout(() => setVisionStatusMsg(''), 2200);
     } else if (apiConfig.visionApi?.baseUrl && apiConfig.visionApi?.model) {
       updateApiConfig({ visionApi: { ...apiConfig.visionApi, enabled: true } });
-      setVisionStatusMsg('识图 API 已接入');
+      setVisionStatusMsg('已啟用圖片辨識 API');
       setTimeout(() => setVisionStatusMsg(''), 2200);
     } else {
-      setVisionStatusMsg('请选择预设或填写完整的识图 API，自动保存后接入');
+      setVisionStatusMsg('請選擇預設，或填好圖片辨識 API。儲存後會自動啟用。');
       setTimeout(() => setVisionStatusMsg(''), 2600);
     }
   };
@@ -1449,15 +1450,15 @@ const Settings: React.FC = () => {
     setVisionTestResult(null);
     setVisionStatusMsg(`已载入预设：${preset.name}`);
     setTimeout(() => setVisionStatusMsg(''), 2200);
-    addToast(`已把「${preset.name}」填入识图 API；保存后生效`, 'info');
+    addToast(`已將「${preset.name}」填入圖片辨識 API。儲存後生效。`, 'info');
   };
 
   const fetchVisionModels = async () => {
     const baseUrl = normalizeApiBaseUrl(localVisionUrl);
     const apiKey = normalizeApiCredential(localVisionKey);
-    if (!baseUrl) { setVisionStatusMsg('请先填写识图 URL'); return; }
+    if (!baseUrl) { setVisionStatusMsg('請先填寫圖片辨識 API 網址'); return; }
     setIsLoadingVisionModels(true);
-    setVisionStatusMsg('正在拉取识图模型...');
+    setVisionStatusMsg('正在讀取圖片辨識模型…');
     setVisionTestResult(null);
     try {
       const response = await fetch(`${baseUrl}/models`, {
@@ -1476,7 +1477,7 @@ const Settings: React.FC = () => {
         setLocalVisionModel(models[0]);
         setSelectedVisionPresetId(null);
       }
-      setVisionStatusMsg(`获取到 ${models.length} 个识图模型`);
+      setVisionStatusMsg(`找到 ${models.length} 個圖片辨識模型`);
       setVisionModelFilter('');
       setShowVisionModelModal(true);
     } catch (error: any) {
@@ -1506,11 +1507,11 @@ const Settings: React.FC = () => {
         appName: '设置',
         purpose: '测试连接',
       });
-      setVisionTestResult(`✅ 识图成功 — ${description.slice(0, 80)}`);
+      setVisionTestResult(`✅ 圖片辨識成功：${description.slice(0, 80)}`);
       trackEvent('测试识图 API', { result: '成功' });
     } catch (error: any) {
       console.error('Test Vision API Error', error);
-      setVisionTestResult(`❌ 识图失败：${error?.message || '未知错误'}`);
+      setVisionTestResult(`❌ 圖片辨識失敗：${error?.message || '未知错误'}`);
       trackEvent('测试识图 API', { result: '失败' });
     } finally {
       setTestingVisionApi(false);
@@ -2497,7 +2498,7 @@ const Settings: React.FC = () => {
         <div className="flex items-center px-4 py-3">
         <div className="flex items-center gap-2 w-full">
             <BackButton onClick={closeApp} className="text-slate-600" />
-            <h1 className="text-xl font-medium text-slate-700 tracking-wide">系统设置</h1>
+            <h1 className="text-xl font-medium text-slate-700 tracking-wide">系統設定</h1>
         </div>
         </div>
       </div>}
@@ -2895,7 +2896,8 @@ const Settings: React.FC = () => {
 
         {/* AI 连接设置区域 */}
         {(!entry || section === 'api') && <SettingsSection
-            title="API 配置"
+            title="API 設定"
+            focusSection="api"
             onServiceFocus={(target, provider) => {
                 setApiTab(target === 'video' ? 'video' : 'vision');
                 if (provider && Object.hasOwn(COMPANION_VIDEO_PROVIDERS, provider)) setVideoFocus(provider as CompanionVideoProvider);
@@ -2910,8 +2912,8 @@ const Settings: React.FC = () => {
             }
             onFocusRequest={detail => setApiTab(detail === 'logs' ? 'logs' : 'chat')}
         >
-            <SettingsTabs prefix="settings-api" label="API 类型" selected={apiTab} onSelect={setApiTab}
-                tabs={[{ id: 'chat', label: '对话' }, { id: 'vision', label: isVisionApiReady(apiConfig.visionApi) ? '识图 · 已接入' : '识图 · 未接入' }, { id: 'video', label: '视频理解' }, { id: 'decision', label: '决策模型' }, { id: 'logs', label: 'API 调用记录' }]}>
+            <SettingsTabs prefix="settings-api" label="API 類型" selected={apiTab} onSelect={setApiTab}
+                tabs={[{ id: 'chat', label: '對話' }, { id: 'vision', label: isVisionApiReady(apiConfig.visionApi) ? '圖片辨識 · 已啟用' : '圖片辨識 · 未啟用' }, { id: 'video', label: '影片理解' }, { id: 'decision', label: '決策模型' }, { id: 'logs', label: 'API 呼叫記錄' }]}>
             {apiTab === 'chat' ? (
               <div className="api-connection-compact">
                 <ApiSlotEditor
@@ -2928,12 +2930,12 @@ const Settings: React.FC = () => {
                       presetFp: next.presetFp,
                     });
                   }}
-                  helperText="选择预设立即生效；修改预设会同时更新所有使用它的位置。"
+                  helperText="選擇預設後立即生效。修改預設會一併更新所有使用該預設的地方。"
                   meta={{ appId: 'settings', appName: '设置' }}
                 />
                 <DemoModelRow />
                 <p className="text-xs text-slate-500 leading-relaxed break-words pl-1">
-                  当前使用独立模型的角色为：{characters.filter(c => c.dialogueApi).map(c => c.name).join('、') || '暂无'}
+                  使用獨立模型的角色：{characters.filter(c => c.dialogueApi).map(c => c.name).join('、') || '目前沒有'}
                 </p>
               </div>
             ) : apiTab === 'video' ? <div data-companion-video><CompanionVideoSettings key={videoFocus} initialProvider={videoFocus} api={apiConfig}
@@ -2942,19 +2944,19 @@ const Settings: React.FC = () => {
                 <div className="rounded-2xl border border-slate-200 bg-white p-3.5">
                   <div className="flex items-center justify-between gap-3">
                     <div>
-                      <div className="text-xs font-bold text-slate-600">接入独立识图 API</div>
+                      <div className="text-xs font-bold text-slate-600">使用獨立的圖片辨識 API</div>
                       <p className="text-[10px] text-slate-400 mt-1 leading-relaxed">
-                        适合 DeepSeek 等不能直接看图的主模型。
+                        適合 DeepSeek 等無法直接讀取圖片的主模型。
                       </p>
                     </div>
-                    <Switch aria-label="接入独立识图 API" checked={localVisionEnabled} onChange={() => handleToggleVisionApi()} />
+                    <Switch aria-label="使用獨立的圖片辨識 API" checked={localVisionEnabled} onChange={() => handleToggleVisionApi()} />
                   </div>
                 </div>
 
                 <p className="text-[10px] text-slate-400 leading-relaxed px-1">
-                  开启后，每张聊天图片只会先交给这里的视觉模型识别一次，并把结果写成
-                  <span className="font-semibold text-slate-600"> [图片：模型看到的内容] </span>
-                  再发给主 API；之后聊天和重 roll 都直接复用，不会重复识图扣费。关闭时完全沿用原来的图片发送逻辑。
+                  開啟後，每張聊天圖片會先由這裡的模型辨識一次，再將結果寫成
+                  <span className="font-semibold text-slate-600">「圖片說明」</span>
+                  交給主 API。之後聊天或重新生成會沿用辨識結果，不會再次計費。關閉時會照原本的方式傳送圖片。
                 </p>
 
                 <div className={localVisionEnabled ? 'opacity-100' : 'opacity-60'}>
@@ -2978,7 +2980,7 @@ const Settings: React.FC = () => {
                           presetFp: next.presetFp,
                         },
                       });
-                      setVisionStatusMsg('识图 API 已自动保存并接入');
+                      setVisionStatusMsg('圖片辨識 API 已儲存並啟用');
                       setTimeout(() => setVisionStatusMsg(''), 2200);
                     }}
                     customTestRunner={async (slot) => {
@@ -2995,9 +2997,9 @@ const Settings: React.FC = () => {
                         { appId: 'settings', appName: '设置', purpose: '测试连接' },
                       );
                       trackEvent('测试识图 API', { result: '成功' });
-                      return `识图成功 — ${description.slice(0, 80)}`;
+                      return `圖片辨識成功：${description.slice(0, 80)}`;
                     }}
-                    helperText="测试连接会发送一张内置小图，验证模型确实具备看图能力。"
+                    helperText="測試連線會送出一張內建的小圖，確認模型能辨識圖片。"
                     meta={{ appId: 'settings', appName: '设置' }}
                   />
                 </div>
@@ -4483,5 +4485,5 @@ const Settings: React.FC = () => {
 // Initialise editable drafts only after persisted settings have been restored.
 export default function SettingsEntry() {
     const { isDataLoaded } = useOS();
-    return isDataLoaded ? <Settings /> : <div role="status">正在读取设置…</div>;
+    return isDataLoaded ? <Settings /> : <div role="status">正在讀取設定…</div>;
 }

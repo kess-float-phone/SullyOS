@@ -124,8 +124,8 @@ describe('MessageItem module layout', () => {
             metadata: { thinkingChain: '这是可以一键复制的完整心象。' },
         });
 
-        expect(markup).toContain('aria-label="心象：点击展开，长按选择复制或翻译"');
-        expect(markup).toContain('title="长按选择复制或翻译"');
+        expect(markup).toContain('aria-label="心象：點一下展開，長按可複製或翻譯"');
+        expect(markup).toContain('title="長按可複製或翻譯"');
         expect(markup).toContain('aria-label="心象操作"');
         expect(markup).toContain('这是可以一键复制的完整心象');
         expect(markup).toContain('user-select:text');

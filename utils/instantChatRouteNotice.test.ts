@@ -7,11 +7,11 @@ describe('本地生成提示条的名单', () => {
   it('MCP / 小红书服务器云端连不到这两档会弹提示条，且不说「会自动恢复」', () => {
     for (const reason of ['mcp-worker-unreachable', 'xhs-worker-unreachable']) {
       const notice = NOTICES[reason];
-      expect(notice?.title).toBe('这一轮在本地生成');
-      expect(notice?.hint).not.toMatch(/自动恢复/);
+      expect(notice?.title).toBe('這一輪在本機生成');
+      expect(notice?.hint).not.toMatch(/自動重連/);
     }
     expect(NOTICES['mcp-worker-unreachable'].hint).toContain('MCP');
-    expect(NOTICES['xhs-worker-unreachable'].hint).toContain('小红书');
+    expect(NOTICES['xhs-worker-unreachable'].hint).toContain('小紅書');
   });
 
   it('用户自己关掉的、点单流程这类本该留在本地的不出声', () => {
