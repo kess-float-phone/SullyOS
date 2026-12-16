@@ -1348,6 +1348,18 @@ export const DB = {
     });
   },
 
+  /** Read only matching local Threads receipts for one synchronized source. */
+  getLocalThreadsReplyMessages: async (charId: string, deliveryPrefix: string): Promise<Message[]> => {
+    const db = await openDB();
+    const indexed = db.transaction(STORE_MESSAGES).objectStore(STORE_MESSAGES).indexNames.contains('charId_deliveryId');
+    return readLocalCursor<Message>(db, STORE_MESSAGES, {
+      index: indexed ? 'charId_deliveryId' : 'charId',
+      query: indexed ? IDBKeyRange.bound([charId, deliveryPrefix], [charId, deliveryPrefix + '\uffff']) : IDBKeyRange.only(charId),
+      accept: m => !m.groupId && m.metadata?.source === 'threads_local_reply'
+        && typeof m.metadata.deliveryId === 'string' && m.metadata.deliveryId.startsWith(deliveryPrefix),
+    });
+  },
+
   // UI 的可见性判断只需要 ID；游标逐条丢弃正文，避免把图片和全量聊天留在内存。
   getPrivateMessageRefs: async (charId: string, limit: number, afterId = 0): Promise<Pick<Message, 'id' | 'groupId'>[]> => {
     const db = await openDB();

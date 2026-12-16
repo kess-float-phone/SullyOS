@@ -1,22 +1,47 @@
 import React, { useEffect, useRef, useState } from 'react';
 import type { ThreadsPost } from '../types';
-import { getLocalThreadsPosts, pullThreadsNow } from '../utils/threadsSync';
+import { getLocalThreadsPosts, pullThreadsNow, syncThreadsFromWorker } from '../utils/threadsSync';
+import type { ThreadsLocalReply } from '../utils/threadsLocalReply';
 import { threadsPermalink } from '../utils/threadsChatDraft';
 
 interface Props {
     workerUrl: string;
     workerToken: string;
-    characterName?: string;
-    onDiscuss: (post: ThreadsPost) => void;
+    canReply: boolean;
+    onReply: (post: ThreadsPost) => Promise<ThreadsLocalReply>;
+    onLoadReplies?: () => Promise<Record<string, ThreadsLocalReply>>;
 }
 
-export default function FriendFeedThreadsPanel({ workerUrl, workerToken, characterName, onDiscuss }: Props) {
+export default function FriendFeedThreadsPanel({ workerUrl, workerToken, canReply, onReply, onLoadReplies }: Props) {
     const [posts, setPosts] = useState<ThreadsPost[]>([]);
     const [ready, setReady] = useState(false);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
     const [limit, setLimit] = useState(20);
     const version = useRef(0);
+    const [replies, setReplies] = useState<Record<string, ThreadsLocalReply>>(() => Object.create(null));
+    const [replyErrors, setReplyErrors] = useState<ReadonlySet<string>>(new Set());
+    const [pending, setPending] = useState<ReadonlySet<string>>(new Set());
+    const pendingIds = useRef(new Set<string>());
+    const sourceVersion = useRef(0);
+    const reply = async (post: ThreadsPost) => {
+        if (!canReply || pendingIds.current.has(post.id) || Object.hasOwn(replies, post.id)) return;
+        const generation = sourceVersion.current;
+        pendingIds.current.add(post.id);
+        setPending(new Set(pendingIds.current));
+        setReplyErrors(previous => new Set([...previous].filter(id => id !== post.id)));
+        try {
+            const answer = await onReply(post);
+            if (sourceVersion.current === generation) setReplies(previous => ({...previous, [post.id]: answer}));
+        } catch {
+            if (sourceVersion.current === generation) setReplyErrors(previous => new Set([...previous, post.id]));
+        } finally {
+            if (sourceVersion.current === generation) {
+                pendingIds.current.delete(post.id);
+                setPending(new Set(pendingIds.current));
+            }
+        }
+    };
 
     const load = async (refresh: boolean) => {
         const generation = ++version.current;
@@ -24,25 +49,37 @@ export default function FriendFeedThreadsPanel({ workerUrl, workerToken, charact
         setError('');
         try {
             if (refresh) await pullThreadsNow(workerUrl, workerToken);
-            const rows = await getLocalThreadsPosts();
+            else if (workerUrl && workerToken) await syncThreadsFromWorker(workerUrl, workerToken).catch(() => {});
+            if (generation !== version.current) return;
+            const rows = await getLocalThreadsPosts(workerUrl);
             if (generation === version.current) setPosts(rows);
-        } catch (e) {
-            if (generation === version.current) setError(e instanceof Error ? e.message : '讀取 Threads 失敗');
+        } catch {
+            if (generation === version.current) setError('讀取 Threads 失敗，請檢查連線後再試一次。');
         } finally {
             if (generation === version.current) { setReady(true); setBusy(false); }
         }
     };
 
     useEffect(() => {
+        setPosts([]);
+        setReplies(Object.create(null));
+        setReady(false);
+        setPending(new Set());
+        setReplyErrors(new Set());
+        pendingIds.current.clear();
+        const generation = ++sourceVersion.current;
         void load(false);
-        return () => { version.current++; };
+        void onLoadReplies?.().then(rows => {
+            if (sourceVersion.current === generation) setReplies(previous => ({...rows, ...previous}));
+        }).catch(() => { /* Keep the feed usable if local reply history is unavailable. */ });
+        return () => { version.current++; sourceVersion.current++; };
     }, [workerUrl, workerToken]);
 
     return <section aria-label="Threads 貼文" className="mx-auto w-full max-w-xl space-y-3 p-4">
         <header className="flex flex-wrap items-center justify-between gap-2">
             <div>
                 <h2 className="text-base font-semibold">Threads</h2>
-                <p className="text-sm opacity-70">這裡只看貼文。點「跟他聊這篇」會加到{characterName ? `與 ${characterName} 的` : ''}私聊草稿，不會送出。</p>
+                <p className="text-sm opacity-70">點「讓他回這篇」會把貼文文字交給既有對話模型。模型不會看到圖片或影片。回覆只留在這裡與角色私聊，不會發布到 Threads。</p>
             </div>
             <button type="button" className="rounded-full border px-3 py-1.5 text-sm disabled:opacity-50"
                 disabled={busy || !workerUrl || !workerToken} onClick={() => void load(true)}>
@@ -56,16 +93,21 @@ export default function FriendFeedThreadsPanel({ workerUrl, workerToken, charact
             return <article key={post.id} className="space-y-2 rounded-xl border p-3">
                 <div className="flex flex-wrap items-center gap-2 text-sm">
                     <span className="rounded-full border px-2 py-0.5 text-xs">Threads</span>
-                    <strong className="break-all">{post.username ? '@' + post.username : (post.account === 'her' ? '讀取帳號' : '發布帳號')}</strong>
+                    <strong className="break-all">{post.username ? '@' + post.username : (post.account === 'her' ? '已授權帳號' : '公開帳號')}</strong>
                     {Number.isFinite(post.postedAt) && post.postedAt > 0 && <span className="text-xs opacity-70">{new Date(post.postedAt).toLocaleString('zh-TW')}</span>}
                 </div>
                 <p className="whitespace-pre-wrap break-words text-sm">{post.text || '這篇沒有文字。'}</p>
                 <div className="flex flex-wrap items-center gap-3 text-sm">
                     {permalink && <a href={permalink} target="_blank" rel="noopener noreferrer" className="underline">在 Threads 看原文</a>}
-                    <button type="button" disabled={!characterName} className="rounded-full border px-3 py-1 disabled:opacity-50"
-                        aria-label={characterName ? '跟他聊這篇（' + characterName + '）' : '跟他聊這篇'}
-                        onClick={() => onDiscuss(post)}>跟他聊這篇</button>
+                    <button type="button" disabled={!canReply || pending.has(post.id) || Object.hasOwn(replies, post.id)}
+                        className="rounded-full border px-3 py-1 disabled:opacity-50" onClick={() => void reply(post)}>
+                        {pending.has(post.id) ? '回覆中…' : Object.hasOwn(replies, post.id) ? '已在本機回覆' : '讓他回這篇'}</button>
                 </div>
+                {Object.hasOwn(replies, post.id) && <div className="rounded-lg border p-2 text-sm">
+                    <strong>{replies[post.id].characterName} · 本機回覆</strong>
+                    <p className="whitespace-pre-wrap break-words">{replies[post.id].text}</p>
+                </div>}
+                {replyErrors.has(post.id) && <p role="alert" className="text-sm text-red-700">沒有完成回覆。請確認角色與 API 設定，再試一次。</p>}
             </article>;
         })}
         {posts.length > limit && <button type="button" className="text-sm underline" onClick={() => setLimit(n => n + 20)}>顯示較早的貼文</button>}

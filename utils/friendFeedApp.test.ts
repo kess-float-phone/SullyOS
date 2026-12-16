@@ -136,7 +136,7 @@ it('separates preference pages and returns through sources and connection withou
     expect([...directory.querySelectorAll('h2')].map(heading => heading.textContent))
         .toEqual(['閱讀與外觀', '帳號與互動', '內容與連線', '幫助與其他']);
     expect([...directory.querySelectorAll('small')].map(hint => hint.textContent)).toEqual([
-        '主題 · 字級 · 排版', '接話 · 提示詞', '誰來發 · 發什麼', '連線 · 同步 · 主頁 · 閱讀權限',
+        '主題 · 字級 · 排版', '接話 · 提示詞', '誰來發 · 發什麼', '連線 · 同步 · 主頁 · 閱讀權限', '連線 · 同步 · 閱讀權限',
     ]);
     expect(directory.textContent).toContain('追蹤與身分關係');
     expect(directory.textContent).toContain('嗶嗶 API 設定');
@@ -953,4 +953,50 @@ it.each(['island','moments','insta','journal','weibo','twitter'] as const)('edit
     await click(host,'刪除小白的評論');await confirmDialog(host,'取消');expect((await readFriendFeed()).posts[0].comments).toHaveLength(1);
     await click(host,'刪除小白的評論');await confirmDialog(host,'刪除');await vi.waitFor(async()=>expect((await readFriendFeed()).posts[0].comments).toHaveLength(0));
     expect(host.querySelector('.ff-post-detail')).not.toBeNull();expect(runImmediateFriendReplies).not.toHaveBeenCalled();
+});
+
+it('opens Threads connection under 嗶嗶 settings and replies in place without opening chat or publishing', async () => {
+    const {saveLineChannel} = await import('./lineChannel');
+    const {setThreadsFeedVisible} = await import('./threadsChatDraft');
+    const worker = 'https://threads-worker.invalid';
+    await mutateFriendFeed(feed => {feed.setupSeen = true;});
+    saveLineChannel({workerUrl:worker, token:'local-test-only', characterId:m.chars[0].id, enabled:true});
+    await saveFriendFeedSettings({...defaultFriendFeedSettings(), characterWeights:{[m.chars[0].id]:10, [m.chars[1].id]:0}});
+    await DB.saveAsset(FRIEND_FEED_API_KEY, JSON.stringify({baseUrl:'https://role.invalid/v1',apiKey:'model-fixture',model:'fixture'}));
+    const fakePost = {id:'threads-entry-test',account:'her',username:'reader',text:'在雨中看到一隻貓。',mediaType:'TEXT',mediaUrl:null,permalink:'https://www.threads.com/@reader/post/entry',postedAt:1000};
+    const status = {enabled:true,publishEnabled:false,herUsername:'reader',lastPullAt:0,
+        tokens:{her:{status:'valid',configured:true},him:{status:'missing',configured:false}},
+        autoSyncEnabled:true,publicProfile:{username:'',status:'disabled'}};
+    const fetcher = vi.fn(async (url: string) => {
+        if (url === worker + '/threads-status') return Response.json(status);
+        if (url.startsWith(worker + '/threads-sync?')) return Response.json({herUsername:'reader',publicUsername:null,posts:[fakePost]});
+        if (url === 'https://role.invalid/v1/chat/completions') return Response.json({choices:[{message:{content:'牠有躲到騎樓下嗎？'}}]});
+        throw new Error('Unexpected request: ' + url);
+    });
+    vi.stubGlobal('fetch',fetcher);
+    const host = await render(React.createElement(FriendFeedApp));
+    await click(host,'嗶嗶設定');
+    expect(host.querySelector('.ff-settings-directory')?.textContent).toContain('連線 Threads');
+    await click(host,'連線 Threads');
+    expect(host.querySelector('.friend-feed-header h1')?.textContent).toBe('連線 Threads');
+    expect(host.querySelector('[aria-label="連線 Threads"]')?.textContent).toContain('已連線：@reader');
+    expect(host.textContent).not.toContain('授權發布帳號');
+    setThreadsFeedVisible(true);
+    await act(async () => {handleLocalBack();});
+    await act(async () => {handleLocalBack();});
+    // Open the dedicated feed, not the settings directory button.
+    const tab = [...host.querySelectorAll('button')].find(b=>b.textContent?.trim()==='Threads');
+    expect(tab).toBeTruthy();
+    await act(async()=>{tab!.click();});
+    for (let i=0;i<10 && !host.textContent?.includes(fakePost.text);i++) {
+        await act(async()=>{await new Promise(resolve=>setTimeout(resolve,15));});
+    }
+    expect(host.querySelector('[aria-label="Threads 貼文"]')?.textContent).toContain(fakePost.text);
+    await click(host,'讓他回這篇');
+    expect(host.querySelector('[aria-label="Threads 貼文"]')?.textContent).toContain('牠有躲到騎樓下嗎？');
+    expect(fetcher.mock.calls.filter(([url]) => url.startsWith('https://role.invalid/'))).toHaveLength(1);
+    expect(fetcher.mock.calls.some(([url]) => url.includes('threads-publish'))).toBe(false);
+    expect(m.open).not.toHaveBeenCalled();
+    const receipts = await DB.getLocalThreadsReplyMessages(m.chars[0].id,'threads-local:');
+    expect(receipts.filter(message=>message.metadata?.threadsLocalReply?.postId===fakePost.id)).toHaveLength(1);
 });

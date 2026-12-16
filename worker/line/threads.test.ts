@@ -9,7 +9,6 @@ import {
     exchangeCodeForLongLivedToken,
     refreshLongLivedToken,
     resolveToken,
-    fetchProfilePosts,
     runThreadsCron,
     splitTextForThread,
     THREADS_MAX_CHARS,
@@ -49,6 +48,9 @@ class FakeStmt {
     async run(): Promise<any> {
         const sql = this.sql;
         const p = this.params;
+        if (/WHERE COALESCE|WHERE 1 = 1 AND COALESCE|AND COALESCE/i.test(sql)) {
+            if ((this.db.kv.get(String(p[p.length - 2]))?.value ?? '') !== p[p.length - 1]) return { success: true, meta: { changes: 0 } };
+        }
         if (/INSERT OR REPLACE INTO line_threads_state/i.test(sql)) {
             this.db.kv.set(String(p[0]), { value: String(p[1]), updated_at: Number(p[2]) });
             return { success: true, meta: { changes: 1 } };
@@ -58,9 +60,17 @@ class FakeStmt {
             return { success: true, meta: { changes: 1 } };
         }
         if (/INSERT OR IGNORE INTO threads_posts/i.test(sql)) {
-            const row = this.insertRow();
+            const row = sql.includes('SELECT ?, ?, ?, ?, ?, ?, ?, ?, 0, NULL, ?')
+                ? { id: p[0], account: p[1], username: p[2], text: p[3], media_type: p[4], media_url: p[5], permalink: p[6], posted_at: p[7], replied: 0, reply_id: null, created_at: p[8] }
+                : this.insertRow();
             if (this.db.posts.has(String(row.id))) return { success: true, meta: { changes: 0 } };
             this.db.posts.set(String(row.id), row);
+            return { success: true, meta: { changes: 1 } };
+        }
+        if (/UPDATE threads_posts SET account = 'public'/i.test(sql)) {
+            const row = this.db.posts.get(String(p[5]));
+            if (!row || row.account !== 'him' || row.username.toLowerCase() !== p[6]) return { success: true, meta: { changes: 0 } };
+            Object.assign(row, { account: 'public', text: p[0], media_type: p[1], media_url: p[2], permalink: p[3], posted_at: p[4] });
             return { success: true, meta: { changes: 1 } };
         }
         if (/UPDATE threads_posts SET replied = 1/i.test(sql)) {
@@ -97,7 +107,12 @@ class FakeStmt {
     async first<T = unknown>(): Promise<T | null> {
         const sql = this.sql;
         const p = this.params;
-        if (/SELECT value FROM line_threads_state/i.test(sql)) {
+        if (/DELETE FROM line_threads_state WHERE key = \? RETURNING value/i.test(sql)) {
+            const row = this.db.kv.get(String(p[0]));
+            this.db.kv.delete(String(p[0]));
+            return row as T | null;
+        }
+        if (/^SELECT value FROM line_threads_state/i.test(sql)) {
             const row = this.db.kv.get(String(p[0]));
             return (row ? { value: row.value } : null) as T | null;
         }
@@ -127,9 +142,10 @@ class FakeStmt {
         const p = this.params;
         if (/SELECT \* FROM threads_posts WHERE posted_at > /i.test(sql)) {
             const rows = [...this.db.posts.values()]
-                .filter((r) => r.posted_at > Number(p[0]))
+                .filter((r) => r.posted_at > Number(p[0]) &&
+                    (p.length === 2 || r.username.toLowerCase() === p[r.account === 'her' ? 1 : r.account === 'public' ? 2 : -1]))
                 .sort((a, b) => b.posted_at - a.posted_at)
-                .slice(0, Number(p[1]));
+                .slice(0, Number(p[p.length - 1]));
             return { results: rows as T[] };
         }
         return { results: [] as T[] };
@@ -141,7 +157,7 @@ class FakeD1 implements D1Database {
     posts = new Map<string, Row>();
     outbox = new Map<string, Row>();
     prepare(q: string) { return new FakeStmt(this, q) as any; }
-    async batch(s: any[]) { return []; }
+    async batch(s: any[]) { const out = []; for (const stmt of s) out.push(await stmt.run()); return out; }
     async exec(_q: string) { return {}; }
 }
 
@@ -162,6 +178,7 @@ let herPosts: any[] = [
     { id: 'post-2', text: '第二則', media_type: 'TEXT', permalink: 'https://www.threads.com/t/post-2', timestamp: '2026-12-15T10:00:00Z', username: 'her_name' },
     { id: 'post-1', text: '第一則', media_type: 'TEXT', permalink: 'https://www.threads.com/t/post-1', timestamp: '2026-12-15T09:00:00Z', username: 'her_name' },
 ];
+let publicFixture: { status?: number; body: unknown } = { body: { error: { code: 10 } }, status: 403 };
 let refreshShouldFail = false;
 /** 容器狀態預檢的回應佇列：測試塞 IN_PROGRESS／ERROR；空了就回 FINISHED。 */
 let containerStatusQueue: Array<{ status: string; error_message?: string }> = [];
@@ -179,6 +196,7 @@ function installFetch() {
                 ? { id: '222', username: 'oauth_author_fixture' }
                 : { id: '111', username: 'her_name' }));
         }
+        if (u.pathname === '/v1.0/profile_posts') return new Response(JSON.stringify(publicFixture.body), { status: publicFixture.status ?? 200 });
         if (u.pathname === '/v1.0/111/threads' && (!init.method || init.method === 'GET')) {
             return new Response(JSON.stringify({ data: herPosts }));
         }
@@ -224,7 +242,7 @@ function installFetch() {
     return fetchMock;
 }
 
-afterEach(() => { vi.unstubAllGlobals(); refreshShouldFail = false; containerStatusQueue = []; publishFailBody = null; });
+afterEach(() => { vi.unstubAllGlobals(); publicFixture = { body: { error: { code: 10 } }, status: 403 }; refreshShouldFail = false; containerStatusQueue = []; publishFailBody = null; });
 
 describe('splitTextForThread（T7：500 字元上限）', () => {
     it('500 字元內原樣一則', () => {
@@ -330,7 +348,7 @@ describe('路線 A 拉取（T2）', () => {
         installFetch();
         const db = new FakeD1();
         const env = makeEnv(db, { THREADS_USER_TOKEN_HER: undefined });
-        await expect(pullHerPosts(env)).rejects.toThrow('她的 token 未設定');
+        await expect(pullHerPosts(env)).rejects.toThrow('請先連結要讀取的 Threads 帳號');
     });
 });
 
@@ -386,15 +404,126 @@ describe('發文（T3／T4／T7）', () => {
     });
 });
 
-describe('路線 B（T6）', () => {
-    it('App Review 前不發請求，直接回 app_review_required', async () => {
+describe('Threads public profile, scoped sync, and disconnect', () => {
+    const request = (path: string, body?: unknown, authorized = true) => new Request(`https://worker.test${path}`, {
+        ...(body !== undefined ? { method: 'POST', body: JSON.stringify(body) } : {}),
+        headers: authorized ? { Authorization: 'Bearer worker-token' } : {},
+    });
+    const call = async (env: ThreadsEnv, path: string, body?: unknown) =>
+        (await handleThreadsRequest(request(path, body), env))!;
+    const grant = async (env: ThreadsEnv, account = 'her', publicScope = false) => {
+        const { authorizeUrl } = await (await call(env, `/threads-oauth-url?account=${account}&public=${publicScope ? '1' : '0'}`)).json() as any;
+        return new URL(authorizeUrl);
+    };
+
+    it('uses her optional discovery scope, never publishing scopes, and validates authenticated settings', async () => {
         const fetchMock = installFetch();
+        const env = makeEnv(new FakeD1());
+        expect((await handleThreadsRequest(request('/threads-settings', { publicUsername: 'friend' }, false), env))?.status).toBe(401);
+        expect((await call(env, '/threads-settings', { publicUsername: 'https://www.threads.com/@friend' })).status).toBe(400);
+        expect((await call(env, '/threads-settings', { publicUsername: 'friend,another' })).status).toBe(400);
+        expect((await call(env, '/threads-settings', { autoSyncEnabled: 'false' })).status).toBe(400);
+        expect((await grant(env)).searchParams.get('scope')).toBe(THREADS_SCOPES_HER);
+        expect((await grant(env, 'her', true)).searchParams.get('scope')).toBe(`${THREADS_SCOPES_HER},threads_profile_discovery`);
+        await expect((await call(env, '/threads-settings', { publicUsername: '@Friend', autoSyncEnabled: false })).json()).resolves.toMatchObject({
+            publicProfile: { username: 'friend', status: 'pending' }, autoSyncEnabled: false,
+        });
+        expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it('does not block or hide her own posts when public discovery is not granted', async () => {
+        installFetch();
+        const env = makeEnv(new FakeD1());
+        await call(env, '/threads-settings', { publicUsername: 'friend' });
+        await expect((await call(env, '/threads-pull', {})).json()).resolves.toMatchObject({
+            ok: true, pulled: 2, publicProfile: { username: 'friend', status: 'permission_required' },
+        });
+        await expect((await call(env, '/threads-sync')).json()).resolves.toMatchObject({
+            herUsername: 'her_name', publicUsername: null, posts: [{ id: 'post-2' }, { id: 'post-1' }],
+        });
+    });
+
+    it('loads only the configured public account with her credential, then filters before LIMIT on scope changes', async () => {
+        installFetch();
         const db = new FakeD1();
         const env = makeEnv(db);
-        const r = await fetchProfilePosts(env, 'someone');
-        expect(r.ok).toBe(false);
-        expect(r.reason).toBe('app_review_required');
-        expect(fetchMock).not.toHaveBeenCalled();
+        await call(env, '/threads-settings', { publicUsername: 'friend' });
+        db.posts.set('public-1', { id: 'public-1', account: 'him', username: 'friend', replied: 1, reply_id: 'already-replied' });
+        publicFixture = { body: { data: [
+            { id: 'public-1', username: 'friend', text: '公開貼文' },
+            { id: 'unexpected-author', username: 'stranger', text: '別人內容' },
+            { id: 'missing-author', text: '無法確認來源' },
+        ] } };
+        await expect((await call(env, '/threads-pull', {})).json()).resolves.toMatchObject({
+            pulled: 3, publicProfile: { username: 'friend', status: 'ready' },
+        });
+        const discover = calls.find(c => new URL(c.url).pathname === '/v1.0/profile_posts')!;
+        expect(new URL(discover.url).searchParams.get('username')).toBe('friend');
+        expect(discover.init.headers.Authorization).toBe('Bearer her-secret-token');
+        expect(db.posts.has('unexpected-author')).toBe(false);
+        expect(db.posts.has('missing-author')).toBe(false);
+        await expect((await call(env, '/threads-sync?limit=1')).json()).resolves.toMatchObject({
+            publicUsername: 'friend', posts: [{ id: 'public-1', account: 'public', replied: true, replyId: 'already-replied' }],
+        });
+        await call(env, '/threads-settings', { publicUsername: 'other' });
+        db.posts.set('previous-him-post', { id: 'previous-him-post', account: 'him', username: 'fixture', posted_at: Date.now() + 2000 });
+        db.posts.set('old-own-identity', { id: 'old-own-identity', account: 'her', username: 'old', posted_at: Date.now() + 1000 });
+        await expect((await call(env, '/threads-sync?limit=1')).json()).resolves.toMatchObject({
+            publicUsername: null, posts: [{ id: 'post-2', account: 'her' }],
+        });
+        expect(db.posts.has('public-1')).toBe(true); // scope filtering, never production deletion
+    });
+
+    it('does not auto-pull when disabled, still accepts manual pulls, and never feeds public posts into cron auto-reply', async () => {
+        installFetch();
+        const db = new FakeD1();
+        const env = makeEnv(db);
+        await call(env, '/threads-settings', { publicUsername: 'friend', autoSyncEnabled: false });
+        publicFixture = { body: { data: [{ id: 'public-1', username: 'friend' }] } };
+        expect((await runThreadsCron(env)).pulled).toBe(0);
+        expect(calls.some(c => c.url.includes('/111/threads'))).toBe(false);
+        expect((await call(env, '/threads-pull', {})).status).toBe(200);
+        await call(env, '/threads-settings', { autoSyncEnabled: true });
+        db.kv.delete('last_pull_at');
+        db.posts.clear();
+        const result = await runThreadsCron(env);
+        expect(result.pulled).toBe(3);
+        expect(result.newPosts.map(p => p.id)).toEqual(['post-2', 'post-1']);
+    });
+
+    it('disconnect blocks legacy tokens and pending OAuth states; deliberate fresh OAuth can reconnect', async () => {
+        const fetch = installFetch();
+        const env = makeEnv(new FakeD1());
+        const stale = (await grant(env)).searchParams.get('state');
+        await call(env, '/threads-disconnect', { account: 'her' });
+        expect(await resolveToken(env, 'her')).toBeNull();
+        expect(await resolveToken(env, 'him')).toBe('him-secret-token');
+        expect((await call(env, `/threads-oauth-callback?state=${stale}&code=old`)).status).toBe(400);
+        expect(fetch).not.toHaveBeenCalled();
+        const fresh = (await grant(env)).searchParams.get('state');
+        const callback = await call(env, `/threads-oauth-callback?state=${fresh}&code=new`);
+        expect(callback.status).toBe(200);
+        expect(await callback.text()).not.toContain('long-her');
+        expect(await resolveToken(env, 'her')).toBe('long-her');
+    });
+
+    it('a disconnect concurrent with the upstream OAuth exchange does not reactivate credentials', async () => {
+        const fetch = installFetch();
+        const env = makeEnv(new FakeD1());
+        const state = (await grant(env)).searchParams.get('state');
+        let release!: (value: Response) => void;
+        let started!: () => void;
+        const exchangeStarted = new Promise<void>(resolve => { started = resolve; });
+        fetch.mockImplementationOnce(async () => {
+            started();
+            return new Promise<Response>(resolve => { release = resolve; });
+        });
+        const callback = call(env, `/threads-oauth-callback?state=${state}&code=in-flight`);
+        await exchangeStarted;
+        await call(env, '/threads-disconnect', { account: 'her' });
+        release(new Response(JSON.stringify({ access_token: 'short-lived', user_id: '111' })));
+        expect((await callback).status).toBe(502);
+        expect(await resolveToken(env, 'her')).toBeNull();
     });
 });
 
@@ -419,7 +548,8 @@ describe('handleThreadsRequest 路由', () => {
         const body: any = await ok?.json();
         expect(body.ok).toBe(true);
         expect(body.publishEnabled).toBe(false);
-        expect(body.himUsername).toBe('oauth_author_fixture');
+        expect(body.himUsername).toBeNull();
+        expect(calls).toHaveLength(0);
         expect(body.tokens.her.configured).toBe(true);
         expect(body.tokens.her.source).toBe('secret'); // 還沒刷新過，Secret 是初始值
         expect(body.routeB.status).toBe('app_review_required');
@@ -573,7 +703,7 @@ describe('重授權清快取（2026-12-15：her_user_id 快取永不過期 bug�
         expect(db.kv.get('his_user_id')).toBeUndefined();
     });
 
-    it('刷新 token 也清快取（同一帳號換 token，只多打一次 /me）', async () => {
+    it('刷新同一帳號的 token 保留已驗證身分，不會讓同一份來源快照暫時消失', async () => {
         installFetch();
         const db = new FakeD1();
         const env = makeEnv(db);
@@ -582,7 +712,7 @@ describe('重授權清快取（2026-12-15：her_user_id 快取永不過期 bug�
         expect(db.kv.get('her_user_id')?.value).toBe('111');
         db.kv.set('threads_token_expires_at_her', { value: String(Date.now() + 6 * 24 * 3600 * 1000), updated_at: Date.now() });
         expect((await refreshLongLivedToken(env, 'her')).refreshed).toBe(true);
-        expect(db.kv.get('her_user_id')).toBeUndefined();
+        expect(db.kv.get('her_user_id')?.value).toBe('111');
     });
 });
 
@@ -609,8 +739,8 @@ describe('runThreadsCron 節流', () => {
         const first = await runThreadsCron(env);
         expect(first.pulled).toBe(2);
         expect(first.inserted).toBe(2);
-        // Secret 初始值沒有寫過效期，第一次 cron 各刷新一次、讓 D1 從此有正確水位
-        expect(first.refreshed).toEqual(['her', 'him']);
+        // 預設唯讀時，只會刷新讀取帳號。
+        expect(first.refreshed).toEqual(['her']);
         const fetchCount = calls.length;
         const second = await runThreadsCron(env);
         expect(second.pulled).toBe(0);
@@ -737,7 +867,7 @@ describe('GET /threads-diag（唯讀診斷）', () => {
     it('沒帶 worker token 回 401；帶了回他的 token 讀得到目標貼文＋mentions', async () => {
         installFetch();
         const db = new FakeD1();
-        const env = makeEnv(db);
+        const env = makeEnv(db, { THREADS_PUBLISH_ENABLED: 'true' });
         const noAuth = await handleThreadsRequest(req('/threads-diag?postId=18082709513732236'), env);
         expect(noAuth?.status).toBe(401);
         const ok = await handleThreadsRequest(
@@ -757,7 +887,7 @@ describe('GET /threads-diag（唯讀診斷）', () => {
     it('沒帶 postId 也能只查 mentions；不發文、不建容器、不寫 outbox', async () => {
         installFetch();
         const db = new FakeD1();
-        const env = makeEnv(db);
+        const env = makeEnv(db, { THREADS_PUBLISH_ENABLED: 'true' });
         const res = await handleThreadsRequest(
             req('/threads-diag', { headers: { Authorization: 'Bearer worker-token' } }), env);
         const body: any = await res?.json();
@@ -772,7 +902,7 @@ describe('GET /threads-diag（唯讀診斷）', () => {
     it('他的 token 沒設定時回 503（不 500）', async () => {
         installFetch();
         const db = new FakeD1();
-        const env = makeEnv(db, { THREADS_USER_TOKEN_HIM: undefined });
+        const env = makeEnv(db, { THREADS_PUBLISH_ENABLED: 'true', THREADS_USER_TOKEN_HIM: undefined });
         const res = await handleThreadsRequest(
             req('/threads-diag?postId=1', { headers: { Authorization: 'Bearer worker-token' } }), env);
         expect(res?.status).toBe(503);

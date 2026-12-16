@@ -1,300 +1,183 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {
-    fetchThreadsStatus,
-    fetchThreadsAuthorizeUrl,
-    pullThreadsNow,
-    publishThreadsPost,
-    syncThreadsFromWorker,
-    getLocalThreadsPosts,
+    disconnectThreads, fetchThreadsAuthorizeUrl, fetchThreadsStatus, pullThreadsNow, publishThreadsPost,
+    saveThreadsSettings, type ThreadsAccount, type ThreadsStatus,
 } from '../../utils/threadsSync';
-import { isThreadsFeedVisible, setThreadsFeedVisible } from '../../utils/threadsChatDraft';
-import { THREADS_MAX_CHARS } from '../../worker/line/src/threads';
+import {isThreadsFeedVisible, setThreadsFeedVisible, threadsPermalink} from '../../utils/threadsChatDraft';
 
-/**
- * Threads 設定頁（已掛進 apps/Settings.tsx，入口在 LINE 接入旁邊）。
- *
- * Worker 位址與前端口令由 LINE 接入設定擁有，這裡只收 props、不自己存。
- * 密鑰（THREADS_APP_ID／APP_SECRET／兩個 user token）只放 Cloudflare
- * Worker Secret，絕不寫進程式碼、檔案或 App 設定頁。
- */
-export interface ThreadsSettingsProps {
-    /** sullyos-line Worker 位址（例如 https://sullyos-line.xxx.workers.dev）。 */
-    workerUrl: string;
-    /** 前端口令（LINE_WORKER_TOKEN，與 LINE 共用）。 */
-    workerToken: string;
-}
+const publicLabels = {
+    disabled: '未設定公開帳號',
+    not_connected: '請先連線你的帳號',
+    pending: '等待同步',
+    ready: '已開啟讀取',
+    permission_required: '需要 Meta 的公開帳號讀取權限',
+    unavailable: 'Meta 目前無法提供這個帳號的貼文',
+} as const;
+const actionClass = 'ff-setting-button ff-setting-secondary';
 
-type TokenState = 'valid' | 'expiring_soon' | 'expired' | 'missing' | 'unknown';
-
-/** 設定列表入口（與 LineSettingsEntry 同款式）。Worker 位址與口令與 LINE 共用。 */
-export function ThreadsSettingsEntry({ onOpen, configured }: {
-  onOpen: () => void;
-  configured: boolean;
-}) {
-  return <div className="amsg-settings-entry-row"><button type="button" className="amsg-settings-entry" onClick={onOpen}>
-    <span className="amsg-entry-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="M12 21a9 9 0 1 0-9-9c0 2 .8 3.9 2.1 5.3L3 21l3.7-2.1A9 9 0 0 0 12 21Z" /><path strokeLinecap="round" strokeLinejoin="round" d="M8.5 12h.01M12 12h.01M15.5 12h.01" /></svg></span>
-    <span className="min-w-0 flex-1 text-left">
-      <span className="block text-sm font-semibold text-slate-600 tracking-wider">Threads</span>
-      <span className="mt-0.5 block truncate text-xs text-slate-400">{configured ? '在哔哔看 Threads 貼文' : '先到「LINE 接入」設定連線'}</span>
-    </span>
-    <svg className="amsg-entry-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="m9 6 6 6-6 6" /></svg>
-  </button></div>;
-}
-
-interface StatusView {
-    enabled: boolean;
-    publishEnabled?: boolean;
-    himUsername?: string | null;
-    tokens: {
-        her: { configured: boolean; status: TokenState; expiresAt: number | null };
-        him: { configured: boolean; status: TokenState; expiresAt: number | null };
-    };
-    lastPullAt: number;
-    lastPullError: string | null;
-    lastPublishAt: number;
-    herUsername: string | null;
-}
-
-const TOKEN_LABEL: Record<TokenState, string> = {
-    valid: '已授權',
-    expiring_soon: '快到期，會自動續期',
-    expired: '已失效，請重新授權',
-    missing: '尚未授權',
-    unknown: '狀態不明',
-};
-
-function formatTime(ts: number): string {
-    if (!ts) return '還沒有';
-    return new Date(ts).toLocaleString('zh-TW', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
-}
-
-export function ThreadsSettings({ workerUrl, workerToken }: ThreadsSettingsProps) {
+export function ThreadsSettings({workerUrl, workerToken}: {workerUrl: string; workerToken: string}) {
+    const [status, setStatus] = useState<ThreadsStatus | null>(null);
     const [showFeed, setShowFeed] = useState(isThreadsFeedVisible);
-    const [status, setStatus] = useState<StatusView | null>(null);
-    const [loading, setLoading] = useState(false);
-    const [notice, setNotice] = useState<string | null>(null);
-    const [localCount, setLocalCount] = useState(0);
+    const [username, setUsername] = useState('');
+    const [busy, setBusy] = useState(false);
+    const running = useRef(false);
+    const [notice, setNotice] = useState('');
+    const [oauth, setOAuth] = useState<{account: ThreadsAccount; url: string} | null>(null);
+    const [confirmDisconnect, setConfirmDisconnect] = useState<ThreadsAccount | null>(null);
     const [draft, setDraft] = useState('');
-    const [publishing, setPublishing] = useState(false);
-    const [lastPublished, setLastPublished] = useState<string | null>(null);
-
+    const [publishedLink, setPublishedLink] = useState<string | null>(null);
     const configured = Boolean(workerUrl.trim() && workerToken.trim());
-    const canPublish = configured && status?.publishEnabled === true;
-    const publishAccount = canPublish ? status?.himUsername : null;
-    const changeFeed = (visible: boolean) => {
-        try {
-            setThreadsFeedVisible(visible);
-            setShowFeed(visible);
-        } catch {
-            setNotice('無法儲存分頁設定');
-        }
-    };
-
     const refresh = useCallback(async () => {
-        setStatus(null);
+        const next = await fetchThreadsStatus(workerUrl, workerToken);
+        setStatus(next);
+        setUsername(next.publicProfile?.username || '');
+    }, [workerUrl, workerToken]);
+
+    useEffect(() => {
         if (!configured) return;
-        setLoading(true);
-        try {
-            const s = await fetchThreadsStatus(workerUrl, workerToken);
-            setStatus(s as StatusView);
-            const posts = await getLocalThreadsPosts();
-            setLocalCount(posts.length);
-            setNotice(null);
-        } catch (e) {
-            setNotice(e instanceof Error ? e.message : '讀取狀態失敗');
-        } finally {
-            setLoading(false);
-        }
-    }, [workerUrl, workerToken, configured]);
+        let active = true;
+        setStatus(null);
+        setBusy(true);
+        void fetchThreadsStatus(workerUrl, workerToken).then(next => {
+            if (active) { setStatus(next); setUsername(next.publicProfile?.username || ''); }
+        }, () => { if (active) setNotice('讀不到連線狀態，請重新檢查。'); })
+            .finally(() => { if (active) setBusy(false); });
+        return () => { active = false; };
+    }, [configured, workerUrl, workerToken]);
 
-    useEffect(() => { refresh(); }, [refresh]);
-
-    const authorize = async (account: 'her' | 'him') => {
-        if (account === 'him' && !canPublish) return;
-        try {
-            const { authorizeUrl } = await fetchThreadsAuthorizeUrl(workerUrl, workerToken, account);
-            window.open(authorizeUrl, '_blank', 'noopener');
-            setNotice('授權頁已開啟：完成授權後回來按「重新整理」');
-        } catch (e) {
-            setNotice(e instanceof Error ? e.message : '開啟授權頁失敗');
-        }
+    const run = async (action: () => Promise<void>, error: string) => {
+        if (!configured || busy || running.current) return;
+        running.current = true;
+        setBusy(true);
+        setNotice('');
+        try { await action(); }
+        catch { setNotice(error); }
+        finally { running.current = false; setBusy(false); }
     };
+    const prepareOAuth = (account: ThreadsAccount, includePublic = false) => run(async () => {
+        setOAuth(null);
+        const {authorizeUrl} = await fetchThreadsAuthorizeUrl(workerUrl, workerToken, account, includePublic);
+        setOAuth({account, url: authorizeUrl});
+    }, '無法準備授權，請確認 Worker 已設定 Meta App。');
+    const disconnect = (account: ThreadsAccount) => run(async () => {
+        await disconnectThreads(workerUrl, workerToken, account);
+        setConfirmDisconnect(null);
+        setOAuth(null);
+        if (account === 'her') setStatus(previous => previous && ({
+            ...previous, herUsername: null, tokens: {...previous.tokens, her: {configured: false, status: 'missing', expiresAt: null}},
+        }));
+        await refresh().catch(() => undefined);
+        setNotice('已斷開糯米連線。若要從 Meta 撤銷授權，請到 Threads 帳號設定。');
+    }, '斷開失敗，連線尚未確認解除。');
+    const updateSettings = (change: {publicUsername?: string; autoSyncEnabled?: boolean}) => run(async () => {
+        const next = await saveThreadsSettings(workerUrl, workerToken, change);
+        setOAuth(null);
+        setStatus(previous => previous && {...previous, ...next});
+        if (change.publicUsername !== undefined) setUsername(next.publicProfile.username);
+        setNotice('已儲存。');
+    }, '無法儲存同步設定，請檢查公開帳號名稱和 Worker 版本。');
+    const her = status?.tokens.her;
+    const connected = Boolean(her?.configured && her.status !== 'expired');
+    const canPublish = status?.publishEnabled === true;
+    const publisher = canPublish ? status.himUsername : null;
 
-    const pullNow = async () => {
-        setLoading(true);
-        try {
-            const r = await pullThreadsNow(workerUrl, workerToken);
-            setNotice(r.inserted > 0 ? `同步到 ${r.inserted} 則新貼文` : '沒有新貼文');
-            await refresh();
-        } catch (e) {
-            setNotice(e instanceof Error ? e.message : '同步失敗');
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    const syncOnly = async () => {
-        setLoading(true);
-        try {
-            const r = await syncThreadsFromWorker(workerUrl, workerToken);
-            setNotice(r.fetched > 0 ? `同步到 ${r.fetched} 則貼文` : '沒有新貼文');
-            await refresh();
-        } catch (e) {
-            setNotice(e instanceof Error ? e.message : '同步失敗');
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    const publish = async () => {
-        const text = draft.trim();
-        if (!publishAccount || publishing || !text) return;
-        if (!window.confirm('確定以 @' + publishAccount + ' 公開發布這段文字？')) return;
-        setPublishing(true);
-        try {
-            const r = await publishThreadsPost(workerUrl, workerToken, text);
-            setLastPublished(r.permalinks[0] ?? null);
-            setDraft('');
-            setNotice(r.publishedIds.length > 1
-                ? `已發佈 ${r.publishedIds.length} 則串文`
-                : '已發佈');
-            await refresh();
-        } catch (e) {
-            setNotice(e instanceof Error ? e.message : '發佈失敗');
-        } finally {
-            setPublishing(false);
-        }
-    };
-
-    const charCount = [...draft].length;
-    const overLimit = charCount > THREADS_MAX_CHARS;
-
-    return (
-        <div className="flex flex-col gap-4 p-4">
-            <div>
-                <h2 className="text-lg font-semibold">Threads</h2>
-                <p className="text-sm opacity-70">只想看貼文，授權你的帳號就好。公開發布預設關閉。</p>
-            </div>
-
-            {!configured && (
-                <p className="text-sm rounded-lg bg-slate-100 text-slate-600 px-3 py-2">
-                    先到「LINE 接入」填 Worker 地址和連線口令。
-                </p>
-            )}
-
-            <label className="flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm">
-                <span>在嗶嗶顯示 Threads 分頁</span>
-                <input type="checkbox" checked={showFeed} disabled={!configured && !showFeed}
-                    onChange={event => changeFeed(event.target.checked)} />
-                <small className="basis-full opacity-70">隱藏分頁不會停止同步，也不會刪除貼文。</small>
-            </label>
-
-            {status && !status.enabled && (
-                <p className="text-sm rounded-lg bg-red-50 text-red-700 px-3 py-2">
-                    目前暫停抓新貼文和更新授權。發布權限不受影響。
-                </p>
-            )}
-
-            <section className="flex flex-col gap-2">
-                <h3 className="font-medium">授權</h3>
-                <div className="flex items-center justify-between gap-2">
-                    <span className="min-w-0 truncate">你的帳號{status?.herUsername ? `（${status.herUsername}）` : ''}</span>
-                    <span className="shrink-0 flex items-center gap-2">
-                        <span className="text-sm opacity-70">{status ? TOKEN_LABEL[status.tokens.her.status] : '—'}</span>
-                        <button
-                            type="button"
-                            className="shrink-0 rounded-full bg-primary text-white text-sm px-3 py-1.5 disabled:opacity-50"
-                            disabled={!configured || loading}
-                            onClick={() => authorize('her')}
-                        >
-                            授權
-                        </button>
-                    </span>
-                </div>
-                <div className="flex items-center justify-between gap-2">
-                    <span className="min-w-0 truncate">發布帳號{status?.himUsername ? `（@${status.himUsername}）` : ''}</span>
-                    <span className="shrink-0 flex items-center gap-2">
-                        <span className="text-sm opacity-70">{status ? TOKEN_LABEL[status.tokens.him.status] : '—'}</span>
-                        <button
-                            type="button"
-                            className="shrink-0 rounded-full bg-primary text-white text-sm px-3 py-1.5 disabled:opacity-50"
-                            disabled={!canPublish || loading}
-                            onClick={() => authorize('him')}
-                        >
-                            授權
-                        </button>
-                    </span>
-                </div>
-                <p className="text-xs opacity-60">授權失效時，回這裡重新授權。</p>
-            </section>
-
-            <section className="flex flex-col gap-2">
-                <h3 className="font-medium">你的貼文</h3>
-                <div className="text-sm flex flex-col gap-1 opacity-80">
-                    <span>本機已存 {localCount} 則</span>
-                    <span>上次同步：{formatTime(status?.lastPullAt ?? 0)}</span>
-                    {status?.lastPullError && <span className="text-red-600">上次同步失敗，請稍後再試</span>}
-                </div>
-                <div className="flex gap-2">
-                    <button
-                        type="button"
-                        className="rounded-full bg-slate-100 text-slate-600 text-sm px-3 py-1.5 disabled:opacity-50"
-                        disabled={!configured || loading}
-                        onClick={pullNow}
-                    >
-                        立即同步
-                    </button>
-                    <button
-                        type="button"
-                        className="rounded-full bg-slate-100 text-slate-600 text-sm px-3 py-1.5 disabled:opacity-50"
-                        disabled={!configured || loading}
-                        onClick={syncOnly}
-                    >
-                        只拉回本機
-                    </button>
-                    <button
-                        type="button"
-                        className="rounded-full bg-slate-100 text-slate-600 text-sm px-3 py-1.5 disabled:opacity-50"
-                        disabled={!configured || loading}
-                        onClick={refresh}
-                    >
-                        重新整理
-                    </button>
-                </div>
-            </section>
-
-            {!canPublish ? <p className="rounded-lg border px-3 py-2 text-sm" role="status">
-                唯讀模式。公開發布要由部署者另外開啟。
-            </p> : <section className="flex flex-col gap-2">
-                <h3 className="font-medium">發文</h3>
-                <textarea
-                    className="w-full rounded-lg border border-slate-300 bg-white text-slate-900 p-2 text-sm min-h-20"
-                    placeholder={publishAccount ? `公開發佈在 @${publishAccount}` : '請先確認或授權發布帳號'}
-                    value={draft}
-                    onChange={(e) => setDraft(e.target.value)}
-                    disabled={!publishAccount}
-                />
-                <div className="flex items-center justify-between gap-2">
-                    <span className={`text-xs ${overLimit ? 'text-amber-600' : 'opacity-60'}`}>
-                        {charCount}／{THREADS_MAX_CHARS} 字{overLimit ? '，會自動拆成串文' : ''}
-                    </span>
-                    <button
-                        type="button"
-                        className="rounded-full bg-primary text-white text-sm px-4 py-1.5 disabled:opacity-50"
-                        disabled={!publishAccount || publishing || !draft.trim()}
-                        onClick={publish}
-                    >
-                        {publishing ? '發佈中…' : '發佈'}
-                    </button>
-                </div>
-                {lastPublished && (
-                    <a className="text-sm text-primary underline truncate" href={lastPublished} target="_blank" rel="noreferrer">
-                        看剛發的貼文
-                    </a>
-                )}
-            </section>}
-
-            {notice && <p className="text-sm rounded-lg bg-slate-100 text-slate-600 px-3 py-2">{notice}</p>}
+    const oauthLink = (account: ThreadsAccount) => oauth?.account === account &&
+        <a className="ff-setting-button ff-setting-primary" href={oauth.url} target="_blank" rel="noopener noreferrer">前往 Threads 授權</a>;
+    const disconnectButtons = (account: ThreadsAccount) => confirmDisconnect === account ? <>
+        <p>斷開後會停止使用此授權，不會刪除已保存的本機資料。</p>
+        <div className="ff-setting-actions">
+            <button type="button" className={actionClass} disabled={busy} onClick={() => void disconnect(account)}>確認斷開連線</button>
+            <button type="button" className="ff-setting-link" disabled={busy} onClick={() => setConfirmDisconnect(null)}>取消</button>
         </div>
-    );
+    </> : <button type="button" className={actionClass} disabled={busy} onClick={() => setConfirmDisconnect(account)}>斷開連線</button>;
+
+    return <div className="friend-feed-form ff-settings-page" aria-label="連線 Threads">
+        <section className="ff-settings-section">
+            <h2>連線狀態</h2>
+            <p>{!configured ? '請先在系統設定的「LINE 接入」填 Worker 位址和連線口令。'
+                : status ? connected ? `已連線${status.herUsername ? `：@${status.herUsername}` : ''}${her?.status === 'expiring_soon' ? '（授權快到期）' : ''}`
+                    : her?.status === 'expired' ? '授權已失效，請重新連線。' : '尚未連線。只看貼文，用你的帳號就好。'
+                : busy ? '正在讀取連線狀態…' : '目前無法確認連線狀態。'}</p>
+            <div className="ff-setting-actions">
+                <button type="button" className="ff-setting-button ff-setting-primary" disabled={busy || !configured}
+                    onClick={() => void prepareOAuth('her')}>{connected ? '重新連線' : '連線 Threads'}</button>
+                <button type="button" className={actionClass} disabled={busy || !configured}
+                    onClick={() => void run(refresh, '讀不到連線狀態。')}>重新檢查</button>
+                {oauthLink('her')}
+            </div>
+            {her?.configured && disconnectButtons('her')}
+        </section>
+
+        <section className="ff-settings-section">
+            <h2>同步設定</h2>
+            <label className="friend-feed-cover-option">
+                <input type="checkbox" checked={showFeed} disabled={!configured && !showFeed} onChange={event => {
+                    const checked = event.currentTarget.checked;
+                    try { setThreadsFeedVisible(checked); setShowFeed(checked); }
+                    catch { setNotice('無法儲存分頁設定。'); }
+                }}/>在嗶嗶顯示 Threads 分頁
+            </label>
+            <label className="friend-feed-cover-option">
+                <input type="checkbox" checked={status?.autoSyncEnabled === true} disabled={busy || status?.autoSyncEnabled === undefined}
+                    onChange={event => void updateSettings({autoSyncEnabled: event.currentTarget.checked})}/>自動同步新貼文
+            </label>
+            <p>{status?.lastPullAt ? `上次同步：${new Date(status.lastPullAt).toLocaleString('zh-TW')}` : '沒有同步紀錄。'}</p>
+            {status && !status.enabled && <p>Worker 已暫停讀取新貼文。</p>}
+            {status?.lastPullError && <p>上次同步未完成，請再試一次。</p>}
+            <button type="button" className={actionClass} disabled={busy || !connected || !status?.enabled} onClick={() => void run(async () => {
+                const result = await pullThreadsNow(workerUrl, workerToken);
+                await refresh();
+                setNotice(result.inserted > 0 ? `已同步 ${result.inserted} 則新貼文。` : '沒有新貼文。');
+            }, '同步失敗，請檢查連線狀態。')}>立即同步</button>
+        </section>
+
+        <section className="ff-settings-section">
+            <h2>閱讀權限</h2>
+            <p>可讀你的貼文，也可指定一個公開帳號。不讀首頁動態或追蹤清單。</p>
+            <label className="ff-setting-field">他的公開帳號
+                <input autoCapitalize="none" autoCorrect="off" spellCheck={false} value={username}
+                    placeholder="@帳號（選填）" maxLength={61} disabled={busy || !status?.publicProfile}
+                    onChange={event => setUsername(event.currentTarget.value)}/>
+            </label>
+            <div className="ff-setting-actions">
+                <button type="button" className={actionClass} disabled={busy || !status?.publicProfile || username.trim() === status.publicProfile.username}
+                    onClick={() => void updateSettings({publicUsername: username.trim()})}>儲存帳號</button>
+                {status?.publicProfile?.username && <button type="button" className={actionClass} disabled={busy}
+                    onClick={() => void prepareOAuth('her', true)}>用我的帳號授權讀取公開貼文</button>}
+            </div>
+            {status?.publicProfile && <p>{publicLabels[status.publicProfile.status]}</p>}
+            <p>公開貼文要經 Meta 允許。若帳號不公開、被停權或權限不足，仍能讀你自己的貼文。</p>
+        </section>
+
+        <section className="ff-settings-section">
+            <h2>隱私</h2>
+            <p>Threads 授權只存於 Worker。同步不會把貼文混進嗶嗶動態或記憶宮殿；只有你點「讓他回這篇」時，才把那篇文字交給角色使用的模型。回覆只留在糯米。</p>
+            <p>斷開不等於從 Meta 撤銷授權。請到 Threads「設定 → 帳號 → 網站權限」移除應用程式。</p>
+            <a href="https://www.threads.com/settings/website_permissions" target="_blank" rel="noopener noreferrer">到 Threads 取消授權</a>
+        </section>
+
+        <section className="ff-settings-section">
+            <h2>公開發布</h2>
+            {!canPublish ? <p>唯讀模式。公開發布預設關閉，閱讀不需要他的授權。</p> : <>
+                <p>只有以他的帳號發布時才需要他的授權。{publisher ? `發布帳號：@${publisher}` : ''}</p>
+                <div className="ff-setting-actions">
+                    <button type="button" className={actionClass} disabled={busy} onClick={() => void prepareOAuth('him')}>授權發布帳號</button>
+                    {oauthLink('him')}
+                </div>
+                {status.tokens.him.configured && disconnectButtons('him')}
+                <label className="ff-setting-field">發文<textarea value={draft} disabled={busy || !publisher} onChange={event => setDraft(event.currentTarget.value)}/></label>
+                <button type="button" className={actionClass} disabled={busy || !publisher || !draft.trim()} onClick={() => {
+                    if (!publisher || !window.confirm(`確定以 @${publisher} 公開發布？`)) return;
+                    void run(async () => {
+                        const result = await publishThreadsPost(workerUrl, workerToken, draft.trim());
+                        setDraft('');
+                        setPublishedLink(threadsPermalink(result.permalinks[0] ?? ''));
+                        setNotice('已發布。');
+                    }, '發布未完成，請先到 Threads 確認。');
+                }}>公開發布</button>
+                {publishedLink && <a href={publishedLink} target="_blank" rel="noopener noreferrer">查看剛發的貼文</a>}
+            </>}
+        </section>
+        {notice && <p className="ff-setting-status" role="status">{notice}</p>}
+    </div>;
 }

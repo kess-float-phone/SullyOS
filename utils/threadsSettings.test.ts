@@ -1,29 +1,35 @@
 // @vitest-environment jsdom
-import React, { act } from 'react';
+import React, {act} from 'react';
 import {createRoot, type Root} from 'react-dom/client';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {ThreadsSettings} from '../components/settings/ThreadsSettings';
-import {fetchThreadsStatus, getLocalThreadsPosts, publishThreadsPost} from './threadsSync';
+import {disconnectThreads, fetchThreadsAuthorizeUrl, fetchThreadsStatus, pullThreadsNow, publishThreadsPost, saveThreadsSettings, type ThreadsStatus} from './threadsSync';
 import {isThreadsFeedVisible} from './threadsChatDraft';
 
 vi.mock('./threadsSync', () => ({
-    fetchThreadsStatus: vi.fn(), fetchThreadsAuthorizeUrl: vi.fn(), pullThreadsNow: vi.fn(),
-    publishThreadsPost: vi.fn(), syncThreadsFromWorker: vi.fn(), getLocalThreadsPosts: vi.fn(),
+    disconnectThreads: vi.fn(), fetchThreadsStatus: vi.fn(), fetchThreadsAuthorizeUrl: vi.fn(),
+    pullThreadsNow: vi.fn(), publishThreadsPost: vi.fn(), saveThreadsSettings: vi.fn(),
 }));
-vi.mock('../worker/line/src/threads', () => ({THREADS_MAX_CHARS:500}));
-const status = {enabled:true, tokens:{her:{status:'valid'}, him:{status:'missing'}},
-    lastPullAt:0, lastPublishAt:0, lastPullError:null, herUsername:'reader'};
+const status: ThreadsStatus = {enabled:true,
+    tokens:{her:{configured:true,status:'valid',expiresAt:null}, him:{configured:false,status:'missing',expiresAt:null}},
+    lastPullAt:0, lastPullError:null, herUsername:'reader', autoSyncEnabled:true,
+    publicProfile:{username:'public.writer',status:'permission_required'}};
 let host: HTMLDivElement;
 let root: Root;
+const button = (label: string) => [...host.querySelectorAll('button')].find(b => b.textContent?.trim() === label);
+async function click(label: string) {
+    expect(button(label), label).toBeTruthy();
+    await act(async () => { button(label)!.click(); });
+}
 
 beforeEach(() => {
-    vi.clearAllMocks();
+    vi.resetAllMocks();
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
     localStorage.clear();
     host = document.createElement('div');
     document.body.append(host);
     root = createRoot(host);
-    vi.mocked(getLocalThreadsPosts).mockResolvedValue([]);
+    vi.mocked(fetchThreadsStatus).mockResolvedValue(status);
 });
 afterEach(() => {
     act(() => root.unmount());
@@ -36,33 +42,67 @@ async function render() {
     });
 }
 
-describe('Threads frontend defaults to read-only', () => {
-    it.each([undefined, false])('hides publishing and blocks publisher OAuth when publishEnabled=%s', async publishEnabled => {
+describe('Threads in-app settings', () => {
+    it.each([undefined, false])('does not offer publisher authorization when publishing is %s', async publishEnabled => {
         vi.mocked(fetchThreadsStatus).mockResolvedValue({...status, publishEnabled});
         await render();
         expect(host.textContent).toContain('唯讀模式');
+        expect(host.textContent).toContain('需要 Meta 的公開帳號讀取權限');
         expect(host.querySelector('textarea')).toBeNull();
-        const oauth = [...host.querySelectorAll('button')].filter(b => b.textContent?.trim() === '授權');
-        expect(oauth.map(b => b.disabled)).toEqual([false, true]);
-        expect(publishThreadsPost).not.toHaveBeenCalled();
+        expect(button('授權發布帳號')).toBeUndefined();
         const toggle = host.querySelector<HTMLInputElement>('input[type=checkbox]')!;
         expect(toggle.checked).toBe(false);
         act(() => toggle.click());
         expect(isThreadsFeedVisible()).toBe(true);
-    });
-
-    it('uses the verified publisher name only when allowed', async () => {
-        vi.mocked(fetchThreadsStatus).mockResolvedValue({...status, enabled:false,
-            publishEnabled:true, himUsername:'actual.publisher'});
-        await render();
-        expect(host.textContent).toContain('@actual.publisher');
-        expect(host.querySelector('textarea')?.disabled).toBe(false);
         expect(publishThreadsPost).not.toHaveBeenCalled();
     });
 
-    it('does not allow composing for an unresolved publishing account', async () => {
-        vi.mocked(fetchThreadsStatus).mockResolvedValue({...status, publishEnabled:true, himUsername:null});
+    it('uses only her OAuth for both own and optional public reads, with a real-click authorize link', async () => {
+        vi.mocked(fetchThreadsAuthorizeUrl).mockResolvedValue({authorizeUrl:'https://www.threads.com/oauth/authorize?state=test'});
         await render();
-        expect(host.querySelector('textarea')?.disabled).toBe(true);
+        await click('重新連線');
+        expect(fetchThreadsAuthorizeUrl).toHaveBeenLastCalledWith('https://worker.example', 'fixture', 'her', false);
+        expect(host.querySelector('a[href*="oauth/authorize"]')?.getAttribute('rel')).toContain('noopener');
+        await click('用我的帳號授權讀取公開貼文');
+        expect(fetchThreadsAuthorizeUrl).toHaveBeenLastCalledWith('https://worker.example', 'fixture', 'her', true);
+    });
+
+    it('only disconnects after confirmation; leaves Meta revocation as a separate action', async () => {
+        vi.mocked(disconnectThreads).mockResolvedValue(undefined);
+        await render();
+        await click('斷開連線');
+        expect(disconnectThreads).not.toHaveBeenCalled();
+        await click('取消');
+        expect(disconnectThreads).not.toHaveBeenCalled();
+        await click('斷開連線');
+        vi.mocked(fetchThreadsStatus).mockResolvedValue({...status, tokens:{...status.tokens, her:{configured:false,status:'missing',expiresAt:null}}, herUsername:null});
+        await click('確認斷開連線');
+        expect(disconnectThreads).toHaveBeenCalledOnce();
+        expect(disconnectThreads).toHaveBeenCalledWith('https://worker.example','fixture','her');
+        expect(host.textContent).toContain('尚未連線');
+        expect(host.querySelector('a[href*="/settings/website_permissions"]')).toBeTruthy();
+    });
+
+    it('preserves the existing publisher controls only when deployment allows them', async () => {
+        vi.mocked(fetchThreadsStatus).mockResolvedValue({...status, publishEnabled:true, himUsername:'actual.publisher'});
+        await render();
+        expect(host.textContent).toContain('@actual.publisher');
+        expect(button('授權發布帳號')).toBeTruthy();
+        expect(host.querySelector('textarea')?.disabled).toBe(false);
+    });
+
+    it('updates auto-sync independently from visibility and refreshes after manual sync', async () => {
+        vi.mocked(saveThreadsSettings).mockResolvedValue({autoSyncEnabled:false, publicProfile:status.publicProfile!});
+        vi.mocked(pullThreadsNow).mockResolvedValue({pulled:3,inserted:2,fetched:3,saved:3,serverTime:1234});
+        await render();
+        const auto = host.querySelectorAll<HTMLInputElement>('input[type=checkbox]')[1];
+        await act(async () => { auto.click(); });
+        expect(saveThreadsSettings).toHaveBeenCalledOnce();
+        expect(saveThreadsSettings).toHaveBeenCalledWith('https://worker.example','fixture',{autoSyncEnabled:false});
+        expect(auto.checked).toBe(false);
+        expect(isThreadsFeedVisible()).toBe(false);
+        await click('立即同步');
+        expect(pullThreadsNow).toHaveBeenCalledOnce();
+        expect(host.textContent).toContain('已同步 2 則新貼文');
     });
 });

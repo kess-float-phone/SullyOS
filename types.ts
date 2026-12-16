@@ -4409,8 +4409,8 @@ export interface SocialPost {
 
 export interface ThreadsPost {
     id: string;
-    /** 'her' = 她發的（路線 A 拉取）、'him' = 發布帳號發的。 */
-    account: 'her' | 'him';
+    /** 本人貼文、指定公開帳號或舊發布紀錄。 */
+    account: 'her' | 'public' | 'him';
     username: string;
     text: string;
     mediaType: string | null;

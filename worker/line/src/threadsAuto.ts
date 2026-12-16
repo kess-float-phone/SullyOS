@@ -287,8 +287,8 @@ async function threadsGetJson(
     path: string,
     fetchFn: typeof fetch,
 ): Promise<{ status: number; body: any }> {
-    const token = await resolveToken(env, 'him');
-    if (!token) throw new Error('他的 token 未設定：先走 OAuth 授權');
+    const token = await resolveToken(env, 'her');
+    if (!token) throw new Error('尚未連結 Threads 讀取帳號。');
     const res = await fetchFn(`${THREADS_API_BASE}${path}`, {
         headers: { Authorization: `Bearer ${token}` },
         signal: AbortSignal.timeout(30_000),
@@ -442,7 +442,9 @@ export async function autoReplyToPost(
 
     const post = await getPostRow(env.DB, postId);
     if (!post) return { ok: false, postId, action: 'error', reason: 'post_not_found', replyText: null, publishedId: null, dryRun };
-    if (post.account !== 'her') return { ok: false, postId, action: 'error', reason: 'not_her_post', replyText: null, publishedId: null, dryRun };
+    const currentHer = await stateGet(env.DB, 'her_username');
+    const herConnected = await resolveToken(env, 'her');
+    if (post.account !== 'her' || !herConnected || !currentHer || currentHer.toLowerCase() !== post.username.toLowerCase()) return { ok: false, postId, action: 'error', reason: 'not_her_post', replyText: null, publishedId: null, dryRun };
     if (post.replied) return { ok: false, postId, action: 'error', reason: 'already_replied', replyText: null, publishedId: null, dryRun };
 
     if (!dryRun) {

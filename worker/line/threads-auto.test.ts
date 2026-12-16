@@ -212,6 +212,7 @@ const makeSnapshot = (overrides: Partial<LineSnapshot> = {}): LineSnapshot => ({
 const seedDb = (db: FakeD1, snapshot: LineSnapshot = makeSnapshot()) => {
     db.botConfig = { owner_user_id: 'U-owner', whitelist: '[]', character_id: 'char-test', enabled: 1 };
     db.snapshots.set('char-test', JSON.stringify(snapshot));
+    db.kv.set('her_username', { value: 'pai_miao', updated_at: NOW });
 };
 
 const seedHerPost = (db: FakeD1, overrides: Record<string, any> = {}) => {
@@ -223,6 +224,7 @@ const seedHerPost = (db: FakeD1, overrides: Record<string, any> = {}) => {
         ...overrides,
     };
     db.posts.set(row.id, row);
+    db.kv.set('her_username', { value: 'pai_miao', updated_at: NOW });
     return row;
 };
 

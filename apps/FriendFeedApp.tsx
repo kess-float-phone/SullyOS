@@ -16,7 +16,9 @@ import {readFriendFeedApi} from '../utils/friendFeedApi';
 import type {DialogueApiConfig, ThreadsPost} from '../types';
 import {loadLineChannel} from '../utils/lineChannel';
 import {findAppLock, readAppLocks} from '../utils/appLock';
-import {isThreadsFeedVisible, stageThreadsChatDraft} from '../utils/threadsChatDraft';
+import {isThreadsPostInScope} from '../utils/threadsSync';
+import {isThreadsFeedVisible} from '../utils/threadsChatDraft';
+import {loadThreadsLocalReplies, runThreadsLocalReply} from '../utils/threadsLocalReply';
 import FriendFeedThreadsPanel from './FriendFeedThreadsPanel';
 import {putImageBlob} from '../utils/blobRef';
 import {AppID} from '../types';
@@ -29,6 +31,7 @@ import type {FriendReplyTarget} from '../utils/friendFeed';
 import {connectedWeiboProfile, defaultFriendFeedSettings, friendAccounts, resolveFriendFeedSettings} from '../utils/friendFeedSettings';
 import {ClassicHeader, ClassicCover, ClassicProfile, ClassicPost, ClassicComposer} from './FriendFeedClassicUI';
 import FriendFeedPreferences from './FriendFeedPreferences';
+import {ThreadsSettings} from '../components/settings/ThreadsSettings';
 import FriendFeedSettingsMenu, {preferenceTitles, type PreferenceSection} from './FriendFeedSettingsMenu';
 import {FriendFeedDirectoryProvider} from './FriendFeedGroupedList';
 import FriendFeedRelations from './FriendFeedRelations';
@@ -58,7 +61,7 @@ type Panel = {kind: 'post'; circleId: string}
     | {kind:'weibo-detail';post:FriendFeedSource} | {kind:'weibo-home'}
     | {kind:'cover';ownerId:string}
     | {kind:'edit-comment';postId:string;commentId:string;original:string;authorName:string}
-    | {kind: 'comment'; postId: string; replyTarget?:FriendReplyTarget} | {kind:'share';postId:string} | {kind:'detail';postId:string;focusComment?:{id:string};expanded?:ReadonlySet<string>} | {kind: 'settings'; section?: PreferenceSection} | {kind:'inbox'} | {kind:'api'} | {kind: 'weibo'} | {kind:'sources'} | {kind:'following'} | {kind:'relations'} | {kind:'threads'};
+    | {kind: 'comment'; postId: string; replyTarget?:FriendReplyTarget} | {kind:'share';postId:string} | {kind:'detail';postId:string;focusComment?:{id:string};expanded?:ReadonlySet<string>} | {kind: 'settings'; section?: PreferenceSection} | {kind:'inbox'} | {kind:'api'} | {kind: 'weibo'} | {kind:'sources'} | {kind:'threads-settings'} | {kind:'following'} | {kind:'relations'} | {kind:'threads'};
 
 const collapsedThreads: ReadonlySet<string> = new Set();
 type ReadingPosition = {top: number; anchors: {id: string; offset: number}[]};
@@ -76,26 +79,22 @@ function rememberReadingPosition(scroller: HTMLElement | null, detail: boolean):
 }
 
 export default function FriendFeedApp({embedded = false, initialCharacterId, onBack}: FriendFeedProps) {
-    const {characters, characterGroups = [], userProfile, closeApp, openApp, apiConfig, realtimeConfig, activeCharacterId, setActiveCharacterId, addToast} = useOS();
-    const threadsConnection = isThreadsFeedVisible() && !embedded ? loadLineChannel() : null;
-    const showThreadsTab = Boolean(threadsConnection?.workerUrl && threadsConnection.token);
-    const threadsRecipient = characters.find(character => character.id === activeCharacterId) ?? characters[0];
-    const discussThreadsPost = (post: ThreadsPost) => {
-        if (!showThreadsTab || !isThreadsFeedVisible() || !threadsRecipient) return;
-        const now = Date.now();
-        const locks = readAppLocks();
-        if (findAppLock(locks, 'app', AppID.Chat, now) || findAppLock(locks, 'chat', threadsRecipient.id, now)) {
-            addToast('這個私聊目前已鎖定，沒有寫入草稿。', 'info');
-            return;
-        }
-        try {
-            const result = stageThreadsChatDraft(post, threadsRecipient.id);
-            if (result === 'already-attached') addToast('私聊已有一篇 Threads 引文，沒有加入第二篇。', 'info');
-            setActiveCharacterId(threadsRecipient.id);
-            openApp(AppID.Chat);
-        } catch {
-            addToast('無法儲存 Threads 私聊草稿，沒有送出任何訊息。', 'error');
-        }
+    const {characters, characterGroups = [], userProfile, closeApp, openApp, apiConfig, realtimeConfig, activeCharacterId, addToast} = useOS();
+    const threadsConnection = !embedded ? loadLineChannel() : null;
+    const showThreadsTab = isThreadsFeedVisible() && Boolean(threadsConnection?.workerUrl && threadsConnection.token);
+    const replyToThreadsPost = (post: ThreadsPost) => {
+        if (!showThreadsTab || !threadsConnection) throw new Error('Threads 尚未連線');
+        const {workerUrl, token} = threadsConnection;
+        return runThreadsLocalReply(post, {
+            scope: workerUrl, characters, apiConfig, activeCharacterId: threadsConnection.characterId || activeCharacterId,
+            canUseCharacter: id => {
+                const current = loadLineChannel();
+                if (!isThreadsFeedVisible() || current.workerUrl !== workerUrl || current.token !== token || !isThreadsPostInScope(workerUrl, post)) return false;
+                const locks = readAppLocks();
+                const now = Date.now();
+                return !findAppLock(locks, 'app', AppID.Chat, now) && !findAppLock(locks, 'chat', id, now);
+            },
+        });
     };
     const [feed, setFeed] = useState(emptyFriendFeed), [loaded, setLoaded] = useState(false);
     const [limit, setLimit] = useState(5);
@@ -145,7 +144,7 @@ export default function FriendFeedApp({embedded = false, initialCharacterId, onB
     const [settingsDraft, setSettingsDraft] = useState(defaultFriendFeedSettings);
     const preferenceSection = panel?.kind === 'settings' ? panel.section : undefined;
     const settingsPageTitle = panel?.kind === 'settings' ? (preferenceSection ? preferenceTitles[preferenceSection] : '嗶嗶設定')
-        : panel?.kind === 'api' ? '嗶嗶 API 設定' : panel?.kind === 'sources' ? '微博與真實內容'
+        : panel?.kind === 'api' ? '嗶嗶 API 設定' : panel?.kind === 'sources' ? '微博與真實內容' : panel?.kind === 'threads-settings' ? '連線 Threads'
         : panel?.kind === 'weibo-detail' ? '微博详情' : panel?.kind === 'weibo-home' ? '微博首页'
         : panel?.kind === 'weibo' ? '微博連線' : panel?.kind === 'relations' ? '追蹤與身分關係' : panel?.kind === 'cover' ? '主頁封面' : '';
     const savedSettings = resolveFriendFeedSettings(feed.settings);
@@ -288,7 +287,7 @@ export default function FriendFeedApp({embedded = false, initialCharacterId, onB
         if(next.kind==='sources'&&panel?.kind==='sources'){scroller.current?.querySelector('.friend-feed-weibo-connection')?.scrollIntoView?.({block:'start'});return;}
         if(next.kind==='sources')setWeiboBindingOwner(profileOwner==='user'||characters.some(c=>c.id===profileOwner)?profileOwner:'user');
         if(next.kind==='post'&&profileOwner==='user')setSpeakingAccount(profileAccount);
-        if(next.kind!=='threads')trackBibiFeature(next.kind);
+        if(next.kind!=='threads'&&next.kind!=='threads-settings')trackBibiFeature(next.kind);
         rememberPage();
         setSettingsSection('');
         if(next.kind==='detail'){detailOriginProfile.current=profileId;setReturnToInbox(panel?.kind==='inbox');}
@@ -405,7 +404,8 @@ export default function FriendFeedApp({embedded = false, initialCharacterId, onB
                 onPreferences={section=>{open({kind:'settings',section});setSettingsSection(section);}} onWeibo={weiboInPackage?()=>open({kind:'weibo'}):undefined} onDone={()=>void finishSetup()}/>}
             {panel?.kind==='threads' ? (showThreadsTab && threadsConnection ? <FriendFeedThreadsPanel
                 workerUrl={threadsConnection.workerUrl} workerToken={threadsConnection.token}
-                characterName={threadsRecipient?.name} onDiscuss={discussThreadsPost}/> : null)
+                canReply={characters.length > 0} onReply={replyToThreadsPost}
+                onLoadReplies={()=>loadThreadsLocalReplies({scope:threadsConnection.workerUrl, characters})}/> : null)
             : panel?.kind==='inbox'?<FriendFeedInbox feed={feed} onOpen={(postId,commentId)=>open({kind:'detail',postId,focusComment:{id:commentId}})} onReadAll={ids=>{void markFriendInboxRead(ids).catch(e=>setError(e instanceof Error?e.message:'标记已读失败'));}}/>
             : panel?.kind==='detail'?<FriendFeedPostDetail expanded={panel.expanded ?? collapsedThreads} onExpand={setThreadExpanded} onReadVisible={readVisibleComments} key={panel.postId} focusComment={panel.focusComment} post={feed.posts.find(p=>p.id===panel.postId&&syncedPostEnabled(feed,p)&&(!settings.hideRealPosts||sourceFilter==='weibo'||!(p.synced||p.authorKind==='external')))} characters={displayCharacters} user={displayUser}
                 onProfile={(id,accountId)=>{if(openRealProfile(id))return;setProfileReturnPost(panel.postId);setProfileId(accountProfile(id,accountId));setPanel(undefined);}} onComment={()=>open({kind:'comment',postId:panel.postId})}
@@ -424,6 +424,7 @@ export default function FriendFeedApp({embedded = false, initialCharacterId, onB
                 hiddenIds={(feed.hiddenSources||[]).filter(key=>key.startsWith(circle.id+':')).map(key=>key.split(':').at(-1)!)}
                 onSettings={()=>open({kind:'sources'})} onPost={source=>{const saved=feed.posts.find(p=>p.circleId===circle.id&&p.source?.externalId===source.externalId&&syncedPostEnabled(feed,p));open(saved&&!settings.hideRealPosts?{kind:'detail',postId:saved.id}:{kind:'weibo-detail',post:source});}}/>
             : panel?.kind==='weibo-detail'?<FriendFeedWeiboBrowser key={panel.post.externalId} post={panel.post} theme={theme} user={displayUser} onConnect={()=>open({kind:'sources'})}/>
+            : panel?.kind==='threads-settings'&&threadsConnection ? <ThreadsSettings workerUrl={threadsConnection.workerUrl} workerToken={threadsConnection.token}/>
             : panel?.kind==='sources'&&circle ? <div className="friend-feed-form ff-settings-page" aria-label="微博與真實內容設定">
                 <FriendFeedWeiboConnection circleId={circle.id} onTimeline={()=>{panelHistory.current=[];setPanel(undefined);setProfileId('');setPostFilter('all');}}/>
                 <FriendFeedWeiboTimeline feed={feed} circleId={circle.id} onConnect={()=>open({kind:'weibo'})} showConnectionLink={false}/>
@@ -443,7 +444,8 @@ export default function FriendFeedApp({embedded = false, initialCharacterId, onB
                 {panel.kind === 'settings' ? preferenceSection
                     ? <FriendFeedPreferences section={preferenceSection} value={settingsDraft} onChange={setSettingsDraft} disabled={busy} embedded={embedded} characters={characters} groups={characterGroups}/>
                     : <FriendFeedSettingsMenu disabled={busy} onPreferences={section=>open({kind:'settings',section})}
-                        onApi={()=>open({kind:'api'})} onSources={()=>open({kind:'sources'})} onRelations={()=>open({kind:'relations'})}
+                        onApi={()=>open({kind:'api'})} onSources={()=>open({kind:'sources'})}
+                        onThreads={!embedded?()=>open({kind:'threads-settings'}):undefined} onRelations={()=>open({kind:'relations'})}
                         onSetup={()=>{rememberPage();setShowSetup(true);setPanel(undefined);}}/>
                 : <>
                     <p className="friend-feed-author-label">{panel.kind === 'edit-comment' ? `編輯 ${panel.authorName} 的評論` : `以 ${selectedUserAccount?.name || '已停用账号'} 的身份`}{panel.kind === 'edit-comment' ? '' : panel.kind === 'post' ? '釋出' : '評論'}</p>

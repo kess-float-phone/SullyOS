@@ -1,56 +1,90 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { DB } from './db';
-import { syncThreadsFromWorker, getLocalThreadsPosts, normalizeWorkerUrl } from './threadsSync';
+import {afterEach, describe, expect, it, vi} from 'vitest';
+import {DB} from './db';
+import type {ThreadsPost} from '../types';
+import {disconnectThreads, fetchThreadsAuthorizeUrl, getLocalThreadsPosts, normalizeWorkerUrl, saveThreadsSettings, syncThreadsFromWorker} from './threadsSync';
 
 afterEach(async () => {
     vi.unstubAllGlobals();
     await DB.clearThreadsPosts();
 });
+const own: ThreadsPost = {id:'own', account:'her', username:'reader', text:'本人文章', mediaType:'TEXT', mediaUrl:null, permalink:'', postedAt:3000};
+const older: ThreadsPost = {...own, id:'older', account:'public', username:'writer', text:'公開文章', postedAt:1000};
+const stale: ThreadsPost = {...older, id:'unverified', account:'him', username:'old.test'};
+const res = (body: object, status=200) => new Response(JSON.stringify(body),{status});
 
-describe('normalizeWorkerUrl', () => {
-    it('去空白與結尾斜線', () => {
-        expect(normalizeWorkerUrl('https://worker.test/// ')).toBe('https://worker.test');
-    });
-});
+describe('Threads browser read scope', () => {
+    it('normalizes Worker base URL', () => expect(normalizeWorkerUrl('https://worker.test/// ')).toBe('https://worker.test'));
 
-describe('syncThreadsFromWorker', () => {
-    it('把 Worker 的貼文寫進本機 threads_posts，第二次只拉新的（since 取本機最大 postedAt）', async () => {
-        const seenUrls: string[] = [];
-        let firstAuth = '';
-        const fetchMock = vi.fn(async (url: string, init: any = {}) => {
-            seenUrls.push(url);
-            if (!firstAuth) firstAuth = init.headers?.Authorization ?? '';
-            const since = Number(new URL(url).searchParams.get('since') ?? 0);
-            const all = [
-                { id: 't-post-1', account: 'her', username: 'her_name', text: '第一則', mediaType: 'TEXT', mediaUrl: null, permalink: 'https://www.threads.com/t/1', postedAt: 1000 },
-                { id: 't-post-2', account: 'him', username: 'caleb613_xyz', text: '他發的', mediaType: 'TEXT', mediaUrl: null, permalink: 'https://www.threads.com/t/2', postedAt: 2000 },
-            ];
-            const posts = all.filter((p) => p.postedAt > since);
-            return new Response(JSON.stringify({ ok: true, posts, serverTime: 3000 }));
-        });
-        vi.stubGlobal('fetch', fetchMock);
-
-        const first = await syncThreadsFromWorker('https://worker.test/', 'worker-token');
-        expect(first.fetched).toBe(2);
-        expect(first.saved).toBe(2);
-        expect(firstAuth).toBe('Bearer worker-token');
-        expect(seenUrls[0]).toContain('/threads-sync?since=0');
-
-        const local = await getLocalThreadsPosts();
-        expect(local).toHaveLength(2);
-        expect(local[0].id).toBe('t-post-2'); // postedAt 倒序
-        expect(local[1].account).toBe('her');
-
-        const second = await syncThreadsFromWorker('https://worker.test', 'worker-token');
-        expect(second.fetched).toBe(0);
-        expect(seenUrls[1]).toContain('since=2000');
-        expect(await DB.getThreadsPosts()).toHaveLength(2); // 沒重複寫入
+    it('imports older posts of a selected public profile, hides old publisher rows, and scopes by Worker', async () => {
+        await DB.saveThreadsPosts([own, stale]);
+        const fetchMock = vi.fn(async () => res({posts:[own,older,stale], herUsername:'reader', publicUsername:'writer', serverTime:5000}));
+        vi.stubGlobal('fetch',fetchMock);
+        expect(await getLocalThreadsPosts('https://one.test')).toEqual([]);
+        expect(await syncThreadsFromWorker('https://one.test/', 'front-password')).toMatchObject({fetched:2,saved:2});
+        expect(fetchMock).toHaveBeenCalledWith('https://one.test/threads-sync?since=0&limit=200', expect.objectContaining({headers:{Authorization:'Bearer front-password'}}));
+        expect(await getLocalThreadsPosts('https://one.test')).toEqual([own,older]);
+        expect(await getLocalThreadsPosts('https://different.test')).toEqual([]);
+        expect(await DB.getThreadsPosts()).toHaveLength(3);
+        fetchMock.mockImplementation(async () => res({posts:[own],herUsername:'reader',publicUsername:null}));
+        await syncThreadsFromWorker('https://one.test','front-password');
+        expect(await getLocalThreadsPosts('https://one.test')).toEqual([own]);
+        expect(await DB.getThreadsPosts()).toHaveLength(3);
     });
 
-    it('Worker 回錯誤時拋出訊息，不寫庫', async () => {
-        vi.stubGlobal('fetch', vi.fn(async () =>
-            new Response(JSON.stringify({ ok: false, error: { code: 'unauthorized', message: '需要 LINE_WORKER_TOKEN' } }), { status: 401 })));
-        await expect(syncThreadsFromWorker('https://worker.test', 'wrong-token')).rejects.toThrow('需要 LINE_WORKER_TOKEN');
+    it('once disconnected cannot restore prior posts with a racing read', async () => {
+        let resolve!: (response: Response) => void;
+        vi.stubGlobal('fetch',vi.fn((url: string) => url.endsWith('/threads-disconnect')
+            ? Promise.resolve(res({ok:true}))
+            : new Promise<Response>(r => { resolve = r; })));
+        const read = syncThreadsFromWorker('https://race.test','fixture');
+        await disconnectThreads('https://race.test','fixture','her');
+        resolve(res({posts:[own,older],herUsername:'reader',publicUsername:'writer'}));
+        await expect(read).resolves.toMatchObject({fetched:0});
+        expect(await getLocalThreadsPosts('https://race.test')).toEqual([]);
+    });
+
+    it('handles an old Worker by verifying its owner and omitting any publisher rows', async () => {
+        vi.stubGlobal('fetch',vi.fn(async (url: string) => url.endsWith('/threads-status')
+            ? res({herUsername:'reader',tokens:{her:{configured:true,status:'valid'}}})
+            : res({posts:[own,stale]})));
+        await syncThreadsFromWorker('https://old.test','fixture');
+        expect(await getLocalThreadsPosts('https://old.test')).toEqual([own]);
+    });
+
+    it('hides previously validated cache if the Worker rejects the connection', async () => {
+        const fetchMock = vi.fn(async () => res({posts:[own],herUsername:'reader',publicUsername:null}));
+        vi.stubGlobal('fetch',fetchMock);
+        await syncThreadsFromWorker('https://expired.test','fixture');
+        expect(await getLocalThreadsPosts('https://expired.test')).toEqual([own]);
+        fetchMock.mockImplementation(async () => res({ok:false,error:{message:'連線已失效'}},401));
+        await expect(syncThreadsFromWorker('https://expired.test','fixture')).rejects.toThrow('連線已失效');
+        expect(await getLocalThreadsPosts('https://expired.test')).toEqual([]);
+        expect(await DB.getThreadsPosts()).toEqual([own]);
+    });
+
+    it('does not change the data on a Worker error', async () => {
+        vi.stubGlobal('fetch', vi.fn(async () => res({ok:false,error:{message:'需要連線口令'}},401)));
+        await expect(syncThreadsFromWorker('https://worker.test','wrong-token')).rejects.toThrow('需要連線口令');
         expect(await DB.getThreadsPosts()).toHaveLength(0);
+    });
+
+    it('limits OAuth navigation to the official Threads HTTPS authorize endpoint', async () => {
+        const fetchMock = vi.fn(async () => res({authorizeUrl:'https://www.threads.com/oauth/authorize?state=fixture'}));
+        vi.stubGlobal('fetch',fetchMock);
+        await expect(fetchThreadsAuthorizeUrl('https://test','fixture','her',true)).resolves.toMatchObject({authorizeUrl:'https://www.threads.com/oauth/authorize?state=fixture'});
+        expect(fetchMock.mock.calls.flat()).toContain('https://test/threads-oauth-url?account=her&public=1');
+        fetchMock.mockImplementation(async () => res({authorizeUrl:'https://threads.com.example/oauth/authorize'}));
+        await expect(fetchThreadsAuthorizeUrl('https://test','fixture','her')).rejects.toThrow('授權連結無效');
+    });
+
+    it('sends only intended settings and removes the previous public scope immediately', async () => {
+        const fetchMock = vi.fn(async (url: string) => url.endsWith('/threads-settings')
+            ? res({autoSyncEnabled:true, publicProfile:{username:'new.writer',status:'pending'}})
+            : res({posts:[own,older],herUsername:'reader',publicUsername:'writer'}));
+        vi.stubGlobal('fetch',fetchMock);
+        await syncThreadsFromWorker('https://settings.test','fixture');
+        await saveThreadsSettings('https://settings.test','fixture',{publicUsername:'new.writer'});
+        expect(fetchMock).toHaveBeenLastCalledWith('https://settings.test/threads-settings',expect.objectContaining({method:'POST',body:'{"publicUsername":"new.writer"}'}));
+        expect(await getLocalThreadsPosts('https://settings.test')).toEqual([own]);
     });
 });

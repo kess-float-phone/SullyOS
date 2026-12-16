@@ -13,8 +13,8 @@ export const preferenceTitles = {
 } as const;
 export type PreferenceSection = keyof typeof preferenceTitles;
 
-export default function FriendFeedSettingsMenu({onPreferences, onApi, onSources, onRelations, onSetup, disabled}: {
-    onPreferences: (section: PreferenceSection) => void; onApi: () => void; onSources: () => void;
+export default function FriendFeedSettingsMenu({onPreferences, onApi, onSources, onThreads, onRelations, onSetup, disabled}: {
+    onPreferences: (section: PreferenceSection) => void; onApi: () => void; onSources: () => void; onThreads?: () => void;
     onRelations: () => void; onSetup: () => void; disabled: boolean;
 }) {
     const row = (title: string, action: () => void, hint?: string) => <button key={title} type="button" disabled={disabled} onClick={action}>
@@ -36,6 +36,7 @@ export default function FriendFeedSettingsMenu({onPreferences, onApi, onSources,
             {row('嗶嗶 API 設定', onApi)}
             {/* iOS 安装包不带微博接入（docs/ios-package.md），不显示这一项 */}
             {packageHas('weibo')&&row('微博與真實內容', onSources, '連線 · 同步 · 主頁 · 閱讀權限')}
+            {onThreads&&row('連線 Threads', onThreads, '連線 · 同步 · 閱讀權限')}
         </div></section>
         <section><h2>幫助與其他</h2><div className="ff-settings-menu">
             {row('重新查看入門引導', onSetup)}
