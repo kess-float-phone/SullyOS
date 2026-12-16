@@ -5,7 +5,7 @@
 import 'fake-indexeddb/auto';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import type { BankTransaction, DiaryEntry, GalleryImage, RoomNote, SavingsGoal, Task } from '../types';
 import {
     PREVIEW_GALLERY_REVIEW,
@@ -220,8 +220,12 @@ describe('生活类组件的静态预览', () => {
         roomNote: '今天路过面包店',
         charGallery: size => size === '2x2' ? '小明' : PREVIEW_GALLERY_REVIEW,
     };
-    it.each(Object.keys(WIDGETS) as Kind[])('%s 每个尺寸都同步渲染出示例内容', async kind => {
-        const Widget = await loadWidget(kind);
+    const widgets = new Map<Kind, Awaited<ReturnType<typeof loadWidget>>>();
+    beforeAll(async () => {
+        for (const kind of Object.keys(WIDGETS) as Kind[]) widgets.set(kind, await loadWidget(kind));
+    }, 20_000);
+    it.each(Object.keys(WIDGETS) as Kind[])('%s 每个尺寸都同步渲染出示例内容', kind => {
+        const Widget = widgets.get(kind)!;
         for (const size of WIDGETS[kind][1]) {
             const html = render(Widget, kind, size, true);
             const text = expected[kind];

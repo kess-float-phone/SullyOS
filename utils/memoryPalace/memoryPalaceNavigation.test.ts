@@ -138,9 +138,13 @@ describe('MemoryPalaceApp list scroll preservation and return sync', () => {
         });
         await act(async () => {
             findClickableByText('儲存變更').click();
-            await new Promise(resolve => setTimeout(resolve, 30));
+            // IndexedDB persists the edit asynchronously; wait for the actual success signal.
+            await vi.waitFor(() => expect(addToast).toHaveBeenCalledWith('記憶設定已儲存', 'success'), {
+                timeout: 2_000,
+            });
         });
-        expect(addToast).toHaveBeenCalledWith('記憶設定已儲存', 'success');
+
+        expect((await MemoryNodeDB.getById(n2.id))?.tags).toEqual(['烟花', '纪念日']);
 
         // 左上角返回「全部记忆」：滚动位置仍为 420，且新标签立即展示在列表中
         await act(async () => {

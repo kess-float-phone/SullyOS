@@ -4,7 +4,7 @@
  */
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { NovelBook, SongSheet, VRGuestbookMessage } from '../types';
 import {
     PREVIEW_GUESTBOOK, PREVIEW_MUSIC_ROOM, PREVIEW_NOVEL, PREVIEW_SONG, PREVIEW_VR_RECENT,
@@ -240,7 +240,14 @@ const render = (Widget: React.FC<Record<string, unknown>>, kind: string, size: s
     renderToStaticMarkup(React.createElement(Widget, { id: `widget:${kind}#a1b2c`, size: sizeOf(size), config: {}, editing: false, staticPreview }));
 
 describe('静态预览', () => {
-    it('每个组件每个尺寸都同步排出示例内容', async () => {
+    const widgets = new Map<string, React.ComponentType<Record<string, unknown>>>();
+    beforeAll(async () => {
+        for (const [kind, [path]] of Object.entries(WIDGETS)) {
+            widgets.set(kind, (await import(path)).default);
+        }
+    }, 20_000);
+
+    it('每个组件每个尺寸都同步排出示例内容', () => {
         const expected: Record<keyof typeof WIDGETS, string> = {
             novelLatest: PREVIEW_NOVEL.title,
             songLatest: PREVIEW_SONG.title,
@@ -252,8 +259,8 @@ describe('静态预览', () => {
             battery: '76%',
             todaySpecial: formatSpecialDayHeading(getLocalDateKey()),
         };
-        for (const [kind, [path, sizes]] of Object.entries(WIDGETS)) {
-            const Widget = (await import(path)).default;
+        for (const [kind, [, sizes]] of Object.entries(WIDGETS)) {
+            const Widget = widgets.get(kind)!;
             for (const size of sizes) {
                 const html = render(Widget, kind, size, true);
                 expect(html, `${kind} ${size}`).toContain(expected[kind as keyof typeof WIDGETS]);

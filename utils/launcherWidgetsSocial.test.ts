@@ -5,7 +5,7 @@
 import React, { act } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createRoot } from 'react-dom/client';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import type { CharacterProfile, PhoneEvidence, UserImpression } from '../types';
 import { openDB } from './db';
 import { readFirstPrivateMessageAt, readLatestMessageBySource } from './launcherWidgetReads/social';
@@ -181,6 +181,9 @@ const render = async (path: string, kind: string, size: string, staticPreview: b
 };
 
 describe('静态预览', () => {
+    beforeAll(async () => {
+        for (const [, path] of WIDGETS) await import(path);
+    }, 20_000);
     it.each(WIDGETS)('%s 每个尺寸都同步排出示例内容', async (kind, path, sizes, expected) => {
         state.poison = false;
         state.os = previewOS();

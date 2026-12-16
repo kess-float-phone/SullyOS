@@ -8,7 +8,7 @@
 import React, { act } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createRoot } from 'react-dom/client';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { LauncherCustomWidget } from '../types';
 
 const POISON = {
@@ -68,13 +68,17 @@ const sizeOf = (text: string) => {
 };
 
 describe('信息组件：私人数据只在文本节点里', () => {
-    it.each([
-        ['chatShortcut', '../components/launcher/widgets/ChatShortcutWidget', ['1x1', '2x1'], [`${POISON.unread} 条未读`]],
+    const cases = [
+        ['chatShortcut', '../components/launcher/widgets/ChatShortcutWidget', ['1x1', '2x1'], [`${POISON.unread} 則未讀`]],
         ['chatPreview', '../components/launcher/widgets/ChatPreviewWidget', ['2x2', '4x2'], [POISON.message]],
         ['charStatus', '../components/launcher/widgets/CharStatusWidget', ['2x2', '4x1'], [POISON.activity, POISON.mood]],
         ['bankMonth', '../components/launcher/widgets/BankMonthWidget', ['2x2', '2x1'], [String(POISON.expense), String(POISON.balance)]],
         ['anniversary', '../components/launcher/widgets/AnniversaryWidget', ['2x2', '2x1'], [POISON.anniversary, String(POISON.days)]],
-    ] as const)('%s', async (kind, path, sizes, shown) => {
+    ] as const;
+    beforeAll(async () => {
+        for (const [, path] of cases) await import(path);
+    }, 20_000);
+    it.each(cases)('%s', async (kind, path, sizes, shown) => {
         const Widget = (await import(path)).default as React.FC<Record<string, unknown>>;
         for (const size of sizes) {
             const markup = renderToStaticMarkup(React.createElement(Widget, { id: `widget:${kind}#a1b2c`, size: sizeOf(size), config: {}, editing: false, staticPreview: false }));

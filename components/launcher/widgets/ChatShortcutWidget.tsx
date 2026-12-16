@@ -46,7 +46,7 @@ const ChatShortcutWidget: React.FC<LauncherWidgetProps> = ({ size, config, editi
     }
 
     const summary = unread > 0
-        ? `${unread} 条未读`
+        ? `${unread} 則未讀`
         : last ? last.text : last === null ? '还没有聊过，打个招呼吧' : '';
     return (
         <WidgetCard kind={KIND} size={size} label={label} editing={editing} onClick={onClick}

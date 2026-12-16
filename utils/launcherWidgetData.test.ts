@@ -1,4 +1,6 @@
-import { describe, expect, it, vi } from 'vitest';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Anniversary, BankTransaction, ScheduleSlot } from '../types';
 import {
     PREVIEW_MESSAGE_TEXT,
@@ -168,7 +170,9 @@ describe('buildWidgetTemplateValues', () => {
 
 // 美化分享预览走 renderToStaticMarkup、不跑 effect：五个组件每个尺寸都要同步排出示例内容，且图片只走 TokenImg
 describe('桌面信息组件的静态预览', () => {
-    it('每个尺寸都同步渲染出内容，不是空白或加载态', async () => {
+    let widgets: Record<string, readonly [React.ComponentType<import('../components/launcher/widgetTypes').LauncherWidgetProps>, readonly string[], string]>;
+
+    beforeAll(async () => {
         vi.doMock('../context/OSContext', () => ({
             isPaperWallpaper: () => false,
             useOS: () => ({
@@ -177,15 +181,17 @@ describe('桌面信息组件的静态预览', () => {
                 userProfile: { name: '小明' }, openApp: () => {}, setActiveCharacterId: () => {},
             }),
         }));
-        const { renderToStaticMarkup } = await import('react-dom/server');
-        const { createElement } = await import('react');
-        const widgets = {
+        widgets = {
             chatShortcut: [(await import('../components/launcher/widgets/ChatShortcutWidget')).default, ['1x1', '2x1'], '小明'],
             chatPreview: [(await import('../components/launcher/widgets/ChatPreviewWidget')).default, ['2x2', '4x2'], PREVIEW_MESSAGE_TEXT],
             charStatus: [(await import('../components/launcher/widgets/CharStatusWidget')).default, ['2x2', '4x1'], '在咖啡馆看书'],
             bankMonth: [(await import('../components/launcher/widgets/BankMonthWidget')).default, ['2x2', '2x1'], '¥1286.5'],
             anniversary: [(await import('../components/launcher/widgets/AnniversaryWidget')).default, ['2x2', '2x1'], '第一次见面'],
         } as const;
+    }, 20_000);
+    afterAll(() => { vi.doUnmock('../context/OSContext'); });
+
+    it('每个尺寸都同步渲染出内容，不是空白或加载态', () => {
         for (const [kind, [Widget, sizes, expected]] of Object.entries(widgets)) {
             for (const text of sizes) {
                 const [w, h] = text.split('x').map(Number);
@@ -195,7 +201,6 @@ describe('桌面信息组件的静态预览', () => {
                 expect(html).toMatch(/^<button[^>]*class="sully-widget-card/);
             }
         }
-        vi.doUnmock('../context/OSContext');
     });
 });
 

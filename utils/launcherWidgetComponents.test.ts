@@ -5,8 +5,10 @@
  * useOS 换成一个由测试控制的 React context，能在确认框等待期间换一份主题。
  */
 import React, { act } from 'react';
+import { createPortal } from 'react-dom';
+import { isEventFromPortal } from '../components/launcher/builtin/overlayHost';
 import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { LauncherCustomWidget } from '../types';
 import { SAMPLE_CUSTOM_WIDGET } from './launcherWidgetTemplate';
 
@@ -65,8 +67,8 @@ const osValue = (theme: Record<string, unknown>, extra: Record<string, unknown> 
     theme, updateTheme, addToast: () => {}, openApp: () => {}, characters: [], activeCharacterId: null, isDataLoaded: false,
     virtualTime: { hours: 9, minutes: 0 }, ...extra,
 });
-const render = async (value: Record<string, unknown>, element: React.ReactElement) => {
-    await act(async () => { root.render(React.createElement(OSTestContext.Provider, { value }, element)); });
+const render = (value: Record<string, unknown>, element: React.ReactElement) => {
+    act(() => { root.render(React.createElement(OSTestContext.Provider, { value }, element)); });
 };
 const buttonByText = (text: string) => [...container.querySelectorAll('button')].find(button => button.textContent === text)!;
 const typeInto = (textarea: HTMLTextAreaElement, value: string) => {
@@ -76,15 +78,19 @@ const typeInto = (textarea: HTMLTextAreaElement, value: string) => {
 };
 
 describe('自制模板管理面板', () => {
+    let CustomWidgetManager: typeof import('../components/launcher/CustomWidgetManager').CustomWidgetManager;
+    beforeAll(async () => {
+        ({ CustomWidgetManager } = await import('../components/launcher/CustomWidgetManager'));
+    }, 20_000);
+
     it('替换同名模板：确认之后按最新的主题算补丁，确认期间别处加的模板不会被盖掉', async () => {
-        const { CustomWidgetManager } = await import('../components/launcher/CustomWidgetManager');
         const manager = React.createElement(CustomWidgetManager);
-        await render(osValue({ launcherCustomWidgets: [TEMPLATE_A] }), manager);
+        render(osValue({ launcherCustomWidgets: [TEMPLATE_A] }), manager);
         await act(async () => { typeInto(container.querySelector('textarea[aria-label="模板 JSON"]')!, JSON.stringify({ ...TEMPLATE_A, name: '模板甲新版' })); });
         await act(async () => { buttonByText('匯入模板').click(); });
         expect(hoisted.confirmResolve).toBeTypeOf('function');
         // 确认框开着的时候，别处往主题里加了一个模板
-        await render(osValue({ launcherCustomWidgets: [TEMPLATE_A, TEMPLATE_B] }), manager);
+        render(osValue({ launcherCustomWidgets: [TEMPLATE_A, TEMPLATE_B] }), manager);
         await act(async () => { hoisted.confirmResolve!(true); });
         expect(updateTheme).toHaveBeenCalledTimes(1);
         const patch = updateTheme.mock.calls[0][0] as { launcherCustomWidgets: LauncherCustomWidget[] };
@@ -92,27 +98,30 @@ describe('自制模板管理面板', () => {
     });
 
     it('删除模板：确认之后按最新的主题算补丁，确认期间照片组件刚写进去的图不会被盖回去', async () => {
-        const { CustomWidgetManager } = await import('../components/launcher/CustomWidgetManager');
         const manager = React.createElement(CustomWidgetManager);
         const instances = { 'widget:custom:tpl-a#k3x9a': {} };
-        await render(osValue({ launcherCustomWidgets: [TEMPLATE_A], launcherWidgetInstances: instances }), manager);
+        render(osValue({ launcherCustomWidgets: [TEMPLATE_A], launcherWidgetInstances: instances }), manager);
         await act(async () => { buttonByText('刪除').click(); });
-        await render(osValue({
+        expect(hoisted.confirmResolve).toBeTypeOf('function');
+        expect(updateTheme).not.toHaveBeenCalled();
+        render(osValue({
             launcherCustomWidgets: [TEMPLATE_A],
             launcherWidgetInstances: { ...instances, 'widget:photo#p1q2r': { config: { image: 'blobref:new' } } },
         }), manager);
         await act(async () => { hoisted.confirmResolve!(true); });
+        expect(updateTheme).toHaveBeenCalledTimes(1);
         const patch = updateTheme.mock.calls[0][0] as { launcherWidgetInstances: Record<string, unknown>; launcherCustomWidgets: unknown[] };
         expect(patch.launcherWidgetInstances).toEqual({ 'widget:photo#p1q2r': { config: { image: 'blobref:new' } } });
         expect(patch.launcherCustomWidgets).toEqual([]);
     });
 
     it('选文件导入：读文件失败和保存失败分开报', async () => {
-        const { CustomWidgetManager } = await import('../components/launcher/CustomWidgetManager');
         const manager = React.createElement(CustomWidgetManager);
         updateTheme.mockRejectedValueOnce(new Error('quota'));
-        await render(osValue({ launcherCustomWidgets: [] }), manager);
-        const input = container.querySelector<HTMLInputElement>('input[type="file"]')!;
+        render(osValue({ launcherCustomWidgets: [] }), manager);
+        const input = container.querySelector<HTMLInputElement>('input[type="file"]');
+        expect(input).toBeInstanceOf(HTMLInputElement);
+        if (!input) throw new Error('File input was not mounted');
         const pick = async (file: File) => {
             Object.defineProperty(input, 'files', { value: [file], configurable: true });
             await act(async () => { input.dispatchEvent(new Event('change', { bubbles: true })); });
@@ -130,10 +139,10 @@ describe('自制模板管理面板', () => {
     });
 
     it('内容校验不过的模板在列表里标出「有问题」和报错的第一句', async () => {
-        const { CustomWidgetManager } = await import('../components/launcher/CustomWidgetManager');
         const broken = { ...TEMPLATE_B, html: '<script>alert(1)</script>' };
-        await render(osValue({ launcherCustomWidgets: [TEMPLATE_A, broken] }), React.createElement(CustomWidgetManager));
+        render(osValue({ launcherCustomWidgets: [TEMPLATE_A, broken] }), React.createElement(CustomWidgetManager));
         const items = [...container.querySelectorAll('li')];
+        expect(items).toHaveLength(2);
         expect(items[0].textContent).not.toContain('有問題');
         expect(items[1].textContent).toContain('有問題');
         expect(items[1].textContent).toContain('html 里不能有 <script> 标签。');
@@ -142,69 +151,89 @@ describe('自制模板管理面板', () => {
 });
 
 describe('校验不过的模板组件', () => {
-    it('整理模式下画虚线占位，平时什么都不画', async () => {
+    let TemplateWidget: typeof import('../components/launcher/widgets/TemplateWidget').default;
+    beforeAll(async () => {
         vi.doMock('../components/launcher/widgetData', () => ({
             useWidgetCharacter: () => null,
             useOpenCharacterChat: () => () => {},
             useWidgetTemplateData: () => ({}),
         }));
-        const TemplateWidget = (await import('../components/launcher/widgets/TemplateWidget')).default;
+        try {
+            ({ default: TemplateWidget } = await import('../components/launcher/widgets/TemplateWidget'));
+        } finally {
+            vi.doUnmock('../components/launcher/widgetData');
+        }
+    }, 20_000);
+
+    it('整理模式下画虚线占位，平时什么都不画', () => {
         const theme = { launcherCustomWidgets: [{ ...TEMPLATE_A, html: '<script>x</script>' }] };
         const props = { id: 'widget:custom:tpl-a#k3x9a', size: { w: 2, h: 2 }, config: {}, staticPreview: false };
-        await render(osValue(theme), React.createElement(TemplateWidget, { ...props, editing: true }));
+        render(osValue(theme), React.createElement(TemplateWidget, { ...props, editing: true }));
         const placeholder = container.querySelector('.launcher-widget-placeholder');
         expect(placeholder?.textContent).toBe('這個模板有問題，無法顯示');
-        await render(osValue(theme), React.createElement(TemplateWidget, { ...props, editing: false }));
+        render(osValue(theme), React.createElement(TemplateWidget, { ...props, editing: false }));
         expect(container.innerHTML).toBe('');
-        vi.doUnmock('../components/launcher/widgetData');
     });
 });
 
 describe('月历和装饰图只在用到的值变了时重画', () => {
-    it('每分钟的时间变化、新消息不会让月历重排', async () => {
-        const { CalendarWidget } = await import('../components/launcher/builtin/CalendarWidget');
+    let CalendarWidget: typeof import('../components/launcher/builtin/CalendarWidget').CalendarWidget;
+    let decorImageWidget: typeof import('../components/launcher/builtin/ImageWidgets').decorImageWidget;
+    beforeAll(async () => {
+        ({ CalendarWidget } = await import('../components/launcher/builtin/CalendarWidget'));
+        ({ decorImageWidget } = await import('../components/launcher/builtin/ImageWidgets'));
+    }, 20_000);
+
+    it('每分钟的时间变化、新消息不会让月历重排', () => {
         const theme = { scheduleAppTheme: undefined };
         const characters: unknown[] = [];
         const element = React.createElement(CalendarWidget, { id: 'widget:calendar', size: { w: 4, h: 6 }, config: {}, editing: false, staticPreview: false });
-        await render(osValue(theme, { characters }), element);
+        render(osValue(theme, { characters }), element);
         const first = hoisted.calendarRenders;
         expect(first).toBeGreaterThan(0);
-        await render(osValue(theme, { characters, virtualTime: { hours: 9, minutes: 1 }, lastMsgTimestamp: 5, openApp: () => {} }), element);
+        render(osValue(theme, { characters, virtualTime: { hours: 9, minutes: 1 }, lastMsgTimestamp: 5, openApp: () => {} }), element);
         expect(hoisted.calendarRenders).toBe(first);
     });
 
-    it('装饰图不随无关的 context 变化重画', async () => {
-        const { decorImageWidget } = await import('../components/launcher/builtin/ImageWidgets');
+    it('装饰图不随无关的 context 变化重画', () => {
         const Decor = decorImageWidget('tl', true);
         const theme = { launcherWidgets: { tl: 'blobref:decor' } };
         const element = React.createElement(Decor, { id: 'widget:imageTL', size: { w: 2, h: 2 }, config: {}, editing: false, staticPreview: false });
-        await render(osValue(theme), element);
+        render(osValue(theme), element);
         const first = hoisted.tokenImgRenders;
         expect(first).toBeGreaterThan(0);
-        await render(osValue(theme, { virtualTime: { hours: 9, minutes: 1 }, lastMsgTimestamp: 5 }), element);
+        render(osValue(theme, { virtualTime: { hours: 9, minutes: 1 }, lastMsgTimestamp: 5 }), element);
         expect(hoisted.tokenImgRenders).toBe(first);
         // 图换了照样重画
-        await render(osValue({ launcherWidgets: { tl: 'blobref:other' } }), element);
+        render(osValue({ launcherWidgets: { tl: 'blobref:other' } }), element);
         expect(hoisted.tokenImgRenders).toBeGreaterThan(first);
     });
 });
 
 describe('portal 里的鼠标事件不驱动桌面翻页', () => {
-    it('isEventFromPortal 按 DOM 判断：portal 里的事件为真，翻页容器里的为假', async () => {
-        const { createPortal } = await import('react-dom');
-        const { isEventFromPortal } = await import('../components/launcher/builtin/overlayHost');
+    it('isEventFromPortal 按 DOM 判断：portal 里的事件为真，翻页容器里的为假', () => {
         const overlay = document.createElement('div');
         document.body.appendChild(overlay);
         const seen: boolean[] = [];
-        await act(async () => {
-            root.render(React.createElement('div', { onMouseDown: (event: React.MouseEvent) => seen.push(isEventFromPortal(event)) },
-                React.createElement('span', { id: 'inside' }),
-                createPortal(React.createElement('span', { id: 'portaled' }), overlay)));
-        });
-        document.getElementById('inside')!.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
-        document.getElementById('portaled')!.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
-        expect(seen).toEqual([false, true]);
-        overlay.remove();
+        try {
+            act(() => {
+                root.render(React.createElement('div', { onMouseDown: (event: React.MouseEvent) => seen.push(isEventFromPortal(event)) },
+                    React.createElement('span', { id: 'inside' }),
+                    createPortal(React.createElement('span', { id: 'portaled' }), overlay)));
+            });
+            const inside = container.querySelector('#inside');
+            const portaled = overlay.querySelector('#portaled');
+            expect(inside).toBeInstanceOf(HTMLElement);
+            expect(portaled).toBeInstanceOf(HTMLElement);
+            if (!inside || !portaled) throw new Error('Mouse event targets were not mounted');
+            inside.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+            portaled.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+            expect(seen).toEqual([false, true]);
+        } finally {
+            // Unmount the portal before removing its host, even when an assertion fails.
+            act(() => root.render(null));
+            overlay.remove();
+        }
     });
 
     it('翻页容器的按下、拖动、点击处理开头都先排除 portal 里的事件', async () => {

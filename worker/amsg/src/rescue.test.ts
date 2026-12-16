@@ -7,6 +7,8 @@
 //   - 开着时 cron 不投递。
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createRequire } from 'node:module';
+// @ts-ignore jsdom 只作测试依赖，仓库没装它的类型声明
+import { JSDOM } from 'jsdom';
 import { ReiClient } from '@rei-standard/amsg-client';
 import { createD1Adapter } from '@rei-standard/amsg-server/cloudflare';
 import worker from './index';
@@ -268,42 +270,42 @@ describe('救援页', () => {
     env.AMSG_RESCUE_TOKEN = rescueToken;
     const html = await (await fetch(`${baseUrl}/rescue`)).text();
 
-    // @ts-ignore jsdom 只作测试依赖，仓库没装它的类型声明
-    const { JSDOM } = await import('jsdom');
     const dom = new JSDOM(html, { url: `${baseUrl}/rescue`, runScripts: 'dangerously', pretendToBeVisual: true,
       beforeParse(window: any) {
         window.fetch = (input: any, init?: any) => fetch(new URL(String(input), `${baseUrl}/rescue`).toString(), init);
         window.URL.createObjectURL = (blob: Blob) => { (window as any).__blob = blob; return 'blob:rescue-test'; };
         window.HTMLAnchorElement.prototype.click = function click() { (window as any).__downloaded = this.download; };
       } });
-    const document: Document = dom.window.document;
-    (document.getElementById('token') as HTMLInputElement).value = rescueToken;
-    (document.getElementById('start') as HTMLButtonElement).click();
+    try {
+      const document: Document = dom.window.document;
+      (document.getElementById('token') as HTMLInputElement).value = rescueToken;
+      (document.getElementById('start') as HTMLButtonElement).click();
 
-    const status = document.getElementById('status')!;
-    for (let i = 0; i < 200 && !/导出完成|导出失败/.test(status.textContent ?? ''); i += 1) {
-      await new Promise((resolve) => setTimeout(resolve, 10));
+      const status = document.getElementById('status')!;
+      await vi.waitFor(() => expect(status.textContent).toMatch(/导出完成|导出失败/), { timeout: 3_000 });
+      expect(status.textContent).toContain('导出完成');
+      expect((dom.window as any).__downloaded).toMatch(/^sullyos-amsg-rescue-\d{4}-\d{2}-\d{2}\.json$/);
+
+      const blob: Blob = (dom.window as any).__blob;
+      const text: string = await new Promise((resolve, reject) => {
+        const reader = new dom.window.FileReader();
+        reader.onload = () => resolve(String(reader.result));
+        reader.onerror = () => reject(reader.error);
+        reader.readAsText(blob as any);
+      });
+      const out = JSON.parse(text);
+      expect(out.format).toBe('sullyos-amsg-rescue');
+      expect(out.errors).toEqual([]);
+      expect(out.users[userId].clientState['amsg:char:c1'].fire_pack).toEqual(firePack);
+      expect(out.users[userId].tables.llm_credentials[0].decoded.encrypted_value.value.apiKey).toBe('sk-rescue-test-key');
+
+      const cards = document.querySelectorAll('.char');
+      expect(Array.from(cards).map((card) => card.querySelector('h2')?.textContent)).toContain('测试角色');
+      const c1 = Array.from(cards).find((card) => card.querySelector('h2')?.textContent === '测试角色')!;
+      (Array.from(c1.querySelectorAll('button')).find((b) => b.textContent?.includes('提示词')) as HTMLButtonElement).click();
+      expect((c1.querySelector('textarea') as HTMLTextAreaElement).value).toBe(firePack.template);
+    } finally {
+      dom.window.close();
     }
-    expect(status.textContent).toContain('导出完成');
-    expect((dom.window as any).__downloaded).toMatch(/^sullyos-amsg-rescue-\d{4}-\d{2}-\d{2}\.json$/);
-
-    const blob: Blob = (dom.window as any).__blob;
-    const text: string = await new Promise((resolve) => {
-      const reader = new dom.window.FileReader();
-      reader.onload = () => resolve(String(reader.result));
-      reader.readAsText(blob as any);
-    });
-    const out = JSON.parse(text);
-    expect(out.format).toBe('sullyos-amsg-rescue');
-    expect(out.errors).toEqual([]);
-    expect(out.users[userId].clientState['amsg:char:c1'].fire_pack).toEqual(firePack);
-    expect(out.users[userId].tables.llm_credentials[0].decoded.encrypted_value.value.apiKey).toBe('sk-rescue-test-key');
-
-    const cards = document.querySelectorAll('.char');
-    expect(Array.from(cards).map((card) => card.querySelector('h2')?.textContent)).toContain('测试角色');
-    const c1 = Array.from(cards).find((card) => card.querySelector('h2')?.textContent === '测试角色')!;
-    (Array.from(c1.querySelectorAll('button')).find((b) => b.textContent?.includes('提示词')) as HTMLButtonElement).click();
-    expect((c1.querySelector('textarea') as HTMLTextAreaElement).value).toBe(firePack.template);
-    dom.window.close();
   });
 });

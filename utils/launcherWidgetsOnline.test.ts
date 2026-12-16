@@ -6,7 +6,7 @@
 import React, { act } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createRoot } from 'react-dom/client';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SocialPost } from '../types';
 import { weatherSourceOrder } from './weatherSources';
 import {
@@ -164,11 +164,14 @@ const props = (kind: string, size: string, staticPreview: boolean, config: Recor
     ({ id: `widget:${kind}#a1b2c`, size: sizeOf(size), config, editing: false, staticPreview });
 
 describe('静态预览', () => {
-    it('每个尺寸同步排出示例内容，根是 sully-widget-card 按钮', async () => {
-        const widgets = [
-            ['weather', (await import('../components/launcher/widgets/WeatherWidget')).default, ['2x2', '4x2', '4x4'], '上海'],
-            ['sparkHot', (await import('../components/launcher/widgets/SparkHotWidget')).default, ['2x2', '4x2'], '楼下新开的面包店'],
-        ] as const;
+    const loadWidgets = async () => [
+        ['weather', (await import('../components/launcher/widgets/WeatherWidget')).default, ['2x2', '4x2', '4x4'], '上海'],
+        ['sparkHot', (await import('../components/launcher/widgets/SparkHotWidget')).default, ['2x2', '4x2'], '楼下新开的面包店'],
+    ] as const;
+    let widgets: Awaited<ReturnType<typeof loadWidgets>>;
+    beforeAll(async () => { widgets = await loadWidgets(); }, 20_000);
+
+    it('每个尺寸同步排出示例内容，根是 sully-widget-card 按钮', () => {
         for (const [kind, Widget, sizes, expected] of widgets) {
             for (const size of sizes) {
                 const html = renderToStaticMarkup(React.createElement(Widget, props(kind, size, true)));
