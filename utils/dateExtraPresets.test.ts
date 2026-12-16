@@ -24,7 +24,7 @@ it('applies, duplicates, updates and deletes presets without clearing the curren
         expect(button).toBeTruthy(); button!.click();
     });
     const choose = async (id: string) => {
-        await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="自定义补充预设"]')!.click());
+        await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="自訂補充預設"]')!.click());
         await act(async () => [...host.querySelectorAll<HTMLButtonElement>('[data-preset-id]')].find(button => button.dataset.presetId === id)!.click());
     };
     try {
@@ -32,19 +32,19 @@ it('applies, duplicates, updates and deletes presets without clearing the curren
         await choose('a'); expect(draft).toBe('生活细节');
         await act(async () => edit('新的生活细节'));
         expect(saved[0].content).toBe('生活细节');
-        await click('存为新预设');
+        await click('存為新預設');
         expect(saved).toHaveLength(3); expect(saved[2].content).toBe('新的生活细节');
         await choose('b'); expect(draft).toBe('加快节奏');
         await act(async () => edit('放慢节奏'));
-        await click('更新所选预设'); expect(saved[1].content).toBe('加快节奏');
-        await click('确认覆盖所选预设'); expect(saved[1].content).toBe('放慢节奏');
-        await click('删除预设'); expect(saved).toHaveLength(3);
-        await click('确认删除预设（保留当前补充）');
+        await click('更新所選預設'); expect(saved[1].content).toBe('加快节奏');
+        await click('確認覆蓋所選預設'); expect(saved[1].content).toBe('放慢节奏');
+        await click('刪除預設'); expect(saved).toHaveLength(3);
+        await click('確定刪除預設（保留目前補充）');
         expect(saved).toHaveLength(2); expect(draft).toBe('放慢节奏');
         // The two remaining presets share a name; delete only the selected ID.
         expect(saved.map(item => item.name)).toEqual(['日常', '日常']);
         await choose(saved[1].id);
-        await click('删除预设'); await click('确认删除预设（保留当前补充）');
+        await click('刪除預設'); await click('確定刪除預設（保留目前補充）');
         expect(saved).toEqual([{id: 'a', name: '日常', content: '生活细节'}]);
         expect(draft).toBe('新的生活细节');
         expect(stripSensitiveCardFields({ name: '角色', dateExtraPresets: saved })).toEqual({ name: '角色' });
@@ -69,7 +69,7 @@ it('saves a complete experience with an empty supplement and keeps legacy applic
         expect(button).toBeTruthy(); expect(button!.disabled).toBe(false); button!.click();
     });
     const choose = async (id: string) => {
-        await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="自定义补充预设"]')!.click());
+        await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="自訂補充預設"]')!.click());
         await act(async () => [...host.querySelectorAll<HTMLButtonElement>('[data-preset-id]')].find(button => button.dataset.presetId === id)!.click());
     };
     try {
@@ -77,19 +77,19 @@ it('saves a complete experience with an empty supplement and keeps legacy applic
         await choose('legacy');
         expect(active).toMatchObject({ style: 'plain', sceneSeed: '书房', extra: '旧补充' });
         await act(async () => edit({ ...active, extra: '' }));
-        await click('存为新预设');
+        await click('存為新預設');
         expect(saved[1].experience).toEqual(active);
         expect(saved[0]).not.toHaveProperty('experience');
         const completeId = saved[1].id;
         await act(async () => edit({ ...active, sceneSeed: '厨房', tone: 'direct_affection' }));
-        await click('更新所选预设');
+        await click('更新所選預設');
         expect(saved[1].experience?.sceneSeed).toBe('书房');
-        await click('确认覆盖所选预设');
+        await click('確認覆蓋所選預設');
         expect(saved[1].experience?.sceneSeed).toBe('厨房');
         await choose('legacy');
         await choose(completeId);
         expect(active).toMatchObject({ tone: 'direct_affection', sceneSeed: '厨房', extra: '' });
-        await click('删除预设'); await click('确认删除预设（保留当前补充）');
+        await click('刪除預設'); await click('確定刪除預設（保留目前補充）');
         expect(saved).toHaveLength(1);
         expect(active.sceneSeed).toBe('厨房');
     } finally { act(() => root.unmount()); host.remove(); }

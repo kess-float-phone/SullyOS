@@ -36,7 +36,7 @@ const click = async (button: Element | null) => {
     expect(button).not.toBeNull();
     await act(async () => button!.dispatchEvent(new MouseEvent('click', { bubbles: true })));
 };
-const playLine = () => click(container.querySelector('button[title="播放；长按可收藏"]'));
+const playLine = () => click(container.querySelector('button[title="播放；長按可收藏"]'));
 beforeEach(() => {
     vi.clearAllMocks();
     mocks.config = { ttsProvider: 'elevenlabs', elevenLabsModel: 'eleven_v4' };
@@ -76,7 +76,7 @@ describe('见面播放不单独翻译，生成成功后直接重播', () => {
     it('整段朗读使用逐行译文并复用音频', async () => {
         props.messages[0].content = '[normal] 他挥手。 <date-voice lang="en">He waved.</date-voice>\n' + content;
         await render();
-        const button = Array.from(container.querySelectorAll('button')).find(b => b.textContent === '朗读最新一段')!;
+        const button = Array.from(container.querySelectorAll('button')).find(b => b.textContent === '朗讀最新一段')!;
         await click(button); await click(button);
         expect(mocks.speak).toHaveBeenCalledTimes(1);
         expect(mocks.speak.mock.calls[0][1]).toBe('He waved.\n[whispers] You are here.');
@@ -113,7 +113,7 @@ describe('见面播放不单独翻译，生成成功后直接重播', () => {
     it('GAL 自动朗读后手动重播用同一个缓存', async () => {
         props.initialState.isNovelMode = false;
         await render();
-        await vi.waitFor(() => expect(container.querySelector('button[title="播放；长按可收藏"]')).not.toBeNull());
+        await vi.waitFor(() => expect(container.querySelector('button[title="播放；長按可收藏"]')).not.toBeNull());
         await playLine();
         expect(mocks.speak).toHaveBeenCalledTimes(1);
         expect(mocks.replay).toHaveBeenCalledTimes(1);

@@ -21,14 +21,14 @@ it.each(['', '  \n  '])('空白草稿 %j 使用合并按钮续写；失败可重
             initialState: { draftInput: draft, isNovelMode: true }, onSendMessage: send, onReroll: vi.fn(), onExit: vi.fn(), onSettings: vi.fn(),
         } as any)));
         expect(host.querySelector('[aria-label="继续当前见面"]')).toBeNull();
-        await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="展示输入框"]')!.click());
+        await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="展示輸入框"]')!.click());
         expect(host.querySelector<HTMLTextAreaElement>('[aria-label="见面输入"]')!.placeholder).toBe('如果留空，则继续当前剧情');
         const button = host.querySelector<HTMLButtonElement>('.date-composer__send')!;
         expect(button.textContent).toBe('继续');
         expect(button.disabled).toBe(false);
         await act(async () => button.click());
         expect(send).toHaveBeenNthCalledWith(1, MEETING_CONTINUE_DISPLAY_TEXT, 'continue');
-        expect(host.querySelector('.date-composer__send')!.textContent).toBe('重试');
+        expect(host.querySelector('.date-composer__send')!.textContent).toBe('重試');
         await act(async () => host.querySelector<HTMLButtonElement>('.date-composer__send')!.click());
         expect(send).toHaveBeenNthCalledWith(2, MEETING_CONTINUE_DISPLAY_TEXT, undefined);
         expect(host.querySelector('[aria-label="见面输入"]')).toBeNull();
@@ -45,8 +45,8 @@ it.each(['direct', 'opening', 'resume'] as const)('%s 进入时输入框折叠�
     try {
         await act(async () => root.render(React.createElement(DateSession, props)));
         expect(host.querySelector('[aria-label="见面输入"]')).toBeNull();
-        expect(host.querySelector('.date-input-hint')?.textContent).toBe('点这里展开输入框');
-        await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="展示输入框"]')!.click());
+        expect(host.querySelector('.date-input-hint')?.textContent).toBe('點這裡展開輸入框');
+        await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="展示輸入框"]')!.click());
         expect(host.querySelector('.date-input-hint')).toBeNull();
         expect(host.querySelector<HTMLTextAreaElement>('[aria-label="见面输入"]')!.value).toBe(mode === 'resume' ? '保留草稿。' : '');
         expect(localStorage.getItem('sully-date-entry-guide-v1')).toBe('input-seen');
@@ -68,15 +68,15 @@ it('点选只追加到草稿，补充后按发送；原有草稿不被覆盖', a
             messages: [{ id: 1, charId: 'c', role: 'assistant', type: 'text', content: '[happy] "茶好了。"', timestamp: 1, metadata: { dateActionChoices: choices } }], peekStatus: '',
             initialState: { draftInput: '我先坐下。', isNovelMode: true }, onSendMessage: send, onReroll: vi.fn(), onExit: vi.fn(), onSettings: vi.fn(),
         } as any)));
-        expect(host.querySelector('[aria-label="行动建议"]')).toBeNull();
-        await act(async () => [...host.querySelectorAll('button')].find(b => b.textContent === '查看行动建议')!.click());
-        expect(host.querySelector('[aria-label="行动建议"]')?.querySelectorAll('button')).toHaveLength(5);
-        expect(host.querySelector('[aria-label="行动建议"]')?.getAttribute('role')).toBe('dialog');
-        expect(host.querySelector('[aria-label="行动建议"]')?.contains(host.querySelector('[aria-label="见面输入"]'))).toBe(false);
-        await act(async () => [...host.querySelectorAll('button')].find(b => b.textContent === '收起建议')!.click());
-        expect(host.querySelector('[aria-label="行动建议"]')).toBeNull();
-        if (!host.querySelector('[aria-label="见面输入"]')) await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="展示输入框"]')!.click());
-        await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="重新选择行动建议"]')!.click());
+        expect(host.querySelector('[aria-label="行動建議"]')).toBeNull();
+        await act(async () => [...host.querySelectorAll('button')].find(b => b.textContent === '檢視行動建議')!.click());
+        expect(host.querySelector('[aria-label="行動建議"]')?.querySelectorAll('button')).toHaveLength(5);
+        expect(host.querySelector('[aria-label="行動建議"]')?.getAttribute('role')).toBe('dialog');
+        expect(host.querySelector('[aria-label="行動建議"]')?.contains(host.querySelector('[aria-label="见面输入"]'))).toBe(false);
+        await act(async () => [...host.querySelectorAll('button')].find(b => b.textContent === '收起建議')!.click());
+        expect(host.querySelector('[aria-label="行動建議"]')).toBeNull();
+        if (!host.querySelector('[aria-label="见面输入"]')) await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="展示輸入框"]')!.click());
+        await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="重新選擇行動建議"]')!.click());
         await act(async () => [...host.querySelectorAll('button')].find(b => b.textContent?.includes('申请变数'))!.click());
         const input = host.querySelector<HTMLTextAreaElement>('[aria-label="见面输入"]')!;
         expect(input.value).toBe('我先坐下。\n（请来一个小变数。）');
@@ -87,7 +87,7 @@ it('点选只追加到草稿，补充后按发送；原有草稿不被覆盖', a
             Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(input, input.value + '\n不要离开房间。');
             input.dispatchEvent(new Event('input', { bubbles: true }));
         });
-        await act(async () => [...host.querySelectorAll('button')].find(b => b.textContent === '发送')!.click());
+        await act(async () => [...host.querySelectorAll('button')].find(b => b.textContent === '傳送')!.click());
         expect(send).toHaveBeenCalledWith('我先坐下。\n（请来一个小变数。）\n不要离开房间。', undefined);
     } finally { await act(async () => root.unmount()); host.remove(); }
 });

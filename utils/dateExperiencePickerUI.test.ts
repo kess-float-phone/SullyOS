@@ -19,7 +19,7 @@ it('入口列出全部十套文风，切换只改文风并保留当前场景与�
     try {
         await act(async () => root.render(React.createElement(DateExperiencePicker, { char, compact: true, value, onChange })));
         expect(host.querySelector('select')).toBeNull();
-        await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="选择陪伴文风"]')!.click());
+        await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="選擇陪伴文風"]')!.click());
         const options = Array.from(document.querySelectorAll('[role="option"]'));
         expect(options.map(o => o.getAttribute('data-style-id'))).toEqual(DATE_STYLE_PRESETS.map(p => p.id));
         expect(options.map(o => o.getAttribute('aria-label'))).toEqual(DATE_STYLE_PRESETS.map(p => p.title));
@@ -42,9 +42,9 @@ it('常用项直接展开；文风搜索可按文学风格筛选，关闭不改�
         await act(async () => [...host.querySelectorAll('button')].find(el => el.textContent === '心动推拉')!.click());
         expect(onChange).toHaveBeenLastCalledWith({ style: 'cinematic', tone: 'push_pull' });
         onChange.mockClear();
-        const trigger = host.querySelector<HTMLButtonElement>('[aria-label="本次写作风格"]')!;
+        const trigger = host.querySelector<HTMLButtonElement>('[aria-label="本次寫作風格"]')!;
         await act(async () => trigger.click());
-        const input = document.querySelector<HTMLInputElement>('[aria-label="搜索文风"]')!;
+        const input = document.querySelector<HTMLInputElement>('[aria-label="搜尋文風"]')!;
         await act(async () => {
             Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, '日系文学');
             input.dispatchEvent(new Event('input', { bubbles: true }));
@@ -52,7 +52,7 @@ it('常用项直接展开；文风搜索可按文学风格筛选，关闭不改�
         expect(document.querySelector('[data-style-id="playful"]')).not.toBeNull();
         expect(document.querySelector('[data-style-id="intense"]')).toBeNull();
         await act(async () => input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
-        expect(document.querySelector('[aria-label="选择写作风格"]')).toBeNull();
+        expect(document.querySelector('[aria-label="選擇寫作風格"]')).toBeNull();
         expect(onChange).not.toHaveBeenCalled();
         expect(document.activeElement).toBe(trigger);
     } finally { await act(async () => root.unmount()); host.remove(); }

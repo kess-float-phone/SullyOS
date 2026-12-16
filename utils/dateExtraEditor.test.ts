@@ -19,9 +19,9 @@ it.each(['完成', '返回'])('expands outside clipping ancestors, follows the k
     const root = createRoot(host);
     try {
         await act(async () => root.render(React.createElement(DateSettings, { char: { id: 'test', name: '角色', dateStyleConfig: { extra: '旧内容', pov: 'first-you' } } as any, onBack: vi.fn() })));
-        const expand = host.querySelector<HTMLButtonElement>('[aria-label="展开自定义补充"]')!;
+        const expand = host.querySelector<HTMLButtonElement>('[aria-label="展開自訂補充"]')!;
         await act(async () => { expand.focus(); expand.click(); });
-        const dialog = document.querySelector('[role="dialog"][aria-label="编辑自定义补充"]')!;
+        const dialog = document.querySelector('[role="dialog"][aria-label="編輯自訂補充"]')!;
         expect(host.contains(dialog)).toBe(false);
         const input = dialog.querySelector('textarea')!;
         expect(document.activeElement).toBe(input);
@@ -35,7 +35,7 @@ it.each(['完成', '返回'])('expands outside clipping ancestors, follows the k
             input.dispatchEvent(new Event('input', { bubbles: true }));
         });
         await act(async () => exit === '完成' ? dialog.querySelector('button')!.click() : state.back!());
-        expect(document.querySelector('[aria-label="编辑自定义补充"]')).toBeNull();
+        expect(document.querySelector('[aria-label="編輯自訂補充"]')).toBeNull();
         expect(host.querySelector<HTMLTextAreaElement>('[aria-label="自定义补充"]')!.value).toBe('新的文风补充');
         expect(state.update).toHaveBeenLastCalledWith('test', expect.any(Function));
         const updater = state.update.mock.calls.at(-1)![1] as (prev: any) => any;
