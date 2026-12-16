@@ -1,0 +1,131 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { CharacterProfile, MemoryFragment } from '../types';
+import { DB, openDB } from './db';
+import { MemoryNodeDB, MemoryVectorDB } from './memoryPalace/db';
+import type { MemoryNode } from './memoryPalace/types';
+import { claim, receipts, receive, settle } from './lineReceipts';
+import { lineImportLock, sealLineLegacyMirrors } from './lineLegacyMigration';
+import { deleteAllLineConversationMemories, deleteLineConversationMemory, discardPendingLineMemoryReceipts, listLineConversationMemories } from './lineConversationMemory';
+import { SESSION_SPACE_ID } from './userSpaces';
+import { fetchRemoteByRoom, searchVectors } from './memoryPalace/supabaseVector';
+import { loadLineChannel, saveLineChannel } from './lineChannel';
+
+const scope = '1'.repeat(64), binding = 'fixture';
+const row = (id: number, content = '合成 LINE 原文') =>
+    ({ id, eventId: 'event-' + id, role: 'user' as const, content, decision: 'owner-text' as const, createdAt: 50 + id, lineUserId: 'fixture' });
+
+function locks() {
+    let queue = Promise.resolve();
+    vi.stubGlobal('navigator', { locks: { request: (_name: string, callback: () => Promise<unknown>) => {
+        const task = queue.then(callback);
+        queue = task.then(() => undefined, () => undefined);
+        return task;
+    } } });
+}
+afterEach(() => { vi.unstubAllGlobals(); localStorage.clear(); });
+
+function node(id: string, charId: string): MemoryNode {
+    return { id, charId, origin: 'extraction', content: '合成摘要 ' + id, room: 'living_room', tags: [], importance: 5, mood: '',
+        embedded: true, createdAt: 100, lastAccessedAt: 100, accessCount: 0 };
+}
+const fragment = (id: string): MemoryFragment =>
+    ({ id, date: '2020-01-01', summary: '合成快照', mood: 'palace', palaceMemoryId: id });
+async function seed(charId: string, memories: MemoryFragment[] = []) {
+    await DB.saveCharacter({ id: charId, name: '合成角色', memories } as CharacterProfile);
+}
+
+describe('receipt-scoped LINE memory management', () => {
+    it('projects all states, deletes only proven nodes plus local vectors/archive, and tombstones replay', async () => {
+        locks();
+        const id = 'line-manager-stored';
+        await seed(id, ['a','b','unrelated'].map(fragment));
+        await MemoryNodeDB.saveVectorizedMany(['a','b','unrelated'].map(key => ({
+            node: node(key, id), vector: { memoryId:key, charId:id, model:'fake', vector:new Float32Array([1,0]), dimensions:2 },
+        })));
+        await receive(row(1),scope,id,binding);
+        await settle((await claim(scope,id,binding))!,'stored',['a','b']);
+        await receive(row(2),scope,id,binding);
+        await receive({...row(3),decision:'excluded',role:'assistant'},scope,id,binding);
+        const list = await listLineConversationMemories(id);
+        const stored = list.find(item => item.status === 'stored')!;
+        expect(stored).toMatchObject({eventAt:51, summary:'合成摘要 a\n\n合成摘要 b', original:'【LINE 私訊・使用者引文】\n合成 LINE 原文'});
+        expect(list.find(item => item.status === 'pending')?.original).toContain('合成 LINE 原文');
+        expect(list.find(item => item.status === 'excluded')?.original).toBeNull();
+        expect(await deleteLineConversationMemory(id,stored.id)).toBe(1);
+        expect(await MemoryNodeDB.getById('a')).toBeUndefined();
+        expect((await MemoryVectorDB.getAllByCharId(id)).map(v => v.memoryId)).toEqual(['unrelated']);
+        expect(await MemoryNodeDB.getById('unrelated')).toBeDefined();
+        expect((await DB.getCharacter(id))?.memories).toEqual([fragment('unrelated')]);
+        expect(await receive(row(1,'內容變了也不重匯入'),scope,id,'rebound')).toMatchObject({inserted:false});
+        expect((await receipts(id)).some(r => r.eventId === 'event-1')).toBe(false);
+        const pretendRemote = ['a','b','unrelated'].map(memory_id => ({
+            memory_id, char_id:id, content:'合成遠端資料', entities:[], model:'fake', similarity:1,
+        })).concat([{memory_id:'foreign',char_id:'other-role',content:'不該顯示',entities:[],model:'fake',similarity:1}]);
+        const remote = {supabaseUrl:'https://fixture.invalid', supabaseAnonKey:'fake', enabled:true, initialized:true};
+        const request = vi.fn(async () => Response.json(pretendRemote));
+        vi.stubGlobal('fetch', request);
+        expect((await searchVectors(remote,[1,0],id)).map(x=>x.node.id)).toEqual(['unrelated']);
+        expect((await fetchRemoteByRoom(remote,id,'living_room')).map(x=>x.id)).toEqual(['unrelated']);
+        expect(request).toHaveBeenCalledTimes(2);
+
+    });
+
+    it('rejects stale delete-all preview, preserves the legacy cutover, and cannot replay deleted pending rows', async () => {
+        locks();
+        const id = 'line-manager-bulk';
+        await seed(id);
+        const legacyId = await DB.saveMessage({charId:id, type:'text', role:'user', content:'切換前測試', metadata:{source:'line'}});
+        const cutover = {scope,cutoff:57,binding};
+        await sealLineLegacyMirrors(id,cutover,()=>true);
+        await receive(row(6),scope,id,binding);
+        const preview = await listLineConversationMemories(id);
+        await receive(row(7),scope,id,binding);
+        await expect(deleteAllLineConversationMemories(id,preview.map(r=>r.id))).rejects.toThrow('清單已變更');
+        const latest = await listLineConversationMemories(id);
+        expect(latest.find(row => row.id === 'legacy:'+legacyId)).toMatchObject({original:'切換前測試'});
+        expect(await deleteAllLineConversationMemories(id,latest.map(r=>r.id))).toBe(3);
+        expect(await listLineConversationMemories(id)).toEqual([]);
+        expect(await receive(row(6),scope,id,binding)).toMatchObject({inserted:false});
+        expect(await claim(scope,id,binding)).toBeUndefined();
+        const db = await openDB(), req=db.transaction('line_legacy_mirrors').objectStore('line_legacy_mirrors').get([id,0]);
+        expect(await new Promise(resolve=>{req.onsuccess=()=>resolve(req.result);})).toMatchObject(cutover);
+    });
+
+    it('waits for the in-flight import lock and then clears all nodes written by the same receipt', async () => {
+        locks();
+        const id = 'line-manager-race';
+        await seed(id,[fragment('race')]);
+        await receive(row(8),scope,id,binding);
+        const job = (await claim(scope,id,binding))!;
+        const list = await listLineConversationMemories(id);
+        let release!:()=>void;
+        const blocker = new Promise<void>(resolve => {release=resolve;});
+        const producer = navigator.locks.request(lineImportLock(SESSION_SPACE_ID,id), async () => {
+            await blocker;
+            await MemoryNodeDB.save(node('race',id));
+            await settle(job,'stored',['race']);
+        });
+        const deletion = deleteLineConversationMemory(id,list[0].id);
+        release();
+        await producer;
+        expect(await deletion).toBe(1);
+        expect(await MemoryNodeDB.getById('race')).toBeUndefined();
+        expect(await receive(row(8),scope,id,binding)).toMatchObject({inserted:false});
+    });
+
+    it('opts out queued rows across the current space, records raw-free receipts, and preserves a resume cutoff', async () => {
+        const id = 'line-manager-opt-out';
+        await receive(row(10),scope,id,binding);
+        await receive(row(11),scope,id,binding,false);
+        await discardPendingLineMemoryReceipts();
+        const records = await receipts(id);
+        expect(records).toHaveLength(2);
+        expect(records.every(r=>r.state==='opted_out' && !r.text && !r.original && !r.digest)).toBe(true);
+        expect(await receive(row(11),scope,id,binding,true)).toMatchObject({inserted:false});
+        expect(await claim(scope,id,binding)).toBeUndefined();
+        const cfg={enabled:true,workerUrl:'https://fixture.example',token:'fake',characterId:id};
+        saveLineChannel({...cfg,memoryImportEnabled:false});
+        saveLineChannel({...cfg,memoryImportEnabled:true});
+        expect(loadLineChannel().memoryImportResumeAt).toBeGreaterThan(0);
+    });
+});

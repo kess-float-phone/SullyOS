@@ -2,7 +2,7 @@ import { spaceDatabaseName, SESSION_SPACE_ID } from './userSpaces';
 import type { LineOutboxImportRow } from './lineOutboxImport';
 
 export type State = 'pending' | 'excluded' | 'running' | 'lock' | 'provider' | 'empty'
-  | 'stored' | 'existing' | 'review' | 'legacy' | 'over_limit' | 'expired';
+  | 'stored' | 'existing' | 'review' | 'legacy' | 'over_limit' | 'expired' | 'opted_out' | 'deleted';
 export interface Receipt {
   key: string;
   scope: string;
@@ -17,17 +17,25 @@ export interface Receipt {
   due: number;
   attempts: number;
   nodes?: string[];
+  eventAt?: number;
+  original?: string;
 }
 
 // Deliberately outside AetherOS_Data: never serialized with messages, assets or backups.
 function open(space = SESSION_SPACE_ID) {
   return new Promise<IDBDatabase>((resolve, reject) => {
-    const req = indexedDB.open(spaceDatabaseName('SullyLineInbox', space), 1);
+    const req = indexedDB.open(spaceDatabaseName('SullyLineInbox', space), 2);
     req.onupgradeneeded = () => {
-      const store = req.result.createObjectStore('receipts', { keyPath: 'key' });
-      store.createIndex('charId', 'charId');
-      store.createIndex('due', ['scope', 'charId', 'binding', 'due']);
-      store.createIndex('expires', 'expires');
+      if (!req.result.objectStoreNames.contains('receipts')) {
+        const store = req.result.createObjectStore('receipts', { keyPath: 'key' });
+        store.createIndex('charId', 'charId');
+        store.createIndex('due', ['scope', 'charId', 'binding', 'due']);
+        store.createIndex('expires', 'expires');
+      }
+      if (!req.result.objectStoreNames.contains('deletedReceiptIds'))
+        req.result.createObjectStore('deletedReceiptIds');
+      if (!req.result.objectStoreNames.contains('deletedMemoryNodeIds'))
+        req.result.createObjectStore('deletedMemoryNodeIds');
     };
     req.onerror = () => reject(req.error);
     req.onsuccess = () => resolve(req.result);
@@ -39,7 +47,7 @@ async function transaction<T>(work: (store: IDBObjectStore, finish: (value:T)=>v
   const db = await open(space);
   try {
     return await new Promise<T>((resolve, reject) => {
-      const tx = db.transaction('receipts','readwrite');
+      const tx = db.transaction(['receipts', 'deletedReceiptIds', 'deletedMemoryNodeIds'],'readwrite');
       let result: T;
       tx.oncomplete = () => resolve(result);
       tx.onabort = () => reject(tx.error || Error('LINE 收件交易中止'));
@@ -48,23 +56,33 @@ async function transaction<T>(work: (store: IDBObjectStore, finish: (value:T)=>v
   } finally { db.close(); }
 }
 
-export async function receive(row: LineOutboxImportRow, scope: string, charId: string, binding: string) {
+async function tombstoneId(key: string): Promise<string> {
+  return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key))),
+    byte => byte.toString(16).padStart(2, '0')).join('');
+}
+
+export async function receive(row: LineOutboxImportRow, scope: string, charId: string, binding: string, importMemory = true) {
   const allowed = row.decision === 'owner-text';
   const key = JSON.stringify([scope, charId, allowed ? 'event' : 'excluded', allowed ? row.eventId : row.id]);
-  const digest = allowed ? Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',
+  const tombstoneKey = await tombstoneId(key);
+  const digest = allowed && importMemory ? Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',
     new TextEncoder().encode(row.content)))).join('.') : undefined;
   return transaction<{id:number; inserted:boolean}>((store, finish) => {
-    const get = store.get(key);
-    get.onsuccess = () => {
-      const old = get.result as Receipt | undefined;
-      if (old && (old.digest !== digest || old.eventId !== row.eventId)) return store.transaction.abort();
-      if (!old) {
-        const state = !allowed ? 'excluded' : row.content.length > 5000 ? 'over_limit' : 'pending';
-        store.add({ key, scope, charId, binding, eventId:row.eventId, outboxId:row.id,
-          state, digest, text: allowed ? row.content : undefined, expires:allowed ? Date.now()+7*86400000 : undefined,
-          attempts:0, due:state === 'pending' ? 0 : -1 } satisfies Receipt);
-      }
-      finish({id:row.id, inserted:!old});
+    const tombstone = store.transaction.objectStore('deletedReceiptIds').get(tombstoneKey);
+    tombstone.onsuccess = () => {
+      if (tombstone.result === true) return finish({id: row.id, inserted: false});
+      const get = store.get(key);
+      get.onsuccess = () => {
+        const old = get.result as Receipt | undefined;
+        if (old && (old.eventId !== row.eventId || (importMemory && old.state !== 'opted_out' && old.digest !== digest))) return store.transaction.abort();
+        if (!old) {
+          const state = !allowed ? 'excluded' : !importMemory ? 'opted_out' : row.content.length > 5000 ? 'over_limit' : 'pending';
+          store.add({ key, scope, charId, binding, eventId:row.eventId, outboxId:row.id,
+            state, digest, eventAt: row.createdAt, text: state === 'pending' ? row.content : undefined, expires:state === 'pending' ? Date.now()+7*86400000 : undefined,
+            attempts:0, due:state === 'pending' ? 0 : -1 } satisfies Receipt);
+        }
+        finish({id:row.id, inserted:!old});
+      };
     };
   });
 }
@@ -105,10 +123,12 @@ export function settle(job:Receipt, state:State, nodes?:string[]) {
         if (state === 'lock' || (state === 'provider' && job.attempts < 3)) {
           row.due = Date.now() + Math.min(3600000, (state === 'lock' ? 5000 : 60000) * 2 ** Math.min(job.attempts-1,10));
         }
-        if (['stored','existing','empty'].includes(state)) {
+        if (state === 'stored' && nodes?.length && row.text) row.original = row.text;
+        if (['stored','existing','empty','opted_out'].includes(state)) {
           delete row.text;
           delete row.expires;
         }
+        if (state === 'opted_out') delete row.digest;
         store.put(row);
       }
       finish();
@@ -156,4 +176,69 @@ export function clearLineReceipts(space:string, charId?:string) {
       cursor.continue();
     };
   },space);
+}
+
+/** A retained tombstone preserves ACK/dedup without making a future backlog. */
+export function discardPendingLineMemoryReceipts(charId?: string, resumeAt?: number) {
+  return transaction<void>((store, finish) => {
+    const request = charId === undefined ? store.openCursor() : store.index('charId').openCursor(charId);
+    request.onsuccess = () => {
+      const rowCursor = request.result;
+      if (!rowCursor) return finish();
+      const row = rowCursor.value as Receipt;
+      if (['pending','provider','lock','legacy','review','over_limit'].includes(row.state)
+        && (resumeAt === undefined || row.eventAt === undefined || row.eventAt <= resumeAt)) {
+        row.state = 'opted_out';
+        row.due = -1;
+        delete row.text;
+        delete row.expires;
+        delete row.digest;
+        rowCursor.update(row);
+      }
+      rowCursor.continue();
+    };
+  });
+}
+
+export async function removeLineMemoryReceipt(job: Receipt) {
+  const tombstoneKey = await tombstoneId(job.key);
+  return transaction<void>((store, finish) => {
+    const request = store.get(job.key);
+    request.onsuccess = () => {
+      const row = request.result as Receipt | undefined;
+      if (!row || row.charId !== job.charId || row.state !== job.state
+        || JSON.stringify(row.nodes) !== JSON.stringify(job.nodes) || row.attempts !== job.attempts) {
+        store.transaction.abort();
+        return;
+      }
+      store.transaction.objectStore('deletedReceiptIds').put(true, tombstoneKey);
+      store.delete(job.key);
+      finish();
+    };
+  });
+}
+
+
+/** The remote vector copy is not mutated. Prevent this space from rehydrating
+ * a node explicitly deleted here; no text, vector, token or URL is stored. */
+export function suppressRemovedLineMemoryNodes(charId: string, ids: readonly string[]) {
+  if (!ids.length) return Promise.resolve();
+  return transaction<void>((store, finish) => {
+    const tombstones = store.transaction.objectStore('deletedMemoryNodeIds');
+    for (const id of ids) tombstones.put(true, [charId, id]);
+    finish();
+  });
+}
+
+export async function readSuppressedLineMemoryNodeIds(charId: string): Promise<Set<string>> {
+  const db = await open();
+  try {
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction('deletedMemoryNodeIds');
+      const req = tx.objectStore('deletedMemoryNodeIds').getAllKeys(IDBKeyRange.bound([charId], [charId, []]));
+      req.onsuccess = () => resolve(new Set((req.result as [string, string][]).map(([,id]) => id)));
+      req.onerror = () => reject(req.error);
+      tx.onabort = () => reject(tx.error);
+    });
+  } finally { db.close(); }
 }

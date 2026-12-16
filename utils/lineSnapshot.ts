@@ -11,7 +11,7 @@ import { ContextBuilder } from './context';
 import { resolveDialogueApi } from './characterApi';
 import { getLastInnerState } from './emotionState';
 import { getCachedUserHolidayReminder } from './userHolidays';
-import { receive, expireReceipts } from './lineReceipts';
+import { receive, expireReceipts, discardPendingLineMemoryReceipts } from './lineReceipts';
 import type { APIConfig, ApiPreset, CharacterProfile, UserProfile } from '../types';
 import { bindingVersion, lineAuthHeaders, loadLineChannel, type LineChannelConfig } from './lineChannel';
 import { LineProviderSyncError, lineWorkerEndpoint, resolveLineProvider, safeLineHttpsUrl, syncLineProvider } from './lineProvider';
@@ -357,6 +357,12 @@ export const syncLineMessages = async (
   if (!current()) throw Error('LINE 綁定已變更');
   if (migration && await hasLegacyLineMirror(characterId)) throw Error('仍有舊版 LINE 寫入；停止同步');
   await expireReceipts();
+  const memoryConfig = () => loadLineChannel();
+  const initialMemory = memoryConfig();
+  if (initialMemory.memoryImportEnabled === false || initialMemory.memoryImportResumeAt !== undefined)
+    await discardPendingLineMemoryReceipts(characterId,
+      initialMemory.memoryImportEnabled === false ? undefined : initialMemory.memoryImportResumeAt);
+
   let excluded = 0;
   const endpoint = `${workerUrl}/line-sync`;
   // A legacy GET can have side effects. Probe a dedicated non-consuming route first.
@@ -394,7 +400,9 @@ export const syncLineMessages = async (
     saveRow(row) {
       if (!current()) throw Error('LINE 綁定已變更');
       if (row.decision === 'excluded') excluded++;
-      return receive(row, scope, characterId, version);
+      const memory = memoryConfig();
+      return receive(row, scope, characterId, version, memory.memoryImportEnabled !== false
+        && (memory.memoryImportResumeAt === undefined || row.createdAt > memory.memoryImportResumeAt));
     },
     async acknowledge(ids) {
       if (migration && await hasLegacyLineMirror(characterId)) throw Error('仍有舊版 LINE 寫入；不確認收件');
@@ -410,6 +418,8 @@ export const syncLineMessages = async (
     },
     recordImportCursor: cursor => recordLineImportCursor(scope, characterId, cursor),
   });
-  await runLineMemoryBridge(characterId, scope, version, async () => (await readScope()) === scope);
+  if (memoryConfig().memoryImportEnabled !== false)
+    await runLineMemoryBridge(characterId, scope, version, async () =>
+      memoryConfig().memoryImportEnabled !== false && (await readScope()) === scope && memoryConfig().memoryImportEnabled !== false);
   return { ...result, excluded };
 };

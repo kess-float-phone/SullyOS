@@ -2825,7 +2825,7 @@ sw.addEventListener("message", (event) => {
     case "SULLY_CACHE_PREPARE":
     case "SULLY_CACHE_CLEAR": {
       if (!resourceCache) {
-        event.ports[0]?.postMessage({ error: "\u8D44\u6E90\u7F13\u5B58\u5C1A\u672A\u542F\u7528" });
+        event.ports[0]?.postMessage({ error: "\u8CC7\u6E90\u5FEB\u53D6\u5C1A\u672A\u555F\u7528" });
         break;
       }
       event.waitUntil((async () => {
@@ -2834,7 +2834,7 @@ sw.addEventListener("message", (event) => {
           if (type === "SULLY_CACHE_PREPARE") await resourceCache.install();
           event.ports[0]?.postMessage(await resourceCache.stats());
         } catch {
-          event.ports[0]?.postMessage({ error: "\u6682\u65F6\u65E0\u6CD5\u8BFB\u53D6\u8D44\u6E90\u7F13\u5B58" });
+          event.ports[0]?.postMessage({ error: "\u66AB\u6642\u7121\u6CD5\u8B80\u53D6\u8CC7\u6E90\u5FEB\u53D6" });
         }
       })());
       break;

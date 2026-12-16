@@ -119,3 +119,37 @@ export async function hasLegacyLineMirror(charId: string) {
     };
   });
 }
+
+
+function isVerifiedArchiveRow(row: unknown, charId: string): row is ArchiveRow {
+    const r = row as ArchiveRow | undefined;
+    return !!r && r.charId === charId && Number.isSafeInteger(r.id) && r.id > 0
+        && r.message?.id === r.id && r.message.charId === charId
+        && r.message.metadata?.source === 'line' && typeof r.message.content === 'string';
+}
+
+export async function listLineLegacyArchive(charId: string): Promise<ArchiveRow[]> {
+    const db = await openDB();
+    const store = db.transaction(archiveStore).objectStore(archiveStore);
+    const rows = await valueOf(store.getAll(IDBKeyRange.bound([charId, 1], [charId, Number.MAX_SAFE_INTEGER])));
+    return rows.filter(row => isVerifiedArchiveRow(row, charId));
+}
+
+export async function deleteLineLegacyArchiveRows(charId: string, ids: readonly number[]): Promise<void> {
+    if (!ids.length) return;
+    const db = await openDB();
+    const tx = db.transaction(archiveStore, 'readwrite');
+    const completion = done(tx);
+    void completion.catch(() => undefined);
+    const store = tx.objectStore(archiveStore);
+    try {
+        const rows = await Promise.all(ids.map(id => valueOf(store.get([charId, id]))));
+        if (rows.some(row => !isVerifiedArchiveRow(row, charId))) throw Error('LINE 封存清單已變更，請重新整理');
+        for (const id of ids) store.delete([charId, id]);
+        await completion;
+    } catch (error) {
+        try { tx.abort(); } catch { /* no-op */ }
+        await completion.catch(() => undefined);
+        throw error;
+    }
+}

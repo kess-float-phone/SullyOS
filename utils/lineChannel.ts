@@ -14,6 +14,9 @@ export interface LineChannelConfig {
   characterId: string;
   /** 总开关：关掉后 Worker 仍收 webhook 回 200，但不处理、不生成。 */
   enabled: boolean;
+  /** Independent of delivery; false does not disable receipt or ACK. */
+  memoryImportEnabled?: boolean;
+  memoryImportResumeAt?: number;
 }
 
 export const EMPTY_LINE_CHANNEL: LineChannelConfig = {
@@ -33,6 +36,8 @@ export const loadLineChannel = (): LineChannelConfig => {
       token: typeof parsed.token === 'string' ? parsed.token.trim() : '',
       characterId: typeof parsed.characterId === 'string' ? parsed.characterId : '',
       enabled: parsed.enabled !== false,
+      memoryImportEnabled: parsed.memoryImportEnabled !== false,
+      memoryImportResumeAt: Number.isSafeInteger(parsed.memoryImportResumeAt) ? parsed.memoryImportResumeAt : undefined,
     };
   } catch {
     return { ...EMPTY_LINE_CHANNEL };
@@ -52,6 +57,8 @@ export const saveLineChannel = (next: LineChannelConfig): void => {
     localStorage.setItem(LINE_CHANNEL_STORAGE_KEY, JSON.stringify({
       ...next,
       bindingVersion: revision,
+      memoryImportResumeAt: old.memoryImportEnabled === false && next.memoryImportEnabled !== false
+        ? Date.now() : old.memoryImportResumeAt,
       workerUrl: next.workerUrl.trim().replace(/\/+$/, ''),
       token: next.token.trim(),
     }));

@@ -1,0 +1,147 @@
+import React, {useEffect, useId, useRef, useState} from 'react';
+import type {CharacterProfile} from '../../types';
+import SettingsDetailPage from './SettingsDetailPage';
+import {
+    deleteAllLineConversationMemories,
+    deleteLineConversationMemory,
+    listLineConversationMemories,
+    type LineConversationMemoryRow,
+} from '../../utils/lineConversationMemory';
+
+const statusLabels: Record<string, string> = {
+    stored: '已寫入記憶',
+    existing: '已處理',
+    pending: '等待寫入',
+    running: '整理中',
+    lock: '等待解除維護鎖定',
+    provider: '整理失敗，等待重試',
+    empty: '未產生記憶',
+    excluded: '不匯入',
+    suppressed: '不匯入',
+    discarded: '不匯入',
+    opted_out: '設定為不匯入',
+    review: '待檢查',
+    over_limit: '超出文字上限',
+    expired: '收據已逾期',
+    deleted: '已清除',
+    legacy: '遇到舊鏡像，未匯入',
+};
+const button = 'rounded-lg border px-3 py-2 text-xs font-semibold disabled:opacity-50';
+const destructive = button + ' border-rose-200 text-rose-700';
+type Pending = {charId: string; kind: 'one' | 'all'; ids: string[]};
+
+export default function LineConversationMemoryPage({onClose, characters, initialCharacterId}: {
+    onClose: () => void;
+    characters: CharacterProfile[];
+    initialCharacterId: string;
+}) {
+    const [charId, setCharId] = useState(
+        () => characters.find(character => character.id === initialCharacterId)?.id ?? characters[0]?.id ?? '',
+    );
+    const [rows, setRows] = useState<LineConversationMemoryRow[]>([]);
+    const [loading, setLoading] = useState(true);
+    const [readFailed, setReadFailed] = useState(false);
+    const [notice, setNotice] = useState('');
+    const [revision, setRevision] = useState(0);
+    const [busy, setBusy] = useState(false);
+    const [confirm, setConfirm] = useState<Pending | null>(null);
+    const live = useRef(false);
+    const writing = useRef(false);
+    const confirmTitle = useId();
+    const close = () => { if (!writing.current) onClose(); };
+
+    useEffect(() => { live.current = true; return () => { live.current = false; }; }, []);
+    useEffect(() => {
+        if (!charId) { setRows([]); setLoading(false); return; }
+        let canceled = false;
+        setLoading(true);
+        setReadFailed(false);
+        setRows([]);
+        void listLineConversationMemories(charId).then(list => {
+            if (!canceled) setRows(list);
+        }, () => { if (!canceled) setReadFailed(true); })
+            .finally(() => { if (!canceled) setLoading(false); });
+        return () => { canceled = true; };
+    }, [charId, revision]);
+
+    const apply = async () => {
+        if (!confirm || confirm.charId !== charId || writing.current) return;
+        writing.current = true;
+        setBusy(true);
+        setNotice('');
+        const change = confirm;
+        try {
+            if (change.kind === 'all') await deleteAllLineConversationMemories(charId, change.ids);
+            else await deleteLineConversationMemory(charId, change.ids[0]);
+            if (live.current) setNotice(change.kind === 'all' ? `已清除 ${change.ids.length} 筆 LINE 對話記憶。` : '已清除這筆 LINE 對話記憶。');
+        } catch {
+            if (live.current) setNotice('未能完成清除。清單已重新讀取，請確認剩下哪些項目再試。');
+        } finally {
+            writing.current = false;
+            if (live.current) {
+                setBusy(false);
+                setConfirm(null);
+                setRevision(n => n + 1);
+            }
+        }
+    };
+
+    return <SettingsDetailPage isOpen title="LINE 對話記憶" onClose={close}>
+        <div className="space-y-4 p-1 text-sm text-slate-600">
+            <p className="text-xs leading-5 text-slate-500">只顯示這個角色的 LINE 記憶、收據和封存舊對話。不會改動 LINE 上的原始對話或糯米的聊天記錄。</p>
+            <label className="block space-y-1">
+                <span className="block text-xs font-semibold">角色</span>
+                <select aria-label="要管理 LINE 記憶的角色" value={charId} disabled={busy || !characters.length}
+                    className="w-full rounded-lg border border-slate-200 px-3 py-2"
+                    onChange={event => {setCharId(event.currentTarget.value); setConfirm(null); setNotice('');}}>
+                    {!characters.length && <option value="">沒有角色</option>}
+                    {characters.map(character => <option key={character.id} value={character.id}>{character.name}</option>)}
+                </select>
+            </label>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+                <p>{loading ? '讀取中…' : readFailed ? '無法讀取清單。' : `共 ${rows.length} 筆`}</p>
+                <div className="flex gap-2">
+                    <button type="button" className={button} disabled={busy || loading || !charId}
+                        onClick={() => {setConfirm(null); setNotice(''); setRevision(n => n + 1);}}>重新整理</button>
+                    <button type="button" className={destructive} disabled={busy || loading || readFailed || !rows.length}
+                        onClick={() => setConfirm({charId, kind:'all', ids:rows.map(row => row.id)})}>清除全部</button>
+                </div>
+            </div>
+
+            {confirm && <section role="group" aria-labelledby={confirmTitle} className="space-y-2 rounded-lg border border-rose-200 p-3">
+                <h3 id={confirmTitle} className="font-semibold">{confirm.kind === 'all' ? `確定清除 ${confirm.ids.length} 筆？` : '確定清除這一筆？'}</h3>
+                <p className="text-xs leading-5">會移除列出的 LINE 資料，包含等待重試的收據。非 LINE 記憶、聊天記錄和備份不會被清除。</p>
+                <div className="flex gap-2">
+                    <button type="button" className={destructive} disabled={busy} onClick={() => void apply()}>
+                        {busy ? '清除中…' : confirm.kind === 'all' ? '確認清除全部' : '確認清除這一筆'}
+                    </button>
+                    <button type="button" className={button} disabled={busy} onClick={() => setConfirm(null)}>取消</button>
+                </div>
+            </section>}
+
+            {notice && <p role="status" className="text-xs leading-5">{notice}</p>}
+            {!loading && !readFailed && !rows.length && <p className="text-xs text-slate-500">沒有可管理的 LINE 對話記憶。</p>}
+            <ul aria-label="LINE 對話記憶清單" className="space-y-2">
+                {rows.map(row => <li key={row.id} className="space-y-2 rounded-lg border border-slate-200 p-3">
+                    <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0 space-y-1">
+                            <p className="break-words font-medium">{row.summary || '沒有記憶摘要'}</p>
+                            <p className="text-xs text-slate-500">{row.kind === 'legacy' ? '已封存舊對話' : (statusLabels[row.status] ?? '其他收據狀態')}
+                                {' · '}{row.eventAt != null && Number.isFinite(row.eventAt)
+                                    ? (row.kind === 'legacy' ? '對話時間：' : '收件時間：') + new Date(row.eventAt).toLocaleString('zh-TW', {timeZone: 'Asia/Taipei'})
+                                    : '沒有來源時間'}</p>
+                        </div>
+                        <button type="button" className={destructive + ' shrink-0'} aria-label={`刪除：${row.summary || 'LINE 對話'}`}
+                            onClick={() => setConfirm({charId, kind:'one', ids:[row.id]})} disabled={busy || loading}>刪除</button>
+                    </div>
+                    {row.original && row.original.length <= 180
+                        ? <blockquote className="whitespace-pre-wrap break-words text-xs leading-5 text-slate-500">{row.original}</blockquote>
+                        : row.original ? <details className="text-xs leading-5 text-slate-500">
+                            <summary className="break-words">{row.original.slice(0, 100)}…（查看全文）</summary>
+                            <blockquote className="whitespace-pre-wrap break-words pt-1">{row.original}</blockquote>
+                        </details> : <p className="text-xs text-slate-500">沒有保留原文。</p>}
+                </li>)}
+            </ul>
+        </div>
+    </SettingsDetailPage>;
+}

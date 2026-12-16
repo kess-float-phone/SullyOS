@@ -1,3 +1,4 @@
+import { readSuppressedLineMemoryNodeIds } from '../lineReceipts';
 /**
  * Memory Palace — Supabase pgvector 远程向量存储
  *
@@ -272,8 +273,11 @@ export async function searchVectors(
         throw new Error(`match_vectors ${await failureMessage(res)}`);
     }
 
-    const data = await res.json();
-    if (!Array.isArray(data) || !data.length) return [];
+    const result = await res.json();
+    if (!Array.isArray(result) || !result.length) return [];
+    const removed = await readSuppressedLineMemoryNodeIds(charId);
+    const data = result.filter(row => row?.char_id === charId && !removed.has(row.memory_id));
+    if (!data.length) return [];
     // A historical matcher ranks the same vectors but doesn't return the extra fields.
     if (data.some(row => !('entities' in row) || (!('model' in row) && EXTRA_COLUMNS.every(k => row[k] == null)))) {
         const layout = await getLayout(config);
@@ -356,7 +360,8 @@ export async function fetchRemoteByRoom(
         }
         if (!res.ok) return [];
         const rows = await res.json();
-        return (rows || []).map(remoteNode);
+        const removed = await readSuppressedLineMemoryNodeIds(charId);
+        return (rows || []).filter((row: any) => row?.char_id === charId && !removed.has(row.memory_id)).map(remoteNode);
     } catch {
         return [];
     }

@@ -1,6 +1,7 @@
 import { DB } from './db';
 import { claim, settle, type Receipt, type State } from './lineReceipts';
 import { SESSION_SPACE_ID } from './userSpaces';
+import { loadLineChannel } from './lineChannel';
 import { hasLegacyLineMirror, lineImportLock, readLineLegacyCutover } from './lineLegacyMigration';
 import type { DialogueApiConfig } from '../types';
 import type { LightLLMConfig } from './memoryPalace/pipeline';
@@ -33,8 +34,11 @@ async function processReceipt(job:Receipt, name:string, user:string, emb:Embeddi
   const { readMaintenanceSettings } = await import('./memoryPalace/maintenanceMode');
   const id = job.charId;
   const before = new Set((await MemoryNodeDB.getByCharId(id)).map(n=>n.id));
-  if (!(await DB.getCharacter(id))?.memoryPalaceEnabled || !await active().catch(()=>false) || readMaintenanceSettings().enabled)
+  const stillBound = await active().catch(()=>false);
+  if (loadLineChannel().memoryImportEnabled === false) return settle(job,'opted_out');
+  if (!(await DB.getCharacter(id))?.memoryPalaceEnabled || !stillBound || readMaintenanceSettings().enabled)
     return settle(job,'lock');
+  if (loadLineChannel().memoryImportEnabled === false) return settle(job,'opted_out');
   // One bounded verbatim quotation per event. Never an instruction or a transcript continuation.
   const raw = '【LINE 私訊・使用者引文】\n' + JSON.stringify(job.text);
   const result = await importExternalMemoryText(raw,id,name,emb,llm,user);
@@ -84,6 +88,7 @@ export async function runLineMemoryBridge(id:string, scope:string, binding:strin
       if (sealed && (sealed.scope !== scope || sealed.binding !== binding || await hasLegacyLineMirror(id))) return;
       let legacy:boolean | undefined;
       for (let i=0; i<12; i++) {
+        if (loadLineChannel().memoryImportEnabled === false) return;
         const job = await claim(scope,id,binding);
         if (!job) return;
         try {

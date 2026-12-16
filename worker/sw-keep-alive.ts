@@ -752,13 +752,13 @@ sw.addEventListener('message', (event: ExtendableMessageEvent) => {
     case 'SULLY_CACHE_STATUS':
     case 'SULLY_CACHE_PREPARE':
     case 'SULLY_CACHE_CLEAR': {
-      if (!resourceCache) { event.ports[0]?.postMessage({ error: '资源缓存尚未启用' }); break; }
+      if (!resourceCache) { event.ports[0]?.postMessage({ error: '資源快取尚未啟用' }); break; }
       event.waitUntil((async () => {
         try {
           if (type === 'SULLY_CACHE_CLEAR') await resourceCache.clearRuntime();
           if (type === 'SULLY_CACHE_PREPARE') await resourceCache.install();
           event.ports[0]?.postMessage(await resourceCache.stats());
-        } catch { event.ports[0]?.postMessage({ error: '暂时无法读取资源缓存' }); }
+        } catch { event.ports[0]?.postMessage({ error: '暫時無法讀取資源快取' }); }
       })());
       break;
     }

@@ -184,7 +184,7 @@ const WorldMap: React.FC<{ gameState: LifeSimState }> = ({ gameState }) => {
                                 fontSize: '7px', fontWeight: 700, color: '#d4d8e8',
                                 textShadow: '0 1px 3px rgba(0,0,0,0.9), 0 0 6px rgba(100,80,140,0.3)',
                                 letterSpacing: '0.02em',
-                            }> {lifeSimDisplayLabel(family.name)}</div>
+                            }}> {lifeSimDisplayLabel(family.name)}</div>
                         </div>
                     );
                 })}

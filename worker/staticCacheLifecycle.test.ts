@@ -1,7 +1,8 @@
 import { buildSync } from 'esbuild';
 import { runInNewContext } from 'node:vm';
+import { readFileSync } from 'node:fs';
 import { webcrypto } from 'node:crypto';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { workerBundleOptions } from '../scripts/worker-bundle-options.mjs';
 
 // Execute the actual bundled SW so changes to the push worker's install/activate wiring
@@ -11,7 +12,7 @@ const source = buildSync({
   define: { __STATIC_CACHE_MANIFEST__: JSON.stringify({ buildId: 'test', appVersion: 'v0', entries: [{ url: 'index.html', bytes: 4, revision: 'abcd' }], shell: ['index.html'] }) },
 }).outputFiles[0].text;
 
-function worker(previouslyInstalled: boolean) {
+function worker(previouslyInstalled: boolean, workerSource = source) {
   const handlers = new Map<string, ((event: any) => void)[]>();
   let skipCount = 0;
   let claimCount = 0;
@@ -25,7 +26,7 @@ function worker(previouslyInstalled: boolean) {
     skipWaiting: async () => { skipCount++; },
     clients: { claim: async () => { claimCount++; }, matchAll: async () => { clientQueries++; return []; } },
   };
-  runInNewContext(source, {
+  runInNewContext(workerSource, {
     self, console: { ...console, warn: () => {} }, crypto: webcrypto,
     Request, Response, Headers, URL, AbortController, MessageChannel, TextEncoder, TextDecoder,
     setTimeout, clearTimeout, setInterval, clearInterval, fetch: async () => new Response('html'),
@@ -83,4 +84,15 @@ describe('cache integration with the existing push service worker', () => {
     await sw.dispatch('fetch', { request: new Request('https://example.com/SullyOS/api/chat'), respondWith: () => { intercepted = true; } });
     expect(intercepted).toBe(false);
   });
+});
+
+
+it('returns readable Taiwan Traditional Chinese without changing the cache response contract', async () => {
+  const postMessage = vi.fn();
+  const installed = worker(false);
+  await installed.dispatch('message', {data: {type: 'SULLY_CACHE_PREPARE'}, ports:[{postMessage}]});
+  expect(postMessage).toHaveBeenLastCalledWith({error: '暫時無法讀取資源快取'});
+  const fallback = worker(false, readFileSync('public/sw-keep-alive.js','utf8'));
+  await fallback.dispatch('message', {data: {type: 'SULLY_CACHE_PREPARE'}, ports:[{postMessage}]});
+  expect(postMessage).toHaveBeenLastCalledWith({error: '資源快取尚未啟用'});
 });

@@ -6,6 +6,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import type { APIConfig, CharacterProfile, UserProfile } from '../../types';
 import SettingsDetailPage from './SettingsDetailPage';
+import LineConversationMemoryPage from './LineConversationMemoryPage';
+import {discardPendingLineMemoryReceipts} from '../../utils/lineConversationMemory';
 import Switch from '../os/Switch';
 import { ApiInput, ApiSecretInput } from './ApiInput';
 import { lineAuthHeaders, lineWebhookUrl, loadLineChannel, saveLineChannel, type LineChannelConfig } from '../../utils/lineChannel';
@@ -49,6 +51,8 @@ export function LineSettingsPages({ onClose, addToast, characters, userProfile, 
   apiConfig: APIConfig;
 }) {
   const [config, setConfig] = useState<LineChannelConfig>(() => loadLineChannel());
+  const [memoryPage, setMemoryPage] = useState(false);
+  const [memorySwitchBusy, setMemorySwitchBusy] = useState(false);
   const [status, setStatus] = useState<LineStatus | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [syncInfo, setSyncInfo] = useState('');
@@ -236,6 +240,23 @@ export function LineSettingsPages({ onClose, addToast, characters, userProfile, 
     addToast(next ? 'LINE 已開啟' : 'LINE 已停用（收到訊息也不會回）', 'info');
   };
 
+  const toggleMemoryImport = async (disabled: boolean) => {
+    if (memorySwitchBusy) return;
+    setMemorySwitchBusy(true);
+    try {
+      saveLineChannel({...loadLineChannel(), memoryImportEnabled: !disabled});
+      const saved = loadLineChannel();
+      if ((saved.memoryImportEnabled !== false) !== !disabled) throw new Error('設定沒有儲存');
+      setConfig(saved);
+      if (disabled) await discardPendingLineMemoryReceipts();
+      addToast(disabled ? '之後的 LINE 對話不會寫入記憶' : '已開啟新 LINE 對話的記憶匯入', 'info');
+    } catch {
+      addToast('無法完成設定，請確認開關後再試。', 'error');
+    } finally {
+      setMemorySwitchBusy(false);
+    }
+  };
+
   const copyWebhook = async () => {
     if (!webhookUrl) { addToast('請先填 Worker 地址', 'error'); return; }
     try {
@@ -246,10 +267,11 @@ export function LineSettingsPages({ onClose, addToast, characters, userProfile, 
     }
   };
 
-  return <SettingsDetailPage isOpen title="LINE 接入" onClose={onClose}>
+  return <>
+  <SettingsDetailPage isOpen hidden={memoryPage} title="LINE 接入" onClose={onClose}>
     <div className="space-y-5 p-1 text-sm text-slate-600">
       <p className="text-xs leading-5 text-slate-500">
-        設定好後，在 LINE 加他為好友就能聊天。不用一直開著糯米。只有已驗證的擁有者私訊文字會交給記憶宮殿整理，不會出現在 App 聊天紀錄。
+        設定好後，在 LINE 加他為好友就能聊天。不用一直開著糯米。開啟記憶匯入時，只有已驗證的擁有者私訊文字會交給記憶宮殿整理，不會出現在 App 聊天紀錄。
         設定方法見 <span className="font-semibold">docs/line-bot-setup.md</span>。
       </p>
 
@@ -281,6 +303,17 @@ export function LineSettingsPages({ onClose, addToast, characters, userProfile, 
           <Switch checked={config.enabled} aria-label="LINE 總開關" onChange={next => void toggleEnabled(next)} />
         </div>
         <p className="text-xs leading-5 text-slate-400">關閉後不會回覆 LINE 新訊息。請在下方確認伺服器已停用。</p>
+      </section>
+
+      <section className="space-y-2" aria-label="LINE 記憶管理">
+        <button type="button" className="flex w-full items-center justify-between rounded-lg border border-slate-200 px-3 py-2 text-left text-sm font-semibold"
+          onClick={() => setMemoryPage(true)}>LINE 對話記憶 <span aria-hidden="true">›</span></button>
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs font-semibold text-slate-500">LINE 對話不寫入記憶</span>
+          <Switch checked={config.memoryImportEnabled === false} disabled={memorySwitchBusy}
+            aria-label="LINE 對話不寫入記憶" onChange={next => void toggleMemoryImport(next)} />
+        </div>
+        <p className="text-xs leading-5 text-slate-400">開啟後仍會接收 LINE 訊息，但不會整理成記憶。不會清除已寫入的記憶。</p>
       </section>
 
       <section className="space-y-2">
@@ -376,5 +409,7 @@ export function LineSettingsPages({ onClose, addToast, characters, userProfile, 
         <p>如果部署時沒指定擁有者，請由你先在 LINE 私訊他。群組是否可用由部署設定決定。</p>
       </section>
     </div>
-  </SettingsDetailPage>;
+  </SettingsDetailPage>
+  {memoryPage && <LineConversationMemoryPage characters={characters} initialCharacterId={config.characterId} onClose={() => setMemoryPage(false)}/>}
+  </>;
 }
