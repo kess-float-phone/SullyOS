@@ -3999,8 +3999,10 @@ async function logProactive(db, row, now) {
 }
 function extractJsonObject(raw) {
   let text = (raw ?? "").trim();
-  const fence = text.match(/```(?:json)?\s*([\s\S]*?)```/);
-  if (fence) text = fence[1].trim();
+  if (!text.startsWith("{")) {
+    const fence = text.match(/^```(?:json)?\s*([\s\S]*)```$/i) ?? text.match(/```(?:json)?\s*([\s\S]*?)```/);
+    if (fence) text = fence[1].trim();
+  }
   const start = text.indexOf("{");
   const end = text.lastIndexOf("}");
   if (start < 0 || end <= start) return null;

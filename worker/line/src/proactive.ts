@@ -383,9 +383,12 @@ async function logProactive(
  */
 export function extractJsonObject(raw: string): Record<string, unknown> | null {
     let text = (raw ?? '').trim();
-    // 去掉 ```json ... ``` 圍欄。
-    const fence = text.match(/```(?:json)?\s*([\s\S]*?)```/);
-    if (fence) text = fence[1].trim();
+    // 裸 JSON 的反引號是內容；外層圍欄用輸出兩端辨識，避免在草稿內提早截斷。
+    if (!text.startsWith('{')) {
+        const fence = text.match(/^```(?:json)?\s*([\s\S]*)```$/i)
+            ?? text.match(/```(?:json)?\s*([\s\S]*?)```/);
+        if (fence) text = fence[1].trim();
+    }
     const start = text.indexOf('{');
     const end = text.lastIndexOf('}');
     if (start < 0 || end <= start) return null;

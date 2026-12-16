@@ -272,6 +272,11 @@ const modelFetch = (decisionJson: string, counter: { juzi: number; line: number 
 
 const SEND_JSON = JSON.stringify({ decision: 'send', kind: 'morning', draft: '早安，今天天氣不錯。', reason: '早上打招呼' });
 const SKIP_JSON = JSON.stringify({ decision: 'skip', kind: 'none', draft: '', reason: '沒什麼好說的' });
+const JSON_WITH_BACKTICKS = JSON.stringify({
+    decision: 'send', kind: 'checkin', draft: '保留 ```json 和 ``` 文字。', reason: '測試',
+});
+const wrapJsonDecision = (json: string) => '```json\n' + json + '\n```';
+
 
 /** 假模型回 send，但 LINE Push 回 500：驗證發送失敗不寫 outbox。 */
 const failingPushFetch = (counter: { juzi: number; line: number }) =>
@@ -429,6 +434,18 @@ describe('主動決策解析', () => {
         expect(parseProactiveDecision(JSON.stringify({ decision: 'explode', kind: 'none', draft: '', reason: 'x' })).decision).toBe('skip');
     });
 
+    it('圍欄不放寬壞 JSON 與無效決策的檢查', () => {
+        expect(parseProactiveDecision(wrapJsonDecision('{"decision":'))).toMatchObject({
+            decision: 'skip', reason: 'decision_parse_failed',
+        });
+        expect(parseProactiveDecision(wrapJsonDecision('{"decision":"explode"}'))).toMatchObject({
+            decision: 'skip', reason: 'decision_parse_failed',
+        });
+        expect(parseProactiveDecision(wrapJsonDecision('{"decision":"send","draft":""}'))).toMatchObject({
+            decision: 'skip', reason: 'decision_empty_draft',
+        });
+    });
+
     it('圍欄 ```json＋字串裡的真換行也能解析（2026-12-16 線上實測到的模型輸出形狀）', () => {
         const fenced = '```json\n{"decision":"send","kind":"morning","draft":"早安。\n今天天氣不錯。","reason":"早上打招呼"}\n```';
         const parsed = parseProactiveDecision(fenced);
@@ -439,6 +456,24 @@ describe('主動決策解析', () => {
 });
 
 describe('runProactive', () => {
+    it.each([
+        ['裸 JSON', JSON_WITH_BACKTICKS],
+        ['JSON 圍欄', wrapJsonDecision(JSON_WITH_BACKTICKS)],
+    ])('dry-run：%s 保留草稿內的反引號，不對外發送', async (_label, modelOutput) => {
+        const { adapter } = makeDb();
+        await seedSnapshot(adapter);
+        const counter = { juzi: 0, line: 0 };
+        const env = { DB: adapter, LINE_PROVIDER_ALLOWED_ORIGINS: 'https://juziqishui.org', LINE_PROVIDER_ENCRYPTION_KEY: btoa('01234567890123456789012345678901') } as unknown as ProactiveEnv;
+        const result = await runProactive(env, { dryRun: true }, {
+            fetchFn: modelFetch(modelOutput, counter), now: () => NOW_DAY, retryDelays: [],
+        });
+        expect(result).toMatchObject({
+            decision: 'send', kind: 'checkin', draft: JSON.parse(JSON_WITH_BACKTICKS).draft,
+            reason: '測試 (dry run，未發送)', sent: false, dryRun: true,
+        });
+        expect(counter).toEqual({ juzi: 1, line: 0 });
+    });
+
     it('dry-run：模型說 send 也不發送、不碰 LINE API、不吃上限', async () => {
         const { adapter } = makeDb();
         await seedSnapshot(adapter);
