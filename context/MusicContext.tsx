@@ -254,6 +254,11 @@ interface MusicContextType {
   nextSong: () => void;
   prevSong: () => void;
   seek: (pct: number) => void;
+  /**
+   * 停掉目前這首並清掉它（不是藏起來）：停播放器、清佇列、結束一起聽，
+   * 播放器從聊天頁消失，重開 App 也不會回來。聊天頁小播放器的關閉鈕用。
+   */
+  stopCurrentTrack: () => void;
 
   // 播放模式 & 喜欢
   playMode: PlayMode;
@@ -880,6 +885,25 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     if (a && !a.paused) a.pause();
   }, [current]);
 
+  // 停掉目前這首並清掉它（聊天頁小播放器的關閉鈕用）：不是只藏起來。
+  // YouTube 走 adapter.suspend()（拆掉 iframe 播放器、停聲音）；本地走 <audio> 清 src；
+  // 佇列清空、一起聽結束，播放器從聊天頁消失，重開 App 也不會回來
+  //（佇列清空後會持久化，current 變 null）。
+  const stopCurrentTrack = useCallback(() => {
+    if (current?.source === 'youtube') {
+      youtubeAdapterRef.current?.suspend();
+    } else if (current) {
+      const a = audioRef.current;
+      if (a) { a.pause(); a.removeAttribute('src'); a.load(); }
+    }
+    endListeningSession();
+    setQueueState([]);
+    setIdx(-1);
+    setPlaying(false);
+    setProgress(0);
+    setDuration(0);
+  }, [current, endListeningSession]);
+
   const forgetLocalFile = useCallback((fileId: number) => {
     const q = queueRef.current;
     const cur = q[idxRef.current];
@@ -1043,7 +1067,7 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     queue, setQueue, idx, current,
     playing, progress, duration, loadingSong,
     lyric, tlyric, activeLyricIdx,
-    playSong, togglePlay, nextSong, prevSong, seek,
+    playSong, togglePlay, nextSong, prevSong, seek, stopCurrentTrack,
     playMode, setPlayMode,
     liked, toggleLike,
     listeningTogetherWith, addListeningPartner, removeListeningPartner, clearListeningPartners,

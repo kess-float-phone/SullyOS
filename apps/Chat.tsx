@@ -79,7 +79,7 @@ import { useConfirmDialog } from '../hooks/useConfirmDialog';
 import { claimLargeImageRoundNotice, LARGE_IMAGE_ROUND_NOTICE } from '../utils/chatImageBudget';
 import { loadChatInputPreferences, saveChatInputPreferences } from '../utils/chatInputPreferences';
 import InstantChatRouteNotice from '../components/chat/InstantChatRouteNotice';
-import { loadMusicPlaybackSnapshot } from '../context/MusicContext';
+import { loadMusicPlaybackSnapshot, useMusic } from '../context/MusicContext';
 import { acquireChatReply } from '../utils/chatReplyLock';
 import { getThinkingChainSettings } from '../utils/thinkingChainPrompt';
 import { recordRecallReceipt } from '../utils/memoryPalace/recallReceipts';
@@ -193,6 +193,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
     const osAppearanceFonts = useMemo(() => appearancePresets.flatMap(preset => preset.theme.customFont?.startsWith('data:')
         ? [{ name: preset.name, source: preset.theme.customFont }] : []), [appearancePresets]);
     const { activeApp, characters, activeCharacterId: osActiveCharacterId, setActiveCharacterId, addCharacter, updateCharacter, updateUserProfile, apiConfig, updateApiConfig, apiPresets, availableModels, addApiPreset, closeApp, openApp, customThemes, addCustomTheme, removeCustomTheme, worldbooks, addWorldbook, updateTheme, saveAppearancePreset, addToast, showError, userProfile, lastMsgTimestamp, groups, characterGroups, clearUnread, unreadMessages, realtimeConfig, memoryPalaceConfig, updateMemoryPalaceConfig, remoteVectorConfig, theme: baseOsTheme, openDateWithChar, openAppManagerToInstall } = useOS();
+    const { current: musicCurrent, inviteListeningPartner, listeningTogetherWith } = useMusic();
     const wardrobeCharacter = characters.find(c=>c.id===osActiveCharacterId) || characters[0];
     const [trial,setTrial] = useState<(ChatDecorationTrial & {ownerId:string}) | null>(null);
     // 装扮试用能换一个角色预览聊天；那个角色的窗口被锁着时不给预览，否则锁被绕过、未读也会被清掉。
@@ -1996,7 +1997,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
             'html-mode-toggle', 'html-mode-settings', 'thinking-settings', 'favorites', 'collaboration',
             // 独立小功能：点一下就是用了一次，跟「打开某个面板」同一性质。
             // send-emoji / select-category 这些是「挑哪一个」，不进名单。
-            'poke', 'emoji-import', 'add-category', 'mcd-end', 'luckin-end',
+            'poke', 'emoji-import', 'add-category', 'mcd-end', 'luckin-end', 'listen-together',
         ].includes(type)) {
             trackEvent('打开聊天功能面板项', { action: type });
         }
@@ -2021,6 +2022,27 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
             case 'category-options': setSelectedCategory(payload); setModalType('category-options'); break;
             case 'delete-category-req': setSelectedCategory(payload); setModalType('delete-category'); break;
             case 'meetup': if (char) { setShowPanel('none'); openDateWithChar(char.id); } break;
+            case 'listen-together': {
+                // 聊天頁 ＋ 號選單的「一起聽」：有歌在播就直接邀他（走現有的
+                // inviteListeningPartner，下一輪 prompt 他會回一句「來了」）；
+                // 沒歌就打開音樂 App 讓她先選歌；已經在聽就去播放頁看狀態。
+                // Kess 2026-12-16：＋ 號選單裡沒有一起聽入口。
+                if (!char) break;
+                setShowPanel('none');
+                if (!musicCurrent) {
+                    openApp(AppID.Music);
+                    addToast('先選一首歌，再邀他一起聽', 'info');
+                    break;
+                }
+                if (listeningTogetherWith.includes(char.id)) {
+                    openApp(AppID.Music);
+                    break;
+                }
+                inviteListeningPartner(char.id);
+                trackEvent('邀請角色一起聽');
+                addToast(`已邀請${char.name}一起聽《${musicCurrent.name}》`, 'success');
+                break;
+            }
             case 'active-msg-2': setShowActiveMsg2Modal(true); break;
             case 'away-message': setShowAwayMessageModal(true); break;
             case 'emotion': setModalType('schedule'); break; // 情绪已并入日程，打开同一 modal

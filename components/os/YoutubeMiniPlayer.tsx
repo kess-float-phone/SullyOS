@@ -3,8 +3,10 @@
  * between DOM nodes: ordinary reparenting destroys the iframe's browsing context.
  */
 import React, { useLayoutEffect, useRef, useState } from 'react';
+import { X } from '@phosphor-icons/react';
 import { useOS } from '../../context/OSContext';
 import { useMusic } from '../../context/MusicContext';
+import { trackEvent } from '../../utils/analytics';
 import { AppID } from '../../types';
 
 const MIN_SIZE = 200;
@@ -13,7 +15,8 @@ const MIN_FOOTER = 42;
 const YoutubeMiniPlayer: React.FC = () => {
   const { activeApp } = useOS();
   const {
-    current, playing, togglePlay, registerYoutubePlayerContainer, youtubePlaybackIssue,
+    current, playing, togglePlay, stopCurrentTrack, listeningTogetherWith,
+    registerYoutubePlayerContainer, youtubePlaybackIssue,
   } = useMusic();
   const wrapRef = useRef<HTMLDivElement>(null);
   const slotRef = useRef<HTMLDivElement>(null);
@@ -96,6 +99,15 @@ const YoutubeMiniPlayer: React.FC = () => {
           </p>
           {videoId && <a href={`https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}`} target="_blank" rel="noopener noreferrer"
             className="shrink-0 rounded px-2 py-2">原影片</a>}
+          <button type="button" aria-label="停止播放並關閉"
+            onClick={() => {
+              // 真的停掉並清掉目前這首（不是只藏起來）：結束一起聽的話沿用既有事件計數。
+              if (listeningTogetherWith.length > 0) trackEvent('結束和角色的一起聽');
+              stopCurrentTrack();
+            }}
+            className="shrink-0 rounded px-2 py-2">
+            <X size={14} weight="bold" />
+          </button>
         </div>
       </section>
       {videoId && supported && !fits &&
