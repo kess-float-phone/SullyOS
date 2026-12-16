@@ -30,12 +30,12 @@ describe('memory context self check', () => {
     });
     it('no preserves the settings and acknowledges once per character', () => {
         render(); click('否'); expect(disable).not.toHaveBeenCalled();
-        render({ id: 'b' }); expect(host.textContent).toContain('请自查');
+        render({ id: 'b' }); expect(host.textContent).toContain('請自查');
         render({ id: 'a' }); expect(host.textContent).toBe('');
     });
     it('unclear preserves memories and shows community guidance', () => {
         render(); click('我看不懂'); expect(disable).not.toHaveBeenCalled();
-        expect(host.textContent).toContain('暂时无需处理，有疑问时欢迎在 DC 社区反馈。');
-        click('确定'); expect(host.textContent).toBe('');
+        expect(host.textContent).toContain('暫時無需處理，有疑問時歡迎在 DC 社群回饋。');
+        click('確定'); expect(host.textContent).toBe('');
     });
 });

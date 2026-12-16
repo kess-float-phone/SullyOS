@@ -36,8 +36,8 @@ it('marks damaged files apart from missing ones in the list file and on screen',
     expect(text).toContain('素材：img_missing\n');
     expect(JSON.parse(String(files.get('diagnostics/missing-assets.json'))).items[1].reason).toBe('damaged');
     const html = renderToStaticMarkup(createElement(BackupMissingAssetsNotice, { items }));
-    expect(html).toContain('img_damaged</span>（文件损坏）');
-    expect(html).not.toContain('img_missing</span>（文件损坏）');
+    expect(html).toContain('img_damaged</span>（檔案損壞）');
+    expect(html).not.toContain('img_missing</span>（檔案損壞）');
 });
 
 it('shows the restore notice once after start when a list was stored, and clears the stored list as it appears', async () => {
@@ -62,9 +62,9 @@ it('shows the restore notice once after start when a list was stored, and clears
     expect(localStorage.getItem(RESTORE_DAMAGED_ASSETS_KEY)).not.toBeNull();
     await view.rerender(false);
     const dialog = view.host.querySelector('[role="dialog"]')!;
-    expect(dialog.textContent).toContain('恢复完成');
+    expect(dialog.textContent).toContain('恢復完成');
     expect(dialog.textContent).toContain('有 3 份图片或素材文件已损坏');
-    expect(dialog.textContent).toContain('img_0（文件损坏）');
+    expect(dialog.textContent).toContain('img_0（檔案損壞）');
     expect(localStorage.getItem(RESTORE_DAMAGED_ASSETS_KEY)).toBeNull();
     await act(async () => Array.from(dialog.querySelectorAll('button')).find(node => node.textContent === '知道了')!.click());
     expect(view.host.querySelector('[role="dialog"]')).toBeNull();

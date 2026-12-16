@@ -64,9 +64,9 @@ it('聊天装扮的「我」允许单独显示禁止二改白框下的角色头�
             character:char,theme:os.theme,themes:[PRESET_THEMES.default],updateCharacter:vi.fn(),updateTheme:vi.fn(),
             onSaveBubble:vi.fn(),onBgUpload:vi.fn(),onOpenWorkshop:vi.fn(),onClose:vi.fn(),
         }))));
-        await act(async()=>document.querySelector<HTMLButtonElement>('[aria-label="我 · 当前搭配"]')!.click());
-        await waitForUi(()=>!!document.querySelector('[aria-label="调整个人头像"]'));
-        await act(async()=>document.querySelector<HTMLButtonElement>('[aria-label="调整个人头像"]')!.click());
+        await act(async()=>document.querySelector<HTMLButtonElement>('[aria-label="我 · 目前搭配"]')!.click());
+        await waitForUi(()=>!!document.querySelector('[aria-label="調整個人頭像"]'));
+        await act(async()=>document.querySelector<HTMLButtonElement>('[aria-label="調整個人頭像"]')!.click());
         const button=(label:string)=>Array.from(document.querySelectorAll<HTMLButtonElement>('.decoration-draft button')).find(b=>b.textContent===label)!;
         await act(async()=>button('全部显示').click());
         expect(updateCharacter).toHaveBeenCalledOnce();
@@ -74,8 +74,8 @@ it('聊天装扮的「我」允许单独显示禁止二改白框下的角色头�
         expect(char.chatFineTune?.enabled).toBe(false);
         expect(char.chromeCustomCss).toBe(css);
         expect(await DB.getAsset('decoration_applied_'+char.id)).toBe(key);
-        expect(button('保存当前搭配').disabled).toBe(true);
-        expect(button('应用搭配').disabled).toBe(true);
+        expect(button('儲存目前搭配').disabled).toBe(true);
+        expect(button('應用搭配').disabled).toBe(true);
         expect(document.body.querySelector('textarea')).toBeNull();
     } finally {
         await act(async()=>root.unmount());
@@ -163,7 +163,7 @@ describe('dual avatar frame wardrobe & outfit workflow', () => {
             await act(async () => userToggle.click());
             await act(async () => (document.querySelector('[data-choose="用户框"]') as HTMLButtonElement).click());
 
-            const applyOutfitBtn = Array.from(document.querySelectorAll('button')).find(b => b.textContent === '应用搭配') as HTMLButtonElement;
+            const applyOutfitBtn = Array.from(document.querySelectorAll('button')).find(b => b.textContent === '應用搭配') as HTMLButtonElement;
             await act(async () => applyOutfitBtn.click());
             expect(onApply).toHaveBeenCalledTimes(1);
             const builtCss = onApply.mock.calls[0][0].parts.css as string;
@@ -187,15 +187,15 @@ describe('dual avatar frame wardrobe & outfit workflow', () => {
                 targetCharacterId: 'sully',
                 initialCategory: 'avatar',
             }))));
-            await waitForUi(() => !!document.querySelector('[aria-label="预览 伤到我了"]'));
+            await waitForUi(() => !!document.querySelector('[aria-label="預覽 伤到我了"]'));
 
             // Apply frame 1 to role (TA)
-            await act(async () => (document.querySelector('[aria-label="预览 伤到我了"]') as HTMLButtonElement).click());
-            await waitForUi(() => Array.from(document.querySelectorAll('dialog button')).some(b => b.textContent === '立即应用' && !(b as HTMLButtonElement).disabled));
-            await act(async () => (Array.from(document.querySelectorAll('dialog button')).find(b => b.textContent === '立即应用') as HTMLButtonElement).click());
-            await waitForUi(() => !!document.querySelector('[aria-label="头像框给谁用"]'));
-            await act(async () => changeSelect(document.querySelector('[aria-label="头像框给谁用"]') as HTMLSelectElement, 'ai'));
-            await act(async () => (Array.from(document.querySelectorAll('[role="dialog"] button')).find(b => b.textContent === '立即应用') as HTMLButtonElement).click());
+            await act(async () => (document.querySelector('[aria-label="預覽 伤到我了"]') as HTMLButtonElement).click());
+            await waitForUi(() => Array.from(document.querySelectorAll('dialog button')).some(b => b.textContent === '立即應用' && !(b as HTMLButtonElement).disabled));
+            await act(async () => (Array.from(document.querySelectorAll('dialog button')).find(b => b.textContent === '立即應用') as HTMLButtonElement).click());
+            await waitForUi(() => !!document.querySelector('[aria-label="頭像框給誰用"]'));
+            await act(async () => changeSelect(document.querySelector('[aria-label="頭像框給誰用"]') as HTMLSelectElement, 'ai'));
+            await act(async () => (Array.from(document.querySelectorAll('[role="dialog"] button')).find(b => b.textContent === '立即應用') as HTMLButtonElement).click());
             await waitForUi(() => currentChar.chromeCustomCss.includes('hurt.png'));
 
             // Re-render with updated character and apply frame 2 to user (我)
@@ -207,12 +207,12 @@ describe('dual avatar frame wardrobe & outfit workflow', () => {
                 targetCharacterId: 'sully',
                 initialCategory: 'avatar',
             }))));
-            await act(async () => (document.querySelector('[aria-label="预览 我的头像框"]') as HTMLButtonElement).click());
-            await waitForUi(() => Array.from(document.querySelectorAll('dialog button')).some(b => b.textContent === '立即应用' && !(b as HTMLButtonElement).disabled));
-            await act(async () => (Array.from(document.querySelectorAll('dialog button')).find(b => b.textContent === '立即应用') as HTMLButtonElement).click());
-            await waitForUi(() => !!document.querySelector('[aria-label="头像框给谁用"]'));
-            await act(async () => changeSelect(document.querySelector('[aria-label="头像框给谁用"]') as HTMLSelectElement, 'user'));
-            await act(async () => (Array.from(document.querySelectorAll('[role="dialog"] button')).find(b => b.textContent === '立即应用') as HTMLButtonElement).click());
+            await act(async () => (document.querySelector('[aria-label="預覽 我的头像框"]') as HTMLButtonElement).click());
+            await waitForUi(() => Array.from(document.querySelectorAll('dialog button')).some(b => b.textContent === '立即應用' && !(b as HTMLButtonElement).disabled));
+            await act(async () => (Array.from(document.querySelectorAll('dialog button')).find(b => b.textContent === '立即應用') as HTMLButtonElement).click());
+            await waitForUi(() => !!document.querySelector('[aria-label="頭像框給誰用"]'));
+            await act(async () => changeSelect(document.querySelector('[aria-label="頭像框給誰用"]') as HTMLSelectElement, 'user'));
+            await act(async () => (Array.from(document.querySelectorAll('[role="dialog"] button')).find(b => b.textContent === '立即應用') as HTMLButtonElement).click());
             await waitForUi(() => currentChar.chromeCustomCss.includes('mine.png'));
 
             expect(currentChar.chromeCustomCss).toContain('hurt.png');
@@ -234,7 +234,7 @@ describe('dual avatar frame wardrobe & outfit workflow', () => {
                 expect(button).toBeTruthy();
                 await act(async () => (button as HTMLButtonElement).click());
             };
-            await clickAction('删除');
+            await clickAction('刪除');
             await clickDialog('取消');
             expect((await readLibraryDecorations()).some(p => p._libraryId === idUser)).toBe(true);
 
@@ -249,12 +249,12 @@ describe('dual avatar frame wardrobe & outfit workflow', () => {
             }))));
             await waitForUi(() => document.querySelectorAll('.wardrobe-usage').length === 2);
             expect(Array.from(document.querySelectorAll('.wardrobe-usage')).map(el => el.textContent)).toEqual(['使用中', '使用中']);
-            await act(async () => (document.querySelector('[aria-label="我 · 当前搭配"]') as HTMLButtonElement).click());
-            await waitForUi(() => !!document.body.textContent?.includes('当前搭配包含禁止二改的作品'));
+            await act(async () => (document.querySelector('[aria-label="我 · 目前搭配"]') as HTMLButtonElement).click());
+            await waitForUi(() => !!document.body.textContent?.includes('目前搭配包含禁止二改的作品'));
 
             // Close draft, restore default for avatar category, and confirm "我的搭配" is no longer deadlocked by stale applied lock
             await act(async () => (Array.from(document.querySelectorAll('.decoration-draft header button')).find(b => b.textContent?.includes('返回')) as HTMLButtonElement).click());
-            await act(async () => (Array.from(document.querySelectorAll('.wardrobe-file-actions button')).find(b => b.textContent === '摘下头像框') as HTMLButtonElement).click());
+            await act(async () => (Array.from(document.querySelectorAll('.wardrobe-file-actions button')).find(b => b.textContent === '摘下頭像框') as HTMLButtonElement).click());
             await waitForUi(() => !!host.querySelector('[aria-label="确认摘下"]'));
             await act(async () => (Array.from(host.querySelectorAll('[aria-label="确认摘下"] button')).find(b => b.textContent === '确认摘下') as HTMLButtonElement).click());
             await waitForUi(() => !currentChar.chromeCustomCss.includes('hurt.png'));
@@ -266,12 +266,12 @@ describe('dual avatar frame wardrobe & outfit workflow', () => {
                 targetCharacterId: 'sully',
                 initialCategory: 'avatar',
             }))));
-            await act(async () => (document.querySelector('[aria-label="我 · 当前搭配"]') as HTMLButtonElement).click());
+            await act(async () => (document.querySelector('[aria-label="我 · 目前搭配"]') as HTMLButtonElement).click());
             await waitForUi(() => !!document.querySelector('.decoration-draft'));
-            expect(document.body.textContent).not.toContain('当前搭配包含禁止二改的作品');
+            expect(document.body.textContent).not.toContain('目前搭配包含禁止二改的作品');
 
             await act(async () => (Array.from(document.querySelectorAll('.decoration-draft header button')).find(b => b.textContent?.includes('返回')) as HTMLButtonElement).click());
-            await clickAction('删除');
+            await clickAction('刪除');
             await clickDialog('删除');
             await waitForUi(() => !host.querySelector('[aria-label="我的头像框的操作"]'));
             expect((await readLibraryDecorations()).some(p => p._libraryId === idUser)).toBe(false);

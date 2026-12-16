@@ -20,7 +20,7 @@ const button=(name:string)=>Array.from(node.querySelectorAll('button')).find(b=>
 it('uses actual native selection, has two choices and no upload/reinstall instructions',async()=>{
     mocks.get.mockResolvedValue({icon:'classic'}); await mount();
     expect(button('经典').getAttribute('aria-pressed')).toBe('true'); expect(node.querySelector('input[type=file]')).toBeNull();
-    expect(node.textContent).toContain('不需要卸载'); expect(mocks.set).not.toHaveBeenCalled();
+    expect(node.textContent).toContain('不需要解除安裝'); expect(mocks.set).not.toHaveBeenCalled();
 });
 it('updates selection only after native success and prevents double submission',async()=>{
     let resolve!:(value:any)=>void; mocks.set.mockReturnValue(new Promise(r=>resolve=r)); await mount();
@@ -35,7 +35,7 @@ it('shows failure and re-reads system state without a false success notice',asyn
 });
 it('disables choices on old APK and supports retry',async()=>{
     mocks.get.mockRejectedValue(new Error('请先更新 APK')); await mount(); expect(button('经典').disabled).toBe(true);
-    mocks.get.mockResolvedValue({icon:'jellyfish'}); await act(async()=>button('重新读取').click()); expect(button('经典').disabled).toBe(false);
+    mocks.get.mockResolvedValue({icon:'jellyfish'}); await act(async()=>button('重新讀取').click()); expect(button('经典').disabled).toBe(false);
 });
 it('unknown native state can be repaired by a deliberate choice',async()=>{
     mocks.get.mockResolvedValue({icon:null}); await mount(); expect(button('经典').getAttribute('aria-pressed')).toBe('false');

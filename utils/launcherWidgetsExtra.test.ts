@@ -247,7 +247,7 @@ describe('静态预览', () => {
             vrRecent: PREVIEW_VR_RECENT.activity,
             vrMusicRoom: PREVIEW_MUSIC_ROOM.title,
             vrGuestbook: PREVIEW_GUESTBOOK[0].content,
-            askSully: '问 Sully',
+            askSully: '問 Sully',
             storage: '1.2 GB',
             battery: '76%',
             todaySpecial: formatSpecialDayHeading(getLocalDateKey()),

@@ -11,7 +11,7 @@ describe('留言簿定向回复接线', () => {
         expect(source).toContain('replyToId: replyTo?.id');
         expect(source).toContain('replyToName: replyTo?.authorName');
         expect(source).toContain('onReply={() => startReply(m)}');
-        expect(source).toContain('aria-label="取消回复"');
+        expect(source).toContain('aria-label="取消回覆"');
     });
 });
 
@@ -19,7 +19,7 @@ describe('查手机独立 API 接线', () => {
     it('全部查手机生成入口统一走 effectiveApiConfig，并在选人页提供设置', () => {
         const source = read('apps/CheckPhone.tsx');
         expect(source).toContain('resolveCheckPhoneApi(phoneApiConfig, apiConfig)');
-        expect(source).toContain('aria-label="查手机 API 设置"');
+        expect(source).toContain('aria-label="查手機 API 設定"');
         expect(source).toContain('api: effectiveApiConfig as any');
         expect(source).not.toMatch(/fetch\(`\$\{apiConfig\.baseUrl/);
         expect(source).not.toContain('api: apiConfig as any');

@@ -38,10 +38,10 @@ it('启用的旧库打开即补传，可关闭提醒继续使用，完成后重�
     vi.stubGlobal('fetch', http);
     await act(async () => { root.render(React.createElement(RemoteVectorUpgradeNotice)); });
     await act(async () => { await vi.waitFor(() => expect(http.mock.calls.some(([, req]) => req?.method === 'POST')).toBe(true)); });
-    const notice = document.querySelector('[aria-label="远程记忆更新"]')!;
+    const notice = document.querySelector('[aria-label="遠端記憶更新"]')!;
     expect(notice.textContent).toContain('0/1');
     act(() => notice.querySelector('button')!.click());
-    expect(document.querySelector('[aria-label="远程记忆更新"]')).toBeNull();
+    expect(document.querySelector('[aria-label="遠端記憶更新"]')).toBeNull();
     await act(async () => {
         ack(new Response(null, { status: 201 }));
         await vi.waitFor(() => expect(readUpgrade(config).done).toBe(true));
@@ -51,7 +51,7 @@ it('启用的旧库打开即补传，可关闭提醒继续使用，完成后重�
     act(() => root.render(null));
     await act(async () => root.render(React.createElement(RemoteVectorUpgradeNotice)));
     expect(http.mock.calls.length).toBe(calls);
-    expect(document.querySelector('[aria-label="远程记忆更新"]')).toBeNull();
+    expect(document.querySelector('[aria-label="遠端記憶更新"]')).toBeNull();
 });
 
 it('停用时不检查，已启用但待验证的连接通过后自动恢复', async () => {
@@ -76,7 +76,7 @@ it('断线时给出重试入口，网络恢复后自动完成并清除失败提�
     vi.stubGlobal('fetch', http);
     await act(async () => { root.render(React.createElement(RemoteVectorUpgradeNotice)); });
     await act(async () => { await vi.waitFor(() => expect(trackEvent).toHaveBeenCalledWith('远程记忆自动适配结果', { 结果: '暂停' })); });
-    expect(document.body.textContent).toContain('重试');
+    expect(document.body.textContent).toContain('重試');
     expect(document.body.textContent).not.toContain('private-project-network-detail');
     offline = false;
     await act(async () => {

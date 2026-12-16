@@ -35,9 +35,9 @@ it('deletes only after confirmation, resets the settings that used the font and 
             currentFont: FONT.id, presets: [], characters: [{ id: 'role', name: '小鱼' }], refreshKey: 0,
             onUse: vi.fn(), onCurrentDeleted, requestConfirm, addToast: vi.fn(),
         })));
-        expect(host.textContent).toContain('2 个');
+        expect(host.textContent).toContain('2 個');
         expect(host.textContent).toContain('外观在用');
-        const remove = () => host.querySelector<HTMLButtonElement>(`button[aria-label="删除字体 ${FONT.name}"]`)!;
+        const remove = () => host.querySelector<HTMLButtonElement>(`button[aria-label="刪除字型 ${FONT.name}"]`)!;
 
         await act(async () => remove().click());
         expect(deleteSavedFont).not.toHaveBeenCalled();
@@ -71,7 +71,7 @@ it('reports a failed delete with a fixed reason and leaves the settings alone', 
             currentFont: FONT.id, presets: [], characters: [], refreshKey: 0, entry: 'storage',
             onUse: vi.fn(), onCurrentDeleted, requestConfirm: vi.fn().mockResolvedValue(true), addToast: vi.fn(),
         })));
-        await act(async () => host.querySelector<HTMLButtonElement>(`button[aria-label="删除字体 ${FONT.name}"]`)!.click());
+        await act(async () => host.querySelector<HTMLButtonElement>(`button[aria-label="刪除字型 ${FONT.name}"]`)!.click());
         expect(onCurrentDeleted).not.toHaveBeenCalled();
         expect(readSubtitleSettings('role').fontId).toBe(FONT.id);
         expect(vi.mocked(trackEvent).mock.calls).toEqual([

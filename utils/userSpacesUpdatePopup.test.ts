@@ -18,7 +18,7 @@ it('waits for an explicit choice and shares acknowledgement across users without
     const onDone = vi.fn(), onVisit = vi.fn();
     await act(async () => root.render(React.createElement(StrictMode, {}, React.createElement(UserSpacesUpdatePopup, { onDone, onVisit }))));
     expect(localStorage.length).toBe(0);
-    const visit = [...host.querySelectorAll('button')].find(b => b.textContent === '去档案看看')!;
+    const visit = [...host.querySelectorAll('button')].find(b => b.textContent === '去檔案看看')!;
     act(() => { visit.click(); visit.click(); });
     expect(onVisit).toHaveBeenCalledOnce(); expect(onDone).not.toHaveBeenCalled();
     expect(createSpaceStorage(localStorage, 'default').getItem(USER_SPACES_UPDATE_KEY)).toBe('1');
@@ -33,7 +33,7 @@ it.each(['close', 'back', 'cancel', 'understood'])('supports %s even if acknowle
     act(() => {
         if (action === 'back') expect(handleLocalBack()).toBe(true);
         else if (action === 'cancel') host.querySelector('dialog')!.dispatchEvent(new Event('cancel', { bubbles: true, cancelable: true }));
-        else if (action === 'close') host.querySelector<HTMLButtonElement>('[aria-label="关闭多用户空间介绍"]')!.click();
+        else if (action === 'close') host.querySelector<HTMLButtonElement>('[aria-label="關閉多使用者空間介紹"]')!.click();
         else [...host.querySelectorAll('button')].find(b => b.textContent === '知道了')!.click();
     });
     expect(onDone).toHaveBeenCalledOnce(); expect(onVisit).not.toHaveBeenCalled();

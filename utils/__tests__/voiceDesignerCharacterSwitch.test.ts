@@ -32,23 +32,23 @@ afterEach(() => {
     vi.unstubAllGlobals();
 });
 
-const summaryText = () => host.textContent?.match(/已填声线 \d+ \/ 共 \d+/)?.[0] ?? '';
+const summaryText = () => host.textContent?.match(/已填聲線 \d+ \/ 共 \d+/)?.[0] ?? '';
 
 it('声线计数只数填了音色编号的，空槽只算进总数', () => {
     osContext.activeCharacterId = 'char-a';
     act(() => root.render(React.createElement(VoiceDesignerApp)));
-    expect(summaryText()).toBe('已填声线 1 / 共 1');
-    const addButton = [...host.querySelectorAll('button')].find(b => b.textContent?.includes('加声线'))!;
+    expect(summaryText()).toBe('已填聲線 1 / 共 1');
+    const addButton = [...host.querySelectorAll('button')].find(b => b.textContent?.includes('加聲線'))!;
     act(() => addButton.click());
-    expect(summaryText()).toBe('已填声线 1 / 共 2');
+    expect(summaryText()).toBe('已填聲線 1 / 共 2');
 });
 
 it('切换角色后声线配方按新角色重新读取', () => {
     osContext.activeCharacterId = 'char-a';
     act(() => root.render(React.createElement(VoiceDesignerApp)));
-    expect(summaryText()).toBe('已填声线 1 / 共 1');
+    expect(summaryText()).toBe('已填聲線 1 / 共 1');
     osContext.activeCharacterId = 'char-b';
     act(() => root.render(React.createElement(VoiceDesignerApp)));
-    expect(summaryText()).toBe('已填声线 2 / 共 2');
-    expect(host.textContent).toContain('为「小红」设计声线');
+    expect(summaryText()).toBe('已填聲線 2 / 共 2');
+    expect(host.textContent).toContain('為「小红」設計聲線');
 });

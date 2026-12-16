@@ -17,7 +17,7 @@ it('waits for an explicit choice and acknowledges only once without writing loca
   const onDone = vi.fn(), onConfigure = vi.fn();
   await act(async () => root.render(React.createElement(StrictMode, {}, React.createElement(UserLocationNotice, { onDone, onConfigure }))));
   expect(localStorage.length).toBe(0);
-  const button = [...host.querySelectorAll('button')].find(item => item.textContent === '去设置')!;
+  const button = [...host.querySelectorAll('button')].find(item => item.textContent === '去設定')!;
   await act(async () => { button.click(); button.click(); });
   expect(onConfigure).toHaveBeenCalledOnce(); expect(onDone).not.toHaveBeenCalled();
   expect(localStorage.getItem(USER_LOCATION_NOTICE_KEY)).toBe('1'); expect(localStorage.length).toBe(1);
@@ -29,7 +29,7 @@ it.each(['cancel', 'back', 'close', 'understood'])('acknowledges %s and remains 
   await act(async () => {
     if (action === 'cancel') host.querySelector('dialog')!.dispatchEvent(new Event('cancel', { bubbles: true, cancelable: true }));
     else if (action === 'back') expect(handleLocalBack()).toBe(true);
-    else if (action === 'close') host.querySelector<HTMLButtonElement>('[aria-label="关闭真实定位介绍"]')!.click();
+    else if (action === 'close') host.querySelector<HTMLButtonElement>('[aria-label="關閉真實定位介紹"]')!.click();
     else [...host.querySelectorAll('button')].find(item => item.textContent === '知道了')!.click();
   });
   expect(onDone).toHaveBeenCalledOnce();

@@ -32,7 +32,7 @@ it('仅主动点击请求整页全屏，外部退出后不会重新进入', asyn
     expect(host.querySelector('button')!.textContent).toBe('退出全屏');
     await act(async () => setFullscreen(null));
     await act(async () => document.body.click());
-    expect(host.querySelector('button')!.textContent).toBe('进入全屏');
+    expect(host.querySelector('button')!.textContent).toBe('進入全屏');
     expect(document.documentElement.requestFullscreen).toHaveBeenCalledTimes(1);
 });
 it('拒绝请求时保留真实状态并允许重试', async () => {
@@ -48,7 +48,7 @@ it('支持从设置退出其他入口已开启的全屏', async () => {
     await render();
     await act(async () => host.querySelector('button')!.click());
     expect(document.exitFullscreen).toHaveBeenCalledTimes(1);
-    expect(host.querySelector('button')!.textContent).toBe('进入全屏');
+    expect(host.querySelector('button')!.textContent).toBe('進入全屏');
 });
 it('不支持时禁用入口，原生壳不显示', async () => {
     Object.defineProperty(document, 'fullscreenEnabled', { configurable: true, value: false });
