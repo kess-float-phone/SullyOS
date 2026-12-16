@@ -62,9 +62,9 @@ export interface AmsgFireScene {
  * 这次触发角色「此刻在听」的是哪一首（不在听歌的时段 / 歌单空 / 跨天作废 → null）。
  *
  * 单独 export 是给 worker 用的：prompt 里那句「你此刻在听：《X》」是这里挑的，可角色
- * 写出来的 `[[MUSIC_ACTION:add|歌单标题]]` 标签只带得动歌单名、带不动歌名。worker 到点
+ * 写出来的 `[[MUSIC_ACTION:join]]` 标签里没有歌名。worker 到点
  * 把这一首附进 music_action directive，客户端重放时才知道角色说的是哪首歌——不然只能取
- * 「用户此刻在听的那首」，而定时消息补收时用户多半什么都没在放，卡片和加歌单整个不发生。
+ * 「用户此刻在听的那首」，而定时消息补收时用户多半什么都没在放，卡片整个不发生。
  *
  * 判定与种子跟 renderFireSceneBlock 共用这一份：prompt 里写的那首和 directive 里冻的
  * 那首必须严格是同一首，各写一份迟早对不上。

@@ -1,3 +1,4 @@
+import { buildMusicPlaylistPrompt } from './musicTools';
 import { getMemoryPalaceHighWaterMarkForContext, selectCharacterContextMessages } from './chatContextRange';
 import type { ThinkingChainSettings } from './thinkingChainPrompt';
 import { expandHomeContextHistory } from './homeContextSegments';
@@ -29,7 +30,8 @@ import type { LuckinMiniAppSnapshot, LuckinChatState } from './luckinToolBridge'
 import { isLinePushAvailable, buildLineSendToolSpec } from './linePush';
 import { isMcpChatAvailable } from './mcpClient';
 import { buildMcpSystemBlock, MCP_TAIL_REMINDER } from './mcpToolBridge';
-import type { MusicCfg, Song, LyricLine, MusicPlaybackSnapshot, RecentTrackChange } from '../context/MusicContext';
+import type { Song, LyricLine, MusicPlaybackSnapshot, RecentTrackChange, RecentUserInvite } from '../context/MusicContext';
+import { estimatePosition } from './youtubeMusic';
 import { isPromptBuildSkipped, isSystemMessageMergeEnabled } from './devDebug';
 import { mergeSystemMessages } from './systemMessageMerge';
 import { cleanApiMessages, flattenImageContentParts } from './promptMessageCleanup';
@@ -49,6 +51,12 @@ export interface UserListeningContext {
     artists: string;
     lyricWindow: string[];
     activeIdx: number;
+    /** 当前播到第几秒（一起听会话的估算进度优先，没有会话就用快照的实时进度） */
+    positionSec?: number;
+    /** 总时长（秒） */
+    durationSec?: number;
+    /** 是否正在播放（false = 停在某个位置；播放器会报暂停状态，不是不在听） */
+    playing?: boolean;
 }
 
 export interface BuildChatPayloadInput {
@@ -102,11 +110,14 @@ export interface BuildChatPayloadInput {
     // user 共听上下文（非 React 调用方可传 musicSnapshot 让 helper 自动算）
     userListeningContext?: UserListeningContext | null;
     isListeningTogether?: boolean;
-    musicCfg?: MusicCfg;
     /** 备选：传一份原始播放快照，helper 内部按主路径同样的逻辑算 listening 三件套 */
     musicSnapshot?: MusicPlaybackSnapshot | null;
+    /** Only foreground private chat with the local music action executor. */
+    enableMusicSearchPlaylist?: boolean;
     /** 最近一次一起听途中换歌的记录（React 主路径显式传；snapshot 路径从快照里取） */
     recentTrackChange?: RecentTrackChange | null;
+    /** 最近一次 user 在音乐 App 里点「一起听」邀请本 char 的记录（同上） */
+    recentUserInvite?: RecentUserInvite | null;
 
     // 模式开关
     translationConfig?: TranslationConfig | { enabled: boolean; sourceLang: string; targetLang: string };
@@ -174,39 +185,47 @@ export interface BuildChatPayloadResult {
 
 /**
  * 用 MusicPlaybackSnapshot 算 user 共听上下文 —— 与 useChatAI.ts:636–666 行为一致。
+ *
+ * 位置和暂停状态也一起带上（Dot 的设计：播放器只报位置/状态、不传音频）：
+ * 位置 = 一起听会话的估算进度优先（播放/暂停/拖进度时都重新打锚），没有会话
+ * 就用快照里 500ms 一跳的实时进度；暂停时位置停在最后那一点、playing=false，
+ * 这样她说「我好喜欢这段」时，角色知道是哪首歌、播到第几秒。
  */
-function deriveListeningFromSnapshot(
+export function deriveListeningFromSnapshot(
     snap: MusicPlaybackSnapshot | null | undefined,
     charId: string,
-): { userListeningContext: UserListeningContext | null; isListeningTogether: boolean; musicCfg?: MusicCfg } {
+): { userListeningContext: UserListeningContext | null; isListeningTogether: boolean } {
     if (!snap) return { userListeningContext: null, isListeningTogether: false };
-    const { current, playing, lyric, activeLyricIdx, listeningTogetherWith, cfg } = snap;
+    const { current, playing, lyric, activeLyricIdx, listeningTogetherWith, listeningSession } = snap;
     let userListeningContext: UserListeningContext | null = null;
-    if (current && playing && lyric.length > 0) {
-        const idx = activeLyricIdx;
-        if (idx >= 0) {
-            const from = Math.max(0, idx - 2);
-            const to = Math.min(lyric.length, idx + 2 + 1);
-            const window = lyric.slice(from, to).map((l: LyricLine) => l.text);
-            const activeIdx = idx - from;
-            userListeningContext = {
-                songName: current.name,
-                artists: current.artists,
-                lyricWindow: window,
-                activeIdx,
-            };
+    if (current) {
+        const positionSec = listeningSession
+            ? estimatePosition(listeningSession)
+            : (snap.progress ?? 0);
+        const durationSec = (snap.duration && snap.duration > 0)
+            ? snap.duration
+            : (current.duration > 0 ? current.duration : 0);
+        let lyricWindow: string[] = [];
+        let activeIdx = -1;
+        if (lyric.length > 0 && activeLyricIdx >= 0) {
+            const from = Math.max(0, activeLyricIdx - 2);
+            const to = Math.min(lyric.length, activeLyricIdx + 2 + 1);
+            lyricWindow = lyric.slice(from, to).map((l: LyricLine) => l.text);
+            activeIdx = activeLyricIdx - from;
         }
-    }
-    if (!userListeningContext && current && playing) {
         userListeningContext = {
             songName: current.name,
             artists: current.artists,
-            lyricWindow: [],
-            activeIdx: -1,
+            lyricWindow,
+            activeIdx,
+            positionSec,
+            durationSec,
+            playing,
         };
     }
-    const isListeningTogether = !!(current && playing && listeningTogetherWith.includes(charId));
-    return { userListeningContext, isListeningTogether, musicCfg: cfg };
+    // 一起听不要求正在播放：暂停时会话还在（只改状态），他仍知道你们在听同一首。
+    const isListeningTogether = !!(current && listeningTogetherWith.includes(charId));
+    return { userListeningContext, isListeningTogether };
 }
 
 /** 换歌记录多久内算"刚刚"——超过就不再向 char 提起（一首歌的量级） */
@@ -226,6 +245,22 @@ export function deriveRecentTrackSwitchForChar(
     if (!record.charIds.includes(charId)) return null;
     if (Date.now() - record.at > TRACK_CHANGE_FRESH_MS) return null;
     return { songName: record.previousSong.name, artists: record.previousSong.artists };
+}
+
+/**
+ * 把「user 刚在音乐 App 里点一起听邀请本 char」的记录折算成下一轮是否要回一句"来了"。
+ * 命中条件：邀请的是本 char、和 user 正在一起听、且邀请发生在刚才（10 分钟内）。
+ * 导出仅为单测。
+ */
+export function deriveJustInvitedToListen(
+    record: { charId: string; at: number } | null | undefined,
+    charId: string,
+    isListeningTogether: boolean,
+): boolean {
+    if (!record || !isListeningTogether) return false;
+    if (record.charId !== charId) return false;
+    if (Date.now() - record.at > TRACK_CHANGE_FRESH_MS) return false;
+    return true;
 }
 
 /**
@@ -357,17 +392,19 @@ export async function buildChatRequestPayload(input: BuildChatPayloadInput): Pro
     // ── 2. 解析音乐共听（如果 caller 没显式给，就从 snapshot 推） ──
     let userListeningContext = input.userListeningContext;
     let isListeningTogether = input.isListeningTogether;
-    let musicCfg = input.musicCfg;
     let recentTrackChange = input.recentTrackChange;
+    let recentUserInvite = input.recentUserInvite;
     if (userListeningContext === undefined && input.musicSnapshot !== undefined) {
         const derived = deriveListeningFromSnapshot(input.musicSnapshot, char.id);
         userListeningContext = derived.userListeningContext;
         isListeningTogether = derived.isListeningTogether;
-        musicCfg = derived.musicCfg ?? musicCfg;
         if (recentTrackChange === undefined) recentTrackChange = input.musicSnapshot?.recentTrackChange ?? null;
+        if (recentUserInvite === undefined) recentUserInvite = input.musicSnapshot?.recentUserInvite ?? null;
     }
     // 换歌察觉：char 换歌那刻在一起听、还没重新加入 → 下一轮回复里注入"歌切了"的提示
     const recentTrackSwitch = deriveRecentTrackSwitchForChar(recentTrackChange, char.id, !!isListeningTogether);
+    // 刚被邀请：user 刚点一起听邀请本 char → 下一轮回复里注入"回一句表示你来了"
+    const justInvitedToListen = deriveJustInvitedToListen(recentUserInvite, char.id, !!isListeningTogether);
 
     // ── 3. buildSystemPromptParts 核心（三段式） ──────────
     // stable → 消息数组第一条 system（前缀稳定，吃 prompt cache）；
@@ -404,7 +441,6 @@ export async function buildChatRequestPayload(input: BuildChatPayloadInput): Pro
         realtimeConfig, innerState,
         userListeningContext ?? null,
         !!isListeningTogether,
-        musicCfg,
         recentTrackSwitch,
         {
             history: cleanedApiMessages,
@@ -415,11 +451,16 @@ export async function buildChatRequestPayload(input: BuildChatPayloadInput): Pro
             includeUserClock: input.recallEntryPoint === 'chat_app' && !input.homePhoneContext,
             returningFromMode: returningFromMode || undefined,
             appRules: input.appPrompt?.rules,
+            justInvitedToListen: justInvitedToListen || undefined,
         },
     ));
     input.signal?.throwIfAborted();
     let systemPrompt = parts.stable;
     let volatileTail = parts.volatileState;
+    if (input.enableMusicSearchPlaylist && input.scene === 'chat.private' && input.recallEntryPoint === 'chat_app'
+        && !input.appPrompt && !input.timelyByWorker) {
+        volatileTail += `\n${buildMusicPlaylistPrompt(char.id)}\n`;
+    }
     const sarModulePlan = input.recallEntryPoint === 'chat_app' && !input.appPrompt
         ? getSARModuleRuntimePlan(char, userProfile)
         : undefined;

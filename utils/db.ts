@@ -1,3 +1,5 @@
+import type { AddSongTarget } from './chatParser';
+import { youtubeSongNumericId } from './youtubeMusic';
 import { saveCompanionCustomAction, type CompanionCustomAction } from './companionWardrobe';
 import { syncContractNote, appointmentIndex, readContractRecords, writeCalendarRecord } from './contractCalendarStore';
 import { stripContractSlots } from './contractAppointments';
@@ -57,7 +59,7 @@ import { sanitizeRestoredCustomApps } from './customApps/restoredApps';
 
 
 import {
-    CharacterProfile, ChatTheme, Message, UserProfile,
+    CharacterProfile, CharMusicProfile, CharPlaylistSong, ChatTheme, Message, UserProfile,
     Task, Anniversary, DiaryEntry, RoomTodo, RoomNote, DailySchedule,
     GalleryImage, FullBackupData, GroupProfile, SocialPost, ThreadsPost, StudyCourse, GameSession, Worldbook, NovelBook, Emoji, EmojiCategory,
     BankTransaction, SavingsGoal, BankFullState, DollhouseState, XhsStockImage, XhsActivityRecord, XhsOwnedPost, SongSheet, QuizSession, GuidebookSession,
@@ -894,6 +896,85 @@ export const DB = {
     const cleaned = withoutRuntimeRecall(character);
     await persistCharacterWithHomeMessages(db, cleaned, clearStaleMemoryMirror);
     scheduleCharacterSafetySnapshot(SESSION_SPACE_ID, cleaned);
+  },
+
+  /**
+   * Save to the owning character's local playlist, not to a YouTube account.
+   * In one transaction, read the latest character, append by exact videoId,
+   * and change only musicProfile. In particular, don't replay a stale character
+   * snapshot or involve the unrelated home/message migration in this write.
+   */
+  addYouTubeSongToCharacterPlaylist: async (
+    charId: string,
+    song: CharPlaylistSong,
+    target?: AddSongTarget,
+  ): Promise<{ playlistTitle: string; created: boolean; alreadySaved?: true; updatedProfile?: CharMusicProfile } | null> => {
+    const { videoId } = song;
+    if (typeof videoId !== 'string' || !/^[A-Za-z0-9_-]{11}$/.test(videoId)) return null;
+    const db = await openDB();
+    let updated: CharacterProfile | undefined;
+    let result: { playlistTitle: string; created: boolean; alreadySaved?: true; updatedProfile?: CharMusicProfile } | null = null;
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(STORE_CHARACTERS, 'readwrite');
+      const store = tx.objectStore(STORE_CHARACTERS);
+      const request = store.get(charId);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error || new Error('歌单保存失败'));
+      tx.onabort = () => reject(tx.error || new Error('歌单保存中断'));
+      request.onsuccess = () => {
+        const character: CharacterProfile | undefined = request.result;
+        if (!character) return;
+        const now = Date.now();
+        // A first save doesn't invent a music persona or mark LLM initialization complete.
+        const profile: CharMusicProfile = character.musicProfile ?? {
+          bio: '', genreTags: [], signatureArtists: [], playlists: [], likedSongIds: [], recentPlays: [], updatedAt: now,
+        };
+        const playlists = profile.playlists.slice();
+        const requestedTitle = target?.title.trim() || '';
+        const normalizedTitle = requestedTitle.toLowerCase();
+        let chosenIdx = normalizedTitle ? playlists.findIndex(p => p.title.trim().toLowerCase() === normalizedTitle) : -1;
+        let created = false;
+        if (target?.kind === 'new' && requestedTitle && chosenIdx < 0) {
+          chosenIdx = playlists.length;
+          created = true;
+          playlists.push({
+            id: `pl-${now}-${chosenIdx}`,
+            title: requestedTitle,
+            description: target.description?.trim() || '',
+            coverStyle: `gradient-0${(chosenIdx % 6) + 1}`,
+            songs: [], createdAt: now, updatedAt: now,
+          });
+        } else if (target?.kind === 'existing' && normalizedTitle && chosenIdx < 0) {
+          chosenIdx = playlists.findIndex(p => {
+            const candidate = p.title.trim().toLowerCase();
+            return candidate && (candidate.includes(normalizedTitle) || normalizedTitle.includes(candidate));
+          });
+        }
+        if (chosenIdx < 0) {
+          chosenIdx = 0;
+          if (!playlists.length) {
+            created = true;
+            playlists.push({
+              id: `pl-${now}-0`, title: '我喜欢的音乐', description: '',
+              coverStyle: 'gradient-01', songs: [], createdAt: now, updatedAt: now,
+            });
+          }
+        }
+        const playlist = playlists[chosenIdx];
+        if (playlist.songs.some(existing => existing.videoId === videoId)) {
+          result = { playlistTitle: playlist.title, created: false, alreadySaved: true };
+          return;
+        }
+        const storedSong = { ...song, id: youtubeSongNumericId(videoId), videoId, addedAt: song.addedAt ?? now };
+        playlists[chosenIdx] = { ...playlist, songs: [...playlist.songs, storedSong], updatedAt: now };
+        const updatedProfile = { ...profile, playlists, updatedAt: now };
+        updated = withoutRuntimeRecall({ ...character, musicProfile: updatedProfile });
+        store.put(updated);
+        result = { playlistTitle: playlist.title, created, updatedProfile };
+      };
+    });
+    if (updated) scheduleCharacterSafetySnapshot(SESSION_SPACE_ID, updated);
+    return result;
   },
 
   /** A remote generation can finish after the user has switched outfits. Read and patch the owning model in one transaction. */

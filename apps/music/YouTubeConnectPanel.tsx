@@ -3,7 +3,7 @@
  * - 未连接：粘贴 YouTube Data API Key，保存即连接
  * - 已连接：显示已填写状态，可更换或断开
  * Key 只存在本机音乐设置（sully_music_cfg_v1），备份时去掉；绝不放 VITE_ 环境变量。
- * 跟「设置 → YouTube API Key」是同一个字段，这里只是让没登录网易云时也能从「我的」页连上。
+ * 跟「设置 → YouTube API Key」是同一个字段，这里是让搜索页也能直接连上。
  */
 import React, { useState } from 'react';
 import { useOS } from '../../context/OSContext';

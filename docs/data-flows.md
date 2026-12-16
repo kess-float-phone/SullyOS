@@ -17,8 +17,7 @@
 | 接收方 | 归属 | 用途 | 触发 | 带了什么 | 是否留存 | iOS 包 |
 |---|---|---|---|---|---|---|
 | `receipts.friedsully.com` | 官方 | 翻阅公开署名、认领 11 月投喂小票 | 打开或翻页仅送页码；提交查询时发送线索 | 实付金额、付款分钟与账单时区，或原始留言前两个字搭配实付金额、完整留言署名中的一项 | 月度索引保存在 Worker Secrets；查询不写库 | 不带 |
-| `proxy.friedsully.com` | 官方 | 语音、搜索、Notion、飞书、WebDAV、微博、小红书、网易云、YouTube 搜索（没填 Key 时才走）、链接展开、作曲、点单、一键部署 | 用户开启对应功能 | 用户的各类凭据、文本、录音、备份文件、Cookie | 不落库；有边缘缓存；日志不带目标地址 | 保留；微博、小红书、网易云三路不带 |
-| 网易云上游（Vercel 上的 api-enhanced 实例） | 官方 | 网易云接口 | 打开音乐 App | Cookie、搜索词、手机号和验证码，都在 POST 表单正文里，请求地址只带 `timestamp` | 不落库；每个成功的请求把地址写进 Vercel 运行日志，地址里没有用户数据；上游自带缓存被请求头关掉 | 不带 |
+| `proxy.friedsully.com` | 官方 | 语音、搜索、Notion、飞书、WebDAV、微博、小红书、YouTube 搜索（没填 Key 时才走）、链接展开、作曲、点单、一键部署 | 用户开启对应功能 | 用户的各类凭据、文本、录音、备份文件、Cookie | 不落库；有边缘缓存；日志不带目标地址 | 保留；微博、小红书两路不带 |
 | YouTube Data API（`www.googleapis.com`） | 第三方 | YouTube 搜歌 | 音乐 App 切到 YouTube 搜歌时 | 搜索词、用户自己的 YouTube API Key（Key 在设置里填了就由浏览器直调；没填时才走主代理 `/youtube/search`，见下） | 服务商侧；免费额度请求内容可能被服务商用于改进产品 | 保留 |
 | `beauty.friedsully.com` | 官方 | 美化投稿、凭码领取、读者 Repo | 用户点 | 作者码和密码、作品、署名、联系说明、留言、设备 id 哈希、IP 哈希 | D1 与 R2；作品元数据不删 | 不带投稿；凭码领取、读者 Repo 保留 |
 | `beauty-library.friedsully.com` | 官方 | 公开装扮库 | 打开装扮库 | 不带用户数据 | 静态文件 | 保留 |
@@ -70,7 +69,6 @@
 | `/notion/*` | 开启 Notion 后 | 用户的 Notion token、数据库 id、日记和笔记内容 | Notion | 无 |
 | `/feishu/*` | 开启飞书后 | 请求体里有用户的 app_id 和 app_secret，加上表格记录 | 飞书开放平台 | 无 |
 | `/mcp/mcd`、`/mcp/luckin` | 开启麦当劳、瑞幸点单后 | 用户的 MCP token、点单请求 | 两家品牌的官方 MCP 服务器 | 无 |
-| `/netease/*` | 用户在音乐 App 搜歌、播放、登录 | 请求头里的网易云登录 Cookie、搜索词、歌曲 id；验证码登录时的手机号和验证码 | 网易云上游，见下一节 | 边缘缓存，见下 |
 | `/youtube/search` | 音乐 App 搜 YouTube、且设置里没填 Key 时（填了 Key 就直调，不过这里） | 搜索词；Key 来自 Worker Secret `YOUTUBE_API_KEY` 或请求头 `X-YouTube-Key` | YouTube Data API v3，见「YouTube 搜歌」一节 | 搜索结果边缘缓存 300 秒，缓存键只有查询词、不含 Key |
 | `/weibo`、`/weibo-image` | 用户扫码绑定微博后 | 每次请求的 body 里带整个微博 Cookie 和 UID | 微博，只读 | 无 |
 | `/api/*` | 开启小红书后（默认地址就是这里） | 请求头里的小红书 Cookie、搜索词、评论、发帖内容和图片地址 | 小红书各接口；评论不全时把笔记 id 发给 rnote.dev | 评论边缘缓存 300 秒 |
@@ -80,24 +78,13 @@
 | `/cf-api` | 一键部署主动消息后端（没开中转或中转失败时） | 用户的 Cloudflare API Token；上传的 Worker 里带新生成的主密钥、VAPID 私钥、服务端令牌 | Cloudflare API | 无 |
 | `/amsg-bundle` | 一键部署 | 不带用户数据 | GitHub raw | 120 秒缓存 |
 
-代码位置：路由在 `worker/index.js:164-277`（微博）、`:897-1152` 与 `:4458-4562`（网易云）、`:1163-2782`（小红书）、`:2785-2858`（WebDAV）、`:2868-2996`（一键部署）、`:3001-3131`（链接）、`:3136-3204`（GitHub）、`:3207-3408`（Notion、飞书）、`:4118-4374`（作曲与语音）、`:4380-4420`（点单）、`:4564-4602`（搜索）。客户端调用处在 `utils/elevenLabsTts.ts:304-326`、`utils/elevenLabsStream.ts:85-88`、`utils/fishAudioTts.ts:322`、`utils/speechToText.ts:279-310`、`utils/aceStepApi.ts:26`、`utils/realtimeFetchCore.ts:80-89`、`:149-155`、`:405-410`、`utils/mcdMcpClient.ts:20`、`utils/luckinMcpClient.ts:25`、`context/MusicContext.tsx:108`、`:243-246`、`utils/friendFeedWeibo.ts:95-119`、`utils/realtimeContext.ts:115-125`、`utils/xhsMcpClient.ts:153-158`、`apps/Chat.tsx:285-292`、`utils/webpageExtractor.ts:80`、`utils/webdavClient.ts:46-47`、`utils/githubClient.ts:114-118`、`utils/cfProvision.ts:426-439`。
+代码位置：路由在 `worker/index.js:164-277`（微博）、`:1163-2782`（小红书）、`:2785-2858`（WebDAV）、`:2868-2996`（一键部署）、`:3001-3131`（链接）、`:3136-3204`（GitHub）、`:3207-3408`（Notion、飞书）、`:4118-4374`（作曲与语音）、`:4380-4420`（点单）、`:4564-4602`（搜索）。客户端调用处在 `utils/elevenLabsTts.ts:304-326`、`utils/elevenLabsStream.ts:85-88`、`utils/fishAudioTts.ts:322`、`utils/speechToText.ts:279-310`、`utils/aceStepApi.ts:26`、`utils/realtimeFetchCore.ts:80-89`、`:149-155`、`:405-410`、`utils/mcdMcpClient.ts:20`、`utils/luckinMcpClient.ts:25`、`utils/friendFeedWeibo.ts:95-119`、`utils/realtimeContext.ts:115-125`、`utils/xhsMcpClient.ts:153-158`、`apps/Chat.tsx:285-292`、`utils/webpageExtractor.ts:80`、`utils/webdavClient.ts:46-47`、`utils/githubClient.ts:114-118`、`utils/cfProvision.ts:426-439`。
 
 几个细节：
 
-- 网易云边缘缓存（`worker/index.js:1051-1095`、`:4487-4489`）：缓存键去掉了 Cookie，播放直链、歌单详情与歌单曲目按 Cookie 的哈希前 16 位分桶，其余接口不分用户，共用一个桶。歌词存 30 天，播放直链 180 秒，搜索 600 秒，其他 300 到 3600 秒。登录、验证码、用户信息不缓存。
 - 网页版的 WebDAV 备份所有请求都经 `/webdav`（`utils/webdavClient.ts:46-47`）；原生包的读写直连，只有列目录和建目录经代理（`:69-73`）。个人云备份固定带上主动消息的后端连接，里面有主密钥和服务端令牌（`context/OSContext.tsx:3226-3227`）。所以网页版用 WebDAV 备份时，这些密钥连同整份备份经过官方主代理，只转发，不落盘。
 - 用户自己的主动消息 Worker 在后台调搜索、Notion、飞书、小红书工具时，用的也是这个代理，带着对应凭据（`worker/amsg/src/index.ts:3350-3361`）。
 - 删除：Worker 不持久化用户数据，没有删除接口；边缘缓存等到期自动失效。
-
-### 网易云上游
-
-主代理把网易云请求以 POST 表单转给写死的 Vercel 实例 `api-enhanced-ochre-kappa.vercel.app`（`worker/index.js` 的 `NETEASE_UPSTREAMS`、`buildNeteaseUpstream`、`fetchFromAnyUpstream`）。用户的网易云 Cookie（`cookie=`）、请求体里的其他字段（含手机号、验证码和密码）和一个写死的 `realIP` 都在表单正文里，请求地址只有接口路径和一个 `timestamp`。这个实例是项目维护者在自己的 Vercel 账号上部署的，代码来自维护者 fork 的 `api-enhanced`，线上版本与 fork 一致，没有改动。
-
-`api-enhanced` 每处理成功一个请求，就用 `console.info` 打一行 `Request Success: <解码后的请求地址>`（上游 `server.js`，日志工具 `util/logger.js` 直接写控制台）；Vercel 会把控制台输出和请求路径、查询参数记进运行日志。表单正文不在这两处，所以日志里只有类似 `/cloudsearch?timestamp=…` 的一行。上游取参时把 `req.query` 和 `req.body`（已开 `express.urlencoded`）合并，正文里的 `cookie` 字符串和查询参数里的一样转成键值对，业务行为不变。这些按线上实例的版本 4.31.0 核对过，并在本地跑同版本做过冒烟。
-
-上游请求失败时，`api-enhanced` 会把网易云的返回（状态码、返回正文和网易云下发的 Cookie）打进日志，这是网易云的响应，不是用户发出的凭据。
-
-`api-enhanced` 自带 apicache，对 POST 也缓存 2 分钟，缓存键是主机名、请求地址和 Cookie 请求头，不含正文。凭据挪进正文后，地址相同的两个请求会被当成同一个；Worker 转发时带 `x-apicache-bypass: 1`，让上游完全跳过这层缓存，不会出现一个用户拿到另一个用户的登录结果、歌单或播放直链。Worker 自己的边缘缓存另外按账号分桶。
 
 ### YouTube 搜歌
 
@@ -338,7 +325,7 @@ LINE 与 Threads 共用一台用户自己部署的 Worker（`worker/line/`，脚
 
 ### 经官方主代理转发的上游
 
-ElevenLabs、Fish Audio、MiniMax（识别）、Replicate、Brave Search、Notion、飞书开放平台、麦当劳与瑞幸的 MCP 服务器、微博、小红书、网易云上游、`r.jina.ai`、`rnote.dev`、用户的 WebDAV 服务器、GitHub API、Cloudflare API。这些上游收到的是用户自己的凭据和对应内容，经由官方主代理发出，所以上游看到的来源 IP 是 Cloudflare 的，不是用户的。细节见「主代理」一节。
+ElevenLabs、Fish Audio、MiniMax（识别）、Replicate、Brave Search、Notion、飞书开放平台、麦当劳与瑞幸的 MCP 服务器、微博、小红书、`r.jina.ai`、`rnote.dev`、用户的 WebDAV 服务器、GitHub API、Cloudflare API。这些上游收到的是用户自己的凭据和对应内容，经由官方主代理发出，所以上游看到的来源 IP 是 Cloudflare 的，不是用户的。细节见「主代理」一节。
 
 运营方凭据兜底：没带 Cookie 的小红书请求以 `XHS_COOKIE` 发出；rnote.dev 在线上配了 Key 时一律用运营方的 Key；`/fetch-webpage` 配了 `JINA_API_KEY` 就带上。
 
@@ -394,7 +381,7 @@ ElevenLabs、Fish Audio、MiniMax（识别）、Replicate、Brave Search、Notio
 |---|---|---|
 | `fonts.googleapis.com`、`fonts.gstatic.com` | 启动时加载字体 | `index.html:31` |
 | jsDelivr、`cdn.statically.io`、`raw.githubusercontent.com` 上的素材仓库 | 内置角色、场景图、BGM，镜像轮换 | `utils/assetUrl.ts:31-37` |
-| `sharkpan.xyz`、cdnjs 的 twemoji、`api.dicebear.com`、`transparenttextures.com`、`p1.music.126.net` | 各 App 的图片；dicebear 的参数是 AI 生成的 NPC 名 | `apps/BankApp.tsx:37`，`apps/BrowserApp.tsx:10`，`apps/SocialApp.tsx:522`，`apps/GameApp.tsx:1218`，`apps/music/NeteaseProfilePage.tsx:457` |
+| `sharkpan.xyz`、cdnjs 的 twemoji、`api.dicebear.com`、`transparenttextures.com` | 各 App 的图片；dicebear 的参数是 AI 生成的 NPC 名 | `apps/BankApp.tsx:37`，`apps/BrowserApp.tsx:10`，`apps/SocialApp.tsx:522`，`apps/GameApp.tsx:1218` |
 | `cubism.live2d.com` | 网页版本地没有 Live2D 核心库时加载远程脚本；iOS 包只用包内文件 | `utils/live2dCore.ts:54-58`、`:80-82` |
 | 统计脚本 | 网页版加载，见「使用统计」 | `utils/analytics.ts:342` |
 

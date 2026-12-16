@@ -3177,8 +3177,8 @@ export const OSProvider: React.FC<{ children: React.ReactNode }> = ({ children }
           }));
       };
       window.addEventListener(LINKED_ARCHIVE_DELETED, linkedArchiveDeletedHandler);
-      window.addEventListener('char-music-profile-updated', musicProfileSyncHandler);
       window.addEventListener(MEMORY_AUTO_ARCHIVE_SYNC_EVENT, memoryAutoArchiveSyncHandler);
+      window.addEventListener('char-music-profile-updated', musicProfileSyncHandler);
       // 删除图书馆读书动态时，事务内会按条件回退角色在 vr_annotations 对应书目的书签；
       // 只把 novelBookmarks 合并回内存，避免旧内存写回把回退后的书签重新覆盖掉。
       const vrBookmarksUpdatedHandler = (event: Event) => {
@@ -3202,8 +3202,8 @@ export const OSProvider: React.FC<{ children: React.ReactNode }> = ({ children }
           window.removeEventListener('amsg2-tasks-adopted', tasksAdoptedHandler);
           window.removeEventListener(SAR_MODULE_RUNTIME_CHANGED_EVENT, sarModuleRuntimeChangedHandler);
           window.removeEventListener(LINKED_ARCHIVE_DELETED, linkedArchiveDeletedHandler);
-          window.removeEventListener('char-music-profile-updated', musicProfileSyncHandler);
           window.removeEventListener(MEMORY_AUTO_ARCHIVE_SYNC_EVENT, memoryAutoArchiveSyncHandler);
+          window.removeEventListener('char-music-profile-updated', musicProfileSyncHandler);
           window.removeEventListener(VR_BOOKMARKS_UPDATED, vrBookmarksUpdatedHandler);
       };
   }, []);
@@ -5061,7 +5061,7 @@ export const OSProvider: React.FC<{ children: React.ReactNode }> = ({ children }
                           }
                           item = portableEmojiRow(storeName, item, stickerLinks);
                           if (mode === 'media_only' && storeName === 'bank_data') item = bankMediaRow(item);
-                          if (!includeApiKeys) item = stripStoreRow(storeName, item);
+                          item = stripStoreRow(storeName, item, includeApiKeys);
                           if (storeName === 'characters') {
                               normalizeCharacterRoomAssetsInPlace(item);
                               if (mode !== 'text_only') {
@@ -5146,8 +5146,8 @@ export const OSProvider: React.FC<{ children: React.ReactNode }> = ({ children }
 
               // Singleton stores keep their original restore semantics.
               const storedData = await DB.getRawStoreData(storeName);
-              const rawData = includeApiKeys ? storedData
-                  : Array.isArray(storedData) ? storedData.map(row => stripStoreRow(storeName, row)) : stripStoreRow(storeName, storedData);
+              const rawData = Array.isArray(storedData) ? storedData.map(row => stripStoreRow(storeName, row, includeApiKeys))
+                  : stripStoreRow(storeName, storedData, includeApiKeys);
               const processedData = mode === 'text_only'
                   ? stripTextOnlyMedia(rawData) : processObject(rawData, storeName);
               switch (storeName) {

@@ -58,7 +58,7 @@ function subscribeSlots(listener: () => void) {
   window.addEventListener('storage', onStorage);
   return () => { slotListeners.delete(listener); window.removeEventListener('storage', onStorage); };
 }
-// iOS 包不带的入口（小红书、邮局、网易云搜索等）读出来会被规整成无效或降级，只在内存里这样看；
+// iOS 包不带的入口（小红书、邮局等）读出来会被规整成无效或降级，只在内存里这样看；
 // 保存时以存储原值为底、只换掉这次改的那一格，其余格子原样写回（docs/ios-package.md「数据往返无损」）。
 function storedSlotsWith(index: number, shortcut: NavigationShortcut | null): unknown[] {
   let stored: unknown;

@@ -129,6 +129,36 @@ describe('多用户格式', () => {
         expect(texts.join('\n')).toContain(secret('immersive'));
     });
 
+    it.each([KEEP, STRIP])('never exports a retired music cookie while retaining the YouTube preference', async prefs => {
+        const key = 'sully_music_cfg_v1';
+        rawSpaceStorage!.setItem(key, JSON.stringify({
+            cookie: 'MUSIC_U=synthetic-retired-cookie-marker',
+            youtubeApiKey: secret('current-youtube'),
+        }));
+        const { texts, manifest } = await zipText(await exportUserSpaces('full', 'all', undefined, prefs));
+        expect(texts.join('\n')).not.toContain('synthetic-retired-cookie-marker');
+        expect(JSON.parse(manifest.settings[key])).toEqual({
+            youtubeApiKey: prefs.includeApiKeys ? secret('current-youtube') : '',
+        });
+        expect(rawSpaceStorage!.getItem(key)).toContain('synthetic-retired-cookie-marker');
+    });
+
+    it('does not reintroduce a retired cookie on a legacy backup restore', async () => {
+        const key = 'sully_music_cfg_v1';
+        const blob = await exportUserSpaces('full', 'all', undefined, KEEP);
+        const zip = await JSZip.loadAsync(await blob.arrayBuffer());
+        const manifest = JSON.parse(await zip.file('user-spaces.json')!.async('string'));
+        manifest.settings[key] = JSON.stringify({
+            cookie: 'MUSIC_U=synthetic-retired-cookie-marker',
+            youtubeApiKey: secret('legacy-youtube'),
+        });
+        zip.file('user-spaces.json', JSON.stringify(manifest));
+        await importUserSpaces(zip);
+        expect(JSON.parse(rawSpaceStorage!.getItem(key)!)).toEqual({
+            youtubeApiKey: secret('legacy-youtube'),
+        });
+    });
+
     it('开着高德定位时去掉 Key 就恢复不了，整份定位设置不带', async () => {
         await seedDevice();
         createSpaceStorage(rawSpaceStorage!, 'default').setItem(USER_LOCATION_STORAGE_KEY, JSON.stringify({ enabled: true, regions: [], provider: 'amap', amapKey: `amap${MARK}key` }));
@@ -284,13 +314,29 @@ describe('登记表', () => {
         expect(Object.keys(STORE_SECRETS).sort()).toEqual(['assets', 'characters', 'collab_settings', 'life_sim', 'vr_settings', 'worlds']);
     });
 
-    it('音乐设置里的 YouTube Key 和 Cookie 导出时去掉，其余设置留着', () => {
+    it('音乐设置里的 YouTube Key 导出时去掉，其余设置留着', () => {
         const stripped = stripLocalValue('sully_music_cfg_v1', JSON.stringify({
-            workerUrl: '', cookie: secret('netease'), quality: 'exhigh', youtubeApiKey: secret('youtube'),
+            youtubeApiKey: secret('youtube'),
         }));
         expect(stripped).toBeDefined();
-        expect(JSON.parse(stripped!)).toEqual({ workerUrl: '', cookie: '', quality: 'exhigh', youtubeApiKey: '' });
+        expect(JSON.parse(stripped!)).toEqual({ youtubeApiKey: '' });
         expect(stripped).not.toContain(MARK);
+    });
+
+    it.each([false, true])('sanitizes the older IndexedDB settings mirror (include keys: %s)', includeApiKeys => {
+        const key = 'sully_music_cfg_v1';
+        const row = {
+            id: 'ls_mirror_v1', data: { savedAt: 1, data: {
+                [key]: JSON.stringify({ cookie: 'synthetic-retired-cookie-marker', youtubeApiKey: secret('mirror-youtube') }),
+                os_theme: '{}',
+            } },
+        };
+        const sanitized = stripStoreRow('assets', row, includeApiKeys);
+        expect(JSON.parse(sanitized.data.data[key])).toEqual({
+            youtubeApiKey: includeApiKeys ? secret('mirror-youtube') : '',
+        });
+        expect(sanitized.data.data.os_theme).toBe('{}');
+        expect(row.data.data[key]).toContain('synthetic-retired-cookie-marker');
     });
 
     it('代码里名字像密钥的本地设置键，要么登记了，要么是不进备份的设备状态', () => {
@@ -329,8 +375,8 @@ describe('单用户导出、恢复和自动备份的接线', () => {
     const source = readFileSync(path.resolve(__dirname, '../context/OSContext.tsx'), 'utf8');
     it('单用户导出去掉设置和表里的密钥，恢复前抄下、恢复后填回', () => {
         expect(source).toContain('stripSingleBackupSettings(backupData');
-        expect(source).toContain('stripStoreRow(storeName, item)');
-        expect(source).toContain('stripStoreRow(storeName, row)');
+        expect(source).toContain('stripStoreRow(storeName, item, includeApiKeys)');
+        expect(source).toContain('stripStoreRow(storeName, row, includeApiKeys)');
         expect(source).toMatch(/data\.apiKeysStripped === true[\s\S]{0,400}captureLocalSecrets\(/);
         expect(source).toContain('restoreLocalSecrets(secretTarget, keptSecrets)');
     });

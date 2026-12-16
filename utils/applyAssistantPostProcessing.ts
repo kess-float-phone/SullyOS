@@ -33,7 +33,8 @@ import { CharacterProfile, UserProfile, Message, Emoji, EmojiCategory, RealtimeC
 import { DB } from './db';
 import { readAssistantThinking, splitInlineThinking } from './assistantThinking';
 import { extractContractDirectives } from './contractDirective';
-import { ChatParser, type CharPlaylistAddResult, type FrozenMusicSong } from './chatParser';
+import { ChatParser, type AddSongTarget, type CharPlaylistAddResult, type FrozenMusicSong, type MusicTurnContext } from './chatParser';
+import type { CharPlaylistSong } from '../types';
 import { resolveCharTimeZone } from './timezone';
 import { NotionManager, FeishuManager, XhsNote } from './realtimeContext';
 import { enqueuePendingDiary, removePendingDiary } from './pendingDiary';
@@ -504,20 +505,24 @@ export interface PostProcessMusicHooks {
         albumPic: string;
         duration: number;
         fee: number;
-        /** 音源（YouTube 的歌不能收进角色歌单，见 canAddSongToCharPlaylist） */
-        source?: 'netease' | 'youtube';
+        /** 音源：YouTube 的歌带 'youtube'，本地歌不带 */
+        source?: 'youtube';
         videoId?: string;
     } | null;
     joinListeningTogether: (charId: string) => void;
+    /**
+     * 把 song 加到 char 的歌单（见 chatParser 的 MusicActionHooks）——
+     * YouTube 的歌按 videoId 存，本地导入的文件拒绝。
+     */
     addSongToCharPlaylist: (
         charId: string,
-        song: any,
-        target?: any,
+        song: CharPlaylistSong,
+        target?: AddSongTarget,
     ) => Promise<CharPlaylistAddResult | null>;
-    /** 当前曲目的统一模型（YouTube / 网易云通用，给音乐工具读元数据用） */
+    /** 当前曲目的统一模型（给音乐工具读元数据用） */
     getCurrentTrack?: () => {
         id: string;
-        source: 'netease' | 'youtube';
+        source: 'youtube' | 'local';
         title: string;
         artist: string;
         coverUrl?: string;
@@ -530,7 +535,7 @@ export interface PostProcessMusicHooks {
     searchYoutube?: (query: string) => Promise<any[]>;
     /** 把一首 YouTube 曲目排进队列；autoplay=true 时立即播放 */
     queueYoutubeTrack?: (track: any, opts?: { autoplay?: boolean }) => Promise<boolean>;
-    /** 暂停当前播放（YouTube / 网易云都走这里） */
+    /** 暂停当前播放 */
     pausePlayback?: () => void;
     /** 结束这次一起听（清掉伙伴名单 + 会话） */
     endListeningSession?: () => void;
@@ -549,6 +554,7 @@ export interface PostProcessHooks {
     updateTokenUsage?: (data: any, msgCount: number, pass: string) => void;
     /** 给 ChatParser.parseAndExecuteActions 用的音乐钩子 */
     musicHooks?: PostProcessMusicHooks;
+    musicTurn?: MusicTurnContext;
     /**
      * 日程改动没能落地时的告知出口。不传就走 addToast（本地聊天：用户正看着屏幕，
      * 一条 toast 就够）。
@@ -1828,7 +1834,7 @@ export async function applyAssistantPostProcessing(
         )?.song;
         const actionText = contractTags.length ? contractTags.join('\n') + '\n' + aiContent : aiContent;
         contractTags = [];
-        aiContent = await replyStep(async () => ChatParser.parseAndExecuteActions(actionText, char.id, char.name, addToast, musicHooks, resolveCharTimeZone(char), messageTimestamp, mcdInheritMeta, frozenMusicSong, ctx.replyRun));
+        aiContent = await replyStep(async () => ChatParser.parseAndExecuteActions(actionText, char.id, char.name, addToast, musicHooks, resolveCharTimeZone(char), messageTimestamp, mcdInheritMeta, frozenMusicSong, ctx.replyRun, hooks.musicTurn));
 
         // ─── Step 4: thinking chain（这一轮的思考链挂在这一轮的第一条气泡上）───
         let pendingThinkingChain: string | null = roundThinkingChain;

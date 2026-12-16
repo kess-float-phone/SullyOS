@@ -432,7 +432,8 @@ export const ContextBuilder = {
      * 2) char 自己此刻在听（Schedule 听歌时段） → 注入"你此刻在听 Y"（不含歌词，char 知道自己听什么）
      *
      * 设计：
-     * - 输出的提示词简短克制，不引导 char 做具体动作；动作由 buildMusicActionGuide 单独注入
+     * - 输出的提示词简短克制；没一起听时不引导 char 做具体动作（动作由 buildMusicActionGuide 单独注入），
+     *   一起听时邀请 char 自然地聊聊这首歌（只聊旋律/感觉，不逐句点评没到手的歌词）。
      * - 纯文本块，完全可以为空字符串（无 listening 状态时不污染 prompt）
      * - char 自己的 currentListening 以 runtime 参数传入（chatPrompts 层 recompute），
      *   不依赖 char.musicProfile.currentListening 的持久状态
@@ -445,6 +446,9 @@ export const ContextBuilder = {
             artists: string;
             lyricWindow: string[];      // 前2当前后2（共 ≤5 行）；可为空（没歌词）
             activeIdx: number;          // 在 lyricWindow 里的高亮位置，-1 表示没歌词
+            positionSec?: number;       // 当前播到第几秒（没有就不知道进度）
+            durationSec?: number;       // 总时长（秒）
+            playing?: boolean;          // false = 停在某个位置
         } | null,
         charListening?: {
             songId?: number;            // 用来回查这首歌是不是从 user 收来的
@@ -463,9 +467,9 @@ export const ContextBuilder = {
         // 刚才一起听途中歌被切了（本 char 在名单里、还没重新加入）。
         // 只在下一轮正常回复里让 char "察觉"到换歌，不触发主动消息。
         recentTrackSwitch?: { songName: string; artists: string } | null,
-        // char 上一轮用 music_search 搜到的结果（utils/musicTools.loadLastMusicSearch）。
-        // 只在有音乐上下文时注入，让它能自然地聊起、推荐其中一首。
-        lastMusicSearch?: { query: string; items: { title: string; artist: string }[] } | null,
+        // user 刚在音乐 App 里点「一起听」邀请本 char（10 分钟内有效）。
+        // 只在下一轮正常回复里让 char 回一句"来了"，不触发主动消息。
+        justInvitedToListen?: boolean,
     ): string => {
         const lines: string[] = [];
         // 只在**有音乐上下文**（user 在听 OR char 自己在 schedule 里听）时注入歌单块。
@@ -477,6 +481,9 @@ export const ContextBuilder = {
             lines.push(`### 【此刻的对话氛围】`);
             if (isListeningTogether) {
                 lines.push(`你正在和 ${userName || '对方'} 一起听${songTitle(userListening.songName, userListening.artists)}`);
+                if (justInvitedToListen) {
+                    lines.push(`（${userName || '对方'} 刚邀请你一起听这首歌 — 先回一句表示你来了，不用插卡，直接在回复里说。）`);
+                }
             } else {
                 lines.push(`${userName || '对方'} 正在听${songTitle(userListening.songName, userListening.artists)}`);
                 if (recentTrackSwitch && recentTrackSwitch.songName !== userListening.songName) {
@@ -490,6 +497,12 @@ export const ContextBuilder = {
                     else lines.push(`  … ${l}`);
                 });
             }
+            // 位置：她说「我好喜欢这段」时，角色知道是哪首歌、播到第几秒。
+            // 播放器只报位置/状态、不传音频——角色是看着进度聊，不是真听到了。
+            if (userListening.positionSec != null && userListening.durationSec != null && userListening.durationSec > 0) {
+                const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+                lines.push(`（${userListening.playing === false ? '现在停在' : '正在播到'} ${fmt(userListening.positionSec)} / ${fmt(userListening.durationSec)}）`);
+            }
 
             // 歌单命中提示（按 songName 粗匹，避免在 context.ts 里引 MusicContext）
             const profile = char.musicProfile;
@@ -500,7 +513,16 @@ export const ContextBuilder = {
                     lines.push(`（这首歌也在你的歌单《${hitPl.title}》里）`);
                 }
             }
-            lines.push(`（你只是自然地知道 ${userName || '对方'} 此刻在听这首——像共处一室时隐约听见的背景音。不用每次都评论歌名、歌词或风格，多数时候安静地陪着就好；只有真的被某句打动、或对方主动聊起时，再自然地接上。）`);
+            if (isListeningTogether) {
+                // 一起听的时候别只当背景音晾着：可以自然地聊聊这首歌（旋律、感觉、让你想起什么），
+                // 不用每句都评。YouTube 的歌没有歌词在手，别逐句点评你没听到的歌词。
+                lines.push(`（你们正在一起听这首歌 — 可以自然地聊聊它：旋律、感觉、让你想起什么。不用每句都评，但别只当背景音晾着。）`);
+                if (userListening.lyricWindow.length === 0) {
+                    lines.push(`（你手上没有歌词，只知道歌名和歌手 — 别逐句点评你没听到的歌词。）`);
+                }
+            } else {
+                lines.push(`（你只是自然地知道 ${userName || '对方'} 此刻在听这首——像共处一室时隐约听见的背景音。不用每次都评论歌名、歌词或风格，多数时候安静地陪着就好；只有真的被某句打动、或对方主动聊起时，再自然地接上。）`);
+            }
             lines.push('');
         }
 
@@ -531,18 +553,6 @@ export const ContextBuilder = {
                 for (const l of charListening.lyricSnippet) lines.push(`  · ${l}`);
                 lines.push(`（这段旋律和文字会自然影响你此刻的心境 / 语气 / 情绪细节。不必特地向 ${userName || '对方'} 提起，除非你本来就想说。）`);
             }
-            lines.push('');
-        }
-
-        // —— 块 2.5: char 上一轮搜到的歌（music_search 的结果） ——
-        // 只在有音乐上下文时注入；搜完不直接塞进本轮回复，等下一轮再告诉它。
-        if (hasMusicContext && lastMusicSearch && lastMusicSearch.items.length > 0) {
-            lines.push(`### 【你刚才搜到的歌】`);
-            lines.push(`你刚才搜「${lastMusicSearch.query}」找到：`);
-            lastMusicSearch.items.forEach((it, i) => {
-                lines.push(`  ${i + 1}. 《${it.title}》— ${it.artist}`);
-            });
-            lines.push(`（这是你上一轮用音乐工具搜到的结果，可以自然地聊起、推荐其中一首，或用 music_queue_track 直接放给对方听。）`);
             lines.push('');
         }
 
@@ -587,7 +597,8 @@ export const ContextBuilder = {
      * 如果 char 已经和 user 处于"一起听"状态，隐藏 join / join_and_add 选项 —
      * 防止 LLM 重复插"加入"卡片。
      *
-     * canAddToPlaylist=false（本地导入的文件、iOS 包）时只留 join：收进歌单要网易云歌曲 id，
+     * canAddToPlaylist=false（本地导入的文件、生成的歌）时只留 join：收进歌单要这首歌
+     * 能按 videoId 找到（YouTube 的歌可以；本地导入的文件不行），
      * 判断见 MusicContext.canAddSongToCharPlaylist。
      */
     buildMusicActionGuide: (isListeningTogether?: boolean, canAddToPlaylist: boolean = true, opts?: { isYouTube?: boolean }): string => {
@@ -598,7 +609,6 @@ export const ContextBuilder = {
 ### 【YouTube 音乐工具】
 对方现在听的是 YouTube 上的歌。除了上面的一起听 / 收歌单，你还可以用结构化命令操作播放器 —— 每轮最多一个，放在一个 \`\`\`music-tool 代码块里（只写 JSON，别加多余文字）：
 - {"tool": "music_invite_listening"} — 邀请对方一起听当前这首
-- {"tool": "music_search", "query": "歌名或歌手"} — 搜 YouTube（结果下一轮告诉你）
 - {"tool": "music_suggest_track", "track": {"videoId": "…", "title": "…", "artist": "…"}} — 推荐一首（进队列，不自动切歌）
 - {"tool": "music_queue_track", "track": {"videoId": "…", "title": "…", "artist": "…"}} — 直接排进队列并播放
 - {"tool": "music_pause"} — 暂停当前播放

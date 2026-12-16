@@ -141,6 +141,7 @@ import AppErrorBoundary from './os/AppErrorBoundary';
 import AppLockScreen from './os/AppLockScreen';
 import { findAppLock, useAppLocks } from '../utils/appLock';
 import GlobalMiniPlayer from './os/GlobalMiniPlayer';
+import YoutubeMiniPlayer from './os/YoutubeMiniPlayer';
 import NavigationBall from './os/NavigationBall';
 import PersonaSimIndicator from './os/PersonaSimIndicator';
 import DreamSimIndicator from './os/DreamSimIndicator';
@@ -1207,6 +1208,8 @@ const PhoneShell: React.FC = () => {
 
           {/* Overlays: Global Mini Player (when music is playing in background) */}
           <GlobalMiniPlayer />
+          {/* Single visible YouTube host; intentionally outside the keyed app stage */}
+          <YoutubeMiniPlayer />
           <NavigationBall />
           {isDataLoaded&&!isLocked&&<Suspense fallback={null}><FriendFeedNotification/></Suspense>}
           {!isLocked && <SARModuleMonitor />}

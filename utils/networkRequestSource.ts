@@ -78,7 +78,6 @@ export interface ConfiguredEndpointSnapshot {
     supabaseUrl?: string;
     webdavUrl?: string;
     proxyWorkerUrl?: string;
-    musicWorkerUrl?: string;
     postOfficeBaseUrl?: string;
     amsgWorkerUrl?: string;
     mcpServers?: Array<{ name?: string; url?: string; proxyUrl?: string }>;
@@ -363,11 +362,6 @@ export const readConfiguredEndpointsSnapshot = (
     const webdavCfg = readJson('os_cloud_backup_config');
     if (typeof webdavCfg?.webdavUrl === 'string' && webdavCfg.webdavUrl.trim()) {
         snap.webdavUrl = webdavCfg.webdavUrl.trim();
-    }
-
-    const musicCfg = readJson('sully_music_cfg_v1');
-    if (typeof musicCfg?.workerUrl === 'string' && musicCfg.workerUrl.trim()) {
-        snap.musicWorkerUrl = musicCfg.workerUrl.trim();
     }
 
     try {
@@ -780,28 +774,11 @@ export const identifyNetworkRequestSource = (input: IdentifyNetworkRequestInput)
         };
     }
 
-    // 6. 主代理 Worker 各条业务支线（含默认公共实例、历史实例、用户自部署代理及独立音乐代理）
+    // 6. 主代理 Worker 各条业务支线（含默认公共实例、历史实例、用户自部署代理）
     const proxyUrl = endpoints.proxyWorkerUrl || DEFAULT_PROXY_WORKER;
     const isProxyWorkerHost = matchesEndpointPrefix(hrefLower, originLower, proxyUrl)
         || originLower === DEFAULT_PROXY_WORKER.toLowerCase()
         || isLegacyProxyWorkerUrl(parsed.origin);
-
-    if (pathname.startsWith('/netease/')) {
-        const action = pathname.slice('/netease/'.length) || 'unknown';
-        const isCustomMusicWorker = Boolean(
-            endpoints.musicWorkerUrl && matchesEndpointPrefix(hrefLower, originLower, endpoints.musicWorkerUrl),
-        );
-        return {
-            source: `音乐 · 网易云代理 (${action})`,
-            category: 'music',
-            via: 'proxy-worker',
-            operation: `网易云接口转发 (/netease/${action})`,
-            configSource: isCustomMusicWorker
-                ? `音乐 App → 自定义音乐服务 (${parsed.host})`
-                : describeProxyWorkerConfig(parsed.origin, endpoints),
-            impactHint: '仅影响音乐搜索、歌单或播放直链获取，不影响聊天及其他系统功能。',
-        };
-    }
 
     if (pathname === '/weibo' || pathname === '/weibo-image') {
         const isImg = pathname === '/weibo-image';
@@ -957,6 +934,30 @@ export const identifyNetworkRequestSource = (input: IdentifyNetworkRequestInput)
             operation: '代理探活 (GET /api/health)',
             configSource: describeProxyWorkerConfig(parsed.origin, endpoints),
             impactHint: '这是主代理 Worker（或小红书 Lite 桥接）的连通性探活请求。',
+        };
+    }
+
+    if (isProxyWorkerHost && pathname === '/youtube/search') {
+        return {
+            source: '音乐 · YouTube 搜索代理',
+            category: 'music',
+            via: 'proxy-worker',
+            upstreamTarget: 'www.googleapis.com',
+            operation: `YouTube 搜歌 (${method} /youtube/search)`,
+            configSource: describeProxyWorkerConfig(parsed.origin, endpoints),
+            impactHint: '仅影响音乐 App 里没填 Key 时走 Worker 代理的 YouTube 搜歌；填了 Key 的搜歌走浏览器直调。',
+        };
+    }
+
+    if (hostLower === 'www.googleapis.com' && pathname.startsWith('/youtube/v3/')) {
+        return {
+            source: '音乐 · YouTube 搜歌（直调）',
+            category: 'music',
+            via: 'direct',
+            upstreamTarget: 'www.googleapis.com',
+            operation: `${method} ${pathname}`,
+            configSource: '音乐设置 → YouTube API Key（BYOK）',
+            impactHint: '仅影响音乐 App 的 YouTube 搜歌；Key 在本机设置里，没填时走 Worker 代理。',
         };
     }
 
@@ -1431,7 +1432,7 @@ export const readCompactBuildString = (): string => {
 };
 
 /**
- * 为 `errorSelfCheck.ts` 未覆盖的非对话接口（主动消息 2.0、网易云代理、WebDAV、语音、MCP、向量库、本机素材等）
+ * 为 `errorSelfCheck.ts` 未覆盖的非对话接口（主动消息 2.0、WebDAV、语音、MCP、向量库、本机素材等）
  * 以及切后台断连 / 流式中断生成具名自检提示，避免状态栏「报错自检」退回笼统的「这次请求没成功」。
  */
 export const buildIdentityErrorAdvice = (input: {

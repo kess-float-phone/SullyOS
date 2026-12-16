@@ -5,7 +5,7 @@ import { BUILTIN_SULLY_ID } from './sullyIdentity';
 import { SULLY_HELP_COMMAND, SULLY_HELP_PREVIEW } from './sullyHelpCommand';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { IS_IOS_PACKAGE } from './iosPackage';
-import { CharacterProfile, CharPlaylistSong, type Task } from '../types';
+import { CharacterProfile, type CharPlaylistSong, type Task } from '../types';
 import { sanitizeForBubble } from './sanitize';
 import { extractTransferCommands } from './transferFormat';
 import { executeLifeDirectives } from './lifeRecords';
@@ -15,6 +15,7 @@ import { extractContractDirectives } from './contractDirective';
 import { trackDiaryEvent } from './analytics';
 import { notifyTimeContractChanged } from './timeContract';
 import { createLocalId } from './localId';
+import { musicTrackToSong, youtubeSearchItemToTrack, type YouTubeSearchItem } from './youtubeMusic';
 import { wallClockToTimestamp } from './timezone';
 import {
     executeMusicToolCommand,
@@ -38,23 +39,10 @@ export interface MusicActionSnapshot {
     albumPic: string;
     duration: number;
     fee: number;
-    /** 音源（YouTube 的歌不能收进角色歌单） */
-    source?: 'netease' | 'youtube';
+    /** 音源：YouTube 的歌带 'youtube'，本地歌不带 */
+    source?: 'youtube';
     videoId?: string;
 }
-
-/**
- * 把 user 的歌加到 char 的歌单时，char 可以指定目标：
- * - 不传 target → 默认放进第一个歌单（兼容老 [[MUSIC_ACTION:add]]）
- * - target.kind === 'existing' → 按标题模糊匹配现有歌单；匹配不到回落到第一个
- * - target.kind === 'new' → 现场新建一个歌单，把这首作为第一首
- *
- * 不论哪种，存入 char 歌单时都会打上 source: 'user' 标签，让 char 之后"听"
- * 这首歌时知道是从 user 那里收来的（prompt 注入会用到）。
- */
-export type AddSongTarget =
-    | { kind: 'existing'; title: string }
-    | { kind: 'new'; title: string; description?: string };
 
 export interface MusicActionHooks {
     /** 返回 user 此刻正在听的歌快照（chatParser 自己不去碰 MusicContext） */
@@ -72,10 +60,10 @@ export interface MusicActionHooks {
         song: CharPlaylistSong,
         target?: AddSongTarget,
     ) => Promise<CharPlaylistAddResult | null>;
-    /** 当前曲目的统一模型（YouTube / 网易云通用，给音乐工具读元数据用） */
+    /** 当前曲目的统一模型（给音乐工具读元数据用） */
     getCurrentTrack?: () => {
         id: string;
-        source: 'netease' | 'youtube';
+        source: 'youtube' | 'local';
         title: string;
         artist: string;
         coverUrl?: string;
@@ -85,23 +73,43 @@ export interface MusicActionHooks {
     /** 当前一起听的会话（没有时 null） */
     getListeningSession?: () => any | null;
     /** 搜 YouTube（只在提交时调；Key 在设置里填了就直调，不过 Worker） */
-    searchYoutube?: (query: string) => Promise<any[]>;
+    searchYoutube?: (query: string) => Promise<YouTubeSearchItem[]>;
     /** 把一首 YouTube 曲目排进队列；autoplay=true 时立即播放 */
     queueYoutubeTrack?: (track: any, opts?: { autoplay?: boolean }) => Promise<boolean>;
-    /** 暂停当前播放（YouTube / 网易云都走这里） */
+    /** 暂停当前播放 */
     pausePlayback?: () => void;
     /** 结束这次一起听（清掉伙伴名单 + 会话） */
     endListeningSession?: () => void;
 }
 
-export type CharPlaylistAddResult = { playlistTitle: string; created: boolean } | { refused: 'local-file' };
+export type CharPlaylistAddResult = { playlistTitle: string; created: boolean; alreadySaved?: boolean } | { refused: 'local-file' };
+
+/**
+ * 把 user 的歌加到 char 的歌单时，char 可以指定目标：
+ * - 不传 target → 默认放进第一个歌单（兼容老 [[MUSIC_ACTION:add]]）
+ * - target.kind === 'existing' → 按标题模糊匹配现有歌单；匹配不到回落到第一个
+ * - target.kind === 'new' → 现场新建一个歌单，把这首作为第一首
+ *
+ * 不论哪种，存入 char 歌单时都会打上 source: 'user' 标签，让 char 之后"听"
+ * 这首歌时知道是从 user 那里收来的（prompt 注入会用到）。YouTube 的歌额外带
+ * videoId，之后按 videoId 播放；本地导入的文件进不了歌单。
+ */
+export type AddSongTarget =
+    | { kind: 'existing'; title: string }
+    | { kind: 'new'; title: string; description?: string };
+
+export interface MusicTurnContext {
+    allowSearchPlaylist: boolean;
+    /** Freeze the user track at request time. Null explicitly means no track. */
+    currentSong: MusicActionSnapshot | null;
+}
 
 /**
  * 主动消息 2.0 冻在 music_action directive 里的那首歌（见 worker/amsg 的 attachSceneSong）。
  *
  * 为什么要有这一层：定时消息的正文是角色几小时前对着**它自己那时在听的那首**写的，
- * 而 `[[MUSIC_ACTION:add|歌单标题]]` 标签里只有歌单名、没有歌名。重放时若只能取
- * 「用户此刻在听的那首」，用户多半早就没在放歌了 —— 正文聊着这首歌，卡片和加歌单
+ * 而 `[[MUSIC_ACTION:join]]` 标签里没有歌名。重放时若只能取
+ * 「用户此刻在听的那首」，用户多半早就没在放歌了 —— 正文聊着这首歌，卡片
  * 却整个没发生。worker 到点把那首歌冻进 directive，调用方（applyAssistantPostProcessing）
  * 再显式传进来。本地聊天路径不传，走实时快照。
  */
@@ -150,6 +158,9 @@ const resolveFrozenSongSnapshot = async (
                 albumPic: hit.albumPic,
                 duration: hit.duration,
                 fee: hit.fee,
+                // 歌单里的 YouTube 条目带 videoId —— 加歌单时把它一起带上，
+                // 之后才能按 videoId 播放；没有 videoId 的是老条目，放不了。
+                ...(hit.videoId ? { source: 'youtube' as const, videoId: hit.videoId } : {}),
             };
         }
     } catch (e) {
@@ -206,10 +217,15 @@ export const ChatParser = {
          */
         frozenMusicSong?: FrozenMusicSong,
         replyRun?: ReplyRun,
+        musicTurn?: MusicTurnContext,
     ) => {
         const replyStep = <T>(operation: () => Promise<T>) => withReplyCancellation(replyRun, operation);
         replyRun?.check();
-        let content = aiContent;
+        // Do not let strings inside a music command become separate legacy chat actions.
+        const musicBlocks = aiContent.includes('```music-tool')
+            ? extractMusicToolBlocks(aiContent) : { cleaned: aiContent, raws: [] };
+        let content = musicBlocks.cleaned;
+        const pendingMusic = musicBlocks.raws[0];
         /** 落库统一走这里，别直接调 DB.saveMessage —— 漏一处就是一条消息两个时间、重试时还认不出来。 */
         const persist = (msg: Parameters<typeof DB.saveMessage>[0]) => (replyRun?.saveMessage ?? DB.saveMessage)({
             ...msg,
@@ -386,20 +402,30 @@ export const ChatParser = {
         //   [[MUSIC_ACTION:join_and_add(|...)]]              → 同 add 一套
         //   [[MUSIC_ACTION:join_and_add_new|新歌单标题|描述]]  → 同 add_new
         // 用 | 分隔参数，避免和 : 冲突（标题里很容易出现 :)
+        // 歌单是角色本机的一份列表（不是 YouTube 歌单）：YouTube 的歌按 videoId 存、
+        // 按 videoId 播，所以能收；本地导入的文件没有可跨设备播放的引用，收不了。
         const MUSIC_TAG_RE = /\[\[MUSIC_ACTION:(join|add|add_new|join_and_add|join_and_add_new)(?:\|([^\]]*))?\]\]/;
         const MUSIC_TAG_GLOBAL_RE = /\[\[MUSIC_ACTION:(?:join|add|add_new|join_and_add|join_and_add_new)(?:\|[^\]]*)?\]\]/g;
         const musicMatch = content.match(MUSIC_TAG_RE);
-        if (musicMatch && musicHooks) {
+        const savesSearchResult = !!musicTurn?.allowSearchPlaylist && !!pendingMusic && typeof pendingMusic === 'object'
+            && ['music_search_and_save', 'music_save_search_result'].includes(String((pendingMusic as { tool?: unknown }).tool));
+        if (musicMatch && musicHooks && !savesSearchResult) {
             const verb = musicMatch[1] as 'join' | 'add' | 'add_new' | 'join_and_add' | 'join_and_add_new';
             const argsRaw = (musicMatch[2] || '').trim();
             const args = argsRaw ? argsRaw.split('|').map(s => s.trim()).filter(Boolean) : [];
             // 卡片元数据里只用 join / add / join_and_add 三种意图，把 _new 折叠回 add 系
-            const intent: 'join' | 'add' | 'join_and_add' =
+            let intent: 'join' | 'add' | 'join_and_add' =
                 verb === 'join' ? 'join'
                 : (verb === 'add' || verb === 'add_new') ? 'add'
                 : 'join_and_add';
-            const wantsJoin = verb === 'join' || verb === 'join_and_add' || verb === 'join_and_add_new';
+            let wantsJoin = verb === 'join' || verb === 'join_and_add' || verb === 'join_and_add_new';
             const wantsAdd = verb !== 'join';
+            if (wantsJoin && musicTurn) {
+                const live = musicHooks.getListeningSnapshot();
+                const fromTurn = musicTurn.currentSong;
+                wantsJoin = !!(live && fromTurn && live.songId === fromTurn.songId && live.videoId === fromTurn.videoId);
+                if (!wantsJoin && wantsAdd) intent = 'add';
+            }
 
             let target: AddSongTarget | undefined;
             if (wantsAdd) {
@@ -416,20 +442,16 @@ export const ChatParser = {
             const frozen = normalizeFrozenSong(frozenMusicSong);
             const snap = frozen
                 ? await replyStep(async () => resolveFrozenSongSnapshot(charId, frozen))
-                : musicHooks.getListeningSnapshot();
+                : musicTurn ? musicTurn.currentSong : musicHooks.getListeningSnapshot();
             if (snap) {
                 let addedToPlaylistTitle: string | undefined;
                 let playlistCreated = false;
+                let alreadySavedTitle: string | undefined;
                 let refusedLocalFile = false;
                 if (wantsJoin) {
                     musicHooks.joinListeningTogether(charId);
                 }
-                // YouTube 的歌没有网易云歌曲 id，收不进角色歌单（同本地导入文件）
-                let refusedYoutube = false;
-                if (wantsAdd && snap.source === 'youtube') {
-                    refusedYoutube = true;
-                }
-                if (wantsAdd && !refusedYoutube) {
+                if (wantsAdd) {
                     try {
                         const playlistSong: CharPlaylistSong = {
                             id: snap.songId,
@@ -444,10 +466,14 @@ export const ChatParser = {
                             // 角色自己在听的，标成 'user' 等于让它以后认错来路。
                             source: frozen ? 'discovered' : 'user',
                             addedAt: Date.now(),
+                            // YouTube 的歌带 videoId 进歌单，之后才能按 videoId 播放。
+                            ...(snap.source === 'youtube' && snap.videoId ? { videoId: snap.videoId } : {}),
                         };
                         const added = await replyStep(async () => musicHooks.addSongToCharPlaylist(charId, playlistSong, target));
                         if (added && 'refused' in added) {
                             refusedLocalFile = true;
+                        } else if (added?.alreadySaved) {
+                            alreadySavedTitle = added.playlistTitle;
                         } else if (added) {
                             addedToPlaylistTitle = added.playlistTitle;
                             playlistCreated = added.created;
@@ -456,9 +482,8 @@ export const ChatParser = {
 
                 }
                 // 没收进歌单就不说收了：卡片只剩「一起听」，单纯收歌的整张卡不出，免得卡片和提示跟事实对不上
-                const shownIntent = wantsAdd && addedToPlaylistTitle === undefined
-                    ? (wantsJoin ? 'join' : null)
-                    : intent;
+                const shownIntent = wantsAdd && addedToPlaylistTitle !== undefined
+                    ? intent : wantsJoin ? 'join' : null;
                 if (shownIntent) {
                     await replyStep(async () => persist({
                         charId,
@@ -482,8 +507,8 @@ export const ChatParser = {
                         'info'
                     );
                 }
+                if (alreadySavedTitle) addToast(`这首已在《${alreadySavedTitle}》`, 'info');
                 if (refusedLocalFile) addToast(`${charName} 想收进歌单，但本地导入的歌不能加入角色歌单`, 'info');
-                if (refusedYoutube) addToast(`${charName} 想收进歌单，但 YouTube 的歌不能加入角色歌单`, 'info');
             } else {
                 // 两头都空：推送里没冻歌（比如那一刻角色的日程不在听歌的时段，或者是本地
                 // 聊天路径），用户此刻也没在放歌。剩下的选择只有跳过 —— 但静默跳过的结果是
@@ -505,63 +530,87 @@ export const ChatParser = {
         // MUSIC_TOOL — 角色输出的结构化音乐工具命令（```music-tool JSON ```）。
         // 每轮最多认第一个块；校验不过就整条丢弃、不执行、不留痕；执行失败
         // 也不谎报成功（toast 提示 + 记 log）。角色只能读到元数据，听不到声音。
-        if (content.includes('```music-tool')) {
-            const { cleaned, raws } = extractMusicToolBlocks(content);
-            content = cleaned;
-            if (raws.length > 0) {
-                const raw = raws[0] as Record<string, unknown> | null;
-                if (raw && (raw as any).__parseError) {
-                    console.warn('[MusicTool] music-tool 代码块 JSON 写坏了，已丢弃');
+        if (musicBlocks.raws.length > 0) {
+            const raw = pendingMusic as Record<string, unknown> | null;
+            if (raw && (raw as any).__parseError) {
+                console.warn('[MusicTool] music-tool 代码块 JSON 写坏了，已丢弃');
+            } else {
+                const parsed = parseMusicToolCommand(raw);
+                if (!parsed.ok) {
+                    console.warn('[MusicTool] 音乐工具命令校验失败，已丢弃:', parsed.error);
+                } else if (!musicHooks) {
+                    console.warn('[MusicTool] 没有音乐上下文，音乐工具命令已丢弃');
                 } else {
-                    const parsed = parseMusicToolCommand(raw);
-                    if (!parsed.ok) {
-                        console.warn('[MusicTool] 音乐工具命令校验失败，已丢弃:', parsed.error);
-                    } else if (!musicHooks) {
-                        console.warn('[MusicTool] 没有音乐上下文，音乐工具命令已丢弃');
-                    } else {
-                        recordMusicToolEvent(parsed.command.tool, 'requested');
-                        // music_invite_listening 的 charId 可省：这里填入当前聊天的角色 id
-                        const command = parsed.command.tool === 'music_invite_listening' && !parsed.command.charId
-                            ? { ...parsed.command, charId }
-                            : parsed.command;
-                        const runtime: MusicToolRuntime = {
-                            getCurrentTrack: () => {
-                                if (musicHooks.getCurrentTrack) return musicHooks.getCurrentTrack();
-                                const snap = musicHooks.getListeningSnapshot();
-                                return snap ? {
-                                    id: String(snap.songId),
-                                    source: snap.source ?? 'netease',
-                                    title: snap.name,
-                                    artist: snap.artists,
-                                    coverUrl: snap.albumPic || undefined,
-                                    duration: snap.duration || undefined,
-                                    videoId: snap.videoId,
-                                } : null;
-                            },
-                            getListeningSession: () => musicHooks.getListeningSession?.() ?? null,
-                            searchYouTube: async (query) => {
-                                if (!musicHooks.searchYoutube) throw new Error('音乐上下文不可用（缺 searchYoutube）');
-                                return musicHooks.searchYoutube(query);
-                            },
-                            queueTrack: async (track, opts) => {
-                                if (!musicHooks.queueYoutubeTrack) throw new Error('音乐上下文不可用（缺 queueYoutubeTrack）');
-                                return musicHooks.queueYoutubeTrack(track, opts);
-                            },
-                            inviteListening: (charId) => musicHooks.joinListeningTogether(charId),
-                            pausePlayback: () => {
-                                if (!musicHooks.pausePlayback) throw new Error('音乐上下文不可用（缺 pausePlayback）');
-                                musicHooks.pausePlayback();
-                            },
-                            endListeningSession: () => {
-                                if (!musicHooks.endListeningSession) throw new Error('音乐上下文不可用（缺 endListeningSession）');
-                                musicHooks.endListeningSession();
-                            },
-                            notify: addToast,
-                        };
-                        const result = await replyStep(async () => executeMusicToolCommand(command, runtime));
-                        if (result?.status === 'failed') {
-                            addToast(`音乐工具失败：${result.detail || command.tool}`, 'error');
+                    recordMusicToolEvent(parsed.command.tool, 'requested');
+                    // music_invite_listening 的 charId 可省：这里填入当前聊天的角色 id
+                    const command = parsed.command.tool === 'music_invite_listening' && !parsed.command.charId
+                        ? { ...parsed.command, charId }
+                        : parsed.command;
+                    const runtime: MusicToolRuntime = {
+                        getCurrentTrack: () => {
+                            if (musicHooks.getCurrentTrack) return musicHooks.getCurrentTrack();
+                            const snap = musicHooks.getListeningSnapshot();
+                            return snap ? {
+                                id: String(snap.songId),
+                                source: snap.source ?? 'local',
+                                title: snap.name,
+                                artist: snap.artists,
+                                coverUrl: snap.albumPic || undefined,
+                                duration: snap.duration || undefined,
+                                videoId: snap.videoId,
+                            } : null;
+                        },
+                        getListeningSession: () => musicHooks.getListeningSession?.() ?? null,
+                        searchYouTube: query => replyStep(async () => {
+                            if (!musicHooks.searchYoutube) throw new Error('音乐上下文不可用（缺 searchYoutube）');
+                            return musicHooks.searchYoutube(query);
+                        }),
+                        saveSearchTrack: (item, target) => replyStep(async () => {
+                            const song = musicTrackToSong(youtubeSearchItemToTrack(item));
+                            const result = await musicHooks.addSongToCharPlaylist(charId, {
+                                id: song.id, name: song.name, artists: song.artists, album: song.album,
+                                albumPic: song.albumPic, duration: song.duration, fee: song.fee,
+                                source: 'discovered', videoId: item.videoId, addedAt: Date.now(),
+                            }, target);
+                            return result && !('refused' in result) ? result : null;
+                        }),
+                        queueTrack: async (track, opts) => {
+                            if (!musicHooks.queueYoutubeTrack) throw new Error('音乐上下文不可用（缺 queueYoutubeTrack）');
+                            return musicHooks.queueYoutubeTrack(track, opts);
+                        },
+                        inviteListening: (charId) => musicHooks.joinListeningTogether(charId),
+                        pausePlayback: () => {
+                            if (!musicHooks.pausePlayback) throw new Error('音乐上下文不可用（缺 pausePlayback）');
+                            musicHooks.pausePlayback();
+                        },
+                        endListeningSession: () => {
+                            if (!musicHooks.endListeningSession) throw new Error('音乐上下文不可用（缺 endListeningSession）');
+                            musicHooks.endListeningSession();
+                        },
+                        notify: addToast,
+                    };
+                    const result = await replyStep(async () => executeMusicToolCommand(
+                        command, runtime, musicTurn?.allowSearchPlaylist ? charId : undefined,
+                    ));
+                    if (result.status === 'failed') {
+                        addToast(`音乐工具失败：${result.detail || command.tool}`, 'error');
+                    } else if (result.savedTrack) {
+                        const { item, playlistTitle, created, alreadySaved } = result.savedTrack;
+                        const song = musicTrackToSong(youtubeSearchItemToTrack(item));
+                        if (!alreadySaved) {
+                            await replyStep(async () => persist({
+                                charId, role: 'assistant', type: 'music_card', content: '[音乐卡片]',
+                                metadata: {
+                                    intent: 'add', addedToPlaylistTitle: playlistTitle, playlistCreated: created,
+                                    song: {
+                                        songId: song.id, name: song.name, artists: song.artists,
+                                        album: song.album, albumPic: song.albumPic, duration: song.duration,
+                                        fee: song.fee, source: 'youtube', videoId: item.videoId,
+                                    },
+                                },
+                            }));
                         }
+                        addToast(alreadySaved ? `这首已在《${playlistTitle}》` : `已收藏到《${playlistTitle}》`, 'success');
                     }
                 }
             }

@@ -186,14 +186,16 @@ describe('MUSIC_ACTION 取不到"正在听"快照', () => {
     it('留一行日志说明这条音乐动作跳过了（补收时用户多半早就不听了）', async () => {
         const charId = `c-music-${Date.now()}`;
         const warn = vi.spyOn(console, 'warn').mockImplementation(noop);
+        const join = vi.fn();
         const addSong = vi.fn();
 
         const out = await ChatParser.parseAndExecuteActions(
-            '这首真好听[[MUSIC_ACTION:add|深夜]]', charId, '阿一', noop,
-            { getListeningSnapshot: () => null, joinListeningTogether: noop, addSongToCharPlaylist: addSong as any },
+            '这首真好听[[MUSIC_ACTION:join]]', charId, '阿一', noop,
+            { getListeningSnapshot: () => null, joinListeningTogether: join, addSongToCharPlaylist: addSong },
         );
 
         expect(out).toBe('这首真好听');
+        expect(join).not.toHaveBeenCalled();
         expect(addSong).not.toHaveBeenCalled();
         // 修复前: 整个动作静默蒸发, 排查时一点线索都没有
         expect(warn.mock.calls.some(c => c.join(' ').includes('正在听'))).toBe(true);
@@ -202,13 +204,15 @@ describe('MUSIC_ACTION 取不到"正在听"快照', () => {
 
 /**
  * 定时消息的正文是角色几小时前对着**它自己那时在听的那首**写的，而
- * `[[MUSIC_ACTION:add|歌单标题]]` 标签里只有歌单名、没有歌名。只按「用户此刻在听的那首」
- * 重放的话：补收那一刻用户多半什么都没放 → 卡片和加歌单整个不发生；就算用户恰好在听，
- * 加的也是用户那首，不是角色说的那首。worker 到点把那首冻进 directive，调用方
+ * `[[MUSIC_ACTION:join]]` 标签里没有歌名。只按「用户此刻在听的那首」
+ * 重放的话：补收那一刻用户多半什么都没放 → 卡片整个不发生；就算用户恰好在听，
+ * 加入一起听的也是用户那首，不是角色说的那首。worker 到点把那首冻进 directive，调用方
  * （applyAssistantPostProcessing）当参数递进来，这里认它。
+ * 冻结的那首也可以一起收进歌单（join_and_add）：歌单里的 YouTube 条目带 videoId，
+ * 重放时从歌单补回来，收歌单时一并带上。
  */
 describe('MUSIC_ACTION 用推送里冻结的那首歌重放', () => {
-    /** 角色自己的歌单（冻结的歌就是从这里的抽样池挑的，回来按 id 能补齐封面/时长） */
+    /** 角色自己的歌单（冻结的歌就是从这里的抽样池挑的，回来按 id 能补齐封面/时长/videoId） */
     const putCharWithPlaylist = (charId: string) => DB.saveCharacter({
         id: charId,
         name: '阿一',
@@ -220,74 +224,90 @@ describe('MUSIC_ACTION 用推送里冻结的那首歌重放', () => {
                 songs: [{
                     id: 33, name: '夜航星', artists: '某某', album: '星尘',
                     albumPic: 'https://example.com/cover.jpg', duration: 233000, fee: 0,
-                    source: 'discovered',
+                    source: 'discovered', videoId: 'dQw4w9WgXcQ',
                 }],
             }],
         },
     } as any);
 
-    it('用户此刻没在听歌，照样出卡片 + 加歌单（用角色说的那首）', async () => {
+    it('用户此刻没在听歌，照样出卡片 + 一起听 + 收歌单（用角色说的那首，videoId 一并带上）', async () => {
         const charId = `c-music-frozen-${Date.now()}`;
         await putCharWithPlaylist(charId);
+        const join = vi.fn();
         const addSong = vi.fn().mockResolvedValue({ playlistTitle: '深夜', created: false });
 
         await ChatParser.parseAndExecuteActions(
-            '在听《夜航星》，也收进歌单了[[MUSIC_ACTION:add|深夜]]', charId, '阿一', noop,
-            { getListeningSnapshot: () => null, joinListeningTogether: noop, addSongToCharPlaylist: addSong },
+            '在听《夜航星》，我们一起听，也收进歌单[[MUSIC_ACTION:join_and_add|深夜]]', charId, '阿一', noop,
+            { getListeningSnapshot: () => null, joinListeningTogether: join, addSongToCharPlaylist: addSong },
             undefined, undefined, inheritMeta,
             { id: 33, name: '夜航星', artists: '某某' },
         );
 
-        // 修复前: 快照为空 → 整条音乐动作跳过，正文聊着这首歌、卡片和歌单动作却没发生
+        // 修复前: 快照为空 → 整条音乐动作跳过，正文聊着这首歌、卡片和一起听却没发生
         const [card] = await DB.getMessagesByCharId(charId, true);
         expect(card.type).toBe('music_card');
+        expect(card.metadata?.intent).toBe('join_and_add');
         expect(card.metadata?.song?.name).toBe('夜航星');
         // 卡片要封面/时长，directive 带不动这些字段，回角色歌单按 id 补齐
         expect(card.metadata?.song?.songId).toBe(33);
         expect(card.metadata?.song?.albumPic).toBe('https://example.com/cover.jpg');
         expect(card.metadata?.song?.duration).toBe(233000);
+        // 冻结的那首是 YouTube 的歌：videoId 从歌单补回来，卡片和收歌单都带上
+        expect(card.metadata?.song?.videoId).toBe('dQw4w9WgXcQ');
+        expect(card.metadata?.addedToPlaylistTitle).toBe('深夜');
         expect(card.metadata?.activeMsg2?.messageId).toBe('push-abc');
+        expect(join).toHaveBeenCalledTimes(1);
+        expect(join).toHaveBeenCalledWith(charId);
         expect(addSong).toHaveBeenCalledTimes(1);
-        expect(addSong.mock.calls[0][1]).toMatchObject({ id: 33, name: '夜航星' });
-        // 这首是角色自己在听的，不是从用户那儿收来的：标成 'user' 会让之后的提示词
-        // 说「这首是 ta 给我的」
-        expect(addSong.mock.calls[0][1].source).toBe('discovered');
-        expect(addSong.mock.calls[0][2]).toEqual({ kind: 'existing', title: '深夜' });
+        expect(addSong).toHaveBeenCalledWith(
+            charId,
+            expect.objectContaining({ id: 33, name: '夜航星', videoId: 'dQw4w9WgXcQ', source: 'discovered' }),
+            { kind: 'existing', title: '深夜' },
+        );
     });
 
     it('用户此刻在听别的歌 → 认角色说的那首，不是用户那首', async () => {
         const charId = `c-music-frozen-conflict-${Date.now()}`;
         await putCharWithPlaylist(charId);
+        const join = vi.fn();
         const addSong = vi.fn().mockResolvedValue({ playlistTitle: '深夜', created: false });
         const userSong = {
             songId: 99, name: '用户在听的歌', artists: '别人', album: '', albumPic: '', duration: 0, fee: 0,
         };
 
         await ChatParser.parseAndExecuteActions(
-            '[[MUSIC_ACTION:add|深夜]]', charId, '阿一', noop,
-            { getListeningSnapshot: () => userSong, joinListeningTogether: noop, addSongToCharPlaylist: addSong },
+            '[[MUSIC_ACTION:join_and_add|深夜]]', charId, '阿一', noop,
+            { getListeningSnapshot: () => userSong, joinListeningTogether: join, addSongToCharPlaylist: addSong },
             undefined, undefined, inheritMeta,
             { id: 33, name: '夜航星', artists: '某某' },
         );
 
-        // 修复前: 卡片和加进歌单的都是用户那首，跟正文说的对不上
+        // 修复前: 卡片里的是用户那首，跟正文说的对不上
         const [card] = await DB.getMessagesByCharId(charId, true);
         expect(card.metadata?.song?.name).toBe('夜航星');
-        expect(addSong.mock.calls[0][1].id).toBe(33);
+        expect(card.metadata?.song?.songId).toBe(33);
+        expect(card.metadata?.song?.videoId).toBe('dQw4w9WgXcQ');
+        expect(join).toHaveBeenCalledTimes(1);
+        expect(addSong).toHaveBeenCalledWith(
+            charId,
+            expect.objectContaining({ id: 33, videoId: 'dQw4w9WgXcQ' }),
+            { kind: 'existing', title: '深夜' },
+        );
     });
 
     it('歌单里找不到（id 和歌名都对不上）→ 只用推送带的那几个字段，不改口说成用户那首', async () => {
         const charId = `c-music-frozen-miss-${Date.now()}`;
         await putCharWithPlaylist(charId);
-        const addSong = vi.fn().mockResolvedValue({ playlistTitle: '深夜', created: false });
+        const join = vi.fn();
+        const addSong = vi.fn();
 
         await ChatParser.parseAndExecuteActions(
-            '[[MUSIC_ACTION:add|深夜]]', charId, '阿一', noop,
+            '[[MUSIC_ACTION:join]]', charId, '阿一', noop,
             {
                 getListeningSnapshot: () => ({
                     songId: 99, name: '用户在听的歌', artists: '别人', album: '', albumPic: '', duration: 0, fee: 0,
                 }),
-                joinListeningTogether: noop,
+                joinListeningTogether: join,
                 addSongToCharPlaylist: addSong,
             },
             undefined, undefined, inheritMeta,
@@ -296,24 +316,81 @@ describe('MUSIC_ACTION 用推送里冻结的那首歌重放', () => {
 
         const [card] = await DB.getMessagesByCharId(charId, true);
         expect(card.metadata?.song).toMatchObject({ songId: 777, name: '早就被删掉的歌', albumPic: '' });
+        expect(join).toHaveBeenCalledTimes(1);
+        expect(addSong).not.toHaveBeenCalled();
     });
 
     it('没传冻结的歌（本地聊天）→ 取用户此刻在听的那首', async () => {
         const charId = `c-music-live-${Date.now()}`;
-        const addSong = vi.fn().mockResolvedValue({ playlistTitle: '我喜欢的音乐', created: false });
+        const join = vi.fn();
+        const addSong = vi.fn();
         const userSong = {
             songId: 99, name: '用户在听的歌', artists: '别人', album: '', albumPic: '', duration: 0, fee: 0,
         };
 
         await ChatParser.parseAndExecuteActions(
-            '[[MUSIC_ACTION:add]]', charId, '阿一', noop,
-            { getListeningSnapshot: () => userSong, joinListeningTogether: noop, addSongToCharPlaylist: addSong },
+            '[[MUSIC_ACTION:join]]', charId, '阿一', noop,
+            { getListeningSnapshot: () => userSong, joinListeningTogether: join, addSongToCharPlaylist: addSong },
             undefined, undefined, inheritMeta,
         );
 
         const [card] = await DB.getMessagesByCharId(charId, true);
+        expect(card.type).toBe('music_card');
+        expect(card.metadata?.intent).toBe('join');
         expect(card.metadata?.song?.name).toBe('用户在听的歌');
-        // 从用户那儿收来的歌照旧打 'user' 标（提示词会说「这首是 ta 给我的」）
-        expect(addSong.mock.calls[0][1].source).toBe('user');
+        expect(join).toHaveBeenCalledTimes(1);
+        expect(join).toHaveBeenCalledWith(charId);
+        expect(addSong).not.toHaveBeenCalled();
+    });
+
+    it('本地聊天里 YouTube 的歌只收歌单（add）：videoId 带进歌单，不一起听', async () => {
+        const charId = `c-music-live-add-${Date.now()}`;
+        const join = vi.fn();
+        const addSong = vi.fn().mockResolvedValue({ playlistTitle: '我喜欢的音乐', created: true });
+        const userSong = {
+            songId: -123456, name: '用户在听的歌', artists: '别人', album: '', albumPic: '', duration: 0, fee: 0,
+            source: 'youtube' as const, videoId: 'dQw4w9WgXcQ',
+        };
+
+        await ChatParser.parseAndExecuteActions(
+            '这首收进歌单[[MUSIC_ACTION:add]]', charId, '阿一', noop,
+            { getListeningSnapshot: () => userSong, joinListeningTogether: join, addSongToCharPlaylist: addSong },
+            undefined, undefined, inheritMeta,
+        );
+
+        const [card] = await DB.getMessagesByCharId(charId, true);
+        expect(card.type).toBe('music_card');
+        expect(card.metadata?.intent).toBe('add');
+        expect(card.metadata?.addedToPlaylistTitle).toBe('我喜欢的音乐');
+        expect(card.metadata?.playlistCreated).toBe(true);
+        expect(join).not.toHaveBeenCalled();
+        expect(addSong).toHaveBeenCalledTimes(1);
+        expect(addSong).toHaveBeenCalledWith(
+            charId,
+            expect.objectContaining({ id: -123456, videoId: 'dQw4w9WgXcQ', source: 'user' }),
+            undefined,
+        );
+    });
+
+    it('收歌单被拒（本地导入的文件）→ 不出卡片，只提示一句', async () => {
+        const charId = `c-music-live-refused-${Date.now()}`;
+        const join = vi.fn();
+        const addSong = vi.fn().mockResolvedValue({ refused: 'local-file' as const });
+        const toast = vi.fn();
+        const userSong = {
+            songId: 55, name: '本地导入的歌', artists: '别人', album: '', albumPic: '', duration: 0, fee: 0,
+        };
+
+        await ChatParser.parseAndExecuteActions(
+            '这首收进歌单[[MUSIC_ACTION:add]]', charId, '阿一', toast,
+            { getListeningSnapshot: () => userSong, joinListeningTogether: join, addSongToCharPlaylist: addSong },
+            undefined, undefined, inheritMeta,
+        );
+
+        const cards = (await DB.getMessagesByCharId(charId, true)).filter(m => m.type === 'music_card');
+        expect(cards).toHaveLength(0);
+        expect(join).not.toHaveBeenCalled();
+        expect(addSong).toHaveBeenCalledTimes(1);
+        expect(toast).toHaveBeenCalledWith(expect.stringContaining('本地导入的歌不能加入角色歌单'), 'info');
     });
 });

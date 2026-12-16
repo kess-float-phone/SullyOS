@@ -1,0 +1,112 @@
+/**
+ * The single YouTube host lives outside the keyed app stage. Never move its iframe
+ * between DOM nodes: ordinary reparenting destroys the iframe's browsing context.
+ */
+import React, { useLayoutEffect, useRef, useState } from 'react';
+import { useOS } from '../../context/OSContext';
+import { useMusic } from '../../context/MusicContext';
+import { AppID } from '../../types';
+
+const MIN_SIZE = 200;
+const MIN_FOOTER = 42;
+
+const YoutubeMiniPlayer: React.FC = () => {
+  const { activeApp } = useOS();
+  const {
+    current, playing, togglePlay, registerYoutubePlayerContainer, youtubePlaybackIssue,
+  } = useMusic();
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const slotRef = useRef<HTMLDivElement>(null);
+  const controlsRef = useRef<HTMLDivElement>(null);
+  const availableRef = useRef(false);
+  const [fits, setFits] = useState(false);
+  const videoId = current?.source === 'youtube' ? current.videoId : undefined;
+  const supported = activeApp === AppID.Music || activeApp === AppID.Chat;
+
+  useLayoutEffect(() => {
+    function measure() {
+      const box = wrapRef.current;
+      const slot = slotRef.current;
+      const parent = box?.parentElement;
+      const viewport = window.visualViewport;
+      let eligible = false;
+      if (box && slot && parent && videoId && supported && document.visibilityState === 'visible') {
+        const outer = parent.getBoundingClientRect();
+        const rect = slot.getBoundingClientRect();
+        const footer = controlsRef.current?.getBoundingClientRect().height ?? MIN_FOOTER;
+        const scrollTop = viewport?.offsetTop ?? 0;
+        const scrollLeft = viewport?.offsetLeft ?? 0;
+        const bottom = Math.min(outer.bottom, scrollTop + (viewport?.height ?? window.innerHeight));
+        const right = Math.min(outer.right, scrollLeft + (viewport?.width ?? window.innerWidth));
+        eligible = slot.clientWidth >= MIN_SIZE && slot.clientHeight >= MIN_SIZE
+          && rect.left >= Math.max(outer.left, scrollLeft) - 0.5 && rect.right <= right + 0.5
+          && rect.top >= Math.max(outer.top, scrollTop) - 0.5
+          && rect.bottom + Math.max(footer, MIN_FOOTER) <= bottom + 0.5;
+      }
+      // Remove an ineligible player before hiding the slot. Never continue invisible playback.
+      availableRef.current = eligible;
+      if (!eligible) registerYoutubePlayerContainer(null);
+      setFits(eligible);
+    }
+
+    // Still the same DOM node after a Music↔Chat transition (no lifecycle detachment).
+    measure();
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : undefined;
+    if (slotRef.current) observer?.observe(slotRef.current);
+    if (wrapRef.current?.parentElement) observer?.observe(wrapRef.current.parentElement);
+    if (controlsRef.current) observer?.observe(controlsRef.current);
+    document.addEventListener('visibilitychange', measure);
+    window.addEventListener('resize', measure);
+    window.visualViewport?.addEventListener('resize', measure);
+    window.visualViewport?.addEventListener('scroll', measure);
+    return () => {
+      observer?.disconnect();
+      document.removeEventListener('visibilitychange', measure);
+      window.removeEventListener('resize', measure);
+      window.visualViewport?.removeEventListener('resize', measure);
+      window.visualViewport?.removeEventListener('scroll', measure);
+    };
+  }, [registerYoutubePlayerContainer, supported, videoId]);
+
+  useLayoutEffect(() => {
+    if (fits && availableRef.current && supported && videoId && document.visibilityState === 'visible') {
+      registerYoutubePlayerContainer(slotRef.current);
+    }
+  }, [fits, registerYoutubePlayerContainer, supported, videoId]);
+
+  useLayoutEffect(() => () => registerYoutubePlayerContainer(null), [registerYoutubePlayerContainer]);
+
+  return (
+    <div ref={wrapRef} data-youtube-player-surface
+      className="absolute left-1/2 z-[54] -translate-x-1/2 pointer-events-none"
+      style={{
+        top: 'calc(var(--chrome-top, 0px) + 52px)',
+        width: 'min(calc(100% - 24px), 384px)',
+        visibility: supported && videoId && fits ? 'visible' : 'hidden',
+      }}
+    >
+      <section aria-label="YouTube 播放器"
+        className="pointer-events-auto rounded-xl overflow-hidden bg-black text-white shadow-lg">
+        <div ref={slotRef} data-youtube-host className="w-full" style={{ height: 200 }} />
+        <div ref={controlsRef} className="flex items-center justify-between px-2 gap-2 text-xs" style={{ minHeight: MIN_FOOTER }}>
+          <button type="button" onClick={togglePlay} aria-label={playing ? '暫停 YouTube' : '播放或重試 YouTube'}
+            className="shrink-0 rounded px-2 py-2">{playing ? '暫停' : youtubePlaybackIssue ? '重試' : '播放'}</button>
+          <p className="min-w-0 flex-1 truncate" role="status" title={youtubePlaybackIssue ?? undefined}>
+            {youtubePlaybackIssue ?? (playing ? current?.name : '如未自動播放，請點影片或播放鍵。')}
+          </p>
+          {videoId && <a href={`https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}`} target="_blank" rel="noopener noreferrer"
+            className="shrink-0 rounded px-2 py-2">原影片</a>}
+        </div>
+      </section>
+      {videoId && supported && !fits &&
+        <aside role="status" className="pointer-events-auto absolute top-0 w-full rounded bg-white p-2 text-xs text-slate-800 shadow"
+          style={{ visibility: 'visible' }}>
+          目前空間不足或播放器不在前景，播放已暫停。
+          <a href={`https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}`} target="_blank" rel="noopener noreferrer"
+            className="ml-2 underline">開啟原影片</a>
+        </aside>}
+    </div>
+  );
+};
+
+export default YoutubeMiniPlayer;

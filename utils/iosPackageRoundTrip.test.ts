@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
  * iOS 安装包里看不到的条目，在保存时按存储里的原位置保留（docs/ios-package.md「数据往返无损」）。
- * 用户在 iOS 包里重排桌面、改快捷导航之后再导回网页版，小红书、邮局、网易云这些入口还在原来的位置。
+ * 用户在 iOS 包里重排桌面、改快捷导航之后再导回网页版，小红书、邮局这些入口还在原来的位置。
  */
 import { beforeEach, expect, it, vi } from 'vitest';
 

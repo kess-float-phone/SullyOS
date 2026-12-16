@@ -20,7 +20,6 @@ vi.mock('../db',()=>({DB:{
 vi.mock('../chatRequestPayload',()=>({buildChatRequestPayload:vi.fn(async()=>({systemPrompt:'ORIGINAL PERSONA',cleanedApiMessages:[]}))}));
 vi.mock('../safeApi',async importOriginal=>({...await importOriginal<typeof import('../safeApi')>(),safeFetchJson:vi.fn()}));
 vi.mock('../memoryPalace/autoArchive',()=>({processNewMessagesWithAutoArchive:vi.fn(async()=>{})}));
-vi.mock('../../context/MusicContext',()=>({loadMusicCfgStandalone:vi.fn(()=>({}))}));
 vi.mock('./vrApi',()=>({getVRApi:vi.fn(async()=>null),logVRApiCall:vi.fn()}));
 const a={id:'a',name:'艾文',vrState:{enabled:true,intervalMinutes:120},memoryPalaceEnabled:false} as any;
 const b={id:'b',name:'旁边那位',vrState:{enabled:true,intervalMinutes:120}} as any;

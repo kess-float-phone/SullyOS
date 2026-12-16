@@ -16,13 +16,13 @@ describe('share links reaching the actual model request', () => {
   });
   it('old webpage cards and XHS cards retain usable links without source-text migration', () => {
     for (const metadata of [
-      { webpage: { title: '网易云', url: 'https://music.163.com/song?id=1', finalUrl: 'https://music.163.com/#/song?id=1' } },
+      { webpage: { title: '视频标题', url: 'https://www.youtube.com/watch?v=abc123', finalUrl: 'https://www.youtube.com/watch?v=abc123' } },
       { xhsNote: { title: '笔记', noteId: 'abc', xsecToken: 'signed token' } },
     ]) {
       const type = 'webpage' in metadata ? 'webpage_card' : 'xhs_card';
       const msg = { id: 1, charId: 'c', role: 'user', type, content: '标题', timestamp: 1, metadata } as any;
       const { apiMessages } = ChatPrompts.buildMessageHistory([msg], 50, { id: 'c', name: '角色' } as any, { name: '小林' } as any, []);
-      expect(JSON.stringify(apiMessages)).toContain(type === 'webpage_card' ? 'music.163.com' : 'xiaohongshu.com/explore/abc?xsec_token=signed%20token');
+      expect(JSON.stringify(apiMessages)).toContain(type === 'webpage_card' ? 'youtube.com' : 'xiaohongshu.com/explore/abc?xsec_token=signed%20token');
     }
   });
   it('general and XHS toggles are independent and survive export/import normalization', () => {

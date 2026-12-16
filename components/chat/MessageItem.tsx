@@ -21,6 +21,8 @@ import { tryParseLifeSimResetCard } from '../../utils/lifeSimChatCard';
 import { VALID_INTERJECTION_TAGS, cleanVoiceMarkupForDisplay } from '../../utils/minimaxTts';
 import { stripFishCuesForDisplay } from '../../utils/fishAudioTts';
 import { formatStatCount } from '../../utils/videoParser';
+import { youtubeTrackFromWebpage } from '../../utils/youtubeMusic';
+import { loadMusicHooks } from '../../context/MusicContext';
 import { buildXhsNoteLink } from '../../utils/xhsNoteLink';
 import { trackEvent } from '../../utils/analytics';
 import { resolveBubbleCornerRadii, shouldHideBubbleTail } from '../../utils/bubbleAppearance';
@@ -2152,6 +2154,9 @@ const MessageItem = React.memo(({
             vd.likeCount ? `♥ ${formatStatCount(vd.likeCount)}` : '',
             vd.commentCount ? `💬 ${formatStatCount(vd.commentCount)}` : '',
         ].filter(Boolean) : [];
+        // YouTube 视频卡片：在音乐里播放（贴链接 → 点播放，不用离开聊天；点的是用户手势，
+        // 播放器直接起播，不依赖自动播放。播起来后右下角迷你播放器接手，边听边聊）。
+        const ytTrack = youtubeTrackFromWebpage(wp);
         return commonLayout(
             <div
                 onClick={openPage}
@@ -2207,6 +2212,22 @@ const MessageItem = React.memo(({
                         <p className="text-xs text-slate-500 line-clamp-3 leading-relaxed mt-1.5">{excerpt}</p>
                     ) : (
                         <p className="text-[11px] text-slate-300 mt-1.5">未能提取到正文预览，点开看原网页</p>
+                    )}
+                    {/* YouTube 视频：在音乐里播放（不是打开网页）。已经在放这首就不重播。 */}
+                    {ytTrack && (
+                        <button
+                            type="button"
+                            onClick={async (e) => {
+                                e.stopPropagation();
+                                const hooks = loadMusicHooks();
+                                if (!hooks?.queueYoutubeTrack) return;
+                                const ok = await hooks.queueYoutubeTrack(ytTrack, { autoplay: true });
+                                if (ok) trackEvent('从聊天播放 YouTube');
+                            }}
+                            className="mt-2.5 flex w-full items-center justify-center gap-1.5 rounded-xl bg-red-500 py-2 text-[13px] font-semibold text-white active:opacity-80"
+                        >
+                            <span aria-hidden>▶</span> 在音乐里播放
+                        </button>
                     )}
                 </div>
             </div>

@@ -289,6 +289,8 @@ const GlobalMiniPlayer: React.FC = () => {
   }, []);
 
   if (!current) return null;
+  // YouTube 的歌走 YoutubeMiniPlayer（IFrame 要一直可见，悬浮球装不下视频）
+  if (current.source === 'youtube') return null;
   // 重新进入项目时音乐是暂停的（从未真正播放过本次会话）→ 不显示悬浮球
   if (!everPlayed && !playing) return null;
   if (activeApp === AppID.Music) return null;

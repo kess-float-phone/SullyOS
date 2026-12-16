@@ -20,7 +20,6 @@ function isIosNative(): boolean {
 export type IosOmittedFeature =
   | 'postOffice' // 彼方 · 邮局 / 漂流瓶
   | 'signalPoetry' // 彼方 · 信号坠落处诗集
-  | 'neteaseMusic' // 网易云音乐音源
   | 'xiaohongshu' // 小红书自由活动与图库
   | 'weibo' // 好友圈的微博接入
   | 'beautySubmission' // 美化投稿

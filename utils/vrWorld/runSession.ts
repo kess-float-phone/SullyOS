@@ -32,7 +32,6 @@ import { DB } from '../db';
 import { buildChatRequestPayload } from '../chatRequestPayload';
 import { safeFetchJson, extractContent } from '../safeApi';
 import { processNewMessagesWithAutoArchive } from '../memoryPalace/autoArchive';
-import { loadMusicCfgStandalone } from '../../context/MusicContext';
 import { getCharLyricSnippet } from '../charLyricCache';
 import { getRoom, vrRoomInPackage, VR_DEFAULT_INTERVAL_MIN, rollPoemLines, signalActFor, SIGNAL_EVENT_ENDED } from './constants';
 import { getVRApi, logVRApiCall } from './vrApi';
@@ -415,7 +414,7 @@ async function runVRSessionUnlocked(deps: VRSessionDeps): Promise<VRSessionResul
             const np = musicState?.nowPlaying;
             if (np) {
                 try {
-                    nowLyric = await getCharLyricSnippet(loadMusicCfgStandalone(), np.song.id, `${char.id}-${np.song.id}`, 10);
+                    nowLyric = await getCharLyricSnippet(np.song.id, `${char.id}-${np.song.id}`, 10);
                 } catch { /* 歌词拉取失败不影响 */ }
                 recallNames.add(np.charName);
                 recallExtra.push(`${np.song.name} ${np.song.artists}`);

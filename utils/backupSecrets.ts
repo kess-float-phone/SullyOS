@@ -32,10 +32,8 @@ export const LOCAL_SECRET_KEYS: Readonly<Record<string, SecretRule>> = {
     os_cloud_backup_config: /^(?:password|githubToken)$/,
     push_vapid_v1: /^vapidPrivateKey$/,
     'aetheros.mcp.servers': /^(?:token|proxyKey|customHeaders\.value)$/,
-    sully_music_cfg_v1: /^(?:cookie|youtubeApiKey)$/,
-    // 注意：这里不能只写 /^cookie$/" —— youtubeApiKey 也存在同一个键里，
-    // 规则只认登记过的字段名，不按 apiKey 后缀自动猜（STORE_SECRETS 那几张
-    // 表才按 /apiKey$/i 全扫）。漏登记会让 Key 跟着备份文件走。
+    sully_music_cfg_v1: /^youtubeApiKey$/,
+    // 旧网易云 cookie 不属于可恢复 API 密钥：导出时总是移除，见 stripLocalValue。
     [USER_LOCATION_STORAGE_KEY]: /^(?:amapKey|geoapifyKey)$/,
     browser_brave_key: 'whole',
     sully_firecrawl_api_key: 'whole',
@@ -217,7 +215,20 @@ const unusableWithoutSecret = (key: string, value: any) => key === USER_LOCATION
     && value?.enabled === true && (value.provider === 'amap' || value.provider === 'geoapify');
 
 /** 一个本地设置键的值去掉密钥。返回 undefined 表示整个键都不该导出。 */
-export function stripLocalValue(key: string, value: string): string | undefined {
+export function stripLocalValue(key: string, value: string, includeApiKeys = false): string | undefined {
+    if (key === 'sully_music_cfg_v1') {
+        // 已移除的凭据不受「包含 API 密钥」开关控制，也不能从旧备份复活。
+        // 无法识别的配置不明文复制进备份。
+        try {
+            const music: unknown = JSON.parse(value);
+            if (!isPlainObject(music)) return undefined;
+            if (Object.hasOwn(music, 'cookie')) {
+                delete music.cookie;
+                value = JSON.stringify(music);
+            }
+        } catch { return undefined; }
+    }
+    if (includeApiKeys) return value;
     const rule = localSecretRule(key);
     if (!rule) return value;
     if (rule === 'whole') return undefined;
@@ -236,22 +247,23 @@ export function stripLocalSetting<T>(key: string, value: T): T | undefined {
 }
 
 /** 「本地设置键 → 原始字符串」的一组设置去掉密钥：整个是密钥的键直接不要。 */
-export function stripLocalEntries(entries: Record<string, string>): Record<string, string> {
+export function stripLocalEntries(entries: Record<string, string>, includeApiKeys = false): Record<string, string> {
     const out: Record<string, string> = {};
     for (const [key, value] of Object.entries(entries)) {
-        const stripped = typeof value === 'string' ? stripLocalValue(key, value) : value;
+        const stripped = typeof value === 'string' ? stripLocalValue(key, value, includeApiKeys) : value;
         if (stripped !== undefined) out[key] = stripped;
     }
     return out;
 }
 
 /** 一行表数据去掉密钥（多用户格式的表名，协同库加 collab_ 前缀）。返回副本，不改传进来的行。 */
-export function stripStoreRow<T>(store: string, row: T): T {
+export function stripStoreRow<T>(store: string, row: T, includeApiKeys = false): T {
     const record = row as Record<string, unknown> | null;
     if (!record || typeof record !== 'object') return row;
     if (store === 'assets' && record.id === LS_MIRROR_ID && isPlainObject(record.data) && isPlainObject(record.data.data)) {
-        return { ...record, data: { ...record.data, data: stripLocalEntries(record.data.data as Record<string, string>) } } as T;
+        return { ...record, data: { ...record.data, data: stripLocalEntries(record.data.data as Record<string, string>, includeApiKeys) } } as T;
     }
+    if (includeApiKeys) return row;
     const entry = STORE_SECRETS[store];
     if (!entry || (entry.rows && !entry.rows.includes(String(record.id)))) return row;
     return mapSecrets(row, entry.fields, !!entry.rows, blank) as T;

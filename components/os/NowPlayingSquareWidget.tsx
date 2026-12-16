@@ -27,7 +27,7 @@ const NowPlayingSquareWidget: React.FC<{ contentColor: string }> = ({ contentCol
   const pct = duration > 0 ? (progress / duration) * 100 : 0;
   const hasSong = !!current;
 
-  // 用户自己上传的封面存的是 blobref 令牌，得解析成可渲染的地址；网易云那种 http 直链原样透传。
+  // 用户自己上传的封面存的是 blobref 令牌，得解析成可渲染的地址；http 直链原样透传。
   const albumPic = useBlobRefUrl(current?.albumPic);
   const title = current?.name || '抽一张来听';
   const artists = current?.artists || '— 轻触，进入';
