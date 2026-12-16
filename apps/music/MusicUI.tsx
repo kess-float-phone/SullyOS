@@ -97,20 +97,22 @@ export const MizuHeader: React.FC<{
   onClose?: () => void;
   right?: React.ReactNode;
 }> = ({ title, onBack, onClose, right }) => (
-  <div className="flex items-center justify-between px-4 h-12 shrink-0 shizuku-glass-strong relative z-20"
+  <div className="grid grid-cols-[minmax(2rem,1fr)_auto_minmax(2rem,1fr)] items-center px-4 h-12 shrink-0 shizuku-glass-strong relative z-20"
     style={{ borderBottom: `1px solid rgba(255,255,255,0.3)`, paddingTop: 'var(--chrome-top)', boxSizing: 'content-box' }}>
-    {onBack ? (
-      <div style={{ color: C.primary }}><BackButton onClick={onBack} /></div>
-    ) : (
-      <button
-        className="w-8 h-8 flex items-center justify-center rounded-full transition-all"
-        style={{ color: C.primary }}
-        onClick={onClose}
-        aria-label="关闭"
-      >
-        <X size={16} weight="bold" />
-      </button>
-    )}
+    <div className="flex justify-start">
+      {onBack ? (
+        <div style={{ color: C.primary }}><BackButton onClick={onBack} /></div>
+      ) : (
+        <button
+          className="w-8 h-8 flex items-center justify-center rounded-full transition-all"
+          style={{ color: C.primary }}
+          onClick={onClose}
+          aria-label="关闭"
+        >
+          <X size={16} weight="bold" />
+        </button>
+      )}
+    </div>
     <div className="flex items-center gap-2">
       <Sparkle size={7} delay={0} />
       <WaterDrop size={5} />
@@ -118,7 +120,7 @@ export const MizuHeader: React.FC<{
       <WaterDrop size={5} />
       <Sparkle size={7} delay={1.2} />
     </div>
-    <div className="w-8 flex justify-end">{right}</div>
+    <div className="flex justify-end min-w-0">{right}</div>
   </div>
 );
 

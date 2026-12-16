@@ -238,9 +238,17 @@ const MusicApp: React.FC = () => {
   }, [queueYoutubeTrack]);
 
   // Open the player layout on selection; the iframe lives in PhoneShell.
+  // 只在「剛選了一首新的 YouTube 歌、且人正在搜尋頁」時自動切過去：
+  // 用 ref 記住已為哪首切過，免得回搜尋頁、或在設定頁時被同一首歌反覆搶回；
+  // 使用者明確開了設定／歌單／本機音樂等頁面時，換歌也不能把人搶回播放頁
+  //（Kess 2026-12-16：點齒輪進設定頁後被搶走，只剩一個沒歌詞的空播放頁）。
+  const autoPlayerForId = useRef<number | string | null>(null);
   useEffect(() => {
-    if (current?.source === 'youtube') setView('player');
-  }, [current?.source, current?.id]);
+    if (current?.source !== 'youtube') { autoPlayerForId.current = null; return; }
+    if (autoPlayerForId.current === current.id) return;
+    autoPlayerForId.current = current.id;
+    if (view === 'search') setView('player');
+  }, [current?.source, current?.id, view]);
 
   // ════════════════ 搜索页（首页，YouTube-first） ════════════════
   const hasYtKey = cfg.youtubeApiKey.trim().length > 0;
@@ -256,21 +264,23 @@ const MusicApp: React.FC = () => {
             <button
               type="button"
               onClick={() => setView('playlists')}
-              className="px-2.5 py-1 rounded-full text-[10px] transition-all"
+              className="px-2.5 py-1 rounded-full text-[10px] transition-all whitespace-nowrap shrink-0"
               style={{ color: C.primary, border: `1px solid ${C.primary}40`, background: C.glass }}
             >
               角色歌單
             </button>
             <button
               onClick={() => setView('local')}
-              className="px-2.5 py-1 rounded-full text-[10px] transition-all"
+              className="px-2.5 py-1 rounded-full text-[10px] transition-all whitespace-nowrap shrink-0"
               style={{ color: C.primary, border: `1px solid ${C.primary}40`, background: C.glass }}
             >
               本機音樂
             </button>
             <button
+              type="button"
+              aria-label="音樂設定"
               onClick={() => setView('settings')}
-              className="p-1.5 rounded-full transition-all"
+              className="p-1.5 rounded-full transition-all shrink-0"
               style={{ color: C.primary }}
             >
               <Gear size={16} weight="bold" />
@@ -353,7 +363,19 @@ const MusicApp: React.FC = () => {
       <div className="flex flex-col h-full relative"
         style={{ background: `linear-gradient(180deg, #ffffff 0%, ${C.bg} 60%, ${C.bgDeep} 100%)` }}>
         <BokehBg />
-        <MizuHeader title="正在播放" onBack={() => setView('search')} />
+        <MizuHeader title="正在播放" onBack={() => setView('search')}
+          right={
+            <button
+              type="button"
+              aria-label="音樂設定"
+              onClick={() => setView('settings')}
+              className="p-1.5 rounded-full transition-all shrink-0"
+              style={{ color: C.primary }}
+            >
+              <Gear size={16} weight="bold" />
+            </button>
+          }
+        />
 
         <div className="flex-1 flex flex-col items-center px-5 pt-4 pb-3 relative z-10 overflow-hidden">
           {current.source === 'youtube' ? (
