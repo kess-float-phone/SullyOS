@@ -12,7 +12,7 @@ const baseChar = (over: Record<string, unknown> = {}) => ({ id: 'char-timely-par
 
 const build = (char: any, options: Record<string, unknown>) => ChatPrompts.buildSystemPromptParts(
     char, userProfile, [], [], [], [],
-    undefined, undefined, undefined, undefined, undefined, undefined, options,
+    undefined, undefined, undefined, undefined, undefined, options,
 );
 
 const NY_NOTE = tzAwarenessNote('America/New_York').trim();

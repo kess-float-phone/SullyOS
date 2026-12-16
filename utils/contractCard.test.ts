@@ -90,7 +90,7 @@ describe('私聊与记忆中的时光契约',()=>{
         await DB.saveAnniversary({id:'today-role',charId:'today-role',title:'只在今天',date:today});
         const char: CharacterProfile = {id:'today-role',name:'TA',avatar:'',description:'朋友',memories:[],systemPrompt:'角色设定'};
         const user = {name:'我'} as import('../types').UserProfile;
-        const privateParts = () => ChatPrompts.buildSystemPromptParts(char,user,[],[],[],[],undefined,undefined,undefined,undefined,undefined,undefined,{scene:'chat.private'});
+        const privateParts = () => ChatPrompts.buildSystemPromptParts(char,user,[],[],[],[],undefined,undefined,undefined,undefined,undefined,{scene:'chat.private'});
         expect((await privateParts()).volatileState).toContain('[今日纪念日]');
         const app = await ContextBuilder.buildCharacterRequest({char,user,scene:'apps.timeContract'},[{role:'user',content:'请留言'}]);
         expect(JSON.stringify(app)).not.toContain('[今日纪念日]');

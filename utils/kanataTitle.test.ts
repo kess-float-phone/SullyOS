@@ -45,7 +45,7 @@ describe('彼方称号', () => {
         expect(kanataTitleActivityPrompt('钓鱼人', true)).not.toContain('<KANATA_TITLE>');
     });
     it('puts the current title into ordinary chat, but not a stale scheduled template', async () => {
-        const build = (c: CharacterProfile, forFirePack = false) => ChatPrompts.buildSystemPromptParts(c, { name: '我' } as any, [], [], [], [], undefined, undefined, undefined, undefined, undefined, undefined, { forFirePack });
+        const build = (c: CharacterProfile, forFirePack = false) => ChatPrompts.buildSystemPromptParts(c, { name: '我' } as any, [], [], [], [], undefined, undefined, undefined, undefined, undefined, { forFirePack });
         expect((await build(char)).volatileState).toContain('当前彼方称号为："旧称号"');
         expect((await build(char, true)).volatileState).not.toContain('当前彼方称号为');
         expect((await build({ ...char, vrState: { ...char.vrState!, enabled: false } })).volatileState).not.toContain('当前彼方称号为');

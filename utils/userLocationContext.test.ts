@@ -64,7 +64,7 @@ it('scheduled fire-pack templates say unknown without capturing device data, eve
     });
     expect(JSON.stringify(foreground.fullMessages)).toContain('在家附近');
     vi.mocked(getCurrentPositionSmart).mockClear();
-    const parts = await ChatPrompts.buildSystemPromptParts(char, user, [], [], [], [], undefined, undefined, undefined, false, undefined, undefined, { forFirePack: true, includeUserLocation: true });
+    const parts = await ChatPrompts.buildSystemPromptParts(char, user, [], [], [], [], undefined, undefined, undefined, false, undefined, { forFirePack: true, includeUserLocation: true });
     const template = parts.stable + parts.volatileState + parts.recencyTail;
     expect(template).toContain('小雨现在的定位未知，作为辅助参考背景信息，具体以小雨的说明为准');
     for (const secret of ['家附近', '31.2304', '121.4737', '不推断', '不要追问']) expect(template).not.toContain(secret);
@@ -72,7 +72,7 @@ it('scheduled fire-pack templates say unknown without capturing device data, eve
 });
 it('scheduled templates omit location when it is disabled or settings cannot be read', async () => {
     const build = async () => {
-        const parts = await ChatPrompts.buildSystemPromptParts(char, user, [], [], [], [], undefined, undefined, undefined, false, undefined, undefined, { forFirePack: true });
+        const parts = await ChatPrompts.buildSystemPromptParts(char, user, [], [], [], [], undefined, undefined, undefined, false, undefined, { forFirePack: true });
         return parts.stable + parts.volatileState + parts.recencyTail;
     };
     saveUserLocationConfig({ ...config, enabled: false });
@@ -89,7 +89,7 @@ it('local live location sits immediately after weather and before news, exactly 
             ...defaultRealtimeConfig, weatherEnabled: true, newsEnabled: true,
             feishuEnabled: false, feishuAppId: '', feishuAppSecret: '', feishuBaseId: '', feishuTableId: '',
             xhsEnabled: false,
-        }, undefined, undefined, false, undefined, undefined, { includeUserLocation: true });
+        }, undefined, undefined, false, undefined, { includeUserLocation: true });
         const text = parts.volatileState;
         expect(text.indexOf('实时天气')).toBeLessThan(text.indexOf('小雨现在的定位在家附近'));
         expect(text.indexOf('小雨现在的定位在家附近')).toBeLessThan(text.indexOf('演示热点'));

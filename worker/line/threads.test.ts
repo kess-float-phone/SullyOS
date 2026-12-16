@@ -623,7 +623,7 @@ describe('容器狀態預檢（2026-12-15 T4 診斷）', () => {
     it('FINISHED 直接發：回覆前會先 GET 容器狀態，容器 id 記進 outbox', async () => {
         installFetch();
         const db = new FakeD1();
-        const env = makeEnv(db);
+        const env = makeEnv(db, { THREADS_PUBLISH_ENABLED: 'true' });
         await pullHerPosts(env);
         const r = await publishPost(env, { text: '回覆妳', replyToId: 'post-1' });
         expect(r.publishedIds).toHaveLength(1);
@@ -637,7 +637,7 @@ describe('容器狀態預檢（2026-12-15 T4 診斷）', () => {
         installFetch();
         containerStatusQueue = [{ status: 'ERROR', error_message: 'Reply target unavailable' }];
         const db = new FakeD1();
-        const env = makeEnv(db);
+        const env = makeEnv(db, { THREADS_PUBLISH_ENABLED: 'true' });
         await pullHerPosts(env);
         await expect(publishPost(env, { text: '回覆妳', replyToId: 'post-1', taskId: 'task-err' }))
             .rejects.toThrow('Reply target unavailable');
@@ -651,7 +651,7 @@ describe('容器狀態預檢（2026-12-15 T4 診斷）', () => {
         installFetch();
         containerStatusQueue = [{ status: 'EXPIRED' }];
         const db = new FakeD1();
-        const env = makeEnv(db);
+        const env = makeEnv(db, { THREADS_PUBLISH_ENABLED: 'true' });
         await expect(publishPost(env, { text: '回覆妳', replyToId: 'post-1' }))
             .rejects.toThrow('容器狀態異常');
     });
@@ -697,7 +697,7 @@ describe('發文錯誤全文（2026-12-15 T4 診斷）', () => {
             },
         };
         const db = new FakeD1();
-        const env = makeEnv(db);
+        const env = makeEnv(db, { THREADS_PUBLISH_ENABLED: 'true' });
         await pullHerPosts(env);
         const res = await handleThreadsRequest(
             new Request('https://worker.test/threads-publish', {
