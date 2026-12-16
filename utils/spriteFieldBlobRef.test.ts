@@ -76,8 +76,9 @@ describe('见面场景布置（DateArtworkSettings）的立绘上传写端', () 
   });
 
   it('三个入口（基础情绪 / 自定义情绪 / 换装套装）写的都是令牌', () => {
-    expect(source).toContain('sprites: { ...previous.sprites, [destination.key]: value }');
-    expect(source).toContain('sprites: { ...item.sprites, [destination.key]: value }');
+    expect(source).toMatch(/const updateSlot = [\s\S]*?const next = \{ \...sprites \};\s*if \(value\) next\[destination.key\] = value/);
+    expect(source).toContain('sprites: updateSlot(previous.sprites)');
+    expect(source).toContain('sprites: updateSlot(item.sprites)');
     expect(source).not.toContain('base64');
   });
 

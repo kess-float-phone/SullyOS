@@ -253,7 +253,7 @@ describe('useChatAI 的接线', () => {
   });
 
   it('流式预览任何模式都扣住排程语法；工具轮开场白里的调用剥掉', () => {
-    expect(src).toMatch(/computeStreamPreviewBubbles\(maskAmsg2ScheduleSyntaxForPreview\(fullText\)\)/);
+    expect(src).toMatch(/computeStreamPreviewBubbles\(maskLineSendCommandForPreview\(maskAmsg2ScheduleSyntaxForPreview\(fullText\)\)\)/);
     expect(src).toMatch(/amsg2LeadIns\.map\(stripAmsg2ScheduleSyntax\)/);
     expect(src).not.toMatch(/if \(amsg2ToolMode === 'text'\) \{\s*const cleanedLeadIns/);
   });
