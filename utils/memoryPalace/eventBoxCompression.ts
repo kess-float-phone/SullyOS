@@ -1,3 +1,4 @@
+import { TAIWAN_TRADITIONAL_CHINESE_OUTPUT } from '../modelOutputLanguage';
 /**
  * Memory Palace — EventBox 压缩
  *
@@ -229,7 +230,7 @@ ${sarMemoryBoundary ? `\n${sarMemoryBoundary}` : ''}
                 body: JSON.stringify({
                     model: llmConfig.model,
                     messages: [
-                        { role: 'system', content: systemPrompt },
+                        { role: 'system', content: systemPrompt + '\n\n' + TAIWAN_TRADITIONAL_CHINESE_OUTPUT },
                         { role: 'user', content: userMsg },
                     ],
                     temperature: 0.5,
@@ -324,7 +325,7 @@ async function recompressSummary(
                 body: JSON.stringify({
                     model: llmConfig.model,
                     messages: [
-                        { role: 'system', content: systemPrompt },
+                        { role: 'system', content: systemPrompt + '\n\n' + TAIWAN_TRADITIONAL_CHINESE_OUTPUT },
                         { role: 'user', content: text },
                     ],
                     temperature: 0.3,

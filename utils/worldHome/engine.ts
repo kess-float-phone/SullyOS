@@ -1,3 +1,4 @@
+import { TAIWAN_TRADITIONAL_CHINESE_OUTPUT } from '../modelOutputLanguage';
 import { loadCharacterContextMessages } from '../chatContextRange';
 /**
  * 「家园」演绎引擎 —— 一轮"观测"的完整闭环。
@@ -462,7 +463,7 @@ export async function runWorldEpisode(deps: WorldEpisodeDeps): Promise<WorldEpis
                     headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${api.apiKey || 'sk-none'}` },
                     body: JSON.stringify({
                         model: api.model,
-                        messages: [{ role: 'user', content: buildNpcTurn({ world, members, storyTime, lastSummary, chapterAtmosphere: latestChapter?.atmosphere, inboxes: npcInboxes(world), recentPosts: recentPostsForNpc }) }],
+                        messages: [{ role: 'system', content: TAIWAN_TRADITIONAL_CHINESE_OUTPUT }, { role: 'user', content: buildNpcTurn({ world, members, storyTime, lastSummary, chapterAtmosphere: latestChapter?.atmosphere, inboxes: npcInboxes(world), recentPosts: recentPostsForNpc }) }],
                         temperature: 0.9, stream: false,
                     }),
                 }, 2, 0, { appName: '家园', purpose: `NPC世界引擎 · ${world.name}` });

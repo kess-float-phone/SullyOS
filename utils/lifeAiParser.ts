@@ -1,3 +1,4 @@
+import { TAIWAN_TRADITIONAL_CHINESE_OUTPUT } from './modelOutputLanguage';
 import type { APIConfig, DietMetricKey } from '../types';
 import type { ApiCallMeta } from './apiCallLog';
 import { resolveEffectiveSlot } from './apiSlots';
@@ -221,6 +222,8 @@ export async function parseMealWithAi(opts: {
     }
     const prompt = `你是一位温和、务实的日常饮食记录助手。请根据${hasImage ? '图片' : ''}${desc && hasImage ? '与' : ''}${desc ? '文字描述' : ''}识别这顿饭的内容，并粗略估算常见营养素（按常规一人份合理估算，不苛求精确克重）。
 ${desc ? `用户描述：${desc}\n` : ''}
+只有自行撰寫的 summaryText 餐食名稱適用以下規範：
+${TAIWAN_TRADITIONAL_CHINESE_OUTPUT}
 请严格只输出一个 JSON 对象，不要附加解释：
 {
   "summaryText": "简短自然的餐食名称（如：全麦鸡蛋三明治 + 冰美式）",

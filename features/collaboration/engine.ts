@@ -1,3 +1,4 @@
+import { TAIWAN_TRADITIONAL_CHINESE_OUTPUT } from '../../utils/modelOutputLanguage';
 import { extractContent, safeFetchJson } from '../../utils/safeApi';
 import { getCharNameById } from '../../utils/charNameRegistry';
 import { buildCollaborationModelMessages } from './context';
@@ -215,7 +216,7 @@ export const summarizeCollaborationForMemory = async (input: {
         messages: [
           {
             role: 'system',
-            content: `你正在为 ${characterName} 整理一条长期记忆。只输出一段 60～180 字的中文第一人称经历，不要标题、日期、列表、引号或 Markdown。必须写清我和 ${userName} 一起做了什么、产出了什么或作出了什么关键决定；有明确的感受、偏好或关系意义时也要保留。不能写“协同窗口”“会话记录”“模型”“提示词”，不要虚构没有发生的结果。`,
+            content: `你正在为 ${characterName} 整理一条长期记忆。只输出一段 60～180 字的中文第一人称经历，不要标题、日期、列表、引号或 Markdown。必须写清我和 ${userName} 一起做了什么、产出了什么或作出了什么关键决定；有明确的感受、偏好或关系意义时也要保留。不能写“协同窗口”“会话记录”“模型”“提示词”，不要虚构没有发生的结果。\n\n${TAIWAN_TRADITIONAL_CHINESE_OUTPUT}`,
           },
           {
             role: 'user',

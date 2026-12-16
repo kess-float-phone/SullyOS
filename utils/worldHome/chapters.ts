@@ -1,3 +1,4 @@
+import { TAIWAN_TRADITIONAL_CHINESE_OUTPUT } from '../modelOutputLanguage';
 /**
  * 「家园 · 模拟时间」章节总结 —— 每 20 天结一卷。
  *
@@ -147,7 +148,7 @@ export async function summarizeChapter(args: {
             headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${api.apiKey || 'sk-none'}` },
             body: JSON.stringify({
                 model: api.model,
-                messages: [{ role: 'user', content: buildChapterSummaryPrompt({ world, members, fromLabel, toLabel, digest, prevSynopsis }) }],
+                messages: [{ role: 'system', content: TAIWAN_TRADITIONAL_CHINESE_OUTPUT }, { role: 'user', content: buildChapterSummaryPrompt({ world, members, fromLabel, toLabel, digest, prevSynopsis }) }],
                 temperature: 0.8, stream: false,
             }),
         }, 2, 0, { appName: '家园', purpose: `结卷总结 · ${world.name} 第${index}卷` });

@@ -39,7 +39,7 @@ const BUILTIN_HTML_PROMPT = `
 3. **样式只用内联**：所有 CSS 用 \`style="..."\` 内联或 \`<style>\`（限制在该 div 内）。不要引外部资源（CDN、图片链接、字体）。
 4. **不要 \`<script>\`**：模块内禁止任何 \`<script>\` 标签或 \`on*\` 事件属性。
 5. **图片处理**：模块内不直接嵌图片链接，用文字 + 样式（emoji、CSS 形状、渐变色块）来模拟视觉。
-6. **内容语言**：模块内的可见文字以简体中文为主（除非角色 / 场景设定语种另有要求）。
+6. **內容語言**：使用者、角色或場景有指定語言或字形時，請沿用指定設定；未指定時，卡片內可見文字使用台灣繁體中文與台灣慣用詞。原文引用和專有名稱維持原樣。
 7. **【高度自适应，禁止内部滚动】**：卡片的容器会**按内容自动撑高**，你不需要也**不要**自己给卡片设固定高度。绝对不要在卡片上写 \`height\` / \`max-height\` 配 \`overflow:auto\` / \`overflow:scroll\` / \`overflow-y:scroll\` 去做"卡片内部小滚动条"——那样内容会被闷在一个小框里要用户上下滚，体验很差。正确做法：
    - 让内容自然往下排，高度交给容器自适应；
    - 内容偏多时优先**精简文字 / 拆成两张卡 / 用折叠交互（\`:checked\` 展开）**，而不是塞进一个内部滚动框；
@@ -76,7 +76,7 @@ const BUILTIN_HTML_PROMPT = `
 
 正常聊天里穿插一个邀请函卡片：
 
-[html]<div style="width:260px;padding:16px;border-radius:14px;background:linear-gradient(135deg,#ffe4ec,#fff0f5);font-family:system-ui;color:#5a3a4a;"><div style="font-size:11px;letter-spacing:2px;opacity:0.6;">INVITATION</div><div style="font-size:20px;font-weight:700;margin-top:4px;">想和你一起去看电影</div><div style="font-size:13px;margin-top:8px;line-height:1.6;">本周六晚 19:30<br/>万象城 IMAX 3 号厅</div><div style="margin-top:12px;font-size:12px;opacity:0.7;">— 期待你的回复</div></div>[/html]
+[html]<div style="width:260px;padding:16px;border-radius:14px;background:linear-gradient(135deg,#ffe4ec,#fff0f5);font-family:system-ui;color:#5a3a4a;"><div style="font-size:11px;letter-spacing:2px;opacity:0.6;">INVITATION</div><div style="font-size:20px;font-weight:700;margin-top:4px;">想和你一起去看電影</div><div style="font-size:13px;margin-top:8px;line-height:1.6;">本週六晚 19:30<br/>萬象城 IMAX 3 號廳</div><div style="margin-top:12px;font-size:12px;opacity:0.7;">— 期待你的回覆</div></div>[/html]
 
 那要不？😳
 `;

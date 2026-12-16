@@ -1,3 +1,4 @@
+import { TAIWAN_TRADITIONAL_CHINESE_OUTPUT } from '../modelOutputLanguage';
 import type {APIConfig} from '../../types';
 import {safeFetchJson,extractContent} from '../safeApi';
 import {getVRApi,logVRApiCall} from './vrApi';
@@ -21,7 +22,7 @@ export async function runMarketNPCSession(chatApi?:APIConfig,signal?:AbortSignal
   try{
    const data=await safeFetchJson(baseUrl+'/chat/completions',{
     method:'POST',signal,headers:{'Content-Type':'application/json',Authorization:'Bearer '+(api.apiKey||'sk-none')},
-    body:JSON.stringify({model:api.model,temperature:.95,stream:false,messages:[{role:'system',content:MARKET_NPC_SYSTEM},{role:'user',content:snapshot.prompt}]}),
+    body:JSON.stringify({model:api.model,temperature:.95,stream:false,messages:[{role:'system',content:MARKET_NPC_SYSTEM + '\n\n' + TAIWAN_TRADITIONAL_CHINESE_OUTPUT},{role:'user',content:snapshot.prompt}]}),
    },0,0,{appName:'彼方',purpose:'布告板路人来访'});
    check();
    responseText=JSON.stringify({content:data.choices?.[0]?.message?.content ?? null,finish_reason:data.choices?.[0]?.finish_reason ?? null,usage:data.usage ?? null},null,2);

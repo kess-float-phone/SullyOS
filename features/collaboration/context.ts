@@ -1,3 +1,4 @@
+import { TAIWAN_TRADITIONAL_CHINESE_OUTPUT } from '../../utils/modelOutputLanguage';
 import type { CharacterProfile, Emoji, EmojiCategory, GroupProfile, Message, RealtimeConfig, UserProfile } from '../../types';
 import { ContextBuilder } from '../../utils/context';
 import { buildChatRequestPayload } from '../../utils/chatRequestPayload';
@@ -410,7 +411,8 @@ export const buildCollaborationModelMessages = (
     ? [{ role: 'system' as const, content: `[较早的 ${mapped.length - kept.length} 条本窗口消息因上下文长度限制未发送。]` }]
     : [];
   const makerPrompt = getCollaborationMakerPrompt(makerKind);
-  const cleanContextSnapshot = stripFrozenCollaborationMemoryContext(contextSnapshot);
+  const cleanContextSnapshot = [stripFrozenCollaborationMemoryContext(contextSnapshot), TAIWAN_TRADITIONAL_CHINESE_OUTPUT]
+    .filter(Boolean).join('\n\n');
   const cleanChatContextSnapshot = chatContextSnapshot.map(message => ({
     ...message,
     content: stripFrozenCollaborationMemoryContext(message.content),

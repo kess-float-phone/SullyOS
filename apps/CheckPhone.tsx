@@ -1,3 +1,4 @@
+import { TAIWAN_TRADITIONAL_CHINESE_OUTPUT } from '../utils/modelOutputLanguage';
 import { loadCharacterContextMessages } from '../utils/chatContextRange';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useOS } from '../context/OSContext';
@@ -952,7 +953,7 @@ ${realCharRule}
         const messages = withCharacter && targetChar ? (await ContextBuilder.buildCharacterRequest({
             scene: 'apps.checkPhone',
             char: targetChar, user: userProfile, timeOptions: { lastInteractionTs: recent[recent.length - 1]?.timestamp },
-        }, [{ role: 'user', content: prompt }])) : [{ role: 'user', content: prompt }];
+        }, [{ role: 'user', content: prompt }])) : [{ role: 'system', content: TAIWAN_TRADITIONAL_CHINESE_OUTPUT }, { role: 'user', content: prompt }];
         const response = await fetch(`${effectiveApiConfig.baseUrl.replace(/\/+$/, '')}/chat/completions`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${effectiveApiConfig.apiKey}` },

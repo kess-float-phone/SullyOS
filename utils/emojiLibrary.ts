@@ -1,3 +1,4 @@
+import { TAIWAN_TRADITIONAL_CHINESE_OUTPUT } from './modelOutputLanguage';
 import { blobToDataUrl, dataUrlToBlob, hashBlob } from '@rei-standard/blob-store';
 import type { APIConfig, Emoji, EmojiCategory } from '../types';
 import { DB, openDB, SULLY_PRESET_EMOJIS } from './db';
@@ -296,7 +297,7 @@ export async function suggestStickerNames(
     const content: ({ type: 'text'; text: string } | { type: 'image_url'; image_url: { url: string } })[] = [
         {
             type: 'text',
-            text: '为下面每张聊天表情起一个方便搜索的中文短名，通常 2 到 5 个字。根据动作、神态或图中文字命名，让不同的表情容易区分。每张图片前有编号，按各自编号返回 JSON 数组，例如 [{"id":1,"name":"猫猫探头"}]。只返回编号和名称。',
+            text: '为下面每张聊天表情起一个方便搜索的中文短名，通常 2 到 5 个字。根据动作、神态或图中文字命名，让不同的表情容易区分。每张图片前有编号，按各自编号返回 JSON 数组，例如 [{"id":1,"name":"猫猫探头"}]。只返回编号和名称。' + '\n\n' + TAIWAN_TRADITIONAL_CHINESE_OUTPUT,
         },
     ];
     const previews = new Map<string, string>();

@@ -1,3 +1,4 @@
+import { TAIWAN_TRADITIONAL_CHINESE_OUTPUT } from './modelOutputLanguage';
 /**
  * 手账生成器
  *
@@ -466,7 +467,7 @@ ${transcriptParts.join('\n\n')}
             headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiConfig.apiKey}` },
             body: JSON.stringify({
                 model: apiConfig.model,
-                messages: [{ role: 'user', content: prompt }],
+                messages: [{ role: 'system', content: TAIWAN_TRADITIONAL_CHINESE_OUTPUT }, { role: 'user', content: prompt }],
                 temperature: 0.8,
                 max_tokens: 12000,
             }),

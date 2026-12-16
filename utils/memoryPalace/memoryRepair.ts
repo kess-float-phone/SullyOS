@@ -1,3 +1,4 @@
+import { TAIWAN_TRADITIONAL_CHINESE_OUTPUT } from '../modelOutputLanguage';
 import { ContextBuilder } from '../context';
 import type { APIConfig, CharacterProfile, UserProfile } from '../../types';
 import { extractContent, extractJson, safeFetchJson } from '../safeApi';
@@ -363,7 +364,7 @@ ${candidateText}`;
                 temperature: 0.2,
                 stream: false,
                 messages: [
-                    { role: 'system', content: system },
+                    { role: 'system', content: system + '\n\n' + TAIWAN_TRADITIONAL_CHINESE_OUTPUT },
                     { role: 'user', content: userPrompt },
                 ],
             }),

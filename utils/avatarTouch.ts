@@ -423,7 +423,10 @@ export const buildAvatarTouchReactionPackPrompt = (
     ? modelActions.slice(0, 60).map(formatAvatarTouchModelAction).join('\n')
     : '（当前没有模型专属动作）';
   const zoneList = zones.map(zone => `- ${zone}: ${avatarTouchZoneLabel(zone)}`).join('\n');
-  const spokenLanguage = voiceLanguage ? voiceLanguagePromptLabel(voiceLanguage) : '简体中文（与原文一致）';
+  const spokenLanguage = voiceLanguage ? voiceLanguagePromptLabel(voiceLanguage) : '台灣繁體中文（與顯示原文一致）';
+  const displayLanguageRule = voiceLanguage
+    ? 'text 是界面显示的原文，必须使用简体中文'
+    : 'text 是畫面顯示的原文，請使用台灣繁體中文與台灣慣用詞';
   const schema = Object.fromEntries(zones.map(zone => [
     zone,
     Array.from({ length: reactionsPerZone }, (_, index) => {
@@ -475,7 +478,7 @@ ${zoneList}
 
   要求：
   - 每个部位恰好生成 ${reactionsPerZone} 条彼此有区别、可独立成立的一至三句短台词。
-  - text 是界面显示的原文，必须使用简体中文；translation 是真正送入语音合成的${spokenLanguage}版本。两者必须语义一致，但字段不可合并或省略。
+  - ${displayLanguageRule}；translation 是真正送入语音合成的${spokenLanguage}版本。两者必须语义一致，但字段不可合并或省略。
 - 必须结合完整人设、你们的关系、近期对话与记忆；允许喜欢、害羞、意外、躲开、拒绝或生气，边界必须符合角色本人。
 - 台词只能包含角色真正说出口的话。不要写动作旁白、引号、角色名前缀、Markdown、命中区、系统解释或半截续句。
 ${itemRule}

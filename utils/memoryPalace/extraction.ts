@@ -1,3 +1,4 @@
+import { TAIWAN_TRADITIONAL_CHINESE_OUTPUT } from '../modelOutputLanguage';
 /**
  * Memory Palace — 记忆提取 (Memory Extraction)
  *
@@ -561,7 +562,7 @@ pinDays 仅在需要置顶时才写，大多数记忆不需要。
                 body: JSON.stringify({
                     model: llmConfig.model,
                     messages: [
-                        { role: 'system', content: systemPrompt },
+                        { role: 'system', content: systemPrompt + '\n\n' + TAIWAN_TRADITIONAL_CHINESE_OUTPUT },
                         { role: 'user', content: `对话内容：\n${conversationText}` },
                     ],
                     temperature: 0.4,

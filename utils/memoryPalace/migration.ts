@@ -1,3 +1,4 @@
+import { TAIWAN_TRADITIONAL_CHINESE_OUTPUT } from '../modelOutputLanguage';
 /**
  * Memory Palace — 旧记忆迁移工具 (Migration)
  *
@@ -148,7 +149,7 @@ date 字段填记忆对应的大概日期。`;
                 body: JSON.stringify({
                     model: llmConfig.model,
                     messages: [
-                        { role: 'system', content: systemPrompt },
+                        { role: 'system', content: systemPrompt + '\n\n' + TAIWAN_TRADITIONAL_CHINESE_OUTPUT },
                         { role: 'user', content: logsText },
                     ],
                     temperature: 0.5,

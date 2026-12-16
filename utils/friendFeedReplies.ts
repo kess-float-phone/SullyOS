@@ -1,3 +1,4 @@
+import { TAIWAN_TRADITIONAL_CHINESE_OUTPUT } from './modelOutputLanguage';
 import {FRIEND_REPLY_OUTPUT_TOKENS, withFriendFeedOutputBudget} from './friendFeedLimits';
 import {readDedicatedFriendFeedResponse} from './friendFeedOutput';
 import type {APIConfig, UserProfile, CharacterProfile, RealtimeConfig} from '../types';
@@ -53,12 +54,12 @@ const NPC_ONLY_HEADER = '本轮你不扮演任何真实角色，只负责写哔�
 /** Public discussions use character setting and worldbooks without the private chat persona or recall. */
 function buildPublicDiscussionPayload(char: CharacterProfile, worldbookUserName: string, rules: string, material: string, round?: FriendNpcOnlyRound) {
     const history: ContextMessage[] = [{role: 'user', content: '以下是哔哔的公开材料：\n' + material}];
-    if (round === 'stranger') return {fullMessages: [{role: 'system', content: NPC_ONLY_HEADER + '\n\n' + rules}, ...history]};
+    if (round === 'stranger') return {fullMessages: [{role: 'system', content: NPC_ONLY_HEADER + '\n\n' + rules + '\n\n' + TAIWAN_TRADITIONAL_CHINESE_OUTPUT}, ...history]};
     const header = round ? NPC_ONLY_HEADER : `你是${char.name}，正在哔哔评论区发言。按帖内公开身份称呼每位网友。`;
     const host = [round && `### 宿主角色：${char.name}\n路人可能是 TA 公开生活里的熟人或世界书 NPC。下面的设定只用于把握 TA 的公开身份与生活圈，设定里的私密内容路人不知道。`,
         char.systemPrompt?.trim(), char.worldview?.trim() && `### 世界观与设定\n${char.worldview.trim()}`].filter(Boolean).join('\n\n');
     return {fullMessages: ContextBuilder.buildWorldbookRequest({ scene: 'apps.friendFeed',books: char.mountedWorldbooks || [], charName: char.name, userName: worldbookUserName, history,
-        render: (slots, messages) => [{role: 'system', content: [header, slots.before, host, slots.after, rules].filter(Boolean).join('\n\n')}, ...messages]})};
+        render: (slots, messages) => [{role: 'system', content: [header, slots.before, host, slots.after, rules, TAIWAN_TRADITIONAL_CHINESE_OUTPUT].filter(Boolean).join('\n\n')}, ...messages]})};
 }
 
 /** Each real participant uses their own context. NPCs share only their host's world.

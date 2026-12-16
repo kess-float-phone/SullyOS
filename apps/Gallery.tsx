@@ -1,3 +1,4 @@
+import { TAIWAN_TRADITIONAL_CHINESE_OUTPUT } from '../utils/modelOutputLanguage';
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useOS } from '../context/OSContext';
@@ -243,7 +244,7 @@ CRITICAL: Stay in character. If there's conversation context, your comment shoul
             const payload = {
                 model: apiConfig.model,
                 messages: [
-                    { role: 'system', content: systemContent },
+                    { role: 'system', content: systemContent + '\n\n' + TAIWAN_TRADITIONAL_CHINESE_OUTPUT },
                     {
                         role: 'user',
                         content: [

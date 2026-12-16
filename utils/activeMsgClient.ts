@@ -158,6 +158,7 @@ import type { AmsgEmotionEvalSpec } from '../worker/amsg/src/emotionEval';
 import type { AmsgSarModuleSnapshot } from './vrWorld/sarEnvelopeCore';
 import { listRecallableMonths } from './agenticTools';
 import { ChatPrompts } from './chatPrompts';
+import { TAIWAN_TRADITIONAL_CHINESE_OUTPUT } from './modelOutputLanguage';
 import { nowInTimeZone, resolveCharTimeZone, tzAwarenessNote } from './timezone';
 import { DB } from './db';
 import { copyWorkerBundleToClipboard } from './workerDeploy';
@@ -896,6 +897,9 @@ __EMOTION_EVAL_SYSTEM_PROMPT__
 __EMOTION_EVAL_HISTORY__`;
 
     return `你是一个角色情绪分析系统。请分析角色「${char.name}」当前的情绪底色状态。${contextSection}
+
+新撰寫的內心獨白、情緒標籤與說明、家園秘密、社群貼文、留言及配圖文案適用以下規範：
+${TAIWAN_TRADITIONAL_CHINESE_OUTPUT}
 
 ## 当前Buff状态（结构化数据，便于你维护演化）
 ${buffStr}

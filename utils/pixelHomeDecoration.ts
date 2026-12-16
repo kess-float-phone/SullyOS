@@ -1,3 +1,4 @@
+import { TAIWAN_TRADITIONAL_CHINESE_OUTPUT } from './modelOutputLanguage';
 /**
  * Pixel Home — LLM 装修逻辑
  *
@@ -103,7 +104,7 @@ ${JSON.stringify(layoutSummary, null, 2)}
         body: JSON.stringify({
           model: llmConfig.model,
           messages: [
-            { role: 'system', content: systemPrompt },
+            { role: 'system', content: systemPrompt + '\n\n' + TAIWAN_TRADITIONAL_CHINESE_OUTPUT },
             { role: 'user', content: '请根据你现在的心境，决定要不要整理一下房间。' },
           ],
           temperature: 0.7,

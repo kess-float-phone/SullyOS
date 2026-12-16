@@ -1,3 +1,4 @@
+import { TAIWAN_TRADITIONAL_CHINESE_OUTPUT } from '../modelOutputLanguage';
 /**
  * Group Memory Palace — 群聊记忆提取（第三人称版本，独立于私聊）
  *
@@ -144,7 +145,7 @@ ${buildGroupRulesBlock(groupName, memberNames, userLabel)}
                 body: JSON.stringify({
                     model: llmConfig.model,
                     messages: [
-                        { role: 'system', content: systemPrompt },
+                        { role: 'system', content: systemPrompt + '\n\n' + TAIWAN_TRADITIONAL_CHINESE_OUTPUT },
                         { role: 'user', content: `群聊记录：\n${conversationText}` },
                     ],
                     temperature: 0.4,

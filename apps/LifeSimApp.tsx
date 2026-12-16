@@ -1,3 +1,4 @@
+import { TAIWAN_TRADITIONAL_CHINESE_OUTPUT } from '../utils/modelOutputLanguage';
 import { ContextBuilder, type CharacterContextInput } from '../utils/context';
 import { loadCharacterContextMessages } from '../utils/chatContextRange';
 /**
@@ -93,7 +94,7 @@ async function callCharAI(
                         model: apiConfig.model,
                         messages: characterContext
                             ? (await ContextBuilder.buildCharacterRequest({ ...characterContext, scene: 'apps.lifeSim' }, [{ role: 'user', content: systemPrompt }]))
-                            : [{ role: 'user', content: systemPrompt }],
+                            : [{ role: 'system', content: TAIWAN_TRADITIONAL_CHINESE_OUTPUT }, { role: 'user', content: systemPrompt }],
                         temperature: 0.85, max_tokens: 8192, stream: false,
                         response_format: { type: 'json_object' },
                     }),

@@ -1,3 +1,4 @@
+import { TAIWAN_TRADITIONAL_CHINESE_OUTPUT } from './modelOutputLanguage';
 /**
  * 见面（DateApp）提示词统一构造器
  *
@@ -657,7 +658,7 @@ ${buildDateVoiceTranslationGuide(char, true)}${buildDateActionChoicesPrompt(char
             messages: [
                 ...context.messages,
                 { role: 'user', content: `[最近记录 (Previous Context)] 见以上消息历史。${contextSeparator}${peekInstructions}\n\n(Start sensing...)` },
-                { role: 'system', content: buildDateInteractionPrinciples(char.name, userProfile?.name || '对方', invite ? 'invite' : true) },
+                { role: 'system', content: buildDateInteractionPrinciples(char.name, userProfile?.name || '对方', invite ? 'invite' : true) + '\n\n' + TAIWAN_TRADITIONAL_CHINESE_OUTPUT },
             ],
         };
     },
@@ -722,7 +723,7 @@ ${buildDateVoiceTranslationGuide(char, true)}${buildDateActionChoicesPrompt(char
                     ? { ...message, content: `${userText}\n\n${note}` }
                     : message),
                 ...(input.inPersonNotes ? [{ role: 'system', content: input.inPersonNotes }] : []),
-                { role: 'system', content: buildDateInteractionPrinciples(char.name, userProfile?.name || '对方') },
+                { role: 'system', content: buildDateInteractionPrinciples(char.name, userProfile?.name || '对方') + '\n\n' + TAIWAN_TRADITIONAL_CHINESE_OUTPUT },
             ],
         };
     },

@@ -1,3 +1,4 @@
+import { TAIWAN_TRADITIONAL_CHINESE_OUTPUT } from '../utils/modelOutputLanguage';
 import ChatRecordManager from '../components/chat/ChatRecordManager';
 import { buildChatRerollPrompt } from '../utils/chatRerollPrompt';
 import { findAppLock, readAppLocks } from '../utils/appLock';
@@ -773,7 +774,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
                 }
                 // 收不到 (纯语音回合 / 字幕对不齐) 再让 LLM 把外语翻回中文, 带 ok 检查 + 重试。
                 if (voiceLang && !originalText && spokenText) {
-                    originalText = await llmTranslate('把以下内容翻译成中文。只输出翻译结果，不要任何解释。', spokenText);
+                    originalText = await llmTranslate('把以下内容翻译成中文。只输出翻译结果，不要任何解释。' + '\n\n' + TAIWAN_TRADITIONAL_CHINESE_OUTPUT, spokenText);
                 }
             } else {
                 // Manual TTS (long-press): no <语音> tag.
@@ -3089,7 +3090,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
                     headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiConfig.apiKey}` },
                     body: JSON.stringify({
                         model: apiConfig.model,
-                        messages: [{ role: "user", content: prompt }],
+                        messages: [{ role: 'system', content: TAIWAN_TRADITIONAL_CHINESE_OUTPUT }, { role: "user", content: prompt }],
                         temperature: 0.5,
                         max_tokens: 8000 
                     }),

@@ -1,3 +1,4 @@
+import { TAIWAN_TRADITIONAL_CHINESE_OUTPUT } from './modelOutputLanguage';
 import { loadCharacterContextMessages } from './chatContextRange';
 // 人际关系系统 · 核心引擎
 // 查手机「人际关系」模块的纯逻辑 + LLM 链路：真假甄别、好感、双 LLM 私下对话（A 发 B 回）、AI 玩 AI。
@@ -244,7 +245,7 @@ async function chatCompletion(api: MiniApiConfig,
                 messages: characterContext ? (await ContextBuilder.buildCharacterRequest({ ...characterContext, scene: 'group.charPrivate' }, [
                     { role: 'system', content: userContent }, ...history,
                     { role: 'user', content: '请按上述要求继续。' },
-                ])) : [{ role: 'user', content: userContent }],
+                ])) : [{ role: 'system', content: TAIWAN_TRADITIONAL_CHINESE_OUTPUT }, { role: 'user', content: userContent }],
                 temperature,
             }),
             __sullyMeta: {

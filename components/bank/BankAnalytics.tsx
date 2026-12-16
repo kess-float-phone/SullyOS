@@ -1,3 +1,4 @@
+import { TAIWAN_TRADITIONAL_CHINESE_OUTPUT } from '../../utils/modelOutputLanguage';
 import { ForkKnife, Bus, ShoppingBag, GameController, Receipt, Pill, Books, Package, Sun, CalendarDots, CalendarBlank, Book, Robot, Lightbulb, ChartBar, Notepad, Tray, Target, Gauge, type Icon } from '@phosphor-icons/react';
 
 import React, { useMemo, useState, useEffect } from 'react';
@@ -140,7 +141,7 @@ ${txList}
             const res = await fetch(`${apiConfig.baseUrl.replace(/\/+$/, '')}/chat/completions`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiConfig.apiKey}` },
-                body: JSON.stringify({ model: apiConfig.model, messages: [{ role: 'user', content: prompt }] }),
+                body: JSON.stringify({ model: apiConfig.model, messages: [{ role: 'system', content: TAIWAN_TRADITIONAL_CHINESE_OUTPUT }, { role: 'user', content: prompt }] }),
                 __sullyMeta: { appId: 'bank', appName: '银行', purpose: '账单消费点评' },
             } as RequestInit);
 

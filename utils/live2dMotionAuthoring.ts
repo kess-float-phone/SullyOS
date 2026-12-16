@@ -1,3 +1,4 @@
+import { TAIWAN_TRADITIONAL_CHINESE_OUTPUT } from './modelOutputLanguage';
 import type { APIConfig, CharacterProfile } from '../types';
 import { isRunnableLlmApi, resolveAuxiliaryApi } from './apiSlots';
 import { extractContent, extractJson, safeFetchJson } from './safeApi';
@@ -30,7 +31,7 @@ const motionPrompt = `你是角色表演动画师，为当前 Live2D 模型编�
 
 编排方法：确定主轴的预备、主动作、短停和回收。辅助通常只需 0～2 种，先看再转头，轻动作通常取单侧行程的 10%～25%，闭眼可到端点。每两键直线插值，需要缓动就加形状点或短停。多阶段要求先按用户指定顺序占好时间，每个部位只用一条曲线贯穿所有阶段。修订时长时保留相位，改力度时保留节奏；用户只改后一拍时保留前一拍与交接时的姿势。若参数表被裁剪，无法确定主通道时可以问作者名称或试滑结果，不要断言整只模型缺失绑定。
 
-输出成功时只给 JSON {"name":"动作名","duration":1.2,"loop":false,"tracks":[{"id":"精确ID","keys":[[0,0],[0.18,0.05],[0.46,-0.24],[0.56,-0.24],[0.85,-0.03],[1,0]]}]}。duration 是秒，keys 每一项为 [本段总时长的比例,相对该参数默认值的单侧行程比例]。时间严格递增从 0 到 1；幅度在 [-1,1] 之间，0=默认值，−1=最小值，+1=最大值。默认值已在一端时只能朝另一侧变化。单次每轨始末归零；循环每轨的首尾值和两侧实际速度相接，最稳妥是首两键同值、末两键也保持这个值。一个 ID 一条有实际变化的轨道。没有主绑定或方向证据时只给 {"question":"询问缺失的滑杆作用，或请用户选择可实现的替代动作"}。若有 clarification，当前 request 是用户对上次问题的回答，请结合原始意图制作。若有 repair，表示前次方案未通过本地检查，请按其指出的问题返回修正后的完整动作。不要输出代码围栏、文件路径、模型原始文件或渲染声明。`;
+输出成功时只给 JSON {"name":"动作名","duration":1.2,"loop":false,"tracks":[{"id":"精确ID","keys":[[0,0],[0.18,0.05],[0.46,-0.24],[0.56,-0.24],[0.85,-0.03],[1,0]]}]}。duration 是秒，keys 每一项为 [本段总时长的比例,相对该参数默认值的单侧行程比例]。时间严格递增从 0 到 1；幅度在 [-1,1] 之间，0=默认值，−1=最小值，+1=最大值。默认值已在一端时只能朝另一侧变化。单次每轨始末归零；循环每轨的首尾值和两侧实际速度相接，最稳妥是首两键同值、末两键也保持这个值。一个 ID 一条有实际变化的轨道。没有主绑定或方向证据时只给 {"question":"询问缺失的滑杆作用，或请用户选择可实现的替代动作"}。若有 clarification，当前 request 是用户对上次问题的回答，请结合原始意图制作。若有 repair，表示前次方案未通过本地检查，请按其指出的问题返回修正后的完整动作。不要输出代码围栏、文件路径、模型原始文件或渲染声明。\n\n只有自行撰寫的 name 和 question 文字適用以下規範：${TAIWAN_TRADITIONAL_CHINESE_OUTPUT}`;
 
 const standardChannel = /^Param(?:Angle[XYZ]|BodyAngle[XYZ]|Eye[LR](?:Smile|Open)|EyeBall[XY]|Brow[LR](?:X|Y|Angle|Form)|Mouth(?:Form|OpenY)|Breath|Cheek)$/;
 const requestAreas: Array<[RegExp, ReturnType<typeof describeLive2DParameter>['area']]> = [

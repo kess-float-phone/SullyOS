@@ -1,3 +1,4 @@
+import { TAIWAN_TRADITIONAL_CHINESE_OUTPUT } from '../utils/modelOutputLanguage';
 
 import React, { useState, useEffect, useRef } from 'react';
 import { useOS } from '../context/OSContext';
@@ -561,7 +562,7 @@ For each chapter, provide a title, a brief summary of what it covers, and a diff
             headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${effectiveApi.apiKey || 'sk-none'}` },
             body: JSON.stringify({
                 model: effectiveApi.model,
-                messages: [{ role: "user", content: prompt }],
+                messages: [{ role: 'system', content: TAIWAN_TRADITIONAL_CHINESE_OUTPUT }, { role: "user", content: prompt }],
                 temperature: 0.5,
                 max_tokens: 8000
             }),
@@ -680,7 +681,7 @@ Explain this chapter's key concepts to the user based strictly on the Source Mat
                 headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${effectiveApi.apiKey || 'sk-none'}` },
                 body: JSON.stringify({
                     model: effectiveApi.model,
-                    messages: isFallback ? [{ role: "user", content: prompt }]
+                    messages: isFallback ? [{ role: 'system', content: TAIWAN_TRADITIONAL_CHINESE_OUTPUT }, { role: "user", content: prompt }]
                         : (await ContextBuilder.buildCharacterRequest({ scene: 'apps.study', char: selectedChar, user: userProfile }, [{ role: "user", content: prompt }])),
                     temperature: 0.7,
                     max_tokens: 8000, 
@@ -892,7 +893,7 @@ Note: Use "我" (I) to refer to yourself.
             fetch(`${effectiveApi.baseUrl.replace(/\/+$/, '')}/chat/completions`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${effectiveApi.apiKey || 'sk-none'}` },
-                body: JSON.stringify({ model: effectiveApi.model, messages: [{ role: "user", content: summaryPrompt }] }),
+                body: JSON.stringify({ model: effectiveApi.model, messages: [{ role: 'system', content: TAIWAN_TRADITIONAL_CHINESE_OUTPUT }, { role: "user", content: summaryPrompt }] }),
                 __sullyMeta: {
                     appId: 'study',
                     appName: '自习室',
@@ -1024,7 +1025,7 @@ ${chunkText.substring(0, 10000)}
                 headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${effectiveApi.apiKey || 'sk-none'}` },
                 body: JSON.stringify({
                     model: effectiveApi.model,
-                    messages: [{ role: "user", content: prompt }],
+                    messages: [{ role: 'system', content: TAIWAN_TRADITIONAL_CHINESE_OUTPUT }, { role: "user", content: prompt }],
                     temperature: 0.7,
                     max_tokens: 8000
                 }),

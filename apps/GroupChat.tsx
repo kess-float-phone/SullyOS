@@ -1,3 +1,4 @@
+import { TAIWAN_TRADITIONAL_CHINESE_OUTPUT } from '../utils/modelOutputLanguage';
 import ChatRecordManager from '../components/chat/ChatRecordManager';
 import { MessageReplyQuote } from '../components/chat/MessageReplyQuote';
 import { putImageBlobDeduped } from '../utils/blobRef';
@@ -579,7 +580,7 @@ const GroupChat: React.FC = () => {
             scene: 'group.groupChat',
             members, user: userProfile, history: history.messages || [],
             render: (slots, messages) => [
-                { role: 'system', content: slots.before + prompt + slots.after },
+                { role: 'system', content: slots.before + prompt + slots.after + '\n\n' + TAIWAN_TRADITIONAL_CHINESE_OUTPUT },
                 ...messages,
                 { role: 'user', content: buildUserMessageContent('请按以上规则继续本轮群聊。', history) },
             ],
@@ -1409,7 +1410,7 @@ ${memberTimeline || '(暂无互动记录)'}
             const response = await fetch(`${apiConfig.baseUrl.replace(/\/+$/, '')}/chat/completions`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiConfig.apiKey}` },
-                body: JSON.stringify({ model: apiConfig.model, messages: [{ role: 'user', content: prompt }], temperature: 0.3, max_tokens: 2000 }),
+                body: JSON.stringify({ model: apiConfig.model, messages: [{ role: 'system', content: TAIWAN_TRADITIONAL_CHINESE_OUTPUT }, { role: 'user', content: prompt }], temperature: 0.3, max_tokens: 2000 }),
                 __sullyMeta: { appId: 'groupchat', appName: '群聊', purpose: '群话题归档总结' },
             } as RequestInit);
             if (!response.ok) throw new Error(`API 返回 ${response.status}`);

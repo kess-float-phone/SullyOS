@@ -1,3 +1,4 @@
+import { TAIWAN_TRADITIONAL_CHINESE_OUTPUT } from './modelOutputLanguage';
 /**
  * Spark 推荐流的刷新：调用户的主 API（设置 → API 配置里的对话 API，即 OSContext 的 apiConfig）现场生成一批新帖子，
  * 存进 social_posts。Spark App 里点「刷新推荐流」和桌面「Spark 热帖」组件共用这一份，也共用同一把锁：
@@ -133,7 +134,7 @@ export async function buildSparkContext(participants: CharacterProfile[], userPr
 export function buildSparkMessages(members: CharacterProfile[], userProfile: UserProfile, context: string, prompt: string) {
     const history = [{ role: 'user', content: prompt }];
     return ContextBuilder.buildGroupWorldbookRequest({ scene: 'apps.spark', members, user: userProfile, history,
-        render: (slots, turns) => [{ role: 'system', content: slots.before + context + slots.after }, ...turns],
+        render: (slots, turns) => [{ role: 'system', content: slots.before + context + slots.after + '\n\n' + TAIWAN_TRADITIONAL_CHINESE_OUTPUT }, ...turns],
     });
 }
 

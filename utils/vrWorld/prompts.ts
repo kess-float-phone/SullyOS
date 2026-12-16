@@ -1,3 +1,4 @@
+import { TAIWAN_TRADITIONAL_CHINESE_OUTPUT } from '../modelOutputLanguage';
 import { socialReadingClock } from '../timezone';
 /**
  * 「彼方」prompt 构造与输出解析。
@@ -839,6 +840,7 @@ export function buildTheaterRoomTurn(occupantNames: string[], selfName: string):
         `  · 中二病 → 可能突然掏出一个莫名其妙、燃到尴尬的设定；`,
         `  · 沉稳的人写沉稳的戏，神经的人写神经的戏——怎么离谱怎么真实都行。`,
         `· 2~5 个登场角色，有起承转合，带着只有你才写得出的那股味儿。`,
+        TAIWAN_TRADITIONAL_CHINESE_OUTPUT,
         SCRIPT_TAGS,
     ].join('\n');
 }
@@ -850,6 +852,7 @@ export function buildLLMScriptTurn(brief: string, presetPrompt?: string): string
         `你是一位舞台剧编剧。请写一出**原创**舞台剧：`,
         `主题/要求：${brief || '自由发挥，写一出有意思的短剧'}`,
         '',
+        TAIWAN_TRADITIONAL_CHINESE_OUTPUT,
         SCRIPT_TAGS,
     ].filter(Boolean).join('\n');
 }
@@ -919,6 +922,7 @@ export function buildActorReviewTurn(title: string, logline: string, body: strin
         '',
         `以"${selfName}这个人"的身份读完它，给导演一个真实反应。`,
         `**这是你自己琢磨角色的时间，请"去掉对用户的指向"**：重点放在"你自己怎么看这个角色、这出戏、这些台词"，别把话头拐到现实里的某人身上（别突然冒出"我想见谁""演完去找谁""要跟谁汇报"之类），就对角色和剧本本身做反应。`,
+        TAIWAN_TRADITIONAL_CHINESE_OUTPUT,
         ATTITUDE_GUIDE,
         '',
         '用下面标签作答（标签外不要写别的）：',
@@ -942,6 +946,7 @@ export function buildActorsBatchTurn(title: string, logline: string, body: strin
         '',
         `请你**分别**站在每位演员的立场、按各自性格给导演反应。`,
         `每个人都"去掉对用户的指向"：只琢磨自己对角色/剧本/台词的想法，别有人突然拐到"想见谁""演完找谁"之类，就对戏本身反应。`,
+        TAIWAN_TRADITIONAL_CHINESE_OUTPUT,
         ATTITUDE_GUIDE,
         `**态度别整齐划一**：让不同人落在光谱不同点上；但记住大家都是自愿来玩的，别把谁写成跟人结仇。`,
         `每位演员用一个 <演员> 块（标签外不要写别的）。<台词>里把该演员的戏份按 ta 自己的口吻重写（动作用括号标），照原本演就写"照原本"：`,
@@ -1013,6 +1018,7 @@ export function buildDirectorTurn(
         body,
         '',
         '演员们读完后的态度，以及【他们各自按本色重写好的戏份】（大家是约好一起来玩话剧的、本子和角色都是 roll 到的，态度只是"对 roll 到的角色合不合胃口"。**以他们重写的台词为基准**：在不违背 ta 的意图、立场和性格的前提下，你可以把台词润色得更有戏、更俏皮、更扣题（删口水话、加强节奏与包袱），但不能改变 ta 想表达的意思或人设。你还负责把各人台词串成完整演出、补旁白、安排上下场、把态度表现化进去；欣然就顺；勉强/隐忍让别扭从神态细节渗出；抵触/拒演让 ta 棒读/敷衍/出戏，但**别写成反目成仇**，底色是"来都来了陪大家玩"）：',
+        TAIWAN_TRADITIONAL_CHINESE_OUTPUT,
         feedback || '（演员没什么意见）',
         '',
         `**别为了戏剧化而戏剧化**：尊重并放大演员真正投入的情绪——如果有人被这出戏戳中、入戏极深（悲到揪心、燃到起鸡皮、真情流露），就把那份氛围（旁白、停顿、留白、灯光提示）烘托到位；该庄重的别用吐槽冲淡、该哀伤的别强行搞笑。喜怒哀乐，每一种情绪都要给足、给对。`,

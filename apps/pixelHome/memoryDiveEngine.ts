@@ -1,3 +1,4 @@
+import { TAIWAN_TRADITIONAL_CHINESE_OUTPUT } from '../../utils/modelOutputLanguage';
 import { ContextBuilder, type CharacterContextInput } from '../../utils/context';
 /**
  * Memory Dive Engine (记忆潜行引擎)
@@ -1026,7 +1027,7 @@ export async function emitDiveEmotion(params: EmitDiveEmotionParams): Promise<vo
         },
         body: JSON.stringify({
           model: params.api.model,
-          messages: [{ role: 'user', content: prompt }],
+          messages: [{ role: 'system', content: TAIWAN_TRADITIONAL_CHINESE_OUTPUT }, { role: 'user', content: prompt }],
           temperature: 0.85,
           stream: false,
         }),

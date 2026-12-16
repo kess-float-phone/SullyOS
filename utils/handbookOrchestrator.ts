@@ -1,3 +1,4 @@
+import { TAIWAN_TRADITIONAL_CHINESE_OUTPUT } from './modelOutputLanguage';
 /**
  * 手账 v2 编排器 — 版式优先 / 槽位填空
  *
@@ -132,7 +133,7 @@ async function callLLM(
             headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiConfig.apiKey}` },
             body: JSON.stringify({
                 model: apiConfig.model,
-                messages: characterContext ? (await ContextBuilder.buildCharacterRequest({ ...characterContext, scene: 'apps.handbook' }, [{ role: 'user', content: prompt }])) : [{ role: 'user', content: prompt }],
+                messages: characterContext ? (await ContextBuilder.buildCharacterRequest({ ...characterContext, scene: 'apps.handbook' }, [{ role: 'user', content: prompt }])) : [{ role: 'system', content: TAIWAN_TRADITIONAL_CHINESE_OUTPUT }, { role: 'user', content: prompt }],
                 temperature,
                 max_tokens: maxTokens,
             }),

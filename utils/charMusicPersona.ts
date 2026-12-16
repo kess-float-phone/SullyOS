@@ -1,3 +1,4 @@
+import { TAIWAN_TRADITIONAL_CHINESE_OUTPUT } from './modelOutputLanguage';
 /**
  * 角色音乐人格初始化
  *
@@ -26,7 +27,7 @@ const callLlm = async (api: APIConfig, sys: string, user: string, char: Characte
         body: JSON.stringify({
             model: api.model,
             messages: [
-                { role: 'system', content: sys },
+                { role: 'system', content: sys + '\n\n' + TAIWAN_TRADITIONAL_CHINESE_OUTPUT },
                 { role: 'user', content: user },
             ],
             temperature: 0.8,

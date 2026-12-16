@@ -1,3 +1,4 @@
+import { TAIWAN_TRADITIONAL_CHINESE_OUTPUT } from '../modelOutputLanguage';
 import { resolveDialogueApi } from '../characterApi';
 import type { APIConfig, CharacterProfile, GroupProfile, Message, RealtimeConfig, UserProfile } from '../../types';
 import { findSARPendingReply, isSARDeletedReply, replaceSARSimulationReply, resolveSARReplyRetry } from './sarSimulationEdits';
@@ -871,7 +872,7 @@ export async function forgeSARIdentityCard(input: ForgeSARIdentityInput): Promis
             body: JSON.stringify({
                 model: api.model,
                 messages: [
-                    { role: 'system', content: systemPrompt },
+                    { role: 'system', content: systemPrompt + '\n\n' + TAIWAN_TRADITIONAL_CHINESE_OUTPUT },
                     { role: 'user', content: buildSARIdentityForgeRequest(char, variant, story) },
                 ],
                 temperature: 0.88,
@@ -982,7 +983,7 @@ async function generateSARSimulationTurn(input: RunSARSimulationTurnInput) {
             headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${api.apiKey || 'sk-none'}` },
             body: JSON.stringify({
                 model: api.model,
-                messages: [{ role: 'system', content: systemPrompt }, ...apiMessages],
+                messages: [{ role: 'system', content: systemPrompt + '\n\n' + TAIWAN_TRADITIONAL_CHINESE_OUTPUT }, ...apiMessages],
                 temperature: api.temperature ?? 0.88,
                 max_tokens: 8000,
                 stream: api.stream === true,

@@ -1,3 +1,4 @@
+import { TAIWAN_TRADITIONAL_CHINESE_OUTPUT } from '../modelOutputLanguage';
 /**
  * roomPlateCore — 门牌整理的提示词、解析与合并（环境无关叶子模块）
  *
@@ -418,6 +419,8 @@ ${materialBlock}`;
 你现在在独处，安静地整理自己的"底色认知"——那些不需要刻意回忆就知道的事：关于 ${userName}、关于你自己、关于你们之间。
 
 【身份确认】「${userName}的事」只写 ${userName} 的事实；「我是谁」只写你（${charName}）自己；不要张冠李戴——材料里"我"是你，"TA/${userName}"是对方。
+
+${TAIWAN_TRADITIONAL_CHINESE_OUTPUT}
 
 下面每个"门牌"给出了现有条目和新材料。请为每个门牌输出**完整的新条目列表**：
 

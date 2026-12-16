@@ -1,3 +1,4 @@
+import { TAIWAN_TRADITIONAL_CHINESE_OUTPUT } from '../modelOutputLanguage';
 /**
  * 外部记忆搬家
  *
@@ -129,6 +130,9 @@ B. 对原文做无损搬运：只整理时间和结构，不压缩内容；不�
    房间判定以事件主体为先；悲伤、愤怒、争吵、受伤或低 valence 本身都不等于阁楼。若原文没有明确写出“仍未解决/持续困扰”，优先放入对应的 bedroom、user_room、self_room、study 或 living_room。
 7. importance 为 1-10；mood 从 happy, sad, angry, anxious, tender, excited, peaceful, confused, hurt, grateful, nostalgic, neutral 中选；tags 保留具体人物/地点/事件关键词。
 8. 这一批可能是整份材料的中间片段。只处理本批实际出现的内容，不补写上下文，不写“后续未知”等占位话。
+
+繁體中文規範只適用於新撰寫的 tags 關鍵詞。content 保留原文用字，只做上面要求的視角調整與切分；原有關鍵詞、引用和原名原樣保留。
+${TAIWAN_TRADITIONAL_CHINESE_OUTPUT}
 
 输出格式同样是硬要求：
 - 只输出一个完整 JSON 数组；数组前后不得有解释、标题、markdown 代码围栏或其它字符。

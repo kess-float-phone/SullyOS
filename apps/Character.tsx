@@ -1,3 +1,4 @@
+import { TAIWAN_TRADITIONAL_CHINESE_OUTPUT } from '../utils/modelOutputLanguage';
 import CharacterLinkActions from '../components/character/CharacterLinkActions';
 import CharacterApiPanel from '../components/character/CharacterApiPanel';
 import CharacterSettingsSection from '../components/character/CharacterSettingsSection';
@@ -586,7 +587,7 @@ const Character: React.FC<{ profileCharacterId?: string }> = ({ profileCharacter
               body: JSON.stringify({
                   model: apiConfig.model,
                   messages: [
-                      { role: 'system', content: systemContent },
+                      { role: 'system', content: systemContent + '\n\n' + TAIWAN_TRADITIONAL_CHINESE_OUTPUT },
                       { role: 'user', content: userContent },
                   ],
                   temperature: 0.3,

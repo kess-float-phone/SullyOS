@@ -1,3 +1,4 @@
+import { TAIWAN_TRADITIONAL_CHINESE_OUTPUT } from '../modelOutputLanguage';
 /**
  * Memory Palace — 认知消化 (Cognitive Digestion)
  *
@@ -371,7 +372,7 @@ ${material.recentEpisodes.length > 0 ? `
                 body: JSON.stringify({
                     model: llmConfig.model,
                     messages: [
-                        { role: 'system', content: systemPrompt },
+                        { role: 'system', content: systemPrompt + '\n\n' + TAIWAN_TRADITIONAL_CHINESE_OUTPUT },
                         { role: 'user', content: '请开始审视。' },
                     ],
                     temperature: 0.6,
@@ -1044,7 +1045,7 @@ ${memoryContext}
                 body: JSON.stringify({
                     model: llmConfig.model,
                     messages: [
-                        { role: 'system', content: systemPrompt },
+                        { role: 'system', content: systemPrompt + '\n\n' + TAIWAN_TRADITIONAL_CHINESE_OUTPUT },
                         { role: 'user', content: '请判断。' },
                     ],
                     temperature: 0.3,

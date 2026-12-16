@@ -1,3 +1,4 @@
+import { TAIWAN_TRADITIONAL_CHINESE_OUTPUT } from '../../utils/modelOutputLanguage';
 import { ContextBuilder } from '../../utils/context';
 
 import React, { useState, useEffect, useRef, useMemo } from 'react';
@@ -419,7 +420,7 @@ ${chapterText.substring(0, 200000)}
             const response = await fetch(`${apiConfig.baseUrl.replace(/\/+$/, '')}/chat/completions`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiConfig.apiKey}` },
-                body: JSON.stringify({ model: apiConfig.model, messages: [{ role: "user", content: prompt }] }),
+                body: JSON.stringify({ model: apiConfig.model, messages: [{ role: 'system', content: TAIWAN_TRADITIONAL_CHINESE_OUTPUT }, { role: "user", content: prompt }] }),
                 __sullyMeta: {
                     appId: 'novel',
                     appName: '一起写小说',

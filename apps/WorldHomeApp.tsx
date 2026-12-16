@@ -1,3 +1,4 @@
+import { TAIWAN_TRADITIONAL_CHINESE_OUTPUT } from '../utils/modelOutputLanguage';
 /**
  * 「家园」—— 同世界观多角色共同生活的大世界。
  *
@@ -622,7 +623,7 @@ const WorldEditor: React.FC<{
                 headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${api.apiKey || 'sk-none'}` },
                 body: JSON.stringify({
                     model: api.model,
-                    messages: [{ role: 'user', content: buildNpcRollPrompt({
+                    messages: [{ role: 'system', content: TAIWAN_TRADITIONAL_CHINESE_OUTPUT }, { role: 'user', content: buildNpcRollPrompt({
                         worldName: w.name || '这个世界',
                         worldview: w.worldview,
                         members: members.map(m => ({ name: m.name, persona: (m.description || m.systemPrompt || '').replace(/\s+/g, ' ').trim().slice(0, 200) })),
