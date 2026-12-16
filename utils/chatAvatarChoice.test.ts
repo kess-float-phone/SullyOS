@@ -26,12 +26,12 @@ it('重复点选气泡旁可显示白框藏起的头像，保留作者的时间�
     const pick = (label: string) => act(() => [...host.querySelectorAll('button')].find(button => button.textContent?.startsWith(label))!.click());
     try {
         act(render);
-        pick('气泡旁');
+        pick('氣泡旁');
         expect(value).toMatchObject({chatAvatarLayoutManual:true,chatAvatarVisibility:'both',chatAvatarPlacement:'beside'});
         expect(buildChatFineTuneCss(value)).toContain('@layer sully-manual-avatar');
         pick('隐藏角色侧');
         expect(value).toMatchObject({chatAvatarVisibility:'hide_ai',chatSnapToEdge:true});
-        pick('每轮气泡上方');
+        pick('每輪氣泡上方');
         expect(value).toMatchObject({chatAvatarPlacement:'above_group',chatAvatarVisibility:'hide_ai'});
         pick('全部显示');
         expect(value.chatAvatarVisibility).toBe('both');

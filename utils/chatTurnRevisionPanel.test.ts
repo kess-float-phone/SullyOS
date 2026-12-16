@@ -27,19 +27,19 @@ it('lets the user keep or accept a preview and reports only fixed failure events
     try {
         await act(async () => root.render(React.createElement(TurnRevisionPanel, { mode:'reroll', canRevise:true,
             onPreview:generate, onAccept:accept, onDone:close, setSaving:vi.fn() })));
-        await click('生成候选回复');
+        await click('生成候選回覆');
         expect(host.textContent).toContain('私人错误');
-        await click('生成候选回复');
+        await click('生成候選回覆');
         expect(host.querySelector('details')?.textContent).toContain('私人原版');
         expect(host.textContent).toContain('私人新版');
         expect(accept).not.toHaveBeenCalled();
         await click('保留原版');
         expect(close).toHaveBeenCalledTimes(1);
         expect(accept).not.toHaveBeenCalled();
-        await click('采用新版');
+        await click('採用新版');
         expect(close).toHaveBeenCalledTimes(1);
         expect(host.textContent).toContain('私人写入错误');
-        await click('采用新版');
+        await click('採用新版');
         expect(accept).toHaveBeenCalledWith(preview);
         expect(close).toHaveBeenCalledTimes(2);
         expect(vi.mocked(trackEvent).mock.calls).toEqual([['对话校准预览失败'], ['对话校准采用失败']]);

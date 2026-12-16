@@ -52,7 +52,7 @@ describe('CallApp runtime references', () => {
     expect(dictation).toContain('setDraftInput(draftPrefix + t)');
     expect(dictation).not.toContain('requestAssistantReply');
     expect(source).toContain("await requestAssistantReply(input, userDbId, pendingTouchesForTurn, true, userCameraSnapshotForTurn)");
-    expect(source).toContain("{sendingBusy ? '…' : '发送'}");
+    expect(source).toContain("{sendingBusy ? '…' : '傳送'}");
     expect(source).toMatch(/const beginSelectedCall[\s\S]*?setViewMode\('in-call'\);\s+setCallStartedAt\(Date\.now\(\)\);\s+setCallState\('listening'\);/);
     expect(source).toContain('fireIdleNudge');
     expect(source).toContain('idleNudgeCountRef');
@@ -61,7 +61,7 @@ describe('CallApp runtime references', () => {
     expect(source).toContain('callPreferences.idleNudgeEnabled');
     expect(preferenceSource).toContain('characterInitiative: true');
     expect(preferenceSource).toContain('idleNudgeEnabled: false');
-    expect(preferenceSheetSource).toContain('谁先开口');
+    expect(preferenceSheetSource).toContain('誰先開口');
     expect(preferenceSheetSource).toContain('对方先说');
     expect(preferenceSheetSource).toContain('我先说');
   });
@@ -81,14 +81,14 @@ describe('CallApp runtime references', () => {
     expect(source).toContain("trackEvent('按需生成并播放通话语音')");
     expect(source).toContain('shouldKeepNativeCallAudio');
     expect(source).not.toContain('<audio');
-    expect(preferenceSheetSource).toContain('不改变聊天页的语音设置');
-    expect(preferenceSheetSource).toContain('语音和视频通话都只在你点“播放语音”时才生成');
+    expect(preferenceSheetSource).toContain('不改變聊天頁的語音設定');
+    expect(preferenceSheetSource).toContain('語音和視訊通話都只在你點“播放語音”時才生成');
   });
 
   it('opens call preferences directly from the existing entry without an update notice', () => {
     const source = readFileSync(path.resolve(__dirname, '../apps/CallApp.tsx'), 'utf8');
     expect(source).not.toContain('<CallUpdateAnnouncement');
-    expect(source).toContain('onClick={openCallPreferencesPanel} title="通话偏好"');
+    expect(source).toContain('onClick={openCallPreferencesPanel} title="通話偏好"');
     expect(source).toContain('setShowCallPreferences(true)');
   });
 
@@ -120,7 +120,7 @@ describe('CallApp runtime references', () => {
     expect(source).toContain('min-h-[5rem] flex-1 overflow-y-auto overscroll-contain');
     expect(source).not.toContain('min-h-[5rem] max-h-[15rem]');
     expect(source).toContain('data-testid="video-call-advanced-settings"');
-    expect(source).toContain('模型画质、导入与动作排练');
+    expect(source).toContain('模型畫質、匯入與動作排練');
   });
 
   it('pins voice and video setup actions to the same viewport bottom edge', () => {
@@ -192,7 +192,7 @@ describe('CallApp runtime references', () => {
       expect(source).toContain(`id: '${size}'`);
     }
     expect(source).toContain("const [userCameraMode, setUserCameraMode] = useState<UserCameraMode>('off')");
-    expect(source).toContain('这张图只用于画面，不会发送给角色');
+    expect(source).toContain('這張圖只用於畫面，不會傳送給角色');
     expect(source).toContain("userCameraStreamRef.current?.getTracks().forEach(track => track.stop())");
   });
 
@@ -224,10 +224,10 @@ describe('CallApp runtime references', () => {
     expect(guideSource).toContain('data-testid="call-setup-guide"');
     expect(guideSource).toContain("['upload', '静态图片']");
     expect(guideSource).toContain("['date', '见面立绘']");
-    expect(guideSource).toContain('校准构图、动作与真·衣橱');
-    expect(guideSource).toContain('下次打开仍从关闭开始');
-    expect(guideSource).toContain('本地情绪只注入');
-    expect(guideSource).toContain('静态机位永远不随消息发送');
+    expect(guideSource).toContain('校準構圖、動作與真·衣櫥');
+    expect(guideSource).toContain('下次開啟仍從關閉開始');
+    expect(guideSource).toContain('本地情緒只注入');
+    expect(guideSource).toContain('靜態機位永遠不隨訊息傳送');
     expect(stageSource).toContain('testId="video-call-static-portrait-stage"');
     expect(stageSource).toContain('staticAvatarActive ? `static-${staticAvatarSource}`');
   });
@@ -256,7 +256,7 @@ describe('CallApp runtime references', () => {
 
     expect(source).toContain('setPendingVRoidImport({ file, characterId: character.id, projectFile: false })');
     expect(source).toContain('const confirmVRoidImport = async () =>');
-    expect(warningSource).toContain('并不是本次版本的开发重点');
-    expect(warningSource).toContain('可能存在各种 Bug');
+    expect(warningSource).toContain('並不是本次版本的開發重點');
+    expect(warningSource).toContain('可能存在各種 Bug');
   });
 });

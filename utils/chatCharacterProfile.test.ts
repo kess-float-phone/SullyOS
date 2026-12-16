@@ -79,7 +79,7 @@ it('hides cached emotion when disabled and shows the schedule state on its own t
     act(() => tab('日程').click());
     expect(host.textContent).toContain('整理书架');
     render({ ...character, scheduleFeatureEnabled: false });
-    expect(host.textContent).toContain('日程未开启');
+    expect(host.textContent).toContain('日程未開啟');
     expect(host.textContent).not.toContain('整理书架');
     expect(host.querySelector('.chat-profile-thought,.chat-profile-emotions')).toBeNull();
 });
@@ -89,24 +89,24 @@ it('omits empty emotional fields and ignores a schedule left over from another c
     expect(host.querySelector('.chat-profile-thought,.chat-profile-emotions')).toBeNull();
     act(() => tab('日程').click());
     expect(host.textContent).not.toContain('整理书架');
-    expect(host.textContent).toContain('今天还没有日程');
+    expect(host.textContent).toContain('今天還沒有日程');
 });
 
 it('ends the current page at emotion and mounts settings and the full schedule only on their own tabs', async () => {
     render(character, { ...schedule, slots: [...schedule.slots, { startTime: '23:59', activity: '关店' }] });
     const panel = host.querySelector<HTMLElement>('[role="tabpanel"]')!;
     expect(tab('当前').getAttribute('aria-selected')).toBe('true');
-    expect(panel.querySelector('.chat-profile-current')?.lastElementChild?.getAttribute('aria-label')).toBe('当前情绪');
+    expect(panel.querySelector('.chat-profile-current')?.lastElementChild?.getAttribute('aria-label')).toBe('目前情緒');
     expect(panel.textContent).not.toMatch(/日程|整理书架|关店|角色设定/);
     expect(host.textContent).not.toContain('对话校准');
     await act(async () => { tab('设定').click(); });
     expect(panel.querySelector('textarea')?.dataset.character).toBe(character.id);
-    expect(host.textContent).toContain('对话校准');
+    expect(host.textContent).toContain('對話校準');
     expect(panel.textContent).not.toMatch(/心声|安心|整理书架|关店/);
     act(() => tab('日程').click());
     expect(tab('日程').getAttribute('aria-selected')).toBe('true');
     expect(panel.textContent).toContain('关店');
-    expect(panel.textContent).toContain('日程与情绪设置');
+    expect(panel.textContent).toContain('日程與情緒設定');
     expect(panel.querySelector('[aria-current="time"]')).not.toBeNull();
     expect(panel.querySelector('textarea')).toBeNull();
     expect(host.textContent).not.toMatch(/对话校准|安心/);
@@ -140,7 +140,7 @@ it('keeps explicitly deleted thoughts empty instead of reviving the schedule fal
     expect(host.querySelector('.chat-profile-thought')?.textContent).toContain('edited thought');
     act(() => saveInnerState(character.id, ''));
     expect(host.querySelector('.chat-profile-thought')?.textContent).not.toContain('今天想读一本新书。');
-    expect(host.querySelector('.chat-profile-thought')?.textContent).toContain('暂无心声');
+    expect(host.querySelector('.chat-profile-thought')?.textContent).toContain('暫無心聲');
 });
 
 it('long-press menu deletion clears the next model context after confirmation', async () => {
@@ -148,7 +148,7 @@ it('long-press menu deletion clears the next model context after confirmation', 
     render();
     act(() => host.querySelector('.chat-profile-thought')!.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true })));
     expect(host.querySelector('textarea[aria-label="编辑心声"]')).not.toBeNull();
-    const buttons = () => Array.from(document.querySelectorAll('button')).filter(b => b.textContent === '删除');
+    const buttons = () => Array.from(document.querySelectorAll('button')).filter(b => b.textContent === '删除' || b.textContent === '刪除');
     await act(async () => buttons()[0].click());
     expect(localStorage.getItem(lastInnerStateKey(character.id))).toBe('old private thought');
     await act(async () => buttons().at(-1)!.click());
@@ -164,18 +164,18 @@ it('long-press emotion editing persists the description, and confirmed deletion 
     await DB.saveCharacter({ ...character, buffInjection: '以前的安心' });
     render();
     act(() => host.querySelector('.chat-profile-emotions li')!.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true })));
-    const input = host.querySelector<HTMLInputElement>('input[aria-label="情绪名称"]')!;
+    const input = host.querySelector<HTMLInputElement>('input[aria-label="情緒名稱"]')!;
     expect(input).not.toBeNull();
     act(() => {
         Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, '期待');
         input.dispatchEvent(new Event('input', { bubbles: true }));
     });
-    const editor = () => host.querySelector('[aria-label="编辑情绪"]')!;
-    await act(async () => { const saved = new Promise(resolve => window.addEventListener('emotion-updated', resolve, { once: true })); (Array.from(editor().querySelectorAll('button')).find(b => b.textContent === '保存') as HTMLButtonElement).click(); await saved; });
+    const editor = () => host.querySelector('[aria-label="編輯情緒"]')!;
+    await act(async () => { const saved = new Promise(resolve => window.addEventListener('emotion-updated', resolve, { once: true })); (Array.from(editor().querySelectorAll('button')).find(b => b.textContent === '儲存') as HTMLButtonElement).click(); await saved; });
     expect((await DB.getCharacter(character.id))?.activeBuffs?.[0].label).toBe('期待');
     expect(host.querySelector('.chat-profile-emotions')?.textContent).toContain('期待');
     act(() => host.querySelector('.chat-profile-emotions li')!.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true })));
-    await act(async () => (Array.from(editor().querySelectorAll('button')).find(b => b.textContent === '删除') as HTMLButtonElement).click());
+    await act(async () => (Array.from(editor().querySelectorAll('button')).find(b => b.textContent === '刪除') as HTMLButtonElement).click());
     expect((await DB.getCharacter(character.id))?.activeBuffs).toHaveLength(1);
     await act(async () => { const saved = new Promise(resolve => window.addEventListener('emotion-updated', resolve, { once: true })); (Array.from(document.querySelectorAll('button')).filter(b => b.textContent === '删除').at(-1) as HTMLButtonElement).click(); await saved; });
     const current = (await DB.getCharacter(character.id))!;

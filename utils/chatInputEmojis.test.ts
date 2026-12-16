@@ -88,18 +88,18 @@ describe('表情面板的记录身份与图片复用', () => {
             removeAttribute() {}
         });
         await render(items);
-        clickLabel('批量管理表情');
-        await act(async () => clickLabel('刷新与排查全部表情包'));
+        clickLabel('批次管理貼圖');
+        await act(async () => clickLabel('更新並檢查所有貼圖'));
         const dialog = document.querySelector<HTMLElement>('[role="dialog"]')!;
         const button = (label: string) => Array.from(dialog.querySelectorAll('button')).find(b => b.textContent === label)!;
-        expect(dialog.textContent).toContain('可用 1 张 · 可清理 2 张 · 待重试 1 张');
-        act(() => button('一键清理（2 张）').click());
+        expect(dialog.textContent).toContain('可用 1 張 · 可清理 2 張 · 待重試 1 張');
+        act(() => button('一鍵清理（2 張）').click());
         act(() => button('返回').click());
         expect(await DB.getEmojis()).toEqual(expect.arrayContaining(items));
         visible.add(items[1].url);
-        act(() => button('一键清理（2 张）').click());
+        act(() => button('一鍵清理（2 張）').click());
         await act(async () => {
-            button('确认清除 2 张').click();
+            button('確認清除 2 張').click();
             await vi.waitFor(async () => expect((await DB.getEmojis()).some(e => e.name === 'broken')).toBe(false));
         });
         expect(dialog.textContent).toContain('已从表情库清除 1 张。其余 1 张已跳过。');
@@ -179,15 +179,15 @@ describe('表情面板的记录身份与图片复用', () => {
             }
         };
         expectPage('a', 0, 40);
-        clickLabel('下一页表情');
+        clickLabel('下一頁貼圖');
         expectPage('a', 40, 80);
-        clickLabel('下一页表情');
+        clickLabel('下一頁貼圖');
         expectPage('a', 80, 85);
         clickGroup('分组 B');
         expectPage('b', 0, 40);
-        clickLabel('下一页表情');
+        clickLabel('下一頁貼圖');
         expectPage('b', 40, 80);
-        clickLabel('上一页表情');
+        clickLabel('上一頁貼圖');
         expectPage('b', 0, 40);
         clickGroup('分组 A');
         expectPage('a', 0, 40);
@@ -206,11 +206,11 @@ describe('表情面板的记录身份与图片复用', () => {
         clickGroup('分组 A');
         expect(thumbnails()[0]).toBe(first); expect(first.src).toBe(src);
         expect(createObjectURL).toHaveBeenCalledTimes(80); expect(revokeObjectURL).not.toHaveBeenCalled();
-        clickLabel('下一页表情');
+        clickLabel('下一頁貼圖');
         await act(async () => { await vi.waitFor(() => expect(createObjectURL).toHaveBeenCalledTimes(120)); });
-        clickLabel('上一页表情');
+        clickLabel('上一頁貼圖');
         expect(thumbnails()[0]).toBe(first); expect(first.src).toBe(src);
-        clickGroup('分组 B'); clickLabel('下一页表情');
+        clickGroup('分组 B'); clickLabel('下一頁貼圖');
         await act(async () => { await vi.waitFor(() => expect(createObjectURL).toHaveBeenCalledTimes(160)); });
         expect(container.querySelectorAll('img.sully-emoji-thumb')).toHaveLength(120);
         expect(revokeObjectURL).toHaveBeenCalledTimes(40);
@@ -252,7 +252,7 @@ describe('表情面板的记录身份与图片复用', () => {
             name, categoryId: 'a', url: 'https://example.com/shared.png',
         }));
         await render(emojis);
-        clickLabel('批量管理表情');
+        clickLabel('批次管理貼圖');
         const buttons = thumbnails().map(img => img.closest('button')!);
         act(() => buttons[0].click());
         expect(buttons.map(b => b.getAttribute('aria-pressed'))).toEqual(['true', 'false']);
@@ -260,7 +260,7 @@ describe('表情面板的记录身份与图片复用', () => {
         expect(buttons.map(b => b.getAttribute('aria-pressed'))).toEqual(['true', 'true']);
         act(() => buttons[0].click());
         expect(buttons.map(b => b.getAttribute('aria-pressed'))).toEqual(['false', 'true']);
-        clickLabel('删除选中的表情');
+        clickLabel('刪除選取的貼圖');
         expect(onPanelAction).toHaveBeenLastCalledWith('delete-emoji-req', [emojis[1]]);
     });
 });

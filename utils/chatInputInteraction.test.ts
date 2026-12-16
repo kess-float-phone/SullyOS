@@ -379,7 +379,7 @@ describe('private chat input controls', () => {
         pointerdown(albumTile);
         act(() => albumTile.click());
 
-        const galleryBtn = Array.from(document.body.querySelectorAll('button')).find(button => button.textContent?.includes('从相册选择'))!;
+        const galleryBtn = Array.from(document.body.querySelectorAll('button')).find(button => button.textContent?.includes('從相簿選擇'))!;
         expect(galleryBtn).toBeDefined();
         // 真实浏览器点击顺序：先捕获/冒泡 pointerdown，再触发 click。
         pointerdown(galleryBtn);
@@ -396,9 +396,9 @@ describe('private chat input controls', () => {
         const photo = new File(['jpeg-bytes'], 'photo.jpg', { type: 'image/jpeg' });
         Object.defineProperty(fileInput, 'files', { configurable: true, value: [photo] });
         act(() => { fileInput.dispatchEvent(new Event('change', { bubbles: true })); });
-        const preview = document.querySelector('[aria-label="发送相册图片"]')!;
+        const preview = document.querySelector('[aria-label="傳送相簿圖片"]')!;
         expect(preview.querySelector('img')?.getAttribute('src')).toBe('blob:photo.jpg');
-        act(() => Array.from(preview.querySelectorAll('button')).find(button => button.textContent === '发送')!.click());
+        act(() => Array.from(preview.querySelectorAll('button')).find(button => button.textContent === '傳送')!.click());
         expect(props.onImageSelect).toHaveBeenCalledWith(photo, false);
     });
 
