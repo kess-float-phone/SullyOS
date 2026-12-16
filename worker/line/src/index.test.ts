@@ -339,7 +339,7 @@ describe('sullyos-line webhook', () => {
     expect(syncJson.messages[1]).toMatchObject({ role: 'assistant', content: '嗨，在呢。', source: 'line' });
     // A lost response or failed local commit is recoverable: GET does not acknowledge.
     const fetchAgain = () => worker.fetch(new Request('https://sullyos-line.test/line-sync?characterId=char-1&since=0', {
-      headers: { Authorization: 'Bearer <redacted>' },
+      headers: { Authorization: 'Bearer worker-token' },
     }), env, ctx(waitUntils));
     expect(await (await fetchAgain()).json()).toEqual(syncJson);
     const ids = syncJson.messages.map(row => row.outboxId);
@@ -348,7 +348,7 @@ describe('sullyos-line webhook', () => {
     expect(ids.every(id => Number.isSafeInteger(id) && id > 0)).toBe(true);
     const ack = (body: unknown, authorized = true) => worker.fetch(new Request('https://sullyos-line.test/line-sync/ack', {
       method: 'POST',
-      headers: authorized ? { Authorization: 'Bearer <redacted>' } : {},
+      headers: authorized ? { Authorization: 'Bearer worker-token' } : {},
       body: JSON.stringify(body),
     }), env, ctx(waitUntils));
     expect((await ack({ characterId: 'char-1', ids }, false)).status).toBe(401);
@@ -370,7 +370,7 @@ describe('sullyos-line webhook', () => {
     }
     const read = async (query = '') => {
       const res = await worker.fetch(new Request('https://sullyos-line.test/line-sync?characterId=char-1' + query,
-        { headers: { Authorization: 'Bearer <redacted>' } }), env, ctx(waitUntils));
+        { headers: { Authorization: 'Bearer worker-token' } }), env, ctx(waitUntils));
       return { status: res.status, body: await res.json() as {
         nextCursor: string | null; error?: string; messages: { outboxId: number; content: string }[];
       } };
@@ -394,7 +394,7 @@ describe('sullyos-line webhook', () => {
     }
     const confirm = (messages: { outboxId: number }[]) => worker.fetch(
       new Request('https://sullyos-line.test/line-sync/ack', {
-        method: 'POST', headers: { Authorization: 'Bearer <redacted>' },
+        method: 'POST', headers: { Authorization: 'Bearer worker-token' },
         body: JSON.stringify({ characterId: 'char-1', ids: messages.map(row => row.outboxId) }),
       }), env, ctx(waitUntils));
     expect((await confirm(first.body.messages)).status).toBe(200);
