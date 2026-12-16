@@ -18,7 +18,7 @@ it('requires ten elapsed seconds before confirming the guide and cleans up the c
         expect(button.disabled).toBe(true);expect(button.textContent).toContain('1s');
         await act(async()=>button.click());expect(onDone).not.toHaveBeenCalled();
         await act(async()=>vi.advanceTimersByTime(1000));
-        expect(button.disabled).toBe(false);expect(button.textContent).toBe('知道了，开始逛');
+        expect(button.disabled).toBe(false);expect(button.textContent).toBe('知道了，開始逛');
         await act(async()=>button.click());expect(onDone).toHaveBeenCalledTimes(1);
         await act(async()=>root.render(React.createElement(FriendFeedSetup,{...props,busy:true})));
         expect(button.disabled).toBe(true);
