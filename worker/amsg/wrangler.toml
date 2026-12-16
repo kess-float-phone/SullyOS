@@ -41,7 +41,7 @@ enabled = true
 [[d1_databases]]
 binding = "DB"
 database_name = "sullyos-amsg"
-database_id = "REPLACE_WITH_YOUR_D1_ID"
+database_id = "9475f980-4a6e-41b9-bf94-1cdb9c7312f4"
 
 # 即时对话的起跳器。用户按下发送后，这条聊天在它的 alarm 里生成 —— 那是一次独立
 # invocation，有 15 分钟墙钟，跟已经回了 202 的那个请求彻底脱钩。
