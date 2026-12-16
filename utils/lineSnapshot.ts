@@ -298,9 +298,14 @@ export async function migrateLegacyLineMirrors(config: LineChannelConfig, charac
         throw Error('無法確認 Worker 的遷移綁定');
       const cutover = { scope: body.scope, cutoff: body.cutover, binding };
       const prior = await readLineLegacyCutover(characterId);
-      if (!prior && body.cutover - body.serverTime < 300_000)
+      // 遲到的首次遷移：切換時間已過也可以搬移。封存的是本機舊路徑訊息，
+      // 邊界早已過去，不必再等；只在切換即將到來（不到五分鐘）時才擋下，
+      // 避免封存做到一半就跨過邊界。
+      if (!prior && body.cutover > body.serverTime && body.cutover - body.serverTime < 300_000)
         throw Error('距切換少於五分鐘，沒有搬移資料。請先調整 Worker 切換時間');
-      const deadline = started + Math.min(body.cutover - body.serverTime - 60_000, 120_000);
+      // 切換已過時，給封存一段固定 120 秒窗口；切換在未來時，沿用原本的算法。
+      const slack = body.cutover - body.serverTime - 60_000;
+      const deadline = started + (slack > 0 ? Math.min(slack, 120_000) : 120_000);
       return await sealLineLegacyMirrors(characterId, cutover, () => current() && (!!prior || performance.now() < deadline));
     } finally { unlock(); }
   });

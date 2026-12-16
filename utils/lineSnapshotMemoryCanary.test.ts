@@ -451,6 +451,26 @@ it('seals existing mirrors once, rejects delayed signed legacy events and recall
   await expect(f.sync()).rejects.toThrow('綁定已變更');
 },30000);
 
+it('allows a late first migration when the cutover already passed',async()=>{
+  const f=await setup('legacy-cutover-late');
+  const {id}=f;
+  let clock=Date.now();
+  vi.spyOn(Date,'now').mockImplementation(()=>clock);
+  const cutoff=clock-360_000;
+  f.env.LINE_MEMORY_CUTOVER_MS=String(cutoff);
+  const archived=await DB.saveMessage({charId:id,role:'user',type:'text',content:'舊來源不明甲',
+    metadata:{source:'line',lineEventId:'old-local'}});
+  const pending=await DB.saveMessage({charId:id,role:'assistant',type:'text',content:'舊來源不明乙',metadata:{source:'line'}});
+  await DB.saveMessage({charId:id,role:'user',type:'text',content:'App 自己的原文仍在'});
+  await setReliableMemoryPalaceHighWaterMark(id,archived);
+  // 切換時間已過：舊版會擋「距切換少於五分鐘」，遲到的首次遷移應放行。
+  f.settings(true);
+  const sealed=await migrateLegacyLineMirrors(f.config,id);
+  expect(sealed).toMatchObject({cutoff, archived:2});
+  expect(await migrateLegacyLineMirrors(f.config,id)).toEqual(sealed);
+  expect(await DB.getMessagesByCharId(id,true)).toHaveLength(1);
+},30000);
+
 it('keeps the ordinary message and does not create a cutover receipt when a live reply points to it',async()=>{
   const f=await setup('legacy-reference');
   f.env.LINE_MEMORY_CUTOVER_MS=String(Date.now()+360_000);
