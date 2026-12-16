@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { beforeAll, describe, it, expect } from 'vitest';
 import { ContextBuilder } from './context';
 
 // 时间块贴在生成点前、注意力最强的位置，人设却躺在几千字之外的开头。只报一句
@@ -109,8 +109,12 @@ describe('对方时区参考按场合开关', () => {
     const char = { id: 'char-clock-scope', name: '阿一', customTimezoneEnabled: true, customTimezone: farTz } as any;
     const user = { name: '小明' } as any;
 
+    let buildChatRequestPayload: typeof import('./chatRequestPayload').buildChatRequestPayload;
+    beforeAll(async () => {
+        ({ buildChatRequestPayload } = await import('./chatRequestPayload'));
+    }, 15_000);
+
     const payloadText = async (extra: Record<string, unknown>) => {
-        const { buildChatRequestPayload } = await import('./chatRequestPayload');
         const payload = await buildChatRequestPayload({
             char, userProfile: user, groups: [], emojis: [], categories: [], contextLimit: 20,
             historyMsgs: [{ id: 1, charId: char.id, role: 'user', type: 'text', content: '在吗', timestamp: Date.now() }] as any[],

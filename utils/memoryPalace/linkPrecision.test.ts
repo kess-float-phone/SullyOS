@@ -40,9 +40,12 @@ describe('连接权重收敛，不删边、不改关联', () => {
     });
 
     it('旧库跨批整理幂等，完整保留每条边及扩展字段', async () => {
-        const rows = Array.from({ length: 1203 }, (_, i) => ({ ...link(`l${String(i).padStart(4, '0')}`, 0.2789476291284245), note: i }));
+        // Two full 500-row batches and one trailing row still exercise both cursor boundaries.
+        const rows = Array.from({ length: 1001 }, (_, i) => ({ ...link(`l${String(i).padStart(4, '0')}`, 0.2789476291284245), note: i }));
         await seed(rows);
-        expect(await MemoryLinkDB.compactStrengths()).toBe(1203);
+        const progress: number[] = [];
+        expect(await MemoryLinkDB.compactStrengths((_changed, scanned) => progress.push(scanned))).toBe(rows.length);
+        expect(progress).toEqual([500, 1000, 1001]);
         expect(await DB.getRawStoreData('memory_links')).toEqual(rows.map(row => ({ ...row, strength: 0.27895 })));
         expect(await MemoryLinkDB.compactStrengths()).toBe(0);
     });

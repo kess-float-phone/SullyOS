@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readMaintenanceSettings, waitForPalaceRequest } from './maintenanceMode';
 describe('manual maintenance request pacing', () => {
     beforeEach(() => { localStorage.clear(); vi.useFakeTimers(); vi.setSystemTime(new Date('2026-09-29T00:00:00Z')); });
@@ -24,11 +24,20 @@ describe('manual maintenance request pacing', () => {
     });
 });
 
-it('manual mode prevents automatic extraction and digestion before any DB or API work', async () => {
-    localStorage.setItem('os_memory_palace_config', JSON.stringify({ manualMaintenance: true }));
-    const { processNewMessages } = await import('./pipeline');
-    const { runCognitiveDigestion } = await import('./digestion');
-    expect(await processNewMessages([], 'guard-test', '角色', {} as any, {} as any)).toMatchObject({ skipReason: 'manual', stored: 0 });
-    expect(await runCognitiveDigestion('guard-test', '角色', '', {} as any)).toBeNull();
-    localStorage.clear();
+describe('manual maintenance automatic-work guard', () => {
+    let pipeline: typeof import('./pipeline');
+    let digestion: typeof import('./digestion');
+    beforeAll(async () => {
+        [pipeline, digestion] = await Promise.all([import('./pipeline'), import('./digestion')]);
+    }, 15_000);
+
+    it('manual mode prevents automatic extraction and digestion before any DB or API work', async () => {
+        localStorage.setItem('os_memory_palace_config', JSON.stringify({ manualMaintenance: true }));
+        try {
+            expect(await pipeline.processNewMessages([], 'guard-test', '角色', {} as any, {} as any)).toMatchObject({ skipReason: 'manual', stored: 0 });
+            expect(await digestion.runCognitiveDigestion('guard-test', '角色', '', {} as any)).toBeNull();
+        } finally {
+            localStorage.removeItem('os_memory_palace_config');
+        }
+    });
 });
