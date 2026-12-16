@@ -26,7 +26,7 @@
  * 模型：跟快照的 dialogueApi（LINE 同款規則），絕不寫死 3.8-flash。
  */
 
-import { buildDialogueRequestBody, callJuziChat } from './llm';
+import { buildDialogueRequestBody, callLineChat } from './llm';
 import { buildLineCharacterRequest } from './context';
 import { buildActivityPrompt, guardActivityReply } from './activity-timeline';
 import { deriveActivityScope, ensureActivitySchema, prepareActivityPublication, readActivityFacts } from './activity-store';
@@ -36,8 +36,6 @@ import { ensureThreadsSchema, stateGet, stateSet, workerTokenOk, type ThreadsEnv
 import type { D1Database, LineEnv } from './types';
 
 export type ProactiveEnv = LineEnv & ThreadsEnv & {
-    JUZI_API_KEY?: string;
-    JUZI_BASE_URL?: string;
 };
 
 /** 每日主動上限預設（她可在 App 調）。 */
@@ -537,8 +535,7 @@ export async function runProactive(
         messages[0] = { role: 'system', content: `${messages[0].content}\n\n${timeline}` };
     }
     const dialogueApi = snapshot.dialogueApi || snapshot.char.dialogueApi || {};
-    const model = typeof dialogueApi.model === 'string' && dialogueApi.model.trim() ? dialogueApi.model : '[热红酒]gemini-3.1-pro-preview';
-    const body = buildDialogueRequestBody(
+    const buildBody = (model: string) => buildDialogueRequestBody(
         { ...dialogueApi, model, temperature: 0.7, maxTokens: 1000 },
         false,
         messages,
@@ -546,7 +543,7 @@ export async function runProactive(
 
     let rawDecision: string;
     try {
-        const result = await callJuziChat(env, body, fetchFn, { retryDelays: deps.retryDelays ?? [5000] });
+        const result = await callLineChat(env, characterId, buildBody, fetchFn, { retryDelays: deps.retryDelays ?? [5000] });
         rawDecision = result.text;
     } catch (e) {
         const reason = `llm_failed:${e instanceof Error ? e.message : String(e)}`.slice(0, 500);

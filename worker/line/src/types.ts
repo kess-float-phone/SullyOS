@@ -60,7 +60,7 @@ export interface LineCharacter {
   home3D?: unknown;
   showThinkingChain?: boolean;
   // 快照裡帶的是解析後的對話 API（baseUrl / model / temperature / maxTokens），
-  // 不含 apiKey——Worker 調模型用自己的 JUZI_API_KEY Secret。
+  // 不含 apiKey——使用者在獨立的加密 BYOK 保管區提供。
   dialogueApi?: {
     baseUrl?: string;
     model?: string;
@@ -188,11 +188,10 @@ export interface LineEnv {
   LINE_ACTIVITY_GROUP_IDS?: string;
   /** Public-safe persona text for approved group/room replies; never reuse the private snapshot. */
   LINE_ACTIVITY_GROUP_PERSONA?: string;
-  JUZI_API_KEY?: string;
-  /** 可選：語音／影片轉文字的 HTTP 端點（POST { audioBase64, mimeType } → { text }）。未設時降級為佔位描述。 */
+  LINE_PROVIDER_ENCRYPTION_KEY?: string;
+  LINE_PROVIDER_ALLOWED_ORIGINS?: string;
+  /** 可選：語音／影片轉文字的 HTTP 端點；未設時降級為佔位描述。 */
   LINE_ASR_URL?: string;
-  /** 可選：覆寫橘子汽水端點（預設 https://juziqishui.org/v1；/v1beta 是 Gemini 原生 API，沒有 /chat/completions，會 404）。 */
-  JUZI_BASE_URL?: string;
   /** 可選：覆寫連續訊息合併的等待時間（毫秒；預設安靜期 30000、上限 300000）。
    *  正式環境不填；測試用它把等待縮短，才不用每則訊息真的等一分鐘。 */
   LINE_BURST_QUIET_MS?: string;

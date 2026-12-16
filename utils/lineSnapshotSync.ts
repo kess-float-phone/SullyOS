@@ -11,11 +11,11 @@
 // userPersona/systemPrompt/世界書（含內容與停用）/記憶宮殿注入/思考鏈/對話 API、
 // 全域對話 API、預設（id＋模型＋地址）、LINE 綁定（角色 id＋開關＋地址）。
 // 最近訊息／行程／紀念日／定位不算——那些本來就每則訊息都在變，算進去就等於每則都推。
-// 只有指紋變了才真的組快照＋上傳；不變時連請求都不發。
+// 快照指紋不變就不重送；有效模型憑據獨立向 Worker 對帳。
 // lastSyncedHash／修訂號／指紋只在後端 ACK 之後寫（見 utils/lineSnapshot），
 // 上傳失敗按 5s／30s／2min／10min 退避重試，最多 4 次，之後等下一次觸發。
 // 任何一步失敗都只記 log、絕不阻塞 App、不拋到呼叫方。
-// Token、API key 絕不進指紋、不進 log、不上雲（快照本身也不帶 key）。
+// Token、API key 不進快照、指紋或 log；只在獨立的認證模型端點傳送。
 import { loadLineChannel, LINE_CHANNEL_STORAGE_KEY, type LineChannelConfig } from './lineChannel';
 import {
   buildLineSnapshot,
@@ -26,14 +26,15 @@ import {
   uploadLineSnapshot,
   type LineSnapshotPayload,
 } from './lineSnapshot';
-import type { APIConfig, CharacterProfile, UserProfile } from '../types';
+import type { APIConfig, ApiPreset, CharacterProfile, UserProfile } from '../types';
+import { LineProviderSyncError, clearLineProviderSyncCache, resolveLineProvider, safeLineHttpsUrl, sameLineProvider, syncLineProvider } from './lineProvider';
 
 export interface LineSnapshotSyncState {
   characters: CharacterProfile[];
   userProfile: UserProfile;
   apiConfig: APIConfig;
-  /** 對話預設（id＋模型＋地址）：預設內容變了，有效模型可能跟著變。 */
-  apiPresets?: Array<{ id: string; model?: string; baseUrl?: string }>;
+  /** Existing settings state; only public preset metadata goes into the snapshot fingerprint. */
+  apiPresets?: readonly ApiPreset[];
 }
 
 export interface LineSnapshotSyncStatus {
@@ -70,6 +71,7 @@ let lastSyncAt = 0;
 /** 一次上傳／拉取正在進行中：重疊的觸發（StrictMode、定時＋重試撞期）直接跳過，
 // 不會同時推兩次同一份快照。 */
 let attemptInFlight = false;
+let queuedAttempt: { reason: string; pull: boolean } | null = null;
 
 function clearTimer(timer: ReturnType<typeof setTimeout> | null): null {
   if (timer !== null) clearTimeout(timer);
@@ -91,7 +93,7 @@ function characterProjection(char: CharacterProfile): unknown {
     memoryPalaceInjection: char.memoryPalaceInjection ?? '',
     showThinkingChain: char.showThinkingChain === true,
     dialogueApi: char.dialogueApi ? {
-      baseUrl: char.dialogueApi.baseUrl || '',
+      baseUrl: safeLineHttpsUrl(char.dialogueApi.baseUrl || '')?.href ?? '',
       model: char.dialogueApi.model || '',
       temperature: char.dialogueApi.temperature ?? null,
       maxTokens: char.dialogueApi.maxTokens ?? null,
@@ -112,15 +114,17 @@ export function computeLineSnapshotFingerprint(
     // Invalidate a successful pre-allowlist upload even if the App state is identical.
     // Persist this only through the normal Worker ACK path below.
     privacyProjection: 'no-transcript-v1',
+    providerProjection: 1, // Replace old snapshots, even when App state is unchanged.
     user: { name: state.userProfile.name, bio: state.userProfile.bio ?? '' },
     char: char ? characterProjection(char) : null,
     globalApi: {
-      baseUrl: state.apiConfig.baseUrl ?? '',
+      baseUrl: safeLineHttpsUrl(state.apiConfig.baseUrl || '')?.href ?? '',
       model: state.apiConfig.model ?? '',
       temperature: state.apiConfig.temperature ?? null,
       maxTokens: state.apiConfig.maxTokens ?? null,
     },
-    presets: (state.apiPresets ?? []).map(preset => ({ id: preset.id, model: preset.model ?? '', baseUrl: preset.baseUrl ?? '' })),
+    presets: (state.apiPresets ?? []).map(preset => ({ id: preset.id, model: preset.config.model ?? '', baseUrl: safeLineHttpsUrl(preset.config.baseUrl || '')?.href ?? '',
+      temperature: preset.config.temperature ?? null, maxTokens: preset.config.maxTokens ?? null })),
     channel: { characterId: channel.characterId, enabled: channel.enabled, workerUrl: channel.workerUrl },
   });
 }
@@ -156,7 +160,7 @@ function scheduleRetry(reason: string): void {
   retryTimer = setTimeout(() => {
     retryTimer = null;
     // 重試時指紋重算：兩次嘗試之間狀態可能變了，用舊指紋寫水位會把新內容誤判為已同步。
-    void attemptSync(reason, null, false);
+    attemptSyncGuarded(reason, false);
   }, delay);
 }
 
@@ -177,7 +181,7 @@ async function attemptSync(reason: string, expectedFingerprint: string | null, p
     pending = false;
     return;
   }
-  if (!channel.workerUrl.trim() || !channel.token.trim() || !channel.characterId || !channel.enabled) {
+  if (!channel.workerUrl.trim() || !channel.token.trim() || !channel.characterId) {
     pending = false;
     return;
   }
@@ -187,8 +191,21 @@ async function attemptSync(reason: string, expectedFingerprint: string | null, p
     return;
   }
   const char = state.characters.find(item => item.id === channel.characterId);
-  if (!char) {
-    pending = false;
+  const matchingChannel = (live: LineChannelConfig) => (
+    live.workerUrl === channel.workerUrl && live.token === channel.token && live.characterId === channel.characterId
+  );
+  if (!channel.enabled || !char) {
+    const isCurrent = () => {
+      const live = loadLineChannel();
+      return matchingChannel(live) && (!live.enabled || !provider?.()?.characters.some(item => item.id === channel.characterId));
+    };
+    try {
+      await syncLineProvider(channel, null, { isCurrent });
+      setStatusAfterSuccess(false);
+    } catch (error) {
+      lastError = error instanceof LineProviderSyncError ? error.message : 'LINE 模型設定未能撤下';
+      if (isCurrent()) scheduleRetry(reason);
+    }
     return;
   }
   const fingerprint = expectedFingerprint ?? computeLineSnapshotFingerprint(state, channel);
@@ -196,20 +213,34 @@ async function attemptSync(reason: string, expectedFingerprint: string | null, p
   const upToDate = meta.lastFingerprint === fingerprint && meta.lastContentHash !== '';
   let snapshot: LineSnapshotPayload | null = null;
   let retryScheduled = false;
-  if (!upToDate) {
-    try {
-      snapshot = await buildLineSnapshot(char, state.userProfile, state.apiConfig);
+  let providerIssue: string | undefined;
+  try {
+    if (!upToDate) {
+      snapshot = await buildLineSnapshot(char, state.userProfile, state.apiConfig, state.apiPresets);
       await uploadLineSnapshot(channel, snapshot);
       recordLineSnapshotSynced(snapshot.contentHash, snapshot.revision, fingerprint);
-      setStatusAfterSuccess(true);
-    } catch (error) {
-      lastError = error instanceof Error ? error.message : String(error);
-      console.warn('[LineSnapshotSync] 快照上傳失敗，將重試：', lastError);
-      scheduleRetry(reason);
-      retryScheduled = true;
+      lastSyncAt = Date.now();
     }
-  } else {
+    // Always check the current effective slot, even if the non-secret snapshot
+    // fingerprint didn't change (a key-only rotation/clear is intentionally invisible there).
+    const resolved = resolveLineProvider(state.apiConfig, char, state.apiPresets);
+    const isCurrent = () => {
+      const live = loadLineChannel();
+      const latest = provider?.();
+      const latestChar = latest?.characters.find(item => item.id === channel.characterId);
+      return matchingChannel(live) && live.enabled && !!latest && !!latestChar
+        && sameLineProvider(resolved.provider, resolveLineProvider(latest.apiConfig, latestChar, latest.apiPresets).provider);
+    };
+    await syncLineProvider(channel, resolved.provider, { isCurrent });
+    providerIssue = resolved.issue;
     setStatusAfterSuccess(false);
+    if (providerIssue) lastError = providerIssue;
+  } catch (error) {
+    lastError = error instanceof LineProviderSyncError ? error.message : 'LINE 同步失敗';
+    // The helpers generate fixed, credential-free diagnostics; do not log errors or payloads here.
+    console.warn('[LineSnapshotSync] 同步未完成，將重試');
+    scheduleRetry(reason);
+    retryScheduled = true;
   }
   if (pullMessages) {
     try {
@@ -225,16 +256,26 @@ async function attemptSync(reason: string, expectedFingerprint: string | null, p
 }
 
 function attemptSyncGuarded(reason: string, pullMessages: boolean): void {
-  // 進行中就跳過：同一個指紋不會同時推兩次；下一輪觸發會再比對。
-  if (attemptInFlight) return;
+  // Serialize requests, but remember a settings change made during an in-flight
+  // upload. Otherwise that key change can disappear until the long polling interval.
+  if (attemptInFlight) {
+    queuedAttempt = { reason, pull: pullMessages || !!queuedAttempt?.pull };
+    return;
+  }
   attemptInFlight = true;
   pending = true;
   void attemptSync(reason, null, pullMessages).catch(error => {
-    lastError = error instanceof Error ? error.message : String(error);
-    console.warn('[LineSnapshotSync] 快照同步出錯：', lastError);
+    lastError = 'LINE 同步失敗';
+    console.warn('[LineSnapshotSync] 快照同步出錯');
     pending = false;
   }).finally(() => {
     attemptInFlight = false;
+    const next = queuedAttempt;
+    queuedAttempt = null;
+    if (provider && next) {
+      retryTimer = clearTimer(retryTimer);
+      attemptSyncGuarded(next.reason, next.pull);
+    }
   });
 }
 
@@ -301,6 +342,8 @@ export function shutdownLineSnapshotSync(): void {
   debounceTimer = clearTimer(debounceTimer);
   retryTimer = clearTimer(retryTimer);
   attemptInFlight = false;
+  queuedAttempt = null;
+  clearLineProviderSyncCache();
   if (intervalTimer !== null) {
     clearInterval(intervalTimer);
     intervalTimer = null;

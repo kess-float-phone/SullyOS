@@ -66,7 +66,8 @@ import {
   type ParsedLineEvent,
 } from './line-protocol';
 import { buildLineCharacterRequest, type ContextMessage } from './context';
-import { buildDialogueRequestBody, callJuziChat, LlmError } from './llm';
+import { buildDialogueRequestBody, callLineChat, LlmError } from './llm';
+import { ensureProviderBindingPolicy, LineProviderError, readLineProvider, validateLineProvider, writeLineProvider } from './provider';
 import { analyseIncomingMedia, extractThreadsUrl } from './media';
 import { handleThreadsRequest, runThreadsCron } from './threads';
 import { buildActivityPrompt } from './activity-timeline';
@@ -550,6 +551,7 @@ export const processBurstRows = async (
   const publish = (draft: string, wasSending: boolean, recovered: boolean) =>
     sendBurstWithActivity(env, {
       draft, wasSending, recovered, route, activityScope, primary, deliveryRow, now, fetchFn,
+      characterId,
       burstSize: rows.length, log: deps.log, send: sendReply,
     });
 
@@ -630,12 +632,12 @@ export const processBurstRows = async (
     messages[0] = { role: 'system', content: `${messages[0].content}\n\n${timeline}` };
   }
   const dialogueApi = snapshot.dialogueApi || snapshot.char.dialogueApi;
-  const body = buildDialogueRequestBody(dialogueApi, snapshot.thinkingActive ?? !!snapshot.char.showThinkingChain, messages);
+  const buildBody = (model: string) => buildDialogueRequestBody({ ...dialogueApi, model }, snapshot.thinkingActive ?? !!snapshot.char.showThinkingChain, messages);
 
   let replyText: string;
   try {
     deps.log?.('llm_start', { burst: rows.length });
-    const result = await callJuziChat(env, body, fetchFn, { retryDelays: deps.retryDelays });
+    const result = await callLineChat(env, characterId, buildBody, fetchFn, { retryDelays: deps.retryDelays });
     deps.log?.('llm_done', { attempts: result.attempts });
     // 簡短硬上限：超過 150 字截到最後一個完整句尾再發，不斷在句中、不合併成大氣泡。
     replyText = truncateLineReply(result.text);
@@ -1156,12 +1158,46 @@ const handleSnapshot = async (request: Request, env: LineEnv): Promise<Response>
   if (!snapshot || snapshot.version !== 1 || !snapshot.characterId || !snapshot.char) {
     return json({ error: 'invalid snapshot' }, 400);
   }
-  // 快照不帶 apiKey：即使瀏覽器誤傳也直接丟掉，Worker 只用自己的 Secret。
-  if (snapshot.dialogueApi) delete (snapshot.dialogueApi as Record<string, unknown>).apiKey;
-  if (snapshot.char.dialogueApi) delete (snapshot.char.dialogueApi as Record<string, unknown>).apiKey;
+  // This endpoint receives JSON only. Drop common credential fields at any depth;
+  // authenticated model credentials must go through the separate encrypted vault.
+  snapshot = JSON.parse(JSON.stringify(snapshot, (key, value) =>
+    /^(?:api[_-]?key|token|authorization|(?:client|channel)[_-]?secret|access[_-]?token|refresh[_-]?token|bearer[_-]?token)$/i.test(key)
+      ? undefined : value)) as LineSnapshot;
+  await ensureProviderBindingPolicy(env);
   await putSnapshot(env.DB, snapshot, Date.now());
   await setBotConfigFields(env.DB, { character_id: snapshot.characterId }, Date.now());
   return json({ ok: true, characterId: snapshot.characterId, snapshotVersion: snapshot.snapshotVersion });
+};
+
+const handleProvider = async (request: Request, env: LineEnv): Promise<Response> => {
+  if (!(await requireWorkerToken(request, env))) return json({ error: 'unauthorized' }, 401);
+  let input: { characterId?: unknown; provider?: unknown };
+  try {
+    const raw = await request.text();
+    if (raw.length > 16_384) return json({ error: 'line_provider_bad_config' }, 400);
+    input = JSON.parse(raw);
+  } catch { return json({ error: 'line_provider_bad_config' }, 400); }
+  if (!input || typeof input.characterId !== 'string' || !input.characterId || input.provider === undefined) {
+    return json({ error: 'line_provider_bad_config' }, 400);
+  }
+  try {
+    const config = await getBotConfig(env.DB);
+    if (config.character_id !== input.characterId || !(await getSnapshot(env.DB, input.characterId))) {
+      return json({ error: 'line_provider_character_mismatch' }, 409);
+    }
+    const provider = input.provider === null ? null : validateLineProvider(input.provider, env);
+    await ensureProviderBindingPolicy(env);
+    if (!(await writeLineProvider(env, input.characterId, provider, true))) {
+      return json({ error: 'line_provider_character_mismatch' }, 409);
+    }
+    const response = json({ ok: true, configured: provider !== null });
+    response.headers.set('Cache-Control', 'no-store');
+    return response;
+  } catch (error) {
+    const code = error instanceof LineProviderError ? error.code : 'stored-config-unavailable';
+    const status = code === 'bad-config' ? 400 : code === 'not-allowed' ? 403 : 503;
+    return json({ error: 'line_provider_' + code.replace(/-/g, '_') }, status);
+  }
 };
 
 const handleSync = async (request: Request, env: LineEnv): Promise<Response> => {
@@ -1237,12 +1273,17 @@ const handleStatus = async (request: Request, env: LineEnv): Promise<Response> =
   if (!(await requireWorkerToken(request, env))) return json({ error: 'unauthorized' }, 401);
   const config = await getBotConfig(env.DB);
   const summary = await getStatusSummary(env.DB, config.character_id);
+  let providerStatus: 'not_configured' | 'configured' | 'unavailable' = 'not_configured';
+  try {
+    if (config.character_id && await readLineProvider(env, config.character_id)) providerStatus = 'configured';
+  } catch { providerStatus = 'unavailable'; }
   return json({
     ok: true,
     enabled: config.enabled,
     ownerUserId: config.owner_user_id,
     whitelist: config.whitelist,
     characterId: config.character_id,
+    providerStatus,
     pending: summary.pending,
     processing: summary.processing,
     failed: summary.failed,
@@ -1272,6 +1313,7 @@ const handleAdmin = async (request: Request, env: LineEnv): Promise<Response> =>
     }, nowMs);
   }
   if (typeof body.characterId === 'string' && body.characterId) {
+    await ensureProviderBindingPolicy(env);
     await setBotConfigFields(env.DB, { character_id: body.characterId }, nowMs);
   }
   const config = await getBotConfig(env.DB);
@@ -1364,6 +1406,9 @@ export default {
       if (threadsRes) return withCors(threadsRes);
       if (url.pathname === '/line-snapshot' && request.method === 'POST') {
         return withCors(await handleSnapshot(request, env));
+      }
+      if (url.pathname === '/line-provider' && request.method === 'POST') {
+        return withCors(await handleProvider(request, env));
       }
       if (url.pathname === '/line-sync' && request.method === 'GET') {
         return withCors(await handleSync(request, env));

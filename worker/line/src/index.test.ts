@@ -1,3 +1,4 @@
+import { writeLineProvider } from './provider';
 // worker/line/src/index.test.ts
 // webhook＋queue 端到端（單元層級）：簽名、入隊、去重、白名單、生成、Reply/Push、寫回 outbox，
 // 全部用 stub fetch（LINE API＋橘子汽水）、mock Queue 與 node:sqlite D1 adapter 跑，不碰真服務。
@@ -133,7 +134,8 @@ const makeEnv = (opts: {
     LINE_CHANNEL_SECRET: SECRET,
     LINE_CHANNEL_ACCESS_TOKEN: 'test-token',
     LINE_WORKER_TOKEN: 'worker-token',
-    JUZI_API_KEY: 'juzi-key',
+    LINE_PROVIDER_ALLOWED_ORIGINS: 'https://juziqishui.org',
+    LINE_PROVIDER_ENCRYPTION_KEY: btoa('01234567890123456789012345678901'),
     // 合併等待預設縮短（正式預設是 30 秒規則；傳 null 時不設，走正式預設）。
     ...(opts.burstQuietMs !== null ? { LINE_BURST_QUIET_MS: String(opts.burstQuietMs ?? 100) } : {}),
     ...(opts.burstMaxWaitMs !== null ? { LINE_BURST_MAX_WAIT_MS: String(opts.burstMaxWaitMs ?? 2000) } : {}),
@@ -245,6 +247,7 @@ describe('sullyos-line webhook', () => {
     ({ env, calls, queued, waitUntils } = makeEnv());
     await ensureSchema(env.DB as unknown as SqlExecutor);
     await putSnapshot(env.DB as unknown as SqlExecutor, testSnapshot(), Date.now());
+    await writeLineProvider(env, testSnapshot().characterId, { baseUrl:'https://juziqishui.org/v1', apiKey:'fixture-provider-key', model:testSnapshot().dialogueApi!.model! });
     await setBotConfigFields(env.DB as unknown as SqlExecutor, { character_id: 'char-1' }, Date.now());
   });
 
@@ -286,6 +289,7 @@ describe('sullyos-line webhook', () => {
     ({ env, calls, queued, waitUntils } = makeEnv({ readStatus: 400 }));
     await ensureSchema(env.DB as unknown as SqlExecutor);
     await putSnapshot(env.DB as unknown as SqlExecutor, testSnapshot(), Date.now());
+    await writeLineProvider(env, testSnapshot().characterId, { baseUrl:'https://juziqishui.org/v1', apiKey:'fixture-provider-key', model:testSnapshot().dialogueApi!.model! });
     await setBotConfigFields(env.DB as unknown as SqlExecutor, { character_id: 'char-1', owner_user_id: 'U111' }, Date.now());
     const body = webhookEvent();
     const res = await worker.fetch(webhookRequest(body, sign(body)), env, ctx(waitUntils));
@@ -447,6 +451,7 @@ describe('sullyos-line webhook', () => {
     ({ env, calls, queued, waitUntils } = makeEnv({ juziOk: false }));
     await ensureSchema(env.DB as unknown as SqlExecutor);
     await putSnapshot(env.DB as unknown as SqlExecutor, testSnapshot(), Date.now());
+    await writeLineProvider(env, testSnapshot().characterId, { baseUrl:'https://juziqishui.org/v1', apiKey:'fixture-provider-key', model:testSnapshot().dialogueApi!.model! });
     await setBotConfigFields(env.DB as unknown as SqlExecutor, { character_id: 'char-1' }, Date.now());
     const body = webhookEvent();
     await worker.fetch(webhookRequest(body, sign(body)), env, ctx(waitUntils));
@@ -503,6 +508,7 @@ describe('sullyos-line queue consumer', () => {
     ({ env, calls, queued, waitUntils } = makeEnv());
     await ensureSchema(env.DB as unknown as SqlExecutor);
     await putSnapshot(env.DB as unknown as SqlExecutor, testSnapshot(), Date.now());
+    await writeLineProvider(env, testSnapshot().characterId, { baseUrl:'https://juziqishui.org/v1', apiKey:'fixture-provider-key', model:testSnapshot().dialogueApi!.model! });
     await setBotConfigFields(env.DB as unknown as SqlExecutor, { character_id: 'char-1' }, Date.now());
   });
 
@@ -524,6 +530,7 @@ describe('sullyos-line queue consumer', () => {
     ({ env, calls, queued, waitUntils } = makeEnv({ juziStatus: 404 }));
     await ensureSchema(env.DB as unknown as SqlExecutor);
     await putSnapshot(env.DB as unknown as SqlExecutor, testSnapshot(), Date.now());
+    await writeLineProvider(env, testSnapshot().characterId, { baseUrl:'https://juziqishui.org/v1', apiKey:'fixture-provider-key', model:testSnapshot().dialogueApi!.model! });
     await setBotConfigFields(env.DB as unknown as SqlExecutor, { character_id: 'char-1' }, Date.now());
     const body = webhookEvent();
     await worker.fetch(webhookRequest(body, sign(body)), env, ctx(waitUntils));
@@ -600,6 +607,7 @@ describe('sullyos-line queue consumer', () => {
     ({ env, calls, queued, waitUntils } = makeEnv({ juziText: '在呢，收到信號了。\n\n看樣子測試順利通過了？' }));
     await ensureSchema(env.DB as unknown as SqlExecutor);
     await putSnapshot(env.DB as unknown as SqlExecutor, testSnapshot(), Date.now());
+    await writeLineProvider(env, testSnapshot().characterId, { baseUrl:'https://juziqishui.org/v1', apiKey:'fixture-provider-key', model:testSnapshot().dialogueApi!.model! });
     await setBotConfigFields(env.DB as unknown as SqlExecutor, { character_id: 'char-1' }, Date.now());
     const body = webhookEvent();
     await worker.fetch(webhookRequest(body, sign(body)), env, ctx(waitUntils));
@@ -680,6 +688,7 @@ describe('sullyos-line queue consumer', () => {
     ({ env, calls, queued, waitUntils } = makeEnv({ juziText: '三句都收到了，一次回你。\n\n先說第一句的答案。' }));
     await ensureSchema(env.DB as unknown as SqlExecutor);
     await putSnapshot(env.DB as unknown as SqlExecutor, testSnapshot(), Date.now());
+    await writeLineProvider(env, testSnapshot().characterId, { baseUrl:'https://juziqishui.org/v1', apiKey:'fixture-provider-key', model:testSnapshot().dialogueApi!.model! });
     await setBotConfigFields(env.DB as unknown as SqlExecutor, { character_id: 'char-1' }, Date.now());
     const db = env.DB as unknown as SqlExecutor;
     const body = webhookBurst(['第一句', '第二句', '第三句']);
@@ -798,6 +807,7 @@ describe('30 秒分組規則（collectBurst 假時鐘單元測試）', () => {
     ({ env, calls, queued, waitUntils } = makeEnv({ burstQuietMs: null, burstMaxWaitMs: null }));
     await ensureSchema(env.DB as unknown as SqlExecutor);
     await putSnapshot(env.DB as unknown as SqlExecutor, testSnapshot(), Date.now());
+    await writeLineProvider(env, testSnapshot().characterId, { baseUrl:'https://juziqishui.org/v1', apiKey:'fixture-provider-key', model:testSnapshot().dialogueApi!.model! });
     await setBotConfigFields(env.DB as unknown as SqlExecutor, { character_id: 'char-1' }, Date.now());
   });
 
@@ -900,6 +910,7 @@ describe('sullyos-line 群組', () => {
     ({ env, calls, queued, waitUntils } = makeEnv({ profiles: { U999: '阿明' } }));
     await ensureSchema(env.DB as unknown as SqlExecutor);
     await putSnapshot(env.DB as unknown as SqlExecutor, testSnapshot(), Date.now());
+    await writeLineProvider(env, testSnapshot().characterId, { baseUrl:'https://juziqishui.org/v1', apiKey:'fixture-provider-key', model:testSnapshot().dialogueApi!.model! });
     await setBotConfigFields(env.DB as unknown as SqlExecutor, { character_id: 'char-1', owner_user_id: 'U111' }, Date.now());
   });
 
@@ -973,6 +984,7 @@ describe('sullyos-line 群組', () => {
     ({ env, calls, queued, waitUntils } = makeEnv({ profiles: { U999: '阿明' } }));
     await ensureSchema(env.DB as unknown as SqlExecutor);
     await putSnapshot(env.DB as unknown as SqlExecutor, testSnapshot(), Date.now());
+    await writeLineProvider(env, testSnapshot().characterId, { baseUrl:'https://juziqishui.org/v1', apiKey:'fixture-provider-key', model:testSnapshot().dialogueApi!.model! });
     await setBotConfigFields(env.DB as unknown as SqlExecutor, { character_id: 'char-1', owner_user_id: 'U111' }, Date.now());
     const body2 = webhookGroup([
       { userId: 'U999', text: '以晝你看' },
@@ -1001,6 +1013,7 @@ describe('sullyos-line 群組', () => {
     ({ env, calls, queued, waitUntils } = makeEnv({ profiles: { U999: '阿明' } }));
     await ensureSchema(env.DB as unknown as SqlExecutor);
     await putSnapshot(env.DB as unknown as SqlExecutor, testSnapshot(), Date.now());
+    await writeLineProvider(env, testSnapshot().characterId, { baseUrl:'https://juziqishui.org/v1', apiKey:'fixture-provider-key', model:testSnapshot().dialogueApi!.model! });
     await setBotConfigFields(env.DB as unknown as SqlExecutor, { character_id: 'char-1' }, Date.now());
     const body = webhookGroup([{ userId: 'U999', text: '以晝你看這個' }]);
     await worker.fetch(webhookRequest(body, sign(body)), env, ctx(waitUntils));
@@ -1043,6 +1056,7 @@ describe('sullyos-line 簡短回覆', () => {
     ({ env, calls, queued, waitUntils } = makeEnv({ juziText: LONG_REPLY }));
     await ensureSchema(env.DB as unknown as SqlExecutor);
     await putSnapshot(env.DB as unknown as SqlExecutor, testSnapshot(), Date.now());
+    await writeLineProvider(env, testSnapshot().characterId, { baseUrl:'https://juziqishui.org/v1', apiKey:'fixture-provider-key', model:testSnapshot().dialogueApi!.model! });
     await setBotConfigFields(env.DB as unknown as SqlExecutor, { character_id: 'char-1' }, Date.now());
   });
 
@@ -1106,6 +1120,7 @@ describe('媒體：圖片／影片／連結（2026-12-15 筆照片事件）', ()
     }));
     await ensureSchema(env.DB as unknown as SqlExecutor);
     await putSnapshot(env.DB as unknown as SqlExecutor, testSnapshot(), Date.now());
+    await writeLineProvider(env, testSnapshot().characterId, { baseUrl:'https://juziqishui.org/v1', apiKey:'fixture-provider-key', model:testSnapshot().dialogueApi!.model! });
     await setBotConfigFields(env.DB as unknown as SqlExecutor, { character_id: 'char-1' }, Date.now());
   });
 
@@ -1198,5 +1213,87 @@ describe('媒體：圖片／影片／連結（2026-12-15 筆照片事件）', ()
     expect(text).toContain('寫起來很滑順');
     expect(text).toContain('文具控');
     expect(text).toContain('附帶連結已讀到');
+  });
+});
+
+describe('LINE provider BYOK endpoint and routing', () => {
+  it('snapshot rebinding clears the prior provider and rejects nested credential persistence', async () => {
+    const { env, waitUntils } = makeEnv();
+    await ensureSchema(env.DB);
+    await putSnapshot(env.DB, testSnapshot(), Date.now());
+    await setBotConfigFields(env.DB, { character_id: 'char-1' }, Date.now());
+    await writeLineProvider(env,'char-1',{baseUrl:'https://juziqishui.org/v1',apiKey:'redact-this',model:'mock-model'});
+    const snapshot = {...testSnapshot(), characterId:'new-char',
+      char:{...testSnapshot().char, id:'new-char', rogue:{api_key:'must-not-persist', notes:'retain-normal-field'}}};
+    const req = new Request('https://line.example/line-snapshot',{method:'POST', headers:{
+      Authorization:'Bearer worker-token','Content-Type':'application/json',
+    },body:JSON.stringify(snapshot)});
+    expect((await worker.fetch(req,env,ctx(waitUntils))).status).toBe(200);
+    const { readLineProvider } = await import('./provider');
+    expect(await readLineProvider(env,'char-1')).toBeNull();
+    const storedSnapshot = await env.DB.prepare('SELECT snapshot_json FROM line_context_snapshots WHERE character_id=?')
+      .bind('new-char').first<{snapshot_json:string}>();
+    expect(storedSnapshot?.snapshot_json).not.toContain('must-not-persist');
+    expect(storedSnapshot?.snapshot_json).toContain('retain-normal-field');
+  });
+
+  it('requires bearer and matching bound role; stores a sealed secret, replaces model and destination, revokes without legacy fallback', async () => {
+    const { env, waitUntils } = makeEnv();
+    await ensureSchema(env.DB);
+    await putSnapshot(env.DB, testSnapshot(), Date.now());
+    await setBotConfigFields(env.DB, { character_id: 'char-1' }, Date.now());
+    env.LINE_PROVIDER_ALLOWED_ORIGINS = 'https://provider.example';
+    const { callLineChat, buildDialogueRequestBody } = await import('./llm');
+    const { readLineProvider } = await import('./provider');
+    const makeRequest = (provider: unknown, characterId='char-1', token='worker-token') => new Request('https://line.example/line-provider', {
+      method:'POST',headers:{Authorization:'Bearer '+token, 'Content-Type':'application/json'},
+      body:JSON.stringify({characterId,provider}),
+    });
+    const provider = {baseUrl:'https://provider.example/custom/v1/', apiKey:'fixture-never-in-d1', model:'custom-model'};
+    expect((await worker.fetch(makeRequest(provider,'char-1','wrong'),env,ctx(waitUntils))).status).toBe(401);
+    expect((await worker.fetch(makeRequest(provider,'not-mine'),env,ctx(waitUntils))).status).toBe(409);
+    expect((await worker.fetch(makeRequest({...provider,baseUrl:'https://provider.example.evil.example/v1'}),env,ctx(waitUntils))).status).toBe(403);
+    env.LINE_PROVIDER_ALLOWED_ORIGINS = '';
+    expect((await worker.fetch(makeRequest(provider),env,ctx(waitUntils))).status).toBe(403);
+    env.LINE_PROVIDER_ALLOWED_ORIGINS = 'https://provider.example';
+    const write = await worker.fetch(makeRequest(provider),env,ctx(waitUntils));
+    expect(await write.json()).toEqual({ok:true,configured:true});
+    const stored = await env.DB.prepare('SELECT sealed FROM line_provider_sealed_v1 WHERE character_id = ?').bind('char-1').first<{sealed:string}>();
+    expect(stored?.sealed).toMatch(/^v1\./);
+    expect(stored?.sealed).not.toContain(provider.apiKey);
+    expect(stored?.sealed).not.toContain(provider.baseUrl);
+    expect(await readLineProvider(env,'char-1')).toEqual({...provider,baseUrl:'https://provider.example/custom/v1'});
+    const statusRequest = () => new Request('https://line.example/line-status',{headers:{Authorization:'Bearer worker-token'}});
+    const status = await worker.fetch(statusRequest(),env,ctx(waitUntils));
+    const statusText = await status.text();
+    expect(JSON.parse(statusText).providerStatus).toBe('configured');
+    expect(statusText).not.toContain(provider.apiKey);
+    const changeRole = (characterId: string) => worker.fetch(new Request('https://line.example/line-admin', {
+      method:'POST', headers:{Authorization:'Bearer worker-token','Content-Type':'application/json'},
+      body:JSON.stringify({characterId}),
+    }),env,ctx(waitUntils));
+    expect((await changeRole('different-role')).status).toBe(200);
+    expect(await readLineProvider(env,'char-1')).toBeNull();
+    expect((await changeRole('char-1')).status).toBe(200);
+    expect(await readLineProvider(env,'char-1')).toBeNull();
+    expect((await worker.fetch(makeRequest(provider),env,ctx(waitUntils))).status).toBe(200);
+    let emitted=0;
+    const fake = (async (url: string | URL | Request, init?: RequestInit) => {
+      emitted++;
+      expect(String(url)).toBe('https://provider.example/custom/v1/chat/completions');
+      expect(new Headers(init?.headers).get('Authorization')).toBe('Bearer '+provider.apiKey);
+      expect(JSON.parse(String(init?.body)).model).toBe('custom-model');
+      expect(init?.redirect).toBe('error');
+      return Response.json({choices:[{message:{content:'fixture response'}}]});
+    }) as typeof fetch;
+    const body = (model:string) => buildDialogueRequestBody({model},false,[]);
+    await callLineChat(env,'char-1',body,fake,{retryDelays:[]});
+    await expect(callLineChat(env,'char-1',body,fake,{publicThreads:true})).rejects.toMatchObject({message:'threads_provider_not_authorized'});
+    env.LINE_PROVIDER_ENCRYPTION_KEY = btoa('11111111111111111111111111111111');
+    await expect(callLineChat(env,'char-1',body,fake,{retryDelays:[]})).rejects.toMatchObject({message:'line_provider_unavailable'});
+    expect(await (await worker.fetch(makeRequest(null),env,ctx(waitUntils))).json()).toEqual({ok:true,configured:false});
+    Object.assign(env,{JUZI_API_KEY:'legacy-must-be-ignored',JUZI_BASE_URL:'https://legacy.example/v1'});
+    await expect(callLineChat(env,'char-1',body,fake,{retryDelays:[]})).rejects.toMatchObject({message:'line_provider_not_configured'});
+    expect(emitted).toBe(1);
   });
 });

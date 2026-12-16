@@ -6,6 +6,10 @@ compatibility_date = "2026-01-01"
 # Cloudflare 帳號／區域下的地址會被當成內網調用直接拒掉。
 compatibility_flags = ["global_fetch_strictly_public"]
 
+# LINE model BYOK: no provider API key is configured in Worker variables/secrets.
+# LINE_PROVIDER_ENCRYPTION_KEY is vault material only: base64 encoding of 32 random bytes.
+# LINE_PROVIDER_ALLOWED_ORIGINS permits exact public HTTPS origins (comma-separated).
+
 # 部署時保留面板上手填的環境變數。
 # wrangler 預設「先刪光所有 vars，再按設定檔裡的 [vars] 重設」，
 # 而這份設定根本沒有 [vars] 段——於是每次部署都會把面板上手加的
@@ -33,7 +37,6 @@ enabled = true
 #   LINE_CHANNEL_SECRET        LINE Developers → channel → Messaging API → Channel secret（驗簽，必填）
 #   LINE_CHANNEL_ACCESS_TOKEN  LINE Developers 簽發的 channel access token（Reply／Push／下載媒體，必填）
 #   LINE_WORKER_TOKEN          隨機生成的前端口令（snapshot／sync／status／admin 用，必填）
-#   JUZI_API_KEY               橘子汽水 API key（帳號 kess0919；Worker 端調模型，必填）
 #   LINE_OWNER_USER_ID         選填：Kess 的 LINE userId；不填則等第一位傳訊者自動鎖定
 #   LINE_ACTIVITY_ENABLED    'true' 才開啟共用角色活動；未設時不改舊的 LINE 回覆路由。
 #   LINE_ACTIVITY_GROUP_IDS  已獲准的群組／聊天室 ID，逗號分隔；不允許任意群取得私人上下文。

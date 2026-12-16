@@ -14,8 +14,9 @@ import { resolveDialogueApi } from './characterApi';
 import { getLastInnerState } from './emotionState';
 import { getCachedUserHolidayReminder } from './userHolidays';
 import { DB } from './db';
-import type { APIConfig, CharacterProfile, UserProfile } from '../types';
-import { lineAuthHeaders, type LineChannelConfig } from './lineChannel';
+import type { APIConfig, ApiPreset, CharacterProfile, UserProfile } from '../types';
+import { lineAuthHeaders, loadLineChannel, type LineChannelConfig } from './lineChannel';
+import { LineProviderSyncError, lineWorkerEndpoint, resolveLineProvider, safeLineHttpsUrl, syncLineProvider } from './lineProvider';
 import { buildLineSnapshotChar, type LineSnapshotCharacter } from './lineSnapshotProjection';
 import { runLineMemoryBridge } from './lineMemoryBridge';
 export { buildLineSnapshotChar, type LineSnapshotCharacter } from './lineSnapshotProjection';
@@ -149,6 +150,7 @@ export const buildLineSnapshot = async (
   char: CharacterProfile,
   user: UserProfile,
   globalApi: APIConfig,
+  presets?: readonly ApiPreset[],
 ): Promise<LineSnapshotPayload> => {
   const [scheduleText, anniversaryHint] = await Promise.all([
     ContextBuilder.buildCurrentScheduleContext(char).catch(() => ''),
@@ -156,10 +158,10 @@ export const buildLineSnapshot = async (
   ]);
   const recentMessages: LineSnapshotPayload['recentMessages'] = [];
   const lastInteractionTs = Date.now();
-  // 对话 API 取角色→全局的解析结果；apiKey 绝不上云，Worker 用自己的 JUZI_API_KEY。
-  const effective = resolveDialogueApi(globalApi, char);
+  // Snapshot carries non-secret model metadata only. Credentials have their own route.
+  const effective = resolveDialogueApi(globalApi, char, undefined, presets);
   const dialogueApi = {
-    baseUrl: effective.baseUrl || undefined,
+    baseUrl: safeLineHttpsUrl(effective.baseUrl || '') ? effective.baseUrl : undefined,
     model: effective.model || undefined,
     temperature: typeof effective.temperature === 'number' ? effective.temperature : undefined,
     maxTokens: typeof effective.maxTokens === 'number' ? effective.maxTokens : undefined,
@@ -216,14 +218,23 @@ export const uploadLineSnapshot = async (
 ): Promise<boolean> => {
   const headers = lineAuthHeaders(config);
   if (!config.workerUrl.trim() || !headers) throw new Error('请先填 Worker 地址和 LINE_WORKER_TOKEN');
-  const res = await fetch(`${config.workerUrl.trim().replace(/\/+$/, '')}/line-snapshot`, {
-    method: 'POST',
-    headers: { ...headers, 'Content-Type': 'application/json' },
-    body: JSON.stringify(snapshot),
-  });
-  if (!res.ok) {
-    const detail = await res.text().catch(() => '');
-    throw new Error(`快照上传失败（${res.status}）${detail ? `：${detail.slice(0, 120)}` : ''}`);
+  const endpoint = lineWorkerEndpoint(config.workerUrl, 'line-snapshot');
+  let res: Response;
+  try {
+    res = await fetch(endpoint, {
+      method: 'POST',
+      headers: { ...headers, 'Content-Type': 'application/json' },
+      body: JSON.stringify(snapshot),
+      credentials: 'omit', cache: 'no-store', redirect: 'error',
+    });
+  } catch {
+    throw new LineProviderSyncError('快照上傳失敗：無法連線到已綁定的 Worker');
+  }
+  if (!res.ok) throw new LineProviderSyncError(`快照上传失败（${res.status}）`);
+  const receipt: unknown = await res.json().catch(() => null);
+  if (!receipt || typeof receipt !== 'object' || !('ok' in receipt) || receipt.ok !== true
+      || !('characterId' in receipt) || receipt.characterId !== snapshot.characterId) {
+    throw new LineProviderSyncError('快照上傳失敗：Worker 未確認此角色綁定');
   }
   return true;
 };
@@ -237,7 +248,18 @@ export const uploadCurrentLineSnapshot = async (
 ): Promise<boolean> => {
   const snapshot = await buildLineSnapshot(char, user, globalApi);
   const ok = await uploadLineSnapshot(config, snapshot);
-  if (ok) recordLineSnapshotSynced(snapshot.contentHash, snapshot.revision);
+  if (ok) {
+    recordLineSnapshotSynced(snapshot.contentHash, snapshot.revision);
+    const selected = resolveLineProvider(globalApi, char);
+    const isCurrent = () => {
+      const live = loadLineChannel();
+      return live.enabled === config.enabled && live.workerUrl === config.workerUrl.trim().replace(/\/+$/, '')
+        && live.token === config.token.trim() && live.characterId === char.id;
+    };
+    if (!isCurrent()) throw new LineProviderSyncError('LINE 綁定已變更，未傳送模型設定');
+    await syncLineProvider({ ...config, characterId: char.id }, config.enabled ? selected.provider : null, { force: true, isCurrent });
+    if (config.enabled && selected.issue) throw new LineProviderSyncError(selected.issue);
+  }
   return ok;
 };
 

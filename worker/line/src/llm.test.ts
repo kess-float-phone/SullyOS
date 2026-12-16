@@ -1,7 +1,7 @@
 // worker/line/src/llm.test.ts
 // 對話請求體（buildDialogueRequestBase 同款取值）與輸出標籤過濾。
 import { describe, expect, it } from 'vitest';
-import { buildDialogueRequestBody, callJuziChat, LlmError, stripModelControlTags } from './llm';
+import { buildDialogueRequestBody, callConfiguredChat, LlmError, stripModelControlTags } from './llm';
 
 describe('buildDialogueRequestBody', () => {
   it('取快照 dialogueApi 的 model / temperature / maxTokens，stream 固定 false', () => {
@@ -43,33 +43,23 @@ describe('stripModelControlTags', () => {
   });
 });
 
-describe('callJuziChat 端點', () => {
+describe('callConfiguredChat 端點', () => {
   const body = buildDialogueRequestBody({ model: 'gemini-3.1-pro-preview' }, false, [{ role: 'user', content: '嗨' }]);
 
-  it('預設 base URL 是 https://juziqishui.org/v1（/v1beta 沒有 /chat/completions，會 404）', async () => {
-    let seenUrl = '';
-    const fetchFn = (async (url: string | URL | Request) => {
-      seenUrl = String(url);
+  it('uses explicit profile path and blocks credentialed redirects', async () => {
+    const fetchFn = (async (url: string | URL | Request, init?: RequestInit) => {
+      expect(String(url)).toBe('https://provider.example/v1/chat/completions');
+      expect(init?.redirect).toBe('error');
+      expect(new Headers(init?.headers).get('Authorization')).toBe('Bearer fixture-provider-key');
       return Response.json({ choices: [{ message: { content: 'ok' } }] });
     }) as typeof fetch;
-    await callJuziChat({ JUZI_API_KEY: 'k' }, body, fetchFn, { retryDelays: [0, 0] });
-    expect(seenUrl).toBe('https://juziqishui.org/v1/chat/completions');
-  });
-
-  it('明確設定 JUZI_BASE_URL 時照用（去掉尾端斜線）', async () => {
-    let seenUrl = '';
-    const fetchFn = (async (url: string | URL | Request) => {
-      seenUrl = String(url);
-      return Response.json({ choices: [{ message: { content: 'ok' } }] });
-    }) as typeof fetch;
-    await callJuziChat({ JUZI_API_KEY: 'k', JUZI_BASE_URL: 'https://example.test/v1/' }, body, fetchFn, { retryDelays: [0, 0] });
-    expect(seenUrl).toBe('https://example.test/v1/chat/completions');
+    await callConfiguredChat({apiKey:'fixture-provider-key',baseUrl:'https://provider.example/v1',model:body.model}, body, fetchFn, {retryDelays:[]});
   });
 });
 
-describe('callJuziChat 重試', () => {
+describe('callConfiguredChat 重試', () => {
   const body = buildDialogueRequestBody({ model: 'gemini-3.1-pro-preview' }, false, [{ role: 'user', content: '嗨' }]);
-  const env = { JUZI_API_KEY: 'k' };
+  const env = { apiKey:'fixture-provider-key', baseUrl:'https://provider.example/v1', model:body.model };
 
   it('500 兩次後成功：重試 2 次拿到回覆', async () => {
     let n = 0;
@@ -78,14 +68,14 @@ describe('callJuziChat 重試', () => {
       if (n <= 2) return new Response('err', { status: 500 });
       return Response.json({ choices: [{ message: { content: '回來了' } }] });
     }) as typeof fetch;
-    const result = await callJuziChat(env, body, fetchFn, { retryDelays: [0, 0] });
+    const result = await callConfiguredChat(env, body, fetchFn, { retryDelays: [0, 0] });
     expect(result.text).toBe('回來了');
     expect(result.attempts).toBe(3);
   });
 
   it('500 三次：拋 server，不回罐頭訊息', async () => {
     const fetchFn = (async () => new Response('err', { status: 500 })) as typeof fetch;
-    await expect(callJuziChat(env, body, fetchFn, { retryDelays: [0, 0] })).rejects.toMatchObject({ kind: 'server' });
+    await expect(callConfiguredChat(env, body, fetchFn, { retryDelays: [0, 0] })).rejects.toMatchObject({ kind: 'server' });
   });
 
   it('401 不重試：只打一次', async () => {
@@ -94,17 +84,14 @@ describe('callJuziChat 重試', () => {
       n += 1;
       return new Response('bad', { status: 401 });
     }) as typeof fetch;
-    await expect(callJuziChat(env, body, fetchFn, { retryDelays: [0, 0] })).rejects.toBeInstanceOf(LlmError);
+    await expect(callConfiguredChat(env, body, fetchFn, { retryDelays: [0, 0] })).rejects.toBeInstanceOf(LlmError);
     expect(n).toBe(1);
   });
 
-  it('缺 JUZI_API_KEY 直接拋 auth，不發請求', async () => {
-    let n = 0;
-    const fetchFn = (async () => {
-      n += 1;
-      return Response.json({});
-    }) as typeof fetch;
-    await expect(callJuziChat({}, body, fetchFn, { retryDelays: [0, 0] })).rejects.toMatchObject({ kind: 'auth' });
-    expect(n).toBe(0);
+  it('does not echo upstream body, including when it repeats a credential', async () => {
+    const fetchFn = (async () => new Response('fixture-provider-key', {status:401})) as typeof fetch;
+    await expect(callConfiguredChat(env, body, fetchFn, {retryDelays:[]})).rejects.toMatchObject({message:'line_provider_auth_failed'});
+    const echo = (async () => Response.json({choices:[{message:{content:'fixture-provider-key'}}]})) as typeof fetch;
+    await expect(callConfiguredChat(env, body, echo, {retryDelays:[]})).rejects.toMatchObject({message:'line_provider_sensitive_output'});
   });
 });

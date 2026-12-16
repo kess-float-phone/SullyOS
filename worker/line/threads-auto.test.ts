@@ -16,6 +16,20 @@ import { buildThreadsCharacterRequest } from './src/context';
 import { stateSet } from './src/threads';
 import type { LineSnapshot, D1Database } from './src/types';
 
+// This suite exercises the existing scheduling/decision/publish machinery below
+// the transport boundary. Production public BYOK refusal is tested with the
+// unmocked transport in worker/line/src/index.test.ts.
+vi.mock('./src/llm', async importOriginal => {
+    const actual = await importOriginal<typeof import('./src/llm')>();
+    return { ...actual,
+        callLineChat: (...args: Parameters<typeof actual.callLineChat>) => {
+            const [_env, _characterId, makeBody, fetchFn, options] = args;
+            const profile = { baseUrl: 'https://juziqishui.org/v1', apiKey: 'fixture-public-key', model: 'mock-authorized-public-model' };
+            return actual.callConfiguredChat(profile, makeBody(profile.model), fetchFn, options);
+        },
+    };
+});
+
 // ─── 記憶體假 D1：支援 threadsAuto.ts＋threads.ts 實際發出的語句形狀 ───
 type Row = Record<string, any>;
 
@@ -222,7 +236,6 @@ const makeEnv = (db: FakeD1): ThreadsAutoEnv => ({
     // the auto-reply tests exercise the publish path, so enable it in the test env.
     THREADS_PUBLISH_ENABLED: 'true',
     LINE_WORKER_TOKEN: 'worker-token',
-    JUZI_API_KEY: 'juzi-key',
 });
 
 // ─── mock fetch：橘子汽水＋Threads API＋圖片下載 ────────────────────────
@@ -533,12 +546,12 @@ describe('autoReplyToPost', () => {
         expect(r.replyText).toContain('天氣好');
         expect(calls.some((c) => c.url.includes('threads_publish'))).toBe(false);
         expect(db.autoLog.size).toBe(1);
-        // 模型取快照的 dialogueApi（不是寫死的 3.8-flash）
+        // 模型由已授權的測試 transport 提供，不取快照或舊預設。
         const juziCall = calls.find((c) => c.url.includes('juziqishui'));
-        expect(JSON.parse(juziCall!.init.body).model).toBe('[薄荷奶绿] gemini-3.8-flash');
+        expect(JSON.parse(juziCall!.init.body).model).toBe('mock-authorized-public-model');
     });
 
-    it('快照沒帶 model 時退回 3.1-pro-preview', async () => {
+    it('快照沒帶 model 仍使用測試 transport 的模型', async () => {
         installFetch();
         const db = new FakeD1();
         await stateSet(db, 'threads_auto_reply_enabled', '1');
@@ -550,7 +563,7 @@ describe('autoReplyToPost', () => {
         const r = await autoReplyToPost(env, 'her-post-1', { dryRun: true }, deps);
         expect(r.ok).toBe(true);
         const juziCall = calls.find((c) => c.url.includes('juziqishui'));
-        expect(JSON.parse(juziCall!.init.body).model).toBe('[热红酒]gemini-3.1-pro-preview');
+        expect(JSON.parse(juziCall!.init.body).model).toBe('mock-authorized-public-model');
     });
 
     it('決策 skip：不發文、只記 log', async () => {
@@ -719,8 +732,8 @@ describe('handleThreadsAutoRequest', () => {
         const status = await statusRes!.json() as any;
         expect(status.ok).toBe(true);
         expect(status.autoReply.enabled).toBe(false);
-        expect(status.limits.model).toBe('snapshot dialogueApi model');
-        expect(status.limits.modelFallback).toContain('3.1-pro-preview');
+        expect(status.limits.model).toContain('separately authorized provider');
+        expect(status.limits.modelFallback).toBeUndefined();
 
         const configRes = await handleThreadsAutoRequest(new Request('https://worker.test/threads-auto-config', {
             method: 'POST', headers: { ...authHeaders, 'Content-Type': 'application/json' },

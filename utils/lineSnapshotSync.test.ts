@@ -9,6 +9,10 @@ const buildLineSnapshot = vi.hoisted(() => vi.fn());
 const uploadLineSnapshot = vi.hoisted(() => vi.fn());
 const syncLineMessages = vi.hoisted(() => vi.fn());
 const loadLineChannel = vi.hoisted(() => vi.fn());
+const providerFetch = vi.hoisted(() => vi.fn(async (_url: string, init: RequestInit) => {
+  const provider = JSON.parse(String(init.body)).provider;
+  return Response.json({ ok: true, configured: provider !== null });
+}));
 
 vi.mock('./lineSnapshot', async importOriginal => {
   const actual = await importOriginal<typeof import('./lineSnapshot')>();
@@ -38,6 +42,7 @@ beforeEach(() => {
   vi.resetModules();
   vi.clearAllMocks();
   localStorage.clear();
+  vi.stubGlobal('fetch', providerFetch);
   loadLineChannel.mockReturnValue({ ...channel });
   buildLineSnapshot.mockResolvedValue({ contentHash: 'hash-1', revision: 1 });
   uploadLineSnapshot.mockResolvedValue(true);
@@ -113,7 +118,7 @@ describe('SnapshotSyncService', () => {
     expect(uploadLineSnapshot).toHaveBeenCalledTimes(1);
     // PUSH 失敗照樣拉取（她在 LINE 上說的話還是要進 App），重試只排上傳。
     expect(syncLineMessages).toHaveBeenCalledTimes(1);
-    expect(sync.getLineSnapshotSyncStatus().lastError).toContain('Worker 500');
+    expect(sync.getLineSnapshotSyncStatus().lastError).toBe('LINE 同步失敗');
   });
 
   it('狀態變化 debounce 3 秒才推；個人資料改了才真的重推', async () => {
@@ -153,6 +158,8 @@ describe('SnapshotSyncService', () => {
     sync.requestLineSnapshotSync('app-open');
     await flush();
     expect(uploadLineSnapshot).not.toHaveBeenCalled();
+    expect(providerFetch.mock.calls).toHaveLength(1);
+    expect(JSON.parse(String(providerFetch.mock.calls[0][1].body))).toEqual({ characterId: 'char-1', provider: null });
     expect(sync.getLineSnapshotSyncStatus().lastError).toBeNull();
   });
 
@@ -175,10 +182,65 @@ describe('SnapshotSyncService', () => {
     await vi.advanceTimersByTimeAsync(600000);
     expect(uploadLineSnapshot).toHaveBeenCalledTimes(5);
     expect(sync.getLineSnapshotSyncStatus().pending).toBe(false);
-    expect(sync.getLineSnapshotSyncStatus().lastError).toContain('Worker 500');
+    expect(sync.getLineSnapshotSyncStatus().lastError).toBe('LINE 同步失敗');
     // 退避用完：60 秒內不會自己再推（下一次觸發是狀態變化／斷網恢復／定期複查）。
     await vi.advanceTimersByTimeAsync(60000);
     expect(uploadLineSnapshot).toHaveBeenCalledTimes(5);
+  });
+
+  it('syncs saved role/global settings separately: rotate key, remove override, clear owner key', async () => {
+    useFakeTimersForDebounce();
+    state = {
+      ...state, apiConfig: { ...apiConfig, apiKey: 'fake-app-global' },
+      characters: [{ ...char, dialogueApi: { baseUrl: 'https://room.example/v1', apiKey: 'fake-room', model: 'room' } }],
+    };
+    const sync = await loadSync();
+    sync.requestLineSnapshotSync('app-open');
+    await vi.advanceTimersByTimeAsync(10);
+    expect(uploadLineSnapshot).toHaveBeenCalledTimes(1);
+    const bodies = () => providerFetch.mock.calls.map(([_url, init]) => JSON.parse(String(init.body)));
+    expect(bodies().map(b => b.provider?.apiKey)).toEqual(['fake-room']);
+    state = { ...state, characters: [{ ...state.characters[0], dialogueApi: {
+      ...state.characters[0].dialogueApi, apiKey: 'fake-room-rotated',
+    } }] };
+    sync.markLineSnapshotDirty('state-change');
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(bodies().map(b => b.provider?.apiKey)).toEqual(['fake-room', 'fake-room-rotated']);
+    expect(uploadLineSnapshot).toHaveBeenCalledTimes(1);
+    expect(JSON.stringify(localStorage)).not.toContain('fake-room-rotated');
+    expect(sync.getLineSnapshotSyncStatus().lastFingerprint).not.toContain('fake-room');
+
+    state = { ...state, characters: [char] };
+    sync.markLineSnapshotDirty('state-change');
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(bodies().at(-1).provider.apiKey).toBe('fake-app-global');
+    state = { ...state, apiConfig: { ...state.apiConfig, apiKey: '' } };
+    sync.markLineSnapshotDirty('state-change');
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(bodies().at(-1)).toEqual({ characterId: 'char-1', provider: null });
+    expect(uploadLineSnapshot).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps a newer provider update when the prior fetch is still in flight', async () => {
+    useFakeTimersForDebounce();
+    let release = () => {};
+    providerFetch.mockImplementationOnce(async () => {
+      await new Promise<void>(resolve => { release = resolve; });
+      return Response.json({ ok: true, configured: true });
+    });
+    state = { ...state, apiConfig: { ...apiConfig, apiKey: 'fake-first' } };
+    const sync = await loadSync();
+    sync.requestLineSnapshotSync('app-open');
+    await vi.advanceTimersByTimeAsync(20);
+    state = { ...state, apiConfig: { ...apiConfig, apiKey: 'fake-second' } };
+    sync.markLineSnapshotDirty('state-change');
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(providerFetch).toHaveBeenCalledTimes(1);
+    release();
+    await vi.advanceTimersByTimeAsync(20);
+    expect(providerFetch.mock.calls.map(([_url, init]) => JSON.parse(String(init.body)).provider.apiKey))
+      .toEqual(['fake-first', 'fake-second']);
+    expect(uploadLineSnapshot).toHaveBeenCalledTimes(1);
   });
 
   it('角色卡／世界書內容變了也算變（指紋含世界書內容）', async () => {

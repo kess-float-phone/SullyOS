@@ -1,11 +1,12 @@
 // worker/line/src/llm.ts
-// 調橘子汽水 chat/completions（OpenAI 相容端點）。
+// 呼叫使用者在 App 同步的 OpenAI 相容 chat/completions。
 // 生成參數照 hooks/useChatAI.ts 的 buildDialogueRequestBase：
 // model / temperature / max_tokens 取快照的 dialogueApi（不要在 Worker
 // 寫死另一套），stream: false，第一版不做工具循環。
 // [[RECALL]] 等標籤不執行：prompt 已註明不要輸出，輸出端再過濾一次。
 
-import type { LineSnapshot } from './types';
+import type { LineEnv, LineSnapshot } from './types';
+import { readLineProvider, type LineProvider } from './provider';
 
 export interface DialogueRequestBody {
   model: string;
@@ -82,17 +83,28 @@ export interface LlmCallResult {
  *（間隔 5 秒、20 秒）；仍失敗由呼叫方記 failed，絕不用罐頭訊息回她。
  * 401（key 失效）與其餘 4xx 不重試；429 照 Retry-After 等一次再試。
  */
-export async function callJuziChat(
-  env: { JUZI_API_KEY?: string; JUZI_BASE_URL?: string },
+export async function callLineChat(
+  env: Pick<LineEnv, 'DB' | 'LINE_PROVIDER_ENCRYPTION_KEY' | 'LINE_PROVIDER_ALLOWED_ORIGINS'>,
+  characterId: string,
+  buildBody: (model: string) => DialogueRequestBody,
+  fetchFn: typeof fetch = fetch,
+  options?: { retryDelays?: number[]; publicThreads?: boolean },
+): Promise<LlmCallResult> {
+  if (options?.publicThreads) throw new LlmError('auth', 'threads_provider_not_authorized');
+  let provider: LineProvider | null;
+  try { provider = await readLineProvider(env, characterId); }
+  catch { throw new LlmError('auth', 'line_provider_unavailable'); }
+  if (!provider) throw new LlmError('auth', 'line_provider_not_configured');
+  return callConfiguredChat(provider, buildBody(provider.model), fetchFn, options);
+}
+
+export async function callConfiguredChat(
+  provider: LineProvider,
   body: DialogueRequestBody,
   fetchFn: typeof fetch = fetch,
   options?: { retryDelays?: number[] },
 ): Promise<LlmCallResult> {
-  const apiKey = env.JUZI_API_KEY;
-  if (!apiKey) throw new LlmError('auth', 'JUZI_API_KEY 未設定');
-  // OpenAI 相容端點在 /v1（/v1beta 是 Gemini 原生 API，沒有 /chat/completions，
-  // 會 404）。2026-12-15 實測：/v1beta/chat/completions → 404，/v1/chat/completions → 401（端點存在）。
-  const baseUrl = (env.JUZI_BASE_URL || 'https://juziqishui.org/v1').replace(/\/+$/, '');
+  const { apiKey, baseUrl } = provider;
   const delays = options?.retryDelays ?? [5000, 20000];
   let lastError: LlmError | null = null;
   for (let attempt = 0; attempt <= delays.length; attempt += 1) {
@@ -103,6 +115,7 @@ export async function callJuziChat(
       try {
         response = await fetchFn(`${baseUrl}/chat/completions`, {
           method: 'POST',
+          redirect: 'error',
           headers: {
             'Content-Type': 'application/json',
             Authorization: `Bearer ${apiKey}`,
@@ -119,22 +132,20 @@ export async function callJuziChat(
           await sleep(Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : delays[attempt]);
           continue;
         }
-        throw new LlmError('rate_limited', `橘子汽水限流（429），重試後仍失敗`, 429);
+        throw new LlmError('rate_limited', 'line_provider_rate_limited', 429);
       }
       if (response.status === 401 || response.status === 403) {
-        const detail = (await response.text().catch(() => '')).slice(0, 500);
-        throw new LlmError('auth', `橘子汽水授權失敗（${response.status}）：${detail}`, response.status);
+        throw new LlmError('auth', 'line_provider_auth_failed', response.status);
       }
       if (response.status >= 500) {
         if (attempt < delays.length) {
           await sleep(delays[attempt]);
           continue;
         }
-        throw new LlmError('server', `橘子汽水伺服器錯誤（${response.status}），重試後仍失敗`, response.status);
+        throw new LlmError('server', 'line_provider_server_error', response.status);
       }
       if (!response.ok) {
-        const detail = (await response.text().catch(() => '')).slice(0, 500);
-        throw new LlmError('client', `橘子汽水請求失敗（${response.status}）：${detail}`, response.status);
+        throw new LlmError('client', 'line_provider_request_failed', response.status);
       }
       const data = await response.json() as {
         choices?: Array<{ message?: { content?: unknown } }>;
@@ -146,6 +157,7 @@ export async function callJuziChat(
           ? raw.map(part => (typeof part === 'string' ? part : (part as { text?: string })?.text || '')).join('')
           : '';
       if (!text.trim()) throw new LlmError('empty', '模型回傳為空');
+      if (text.includes(apiKey)) throw new LlmError('client', 'line_provider_sensitive_output');
       return { text: stripModelControlTags(text), attempts: attempt + 1 };
     } catch (error) {
       if (error instanceof LlmError) {
@@ -157,7 +169,7 @@ export async function callJuziChat(
         continue;
       }
       const isAbort = (error as { name?: string })?.name === 'AbortError';
-      lastError = new LlmError(isAbort ? 'timeout' : 'network', isAbort ? '模型呼叫逾時（50 秒）' : `模型呼叫失敗：${(error as Error)?.message || error}`);
+      lastError = new LlmError(isAbort ? 'timeout' : 'network', isAbort ? 'line_provider_timeout' : 'line_provider_network_error');
       if (attempt < delays.length) {
         await sleep(delays[attempt]);
         continue;

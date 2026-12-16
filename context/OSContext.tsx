@@ -1084,12 +1084,12 @@ export const OSProvider: React.FC<{ children: React.ReactNode }> = ({ children }
   errorRoutes.current = { apiConfig, apiPresets, memoryPalaceConfig, characters };
 
   // LINE 快照自動上傳：服務讀 OSContext 手上的最新 state（用 ref，閉包不會舊）。
-  const lineSnapshotSyncStateRef = useRef({ characters, userProfile, apiConfig, apiPresets: [] as Array<{ id: string; model?: string; baseUrl?: string }> });
+  const lineSnapshotSyncStateRef = useRef({ characters, userProfile, apiConfig, apiPresets });
   lineSnapshotSyncStateRef.current = {
     characters,
     userProfile,
     apiConfig,
-    apiPresets: apiPresets.map(preset => ({ id: preset.id, model: preset.config.model, baseUrl: preset.config.baseUrl })),
+    apiPresets,
   };
   const [systemLogs, setSystemLogs] = useState<SystemLog[]>([]);
 

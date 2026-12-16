@@ -113,6 +113,21 @@ describe('buildLineSnapshot：個人資料原樣帶過去，不發明、不改�
     expect(second.revision).toBe(first.revision);
   });
 
+  it('keeps model credentials and unrelated fields out of the snapshot before any network call', async () => {
+    const { buildLineSnapshot } = await import('./lineSnapshot');
+    const role = makeChar({
+      dialogueApi: { baseUrl: 'https://room.example/v1', apiKey: 'FAKE_ROOM_SECRET', model: 'role-model' },
+      emotionConfig: { enabled: true, api: { apiKey: 'FAKE_EMOTION_SECRET' } },
+      memoryPalaceConfig: { embedding: { apiKey: 'FAKE_EMBEDDING_SECRET' } },
+      home3D: { petLife: { pets: [{ name: 'Test pet', assetId: 'pet_cat', ignored: 'FAKE_PET_SECRET' }] } },
+    });
+    const snapshot = await buildLineSnapshot(role, makeUser(), { ...globalApi, apiKey: 'FAKE_MAIN_SECRET' });
+    expect(JSON.stringify(snapshot)).not.toMatch(/FAKE_\w+_SECRET/);
+    expect(snapshot.char.emotionConfig).toEqual({ enabled: true });
+    expect(snapshot.char.home3D).toEqual({ petLife: { pets: [{ name: 'Test pet', assetId: 'pet_cat' }] } });
+    expect(snapshot.char.mountedWorldbooks.map(book => book.id)).toEqual(['wb-1']);
+  });
+
   it('修訂號：內容變了＋1，內容回到已同步過的就不再跳', async () => {
     const { buildLineSnapshot, recordLineSnapshotSynced } = await import('./lineSnapshot');
     const first = await buildLineSnapshot(makeChar(), makeUser(), globalApi);
@@ -131,6 +146,17 @@ describe('buildLineSnapshot：個人資料原樣帶過去，不發明、不改�
 });
 
 describe('uploadCurrentLineSnapshot：水位只在後端 ACK 後寫', () => {
+  it('does not send credentials if even a 200 snapshot response fails to confirm the binding', async () => {
+    const { uploadCurrentLineSnapshot } = await import('./lineSnapshot');
+    const { saveLineChannel } = await import('./lineChannel');
+    saveLineChannel(config);
+    const reply = vi.fn(async () => Response.json({ ok: true, characterId: 'different-character' }));
+    vi.stubGlobal('fetch', reply);
+    await expect(uploadCurrentLineSnapshot(config, makeChar(), makeUser(), { ...globalApi, apiKey: 'FAKE_KEY' }))
+      .rejects.toThrow('未確認此角色綁定');
+    expect(reply).toHaveBeenCalledTimes(1);
+  });
+
   it('上傳成功才寫水位；失敗不寫，下次還會再推', async () => {
     const { buildLineSnapshot, uploadCurrentLineSnapshot, readLineSnapshotSyncMeta } = await import('./lineSnapshot');
     const snapshot = await buildLineSnapshot(makeChar(), makeUser(), globalApi);
@@ -140,9 +166,17 @@ describe('uploadCurrentLineSnapshot：水位只在後端 ACK 後寫', () => {
     await expect(uploadCurrentLineSnapshot(config, makeChar(), makeUser(), globalApi)).rejects.toThrow('500');
     expect(readLineSnapshotSyncMeta().lastContentHash).toBe('');
 
-    // 成功：水位寫進這次的雜湊與修訂號。
-    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, text: async () => '' })));
+    // 成功：新角色先建立快照，再獨立同步模型；這裡的 API 沒 key，故明確停用。
+    const { saveLineChannel } = await import('./lineChannel');
+    saveLineChannel(config);
+    const fetchMock = vi.fn(async (url: string, _init: RequestInit) => url.endsWith('/line-snapshot')
+      ? Response.json({ ok: true, characterId: 'char-1' }) : Response.json({ ok: true, configured: false }));
+    vi.stubGlobal('fetch', fetchMock);
     expect(await uploadCurrentLineSnapshot(config, makeChar(), makeUser(), globalApi)).toBe(true);
+    expect(fetchMock.mock.calls).toHaveLength(2);
+    expect(fetchMock.mock.calls[0][0]).toMatch(/\/line-snapshot$/);
+    expect(fetchMock.mock.calls[1][0]).toMatch(/\/line-provider$/);
+    expect(JSON.parse(fetchMock.mock.calls[1][1].body as string)).toEqual({ characterId: 'char-1', provider: null });
     const meta = readLineSnapshotSyncMeta();
     expect(meta.lastContentHash).toBe(snapshot.contentHash);
     expect(meta.lastRevision).toBe(snapshot.revision);
@@ -343,8 +377,12 @@ describe('buildLineSnapshot：快照白名單（私聊原文與定位預設不�
     const dumped = JSON.stringify(snapshot);
     expect(dumped).not.toContain('SECRET-KEY');
     expect(dumped).not.toContain('EMOTION-SECRET');
-    // 對話 API 只留 Worker 調模型要的四個欄位（Worker 用自己的 JUZI_API_KEY）。
-    expect(snapshot.char.dialogueApi).toEqual({ baseUrl: 'https://x.example/v1', model: 'm', temperature: 0.7 });
+    // 角色對話 API 不進 char：快照層的 dialogueApi 只帶非密鑰的模型資訊，
+    // 憑證走獨立的加密綁定（見 utils/lineProvider）。
+    expect('dialogueApi' in snapshot.char).toBe(false);
+    // 這個測試 mock 掉 resolveDialogueApi（直接回 globalApi），所以快照層
+    // dialogueApi 就是 globalApi 的四個欄位，不含 apiKey。
+    expect(snapshot.dialogueApi).toEqual({ baseUrl: 'https://api.example/v1', model: 'model-x', temperature: 0.7, maxTokens: 1000 });
     // 情緒設定只留 enabled，舊版情緒 API key 不上雲。
     expect(snapshot.char.emotionConfig).toEqual({ enabled: true });
     // Worker 不讀的欄位根本不在白名單裡。

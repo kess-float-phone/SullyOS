@@ -1,3 +1,4 @@
+import { writeLineProvider } from './src/provider';
 // worker/line/proactive.test.ts
 // 主動訊息＋記憶互通真 SQL 測試：node:sqlite 當 D1 adapter。
 // 驗記憶 delta-only upsert／修正／刪除、台北安靜時段、每日上限、
@@ -246,6 +247,7 @@ const seedSnapshot = async (adapter: SqlExecutor) => {
     await ensureProactiveSchema(adapter);
     await setBotConfigFields(adapter, { character_id: 'char-xia' }, NOW_DAY);
     await putSnapshot(adapter, snapshot(), NOW_DAY);
+    await writeLineProvider({ DB: adapter, LINE_PROVIDER_ALLOWED_ORIGINS: 'https://juziqishui.org', LINE_PROVIDER_ENCRYPTION_KEY: btoa('01234567890123456789012345678901') }, snapshot().characterId, { baseUrl:'https://juziqishui.org/v1', apiKey:'fixture-provider-key', model:snapshot().dialogueApi!.model! });
 };
 
 /** 假模型：回固定決策 JSON；同時計數，不真的調橘子汽水。 */
@@ -412,7 +414,7 @@ describe('安靜時段可調（D1 設定）', () => {
         await setProactiveEnabled(adapter, true);
         await setProactiveQuietHours(adapter, 10, 11);
         const counter = { juzi: 0, line: 0 };
-        const env = { DB: adapter, JUZI_API_KEY: 'test-key' } as unknown as ProactiveEnv;
+        const env = { DB: adapter, LINE_PROVIDER_ALLOWED_ORIGINS: 'https://juziqishui.org', LINE_PROVIDER_ENCRYPTION_KEY: btoa('01234567890123456789012345678901') } as unknown as ProactiveEnv;
         const r = await runProactive(env, {}, { fetchFn: modelFetch(SEND_JSON, counter), now: () => NOW_1030, retryDelays: [] });
         expect(r.reason).toBe('quiet_hours_taipei');
         expect(counter.juzi).toBe(0);
@@ -441,7 +443,7 @@ describe('runProactive', () => {
         const { adapter } = makeDb();
         await seedSnapshot(adapter);
         const counter = { juzi: 0, line: 0 };
-        const env = { DB: adapter, JUZI_API_KEY: 'test-key' } as unknown as ProactiveEnv;
+        const env = { DB: adapter, LINE_PROVIDER_ALLOWED_ORIGINS: 'https://juziqishui.org', LINE_PROVIDER_ENCRYPTION_KEY: btoa('01234567890123456789012345678901') } as unknown as ProactiveEnv;
         const r = await runProactive(env, { dryRun: true }, {
             fetchFn: modelFetch(SEND_JSON, counter),
             now: () => NOW_DAY,
@@ -461,7 +463,7 @@ describe('runProactive', () => {
         const { adapter } = makeDb();
         await seedSnapshot(adapter);
         const counter = { juzi: 0, line: 0 };
-        const env = { DB: adapter, JUZI_API_KEY: 'test-key' } as unknown as ProactiveEnv;
+        const env = { DB: adapter, LINE_PROVIDER_ALLOWED_ORIGINS: 'https://juziqishui.org', LINE_PROVIDER_ENCRYPTION_KEY: btoa('01234567890123456789012345678901') } as unknown as ProactiveEnv;
         const r1 = await runProactive(env, {}, { fetchFn: modelFetch(SEND_JSON, counter), now: () => NOW_DAY, retryDelays: [] });
         expect(r1.decision).toBe('skip');
         expect(r1.reason).toBe('proactive_disabled');
@@ -479,7 +481,7 @@ describe('runProactive', () => {
         await setProactiveEnabled(adapter, true);
         await setProactiveDailyCap(adapter, 0);
         const counter = { juzi: 0, line: 0 };
-        const env = { DB: adapter, JUZI_API_KEY: 'test-key' } as unknown as ProactiveEnv;
+        const env = { DB: adapter, LINE_PROVIDER_ALLOWED_ORIGINS: 'https://juziqishui.org', LINE_PROVIDER_ENCRYPTION_KEY: btoa('01234567890123456789012345678901') } as unknown as ProactiveEnv;
         const r1 = await runProactive(env, {}, { fetchFn: modelFetch(SEND_JSON, counter), now: () => NOW_DAY, retryDelays: [] });
         expect(r1.reason).toMatch(/^daily_cap_reached/);
         expect(counter.juzi).toBe(0);
@@ -494,7 +496,7 @@ describe('runProactive', () => {
 
 describe('主動發送寫回 outbox（App 才知道他發過）', () => {
     const proactiveEnv = (adapter: SqlExecutor) =>
-        ({ DB: adapter, JUZI_API_KEY: 'test-key', LINE_CHANNEL_ACCESS_TOKEN: 'chan-token', LINE_OWNER_USER_ID: 'U123' }) as unknown as ProactiveEnv;
+        ({ DB: adapter, LINE_PROVIDER_ALLOWED_ORIGINS: 'https://juziqishui.org', LINE_PROVIDER_ENCRYPTION_KEY: btoa('01234567890123456789012345678901'), LINE_CHANNEL_ACCESS_TOKEN: 'chan-token', LINE_OWNER_USER_ID: 'U123' }) as unknown as ProactiveEnv;
 
     it('真發送成功：寫一筆 outbox（assistant、source=line、發送的文字、messageId、擁有者）', async () => {
         const { adapter } = makeDb();
@@ -557,7 +559,7 @@ describe('主動發送寫回 outbox（App 才知道他發過）', () => {
 describe('HTTP 路由 /memory-sync 與 /proactive-config', () => {
     it('沒 token 回 401；有 token 可推可拉；cap 可改', async () => {
         const { adapter } = makeDb();
-        const env = { DB: adapter, JUZI_API_KEY: 'test-key' } as unknown as ProactiveEnv;
+        const env = { DB: adapter, LINE_PROVIDER_ALLOWED_ORIGINS: 'https://juziqishui.org', LINE_PROVIDER_ENCRYPTION_KEY: btoa('01234567890123456789012345678901') } as unknown as ProactiveEnv;
         const noAuth = await handleProactiveRequest(
             new Request('https://w/memory-sync', { method: 'POST', body: JSON.stringify({ items: [] }) }), env);
         expect(noAuth?.status).toBe(401);

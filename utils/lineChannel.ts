@@ -1,7 +1,7 @@
 // utils/lineChannel.ts
 // LINE 接入的本机配置：只存 Worker 地址、LINE_WORKER_TOKEN、绑定的角色、总开关。
-// LINE_CHANNEL_SECRET / LINE_CHANNEL_ACCESS_TOKEN / JUZI_API_KEY 只放 Cloudflare Worker Secret，
-// 绝不进 App、绝不进备份以外的任何地方。
+// LINE_CHANNEL_SECRET / LINE_CHANNEL_ACCESS_TOKEN 只放 Cloudflare Worker Secret。
+// 对话密钥沿用 App 现有 API 设置，独立同步到经过认证的 Worker 模型端点。
 // 本 key 已在 utils/backupSecrets.ts 登记为 'whole'：导出备份时整份去掉，恢复时保留本机的。
 export const LINE_CHANNEL_STORAGE_KEY = 'sully_line_channel_v1';
 

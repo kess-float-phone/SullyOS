@@ -1,3 +1,4 @@
+import { writeLineProvider } from './src/provider';
 // worker/line/engines.test.ts
 // §7 引擎真 SQL 測試：node:sqlite 當 D1 adapter。
 // 驗人格決策解析、日記＋時間線、社群建議 dry-run（不發文不發送）、
@@ -76,6 +77,7 @@ const seedSnapshot = async (adapter: SqlExecutor) => {
     await ensureProactiveSchema(adapter);
     await setBotConfigFields(adapter, { character_id: 'char-xia' }, NOW_DAY);
     await putSnapshot(adapter, snapshot(), NOW_DAY);
+    await writeLineProvider({ DB: adapter, LINE_PROVIDER_ALLOWED_ORIGINS: 'https://juziqishui.org', LINE_PROVIDER_ENCRYPTION_KEY: btoa('01234567890123456789012345678901') }, snapshot().characterId, { baseUrl:'https://juziqishui.org/v1', apiKey:'fixture-provider-key', model:snapshot().dialogueApi!.model! });
 };
 
 const modelFetch = (decisionJson: string, counter: { juzi: number; external: number }) =>
@@ -129,27 +131,27 @@ describe('§7.1 自主生活：日記＋時間線', () => {
 });
 
 describe('§7.2 人格決策引擎 dry-run', () => {
-    it('threads-post 決策 remember：要點寫進記憶，不發文不發送', async () => {
+    it('threads-post 決策拒絕使用私聊 BYOK，不碰模型或寫記憶', async () => {
         const { adapter } = makeDb();
         await seedSnapshot(adapter);
         const counter = { juzi: 0, external: 0 };
-        const env = { DB: adapter, JUZI_API_KEY: 'test-key' } as unknown as EnginesEnv;
+        const env = { DB: adapter, LINE_PROVIDER_ALLOWED_ORIGINS: 'https://juziqishui.org', LINE_PROVIDER_ENCRYPTION_KEY: btoa('01234567890123456789012345678901') } as unknown as EnginesEnv;
         const r = await decideAction(env,
             { kind: 'threads-post', text: '上班好煩，想辭職', postUsername: 'pai_miao' },
             { fetchFn: modelFetch(JSON.stringify({ action: 'remember', reply: '她今天說上班好煩、想辭職', reason: '公開追問不好，先記下', deferMinutes: 0 }), counter), now: () => NOW_DAY, retryDelays: [] });
-        expect(r.ok).toBe(true);
-        expect(r.action).toBe('remember');
-        expect(counter.juzi).toBe(1);
+        expect(r.ok).toBe(false);
+        expect(r.reason).toContain('threads_provider_not_authorized');
+        expect(counter.juzi).toBe(0);
         expect(counter.external).toBe(0);
         const mems = await listMemoryItems(adapter, 0);
-        expect(mems.some((m) => m.content.includes('想辭職'))).toBe(true);
+        expect(mems.some((m) => m.content.includes('想辭職'))).toBe(false);
     });
 
     it('line-message 決策 wait：帶 deferMinutes，不發送', async () => {
         const { adapter } = makeDb();
         await seedSnapshot(adapter);
         const counter = { juzi: 0, external: 0 };
-        const env = { DB: adapter, JUZI_API_KEY: 'test-key' } as unknown as EnginesEnv;
+        const env = { DB: adapter, LINE_PROVIDER_ALLOWED_ORIGINS: 'https://juziqishui.org', LINE_PROVIDER_ENCRYPTION_KEY: btoa('01234567890123456789012345678901') } as unknown as EnginesEnv;
         const r = await decideAction(env,
             { kind: 'line-message', text: '晚點再聊' },
             { fetchFn: modelFetch(JSON.stringify({ action: 'wait', reply: '', reason: '她在忙，晚點再說', deferMinutes: 120 }), counter), now: () => NOW_DAY, retryDelays: [] });
@@ -163,7 +165,7 @@ describe('§7.3 社群行動 dry-run', () => {
     it('沒有她的貼文就直說沒有；有貼文時挑一則起草，不對外發請求', async () => {
         const { adapter } = makeDb();
         await seedSnapshot(adapter);
-        const env = { DB: adapter, JUZI_API_KEY: 'test-key' } as unknown as EnginesEnv;
+        const env = { DB: adapter, LINE_PROVIDER_ALLOWED_ORIGINS: 'https://juziqishui.org', LINE_PROVIDER_ENCRYPTION_KEY: btoa('01234567890123456789012345678901') } as unknown as EnginesEnv;
         const empty = await suggestSocialShare(env);
         expect(empty.reason).toBe('no_her_posts');
 

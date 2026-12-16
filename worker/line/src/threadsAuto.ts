@@ -3,10 +3,7 @@
  *
  * 他回她的貼文時，不再由人手寫回覆，改由模型用 D1 快照裡的
  * 角色卡＋世界書＋使用者畫像生成（見 context.ts buildThreadsCharacterRequest）。
- * 模型取快照的 dialogueApi（與 LINE 同一套規則，見 llm.ts：不要在 Worker
- * 寫死另一套）；快照沒帶 model 時才退回 THREADS_AUTO_MODEL_FALLBACK。
- * 2026-12-15 實測：live 快照的 model 是 [热红酒]gemini-3.1-pro-preview，
- * 寫死 [薄荷奶绿] gemini-3.8-flash 時橘子汽水連續回 503，換回快照模型才通。
+ * 公開回覆的模型須獨立授權；不可使用私聊 BYOK 設定。
  *
  * ─── 垃圾信息／大量操作風控（2026-12-15 硬規則，不是偏好） ───
  * caleb613_xyz 當天因為短時間內連續測試發文／回覆，被 Threads 平台以
@@ -39,7 +36,7 @@
  * 路徑同款 base64 image_url part（見 media.ts）。
  */
 
-import { buildDialogueRequestBody, callJuziChat } from './llm';
+import { buildDialogueRequestBody, callLineChat } from './llm';
 import { buildThreadsCharacterRequest } from './context';
 import { getBotConfig, getSnapshot } from './db';
 import { truncateLineReply } from './line-protocol';
@@ -58,7 +55,6 @@ import {
 } from './threads';
 
 /** 快照沒帶 model 時的退回值：與 live 快照一致的 3.1-pro-preview。 */
-export const THREADS_AUTO_MODEL_FALLBACK = '[热红酒]gemini-3.1-pro-preview';
 /** 兩次自動動作的最短間隔（10 分鐘）。 */
 export const THREADS_AUTO_MIN_SPACING_MS = 10 * 60 * 1000;
 /** 間隔上的隨機抖動上限（0–5 分鐘），寫進 next_allowed_at 一起算。 */
@@ -77,8 +73,6 @@ export const THREADS_AUTO_MAX_CAROUSEL_IMAGES = 4;
 export const THREADS_AUTO_MAX_CANDIDATES_PER_RUN = 3;
 
 export type ThreadsAutoEnv = ThreadsEnv & {
-    JUZI_API_KEY?: string;
-    JUZI_BASE_URL?: string;
 };
 
 export type ThreadsAutoDecision = 'reply' | 'skip' | 'dm' | 'remember';
@@ -488,11 +482,9 @@ export async function autoReplyToPost(
         { postUsername: post.username || undefined },
     );
     const dialogueApi = snapshot.dialogueApi || snapshot.char.dialogueApi || {};
-    // 模型取快照的 dialogueApi（LINE 同款規則）；溫度 0.7＋maxTokens 1000
+    // 模型取使用者同步的 BYOK 設定；溫度 0.7＋maxTokens 1000
     // 是決策呼叫專用的短輸出設定，不動快照其他參數。
-    const model = typeof dialogueApi.model === 'string' && dialogueApi.model.trim()
-        ? dialogueApi.model : THREADS_AUTO_MODEL_FALLBACK;
-    const body = buildDialogueRequestBody(
+    const buildBody = (model: string) => buildDialogueRequestBody(
         { ...dialogueApi, model, temperature: 0.7, maxTokens: 1000 },
         false,
         messages,
@@ -500,7 +492,7 @@ export async function autoReplyToPost(
 
     let rawDecision: string;
     try {
-        const result = await callJuziChat(env, body, fetchFn, { retryDelays: deps.retryDelays ?? [5000] });
+        const result = await callLineChat(env, characterId, buildBody, fetchFn, { retryDelays: deps.retryDelays ?? [5000], publicThreads: true });
         rawDecision = result.text;
     } catch (e) {
         const reason = `llm_failed:${e instanceof Error ? e.message : String(e)}`.slice(0, 500);
@@ -614,8 +606,7 @@ export async function handleThreadsAutoRequest(req: Request, env: ThreadsAutoEnv
                 jitterMs: THREADS_AUTO_JITTER_MS,
                 maxCandidatesPerRun: THREADS_AUTO_MAX_CANDIDATES_PER_RUN,
                 maxPostAgeMs: THREADS_AUTO_MAX_POST_AGE_MS,
-                model: 'snapshot dialogueApi model',
-                modelFallback: THREADS_AUTO_MODEL_FALLBACK,
+                model: 'public Threads generation requires separately authorized provider',
             },
         });
     }

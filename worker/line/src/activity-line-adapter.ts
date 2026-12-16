@@ -1,5 +1,6 @@
 import type { ContextMessage } from './context';
 import { getBotConfig, setGeneratedReply, setStage, type BotConfig, type InboxRow } from './db';
+import { readLineProvider } from './provider';
 import type { LineEnv } from './types';
 import { ACTIVITY_KINDS, ACTIVITY_TTL_MS, detectActivityClaims, type ActivityKind } from './activity-timeline';
 import {
@@ -60,8 +61,10 @@ type StageLog = (stage: string, fields?: Record<string, unknown>) => void;
 export async function sendBurstWithActivity(env: LineEnv, input: {
   draft: string; recovered: boolean; wasSending: boolean; route: ActivityLineRoute | null; activityScope: string | null;
   primary: InboxRow; deliveryRow: InboxRow; now: () => number; fetchFn: typeof fetch; burstSize: number; log?: StageLog; send: Send;
+  /** BYOK：發送前重驗 provider 綁定（生成前授權過，不等於現在還能發）。 */
+  characterId: string;
 }): Promise<{ ok: true; text: string; kind: 'reply' | 'push' | null } | { ok: false; note: string; deferred?: boolean }> {
-  const { draft, recovered, wasSending, route, activityScope, primary, deliveryRow, now, fetchFn, burstSize, log, send } = input;
+  const { draft, recovered, wasSending, route, activityScope, primary, deliveryRow, now, fetchFn, burstSize, log, send, characterId } = input;
   const publication = route && activityScope ? await prepareActivityPublication(env.DB, {
     scope: activityScope, origin: route.origin, emissionId: primary.id, draft, now,
   }) : null;
@@ -77,6 +80,10 @@ export async function sendBurstWithActivity(env: LineEnv, input: {
     if (text !== draft && !await setGeneratedReply(env.DB, primary.id, primary.claim_id, text, now())) {
       return { ok: false, note: '認領已失效（租約被接手），停手不發送' };
     }
+    // A reply generated before revocation is not permission to send it now.
+    try {
+      if (!(await readLineProvider(env, characterId))) return { ok: false, note: 'line_provider_not_configured' };
+    } catch { return { ok: false, note: 'line_provider_unavailable' }; }
     if (!await setStage(env.DB, primary.id, primary.claim_id, 'sending', now())) {
       log?.('error', { reason: 'claim_lost_before_send' });
       return { ok: false, note: '認領已失效（租約被接手），停手不發送' };

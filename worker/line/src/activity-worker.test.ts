@@ -4,6 +4,7 @@ import worker, { processInboxRow } from './index';
 import { requestLinePush } from './proactive';
 import { deriveActivityScope, prepareActivityPublication } from './activity-store';
 import { claimInboxById, ensureSchema, getInboxById, insertInboxIgnore, insertOutbox, markInbox, putSnapshot, setBotConfigFields, type InboxRow, type SqlExecutor } from './db';
+import { writeLineProvider } from './provider';
 import type { ExecutionContext, LineEnv, LineSnapshot } from './types';
 
 const { DatabaseSync } = createRequire(import.meta.url)('node:sqlite') as typeof import('node:sqlite');
@@ -32,11 +33,14 @@ async function setup() {
   };
   const env: LineEnv = {
     DB: db as LineEnv['DB'], LINE_WORKER_TOKEN: 'local-fixture-token', LINE_CHANNEL_ACCESS_TOKEN: 'fixture-line-token',
-    LINE_OWNER_USER_ID: owner, JUZI_API_KEY: 'fixture-model-token', LINE_ACTIVITY_ENABLED: 'true',
+    LINE_OWNER_USER_ID: owner, LINE_PROVIDER_ENCRYPTION_KEY: btoa('01234567890123456789012345678901'),
+    LINE_PROVIDER_ALLOWED_ORIGINS: 'https://juziqishui.org', LINE_ACTIVITY_ENABLED: 'true',
     LINE_ACTIVITY_GROUP_IDS: group, LINE_ACTIVITY_GROUP_PERSONA: 'PUBLIC-CHARACTER-FIXTURE',
   };
   await ensureSchema(db);
   await setBotConfigFields(db, { character_id: char }, at('09:00'));
+  // BYOK：生成與發送前都要讀 sealed provider；沒有它 callLineChat 會直接拒絕。
+  await writeLineProvider(env, char, { baseUrl: 'https://juziqishui.org/v1', apiKey: 'fixture-provider-key', model: '[热红酒]gemini-3.1-pro-preview' });
   await putSnapshot(db, {
     version: 1, characterId: char, snapshotVersion: 1, uploadedAt: at('09:00'),
     char: { id: char, name: '角色', systemPrompt: 'PRIVATE-PERSONA-FIXTURE' },

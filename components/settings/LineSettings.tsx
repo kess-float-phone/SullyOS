@@ -1,8 +1,8 @@
 // components/settings/LineSettings.tsx
 // 設定 →「LINE 接入」：綁定專屬 Worker（sullyos-line）、貼 LINE_WORKER_TOKEN、選角色、
 // 上傳快照、拉回 LINE 對話、看伺服器狀態、緊急停用。
-// 注意：這裡只貼 LINE_WORKER_TOKEN。LINE_CHANNEL_SECRET / LINE_CHANNEL_ACCESS_TOKEN /
-// JUZI_API_KEY 只放 Cloudflare Worker Secret，絕對不要貼進 App。
+// LINE_CHANNEL_SECRET / LINE_CHANNEL_ACCESS_TOKEN 只放 Cloudflare Worker Secret。
+// 模型 Key 沿用 App 原有 API 設定，不必在 LINE 頁再填一次。
 import React, { useCallback, useEffect, useState } from 'react';
 import type { APIConfig, CharacterProfile, UserProfile } from '../../types';
 import SettingsDetailPage from './SettingsDetailPage';
@@ -11,6 +11,7 @@ import { ApiInput, ApiSecretInput } from './ApiInput';
 import { lineAuthHeaders, lineWebhookUrl, loadLineChannel, saveLineChannel, type LineChannelConfig } from '../../utils/lineChannel';
 import { syncLineMessages, uploadCurrentLineSnapshot } from '../../utils/lineSnapshot';
 import { markLineSnapshotDirty } from '../../utils/lineSnapshotSync';
+import { LineProviderSyncError, resolveLineProvider, syncLineProvider } from '../../utils/lineProvider';
 import { describeProactiveRunResult, fetchLineProactiveStatus, loadLastKnownLineProactiveStatus, runLineProactiveNow, updateLineProactiveConfig, type LineProactiveStatus } from '../../utils/lineProactive';
 
 export function LineSettingsEntry({ onOpen, configured, enabled }: {
@@ -64,11 +65,24 @@ export function LineSettingsPages({ onClose, addToast, characters, userProfile, 
   const [proactiveTestResult, setProactiveTestResult] = useState<string | null>(null);
 
   const persist = useCallback((next: LineChannelConfig) => {
+    const previous = loadLineChannel();
     setConfig(next);
     saveLineChannel(next);
+    // An explicit unbind can still revoke the old bound role while the same
+    // authenticated Worker is selected. Never send an old key to a new Worker.
+    if (previous.characterId && !next.characterId && previous.workerUrl === next.workerUrl.trim().replace(/\/+$/, '')
+        && previous.token === next.token.trim()) {
+      const stillUnbound = () => {
+        const live = loadLineChannel();
+        return !live.characterId && live.workerUrl === previous.workerUrl && live.token === previous.token;
+      };
+      void syncLineProvider(previous, null, { isCurrent: stillUnbound }).catch(error => {
+        if (stillUnbound()) addToast(error instanceof LineProviderSyncError ? error.message : 'LINE 模型設定未能撤下', 'error');
+      });
+    }
     // LINE 綁定設定（地址／Token／角色／開關）變了：快照可能要重推（換角色／重開）。
     markLineSnapshotDirty('line-channel');
-  }, []);
+  }, [addToast]);
 
   const fetchStatus = useCallback(async (cfg: LineChannelConfig = config) => {
     const headers = lineAuthHeaders(cfg);
@@ -185,7 +199,9 @@ export function LineSettingsPages({ onClose, addToast, characters, userProfile, 
     if (!character) throw new Error('請先選一個角色');
     await uploadCurrentLineSnapshot(config, character, userProfile, apiConfig);
     await fetchStatus();
-    return '快照已上傳，Worker 現在知道他是誰、記得什麼';
+    return config.enabled && resolveLineProvider(apiConfig, character).provider
+      ? '快照和 LINE 模型設定已同步'
+      : '快照已上傳，LINE 模型未啟用，不會生成回覆';
   });
 
   const syncNow = () => run('同步', async () => {
@@ -239,6 +255,7 @@ export function LineSettingsPages({ onClose, addToast, characters, userProfile, 
         <ApiSecretInput value={config.token} placeholder="貼上 Worker Secret 裡的 LINE_WORKER_TOKEN"
           aria-label="LINE_WORKER_TOKEN" onApply={value => persist({ ...config, token: value })} />
         <p className="text-xs leading-5 text-rose-500">Channel Secret 和 Channel Access Token 只放在 Cloudflare Worker Secret，千萬不要貼進這裡。</p>
+        <p className="text-xs leading-5 text-slate-500">請只連你自己管理的 Worker。LINE 使用 App 目前有效的對話 API（角色設定優先於全域），模型金鑰會透過已驗證的 HTTPS 連線另行同步，不放進快照。未設定可用的 OpenAI 相容 API 金鑰時，LINE 不會生成回覆。</p>
       </section>
 
       <section className="space-y-2">

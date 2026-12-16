@@ -33,25 +33,19 @@ export interface LineSnapshotCharacter {
   timeAwarenessEnabled?: boolean;
   customTimezoneEnabled?: boolean;
   customTimezone?: string;
-  userPersona?: CharacterProfile['userPersona'];
-  homeDefinition?: CharacterProfile['homeDefinition'];
-  home3D?: unknown;
+  /** 只帶 name／appearance／supplement：userPersona 也可能帶私檔。 */
+  userPersona?: { name?: string; appearance?: string; supplement?: string };
+  /** 只帶 kind／notes。 */
+  homeDefinition?: { kind?: string; notes?: string };
+  /** 只帶寵物的 name／assetId：home3D 整包上雲會帶走不相關的私檔。 */
+  home3D?: { petLife?: { pets?: Array<{ name?: string; assetId?: string }> } };
   showThinkingChain?: boolean;
-  /** 只帶 baseUrl／model／temperature／maxTokens：apiKey 絕不上雲，
-   *  Worker 用自己的 JUZI_API_KEY。 */
-  dialogueApi?: { baseUrl?: string; model?: string; temperature?: number; maxTokens?: number };
 }
 
-/** 角色檔投影成快照白名單。世界書一樣只留未停用的（見 buildLineSnapshot 註解）。 */
+/** 角色檔投影成快照白名單。世界書一樣只留未停用的（見 buildLineSnapshot 註解）。
+ * 角色對話 API 不進 char：快照層的 dialogueApi 只帶非密鑰的模型資訊，
+ * 憑證走獨立的加密綁定（見 utils/lineProvider）。 */
 export function buildLineSnapshotChar(char: CharacterProfile): LineSnapshotCharacter {
-  const dialogueApi = char.dialogueApi
-    ? {
-        baseUrl: char.dialogueApi.baseUrl || undefined,
-        model: char.dialogueApi.model || undefined,
-        temperature: typeof char.dialogueApi.temperature === 'number' ? char.dialogueApi.temperature : undefined,
-        maxTokens: typeof char.dialogueApi.maxTokens === 'number' ? char.dialogueApi.maxTokens : undefined,
-      }
-    : undefined;
   return {
     id: char.id,
     name: char.name,
@@ -74,11 +68,14 @@ export function buildLineSnapshotChar(char: CharacterProfile): LineSnapshotChara
     timeAwarenessEnabled: char.timeAwarenessEnabled,
     customTimezoneEnabled: char.customTimezoneEnabled,
     customTimezone: char.customTimezone,
-    userPersona: char.userPersona,
-    homeDefinition: char.homeDefinition,
-    home3D: char.home3D,
+    userPersona: char.userPersona && {
+      name: char.userPersona.name, appearance: char.userPersona.appearance, supplement: char.userPersona.supplement,
+    },
+    homeDefinition: char.homeDefinition && { kind: char.homeDefinition.kind, notes: char.homeDefinition.notes },
+    home3D: Array.isArray((char.home3D as { petLife?: { pets?: unknown } } | undefined)?.petLife?.pets)
+      ? { petLife: { pets: ((char.home3D as { petLife: { pets: Array<{ name?: string; assetId?: string }> } }).petLife.pets).map(p => ({ name: p.name, assetId: p.assetId })) } }
+      : undefined,
     showThinkingChain: char.showThinkingChain,
-    dialogueApi,
   };
 }
 

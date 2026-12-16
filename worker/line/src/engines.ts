@@ -22,7 +22,7 @@
  * 才會真的 Push——本階段不實測它，只驗 dry-run。
  */
 
-import { buildDialogueRequestBody, callJuziChat } from './llm';
+import { buildDialogueRequestBody, callLineChat } from './llm';
 import { buildLineCharacterRequest, buildThreadsCharacterRequest } from './context';
 import { getBotConfig, getSnapshot, type SqlExecutor } from './db';
 import { truncateLineReply } from './line-protocol';
@@ -245,8 +245,7 @@ export async function decideAction(
         ? buildThreadsCharacterRequest(snapshot, [{ role: 'user', content: task }], { postUsername: input.postUsername })
         : buildLineCharacterRequest(snapshot, [{ role: 'user', content: task }]);
     const dialogueApi = snapshot.dialogueApi || snapshot.char.dialogueApi || {};
-    const model = typeof dialogueApi.model === 'string' && dialogueApi.model.trim() ? dialogueApi.model : '[热红酒]gemini-3.1-pro-preview';
-    const body = buildDialogueRequestBody(
+    const buildBody = (model: string) => buildDialogueRequestBody(
         { ...dialogueApi, model, temperature: 0.7, maxTokens: 1000 },
         false,
         messages,
@@ -254,7 +253,7 @@ export async function decideAction(
 
     let raw: string;
     try {
-        const result = await callJuziChat(env, body, fetchFn, { retryDelays: deps.retryDelays ?? [5000] });
+        const result = await callLineChat(env, characterId, buildBody, fetchFn, { retryDelays: deps.retryDelays ?? [5000], publicThreads: isPublic });
         raw = result.text;
     } catch (e) {
         return { ok: false, action: 'skip', reply: null, reason: `llm_failed:${e instanceof Error ? e.message : String(e)}`.slice(0, 500), deferMinutes: 0, dryRun: true };
@@ -330,15 +329,14 @@ export async function suggestSocialShare(
     ].join('\n');
     const messages = buildLineCharacterRequest(snapshot, [{ role: 'user', content: task }]);
     const dialogueApi = snapshot.dialogueApi || snapshot.char.dialogueApi || {};
-    const model = typeof dialogueApi.model === 'string' && dialogueApi.model.trim() ? dialogueApi.model : '[热红酒]gemini-3.1-pro-preview';
-    const body = buildDialogueRequestBody(
+    const buildBody = (model: string) => buildDialogueRequestBody(
         { ...dialogueApi, model, temperature: 0.7, maxTokens: 1000 },
         false,
         messages,
     );
     let raw: string;
     try {
-        const result = await callJuziChat(env, body, fetchFn, { retryDelays: deps.retryDelays ?? [5000] });
+        const result = await callLineChat(env, characterId, buildBody, fetchFn, { retryDelays: deps.retryDelays ?? [5000] });
         raw = result.text;
     } catch (e) {
         return { ok: false, postId: null, postText: null, draft: null, reason: `llm_failed:${e instanceof Error ? e.message : String(e)}`.slice(0, 500), dryRun: true };
