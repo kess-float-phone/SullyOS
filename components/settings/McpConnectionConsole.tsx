@@ -203,10 +203,10 @@ const McpConnectionConsole: React.FC<{
             <header className="border-b border-primary/10 bg-primary/5 px-4 py-4">
                 <div className="flex items-start justify-between gap-4">
                     <div>
-                        <h3 className="text-sm font-bold text-slate-800">MCP 工具服务器</h3>
+                        <h3 className="text-sm font-bold text-slate-800">MCP 工具伺服器</h3>
                         <p className="mt-1 max-w-[250px] text-[10px] leading-relaxed text-slate-500">
-                            连接 MCP，让角色在聊天时使用你接入的工具。
-                            <span className="mt-1 block text-slate-400">支持 Streamable HTTP</span>
+                            連線 MCP，讓角色在聊天時使用你接入的工具。
+                            <span className="mt-1 block text-slate-400">支援 Streamable HTTP</span>
                         </p>
                     </div>
                     <button
@@ -214,28 +214,28 @@ const McpConnectionConsole: React.FC<{
                         onClick={addServer}
                         className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg bg-primary/10 px-3 text-[10px] font-bold text-primary transition-transform active:scale-95"
                     >
-                        <Plus size={14} weight="bold" /> 添加服务器
+                        <Plus size={14} weight="bold" /> 新增伺服器
                     </button>
                 </div>
                 <div className="mt-3 flex items-center gap-3 text-[10px] text-slate-500">
-                    <span><b className="text-primary">{summary.live}</b> 个已启用</span>
-                    <span><b className="text-slate-700">{summary.tools}</b> 个工具</span>
-                    <span className="ml-auto">配置保存在本机</span>
+                    <span><b className="text-primary">{summary.live}</b> 個已啟用</span>
+                    <span><b className="text-slate-700">{summary.tools}</b> 個工具</span>
+                    <span className="ml-auto">配置儲存在本機</span>
                 </div>
             </header>
 
             <section className="flex items-center justify-between gap-3 border-b border-slate-100 px-4 py-3">
                 <div className="min-w-0">
                     <div className="flex items-center gap-2 text-[11px] font-bold">
-                        原生 tools 工具调用
+                        原生 tools 工具呼叫
                         <span className="rounded-full bg-emerald-100 px-1.5 py-0.5 text-[8px] font-bold text-emerald-700">推荐</span>
                     </div>
                     <p className="mt-0.5 text-[9px] leading-relaxed text-slate-400">
-                        默认使用 tools / function calling；只有中转明确不支持时才关闭。
+                        預設使用 tools / function calling；只有中轉明確不支援時才關閉。
                     </p>
                 </div>
                 <PortToggle
-                    label="标准工具通道"
+                    label="標準工具通道"
                     checked={useNativeTools}
                     onChange={next => {
                         setUseNativeToolsState(next);
@@ -248,13 +248,13 @@ const McpConnectionConsole: React.FC<{
 
             <section className="flex items-center justify-between gap-3 border-b border-slate-100 px-4 py-3">
                 <div className="min-w-0">
-                    <div className="text-[11px] font-bold">允许云端执行破坏性工具</div>
+                    <div className="text-[11px] font-bold">允許雲端執行破壞性工具</div>
                     <p className="mt-0.5 text-[9px] leading-relaxed text-slate-400">
-                        服务器标为破坏性（如删除）的工具，本机调用前会弹窗问你。主动消息 2.0 在云端执行，没法弹窗问你，所以默认不上云。打开后，即时对话和定时主动消息里角色可以直接调用，不再确认。
+                        伺服器標為破壞性（如刪除）的工具，本機呼叫前會彈窗問你。主動訊息 2.0 在雲端執行，沒法彈窗問你，所以預設不上雲。開啟後，即時對話和定時主動訊息裡角色可以直接呼叫，不再確認。
                     </p>
                 </div>
                 <PortToggle
-                    label="允许云端执行破坏性工具"
+                    label="允許雲端執行破壞性工具"
                     checked={allowCloudDestructive}
                     onChange={next => {
                         setAllowCloudDestructiveState(next);
@@ -271,8 +271,8 @@ const McpConnectionConsole: React.FC<{
                         <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary">
                             <Plus size={20} />
                         </div>
-                        <p className="text-xs font-bold text-slate-700">还没有 MCP 服务器</p>
-                        <p className="mt-1 text-[10px] leading-relaxed text-slate-400">添加一个 Streamable HTTP 地址即可开始配置。</p>
+                        <p className="text-xs font-bold text-slate-700">還沒有 MCP 伺服器</p>
+                        <p className="mt-1 text-[10px] leading-relaxed text-slate-400">新增一個 Streamable HTTP 地址即可開始配置。</p>
                     </div>
                 )}
 
@@ -293,9 +293,9 @@ const McpConnectionConsole: React.FC<{
                                     <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${live ? 'bg-emerald-500' : ready ? 'bg-slate-300' : 'border border-slate-300'}`}>
                                     </span>
                                     <span className="min-w-0 flex-1">
-                                        <span className="block truncate text-xs font-bold text-slate-700">{server.name || '未命名服务器'}</span>
+                                        <span className="block truncate text-xs font-bold text-slate-700">{server.name || '未命名伺服器'}</span>
                                         <span className="mt-0.5 block truncate text-[9px] text-slate-400">
-                                            {live ? '已启用' : ready ? '已连接，未启用' : '尚未测试'}
+                                            {live ? '已启用' : ready ? '已連線，未啟用' : '尚未測試'}
                                             {ready ? ` · ${server.tools?.length} 个工具` : ''}
                                             {server.lastConnection?.protocolVersion ? ` · ${server.lastConnection.protocolVersion}` : ''}
                                         </span>
@@ -321,21 +321,21 @@ const McpConnectionConsole: React.FC<{
                                         <span className="pt-6 text-[9px] font-bold text-primary/60">01</span>
                                         <div className="space-y-3">
                                             <div>
-                                                <FieldLabel>服务器名称</FieldLabel>
-                                                <ApiInput className={inputClass} value={server.name} onChange={event => update(server.id, { name: event.target.value })} placeholder="例如：我的资料库" />
+                                                <FieldLabel>伺服器名稱</FieldLabel>
+                                                <ApiInput className={inputClass} value={server.name} onChange={event => update(server.id, { name: event.target.value })} placeholder="例如：我的資料庫" />
                                             </div>
                                             <div>
-                                                <FieldLabel>Streamable HTTP 端点</FieldLabel>
+                                                <FieldLabel>Streamable HTTP 端點</FieldLabel>
                                                 <ApiInput className={`${inputClass} font-mono`} value={server.url} onChange={event => update(server.id, { url: event.target.value.trim() })} placeholder="https://example.com/mcp" />
                                             </div>
                                         </div>
 
                                         <span className="pt-6 text-[9px] font-bold text-primary/60">02</span>
                                         <div className="space-y-3 border-t border-slate-200 pt-4">
-                                            <div className="flex items-center gap-2 text-[11px] font-bold"><LockKey size={14} /> 鉴权</div>
+                                            <div className="flex items-center gap-2 text-[11px] font-bold"><LockKey size={14} /> 鑑權</div>
                                             <div>
-                                                <FieldLabel>Bearer Token · 可选</FieldLabel>
-                                                <ApiSecretInput className={`${inputClass} font-mono`} value={server.token || ''} onApply={next => update(server.id, { token: next.trim() })} placeholder="只保存在本机" />
+                                                <FieldLabel>Bearer Token · 可選</FieldLabel>
+                                                <ApiSecretInput className={`${inputClass} font-mono`} value={server.token || ''} onApply={next => update(server.id, { token: next.trim() })} placeholder="只儲存在本機" />
                                             </div>
                                             {(server.customHeaders || []).map((header, index) => (
                                                 <div key={index} className="grid grid-cols-[0.8fr_1fr_34px] gap-1.5">
@@ -361,31 +361,31 @@ const McpConnectionConsole: React.FC<{
                                                     >×</button>
                                                 </div>
                                             ))}
-                                            <button type="button" onClick={() => update(server.id, { customHeaders: [...(server.customHeaders || []), { name: '', value: '' }] })} className="text-[10px] font-bold text-primary">+ 添加自定义请求头</button>
+                                            <button type="button" onClick={() => update(server.id, { customHeaders: [...(server.customHeaders || []), { name: '', value: '' }] })} className="text-[10px] font-bold text-primary">+ 新增自訂請求頭</button>
                                             <details className="group border-t border-dashed border-slate-200 pt-3">
                                                 <summary className="flex cursor-pointer list-none items-center gap-2 text-[10px] font-bold text-slate-500 [&::-webkit-details-marker]:hidden">
-                                                    <GlobeHemisphereWest size={14} /> 跨域代理（可选）
+                                                    <GlobeHemisphereWest size={14} /> 跨域代理（可選）
                                                     <CaretDown size={12} className="ml-auto transition-transform group-open:rotate-180" />
                                                 </summary>
                                                 <div className="mt-3 space-y-3">
                                                     <div>
-                                                        <FieldLabel>代理 URL · 留空为直连</FieldLabel>
+                                                        <FieldLabel>代理 URL · 留空為直連</FieldLabel>
                                                         <ApiInput className={`${inputClass} font-mono`} value={server.proxyUrl || ''} onChange={event => update(server.id, { proxyUrl: event.target.value.trim() })} placeholder="http://localhost:18061 或你的 Worker" />
                                                     </div>
                                                     {!!server.proxyUrl?.trim() && (
                                                         <div>
-                                                            <FieldLabel>代理密钥 · 可选</FieldLabel>
+                                                            <FieldLabel>代理金鑰 · 可選</FieldLabel>
                                                             <ApiSecretInput className={`${inputClass} font-mono`} value={server.proxyKey || ''} onApply={next => update(server.id, { proxyKey: next.trim() })} placeholder="PROXY_KEY" />
                                                         </div>
                                                     )}
-                                                    <p className="text-[9px] leading-relaxed text-slate-400">用于解决浏览器 CORS 限制。代理由你自行部署，SullyOS·糯米机 不强制经过中央服务器。</p>
+                                                    <p className="text-[9px] leading-relaxed text-slate-400">用於解決瀏覽器 CORS 限制。代理由你自行部署，SullyOS·糯米機 不強制經過中央伺服器。</p>
                                                 </div>
                                             </details>
                                         </div>
 
                                         <span className="pt-6 text-[9px] font-bold text-primary/60">03</span>
                                         <div className="border-t border-slate-200 pt-4">
-                                            <div className="mb-2 text-[11px] font-bold">适用聊天</div>
+                                            <div className="mb-2 text-[11px] font-bold">適用聊天</div>
                                             <div className="flex flex-wrap gap-1.5">
                                                 <button type="button" onClick={() => update(server.id, { charIds: [] })} className={`rounded-lg border px-2.5 py-1 text-[9px] font-bold ${!server.charIds?.length ? 'border-primary bg-primary text-white' : 'border-slate-200 bg-white text-slate-500'}`}>全部聊天</button>
                                                 {characters.map(character => {
@@ -415,9 +415,9 @@ const McpConnectionConsole: React.FC<{
                                             className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-primary py-2.5 text-[10px] font-bold text-white transition-transform active:scale-[0.98] disabled:opacity-60"
                                         >
                                             {testingId === server.id ? <SpinnerGap size={14} className="animate-spin" /> : <CheckCircle size={14} weight="bold" />}
-                                            {testingId === server.id ? '正在测试连接' : ready ? '重新测试连接' : '测试并读取工具'}
+                                            {testingId === server.id ? '正在測試連線' : ready ? '重新測試連線' : '測試並讀取工具'}
                                         </button>
-                                        <button type="button" onClick={() => removeServer(server)} className="flex w-11 items-center justify-center rounded-xl border border-rose-200 bg-white text-rose-500" aria-label="删除服务器"><Trash size={15} /></button>
+                                        <button type="button" onClick={() => removeServer(server)} className="flex w-11 items-center justify-center rounded-xl border border-rose-200 bg-white text-rose-500" aria-label="刪除伺服器"><Trash size={15} /></button>
                                     </div>
 
                                     {state && (
@@ -441,7 +441,7 @@ const McpConnectionConsole: React.FC<{
                                                     </div>
                                                 ))}
                                             </div>
-                                            {(server.tools?.length || 0) > 12 && <p className="mt-2 text-right text-[9px] text-slate-400">另有 {(server.tools?.length || 0) - 12} 个工具</p>}
+                                            {(server.tools?.length || 0) > 12 && <p className="mt-2 text-right text-[9px] text-slate-400">另有 {(server.tools?.length || 0) - 12} 個工具</p>}
                                         </div>
                                     )}
                                 </div>
@@ -452,7 +452,7 @@ const McpConnectionConsole: React.FC<{
             </div>
 
             <footer className="border-t border-slate-100 bg-slate-50/60 px-4 py-3 text-[9px] leading-relaxed text-slate-400">
-                URL、Token 与自定义请求头保存在本机；开启主动消息后会同步到你自己的 Worker。使用自己的代理时，请求只经过你指定的转接点。
+                URL、Token 與自訂請求頭儲存在本機；開啟主動訊息後會同步到你自己的 Worker。使用自己的代理時，請求只經過你指定的轉接點。
             </footer>
             {confirmDialog}
         </div>

@@ -84,7 +84,7 @@ export const AddCustomTabModal: React.FC<AddCustomTabModalProps> = ({
     return (
         <div
             role="dialog"
-            aria-label="新建自定义便签"
+            aria-label="新建自訂便籤"
             className="absolute inset-0 z-[115] flex items-center justify-center p-4 animate-fade-in"
             style={{ background: 'var(--lf-overlay)', backdropFilter: 'blur(4px)' }}
             onClick={onClose}
@@ -99,17 +99,17 @@ export const AddCustomTabModal: React.FC<AddCustomTabModalProps> = ({
                     <div className="flex items-center gap-1.5">
                         <FourPointStar size={9} color="var(--lf-chip-active-bg)" />
                         <h3 className="text-[15px] font-bold" style={{ color: 'var(--lf-ink)' }}>
-                            添加一张新便签
+                            新增一張新便籤
                         </h3>
                     </div>
                     <button type="button" onClick={onClose} className="text-xs px-2 py-0.5" style={{ color: 'var(--lf-muted)' }}>
-                        关闭 ✕
+                        關閉 ✕
                     </button>
                 </div>
 
                 {/* 常用灵感小标签（点一下自动填入，也可任意手写） */}
                 <div className="space-y-1.5">
-                    <div className="text-[11px]" style={{ color: 'var(--lf-muted)' }}>点选灵感，或直接在下方输入任意名字：</div>
+                    <div className="text-[11px]" style={{ color: 'var(--lf-muted)' }}>點選靈感，或直接在下方輸入任意名字：</div>
                     <div className="flex flex-wrap gap-1.5">
                         {QUICK_TAB_PRESETS.map(p => (
                             <button
@@ -127,12 +127,12 @@ export const AddCustomTabModal: React.FC<AddCustomTabModalProps> = ({
                 <input
                     value={name}
                     onChange={e => setName(e.target.value)}
-                    placeholder="便签标题（如：练琴、背单词、拉伸、喝花茶…）"
+                    placeholder="便籤標題（如：練琴、背單詞、拉伸、喝花茶…）"
                     className="lf-ruled-input w-full font-bold"
                 />
 
                 <div className="space-y-1.5">
-                    <div className="text-[11px]" style={{ color: 'var(--lf-muted)' }}>记录方式：</div>
+                    <div className="text-[11px]" style={{ color: 'var(--lf-muted)' }}>記錄方式：</div>
                     <div className="grid grid-cols-3 gap-1.5">
                         {([
                             ['check', '轻点打卡'],
@@ -153,11 +153,11 @@ export const AddCustomTabModal: React.FC<AddCustomTabModalProps> = ({
 
                 {kind === 'number' && (
                     <div className="flex items-baseline gap-2 text-xs">
-                        <span style={{ color: 'var(--lf-muted)' }}>单位（可选）：</span>
+                        <span style={{ color: 'var(--lf-muted)' }}>單位（可選）：</span>
                         <input
                             value={unit}
                             onChange={e => setUnit(e.target.value)}
-                            placeholder="如 kg / 页 / 分钟"
+                            placeholder="如 kg / 頁 / 分鐘"
                             className="lf-ruled-input w-28 font-bold"
                         />
                     </div>
@@ -165,11 +165,11 @@ export const AddCustomTabModal: React.FC<AddCustomTabModalProps> = ({
 
                 {kind === 'choice' && (
                     <div className="space-y-1">
-                        <span className="text-[11px]" style={{ color: 'var(--lf-muted)' }}>可选状态（逗号或空格隔开）：</span>
+                        <span className="text-[11px]" style={{ color: 'var(--lf-muted)' }}>可選狀態（逗號或空格隔開）：</span>
                         <input
                             value={choicesRaw}
                             onChange={e => setChoicesRaw(e.target.value)}
-                            placeholder="如：元气满满, 平静, 小困"
+                            placeholder="如：元氣滿滿, 平靜, 小困"
                             className="lf-ruled-input w-full"
                         />
                     </div>
@@ -179,7 +179,7 @@ export const AddCustomTabModal: React.FC<AddCustomTabModalProps> = ({
                     className="flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs cursor-pointer"
                     style={{ background: 'var(--lf-card-alt)', border: '1px solid var(--lf-rule)' }}
                 >
-                    <span style={{ color: 'var(--lf-ink)' }}>允许开启「生活记录注入」的角色感知此便签</span>
+                    <span style={{ color: 'var(--lf-ink)' }}>允許開啟「生活記錄注入」的角色感知此便籤</span>
                     <input
                         type="checkbox"
                         checked={injectToChar}
@@ -192,7 +192,7 @@ export const AddCustomTabModal: React.FC<AddCustomTabModalProps> = ({
                     onClick={() => void handleSubmit()}
                     className="w-full py-2.5 text-xs font-bold lf-btn-primary"
                 >
-                    ✦ 夹上便签栏
+                    ✦ 夾上便籤欄
                 </button>
             </div>
         </div>
@@ -260,16 +260,16 @@ export const CustomTrackerSheet: React.FC<CustomTrackerSheetProps> = ({
                                 border: '1px dashed var(--lf-rule-strong)',
                             }}
                         >
-                            {tracker.injectToChar ? '角色可感知' : '仅自己可见'}
+                            {tracker.injectToChar ? '角色可感知' : '僅自己可見'}
                         </button>
                         <button
                             type="button"
                             onClick={() => void onDeleteTracker()}
                             className="text-[11px] px-1.5 py-0.5"
                             style={{ color: 'var(--lf-faint)' }}
-                            title="移除这张自定义便签"
+                            title="移除這張自訂便籤"
                         >
-                            移除便签
+                            移除便籤
                         </button>
                     </div>
                 </div>
@@ -329,7 +329,7 @@ export const CustomTrackerSheet: React.FC<CustomTrackerSheetProps> = ({
                             }}
                             className="px-5 py-2 text-xs font-bold lf-btn-primary shrink-0"
                         >
-                            记一笔
+                            記一筆
                         </button>
                     </div>
                 )}

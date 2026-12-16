@@ -322,7 +322,7 @@ const ChatHeaderShell: React.FC<ChatHeaderShellProps> = ({
                         <button
                             onClick={(e) => { e.stopPropagation(); setIsBuffListExpanded((prev) => !prev); }}
                             className={`shrink-0 min-w-[22px] text-[8px] leading-none px-1 py-[3px] rounded-[10px] font-bold border transition-colors ${acnh ? 'border-[#e6dab4] text-[#6b5a3e] bg-[#fbf4de]' : 'border-slate-300 text-slate-500 bg-slate-100/90 hover:bg-slate-200/80'}`}
-                            title="查看所有狀態"
+                            title="檢視所有狀態"
                         >
                             +{hiddenBuffCount}
                         </button>

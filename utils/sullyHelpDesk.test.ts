@@ -123,36 +123,36 @@ it.each([
     ['只有角色卡的截图能导入吗', '神经链接', '原始 PNG'],
     ['明明聊过，那个月的小眼睛关掉还有月度总结吗', '记忆宫殿', '月度摘要會一直保留'],
     ['收藏一整段对话，原话删了还能翻吗', 'Message', '收藏保留當時的內容'],
-    ['通话挂起和重新拨号有什么区别', '电话', '再拨号会新开一通'],
-    ['为什么群员按顺序发言，后面的人知道前面说了啥吗', '群聊', '后面的人能接上本轮前面的发言'],
-    ['怎么换房间中央小人的立绘', '小小窝', '透明立绘'],
-    ['用 TA 的手机活一次，怎么继续上次的进度', '查手机', '生成即归档'],
-    ['怎么把微博关注流刷到更早的帖子', '哔哔', '加载更多'],
+    ['通话挂起和重新拨号有什么区别', '电话', '再撥號會新開一通'],
+    ['为什么群员按顺序发言，后面的人知道前面说了啥吗', '群聊', '後面的人能接上本輪前面的發言'],
+    ['怎么换房间中央小人的立绘', '小小窝', '透明立繪'],
+    ['用 TA 的手机活一次，怎么继续上次的进度', '查手机', '生成即歸檔'],
+    ['怎么把微博关注流刷到更早的帖子', '哔哔', '載入更多'],
     ['我临时走开了，怎么回到约会现场', '见面', '见面中'],
     ['只想在一个角色面前换头像和身份', '档案', '在 TA 面前的我'],
     ['去年的流水也能一起导出 CSV 吗', '存钱罐', '「导出全部 CSV」'],
-    ['保存了自己的日记，TA 怎么还没写另一页', '交换日记', '写好后点交换'],
-    ['马甲发的推荐帖可以分享到群里吗', 'Spark', '目标聊天收到社交卡片'],
+    ['保存了自己的日记，TA 怎么还没写另一页', '交换日记', '寫好後點交換'],
+    ['马甲发的推荐帖可以分享到群里吗', 'Spark', '目標聊天收到社群卡片'],
     ['教材 PDF 扫描件里面只有图片怎么上课', '自习室', 'OCR'],
-    ['能不能出试卷，交卷后再问以前做错的题', '自习室', '练习册里可翻旧卷'],
+    ['能不能出试卷，交卷后再问以前做错的题', '自习室', '練習冊裡可翻舊卷'],
     ['D20 怎么决定玩家行动？想回退这一段', 'TRPG', '重新推演'],
-    ['共写的小说要怎么把几个章节发给另一个人', '笔友会', '历史章节多选'],
-    ['歌词已经写完了，怎么变成音频放到音乐专辑', '写歌', '成功后自动加入音乐 App'],
-    ['移除书籍分类会把书和批注一起删了吗', '彼方', '书移回未分类、批注保留'],
-    ['已经完成的待办没看到监督人的评价', '时光契约', '点角色气泡才会请求见证'],
+    ['共写的小说要怎么把几个章节发给另一个人', '笔友会', '歷史章節多選'],
+    ['歌词已经写完了，怎么变成音频放到音乐专辑', '写歌', '成功後自動加入音樂 App'],
+    ['移除书籍分类会把书和批注一起删了吗', '彼方', '書移回未分類、批註保留'],
+    ['已经完成的待办没看到监督人的评价', '时光契约', '點角色氣泡才會請求見證'],
     ['生理期开始日期记错了怎么更正', '生活记录', '更正生理期记录'],
-    ['在生活记录选明天为什么不能打卡', '生活记录', '到当天才能填写'],
-    ['调插入深度，为什么关键词还是没触发', '世界书', '不会增加关键词扫描范围'],
-    ['热榜能看新闻原文吗', '热点', '带原文链接'],
-    ['怎么找客服查另一个角色的设置', '使用帮助', '「指定角色」→ 从名单里选一个角色'],
-    ['我收藏过的图片算备份么，还能让他点评照片吗', '相册', '保存原图引用'],
+    ['在生活记录选明天为什么不能打卡', '生活记录', '到當天才能填寫'],
+    ['调插入深度，为什么关键词还是没触发', '世界书', '不會增加關鍵字掃描範圍'],
+    ['热榜能看新闻原文吗', '热点', '帶原文連結'],
+    ['怎么找客服查另一个角色的设置', '使用帮助', '「指定角色」→ 從名單裡選一個角色'],
+    ['我收藏过的图片算备份么，还能让他点评照片吗', '相册', '儲存原圖參照'],
     ['如何把真实账号之前的帖子认领到这个角色', '自由活动', '从真实账号认领旧帖子'],
-    ['囤图可以传本地文件还是要发图片链接', '小红书图库', 'HTTP(S) 图片链接'],
-    ['领来的美化分享码怎么只给一个角色用', '外观', '核对应用角色'],
+    ['囤图可以传本地文件还是要发图片链接', '小红书图库', 'HTTP(S) 圖片連結'],
+    ['领来的美化分享码怎么只给一个角色用', '外观', '核對應用角色'],
     ['朋友给了我一个美化码，在哪里输', '外观', '导入装扮 → 用码领取'],
     ['记忆链接去哪了，重roll 后想保留原版', 'Message', '采用新版'],
     ['主动消息提示词露出，翻译标签格式错乱怎么办', '掉格式', '检查并修复本轮'],
-    ['iPhone 怎么从场景布置的浅色阅读模式返回', '见面', '状态栏下方的左上角箭头'],
+    ['iPhone 怎么从场景布置的浅色阅读模式返回', '见面', '狀態列下方的左上角箭頭'],
     ['我想要气泡下面的外挂字幕，在哪里调字的颜色', '掉格式', '字幕設定與預覽'],
     ['怎么让这一个角色知道伦敦的天气', '实时感知', '按角色设置城市'],
     ['不想让他知道我家在哪，怎么把家隐藏起来', '实时感知', '把当前位置设为隐藏地点'],
@@ -163,11 +163,11 @@ it.each([
     ['要如何複製預設換模型？', '设置', '沿用現有預設'],
     ['自動回覆的開關在哪？', 'Message', '傳送後自動生成回覆'],
     ['手動補過記憶，怎麼調整水位線？', '记忆宫殿', '整段已整理，推進水位線'],
-    ['表情包都裂了，在哪刷新清掉失效的？', 'Message', '点「一键清理」再次确认'],
-    ['我想给一个角色分配专属表情包，在哪开', 'Message', '「角色分配」先选角色，再勾选允许 TA 使用的分组'],
+    ['表情包都裂了，在哪刷新清掉失效的？', 'Message', '點「一键清理」再次確認'],
+    ['我想给一个角色分配专属表情包，在哪开', 'Message', '「角色分配」先選角色，再勾選允許 TA 使用的分組'],
     ['角色能看到表情包的图吗，还是只看到名字', 'Message', '让 TA 看懂我发的表情图片'],
-    ['表情包怎么下载整个分类的动图原图？', 'Message', '多张导出 ZIP 并保留分组'],
-    ['表情包在本机存的是什么格式，图床挂了还能用吗？', 'Message', '原图字节'],
+    ['表情包怎么下载整个分类的动图原图？', 'Message', '多張匯出 ZIP 並保留分組'],
+    ['表情包在本机存的是什么格式，图床挂了还能用吗？', 'Message', '原圖位元組'],
     ['全自动记忆在哪开', '记忆宫殿', '自動儲存並生效'],
     ['我在神经链接手动总结好了，聊天里的水位线怎么手动调整？', '记忆宫殿', '聊天輸入框旁點「＋」→「設定」'],
     ['手动线校准选了第 500 条，下一次是从哪句开始总结？', '记忆宫殿', '第 501 則就是待整理起點'],
@@ -184,19 +184,19 @@ it.each([
     ['怎么把世界书挂到角色身上', '世界书', '扩展设定 (Worldbooks)'],
     ['换设备怎么用 WebDAV 恢复个人备份', '设置', 'WebDAV 先「測試連線」'],
     ['存储用量去哪看了，想知道哪个 App 占空间', '设置', '在同一頁點「儲存空間用量」'],
-    ['我设置了三个不同好感度的选项，到底谁来选', '攻略本', '角色根据性格选择一项'],
-    ['城市里点了吃瓜围观会浪费一个回合吗', '都市人生', '围观会推进一轮'],
-    ['七道默契题做完还能重看答卷吗', '特别时光', '结果页可回顾答卷'],
+    ['我设置了三个不同好感度的选项，到底谁来选', '攻略本', '角色根據性格選擇一項'],
+    ['城市里点了吃瓜围观会浪费一个回合吗', '都市人生', '圍觀會推進一輪'],
+    ['七道默契题做完还能重看答卷吗', '特别时光', '結果頁可回顧答卷'],
     ['歌词总是比歌声慢，怎么单独调这一首', '音乐', '歌词对轴'],
-    ['PSD 的图层怎么分成部件', '捏脸·开发', '顶层组对应类目'],
+    ['PSD 的图层怎么分成部件', '捏脸·开发', '頂層組對應類目'],
     ['怎么把手机里的音频导入本地音乐', '音乐', '可多選'],
     ['本地导入的歌为什么不能收进角色歌单', '音乐', '本機匯入的歌不能加入角色歌單'],
     ['每两小时弹的连续使用提醒怎么关', '设置', '「使用提醒」→「连续使用提醒」'],
-    ['隐私政策和用户协议在哪里看', '设置', '设置页最底部、版本信息上方的「关于」'],
+    ['隐私政策和用户协议在哪里看', '设置', '設定頁最底部、版本資訊上方的「关于」'],
     ['iOS 版收不到推送，怎么开通知', '主动消息 2.0', '「系统推送」（通过苹果推送接收通知）'],
     ['iOS 版想用 Bark 收推送怎么配', '主动消息 2.0', '「第三方推送 App」→ Bark 等'],
-    ['私聊里突然弹出心理援助热线卡片是怎么回事', 'Message', '判断只在本机进行'],
-    ['iOS 版彼方的邮局在哪，想写漂流信', '彼方', 'iOS 安装包里没有邮局和漂流瓶'],
+    ['私聊里突然弹出心理援助热线卡片是怎么回事', 'Message', '判斷只在本機進行'],
+    ['iOS 版彼方的邮局在哪，想写漂流信', '彼方', 'iOS 安装包里没有郵局和漂流瓶'],
     ['iOS 版怎么投稿美化拿分享码', '外观', 'iOS 安装包里没有美化投稿'],
 ])('finds the workflow behind “%s”', (question, chapter, detail) => {
     const result = buildHelpDeskKnowledge([], [])([{ role: 'user', content: question }]);
@@ -225,13 +225,13 @@ it('gives the selected memory system current storage, reading and recall rules e
     for (const preset of Object.values(MEMORY_PALACE_WATERLINE_PRESETS)) {
         expect(text).toContain(preset.hotZoneSize + ' / ' + preset.bufferThreshold);
     }
-    expect(text).toContain('整理最早 100 条');
-    expect(text).toContain('这个月的日度详细条目');
-    expect(text).toContain('无需再等 100 或 200 条新聊天');
-    expect(text).toContain('最多 15 个名额');
-    expect(text).toContain('额外名额默认 5，可设 1–20');
-    expect(text).toContain('活跃片段达到 ' + EVENT_BOX_COMPRESSION_THRESHOLD + ' 条');
-    expect(text).toContain('累计事件片段达到 ' + EVENT_BOX_SEAL_THRESHOLD + ' 条');
+    expect(text).toContain('整理最早 100 條');
+    expect(text).toContain('這個月的日度詳細條目');
+    expect(text).toContain('無需再等 100 或 200 條新聊天');
+    expect(text).toContain('最多 15 個名額');
+    expect(text).toContain('額外名額預設 5，可設 1–20');
+    expect(text).toContain('活躍片段達到 ' + EVENT_BOX_COMPRESSION_THRESHOLD + ' 條');
+    expect(text).toContain('累計事件片段達到 ' + EVENT_BOX_SEAL_THRESHOLD + ' 條');
     expect(text).toContain('私聊「＋ → 對話校準」');
     expect(text).not.toMatch(/finalScore|hybridSearch|pipeline\.ts/);
 });
@@ -271,7 +271,7 @@ it('opens from chat, looks up missing areas once, and resumes the same local que
             expect(field.value).toBe(value);
         }
         await act(async () => { field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); });
-        await observe(() => expect(button('生成回复').disabled).toBe(false));
+        await observe(() => expect(button('生成回覆').disabled).toBe(false));
     };
     const response = (text: string) => ({ choices: [{ message: { content: text } }] });
     const payload = (index: number) => JSON.parse(String(transport.mock.calls[index][1].body)).messages;
@@ -282,12 +282,12 @@ it('opens from chat, looks up missing areas once, and resumes the same local que
         await act(async () => host.querySelector('button')!.click());
         expect(openApp).toHaveBeenCalledWith(AppID.FAQ);
         await act(async () => root.render(React.createElement(FAQApp)));
-        await observe(() => expect(button('具体 App').disabled).toBe(false));
+        await observe(() => expect(button('具體 App').disabled).toBe(false));
         expect(host.querySelector('[role="log"] img')?.getAttribute('src')).toBe('sully/sully-11.png');
         await ask('发完消息怎么让角色回复？');
         expect(transport).not.toHaveBeenCalled();
         transport.mockResolvedValueOnce(response('<think>internal</think>点闪电按钮。'));
-        await click('生成回复');
+        await click('生成回覆');
         await observe(() => expect(host.querySelector('.s11-turn.assistant')?.textContent).toBe('点闪电按钮。'));
         expect(transport.mock.calls[0][0]).toBe('https://example.test/v1/chat/completions');
         expect(transport.mock.calls[0][4]).toMatchObject({ appId: 'faq', charName: 'Sully-11' });
@@ -303,10 +303,10 @@ it('opens from chat, looks up missing areas once, and resumes the same local que
         await ask('闪电在哪？');
         localStorage.setItem(CHAT_INPUT_PREFERENCES_KEY, JSON.stringify({ autoReply: true }));
         transport.mockRejectedValueOnce(new Error('连接失败'));
-        await click('生成回复');
+        await click('生成回覆');
         await observe(() => expect(host.querySelector('[role="alert"]')?.textContent).toContain('连接失败'));
         transport.mockResolvedValueOnce(response('看顶部标题栏。'));
-        await click('生成回复');
+        await click('生成回覆');
         await observe(() => expect(host.querySelectorAll('.s11-turn.assistant')).toHaveLength(2));
         expect(payload(2).slice(1)).toEqual([
             { role: 'user', content: '发完消息怎么让角色回复？' }, { role: 'assistant', content: '点闪电按钮。' }, { role: 'user', content: '闪电在哪？' },
@@ -316,7 +316,7 @@ it('opens from chat, looks up missing areas once, and resumes the same local que
         await act(async () => { select.value = 'second'; select.dispatchEvent(new Event('change', { bubbles: true })); });
         await ask('我用的什么模型？');
         transport.mockResolvedValueOnce(response('你选中了角色独立 API。'));
-        await click('生成回复');
+        await click('生成回覆');
         await observe(() => expect(host.querySelector('.s11-turn.assistant')?.textContent).toContain('独立 API'));
         expect(payload(3)).toHaveLength(2);
         expect(payload(3)[0].content).toContain('second-model');
@@ -324,18 +324,18 @@ it('opens from chat, looks up missing areas once, and resumes the same local que
         expect(button('指定角色').getAttribute('aria-pressed')).toBe('true');
         await click('所有角色');
         expect(host.querySelector('form select')).toBeNull();
-        expect(host.querySelector('.s11-config p')?.textContent).toContain('只查看所有角色共用的设置');
+        expect(host.querySelector('.s11-config p')?.textContent).toContain('只檢視所有角色共用的設定');
         await ask('大家的自动回复开了吗？');
         transport.mockResolvedValueOnce(response('自动回复已开启。'));
-        await click('生成回复');
+        await click('生成回覆');
         await observe(() => expect(host.querySelector('.s11-turn.assistant')?.textContent).toContain('自动回复已开启'));
         expect(payload(4)[0].content).toContain('"自动回复":true');
         expect(payload(4)[0].content).not.toContain('second-model');
         await click('指定角色');
         expect(host.querySelector<HTMLSelectElement>('form select')?.value).toBe('second');
         expect(host.querySelector('.s11-turn.assistant')?.textContent).toContain('角色独立 API');
-        await click('功能目录');
-        await click('社区规则');
+        await click('功能目錄');
+        await click('社群規則');
         await act(async () => host.querySelector<HTMLButtonElement>('.s11-catalog-row')!.click());
         expect(host.querySelector('.s11-welcome h2')?.textContent).toBe('Discord 社区规则');
         expect(host.querySelector('.s11-welcome p')?.textContent).toContain('社区、招募与维护');
@@ -347,7 +347,7 @@ it('opens from chat, looks up missing areas once, and resumes the same local que
         const donation = community.areas.find(a => a.label.startsWith('免费'))!;
         transport.mockResolvedValueOnce(response('[[查手册: ' + rule.id + ',' + donation.id + ']]'));
         transport.mockResolvedValueOnce(response('看社区的管理规则。'));
-        await click('生成回复');
+        await click('生成回覆');
         await observe(() => expect(host.querySelector('.s11-turn.assistant')?.textContent).toContain('管理规则'));
         expect(host.querySelector('.s11-compact h2')?.textContent).toBe('Discord 社区规则');
         expect(transport).toHaveBeenCalledTimes(7);
@@ -360,17 +360,17 @@ it('opens from chat, looks up missing areas once, and resumes the same local que
         await appendHelpRecord({ id: 'hidden-legacy', scope: { category: 'app', topic: '手账' }, characterId: 'first', role: 'user', content: '旧咨询' });
         await act(async () => root.render(null));
         await act(async () => root.render(React.createElement(FAQApp)));
-        await click('问 Sully-11');
+        await click('問 Sully-11');
         await observe(() => expect(host.querySelector('.s11-turn.assistant')?.textContent).toContain('管理规则'));
-        await click('最近咨询');
+        await click('最近諮詢');
         expect(host.querySelectorAll('.s11-catalog-row')).toHaveLength(4);
         expect(host.textContent).toContain('自动找入口 · 所有角色');
         expect(host.textContent).not.toContain('旧咨询');
-        await click('新咨询');
+        await click('新諮詢');
         expect(host.querySelectorAll('.s11-turn')).toHaveLength(0);
-        await click('最近咨询');
+        await click('最近諮詢');
         const archived = [...host.querySelectorAll<HTMLButtonElement>('.s11-catalog-row')].find(row => row.textContent?.includes('管理规则'))!;
-        expect(archived.textContent).toContain('已归档');
+        expect(archived.textContent).toContain('已歸檔');
         await act(async () => archived.click());
         expect(host.querySelector('.s11-turn.assistant')?.textContent).toContain('管理规则');
         await ask('继续刚才这段');

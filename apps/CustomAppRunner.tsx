@@ -136,7 +136,7 @@ const CustomAppRunner: React.FC = () => {
     return (
       <div className="h-full w-full bg-slate-50 flex flex-col items-center justify-center gap-4 p-6 text-center" style={{ paddingTop: 'var(--chrome-top)' }}>
         <p className="text-sm text-slate-600">
-          {app === null ? '找不到这个 App，它可能已经被卸载了。' : `「${app.manifest.name}」已停用，可以在应用管理里重新启用。`}
+          {app === null ? '找不到這個 App，它可能已經被解除安裝了。' : `「${app.manifest.name}」已停用，可以在应用管理里重新启用。`}
         </p>
         <button onClick={closeApp} className="px-6 py-2.5 rounded-full bg-primary text-white text-sm font-bold active:scale-95 transition-transform">
           返回
@@ -176,7 +176,7 @@ const CustomAppRunner: React.FC = () => {
             <CustomAppIcon name={name} icon={app.icon} className="w-7 h-7 rounded-lg text-sm" />
             <span className="min-w-0 truncate text-base font-semibold text-slate-800">{name}</span>
             {unreviewed && (
-              <span className="shrink-0 rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-700">未经审核</span>
+              <span className="shrink-0 rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-700">未經審核</span>
             )}
           </div>
           <button onClick={() => setPanel(panel === 'menu' ? null : 'menu')} aria-label="更多" className="p-2 -mr-2 rounded-full hover:bg-black/5 active:scale-90 transition-transform">
@@ -200,12 +200,12 @@ const CustomAppRunner: React.FC = () => {
             detail={STOP_REASON_TEXT[stopReason]}
             extra={stopReason === 'worker-error' && (
               <button onClick={() => setPanel('logs')} className="mt-3 text-sm font-bold text-slate-700 underline underline-offset-2">
-                查看日志
+                檢視日誌
               </button>
             )}
           >
             <button onClick={closeApp} className={`${noticeButton} bg-slate-100 text-slate-600`}>关闭</button>
-            <button onClick={restart} className={`${noticeButton} bg-primary text-white`}>重新启动</button>
+            <button onClick={restart} className={`${noticeButton} bg-primary text-white`}>重新啟動</button>
           </Notice>
         )}
       </div>
@@ -233,7 +233,7 @@ const CustomAppRunner: React.FC = () => {
             {fullscreen && (
               <div className="flex items-center gap-2 border-b border-slate-100 px-4 py-2.5">
                 <span className="min-w-0 flex-1 truncate text-xs font-semibold text-slate-500">{name}</span>
-                {unreviewed && <span className="shrink-0 rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-700">未经审核</span>}
+                {unreviewed && <span className="shrink-0 rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-700">未經審核</span>}
               </div>
             )}
             {menuItems.map(([label, action]) => (
@@ -256,19 +256,19 @@ const CustomAppRunner: React.FC = () => {
           <div className="bg-white border-b border-slate-100 shrink-0" style={{ paddingTop: 'var(--chrome-top)' }}>
             <div className="h-14 flex items-center gap-2 px-4">
               <BackButton onClick={() => setPanel(null)} className="text-slate-600" />
-              <h1 className="flex-1 min-w-0 truncate text-lg font-semibold text-slate-800">运行日志</h1>
+              <h1 className="flex-1 min-w-0 truncate text-lg font-semibold text-slate-800">執行日誌</h1>
               <button
                 onClick={copyLogs}
                 disabled={logsRef.current.length === 0}
                 className="flex items-center gap-1 rounded-full bg-primary px-3 py-1.5 text-xs font-bold text-white active:scale-95 transition-transform disabled:opacity-40"
               >
-                <Copy size={14} weight="bold" /> 复制全部
+                <Copy size={14} weight="bold" /> 複製全部
               </button>
             </div>
           </div>
           <div className="flex-1 min-h-0 overflow-y-auto p-3 select-text">
             {logsRef.current.length === 0 ? (
-              <p className="pt-10 text-center text-sm text-slate-400">还没有日志</p>
+              <p className="pt-10 text-center text-sm text-slate-400">還沒有日誌</p>
             ) : (
               logsRef.current.map((line, index) => (
                 <div key={index} className="flex gap-2 border-b border-slate-100 py-1.5 font-mono text-[11px] leading-relaxed">

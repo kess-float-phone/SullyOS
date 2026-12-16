@@ -39,15 +39,15 @@ const FriendFeedLatestWidget: React.FC<LauncherWidgetProps> = ({ size, editing, 
     const { openApp } = useOS();
     const digest = useFriendFeedDigest(staticPreview);
     const open = () => openApp(AppID.FriendFeed);
-    const header = <WidgetAppHeader app={AppID.FriendFeed} title="新动态" right={<WidgetBadge count={digest?.unread ?? 0} />} />;
+    const header = <WidgetAppHeader app={AppID.FriendFeed} title="新動態" right={<WidgetBadge count={digest?.unread ?? 0} />} />;
     const posts = digest?.posts.slice(0, friendFeedPostsForSize(size.w, size.h)) ?? [];
 
     if (!posts.length) {
         return (
-            <WidgetCard kind={KIND} size={size} label="哔哔新动态" editing={editing} onClick={open}
+            <WidgetCard kind={KIND} size={size} label="嗶嗶新動態" editing={editing} onClick={open}
                 className="flex flex-col gap-2 p-3.5">
                 {header}
-                {digest && <WidgetPlaceholder className="flex-1 flex items-center">还没有动态，去哔哔看看</WidgetPlaceholder>}
+                {digest && <WidgetPlaceholder className="flex-1 flex items-center">還沒有動態，去嗶嗶看看</WidgetPlaceholder>}
             </WidgetCard>
         );
     }

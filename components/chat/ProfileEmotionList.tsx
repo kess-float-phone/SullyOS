@@ -46,8 +46,8 @@ export default function ProfileEmotionList({ character, preview }: { character: 
     };
     return <>
         {confirmDialog}
-        {!preview && !!buffs.length && <p className="chat-profile-caption">长按情绪可编辑或删除</p>}
-        {!!buffs.length && <ul className="chat-profile-emotions" aria-label="当前情绪">
+        {!preview && !!buffs.length && <p className="chat-profile-caption">長按情緒可編輯或刪除</p>}
+        {!!buffs.length && <ul className="chat-profile-emotions" aria-label="目前情緒">
             {buffs.map(buff => {
                 const caption = <><i className="chat-profile-seal" aria-hidden="true">{buff.emoji || '✦'}</i>{buff.label || buff.name}</>;
                 return <li key={buff.id} tabIndex={preview ? undefined : 0} aria-label={`情绪：${buff.label || buff.name}`}
@@ -60,13 +60,13 @@ export default function ProfileEmotionList({ character, preview }: { character: 
                 </li>;
             })}
         </ul>}
-        {original && <section aria-label="编辑情绪" className="chat-profile-emotion-editor space-y-3 text-slate-800 bg-white rounded-xl p-3 [color-scheme:light]">
-            <label className="block text-xs">情绪名称<input aria-label="情绪名称" value={label} onChange={e => setLabel(e.target.value)} className="block mt-1 w-full border rounded-lg p-2 text-base" /></label>
-            <label className="block text-xs">情绪说明<textarea aria-label="情绪说明" value={description} onChange={e => setDescription(e.target.value)} className="block mt-1 w-full min-h-24 border rounded-lg p-2 text-base" /></label>
-            <label className="block text-xs">强度<select aria-label="情绪强度" value={intensity} onChange={e => setIntensity(Number(e.target.value) as 1 | 2 | 3)} className="ml-2 border rounded p-2 bg-white text-slate-800 text-base"><option value={1}>轻微</option><option value={2}>明显</option><option value={3}>强烈</option></select></label>
-            <p className="text-xs text-slate-500">保存后会同步更新给模型的情绪描述。</p>
+        {original && <section aria-label="編輯情緒" className="chat-profile-emotion-editor space-y-3 text-slate-800 bg-white rounded-xl p-3 [color-scheme:light]">
+            <label className="block text-xs">情緒名稱<input aria-label="情緒名稱" value={label} onChange={e => setLabel(e.target.value)} className="block mt-1 w-full border rounded-lg p-2 text-base" /></label>
+            <label className="block text-xs">情緒說明<textarea aria-label="情绪说明" value={description} onChange={e => setDescription(e.target.value)} className="block mt-1 w-full min-h-24 border rounded-lg p-2 text-base" /></label>
+            <label className="block text-xs">強度<select aria-label="情緒強度" value={intensity} onChange={e => setIntensity(Number(e.target.value) as 1 | 2 | 3)} className="ml-2 border rounded p-2 bg-white text-slate-800 text-base"><option value={1}>轻微</option><option value={2}>明显</option><option value={3}>强烈</option></select></label>
+            <p className="text-xs text-slate-500">儲存後會同步更新給模型的情緒描述。</p>
             {error && <p role="alert" className="text-xs text-red-700">{error}</p>}
-            <div className="flex gap-4"><button disabled={busy || !label.trim()} onClick={() => void save()} className="min-h-10 disabled:opacity-40">保存</button><button disabled={busy} onClick={() => setOriginal(null)} className="min-h-10">取消</button><button disabled={busy} onClick={() => void save(true)} className="min-h-10">删除</button></div>
+            <div className="flex gap-4"><button disabled={busy || !label.trim()} onClick={() => void save()} className="min-h-10 disabled:opacity-40">儲存</button><button disabled={busy} onClick={() => setOriginal(null)} className="min-h-10">取消</button><button disabled={busy} onClick={() => void save(true)} className="min-h-10">刪除</button></div>
         </section>}
     </>;
 }

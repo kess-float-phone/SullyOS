@@ -191,19 +191,19 @@ export function SARFamiliarityDialog({ npc, sceneId, onClose, onEditUserChibi, o
             <div className="srf-script">
                 <SARDialogueMeta npc={npc} speaker={line?.speaker==='narrator'?'旁白':line?.speaker==='sully'?'Sully':line?.speaker==='caian'?'凯恩':line?.speaker==='aiven'?'艾文':name}
                     stars={progress?.stars||0} replayTitle={sceneId?scene?.title:undefined} onClose={sceneId?onClose:undefined}/>
-                <button className="srf-bubble" type="button" aria-label="继续对话" disabled={busy||!market||showChoices||serviceText!==null||(lastSentence&&waitingForEffect)} onClick={continueDialogue}>
+                <button className="srf-bubble" type="button" aria-label="繼續對話" disabled={busy||!market||showChoices||serviceText!==null||(lastSentence&&waitingForEffect)} onClick={continueDialogue}>
                     <span className={`srf-line ${finished&&scene?.kind==='event'?'srf-collected srf-endpage':line?.speaker==='narrator'?'is-narration':''}`} role={finished?'status':undefined}>{text}</span>
-                    <span className="srf-next">{showChoices?(reviewOpen?'在校对栏选择回应':'请选择回应'):nextHint}<ArrowRight size={16}/></span>
+                    <span className="srf-next">{showChoices?(reviewOpen?'在校對欄選擇回應':'請選擇回應'):nextHint}<ArrowRight size={16}/></span>
                 </button>
-                {error&&<p className="srf-error" role="alert">{error}{!market&&<button disabled={busy} onClick={()=>void run(open)}>重新打开</button>}</p>}
+                {error&&<p className="srf-error" role="alert">{error}{!market&&<button disabled={busy} onClick={()=>void run(open)}>重新開啟</button>}</p>}
             </div>
         </div>
         {serviceText!==null&&canSellFish&&<SARDialogueChoices><button type="button" onClick={onSellFish}>卖鱼</button><button type="button" onClick={onClose}>离开</button></SARDialogueChoices>}
         {showChoices&&!reviewOpen&&<SARDialogueChoices key={pageKey}>
             {node?.choices?.map((choice,i)=><button type="button" key={i} disabled={busy} onClick={()=>advance(i)}>{familiarityText(choice.label,userName,cursor?.flags)}</button>)}
         </SARDialogueChoices>}
-        {reviewEnabled&&sceneId&&scene&&cursor&&<button className="sar-review-toggle sar-review-back" type="button" disabled={!reviewHistory.current.length||busy} onClick={returnToChoice}><ArrowLeft size={14}/>{lastChoiceIndex>=0?'返回选项':'返回上一步'}</button>}
-        {reviewEnabled&&sceneId&&scene&&cursor&&!finished&&(reviewOpen?<SARExpressionReview scene={scene} nodeId={cursor.nodeId} lineIndex={cursor.line} sentence={pageIndex} text={text} speaker={castSpeaker} cast={cast} originalCast={originalCast} edits={edits} canBack={!!reviewHistory.current.length&&!busy} onBack={reviewBack} onJump={reviewJump} onClose={()=>setReviewOpen(false)} choices={showChoices?node?.choices?.map((choice,i)=>({label:familiarityText(choice.label,userName,cursor.flags),onSelect:()=>advance(i)})):undefined}/>:<button className="sar-review-toggle" type="button" aria-label="打开表情校对" onClick={()=>setReviewOpen(true)}>表情校对{edits.length?` · ${edits.length}`:''}</button>)}
+        {reviewEnabled&&sceneId&&scene&&cursor&&<button className="sar-review-toggle sar-review-back" type="button" disabled={!reviewHistory.current.length||busy} onClick={returnToChoice}><ArrowLeft size={14}/>{lastChoiceIndex>=0?'返回選項':'返回上一步'}</button>}
+        {reviewEnabled&&sceneId&&scene&&cursor&&!finished&&(reviewOpen?<SARExpressionReview scene={scene} nodeId={cursor.nodeId} lineIndex={cursor.line} sentence={pageIndex} text={text} speaker={castSpeaker} cast={cast} originalCast={originalCast} edits={edits} canBack={!!reviewHistory.current.length&&!busy} onBack={reviewBack} onJump={reviewJump} onClose={()=>setReviewOpen(false)} choices={showChoices?node?.choices?.map((choice,i)=>({label:familiarityText(choice.label,userName,cursor.flags),onSelect:()=>advance(i)})):undefined}/>:<button className="sar-review-toggle" type="button" aria-label="開啟表情校對" onClick={()=>setReviewOpen(true)}>表情校對{edits.length?` · ${edits.length}`:''}</button>)}
         {reviewOpen&&reviewError&&<p className="srf-error" role="alert">{reviewError}</p>}
     </section>;
 }

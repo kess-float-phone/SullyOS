@@ -312,7 +312,7 @@ export function CssCodeExpandModal({
                 <header className="css-code-dialog-header">
                     <div className="css-code-dialog-heading">
                         <h2>{title}</h2>
-                        <small>{lineCount > 0 ? `共 ${lineCount} 行 · ${compact.text.length} 字` : '暂无代码'}</small>
+                        <small>{lineCount > 0 ? `共 ${lineCount} 行 · ${compact.text.length} 字` : '暫無程式碼'}</small>
                     </div>
                     <button type="button" className="css-code-dialog-close" onClick={handleClose}>
                         <Check size={16} weight="bold" aria-hidden="true" />
@@ -329,8 +329,8 @@ export function CssCodeExpandModal({
                             value={query}
                             onChange={event => handleQueryChange(event.target.value)}
                             onKeyDown={handleSearchKeyDown}
-                            placeholder="搜索选择器、属性或关键词…"
-                            aria-label="搜索 CSS 代码"
+                            placeholder="搜尋選擇器、屬性或關鍵詞…"
+                            aria-label="搜尋 CSS 程式碼"
                             spellCheck={false}
                             autoComplete="off"
                             autoCorrect="off"
@@ -340,7 +340,7 @@ export function CssCodeExpandModal({
                             <button
                                 type="button"
                                 className="css-code-search-clear"
-                                aria-label="清空搜索"
+                                aria-label="清空搜尋"
                                 onClick={() => {
                                     handleQueryChange('');
                                     searchInputRef.current?.focus({ preventScroll: true });
@@ -353,7 +353,7 @@ export function CssCodeExpandModal({
 
                     {query && (
                         <span className="css-code-search-count" data-empty={matches.length === 0 ? 'true' : undefined} role="status">
-                            {matches.length > 0 ? `${safeActiveIndex + 1} / ${matches.length}${truncated ? '+' : ''}` : '无匹配'}
+                            {matches.length > 0 ? `${safeActiveIndex + 1} / ${matches.length}${truncated ? '+' : ''}` : '無匹配'}
                         </span>
                     )}
 
@@ -361,8 +361,8 @@ export function CssCodeExpandModal({
                         type="button"
                         className="css-code-search-nav"
                         disabled={matches.length === 0}
-                        aria-label="上一处匹配"
-                        title="上一处 (Shift+Enter)"
+                        aria-label="上一處匹配"
+                        title="上一處 (Shift+Enter)"
                         onClick={() => stepMatch(-1, true)}
                     >
                         <CaretUp size={16} aria-hidden="true" />
@@ -371,8 +371,8 @@ export function CssCodeExpandModal({
                         type="button"
                         className="css-code-search-nav"
                         disabled={matches.length === 0}
-                        aria-label="下一处匹配"
-                        title="下一处 (Enter)"
+                        aria-label="下一處匹配"
+                        title="下一處 (Enter)"
                         onClick={() => stepMatch(1, true)}
                     >
                         <CaretDown size={16} aria-hidden="true" />
@@ -384,7 +384,7 @@ export function CssCodeExpandModal({
                         type="button"
                         className="css-code-match-strip"
                         onClick={() => jumpToIndex(safeActiveIndex, true)}
-                        title="点击定位并选中代码中的这一处"
+                        title="點選定位並選中程式碼中的這一處"
                     >
                         <span className="css-code-match-line">第 {activeSnippet.line} 行</span>
                         <span className="css-code-match-snippet">
@@ -426,7 +426,7 @@ export function CssCodeExpandModal({
 
                 {showImageFooter && (
                     <footer className="css-code-dialog-footer">
-                        <p>图片已折叠为短名称显示；复制完整 CSS 时会包含图片。</p>
+                        <p>圖片已摺疊為短名稱顯示；複製完整 CSS 時會包含圖片。</p>
                         <div className="flex items-center gap-2">
                             {notice && <span role="status">{notice}</span>}
                             <button
@@ -441,7 +441,7 @@ export function CssCodeExpandModal({
                                     }
                                 }}
                             >
-                                复制完整 CSS（含图片）
+                                複製完整 CSS（含圖片）
                             </button>
                         </div>
                     </footer>
@@ -536,7 +536,7 @@ export default function CssCodeEditor({
 
             {(compact.count > 0 || value.includes('blobref:')) && (
                 <div className="css-code-image-bar">
-                    <p>图片使用短名称显示；复制完整 CSS 时会包含图片。</p>
+                    <p>圖片使用短名稱顯示；複製完整 CSS 時會包含圖片。</p>
                     <button
                         type="button"
                         disabled={props.disabled}
@@ -549,7 +549,7 @@ export default function CssCodeEditor({
                             }
                         }}
                     >
-                        复制完整 CSS（含图片）
+                        複製完整 CSS（含圖片）
                     </button>
                     {notice && <p role="status">{notice}</p>}
                 </div>

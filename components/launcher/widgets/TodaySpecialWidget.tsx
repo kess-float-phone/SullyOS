@@ -31,7 +31,7 @@ const TodaySpecialWidget: React.FC<LauncherWidgetProps> = ({ size, editing }) =>
                     <span className="sully-widget-value block text-[16px] font-bold truncate">今天是{today.join('、')}</span>
                 ) : next ? (
                     <span className="sully-widget-row flex items-baseline gap-1 min-w-0">
-                        <span className="sully-widget-label flex-1 min-w-0 truncate text-[11px] font-semibold opacity-65">距离{next.name}还有</span>
+                        <span className="sully-widget-label flex-1 min-w-0 truncate text-[11px] font-semibold opacity-65">距離{next.name}还有</span>
                         <span className="sully-widget-value shrink-0 text-[20px] font-bold leading-none tabular-nums">{next.days}</span>
                         <span className="sully-widget-label shrink-0 text-[11px] font-semibold opacity-65">天</span>
                     </span>
@@ -48,11 +48,11 @@ const TodaySpecialWidget: React.FC<LauncherWidgetProps> = ({ size, editing }) =>
                     <span className="sully-widget-label block mt-2 text-[11px] font-semibold opacity-65">今天是</span>
                     <span className="sully-widget-value block text-[24px] font-bold leading-tight line-clamp-2 break-words">{today.join('、')}</span>
                     <span className="flex-1" />
-                    {next && <span className="sully-widget-meta block text-[10.5px] opacity-60 truncate">下一个：{next.name}，{next.days} 天后</span>}
+                    {next && <span className="sully-widget-meta block text-[10.5px] opacity-60 truncate">下一個：{next.name}，{next.days} 天后</span>}
                 </>
             ) : next ? (
                 <>
-                    <span className="sully-widget-label block mt-2 text-[11px] font-semibold opacity-65">距离</span>
+                    <span className="sully-widget-label block mt-2 text-[11px] font-semibold opacity-65">距離</span>
                     <span className="sully-widget-title block text-[16px] font-bold leading-snug truncate">{next.name}</span>
                     <span className="flex-1" />
                     <span className="flex items-baseline gap-1 leading-none">

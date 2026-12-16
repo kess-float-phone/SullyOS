@@ -1459,7 +1459,7 @@ const WishPaperOverlay: React.FC<{
                     <div className={`l520-wish-line ${wishLine.length > 36 ? 'long' : ''}`}>{wishLine}</div>
                 </div>
                 <div className="l520-wish-hint" onClick={onDismiss} style={{ cursor: 'pointer' }}>
-                    — 轻 触 任 意 处 继 续 —
+                    — 輕 觸 任 意 處 繼 續 —
                 </div>
             </div>
         </div>
@@ -1540,8 +1540,8 @@ const EyesOpeningOverlay: React.FC<{ onDone: () => void }> = ({ onDone }) => {
                 lineHeight: 2,
             }}>
                 <div style={{ fontSize: 10, letterSpacing: 10, marginBottom: 6 }}>—— 慢慢 ——</div>
-                <div>睁&nbsp;开&nbsp;眼&nbsp;睛</div>
-                <div style={{ fontSize: 10, letterSpacing: 4, marginTop: 12, opacity: 0.6 }}>（点击跳过）</div>
+                <div>睜&nbsp;開&nbsp;眼&nbsp;睛</div>
+                <div style={{ fontSize: 10, letterSpacing: 4, marginTop: 12, opacity: 0.6 }}>（點選跳過）</div>
             </div>
         </div>
     );
@@ -1628,7 +1628,7 @@ const EyesClosingOverlay: React.FC<{ onDone: () => void }> = ({ onDone }) => {
                 pointerEvents: 'none',
             }}>
                 <div style={{ fontSize: 10, letterSpacing: 10, marginBottom: 6 }}>—— 慢慢 ——</div>
-                <div>闭&nbsp;上&nbsp;眼&nbsp;睛</div>
+                <div>閉&nbsp;上&nbsp;眼&nbsp;睛</div>
                 <div style={{ fontSize: 9, letterSpacing: 4, marginTop: 14, opacity: 0.55 }}>see you ~</div>
             </div>
         </div>
@@ -1989,7 +1989,7 @@ const Y520Scene: React.FC<Y520SceneProps> = ({ callA, charName, charAvatar, char
                     }}
                 >
                     <svg viewBox="0 0 24 24"><path d="M4 6 C4 5, 5 4, 6 4 L18 4 C19 4, 20 5, 20 6 L20 14 C20 15, 19 16, 18 16 L9 16 L5 19 L5 16 C4.5 16, 4 15.5, 4 15 Z" /></svg>
-                    <span>絮&nbsp;语</span>
+                    <span>絮&nbsp;語</span>
                 </button>
                 <button
                     className="l520-act primary"
@@ -1997,7 +1997,7 @@ const Y520Scene: React.FC<Y520SceneProps> = ({ callA, charName, charAvatar, char
                     onClick={(e) => petCharacter({ clientX: (e as any).clientX, clientY: (e as any).clientY })}
                 >
                     <svg viewBox="0 0 24 24"><path d="M12 20 C 6 16, 3 12, 3 9 C 3 6, 5 4, 7.5 4 C 9.5 4, 11 5, 12 7 C 13 5, 14.5 4, 16.5 4 C 19 4, 21 6, 21 9 C 21 12, 18 16, 12 20 Z" /></svg>
-                    <span>轻&nbsp;拥</span>
+                    <span>輕&nbsp;擁</span>
                 </button>
                 <button
                     className="l520-act"
@@ -2005,7 +2005,7 @@ const Y520Scene: React.FC<Y520SceneProps> = ({ callA, charName, charAvatar, char
                     onClick={() => setDrawerOpen(true)}
                 >
                     <svg viewBox="0 0 24 24"><path d="M3 8 L21 8 L21 20 L3 20 Z M3 8 L12 4 L21 8 M12 4 L12 20 M8 14 L16 14" /></svg>
-                    <span>礼&nbsp;匣</span>
+                    <span>禮&nbsp;匣</span>
                     {remainingAnchors > 0 && <span className="badge">{remainingAnchors}</span>}
                 </button>
             </div>
@@ -2024,7 +2024,7 @@ const Y520Scene: React.FC<Y520SceneProps> = ({ callA, charName, charAvatar, char
                     <div className="l520-drawer" data-stop-advance="1">
                         <div className="l520-drawer-handle" />
                         <div className="l520-drawer-head">
-                            <h4>礼&nbsp;匣</h4>
+                            <h4>禮&nbsp;匣</h4>
                             <div className="sub">L A &nbsp; B O Î T E &nbsp; À &nbsp; T R É S O R</div>
                             <div className="line">❦</div>
                         </div>
@@ -2052,7 +2052,7 @@ const Y520Scene: React.FC<Y520SceneProps> = ({ callA, charName, charAvatar, char
             {/* Centered choice overlays */}
             {stage === 'tucao_choose' && (
                 <OrnateChoice
-                    title="今日，你的反应是"
+                    title="今日，你的反應是"
                     sub="— Choose Thy Reaction —"
                     options={TUCAO_OPTIONS.map(o => ({ key: o.key, label: `「${o.label}」` }))}
                     onPick={(k) => pickTucao(k as Like520TucaoKey)}
@@ -2068,7 +2068,7 @@ const Y520Scene: React.FC<Y520SceneProps> = ({ callA, charName, charAvatar, char
             )}
             {stage === 'self_reveal_choose' && (
                 <OrnateChoice
-                    title="你 的 反 应"
+                    title="你 的 反 應"
                     sub="— Choose Thy Awakening —"
                     options={SELF_REVEAL_OPTIONS}
                     onPick={pickSelfReveal}
@@ -2175,7 +2175,7 @@ const WakeUpView: React.FC<{
                         pointerEvents: 'none',
                     }}
                 >
-                    醒 · 来
+                    醒 · 來
                 </div>
             )}
 
@@ -2394,7 +2394,7 @@ const EndingScreen: React.FC<{
                     onClick={onNext}
                     className="mt-10 px-8 py-2.5 rounded-full bg-white/15 backdrop-blur text-white text-sm tracking-widest border border-white/30 active:scale-95 transition-transform animate-fade-in"
                 >
-                    继 续
+                    繼 續
                 </button>
             )}
         </div>
@@ -2529,7 +2529,7 @@ const LetterView: React.FC<{ text: string; onNext: () => void; onClose: () => vo
                             boxShadow: '0 3px 8px rgba(157,107,120,0.12)',
                         }}
                     >
-                        {saving ? '⏳ 出件中…' : '存 为 图 片'}
+                        {saving ? '⏳ 出件中…' : '存 為 圖 片'}
                     </button>
                     <button className="l520-letter-accept" onClick={onNext} style={{ margin: 0 }}>收&nbsp;下</button>
                 </div>
@@ -2640,7 +2640,7 @@ const PuzzleView: React.FC<{
             <AmbientLayer />
             <ExitButton onClick={onClose} />
             <div style={{ flex: 1, overflowY: 'auto', padding: 'calc(24px + var(--chrome-top)) 16px calc(24px + var(--safe-bottom))', position: 'relative', zIndex: 5, display: 'flex', flexDirection: 'column', alignItems: 'center', maxWidth: 420, margin: '0 auto' }}>
-                <div style={{ color: '#7a2e3a', fontFamily: "'Noto Serif SC', serif", fontSize: 13, letterSpacing: 5, marginBottom: 4 }}>♥ 拼 图 卡 片 ♥</div>
+                <div style={{ color: '#7a2e3a', fontFamily: "'Noto Serif SC', serif", fontSize: 13, letterSpacing: 5, marginBottom: 4 }}>♥ 拼 圖 卡 片 ♥</div>
                 <div style={{ color: '#9D7585', fontFamily: "'Cormorant Garamond', serif", fontStyle: 'italic', fontSize: 11, letterSpacing: 3, marginBottom: 14 }}>{title}</div>
                 {photoUrl ? (
                     <img
@@ -2650,10 +2650,10 @@ const PuzzleView: React.FC<{
                         style={{ width: '100%', display: 'block', borderRadius: 16, boxShadow: '0 12px 32px rgba(199, 97, 130, 0.22), 0 0 0 1px rgba(184, 146, 63, 0.4)' }}
                     />
                 ) : (
-                    <div style={{ width: '100%', aspectRatio: '1200 / 780', borderRadius: 16, background: 'linear-gradient(180deg, #FFE0E8, #FFD3DC)', display: 'grid', placeItems: 'center', color: '#9D7585', fontSize: 11, letterSpacing: 4 }}>{composing ? '正在合成…' : '合成失败'}</div>
+                    <div style={{ width: '100%', aspectRatio: '1200 / 780', borderRadius: 16, background: 'linear-gradient(180deg, #FFE0E8, #FFD3DC)', display: 'grid', placeItems: 'center', color: '#9D7585', fontSize: 11, letterSpacing: 4 }}>{composing ? '正在合成…' : '合成失敗'}</div>
                 )}
-                <div style={{ color: '#9D7585', fontFamily: "'Cormorant Garamond', serif", fontStyle: 'italic', fontSize: 10.5, letterSpacing: 2, marginTop: 6 }}>长按图片保存到相册</div>
-                <div style={{ color: '#5C3A4A', fontStyle: 'italic', fontSize: 13, marginTop: 14, textAlign: 'center' }}>「这很像我们耶。」</div>
+                <div style={{ color: '#9D7585', fontFamily: "'Cormorant Garamond', serif", fontStyle: 'italic', fontSize: 10.5, letterSpacing: 2, marginTop: 6 }}>長按圖片儲存到相簿</div>
+                <div style={{ color: '#5C3A4A', fontStyle: 'italic', fontSize: 13, marginTop: 14, textAlign: 'center' }}>「這很像我們耶。」</div>
                 <button
                     onClick={onDone}
                     style={{ marginTop: 22, padding: '11px 32px', borderRadius: 9999, background: 'linear-gradient(90deg, #FFB6C8, #F18AAA)', color: '#fff', fontWeight: 700, border: 'none', boxShadow: '0 6px 14px rgba(199,97,130,0.35)', cursor: 'pointer' }}
@@ -2768,7 +2768,7 @@ const DoneView: React.FC<{
                     letterSpacing: 4,
                     textIndent: 4,
                     marginBottom: 14,
-                }}>感觉做了一场不错的梦</h2>
+                }}>感覺做了一場不錯的夢</h2>
 
                 {/* 寄语 */}
                 <div style={{
@@ -2790,9 +2790,9 @@ const DoneView: React.FC<{
                         margin: 0,
                         letterSpacing: 0.5,
                     }}>
-                        醒过来之后，<br />
-                        身上还带着一点 TA 的温度。<br />
-                        ——好像 TA 还在看着。
+                        醒過來之後，<br />
+                        身上還帶著一點 TA 的溫度。<br />
+                        ——好像 TA 還在看著。
                     </p>
                 </div>
 
@@ -2833,7 +2833,7 @@ const DoneView: React.FC<{
 const LoadingView: React.FC<{ hint?: string }> = ({ hint }) => (
     <div className="flex flex-col items-center justify-center min-h-full px-6 py-12 max-w-md mx-auto">
         <div className="text-2xl mb-4 animate-pulse">♥</div>
-        <div className="text-[#9D7585] text-xs tracking-widest">{hint ?? '正在准备这个下午…'}</div>
+        <div className="text-[#9D7585] text-xs tracking-widest">{hint ?? '正在準備這個下午…'}</div>
     </div>
 );
 
@@ -3077,7 +3077,7 @@ const BGMToggle: React.FC = () => {
         <div style={{ position: 'relative', display: 'inline-block' }}>
             <button
                 onClick={handleClick}
-                title={muted ? '播放 BGM' : '静音'}
+                title={muted ? '播放 BGM' : '靜音'}
                 style={{
                     background: muted
                         ? 'linear-gradient(180deg, rgba(255,248,236,0.95), rgba(245,234,212,0.85))'
@@ -3136,7 +3136,7 @@ const BGMToggle: React.FC = () => {
                             pointerEvents: 'none',
                         }}
                     >
-                        ♪ 这里有音乐 · 嫌吵就点 ↑
+                        ♪ 這裡有音樂 · 嫌吵就點 ↑
                     </div>
                 </>
             )}
@@ -3412,20 +3412,20 @@ export const Like520Session: React.FC<SessionProps> = ({ charId, onClose }) => {
                             <span className="cc-tr" />
                             <div className="l520-choice-head">
                                 <div className="ornament">❦ ⸙ ❦</div>
-                                <h3>这个下午已经度过过</h3>
+                                <h3>這個下午已經度過過</h3>
                                 <div className="sub">— Your Treasured Moment —</div>
                             </div>
                             <button className="l520-choice-row" onClick={() => void pickMode('replay')}>
                                 <span className="num">I</span>
-                                <span className="text">重 看 — 把那个下午再过一遍</span>
+                                <span className="text">重 看 — 把那個下午再過一遍</span>
                             </button>
                             <button className="l520-choice-row" onClick={() => void pickMode('skip-to-letter')}>
                                 <span className="num">II</span>
-                                <span className="text">看 信 — 直接打开 TA 写的信</span>
+                                <span className="text">看 信 — 直接開啟 TA 寫的信</span>
                             </button>
                             <button className="l520-choice-row" onClick={() => void pickMode('fresh')}>
                                 <span className="num">III</span>
-                                <span className="text">重 来 — 清掉记录，重新做一次</span>
+                                <span className="text">重 來 — 清掉記錄，重新做一次</span>
                             </button>
                             <button
                                 onClick={onClose}
@@ -3443,7 +3443,7 @@ export const Like520Session: React.FC<SessionProps> = ({ charId, onClose }) => {
                                     cursor: 'pointer',
                                 }}
                             >
-                                — 关 闭 —
+                                — 關 閉 —
                             </button>
                         </div>
                     </div>
@@ -3459,16 +3459,16 @@ export const Like520Session: React.FC<SessionProps> = ({ charId, onClose }) => {
             {phase === 'intro' && (
                 <div className="flex flex-col items-center justify-center min-h-full px-8 py-16 max-w-md mx-auto">
                     <div className="text-[10px] tracking-[8px] text-[#C76182] mb-3">5 · 2 · 0</div>
-                    <div className="text-[#C76182] text-xl font-bold mb-1 tracking-widest">特别活动</div>
+                    <div className="text-[#C76182] text-xl font-bold mb-1 tracking-widest">特別活動</div>
                     <div className="text-[#5C3A4A] text-lg leading-relaxed text-center my-8">
-                        如果<span className="mx-1 text-[#C76182]">{char.name}</span>变得小小的，<br />
-                        那TA会是——？
+                        如果<span className="mx-1 text-[#C76182]">{char.name}</span>變得小小的，<br />
+                        那TA會是——？
                     </div>
                     <button
                         onClick={() => { startCallA(); setPhase('char_creator'); }}
                         className="mt-6 px-10 py-3 rounded-full bg-gradient-to-r from-[#FFB6C8] to-[#F18AAA] text-white font-bold shadow-lg active:scale-95 transition-transform"
                     >
-                        开始装扮 ♥
+                        開始裝扮 ♥
                     </button>
                     <button
                         onClick={onClose}
@@ -3496,7 +3496,7 @@ export const Like520Session: React.FC<SessionProps> = ({ charId, onClose }) => {
                 </div>
             )}
 
-            {phase === 'loading_a' && <LoadingView hint="TA 在准备这个下午…" />}
+            {phase === 'loading_a' && <LoadingView hint="TA 在準備這個下午…" />}
 
             {phase === 'yangcheng' && callA && charChibi && (
                 <Y520Scene
@@ -3553,7 +3553,7 @@ export const Like520Session: React.FC<SessionProps> = ({ charId, onClose }) => {
                 />
             )}
 
-            {phase === 'loading_b' && <LoadingView hint="醒过来之前…" />}
+            {phase === 'loading_b' && <LoadingView hint="醒過來之前…" />}
 
             {phase === 'wake_up' && callB && (
                 <WakeUpView
@@ -3615,8 +3615,8 @@ const Like520InlineApiSetup: React.FC<{ onDone: () => void; onBack: () => void }
             <div className="relative w-full max-w-sm bg-white/95 backdrop-blur-xl rounded-[2.5rem] shadow-2xl border border-pink-200/50 overflow-hidden animate-slide-up max-h-[85vh] flex flex-col">
                 <div className="px-6 pt-6 pb-2 text-center shrink-0">
                     <div className="text-2xl mb-1">🔧</div>
-                    <h3 className="text-lg font-bold text-slate-800">API 配置</h3>
-                    <p className="text-[11px] text-slate-400 mt-1">配置完成后即可前往今天的特别活动</p>
+                    <h3 className="text-lg font-bold text-slate-800">API 設定</h3>
+                    <p className="text-[11px] text-slate-400 mt-1">配置完成後即可前往今天的特別活動</p>
                 </div>
 
                 <div className="px-6 py-4 overflow-y-auto no-scrollbar flex-1">
@@ -3628,7 +3628,7 @@ const Like520InlineApiSetup: React.FC<{ onDone: () => void; onBack: () => void }
                             onCommit={(next) => {
                                 if (next) updateApiConfig(next);
                             }}
-                            helperText="此处直接修改全局主对话 API，自动保存生效。"
+                            helperText="此處直接修改全域主對話 API，自動儲存生效。"
                             meta={{ appId: 'event', appName: '节日活动' }}
                         />
                     </div>
@@ -3639,7 +3639,7 @@ const Like520InlineApiSetup: React.FC<{ onDone: () => void; onBack: () => void }
                         返回
                     </button>
                     <button onClick={onDone} className="flex-1 py-3 bg-gradient-to-r from-pink-500 to-rose-500 text-white font-bold rounded-2xl shadow-lg shadow-pink-200 active:scale-95 transition-transform text-sm">
-                        前往活动 ♥
+                        前往活動 ♥
                     </button>
                 </div>
             </div>
@@ -3719,8 +3719,8 @@ export const Like520Controller: React.FC<Like520ControllerProps> = ({ onClose, i
                         <p className="text-[12px] text-slate-500 mt-3 leading-relaxed whitespace-pre-line">{popupBody}</p>
                         <p className="text-[10px] text-slate-400 mt-3 leading-relaxed">
                             {defaultChar && !isSullyDefault
-                                ? '（想换个 TA？桌面「特别时光」里所有 TA 都在）'
-                                : '（这条提醒只会出现一次，活动随时可以在桌面「特别时光」里找到）'}
+                                ? '（想換個 TA？桌面「特別時光」裡所有 TA 都在）'
+                                : '（這條提醒只會出現一次，活動隨時可以在桌面「特別時光」裡找到）'}
                         </p>
                     </div>
 
@@ -3730,7 +3730,7 @@ export const Like520Controller: React.FC<Like520ControllerProps> = ({ onClose, i
                             disabled={!defaultCharId}
                             className="w-full py-3.5 bg-gradient-to-r from-[#FFB6C8] to-[#F18AAA] text-white font-bold rounded-2xl shadow-lg shadow-pink-200 active:scale-95 transition-transform text-sm flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
                         >
-                            <span>确&nbsp;定</span>
+                            <span>確&nbsp;定</span>
                             <span>♥</span>
                         </button>
 
@@ -3738,14 +3738,14 @@ export const Like520Controller: React.FC<Like520ControllerProps> = ({ onClose, i
                             onClick={goToApi}
                             className="w-full py-3 bg-pink-50 text-pink-500 font-semibold rounded-2xl text-sm active:scale-95 transition-transform"
                         >
-                            API 配置
+                            API 設定
                         </button>
 
                         <button
                             onClick={dismiss}
                             className="w-full py-2 text-slate-400 text-xs"
                         >
-                            不感兴趣
+                            不感興趣
                         </button>
                     </div>
                 </div>
@@ -3776,12 +3776,12 @@ export const Like520Controller: React.FC<Like520ControllerProps> = ({ onClose, i
                 <div className="absolute inset-0 bg-black/40 backdrop-blur" onClick={onClose} />
                 <div className="relative w-full max-w-sm bg-white/95 backdrop-blur-xl rounded-[2rem] shadow-2xl border border-white/40 overflow-hidden max-h-[80vh] flex flex-col">
                     <div className="px-6 pt-6 pb-3 text-center shrink-0">
-                        <h3 className="text-lg font-bold text-[#5C3A4A]">选一个 TA</h3>
-                        <p className="text-[11px] text-[#9D7585] mt-1">一起度过这个下午</p>
+                        <h3 className="text-lg font-bold text-[#5C3A4A]">選一個 TA</h3>
+                        <p className="text-[11px] text-[#9D7585] mt-1">一起度過這個下午</p>
                     </div>
                     <div className="px-4 pb-4 overflow-y-auto flex-1">
                         {characters.length === 0 ? (
-                            <div className="text-center text-sm text-[#9D7585] py-8">还没有角色呢</div>
+                            <div className="text-center text-sm text-[#9D7585] py-8">還沒有角色呢</div>
                         ) : (
                             <div className="grid grid-cols-2 gap-3">
                                 {characters.map(c => (

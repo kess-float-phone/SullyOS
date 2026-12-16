@@ -58,8 +58,8 @@ const LuckinLocationModal: React.FC<{
                     <div className="flex items-center gap-2">
                         <span className="text-xl">🦌</span>
                         <div>
-                            <div className="text-[13px] font-bold text-white">瑞一杯 · 你在哪儿？</div>
-                            <div className="text-[9px] text-white/70">瑞幸按位置查门店, 选个城市让 ta 帮你点</div>
+                            <div className="text-[13px] font-bold text-white">瑞一杯 · 你在哪兒？</div>
+                            <div className="text-[9px] text-white/70">瑞幸按位置查門店, 選個城市讓 ta 幫你點</div>
                         </div>
                     </div>
                     <button onClick={onClose} className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center text-white active:scale-90">✕</button>
@@ -69,7 +69,7 @@ const LuckinLocationModal: React.FC<{
                     <button onClick={useGeo} disabled={locating}
                         className="w-full p-3 rounded-xl bg-white border border-[#E6DFCF] text-[13px] font-bold text-[#0B1F3A] active:scale-[0.98] disabled:opacity-60">
                         {locating ? '定位中…' : '📡 用我的定位'}
-                        <span className="block text-[10px] font-normal text-slate-400 mt-0.5">开了手机精确定位走 GPS, 梯子不影响; 关了会退回 IP 定位, 可能被梯子带偏</span>
+                        <span className="block text-[10px] font-normal text-slate-400 mt-0.5">開了手機精確定位走 GPS, 梯子不影響; 關了會退回 IP 定位, 可能被梯子帶偏</span>
                     </button>
 
                     {err && <div className="text-[11px] text-red-600 bg-red-50 rounded-lg p-2">{err}</div>}
@@ -80,20 +80,20 @@ const LuckinLocationModal: React.FC<{
                         return (
                             <div className={`rounded-xl p-2.5 border ${poor ? 'bg-amber-50 border-amber-200' : 'bg-emerald-50 border-emerald-200'}`}>
                                 <div className="text-[11px] font-bold text-slate-700">
-                                    {poor ? '⚠️ 定位精度较低' : '✅ 定位成功'} · 精度 ±{geo.acc >= 1000 ? `${accKm.toFixed(1)}km` : `${Math.round(geo.acc)}m`}
+                                    {poor ? '⚠️ 定位精度較低' : '✅ 定位成功'} · 精度 ±{geo.acc >= 1000 ? `${accKm.toFixed(1)}km` : `${Math.round(geo.acc)}m`}
                                 </div>
                                 <div className="text-[10px] text-slate-500 font-mono mt-0.5">{geo.lat.toFixed(5)}, {geo.lng.toFixed(5)}</div>
-                                {poor && <div className="text-[10px] text-amber-700 mt-1 leading-snug">这多半是 IP 定位 (可能被梯子带偏)。要么开手机精确定位重试, 要么直接选下面城市。</div>}
+                                {poor && <div className="text-[10px] text-amber-700 mt-1 leading-snug">這多半是 IP 定位 (可能被梯子帶偏)。要麼開手機精確定位重試, 要麼直接選下面城市。</div>}
                                 <button onClick={() => onPick(geo.lng, geo.lat, poor ? '我的定位(粗略)' : '我的定位')}
                                     className="mt-1.5 w-full py-1.5 bg-[#0B1F3A] text-white text-[12px] font-bold rounded-lg active:scale-95">
-                                    就用这个定位
+                                    就用這個定位
                                 </button>
                             </div>
                         );
                     })()}
 
                     <div>
-                        <div className="text-[11px] font-bold text-[#0B1F3A]/60 mb-1.5">选城市</div>
+                        <div className="text-[11px] font-bold text-[#0B1F3A]/60 mb-1.5">選城市</div>
                         <div className="grid grid-cols-2 gap-2">
                             {CITIES.map((c) => (
                                 <button key={c.name} onClick={() => onPick(c.lng, c.lat, c.name)}
@@ -106,10 +106,10 @@ const LuckinLocationModal: React.FC<{
                     </div>
 
                     <details className="text-[11px] text-slate-500">
-                        <summary className="cursor-pointer text-[#16386F]">手动输入经纬度</summary>
+                        <summary className="cursor-pointer text-[#16386F]">手動輸入經緯度</summary>
                         <div className="flex gap-2 mt-2">
-                            <input value={lng} onChange={e => setLng(e.target.value)} placeholder="经度 lng" className="flex-1 bg-white border border-[#E6DFCF] rounded-lg px-2 py-1.5 text-[12px] text-slate-800 placeholder:text-slate-400" />
-                            <input value={lat} onChange={e => setLat(e.target.value)} placeholder="纬度 lat" className="flex-1 bg-white border border-[#E6DFCF] rounded-lg px-2 py-1.5 text-[12px] text-slate-800 placeholder:text-slate-400" />
+                            <input value={lng} onChange={e => setLng(e.target.value)} placeholder="經度 lng" className="flex-1 bg-white border border-[#E6DFCF] rounded-lg px-2 py-1.5 text-[12px] text-slate-800 placeholder:text-slate-400" />
+                            <input value={lat} onChange={e => setLat(e.target.value)} placeholder="緯度 lat" className="flex-1 bg-white border border-[#E6DFCF] rounded-lg px-2 py-1.5 text-[12px] text-slate-800 placeholder:text-slate-400" />
                             <button onClick={submitManual} className="px-3 bg-[#0B1F3A] text-white rounded-lg text-[12px] font-bold active:scale-95">用</button>
                         </div>
                     </details>

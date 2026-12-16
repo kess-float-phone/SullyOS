@@ -32,7 +32,7 @@ const BankMonthWidget: React.FC<LauncherWidgetProps> = ({ size, editing, staticP
                     <span className="sully-widget-value flex-1 min-w-0 truncate text-right text-[17px] font-bold tabular-nums" style={{ opacity: valueOpacity }}>{money(expense)}</span>
                 </span>
                 <span className="sully-widget-row flex items-baseline gap-2 min-w-0">
-                    <span className="sully-widget-label shrink-0 text-[10.5px] font-semibold opacity-65">结余</span>
+                    <span className="sully-widget-label shrink-0 text-[10.5px] font-semibold opacity-65">結餘</span>
                     <span className="sully-widget-value flex-1 min-w-0 truncate text-right text-[12px] font-semibold tabular-nums opacity-80" style={{ opacity: valueOpacity }}>{money(balance)}</span>
                 </span>
             </WidgetCard>

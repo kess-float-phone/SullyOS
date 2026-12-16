@@ -75,11 +75,11 @@ export default function DateEntryScreen({ char, experience, onExperienceChange, 
                 <header className="date-entry__header" data-statusbar-tone="light">
                     <button type="button" aria-label="返回" onClick={onBack} disabled={entering}><CaretLeft size={25} weight="thin" /></button>
                     <div className="date-entry__masthead"><span aria-hidden="true" /><h1>见面</h1><span aria-hidden="true" /></div>
-                    <button type="button" aria-label="打开见面设置" disabled={entering} onClick={() => { setPanel('settings'); trackEvent('打开见面设置面板', { from: 'entry' }); }}><GearSix size={25} weight="thin" /></button>
+                    <button type="button" aria-label="開啟見面設定" disabled={entering} onClick={() => { setPanel('settings'); trackEvent('打开见面设置面板', { from: 'entry' }); }}><GearSix size={25} weight="thin" /></button>
                 </header>
                 <div className="date-entry__identity"><div className="date-entry__name"><h2 title={char.name}>{char.name}</h2></div><DateFlourish /></div>
-                <div className="date-entry__question"><p>这次，怎样见面？</p><DateFlourish /></div>
-                <div className="date-entry__tickets" role="radiogroup" aria-label="选择见面方式">
+                <div className="date-entry__question"><p>這次，怎樣見面？</p><DateFlourish /></div>
+                <div className="date-entry__tickets" role="radiogroup" aria-label="選擇見面方式">
                     {DATE_ENTRY_CHOICES.map((item, index) => <button key={item.id} type="button" role="radio" aria-checked={choice === item.id} aria-label={item.label}
                         tabIndex={choice === item.id ? 0 : -1} ref={el => { radios.current[index] = el; }} disabled={entering}
                         className={`date-ticket${choice === item.id ? ' is-selected' : ''}`}
@@ -100,17 +100,17 @@ export default function DateEntryScreen({ char, experience, onExperienceChange, 
                 </div>
                 <div className="date-entry__confirmation">
                     <button className="date-entry__confirm" type="button" onClick={() => void confirm()} disabled={entering} aria-label="确认进入见面">
-                        <span aria-hidden="true">◇</span><span>{entering ? '正在进入…' : '确认进入'}</span><span aria-hidden="true">◇</span>
+                        <span aria-hidden="true">◇</span><span>{entering ? '正在進入…' : '確認進入'}</span><span aria-hidden="true">◇</span>
                     </button>
                     <p aria-live="polite">{error || `已选择 · ${current.label}`}</p>
                 </div>
                 <footer className="date-entry__controls">
                     <DateExperiencePicker compact dark char={char} value={experience} presets={char.dateExtraPresets} onChange={onExperienceChange} />
-                    <button ref={trigger} className="date-entry__tune" type="button" onClick={() => { setPanel('experience'); trackEvent('打开陪伴体验设置', { 范围: '本场' }); }}><SlidersHorizontal className="date-entry__control-icon" size={29} weight="thin" aria-hidden="true" /><span className="date-entry__control-divider" aria-hidden="true" /><span className="date-entry__control-label">场景与微调</span><svg className="date-entry__tune-arrow" viewBox="0 0 10 18" fill="none" aria-hidden="true"><path d="m1 1 8 8-8 8" stroke="currentColor" strokeWidth=".8" /></svg></button>
+                    <button ref={trigger} className="date-entry__tune" type="button" onClick={() => { setPanel('experience'); trackEvent('打开陪伴体验设置', { 范围: '本场' }); }}><SlidersHorizontal className="date-entry__control-icon" size={29} weight="thin" aria-hidden="true" /><span className="date-entry__control-divider" aria-hidden="true" /><span className="date-entry__control-label">場景與微調</span><svg className="date-entry__tune-arrow" viewBox="0 0 10 18" fill="none" aria-hidden="true"><path d="m1 1 8 8-8 8" stroke="currentColor" strokeWidth=".8" /></svg></button>
                 </footer>
             </main>
         </div>
-        <Modal isOpen={panel === 'experience'} title="本次体验 · 场景与微调" onClose={() => setPanel(null)} className="date-entry__dialog" scrollFade={false}>
+        <Modal isOpen={panel === 'experience'} title="本次體驗 · 場景與微調" onClose={() => setPanel(null)} className="date-entry__dialog" scrollFade={false}>
             <DateExperiencePicker char={char} value={experience} presets={char.dateExtraPresets} onChange={onExperienceChange}
                 hidePreset onSaveDefault={onSaveDefault} onReset={onReset} />
         </Modal>

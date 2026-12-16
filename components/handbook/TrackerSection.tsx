@@ -154,7 +154,7 @@ const TrackerSection: React.FC<Props> = ({ tracker, onAddToast }) => {
                     className="text-center py-10 text-sm"
                     style={{ ...CUTE_STACK, color: PAPER_TONES.inkSoft }}
                 >
-                    翻开中…
+                    翻開中…
                 </div>
             ) : (
                 <div
@@ -169,7 +169,7 @@ const TrackerSection: React.FC<Props> = ({ tracker, onAddToast }) => {
                         renderCell={renderCell}
                         onCellTap={(d) => setOpenDate(d)}
                         accentColor={tracker.color}
-                        title="点格子打卡 · 留白也可以 ♡"
+                        title="點格子打卡 · 留白也可以 ♡"
                     />
                 </div>
             )}

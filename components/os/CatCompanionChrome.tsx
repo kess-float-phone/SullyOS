@@ -52,9 +52,9 @@ const CatCompanionChrome: React.FC<CatCompanionChromeProps> = ({
         </div>
       </header>
 
-      <div className="cat-ear-tools pointer-events-auto" aria-label="舞台工具">
-        <button type="button" onClick={() => openApp(AppID.Appearance)}><Icons.Appearance /><span>外观</span></button>
-        <button type="button" onClick={openTouchSettings}><HandTap weight="bold" /><span>触摸</span></button>
+      <div className="cat-ear-tools pointer-events-auto" aria-label="舞臺工具">
+        <button type="button" onClick={() => openApp(AppID.Appearance)}><Icons.Appearance /><span>外觀</span></button>
+        <button type="button" onClick={openTouchSettings}><HandTap weight="bold" /><span>觸控</span></button>
       </div>
 
       <aside className="cat-paw-rail pointer-events-auto" aria-label="夜巡快捷入口">
@@ -70,20 +70,20 @@ const CatCompanionChrome: React.FC<CatCompanionChromeProps> = ({
       <button type="button" className="cat-current-route pointer-events-auto" onClick={openCharacterSchedule} data-testid="companion-cat-current-trip">
         <span className="cat-route-paw" aria-hidden><PawPrint weight="fill" /></span>
         <span className="cat-route-copy">
-          <small>CURRENT ROUTE · 当前行程</small>
+          <small>CURRENT ROUTE · 目前行程</small>
           <strong>{currentScheduleSlot?.activity || '尚未安排行程'}</strong>
-          <em>{currentScheduleSlot ? `${currentScheduleSlot.startTime}${currentScheduleSlot.location ? ` · ${currentScheduleSlot.location}` : ''}` : '查看今天的事件流'}</em>
+          <em>{currentScheduleSlot ? `${currentScheduleSlot.startTime}${currentScheduleSlot.location ? ` · ${currentScheduleSlot.location}` : ''}` : '檢視今天的事件流'}</em>
         </span>
         <span className="cat-route-arrow" aria-hidden>›</span>
       </button>
 
-      <nav className="cat-paw-dock pointer-events-auto" aria-label="夜巡小猫导航">
+      <nav className="cat-paw-dock pointer-events-auto" aria-label="夜巡小貓導航">
         <div className="cat-dock-side cat-dock-side--left">
           {dockActions.slice(0, 2).map(({ key, label, Icon, action }) => (
             <button key={key} type="button" onClick={action}><Icon /><span>{label}</span></button>
           ))}
         </div>
-        <button type="button" className="cat-menu-paw" onClick={openAllApps} aria-label="打开全部功能">
+        <button type="button" className="cat-menu-paw" onClick={openAllApps} aria-label="開啟全部功能">
           <span aria-hidden><PawPrint weight="fill" /></span>
           <strong>全部</strong>
         </button>

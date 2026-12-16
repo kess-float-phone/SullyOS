@@ -204,12 +204,12 @@ export const UnifiedLifeCalendar: React.FC<UnifiedLifeCalendarProps> = ({
     // ─── 收起态：无外框轻盈串联圆泡周历 ───
     if (!expanded) {
         return (
-            <section aria-label="全景生活总历" className="px-1 pt-0.5 pb-1">
+            <section aria-label="全景生活總歷" className="px-1 pt-0.5 pb-1">
                 <div className="flex items-center justify-between gap-2 mb-2.5">
                     <div className="flex items-center gap-1 min-w-0">
                         <button
                             type="button"
-                            aria-label="上一周"
+                            aria-label="上一週"
                             onClick={() => shiftStep(-1)}
                             className="w-6 h-6 rounded-full flex items-center justify-center text-sm font-bold bg-white/80 active:scale-90"
                             style={{ color: 'var(--lf-crimson)', border: '1px solid var(--lf-rule)' }}
@@ -224,7 +224,7 @@ export const UnifiedLifeCalendar: React.FC<UnifiedLifeCalendarProps> = ({
                         </span>
                         <button
                             type="button"
-                            aria-label="下一周"
+                            aria-label="下一週"
                             onClick={() => shiftStep(1)}
                             className="w-6 h-6 rounded-full flex items-center justify-center text-sm font-bold bg-white/80 active:scale-90"
                             style={{ color: 'var(--lf-crimson)', border: '1px solid var(--lf-rule)' }}
@@ -256,7 +256,7 @@ export const UnifiedLifeCalendar: React.FC<UnifiedLifeCalendarProps> = ({
                             className="text-[11px] font-semibold px-3 py-1 rounded-full bg-white/90 shadow-sm"
                             style={{ color: 'var(--lf-crimson)', border: '1px solid var(--lf-rule)' }}
                         >
-                            月历 ▾
+                            月曆 ▾
                         </button>
                     </div>
                 </div>
@@ -437,7 +437,7 @@ export const UnifiedLifeCalendar: React.FC<UnifiedLifeCalendarProps> = ({
     };
 
     return (
-        <section aria-label="全景生活总历" className="lf-ticket-plaque !p-3.5">
+        <section aria-label="全景生活總歷" className="lf-ticket-plaque !p-3.5">
             <div className="flex items-center justify-between gap-1.5 mb-2.5">
                 <div className="flex items-center gap-1">
                     <button
@@ -453,7 +453,7 @@ export const UnifiedLifeCalendar: React.FC<UnifiedLifeCalendarProps> = ({
                     </span>
                     <button
                         type="button"
-                        aria-label="下个月"
+                        aria-label="下個月"
                         onClick={() => shiftStep(1)}
                         className="w-6 h-6 rounded-full flex items-center justify-center text-sm font-bold lf-btn-brass"
                     >
@@ -479,7 +479,7 @@ export const UnifiedLifeCalendar: React.FC<UnifiedLifeCalendarProps> = ({
                         onClick={() => setExpanded(false)}
                         className="text-[10.5px] font-bold px-3 py-1 rounded-full lf-btn-primary"
                     >
-                        收起周历 ▴
+                        收起周曆 ▴
                     </button>
                 </div>
             </div>
@@ -519,10 +519,10 @@ export const UnifiedLifeCalendar: React.FC<UnifiedLifeCalendarProps> = ({
                     {!hiddenSet.has('period') && (
                         <>
                             <span className="inline-flex items-center gap-1">
-                                <i className="w-2.5 h-2.5 rounded inline-block" style={{ background: '#fff1f5', border: '1px solid #f0b8c8' }} />经期
+                                <i className="w-2.5 h-2.5 rounded inline-block" style={{ background: '#fff1f5', border: '1px solid #f0b8c8' }} />經期
                             </span>
                             <span className="inline-flex items-center gap-1">
-                                <i className="w-2.5 h-2.5 rounded inline-block" style={{ border: '1.5px dashed #e6a4b7' }} />预测经期
+                                <i className="w-2.5 h-2.5 rounded inline-block" style={{ border: '1.5px dashed #e6a4b7' }} />預測經期
                             </span>
                             <span className="inline-flex items-center gap-1">
                                 <i className="w-2.5 h-2.5 rounded inline-block" style={{ background: '#f5f0ff', border: '1px dashed #cabcf0' }} />排卵期(✦排卵日)
@@ -532,10 +532,10 @@ export const UnifiedLifeCalendar: React.FC<UnifiedLifeCalendarProps> = ({
                 </div>
                 <span>
                     {layerFilter === 'period'
-                        ? '点过去日期可补记经期'
+                        ? '點過去日期可補記經期'
                         : activeCharacterCount > 0
                             ? `${activeCharacterCount} 位角色感知中`
-                            : '点任意日期查阅'}
+                            : '點任意日期查閱'}
                 </span>
             </div>
         </section>

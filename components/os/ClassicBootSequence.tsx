@@ -224,7 +224,7 @@ const ClassicBootSequence: React.FC<Props> = ({ dataReady, wallpaper, onDone }) 
             animation: cinematic ? 'bootLogoIn 1400ms cubic-bezier(0.22,1,0.36,1) 250ms both' : 'bootLogoIn 600ms ease-out both',
           }}>
             Sully<span style={{ fontWeight: 500 }}>OS</span>
-            <small className="block text-center text-[14px] tracking-[0.25em] mt-2">· 糯米机</small>
+            <small className="block text-center text-[14px] tracking-[0.25em] mt-2">· 糯米機</small>
           </div>
           <div className="mt-3 h-px w-28" style={{
             background: 'linear-gradient(90deg, transparent, rgba(200,190,255,0.85), transparent)',
@@ -235,7 +235,7 @@ const ClassicBootSequence: React.FC<Props> = ({ dataReady, wallpaper, onDone }) 
             letterSpacing: '0.3em',
             animation: cinematic ? 'bootSoftIn 1200ms ease-out 1250ms both' : 'bootSoftIn 500ms ease-out 250ms both',
           }}>
-            欢迎回家！
+            歡迎回家！
           </div>
         </div>
       </div>
@@ -244,7 +244,7 @@ const ClassicBootSequence: React.FC<Props> = ({ dataReady, wallpaper, onDone }) 
       {cinematic && !exiting && (
         <div className="absolute bottom-10 left-0 right-0 text-center text-[10px] tracking-[0.3em] text-white/40"
              style={{ animation: 'bootHintIn 800ms ease-out 1800ms both' }}>
-          轻触进入
+          輕觸進入
         </div>
       )}
     </div>

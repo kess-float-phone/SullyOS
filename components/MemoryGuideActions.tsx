@@ -22,9 +22,9 @@ export function MainApiMemoryChoice() {
                 lightLLM: { baseUrl: '', apiKey: '', model: '' },
             });
             setGuideUseMainApi(true);
-        }}>我想暂时只用主 API</button>
-        {followingMain && <span className="ml-2 text-[11px] font-semibold text-emerald-700">已确认跟随主 API</span>}
-        <p className="mt-1">保持副 API 留空，自动跟随设置中的主 API 整理记忆（后续主 API 换 Key 或换模型也会自动同步，消耗主 API 额度；之后也可随时换成便宜模型）。</p>
+        }}>我想暫時只用主 API</button>
+        {followingMain && <span className="ml-2 text-[11px] font-semibold text-emerald-700">已確認跟隨主 API</span>}
+        <p className="mt-1">保持副 API 留空，自動跟隨設定中的主 API 整理記憶（後續主 API 換 Key 或換模型也會自動同步，消耗主 API 額度；之後也可隨時換成便宜模型）。</p>
     </div>;
 }
 
@@ -38,7 +38,7 @@ export function SkipVectorMemoryChoice() {
         <button type="button" disabled={!canSkip} className="font-bold text-violet-700 underline disabled:opacity-40" onClick={() => {
             setVectorGuideSkipped(true);
             setGuideStep(3);
-        }}>暂时跳过向量记忆</button>
-        <p className="mt-1">先完成上方副 API 的选择即可跳过。跳过后继续学习聊天，不开启向量记忆和全自动记忆；之后可在「记忆宫殿」补配。</p>
+        }}>暫時跳過向量記憶</button>
+        <p className="mt-1">先完成上方副 API 的選擇即可跳過。跳過後繼續學習聊天，不開啟向量記憶和全自動記憶；之後可在「記憶宮殿」補配。</p>
     </div>;
 }

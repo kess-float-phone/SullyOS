@@ -491,7 +491,7 @@ const DevDebugPanel: React.FC = () => {
             {!open && (
                 <button
                     type="button"
-                    aria-label="打开调试面板"
+                    aria-label="開啟除錯面板"
                     onClick={handleFloatingClick}
                     onPointerDown={handlePointerDown}
                     onPointerMove={handlePointerMove}
@@ -513,7 +513,7 @@ const DevDebugPanel: React.FC = () => {
                     ref={panelRef}
                     className="flex w-[min(342px,calc(100vw-32px))] flex-col overflow-hidden rounded-2xl border border-white/12 bg-zinc-950/90 text-white shadow-2xl backdrop-blur-xl"
                     style={{ maxHeight: panelMaxHeight }}
-                    aria-label="开发调试面板"
+                    aria-label="開發除錯面板"
                 >
                     {/* 标题栏即拖动把手：touch-none 让手机上按住拖动归面板，不被页面滚动抢走。 */}
                     <div
@@ -548,14 +548,14 @@ const DevDebugPanel: React.FC = () => {
                     <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4">
                         <HomeCompanionDebug />
                         <ToggleRow
-                            title="跳过 Prompt Build"
+                            title="跳過 Prompt Build"
                             detail="只发送聊天历史。"
                             checked={flags.skipPromptBuild}
                             onChange={(checked) => updateFlag('skipPromptBuild', checked)}
                         />
                         <div className="h-px bg-white/10" />
                         <ToggleRow
-                            title="暂停情绪副评估"
+                            title="暫停情緒副評估"
                             detail="主回复仍照常发送，但不启动情绪副评估（本地和即时对话都不跑）。"
                             checked={flags.skipEmotionEval}
                             onChange={(checked) => updateFlag('skipEmotionEval', checked)}
@@ -569,19 +569,19 @@ const DevDebugPanel: React.FC = () => {
                         />
                         <div className="h-px bg-white/10" />
                         <ToggleRow
-                            title="合并 system 为一条"
+                            title="合併 system 為一條"
                             detail="排查中转对多条 system 的计量/兼容问题；开着会让前缀缓存失效。"
                             checked={flags.mergeSystemMessages}
                             onChange={(checked) => updateFlag('mergeSystemMessages', checked)}
                         />
                         <div className="h-px bg-white/10" />
                         {import.meta.env.DEV && <>
-                            <ToggleRow title="SAR 剧情与表情校对" detail="临时开放名册回顾，不改变真实星级或奖励。" checked={flags.sarExpressionReview} onChange={checked => updateFlag('sarExpressionReview', checked)} />
+                            <ToggleRow title="SAR 劇情與表情校對" detail="临时开放名册回顾，不改变真实星级或奖励。" checked={flags.sarExpressionReview} onChange={checked => updateFlag('sarExpressionReview', checked)} />
                             <div className="h-px bg-white/10" />
                         </>}
                         {/* 只是入口：打开后由 Amsg2DebugPanel 自己在页面上挂小窗，本面板不渲染它的内容。 */}
                         <ToggleRow
-                            title="主动消息观察窗"
+                            title="主動訊息觀察窗"
                             detail="右上角常驻小窗：下一条主动消息的倒计时、通知通道状况，还能测试推送。"
                             checked={flags.amsg2Panel}
                             onChange={(checked) => updateFlag('amsg2Panel', checked)}
@@ -593,7 +593,7 @@ const DevDebugPanel: React.FC = () => {
                         {/* 记录日志：总开关；打开后才露出 类型 / 记录完整 / 复制 / 下载 一整套 —— 关掉时整段收起。
                             true→false 时清空日志这一步在 writeDevDebugFlags 数据层做，这里走通用 updateFlag。 */}
                         <ToggleRow
-                            title="记录日志"
+                            title="記錄日誌"
                             checked={flags.captureEnabled}
                             onChange={(checked) => {
                                 updateFlag('captureEnabled', checked);
@@ -617,13 +617,13 @@ const DevDebugPanel: React.FC = () => {
                                         onClick={copyLog}
                                         disabled={logCount === 0}
                                         icon={<ClipboardText size={13} weight="bold" />}
-                                        label={copied ? '已复制' : logCount > 0 ? `复制 (${logCount})` : '暂无日志'}
+                                        label={copied ? '已複製' : logCount > 0 ? `复制 (${logCount})` : '暫無日誌'}
                                     />
                                     <LogActionButton
                                         onClick={downloadLog}
                                         disabled={logCount === 0}
                                         icon={<DownloadSimple size={13} weight="bold" />}
-                                        label="下载"
+                                        label="下載"
                                     />
                                     {/* 「清空」只清日志，不动开关 / 勾选；区别于「重置」（连开关一起回默认）和关掉总开关（清完后类型 UI 也收起）。 */}
                                     <LogActionButton
@@ -638,7 +638,7 @@ const DevDebugPanel: React.FC = () => {
                                 </div>
                                 <div className="h-px bg-white/10" />
                                 <ToggleRow
-                                    title="记录完整内容"
+                                    title="記錄完整內容"
                                     detail="只对新条目生效"
                                     checked={flags.exposeLogDetail}
                                     onChange={(checked) => updateFlag('exposeLogDetail', checked)}
@@ -655,7 +655,7 @@ const DevDebugPanel: React.FC = () => {
                                     onClick={handleBlobGc}
                                     disabled={blobGcRunning}
                                     icon={<Broom size={13} weight="bold" />}
-                                    label={blobGcRunning ? '清理中…' : '清理孤儿图片'}
+                                    label={blobGcRunning ? '清理中…' : '清理孤兒圖片'}
                                 />
                             </div>
                             {blobGcResult && (
@@ -664,14 +664,14 @@ const DevDebugPanel: React.FC = () => {
                                         `清理出错：${blobGcResult.message}`
                                     ) : (
                                         <>
-                                            已清理 {blobGcResult.deleted} · 保留 {blobGcResult.kept} · 边界豁免 {blobGcResult.keptBoundary}
+                                            已清理 {blobGcResult.deleted} · 保留 {blobGcResult.kept} · 邊界豁免 {blobGcResult.keptBoundary}
                                             {blobGcResult.aborted && (
-                                                <><br />引用面枚举或 blob 表扫描出错，本轮已放弃、未删除任何东西。</>
+                                                <><br />引用面列舉或 blob 表掃描出錯，本輪已放棄、未刪除任何東西。</>
                                             )}
                                             {/* keptBoundary 是唯一报警信号：deleted:0 和「真没垃圾」同形，
                                                 它接近保留数 = 某个引用面混进了杂散令牌前缀文本，GC 整轮空转。 */}
                                             {blobGcResult.keptBoundary > 0 && (
-                                                <><br />注意：边界豁免 &gt; 0，可能有引用面混进了杂散的令牌前缀文本；若它接近保留数，说明 GC 整轮空转，需要排查。</>
+                                                <><br />注意：邊界豁免 &gt; 0，可能有引用面混進了雜散的令牌字首文字；若它接近保留數，說明 GC 整輪空轉，需要排查。</>
                                             )}
                                         </>
                                     )}
@@ -686,7 +686,7 @@ const DevDebugPanel: React.FC = () => {
                                 type="url"
                                 value={opfsProbeUrl}
                                 onChange={(event) => setOpfsProbeUrl(event.target.value)}
-                                placeholder="上传测试地址（留空不上传）"
+                                placeholder="上傳測試地址（留空不上傳）"
                                 className="mb-2 h-8 w-full rounded-full border border-white/15 bg-white/5 px-3 text-[11px] text-white placeholder:text-white/30 select-text"
                             />
                             <div className="flex flex-wrap gap-2">
@@ -694,21 +694,21 @@ const DevDebugPanel: React.FC = () => {
                                     onClick={() => { void handleOpfsProbe(); }}
                                     disabled={opfsProbeRunning}
                                     icon={<HardDrives size={13} weight="bold" />}
-                                    label={opfsProbeRunning ? '探测中…' : 'OPFS 探针'}
+                                    label={opfsProbeRunning ? '探測中…' : 'OPFS 探針'}
                                 />
                                 {readWebdavBackupConfig() && (
                                     <LogActionButton
                                         onClick={() => { void handleOpfsProbe(true); }}
                                         disabled={opfsProbeRunning}
                                         icon={<HardDrives size={13} weight="bold" />}
-                                        label="探针 + 传到已配置的 WebDAV"
+                                        label="探針 + 傳到已配置的 WebDAV"
                                     />
                                 )}
                                 <LogActionButton
                                     onClick={() => { void handleOpfsStress(); }}
                                     disabled={opfsProbeRunning}
                                     icon={<HardDrives size={13} weight="bold" />}
-                                    label="追加写压力测试（写 2GB 后删除）"
+                                    label="追加寫壓力測試（寫 2GB 後刪除）"
                                 />
                                 <input
                                     ref={fileReadInputRef}
@@ -723,31 +723,31 @@ const DevDebugPanel: React.FC = () => {
                                     onClick={() => fileReadInputRef.current?.click()}
                                     disabled={opfsProbeRunning}
                                     icon={<HardDrives size={13} weight="bold" />}
-                                    label="选文件测读取速度"
+                                    label="選檔案測讀取速度"
                                 />
                                 <LogActionButton
                                     onClick={() => { void handleSeedLinks(1000000); }}
                                     disabled={opfsProbeRunning}
                                     icon={<HardDrives size={13} weight="bold" />}
-                                    label="塞 100 万条测试关联"
+                                    label="塞 100 萬條測試關聯"
                                 />
                                 <LogActionButton
                                     onClick={() => { void handleSeedLinks('clear'); }}
                                     disabled={opfsProbeRunning}
                                     icon={<HardDrives size={13} weight="bold" />}
-                                    label="清掉测试关联"
+                                    label="清掉測試關聯"
                                 />
                                 <LogActionButton
                                     onClick={() => { void showLastSpaceBackup('export'); }}
                                     disabled={opfsProbeRunning}
                                     icon={<HardDrives size={13} weight="bold" />}
-                                    label="上次多用户导出的统计"
+                                    label="上次多使用者匯出的統計"
                                 />
                                 <LogActionButton
                                     onClick={() => { void showLastSpaceBackup('restore'); }}
                                     disabled={opfsProbeRunning}
                                     icon={<HardDrives size={13} weight="bold" />}
-                                    label="上次多用户恢复的统计"
+                                    label="上次多使用者恢復的統計"
                                 />
                                 {opfsProbeText && !opfsProbeRunning && (
                                     <LogActionButton

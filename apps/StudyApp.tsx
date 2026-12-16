@@ -1325,7 +1325,7 @@ Answer in character. Be helpful and clear. If they're confused about a concept, 
                     <div className="flex items-center px-6 py-3">
                         <div className="flex justify-between items-center w-full">
                             <BackButton onClick={() => setMode('bookshelf')} className="text-slate-600" />
-                            <span className="font-bold text-slate-800 text-lg tracking-wide">练习册</span>
+                            <span className="font-bold text-slate-800 text-lg tracking-wide">練習冊</span>
                             <div className="w-10" />
                         </div>
                     </div>
@@ -1335,8 +1335,8 @@ Answer in character. Be helpful and clear. If they're confused about a concept, 
                     {allQuizzes.length === 0 ? (
                         <div className="flex flex-col items-center justify-center h-full text-slate-400">
                             <Notepad size={48} className="mb-4 text-slate-400" />
-                            <span className="text-sm">还没有做过题哦</span>
-                            <span className="text-xs mt-1">在自习室的课堂中点击「刷题」开始吧</span>
+                            <span className="text-sm">還沒有做過題哦</span>
+                            <span className="text-xs mt-1">在自習室的課堂中點選「刷題」開始吧</span>
                         </div>
                     ) : (
                         <div className="space-y-3">
@@ -1352,12 +1352,12 @@ Answer in character. Be helpful and clear. If they're confused about a concept, 
                                                         {quiz.score}/{quiz.totalQuestions}
                                                     </span>
                                                 ) : (
-                                                    <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-blue-100 text-blue-600">答题中</span>
+                                                    <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-blue-100 text-blue-600">答題中</span>
                                                 )}
                                                 <span className="text-[10px] text-slate-400">{new Date(quiz.createdAt).toLocaleDateString()}</span>
                                             </div>
                                         </div>
-                                        <button onClick={(e) => { e.stopPropagation(); void confirmDeleteQuiz(quiz); }} aria-label="删除试卷" className="p-2 text-slate-300 hover:text-red-400 transition-colors">
+                                        <button onClick={(e) => { e.stopPropagation(); void confirmDeleteQuiz(quiz); }} aria-label="刪除試卷" className="p-2 text-slate-300 hover:text-red-400 transition-colors">
                                             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-5 h-5"><path strokeLinecap="round" strokeLinejoin="round" d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0" /></svg>
                                         </button>
                                     </div>
@@ -1383,7 +1383,7 @@ Answer in character. Be helpful and clear. If they're confused about a concept, 
                 <div className="bg-[#1a1a1a]/80 backdrop-blur-md px-4 pb-4 flex items-center justify-between z-30 border-b border-white/10" data-statusbar-tone="light" style={{ paddingTop: 'max(1rem, var(--chrome-top))' }}>
                     <BackButton onClick={() => { setMode('classroom'); setReviewingQuiz(null); }} className="text-white/80 hover:text-white" />
                     <div className="text-center">
-                        <div className="text-white font-bold text-sm">批改结果</div>
+                        <div className="text-white font-bold text-sm">批改結果</div>
                         <div className={`text-xs font-bold mt-0.5 ${viewQuiz.score === viewQuiz.totalQuestions ? 'text-emerald-400' : viewQuiz.score >= viewQuiz.totalQuestions * 0.6 ? 'text-amber-400' : 'text-red-400'}`}>
                             {viewQuiz.score}/{viewQuiz.totalQuestions} ({Math.round((viewQuiz.score / viewQuiz.totalQuestions) * 100)}%)
                         </div>
@@ -1415,7 +1415,7 @@ Answer in character. Be helpful and clear. If they're confused about a concept, 
                                             const isCorrectOpt = q.answer.toUpperCase() === optLetter.toUpperCase();
                                             return (
                                                 <div key={oi} className={`text-xs px-2 py-1 rounded ${isCorrectOpt ? 'text-emerald-300 bg-emerald-500/10' : isUserPick && !q.isCorrect ? 'text-red-300 bg-red-500/10' : 'text-white/50'}`}>
-                                                    {opt} {isCorrectOpt && !q.isCorrect && '← 正确答案'} {isUserPick && !q.isCorrect && '← 你的选择'}
+                                                    {opt} {isCorrectOpt && !q.isCorrect && '← 正確答案'} {isUserPick && !q.isCorrect && '← 你的選擇'}
                                                 </div>
                                             );
                                         })}
@@ -1424,7 +1424,7 @@ Answer in character. Be helpful and clear. If they're confused about a concept, 
                                 {q.type !== 'choice' && (
                                     <div className="ml-6 text-xs space-y-1 mb-2">
                                         <div className={`${q.isCorrect ? 'text-emerald-300' : 'text-red-300'}`}>你的答案: {q.userAnswer || '(未作答)'}</div>
-                                        {!q.isCorrect && <div className="text-emerald-300">正确答案: {q.answer}</div>}
+                                        {!q.isCorrect && <div className="text-emerald-300">正確答案: {q.answer}</div>}
                                     </div>
                                 )}
                                 {q.explanation && <div className="ml-6 text-[10px] text-white/40 mt-1">解析: {q.explanation}</div>}
@@ -1451,7 +1451,7 @@ Answer in character. Be helpful and clear. If they're confused about a concept, 
                                                 value={followUpInput}
                                                 onChange={e => setFollowUpInput(e.target.value)}
                                                 onKeyDown={e => e.key === 'Enter' && handleFollowUp(q.id)}
-                                                placeholder="哪里不明白？"
+                                                placeholder="哪裡不明白？"
                                                 className="flex-1 bg-white/10 rounded-lg px-3 py-1.5 text-xs text-white placeholder:text-white/30 outline-none border border-white/10 focus:border-amber-500/50"
                                                 autoFocus
                                                 disabled={followUpLoading}
@@ -1460,7 +1460,7 @@ Answer in character. Be helpful and clear. If they're confused about a concept, 
                                                 <div className="w-6 h-6 border-2 border-amber-500 border-t-transparent rounded-full animate-spin shrink-0"></div>
                                             ) : (
                                                 <>
-                                                    <button onClick={() => handleFollowUp(q.id)} disabled={!followUpInput.trim()} className="text-amber-400 text-xs font-bold px-2 py-1 hover:bg-white/5 rounded disabled:opacity-30">发送</button>
+                                                    <button onClick={() => handleFollowUp(q.id)} disabled={!followUpInput.trim()} className="text-amber-400 text-xs font-bold px-2 py-1 hover:bg-white/5 rounded disabled:opacity-30">傳送</button>
                                                     <button onClick={() => { setAskingQuestionId(''); setFollowUpInput(''); }} className="text-white/30 text-xs px-1">取消</button>
                                                 </>
                                             )}
@@ -1468,7 +1468,7 @@ Answer in character. Be helpful and clear. If they're confused about a concept, 
                                     ) : (
                                         <button onClick={() => setAskingQuestionId(q.id)} className="text-[10px] text-amber-400/70 hover:text-amber-400 transition-colors flex items-center gap-1">
                                             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-3 h-3"><path strokeLinecap="round" strokeLinejoin="round" d="M8.625 12a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0H8.25m4.125 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0H12m4.125 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0h-.375M21 12c0 4.556-4.03 8.25-9 8.25a9.764 9.764 0 0 1-2.555-.337A5.972 5.972 0 0 1 5.41 20.97a5.969 5.969 0 0 1-.474-.065 4.48 4.48 0 0 0 .978-2.025c.09-.457-.133-.901-.467-1.226C3.93 16.178 3 14.189 3 12c0-4.556 4.03-8.25 9-8.25s9 3.694 9 8.25Z" /></svg>
-                                            追问
+                                            追問
                                         </button>
                                     )}
                                 </div>
@@ -1481,7 +1481,7 @@ Answer in character. Be helpful and clear. If they're confused about a concept, 
                         <div className="mb-6">
                             <div className="flex items-center gap-2 mb-3">
                                 {selectedChar && <TokenImg value={selectedChar?.avatar} className="w-8 h-8 rounded-full object-cover border-2 border-emerald-500/30" />}
-                                <span className="text-emerald-400 text-sm font-bold">{selectedChar?.name || '助教'} 的锐评</span>
+                                <span className="text-emerald-400 text-sm font-bold">{selectedChar?.name || '助教'} 的銳評</span>
                             </div>
                             <div className="bg-white/5 rounded-2xl p-5 border border-white/10">
                                 <BlackboardRenderer text={viewQuiz.aiReview} katexRenderer={katexRenderer} />
@@ -1493,7 +1493,7 @@ Answer in character. Be helpful and clear. If they're confused about a concept, 
                 {/* Bottom Bar */}
                 <div className="absolute bottom-0 w-full bg-[#1a1a1a]/95 backdrop-blur-xl border-t border-white/10 p-4 z-30 pb-safe">
                     <button onClick={() => { setMode('classroom'); setReviewingQuiz(null); }} className="w-full h-12 bg-emerald-600 hover:bg-emerald-500 text-white rounded-2xl font-bold shadow-lg shadow-emerald-900/30 active:scale-95 transition-all">
-                        返回课堂
+                        返回課堂
                     </button>
                 </div>
                 {confirmDialog}
@@ -1517,7 +1517,7 @@ Answer in character. Be helpful and clear. If they're confused about a concept, 
                                 }
                                 setMode('classroom');
                             }} className="text-slate-600" />
-                            <span className="font-bold text-slate-800 text-sm tracking-wide">{quizSession?.chapterTitle || '做题中'}</span>
+                            <span className="font-bold text-slate-800 text-sm tracking-wide">{quizSession?.chapterTitle || '做題中'}</span>
                             <div className="text-xs text-slate-400 font-bold">
                                 {Object.keys(quizUserAnswers).length}/{quizSession?.questions.length || 0}
                             </div>
@@ -1547,7 +1547,7 @@ Answer in character. Be helpful and clear. If they're confused about a concept, 
                                         {/* Question Header */}
                                         <div className="flex items-start gap-2 mb-4">
                                             <span className="bg-emerald-100 text-emerald-700 text-xs font-bold px-2 py-0.5 rounded-full shrink-0">
-                                                {q.type === 'choice' ? '选择' : q.type === 'true_false' ? '判断' : '填空'}
+                                                {q.type === 'choice' ? '選擇' : q.type === 'true_false' ? '判斷' : '填空'}
                                             </span>
                                             <span className="text-sm text-slate-800 font-medium leading-relaxed">{i + 1}. {q.stem}</span>
                                         </div>
@@ -1584,7 +1584,7 @@ Answer in character. Be helpful and clear. If they're confused about a concept, 
                                             <input
                                                 value={quizUserAnswers[q.id] || ''}
                                                 onChange={e => handleQuizAnswer(q.id, e.target.value)}
-                                                placeholder="输入你的答案..."
+                                                placeholder="輸入你的答案..."
                                                 className="w-full bg-slate-50 rounded-xl px-4 py-3 text-sm focus:outline-emerald-500 border border-slate-200 ml-1"
                                             />
                                         )}
@@ -1617,9 +1617,9 @@ Answer in character. Be helpful and clear. If they're confused about a concept, 
                     <div className="flex items-center px-6 py-3">
                     <div className="flex justify-between items-center w-full">
                         <BackButton onClick={closeApp} className="text-slate-600" />
-                        <span className="font-bold text-slate-800 text-lg tracking-wide">自习室</span>
+                        <span className="font-bold text-slate-800 text-lg tracking-wide">自習室</span>
                         <div className="flex gap-1">
-                            <button onClick={() => { trackEvent('打开练习册'); loadQuizzes(); setMode('practice_book'); }} className="p-2 rounded-full hover:bg-black/5 active:scale-90 transition-transform" title="练习册">
+                            <button onClick={() => { trackEvent('打开练习册'); loadQuizzes(); setMode('practice_book'); }} className="p-2 rounded-full hover:bg-black/5 active:scale-90 transition-transform" title="練習冊">
                                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-5 h-5 text-slate-500"><path strokeLinecap="round" strokeLinejoin="round" d="M9 12h3.75M9 15h3.75M9 18h3.75m3 .75H18a2.25 2.25 0 0 0 2.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 0 0-1.123-.08m-5.801 0c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 0 0 .75-.75 2.25 2.25 0 0 0-.1-.664m-5.8 0A2.251 2.251 0 0 1 13.5 2.25H15c1.012 0 1.867.668 2.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C9.095 4.01 8.25 4.973 8.25 6.108V8.25m0 0H4.875c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V9.375c0-.621-.504-1.125-1.125-1.125H8.25ZM6.75 12h.008v.008H6.75V12Zm0 3h.008v.008H6.75V15Zm0 3h.008v.008H6.75V18Z" /></svg>
                             </button>
                             <button onClick={() => { trackEvent('打开自习室设置'); setShowStudySettings(true); }} className="p-2 -mr-2 rounded-full hover:bg-black/5 active:scale-90 transition-transform">
@@ -1633,7 +1633,7 @@ Answer in character. Be helpful and clear. If they're confused about a concept, 
                 <div className="p-6 flex-1 overflow-y-auto no-scrollbar">
                     {/* Character Selector */}
                     <div className="mb-8">
-                        <h3 className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-3">当前助教</h3>
+                        <h3 className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-3">目前助教</h3>
                         {/* 分组筛选（没建分组时不渲染），横向头像列表太挤，单独放一行 */}
                         <CharacterGroupFilterBar characters={characters} groups={characterGroups}
                             value={tutorGroupId} onChange={setTutorGroupId} className="mb-3" />
@@ -1649,7 +1649,7 @@ Answer in character. Be helpful and clear. If they're confused about a concept, 
                         </div>
                     </div>
 
-                    <h3 className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-3">我的课程</h3>
+                    <h3 className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-3">我的課程</h3>
                     
                     <div className="grid grid-cols-2 gap-4">
                         <button onClick={() => fileInputRef.current?.click()} className="aspect-[3/4] rounded-r-xl rounded-l-sm border-2 border-dashed border-slate-300 flex flex-col items-center justify-center gap-2 text-slate-400 hover:border-emerald-400 hover:text-emerald-500 transition-colors bg-white">
@@ -1661,8 +1661,8 @@ Answer in character. Be helpful and clear. If they're confused about a concept, 
                             ) : (
                                 <>
                                     <span className="text-3xl">+</span>
-                                    <span className="text-xs font-bold">导入学习资料</span>
-                                    <span className="px-3 text-center text-[10px] leading-relaxed">支持 PDF，让角色陪你讲解、练习</span>
+                                    <span className="text-xs font-bold">匯入學習資料</span>
+                                    <span className="px-3 text-center text-[10px] leading-relaxed">支援 PDF，讓角色陪你講解、練習</span>
                                 </>
                             )}
                         </button>
@@ -1676,7 +1676,7 @@ Answer in character. Be helpful and clear. If they're confused about a concept, 
                                 <div className="p-4 flex flex-col h-full text-white relative z-10">
                                     <div className="flex-1 pr-5 font-serif font-bold text-lg leading-tight line-clamp-3 drop-shadow-md">{course.title}</div>
                                     <div className="mt-2">
-                                        <div className="text-[10px] font-bold opacity-80 mb-1">进度 {course.totalProgress}%</div>
+                                        <div className="text-[10px] font-bold opacity-80 mb-1">進度 {course.totalProgress}%</div>
                                         <div className="h-1 bg-white/30 rounded-full overflow-hidden">
                                             <div className="h-full bg-white transition-all duration-500" style={{ width: `${course.totalProgress}%` }}></div>
                                         </div>
@@ -1684,7 +1684,7 @@ Answer in character. Be helpful and clear. If they're confused about a concept, 
                                 </div>
                                 <button 
                                     onClick={(e) => void requestDeleteCourse(e, course)}
-                                    aria-label="删除课程"
+                                    aria-label="刪除課程"
                                     className="absolute top-2 right-2 bg-black/20 hover:bg-red-500 text-white w-7 h-7 rounded-full flex items-center justify-center backdrop-blur-md transition-all z-20"
                                 >
                                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-4 h-4"><path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
@@ -1694,14 +1694,14 @@ Answer in character. Be helpful and clear. If they're confused about a concept, 
                     </div>
                 </div>
 
-                <Modal isOpen={showImportModal} title="课程设置" onClose={() => setShowImportModal(false)} footer={<button onClick={confirmImport} className="w-full py-3 bg-emerald-500 text-white font-bold rounded-2xl">开始生成</button>}>
+                <Modal isOpen={showImportModal} title="課程設定" onClose={() => setShowImportModal(false)} footer={<button onClick={confirmImport} className="w-full py-3 bg-emerald-500 text-white font-bold rounded-2xl">開始生成</button>}>
                     <div className="space-y-4">
                         <div className="text-xs text-slate-500">
-                            已加载: <span className="font-bold text-slate-700">{tempPdfData?.name}</span>
+                            已載入: <span className="font-bold text-slate-700">{tempPdfData?.name}</span>
                         </div>
                         {tutorPresets.length > 0 && (
                             <div>
-                                <label className="text-[10px] font-bold text-slate-400 uppercase mb-2 block">选择预设提示词</label>
+                                <label className="text-[10px] font-bold text-slate-400 uppercase mb-2 block">選擇預設提示詞</label>
                                 <div className="flex flex-wrap gap-2">
                                     {tutorPresets.map(p => (
                                         <button key={p.id} onClick={() => setImportPreference(p.prompt)} className={`px-3 py-1.5 rounded-full text-xs font-bold transition-colors ${importPreference === p.prompt ? 'bg-emerald-500 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}>
@@ -1724,11 +1724,11 @@ Answer in character. Be helpful and clear. If they're confused about a concept, 
                 </Modal>
 
                 {/* Study Room Settings Modal */}
-                <Modal isOpen={showStudySettings} title="自习室设置" onClose={() => setShowStudySettings(false)}>
+                <Modal isOpen={showStudySettings} title="自習室設定" onClose={() => setShowStudySettings(false)}>
                     <div className="space-y-6">
                         {/* Dedicated API Config */}
                         <div>
-                            <h4 className="text-xs font-bold text-slate-500 uppercase tracking-widest mb-3">专用 API</h4>
+                            <h4 className="text-xs font-bold text-slate-500 uppercase tracking-widest mb-3">專用 API</h4>
                             <ApiSlotEditor
                                 slotName="自习室"
                                 value={studyApi}
@@ -1738,14 +1738,14 @@ Answer in character. Be helpful and clear. If they're confused about a concept, 
                                     else localStorage.removeItem('study_api_config');
                                 }}
                                 followButtonLabel="恢复跟随主 API"
-                                helperText="未单独配置时跟随全局主对话 API。"
+                                helperText="未單獨配置時跟隨全域主對話 API。"
                                 meta={{ appId: 'study', appName: '自习室' }}
                             />
                         </div>
 
                         {/* Tutor Prompt Presets */}
                         <div>
-                            <h4 className="text-xs font-bold text-slate-500 uppercase tracking-widest mb-3">提示词预设</h4>
+                            <h4 className="text-xs font-bold text-slate-500 uppercase tracking-widest mb-3">提示詞預設</h4>
                             {tutorPresets.length > 0 && (
                                 <div className="space-y-2 mb-3">
                                     {tutorPresets.map(p => (
@@ -1765,13 +1765,13 @@ Answer in character. Be helpful and clear. If they're confused about a concept, 
                                 </div>
                             )}
                             <div className="space-y-2 bg-slate-100 rounded-xl p-3">
-                                <input value={presetName} onChange={e => setPresetName(e.target.value)} placeholder="预设名称（如：数学辅导）" className="w-full bg-white rounded-lg p-2.5 text-sm focus:outline-emerald-500" />
+                                <input value={presetName} onChange={e => setPresetName(e.target.value)} placeholder="預設名稱（如：數學輔導）" className="w-full bg-white rounded-lg p-2.5 text-sm focus:outline-emerald-500" />
                                 <textarea value={presetPrompt} onChange={e => setPresetPrompt(e.target.value)} placeholder="提示词内容（如：请用中文讲解，多用简单的比喻...）" className="w-full bg-white rounded-lg p-2.5 text-sm focus:outline-emerald-500 resize-none h-24" />
                                 <button onClick={handleSavePreset} disabled={!presetName.trim() || !presetPrompt.trim()} className="w-full py-2.5 bg-emerald-500 text-white font-bold rounded-xl text-xs disabled:opacity-40">
-                                    {editingPreset ? '更新预设' : '添加预设'}
+                                    {editingPreset ? '更新預設' : '新增預設'}
                                 </button>
                                 {editingPreset && (
-                                    <button onClick={() => { setEditingPreset(null); setPresetName(''); setPresetPrompt(''); }} className="w-full py-2 text-slate-400 text-xs">取消编辑</button>
+                                    <button onClick={() => { setEditingPreset(null); setPresetName(''); setPresetPrompt(''); }} className="w-full py-2 text-slate-400 text-xs">取消編輯</button>
                                 )}
                             </div>
                         </div>
@@ -1810,7 +1810,7 @@ Answer in character. Be helpful and clear. If they're confused about a concept, 
                 <div className="absolute inset-0 z-50 flex">
                     <div className="flex-1 bg-black/50 backdrop-blur-sm" onClick={() => setShowChapterMenu(false)}></div>
                     <div className="w-64 bg-slate-900 border-l border-white/10 h-full flex flex-col p-4 animate-slide-in-right">
-                        <h3 className="text-white font-bold text-sm mb-4 uppercase tracking-widest">课程目录</h3>
+                        <h3 className="text-white font-bold text-sm mb-4 uppercase tracking-widest">課程目錄</h3>
                         <div className="flex-1 overflow-y-auto no-scrollbar space-y-2">
                             {activeCourse?.chapters.map((ch, idx) => (
                                 <button 
@@ -1864,7 +1864,7 @@ Answer in character. Be helpful and clear. If they're confused about a concept, 
                         </div>
                     ) : classroomState === 'finished' ? (
                         <button onClick={() => setMode('bookshelf')} className="flex-1 h-12 bg-emerald-500 hover:bg-emerald-400 text-white rounded-2xl font-bold shadow-lg shadow-emerald-900/20 active:scale-95 transition-all">
-                            完成课程
+                            完成課程
                         </button>
                     ) : classroomState === 'q_and_a' ? (
                         <div className="w-full bg-white/10 rounded-2xl p-1 flex items-center border border-white/10">
@@ -1872,11 +1872,11 @@ Answer in character. Be helpful and clear. If they're confused about a concept, 
                                 value={userQuestion}
                                 onChange={e => setUserQuestion(e.target.value)}
                                 onKeyDown={e => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) void handleAskQuestion(); }}
-                                placeholder="输入你的问题..."
+                                placeholder="輸入你的問題..."
                                 className="flex-1 bg-transparent px-4 py-2 text-white text-sm outline-none placeholder:text-white/30"
                                 autoFocus
                             />
-                            <button onClick={handleAskQuestion} className="bg-emerald-500 text-white px-5 py-2 rounded-xl text-xs font-bold ml-2 shadow-sm">发送</button>
+                            <button onClick={handleAskQuestion} className="bg-emerald-500 text-white px-5 py-2 rounded-xl text-xs font-bold ml-2 shadow-sm">傳送</button>
                         </div>
                     ) : (
                         <>
@@ -1886,7 +1886,7 @@ Answer in character. Be helpful and clear. If they're confused about a concept, 
                             <button onClick={() => setClassroomState('q_and_a')} className="w-12 h-12 bg-white/10 hover:bg-white/20 text-white rounded-2xl font-bold border border-white/10 active:scale-95 transition-all flex items-center justify-center">
                                 <Hand size={24} />
                             </button>
-                            <button onClick={openQuizSetup} className="w-12 h-12 bg-amber-600/80 hover:bg-amber-500 text-white rounded-2xl font-bold border border-amber-400/30 active:scale-95 transition-all flex items-center justify-center" title="刷题">
+                            <button onClick={openQuizSetup} className="w-12 h-12 bg-amber-600/80 hover:bg-amber-500 text-white rounded-2xl font-bold border border-amber-400/30 active:scale-95 transition-all flex items-center justify-center" title="刷題">
                                 <Notepad size={24} />
                             </button>
                             <button onClick={handleFinishChapter} className="flex-1 h-12 bg-emerald-600 hover:bg-emerald-500 text-white rounded-2xl font-bold shadow-lg shadow-emerald-900/30 active:scale-95 transition-all flex items-center justify-center gap-2">
@@ -1898,18 +1898,18 @@ Answer in character. Be helpful and clear. If they're confused about a concept, 
             </div>
 
             {/* Quiz Setup Modal */}
-            <Modal isOpen={quizShowSetup} title="刷题设置" onClose={() => setQuizShowSetup(false)} footer={
+            <Modal isOpen={quizShowSetup} title="刷題設定" onClose={() => setQuizShowSetup(false)} footer={
                 <button onClick={generateQuiz} disabled={quizTypes.length === 0} className="w-full py-3 bg-amber-500 text-white font-bold rounded-2xl disabled:opacity-40">
-                    开始出题
+                    開始出題
                 </button>
             }>
                 <div className="space-y-5">
                     <div className="text-xs text-slate-500">
-                        当前章节: <span className="font-bold text-slate-700">{activeCourse?.chapters[activeCourse?.currentChapterIndex || 0]?.title}</span>
+                        目前章節: <span className="font-bold text-slate-700">{activeCourse?.chapters[activeCourse?.currentChapterIndex || 0]?.title}</span>
                     </div>
 
                     <div>
-                        <label className="text-[10px] font-bold text-slate-400 uppercase mb-2 block">题型选择</label>
+                        <label className="text-[10px] font-bold text-slate-400 uppercase mb-2 block">題型選擇</label>
                         <div className="flex flex-wrap gap-2">
                             {([['choice', '选择题'], ['true_false', '判断题'], ['fill_blank', '填空题']] as const).map(([val, label]) => {
                                 const isOn = quizTypes.includes(val);
@@ -1923,10 +1923,10 @@ Answer in character. Be helpful and clear. If they're confused about a concept, 
                     </div>
 
                     <div>
-                        <label className="text-[10px] font-bold text-slate-400 uppercase mb-2 block">题目数量: {quizCount}</label>
+                        <label className="text-[10px] font-bold text-slate-400 uppercase mb-2 block">題目數量: {quizCount}</label>
                         <input type="range" min={3} max={15} value={quizCount} onChange={e => setQuizCount(Number(e.target.value))} className="w-full accent-amber-500" />
                         <div className="flex justify-between text-[10px] text-slate-400 mt-1">
-                            <span>3题</span><span>15题</span>
+                            <span>3題</span><span>15題</span>
                         </div>
                     </div>
                 </div>

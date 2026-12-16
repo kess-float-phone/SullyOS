@@ -214,12 +214,12 @@ const formatTimeByTs = (ts: number) => new Date(ts).toLocaleTimeString('zh-CN', 
 const CallSnapshotImage: React.FC<{ imageRef?: string; expired?: boolean; compact?: boolean }> = ({ imageRef, expired, compact = false }) => {
   const imageUrl = useBlobRefUrl(imageRef);
   if (!imageUrl) {
-    return expired ? <div className="mt-1.5 text-[11px] text-white/38">[图片]</div> : null;
+    return expired ? <div className="mt-1.5 text-[11px] text-white/38">[圖片]</div> : null;
   }
   return (
     <img
       src={imageUrl}
-      alt="本轮视频通话快照"
+      alt="本輪視訊通話快照"
       className={`${compact ? 'ml-auto max-h-28 max-w-[9rem]' : 'max-h-52 max-w-full'} mt-2 rounded-xl border border-white/12 object-cover`}
     />
   );
@@ -2999,10 +2999,10 @@ ${sentencePlan}`;
           <div className="shrink-0">
             <div className="text-[10px] tracking-[0.42em] text-white/35 font-semibold">CHAT WITH</div>
             <h1 className="mt-1 text-[2rem] font-bold leading-tight inline-flex items-start gap-1.5">
-              想找谁聊聊？
+              想找誰聊聊？
               <span className="text-sm mt-1" style={{ color: accentColor, textShadow: `0 0 10px ${accentColor}` }}>✦</span>
             </h1>
-            <p className="text-sm text-white/45 mt-1">选一个人，拨过去吧。</p>
+            <p className="text-sm text-white/45 mt-1">選一個人，撥過去吧。</p>
           </div>
 
           {/* 分组筛选（没建分组时不渲染） */}
@@ -3026,7 +3026,7 @@ ${sentencePlan}`;
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="font-semibold text-[15px] truncate" style={selected ? { color: accentColor } : undefined}>{char.name}</div>
-                      <div className="text-xs text-white/45 mt-0.5 truncate">{char.description || '暂无描述'}</div>
+                      <div className="text-xs text-white/45 mt-0.5 truncate">{char.description || '暫無描述'}</div>
                     </div>
                     <span className={`text-base shrink-0 ${selected ? '' : 'text-white/30'}`} style={selected ? { color: accentColor } : undefined}>✦</span>
                   </div>
@@ -3034,7 +3034,7 @@ ${sentencePlan}`;
               );
             })}
             {!groupChars.length && (
-              <div className="text-center py-10 text-white/40 text-sm">{characters.length ? '该分组下没有角色' : '还没有角色，先去创建一个吧'}</div>
+              <div className="text-center py-10 text-white/40 text-sm">{characters.length ? '該分組下沒有角色' : '還沒有角色，先去建立一個吧'}</div>
             )}
           </div>
 
@@ -3085,27 +3085,27 @@ ${sentencePlan}`;
                     <Cube size={15} weight="fill" />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block text-[10px] tracking-[0.16em] text-white/35">角色形象 · {selectedVisualSource === 'upload' ? '静态图片' : selectedVisualSource === 'date' ? '见面立绘' : selectedChar?.videoAvatar?.format === 'live2d' ? 'LIVE2D' : selectedChar?.videoAvatar?.format === 'vrm' ? 'VRM' : '未选择'}</span>
-                    <span className="mt-0.5 block truncate text-xs text-white/70">{selectedVisualSource === 'upload' ? selectedChar?.companionAvatar?.fileName || 'PNG / GIF' : selectedVisualSource === 'date' ? selectedDateOutfit?.name || '按通话情绪切换表情' : selectedChar?.videoAvatar?.fileName || '动态模型、静态图片或见面立绘'}</span>
+                    <span className="block text-[10px] tracking-[0.16em] text-white/35">角色形象 · {selectedVisualSource === 'upload' ? '靜態圖片' : selectedVisualSource === 'date' ? '見面立繪' : selectedChar?.videoAvatar?.format === 'live2d' ? 'LIVE2D' : selectedChar?.videoAvatar?.format === 'vrm' ? 'VRM' : '未選擇'}</span>
+                    <span className="mt-0.5 block truncate text-xs text-white/70">{selectedVisualSource === 'upload' ? selectedChar?.companionAvatar?.fileName || 'PNG / GIF' : selectedVisualSource === 'date' ? selectedDateOutfit?.name || '按通話情緒切換表情' : selectedChar?.videoAvatar?.fileName || '動態模型、靜態圖片或見面立繪'}</span>
                   </span>
-                  <span className="text-xs text-white/30">{hasSelectedVideoVisual ? '设置' : '引导'}</span>
+                  <span className="text-xs text-white/30">{hasSelectedVideoVisual ? '设置' : '引導'}</span>
                 </button>
                 <div className="flex items-center justify-between gap-2 px-2 text-xs text-white/80 [color-scheme:dark]">
-                  <button type="button" aria-pressed={roleCamera.enabled} onClick={roleCamera.toggle}>角色镜头 · {roleCamera.enabled ? '已开启' : '已关闭'}</button>
+                  <button type="button" aria-pressed={roleCamera.enabled} onClick={roleCamera.toggle}>角色鏡頭 · {roleCamera.enabled ? '已開啟' : '已關閉'}</button>
                   <RoleCameraSelect char={selectedChar} camera={roleCamera}/>
                 </div>
                 <RolePlacementSettings key={selectedChar?.id} control={placement}/>
                 <details className="group rounded-2xl border border-white/10 bg-black/15 p-2" data-testid="video-call-advanced-settings">
                   <summary className="flex cursor-pointer list-none items-center justify-between rounded-xl px-2 py-1.5 text-[10px] text-white/42">
-                    <span>模型画质、导入与动作排练</span>
+                    <span>模型畫質、匯入與動作排練</span>
                     <span className="transition-transform group-open:rotate-45">＋</span>
                   </summary>
                   <div className="mt-2 space-y-2">
                   {selectedBuiltinSullyAvatar && (
                   <div className="rounded-2xl border border-white/10 bg-black/20 p-2.5" data-testid="builtin-sully-quality-picker">
                     <div className="flex items-center justify-between px-0.5">
-                      <span className="text-[10px] tracking-[0.14em] text-white/40">内置模型画质</span>
-                      <span className="text-[9px] text-white/28">默认 2K · 省约 48 MB 显存</span>
+                      <span className="text-[10px] tracking-[0.14em] text-white/40">內建模型畫質</span>
+                      <span className="text-[9px] text-white/28">預設 2K · 省約 48 MB 視訊記憶體</span>
                     </div>
                     <div className="mt-2 grid grid-cols-2 gap-1.5">
                       {([
@@ -3133,14 +3133,14 @@ ${sentencePlan}`;
                     <FileZip size={12} weight="bold" /> VRM / L2D ZIP
                   </button>
                   <button onClick={chooseLive2DDirectory} className="flex items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.04] py-1.5 text-[10px] text-white/50 active:scale-[0.98]">
-                    <FolderOpen size={12} weight="bold" /> L2D 文件夹
+                    <FolderOpen size={12} weight="bold" /> L2D 資料夾
                   </button>
                 </div>
-                <p className="px-1 text-[9px] leading-relaxed text-white/30">L2D 文件夹：选择包含 *.model3.json 的整个文件夹；不要只选择 model3.json。ZIP：把这个模型文件夹整体压缩后选择 ZIP。</p>
+                <p className="px-1 text-[9px] leading-relaxed text-white/30">L2D 資料夾：選擇包含 *.model3.json 的整個資料夾；不要只選擇 model3.json。ZIP：把這個模型資料夾整體壓縮後選擇 ZIP。</p>
                 {selectedChar?.videoAvatar?.format === 'live2d' && (
                   <details className="group border-t border-white/[0.07] pt-2">
                     <summary className="flex cursor-pointer list-none items-center justify-between px-1 py-1 text-[10px] text-white/35">
-                      <span>Live2D 高级工具</span>
+                      <span>Live2D 高階工具</span>
                       <span className="transition group-open:rotate-45">＋</span>
                     </summary>
                     <button
@@ -3148,8 +3148,8 @@ ${sentencePlan}`;
                       className="mt-1 flex w-full items-center justify-between rounded-xl border border-white/10 bg-white/[0.035] px-3 py-2 text-left active:scale-[0.99]"
                     >
                       <span>
-                        <span className="block text-[11px] text-white/65">动作权限与参数实验台</span>
-                        <span className="mt-0.5 block text-[9px] text-white/28">预览、禁用模型动作，或手动组合参数</span>
+                        <span className="block text-[11px] text-white/65">動作許可權與參數實驗臺</span>
+                        <span className="mt-0.5 block text-[9px] text-white/28">預覽、禁用模型動作，或手動組合參數</span>
                       </span>
                       <Gear size={14} className="text-white/30" />
                     </button>
@@ -3158,8 +3158,8 @@ ${sentencePlan}`;
                 <div className="rounded-2xl border border-white/10 bg-black/20 p-2.5">
                   <div className="flex items-center justify-between px-0.5">
                     <div>
-                      <div className="text-[10px] tracking-[0.14em] text-white/40">动作排练</div>
-                      <div className="mt-0.5 text-[9px] text-white/25">每个角色单独保存</div>
+                      <div className="text-[10px] tracking-[0.14em] text-white/40">動作排練</div>
+                      <div className="mt-0.5 text-[9px] text-white/25">每個角色單獨儲存</div>
                     </div>
                     <span className={`text-[9px] ${selectedChar?.videoCallPerformanceQuality === 'high' ? '' : 'text-white/30'}`} style={selectedChar?.videoCallPerformanceQuality === 'high' ? { color: accentColor } : undefined}>
                       {selectedChar?.videoCallPerformanceQuality === 'high' ? 'DIRECTOR' : 'BASIC'}
@@ -3196,7 +3196,7 @@ ${sentencePlan}`;
                     })}
                   </div>
                   <p className="mt-2 px-0.5 text-[9px] leading-relaxed text-white/30">
-                    高质量版只把本轮定稿台词和角色性格交给情绪 Buff 的 API，不读取聊天上下文；未单独配置副 API 时回退主 API。
+                    高質量版只把本輪定稿臺詞和角色性格交給情緒 Buff 的 API，不讀取聊天上下文；未單獨配置副 API 時回退主 API。
                   </p>
                 </div>
                   </div>
@@ -3210,22 +3210,22 @@ ${sentencePlan}`;
               <span className="absolute left-5 top-1/2 -translate-y-1/2 text-xs" style={{ color: accentColor }}>✦</span>
               <span className="absolute right-5 top-1/2 -translate-y-1/2 text-xs text-white/60">✦</span>
               <span className="relative text-white/90 text-[15px]">
-                {selectedChar ? <>{callMode === 'video' ? '视频接通 ' : '拨给 '}<span className="font-serif italic text-xl align-baseline" style={{ textShadow: `0 0 12px ${accentColor}` }}>{selectedChar.name}</span></> : '开始通话'}
+                {selectedChar ? <>{callMode === 'video' ? '影片接通 ' : '撥給 '}<span className="font-serif italic text-xl align-baseline" style={{ textShadow: `0 0 12px ${accentColor}` }}>{selectedChar.name}</span></> : '開始通話'}
               </span>
             </button>
             <button onClick={() => { setViewMode('history'); trackEvent('打开通话记录'); }}
               className="relative w-full py-3 rounded-2xl border border-white/15 bg-white/[0.04] backdrop-blur-md text-white/80 flex items-center justify-center gap-2 transition active:scale-[0.98] hover:bg-white/[0.08]">
-              <Clock size={16} weight="bold" style={{ color: accentColor }} /> 通话记录
+              <Clock size={16} weight="bold" style={{ color: accentColor }} /> 通話記錄
             </button>
             <div className="flex items-center justify-between pt-1">
-              <button onClick={openCallPreferencesPanel} title="通话偏好" data-testid="call-preferences-entry"
+              <button onClick={openCallPreferencesPanel} title="通話偏好" data-testid="call-preferences-entry"
                 className="w-9 h-9 rounded-full border border-white/15 bg-white/[0.04] flex items-center justify-center text-white/60 active:scale-90 transition">
                 <Gear size={16} weight="fill" />
               </button>
               <button onClick={closeApp} className="flex items-center gap-2 text-sm text-white/45 active:scale-95 transition">
                 <span style={{ color: accentColor }}>✦</span> 关闭 <span style={{ color: accentColor }}>✦</span>
               </button>
-              <button onClick={() => setCallTheme(lightTheme ? 'dark' : 'light')} title={lightTheme ? '切换到深色主题' : '切换到浅色主题'}
+              <button onClick={() => setCallTheme(lightTheme ? 'dark' : 'light')} title={lightTheme ? '切換到深色主題' : '切換到淺色主題'}
                 className="w-9 h-9 rounded-full border border-white/15 bg-white/[0.04] flex items-center justify-center text-white/60 active:scale-90 transition">
                 {lightTheme ? <Moon size={16} weight="fill" /> : <Sun size={16} weight="fill" />}
               </button>
@@ -3264,14 +3264,14 @@ ${sentencePlan}`;
         {lightTheme && <style>{CALL_LIGHT_THEME_CSS}</style>}
         <div className="flex items-center justify-between">
           <BackButton onClick={() => setViewMode('role-select')} className="text-white/60" />
-          <h1 className="text-lg font-medium">通话记录</h1>
-          <button onClick={() => setViewMode('role-select')} className="text-sm font-medium" style={{ color: accentColor }}>新通话</button>
+          <h1 className="text-lg font-medium">通話記錄</h1>
+          <button onClick={() => setViewMode('role-select')} className="text-sm font-medium" style={{ color: accentColor }}>新通話</button>
         </div>
         <div className="mt-4 flex-1 overflow-y-auto space-y-3">
           {!callRecords.length && (
             <div className="flex flex-col items-center justify-center py-10 text-center">
-              <p className="text-base text-white/45">还没有通话记录</p>
-              <p className="text-sm text-white/35 mt-1">每一通电话都会留在这里</p>
+              <p className="text-base text-white/45">還沒有通話記錄</p>
+              <p className="text-sm text-white/35 mt-1">每一通電話都會留在這裡</p>
             </div>
           )}
           {callRecords.map(record => {
@@ -3293,9 +3293,9 @@ ${sentencePlan}`;
                 <div className="w-10 h-10 shrink-0 overflow-hidden rounded-full border border-white/20 flex items-center justify-center text-sm" style={{ backgroundColor: `${accentColor}35` }}>{recordAvatar ? <TokenImg value={recordAvatar} alt={record.characterName} className="w-full h-full object-cover" /> : (record.characterName[0] || '角')}</div>
                 <div className="min-w-0 flex-1">
                   <div className="font-medium text-sm">{record.characterName}</div>
-                  <div className="text-xs text-white/45 mt-0.5">{record.mode === 'video' ? '视频' : record.mode === 'voice' ? '语音' : '通话'} · {formatDuration(record.durationSec)} · {turnCount}轮对话</div>
+                  <div className="text-xs text-white/45 mt-0.5">{record.mode === 'video' ? '视频' : record.mode === 'voice' ? '语音' : '通话'} · {formatDuration(record.durationSec)} · {turnCount}輪對話</div>
                 </div>
-                <button onClick={(e) => { e.stopPropagation(); handleDeleteRecord(record); }} className="text-xs px-2 py-1 rounded-lg text-white/35 transition hover:text-rose-300">删除</button>
+                <button onClick={(e) => { e.stopPropagation(); handleDeleteRecord(record); }} className="text-xs px-2 py-1 rounded-lg text-white/35 transition hover:text-rose-300">刪除</button>
               </div>
               <div className="text-xs text-white/60 mt-2.5 italic leading-relaxed line-clamp-2">{keepsake}</div>
               <div className="text-[10px] text-white/30 mt-1.5">{record.createdAt}</div>
@@ -3307,11 +3307,11 @@ ${sentencePlan}`;
         {deleteConfirmRecord && (
           <div className="absolute inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center px-6">
             <div className={`w-full max-w-sm rounded-3xl border border-white/15 bg-gradient-to-b p-5 shadow-2xl ${lightTheme ? 'from-white to-[#f0edf9]' : 'from-[#1a1130] to-[#0a0613]'}`}>
-              <div className="text-base font-semibold text-white">删除通话记录？</div>
-              <p className="mt-2 text-sm text-white/55 leading-relaxed">和 {deleteConfirmRecord.characterName} 的这通通话将被永久删除。</p>
+              <div className="text-base font-semibold text-white">刪除通話記錄？</div>
+              <p className="mt-2 text-sm text-white/55 leading-relaxed">和 {deleteConfirmRecord.characterName} 的這通通話將被永久刪除。</p>
               <div className="mt-5 grid grid-cols-2 gap-2">
                 <button onClick={() => setDeleteConfirmRecord(null)} className="py-2.5 rounded-2xl border border-white/20 text-white/80 transition active:scale-[0.97]">取消</button>
-                <button onClick={confirmDeleteRecord} className="keep-white py-2.5 rounded-2xl bg-rose-500/80 text-white font-semibold transition active:scale-[0.97]">删除</button>
+                <button onClick={confirmDeleteRecord} className="keep-white py-2.5 rounded-2xl bg-rose-500/80 text-white font-semibold transition active:scale-[0.97]">刪除</button>
               </div>
             </div>
           </div>
@@ -3327,7 +3327,7 @@ ${sentencePlan}`;
         <div className="flex items-center justify-between">
           <BackButton onClick={() => setViewMode('history')} className="text-white/60" />
           <div className="text-sm text-white/80 font-medium">{recordDetail.characterName}</div>
-          <div className="text-xs text-white/35">{recordDetail.mode === 'video' ? '视频 · ' : recordDetail.mode === 'voice' ? '语音 · ' : ''}{formatDuration(recordDetail.durationSec)}</div>
+          <div className="text-xs text-white/35">{recordDetail.mode === 'video' ? '影片 · ' : recordDetail.mode === 'voice' ? '語音 · ' : ''}{formatDuration(recordDetail.durationSec)}</div>
         </div>
         <div className="mt-2 text-center">
           <p className="text-xs text-white/35 italic">{recordDetail.createdAt}</p>
@@ -3383,7 +3383,7 @@ ${sentencePlan}`;
                   disabled={!!generatingAudioBubbleId}
                   className="mt-2 text-xs px-2.5 py-1 rounded-full bg-white/8 border border-white/15 text-white/60 transition hover:bg-white/15 disabled:opacity-40"
                 >
-                  {generatingAudioBubbleId === item.id ? '生成语音…' : item.audioUrl ? '重播语音' : '播放语音'}
+                  {generatingAudioBubbleId === item.id ? '生成語音…' : item.audioUrl ? '重播語音' : '播放語音'}
                 </button>
               )}
             </div>
@@ -3408,7 +3408,7 @@ ${sentencePlan}`;
           open={!!voiceFavoriteTarget}
           favorited={voiceFavoriteSaved}
           busy={voiceFavoriteBusy}
-          title="通话语音"
+          title="通話語音"
           preview={voiceFavoriteTarget ? (stripCallTextFormatting(extractVoiceTag(voiceFavoriteTarget.bubble.text).display) || stripTtsMarkupForDisplay(extractVoiceTag(voiceFavoriteTarget.bubble.text).voiceText, apiConfig)) : ''}
           onToggle={() => void toggleCallVoiceFavorite()}
           onClose={() => { if (!voiceFavoriteBusy) setVoiceFavoriteTarget(null); }}
@@ -3483,7 +3483,7 @@ ${sentencePlan}`;
       {/* top channel bar */}
       <div className="relative shrink-0 px-5" data-statusbar-tone={lightTheme ? undefined : 'light'} style={{ paddingTop: 'max(2.25rem, var(--chrome-top))' }}>
         <div className="absolute left-5 leading-tight" style={{ top: 'max(2.25rem, var(--chrome-top))' }}>
-          <div className="text-[9px] tracking-[0.28em] text-white/45 font-semibold">{callMode === 'video' ? 'SullyOS·糯米机 · VIDEO DATE' : 'PRIVATE CHANNEL'}</div>
+          <div className="text-[9px] tracking-[0.28em] text-white/45 font-semibold">{callMode === 'video' ? 'SullyOS·糯米機 · VIDEO DATE' : 'PRIVATE CHANNEL'}</div>
           <div className="mt-1.5 flex items-center gap-1.5 text-[8px] tracking-[0.22em] text-white/35">
             {callMode === 'video' ? 'CHARACTER LINK' : 'VOICE SYNC'}
             <span className="flex items-center gap-[2px] h-2">
@@ -3494,7 +3494,7 @@ ${sentencePlan}`;
           </div>
         </div>
         <div className="absolute right-5 flex items-center gap-1 text-[9px] tracking-[0.2em] text-white/45 font-medium" style={{ top: 'max(2.25rem, var(--chrome-top))' }}>
-          信号良好
+          訊號良好
           <span className="flex items-end gap-[2px] h-2.5 ml-0.5">
             {[4, 6, 8, 10].map((h, i) => (
               <span key={i} className={`w-[2px] rounded-full ${i < 3 ? 'bg-white/65' : ''}`} style={{ height: `${h}px`, background: i < 3 ? undefined : accentColor }} />
@@ -3505,7 +3505,7 @@ ${sentencePlan}`;
         {/* name block */}
         <div className={`${callMode === 'video' ? 'pt-3' : 'pt-7'} text-center`}>
           {callMode !== 'video' && <div className="text-sm" style={{ color: `${accentColor}cc`, textShadow: `0 0 12px ${accentColor}` }}>❀</div>}
-          <h1 className={`font-serif leading-none tracking-wide text-white ${callMode === 'video' ? 'text-[1.55rem]' : 'mt-0.5 text-[2.6rem]'}`} style={{ textShadow: `0 0 26px ${accentColor}aa, 0 0 6px ${accentColor}66` }}>{selectedChar?.name || '未选择'}</h1>
+          <h1 className={`font-serif leading-none tracking-wide text-white ${callMode === 'video' ? 'text-[1.55rem]' : 'mt-0.5 text-[2.6rem]'}`} style={{ textShadow: `0 0 26px ${accentColor}aa, 0 0 6px ${accentColor}66` }}>{selectedChar?.name || '未選擇'}</h1>
           {callMode === 'video' ? (
             <div className="mt-1 flex items-center justify-center gap-2 text-[8px] tracking-[0.18em] text-white/48">
               <span>{connSub}</span><span style={{ color: accentColor }}>◆</span><span className="tabular-nums text-[13px] font-light" style={{ color: accentColor }}>{formatDuration(elapsedSeconds)}</span>
@@ -3532,7 +3532,7 @@ ${sentencePlan}`;
           )}
           {memoryPalaceStatus && (
             <div className="mt-1 text-[10px] text-white/55 animate-pulse">
-              记忆整理 · {memoryPalaceStatus}
+              記憶整理 · {memoryPalaceStatus}
             </div>
           )}
         </div>
@@ -3549,7 +3549,7 @@ ${sentencePlan}`;
             <div className="call-role-only relative flex h-full min-h-0 items-center justify-center overflow-hidden rounded-3xl bg-[#201e26] text-sm text-white/60">
               {roleCamera.view === 'chibi' ? <RolePlacementLayer key={selectedChar?.id} control={placement}>
                 <TokenImg value={roleChibi(selectedChar)!} alt="角色 Chibi" className="h-full max-h-full w-full object-contain" />
-              </RolePlacementLayer> : '角色镜头已关闭'}
+              </RolePlacementLayer> : '角色鏡頭已關閉'}
             </div>
           ) : <VRMVideoCallStage
             characterName={selectedChar?.name || '未选择'}
@@ -3578,16 +3578,16 @@ ${sentencePlan}`;
             maxFps={30}
           />}
           <div className="absolute left-4 bottom-4 z-30 flex items-center gap-1 rounded-xl bg-black/75 p-1 text-xs text-white [color-scheme:dark]">
-            <button type="button" onClick={roleCamera.toggle} aria-label={roleCamera.enabled ? '关闭角色镜头' : '开启角色镜头'} aria-pressed={roleCamera.enabled} className="p-2">
+            <button type="button" onClick={roleCamera.toggle} aria-label={roleCamera.enabled ? '關閉角色鏡頭' : '開啟角色鏡頭'} aria-pressed={roleCamera.enabled} className="p-2">
               {roleCamera.enabled ? <VideoCamera size={18}/> : <VideoCameraSlash size={18}/>}
             </button>
             <RoleCameraSelect char={selectedChar} camera={roleCamera}/>
-            <button type="button" ref={placementButton} aria-expanded={placementOpen} className="min-h-11 px-2" onClick={() => setPlacementOpen(open => !open)}>构图</button>
+            <button type="button" ref={placementButton} aria-expanded={placementOpen} className="min-h-11 px-2" onClick={() => setPlacementOpen(open => !open)}>構圖</button>
           </div>
-          {placementOpen && <div role="region" aria-label="角色构图" onKeyDown={event => { if (event.key === 'Escape') { event.stopPropagation(); closePlacement(); } }}
+          {placementOpen && <div role="region" aria-label="角色構圖" onKeyDown={event => { if (event.key === 'Escape') { event.stopPropagation(); closePlacement(); } }}
             className="absolute inset-x-3 bottom-16 z-40 max-h-[80%] overflow-auto rounded-xl bg-[#17191b] px-4 py-2 text-white shadow-xl">
             <RolePlacementSettings key={selectedChar?.id} control={placement} expanded/>
-            <button type="button" className="min-h-11 px-2" onClick={closePlacement}>返回通话</button>
+            <button type="button" className="min-h-11 px-2" onClick={closePlacement}>返回通話</button>
           </div>}
           <AvatarTouchFeedback
             characterName={selectedChar?.name || '对方'}
@@ -3603,11 +3603,11 @@ ${sentencePlan}`;
               >
                 {userCameraMode === 'fake'
                   ? fakeUserCameraUrl
-                    ? <img src={fakeUserCameraUrl} alt="用户静态画面" className="h-full w-full object-cover" />
+                    ? <img src={fakeUserCameraUrl} alt="使用者靜態畫面" className="h-full w-full object-cover" />
                     : <div className="flex h-full w-full items-center justify-center text-[8px] text-white/35">NO IMAGE</div>
                   : <video ref={userCameraVideoRef} muted playsInline autoPlay className="h-full w-full object-cover" style={{ transform: userCameraFacing === 'user' ? 'scaleX(-1)' : undefined }} />}
                 {(userCameraMode === 'emotion' || userCameraMode === 'snapshot') && <button
-                  type="button" aria-label="切换前后摄像头" title="切换前后摄像头"
+                  type="button" aria-label="切換前後攝像頭" title="切換前後攝像頭"
                   disabled={userCameraLoading}
                   onClick={() => void startUserCamera(userCameraMode, userCameraFacing === 'user' ? 'environment' : 'user')}
                   className="absolute right-1 top-1 z-20 flex h-9 w-9 items-center justify-center rounded-full bg-black/50 text-white disabled:opacity-40"
@@ -3621,7 +3621,7 @@ ${sentencePlan}`;
                 <div
                   className="absolute bottom-1.5 left-1/2 flex -translate-x-1/2 items-center rounded-full border border-white/15 bg-black/55 p-0.5 backdrop-blur-md"
                   data-testid="user-camera-preview-size-picker"
-                  aria-label="用户镜头大小"
+                  aria-label="使用者鏡頭大小"
                 >
                   {USER_CAMERA_PREVIEW_SIZES.map(option => (
                     <button
@@ -3647,7 +3647,7 @@ ${sentencePlan}`;
               style={{ animation: 'sully-camera-emotion-readout 2.6s ease-out both' }}
               data-testid="user-camera-emotion-readout"
             >
-              识别到情绪 — <span className="text-white/80">{detectedUserEmotion.label}</span>
+              識別到情緒 — <span className="text-white/80">{detectedUserEmotion.label}</span>
             </div>
           )}
         </div>
@@ -3711,7 +3711,7 @@ ${sentencePlan}`;
           </span>
           <div className="min-w-0 flex-1">
             <div className="mb-1 flex items-center gap-1.5 text-[8px] font-semibold tracking-[0.15em]" style={{ color: `${accentColor}dd` }}>
-              {latestCallBubble?.role === 'user' ? '你刚刚说' : displayCallState === 'thinking' ? '正在想怎么回答' : `${selectedChar?.name || '对方'} · LIVE`}
+              {latestCallBubble?.role === 'user' ? '你剛剛說' : displayCallState === 'thinking' ? '正在想怎麼回答' : `${selectedChar?.name || '对方'} · LIVE`}
               {waveActive && <span className="h-1.5 w-1.5 animate-pulse rounded-full" style={{ background: accentColor }} />}
             </div>
             <div className="line-clamp-2 text-[13px] leading-relaxed text-white/90">
@@ -3720,11 +3720,11 @@ ${sentencePlan}`;
                   ? renderAssistantLine(extractVoiceTag(latestCallBubble.text).display, accentColor)
                   : latestCallBubble.text
                 : callState === 'connecting'
-                  ? '正在接通，请稍等……'
+                  ? '正在接通，請稍等……'
                   : `${selectedChar?.name || '对方'}在等你开口。`}
             </div>
           </div>
-          <button onClick={() => setVideoTranscriptExpanded(true)} className="shrink-0 rounded-full border border-white/12 px-2.5 py-1.5 text-[9px] text-white/52 active:scale-95">记录</button>
+          <button onClick={() => setVideoTranscriptExpanded(true)} className="shrink-0 rounded-full border border-white/12 px-2.5 py-1.5 text-[9px] text-white/52 active:scale-95">記錄</button>
         </div>
       ) : (
       <div ref={callScrollableRef} className="flex-1 min-h-0 overflow-y-auto no-scrollbar mx-4 mb-2 px-4 py-3 space-y-3 rounded-2xl border border-white/10 bg-white/[0.04] backdrop-blur-md" style={{ boxShadow: `inset 0 1px 0 ${accentColor}33` }}>
@@ -3735,15 +3735,15 @@ ${sentencePlan}`;
         )}
         {!bubbles.length && (
           <div className="flex flex-col items-center justify-center py-6 text-center">
-            <p className="text-base text-white/85">电话已接通</p>
+            <p className="text-base text-white/85">電話已接通</p>
             <p className="text-sm text-white/55 mt-2">
               {callState === 'connecting'
                 ? `${selectedChar?.name || '对方'}正在接听……`
-                : selectedChar?.name ? `${selectedChar.name}在等你开口……` : '对方在等你开口……'}
+                : selectedChar?.name ? `${selectedChar.name}在等你开口……` : '對方在等你開口……'}
             </p>
             {callState === 'connecting'
-              ? <p className="text-xs text-white/35 mt-4 animate-pulse">请稍等</p>
-              : <p className="text-xs text-white/35 mt-4">在下方输入你想说的话</p>}
+              ? <p className="text-xs text-white/35 mt-4 animate-pulse">請稍等</p>
+              : <p className="text-xs text-white/35 mt-4">在下方輸入你想說的話</p>}
           </div>
         )}
         {bubbles.map((bubble, index) => {
@@ -3816,10 +3816,10 @@ ${sentencePlan}`;
                   disabled={!!generatingAudioBubbleId}
                   className="text-xs px-2.5 py-1 rounded-full bg-white/8 border border-white/15 text-white/70 transition hover:bg-white/15 disabled:opacity-40"
                 >
-                  {generatingAudioBubbleId === bubble.id ? '生成语音…' : bubble.audioUrl ? '重播语音' : '播放语音'}
+                  {generatingAudioBubbleId === bubble.id ? '生成語音…' : bubble.audioUrl ? '重播語音' : '播放語音'}
                 </button>
-                {bubble.audioUrl && <button onClick={() => handleDownloadCallAudio(bubble.audioUrl, bubble.timestamp)} className="text-xs px-2.5 py-1 rounded-full bg-white/8 border border-white/15 text-white/70 transition hover:bg-white/15">下载</button>}
-                {isLatest && <button onClick={() => handleRerollAssistant(bubble)} disabled={!!rerollingBubbleId} className="text-xs px-2.5 py-1 rounded-full bg-white/8 border border-white/15 text-white/70 transition hover:bg-white/15 disabled:opacity-40">{rerollingBubbleId === bubble.id ? '换一种说法…' : '换个说法'}</button>}
+                {bubble.audioUrl && <button onClick={() => handleDownloadCallAudio(bubble.audioUrl, bubble.timestamp)} className="text-xs px-2.5 py-1 rounded-full bg-white/8 border border-white/15 text-white/70 transition hover:bg-white/15">下載</button>}
+                {isLatest && <button onClick={() => handleRerollAssistant(bubble)} disabled={!!rerollingBubbleId} className="text-xs px-2.5 py-1 rounded-full bg-white/8 border border-white/15 text-white/70 transition hover:bg-white/15 disabled:opacity-40">{rerollingBubbleId === bubble.id ? '換一種說法…' : '換個說法'}</button>}
               </div>
             )}
           </div>
@@ -3834,7 +3834,7 @@ ${sentencePlan}`;
             <button
               onClick={toggleStt}
               disabled={sendingBusy || isTranscribing}
-              title={isTranscribing ? '正在转写语音…' : isListening ? '结束语音输入' : `按一下开始说话（${getSttProviderLabel(activeSttProvider)}）`}
+              title={isTranscribing ? '正在轉寫語音…' : isListening ? '結束語音輸入' : `按一下开始说话（${getSttProviderLabel(activeSttProvider)}）`}
               className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 transition active:scale-90 disabled:opacity-40 ${!isListening && !isTranscribing ? 'bg-white/8' : ''}`}
               style={
                 isListening
@@ -3851,21 +3851,21 @@ ${sentencePlan}`;
               value={draftInput}
               onChange={(e) => setDraftInput(e.target.value)}
               className="flex-1 min-w-0 bg-transparent px-2 text-sm outline-none placeholder:text-white/35"
-              placeholder={isTranscribing ? `正在转写语音（${getSttProviderLabel(activeSttProvider)}）……` : isListening ? '在听你说，说完再点一下麦克风……' : sendingBusy ? `${selectedChar?.name || '对方'}正在想……` : pendingCallRetryText ? '上次回复中断，可直接重试' : `想对${selectedChar?.name || '对方'}说什么？`}
+              placeholder={isTranscribing ? `正在转写语音（${getSttProviderLabel(activeSttProvider)}）……` : isListening ? '在聽你說，說完再點一下麥克風……' : sendingBusy ? `${selectedChar?.name || '对方'}正在想……` : pendingCallRetryText ? '上次回覆中斷，可直接重試' : `想对${selectedChar?.name || '对方'}说什么？`}
             />
-            <button onClick={handleTurn} disabled={sendingBusy || isTranscribing} className="keep-white shrink-0 px-4 py-2 rounded-xl text-sm font-medium text-white disabled:opacity-40 transition active:scale-95" style={{ backgroundColor: accentColor, boxShadow: `0 0 16px ${accentColor}66` }}>{sendingBusy ? '…' : '发送'}</button>
+            <button onClick={handleTurn} disabled={sendingBusy || isTranscribing} className="keep-white shrink-0 px-4 py-2 rounded-xl text-sm font-medium text-white disabled:opacity-40 transition active:scale-95" style={{ backgroundColor: accentColor, boxShadow: `0 0 16px ${accentColor}66` }}>{sendingBusy ? '…' : '傳送'}</button>
           </div>
-          {!sendingBusy && pendingCallRetryText && !draftInput.trim() && <div className="text-[10px] text-amber-200/70 mt-1 px-1">上一句话还没得到回复，点击重试即可继续</div>}
+          {!sendingBusy && pendingCallRetryText && !draftInput.trim() && <div className="text-[10px] text-amber-200/70 mt-1 px-1">上一句話還沒得到回覆，點選重試即可繼續</div>}
           {isListening && (
             <div className="text-[10px] text-white/45 mt-1 px-1 animate-pulse">
               {activeSttProvider === 'doubao'
-                ? '正在聆听，点麦克风结束'
+                ? '正在聆聽，點麥克風結束'
                 : `正在录音（${getSttProviderLabel(activeSttProvider)}），说完再点一下麦克风转成文字`}
             </div>
           )}
           {!isListening && isTranscribing && (
             <div className="text-[10px] text-white/45 mt-1 px-1 animate-pulse">
-              正在通过 {getSttProviderLabel(activeSttProvider)} 识别刚才那句话……
+              正在透過 {getSttProviderLabel(activeSttProvider)} 識別剛才那句話……
             </div>
           )}
         </div>
@@ -3881,28 +3881,28 @@ ${sentencePlan}`;
               style={showInputPanel ? { background: `${accentColor}33`, borderColor: `${accentColor}88`, boxShadow: `0 0 18px ${accentColor}55` } : undefined}>
               <Keyboard size={22} weight="fill" className="text-white/90" />
             </span>
-            <span className="text-[10px] text-white/70">输入栏</span>
-            {callMode !== 'video' && <span className={`text-[8px] tracking-[0.15em] ${showInputPanel ? '' : 'text-white/30'}`} style={showInputPanel ? { color: accentColor } : undefined}>{showInputPanel ? '开' : '关'}</span>}
+            <span className="text-[10px] text-white/70">輸入欄</span>
+            {callMode !== 'video' && <span className={`text-[8px] tracking-[0.15em] ${showInputPanel ? '' : 'text-white/30'}`} style={showInputPanel ? { color: accentColor } : undefined}>{showInputPanel ? '開' : '關'}</span>}
           </button>
           {callMode === 'video' && (
-            <button onClick={() => setShowUserCameraModePicker(true)} title="选择用户摄像头方式" className="flex flex-col items-center gap-0.5 transition active:scale-95">
+            <button onClick={() => setShowUserCameraModePicker(true)} title="選擇使用者攝像頭方式" className="flex flex-col items-center gap-0.5 transition active:scale-95">
               <span className={`${callControlSize} rounded-full border flex items-center justify-center backdrop-blur-md transition mx-auto ${userCameraMode !== 'off' ? '' : 'bg-white/[0.06] border-white/15'}`}
                 style={userCameraMode !== 'off' ? { background: `${accentColor}33`, borderColor: `${accentColor}88`, boxShadow: `0 0 18px ${accentColor}55` } : undefined}>
                 {userCameraMode !== 'off'
                   ? <VideoCamera size={21} weight="fill" className="text-white/90" />
                   : <VideoCameraSlash size={21} weight="fill" className={userCameraLoading ? 'animate-pulse text-white/70' : 'text-white/48'} />}
               </span>
-              <span className="text-[10px] text-white/70">{userCameraLoading ? '准备中' : userCameraMode === 'fake' ? '假机位' : userCameraMode === 'emotion' ? '情绪' : userCameraMode === 'snapshot' ? '快照' : '用户画面'}</span>
+              <span className="text-[10px] text-white/70">{userCameraLoading ? '準備中' : userCameraMode === 'fake' ? '假機位' : userCameraMode === 'emotion' ? '情绪' : userCameraMode === 'snapshot' ? '快照' : '使用者畫面'}</span>
             </button>
           )}
           {/* translate */}
-          <button onClick={() => setShowLangPicker(prev => !prev)} title="语音语种" className={`flex flex-col items-center transition active:scale-95 ${callMode === 'video' ? 'gap-0.5' : 'gap-1.5'}`}>
+          <button onClick={() => setShowLangPicker(prev => !prev)} title="語音語種" className={`flex flex-col items-center transition active:scale-95 ${callMode === 'video' ? 'gap-0.5' : 'gap-1.5'}`}>
             <span className={`${callControlSize} rounded-full border flex items-center justify-center backdrop-blur-md transition mx-auto ${voiceLang ? '' : 'bg-white/[0.06] border-white/15'}`}
               style={voiceLang ? { background: `${accentColor}33`, borderColor: `${accentColor}88`, boxShadow: `0 0 18px ${accentColor}55` } : undefined}>
               <Translate size={22} weight="fill" className="text-white/90" />
             </span>
             <span className="text-[10px] text-white/70">翻译</span>
-            {callMode !== 'video' && <span className={`text-[8px] tracking-[0.15em] ${voiceLang ? '' : 'text-white/30'}`} style={voiceLang ? { color: accentColor } : undefined}>{voiceLang ? '开' : '关'}</span>}
+            {callMode !== 'video' && <span className={`text-[8px] tracking-[0.15em] ${voiceLang ? '' : 'text-white/30'}`} style={voiceLang ? { color: accentColor } : undefined}>{voiceLang ? '開' : '關'}</span>}
           </button>
           {/* end call */}
           <button onClick={handleHangup} className={`flex flex-col items-center transition active:scale-95 ${callMode === 'video' ? 'gap-0.5' : 'gap-1.5'}`}>
@@ -3910,7 +3910,7 @@ ${sentencePlan}`;
               style={{ background: 'rgba(244,63,94,0.12)', borderColor: 'rgba(251,113,133,0.4)' }}>
               <PhoneDisconnect size={22} weight="fill" className="text-rose-300/90" />
             </span>
-            <span className="text-[10px] text-white/70">结束通话</span>
+            <span className="text-[10px] text-white/70">結束通話</span>
           </button>
           {/* speaker */}
           <button
@@ -3920,7 +3920,7 @@ ${sentencePlan}`;
               if (!next && isAudioPlaying) pauseAudio();
               if (next) primeCallAudioFromGesture(true);
             }}
-            title={isSpeakerOn ? '外放开启' : '外放关闭'}
+            title={isSpeakerOn ? '外放開啟' : '外放關閉'}
             className={`flex flex-col items-center transition active:scale-95 ${callMode === 'video' ? 'gap-0.5' : 'gap-1.5'}`}
           >
             <span className={`${callControlSize} rounded-full border flex items-center justify-center backdrop-blur-md transition mx-auto ${isSpeakerOn ? '' : 'bg-white/[0.06] border-white/15'}`}
@@ -3930,7 +3930,7 @@ ${sentencePlan}`;
                 : <SpeakerSlash size={22} weight="fill" className="text-white/50" />}
             </span>
             <span className="text-[10px] text-white/70">外放</span>
-            {callMode !== 'video' && <span className={`text-[8px] tracking-[0.15em] ${isSpeakerOn ? '' : 'text-white/30'}`} style={isSpeakerOn ? { color: accentColor } : undefined}>{isSpeakerOn ? '开' : '关'}</span>}
+            {callMode !== 'video' && <span className={`text-[8px] tracking-[0.15em] ${isSpeakerOn ? '' : 'text-white/30'}`} style={isSpeakerOn ? { color: accentColor } : undefined}>{isSpeakerOn ? '開' : '關'}</span>}
           </button>
         </div>
       </div>
@@ -3950,10 +3950,10 @@ ${sentencePlan}`;
       {showBgPicker && (
         <div className="absolute inset-0 z-[60] bg-black/60 backdrop-blur-sm flex items-end" onClick={() => setShowBgPicker(false)}>
           <div className={`w-full border-t border-white/10 rounded-t-3xl p-5 space-y-3 ${lightTheme ? 'bg-[#f6f4fc]' : 'bg-[#120c22]'}`} onClick={e => e.stopPropagation()}>
-            <div className="text-sm text-white/80 font-medium">视频背景</div>
-            <p className="text-xs text-white/40">本地图片保存在你自己的设备里（IndexedDB，随备份导出）；图床直链则每次在线加载。</p>
+            <div className="text-sm text-white/80 font-medium">影片背景</div>
+            <p className="text-xs text-white/40">本地圖片儲存在你自己的裝置裡（IndexedDB，隨備份匯出）；圖床直鏈則每次線上載入。</p>
             <button onClick={chooseStageBackgroundFile} className="w-full py-2.5 rounded-2xl border border-white/15 bg-white/[0.06] text-sm text-white/85 transition active:scale-[0.98]">
-              选择本地图片
+              選擇本地圖片
             </button>
             <div className="flex gap-2">
               <input
@@ -3980,7 +3980,7 @@ ${sentencePlan}`;
                 }}
                 className="w-full py-2 text-xs text-white/45 transition active:opacity-60"
               >
-                恢复默认背景
+                恢復預設背景
               </button>
             )}
           </div>
@@ -3989,8 +3989,8 @@ ${sentencePlan}`;
       {showLangPicker && (
         <div className="absolute inset-0 z-[60] bg-black/60 backdrop-blur-sm flex items-end" onClick={() => setShowLangPicker(false)}>
           <div className={`w-full border-t border-white/10 rounded-t-3xl p-5 space-y-3 ${lightTheme ? 'bg-[#f6f4fc]' : 'bg-[#120c22]'}`} onClick={e => e.stopPropagation()}>
-            <div className="text-sm text-white/80 font-medium">语音语种</div>
-            <p className="text-xs text-white/40">选择后，角色会用中文回复，语音则用对应语种朗读</p>
+            <div className="text-sm text-white/80 font-medium">語音語種</div>
+            <p className="text-xs text-white/40">選擇後，角色會用中文回覆，語音則用對應語種朗讀</p>
             <div className="flex flex-wrap gap-2 pt-1">
               {VOICE_LANGUAGE_OPTIONS.map(opt => (
                 <button key={opt.value} onClick={() => { setVoiceLang(opt.value); if (selectedChar) updateCharacter(selectedChar.id, { callVoiceLang: opt.value }); setShowLangPicker(false); trackEvent('设置通话语音语种', { 语种: voiceLanguageAnalyticsValue(opt.value) }); }}
@@ -4007,8 +4007,8 @@ ${sentencePlan}`;
       {showHangupConfirm && (
         <div className="absolute inset-0 z-[70] bg-black/70 backdrop-blur-sm flex items-center justify-center px-6">
           <div className={`w-full max-w-sm rounded-3xl border border-white/15 bg-gradient-to-b p-5 shadow-2xl ${lightTheme ? 'from-white to-[#f0edf9]' : 'from-[#1a1130] to-[#0a0613]'}`}>
-            <div className="text-lg font-semibold text-white">要挂了吗？</div>
-            <p className="mt-2 text-sm text-white/65 leading-relaxed">和{selectedChar?.name || '对方'}聊了 {formatDuration(elapsedSeconds)}，这通电话会好好保存下来。</p>
+            <div className="text-lg font-semibold text-white">要掛了嗎？</div>
+            <p className="mt-2 text-sm text-white/65 leading-relaxed">和{selectedChar?.name || '对方'}聊了 {formatDuration(elapsedSeconds)}，這通電話會好好儲存下來。</p>
             <div className="mt-5 space-y-2">
               <button onClick={() => {
                 setShowHangupConfirm(false);
@@ -4028,11 +4028,11 @@ ${sentencePlan}`;
                   trackEvent('挂起通话到后台');
                 }
               }} className="keep-white w-full py-2.5 rounded-2xl bg-emerald-500/80 text-white font-semibold transition active:scale-[0.97] flex items-center justify-center gap-2">
-                <span>先忙别的</span><span className="text-xs opacity-70">（挂起通话）</span>
+                <span>先忙別的</span><span className="text-xs opacity-70">（掛起通話）</span>
               </button>
               <div className="grid grid-cols-2 gap-2">
-                <button onClick={() => setShowHangupConfirm(false)} className="py-2.5 rounded-2xl border border-white/20 text-white/80 transition active:scale-[0.97]">再聊会儿</button>
-                <button onClick={finishCall} className="py-2.5 rounded-2xl bg-rose-500/20 border border-rose-300/40 text-rose-200 font-semibold transition active:scale-[0.97]">挂了吧</button>
+                <button onClick={() => setShowHangupConfirm(false)} className="py-2.5 rounded-2xl border border-white/20 text-white/80 transition active:scale-[0.97]">再聊會兒</button>
+                <button onClick={finishCall} className="py-2.5 rounded-2xl bg-rose-500/20 border border-rose-300/40 text-rose-200 font-semibold transition active:scale-[0.97]">掛了吧</button>
               </div>
             </div>
           </div>
@@ -4041,11 +4041,11 @@ ${sentencePlan}`;
       {editingBubble && (
         <div className="absolute inset-0 bg-black/60 flex items-end z-50">
           <div className={`w-full border-t border-white/10 p-5 space-y-3 ${lightTheme ? 'bg-[#f6f4fc]' : 'bg-[#120c22]'}`}>
-            <div className="text-sm text-white/70">改一下刚才说的话</div>
+            <div className="text-sm text-white/70">改一下剛才說的話</div>
             <textarea value={editingText} onChange={(e) => setEditingText(e.target.value)} className="w-full h-24 bg-black/30 rounded-xl p-3 text-sm outline-none resize-none placeholder:text-white/30" placeholder="重新措辞……" autoFocus />
             <div className="flex gap-2">
               <button onClick={() => setEditingBubble(null)} className="flex-1 py-2.5 rounded-xl border border-white/15 text-white/70 transition active:scale-[0.97]">算了</button>
-              <button onClick={saveEditedBubble} className="keep-white flex-1 py-2.5 rounded-xl font-medium text-white transition active:scale-[0.97]" style={{ backgroundColor: accentColor }}>就这样</button>
+              <button onClick={saveEditedBubble} className="keep-white flex-1 py-2.5 rounded-xl font-medium text-white transition active:scale-[0.97]" style={{ backgroundColor: accentColor }}>就這樣</button>
             </div>
           </div>
         </div>
@@ -4054,7 +4054,7 @@ ${sentencePlan}`;
         open={!!voiceFavoriteTarget}
         favorited={voiceFavoriteSaved}
         busy={voiceFavoriteBusy}
-        title="通话语音"
+        title="通話語音"
         preview={voiceFavoriteTarget ? (stripCallTextFormatting(extractVoiceTag(voiceFavoriteTarget.bubble.text).display) || stripTtsMarkupForDisplay(extractVoiceTag(voiceFavoriteTarget.bubble.text).voiceText, apiConfig)) : ''}
         onToggle={() => void toggleCallVoiceFavorite()}
         onClose={() => { if (!voiceFavoriteBusy) setVoiceFavoriteTarget(null); }}

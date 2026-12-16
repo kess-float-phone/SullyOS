@@ -152,9 +152,9 @@ const MenuItemRow: React.FC<MenuItemRowProps> = ({ item, qty, onAdd, onSub, onCa
                             <button
                                 type="button"
                                 onClick={onCandidate}
-                                title="问问角色这个怎么样"
+                                title="問問角色這個怎麼樣"
                                 className="px-1.5 py-0.5 rounded-md bg-white border border-[#DDD3BC] text-[#16386F] text-[10px] font-bold active:scale-95 transition-transform"
-                            >💭 问 ta</button>
+                            >💭 問 ta</button>
                         )}
                         {showStepper && (
                             <div className="flex items-center bg-white border border-[#DDD3BC] rounded-md overflow-hidden">
@@ -201,18 +201,18 @@ const OrderSummary: React.FC<{ data: any }> = ({ data }) => {
             {items && items.length > 0 && (
                 <div className="bg-white/70 rounded-lg overflow-hidden border border-[#EFE9DC]">
                     {items.slice(0, 5).map((it, i) => <MenuItemRow key={i} item={it} />)}
-                    {items.length > 5 && <div className="text-[10px] text-slate-400 text-center py-1.5">还有 {items.length - 5} 项…</div>}
+                    {items.length > 5 && <div className="text-[10px] text-slate-400 text-center py-1.5">还有 {items.length - 5} 項…</div>}
                 </div>
             )}
             {total != null && (
                 <div className="flex items-center justify-between border-t border-[#ECE6D8]/70 pt-1.5">
-                    <span className="text-[11px] text-slate-600">合计</span>
+                    <span className="text-[11px] text-slate-600">合計</span>
                     <span className="text-[14px] font-bold text-[#16386F]">{fmtMoney(total)}</span>
                 </div>
             )}
             {takeCode && takeCode !== '生成中' && (
                 <div className="flex items-center justify-between bg-[#FAF7F0] rounded-lg px-2 py-1.5 border border-[#EFE9DC]">
-                    <span className="text-[11px] text-slate-600">取餐码</span>
+                    <span className="text-[11px] text-slate-600">取餐碼</span>
                     <span className="text-[15px] font-black tracking-widest text-[#B8860B]">{takeCode}</span>
                 </div>
             )}
@@ -232,7 +232,7 @@ const StoreList: React.FC<{ data: any }> = ({ data }) => {
     if (!stores.length) return null;
     return (
         <div className="space-y-1.5">
-            <div className="text-[10px] text-[#16386F]/70 font-bold uppercase">附近门店</div>
+            <div className="text-[10px] text-[#16386F]/70 font-bold uppercase">附近門店</div>
             {stores.slice(0, 5).map((s, i) => {
                 const name = pickFirst<string>(s, ['deptName', 'name', 'storeName', 'shopName']) || '瑞幸门店';
                 const addr = pickFirst<string>(s, ['address', 'storeAddress', 'shopAddress']);
@@ -248,7 +248,7 @@ const StoreList: React.FC<{ data: any }> = ({ data }) => {
                     </div>
                 );
             })}
-            {stores.length > 5 && <div className="text-[10px] text-slate-400 text-center">还有 {stores.length - 5} 家门店…</div>}
+            {stores.length > 5 && <div className="text-[10px] text-slate-400 text-center">还有 {stores.length - 5} 家門店…</div>}
         </div>
     );
 };
@@ -334,8 +334,8 @@ const MenuList: React.FC<{ items: any[]; pageSize?: number; onSendCart?: (items:
                             className={`w-7 h-7 rounded-full flex items-center justify-center text-sm font-bold transition ${safePage === 0 ? 'text-slate-300' : 'text-[#16386F] active:bg-[#EFE9DC] active:scale-90'}`}
                         >‹</button>
                         <div className="text-[11px] text-[#0B1F3A] font-bold">
-                            第 {safePage + 1} / {totalPages} 页
-                            <span className="text-[9px] text-[#16386F]/60 font-normal ml-1.5">（共 {items.length} 项）</span>
+                            第 {safePage + 1} / {totalPages} 頁
+                            <span className="text-[9px] text-[#16386F]/60 font-normal ml-1.5">（共 {items.length} 項）</span>
                         </div>
                         <button
                             type="button"
@@ -349,7 +349,7 @@ const MenuList: React.FC<{ items: any[]; pageSize?: number; onSendCart?: (items:
             {onSendCart && totalCount > 0 && (
                 <div className="mt-2 flex items-center gap-2 bg-[#F2ECDD]/90 rounded-lg p-2 border border-[#DDD3BC]">
                     <div className="flex-1 min-w-0">
-                        <div className="text-[10px] text-[#0B1F3A]/70">已选 {totalCount} 件</div>
+                        <div className="text-[10px] text-[#0B1F3A]/70">已選 {totalCount} 件</div>
                         {totalPrice > 0 && <div className="text-[14px] font-bold text-[#0B1F3A]">{fmtMoney(totalPrice)}</div>}
                     </div>
                     <button
@@ -361,7 +361,7 @@ const MenuList: React.FC<{ items: any[]; pageSize?: number; onSendCart?: (items:
                         type="button"
                         onClick={handleSend}
                         className="px-3 py-1.5 bg-[#0B1F3A] text-white text-[11px] font-bold rounded-lg shadow active:scale-95 transition-transform"
-                    >发送给角色 →</button>
+                    >傳送給角色 →</button>
                 </div>
             )}
         </div>
@@ -378,7 +378,7 @@ const CartCard: React.FC<{ items: LuckinCartItem[] }> = ({ items }) => {
     const totalCount = items.reduce((s, c) => s + c.qty, 0);
     return (
         <div className="space-y-2">
-            <div className="text-[10px] text-[#16386F]/80 font-bold uppercase">🛒 想要下单的内容</div>
+            <div className="text-[10px] text-[#16386F]/80 font-bold uppercase">🛒 想要下單的內容</div>
             <div className="bg-white/80 rounded-lg overflow-hidden border border-[#E6DFCF]">
                 {items.map((it, i) => (
                     <div key={i} className="flex items-center gap-2 p-2 border-b border-[#F4EFE4] last:border-b-0">
@@ -421,7 +421,7 @@ const SingleProductCard: React.FC<{ data: any }> = ({ data }) => {
     }
     return (
         <div className="space-y-2">
-            <div className="text-[10px] text-[#16386F]/70 font-bold uppercase">已选规格</div>
+            <div className="text-[10px] text-[#16386F]/70 font-bold uppercase">已選規格</div>
             <div className="flex gap-2 bg-white/80 rounded-lg p-2 border border-[#EFE9DC]">
                 <div className="w-12 h-12 rounded-md bg-[#FAF7F0] overflow-hidden shrink-0 flex items-center justify-center">
                     {image ? <img src={image} alt="" className="w-full h-full object-cover" referrerPolicy="no-referrer" onError={(e: any) => { e.target.style.display = 'none'; }} /> : <span className="text-xl">{luckinItemEmoji(name)}</span>}
@@ -457,7 +457,7 @@ const AddressList: React.FC<{ data: any }> = ({ data }) => {
     if (!list.length) return null;
     return (
         <div className="space-y-1.5">
-            <div className="text-[10px] text-[#16386F]/70 font-bold uppercase">📍 收货地址</div>
+            <div className="text-[10px] text-[#16386F]/70 font-bold uppercase">📍 收貨地址</div>
             {list.slice(0, 5).map((a, i) => {
                 const name = pickFirst<string>(a, ['contactName', 'name', 'consignee', 'consigneeName']) || '收货人';
                 const phone = pickFirst<string>(a, ['phone', 'mobile', 'tel', 'contactPhone', 'consigneePhone']);
@@ -475,7 +475,7 @@ const AddressList: React.FC<{ data: any }> = ({ data }) => {
                     </div>
                 );
             })}
-            {list.length > 5 && <div className="text-[10px] text-slate-400 text-center">还有 {list.length - 5} 条…</div>}
+            {list.length > 5 && <div className="text-[10px] text-slate-400 text-center">还有 {list.length - 5} 條…</div>}
         </div>
     );
 };
@@ -521,7 +521,7 @@ const TextResultCard: React.FC<{ text: string; toolName: string }> = ({ text, to
             <pre className={`text-[10px] text-slate-700 leading-snug font-mono whitespace-pre-wrap break-all ${expanded ? '' : 'max-h-40 overflow-hidden'}`}>{expanded ? text : preview}</pre>
             {isLong && (
                 <button onClick={() => setExpanded(v => !v)} className="mt-1 text-[10px] text-[#16386F] active:scale-95">
-                    {expanded ? '▲ 收起' : '▼ 展开全部'}
+                    {expanded ? '▲ 收起' : '▼ 展開全部'}
                 </button>
             )}
         </div>
@@ -550,7 +550,7 @@ const EnvelopeNotice: React.FC<{ data: any }> = ({ data }) => {
                     <div className={`font-bold text-[12px] ${ok ? 'text-[#16386F]' : 'text-red-600'}`}>{msg}</div>
                     {ok && (
                         <div className="text-[10px] text-[#16386F]/80 mt-1 leading-relaxed">
-                            瑞幸没返回内容。常见原因: 该门店此时段不营业 / 不支持当前模式 / 参数不对 / 服务临时抖动。可以换个门店或让角色重试。
+                            瑞幸沒返回內容。常見原因: 該門店此時段不營業 / 不支援目前模式 / 參數不對 / 服務臨時抖動。可以換個門店或讓角色重試。
                         </div>
                     )}
                     {code != null && <div className="text-[9px] text-slate-400 font-mono mt-1">code: {String(code)}{traceId && ` · trace: ${String(traceId).slice(0, 8)}…`}</div>}
@@ -562,9 +562,9 @@ const EnvelopeNotice: React.FC<{ data: any }> = ({ data }) => {
 
 const EmptyResultNotice: React.FC<{ toolName: string }> = ({ toolName }) => (
     <div className="rounded-lg border p-3 bg-slate-50/70 border-slate-200">
-        <div className="text-[12px] font-bold text-slate-600">这个工具这次没返回可展示的数据</div>
+        <div className="text-[12px] font-bold text-slate-600">這個工具這次沒返回可展示的資料</div>
         <div className="text-[10px] text-slate-500 mt-1 leading-relaxed">
-            {toolName} 返回了空列表。常见原因：门店/时段不支持、参数组合不匹配、或服务端临时无可用结果。可以换门店或调整参数重试。
+            {toolName} 返回了空列表。常見原因：門店/時段不支援、參數組合不匹配、或服務端臨時無可用結果。可以換門店或調整參數重試。
         </div>
     </div>
 );
@@ -623,7 +623,7 @@ const UnrecognizedDiag: React.FC<{ data: any; rawText?: string; toolName: string
     return (
         <div className="bg-white/70 rounded-lg border-2 border-dashed border-[#DDD3BC]">
             <div className="px-2 pt-2 pb-1.5 flex items-center gap-1.5">
-                <span className="text-[9px] px-1.5 py-0.5 bg-[#F2ECDD] text-[#16386F] rounded-full font-bold">⚠️ 未识别结构</span>
+                <span className="text-[9px] px-1.5 py-0.5 bg-[#F2ECDD] text-[#16386F] rounded-full font-bold">⚠️ 未識別結構</span>
                 <span className="text-[10px] text-slate-400 font-mono truncate">{toolName}</span>
             </div>
             <div className="px-2 pb-1.5 space-y-0.5 text-[10px] text-slate-600 font-mono leading-snug">
@@ -634,7 +634,7 @@ const UnrecognizedDiag: React.FC<{ data: any; rawText?: string; toolName: string
             {fullJson && (
                 <div className="flex items-center border-t border-[#ECE6D8]/70">
                     <button onClick={() => setExpanded(v => !v)} className="flex-1 text-left px-2 py-1 text-[10px] text-[#16386F] active:scale-[0.99]">
-                        {expanded ? '▼ 收起原始' : '▶ 展开原始 JSON'}
+                        {expanded ? '▼ 收起原始' : '▶ 展開原始 JSON'}
                     </button>
                     <button
                         onClick={handleCopy}
@@ -642,7 +642,7 @@ const UnrecognizedDiag: React.FC<{ data: any; rawText?: string; toolName: string
                             copyState === 'ok' ? 'text-emerald-600' : copyState === 'err' ? 'text-red-500' : 'text-[#16386F]'
                         }`}
                     >
-                        {copyState === 'ok' ? '✓ 已复制' : copyState === 'err' ? '× 失败' : '📋 复制'}
+                        {copyState === 'ok' ? '✓ 已複製' : copyState === 'err' ? '× 失敗' : '📋 複製'}
                     </button>
                 </div>
             )}
@@ -663,7 +663,7 @@ const LuckinCard: React.FC<LuckinCardProps> = ({ toolName, args, result, error, 
                     <span className="text-lg">🛒</span>
                     <div className="flex-1 min-w-0">
                         <div className="text-[11px] font-bold text-white">瑞幸咖啡</div>
-                        <div className="text-[9px] text-white/70">想要下单</div>
+                        <div className="text-[9px] text-white/70">想要下單</div>
                     </div>
                 </div>
                 <div className="p-3"><CartCard items={cartItems} /></div>
@@ -677,7 +677,7 @@ const LuckinCard: React.FC<LuckinCardProps> = ({ toolName, args, result, error, 
                     <span className="text-lg">💭</span>
                     <div className="flex-1 min-w-0">
                         <div className="text-[11px] font-bold text-white">瑞幸咖啡</div>
-                        <div className="text-[9px] text-white/70">想问问你的意见</div>
+                        <div className="text-[9px] text-white/70">想問問你的意見</div>
                     </div>
                 </div>
                 <div className="p-3 flex items-center gap-2">
@@ -744,7 +744,7 @@ const LuckinCard: React.FC<LuckinCardProps> = ({ toolName, args, result, error, 
                         <div className="text-[11px] text-red-600 leading-relaxed whitespace-pre-wrap">{error}</div>
                         {args && Object.keys(args).length > 0 && (
                             <details className="bg-red-50/60 border border-red-200 rounded-lg">
-                                <summary className="text-[10px] text-red-700 px-2 py-1 cursor-pointer font-bold">▶ 模型这次传的参数</summary>
+                                <summary className="text-[10px] text-red-700 px-2 py-1 cursor-pointer font-bold">▶ 模型這次傳的參數</summary>
                                 <pre className="text-[10px] text-slate-700 px-2 pb-2 overflow-auto max-h-48 leading-tight whitespace-pre-wrap break-all font-mono">{(() => { try { return JSON.stringify(args, null, 2); } catch { return String(args); } })()}</pre>
                             </details>
                         )}
@@ -777,7 +777,7 @@ const LuckinCard: React.FC<LuckinCardProps> = ({ toolName, args, result, error, 
                 {!isError && args && Object.keys(args).length > 0 && (
                     <details className="text-[9px] text-slate-400 font-mono">
                         <summary className="cursor-pointer truncate select-none active:text-[#16386F]">
-                            参数: {Object.keys(args).join(', ')}
+                            參數: {Object.keys(args).join(', ')}
                         </summary>
                         <pre className="text-[10px] text-slate-600 mt-1 px-1 py-1 bg-slate-50/80 rounded overflow-auto max-h-40 whitespace-pre-wrap break-all">{(() => { try { return JSON.stringify(args, null, 2); } catch { return String(args); } })()}</pre>
                     </details>

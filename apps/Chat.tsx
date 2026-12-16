@@ -3881,9 +3881,9 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
         return (
             <div className="flex flex-col items-center justify-center h-full bg-[#f1f5f9] text-center px-8 gap-3">
                 <div className="text-4xl">💤</div>
-                <div className="text-slate-600 text-sm font-medium">暂时没有可用的角色</div>
-                <div className="text-slate-400 text-xs leading-relaxed">当前用户空间还没有角色，可以前往神经链接创建、导入或继承角色。</div>
-                <button onClick={() => openApp(AppID.Character)} className="mt-2 px-4 py-2 rounded-full bg-slate-800 text-white text-xs">前往神经链接</button>
+                <div className="text-slate-600 text-sm font-medium">暫時沒有可用的角色</div>
+                <div className="text-slate-400 text-xs leading-relaxed">目前使用者空間還沒有角色，可以前往神經連結建立、匯入或繼承角色。</div>
+                <button onClick={() => openApp(AppID.Character)} className="mt-2 px-4 py-2 rounded-full bg-slate-800 text-white text-xs">前往神經連結</button>
                 <button onClick={homePhone?.onBack ?? closeApp} className="px-4 py-2 text-slate-500 text-xs">{homePhone ? '返回' : '返回桌面'}</button>
             </div>
         );
@@ -4059,8 +4059,8 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
 
              {homePhone ? <header className="home-phone-chat-header">
                  <span className="home-phone-chat-avatar" aria-hidden="true">{char.name.slice(0, 1)}</span>
-                 <div><strong>{chatCharacterDisplayName(char)}</strong><small>{isTyping || instantChatPending ? '正在输入…' : '在家，也想给你发消息'}</small></div>
-                 <button onClick={handleManualTrigger} disabled={isTyping} aria-label="让对方回复">↗</button>
+                 <div><strong>{chatCharacterDisplayName(char)}</strong><small>{isTyping || instantChatPending ? '正在輸入…' : '在家，也想給你發訊息'}</small></div>
+                 <button onClick={handleManualTrigger} disabled={isTyping} aria-label="讓對方回覆">↗</button>
              </header> : <ChatHeader
                 selectionMode={selectionMode}
                 selectedCount={selectedMsgIds.size + Array.from(selectedThinkingMsgIds).filter(id => !selectedMsgIds.has(id)).length}
@@ -4480,9 +4480,9 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
                                 <span style={{ fontSize: 26 }}>🗂️</span>
                             </div>
                             <div className="text-[10px] tracking-[0.25em] uppercase font-semibold" style={{ color: '#6366f1' }}>Memory Palace</div>
-                            <p className="text-[17px] font-bold mt-1" style={{ color: '#0f172a' }}>记忆整理完成</p>
+                            <p className="text-[17px] font-bold mt-1" style={{ color: '#0f172a' }}>記憶整理完成</p>
                             <p className="text-[11px] text-slate-400 mt-1">
-                                新增 {memoryPalaceResult.stored} 条 · 去重跳过 {memoryPalaceResult.skipped} 条
+                                新增 {memoryPalaceResult.stored} 條 · 去重跳過 {memoryPalaceResult.skipped} 條
                                 {memoryPalaceResult.batches.length > 1 && ` · ${memoryPalaceResult.batches.length} 批`}
                             </p>
                             {memoryPalaceResult.batches.some(b => !b.ok) && (
@@ -4537,7 +4537,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
                                 );
                             })}
                             {memoryPalaceResult.memories.length === 0 && (
-                                <p className="text-center text-xs text-slate-400 py-4">本次未提取到新记忆</p>
+                                <p className="text-center text-xs text-slate-400 py-4">本次未提取到新記憶</p>
                             )}
                         </div>
                         <div className="px-6 pb-6 pt-2">
@@ -4549,7 +4549,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
                                     boxShadow: '0 6px 18px -6px rgba(79,70,229,0.5)',
                                 }}
                             >
-                                确认
+                                確認
                             </button>
                         </div>
                     </div>
@@ -4564,9 +4564,9 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
                 onChange={async()=>{await loadEmojiData();markEmojiLibraryChanged();}}/>}
             {emojiExport && <EmojiExportDialog {...emojiExport} groups={categories} onClose={() => setEmojiExport(null)} />}
             <ConfirmDialog isOpen={linkCardQuestion !== null}
-                title={linkCardQuestion === 'xhsCards' ? '小红书链接解析' : '分享链接解析'}
+                title={linkCardQuestion === 'xhsCards' ? '小紅書連結解析' : '分享連結解析'}
                 message="检测到分享链接，要关闭自动转卡片吗？关闭后，本条及之后的链接会按原文发送，方便角色用你配置的 MCP 读取。保留卡片也会带上原链接。两类解析可在加号 → 设置中分别调整。"
-                confirmText="关闭，发送原文" cancelText="保留卡片"
+                confirmText="關閉，傳送原文" cancelText="保留卡片"
                 onConfirm={() => answerLinkCard(false)} onCancel={() => answerLinkCard(true)} />
             {recordManagerOpen && char && <ChatRecordManager owner={{ id: char.id }} name={char.name} onClose={() => setRecordManagerOpen(false)} onImported={() => { void reloadMessages(visibleCountRef.current); }} />}
             {confirmDialog}
@@ -4789,8 +4789,8 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
                                     <span style={{ fontSize: 28 }}>🧠</span>
                                 </div>
                                 <div className="text-[11px] tracking-[0.2em] uppercase font-semibold" style={{ color: '#059669' }}>Cognitive Digest</div>
-                                <div className="text-[17px] font-bold mt-1" style={{ color: '#0f172a' }}>{char.name} 完成了一次认知消化</div>
-                                <div className="text-[11px] text-slate-400 mt-1">内心整理 · {groups.reduce((s, g) => s + g.items.length, 0)} 项变化</div>
+                                <div className="text-[17px] font-bold mt-1" style={{ color: '#0f172a' }}>{char.name} 完成了一次認知消化</div>
+                                <div className="text-[11px] text-slate-400 mt-1">內心整理 · {groups.reduce((s, g) => s + g.items.length, 0)} 項變化</div>
                             </div>
 
                             {/* 内容列表 */}
@@ -4824,7 +4824,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
                                                 </div>
                                             ))}
                                             {g.items.length > 3 && (
-                                                <div className="text-[10px] text-slate-400 pl-3">还有 {g.items.length - 3} 条…</div>
+                                                <div className="text-[10px] text-slate-400 pl-3">还有 {g.items.length - 3} 條…</div>
                                             )}
                                         </div>
                                     </div>
@@ -4841,7 +4841,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
                                         boxShadow: '0 8px 24px -4px rgba(16,185,129,0.45), inset 0 1px 0 rgba(255,255,255,0.25)',
                                     }}
                                 >
-                                    放入心里
+                                    放入心裡
                                 </button>
                             </div>
                         </div>
@@ -4968,7 +4968,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
             )}
 
             {char && (
-                <React.Suspense fallback={collaborationOpen ? <div className="absolute inset-0 z-[120] grid place-items-center bg-slate-50 text-xs text-slate-400">正在打开协同工作…</div> : null}>
+                <React.Suspense fallback={collaborationOpen ? <div className="absolute inset-0 z-[120] grid place-items-center bg-slate-50 text-xs text-slate-400">正在開啟協同工作…</div> : null}>
                     <CollaborationWindow
                         open={collaborationOpen}
                         character={char}

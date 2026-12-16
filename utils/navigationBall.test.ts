@@ -42,10 +42,10 @@ it('在当前页面打开聊天预设，取消不改配置，选中整套同步�
   await render(React.createElement(NavigationBall));
   const open = async () => {
     await click(host.querySelector('.navigation-ball-toggle')!);
-    await click(host.querySelector('[aria-label="打开设置 › API 配置 › 切换聊天 API 预设"]')!);
+    await click(host.querySelector('[aria-label="開啟設定 › API 設定 › 切換聊天 API 預設"]')!);
   };
   await open();
-  const close = () => [...host.querySelectorAll('dialog button')].find(b => b.textContent === '关闭')!;
+  const close = () => [...host.querySelectorAll('dialog button')].find(b => b.textContent === '關閉')!;
   await vi.waitFor(() => expect(close()).toBeTruthy());
   expect(host.querySelector('dialog input')).toBeNull();
   await click(close());
@@ -58,13 +58,13 @@ it('在当前页面打开聊天预设，取消不改配置，选中整套同步�
   state.apiPresets = [];
   await render(React.createElement(NavigationBall));
   await open();
-  expect(host.querySelector('[role=dialog][aria-label="API 配置"]')).toBeTruthy();
+  expect(host.querySelector('[role=dialog][aria-label="API 設定"]')).toBeTruthy();
   expect(state.openApp).not.toHaveBeenCalled();
 });
 it('starts disabled, enables from settings immediately, separates back/home and hides on lock/disable', async () => {
   await render(React.createElement(React.Fragment, null, React.createElement(NavigationBallSettings), React.createElement(NavigationBall)));
   expect(host.querySelector('.navigation-ball')).toBeNull();
-  const sectionToggle = [...host.querySelectorAll('button')].find(button => button.textContent === '悬浮球设置')!;
+  const sectionToggle = [...host.querySelectorAll('button')].find(button => button.textContent === '浮動快捷球設定')!;
   expect(sectionToggle.getAttribute('aria-expanded')).toBe('false'); expect(host.querySelector('[role=switch]')).toBeNull();
   await click(sectionToggle);
   const toggle = host.querySelector('[role=switch]') as HTMLButtonElement;
@@ -74,7 +74,7 @@ it('starts disabled, enables from settings immediately, separates back/home and 
   await act(async () => requestSettingsFocus('navigation'));
   expect(sectionToggle.getAttribute('aria-expanded')).toBe('true'); expect(scroll).toHaveBeenCalledOnce();
   await click(host.querySelector('.navigation-ball-toggle')!);
-  await click(host.querySelector('[aria-label="返回上一级"]')!);
+  await click(host.querySelector('[aria-label="返回上一級"]')!);
   expect(state.handleBack).toHaveBeenCalledOnce(); expect(state.closeApp).not.toHaveBeenCalled();
   await click(host.querySelector('.navigation-ball-toggle')!);
   await click(host.querySelector('[aria-label="回到桌面"]')!);
@@ -129,28 +129,28 @@ it('opens API directly, migrates and persists four slots including Settings and 
   }
   await act(async () => setNavigationBallEnabled(true));
   await render(React.createElement(React.Fragment, null, React.createElement(NavigationBallSettings), React.createElement(FocusTargets), React.createElement(NavigationBall)));
-  await click([...host.querySelectorAll('button')].find(button => button.textContent === '悬浮球设置')!);
+  await click([...host.querySelectorAll('button')].find(button => button.textContent === '浮動快捷球設定')!);
   await act(async () => {
     setNavigationBallSlot(0, { appId: AppID.Chat }); setNavigationBallSlot(1, { appId: AppID.Room, roomTab: 'room' });
     setNavigationBallSlot(2, { appId: AppID.Appearance }); setNavigationBallSlot(3, { appId: AppID.Settings });
   });
   expect(JSON.parse(localStorage.getItem('sully_navigation_ball_slots_v1')!)).toEqual([{ appId: AppID.Chat }, { appId: AppID.Room, roomTab: 'room' }, { appId: AppID.Appearance }, { appId: AppID.Settings }]);
   const action = async (label: string) => { await click(host.querySelector('.navigation-ball-toggle')!); await click(host.querySelector(`[aria-label="${label}"]`)!); };
-  await action('打开Message'); expect(state.openApp).toHaveBeenLastCalledWith(AppID.Chat);
+  await action('開啟Message'); expect(state.openApp).toHaveBeenLastCalledWith(AppID.Chat);
   await click(host.querySelector('.navigation-ball-toggle')!);
-  await click([...host.querySelectorAll('.navigation-ball-panel button')].find(button => button.textContent === 'API 配置')!);
-  expect(host.querySelector('[aria-label="API 配置"][role=dialog]')).toBeTruthy(); expect(apiFocus).not.toHaveBeenCalled();
+  await click([...host.querySelectorAll('.navigation-ball-panel button')].find(button => button.textContent === 'API 設定')!);
+  expect(host.querySelector('[aria-label="API 設定"][role=dialog]')).toBeTruthy(); expect(apiFocus).not.toHaveBeenCalled();
   await act(async () => { handleLocalBack(); });
-  await action('打开设置');
+  await action('開啟設定');
   expect(state.openApp).toHaveBeenLastCalledWith(AppID.Settings); expect(apiFocus).not.toHaveBeenCalled();
-  await act(async () => setNavigationBallSlot(2, null)); await action('设置 App 槽位 3'); expect(host.querySelector('[role=dialog] [role=switch]')).toBeTruthy(); expect(navigationFocus).not.toHaveBeenCalled();
+  await act(async () => setNavigationBallSlot(2, null)); await action('設定 App 欄位 3'); expect(host.querySelector('[role=dialog] [role=switch]')).toBeTruthy(); expect(navigationFocus).not.toHaveBeenCalled();
   await act(async () => { handleLocalBack(); });
   expect(NAVIGATION_SLOT_APPS.some(app => app.id === AppID.CharCreatorDev || app.id === AppID.ThemeMaker || app.id === AppID.WorldHome)).toBe(false);
   localStorage.setItem('sully_navigation_ball_slots_v1', JSON.stringify([AppID.Room, 'invalid', AppID.CharCreatorDev]));
   await act(async () => window.dispatchEvent(new StorageEvent('storage', { key: 'sully_navigation_ball_slots_v1' })));
-  expect(host.querySelector('[aria-label="配置悬浮球槽位 1"]')?.textContent).toContain('小小窝');
-  expect(host.querySelector('[aria-label="配置悬浮球槽位 2"]')?.textContent).toContain('未设置');
-  expect(host.querySelectorAll('[aria-label^="配置悬浮球槽位"]').length).toBe(4);
+  expect(host.querySelector('[aria-label="設定快捷球欄位 1"]')?.textContent).toContain('小小窩');
+  expect(host.querySelector('[aria-label="設定快捷球欄位 2"]')?.textContent).toContain('尚未設定');
+  expect(host.querySelectorAll('[aria-label^="設定快捷球欄位"]').length).toBe(4);
   const reads = vi.spyOn(Storage.prototype, 'getItem');
   await render(React.createElement(NavigationBall));
   expect(reads).not.toHaveBeenCalledWith('sully_navigation_ball_slots_v1');
@@ -163,8 +163,8 @@ it('rescues a displaced ball immediately, closes its menu and preserves enabled 
   const wrapper = host.querySelector('.navigation-ball') as HTMLElement;
   const slotsBefore = localStorage.getItem('sully_navigation_ball_slots_v1');
   await click(host.querySelector('.navigation-ball-toggle')!); expect(host.querySelector('.navigation-ball-panel')).not.toBeNull();
-  await click([...host.querySelectorAll('button')].find(button => button.textContent === '悬浮球设置')!);
-  await click([...host.querySelectorAll('button')].find(button => button.textContent === '悬浮球复位抢救')!);
+  await click([...host.querySelectorAll('button')].find(button => button.textContent === '浮動快捷球設定')!);
+  await click([...host.querySelectorAll('button')].find(button => button.textContent === '重設快捷球位置')!);
   expect(wrapper.style.left).toBe('264px'); expect(wrapper.style.top).toBe('460px');
   expect(host.querySelector('.navigation-ball-panel')).toBeNull(); expect(localStorage.getItem('sully_navigation_ball_position_v1')).toBeNull();
   expect(localStorage.getItem('sully_navigation_ball_enabled_v1')).toBe('1'); expect(localStorage.getItem('sully_navigation_ball_slots_v1')).toBe(slotsBefore);
@@ -172,6 +172,6 @@ it('rescues a displaced ball immediately, closes its menu and preserves enabled 
   await act(async () => resetNavigationBallPosition()); expect(wrapper.style.left).toBe('264px');
   remove.mockRestore();
   await act(async () => setNavigationBallEnabled(false));
-  await click([...host.querySelectorAll('button')].find(button => button.textContent === '悬浮球复位抢救')!);
+  await click([...host.querySelectorAll('button')].find(button => button.textContent === '重設快捷球位置')!);
   expect(host.querySelector('.navigation-ball')).toBeNull(); expect(localStorage.getItem('sully_navigation_ball_enabled_v1')).toBe('0');
 });

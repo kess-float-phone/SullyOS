@@ -37,7 +37,7 @@ const GuidebookProgressWidget: React.FC<LauncherWidgetProps> = ({ size, config, 
             <WidgetCard kind={KIND} size={size} label={`${char.name}的攻略进度`} editing={editing} onClick={open}
                 className="flex flex-col gap-2 p-3.5">
                 {header}
-                {view === null && <WidgetPlaceholder className="flex-1 flex items-center">还没玩过攻略本</WidgetPlaceholder>}
+                {view === null && <WidgetPlaceholder className="flex-1 flex items-center">還沒玩過攻略本</WidgetPlaceholder>}
             </WidgetCard>
         );
     }
@@ -56,8 +56,8 @@ const GuidebookProgressWidget: React.FC<LauncherWidgetProps> = ({ size, config, 
             <span className="sully-widget-row flex items-baseline gap-2 min-w-0 pt-1.5 border-t" style={DIVIDER}>
                 {view.ended ? (
                     <>
-                        <span className="sully-widget-label shrink-0 text-[10.5px] font-semibold opacity-65">结局</span>
-                        <span className="sully-widget-text flex-1 min-w-0 truncate text-right text-[12px] font-semibold">{view.endTitle || '已结束'}</span>
+                        <span className="sully-widget-label shrink-0 text-[10.5px] font-semibold opacity-65">結局</span>
+                        <span className="sully-widget-text flex-1 min-w-0 truncate text-right text-[12px] font-semibold">{view.endTitle || '已結束'}</span>
                     </>
                 ) : (
                     <>

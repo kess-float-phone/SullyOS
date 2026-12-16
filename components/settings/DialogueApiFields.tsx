@@ -78,7 +78,7 @@ export default function DialogueApiFields({
       </div>
       {currentApiType === 'anthropic' && (
         <p className="text-[10px] text-slate-400 leading-relaxed">
-          直接連線到服務商，啟用 5 分鐘的提示詞快取。首次寫入也會計費，能否重複使用取決於模型、長度和開頭是否相同。可填服務網址、/v1 或完整的 /v1/messages。Worker 自動更新後，主動消息 2.0 不必手動重新連線。
+          直接連線到服務商，啟用 5 分鐘的提示詞快取。首次寫入也會計費，能否重複使用取決於模型、長度和開頭是否相同。可填服務網址、/v1 或完整的 /v1/messages。Worker 自動更新後，主動訊息 2.0 不必手動重新連線。
         </p>
       )}
       <div className="api-field-row" data-api-field="base-url">

@@ -278,7 +278,7 @@ const WorldMap: React.FC<{ gameState: LifeSimState }> = ({ gameState }) => {
                                 <div>
                                     <p style={{ fontSize: 11, fontWeight: 700, color: '#444' }}>{zoomedFamily.name}</p>
                                     <p style={{ fontSize: 9, color: '#999' }}>
-                                        {getFamilyAtmosphere(gameState, zoomedFamily.id)} · {zoomedMembers.length}位住户
+                                        {getFamilyAtmosphere(gameState, zoomedFamily.id)} · {zoomedMembers.length}位住戶
                                     </p>
                                 </div>
                             </div>
@@ -324,8 +324,8 @@ const WorldMap: React.FC<{ gameState: LifeSimState }> = ({ gameState }) => {
                                             </div>
                                             {(hasGrudge || hasCrush) && (
                                                 <div className="flex gap-1 mt-0.5">
-                                                    {hasGrudge && <span title="记仇中"><IconFlame size={8} /></span>}
-                                                    {hasCrush && <span title="暗恋中"><IconCrush size={8} /></span>}
+                                                    {hasGrudge && <span title="記仇中"><IconFlame size={8} /></span>}
+                                                    {hasCrush && <span title="暗戀中"><IconCrush size={8} /></span>}
                                                 </div>
                                             )}
                                         </div>
@@ -333,7 +333,7 @@ const WorldMap: React.FC<{ gameState: LifeSimState }> = ({ gameState }) => {
                                 })}
                             </div>
                         ) : (
-                            <p style={{ color: '#aaa', fontSize: 10, textAlign: 'center', padding: '6px 0' }}>暂无住户</p>
+                            <p style={{ color: '#aaa', fontSize: 10, textAlign: 'center', padding: '6px 0' }}>暫無住戶</p>
                         )}
                     </div>
                 </div>

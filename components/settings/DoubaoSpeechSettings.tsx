@@ -30,24 +30,24 @@ export function DoubaoSpeechSettings({ form, save, beforeTest }: {
   const apiKey = draft.apiKey;
   const [message, setMessage] = useState('');
   return <div className="space-y-2 rounded-xl border border-slate-200 bg-white p-3 text-xs text-slate-700">
-    <strong>豆包流式语音识别 2.0</strong>
-    <label className="block">豆包语音 API Key<ApiSecretInput aria-label="豆包语音 API Key"
+    <strong>豆包串流語音識別 2.0</strong>
+    <label className="block">豆包語音 API Key<ApiSecretInput aria-label="豆包語音 API Key"
       className="mt-1 block w-full rounded border p-2" value={key} onApply={next => setKey(next)}
-      placeholder={form.hasSavedKey ? '已保存，留空沿用' : '填写豆包语音控制台的 Key'}/></label>
-    {form.hasSavedKey && <label className="flex gap-2"><input type="checkbox" checked={clear} onChange={e => setClear(e.target.checked)}/>移除已保存的 Key</label>}
-    <label className="block">服务规格<select aria-label="豆包识别服务规格" className="ml-2 rounded border p-1" value={resourceId} onChange={e => setSpec(e.target.value as typeof resourceId)}>
+      placeholder={form.hasSavedKey ? '已儲存，留空沿用' : '填寫豆包語音控制檯的 Key'}/></label>
+    {form.hasSavedKey && <label className="flex gap-2"><input type="checkbox" checked={clear} onChange={e => setClear(e.target.checked)}/>移除已儲存的 Key</label>}
+    <label className="block">服務規格<select aria-label="豆包識別服務規格" className="ml-2 rounded border p-1" value={resourceId} onChange={e => setSpec(e.target.value as typeof resourceId)}>
       <option value="volc.seedasr.sauc.duration">小时版</option><option value="volc.seedasr.sauc.concurrent">并发版</option>
     </select></label>
     <div className="flex flex-wrap gap-3 text-primary underline">
-      <a href="https://console.volcengine.com/speech/new/overview" target="_blank" rel="noreferrer">开通豆包语音</a>
-      <a href="https://console.volcengine.com/speech/new/setting/apikeys?projectName=default" target="_blank" rel="noreferrer">获取语音 Key</a>
+      <a href="https://console.volcengine.com/speech/new/overview" target="_blank" rel="noreferrer">開通豆包語音</a>
+      <a href="https://console.volcengine.com/speech/new/setting/apikeys?projectName=default" target="_blank" rel="noreferrer">獲取語音 Key</a>
     </div>
-    <p>开始识别后，麦克风音频和语音 Key 经应用语音代理发给豆包。Key 保存在本机并随系统配置备份。</p>
-    <CompanionApiTest label="测试豆包语音识别" description="说一句话并停顿，显示识别文字后自动停止。测试使用当前填写的 Key。" config={draft}
+    <p>開始識別後，麥克風音訊和語音 Key 經應用語音代理發給豆包。Key 儲存在本機並隨系統配置備份。</p>
+    <CompanionApiTest label="測試豆包語音識別" description="說一句話並停頓，顯示識別文字後自動停止。測試使用目前填寫的 Key。" config={draft}
       disabled={!apiKey} begin={() => beforeTest?.()} run={(signal, progress) => testCompanionStt(draft, signal, progress)}/>
     <button type="button" className="rounded-lg bg-primary px-3 py-2 font-semibold text-white disabled:opacity-40" disabled={!apiKey && !clear}
       onClick={() => { save({ ...draft, provider: apiKey ? 'doubao' : 'browser' }); form.reset(); setMessage(apiKey ? '已保存，同行和电话共用这份语音设置。' : '已移除语音 Key'); }}>
-      {clear && !apiKey ? '确认移除豆包 Key' : '保存并使用豆包'}</button>
+      {clear && !apiKey ? '確認移除豆包 Key' : '儲存並使用豆包'}</button>
     {message && <p role="status">{message}</p>}
   </div>;
 }

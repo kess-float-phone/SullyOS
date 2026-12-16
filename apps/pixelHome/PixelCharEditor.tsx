@@ -186,15 +186,15 @@ const PixelCharEditor: React.FC<Props> = ({ initial, target = 'char', targetLabe
               }}>
               <img src={config.customSprite} alt="uploaded" className="w-full h-full object-contain" style={{ imageRendering: 'pixelated' }} draggable={false} />
             </div>
-            <span className="text-[10px] text-emerald-400 font-medium">已导入自定义像素小人</span>
+            <span className="text-[10px] text-emerald-400 font-medium">已匯入自訂畫素小人</span>
             <div className="flex gap-2">
               <button onClick={() => uploadRef.current?.click()}
                 className="text-[10px] text-slate-400 hover:text-slate-200 underline">
-                重新上传
+                重新上傳
               </button>
               <button onClick={clearCustomSprite}
                 className="text-[10px] text-slate-400 hover:text-red-400 underline">
-                清除，恢复捏人
+                清除，恢復捏人
               </button>
             </div>
           </>
@@ -215,21 +215,21 @@ const PixelCharEditor: React.FC<Props> = ({ initial, target = 'char', targetLabe
             <div className="flex items-center gap-2 flex-wrap justify-center">
               <button onClick={() => setIsEraser(false)}
                 className={`px-2 py-1 rounded text-[10px] font-bold ${!isEraser ? 'bg-amber-500 text-white' : 'bg-slate-700 text-slate-300'}`}>
-                画笔
+                畫筆
               </button>
               <button onClick={() => setIsEraser(true)}
                 className={`px-2 py-1 rounded text-[10px] font-bold ${isEraser ? 'bg-amber-500 text-white' : 'bg-slate-700 text-slate-300'}`}>
                 橡皮
               </button>
               <label className="relative w-6 h-6 rounded border border-slate-500 overflow-hidden cursor-pointer"
-                title="画笔颜色" style={{ background: drawColor }}>
+                title="畫筆顏色" style={{ background: drawColor }}>
                 <input type="color" value={drawColor}
                   onChange={e => { setDrawColor(e.target.value); setIsEraser(false); }}
                   className="absolute inset-0 opacity-0 cursor-pointer" />
               </label>
               <button onClick={clearCustomPixels}
                 className="px-2 py-1 rounded text-[10px] font-bold bg-slate-700 text-slate-300">
-                清除手绘
+                清除手繪
               </button>
             </div>
           </>
@@ -242,7 +242,7 @@ const PixelCharEditor: React.FC<Props> = ({ initial, target = 'char', targetLabe
               }}>
               {previewUri
                 ? <img src={previewUri} alt="preview" className="w-full h-full object-contain" style={{ imageRendering: 'pixelated' }} draggable={false} />
-                : <span className="text-[10px] text-slate-500">加载中…</span>}
+                : <span className="text-[10px] text-slate-500">載入中…</span>}
               {generating && previewUri && (
                 <span className="absolute top-1 right-1 text-[9px] text-slate-500">…</span>
               )}
@@ -254,18 +254,18 @@ const PixelCharEditor: React.FC<Props> = ({ initial, target = 'char', targetLabe
           <div className="flex items-center gap-3">
             <button onClick={() => setDrawMode(!drawMode)}
               className="text-[10px] text-slate-400 hover:text-slate-200 underline">
-              {drawMode ? '返回参数调整' : '打开画布手绘'}
+              {drawMode ? '返回參數調整' : '開啟畫布手繪'}
             </button>
             {!drawMode && (
               <button onClick={() => uploadRef.current?.click()}
                 className="text-[10px] text-emerald-400 hover:text-emerald-300 underline">
-                直接上传像素小人
+                直接上傳畫素小人
               </button>
             )}
           </div>
         )}
         {uploadError && (
-          <span className="text-[10px] text-red-400">上传失败：{uploadError}</span>
+          <span className="text-[10px] text-red-400">上傳失敗：{uploadError}</span>
         )}
         <input ref={uploadRef} type="file" accept="image/png,image/webp,image/jpeg,image/gif" className="hidden"
           onChange={e => { if (e.target.files?.[0]) { handleUploadSprite(e.target.files[0]); e.target.value = ''; } }} />
@@ -274,12 +274,12 @@ const PixelCharEditor: React.FC<Props> = ({ initial, target = 'char', targetLabe
       {/* 参数区（画布模式 / 自定义精灵下折叠） */}
       {!drawMode && !config.customSprite && (
         <>
-          <Section title="前发">
+          <Section title="前發">
             <StylePicker items={[{ value: 0, label: '无' }, ...styleItems.frontHair]}
               selected={config.frontHair} onSelect={v => update({ frontHair: v })} />
           </Section>
 
-          <Section title="后发">
+          <Section title="後發">
             <StylePicker items={[{ value: 0, label: '无' }, ...styleItems.backHair]}
               selected={config.backHair} onSelect={v => update({ backHair: v })} />
           </Section>
@@ -289,15 +289,15 @@ const PixelCharEditor: React.FC<Props> = ({ initial, target = 'char', targetLabe
               selected={config.eyes} onSelect={v => update({ eyes: v })} />
           </Section>
 
-          <Section title="发色">
+          <Section title="髮色">
             <ColorPicker colors={HAIR_COLORS} selected={config.hairColor} onSelect={c => update({ hairColor: c })} />
           </Section>
 
-          <Section title="眼睛颜色">
+          <Section title="眼睛顏色">
             <ColorPicker colors={EYE_COLORS} selected={config.eyeColor} onSelect={c => update({ eyeColor: c })} />
           </Section>
 
-          <Section title="肤色">
+          <Section title="膚色">
             <ColorPicker colors={SKIN_TONES} selected={config.skinTone} onSelect={c => update({ skinTone: c })} />
           </Section>
 
@@ -305,7 +305,7 @@ const PixelCharEditor: React.FC<Props> = ({ initial, target = 'char', targetLabe
             <ColorPicker colors={OUTFIT_COLORS} selected={config.outfitColor} onSelect={c => update({ outfitColor: c })} />
           </Section>
 
-          <Section title="裤子">
+          <Section title="褲子">
             <ColorPicker colors={OUTFIT_COLORS} selected={config.outfitColor2} onSelect={c => update({ outfitColor2: c })} />
           </Section>
         </>
@@ -318,7 +318,7 @@ const PixelCharEditor: React.FC<Props> = ({ initial, target = 'char', targetLabe
         </button>
         <button onClick={handleSave} disabled={!config.customSprite && !previewUri}
           className="flex-1 py-2.5 bg-amber-500 text-white text-xs font-bold rounded-xl active:scale-95 transition-transform disabled:opacity-50">
-          保存角色
+          儲存角色
         </button>
       </div>
     </div>
@@ -368,7 +368,7 @@ const ColorPicker: React.FC<{
       {/* 自定义取色器 */}
       <label className={`relative w-6 h-6 rounded-lg border-2 cursor-pointer overflow-hidden ${
         !inPalette ? 'border-white scale-110' : 'border-slate-500'
-      }`} title="自定义颜色">
+      }`} title="自訂顏色">
         <span className="absolute inset-0 pointer-events-none"
           style={{
             background: inPalette

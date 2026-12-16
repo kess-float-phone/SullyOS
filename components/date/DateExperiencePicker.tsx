@@ -43,41 +43,41 @@ export default function DateExperiencePicker({ char, value, presets = [], onChan
         }
     };
     if (compact) {
-        return <div className="date-entry__preset"><FilmSlate className="date-entry__control-icon" size={29} weight="thin" aria-hidden="true" /><span className="date-entry__control-divider" aria-hidden="true" /><span className="date-entry__control-label">本次文风</span><span className="date-entry__select-wrap">
+        return <div className="date-entry__preset"><FilmSlate className="date-entry__control-icon" size={29} weight="thin" aria-hidden="true" /><span className="date-entry__control-divider" aria-hidden="true" /><span className="date-entry__control-label">本次文風</span><span className="date-entry__select-wrap">
             <svg className="date-entry__select-frame" viewBox="0 0 180 32" preserveAspectRatio="none" fill="none" aria-hidden="true"><path d="M12 1H169L179 16L169 31H12C-2 31-2 1 12 1Z" fill="currentColor" fillOpacity=".12" stroke="currentColor" strokeOpacity=".7" strokeWidth=".7" /></svg>
             <DateStylePicker value={value.style} onChange={style => patch({ style })} compact dark={dark} />
         </span></div>;
     }
     return <div className={`date-writing${dark ? ' date-writing--dark' : ''}`}>
         <section className="date-writing__group">
-            <label className="date-writing__heading" htmlFor={sceneId}>场景 · 在哪里，做什么</label>
+            <label className="date-writing__heading" htmlFor={sceneId}>場景 · 在哪裡，做什麼</label>
             <textarea id={sceneId} aria-label="陪伴场景描述" value={value.sceneSeed || ''} onChange={e => patch({ sceneSeed: e.target.value })} placeholder="例如：雨夜，在书房一起挑一部电影。" rows={3} className={`${field} resize-y`} />
-            <p className="date-writing__hint">留空沿用当前场景，不替你预设行动。</p>
+            <p className="date-writing__hint">留空沿用目前場景，不替你預設行動。</p>
         </section>
-        <section className="date-writing__group" aria-label="陪伴互动基调">
-            <h4 className="date-writing__heading">相处氛围 · 怎样相处</h4>
+        <section className="date-writing__group" aria-label="陪伴互動基調">
+            <h4 className="date-writing__heading">相處氛圍 · 怎樣相處</h4>
             <div className="date-writing__choices">{DATE_TONE_PRESETS.map(p => <button type="button" key={p.id} className="date-writing__choice" aria-pressed={tone.id === p.id} onClick={() => patch({ tone: p.id })}>{p.label}</button>)}</div>
             <p className="date-writing__hint">{tone.hint}</p>
         </section>
-        {detailed && <section className="date-writing__group"><h4 className="date-writing__heading">文风 · 怎样写</h4><DateStylePicker value={value.style} onChange={style => patch({ style })} dark={dark} /></section>}
+        {detailed && <section className="date-writing__group"><h4 className="date-writing__heading">文風 · 怎樣寫</h4><DateStylePicker value={value.style} onChange={style => patch({ style })} dark={dark} /></section>}
         {detailed && !hideExtras && <section className="date-writing__group">
-            <h4 className="date-writing__heading">补充要求 · 还有什么偏好</h4>
+            <h4 className="date-writing__heading">補充要求 · 還有什麼偏好</h4>
             <DateSupplementField key={char.id} char={char} className={`${field} resize-y`} />
-            <label className="flex items-center gap-2 text-xs py-3"><input type="checkbox" checked={value.digDeeper !== false} onChange={e => patch({ digDeeper: e.target.checked })} />细节深挖引导</label>
+            <label className="flex items-center gap-2 text-xs py-3"><input type="checkbox" checked={value.digDeeper !== false} onChange={e => patch({ digDeeper: e.target.checked })} />細節深挖引導</label>
         </section>}
         {children}
-        {!hidePreset && presets.length > 0 && <details className="py-3"><summary className="cursor-pointer text-xs">应用我的预设</summary>
-            <DatePresetPicker label="选择陪伴体验" presets={presets} onSelect={applyPreset} placeholder="选择已保存的预设…" dark={dark} />
+        {!hidePreset && presets.length > 0 && <details className="py-3"><summary className="cursor-pointer text-xs">應用我的預設</summary>
+            <DatePresetPicker label="選擇陪伴體驗" presets={presets} onSelect={applyPreset} placeholder="選擇已儲存的預設…" dark={dark} />
         </details>}
         {onSaveDefault && <div className="space-y-2 border-t border-current/10 pt-3">
-            <p className="text-[11px] opacity-60 leading-relaxed">场景、氛围、文风和细节深挖只用于这一场，也可存为角色默认。</p>
+            <p className="text-[11px] opacity-60 leading-relaxed">場景、氛圍、文風和細節深挖只用於這一場，也可存為角色預設。</p>
             <div className="flex flex-wrap gap-3 text-xs">
-                {onReset && <button type="button" disabled={saving} onClick={() => { setConfirmDefault(false); onReset(); }} className="min-h-10 underline underline-offset-4">恢复角色默认</button>}
+                {onReset && <button type="button" disabled={saving} onClick={() => { setConfirmDefault(false); onReset(); }} className="min-h-10 underline underline-offset-4">恢復角色預設</button>}
                 <button type="button" disabled={saving} className="min-h-10 underline underline-offset-4 disabled:opacity-40" onClick={async () => {
                     if (!confirmDefault) { setConfirmDefault(true); return; }
                     setSaving(true); setError('');
                     try { await onSaveDefault(); setConfirmDefault(false); } catch { setError('保存失败，请重试'); } finally { setSaving(false); }
-                }}>{saving ? '正在保存…' : confirmDefault ? '确认覆盖角色默认体验' : '设为角色默认'}</button>
+                }}>{saving ? '正在儲存…' : confirmDefault ? '确认覆盖角色默认体验' : '设为角色默认'}</button>
             </div>
             {error && <p role="alert" className="text-xs text-red-500">{error}</p>}
         </div>}

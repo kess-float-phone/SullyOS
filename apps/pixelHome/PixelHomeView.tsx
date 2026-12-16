@@ -282,7 +282,7 @@ const PixelHomeView: React.FC<Props> = ({ charId, charName, charAvatar, userName
       <div className="h-full w-full flex items-center justify-center bg-slate-900" data-statusbar-tone="light">
         <div className="text-center space-y-3">
           <div className="text-4xl animate-pulse">🏠</div>
-          <p className="text-slate-400 text-sm font-light">正在打开{charName}的像素家园...</p>
+          <p className="text-slate-400 text-sm font-light">正在開啟{charName}的畫素家園...</p>
         </div>
       </div>
     );
@@ -312,13 +312,13 @@ const PixelHomeView: React.FC<Props> = ({ charId, charName, charAvatar, userName
             pendingSlotRef.current = null;
             setViewMode('map');
           }}
-          aria-label={viewMode === 'map' ? '返回角色房间' : '返回像素地图'}
+          aria-label={viewMode === 'map' ? '返回角色房間' : '返回畫素地圖'}
           className="text-slate-500" />
         <span className="font-bold text-slate-800 text-[15px] tracking-wide truncate px-2">
           {viewMode === 'map' && `${charName} 的记忆宫殿`}
           {viewMode === 'room' && getRoomDisplayName(selectedRoom)}
-          {viewMode === 'generator' && '像素工坊'}
-          {viewMode === 'library' && (pendingSlotRef.current === '__add__' ? '选择要放置的家具' : pendingSlotRef.current ? '选择替换素材' : '仓库 / 工坊')}
+          {viewMode === 'generator' && '畫素工坊'}
+          {viewMode === 'library' && (pendingSlotRef.current === '__add__' ? '選擇要放置的傢俱' : pendingSlotRef.current ? '選擇替換素材' : '倉庫 / 工坊')}
           {viewMode === 'charEditor' && (editorTarget === 'user' ? '捏我自己' : `捏${charName}`)}
         </span>
         <div className="w-8" />
@@ -378,13 +378,13 @@ const PixelHomeView: React.FC<Props> = ({ charId, charName, charAvatar, userName
       {viewMode === 'map' && (
         <div className="shrink-0 bg-slate-800/90 backdrop-blur-sm border-t border-slate-700/50" style={{ paddingBottom: 'var(--safe-bottom, 0px)' }}>
           <div className="flex items-center justify-around px-4 py-2">
-            <BottomTab label="家园" active onClick={() => setViewMode('map')} />
-            <BottomTab label="🌀潜行" onClick={handleEnterDive} />
-            <BottomTab label="仓库/工坊" onClick={() => { pendingSlotRef.current = null; setViewMode('library'); trackEvent('打开像素资产仓库'); }} />
-            <BottomTab label="导出" onClick={handleExport} />
+            <BottomTab label="家園" active onClick={() => setViewMode('map')} />
+            <BottomTab label="🌀潛行" onClick={handleEnterDive} />
+            <BottomTab label="倉庫/工坊" onClick={() => { pendingSlotRef.current = null; setViewMode('library'); trackEvent('打开像素资产仓库'); }} />
+            <BottomTab label="匯出" onClick={handleExport} />
             <BottomTab label="捏TA" onClick={() => { setEditorTarget('char'); setViewMode('charEditor'); trackEvent('打开像素捏人器', { target: 'char' }); }} />
             <BottomTab label="捏我" onClick={() => { setEditorTarget('user'); setViewMode('charEditor'); trackEvent('打开像素捏人器', { target: 'user' }); }} />
-            <BottomTab label="导入" onClick={() => importInputRef.current?.click()} />
+            <BottomTab label="匯入" onClick={() => importInputRef.current?.click()} />
           </div>
           <input ref={importInputRef} type="file" accept=".json,.png,application/json,image/png" className="hidden"
             onChange={e => { if (e.target.files?.[0]) { void handleImportFile(e.target.files[0]); e.target.value = ''; } }} />

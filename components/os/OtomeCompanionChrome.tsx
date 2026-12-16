@@ -55,8 +55,8 @@ const OtomeCompanionChrome: React.FC<OtomeCompanionChromeProps> = ({
             <em>{dayProgress}%</em>
           </small>
         </button>
-        <button type="button" className="otome-keepsake-balance" onClick={() => openApp(AppID.Bank)} aria-label="打开账户">
-          <span>花笺</span><strong>12,860</strong><i aria-hidden />
+        <button type="button" className="otome-keepsake-balance" onClick={() => openApp(AppID.Bank)} aria-label="開啟賬戶">
+          <span>花箋</span><strong>12,860</strong><i aria-hidden />
         </button>
       </header>
 
@@ -64,20 +64,20 @@ const OtomeCompanionChrome: React.FC<OtomeCompanionChromeProps> = ({
         <span className="otome-letter-seal" aria-hidden><Icons.SpecialMoments /></span>
         <span className="otome-letter-copy">
           <small>SEASON LETTER</small>
-          <strong>晴庭来信</strong>
-          <em>一段新的回忆已寄达</em>
+          <strong>晴庭來信</strong>
+          <em>一段新的回憶已寄達</em>
         </span>
       </button>
 
       <div className="otome-stage-toolbar pointer-events-auto" aria-label="桌面工具">
-        <button type="button" onClick={() => openApp(AppID.Appearance)}><Icons.Appearance /><span>外观</span></button>
+        <button type="button" onClick={() => openApp(AppID.Appearance)}><Icons.Appearance /><span>外觀</span></button>
         <i aria-hidden />
         <button type="button" onClick={openTouchSettings} className="relative">
-          <HandTap weight="bold" /><span>触摸</span>
+          <HandTap weight="bold" /><span>觸控</span>
         </button>
       </div>
 
-      <aside className="otome-bookmark-rail pointer-events-auto" aria-label="晴庭快捷书签">
+      <aside className="otome-bookmark-rail pointer-events-auto" aria-label="晴庭快捷書籤">
         {rightBookmarks.map(({ key, label, eyebrow, Icon, action, testId }, index) => (
           <button key={key} type="button" onClick={action} data-testid={testId} data-companion-wardrobe-trigger={key === 'wardrobe' ? 'true' : undefined}>
             <span className="otome-bookmark-index">0{index + 1}</span>
@@ -89,12 +89,12 @@ const OtomeCompanionChrome: React.FC<OtomeCompanionChromeProps> = ({
 
       <button type="button" className="otome-episode-ribbon pointer-events-auto" onClick={openCharacterSchedule} data-testid="companion-otome-current-trip">
         <span>CURRENT ROUTE</span>
-        <strong>当前行程 · {currentScheduleSlot?.activity || '尚未安排'}</strong>
-        <small>{currentScheduleSlot ? `${currentScheduleSlot.startTime}${currentScheduleSlot.location ? ` · ${currentScheduleSlot.location}` : ''}` : '打开角色日程'}</small>
+        <strong>目前行程 · {currentScheduleSlot?.activity || '尚未安排'}</strong>
+        <small>{currentScheduleSlot ? `${currentScheduleSlot.startTime}${currentScheduleSlot.location ? ` · ${currentScheduleSlot.location}` : ''}` : '開啟角色日程'}</small>
         <Icons.Journal />
       </button>
 
-      <nav className="otome-book-dock pointer-events-auto" aria-label="晴庭手帐导航">
+      <nav className="otome-book-dock pointer-events-auto" aria-label="晴庭手帳導航">
         <div className="otome-book-dock-items">
           {bottomActions.map(({ key, label, Icon, action, active }) => (
             <button key={key} type="button" onClick={action} className={active ? 'is-active' : ''} aria-current={active ? 'page' : undefined}>
@@ -102,7 +102,7 @@ const OtomeCompanionChrome: React.FC<OtomeCompanionChromeProps> = ({
             </button>
           ))}
         </div>
-        <button type="button" className="otome-menu-pearl" onClick={openAllApps} aria-label="打开全部功能">
+        <button type="button" className="otome-menu-pearl" onClick={openAllApps} aria-label="開啟全部功能">
           <Icons.Settings />
           <span>菜单</span>
         </button>

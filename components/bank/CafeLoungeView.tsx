@@ -126,7 +126,7 @@ function GuestbookEntryCard({
             <div className="cafe-guestbook-meta">
                 <div>
                     <strong>{entry.authorName}</strong>
-                    {entry.isChar && <span className="cafe-genre-pill" style={{ marginLeft: 6 }}>✦ 熟客串门</span>}
+                    {entry.isChar && <span className="cafe-genre-pill" style={{ marginLeft: 6 }}>✦ 熟客串門</span>}
                     {timeText && <small style={{ marginLeft: 8, opacity: 0.7 }}>{timeText}</small>}
                 </div>
                 <button
@@ -372,7 +372,7 @@ export default function CafeLoungeView({
         <main className="cafe-scroll">
             <div className="cafe-content">
                 {/* Sweet Patisserie Showcase Card: Arched Lace Canopy + Gingham Table + Cake > Drink > Tiny Bean */}
-                <section className="cafe-tray" aria-label="主厨甜品与特调茶席">
+                <section className="cafe-tray" aria-label="主廚甜品與特調茶席">
                     <div className="cafe-lace-awning" aria-hidden="true" />
                     <RibbonBowSvg />
                     <header className="cafe-showcase-head">
@@ -422,7 +422,7 @@ export default function CafeLoungeView({
                                     )}
                                 </button>
                                 <figcaption className="cafe-candy-tag">
-                                    <span>☕ {cup?.name || '今日特调'}</span>
+                                    <span>☕ {cup?.name || '今日特調'}</span>
                                 </figcaption>
                             </figure>
                         </div>
@@ -432,7 +432,7 @@ export default function CafeLoungeView({
                             <button
                                 type="button"
                                 className="cafe-bean-btn"
-                                aria-label="听听当班团子碎碎念"
+                                aria-label="聽聽當班糰子碎碎念"
                                 onClick={() => setWhisperIdx((n) => n + 1)}
                             >
                                 <span className="cafe-bean-heart" aria-hidden="true">♡</span>
@@ -443,12 +443,12 @@ export default function CafeLoungeView({
                                 )}
                             </button>
                             <figcaption className="cafe-bean-badge">
-                                {duty?.name || studio.companionName || '三花团'} · 值班中
+                                {duty?.name || studio.companionName || '三花團'} · 值班中
                             </figcaption>
                         </figure>
                     </div>
 
-                    <button type="button" className="cafe-whisper-note" aria-label="听下一句团子留言" onClick={() => setWhisperIdx((n) => n + 1)}>
+                    <button type="button" className="cafe-whisper-note" aria-label="聽下一句糰子留言" onClick={() => setWhisperIdx((n) => n + 1)}>
                         <span className="cafe-whisper-tag">今日甜言</span>
                         <span className="cafe-whisper-line">{currentWhisper}</span>
                     </button>
@@ -462,7 +462,7 @@ export default function CafeLoungeView({
                             retry((a) => a + 1);
                         }}
                     >
-                        重新读取料理素材
+                        重新讀取料理素材
                     </button>
                 )}
 
@@ -515,11 +515,11 @@ export default function CafeLoungeView({
                                         }
                                         data-grade={order.fulfilled ? order.grade : undefined}
                                     >
-                                        {order.fulfilled ? order.quote || '谢谢款待。' : order.requestLine}
+                                        {order.fulfilled ? order.quote || '謝謝款待。' : order.requestLine}
                                     </p>
                                     {order.fulfilled ? (
                                         <small>
-                                            {order.servedName} · +{order.rewardAp} 甜点币
+                                            {order.servedName} · +{order.rewardAp} 甜點幣
                                         </small>
                                     ) : (
                                         <>
@@ -556,7 +556,7 @@ export default function CafeLoungeView({
                                                     className="cafe-btn"
                                                     onClick={() => onCook(order.category, order)}
                                                 >
-                                                    去料理台现做
+                                                    去料理臺現做
                                                 </button>
                                                 {dish && (
                                                     <button
@@ -579,7 +579,7 @@ export default function CafeLoungeView({
 
                 {shift && issue && shiftView && (
                     <>
-                        <section className="cafe-news cafe-journal" aria-label="团子值班手记">
+                        <section className="cafe-news cafe-journal" aria-label="糰子值班手記">
                             <header className="cafe-journal-masthead">
                                 <div className="cafe-journal-datebox" aria-hidden="true">
                                     <span>{issue.dateStr.slice(5, 7)}月</span>
@@ -589,7 +589,7 @@ export default function CafeLoungeView({
                                     <span className="cafe-journal-kicker">
                                         MOCHI SHIFT DIARY · {MOOD_LABELS[shift.mood]}
                                     </span>
-                                    <strong>团子值班手记</strong>
+                                    <strong>糰子值班手記</strong>
                                 </div>
                                 {onStar && (
                                     <button
@@ -633,7 +633,7 @@ export default function CafeLoungeView({
                                 </div>
 
                                 {shiftView.banter.length > 0 && (
-                                    <div className="cafe-script-stage" aria-label="当班团子现场台本">
+                                    <div className="cafe-script-stage" aria-label="當班糰子現場臺本">
                                         {shiftView.banter.map((b, idx) => (
                                             <div key={idx} className="cafe-script-row">
                                                 <span className="cafe-script-speaker">{b.speaker}</span>
@@ -647,11 +647,11 @@ export default function CafeLoungeView({
                                     <div
                                         className="cafe-shift-choices"
                                         role="group"
-                                        aria-label="店长拍板处理方案"
+                                        aria-label="店長拍板處理方案"
                                     >
                                         <div className="cafe-shift-choices-head">
-                                            <strong>✦ 店长批示栏</strong>
-                                            <small>选定收场领 +{shiftDecisionReward} 甜点币</small>
+                                            <strong>✦ 店長批示欄</strong>
+                                            <small>選定收場領 +{shiftDecisionReward} 甜點幣</small>
                                         </div>
                                         {shift.choices!.map((option, idx) => (
                                             <button
@@ -670,7 +670,7 @@ export default function CafeLoungeView({
                                     <>
                                         {shiftView.chosen && (
                                             <div className="cafe-verdict-banner">
-                                                <span>店长批示</span>
+                                                <span>店長批示</span>
                                                 <strong>{shiftView.chosen.outcomeTag}</strong>
                                                 <small>{shiftView.chosen.label}</small>
                                             </div>
@@ -694,7 +694,7 @@ export default function CafeLoungeView({
 
                             {pastShifts.length > 0 && (
                                 <details className="cafe-past-shifts">
-                                    <summary>翻阅往期值班手记 · {pastShifts.length} 篇</summary>
+                                    <summary>翻閱往期值班手記 · {pastShifts.length} 篇</summary>
                                     <div className="cafe-past-list">
                                         {pastShifts.map((z) => (
                                             <article key={z.id} className="cafe-past-item">
@@ -731,14 +731,14 @@ export default function CafeLoungeView({
                         </section>
 
                         {/* Clean Dotted-Leader Café Prep & Ledger Slip */}
-                        <section className="cafe-ledger-slip" aria-label="昨日收支与备料核算">
+                        <section className="cafe-ledger-slip" aria-label="昨日收支與備料核算">
                             <button
                                 type="button"
                                 className="cafe-slip-bar"
                                 aria-expanded={prepOpen}
                                 onClick={() => setPrepOpen((v) => !v)}
                             >
-                                <span className="cafe-slip-title">昨日收支与备料单</span>
+                                <span className="cafe-slip-title">昨日收支與備料單</span>
                                 <span
                                     className={
                                         'cafe-slip-reward' +
@@ -746,11 +746,11 @@ export default function CafeLoungeView({
                                     }
                                 >
                                     {studio.rewardDate === issue.dateStr
-                                        ? '今日记账 +24 币已领'
-                                        : '记一笔领 +24 币'}
+                                        ? '今日記賬 +24 幣已領'
+                                        : '記一筆領 +24 幣'}
                                 </span>
                                 <span className="cafe-slip-arrow" aria-hidden="true">
-                                    {prepOpen ? '收起 ▴' : '展开 ▾'}
+                                    {prepOpen ? '收起 ▴' : '展開 ▾'}
                                 </span>
                             </button>
 
@@ -759,47 +759,47 @@ export default function CafeLoungeView({
                                     {shift.closing.recorded ? (
                                         <dl className="cafe-slip-dl">
                                             <div>
-                                                <dt>昨日账面收入</dt>
+                                                <dt>昨日賬面收入</dt>
                                                 <dd>
                                                     {currencySymbol}
                                                     {shift.closing.income}
                                                 </dd>
                                             </div>
                                             <div>
-                                                <dt>昨日账面支出</dt>
+                                                <dt>昨日賬面支出</dt>
                                                 <dd>
                                                     {currencySymbol}
                                                     {shift.closing.expense}
                                                 </dd>
                                             </div>
                                             <div>
-                                                <dt>小店参考备料额</dt>
+                                                <dt>小店參考備料額</dt>
                                                 <dd>
                                                     {currencySymbol}
                                                     {shift.closing.reference}
                                                 </dd>
                                             </div>
                                             <div className="is-accent">
-                                                <dt>结余自动入心愿罐</dt>
+                                                <dt>結餘自動入心願罐</dt>
                                                 <dd>
                                                     +{currencySymbol}
                                                     {shift.closing.surplus}
                                                 </dd>
                                             </div>
                                             <div>
-                                                <dt>今日排演剧目档位</dt>
+                                                <dt>今日排演劇目檔位</dt>
                                                 <dd>
-                                                    {MOOD_LABELS[shift.mood]} · 结余 {prepSurplusPct}%
+                                                    {MOOD_LABELS[shift.mood]} · 結餘 {prepSurplusPct}%
                                                 </dd>
                                             </div>
                                         </dl>
                                     ) : (
                                         <p className="cafe-slip-empty">
-                                            昨日暂无收支流水，今日小店照常暖炉演日常篇 ♡
+                                            昨日暫無收支流水，今日小店照常暖爐演日常篇 ♡
                                         </p>
                                     )}
                                     <p className="cafe-slip-note">
-                                        当日记收入或支出即领 24 币 · 备料参考额取近两周支出中位数 ×1.25 封顶，省下正差自动存入首个未完成心愿罐。
+                                        當日記收入或支出即領 24 幣 · 備料參考額取近兩週支出中位數 ×1.25 封頂，省下正差自動存入首個未完成心願罐。
                                     </p>
                                 </div>
                             )}
@@ -807,16 +807,16 @@ export default function CafeLoungeView({
                     </>
                 )}
 
-                <section className="cafe-news" aria-label="门廊留言簿">
+                <section className="cafe-news" aria-label="門廊留言簿">
                     <div className="cafe-guestbook-banner">
                         <div>
                             <small className="cafe-kicker">
-                                💬 门廊留言簿 · 客人情报志
+                                💬 門廊留言簿 · 客人情報志
                                 {guestbook.length > 0 ? ` · 共 ${guestbook.length} 条` : ''}
                             </small>
-                            <h2>门廊留言簿</h2>
+                            <h2>門廊留言簿</h2>
                             <p>
-                                随机熟人串门与路人食客的涂鸦墙——每次刷新翻开新一页，接着聊店里甜品、团子整活与上一页没吵完的嘴仗。
+                                隨機熟人串門與路人食客的塗鴉牆——每次重新整理翻開新一頁，接著聊店裡甜品、糰子整活與上一頁沒吵完的嘴仗。
                             </p>
                         </div>
                         <button
@@ -826,15 +826,15 @@ export default function CafeLoungeView({
                             onClick={() => void refreshGuestbook()}
                         >
                             {guestbookBusy
-                                ? '✦ AI 生成客评中…'
+                                ? '✦ AI 生成客評中…'
                                 : `✦ 刷新情报 · ${guestbookRefreshCost} 币`}
                         </button>
                     </div>
                     {characters.length === 0 ? (
-                        <small>创建至少一位角色后，即可刷新情报听取熟客随机串门与路人反应。</small>
+                        <small>建立至少一位角色後，即可重新整理情報聽取熟客隨機串門與路人反應。</small>
                     ) : pagedGuestbook.length === 0 ? (
                         <p style={{ opacity: 0.75 }}>
-                            风吹过门铃，留言簿还是空白页。点上方「✦ 刷新情报」看看今天哪位熟人随机来店里串门了。
+                            風吹過門鈴，留言簿還是空白頁。點上方「✦ 重新整理情報」看看今天哪位熟人隨機來店裡串門了。
                         </p>
                     ) : (
                         <>
@@ -848,16 +848,16 @@ export default function CafeLoungeView({
                                 ))}
                             </div>
                             {totalGbPages > 1 && (
-                                <nav className="cafe-guestbook-pager" aria-label="留言簿翻页">
+                                <nav className="cafe-guestbook-pager" aria-label="留言簿翻頁">
                                     <button
                                         type="button"
                                         disabled={safeGbPage <= 0}
                                         onClick={() => setGbPage((p) => Math.max(0, p - 1))}
                                     >
-                                        ‹ 上一页
+                                        ‹ 上一頁
                                     </button>
                                     <span>
-                                        第 {safeGbPage + 1} / {totalGbPages} 页 · 共 {guestbook.length} 条
+                                        第 {safeGbPage + 1} / {totalGbPages} 頁 · 共 {guestbook.length} 條
                                     </span>
                                     <button
                                         type="button"

@@ -34,8 +34,8 @@ function PortraitImage({who,expression}:{who:SARDialogueSpeaker;expression:SAREx
         {waiting&&!localFailed.includes(path)&&<img src={import.meta.env.BASE_URL+'sar-portraits/'+path.replace(/^SAR\//,'').replace(/\.png$/,'.webp')+(refreshedPortraits.has(path)?'?v=01edb974':'')} className="sar-npc-portrait__image sar-npc-portrait__pending" alt="" aria-hidden="true" decoding="async" onLoad={event=>{const src=event.currentTarget.currentSrc;loadedPortraits.set(path,src);setLastReady({path,src});}} onError={()=>setLocalFailed(prev=>[...prev,path])}/>}
         {waiting&&localFailed.includes(path)&&<CdnImg key={`loading:${path}`} path={path} className="sar-npc-portrait__image sar-npc-portrait__pending" alt="" aria-hidden="true" decoding="async"
             onLoad={event=>{const src=event.currentTarget.currentSrc;loadedPortraits.set(path,src);setLastReady({path,src});}} onError={()=>setFailed(prev=>[...prev,path])}/>}
-        {!shown&&<div className="sar-npc-portrait__placeholder" role="status">{broken?'立绘暂时未加载':SAR_NPC_NAMES[who]}
-            {broken&&<button type="button" onClick={()=>{setFailed([]);setLocalFailed([]);}}>重新加载</button>}</div>}
+        {!shown&&<div className="sar-npc-portrait__placeholder" role="status">{broken?'立繪暫時未載入':SAR_NPC_NAMES[who]}
+            {broken&&<button type="button" onClick={()=>{setFailed([]);setLocalFailed([]);}}>重新載入</button>}</div>}
     </div>;
 }
 export function SARPortrait({who,expression='normal'}:{who:SARDialogueSpeaker;expression?:SARExpression}){

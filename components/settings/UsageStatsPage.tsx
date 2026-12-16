@@ -217,6 +217,6 @@ function UsageStatsTab() {
             {refreshing ?  `正在統計${percent !== null ? ` ${percent}%` : '…'}` : '重新統計'}
         </button>
 
-        <p className="text-center text-[11px] text-slate-400">只計入這台裝置上的記錄。</p>
+        <p className="text-center text-[11px] text-slate-400">只計入這臺裝置上的記錄。</p>
     </div>;
 }

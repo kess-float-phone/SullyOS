@@ -19,16 +19,16 @@ export default function NavigationBallNotice({ onDone, onConfigure }: { onDone: 
   };
   return <dialog ref={dialog} className="navigation-ball-notice" aria-labelledby={titleId}
     onCancel={event => { event.preventDefault(); finish(onDone); }}>
-    <button type="button" className="navigation-ball-notice-close" aria-label="关闭悬浮球介绍" onClick={() => finish(onDone)}><X size={20} /></button>
+    <button type="button" className="navigation-ball-notice-close" aria-label="關閉懸浮球介紹" onClick={() => finish(onDone)}><X size={20} /></button>
     <div className="navigation-ball-notice-symbol" aria-hidden="true"><span /></div>
-    <p className="navigation-ball-notice-eyebrow">糯米机 · 快捷导航</p>
-    <h2 id={titleId}>悬浮球来了</h2>
-    <p>常用入口，放在手边。</p>
+    <p className="navigation-ball-notice-eyebrow">糯米機 · 快捷導航</p>
+    <h2 id={titleId}>懸浮球來了</h2>
+    <p>常用入口，放在手邊。</p>
     <ul>
-      <li>拖动调整位置，点开可回桌面、返回或打开 API 配置。</li>
-      <li>4 个自定义槽位，可选 App、角色和分区，直达常用页面。</li>
-      <li>默认关闭。在「设置 → 悬浮球设置」开启；找不到球时，可用「悬浮球复位抢救」。</li>
+      <li>拖動調整位置，點開可回桌面、返回或開啟 API 設定。</li>
+      <li>4 個自訂槽位，可選 App、角色和分割槽，直達常用頁面。</li>
+      <li>預設關閉。在「設定 → 懸浮球設定」開啟；找不到球時，可用「懸浮球復位搶救」。</li>
     </ul>
-    <footer><button type="button" onClick={() => finish(onDone)}>知道了</button><button type="button" onClick={() => finish(onConfigure)}>去设置</button></footer>
+    <footer><button type="button" onClick={() => finish(onDone)}>知道了</button><button type="button" onClick={() => finish(onConfigure)}>去設定</button></footer>
   </dialog>;
 }

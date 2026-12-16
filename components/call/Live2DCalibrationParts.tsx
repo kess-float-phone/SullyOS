@@ -11,9 +11,9 @@ function Pager({ page, count, change, label }: { page: number; count: number; ch
   const total = Math.ceil(count / PAGE_SIZE);
   if (total < 2) return null;
   return <nav className="live2d-calibration__pager" aria-label={label}>
-    <button type="button" disabled={page === 0} onClick={() => change(page - 1)}>上一页</button>
+    <button type="button" disabled={page === 0} onClick={() => change(page - 1)}>上一頁</button>
     <span>{page + 1} / {total}</span>
-    <button type="button" disabled={page + 1 >= total} onClick={() => change(page + 1)}>下一页</button>
+    <button type="button" disabled={page + 1 >= total} onClick={() => change(page + 1)}>下一頁</button>
   </nav>;
 }
 
@@ -48,9 +48,9 @@ function SinglePart({ c, options }: { c: Calibration; options: React.ReactNode }
         {visible.map(item => <option key={item.id} value={item.id}>{item.name || item.id}{item.parentName && item.parentName !== item.name ? ' · ' + item.parentName : ''}</option>)}
       </select>
     </label>
-    <Pager label="模型部件分页" page={list.page} count={list.count} change={list.setPage} />
-    {selected && <label className="live2d-calibration__field">这个部件算作
-      <select aria-label="这个部件算作" value={binding ? binding.part || partForTouchZone(binding.zone) : ''} onChange={e => c.setPart(e.target.value as AvatarTouchPart | '')}>
+    <Pager label="模型部件分頁" page={list.page} count={list.count} change={list.setPage} />
+    {selected && <label className="live2d-calibration__field">這個部件算作
+      <select aria-label="這個部件算作" value={binding ? binding.part || partForTouchZone(binding.zone) : ''} onChange={e => c.setPart(e.target.value as AvatarTouchPart | '')}>
         <option value="">跟随模型默认识别</option>{options}
       </select>
     </label>}
@@ -69,14 +69,14 @@ function GroupMembers({ members, checked, toggle }: {
       <input type="checkbox" aria-label="全选搜索结果" checked={matchedChecked === list.count}
         ref={el => { if (el) el.indeterminate = matchedChecked > 0 && matchedChecked < list.count; }}
         onChange={e => toggle(list.matched.map(item => item.id), e.target.checked)} />
-      全选搜索结果 · {list.count} 件
+      全選搜尋結果 · {list.count} 件
     </label>}
     {list.visible.map(item => <label className="live2d-calibration__member" key={item.id}>
       <input type="checkbox" aria-label={'选择成员 ' + item.id} aria-description={item.name} checked={checked.has(item.id)} onChange={e => toggle([item.id], e.target.checked)} />
       <span>{item.name || item.id}<small>{[item.parentName, item.id].filter(Boolean).join(' · ')}</small></span>
     </label>)}
-    {!list.count && <p className="live2d-calibration__hint">没有匹配的成员</p>}
-    <Pager label="组内成员分页" page={list.page} count={list.count} change={list.setPage} />
+    {!list.count && <p className="live2d-calibration__hint">沒有匹配的成員</p>}
+    <Pager label="組內成員分頁" page={list.page} count={list.count} change={list.setPage} />
   </div>;
 }
 
@@ -124,24 +124,24 @@ export function Live2DCalibrationParts({ c, options, probeLabel }: { c: Calibrat
   return <div className="live2d-calibration__parts">
     <div className="live2d-calibration__assistance">
       <button type="button" onClick={classify} disabled={c.busy || !c.groupCandidates.length}>
-        <Robot size={15} aria-hidden />{c.busy ? '正在归纳…' : confirmRegroup ? '确认重新归纳' : c.classified ? '重新归纳分组' : 'AI 归纳分组'}
+        <Robot size={15} aria-hidden />{c.busy ? '正在歸納…' : confirmRegroup ? '确认重新归纳' : c.classified ? '重新歸納分組' : 'AI 歸納分組'}
       </button>
-      {confirmRegroup && <button type="button" aria-label="取消重新归纳" onClick={() => setConfirmRegroup(false)}>取消</button>}
+      {confirmRegroup && <button type="button" aria-label="取消重新歸納" onClick={() => setConfirmRegroup(false)}>取消</button>}
       <button type="button" className="live2d-calibration__disclose" aria-expanded={singleOpen} onClick={() => setSingleOpen(!singleOpen)}>
-        单件修正<CaretDown size={12} aria-hidden />
+        單件修正<CaretDown size={12} aria-hidden />
       </button>
-      {(confirmRegroup || !c.classified) && <p className="live2d-calibration__hint">{confirmRegroup ? '重新发送部件及上级名称，替换分组并保留手动分配。' : '仅发送部件及上级名称'}</p>}
+      {(confirmRegroup || !c.classified) && <p className="live2d-calibration__hint">{confirmRegroup ? '重新傳送部件及上級名稱，替換分組並保留手動分配。' : '僅傳送部件及上級名稱'}</p>}
       {(applied || c.report) && <p role="status">{applied || c.report}</p>}
     </div>
-    {c.probe !== undefined && <p role="status">{c.probe === null ? '这里没有点到模型。' : `试点结果 · ${probeLabel}${c.probe.source === 'live2d-custom-region' ? '（手画区域优先）' : ''}`}</p>}
+    {c.probe !== undefined && <p role="status">{c.probe === null ? '這裡沒有點到模型。' : `试点结果 · ${probeLabel}${c.probe.source === 'live2d-custom-region' ? '（手画区域优先）' : ''}`}</p>}
     {singleOpen && <SinglePart c={c} options={options} />}
-    {groups.length > 0 && <div className="live2d-calibration__groups" aria-label="部件分组" role="group">
+    {groups.length > 0 && <div className="live2d-calibration__groups" aria-label="部件分組" role="group">
       {selected.length > 0 && <div className="live2d-calibration__batch">
-        <span aria-live="polite">已选 {selected.length} 件</span>
-        <select aria-label="批量分配部位" value={target} onChange={e => setTarget(e.target.value as typeof target)}>
+        <span aria-live="polite">已選 {selected.length} 件</span>
+        <select aria-label="批次分配部位" value={target} onChange={e => setTarget(e.target.value as typeof target)}>
           <option value="" disabled>选择部位</option>{options}<option value="default">跟随模型默认识别</option>
         </select>
-        <button type="button" aria-label="应用到所选部件" disabled={!target} onClick={apply}>应用</button>
+        <button type="button" aria-label="應用到所選部件" disabled={!target} onClick={apply}>應用</button>
       </div>}
       {groups.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE).map(group => {
         const { elementIds, key, label } = group;
@@ -170,7 +170,7 @@ export function Live2DCalibrationParts({ c, options, probeLabel }: { c: Calibrat
           {expanded && <GroupMembers key={key} members={elementIds.map(id => members.get(id)!)} checked={checked} toggle={toggle} />}
         </div>;
       })}
-      <Pager label="部件分组分页" page={page} count={groups.length} change={setPage} />
+      <Pager label="部件分組分頁" page={page} count={groups.length} change={setPage} />
     </div>}
   </div>;
 }

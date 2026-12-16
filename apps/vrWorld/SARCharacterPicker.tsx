@@ -27,7 +27,7 @@ export function SARCharacterPicker({ characters, groups = [], selectedId, onSele
         && (!query.trim() || char.name.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()))), [characters, group, query, validGroups]);
     const pages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE)), shownPage = Math.min(page, pages - 1);
     const shown = filtered.slice(shownPage * PAGE_SIZE, (shownPage + 1) * PAGE_SIZE);
-    return <section className="sar-character-picker" aria-label="按角色查看柜子">
+    return <section className="sar-character-picker" aria-label="按角色檢視櫃子">
         <div className="sar-character-picker-filters">
             <label><span className="sr-only">角色分组</span><select aria-label="角色分组" value={group} onChange={event => { setGroup(event.target.value); setPage(0); }}>
                 <option value="all">全部角色 · {characters.length}</option>
@@ -42,7 +42,7 @@ export function SARCharacterPicker({ characters, groups = [], selectedId, onSele
                 {counts?.has(char.id) && <b>{counts.get(char.id)}</b>}</span>
             <strong>{char.name}</strong>
         </button>)}</div>
-        {!shown.length && <p className="sar-character-picker-empty">没有找到角色</p>}
+        {!shown.length && <p className="sar-character-picker-empty">沒有找到角色</p>}
         <SARPageNav page={shownPage} pages={pages} onChange={setPage} label="角色"/>
     </section>;
 }

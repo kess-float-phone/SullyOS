@@ -282,7 +282,7 @@ const HandbookCover: React.FC<CoverProps> = ({
                             >
                                 {todayEntry
                                     ? `今天已经记下 ${todayEntry.pages.length} 页 ♡`
-                                    : `今天还没翻开 · 想写就写`}
+                                    : `今天還沒翻開 · 想寫就寫`}
                             </div>
                             <div className="flex gap-2">
                                 <button
@@ -297,7 +297,7 @@ const HandbookCover: React.FC<CoverProps> = ({
                                     }}
                                 >
                                     <Sparkle weight="fill" className="w-3.5 h-3.5" />
-                                    {generating ? '正在落笔…' : 'AI 替我写一份'}
+                                    {generating ? '正在落筆…' : 'AI 替我寫一份'}
                                 </button>
                                 <button
                                     onClick={() => onOpenDate(today)}
@@ -309,7 +309,7 @@ const HandbookCover: React.FC<CoverProps> = ({
                                         border: `1.5px solid ${PAPER_TONES.accentMint}`,
                                     }}
                                 >
-                                    翻开
+                                    翻開
                                 </button>
                             </div>
                         </div>
@@ -351,9 +351,9 @@ const HandbookCover: React.FC<CoverProps> = ({
                 {otherEntries.length === 0 ? (
                     <div className="text-center py-10" style={{ color: PAPER_TONES.inkSoft }}>
                         <Notebook className="w-9 h-9 mx-auto mb-2 opacity-40" weight="thin" />
-                        <div className="text-[13px]" style={CUTE_STACK}>之前还没有记过</div>
+                        <div className="text-[13px]" style={CUTE_STACK}>之前還沒有記過</div>
                         <div className="text-[11px] mt-1 opacity-70" style={CUTE_STACK}>
-                            没关系 · 想翻的时候再翻 ♡
+                            沒關係 · 想翻的時候再翻 ♡
                         </div>
                     </div>
                 ) : (
@@ -391,7 +391,7 @@ const HandbookCover: React.FC<CoverProps> = ({
                                             ...CUTE_STACK,
                                         }}
                                     >
-                                        {visibleCount}页 ♡
+                                        {visibleCount}頁 ♡
                                     </div>
 
                                     <div

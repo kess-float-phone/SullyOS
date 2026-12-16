@@ -437,14 +437,14 @@ const VoiceDesignerEditor: React.FC = () => {
       {/* Header */}
       <header className="px-4 py-3 border-b border-slate-100 flex items-center justify-between bg-white/80 backdrop-blur-sm shrink-0" style={{ paddingTop: 'max(0.75rem, var(--chrome-top))' }}>
         <div>
-          <h2 className="text-sm font-bold text-slate-800">捏声音</h2>
+          <h2 className="text-sm font-bold text-slate-800">捏聲音</h2>
           <p className="text-[10px] text-slate-400">
-            {selectedChar ? `为「${selectedChar.name}」设计声线` : 'MiniMax 音色设计器'}
+            {selectedChar ? `为「${selectedChar.name}」设计声线` : 'MiniMax 音色設計器'}
           </p>
         </div>
         <div className="flex gap-2">
           <button onClick={handleApply} className="text-[10px] px-3 py-1.5 rounded-full bg-violet-500 text-white font-bold flex items-center gap-1 active:scale-95 transition-transform">
-            <FloppyDisk size={12} weight="bold" /> 应用
+            <FloppyDisk size={12} weight="bold" /> 應用
           </button>
           <button onClick={() => closeApp()} className="text-[10px] px-3 py-1.5 rounded-full bg-slate-100 text-slate-600 font-bold">关闭</button>
         </div>
@@ -457,7 +457,7 @@ const VoiceDesignerEditor: React.FC = () => {
           {tab === 'mix' && <div className="absolute bottom-0 left-1/4 w-1/2 h-0.5 bg-violet-500 rounded-full" />}
         </button>
         <button onClick={() => { setTab('modify'); trackEvent('切换捏声音标签页', { tab: 'modify' }); }} className={`flex-1 py-2.5 text-xs font-semibold transition-colors relative ${tab === 'modify' ? 'text-violet-600' : 'text-slate-400'}`}>
-          音色微调
+          音色微調
           {tab === 'modify' && <div className="absolute bottom-0 left-1/4 w-1/2 h-0.5 bg-violet-500 rounded-full" />}
         </button>
       </div>
@@ -467,8 +467,8 @@ const VoiceDesignerEditor: React.FC = () => {
 
         <div className="bg-white rounded-2xl p-4 border border-violet-100 shadow-sm space-y-2.5">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-bold text-slate-700">MiniMax 合成参数</span>
-            <span className="text-[9px] text-slate-400">按角色保存</span>
+            <span className="text-xs font-bold text-slate-700">MiniMax 合成參數</span>
+            <span className="text-[9px] text-slate-400">按角色儲存</span>
           </div>
           <div className="grid grid-cols-2 gap-2 rounded-xl bg-slate-100 p-1">
             <button
@@ -476,20 +476,20 @@ const VoiceDesignerEditor: React.FC = () => {
               onClick={() => setMinimaxParamVersion('legacy')}
               className={`rounded-lg px-2 py-2 text-[10px] font-bold transition-colors ${minimaxParamVersion === 'legacy' ? 'bg-white text-slate-700 shadow-sm' : 'text-slate-400'}`}
             >
-              经典参数
+              經典參數
             </button>
             <button
               type="button"
               onClick={() => setMinimaxParamVersion('natural-v2')}
               className={`rounded-lg px-2 py-2 text-[10px] font-bold transition-colors ${minimaxParamVersion === 'natural-v2' ? 'bg-violet-500 text-white shadow-sm' : 'text-slate-400'}`}
             >
-              新版自然参数
+              新版自然參數
             </button>
           </div>
           <p className="text-[10px] leading-relaxed text-slate-400">
             {minimaxParamVersion === 'natural-v2'
-              ? '试听与聊天、见面、电话统一参数；使用模型原生标点韵律，不再给每个标点自动硬塞停顿。'
-              : '完整保留原有参数、自动停顿和限幅规则，老角色默认继续使用这一档。'}
+              ? '試聽與聊天、見面、電話統一參數；使用模型原生標點韻律，不再給每個標點自動硬塞停頓。'
+              : '完整保留原有參數、自動停頓和限幅規則，老角色預設繼續使用這一檔。'}
           </p>
         </div>
 
@@ -498,33 +498,33 @@ const VoiceDesignerEditor: React.FC = () => {
           <>
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-slate-700">声线配方</span>
+                <span className="text-xs font-bold text-slate-700">聲線配方</span>
                 <div className="flex gap-2">
                   {availableVoices.length === 0 && (
                     <button onClick={handleLoadVoices} disabled={isLoadingVoices}
                       className="text-[10px] px-2 py-1 rounded bg-violet-50 text-violet-600 font-bold hover:bg-violet-100 disabled:opacity-50">
-                      {isLoadingVoices ? '加载中...' : '加载音色库'}
+                      {isLoadingVoices ? '載入中...' : '載入音色庫'}
                     </button>
                   )}
                   <button onClick={addTimberSlot} className="text-[10px] px-2 py-1 rounded bg-emerald-50 text-emerald-600 font-bold hover:bg-emerald-100 flex items-center gap-0.5">
-                    <Plus size={10} weight="bold" /> 加声线
+                    <Plus size={10} weight="bold" /> 加聲線
                   </button>
                 </div>
               </div>
-              <p className="text-[10px] text-slate-400">添加多个音色并调节权重来混合出独特声线。单个音色也可以，后续在「音色微调」里精调。</p>
+              <p className="text-[10px] text-slate-400">新增多個音色並調節權重來混合出獨特聲線。單個音色也可以，後續在「音色微調」裡精調。</p>
             </div>
 
             <div className="flex items-start gap-1.5 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
               <Warning size={13} weight="fill" className="text-amber-500 shrink-0 mt-0.5" />
               <p className="text-[10px] text-amber-700 leading-relaxed">
-                建议<b>只融合同一种语言</b>的音色。比如想要韩语角色，就只挑韩语音色来融——混入其它语种的音色容易让角色说话<b>带口音</b>。融好后用上方多语种样例分别试听确认。
+                建议<b>只融合同一種語言</b>的音色。比如想要韓語角色，就只挑韓語音色來融——混入其它語種的音色容易讓角色說話<b>帶口音</b>。融好後用上方多語種樣例分別試聽確認。
               </p>
             </div>
 
             {timberWeights.map((tw, index) => (
               <div key={tw.id} className="bg-white rounded-2xl p-3 border border-slate-100 shadow-sm space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-bold text-slate-500">声线 #{index + 1}</span>
+                  <span className="text-[10px] font-bold text-slate-500">聲線 #{index + 1}</span>
                   {timberWeights.length > 1 && (
                     <button onClick={() => removeTimberSlot(index)} className="text-slate-300 hover:text-red-400 p-1">
                       <Trash size={14} />
@@ -536,24 +536,24 @@ const VoiceDesignerEditor: React.FC = () => {
                     value={tw.voice_id}
                     onChange={e => updateTimberVoiceId(index, e.target.value)}
                     className="flex-1 bg-slate-50 rounded-xl px-3 py-2 text-xs border border-slate-200 focus:border-violet-300 transition-colors"
-                    placeholder="输入 voice_id 或从库中选"
+                    placeholder="輸入 voice_id 或從庫中選"
                   />
                   {availableVoices.length > 0 && (
                     <button onClick={() => { setPickingForIndex(index); setShowVoicePicker(true); trackEvent('打开音色选择器'); }}
                       className="text-[10px] px-2 py-2 rounded-xl bg-violet-50 text-violet-600 font-bold hover:bg-violet-100 shrink-0">
-                      选
+                      選
                     </button>
                   )}
                 </div>
                 {tw.voice_name && <div className="text-[10px] text-slate-400 px-1">{tw.voice_name}</div>}
-                <Slider label="权重" value={tw.weight} min={1} max={100} step={1} onChange={v => updateTimberWeight(index, v)} />
+                <Slider label="權重" value={tw.weight} min={1} max={100} step={1} onChange={v => updateTimberWeight(index, v)} />
               </div>
             ))}
 
             {timberWeights.length === 0 && (
               <div className="text-center py-8 text-slate-300">
                 <SpeakerHigh size={40} className="mx-auto mb-2 opacity-30" />
-                <p className="text-xs">还没有声线，点击上方「加声线」开始</p>
+                <p className="text-xs">還沒有聲線，點選上方「加聲線」開始</p>
               </div>
             )}
           </>
@@ -563,16 +563,16 @@ const VoiceDesignerEditor: React.FC = () => {
         {tab === 'modify' && (
           <>
             <div className="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm space-y-3">
-              <span className="text-xs font-bold text-slate-700">基础参数</span>
-              <Slider label="语速" value={speed} min={0.5} max={2} step={0.1} onChange={setSpeed} unit="x" />
+              <span className="text-xs font-bold text-slate-700">基礎參數</span>
+              <Slider label="語速" value={speed} min={0.5} max={2} step={0.1} onChange={setSpeed} unit="x" />
               <Slider label="音量" value={volume} min={0} max={2} step={0.1} onChange={setVolume} />
-              <Slider label="基础音调" value={pitch} min={-12} max={12} step={1} onChange={setPitch} />
+              <Slider label="基礎音調" value={pitch} min={-12} max={12} step={1} onChange={setPitch} />
             </div>
 
             <div className="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm space-y-3">
-              <span className="text-xs font-bold text-slate-700">音色修饰</span>
-              <Slider label="音调偏移" value={modifyPitch} min={-100} max={100} step={1} onChange={setModifyPitch} />
-              <Slider label="强度" value={modifyIntensity} min={-100} max={100} step={1} onChange={setModifyIntensity} />
+              <span className="text-xs font-bold text-slate-700">音色修飾</span>
+              <Slider label="音調偏移" value={modifyPitch} min={-100} max={100} step={1} onChange={setModifyPitch} />
+              <Slider label="強度" value={modifyIntensity} min={-100} max={100} step={1} onChange={setModifyIntensity} />
               <Slider label="音色" value={modifyTimbre} min={-100} max={100} step={1} onChange={setModifyTimbre} />
               <div className="space-y-1">
                 <span className="text-[11px] text-slate-500">音效</span>
@@ -591,7 +591,7 @@ const VoiceDesignerEditor: React.FC = () => {
                 {['', 'happy', 'sad', 'angry', 'fearful', 'disgusted', 'surprised', 'calm'].map(em => (
                   <button key={em} onClick={() => setEmotion(em)}
                     className={`text-[10px] px-2.5 py-1.5 rounded-full font-semibold transition-colors ${emotion === em ? 'bg-violet-500 text-white' : 'bg-slate-100 text-slate-500 hover:bg-slate-200'}`}>
-                    {em === '' ? '自动' : em === 'happy' ? '开心' : em === 'sad' ? '伤感' : em === 'angry' ? '生气' : em === 'fearful' ? '恐惧' : em === 'disgusted' ? '厌恶' : em === 'surprised' ? '惊讶' : '平静'}
+                    {em === '' ? '自动' : em === 'happy' ? '开心' : em === 'sad' ? '傷感' : em === 'angry' ? '生气' : em === 'fearful' ? '恐惧' : em === 'disgusted' ? '厭惡' : em === 'surprised' ? '惊讶' : '平靜'}
                   </button>
                 ))}
               </div>
@@ -609,8 +609,8 @@ const VoiceDesignerEditor: React.FC = () => {
         {/* ── Preview Section (always visible) ── */}
         <div className="bg-gradient-to-r from-violet-50 to-purple-50 rounded-2xl p-4 border border-violet-100 space-y-3">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-violet-700">试听预览</span>
-            <span className="text-[9px] text-violet-400">点语种切换样例</span>
+            <span className="text-xs font-bold text-violet-700">試聽預覽</span>
+            <span className="text-[9px] text-violet-400">點語種切換樣例</span>
           </div>
           <div className="flex flex-wrap gap-1.5">
             {PREVIEW_SAMPLES.map(s => (
@@ -627,7 +627,7 @@ const VoiceDesignerEditor: React.FC = () => {
           <div className="flex gap-2">
             <button onClick={handlePreview} disabled={isGenerating}
               className="flex-1 py-2 rounded-xl bg-violet-500 hover:bg-violet-400 disabled:opacity-50 text-white text-xs font-bold flex items-center justify-center gap-1.5 active:scale-[0.98] transition-transform">
-              <SpeakerHigh size={14} weight="bold" /> {isGenerating ? '合成中...' : '试听'}
+              <SpeakerHigh size={14} weight="bold" /> {isGenerating ? '合成中...' : '試聽'}
             </button>
             {audioUrl && (
               <>
@@ -641,19 +641,19 @@ const VoiceDesignerEditor: React.FC = () => {
           {audioUrl && timberWeights.filter(tw => tw.voice_id.trim()).length > 1 && (
             <div className="space-y-1.5">
               <p className="text-[10px] text-emerald-600/80 text-center">
-                <Check size={12} weight="bold" className="inline" /> 混合声线已就绪，直接点「应用」即可使用。通话时会实时混合，效果与试听一致。
+                <Check size={12} weight="bold" className="inline" /> 混合聲線已就緒，直接點「應用」即可使用。通話時會實時混合，效果與試聽一致。
               </p>
               <details className="group">
                 <summary className="text-[10px] text-slate-400 text-center cursor-pointer hover:text-slate-500 select-none">
-                  高级：固定为独立 voice_id（克隆）▸
+                  高階：固定為獨立 voice_id（克隆）▸
                 </summary>
                 <div className="mt-2 space-y-1.5 pt-2 border-t border-slate-100">
                   <p className="text-[10px] text-amber-600/70 text-center">
-                    <Warning size={12} weight="bold" className="inline" /> 克隆会从试听音频中提取音色特征，生成的声音可能与混合试听有差异。仅在需要固定 voice_id 时使用。
+                    <Warning size={12} weight="bold" className="inline" /> 克隆會從試聽音訊中提取音色特徵，生成的聲音可能與混合試聽有差異。僅在需要固定 voice_id 時使用。
                   </p>
                   <button onClick={handleBakeVoice} disabled={isBaking}
                     className="w-full py-2 rounded-xl bg-slate-200 hover:bg-slate-300 disabled:opacity-50 text-slate-600 text-xs font-medium flex items-center justify-center gap-1.5 active:scale-[0.98] transition-transform">
-                    <Lock size={14} weight="bold" /> {isBaking ? '固定中...' : '固定声音（克隆）'}
+                    <Lock size={14} weight="bold" /> {isBaking ? '固定中...' : '固定聲音（克隆）'}
                   </button>
                 </div>
               </details>
@@ -665,16 +665,16 @@ const VoiceDesignerEditor: React.FC = () => {
         {/* Summary */}
         <div className="bg-slate-50 rounded-2xl p-3 text-[10px] text-slate-400 space-y-1">
           {/* 只数填了音色编号的声线，刚点「加声线」还没选音色的空槽只算进总数 */}
-          <div>已填声线 {timberWeights.filter(tw => tw.voice_id.trim()).length} / 共 {timberWeights.length}</div>
+          <div>已填聲線 {timberWeights.filter(tw => tw.voice_id.trim()).length} / 共 {timberWeights.length}</div>
           {timberWeights.filter(tw => tw.voice_id.trim()).length > 1 && (
             <div>配方: {timberWeights.filter(tw => tw.voice_id.trim()).map(tw => `${tw.voice_id}×${tw.weight}`).join(' + ')}</div>
           )}
           {(modifyPitch !== 0 || modifyIntensity !== 0 || modifyTimbre !== 0) && (
-            <div>微调：音调偏移 {modifyPitch} · 强度 {modifyIntensity} · 音色 {modifyTimbre}</div>
+            <div>微調：音調偏移 {modifyPitch} · 強度 {modifyIntensity} · 音色 {modifyTimbre}</div>
           )}
           {soundEffect && <div>音效: {soundEffect}</div>}
           {emotion && <div>情感: {emotion}</div>}
-          <div>参数: {minimaxParamVersion === 'natural-v2' ? '新版自然参数' : '经典参数'}</div>
+          <div>參數: {minimaxParamVersion === 'natural-v2' ? '新版自然參數' : '經典參數'}</div>
         </div>
 
         {/* Bottom spacer */}
@@ -686,13 +686,13 @@ const VoiceDesignerEditor: React.FC = () => {
         <div className="absolute inset-0 z-50 bg-black/40 flex items-end">
           <div className="bg-white w-full rounded-t-3xl max-h-[70%] flex flex-col animate-slide-up">
             <div className="p-4 border-b border-slate-100 flex items-center justify-between shrink-0">
-              <span className="text-sm font-bold text-slate-700">选择音色</span>
+              <span className="text-sm font-bold text-slate-700">選擇音色</span>
               <button onClick={() => setShowVoicePicker(false)} className="text-xs px-3 py-1 bg-slate-100 rounded-full">关闭</button>
             </div>
             <div className="px-4 pt-3 shrink-0">
               <input value={voiceSearch} onChange={e => setVoiceSearch(e.target.value)}
                 className="w-full bg-slate-50 rounded-xl px-3 py-2 text-xs border border-slate-200"
-                placeholder="搜索音色名或 ID..." />
+                placeholder="搜尋音色名或 ID..." />
             </div>
             <div className="flex-1 overflow-y-auto p-4 space-y-1">
               {filteredVoices.map(v => (
@@ -707,7 +707,7 @@ const VoiceDesignerEditor: React.FC = () => {
               ))}
               {filteredVoices.length === 0 && (
                 <div className="text-center py-8 text-slate-300 text-xs">
-                  {availableVoices.length === 0 ? '请先加载音色库' : '没有找到匹配的音色'}
+                  {availableVoices.length === 0 ? '請先載入音色庫' : '沒有找到匹配的音色'}
                 </div>
               )}
             </div>

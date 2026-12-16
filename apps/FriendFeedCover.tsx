@@ -9,8 +9,8 @@ export function FriendFeedCoverLayer({value,onEdit}:{value?:string;onEdit?:()=>v
     const src=useBlobRefUrl(value),[failed,setFailed]=useState(false);
     useEffect(()=>setFailed(false),[src]);
     return <div className="ff-cover-layer">
-        {src&&!failed&&<img className="ff-cover-image" src={src} alt="主页封面" onError={()=>setFailed(true)}/>}
-        {onEdit&&<button type="button" className="ff-cover-edit" aria-label="更换主页封面" title="点击更换封面" onClick={onEdit}/>}
+        {src&&!failed&&<img className="ff-cover-image" src={src} alt="主頁封面" onError={()=>setFailed(true)}/>}
+        {onEdit&&<button type="button" className="ff-cover-edit" aria-label="更換主頁封面" title="點選更換封面" onClick={onEdit}/>}
     </div>;
 }
 
@@ -38,11 +38,11 @@ export default function FriendFeedCoverEditor({ownerId,value,onBack,onSaved,onBu
     });
     const image=reset?'':preview||saved;
     return <div className="friend-feed-form ff-settings-page ff-cover-editor">
-        <div className="ff-cover-preview">{image?<img src={image} alt="封面预览"/>:<span>使用主题默认封面</span>}</div>
-        <label className="ff-cover-upload"><ImageSquare size={20}/>{busy?'正在处理…':'选择本地图片'}<input type="file" aria-label="选择主页封面" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" disabled={busy} onChange={select}/></label>
-        <p className="ff-setting-status">图片保存在本机，居中裁切显示。横向图片更适合作封面。</p>
-        <button type="button" className="ff-setting-link" disabled={busy} onClick={()=>{setReset(true);setBlob(undefined);}}>恢复默认封面</button>
+        <div className="ff-cover-preview">{image?<img src={image} alt="封面預覽"/>:<span>使用主題預設封面</span>}</div>
+        <label className="ff-cover-upload"><ImageSquare size={20}/>{busy?'正在处理…':'選擇本地圖片'}<input type="file" aria-label="選擇主頁封面" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" disabled={busy} onChange={select}/></label>
+        <p className="ff-setting-status">圖片儲存在本機，居中裁切顯示。橫向圖片更適合作封面。</p>
+        <button type="button" className="ff-setting-link" disabled={busy} onClick={()=>{setReset(true);setBlob(undefined);}}>恢復預設封面</button>
         {error&&<p role="alert" className="friend-feed-error">{error}</p>}
-        <div className="friend-feed-form-actions"><button type="button" disabled={busy} onClick={onBack}>取消</button><button type="button" disabled={busy} className="friend-feed-primary" onClick={save}>{busy?'正在保存…':'保存封面'}</button></div>
+        <div className="friend-feed-form-actions"><button type="button" disabled={busy} onClick={onBack}>取消</button><button type="button" disabled={busy} className="friend-feed-primary" onClick={save}>{busy?'正在儲存…':'保存封面'}</button></div>
     </div>;
 }

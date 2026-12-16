@@ -21,23 +21,23 @@ export default function FriendFeedSettingsMenu({onPreferences, onApi, onSources,
         <span>{title}</span>{hint && <small>{hint}</small>}<CaretRight size={16}/>
     </button>;
     const preference = (section: PreferenceSection, hint?: string) => row(preferenceTitles[section], () => onPreferences(section), hint);
-    return <nav className="ff-settings-directory" aria-label="设置目录">
-        <section><h2>阅读与外观</h2><div className="ff-settings-menu">
+    return <nav className="ff-settings-directory" aria-label="設定目錄">
+        <section><h2>閱讀與外觀</h2><div className="ff-settings-menu">
             {preference('appearance', '主题 · 字号 · 排版')}
         </div></section>
-        <section><h2>账号与互动</h2><div className="ff-settings-menu">
+        <section><h2>帳號與互動</h2><div className="ff-settings-menu">
             {preference('profile')}
             {preference('accounts')}
             {row('关注与身份关系', onRelations)}
             {preference('interaction', '接话 · 提示词')}
             {preference('weights', '谁来发 · 发什么')}
         </div></section>
-        <section><h2>内容与连接</h2><div className="ff-settings-menu">
+        <section><h2>內容與連線</h2><div className="ff-settings-menu">
             {row('哔哔 API 设置', onApi)}
             {/* iOS 安装包不带微博接入（docs/ios-package.md），不显示这一项 */}
             {packageHas('weibo')&&row('微博与真实内容', onSources, '连接 · 同步 · 主页 · 阅读权限')}
         </div></section>
-        <section><h2>帮助与其他</h2><div className="ff-settings-menu">
+        <section><h2>幫助與其他</h2><div className="ff-settings-menu">
             {row('重新查看入门引导', onSetup)}
             {preference('advanced')}
         </div></section>

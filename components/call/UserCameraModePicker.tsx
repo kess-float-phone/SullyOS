@@ -51,7 +51,7 @@ const UserCameraModePicker: React.FC<UserCameraModePickerProps> = ({
 
   return (
     <div className="absolute inset-0 z-[180] flex items-end bg-black/66 backdrop-blur-sm" data-testid="user-camera-mode-picker">
-      <button type="button" aria-label="关闭用户摄像头方式" className="absolute inset-0" disabled={busy} onClick={onClose} />
+      <button type="button" aria-label="關閉使用者攝像頭方式" className="absolute inset-0" disabled={busy} onClick={onClose} />
       <div
         ref={dialogRef}
         role="dialog"
@@ -67,11 +67,11 @@ const UserCameraModePicker: React.FC<UserCameraModePickerProps> = ({
           <div className="flex items-start justify-between gap-4">
             <div>
               <span className="text-[9px] font-semibold tracking-[0.24em] opacity-40">USER CAMERA / PRIVACY</span>
-              <h2 id="user-camera-mode-title" className="mt-1 text-[18px] font-semibold">选择你的画面方式</h2>
+              <h2 id="user-camera-mode-title" className="mt-1 text-[18px] font-semibold">選擇你的畫面方式</h2>
             </div>
             <button type="button" onClick={onClose} disabled={busy} className="rounded-full border border-current/10 px-3 py-1.5 text-[11px] opacity-55 transition active:scale-95">完成</button>
           </div>
-          <p className="mt-2 text-[11px] leading-5 opacity-48">模式默认关闭；假摄像头静态图绝不会发送。只有你主动选择的情绪文字或单帧快照会进入当前请求；快照会在本机记录中保留最近 3 轮。</p>
+          <p className="mt-2 text-[11px] leading-5 opacity-48">模式預設關閉；假攝像頭靜態圖絕不會傳送。只有你主動選擇的情緒文字或單幀快照會進入目前請求；快照會在本機記錄中保留最近 3 輪。</p>
         </div>
 
         <div className="border-y border-current/10">
@@ -97,10 +97,10 @@ const UserCameraModePicker: React.FC<UserCameraModePickerProps> = ({
                     <span className="text-[14px] font-medium">{option.title}</span>
                     <span className="text-[8px] tracking-[0.18em] opacity-35">{option.tag}</span>
                   </span>
-                  <span className="mt-0.5 block text-[10px] leading-4 opacity-48">{fakeNeedsImage ? '先选择一张本机图片，再作为你的静态画面' : option.description}</span>
+                  <span className="mt-0.5 block text-[10px] leading-4 opacity-48">{fakeNeedsImage ? '先選擇一張本機圖片，再作為你的靜態畫面' : option.description}</span>
                 </span>
                 <span className="min-w-[3rem] text-right text-[10px] font-medium" style={{ color: active ? accentColor : undefined, opacity: active ? 1 : 0.34 }}>
-                  {busy && option.id !== 'off' ? '准备中' : active ? '使用中' : fakeNeedsImage ? '选图片' : '选择'}
+                  {busy && option.id !== 'off' ? '準備中' : active ? '使用中' : fakeNeedsImage ? '選圖片' : '選擇'}
                 </span>
               </button>
             );
@@ -109,8 +109,8 @@ const UserCameraModePicker: React.FC<UserCameraModePickerProps> = ({
 
         {hasFakeImage && (
           <div className="flex items-center justify-end gap-4 px-5 pt-3 text-[10px]">
-            <button type="button" onClick={onChooseFakeImage} className="opacity-55 transition active:opacity-35">更换静态图片</button>
-            <button type="button" onClick={onRemoveFakeImage} className="text-rose-400/75 transition active:opacity-45">移除图片</button>
+            <button type="button" onClick={onChooseFakeImage} className="opacity-55 transition active:opacity-35">更換靜態圖片</button>
+            <button type="button" onClick={onRemoveFakeImage} className="text-rose-400/75 transition active:opacity-45">移除圖片</button>
           </div>
         )}
       </div>

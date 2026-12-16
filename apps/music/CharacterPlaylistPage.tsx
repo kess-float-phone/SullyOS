@@ -82,8 +82,8 @@ export default function CharacterPlaylistPage({ characters, onBack, onPlayTrack,
       <MizuHeader title="角色歌單" onBack={onBack} />
       <div className="relative z-10 min-h-0 flex-1 overflow-y-auto px-5 pb-8">
         {reserveYouTubeSpace && <div aria-hidden="true" className="shrink-0" style={{ height: 246 }} />}
-        <p className="mb-3 text-xs" style={{ color: C.muted }}>這是角色存在這台裝置的歌單，不會改你的 YouTube 歌單。</p>
-        {!selectedId ? <p role="status" className="text-sm" style={{ color: C.muted }}>還沒有可以查看的角色。</p> : <>
+        <p className="mb-3 text-xs" style={{ color: C.muted }}>這是角色存在這臺裝置的歌單，不會改你的 YouTube 歌單。</p>
+        {!selectedId ? <p role="status" className="text-sm" style={{ color: C.muted }}>還沒有可以檢視的角色。</p> : <>
           <label className="flex flex-col gap-1 text-xs" style={{ color: C.muted }}>
             選擇角色
             <select value={selectedId} onChange={event => { setPlayError(null); setPreferredId(event.target.value); }}

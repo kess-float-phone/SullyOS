@@ -39,33 +39,33 @@ export default function HomeFigureStudio({charId, onClose, startEditing = false}
         setEditing(null);
     };
     if (editing === 'source') return <div className="home-figure-studio fixed inset-0 z-[80] flex flex-col bg-[#f4f5ef] text-[#26372c]" style={{...homelyPaletteStyle(theme?.homelyPalette), paddingTop: 'var(--chrome-top)', paddingBottom: 'var(--safe-bottom)'}}>
-        <header className="flex items-center gap-4 p-4"><BackButton onClick={startEditing ? onClose : () => setEditing(null)} /><h2 className="font-semibold">基于哪个形象 3D 化？</h2></header>
+        <header className="flex items-center gap-4 p-4"><BackButton onClick={startEditing ? onClose : () => setEditing(null)} /><h2 className="font-semibold">基於哪個形象 3D 化？</h2></header>
         <div className="flex-1 overflow-auto px-5 pb-6 max-w-xl w-full mx-auto" style={{scrollbarWidth: 'thin'}}>
-            {figure?.state && <button className="w-full min-h-[48px] rounded-xl bg-[#466a48] text-white mb-4" onClick={() => chooseSource(undefined, figure)}>继续编辑当前家园形象</button>}
+            {figure?.state && <button className="w-full min-h-[48px] rounded-xl bg-[#466a48] text-white mb-4" onClick={() => chooseSource(undefined, figure)}>繼續編輯目前家園形象</button>}
             <div className="grid grid-cols-2 gap-3">{choices.filter(choice => choice.state).map(choice => <button key={choice.id} aria-label={choice.label} className="rounded-xl border border-[#d7dfd1] bg-white p-3 flex flex-col items-center gap-2" onClick={() => chooseSource(choice.state)}>
                 {choice.img ? <TokenImg value={choice.img} alt={choice.label} className="h-28 w-full object-contain" /> : <UserCircle size={96} weight="duotone" className="h-28 text-[#627062]"/>}
                 <span className="text-sm font-medium">{choice.label}</span>
             </button>)}</div>
-            <button className="mt-4 w-full min-h-[48px] rounded-xl border border-[#a5b99a]" onClick={() => chooseSource()}>从头捏一个</button>
-            <p className="mt-3 text-xs text-[#627062]">只用作起点，原手办保持不变。</p>
+            <button className="mt-4 w-full min-h-[48px] rounded-xl border border-[#a5b99a]" onClick={() => chooseSource()}>從頭捏一個</button>
+            <p className="mt-3 text-xs text-[#627062]">只用作起點，原手辦保持不變。</p>
         </div>
     </div>;
-    if (editing === 'home') return <React.Suspense fallback={<div className="fixed inset-0 z-[80] bg-[#f4f5ef] text-[#26372c] p-8" style={{paddingTop: 'calc(var(--chrome-top) + 32px)'}}>正在打开 3D 捏人器…<button className="block mt-5" onClick={() => setEditing(null)}>返回</button></div>}><HomeFigureEditor paletteId={theme?.homelyPalette} name={name} ownerId={charId ?? 'user'} value={source.value} seedState={source.state} draftKey={source.draftKey} onSave={saveHome} onClose={() => setEditing('source')} /></React.Suspense>;
-    if (editing === 'chibi') return <div className="fixed inset-0 z-[80] flex flex-col bg-white text-[#26372c]" style={{...homelyPaletteStyle(theme?.homelyPalette), paddingTop: 'var(--chrome-top)', paddingBottom: 'var(--safe-bottom)'}}><button className="min-h-[48px] text-left px-5" onClick={() => setEditing(null)}>返回手办柜</button><div className="flex-1 min-h-0"><CreatorIframe mode="user" savedState={userProfile.vrState?.chibi?.state ?? figure?.state} draftKey="studio_user_chibi" title="你的 Chibi 形象" subtitle="FIGURE STUDIO" onConfirm={saveChibi} /></div></div>;
+    if (editing === 'home') return <React.Suspense fallback={<div className="fixed inset-0 z-[80] bg-[#f4f5ef] text-[#26372c] p-8" style={{paddingTop: 'calc(var(--chrome-top) + 32px)'}}>正在開啟 3D 捏人器…<button className="block mt-5" onClick={() => setEditing(null)}>返回</button></div>}><HomeFigureEditor paletteId={theme?.homelyPalette} name={name} ownerId={charId ?? 'user'} value={source.value} seedState={source.state} draftKey={source.draftKey} onSave={saveHome} onClose={() => setEditing('source')} /></React.Suspense>;
+    if (editing === 'chibi') return <div className="fixed inset-0 z-[80] flex flex-col bg-white text-[#26372c]" style={{...homelyPaletteStyle(theme?.homelyPalette), paddingTop: 'var(--chrome-top)', paddingBottom: 'var(--safe-bottom)'}}><button className="min-h-[48px] text-left px-5" onClick={() => setEditing(null)}>返回手辦櫃</button><div className="flex-1 min-h-0"><CreatorIframe mode="user" savedState={userProfile.vrState?.chibi?.state ?? figure?.state} draftKey="studio_user_chibi" title="你的 Chibi 形象" subtitle="FIGURE STUDIO" onConfirm={saveChibi} /></div></div>;
     return <div className="home-figure-studio fixed inset-0 z-[75] flex flex-col bg-[#f4f5ef] text-[#26372c]" style={{...homelyPaletteStyle(theme?.homelyPalette), paddingTop: 'var(--chrome-top)', paddingBottom: 'var(--safe-bottom)'}}>
-        <header className="flex items-center gap-4 p-4"><BackButton onClick={onClose} /><h2 className="text-lg font-semibold">{name}的手办柜</h2></header>
+        <header className="flex items-center gap-4 p-4"><BackButton onClick={onClose} /><h2 className="text-lg font-semibold">{name}的手辦櫃</h2></header>
         <div className="flex-1 overflow-auto px-5 pb-8 max-w-xl w-full mx-auto">
             <div className="grid grid-cols-2 gap-4">
-                <button className="rounded-2xl bg-white border border-[#d7dfd1] p-4 flex flex-col items-center gap-3" onClick={() => setEditing('source')} aria-label={figure?.state?'编辑 3D 形象':'开始捏 3D 形象'}>
+                <button className="rounded-2xl bg-white border border-[#d7dfd1] p-4 flex flex-col items-center gap-3" onClick={() => setEditing('source')} aria-label={figure?.state?'編輯 3D 形象':'開始捏 3D 形象'}>
                     {figure?.img?<TokenImg value={figure.img} className="w-full h-44 object-contain"/>:<UserCircle size={104} weight="duotone" className="h-44 text-[#a5b99a]"/>}
-                    <span className="font-semibold">家园形象</span><span className="text-xs text-[#627062]">{figure?.state?'点击换装':'＋ 捏一个 3D 形象'}</span>
+                    <span className="font-semibold">家園形象</span><span className="text-xs text-[#627062]">{figure?.state?'點選換裝':'＋ 捏一個 3D 形象'}</span>
                 </button>
-                {!char&&<button className="rounded-2xl bg-white border border-[#d7dfd1] p-4 flex flex-col items-center gap-3" onClick={()=>setEditing('chibi')} aria-label="编辑 Chibi 形象">
+                {!char&&<button className="rounded-2xl bg-white border border-[#d7dfd1] p-4 flex flex-col items-center gap-3" onClick={()=>setEditing('chibi')} aria-label="編輯 Chibi 形象">
                     {userProfile.vrState?.chibi?.img?<TokenImg value={userProfile.vrState.chibi.img} className="w-full h-44 object-contain"/>:<Plus size={64} className="h-44 text-[#a5b99a]"/>}
-                    <span className="font-semibold">Chibi 形象</span><span className="text-xs text-[#627062]">{userProfile.vrState?.chibi?.state?'点击换装':'＋ 捏一个 Chibi'}</span>
+                    <span className="font-semibold">Chibi 形象</span><span className="text-xs text-[#627062]">{userProfile.vrState?.chibi?.state?'點選換裝':'＋ 捏一個 Chibi'}</span>
                 </button>}
             </div>
-            <p className="mt-4 text-xs text-[#627062]">点击手办开始编辑，两个形象分别保存。</p>
+            <p className="mt-4 text-xs text-[#627062]">點選手辦開始編輯，兩個形象分別儲存。</p>
         </div>
     </div>;
 }

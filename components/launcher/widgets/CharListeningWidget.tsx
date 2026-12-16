@@ -45,7 +45,7 @@ const CharListeningWidget: React.FC<LauncherWidgetProps> = ({ size, config, edit
             <span className="sully-widget-meta block truncate text-[11px] opacity-65">{listening.artists}</span>
         </span>
     );
-    const idle = listening === null && <WidgetPlaceholder className="flex-1 min-w-0">TA 现在没在听歌</WidgetPlaceholder>;
+    const idle = listening === null && <WidgetPlaceholder className="flex-1 min-w-0">TA 現在沒在聽歌</WidgetPlaceholder>;
 
     if (compact) {
         return (

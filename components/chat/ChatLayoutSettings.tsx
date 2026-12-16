@@ -354,8 +354,8 @@ export default function ChatLayoutSettings({theme,updateTheme}:{theme:OSTheme;up
     const showHeaderBuffs = theme.chatHideHeaderBuffs !== true;
     const showToolTrace = theme.chatHideToolTrace !== true;
 
-return <div><details className="chat-decoration-layout-group"><summary>内置布局</summary><div>
-                    <p className="mb-3 text-[10px] text-slate-400">一键换整套聊天壳（含头像、气泡、间距与细节微调），切预设会先清掉微调残留。</p>
+return <div><details className="chat-decoration-layout-group"><summary>內建佈局</summary><div>
+                    <p className="mb-3 text-[10px] text-slate-400">一鍵換整套聊天殼（含頭像、氣泡、間距與細節微調），切預設會先清掉微調殘留。</p>
                     <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                         {presets.map((preset) => (
                             <button
@@ -369,27 +369,27 @@ return <div><details className="chat-decoration-layout-group"><summary>内置布
                         ))}
                     </div>
                 </div></details>
-<details className="chat-decoration-layout-group"><summary>界面风格</summary><div>
-                    <ChoiceGroup title="聊天壳" items={choices.chrome} value={chromeStyle} onPick={(value) => updateTheme({ chatChromeStyle: value as OSTheme['chatChromeStyle'] })} />
+<details className="chat-decoration-layout-group"><summary>介面風格</summary><div>
+                    <ChoiceGroup title="聊天殼" items={choices.chrome} value={chromeStyle} onPick={(value) => updateTheme({ chatChromeStyle: value as OSTheme['chatChromeStyle'] })} />
                     <div className="mt-4">
-                        <ChoiceGroup title="消息区背景" items={choices.background} value={backgroundStyle} onPick={(value) => updateTheme({ chatBackgroundStyle: value as OSTheme['chatBackgroundStyle'] })} />
+                        <ChoiceGroup title="訊息區背景" items={choices.background} value={backgroundStyle} onPick={(value) => updateTheme({ chatBackgroundStyle: value as OSTheme['chatBackgroundStyle'] })} />
                     </div>
                 </div></details>
-<details className="chat-decoration-layout-group"><summary>头部与在线状态</summary><div>
-                <ChoiceGroup title="头部风格" items={choices.header} value={headerStyle} onPick={(value) => updateTheme({ chatHeaderStyle: value as OSTheme['chatHeaderStyle'] })} />
+<details className="chat-decoration-layout-group"><summary>頭部與線上狀態</summary><div>
+                <ChoiceGroup title="頭部風格" items={choices.header} value={headerStyle} onPick={(value) => updateTheme({ chatHeaderStyle: value as OSTheme['chatHeaderStyle'] })} />
                 <div className="mt-4">
-                    <ChoiceGroup title="头部对齐" items={choices.align} value={headerAlign} onPick={(value) => updateTheme({ chatHeaderAlign: value as OSTheme['chatHeaderAlign'] })} />
+                    <ChoiceGroup title="頭部對齊" items={choices.align} value={headerAlign} onPick={(value) => updateTheme({ chatHeaderAlign: value as OSTheme['chatHeaderAlign'] })} />
                 </div>
                 <div className="mt-4">
-                    <ChoiceGroup title="头部密度" items={choices.density} value={headerDensity} onPick={(value) => updateTheme({ chatHeaderDensity: value as OSTheme['chatHeaderDensity'] })} />
+                    <ChoiceGroup title="頭部密度" items={choices.density} value={headerDensity} onPick={(value) => updateTheme({ chatHeaderDensity: value as OSTheme['chatHeaderDensity'] })} />
                 </div>
                 <div className="mt-4">
-                    <ChoiceGroup title="在线状态样式" items={choices.status} value={statusStyle} onPick={(value) => updateTheme({ chatStatusStyle: value as OSTheme['chatStatusStyle'] })} />
+                    <ChoiceGroup title="線上狀態樣式" items={choices.status} value={statusStyle} onPick={(value) => updateTheme({ chatStatusStyle: value as OSTheme['chatStatusStyle'] })} />
                 </div>
                 <div className="mt-4 flex items-center justify-between rounded-2xl bg-slate-50 px-3 py-2.5">
                     <div className="min-w-0 pr-3">
-                        <div className="text-[11px] font-bold text-slate-700">显示情绪栏</div>
-                        <div className="mt-0.5 text-[10px] text-slate-400">角色名下方的情绪 buff 胶囊；关掉后顶栏更干净（位置/样式也可在「进阶」里用 .sully-chat-buffs 调）。</div>
+                        <div className="text-[11px] font-bold text-slate-700">顯示情緒欄</div>
+                        <div className="mt-0.5 text-[10px] text-slate-400">角色名下方的情緒 buff 膠囊；關掉後頂欄更乾淨（位置/樣式也可在「進階」裡用 .sully-chat-buffs 調）。</div>
                     </div>
                     <button
                         onClick={() => updateTheme({ chatHideHeaderBuffs: showHeaderBuffs })}
@@ -400,52 +400,52 @@ return <div><details className="chat-decoration-layout-group"><summary>内置布
                     </button>
                 </div>
                 </div></details>
-<details className="chat-decoration-layout-group"><summary>气泡与头像</summary><div>
-                <ChoiceGroup title="消息气泡" items={choices.bubble} value={bubbleStyle} onPick={(value) => updateTheme({ chatBubbleStyle: value as OSTheme['chatBubbleStyle'] })} />
+<details className="chat-decoration-layout-group"><summary>氣泡與頭像</summary><div>
+                <ChoiceGroup title="訊息氣泡" items={choices.bubble} value={bubbleStyle} onPick={(value) => updateTheme({ chatBubbleStyle: value as OSTheme['chatBubbleStyle'] })} />
                 <div className="mt-4">
-                    <ChoiceGroup title="头像形状" items={choices.avatarShape} value={avatarShape} onPick={(value) => updateTheme({ chatAvatarShape: value as OSTheme['chatAvatarShape'] })} />
+                    <ChoiceGroup title="頭像形狀" items={choices.avatarShape} value={avatarShape} onPick={(value) => updateTheme({ chatAvatarShape: value as OSTheme['chatAvatarShape'] })} />
                 </div>
                 <div className="mt-4">
-                    <ChoiceGroup title="头像尺寸" items={choices.avatarSize} value={avatarSize} onPick={(value) => updateTheme({ chatAvatarSize: value as OSTheme['chatAvatarSize'] })} />
+                    <ChoiceGroup title="頭像尺寸" items={choices.avatarSize} value={avatarSize} onPick={(value) => updateTheme({ chatAvatarSize: value as OSTheme['chatAvatarSize'] })} />
                 </div>
                 <div className="mt-4">
-                    <ChoiceGroup title="头像出现频率" items={choices.avatarMode} value={avatarMode} onPick={(value) => updateTheme({ chatAvatarMode: value as OSTheme['chatAvatarMode'] })} />
+                    <ChoiceGroup title="頭像出現頻率" items={choices.avatarMode} value={avatarMode} onPick={(value) => updateTheme({ chatAvatarMode: value as OSTheme['chatAvatarMode'] })} />
                 </div>
                 <div className="mt-4">
-                    <ChoiceGroup title="消息密度" items={choices.spacing} value={messageSpacing} onPick={(value) => updateTheme({ chatMessageSpacing: value as OSTheme['chatMessageSpacing'] })} />
+                    <ChoiceGroup title="訊息密度" items={choices.spacing} value={messageSpacing} onPick={(value) => updateTheme({ chatMessageSpacing: value as OSTheme['chatMessageSpacing'] })} />
                 </div>
                 <div className="mt-4">
                     <ChoiceGroup title="时间戳" items={choices.timestamp} value={showTimestamp} onPick={(value) => updateTheme({ chatShowTimestamp: value as OSTheme['chatShowTimestamp'], chatTimestampLayoutManual: true })} />
-                    <p className="mt-1.5 text-[10px] text-slate-400">白框隐藏了时间？点「始终显示」即可恢复显示，不影响头像和引用美化。</p>
+                    <p className="mt-1.5 text-[10px] text-slate-400">白框隱藏了時間？點「始終顯示」即可恢復顯示，不影響頭像和引用美化。</p>
                 </div>
                 <div className="mt-4">
-                    <ChoiceGroup title="时间位置" items={choices.timestampPosition} value={timestampPosition} onPick={(value) => updateTheme({ chatTimestampPosition: value as OSTheme['chatTimestampPosition'], ...(showTimestamp !== 'never' ? { chatTimestampLayoutManual: true } : {}) })} />
-                    <p className="mt-1.5 text-[10px] text-slate-400">具体字号、胶囊底色或装饰可在「白框」里用 .sully-chat-time-divider 与 .sully-chat-timestamp 自定义。</p>
+                    <ChoiceGroup title="時間位置" items={choices.timestampPosition} value={timestampPosition} onPick={(value) => updateTheme({ chatTimestampPosition: value as OSTheme['chatTimestampPosition'], ...(showTimestamp !== 'never' ? { chatTimestampLayoutManual: true } : {}) })} />
+                    <p className="mt-1.5 text-[10px] text-slate-400">具體字號、膠囊底色或裝飾可在「白框」裡用 .sully-chat-time-divider 與 .sully-chat-timestamp 自訂。</p>
                 </div>
                 <div className="mt-4 flex items-center justify-between rounded-2xl bg-slate-50 px-3 py-2.5">
                     <div className="min-w-0 pr-3">
-                        <div className="text-[11px] font-bold text-slate-700">显示工具调用</div>
-                        <div className="mt-0.5 text-[10px] text-slate-400">云端回复时角色搜过网页、翻过记忆或排过消息，会在那轮最后一条气泡下标出来（样式可用 .sully-chat-tool-trace 调）。</div>
+                        <div className="text-[11px] font-bold text-slate-700">顯示工具呼叫</div>
+                        <div className="mt-0.5 text-[10px] text-slate-400">雲端回覆時角色搜過網頁、翻過記憶或排過訊息，會在那輪最後一條氣泡下標出來（樣式可用 .sully-chat-tool-trace 調）。</div>
                     </div>
                     <button
                         onClick={() => updateTheme({ chatHideToolTrace: showToolTrace })}
                         className={`chat-layout-switch relative h-6 w-11 shrink-0 rounded-full transition-colors ${showToolTrace ? 'bg-primary' : 'bg-slate-300'}`}
                         aria-pressed={showToolTrace}
-                        aria-label="显示工具调用"
+                        aria-label="顯示工具呼叫"
                     >
                         <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${showToolTrace ? 'left-[22px]' : 'left-0.5'}`} />
                     </button>
                 </div>
                 </div></details>
-<details className="chat-decoration-layout-group" open><summary>细节微调</summary><div><ChatFineTunePanel value={theme} onChange={updateTheme}/><button className="chat-decoration-link" onClick={()=>updateTheme({...FINE_TUNE_DEFAULTS})}>微调恢复默认</button></div></details>
-<details className="chat-decoration-layout-group"><summary>表情包与输入栏</summary><div>
+<details className="chat-decoration-layout-group" open><summary>細節微調</summary><div><ChatFineTunePanel value={theme} onChange={updateTheme}/><button className="chat-decoration-link" onClick={()=>updateTheme({...FINE_TUNE_DEFAULTS})}>微調恢復預設</button></div></details>
+<details className="chat-decoration-layout-group"><summary>表情包與輸入欄</summary><div>
                     <ChoiceGroup title="表情包大小" items={choices.emojiSize} value={theme.chatEmojiSize || 'small'} onPick={(value) => updateTheme({ chatEmojiSize: value as OSTheme['chatEmojiSize'] })} />
-                    <p className="mt-2 text-[10px] text-slate-400">调整当前范围内的表情包图片尺寸；全局默认也会用于群聊。用自定义 CSS 调过尺寸的美化会继续覆盖这里的设置。</p>
+                    <p className="mt-2 text-[10px] text-slate-400">調整目前範圍內的表情包圖片尺寸；全域預設也會用於群聊。用自訂 CSS 調過尺寸的美化會繼續覆蓋這裡的設定。</p>
                     <div className="mt-4">
-                        <ChoiceGroup title="输入栏风格" items={choices.input} value={inputStyle} onPick={(value) => updateTheme({ chatInputStyle: value as OSTheme['chatInputStyle'] })} />
+                        <ChoiceGroup title="輸入欄風格" items={choices.input} value={inputStyle} onPick={(value) => updateTheme({ chatInputStyle: value as OSTheme['chatInputStyle'] })} />
                     </div>
                     <div className="mt-4">
-                        <ChoiceGroup title="发送按钮" items={choices.send} value={sendButtonStyle} onPick={(value) => updateTheme({ chatSendButtonStyle: value as OSTheme['chatSendButtonStyle'] })} />
+                        <ChoiceGroup title="傳送按鈕" items={choices.send} value={sendButtonStyle} onPick={(value) => updateTheme({ chatSendButtonStyle: value as OSTheme['chatSendButtonStyle'] })} />
                     </div>
                 </div></details></div>;
 }

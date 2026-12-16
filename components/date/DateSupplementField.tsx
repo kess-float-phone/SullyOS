@@ -45,10 +45,10 @@ export default function DateSupplementField({ char, className, expandable = fals
         <div className="relative">
             <textarea aria-label="自定义补充" value={draft} onChange={e => change(e.target.value)} onBlur={flush}
                 rows={3} className={className} placeholder="例如：多些对白，少写心理活动。" />
-            {expandable && <button type="button" aria-label="展开自定义补充" onClick={() => setExpanded(true)}
-                className="absolute bottom-2 right-2 px-3 py-1.5 rounded-lg bg-white text-xs font-semibold text-primary shadow-sm">↗ 展开</button>}
+            {expandable && <button type="button" aria-label="展開自訂補充" onClick={() => setExpanded(true)}
+                className="absolute bottom-2 right-2 px-3 py-1.5 rounded-lg bg-white text-xs font-semibold text-primary shadow-sm">↗ 展開</button>}
         </div>
-        <p className="date-writing__hint">自动保存到当前角色，从下一条回复起，每次见面都会使用。</p>
+        <p className="date-writing__hint">自動儲存到目前角色，從下一條回覆起，每次見面都會使用。</p>
         {expanded && <DateExtraEditor value={draft} onChange={change} onClose={() => { flush(); setExpanded(false); }} />}
     </>;
 }

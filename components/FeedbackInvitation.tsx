@@ -71,10 +71,10 @@ export function FeedbackInvitationDialog({ onClose }: { onClose: () => void }) {
                 }}>
                 <div className="sully-repo-tape" aria-hidden="true" />
                 <div className="sully-repo-scroll">
-                    <header className="sully-repo-topline"><span>糯米机 · 作者来信</span><span aria-hidden="true">一张小纸条 ↗</span></header>
+                    <header className="sully-repo-topline"><span>糯米機 · 作者來信</span><span aria-hidden="true">一張小紙條 ↗</span></header>
                     <div className="sully-repo-hero">
                         <div>
-                            <span className="sully-repo-aside">（悄悄探头）</span>
+                            <span className="sully-repo-aside">（悄悄探頭）</span>
                             <h2 id="feedback-invitation-title">想蹲一份<br /><span>你的 repo</span><i aria-hidden="true">！</i></h2>
                         </div>
                         <svg className="sully-repo-cat" viewBox="0 0 132 152" fill="none" aria-hidden="true">
@@ -92,23 +92,23 @@ export function FeedbackInvitationDialog({ onClose }: { onClose: () => void }) {
                         </svg>
                     </div>
                     <div id="feedback-invitation-body" className="sully-repo-copy">
-                        <p>你的小手机里，最近发生了什么？</p>
-                        <p>欢迎在 <strong>小红书 / DC 社区</strong> 晒晒使用体验。喜欢的小功能、和角色发生的趣事，都想看看！几句话、几张图就很好。</p>
+                        <p>你的小手機裡，最近發生了什麼？</p>
+                        <p>歡迎在 <strong>小紅書 / DC 社群</strong> 曬曬使用體驗。喜歡的小功能、和角色發生的趣事，都想看看！幾句話、幾張圖就很好。</p>
                         <div className="sully-repo-note">
-                            <span className="sully-repo-note-label">作者的更新动力</span>
-                            <p>原来真的有人在玩<br />我做的小手机啊 <span aria-hidden="true">:)</span></p>
+                            <span className="sully-repo-note-label">作者的更新動力</span>
+                            <p>原來真的有人在玩<br />我做的小手機啊 <span aria-hidden="true">:)</span></p>
                             <span className="sully-repo-note-star" aria-hidden="true">✳</span>
                         </div>
-                        <p className="sully-repo-closing">糯米机是免费项目。你愿意分享的每一份真实 repo，都是让我继续更新的一点动力。</p>
+                        <p className="sully-repo-closing">糯米機是免費專案。你願意分享的每一份真實 repo，都是讓我繼續更新的一點動力。</p>
                         {/* iOS 包不带打赏入口：打赏须走应用内购买（docs/ios-package.md）。 */}
-                        {packageHas('tipping') && <section className="sully-repo-support" aria-label="打赏 Sully">
-                            <h3>也可以打赏 Sully</h3>
-                            <p>用于项目的更新与维护。按心意与余力，完全自愿，不影响正常使用。</p>
-                            <img src={wechatCode} alt="Sully 的微信赞赏码" width="168" height="168" loading="lazy" />
-                            <span>长按保存图片，用微信扫一扫</span>
+                        {packageHas('tipping') && <section className="sully-repo-support" aria-label="打賞 Sully">
+                            <h3>也可以打賞 Sully</h3>
+                            <p>用於專案的更新與維護。按心意與餘力，完全自願，不影響正常使用。</p>
+                            <img src={wechatCode} alt="Sully 的微信讚賞碼" width="168" height="168" loading="lazy" />
+                            <span>長按儲存圖片，用微信掃一掃</span>
                         </section>}
                     </div>
-                    <div className="sully-repo-signoff"><span>谢谢你来玩，故事还在继续。</span><span>— 作者留</span></div>
+                    <div className="sully-repo-signoff"><span>謝謝你來玩，故事還在繼續。</span><span>— 作者留</span></div>
                 </div>
                 <button ref={button} type="button" onClick={onClose} className="sully-repo-button">我知道了</button>
             </section>

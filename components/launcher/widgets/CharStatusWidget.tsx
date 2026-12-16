@@ -69,7 +69,7 @@ const CharStatusWidget: React.FC<LauncherWidgetProps> = ({ size, config, editing
                 {(moodChip || next) && (
                     <span className="shrink-0 max-w-[38%] flex flex-col items-end gap-1">
                         {moodChip}
-                        {next && <span className="sully-widget-time text-[10px] opacity-60 tabular-nums truncate max-w-full">下一项 {next.startTime}</span>}
+                        {next && <span className="sully-widget-time text-[10px] opacity-60 tabular-nums truncate max-w-full">下一項 {next.startTime}</span>}
                     </span>
                 )}
             </WidgetCard>

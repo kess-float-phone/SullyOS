@@ -148,7 +148,7 @@ const TrackerCreateSheet: React.FC<Props> = ({ visible, existingTrackers, onCanc
                         className="text-[11px] mt-3"
                         style={{ ...CUTE_STACK, color: PAPER_TONES.inkSoft }}
                     >
-                        从模板挑一个 · 或者从零造一个属于你的
+                        從模板挑一個 · 或者從零造一個屬於你的
                     </div>
                 </div>
 
@@ -176,7 +176,7 @@ const TrackerCreateSheet: React.FC<Props> = ({ visible, existingTrackers, onCanc
                             border: `1.5px solid ${PAPER_TONES.accentLavender}`,
                         }}
                     >
-                        ✦ 从 零 造
+                        ✦ 從 零 造
                     </button>
                 </div>
 
@@ -213,7 +213,7 @@ const TrackerCreateSheet: React.FC<Props> = ({ visible, existingTrackers, onCanc
                             border: `1.5px solid ${PAPER_TONES.spine}`,
                         }}
                     >
-                        <X className="w-3.5 h-3.5" /> 关上
+                        <X className="w-3.5 h-3.5" /> 關上
                     </button>
                 </div>
             </div>
@@ -270,7 +270,7 @@ const TemplateGallery: React.FC<{
                         {added ? (
                             <span className="flex items-center gap-1 text-[10px] font-bold" style={{ ...CUTE_STACK, color: PAPER_TONES.inkSoft }}>
                                 <Check className="w-3 h-3" weight="bold" />
-                                已添加
+                                已新增
                             </span>
                         ) : (
                             <span
@@ -282,7 +282,7 @@ const TemplateGallery: React.FC<{
                                 }}
                             >
                                 <Plus className="w-3 h-3" weight="bold" />
-                                启用
+                                啟用
                             </span>
                         )}
                     </div>
@@ -304,12 +304,12 @@ const CustomBuilder: React.FC<{
     <div className="px-5 pb-3 space-y-4">
         {/* 名字 */}
         <div>
-            <Label>这个 tracker 叫什么</Label>
+            <Label>這個 tracker 叫什麼</Label>
             <input
                 type="text"
                 value={name}
                 onChange={e => setName(e.target.value)}
-                placeholder="今天有没有偏头痛 / 今天读了多久书 …"
+                placeholder="今天有沒有偏頭痛 / 今天讀了多久書 …"
                 className="w-full outline-none rounded-lg px-3 py-2.5"
                 style={{
                     ...SERIF_STACK,
@@ -323,7 +323,7 @@ const CustomBuilder: React.FC<{
 
         {/* 图标 */}
         <div>
-            <Label>挑个图标</Label>
+            <Label>挑個圖示</Label>
             <div className="flex flex-wrap gap-2">
                 {ICON_SUGGEST.map(em => (
                     <button
@@ -343,7 +343,7 @@ const CustomBuilder: React.FC<{
 
         {/* 颜色 */}
         <div>
-            <Label>挑个颜色</Label>
+            <Label>挑個顏色</Label>
             <div className="flex flex-wrap gap-2">
                 {COLOR_SWATCHES.map(s => (
                     <button
@@ -363,7 +363,7 @@ const CustomBuilder: React.FC<{
 
         {/* 主字段 */}
         <div>
-            <Label>每天打卡时,需要填什么</Label>
+            <Label>每天打卡時,需要填什麼</Label>
             <div className="grid grid-cols-2 gap-2 mb-2">
                 {FIELD_KINDS.map(fk => {
                     const active = fieldKind === fk.kind;
@@ -422,7 +422,7 @@ const CustomBuilder: React.FC<{
                     PREVIEW
                 </div>
                 <div className="text-[14px] font-bold" style={{ ...SERIF_STACK, color: PAPER_TONES.ink }}>
-                    {name || '(还没起名)'}
+                    {name || '(還沒起名)'}
                 </div>
             </div>
             <SparkleDot size={12} color={color} />
@@ -441,7 +441,7 @@ const CustomBuilder: React.FC<{
             }}
         >
             <Sparkle weight="fill" className="w-4 h-4" />
-            创 建 ♡
+            創 建 ♡
         </button>
     </div>
 );

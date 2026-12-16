@@ -17,11 +17,11 @@ export default function SystemErrorDiagnosticDetails() {
     return (
         <details className="group w-full py-3 text-left" onToggle={() => setCopyStatus('')}>
             <summary className="flex cursor-pointer list-none items-center gap-2 font-medium text-slate-600 [&::-webkit-details-marker]:hidden">
-                本次运行错误记录（{systemLogs.length} 条，不含聊天正文与密钥）
+                本次執行錯誤記錄（{systemLogs.length} 條，不含聊天正文與金鑰）
                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor" aria-hidden="true" className="ml-auto h-3 w-3 shrink-0 text-slate-300 transition-transform group-open:rotate-180"><path strokeLinecap="round" strokeLinejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" /></svg>
             </summary>
             <p className="mt-2 leading-relaxed">
-                顶部报错胶囊关闭后仍可在此回看和复制本次打开期间的接口及运行错误记录。
+                頂部報錯膠囊關閉後仍可在此回看和複製本次開啟期間的介面及執行錯誤記錄。
             </p>
             <textarea
                 aria-label="本次运行错误记录"
@@ -54,7 +54,7 @@ export default function SystemErrorDiagnosticDetails() {
                         }
                     }}
                 >
-                    复制错误记录
+                    複製錯誤記錄
                 </button>
                 {systemLogs.length > 0 && (
                     <button

@@ -33,10 +33,10 @@ export default function DecorationGuide({step,onNext,onSkip}:{step:number;onNext
  if(!item||blocked)return null;
  return createPortal(<div className="dress-guide-layer">
   {rect&&<div aria-hidden="true" className="dress-guide-focus" style={rect}/>}
-  <section role="region" aria-label="聊天装扮使用引导" aria-live="polite" className="dress-guide-note">
-   <header><small>认识聊天装扮 · {step+1}/{steps.length}</small><button onClick={onSkip}>跳过引导</button></header>
+  <section role="region" aria-label="聊天裝扮使用引導" aria-live="polite" className="dress-guide-note">
+   <header><small>認識聊天裝扮 · {step+1}/{steps.length}</small><button onClick={onSkip}>跳過引導</button></header>
    <h3>{item[1]}</h3><p>{item[2]}</p>
-   {item[3]?<button className="dress-guide-next" onClick={onNext}>{item[3]} →</button>:<small className="dress-guide-wait">轻点高亮的按钮，继续体验</small>}
+   {item[3]?<button className="dress-guide-next" onClick={onNext}>{item[3]} →</button>:<small className="dress-guide-wait">輕點高亮的按鈕，繼續體驗</small>}
   </section>
  </div>,document.body);
 }

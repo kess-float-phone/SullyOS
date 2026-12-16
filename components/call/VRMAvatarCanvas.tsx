@@ -624,7 +624,7 @@ const VRMAvatarCanvas: React.FC<VRMAvatarCanvasProps> = ({
     };
   }, [modelUrl, maxFps]);
 
-  return <div ref={hostRef} className="absolute inset-0 touch-none" aria-label="VRM 角色舞台" />;
+  return <div ref={hostRef} className="absolute inset-0 touch-none" aria-label="VRM 角色舞臺" />;
 };
 
 export default VRMAvatarCanvas;

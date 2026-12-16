@@ -20,10 +20,10 @@ const DevDebugAboutRow: React.FC = () => {
     return (
         <button type="button" onClick={open} disabled={available} className="flex w-full items-center justify-between border-t border-slate-100 py-3 text-left text-sm text-slate-700 active:opacity-60 disabled:active:opacity-100">
             <span>
-                调试工具
-                <span className="mt-0.5 block text-xs text-slate-400">排查问题用的诊断面板，重启 App 后自动收起</span>
+                除錯工具
+                <span className="mt-0.5 block text-xs text-slate-400">排查問題用的診斷面板，重啟 App 後自動收起</span>
             </span>
-            <span className="text-xs text-slate-400">{available ? '已打开' : '打开'}</span>
+            <span className="text-xs text-slate-400">{available ? '已開啟' : '打开'}</span>
         </button>
     );
 };

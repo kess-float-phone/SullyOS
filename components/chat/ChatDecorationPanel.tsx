@@ -61,51 +61,51 @@ export default function ChatDecorationPanel({character:char,theme,themes,updateC
  };
  const switchTab=(next:DecorationTab)=>setTab(next);
  return createPortal(<>
-  {collapsed&&<button type="button" className="chat-decoration-return" onClick={()=>setCollapsed(false)}>返回装扮</button>}
-  <aside className={`chat-decoration ${collapsed?'is-collapsed':''}`} aria-label="ChatApp 装扮" style={{backgroundColor:`rgba(250,249,252,${panelOpacity/100})`}}>
+  {collapsed&&<button type="button" className="chat-decoration-return" onClick={()=>setCollapsed(false)}>返回裝扮</button>}
+  <aside className={`chat-decoration ${collapsed?'is-collapsed':''}`} aria-label="ChatApp 裝扮" style={{backgroundColor:`rgba(250,249,252,${panelOpacity/100})`}}>
    <header className="chat-decoration-heading">
-    <div><small>CHATAPP</small><h2>装扮</h2></div>
+    <div><small>CHATAPP</small><h2>裝扮</h2></div>
     <label className="chat-decoration-opacity"><span>透明度 <output>{panelOpacity}%</output></span><input type="range" aria-label="面板透明度" min="30" max="100" step="5" value={panelOpacity} style={{['--slider-fill' as string]:`${(panelOpacity-30)/70*100}%`}} onChange={event=>setPanelOpacity(Number(event.target.value))}/></label>
-    <div className="chat-decoration-tools"><button type="button" disabled={presetBusy} onClick={()=>setCollapsed(!collapsed)}>{collapsed?'展开':'看效果'}</button><button type="button" disabled={presetBusy} onClick={onClose}>完成</button></div>
+    <div className="chat-decoration-tools"><button type="button" disabled={presetBusy} onClick={()=>setCollapsed(!collapsed)}>{collapsed?'展開':'看效果'}</button><button type="button" disabled={presetBusy} onClick={onClose}>完成</button></div>
    </header>
    {!collapsed&&<>
-    <div className="chat-decoration-scope"><span>正在设置</span><div className="chat-decoration-scope-buttons" role="group" aria-label="正在设置"><button type="button" aria-pressed={!global} disabled={presetBusy} onClick={()=>setScope('character')} title={`${char.name}专属`}>{char.name}专属</button><button type="button" aria-pressed={global} disabled={presetBusy} onClick={()=>setScope('global')}>全局默认</button></div></div>
-    <p className="chat-decoration-summary">{global?'全局修改会影响未单独定制的聊天。':`布局${customized?'已单独定制':'跟随全局'} · 气泡 ${activeBubble?.name||'默认'}`}</p>
-    <nav className="chat-decoration-tabs" aria-label="装扮分类">{tabs.map(item=><button key={item.id} type="button" aria-pressed={tab===item.id} disabled={presetBusy} onClick={()=>switchTab(item.id)}>{item.name}</button>)}</nav>
+    <div className="chat-decoration-scope"><span>正在設定</span><div className="chat-decoration-scope-buttons" role="group" aria-label="正在設定"><button type="button" aria-pressed={!global} disabled={presetBusy} onClick={()=>setScope('character')} title={`${char.name}专属`}>{char.name}專屬</button><button type="button" aria-pressed={global} disabled={presetBusy} onClick={()=>setScope('global')}>全域預設</button></div></div>
+    <p className="chat-decoration-summary">{global?'全域修改會影響未單獨定製的聊天。':`布局${customized?'已单独定制':'跟随全局'} · 气泡 ${activeBubble?.name||'默认'}`}</p>
+    <nav className="chat-decoration-tabs" aria-label="裝扮分類">{tabs.map(item=><button key={item.id} type="button" aria-pressed={tab===item.id} disabled={presetBusy} onClick={()=>switchTab(item.id)}>{item.name}</button>)}</nav>
     <div className="chat-decoration-body" key={tab}>
      {tab==='presets'&&<ChatDecorationPresets onBusyChange={setPresetBusy} target={global?'全局默认':`${char.name}专属`} scope={scope} currentBubble={activeBubble} exportCurrent={name=>exportDecoration(name,theme,global?undefined:char,activeBubble)} onApply={async(preset,parts)=>{await applyPreset(preset,parts);await startBeautyUsage(await decorationSourceKey(preset),global?'chat:global':'chat:'+char.id);}}/>}
      {tab==='layout'&&<>
-      <h3>界面与头像</h3>
-      {!global&&<label className="chat-decoration-toggle"><span>为 {char.name} 单独调整布局<small>关闭后跟随全局，已调好的内容会保留。</small></span><Switch aria-label={`为 ${char.name} 单独调整布局`} checked={customized} onChange={()=>updateCharacter({chatFineTune:{...override,enabled:!customized}})}/></label>}
+      <h3>介面與頭像</h3>
+      {!global&&<label className="chat-decoration-toggle"><span>為 {char.name} 单独调整布局<small>關閉後跟隨全域，已調好的內容會保留。</small></span><Switch aria-label={`为 ${char.name} 单独调整布局`} checked={customized} onChange={()=>updateCharacter({chatFineTune:{...override,enabled:!customized}})}/></label>}
       {(global||customized)?<ChatLayoutSettings theme={effective} updateTheme={patch=>{
         if(global){void updateTheme(patch);return;}
         const fine=Object.fromEntries(Object.entries(patch).filter(([key])=>(CHAT_FINE_TUNE_KEYS as readonly string[]).includes(key)));
         void updateCharacter({chatAppearance:{...char.chatAppearance,...patch},chatFineTune:{...override,...fine,enabled:true}});
-      }}/>:<p className="chat-decoration-note">想一起调整所有聊天，可以在上方切换到「全局默认」。</p>}
-      <p className="chat-decoration-note">单换部件后，聊天会使用最后选择的样式。</p>
+      }}/>:<p className="chat-decoration-note">想一起調整所有聊天，可以在上方切換到「全域預設」。</p>}
+      <p className="chat-decoration-note">單換部件後，聊天會使用最後選擇的樣式。</p>
      </>}
      {tab==='bubbles'&&<>
-      <h3>气泡主题</h3>
-      {!global&&<button className="chat-decoration-link" onClick={()=>updateCharacter({bubbleStyle:undefined})}>跟随全局气泡</button>}
+      <h3>氣泡主題</h3>
+      {!global&&<button className="chat-decoration-link" onClick={()=>updateCharacter({bubbleStyle:undefined})}>跟隨全域氣泡</button>}
       {<div className="chat-decoration-bubbles">{themes.map(item=><button key={item.id} type="button" aria-pressed={activeBubble?.id===item.id} onClick={()=>global?updateTheme({chatDefaultBubbleStyle:item.id}):updateCharacter({bubbleStyle:item.id})}><span className="chat-decoration-bubble-sample" style={{background:item.user.backgroundColor,color:item.user.textColor,borderRadius:Math.min(item.user.borderRadius,16)}}>你好呀</span><span>{item.name}</span></button>)}</div>}
-      <button className="chat-decoration-link" onClick={onOpenWorkshop}>打开气泡制作器 →</button>
+      <button className="chat-decoration-link" onClick={onOpenWorkshop}>開啟氣泡製作器 →</button>
      </>}
      {tab==='background'&&<>
       <h3>聊天背景</h3>
-      {global&&<label className="chat-decoration-field">默认背景底纹<select value={theme.chatBackgroundStyle||'plain'} onChange={e=>updateTheme({chatBackgroundStyle:e.target.value as OSTheme['chatBackgroundStyle']})}>{[['plain','纯色'],['grid','网格'],['paper','纸张'],['mesh','柔光']].map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label>}
-       {displayedBackground?<img className="chat-decoration-background" src={displayedBackground} alt="当前聊天背景"/>:<p className="chat-decoration-note">当前使用全局背景；可以为这个角色换一张图片。</p>}
-       <label className="chat-decoration-upload">选择背景图片<input aria-label="选择背景图片" type="file" accept="image/*" onChange={e=>{const f=e.target.files?.[0];if(f){if(global)void putImageBlob(f).then(ref=>updateTheme({chatBackground:ref}));else onBgUpload(f);}e.target.value='';}}/></label>
-       {(global?theme.chatBackground:char.chatBackground!==undefined)&&<button className="chat-decoration-link" onClick={()=>setConfirmAction('removeBackground')}>{global?'移除全局背景图片':'移除专属背景，跟随全局'}</button>}
+      {global&&<label className="chat-decoration-field">預設背景底紋<select value={theme.chatBackgroundStyle||'plain'} onChange={e=>updateTheme({chatBackgroundStyle:e.target.value as OSTheme['chatBackgroundStyle']})}>{[['plain','纯色'],['grid','网格'],['paper','纸张'],['mesh','柔光']].map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label>}
+       {displayedBackground?<img className="chat-decoration-background" src={displayedBackground} alt="目前聊天背景"/>:<p className="chat-decoration-note">目前使用全域背景；可以為這個角色換一張圖片。</p>}
+       <label className="chat-decoration-upload">選擇背景圖片<input aria-label="選擇背景圖片" type="file" accept="image/*" onChange={e=>{const f=e.target.files?.[0];if(f){if(global)void putImageBlob(f).then(ref=>updateTheme({chatBackground:ref}));else onBgUpload(f);}e.target.value='';}}/></label>
+       {(global?theme.chatBackground:char.chatBackground!==undefined)&&<button className="chat-decoration-link" onClick={()=>setConfirmAction('removeBackground')}>{global?'移除全域背景圖片':'移除专属背景，跟随全局'}</button>}
      </>}
-     {tab==='psyche'&&<> {!global&&<button className="chat-decoration-link" onClick={()=>{if(char?.thinkingChainStyle||char?.thinkingChainCustomColors||char?.thinkingChainCustomCss){setConfirmAction('resetPsyche');}else{void updateCharacter({thinkingChainStyle:undefined,thinkingChainCustomColors:undefined,thinkingChainCustomCss:undefined});}}}>跟随全局心象</button>}<PsycheAppearanceEditor appearance={resolvePsycheAppearance(theme,global?undefined:char)} onChange={patch=>{const next={...resolvePsycheAppearance(theme,global?undefined:char),...patch};if(global)void updateTheme({chatPsyche:next});else void updateCharacter({thinkingChainStyle:next.styleId,thinkingChainCustomColors:{bg:'#1f2937',accent:'#fbbf24',text:'#f1f5f9',...next.customColors},thinkingChainCustomCss:next.customCss||''});}}/></>}
+     {tab==='psyche'&&<> {!global&&<button className="chat-decoration-link" onClick={()=>{if(char?.thinkingChainStyle||char?.thinkingChainCustomColors||char?.thinkingChainCustomCss){setConfirmAction('resetPsyche');}else{void updateCharacter({thinkingChainStyle:undefined,thinkingChainCustomColors:undefined,thinkingChainCustomCss:undefined});}}}>跟隨全域心象</button>}<PsycheAppearanceEditor appearance={resolvePsycheAppearance(theme,global?undefined:char)} onChange={patch=>{const next={...resolvePsycheAppearance(theme,global?undefined:char),...patch};if(global)void updateTheme({chatPsyche:next});else void updateCharacter({thinkingChainStyle:next.styleId,thinkingChainCustomColors:{bg:'#1f2937',accent:'#fbbf24',text:'#f1f5f9',...next.customColors},thinkingChainCustomCss:next.customCss||''});}}/></>}
      {tab==='sound'&&<>
-      <h3>消息提示音</h3>
-      <WhiteboxSoundEditor key={scope} sound={sound} bound={bound} showBind={!global} onChangeSound={changeSound} onChangeBound={changeBound} hint={global?'未设置专属提示音的角色会使用这里的声音。':'角色的新回复到达时响一次。不设置则跟随全局提示音。'}/>
+      <h3>訊息提示音</h3>
+      <WhiteboxSoundEditor key={scope} sound={sound} bound={bound} showBind={!global} onChangeSound={changeSound} onChangeBound={changeBound} hint={global?'未設定專屬提示音的角色會使用這裡的聲音。':'角色的新回覆到達時響一次。不設定則跟隨全域提示音。'}/>
      </>}
      {tab==='css'&&<>
-      <h3>白框 CSS <span className="chat-decoration-former">完整聊天样式</span></h3>
-      <p className="chat-decoration-note">{global?'全局 CSS 先应用，再叠加角色 CSS。':char.chatDecorationCssIsolated?'当前使用导入预设的独立 CSS，不叠加全局 CSS。':'角色 CSS 叠加在全局之上；原来的预设与分享文件仍可使用。'}</p>
-      <details className="chat-decoration-sources"><summary>查看生效来源</summary><p>全局 CSS：{theme.chatChromeCustomCss?.trim()?'已设置':'未设置'}<br/>角色 CSS：{char.chromeCustomCss?.trim()?'已设置':'未设置'}<br/>气泡主题：{activeBubble?.name||'默认'}{activeBubble?.customCss?'（含 CSS）':''}</p></details>
+      <h3>白框 CSS <span className="chat-decoration-former">完整聊天樣式</span></h3>
+      <p className="chat-decoration-note">{global?'全域 CSS 先應用，再疊加角色 CSS。':char.chatDecorationCssIsolated?'目前使用匯入預設的獨立 CSS，不疊加全域 CSS。':'角色 CSS 疊加在全域之上；原來的預設與分享檔案仍可使用。'}</p>
+      <details className="chat-decoration-sources"><summary>檢視生效來源</summary><p>全域 CSS：{theme.chatChromeCustomCss?.trim()?'已設定':'未設定'}<br/>角色 CSS：{char.chromeCustomCss?.trim()?'已設定':'未設定'}<br/>氣泡主題：{activeBubble?.name||'預設'}{activeBubble?.customCss?'（含 CSS）':''}</p></details>
       <fieldset className="min-w-0 border-0 p-0" disabled={presetBusy} aria-busy={presetBusy}>
        <ChromeCssEditor key={scope} value={css||''} onChange={value=>setCss(value)} onSelectPreset={async value=>{
         setPresetBusy(true);
@@ -119,7 +119,7 @@ export default function ChatDecorationPanel({character:char,theme,themes,updateC
   </aside>
   {confirmAction === 'resetPsyche' && (
    <BeautyConfirmDialog
-    title="恢复跟随全局心象？"
+    title="恢復跟隨全域心象？"
     confirm="确认恢复"
     danger
     onClose={() => setConfirmAction(null)}
@@ -127,7 +127,7 @@ export default function ChatDecorationPanel({character:char,theme,themes,updateC
      await updateCharacter({ thinkingChainStyle: undefined, thinkingChainCustomColors: undefined, thinkingChainCustomCss: undefined });
     }}
    >
-    <p>将清除 {char.name} 的专属心象风格、配色和自定义 CSS，改用全局默认设置。</p>
+    <p>將清除 {char.name} 的專屬心象風格、配色和自訂 CSS，改用全域預設設定。</p>
    </BeautyConfirmDialog>
   )}
   {confirmAction === 'removeBackground' && (
@@ -140,12 +140,12 @@ export default function ChatDecorationPanel({character:char,theme,themes,updateC
      await (global ? updateTheme({ chatBackground: undefined }) : updateCharacter({ chatBackground: undefined }));
     }}
    >
-    <p>{global ? '全局默认聊天背景图片将被移除。' : `${char.name} 的专属背景图片将被移除，恢复跟随全局背景。`}</p>
+    <p>{global ? '全域預設聊天背景圖片將被移除。' : `${char.name} 的专属背景图片将被移除，恢复跟随全局背景。`}</p>
    </BeautyConfirmDialog>
   )}
   {tab==='css'&&<>
    <style>{`#sully-safe-reset{position:fixed!important;top:calc(var(--chrome-top, var(--safe-top,0px)) + 6px)!important;left:50%!important;transform:translateX(-50%)!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;display:flex!important;z-index:2147483647!important;}`}</style>
-   <button id="sully-safe-reset" style={{padding:'7px 12px',borderRadius:20,background:'#272537',color:'#fff',border:'1px solid #fff6',fontSize:11}} onClick={()=>setCss('',true)}>还原{global?'全局':'此角色'} CSS</button>
+   <button id="sully-safe-reset" style={{padding:'7px 12px',borderRadius:20,background:'#272537',color:'#fff',border:'1px solid #fff6',fontSize:11}} onClick={()=>setCss('',true)}>還原{global?'全域':'此角色'} CSS</button>
   </>}
  </>,document.body);
 }

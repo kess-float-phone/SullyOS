@@ -101,7 +101,7 @@ const WebRenderer: React.FC<{ content: string }> = ({ content }) => {
                             {/* Placeholder for images since AI can't generate real URLs reliably without tool use */}
                             <div className="h-40 flex items-center justify-center bg-slate-200 text-slate-400 gap-2 flex-col">
                                 <ImageSquare size={28} />
-                                <span className="text-xs text-slate-500">{imgMatch[1] || '外部图片'}</span>
+                                <span className="text-xs text-slate-500">{imgMatch[1] || '外部圖片'}</span>
                             </div>
                         </div>
                     );
@@ -416,7 +416,7 @@ Generate realistic results linking to hypothetical URLs.`;
                     <input 
                         value={urlInput}
                         onChange={(e) => setUrlInput(e.target.value)}
-                        placeholder="搜索或输入网址"
+                        placeholder="搜尋或輸入網址"
                         className="w-full bg-slate-100 border border-slate-200 rounded-full py-4 pl-12 pr-4 shadow-sm focus:shadow-md focus:bg-white focus:border-blue-300 outline-none transition-all text-slate-700"
                         autoFocus
                     />
@@ -452,7 +452,7 @@ Generate realistic results linking to hypothetical URLs.`;
                     className="text-xs text-slate-400 flex items-center gap-1 hover:text-blue-500 transition-colors"
                 >
                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-3 h-3"><path fillRule="evenodd" d="M7.84 1.804A1 1 0 0 1 8.82 1h2.36a1 1 0 0 1 .98.804l.331 1.652a6.993 6.993 0 0 1 1.929 1.115l1.598-.54a1 1 0 0 1 1.186.447l1.18 2.044a1 1 0 0 1-.205 1.251l-1.267 1.113a7.047 7.047 0 0 1 0 2.228l1.267 1.113a1 1 0 0 1 .206 1.25l-1.18 2.045a1 1 0 0 1-1.187.447l-1.598-.54a6.993 6.993 0 0 1-1.929 1.115l-.33 1.652a1 1 0 0 1-.98.804H8.82a1 1 0 0 1-.98-.804l-.331-1.652a6.993 6.993 0 0 1-1.929-1.115l-1.598.54a1 1 0 0 1-1.186-.447l-1.18-2.044a1 1 0 0 1 .205-1.251l1.267-1.114a7.05 7.05 0 0 1 0-2.227L1.821 7.773a1 1 0 0 1-.206-1.25l1.18-2.045a1 1 0 0 1 1.187-.447l1.598.54A6.992 6.992 0 0 1 7.51 3.456l.33-1.652ZM10 13a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z" clipRule="evenodd" /></svg>
-                    配置真实搜索引擎
+                    配置真實搜尋引擎
                 </button>
             </div>
         </div>
@@ -499,7 +499,7 @@ Generate realistic results linking to hypothetical URLs.`;
                         value={urlInput}
                         onChange={(e) => setUrlInput(e.target.value)}
                         onFocus={() => { if(currentUrl === 'home://start') setUrlInput(''); }}
-                        placeholder="搜索或输入网址"
+                        placeholder="搜尋或輸入網址"
                     />
                 </form>
               </div>
@@ -515,7 +515,7 @@ Generate realistic results linking to hypothetical URLs.`;
                 
                 {currentUrl === 'home://start' ? renderStartPage() : (
                     <div className="p-4 pb-24 min-h-full">
-                        {isRealNet && !searchResults && <div className="text-[10px] text-green-600 font-bold bg-green-50 p-2 rounded mb-4 flex items-center gap-2 border border-green-100"><Lightning size={12} weight="fill" /> 已连接 Brave Search 实时网络</div>}
+                        {isRealNet && !searchResults && <div className="text-[10px] text-green-600 font-bold bg-green-50 p-2 rounded mb-4 flex items-center gap-2 border border-green-100"><Lightning size={12} weight="fill" /> 已連線 Brave Search 實時網路</div>}
                         
                         {searchResults ? renderSearchResults() : (
                             <WebRenderer content={content} />
@@ -536,7 +536,7 @@ Generate realistic results linking to hypothetical URLs.`;
             {/* Settings Modal */}
             <Modal 
                 isOpen={showSettings} 
-                title="网络设置" 
+                title="網路設定"
                 onClose={closeSettings}
                 footer={<>
                     <button onClick={closeSettings} className="flex-1 py-3 bg-slate-100 text-slate-500 font-bold rounded-2xl">取消</button>
@@ -545,7 +545,7 @@ Generate realistic results linking to hypothetical URLs.`;
             >
                 <div className="space-y-4">
                     <div>
-                        <label className="text-xs font-bold text-slate-400 uppercase mb-2 block">Brave Search 密钥</label>
+                        <label className="text-xs font-bold text-slate-400 uppercase mb-2 block">Brave Search 金鑰</label>
                         <ApiSecretInput
                             name="brave-search-api-key"
                             value={braveKey} 
@@ -554,16 +554,16 @@ Generate realistic results linking to hypothetical URLs.`;
                             className="w-full bg-slate-100 rounded-xl px-4 py-3 text-sm focus:outline-blue-500 font-mono" 
                         />
                         <p className="text-[10px] text-slate-400 mt-2 leading-relaxed bg-slate-50 p-2 rounded">
-                            <span className="font-bold">注意：</span> 配置 Key 后可搜索现实世界的内容（如B站{packageHas('xiaohongshu') ? '、小红书' : ''}）。<br/>
-                            但页面由 AI 重新排版呈现，可能和原网站不一样。
+                            <span className="font-bold">注意：</span> 配置 Key 後可搜尋現實世界的內容（如B站{packageHas('xiaohongshu') ? '、小紅書' : ''}）。<br/>
+                            但頁面由 AI 重新排版呈現，可能和原網站不一樣。
                         </p>
                     </div>
                     <div className="flex items-center gap-3 bg-slate-50 p-3 rounded-xl border border-slate-100">
                         <div className="flex-1">
-                            <span className="text-sm font-bold text-slate-700 block">启用真实搜索</span>
-                            <span className="text-[10px] text-slate-400 block">搜真实网络内容；搜不到时改由 AI 模拟生成。</span>
+                            <span className="text-sm font-bold text-slate-700 block">啟用真實搜尋</span>
+                            <span className="text-[10px] text-slate-400 block">搜真實網路內容；搜不到時改由 AI 模擬生成。</span>
                         </div>
-                        <Switch checked={useRealSearch} onChange={setUseRealSearch} aria-label="启用真实搜索" />
+                        <Switch checked={useRealSearch} onChange={setUseRealSearch} aria-label="啟用真實搜尋" />
                     </div>
                 </div>
             </Modal>

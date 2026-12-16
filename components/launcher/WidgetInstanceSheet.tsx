@@ -41,7 +41,7 @@ const CharacterFieldEditor = ({ config, onChange }: FieldEditorProps) => {
     const selected = config.charId && characters.some(c => c.id === config.charId) ? config.charId : null;
     return (
         <div className="space-y-1.5">
-            <PickOption label="跟随当前角色" active={!selected} onPick={() => {
+            <PickOption label="跟隨目前角色" active={!selected} onPick={() => {
                 const { charId: _drop, ...rest } = config;
                 onChange(rest);
             }} />
@@ -53,11 +53,11 @@ const CharacterFieldEditor = ({ config, onChange }: FieldEditorProps) => {
 /** 指定群聊：存在 config.groupId；选「第一个群」就去掉这个键。指定的群被删了，组件自动退回第一个群。 */
 const GroupFieldEditor = ({ config, onChange }: FieldEditorProps) => {
     const { groups } = useOS();
-    if (!groups.length) return <p className="px-1 text-sm text-[#8a7a66]">还没有群聊</p>;
+    if (!groups.length) return <p className="px-1 text-sm text-[#8a7a66]">還沒有群聊</p>;
     const selected = config.groupId && groups.some(g => g.id === config.groupId) ? config.groupId : null;
     return (
         <div className="space-y-1.5">
-            <PickOption label="第一个群" active={!selected} onPick={() => {
+            <PickOption label="第一個群" active={!selected} onPick={() => {
                 const { groupId: _drop, ...rest } = config;
                 onChange(rest);
             }} />
@@ -69,12 +69,12 @@ const GroupFieldEditor = ({ config, onChange }: FieldEditorProps) => {
 const AnniversaryFieldEditor = ({ config, onChange }: FieldEditorProps) => {
     const events = useWidgetAnniversaryList(true);
     return <div className="space-y-1.5">
-        <PickOption label="自动选择最近的纪念日" active={!config.anniversaryId} onPick={() => {
+        <PickOption label="自動選擇最近的紀念日" active={!config.anniversaryId} onPick={() => {
             const { anniversaryId: _drop, ...rest } = config;
             onChange(rest);
         }} />
         {events && config.anniversaryId && !events.some(a => a.id === config.anniversaryId)
-            && <p className="px-1 text-sm text-[#685a49]">原纪念日已删除，请重新选择。</p>}
+            && <p className="px-1 text-sm text-[#685a49]">原紀念日已刪除，請重新選擇。</p>}
         <AnniversaryChoices events={events || []}>{a => <PickOption key={a.id} label={`${a.title} · ${a.date}`} active={config.anniversaryId === a.id}
             onPick={() => onChange({ ...config, anniversaryId: a.id })} />}</AnniversaryChoices>
     </div>;
@@ -103,12 +103,12 @@ const ImageFieldEditor = ({ config, onChange }: FieldEditorProps) => {
         <div className="flex items-center gap-3">
             <span className="w-16 h-16 shrink-0 rounded-2xl overflow-hidden bg-[#f6f2ec] flex items-center justify-center">
                 {config.image
-                    ? <TokenImg value={config.image} alt="当前图片" className="w-full h-full object-cover" />
-                    : <span className="text-[11px] text-[#8a7a66]">没有图</span>}
+                    ? <TokenImg value={config.image} alt="目前圖片" className="w-full h-full object-cover" />
+                    : <span className="text-[11px] text-[#8a7a66]">沒有圖</span>}
             </span>
-            <button type="button" onClick={picker.open} className={`${button} bg-[#4b4136] text-white`}>选择图片</button>
+            <button type="button" onClick={picker.open} className={`${button} bg-[#4b4136] text-white`}>選擇圖片</button>
             {config.image && (
-                <button type="button" onClick={() => { void remove(); }} className={`${button} bg-[#fdeeee] text-[#a93232]`}>移除图片</button>
+                <button type="button" onClick={() => { void remove(); }} className={`${button} bg-[#fdeeee] text-[#a93232]`}>移除圖片</button>
             )}
             {picker.input}
             {confirmDialog}
@@ -130,9 +130,9 @@ const FIELD_EDITORS: Partial<Record<WidgetField, { label: string; Editor: React.
     group: { label: '群聊', Editor: GroupFieldEditor },
     calendarScope: { label:'月历范围', Editor:CalendarScopeEditor },
     anniversaryStyle: { label:'卡片样式', Editor:({config,onChange})=><div className="space-y-1.5">
-        <PickOption label="复古纸笺" active={config.style !== 'classic'} onPick={()=>onChange({...config,style:'paper'})} />
-        <PickOption label="经典半透明" active={config.style === 'classic'} onPick={()=>onChange({...config,style:'classic'})} />
-        <PickOption label="显示双人头像" active={config.showAvatars === '1'} onPick={()=>{
+        <PickOption label="復古紙箋" active={config.style !== 'classic'} onPick={()=>onChange({...config,style:'paper'})} />
+        <PickOption label="經典半透明" active={config.style === 'classic'} onPick={()=>onChange({...config,style:'classic'})} />
+        <PickOption label="顯示雙人頭像" active={config.showAvatars === '1'} onPick={()=>{
             const next = { ...config };
             if (config.showAvatars === '1') delete next.showAvatars; else next.showAvatars = '1';
             onChange(next);
@@ -166,9 +166,9 @@ export function WidgetInstanceSheet({ name, sizes, size, fields, config, removab
             footer={<>
                 {removable && (
                     <button type="button" aria-label={`删除${name}`} onClick={onRemove}
-                        className="flex-1 min-h-[44px] py-3 rounded-2xl bg-[#fdeeee] text-[#a93232] font-bold active:scale-95 transition-transform">删除</button>
+                        className="flex-1 min-h-[44px] py-3 rounded-2xl bg-[#fdeeee] text-[#a93232] font-bold active:scale-95 transition-transform">刪除</button>
                 )}
-                <button type="button" aria-label="完成设置" onClick={onClose}
+                <button type="button" aria-label="完成設定" onClick={onClose}
                     className="flex-1 min-h-[44px] py-3 rounded-2xl bg-slate-100 text-slate-600 font-bold active:scale-95 transition-transform">完成</button>
             </>}
         >

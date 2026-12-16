@@ -78,7 +78,7 @@ const XhsStockApp: React.FC = () => {
         <div className="p-5 space-y-5 animate-fade-in">
             {/* URL Input */}
             <div>
-                <label className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 block">图片URL</label>
+                <label className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 block">圖片URL</label>
                 <input
                     type="url"
                     value={newUrl}
@@ -101,7 +101,7 @@ const XhsStockApp: React.FC = () => {
                     />
                     {previewOk === false && (
                         <div className="absolute inset-0 flex items-center justify-center bg-red-50/90">
-                            <span className="text-sm text-red-500 font-medium">图片加载失败，请检查URL</span>
+                            <span className="text-sm text-red-500 font-medium">圖片載入失敗，請檢查URL</span>
                         </div>
                     )}
                 </div>
@@ -109,7 +109,7 @@ const XhsStockApp: React.FC = () => {
 
             {/* Tags Input */}
             <div>
-                <label className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 block">标签 (空格/逗号分隔)</label>
+                <label className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 block">標籤 (空格/逗號分隔)</label>
                 <input
                     type="text"
                     value={newTags}
@@ -132,7 +132,7 @@ const XhsStockApp: React.FC = () => {
                 disabled={!newUrl || previewOk === false}
                 className="w-full py-3.5 bg-gradient-to-r from-red-400 to-rose-500 text-white font-bold rounded-2xl shadow-lg active:scale-[0.98] transition-transform disabled:opacity-40 disabled:pointer-events-none text-sm"
             >
-                添加到图库
+                新增到相簿
             </button>
         </div>
     );
@@ -173,8 +173,8 @@ const XhsStockApp: React.FC = () => {
                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1} stroke="currentColor" className="w-14 h-14 opacity-40">
                         <path strokeLinecap="round" strokeLinejoin="round" d="m2.25 15.75 5.159-5.159a2.25 2.25 0 0 1 3.182 0l5.159 5.159m-1.5-1.5 1.409-1.409a2.25 2.25 0 0 1 3.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 0 0 1.5-1.5V6a1.5 1.5 0 0 0-1.5-1.5H3.75A1.5 1.5 0 0 0 2.25 6v12a1.5 1.5 0 0 0 1.5 1.5Zm10.5-11.25h.008v.008h-.008V8.25Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z" />
                     </svg>
-                    <span className="text-sm">还没有囤图</span>
-                    <span className="text-xs text-slate-300">点右上角 + 添加图片</span>
+                    <span className="text-sm">還沒有囤圖</span>
+                    <span className="text-xs text-slate-300">點右上角 + 新增圖片</span>
                 </div>
             ) : (
                 <div className="grid grid-cols-3 gap-1 p-1">
@@ -199,7 +199,7 @@ const XhsStockApp: React.FC = () => {
                             {/* 删除键常驻：手机上没有悬停 */}
                             <button
                                 onClick={(e) => { e.stopPropagation(); handleDelete(img); }}
-                                aria-label="删除图片"
+                                aria-label="刪除圖片"
                                 className="absolute top-1 right-1 w-6 h-6 bg-black/40 backdrop-blur-sm rounded-full flex items-center justify-center"
                             >
                                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="white" className="w-3.5 h-3.5">
@@ -220,7 +220,7 @@ const XhsStockApp: React.FC = () => {
                 title={confirmDialog?.title || ''}
                 message={confirmDialog?.message || ''}
                 variant={confirmDialog?.variant}
-                confirmText="删除"
+                confirmText="刪除"
                 onConfirm={confirmDialog?.onConfirm || (() => setConfirmDialog(null))}
                 onCancel={() => setConfirmDialog(null)}
             />
@@ -230,7 +230,7 @@ const XhsStockApp: React.FC = () => {
                 <div className="h-14 flex items-center px-4">
                     <BackButton onClick={view === 'add' ? () => setView('list') : closeApp} className="text-slate-600" />
                     <h1 className="text-lg font-semibold text-slate-800 ml-2 tracking-tight">
-                        {view === 'add' ? '添加图片' : '小红书图库'}
+                        {view === 'add' ? '新增圖片' : '小紅書相簿'}
                     </h1>
                     {view === 'list' && <span className="text-xs text-slate-400 ml-2 font-mono">{images.length}</span>}
                     <div className="flex-1" />

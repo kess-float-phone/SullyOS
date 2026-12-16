@@ -40,7 +40,7 @@ export function HalloweenChibi({ actorId, img, name, className, style }: { actor
     return <span className={`kanata-halloween-chibi ${className || ''}`} style={style}>
         <TokenImg value={img} alt={name} draggable={false} style={{ clipPath: costume && 'clip' in costume ? costume.clip : undefined }}/>
         {costume && <img className="kanata-halloween-costume" src={`${import.meta.env.BASE_URL}kanata-halloween/${costume.file}`} alt={costume.name} draggable={false}/>}
-        {error && <span role="alert" className="kanata-halloween-save-error">装扮未保存</span>}
+        {error && <span role="alert" className="kanata-halloween-save-error">裝扮未儲存</span>}
     </span>;
 }
 export function HalloweenCandyArt({ id, size = 64 }: { id: string; size?: number }) {
@@ -80,10 +80,10 @@ export function HalloweenActions({ actorId, name }: { actorId: string; name: str
         finally { lock.current = false; setBusy(false); }
     };
     return <section className="kanata-halloween-actions" aria-label={`${name}的万圣节活动`}>
-        <div><button disabled={busy} onClick={() => void run('change')}>更换万圣节装扮</button>
-            {state.costumes[actorId] && <button disabled={busy} onClick={() => void run('remove')}>去除万圣节装扮</button>}</div>
-        {actorId !== 'user' && <button className="kanata-trick-or-treat" disabled={busy} onClick={() => void run('candy')}>不给糖就捣蛋！！</button>}
-        {reward && <div className="kanata-candy-reward" role="status"><HalloweenCandyArt id={reward}/><span>{name}递给你一颗<strong>{HALLOWEEN_CANDIES.find(c => c.id === reward)?.name}</strong><small>已收入收藏册 · 万圣节</small></span><button onClick={() => setReward(null)} aria-label="收好糖果">收好</button></div>}
+        <div><button disabled={busy} onClick={() => void run('change')}>更換萬聖節裝扮</button>
+            {state.costumes[actorId] && <button disabled={busy} onClick={() => void run('remove')}>去除萬聖節裝扮</button>}</div>
+        {actorId !== 'user' && <button className="kanata-trick-or-treat" disabled={busy} onClick={() => void run('candy')}>不給糖就搗蛋！！</button>}
+        {reward && <div className="kanata-candy-reward" role="status"><HalloweenCandyArt id={reward}/><span>{name}遞給你一顆<strong>{HALLOWEEN_CANDIES.find(c => c.id === reward)?.name}</strong><small>已收入收藏冊 · 萬聖節</small></span><button onClick={() => setReward(null)} aria-label="收好糖果">收好</button></div>}
         {error && <p role="alert">{error}</p>}
     </section>;
 }
@@ -139,11 +139,11 @@ export function HalloweenDialogue({ npc, userName, onClose, replay = false }: { 
         finally { setBusy(false); }
     };
     return createPortal(<dialog ref={dialog} className={`srf-dialog srf-${npc} kanata-halloween-dialog`} aria-label={`${npc === 'caian' ? '凯恩' : '艾文'}的万圣节对话`} onCancel={e => { e.preventDefault(); if (!busy) onClose(); }}>
-        <SARDialogueBackdrop/><button className="kanata-halloween-close" onClick={onClose} disabled={busy} aria-label="关闭对话">×</button>
+        <SARDialogueBackdrop/><button className="kanata-halloween-close" onClick={onClose} disabled={busy} aria-label="關閉對話">×</button>
         <div className="srf-body"><div className="srf-stage"><SARDialogueCast speaker={npc}/></div><div className="srf-script">
             <SARDialogueMeta npc={npc} speaker={npc === 'caian' ? '凯恩' : '艾文'}/>
-            {reward ? <div className="kanata-dialogue-reward" role="status">{reward === 'halloween-dinosaur' ? <FishArt speciesId="halloween-dinosaur" size={112}/> : reward !== 'received' && <HalloweenCandyArt id={reward} size={80}/>}<p>{reward === 'halloween-dinosaur' ? '收到万圣小恐龙！' : reward === 'received' ? '这份心意已经收好啦。' : `收到${HALLOWEEN_CANDIES.find(c => c.id === reward)?.name}！`}</p><small>已收入收藏册{reward === 'halloween-dinosaur' ? '，也可以带去恐龙箱庭。' : ' · 万圣节'}</small><button onClick={onClose}>收好</button></div> : <>
-                <button autoFocus className="srf-bubble" onClick={() => void next()} disabled={busy || (last && !!scene.choices)} aria-label="继续对话"><span className="srf-line">{scene.lines[line]}</span><span className="srf-next">{busy ? '正在收好…' : last && scene.choices ? '选择回应' : '点击继续'}</span></button>
+            {reward ? <div className="kanata-dialogue-reward" role="status">{reward === 'halloween-dinosaur' ? <FishArt speciesId="halloween-dinosaur" size={112}/> : reward !== 'received' && <HalloweenCandyArt id={reward} size={80}/>}<p>{reward === 'halloween-dinosaur' ? '收到萬聖小恐龍！' : reward === 'received' ? '這份心意已經收好啦。' : `收到${HALLOWEEN_CANDIES.find(c => c.id === reward)?.name}！`}</p><small>已收入收藏冊{reward === 'halloween-dinosaur' ? '，也可以帶去恐龍箱庭。' : ' · 萬聖節'}</small><button onClick={onClose}>收好</button></div> : <>
+                <button autoFocus className="srf-bubble" onClick={() => void next()} disabled={busy || (last && !!scene.choices)} aria-label="繼續對話"><span className="srf-line">{scene.lines[line]}</span><span className="srf-next">{busy ? '正在收好…' : last && scene.choices ? '選擇回應' : '點選繼續'}</span></button>
                 {last && scene.choices && <div className="kanata-halloween-choices">{scene.choices.map(choice => <button key={choice.text} onClick={() => { setNode(choice.next); setLine(0); }}>{choice.text}</button>)}</div>}
             </>}{error && <p role="alert">{error}</p>}
         </div></div>

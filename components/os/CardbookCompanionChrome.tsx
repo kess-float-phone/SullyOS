@@ -48,7 +48,7 @@ const CardbookCompanionChrome: React.FC<CardbookCompanionChromeProps> = ({
         <button type="button" onClick={() => openApp(AppID.Character)}>
           <small>COLLECTOR · {date}</small>
           <strong>{character.name}</strong>
-          <span>星愿收藏册</span>
+          <span>星願收藏冊</span>
         </button>
       </header>
 
@@ -58,7 +58,7 @@ const CardbookCompanionChrome: React.FC<CardbookCompanionChromeProps> = ({
         <strong>{dayProgress}%</strong>
       </div>
 
-      <aside className="cardbook-tools pointer-events-auto" aria-label="收藏册工具">
+      <aside className="cardbook-tools pointer-events-auto" aria-label="收藏冊工具">
         {tools.map(({ id, label, en, Icon, action, testId }, index) => (
           <button key={id} type="button" onClick={action} data-testid={testId} data-companion-wardrobe-trigger={id === 'wardrobe' ? 'true' : undefined}>
             <span>0{index + 1}</span>
@@ -76,13 +76,13 @@ const CardbookCompanionChrome: React.FC<CardbookCompanionChromeProps> = ({
       <button type="button" className="cardbook-route pointer-events-auto" onClick={openCharacterSchedule}>
         <span>今日卡面 · CURRENT ROUTE</span>
         <strong>{currentScheduleSlot?.activity || '尚未安排行程'}</strong>
-        <small>{currentScheduleSlot ? `${currentScheduleSlot.startTime}${currentScheduleSlot.location ? ` · ${currentScheduleSlot.location}` : ''}` : '翻开角色今天的事件流'}</small>
+        <small>{currentScheduleSlot ? `${currentScheduleSlot.startTime}${currentScheduleSlot.location ? ` · ${currentScheduleSlot.location}` : ''}` : '翻開角色今天的事件流'}</small>
         <Sparkle weight="fill" />
       </button>
 
-      <nav className="cardbook-dock pointer-events-auto" aria-label="星愿卡册导航">
+      <nav className="cardbook-dock pointer-events-auto" aria-label="星願卡冊導航">
         {nav.map(({ id, label, Icon, action, primary }) => (
-          <button key={id} type="button" onClick={action} className={primary ? 'is-primary' : ''} aria-label={primary ? '打开全部功能' : label}>
+          <button key={id} type="button" onClick={action} className={primary ? 'is-primary' : ''} aria-label={primary ? '開啟全部功能' : label}>
             <span><Icon weight={primary ? 'fill' : 'regular'} /></span>
             <small>{label}</small>
           </button>

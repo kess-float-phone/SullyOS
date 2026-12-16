@@ -42,10 +42,10 @@ export function SARFacilityGuide({ facility, auto = true, onOpenChange }: { faci
                 <header><span>SAR · 玩法指南</span><button type="button" aria-label="关闭玩法引导" onClick={close}><X size={21}/></button></header>
                 <div className="sar-facility-guide-intro">
                     {npcVisible && <SARNpcChibi who={guide.npc}/>}
-                    <div><small>{npcVisible ? guide.npc === 'aiven' ? '艾文' : '凯恩' : '使用说明'}</small><h2>{guide.title}</h2><p>{guide.intro}</p></div>
+                    <div><small>{npcVisible ? guide.npc === 'aiven' ? '艾文' : '凯恩' : '使用說明'}</small><h2>{guide.title}</h2><p>{guide.intro}</p></div>
                 </div>
                 <ol>{guide.steps.map((step, index) => <li key={step.title}><b>0{index + 1}</b><div><h3>{step.title}</h3><p>{step.text}</p></div></li>)}</ol>
-                <footer><span>以后随时点「?」再看</span><button type="button" onClick={close}>知道了，开始玩</button></footer>
+                <footer><span>以後隨時點「?」再看</span><button type="button" onClick={close}>知道了，開始玩</button></footer>
             </section>
         </div>, document.body)}
     </>;

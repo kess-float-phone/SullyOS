@@ -13,7 +13,7 @@ const VideoAvatar = lazy(() => import('../call/VRMVideoCallStage'));
 export const CompanionCharacterView = React.memo(function CompanionCharacterView({ char, view, motion, spokenText, direction, immersive = false }: { char?: CharacterProfile; view: RoleCameraView; motion: AvatarMotionState; spokenText?: string; direction?: AvatarPerformanceDirection; immersive?: boolean }) {
   const [wardrobeTrigger, setWardrobeTrigger] = React.useState<Live2DActionTrigger | null>(null);
   const inferred = React.useMemo(() => spokenText ? inferAvatarPerformanceFromText(spokenText) : undefined, [spokenText]);
-  if (!char) return <p className="companion-no-partner">请先选择同行角色</p>;
+  if (!char) return <p className="companion-no-partner">請先選擇同行角色</p>;
   const performance = immersive ? direction ?? inferred : undefined;
   const portrait = view === 'chibi' ? roleChibi(char) : view === 'date' || view === 'upload'
     ? resolveCompanionPortrait(char, performance?.emotion, performance?.faces, view) : undefined;

@@ -18,7 +18,7 @@ function Collaborators({ list }: { list: WidgetNovel['collaborators'] }) {
             <span className="flex shrink-0 -space-x-1.5">
                 {list.slice(0, 3).map((char, index) => <WidgetAvatar key={index} char={char} className="w-5 h-5 text-[9px]" />)}
             </span>
-            <span className="flex-1 min-w-0 truncate text-[10.5px] font-semibold opacity-65">和 {list.map(char => char.name).join('、')} 合写</span>
+            <span className="flex-1 min-w-0 truncate text-[10.5px] font-semibold opacity-65">和 {list.map(char => char.name).join('、')} 合寫</span>
         </span>
     );
 }
@@ -28,13 +28,13 @@ const NovelLatestWidget: React.FC<LauncherWidgetProps> = ({ size, editing, stati
     const accent = useWidgetAccent(AppID.Novel);
     const book = useLatestNovel(staticPreview);
     const open = () => openApp(AppID.Novel);
-    const header = <WidgetAppHeader app={AppID.Novel} title="正在写的书" />;
+    const header = <WidgetAppHeader app={AppID.Novel} title="正在寫的書" />;
 
     if (!book) {
         return (
             <WidgetCard kind={KIND} size={size} editing={editing} onClick={open} className="flex flex-col gap-2 p-3.5">
                 {header}
-                <WidgetPlaceholder className="!text-[12px]">还没有在写的书，点这里开一本</WidgetPlaceholder>
+                <WidgetPlaceholder className="!text-[12px]">還沒有在寫的書，點這裡開一本</WidgetPlaceholder>
             </WidgetCard>
         );
     }

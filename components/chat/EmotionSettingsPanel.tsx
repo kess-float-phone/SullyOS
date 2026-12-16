@@ -34,12 +34,12 @@ const EmotionSettingsPanel: React.FC<EmotionSettingsPanelProps> = ({
     return (
         <div className="space-y-4 pt-4 border-t border-slate-100">
             <div>
-                <div className="text-xs font-bold text-slate-700 mb-1">🎭 情绪 / 意识流 API</div>
+                <div className="text-xs font-bold text-slate-700 mb-1">🎭 情緒 / 意識流 API</div>
             </div>
 
             {!scheduleOn && (
                 <div className="text-[11px] text-slate-400 bg-slate-50 border border-dashed border-slate-200 rounded-lg px-3 py-2">
-                    尚未选择日程风格。选择「生活系」或「意识系」后，情绪/意识流会自动启用。
+                    尚未選擇日程風格。選擇「生活系」或「意識系」後，情緒/意識流會自動啟用。
                 </div>
             )}
 
@@ -52,7 +52,7 @@ const EmotionSettingsPanel: React.FC<EmotionSettingsPanelProps> = ({
                 }}
                 followButtonLabel="清空并回退主 API"
                 globalScopeNotice="全局共用 · 修改后对所有角色的情绪与意识流评估生效"
-                helperText="与日程开关联动：日程开启时自动启用情绪评估。留空时自动使用主对话 API。"
+                helperText="與日程開關聯動：日程開啟時自動啟用情緒評估。留空時自動使用主對話 API。"
                 meta={{ appId: 'chat', appName: '消息', charId: char.id, charName: char.name }}
             />
 
@@ -60,7 +60,7 @@ const EmotionSettingsPanel: React.FC<EmotionSettingsPanelProps> = ({
             {buffs.length > 0 ? (
                 <div>
                     <div className="flex items-center justify-between mb-2">
-                        <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest pl-1">当前情绪状态</label>
+                        <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest pl-1">目前情緒狀態</label>
                         <button type="button" onClick={onClearBuffs} className="text-xs text-slate-400 hover:text-red-400 transition-colors">清除</button>
                     </div>
                     <div className="flex flex-wrap gap-2">
@@ -83,7 +83,7 @@ const EmotionSettingsPanel: React.FC<EmotionSettingsPanelProps> = ({
                 </div>
             ) : scheduleOn ? (
                 <div className="text-xs text-slate-400 text-center py-2">
-                    暂无情绪状态 — 发几条消息后会自动生成
+                    暫無情緒狀態 — 發幾條訊息後會自動生成
                 </div>
             ) : null}
         </div>

@@ -14,7 +14,7 @@ export const CUSTOM_APP_PERMISSION_TEXT: Record<CustomAppPermission, string> = {
 export const CUSTOM_APP_TRIGGER_TEXT = { user: '手动', auto: '自动' } as const;
 
 const CustomAppPermissions: React.FC<Pick<CustomAppManifest, 'permissions' | 'requiredPermissions' | 'modelPurposes'>> = ({ permissions, requiredPermissions = [], modelPurposes }) => {
-  if (!permissions.length) return <p className="text-sm text-slate-600">只使用它自己的存储</p>;
+  if (!permissions.length) return <p className="text-sm text-slate-600">只使用它自己的儲存</p>;
   return (
     <ul className="space-y-2">
       {permissions.map((permission) => (

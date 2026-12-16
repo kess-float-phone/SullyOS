@@ -39,7 +39,7 @@ const PhoneSnoopWidget: React.FC<LauncherWidgetProps> = ({ size, config, editing
             onClick={() => openShortcut({ appId: AppID.CheckPhone, characterId: char.id })}
             className="flex flex-col gap-1.5 p-3.5">
             <WidgetAppHeader app={AppID.CheckPhone} title={`${char.name} 的手机`}
-                right={wide && contacts > 0 ? <span className="sully-widget-meta shrink-0 text-[10px] font-semibold opacity-60 tabular-nums">通讯录 {contacts} 人</span> : undefined} />
+                right={wide && contacts > 0 ? <span className="sully-widget-meta shrink-0 text-[10px] font-semibold opacity-60 tabular-nums">通訊錄 {contacts} 人</span> : undefined} />
             {records.length ? (
                 <span className="flex-1 min-h-0 flex flex-col justify-center">
                     {records.map(record => {
@@ -60,7 +60,7 @@ const PhoneSnoopWidget: React.FC<LauncherWidgetProps> = ({ size, config, editing
                 </span>
             ) : (
                 <span className="flex-1 flex items-center">
-                    <WidgetPlaceholder>还没有翻过 TA 的手机</WidgetPlaceholder>
+                    <WidgetPlaceholder>還沒有翻過 TA 的手機</WidgetPlaceholder>
                 </span>
             )}
         </WidgetCard>

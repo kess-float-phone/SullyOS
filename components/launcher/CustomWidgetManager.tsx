@@ -171,15 +171,15 @@ export function CustomWidgetManager() {
                                 <div className="flex items-center gap-2">
                                     <span className="flex-1 min-w-0">
                                         <span className="block text-sm font-semibold text-[#4b4136] truncate">{widget.name || widget.id}</span>
-                                        <span className="block text-[10px] text-[#8a7a66] truncate">{sizes || '没有可用尺寸'}</span>
+                                        <span className="block text-[10px] text-[#8a7a66] truncate">{sizes || '沒有可用尺寸'}</span>
                                         {!validation.ok && (
                                             <span className="block text-[10px] leading-4 text-rose-600">
-                                                <span className="font-bold">有问题</span>：{firstSentence(validation.error)}
+                                                <span className="font-bold">有問題</span>：{firstSentence(validation.error)}
                                             </span>
                                         )}
                                     </span>
-                                    <button type="button" onClick={() => void copy(widget)} className="min-w-[44px] min-h-[44px] text-[11px] font-bold text-[#4b4136]">复制</button>
-                                    <button type="button" onClick={() => void remove(widget)} className="min-w-[44px] min-h-[44px] text-[11px] font-bold text-rose-600">删除</button>
+                                    <button type="button" onClick={() => void copy(widget)} className="min-w-[44px] min-h-[44px] text-[11px] font-bold text-[#4b4136]">複製</button>
+                                    <button type="button" onClick={() => void remove(widget)} className="min-w-[44px] min-h-[44px] text-[11px] font-bold text-rose-600">刪除</button>
                                 </div>
                                 {copyFallback?.id === widget.id && (
                                     <textarea
@@ -208,19 +208,19 @@ export function CustomWidgetManager() {
             />
             {error && <div role="alert" className="rounded-xl bg-rose-50 px-3 py-2 text-[11px] leading-5 text-rose-600">{error}</div>}
             <div className="flex gap-2">
-                <button type="button" onClick={() => fileRef.current?.click()} className="min-h-[44px] px-4 rounded-2xl bg-[#f6f2ec] text-xs font-bold text-[#4b4136]">选文件</button>
-                <button type="button" disabled={!text.trim()} onClick={() => void importText(text)} className="min-h-[44px] flex-1 rounded-2xl bg-[#4b4136] text-sm font-bold text-white disabled:opacity-40">导入模板</button>
+                <button type="button" onClick={() => fileRef.current?.click()} className="min-h-[44px] px-4 rounded-2xl bg-[#f6f2ec] text-xs font-bold text-[#4b4136]">選檔案</button>
+                <button type="button" disabled={!text.trim()} onClick={() => void importText(text)} className="min-h-[44px] flex-1 rounded-2xl bg-[#4b4136] text-sm font-bold text-white disabled:opacity-40">匯入模板</button>
                 <input ref={fileRef} type="file" accept=".json,application/json" className="hidden" onChange={event => void importFile(event.target.files?.[0])} />
             </div>
 
             {imported && (
                 <div className="space-y-2">
                     <CustomWidgetPreview widget={imported} />
-                    <p className="text-[11px] leading-5 text-[#6b5d4d]">「{imported.name}」已导入。在上面的「自制」分组里点尺寸加到桌面。</p>
+                    <p className="text-[11px] leading-5 text-[#6b5d4d]">「{imported.name}」已匯入。在上面的「自制」分組裡點尺寸加到桌面。</p>
                 </div>
             )}
 
-            <p className="text-[11px] leading-5 text-[#8a7a66]">也可以在「协同工作」里选「桌面组件」制作器，让角色帮忙写一个模板。</p>
+            <p className="text-[11px] leading-5 text-[#8a7a66]">也可以在「協同工作」裡選「桌面元件」製作器，讓角色幫忙寫一個模板。</p>
             {confirmDialog}
         </div>
     );

@@ -16,14 +16,14 @@ export default function WebUpdateNotice() {
   }, [sysOperation.status, suspendedCall, suspendedDate, activeApp]);
   if (!state.available || state.dismissed) return null;
   return createPortal(
-    <aside className="sully-web-update" data-channel={RELEASE_CHANNEL} role="region" aria-label="网页更新">
+    <aside className="sully-web-update" data-channel={RELEASE_CHANNEL} role="region" aria-label="網頁更新">
       {RELEASE_CHANNEL === 'canary' && <CanaryBird size={34} mode={state.working ? 'fly' : 'idle'} className="sully-web-update-bird" />}
-      <strong>{confirming ? '更新并刷新页面？' : '新版本已准备好'}</strong>
-      <p>{confirming ? '请先保存正在编辑的内容。聊天记录和角色数据会保留。' : '可以现在更新，也可以忙完后到设置里点「检查网页更新」。'}</p>
+      <strong>{confirming ? '更新並重新整理頁面？' : '新版本已準備好'}</strong>
+      <p>{confirming ? '請先儲存正在編輯的內容。聊天記錄和角色資料會保留。' : '可以現在更新，也可以忙完後到設定裡點「檢查網頁更新」。'}</p>
       {state.message && state.message !== UPDATE_READY_MESSAGE && <p role="status">{state.message}</p>}
       <div>
-        <button type="button" disabled={state.working} onClick={() => confirming ? void webUpdateSession.apply() : setConfirming(true)}>{state.working ? '正在更新…' : confirming ? '保存好了，刷新' : '立即更新'}</button>
-        <button type="button" disabled={state.working} onClick={() => { setConfirming(false); webUpdateSession.dismiss(); }}>稍后</button>
+        <button type="button" disabled={state.working} onClick={() => confirming ? void webUpdateSession.apply() : setConfirming(true)}>{state.working ? '正在更新…' : confirming ? '儲存好了，重新整理' : '立即更新'}</button>
+        <button type="button" disabled={state.working} onClick={() => { setConfirming(false); webUpdateSession.dismiss(); }}>稍後</button>
       </div>
     </aside>, document.body,
   );

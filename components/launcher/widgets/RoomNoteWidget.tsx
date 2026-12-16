@@ -34,11 +34,11 @@ const RoomNoteWidget: React.FC<LauncherWidgetProps> = ({ size, config, editing, 
 
     const typeLabel = note && (
         <span className="sully-widget-label shrink-0 px-1.5 py-0.5 rounded-full text-[9.5px] font-bold leading-none"
-            style={{ color: accent, background: 'color-mix(in srgb, currentColor 12%, transparent)' }}>{ROOM_NOTE_TYPE_LABELS[note.type] || '随笔'}</span>
+            style={{ color: accent, background: 'color-mix(in srgb, currentColor 12%, transparent)' }}>{ROOM_NOTE_TYPE_LABELS[note.type] || '隨筆'}</span>
     );
     const body = note
         ? <span className="sully-widget-text">{note.content}</span>
-        : note === null ? <WidgetPlaceholder className="!text-[12px]">TA 还没留过纸条</WidgetPlaceholder> : null;
+        : note === null ? <WidgetPlaceholder className="!text-[12px]">TA 還沒留過紙條</WidgetPlaceholder> : null;
     const open = () => openCharApp(char.id, AppID.Room);
 
     if (compact) {

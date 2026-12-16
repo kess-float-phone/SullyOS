@@ -868,12 +868,12 @@ ${buildSparkCommentHistory(post)}
                         {/* Comments Section */}
                         <div className="px-6 pb-6">
                             <div className="text-sm font-bold text-slate-800 mb-6 flex items-center gap-2">
-                                <span>共 {selectedPost.comments.length} 条评论</span>
+                                <span>共 {selectedPost.comments.length} 條評論</span>
                                 {(loadingComments || isReplyingToUser) && <div className="w-3 h-3 border-2 border-slate-300 border-t-[#ff2442] rounded-full animate-spin"></div>}
                             </div>
                             
                             <div className="space-y-6">
-                                {selectedPost.comments.length === 0 && !loadingComments && <div className="text-center text-slate-300 text-xs py-10">快来抢沙发...</div>}
+                                {selectedPost.comments.length === 0 && !loadingComments && <div className="text-center text-slate-300 text-xs py-10">快來搶沙發...</div>}
                                 {selectedPost.comments.map(c => (
                                     <div key={c.id} className="flex gap-3 animate-fade-in group">
                                         <TokenImg value={c.authorAvatar} className="w-9 h-9 rounded-full object-cover shrink-0 border border-slate-100" />
@@ -903,10 +903,10 @@ ${buildSparkCommentHistory(post)}
                                     onChange={(e) => setCommentInput(e.target.value)}
                                     onKeyDown={(e) => e.key === 'Enter' && handleSendComment()}
                                     disabled={loadingComments || isReplyingToUser}
-                                    placeholder="说点什么..."
+                                    placeholder="說點什麼..."
                                     className="bg-transparent text-sm w-full outline-none text-slate-800 placeholder:text-slate-400 disabled:opacity-50"
                                 />
-                                {commentInput.trim() && <button disabled={loadingComments || isReplyingToUser} onClick={handleSendComment} className="text-[#ff2442] font-bold text-sm animate-fade-in disabled:opacity-40">发送</button>}
+                                {commentInput.trim() && <button disabled={loadingComments || isReplyingToUser} onClick={handleSendComment} className="text-[#ff2442] font-bold text-sm animate-fade-in disabled:opacity-40">傳送</button>}
                             </div>
                             <div className="flex gap-5 text-slate-600 shrink-0 items-center">
                                 <div className="flex flex-col items-center gap-0.5">
@@ -932,13 +932,13 @@ ${buildSparkCommentHistory(post)}
             {/* --- Modals (Settings, Share) --- */}
             {/* 整个弹窗只用 Modal 自己的一层滚动；「完成」放进 footer，替掉 Modal 默认的「关闭」，只留一个出口 */}
             <Modal isOpen={showSettings} title="管理" onClose={() => setShowSettings(false)} footer={<>
-                <button onClick={() => void handleClearFeed()} className="flex-1 py-3 bg-white border border-slate-200 text-slate-500 font-bold rounded-xl text-xs active:bg-slate-50">清空推荐流</button>
+                <button onClick={() => void handleClearFeed()} className="flex-1 py-3 bg-white border border-slate-200 text-slate-500 font-bold rounded-xl text-xs active:bg-slate-50">清空推薦流</button>
                 <button onClick={() => setShowSettings(false)} className="flex-1 py-3 bg-[#ff2442] text-white font-bold rounded-xl text-xs shadow-lg shadow-red-200 active:scale-95 transition-transform">完成</button>
             </>}>
                 <div className="space-y-6">
                     <div className="space-y-6 px-1">
                         <p className="text-xs text-slate-400 bg-slate-50 p-2 rounded-lg">
-                            为角色添加“马甲”。AI 发帖时会根据内容选择合适的身份。
+                            為角色新增“馬甲”。AI 發帖時會根據內容選擇合適的身份。
                         </p>
                         {/* 分组筛选（没建分组时不渲染） */}
                         <CharacterGroupFilterBar characters={characters} groups={characterGroups} value={identityGroupId} onChange={setIdentityGroupId} className="!mt-3 -mx-1 px-1" />
@@ -947,7 +947,7 @@ ${buildSparkCommentHistory(post)}
                                 <div className="flex items-center gap-2">
                                     <TokenImg value={c.avatar} className="w-6 h-6 rounded-full object-cover" />
                                     <span className="text-sm font-bold text-slate-700">{c.name}</span>
-                                    <button onClick={() => addSubAccount(c.id)} className="ml-auto text-[10px] bg-[#ff2442] text-white px-2 py-1 rounded-full shadow-sm active:scale-95 transition-transform">+ 添加马甲</button>
+                                    <button onClick={() => addSubAccount(c.id)} className="ml-auto text-[10px] bg-[#ff2442] text-white px-2 py-1 rounded-full shadow-sm active:scale-95 transition-transform">+ 新增馬甲</button>
                                 </div>
                                 
                                 <div className="space-y-2 pl-4 border-l-2 border-slate-100">
@@ -955,7 +955,7 @@ ${buildSparkCommentHistory(post)}
                                         <div key={acct.id} className="bg-white p-3 rounded-xl border border-slate-100 shadow-sm space-y-2 relative group">
                                             <div className="flex gap-2">
                                                 <div className="flex-1">
-                                                    <label className="text-[9px] text-slate-400 uppercase font-bold">网名</label>
+                                                    <label className="text-[9px] text-slate-400 uppercase font-bold">網名</label>
                                                     <input 
                                                         value={acct.handle} 
                                                         onChange={(e) => updateSubAccount(c.id, acct.id, 'handle', e.target.value)} 
@@ -965,24 +965,24 @@ ${buildSparkCommentHistory(post)}
                                                 <button 
                                                     onClick={() => void deleteSubAccount(c.id, acct.id)}
                                                     className="text-slate-300 hover:text-red-400 p-1"
-                                                    title="删除"
+                                                    title="刪除"
                                                 >
                                                     ×
                                                 </button>
                                             </div>
                                             <div>
-                                                <label className="text-[9px] text-slate-400 uppercase font-bold">备注</label>
+                                                <label className="text-[9px] text-slate-400 uppercase font-bold">備註</label>
                                                 <input 
                                                     value={acct.note} 
                                                     onChange={(e) => updateSubAccount(c.id, acct.id, 'note', e.target.value)} 
-                                                    placeholder="例如: 吐槽号 / 认真模式"
+                                                    placeholder="例如: 吐槽號 / 認真模式"
                                                     className="w-full text-xs text-slate-500 bg-slate-50 rounded px-2 py-1 focus:bg-white transition-colors outline-none" 
                                                 />
                                             </div>
                                         </div>
                                     ))}
                                     {(characterHandles[c.id]?.length || 0) === 0 && (
-                                        <div className="text-[10px] text-red-400 italic flex items-center gap-1"><Warning size={12} weight="bold" /> 请至少保留一个身份</div>
+                                        <div className="text-[10px] text-red-400 italic flex items-center gap-1"><Warning size={12} weight="bold" /> 請至少保留一個身份</div>
                                     )}
                                 </div>
                             </div>
@@ -993,7 +993,7 @@ ${buildSparkCommentHistory(post)}
                             <div className="text-sm font-bold text-slate-700">帖子保留</div>
                             {renderRetentionRow('最多留', SPARK_MAX_POSTS_OPTIONS, retention.maxPosts, sparkMaxPostsLabel, maxPosts => void changeRetention({ ...retention, maxPosts }))}
                             {renderRetentionRow('保存多久', SPARK_KEEP_DAYS_OPTIONS, retention.keepDays, sparkKeepDaysLabel, keepDays => void changeRetention({ ...retention, keepDays }))}
-                            <p className="text-[10px] text-slate-400">每次刷新后清理较早的帖子，两条哪条先到按哪条。收藏的和你自己发的不删，也不占条数。</p>
+                            <p className="text-[10px] text-slate-400">每次重新整理後清理較早的帖子，兩條哪條先到按哪條。收藏的和你自己發的不刪，也不佔條數。</p>
                         </div>
                     )}
                 </div>
@@ -1019,13 +1019,13 @@ ${buildSparkCommentHistory(post)}
                     <div className="sticky top-0 z-20 bg-white border-b border-slate-50" style={{ paddingTop: 'var(--chrome-top)' }}>
                         <div className="h-14 flex items-center justify-between px-4">
                             <button onClick={() => setIsCreateOpen(false)} className="text-slate-600 text-sm font-bold px-2 py-1">取消</button>
-                            <span className="text-sm font-bold text-slate-800">发布笔记</span>
+                            <span className="text-sm font-bold text-slate-800">釋出筆記</span>
                             <button
                                 onClick={handleCreatePost}
                                 disabled={!newPostContent.trim()}
                                 className={`px-4 py-1.5 rounded-full text-xs font-bold text-white transition-all ${newPostContent.trim() ? 'bg-[#ff2442] shadow-md shadow-red-200' : 'bg-slate-200 text-slate-400'}`}
                             >
-                                发布
+                                釋出
                             </button>
                         </div>
                     </div>
@@ -1035,7 +1035,7 @@ ${buildSparkCommentHistory(post)}
                         <input 
                             value={newPostTitle} 
                             onChange={e => setNewPostTitle(e.target.value)} 
-                            placeholder="填写标题会有更多赞哦~" 
+                            placeholder="填寫標題會有更多贊哦~"
                             className="text-xl font-black placeholder:text-slate-300 outline-none mb-4 w-full" 
                         />
                         <textarea 
@@ -1047,7 +1047,7 @@ ${buildSparkCommentHistory(post)}
                         
                         {/* Sticker Selector - Flowing after text */}
                         <div className="mt-4 pt-4 border-t border-slate-50">
-                            <p className="text-[10px] font-bold text-slate-400 uppercase mb-2">添加心情贴纸</p>
+                            <p className="text-[10px] font-bold text-slate-400 uppercase mb-2">新增心情貼紙</p>
                             <div className="flex gap-4 overflow-x-auto pb-2 no-scrollbar">
                                 {STICKER_OPTIONS.map(sticker => (
                                     <button
@@ -1090,11 +1090,11 @@ ${buildSparkCommentHistory(post)}
                             <div className="flex items-center justify-center py-3">
                                 {isRefreshing ? (
                                     <div className="text-center text-xs text-[#ff2442] font-bold animate-pulse flex items-center gap-2">
-                                        <div className="w-4 h-4 border-2 border-[#ff2442] border-t-transparent rounded-full animate-spin"></div> 正在获取新鲜事...
+                                        <div className="w-4 h-4 border-2 border-[#ff2442] border-t-transparent rounded-full animate-spin"></div> 正在獲取新鮮事...
                                     </div>
                                 ) : (
                                     <button onClick={handleRefresh} className="px-6 py-2 bg-white/80 backdrop-blur-md rounded-full text-xs font-bold text-slate-500 shadow-sm border border-white hover:text-[#ff2442] active:scale-95 transition-all">
-                                        点击刷新推荐流
+                                        點選重新整理推薦流
                                     </button>
                                 )}
                             </div>
@@ -1116,7 +1116,7 @@ ${buildSparkCommentHistory(post)}
                                         <TokenImg value={userProfile.avatar} className="w-full h-full object-cover blur-2xl opacity-60 scale-125" />
                                     )}
                                     <div className="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
-                                        <span className="text-white text-xs font-bold bg-black/30 px-3 py-1 rounded-full backdrop-blur-md">更换背景</span>
+                                        <span className="text-white text-xs font-bold bg-black/30 px-3 py-1 rounded-full backdrop-blur-md">更換背景</span>
                                     </div>
                                     <input type="file" ref={userBgInputRef} className="hidden" accept="image/*" onChange={handleUserBgUpload} />
                                 </div>
@@ -1126,14 +1126,14 @@ ${buildSparkCommentHistory(post)}
                                     <div className="w-24 h-24 rounded-full p-1 bg-white/90 backdrop-blur-md shadow-lg relative group cursor-pointer" onClick={() => socialAvatarInputRef.current?.click()}>
                                         <TokenImg value={socialProfile.avatar} className="w-full h-full rounded-full object-cover" />
                                         <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-black/20 rounded-full">
-                                            <span className="text-white text-[10px] font-bold">更换</span>
+                                            <span className="text-white text-[10px] font-bold">更換</span>
                                         </div>
                                         <input type="file" ref={socialAvatarInputRef} className="hidden" accept="image/*" onChange={handleSocialAvatarUpload} />
                                     </div>
 
                                     <div className="flex gap-2 mb-2">
                                         <button onClick={() => { setIsEditingId(!isEditingId); if(isEditingId) saveUserProfileChanges(); }} className="px-4 py-1.5 rounded-full border border-slate-200/60 bg-white/50 backdrop-blur-sm text-xs font-bold text-slate-600 hover:bg-white transition-colors">
-                                            {isEditingId ? '保存资料' : '编辑资料'}
+                                            {isEditingId ? '儲存資料' : '編輯資料'}
                                         </button>
                                         <button className="p-1.5 rounded-full border border-slate-200/60 bg-white/50 backdrop-blur-sm text-slate-600 hover:bg-white transition-colors"><Icons.Share className="w-4 h-4" /></button>
                                     </div>
@@ -1152,7 +1152,7 @@ ${buildSparkCommentHistory(post)}
                                 )}
 
                                 <div className="flex items-center gap-2 mt-1">
-                                    <span className="text-xs text-slate-400">Spark 号：</span>
+                                    <span className="text-xs text-slate-400">Spark 號：</span>
                                     {isEditingId ? (
                                         <input 
                                             value={userSparkId} 
@@ -1175,7 +1175,7 @@ ${buildSparkCommentHistory(post)}
                                 ) : (
                                     socialProfile.bio?.trim()
                                         ? <p className="text-sm text-slate-600 mt-3 leading-relaxed font-light">{socialProfile.bio}</p>
-                                        : <p className="text-sm text-slate-400 mt-3">还没有简介</p>
+                                        : <p className="text-sm text-slate-400 mt-3">還沒有簡介</p>
                                 )}
 
                                 <div className="flex gap-6 mt-5 bg-white/40 p-4 rounded-2xl border border-white/50 shadow-sm">
@@ -1201,7 +1201,7 @@ ${buildSparkCommentHistory(post)}
 
                             {/* Sticky Tabs */}
                             <div className="sticky top-0 bg-white/90 backdrop-blur-md z-10 border-b border-slate-100 flex">
-                                <button onClick={() => { setProfileTab('notes'); trackEvent('切换个人主页子标签', { tab: 'notes' }); }} className={`flex-1 py-3 text-sm font-bold transition-colors ${profileTab === 'notes' ? 'text-slate-900 border-b-2 border-[#ff2442]' : 'text-slate-400'}`}>笔记</button>
+                                <button onClick={() => { setProfileTab('notes'); trackEvent('切换个人主页子标签', { tab: 'notes' }); }} className={`flex-1 py-3 text-sm font-bold transition-colors ${profileTab === 'notes' ? 'text-slate-900 border-b-2 border-[#ff2442]' : 'text-slate-400'}`}>筆記</button>
                                 <button onClick={() => { setProfileTab('collects'); trackEvent('切换个人主页子标签', { tab: 'collects' }); }} className={`flex-1 py-3 text-sm font-bold transition-colors ${profileTab === 'collects' ? 'text-slate-900 border-b-2 border-[#ff2442]' : 'text-slate-400'}`}>收藏</button>
                             </div>
 

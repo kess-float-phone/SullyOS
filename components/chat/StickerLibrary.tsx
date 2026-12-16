@@ -243,10 +243,10 @@ export default function StickerLibrary({
                         <h1>表情管理</h1>
                         <button className="st-primary" onClick={beginImport}>
                             <Plus />
-                            导入
+                            匯入
                         </button>
                     </header>
-                    <nav className="st-tabs" aria-label="管理栏目">
+                    <nav className="st-tabs" aria-label="管理欄目">
                         {tabs.map((t) => (
                             <button
                                 key={t}
@@ -273,13 +273,13 @@ export default function StickerLibrary({
                                     <StickerPicker label="选择表情分组" searchLabel="搜索表情分组" options={folderOptions}
                                         value={group} onChange={chooseGroup} />
                                     <button
-                                        aria-label="新建分组"
+                                        aria-label="新建分組"
                                         onClick={() => {
                                             setEdit('');
                                             setAction('create');
                                         }}
                                     >
-                                        <Plus size={16} /> 新建分组
+                                        <Plus size={16} /> 新建分組
                                     </button>
                                 </aside>
                                 <section className="st-content">
@@ -302,7 +302,7 @@ export default function StickerLibrary({
                                         </h2>
                                         {activeGroup && (
                                             <button
-                                                aria-label="管理当前分组"
+                                                aria-label="管理目前分組"
                                                 onClick={() => editGroup(activeGroup)}
                                             >
                                                 <SlidersHorizontal />
@@ -311,7 +311,7 @@ export default function StickerLibrary({
                                         <button
                                             onClick={() => (selecting ? resetSelection() : setSelecting(true))}
                                         >
-                                            {selecting ? '取消选择' : '选择'}
+                                            {selecting ? '取消選擇' : '選擇'}
                                         </button>
                                     </div>
                                     {selecting && (
@@ -325,13 +325,13 @@ export default function StickerLibrary({
                                                 )
                                             }
                                         >
-                                            {selected.size === results.length ? '取消全选' : '全选当前结果'}
+                                            {selected.size === results.length ? '取消全選' : '全选当前结果'}
                                         </button>
                                     )}
                                     {!results.length && (
                                         <p className="st-empty">
-                                            {query ? '没有找到这个名字' : '这个分组还没有表情'}
-                                            {!query && <button onClick={beginImport}>导入图片</button>}
+                                            {query ? '沒有找到這個名字' : '這個分組還沒有表情'}
+                                            {!query && <button onClick={beginImport}>匯入圖片</button>}
                                         </p>
                                     )}
                                     <div className="st-grid">
@@ -374,7 +374,7 @@ export default function StickerLibrary({
                                                 disabled={currentPage === 0}
                                                 onClick={() => setPage(currentPage - 1)}
                                             >
-                                                上一页
+                                                上一頁
                                             </button>
                                             <span>
                                                 {currentPage + 1} / {Math.ceil(results.length / pageSize)}
@@ -383,7 +383,7 @@ export default function StickerLibrary({
                                                 disabled={(currentPage + 1) * pageSize >= results.length}
                                                 onClick={() => setPage(currentPage + 1)}
                                             >
-                                                下一页
+                                                下一頁
                                             </button>
                                         </div>
                                     )}
@@ -396,22 +396,22 @@ export default function StickerLibrary({
                                     groups={characterGroups.length ? roleFilters : undefined} value={roleId} disabled={busy}
                                     onChange={id => { setRoleId(id); setStatus(''); }} />
                                 <h2>
-                                    可用表情组{' '}
+                                    可用表情組{' '}
                                     <small>
                                         {groups
                                             .filter((g) => visible(g, roleId))
                                             .reduce((sum, g) => sum + (counts.get(g.id) || 0), 0)}{' '}
-                                        张
+                                        張
                                     </small>
                                 </h2>
                                 <p>
-                                    分给 TA
-                                    的表情名称会进入聊天上下文。组越多，留给聊天记录和设定的空间就越少。建议只分配常用组。
+                                    分給 TA
+                                    的表情名稱會進入聊天上下文。組越多，留給聊天記錄和設定的空間就越少。建議只分配常用組。
                                 </p>
                                 {groups.map((g) => (
                                     <label className="st-check" key={g.id}>
                                         <span>
-                                            {g.name} <small>{counts.get(g.id) || 0} 张</small>
+                                            {g.name} <small>{counts.get(g.id) || 0} 張</small>
                                         </span>
                                         <Checkbox
                                             checked={visible(g, roleId)}
@@ -420,11 +420,11 @@ export default function StickerLibrary({
                                         />
                                     </label>
                                 ))}
-                                <h2>私聊看图</h2>
+                                <h2>私聊看圖</h2>
                                 <label className="st-check">
-                                    <span>让 TA 看懂我发的表情图片</span>
+                                    <span>讓 TA 看懂我發的表情圖片</span>
                                     <Switch
-                                        aria-label="让 TA 看懂我发的表情图片"
+                                        aria-label="讓 TA 看懂我發的表情圖片"
                                         checked={!!role?.stickerVision}
                                         disabled={
                                             !role ||
@@ -436,22 +436,22 @@ export default function StickerLibrary({
                                 </label>
                                 <p>
                                     {api.visionApi?.enabled
-                                        ? '独立识图 API 会把已发送的表情转成描述。'
-                                        : '已发送的表情将交给当前对话模型，请确认它支持图片。'}{' '}
-                                    当前模型：{roleApi.model || '请先在设置中配置'}
-                                    。开启会增加用量，图库里的其他图片不会发送。
+                                        ? '獨立識圖 API 會把已傳送的表情轉成描述。'
+                                        : '已傳送的表情將交給目前對話模型，請確認它支援圖片。'}{' '}
+                                    目前模型：{roleApi.model || '請先在設定中配置'}
+                                    。開啟會增加用量，相簿裡的其他圖片不會傳送。
                                 </p>
                             </section>
                         )}
                         {tab === '本机空间' && (
                             <section className="st-settings">
-                                <h2>表情图片在本机的占用</h2>
+                                <h2>表情圖片在本機的佔用</h2>
                                 <strong className="st-size">
                                     {measure
                                         ? bytes(measure.local + measure.cached + measure.builtIn)
-                                        : '统计中…'}
+                                        : '統計中…'}
                                 </strong>
-                                <p>这里统计当前表情库保存的图片和图床缓存，同一份图片只计算一次。</p>
+                                <p>這裡統計目前表情庫儲存的圖片和圖床快取，同一份圖片只計算一次。</p>
                                 {measure && (
                                     <>
                                         <dl>
@@ -467,8 +467,8 @@ export default function StickerLibrary({
                                                 </div>
                                             ))}
                                         </dl>
-                                        <p>导出时，{measure.files} 张本地图片随包保存；{measure.links} 条图床表情只带链接。换设备后，链接图片会在查看时重新加载。</p>
-                                        <h2>按分组查看</h2>
+                                        <p>匯出時，{measure.files} 張本地圖片隨包儲存；{measure.links} 條圖床表情只帶連結。換裝置後，連結圖片會在檢視時重新載入。</p>
+                                        <h2>按分組檢視</h2>
                                         {groups
                                             .slice()
                                             .sort(
@@ -497,7 +497,7 @@ export default function StickerLibrary({
                                         setScan(emojis.slice());
                                     }}
                                 >
-                                    刷新排查全部表情
+                                    重新整理排查全部表情
                                 </button>
                             </section>
                         )}
@@ -515,29 +515,29 @@ export default function StickerLibrary({
                                     setAction('move');
                                 }}
                             >
-                                移组
+                                移組
                             </button>
                             <button disabled={!picked.length} onClick={() => setNameItems(picked)}>
-                                看图起名
+                                看圖起名
                             </button>
                             <button disabled={!picked.length} onClick={() => setExportItems(picked)}>
-                                导出
+                                匯出
                             </button>
                             <button
                                 className="st-danger"
                                 disabled={!picked.length}
                                 onClick={() => setAction('delete')}
                             >
-                                删除
+                                刪除
                             </button>
                         </footer>
                     )}
                     {(inspect || action) && (
                         <div className="st-shade">
-                            <section className="st-sheet" aria-label="编辑表情">
+                            <section className="st-sheet" aria-label="編輯表情">
                                 <button
                                     className="st-dismiss"
-                                    aria-label="关闭编辑"
+                                    aria-label="關閉編輯"
                                     onClick={() => {
                                         setInspect(undefined);
                                         setAction(null);
@@ -553,7 +553,7 @@ export default function StickerLibrary({
                                             className="st-large"
                                         />
                                         <label className="st-field">
-                                            表情名称
+                                            表情名稱
                                             <input value={edit} onChange={(e) => setEdit(e.target.value)} />
                                         </label>
                                         <div className="st-actions">
@@ -575,15 +575,15 @@ export default function StickerLibrary({
                                                     setInspect(undefined);
                                                 }}
                                             >
-                                                导出表情
+                                                匯出表情
                                             </button>
                                         </div>
                                     </>
                                 )}
                                 {action === 'delete' && (
                                     <>
-                                        <h2>删除选中的 {picked.length} 张表情？</h2>
-                                        <p>从表情库移除。已经发出的聊天图片会保留。</p>
+                                        <h2>刪除選中的 {picked.length} 張表情？</h2>
+                                        <p>從表情庫移除。已經發出的聊天圖片會保留。</p>
                                         <button
                                             className="st-danger"
                                             disabled={busy}
@@ -604,7 +604,7 @@ export default function StickerLibrary({
                                 {action === 'move' && (
                                     <>
                                         <label className="st-field">
-                                            移动到分组
+                                            移動到分組
                                             <select value={edit} onChange={(e) => setEdit(e.target.value)}>
                                                 {groups.map((g) => (
                                                     <option key={g.id} value={g.id}>
@@ -624,22 +624,22 @@ export default function StickerLibrary({
                                                 })
                                             }
                                         >
-                                            确认移动
+                                            確認移動
                                         </button>
                                     </>
                                 )}
                                 {(action === 'group' || action === 'create') && (
                                     <>
-                                        <h2>{action === 'create' ? '新建分组' : '管理分组'}</h2>
+                                        <h2>{action === 'create' ? '新建分組' : '管理分組'}</h2>
                                         <label className="st-field">
-                                            分组名称
+                                            分組名稱
                                             <input value={edit} onChange={(e) => setEdit(e.target.value)} />
                                         </label>
                                         {activeGroup && action === 'group' && (
                                             <>
                                                 <p>
                                                     {activeGroup.personalOnly
-                                                        ? '仅自己使用'
+                                                        ? '僅自己使用'
                                                         : activeGroup.allowedCharacterIds?.length
                                                           ? '分配给 ' +
                                                             characters
@@ -665,7 +665,7 @@ export default function StickerLibrary({
                                                             )
                                                         }
                                                     >
-                                                        仅自己使用
+                                                        僅自己使用
                                                     </button>
                                                     <button
                                                         disabled={busy}
@@ -700,14 +700,14 @@ export default function StickerLibrary({
                                                     })
                                                 }
                                             >
-                                                保存分组
+                                                儲存分組
                                             </button>
                                             {action === 'group' && !activeGroup?.isSystem && (
                                                 <button
                                                     className="st-danger"
                                                     onClick={() => setAction('remove-group')}
                                                 >
-                                                    删除分组
+                                                    刪除分組
                                                 </button>
                                             )}
                                         </div>
@@ -716,7 +716,7 @@ export default function StickerLibrary({
                                 {action === 'remove-group' && activeGroup && (
                                     <>
                                         <h2>
-                                            删除「{activeGroup.name}」和组内 {counts.get(group) || 0} 张表情？
+                                            刪除「{activeGroup.name}」和組內 {counts.get(group) || 0} 張表情？
                                         </h2>
                                         <button
                                             className="st-danger"
@@ -729,7 +729,7 @@ export default function StickerLibrary({
                                                 })
                                             }
                                         >
-                                            确认删除分组
+                                            確認刪除分組
                                         </button>
                                     </>
                                 )}

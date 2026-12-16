@@ -58,25 +58,25 @@ export default function MemoryMaintenancePanel({ config, update, char, userName,
         finally { running.delete(char.id); setBusy(false); }
     };
     return <details style={{ marginTop: 24, fontSize: 12, color: '#64748b' }}>
-        <summary style={{ cursor: 'pointer' }}>低频维护 · API 有频率限制时使用</summary>
+        <summary style={{ cursor: 'pointer' }}>低頻維護 · API 有頻率限制時使用</summary>
         <div style={{ padding: 12, background: '#f8fafc', borderRadius: 12, marginTop: 8 }}>
             <label style={{ display: 'flex', alignItems: 'center', gap: 8 }}><Switch size="sm" checked={config.manualMaintenance === true} disabled={busy}
-                onChange={next => update({ manualMaintenance: next })} />手动分步维护（所有角色）</label>
-            <p>默认关闭。开启后暂停聊天后的自动提取和认知消化，到角色记忆设置中手动推进。已启动的任务会继续结束。聊天召回照常使用已有记忆；待提取原文会继续保留。</p>
-            <label>宫殿请求最小间隔（秒） <input type="number" min={1} max={3600} value={config.maintenanceIntervalSeconds || 60} disabled={busy}
+                onChange={next => update({ manualMaintenance: next })} />手動分步維護（所有角色）</label>
+            <p>預設關閉。開啟後暫停聊天后的自動提取和認知消化，到角色記憶設定中手動推進。已啟動的任務會繼續結束。聊天召回照常使用已有記憶；待提取原文會繼續保留。</p>
+            <label>宮殿請求最小間隔（秒） <input type="number" min={1} max={3600} value={config.maintenanceIntervalSeconds || 60} disabled={busy}
                 onChange={event => update({ maintenanceIntervalSeconds: Math.max(1, Math.min(3600, Number(event.target.value) || 60)) })}
                 style={{ width: 70, color: '#1e293b', background: 'white', border: '1px solid #cbd5e1' }} /></label>
-            <p>默认 60 秒。包括本页宫殿副 API 与向量请求；一步可能包含多个请求，逐个等待。其它设备、主聊天与已提交的云端任务不受这个间隔控制。</p>
-            {char && config.manualMaintenance && <button onClick={() => { setStep(readStep(char.id)); setOpen(true); }} style={{ padding: '8px 14px', color: '#fff', background: '#64748b', borderRadius: 8 }}>开始 / 继续维护</button>}
+            <p>預設 60 秒。包括本頁宮殿副 API 與向量請求；一步可能包含多個請求，逐個等待。其它裝置、主聊天與已提交的雲端任務不受這個間隔控制。</p>
+            {char && config.manualMaintenance && <button onClick={() => { setStep(readStep(char.id)); setOpen(true); }} style={{ padding: '8px 14px', color: '#fff', background: '#64748b', borderRadius: 8 }}>開始 / 繼續維護</button>}
         </div>
-        {open && char && <div role="dialog" aria-modal="true" aria-label="低频维护" style={{ position: 'fixed', inset: 0, zIndex: 200, background: '#0008', display: 'grid', placeItems: 'center', padding: 24 }}>
+        {open && char && <div role="dialog" aria-modal="true" aria-label="低頻維護" style={{ position: 'fixed', inset: 0, zIndex: 200, background: '#0008', display: 'grid', placeItems: 'center', padding: 24 }}>
             <div style={{ background: 'white', color: '#334155', padding: 24, borderRadius: 20, maxWidth: 360, width: '100%' }}>
                 <h3>{char.name} · {labels[step]}</h3>
-                <p>提取记忆 → 逐盒压缩 → 整理门牌。每次点击仅推进当前步骤，完成后停下等待。认知消化仍可在原入口单独手动运行。</p>
-                <p role="status" style={{ whiteSpace: 'pre-wrap' }}>{message || '准备好后点击下一步。关闭弹窗会保留步骤。'}</p>
+                <p>提取記憶 → 逐盒壓縮 → 整理門牌。每次點選僅推進目前步驟，完成後停下等待。認知消化仍可在原入口單獨手動執行。</p>
+                <p role="status" style={{ whiteSpace: 'pre-wrap' }}>{message || '準備好後點選下一步。關閉彈窗會保留步驟。'}</p>
                 <div style={{ display: 'flex', gap: 12 }}>
-                    <button disabled={busy} onClick={() => setOpen(false)}>稍后继续</button>
-                    {step === 3 ? <button disabled={busy} onClick={() => { advance(0); setMessage('准备开始下一轮。'); }}>新一轮</button> : <button disabled={busy} onClick={run}>{busy ? '处理 / 等待中…' : '下一步'}</button>}
+                    <button disabled={busy} onClick={() => setOpen(false)}>稍後繼續</button>
+                    {step === 3 ? <button disabled={busy} onClick={() => { advance(0); setMessage('准备开始下一轮。'); }}>新一輪</button> : <button disabled={busy} onClick={run}>{busy ? '處理 / 等待中…' : '下一步'}</button>}
                 </div>
             </div>
         </div>}

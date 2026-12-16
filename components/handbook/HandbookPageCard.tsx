@@ -152,7 +152,7 @@ const HandbookPageCard: React.FC<PageCardProps> = ({
                             >
                                 {page.content || (
                                     <span style={{ color: PAPER_TONES.inkSoft, fontStyle: 'italic', opacity: 0.6 }}>
-                                        ta 今天还没有故事…
+                                        ta 今天還沒有故事…
                                     </span>
                                 )}
                             </p>
@@ -228,7 +228,7 @@ const HandbookPageCard: React.FC<PageCardProps> = ({
                     >
                         {page.content || (
                             <span style={{ color: PAPER_TONES.inkSoft, fontStyle: 'italic', opacity: 0.6 }}>
-                                这一页还是空白的…
+                                這一頁還是空白的…
                             </span>
                         )}
                     </p>
@@ -291,13 +291,13 @@ const ActionRow: React.FC<{
         ) : (
             <>
                 {onRegenerate && (
-                    <IconBtn onClick={onRegenerate} disabled={isRegenerating} title="再写一次"
+                    <IconBtn onClick={onRegenerate} disabled={isRegenerating} title="再寫一次"
                              Icon={ArrowsClockwise} spin={isRegenerating} />
                 )}
-                <IconBtn onClick={onStartEdit} title="改写" Icon={PencilSimple} />
-                <IconBtn onClick={onToggleExclude} title={excluded ? '让它入册' : '不入册'}
+                <IconBtn onClick={onStartEdit} title="改寫" Icon={PencilSimple} />
+                <IconBtn onClick={onToggleExclude} title={excluded ? '讓它入冊' : '不入冊'}
                          Icon={excluded ? EyeSlash : Eye} />
-                <IconBtn onClick={onDelete} title="撕掉这页" Icon={Trash} danger />
+                <IconBtn onClick={onDelete} title="撕掉這頁" Icon={Trash} danger />
             </>
         )}
     </div>
@@ -348,7 +348,7 @@ const PaperPicker: React.FC<{
             className="text-[10px] tracking-widest shrink-0 mr-1"
             style={{ ...CUTE_STACK, color: PAPER_TONES.inkSoft }}
         >
-            ◆ 纸
+            ◆ 紙
         </span>
         {PAPER_SWATCH_OPTIONS.map(opt => {
             const p = PAPERS[opt.kind];

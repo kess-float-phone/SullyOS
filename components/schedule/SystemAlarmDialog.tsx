@@ -34,17 +34,17 @@ export default function SystemAlarmDialog({ target, onClose, onOpened }: { targe
             trackDiaryEvent('时光契约系统闹钟结果', { outcome: 'failed' });
         } finally { inFlight.current = false; setBusy(false); }
     };
-    return <Modal isOpen={!!target} title="添加到系统闹钟" onClose={busy ? () => {} : onClose}
-        footer={<div className="w-full space-y-2"><button disabled={!ready || busy || !time} onClick={submit} className="w-full rounded-xl bg-slate-800 text-white py-3 text-sm disabled:opacity-40">{busy ? '正在打开…' : '创建闹钟并打开时钟'}</button><button disabled={busy} onClick={onClose} className="w-full py-2 text-xs text-slate-500">取消</button></div>}>
+    return <Modal isOpen={!!target} title="新增到系統鬧鐘" onClose={busy ? () => {} : onClose}
+        footer={<div className="w-full space-y-2"><button disabled={!ready || busy || !time} onClick={submit} className="w-full rounded-xl bg-slate-800 text-white py-3 text-sm disabled:opacity-40">{busy ? '正在開啟…' : '建立鬧鐘並開啟時鐘'}</button><button disabled={busy} onClick={onClose} className="w-full py-2 text-xs text-slate-500">取消</button></div>}>
         <div className="space-y-4 text-slate-700">
             <p className="text-sm font-semibold break-words">{target?.title}</p>
-            <label className="block text-xs">响铃时间（手机本地时间）<input aria-label="响铃时间" type="time" value={time} onChange={e => setTime(e.target.value)} className="mt-2 block w-full min-w-0 rounded-xl border border-slate-200 bg-white p-3 text-base text-slate-800 [color-scheme:light]" /></label>
+            <label className="block text-xs">響鈴時間（手機本地時間）<input aria-label="響鈴時間" type="time" value={time} onChange={e => setTime(e.target.value)} className="mt-2 block w-full min-w-0 rounded-xl border border-slate-200 bg-white p-3 text-base text-slate-800 [color-scheme:light]" /></label>
             <div className="rounded-xl bg-amber-50 p-3 text-xs leading-relaxed text-amber-900">
-                {target?.date && <p className="font-semibold mb-1">条目日期：{target.date.slice(0, 10)}</p>}
-                <p>系统接口只接收时刻，不接收年月日。这里创建的是下一次该时刻的闹钟，不会自动绑定条目日期，也不会设置每年重复。</p>
-                <p className="mt-2">系统时钟可能直接创建闹钟，请核对响铃时间与重复规则。之后完成、删除条目或恢复备份，都不会修改系统时钟里的闹钟。</p>
+                {target?.date && <p className="font-semibold mb-1">條目日期：{target.date.slice(0, 10)}</p>}
+                <p>系統介面只接收時刻，不接收年月日。這裡建立的是下一次該時刻的鬧鐘，不會自動繫結條目日期，也不會設定每年重複。</p>
+                <p className="mt-2">系統時鐘可能直接建立鬧鐘，請核對響鈴時間與重複規則。之後完成、刪除條目或恢復備份，都不會修改系統時鐘裡的鬧鐘。</p>
             </div>
-            {!ready && !error && <p role="status" className="text-xs">正在检查系统时钟…</p>}
+            {!ready && !error && <p role="status" className="text-xs">正在檢查系統時鐘…</p>}
             {error && <p role="alert" className="text-xs text-red-700">{error}</p>}
         </div>
     </Modal>;

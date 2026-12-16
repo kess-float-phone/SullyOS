@@ -22,15 +22,15 @@ export default function UserLocationNotice({ onDone, onConfigure }: { onDone: ()
   useLocalBackHandler(() => { finish(onDone); return true; }, 100);
   return <dialog ref={dialog} className="navigation-ball-notice" aria-labelledby={titleId}
     onCancel={event => { event.preventDefault(); finish(onDone); }}>
-    <button type="button" className="navigation-ball-notice-close" aria-label="关闭真实定位介绍" onClick={() => finish(onDone)}><X size={20} /></button>
+    <button type="button" className="navigation-ball-notice-close" aria-label="關閉真實定位介紹" onClick={() => finish(onDone)}><X size={20} /></button>
     <div className="navigation-ball-notice-symbol" aria-hidden="true"><MapPin size={30} color="white" /></div>
-    <p className="navigation-ball-notice-eyebrow">糯米机 · 实时感知</p>
-    <h2 id={titleId}>真实定位来了</h2>
-    <p>让角色知道你现在在哪。默认关闭，可在「设置 → 扩展连接 → 实时感知 → 真实定位」开启。</p>
+    <p className="navigation-ball-notice-eyebrow">糯米機 · 實時感知</p>
+    <h2 id={titleId}>真實定位來了</h2>
+    <p>讓角色知道你現在在哪。預設關閉，可在「設定 → 擴充套件連線 → 實時感知 → 真實定位」開啟。</p>
     <ul>
-      <li>不用 Key 也能定位到区镇；想显示街道、附近地点，可配置高德 Key，申请时请选择 <strong>Web服务</strong>。</li>
-      <li>API 中转站理论上能看到你发给角色的聊天内容。地址不想发出去，就设置隐藏地点：<br /><b>具体地址 → 在家附近</b>。</li>
+      <li>不用 Key 也能定位到區鎮；想顯示街道、附近地點，可配置高德 Key，申請時請選擇 <strong>Web服務</strong>。</li>
+      <li>API 中轉站理論上能看到你發給角色的聊天內容。地址不想發出去，就設定隱藏地點：<br /><b>具體地址 → 在家附近</b>。</li>
     </ul>
-    <footer><button type="button" onClick={() => finish(onDone)}>知道了</button><button type="button" onClick={() => finish(onConfigure)}>去设置</button></footer>
+    <footer><button type="button" onClick={() => finish(onDone)}>知道了</button><button type="button" onClick={() => finish(onConfigure)}>去設定</button></footer>
   </dialog>;
 }

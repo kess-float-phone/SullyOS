@@ -35,9 +35,9 @@ function TodoList({ tasks, render }: { tasks: Task[]; render: (task: Task, index
     return <>
         <ul>{tasks.slice(first, first + 40).map((task, i) => render(task, first + i))}</ul>
         {pages > 1 && <div className="flex items-center justify-between text-xs">
-            <button type="button" disabled={!page} onClick={() => setPage(page - 1)}>上一页</button>
+            <button type="button" disabled={!page} onClick={() => setPage(page - 1)}>上一頁</button>
             <span>{page + 1} / {pages}</span>
-            <button type="button" disabled={page + 1 >= pages} onClick={() => setPage(page + 1)}>下一页</button>
+            <button type="button" disabled={page + 1 >= pages} onClick={() => setPage(page + 1)}>下一頁</button>
         </div>}
     </>;
 }
@@ -170,7 +170,7 @@ export default function PersonalTodoModule({ allTasks, day, onSelectDay }: { all
                         className="px-2.5 py-0.5 rounded-full text-[10.5px] font-semibold active:scale-95"
                         style={{ color: ACCENT, border: `1px solid ${RULE}`, background: CARD_ALT }}
                     >
-                        编辑
+                        編輯
                     </button>
                     {isAndroidAlarm() && !task.isCompleted && (
                         <button
@@ -179,7 +179,7 @@ export default function PersonalTodoModule({ allTasks, day, onSelectDay }: { all
                             className="px-2.5 py-0.5 rounded-full text-[10.5px] font-semibold"
                             style={{ color: ACCENT, border: `1px solid ${RULE}`, background: CARD_ALT }}
                         >
-                            闹钟
+                            鬧鐘
                         </button>
                     )}
                     <button
@@ -210,7 +210,7 @@ export default function PersonalTodoModule({ allTasks, day, onSelectDay }: { all
             <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5">
                     <FourPointStar size={9} color="var(--lf-chip-active-bg, #68a8dc)" />
-                    <h2 className="text-[14.5px] font-bold" style={{ color: INK }}>我的区间待办</h2>
+                    <h2 className="text-[14.5px] font-bold" style={{ color: INK }}>我的區間待辦</h2>
                 </div>
                 <button
                     type="button"
@@ -218,7 +218,7 @@ export default function PersonalTodoModule({ allTasks, day, onSelectDay }: { all
                     className="px-3.5 py-1.5 text-xs font-bold flex items-center gap-1 lf-btn-primary"
                 >
                     {LifeIcons.plus ? LifeIcons.plus('currentColor') : '+'}
-                    <span>新建待办</span>
+                    <span>新建待辦</span>
                 </button>
             </div>
 
@@ -227,12 +227,12 @@ export default function PersonalTodoModule({ allTasks, day, onSelectDay }: { all
                 <div className="flex items-center justify-between mb-2 px-0.5 text-[11px]">
                     <button
                         type="button"
-                        aria-label="上一周"
+                        aria-label="上一週"
                         onClick={() => onSelectDay(addLocalDays(day, -7))}
                         className="px-2.5 py-0.5 rounded-full font-bold"
                         style={{ color: ACCENT, border: `1px solid ${RULE}`, background: CARD }}
                     >
-                        ‹ 上周
+                        ‹ 上週
                     </button>
                     <button
                         type="button"
@@ -244,12 +244,12 @@ export default function PersonalTodoModule({ allTasks, day, onSelectDay }: { all
                     </button>
                     <button
                         type="button"
-                        aria-label="下一周"
+                        aria-label="下一週"
                         onClick={() => onSelectDay(addLocalDays(day, 7))}
                         className="px-2.5 py-0.5 rounded-full font-bold"
                         style={{ color: ACCENT, border: `1px solid ${RULE}`, background: CARD }}
                     >
-                        下周 ›
+                        下週 ›
                     </button>
                 </div>
                 <div className="grid grid-cols-7 gap-1">
@@ -292,13 +292,13 @@ export default function PersonalTodoModule({ allTasks, day, onSelectDay }: { all
                     <h3 className="text-xs font-bold" style={{ color: ACCENT }}>
                         {day === today ? '今日排期' : `${day.slice(5).replace('-', '月')}日排期`}
                     </h3>
-                    <span className="text-[10.5px] tabular-nums" style={{ color: FAINT }}>{dayTasks.length} 项</span>
+                    <span className="text-[10.5px] tabular-nums" style={{ color: FAINT }}>{dayTasks.length} 項</span>
                 </div>
                 {dayTasks.length > 0 ? (
                     <TodoList key={day} tasks={dayTasks} render={row} />
                 ) : (
                     <p className="py-3 text-center text-xs" style={{ color: FADE }}>
-                        当天暂无排期，点右上角「＋ 新建待办」添加吧
+                        當天暫無排期，點右上角「＋ 新建待辦」新增吧
                     </p>
                 )}
             </div>
@@ -307,8 +307,8 @@ export default function PersonalTodoModule({ allTasks, day, onSelectDay }: { all
             {pendingTasks.length > 0 && (
                 <div>
                     <div className="flex items-center justify-between mb-1">
-                        <h3 className="text-xs font-bold" style={{ color: ACCENT }}>全部未完成清单</h3>
-                        <span className="text-[10.5px] tabular-nums" style={{ color: FAINT }}>{pendingTasks.length} 项</span>
+                        <h3 className="text-xs font-bold" style={{ color: ACCENT }}>全部未完成清單</h3>
+                        <span className="text-[10.5px] tabular-nums" style={{ color: FAINT }}>{pendingTasks.length} 項</span>
                     </div>
                     <TodoList tasks={pendingTasks} render={row} />
                 </div>
@@ -325,7 +325,7 @@ export default function PersonalTodoModule({ allTasks, day, onSelectDay }: { all
                 {done.length > 0 ? (
                     showCompleted && <TodoList tasks={done} render={row} />
                 ) : (
-                    <p className="py-2 text-center text-xs" style={{ color: FAINT }}>暂无已完成项</p>
+                    <p className="py-2 text-center text-xs" style={{ color: FAINT }}>暫無已完成項</p>
                 )}
             </details>
 
@@ -333,7 +333,7 @@ export default function PersonalTodoModule({ allTasks, day, onSelectDay }: { all
             {showEditor && (
                 <div
                     role="dialog"
-                    aria-label={editing ? '编辑待办' : '新建待办'}
+                    aria-label={editing ? '編輯待辦' : '新建待辦'}
                     className="fixed inset-0 z-[130] flex items-center justify-center p-4 animate-fade-in"
                     style={{ background: 'var(--lf-overlay, rgba(40,62,86,0.28))', backdropFilter: 'blur(4px)' }}
                     onClick={closeEditor}
@@ -367,18 +367,18 @@ export default function PersonalTodoModule({ allTasks, day, onSelectDay }: { all
                         <span aria-hidden className="lf-washi-tape" />
                         <div className="flex items-center justify-between">
                             <h3 className="text-[15px] font-bold" style={{ color: INK }}>
-                                {editing ? '编辑待办事项' : '新建待办事项'}
+                                {editing ? '編輯待辦事項' : '新建待辦事項'}
                             </h3>
                             <button type="button" onClick={closeEditor} className="text-xs px-2 py-0.5" style={{ color: FADE }}>
-                                关闭 ✕
+                                關閉 ✕
                             </button>
                         </div>
 
                         <input
                             autoFocus
                             className="lf-ruled-input w-full font-bold"
-                            aria-label="我的待办名称"
-                            placeholder="写下一件要完成的事（如：画稿、准备周报…）"
+                            aria-label="我的待辦名稱"
+                            placeholder="寫下一件要完成的事（如：畫稿、準備週報…）"
                             required
                             value={title}
                             onChange={e => setTitle(e.target.value)}
@@ -386,7 +386,7 @@ export default function PersonalTodoModule({ allTasks, day, onSelectDay }: { all
 
                         <div className="grid grid-cols-2 gap-2 pt-0.5">
                             <label className="flex flex-col gap-1 text-[10.5px]" style={{ color: FADE }}>
-                                <span>起始日期（可选）</span>
+                                <span>起始日期（可選）</span>
                                 <input
                                     className="min-w-0 w-full rounded-xl px-2.5 py-1.5 text-xs outline-none tabular-nums"
                                     style={{ background: CARD_ALT, border: `1px solid ${RULE}`, color: INK }}
@@ -410,8 +410,8 @@ export default function PersonalTodoModule({ allTasks, day, onSelectDay }: { all
                         </div>
 
                         <input
-                            aria-label="待办时段"
-                            placeholder="时段备注（可选，如：下午 / 20:00）"
+                            aria-label="待辦時段"
+                            placeholder="時段備註（可選，如：下午 / 20:00）"
                             className="w-full rounded-xl px-3 py-2 text-xs outline-none"
                             style={{ background: CARD_ALT, border: `1px solid ${RULE}`, color: INK }}
                             value={timeSlot}
@@ -431,7 +431,7 @@ export default function PersonalTodoModule({ allTasks, day, onSelectDay }: { all
                                 disabled={!title.trim() || saving}
                                 className="flex-1 py-2 text-xs font-bold lf-btn-primary disabled:opacity-45"
                             >
-                                {editing ? '保存修改' : '✦ 记入待办'}
+                                {editing ? '保存修改' : '✦ 記入待辦'}
                             </button>
                         </div>
                     </form>

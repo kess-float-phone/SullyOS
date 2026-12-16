@@ -676,13 +676,13 @@ const MemoryDiveMode: React.FC<Props> = ({
       <div className="h-full w-full flex flex-col items-center justify-center bg-slate-950 p-6" data-statusbar-tone="light">
         <div className="max-w-sm w-full space-y-6 text-center">
           <div className="text-3xl">✨</div>
-          <h2 className="text-lg font-bold text-slate-100">记忆潜行结束</h2>
+          <h2 className="text-lg font-bold text-slate-100">記憶潛行結束</h2>
           <div className="text-xs text-slate-400">
-            探索了 {showResult.visitedRooms.length} 个房间 · {showResult.totalDialogues} 段对话
+            探索了 {showResult.visitedRooms.length} 個房間 · {showResult.totalDialogues} 段對話
           </div>
           {showResult.buffs.length > 0 && (
             <div className="space-y-2">
-              <div className="text-[10px] text-slate-500 uppercase tracking-widest">获得的印记</div>
+              <div className="text-[10px] text-slate-500 uppercase tracking-widest">獲得的印記</div>
               {showResult.buffs.map(buff => (
                 <div key={buff.type}
                   className="flex items-center gap-3 px-4 py-2.5 rounded-xl bg-slate-800/60 border border-slate-700/50">
@@ -696,12 +696,12 @@ const MemoryDiveMode: React.FC<Props> = ({
             </div>
           )}
           <p className="text-[10px] text-slate-500 italic">
-            {charName}眨了眨眼，看起来什么都不记得了。<br/>
-            但你知道，你们之间多了一些微妙的东西。
+            {charName}眨了眨眼，看起來什麼都不記得了。<br/>
+            但你知道，你們之間多了一些微妙的東西。
           </p>
           <button onClick={handleFinalExit}
             className="px-6 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-sm font-bold transition-all active:scale-95">
-            回到像素家园
+            回到畫素家園
           </button>
         </div>
       </div>
@@ -744,7 +744,7 @@ const MemoryDiveMode: React.FC<Props> = ({
         <div className="flex items-center gap-1">
           <button onClick={handleUserExit}
             className="p-1.5 -ml-1 rounded-sm hover:bg-slate-700/60 active:scale-90 transition-all"
-            aria-label="结束潜行"
+            aria-label="結束潛行"
           >
             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-4 h-4 text-slate-300">
               <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" />

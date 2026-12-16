@@ -153,14 +153,14 @@ export function Live2DTouchCalibrationPanel({ calibration: c }: { calibration: C
   useEffect(() => { trackEvent('打开 Live2D 触摸校准'); }, []);
   const probeLabel = c.probe?.zone === 'other' ? '其他（角色身边）' : c.probe ? avatarTouchTargetLabel(c.probe) : '';
   return (
-    <section className="live2d-calibration" aria-label="触摸校准">
+    <section className="live2d-calibration" aria-label="觸控校準">
       <div className="live2d-calibration__toolbar">
-        <div className="live2d-calibration__modes" role="group" aria-label="校准方式">
+        <div className="live2d-calibration__modes" role="group" aria-label="校準方式">
           <button type="button" aria-pressed={c.mode === 'pick'} onClick={() => c.setMode('pick')}>
-            <span><CursorClick size={14} aria-hidden />点选部件</span>
+            <span><CursorClick size={14} aria-hidden />點選部件</span>
           </button>
           <button type="button" aria-pressed={c.mode === 'draw'} onClick={() => c.setMode('draw')}>
-            <span><CircleDashed size={14} aria-hidden />手动画圈</span>
+            <span><CircleDashed size={14} aria-hidden />手動畫圈</span>
           </button>
         </div>
         <label className="live2d-calibration__toggle">
@@ -173,7 +173,7 @@ export function Live2DTouchCalibrationPanel({ calibration: c }: { calibration: C
       <Live2DCalibrationParts c={c} options={partOptions} probeLabel={probeLabel} />
       {c.mode === 'draw' && <>
         <label className="live2d-calibration__field">要圈的部位<select aria-label="要圈的部位" value={c.drawPart} onChange={e => c.setDrawPart(e.target.value as AvatarTouchPart)}>{partOptions}</select></label>
-        <p className="live2d-calibration__hint">在模型上拖出一个椭圆。手画区域优先，重叠时取较小的圈。</p>
+        <p className="live2d-calibration__hint">在模型上拖出一個橢圓。手畫區域優先，重疊時取較小的圈。</p>
         {c.regions.map((region, index) => <div className="live2d-calibration__region" key={region.id}>
           <span>{index + 1} · {avatarTouchPartLabel(region.part ?? partForTouchZone(region.zone))}</span>
           <button type="button" onClick={() => {

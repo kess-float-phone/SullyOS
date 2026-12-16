@@ -17,23 +17,23 @@ const AnalyticsNoticePopup: React.FC<{ onAnswer: (participate: boolean) => void 
     <div className="absolute inset-0 bg-black/60 backdrop-blur-md" />
     <div className="relative w-full max-w-sm bg-white/95 backdrop-blur-xl rounded-[2.5rem] shadow-2xl border border-white/30 overflow-hidden animate-slide-up">
       <div className="pt-7 pb-3 px-6 text-center">
-        <h2 id="analytics-notice-title" className="text-lg font-extrabold text-slate-800">使用统计</h2>
+        <h2 id="analytics-notice-title" className="text-lg font-extrabold text-slate-800">使用統計</h2>
       </div>
 
       <div className="px-6 pb-4 max-h-[55vh] overflow-y-auto no-scrollbar space-y-3">
         <p className="text-[13px] text-slate-600 leading-relaxed">
-          SullyOS·糯米机 会收集使用统计，用来看清哪些功能真的有人用、大家配置时卡在哪一步。
+          SullyOS·糯米機 會收集使用統計，用來看清哪些功能真的有人用、大家配置時卡在哪一步。
         </p>
         <p className="text-[13px] text-slate-600 leading-relaxed">
-          只数「哪个页面被打开了、哪个功能被用了一次」，各项设置开没开、选了哪一种，
-          以及记忆条数、角色数这类数字落在哪个区间。随请求一起记下的还有系统与设备类型、
-          屏幕尺寸、语言和国家级的地区。网页版另外会记这台设备打开页面花了多久。
+          只數「哪個頁面被開啟了、哪個功能被用了一次」，各項設定開沒開、選了哪一種，
+          以及記憶條數、角色數這類數字落在哪個區間。隨請求一起記下的還有系統與裝置類型、
+          螢幕尺寸、語言和國家級的地區。網頁版另外會記這臺裝置開啟頁面花了多久。
         </p>
         <p className="text-[13px] text-slate-600 leading-relaxed">
-          <strong className="text-slate-800">不碰你和角色的任何对话、记忆、设定</strong>，不碰你输入的任何文字，不碰 API 和 MCP 的配置内容。
+          <strong className="text-slate-800">不碰你和角色的任何對話、記憶、設定</strong>，不碰你輸入的任何文字，不碰 API 和 MCP 的配置內容。
         </p>
         <p className="text-[12px] text-slate-500 leading-relaxed">
-          之后随时可以在「设置 → 使用统计」里关掉，功能一点不受影响。
+          之後隨時可以在「設定 → 使用統計」裡關掉，功能一點不受影響。
         </p>
       </div>
 
@@ -42,13 +42,13 @@ const AnalyticsNoticePopup: React.FC<{ onAnswer: (participate: boolean) => void 
           onClick={() => onAnswer(true)}
           className="w-full py-3.5 bg-gradient-to-r from-indigo-500 to-purple-500 text-white font-bold rounded-2xl shadow-lg shadow-indigo-200 active:scale-95 transition-transform text-sm"
         >
-          好的，参与统计
+          好的，參與統計
         </button>
         <button
           onClick={() => onAnswer(false)}
           className="w-full py-3 bg-slate-100 text-slate-500 font-bold rounded-2xl active:scale-95 transition-transform text-sm"
         >
-          不参与，关闭统计
+          不參與，關閉統計
         </button>
       </div>
     </div>

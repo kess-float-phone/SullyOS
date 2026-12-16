@@ -132,7 +132,7 @@ const JournalPageEditor: React.FC<Props> = ({
                                     className="text-[10px] tracking-widest shrink-0 mr-1"
                                     style={{ ...CUTE_STACK, color: PAPER_TONES.inkSoft }}
                                 >
-                                    ◆ 纸
+                                    ◆ 紙
                                 </span>
                                 {PAPER_OPTIONS.map(opt => {
                                     const p = PAPERS[opt.kind];
@@ -226,7 +226,7 @@ const JournalPageEditor: React.FC<Props> = ({
                         >
                             {page.content || (
                                 <span style={{ color: PAPER_TONES.inkSoft, fontStyle: 'italic', opacity: 0.6 }}>
-                                    这一页还是空白的…
+                                    這一頁還是空白的…
                                 </span>
                             )}
                         </p>
@@ -274,7 +274,7 @@ const JournalPageEditor: React.FC<Props> = ({
                                     boxShadow: '0 1px 3px rgba(122,90,114,0.18)',
                                 }}
                             >
-                                <PencilSimple className="w-3.5 h-3.5" weight="bold" /> 改写
+                                <PencilSimple className="w-3.5 h-3.5" weight="bold" /> 改寫
                             </button>
                             {onRegenerate && (
                                 <button
@@ -292,7 +292,7 @@ const JournalPageEditor: React.FC<Props> = ({
                                     style={{ ...CUTE_STACK, color: PAPER_TONES.ink, background: '#fff', border: `1.5px solid ${PAPER_TONES.spine}` }}
                                 >
                                     <ArrowsClockwise className={`w-3.5 h-3.5 ${isRegenerating ? 'animate-spin' : ''}`} weight="bold" />
-                                    {isRegenerating ? '正在写…' : '再写一次'}
+                                    {isRegenerating ? '正在寫…' : '再寫一次'}
                                 </button>
                             )}
                             <button
@@ -301,8 +301,8 @@ const JournalPageEditor: React.FC<Props> = ({
                                 style={{ ...CUTE_STACK, color: PAPER_TONES.ink, background: '#fff', border: `1.5px solid ${PAPER_TONES.spine}` }}
                             >
                                 {page.excluded
-                                    ? <><EyeSlash className="w-3.5 h-3.5" weight="bold" /> 不入册</>
-                                    : <><Eye className="w-3.5 h-3.5" weight="bold" /> 入册</>
+                                    ? <><EyeSlash className="w-3.5 h-3.5" weight="bold" /> 不入冊</>
+                                    : <><Eye className="w-3.5 h-3.5" weight="bold" /> 入冊</>
                                 }
                             </button>
                             <button

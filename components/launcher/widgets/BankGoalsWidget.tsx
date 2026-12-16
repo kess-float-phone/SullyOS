@@ -41,8 +41,8 @@ const BankGoalsWidget: React.FC<LauncherWidgetProps> = ({ size, editing, staticP
 
     return (
         <WidgetCard kind={KIND} size={size} editing={editing} onClick={() => openApp(AppID.Bank)} className="flex flex-col p-3.5 gap-2">
-            <WidgetAppHeader app={AppID.Bank} title="存钱目标" />
-            {data && !data.goals.length && <WidgetPlaceholder>还没有存钱目标，去存钱罐定一个</WidgetPlaceholder>}
+            <WidgetAppHeader app={AppID.Bank} title="存錢目標" />
+            {data && !data.goals.length && <WidgetPlaceholder>還沒有存錢目標，去存錢罐定一個</WidgetPlaceholder>}
             {data && data.goals.length > 0 && (
                 <span className={`flex-1 min-h-0 grid content-center gap-x-4 ${wide ? 'grid-cols-2 gap-y-2.5' : 'grid-cols-1 gap-y-2'}`}>
                     {data.goals.map(goal => <GoalRow key={goal.id} goal={goal} currency={data.currency} accent={accent} track={color} wide={wide} staticPreview={staticPreview} />)}

@@ -65,7 +65,7 @@ export default function SARClubRoom({onOpenGacha,onOpenCabinet,onOpenModuleShop,
         {updateNotice&&npcEnabled&&<SARUpdateDialogue key={updateNotice} notice={updateNotice} onComplete={()=>finishNotice(true)}/>}
         <div className="sar-room-viewport" ref={viewport}>
             <div className="sar-room-canvas" style={{width:size.width,height:size.height}} data-art-width={SAR_ROOM_SIZE.width} data-art-height={SAR_ROOM_SIZE.height}>
-                <img className="sar-room-background" src={roomArt} alt="SAR 活动室" draggable={false}/>
+                <img className="sar-room-background" src={roomArt} alt="SAR 活動室" draggable={false}/>
                 <HalloweenPumpkins/>
                 {size.width>0&&placed.map(actor=>{
                     const npc=actor.id==='sar-npc-caian'?'caian':actor.id==='sar-npc-aiven'?'aiven':null;
@@ -86,7 +86,7 @@ export default function SARClubRoom({onOpenGacha,onOpenCabinet,onOpenModuleShop,
                         {npc==='caian'&&!caianMet&&<span className="sar-room-person__quest" aria-hidden="true">!</span>}
                     </button>;
                 })}
-                <nav className="sar-room-hotspots" aria-label="活动室设施">
+                <nav className="sar-room-hotspots" aria-label="活動室設施">
                     {SAR_ROOM_HOTSPOTS.map(point=>{const Icon=FacilityIcons[point.id];return <button type="button" key={point.id} className={`sar-room-hotspot align-${point.align}`} data-facility={point.id}
                         style={{left:`${point.x/SAR_ROOM_SIZE.width*100}%`,top:`${point.y/SAR_ROOM_SIZE.height*100}%`}}
                         aria-label={point.ariaLabel} onClick={()=>open(point.id)}><i aria-hidden="true"/><span><Icon size={12} weight="duotone"/>{point.label}</span></button>;})}
@@ -94,9 +94,9 @@ export default function SARClubRoom({onOpenGacha,onOpenCabinet,onOpenModuleShop,
             </div>
         </div>
         {occupants.length>0&&<div className="sar-room-roster">
-            <button type="button" aria-expanded={roster} onClick={()=>setRoster(r=>!r)}>在场 {occupants.length} 人{overflow.length>0?` · ${overflow.length} 人候位`:''}</button>
+            <button type="button" aria-expanded={roster} onClick={()=>setRoster(r=>!r)}>在場 {occupants.length} 人{overflow.length>0?` · ${overflow.length} 人候位`:''}</button>
             {roster&&<div className="sar-room-roster__list">{occupants.map(char=><button key={char.id} type="button" onClick={()=>{if(char.id!=='user')onSelectCharacter?.(char);}}>
-                <span>{char.name}</span><small>{char.vrState?.sarActivity==='fishing'?'钓鱼区':'活动室'}{overflow.includes(char.id)?' · 候位':''}</small>
+                <span>{char.name}</span><small>{char.vrState?.sarActivity==='fishing'?'釣魚區':'活动室'}{overflow.includes(char.id)?' · 候位':''}</small>
             </button>)}</div>}
         </div>}
     </div>;

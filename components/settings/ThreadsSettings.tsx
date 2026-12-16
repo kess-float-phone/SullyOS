@@ -57,7 +57,7 @@ interface StatusView {
 
 const TOKEN_LABEL: Record<TokenState, string> = {
     valid: '已授權',
-    expiring_soon: '快到期，會自動刷新',
+    expiring_soon: '快到期，會自動續期',
     expired: '已失效，請重新授權',
     missing: '尚未授權',
     unknown: '狀態不明',
@@ -183,7 +183,7 @@ export function ThreadsSettings({ workerUrl, workerToken }: ThreadsSettingsProps
             )}
 
             <label className="flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm">
-                <span>在哔哔顯示 Threads 分頁</span>
+                <span>在嗶嗶顯示 Threads 分頁</span>
                 <input type="checkbox" checked={showFeed} disabled={!configured && !showFeed}
                     onChange={event => changeFeed(event.target.checked)} />
                 <small className="basis-full opacity-70">隱藏分頁不會停止同步，也不會刪除貼文。</small>

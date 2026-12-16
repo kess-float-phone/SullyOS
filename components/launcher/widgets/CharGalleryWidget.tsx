@@ -43,7 +43,7 @@ const CharGalleryWidget: React.FC<LauncherWidgetProps> = ({ size, config, editin
             <WidgetCard kind={KIND} size={size} editing={editing} onClick={open} className="flex flex-col p-3.5">
                 <WidgetAppHeader app={AppID.Gallery} title={char.name} />
                 <span className="flex-1 flex items-center">
-                    <WidgetPlaceholder>TA 的相册还是空的</WidgetPlaceholder>
+                    <WidgetPlaceholder>TA 的相簿還是空的</WidgetPlaceholder>
                 </span>
             </WidgetCard>
         );

@@ -35,7 +35,7 @@ const ChatPreviewWidget: React.FC<LauncherWidgetProps> = ({ size, config, editin
         : last === null
             ? char.description?.trim()
                 ? <span className="sully-widget-text opacity-75">{char.description.trim()}</span>
-                : <WidgetPlaceholder className="!text-[12px]">还没有聊过，点一下打个招呼</WidgetPlaceholder>
+                : <WidgetPlaceholder className="!text-[12px]">還沒有聊過，點一下打個招呼</WidgetPlaceholder>
             : null;
     const nameRow = (
         <span className="sully-widget-header flex items-center gap-1.5 min-w-0">

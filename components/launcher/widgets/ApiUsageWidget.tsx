@@ -30,7 +30,7 @@ const ApiUsageWidget: React.FC<LauncherWidgetProps> = ({ size, editing, staticPr
         <WidgetCard kind={KIND} size={size} editing={editing} onClick={open}
             className="flex flex-col p-3.5">
             <WidgetAppHeader app={AppID.Settings} title="API 用量" />
-            <span className="sully-widget-label block mt-2 text-[10.5px] font-semibold opacity-65">今天调用</span>
+            <span className="sully-widget-label block mt-2 text-[10.5px] font-semibold opacity-65">今天呼叫</span>
             <span className="flex items-baseline gap-1 leading-tight">
                 <span className="sully-widget-value text-[28px] font-bold tabular-nums truncate" style={{ opacity: valueOpacity }}>{calls}</span>
                 <span className="sully-widget-label text-[11px] font-semibold opacity-65">次</span>

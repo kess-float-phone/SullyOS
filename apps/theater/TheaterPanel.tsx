@@ -131,7 +131,7 @@ const TheaterPanel: React.FC<{ addToast?: (m: string, t?: any) => void }> = ({ a
                 style={{ top: 'calc(var(--chrome-top) + 3.75rem)', bottom: 'calc(var(--safe-bottom) + 0.75rem)', background: TH.bg, border: `1px solid ${TH.line}`, color: TH.text, fontFamily: `'Nunito','Noto Sans SC',sans-serif`, boxShadow: '0 12px 34px rgba(0,0,0,.55)' }}>
                 {/* 招牌（烫金衬线，正式） */}
                 <div className="shrink-0" style={{ background: 'linear-gradient(180deg,#2c0f17,#1c0a10)', borderBottom: `1px solid ${TH.line}`, padding: '9px 12px' }}>
-                    <div style={{ textAlign: 'center', fontWeight: 800, fontSize: 17, letterSpacing: '.42em', color: TH.gold, fontFamily: SERIF, textShadow: '0 1px 2px #000', paddingLeft: '.42em' }}>剧 场</div>
+                    <div style={{ textAlign: 'center', fontWeight: 800, fontSize: 17, letterSpacing: '.42em', color: TH.gold, fontFamily: SERIF, textShadow: '0 1px 2px #000', paddingLeft: '.42em' }}>劇 場</div>
                     <div style={{ textAlign: 'center', fontSize: 8.5, letterSpacing: '.34em', color: TH.goldSoft, marginTop: 3 }}>· THÉÂTRE · 今 日 上 演 ·</div>
                 </div>
 
@@ -141,7 +141,7 @@ const TheaterPanel: React.FC<{ addToast?: (m: string, t?: any) => void }> = ({ a
                             const on = tab === t;
                             return <button key={t} onClick={() => { setTab(t); setView('list'); }}
                                 style={{ fontSize: 12.5, fontWeight: 700, fontFamily: SERIF, padding: '3px 4px', color: on ? TH.gold : TH.sub, borderBottom: on ? `2px solid ${TH.gold}` : '2px solid transparent' }}>
-                                {t === 'scripts' ? '剧本投稿' : '历史舞台剧'}
+                                {t === 'scripts' ? '劇本投稿' : '歷史舞臺劇'}
                             </button>;
                         })}
                         <span className="ml-auto" style={{ fontSize: 9, color: TH.sub }}>{tab === 'scripts' ? `${scripts.length} 份剧本` : `${plays.length} 场演出`}</span>
@@ -153,12 +153,12 @@ const TheaterPanel: React.FC<{ addToast?: (m: string, t?: any) => void }> = ({ a
                     {tab === 'scripts' && view === 'list' && (
                         <>
                             <div className="flex gap-2 mb-3 flex-wrap">
-                                <TButton size="sm" variant="primary" icon={<Plus size={13} weight="bold" />} onClick={() => setWriteOpen(true)}>我来写</TButton>
-                                <TButton size="sm" icon={<Sparkle size={13} weight="bold" />} onClick={() => setLlmOpen(true)}>AI 代写</TButton>
+                                <TButton size="sm" variant="primary" icon={<Plus size={13} weight="bold" />} onClick={() => setWriteOpen(true)}>我來寫</TButton>
+                                <TButton size="sm" icon={<Sparkle size={13} weight="bold" />} onClick={() => setLlmOpen(true)}>AI 代寫</TButton>
                                 <UploadButton onParsed={async (p) => { const s: VRScript = { id: tid('scr'), ...p, authorId: 'user', authorName: userProfile?.name || '我', source: 'upload', createdAt: Date.now() }; await DB.saveVRScript(s); await reload(); addToast?.(`已收录《${s.title}》`, 'success'); }} />
                             </div>
                             {scripts.length === 0 ? (
-                                <p style={{ fontSize: 12, color: TH.sub, textAlign: 'center', padding: '44px 0', lineHeight: 1.9 }}>戏单还空着。<br />让角色逛进剧院写一出，或你自己投一稿。</p>
+                                <p style={{ fontSize: 12, color: TH.sub, textAlign: 'center', padding: '44px 0', lineHeight: 1.9 }}>戲單還空著。<br />讓角色逛進劇院寫一出，或你自己投一稿。</p>
                             ) : (
                                 <div className="space-y-2">
                                     {shown.map(s => (
@@ -169,7 +169,7 @@ const TheaterPanel: React.FC<{ addToast?: (m: string, t?: any) => void }> = ({ a
                                                 <span className="ml-auto shrink-0" style={{ fontSize: 9, color: TH.goldSoft }}>{s.authorName}</span>
                                             </div>
                                             {s.logline && <p style={{ fontSize: 11, color: TH.sub, marginTop: 3, lineHeight: 1.45 }} className="line-clamp-2">{s.logline}</p>}
-                                            <p style={{ fontSize: 9, color: TH.sub, marginTop: 5, opacity: .8 }}>{s.roles.length} 个角色 · {new Date(s.createdAt).toLocaleDateString('zh-CN', { month: 'numeric', day: 'numeric' })}</p>
+                                            <p style={{ fontSize: 9, color: TH.sub, marginTop: 5, opacity: .8 }}>{s.roles.length} 個角色 · {new Date(s.createdAt).toLocaleDateString('zh-CN', { month: 'numeric', day: 'numeric' })}</p>
                                         </button>
                                     ))}
                                     {totalPages > 1 && (
@@ -187,7 +187,7 @@ const TheaterPanel: React.FC<{ addToast?: (m: string, t?: any) => void }> = ({ a
                     {/* ===== 历史 ===== */}
                     {tab === 'history' && view === 'list' && (
                         plays.length === 0 ? (
-                            <p style={{ fontSize: 12, color: TH.sub, textAlign: 'center', padding: '44px 0', lineHeight: 1.9 }}>还没有演出。<br />去剧本投稿里挑一本【编排】上演吧。</p>
+                            <p style={{ fontSize: 12, color: TH.sub, textAlign: 'center', padding: '44px 0', lineHeight: 1.9 }}>還沒有演出。<br />去劇本投稿裡挑一本【編排】上演吧。</p>
                         ) : (
                             <div className="space-y-2">
                                 {plays.map(p => (
@@ -225,9 +225,9 @@ const ScriptView: React.FC<{ script: VRScript; onBack: () => void; onStage: () =
             <button onClick={onDelete} style={{ marginLeft: 'auto', color: TH.crimson, padding: 4, opacity: .8 }}><Trash size={15} /></button>
         </div>
         {script.logline && <p style={{ fontSize: 11.5, color: TH.sub, marginBottom: 8, fontStyle: 'italic' }}>{script.logline}</p>}
-        <div style={{ fontSize: 10.5, color: TH.goldSoft, marginBottom: 8 }}>登场：{script.roles.map(r => `${r.name}（${r.persona}）`).join('、') || '—'}</div>
+        <div style={{ fontSize: 10.5, color: TH.goldSoft, marginBottom: 8 }}>登場：{script.roles.map(r => `${r.name}（${r.persona}）`).join('、') || '—'}</div>
         <pre style={{ fontSize: 12, color: TH.text, whiteSpace: 'pre-wrap', lineHeight: 1.75, borderRadius: 10, padding: 12, marginBottom: 12, background: TH.bg2, border: `1px solid ${TH.line}`, fontFamily: SERIF }}>{script.body}</pre>
-        <TButton variant="primary" block icon={<FilmSlate size={14} weight="fill" />} onClick={onStage}>编排这出戏</TButton>
+        <TButton variant="primary" block icon={<FilmSlate size={14} weight="fill" />} onClick={onStage}>編排這出戏</TButton>
     </div>
 );
 
@@ -315,14 +315,14 @@ const StageView: React.FC<{ script: VRScript; ctx: TheaterCtx; apiConfig: any; a
         <div>
             <div className="flex items-center gap-2 mb-2">
                 <button onClick={onBack} style={{ color: TH.goldSoft, padding: 4, marginLeft: -4 }}><CaretLeft size={18} /></button>
-                <span style={{ fontSize: 14, fontWeight: 800, color: TH.text, fontFamily: SERIF }} className="truncate">编排《{script.title}》</span>
+                <span style={{ fontSize: 14, fontWeight: 800, color: TH.text, fontFamily: SERIF }} className="truncate">編排《{script.title}》</span>
             </div>
 
             {step === 'cast' && (
                 <>
                     <div className="flex items-center justify-between mb-2">
-                        <span style={{ fontSize: 11, letterSpacing: '.12em', color: TH.goldSoft, fontFamily: SERIF }}>选 角</span>
-                        <TButton size="sm" icon={<Sparkle size={12} />} onClick={() => setPolishOpen(true)}>润色剧本</TButton>
+                        <span style={{ fontSize: 11, letterSpacing: '.12em', color: TH.goldSoft, fontFamily: SERIF }}>選 角</span>
+                        <TButton size="sm" icon={<Sparkle size={12} />} onClick={() => setPolishOpen(true)}>潤色劇本</TButton>
                     </div>
                     <div className="space-y-2 mb-3">
                         {script.roles.map(r => {
@@ -335,8 +335,8 @@ const StageView: React.FC<{ script: VRScript; ctx: TheaterCtx; apiConfig: any; a
                                             {a.npcChibi ? <TokenImg value={a.npcChibi} style={{ height: 34, objectFit: 'contain' }} alt="" /> : <div style={{ height: 30, width: 30, borderRadius: 999, background: TH.bg3, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, color: TH.gold }}>{a.actorName.slice(0, 1)}</div>}
                                             <span style={{ fontSize: 11.5, color: TH.text }}>{a.actorName} <span style={{ fontSize: 8.5, color: TH.gold }}>NPC</span></span>
                                             <div className="ml-auto flex items-center gap-1">
-                                                <TButton size="sm" disabled={!!rolling} onClick={() => rollNpc(r, true)} title="换一个">{rolling === r.name ? '🎲…' : '🎲'}</TButton>
-                                                <TButton size="sm" onClick={() => setNpcEdit({ roleName: r.name })} title="进去自己捏">✏️捏</TButton>
+                                                <TButton size="sm" disabled={!!rolling} onClick={() => rollNpc(r, true)} title="換一個">{rolling === r.name ? '🎲…' : '🎲'}</TButton>
+                                                <TButton size="sm" onClick={() => setNpcEdit({ roleName: r.name })} title="進去自己捏">✏️捏</TButton>
                                                 <button onClick={() => setChar(r, '')} style={{ color: TH.sub, padding: 4 }}><X size={14} /></button>
                                             </div>
                                         </div>
@@ -344,7 +344,7 @@ const StageView: React.FC<{ script: VRScript; ctx: TheaterCtx; apiConfig: any; a
                                         <div className="flex items-center gap-1.5" style={{ marginTop: 6 }}>
                                             <div className="flex-1"><TSelect value={a?.actorId || ''} onChange={(v) => setChar(r, v)} options={charOpts} /></div>
                                             <TButton size="sm" disabled={!!rolling} onClick={() => rollNpc(r)}>{rolling === r.name ? '🎲…' : '🎲NPC'}</TButton>
-                                            <TButton size="sm" onClick={() => openNpcEdit(r)} title="进去自己捏一个">✏️</TButton>
+                                            <TButton size="sm" onClick={() => openNpcEdit(r)} title="進去自己捏一個">✏️</TButton>
                                         </div>
                                     )}
                                 </div>
@@ -362,21 +362,21 @@ const StageView: React.FC<{ script: VRScript; ctx: TheaterCtx; apiConfig: any; a
                             </button>;
                         })}
                     </div>
-                    <p style={{ fontSize: 9.5, color: TH.sub, marginBottom: 8, textAlign: 'center' }}>本次大约要生成 <b style={{ color: TH.gold }}>{mode === 'two-call' ? (charCount > 0 ? 2 : 1) : charCount + 1}</b> 段{mode === 'per-role' ? `（${charCount} 角色 + 1 导演；NPC 不计）` : '（演员 1 段 + 导演 1 段）'}</p>
-                    <TButton variant="primary" block disabled={!allCast} onClick={runStaging}>{allCast ? '开始编排 →' : '先给每个角色选演员'}</TButton>
+                    <p style={{ fontSize: 9.5, color: TH.sub, marginBottom: 8, textAlign: 'center' }}>本次大約要生成 <b style={{ color: TH.gold }}>{mode === 'two-call' ? (charCount > 0 ? 2 : 1) : charCount + 1}</b> 段{mode === 'per-role' ? `（${charCount} 角色 + 1 导演；NPC 不计）` : '（演員 1 段 + 導演 1 段）'}</p>
+                    <TButton variant="primary" block disabled={!allCast} onClick={runStaging}>{allCast ? '開始編排 →' : '先給每個角色選演員'}</TButton>
                 </>
             )}
 
             {step === 'notes' && (
                 <>
-                    <div style={{ fontSize: 11, letterSpacing: '.12em', color: TH.goldSoft, fontFamily: SERIF, marginBottom: 8 }}>演员就位 · 各自的演法</div>
+                    <div style={{ fontSize: 11, letterSpacing: '.12em', color: TH.goldSoft, fontFamily: SERIF, marginBottom: 8 }}>演員就位 · 各自的演法</div>
                     <div className="space-y-2 mb-3">{notes.map((n, i) => <ActorNoteCard key={i} note={n} cast={cast} characters={ctx.characters} />)}</div>
                     <div style={{ ...cardStyle, marginBottom: 12 }}>
-                        <div style={{ fontSize: 11, fontWeight: 800, color: TH.gold, marginBottom: 4 }}>🎬 你想看的（导演必须满足 · 最高优先级）</div>
-                        <div style={{ fontSize: 9.5, color: TH.sub, marginBottom: 6, lineHeight: 1.5 }}>写下你一定要看到的情节/名场面/台词。导演不能删，演员若不情愿也只会棒读/敷衍，但照样得演。</div>
+                        <div style={{ fontSize: 11, fontWeight: 800, color: TH.gold, marginBottom: 4 }}>🎬 你想看的（導演必須滿足 · 最高優先順序）</div>
+                        <div style={{ fontSize: 9.5, color: TH.sub, marginBottom: 6, lineHeight: 1.5 }}>寫下你一定要看到的情節/名場面/臺詞。導演不能刪，演員若不情願也只會棒讀/敷衍，但照樣得演。</div>
                         <textarea value={userReq} onChange={e => setUserReq(e.target.value)} rows={2} placeholder="可空。例：必须有一段两人对跳的舞 / 一定要让 XX 说出那句台词" style={taStyle} />
                     </div>
-                    <TButton variant="primary" block icon={<FilmSlate size={14} weight="fill" />} onClick={summonDirector}>召唤导演 · 整合最终本</TButton>
+                    <TButton variant="primary" block icon={<FilmSlate size={14} weight="fill" />} onClick={summonDirector}>召喚導演 · 整合最終本</TButton>
                 </>
             )}
 
@@ -388,11 +388,11 @@ const StageView: React.FC<{ script: VRScript; ctx: TheaterCtx; apiConfig: any; a
                 return (
                     <div style={{ position: 'fixed', inset: 0, zIndex: 330, background: '#180810', display: 'flex', flexDirection: 'column' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 12px', borderBottom: `1px solid ${TH.line}`, color: TH.text, paddingTop: 'calc(var(--chrome-top) + 4px)' }}>
-                            <span style={{ fontWeight: 800, fontFamily: SERIF, fontSize: 14, color: TH.gold }}>捏个群演 · {a?.actorName || 'NPC'}</span>
+                            <span style={{ fontWeight: 800, fontFamily: SERIF, fontSize: 14, color: TH.gold }}>捏個群演 · {a?.actorName || 'NPC'}</span>
                             <button onClick={() => setNpcEdit(null)} style={{ marginLeft: 'auto', color: TH.goldSoft, padding: 4 }}><X size={20} /></button>
                         </div>
                         <div style={{ flex: 1, minHeight: 0 }}>
-                            <CreatorIframe mode="char" charName={a?.actorName || 'NPC'} draftKey={`theater_npc_${script.id}_${npcEdit.roleName}`} title="捏个群演" subtitle="THEATER NPC"
+                            <CreatorIframe mode="char" charName={a?.actorName || 'NPC'} draftKey={`theater_npc_${script.id}_${npcEdit.roleName}`} title="捏個群演" subtitle="THEATER NPC"
                                 onConfirm={(res) => { applyNpcChibi(npcEdit.roleName, res.transparentDataUrl); setNpcEdit(null); addToast?.('NPC 形象已更新', 'success'); }} />
                         </div>
                     </div>
@@ -414,14 +414,14 @@ const ActorNoteCard: React.FC<{ note: VRActorNote; cast: VRCastAssign[]; charact
             <div className="flex items-center gap-2">
                 {img ? <TokenImg value={img} style={{ height: 30, width: 30, objectFit: 'contain' }} alt="" /> : <div style={{ height: 28, width: 28, borderRadius: 999, background: TH.bg3, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, color: TH.gold }}>{note.actorName.slice(0, 1)}</div>}
                 <span style={{ fontSize: 11.5, fontWeight: 800, color: TH.text }}>{note.actorName}</span>
-                <span style={{ fontSize: 8.5, color: TH.sub }}>饰 {note.roleName}</span>
+                <span style={{ fontSize: 8.5, color: TH.sub }}>飾 {note.roleName}</span>
                 <span className="ml-auto" style={{ fontSize: 9.5, fontWeight: 800, color: attColor, border: `1px solid ${attColor}`, borderRadius: 999, padding: '1px 8px' }}>{att}</span>
             </div>
             <p style={{ fontSize: 11, color: TH.text, marginTop: 4, lineHeight: 1.45 }}>{note.note}</p>
             {note.taboo && <p style={{ fontSize: 9.5, color: TH.crimson, marginTop: 3, lineHeight: 1.45 }}>⛔ 禁忌：{note.taboo}</p>}
-            {(note.lines || note.direction) && <p style={{ fontSize: 9, color: TH.goldSoft, marginTop: 3 }}>{open ? '▾ 收起' : '▸ 点开看 ta 重写的戏份 / 给导演的话'}</p>}
+            {(note.lines || note.direction) && <p style={{ fontSize: 9, color: TH.goldSoft, marginTop: 3 }}>{open ? '▾ 收起' : '▸ 點開看 ta 重寫的戲份 / 給導演的話'}</p>}
             {open && note.lines && <pre style={{ fontSize: 10.5, color: TH.text, marginTop: 4, padding: 8, background: TH.bg3, borderRadius: 8, borderLeft: `2px solid ${TH.gold}`, lineHeight: 1.5, whiteSpace: 'pre-wrap', fontFamily: SERIF }}>{note.lines}</pre>}
-            {open && note.direction && <p style={{ fontSize: 10, color: TH.goldSoft, marginTop: 4, paddingLeft: 8, borderLeft: `2px solid ${TH.line}`, lineHeight: 1.45 }}>🎬 给导演：{note.direction}</p>}
+            {open && note.direction && <p style={{ fontSize: 10, color: TH.goldSoft, marginTop: 4, paddingLeft: 8, borderLeft: `2px solid ${TH.line}`, lineHeight: 1.45 }}>🎬 給導演：{note.direction}</p>}
         </button>
     );
 };
@@ -472,8 +472,8 @@ const PlaybackView: React.FC<{ play: VRStagedPlay; characters: CharacterProfile[
                 <button onClick={onBack} style={{ color: TH.goldSoft, padding: 4, marginLeft: -4 }}><CaretLeft size={18} /></button>
                 <span style={{ fontSize: 14, fontWeight: 800, color: TH.text, fontFamily: SERIF }} className="truncate">《{play.title}》</span>
                 <span className="ml-auto" style={{ fontSize: 11, fontWeight: 800, color: TH.warn }}>{play.rating?.split(/\s/)[0]}</span>
-                <button onClick={() => setShowScript(s => !s)} title="看终本" style={{ color: showScript ? TH.gold : TH.goldSoft, padding: 4, fontSize: 16 }}>📜</button>
-                <button onClick={() => setConfirmDel(true)} title="删除这场演出" style={{ color: TH.crimson, padding: 4, opacity: .8 }}><Trash size={15} /></button>
+                <button onClick={() => setShowScript(s => !s)} title="看終本" style={{ color: showScript ? TH.gold : TH.goldSoft, padding: 4, fontSize: 16 }}>📜</button>
+                <button onClick={() => setConfirmDel(true)} title="刪除這場演出" style={{ color: TH.crimson, padding: 4, opacity: .8 }}><Trash size={15} /></button>
             </div>
 
             {/* 终本（导演整合后的最终剧本，可读文本） */}
@@ -492,10 +492,10 @@ const PlaybackView: React.FC<{ play: VRStagedPlay; characters: CharacterProfile[
             {confirmDel && (
                 <div style={{ position: 'fixed', inset: 0, zIndex: 340, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24, background: 'rgba(10,4,7,.62)' }} onClick={() => setConfirmDel(false)}>
                     <div onClick={e => e.stopPropagation()} style={{ width: '100%', maxWidth: 300, background: TH.bg2, border: `1px solid ${TH.line}`, borderRadius: 14, padding: 16, color: TH.text, textAlign: 'center' }}>
-                        <div style={{ fontSize: 13, fontFamily: SERIF, marginBottom: 14 }}>删除这场《{play.title}》？</div>
+                        <div style={{ fontSize: 13, fontFamily: SERIF, marginBottom: 14 }}>刪除這場《{play.title}》？</div>
                         <div className="flex gap-2">
                             <TButton block onClick={() => setConfirmDel(false)}>取消</TButton>
-                            <TButton block variant="primary" onClick={() => { setConfirmDel(false); onDelete(); }}>删除</TButton>
+                            <TButton block variant="primary" onClick={() => { setConfirmDel(false); onDelete(); }}>刪除</TButton>
                         </div>
                     </div>
                 </div>
@@ -566,7 +566,7 @@ const PlaybackView: React.FC<{ play: VRStagedPlay; characters: CharacterProfile[
                 </div>
             ) : (
                 <div>
-                    <div style={{ fontSize: 11, letterSpacing: '.12em', color: TH.goldSoft, fontFamily: SERIF, marginBottom: 6 }}>谢幕 · 观众席</div>
+                    <div style={{ fontSize: 11, letterSpacing: '.12em', color: TH.goldSoft, fontFamily: SERIF, marginBottom: 6 }}>謝幕 · 觀眾席</div>
                     <div className="space-y-1.5 mb-2">
                         {play.reviews.map((r, k) => (
                             <div key={k} style={{ borderRadius: 10, padding: 9, fontSize: 11, background: TH.bg2, border: `1px solid ${TH.line}` }}>
@@ -574,7 +574,7 @@ const PlaybackView: React.FC<{ play: VRStagedPlay; characters: CharacterProfile[
                             </div>
                         ))}
                     </div>
-                    <div style={{ textAlign: 'center', fontSize: 13, fontWeight: 800, color: TH.warn, fontFamily: SERIF, marginBottom: 12 }}>综合评级：{play.rating}</div>
+                    <div style={{ textAlign: 'center', fontSize: 13, fontWeight: 800, color: TH.warn, fontFamily: SERIF, marginBottom: 12 }}>綜合評級：{play.rating}</div>
                     <div className="flex gap-2">
                         <TButton block onClick={() => setI(0)}>重看一遍</TButton>
                         <TButton block variant="primary" onClick={onBack}>收工</TButton>
@@ -626,7 +626,7 @@ const PresetChips: React.FC<{ value: string; onChange: (key: string, prompt: str
 
     return (
         <div style={{ marginBottom: 10 }}>
-            <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 6, color: TH.text }}>写作风格预设 <span style={{ fontSize: 9.5, fontWeight: 400, color: TH.sub }}>选一个，灌一整套腔调/节拍/味道</span></div>
+            <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 6, color: TH.text }}>寫作風格預設 <span style={{ fontSize: 9.5, fontWeight: 400, color: TH.sub }}>選一個，灌一整套腔調/節拍/味道</span></div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                 {all.map(p => {
                     const on = value === p.key;
@@ -638,15 +638,15 @@ const PresetChips: React.FC<{ value: string; onChange: (key: string, prompt: str
                         </span>
                     );
                 })}
-                <span onClick={() => setEditing(true)} style={{ padding: '4px 10px', borderRadius: 999, fontSize: 11, cursor: 'pointer', border: `1px dashed ${TH.line}`, background: 'transparent', color: TH.goldSoft }}>＋ 自定义</span>
+                <span onClick={() => setEditing(true)} style={{ padding: '4px 10px', borderRadius: 999, fontSize: 11, cursor: 'pointer', border: `1px dashed ${TH.line}`, background: 'transparent', color: TH.goldSoft }}>＋ 自訂</span>
             </div>
             {sel?.blurb && <div style={{ fontSize: 10, color: TH.sub, marginTop: 6, lineHeight: 1.5, fontStyle: 'italic', paddingLeft: 2, borderLeft: `2px solid ${TH.line}` }}> {sel.blurb}</div>}
 
             {editing && (
-                <TModal open title="自定义预设" width={360} onClose={() => setEditing(false)}
-                    footer={<div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}><TButton onClick={() => setEditing(false)}>取消</TButton><TButton variant="primary" onClick={save}>保存</TButton></div>}>
+                <TModal open title="自訂預設" width={360} onClose={() => setEditing(false)}
+                    footer={<div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}><TButton onClick={() => setEditing(false)}>取消</TButton><TButton variant="primary" onClick={save}>儲存</TButton></div>}>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                        <TInput value={name} onChange={e => setName(e.target.value)} placeholder="预设名（如：废土朋克、宫斗权谋…）" />
+                        <TInput value={name} onChange={e => setName(e.target.value)} placeholder="預設名（如：廢土朋克、宮鬥權謀…）" />
                         <textarea value={prompt} onChange={e => setPrompt(e.target.value)} rows={8} placeholder={'整套写作风格档案，越具体越好：\n一句话坐标 / 味道 / 怎么写怎么说 / 对白引擎 / 道具意象 / 节拍…\n（可参考内置预设的写法）'} style={taStyle} />
                     </div>
                 </TModal>
@@ -666,10 +666,10 @@ const WriteScriptModal: React.FC<{ open: boolean; onClose: () => void; onSave: (
         setTitle(''); setLogline(''); setRolesText(''); setBody('');
     };
     return (
-        <TModal open={open} title="我来写一出" width={360} onClose={onClose} footer={<div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}><TButton onClick={onClose}>取消</TButton><TButton variant="primary" onClick={submit}>投稿</TButton></div>}>
+        <TModal open={open} title="我來寫一出" width={360} onClose={onClose} footer={<div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}><TButton onClick={onClose}>取消</TButton><TButton variant="primary" onClick={submit}>投稿</TButton></div>}>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8, maxHeight: '52vh', overflowY: 'auto' }}>
-                <TInput value={title} onChange={e => setTitle(e.target.value)} placeholder="剧名" />
-                <TInput value={logline} onChange={e => setLogline(e.target.value)} placeholder="一句话简介（可空）" />
+                <TInput value={title} onChange={e => setTitle(e.target.value)} placeholder="劇名" />
+                <TInput value={logline} onChange={e => setLogline(e.target.value)} placeholder="一句話簡介（可空）" />
                 <textarea value={rolesText} onChange={e => setRolesText(e.target.value)} rows={2} placeholder="登场角色，每行一个：角色名|性格" style={taStyle} />
                 <textarea value={body} onChange={e => setBody(e.target.value)} rows={7} placeholder="正文（角色名：台词 / 动作写进圆括号）" style={taStyle} />
             </div>
@@ -689,10 +689,10 @@ const LLMScriptModal: React.FC<{ open: boolean; onClose: () => void; apiConfig: 
         finally { setBusy(false); }
     };
     return (
-        <TModal open={open} title="AI 代写" width={360} onClose={busy ? undefined : onClose} maskClosable={!busy} footer={<div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}><TButton onClick={onClose} disabled={busy}>取消</TButton><TButton variant="primary" disabled={busy} onClick={gen}>{busy ? '写作中…' : '写'}</TButton></div>}>
+        <TModal open={open} title="AI 代寫" width={360} onClose={busy ? undefined : onClose} maskClosable={!busy} footer={<div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}><TButton onClick={onClose} disabled={busy}>取消</TButton><TButton variant="primary" disabled={busy} onClick={gen}>{busy ? '寫作中…' : '寫'}</TButton></div>}>
             <div style={{ maxHeight: '52vh', overflowY: 'auto' }}>
                 <PresetChips value={presetKey} onChange={(k, pr) => { setPresetKey(k); setPresetPrompt(pr); }} />
-                <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 6, color: TH.text }}>主题 / 脑洞（可空）</div>
+                <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 6, color: TH.text }}>主題 / 腦洞（可空）</div>
                 <textarea value={brief} onChange={e => setBrief(e.target.value)} rows={3} placeholder="如：两个困在电梯里的陌生人" style={taStyle} />
             </div>
         </TModal>
@@ -711,10 +711,10 @@ const PolishModal: React.FC<{ open: boolean; onClose: () => void; apiConfig: any
         finally { setBusy(false); }
     };
     return (
-        <TModal open={open} title="润色剧本" width={360} onClose={busy ? undefined : onClose} maskClosable={!busy} footer={<div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}><TButton onClick={onClose} disabled={busy}>取消</TButton><TButton variant="primary" disabled={busy} onClick={run}>{busy ? '润色中…' : '润色'}</TButton></div>}>
+        <TModal open={open} title="潤色劇本" width={360} onClose={busy ? undefined : onClose} maskClosable={!busy} footer={<div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}><TButton onClick={onClose} disabled={busy}>取消</TButton><TButton variant="primary" disabled={busy} onClick={run}>{busy ? '潤色中…' : '潤色'}</TButton></div>}>
             <div style={{ maxHeight: '52vh', overflowY: 'auto' }}>
                 <PresetChips value={presetKey} onChange={(k, pr) => { setPresetKey(k); setPresetPrompt(pr); }} />
-                <TInput value={extra} onChange={e => setExtra(e.target.value)} placeholder="额外要求（可空）" />
+                <TInput value={extra} onChange={e => setExtra(e.target.value)} placeholder="額外要求（可空）" />
             </div>
         </TModal>
     );
@@ -731,7 +731,7 @@ const UploadButton: React.FC<{ onParsed: (p: { title: string; logline: string; r
     });
     return (
         <>
-            <TButton size="sm" icon={<UploadSimple size={13} weight="bold" />} onClick={() => inputRef.current?.click()}>传 txt</TButton>
+            <TButton size="sm" icon={<UploadSimple size={13} weight="bold" />} onClick={() => inputRef.current?.click()}>傳 txt</TButton>
             <TButton size="sm" icon={<DownloadSimple size={13} weight="bold" />} onClick={dlTemplate}>模板</TButton>
             <input ref={inputRef} type="file" accept=".txt,text/plain" className="hidden" onChange={async (e) => { const f = e.target.files?.[0]; if (!f) return; const text = await f.text(); onParsed(parseUploadedScript(text, f.name.replace(/\.txt$/i, ''))); e.target.value = ''; }} />
         </>

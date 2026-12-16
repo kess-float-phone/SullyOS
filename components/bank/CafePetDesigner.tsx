@@ -28,10 +28,10 @@ export function CafePetDesigner({
                     className="cafe-pet-dice"
                     onClick={() => onChange(rollRandomFantasyMochi())}
                 >
-                    ✦ 随机捏一只
+                    ✦ 隨機捏一隻
                 </button>
             </div>
-            <div className="cafe-swatches" role="group" aria-label="团子颜色">
+            <div className="cafe-swatches" role="group" aria-label="糰子顏色">
                 {MOCHI_BODY_COLORS.map((c) => (
                     <button
                         type="button"
@@ -46,13 +46,13 @@ export function CafePetDesigner({
             </div>
             <div className="cafe-pet-controls">
                 <div className="cafe-picker-field">
-                    预设底型
-                    <SettingsSelect label="团子造型" value={MOCHI_PRESET_TEMPLATES.find(p => Object.entries(p.config).every(([key, v]) => value[key as keyof BankMochiPetConfig] === v))?.name || ''}
+                    預設底型
+                    <SettingsSelect label="糰子造型" value={MOCHI_PRESET_TEMPLATES.find(p => Object.entries(p.config).every(([key, v]) => value[key as keyof BankMochiPetConfig] === v))?.name || ''}
                                 options={MOCHI_PRESET_TEMPLATES.map(p => ({value:p.name, label:p.name}))} onChange={name => { const preset = MOCHI_PRESET_TEMPLATES.find(p => p.name === name); if (preset) onChange({...preset.config}); }} />
                 </div>
                 <div className="cafe-picker-field">
-                    花纹
-                    <SettingsSelect label="花纹" value={value.pattern || ''}
+                    花紋
+                    <SettingsSelect label="花紋" value={value.pattern || ''}
                                 options={MOCHI_PATTERNS.map(o => ({value:o.id, label:o.label}))} onChange={id => onChange({...value, pattern: id as BankMochiPetConfig['pattern']})} />
                 </div>
                 <div className="cafe-picker-field">
@@ -71,8 +71,8 @@ export function CafePetDesigner({
                                 options={MOCHI_FANTASY_BACKS.map(o => ({value:o.id, label:o.label}))} onChange={id => onChange({...value, fantasyBack: id as BankMochiPetConfig['fantasyBack']})} />
                 </div>
                 <div className="cafe-picker-field">
-                    配饰
-                    <SettingsSelect label="配饰" value={value.staffProp || ''}
+                    配飾
+                    <SettingsSelect label="配飾" value={value.staffProp || ''}
                                 options={MOCHI_STAFF_PROPS.map(o => ({value:o.id, label:o.label}))} onChange={id => onChange({...value, staffProp: id as BankMochiPetConfig['staffProp']})} />
                 </div>
             </div>

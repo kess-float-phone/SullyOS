@@ -322,8 +322,8 @@ const GlobalMiniPlayer: React.FC = () => {
             boxShadow: '0 6px 18px rgba(0,0,0,0.35)',
             border: '1px solid rgba(255,255,255,0.25)',
           }}
-          aria-label="音乐播放器（点击展开，拖动移位，长按隐藏）"
-          title="点击展开 · 拖动移位 · 长按隐藏"
+          aria-label="音樂播放器（點選展開，拖動移位，長按隱藏）"
+          title="點選展開 · 拖動移位 · 長按隱藏"
         >
           {current.albumPic ? (
             <TokenImg
@@ -381,8 +381,8 @@ const GlobalMiniPlayer: React.FC = () => {
           onPointerCancel={onExpandedHandleUp}
           className="shrink-0 flex items-center justify-center px-1 cursor-grab active:cursor-grabbing touch-none select-none"
           style={{ alignSelf: 'stretch' }}
-          aria-label="拖动调整位置（点击收起）"
-          title="上下拖动 · 点击收起"
+          aria-label="拖動調整位置（點選收起）"
+          title="上下拖動 · 點選收起"
         >
           <div className="w-1 h-7 rounded-full" style={{ background: 'rgba(255,255,255,0.25)' }} />
         </div>
@@ -436,8 +436,8 @@ const GlobalMiniPlayer: React.FC = () => {
           <button
             onClick={(e) => { e.stopPropagation(); hide(); }}
             className="p-1.5 rounded-full text-white/70 active:scale-95 transition-transform"
-            aria-label="隐藏播放器（切到下一首时会再出现）"
-            title="隐藏（下一首会再出现）"
+            aria-label="隱藏播放器（切到下一首時會再出現）"
+            title="隱藏（下一首會再出現）"
           >
             <X size={14} weight="bold" />
           </button>

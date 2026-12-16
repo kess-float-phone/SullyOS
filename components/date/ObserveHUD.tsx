@@ -255,7 +255,7 @@ const PanelHeader: React.FC<{ theme: Theme; charName?: string; right?: React.Rea
             </span>
             <span className={`text-[10px] font-bold tracking-[0.34em] shrink-0 ${theme.headerLabelClass}`}>{theme.headerLabel}</span>
             {/* 窄屏只截角色名，「观测协议」四个字保持完整 */}
-            <span className={`text-[9px] tracking-[0.2em] shrink-0 ${theme.headerSubClass}`}>观测协议</span>
+            <span className={`text-[9px] tracking-[0.2em] shrink-0 ${theme.headerSubClass}`}>觀測協議</span>
             {charName && <span className={`text-[9px] tracking-[0.2em] truncate min-w-0 ${theme.headerSubClass}`}>· {charName}</span>}
         </div>
         {right}
@@ -312,14 +312,14 @@ const ObserveHUD: React.FC<ObserveHUDProps> = ({ observation, variant = 'hud', c
                         <div className="flex items-center gap-1 shrink-0">
                             <button
                                 onClick={() => setExpanded(true)}
-                                aria-label="放大查看"
+                                aria-label="放大檢視"
                                 className={`w-5 h-5 rounded-md flex items-center justify-center transition-colors active:scale-90 ${theme.btnClass}`}
                             >
                                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.8} stroke="currentColor" className="w-3 h-3"><path strokeLinecap="round" strokeLinejoin="round" d="M3.75 3.75v4.5m0-4.5h4.5m-4.5 0L9 9M20.25 20.25v-4.5m0 4.5h-4.5m4.5 0L15 15M3.75 20.25v-4.5m0 4.5h4.5m-4.5 0L9 15M20.25 3.75v4.5m0-4.5h-4.5m4.5 0L15 9" /></svg>
                             </button>
                             <button
                                 onClick={() => setCollapsed(c => !c)}
-                                aria-label={collapsed ? '展开' : '折叠'}
+                                aria-label={collapsed ? '展開' : '摺疊'}
                                 className={`w-5 h-5 rounded-md flex items-center justify-center transition-colors active:scale-90 ${theme.btnClass}`}
                             >
                                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className={`w-3 h-3 transition-transform ${collapsed ? '' : 'rotate-180'}`}><path strokeLinecap="round" strokeLinejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" /></svg>

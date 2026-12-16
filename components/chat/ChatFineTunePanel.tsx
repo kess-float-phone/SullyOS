@@ -41,8 +41,8 @@ export const ChatAvatarControls: React.FC<{value:ChatAvatarChoice;onChange:(patc
     return (
         <div className="space-y-4">
             <div>
-                <h3 className="text-[11px] font-bold text-slate-500 mb-2">头像显示</h3>
-                <p className="mb-2 text-[10px] text-slate-500">白框隐藏了头像？点「全部显示」或重新选一次头像位置，就能显示出来。</p>
+                <h3 className="text-[11px] font-bold text-slate-500 mb-2">頭像顯示</h3>
+                <p className="mb-2 text-[10px] text-slate-500">白框隱藏了頭像？點「全部顯示」或重新選一次頭像位置，就能顯示出來。</p>
                 <div className="flex gap-2 flex-wrap">
                     {([['both', '全部显示'], ['hide_ai', '隐藏角色侧'], ['hide_user', '隐藏我的'], ['hide_both', '全部隐藏']] as const).map(([v, label]) => (
                         <OptionButton key={v} active={(value.chatAvatarVisibility || 'both') === v} label={label} onClick={() => chooseVisibility(v)} />
@@ -51,15 +51,15 @@ export const ChatAvatarControls: React.FC<{value:ChatAvatarChoice;onChange:(patc
                 {(value.chatAvatarVisibility || 'both') !== 'both' && (
                     <label className="flex items-center gap-2 mt-2 text-[11px] text-slate-500">
                         <Switch size="sm" checked={!!value.chatSnapToEdge} onChange={(next) => onChange({ chatSnapToEdge: next, ...(value.chatAvatarLayoutManual ? { chatAvatarLayoutManual: true } : {}) })} />
-                        隐藏的一侧气泡贴边（收回头像空位）
+                        隱藏的一側氣泡貼邊（收回頭像空位）
                     </label>
                 )}
             </div>
             <div>
-                <h3 className="text-[11px] font-bold text-slate-500 mb-2">头像位置</h3>
+                <h3 className="text-[11px] font-bold text-slate-500 mb-2">頭像位置</h3>
                 <div className="flex gap-2 flex-wrap">
-                    <OptionButton active={(value.chatAvatarPlacement || 'beside') === 'beside'} label="气泡旁（默认）" desc="跟随头像出现频率" onClick={() => choosePlacement('beside')} />
-                    <OptionButton active={value.chatAvatarPlacement === 'above_group'} label="每轮气泡上方" desc="连续气泡共用一次头像" onClick={() => choosePlacement('above_group')} />
+                    <OptionButton active={(value.chatAvatarPlacement || 'beside') === 'beside'} label="氣泡旁（預設）" desc="跟随头像出现频率" onClick={() => choosePlacement('beside')} />
+                    <OptionButton active={value.chatAvatarPlacement === 'above_group'} label="每輪氣泡上方" desc="连续气泡共用一次头像" onClick={() => choosePlacement('above_group')} />
                 </div>
             </div>
         </div>
@@ -71,14 +71,14 @@ export const ChatFineTunePanel: React.FC<Props> = ({ value, onChange }) => (
             <ChatAvatarControls value={value} onChange={onChange}/>
             {(value.chatAvatarPlacement || 'beside') === 'beside' && (
                 <div>
-                    <h3 className="text-[11px] font-bold text-slate-500 mb-2">头像对齐气泡</h3>
+                    <h3 className="text-[11px] font-bold text-slate-500 mb-2">頭像對齊氣泡</h3>
                     <div className="flex gap-2 flex-wrap">
                         {([['bottom', '底部（默认）'], ['top', '顶部'], ['center', '垂直居中']] as const).map(([v, label]) => (
                             <OptionButton key={v} active={(value.chatAvatarAlign || 'bottom') === v} label={label} onClick={() => onChange({ chatAvatarAlign: v })} />
                         ))}
                     </div>
                     <div className="flex items-center gap-3 mt-2">
-                        <span className="text-[11px] text-slate-500 shrink-0">垂直微调</span>
+                        <span className="text-[11px] text-slate-500 shrink-0">垂直微調</span>
                         <input type="range" min={-16} max={16} step={2} value={value.chatAvatarOffsetY || 0}
                             onChange={(e) => onChange({ chatAvatarOffsetY: Number(e.target.value) })} className="flex-1 accent-current" />
                         <span className="text-[11px] font-mono text-slate-500 w-10 text-right">{value.chatAvatarOffsetY || 0}px</span>
@@ -86,39 +86,39 @@ export const ChatFineTunePanel: React.FC<Props> = ({ value, onChange }) => (
                 </div>
             )}
             <div>
-                <h3 className="text-[11px] font-bold text-slate-500 mb-2">气泡正文字号</h3>
+                <h3 className="text-[11px] font-bold text-slate-500 mb-2">氣泡正文字號</h3>
                 <div className="flex gap-2 flex-wrap">
-                    <OptionButton active={!value.chatBubbleFontSize} label="默认" onClick={() => onChange({ chatBubbleFontSize: 0 })} />
+                    <OptionButton active={!value.chatBubbleFontSize} label="預設" onClick={() => onChange({ chatBubbleFontSize: 0 })} />
                     {[12, 13, 14, 15, 16].map(v => (
                         <OptionButton key={v} active={value.chatBubbleFontSize === v} label={`${v}px`} onClick={() => onChange({ chatBubbleFontSize: v })} />
                     ))}
                 </div>
             </div>
             <div>
-                <h3 className="text-[11px] font-bold text-slate-500 mb-2">气泡正文行距</h3>
+                <h3 className="text-[11px] font-bold text-slate-500 mb-2">氣泡正文行距</h3>
                 <div className="flex gap-2 flex-wrap">
-                    <OptionButton active={!value.chatBubbleLineHeight} label="默认" onClick={() => onChange({ chatBubbleLineHeight: 0 })} />
+                    <OptionButton active={!value.chatBubbleLineHeight} label="預設" onClick={() => onChange({ chatBubbleLineHeight: 0 })} />
                     {[1.2, 1.35, 1.5, 1.7].map(v => (
                         <OptionButton key={v} active={value.chatBubbleLineHeight === v} label={String(v)} onClick={() => onChange({ chatBubbleLineHeight: v })} />
                     ))}
                 </div>
             </div>
             <div>
-                <h3 className="text-[11px] font-bold text-slate-500 mb-2">气泡与头像间距</h3>
+                <h3 className="text-[11px] font-bold text-slate-500 mb-2">氣泡與頭像間距</h3>
                 <div className="flex gap-2 flex-wrap">
-                    <OptionButton active={!value.chatBubbleIndent} label="默认 (48px)" onClick={() => onChange({ chatBubbleIndent: 0 })} />
+                    <OptionButton active={!value.chatBubbleIndent} label="預設 (48px)" onClick={() => onChange({ chatBubbleIndent: 0 })} />
                     {[28, 60, 72].map(v => (
                         <OptionButton key={v} active={value.chatBubbleIndent === v} label={`${v}px`} onClick={() => onChange({ chatBubbleIndent: v })} />
                     ))}
                 </div>
             </div>
             <div>
-                <h3 className="text-[11px] font-bold text-slate-500 mb-2">HTML / 心象 / 音乐卡片位置</h3>
+                <h3 className="text-[11px] font-bold text-slate-500 mb-2">HTML / 心象 / 音樂卡片位置</h3>
                 <div className="flex gap-2 flex-wrap">
-                    <OptionButton active={(value.chatModuleAlign || 'center') === 'center'} label="水平居中（默认）" desc="卡片类内容居中显示" onClick={() => onChange({ chatModuleAlign: 'center' })} />
-                    <OptionButton active={value.chatModuleAlign === 'anchor'} label="贴气泡列" desc="跟气泡同侧，旧版观感" onClick={() => onChange({ chatModuleAlign: 'anchor' })} />
+                    <OptionButton active={(value.chatModuleAlign || 'center') === 'center'} label="水平居中（預設）" desc="卡片类内容居中显示" onClick={() => onChange({ chatModuleAlign: 'center' })} />
+                    <OptionButton active={value.chatModuleAlign === 'anchor'} label="貼氣泡列" desc="跟气泡同侧，旧版观感" onClick={() => onChange({ chatModuleAlign: 'anchor' })} />
                 </div>
-                <p className="mt-1.5 text-[10px] text-slate-400">角色发的 HTML 卡片、心象（思考链）卡片和音乐（一起听）卡片的横向位置。可在白框进阶预览里切换对应卡片查看效果。</p>
+                <p className="mt-1.5 text-[10px] text-slate-400">角色發的 HTML 卡片、心象（思考鏈）卡片和音樂（一起聽）卡片的橫向位置。可在白框進階預覽裡切換對應卡片檢視效果。</p>
             </div>
         </div>
     );

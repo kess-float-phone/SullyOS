@@ -57,31 +57,31 @@ const AwayMessageSettingsModal: React.FC<AwayMessageSettingsModalProps> = ({ isO
     };
 
     return (
-        <Modal isOpen={isOpen} title="离开后消息" onClose={onClose} footer={
+        <Modal isOpen={isOpen} title="離開後訊息" onClose={onClose} footer={
             <>
                 {/* 按钮尺寸跟 ConfirmDialog 一档（px-4 py-2 / text-sm），颜色跟主题色走。 */}
                 <button onClick={onClose} className="flex-1 px-4 py-2 rounded-xl bg-slate-100 text-slate-600 text-sm font-bold active:scale-95 transition-transform">
                     取消
                 </button>
                 <button onClick={handleSave} className={`flex-1 ${confirmButtonClass('info')}`}>
-                    保存
+                    儲存
                 </button>
             </>
         }>
             <div className="space-y-4">
                 <p className="text-xs text-slate-400 leading-relaxed">
-                    你超过设定的时间没说话，{char.name} 就会来找你。一次离开只找一次，你开口后重新计时。
+                    你超過設定的時間沒說話，{char.name} 就會來找你。一次離開只找一次，你開口後重新計時。
                 </p>
 
                 <div className="flex items-center justify-between">
-                    <span className="text-sm font-bold text-slate-700">启用离开后消息</span>
-                    <Switch aria-label="启用离开后消息" checked={enabled} onChange={next => setEnabled(next)} />
+                    <span className="text-sm font-bold text-slate-700">啟用離開後訊息</span>
+                    <Switch aria-label="啟用離開後訊息" checked={enabled} onChange={next => setEnabled(next)} />
                 </div>
 
                 {enabled && (
                     <>
                         <div>
-                            <label className="text-sm font-bold text-slate-700 block mb-2">离开多久后</label>
+                            <label className="text-sm font-bold text-slate-700 block mb-2">離開多久後</label>
                             <div className="grid grid-cols-4 gap-2">
                                 {AWAY_DELAY_OPTIONS.map(minutes => (
                                     <button
@@ -100,18 +100,18 @@ const AwayMessageSettingsModal: React.FC<AwayMessageSettingsModalProps> = ({ isO
 
                         <div>
                             <div className="flex items-center justify-between">
-                                <span className="text-sm font-bold text-slate-700">勿扰时间</span>
-                                <Switch aria-label="勿扰时间" checked={!!quiet} onChange={next => setQuiet(next ? quietDraft : null)} />
+                                <span className="text-sm font-bold text-slate-700">勿擾時間</span>
+                                <Switch aria-label="勿擾時間" checked={!!quiet} onChange={next => setQuiet(next ? quietDraft : null)} />
                             </div>
                             {quiet && (
                                 <>
                                     <div className="mt-2 grid grid-cols-2 gap-2">
                                         {(['start', 'end'] as const).map(key => (
                                             <label key={key} className="block text-xs text-slate-500">
-                                                {key === 'start' ? '开始' : '结束'}
+                                                {key === 'start' ? '開始' : '结束'}
                                                 <input
                                                     type="time"
-                                                    aria-label={key === 'start' ? '勿扰开始时间' : '勿扰结束时间'}
+                                                    aria-label={key === 'start' ? '勿擾開始時間' : '勿擾結束時間'}
                                                     value={toTimeValue(quiet[key])}
                                                     onChange={e => {
                                                         const minutes = fromTimeValue(e.target.value);
@@ -140,7 +140,7 @@ const AwayMessageSettingsModal: React.FC<AwayMessageSettingsModalProps> = ({ isO
                                         </div>
                                     )}
                                     <p className="mt-2 text-[11px] text-slate-400 leading-relaxed">
-                                        这段时间里该来的消息推迟到勿扰结束时再发。
+                                        這段時間裡該來的訊息推遲到勿擾結束時再發。
                                     </p>
                                 </>
                             )}

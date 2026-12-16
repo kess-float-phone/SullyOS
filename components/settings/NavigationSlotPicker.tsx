@@ -34,7 +34,7 @@ function OptionList({ options }: { options: Option[] }) {
   }, []);
   const rowHeight = 68, start = Math.max(0, Math.floor(top / rowHeight) - 3);
   const visible = options.slice(start, start + Math.ceil(height / rowHeight) + 6);
-  return <div ref={viewport} className="navigation-picker-list" role="list" aria-label="快捷入口选项" style={{ height: Math.min(options.length * rowHeight, 340), maxHeight: '40dvh' }} onScroll={event => setTop(event.currentTarget.scrollTop)}>
+  return <div ref={viewport} className="navigation-picker-list" role="list" aria-label="快捷入口選項" style={{ height: Math.min(options.length * rowHeight, 340), maxHeight: '40dvh' }} onScroll={event => setTop(event.currentTarget.scrollTop)}>
     <div style={{ height: options.length * rowHeight, position: 'relative' }}>
       {visible.map((option, index) => {
         return <div key={option.id} role="listitem" aria-posinset={start + index + 1} aria-setsize={options.length}
@@ -150,19 +150,19 @@ export default function NavigationSlotPicker({ slot, characters, loadWorlds, res
     <div className="navigation-picker-backdrop" onClick={onClose} />
     <div ref={panel} className="navigation-picker" tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby={titleId}>
       {/* 出口只留右上角关闭；左上箭头只在有上一级时出现，用来退回上一级，不兼做关闭 */}
-      <header>{appId ? <button type="button" aria-label="返回选择上一级" onClick={back}><ArrowLeft size={20} /></button> : <span className="navigation-picker-header-spacer" aria-hidden="true" />}
-        <div><small>槽位 {slot + 1}</small><h3 id={titleId}>{!appId ? '选择快捷入口' : isRoomMode ? '选择小屋分区' : isAppMode ? '选择 App 分区' : isWorld ? '选择家园世界' : isResource ? '选择具体内容' : '选择角色'}</h3></div>
-        <button type="button" aria-label="关闭快捷入口选择" onClick={onClose}><X size={20} /></button></header>
+      <header>{appId ? <button type="button" aria-label="返回選擇上一級" onClick={back}><ArrowLeft size={20} /></button> : <span className="navigation-picker-header-spacer" aria-hidden="true" />}
+        <div><small>槽位 {slot + 1}</small><h3 id={titleId}>{!appId ? '選擇快捷入口' : isRoomMode ? '選擇小屋分區' : isAppMode ? '選擇 App 分區' : isWorld ? '選擇家園世界' : isResource ? '選擇具體內容' : '選擇角色'}</h3></div>
+        <button type="button" aria-label="關閉快捷入口選擇" onClick={onClose}><X size={20} /></button></header>
       {appId && <p className="navigation-picker-path">{[appName, modeName].filter(Boolean).join(' / ')}</p>}
       <label className="navigation-picker-search"><MagnifyingGlass size={18} aria-hidden="true" />
-        <input ref={search} type="search" enterKeyHint="done" onKeyDown={event => { if (event.key === 'Enter' && !event.nativeEvent.isComposing) { event.preventDefault(); dismissSearch(); } }} value={query} aria-label="搜索快捷入口" placeholder={stage === 'apps' ? '搜索 App 名称' : isWorld ? '搜索世界名称' : stage === 'modes' ? '搜索分区' : isResource ? '搜索内容名称' : '搜索角色名称'} onChange={event => setQuery(event.target.value)} />
-        {query && <button type="button" aria-label="清空搜索" onClick={() => { setQuery(''); search.current?.focus(); }}><X size={16} /></button>}
+        <input ref={search} type="search" enterKeyHint="done" onKeyDown={event => { if (event.key === 'Enter' && !event.nativeEvent.isComposing) { event.preventDefault(); dismissSearch(); } }} value={query} aria-label="搜尋快捷入口" placeholder={stage === 'apps' ? '搜尋 App 名稱' : isWorld ? '搜尋世界名稱' : stage === 'modes' ? '搜尋分區' : isResource ? '搜尋內容名稱' : '搜尋角色名稱'} onChange={event => setQuery(event.target.value)} />
+        {query && <button type="button" aria-label="清空搜尋" onClick={() => { setQuery(''); search.current?.focus(); }}><X size={16} /></button>}
       </label>
-      {appId && <button type="button" className="navigation-picker-main-entry" onClick={() => onSelect(entry?.target === 'characters' ? { appId } : destination())}>{isAppMode && entry ? `使用「${entry.name}」面板` : `只打开${entry?.target === 'characters' ? appName : modeName || appName}${stage === 'modes' || entry?.target === 'characters' ? '首页' : '列表'}`}<CaretRight size={16} /></button>}
-      <p className="navigation-picker-count" role="status">{worldStatus === 'loading' && isWorld ? '正在读取世界列表…' : `${filtered.length} 个${stage === 'apps' ? 'App' : stage === 'modes' ? '分区' : isWorld ? '世界' : isResource ? '内容' : '角色'}`}</p>
-      {isWorld && worldStatus === 'error' ? <div className="navigation-picker-empty">读取失败，未更改槽位。<button type="button" onClick={() => setRetry(value => value + 1)}>重试</button></div>
+      {appId && <button type="button" className="navigation-picker-main-entry" onClick={() => onSelect(entry?.target === 'characters' ? { appId } : destination())}>{isAppMode && entry ? `使用「${entry.name}」面板` : `只開啟${entry?.target === 'characters' ? appName : modeName || appName}${stage === 'modes' || entry?.target === 'characters' ? '首頁' : '清單'}`}<CaretRight size={16} /></button>}
+      <p className="navigation-picker-count" role="status">{worldStatus === 'loading' && isWorld ? '正在讀取世界列表…' : `${filtered.length} 個${stage === 'apps' ? 'App' : stage === 'modes' ? '分區' : isWorld ? '世界' : isResource ? '內容' : '角色'}`}</p>
+      {isWorld && worldStatus === 'error' ? <div className="navigation-picker-empty">讀取失敗，未更改槽位。<button type="button" onClick={() => setRetry(value => value + 1)}>重試</button></div>
         : filtered.length ? <OptionList key={`${stage}:${deferredQuery}`} options={filtered} />
-        : <div className="navigation-picker-empty">{query ? '没有匹配结果，试试其他关键词' : isWorld ? '还没有家园世界，可以先打开列表创建' : isResource ? '暂无内容，可以先打开 App 添加' : '暂无可选角色'}</div>}
+        : <div className="navigation-picker-empty">{query ? '找不到結果，試試其他關鍵字' : isWorld ? '還沒有家園世界，可以先開啟清單建立' : isResource ? '暫無內容，可以先開啟 App 新增' : '暫無可選角色'}</div>}
       <footer><button type="button" onClick={() => onSelect(null)}>清空槽位</button></footer>
     </div>
   </div>;

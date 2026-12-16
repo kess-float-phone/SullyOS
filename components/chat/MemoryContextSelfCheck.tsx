@@ -25,19 +25,19 @@ export default function MemoryContextSelfCheck({ character, active, onDisable }:
         return match ? `${match[1]}年${Number(match[2])}月` : month;
     }).join('、');
     return <>
-        <Modal isOpen={active && !answered && months.length > 0} title="请自查" onClose={finish} footer={
+        <Modal isOpen={active && !answered && months.length > 0} title="請自查" onClose={finish} footer={
             <div className="flex w-full flex-col gap-2">
                 <button type="button" className="w-full py-3 rounded-2xl bg-primary text-white font-bold" onClick={() => { onDisable(months); finish(); }}>是</button>
                 <button type="button" className="w-full py-3 rounded-2xl bg-slate-100 text-slate-600 font-bold" onClick={() => { finish(); setHelp(true); }}>我看不懂</button>
                 <button type="button" className="w-full py-3 rounded-2xl bg-slate-100 text-slate-600 font-bold" onClick={finish}>否</button>
             </div>
         }>
-            <p className="text-sm leading-relaxed text-slate-700 break-words">检测到{character.name}已启用记忆宫殿，而神经链接中目前打开了{label}的全局记忆进入上下文，是否需要关闭？</p>
-            <p className="mt-3 text-xs leading-relaxed text-slate-500">神经链接中的旧版总结可按月份加入上下文；记忆宫殿会按需召回已成功归档的记忆，通常覆盖启用后整理的内容，但不保证包含启用前的记录。例如 10 月才开启宫殿，10 月以前的经历可能仍需依靠神经链接，因此这里只提醒您自查，不会自动关闭。</p>
-            <p className="mt-2 text-xs leading-relaxed text-slate-500">选择“是”只关闭上述月份的小眼睛，不删除记忆；月度精炼总结仍会保留在上下文中。以后可在神经链接中重新开启。</p>
+            <p className="text-sm leading-relaxed text-slate-700 break-words">檢測到{character.name}已啟用記憶宮殿，而神經連結中目前開啟了{label}的全域記憶進入上下文，是否需要關閉？</p>
+            <p className="mt-3 text-xs leading-relaxed text-slate-500">神經連結中的舊版總結可按月份加入上下文；記憶宮殿會按需召回已成功歸檔的記憶，通常覆蓋啟用後整理的內容，但不保證包含啟用前的記錄。例如 10 月才開啟宮殿，10 月以前的經歷可能仍需依靠神經連結，因此這裡只提醒您自查，不會自動關閉。</p>
+            <p className="mt-2 text-xs leading-relaxed text-slate-500">選擇“是”只關閉上述月份的小眼睛，不刪除記憶；月度精煉總結仍會保留在上下文中。以後可在神經連結中重新開啟。</p>
         </Modal>
-        <Modal isOpen={active && help} title="暂时无需处理" onClose={() => setHelp(false)} footer={<button type="button" className="w-full py-3 rounded-2xl bg-primary text-white font-bold" onClick={() => setHelp(false)}>确定</button>}>
-            <p className="text-sm leading-relaxed text-slate-600">暂时无需处理，有疑问时欢迎在 DC 社区反馈。</p>
+        <Modal isOpen={active && help} title="暫時無需處理" onClose={() => setHelp(false)} footer={<button type="button" className="w-full py-3 rounded-2xl bg-primary text-white font-bold" onClick={() => setHelp(false)}>確定</button>}>
+            <p className="text-sm leading-relaxed text-slate-600">暫時無需處理，有疑問時歡迎在 DC 社群回饋。</p>
         </Modal>
     </>;
 }

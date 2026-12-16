@@ -185,7 +185,7 @@ const DramaEntry: React.FC<{ action: SimAction }> = ({ action }) => {
 
             {action.chainFromId && (
                 <p style={{ fontSize: 8, color: '#b89840', marginTop: 3, display: 'flex', alignItems: 'center', gap: 3 }}>
-                    <Lightning size={8} weight="bold" style={{ flexShrink: 0 }} /> 连锁事件
+                    <Lightning size={8} weight="bold" style={{ flexShrink: 0 }} /> 連鎖事件
                 </p>
             )}
         </div>
@@ -226,16 +226,16 @@ const MainPlotArchive: React.FC<{ gameState: LifeSimState }> = ({ gameState }) =
             {!selectedPlot ? (
                 <div className="flex-1 flex items-center justify-center text-center" style={{ padding: 14 }}>
                     <div>
-                        <p style={{ fontSize: 11, fontWeight: 700, color: '#7f6c5d' }}>主线档案室还是空的</p>
+                        <p style={{ fontSize: 11, fontWeight: 700, color: '#7f6c5d' }}>主線檔案室還是空的</p>
                         <p style={{ fontSize: 10, color: '#9a8f84', marginTop: 6, lineHeight: 1.5 }}>
-                            多点几次“吃瓜”，世界线就会在这里留下记录。
+                            多點幾次“吃瓜”，世界線就會在這裡留下記錄。
                         </p>
                     </div>
                 </div>
             ) : (
                 <>
                     <div style={{ padding: 8, borderBottom: '1px solid rgba(0,0,0,0.08)' }}>
-                        <div style={{ fontSize: 9, fontWeight: 700, color: '#8b7b72', marginBottom: 6 }}>主线历史</div>
+                        <div style={{ fontSize: 9, fontWeight: 700, color: '#8b7b72', marginBottom: 6 }}>主線歷史</div>
                         <div className="space-y-1.5 no-scrollbar" style={{ maxHeight: 168, overflowY: 'auto', overflowX: 'hidden', paddingRight: 2 }}>
                             {mainPlots.map(action => {
                                 const active = action.id === selectedPlot.id;
@@ -285,7 +285,7 @@ const MainPlotArchive: React.FC<{ gameState: LifeSimState }> = ({ gameState }) =
                                     letterSpacing: '0.04em',
                                 }}
                             >
-                                当前主线
+                                目前主線
                             </span>
                             <span style={{ fontSize: 8, color: '#a1968c', fontFamily: 'monospace' }}>R{selectedPlot.turnNumber}</span>
                         </div>
@@ -297,7 +297,7 @@ const MainPlotArchive: React.FC<{ gameState: LifeSimState }> = ({ gameState }) =
                         </p>
                         {selectedPlot.immediateResult && (
                             <div className="retro-inset" style={{ padding: '6px 8px', marginTop: 7 }}>
-                                <div style={{ fontSize: 8, fontWeight: 700, color: '#9b765e', marginBottom: 3 }}>阶段结果</div>
+                                <div style={{ fontSize: 8, fontWeight: 700, color: '#9b765e', marginBottom: 3 }}>階段結果</div>
                                 <div style={{ fontSize: 10, color: '#59504a', lineHeight: 1.5, overflowWrap: 'anywhere' }}>{selectedPlot.immediateResult}</div>
                             </div>
                         )}
@@ -326,7 +326,7 @@ const MainPlotArchive: React.FC<{ gameState: LifeSimState }> = ({ gameState }) =
 
                     {(selectedPlot.narrative?.innerThought || selectedPlot.narrative?.commentOnWorld) && (
                         <div style={{ padding: 8 }}>
-                            <div style={{ fontSize: 9, fontWeight: 700, color: '#8b7b72', marginBottom: 6 }}>编剧室批注</div>
+                            <div style={{ fontSize: 9, fontWeight: 700, color: '#8b7b72', marginBottom: 6 }}>編劇室批註</div>
                             {selectedPlot.narrative?.innerThought && (
                                 <div className="retro-inset" style={{ padding: '6px 8px', marginBottom: selectedPlot.narrative?.commentOnWorld ? 6 : 0 }}>
                                     <p style={{ fontSize: 9, color: '#7d705e', lineHeight: 1.55, fontStyle: 'italic', overflowWrap: 'anywhere' }}>
@@ -389,7 +389,7 @@ const DramaFeed: React.FC<{ gameState: LifeSimState }> = ({ gameState }) => {
                     </div>
                     <div style={{ padding: 6, minWidth: 0 }} className="space-y-1 flex-1 overflow-y-auto overflow-x-hidden no-scrollbar">
                         {logs.length === 0 ? (
-                            <div className="text-center py-8" style={{ color: '#999', fontSize: 11 }}>还没有新的动态记录…</div>
+                            <div className="text-center py-8" style={{ color: '#999', fontSize: 11 }}>還沒有新的動態記錄…</div>
                         ) : logs.map(action => (
                             <DramaEntry key={action.id} action={action} />
                         ))}

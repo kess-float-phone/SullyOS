@@ -52,15 +52,15 @@ export default function TimeContractCalendar({ contentColor, openApp, anniversar
         setMonth(shiftCalendarMonth(month, amount)); setSelectedDate(null); setPage(0);
         trackDiaryEvent('浏览时光契约日历', { action: amount < 0 ? 'previous_month' : 'next_month' });
     };
-    return <section aria-label="时光契约桌面日历" data-theme={mode} data-dark={mode === 'cyber' || (mode === 'system' && !!dark)} data-translucent={translucent}
+    return <section aria-label="時光契約桌面日曆" data-theme={mode} data-dark={mode === 'cyber' || (mode === 'system' && !!dark)} data-translucent={translucent}
         style={translucent && contentColor && contentColor !== 'currentColor' ? ({ '--ink': contentColor, '--accent': contentColor } as React.CSSProperties) : undefined}
         className="time-contract-calendar w-full h-full flex flex-col min-h-0 overflow-hidden">
         <div className="contract-month-panel shrink-0">
             <div className="contract-month-heading flex items-center gap-1">
                 <h2 className="flex-1 min-w-0"><span>{first.getFullYear()}年</span>{first.getMonth() + 1}月 {scopeLabel && <small>{scopeLabel}</small>}</h2>
                 <button aria-label="上个月" className="w-9 h-9 rounded-full" onClick={() => changeMonth(-1)}>‹</button>
-                <button aria-label="下个月" className="w-9 h-9 rounded-full" onClick={() => changeMonth(1)}>›</button>
-                <button aria-label="打开时光契约" title="打开时光契约" className="contract-open-book" onClick={() => openApp(AppID.Schedule)}><BookOpen size={19} weight="regular" aria-hidden="true" /></button>
+                <button aria-label="下個月" className="w-9 h-9 rounded-full" onClick={() => changeMonth(1)}>›</button>
+                <button aria-label="開啟時光契約" title="開啟時光契約" className="contract-open-book" onClick={() => openApp(AppID.Schedule)}><BookOpen size={19} weight="regular" aria-hidden="true" /></button>
             </div>
             <div className="contract-weekdays grid grid-cols-7 text-center">{['日','一','二','三','四','五','六'].map(d => <span key={d}>{d}</span>)}</div>
             <div className="contract-dates grid grid-cols-7">
@@ -78,12 +78,12 @@ export default function TimeContractCalendar({ contentColor, openApp, anniversar
                     </button>;
                 })}
             </div>
-            <div className="contract-key flex justify-between"><span>○ 纪念日　· 约定{!contractsOnly && ' / 待办'}</span><button onClick={() => { setMonth(today.slice(0, 7)); setSelectedDate(today); setPage(0); }}>今天</button></div>
+            <div className="contract-key flex justify-between"><span>○ 紀念日　· 約定{!contractsOnly && ' / 待辦'}</span><button onClick={() => { setMonth(today.slice(0, 7)); setSelectedDate(today); setPage(0); }}>今天</button></div>
         </div>
         <div className="contract-agenda flex flex-col flex-1 min-h-0 overflow-hidden">
             <div className="contract-agenda-heading flex items-center gap-2 shrink-0">
-                <h3 className="flex-1">{selectedDate ? `${monthLabel}${Number(selectedDate.slice(-2))}日` : '本月记事'} <span> / {visibleEntries.length} 项</span></h3>
-                {!contractsOnly && <div className="contract-agenda-filter" aria-label="记事筛选">
+                <h3 className="flex-1">{selectedDate ? `${monthLabel}${Number(selectedDate.slice(-2))}日` : '本月記事'} <span> / {visibleEntries.length} 項</span></h3>
+                {!contractsOnly && <div className="contract-agenda-filter" aria-label="記事篩選">
                     {([['all','全部'],['contract','契约'],['personal','待办']] as const).map(([key,label])=><button key={key}
                         aria-pressed={key===filter} onClick={()=>{setFilter(key);setPage(0);}}>{label}</button>)}</div>}
                 {selectedDate && <button className="text-[11px] py-2" onClick={() => { setSelectedDate(null); setPage(0); }}>整月</button>}
@@ -91,16 +91,16 @@ export default function TimeContractCalendar({ contentColor, openApp, anniversar
             <div key={`${month}-${selectedDate}-${filter}-${safePage}`} data-calendar-list className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain no-scrollbar">
                 {visibleEntries.slice(safePage * 50, safePage * 50 + 50).map(entry => <button key={`${entry.kind}-${entry.id}`} onClick={() => openEntry(!!entry.personal,entry.kind === 'anniversary',entry.id,entry.characterId)} className="contract-record flex gap-3 w-full py-3 text-left">
                     <span className="contract-entry-date shrink-0">{entry.date.slice(5).replace('-', '/')}</span>
-                    <span className="min-w-0"><span className="block text-sm font-medium break-words">{entry.title}</span><span className="block text-[10px] mt-1 opacity-70">{entry.kind === 'anniversary' ? '纪念日' : entry.personal ? '待办' : '约定'}{characters.find(c => c.id === entry.characterId)?.name ? ` · ${characters.find(c => c.id === entry.characterId)?.name}` : ''}</span></span>
+                    <span className="min-w-0"><span className="block text-sm font-medium break-words">{entry.title}</span><span className="block text-[10px] mt-1 opacity-70">{entry.kind === 'anniversary' ? '纪念日' : entry.personal ? '待辦' : '約定'}{characters.find(c => c.id === entry.characterId)?.name ? ` · ${characters.find(c => c.id === entry.characterId)?.name}` : ''}</span></span>
                 </button>)}
-                {!visibleEntries.length && <p className="text-xs opacity-70 py-5 text-center">{selectedDate ? '这一天没有安排' : '这个月没有安排'}</p>}
+                {!visibleEntries.length && <p className="text-xs opacity-70 py-5 text-center">{selectedDate ? '這一天沒有安排' : '這個月沒有安排'}</p>}
             </div>
-            {pageCount > 1 && <div className="flex items-center justify-between text-xs shrink-0 pt-2"><button disabled={safePage === 0} onClick={() => setPage(safePage - 1)}>上一页</button><span>{safePage + 1}/{pageCount}</span><button disabled={safePage + 1 >= pageCount} onClick={() => setPage(safePage + 1)}>下一页</button></div>}
+            {pageCount > 1 && <div className="flex items-center justify-between text-xs shrink-0 pt-2"><button disabled={safePage === 0} onClick={() => setPage(safePage - 1)}>上一頁</button><span>{safePage + 1}/{pageCount}</span><button disabled={safePage + 1 >= pageCount} onClick={() => setPage(safePage + 1)}>下一頁</button></div>}
             {[false,true].map(personal=>{
                 const rows = undated.filter(t=>isPersonalTodo(t)===personal);
                 if (!rows.length || (filter !== 'all' && !contractsOnly && (filter === 'personal') !== personal)) return null;
                 return <button key={String(personal)} className="shrink-0 text-[11px] pt-2 text-left opacity-75"
-                    onClick={()=>openEntry(personal,false,undefined,contractsOnly ? rows[0].appointment?.charId || rows[0].supervisorId : undefined)}>另有 {rows.length} 项未设日期的{personal ? '待办' : '约定'} ›</button>;
+                    onClick={()=>openEntry(personal,false,undefined,contractsOnly ? rows[0].appointment?.charId || rows[0].supervisorId : undefined)}>另有 {rows.length} 項未設日期的{personal ? '待辦' : '約定'} ›</button>;
             })}
         </div>
     </section>;

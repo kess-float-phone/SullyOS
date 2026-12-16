@@ -75,7 +75,7 @@ const FontLibraryPanel: React.FC<{
         const ok = await requestConfirm({
             title: `删除字体「${font.name}」？`,
             message: <>
-                <p>字体文件会从本机删除，之后的备份里也不再带它。想再用需要重新上传。</p>
+                <p>字型檔案會從本機刪除，之後的備份裡也不再帶它。想再用需要重新上傳。</p>
                 {effects.map(text => <p key={text} className="mt-2">{text}</p>)}
             </>,
             confirmText: '删除',
@@ -114,14 +114,14 @@ const FontLibraryPanel: React.FC<{
         <div className="mt-3">
             {currentMissing && (
                 <p className="text-[11px] text-amber-600 bg-amber-50 rounded-lg px-3 py-2 mb-2">
-                    当前外观字体的文件不在本机（比如只恢复了纯文字备份），现在用的是默认字体。重新上传，或者导入带媒体的备份就能恢复。
+                    目前外觀字型的檔案不在本機（比如只恢復了純文字備份），現在用的是預設字型。重新上傳，或者匯入帶媒體的備份就能恢復。
                 </p>
             )}
             {fonts.length > 0 && (
                 <>
                     <div className="flex items-baseline justify-between text-xs text-slate-500 mb-1.5 px-1">
-                        <span>已导入的字体</span>
-                        <span className="tabular-nums text-slate-400">{fonts.length} 个{totalBytes ? ` · ${formatBytes(totalBytes)}` : ''}</span>
+                        <span>已匯入的字型</span>
+                        <span className="tabular-nums text-slate-400">{fonts.length} 個{totalBytes ? ` · ${formatBytes(totalBytes)}` : ''}</span>
                     </div>
                     <ul className="divide-y divide-slate-100 rounded-xl bg-slate-50 border border-slate-100">
                         {fonts.map(font => {

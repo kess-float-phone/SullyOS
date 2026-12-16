@@ -128,10 +128,10 @@ export default function HomeLifePanel({editor,character,user,api,conversationCon
  const docked=presentation==='homely'&&panel==='chat';
  return <div className={`home-life-overlay ${docked?'homely-chat':''}`} onPointerDown={e=>{if(!docked&&e.target===e.currentTarget)onPanel(null);}}>
   <section ref={sheet} className={`home-life-sheet home-life-${panel}`} aria-label={title} role="dialog" aria-modal={docked?undefined:true} onKeyDown={e=>{if(e.key==='Escape'){e.stopPropagation();onPanel(null);}if(e.key==='Tab'&&!docked){const items=[...e.currentTarget.querySelectorAll<HTMLElement>('button:not(:disabled),textarea:not(:disabled),input:not(:disabled),summary')].filter(el=>el.getClientRects().length);const first=items[0],last=items.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus();}}}}>
-   <header><div><small>{scene.roomName}</small><h2>{title}</h2></div><button className="home-icon" aria-label={docked?'收起家园聊天':'关闭面板'} onClick={()=>onPanel(null)}>{docked?<span className="homely-chat-collapse" aria-hidden="true">⌄</span>:<X size={22}/>}</button></header>
+   <header><div><small>{scene.roomName}</small><h2>{title}</h2></div><button className="home-icon" aria-label={docked?'收起家園聊天':'关闭面板'} onClick={()=>onPanel(null)}>{docked?<span className="homely-chat-collapse" aria-hidden="true">⌄</span>:<X size={22}/>}</button></header>
    {panel==='mood'?<div className="home-mood-detail">
-    {character&&homeEmotionEnabled(character)&&<section className="home-inner-state" aria-label="内心想法"><h3>内心想法</h3><p>{inner.charId===character.id&&inner.text?inner.text:'还没有内心想法，情绪评估完成后会显示在这里。'}</p></section>}
-    {!character||!homeEmotionEnabled(character)?<p className="home-life-empty">尚未开启情绪 buff，可在角色的情绪设置中开启。</p>:!character.activeBuffs?.length?<p className="home-life-empty">暂时没有情绪 buff，交谈后的情绪更新会显示在这里。</p>:character.activeBuffs.map(buff=><article key={buff.id} className="home-mood-item"><span className="home-mood-icon" aria-hidden="true">{buff.emoji||'💭'}</span><div><h3>{buff.label}</h3><span className="home-mood-strength" aria-label={`强度 ${buff.intensity}`}>{'●'.repeat(Math.max(1,Math.min(5,buff.intensity||1)))}</span>{buff.description&&<p>{buff.description}</p>}</div></article>)}
+    {character&&homeEmotionEnabled(character)&&<section className="home-inner-state" aria-label="內心想法"><h3>內心想法</h3><p>{inner.charId===character.id&&inner.text?inner.text:'還沒有內心想法，情緒評估完成後會顯示在這裡。'}</p></section>}
+    {!character||!homeEmotionEnabled(character)?<p className="home-life-empty">尚未開啟情緒 buff，可在角色的情緒設定中開啟。</p>:!character.activeBuffs?.length?<p className="home-life-empty">暫時沒有情緒 buff，交談後的情緒更新會顯示在這裡。</p>:character.activeBuffs.map(buff=><article key={buff.id} className="home-mood-item"><span className="home-mood-icon" aria-hidden="true">{buff.emoji||'💭'}</span><div><h3>{buff.label}</h3><span className="home-mood-strength" aria-label={`强度 ${buff.intensity}`}>{'●'.repeat(Math.max(1,Math.min(5,buff.intensity||1)))}</span>{buff.description&&<p>{buff.description}</p>}</div></article>)}
    </div>:panel==='more'?<div className="home-menu-grid island-menu-grid">
     {[
      {label:'宠物',tone:'mint',note:'照顾伙伴、装扮与小记',Icon:PawPrint,run:()=>{onPanel(null);trackHomeFeature('pets');editor.openPets();}},
@@ -141,36 +141,36 @@ export default function HomeLifePanel({editor,character,user,api,conversationCon
      ...(onDefinition?[{label:'家园设定',tone:'sky',note:'我们的共同空间',Icon:BookOpen,run:()=>{onPanel(null);onDefinition();}}]:[]),
      {label:'家园设置',tone:'peach',note:'配色与画面',Icon:SlidersHorizontal,run:()=>{onPanel(null);editor.openPanel('settings');}},
     ].map(({label,tone,note,Icon,run})=><button key={label} type="button" className="island-menu-card" data-tone={tone} onClick={run} aria-label={label+' '+note}><Icon size={26}/><strong>{label}</strong><small>{note}</small></button>)}
-    <div className="home-autonomy island-autonomy"><Switch aria-label="自主活动与陪伴" checked={home?.autonomy!==false} onChange={checked=>{editor.setAutonomy(checked);refresh(n=>n+1);}}/><div>自主活动与陪伴<small>走动、使用家具、陪伴互动 · 本地运行，不调用 API</small></div></div>
+    <div className="home-autonomy island-autonomy"><Switch aria-label="自主活動與陪伴" checked={home?.autonomy!==false} onChange={checked=>{editor.setAutonomy(checked);refresh(n=>n+1);}}/><div>自主活動與陪伴<small>走動、使用傢俱、陪伴互動 · 本地執行，不呼叫 API</small></div></div>
 
-    <div className="home-frequency" role="group" aria-label="本地活动频率">{[['quiet','安静'],['normal','日常'],['lively','活跃']].map(([value,label])=><button key={value} aria-pressed={(home?.activityFrequency||'normal')===value} onClick={()=>{editor.setCompanionPreference('activityFrequency',value);refresh(n=>n+1);}}>{label}</button>)}</div>
-    <div className="home-autonomy island-autonomy"><Switch aria-label="角色自动开口" checked={home?.directSpeech===true} onChange={checked=>{editor.setCompanionPreference('directSpeech',checked);refresh(n=>n+1);}}/><div>角色自动开口<small>你在家园且同处一室时主动聊天 · 调用 API</small></div></div>
-    <p className="home-auto-note">至少 3 次有效自主行为、90 秒后才可能开口；两次主动开口至少间隔 3 分钟。离开家园或切换 App 后不再自动调用。</p>
+    <div className="home-frequency" role="group" aria-label="本地活動頻率">{[['quiet','安静'],['normal','日常'],['lively','活跃']].map(([value,label])=><button key={value} aria-pressed={(home?.activityFrequency||'normal')===value} onClick={()=>{editor.setCompanionPreference('activityFrequency',value);refresh(n=>n+1);}}>{label}</button>)}</div>
+    <div className="home-autonomy island-autonomy"><Switch aria-label="角色自動開口" checked={home?.directSpeech===true} onChange={checked=>{editor.setCompanionPreference('directSpeech',checked);refresh(n=>n+1);}}/><div>角色自動開口<small>你在家園且同處一室時主動聊天 · 呼叫 API</small></div></div>
+    <p className="home-auto-note">至少 3 次有效自主行為、90 秒後才可能開口；兩次主動開口至少間隔 3 分鐘。離開家園或切換 App 後不再自動呼叫。</p>
     {character&&!isScheduleFeatureOn(character)&&<HomeScheduleTip/>}
    </div>:<>
-    {panel==='journal'&&<div className="home-record-filters" role="group" aria-label="记录筛选">{[['all','全部'],['conversation','对话'],['user','手动'],['local','自主'],['model','模型']].map(([id,label])=><button key={id} aria-pressed={filter===id} onClick={()=>{setFilter(id);setLimit(40);}}>{label}</button>)}</div>}
+    {panel==='journal'&&<div className="home-record-filters" role="group" aria-label="記錄篩選">{[['all','全部'],['conversation','对话'],['user','手动'],['local','自主'],['model','模型']].map(([id,label])=><button key={id} aria-pressed={filter===id} onClick={()=>{setFilter(id);setLimit(40);}}>{label}</button>)}</div>}
     <div className="home-record-list" ref={list} onScroll={rememberScroll} style={{scrollBehavior:'auto',overflowAnchor:'none'}}>
      {panel==='journal'&&records.length>limit&&<button className="home-load-more" onClick={()=>setLimit(n=>n+40)}>更早的日常</button>}
-     {!entries.length&&<div className="home-life-empty"><ChatCircle size={36}/><p>{panel==='chat'?'聊点什么，让这里有你们的声音。':'一起做过的事，会慢慢留在这里。'}</p></div>}
+     {!entries.length&&<div className="home-life-empty"><ChatCircle size={36}/><p>{panel==='chat'?'聊點什麼，讓這裡有你們的聲音。':'一起做過的事，會慢慢留在這裡。'}</p></div>}
      {entries.map(e=><article key={e.id} className={`home-record home-record-${e.kind} home-record-${e.actor}`}>
-      <div className="home-record-meta"><span>{e.kind!=='message'&&<span className="home-event-mark" aria-label="行动">◇ </span>}{e.actorName||(e.actor==='user'?user?.name||'你':character?.name||'TA')}{panel==='journal'?` · ${sourceName[e.source]}`:''}{e.editedAt?' · 已编辑':''}</span><time>{new Date(e.at).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})} · {e.roomName}</time></div>
-      {editing===e.id?<form onSubmit={event=>{event.preventDefault();if(!editText.trim())return;controller.current?.abort(new DOMException('家园记录已修改，取消旧回复','AbortError'));update(editHomeRecord(current(),e.id,editText));setEditing(undefined);}}><textarea aria-label="编辑记录" value={editText} maxLength={8000} onChange={event=>setEditText(event.target.value)}/><div className="home-record-edit-actions"><button type="button" onClick={()=>setEditing(undefined)}>取消</button><button type="submit"><Check/>保存</button></div></form>:<p>{e.text}</p>}
-      <details className="home-record-menu" onToggle={event=>{if(!event.currentTarget.open&&confirmingRetryId===e.id)setConfirmingRetryId(null);}}><summary aria-label="记录操作"><DotsThree size={22}/></summary><div>
-       <button disabled={busy} onClick={()=>{setConfirmingRetryId(null);setEditing(e.id);setEditText(e.text);}}><PencilSimple/>编辑</button>
-       <button disabled={busy} onClick={()=>{setConfirmingRetryId(null);remove(e);}}><Trash/>删除</button>
+      <div className="home-record-meta"><span>{e.kind!=='message'&&<span className="home-event-mark" aria-label="行動">◇ </span>}{e.actorName||(e.actor==='user'?user?.name||'你':character?.name||'TA')}{panel==='journal'?` · ${sourceName[e.source]}`:''}{e.editedAt?' · 已編輯':''}</span><time>{new Date(e.at).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})} · {e.roomName}</time></div>
+      {editing===e.id?<form onSubmit={event=>{event.preventDefault();if(!editText.trim())return;controller.current?.abort(new DOMException('家园记录已修改，取消旧回复','AbortError'));update(editHomeRecord(current(),e.id,editText));setEditing(undefined);}}><textarea aria-label="编辑记录" value={editText} maxLength={8000} onChange={event=>setEditText(event.target.value)}/><div className="home-record-edit-actions"><button type="button" onClick={()=>setEditing(undefined)}>取消</button><button type="submit"><Check/>儲存</button></div></form>:<p>{e.text}</p>}
+      <details className="home-record-menu" onToggle={event=>{if(!event.currentTarget.open&&confirmingRetryId===e.id)setConfirmingRetryId(null);}}><summary aria-label="記錄操作"><DotsThree size={22}/></summary><div>
+       <button disabled={busy} onClick={()=>{setConfirmingRetryId(null);setEditing(e.id);setEditText(e.text);}}><PencilSimple/>編輯</button>
+       <button disabled={busy} onClick={()=>{setConfirmingRetryId(null);remove(e);}}><Trash/>刪除</button>
        {e.kind==='message'&&e.actor==='character'&&(!e.actorId||e.actorId===character?.id)&&e.replyTo&&records.some(r=>r.id===e.replyTo)&&(confirmingRetryId===e.id?<>
-        <button disabled={busy||!api} onClick={()=>{setConfirmingRetryId(null);void reply(e.replyTo!,e.id);}} style={{color:'#c2410c',fontWeight:600}}><ArrowCounterClockwise/>确认重写</button>
+        <button disabled={busy||!api} onClick={()=>{setConfirmingRetryId(null);void reply(e.replyTo!,e.id);}} style={{color:'#c2410c',fontWeight:600}}><ArrowCounterClockwise/>確認重寫</button>
         <button type="button" onClick={()=>setConfirmingRetryId(null)}><X/>取消</button>
-       </>:<button disabled={busy||!api} title="重写回复，不重放动作" onClick={()=>setConfirmingRetryId(e.id)}><ArrowCounterClockwise/>重新回复</button>)}
-       {e.kind==='message'&&e.actor==='user'&&!records.some(r=>r.replyTo===e.id)&&<button disabled={busy||!api||!scene.present} onClick={()=>void reply(e.id)}><ArrowCounterClockwise/>补回回复</button>}
+       </>:<button disabled={busy||!api} title="重寫回覆，不重放動作" onClick={()=>setConfirmingRetryId(e.id)}><ArrowCounterClockwise/>重新回覆</button>)}
+       {e.kind==='message'&&e.actor==='user'&&!records.some(r=>r.replyTo===e.id)&&<button disabled={busy||!api||!scene.present} onClick={()=>void reply(e.id)}><ArrowCounterClockwise/>補回回覆</button>}
       </div></details>
      </article>)}
      
      {busy&&<p className="home-typing" role="status">{editor.isSocialReplyBusy?.()?'':character?.name+' · '}{replyStage}<span>…</span><button onClick={()=>controller.current?.abort(new DOMException('用户点击停止家园回复','AbortError'))}>停止</button></p>}
     </div>
-    {removed&&<div className="home-life-notice">已移除一条记录<button onClick={restore}>撤销</button></div>}
-    {error&&<div role="alert" className="home-life-notice">{error}{retry&&<button disabled={busy} onClick={()=>void reply(retry.userId,retry.replyId)}>重试</button>}</div>}
-    {panel==='chat'&&<form className="home-chat-compose" onSubmit={e=>{e.preventDefault();send();}}><textarea aria-label="在家园说句话" placeholder={scene.present?'说句话…':docked?'TA 外出了，晚点再聊':'TA 不在这个房间，先去找 TA 吧'} rows={1} maxLength={4000} disabled={!scene.present} value={draft} onChange={e=>setDraft(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();send();}}}/><button type="submit" aria-label="发送" disabled={busy||!scene.present||!draft.trim()}><ArrowUp size={22}/></button></form>}
+    {removed&&<div className="home-life-notice">已移除一條記錄<button onClick={restore}>撤銷</button></div>}
+    {error&&<div role="alert" className="home-life-notice">{error}{retry&&<button disabled={busy} onClick={()=>void reply(retry.userId,retry.replyId)}>重試</button>}</div>}
+    {panel==='chat'&&<form className="home-chat-compose" onSubmit={e=>{e.preventDefault();send();}}><textarea aria-label="在家园说句话" placeholder={scene.present?'说句话…':docked?'TA 外出了，晚点再聊':'TA 不在这个房间，先去找 TA 吧'} rows={1} maxLength={4000} disabled={!scene.present} value={draft} onChange={e=>setDraft(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();send();}}}/><button type="submit" aria-label="傳送" disabled={busy||!scene.present||!draft.trim()}><ArrowUp size={22}/></button></form>}
    </>}
   </section>
  </div>;

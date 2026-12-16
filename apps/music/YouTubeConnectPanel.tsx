@@ -53,13 +53,13 @@ const YouTubeConnectPanel: React.FC<Props> = ({ onBack }) => {
             </span>
             {hasKey && !editing ? (
               <button type="button" onClick={() => setEditing(true)} className="text-[10px] underline" style={{ color: C.primary }}>
-                更换
+                更換
               </button>
             ) : null}
           </div>
           {hasKey && !editing ? (
             <div className="w-full rounded-xl px-3 py-2.5 text-[11px] shizuku-glass flex items-center justify-between" style={{ color: C.muted }}>
-              <span>已填写（{cfg.youtubeApiKey.trim().length} 字符，已隐藏）</span>
+              <span>已填寫（{cfg.youtubeApiKey.trim().length} 字元，已隱藏）</span>
               <button type="button" onClick={disconnect} className="text-[10px] font-medium shrink-0 ml-2" style={{ color: C.primary }}>清除 Key</button>
             </div>
           ) : (
@@ -73,7 +73,7 @@ const YouTubeConnectPanel: React.FC<Props> = ({ onBack }) => {
                   setDraft(e.target.value);
                   setShowKey(Boolean(e.target.value.trim()));
                 }}
-                placeholder="AIza…（粘贴你的 YouTube Data API Key）"
+                placeholder="AIza…（貼上你的 YouTube Data API Key）"
                 autoComplete="off"
                 style={{ color: C.text, fontFamily: 'monospace', border: FIELD_BORDER }}
               />

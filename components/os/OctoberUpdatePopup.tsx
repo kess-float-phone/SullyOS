@@ -49,31 +49,31 @@ export default function OctoberUpdatePopup({ onDone, preview = false }: {
     useLocalBackHandler(() => { if (page > 0) turnPage(page - 1); else finish(); return true; }, 100);
 
     return <dialog ref={dialog} className={'october-release october-theme-' + page} aria-labelledby="october-release-title" onCancel={e => { e.preventDefault(); finish(); }}>
-        <header className="october-release-top"><span>SullyOS <i>糯米机</i></span><span>v3.15 · 十月更新</span><button type="button" aria-label="关闭十月更新介绍" onClick={() => finish()}><X size={19}/></button></header>
+        <header className="october-release-top"><span>SullyOS <i>糯米機</i></span><span>v3.15 · 十月更新</span><button type="button" aria-label="關閉十月更新介紹" onClick={() => finish()}><X size={19}/></button></header>
         <div ref={scroll} className="october-release-scroll">
             <div key={page} className="october-release-page">
                 {page === 0 ? <>
                     <section className="october-release-hero">
-                        <p className="october-release-date">10.29 — 10.31 <span>彼方限时活动</span></p>
-                        <h2 id="october-release-title" tabIndex={-1}>彼方也要<span>万圣节！</span></h2>
-                        <p className="october-release-intro">换一身小衣服，敲敲门，讨颗糖。</p>
-                        <div className="october-release-cast" role="img" aria-label="黑猫、小恶魔与小幽灵装扮预览">
+                        <p className="october-release-date">10.29 — 10.31 <span>彼方限時活動</span></p>
+                        <h2 id="october-release-title" tabIndex={-1}>彼方也要<span>萬聖節！</span></h2>
+                        <p className="october-release-intro">換一身小衣服，敲敲門，討顆糖。</p>
+                        <div className="october-release-cast" role="img" aria-label="黑貓、小惡魔與小幽靈裝扮預覽">
                             <span className="october-release-star star-one" aria-hidden="true">✦</span><span className="october-release-star star-two" aria-hidden="true">✧</span>
                             {costumes.map(c => <figure key={c.file}><img src={c.base} style={{clipPath:c.clip}} alt="" draggable={false}/><img src={asset('kanata-halloween/' + c.file + '.png')} alt="" draggable={false}/></figure>)}
-                            <span className="october-release-bubble">不给糖就捣蛋！</span>
+                            <span className="october-release-bubble">不給糖就搗蛋！</span>
                         </div>
                     </section>
                     <div className="october-release-copy">
-                        <section className="october-release-feature"><h3>大家都换好了，就等你来</h3><p>五套随机装扮，点点角色就能换装、讨糖。凯恩和艾文也准备了万圣节特别对话。</p></section>
-                        <section className="october-release-feature"><h3>把万圣夜留在收藏册里</h3><p>收集糖果，领走戴巫师帽的黑紫小恐龙！活动期间钓到的鱼，也有自己的万圣节帽子。</p></section>
-                        <p className="october-release-note">10 月 29 日开场，31 日结束。<br/>已经获得的糖果、恐龙和收藏，活动结束后都会保留。</p>
+                        <section className="october-release-feature"><h3>大家都換好了，就等你來</h3><p>五套隨機裝扮，點點角色就能換裝、討糖。凱恩和艾文也準備了萬聖節特別對話。</p></section>
+                        <section className="october-release-feature"><h3>把萬聖夜留在收藏冊裡</h3><p>收集糖果，領走戴巫師帽的黑紫小恐龍！活動期間釣到的魚，也有自己的萬聖節帽子。</p></section>
+                        <p className="october-release-note">10 月 29 日開場，31 日結束。<br/>已經獲得的糖果、恐龍和收藏，活動結束後都會保留。</p>
                     </div>
                 </> : page === 1 ? <>
                     <section className="october-release-hero">
-                        <p className="october-release-date">3D HOME <span>万圣系列上新</span></p>
-                        <h2 id="october-release-title" tabIndex={-1}>家里也要<span>过万圣！</span></h2>
-                        <p className="october-release-intro">打开节日衣橱，把小屋也装扮起来。</p>
-                        <div className="october-release-wardrobe" role="img" aria-label="3D 家园巫师裙、南瓜装与幽灵上衣预览">
+                        <p className="october-release-date">3D HOME <span>萬聖系列上新</span></p>
+                        <h2 id="october-release-title" tabIndex={-1}>家裡也要<span>過萬聖！</span></h2>
+                        <p className="october-release-intro">開啟節日衣櫥，把小屋也裝扮起來。</p>
+                        <div className="october-release-wardrobe" role="img" aria-label="3D 家園巫師裙、南瓜裝與幽靈上衣預覽">
                             <span className="october-wardrobe-rail"/>
                             <img className="october-outfit-left" src={asset('room3d/wardrobe/thumbnails/halloween-pumpkin-romper.png')} alt=""/>
                             <img className="october-outfit-main" src={asset('room3d/wardrobe/thumbnails/halloween-witch-dress.png')} alt=""/>
@@ -82,32 +82,32 @@ export default function OctoberUpdatePopup({ onDone, preview = false }: {
                         </div>
                     </section>
                     <div className="october-release-copy">
-                        <section className="october-release-feature"><h3>小人的节日衣橱</h3><p>巫师、南瓜、幽灵……万圣节衣服和配饰来了，给小人搭一套今晚的新造型。</p></section>
-                        <section className="october-release-feature"><h3>小屋的万圣节布置</h3><p>点亮南瓜灯，摆上蝙蝠沙发，还有一整套万圣家具。布置好房间，再留下一张合影。</p></section>
-                        <p className="october-release-note">在 3D 家园的换装和布置房屋中，找到这次的新系列。</p>
+                        <section className="october-release-feature"><h3>小人的節日衣櫥</h3><p>巫師、南瓜、幽靈……萬聖節衣服和配飾來了，給小人搭一套今晚的新造型。</p></section>
+                        <section className="october-release-feature"><h3>小屋的萬聖節佈置</h3><p>點亮南瓜燈，擺上蝙蝠沙發，還有一整套萬聖傢俱。佈置好房間，再留下一張合影。</p></section>
+                        <p className="october-release-note">在 3D 家園的換裝和佈置房屋中，找到這次的新系列。</p>
                     </div>
                 </> : <>
                     <section className="october-release-hero">
-                        <p className="october-release-date">BIBI <span>独立 App 上线</span></p>
-                        <h2 id="october-release-title" tabIndex={-1}>来哔哔，<span>聊点日常</span></h2>
-                        <p className="october-release-intro">今天的小事，也想讲给你听。</p>
-                        <div className="october-release-bibi" role="img" aria-label="哔哔日常动态与评论示意">
-                            <div className="october-bibi-post"><span className="october-bibi-caption">今日份日常</span><p>把今天的小开心<br/>也分享给你。</p><span className="october-bibi-reactions"><Heart size={17}/><ChatCircle size={17}/><span>朋友们的留言板</span></span></div>
+                        <p className="october-release-date">BIBI <span>獨立 App 上線</span></p>
+                        <h2 id="october-release-title" tabIndex={-1}>來嗶嗶，<span>聊點日常</span></h2>
+                        <p className="october-release-intro">今天的小事，也想講給你聽。</p>
+                        <div className="october-release-bibi" role="img" aria-label="嗶嗶日常動態與評論示意">
+                            <div className="october-bibi-post"><span className="october-bibi-caption">今日份日常</span><p>把今天的小開心<br/>也分享給你。</p><span className="october-bibi-reactions"><Heart size={17}/><ChatCircle size={17}/><span>朋友們的留言板</span></span></div>
                             <BibiIcon className="october-bibi-mascot" size={106}/>
-                            <span className="october-bibi-reply">我也有好多话想说！</span>
+                            <span className="october-bibi-reply">我也有好多話想說！</span>
                         </div>
                     </section>
                     <div className="october-release-copy">
-                        <section className="october-release-feature"><h3>朋友们的新动态</h3><p>发一条图文，刷刷大家的日常，在评论区接着聊。回复与留言，也有了自己的提醒。</p></section>
-                        <section className="october-release-feature"><h3>关注你想认识的每一面</h3><p>管理角色的小号、关注和身份关系，让朋友们的日常在这里相遇。</p></section>
-                        <p className="october-release-note">桌面上的哔哔 App、家园里的小手机，都能打开这块留言板。</p>
+                        <section className="october-release-feature"><h3>朋友們的新動態</h3><p>發一條圖文，刷刷大家的日常，在評論區接著聊。回覆與留言，也有了自己的提醒。</p></section>
+                        <section className="october-release-feature"><h3>關注你想認識的每一面</h3><p>管理角色的小號、關注和身份關係，讓朋友們的日常在這裡相遇。</p></section>
+                        <p className="october-release-note">桌面上的嗶嗶 App、家園裡的小手機，都能開啟這塊留言板。</p>
                     </div>
                 </>}
             </div>
         </div>
         <footer className="october-release-footer">
             <div className="october-release-progress"><span role="status">{page + 1} / 3 · {pages[page]}</span><span className="october-release-steps" aria-hidden="true">{pages.map((name, i) => <i key={name} className={page === i ? 'active' : ''}/>)}</span></div>
-            <div className="october-release-actions"><button type="button" disabled={page === 0} onClick={() => turnPage(page - 1)}><ArrowLeft size={16}/> 上一页</button><button type="button" className="october-release-primary" autoFocus onClick={() => page < 2 ? turnPage(page + 1) : finish(true)}>{page < 2 ? <>下一页 <ArrowRight size={18}/></> : '知道啦'}</button></div>
+            <div className="october-release-actions"><button type="button" disabled={page === 0} onClick={() => turnPage(page - 1)}><ArrowLeft size={16}/> 上一頁</button><button type="button" className="october-release-primary" autoFocus onClick={() => page < 2 ? turnPage(page + 1) : finish(true)}>{page < 2 ? <>下一頁 <ArrowRight size={18}/></> : '知道啦'}</button></div>
         </footer>
     </dialog>;
 }

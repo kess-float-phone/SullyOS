@@ -199,11 +199,11 @@ const AssetLibrary: React.FC<Props> = ({ assets, onChanged, onSelectAsset, isSel
     <div className="shrink-0 flex gap-1 bg-slate-800/80 mx-3 mt-2 p-1 rounded-xl">
       <button onClick={() => { setSubView('library'); trackEvent('切换仓库与工坊分区', { subView: 'library' }); }}
         className={`flex-1 py-1.5 rounded-lg text-[11px] font-bold transition-all ${subView === 'library' ? 'bg-amber-500 text-white' : 'text-slate-400 hover:text-slate-200'}`}>
-        仓库 ({assets.length})
+        倉庫 ({assets.length})
       </button>
       <button onClick={() => { setSubView('workshop'); trackEvent('切换仓库与工坊分区', { subView: 'workshop' }); }}
         className={`flex-1 py-1.5 rounded-lg text-[11px] font-bold transition-all ${subView === 'workshop' ? 'bg-amber-500 text-white' : 'text-slate-400 hover:text-slate-200'}`}>
-        像素工坊
+        畫素工坊
       </button>
     </div>
   );
@@ -228,10 +228,10 @@ const AssetLibrary: React.FC<Props> = ({ assets, onChanged, onSelectAsset, isSel
           <div className="w-16 h-16 rounded-2xl bg-slate-800 flex items-center justify-center">
             <span className="text-2xl text-slate-600">0</span>
           </div>
-          <p className="text-sm text-slate-400 text-center">仓库是空的</p>
+          <p className="text-sm text-slate-400 text-center">倉庫是空的</p>
           <button onClick={() => setSubView('workshop')}
             className="text-xs text-amber-400 underline hover:text-amber-300">
-            去像素工坊上传图片生成家具
+            去畫素工坊上傳圖片生成傢俱
           </button>
         </div>
       </div>
@@ -244,7 +244,7 @@ const AssetLibrary: React.FC<Props> = ({ assets, onChanged, onSelectAsset, isSel
       {/* 选择提示 */}
       {isSelecting && (
         <div className="shrink-0 px-4 py-2 bg-amber-600/20 border-b border-amber-600/30 text-center">
-          <span className="text-xs text-amber-400 font-bold">点击素材来放置或替换</span>
+          <span className="text-xs text-amber-400 font-bold">點選素材來放置或替換</span>
         </div>
       )}
 
@@ -254,7 +254,7 @@ const AssetLibrary: React.FC<Props> = ({ assets, onChanged, onSelectAsset, isSel
           type="text"
           value={search}
           onChange={e => setSearch(e.target.value)}
-          placeholder="搜索名称或标签..."
+          placeholder="搜尋名稱或標籤..."
           className="w-full px-3 py-1.5 bg-slate-800 border border-slate-700 rounded-lg text-xs text-slate-200 placeholder-slate-500 outline-none focus:border-amber-500/50"
         />
       </div>
@@ -277,7 +277,7 @@ const AssetLibrary: React.FC<Props> = ({ assets, onChanged, onSelectAsset, isSel
 
       {/* 房间 Tab（只是筛选，不代表别的房间就看不到） */}
       <div className="shrink-0 px-3 py-1 flex gap-1 overflow-x-auto no-scrollbar">
-        <span className="shrink-0 text-[9px] text-slate-500 self-center mr-1">按房间</span>
+        <span className="shrink-0 text-[9px] text-slate-500 self-center mr-1">按房間</span>
         {ROOM_OPTIONS.map(r => {
           const count = r.id === 'all_rooms' ? assets.length : assets.filter(a => a.tags.includes(r.tag)).length;
           if (r.id !== 'all_rooms' && count === 0) return null;
@@ -297,11 +297,11 @@ const AssetLibrary: React.FC<Props> = ({ assets, onChanged, onSelectAsset, isSel
         <div className="flex gap-1.5 items-center">
           <button onClick={() => { setSelectMode(!selectMode); setSelectedIds(new Set()); }}
             className={`px-2 py-1 rounded text-[10px] font-bold ${selectMode ? 'bg-amber-500 text-white' : 'bg-slate-700 text-slate-300'}`}>
-            {selectMode ? `已选 ${selectedIds.size}` : '多选'}
+            {selectMode ? `已选 ${selectedIds.size}` : '多選'}
           </button>
           <button onClick={() => setSortBy(sortBy === 'newest' ? 'name' : 'newest')}
             className="px-2 py-1 rounded text-[10px] font-bold bg-slate-700 text-slate-300">
-            {sortBy === 'newest' ? '按时间' : '按名称'}
+            {sortBy === 'newest' ? '按時間' : '按名稱'}
           </button>
         </div>
         <div className="flex gap-1.5">
@@ -309,11 +309,11 @@ const AssetLibrary: React.FC<Props> = ({ assets, onChanged, onSelectAsset, isSel
             <>
               <BatchTagBtn onAdd={batchAddTag} />
               <button onClick={() => void handleDeleteSelected()}
-                className="px-2 py-1 rounded text-[10px] font-bold bg-red-700 text-white active:scale-95">删除</button>
+                className="px-2 py-1 rounded text-[10px] font-bold bg-red-700 text-white active:scale-95">刪除</button>
             </>
           )}
           <button onClick={handleExportZip}
-            className="px-2 py-1 rounded text-[10px] font-bold bg-indigo-700 text-white active:scale-95">导出</button>
+            className="px-2 py-1 rounded text-[10px] font-bold bg-indigo-700 text-white active:scale-95">匯出</button>
         </div>
       </div>
 
@@ -385,7 +385,7 @@ const AssetLibrary: React.FC<Props> = ({ assets, onChanged, onSelectAsset, isSel
                     ))}
                     {!selectMode && !isTagging && (
                       <button onClick={() => { setShowTagInput(asset.id); setTagInput(''); }}
-                        className="text-[8px] text-slate-600 hover:text-slate-300">+标签</button>
+                        className="text-[8px] text-slate-600 hover:text-slate-300">+標籤</button>
                     )}
                     {isTagging && (
                       <input value={tagInput} onChange={e => setTagInput(e.target.value)}
@@ -394,7 +394,7 @@ const AssetLibrary: React.FC<Props> = ({ assets, onChanged, onSelectAsset, isSel
                           if (e.key === 'Escape') setShowTagInput(null);
                         }}
                         onBlur={() => { if (tagInput.trim()) addTag(asset.id, tagInput); setShowTagInput(null); }}
-                        autoFocus placeholder="输入标签"
+                        autoFocus placeholder="輸入標籤"
                         className="w-12 bg-slate-700 text-[8px] text-white px-1 py-0.5 rounded outline-none" />
                     )}
                   </div>
@@ -425,7 +425,7 @@ const BatchTagBtn: React.FC<{ onAdd: (tag: string) => void }> = ({ onAdd }) => {
     return (
       <button onClick={() => setOpen(true)}
         className="px-2 py-1 rounded text-[10px] font-bold bg-slate-700 text-slate-300 active:scale-95">
-        加标签
+        加標籤
       </button>
     );
   }
@@ -434,10 +434,10 @@ const BatchTagBtn: React.FC<{ onAdd: (tag: string) => void }> = ({ onAdd }) => {
     <div className="flex gap-1 items-center">
       <input value={value} onChange={e => setValue(e.target.value)}
         onKeyDown={e => { if (e.key === 'Enter' && value.trim()) { onAdd(value); setOpen(false); setValue(''); } }}
-        autoFocus placeholder="标签名"
+        autoFocus placeholder="標籤名"
         className="w-14 bg-slate-700 text-[10px] text-white px-1.5 py-1 rounded outline-none" />
       <button onClick={() => { if (value.trim()) { onAdd(value); setOpen(false); setValue(''); } }}
-        className="px-1.5 py-1 rounded text-[10px] font-bold bg-amber-600 text-white">确定</button>
+        className="px-1.5 py-1 rounded text-[10px] font-bold bg-amber-600 text-white">確定</button>
     </div>
   );
 };

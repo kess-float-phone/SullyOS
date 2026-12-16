@@ -345,7 +345,7 @@ const LiveBoard = React.memo<{
                             <span className="text-[7px] font-bold tracking-[0.22em] text-white" style={{ fontFamily: FONT_PX }}>{night ? 'REST' : 'LIVE'}</span>
                         </span>
                     </div>
-                    <div className="text-[19px] font-bold truncate" style={{ fontFamily: FONT_CN, color: ink, textShadow: glow, letterSpacing: '0.12em' }}>{night ? '休息中' : '营业中'}</div>
+                    <div className="text-[19px] font-bold truncate" style={{ fontFamily: FONT_CN, color: ink, textShadow: glow, letterSpacing: '0.12em' }}>{night ? '休息中' : '營業中'}</div>
                     <div className="flex items-center gap-1.5 mt-1.5">
                         <span className="text-[6px] tracking-[0.2em]" style={{ color: dim }}>·····</span>
                         <span className="text-[7px] font-bold tracking-[0.34em]" style={{ fontFamily: FONT_PX, color: sub }}>{night ? 'OFF AIR' : 'ON AIR'}</span>
@@ -638,7 +638,7 @@ const DayScroll = React.memo<{ slots: { time: string; text: string; passed: bool
                     ))}
                 </div>
             ) : (
-                <p className="text-[10px] leading-relaxed" style={{ fontFamily: FONT_CN, color: PAL.fade }}>今天的日程还没生成——去聊两句，ta 的一天就会长出来。</p>
+                <p className="text-[10px] leading-relaxed" style={{ fontFamily: FONT_CN, color: PAL.fade }}>今天的日程還沒生成——去聊兩句，ta 的一天就會長出來。</p>
             )}
         </div>
     </>
@@ -680,7 +680,7 @@ const WorldPortals = React.memo<{ onHome: () => void; onKanata: () => void; onDr
 const FloorPhone = React.memo<{ unread: number; open: boolean; msgs: { id: number; mine: boolean; text: string }[]; onToggle: () => void; onChat: () => void }>(
     ({ unread, open, msgs, onToggle, onChat }) => (
         <>
-            <button onClick={onToggle} aria-label="ta 的手机"
+            <button onClick={onToggle} aria-label="ta 的手機"
                 className="absolute left-4 z-[30] active:scale-90 transition-transform"
                 style={{ bottom: 'calc(var(--safe-bottom, 0px) + 7.6rem)' }}>
                 <div className="relative w-9 h-12 rounded-[10px] p-[3px] rotate-[-8deg]"
@@ -723,11 +723,11 @@ const FloorPhone = React.memo<{ unread: number; open: boolean; msgs: { id: numbe
                                 ))}
                             </div>
                         ) : (
-                            <p className="text-[10px] mb-2.5" style={{ fontFamily: FONT_CN, color: PAPER.dim }}>还没聊过天，说点什么吧。</p>
+                            <p className="text-[10px] mb-2.5" style={{ fontFamily: FONT_CN, color: PAPER.dim }}>還沒聊過天，說點什麼吧。</p>
                         )}
                         <button onClick={onChat} className="w-full flex items-center gap-2 px-3 py-2 rounded-xl active:scale-[0.99] transition-transform"
                             style={{ background: PAPER.cream, border: `2px solid ${PAPER.lineSoft}` }}>
-                            <span className="flex-1 text-left text-[10.5px]" style={{ color: PAPER.dim, fontFamily: FONT_CN }}>回点什么…</span>
+                            <span className="flex-1 text-left text-[10.5px]" style={{ color: PAPER.dim, fontFamily: FONT_CN }}>回點什麼…</span>
                             <span className="w-5.5 h-5.5 w-6 h-6 rounded-full flex items-center justify-center shrink-0"
                                 style={{ background: `linear-gradient(135deg, #f4a6cc, ${PAPER.hot})` }}>
                                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#fff" className="w-3 h-3"><path d="M3.478 2.404a.75.75 0 0 0-.926.941l2.432 7.905H13.5a.75.75 0 0 1 0 1.5H4.984l-2.432 7.905a.75.75 0 0 0 .926.94 60.519 60.519 0 0 0 18.445-8.986.75.75 0 0 0 0-1.218A60.517 60.517 0 0 0 3.478 2.404Z" /></svg>
@@ -1093,7 +1093,7 @@ const TamagotchiHome: React.FC = () => {
                             </div>
                         </div>
                         {/* 调色（SVG，不用 emoji） */}
-                        <button onClick={() => setPaletteOpen(v => !v)} aria-label="界面风格"
+                        <button onClick={() => setPaletteOpen(v => !v)} aria-label="介面風格"
                             className="w-8 h-8 rounded-full flex items-center justify-center shrink-0 active:scale-90 transition-transform"
                             style={{ background: PAL.cardHi, border: `1.5px solid ${PAL.frameSoft}`, color: PAL.grape }}>
                             <span className="w-4 h-4">{ICON.palette}</span>
@@ -1123,7 +1123,7 @@ const TamagotchiHome: React.FC = () => {
                         <div className="absolute inset-[4px] rounded-[0.85rem] pointer-events-none" style={{ border: '1px solid var(--tg-frame-a22)' }} />
                         <div className="flex items-center gap-1.5 mb-2.5">
                             <span className="w-4 h-4" style={{ color: PAL.grape }}>{ICON.palette}</span>
-                            <span className="text-[12px] font-bold tracking-wide" style={{ fontFamily: FONT_CN, color: PAL.grape }}>界面风格</span>
+                            <span className="text-[12px] font-bold tracking-wide" style={{ fontFamily: FONT_CN, color: PAL.grape }}>介面風格</span>
                             <span className="text-[8px]" style={{ color: PAL.gold }}>✦</span>
                         </div>
                         <div className="grid grid-cols-3 gap-2 mb-3">
@@ -1147,10 +1147,10 @@ const TamagotchiHome: React.FC = () => {
                         <button onClick={extractRoomHue} disabled={extracting}
                             className="w-full py-2 rounded-xl text-[11px] font-bold active:scale-95 transition-transform disabled:opacity-60 flex items-center justify-center gap-1.5"
                             style={{ background: PAL.card, border: `1.5px solid ${PAL.frame}`, color: PAL.grape, fontFamily: FONT_CN }}>
-                            <span className="w-3.5 h-3.5">{DOCK_GLYPHS.home}</span>{extracting ? '正在打量小窝…' : '提取小窝主色'}
+                            <span className="w-3.5 h-3.5">{DOCK_GLYPHS.home}</span>{extracting ? '正在打量小窩…' : '提取小窩主色'}
                         </button>
                         <p className="text-[8.5px] leading-relaxed mt-2 text-center" style={{ color: PAL.fade, fontFamily: FONT_CN }}>
-                            从 ta 的墙纸 / 地板 / 立绘里找主色，保留当前明暗基调
+                            從 ta 的牆紙 / 地板 / 立繪里找主色，保留目前明暗基調
                         </p>
                         {/* ── 看板 Banner：换图 / 字色 / 恢复默认（铅笔从 banner 上收进来了） ── */}
                         <div className="h-px my-2.5" style={{ background: 'var(--tg-frame-a22)' }} />
@@ -1163,16 +1163,16 @@ const TamagotchiHome: React.FC = () => {
                                 className="flex-1 py-2 rounded-xl text-[10.5px] font-bold active:scale-95 transition-transform flex items-center justify-center gap-1.5"
                                 style={{ background: PAL.card, border: `1.5px solid ${PAL.frameSoft}`, color: PAL.grape, fontFamily: FONT_CN }}>
                                 <svg viewBox="0 0 24 24" className="w-3 h-3" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg>
-                                {boardImg ? '换一张图' : '上传横图'}
+                                {boardImg ? '換一張圖' : '上傳橫圖'}
                             </button>
                             {boardImg && (
                                 <>
-                                    <button onClick={() => boardColorRef.current?.click()} aria-label="看板文字颜色"
+                                    <button onClick={() => boardColorRef.current?.click()} aria-label="看板文字顏色"
                                         className="w-[2.4rem] py-2 rounded-xl flex items-center justify-center active:scale-95 transition-transform"
                                         style={{ background: PAL.card, border: `1.5px solid ${PAL.frameSoft}` }}>
                                         <span className="w-3.5 h-3.5 rounded-full" style={{ background: boardFg || (style.dark ? '#ffffff' : 'var(--tg-grape)'), boxShadow: '0 0 0 1.5px var(--tg-frame-a30)' }} />
                                     </button>
-                                    <button onClick={() => void clearBoardImg()} aria-label="恢复默认看板"
+                                    <button onClick={() => void clearBoardImg()} aria-label="恢復預設看板"
                                         className="w-[2.4rem] py-2 rounded-xl flex items-center justify-center active:scale-95 transition-transform"
                                         style={{ background: PAL.card, border: `1.5px solid ${PAL.frameSoft}`, color: PAL.fade }}>
                                         <svg viewBox="0 0 24 24" className="w-3 h-3" fill="none" stroke="currentColor" strokeWidth="2.5"><path strokeLinecap="round" d="M6 6l12 12M18 6L6 18" /></svg>
@@ -1260,7 +1260,7 @@ const TamagotchiHome: React.FC = () => {
                     <p className="relative text-[12px] text-center leading-relaxed" style={{ fontFamily: FONT_PX, color: PAL.fade }}>EMPTY EGG…</p>
                     <button onClick={() => openApp(AppID.Character)} className="relative px-5 py-2.5 rounded-2xl text-[13px] font-bold text-white active:scale-95 transition-transform"
                         style={{ background: `linear-gradient(135deg, ${PAL.pink}, ${PAL.hot})`, border: '2px solid rgba(255,255,255,0.8)', boxShadow: '0 5px 14px var(--tg-hotglow45)', fontFamily: FONT_CN }}>
-                        去神经链接领养一只
+                        去神經連結領養一隻
                     </button>
                 </div>
             )}
@@ -1282,7 +1282,7 @@ const TamagotchiHome: React.FC = () => {
             {drawerOpen && (
                 <div className="absolute inset-0 z-40 flex flex-col animate-fade-in" style={{ background: 'var(--tg-drawer)' }} onClick={() => setDrawerOpen(false)}>
                     <div className="flex items-center justify-between px-6" style={{ paddingTop: 'calc(var(--chrome-top, var(--safe-top, 0px)) + 1.25rem)', paddingBottom: '0.5rem' }}>
-                        <h2 className="text-lg tracking-wide" style={{ fontFamily: FONT_CN, color: PAL.ink }}>全部应用</h2>
+                        <h2 className="text-lg tracking-wide" style={{ fontFamily: FONT_CN, color: PAL.ink }}>全部應用</h2>
                         <button onClick={(e) => { e.stopPropagation(); setDrawerOpen(false); }} aria-label="关闭"
                             className="w-9 h-9 rounded-xl flex items-center justify-center active:scale-90 transition-transform"
                             style={{ background: PAL.cardHi, border: `1.5px solid ${PAL.frameSoft}` }}>

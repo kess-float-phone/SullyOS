@@ -137,18 +137,18 @@ export function Live2DMotionAuthorPanel({ author, ready, loading, canPlay, back,
   if (!draft) return null;
   const hasVersion = Boolean(draft.action);
   const duration = draft.action && authoredMotionDuration(draft.action);
-  return <section className="live2d-author" aria-label="AI 动作编辑器">
+  return <section className="live2d-author" aria-label="AI 動作編輯器">
     <div className="live2d-author__heading">
-      <button type="button" onClick={back} disabled={saving} aria-label="返回动作库"><ArrowLeft size={17} aria-hidden /></button>
-      <h3>AI 做动作</h3>
+      <button type="button" onClick={back} disabled={saving} aria-label="返回動作庫"><ArrowLeft size={17} aria-hidden /></button>
+      <h3>AI 做動作</h3>
     </div>
     <div className="live2d-author__body">
       {draft.action && <div className="live2d-author__version">
         <div><strong>{draft.action.name}</strong>
-          {duration && <small>{duration}{draft.action.authoredMotion?.Meta?.Loop ? ' · 循环动作' : ''}</small>}
+          {duration && <small>{duration}{draft.action.authoredMotion?.Meta?.Loop ? ' · 迴圈動作' : ''}</small>}
         </div>
         <div className="live2d-author__version-tools">
-          <button type="button" onClick={author.replay} disabled={!canPlay || saving} aria-label="重新试播"><Play size={13} weight="fill" aria-hidden />重播</button>
+          <button type="button" onClick={author.replay} disabled={!canPlay || saving} aria-label="重新試播"><Play size={13} weight="fill" aria-hidden />重播</button>
           <button type="button" onClick={tune} disabled={!ready || saving || busy} ref={tuningButtonRef}><SlidersHorizontal size={14} aria-hidden />高级微调</button>
         </div>
       </div>}
@@ -157,20 +157,20 @@ export function Live2DMotionAuthorPanel({ author, ready, loading, canPlay, back,
         <details><summary>原始要求</summary><p>{draft.clarification.original}</p></details>
       </div>}
       <label className="live2d-author__field">
-        <span id={fieldLabel}>{draft.clarification ? '补充说明' : hasVersion ? '修改要求' : '动作描述'}</span>
+        <span id={fieldLabel}>{draft.clarification ? '補充說明' : hasVersion ? '修改要求' : '動作描述'}</span>
         <textarea aria-labelledby={fieldLabel} value={draft.text} rows={2} disabled={busy || saving}
           placeholder={draft.clarification ? '直接回答上面的问题' : hasVersion ? '例如：点头再轻一点，最后停半拍' : '例如：先看向我，再慢慢点一下头'}
           onChange={event => author.changeText(event.target.value)} />
       </label>
       {(problem || tuningError) && <p role="alert">{problem || tuningError}</p>}
-      {!ready && <p role="status">{loading ? '正在等模型准备好…' : '这个模型没有提供可编排的参数。'}</p>}
-      {busy && <p role="status">{hasVersion ? '正在修改动作…' : '正在生成动作…'}</p>}
+      {!ready && <p role="status">{loading ? '正在等模型準備好…' : '這個模型沒有提供可編排的參數。'}</p>}
+      {busy && <p role="status">{hasVersion ? '正在修改動作…' : '正在生成動作…'}</p>}
       <div className="live2d-author__actions">
         {busy ? <button type="button" onClick={author.cancel}>取消生成</button> :
           <button type="button" className="live2d-author__generate" onClick={() => void author.generate()}
-            disabled={saving || !ready || !draft.text.trim()}><Robot size={15} aria-hidden />{draft.clarification ? '补充并试播' : hasVersion ? '修改并试播' : '生成并试播'}</button>}
+            disabled={saving || !ready || !draft.text.trim()}><Robot size={15} aria-hidden />{draft.clarification ? '補充並試播' : hasVersion ? '修改並試播' : '生成並試播'}</button>}
         {hasVersion && <button type="button" className="live2d-author__save" disabled={!draft.changed || busy || saving} onClick={save}>
-          {saving ? '正在保存…' : '保存到动作库'}
+          {saving ? '正在儲存…' : '保存到动作库'}
         </button>}
       </div>
       {draft.previousVersion && <button type="button" className="live2d-author__restore" disabled={busy || saving} onClick={author.restore}>还原上一版</button>}

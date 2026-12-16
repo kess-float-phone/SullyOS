@@ -79,7 +79,7 @@ const PixelHomeView = React.lazy(() => import('./pixelHome/PixelHomeView'));
 
 // 两个页签共用同一套浅色样式，pixel 只决定哪一页是选中态（像素家园的顶栏也跟着用浅色）
 function CharacterHomePages({pixel=false,onChange}:{pixel?:boolean;onChange:(page:'palace'|'pixelHome')=>void}) {
-    return <nav aria-label="角色房间页面" style={{display:'flex',gap:4,padding:4,margin:'12px 0',borderRadius:14,background:'#f3f0fa'}}>
+    return <nav aria-label="角色房間頁面" style={{display:'flex',gap:4,padding:4,margin:'12px 0',borderRadius:14,background:'#f3f0fa'}}>
         {([{id:'palace',label:'记忆房间'},{id:'pixelHome',label:'像素家园'}] as const).map(page=><button key={page.id} type="button" aria-pressed={(page.id==='pixelHome')===pixel} onClick={()=>onChange(page.id)} style={{flex:1,padding:'10px 8px',border:0,borderRadius:10,fontSize:12,fontWeight:600,cursor:'pointer',background:(page.id==='pixelHome')===pixel?'#fff':'transparent',color:'#715588'}}>{page.label}</button>)}
     </nav>;
 }
@@ -628,17 +628,17 @@ const MemoryWaterlineEditor: React.FC<{
                     }}
                 >
                     <span style={{ minWidth: 0 }}>
-                        <span style={{ display: 'block', fontSize: 11, fontWeight: 800, color: '#9d174d' }}>聊天记忆整理节奏</span>
+                        <span style={{ display: 'block', fontSize: 11, fontWeight: 800, color: '#9d174d' }}>聊天記憶整理節奏</span>
                         <span style={{ display: 'block', marginTop: 2, fontSize: 10, color: '#9ca3af' }}>
-                            {WATERLINE_PRESET_COPY[resolved.preset].label} · AI 直接读最近 {resolved.hotZoneSize} 条 · 每攒 {resolved.bufferThreshold} 条整理
+                            {WATERLINE_PRESET_COPY[resolved.preset].label} · AI 直接讀最近 {resolved.hotZoneSize} 條 · 每攢 {resolved.bufferThreshold} 條整理
                         </span>
                     </span>
                     <span style={{ color: '#be185d', fontSize: 14, transform: expanded ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }}>⌄</span>
                 </button>
                 <button
                     type="button"
-                    aria-label="水位线是什么"
-                    title="水位线是什么"
+                    aria-label="水位線是什麼"
+                    title="水位線是什麼"
                     onClick={e => { e.stopPropagation(); setShowHelp(open => !open); }}
                     style={{
                         width: 22, height: 22, flexShrink: 0, borderRadius: '50%',
@@ -660,19 +660,19 @@ const MemoryWaterlineEditor: React.FC<{
                     }}
                     onClick={e => e.stopPropagation()}
                 >
-                    <div style={{ fontSize: 11, fontWeight: 900, color: '#9d174d', marginBottom: 6 }}>聊天会按时间排在同一条线上</div>
+                    <div style={{ fontSize: 11, fontWeight: 900, color: '#9d174d', marginBottom: 6 }}>聊天會按時間排在同一條線上</div>
                     <div style={{ padding: '7px 8px', borderRadius: 9, background: '#faf5ff', color: '#6d28d9', fontWeight: 800, textAlign: 'center' }}>
-                        较旧　已向量化整理　｜水位线｜　等待整理　·　最近原文　较新
+                        較舊　已向量化整理　｜水位線｜　等待整理　·　最近原文　較新
                     </div>
-                    <div style={{ marginTop: 7 }}><b style={{ color: '#7c3aed' }}>水位线前（较旧的一侧）</b>：聊天已经经过向量化，被整理进记忆宫殿。原记录仍在数据库里，没有删除；AI 平时不再整段重读，需要时会从记忆宫殿召回。</div>
-                    <div style={{ marginTop: 4 }}><b style={{ color: '#7c3aed' }}>水位线后（较新的一侧）</b>：聊天暂时保留为原文，包括正在等待整理的内容，以及 AI 每次直接读取的最近原文。</div>
-                    <div style={{ marginTop: 4 }}>等待区攒够设定条数后，整批消息都会用于提取记忆。保存成功后，从这批末尾的下一条继续整理。</div>
+                    <div style={{ marginTop: 7 }}><b style={{ color: '#7c3aed' }}>水位線前（較舊的一側）</b>：聊天已經經過向量化，被整理進記憶宮殿。原記錄仍在資料庫裡，沒有刪除；AI 平時不再整段重讀，需要時會從記憶宮殿召回。</div>
+                    <div style={{ marginTop: 4 }}><b style={{ color: '#7c3aed' }}>水位線後（較新的一側）</b>：聊天暫時保留為原文，包括正在等待整理的內容，以及 AI 每次直接讀取的最近原文。</div>
+                    <div style={{ marginTop: 4 }}>等待區攢夠設定條數後，整批訊息都會用於提取記憶。儲存成功後，從這批末尾的下一條繼續整理。</div>
                     <div style={{ marginTop: 6, padding: '7px 8px', borderRadius: 9, background: '#faf5ff', color: '#6d28d9' }}>
-                        例如 50 / 20：AI 每次直接读最近 50 条；在这 50 条之外又攒够 20 条等待内容时，约 17 条会被向量化、进入水位线前，约 3 条留下衔接。一问一答通常约 2 条消息。
+                        例如 50 / 20：AI 每次直接讀最近 50 條；在這 50 條之外又攢夠 20 條等待內容時，約 17 條會被向量化、進入水位線前，約 3 條留下銜接。一問一答通常約 2 條訊息。
                     </div>
                     <div style={{ marginTop: 7, padding: '7px 8px', borderRadius: 9, background: '#fff1f7', color: '#9d174d' }}>
-                        <b>见面、剧情里的内容也会被整理吗？会。</b><br />
-                        私聊、见面、通话、剧情、主动消息、小屋、彼方，只要其中有可读内容并进入这个角色的上下文时间线，就都会排进这里，之后跨过同一条水位线进入记忆宫殿。不是只有私聊会整理，也不是每个入口各算一条线。
+                        <b>見面、劇情裡的內容也會被整理嗎？會。</b><br />
+                        私聊、見面、通話、劇情、主動訊息、小屋、彼方，只要其中有可讀內容並進入這個角色的上下文時間線，就都會排進這裡，之後跨過同一條水位線進入記憶宮殿。不是只有私聊會整理，也不是每個入口各算一條線。
                     </div>
                 </div>
             )}
@@ -719,7 +719,7 @@ const MemoryWaterlineEditor: React.FC<{
                     {resolved.preset === 'custom' && (
                         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr auto', gap: 6, alignItems: 'end', marginTop: 8 }}>
                             <label style={{ minWidth: 0 }}>
-                                <span style={{ display: 'block', fontSize: 9, color: '#9ca3af', marginBottom: 3 }}>AI 直接读最近原文（20–500）</span>
+                                <span style={{ display: 'block', fontSize: 9, color: '#9ca3af', marginBottom: 3 }}>AI 直接讀最近原文（20–500）</span>
                                 <input
                                     type="number"
                                     min={MIN_MEMORY_HOT_ZONE_SIZE}
@@ -731,7 +731,7 @@ const MemoryWaterlineEditor: React.FC<{
                                 />
                             </label>
                             <label style={{ minWidth: 0 }}>
-                                <span style={{ display: 'block', fontSize: 9, color: '#9ca3af', marginBottom: 3 }}>攒够多少条开始整理（10–200）</span>
+                                <span style={{ display: 'block', fontSize: 9, color: '#9ca3af', marginBottom: 3 }}>攢夠多少條開始整理（10–200）</span>
                                 <input
                                     type="number"
                                     min={MIN_MEMORY_BUFFER_THRESHOLD}
@@ -748,13 +748,13 @@ const MemoryWaterlineEditor: React.FC<{
                                 onClick={saveCustom}
                                 style={{ border: 0, borderRadius: 9, padding: '8px 9px', background: '#7c3aed', color: '#fff', fontSize: 10, fontWeight: 800, cursor: disabled ? 'wait' : 'pointer' }}
                             >
-                                保存
+                                儲存
                             </button>
                         </div>
                     )}
 
                     <div style={{ marginTop: 8, fontSize: 9, lineHeight: 1.45, color: '#9ca3af' }}>
-                        调快后会在下一次达到阈值时整理，成功前不会隐藏原文；调慢不会倒退水位或重复记忆，原文窗口会随新对话逐渐变长。
+                        調快後會在下一次達到閾值時整理，成功前不會隱藏原文；調慢不會倒退水位或重複記憶，原文視窗會隨新對話逐漸變長。
                     </div>
                 </div>
             )}
@@ -2805,10 +2805,10 @@ export default function MemoryPalaceApp() {
                 />
 
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24, position: 'relative', zIndex: 1 }}>
-                    <BackButton onClick={closeApp} aria-label="退出记忆宫殿" className={MP_BACK_CLS} />
+                    <BackButton onClick={closeApp} aria-label="退出記憶宮殿" className={MP_BACK_CLS} />
                     <div
                         onClick={() => setView('globalSettings')}
-                        title="记忆宫殿全局配置（API 等）"
+                        title="記憶宮殿全域配置（API 等）"
                         style={{
                             position: 'relative',
                             width: 36, height: 36, borderRadius: 12,
@@ -2866,7 +2866,7 @@ export default function MemoryPalaceApp() {
                                 未配置 Embedding API
                             </div>
                             <div style={{ fontSize: 10, color: '#92400e', marginTop: 2 }}>
-                                点击此处进入全局配置 · 不配置则无法向量化
+                                點選此處進入全域配置 · 不配置則無法向量化
                             </div>
                         </div>
                         <span style={{ color: '#b45309', flexShrink: 0 }}>
@@ -2898,7 +2898,7 @@ export default function MemoryPalaceApp() {
                         记忆宫殿
                     </div>
                     <div style={{ fontSize: 12, color: '#8b5cf6', opacity: 0.8, letterSpacing: '0.04em' }}>
-                        选择一个角色 · 开启 TA 的七房间思维空间
+                        選擇一個角色 · 開啟 TA 的七房間思維空間
                     </div>
                 </div>
 
@@ -2915,7 +2915,7 @@ export default function MemoryPalaceApp() {
                             position: 'relative', zIndex: 1,
                         }}
                     >
-                        还没有角色——去神经链接创建一个吧
+                        還沒有角色——去神經連結建立一個吧
                     </div>
                 ) : (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 14, position: 'relative', zIndex: 1 }}>
@@ -2998,7 +2998,7 @@ export default function MemoryPalaceApp() {
                                                         color: palaceOn ? '#7c3aed' : '#9ca3af',
                                                     }}
                                                 >
-                                                    {palaceOn ? (syncing ? '同步中' : '已就绪') : '未启用'}
+                                                    {palaceOn ? (syncing ? '同步中' : '已就緒') : '未启用'}
                                                 </div>
                                             </div>
 
@@ -3056,7 +3056,7 @@ export default function MemoryPalaceApp() {
                                                                 overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
                                                             }}
                                                         >
-                                                            七房间空间模型 · 向量检索
+                                                            七房間空間模型 · 向量檢索
                                                         </div>
                                                     </div>
                                                 </div>
@@ -3137,7 +3137,7 @@ export default function MemoryPalaceApp() {
                                                         >
                                                             {syncing
                                                                 ? autoArchiveSyncProgress || '追平中...'
-                                                                : '自动归档 · 推水位线 · 隐藏已总结'}
+                                                                : '自動歸檔 · 推水位線 · 隱藏已總結'}
                                                         </div>
                                                     </div>
                                                 </div>
@@ -3254,10 +3254,10 @@ export default function MemoryPalaceApp() {
                                     Auto Memory
                                 </div>
                                 <div style={{ fontSize: 17, fontWeight: 800, color: '#1f1147', letterSpacing: '-0.01em' }}>
-                                    全自动记忆已开启
+                                    全自動記憶已開啟
                                 </div>
                                 <div style={{ fontSize: 12, color: '#7c3aed', marginTop: 4, opacity: 0.85 }}>
-                                    {autoArchiveConfirm.charName} · 历史消息追平
+                                    {autoArchiveConfirm.charName} · 歷史訊息追平
                                 </div>
                             </div>
 
@@ -3280,7 +3280,7 @@ export default function MemoryPalaceApp() {
                                         <div style={{ fontSize: 22, fontWeight: 800, color: '#4c1d95', marginTop: 4, fontFamily: `'Space Grotesk', sans-serif`, lineHeight: 1 }}>
                                             {autoArchiveConfirm.unprocessedCount}
                                         </div>
-                                        <div style={{ fontSize: 10, color: '#8b5cf6', marginTop: 2 }}>条历史消息</div>
+                                        <div style={{ fontSize: 10, color: '#8b5cf6', marginTop: 2 }}>條歷史訊息</div>
                                     </div>
                                     <div
                                         style={{
@@ -3289,18 +3289,18 @@ export default function MemoryPalaceApp() {
                                             border: '1px solid rgba(236,72,153,0.2)',
                                         }}
                                     >
-                                        <div style={{ fontSize: 9, fontWeight: 700, color: '#ec4899', letterSpacing: '0.16em', textTransform: 'uppercase' }}>预计</div>
+                                        <div style={{ fontSize: 9, fontWeight: 700, color: '#ec4899', letterSpacing: '0.16em', textTransform: 'uppercase' }}>預計</div>
                                         <div style={{ fontSize: 22, fontWeight: 800, color: '#9d174d', marginTop: 4, fontFamily: `'Space Grotesk', sans-serif`, lineHeight: 1 }}>
                                             ~{autoArchiveConfirm.minutes}
                                             <span style={{ fontSize: 13, fontWeight: 700, marginLeft: 2 }}>分钟</span>
                                         </div>
-                                        <div style={{ fontSize: 10, color: '#db2777', marginTop: 2 }}>保持应用打开</div>
+                                        <div style={{ fontSize: 10, color: '#db2777', marginTop: 2 }}>保持應用開啟</div>
                                     </div>
                                 </div>
 
                                 {/* 说明 */}
                                 <div style={{ fontSize: 11, color: '#64748b', lineHeight: 1.7, padding: '4px 2px' }}>
-                                    追平会把过往未同步的消息分批交给副 API 处理、自动归档并推进水位线。
+                                    追平會把過往未同步的訊息分批交給副 API 處理、自動歸檔並推進水位線。
                                 </div>
                             </div>
 
@@ -3334,7 +3334,7 @@ export default function MemoryPalaceApp() {
                                     }}
                                 >
                                     <Icon name="bolt" size={14} />
-                                    立即追平历史
+                                    立即追平歷史
                                 </button>
                                 <button
                                     onClick={() => {
@@ -3349,7 +3349,7 @@ export default function MemoryPalaceApp() {
                                         color: '#7c3aed', fontSize: 13, fontWeight: 600,
                                     }}
                                 >
-                                    稍后按所选档位慢慢处理
+                                    稍後按所選檔位慢慢處理
                                 </button>
                             </div>
                         </div>
@@ -3362,7 +3362,7 @@ export default function MemoryPalaceApp() {
     // The pixel home keeps its existing per-character IndexedDB records. Opening
     // it does not require enabling memory extraction or changing the active owner.
     if (view === 'pixelHome' && char) {
-        return <React.Suspense fallback={<div role="status" className="h-full grid place-items-center bg-slate-900 text-slate-200" data-statusbar-tone="light">正在打开像素家园…</div>}>
+        return <React.Suspense fallback={<div role="status" className="h-full grid place-items-center bg-slate-900 text-slate-200" data-statusbar-tone="light">正在開啟畫素家園…</div>}>
             <PixelHomeView key={char.id} charId={char.id} charName={char.name} charAvatar={char.avatar} userName={userProfile?.name || '用户'} onBack={()=>setView('palace')} navigation={<CharacterHomePages pixel onChange={setView}/>} />
         </React.Suspense>;
     }
@@ -3384,14 +3384,14 @@ export default function MemoryPalaceApp() {
                     </div>
                     <div style={{ fontSize: 16, fontWeight: 600, marginBottom: 8 }}>记忆宫殿</div>
                     <div style={{ fontSize: 13, marginBottom: 20 }}>
-                        {char.name} 尚未开启记忆宫殿功能
+                        {char.name} 尚未開啟記憶宮殿功能
                     </div>
                     <div style={{ fontSize: 12, color: '#6b7280', marginBottom: 20 }}>
-                        请返回角色选择页开启
+                        請返回角色選擇頁開啟
                     </div>
                 </div>
                 {/* 切换到其他角色 */}
-                <div style={{ fontSize: 12, fontWeight: 600, color: '#6b7280', marginBottom: 8 }}>切换角色</div>
+                <div style={{ fontSize: 12, fontWeight: 600, color: '#6b7280', marginBottom: 8 }}>切換角色</div>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
                     {characters.filter(c => c.id !== char.id).map(c => (
                         <div
@@ -3440,10 +3440,10 @@ export default function MemoryPalaceApp() {
                     <Icon name="crystal" size={40} />
                 </div>
                 <div style={{ fontSize: 15, fontWeight: 700, color: '#4b5563', marginBottom: 8 }}>
-                    正在分析 {char.name} 的性格特征…
+                    正在分析 {char.name} 的性格特徵…
                 </div>
                 <div style={{ fontSize: 12, color: '#9ca3af', textAlign: 'center', lineHeight: 1.6 }}>
-                    根据角色人设和已有记忆<br />判断认知风格与反刍倾向
+                    根據角色人設和已有記憶<br />判斷認知風格與反芻傾向
                 </div>
             </div>
         );
@@ -3456,7 +3456,7 @@ export default function MemoryPalaceApp() {
                     <Icon name="mask" size={40} />
                 </div>
                 <div style={{ fontSize: 16, fontWeight: 700, color: '#1f2937', marginBottom: 16 }}>
-                    {char.name} 的性格分析结果
+                    {char.name} 的性格分析結果
                 </div>
 
                 <div style={{
@@ -3465,7 +3465,7 @@ export default function MemoryPalaceApp() {
                 }}>
                     {/* 认知风格 */}
                     <div style={{ padding: '16px 20px', borderBottom: '1px solid #f3f4f6' }}>
-                        <div style={{ fontSize: 11, color: '#9ca3af', marginBottom: 4 }}>认知风格</div>
+                        <div style={{ fontSize: 11, color: '#9ca3af', marginBottom: 4 }}>認知風格</div>
                         <div style={{ fontSize: 18, fontWeight: 700, color: '#7c3aed' }}>
                             {STYLE_LABELS[pendingPersonality.style] || pendingPersonality.style}
                         </div>
@@ -3475,7 +3475,7 @@ export default function MemoryPalaceApp() {
                     </div>
                     {/* 反刍倾向 */}
                     <div style={{ padding: '16px 20px', borderBottom: '1px solid #f3f4f6' }}>
-                        <div style={{ fontSize: 11, color: '#9ca3af', marginBottom: 4 }}>反刍倾向</div>
+                        <div style={{ fontSize: 11, color: '#9ca3af', marginBottom: 4 }}>反芻傾向</div>
                         <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
                             <span style={{ fontSize: 18, fontWeight: 700, color: '#7c3aed' }}>
                                 {pendingPersonality.ruminationTendency.toFixed(1)}
@@ -3519,7 +3519,7 @@ export default function MemoryPalaceApp() {
                             cursor: 'pointer',
                         }}
                     >
-                        确认
+                        確認
                     </button>
                     <button
                         onClick={() => {
@@ -3544,12 +3544,12 @@ export default function MemoryPalaceApp() {
                             cursor: 'pointer',
                         }}
                     >
-                        跳过
+                        跳過
                     </button>
                 </div>
 
                 <div style={{ fontSize: 10, color: '#c4c4c4', marginTop: 12, textAlign: 'center' }}>
-                    可在设置页「认知参数」中随时调整
+                    可在設定頁「認知參數」中隨時調整
                 </div>
             </div>
         );
@@ -3574,10 +3574,10 @@ export default function MemoryPalaceApp() {
                         <Icon name="settings" size={28} />
                     </div>
                     <div style={{ fontSize: 16, fontWeight: 700 }}>
-                        {isGlobal ? '记忆宫殿 · 全局配置' : `${char?.name ?? ''} 的记忆设置`}
+                        {isGlobal ? '記憶宮殿 · 全域配置' : `${char?.name ?? ''} 的记忆设置`}
                     </div>
                     <div style={{ fontSize: 12, color: '#9ca3af', marginTop: 4 }}>
-                        {isGlobal ? '所有角色共用同一套 API · 与角色无关' : '仅对当前角色生效'}
+                        {isGlobal ? '所有角色共用同一套 API · 與角色無關' : '僅對目前角色生效'}
                     </div>
                 </div>
 
@@ -3589,11 +3589,11 @@ export default function MemoryPalaceApp() {
                     <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontWeight: 600 }}>
                         <Switch size="sm" checked={memoryPalaceConfig.relativeTimeAnnotations === true}
                             onChange={next => updateMemoryPalaceConfig({ relativeTimeAnnotations: next })} />
-                        相对时间补注
+                        相對時間補註
                     </label>
                     <p style={{ fontSize: 12, lineHeight: 1.7, margin: '8px 0 0', color: '#6b7280' }}>
-                        默认关闭。开启后，活节点正文和角色召回会显示“昨天〔具体日期〕”。紫色括号由系统生成，修改措辞会自动重算；直接写具体日期就不再补注。
-                        上周按参照日前七天左右标注。封盒摘要不补注；没有可靠来源日期的旧记忆不补注，可自行在原文中写明日期。关闭后隐藏全部补注，保留原文，不重新向量化。
+                        預設關閉。開啟後，活節點正文和角色召回會顯示“昨天〔具體日期〕”。紫色括號由系統生成，修改措辭會自動重算；直接寫具體日期就不再補註。
+                        上週按參照日前七天左右標註。封盒摘要不補註；沒有可靠來源日期的舊記憶不補註，可自行在原文中寫明日期。關閉後隱藏全部補註，保留原文，不重新向量化。
                     </p>
                 </div>}
 
@@ -3604,13 +3604,13 @@ export default function MemoryPalaceApp() {
                 }}>
                     <div style={{ fontSize: 14, fontWeight: 800, marginBottom: 6, display: 'flex', alignItems: 'center', gap: 6 }}>
                         <Icon name="warning" size={14} />
-                        <span>兼顾记忆质量与费用</span>
+                        <span>兼顧記憶質量與費用</span>
                     </div>
-                    记忆宫殿的后台处理（话题切分、记忆提取、关联分析、认知消化）使用下方配置的「副 API」，
-                    模型的理解和整理能力会影响记忆质量。<br/>
-                    <b>建议选择比主 API 更便宜、同时能可靠处理记忆的模型</b>，不必只追求最低价格。日常整理按你设置的节奏触发，并不是每条消息都整理一次。<br/>
+                    記憶宮殿的後臺處理（話題切分、記憶提取、關聯分析、認知消化）使用下方配置的「副 API」，
+                    模型的理解和整理能力會影響記憶質量。<br/>
+                    <b>建議選擇比主 API 更便宜、同時能可靠處理記憶的模型</b>，不必只追求最低價格。日常整理按你設定的節奏觸發，並不是每條訊息都整理一次。<br/>
                     <span style={{ fontSize: 11, color: '#b91c1c' }}>
-                        注：「导入旧记忆」是一次性大批量操作，调用次数会明显多于日常，单独见那里的提示。
+                        注：「匯入舊記憶」是一次性大批次操作，呼叫次數會明顯多於日常，單獨見那裡的提示。
                     </span>
                 </div>}
 
@@ -3618,7 +3618,7 @@ export default function MemoryPalaceApp() {
                 <div style={{ background: '#f0fdf4', borderRadius: 16, padding: 16, border: '1px solid #bbf7d0', marginBottom: 16 }}>
                     <div style={{ fontSize: 12, fontWeight: 700, color: '#166534', marginBottom: 8, display: 'flex', alignItems: 'center', gap: 6 }}>
                         <Icon name="robot" size={14} />
-                        <span>副 API（后台处理用）</span>
+                        <span>副 API（後臺處理用）</span>
                     </div>
                     <MainApiMemoryChoice />
                     <ApiSlotEditor
@@ -3627,7 +3627,7 @@ export default function MemoryPalaceApp() {
                         onCommit={(next) => updateMemoryPalaceConfig({ lightLLM: next ?? { baseUrl: '', apiKey: '', model: '' } })}
                         followButtonLabel="清空并回退主 API"
                         globalScopeNotice="全局共用 · 所有角色的记忆整理共用此配置"
-                        helperText="留空时自动回退使用全局主对话 API（会消耗主 API 额度）；想节省主 API 额度可绑定或填写便宜的对话模型。"
+                        helperText="留空時自動回退使用全域主對話 API（會消耗主 API 額度）；想節省主 API 額度可繫結或填寫便宜的對話模型。"
                         meta={{ appId: 'memory_palace', appName: '记忆宫殿' }}
                     />
                 </div>
@@ -3637,17 +3637,17 @@ export default function MemoryPalaceApp() {
                     <div style={{ fontSize: 12, fontWeight: 700, color: '#7c3aed', marginBottom: 12, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
                         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                             <Icon name="link" size={14} />
-                            <span>Embedding API（OpenAI 兼容格式）</span>
+                            <span>Embedding API（OpenAI 相容格式）</span>
                         </span>
-                        <span style={{ fontSize: 10, fontWeight: 600, color: '#8b5cf6' }}>自动保存</span>
+                        <span style={{ fontSize: 10, fontWeight: 600, color: '#8b5cf6' }}>自動儲存</span>
                     </div>
                     <div style={{ fontSize: 11, color: '#6b7280', marginBottom: 16, lineHeight: 1.6 }}>
-                        新手可使用硅基流动（SiliconFlow），请先在网页版完成实名认证才能使用。
-                        下方选择向量模型并填入 API Key 后自动保存生效。熟悉 Embedding 的用户也可配置其他兼容向量模型；不要填聊天模型。
+                        新手可使用矽基流動（SiliconFlow），請先在網頁版完成實名認證才能使用。
+                        下方選擇向量模型並填入 API Key 後自動儲存生效。熟悉 Embedding 的使用者也可配置其他相容向量模型；不要填聊天模型。
                         <br/>
                         <span style={{ color: '#a16207', fontWeight: 600 }}>
-                            注意：Embedding 用的是 <code>/embeddings</code> 端点，和主 API 不通用，因此
-                            <b>不会自动回退</b>。不配置则记忆宫殿的向量化流程无法运行。
+                            注意：Embedding 用的是 <code>/embeddings</code> 端點，和主 API 不通用，因此
+                            <b>不會自動回退</b>。不配置則記憶宮殿的向量化流程無法執行。
                         </span>
                     </div>
 
@@ -3691,7 +3691,7 @@ export default function MemoryPalaceApp() {
                                     border: '1px solid #e9e5ff', background: 'white', color: '#7c3aed',
                                     cursor: 'pointer', whiteSpace: 'nowrap', flexShrink: 0,
                                 }}>
-                                    获取 Key →
+                                    獲取 Key →
                                 </button>
                             </div>
                         </div>
@@ -3710,9 +3710,9 @@ export default function MemoryPalaceApp() {
                                         <Icon name="warning" size={12} />
                                         <span>重要：</span>
                                     </span>
-                                    当前已有 <b>{totalCount}</b> 条记忆使用 <b>{memoryPalaceConfig.embedding.model.split('/').pop()}</b> 模型生成。
-                                    更换模型后系统会自动重新生成所有向量（需要一点时间和 API 额度），
-                                    <b>建议选定后就不要再换了</b>。如果不确定，选「推荐」就好。
+                                    目前已有 <b>{totalCount}</b> 條記憶使用 <b>{memoryPalaceConfig.embedding.model.split('/').pop()}</b> 模型生成。
+                                    更換模型後系統會自動重新生成所有向量（需要一點時間和 API 額度），
+                                    <b>建議選定後就不要再換了</b>。如果不確定，選「推薦」就好。
                                 </div>
                             )}
 
@@ -3742,13 +3742,13 @@ export default function MemoryPalaceApp() {
                                                 <span style={{ fontWeight: 600, fontSize: 12, color: '#1f2937' }}>{opt.model.split('/').pop()}</span>
                                                 <span style={{ fontSize: 10, color: '#9ca3af', marginLeft: 6 }}>{opt.desc}</span>
                                             </span>
-                                            <span style={{ fontSize: 10, color: '#9ca3af' }}>{opt.dim}维</span>
+                                            <span style={{ fontSize: 10, color: '#9ca3af' }}>{opt.dim}維</span>
                                         </button>
                                     );
                                 })}
                             </div>
                             <div style={{ fontSize: 10, color: '#9ca3af', paddingLeft: 4, marginBottom: 4 }}>
-                                或手动输入模型名（支持任何 OpenAI 兼容的 Embedding 端点）
+                                或手動輸入模型名（支援任何 OpenAI 相容的 Embedding 端點）
                             </div>
                             <ApiInput
                                 type="text"
@@ -3785,7 +3785,7 @@ export default function MemoryPalaceApp() {
                                 className={inputClass}
                             />
                             <div style={{ fontSize: 10, color: '#9ca3af', marginTop: 4, paddingLeft: 4 }}>
-                                选择预设模型会自动填入。手动输入时推荐 1024，部分模型支持 512 / 768
+                                選擇預設模型會自動填入。手動輸入時推薦 1024，部分模型支援 512 / 768
                             </div>
                         </div>
                     </div>
@@ -3836,7 +3836,7 @@ export default function MemoryPalaceApp() {
                             opacity: (!normalizeApiBaseUrl(embUrl) || !normalizeApiCredential(embKey)) ? 0.5 : 1,
                         }}
                     >
-                        {testingEmb ? '测试中...' : (
+                        {testingEmb ? '測試中...' : (
                             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
                                 <Icon name="beaker" size={13} />
                                 <span>测试连接</span>
@@ -3862,7 +3862,7 @@ export default function MemoryPalaceApp() {
                     <summary style={{ cursor: 'pointer', userSelect: 'none', display: 'flex', alignItems: 'center', gap: 8 }}>
                         <span style={{ fontSize: 12, fontWeight: 700, color: '#0369a1', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                             <Icon name="target" size={14} />
-                            <span>Rerank 模型（可选 / 二次排序增强）</span>
+                            <span>Rerank 模型（可選 / 二次排序增強）</span>
                         </span>
                         {memoryPalaceConfig.rerank?.enabled && (
                             <span style={{
@@ -3880,8 +3880,8 @@ export default function MemoryPalaceApp() {
                         background: '#eff6ff', border: '1px solid #bfdbfe',
                         fontSize: 11, color: '#1e3a8a', lineHeight: 1.7,
                     }}>
-                        <div style={{ fontWeight: 700, marginBottom: 4 }}>rerank 是干啥的？</div>
-                        开了之后能让跟你这句话最相关的记忆更准地被翻出来；可选增强，不开也不影响（修改后自动保存）。
+                        <div style={{ fontWeight: 700, marginBottom: 4 }}>rerank 是幹啥的？</div>
+                        開了之後能讓跟你這句話最相關的記憶更準地被翻出來；可選增強，不開也不影響（修改後自動儲存）。
                     </div>
 
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: 12 }}>
@@ -3900,7 +3900,7 @@ export default function MemoryPalaceApp() {
                                 }}
                             />
                             <span style={{ fontSize: 12, fontWeight: 600, color: '#0369a1' }}>
-                                启用 Rerank 通道
+                                啟用 Rerank 通道
                             </span>
                         </label>
 
@@ -3926,11 +3926,11 @@ export default function MemoryPalaceApp() {
                                 cursor: (!normalizeApiBaseUrl(embUrl || memoryPalaceConfig.embedding.baseUrl) || !normalizeApiCredential(embKey || memoryPalaceConfig.embedding.apiKey)) ? 'not-allowed' : 'pointer',
                                 textAlign: 'left',
                             }}
-                            title="把上面 Embedding 的 baseUrl 和 API Key 直接复制到 rerank（同一服务商通常可以复用）"
+                            title="把上面 Embedding 的 baseUrl 和 API Key 直接複製到 rerank（同一服務商通常可以複用）"
                         >
                             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                                 <Icon name="document" size={13} />
-                                <span>从 Embedding 配置一键同步（baseUrl + API Key）</span>
+                                <span>從 Embedding 配置一鍵同步（baseUrl + API Key）</span>
                             </span>
                         </button>
 
@@ -4001,7 +4001,7 @@ export default function MemoryPalaceApp() {
                                 })}
                             </div>
                             <div style={{ fontSize: 10, color: '#9ca3af', paddingLeft: 4, marginBottom: 4 }}>
-                                或手动输入（支持任何遵循 Cohere/Jina 协议的 /rerank 端点）
+                                或手動輸入（支援任何遵循 Cohere/Jina 協議的 /rerank 端點）
                             </div>
                             <ApiInput
                                 type="text"
@@ -4022,7 +4022,7 @@ export default function MemoryPalaceApp() {
                         </div>
 
                         <div>
-                            <label className={labelClass}>额外召回条数（TOP N）</label>
+                            <label className={labelClass}>額外召回條數（TOP N）</label>
                             <input
                                 type="number"
                                 value={rrTopN}
@@ -4039,7 +4039,7 @@ export default function MemoryPalaceApp() {
                                 className={inputClass}
                             />
                             <div style={{ fontSize: 10, color: '#9ca3af', marginTop: 4, paddingLeft: 4 }}>
-                                去重后追加到主 15 条记忆后面。默认 5，一般 3-10 合适。
+                                去重後追加到主 15 條記憶後面。預設 5，一般 3-10 合適。
                             </div>
                         </div>
                     </div>
@@ -4088,10 +4088,10 @@ export default function MemoryPalaceApp() {
                             opacity: (!normalizeApiBaseUrl(rrUrl) || !normalizeApiCredential(rrKey)) ? 0.5 : 1,
                         }}
                     >
-                        {rrTesting ? '测试中...' : (
+                        {rrTesting ? '測試中...' : (
                             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
                                 <Icon name="beaker" size={13} />
-                                <span>测试 rerank 连接</span>
+                                <span>測試 rerank 連線</span>
                             </span>
                         )}
                     </button>
@@ -4112,7 +4112,7 @@ export default function MemoryPalaceApp() {
                     <summary style={{ cursor: 'pointer', userSelect: 'none', display: 'flex', alignItems: 'center', gap: 8 }}>
                         <span style={{ fontSize: 12, fontWeight: 700, color: '#7c3aed', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                             <Icon name="cloud" size={14} />
-                            <span>远程向量存储（可选 / Supabase）</span>
+                            <span>遠端向量儲存（可選 / Supabase）</span>
                         </span>
                         {remoteVectorConfig.enabled && (
                             <span style={{
@@ -4120,7 +4120,7 @@ export default function MemoryPalaceApp() {
                                 color: remoteVectorConfig.initialized ? '#15803d' : '#92400e',
                                 background: remoteVectorConfig.initialized ? '#dcfce7' : '#fef3c7',
                             }}>
-                                {remoteVectorConfig.initialized ? '已配置' : '待验证'}
+                                {remoteVectorConfig.initialized ? '已配置' : '待驗證'}
                             </span>
                         )}
                     </summary>
@@ -4131,16 +4131,16 @@ export default function MemoryPalaceApp() {
                         background: '#fffbeb', border: '1px solid #fde68a',
                         fontSize: 11, color: '#78350f', lineHeight: 1.7,
                     }}>
-                        <div style={{ fontWeight: 700, marginBottom: 4 }}>什么时候考虑搞这个？</div>
-                        当你觉得<b>向量搜索变卡</b>的时候（一般要到 2–3 万条记忆以上才会有感觉）。
-                        万条以内本地完全跑得动，<b>不用折腾</b>。
+                        <div style={{ fontWeight: 700, marginBottom: 4 }}>什麼時候考慮搞這個？</div>
+                        當你覺得<b>向量搜尋變卡</b>的時候（一般要到 2–3 萬條記憶以上才會有感覺）。
+                        萬條以內本地完全跑得動，<b>不用折騰</b>。
                         <div style={{ marginTop: 8, padding: 8, borderRadius: 8, background: '#fef2f2', border: '1px solid #fecaca', color: '#991b1b', display: 'flex', alignItems: 'flex-start', gap: 5 }}>
                             <span style={{ flexShrink: 0, marginTop: 2 }}><Icon name="warning" size={12} /></span>
                             <div>
-                                <b>开了远程 ≠ 数据万事大吉。</b>
-                                目前是双写模式（本地也会存一份，不是挪到云上），
-                                Supabase 免费版也不保证永久可用。
-                                <b>该导出备份还是要导出备份</b>，别指望一开了就高枕无忧。
+                                <b>開了遠端 ≠ 資料萬事大吉。</b>
+                                目前是雙寫模式（本地也會存一份，不是挪到雲上），
+                                Supabase 免費版也不保證永久可用。
+                                <b>該匯出備份還是要匯出備份</b>，別指望一開了就高枕無憂。
                             </div>
                         </div>
                     </div>
@@ -4155,16 +4155,16 @@ export default function MemoryPalaceApp() {
                     >
                         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
                             <Icon name="book" size={13} />
-                            <span>查看详细图文教程（金山文档）→</span>
+                            <span>檢視詳細圖文教程（金山文件）→</span>
                         </span>
                     </a>
 
                     {/* 3 步操作提示 */}
                     <div style={{ marginTop: 12, padding: 12, borderRadius: 12, background: '#f5f3ff', fontSize: 11, color: '#5b21b6', lineHeight: 1.8 }}>
-                        <b>首次创建项目：</b><br/>
-                        1. 注册 Supabase（GitHub 一键登录，见上方教程）<br/>
-                        2. 在 Supabase SQL Editor 里运行下方初始化 SQL<br/>
-                        3. 填入 Project URL 和 anon key，点测试连接
+                        <b>首次建立專案：</b><br/>
+                        1. 註冊 Supabase（GitHub 一鍵登入，見上方教程）<br/>
+                        2. 在 Supabase SQL Editor 裡執行下方初始化 SQL<br/>
+                        3. 填入 Project URL 和 anon key，點測試連線
                         <a href="https://supabase.com/dashboard" target="_blank" rel="noopener noreferrer"
                             style={{
                                 marginTop: 8, display: 'inline-block', padding: '6px 12px', borderRadius: 8,
@@ -4177,18 +4177,18 @@ export default function MemoryPalaceApp() {
                     {/* 初始化 SQL */}
                     <div style={{ marginTop: 12 }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-                            <span style={{ fontSize: 11, color: '#6b7280', fontWeight: 600 }}>初始化 / 升级 SQL</span>
+                            <span style={{ fontSize: 11, color: '#6b7280', fontWeight: 600 }}>初始化 / 升級 SQL</span>
                             <div style={{ display: 'flex', gap: 8 }}>
                                 <button onClick={() => setShowInitSQL(!showInitSQL)} style={{
                                     fontSize: 10, color: '#7c3aed', fontWeight: 600, background: 'none', border: 'none', cursor: 'pointer',
                                 }}>
-                                    {showInitSQL ? '收起' : '查看'}
+                                    {showInitSQL ? '收起' : '檢視'}
                                 </button>
                                 <button onClick={handleCopyInitSQL} style={{
                                     fontSize: 10, color: 'white', fontWeight: 700, background: '#7c3aed',
                                     border: 'none', borderRadius: 6, padding: '3px 10px', cursor: 'pointer',
                                 }}>
-                                    复制
+                                    複製
                                 </button>
                             </div>
                         </div>
@@ -4198,7 +4198,7 @@ export default function MemoryPalaceApp() {
                                 overflow: 'auto', maxHeight: 200, lineHeight: 1.6, whiteSpace: 'pre-wrap',
                             }}>{INIT_SQL}</pre>
                         )}
-                        <div style={{ fontSize: 10, color: '#9ca3af', marginTop: 4 }}>已配置的项目由 SullyOS 自动适配。首次建库可复制这份 SQL，默认向量维度为 1024。</div>
+                        <div style={{ fontSize: 10, color: '#9ca3af', marginTop: 4 }}>已配置的專案由 SullyOS 自動適配。首次建庫可複製這份 SQL，預設向量維度為 1024。</div>
                     </div>
 
                     {/* Project URL & anon key */}
@@ -4259,7 +4259,7 @@ export default function MemoryPalaceApp() {
                             opacity: (rvTesting || !normalizeApiBaseUrl(rvUrl) || !normalizeApiCredential(rvKey)) ? 0.5 : 1,
                         }}
                     >
-                        {rvTesting ? '测试中...' : (
+                        {rvTesting ? '測試中...' : (
                             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
                                 <Icon name="beaker" size={13} />
                                 <span>测试连接</span>
@@ -4289,16 +4289,16 @@ export default function MemoryPalaceApp() {
                             {rvSyncing ? '同步中...' : (
                                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
                                     <Icon name="refresh" size={13} />
-                                    <span>同步本地向量到远程</span>
+                                    <span>同步本地向量到遠端</span>
                                 </span>
                             )}
                         </button>
                     )}
                     {rvCredentialsSaved && rvSync && (
                         <div role="status" aria-live="polite" style={{ marginTop: 8, fontSize: 12, lineHeight: 1.6 }}>
-                            <div>{rvSyncing ? '本次上传进度' : '最近一次上传'} · {rvSync.synced + rvSync.failed} / {rvSync.total} 条</div>
-                            <div>成功 {rvSync.synced} · 失败 {rvSync.failed} {rvSync.uploading > 0 && `· 上传中 ${rvSync.uploading} `}· 尚未尝试 {rvSync.total - rvSync.synced - rvSync.failed - rvSync.uploading}</div>
-                            {rvSync.reason && <div style={{ color: '#b91c1c' }}>{rvSync.reason}。修复后可重新同步，已写入的记录按原 ID 更新。</div>}
+                            <div>{rvSyncing ? '本次上傳進度' : '最近一次上傳'} · {rvSync.synced + rvSync.failed} / {rvSync.total} 條</div>
+                            <div>成功 {rvSync.synced} · 失敗 {rvSync.failed} {rvSync.uploading > 0 && `· 上传中 ${rvSync.uploading} `}· 尚未嘗試 {rvSync.total - rvSync.synced - rvSync.failed - rvSync.uploading}</div>
+                            {rvSync.reason && <div style={{ color: '#b91c1c' }}>{rvSync.reason}。修復後可重新同步，已寫入的記錄按原 ID 更新。</div>}
                         </div>
                     )}
                     {remoteVectorConfig.enabled && (
@@ -4309,7 +4309,7 @@ export default function MemoryPalaceApp() {
                                 fontSize: 11, color: '#ef4444', fontWeight: 600, cursor: 'pointer',
                             }}
                         >
-                            关闭远程存储
+                            關閉遠端儲存
                         </button>
                     )}
                 </details>
@@ -4320,11 +4320,11 @@ export default function MemoryPalaceApp() {
                 {!isGlobal && char && (<>
                 <details style={{ marginTop: 16 }}>
                     <summary style={{ fontSize: 10, color: '#c4c4c4', cursor: 'pointer', userSelect: 'none' }}>
-                        认知参数
+                        認知參數
                     </summary>
                     <div style={{ marginTop: 8, background: '#f9fafb', borderRadius: 12, padding: 14, border: '1px solid #e5e7eb', display: 'flex', flexDirection: 'column', gap: 10 }}>
                         <div>
-                            <label className={labelClass}>认知风格</label>
+                            <label className={labelClass}>認知風格</label>
                             <select
                                 value={(char as any).personalityStyle || ''}
                                 onChange={e => updateCharacter(char.id, { personalityStyle: e.target.value } as any)}
@@ -4343,8 +4343,8 @@ export default function MemoryPalaceApp() {
                         </div>
                         <div>
                             <label className={labelClass}>
-                                反刍倾向 {(char as any).ruminationTendency == null
-                                    ? '未评估（默认 0.3）'
+                                反芻傾向 {(char as any).ruminationTendency == null
+                                    ? '未評估（預設 0.3）'
                                     : ((char as any).ruminationTendency).toFixed(1)}
                             </label>
                             <input
@@ -4365,11 +4365,11 @@ export default function MemoryPalaceApp() {
                                 opacity: detectingPersonality ? 0.6 : 1,
                             }}
                         >
-                            {detectingPersonality ? '评估中…' : 'AI 评估认知参数'}
+                            {detectingPersonality ? '評估中…' : 'AI 評估認知參數'}
                         </button>
                         <div style={{ fontSize: 10, color: '#b0b0b0', lineHeight: 1.5 }}>
-                            认知风格影响记忆联想偏好，反刍倾向影响想起旧事的概率。
-                            可手动调整，也可让 AI 根据人设评估（结果需确认后才生效）。
+                            認知風格影響記憶聯想偏好，反芻傾向影響想起舊事的機率。
+                            可手動調整，也可讓 AI 根據人設評估（結果需確認後才生效）。
                         </div>
                     </div>
                 </details>
@@ -4380,7 +4380,7 @@ export default function MemoryPalaceApp() {
                     </summary>
                     <div style={{ marginTop: 8, background: '#f0fdfa', borderRadius: 12, padding: 14, border: '1px solid #99f6e4' }}>
                         <div style={{ fontSize: 11, color: '#115e59', lineHeight: 1.65, marginBottom: 12 }}>
-                            设置这个角色愿意在多大程度上跟随用户当下的说话步伐。0% 表示该维度完全保持自己，100% 也只会在安全范围内适应，不会改写角色人格。
+                            設定這個角色願意在多大程度上跟隨使用者當下的說話步伐。0% 表示該維度完全保持自己，100% 也只會在安全範圍內適應，不會改寫角色人格。
                         </div>
                         {([
                             ['length', '回复长度'],
@@ -4417,10 +4417,10 @@ export default function MemoryPalaceApp() {
                                 fontSize: 11, fontWeight: 700, color: '#0f766e', cursor: 'pointer',
                             }}
                         >
-                            恢复温和默认值
+                            恢復溫和預設值
                         </button>
                         <div style={{ fontSize: 10, color: '#0f766e', lineHeight: 1.55, marginTop: 10 }}>
-                            这里只影响 ChatApp 回复。角色回复不会被拿来反向训练这些数值，其他 App 的写作人格也不会变化。
+                            這裡只影響 ChatApp 回覆。角色回覆不會被拿來反向訓練這些數值，其他 App 的寫作人格也不會變化。
                         </div>
                     </div>
                 </details>
@@ -4429,12 +4429,12 @@ export default function MemoryPalaceApp() {
                 <div style={{ marginTop: 16, background: '#f5f3ff', borderRadius: 16, padding: 16, border: '1px solid #ddd6fe' }}>
                     <div style={{ fontSize: 12, fontWeight: 700, color: '#5b21b6', marginBottom: 8, display: 'flex', alignItems: 'center', gap: 6 }}>
                         <Icon name="book" size={14} />
-                        <span>手动总结与向量化</span>
+                        <span>手動總結與向量化</span>
                     </div>
                     <div style={{ fontSize: 11, color: '#6b7280', marginBottom: 12, lineHeight: 1.6 }}>
-                        像翻聊天记录一样圈出一段对话（自己点<b>起点</b>和<b>终点</b>，支持模糊搜索），单独走一次总结 + 向量化。
-                        这是给「连续总结失败、不确定向量化成没成」的<b>保底手段</b>——
-                        它<b>完全不碰水位线</b>，和全自动记忆互不干扰，重复总结同一段也不会刷出重复记忆（已开启去重）。
+                        像翻聊天記錄一樣圈出一段對話（自己點<b>起點</b>和<b>終點</b>，支援模糊搜尋），單獨走一次總結 + 向量化。
+                        這是給「連續總結失敗、不確定向量化成沒成」的<b>保底手段</b>——
+                        它<b>完全不碰水位線</b>，和全自動記憶互不干擾，重複總結同一段也不會刷出重複記憶（已開啟去重）。
                     </div>
 
                     {rangeResult && (
@@ -4454,13 +4454,13 @@ export default function MemoryPalaceApp() {
                             cursor: !hasEmbeddingConfig ? 'not-allowed' : 'pointer',
                         }}
                     >
-                        {!hasEmbeddingConfig ? '请先配置 Embedding API' : '选择聊天区间总结'}
+                        {!hasEmbeddingConfig ? '請先配置 Embedding API' : '選擇聊天區間總結'}
                     </button>
                 </div>
 
                 {!isGlobal && char && <div style={{ marginTop: 16 }}>
-                    <button type="button" onClick={() => setShowHistoryCleanup(true)} className="w-full rounded-2xl border border-red-100 bg-red-50 py-3 text-sm font-bold text-red-700">清理指定范围 / 保留最近 N 条</button>
-                    <p className="mt-2 text-center text-xs text-slate-500">不需要副 API。永久删除前会有两次确认。</p>
+                    <button type="button" onClick={() => setShowHistoryCleanup(true)} className="w-full rounded-2xl border border-red-100 bg-red-50 py-3 text-sm font-bold text-red-700">清理指定範圍 / 保留最近 N 條</button>
+                    <p className="mt-2 text-center text-xs text-slate-500">不需要副 API。永久刪除前會有兩次確認。</p>
                     {showHistoryCleanup && <ChatHistoryCleanupModal key={char.id} character={char} onClose={() => setShowHistoryCleanup(false)} onDeleted={() => {
                         trackEvent('清空聊天记录');
                         // 同 Chat.tsx：用户删的正是云端那份快照里存着的对话原文，不能让它
@@ -4506,7 +4506,7 @@ export default function MemoryPalaceApp() {
                                 {/* 头部 */}
                                 <div style={{ padding: '16px 18px 12px', borderBottom: '1px solid #f1f5f9' }}>
                                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
-                                        <div style={{ fontSize: 15, fontWeight: 800, color: '#1f1147' }}>手动总结与向量化</div>
+                                        <div style={{ fontSize: 15, fontWeight: 800, color: '#1f1147' }}>手動總結與向量化</div>
                                         <button
                                             onClick={() => { if (!rangeRunning) setRangeModalOpen(false); }}
                                             style={{ border: 'none', background: 'transparent', cursor: rangeRunning ? 'not-allowed' : 'pointer', color: '#94a3b8', padding: 4 }}
@@ -4514,7 +4514,7 @@ export default function MemoryPalaceApp() {
                                             <Icon name="x" size={18} />
                                         </button>
                                     </div>
-                                    <div style={{ fontSize: 11, color: '#7c3aed' }}>{char.name} · 点一条消息，再选「设为起点 / 终点」</div>
+                                    <div style={{ fontSize: 11, color: '#7c3aed' }}>{char.name} · 點一條訊息，再選「設為起點 / 終點」</div>
 
                                     {/* 模糊搜索 */}
                                     <div style={{ marginTop: 10, position: 'relative' }}>
@@ -4524,7 +4524,7 @@ export default function MemoryPalaceApp() {
                                         <input
                                             value={rangeQuery}
                                             onChange={e => { setRangeQuery(e.target.value); setRangePage(0); setRangeCursor({}); }}
-                                            placeholder="模糊搜索内容或日期（如 生日 / 2026-03）"
+                                            placeholder="模糊搜尋內容或日期（如 生日 / 2026-03）"
                                             style={{
                                                 width: '100%', padding: '8px 10px 8px 30px', borderRadius: 10,
                                                 border: '1px solid #e2e8f0', fontSize: 12, outline: 'none', boxSizing: 'border-box',
@@ -4539,11 +4539,11 @@ export default function MemoryPalaceApp() {
                                     WebkitOverflowScrolling: 'touch', overscrollBehavior: 'contain', touchAction: 'pan-y',
                                 }}>
                                     {rangeLoading && (
-                                        <div style={{ textAlign: 'center', color: '#94a3b8', fontSize: 12, padding: 24 }}>加载聊天记录中...</div>
+                                        <div style={{ textAlign: 'center', color: '#94a3b8', fontSize: 12, padding: 24 }}>載入聊天記錄中...</div>
                                     )}
                                     {!rangeLoading && shown.length === 0 && (
                                         <div style={{ textAlign: 'center', color: '#94a3b8', fontSize: 12, padding: 24 }}>
-                                            {rangeQuery ? '没有匹配的消息' : '没有聊天记录'}
+                                            {rangeQuery ? '沒有匹配的訊息' : '沒有聊天記錄'}
                                         </div>
                                     )}
                                     {!rangeLoading && (rangeHasOlder || rangeHasNewer) && (
@@ -4560,7 +4560,7 @@ export default function MemoryPalaceApp() {
                                                 ‹ 更早
                                             </button>
                                             <span style={{ fontSize: 10, color: '#7c3aed', fontWeight: 600 }}>
-                                                从最新起第 {page + 1} 页 · 本页 {shown.length} 条
+                                                從最新起第 {page + 1} 頁 · 本頁 {shown.length} 條
                                             </span>
                                             <button
                                                 onClick={() => { setRangeCursor({ afterId: shown[shown.length - 1]?.id }); setRangePage(p => Math.max(0, p - 1)); }}
@@ -4605,7 +4605,7 @@ export default function MemoryPalaceApp() {
                                                     )}
                                                 </div>
                                                 <div style={{ fontSize: 12, color: '#334155', marginTop: 2, lineHeight: 1.4 }}>
-                                                    {preview || '（无文本内容）'}
+                                                    {preview || '（無文字內容）'}
                                                 </div>
 
                                                 {/* 待确认菜单：点了这条才出现，避免误触直接改动起止 */}
@@ -4615,13 +4615,13 @@ export default function MemoryPalaceApp() {
                                                             onClick={() => confirmRangeEndpoint(m.id, 'start')}
                                                             style={{ flex: 1, padding: '6px 0', borderRadius: 8, border: '1px solid #7c3aed', background: '#7c3aed', color: '#fff', fontSize: 11, fontWeight: 700, cursor: 'pointer' }}
                                                         >
-                                                            设为起点
+                                                            設為起點
                                                         </button>
                                                         <button
                                                             onClick={() => confirmRangeEndpoint(m.id, 'end')}
                                                             style={{ flex: 1, padding: '6px 0', borderRadius: 8, border: '1px solid #7c3aed', background: '#fff', color: '#7c3aed', fontSize: 11, fontWeight: 700, cursor: 'pointer' }}
                                                         >
-                                                            设为终点
+                                                            設為終點
                                                         </button>
                                                         <button
                                                             onClick={() => setRangePendingId(null)}
@@ -4648,7 +4648,7 @@ export default function MemoryPalaceApp() {
                                     )}
                                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
                                         <span style={{ fontSize: 11, color: '#64748b' }}>
-                                            {bothSet ? '已选区间（包含起点与终点）' : getRangeSelectionHint(rangeStartId, rangeEndId, 0)}
+                                            {bothSet ? '已選區間（包含起點與終點）' : getRangeSelectionHint(rangeStartId, rangeEndId, 0)}
                                         </span>
                                         <button
                                             onClick={() => { setRangeStartId(null); setRangeEndId(null); }}
@@ -4659,7 +4659,7 @@ export default function MemoryPalaceApp() {
                                                 cursor: (rangeRunning || !hasEndpoint) ? 'not-allowed' : 'pointer',
                                             }}
                                         >
-                                            清除选择
+                                            清除選擇
                                         </button>
                                     </div>
                                     <button
@@ -4672,7 +4672,7 @@ export default function MemoryPalaceApp() {
                                             cursor: (rangeRunning || !bothSet) ? 'not-allowed' : 'pointer',
                                         }}
                                     >
-                                        {rangeRunning ? '总结中…请保持应用打开' : '开始总结 + 向量化'}
+                                        {rangeRunning ? '總結中…請保持應用開啟' : '開始總結 + 向量化'}
                                     </button>
                                 </div>
                             </div>
@@ -4710,13 +4710,13 @@ export default function MemoryPalaceApp() {
                                     border: '1px solid rgba(124,58,237,0.15)', fontSize: 26,
                                 }}>🗂️</div>
                                 <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: '0.25em', textTransform: 'uppercase', color: '#7c3aed' }}>Manual Summary</div>
-                                <div style={{ fontSize: 17, fontWeight: 800, color: '#0f172a', marginTop: 4 }}>手动总结完成</div>
+                                <div style={{ fontSize: 17, fontWeight: 800, color: '#0f172a', marginTop: 4 }}>手動總結完成</div>
                                 <div style={{ fontSize: 11, color: '#94a3b8', marginTop: 4 }}>
-                                    新增 {rangeResultData.stored} 条 · 去重跳过 {rangeResultData.skipped} 条
+                                    新增 {rangeResultData.stored} 條 · 去重跳過 {rangeResultData.skipped} 條
                                     {rangeResultData.batches.length > 1 && ` · ${rangeResultData.batches.length} 批`}
-                                    {' · '}处理 {rangeResultData.processedMessages} 条消息
+                                    {' · '}处理 {rangeResultData.processedMessages} 條訊息
                                 </div>
-                                <div style={{ fontSize: 10, color: '#16a34a', marginTop: 2 }}>未改动水位线，与全自动记忆互不干扰</div>
+                                <div style={{ fontSize: 10, color: '#16a34a', marginTop: 2 }}>未改動水位線，與全自動記憶互不干擾</div>
                                 {rangeResultData.batches.some(b => !b.ok) && (
                                     <div style={{ fontSize: 10, color: '#ef4444', marginTop: 2 }}>
                                         {rangeResultData.batches.filter(b => !b.ok).map(b => `batch ${b.index} 失败`).join(', ')}
@@ -4761,7 +4761,7 @@ export default function MemoryPalaceApp() {
                                 })}
                                 {rangeResultData.memories.length === 0 && (
                                     <div style={{ textAlign: 'center', fontSize: 12, color: '#94a3b8', padding: 16 }}>
-                                        本次没提取到新记忆{rangeResultData.skipped > 0 ? '（这段对话的记忆此前已存在）' : ''}
+                                        本次沒提取到新記憶{rangeResultData.skipped > 0 ? '（這段對話的記憶此前已存在）' : ''}
                                     </div>
                                 )}
                             </div>
@@ -4776,7 +4776,7 @@ export default function MemoryPalaceApp() {
                                         boxShadow: '0 6px 18px -6px rgba(124,58,237,0.5)',
                                     }}
                                 >
-                                    确认
+                                    確認
                                 </button>
                             </div>
                         </div>
@@ -4788,11 +4788,11 @@ export default function MemoryPalaceApp() {
                 <div style={{ marginTop: 16, background: '#fefce8', borderRadius: 16, padding: 16, border: '1px solid #fde68a' }}>
                     <div style={{ fontSize: 12, fontWeight: 700, color: '#92400e', marginBottom: 8, display: 'flex', alignItems: 'center', gap: 6 }}>
                         <Icon name="download" size={14} />
-                        <span>导入旧记忆</span>
+                        <span>匯入舊記憶</span>
                     </div>
                     <div style={{ fontSize: 11, color: '#78716c', marginBottom: 12, lineHeight: 1.6 }}>
-                        按月将旧的日度记忆 ({char.memories?.length || 0} 条) 送给 LLM，
-                        以 {char.name} 的第一人称视角重新提取为记忆节点。可选择具体月份，不选则全部导入。旧数据不会被删除。
+                        按月將舊的日度記憶 ({char.memories?.length || 0} 條) 送給 LLM，
+                        以 {char.name} 的第一人稱視角重新提取為記憶節點。可選擇具體月份，不選則全部匯入。舊資料不會被刪除。
                     </div>
 
                     {/* 开销提示：旧记忆一次性灌入 LLM 是一次性高消耗，提醒用户避免误用昂贵 API */}
@@ -4803,19 +4803,19 @@ export default function MemoryPalaceApp() {
                     }}>
                         <div style={{ fontWeight: 700, marginBottom: 4, display: 'flex', alignItems: 'center', gap: 5 }}>
                             <Icon name="money" size={12} />
-                            <span>开销提示（请先看完再开跑）</span>
+                            <span>開銷提示（請先看完再開跑）</span>
                         </div>
                         <div>
-                            <b>1.</b> 每个分块（如"1 月上旬"）会调副 API 1-2 次 → <b>每个月最多 3-12 次</b>。强烈建议用<b>按次数计费的便宜 API</b>，别拿包月的高级模型来烧。
+                            <b>1.</b> 每個分塊（如"1 月上旬"）會調副 API 1-2 次 → <b>每個月最多 3-12 次</b>。強烈建議用<b>按次數計費的便宜 API</b>，別拿包月的高階模型來燒。
                         </div>
                         <div>
-                            <b>2.</b> 这里用的是<b>本页配置的副 API</b>（不是聊天主 API），动手前确认一下你配的是哪个模型。
+                            <b>2.</b> 這裡用的是<b>本頁配置的副 API</b>（不是聊天主 API），動手前確認一下你配的是哪個模型。
                         </div>
                         <div>
-                            <b>3.</b> 建议<b>先勾一个分块跑一次</b>，看完账单再决定要不要全量导。
+                            <b>3.</b> 建议<b>先勾一個分塊跑一次</b>，看完賬單再決定要不要全量導。
                         </div>
                         <div>
-                            <b>4.</b> 这里是<b>把历史记忆一口气重转成宫殿节点</b>，所以开销会有点吓人。日常聊天的自动归档不会这样。
+                            <b>4.</b> 這裡是<b>把歷史記憶一口氣重轉成宮殿節點</b>，所以開銷會有點嚇人。日常聊天的自動歸檔不會這樣。
                         </div>
                     </div>
 
@@ -4823,7 +4823,7 @@ export default function MemoryPalaceApp() {
                     {availableChunks.length > 0 && (
                         <div style={{ marginBottom: 12 }}>
                             <div style={{ fontSize: 11, fontWeight: 600, color: '#92400e', marginBottom: 6 }}>
-                                选择分块（不选 = 全部）· 每月拆为上旬/中旬/下旬，可单独选择避免重跑
+                                選擇分塊（不選 = 全部）· 每月拆為上旬/中旬/下旬，可單獨選擇避免重跑
                             </div>
                             {availableMonths.map(month => {
                                 const monthChunks = availableChunks.filter(c => c.key.startsWith(month));
@@ -4851,7 +4851,7 @@ export default function MemoryPalaceApp() {
                                                         cursor: 'pointer',
                                                     }}
                                                 >
-                                                    {chunk.key.replace(month + ' ', '')} ({chunk.count}条)
+                                                    {chunk.key.replace(month + ' ', '')} ({chunk.count}條)
                                                 </button>
                                             ))}
                                         </div>
@@ -4860,12 +4860,12 @@ export default function MemoryPalaceApp() {
                             })}
                             {selectedMonths.size > 0 && (
                                 <div style={{ fontSize: 10, color: '#92400e', marginTop: 4 }}>
-                                    已选 {selectedMonths.size} 个分块
+                                    已選 {selectedMonths.size} 個分塊
                                     <span
                                         onClick={() => setSelectedMonths(new Set())}
                                         style={{ marginLeft: 8, color: '#dc2626', cursor: 'pointer', textDecoration: 'underline' }}
                                     >
-                                        清除选择
+                                        清除選擇
                                     </span>
                                 </div>
                             )}
@@ -4874,10 +4874,10 @@ export default function MemoryPalaceApp() {
 
                     {migrationProgress && (
                         <div style={{ fontSize: 11, color: '#92400e', marginBottom: 8 }}>
-                            {migrationProgress.phase === 'grouping' && `按月分组中...`}
+                            {migrationProgress.phase === 'grouping' && `按月分組中...`}
                             {migrationProgress.phase === 'extracting' && `LLM 提取中... ${migrationProgress.currentMonth || ''} (${migrationProgress.current}/${migrationProgress.total} 块)`}
                             {migrationProgress.phase === 'vectorizing' && `Embedding 向量化中... ${migrationProgress.current}/${migrationProgress.total} 条`}
-                            {migrationProgress.phase === 'linking' && `建立记忆关联中...`}
+                            {migrationProgress.phase === 'linking' && `建立記憶關聯中...`}
                             {migrationProgress.phase === 'done' && `完成`}
                         </div>
                     )}
@@ -4899,7 +4899,7 @@ export default function MemoryPalaceApp() {
                             cursor: migrating || !hasEmbeddingConfig ? 'not-allowed' : 'pointer',
                         }}
                     >
-                        {migrating ? '迁移中...' : !hasEmbeddingConfig ? '请先配置 Embedding API' : selectedMonths.size > 0 ? `开始迁移（${selectedMonths.size} 个分块）` : '开始迁移（全部）'}
+                        {migrating ? '遷移中...' : !hasEmbeddingConfig ? '請先配置 Embedding API' : selectedMonths.size > 0 ? `开始迁移（${selectedMonths.size} 个分块）` : '開始遷移（全部）'}
                     </button>
 
                     <button
@@ -4926,7 +4926,7 @@ export default function MemoryPalaceApp() {
                         {deleting ? '清除中...' : (
                             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
                                 <Icon name="trash" size={13} />
-                                <span>清除已迁移数据</span>
+                                <span>清除已遷移資料</span>
                             </span>
                         )}
                     </button>
@@ -4936,12 +4936,12 @@ export default function MemoryPalaceApp() {
                 <div style={{ marginTop: 16, background: '#f0fdf4', borderRadius: 16, padding: 16, border: '1px solid #bbf7d0' }}>
                     <div style={{ fontSize: 12, fontWeight: 700, color: '#166534', marginBottom: 8, display: 'flex', alignItems: 'center', gap: 6 }}>
                         <RoomIcon room="attic" size={14} style={{ color: ROOM_COLORS.attic }} />
-                        <span>认知消化</span>
+                        <span>認知消化</span>
                     </div>
                     <div style={{ fontSize: 11, color: '#6b7280', marginBottom: 12, lineHeight: 1.6 }}>
-                        角色会安静地回想最近的事情：阁楼里的困惑有没有想开？窗台上的期盼实现了吗？
-                        反复学到的东西是否已经内化成性格的一部分？聊天每 50 轮自动触发一次，也可以随时手动触发。
-                        整合出的概括（用户认知 / 知识内化 / 自我领悟）会沉淀到房间门牌，不再新增记忆条目。
+                        角色會安靜地回想最近的事情：閣樓裡的困惑有沒有想開？窗臺上的期盼實現了嗎？
+                        反覆學到的東西是否已經內化成性格的一部分？聊天每 50 輪自動觸發一次，也可以隨時手動觸發。
+                        整合出的概括（使用者認知 / 知識內化 / 自我領悟）會沉澱到房間門牌，不再新增記憶條目。
                     </div>
 
                     {digestResult && (
@@ -4961,7 +4961,7 @@ export default function MemoryPalaceApp() {
                             cursor: digesting ? 'not-allowed' : 'pointer',
                         }}
                     >
-                        {digesting ? `${char.name}正在静静地回想…` : '手动触发消化'}
+                        {digesting ? `${char.name}正在静静地回想…` : '手動觸發消化'}
                     </button>
 
                     {/* 门牌历史回填：老用户的积压不该白攒——分批扫全部历史立牌 */}
@@ -4982,7 +4982,7 @@ export default function MemoryPalaceApp() {
                             opacity: bootstrapping ? 0.6 : 1,
                         }}
                     >
-                        {bootstrapping ? '正在整理…' : '整理历史记忆到门牌（每次一小段，可分多次）'}
+                        {bootstrapping ? '正在整理…' : '整理歷史記憶到門牌（每次一小段，可分多次）'}
                     </button>
 
                     {/* 消化日志：每次消化到底审视了什么、改了什么、往门牌提交了什么 */}
@@ -5000,14 +5000,14 @@ export default function MemoryPalaceApp() {
                             color: '#166534', background: 'white', cursor: 'pointer',
                         }}
                     >
-                        {digestReports === null ? '查看消化日志' : '收起消化日志'}
+                        {digestReports === null ? '檢視消化日誌' : '收起消化日誌'}
                     </button>
 
                     {digestReports !== null && (
                         <div style={{ marginTop: 10 }}>
                             {digestReports.length === 0 && (
                                 <div style={{ fontSize: 11, color: '#9ca3af', textAlign: 'center', padding: '12px 0' }}>
-                                    还没有消化记录——触发一次消化后这里会记下它做了什么
+                                    還沒有消化記錄——觸發一次消化後這裡會記下它做了什麼
                                 </div>
                             )}
                             {digestReports.map(report => {
@@ -5032,33 +5032,33 @@ export default function MemoryPalaceApp() {
                                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
                                             <span style={{ fontSize: 11, fontWeight: 700, color: '#334155' }}>
                                                 {fmtRangeTs(report.createdAt)}
-                                                <span style={{ fontWeight: 400, color: '#94a3b8', marginLeft: 6 }}>{report.trigger === 'auto' ? '自动' : '手动'}</span>
+                                                <span style={{ fontWeight: 400, color: '#94a3b8', marginLeft: 6 }}>{report.trigger === 'auto' ? '自动' : '手動'}</span>
                                             </span>
                                             <span style={{ fontSize: 10, color: '#94a3b8' }}>
-                                                审视 {examinedCount} · 变化 {outcomeCount} · 提交门牌 {submitCount}
+                                                審視 {examinedCount} · 變化 {outcomeCount} · 提交門牌 {submitCount}
                                             </span>
                                         </div>
                                         {expanded && (
                                             <div style={{ marginTop: 4 }} onClick={e => e.stopPropagation()}>
                                                 {examinedCount === 0 && outcomeCount === 0 && submitCount === 0 && (
-                                                    <div style={{ fontSize: 11, color: '#9ca3af', marginTop: 4 }}>这次没有待消化的内容{report.plateUpdated.length > 0 ? '，但整理了门牌' : ''}</div>
+                                                    <div style={{ fontSize: 11, color: '#9ca3af', marginTop: 4 }}>這次沒有待消化的內容{report.plateUpdated.length > 0 ? '，但整理了門牌' : ''}</div>
                                                 )}
                                                 {report.examined.map(sec => renderSection(sec, '#0ea5e9'))}
                                                 {report.outcomes.map(sec => renderSection(sec, '#16a34a'))}
                                                 {report.plateSubmissions.map(sec => renderSection(sec, '#8b5cf6'))}
                                                 {report.plateUpdated.length > 0 && (
                                                     <div style={{ fontSize: 10, color: '#8b5cf6', marginTop: 6 }}>
-                                                        门牌已更新：{report.plateUpdated.map(r => (PLATE_TITLES as Record<string, string>)[r] || r).join('、')}
+                                                        門牌已更新：{report.plateUpdated.map(r => (PLATE_TITLES as Record<string, string>)[r] || r).join('、')}
                                                     </div>
                                                 )}
                                                 {report.plateCloudPending && (
                                                     <div style={{ fontSize: 10, color: '#8b5cf6', marginTop: 6 }}>
-                                                        门牌整理已交给云端跑，结果晚几分钟落地
+                                                        門牌整理已交給雲端跑，結果晚幾分鐘落地
                                                     </div>
                                                 )}
                                                 {submitCount > 0 && report.plateUpdated.length === 0 && !report.plateCloudPending && (
                                                     <div style={{ fontSize: 10, color: '#f59e0b', marginTop: 6 }}>
-                                                        ⚠️ 本次提交的候选未合并进门牌（整理未跑成或未被采纳）
+                                                        ⚠️ 本次提交的候選未合併進門牌（整理未跑成或未被採納）
                                                     </div>
                                                 )}
                                             </div>
@@ -5074,11 +5074,11 @@ export default function MemoryPalaceApp() {
                 <div style={{ marginTop: 16, background: '#eff6ff', borderRadius: 16, padding: 16, border: '1px solid #bfdbfe' }}>
                     <div style={{ fontSize: 12, fontWeight: 700, color: '#1e40af', marginBottom: 8, display: 'flex', alignItems: 'center', gap: 6 }}>
                         <Icon name="download" size={14} />
-                        <span>导出 / 导入记忆</span>
+                        <span>匯出 / 匯入記憶</span>
                     </div>
                     <div style={{ fontSize: 11, color: '#6b7280', marginBottom: 12, lineHeight: 1.6 }}>
-                        把 <b>{char.name}</b> 记忆宫殿里的全部记忆导出成 JSON：含每条记忆的正文、房间、重要性、情绪、标签、时间，
-                        以及事件盒（整合回忆）、窗台期盼和房间门牌（常驻认知）。
+                        把 <b>{char.name}</b> 記憶宮殿裡的全部記憶匯出成 JSON：含每條記憶的正文、房間、重要性、情緒、標籤、時間，
+                        以及事件盒（整合回憶）、窗臺期盼和房間門牌（常駐認知）。
                     </div>
 
                     {/* 是否带向量：长期用同一 embedding 模型就勾上，向量可直接复用免重新向量化 */}
@@ -5093,10 +5093,10 @@ export default function MemoryPalaceApp() {
                             style={{ marginTop: 2, flexShrink: 0, cursor: 'pointer' }}
                         />
                         <span>
-                            <b>同时导出向量</b>（推荐）<br/>
+                            <b>同時匯出向量</b>（推薦）<br/>
                             <span style={{ color: '#64748b' }}>
-                                继续用<b>同一个 embedding 模型</b>时向量可直接复用，免重新向量化、检索结果一致；
-                                换模型则无效。取消勾选只导文本结构，文件更小。
+                                繼續用<b>同一個 embedding 模型</b>時向量可直接複用，免重新向量化、檢索結果一致；
+                                換模型則無效。取消勾選只導文字結構，檔案更小。
                             </span>
                         </span>
                     </label>
@@ -5118,10 +5118,10 @@ export default function MemoryPalaceApp() {
                             cursor: exporting ? 'not-allowed' : 'pointer',
                         }}
                     >
-                        {exporting ? '导出中…' : (
+                        {exporting ? '匯出中…' : (
                             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
                                 <Icon name="download" size={13} />
-                                <span>导出为 JSON</span>
+                                <span>匯出為 JSON</span>
                             </span>
                         )}
                     </button>
@@ -5130,13 +5130,13 @@ export default function MemoryPalaceApp() {
                     {/* 外部文本搬家：原文清洗后直接向量化、分房间并建链 */}
                     <div style={{ marginTop: 14, paddingTop: 14, borderTop: '1px solid #dbeafe' }}>
                         <div style={{ fontSize: 12, fontWeight: 700, color: '#1e40af', marginBottom: 6 }}>
-                            从其它地方搬入原始记忆
+                            從其它地方搬入原始記憶
                         </div>
                         <div style={{ fontSize: 11, color: '#6b7280', marginBottom: 10, lineHeight: 1.65 }}>
-                            最多 5 万字，字数完全在本地统计。AI 只整理时间与事件结构，<b>不摘要、不合并、不省略细节</b>；
-                            随后直接生成向量、分配宫殿房间，并把<b>同一批内容</b>同步进
-                            <b>【{char?.name || '当前角色'}】的神经链接记忆档案</b>。
-                            5 万字以内会自动按自然段分批，不需要手动切。
+                            最多 5 萬字，字數完全在本地統計。AI 只整理時間與事件結構，<b>不摘要、不合並、不省略細節</b>；
+                            隨後直接生成向量、分配宮殿房間，並把<b>同一批內容</b>同步進
+                            <b>【{char?.name || '当前角色'}】的神經連結記憶檔案</b>。
+                            5 萬字以內會自動按自然段分批，不需要手動切。
                         </div>
                         <textarea
                             value={externalMemoryText}
@@ -5164,7 +5164,7 @@ export default function MemoryPalaceApp() {
                             textAlign: 'right',
                             margin: '4px 2px 8px',
                         }}>
-                            {externalLengthInfo.count.toLocaleString()} / {EXTERNAL_MEMORY_MAX_CHARS.toLocaleString()} 字（本地统计）
+                            {externalLengthInfo.count.toLocaleString()} / {EXTERNAL_MEMORY_MAX_CHARS.toLocaleString()} 字（本地統計）
                         </div>
                         {externalLengthInfo.overLimit && (
                             <div style={{
@@ -5190,17 +5190,17 @@ export default function MemoryPalaceApp() {
                             marginBottom: 10,
                         }}>
                             <summary style={{ cursor: 'pointer', fontWeight: 700, color: '#475569' }}>
-                                导入前常见疑问
+                                匯入前常見疑問
                             </summary>
                             <div style={{ marginTop: 8, lineHeight: 1.75 }}>
-                                <div><b>会导给谁？</b> 只导入当前选中的【{char?.name || '当前角色'}】，不会串到其他角色。</div>
-                                <div><b>会覆盖旧记忆吗？</b> 不会；只追加新节点，相似内容会在向量阶段去重。</div>
-                                <div><b>会压缩原文吗？</b> 不会；只整理时间、事件边界和第一人称视角，长事件宁可拆多条也不省略。</div>
-                                <div><b>会写到哪里？</b> 同一次清洗结果会双写：一份进记忆宫殿向量库，一份按日期合并进神经链接的角色记忆档案。</div>
-                                <div><b>和全自动水位线有什么不同？</b> 双写方式相同；但外部文本没有聊天消息 ID，所以不会推进水位线，也不会隐藏聊天记录。</div>
-                                <div><b>会调用什么？</b> 先用副 API 清洗和分房间，再用 Embedding API 生成向量；宫殿内部仍会建立记忆关联。</div>
-                                <div><b>超过 5 万字怎么办？</b> 页面会在本地计算并建议批数；超限内容不会上传或调用 API。</div>
-                                <div><b>中途失败怎么办？</b> 清洗阶段任一批格式不完整或疑似删减，整次都不会入库，输入框会保留原文；系统会先自动重试一次。</div>
+                                <div><b>會導給誰？</b> 只匯入目前選中的【{char?.name || '当前角色'}】，不會串到其他角色。</div>
+                                <div><b>會覆蓋舊記憶嗎？</b> 不會；只追加新節點，相似內容會在向量階段去重。</div>
+                                <div><b>會壓縮原文嗎？</b> 不會；只整理時間、事件邊界和第一人稱視角，長事件寧可拆多條也不省略。</div>
+                                <div><b>會寫到哪裡？</b> 同一次清洗結果會雙寫：一份進記憶宮殿向量庫，一份按日期合併進神經連結的角色記憶檔案。</div>
+                                <div><b>和全自動水位線有什麼不同？</b> 雙寫方式相同；但外部文字沒有聊天訊息 ID，所以不會推進水位線，也不會隱藏聊天記錄。</div>
+                                <div><b>會呼叫什麼？</b> 先用副 API 清洗和分房間，再用 Embedding API 生成向量；宮殿內部仍會建立記憶關聯。</div>
+                                <div><b>超過 5 萬字怎麼辦？</b> 頁面會在本地計算並建議批數；超限內容不會上傳或呼叫 API。</div>
+                                <div><b>中途失敗怎麼辦？</b> 清洗階段任一批格式不完整或疑似刪減，整次都不會入庫，輸入框會保留原文；系統會先自動重試一次。</div>
                             </div>
                         </details>
                         {externalImportProgress && (
@@ -5235,15 +5235,15 @@ export default function MemoryPalaceApp() {
                             }}
                         >
                             {externalImporting
-                                ? '正在清洗并生成向量…'
-                                : externalLengthInfo.overLimit ? '请按建议分批后再导入' : '开始清洗并导入'}
+                                ? '正在清洗並生成向量…'
+                                : externalLengthInfo.overLimit ? '請按建議分批後再匯入' : '開始清洗並匯入'}
                         </button>
                     </div>
 
                     {/* 结构化导入：把本系统导出的 JSON 合并回当前角色（跨设备迁移 / 恢复） */}
                     <div style={{ marginTop: 14, paddingTop: 14, borderTop: '1px solid #dbeafe' }}>
                         <div style={{ fontSize: 11, color: '#6b7280', marginBottom: 10, lineHeight: 1.6 }}>
-                            已经是 SullyOS·糯米机 记忆宫殿 JSON 的文件无需清洗，可直接合并进 <b>{char.name}</b>（追加，不覆盖）。
+                            已經是 SullyOS·糯米機 記憶宮殿 JSON 的檔案無需清洗，可直接合並進 <b>{char.name}</b>（追加，不覆蓋）。
                         </div>
 
                         {importResult && (
@@ -5269,10 +5269,10 @@ export default function MemoryPalaceApp() {
                                 cursor: importing ? 'not-allowed' : 'pointer',
                             }}
                         >
-                            {importing ? '导入中…' : (
+                            {importing ? '匯入中…' : (
                                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
                                     <Icon name="document" size={13} />
-                                    <span>从 SullyOS·糯米机 JSON 导入</span>
+                                    <span>從 SullyOS·糯米機 JSON 匯入</span>
                                 </span>
                             )}
                         </button>
@@ -5286,12 +5286,12 @@ export default function MemoryPalaceApp() {
                 <div style={{ marginTop: 16, background: '#fef2f2', borderRadius: 16, padding: 16, border: '2px solid #fca5a5' }}>
                     <div style={{ fontSize: 12, fontWeight: 800, color: '#991b1b', marginBottom: 6, display: 'flex', alignItems: 'center', gap: 6 }}>
                         <Icon name="warning" size={14} />
-                        <span>危险区：一键清空向量记忆</span>
+                        <span>危險區：一鍵清空向量記憶</span>
                     </div>
                     <div style={{ fontSize: 11, color: '#7f1d1d', marginBottom: 12, lineHeight: 1.7 }}>
-                        清空【所有角色】的记忆节点、向量、关联、事件盒、便利贴、期盼、高水位标记。
-                        可选择同时清空云端 Supabase <code>memory_vectors</code> 全表。
-                        <b> 此操作不可撤销。</b>
+                        清空【所有角色】的記憶節點、向量、關聯、事件盒、便利貼、期盼、高水位標記。
+                        可選擇同時清空雲端 Supabase <code>memory_vectors</code> 全表。
+                        <b> 此操作不可撤銷。</b>
                     </div>
 
                     {wipeResult && (
@@ -5317,7 +5317,7 @@ export default function MemoryPalaceApp() {
                             {wiping ? '清空中…' : (
                                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
                                     <Icon name="trash" size={13} />
-                                    <span>仅清空本地</span>
+                                    <span>僅清空本地</span>
                                 </span>
                             )}
                         </button>
@@ -5325,8 +5325,8 @@ export default function MemoryPalaceApp() {
                             onClick={() => handleWipeAll(true)}
                             disabled={wiping || !remoteVectorConfig?.enabled || !remoteVectorConfig?.initialized}
                             title={
-                                !remoteVectorConfig?.enabled ? '未启用云端向量存储'
-                                : !remoteVectorConfig?.initialized ? '云端向量存储未初始化'
+                                !remoteVectorConfig?.enabled ? '未啟用雲端向量儲存'
+                                : !remoteVectorConfig?.initialized ? '雲端向量儲存未初始化'
                                 : undefined
                             }
                             style={{
@@ -5342,7 +5342,7 @@ export default function MemoryPalaceApp() {
                             {wiping ? '清空中…' : (
                                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
                                     <Icon name="bomb" size={13} />
-                                    <span>清空本地 + 云端 Supabase</span>
+                                    <span>清空本地 + 雲端 Supabase</span>
                                 </span>
                             )}
                         </button>
@@ -5390,11 +5390,11 @@ export default function MemoryPalaceApp() {
                         style={{ fontSize: 18, fontWeight: 700, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6 }}
                     >
                         <TokenImg value={char.avatar} alt="" style={{ width: 24, height: 24, borderRadius: 8, objectFit: 'cover' }} />
-                        {char.name} 的记忆宫殿
+                        {char.name} 的記憶宮殿
                         <span style={{ fontSize: 10, color: '#9ca3af' }}>▼</span>
                     </div>
                     <div style={{ fontSize: 12, color: '#9ca3af', marginTop: 4 }}>
-                        {totalCount} 条记忆 · {boxCount} 个事件盒 · {anticipations.length} 个期盼
+                        {totalCount} 條記憶 · {boxCount} 個事件盒 · {anticipations.length} 個期盼
                     </div>
                     <div style={{ display: 'flex', justifyContent: 'center', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
                         <div
@@ -5408,7 +5408,7 @@ export default function MemoryPalaceApp() {
                             }}
                         >
                             <Icon name="list" size={13} />
-                            <span>查看全部记忆</span>
+                            <span>檢視全部記憶</span>
                         </div>
                         <div
                             onClick={openAllBoxes}
@@ -5421,7 +5421,7 @@ export default function MemoryPalaceApp() {
                             }}
                         >
                             <Icon name="box" size={13} />
-                            <span>查看事件盒</span>
+                            <span>檢視事件盒</span>
                         </div>
                     </div>
 
@@ -5452,7 +5452,7 @@ export default function MemoryPalaceApp() {
                                     setGlobalSearchResults(filtered);
                                 }, 300);
                             }}
-                            placeholder="搜索记忆（关键词、标签、情绪...）"
+                            placeholder="搜尋記憶（關鍵詞、標籤、情緒...）"
                             style={{
                                 width: '100%', padding: '10px 14px 10px 34px', borderRadius: 12,
                                 border: '1px solid #e5e7eb', background: '#f9fafb',
@@ -5507,7 +5507,7 @@ export default function MemoryPalaceApp() {
                             }}
                         >
                             <Icon name="warning" size={14} />
-                            <span>尚未配置 Embedding API — 点击此处配置</span>
+                            <span>尚未配置 Embedding API — 點選此處配置</span>
                         </div>
                     )}
                 </div>
@@ -5517,7 +5517,7 @@ export default function MemoryPalaceApp() {
                     <div style={{ marginBottom: 16 }}>
                         <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 8, display: 'flex', alignItems: 'center', gap: 6 }}>
                             <Icon name="pin" size={14} />
-                            <span>便利贴</span>
+                            <span>便利貼</span>
                         </div>
                         {pinnedNodes.map(node => {
                             const daysLeft = Math.ceil((node.pinnedUntil! - Date.now()) / (24 * 60 * 60 * 1000));
@@ -5534,7 +5534,7 @@ export default function MemoryPalaceApp() {
                                         </div>
                                         <div style={{ fontSize: 10, color: '#92400e', marginTop: 4, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                                             <RoomIcon room={node.room} size={12} style={{ color: ROOM_COLORS[node.room] }} />
-                                            <span>{getRoomLabel(node.room, userProfile?.name)} · 剩余 {daysLeft} 天</span>
+                                            <span>{getRoomLabel(node.room, userProfile?.name)} · 剩餘 {daysLeft} 天</span>
                                         </div>
                                     </div>
                                     <button
@@ -5549,7 +5549,7 @@ export default function MemoryPalaceApp() {
                                             fontSize: 10, color: '#92400e', cursor: 'pointer',
                                         }}
                                     >
-                                        取消置顶
+                                        取消置頂
                                     </button>
                                 </div>
                             );
@@ -5563,7 +5563,7 @@ export default function MemoryPalaceApp() {
                         <div style={{ fontSize: 12, color: '#9ca3af', marginBottom: 8 }}>
                             {globalSearchResults.length > 0
                                 ? `找到 ${globalSearchResults.length} 条记忆`
-                                : '没有找到匹配的记忆'}
+                                : '沒有找到匹配的記憶'}
                         </div>
                         {globalSearchResults.map(node => {
                             const color = ROOM_COLORS[node.room];
@@ -5630,7 +5630,7 @@ export default function MemoryPalaceApp() {
                                         <div style={{ fontSize: 20, fontWeight: 700, marginTop: 8, color }}>
                                             {count}
                                             <span style={{ fontSize: 11, fontWeight: 400, color: '#9ca3af', marginLeft: 4 }}>
-                                                {config.capacity ? `/ ${config.capacity}` : '条'}
+                                                {config.capacity ? `/ ${config.capacity}` : '條'}
                                             </span>
                                         </div>
                                     </div>
@@ -5645,8 +5645,8 @@ export default function MemoryPalaceApp() {
                     <div style={{ marginBottom: 16 }}>
                         <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 8, display: 'flex', alignItems: 'center', gap: 6 }}>
                             <Icon name="sunrise" size={14} />
-                            <span>窗台期盼</span>
-                            <span style={{ marginLeft: 'auto', fontSize: 10, color: '#9ca3af', fontWeight: 400 }}>长按可修改或删除</span>
+                            <span>窗臺期盼</span>
+                            <span style={{ marginLeft: 'auto', fontSize: 10, color: '#9ca3af', fontWeight: 400 }}>長按可修改或刪除</span>
                         </div>
                         {anticipations.map((ant: Anticipation) => (
                             <div
@@ -5713,9 +5713,9 @@ export default function MemoryPalaceApp() {
                                 boxShadow: '0 18px 50px rgba(15,23,42,0.22)',
                             }}
                         >
-                            <div style={{ fontSize: 16, fontWeight: 700, color: '#1f2937' }}>修改窗台期盼</div>
+                            <div style={{ fontSize: 16, fontWeight: 700, color: '#1f2937' }}>修改窗臺期盼</div>
                             <div style={{ fontSize: 11, color: '#9ca3af', marginTop: 3, marginBottom: 12 }}>
-                                只修改便利贴正文；状态与创建时间保持不变
+                                只修改便利貼正文；狀態與建立時間保持不變
                             </div>
                             <textarea
                                 autoFocus
@@ -5740,7 +5740,7 @@ export default function MemoryPalaceApp() {
                                         color: '#dc2626', fontWeight: 700, cursor: 'pointer',
                                     }}
                                 >
-                                    删除
+                                    刪除
                                 </button>
                                 <button
                                     onClick={() => {
@@ -5766,7 +5766,7 @@ export default function MemoryPalaceApp() {
                                         opacity: savingAnticipation || !anticipationDraft.trim() ? 0.5 : 1,
                                     }}
                                 >
-                                    {savingAnticipation ? '保存中…' : '保存'}
+                                    {savingAnticipation ? '保存中…' : '儲存'}
                                 </button>
                             </div>
                         </div>
@@ -5791,7 +5791,7 @@ export default function MemoryPalaceApp() {
             }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                     <div style={{ fontSize: 12, color: '#4c1d95', fontWeight: 600 }}>
-                        已选 {selectedIds.size} 条
+                        已選 {selectedIds.size} 條
                         <span
                             onClick={() => {
                                 if (busy) return;
@@ -5799,7 +5799,7 @@ export default function MemoryPalaceApp() {
                             }}
                             style={{ marginLeft: 8, color: '#6b7280', fontWeight: 500, cursor: busy ? 'default' : 'pointer', textDecoration: 'underline' }}
                         >
-                            {allSelected ? '清空选择' : '全选'}
+                            {allSelected ? '清空選擇' : '全選'}
                         </span>
                     </div>
                     <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
@@ -5831,7 +5831,7 @@ export default function MemoryPalaceApp() {
                                 cursor: selectedIds.size > 0 && !busy ? 'pointer' : 'not-allowed',
                             }}
                         >
-                            {deleting ? '删除中...' : `删除 (${selectedIds.size})`}
+                            {deleting ? '刪除中...' : `删除 (${selectedIds.size})`}
                         </button>
                     </div>
                 </div>
@@ -5842,7 +5842,7 @@ export default function MemoryPalaceApp() {
                         display: 'flex', flexDirection: 'column', gap: 8,
                     }}>
                         <div style={{ fontSize: 11, color: '#6b7280' }}>
-                            留空保留每条记忆原有的年 / 月 / 日
+                            留空保留每條記憶原有的年 / 月 / 日
                         </div>
                         <PartialDateFields
                             value={batchDateDraft}
@@ -5863,7 +5863,7 @@ export default function MemoryPalaceApp() {
                                     cursor: selectedIds.size > 0 && !busy ? 'pointer' : 'not-allowed',
                                 }}
                             >
-                                {updatingDates ? '保存中...' : `应用日期 (${selectedIds.size})`}
+                                {updatingDates ? '儲存中...' : `应用日期 (${selectedIds.size})`}
                             </button>
                             <button
                                 type="button"
@@ -5906,15 +5906,15 @@ export default function MemoryPalaceApp() {
                 style={{ paddingLeft: 16, paddingRight: 16, paddingBottom: 16, paddingTop: SAFE_PAD_TOP, maxHeight: '100%', overflowY: 'auto' }}
             >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-                    <BackButton onClick={() => { resetSelectionState(false); setView('palace'); }} aria-label="返回宫殿" className={MP_BACK_CLS} />
+                    <BackButton onClick={() => { resetSelectionState(false); setView('palace'); }} aria-label="返回宮殿" className={MP_BACK_CLS} />
                     <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                        <span style={{ fontSize: 12, color: '#9ca3af' }}>{allNodes.length} 条记忆</span>
+                        <span style={{ fontSize: 12, color: '#9ca3af' }}>{allNodes.length} 條記憶</span>
                         {allNodes.length > 0 && (
                             <span
                                 onClick={() => resetSelectionState(!selectMode)}
                                 style={{ fontSize: 12, color: selectMode ? '#7c3aed' : '#6b7280', cursor: 'pointer', fontWeight: 600 }}
                             >
-                                {selectMode ? '取消选择' : '选择'}
+                                {selectMode ? '取消選擇' : '選擇'}
                             </span>
                         )}
                     </div>
@@ -5922,7 +5922,7 @@ export default function MemoryPalaceApp() {
 
                 <div style={{ fontSize: 18, fontWeight: 700, marginBottom: 12, display: 'flex', alignItems: 'center', gap: 8 }}>
                     <Icon name="list" size={18} />
-                    <span>全部记忆</span>
+                    <span>全部記憶</span>
                 </div>
 
                 {/* 排序控制 */}
@@ -5959,7 +5959,7 @@ export default function MemoryPalaceApp() {
 
                 {sorted.length === 0 ? (
                     <div style={{ textAlign: 'center', color: '#9ca3af', padding: 40, fontSize: 13 }}>
-                        这里还没有整理好的记忆
+                        這裡還沒有整理好的記憶
                     </div>
                 ) : (
                     sorted.map((node: MemoryNode) => (
@@ -5987,7 +5987,7 @@ export default function MemoryPalaceApp() {
                                 <span>重要性: {node.importance}</span>
                                 <span>{node.mood}</span>
                                 <span>{new Date(node.createdAt).toLocaleDateString('zh-CN')}</span>
-                                <span>访问 {node.accessCount} 次</span>
+                                <span>訪問 {node.accessCount} 次</span>
                             </div>
                             {node.tags.length > 0 && (
                                 <div style={{ marginTop: 4, display: 'flex', gap: 4, flexWrap: 'wrap' }}>
@@ -6018,8 +6018,8 @@ export default function MemoryPalaceApp() {
                 style={{ paddingLeft: 16, paddingRight: 16, paddingBottom: 16, paddingTop: SAFE_PAD_TOP, maxHeight: '100%', overflowY: 'auto' }}
             >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-                    <BackButton onClick={() => { setView('palace'); }} aria-label="返回宫殿" className={MP_BACK_CLS} />
-                    <div style={{ fontSize: 12, color: '#9ca3af' }}>{allBoxes.length} 个事件盒</div>
+                    <BackButton onClick={() => { setView('palace'); }} aria-label="返回宮殿" className={MP_BACK_CLS} />
+                    <div style={{ fontSize: 12, color: '#9ca3af' }}>{allBoxes.length} 個事件盒</div>
                 </div>
 
                 <div style={{ fontSize: 18, fontWeight: 700, marginBottom: 6, display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -6027,12 +6027,12 @@ export default function MemoryPalaceApp() {
                     <span>事件盒</span>
                 </div>
                 <div style={{ fontSize: 11, color: '#9ca3af', marginBottom: 14 }}>
-                    按同一事件自动聚合的记忆，点击展开可查看整合回忆、近期片段与已合入总结的旧片段
+                    按同一事件自動聚合的記憶，點選展開可檢視整合回憶、近期片段與已合入總結的舊片段
                 </div>
 
                 {allBoxes.length === 0 ? (
                     <div style={{ textAlign: 'center', color: '#9ca3af', padding: 40, fontSize: 13 }}>
-                        还没有事件盒 —— 对话中出现关联事件或手动绑定关联时会自动创建
+                        還沒有事件盒 —— 對話中出現關聯事件或手動繫結關聯時會自動建立
                     </div>
                 ) : (
                     allBoxes.map(box => {
@@ -6060,7 +6060,7 @@ export default function MemoryPalaceApp() {
                                         </div>
                                         <button
                                             onClick={(e) => { e.stopPropagation(); editingBoxId === box.id ? cancelEditBoxMeta() : startEditBoxMeta(box); }}
-                                            title="编辑盒名和标签"
+                                            title="編輯盒名和標籤"
                                             style={{
                                                 display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
                                                 width: 24, height: 24, borderRadius: 6, flexShrink: 0,
@@ -6085,8 +6085,8 @@ export default function MemoryPalaceApp() {
                                     )}
                                     <div style={{ fontSize: 10, color: '#6b7280', marginTop: 6, display: 'flex', gap: 10, flexWrap: 'wrap' }}>
                                         <span>近期 {box.liveMemoryIds.length}</span>
-                                        <span>已合入总结 {box.archivedMemoryIds.length}</span>
-                                        {box.compressionCount > 0 && <span>压缩 {box.compressionCount} 次</span>}
+                                        <span>已合入總結 {box.archivedMemoryIds.length}</span>
+                                        {box.compressionCount > 0 && <span>壓縮 {box.compressionCount} 次</span>}
                                         <span>更新 {new Date(box.updatedAt).toLocaleDateString('zh-CN')}</span>
                                     </div>
                                 </div>
@@ -6094,8 +6094,8 @@ export default function MemoryPalaceApp() {
                                 {editingBoxId === box.id && (
                                     <div style={{ padding: '0 12px 12px', borderTop: '1px solid #e0e7ff' }}>
                                         <div style={{ fontSize: 10, color: '#6b7280', margin: '10px 0 8px', lineHeight: 1.5 }}>
-                                            盒名和标签仅用于召回时的展示抬头，不参与检索打分（改它不影响召回哪些记忆）。
-                                            注意：盒子之后再次压缩时，副 API 可能重新生成盒名/标签覆盖你的修改，不满意再改一次即可。
+                                            盒名和標籤僅用於召回時的展示抬頭，不參與檢索打分（改它不影響召回哪些記憶）。
+                                            注意：盒子之後再次壓縮時，副 API 可能重新生成盒名/標籤覆蓋你的修改，不滿意再改一次即可。
                                         </div>
                                         <label style={{ fontSize: 11, fontWeight: 600, color: '#4338ca' }}>盒名</label>
                                         <input
@@ -6109,11 +6109,11 @@ export default function MemoryPalaceApp() {
                                                 fontSize: 13, outline: 'none',
                                             }}
                                         />
-                                        <label style={{ fontSize: 11, fontWeight: 600, color: '#4338ca' }}>标签（逗号分隔，最多 20 个）</label>
+                                        <label style={{ fontSize: 11, fontWeight: 600, color: '#4338ca' }}>標籤（逗號分隔，最多 20 個）</label>
                                         <input
                                             value={boxTagsDraft}
                                             onChange={e => setBoxTagsDraft(e.target.value)}
-                                            placeholder="如：买衣服, 退货, 流行款"
+                                            placeholder="如：買衣服, 退貨, 流行款"
                                             style={{
                                                 width: '100%', boxSizing: 'border-box', marginTop: 4, marginBottom: 10,
                                                 padding: '6px 8px', borderRadius: 6, border: '1px solid #c7d2fe',
@@ -6132,7 +6132,7 @@ export default function MemoryPalaceApp() {
                                                 }}
                                             >
                                                 <Icon name="check" size={12} />
-                                                <span>{savingBox ? '保存中…' : '保存'}</span>
+                                                <span>{savingBox ? '保存中…' : '儲存'}</span>
                                             </button>
                                             <button
                                                 onClick={cancelEditBoxMeta}
@@ -6160,12 +6160,12 @@ export default function MemoryPalaceApp() {
                                                 display: 'flex', alignItems: 'center', gap: 10,
                                             }}>
                                                 <div style={{ flex: 1, minWidth: 0, fontSize: 10, lineHeight: 1.45, color: '#6366f1' }}>
-                                                    从全部 {members.live.length + members.archived.length} 条原始记忆重做总结，并重新生成语义向量
+                                                    從全部 {members.live.length + members.archived.length} 條原始記憶重做總結，並重新生成語義向量
                                                 </div>
                                                 <button
                                                     onClick={(e) => { e.stopPropagation(); handleRegenerateBoxSummary(box); }}
                                                     disabled={regeneratingBoxId !== null}
-                                                    title="不使用旧整合回忆，重新读取全部归档和活节点"
+                                                    title="不使用舊整合回憶，重新讀取全部歸檔和活節點"
                                                     style={{
                                                         display: 'inline-flex', alignItems: 'center', gap: 4,
                                                         flexShrink: 0, padding: '5px 9px', borderRadius: 7,
@@ -6191,7 +6191,7 @@ export default function MemoryPalaceApp() {
                                             >
                                                 <div style={{ fontSize: 10, color: '#92400e', marginBottom: 4, display: 'flex', alignItems: 'center', gap: 4 }}>
                                                     <Icon name="sparkle" size={11} />
-                                                    <span>整合回忆</span>
+                                                    <span>整合回憶</span>
                                                 </div>
                                                 <div style={{ fontSize: 12, lineHeight: 1.5, color: '#1f2937' }}>
                                                     {members.summary.content.length > 120 ? members.summary.content.slice(0, 120) + '...' : members.summary.content}
@@ -6208,7 +6208,7 @@ export default function MemoryPalaceApp() {
                                                         {members.live.length >= 15 && (
                                                             <span style={{ marginLeft: 4, fontSize: 9, color: '#b91c1c', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 3 }}>
                                                                 <Icon name="warning" size={10} />
-                                                                <span>压缩可能连续失败</span>
+                                                                <span>壓縮可能連續失敗</span>
                                                             </span>
                                                         )}
                                                     </div>
@@ -6219,9 +6219,9 @@ export default function MemoryPalaceApp() {
                                                             border: '1px solid #fecaca', background: '#fef2f2', color: '#b91c1c',
                                                             cursor: 'pointer',
                                                         }}
-                                                        title="把这些近期片段移出盒子，变回独立记忆（记忆不删）"
+                                                        title="把這些近期片段移出盒子，變回獨立記憶（記憶不刪）"
                                                     >
-                                                        一键移出近期片段
+                                                        一鍵移出近期片段
                                                     </button>
                                                 </div>
                                                 {members.live.map(n => (
@@ -6250,7 +6250,7 @@ export default function MemoryPalaceApp() {
                                             <>
                                                 <div style={{ fontSize: 10, fontWeight: 600, color: '#9ca3af', marginTop: 10, marginBottom: 4, display: 'flex', alignItems: 'center', gap: 4 }}>
                                                     <Icon name="moon" size={11} />
-                                                    <span>已归档（{members.archived.length}）</span>
+                                                    <span>已歸檔（{members.archived.length}）</span>
                                                 </div>
                                                 {members.archived.map(n => (
                                                     <div
@@ -6272,7 +6272,7 @@ export default function MemoryPalaceApp() {
                                                         </div>
                                                         <button
                                                             onClick={(e) => { e.stopPropagation(); handleReviveArchived(box, n); }}
-                                                            title="把这条已合入总结的旧记忆重新设为近期片段，让它单独生效。"
+                                                            title="把這條已合入總結的舊記憶重新設為近期片段，讓它單獨生效。"
                                                             style={{
                                                                 position: 'absolute', top: 6, right: 6,
                                                                 fontSize: 10, padding: '3px 8px', borderRadius: 6,
@@ -6282,7 +6282,7 @@ export default function MemoryPalaceApp() {
                                                         >
                                                             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}>
                                                                 <Icon name="sparkle" size={10} />
-                                                                <span>恢复生效</span>
+                                                                <span>恢復生效</span>
                                                             </span>
                                                         </button>
                                                     </div>
@@ -6292,7 +6292,7 @@ export default function MemoryPalaceApp() {
 
                                         {!members.summary && members.live.length === 0 && members.archived.length === 0 && (
                                             <div style={{ fontSize: 11, color: '#c4c4c4', textAlign: 'center', padding: '12px 0' }}>
-                                                盒内暂无成员
+                                                盒內暫無成員
                                             </div>
                                         )}
                                     </div>
@@ -6320,13 +6320,13 @@ export default function MemoryPalaceApp() {
                 style={{ paddingLeft: 16, paddingRight: 16, paddingBottom: 16, paddingTop: SAFE_PAD_TOP, maxHeight: '100%', overflowY: 'auto' }}
             >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-                    <BackButton onClick={() => { setView('palace'); setSelectedRoom(null); resetSelectionState(false); }} aria-label="返回宫殿" className={MP_BACK_CLS} />
+                    <BackButton onClick={() => { setView('palace'); setSelectedRoom(null); resetSelectionState(false); }} aria-label="返回宮殿" className={MP_BACK_CLS} />
                     {roomNodes.length > 0 && (
                         <div
                             onClick={() => resetSelectionState(!selectMode)}
                             style={{ fontSize: 12, color: selectMode ? '#7c3aed' : '#6b7280', cursor: 'pointer', fontWeight: 600 }}
                         >
-                            {selectMode ? '取消选择' : '选择'}
+                            {selectMode ? '取消選擇' : '選擇'}
                         </div>
                     )}
                 </div>
@@ -6334,14 +6334,14 @@ export default function MemoryPalaceApp() {
                 <div style={{ marginBottom: 16, display: 'flex', alignItems: 'center', gap: 8 }}>
                     <span style={{ color: roomColor, display: 'inline-flex' }}><RoomIcon room={selectedRoom} size={26} /></span>
                     <span style={{ fontSize: 18, fontWeight: 700, color: roomColor }}>{roomLabel}</span>
-                    <span style={{ fontSize: 12, color: '#9ca3af' }}>{roomNodes.length} 条记忆</span>
+                    <span style={{ fontSize: 12, color: '#9ca3af' }}>{roomNodes.length} 條記憶</span>
                 </div>
 
                 {renderSelectionToolbar(roomNodes)}
 
                 {roomNodes.length === 0 ? (
                     <div style={{ textAlign: 'center', color: '#9ca3af', padding: 40, fontSize: 13 }}>
-                        这个房间还是空的
+                        這個房間還是空的
                     </div>
                 ) : (
                     roomNodes.map((node: MemoryNode) => (
@@ -6365,7 +6365,7 @@ export default function MemoryPalaceApp() {
                                 <span>重要性: {node.importance}</span>
                                 <span>{node.mood}</span>
                                 <span>{new Date(node.createdAt).toLocaleDateString('zh-CN')}</span>
-                                <span>访问 {node.accessCount} 次</span>
+                                <span>訪問 {node.accessCount} 次</span>
                             </div>
                             {node.tags.length > 0 && (
                                 <div style={{ marginTop: 4, display: 'flex', gap: 4, flexWrap: 'wrap' }}>
@@ -6407,7 +6407,7 @@ export default function MemoryPalaceApp() {
                             onClick={() => setEditing(true)}
                             style={{ fontSize: 12, color: '#3b82f6', cursor: 'pointer', fontWeight: 600 }}
                         >
-                            编辑
+                            編輯
                         </div>
                     )}
                 </div>
@@ -6427,7 +6427,7 @@ export default function MemoryPalaceApp() {
                             </div>
                             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
                                 <div>
-                                    <label className={labelClass}>房间</label>
+                                    <label className={labelClass}>房間</label>
                                     <select
                                         value={editRoom}
                                         onChange={e => setEditRoom(e.target.value as MemoryRoom)}
@@ -6476,12 +6476,12 @@ export default function MemoryPalaceApp() {
                                 </div>
                             </div>
                             <div>
-                                <label className={labelClass}>标签（逗号分隔）</label>
+                                <label className={labelClass}>標籤（逗號分隔）</label>
                                 <input
                                     value={editTags}
                                     onChange={e => setEditTags(e.target.value)}
                                     className={inputClass}
-                                    placeholder="标签1, 标签2, ..."
+                                    placeholder="標籤1, 標籤2, ..."
                                 />
                             </div>
                             <div style={{ display: 'flex', gap: 8 }}>
@@ -6495,7 +6495,7 @@ export default function MemoryPalaceApp() {
                                         cursor: saving ? 'not-allowed' : 'pointer',
                                     }}
                                 >
-                                    {saving ? '保存中...' : '保存修改'}
+                                    {saving ? '儲存中...' : '保存修改'}
                                 </button>
                                 <button
                                     onClick={() => {
@@ -6528,10 +6528,10 @@ export default function MemoryPalaceApp() {
                                     <span>{getRoomLabel(selectedNode.room, userProfile?.name)}</span>
                                 </div>
                                 <div>重要性: {'★'.repeat(selectedNode.importance)}{'☆'.repeat(10 - selectedNode.importance)}</div>
-                                <div>情绪: {selectedNode.mood}</div>
-                                <div>创建: {new Date(selectedNode.createdAt).toLocaleString('zh-CN')}</div>
-                                <div>最后访问: {new Date(selectedNode.lastAccessedAt).toLocaleString('zh-CN')}</div>
-                                <div>访问次数: {selectedNode.accessCount}</div>
+                                <div>情緒: {selectedNode.mood}</div>
+                                <div>建立: {new Date(selectedNode.createdAt).toLocaleString('zh-CN')}</div>
+                                <div>最後訪問: {new Date(selectedNode.lastAccessedAt).toLocaleString('zh-CN')}</div>
+                                <div>訪問次數: {selectedNode.accessCount}</div>
                                 {currentBox && <div>事件盒: {currentBox.name || '未命名'}</div>}
                                 <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
                                     <span>向量化:</span>
@@ -6557,7 +6557,7 @@ export default function MemoryPalaceApp() {
                                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
                                     <div style={{ fontSize: 11, fontWeight: 700, color: '#6b7280', display: 'inline-flex', alignItems: 'center', gap: 5 }}>
                                         <Icon name="link" size={12} />
-                                        <span>关联事件{linkedMemories.length > 0 ? `（${linkedMemories.length}）` : ''}</span>
+                                        <span>關聯事件{linkedMemories.length > 0 ? `（${linkedMemories.length}）` : ''}</span>
                                     </div>
                                     <button
                                         onClick={() => { setShowLinkSearch(!showLinkSearch); setLinkSearchQuery(''); setLinkSearchResults([]); }}
@@ -6567,7 +6567,7 @@ export default function MemoryPalaceApp() {
                                             color: '#6366f1', cursor: 'pointer',
                                         }}
                                     >
-                                        {showLinkSearch ? '取消' : '+ 添加关联'}
+                                        {showLinkSearch ? '取消' : '+ 新增關聯'}
                                     </button>
                                 </div>
 
@@ -6592,7 +6592,7 @@ export default function MemoryPalaceApp() {
                                                     .slice(0, 8);
                                                 setLinkSearchResults(filtered);
                                             }}
-                                            placeholder="输入关键词搜索记忆..."
+                                            placeholder="輸入關鍵詞搜尋記憶..."
                                             className={inputClass}
                                             style={{ fontSize: 12, marginBottom: 6 }}
                                         />
@@ -6632,21 +6632,21 @@ export default function MemoryPalaceApp() {
                                                             cursor: alreadyLinked ? 'not-allowed' : 'pointer',
                                                         }}
                                                     >
-                                                        {alreadyLinked ? '已关联' : '绑入事件盒'}
+                                                        {alreadyLinked ? '已關聯' : '綁入事件盒'}
                                                     </button>
                                                 </div>
                                             );
                                         })}
                                         {linkSearchQuery.trim().length >= 2 && linkSearchResults.length === 0 && (
                                             <div style={{ fontSize: 11, color: '#9ca3af', textAlign: 'center', padding: 8 }}>
-                                                没有找到匹配的记忆
+                                                沒有找到匹配的記憶
                                             </div>
                                         )}
                                     </div>
                                 )}
 
                                 {loadingLinks && (
-                                    <div style={{ fontSize: 12, color: '#9ca3af' }}>加载中...</div>
+                                    <div style={{ fontSize: 12, color: '#9ca3af' }}>載入中...</div>
                                 )}
 
                                 {currentBox && (
@@ -6663,7 +6663,7 @@ export default function MemoryPalaceApp() {
                                             <span style={{ color: '#6366f1', fontSize: 10 }}> 〈{currentBox.tags.slice(0, 4).join(' · ')}〉</span>
                                         )}
                                         <span style={{ color: '#6b7280', fontSize: 10 }}>
-                                            {' '}· 近期 {currentBox.liveMemoryIds.length} · 已合入总结 {currentBox.archivedMemoryIds.length}
+                                            {' '}· 近期 {currentBox.liveMemoryIds.length} · 已合入總結 {currentBox.archivedMemoryIds.length}
                                             {currentBox.compressionCount > 0 && ` · 压缩过 ${currentBox.compressionCount} 次`}
                                         </span>
                                     </div>
@@ -6738,7 +6738,7 @@ export default function MemoryPalaceApp() {
                                                     fontSize: 10, color: '#9ca3af', cursor: 'pointer',
                                                 }}
                                             >
-                                                {isSummary ? '查看' : '移出'}
+                                                {isSummary ? '檢視' : '移出'}
                                             </button>
                                         </div>
                                     );
@@ -6746,7 +6746,7 @@ export default function MemoryPalaceApp() {
 
                                 {!loadingLinks && linkedMemories.length === 0 && !showLinkSearch && (
                                     <div style={{ fontSize: 11, color: '#c4c4c4', textAlign: 'center', padding: '8px 0' }}>
-                                        暂无事件盒关联
+                                        暫無事件盒關聯
                                     </div>
                                 )}
                             </div>
@@ -6773,10 +6773,10 @@ export default function MemoryPalaceApp() {
                                     cursor: deleting ? 'not-allowed' : 'pointer',
                                 }}
                             >
-                                {deleting ? '删除中...' : (
+                                {deleting ? '刪除中...' : (
                                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
                                         <Icon name="trash" size={13} />
-                                        <span>删除这条记忆</span>
+                                        <span>刪除這條記憶</span>
                                     </span>
                                 )}
                             </button>

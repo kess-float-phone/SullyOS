@@ -228,7 +228,7 @@ const CalendarView: React.FC<CalendarViewProps> = ({
                 className="text-[10px] text-center mt-3 italic"
                 style={{ ...CUTE_STACK, color: PAPER_TONES.inkFaint }}
             >
-                点哪天 · 写哪天 ♡
+                點哪天 · 寫哪天 ♡
             </div>
         </div>
     );

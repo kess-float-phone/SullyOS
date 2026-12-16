@@ -101,7 +101,7 @@ const CreatorPartsUploader: React.FC<{ onClose: () => void }> = ({ onClose }) =>
             <div className="shrink-0 px-4 pb-3 flex items-center gap-2 text-white" style={{ paddingTop: 'var(--chrome-top)' }}>
                 <button onClick={onClose} className="p-2 -ml-2 rounded-full text-indigo-100 active:bg-white/10"><CaretLeft size={20} weight="bold" /></button>
                 <div>
-                    <h2 className="font-serif text-lg font-bold tracking-wide leading-tight">自定义素材工坊</h2>
+                    <h2 className="font-serif text-lg font-bold tracking-wide leading-tight">自訂素材工坊</h2>
                     <p className="text-[10px] tracking-[3px] text-indigo-300/60">CUSTOM PARTS</p>
                 </div>
             </div>
@@ -111,33 +111,33 @@ const CreatorPartsUploader: React.FC<{ onClose: () => void }> = ({ onClose }) =>
                 <div className="rounded-2xl p-3.5 border border-white/10 space-y-2.5" style={{ background: 'rgba(255,255,255,0.04)' }}>
                     <div className="text-[13px] font-bold text-white flex items-center gap-1.5">
                         <FileArrowUp size={15} weight="bold" className="text-amber-300" />
-                        上传 PSD，批量加自定义部件
+                        上傳 PSD，批次加自訂部件
                     </div>
 
                     <button onClick={() => setShowRules(v => !v)} className="text-[11px] font-bold text-amber-200/90 flex items-center gap-1 active:opacity-70">
-                        {showRules ? '▾' : '▸'} PSD 怎么做（命名规则）
+                        {showRules ? '▾' : '▸'} PSD 怎麼做（命名規則）
                     </button>
                     {showRules && (
                         <div className="text-[10.5px] text-indigo-100/60 leading-relaxed space-y-2 rounded-xl bg-black/25 p-2.5 border border-white/10">
-                            <div><b className="text-white/85">① 结构</b>：顶层<b>图层组 = 一个类目</b>，<b>组内每个图层 = 一个部件</b>。例：<code>眼睛</code> 组里放「杏眼」「圆眼」各一层 → 两个部件。</div>
+                            <div><b className="text-white/85">① 結構</b>：頂層<b>圖層組 = 一個類目</b>，<b>組內每個圖層 = 一個部件</b>。例：<code>眼睛</code> 組裡放「杏眼」「圓眼」各一層 → 兩個部件。</div>
                             <div>
-                                <b className="text-white/85">② 组名 = 类目</b>（中英文都认）：
+                                <b className="text-white/85">② 組名 = 類目</b>（中英文都認）：
                                 <div className="flex flex-wrap gap-1 mt-1">
                                     {CC_CATEGORIES.map(c => (
                                         <span key={c.key} className="px-1.5 py-0.5 rounded bg-white/8 text-white/75">{c.label}<span className="text-white/35"> / {c.key}</span></span>
                                     ))}
                                 </div>
                             </div>
-                            <div><b className="text-white/85">③ 图层名 = 部件名</b>；换色标记 <code>#色</code> / <code>#原色</code>（头发+眼睛默认可换色）。</div>
-                            <div><b className="text-white/85">④ 显示 / 隐藏</b>：要导入的图层保持<b>显示</b>，隐藏图层会跳过；不透明度拉满。</div>
-                            <div><b className="text-white/85">⑤ 画布</b> 472×472 正方形。识别不出类目也没关系，下面能手动选。</div>
+                            <div><b className="text-white/85">③ 圖層名 = 部件名</b>；換色標記 <code>#色</code> / <code>#原色</code>（頭髮+眼睛預設可換色）。</div>
+                            <div><b className="text-white/85">④ 顯示 / 隱藏</b>：要匯入的圖層保持<b>顯示</b>，隱藏圖層會跳過；不透明度拉滿。</div>
+                            <div><b className="text-white/85">⑤ 畫布</b> 472×472 正方形。識別不出類目也沒關係，下面能手動選。</div>
                         </div>
                     )}
 
                     <input ref={psdRef} type="file" accept=".psd" className="hidden" onChange={e => void onPsdFile(e.target.files?.[0])} />
                     <button onClick={() => psdRef.current?.click()} disabled={psdParsing || busy}
                         className="w-full rounded-xl border border-dashed border-white/30 py-3 text-[12px] text-indigo-100/70 active:bg-white/5 disabled:opacity-50">
-                        {psdParsing ? '解析中…' : '选择 .psd 文件'}
+                        {psdParsing ? '解析中…' : '選擇 .psd 檔案'}
                     </button>
 
                     {psdWarnings.map((w, i) => (
@@ -164,7 +164,7 @@ const CreatorPartsUploader: React.FC<{ onClose: () => void }> = ({ onClose }) =>
                                         <div className="flex items-center gap-2.5 text-[10px] text-indigo-100/70">
                                             <label className="flex items-center gap-1">
                                                 <input type="checkbox" checked={p.tintable} onChange={e => updatePsdPart(idx, { tintable: e.target.checked })} className="accent-amber-400 w-3 h-3" />
-                                                可换色
+                                                可換色
                                             </label>
                                             <button onClick={() => setPsdParts(prev => prev.filter((_, i) => i !== idx))} className="ml-auto text-red-300/80 active:text-red-300">移除</button>
                                         </div>
@@ -181,9 +181,9 @@ const CreatorPartsUploader: React.FC<{ onClose: () => void }> = ({ onClose }) =>
 
                 {/* 已有自定义部件 */}
                 <div className="space-y-2">
-                    <div className="text-[12px] font-bold text-indigo-100/85 px-0.5">我的自定义部件{parts.length > 0 ? ` · ${parts.length}` : ''}</div>
+                    <div className="text-[12px] font-bold text-indigo-100/85 px-0.5">我的自訂部件{parts.length > 0 ? ` · ${parts.length}` : ''}</div>
                     {parts.length === 0 ? (
-                        <p className="text-[11px] text-indigo-300/45 py-3 text-center">还没有自定义部件。传个 PSD 试试～</p>
+                        <p className="text-[11px] text-indigo-300/45 py-3 text-center">還沒有自訂部件。傳個 PSD 試試～</p>
                     ) : (
                         Object.keys(grouped).map(key => (
                             <div key={key}>
@@ -202,7 +202,7 @@ const CreatorPartsUploader: React.FC<{ onClose: () => void }> = ({ onClose }) =>
                         ))
                     )}
                     <p className="text-[10px] text-indigo-300/45 leading-relaxed px-0.5 pt-1">
-                        自定义部件会出现在<b className="text-indigo-200/70">捏人器</b>里对应类目下（只你自己可见）。加/删后重新进捏人器即可看到。
+                        自訂部件會出現在<b className="text-indigo-200/70">捏人器</b>裡對應類目下（只你自己可見）。加/刪後重新進捏人器即可看到。
                     </p>
                 </div>
             </div>

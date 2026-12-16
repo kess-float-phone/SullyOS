@@ -205,7 +205,7 @@ const TrackerEntrySheet: React.FC<Props> = ({
                             : <div className="w-16 h-16 flex items-center justify-center text-2xl" style={{ color: PAPER_TONES.inkFaint }}>📷</div>
                         }
                         <span className="text-[12px]" style={{ ...CUTE_STACK, color: PAPER_TONES.inkSoft }}>
-                            {v ? '换一张' : '点这里拍/选'}
+                            {v ? '換一張' : '點這裡拍/選'}
                         </span>
                     </label>
                 );
@@ -296,7 +296,7 @@ const TrackerEntrySheet: React.FC<Props> = ({
                                 background: '#fff',
                                 border: '1.5px solid #f0c0d0',
                             }}
-                            aria-label="删除"
+                            aria-label="刪除"
                         >
                             <Trash className="w-4 h-4" weight="bold" />
                         </button>

@@ -38,8 +38,18 @@ const helpSearchTerms: Record<string, string> = {
     从其他网址迁入: '從其他網址匯入獨立使用者',
     恢复个人备份: '還原個人備份',
     存储用量: '儲存空間用量',
+    交换日记: '交換日記',
+    日记: '日記',
+    另一页: '另一頁',
+    生活记录: '生活記錄',
+    扫码: '掃碼',
+    一整段对话: '整段對話',
+    原话: '原話',
+    按顺序发言: '按順序發言',
+    自己的日记: '自己的日記',
+    没写另一页: '沒寫另一頁',
 };
-const helpSearchTermPattern = /活动时间线|复制预设|自动回复|水位线|语音键|加小组件|添加组件|从其他网址迁入|恢复个人备份|存储用量/g;
+const helpSearchTermPattern = new RegExp(Object.keys(helpSearchTerms).join('|'), 'g');
 const normalizeSearch = (text: string) => text.normalize('NFKC').toLowerCase().replace(/\s+/g, '')
     .replace(helpSearchTermPattern, term => helpSearchTerms[term]);
 

@@ -59,8 +59,8 @@ export default function FloatingSettingsPanel({ entry, close, open }: {
 }) {
   const { characters, sysOperation, isDataLoaded } = useOS();
   useLocalBackHandler(() => { if (sysOperation?.status !== 'processing') close(); return true; }, 1);
-  const loading = <PanelFrame entry={entry}><p role="status" className="p-5">正在读取设置…</p></PanelFrame>;
-  const failure = <PanelFrame entry={entry}><p role="alert" className="p-5">设置面板未能打开，请关闭后重试。</p></PanelFrame>;
+  const loading = <PanelFrame entry={entry}><p role="status" className="p-5">正在讀取設定…</p></PanelFrame>;
+  const failure = <PanelFrame entry={entry}><p role="alert" className="p-5">設定面板未能開啟，請關閉後重試。</p></PanelFrame>;
   return <FloatingSettingsContext.Provider value={{ entry, open, close }}>
     <PanelBoundary key={entry} entry={entry} fallback={failure}><Suspense fallback={loading}>
       {entry === 'chat-presets' ? <QuickChatPresetPicker onDismiss={close} /> : <PanelFrame entry={entry}>

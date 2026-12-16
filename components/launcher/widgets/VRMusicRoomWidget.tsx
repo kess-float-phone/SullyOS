@@ -19,7 +19,7 @@ const VRMusicRoomWidget: React.FC<LauncherWidgetProps> = ({ size, editing, stati
 
     return (
         <WidgetCard kind={KIND} size={size} editing={editing} onClick={() => openApp(AppID.VRWorld)} className="flex flex-col gap-1.5 p-3.5">
-            <WidgetAppHeader app={AppID.VRWorld} title="听歌房" />
+            <WidgetAppHeader app={AppID.VRWorld} title="聽歌房" />
             {playing ? (
                 <>
                     <span className="flex items-center gap-2.5 min-w-0 mt-0.5">
@@ -34,9 +34,9 @@ const VRMusicRoomWidget: React.FC<LauncherWidgetProps> = ({ size, editing, stati
                     </span>
                     <span className="flex-1" />
                     {playing.vibe && <span className="sully-widget-text block text-[11.5px] leading-snug opacity-80 line-clamp-2 break-words">{playing.vibe}</span>}
-                    {playing.by && <span className="sully-widget-label block text-[10.5px] font-semibold truncate" style={{ color: accent }}>{playing.by} 点的</span>}
+                    {playing.by && <span className="sully-widget-label block text-[10.5px] font-semibold truncate" style={{ color: accent }}>{playing.by} 點的</span>}
                 </>
-            ) : playing === null ? <WidgetPlaceholder className="!text-[12px]">现在没在放歌</WidgetPlaceholder> : null}
+            ) : playing === null ? <WidgetPlaceholder className="!text-[12px]">現在沒在放歌</WidgetPlaceholder> : null}
         </WidgetCard>
     );
 };

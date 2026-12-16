@@ -38,12 +38,12 @@ const SparkHotWidget: React.FC<LauncherWidgetProps> = ({ size, config, editing, 
 
     const status = running
         ? <CircleNotch className="w-3.5 h-3.5 shrink-0 animate-spin" aria-hidden="true" />
-        : failed ? <span className="sully-widget-time shrink-0 text-[10px] font-semibold opacity-65">刷新失败</span> : null;
+        : failed ? <span className="sully-widget-time shrink-0 text-[10px] font-semibold opacity-65">重新整理失敗</span> : null;
     const posts = hot?.posts || [];
 
     const card = (
         <WidgetCard kind={KIND} size={size} editing={editing} onClick={() => openApp(AppID.Social)} className="flex flex-col p-3.5">
-            <WidgetAppHeader app={AppID.Social} title="Spark 热帖" right={status} className={showButton ? 'pr-6' : ''} />
+            <WidgetAppHeader app={AppID.Social} title="Spark 熱帖" right={status} className={showButton ? 'pr-6' : ''} />
             {!hot ? (
                 <span className="sully-widget-value block mt-1 text-[24px] font-bold" style={{ opacity: 0.35 }}>-</span>
             ) : !posts.length ? (
@@ -75,7 +75,7 @@ const SparkHotWidget: React.FC<LauncherWidgetProps> = ({ size, config, editing, 
             {card}
             <button
                 type="button"
-                aria-label="刷新 Spark 热帖"
+                aria-label="重新整理 Spark 熱帖"
                 disabled={running}
                 onClick={event => { event.stopPropagation(); refresh(); }}
                 onPointerDown={event => event.stopPropagation()}

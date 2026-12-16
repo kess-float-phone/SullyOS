@@ -99,7 +99,7 @@ export function DraggableNavigationBall({ onBack, onHome, onApi, onShortcut, onC
     const app = NAVIGATION_SLOT_APPS.find(item => item.id === shortcut?.appId);
     const label = describeNavigationShortcut(shortcut, characters);
     const Icon = app ? Icons[app.icon] || GearSix : Plus;
-    return <button type="button" key={index} aria-label={app ? `打开${label.detail}` : `设置 App 槽位 ${index + 1}`} title={label.detail}
+    return <button type="button" key={index} aria-label={app ? `開啟${label.detail}` : `設定 App 欄位 ${index + 1}`} title={label.detail}
       onClick={() => run(() => shortcut ? onShortcut(shortcut) : onConfigure())}>
       <Icon className="navigation-ball-action-icon" /><span>{app ? label.name : `槽位 ${index + 1}`}
         {(shortcut?.characterId || shortcut?.worldId) && <small className="navigation-ball-target-kind">{label.detail.split(' › ').slice(0, -1).pop()}</small>}
@@ -107,7 +107,7 @@ export function DraggableNavigationBall({ onBack, onHome, onApi, onShortcut, onC
     </button>;
   };
   return <div ref={root} className="navigation-ball" style={position ? { left: position.x, top: position.y } : { right: 12, bottom: 96 }}>
-    <button type="button" className="navigation-ball-toggle" aria-label="快捷导航悬浮球" aria-expanded={open}
+    <button type="button" className="navigation-ball-toggle" aria-label="浮動快捷球" aria-expanded={open}
       onPointerDown={event => {
         if (event.button !== 0 || !root.current?.parentElement || !latest.current) return;
         const { bounds } = measure(root.current.parentElement);
@@ -127,16 +127,16 @@ export function DraggableNavigationBall({ onBack, onHome, onApi, onShortcut, onC
       onClick={event => { if (event.detail !== 0 && suppressClick.current) { suppressClick.current = false; return; } setOpen(value => !value); }}>
       <span aria-hidden="true" />
     </button>
-    {open && <div className="navigation-ball-panel" role="group" aria-label="快捷导航"
+    {open && <div className="navigation-ball-panel" role="group" aria-label="快捷導覽"
       style={{ left: panelLeft, top: panelTop, width: panelWidth, maxHeight: availableHeight, overflowY: 'auto' }}>
       {slotButton(0)}
-      <button type="button" onClick={() => run(onApi)}><PlugsConnected className="navigation-ball-action-icon" /><span>API 配置</span></button>
-      <button type="button" aria-label="返回上一级" onClick={() => run(onBack)}><ArrowUUpLeft className="navigation-ball-action-icon" /><span>上一级</span></button>
+      <button type="button" onClick={() => run(onApi)}><PlugsConnected className="navigation-ball-action-icon" /><span>API 設定</span></button>
+      <button type="button" aria-label="返回上一級" onClick={() => run(onBack)}><ArrowUUpLeft className="navigation-ball-action-icon" /><span>上一級</span></button>
       {slotButton(1)}
       <button type="button" aria-label="回到桌面" onClick={() => run(onHome)}><House className="navigation-ball-action-icon" /><span>桌面</span></button>
       {slotButton(2)}
       {slotButton(3)}
-      <button type="button" onClick={() => run(onConfigure)}><SlidersHorizontal className="navigation-ball-action-icon" /><span>自定义</span></button>
+      <button type="button" onClick={() => run(onConfigure)}><SlidersHorizontal className="navigation-ball-action-icon" /><span>自訂</span></button>
       <button type="button" onClick={() => setOpen(false)}><X className="navigation-ball-action-icon" /><span>收起</span></button>
     </div>}
   </div>;

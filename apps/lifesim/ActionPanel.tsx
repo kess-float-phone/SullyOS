@@ -98,8 +98,8 @@ const ActionPanel: React.FC<{
                 <div className="retro-titlebar">
                     <span className="flex items-center gap-1">
                         {mode === 'stir'
-                            ? <><MaskHappy size={11} weight="bold" /> 搅局 — 制造Drama</>
-                            : <><UserPlus size={11} weight="bold" /> 新邻居 — 搬入</>}
+                            ? <><MaskHappy size={11} weight="bold" /> 攪局 — 製造Drama</>
+                            : <><UserPlus size={11} weight="bold" /> 新鄰居 — 搬入</>}
                     </span>
                     <span className="retro-dots">
                         <span className="retro-dot" style={{ background: '#f87171' }} onClick={onClose}>×</span>
@@ -113,11 +113,11 @@ const ActionPanel: React.FC<{
                         <div className="space-y-2.5">
                             <div className="retro-inset" style={{ padding: '5px 8px' }}>
                                 <p style={{ fontSize: 9, color: '#8b6bb8', lineHeight: 1.5 }}>
-                                    选择搅局方式，系统将自动卷入相关NPC
+                                    選擇攪局方式，系統將自動捲入相關NPC
                                 </p>
                             </div>
 
-                            <p style={{ fontSize: 10, fontWeight: 700, color: '#666' }}>搅局方式</p>
+                            <p style={{ fontSize: 10, fontWeight: 700, color: '#666' }}>攪局方式</p>
                             <div className="grid grid-cols-3 gap-1">
                                 {EVENT_TYPES.map(et => (
                                     <button key={et.type} onClick={() => setEventType(et.type)}
@@ -135,7 +135,7 @@ const ActionPanel: React.FC<{
                             </div>
 
                             <input value={eventDesc} onChange={e => setEventDesc(e.target.value)}
-                                placeholder="描述剧情（可选）"
+                                placeholder="描述劇情（可選）"
                                 style={{
                                     width: '100%', padding: '5px 8px', fontSize: 10,
                                     background: 'white', border: '2px solid rgba(0,0,0,0.15)',
@@ -146,7 +146,7 @@ const ActionPanel: React.FC<{
                             <button onClick={handleStir}
                                 className="retro-btn retro-btn-primary w-full flex items-center justify-center gap-1"
                                 style={{ padding: '7px 12px' }}>
-                                <Lightning size={12} weight="bold" /> 搅动世界！
+                                <Lightning size={12} weight="bold" /> 攪動世界！
                             </button>
                         </div>
                     )}
@@ -155,7 +155,7 @@ const ActionPanel: React.FC<{
                         <div className="space-y-2">
                             <p style={{ fontSize: 10, fontWeight: 700, color: '#666' }}>名字</p>
                             <input value={npcName} onChange={e => setNpcName(e.target.value)}
-                                placeholder="给TA取个名字"
+                                placeholder="給TA取個名字"
                                 style={{
                                     width: '100%', padding: '5px 8px', fontSize: 10,
                                     background: 'white', border: '2px solid rgba(0,0,0,0.15)',
@@ -163,7 +163,7 @@ const ActionPanel: React.FC<{
                                     boxShadow: 'inset 1px 1px 3px rgba(0,0,0,0.08)',
                                 }} />
 
-                            <p style={{ fontSize: 10, fontWeight: 700, color: '#666' }}>头像风格</p>
+                            <p style={{ fontSize: 10, fontWeight: 700, color: '#666' }}>頭像風格</p>
                             <div className="flex flex-wrap gap-1">
                                 {NPC_STYLE_OPTIONS.map(e => (
                                     <button key={e} onClick={() => setNpcEmoji(e)}
@@ -177,7 +177,7 @@ const ActionPanel: React.FC<{
                                 ))}
                             </div>
 
-                            <p style={{ fontSize: 10, fontWeight: 700, color: '#666' }}>性格（至少选1个）</p>
+                            <p style={{ fontSize: 10, fontWeight: 700, color: '#666' }}>性格（至少選1個）</p>
                             <div className="flex flex-wrap gap-1">
                                 {NPC_PERSONALITY_OPTIONS.map(p => {
                                     const sel = personalities.includes(p);
@@ -216,7 +216,7 @@ const ActionPanel: React.FC<{
 
                             {showMissing && missingFields.length > 0 && (
                                 <p role="alert" style={{ fontSize: 10, color: '#c0504d', fontWeight: 700 }}>
-                                    还没填完：{missingFields.join('、')}
+                                    還沒填完：{missingFields.join('、')}
                                 </p>
                             )}
                             <button onClick={handleAdd}

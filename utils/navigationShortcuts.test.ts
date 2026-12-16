@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { AppID } from '../types';
-import { normalizeNavigationShortcut, matchesShortcutSearch, SETTINGS_SHORTCUTS } from './navigationShortcuts';
+import { normalizeNavigationShortcut, matchesShortcutSearch, SETTINGS_SHORTCUTS, describeNavigationShortcut, getShortcutEntry, settingsShortcutSection } from './navigationShortcuts';
 import { trackSettingsPanel } from './navigationSettingsAnalytics';
 import * as analytics from './analytics';
 import { launchNavigationShortcut } from './navigationShortcutLaunch';
@@ -64,4 +64,28 @@ it('preserves valid nested entries and prevents mismatched or unsupported target
   launchNavigationShortcut({ appId: AppID.CheckPhone, entryId: 'contacts', characterId: 'c' }, actions);
   expect(appShortcutLaunch.consume(AppID.CheckPhone)).toEqual({ appId: AppID.CheckPhone, entryId: 'contacts', characterId: 'c' });
   expect(actions.setActiveCharacterId).not.toHaveBeenCalled();
+});
+
+it('shows Taiwan labels while keeping stored app, parent and child route IDs', () => {
+  const saved = normalizeNavigationShortcut({ appId: AppID.Settings, entryId: 'chat-presets' });
+  expect(saved).toEqual({ appId: AppID.Settings, entryId: 'chat-presets' });
+  expect(describeNavigationShortcut(saved)).toEqual({
+    name: '切換聊天 API 預設', detail: '設定 › API 設定 › 切換聊天 API 預設',
+  });
+  expect(getShortcutEntry(AppID.Settings, 'backup')?.name).toBe('備份與還原');
+  expect(settingsShortcutSection('vision')).toBe('api');
+  const named = { appId: AppID.Novel, entryId: 'shelf', resourceId: 'old-book-id', targetName: '自己起的书稿' } as const;
+  expect(normalizeNavigationShortcut(named)).toEqual(named);
+  expect(describeNavigationShortcut(named).name).toBe('自己起的书稿');
+});
+it.each([
+  ['API 設定', 'ＡＰＩ 配置'],
+  ['備份與還原', '备份与恢复'],
+  ['查手機', '查手机'],
+  ['聯絡人', '通讯录'],
+  ['獨立圖片辨識', '独立识图'],
+  ['像素家園', '像素家园'],
+  ['家園', '家园'],
+])('matches the translated shortcut %s from its legacy query %s', (label, oldQuery) => {
+  expect(matchesShortcutSearch(label, oldQuery)).toBe(true);
 });

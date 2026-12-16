@@ -99,7 +99,7 @@ const CharacterCard: React.FC<{
                     {char.name}
                 </h3>
                 <p className="text-xs truncate mt-0.5 text-primary/55">
-                    {char.description || '暂无描述'}
+                    {char.description || '暫無描述'}
                 </p>
             </div>
         </div>
@@ -1253,16 +1253,16 @@ ${isInitialGeneration ? `
                    <div className="relative">
                        <span className="absolute -top-3 -left-2 text-primary/50 text-xs select-none">✦</span>
                        <span className="absolute -top-1 left-9 text-primary/30 text-[10px] select-none">✦</span>
-                       <h1 className="text-[30px] font-serif font-bold tracking-wide leading-tight text-slate-800">神经链接</h1>
-                       <p className="text-xs text-primary/65 mt-2">已建立 <span className="font-bold text-primary">{characters.length}</span> 个角色连接</p>
+                       <h1 className="text-[30px] font-serif font-bold tracking-wide leading-tight text-slate-800">神經連結</h1>
+                       <p className="text-xs text-primary/65 mt-2">已建立 <span className="font-bold text-primary">{characters.length}</span> 個角色連線</p>
                    </div>
                    <div className="flex gap-3 pt-1">
-                        <ToolButton label="分组" title="角色分组管理" onClick={() => { setShowGroupModal(true); trackEvent('打开角色分组管理弹窗'); }}>
+                        <ToolButton label="分組" title="角色分組管理" onClick={() => { setShowGroupModal(true); trackEvent('打开角色分组管理弹窗'); }}>
                             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.8} stroke="currentColor" className="w-5 h-5">
                                 <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 12.75V12A2.25 2.25 0 0 1 4.5 9.75h15A2.25 2.25 0 0 1 21.75 12v.75m-8.69-6.44-2.12-2.12a1.5 1.5 0 0 0-1.061-.44H4.5A2.25 2.25 0 0 0 2.25 6v12a2.25 2.25 0 0 0 2.25 2.25h15A2.25 2.25 0 0 0 21.75 18V9a2.25 2.25 0 0 0-2.25-2.25h-5.379a1.5 1.5 0 0 1-1.06-.44Z" />
                             </svg>
                         </ToolButton>
-                        <ToolButton label="导入" title="导入角色卡" onClick={() => cardImportRef.current?.click()}>
+                        <ToolButton label="匯入" title="导入角色卡" onClick={() => cardImportRef.current?.click()}>
                             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.8} stroke="currentColor" className="w-5 h-5">
                                 <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5m-13.5-9L12 3m0 0 4.5 4.5M12 3v13.5" />
                             </svg>
@@ -1323,7 +1323,7 @@ ${isInitialGeneration ? `
                                                            />
                                                        ))}
                                                        {section.chars.length === 0 && (
-                                                           <div className="text-xs text-primary/50 px-3 pb-1">空分组——在角色「设定」页里指派</div>
+                                                           <div className="text-xs text-primary/50 px-3 pb-1">空分組——在角色「設定」頁裡指派</div>
                                                        )}
                                                    </div>
                                                )}
@@ -1383,14 +1383,14 @@ ${isInitialGeneration ? `
                  <div className="flex flex-col px-5 pt-2 pb-2">
                    <div className="flex justify-between items-center mb-3">
                        <BackButton onClick={handleBack} aria-label="返回角色列表" className="text-slate-600" />
-                       <button data-guide={formData.id === 'preset-sully-v2' ? 'sully-message' : undefined} onClick={() => { setActiveCharacterId(formData.id); openApp(AppID.Chat); }} className="text-xs px-3 py-1.5 bg-primary text-white rounded-full font-bold shadow-sm shadow-primary/30 flex items-center gap-1 active:scale-95 transition-transform"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-3 h-3"><path d="M3.105 2.288a.75.75 0 0 0-.826.95l1.414 4.926H16.5a.75.75 0 0 1 0 1.5H3.693l-1.414 4.926a.75.75 0 0 0 .826.95 28.897 28.897 0 0 0 15.293-7.155.75.75 0 0 0 0-1.114A28.897 28.897 0 0 0 3.105 2.288Z" /></svg>发消息</button>
+                       <button data-guide={formData.id === 'preset-sully-v2' ? 'sully-message' : undefined} onClick={() => { setActiveCharacterId(formData.id); openApp(AppID.Chat); }} className="text-xs px-3 py-1.5 bg-primary text-white rounded-full font-bold shadow-sm shadow-primary/30 flex items-center gap-1 active:scale-95 transition-transform"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-3 h-3"><path d="M3.105 2.288a.75.75 0 0 0-.826.95l1.414 4.926H16.5a.75.75 0 0 1 0 1.5H3.693l-1.414 4.926a.75.75 0 0 0 .826.95 28.897 28.897 0 0 0 15.293-7.155.75.75 0 0 0 0-1.114A28.897 28.897 0 0 0 3.105 2.288Z" /></svg>發訊息</button>
                    </div>
                    <div className="flex gap-5 overflow-x-auto whitespace-nowrap no-scrollbar [&>button]:shrink-0 text-sm font-medium text-slate-400 pl-1">
                        <button onClick={() => { setDetailTab('identity'); trackEvent('切换角色详情标签页', { tab: 'identity' }); }} className={`pb-2 transition-colors relative ${detailTab === 'identity' ? 'text-slate-800' : ''}`}>设定{detailTab === 'identity' && <div className="absolute bottom-0 left-0 w-full h-0.5 bg-primary rounded-full"></div>}</button>
-                       <button onClick={() => { setDetailTab('memory'); trackEvent('切换角色详情标签页', { tab: 'memory' }); }} className={`pb-2 transition-colors relative ${detailTab === 'memory' ? 'text-slate-800' : ''}`}>记忆 ({(formData.memories || []).length}){detailTab === 'memory' && <div className="absolute bottom-0 left-0 w-full h-0.5 bg-primary rounded-full"></div>}</button>
+                       <button onClick={() => { setDetailTab('memory'); trackEvent('切换角色详情标签页', { tab: 'memory' }); }} className={`pb-2 transition-colors relative ${detailTab === 'memory' ? 'text-slate-800' : ''}`}>記憶 ({(formData.memories || []).length}){detailTab === 'memory' && <div className="absolute bottom-0 left-0 w-full h-0.5 bg-primary rounded-full"></div>}</button>
                        <button onClick={() => { setDetailTab('impression'); trackEvent('切换角色详情标签页', { tab: 'impression' }); }} className={`pb-2 transition-colors relative ${detailTab === 'impression' ? 'text-slate-800' : ''}`}>印象{detailTab === 'impression' && <div className="absolute bottom-0 left-0 w-full h-0.5 bg-primary rounded-full"></div>}</button>
-                       <button onClick={() => { setDetailTab('plates'); trackEvent('切换角色详情标签页', { tab: 'plates' }); }} className={`pb-2 transition-colors relative ${detailTab === 'plates' ? 'text-slate-800' : ''}`}>门牌{detailTab === 'plates' && <div className="absolute bottom-0 left-0 w-full h-0.5 bg-primary rounded-full"></div>}</button>
-                       <button onClick={() => { setDetailTab('chibi'); trackEvent('切换角色详情标签页', { tab: 'chibi' }); }} className={`pb-2 transition-colors relative ${detailTab === 'chibi' ? 'text-slate-800' : ''}`}>手办{detailTab === 'chibi' && <div className="absolute bottom-0 left-0 w-full h-0.5 bg-primary rounded-full"></div>}</button>
+                       <button onClick={() => { setDetailTab('plates'); trackEvent('切换角色详情标签页', { tab: 'plates' }); }} className={`pb-2 transition-colors relative ${detailTab === 'plates' ? 'text-slate-800' : ''}`}>門牌{detailTab === 'plates' && <div className="absolute bottom-0 left-0 w-full h-0.5 bg-primary rounded-full"></div>}</button>
+                       <button onClick={() => { setDetailTab('chibi'); trackEvent('切换角色详情标签页', { tab: 'chibi' }); }} className={`pb-2 transition-colors relative ${detailTab === 'chibi' ? 'text-slate-800' : ''}`}>手辦{detailTab === 'chibi' && <div className="absolute bottom-0 left-0 w-full h-0.5 bg-primary rounded-full"></div>}</button>
                        <button onClick={() => setDetailTab('stats')} className={`pb-2 transition-colors relative ${detailTab === 'stats' ? 'text-slate-800' : ''}`}>角色统计{detailTab === 'stats' && <div className="absolute bottom-0 left-0 w-full h-0.5 bg-primary rounded-full" />}</button>
                    </div>
                  </div>
@@ -1406,10 +1406,10 @@ ${isInitialGeneration ? `
                                <div className="min-w-0 flex-1 space-y-3">
                                    <input value={formData.name} onChange={(e) => handleChange('name', e.target.value)} className="w-full bg-transparent py-1 text-xl font-medium text-slate-800 border-b border-slate-200" placeholder="名称" />
                                    <div className="flex min-w-0 items-center gap-2 border-b border-slate-200">
-                                       <input value={characterRemark(formData.description)} onChange={(e) => handleChange('description', e.target.value)} className="min-w-0 flex-1 bg-transparent py-1 text-sm text-slate-500 outline-none focus-visible:ring-1 focus-visible:ring-primary" placeholder="输入备注" aria-label="输入备注" />
+                                       <input value={characterRemark(formData.description)} onChange={(e) => handleChange('description', e.target.value)} className="min-w-0 flex-1 bg-transparent py-1 text-sm text-slate-500 outline-none focus-visible:ring-1 focus-visible:ring-primary" placeholder="輸入備註" aria-label="輸入備註" />
                                        <div className="flex shrink-0 items-center gap-1.5 py-2 text-[10px] text-slate-400">
-                                           <span>聊天显示</span>
-                                           <Switch size="sm" aria-label="聊天显示备注" checked={!!formData.chatShowRemark} onChange={next => handleChange('chatShowRemark', next)} />
+                                           <span>聊天顯示</span>
+                                           <Switch size="sm" aria-label="聊天顯示備註" checked={!!formData.chatShowRemark} onChange={next => handleChange('chatShowRemark', next)} />
                                        </div>
                                    </div>
                                    {/* 头像 URL 入口: 与左侧上传文件平级. 走 draft -> 失焦/回车 commit,
@@ -1445,14 +1445,14 @@ ${isInitialGeneration ? `
                                            }
                                        }}
                                        onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }}
-                                       placeholder="或粘贴图片 URL（回车确认）"
+                                       placeholder="或貼上圖片 URL（回車確認）"
                                        className="w-full bg-transparent py-1 text-xs text-slate-400 border-b border-slate-200 placeholder:text-slate-300"
                                    />
                                </div>
                            </div>
 
                            <div>
-                               <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1.5 block">分组</label>
+                               <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1.5 block">分組</label>
                                <div className="flex gap-2 items-center">
                                    <select
                                        value={formData.groupId && characterGroups.some(g => g.id === formData.groupId) ? formData.groupId : ''}
@@ -1481,7 +1481,7 @@ ${isInitialGeneration ? `
                                                if (group) handleChange('groupId', group.id);
                                            }}
                                            onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); }}
-                                           placeholder="分组名，回车确认"
+                                           placeholder="分組名，回車確認"
                                            className="w-36 px-3 py-2.5 rounded-2xl bg-white text-xs text-slate-700 shadow-sm outline-none focus:ring-1 focus:ring-primary/20 shrink-0"
                                        />
                                    )}
@@ -1490,43 +1490,43 @@ ${isInitialGeneration ? `
 
                            <div>
                                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1.5 block">核心指令 (System Prompt)</label>
-                               <ProfileTextField label="核心指令" expandable={!!profileCharacterId} value={formData.systemPrompt} onChange={(e) => handleChange('systemPrompt', e.target.value)} className="w-full h-40 bg-white rounded-3xl p-5 text-sm shadow-sm resize-none focus:ring-1 focus:ring-primary/20 transition-all vr-reader-scroll" placeholder="设定..." />
+                               <ProfileTextField label="核心指令" expandable={!!profileCharacterId} value={formData.systemPrompt} onChange={(e) => handleChange('systemPrompt', e.target.value)} className="w-full h-40 bg-white rounded-3xl p-5 text-sm shadow-sm resize-none focus:ring-1 focus:ring-primary/20 transition-all vr-reader-scroll" placeholder="設定..." />
                            </div>
 
                            <div>
-                               <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1.5 block">世界观 / 设定补充 (Worldview & Lore)</label>
-                               <ProfileTextField label="世界观 / 设定补充" expandable={!!profileCharacterId}
+                               <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1.5 block">世界觀 / 設定補充 (Worldview & Lore)</label>
+                               <ProfileTextField label="世界觀 / 設定補充" expandable={!!profileCharacterId}
                                     value={formData.worldview || ''}
                                     onChange={(e) => handleChange('worldview', e.target.value)}
                                     className="w-full h-24 bg-white rounded-3xl p-5 text-sm shadow-sm resize-none focus:ring-1 focus:ring-primary/20 transition-all vr-reader-scroll"
-                                    placeholder="在这个世界里，魔法是存在的..."
+                                    placeholder="在這個世界裡，魔法是存在的..."
                                 />
                            </div>
 
-                           <CharacterSettingsSection title="时间感知与时区" summary={formData.customTimezoneEnabled ? formData.customTimezone || '自定义时区' : '跟随本机时区'}>
+                           <CharacterSettingsSection title="時間感知與時區" summary={formData.customTimezoneEnabled ? formData.customTimezone || '自訂時區' : '跟隨本機時區'}>
                            {/* 时间感知 & 时区：三个独立开关，可任意组合（聊天时间感知 / 自定义时区 / 线下时间感知） */}
                            <div className="bg-white rounded-3xl p-4 shadow-sm border border-slate-100 space-y-4">
                                <div>
-                                   <label className="text-[10px] font-bold text-primary uppercase tracking-widest block">时间感知 & 时区</label>
-                                   <p className="text-[11px] text-slate-400 mt-1 leading-relaxed">下面三个开关相互独立、可任意组合。改完即时生效（下一条回复起算）。</p>
+                                   <label className="text-[10px] font-bold text-primary uppercase tracking-widest block">時間感知 & 時區</label>
+                                   <p className="text-[11px] text-slate-400 mt-1 leading-relaxed">下面三個開關相互獨立、可任意組合。改完即時生效（下一條回覆起算）。</p>
                                </div>
 
                                {/* 1. 聊天 · 时间感知强化 */}
                                <div className="border-t border-slate-100 pt-3">
                                    <div className="flex items-center justify-between gap-3">
                                        <div className="min-w-0">
-                                           <p className="text-xs font-bold text-slate-700">聊天 · 时间感知强化</p>
-                                           <p className="text-[10px] text-slate-400 mt-0.5 leading-relaxed">默认开。开启后角色会知道现实时间和你们多久没聊；关掉后不再提供现实时间与消息时间戳，更适合架空剧情。</p>
+                                           <p className="text-xs font-bold text-slate-700">聊天 · 時間感知強化</p>
+                                           <p className="text-[10px] text-slate-400 mt-0.5 leading-relaxed">預設開。開啟后角色會知道現實時間和你們多久沒聊；關掉後不再提供現實時間與訊息時間戳，更適合架空劇情。</p>
                                        </div>
                                        <Switch
-                                           aria-label="聊天 · 时间感知强化"
+                                           aria-label="聊天 · 時間感知強化"
                                            checked={formData.timeAwarenessEnabled !== false}
                                            onChange={handleToggleChatTimeAwareness}
                                        />
                                    </div>
                                    {formData.timeAwarenessEnabled === false && formData.activeMsg2Config?.enabled === true && (
                                        <p className="mt-2 rounded-xl bg-amber-50 border border-amber-200 px-3 py-2 text-[11px] leading-relaxed text-amber-800">
-                                           当前仍开着主动消息 2.0：后台定时与角色作息继续按现实时间（或角色时区）运行，可能与架空剧情时段不一致。
+                                           目前仍開著主動訊息 2.0：後臺定時與角色作息繼續按現實時間（或角色時區）執行，可能與架空劇情時段不一致。
                                        </p>
                                    )}
                                </div>
@@ -1535,11 +1535,11 @@ ${isInitialGeneration ? `
                                <div className="border-t border-slate-100 pt-3">
                                    <div className="flex items-center justify-between gap-3">
                                        <div className="min-w-0">
-                                           <p className="text-xs font-bold text-slate-700">自定义时区</p>
-                                           <p className="text-[10px] text-slate-400 mt-0.5 leading-relaxed">默认关（跟随本机）。开启后角色活在自己的时区里，按所选时区过日子，也知道和你有时差——适合异国恋、角色身处异国。</p>
+                                           <p className="text-xs font-bold text-slate-700">自訂時區</p>
+                                           <p className="text-[10px] text-slate-400 mt-0.5 leading-relaxed">預設關（跟隨本機）。開啟后角色活在自己的時區裡，按所選時區過日子，也知道和你有時差——適合異國戀、角色身處異國。</p>
                                        </div>
                                        <Switch
-                                           aria-label="自定义时区"
+                                           aria-label="自訂時區"
                                            checked={!!formData.customTimezoneEnabled}
                                            onChange={() => handleChange('customTimezoneEnabled', !formData.customTimezoneEnabled)}
                                        />
@@ -1562,11 +1562,11 @@ ${isInitialGeneration ? `
                                <div className="border-t border-slate-100 pt-3">
                                    <div className="flex items-center justify-between gap-3">
                                        <div className="min-w-0">
-                                           <p className="text-xs font-bold text-slate-700">线下时间感知（约会）</p>
-                                           <p className="text-[10px] text-slate-400 mt-0.5 leading-relaxed">默认开。见面时剧情会跟着现实时间走。关掉后剧情脱离现实时间线，更适合纯架空。</p>
+                                           <p className="text-xs font-bold text-slate-700">線下時間感知（約會）</p>
+                                           <p className="text-[10px] text-slate-400 mt-0.5 leading-relaxed">預設開。見面時劇情會跟著現實時間走。關掉後劇情脫離現實時間線，更適合純架空。</p>
                                        </div>
                                        <Switch
-                                           aria-label="线下时间感知（约会）"
+                                           aria-label="線下時間感知（約會）"
                                            checked={formData.dateTimeAwarenessEnabled !== false}
                                            onChange={() => handleChange('dateTimeAwarenessEnabled', formData.dateTimeAwarenessEnabled === false ? undefined : false)}
                                        />
@@ -1576,23 +1576,23 @@ ${isInitialGeneration ? `
 
                            </CharacterSettingsSection>
 
-                           <CharacterSettingsSection title="生活记录注入" summary={formData.lifeRecordEnabled ? '已开启' : '未开启'}>
+                           <CharacterSettingsSection title="生活記錄注入" summary={formData.lifeRecordEnabled ? '已開啟' : '未開啟'}>
                            {/* 生活记录注入：总开关 + 4 个模块小开关（数据在档案 App「生活记录」里维护） */}
                            <div className="bg-white rounded-3xl p-4 shadow-sm border border-slate-100 space-y-4">
                                <div>
-                                   <label className="text-[10px] font-bold text-rose-500 uppercase tracking-widest block">生活记录注入</label>
-                                    <p className="text-[11px] text-slate-400 mt-1 leading-relaxed">把你在桌面「生活记录」App 里的饮食、饮水、睡眠、锻炼、待办、生理期、药盒与记账作为潜意识背景注入给该角色；你明确说出相关事实时，TA 还能帮你顺手记一笔（聊天里会出卡片，可确认 / 否决）。</p>
+                                   <label className="text-[10px] font-bold text-rose-500 uppercase tracking-widest block">生活記錄注入</label>
+                                    <p className="text-[11px] text-slate-400 mt-1 leading-relaxed">把你在桌面「生活記錄」App 裡的飲食、飲水、睡眠、鍛鍊、待辦、生理期、藥盒與記賬作為潛意識背景注入給該角色；你明確說出相關事實時，TA 還能幫你順手記一筆（聊天裡會出卡片，可確認 / 否決）。</p>
                                </div>
 
                                {/* 总开关 */}
                                <div className="border-t border-slate-100 pt-3">
                                    <div className="flex items-center justify-between gap-3">
                                        <div className="min-w-0">
-                                           <p className="text-xs font-bold text-slate-700">总开关</p>
-                                           <p className="text-[10px] text-slate-400 mt-0.5 leading-relaxed">默认关。关闭时不注入任何生活记录内容，连代记指令的用法都不会教给角色。</p>
+                                           <p className="text-xs font-bold text-slate-700">總開關</p>
+                                           <p className="text-[10px] text-slate-400 mt-0.5 leading-relaxed">預設關。關閉時不注入任何生活記錄內容，連代記指令的用法都不會教給角色。</p>
                                        </div>
                                         <Switch
-                                            aria-label="生活记录注入总开关"
+                                            aria-label="生活記錄注入總開關"
                                             checked={!!formData.lifeRecordEnabled}
                                             onChange={() => { handleChange('lifeRecordEnabled', !formData.lifeRecordEnabled); trackDiaryEvent('开启角色生活记录注入', { state: formData.lifeRecordEnabled ? 'off' : 'on' }); }}
                                         />
@@ -1629,22 +1629,22 @@ ${isInitialGeneration ? `
 
                            </CharacterSettingsSection>
 
-                           <CharacterSettingsSection title="应用锁" summary={formData.appLockEnabled ? '已开启' : '未开启'}>
+                           <CharacterSettingsSection title="應用鎖" summary={formData.appLockEnabled ? '已開啟' : '未開啟'}>
                            {/* 应用锁：允许上锁 + 允许主动上锁（docs/app-lock.md）；能锁哪些在设置页的名单里选 */}
                            <div className="bg-white rounded-3xl p-4 shadow-sm border border-slate-100 space-y-3">
-                               <p className="text-[11px] text-slate-400 leading-relaxed">可锁的范围在「设置 › 应用锁」里选。</p>
+                               <p className="text-[11px] text-slate-400 leading-relaxed">可鎖的範圍在「設定 › 應用鎖」裡選。</p>
                                <div className="border-t border-slate-100 pt-3 flex items-center justify-between gap-3">
-                                   <p className="text-xs font-bold text-slate-700">允许 TA 上锁</p>
+                                   <p className="text-xs font-bold text-slate-700">允許 TA 上鎖</p>
                                    <Switch
-                                       aria-label="允许 TA 上锁"
+                                       aria-label="允許 TA 上鎖"
                                        checked={!!formData.appLockEnabled}
                                        onChange={() => { handleChange('appLockEnabled', !formData.appLockEnabled); trackEvent('开启角色应用锁', { state: formData.appLockEnabled ? 'off' : 'on' }); }}
                                    />
                                </div>
                                <div className={`border-t border-slate-100 pt-3 flex items-center justify-between gap-3 ${formData.appLockEnabled ? '' : 'opacity-40 pointer-events-none'}`}>
-                                   <p className="text-xs font-bold text-slate-700">允许 TA 主动上锁</p>
+                                   <p className="text-xs font-bold text-slate-700">允許 TA 主動上鎖</p>
                                    <Switch
-                                       aria-label="允许 TA 主动上锁"
+                                       aria-label="允許 TA 主動上鎖"
                                        checked={!!formData.appLockProactive}
                                        onChange={() => { handleChange('appLockProactive', !formData.appLockProactive); trackEvent('开启角色主动上锁', { state: formData.appLockProactive ? 'off' : 'on' }); }}
                                    />
@@ -1652,16 +1652,16 @@ ${isInitialGeneration ? `
                            </div>
                            </CharacterSettingsSection>
 
-                           <CharacterSettingsSection title="角色语音音色" summary={formData.voiceProfile?.voiceName || '音色与合成参数'}>
+                           <CharacterSettingsSection title="角色語音音色" summary={formData.voiceProfile?.voiceName || '音色與合成參數'}>
                            <div className="bg-white rounded-3xl p-4 shadow-sm border border-slate-100 space-y-3">
                                <div className="flex items-center justify-between">
-                                   <label className="text-[10px] font-bold text-primary uppercase tracking-widest flex items-center gap-1"><SpeakerHigh size={12} /> 角色语音音色</label>
+                                   <label className="text-[10px] font-bold text-primary uppercase tracking-widest flex items-center gap-1"><SpeakerHigh size={12} /> 角色語音音色</label>
                                    <div className="flex gap-1.5">
                                        <button
                                            onClick={() => { setActiveCharacterId(formData.id); openApp(AppID.VoiceDesigner); }}
                                            className="text-[10px] bg-primary/5 text-primary px-2 py-1 rounded font-bold hover:bg-primary/10 flex items-center gap-0.5"
                                        >
-                                           <SlidersHorizontal size={10} weight="bold" /> 捏声音
+                                           <SlidersHorizontal size={10} weight="bold" /> 捏聲音
                                        </button>
                                        <button
                                            onClick={handleLoadMiniMaxVoices}
@@ -1672,12 +1672,12 @@ ${isInitialGeneration ? `
                                        </button>
                                    </div>
                                </div>
-                               <p className="text-[11px] text-slate-500">已有 voice_id 可直接填，不依赖查询。聊天角色配置后，后续接 TTS 可直接读取。</p>
+                               <p className="text-[11px] text-slate-500">已有 voice_id 可直接填，不依賴查詢。聊天角色配置後，後續接 TTS 可直接讀取。</p>
 
                                <div className="rounded-2xl border border-primary/20 bg-primary/5 p-2.5 space-y-2">
                                    <div className="flex items-center justify-between gap-2">
-                                       <span className="text-[10px] font-bold text-primary uppercase tracking-widest">MiniMax 合成参数</span>
-                                       <span className="text-[9px] text-slate-400">老角色默认经典</span>
+                                       <span className="text-[10px] font-bold text-primary uppercase tracking-widest">MiniMax 合成參數</span>
+                                       <span className="text-[9px] text-slate-400">老角色預設經典</span>
                                    </div>
                                    <div className="grid grid-cols-2 gap-1 rounded-xl bg-white/80 p-1">
                                        {([
@@ -1702,8 +1702,8 @@ ${isInitialGeneration ? `
                                    </div>
                                    <p className="text-[10px] text-slate-400 leading-relaxed">
                                        {formData.voiceProfile?.minimaxParamVersion === 'natural-v2'
-                                           ? '对齐捏声音试听与聊天、见面、电话参数，保留模型原生韵律，不再自动给每个标点插停顿。'
-                                           : '保留现有自动停顿、参数限幅和动态情感优先规则，历史效果不会改变。'}
+                                           ? '對齊捏聲音試聽與聊天、見面、電話參數，保留模型原生韻律，不再自動給每個標點插停頓。'
+                                           : '保留現有自動停頓、參數限幅和動態情感優先規則，歷史效果不會改變。'}
                                    </p>
                                </div>
 
@@ -1720,7 +1720,7 @@ ${isInitialGeneration ? `
                                            notes: formData.voiceProfile?.notes || '',
                                        })}
                                        className="w-full bg-slate-50 rounded-2xl px-3 py-2 text-xs border border-slate-200"
-                                       placeholder="voice_id（可直接贴）"
+                                       placeholder="voice_id（可直接貼）"
                                    />
                                    <input
                                        value={formData.voiceProfile?.model || 'speech-2.8-hd'}
@@ -1734,13 +1734,13 @@ ${isInitialGeneration ? `
                                            notes: formData.voiceProfile?.notes || '',
                                        })}
                                        className="w-full bg-slate-50 rounded-2xl px-3 py-2 text-xs border border-slate-200"
-                                       placeholder="TTS 模型（默认 speech-2.8-hd）"
+                                       placeholder="TTS 模型（預設 speech-2.8-hd）"
                                    />
                                </div>
 
                                {/* 鱼声 Fish Audio 音色：仅当全局语音服务商切到鱼声时生效（设置 → 语音与写歌） */}
                                <div className="rounded-2xl border border-primary/20 bg-primary/5 p-2.5 space-y-1.5">
-                                   <div className="text-[10px] font-bold text-primary uppercase tracking-widest">鱼声 Fish 音色</div>
+                                   <div className="text-[10px] font-bold text-primary uppercase tracking-widest">魚聲 Fish 音色</div>
                                    <input
                                        value={formData.voiceProfile?.fishReferenceId || ''}
                                        onChange={(e) => handleChange('voiceProfile', {
@@ -1748,9 +1748,9 @@ ${isInitialGeneration ? `
                                            fishReferenceId: e.target.value,
                                        })}
                                        className="w-full bg-white rounded-2xl px-3 py-2 text-xs border border-slate-200"
-                                       placeholder="粘贴 reference_id 或整条 fish.audio 链接"
+                                       placeholder="貼上 reference_id 或整條 fish.audio 連結"
                                    />
-                                   <p className="text-[10px] text-slate-400">从 fish.audio 选好音色后，把那一页的链接（含 ?modelId=…）或 32 位 id 直接贴进来都行，会自动识别。设置里语音选「鱼声 Fish」后该角色就用它合成；与上面的 MiniMax voice_id 各存各的。</p>
+                                   <p className="text-[10px] text-slate-400">從 fish.audio 選好音色後，把那一頁的連結（含 ?modelId=…）或 32 位 id 直接貼進來都行，會自動識別。設定里語音選「魚聲 Fish」後該角色就用它合成；與上面的 MiniMax voice_id 各存各的。</p>
                                </div>
 
                                {/* ElevenLabs 音色：角色独立保存，设置页只负责 Key / 模型。 */}
@@ -1763,7 +1763,7 @@ ${isInitialGeneration ? `
                                            disabled={isTestingElevenLabsVoice}
                                            className="text-[10px] rounded-lg border border-primary/30 bg-white px-2 py-1 font-bold text-primary disabled:opacity-50"
                                        >
-                                           {isTestingElevenLabsVoice ? '试听中…' : '试听'}
+                                           {isTestingElevenLabsVoice ? '試聽中…' : '試聽'}
                                        </button>
                                    </div>
                                    <input
@@ -1773,15 +1773,15 @@ ${isInitialGeneration ? `
                                            elevenLabsVoiceId: e.target.value,
                                        })}
                                        className="w-full bg-white rounded-2xl px-3 py-2 text-xs border border-slate-200"
-                                       placeholder="粘贴 Voice ID 或 ElevenLabs 音色页面链接"
+                                       placeholder="貼上 Voice ID 或 ElevenLabs 音色頁面連結"
                                    />
-                                   <p className="text-[10px] text-slate-400">从 ElevenLabs Voices / Voice Library 复制 Voice ID；也可直接粘贴含 voiceId 的页面链接。设置里语音选 ElevenLabs 后使用，与 MiniMax、鱼声音色分别保存。</p>
+                                   <p className="text-[10px] text-slate-400">從 ElevenLabs Voices / Voice Library 複製 Voice ID；也可直接貼上含 voiceId 的頁面連結。設定里語音選 ElevenLabs 後使用，與 MiniMax、魚聲音色分別儲存。</p>
                                </div>
 
                                {/* 语速：三家 TTS 共用 voiceProfile.speed */}
                                <div className="space-y-1 pt-1">
                                    <div className="flex items-center justify-between">
-                                       <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">语速</label>
+                                       <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">語速</label>
                                        <span className="text-[11px] font-mono text-slate-500">{(formData.voiceProfile?.speed ?? 1).toFixed(2)}×</span>
                                    </div>
                                    <input
@@ -1798,8 +1798,8 @@ ${isInitialGeneration ? `
                                    />
                                    <p className="text-[10px] text-slate-400">
                                        {apiConfig.ttsProvider === 'elevenlabs' && isElevenLabsV4Model(apiConfig.elevenLabsModel)
-                                           ? '当前 ElevenLabs v4 不支持数值语速，这个值会保留给其他模型。v4 请用 [measured]、[Quick, light, playful pace] 等 Audio Tags 控制节奏。'
-                                           : '越小越慢、越像娓娓道来。1.0 正常；觉得“赶”就拉到 0.85–0.95。MiniMax、鱼声与支持语速参数的 ElevenLabs 模型共用该角色的语速。'}
+                                           ? '目前 ElevenLabs v4 不支援數值語速，這個值會保留給其他模型。v4 請用 [measured]、[Quick, light, playful pace] 等 Audio Tags 控制節奏。'
+                                           : '越小越慢、越像娓娓道來。1.0 正常；覺得“趕”就拉到 0.85–0.95。MiniMax、魚聲與支援語速參數的 ElevenLabs 模型共用該角色的語速。'}
                                    </p>
                                </div>
 
@@ -1836,10 +1836,10 @@ ${isInitialGeneration ? `
 
                                <div className="flex items-center justify-between gap-3 px-1 py-3">
                                    <div>
-                                       <span className="text-sm font-medium text-slate-700">允许角色主动发语音</span>
-                                       <p className="mt-1 text-xs text-slate-500">开启后，角色在私聊回复时可以选择发语音。关闭时仍可手动将消息转为语音。</p>
+                                       <span className="text-sm font-medium text-slate-700">允許角色主動發語音</span>
+                                       <p className="mt-1 text-xs text-slate-500">開啟後，角色在私聊回覆時可以選擇發語音。關閉時仍可手動將訊息轉為語音。</p>
                                    </div>
-                                   <Switch aria-label="允许角色主动发语音" checked={!!formData.chatVoiceEnabled} onChange={next => handleChange('chatVoiceEnabled', next)} />
+                                   <Switch aria-label="允許角色主動發語音" checked={!!formData.chatVoiceEnabled} onChange={next => handleChange('chatVoiceEnabled', next)} />
                                </div>
                            </CharacterSettingsSection>
 
@@ -1848,8 +1848,8 @@ ${isInitialGeneration ? `
                            {/* Worldbook Section */}
                            <div>
                                <div className="flex justify-between items-center mb-2 px-1">
-                                   <label className="text-[10px] font-bold text-primary uppercase tracking-widest block flex items-center gap-1"><Books size={12} /> 扩展设定 (Worldbooks)</label>
-                                   <button onClick={openWorldbookModal} className="text-[10px] bg-primary/5 text-primary px-2 py-1 rounded font-bold hover:bg-primary/10">+ 挂载</button>
+                                   <label className="text-[10px] font-bold text-primary uppercase tracking-widest block flex items-center gap-1"><Books size={12} /> 擴充套件設定 (Worldbooks)</label>
+                                   <button onClick={openWorldbookModal} className="text-[10px] bg-primary/5 text-primary px-2 py-1 rounded font-bold hover:bg-primary/10">+ 掛載</button>
                                 </div>
                                 <div className="space-y-2">
                                    {formData.mountedWorldbooks && formData.mountedWorldbooks.length > 0 ? (
@@ -1858,14 +1858,14 @@ ${isInitialGeneration ? `
                                                <summary className="cursor-pointer px-4 py-3 text-xs font-bold text-slate-700 break-words flex items-center gap-1.5 flex-wrap">
                                                    <span className={bookDisabled ? 'text-slate-400' : 'text-slate-700'}>{category}</span>
                                                    {group && <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-primary/5 text-primary">{group}</span>}
-                                                   {bookDisabled && <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-50 text-amber-600">世界书已停用</span>}
-                                                   <span className="font-normal text-slate-400">· {books.length} 条</span>
+                                                   {bookDisabled && <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-50 text-amber-600">世界書已停用</span>}
+                                                   <span className="font-normal text-slate-400">· {books.length} 條</span>
                                                </summary>
                                                <div className="px-4 pb-3">
                                                    <div className="mb-2 flex justify-end"><button type="button" onClick={() => {
                                                        const ids = new Set(books.map(book => book.id));
                                                        updateCharacter(formData.id, prev => ({ mountedWorldbooks: (prev.mountedWorldbooks || []).filter(book => !ids.has(book.id)) }));
-                                                   }} className="py-1 text-[11px] text-rose-400">整组取消挂载</button></div>
+                                                   }} className="py-1 text-[11px] text-rose-400">整組取消掛載</button></div>
                                                    {books.map(wb => <div key={wb.id} className="flex items-start gap-2 border-t border-slate-100 py-2">
                                                        <details className="min-w-0 flex-1" onToggle={event => {
                                                            const open = event.currentTarget.open;
@@ -1873,7 +1873,7 @@ ${isInitialGeneration ? `
                                                        }}>
                                                            <summary className={`cursor-pointer text-xs break-words ${wb.disable || bookDisabled ? 'text-slate-400' : 'text-slate-600'}`}>
                                                                {wb.title}
-                                                               {wb.disable && <span className="ml-1.5 text-[10px] text-slate-400">（词条已停用）</span>}
+                                                               {wb.disable && <span className="ml-1.5 text-[10px] text-slate-400">（詞條已停用）</span>}
                                                            </summary>
                                                            {expandedMountedBookIds.has(wb.id) && <p className="mt-2 whitespace-pre-wrap break-words text-[11px] leading-relaxed text-slate-500">{wb.content}</p>}
                                                        </details>
@@ -1884,7 +1884,7 @@ ${isInitialGeneration ? `
                                        ))
                                    ) : (
                                        <div className="text-center py-4 bg-slate-50 rounded-2xl border border-dashed border-slate-200 text-slate-400 text-xs">
-                                           暂未挂载任何世界书
+                                           暫未掛載任何世界書
                                        </div>
                                    )}
                                </div>
@@ -1899,29 +1899,29 @@ ${isInitialGeneration ? `
                                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-4 h-4">
                                        <path strokeLinecap="round" strokeLinejoin="round" d="M7.217 10.907a2.25 2.25 0 1 0 0 2.186m0-2.186c.18.324.283.696.283 1.093s-.103.77-.283 1.093m0-2.186 9.566-5.314m-9.566 7.5 9.566 5.314m0 0a2.25 2.25 0 1 0 3.935 2.186 2.25 2.25 0 0 0-3.935-2.186Zm0-12.814a2.25 2.25 0 1 0 3.933-2.185 2.25 2.25 0 0 0-3.933 2.185Z" />
                                    </svg>
-                                   分享 / 导出角色卡
+                                   分享 / 匯出角色卡
                                </button>
-                               <p className="text-[10px] text-slate-400 text-center mt-2">导出内容不包含记忆库和聊天记录</p>
+                               <p className="text-[10px] text-slate-400 text-center mt-2">匯出內容不包含記憶庫和聊天記錄</p>
                            </div>
                        </div>
                    )}
                    
                    {detailTab === 'memory' && (
                        <div className="space-y-4 animate-fade-in">
-                           <CharacterSettingsSection title="记忆设置">
+                           <CharacterSettingsSection title="記憶設定">
                                <MonthlyRecallSetting enabled={formData.monthlyRecallEnabled} onChange={enabled => handleChange('monthlyRecallEnabled', enabled)} />
                                <div className="flex items-center justify-between gap-4 border-t border-slate-100 px-4 py-3">
                                <span className="min-w-0">
-                                   <span className="block text-sm font-semibold text-slate-700">隐藏 RECALL 指令提示</span>
-                                   <span className="mt-1 block text-xs leading-relaxed text-slate-400">只隐藏聊天里的指令提示，不禁止调用。要停用按月查阅，请关闭上方开关。</span>
+                                   <span className="block text-sm font-semibold text-slate-700">隱藏 RECALL 指令提示</span>
+                                   <span className="mt-1 block text-xs leading-relaxed text-slate-400">只隱藏聊天裡的指令提示，不禁止呼叫。要停用按月查閱，請關閉上方開關。</span>
                                </span>
-                               <Switch aria-label="隐藏 RECALL 指令提示" checked={formData.hideMonthlyRecallPrompt !== false} onChange={next => handleChange('hideMonthlyRecallPrompt', next)} />
+                               <Switch aria-label="隱藏 RECALL 指令提示" checked={formData.hideMonthlyRecallPrompt !== false} onChange={next => handleChange('hideMonthlyRecallPrompt', next)} />
                                </div>
                            </CharacterSettingsSection>
                            <div className="flex justify-end"><MemoryEyeHelpButton /></div>
                            <div className="flex justify-center gap-2 mb-4">
-                               <button onClick={() => { setShowBatchModal(true); trackEvent('打开批量记忆总结弹窗'); }} className="px-4 py-2 bg-white rounded-full text-xs font-semibold text-slate-500 shadow-sm border border-slate-100">批量总结（可指定日期）</button>
-                               <button onClick={() => setShowImportModal(true)} className="px-4 py-2 bg-white rounded-full text-xs font-semibold text-slate-500 shadow-sm border border-slate-100">导入/清洗</button>
+                               <button onClick={() => { setShowBatchModal(true); trackEvent('打开批量记忆总结弹窗'); }} className="px-4 py-2 bg-white rounded-full text-xs font-semibold text-slate-500 shadow-sm border border-slate-100">批次總結（可指定日期）</button>
+                               <button onClick={() => setShowImportModal(true)} className="px-4 py-2 bg-white rounded-full text-xs font-semibold text-slate-500 shadow-sm border border-slate-100">匯入/清洗</button>
                                <button onClick={handleExportPreview} className="px-4 py-2 bg-white rounded-full text-xs font-semibold text-slate-500 shadow-sm border border-slate-100">备份</button>
                            </div>
                            <MemoryArchivist
@@ -1977,10 +1977,10 @@ ${isInitialGeneration ? `
        )}
 
        {/* Modals ... */}
-       <Modal isOpen={showImportModal} title="记忆导入/清洗" onClose={() => setShowImportModal(false)} footer={<><button onClick={() => setShowImportModal(false)} className="flex-1 py-3 bg-slate-100 text-slate-500 font-bold rounded-2xl">取消</button><button onClick={handleImportMemories} disabled={isProcessingMemory || importLengthInfo.overLimit} className={`flex-1 py-3 text-white font-bold rounded-2xl shadow-lg flex items-center justify-center gap-2 ${importLengthInfo.overLimit ? 'bg-slate-300 cursor-not-allowed shadow-none' : 'bg-primary shadow-primary/30'}`}>{isProcessingMemory && <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>}{isProcessingMemory ? '处理中...' : importLengthInfo.overLimit ? '请先分批' : '开始执行'}</button></>}>
+       <Modal isOpen={showImportModal} title="記憶匯入/清洗" onClose={() => setShowImportModal(false)} footer={<><button onClick={() => setShowImportModal(false)} className="flex-1 py-3 bg-slate-100 text-slate-500 font-bold rounded-2xl">取消</button><button onClick={handleImportMemories} disabled={isProcessingMemory || importLengthInfo.overLimit} className={`flex-1 py-3 text-white font-bold rounded-2xl shadow-lg flex items-center justify-center gap-2 ${importLengthInfo.overLimit ? 'bg-slate-300 cursor-not-allowed shadow-none' : 'bg-primary shadow-primary/30'}`}>{isProcessingMemory && <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>}{isProcessingMemory ? '處理中...' : importLengthInfo.overLimit ? '請先分批' : '開始執行'}</button></>}>
            <div className="space-y-3">
                <div className="text-xs text-slate-400 leading-relaxed bg-slate-50 p-3 rounded-xl border border-slate-100">
-                   适合从其它应用“搬家”。最多 5 万字，字数只在本地统计；AI 只整理时间与事件结构，不摘要、不合并、不省略原有细节。5 万字以内会自动分批，无需手动切。
+                   適合從其它應用“搬家”。最多 5 萬字，字數只在本地統計；AI 只整理時間與事件結構，不摘要、不合並、不省略原有細節。5 萬字以內會自動分批，無需手動切。
                </div>
                {importStatus && <div className="text-xs text-primary font-medium">{importStatus}</div>}
                <textarea
@@ -1995,27 +1995,27 @@ ${isInitialGeneration ? `
                    </div>
                )}
                <div className={`text-right text-[10px] ${importLengthInfo.overLimit ? 'text-red-500 font-bold' : 'text-slate-400'}`}>
-                   {importLengthInfo.count.toLocaleString()} / {EXTERNAL_MEMORY_MAX_CHARS.toLocaleString()} 字（本地统计）
+                   {importLengthInfo.count.toLocaleString()} / {EXTERNAL_MEMORY_MAX_CHARS.toLocaleString()} 字（本地統計）
                </div>
            </div>
        </Modal>
 
-       <Modal isOpen={showBatchModal} title="批量记忆总结" onClose={() => { setShowBatchModal(false); setShowPromptEditor(false); }} footer={
+       <Modal isOpen={showBatchModal} title="批次記憶總結" onClose={() => { setShowBatchModal(false); setShowPromptEditor(false); }} footer={
            isBatchProcessing ?
            <div className="w-full py-3 bg-slate-100 text-primary font-bold rounded-2xl text-center flex items-center justify-center gap-2"><div className="w-4 h-4 border-2 border-primary border-t-transparent rounded-full animate-spin"></div>{batchProgress}</div> :
-           <button onClick={handleBatchSummarize} className="w-full py-3 bg-primary text-white font-bold rounded-2xl">开始生成</button>
+           <button onClick={handleBatchSummarize} className="w-full py-3 bg-primary text-white font-bold rounded-2xl">開始生成</button>
        }>
            <div className="space-y-3">
-               <p className="text-xs text-slate-400">将遍历所有聊天记录，按天使用所选提示词模板生成记忆总结。</p>
+               <p className="text-xs text-slate-400">將遍歷所有聊天記錄，按天使用所選提示詞模板生成記憶總結。</p>
                {/* Prompt Selection */}
                <div className="bg-primary/5 p-3 rounded-xl border border-primary/20">
-                   <label className="text-[10px] font-bold text-primary/70 uppercase mb-2 block">选择提示词模板</label>
+                   <label className="text-[10px] font-bold text-primary/70 uppercase mb-2 block">選擇提示詞模板</label>
                    <div className="flex flex-col gap-2">
                        {archivePrompts.map(p => (
                            <div key={p.id} onClick={() => { setSelectedPromptId(p.id); localStorage.setItem('chat_active_archive_prompt_id', p.id); }} className={`p-2.5 rounded-lg border cursor-pointer flex items-center justify-between ${selectedPromptId === p.id ? 'bg-white border-primary shadow-sm ring-1 ring-primary' : 'bg-white/50 border-primary/30 hover:bg-white'}`}>
                                <span className={`text-xs font-bold ${selectedPromptId === p.id ? 'text-primary' : 'text-slate-600'}`}>{p.name}</span>
                                <div className="flex gap-1.5">
-                                   <button onClick={(e) => { e.stopPropagation(); setEditingPrompt(p); setShowPromptEditor(true); }} className="text-[10px] text-slate-400 hover:text-primary px-2 py-0.5 rounded bg-slate-100 hover:bg-primary/5">查看</button>
+                                   <button onClick={(e) => { e.stopPropagation(); setEditingPrompt(p); setShowPromptEditor(true); }} className="text-[10px] text-slate-400 hover:text-primary px-2 py-0.5 rounded bg-slate-100 hover:bg-primary/5">檢視</button>
                                    {!p.id.startsWith('preset_') && (
                                        <button onClick={async (e) => {
                                            e.stopPropagation();
@@ -2036,21 +2036,21 @@ ${isInitialGeneration ? `
                            </div>
                        ))}
                    </div>
-                   <button onClick={() => { const newP = { id: `custom_${Date.now()}`, name: '新自定义模板', content: DEFAULT_ARCHIVE_PROMPTS[0].content }; setEditingPrompt(newP); setShowPromptEditor(true); }} className="mt-2 w-full py-1.5 text-xs font-bold text-primary border border-dashed border-primary/50 rounded-lg hover:bg-primary/10">+ 新建自定义提示词</button>
+                   <button onClick={() => { const newP = { id: `custom_${Date.now()}`, name: '新自定义模板', content: DEFAULT_ARCHIVE_PROMPTS[0].content }; setEditingPrompt(newP); setShowPromptEditor(true); }} className="mt-2 w-full py-1.5 text-xs font-bold text-primary border border-dashed border-primary/50 rounded-lg hover:bg-primary/10">+ 新建自訂提示詞</button>
                </div>
                {/* Date Range */}
                <div className="flex gap-2">
-                   <div className="flex-1"><label className="text-[10px] uppercase text-slate-400 font-bold">开始日期 (可选)</label><input type="date" value={batchRange.start} onChange={e => setBatchRange({...batchRange, start: e.target.value})} className="w-full bg-slate-100 rounded-xl px-3 py-2 text-xs" /></div>
-                   <div className="flex-1"><label className="text-[10px] uppercase text-slate-400 font-bold">结束日期 (可选)</label><input type="date" value={batchRange.end} onChange={e => setBatchRange({...batchRange, end: e.target.value})} className="w-full bg-slate-100 rounded-xl px-3 py-2 text-xs" /></div>
+                   <div className="flex-1"><label className="text-[10px] uppercase text-slate-400 font-bold">開始日期 (可選)</label><input type="date" value={batchRange.start} onChange={e => setBatchRange({...batchRange, start: e.target.value})} className="w-full bg-slate-100 rounded-xl px-3 py-2 text-xs" /></div>
+                   <div className="flex-1"><label className="text-[10px] uppercase text-slate-400 font-bold">結束日期 (可選)</label><input type="date" value={batchRange.end} onChange={e => setBatchRange({...batchRange, end: e.target.value})} className="w-full bg-slate-100 rounded-xl px-3 py-2 text-xs" /></div>
                </div>
                <div className="text-[10px] text-slate-400 bg-slate-50 p-2.5 rounded-xl leading-relaxed">
-                   支持变量: <code>{'${dateStr}'}</code>, <code>{'${char.name}'}</code>, <code>{'${userProfile.name}'}</code>, <code>{'${rawLog}'}</code>
+                   支援變數: <code>{'${dateStr}'}</code>, <code>{'${char.name}'}</code>, <code>{'${userProfile.name}'}</code>, <code>{'${rawLog}'}</code>
                </div>
            </div>
        </Modal>
 
        {/* Prompt Editor Modal */}
-       <Modal isOpen={showPromptEditor} title="编辑提示词" onClose={() => setShowPromptEditor(false)} footer={<button onClick={() => {
+       <Modal isOpen={showPromptEditor} title="編輯提示詞" onClose={() => setShowPromptEditor(false)} footer={<button onClick={() => {
            if (!editingPrompt) return;
            const isNew = !archivePrompts.some(p => p.id === editingPrompt.id);
            const next = isNew ? [...archivePrompts, editingPrompt] : archivePrompts.map(p => p.id === editingPrompt.id ? editingPrompt : p);
@@ -2060,12 +2060,12 @@ ${isInitialGeneration ? `
            localStorage.setItem('chat_active_archive_prompt_id', editingPrompt.id);
            setShowPromptEditor(false);
            addToast('提示词已保存', 'success');
-       }} className="w-full py-3 bg-primary text-white font-bold rounded-2xl">保存</button>}>
+       }} className="w-full py-3 bg-primary text-white font-bold rounded-2xl">儲存</button>}>
            <div className="space-y-3">
                <input
                    value={editingPrompt?.name || ''}
                    onChange={e => setEditingPrompt(prev => prev ? {...prev, name: e.target.value} : null)}
-                   placeholder="预设名称"
+                   placeholder="預設名稱"
                    className="w-full px-4 py-2 bg-slate-100 rounded-xl text-sm font-bold text-slate-700 outline-none focus:ring-2 focus:ring-primary/20"
                    readOnly={editingPrompt?.id.startsWith('preset_')}
                />
@@ -2077,39 +2077,39 @@ ${isInitialGeneration ? `
                    readOnly={editingPrompt?.id.startsWith('preset_')}
                />
                {editingPrompt?.id.startsWith('preset_') && (
-                   <p className="text-[10px] text-slate-400 text-center">预设模板不可编辑（仅查看）</p>
+                   <p className="text-[10px] text-slate-400 text-center">預設模板不可編輯（僅檢視）</p>
                )}
            </div>
        </Modal>
 
-       <Modal isOpen={showExportModal} title="导出文本" onClose={() => setShowExportModal(false)} footer={<div className="flex gap-2 w-full"><button onClick={() => { navigator.clipboard.writeText(exportText); addToast('已复制', 'success'); }} className="flex-1 py-3 bg-slate-100 text-slate-600 font-bold rounded-2xl">复制全文</button><button onClick={handleExportMemoryFile} className="flex-1 py-3 bg-slate-800 text-white font-bold rounded-2xl shadow-lg flex items-center justify-center gap-2"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-4 h-4"><path strokeLinecap="round" strokeLinejoin="round" d="M7.217 10.907a2.25 2.25 0 1 0 0 2.186m0-2.186c.18.324.283.696.283 1.093s-.103.77-.283 1.093m0-2.186 9.566-5.314m-9.566 7.5 9.566 5.314m0 0a2.25 2.25 0 1 0 3.935 2.186 2.25 2.25 0 0 0-3.935-2.186Zm0-12.814a2.25 2.25 0 1 0 3.933-2.185 2.25 2.25 0 0 0-3.933 2.185Z" /></svg>导出文件</button></div>}>
-           <div className="bg-slate-50 rounded-2xl p-3 border border-slate-100 space-y-2"><div className="text-[10px] text-slate-400">已自动复制到剪贴板。如果分享失败，请直接手动复制。</div><textarea value={exportText} readOnly className="w-full h-40 bg-transparent border-none text-[10px] font-mono text-slate-600 resize-none focus:ring-0 leading-relaxed select-all" onClick={(e) => e.currentTarget.select()}/></div>
+       <Modal isOpen={showExportModal} title="匯出文字" onClose={() => setShowExportModal(false)} footer={<div className="flex gap-2 w-full"><button onClick={() => { navigator.clipboard.writeText(exportText); addToast('已复制', 'success'); }} className="flex-1 py-3 bg-slate-100 text-slate-600 font-bold rounded-2xl">複製全文</button><button onClick={handleExportMemoryFile} className="flex-1 py-3 bg-slate-800 text-white font-bold rounded-2xl shadow-lg flex items-center justify-center gap-2"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-4 h-4"><path strokeLinecap="round" strokeLinejoin="round" d="M7.217 10.907a2.25 2.25 0 1 0 0 2.186m0-2.186c.18.324.283.696.283 1.093s-.103.77-.283 1.093m0-2.186 9.566-5.314m-9.566 7.5 9.566 5.314m0 0a2.25 2.25 0 1 0 3.935 2.186 2.25 2.25 0 0 0-3.935-2.186Zm0-12.814a2.25 2.25 0 1 0 3.933-2.185 2.25 2.25 0 0 0-3.933 2.185Z" /></svg>匯出檔案</button></div>}>
+           <div className="bg-slate-50 rounded-2xl p-3 border border-slate-100 space-y-2"><div className="text-[10px] text-slate-400">已自動複製到剪貼簿。如果分享失敗，請直接手動複製。</div><textarea value={exportText} readOnly className="w-full h-40 bg-transparent border-none text-[10px] font-mono text-slate-600 resize-none focus:ring-0 leading-relaxed select-all" onClick={(e) => e.currentTarget.select()}/></div>
        </Modal>
 
         {/* Worldbook Select Modal */}
         <Modal 
             isOpen={showWorldbookModal} 
-            title="挂载世界书" 
+            title="掛載世界書"
             onClose={() => setShowWorldbookModal(false)} 
         >
             <div className="max-h-[50vh] overflow-y-auto no-scrollbar space-y-3 p-1">
                 {worldbooks.length === 0 ? (
                     <div className="text-center text-slate-400 text-xs py-8">
-                        还没有世界书，请去桌面【世界书】App 创建。
+                        還沒有世界書，請去桌面【世界書】App 建立。
                     </div>
                 ) : (
                     <>
                         <input
                             value={wbModalSearch}
                             onChange={e => setWbModalSearch(e.target.value)}
-                            placeholder="搜索词条标题、世界书名或分组..."
+                            placeholder="搜尋詞條標題、世界書名或分組..."
                             className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-700 outline-none focus:bg-white focus:border-primary/50 transition-all"
                         />
                         {wbModalSearchResults ? (
                             // 搜索态：扁平结果列表
                             <div className="space-y-2">
                                 {wbModalSearchResults.books.length === 0 ? (
-                                    <div className="text-center text-slate-400 text-xs py-6">没有匹配的世界书。</div>
+                                    <div className="text-center text-slate-400 text-xs py-6">沒有匹配的世界書。</div>
                                 ) : (
                                     wbModalSearchResults.books.map(wb => {
                                         const isMounted = formData?.mountedWorldbooks?.some(m => m.id === wb.id);
@@ -2122,7 +2122,7 @@ ${isInitialGeneration ? `
                                             >
                                                 <div className="flex justify-between items-center gap-2">
                                                     <span className="font-bold text-slate-700 text-sm truncate">{wb.title}</span>
-                                                    {isMounted && <span className="text-[10px] text-slate-400 shrink-0">已挂载</span>}
+                                                    {isMounted && <span className="text-[10px] text-slate-400 shrink-0">已掛載</span>}
                                                 </div>
                                                 <div className="text-[10px] text-slate-400 truncate mt-0.5">
                                                     {wb.group ? `${wb.group} · ` : ''}{wb.category || WORLDBOOK_DEFAULT_CATEGORY}{wb.bookDisabled ? '（已停用）' : ''}
@@ -2133,7 +2133,7 @@ ${isInitialGeneration ? `
                                 )}
                                 {wbModalSearchResults.total > wbModalSearchResults.books.length && (
                                     <div className="text-center text-[10px] text-slate-400 py-1">
-                                        共 {wbModalSearchResults.total} 条匹配，仅显示前 {wbModalSearchResults.books.length} 条，请继续输入缩小范围。
+                                        共 {wbModalSearchResults.total} 條匹配，僅顯示前 {wbModalSearchResults.books.length} 條，請繼續輸入縮小範圍。
                                     </div>
                                 )}
                             </div>
@@ -2157,7 +2157,7 @@ ${isInitialGeneration ? `
                                                 onClick={(e) => { e.stopPropagation(); mountCategory(category); }}
                                                 className="text-[10px] bg-primary/5 text-primary px-2 py-0.5 rounded font-bold hover:bg-primary/10 shrink-0"
                                             >
-                                                挂载整本
+                                                掛載整本
                                             </button>
                                         </div>
                                         {isExpanded && (
@@ -2173,7 +2173,7 @@ ${isInitialGeneration ? `
                                                         >
                                                             <div className="flex justify-between items-center gap-2">
                                                                 <span className="font-bold text-slate-700 text-sm truncate">{wb.title}</span>
-                                                                {isMounted && <span className="text-[10px] text-slate-400 shrink-0">已挂载</span>}
+                                                                {isMounted && <span className="text-[10px] text-slate-400 shrink-0">已掛載</span>}
                                                             </div>
                                                         </button>
                                                     );
@@ -2200,7 +2200,7 @@ ${isInitialGeneration ? `
                                                 onClick={() => mountOuterGroup(section.name)}
                                                 className="text-[10px] bg-primary text-white px-2.5 py-0.5 rounded-full font-bold hover:bg-primary/90 shrink-0"
                                             >
-                                                挂载全组
+                                                掛載全組
                                             </button>
                                         )}
                                     </div>
@@ -2216,20 +2216,20 @@ ${isInitialGeneration ? `
         </Modal>
 
         {/* 角色分组管理 */}
-        <Modal isOpen={showGroupModal} title="角色分组管理" onClose={() => { setShowGroupModal(false); setNewGroupName(''); }}>
+        <Modal isOpen={showGroupModal} title="角色分組管理" onClose={() => { setShowGroupModal(false); setNewGroupName(''); }}>
             <div className="space-y-3">
                 <div className="flex gap-2">
                     <input
                         value={newGroupName}
                         onChange={e => setNewGroupName(e.target.value)}
                         onKeyDown={e => { if (e.key === 'Enter') handleAddGroup(); }}
-                        placeholder="新分组名称"
+                        placeholder="新分組名稱"
                         className="flex-1 px-4 py-2.5 bg-slate-100 rounded-xl text-sm text-slate-700 outline-none focus:ring-2 focus:ring-primary/20"
                     />
-                    <button onClick={handleAddGroup} className="px-4 py-2.5 bg-primary text-white text-sm font-bold rounded-xl shadow-sm shadow-primary/30 active:scale-95 transition-transform shrink-0">添加</button>
+                    <button onClick={handleAddGroup} className="px-4 py-2.5 bg-primary text-white text-sm font-bold rounded-xl shadow-sm shadow-primary/30 active:scale-95 transition-transform shrink-0">新增</button>
                 </div>
                 {characterGroups.length === 0 ? (
-                    <div className="text-center text-xs text-slate-400 py-6">还没有分组。建一个试试——角色列表和各处选角色的地方都会按组展示。</div>
+                    <div className="text-center text-xs text-slate-400 py-6">還沒有分組。建一個試試——角色列表和各處選角色的地方都會按組展示。</div>
                 ) : (
                     <div className="space-y-2 max-h-64 overflow-y-auto no-scrollbar">
                         {sortCharacterGroups(characterGroups).map(g => (
@@ -2240,7 +2240,7 @@ ${isInitialGeneration ? `
                                     onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); }}
                                     className="flex-1 min-w-0 bg-transparent text-sm text-slate-700 outline-none border-b border-transparent focus:border-slate-300 py-0.5"
                                 />
-                                <span className="text-xs text-slate-400 tabular-nums shrink-0">{characters.filter(c => c.groupId === g.id).length} 个角色</span>
+                                <span className="text-xs text-slate-400 tabular-nums shrink-0">{characters.filter(c => c.groupId === g.id).length} 個角色</span>
                                 <button
                                     onClick={async () => {
                                         const ok = await requestConfirm({
@@ -2261,7 +2261,7 @@ ${isInitialGeneration ? `
                         ))}
                     </div>
                 )}
-                <p className="text-[10px] text-slate-400 leading-relaxed bg-slate-50 p-2.5 rounded-xl">删除分组不会删除角色，组内角色会回到「未分组」。给角色指派分组：进入角色的「设定」页。</p>
+                <p className="text-[10px] text-slate-400 leading-relaxed bg-slate-50 p-2.5 rounded-xl">刪除分組不會刪除角色，組內角色會回到「未分組」。給角色指派分組：進入角色的「設定」頁。</p>
             </div>
         </Modal>
 
@@ -2270,31 +2270,31 @@ ${isInitialGeneration ? `
             在这里给出重试或强行放行的选择。 */}
         <Modal
             isOpen={!!cloudCleanupFailTarget}
-            title="云端清理尚未确认"
+            title="雲端清理尚未確認"
             onClose={() => setCloudCleanupFailTarget(null)}
             footer={<div className="flex gap-2 w-full">
                 <button
                     onClick={() => { if (cloudCleanupFailTarget && !isDeleting) void runDeleteCharacter(cloudCleanupFailTarget); }}
                     disabled={isDeleting}
                     className="flex-1 py-3 bg-slate-100 text-slate-600 rounded-2xl font-bold disabled:opacity-50"
-                >{isDeleting ? '重试中...' : '重试'}</button>
+                >{isDeleting ? '重試中...' : '重試'}</button>
                 <button
                     onClick={() => { if (cloudCleanupFailTarget && !isDeleting) void runDeleteCharacter(cloudCleanupFailTarget, true); }}
                     disabled={isDeleting}
                     className="flex-1 py-3 bg-red-500 text-white font-bold rounded-2xl shadow-lg shadow-red-200 disabled:opacity-50"
-                >仍然删除</button>
+                >仍然刪除</button>
             </div>}
         >
             <p className="text-sm text-slate-600 leading-relaxed py-2">
-                TA 的云端数据还没能确认清理（可能是断网或 Worker 没响应），本地角色暂时没有删除。<br/>
+                TA 的雲端資料還沒能確認清理（可能是斷網或 Worker 沒響應），本地角色暫時沒有刪除。<br/>
                 <span className="text-xs text-red-400 font-bold">选「仍然删除」的话，残留的任务之后可能仍会到点推送</span>
-                <span className="text-xs text-slate-400">——可以去设置 → 主动消息 2.0 → 云端数据管理继续检查。</span>
+                <span className="text-xs text-slate-400">——可以去設定 → 主動訊息 2.0 → 雲端資料管理繼續檢查。</span>
             </p>
         </Modal>
 
         <Modal
             isOpen={showTimeAwareAmsgModal}
-            title="关闭时间感知将停用主动消息 2.0"
+            title="關閉時間感知將停用主動訊息 2.0"
             onClose={() => { if (!isDisablingAmsgFromTimeAware) setShowTimeAwareAmsgModal(false); }}
             footer={<div className="flex flex-col gap-2 w-full">
                 <button
@@ -2302,7 +2302,7 @@ ${isInitialGeneration ? `
                     onClick={() => void confirmDisableTimeAwarenessAndAmsg2()}
                     disabled={isDisablingAmsgFromTimeAware}
                     className="w-full py-3 bg-primary text-white font-bold rounded-2xl active:scale-95 transition-transform disabled:opacity-50"
-                >{isDisablingAmsgFromTimeAware ? '停用中...' : '关闭时间感知并停用 2.0'}</button>
+                >{isDisablingAmsgFromTimeAware ? '停用中...' : '關閉時間感知並停用 2.0'}</button>
                 <div className="flex gap-2 w-full">
                     <button
                         type="button"
@@ -2315,16 +2315,16 @@ ${isInitialGeneration ? `
                         onClick={confirmKeepAmsg2WithoutTimeAwareness}
                         disabled={isDisablingAmsgFromTimeAware}
                         className="flex-[1.6] py-2.5 bg-amber-50 border border-amber-200 text-amber-800 rounded-2xl text-xs font-bold active:scale-95 transition-transform disabled:opacity-50"
-                    >我知道自己在做什么，保留 2.0</button>
+                    >我知道自己在做什麼，保留 2.0</button>
                 </div>
             </div>}
         >
             <div className="space-y-2.5 py-2 text-sm text-slate-600 leading-relaxed">
                 <p>
-                    主动消息 2.0 按现实时间（或角色时区）定时触发、读取当日作息并安排后续联系，无法跟随架空剧情里的虚拟时间推进。
+                    主動訊息 2.0 按現實時間（或角色時區）定時觸發、讀取當日作息並安排後續聯絡，無法跟隨架空劇情裡的虛擬時間推進。
                 </p>
                 <p className="text-xs text-slate-500">
-                    关闭「聊天 · 时间感知强化」后，默认会一并停用该角色的主动消息 2.0 并取消待发排期；强行保留可能出现早晚问候、作息与剧情时段错乱等问题。
+                    關閉「聊天 · 時間感知強化」後，預設會一併停用該角色的主動訊息 2.0 並取消待發排期；強行保留可能出現早晚問候、作息與劇情時段錯亂等問題。
                 </p>
             </div>
         </Modal>

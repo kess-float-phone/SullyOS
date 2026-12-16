@@ -65,7 +65,7 @@ const HandbookCharPicker: React.FC<PickerProps> = ({
                 className="text-[10px] tracking-widest font-bold"
                 style={{ ...CUTE_STACK, color: excluded ? PAPER_TONES.inkSoft : accent }}
             >
-                {excluded ? '已 排 除' : '入 册 ♡'}
+                {excluded ? '已 排 除' : '入 冊 ♡'}
             </span>
         </button>
     );
@@ -104,7 +104,7 @@ const HandbookCharPicker: React.FC<PickerProps> = ({
                         className="text-[11px] mt-3"
                         style={{ ...CUTE_STACK, color: PAPER_TONES.inkSoft }}
                     >
-                        默认全部入册 · 想跳过的勾掉就好
+                        預設全部入冊 · 想跳過的勾掉就好
                     </div>
                 </div>
 
@@ -125,7 +125,7 @@ const HandbookCharPicker: React.FC<PickerProps> = ({
                             className="text-[12px] py-2 text-center"
                             style={{ ...CUTE_STACK, color: PAPER_TONES.inkSoft }}
                         >
-                            今天还没和谁说过话 …
+                            今天還沒和誰說過話 …
                         </div>
                     ) : (
                         <div className="space-y-2">
@@ -144,7 +144,7 @@ const HandbookCharPicker: React.FC<PickerProps> = ({
                             className="text-[11px] tracking-[0.3em] font-bold"
                             style={{ ...CUTE_STACK, color: PAPER_TONES.inkSoft }}
                         >
-                            让 ta 在 这 页 也 写 一 笔
+                            讓 ta 在 這 頁 也 寫 一 筆
                         </span>
                         <div style={{ flex: 1, height: 1, background: PAPER_TONES.accentBlue, opacity: 0.4 }} />
                     </div>
@@ -161,7 +161,7 @@ const HandbookCharPicker: React.FC<PickerProps> = ({
                             className="text-[10px] tracking-widest mb-2"
                             style={{ ...CUTE_STACK, color: PAPER_TONES.inkSoft }}
                         >
-                            ◆ 深度档位 · 想看 ta 怎样的一天
+                            ◆ 深度檔位 · 想看 ta 怎樣的一天
                         </div>
                         <div className="flex gap-1.5">
                             {([
@@ -202,7 +202,7 @@ const HandbookCharPicker: React.FC<PickerProps> = ({
                             className="text-[12px] py-2 text-center"
                             style={{ ...CUTE_STACK, color: PAPER_TONES.inkSoft }}
                         >
-                            还没有任何角色 …
+                            還沒有任何角色 …
                         </div>
                     ) : (
                         <div className="space-y-2">
@@ -245,7 +245,7 @@ const HandbookCharPicker: React.FC<PickerProps> = ({
                         }}
                     >
                         <Sparkle weight="fill" className="w-3.5 h-3.5" />
-                        {generating ? '正在落笔…' : '开 始 落 笔 ♡'}
+                        {generating ? '正在落筆…' : '開 始 落 筆 ♡'}
                     </button>
                 </div>
             </div>

@@ -183,17 +183,17 @@ const CanaryChannelControl: React.FC<{ unlocked: boolean }> = ({ unlocked }) => 
                 />
                 {tab('stable', leaveStage ? <>
                     <span aria-hidden="true" className="inline-block h-4 w-4 shrink-0 rounded-full border-2 border-current border-r-transparent motion-safe:animate-spin" />
-                    切换中…
+                    切換中…
                 </> : '正式版')}
                 {tab('canary', <>
                     <CanaryBird size={18} mode={busy ? 'fly' : inCanary ? 'idle' : 'still'} />
-                    {busy && !inCanary ? '切换中…' : 'canary'}
+                    {busy && !inCanary ? '切換中…' : 'canary'}
                 </>)}
             </div>
             {inCanary && (
                 <div className="flex items-center gap-2 text-[11px] text-slate-500">
-                    <span>右下角显示 canary 黄点</span>
-                    <Switch size="sm" aria-label="右下角显示 canary 黄点" checked={!dotHidden} onChange={next => {
+                    <span>右下角顯示 canary 黃點</span>
+                    <Switch size="sm" aria-label="右下角顯示 canary 黃點" checked={!dotHidden} onChange={next => {
                         writeCanaryDotHidden(!next);
                         setDotHidden(!next);
                     }} />
@@ -201,9 +201,9 @@ const CanaryChannelControl: React.FC<{ unlocked: boolean }> = ({ unlocked }) => 
             )}
             <div role="status" aria-live="polite" aria-atomic="true" className="max-w-xs text-center text-sm text-slate-700 dark:text-slate-200">
                 {leaveStage && <>
-                    {leaveStage === 'worker' ? '正在等主动消息 2.0 的 Worker 切回正式版…'
-                        : leaveStage === 'opening' ? '正在打开正式版…' : '正在准备切回正式版…'}
-                    {waiting && slow && <p>你可以继续等，也可以先回正式版，稍后再检查后台。</p>}
+                    {leaveStage === 'worker' ? '正在等主動訊息 2.0 的 Worker 切回正式版…'
+                        : leaveStage === 'opening' ? '正在開啟正式版…' : '正在準備切回正式版…'}
+                    {waiting && slow && <p>你可以繼續等，也可以先回正式版，稍後再檢查後臺。</p>}
                 </>}
                 {note}
             </div>

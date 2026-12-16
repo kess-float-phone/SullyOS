@@ -19,13 +19,13 @@ const BatteryWidget: React.FC<LauncherWidgetProps> = ({ size, editing, staticPre
     const { color } = useWidgetLook();
     const reading = useBattery(staticPreview);
     const compact = size.h < 2;
-    const header = <SystemWidgetHeader icon={<BatteryHigh className="w-full h-full" weight="bold" />} title="电量" />;
+    const header = <SystemWidgetHeader icon={<BatteryHigh className="w-full h-full" weight="bold" />} title="電量" />;
 
     if (reading === null) {
         return (
             <WidgetCard kind={KIND} size={size} editing={editing} className={`flex flex-col gap-1.5 ${compact ? 'justify-center px-3.5' : 'p-3.5'}`}>
                 {header}
-                <WidgetPlaceholder>这台设备读不到电量</WidgetPlaceholder>
+                <WidgetPlaceholder>這臺裝置讀不到電量</WidgetPlaceholder>
             </WidgetCard>
         );
     }

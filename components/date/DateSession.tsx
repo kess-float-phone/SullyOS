@@ -1021,7 +1021,7 @@ const DateSession: React.FC<DateSessionProps> = ({
             <div className="absolute top-0 right-0 p-4 pt-12 z-[100] flex flex-col items-end gap-2 pointer-events-auto">
                 <div className="flex items-start gap-3">
                     <div className="flex flex-col gap-2">
-                        <button aria-label={showMenu ? '收起见面菜单' : '打开见面菜单'} onClick={(e) => { e.stopPropagation(); setShowMenu(prev => !prev); setShowVoiceLangPicker(false); }} className={`w-10 h-10 rounded-full flex items-center justify-center border transition-all shadow-lg active:scale-95 ${showMenu ? 'bg-white text-black border-white' : 'bg-black/30 backdrop-blur-md border-white/20 text-white hover:bg-white/20'}`}>
+                        <button aria-label={showMenu ? '收起見面選單' : '開啟見面選單'} onClick={(e) => { e.stopPropagation(); setShowMenu(prev => !prev); setShowVoiceLangPicker(false); }} className={`w-10 h-10 rounded-full flex items-center justify-center border transition-all shadow-lg active:scale-95 ${showMenu ? 'bg-white text-black border-white' : 'bg-black/30 backdrop-blur-md border-white/20 text-white hover:bg-white/20'}`}>
                             {showMenu ? (
                                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-5 h-5"><path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" /></svg>
                             ) : (
@@ -1029,13 +1029,13 @@ const DateSession: React.FC<DateSessionProps> = ({
                             )}
                         </button>
                         <div className="relative">
-                        {showInputGuide && <span id={inputGuideId} role="status" className="date-input-hint">点这里展开输入框</span>}
+                        {showInputGuide && <span id={inputGuideId} role="status" className="date-input-hint">點這裡展開輸入框</span>}
                         <button
                             onClick={(e) => { e.stopPropagation(); if (inputVisible) { setShowInputBox(false); setChoicesOpen(false); } else setShowInputBox(true); setShowMenu(false); setShowVoiceLangPicker(false); }}
                             className={`w-10 h-10 rounded-full flex items-center justify-center border transition-all shadow-lg active:scale-95 ${showInputGuide ? 'date-input-discovery' : ''} ${inputVisible ? 'bg-primary border-primary text-white' : 'bg-black/30 backdrop-blur-md border-white/20 text-white hover:bg-white/20'}`}
                             aria-describedby={showInputGuide ? inputGuideId : undefined}
-                            title={inputVisible ? '收起输入框' : '展示输入框'}
-                            aria-label={inputVisible ? '收起输入框' : '展示输入框'}
+                            title={inputVisible ? '收起輸入框' : '展示輸入框'}
+                            aria-label={inputVisible ? '收起輸入框' : '展示輸入框'}
                         >
                             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-5 h-5"><path strokeLinecap="round" strokeLinejoin="round" d="M7.5 8.25h9m-9 3H12m-9.75 1.51c0 1.6 1.123 2.994 2.707 3.227 1.129.166 2.27.293 3.423.379.35.026.67.21.865.501L12 21l2.755-4.133a1.14 1.14 0 0 1 .865-.501 48.172 48.172 0 0 0 3.423-.379c1.584-.233 2.707-1.626 2.707-3.228V6.741c0-1.602-1.123-2.995-2.707-3.228A48.394 48.394 0 0 0 12 3c-2.392 0-4.744.175-7.043.513C3.373 3.746 2.25 5.14 2.25 6.741v6.018Z" /></svg>
                         </button>
@@ -1068,11 +1068,11 @@ const DateSession: React.FC<DateSessionProps> = ({
                                     ? <path strokeLinecap="round" strokeLinejoin="round" d="M19.114 5.636a9 9 0 0 1 0 12.728M16.463 8.288a5.25 5.25 0 0 1 0 7.424M6.75 8.25l4.72-4.72a.75.75 0 0 1 1.28.53v15.88a.75.75 0 0 1-1.28.53l-4.72-4.72H4.51c-.88 0-1.704-.507-1.938-1.354A9.009 9.009 0 0 1 2.25 12c0-.83.112-1.633.322-2.396C2.806 8.756 3.63 8.25 4.51 8.25H6.75Z" />
                                     : <path strokeLinecap="round" strokeLinejoin="round" d="M17.25 9.75 19.5 12m0 0 2.25 2.25M19.5 12l2.25-2.25M19.5 12l-2.25 2.25m-10.5-6 4.72-4.72a.75.75 0 0 1 1.28.53v15.88a.75.75 0 0 1-1.28.53l-4.72-4.72H4.51c-.88 0-1.704-.507-1.938-1.354A9.009 9.009 0 0 1 2.25 12c0-.83.112-1.633.322-2.396C2.806 8.756 3.63 8.25 4.51 8.25H6.75Z" />}
                             </svg>
-                            语音{voiceEnabled ? (voiceLang ? ` · ${voiceLanguageLabel(voiceLang)}` : ' · 开') : ' · 关'}
+                            语音{voiceEnabled ? (voiceLang ? ` · ${voiceLanguageLabel(voiceLang)}` : ' · 開') : ' · 關'}
                         </button>
                         {voiceEnabled && showVoiceLangPicker && (
                             <div className="flex flex-wrap justify-end gap-1 max-w-[200px] animate-fade-in">
-                                <p className="w-full text-right text-[10px] leading-relaxed text-white/70">语种用于新回复；旧台词没有对应译文时朗读原文。已生成的语音可直接重播。</p>
+                                <p className="w-full text-right text-[10px] leading-relaxed text-white/70">語種用於新回覆；舊臺詞沒有對應譯文時朗讀原文。已生成的語音可直接重播。</p>
                                 {VOICE_LANGUAGE_OPTIONS.map(opt => (
                                     <button key={opt.value} onClick={() => { updateCharacter(char.id, { dateVoiceLang: opt.value }); trackEvent('设置见面语音语种', { 语种: voiceLanguageAnalyticsValue(opt.value) }); setShowVoiceLangPicker(false); }}
                                         className={`h-7 px-2.5 rounded-full text-[10px] font-bold transition-all active:scale-95 whitespace-nowrap ${voiceLang === opt.value ? 'bg-white/30 text-white shadow-md' : 'bg-black/30 backdrop-blur-md text-white/60 border border-white/10'}`}>
@@ -1081,7 +1081,7 @@ const DateSession: React.FC<DateSessionProps> = ({
                                 ))}
                                 <button onClick={() => { updateCharacter(char.id, { dateVoiceEnabled: false }); setShowVoiceLangPicker(false); addToast('语音已关闭', 'info'); }}
                                     className="h-7 px-2.5 rounded-full text-[10px] font-bold transition-all active:scale-95 whitespace-nowrap bg-red-500/50 text-white border border-red-300/40 shadow-md">
-                                    关闭语音
+                                    關閉語音
                                 </button>
                             </div>
                         )}
@@ -1092,13 +1092,13 @@ const DateSession: React.FC<DateSessionProps> = ({
                             ) : (
                                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-4 h-4"><path strokeLinecap="round" strokeLinejoin="round" d="M12 6.042A8.967 8.967 0 0 0 6 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 0 1 6 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 0 1 6-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0 0 18 18a8.967 8.967 0 0 0-6 2.292m0-14.25v14.25" /></svg>
                             )}
-                            {isNovelMode ? '立绘模式' : '阅读模式'}
+                            {isNovelMode ? '立繪模式' : '閱讀模式'}
                         </button>
 
                         {isNovelMode && lightReading && !isBatchSelectMode && (
                             <button onClick={() => { setIsBatchSelectMode(true); setShowMenu(false); setShowVoiceLangPicker(false); }} className="h-9 px-3.5 rounded-full flex items-center gap-2 text-xs font-bold border shadow-lg active:scale-95 transition-all bg-black/40 backdrop-blur-md border-white/15 text-white hover:bg-white/20">
                                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-4 h-4"><path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" /></svg>
-                                多选删除
+                                多選刪除
                             </button>
                         )}
 
@@ -1111,12 +1111,12 @@ const DateSession: React.FC<DateSessionProps> = ({
                             }}
                             className={`h-9 px-3.5 rounded-full flex items-center gap-2 text-xs font-bold border shadow-lg active:scale-95 transition-all backdrop-blur-md ${observeEnabled ? 'bg-cyan-400/20 border-cyan-300/40 text-cyan-50' : 'bg-black/40 border-white/15 text-white/60 hover:bg-white/20'}`}>
                             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-4 h-4"><path strokeLinecap="round" strokeLinejoin="round" d="M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178Z" /><path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" /></svg>
-                            观测{observeEnabled ? ' · 开' : ' · 关'}
+                            觀測{observeEnabled ? ' · 開' : ' · 關'}
                         </button>
 
                         <button onClick={() => { setShowSettings(true); setShowMenu(false); setShowVoiceLangPicker(false); }} className="h-9 px-3.5 rounded-full flex items-center gap-2 text-xs font-bold border shadow-lg active:scale-95 transition-all bg-black/40 backdrop-blur-md border-white/15 text-white hover:bg-white/20">
                             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-4 h-4"><path strokeLinecap="round" strokeLinejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.324.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 0 1 1.37.49l1.296 2.247a1.125 1.125 0 0 1-.26 1.431l-1.003.827c-.293.24-.438.613-.431.992a6.759 6.759 0 0 1 0 2.555c-.007.378.138.75.43.99l1.005.828c.424.35.534.954.26 1.43l-1.298 2.247a1.125 1.125 0 0 1-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.57 6.57 0 0 1-.22.128c-.331.183-.581.495-.644.869l-.212 1.281c-.09.543-.56.941-1.11.941h-2.594c-.55 0-1.02-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 0 1-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 0 1-1.369-.49l-1.297-2.247a1.125 1.125 0 0 1 .26-1.431l1.004-.827c.292-.24.437-.613.43-.992a6.932 6.932 0 0 1 0-2.555c.007-.378-.138-.75-.43-.99l-1.004-.828a1.125 1.125 0 0 1-.26-1.43l1.297-2.247a1.125 1.125 0 0 1 1.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.087.22-.128.332-.183.582-.495.644-.869l.214-1.281Z" /><path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" /></svg>
-                            布置场景
+                            佈置場景
                         </button>
 
                         <button onClick={() => { setShowMenu(false); setShowVoiceLangPicker(false); onExit(); }} className="h-9 px-3.5 rounded-full flex items-center gap-2 text-xs font-bold border shadow-lg active:scale-95 transition-all bg-red-500/70 backdrop-blur-md border-white/20 text-white hover:bg-red-600">
@@ -1148,11 +1148,11 @@ const DateSession: React.FC<DateSessionProps> = ({
                                 .map(body => buildDateReadingScript(body, voiceLang, preserveAudioTags)).join('\n\n');
                             if (script.trim()) void speakDateText(script, undefined, 'reading');
                             else addToast('请先选择有正文的角色消息', 'info');
-                        }}>{isBatchSelectMode ? '连续朗读所选内容' : '朗读最新一段'}</button>}
+                        }}>{isBatchSelectMode ? '連續朗讀所選內容' : '朗讀最新一段'}</button>}
                         <div className="max-w-2xl mx-auto animate-fade-in space-y-6">
                             {isBatchSelectMode && (
                                 <div className="meeting-batch-toolbar sticky top-0 z-20 flex flex-col items-center gap-2 bg-white/90 border border-stone-200 rounded-xl px-3 py-2 text-xs text-stone-700">
-                                    <span>已选 {selectedMsgIds.size} 条</span>
+                                    <span>已選 {selectedMsgIds.size} 條</span>
                                     <div className="flex justify-center gap-3">
                                         <button
                                             onClick={(e) => { e.stopPropagation(); exitBatchMode(); }}
@@ -1162,7 +1162,7 @@ const DateSession: React.FC<DateSessionProps> = ({
                                             onClick={(e) => { e.stopPropagation(); handleBatchDelete(); }}
                                             disabled={selectedMsgIds.size === 0}
                                             className="min-h-[44px] min-w-[64px] px-4 py-2 rounded-full bg-red-500 text-white disabled:opacity-40"
-                                        >删除</button>
+                                        >刪除</button>
                                     </div>
                                 </div>
                             )}
@@ -1184,7 +1184,7 @@ const DateSession: React.FC<DateSessionProps> = ({
                                     {historyError && <p role="alert" className="text-xs text-rose-400">{historyError}</p>}
                                     <button disabled={historyLoading} onClick={e => { e.stopPropagation(); void onLoadMoreHistory?.(); }}
                                         className={`px-4 py-2 rounded-full text-xs font-bold border disabled:opacity-50 ${lightReading ? 'bg-stone-100 text-stone-500 border-stone-200' : 'bg-white/10 text-white/60 border-white/10'}`}>
-                                        {historyLoading ? '正在读取…' : historyError ? '重试读取记录' : '加载更早见面记录'}
+                                        {historyLoading ? '正在讀取…' : historyError ? '重試讀取記錄' : '載入更早見面記錄'}
                                     </button>
                                 </div>
                             )}
@@ -1271,7 +1271,7 @@ const DateSession: React.FC<DateSessionProps> = ({
                                                                 onTouchMove={endDateVoiceLongPress}
                                                                 onTouchEnd={endDateVoiceLongPress}
                                                                 onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); void openDateVoiceFavorite(voiceTarget); }}
-                                                                title="播放；长按可收藏"
+                                                                title="播放；長按可收藏"
                                                                 className={`shrink-0 mt-2 w-7 h-7 rounded-full flex items-center justify-center transition-all active:scale-90 select-none ${
                                                                     novelPlayingId === lineKey
                                                                         ? (lightReading ? 'bg-emerald-100 text-emerald-600' : 'bg-emerald-500/20 text-emerald-300')
@@ -1307,7 +1307,7 @@ const DateSession: React.FC<DateSessionProps> = ({
                             ))}
                             {choicesReady && !offerChoices && !inputVisible && !isBatchSelectMode && (
                                 <button type="button" className={`min-h-11 px-4 rounded-full border text-sm ${lightReading ? 'border-stone-300 text-stone-700' : 'border-white/30 text-white'}`}
-                                    onClick={event => { event.stopPropagation(); setChoicesOpen(true); }}>查看行动建议</button>
+                                    onClick={event => { event.stopPropagation(); setChoicesOpen(true); }}>檢視行動建議</button>
                             )}
                         </div>
                     </div>
@@ -1348,7 +1348,7 @@ const DateSession: React.FC<DateSessionProps> = ({
                                             onTouchMove={endDateVoiceLongPress}
                                             onTouchEnd={endDateVoiceLongPress}
                                             onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); void openDateVoiceFavorite(resolveCurrentDateVoiceTarget()); }}
-                                            title="播放；长按可收藏"
+                                            title="播放；長按可收藏"
                                             className={`w-6 h-6 rounded-full flex items-center justify-center transition-all active:scale-90 ${dateVoicePlaying ? 'bg-white/30 text-white/90' : 'bg-white/10 text-white/40 hover:bg-white/20'}`}
                                         >
                                             {galVoiceLoading ? (
@@ -1391,7 +1391,7 @@ const DateSession: React.FC<DateSessionProps> = ({
                 )}
                 {inputVisible && (
                     <div className={`date-dialogue-surface date-composer${lightReading ? ' date-composer--light' : ''}${expandedInput ? ' date-composer--expanded' : ''}`}
-                        role={expandedInput ? 'dialog' : undefined} aria-modal={expandedInput ? true : undefined} aria-label={expandedInput ? '展开输入框' : undefined}
+                        role={expandedInput ? 'dialog' : undefined} aria-modal={expandedInput ? true : undefined} aria-label={expandedInput ? '展開輸入框' : undefined}
                         onClick={(e) => e.stopPropagation()} onKeyDown={(e) => {
                             if (!expandedInput) return;
                             if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setExpandedInput(false); inputFieldRef.current?.focus({ preventScroll: true }); }
@@ -1402,17 +1402,17 @@ const DateSession: React.FC<DateSessionProps> = ({
                             else if (!e.shiftKey && (index < 0 || index === fields.length - 1)) { e.preventDefault(); fields[0]?.focus(); }
                         }}>
                         <div className="date-composer__tools">
-                            {choicesReady && !offerChoices && <button type="button" aria-label="重新选择行动建议" onClick={() => { setExpandedInput(false); setChoicesOpen(true); }}>
-                                <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 8a6 6 0 1 1 0 5M4 3v5h5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" /></svg>重新选择
+                            {choicesReady && !offerChoices && <button type="button" aria-label="重新選擇行動建議" onClick={() => { setExpandedInput(false); setChoicesOpen(true); }}>
+                                <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 8a6 6 0 1 1 0 5M4 3v5h5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" /></svg>重新選擇
                             </button>}
-                            <button type="button" className="date-composer__close" aria-label="收起输入草稿" onClick={() => { setShowInputBox(false); setChoicesOpen(false); }}>
+                            <button type="button" className="date-composer__close" aria-label="收起輸入草稿" onClick={() => { setShowInputBox(false); setChoicesOpen(false); }}>
                                 <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m5 8 5 5 5-5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
                             </button>
                         </div>
                         <div className="date-composer__row">
                         <textarea ref={inputFieldRef} aria-label="见面输入" value={input} onChange={(e) => setInput(e.target.value)} placeholder={isTyping ? "等待回应…" : "如果留空，则继续当前剧情"} disabled={isTyping} className="date-composer__input" autoFocus={showInputBox && !offerChoices} />
                         <div className="date-composer__actions">
-                            <button type="button" className="date-composer__expand" aria-label={expandedInput ? '缩小输入框' : '展开输入框'} aria-expanded={expandedInput} title={expandedInput ? '缩小输入框' : '展开输入框'} onClick={() => { setExpandedInput(value => !value); inputFieldRef.current?.focus({ preventScroll: true }); }}>
+                            <button type="button" className="date-composer__expand" aria-label={expandedInput ? '縮小輸入框' : '展開輸入框'} aria-expanded={expandedInput} title={expandedInput ? '縮小輸入框' : '展開輸入框'} onClick={() => { setExpandedInput(value => !value); inputFieldRef.current?.focus({ preventScroll: true }); }}>
                                 <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d={expandedInput ? 'M3 8h5V3M8 8 3 3m14 9h-5v5m0-5 5 5' : 'M8 3H3v5m0-5 5 5m4 9h5v-5m0 5-5-5'} stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
                             </button>
                         {(() => {
@@ -1424,7 +1424,7 @@ const DateSession: React.FC<DateSessionProps> = ({
                                     disabled={isTyping}
                                     className="date-composer__send"
                                 >
-                                    {input.trim() ? '发送' : canRetry ? '重试' : '继续'}
+                                    {input.trim() ? '傳送' : canRetry ? '重試' : '继续'}
                                 </button>
                             );
                         })()}
@@ -1447,7 +1447,7 @@ const DateSession: React.FC<DateSessionProps> = ({
                 open={!!voiceFavoriteTarget}
                 favorited={voiceFavoriteSaved}
                 busy={voiceFavoriteBusy}
-                title="见面语音"
+                title="見面語音"
                 preview={voiceFavoriteTarget?.originalText}
                 onToggle={() => void toggleDateVoiceFavorite()}
                 onClose={() => { if (!voiceFavoriteBusy) setVoiceFavoriteTarget(null); }}
@@ -1464,15 +1464,15 @@ const DateSession: React.FC<DateSessionProps> = ({
                             setSelectedMsgIds(new Set([selectedMessage.id]));
                         }
                         setModalType('none');
-                    }} className="w-full py-3 bg-slate-50 text-slate-700 font-medium rounded-2xl">多选</button>
+                    }} className="w-full py-3 bg-slate-50 text-slate-700 font-medium rounded-2xl">多選</button>
                     <button onClick={() => {
                         if (selectedMessage) {
                             const clean = (selectedMessage.content || '').replace(/\[.*?\]/g, '').trim();
                             navigator.clipboard.writeText(clean).then(() => addToast('已复制', 'success')).catch(() => addToast('复制失败', 'error'));
                         }
                         setModalType('none');
-                    }} className="w-full py-3 bg-slate-50 text-slate-700 font-medium rounded-2xl">复制文本</button>
-                    <button onClick={() => { onEditMessage(selectedMessage!); setModalType('none'); }} className="w-full py-3 bg-slate-50 text-slate-700 font-medium rounded-2xl">编辑内容</button>
+                    }} className="w-full py-3 bg-slate-50 text-slate-700 font-medium rounded-2xl">複製文字</button>
+                    <button onClick={() => { onEditMessage(selectedMessage!); setModalType('none'); }} className="w-full py-3 bg-slate-50 text-slate-700 font-medium rounded-2xl">編輯內容</button>
                     <button onClick={async () => {
                         const target = selectedMessage;
                         setModalType('none');
@@ -1484,7 +1484,7 @@ const DateSession: React.FC<DateSessionProps> = ({
                             variant: 'danger',
                         });
                         if (ok) onDeleteMessage(target);
-                    }} className="w-full py-3 bg-red-50 text-red-500 font-medium rounded-2xl">删除记录</button>
+                    }} className="w-full py-3 bg-red-50 text-red-500 font-medium rounded-2xl">刪除記錄</button>
                 </div>
             </Modal>
             <div style={{ display: 'contents' }} onClick={e => e.stopPropagation()}>{confirmDialog}</div>
@@ -1495,5 +1495,5 @@ const DateSession: React.FC<DateSessionProps> = ({
 export default DateSession;
 
 function ReadingObservation({reading,...props}: React.ComponentProps<typeof ObserveHUD> & {reading:boolean}) {
-    return reading ? <details onClick={event => event.stopPropagation()} className="mb-4 text-xs" style={{ color: 'var(--meeting-muted, #64748b)' }}><summary className="cursor-pointer py-2">场景信息</summary><ObserveHUD {...props}/></details> : <ObserveHUD {...props}/>;
+    return reading ? <details onClick={event => event.stopPropagation()} className="mb-4 text-xs" style={{ color: 'var(--meeting-muted, #64748b)' }}><summary className="cursor-pointer py-2">場景資訊</summary><ObserveHUD {...props}/></details> : <ObserveHUD {...props}/>;
 }

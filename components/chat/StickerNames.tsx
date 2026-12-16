@@ -130,18 +130,18 @@ export default function StickerNames({
         <section className="st-work">
             <header className="st-heading">
                 <button onClick={back}>{busy ? '停止' : '返回'}</button>
-                <h2>看图起名</h2>
+                <h2>看圖起名</h2>
             </header>
             <p>
-                将选中的 {items.length} 张表情一起发给主 API「{api.model || '尚未配置'}」，按图片内容起 2～5
-                个字的名字。你可以直接整批保存，也可以先改几个。
+                將選中的 {items.length} 張表情一起發給主 API「{api.model || '尚未配置'}」，按圖片內容起 2～5
+                個字的名字。你可以直接整批儲存，也可以先改幾個。
             </p>
             {!api.baseUrl || !api.model ? (
-                <p>请先在设置中配置支持多图输入的主 API。</p>
+                <p>請先在設定中配置支援多圖輸入的主 API。</p>
             ) : (
                 !review && (
                     <button className="st-primary" disabled={busy} onClick={() => void recognize()}>
-                        一键起名
+                        一鍵起名
                     </button>
                 )
             )}
@@ -167,7 +167,7 @@ export default function StickerNames({
                 ))}
             {review && remaining.length > 0 && (
                 <button disabled={busy} onClick={() => void recognize()}>
-                    重试剩余 {remaining.length} 张
+                    重試剩餘 {remaining.length} 張
                 </button>
             )}
             {review && (

@@ -376,7 +376,7 @@ const HandbookApp: React.FC = () => {
                                 HANDBOOK
                             </div>
                             <div className="text-[14px] font-bold" style={{ color: PAPER_TONES.ink }}>
-                                手账
+                                手賬
                             </div>
                         </>
                     )}
@@ -503,8 +503,8 @@ const HandbookApp: React.FC = () => {
                         {generating
                             ? (genProgress
                                 ? `${genProgress.name} 正在写… ${genProgress.i}/${genProgress.n}`
-                                : '正在落笔…')
-                            : (activeEntry ? '再写一份' : '让 AI 替我写')}
+                                : '正在落筆…')
+                            : (activeEntry ? '再寫一份' : '讓 AI 替我寫')}
                     </button>
                     <button
                         onClick={handleAddNote}
@@ -516,7 +516,7 @@ const HandbookApp: React.FC = () => {
                         }}
                     >
                         <Plus className="w-3 h-3" weight="bold" />
-                        手写
+                        手寫
                     </button>
                 </div>
             </div>
@@ -538,7 +538,7 @@ const HandbookApp: React.FC = () => {
                     className="flex-1 flex items-center justify-center text-sm"
                     style={{ ...SERIF_STACK, color: PAPER_TONES.inkSoft }}
                 >
-                    翻开中…
+                    翻開中…
                 </div>
             ) : activeSection.kind === 'tracker' && activeTracker ? (
                 <TrackerSection

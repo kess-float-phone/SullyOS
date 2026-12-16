@@ -74,22 +74,22 @@ function RoundResult({ round, members }: { round: GameRound; members: GameMember
     });
     return <div className="gg-results">
         <div className="gg-answer">
-            <span>{round.kind === 'avoid' ? '本轮避雷' : round.kind === 'draw' ? '谜底' : 'TA 的原答'}</span>
-            <strong>{round.kind === 'avoid' ? (winners.length ? winners.map(m => m.name).join('、') + ' 避开了' : '大家都撞车了') : round.answer}</strong>
+            <span>{round.kind === 'avoid' ? '本輪避雷' : round.kind === 'draw' ? '谜底' : 'TA 的原答'}</span>
+            <strong>{round.kind === 'avoid' ? (winners.length ? winners.map(m => m.name).join('、') + ' 避开了' : '大家都撞車了') : round.answer}</strong>
         </div>
         {round.kind === 'draw' && <div className="gg-gallery">
             {round.sketches.map((svg, i) => <figure key={i}><Sketch svg={svg} label={sketchLabel(i)} /><figcaption>{sketchLabel(i)}</figcaption></figure>)}
         </div>}
-        {round.kind === 'know' && knowWinner && <p className="gg-verdict">这一局，{knowWinner.name} 最懂 TA。</p>}
-        {round.kind === 'draw' && <p className="gg-verdict">{winners.length ? winners.map(m => m.name).join('、') + ' 猜中了。' : '这一局无人猜中。'}</p>}
+        {round.kind === 'know' && knowWinner && <p className="gg-verdict">這一局，{knowWinner.name} 最懂 TA。</p>}
+        {round.kind === 'draw' && <p className="gg-verdict">{winners.length ? winners.map(m => m.name).join('、') + ' 猜中了。' : '這一局無人猜中。'}</p>}
         <ul className="gg-ledger">
             {contestants.map(member => {
                 const guesses = round.guesses.filter(g => g.memberId === member.id);
                 const score = round.scores[member.id] ?? 0;
                 return <li key={member.id}>
                     <div><b>{member.name}</b><span className={score ? 'gg-point' : ''}>
-                        {round.skippedGuessers.includes(member.id) ? '本次识图跳过' : guesses.length ? <>
-                            {round.kind === 'avoid' && (score ? '独选 · ' : '撞车 · ')}{score > 0 ? '+' : ''}{score} 分
+                        {round.skippedGuessers.includes(member.id) ? '本次識圖跳過' : guesses.length ? <>
+                            {round.kind === 'avoid' && (score ? '獨選 · ' : '撞車 · ')}{score > 0 ? '+' : ''}{score} 分
                         </> : '未作答'}
                     </span></div>
                     {guesses.length > 0 && <p>{guesses.map(g => g.text).join(' → ')}</p>}
@@ -274,9 +274,9 @@ function GameTable({ group, characters, user, apiConfig, onPublish, onClose }: P
             onCancel={e => { e.preventDefault(); void leave(!kind); }}>
             <div className="gg-sheet">
                 <header className="gg-header">
-                    <button type="button" className="gg-icon" disabled={busy === 'publish'} aria-label={kind ? '返回小游戏' : '关闭小游戏'}
+                    <button type="button" className="gg-icon" disabled={busy === 'publish'} aria-label={kind ? '返回小遊戲' : '关闭小游戏'}
                         onClick={() => void leave(!kind)}>{kind ? <ArrowLeft /> : <X />}</button>
-                    <h2 id={titleId} ref={heading} tabIndex={-1}>{kind ? games[kind].title : '群聊小游戏'}</h2>
+                    <h2 id={titleId} ref={heading} tabIndex={-1}>{kind ? games[kind].title : '群聊小遊戲'}</h2>
                     {kind && <span className="gg-round">第 {roundNumber} 局</span>}
                 </header>
                 <div className="gg-body" ref={scrollBody}>
@@ -292,7 +292,7 @@ function GameTable({ group, characters, user, apiConfig, onPublish, onClose }: P
                                 <ArrowRight size={19} aria-hidden="true" />
                             </button>;
                         })}</div>
-                        {!roster.length && <p className="gg-note">先在群聊设置中加入一位角色，就能开局。</p>}
+                        {!roster.length && <p className="gg-note">先在群聊設定中加入一位角色，就能開局。</p>}
                     </>}
                     {kind && setup && <form className="gg-form gg-setup" onSubmit={e => { e.preventDefault(); start(kind, selectedHost); }}>
                         <p className="gg-rule">{games[kind].rule}</p>
@@ -309,24 +309,24 @@ function GameTable({ group, characters, user, apiConfig, onPublish, onClose }: P
                                 </label>)}
                             </div>
                         </fieldset>
-                        {kind !== 'avoid' && members.length > 0 && <label className="gg-field"><span>{kind === 'know' ? '出题人' : '画手'}</span>
+                        {kind !== 'avoid' && members.length > 0 && <label className="gg-field"><span>{kind === 'know' ? '出題人' : '畫手'}</span>
                             <select value={selectedHost} onChange={e => setHostChoice(e.target.value)}>
                                 {members.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
                             </select>
                         </label>}
                         {kind === 'draw' && !model.canGuessDrawing && members.length > 1 && <p className="gg-note">
-                            本局由你猜图。开启独立识图 API 后，其他群友也能猜。
+                            本局由你猜圖。開啟獨立識圖 API 後，其他群友也能猜。
                         </p>}
-                        {!members.length && <p className="gg-note">至少选一位群友。</p>}
-                        <button type="submit" className="gg-primary" disabled={!members.length}>开始本局<ArrowRight aria-hidden="true" /></button>
+                        {!members.length && <p className="gg-note">至少選一位群友。</p>}
+                        <button type="submit" className="gg-primary" disabled={!members.length}>開始本局<ArrowRight aria-hidden="true" /></button>
                     </form>}
                     {round && <>
-                        <div className="gg-meta">{host ? `${round.kind === 'draw' ? '画手' : '出题人'} · ${host.name}` : '全员秘密选择'}
+                        <div className="gg-meta">{host ? `${round.kind === 'draw' ? '画手' : '出题人'} · ${host.name}` : '全員秘密選擇'}
                             {round.kind === 'draw' && !finished && <span>第 {round.attempt} / 3 猜</span>}
                         </div>
                         <h3 className="gg-topic">{round.topic}</h3>
                         {round.skippedGuessers.length > 0 && <p className="gg-note" role="status">
-                            本次识图失败，已跳过{round.skippedGuessers.map(id => members.find(m => m.id === id)?.name).join('、')}的猜测。
+                            本次識圖失敗，已跳過{round.skippedGuessers.map(id => members.find(m => m.id === id)?.name).join('、')}的猜測。
                         </p>}
                         {finished ? <RoundResult round={round} members={players} /> : <>
                             {round.kind === 'draw' && round.sketchHtml && <>
@@ -335,37 +335,37 @@ function GameTable({ group, characters, user, apiConfig, onPublish, onClose }: P
                                     <li key={index}><b>{players.find(m => m.id === g.memberId)?.name}</b> 猜「{g.text}」</li>)}</ul>}
                             </>}
                             <form className="gg-form" onSubmit={e => { e.preventDefault(); submit(); }}>
-                                {round.kind === 'avoid' ? <fieldset disabled={!!busy}><legend>选一个你觉得别人不会选的</legend>
+                                {round.kind === 'avoid' ? <fieldset disabled={!!busy}><legend>選一個你覺得別人不會選的</legend>
                                     {round.options.map((option, i) => <label className="gg-option" key={option}>
                                         <input type="radio" name="group-game-choice" checked={choice === option} onChange={() => setAnswer(option)} />
                                         <span className="gg-letter" aria-hidden="true">{String.fromCharCode(65 + i)}</span>
                                         <span>{option}</span><Check className="gg-tick" aria-hidden="true" />
                                     </label>)}
                                 </fieldset> : <label className="gg-field">
-                                    <span>{round.kind === 'draw' ? '你的猜词' : `猜猜${host?.name || '出题人'}会怎么答`}</span>
+                                    <span>{round.kind === 'draw' ? '你的猜詞' : `猜猜${host?.name || '出题人'}会怎么答`}</span>
                                     <input type="text" value={choice} maxLength={180} autoComplete="off" disabled={!!busy}
-                                        placeholder={round.kind === 'draw' ? '写下一个词' : '写下你的猜测'}
+                                        placeholder={round.kind === 'draw' ? '寫下一個詞' : '寫下你的猜測'}
                                         onChange={e => setAnswer(e.target.value)} />
                                 </label>}
                                 <button type="submit" className="gg-primary" disabled={!choice.trim() || !!busy}>
-                                    {round.kind === 'avoid' ? '锁定选择' : '提交猜测'}<ArrowRight aria-hidden="true" />
+                                    {round.kind === 'avoid' ? '鎖定選擇' : '提交猜測'}<ArrowRight aria-hidden="true" />
                                 </button>
                             </form>
                             {round.kind === 'draw' && <div className="gg-extra">
                                 {round.canAddStroke && <button type="button" disabled={!!busy} onClick={() =>
-                                    run(round.kind, 'hint', signal => addGameStroke(round, model, signal), setRound)}>请画手补一笔</button>}
-                                <button type="button" disabled={!!busy} onClick={() => void endDrawing()}>结束猜测并揭晓</button>
+                                    run(round.kind, 'hint', signal => addGameStroke(round, model, signal), setRound)}>請畫手補一筆</button>}
+                                <button type="button" disabled={!!busy} onClick={() => void endDrawing()}>結束猜測並揭曉</button>
                             </div>}
                         </>}
                         {finished && <div className="gg-actions">
                             <button type="button" className="gg-primary" disabled={!!busy || published} onClick={publish}>
-                                {published ? <Check aria-hidden="true" /> : <PaperPlaneTilt aria-hidden="true" />}{published ? '战报已发到群聊' : '发战报到群聊'}
+                                {published ? <Check aria-hidden="true" /> : <PaperPlaneTilt aria-hidden="true" />}{published ? '戰報已發到群聊' : '發戰報到群聊'}
                             </button>
-                            <button type="button" className="gg-secondary" disabled={!!busy} onClick={() => start(round.kind, nextHost(round.kind))}>再来一局</button>
+                            <button type="button" className="gg-secondary" disabled={!!busy} onClick={() => start(round.kind, nextHost(round.kind))}>再來一局</button>
                         </div>}
                     </>}
                     {busy && <p className="gg-status" role="status">{busyText[busy]}</p>}
-                    {error && <div className="gg-error" role="alert"><p>{error.message}</p><button type="button" onClick={error.retry}>重试</button></div>}
+                    {error && <div className="gg-error" role="alert"><p>{error.message}</p><button type="button" onClick={error.retry}>重試</button></div>}
                 </div>
             </div>
         </dialog>

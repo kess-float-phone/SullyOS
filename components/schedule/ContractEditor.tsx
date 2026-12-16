@@ -118,17 +118,17 @@ export default function ContractEditor({ entry, characters, groups, activeCharac
         </>}>
         <div className="tc-fields">
             <label>名称<input autoFocus aria-label={noun + '名称'} value={title} onChange={e => setTitle(e.target.value)}
-                placeholder={isTask ? '例如，读完这本书' : '例如，第一次见面'} /></label>
-            {isTask && <fieldset className="tc-kind"><legend>约定类型</legend>
+                placeholder={isTask ? '例如，讀完這本書' : '例如，第一次見面'} /></label>
+            {isTask && <fieldset className="tc-kind"><legend>約定類型</legend>
                 {(Object.keys(pactLabels) as (keyof typeof pactLabels)[]).map(k => <button key={k} disabled={k !== pact && (!!sealed || !!task?.isCompleted || !!task?.checkInDates?.length)}
                     aria-pressed={pact === k} onClick={() => setPact(k)}>{pactLabels[k]}</button>)}
             </fieldset>}
-            {isTask && pact === 'habit' && <label>目标次数<input type="number" min={1} step={1} value={count} onChange={e => setCount(e.target.value)} /></label>}
-            {isTask && pact === 'capsule' && (sealed ? <p>胶囊已封存，可在解锁日拆阅。</p> :
-                <label>写给未来的一段话<textarea value={note} onChange={e => setNote(e.target.value)} rows={4} /></label>)}
-            {!isTask && <div className="tc-actions">{coverImage && <TokenImg value={coverImage} className="w-16 h-12 object-cover" alt="封面配图" />}
-                <button disabled={picker.reading} onClick={picker.open}>{picker.reading ? '读取中…' : coverImage ? '更换配图' : '选择封面配图'}</button>{coverImage && <button onClick={() => setCoverImage('')}>移除配图</button>}{picker.input}</div>}
-            {!isTask && <fieldset className="tc-kind"><legend>日期类型</legend>
+            {isTask && pact === 'habit' && <label>目標次數<input type="number" min={1} step={1} value={count} onChange={e => setCount(e.target.value)} /></label>}
+            {isTask && pact === 'capsule' && (sealed ? <p>膠囊已封存，可在解鎖日拆閱。</p> :
+                <label>寫給未來的一段話<textarea value={note} onChange={e => setNote(e.target.value)} rows={4} /></label>)}
+            {!isTask && <div className="tc-actions">{coverImage && <TokenImg value={coverImage} className="w-16 h-12 object-cover" alt="封面配圖" />}
+                <button disabled={picker.reading} onClick={picker.open}>{picker.reading ? '讀取中…' : coverImage ? '更換配圖' : '選擇封面配圖'}</button>{coverImage && <button onClick={() => setCoverImage('')}>移除配圖</button>}{picker.input}</div>}
+            {!isTask && <fieldset className="tc-kind"><legend>日期類型</legend>
                 {(Object.keys(anniversaryKinds) as AnniversaryKind[]).map(next => <button key={next} aria-pressed={kind === next}
                     onClick={() => {
                         if (kind === next) return;
@@ -147,13 +147,13 @@ export default function ContractEditor({ entry, characters, groups, activeCharac
                 }}>{Array.from({ length: 12 }, (_, i) => <option key={i} value={i + 1}>{i + 1} 月</option>)}</select>
                 <select aria-label="日" value={day} onChange={e => setDate(annualDate(month, Number(e.target.value)))}>
                     {Array.from({ length: new Date(2000, month || 1, 0).getDate() }, (_, i) => <option key={i} value={i + 1}>{i + 1} 日</option>)}</select>
-                <label className="tc-year">起始年份（选填）<input inputMode="numeric" maxLength={4} value={annualYear} onChange={e => setAnnualYear(e.target.value.replace(/\D/g, ''))} placeholder="只记月日可留空" /></label>
-                {month === 2 && day === 29 && <small>平年在 2 月 28 日纪念。</small>}
-            </fieldset> : <label>{isTask ? pact === 'capsule' ? '解锁日期' : withAppointment ? '相约日期' : '截止日期（可选）' : kind === 'elapsed' ? '起始日期' : '日期'}
+                <label className="tc-year">起始年份（選填）<input inputMode="numeric" maxLength={4} value={annualYear} onChange={e => setAnnualYear(e.target.value.replace(/\D/g, ''))} placeholder="只記月日可留空" /></label>
+                {month === 2 && day === 29 && <small>平年在 2 月 28 日紀念。</small>}
+            </fieldset> : <label>{isTask ? pact === 'capsule' ? '解鎖日期' : withAppointment ? '相約日期' : '截止日期（可選）' : kind === 'elapsed' ? '起始日期' : '日期'}
                 <input aria-label={noun + '日期'} type="date" disabled={!!sealed} value={date} onChange={e => setDate(e.target.value)} /></label>}
             <div className="tc-role">
                 <CharacterGroupFilterBar characters={characters} groups={groups} value={group} onChange={setGroup} dark={dark} />
-                <label>关联角色<select value={role} onChange={e => {
+                <label>關聯角色<select value={role} onChange={e => {
                     setRole(e.target.value); if (!withAppointment) setPartner(e.target.value);
                 }}><option value="">请选择</option>
                     {role && !characters.some(c => c.id === role) && <option value={role}>已移除的角色</option>}
@@ -161,11 +161,11 @@ export default function ContractEditor({ entry, characters, groups, activeCharac
             </div>
             {!isTask && <label className="tc-check"><input type="checkbox" checked={withAppointment} onChange={e => setWithAppointment(e.target.checked)} />加入角色日程</label>}
             {withAppointment && <div className="tc-appointment-fields">
-                {!isTask && <label>约定角色<select value={partner} onChange={e => setPartner(e.target.value)}>
+                {!isTask && <label>約定角色<select value={partner} onChange={e => setPartner(e.target.value)}>
                     <option value="">请选择</option>{characters.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>}
-                <label>约定时间 · {tzShortLabel(zone)}<input type="time" aria-label="约定时间" value={time} onChange={e => setTime(e.target.value)} /></label>
-                <label>约定活动<input value={activity} onChange={e => setActivity(e.target.value)} placeholder="例如，一起去散步" /></label>
-                {preview && <p className="tc-preview">{partnerProfile?.name} 当地时间 <strong>{preview.date} {preview.time}</strong>{preview.date !== previewDate && '（跨日）'}</p>}
+                <label>約定時間 · {tzShortLabel(zone)}<input type="time" aria-label="約定時間" value={time} onChange={e => setTime(e.target.value)} /></label>
+                <label>約定活動<input value={activity} onChange={e => setActivity(e.target.value)} placeholder="例如，一起去散步" /></label>
+                {preview && <p className="tc-preview">{partnerProfile?.name} 當地時間 <strong>{preview.date} {preview.time}</strong>{preview.date !== previewDate && '（跨日）'}</p>}
             </div>}
             {error && <p role="alert" className="tc-error">{error}</p>}
         </div>

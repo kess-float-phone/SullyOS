@@ -22,9 +22,9 @@ const HotNewsWidget: React.FC<LauncherWidgetProps> = ({ size, editing, staticPre
 
     return (
         <WidgetCard kind={KIND} size={size} editing={editing} onClick={() => openApp(AppID.HotNews)} className="flex flex-col gap-1 p-3.5">
-            <WidgetAppHeader app={AppID.HotNews} title="热点榜"
+            <WidgetAppHeader app={AppID.HotNews} title="熱點榜"
                 right={news && <span className="sully-widget-time shrink-0 text-[10px] font-medium opacity-60 tabular-nums">{updatedAgoText(news.fetchedAt)}</span>} />
-            {news === null && <WidgetPlaceholder>还没抓到过热点，点开看看</WidgetPlaceholder>}
+            {news === null && <WidgetPlaceholder>還沒抓到過熱點，點開看看</WidgetPlaceholder>}
             {news && (
                 <span className="flex-1 min-h-0 flex flex-col justify-around">
                     {news.rows.map((row, index) => (
@@ -34,7 +34,7 @@ const HotNewsWidget: React.FC<LauncherWidgetProps> = ({ size, editing, staticPre
                             <span className="sully-widget-text flex-1 min-w-0 truncate text-[12px] font-medium">{row.title}</span>
                             {row.hot && (
                                 <span className="sully-widget-label shrink-0 px-1 rounded text-[9px] font-bold leading-[14px]"
-                                    style={{ color: accent, background: 'color-mix(in srgb, currentColor 16%, transparent)' }}>热</span>
+                                    style={{ color: accent, background: 'color-mix(in srgb, currentColor 16%, transparent)' }}>熱</span>
                             )}
                             {withSource && row.source && <span className="sully-widget-meta shrink-0 text-[10px] opacity-55">{row.source}</span>}
                         </span>

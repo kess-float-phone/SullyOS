@@ -121,7 +121,7 @@ export function AtelierPartStrip({
                         </span>
                         {locked && <LockSimple className="atelier-lock" size={12} weight="fill" />}
                         <span className="atelier-part-name">{part.name}</span>
-                        {locked && <small className="atelier-pack-price">整包 {ingredientPackPrices[slot.key.split('_')[0] as keyof typeof ingredientPackPrices]} 币</small>}
+                        {locked && <small className="atelier-pack-price">整包 {ingredientPackPrices[slot.key.split('_')[0] as keyof typeof ingredientPackPrices]} 幣</small>}
                     </button>
                 );
             })}

@@ -47,13 +47,13 @@ export default function FriendFeedWeiboHome({circleId,mode,theme,user,cache,scro
         return()=>{controller.current?.abort();running.current=false;window.removeEventListener(WEIBO_CONNECTION_CHANGED,changed);};
     },[circleId,mode]);
     const pull=useFriendFeedPullRefresh(scroller,!busy,()=>void load());
-    return <section aria-label="微博首页" className="ff-weibo-home">
-        <div className="ff-weibo-home-toolbar"><div><strong>{mode==='default'?'默认关注':'最新关注'}</strong><small>{mode==='default'?'按微博推荐顺序展示':'按发布时间展示'}</small></div>
-            <button className="ff-setting-link" onClick={onSettings}>首页设置</button><button className="ff-setting-link" disabled={busy} onClick={()=>void load()}><ArrowClockwise size={18}/>刷新微博首页</button></div>
-        {(pull>0||status)&&<p className="ff-setting-status" role="status">{pull?(pull>=42?'松开刷新':'下拉刷新'):status}</p>}
+    return <section aria-label="微博首頁" className="ff-weibo-home">
+        <div className="ff-weibo-home-toolbar"><div><strong>{mode==='default'?'預設關注':'最新關注'}</strong><small>{mode==='default'?'按微博推薦順序展示':'按釋出時間展示'}</small></div>
+            <button className="ff-setting-link" onClick={onSettings}>首頁設定</button><button className="ff-setting-link" disabled={busy} onClick={()=>void load()}><ArrowClockwise size={18}/>重新整理微博首頁</button></div>
+        {(pull>0||status)&&<p className="ff-setting-status" role="status">{pull?(pull>=42?'鬆開重新整理':'下拉重新整理'):status}</p>}
         {error&&<p className="friend-feed-error" role="alert">{error}</p>}
         <div className="friend-feed-posts">{batch?.posts.filter(source=>!hiddenIds.includes(source.externalId)).map((source,index)=><WeiboPostCard key={source.externalId} source={source} index={index} theme={theme} user={user} onComment={()=>onPost(source)}/>)}</div>
-        {!!batch?.cursor&&batch.posts.length<200&&<button className="friend-feed-more" disabled={busy} onClick={()=>void load(true)}>继续看微博</button>}
-        {!readWeiboConnection()&&<button className="ff-setting-button ff-setting-primary" onClick={onSettings}>连接微博</button>}
+        {!!batch?.cursor&&batch.posts.length<200&&<button className="friend-feed-more" disabled={busy} onClick={()=>void load(true)}>繼續看微博</button>}
+        {!readWeiboConnection()&&<button className="ff-setting-button ff-setting-primary" onClick={onSettings}>連線微博</button>}
     </section>;
 }

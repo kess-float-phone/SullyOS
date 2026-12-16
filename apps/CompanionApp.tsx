@@ -509,7 +509,7 @@ function CompanionCall({ archive, char, returnToPartners, user, api: storedApi, 
     cameraHintTrigger.current = event.currentTarget;
     setSettings('camera');
   }}>{label}</button>;
-  const serviceLinks = <nav className="companion-tool-list companion-services" aria-label="服务设置">
+  const serviceLinks = <nav className="companion-tool-list companion-services" aria-label="服務設定">
     {([
       ['dialogue', SlidersHorizontal, resolveDialogueApi(api, char, api.companionDialogueApi).model || '待配置'],
       ['video', VideoCamera, COMPANION_VIDEO_PROVIDERS[videoProvider].name],
@@ -560,31 +560,31 @@ function CompanionCall({ archive, char, returnToPartners, user, api: storedApi, 
       <header className="companion-header">
         <button type="button" aria-label="返回桌面" onClick={() => { if (away.current) close(); else void leaveOuting(close); }}><ArrowLeft size={22}/></button>
         <div className="companion-title"><strong>{char.name}</strong><small>{publicStatus}</small></div>
-        <div className="companion-head-tools"><button type="button" className="companion-log-entry" aria-label="历史记录" onClick={openHistory}><ClockCounterClockwise size={17}/><span>历史</span></button>
-        <button type="button" ref={wrench} aria-label="同行设置" title="通话工具" onClick={() => setSettings('home')}><Wrench size={21}/></button></div>
+        <div className="companion-head-tools"><button type="button" className="companion-log-entry" aria-label="歷史記錄" onClick={openHistory}><ClockCounterClockwise size={17}/><span>歷史</span></button>
+        <button type="button" ref={wrench} aria-label="同行設定" title="通話工具" onClick={() => setSettings('home')}><Wrench size={21}/></button></div>
       </header>
       <div className="companion-stage" data-layout={roleCamera.view === 'off' ? 'overlay' : layout} data-camera-main={cameraMain} data-camera={camera ? 'on' : 'off'} data-vision={analysisPaused ? 'paused' : observing ? 'analyzing' : 'idle'}>
         <div className="companion-scene">
           {idleBackground && !camera && roleCamera.enabled && <img className="companion-call-background" src={idleBackground} alt=""/>}
-          <video ref={videoRef} muted playsInline autoPlay aria-label="摄像头实时画面" className={camera || cameraPending ? 'is-on' : ''}/>
+          <video ref={videoRef} muted playsInline autoPlay aria-label="攝像頭實時畫面" className={camera || cameraPending ? 'is-on' : ''}/>
           <div className="companion-role-pane">{foreground && roleCamera.view !== 'off' && !avatarSettings && <RolePlacementLayer key={char.id} control={placement}
             sceneModel={roleCamera.view === 'model' && char.videoAvatar?.format === 'live2d'}
-            className="companion-foreground" view={roleCamera.view} label="角色画面">
+            className="companion-foreground" view={roleCamera.view} label="角色畫面">
               <CompanionCharacterView key={char.id} char={char} view={roleCamera.view} immersive={immersive}
                 direction={latest?.role === 'assistant' && latest.status !== 'interrupted' ? latest.performance : undefined}
                 spokenText={latest?.role === 'assistant' && latest.status !== 'interrupted' ? latest.text : undefined}
                 motion={busyTalking ? 'speaking' : listening ? 'listening' : 'idle'}/>
           </RolePlacementLayer>}</div>
         </div>
-        {!camera && roleCamera.view === 'off' && <div className="companion-lens-off"><CameraSlash size={28}/><span>{cameraPending ? '正在开启镜头' : '双方镜头已关闭'}</span></div>}
-        <div className="companion-lenses" role="group" aria-label="镜头开关">
+        {!camera && roleCamera.view === 'off' && <div className="companion-lens-off"><CameraSlash size={28}/><span>{cameraPending ? '正在開啟鏡頭' : '雙方鏡頭已關閉'}</span></div>}
+        <div className="companion-lenses" role="group" aria-label="鏡頭開關">
           <button type="button" aria-pressed={camera} ref={cameraToggle} aria-label={cameraAction} title={cameraAction} onClick={() => void toggleCamera()}>
-            {camera ? <Camera size={17}/> : <CameraSlash size={17}/>}<span>{cameraPending ? '开启中…' : '我的镜头'}</span></button>
-          <button type="button" aria-pressed={roleCamera.enabled} aria-label={roleCamera.enabled ? '关闭角色镜头' : '开启角色镜头'} onClick={roleCamera.toggle}>
-            {roleCamera.enabled ? <Camera size={17}/> : <CameraSlash size={17}/>}<span>角色镜头</span></button>
+            {camera ? <Camera size={17}/> : <CameraSlash size={17}/>}<span>{cameraPending ? '開啟中…' : '我的鏡頭'}</span></button>
+          <button type="button" aria-pressed={roleCamera.enabled} aria-label={roleCamera.enabled ? '關閉角色鏡頭' : '開啟角色鏡頭'} onClick={roleCamera.toggle}>
+            {roleCamera.enabled ? <Camera size={17}/> : <CameraSlash size={17}/>}<span>角色鏡頭</span></button>
         </div>
-        {camera && (observing || !companionVideoReady(videoApi)) && <span className="companion-scene-status">{observing ? '正在看' : '仅实时预览'}</span>}
-        {camera && analysisPaused && <button type="button" className="companion-retry" onClick={retryVideo} aria-label="重试视频理解">镜头已开 · 视频理解已暂停　<strong>重试</strong></button>}
+        {camera && (observing || !companionVideoReady(videoApi)) && <span className="companion-scene-status">{observing ? '正在看' : '僅實時預覽'}</span>}
+        {camera && analysisPaused && <button type="button" className="companion-retry" onClick={retryVideo} aria-label="重試影片理解">鏡頭已開 · 影片理解已暫停　<strong>重試</strong></button>}
       </div>
       {latest && <CompanionSubtitles key={latest.id} line={latest} clock={subtitleClock} visible={foreground && !overlay}
         original={latest.role === 'assistant' ? stripTtsMarkupForDisplay(latest.text, api) : latest.text}
@@ -593,43 +593,43 @@ function CompanionCall({ archive, char, returnToPartners, user, api: storedApi, 
       <footer className="companion-controls">
         {error && <div className="companion-error" role="alert">
           <span>{typeof error === 'string' ? error : error.setting === 'camera' ? <>
-            {error.message}{cameraSettingLink('摄像头来源')}选择设备。
-            {error.suggestVts && <>用 VTS 时，先开启虚拟输出，再选{cameraSettingLink('VTubeStudioCam')}。</>}
-          </> : <>{error.message} <button type="button" className="companion-error-action" onClick={() => error.setting === 'stt' ? openSettings('stt', speechProvider) : openService('dialogue')}>{error.setting === 'stt' ? '语音识别设置' : '对话模型设置'}</button></>}</span>
-          <button type="button" className="companion-error-close" aria-label="关闭提示" onClick={() => setError('')}>×</button>
+            {error.message}{cameraSettingLink('摄像头来源')}選擇裝置。
+            {error.suggestVts && <>用 VTS 時，先開啟虛擬輸出，再選{cameraSettingLink('VTubeStudioCam')}。</>}
+          </> : <>{error.message} <button type="button" className="companion-error-action" onClick={() => error.setting === 'stt' ? openSettings('stt', speechProvider) : openService('dialogue')}>{error.setting === 'stt' ? '語音識別設定' : '對話模型設定'}</button></>}</span>
+          <button type="button" className="companion-error-close" aria-label="關閉提示" onClick={() => setError('')}>×</button>
         </div>}
         {partial && <div className="companion-partial">{partial}</div>}
-        {pendingInput && <div className="companion-pending" role="status" aria-label="下一轮待发送"><strong>下一轮待发送</strong> {pendingInput}</div>}
+        {pendingInput && <div className="companion-pending" role="status" aria-label="下一輪待傳送"><strong>下一輪待傳送</strong> {pendingInput}</div>}
         {composerOpen && <form data-call-composer onSubmit={event => { event.preventDefault(); send(); }}>
-          <input aria-label="对同行伙伴说" placeholder={listening ? '正在听，也可以打字…' : '说点什么…'} value={input} onChange={event => {
+          <input aria-label="對同行夥伴說" placeholder={listening ? '正在聽，也可以打字…' : '說點什麼…'} value={input} onChange={event => {
             draftSpeechAt.current = undefined; draftText.current = event.target.value; draftTones.current = []; setInput(event.target.value);
           }}/>
-          <button type="button" aria-label="收起输入框" onClick={() => { appendDictation(interim.current); stopMic(); setComposerOpen(false); }}>×</button>
-          <button type="submit" aria-label="发送" disabled={!(input + partial).trim() || (fileSpeech && listening)}><ArrowUp size={19}/></button></form>}
+          <button type="button" aria-label="收起輸入框" onClick={() => { appendDictation(interim.current); stopMic(); setComposerOpen(false); }}>×</button>
+          <button type="submit" aria-label="傳送" disabled={!(input + partial).trim() || (fileSpeech && listening)}><ArrowUp size={19}/></button></form>}
         <div className="companion-actions">
-          <button aria-label="麦克风" aria-expanded={composerOpen} aria-pressed={listening} onClick={toggleMic} disabled={fileSpeech && micStatus === '正在转写'}><Microphone size={21}/><span>{micStatus === '正在转写' ? '转写中' : listening ? '结束听写' : '麦克风'}</span></button>
+          <button aria-label="麦克风" aria-expanded={composerOpen} aria-pressed={listening} onClick={toggleMic} disabled={fileSpeech && micStatus === '正在转写'}><Microphone size={21}/><span>{micStatus === '正在转写' ? '轉寫中' : listening ? '結束聽寫' : '麦克风'}</span></button>
           <button aria-pressed={voiceEnabled && canVoice} onClick={() => { voiceOn.current = !voiceEnabled; setVoiceEnabled(!voiceEnabled); voice.current.prime(); void session.current?.skipReply(); }} disabled={!canVoice}>{voiceEnabled && canVoice ? <SpeakerHigh size={21}/> : <SpeakerSlash size={21}/>}<span>{canVoice ? voiceEnabled ? '角色语音' : '文字模式' : '未配音色'}</span></button>
           <button type="button" disabled={!canReroll} onClick={() => void reroll()}><ArrowsClockwise size={21}/><span>重新生成</span></button>
-          <button onClick={() => void session.current?.skipReply()}><Stop size={21}/><span>打断</span></button>
-          <button className="companion-hangup" onClick={() => void leaveOuting(returnToPartners)}><PhoneDisconnect size={21} weight="fill"/><span>结束同行</span></button>
+          <button onClick={() => void session.current?.skipReply()}><Stop size={21}/><span>打斷</span></button>
+          <button className="companion-hangup" onClick={() => void leaveOuting(returnToPartners)}><PhoneDisconnect size={21} weight="fill"/><span>結束同行</span></button>
         </div>
       </footer>
     </div>
-    {foreground && introOpen && !service && <CompanionDialog title="开始同行" toolDetail close={dismissIntro}>
-      <p>想让角色看街景、听你说话，可以在这里选配。</p>
+    {foreground && introOpen && !service && <CompanionDialog title="開始同行" toolDetail close={dismissIntro}>
+      <p>想讓角色看街景、聽你說話，可以在這裡選配。</p>
       {serviceLinks}
-      <button type="button" className="companion-primary" onClick={dismissIntro}>进入同行</button>
+      <button type="button" className="companion-primary" onClick={dismissIntro}>進入同行</button>
     </CompanionDialog>}
     {foreground && settings && !service && !avatarSettings && !historyOpen && <CompanionDialog toolPage={settings}
       title={{ home: '通话工具', camera: '镜头与形象', services: '连接与服务', outing: '亮屏与暂离', quick: '即时接话', debug: '本轮调试' }[settings]}
       close={settings === 'home' || cameraHintTrigger.current ? closeTools : () => setSettings('home')} dismissTools={closeTools}
       focusTarget={settings === 'camera' && cameraHintTrigger.current ? cameraSelect : undefined}>
       {settings === 'home' && <>
-        <section aria-label="回复方式" className="companion-reply-options">
-          <h3>回复方式</h3>
+        <section aria-label="回覆方式" className="companion-reply-options">
+          <h3>回覆方式</h3>
           <div className="companion-tool-row"><Timer size={22} aria-hidden="true"/>
-            <span className="companion-tool-copy"><strong>自动续聊</strong><small>角色说完后，安静多久再接着聊</small></span>
-            <CallChoice label="自动续聊" value={String(idleSeconds)} options={[{ value: '0', label: '关闭' }, { value: '30', label: '30 秒' }, { value: '60', label: '1 分钟' }]} onChange={value => {
+            <span className="companion-tool-copy"><strong>自動續聊</strong><small>角色說完後，安靜多久再接著聊</small></span>
+            <CallChoice label="自動續聊" value={String(idleSeconds)} options={[{ value: '0', label: '关闭' }, { value: '30', label: '30 秒' }, { value: '60', label: '1 分钟' }]} onChange={value => {
               const next = Number(value);
               if (next !== 0 && next !== 30 && next !== 60) return;
               if (!next) session.current?.stopIdleConversation(); else voice.current.prime();
@@ -639,62 +639,62 @@ function CompanionCall({ archive, char, returnToPartners, user, api: storedApi, 
             }}/>
           </div>
           <div className="companion-tool-row">
-            <label htmlFor="companion-quick-toggle"><strong>即时接话</strong></label>
-            <button type="button" data-tool="quick" className="companion-help-button" aria-label="了解即时接话" onClick={() => {
+            <label htmlFor="companion-quick-toggle"><strong>即時接話</strong></label>
+            <button type="button" data-tool="quick" className="companion-help-button" aria-label="瞭解即時接話" onClick={() => {
               trackEvent('打开同行接话说明'); setSettings('quick');
             }}><Question size={18}/></button>
-            <input id="companion-quick-toggle" aria-label="即时接话" className="companion-switch" type="checkbox" checked={quickEnabled} onChange={event => {
+            <input id="companion-quick-toggle" aria-label="即時接話" className="companion-switch" type="checkbox" checked={quickEnabled} onChange={event => {
               const enabled = event.target.checked;
               if (saveQuickReply) saveQuickReply(enabled); else setLocalQuickReply(enabled);
               trackEvent('开关同行即时接话', { 状态: enabled ? '开' : '关' });
             }}/>
           </div>
         </section>
-        <section aria-label="交谈偏好" className="companion-call-preferences">
+        <section aria-label="交談偏好" className="companion-call-preferences">
             <label className="companion-tool-row"><Waveform size={22} aria-hidden="true"/>
-              <span className="companion-tool-copy"><strong>插话打断</strong><small id="companion-interrupt-hint">{bargeIn ? '点发送时打断当前回复' : '点发送后排到下一轮'}</small></span>
-              <input aria-label="插话打断" aria-describedby="companion-interrupt-hint" className="companion-switch" type="checkbox" checked={bargeIn} onChange={event => {
+              <span className="companion-tool-copy"><strong>插話打斷</strong><small id="companion-interrupt-hint">{bargeIn ? '點傳送時打斷目前回覆' : '點傳送後排到下一輪'}</small></span>
+              <input aria-label="插話打斷" aria-describedby="companion-interrupt-hint" className="companion-switch" type="checkbox" checked={bargeIn} onChange={event => {
                 if (saveBargeIn) saveBargeIn(event.target.checked); else setLocalBargeIn(event.target.checked);
               }}/>
             </label>
             <div className="companion-tool-row"><Translate size={22} aria-hidden="true"/>
-              <span className="companion-tool-copy"><strong>通话翻译</strong></span>
-              <CallChoice label="通话翻译" value={language} options={VOICE_LANGUAGE_OPTIONS.map(option => ({ ...option, label: option.value ? option.label : '关闭' }))} onChange={value => {
+              <span className="companion-tool-copy"><strong>通話翻譯</strong></span>
+              <CallChoice label="通話翻譯" value={language} options={VOICE_LANGUAGE_OPTIONS.map(option => ({ ...option, label: option.value ? option.label : '关闭' }))} onChange={value => {
                 if (saveLanguage) saveLanguage(char.id, value); else setDemoLanguage(value);
                 trackEvent('设置通话语音语种', { 语种: voiceLanguageAnalyticsValue(value) });
               }}/>
             </div>
         </section>
-          <nav className="companion-tool-list companion-menu-index" aria-label="设备与服务">
-            <button type="button" aria-label="镜头与形象" data-tool="camera" className="companion-tool-row" onClick={() => setSettings('camera')}>
-              <VideoCamera size={22} aria-hidden="true"/><span className="companion-tool-copy"><strong>镜头与形象</strong></span><small>{layouts[layout]}</small><CaretRight size={17} aria-hidden="true"/>
+          <nav className="companion-tool-list companion-menu-index" aria-label="裝置與服務">
+            <button type="button" aria-label="鏡頭與形象" data-tool="camera" className="companion-tool-row" onClick={() => setSettings('camera')}>
+              <VideoCamera size={22} aria-hidden="true"/><span className="companion-tool-copy"><strong>鏡頭與形象</strong></span><small>{layouts[layout]}</small><CaretRight size={17} aria-hidden="true"/>
             </button>
-            <button type="button" aria-label="连接与服务" data-tool="services" className="companion-tool-row" onClick={() => setSettings('services')}>
-              <PlugsConnected size={22} aria-hidden="true"/><span className="companion-tool-copy"><strong>连接与服务</strong></span><small>视频与语音</small><CaretRight size={17} aria-hidden="true"/>
+            <button type="button" aria-label="連線與服務" data-tool="services" className="companion-tool-row" onClick={() => setSettings('services')}>
+              <PlugsConnected size={22} aria-hidden="true"/><span className="companion-tool-copy"><strong>連線與服務</strong></span><small>影片與語音</small><CaretRight size={17} aria-hidden="true"/>
             </button>
-            <button type="button" aria-label="亮屏与暂离" data-tool="outing" className="companion-tool-row" onClick={() => setSettings('outing')}>
-              <SunHorizon size={22} aria-hidden="true"/><span className="companion-tool-copy"><strong>亮屏与暂离</strong></span><CaretRight size={17} aria-hidden="true"/>
+            <button type="button" aria-label="亮屏與暫離" data-tool="outing" className="companion-tool-row" onClick={() => setSettings('outing')}>
+              <SunHorizon size={22} aria-hidden="true"/><span className="companion-tool-copy"><strong>亮屏與暫離</strong></span><CaretRight size={17} aria-hidden="true"/>
             </button>
           </nav>
         <button type="button" data-tool="debug" className="companion-tool-advanced" onClick={() => setSettings('debug')}>
-          <SlidersHorizontal size={18}/>本轮调试<CaretRight size={15}/>
+          <SlidersHorizontal size={18}/>本輪除錯<CaretRight size={15}/>
         </button>
       </>}
-      {settings === 'outing' && <section className="companion-tool-group"><p className="companion-preference-note">下次进入同行时沿用。</p><div className="companion-tool-list">
+      {settings === 'outing' && <section className="companion-tool-group"><p className="companion-preference-note">下次進入同行時沿用。</p><div className="companion-tool-list">
         <label className="companion-tool-row"><span className="companion-tool-copy"><strong>保持亮屏</strong><small id="companion-wake-hint" role="status">{wake.hint}</small></span>
           <input className="companion-switch" type="checkbox" aria-label="保持亮屏" aria-describedby="companion-wake-hint" disabled={!wake.supported} checked={keepAwake} onChange={event => {
             savePreference({ companionKeepAwake: event.target.checked }); trackEvent('开关同行保持亮屏', { 状态: event.target.checked ? '开' : '关' });
           }}/>
         </label>
-        <label className="companion-tool-row"><span className="companion-tool-copy"><strong>暂离时继续同行</strong><small id="companion-away-hint">切到桌面或其他应用时，已开启的镜头和麦克风会继续向所选服务发送。手机锁屏或冻结网页时可能暂停。</small></span>
-          <input className="companion-switch" type="checkbox" aria-label="暂离时继续同行" aria-describedby="companion-away-hint" checked={continueAway} onChange={event => {
+        <label className="companion-tool-row"><span className="companion-tool-copy"><strong>暫離時繼續同行</strong><small id="companion-away-hint">切到桌面或其他應用時，已開啟的鏡頭和麥克風會繼續向所選服務傳送。手機鎖屏或凍結網頁時可能暫停。</small></span>
+          <input className="companion-switch" type="checkbox" aria-label="暫離時繼續同行" aria-describedby="companion-away-hint" checked={continueAway} onChange={event => {
             savePreference({ companionContinueAway: event.target.checked }); trackEvent('开关同行暂离继续', { 状态: event.target.checked ? '开' : '关' });
           }}/>
         </label>
       </div></section>}
       {settings === 'camera' && <>
-        <section><h3>双镜头布局</h3>
-          <div className="companion-layout-picker" role="radiogroup" aria-label="画面布局">
+        <section><h3>雙鏡頭佈局</h3>
+          <div className="companion-layout-picker" role="radiogroup" aria-label="畫面佈局">
             {(Object.keys(layouts) as (keyof typeof layouts)[]).map(value =>
               <label key={value}>
                 <input type="radio" name="companion-layout" value={value} checked={layout === value}
@@ -703,22 +703,22 @@ function CompanionCall({ archive, char, returnToPartners, user, api: storedApi, 
                 <span>{layouts[value]}</span>
               </label>)}
           </div>
-          {layout === 'pip' && <fieldset className="companion-main-picker"><legend>主画面</legend>
+          {layout === 'pip' && <fieldset className="companion-main-picker"><legend>主畫面</legend>
             {(['role', 'camera'] as const).map(side => <label key={side}><input type="radio" name="companion-pip-main"
-              checked={cameraMain === (side === 'camera')} onChange={() => setCameraMain(side === 'camera')}/>{side === 'role' ? '角色' : '我的镜头'}</label>)}
+              checked={cameraMain === (side === 'camera')} onChange={() => setCameraMain(side === 'camera')}/>{side === 'role' ? '角色' : '我的鏡頭'}</label>)}
           </fieldset>}
         </section>
-        <section><h3>角色画面</h3><div className="companion-option"><span>角色镜头形象</span><RoleCameraSelect char={char} camera={roleCamera}/></div>
-          <label className="companion-tool-row"><span className="companion-tool-copy"><strong>沉浸式表演</strong><small id="companion-acting-hint">动态模型随台词做动作，见面立绘切换已配置的表情，Chibi 保持原样。生成可能稍慢，取决于对话模型。</small></span>
+        <section><h3>角色畫面</h3><div className="companion-option"><span>角色鏡頭形象</span><RoleCameraSelect char={char} camera={roleCamera}/></div>
+          <label className="companion-tool-row"><span className="companion-tool-copy"><strong>沉浸式表演</strong><small id="companion-acting-hint">動態模型隨臺詞做動作，見面立繪切換已配置的表情，Chibi 保持原樣。生成可能稍慢，取決於對話模型。</small></span>
             <input type="checkbox" className="companion-switch" aria-label="沉浸式表演" aria-describedby="companion-acting-hint" checked={immersive} onChange={event => {
               const on = event.target.checked; setImmersive(on); trackEvent('开关同行沉浸式表演', { 状态: on ? '开' : '关' });
             }}/>
           </label>
           <ResetRolePlacement control={placement}/>
-          <p className="companion-preference-note">鼠标左键拖动角色。触屏用双指移动、缩放或旋转。</p>
+          <p className="companion-preference-note">滑鼠左鍵拖動角色。觸屏用雙指移動、縮放或旋轉。</p>
           {editAvatar && <button className="companion-link" onClick={() => { stopConversation(); setAvatarSettings(true); }}>管理角色形象</button>}
         </section>
-        <section><h3>我的画面</h3><CompanionCameraSource selectRef={cameraSelect} selected={cameraDeviceId} active={camera} change={deviceId => {
+        <section><h3>我的畫面</h3><CompanionCameraSource selectRef={cameraSelect} selected={cameraDeviceId} active={camera} change={deviceId => {
           const reopen = cameraWanted.current;
           stopCamera(); setCameraDeviceId(deviceId); setError('');
           if (reopen) void openCamera(deviceId);
@@ -726,32 +726,32 @@ function CompanionCall({ archive, char, returnToPartners, user, api: storedApi, 
       </>}
       {settings === 'services' && serviceLinks}
       {settings === 'quick' && <section className="companion-quick-help">
-        <p>想让角色快点接上你的话，可以开启即时接话。角色只带上精简人设、已有的画面描述和本次同行最近 20 条对话，先回应眼前这一句。长台词取节选，你刚说的话会完整保留。</p>
-        <p>接话跳过记忆召回。正式回复同时准备完整上下文，稍后接着聊。</p>
-        <dl><dt>你</dt><dd>这个好好看。</dd>
-          <dt>即时接话</dt><dd>是好看！你戴上给我瞧瞧？</dd>
-          <dt>正式回复</dt><dd>我想起来了，它跟你上次买的那条围巾是一个绿。配在一起，应该刚刚好。</dd></dl>
-        <p>这是测试功能。每次回应你的发言可能多用一次对话 API。提示词短一些，实际要等多久仍取决于模型。</p>
-        <div className="companion-option"><span>接话模型</span><CallChoice label="接话模型" value={config.companionQuickApi?.presetId || (config.companionQuickApi ? 'snapshot' : '')}
+        <p>想讓角色快點接上你的話，可以開啟即時接話。角色只帶上精簡人設、已有的畫面描述和本次同行最近 20 條對話，先回應眼前這一句。長臺詞取節選，你剛說的話會完整保留。</p>
+        <p>接話跳過記憶召回。正式回覆同時準備完整上下文，稍後接著聊。</p>
+        <dl><dt>你</dt><dd>這個好好看。</dd>
+          <dt>即時接話</dt><dd>是好看！你戴上給我瞧瞧？</dd>
+          <dt>正式回覆</dt><dd>我想起來了，它跟你上次買的那條圍巾是一個綠。配在一起，應該剛剛好。</dd></dl>
+        <p>這是測試功能。每次回應你的發言可能多用一次對話 API。提示詞短一些，實際要等多久仍取決於模型。</p>
+        <div className="companion-option"><span>接話模型</span><CallChoice label="接話模型" value={config.companionQuickApi?.presetId || (config.companionQuickApi ? 'snapshot' : '')}
           options={[{ value: '', label: '跟随正式回复' }, ...(config.companionQuickApi && !quickPresets.some(p => p.id === config.companionQuickApi?.presetId)
             ? [{ value: config.companionQuickApi.presetId || 'snapshot', label: config.companionQuickApi.model }] : []),
             ...quickPresets.map(p => ({ value: p.id, label: p.name }))]}
           onChange={id => { const preset = quickPresets.find(p => p.id === id); savePreference({ companionQuickApi: preset ? slotFromPreset(preset) : undefined }); }}/></div>
-        {quickEnabled && <label>接话设定<textarea value={style} maxLength={2400} disabled={!!session.current} onChange={event => setStyle(event.target.value)}/></label>}
+        {quickEnabled && <label>接話設定<textarea value={style} maxLength={2400} disabled={!!session.current} onChange={event => setStyle(event.target.value)}/></label>}
       </section>}
-      {settings === 'debug' && <><section><h3>本轮回复</h3>
-        <p>正式回复沿用{char.name}的聊天设置，{resolveContextRangeMode(char) === 'adaptive' ? '读取记忆水位线之后的聊天记录' : `最多读取最近 ${clampManualContextLimit(char.contextLimit)} 条聊天记录`}。</p>
+      {settings === 'debug' && <><section><h3>本輪迴覆</h3>
+        <p>正式回覆沿用{char.name}的聊天設定，{resolveContextRangeMode(char) === 'adaptive' ? '讀取記憶水位線之後的聊天記錄' : `最多读取最近 ${clampManualContextLimit(char.contextLimit)} 条聊天记录`}。</p>
         <CompanionReplyProgress store={debug}/><CompanionDebugPanel store={debug}/>
-      </section>{(listening || camera || observation) && <section><h3>声音与画面</h3>
+      </section>{(listening || camera || observation) && <section><h3>聲音與畫面</h3>
         {listening && <p>{micStatus}</p>}<LiveCompanionMicMeter levels={micLevels} active={listening}/>
         <CompanionVideoStatus active={camera} analyzing={observing} paused={analysisPaused} configured={companionVideoReady(videoApi)}
           clip={analysisClip} lastSeen={observation?.to} problem={analysisProblem} retry={retryVideo} configure={() => openService('video')}/>
-        {observation && <details><summary>最近理解的视频</summary><p>{observationText(observation)}</p>{observation.imageNote && <p>{observation.imageNote}</p>}</details>}
+        {observation && <details><summary>最近理解的影片</summary><p>{observationText(observation)}</p>{observation.imageNote && <p>{observation.imageNote}</p>}</details>}
       </section>}</>}
     </CompanionDialog>}
     {foreground && historyOpen && <CompanionHistory lines={lines} charId={charId} charName={char.name} userName={user.name}
       liveSpeaking={Boolean(busyTalking && voiceEnabled && canVoice)} stopListening={() => { if (listening) stopMic(); }} close={() => setHistoryOpen(false)}/>}
-    {foreground && avatarSettings && <React.Suspense fallback={<div className="companion-settings" role="status">正在打开角色形象…</div>}>
+    {foreground && avatarSettings && <React.Suspense fallback={<div className="companion-settings" role="status">正在開啟角色形象…</div>}>
       <AvatarSettings key={char.id} char={char} placement={placement} close={() => setAvatarSettings(false)}/>
     </React.Suspense>}
     {foreground && service && <CompanionDialog key={service} title={serviceTitles[service]} toolDetail close={() => setService(null)}>

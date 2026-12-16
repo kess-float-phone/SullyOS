@@ -45,7 +45,7 @@ const LastCallWidget: React.FC<LauncherWidgetProps> = ({ size, config, editing, 
                 <WidgetAvatar char={char} className="w-9 h-9 text-sm" />
                 <span className="flex-1 min-w-0 flex flex-col gap-1">
                     <span className="sully-widget-title block text-[10.5px] font-semibold opacity-65 truncate">{char.name}{time && <span className="sully-widget-time tabular-nums"> · {time}</span>}</span>
-                    {call === null ? <WidgetPlaceholder>还没有通过电话</WidgetPlaceholder> : duration('text-[20px]')}
+                    {call === null ? <WidgetPlaceholder>還沒有透過電話</WidgetPlaceholder> : duration('text-[20px]')}
                 </span>
             </WidgetCard>
         );
@@ -58,7 +58,7 @@ const LastCallWidget: React.FC<LauncherWidgetProps> = ({ size, config, editing, 
             {call === null ? (
                 <span className="flex-1 flex flex-col items-center justify-center gap-2 text-center">
                     <WidgetAvatar char={char} className="w-10 h-10 text-base" />
-                    <WidgetPlaceholder>还没有通过电话</WidgetPlaceholder>
+                    <WidgetPlaceholder>還沒有透過電話</WidgetPlaceholder>
                 </span>
             ) : (
                 <>

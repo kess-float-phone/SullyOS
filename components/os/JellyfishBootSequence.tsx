@@ -95,17 +95,17 @@ const JellyfishBootSequence: React.FC<Props> = ({ dataReady, onDone, poster }) =
       onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); skip(); } }}
       role="button"
       tabIndex={0}
-      aria-label="SullyOS·糯米机，轻触进入"
+      aria-label="SullyOS·糯米機，輕觸進入"
       style={{ opacity: exiting ? 0 : 1, transition: 'opacity ' + EXIT + 'ms ease-in' }}
     >
       {showPoster ? <div className="sully-boot-poster-scene">
         <div className="sully-boot-poster-frame">
-          <img src={poster} alt="SullyOS 糯米机·中秋，月亮上的猫与玉兔" className="sully-boot-poster" draggable={false}
+          <img src={poster} alt="SullyOS 糯米機·中秋，月亮上的貓與玉兔" className="sully-boot-poster" draggable={false}
             onLoad={() => {
               startRef.current = typeof performance !== 'undefined' ? performance.now() : Date.now();
               setPosterLoaded(true);
             }} onError={() => setPosterFailed(true)} />
-          <p className="sully-boot-poster-greeting">欢迎回家</p>
+          <p className="sully-boot-poster-greeting">歡迎回家</p>
         </div>
       </div> : <div className="sully-boot-scene">
         <div className="sully-boot-halo" aria-hidden="true" />
@@ -125,11 +125,11 @@ const JellyfishBootSequence: React.FC<Props> = ({ dataReady, onDone, poster }) =
           <i className="sully-boot-planet planet-one" /><i className="sully-boot-planet planet-two" /><i className="sully-boot-planet planet-three" />
           <i className="sully-boot-spark spark-one" /><i className="sully-boot-spark spark-two" /><i className="sully-boot-spark spark-three" />
         </div>
-        <div className="sully-boot-wordmark">Sully<span>OS<i /></span><small>糯米机</small></div>
+        <div className="sully-boot-wordmark">Sully<span>OS<i /></span><small>糯米機</small></div>
         <div className="sully-boot-rule" aria-hidden="true" />
-        <p className="sully-boot-greeting">欢迎回家</p>
+        <p className="sully-boot-greeting">歡迎回家</p>
       </div>}
-      {cinematic && !exiting && <div className="sully-boot-hint">轻触进入</div>}
+      {cinematic && !exiting && <div className="sully-boot-hint">輕觸進入</div>}
     </div>
   );
 };

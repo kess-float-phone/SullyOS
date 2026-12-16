@@ -21,7 +21,7 @@ export default function DialogueVoicePanel({ lines: initialLines, apiConfig, onC
   };
   return <Modal isOpen onClose={() => { voice.stop(); onClose(); }} title="多人配音">
     <div className="space-y-4">
-      <p className="text-xs text-slate-500">按消息顺序配音，使用各角色已设置的 ElevenLabs 音色。可先修改台词；不会修改原聊天记录。只包含选中的角色文字消息。</p>
+      <p className="text-xs text-slate-500">按訊息順序配音，使用各角色已設定的 ElevenLabs 音色。可先修改臺詞；不會修改原聊天記錄。只包含選中的角色文字訊息。</p>
       <div className="max-h-64 space-y-3 overflow-y-auto">
         {lines.map((line, index) => <label key={index} className="block rounded-xl bg-slate-50 p-3">
           <span className="mb-1 block text-xs font-semibold text-slate-600">{line.character.name}{!line.character.voiceProfile?.elevenLabsVoiceId ? ' · 尚未配置音色' : ''}</span>
@@ -31,10 +31,10 @@ export default function DialogueVoicePanel({ lines: initialLines, apiConfig, onC
       <StreamingVoiceBar state={voice.state} onStop={voice.stop} />
       {error && voice.state?.status !== 'error' && <p role="alert" className="text-xs text-red-600">{error}</p>}
       <div className="flex flex-wrap gap-2">
-        <button disabled={busy || !lines.length} onClick={() => void generate()} className="rounded-xl bg-emerald-600 px-4 py-2 text-sm text-white disabled:opacity-40">生成并播放整段</button>
+        <button disabled={busy || !lines.length} onClick={() => void generate()} className="rounded-xl bg-emerald-600 px-4 py-2 text-sm text-white disabled:opacity-40">生成並播放整段</button>
         {recording && <>
           <button disabled={busy} onClick={() => void voice.replay('dialogue', recording).catch(e => { if (e.name !== 'AbortError') setError(e.message); })} className="rounded-xl bg-slate-100 px-4 py-2 text-sm">重播</button>
-          <button onClick={() => void shareOrDownloadBlob({ blob: recording.blob, fileName: '多人配音.wav', shareTitle: '多人配音' }).catch(e => setError(e.message))} className="rounded-xl bg-slate-100 px-4 py-2 text-sm">保存整段音频</button>
+          <button onClick={() => void shareOrDownloadBlob({ blob: recording.blob, fileName: '多人配音.wav', shareTitle: '多人配音' }).catch(e => setError(e.message))} className="rounded-xl bg-slate-100 px-4 py-2 text-sm">儲存整段音訊</button>
         </>}
       </div>
     </div>

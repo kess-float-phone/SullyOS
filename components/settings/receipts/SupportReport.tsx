@@ -38,15 +38,15 @@ function ReceiptActions({ children, onMemoSearch, busy }: { children: React.Reac
             onClick={() => {
                 if (!help) trackEvent('查看投喂补录说明');
                 setHelp(!help);
-            }}>没有我的？</button>
+            }}>沒有我的？</button>
         <aside id={helpId} hidden={!help} className="feeding-help">
             {onMemoSearch && <>
-                <strong>记得那天给猫儿留过什么话吗？</strong>
-                <p>哪怕付款时间对不上，也可以用原始留言的前两个字，再配上实付金额或完整留言署名，找回你的小票。</p>
+                <strong>記得那天給貓兒留過什麼話嗎？</strong>
+                <p>哪怕付款時間對不上，也可以用原始留言的前兩個字，再配上實付金額或完整留言署名，找回你的小票。</p>
                 <button type="button" disabled={busy} onClick={() => { setHelp(false); onMemoSearch(); }}>用留言再查一次 →</button>
             </>}
             <p>{cutoffNote}</p>
-            <p>截止前投了小鱼干，却还是找不到自己的名字？猫儿很抱歉，让你翻了这么久。请把这笔打赏的截图私信给 DC（Discord）管理员。核实后，我们会为你补上记录、补发小票，把这声谢谢好好送到你手里。</p>
+            <p>截止前投了小魚乾，卻還是找不到自己的名字？貓兒很抱歉，讓你翻了這麼久。請把這筆打賞的截圖私信給 DC（Discord）管理員。核實後，我們會為你補上記錄、補發小票，把這聲謝謝好好送到你手裡。</p>
         </aside>
     </div>;
 }
@@ -165,46 +165,46 @@ export default function SupportReport({ onClose, ...owners }: FigureOwners & { o
         }
     }
 
-    return <section className="feeding-report" aria-label="11 月打赏报告" onKeyDown={e => {
+    return <section className="feeding-report" aria-label="11 月打賞報告" onKeyDown={e => {
         if (e.key === 'Escape' && !receipt) { e.preventDefault(); e.stopPropagation(); back(); }
     }}>
-        <header className="support-header"><button type="button" className="header-back" aria-label={searching ? '返回感谢名单' : '返回打赏页面'} onClick={back}><SupportIcon name="back" /></button>
-            <h1>{searching ? '查找我的小票' : '11 月打赏报告'}</h1><span /></header>
+        <header className="support-header"><button type="button" className="header-back" aria-label={searching ? '返回感謝名單' : '返回打賞頁面'} onClick={back}><SupportIcon name="back" /></button>
+            <h1>{searching ? '查詢我的小票' : '11 月打賞報告'}</h1><span /></header>
         <div className="support-scroll" key={searching ? 'search' : 'directory'}>
             <div className="feeding-content">
                 {searching ? <div className="feeding-cover">
                     <span className="feeding-code">SULLYOS / NOV. 2026</span>
-                    <h2 tabIndex={-1} ref={heading}>认领投喂小票</h2>
+                    <h2 tabIndex={-1} ref={heading}>認領投餵小票</h2>
                     <i>Feeding Receipt</i>
                     <img src={cat} alt="" />
                 </div> : <section className="feeding-letter" aria-labelledby="feeding-letter-title">
                     <div className="feeding-letter-register"><span>SULLYOS</span><span>Nº 2026.11</span></div>
                     <div className="feeding-letter-art">
                         <div><i lang="en">With love,</i>
-                            <h2 tabIndex={-1} ref={heading} id="feeding-letter-title">致十一月<br />投喂过的你</h2>
+                            <h2 tabIndex={-1} ref={heading} id="feeding-letter-title">致十一月<br />投餵過的你</h2>
                         </div>
-                        <img src={cat} alt="Sully 黑猫把一颗粉色爱心抱在怀里" />
+                        <img src={cat} alt="Sully 黑貓把一顆粉色愛心抱在懷裡" />
                     </div>
                     <div className="feeding-letter-note">
-                        <p>有时候翻到一句「给猫猫加餐」，我们会在屏幕这头偷偷笑很久。也有的小鱼干安安静静，什么话都没留。猫儿都收到啦。</p>
+                        <p>有時候翻到一句「給貓貓加餐」，我們會在螢幕這頭偷偷笑很久。也有的小魚乾安安靜靜，什麼話都沒留。貓兒都收到啦。</p>
                         <NovemberWorkStats />
-                        <p>谢谢在 DC 答疑区贴截图、一起试办法的你。这个月的好多改动，就从这样一个帖子开始。</p>
+                        <p>謝謝在 DC 答疑區貼截圖、一起試辦法的你。這個月的好多改動，就從這樣一個帖子開始。</p>
                         <NovemberJournal />
-                        <p>这一页给你留了位置。等你找到自己的名字，就挑几个喜欢的小家伙，拍张合照带回家吧。</p>
-                        <p className="feeding-letter-sign">用爪爪按个印，Sully 猫儿 <span aria-hidden="true">♥</span></p>
+                        <p>這一頁給你留了位置。等你找到自己的名字，就挑幾個喜歡的小傢伙，拍張合照帶回家吧。</p>
+                        <p className="feeding-letter-sign">用爪爪按個印，Sully 貓兒 <span aria-hidden="true">♥</span></p>
                     </div>
                 </section>}
                 {searching ? <ReceiptLookupForm byMemo={searchMode === 'memo'} onChangeMethod={() => openSearch(searchMode === 'memo' ? 'time' : 'memo')}
                     busy={busy} error={error} clearError={() => setError('')} onLookup={lookup}>
                     <ReceiptActions busy={busy} onMemoSearch={searchMode === 'time' ? () => openSearch('memo') : undefined}>
-                        <button className="feeding-primary" disabled={busy}>{busy ? '正在核对…' : '查找我的小票'}</button>
+                        <button className="feeding-primary" disabled={busy}>{busy ? '正在核對…' : '查詢我的小票'}</button>
                     </ReceiptActions>
                 </ReceiptLookupForm> : <>
                     <ReceiptActions onMemoSearch={() => openSearch('memo')}><button type="button" ref={searchButton} className="feeding-search" onClick={() => openSearch('time')}>
-                        <span>查找我的小票</span><SupportIcon name="arrow" /></button></ReceiptActions>
-                    <div className="feeding-list-title"><strong>饲养员感谢名单</strong><span>{directory && directory.total + ' 份心意 · '}按时间排列</span></div>
-                    {listBusy && <p role="status">正在翻开感谢名单…</p>}
-                    {failedPage !== null && <p role="alert">名单暂时没有载入。<button onClick={() => void loadPage(failedPage)}>重新加载</button></p>}
+                        <span>查詢我的小票</span><SupportIcon name="arrow" /></button></ReceiptActions>
+                    <div className="feeding-list-title"><strong>飼養員感謝名單</strong><span>{directory && directory.total + ' 份心意 · '}按時間排列</span></div>
+                    {listBusy && <p role="status">正在翻開感謝名單…</p>}
+                    {failedPage !== null && <p role="alert">名單暫時沒有載入。<button onClick={() => void loadPage(failedPage)}>重新載入</button></p>}
                     <ol className="feeding-list" ref={list} start={page * PAGE_SIZE + 1}>{directory?.names.map((name, offset) => {
                         const index = page * PAGE_SIZE + offset;
                         const mine = match?.index === index;
@@ -212,8 +212,8 @@ export default function SupportReport({ onClose, ...owners }: FigureOwners & { o
                             <small>{String(index + 1).padStart(3, '0')}</small><strong>{name}</strong>
                             {mine && <button ref={hit} onClick={() => { autoOpen.current = false; setReceipt(true); }}>我的小票 ↗</button>}</li>;
                     })}</ol>
-                    {directory && <nav aria-label="感谢名单分页"><button disabled={listBusy || page === 0} onClick={() => changePage(page - 1)}>上一页</button>
-                        <span aria-live="polite">{page + 1} / {pages}</span><button disabled={listBusy || page >= pages - 1} onClick={() => changePage(page + 1)}>下一页</button></nav>}
+                    {directory && <nav aria-label="感謝名單分頁"><button disabled={listBusy || page === 0} onClick={() => changePage(page - 1)}>上一頁</button>
+                        <span aria-live="polite">{page + 1} / {pages}</span><button disabled={listBusy || page >= pages - 1} onClick={() => changePage(page + 1)}>下一頁</button></nav>}
                 </>}
             </div>
         </div>

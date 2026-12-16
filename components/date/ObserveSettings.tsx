@@ -123,19 +123,19 @@ const ObserveSettings: React.FC<ObserveSettingsProps> = ({ char }) => {
 
     return (
         <section className="date-feature">
-            <DateFeatureHeader title="观测协议" description={`每条回复附上 ${char.name} 此刻的状态，可独立查看。`}
+            <DateFeatureHeader title="觀測協議" description={`每条回复附上 ${char.name} 此刻的状态，可独立查看。`}
                 open={open} onExpand={() => setOpen(o => !o)} checked={enabled} onChange={enabled => patchObserve({ enabled })} switchLabel="切换观测协议" />
 
             {open && (
                 !enabled ? (
-                    <p className="px-4 pb-4 -mt-1 text-[11px] text-slate-400">先打开右上角开关，即可选择面板样式、自定义每格生成什么、追加观察维度。</p>
+                    <p className="px-4 pb-4 -mt-1 text-[11px] text-slate-400">先開啟右上角開關，即可選擇面板樣式、自訂每格生成什麼、追加觀察維度。</p>
                 ) : (
                 <div className="px-4 pb-4 space-y-4">
                     {/* ── 样式选择 ── */}
                     <div>
                         <div className="flex items-center justify-between mb-2">
-                            <h4 className="text-[11px] font-bold text-slate-500">面板样式</h4>
-                            <button onClick={() => void resetAll()} className="text-[10px] font-bold text-primary/80 hover:text-primary px-2 py-0.5 rounded-full bg-primary/5 active:scale-95 transition-transform">一键重置</button>
+                            <h4 className="text-[11px] font-bold text-slate-500">面板樣式</h4>
+                            <button onClick={() => void resetAll()} className="text-[10px] font-bold text-primary/80 hover:text-primary px-2 py-0.5 rounded-full bg-primary/5 active:scale-95 transition-transform">一鍵重置</button>
                         </div>
                         <div className="grid grid-cols-5 gap-1.5">
                             {OBSERVE_STYLES.map(s => (
@@ -155,7 +155,7 @@ const ObserveSettings: React.FC<ObserveSettingsProps> = ({ char }) => {
 
                     {/* ── 实时预览 ── */}
                     <div>
-                        <h4 className="text-[11px] font-bold text-slate-500 mb-2">预览</h4>
+                        <h4 className="text-[11px] font-bold text-slate-500 mb-2">預覽</h4>
                         <div className="rounded-xl p-4 flex justify-center" style={{ background: style === 'ink' ? '#e9e0cd' : 'radial-gradient(circle at 30% 20%, #1e2433, #0a0d16)' }}>
                             <div className="w-full max-w-[260px]">
                                 <ObserveHUD observation={previewObs} variant="card" charName={char.name} config={char.dateObserve} />
@@ -165,8 +165,8 @@ const ObserveSettings: React.FC<ObserveSettingsProps> = ({ char }) => {
 
                     {/* ── 每个维度的提示词与标签自定义 ── */}
                     <div>
-                        <h4 className="text-[11px] font-bold text-slate-500 mb-1">每个部分生成什么（自定义提示词）</h4>
-                        <p className="text-[10px] text-slate-400 mb-2.5 leading-snug">「显示标签」只改面板上的字样；「生成提示」决定这一格让 AI 写什么。留空即用默认。关掉的维度不会生成、面板上也不显示。</p>
+                        <h4 className="text-[11px] font-bold text-slate-500 mb-1">每個部分生成什麼（自訂提示詞）</h4>
+                        <p className="text-[10px] text-slate-400 mb-2.5 leading-snug">「顯示標籤」只改面板上的字樣；「生成提示」決定這一格讓 AI 寫什麼。留空即用預設。關掉的維度不會生成、面板上也不顯示。</p>
                         <div className="space-y-2.5">
                             {OBSERVE_DIMENSIONS.map(dim => {
                                 const on = fields[dim.key]?.enabled !== false;
@@ -205,16 +205,16 @@ const ObserveSettings: React.FC<ObserveSettingsProps> = ({ char }) => {
                     {/* ── 追加自定义维度 ── */}
                     <div>
                         <div className="flex items-center justify-between mb-1">
-                            <h4 className="text-[11px] font-bold text-slate-500">追加维度</h4>
+                            <h4 className="text-[11px] font-bold text-slate-500">追加維度</h4>
                             <button
                                 onClick={addCustom}
                                 disabled={customs.length >= MAX_CUSTOM}
                                 className="text-[10px] font-bold text-primary px-2.5 py-1 rounded-full bg-primary/5 hover:bg-primary/10 disabled:opacity-40 active:scale-95 transition-all"
-                            >+ 添加（{customs.length}/{MAX_CUSTOM}）</button>
+                            >+ 新增（{customs.length}/{MAX_CUSTOM}）</button>
                         </div>
-                        <p className="text-[10px] text-slate-400 mb-2.5 leading-snug">在四个默认维度之外，自己开观察项（如「穿着」「天气」「和你的距离」）。标签同时用于 AI 输出与面板显示。</p>
+                        <p className="text-[10px] text-slate-400 mb-2.5 leading-snug">在四個預設維度之外，自己開觀察項（如「穿著」「天氣」「和你的距離」）。標籤同時用於 AI 輸出與面板顯示。</p>
                         {customs.length === 0 ? (
-                            <div className="text-[11px] text-slate-300 text-center py-3 border border-dashed border-slate-200 rounded-xl">还没有自定义维度，点「+ 添加」开一格</div>
+                            <div className="text-[11px] text-slate-300 text-center py-3 border border-dashed border-slate-200 rounded-xl">還沒有自訂維度，點「+ 新增」開一格</div>
                         ) : (
                             <div className="space-y-2.5">
                                 {customs.map(c => {
@@ -226,11 +226,11 @@ const ObserveSettings: React.FC<ObserveSettingsProps> = ({ char }) => {
                                                     value={customDraft[c.id]?.label || ''}
                                                     onChange={e => setCustomDraft(d => ({ ...d, [c.id]: { ...d[c.id], label: e.target.value } }))}
                                                     onBlur={() => commitCustom(c.id, 'label')}
-                                                    placeholder="维度名（如 穿着 / 天气）"
+                                                    placeholder="維度名（如 穿著 / 天氣）"
                                                     className="flex-1 min-w-0 text-[12px] font-bold px-2.5 py-1.5 rounded-lg border border-slate-200 focus:border-primary focus:outline-none bg-white text-slate-800 placeholder:text-slate-400"
                                                 />
                                                 <DateSettingSwitch small label={`观测${c.label || '自定义维度'}`} checked={on} onChange={enabled => toggleCustom(c.id, enabled)} />
-                                                <button onClick={() => void delCustom(c.id)} title="删除" className="text-slate-300 hover:text-red-400 transition-colors shrink-0 p-0.5">
+                                                <button onClick={() => void delCustom(c.id)} title="刪除" className="text-slate-300 hover:text-red-400 transition-colors shrink-0 p-0.5">
                                                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-4 h-4"><path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" /></svg>
                                                 </button>
                                             </div>

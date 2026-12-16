@@ -147,7 +147,7 @@ const LifeRecordApp: React.FC = () => {
                         <div ref={paletteWrapRef} className="relative">
                             <button
                                 type="button"
-                                aria-label="切换手账配色"
+                                aria-label="切換手賬配色"
                                 aria-expanded={paletteOpen}
                                 title={`手账配色：${activeSwatch.label}`}
                                 onClick={() => setPaletteOpen(v => !v)}
@@ -171,7 +171,7 @@ const LifeRecordApp: React.FC = () => {
                             {paletteOpen && (
                                 <div
                                     role="dialog"
-                                    aria-label="手账配色选择"
+                                    aria-label="手賬配色選擇"
                                     className="absolute right-0 top-full mt-2 w-[236px] rounded-2xl p-2.5 space-y-2 z-50 animate-fade-in"
                                     style={{
                                         background: '#ffffff',
@@ -181,7 +181,7 @@ const LifeRecordApp: React.FC = () => {
                                 >
                                     <div className="flex items-center justify-between px-1">
                                         <span className="text-[11px] font-bold" style={{ color: 'var(--lf-ink)' }}>
-                                            手账底色
+                                            手賬底色
                                         </span>
                                         <span className="text-[10px]" style={{ color: 'var(--lf-muted)' }}>
                                             共 {PALETTE_SWATCHES.length} 款
@@ -231,12 +231,12 @@ const LifeRecordApp: React.FC = () => {
 
                         <button
                             type="button"
-                            disabled={futureDay} title={futureDay ? '当天可记录' : undefined}
+                            disabled={futureDay} title={futureDay ? '當天可記錄' : undefined}
                             onClick={() => setBandTrigger(n => n + 1)}
                             className="px-3 py-1 text-[11px] font-bold flex items-center gap-1 lf-btn-primary disabled:opacity-50"
                         >
                             {LifeIcons.watch('currentColor')}
-                            <span>手环识图</span>
+                            <span>手環識圖</span>
                         </button>
                     </div>
                 </div>

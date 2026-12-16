@@ -13,7 +13,7 @@ export default function ThinkingTranslationSettings({ value, dialogueApi, preset
     return (
         <section className="thinking-translation-settings">
             <div className="thinking-setting-heading mb-2">
-                <h3>翻译 API</h3>
+                <h3>翻譯 API</h3>
             </div>
             <ApiSlotEditor
                 slotName="心象翻译"
@@ -22,7 +22,7 @@ export default function ThinkingTranslationSettings({ value, dialogueApi, preset
                 followButtonLabel="清空并回退主 API"
                 followSummary={describeDialogueApi(dialogueApi, presets)}
                 globalScopeNotice="全局共用 · 所有角色共用，译文保存后不重复调用"
-                helperText="长按心象卡片选择翻译时调用。未单独配置时默认回退使用主对话 API；也可绑定便宜模型预设。"
+                helperText="長按心象卡片選擇翻譯時呼叫。未單獨配置時預設回退使用主對話 API；也可繫結便宜模型預設。"
                 meta={{ appId: 'chat', appName: '心象翻译' }}
             />
         </section>

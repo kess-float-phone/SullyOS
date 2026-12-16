@@ -27,13 +27,13 @@ function DownloadDialog({pack,update,onClose}:{pack:ResourcePack;update:boolean;
   catch(e){if(alive.current)setError(e instanceof DOMException&&e.name==='QuotaExceededError'?'本机空间不足，已下载的部分会保留。':e instanceof DOMException&&e.name==='AbortError'?'已暂停，点击确定继续下载。':e instanceof Error?e.message:'下载失败，点击确定继续下载。');}
   finally{if(alive.current)setBusy(false);}
  };
- return <dialog ref={dialog} className="home-resource-dialog" aria-label="下载万圣节资源包" onCancel={event=>{event.preventDefault();cancel();}}>
-  <h2>{update?'是否更新万圣节资源包？':'是否下载万圣节资源包？'}</h2>
+ return <dialog ref={dialog} className="home-resource-dialog" aria-label="下載萬聖節資源包" onCancel={event=>{event.preventDefault();cancel();}}>
+  <h2>{update?'是否更新萬聖節資源包？':'是否下載萬聖節資源包？'}</h2>
   <p>{pack.name} · {(pack.bytes/1_000_000).toFixed(2)} MB</p>
-  <p>下载后即可使用，刷新后无需重新下载。</p>
-  {downloading&&<><progress aria-label="下载进度" value={progress[pack.id]} max={pack.bytes}/><p role="status">正在下载 {Math.floor(progress[pack.id]/pack.bytes*100)}%</p></>}
+  <p>下載後即可使用，重新整理後無需重新下載。</p>
+  {downloading&&<><progress aria-label="下載進度" value={progress[pack.id]} max={pack.bytes}/><p role="status">正在下載 {Math.floor(progress[pack.id]/pack.bytes*100)}%</p></>}
   {error&&<p role="alert">{error}</p>}
-  <div className="home-resource-actions"><button onClick={cancel}>{downloading?'取消下载':update?'稍后':'取消'}</button><button disabled={busy} onClick={()=>void confirm()}>{busy?'下载中…':'确定'}</button></div>
+  <div className="home-resource-actions"><button onClick={cancel}>{downloading?'取消下載':update?'稍後':'取消'}</button><button disabled={busy} onClick={()=>void confirm()}>{busy?'下載中…':'確定'}</button></div>
  </dialog>;
 }
 

@@ -29,7 +29,7 @@ const CustomAppModelPill: React.FC = () => {
         <div className="flex items-center gap-2">
           <CustomAppIcon name={app.name} icon={app.icon} className="w-6 h-6 rounded-md text-xs" />
           <span className="min-w-0 truncate text-sm font-semibold text-slate-800">{app.name}</span>
-          <span className="shrink-0 text-xs text-slate-500">要调用模型</span>
+          <span className="shrink-0 text-xs text-slate-500">要呼叫模型</span>
         </div>
         <p className="mt-2 rounded-lg bg-slate-100 px-2.5 py-1.5 text-xs text-slate-700 break-words line-clamp-3">{prompt.purpose.label}</p>
         {characterName && (
@@ -41,8 +41,8 @@ const CustomAppModelPill: React.FC = () => {
         )}
         <div className="mt-2.5 flex gap-2">
           <button onClick={() => answer('deny')} className={`${button} bg-slate-100 text-slate-600`}>拒绝</button>
-          <button onClick={() => answer('session')} className={`${button} bg-slate-100 text-slate-600`}>这次打开期间都同意</button>
-          <button onClick={() => answer('once')} className={`${button} bg-primary text-white`}>同意这一次</button>
+          <button onClick={() => answer('session')} className={`${button} bg-slate-100 text-slate-600`}>這次開啟期間都同意</button>
+          <button onClick={() => answer('once')} className={`${button} bg-primary text-white`}>同意這一次</button>
         </div>
       </div>
     </div>

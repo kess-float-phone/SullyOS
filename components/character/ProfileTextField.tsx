@@ -34,7 +34,7 @@ export default function ProfileTextField({ expandable, label, className, ...fiel
             if (inline.current) selection.current = [inline.current.selectionStart, inline.current.selectionEnd];
             setExpanded(true);
             trackEvent('展开角色设定编辑');
-        }}><ArrowsOutSimple size={15} />展开</button>
+        }}><ArrowsOutSimple size={15} />展開</button>
         {expanded && <dialog className="chat-profile-text-dialog" ref={dialog} aria-label={'全屏编辑' + label}
             onCancel={event => { event.preventDefault(); event.stopPropagation(); close(); }}>
             <header><h2>{label}</h2><button type="button" onClick={close}><Check size={17} />完成</button></header>

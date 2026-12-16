@@ -43,14 +43,14 @@ const sectionTitle = 'mb-2 text-xs font-bold text-slate-500';
 const rowButton = 'w-full flex items-center justify-between rounded-2xl bg-white border border-slate-100 px-4 py-3.5 text-sm text-slate-700 active:bg-slate-50';
 
 const UnreviewedBadge = () => (
-  <span className="shrink-0 rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-700">未经审核</span>
+  <span className="shrink-0 rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-700">未經審核</span>
 );
 
 /** 名字、作者、版本，安装页和详情页的头部。详情页传 onIconClick：点图标就是换图标；note 放在作者那行下面。 */
 const AppHeading: React.FC<{ name: string; icon: string; author: string; version: string; unreviewed: boolean; onIconClick?: () => void; note?: React.ReactNode; children?: React.ReactNode }> = ({ name, icon, author, version, unreviewed, onIconClick, note, children }) => (
   <div className={`${card} flex items-center gap-3`}>
     {onIconClick ? (
-      <button onClick={onIconClick} aria-label="更换图标" className="relative shrink-0 active:scale-95 transition-transform">
+      <button onClick={onIconClick} aria-label="更換圖示" className="relative shrink-0 active:scale-95 transition-transform">
         <CustomAppIcon name={name} icon={icon} className="w-14 h-14 rounded-2xl text-2xl" />
         <span className="absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full border border-slate-100 bg-white text-slate-500 shadow-sm">
           <PencilSimple size={11} weight="bold" />
@@ -81,24 +81,24 @@ const InstallPage: React.FC<{ pkg: CustomAppPackage; existing?: CustomAppSummary
       <div className="flex-1 min-h-0 overflow-y-auto p-4 space-y-3">
         {existing && (
           <p className="rounded-2xl bg-amber-50 border border-amber-100 px-4 py-3 text-sm text-amber-800 break-words">
-            将替换已安装的「{existing.name}」（{existing.version} → {manifest.version}），它的数据会保留
+            將替換已安裝的「{existing.name}」（{existing.version} → {manifest.version}），它的資料會保留
           </p>
         )}
         <AppHeading name={manifest.name} icon={pkg.icon} author={manifest.author} version={manifest.version} unreviewed />
-        <p className="px-1 text-xs text-slate-500">这个 App 没有经过审核。</p>
+        <p className="px-1 text-xs text-slate-500">這個 App 沒有經過審核。</p>
         <Description text={manifest.description} />
         <section className={card}>
-          <h2 className={sectionTitle}>它会用到</h2>
+          <h2 className={sectionTitle}>它會用到</h2>
           <CustomAppPermissions permissions={manifest.permissions} requiredPermissions={manifest.requiredPermissions} modelPurposes={manifest.modelPurposes} />
         </section>
         <button onClick={onViewSource} className={rowButton}>
-          查看源码 <CaretRight size={16} className="text-slate-400" />
+          檢視原始碼 <CaretRight size={16} className="text-slate-400" />
         </button>
       </div>
       <div className="shrink-0 flex gap-3 border-t border-slate-100 bg-white p-4">
         <button onClick={onCancel} disabled={busy} className="flex-1 py-3 rounded-2xl bg-slate-100 text-sm font-bold text-slate-600 active:scale-[0.98] transition-transform disabled:opacity-40">取消</button>
         <button onClick={onInstall} disabled={busy} className="flex-1 py-3 rounded-2xl bg-primary text-sm font-bold text-white active:scale-[0.98] transition-transform disabled:opacity-40">
-          {busy ? '正在安装…' : existing ? '更新' : '安装'}
+          {busy ? '正在安裝…' : existing ? '更新' : '安裝'}
         </button>
       </div>
     </>
@@ -181,7 +181,7 @@ const DetailPage: React.FC<{ app: CustomAppSummary; onViewSource: () => void; on
         unreviewed={app.source === 'file'}
         onIconClick={() => iconInputRef.current?.click()}
         note={app.iconCustomized && (
-          <button onClick={() => void resetIcon()} className="mt-1 text-xs font-bold text-slate-400 active:opacity-60">恢复原图标</button>
+          <button onClick={() => void resetIcon()} className="mt-1 text-xs font-bold text-slate-400 active:opacity-60">恢復原圖示</button>
         )}
       >
         <button
@@ -197,19 +197,19 @@ const DetailPage: React.FC<{ app: CustomAppSummary; onViewSource: () => void; on
       <input ref={iconInputRef} type="file" accept="image/*" className="hidden" onChange={(event) => void pickIcon(event.target.files?.[0])} />
 
       <section className={card}>
-        <h2 className={sectionTitle}>存储</h2>
+        <h2 className={sectionTitle}>儲存</h2>
         <div className="space-y-1 text-sm text-slate-700">
           <p className="flex justify-between"><span>数据</span><span>{usage === null ? '…' : formatBytes(usage) || '0 B'} / {formatBytes(app.storageQuotaBytes)}</span></p>
           <p className="flex justify-between text-slate-500"><span>App 本身</span><span>{formatBytes(app.codeBytes + app.icon.length)}</span></p>
         </div>
         {usage !== null && usage > app.storageQuotaBytes && (
-          <p className="mt-2 text-xs text-red-500">已超出配额，App 暂时存不进新数据</p>
+          <p className="mt-2 text-xs text-red-500">已超出配額，App 暫時存不進新資料</p>
         )}
         <div className="mt-3 flex items-center justify-between gap-3">
-          <span className="shrink-0 text-sm text-slate-700">配额</span>
+          <span className="shrink-0 text-sm text-slate-700">配額</span>
           <div className="w-32">
             <SettingsSelect
-              label="存储配额"
+              label="儲存配額"
               value={String(quotaMb)}
               options={quotaOptions}
               onChange={(value) => void run(() => setCustomAppQuota(app.id, Number(value) * MB), '没改成功，请稍后再试')}
@@ -221,7 +221,7 @@ const DetailPage: React.FC<{ app: CustomAppSummary; onViewSource: () => void; on
       <section className={`${card} flex items-center justify-between gap-3`}>
         <div>
           <p className="text-sm text-slate-700">停用</p>
-          <p className="mt-0.5 text-xs text-slate-400">停用后桌面上不显示，也打不开</p>
+          <p className="mt-0.5 text-xs text-slate-400">停用後桌面上不顯示，也打不開</p>
         </div>
         <Switch
           aria-label="停用"
@@ -231,19 +231,19 @@ const DetailPage: React.FC<{ app: CustomAppSummary; onViewSource: () => void; on
       </section>
 
       <section className={card}>
-        <h2 className={sectionTitle}>申请的权限</h2>
+        <h2 className={sectionTitle}>申請的許可權</h2>
         <CustomAppPermissions permissions={app.permissions} requiredPermissions={app.requiredPermissions} modelPurposes={app.modelPurposes} />
       </section>
 
       <CustomAppGrants app={app} run={run} requestConfirm={requestConfirm} />
 
       <button onClick={onViewSource} className={rowButton}>
-        查看源码 <CaretRight size={16} className="text-slate-400" />
+        檢視原始碼 <CaretRight size={16} className="text-slate-400" />
       </button>
 
       <div className="flex gap-3 pt-2">
-        <button onClick={() => void clearData()} className="flex-1 py-3 rounded-2xl bg-white border border-slate-100 text-sm font-bold text-red-500 active:scale-[0.98] transition-transform">清空数据</button>
-        <button onClick={() => void uninstall()} className="flex-1 py-3 rounded-2xl bg-red-50 text-sm font-bold text-red-600 active:scale-[0.98] transition-transform">卸载</button>
+        <button onClick={() => void clearData()} className="flex-1 py-3 rounded-2xl bg-white border border-slate-100 text-sm font-bold text-red-500 active:scale-[0.98] transition-transform">清空資料</button>
+        <button onClick={() => void uninstall()} className="flex-1 py-3 rounded-2xl bg-red-50 text-sm font-bold text-red-600 active:scale-[0.98] transition-transform">解除安裝</button>
       </div>
       {confirmDialog}
     </div>
@@ -334,8 +334,8 @@ const AppManagerApp: React.FC = () => {
           <div className="flex justify-center py-20"><CircleNotch size={28} className="text-slate-300 animate-spin" /></div>
         ) : apps.length === 0 ? (
           <div className="py-20 px-6 text-center">
-            <p className="text-sm text-slate-500">还没有装 App</p>
-            <p className="mt-2 text-xs text-slate-400 leading-relaxed">别人做好的小应用会打包成一个 .zip 文件，拿到后点右上角导入就能装到桌面上。</p>
+            <p className="text-sm text-slate-500">還沒有裝 App</p>
+            <p className="mt-2 text-xs text-slate-400 leading-relaxed">別人做好的小應用會打包成一個 .zip 檔案，拿到後點右上角匯入就能裝到桌面上。</p>
           </div>
         ) : apps.map((app) => (
           <button key={app.id} onClick={() => setPage({ kind: 'detail', id: app.id })} className="w-full flex items-center gap-3 rounded-2xl bg-white border border-slate-100 p-3 text-left active:bg-slate-50">
@@ -353,9 +353,9 @@ const AppManagerApp: React.FC = () => {
         ))}
       </div>
       <div className="shrink-0 px-6 py-3 text-center">
-        <button onClick={() => void downloadGuide()} className="text-xs font-bold text-primary active:opacity-60">下载开发文档</button>
+        <button onClick={() => void downloadGuide()} className="text-xs font-bold text-primary active:opacity-60">下載開發文件</button>
         <p className="mt-2 text-[11px] leading-relaxed text-slate-400">
-          未经审核的 App 不能联网，读你的角色、聊天、记忆和调模型都要你同意。它的界面是它自己画的，别在里面填密码和 API Key。
+          未經審核的 App 不能連線，讀你的角色、聊天、記憶和調模型都要你同意。它的介面是它自己畫的，別在裡面填密碼和 API Key。
         </p>
       </div>
     </>
@@ -380,7 +380,7 @@ const AppManagerApp: React.FC = () => {
     if (page.kind === 'detail') {
       if (detailApp) return <DetailPage key={detailApp.id} app={detailApp} onViewSource={() => void viewInstalledSource(detailApp.id)} onUninstalled={toList} />;
       return loaded
-        ? <p className="flex-1 pt-20 text-center text-sm text-slate-400">找不到这个 App，它可能已经被卸载了。</p>
+        ? <p className="flex-1 pt-20 text-center text-sm text-slate-400">找不到這個 App，它可能已經被解除安裝了。</p>
         : <div className="flex justify-center py-20"><CircleNotch size={28} className="text-slate-300 animate-spin" /></div>;
     }
     return renderList();
@@ -399,7 +399,7 @@ const AppManagerApp: React.FC = () => {
               disabled={importing}
               className="shrink-0 flex items-center gap-1 rounded-full bg-primary px-3 py-1.5 text-xs font-bold text-white active:scale-95 transition-transform disabled:opacity-40"
             >
-              {importing ? <CircleNotch size={14} className="animate-spin" /> : <DownloadSimple size={14} weight="bold" />} 导入 App 包
+              {importing ? <CircleNotch size={14} className="animate-spin" /> : <DownloadSimple size={14} weight="bold" />} 匯入 App 包
             </button>
           )}
         </div>

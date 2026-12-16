@@ -53,23 +53,23 @@ export default function FriendFeedFollowing({characters, groups=[], weibo, onPro
     const accounts=activeFriendAccounts(feed,characters).filter(a=>source&&feed.accountGraph?.follows[source.id]?.includes(a.id));
     const characterMap=new Map(characters.map(c=>[c.id,c]));
     return <div className="ff-following-directory">
-        <section aria-label="关注的角色"><header><h2>账号 <small>{accounts.length}</small></h2><button className="ff-setting-link" onClick={onManage}>管理关注与身份</button></header>
-            {!accounts.length&&<p>还没有关注的账号，可以在关系设置里添加。</p>}
-            {!!accounts.length&&<FriendFeedGroupedList items={accounts.map(a=>({...a,groupId:characterMap.get(a.ownerId)?.groupId,searchText:`${friendAccountName(feed,a,characters,user.name)} ${characterMap.get(a.ownerId)?.name??''}`}))} groups={groups} label="关注账号" searchLabel="搜索关注账号" renderItem={account=>{const name=friendAccountName(feed,account,characters,user.name);return <button className="ff-following-person" key={account.id} onClick={()=>onProfile(account.id)}>
-                <FriendFeedAvatar name={name} avatar={account.accountId==='main'?characters.find(c=>c.id===account.ownerId)?.avatar:undefined}/><span><strong>{name}</strong><small>查看这个账号的主页</small></span><CaretRight size={16}/>
+        <section aria-label="關注的角色"><header><h2>账号 <small>{accounts.length}</small></h2><button className="ff-setting-link" onClick={onManage}>管理關注與身份</button></header>
+            {!accounts.length&&<p>還沒有關注的帳號，可以在關係設定裡新增。</p>}
+            {!!accounts.length&&<FriendFeedGroupedList items={accounts.map(a=>({...a,groupId:characterMap.get(a.ownerId)?.groupId,searchText:`${friendAccountName(feed,a,characters,user.name)} ${characterMap.get(a.ownerId)?.name??''}`}))} groups={groups} label="關注帳號" searchLabel="搜索关注账号" renderItem={account=>{const name=friendAccountName(feed,account,characters,user.name);return <button className="ff-following-person" key={account.id} onClick={()=>onProfile(account.id)}>
+                <FriendFeedAvatar name={name} avatar={account.accountId==='main'?characters.find(c=>c.id===account.ownerId)?.avatar:undefined}/><span><strong>{name}</strong><small>檢視這個帳號的主頁</small></span><CaretRight size={16}/>
             </button>;}}/>}
         </section>
         {/* iOS 安装包不带微博接入（docs/ios-package.md）：不显示微博关注名单 */}
-        {packageHas('weibo')&&<section aria-label="真实微博关注"><header><h2>微博关注</h2>{weibo.loaded&&<span>已读取 {weibo.accounts.length} 人</span>}</header>
-            <p>来自你登录的微博账号，与角色关注分开展示。</p>
-            {!weibo.connection?<button className="ff-following-load" onClick={onConnect}>连接微博</button>:<>
-                <button className="ff-following-load" disabled={weibo.busy} onClick={()=>void weibo.load()}>{weibo.busy?'正在读取…':weibo.loaded?'刷新微博关注':'读取微博关注'}</button>
+        {packageHas('weibo')&&<section aria-label="真實微博關注"><header><h2>微博關注</h2>{weibo.loaded&&<span>已讀取 {weibo.accounts.length} 人</span>}</header>
+            <p>來自你登入的微博帳號，與角色關注分開展示。</p>
+            {!weibo.connection?<button className="ff-following-load" onClick={onConnect}>連線微博</button>:<>
+                <button className="ff-following-load" disabled={weibo.busy} onClick={()=>void weibo.load()}>{weibo.busy?'正在讀取…':weibo.loaded?'重新整理微博關注':'讀取微博關注'}</button>
                 {weibo.accounts.map(account=><button className="ff-following-person" key={account.uid} onClick={()=>onProfile('weibo:'+account.uid)}>
-                    <FriendFeedAvatar name={account.name} avatar={isWeiboImageUrl(account.avatar)?account.avatar:undefined}/><span><strong>{account.name}</strong><small>{account.description||'在微博打开主页 ↗'}</small></span><CaretRight size={16}/>
+                    <FriendFeedAvatar name={account.name} avatar={isWeiboImageUrl(account.avatar)?account.avatar:undefined}/><span><strong>{account.name}</strong><small>{account.description||'在微博開啟主頁 ↗'}</small></span><CaretRight size={16}/>
                 </button>)}
-                {weibo.next&&<button className="ff-following-load" disabled={weibo.busy} onClick={()=>void weibo.load(true)}>更多微博关注</button>}
-                {weibo.loaded&&!weibo.accounts.length&&<p>微博暂未返回可见的关注账号。</p>}
-                {weibo.filtered&&<p>微博隐藏了部分账号，这里只能展示接口返回的可见名单。</p>}
+                {weibo.next&&<button className="ff-following-load" disabled={weibo.busy} onClick={()=>void weibo.load(true)}>更多微博關注</button>}
+                {weibo.loaded&&!weibo.accounts.length&&<p>微博暫未返回可見的關注帳號。</p>}
+                {weibo.filtered&&<p>微博隱藏了部分帳號，這裡只能展示介面返回的可見名單。</p>}
             </>}
             {weibo.error&&<p role="alert">{weibo.error}</p>}
         </section>}

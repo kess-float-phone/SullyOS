@@ -18,7 +18,7 @@ const SongLatestWidget: React.FC<LauncherWidgetProps> = ({ size, editing, static
 
     return (
         <WidgetCard kind={KIND} size={size} editing={editing} onClick={open} className="flex flex-col gap-1.5 p-3.5">
-            <WidgetAppHeader app={AppID.Songwriting} title="我们的歌" />
+            <WidgetAppHeader app={AppID.Songwriting} title="我們的歌" />
             {song ? (
                 <>
                     <span className="sully-widget-title block mt-0.5 text-[16px] font-bold leading-snug line-clamp-2 break-words">{song.title}</span>
@@ -29,11 +29,11 @@ const SongLatestWidget: React.FC<LauncherWidgetProps> = ({ size, editing, static
                         <span className="flex-1 min-w-0 truncate text-[10.5px] font-semibold opacity-65">{song.collaborator?.name}</span>
                         <span className="sully-widget-label shrink-0 px-1.5 py-0.5 rounded-md text-[10px] font-bold"
                             style={{ background: `color-mix(in srgb, ${accent} 22%, transparent)`, color: accent }}>
-                            {song.status === 'completed' ? '写完了' : '草稿'}
+                            {song.status === 'completed' ? '寫完了' : '草稿'}
                         </span>
                     </span>
                 </>
-            ) : <WidgetPlaceholder className="!text-[12px]">还没有一起写的歌，点这里写第一首</WidgetPlaceholder>}
+            ) : <WidgetPlaceholder className="!text-[12px]">還沒有一起寫的歌，點這裡寫第一首</WidgetPlaceholder>}
         </WidgetCard>
     );
 };

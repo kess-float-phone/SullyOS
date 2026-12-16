@@ -80,14 +80,14 @@ export default function BankGameMenu({
     const duty = shop.staff.find(s => s.id === studio.dutyStaffId) || shop.staff[0];
     if (room) return (
         <main className="cafe-scroll cafe-form"><div className="cafe-content">                <section className="cafe-sheet cafe-flow">
-                    <button className="cafe-room-back" onClick={() => onRoom(false)}>‹ 返回店务</button>
-                    <h2>团子休息室</h2>
+                    <button className="cafe-room-back" onClick={() => onRoom(false)}>‹ 返回店務</button>
+                    <h2>糰子休息室</h2>
                     <div className="cafe-news-tabs">{([['staff','在职团子'],['recruit','每日抽卡招募'],['create','捏新团子入职']] as const).map(([key,label]) =>
                         <button key={key} aria-pressed={roomTab === key} onClick={() => setRoomTab(key)}>{label}</button>)}</div>
                     {roomTab === 'staff' && <>
                     <div className="cafe-picker-field">
-                        今日当班
-                        <SettingsSelect label="今日当班" value={duty?.id || ''}
+                        今日當班
+                        <SettingsSelect label="今日當班" value={duty?.id || ''}
                                 options={shop.staff.map(s => ({value: s.id, label: s.name, description: staffOwnerLabel(s, characters)}))} onChange={id => void onUpdate(p => ({...p, shop: {...p.shop, patisserieStudio: {...p.shop.patisserieStudio!, dutyStaffId: id}}}))} />
                     </div>
                     <div className="cafe-roster-grid">{shop.staff.map((s) => (
@@ -100,7 +100,7 @@ export default function BankGameMenu({
                                         <span className="cafe-genre-pill">{s.recruitRarity}</span>
                                     )}
                                     {s.inHouseCat && (
-                                        <span className="cafe-genre-pill">镇店喵</span>
+                                        <span className="cafe-genre-pill">鎮店喵</span>
                                     )}
                                 </div>
                                 <p>
@@ -108,14 +108,14 @@ export default function BankGameMenu({
                                     精力 {Math.max(0, s.maxFatigue - s.fatigue)}/{s.maxFatigue}
                                 </p>
                                 <div className="cafe-row">
-                                    <button onClick={() => onEdit(s)}>编辑档案</button>
+                                    <button onClick={() => onEdit(s)}>編輯檔案</button>
                                     <button
                                         disabled={shop.actionPoints < 20}
                                         onClick={() => void onFeed(s.id)}
                                     >
-                                        投喂 · 20 币
+                                        投餵 · 20 幣
                                     </button>
-                                    <button onClick={() => void onFire(s.id)}>解雇</button>
+                                    <button onClick={() => void onFire(s.id)}>解僱</button>
                                 </div>
                             </div>
                         </div>
@@ -133,11 +133,11 @@ export default function BankGameMenu({
                     {roomTab === 'recruit' && (
                         <section className="cafe-flow">
                             <div className="cafe-row">
-                                <h3>甜品屋公开招募</h3>
-                                <span className="cafe-genre-pill">共 {candidates.length} 只限定团子</span>
+                                <h3>甜品屋公開招募</h3>
+                                <span className="cafe-genre-pill">共 {candidates.length} 只限定糰子</span>
                             </div>
                             <small>
-                                每天免费拆封一封应聘履历（SR 70% · SSR 25% · UR 5%）。确定录用才按排班位收取甜点币。
+                                每天免費拆封一封應聘履歷（SR 70% · SSR 25% · UR 5%）。確定錄用才按排班位收取甜點幣。
                             </small>
                             {!candidate ? (
                                 <button
@@ -213,8 +213,8 @@ export default function BankGameMenu({
                                             ✦
                                         </text>
                                     </svg>
-                                    <strong>拆开今日应聘信</strong>
-                                    <small>点击火漆印章揭晓今日来访的限定团子</small>
+                                    <strong>拆開今日應聘信</strong>
+                                    <small>點選火漆印章揭曉今日來訪的限定糰子</small>
                                 </button>
                             ) : (
                                 <>
@@ -252,19 +252,19 @@ export default function BankGameMenu({
                                             <b>{candidate.name}</b>
                                             <p>「{candidate.bio}」</p>
                                             <small style={{ opacity: 0.72 }}>
-                                                限定招募造型固定 · 签约后可改名与分配归属
+                                                限定招募造型固定 · 簽約後可改名與分配歸屬
                                             </small>
                                         </div>
                                     </div>
                                     {!application?.signed && (
                                         <div className="cafe-picker-field">
-                                            签给谁
-                                            <SettingsSelect label="签给谁" value={applicantOwner}
+                                            籤給誰
+                                            <SettingsSelect label="籤給誰" value={applicantOwner}
                                 options={[{value: '', label: '咖啡店公用班底'}, {value: '@player', label: '我自己'}, ...characters.map(c => ({value: c.id, label: c.name}))]} onChange={setApplicantOwner} />
                                         </div>
                                     )}
                                     {!application?.signed && (
-                                        <small>签给角色的团子参演时，会把游戏手记送到该角色私聊。</small>
+                                        <small>籤給角色的糰子參演時，會把遊戲手記送到該角色私聊。</small>
                                     )}
                                     <button
                                         disabled={application?.signed || shop.actionPoints < hirePrice(state)}
@@ -291,23 +291,23 @@ export default function BankGameMenu({
                                         }
                                     >
                                         {application?.signed
-                                            ? '今日已签约入职'
+                                            ? '今日已簽約入職'
                                             : Number.isFinite(hirePrice(state))
                                               ? hirePrice(state) > 0
                                                   ? `签约入职 · ${hirePrice(state)} 币`
-                                                  : '免费签约入职'
-                                              : '排班岗位已满'}
+                                                  : '免費簽約入職'
+                                              : '排班崗位已滿'}
                                     </button>
                                 </>
                             )}
                         </section>
                     )}
-                    {roomTab === 'create' && (!Number.isFinite(hirePrice(state)) ? <p>岗位已满，可先到在职团子页调整排班。</p> : (
+                    {roomTab === 'create' && (!Number.isFinite(hirePrice(state)) ? <p>崗位已滿，可先到在職糰子頁調整排班。</p> : (
                         <div>
-                            <strong>签入排班表 · {hirePrice(state)} 币</strong>
+                            <strong>簽入排班表 · {hirePrice(state)} 幣</strong>
                             <div className="cafe-flow">
                                 <label>
-                                    店员名字
+                                    店員名字
                                     <input
                                         maxLength={24}
                                         value={petName}
@@ -316,8 +316,8 @@ export default function BankGameMenu({
                                 </label>
                                 <CafePetDesigner value={pet} onChange={setPet} />
                                 <div className="cafe-picker-field">
-                                    所属角色
-                                    <SettingsSelect label="所属角色" value={owner}
+                                    所屬角色
+                                    <SettingsSelect label="所屬角色" value={owner}
                                 options={[{value: '', label: '小店员工'}, {value: '@player', label: '我的店员'}, ...characters.map(c => ({value: c.id, label: c.name}))]} onChange={setOwner} />
                                 </div>
                                 <button
@@ -340,14 +340,14 @@ export default function BankGameMenu({
                                         setPetName('');
                                     }}
                                 >
-                                    签入排班表
+                                    簽入排班表
                                 </button>
                             </div>
                         </div>
                     ))}
                     {roomTab === 'staff' && !!state.firedStaff?.length && (
                         <details>
-                            <summary>离职员工</summary>
+                            <summary>離職員工</summary>
                             {state.firedStaff.map((s) => (
                                 <div key={s.id} className="cafe-row">
                                     {s.name}
@@ -355,14 +355,14 @@ export default function BankGameMenu({
                                         disabled={shop.actionPoints < hirePrice(state)}
                                         onClick={() => void onRehire(s.id)}
                                     >
-                                        复聘
+                                        復聘
                                         {hirePrice(state)
                                             ? Number.isFinite(hirePrice(state))
                                                 ? ' · ' + hirePrice(state) + ' 币扩位'
-                                                : ' · 满员'
+                                                : ' · 滿員'
                                             : ''}
                                     </button>
-                                    <button onClick={() => void onDeleteStaff(s.id)}>彻底删除</button>
+                                    <button onClick={() => void onDeleteStaff(s.id)}>徹底刪除</button>
                                 </div>
                             ))}
                         </details>
@@ -375,7 +375,7 @@ export default function BankGameMenu({
         <main className="cafe-scroll cafe-form">
             <div className="cafe-content">
                 <section className="cafe-sheet cafe-flow">
-                    <h2>店铺风格与装帧</h2>
+                    <h2>店鋪風格與裝幀</h2>
                     <div className="cafe-shop-fields">
                     <label>
                         店名
@@ -386,7 +386,7 @@ export default function BankGameMenu({
                         />
                     </label>
                     <label>
-                        每日预算（{state.config.currencySymbol}）
+                        每日預算（{state.config.currencySymbol}）
                         <input
                             type="number"
                             min="0"
@@ -394,7 +394,7 @@ export default function BankGameMenu({
                             value={budget}
                             onChange={(e) => setBudget(e.target.value)}
                         />
-                        <small>账本立即使用新预算。团子的备料额度每天开门时定下，修改从下一天起生效。</small>
+                        <small>賬本立即使用新預算。糰子的備料額度每天開門時定下，修改從下一天起生效。</small>
                     </label>
                     </div>
                     <button
@@ -410,7 +410,7 @@ export default function BankGameMenu({
                             onToast('店铺设置已保存');
                         }}
                     >
-                        保存店铺设置
+                        儲存店鋪設定
                     </button>
                     <div className="cafe-theme-gallery">
                         {themes.map((t) => {
@@ -466,27 +466,27 @@ export default function BankGameMenu({
                                     </span>
                                     <span>
                                         {t.name}
-                                        {isCurrent ? ' · 使用中' : cost ? ` · ${cost} 币` : ' · 免费'}
+                                        {isCurrent ? ' · 使用中' : cost ? ` · ${cost} 币` : ' · 免費'}
                                     </span>
                                 </button>
                             );
                         })}
                     </div>
-                    <div className="cafe-layout-picks" aria-label="店铺排版">{(['editorial','collage'] as const).map(mode =>
+                    <div className="cafe-layout-picks" aria-label="店鋪排版">{(['editorial','collage'] as const).map(mode =>
                         <button key={mode} aria-pressed={(studio.layoutMode || 'editorial') === mode} onClick={() => { if ((studio.layoutMode || 'editorial') !== mode) onLayout(); }}>
-                            <i data-mode={mode} aria-hidden="true" />{mode === 'editorial' ? '端正画报' : '手账斜贴'}
+                            <i data-mode={mode} aria-hidden="true" />{mode === 'editorial' ? '端正畫報' : '手賬斜貼'}
                         </button>)}</div>
                 </section>
                 <button className="cafe-sheet cafe-roster-entry" onClick={() => { setRoomTab('staff'); onRoom(true); }}>
                     {duty && <StaffPortrait staff={duty} />}
-                    <span><strong>今日当班 · {duty ? duty.name + ' · ' + staffOwnerLabel(duty, characters) : '暂无店员'}</strong>
+                    <span><strong>今日當班 · {duty ? duty.name + ' · ' + staffOwnerLabel(duty, characters) : '暫無店員'}</strong>
                     <span className="cafe-mini-roster">{shop.staff.map(s => <StaffPortrait key={s.id} staff={s} />)}</span>
-                    进入团子休息室 · 管理与抽卡 →</span>
+                    進入團子休息室 · 管理與抽卡 →</span>
                 </button>
                 <section className="cafe-sheet cafe-flow">
                     <div className="cafe-row">
-                        <h2>心愿甜品罐</h2>
-                        <button onClick={onAddGoal}>新建心愿</button>
+                        <h2>心願甜品罐</h2>
+                        <button onClick={onAddGoal}>新建心願</button>
                     </div>
                     {state.goals.map((g) => {
                         const percent = Math.min(
@@ -509,7 +509,7 @@ export default function BankGameMenu({
                                 </div>
                                 {!g.isCompleted && (
                                     <label>
-                                        手动存入金额
+                                        手動存入金額
                                         <input
                                             inputMode="decimal"
                                             value={amounts[g.id] || ''}
@@ -529,27 +529,27 @@ export default function BankGameMenu({
                                                 setAmounts({ ...amounts, [g.id]: '' });
                                             }}
                                         >
-                                            存入心愿罐
+                                            存入心願罐
                                         </button>
                                     )}
-                                    <button onClick={() => void onDeleteGoal(g.id)}>删除心愿</button>
+                                    <button onClick={() => void onDeleteGoal(g.id)}>刪除心願</button>
                                 </div>
                             </div>
                         );
                     })}
                     {studio.completedGoalBadges?.map((b) => (
                         <div className="cafe-row" key={b.goalId}>
-                            <RefinedRosetteSeal label="达成" />
+                            <RefinedRosetteSeal label="達成" />
                             <strong>{b.name}</strong>
                             <small>{getLocalDateKey(new Date(b.completedAt))}</small>
                         </div>
                     ))}
                 </section>
                 <section className="cafe-sheet">
-                    <h2>角色偏爱手账</h2>
+                    <h2>角色偏愛手賬</h2>
                     {Object.entries(studio.charFavorites || {}).map(([id, f]) => (
                         <article key={id}>
-                            <b>{characters.find((c) => c.id === id)?.name || '旧日熟客'}</b>
+                            <b>{characters.find((c) => c.id === id)?.name || '舊日熟客'}</b>
                             <p>
                                 {f.count} 次上餐 · {f.lastDishName}
                                 {f.chefSpecial ? ' · 主厨特批「' + f.chefSpecial + '」' : ''}
@@ -558,22 +558,22 @@ export default function BankGameMenu({
                         </article>
                     ))}
                     {!Object.keys(studio.charFavorites || {}).length && (
-                        <p>给角色的茶席端上第一份招牌，即可留下偏爱记录。</p>
+                        <p>給角色的茶席端上第一份招牌，即可留下偏愛記錄。</p>
                     )}
                     {!!studio.legacyOrders?.length && (
                         <details>
-                            <summary>旧料理台点单簿</summary>
+                            <summary>舊料理臺點單簿</summary>
                             {studio.legacyOrders.map((o) => (
                                 <p key={o.id}>
                                     <b>{o.guestName}</b>　{o.requestLine}　
-                                    {o.fulfilled ? '已上餐 · ' + (o.servedName || '') : '旧店点单'}
+                                    {o.fulfilled ? '已上餐 · ' + (o.servedName || '') : '舊店點單'}
                                 </p>
                             ))}
                         </details>
                     )}
                     {!!shop.guestbook?.length && (
                         <details>
-                            <summary>门廊留言簿存档 · {shop.guestbook.length}（可在「茶席」续写与管理）</summary>
+                            <summary>門廊留言簿存檔 · {shop.guestbook.length}（可在「茶席」續寫與管理）</summary>
                             {shop.guestbook.map((g) => (
                                 <p key={g.id}>
                                     <b>{g.authorName}</b>　{g.content}
@@ -583,7 +583,7 @@ export default function BankGameMenu({
                     )}
                     {stickers.length > 0 && (
                         <details onToggle={(e) => setArchive(e.currentTarget.open)}>
-                            <summary>查看旧版贴纸留念</summary>
+                            <summary>檢視舊版貼紙留念</summary>
                             {archive &&
                                 stickers.map((s) => (
                                     <figure key={s.room + s.id}>

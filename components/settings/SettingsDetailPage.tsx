@@ -49,7 +49,7 @@ export default function SettingsDetailPage({ isOpen, hidden = false, title, clas
       role={embedded ? 'region' : 'dialog'}
       aria-modal={!embedded && visible || undefined}
       aria-labelledby={title ? titleId : undefined}
-      aria-label={title ? undefined : '主动消息配置内容'}
+      aria-label={title ? undefined : '主動訊息配置內容'}
       hidden={hidden}
       {...(hidden ? { inert: '' } : {})}
       className={embedded ? 'amsg-embedded-page' : `amsg-detail-page ${className}${navigation ? ' amsg-workspace-page' : ''}`}

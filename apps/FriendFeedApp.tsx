@@ -362,7 +362,7 @@ export default function FriendFeedApp({embedded = false, initialCharacterId, onB
     };
     const removePost = (postId: string) => void confirmDelete('删除动态', '这条动态和下面的评论会一起删除。', () => deleteFriendPost(postId));
     const removeComment = (postId: string, comment: {id: string; text: string; authorName: string}) => void confirmDelete('删除评论',
-        <>删除 {comment.authorName} 的这条评论？其他人的回复会保留。<span className="block mt-2 line-clamp-3 text-slate-400">「{comment.text}」</span></>,
+        <>刪除 {comment.authorName} 的這條評論？其他人的回覆會保留。<span className="block mt-2 line-clamp-3 text-slate-400">「{comment.text}」</span></>,
         () => deleteFriendComment(postId, comment.id, comment.text));
     const commentPost=panel?.kind==='comment'?feed.posts.find(p=>p.id===panel.postId):undefined;
     const replyTarget=panel?.kind==='comment'?panel.replyTarget:undefined;
@@ -374,32 +374,32 @@ export default function FriendFeedApp({embedded = false, initialCharacterId, onB
         catch(e){if(alive.current)setError(e instanceof Error?e.message:'保存失败');}
         finally{saving.current=false;if(alive.current)setBusy(false);}
     };
-    return <FriendFeedDirectoryProvider><section className={`friend-feed${embedded ? ' friend-feed-embedded' : ''}`} aria-label="哔哔"
+    return <FriendFeedDirectoryProvider><section className={`friend-feed${embedded ? ' friend-feed-embedded' : ''}`} aria-label="嗶嗶"
         data-layout={settings.layout} data-cover={settings.showCover} data-theme={theme}
         style={{'--ff-body-size': `${settings.fontSize}px`} as React.CSSProperties}>
         {social&&!panel ? <SocialHeader notifications={inboxButton} theme={theme} profileId={profileId} profileName={profileName} count={profilePosts.length}
             onBack={back} onProfile={navigateProfile} onSettings={()=>open({kind:'settings'})}/> : !panel ? <ClassicHeader backLabel={profileId || showSetup ? '返回上一级' : undefined} notifications={inboxButton} theme={theme as 'island'|'moments'|'insta'|'journal'} onBack={back} onSettings={()=>open({kind:'settings'})} onProfile={()=>navigateProfile('user')} onHome={()=>navigateProfile('')}/> : <header className={`friend-feed-header${settingsPageTitle?' ff-preferences-header':''}`}>
             <BackButton aria-label="返回上一级" onClick={back}/>
             {/* 二级页标题统一写页面名，不带副标题 */}
-            <div>{panel.kind==='detail'?<h1><button type="button" className="ff-detail-title" aria-label="动态，回到评论区顶部" title="双击回到顶部" onClick={scrollDetailToTop}>动态</button></h1>:<h1>{settingsPageTitle||(panel.kind==='threads'?'Threads':panel.kind==='inbox'?'互动提醒':panel.kind==='following'?'我的关注':panel.kind==='share'?'分享给角色':panel.kind==='comment'?'写评论':panel.kind==='edit-comment'?'编辑评论':'发动态')}</h1>}</div>
+            <div>{panel.kind==='detail'?<h1><button type="button" className="ff-detail-title" aria-label="動態，回到評論區頂部" title="雙擊回到頂部" onClick={scrollDetailToTop}>动态</button></h1>:<h1>{settingsPageTitle||(panel.kind==='threads'?'Threads':panel.kind==='inbox'?'互動提醒':panel.kind==='following'?'我的關注':panel.kind==='share'?'分享給角色':panel.kind==='comment'?'寫評論':panel.kind==='edit-comment'?'編輯評論':'發動態')}</h1>}</div>
             <div className="friend-feed-header-actions">{panel.kind!=='inbox'&&inboxButton}{!panel && loaded && <>
-                <button type="button" aria-label="哔哔设置" onClick={() => open({kind: 'settings'})}><GearSix size={21}/></button>
-                <button ref={actionButton} type="button" aria-label="发布新动态" disabled={!circle} onClick={() => circle&&open({kind: 'post',circleId:circle.id})}><Plus size={21}/></button>
+                <button type="button" aria-label="嗶嗶設定" onClick={() => open({kind: 'settings'})}><GearSix size={21}/></button>
+                <button ref={actionButton} type="button" aria-label="釋出新動態" disabled={!circle} onClick={() => circle&&open({kind: 'post',circleId:circle.id})}><Plus size={21}/></button>
             </>}</div>
         </header>}
         {showThreadsTab && ((!panel && !profileId && !showSetup) || panel?.kind === 'threads') &&
             <nav aria-label="社群分頁" className="flex shrink-0 justify-center gap-2 border-b px-3 py-2 text-sm">
                 <button type="button" className="rounded-full border px-3 py-1 aria-pressed:font-bold"
-                    aria-pressed={panel?.kind !== 'threads'} onClick={() => { if (panel?.kind === 'threads') back(); }}>哔哔</button>
+                    aria-pressed={panel?.kind !== 'threads'} onClick={() => { if (panel?.kind === 'threads') back(); }}>嗶嗶</button>
                 <button type="button" className="rounded-full border px-3 py-1 aria-pressed:font-bold"
                     aria-pressed={panel?.kind === 'threads'} onClick={() => { if (panel?.kind !== 'threads') open({kind:'threads'}); }}>Threads</button>
             </nav>}
-        <div className="friend-feed-scroll" ref={scroller} tabIndex={0} aria-label="哔哔内容">
+        <div className="friend-feed-scroll" ref={scroller} tabIndex={0} aria-label="嗶嗶內容">
             {panel?.kind!=='threads'&&(pullDistance>0||!panel&&!profileId&&!refreshTarget&&refreshStatus)&&<div className="ff-pull-status" role="status" style={pullDistance?{height:pullDistance}:undefined}>
-                <ArrowClockwise size={16} className={refreshing?'friend-feed-spinner':''}/>{pullDistance?(pullDistance>=42?'松开刷新':'下拉刷新'):refreshStatus}
+                <ArrowClockwise size={16} className={refreshing?'friend-feed-spinner':''}/>{pullDistance?(pullDistance>=42?'鬆開重新整理':'下拉重新整理'):refreshStatus}
             </div>}
-            {panel?.kind!=='threads' && error && <div className="friend-feed-error" role="alert">{error}{!loaded && <button onClick={() => {setError(''); setRetry(v => v + 1);}}>重试</button>}</div>}
-            {panel?.kind!=='threads' && !loaded && !error && <p className="friend-feed-loading" role="status"><CircleNotch className="friend-feed-spinner"/>正在读取哔哔…</p>}
+            {panel?.kind!=='threads' && error && <div className="friend-feed-error" role="alert">{error}{!loaded && <button onClick={() => {setError(''); setRetry(v => v + 1);}}>重試</button>}</div>}
+            {panel?.kind!=='threads' && !loaded && !error && <p className="friend-feed-loading" role="status"><CircleNotch className="friend-feed-spinner"/>正在讀取嗶嗶…</p>}
             {loaded&&!panel&&(showSetup||!feed.setupSeen)&&<FriendFeedSetup characters={characters} api={apiConfig} appApi={appApi} settings={settings} busy={busy}
                 onApi={()=>open({kind:'api'})} onCharacters={()=>openApp(AppID.Character)}
                 onPreferences={section=>{open({kind:'settings',section});setSettingsSection(section);}} onWeibo={weiboInPackage?()=>open({kind:'weibo'}):undefined} onDone={()=>void finishSetup()}/>}
@@ -424,18 +424,18 @@ export default function FriendFeedApp({embedded = false, initialCharacterId, onB
                 hiddenIds={(feed.hiddenSources||[]).filter(key=>key.startsWith(circle.id+':')).map(key=>key.split(':').at(-1)!)}
                 onSettings={()=>open({kind:'sources'})} onPost={source=>{const saved=feed.posts.find(p=>p.circleId===circle.id&&p.source?.externalId===source.externalId&&syncedPostEnabled(feed,p));open(saved&&!settings.hideRealPosts?{kind:'detail',postId:saved.id}:{kind:'weibo-detail',post:source});}}/>
             : panel?.kind==='weibo-detail'?<FriendFeedWeiboBrowser key={panel.post.externalId} post={panel.post} theme={theme} user={displayUser} onConnect={()=>open({kind:'sources'})}/>
-            : panel?.kind==='sources'&&circle ? <div className="friend-feed-form ff-settings-page" aria-label="微博与真实内容设置">
+            : panel?.kind==='sources'&&circle ? <div className="friend-feed-form ff-settings-page" aria-label="微博與真實內容設定">
                 <FriendFeedWeiboConnection circleId={circle.id} onTimeline={()=>{panelHistory.current=[];setPanel(undefined);setProfileId('');setPostFilter('all');}}/>
                 <FriendFeedWeiboTimeline feed={feed} circleId={circle.id} onConnect={()=>open({kind:'weibo'})} showConnectionLink={false}/>
                 <div className="ff-settings-menu">
-                    <button type="button" onClick={()=>open({kind:'weibo-home'})}><span>打开微博首页</span><CaretRight size={16}/></button>
-                    <button type="button" onClick={()=>open({kind:'following'})}><span>查看微博关注名单与主页</span><CaretRight size={16}/></button>
+                    <button type="button" onClick={()=>open({kind:'weibo-home'})}><span>開啟微博首頁</span><CaretRight size={16}/></button>
+                    <button type="button" onClick={()=>open({kind:'following'})}><span>檢視微博關注名單與主頁</span><CaretRight size={16}/></button>
                 </div>
-                <section className="ff-settings-section"><h2>主页绑定</h2><p>额外同步指定账号发过的微博。首页关注流不需要逐个绑定。</p>
-                    <label className="ff-setting-field">绑定到谁的主页<select aria-label="微博主页绑定对象" value={weiboBindingOwner} onChange={e=>setWeiboBindingOwner(e.target.value)}><option value="user">我的主页</option>{characters.filter(c=>circle.memberIds.includes(c.id)).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+                <section className="ff-settings-section"><h2>主頁繫結</h2><p>額外同步指定帳號發過的微博。首頁關注流不需要逐個繫結。</p>
+                    <label className="ff-setting-field">繫結到誰的主頁<select aria-label="微博主頁繫結物件" value={weiboBindingOwner} onChange={e=>setWeiboBindingOwner(e.target.value)}><option value="user">我的主页</option>{characters.filter(c=>circle.memberIds.includes(c.id)).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
                     <FriendFeedProfileControls key={weiboBindingOwner} feed={feed} ownerId={weiboBindingOwner} circleId={circle.id} characters={characters} groups={characterGroups} onConnect={()=>open({kind:'weibo'})}/>
                 </section>
-                <section className="ff-settings-section"><h2>真实内容与阅读权限</h2><FriendFeedPreferences section="content" value={settings} onChange={next=>void saveRealContent(next)} disabled={busy} embedded={embedded}/><p className="ff-setting-status">开关修改后立即保存。</p></section>
+                <section className="ff-settings-section"><h2>真實內容與閱讀許可權</h2><FriendFeedPreferences section="content" value={settings} onChange={next=>void saveRealContent(next)} disabled={busy} embedded={embedded}/><p className="ff-setting-status">開關修改後立即儲存。</p></section>
 </div>
             : panel?.kind === 'cover' ? <FriendFeedCoverEditor key={panel.ownerId} ownerId={panel.ownerId} value={settings.coverImages?.[panel.ownerId]} onBack={back} onSaved={back} onBusy={value=>{saving.current=value;setBusy(value);}}/>
             : panel?.kind === 'api' ? <FriendFeedApi onSaved={back} onBack={back}/>
@@ -446,24 +446,24 @@ export default function FriendFeedApp({embedded = false, initialCharacterId, onB
                         onApi={()=>open({kind:'api'})} onSources={()=>open({kind:'sources'})} onRelations={()=>open({kind:'relations'})}
                         onSetup={()=>{rememberPage();setShowSetup(true);setPanel(undefined);}}/>
                 : <>
-                    <p className="friend-feed-author-label">{panel.kind === 'edit-comment' ? `编辑 ${panel.authorName} 的评论` : `以 ${selectedUserAccount?.name || '已停用账号'} 的身份`}{panel.kind === 'edit-comment' ? '' : panel.kind === 'post' ? '发布' : '评论'}</p>
-                    {(panel.kind==='post'||panel.kind==='comment')&&<label className="ff-setting-field">发言账号<select aria-label="发言账号" value={speakingAccount} disabled={busy} onChange={e=>setSpeakingAccount(e.target.value)}>
+                    <p className="friend-feed-author-label">{panel.kind === 'edit-comment' ? `编辑 ${panel.authorName} 的评论` : `以 ${selectedUserAccount?.name || '已停用账号'} 的身份`}{panel.kind === 'edit-comment' ? '' : panel.kind === 'post' ? '釋出' : '評論'}</p>
+                    {(panel.kind==='post'||panel.kind==='comment')&&<label className="ff-setting-field">發言帳號<select aria-label="發言帳號" value={speakingAccount} disabled={busy} onChange={e=>setSpeakingAccount(e.target.value)}>
                         {!selectedUserAccount&&<option value={speakingAccount} disabled>账号已停用，请重新选择</option>}
                         {userAccounts.map(a=><option key={a.id} value={a.id}>{a.name}{a.id==='main'?' · 主号':' · 小号'}</option>)}
                     </select>{selectedUserAccount?.bio&&<small>{selectedUserAccount.bio}</small>}</label>}
-                    {panel.kind === 'comment' && <blockquote>{replyTarget?<><strong>{replyComment?`回复 ${replyComment.authorName}${replyTarget.kind==='source'?'（仅本地）':''}`:'该评论已不可用'}</strong><p>{replyComment?.text}</p></>:commentPost?.text}</blockquote>}
-                    <label>{panel.kind === 'post' ? '今天有什么想说的？' : '写下评论'}<textarea autoFocus required={panel.kind!=='post'||!draftImages.length} value={body} onChange={e => setBody(e.target.value)}
+                    {panel.kind === 'comment' && <blockquote>{replyTarget?<><strong>{replyComment?`回复 ${replyComment.authorName}${replyTarget.kind==='source'?'（仅本地）':''}`:'該評論已不可用'}</strong><p>{replyComment?.text}</p></>:commentPost?.text}</blockquote>}
+                    <label>{panel.kind === 'post' ? '今天有什麼想說的？' : '寫下評論'}<textarea autoFocus required={panel.kind!=='post'||!draftImages.length} value={body} onChange={e => setBody(e.target.value)}
                         maxLength={panel.kind === 'post' ? FRIEND_POST_TEXT_LIMIT : FRIEND_COMMENT_TEXT_LIMIT} rows={6} disabled={busy}/></label>
                     <small>{body.length} / {panel.kind === 'post' ? FRIEND_POST_TEXT_LIMIT : FRIEND_COMMENT_TEXT_LIMIT}</small>
-                    {panel.kind === 'post' && <small>发布到「{feed.circles.find(c => c.id === panel.circleId)?.name}」</small>}
+                    {panel.kind === 'post' && <small>釋出到「{feed.circles.find(c => c.id === panel.circleId)?.name}」</small>}
                     {panel.kind === 'post' && <FriendFeedImagePicker value={draftImages} onChange={setDraftImages} disabled={busy} onBusy={setProcessingImages} onError={setError}/>}
-                    {panel.kind === 'comment' && <small>发表后立即调用一次 API，由角色或路人接话；帖主私聊会收到评论记录。</small>}
+                    {panel.kind === 'comment' && <small>發表後立即呼叫一次 API，由角色或路人接話；帖主私聊會收到評論記錄。</small>}
                 </>}
                 {(panel.kind !== 'settings' || preferenceSection) && <div className="friend-feed-form-actions"><button type="button" onClick={back} disabled={busy}>取消</button>
                     <button className="friend-feed-primary" disabled={busy||processingImages} type="submit">
-                        {busy ? '正在保存…' : panel.kind === 'settings' ? '保存设置' : panel.kind === 'edit-comment' ? '保存修改' : panel.kind === 'comment' ? '发表评论' : '发布动态'}</button></div>}
+                        {busy ? '正在儲存…' : panel.kind === 'settings' ? '保存设置' : panel.kind === 'edit-comment' ? '保存修改' : panel.kind === 'comment' ? '發表評論' : '釋出動態'}</button></div>}
             </form> : loaded && circle ? <>
-                {profileId&&<nav className="ff-account-tabs" aria-label={profileOwner==='user'?'我的账号':'此角色的账号（管理视角）'}>{activeFriendAccounts(feed,characters).filter(a=>a.ownerId===profileOwner).map(a=><button key={a.id} aria-pressed={a.accountId===profileAccount} onClick={()=>{setProfileId(a.id);if(a.ownerId==='user')setSpeakingAccount(a.accountId);}}>{friendAccountName(feed,a,characters,displayUser.name)}</button>)}</nav>}
+                {profileId&&<nav className="ff-account-tabs" aria-label={profileOwner==='user'?'我的帳號':'此角色的帳號（管理視角）'}>{activeFriendAccounts(feed,characters).filter(a=>a.ownerId===profileOwner).map(a=><button key={a.id} aria-pressed={a.accountId===profileAccount} onClick={()=>{setProfileId(a.id);if(a.ownerId==='user')setSpeakingAccount(a.accountId);}}>{friendAccountName(feed,a,characters,displayUser.name)}</button>)}</nav>}
                 {profileId&&profileBio&&<p className="ff-profile-bio">{profileBio}</p>}
                 {social ? <>{profileId&&<SocialProfile theme={theme} name={profileName} avatar={profileAvatar}
                     posts={profilePosts} circle={circle} canManage={profileOwner==='user'||circle.memberIds.includes(profileOwner)} onSettings={weiboInPackage?()=>open({kind:'sources'}):undefined} coverImage={settings.coverImages?.[profileOwner]} onEditCover={()=>open({kind:'cover',ownerId:profileOwner})} {...followingProps}/>}
@@ -475,19 +475,19 @@ export default function FriendFeedApp({embedded = false, initialCharacterId, onB
                 : <ClassicCover theme={theme} user={displayUser} count={profilePosts.length} onProfile={()=>navigateProfile('user')} coverImage={settings.coverImages?.user} onEditCover={()=>open({kind:'cover',ownerId:'user'})}/>}
                 {!social&&(!profileId||profileOwner==='user') && <ClassicComposer user={profileOwner==='user'?{...displayUser,name:profileName,avatar:profileAvatar ?? ''}:composerUser} onCompose={()=>open({kind:'post',circleId:circle.id})}/>}
                 {weiboInPackage&&profileOwner==='user'&&profileAccount==='main'&&<FriendFeedMyWeibo feed={feed} circleId={circle.id} scroller={scroller} onSettings={()=>open({kind:'sources'})}/>}
-                {weiboInPackage&&!profileId&&<nav className="ff-weibo-home-entry"><button className="ff-setting-link" onClick={()=>open({kind:'weibo-home'})}>微博首页 <span>›</span></button></nav>}
-                {weiboInPackage&&!social&&<nav className="ff-source-filter" aria-label="动态来源显示筛选" title="仅筛选页面显示，不改变角色阅读范围">{([['all','全部'],['weibo','真实微博'],['local','本地动态']] as const).map(([value,label])=><button key={value} type="button" aria-pressed={sourceFilter===value} onClick={()=>{setSourceFilter(value);setLimit(5);}}>{label}</button>)}</nav>}
-                {!posts.length && <div className="friend-feed-empty friend-feed-empty-small"><ChatCircle size={35} weight="light"/><h2>{sourceFilter==='weibo'?'还没有读取到微博':social&&postFilter==='photos'?'还没有图文动态':'第一条日常，留给你'}</h2><p>{sourceFilter==='weibo'?(profileOwner==='user'?'连接后会自动读取我的微博，也可以点「刷新我的微博」重试。':'在「微博与真实内容」连接账号并同步微博。'):weiboInPackage?'发一条动态，或同步微博。':'发一条动态。'}</p></div>}
-                {!!posts.length&&theme==='island' && <div className="friend-feed-list-heading"><span>最近的日常</span><span>{posts.length} 条动态</span></div>}
+                {weiboInPackage&&!profileId&&<nav className="ff-weibo-home-entry"><button className="ff-setting-link" onClick={()=>open({kind:'weibo-home'})}>微博首頁 <span>›</span></button></nav>}
+                {weiboInPackage&&!social&&<nav className="ff-source-filter" aria-label="動態來源顯示篩選" title="僅篩選頁面顯示，不改變角色閱讀範圍">{([['all','全部'],['weibo','真实微博'],['local','本地动态']] as const).map(([value,label])=><button key={value} type="button" aria-pressed={sourceFilter===value} onClick={()=>{setSourceFilter(value);setLimit(5);}}>{label}</button>)}</nav>}
+                {!posts.length && <div className="friend-feed-empty friend-feed-empty-small"><ChatCircle size={35} weight="light"/><h2>{sourceFilter==='weibo'?'還沒有讀取到微博':social&&postFilter==='photos'?'還沒有圖文動態':'第一條日常，留給你'}</h2><p>{sourceFilter==='weibo'?(profileOwner==='user'?'連線後會自動讀取我的微博，也可以點「重新整理我的微博」重試。':'在「微博與真實內容」連線帳號並同步微博。'):weiboInPackage?'發一條動態，或同步微博。':'發一條動態。'}</p></div>}
+                {!!posts.length&&theme==='island' && <div className="friend-feed-list-heading"><span>最近的日常</span><span>{posts.length} 條動態</span></div>}
                 <div className="friend-feed-posts">{posts.slice(0, limit).map(post => social ? <SocialPost key={post.id} theme={theme} post={post} user={displayUser} characters={displayCharacters}
                     onProfile={(id,accountId)=>{if(!openRealProfile(id))setProfileId(accountProfile(id,accountId));}} onComment={()=>open({kind:'detail',postId:post.id})} onDelete={()=>removePost(post.id)}>
-                    {replying===post.id&&<p role="status">朋友们正在接话…</p>}
+                    {replying===post.id&&<p role="status">朋友們正在接話…</p>}
                 </SocialPost> : <ClassicPost key={post.id} index={posts.indexOf(post)} theme={theme} post={post} user={displayUser} characters={displayCharacters}
                     onProfile={(id,accountId)=>{if(!openRealProfile(id))setProfileId(accountProfile(id,accountId));}} onComment={()=>open({kind:'detail',postId:post.id})} onDelete={()=>removePost(post.id)}>
-                    {replying===post.id&&<p role="status">朋友们正在接话…</p>}
+                    {replying===post.id&&<p role="status">朋友們正在接話…</p>}
                 </ClassicPost>)}</div>
                 {posts.length > limit && <button className="friend-feed-more" onClick={() => setLimit(n => n + 5)}>更早的日常</button>}
-                {!!posts.length && posts.length <= limit && <p className="friend-feed-end"><span aria-hidden="true">✿</span> 今天的日常，都在这里啦</p>}
+                {!!posts.length && posts.length <= limit && <p className="friend-feed-end"><span aria-hidden="true">✿</span> 今天的日常，都在這裡啦</p>}
             </> : null}
         </div>
         {social&&!panel&&loaded&&circle&&<SocialBottomNav theme={theme} profileId={profileOwner==='user'?'user':profileId} canPost={true} onProfile={navigateProfile}

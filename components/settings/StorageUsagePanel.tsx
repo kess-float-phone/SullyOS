@@ -322,7 +322,7 @@ const StorageUsagePanel: React.FC<{ onManageFonts?: () => void }> = ({ onManageF
                             <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${
                                 persisted === true ? 'bg-emerald-500' : persisted === false ? 'bg-amber-500' : 'bg-slate-300'
                             }`} />
-                            <span className="text-[11px] font-bold text-slate-600">資料保留權限</span>
+                            <span className="text-[11px] font-bold text-slate-600">資料保留許可權</span>
                             <span className={`text-[11px] font-bold ${
                                 persisted === true ? 'text-emerald-600' : persisted === false ? 'text-amber-600' : 'text-slate-400'
                             }`}>
@@ -336,7 +336,7 @@ const StorageUsagePanel: React.FC<{ onManageFonts?: () => void }> = ({ onManageF
                                 disabled={persisting}
                                 className="shrink-0 px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-[10px] font-bold text-slate-500 active:scale-95 transition-all disabled:opacity-50"
                             >
-                                {persisting ? '申請中…' : '再试一次'}
+                                {persisting ? '申請中…' : '再試一次'}
                             </button>
                         )}
                     </div>
@@ -412,7 +412,7 @@ const StorageUsagePanel: React.FC<{ onManageFonts?: () => void }> = ({ onManageF
                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor" className={`w-3 h-3 text-slate-300 transition-transform ${expanded ? 'rotate-180' : ''}`}>
                     <path strokeLinecap="round" strokeLinejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
                 </svg>
-                <span>查看儲存明細</span>
+                <span>檢視儲存明細</span>
             </button>
 
             {expanded && (

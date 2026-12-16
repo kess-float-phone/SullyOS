@@ -39,7 +39,7 @@ export default function CompanionAvatarSettings({ char, close, placement }: { ch
         onChooseStaticImage={setup.chooseStaticAvatarImage} onManageDatePortraits={() => openApp(AppID.Date)}
         onConfigureLive2D={model?.format === 'live2d' ? () => setEditor('advanced') : undefined}/>
       {source === 'model' && model?.format === 'live2d' && model.actions.some(action => action.wardrobe) &&
-        <label className="block px-5 py-3 text-sm">穿戴服装
+        <label className="block px-5 py-3 text-sm">穿戴服裝
           <select className="ml-2 rounded bg-[#332c40] px-2 py-1" value={model.activeWardrobeActionId ?? ''} onChange={event => {
             updateCharacter(char.id, { videoAvatar: { ...model, activeWardrobeActionId: event.target.value || undefined } });
           }}>
@@ -47,7 +47,7 @@ export default function CompanionAvatarSettings({ char, close, placement }: { ch
             {model.actions.filter(action => action.wardrobe).map(action => <option key={action.id} value={action.id}>{action.name}</option>)}
           </select>
         </label>}
-      {source === 'model' && models.length > 1 && <label className="block px-5 py-3 text-sm">模型衣橱
+      {source === 'model' && models.length > 1 && <label className="block px-5 py-3 text-sm">模型衣櫥
         <select className="ml-2 rounded bg-[#332c40] px-2 py-1" value={model?.assetId} onChange={event => {
           const patch = selectCompanionModelOutfit(char, event.target.value);
           if (patch) updateCharacter(char.id, patch);

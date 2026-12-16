@@ -132,11 +132,11 @@ const VersionInfo: React.FC = () => {
                 {APP_VERSION.replace(' (', ' · ').replace(/\)$/, '')}
             </button>
             <dl className="grid w-full max-w-[17rem] grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 rounded-2xl border border-slate-100 bg-slate-50/80 px-4 py-2.5 text-[10px] leading-relaxed">
-                <InfoRow label="平台" value={PLATFORM_LABEL} />
-                {IS_NATIVE && <InfoRow label="构建号" value={nativeBuild} />}
-                {!IS_IOS_PACKAGE && <InfoRow label="离线缓存" value={`sw ${swVersion}`} />}
+                <InfoRow label="平臺" value={PLATFORM_LABEL} />
+                {IS_NATIVE && <InfoRow label="構建號" value={nativeBuild} />}
+                {!IS_IOS_PACKAGE && <InfoRow label="離線快取" value={`sw ${swVersion}`} />}
                 <InfoRow label="代码" value={BUILD_LABEL} />
-                <InfoRow label="打包于" value={BUILD_TIME_LABEL} />
+                <InfoRow label="打包於" value={BUILD_TIME_LABEL} />
             </dl>
             {hint && (
                 <div className="text-[9px] font-mono text-amber-500/80 tracking-normal normal-case">

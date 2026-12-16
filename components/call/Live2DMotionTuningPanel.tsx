@@ -103,7 +103,7 @@ function KeyTimeline({ track, duration, index, select }: {
   const x = (time: number) => 6 + 288 * time / duration;
   const y = (value: number) => 48 - 44 * (value - low + pad) / (high - low + 2 * pad);
   const points = track.keys.map(key => x(key.time) + ',' + y(key.value)).join(' ');
-  return <div className="motion-tune__curve" role="slider" aria-label="选择关键帧" tabIndex={0}
+  return <div className="motion-tune__curve" role="slider" aria-label="選擇關鍵幀" tabIndex={0}
     aria-valuemin={1} aria-valuemax={track.keys.length} aria-valuenow={index + 1}
     aria-valuetext={'第 ' + (index + 1) + ' 帧，' + displayNumber(track.keys[index].time) + ' 秒'}
     onKeyDown={event => {
@@ -171,23 +171,23 @@ export function Live2DMotionTuningPanel({ timeline, time, playing, dirty, error,
   for (const name of names) nameCounts.set(name, (nameCounts.get(name) ?? 0) + 1);
   const totalFrames = timeline.tracks.reduce((total, row) => total + row.keys.length, 0);
 
-  return <section className="motion-tune" aria-label="动作微调编辑器">
+  return <section className="motion-tune" aria-label="動作微調編輯器">
     <header className="motion-tune__toolbar">
-      <button type="button" className="motion-tune__icon" aria-label="退出微调" title="退出微调" onClick={onBack}><ArrowLeft size={17} /></button>
-      <h3 ref={heading} tabIndex={-1}>动作微调</h3>
-      <button type="button" className="motion-tune__play" aria-label={playing ? '返回选中姿势' : '试播整段'} title={playing ? '返回选中姿势' : '试播整段'}
+      <button type="button" className="motion-tune__icon" aria-label="退出微調" title="退出微調" onClick={onBack}><ArrowLeft size={17} /></button>
+      <h3 ref={heading} tabIndex={-1}>動作微調</h3>
+      <button type="button" className="motion-tune__play" aria-label={playing ? '返回選中姿勢' : '試播整段'} title={playing ? '返回選中姿勢' : '試播整段'}
         onClick={playing ? () => onSeek(frame.time) : onPlay}>
         {playing ? <Stop size={13} weight="fill" /> : <Play size={13} weight="fill" />}
-        <span>{playing ? '停止' : '试播'}</span>
+        <span>{playing ? '停止' : '試播'}</span>
       </button>
-      <button type="button" className="motion-tune__apply" disabled={(!dirty || !!error) && !pendingNumber} aria-label="应用微调" onClick={onApply}>
-        <Check size={15} weight="bold" />应用
+      <button type="button" className="motion-tune__apply" disabled={(!dirty || !!error) && !pendingNumber} aria-label="應用微調" onClick={onApply}>
+        <Check size={15} weight="bold" />應用
       </button>
     </header>
     <div className="motion-tune__body">
       <div className="motion-tune__settings">
         <label className="motion-tune__track"><span>部位</span>
-          <select aria-label="动作部位" value={track.id} title={[track.parameter.name, track.id].filter(Boolean).join(' · ')} onChange={event => {
+          <select aria-label="動作部位" value={track.id} title={[track.parameter.name, track.id].filter(Boolean).join(' · ')} onChange={event => {
             const row = timeline.tracks.find(item => item.id === event.currentTarget.value);
             if (row) { setTrackId(row.id); onSeek(row.keys[closestKey(row, time)].time); }
           }}>
@@ -196,40 +196,40 @@ export function Live2DMotionTuningPanel({ timeline, time, playing, dirty, error,
             </option>)}
           </select>
         </label>
-        <div className="motion-tune__duration"><span>总时长</span>
-          <NumberField label="动作总时长" value={timeline.duration} unit="秒" onPending={setPendingNumber}
+        <div className="motion-tune__duration"><span>總時長</span>
+          <NumberField label="動作總時長" value={timeline.duration} unit="秒" onPending={setPendingNumber}
             onChange={duration => onEdit({ type: 'duration', duration })} />
         </div>
       </div>
       <KeyTimeline key={track.id} track={track} duration={timeline.duration} index={index} select={select} />
-      <div className="motion-tune__frame-nav" aria-label="关键帧操作">
-        <button type="button" className="motion-tune__icon" aria-label="上一关键帧" title="上一关键帧" disabled={!previous} onClick={() => select(index - 1)}><CaretLeft size={15} /></button>
-        <span><span className="motion-tune__key-label">关键</span>帧 <b>{index + 1}</b><span className="motion-tune__muted"> / {track.keys.length}</span></span>
-        <button type="button" className="motion-tune__icon" aria-label="下一关键帧" title="下一关键帧" disabled={!next} onClick={() => select(index + 1)}><CaretRight size={15} /></button>
+      <div className="motion-tune__frame-nav" aria-label="關鍵幀操作">
+        <button type="button" className="motion-tune__icon" aria-label="上一關鍵幀" title="上一關鍵幀" disabled={!previous} onClick={() => select(index - 1)}><CaretLeft size={15} /></button>
+        <span><span className="motion-tune__key-label">關鍵</span>幀 <b>{index + 1}</b><span className="motion-tune__muted"> / {track.keys.length}</span></span>
+        <button type="button" className="motion-tune__icon" aria-label="下一關鍵幀" title="下一關鍵幀" disabled={!next} onClick={() => select(index + 1)}><CaretRight size={15} /></button>
         <span className="motion-tune__spacer" />
-        <button type="button" className="motion-tune__icon" aria-label="添加关键帧" title="在相邻两帧之间加一帧" disabled={track.keys.length >= 96 || totalFrames >= 512} onClick={() => {
+        <button type="button" className="motion-tune__icon" aria-label="新增關鍵幀" title="在相鄰兩幀之間加一幀" disabled={track.keys.length >= 96 || totalFrames >= 512} onClick={() => {
           const middle = (frame.time + (next ?? previous).time) / 2;
           edit({ type: 'insert', id: track.id, time: middle }, middle);
         }}><Plus size={16} /></button>
-        <button type="button" className="motion-tune__icon" aria-label="删除关键帧" title="删除当前关键帧" disabled={endpoint} onClick={() => {
+        <button type="button" className="motion-tune__icon" aria-label="刪除關鍵幀" title="刪除目前關鍵幀" disabled={endpoint} onClick={() => {
           if (previous) edit({ type: 'remove', id: track.id, index }, previous.time);
         }}><Minus size={16} /></button>
       </div>
       <div className="motion-tune__fields">
         <div className="motion-tune__field">
           <span>幅度</span>
-          <TuningRange label="关键帧幅度" disabled={valueLocked} min={min} max={max}
+          <TuningRange label="關鍵幀幅度" disabled={valueLocked} min={min} max={max}
             value={frame.value} onChange={changeValue} />
-          <NumberField key={track.id + '-value-' + index} label="关键帧幅度数值" value={frame.value} disabled={valueLocked} onChange={changeValue} onPending={setPendingNumber} />
+          <NumberField key={track.id + '-value-' + index} label="關鍵幀幅度數值" value={frame.value} disabled={valueLocked} onChange={changeValue} onPending={setPendingNumber} />
         </div>
         <div className="motion-tune__field">
           <span>时间</span>
-          <TuningRange label="关键帧时间" disabled={endpoint} min={firstTime} max={lastTime}
+          <TuningRange label="關鍵幀時間" disabled={endpoint} min={firstTime} max={lastTime}
             value={frame.time} onChange={changeTime} />
-          <NumberField key={track.id + '-time-' + index} label="关键帧时间数值" value={frame.time} disabled={endpoint} unit="秒" onChange={changeTime} onPending={setPendingNumber} />
+          <NumberField key={track.id + '-time-' + index} label="關鍵幀時間數值" value={frame.time} disabled={endpoint} unit="秒" onChange={changeTime} onPending={setPendingNumber} />
         </div>
       </div>
-      {endpoint && <p className="motion-tune__hint">{valueLocked ? '首尾两帧固定为初始姿势。' : '循环的首尾两帧会一起调整。'}</p>}
+      {endpoint && <p className="motion-tune__hint">{valueLocked ? '首尾兩幀固定為初始姿勢。' : '迴圈的首尾兩幀會一起調整。'}</p>}
       {error && <p className="motion-tune__error" role="alert">{error}</p>}
     </div>
   </section>;

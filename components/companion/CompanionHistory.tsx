@@ -100,18 +100,18 @@ export function CompanionHistory({ lines, charId, charName, userName, liveSpeaki
     } catch { if (mounted.current) setMessage(download ? '下载失败，请重试。' : '收藏未能保存，请检查本机存储后重试。'); }
     finally { pending.current = false; if (mounted.current) setBusy(undefined); }
   };
-  return <CompanionDialog title="本次同行记录" close={close} floating>
-    {!lines.length && <p>说过的话会留在这里。</p>}
+  return <CompanionDialog title="本次同行記錄" close={close} floating>
+    {!lines.length && <p>說過的話會留在這裡。</p>}
     {lines.map(line => <article key={line.id} className="companion-log-line" data-role={line.role}>
-      <small>{line.role === 'user' ? userName : charName}{line.status === 'interrupted' ? ' · 已打断' : ''}</small>
+      <small>{line.role === 'user' ? userName : charName}{line.status === 'interrupted' ? ' · 已打斷' : ''}</small>
       <p>{line.text}</p>{line.translation && <p className="companion-log-translation" lang={line.language}>{line.translation}</p>}
       {line.role === 'assistant' && <div className="companion-log-actions">
         {line.audio?.length ? <>
-          <button disabled={liveSpeaking} onClick={() => void replay(line)}>{playing === line.id ? '停止重听' : '重听'}</button>
+          <button disabled={liveSpeaking} onClick={() => void replay(line)}>{playing === line.id ? '停止重聽' : '重聽'}</button>
           <button disabled={!favoritesLoaded || busy !== undefined} aria-pressed={favorites.has(keyFor(line))} onClick={() => void save(line, false)}>{favorites.has(keyFor(line)) ? '已收藏' : '收藏'}</button>
-          <button disabled={busy !== undefined} onClick={() => void save(line, true)}>下载</button>
+          <button disabled={busy !== undefined} onClick={() => void save(line, true)}>下載</button>
           {(line.voiceFailed || line.status === 'interrupted') && <small>已合成片段</small>}
-        </> : <small>{line.status === 'speaking' ? '正在回复' : '本条无录音'}</small>}
+        </> : <small>{line.status === 'speaking' ? '正在回覆' : '本條無錄音'}</small>}
         {line.language && !line.translation && <small>未收到{voiceLanguageLabel(line.language)}译文</small>}
       </div>}
     </article>)}

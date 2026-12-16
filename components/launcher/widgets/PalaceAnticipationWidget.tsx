@@ -38,7 +38,7 @@ const PalaceAnticipationWidget: React.FC<LauncherWidgetProps> = ({ size, config,
         : list === undefined
             ? null
             : !list.length
-                ? <WidgetPlaceholder>暂时没有在期待的事</WidgetPlaceholder>
+                ? <WidgetPlaceholder>暫時沒有在期待的事</WidgetPlaceholder>
                 : (
                     <span className="flex flex-col">
                         {shown.map((text, index) => (

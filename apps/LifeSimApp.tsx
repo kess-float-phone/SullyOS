@@ -855,7 +855,7 @@ const LifeSimApp: React.FC = () => {
                         <div className="retro-titlebar"><span>loading...</span><span className="retro-dots">···</span></div>
                         <div className="p-4 text-center">
                             <Buildings size={36} weight="duotone" className="mb-2 mx-auto" style={{ color: '#6b5b95' }} />
-                            <p style={{ color: '#6b5b95', fontSize: 11, fontWeight: 700 }}>城市加载中…</p>
+                            <p style={{ color: '#6b5b95', fontSize: 11, fontWeight: 700 }}>城市載入中…</p>
                         </div>
                     </div>
                 </div>
@@ -1099,7 +1099,7 @@ const LifeSimApp: React.FC = () => {
                     border: `1px solid ${gameState.isProcessingCharTurn ? 'rgba(139,107,184,0.2)' : 'rgba(91,139,107,0.2)'}`,
                 }}>
                     {gameState.isProcessingCharTurn ? (
-                        <><Gear size={12} weight="bold" className="animate-spin" /> {processingMsg || '角色们在思考…'}</>
+                        <><Gear size={12} weight="bold" className="animate-spin" /> {processingMsg || '角色們在思考…'}</>
                     ) : (
                         <><Star size={12} weight="fill" /> 你的回合</>
                     )}
@@ -1124,7 +1124,7 @@ const LifeSimApp: React.FC = () => {
                                 flexShrink: 0,
                             }}>
                                 <span style={{ fontSize: 14 }}>🎬</span>
-                                <span>主线编剧室</span>
+                                <span>主線編劇室</span>
                             </div>
                         )}
 
@@ -1222,7 +1222,7 @@ const LifeSimApp: React.FC = () => {
                     <button onClick={() => setActionPanel('stir')}
                         className="flex-1 retro-btn retro-btn-primary flex items-center justify-center gap-1"
                         style={{ padding: '7px 8px' }}>
-                        <MaskHappy size={13} weight="bold" /> 搅局
+                        <MaskHappy size={13} weight="bold" /> 攪局
                     </button>
                     <button onClick={() => setActionPanel('add')}
                         className="flex-1 retro-btn retro-btn-primary flex items-center justify-center gap-1"

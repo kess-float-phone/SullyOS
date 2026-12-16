@@ -34,7 +34,7 @@ export default function CanaryChangelog({ days, onClose, preview = false }: {
             onCancel={(event) => { event.preventDefault(); close(); }}>
             <CanaryBird size={34} mode="idle" className="canary-changelog-bird" />
             <p className="canary-changelog-eyebrow">canary</p>
-            <h2 id="canary-changelog-title">这次更新了这些</h2>
+            <h2 id="canary-changelog-title">這次更新了這些</h2>
             <div className="canary-changelog-body">
                 {days.map((day) => (
                     <section key={day.date}>

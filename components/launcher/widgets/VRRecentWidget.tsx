@@ -37,7 +37,7 @@ const VRRecentWidget: React.FC<LauncherWidgetProps> = ({ size, config, editing, 
     let body: React.ReactNode;
     let footer = '';
     if (recent.status === 'off') {
-        body = <WidgetPlaceholder className="!text-[12px]">没有开启彼方</WidgetPlaceholder>;
+        body = <WidgetPlaceholder className="!text-[12px]">沒有開啟彼方</WidgetPlaceholder>;
     } else {
         const { card, running, mode, schedule } = recent;
         footer = mode === 'manual'
@@ -60,7 +60,7 @@ const VRRecentWidget: React.FC<LauncherWidgetProps> = ({ size, config, editing, 
                         </span>
                         <span className={`sully-widget-text block text-[12px] leading-relaxed break-words ${wide ? 'line-clamp-2' : 'line-clamp-3'}`}>{card.activity}</span>
                     </>
-                ) : card === null && !running ? <WidgetPlaceholder className="!text-[12px]">还没去过彼方</WidgetPlaceholder> : null}
+                ) : card === null && !running ? <WidgetPlaceholder className="!text-[12px]">還沒去過彼方</WidgetPlaceholder> : null}
             </>
         );
     }

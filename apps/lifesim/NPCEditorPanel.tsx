@@ -83,7 +83,7 @@ const NPCEditorPanel: React.FC<{
                         <div>
                             <div style={{ fontSize: 12, fontWeight: 700, color: '#544f63' }}>{name || npc.name}</div>
                             <div style={{ fontSize: 9, color: '#8d859d', marginTop: 2 }}>
-                                长按居民卡可改设定
+                                長按居民卡可改設定
                             </div>
                         </div>
                     </div>
@@ -105,7 +105,7 @@ const NPCEditorPanel: React.FC<{
                         }}
                     />
 
-                    <div style={{ fontSize: 10, fontWeight: 700, color: '#666', margin: '10px 0 4px' }}>性别</div>
+                    <div style={{ fontSize: 10, fontWeight: 700, color: '#666', margin: '10px 0 4px' }}>性別</div>
                     <div className="flex gap-1.5 flex-wrap">
                         {GENDER_OPTIONS.map(option => (
                             <button
@@ -197,7 +197,7 @@ const NPCEditorPanel: React.FC<{
                         className="retro-btn retro-btn-primary w-full flex items-center justify-center gap-1"
                         style={{ padding: '7px 12px' }}
                     >
-                        <CheckCircle size={12} weight="bold" /> 保存设定
+                        <CheckCircle size={12} weight="bold" /> 儲存設定
                     </button>
                 </div>
             </div>

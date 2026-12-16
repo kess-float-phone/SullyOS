@@ -335,12 +335,12 @@ const JournalAppearanceButton: React.FC<JournalAppearanceButtonProps> = ({
                 <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-stone-200/80 bg-[#fbfaf8]/95 px-5 py-4 backdrop-blur">
                     <div>
                         <div className="text-[10px] font-bold uppercase tracking-[.22em] text-amber-600/70">Exchange diary skin</div>
-                        <h2 className="mt-0.5 text-base font-black">交换日记美化</h2><button className="text-xs text-violet-600 mt-2" onClick={()=>{setOpen(false);requestBeautyLibrary('journal');openApp(AppID.Appearance);}}>到外观 App 收藏与分享 ›</button>
+                        <h2 className="mt-0.5 text-base font-black">交換日記美化</h2><button className="text-xs text-violet-600 mt-2" onClick={()=>{setOpen(false);requestBeautyLibrary('journal');openApp(AppID.Appearance);}}>到外觀 App 收藏與分享 ›</button>
                     </div>
                     <button
                         onClick={closePanel}
                         className="grid h-9 w-9 place-items-center rounded-full bg-stone-100 text-stone-500 active:scale-90"
-                        aria-label="关闭交换日记样式设置"
+                        aria-label="關閉交換日記樣式設定"
                     >
                         <X size={17} />
                     </button>
@@ -348,8 +348,8 @@ const JournalAppearanceButton: React.FC<JournalAppearanceButtonProps> = ({
 
                 <div className="space-y-7 p-5">
                     <section>
-                        <h3 className="text-sm font-bold">默认主题</h3>
-                        <p className="mt-1 text-[11px] text-slate-400">先选择主题和 CSS，再点底部“预览并浏览”；保存后才会对所有角色生效。</p>
+                        <h3 className="text-sm font-bold">預設主題</h3>
+                        <p className="mt-1 text-[11px] text-slate-400">先選擇主題和 CSS，再點底部“預覽並瀏覽”；儲存後才會對所有角色生效。</p>
                         <div className="mt-3 grid grid-cols-2 gap-2.5">
                             {JOURNAL_APPEARANCE_PRESETS.map(preset => {
                                 const selected = (draft.preset || 'original') === preset.id;
@@ -378,15 +378,15 @@ const JournalAppearanceButton: React.FC<JournalAppearanceButtonProps> = ({
                     <section>
                         <div className="mb-3 flex items-start justify-between gap-3">
                             <div>
-                                <h3 className="text-sm font-bold">自定义 CSS</h3>
-                                <p className="mt-1 text-[11px] text-slate-400">叠加在主题之后，只作用于交换日记，不会影响其它 App。</p>
+                                <h3 className="text-sm font-bold">自訂 CSS</h3>
+                                <p className="mt-1 text-[11px] text-slate-400">疊加在主題之後，只作用於交換日記，不會影響其它 App。</p>
                             </div>
                             <button
                                 onClick={copyPrompt}
                                 className="flex shrink-0 items-center gap-1.5 rounded-xl bg-amber-50 px-3 py-2 text-[11px] font-bold text-amber-700"
                             >
                                 {copied ? <Check size={13} /> : <Copy size={13} />}
-                                {copied ? '已复制' : '复制 AI 提示词'}
+                                {copied ? '已複製' : '複製 AI 提示詞'}
                             </button>
                         </div>
 
@@ -398,18 +398,18 @@ const JournalAppearanceButton: React.FC<JournalAppearanceButtonProps> = ({
                                 className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-stone-200 bg-white px-2 text-[10px] font-bold text-slate-600"
                             >
                                 <DownloadSimple size={14} />
-                                导出完整 CSS
+                                匯出完整 CSS
                             </button>
                             <button
                                 onClick={makeStandalone}
                                 disabled={(draft.preset || 'original') === 'original'}
                                 className="min-h-11 rounded-xl border border-stone-200 bg-white px-2 text-[10px] font-bold text-slate-600 disabled:bg-stone-100 disabled:text-stone-400"
                             >
-                                {(draft.preset || 'original') === 'original' ? '已独立使用' : '转为独立 CSS'}
+                                {(draft.preset || 'original') === 'original' ? '已獨立使用' : '轉為獨立 CSS'}
                             </button>
                         </div>
                         <p className="mb-3 rounded-xl bg-emerald-50 px-3 py-2 text-[10px] leading-4 text-emerald-700">
-                            导出会把内置主题展开成完整 CSS；导入后自动切到“原本琥珀”，只运行文件里的样式。导入仅替换当前预览，点击“保存样式”后才正式生效。
+                            匯出會把內建主題展開成完整 CSS；匯入後自動切到“原本琥珀”，只執行檔案裡的樣式。匯入僅替換目前預覽，點選“儲存樣式”後才正式生效。
                         </p>
 
                         <div className="mb-3 flex gap-2 overflow-x-auto no-scrollbar">
@@ -445,14 +445,14 @@ const JournalAppearanceButton: React.FC<JournalAppearanceButtonProps> = ({
                         )}
 
                         <details className="mt-3 text-[11px] text-slate-500">
-                            <summary className="cursor-pointer font-bold">查看完整 CSS 钩子</summary>
+                            <summary className="cursor-pointer font-bold">檢視完整 CSS 鉤子</summary>
                             <div className="mt-2 space-y-2 rounded-xl bg-stone-100 px-3 py-3 font-mono text-[10px] leading-5">
                                 {JOURNAL_CUSTOM_CSS_SELECTOR_GROUPS.map(group => (
                                     <p key={group.label}>
                                         <b className="font-sans">{group.label}：</b>{group.selectors.join(' / ')}
                                     </p>
                                 ))}
-                                <p className="font-sans text-slate-400">复制给 AI 的提示词包含上面全部选择器和安全限制。</p>
+                                <p className="font-sans text-slate-400">複製給 AI 的提示詞包含上面全部選擇器和安全限制。</p>
                             </div>
                         </details>
                     </section>
@@ -464,7 +464,7 @@ const JournalAppearanceButton: React.FC<JournalAppearanceButtonProps> = ({
                         className="flex h-12 items-center gap-1.5 rounded-2xl bg-stone-100 px-3 text-[11px] font-bold text-stone-500"
                     >
                         <ArrowCounterClockwise size={15} />
-                        恢复默认
+                        恢復預設
                     </button>
                     <button
                         onClick={startPreview}
@@ -472,14 +472,14 @@ const JournalAppearanceButton: React.FC<JournalAppearanceButtonProps> = ({
                         className="flex h-12 items-center justify-center gap-1.5 rounded-2xl border border-amber-300 bg-amber-50 px-2 text-[11px] font-bold text-amber-800 disabled:opacity-40"
                     >
                         <Eye size={15} />
-                        预览并浏览
+                        預覽並瀏覽
                     </button>
                     <button
                         onClick={save}
                         disabled={!validation.isValid}
                         className="h-12 rounded-2xl bg-stone-900 px-2 text-[11px] font-bold text-white disabled:opacity-40"
                     >
-                        保存样式
+                        儲存樣式
                     </button>
                 </div>
             </div>
@@ -516,8 +516,8 @@ const JournalAppearanceButton: React.FC<JournalAppearanceButtonProps> = ({
                 <div className="preview-copy">
                     <Eye size={18} weight="bold" />
                     <div>
-                        <span>正在预览日记本美化</span>
-                        <small>可以自由翻页；目前没有写入正式设置</small>
+                        <span>正在預覽日記本美化</span>
+                        <small>可以自由翻頁；目前沒有寫入正式設定</small>
                     </div>
                 </div>
                 <div className="preview-actions">
@@ -529,7 +529,7 @@ const JournalAppearanceButton: React.FC<JournalAppearanceButtonProps> = ({
                             setOpen(true);
                         }}
                     >
-                        返回编辑
+                        返回編輯
                     </button>
                     <button
                         type="button"
@@ -539,7 +539,7 @@ const JournalAppearanceButton: React.FC<JournalAppearanceButtonProps> = ({
                             addToast('已撤销日记本预览，正式样式没有改动', 'success');
                         }}
                     >
-                        一键撤销
+                        一鍵撤銷
                     </button>
                 </div>
             </div>
@@ -568,9 +568,9 @@ const JournalAppearanceButton: React.FC<JournalAppearanceButtonProps> = ({
                 type="button"
                 id="sully-journal-saved-style-rescue"
                 onClick={reset}
-                aria-label="日记美化挡住了设置按钮，一键恢复原版"
+                aria-label="日記美化擋住了設定按鈕，一鍵恢復原版"
             >
-                ⟲ 日记美化急救：恢复原版
+                ⟲ 日記美化急救：恢復原版
             </button>
         </>,
         document.body,
@@ -592,8 +592,8 @@ const JournalAppearanceButton: React.FC<JournalAppearanceButtonProps> = ({
                         ? 'border-white/10 bg-white/10 text-white/75 hover:bg-white/15'
                         : 'border-amber-900/10 bg-white/45 text-amber-900 hover:bg-white/70'
                 }`}
-                title="交换日记样式"
-                aria-label="打开交换日记样式设置"
+                title="交換日記樣式"
+                aria-label="開啟交換日記樣式設定"
             >
                 <GearSix size={compact ? 15 : 17} weight="bold" />
             </button>
@@ -602,13 +602,13 @@ const JournalAppearanceButton: React.FC<JournalAppearanceButtonProps> = ({
             {savedStyleRescue}
             {confirmReset && (
                 <BeautyConfirmDialog
-                    title="恢复交换日记原版样式？"
+                    title="恢復交換日記原版樣式？"
                     confirm="恢复默认"
                     danger
                     onClose={() => setConfirmReset(false)}
                     onConfirm={reset}
                 >
-                    <p>将恢复为默认主题并清除自定义 CSS，当前未保存的样式修改也会丢弃。</p>
+                    <p>將恢復為預設主題並清除自訂 CSS，目前未儲存的樣式修改也會丟棄。</p>
                 </BeautyConfirmDialog>
             )}
         </>

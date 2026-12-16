@@ -43,7 +43,7 @@ export const BackupReminderPopup: React.FC<BackupReminderPopupProps> = ({ onDism
                                 strokeLinecap="round" strokeLinejoin="round" />
                         </svg>
                     </div>
-                    <h2 className="text-xl font-extrabold text-white drop-shadow-sm">该备份啦</h2>
+                    <h2 className="text-xl font-extrabold text-white drop-shadow-sm">該備份啦</h2>
                     <p className="text-[12px] text-white/90 mt-1 font-medium">{gapLine}</p>
                 </div>
 
@@ -51,22 +51,22 @@ export const BackupReminderPopup: React.FC<BackupReminderPopupProps> = ({ onDism
                 <div className="px-6 pt-5 pb-2 space-y-3">
                     <div className="bg-gradient-to-br from-rose-50 to-orange-50 border border-rose-100 rounded-2xl p-4 space-y-2.5">
                         <p className="text-[13px] text-slate-700 leading-relaxed">
-                            <strong>到了您设定的备份时间。</strong>
+                            <strong>到了您設定的備份時間。</strong>
                         </p>
                         <p className="text-[12.5px] text-slate-600 leading-relaxed">
-                            糯米机的数据完全掌握在<strong className="text-rose-500">您自己手中</strong>——
-                            角色、聊天记录、记忆、设置全都只存在{IS_IOS_PACKAGE ? '这台设备上' : '这台设备的浏览器里'}，我们看不到、也帮不了你找回。
+                            糯米機的資料完全掌握在<strong className="text-rose-500">您自己手中</strong>——
+                            角色、聊天記錄、記憶、設定全都只存在{IS_IOS_PACKAGE ? '這臺裝置上' : '這臺裝置的瀏覽器裡'}，我們看不到、也幫不了你找回。
                         </p>
                         <p className="text-[12.5px] text-slate-600 leading-relaxed">
-                            {IS_IOS_PACKAGE ? '一旦删除 App、换手机，或者遇到系统抽风，' : '一旦清理浏览器缓存、卸载重装、换手机，或者遇到系统抽风，'}
-                            <strong className="text-rose-500">没有备份就意味着这些全部丢失，无法恢复</strong>。
+                            {IS_IOS_PACKAGE ? '一旦刪除 App、換手機，或者遇到系統抽風，' : '一旦清理瀏覽器快取、解除安裝重灌、換手機，或者遇到系統抽風，'}
+                            <strong className="text-rose-500">沒有備份就意味著這些全部丟失，無法恢復</strong>。
                         </p>
                         <p className="text-[12px] text-slate-500 leading-relaxed">
-                            请养成定期导出的习惯，把 ZIP 存到网盘 / 电脑 / 云备份，给自己留条后路 💛
+                            請養成定期匯出的習慣，把 ZIP 存到網盤 / 電腦 / 雲備份，給自己留條後路 💛
                         </p>
                     </div>
                     <p className="text-[10.5px] text-slate-400 text-center leading-relaxed">
-                        当前每 {interval} 天提醒一次，可在「设置 → 备份与恢复」里调整频率
+                        目前每 {interval} 天提醒一次，可在「設定 → 備份與恢復」裡調整頻率
                     </p>
                 </div>
 
@@ -82,7 +82,7 @@ export const BackupReminderPopup: React.FC<BackupReminderPopupProps> = ({ onDism
                         onClick={onDismiss}
                         className="w-full py-2.5 text-slate-400 font-medium text-[12px] active:scale-95 transition-transform"
                     >
-                        知道了，稍后再说
+                        知道了，稍後再說
                     </button>
                 </div>
             </div>

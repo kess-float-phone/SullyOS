@@ -27,19 +27,19 @@ export default function UserHolidaySettings({ value, onChange }: { value: UserHo
     const needle = search.trim().toLowerCase();
     return <section className="space-y-3">
         <label className="flex items-center justify-between gap-3 text-sm font-bold text-amber-800">
-            <span>节假日感知</span>
-            <AwarenessSwitch aria-label="开启节假日感知" checked={value.enabled} onChange={e => onChange({ ...value, enabled: e.target.checked })} />
+            <span>節假日感知</span>
+            <AwarenessSwitch aria-label="開啟節假日感知" checked={value.enabled} onChange={e => onChange({ ...value, enabled: e.target.checked })} />
         </label>
         {value.enabled && <>
-            <p className="text-xs text-amber-800/70 leading-relaxed">选择你生活的国家／地区。假期或调休补班时，在用户信息中加一句提醒，聊天、见面等场景共用；普通日期不额外提示。</p>
-            <input aria-label="搜索国家或地区" placeholder="搜索国家／地区" value={search} onChange={e => setSearch(e.target.value)} className="w-full bg-white border border-amber-100 rounded-xl px-3 py-2 text-sm" />
-            <select aria-label="生活所在国家或地区" value={value.countryCode} onChange={e => onChange({ ...value, countryCode: e.target.value, subdivisionCode: undefined, timeZone: deviceTimeZone() })} className="w-full bg-white border border-amber-100 rounded-xl px-3 py-2 text-sm">
+            <p className="text-xs text-amber-800/70 leading-relaxed">選擇你生活的國家／地區。假期或調休補班時，在使用者資訊中加一句提醒，聊天、見面等場景共用；普通日期不額外提示。</p>
+            <input aria-label="搜尋國家或地區" placeholder="搜尋國家／地區" value={search} onChange={e => setSearch(e.target.value)} className="w-full bg-white border border-amber-100 rounded-xl px-3 py-2 text-sm" />
+            <select aria-label="生活所在國家或地區" value={value.countryCode} onChange={e => onChange({ ...value, countryCode: e.target.value, subdivisionCode: undefined, timeZone: deviceTimeZone() })} className="w-full bg-white border border-amber-100 rounded-xl px-3 py-2 text-sm">
                 <option value="">请选择国家／地区</option>
                 {countryOptions.filter(c => c.code === value.countryCode || c.label.toLowerCase().includes(needle) || c.name.toLowerCase().includes(needle) || c.code.toLowerCase().includes(needle)).map(c => <option key={c.code} value={c.code}>{c.label}</option>)}
             </select>
             {regions.length > 0 && <label className="block text-xs text-amber-900 space-y-1">
-                <span>{value.countryCode === 'MY' ? '州属／联邦直辖区（可选）' : '地区范围（可选，ISO 地区代码）'}</span>
-                <select aria-label="节假日地区范围" value={value.subdivisionCode || ''} onChange={e => onChange({ ...value, subdivisionCode: e.target.value || undefined })} className="w-full bg-white rounded-xl px-3 py-2 text-sm">
+                <span>{value.countryCode === 'MY' ? '州屬／聯邦直轄區（可選）' : '地區範圍（可選，ISO 地區程式碼）'}</span>
+                <select aria-label="節假日地區範圍" value={value.subdivisionCode || ''} onChange={e => onChange({ ...value, subdivisionCode: e.target.value || undefined })} className="w-full bg-white rounded-xl px-3 py-2 text-sm">
                     <option value="">只感知全国公共假期</option>
                     {value.subdivisionCode && !regions.includes(value.subdivisionCode) && <option value={value.subdivisionCode}>{value.subdivisionCode}（已保存）</option>}
                     {regions.map(code => {
@@ -48,16 +48,16 @@ export default function UserHolidaySettings({ value, onChange }: { value: UserHo
                     })}
                 </select>
             </label>}
-            <p className="text-xs text-amber-800/70 leading-relaxed">日期跟随你的设备时区（{deviceTimeZone()}），与角色时区分开。实际休息以你的排班、日程为准；角色关闭时间感知时也不会收到这条提醒。</p>
+            <p className="text-xs text-amber-800/70 leading-relaxed">日期跟隨你的裝置時區（{deviceTimeZone()}），與角色時區分開。實際休息以你的排班、日程為準；角色關閉時間感知時也不會收到這條提醒。</p>
             {value.countryCode && <div role="status" className="text-xs text-amber-900 leading-relaxed">
-                {loading ? '正在读取年度日历…' : calendar ? <>
-                    <div>已载入 {calendar.year} 年日历{value.countryCode === 'CN' ? '（含调休补班）' : ''}</div>
-                    <div className="mt-1">{today || '今天没有匹配的公共假期或调休补班记录，不增加提醒。'}</div>
-                </> : <div>暂时没有可用的年度数据，不会推测放假安排。</div>}
+                {loading ? '正在讀取年度日曆…' : calendar ? <>
+                    <div>已載入 {calendar.year} 年日曆{value.countryCode === 'CN' ? '（含調休補班）' : ''}</div>
+                    <div className="mt-1">{today || '今天沒有匹配的公共假期或調休補班記錄，不增加提醒。'}</div>
+                </> : <div>暫時沒有可用的年度資料，不會推測放假安排。</div>}
             </div>}
             <p className="text-[10px] text-amber-800/60">{value.countryCode === 'MY'
-                ? '马来西亚使用 Malaysia Holiday API 整理的政府公告数据。建议选择州属以匹配当地假期；仅提醒数据源已收录的日期，不自行推算补假或临时安排。'
-                : '中国年度安排据国务院公告整理，其他国家／地区使用 Nager.Date；未选地区时不包含仅在部分地区适用的假期。'}</p>
+                ? '馬來西亞使用 Malaysia Holiday API 整理的政府公告資料。建議選擇州屬以匹配當地假期；僅提醒資料來源已收錄的日期，不自行推算補假或臨時安排。'
+                : '中國年度安排據國務院公告整理，其他國家／地區使用 Nager.Date；未選地區時不包含僅在部分地區適用的假期。'}</p>
         </>}
     </section>;
 }

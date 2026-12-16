@@ -63,7 +63,7 @@ const FakeLlmDebugSection: React.FC = () => {
             <div className="mb-2 flex gap-2">
                 <button type="button" className={buttonClass(busy || !url)} disabled={busy || !url} onClick={() => { void loadScenarios(); }}>
                     <ArrowsClockwise size={13} weight="bold" />
-                    {busy ? '拉取中…' : '拉场景'}
+                    {busy ? '拉取中…' : '拉場景'}
                 </button>
                 {scenarios.length > 0 && (
                     <select
@@ -82,18 +82,18 @@ const FakeLlmDebugSection: React.FC = () => {
                     disabled={!scenario || !url}
                     onClick={() => run(() => switchToFakeLlm(apiConfig, url, scenario, updateApiConfig))}
                 >
-                    换成 {scenario || '假模型'}
+                    換成 {scenario || '假模型'}
                 </button>
                 {backup && (
                     <button type="button" className={buttonClass(false)} onClick={() => run(() => { restoreFromFakeLlm(updateApiConfig); })}>
                         <ArrowCounterClockwise size={13} weight="bold" />
-                        换回 {hostOf(backup.baseUrl)}
+                        換回 {hostOf(backup.baseUrl)}
                     </button>
                 )}
             </div>
             {ownApi.length > 0 && (
                 <div className="mt-2 text-[11px] leading-relaxed text-amber-200/70">
-                    这些角色用独立 API，不走假模型：{ownApi.slice(0, 3).map(c => c.name).join('、')}{ownApi.length > 3 ? ` 等 ${ownApi.length} 个` : ''}
+                    這些角色用獨立 API，不走假模型：{ownApi.slice(0, 3).map(c => c.name).join('、')}{ownApi.length > 3 ? ` 等 ${ownApi.length} 个` : ''}
                 </div>
             )}
             {error && <div className="mt-2 text-[11px] leading-relaxed text-red-300/80">{error}</div>}

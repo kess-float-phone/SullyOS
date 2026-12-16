@@ -40,32 +40,32 @@ function VideoApiFields({ config, domesticMiniMaxKey, overseasKey, save, begin }
       setKey(''); setClearKey(false); setMessage('已保存。回到同行，在「视频理解」选择这个服务即可使用。');
     } catch (error) { setMessage(error instanceof Error ? error.message : '保存失败'); }
   }}>
-    {blocked && <p role="note">这个官方入口需要自行配置跨域地址。开镜头时仅在本机预览。</p>}
-    {!blocked && provider === 'doubao' && <small>使用普通方舟 Key，费用单独计算。</small>}
-    {provider === 'custom' && <small>视频和专用 Key 会发送到你填写的地址。</small>}
-    <label>视频 API Key<ApiSecretInput aria-label="视频 API Key" value={key} onApply={next => { setKey(next); setMessage(''); }}
-      placeholder={useSharedKey ? '已沿用设置中同地区的 MiniMax Key' : config?.apiKey && sameEndpoint && !clearKey ? '已保存，留空保留原 Key' : '粘贴视频服务的 Key'}/></label>
-    {!blocked && provider !== 'custom' && !useSharedKey && <ExternalLink href={guide.keys}>获取视频模型 Key</ExternalLink>}
-    {config?.apiKey && sameEndpoint && <label className="companion-image-choice"><input type="checkbox" checked={clearKey} onChange={event => setClearKey(event.target.checked)}/>保存时移除视频专用 Key</label>}
-    <details open={showEndpoint} onToggle={event => setShowEndpoint(event.currentTarget.open)}><summary>模型与接口地址</summary>
-      <label>视频 API Base URL<ApiInput aria-label="视频 API Base URL" type="url" required value={baseUrl} onChange={event => { setBaseUrl(event.target.value); setKey(''); setClearKey(true); }} placeholder="https://…/v1"/></label>
-      <label>视频模型 ID<ApiInput aria-label="视频模型 ID" required value={model} onChange={event => setModel(event.target.value)}/></label>
+    {blocked && <p role="note">這個官方入口需要自行配置跨域地址。開鏡頭時僅在本機預覽。</p>}
+    {!blocked && provider === 'doubao' && <small>使用普通方舟 Key，費用單獨計算。</small>}
+    {provider === 'custom' && <small>影片和專用 Key 會傳送到你填寫的地址。</small>}
+    <label>影片 API Key<ApiSecretInput aria-label="影片 API Key" value={key} onApply={next => { setKey(next); setMessage(''); }}
+      placeholder={useSharedKey ? '已沿用設定中同地區的 MiniMax Key' : config?.apiKey && sameEndpoint && !clearKey ? '已儲存，留空保留原 Key' : '貼上影片服務的 Key'}/></label>
+    {!blocked && provider !== 'custom' && !useSharedKey && <ExternalLink href={guide.keys}>獲取影片模型 Key</ExternalLink>}
+    {config?.apiKey && sameEndpoint && <label className="companion-image-choice"><input type="checkbox" checked={clearKey} onChange={event => setClearKey(event.target.checked)}/>儲存時移除影片專用 Key</label>}
+    <details open={showEndpoint} onToggle={event => setShowEndpoint(event.currentTarget.open)}><summary>模型與介面地址</summary>
+      <label>影片 API Base URL<ApiInput aria-label="影片 API Base URL" type="url" required value={baseUrl} onChange={event => { setBaseUrl(event.target.value); setKey(''); setClearKey(true); }} placeholder="https://…/v1"/></label>
+      <label>影片模型 ID<ApiInput aria-label="影片模型 ID" required value={model} onChange={event => setModel(event.target.value)}/></label>
       <small>{companionVideoRouteLabel(draft)}</small>
     </details>
-    <p>开镜头后，每段约 8 秒的视频会直发所选地址。</p>
-    <div className="companion-setup-actions"><button type="submit" disabled={blocked}>保存视频 API</button></div>
+    <p>開鏡頭後，每段約 8 秒的影片會直髮所選地址。</p>
+    <div className="companion-setup-actions"><button type="submit" disabled={blocked}>儲存影片 API</button></div>
     {message && <p role="status">{message}</p>}
-    <CompanionApiTest label="测试视频 API" successLabel="已收到回复" description="发送红圆变蓝方的样片，核对模型能否说对画面。可能消耗少量额度。" config={testConfig ?? draft}
+    <CompanionApiTest label="測試影片 API" successLabel="已收到回复" description="傳送紅圓變藍方的樣片，核對模型能否說對畫面。可能消耗少量額度。" config={testConfig ?? draft}
       disabled={blocked || !testConfig || !draft.baseUrl || !draft.model} begin={begin} run={(signal, progress) => officialMiniMax
         ? testMiniMaxReferenceVideo(testConfig ?? draft, signal, progress) : testCompanionVideo(testConfig ?? draft, signal, progress)}/>
-    <details><summary>无法直连？配置自己的跨域地址</summary>
-      <p>连续上传视频流量较大，同行不提供公共视频转发。豆包 Agent Plan 和智谱国内接口需要自配跨域地址。可让 AI 指导部署，再选择「自配接口」填入自己的地址。</p>
+    <details><summary>無法直連？配置自己的跨域地址</summary>
+      <p>連續上傳影片流量較大，同行不提供公共影片轉發。豆包 Agent Plan 和智譜國內介面需要自配跨域地址。可讓 AI 指導部署，再選擇「自配介面」填入自己的地址。</p>
       <button type="button" onClick={async () => {
         try { await navigator.clipboard.writeText(CORS_HELP); setCopyStatus('已复制，可粘贴给 AI'); }
         catch { setCopyStatus(CORS_HELP); }
-      }}>复制给 AI 的配置说明</button>
+      }}>複製給 AI 的配置說明</button>
       {copyStatus && <p role="status">{copyStatus}</p>}
-      <CompanionApiTest label="检查浏览器直连" successLabel="检查完成" description="发送空请求检查跨域，不发送视频。" config={testConfig ?? draft}
+      <CompanionApiTest label="檢查瀏覽器直連" successLabel="检查完成" description="傳送空請求檢查跨域，不傳送影片。" config={testConfig ?? draft}
         disabled={!draft.baseUrl} begin={begin} run={signal => testCompanionVideoDirect(testConfig ?? draft, signal)}/>
     </details>
   </form>;
@@ -84,8 +84,8 @@ export function CompanionVideoSettings({ api, initialProvider, saveVideoApi, onB
   const active = useRef<() => void>();
   const begin: BeginCompanionTest = cancel => { active.current?.(); active.current = cancel; onBeginTest?.(cancel); };
   return <div className="companion-video-settings">
-    <CallChoice<CompanionVideoProvider> label="视频服务商" value={provider} onChange={setProvider} options={Object.entries(COMPANION_VIDEO_PROVIDERS).map(([value, guide]) => ({ value: value as CompanionVideoProvider, label: guide.name }))}/>
-    {provider === 'doubao' && <p><strong>已买 Agent Plan？请选择「自配接口」。套餐官方地址无法从测试站直接上传视频。</strong></p>}
+    <CallChoice<CompanionVideoProvider> label="影片服務商" value={provider} onChange={setProvider} options={Object.entries(COMPANION_VIDEO_PROVIDERS).map(([value, guide]) => ({ value: value as CompanionVideoProvider, label: guide.name }))}/>
+    {provider === 'doubao' && <p><strong>已買 Agent Plan？請選擇「自配介面」。套餐官方地址無法從測試站直接上傳影片。</strong></p>}
     <VideoApiFields key={provider} config={videoProfile(api, provider)} domesticMiniMaxKey={domesticMiniMaxVideoKey(api)}
       overseasKey={api.minimaxRegion === 'overseas' ? api.minimaxApiKey || '' : ''} begin={begin} save={saveVideoApi}/>
   </div>;

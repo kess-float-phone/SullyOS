@@ -16,7 +16,7 @@ export function SARDialogueMeta({ speaker, npc, stars, replayTitle, onClose, clo
                     {[1,2,3,4,5].map(n => <Star key={n} size={13} weight={n <= stars ? 'fill' : 'regular'}/>)}
                 </span>}
             </div>
-            {replayTitle && <span className="srf-replay-title" title={replayTitle}>{replayTitle}<small>回顾中</small></span>}
+            {replayTitle && <span className="srf-replay-title" title={replayTitle}>{replayTitle}<small>回顧中</small></span>}
         </div>
         {onClose && <button className="srf-close" type="button" onClick={onClose} aria-label={closeLabel}><ArrowLeft size={20}/></button>}
     </div>;

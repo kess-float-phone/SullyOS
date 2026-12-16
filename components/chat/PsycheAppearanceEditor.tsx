@@ -42,7 +42,7 @@ const ColorField: React.FC<{ label: string; value: string; onChange: (v: string)
             value={value}
             onChange={e => onChange(e.target.value)}
             className="flex-1 px-2 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-[11px] font-mono text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-indigo-300"
-            placeholder="#rrggbb 或 css 渐变"
+            placeholder="#rrggbb 或 css 漸變"
         />
     </label>
 );
@@ -136,7 +136,7 @@ const closeExpanded=useCallback((selection?:[number,number])=>{
 const previewPreset=useMemo(()=>({format:'sullyos-chat-decoration',version:1,name:'心象预览',parts:{psyche:{...appearance,customCss:cssValidation.isValid?draftCss:appearance.customCss}}}),[appearance.styleId,appearance.customColors,appearance.customCss,draftCss,cssValidation.isValid]);
 return <div className="space-y-5">                    {/* 2. 卡片风格 */}
                     <section>
-                        <h3 className="text-[10.5px] font-bold text-slate-400 uppercase tracking-wider mb-2.5">卡片风格</h3>
+                        <h3 className="text-[10.5px] font-bold text-slate-400 uppercase tracking-wider mb-2.5">卡片風格</h3>
                         <div className="grid grid-cols-2 gap-2.5">
                             {STYLE_LIST.map(item => {
                                 const active = value.styleId === item.id;
@@ -158,14 +158,14 @@ return <div className="space-y-5">                    {/* 2. 卡片风格 */}
 
                         {value.styleId === 'custom' && (
                             <div className="mt-3 p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
-                                <div className="text-[10.5px] font-bold text-slate-500 mb-1">三色调教</div>
+                                <div className="text-[10.5px] font-bold text-slate-500 mb-1">三色調教</div>
                                 <ColorField
                                     label="背景"
                                     value={value.customColors.bg}
                                     onChange={bg => onChange({ customColors: { ...value.customColors, bg } })}
                                 />
                                 <ColorField
-                                    label="点缀"
+                                    label="點綴"
                                     value={value.customColors.accent}
                                     onChange={accent => onChange({ customColors: { ...value.customColors, accent } })}
                                 />
@@ -175,7 +175,7 @@ return <div className="space-y-5">                    {/* 2. 卡片风格 */}
                                     onChange={text => onChange({ customColors: { ...value.customColors, text } })}
                                 />
                                 <div className="text-[9.5px] text-slate-400 leading-relaxed mt-1.5">
-                                    背景支持 CSS 渐变（例：linear-gradient(135deg, #1a1a2e, #16213e)）。
+                                    背景支援 CSS 漸變（例：linear-gradient(135deg, #1a1a2e, #16213e)）。
                                 </div>
                             </div>
                         )}
@@ -183,7 +183,7 @@ return <div className="space-y-5">                    {/* 2. 卡片风格 */}
                         {/* 实时大预览（自定义 CSS 合法时同步作用到预览上） */}
 
                         <div className="mt-3 px-1">
-                            <div className="text-[9.5px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">实时预览</div>
+                            <div className="text-[9.5px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">實時預覽</div>
                             <BeautyPresetPreview data={previewPreset}/>
                         </div>
                     </section>
@@ -191,12 +191,12 @@ return <div className="space-y-5">                    {/* 2. 卡片风格 */}
                     {/* 2.5 CSS 美化 —— 叠加在任意风格之上，机制同气泡工坊 */}
                     <section>
                         <div className="flex items-center justify-between gap-2 mb-2">
-                            <h3 className="text-[10.5px] font-bold text-slate-400 uppercase tracking-wider">CSS 美化（进阶）</h3>
+                            <h3 className="text-[10.5px] font-bold text-slate-400 uppercase tracking-wider">CSS 美化（進階）</h3>
                             <div className="flex items-center gap-1">
                                 <button
                                     type="button"
                                     onClick={e => openExpanded(true, e.currentTarget)}
-                                    aria-label="搜索心象 CSS"
+                                    aria-label="搜尋心象 CSS"
                                     className="inline-flex items-center gap-1 text-[10px] px-2 py-1 rounded-lg bg-slate-100 text-slate-600 active:scale-95 transition"
                                 >
                                     <MagnifyingGlass size={12} aria-hidden="true" />
@@ -205,7 +205,7 @@ return <div className="space-y-5">                    {/* 2. 卡片风格 */}
                                 <button
                                     type="button"
                                     onClick={e => openExpanded(false, e.currentTarget)}
-                                    aria-label="放大编辑心象 CSS"
+                                    aria-label="放大編輯心象 CSS"
                                     className="inline-flex items-center gap-1 text-[10px] px-2 py-1 rounded-lg bg-slate-100 text-slate-600 active:scale-95 transition"
                                 >
                                     <ArrowsOutSimple size={12} aria-hidden="true" />
@@ -214,12 +214,12 @@ return <div className="space-y-5">                    {/* 2. 卡片风格 */}
                             </div>
                         </div>
                         <p className="text-[10.5px] text-slate-400 mb-2 leading-relaxed">
-                            在上面选好的风格基础上，再用 CSS 精修心象卡片。可用类名：
+                            在上面選好的風格基礎上，再用 CSS 精修心象卡片。可用類名：
                             <code className="text-indigo-400">.sully-psyche-card</code>（卡片）、
-                            <code className="text-indigo-400">.sully-psyche-title</code>（标题）、
-                            <code className="text-indigo-400">.sully-psyche-preview</code>（折叠首句）、
-                            <code className="text-indigo-400">.sully-psyche-body</code>（展开正文）。
-                            想覆盖风格自带的颜色时记得加 <code className="text-indigo-400">!important</code>。
+                            <code className="text-indigo-400">.sully-psyche-title</code>（標題）、
+                            <code className="text-indigo-400">.sully-psyche-preview</code>（摺疊首句）、
+                            <code className="text-indigo-400">.sully-psyche-body</code>（展開正文）。
+                            想覆蓋風格自帶的顏色時記得加 <code className="text-indigo-400">!important</code>。
                         </p>
                         <textarea
                             value={draftCss}
@@ -247,7 +247,7 @@ return <div className="space-y-5">                    {/* 2. 卡片风格 */}
                                 {cssValidation.errors.slice(0, 3).map((err, i) => (
                                     <div key={i} className="text-[9.5px] text-red-400 leading-relaxed">{err}</div>
                                 ))}
-                                <div className="text-[9px] text-slate-400">有错误时不会保存，修好后自动生效。</div>
+                                <div className="text-[9px] text-slate-400">有錯誤時不會儲存，修好後自動生效。</div>
                             </div>
                         )}
                         <div className="mt-1.5 flex items-center gap-2">
@@ -269,15 +269,15 @@ return <div className="space-y-5">                    {/* 2. 卡片风格 */}
                                     }}
                                     className="text-[10px] px-2 py-1 rounded-lg bg-slate-100 text-slate-500 active:scale-95 transition"
                                 >
-                                    清空还原
+                                    清空還原
                                 </button>
                             )}
-                            <span className="text-[9px] text-slate-300 ml-auto">留空 = 不做额外美化</span>
+                            <span className="text-[9px] text-slate-300 ml-auto">留空 = 不做額外美化</span>
                         </div>
                     </section>
                     {confirmClearOpen && (
                         <BeautyConfirmDialog
-                            title="清空并还原心象样式？"
+                            title="清空並還原心象樣式？"
                             confirm="清空还原"
                             danger
                             onClose={() => setConfirmClearOpen(false)}
@@ -286,7 +286,7 @@ return <div className="space-y-5">                    {/* 2. 卡片风格 */}
                                 onChange({ customCss: '' });
                             }}
                         >
-                            <p>心象卡片的自定义 CSS 将被清空，恢复只使用所选卡片风格。</p>
+                            <p>心象卡片的自訂 CSS 將被清空，恢復只使用所選卡片風格。</p>
                         </BeautyConfirmDialog>
                     )}
 

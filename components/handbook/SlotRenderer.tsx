@@ -257,7 +257,7 @@ const PhotoSlot: React.FC<{
                     <div className="absolute inset-0 flex items-center justify-center" style={{
                         ...HANDWRITTEN_STACK, fontSize: 11, color: PAPER_TONES.inkFaint,
                     }}>
-                        贴一张今日照片
+                        貼一張今日照片
                     </div>
                 )}
             </div>

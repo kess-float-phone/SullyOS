@@ -51,7 +51,7 @@ export const HydrationPanel: React.FC<HydrationPanelProps> = ({
                     title={`${dateLabel}饮水刻度`}
                     rightSlot={
                         <label className="flex items-baseline gap-1 text-[10.5px]" style={{ color: 'var(--lf-muted)' }}>
-                            <span>日目标</span>
+                            <span>日目標</span>
                             <input
                                 type="number"
                                 min={400}
@@ -90,7 +90,7 @@ export const HydrationPanel: React.FC<HydrationPanelProps> = ({
                         onClick={() => void onAddDrink(200, '温水')}
                         className="py-2 rounded-xl text-xs font-bold lf-btn-primary"
                     >
-                        +200ml 温水
+                        +200ml 溫水
                     </button>
                     <button
                         type="button"
@@ -113,13 +113,13 @@ export const HydrationPanel: React.FC<HydrationPanelProps> = ({
                         inputMode="numeric"
                         value={customMl}
                         onChange={e => setCustomMl(e.target.value)}
-                        placeholder="毫升数"
+                        placeholder="毫升數"
                         className="lf-ruled-input w-20 tabular-nums"
                     />
                     <input
                         value={customDrink}
                         onChange={e => setCustomDrink(e.target.value)}
-                        placeholder="饮品备注（如：柠檬水 / 花草茶）"
+                        placeholder="飲品備註（如：檸檬水 / 花草茶）"
                         className="lf-ruled-input flex-1 min-w-0"
                     />
                     <button
@@ -127,7 +127,7 @@ export const HydrationPanel: React.FC<HydrationPanelProps> = ({
                         onClick={handleCustomAdd}
                         className="px-3.5 py-1.5 rounded-xl text-xs font-bold lf-btn-brass shrink-0"
                     >
-                        记一杯
+                        記一杯
                     </button>
                 </div>
             </OrnateTicketPlaque>
@@ -148,7 +148,7 @@ export const HydrationPanel: React.FC<HydrationPanelProps> = ({
                                     {r.payload?.drinkType ? <span>· {r.payload.drinkType}</span> : null}
                                     {r.recordedBy !== 'user' && (
                                         <span className="text-[10px]" style={{ color: 'var(--lf-faint)' }}>
-                                            （{r.recordedByName || '角色'}代记）
+                                            （{r.recordedByName || '角色'}代記）
                                         </span>
                                     )}
                                 </span>
@@ -235,7 +235,7 @@ export const SleepPanel: React.FC<SleepPanelProps> = ({
                     title={`${dateLabel}睡眠与夜休`}
                     rightSlot={
                         <label className="flex items-center gap-1 text-[10.5px]" style={{ color: 'var(--lf-muted)' }}>
-                            <span>早睡约定</span>
+                            <span>早睡約定</span>
                             <input
                                 type="time"
                                 defaultValue={targetBed}
@@ -258,7 +258,7 @@ export const SleepPanel: React.FC<SleepPanelProps> = ({
                         className={`flex-1 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 disabled:opacity-65 ${hasEarlyCheckIn ? 'lf-btn-brass' : 'lf-btn-primary'}`}
                     >
                         {LifeIcons.sleep('currentColor')}
-                        <span>{hasEarlyCheckIn ? '已签今夜早睡卡 ✓' : '准备睡了 · 签晚安卡'}</span>
+                        <span>{hasEarlyCheckIn ? '已籤今夜早睡卡 ✓' : '準備睡了 · 籤晚安卡'}</span>
                     </button>
                     <button
                         type="button"
@@ -266,12 +266,12 @@ export const SleepPanel: React.FC<SleepPanelProps> = ({
                         className="px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1 lf-btn-brass shrink-0"
                     >
                         {LifeIcons.watch('currentColor')}
-                        <span>手环睡眠识图</span>
+                        <span>手環睡眠識圖</span>
                     </button>
                 </div>
 
                 <div className="pt-2.5 space-y-2.5 border-t border-dashed" style={{ borderColor: 'var(--lf-rule)' }}>
-                    <div className="text-[10.5px]" style={{ color: 'var(--lf-muted)' }}>补记整段入睡与晨起时刻：</div>
+                    <div className="text-[10.5px]" style={{ color: 'var(--lf-muted)' }}>補記整段入睡與晨起時刻：</div>
                     <div className="grid grid-cols-2 gap-2">
                         <label className="flex items-center justify-between px-2.5 py-1.5 rounded-xl text-xs" style={{ background: 'var(--lf-card-alt)', border: '1px solid var(--lf-rule)' }}>
                             <span style={{ color: 'var(--lf-muted)' }}>入睡</span>
@@ -300,7 +300,7 @@ export const SleepPanel: React.FC<SleepPanelProps> = ({
                             onClick={() => void handleLogSleepSpan()}
                             className="px-4 py-1.5 rounded-xl text-xs font-bold lf-btn-primary"
                         >
-                            记入睡眠
+                            記入睡眠
                         </button>
                     </div>
                 </div>
@@ -326,7 +326,7 @@ export const SleepPanel: React.FC<SleepPanelProps> = ({
                                         </span>
                                         {r.recordedBy !== 'user' && (
                                             <span className="text-[10px]" style={{ color: 'var(--lf-faint)' }}>
-                                                · {r.recordedByName || '角色'}代记
+                                                · {r.recordedByName || '角色'}代記
                                             </span>
                                         )}
                                     </span>

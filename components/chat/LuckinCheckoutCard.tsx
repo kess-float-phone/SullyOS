@@ -126,8 +126,8 @@ const LuckinCheckoutCard: React.FC<{
             <div className="flex items-center gap-2 px-3 py-2 bg-gradient-to-r from-[#0B1F3A] to-[#1E4D8C]">
                 <span className="text-lg">🦌</span>
                 <div className="flex-1 min-w-0">
-                    <div className="text-[11px] font-bold text-white">瑞幸 · 结账</div>
-                    <div className="text-[9px] text-white/70">{order ? '已下单, 扫码支付' : '确认下单内容, 可改数量'}</div>
+                    <div className="text-[11px] font-bold text-white">瑞幸 · 結賬</div>
+                    <div className="text-[9px] text-white/70">{order ? '已下單, 掃碼支付' : '確認下單內容, 可改數量'}</div>
                 </div>
             </div>
 
@@ -175,11 +175,11 @@ const LuckinCheckoutCard: React.FC<{
 
                 {/* 费用 */}
                 <div className="space-y-1 text-[12px] text-slate-700">
-                    {original != null && <div className="flex justify-between text-[10px] text-slate-400"><span>商品总价（面价）</span><span>{fmtMoney(original)}</span></div>}
-                    {privilege != null && Number(privilege) > 0 && <div className="flex justify-between text-emerald-600"><span>已优惠</span><span>-{fmtMoney(privilege)}</span></div>}
-                    {Array.isArray(preview?.couponCodeList) && preview.couponCodeList.length > 0 && <div className="flex justify-between text-[11px] text-[#16386F]"><span>已自动用券</span><span>{preview.couponCodeList.length} 张</span></div>}
+                    {original != null && <div className="flex justify-between text-[10px] text-slate-400"><span>商品總價（麵價）</span><span>{fmtMoney(original)}</span></div>}
+                    {privilege != null && Number(privilege) > 0 && <div className="flex justify-between text-emerald-600"><span>已優惠</span><span>-{fmtMoney(privilege)}</span></div>}
+                    {Array.isArray(preview?.couponCodeList) && preview.couponCodeList.length > 0 && <div className="flex justify-between text-[11px] text-[#16386F]"><span>已自動用券</span><span>{preview.couponCodeList.length} 張</span></div>}
                     <div className="flex justify-between border-t border-[#EFE9DC] pt-1">
-                        <span className="text-slate-500">{calcing ? '算价中…' : '实付'}</span>
+                        <span className="text-slate-500">{calcing ? '算價中…' : '實付'}</span>
                         <span className="font-bold text-[15px] text-[#0B1F3A]">{calcing ? '…' : fmtMoney(finalPrice != null ? finalPrice : localTotal)}</span>
                     </div>
                 </div>
@@ -189,7 +189,7 @@ const LuckinCheckoutCard: React.FC<{
                 {/* 支付 / 二维码 */}
                 {order ? (
                     <div className="flex flex-col items-center gap-1.5 pt-1">
-                        {(payUrl || qrUrl) ? <PayQr payUrl={payUrl} qrImageUrl={qrUrl} size={150} /> : <div className="text-[12px] text-emerald-600 font-bold">下单成功 🎉</div>}
+                        {(payUrl || qrUrl) ? <PayQr payUrl={payUrl} qrImageUrl={qrUrl} size={150} /> : <div className="text-[12px] text-emerald-600 font-bold">下單成功 🎉</div>}
                         {orderId && <div className="text-[9px] text-slate-400 font-mono">#{orderId}</div>}
                     </div>
                 ) : (
@@ -197,7 +197,7 @@ const LuckinCheckoutCard: React.FC<{
                         onClick={pay}
                         disabled={paying || calcing || !productList().length}
                         className="w-full px-3 py-2.5 bg-[#0B1F3A] text-white text-[13px] font-bold rounded-xl active:scale-95 disabled:opacity-50">
-                        {paying ? '下单中…' : '下单并支付 →'}
+                        {paying ? '下單中…' : '下單並支付 →'}
                     </button>
                 )}
             </div>

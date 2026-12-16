@@ -43,7 +43,7 @@ export function CakePartColors({ part, label, value, fallback, onChange }: {
         <button type="button" aria-pressed={!value} onClick={() => onChange()}>原色</button>
         {palette.map(([name, color]) => <button type="button" key={color} title={name} aria-label={name}
             aria-pressed={value === color} style={{backgroundColor: color}} onClick={() => onChange(color)} />)}
-        <label>自选色<input type="color" aria-label={part.name + '自选色'} value={value || original}
+        <label>自選色<input type="color" aria-label={part.name + '自选色'} value={value || original}
             onChange={e => onChange(e.target.value)} /></label>
     </div>;
 }

@@ -56,8 +56,8 @@ function ProfileEmotion({ character, fallback, preview }: { character: Character
             {editing ? <div className="space-y-3 text-slate-800 bg-white rounded-xl p-3 [color-scheme:light]">
                 <textarea aria-label="编辑心声" className="w-full min-h-32 border rounded-lg p-2 text-base" value={draft} onChange={e => setDraft(e.target.value)} />
                 {error && <p role="alert">{error}</p>}
-                <div className="flex gap-4"><button type="button" onClick={async () => { if (draft.trim() || await requestConfirm({ title: '清空心声', message: '保存空白内容后，下次请求的当前心声为空。', confirmText: '清空', variant: 'danger' })) save(draft); }}>保存</button><button type="button" onClick={() => setEditing(false)}>取消</button><button type="button" onClick={async () => { if (await requestConfirm({ title: '删除心声', message: '删除后，下次请求的当前心声为空，不会回退到旧心声。', confirmText: '删除', variant: 'danger' })) save(''); }}>删除</button></div>
-            </div> : <p tabIndex={preview ? undefined : 0} onKeyDown={e => { if (e.key === 'Enter') edit(); }}>{currentThought || '暂无心声'}{!preview && <small className="block opacity-60 text-xs mt-2">长按编辑或删除</small>}</p>}
+                <div className="flex gap-4"><button type="button" onClick={async () => { if (draft.trim() || await requestConfirm({ title: '清空心声', message: '保存空白内容后，下次请求的当前心声为空。', confirmText: '清空', variant: 'danger' })) save(draft); }}>儲存</button><button type="button" onClick={() => setEditing(false)}>取消</button><button type="button" onClick={async () => { if (await requestConfirm({ title: '删除心声', message: '删除后，下次请求的当前心声为空，不会回退到旧心声。', confirmText: '删除', variant: 'danger' })) save(''); }}>刪除</button></div>
+            </div> : <p tabIndex={preview ? undefined : 0} onKeyDown={e => { if (e.key === 'Enter') edit(); }}>{currentThought || '暫無心聲'}{!preview && <small className="block opacity-60 text-xs mt-2">長按編輯或刪除</small>}</p>}
         </section>}
         <ProfileEmotionList character={character} preview={preview} />
     </>;
@@ -107,7 +107,7 @@ export default function ChatCharacterProfile({ character, schedule, initialTab =
         {customCss && !preview && <BlobRefStyle css={customCss}/>}
         <div className="chat-profile-sheet">
             <div className="chat-profile-sky" aria-hidden="true"><i /><i /><i /><i /></div>
-            <div ref={tablist} className="chat-profile-tabs" role="tablist" aria-label="角色名片栏目" aria-orientation="vertical">
+            <div ref={tablist} className="chat-profile-tabs" role="tablist" aria-label="角色名片欄目" aria-orientation="vertical">
                 {tabs.map((label, index) => <button type="button" role="tab" key={label} data-tab={label} data-preview-scene={preview ? ['profile-current','profile-settings','profile-schedule'][index] : undefined}
                     id={`${id}-tab-${label}`} aria-controls={`${id}-panel`} aria-label={label} aria-selected={label === tab}
                     tabIndex={label === tab ? 0 : -1} onClick={() => selectTab(label)}
@@ -124,7 +124,7 @@ export default function ChatCharacterProfile({ character, schedule, initialTab =
                     <span>{label}</span>
                 </button>)}
             </div>
-            <button type="button" className="chat-profile-close" aria-label="关闭角色名片" onClick={onClose}><X size={18} /></button>
+            <button type="button" className="chat-profile-close" aria-label="關閉角色名片" onClick={onClose}><X size={18} /></button>
             <div ref={scroll} id={`${id}-panel`} role="tabpanel" tabIndex={0} aria-labelledby={`${id}-tab-${tab}`} className="chat-profile-scroll">
                 {tab === '当前' ? <div className="chat-profile-current">
                     <header className="chat-profile-identity">
@@ -134,29 +134,29 @@ export default function ChatCharacterProfile({ character, schedule, initialTab =
                                 : <span aria-hidden="true">{character.avatar || character.name.slice(0, 1)}</span>}
                         </div>
                         <h2>{character.name}</h2>
-                        <p className="chat-profile-remark"><span>备注</span>{characterRemark(character.description) || '未填写'}</p>
+                        <p className="chat-profile-remark"><span>備註</span>{characterRemark(character.description) || '未填寫'}</p>
                         <span className="chat-profile-divider" aria-hidden="true">✦</span>
                     </header>
                     {scheduleOn && character.emotionConfig?.enabled && <ProfileEmotion preview={preview} key={character.id} character={character} fallback={slots[current]?.innerThought} />}
                 </div> : <>
                     <header className="chat-profile-page-heading"><p>{character.name}</p><h2>{tab === '设定' ? '角色设定' : '今日日程'}</h2></header>
                     {tab === '设定' ? <div className="chat-profile-editor">
-                        {preview ? <details open><summary>核心指令</summary><textarea aria-label="核心指令" readOnly value="喜欢安静的书店，习惯在页边写下今天的见闻。" /></details> : <Suspense fallback={<p>正在打开角色设定…</p>}><CharacterEditor key={character.id} profileCharacterId={character.id} /></Suspense>}
+                        {preview ? <details open><summary>核心指令</summary><textarea aria-label="核心指令" readOnly value="喜欢安静的书店，习惯在页边写下今天的见闻。" /></details> : <Suspense fallback={<p>正在開啟角色設定…</p>}><CharacterEditor key={character.id} profileCharacterId={character.id} /></Suspense>}
                     </div> : <section className="chat-profile-schedule">
                         <div className="chat-profile-schedule-tools">
                             {timeZone && <span>{tzShortLabel(timeZone)}时间</span>}
-                            <button type="button" onClick={onSchedule}><SlidersHorizontal size={15} />日程与情绪设置</button>
+                            <button type="button" onClick={onSchedule}><SlidersHorizontal size={15} />日程與情緒設定</button>
                         </div>
                         {slots.length ? <ol>{slots.map((slot, i) => <li key={slot.startTime + '-' + i} aria-current={i === current ? 'time' : undefined}>
                             <time>{slot.startTime}</time><div><h3>{slot.emoji && <span aria-hidden="true">{slot.emoji} </span>}{slot.activity}{i === current && <small>当前</small>}</h3>
                                 {slot.location && <p>{slot.location}</p>}{slot.description && <p>{slot.description}</p>}
                             </div>
                             <ScheduleTheaterButton slot={slot} future={i > current} onPlay={() => onPlayTheater(i)} />
-                        </li>)}</ol> : <p className="chat-profile-empty">{scheduleOn ? '今天还没有日程。' : '日程未开启。'}</p>}
+                        </li>)}</ol> : <p className="chat-profile-empty">{scheduleOn ? '今天還沒有日程。' : '日程未開啟。'}</p>}
                     </section>}
                 </>}
             </div>
-            {tab === '设定' && <button type="button" className="chat-profile-memory" onClick={onMemory}><LinkSimple size={15} />对话校准<CaretRight size={12} /></button>}
+            {tab === '设定' && <button type="button" className="chat-profile-memory" onClick={onMemory}><LinkSimple size={15} />對話校準<CaretRight size={12} /></button>}
         </div>
     </dialog>;
 }

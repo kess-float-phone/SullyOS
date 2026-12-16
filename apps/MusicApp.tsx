@@ -249,7 +249,7 @@ const MusicApp: React.FC = () => {
       style={{ background: `linear-gradient(180deg, #ffffff 0%, ${C.bg} 50%, ${C.bgDeep} 100%)` }}>
       <BokehBg />
       <MizuHeader
-        title="未来音楽"
+        title="未來音楽"
         onClose={closeApp}
         right={
           <div className="flex items-center gap-1">
@@ -266,7 +266,7 @@ const MusicApp: React.FC = () => {
               className="px-2.5 py-1 rounded-full text-[10px] transition-all"
               style={{ color: C.primary, border: `1px solid ${C.primary}40`, background: C.glass }}
             >
-              本地音乐
+              本機音樂
             </button>
             <button
               onClick={() => setView('settings')}
@@ -376,10 +376,10 @@ const MusicApp: React.FC = () => {
                 <div className="text-center space-y-1.5 px-3">
                   <div className="w-7 h-7 mx-auto border-2 border-white border-t-transparent rounded-full animate-spin" />
                   <div className="text-[10px] tracking-[0.2em] text-white font-semibold" style={{ fontFamily: 'Georgia, serif' }}>
-                    正在重录
+                    正在重錄
                   </div>
                   <div className="text-[9px] text-white/80 truncate max-w-[120px]" style={{ fontFamily: 'monospace' }}>
-                    {regeneratingStatus || '处理中…'}
+                    {regeneratingStatus || '處理中…'}
                   </div>
                 </div>
               </div>
@@ -397,7 +397,7 @@ const MusicApp: React.FC = () => {
               }}
             >
               <Sparkle size={9} color={C.sakura} delay={0} />
-              <span>新版本即将到来 · {regeneratingStatus || '处理中'}</span>
+              <span>新版本即將到來 · {regeneratingStatus || '處理中'}</span>
               <Sparkle size={9} color={C.lavender} delay={0.5} />
             </div>
           )}
@@ -425,7 +425,7 @@ const MusicApp: React.FC = () => {
               <div className="pt-6 flex flex-col items-center gap-2" style={{ color: C.faint }}>
                 <Sparkle size={12} color={C.glow} />
                 <span className="text-[11px] italic tracking-wider" style={{ fontFamily: `'Noto Serif','Georgia',serif` }}>
-                  {loadingSong ? '加载中…' : current.source === 'youtube' ? 'YouTube 暂无歌词' : '暂无歌词'}
+                  {loadingSong ? '載入中…' : current.source === 'youtube' ? 'YouTube 暫無歌詞' : '暫無歌詞'}
                 </span>
               </div>
             ) : (
@@ -575,14 +575,14 @@ const MusicApp: React.FC = () => {
               </span>
               {cfg.youtubeApiKey.trim() && showYtKey ? (
                 <button type="button" onClick={() => setShowYtKey(false)} className="text-[10px] underline" style={{ color: C.primary }}>
-                  隐藏
+                  隱藏
                 </button>
               ) : null}
             </div>
             {cfg.youtubeApiKey.trim() && !showYtKey ? (
               <div className="w-full rounded-xl px-3 py-2.5 text-[11px] shizuku-glass flex items-center justify-between" style={{ color: C.muted }}>
-                <span>已填写（{cfg.youtubeApiKey.trim().length} 字符，已隐藏）</span>
-                <button type="button" onClick={() => setShowYtKey(true)} className="text-[10px] font-medium shrink-0 ml-2" style={{ color: C.primary }}>显示 / 编辑</button>
+                <span>已填寫（{cfg.youtubeApiKey.trim().length} 字元，已隱藏）</span>
+                <button type="button" onClick={() => setShowYtKey(true)} className="text-[10px] font-medium shrink-0 ml-2" style={{ color: C.primary }}>顯示 / 編輯</button>
               </div>
             ) : (
               <input
@@ -595,7 +595,7 @@ const MusicApp: React.FC = () => {
                   setDraft({ youtubeApiKey: next });
                   setShowYtKey(Boolean(next.trim()));
                 }}
-                placeholder="AIza…（粘贴你的 YouTube Data API Key）"
+                placeholder="AIza…（貼上你的 YouTube Data API Key）"
                 autoComplete="off"
                 style={{ color: C.text, fontFamily: 'monospace', border: FIELD_BORDER }}
               />
@@ -610,7 +610,7 @@ const MusicApp: React.FC = () => {
             <button onClick={commit}
               className="w-full py-3 rounded-2xl text-xs text-white tracking-wider transition-all relative overflow-hidden"
               style={{ background: `linear-gradient(135deg, ${C.primary}, ${C.accent})`, boxShadow: `0 3px 18px ${C.glow}30` }}>
-              <span className="relative z-10">保存</span>
+              <span className="relative z-10">儲存</span>
               <div className="absolute inset-0 pointer-events-none" style={{
                 background: `linear-gradient(90deg, transparent 30%, rgba(255,255,255,0.25) 50%, transparent 70%)`,
                 backgroundSize: '200% 100%', animation: 'shizuku-shimmer 3s ease-in-out infinite',
@@ -695,14 +695,14 @@ const MusicApp: React.FC = () => {
                 <button onClick={() => setShowLyricSync(false)} className="text-[11px] px-2 py-1 rounded-full" style={{ color: C.muted }}>取消</button>
                 <div className="flex items-center gap-1.5">
                   <Crosshair size={13} weight="duotone" color={C.primary} />
-                  <span className="text-[12px] tracking-[0.25em]" style={{ color: C.primary, fontFamily: 'Georgia, serif' }}>歌词对轴</span>
+                  <span className="text-[12px] tracking-[0.25em]" style={{ color: C.primary, fontFamily: 'Georgia, serif' }}>歌詞對軸</span>
                 </div>
                 <button onClick={saveSync} className="text-[11px] font-bold px-3 py-1 rounded-full"
                   style={{
                     background: `linear-gradient(135deg, ${C.primary}, ${C.accent})`,
                     color: 'white',
                     boxShadow: `0 2px 10px ${C.glow}50`,
-                  }}>保存</button>
+                  }}>儲存</button>
               </div>
             </div>
 
@@ -740,10 +740,10 @@ const MusicApp: React.FC = () => {
               </div>
               <div className="flex items-center justify-between gap-2">
                 <button onClick={resetAuto} className="text-[10px] underline" style={{ color: C.muted }}>
-                  重置为均匀分布
+                  重置為均勻分佈
                 </button>
                 <p className="text-[10px] flex-1 text-right" style={{ color: C.muted }}>
-                  播放时点 ⊙ 把当前时间设给那一句
+                  播放時點 ⊙ 把目前時間設給那一句
                 </p>
               </div>
             </div>
@@ -751,7 +751,7 @@ const MusicApp: React.FC = () => {
             {/* Lyric list with tap-to-set */}
             <div className="flex-1 overflow-y-auto px-3 pb-6 shizuku-scrollbar relative z-10 pt-1">
               {lyric.length === 0 ? (
-                <div className="text-center text-[11px] py-12" style={{ color: C.faint }}>没有歌词可对轴</div>
+                <div className="text-center text-[11px] py-12" style={{ color: C.faint }}>沒有歌詞可對軸</div>
               ) : (
                 <div className="space-y-1.5">
                   {lyric.map((l, i) => {
@@ -777,7 +777,7 @@ const MusicApp: React.FC = () => {
                             border: `1px solid ${C.primary}30`,
                             color: C.primary,
                           }}
-                          title="把这一句设到当前播放时间"
+                          title="把這一句設到目前播放時間"
                         >
                           ⊙
                         </button>
@@ -801,7 +801,7 @@ const MusicApp: React.FC = () => {
                               onClick={() => seek(duration > 0 ? t / duration : 0)}
                               className="text-[9px] px-1 rounded ml-auto"
                               style={{ color: C.accent }}
-                            >跳到此处</button>
+                            >跳到此處</button>
                           </div>
                         </div>
                       </div>

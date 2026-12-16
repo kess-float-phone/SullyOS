@@ -125,7 +125,7 @@ const NarrativeReplayOverlay: React.FC<{
                     {action.headline && (
                         <div className="retro-inset" style={{ padding: '6px 8px', marginBottom: 8 }}>
                             <p style={{ fontSize: 9, fontWeight: 600, color: accent, marginBottom: 3 }}>
-                                剧情标题
+                                劇情標題
                             </p>
                             <p style={{ fontSize: 12, color: '#403847', lineHeight: 1.45, fontWeight: 700 }}>
                                 {action.headline}
@@ -137,7 +137,7 @@ const NarrativeReplayOverlay: React.FC<{
                     {(narrative?.innerThought || action.reasoning) && (
                         <div className="retro-inset" style={{ padding: '6px 8px', marginBottom: 8 }}>
                             <p style={{ fontSize: 9, fontWeight: 600, color: '#b89840', marginBottom: 3, display: 'flex', alignItems: 'center', gap: 3 }}>
-                                <ChatCircleDots size={10} weight="bold" /> 内心独白
+                                <ChatCircleDots size={10} weight="bold" /> 內心獨白
                             </p>
                             <p style={{ fontSize: 10, color: '#887750', lineHeight: 1.5, fontStyle: 'italic' }}>
                                 "{narrative?.innerThought || action.reasoning}"
@@ -149,7 +149,7 @@ const NarrativeReplayOverlay: React.FC<{
                     {narrative?.dialogue && (
                         <div className="retro-inset" style={{ padding: '6px 8px', marginBottom: 8 }}>
                             <p style={{ fontSize: 9, fontWeight: 600, color: '#888', marginBottom: 3, display: 'flex', alignItems: 'center', gap: 3 }}>
-                                <BookOpen size={10} weight="bold" /> 场景
+                                <BookOpen size={10} weight="bold" /> 場景
                             </p>
                             <p style={{ fontSize: 10, color: '#555', lineHeight: 1.5 }}>{narrative.dialogue}</p>
                         </div>
@@ -190,7 +190,7 @@ const NarrativeReplayOverlay: React.FC<{
                     <button onClick={onNext}
                         className="retro-btn retro-btn-primary w-full flex items-center justify-center gap-1"
                         style={{ padding: '7px 12px', background: `linear-gradient(180deg, ${accent}cc, ${accent})`, borderColor: accent }}>
-                        {isLast ? <><WarningCircle size={12} weight="bold" /> 回到游戏</> : '下一条 →'}
+                        {isLast ? <><WarningCircle size={12} weight="bold" /> 回到遊戲</> : '下一條 →'}
                     </button>
                 </div>
             </div>

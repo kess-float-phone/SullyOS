@@ -36,18 +36,18 @@ export default function FriendFeedPostDetail({post,characters,user,onComment,onP
         };
         read();document.addEventListener('visibilitychange',read);return()=>document.removeEventListener('visibilitychange',read);
     },[post?.comments,expanded,onReadVisible]);
-    if(!post)return <p className="friend-feed-empty">这条动态已删除或已隐藏。</p>;
+    if(!post)return <p className="friend-feed-empty">這條動態已刪除或已隱藏。</p>;
     const author=characters.find(c=>c.id===post.authorId);
     const name=post.accountId&&post.accountId!=='main'?post.authorName:post.authorId==='user'?user.name||'我':author?.name||post.authorName;
     const renderComment=(c:FriendComment,level:1|2|3=1)=><article className="ff-detail-comment" key={c.id} data-comment-id={c.id} data-level={level} tabIndex={-1} data-highlighted={focusComment?.id===c.id||undefined}>
         <FriendFeedAvatar name={c.authorName} avatar={c.accountId&&c.accountId!=='main'?undefined:c.authorId==='user'?user.avatar:characters.find(char=>char.id===c.authorId)?.avatar}/>
-        <div><button type="button" className="ff-setting-link" onClick={()=>onProfile(c.authorId,c.accountId)}>{c.authorName}</button>{c.localReply&&(level>1?<small className="ff-comment-to"> 回复 @{c.localReply.authorName}</small>:<blockquote className="ff-source-reply"><small>回复 {c.localReply.authorName}</small><p>{c.localReply.text}</p></blockquote>)}
-            {c.sourceReply&&<blockquote className="ff-source-reply"><small>回复微博原评论 · {c.sourceReply.authorName}</small><p>{c.sourceReply.text}</p></blockquote>}<p>{c.text}</p>
+        <div><button type="button" className="ff-setting-link" onClick={()=>onProfile(c.authorId,c.accountId)}>{c.authorName}</button>{c.localReply&&(level>1?<small className="ff-comment-to"> 回覆 @{c.localReply.authorName}</small>:<blockquote className="ff-source-reply"><small>回复 {c.localReply.authorName}</small><p>{c.localReply.text}</p></blockquote>)}
+            {c.sourceReply&&<blockquote className="ff-source-reply"><small>回覆微博原評論 · {c.sourceReply.authorName}</small><p>{c.sourceReply.text}</p></blockquote>}<p>{c.text}</p>
             <footer><span className="ff-comment-meta"><time>{new Date(c.createdAt).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}</time>
-                {c.editedAt&&<small>已编辑</small>}</span><span className="ff-comment-actions">
+                {c.editedAt&&<small>已編輯</small>}</span><span className="ff-comment-actions">
                 {onReply&&<button type="button" className="ff-comment-reply" aria-label={`回复${c.authorName}的评论`} onClick={()=>onReply({kind:'local',id:c.id})}>回复</button>}
-                {onEdit&&<button type="button" className="ff-comment-reply" aria-label={`编辑${c.authorName}的评论`} onClick={()=>onEdit(c)}>编辑</button>}
-                {onDelete&&<button type="button" className="ff-comment-reply" aria-label={`删除${c.authorName}的评论`} onClick={()=>onDelete(c)}>删除</button>}</span></footer>
+                {onEdit&&<button type="button" className="ff-comment-reply" aria-label={`编辑${c.authorName}的评论`} onClick={()=>onEdit(c)}>編輯</button>}
+                {onDelete&&<button type="button" className="ff-comment-reply" aria-label={`删除${c.authorName}的评论`} onClick={()=>onDelete(c)}>刪除</button>}</span></footer>
         </div>
     </article>;
     return <div className="ff-post-detail" ref={container}>
@@ -58,23 +58,23 @@ export default function FriendFeedPostDetail({post,characters,user,onComment,onP
             <p>{post.text}</p>
             {post.source&&!post.synced&&post.source.text!==post.text&&<blockquote><strong>{post.source.author}</strong><p>{post.source.text}</p></blockquote>}
             {!!friendPostMediaCount(post)&&<FriendFeedImages images={friendPostImages(post)} imageCards={post.imageCards}/>}
-            {post.source&&<a href={post.source.url} target="_blank" rel="noopener noreferrer">来自真实{sourceLabel(post.source)} · 查看原帖 ↗</a>}
-            {onShare&&<button className="ff-share-post" onClick={onShare}><ShareNetwork size={17}/>分享给角色</button>}
+            {post.source&&<a href={post.source.url} target="_blank" rel="noopener noreferrer">來自真實{sourceLabel(post.source)} · 檢視原帖 ↗</a>}
+            {onShare&&<button className="ff-share-post" onClick={onShare}><ShareNetwork size={17}/>分享給角色</button>}
         </article>
-        <section className="ff-detail-discussion" aria-label="动态评论区"><header><h2>{post.source?'本地讨论':'评论'} <small>{post.comments.length}</small></h2>
-            <button aria-label="刷新评论区" title="抽一位角色回应，使用一次 API；也可在顶部下拉刷新" disabled={busy} onClick={onRefresh}><ArrowClockwise size={19} className={busy?'friend-feed-spinner':''}/></button></header>
-            {post.source&&<p className="ff-discussion-hint">哔哔内的讨论，不会发布到原平台。</p>}
+        <section className="ff-detail-discussion" aria-label="動態評論區"><header><h2>{post.source?'本地討論':'評論'} <small>{post.comments.length}</small></h2>
+            <button aria-label="重新整理評論區" title="抽一位角色回應，使用一次 API；也可在頂部下拉重新整理" disabled={busy} onClick={onRefresh}><ArrowClockwise size={19} className={busy?'friend-feed-spinner':''}/></button></header>
+            {post.source&&<p className="ff-discussion-hint">嗶嗶內的討論，不會發布到原平臺。</p>}
             {status&&<p role="status" className="ff-discussion-hint">{status}</p>}
-            {replying&&<p role="status">朋友们正在接话…</p>}
-            {!post.comments.length&&<p className="ff-comments-empty">还没有评论，留句话吧。</p>}
+            {replying&&<p role="status">朋友們正在接話…</p>}
+            {!post.comments.length&&<p className="ff-comments-empty">還沒有評論，留句話吧。</p>}
             {threads.map(({root,replies})=><div className="ff-comment-thread" key={root.id}>
                 {renderComment(root)}{!!replies.length&&<div className="ff-thread-replies" aria-label={`${root.authorName}的评论下的回复`}>
                     {(expanded.has(root.id)?replies:replies.slice(0,3)).map(c=>renderComment(c,c.localReply?.id===root.id?2:3))}
-                    {replies.length>3&&<button type="button" className="ff-thread-toggle" aria-expanded={expanded.has(root.id)} onClick={()=>onExpand(root.id,!expanded.has(root.id))}>{expanded.has(root.id)?'收起回复':`查看全部 ${replies.length} 条回复`}</button>}
+                    {replies.length>3&&<button type="button" className="ff-thread-toggle" aria-expanded={expanded.has(root.id)} onClick={()=>onExpand(root.id,!expanded.has(root.id))}>{expanded.has(root.id)?'收起回覆':`查看全部 ${replies.length} 条回复`}</button>}
                 </div>}
             </div>)}
         </section>
-        <button className="ff-detail-compose" onClick={onComment}><PencilSimple size={18}/>写评论…</button>
+        <button className="ff-detail-compose" onClick={onComment}><PencilSimple size={18}/>寫評論…</button>
         {post.source?.platform==='weibo'&&<FriendFeedWeiboComments key={post.id} post={post} onProfile={uid=>onProfile('weibo:'+uid)} onReply={onReply?id=>onReply({kind:'source',id}):undefined}/>}
     </div>;
 }

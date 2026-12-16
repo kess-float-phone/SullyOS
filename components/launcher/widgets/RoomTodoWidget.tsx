@@ -42,7 +42,7 @@ const RoomTodoWidget: React.FC<LauncherWidgetProps> = ({ size, config, editing, 
     const done = items?.filter(item => item.done).length || 0;
     const open = () => openCharApp(char.id, AppID.Room);
     const list = items === null
-        ? <WidgetPlaceholder>TA 今天还没列待办</WidgetPlaceholder>
+        ? <WidgetPlaceholder>TA 今天還沒列待辦</WidgetPlaceholder>
         : items && <span className="flex-1 min-w-0 min-h-0 flex flex-col justify-center gap-1.5">{items.slice(0, 4).map((item, index) => <TodoRow key={index} item={item} accent={accent} />)}</span>;
     const progress = items && <span className="sully-widget-value shrink-0 text-[11px] font-bold tabular-nums opacity-65">{done}/{items.length}</span>;
 
@@ -50,7 +50,7 @@ const RoomTodoWidget: React.FC<LauncherWidgetProps> = ({ size, config, editing, 
         return (
             <WidgetCard kind={KIND} size={size} editing={editing} onClick={open} className="flex gap-4 p-3.5">
                 <span className="shrink-0 w-[30%] flex flex-col">
-                    <WidgetAppHeader app={AppID.Room} title="今日待办" />
+                    <WidgetAppHeader app={AppID.Room} title="今日待辦" />
                     <span className="flex-1" />
                     <WidgetAvatar char={char} className="w-10 h-10 text-base" />
                     <span className="sully-widget-title block mt-1.5 truncate text-[13px] font-bold">{char.name}</span>

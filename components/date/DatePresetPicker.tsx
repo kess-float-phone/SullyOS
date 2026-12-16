@@ -38,9 +38,9 @@ export default function DatePresetPicker({ presets, value, onSelect, label, plac
             {presets.length ? presets.map(preset => <button type="button" role="option" key={preset.id} data-preset-id={preset.id} aria-label={preset.name} aria-selected={preset.id === selected?.id}
                 onClick={() => { onSelect(preset.id); close(); }}
                 className={`w-full min-h-12 flex items-center gap-3 rounded-lg px-3 py-3 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-slate-400 ${preset.id === selected?.id ? dark ? 'bg-white/10' : 'bg-slate-100' : dark ? 'hover:bg-white/5' : 'hover:bg-slate-50'}`}>
-                <span className="flex-1 min-w-0"><span className="block text-sm break-words">{preset.name}</span><span className={`block mt-1 text-[11px] ${dark ? 'text-white/60' : 'text-slate-500'}`}>{preset.experience ? '完整体验预设' : '仅补充要求'}</span></span>
+                <span className="flex-1 min-w-0"><span className="block text-sm break-words">{preset.name}</span><span className={`block mt-1 text-[11px] ${dark ? 'text-white/60' : 'text-slate-500'}`}>{preset.experience ? '完整體驗預設' : '僅補充要求'}</span></span>
                 {preset.id === selected?.id && <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" className="w-4 h-4 shrink-0"><path d="m3 8 3 3 7-7" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>}
-            </button>) : <p className={`px-3 py-4 text-xs leading-relaxed ${dark ? 'text-white/60' : 'text-slate-500'}`}>还没有预设，可在下方命名并存为新预设。</p>}
+            </button>) : <p className={`px-3 py-4 text-xs leading-relaxed ${dark ? 'text-white/60' : 'text-slate-500'}`}>還沒有預設，可在下方命名並存為新預設。</p>}
         </div>}
     </div>;
 }

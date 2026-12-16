@@ -26,44 +26,44 @@ export default function FriendFeedRelations({feed,characters,groups=[],user,onPr
         try{await onChange(value);}catch(e){setError(e instanceof Error?e.message:'保存失败');}finally{setBusy(false);}
     };
     return <div className="ff-relations">
-        <FriendFeedCharacterPicker label="关系所属人物" characters={characters} groups={groups} value={owner} includeUser disabled={busy}
+        <FriendFeedCharacterPicker label="關係所屬人物" characters={characters} groups={groups} value={owner} includeUser disabled={busy}
             onChange={id=>{setOwner(id);onOwnerChange?.(id);setSelected('');setPreview(false);}}/>
-        {own.length>1&&<label className="ff-setting-field">使用哪个账号<select aria-label="发起关注的账号" value={source?.id||''} onChange={e=>setSelected(e.target.value)}>
+        {own.length>1&&<label className="ff-setting-field">使用哪個帳號<select aria-label="發起關注的帳號" value={source?.id||''} onChange={e=>setSelected(e.target.value)}>
             {own.map(a=><option value={a.id} key={a.id}>{name(a)}{a.accountId==='main'?' · 主号':''}</option>)}
         </select></label>}
-        {owner!=='user'&&<div className="ff-relation-modes" role="group" aria-label="关系查看模式">
-            <button type="button" aria-pressed={!preview} onClick={()=>setPreview(false)}>管理关系</button>
-            <button type="button" aria-pressed={preview} onClick={()=>setPreview(true)}>以 {ownerName(owner)} 视角查看</button>
+        {owner!=='user'&&<div className="ff-relation-modes" role="group" aria-label="關係檢視模式">
+            <button type="button" aria-pressed={!preview} onClick={()=>setPreview(false)}>管理關係</button>
+            <button type="button" aria-pressed={preview} onClick={()=>setPreview(true)}>以 {ownerName(owner)} 視角檢視</button>
         </div>}
-        <p className="ff-relation-caption">{preview?'只显示 TA 能知道的身份。未认出的账号不会按主人归组。':'修改立即保存。用户小号互关不会暴露身份；其他账号沿用互关认知，不会顺带认出其他小号。'}</p>
+        <p className="ff-relation-caption">{preview?'只顯示 TA 能知道的身份。未認出的帳號不會按主人歸組。':'修改立即儲存。使用者小號互關不會暴露身份；其他帳號沿用互關認知，不會順帶認出其他小號。'}</p>
         {error&&<p role="alert" className="friend-feed-error">{error}</p>}
-        {owner==='user'&&source&&<section className="ff-preferences-section" aria-label="谁知道这个账号是我">
-            <h3>谁知道「{name(source)}」是我</h3>
-            <p className="ff-relation-caption">只影响这个账号。取消勾选不会删除已经发生的聊天与记忆；新的明确身份说明仍可让角色认出。</p>
+        {owner==='user'&&source&&<section className="ff-preferences-section" aria-label="誰知道這個帳號是我">
+            <h3>誰知道「{name(source)}」是我</h3>
+            <p className="ff-relation-caption">只影響這個帳號。取消勾選不會刪除已經發生的聊天與記憶；新的明確身份說明仍可讓角色認出。</p>
             <FriendFeedGroupedList items={characters.map(c=>({...c,searchText:c.name}))} groups={groups} label="知情角色" searchLabel="搜索知情角色" disabled={busy} renderItem={char=><label className="ff-toggle-row" key={char.id}>
                 <span>{char.name}</span><input type="checkbox" aria-label={`${char.name}知道${name(source)}是我`} disabled={busy} checked={knowsFriendAccount(feed,char.id,source)} onChange={e=>void change({kind:'known',viewerId:char.id,targetId:source.id,value:e.target.checked})}/>
             </label>}/>
         </section>}
-        <div className="ff-relation-list" aria-label={preview?'角色可见账号':'账号关系列表'}>
+        <div className="ff-relation-list" aria-label={preview?'角色可見帳號':'帳號關係列表'}>
             {source&&<h3>{preview?`${ownerName(owner)} 能看到的账号`:`「${name(source)}」的关注`}</h3>}
             {source&&<FriendFeedGroupedList key={`${owner}:${preview}`} stateKey={`relations:${owner}:${preview}`} items={targetRows} groups={[{id:'__bibi_user__',name:'我',order:-1},...groups]}
-                label="关系账号" searchLabel="搜索账号" showGroups={!preview} disabled={busy} renderItem={a=>{
+                label="關係帳號" searchLabel="搜索账号" showGroups={!preview} disabled={busy} renderItem={a=>{
                 const following=graph?.follows[source.id]?.includes(a.id)===true,back=graph?.follows[a.id]?.includes(source.id)===true,known=knowsFriendAccount(feed,owner,a);
                 return <article className="ff-relation-item" key={a.id}>
                     <div className="ff-relation-person"><FriendFeedAvatar name={name(a)} avatar={a.accountId==='main'?(a.ownerId==='user'?user.avatar:characterMap.get(a.ownerId)?.avatar):undefined}/>
                         <div><strong>{name(a)}</strong><small>{preview?(known?`你知道是 ${ownerName(a.ownerId)}`:'身份未知'):`${ownerName(a.ownerId)} · ${a.accountId==='main'?'主号':'小号'}`}</small></div>
-                        {onProfile&&!preview&&<button type="button" className="ff-setting-link" onClick={()=>onProfile(a.id)}>主页 ↗</button>}
+                        {onProfile&&!preview&&<button type="button" className="ff-setting-link" onClick={()=>onProfile(a.id)}>主頁 ↗</button>}
                     </div>
                     <div className="ff-relation-edges">
-                        {preview?<><span>{following?'已关注':'未关注'}{following&&back?' · 互关':''}</span><span>{known?'认得身份':'只认网名'}</span></>:<>
-                            <label><input type="checkbox" role="switch" aria-label={`关注 ${name(a)}`} checked={following} disabled={busy} onChange={e=>void change({kind:'follow',sourceId:source.id,targetId:a.id,value:e.target.checked})}/>{following&&back?'互相关注':'关注这个号'}</label>
+                        {preview?<><span>{following?'已關注':'未關注'}{following&&back?' · 互關':''}</span><span>{known?'認得身份':'只認網名'}</span></>:<>
+                            <label><input type="checkbox" role="switch" aria-label={`关注 ${name(a)}`} checked={following} disabled={busy} onChange={e=>void change({kind:'follow',sourceId:source.id,targetId:a.id,value:e.target.checked})}/>{following&&back?'互相關注':'關注這個號'}</label>
                             {owner!=='user'&&<label><input type="checkbox" role="switch" aria-label={`知道 ${name(a)} 是谁`} checked={known} disabled={busy} onChange={e=>void change({kind:'known',viewerId:owner,targetId:a.id,value:e.target.checked})}/>知道是 {ownerName(a.ownerId)}</label>}
                         </>}
                     </div>
                 </article>;
             }}/>}
         </div>
-        {!targets.length&&<p className="ff-relation-caption">没有匹配的账号。</p>}
-        {owner!=='user'&&<p className="ff-relation-caption">身份认知由这个角色的所有账号共用。取关不会忘记身份；取消“知道是谁”不会删除已有私聊、世界书或记忆中的信息。之后看到新的明确掉马说明，或你重新告诉 TA，仍可再次认出。</p>}
+        {!targets.length&&<p className="ff-relation-caption">沒有匹配的帳號。</p>}
+        {owner!=='user'&&<p className="ff-relation-caption">身份認知由這個角色的所有帳號共用。取關不會忘記身份；取消“知道是誰”不會刪除已有私聊、世界書或記憶中的資訊。之後看到新的明確掉馬說明，或你重新告訴 TA，仍可再次認出。</p>}
     </div>;
 }

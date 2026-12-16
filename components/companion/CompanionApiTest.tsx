@@ -65,11 +65,11 @@ export function CompanionApiTest({ label, description, config, disabled, begin, 
   };
   return <div className="companion-api-test" data-state={state}>
     <small>{description}</small>
-    <div className="companion-setup-actions"><button type="button" onClick={start} disabled={disabled || state === 'running'}>{state === 'running' ? '测试中…' : label}</button>
-      {state === 'running' && <button type="button" onClick={cancel}>取消测试</button>}
+    <div className="companion-setup-actions"><button type="button" onClick={start} disabled={disabled || state === 'running'}>{state === 'running' ? '測試中…' : label}</button>
+      {state === 'running' && <button type="button" onClick={cancel}>取消測試</button>}
       {state !== 'idle' && <span className="companion-test-time">{(elapsed / 1000).toFixed(1)} 秒</span>}
     </div>
-    <div role="status" aria-live="polite"><strong>{state === 'success' ? `${successLabel} · ` : state === 'error' ? '测试失败 · ' : ''}{message}</strong>{detail && <pre>{detail}</pre>}</div>
+    <div role="status" aria-live="polite"><strong>{state === 'success' ? `${successLabel} · ` : state === 'error' ? '測試失敗 · ' : ''}{message}</strong>{detail && <pre>{detail}</pre>}</div>
     <CompanionMicMeter data={micDiagnostics} active={state === 'running'}/>
   </div>;
 }

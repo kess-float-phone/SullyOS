@@ -389,26 +389,26 @@ const McpServersCard: React.FC<{
             <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                     <PlugsConnected size={20} weight="fill" className="text-violet-600" />
-                    <span className="text-sm font-bold text-violet-700">MCP 工具服务器</span>
+                    <span className="text-sm font-bold text-violet-700">MCP 工具伺服器</span>
                     <span className="text-[9px] bg-violet-100 text-violet-700 px-1.5 py-0.5 rounded-full">通用</span>
                 </div>
-                <button onClick={addServer} className="text-[11px] font-bold text-violet-600 bg-violet-100 px-2.5 py-1 rounded-lg active:scale-95 transition-transform">+ 添加</button>
+                <button onClick={addServer} className="text-[11px] font-bold text-violet-600 bg-violet-100 px-2.5 py-1 rounded-lg active:scale-95 transition-transform">+ 新增</button>
             </div>
             <p className="text-[10px] text-violet-700/70 leading-relaxed">
-                接入任意标准 MCP 服务器（Streamable HTTP）：填 URL → 测试连接 → 打开开关，角色就能在聊天里调用这些工具。
-                被浏览器 CORS 拦住时配「代理 URL」：本地跑 <code className="bg-violet-100/80 px-1 rounded">node scripts/mcp-proxy.mjs</code>，或把 <code className="bg-violet-100/80 px-1 rounded">worker/mcp-proxy</code> 部署到你自己的 Cloudflare 账号。配置只存本机，详见 docs/mcp-client.md。
+                接入任意標準 MCP 伺服器（Streamable HTTP）：填 URL → 測試連線 → 開啟開關，角色就能在聊天裡呼叫這些工具。
+                被瀏覽器 CORS 攔住時配「代理 URL」：本地跑 <code className="bg-violet-100/80 px-1 rounded">node scripts/mcp-proxy.mjs</code>，或把 <code className="bg-violet-100/80 px-1 rounded">worker/mcp-proxy</code> 部署到你自己的 Cloudflare 帳號。配置只存本機，詳見 docs/mcp-client.md。
             </p>
             <div className="flex items-center justify-between gap-3 bg-white/70 border border-violet-100 rounded-xl px-3 py-2.5">
                 <div className="min-w-0">
                     <div className="flex items-center gap-2">
-                        <div className="text-xs font-bold text-slate-700">原生 tools 工具调用</div>
+                        <div className="text-xs font-bold text-slate-700">原生 tools 工具呼叫</div>
                         <span className="rounded-full bg-emerald-100 px-1.5 py-0.5 text-[8px] font-bold text-emerald-700">推荐</span>
                     </div>
                     <p className="text-[10px] text-slate-400 mt-0.5 leading-relaxed">
-                        开启后发送标准 tools，调用更稳定、参数更可靠。只有模型或中转明确不支持 function calling 时才关闭，退回文字兼容模式。
+                        開啟後傳送標準 tools，呼叫更穩定、參數更可靠。只有模型或中轉明確不支援 function calling 時才關閉，退回文字相容模式。
                     </p>
                 </div>
-                <Switch aria-label="原生 tools 工具调用" checked={useNativeTools} onChange={next => {
+                <Switch aria-label="原生 tools 工具呼叫" checked={useNativeTools} onChange={next => {
                         setUseNativeToolsState(next);
                         setMcpUseNativeTools(next);
                         onMcpConfigChanged?.();
@@ -417,10 +417,10 @@ const McpServersCard: React.FC<{
             </div>
             <div className="border-l-2 border-violet-300 pl-3 text-[10px] leading-relaxed text-violet-700/80">
                 <p>
-                    <b>简单说：</b>tools / function calling 是聊天模型的一项能力，让角色用标准格式告诉 API“要调用哪个工具、传什么参数”，系统才能真正执行；不支持时，模型可能只会把工具调用写成普通聊天文字。
+                    <b>簡單說：</b>tools / function calling 是聊天模型的一項能力，讓角色用標準格式告訴 API“要呼叫哪個工具、傳什麼參數”，系統才能真正執行；不支援時，模型可能只會把工具呼叫寫成普通聊天文字。
                 </p>
                 <p className="mt-1.5 text-violet-600/75">
-                    不知道自己的模型或中转是否支持？请询问你所使用的 API 负责人或售卖方，确认是否支持 <b>tools / function calling（函数调用）</b>。拿不准时保持开启；只有对方明确说不支持，或请求出现 tools / function calling 报错时再关闭。
+                    不知道自己的模型或中轉是否支援？請詢問你所使用的 API 負責人或售賣方，確認是否支援 <b>tools / function calling（函式呼叫）</b>。拿不準時保持開啟；只有對方明確說不支援，或請求出現 tools / function calling 報錯時再關閉。
                 </p>
             </div>
             {servers.map(server => (
@@ -429,7 +429,7 @@ const McpServersCard: React.FC<{
                         <button className="flex-1 text-left min-w-0" onClick={() => setExpandedId(expandedId === server.id ? null : server.id)}>
                             <div className="text-xs font-bold text-slate-700 truncate">{server.name || '(未命名)'}</div>
                             <div className="text-[10px] text-slate-400 truncate">
-                                {server.url || '未填 URL'}{server.tools?.length ? ` · ${server.tools.length} 个工具` : ' · 未获取工具'}{server.charIds?.length ? (server.charIds.filter(id => id !== '__space_unselected__').length ? ` · 绑定 ${server.charIds.filter(id => id !== '__space_unselected__').length} 个聊天` : ' · 未选择聊天') : ''}
+                                {server.url || '未填 URL'}{server.tools?.length ? ` · ${server.tools.length} 个工具` : ' · 未獲取工具'}{server.charIds?.length ? (server.charIds.filter(id => id !== '__space_unselected__').length ? ` · 绑定 ${server.charIds.filter(id => id !== '__space_unselected__').length} 个聊天` : ' · 未選擇聊天') : ''}
                             </div>
                         </button>
                         <Switch aria-label={`启用 ${server.name || 'MCP 服务器'}`} checked={server.enabled} onChange={next => {
@@ -448,21 +448,21 @@ const McpServersCard: React.FC<{
                                 <ApiInput type="text" value={server.name} onChange={e => update(server.id, { name: e.target.value })} className="w-full bg-white/80 border border-violet-200 rounded-xl px-3 py-2 text-sm" placeholder="例如：Notion" />
                             </div>
                             <div>
-                                <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">服务器 URL</label>
+                                <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">伺服器 URL</label>
                                 <ApiInput type="text" value={server.url} onChange={e => update(server.id, { url: e.target.value.trim() })} className="w-full bg-white/80 border border-violet-200 rounded-xl px-3 py-2 text-sm font-mono" placeholder="https://mcp.example.com/mcp" />
                             </div>
                             <div>
-                                <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">Bearer Token（可选）</label>
-                                <ApiSecretInput value={server.token || ''} onApply={next => update(server.id, { token: next.trim() })} className="w-full bg-white/80 border border-violet-200 rounded-xl px-3 py-2 text-sm font-mono" placeholder="服务器要求鉴权时填" />
+                                <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">Bearer Token（可選）</label>
+                                <ApiSecretInput value={server.token || ''} onApply={next => update(server.id, { token: next.trim() })} className="w-full bg-white/80 border border-violet-200 rounded-xl px-3 py-2 text-sm font-mono" placeholder="伺服器要求鑑權時填" />
                             </div>
                             <div>
                                 <div className="flex items-center justify-between gap-2 mb-1">
-                                    <label className="text-[10px] font-bold text-slate-400 uppercase">自定义请求头（可选）</label>
+                                    <label className="text-[10px] font-bold text-slate-400 uppercase">自訂請求頭（可選）</label>
                                     <button
                                         type="button"
                                         onClick={() => update(server.id, { customHeaders: [...(server.customHeaders || []), { name: '', value: '' }] })}
                                         className="text-[10px] font-bold text-violet-600"
-                                    >+ 添加请求头</button>
+                                    >+ 新增請求頭</button>
                                 </div>
                                 {(server.customHeaders || []).map((header, index) => (
                                     <div key={index} className="flex gap-1.5 mb-1.5">
@@ -478,7 +478,7 @@ const McpServersCard: React.FC<{
                                             value={header.value}
                                             onApply={next => update(server.id, { customHeaders: (server.customHeaders || []).map((item, i) => i === index ? { ...item, value: next } : item) })}
                                             className="min-w-0 flex-1 bg-white/80 border border-violet-200 rounded-xl px-2.5 py-2 text-xs font-mono"
-                                            placeholder="请求头的值"
+                                            placeholder="請求頭的值"
                                             aria-label={`自定义请求头 ${index + 1} 值`}
                                         />
                                         <button
@@ -490,17 +490,17 @@ const McpServersCard: React.FC<{
                                     </div>
                                 ))}
                                 <p className="text-[10px] text-slate-400 leading-relaxed">
-                                    用于 X-API-Key、XBY-APIKEY 等非 Bearer 鉴权；名称或值留空的行不会发送。
+                                    用於 X-API-Key、XBY-APIKEY 等非 Bearer 鑑權；名稱或值留空的行不會傳送。
                                 </p>
                             </div>
                             <div>
-                                <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">代理 URL（可选，留空 = 直连）</label>
+                                <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">代理 URL（可選，留空 = 直連）</label>
                                 <ApiInput type="text" value={server.proxyUrl || ''} onChange={e => update(server.id, { proxyUrl: e.target.value.trim() })} className="w-full bg-white/80 border border-violet-200 rounded-xl px-3 py-2 text-sm font-mono" placeholder="http://localhost:18061 或你的 Worker 地址" />
                             </div>
                             {(server.proxyUrl || '').trim() && (
                                 <div>
-                                    <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">代理密钥（可选，自部署 Worker 的 PROXY_KEY）</label>
-                                    <ApiSecretInput value={server.proxyKey || ''} onApply={next => update(server.id, { proxyKey: next.trim() })} className="w-full bg-white/80 border border-violet-200 rounded-xl px-3 py-2 text-sm font-mono" placeholder="没设就留空" />
+                                    <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">代理金鑰（可選，自部署 Worker 的 PROXY_KEY）</label>
+                                    <ApiSecretInput value={server.proxyKey || ''} onApply={next => update(server.id, { proxyKey: next.trim() })} className="w-full bg-white/80 border border-violet-200 rounded-xl px-3 py-2 text-sm font-mono" placeholder="沒設就留空" />
                                 </div>
                             )}
                             <div>
@@ -510,8 +510,8 @@ const McpServersCard: React.FC<{
                                         type="button"
                                         onClick={() => update(server.id, { charIds: [] })}
                                         className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors ${!server.charIds?.length ? 'bg-primary text-white' : 'bg-white/80 border border-violet-200 text-slate-500'}`}
-                                    >通用（当前用户的所有聊天）</button>
-                                    <button type="button" onClick={() => update(server.id, { charIds: ['__space_unselected__'] })} className="px-2.5 py-1 rounded-lg text-[11px] border border-violet-200">暂不分配</button>
+                                    >通用（目前使用者的所有聊天）</button>
+                                    <button type="button" onClick={() => update(server.id, { charIds: ['__space_unselected__'] })} className="px-2.5 py-1 rounded-lg text-[11px] border border-violet-200">暫不分配</button>
                                 </div>
                                 {characters.length > 0 && <div className="text-[10px] text-slate-400 mt-2 mb-1">角色</div>}
                                 <div className="flex flex-wrap gap-1.5">
@@ -550,19 +550,19 @@ const McpServersCard: React.FC<{
                                     })}
                                 </div>
                                 <p className="text-[10px] text-slate-400 mt-1 leading-relaxed">
-                                    通用 = 所有私聊和群聊都能用；绑定后只有选中的角色或群聊能看到这批工具。
+                                    通用 = 所有私聊和群聊都能用；繫結後只有選中的角色或群聊能看到這批工具。
                                 </p>
                                 {!!server.charIds?.length && server.charIds.some(id => id !== '__space_unselected__' && !characters.some(c => c.id === id) && !groups.some(g => g.id === id)) && (
                                     <p className="text-[10px] text-amber-600 mt-1">
-                                        ⚠️ 绑定里有已删除的角色或群聊，对应绑定不再生效，可重新点选清理。
+                                        ⚠️ 繫結裡有已刪除的角色或群聊，對應繫結不再生效，可重新點選清理。
                                     </p>
                                 )}
                             </div>
                             <div className="flex gap-2">
                                 <button onClick={() => discover(server)} disabled={testingId === server.id} className="flex-1 py-2 bg-violet-100 text-violet-700 text-xs font-bold rounded-xl active:scale-95 transition-transform disabled:opacity-60">
-                                    {testingId === server.id ? '测试中…' : '测试连接'}
+                                    {testingId === server.id ? '測試中…' : '测试连接'}
                                 </button>
-                                <button onClick={() => removeServer(server.id)} className="px-4 py-2 bg-red-50 text-red-500 text-xs font-bold rounded-xl active:scale-95 transition-transform">删除</button>
+                                <button onClick={() => removeServer(server.id)} className="px-4 py-2 bg-red-50 text-red-500 text-xs font-bold rounded-xl active:scale-95 transition-transform">刪除</button>
                             </div>
                             {testStatus[server.id] && (
                                 <div className={`p-2 rounded-lg text-[11px] whitespace-pre-line leading-relaxed ${testStatus[server.id].startsWith('✅') ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-600'}`}>
@@ -579,7 +579,7 @@ const McpServersCard: React.FC<{
                 </div>
             ))}
             <p className="text-[10px] text-violet-700/60 leading-relaxed bg-violet-100/40 rounded-lg px-2 py-1.5">
-                开启 MCP 工具后，聊天会改用本地工具请求，本轮思考链会让位给工具调用；发布、下单、删除等操作仍会先征得你的确认。Token、自定义请求头与配置保存在本机；若配置了代理，请求会按你的设置经该代理转发。
+                開啟 MCP 工具後，聊天會改用本地工具請求，本輪思考鏈會讓位給工具呼叫；釋出、下單、刪除等操作仍會先徵得你的確認。Token、自訂請求頭與配置儲存在本機；若配置了代理，請求會按你的設定經該代理轉發。
             </p>
         </div>
     );
@@ -1696,9 +1696,9 @@ const Settings: React.FC = () => {
               title: '清理无主表情分类？',
               message: (
                   <div className="space-y-2">
-                      <p>扫描到以下残留（角色已删除但表情包还在）：</p>
+                      <p>掃描到以下殘留（角色已刪除但表情包還在）：</p>
                       <div className="whitespace-pre-line text-xs text-slate-600 bg-slate-50 rounded-xl p-2.5">{lines}</div>
-                      <p className="text-xs text-rose-500">此操作不可撤销。</p>
+                      <p className="text-xs text-rose-500">此操作不可撤銷。</p>
                   </div>
               ),
               confirmText: '确认清理',
@@ -1799,11 +1799,11 @@ const Settings: React.FC = () => {
       title: '连上备份里的主动消息后端？',
       message: (
           <div className="space-y-2">
-              <p>这份备份里带着一个主动消息 2.0 的后端连接：</p>
+              <p>這份備份裡帶著一個主動訊息 2.0 的後端連線：</p>
               <p className="font-mono text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 break-all text-slate-700">{workerUrl}</p>
-              <p>如果这是你自己导出的备份，点「连上后端」。</p>
-              <p>如果是别人给你的，点「不连，仅导数据」——连上去的话，你的 API 密钥和聊天记录会被写进对方那台服务器。</p>
-              <p className="text-xs text-slate-400">（不连也不影响其它数据导入，之后可以在设置里手动填。）</p>
+              <p>如果這是你自己匯出的備份，點「連上後端」。</p>
+              <p>如果是別人給你的，點「不連，僅導資料」——連上去的話，你的 API 金鑰和聊天記錄會被寫進對方那臺伺服器。</p>
+              <p className="text-xs text-slate-400">（不連也不影響其它資料匯入，之後可以在設定裡手動填。）</p>
           </div>
       ),
       confirmText: '连上后端',
@@ -1815,9 +1815,9 @@ const Settings: React.FC = () => {
       title: '恢复来自 canary 的备份？',
       message: (
           <div className="space-y-2">
-              <p>这份备份导出自 <b>canary 测试通道</b>，而当前正在运行正式版。</p>
-              <p>如果备份里包含尚未合并进正式版的新功能字段，恢复后这些新字段可能暂时不显示或被忽略；确认不兼容的实验改动会在写入前自动拦截。</p>
-              <p className="text-xs text-slate-400">确定继续在正式版恢复这份备份吗？</p>
+              <p>這份備份匯出自 <b>canary 測試通道</b>，而目前正在執行正式版。</p>
+              <p>如果備份裡包含尚未合併進正式版的新功能欄位，恢復後這些新欄位可能暫時不顯示或被忽略；確認不相容的實驗改動會在寫入前自動攔截。</p>
+              <p className="text-xs text-slate-400">確定繼續在正式版恢復這份備份嗎？</p>
           </div>
       ),
       confirmText: '继续恢复',
@@ -1829,8 +1829,8 @@ const Settings: React.FC = () => {
       title: '情绪 API 需要重新配置',
       message: (
           <div className="space-y-2">
-              <p>这份备份导出自旧版本，角色各自的情绪 API 恢复后不再生效。</p>
-              <p>情绪 API 现为全局设置，恢复后可在聊天的日程面板里重新配置「情绪 / 意识流 API」；未配置时使用主对话 API。</p>
+              <p>這份備份匯出自舊版本，角色各自的情緒 API 恢復後不再生效。</p>
+              <p>情緒 API 現為全域設定，恢復後可在聊天的日程面板裡重新配置「情緒 / 意識流 API」；未配置時使用主對話 API。</p>
           </div>
       ),
       confirmText: '继续恢复',
@@ -2488,7 +2488,7 @@ const Settings: React.FC = () => {
                       </div>
                   )}
                   {/* 手机系统会挂起离开太久的页面并中止写库，恢复和导出都会因此失败 */}
-                  <div className="text-[10px] text-slate-400 text-center leading-relaxed">请停在这个页面，离开太久会被系统中断</div>
+                  <div className="text-[10px] text-slate-400 text-center leading-relaxed">請停在這個頁面，離開太久會被系統中斷</div>
               </div>}
           </div>
       )}
@@ -2510,7 +2510,7 @@ const Settings: React.FC = () => {
         {(!entry || section === 'appearance') && <SettingsSection
             title="外观急救"
             badge={hasJournalAppearanceOverride
-                ? <span className="text-[9px] bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded-full font-bold shrink-0">日记美化已启用</span>
+                ? <span className="text-[9px] bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded-full font-bold shrink-0">日記美化已啟用</span>
                 : undefined}
             icon={
                 <div className="p-2 bg-amber-100/70 rounded-xl text-amber-700">
@@ -2519,7 +2519,7 @@ const Settings: React.FC = () => {
             }
         >
             <p className="text-xs text-slate-500 leading-relaxed">
-                如果交换日记的自定义 CSS 把返回键、设置键遮住或变得无法点击，可以从这里直接清除日记主题与 CSS，不影响日记内容。
+                如果交換日記的自訂 CSS 把返回鍵、設定鍵遮住或變得無法點選，可以從這裡直接清除日記主題與 CSS，不影響日記內容。
             </p>
             <button
                 type="button"
@@ -2527,10 +2527,10 @@ const Settings: React.FC = () => {
                 onClick={handleJournalAppearanceEmergencyReset}
                 className="mt-3 w-full rounded-xl bg-amber-600 px-4 py-3 text-xs font-bold text-white shadow-sm transition active:scale-[.98] disabled:bg-slate-100 disabled:text-slate-400 disabled:shadow-none"
             >
-                {hasJournalAppearanceOverride ? '重置交换日记美化' : '交换日记当前为原版'}
+                {hasJournalAppearanceOverride ? '重置交换日记美化' : '交換日記目前為原版'}
             </button>
             <div className="mt-4 border-t border-slate-100 pt-4">
-                <p className="text-xs text-slate-500 leading-relaxed">聊天白框 CSS 导致界面异常、无法进入角色设置时，还原全局及全部角色的白框美化，其他聊天外观设置不受影响。</p>
+                <p className="text-xs text-slate-500 leading-relaxed">聊天白框 CSS 導致介面異常、無法進入角色設定時，還原全域及全部角色的白框美化，其他聊天外觀設定不受影響。</p>
                 <button type="button"
                     onClick={() => void resetAllChromeCss()}
                     className="mt-3 w-full rounded-xl bg-amber-600 px-4 py-3 text-xs font-bold text-white shadow-sm transition active:scale-[.98]">
@@ -2538,10 +2538,10 @@ const Settings: React.FC = () => {
                 </button>
             </div>
             <div className="mt-4 border-t border-slate-100 pt-4">
-                <p className="text-xs text-slate-500 leading-relaxed">在不同版本之间反复导入预设导致图标错乱时，把主题色、壁纸、字体、应用图标、桌面小组件、装饰贴纸全部还原成最初始状态。已保存的外观预设不会被删除。</p>
+                <p className="text-xs text-slate-500 leading-relaxed">在不同版本之間反覆匯入預設導致圖示錯亂時，把主題色、桌布、字型、應用圖示、桌面小元件、裝飾貼紙全部還原成最初始狀態。已儲存的外觀預設不會被刪除。</p>
                 <button type="button" onClick={() => void handleAppearanceEmergencyReset()} disabled={resettingAppearance}
                     className="mt-3 w-full rounded-xl bg-amber-600 px-4 py-3 text-xs font-bold text-white shadow-sm transition active:scale-[.98] disabled:opacity-50">
-                    {resettingAppearance ? '正在还原…' : '还原为初始外观'}
+                    {resettingAppearance ? '正在還原…' : '還原為初始外觀'}
                 </button>
             </div>
 
@@ -2584,7 +2584,7 @@ const Settings: React.FC = () => {
                     onChange={next => setExportBackendConnection(updateBackupPreferences({ includeBackendConnection: next }).includeBackendConnection)} />
             </div>
 
-            <p className="mb-3 text-[11px] leading-relaxed text-slate-400">文字與完整備份也包含定位設定（地圖金鑰、隱藏地點、可查看的角色）、字幕設定和已匯入字型。請自行保管備份。裝置的即時位置不會匯出。</p>
+            <p className="mb-3 text-[11px] leading-relaxed text-slate-400">文字與完整備份也包含定位設定（地圖金鑰、隱藏地點、可檢視的角色）、字幕設定和已匯入字型。請自行保管備份。裝置的即時位置不會匯出。</p>
             <div className="mb-3">
                 <button onClick={() => handleExport('full')} className="w-full py-4 bg-primary rounded-xl text-xs font-bold text-white shadow-sm active:scale-95 transition-all flex flex-col items-center gap-2 relative overflow-hidden mb-3">
                     <div className="absolute top-0 right-0 px-1.5 py-0.5 bg-white/20 text-[9px] text-white rounded-bl-lg font-bold">完整</div>
@@ -2624,8 +2624,8 @@ const Settings: React.FC = () => {
                 • <b>純文字備份</b>: 包含聊天記錄、角色設定和劇情資料，不含圖片。<br/>
                 • <b>媒體與美化素材</b>: 匯出相簿、表情包、聊天圖片、頭像、主題泡泡、桌布、圖示及外觀設定。<br/>
                 • <b>活動與嗶嗶</b>: 純文字或整合備份含萬聖節收集、裝扮、恐龍箱庭、嗶嗶文字與設定、串門子和秘密記錄。圖片在媒體或整合備份裡；補匯入媒體不會覆蓋文字或活動進度。<br/>
-                • <b>裝扮與搭配</b>: 整合或媒體備份含桌面主題、聊天裝扮、收藏的搭配、舊泡泡和素材，並保留來源權限{IS_IOS_PACKAGE ? '和角色搭配' : '、角色搭配與投稿更新連結'}。純文字備份無法完整還原美化。<br/>
-                {!IS_IOS_PACKAGE && <>• <b>作者換機</b>: 整合備份也含 Repo 狀態、美化偏好與引導記錄。若開啟「記住作者身分」，也會帶上作者代碼和密碼。匯入不會自動登入或投稿。<br/></>}
+                • <b>裝扮與搭配</b>: 整合或媒體備份含桌面主題、聊天裝扮、收藏的搭配、舊泡泡和素材，並保留來源許可權{IS_IOS_PACKAGE ? '和角色搭配' : '、角色搭配與投稿更新連結'}。純文字備份無法完整還原美化。<br/>
+                {!IS_IOS_PACKAGE && <>• <b>作者換機</b>: 整合備份也含 Repo 狀態、美化偏好與引導記錄。若開啟「記住作者身分」，也會帶上作者程式碼和密碼。匯入不會自動登入或投稿。<br/></>}
                 • <b>語音範圍</b>: 整合或媒體備份只含已收藏的語音，以及 Live2D 開機或觸碰時使用的語音。未收藏的聊天或通話錄音不會匯出。<br/>
                 • 也可匯入舊版 JSON 備份。
             </p>
@@ -2769,7 +2769,7 @@ const Settings: React.FC = () => {
                             target="_blank" rel="noopener noreferrer"
                             className="block text-center text-[10px] text-slate-500 hover:text-slate-800 underline-offset-2 hover:underline transition-colors"
                         >
-                            🔗 在 GitHub 查看備份 (github.com/{cloudBackupConfig.githubOwner}/{cloudBackupConfig.githubRepo || 'sully-backup'}/releases) ↗
+                            🔗 在 GitHub 檢視備份 (github.com/{cloudBackupConfig.githubOwner}/{cloudBackupConfig.githubRepo || 'sully-backup'}/releases) ↗
                         </a>
                     )}
 
@@ -3027,7 +3027,7 @@ const Settings: React.FC = () => {
             }
         >
             <p className="text-[11px] text-slate-400 mb-4 leading-relaxed pl-1">
-                语音 / 写歌等非 LLM 类 API。这些设置 <span className="font-semibold text-slate-500">不会随预设切换</span>，通常只配置一次。
+                語音 / 寫歌等非 LLM 類 API。這些設定 <span className="font-semibold text-slate-500">不會隨預設切換</span>，通常只配置一次。
             </p>
 
             <SettingsTabs prefix="settings-voice" label="语音与写歌" selected={voiceTab} onSelect={setVoiceTab}
@@ -3037,11 +3037,11 @@ const Settings: React.FC = () => {
                 <div data-role-voice/><VoiceProviderCards requested={voiceFocus} selected={localTtsProvider} onSelect={selectTtsProvider} panels={{
                     fishaudio: (
                         <div className="group">
-                            <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1.5 block pl-1">鱼声 Fish Audio Key</label>
-                            <ApiSecretInput name="fish-api-key" value={localFishKey} onApply={next => { setLocalFishKey(next); commitOtherApisNow({ fishAudioApiKey: next }); }} placeholder="Fish Audio API Key（fish.audio 控制台签发）" className="w-full bg-white/50 border border-slate-200/60 rounded-xl px-4 py-2.5 text-sm font-mono focus:bg-white transition-all" />
-                            <p className="text-[11px] text-slate-400 mt-1 pl-1">在 <a href="https://fish.audio/zh-CN/developers/" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline font-semibold">fish.audio 开发者页</a> 拿 Key（<span className="text-amber-600 font-medium">需梯子</span>）。角色音色在「角色 → 语音」里填 reference_id。静态网页环境会在合成时通过网络 Worker 转发 Key 与待合成文字，项目不主动留存。</p>
+                            <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1.5 block pl-1">魚聲 Fish Audio Key</label>
+                            <ApiSecretInput name="fish-api-key" value={localFishKey} onApply={next => { setLocalFishKey(next); commitOtherApisNow({ fishAudioApiKey: next }); }} placeholder="Fish Audio API Key（fish.audio 控制檯簽發）" className="w-full bg-white/50 border border-slate-200/60 rounded-xl px-4 py-2.5 text-sm font-mono focus:bg-white transition-all" />
+                            <p className="text-[11px] text-slate-400 mt-1 pl-1">在 <a href="https://fish.audio/zh-CN/developers/" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline font-semibold">fish.audio 開發者頁</a> 拿 Key（<span className="text-amber-600 font-medium">需梯子</span>）。角色音色在「角色 → 語音」裡填 reference_id。靜態網頁環境會在合成時透過網路 Worker 轉發 Key 與待合成文字，專案不主動留存。</p>
 
-                            <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-3 mb-1.5 block pl-1">鱼声模型</label>
+                            <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-3 mb-1.5 block pl-1">魚聲模型</label>
                             <select
                                 value={localFishModel}
                                 onChange={(e) => selectFishModel(e.target.value)}
@@ -3055,14 +3055,14 @@ const Settings: React.FC = () => {
                             </select>
                             <p className="text-[11px] text-slate-400 mt-1 pl-1">
                                 {localFishModel.endsWith('-free')
-                                    ? '免费版：和付费版同一个模型、$0，但首字延迟和并发稳定性不作保证，适合自用测试。选了立即生效。'
-                                    : '切换立即生效。角色也可在「角色 → 语音」单独覆盖模型（留空则用这里的全局默认）。'}
+                                    ? '免費版：和付費版同一個模型、$0，但首字延遲和併發穩定性不作保證，適合自用測試。選了立即生效。'
+                                    : '切換立即生效。角色也可在「角色 → 語音」單獨覆蓋模型（留空則用這裡的全域預設）。'}
                             </p>
                             {isFishS3Model(localFishModel) && (
                                 <div className="mt-3 flex items-center justify-between gap-3 pl-1">
                                     <div>
                                         <div className="text-sm font-medium text-slate-700">S3 表演指引</div>
-                                        <p className="text-[11px] text-slate-400 mt-0.5">角色改用自由描述的语气指示和局部语气标签，合成时原样保留</p>
+                                        <p className="text-[11px] text-slate-400 mt-0.5">角色改用自由描述的語氣指示和區域語氣標籤，合成時原樣保留</p>
                                     </div>
                                     <Switch aria-label="S3 表演指引" checked={apiConfig.fishS3Directions !== false} onChange={next => {
                                         updateApiConfig(buildOtherApiConfig({ fishS3Directions: next }));
@@ -3078,14 +3078,14 @@ const Settings: React.FC = () => {
                     minimax: (
                         <>
                             <div className="group">
-                                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1.5 block pl-1">MiniMax 服务器</label>
+                                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1.5 block pl-1">MiniMax 伺服器</label>
                                 <div className="flex bg-white/50 border border-slate-200/60 rounded-xl p-1 gap-1">
                                     <button
                                         type="button"
                                         onClick={() => { setLocalMiniMaxRegion('domestic'); commitOtherApisNow({ minimaxRegion: 'domestic' }); }}
                                         className={`flex-1 py-2 rounded-lg text-sm font-semibold transition-all ${localMiniMaxRegion === 'domestic' ? 'bg-primary text-white shadow-sm' : 'text-slate-600 active:bg-white/60'}`}
                                     >
-                                        国服
+                                        國服
                                     </button>
                                     <button
                                         type="button"
@@ -3097,21 +3097,21 @@ const Settings: React.FC = () => {
                                 </div>
                                 <p className="text-[11px] text-slate-400 mt-1 pl-1">
                                     {localMiniMaxRegion === 'overseas'
-                                        ? '海外站（api.minimax.io）— 请使用海外账号签发的 Key。'
-                                        : '国服（api.minimaxi.com）— 默认，适配国内账号。'}
+                                        ? '海外站（api.minimax.io）— 請使用海外帳號簽發的 Key。'
+                                        : '國服（api.minimaxi.com）— 預設，適配國內帳號。'}
                                 </p>
                             </div>
 
                             <div className="group">
-                                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1.5 block pl-1">MiniMax Key (可选)</label>
+                                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1.5 block pl-1">MiniMax Key (可選)</label>
                                 <ApiSecretInput name="minimax-api-secret" value={localMiniMaxKey} onApply={next => { setLocalMiniMaxKey(next); commitOtherApisNow({ minimaxApiKey: next }); }} placeholder="MiniMax API Secret（可留空）" className="w-full bg-white/50 border border-slate-200/60 rounded-xl px-4 py-2.5 text-sm font-mono font-normal focus:bg-white transition-all" />
-                                <p className="text-[11px] text-slate-400 mt-1 pl-1">填一次，MiniMax 听写、角色语音和同地区的同行官方视频接口都可使用。视频填了专用 Key 时优先用专用 Key。</p>
+                                <p className="text-[11px] text-slate-400 mt-1 pl-1">填一次，MiniMax 聽寫、角色語音和同地區的同行官方影片介面都可使用。影片填了專用 Key 時優先用專用 Key。</p>
                             </div>
 
                             <div className="group">
-                                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1.5 block pl-1">MiniMax Group ID (可选)</label>
-                                <ApiInput type="text" value={localMiniMaxGroupId} onChange={(e) => { setLocalMiniMaxGroupId(e.target.value); scheduleOtherApisAutoSave({ minimaxGroupId: e.target.value }); }} onBlur={() => commitOtherApisNow()} placeholder="group_id（部分账号/模型需要）" className="w-full bg-white/50 border border-slate-200/60 rounded-xl px-4 py-2.5 text-sm font-mono font-normal focus:bg-white transition-all" />
-                                <p className="text-[11px] text-slate-400 mt-1 pl-1">如控制台给了 group_id，请填这里；会透传到 TTS 请求体和代理日志。</p>
+                                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1.5 block pl-1">MiniMax Group ID (可選)</label>
+                                <ApiInput type="text" value={localMiniMaxGroupId} onChange={(e) => { setLocalMiniMaxGroupId(e.target.value); scheduleOtherApisAutoSave({ minimaxGroupId: e.target.value }); }} onBlur={() => commitOtherApisNow()} placeholder="group_id（部分帳號/模型需要）" className="w-full bg-white/50 border border-slate-200/60 rounded-xl px-4 py-2.5 text-sm font-mono font-normal focus:bg-white transition-all" />
+                                <p className="text-[11px] text-slate-400 mt-1 pl-1">如控制檯給了 group_id，請填這裡；會透傳到 TTS 請求體和代理日誌。</p>
                             </div>
                             {renderVoicePrompt('minimax', 'MiniMax 语音提示词', '聊天和电话使用 MiniMax 时的语音表演指南。',
                                 localVoicePromptMinimax, setLocalVoicePromptMinimax, VOICE_ACTING_GUIDE)}
@@ -3128,7 +3128,7 @@ const Settings: React.FC = () => {
                                 className="w-full bg-white/50 border border-slate-200/60 rounded-xl px-4 py-2.5 text-sm font-mono focus:bg-white transition-all"
                             />
                             <p className="text-[11px] text-slate-400 mt-1 pl-1">
-                                在 <a href="https://elevenlabs.io/app/settings/api-keys" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline font-semibold">ElevenLabs API Keys</a> 创建。听写和角色语音共用此 Key，同时使用时请授权语音转文字和文字转语音。角色音色在「角色 → 语音」填写 Voice ID。网页端合成经项目代理转发，不写入服务端存储。
+                                在 <a href="https://elevenlabs.io/app/settings/api-keys" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline font-semibold">ElevenLabs API Keys</a> 建立。聽寫和角色語音共用此 Key，同時使用時請授權語音轉文字和文字轉語音。角色音色在「角色 → 語音」填寫 Voice ID。網頁端合成經專案代理轉發，不寫入服務端儲存。
                             </p>
 
                             <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-3 mb-1.5 block pl-1">ElevenLabs 模型</label>
@@ -3142,17 +3142,17 @@ const Settings: React.FC = () => {
                                 ))}
                             </select>
                             <p className="text-[11px] text-slate-400 mt-1 pl-1">
-                                默认推荐 v4，音质与表现力优先；v4 Turbo 生成更快。两者都支持情绪、音效、节奏等 Audio Tags，内置语音指南随模型切换；已有自定义指南会保留。
+                                預設推薦 v4，音質與表現力優先；v4 Turbo 生成更快。兩者都支援情緒、音效、節奏等 Audio Tags，內建語音指南隨模型切換；已有自訂指南會保留。
                             </p>
                             {isElevenLabsV4Model(localElevenLabsModel) && (
                                 <p className="text-[11px] text-slate-500 mt-2 pl-1">
-                                    v4 只支持稳定度与相似度；角色语速、风格强度、Speaker Boost 和 SSML 不生效，请用 Audio Tags 控制节奏与表演。当前播放需等待整段音频生成完成；跨语言时会采用目标语言的自然发音。
+                                    v4 只支援穩定度與相似度；角色語速、風格強度、Speaker Boost 和 SSML 不生效，請用 Audio Tags 控制節奏與表演。目前播放需等待整段音訊生成完成；跨語言時會採用目標語言的自然發音。
                                 </p>
                             )}
 
                             <div className="mt-3 rounded-xl border border-slate-200/60 bg-white/35 px-3 py-2">
                                 <button type="button" aria-expanded={elevenAdvancedOpen} onClick={() => setElevenAdvancedOpen(open => !open)} className="w-full flex items-center gap-1.5 text-left text-[11px] font-semibold text-slate-500 select-none">
-                                    声音参数（高级）
+                                    聲音參數（高階）
                                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor" aria-hidden="true" className={`w-3 h-3 text-slate-300 shrink-0 transition-transform ${elevenAdvancedOpen ? 'rotate-180' : ''}`}><path strokeLinecap="round" strokeLinejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" /></svg>
                                 </button>
                                 {elevenAdvancedOpen && <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -3177,7 +3177,7 @@ const Settings: React.FC = () => {
                                         </label>
                                     ))}
                                     {!isElevenLabsV4Model(localElevenLabsModel) && <div className="flex items-center justify-between gap-3 text-[11px] text-slate-500 sm:col-span-2">
-                                        <span>Speaker Boost（更贴近原音色，可能增加少量延迟）</span>
+                                        <span>Speaker Boost（更貼近原音色，可能增加少量延遲）</span>
                                         <Switch size="sm" aria-label="Speaker Boost" checked={localElevenLabsUseSpeakerBoost}
                                             onChange={next => { setLocalElevenLabsUseSpeakerBoost(next); commitOtherApisNow({ elevenLabsUseSpeakerBoost: next }); }} />
                                     </div>}
@@ -3191,9 +3191,9 @@ const Settings: React.FC = () => {
 
                 {/* 通话语音转文字（你开口说话 → 转文字）三选一 —— 可与角色发声平台自由搭配，填了 Key 才能选对应平台 */}
                 <div className="group rounded-2xl border border-slate-200/70 bg-slate-50/60 p-3">
-                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-0.5 block">语音转文字 · 通话麦克风</label>
+                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-0.5 block">語音轉文字 · 通話麥克風</label>
                     <p className="text-[11px] text-slate-400 mb-2.5">
-                        先在上方对应平台的「配置」里填好 Key，再点选下方的识别平台。通话麦克风和角色发声可以各用一家。
+                        先在上方對應平臺的「配置」裡填好 Key，再點選下方的識別平臺。通話麥克風和角色發聲可以各用一家。
                     </p>
                     <div data-stt-settings/><div data-doubao-stt className="mb-3">
                         <DoubaoSpeechSettings form={doubaoSpeech} save={config => {
@@ -3251,20 +3251,20 @@ const Settings: React.FC = () => {
                 </> : <>
                 <div className="group">
                     <div className="flex items-center justify-between mb-1.5 pl-1">
-                        <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">写歌 · Replicate Token (可选)</label>
+                        <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">寫歌 · Replicate Token (可選)</label>
                         <button
                             type="button"
                             onClick={() => setShowAceStepGuide(v => !v)}
                             className="text-[10px] font-semibold text-rose-500 hover:text-rose-600 active:scale-95 transition-all flex items-center gap-1"
                         >
-                            {showAceStepGuide ? '收起' : '怎么拿？'}
+                            {showAceStepGuide ? '收起' : '怎麼拿？'}
                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className={`w-3 h-3 transition-transform ${showAceStepGuide ? 'rotate-180' : ''}`}>
                                 <path fillRule="evenodd" d="M5.22 8.22a.75.75 0 0 1 1.06 0L10 11.94l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 9.28a.75.75 0 0 1 0-1.06Z" clipRule="evenodd" />
                             </svg>
                         </button>
                     </div>
-                    <ApiSecretInput name="ace-step-api-token" value={localAceStepKey} onApply={next => { setLocalAceStepKey(next); commitOtherApisNow({ aceStepApiKey: next }); }} placeholder="r8_xxx（写歌 App 调 ACE-Step 出整首歌用）" className="w-full bg-white/50 border border-slate-200/60 rounded-xl px-4 py-2.5 text-sm font-mono focus:bg-white transition-all" />
-                    <p className="text-[11px] text-slate-400 mt-1 pl-1">填了之后，写歌 App 的歌词页可以一键调用 ACE-Step 生成真人声整首歌（约 ¥0.1/首）。生成时 Token、歌词与风格参数会通过网络 Worker 转发给 Replicate，项目不主动留存。</p>
+                    <ApiSecretInput name="ace-step-api-token" value={localAceStepKey} onApply={next => { setLocalAceStepKey(next); commitOtherApisNow({ aceStepApiKey: next }); }} placeholder="r8_xxx（寫歌 App 調 ACE-Step 出整首歌用）" className="w-full bg-white/50 border border-slate-200/60 rounded-xl px-4 py-2.5 text-sm font-mono focus:bg-white transition-all" />
+                    <p className="text-[11px] text-slate-400 mt-1 pl-1">填了之後，寫歌 App 的歌詞頁可以一鍵呼叫 ACE-Step 生成真人聲整首歌（約 ¥0.1/首）。生成時 Token、歌詞與風格參數會透過網路 Worker 轉發給 Replicate，專案不主動留存。</p>
 
                     {showAceStepGuide && (
                         <div className="mt-3 rounded-2xl overflow-hidden border border-rose-200/60 bg-gradient-to-br from-rose-50 via-orange-50 to-amber-50 shadow-sm animate-slide-down">
@@ -3272,44 +3272,44 @@ const Settings: React.FC = () => {
                                 <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-rose-500 to-orange-500 text-white flex items-center justify-center text-base shadow-sm shadow-rose-500/30">🎤</div>
                                 <div className="flex-1">
                                     <div className="text-[12px] font-bold text-stone-700">2 步搞定 Replicate Token</div>
-                                    <div className="text-[10px] text-stone-500">让 ACE-Step 帮你把歌唱出来</div>
+                                    <div className="text-[10px] text-stone-500">讓 ACE-Step 幫你把歌唱出來</div>
                                 </div>
                             </div>
                             <div className="px-4 py-3 space-y-2.5">
                                 <div className="flex gap-2.5">
                                     <span className="shrink-0 w-5 h-5 rounded-full bg-rose-500 text-white text-[11px] font-bold flex items-center justify-center mt-0.5">1</span>
                                     <div className="flex-1 min-w-0">
-                                        <div className="text-[12px] text-stone-700 font-medium">注册 Replicate 账号</div>
-                                        <p className="text-[11px] text-stone-500 leading-relaxed mt-0.5">用 GitHub 一键登录最快。无需邮箱验证。</p>
+                                        <div className="text-[12px] text-stone-700 font-medium">註冊 Replicate 帳號</div>
+                                        <p className="text-[11px] text-stone-500 leading-relaxed mt-0.5">用 GitHub 一鍵登入最快。無需郵箱驗證。</p>
                                         <a
                                             href="https://replicate.com/signin"
                                             target="_blank"
                                             rel="noopener noreferrer"
                                             className="inline-flex items-center gap-1 mt-1.5 text-[11px] font-semibold text-rose-600 hover:text-rose-700 active:scale-95 transition-all px-2 py-1 rounded-lg bg-white/70 border border-rose-200/50"
                                         >
-                                            打开注册页
+                                            開啟註冊頁
                                         </a>
                                     </div>
                                 </div>
                                 <div className="flex gap-2.5">
                                     <span className="shrink-0 w-5 h-5 rounded-full bg-orange-500 text-white text-[11px] font-bold flex items-center justify-center mt-0.5">2</span>
                                     <div className="flex-1 min-w-0">
-                                        <div className="text-[12px] text-stone-700 font-medium">复制 API Token</div>
-                                        <p className="text-[11px] text-stone-500 leading-relaxed mt-0.5">登录后访问 Account → API Tokens，复制以 <span className="font-mono text-rose-600">r8_</span> 开头的那一串。</p>
+                                        <div className="text-[12px] text-stone-700 font-medium">複製 API Token</div>
+                                        <p className="text-[11px] text-stone-500 leading-relaxed mt-0.5">登入後訪問 Account → API Tokens，複製以 <span className="font-mono text-rose-600">r8_</span> 開頭的那一串。</p>
                                         <a
                                             href="https://replicate.com/account/api-tokens"
                                             target="_blank"
                                             rel="noopener noreferrer"
                                             className="inline-flex items-center gap-1 mt-1.5 text-[11px] font-semibold text-orange-600 hover:text-orange-700 active:scale-95 transition-all px-2 py-1 rounded-lg bg-white/70 border border-orange-200/50"
                                         >
-                                            打开 Token 页
+                                            開啟 Token 頁
                                         </a>
                                     </div>
                                 </div>
                                 <div className="mt-2 pt-2.5 border-t border-rose-200/40 flex gap-2 items-start">
                                     <span className="text-rose-500 text-sm leading-none mt-0.5">💡</span>
                                     <p className="text-[11px] text-stone-500 leading-relaxed">
-                                        粘贴到上面输入框 → 点保存配置 → 进写歌 App 打开任意一首歌的预览页 → 底部「AI 出歌」即可。
+                                        貼上到上面輸入框 → 點儲存配置 → 進寫歌 App 開啟任意一首歌的預覽頁 → 底部「AI 出歌」即可。
                                     </p>
                                 </div>
                             </div>
@@ -3321,14 +3321,14 @@ const Settings: React.FC = () => {
             </SettingsTabs>
 
             <div className="mt-4 text-[11px] text-slate-400 pl-1 flex items-center justify-between">
-                <span>语音与写歌各项修改自动保存生效</span>
+                <span>語音與寫歌各項修改自動儲存生效</span>
                 {otherStatusMsg && <span className="text-emerald-600 font-semibold">{otherStatusMsg}</span>}
             </div>
         </SettingsSection>}
 
         {/* 扩展连接：实时感知（天气、热点等真实世界信息）和 MCP（外部工具服务器）都是把外部信息接进对话，合在一张卡片里用页签切换 */}
         {(!entry || section === 'extensions') && <SettingsSection
-            title="扩展连接"
+            title="擴充套件連線"
             icon={
                 <div className="p-2 bg-violet-100/50 rounded-xl text-violet-600">
                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-4 h-4">
@@ -3337,11 +3337,11 @@ const Settings: React.FC = () => {
                 </div>
             }
         >
-            <SettingsTabs prefix="settings-extension" label="扩展连接" selected={extensionTab} onSelect={setExtensionTab}
+            <SettingsTabs prefix="settings-extension" label="擴充套件連線" selected={extensionTab} onSelect={setExtensionTab}
                 tabs={[{ id: 'realtime', label: '实时感知' }, { id: 'mcp', label: 'MCP' }]}>
             {extensionTab === 'realtime' ? <>
             <p className="text-xs text-slate-500 mb-3 leading-relaxed">
-                让AI角色感知真实世界：天气、新闻热点、当前时间。角色可以根据天气关心你、聊聊最近的热点话题。
+                讓AI角色感知真實世界：天氣、新聞熱點、目前時間。角色可以根據天氣關心你、聊聊最近的熱點話題。
             </p>
 
             {/* 图标和实时感知页里各项的线性图标保持一致；开启态统一用主题色 */}
@@ -3360,14 +3360,14 @@ const Settings: React.FC = () => {
                 ))}
             </div>
             <button onClick={() => { trackEvent('打开实时感知配置'); setRtUserLocationPage('location'); setShowRealtimeModal(true); }} className="mt-4 w-full py-3 bg-primary text-white rounded-xl text-xs font-bold active:scale-95 transition-transform">
-                配置实时感知
+                配置實時感知
             </button>
             </> : <>
             <p className="text-xs text-slate-500 leading-relaxed">
-                连接标准 MCP 服务器，让聊天可以调用资料库、搜索、笔记或智能家居等工具。
+                連線標準 MCP 伺服器，讓聊天可以呼叫資料庫、搜尋、筆記或智慧家居等工具。
             </p>
             <p className="text-[10px] text-slate-400 mt-2 leading-relaxed border-l-2 border-slate-200 pl-2">
-                需要自行准备 Streamable HTTP 服务；不配置不会影响内置 Sully、记忆或普通聊天。
+                需要自行準備 Streamable HTTP 服務；不配置不會影響內建 Sully、記憶或普通聊天。
             </p>
             {(() => {
                 const list = loadMcpServers();
@@ -3376,7 +3376,7 @@ const Settings: React.FC = () => {
                 const toolCount = on.reduce((n, s) => n + (s.tools?.length || 0), 0);
                 return (
                     <p className="text-[10px] text-slate-400 mt-2">
-                        已配置 {list.length} 个服务器 · {on.length} 个启用中{toolCount ? ` · 共 ${toolCount} 个工具` : ''}
+                        已配置 {list.length} 個伺服器 · {on.length} 個啟用中{toolCount ? ` · 共 ${toolCount} 个工具` : ''}
                     </p>
                 );
             })()}
@@ -3384,9 +3384,9 @@ const Settings: React.FC = () => {
                 <button
                     onClick={() => { trackEvent('打开「MCP 是什么」说明弹窗'); setShowMcpHelp(true); }}
                     className="flex-1 py-3 rounded-xl bg-slate-100 text-xs font-bold text-slate-600 active:scale-95 transition-transform"
-                >MCP 是什么？</button>
+                >MCP 是什麼？</button>
                 <button onClick={() => { trackEvent('打开MCP工具服务器配置'); setShowMcpModal(true); }} className="flex-1 py-3 bg-primary text-white rounded-xl text-xs font-bold active:scale-95 transition-transform">
-                    管理服务器
+                    管理伺服器
                 </button>
             </div>
             </>}
@@ -3413,27 +3413,27 @@ const Settings: React.FC = () => {
                 onClick={() => setShowProxyConfig(true)}
                 className="w-full text-center text-[10px] text-slate-300 hover:text-slate-400 py-1 transition-colors"
             >
-                · 自定义网络代理 ·
+                · 自訂網路代理 ·
             </button>
         ) : (
             <section ref={proxyConfigSectionRef} className="scroll-mt-4 bg-white/60 rounded-2xl p-4 border border-slate-100">
                 <div className="flex items-center justify-between mb-2">
-                    <h2 className="text-xs font-semibold text-slate-500">自定义网络代理 (Worker)</h2>
+                    <h2 className="text-xs font-semibold text-slate-500">自訂網路代理 (Worker)</h2>
                     <button onClick={() => { setShowProxyConfig(false); setProxyWorkerInput(getProxyWorkerUrl()); }} className="text-[10px] text-slate-400">收起</button>
                 </div>
 
                 <div className="text-[10px] text-slate-500 bg-slate-50 border border-slate-100 rounded-lg px-2.5 py-2 mb-3 leading-relaxed">
-                    <b>一般无需修改这里。</b>默认地址负责静态网页环境中需要跨域转发的联网功能；
-                    GitHub 备份仍默认直连，只有你在备份设置中主动开启中转后才会使用 Worker。
-                    如果你部署了自己的 <b>worker/index.js</b>，可以在这里换成自己的实例。
+                    <b>一般無需修改這裡。</b>預設地址負責靜態網頁環境中需要跨域轉發的連線功能；
+                    GitHub 備份仍預設直連，只有你在備份設定中主動開啟中轉後才會使用 Worker。
+                    如果你部署了自己的 <b>worker/index.js</b>，可以在這裡換成自己的例項。
                 </div>
 
                 <div className="mb-3 rounded-xl border border-sky-100 bg-sky-50/80 px-3 py-2.5 text-[10px] leading-relaxed text-sky-900">
                     <p className="mb-1.5 font-bold">部署自己的 Worker</p>
                     <ol className="space-y-1">
-                        <li><b>1.</b> 在 Cloudflare 控制台进入 Workers &amp; Pages，新建一个 Worker。</li>
-                        <li><b>2.</b> 打开并复制完整的 <a href={PROXY_WORKER_SOURCE_URL} target="_blank" rel="noreferrer" className="font-bold underline underline-offset-2">worker/index.js 源码</a>，替换编辑器里的默认代码，然后部署。</li>
-                        <li><b>3.</b> 复制部署得到的 <b>https://xxx.workers.dev</b> 地址，粘贴到下方并保存。</li>
+                        <li><b>1.</b> 在 Cloudflare 控制檯進入 Workers &amp; Pages，新建一個 Worker。</li>
+                        <li><b>2.</b> 開啟並複製完整的 <a href={PROXY_WORKER_SOURCE_URL} target="_blank" rel="noreferrer" className="font-bold underline underline-offset-2">worker/index.js 原始碼</a>，替換編輯器裡的預設程式碼，然後部署。</li>
+                        <li><b>3.</b> 複製部署得到的 <b>https://xxx.workers.dev</b> 地址，貼上到下方並儲存。</li>
                     </ol>
                 </div>
 
@@ -3447,23 +3447,23 @@ const Settings: React.FC = () => {
 
                 <div className="grid grid-cols-2 gap-2">
                     <button onClick={handleResetProxyWorker} className="py-2 bg-slate-100 rounded-xl text-[11px] font-bold text-slate-500 active:scale-95 transition-transform">
-                        恢复默认
+                        恢復預設
                     </button>
                     <button onClick={handleSaveProxyWorker} className="py-2 bg-primary rounded-xl text-[11px] font-bold text-white active:scale-95 transition-transform">
-                        保存
+                        儲存
                     </button>
                 </div>
 
                 <p className="text-[10px] text-slate-400 px-1 mt-2 leading-relaxed">
-                    只填到域名（如 <b>{DEFAULT_PROXY_WORKER}</b>），不要带 /search、/webdav、/api 等路径。
-                    联网搜索 / 备份代理 / Notion / 飞书 / 点单 / 网页抓取{packageHas('xiaohongshu') ? ' / 小红书 Lite' : ''} / 音乐 都会切到这里填的 Worker。
-                    （音乐播放器里还留了一个独立地址框，单独填了就以那个为准。）
+                    只填到域名（如 <b>{DEFAULT_PROXY_WORKER}</b>），不要帶 /search、/webdav、/api 等路徑。
+                    連線搜尋 / 備份代理 / Notion / 飛書 / 點單 / 網頁抓取{packageHas('xiaohongshu') ? ' / 小紅書 Lite' : ''} / 音樂 都會切到這裡填的 Worker。
+                    （音樂播放器裡還留了一個獨立地址框，單獨填了就以那個為準。）
                 </p>
             </section>
         )}
 
         <SettingsSection
-            title="应用锁"
+            title="應用鎖"
             icon={
                 <div className="p-2 bg-slate-100/60 rounded-xl text-slate-500">
                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-4 h-4"><path strokeLinecap="round" strokeLinejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z" /></svg>
@@ -3474,7 +3474,7 @@ const Settings: React.FC = () => {
         </SettingsSection>
 
         <SettingsSection
-            title="背景運行"
+            title="背景執行"
             icon={
                 <div className="p-2 bg-slate-100/60 rounded-xl text-slate-500">
                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-4 h-4"><path strokeLinecap="round" strokeLinejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99" /></svg>
@@ -3495,10 +3495,10 @@ const Settings: React.FC = () => {
         >
             <div className="flex items-center justify-between gap-3">
                 <div className="min-w-0">
-                    <span className="text-sm font-bold text-slate-600">连续使用提醒</span>
-                    <p className="text-xs text-slate-500 leading-relaxed mt-1">连续使用每满 2 小时提醒一次</p>
+                    <span className="text-sm font-bold text-slate-600">連續使用提醒</span>
+                    <p className="text-xs text-slate-500 leading-relaxed mt-1">連續使用每滿 2 小時提醒一次</p>
                 </div>
-                <Switch aria-label="连续使用提醒" checked={usageReminderOn} onChange={next => {
+                <Switch aria-label="連續使用提醒" checked={usageReminderOn} onChange={next => {
                     setUsageReminderOn(next);
                     setUsageReminderEnabled(next);
                 }} />
@@ -3510,7 +3510,7 @@ const Settings: React.FC = () => {
             给个关不掉也没东西可关的开关只会更让人犯嘀咕。 */}
         {isAnalyticsConfigured() && (
         <SettingsSection
-            title="使用统计"
+            title="使用統計"
             icon={
                 <div className="p-2 bg-slate-100/60 rounded-xl text-slate-500">
                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-4 h-4">
@@ -3521,26 +3521,26 @@ const Settings: React.FC = () => {
         >
             <div className="space-y-3">
                 <div className="flex items-center justify-between gap-3">
-                    <span className="text-sm font-bold text-slate-600">参与使用统计</span>
-                    <Switch aria-label="参与使用统计" checked={analyticsEnabled} onChange={next => {
+                    <span className="text-sm font-bold text-slate-600">參與使用統計</span>
+                    <Switch aria-label="參與使用統計" checked={analyticsEnabled} onChange={next => {
                         setAnalyticsEnabledState(next);
                         setAnalyticsEnabled(next);
                     }} />
                 </div>
                 <p className="text-xs text-slate-500 leading-relaxed">
-                    只数「哪个页面被打开了、哪个功能被用了一次」，以及记忆条数 / 角色数落在哪个区间。
-                    网页版另外会记你这台设备打开页面花了多久（浏览器自己测的毫秒数），安装包不记这一项。
-                    不碰你和角色的任何对话、记忆、设定，不碰你输入的任何文字，不碰 API 和 MCP 配置。
+                    只數「哪個頁面被開啟了、哪個功能被用了一次」，以及記憶條數 / 角色數落在哪個區間。
+                    網頁版另外會記你這臺裝置開啟頁面花了多久（瀏覽器自己測的毫秒數），安裝包不記這一項。
+                    不碰你和角色的任何對話、記憶、設定，不碰你輸入的任何文字，不碰 API 和 MCP 配置。
                 </p>
                 <p className="text-xs text-slate-500 leading-relaxed">
-                    SullyOS·糯米机 的功能已经多到我们自己也扫不完，但「哪些真的有人用、大家配置时卡在哪一步」
-                    基本靠猜。留着这个开关开着能帮我们看清这些，好把精力放在有人用的地方。
-                    不想参与就关掉，功能一点不受影响。
+                    SullyOS·糯米機 的功能已經多到我們自己也掃不完，但「哪些真的有人用、大家配置時卡在哪一步」
+                    基本靠猜。留著這個開關開著能幫我們看清這些，好把精力放在有人用的地方。
+                    不想參與就關掉，功能一點不受影響。
                 </p>
                 <p className="text-[10px] text-slate-400 leading-relaxed">
-                    开了 Do Not Track 的话，不用动这个开关也会自动跳过。
-                    关掉之后当场就不再发，下次启动起也不会再连统计服务器。想自己核实的话，用网页版按 F12 打开 Network 面板，
-                    每一个请求装了什么都在{IS_IOS_PACKAGE ? '这台设备上' : '你自己的浏览器里'}；安装包发的是同一套事件。
+                    開了 Do Not Track 的話，不用動這個開關也會自動跳過。
+                    關掉之後當場就不再發，下次啟動起也不會再連統計伺服器。想自己核實的話，用網頁版按 F12 開啟 Network 面板，
+                    每一個請求裝了什麼都在{IS_IOS_PACKAGE ? '這臺裝置上' : '你自己的瀏覽器裡'}；安裝包發的是同一套事件。
                 </p>
             </div>
         </SettingsSection>
@@ -3567,9 +3567,9 @@ const Settings: React.FC = () => {
       </div>
 
       {showSupport && packageHas('tipping') && <React.Suspense fallback={
-          <section className="sully-support support-page" aria-label="打赏 Sully" onKeyDown={event => {
+          <section className="sully-support support-page" aria-label="打賞 Sully" onKeyDown={event => {
               if (event.key === 'Escape') { event.stopPropagation(); setShowSupport(false); }
-          }}><div className="support-loading"><header className="support-header"><button autoFocus className="header-back" type="button" onClick={() => setShowSupport(false)} aria-label="返回设置"><SupportIcon name="back" /></button><h1>打赏 Sully</h1><span /></header><p role="status">猫猫正在准备小票…</p></div></section>
+          }}><div className="support-loading"><header className="support-header"><button autoFocus className="header-back" type="button" onClick={() => setShowSupport(false)} aria-label="返回設定"><SupportIcon name="back" /></button><h1>打賞 Sully</h1><span /></header><p role="status">貓貓正在準備小票…</p></div></section>
       }><SullySupportPage key={supportLanding} initialReport={supportLanding === 'report'} initialPayment={supportLanding === 'payment'} characterGroups={characterGroups} characters={characters} userProfile={userProfile} onClose={() => setShowSupport(false)} /></React.Suspense>}
 
       {/* Cloud Config Modal */}
@@ -3661,7 +3661,7 @@ const Settings: React.FC = () => {
                       <b>⚠️ GitHub 頁面上的有效期限：</b><br/>
                       把 <b>Expiration</b>（有效期限）下拉選單 <b>可選較長的有效期限</b>，到期再重新設定。
                       Token 到期後，備份會出現 401。<br/>
-                      Note（備註）已填好「Sully 備份」；<b>repo</b> 權限已勾選，
+                      Note（備註）已填好「Sully 備份」；<b>repo</b> 許可權已勾選，
                       請到頁面最下方點綠色的 <b>Generate token</b> 即可。
                   </p>
               </div>
@@ -3714,7 +3714,7 @@ const Settings: React.FC = () => {
                           github.com/{cloudBackupConfig.githubOwner}/{cloudBackupConfig.githubRepo || 'sully-backup'}/releases ↗
                       </a>
                       <p className="text-[10px] text-emerald-700 leading-relaxed">
-                          每次備份會建立一個附時間的 Release。可到這裡查看或刪除舊備份。
+                          每次備份會建立一個附時間的 Release。可到這裡檢視或刪除舊備份。
                       </p>
                   </div>
               )}
@@ -3807,7 +3807,7 @@ const Settings: React.FC = () => {
                                               target="_blank"
                                               rel="noopener noreferrer"
                                               className="text-[10px] text-amber-700 font-semibold hover:underline"
-                                          >到 GitHub 查看 ↗</a>
+                                          >到 GitHub 檢視 ↗</a>
                                       )}
                                   </div>
                               </div>
@@ -3855,8 +3855,8 @@ const Settings: React.FC = () => {
       {/* 实时感知全屏设置 */}
       <SettingsDetailPage className="realtime-design" sectionLabel="实时感知"
           isOpen={showRealtimeModal}
-          title={primaryAwarenessPage ? '实时感知' : USER_LOCATION_PAGE_TITLES[rtUserLocationPage]}
-          navigation={primaryAwarenessPage && <nav aria-label="感知分类" className="realtime-groups">
+          title={primaryAwarenessPage ? '實時感知' : USER_LOCATION_PAGE_TITLES[rtUserLocationPage]}
+          navigation={primaryAwarenessPage && <nav aria-label="感知分類" className="realtime-groups">
               {awarenessGroups.map(group => <button type="button" key={group.label} disabled={rtUserLocationBusy}
                   aria-current={group === awarenessGroup ? 'page' : undefined}
                   onClick={() => { if (group !== awarenessGroup) setRtUserLocationPage(group.pages[0]); }}>
@@ -3866,7 +3866,7 @@ const Settings: React.FC = () => {
           onClose={closeRealtimePage}
           footer={primaryAwarenessPage
               ? <button disabled={rtUserLocationBusy} onClick={handleSaveRealtimeConfig} className="w-full py-3 bg-primary text-white font-bold rounded-2xl disabled:opacity-40">保存配置</button>
-              : <button disabled={rtUserLocationBusy} onClick={() => { if (rtUserLocationPage === 'about' || handleSaveUserLocation()) setRtUserLocationPage(getUserLocationParentPage(rtUserLocationPage)); }} className="w-full py-3 bg-primary text-white font-bold rounded-2xl disabled:opacity-40">{rtUserLocationPage === 'about' ? '返回真实定位' : '保存并返回'}</button>}
+              : <button disabled={rtUserLocationBusy} onClick={() => { if (rtUserLocationPage === 'about' || handleSaveUserLocation()) setRtUserLocationPage(getUserLocationParentPage(rtUserLocationPage)); }} className="w-full py-3 bg-primary text-white font-bold rounded-2xl disabled:opacity-40">{rtUserLocationPage === 'about' ? '返回真實定位' : '儲存並返回'}</button>}
       >
           <div key={rtUserLocationPage} className={primaryAwarenessPage ? "h-full overflow-y-auto overscroll-contain" : ""}><div className={primaryAwarenessPage ? "amsg-detail-content space-y-5" : "space-y-5"}>
               {primaryAwarenessPage && <nav aria-label={awarenessGroup.label + '功能'} className="realtime-items">
@@ -3883,18 +3883,18 @@ const Settings: React.FC = () => {
                   <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
                           <Sun size={20} weight="fill" />
-                          <span className="text-sm font-bold text-slate-700">天气感知</span>
+                          <span className="text-sm font-bold text-slate-700">天氣感知</span>
                       </div>
-                      <AwarenessSwitch aria-label="启用天气感知" checked={rtWeatherEnabled} onChange={e => setRtWeatherEnabled(e.target.checked)} />
+                      <AwarenessSwitch aria-label="啟用天氣感知" checked={rtWeatherEnabled} onChange={e => setRtWeatherEnabled(e.target.checked)} />
                   </div>
                   {rtWeatherEnabled && (
                       <div className="space-y-2">
                           <div>
-                              <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">OpenWeatherMap API Key（可选）</label>
-                              <ApiSecretInput value={rtWeatherKey} onApply={next => setRtWeatherKey(next)} className="w-full bg-white/80 border border-slate-200 rounded-xl px-3 py-2 text-sm font-mono" placeholder="留空可选免费源 1 / 2，无需注册" />
+                              <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">OpenWeatherMap API Key（可選）</label>
+                              <ApiSecretInput value={rtWeatherKey} onApply={next => setRtWeatherKey(next)} className="w-full bg-white/80 border border-slate-200 rounded-xl px-3 py-2 text-sm font-mono" placeholder="留空可選免費源 1 / 2，無需註冊" />
                           </div>
                           <div>
-                              <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">默认天气城市</label>
+                              <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">預設天氣城市</label>
                               <ApiInput type="text" value={rtWeatherCity} onChange={e => setRtWeatherCity(e.target.value)} className="w-full bg-white/80 border border-slate-200 rounded-xl px-3 py-2 text-sm" placeholder="北京 / Beijing / Shanghai" />
                           </div>
                           <WeatherSourceSettings city={rtWeatherCity} apiKey={rtWeatherKey} value={rtWeatherFreeSource} onChange={setRtWeatherFreeSource}
@@ -3911,13 +3911,13 @@ const Settings: React.FC = () => {
                   <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
                           <Newspaper size={20} weight="fill" />
-                          <span className="text-sm font-bold text-slate-700">新闻热点</span>
+                          <span className="text-sm font-bold text-slate-700">新聞熱點</span>
                       </div>
-                      <AwarenessSwitch aria-label="启用新闻感知" checked={rtNewsEnabled} onChange={e => setRtNewsEnabled(e.target.checked)} />
+                      <AwarenessSwitch aria-label="啟用新聞感知" checked={rtNewsEnabled} onChange={e => setRtNewsEnabled(e.target.checked)} />
                   </div>
                   {rtNewsEnabled && (
                       <div className="space-y-2">
-                          <p className="text-xs text-slate-400">默认主源：中文多平台热榜（免鉴权，聊天时角色会自动捕捉热点）。选择要关注的平台：</p>
+                          <p className="text-xs text-slate-400">預設主源：中文多平臺熱榜（免鑑權，聊天時角色會自動捕捉熱點）。選擇要關注的平臺：</p>
                           <div className="flex flex-wrap gap-1.5">
                               {HOTNEWS_PLATFORM_OPTIONS.map(p => {
                                   const active = rtNewsPlatforms.includes(p.key);
@@ -3934,20 +3934,20 @@ const Settings: React.FC = () => {
                               })}
                           </div>
                           {rtNewsPlatforms.length === 0 && (
-                              <p className="text-[10px] text-rose-500/80">未选任何平台时会回落到 Brave / Hacker News。</p>
+                              <p className="text-[10px] text-rose-500/80">未選任何平臺時會回落到 Brave / Hacker News。</p>
                           )}
                           <div className="border-t border-slate-200/50 pt-2 mt-1">
                               <button type="button" aria-expanded={rtBraveOpen} onClick={() => setRtBraveOpen(open => !open)} className="w-full text-left text-[10px] font-bold text-slate-400 select-none flex items-center gap-1.5">
                                   <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor" aria-hidden="true" className={`w-3 h-3 text-slate-300 shrink-0 transition-transform ${rtBraveOpen ? 'rotate-180' : ''}`}><path strokeLinecap="round" strokeLinejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" /></svg>
-                                  Brave Search（回落源 · <span className="text-rose-400">不建议配置</span>）
+                                  Brave Search（回落源 · <span className="text-rose-400">不建議配置</span>）
                               </button>
                               {rtBraveOpen && <div className="mt-2 space-y-1.5">
                                   <p className="text-[10px] text-slate-400/90 leading-relaxed">
-                                      上面的中文热榜在国内场景比 Brave 好用一万倍，<b className="text-slate-500">基本不需要配这个</b>。
-                                      它只是热榜彻底拉不到时的英文回落，配了反而可能盖掉中文热点。除非你清楚自己在做什么，否则留空即可。
+                                      上面的中文熱榜在國內場景比 Brave 好用一萬倍，<b className="text-slate-500">基本不需要配這個</b>。
+                                      它只是熱榜徹底拉不到時的英文回落，配了反而可能蓋掉中文熱點。除非你清楚自己在做什麼，否則留空即可。
                                   </p>
-                                  <ApiSecretInput value={rtNewsApiKey} onApply={next => setRtNewsApiKey(next)} className="w-full bg-white/60 border border-slate-200 rounded-xl px-3 py-2 text-sm font-mono text-slate-500" placeholder="（不建议）brave.com/search/api" />
-                                  <p className="text-[10px] text-slate-400/70">仅当中文热榜拉取失败时才启用；都不可用时再兜底 Hacker News（英文）。</p>
+                                  <ApiSecretInput value={rtNewsApiKey} onApply={next => setRtNewsApiKey(next)} className="w-full bg-white/60 border border-slate-200 rounded-xl px-3 py-2 text-sm font-mono text-slate-500" placeholder="（不建議）brave.com/search/api" />
+                                  <p className="text-[10px] text-slate-400/70">僅當中文熱榜拉取失敗時才啟用；都不可用時再兜底 Hacker News（英文）。</p>
                               </div>}
                           </div>
                       </div>
@@ -3961,8 +3961,8 @@ const Settings: React.FC = () => {
                       <div className="flex items-center gap-2 min-w-0">
                           <PlugsConnected size={20} weight="fill" className="text-amber-600 shrink-0" />
                           <div className="min-w-0">
-                              <span className="text-sm font-bold text-amber-800">Firecrawl 网页读取</span>
-                              <p className="text-[10px] text-amber-700/60">网页分享抓取增强 · 可选</p>
+                              <span className="text-sm font-bold text-amber-800">Firecrawl 網頁讀取</span>
+                              <p className="text-[10px] text-amber-700/60">網頁分享抓取增強 · 可選</p>
                           </div>
                       </div>
                       <a
@@ -3971,19 +3971,19 @@ const Settings: React.FC = () => {
                           rel="noreferrer"
                           className="shrink-0 text-[10px] bg-white border border-amber-200 text-amber-700 px-2.5 py-1.5 rounded-full font-bold"
                       >
-                          前往免费注册 ↗
+                          前往免費註冊 ↗
                       </a>
                   </div>
 
                   <p className="text-[10px] text-amber-800/70 leading-relaxed">
-                      聊天里粘贴普通网页时，原有提取失败后会自动用 Firecrawl 读取动态页面；再失败仍会回落 Jina 与 Worker，不会因额度耗尽让分享失效。免费计划目前每月约 1,000 页。
+                      聊天裡貼上普通網頁時，原有提取失敗後會自動用 Firecrawl 讀取動態頁面；再失敗仍會回落 Jina 與 Worker，不會因額度耗盡讓分享失效。免費計劃目前每月約 1,000 頁。
                   </p>
 
                   {!firecrawlKeyInput.trim() && (
                       <ol className="rounded-xl border border-amber-200/80 bg-white/70 px-3 py-2 text-[10px] text-amber-900/75 leading-relaxed space-y-1">
-                          <li><b>1.</b> 点击“前往免费注册”，在 Firecrawl 注册或登录。</li>
-                          <li><b>2.</b> 进入 API Keys，创建并复制一个以 <b>fc-</b> 开头的 Key。</li>
-                          <li><b>3.</b> 回到这里粘贴，点击“保存并检查额度”。</li>
+                          <li><b>1.</b> 點選“前往免費註冊”，在 Firecrawl 註冊或登入。</li>
+                          <li><b>2.</b> 進入 API Keys，建立並複製一個以 <b>fc-</b> 開頭的 Key。</li>
+                          <li><b>3.</b> 回到這裡貼上，點選“儲存並檢查額度”。</li>
                       </ol>
                   )}
 
@@ -4013,7 +4013,7 @@ const Settings: React.FC = () => {
                           disabled={firecrawlChecking}
                           className="py-2 bg-amber-500 text-white text-xs font-bold rounded-xl disabled:opacity-50 active:scale-95 transition-transform"
                       >
-                          {firecrawlChecking ? '检查中…' : '保存并检查额度'}
+                          {firecrawlChecking ? '檢查中…' : '儲存並檢查額度'}
                       </button>
                   </div>
 
@@ -4021,7 +4021,7 @@ const Settings: React.FC = () => {
                       <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-[10px] text-emerald-800 leading-relaxed">
                           <b>剩余 {firecrawlUsage.remainingCredits.toLocaleString()} / {firecrawlUsage.planCredits.toLocaleString()} credits</b>
                           {firecrawlUsage.billingPeriodEnd && (
-                              <span> · {new Date(firecrawlUsage.billingPeriodEnd).toLocaleDateString('zh-CN')} 刷新</span>
+                              <span> · {new Date(firecrawlUsage.billingPeriodEnd).toLocaleDateString('zh-CN')} 重新整理</span>
                           )}
                       </div>
                   )}
@@ -4032,7 +4032,7 @@ const Settings: React.FC = () => {
                   )}
 
                   <p className="text-[9px] text-slate-400 leading-relaxed">
-                      Key 仅保存在当前设备，并由设备直接连接 Firecrawl，不经过项目 Worker。请求明确关闭 Firecrawl 页面缓存；请勿分享需要登录的私密链接。
+                      Key 僅儲存在目前裝置，並由裝置直接連線 Firecrawl，不經過專案 Worker。請求明確關閉 Firecrawl 頁面快取；請勿分享需要登入的私密連結。
                   </p>
               </div>
               )}
@@ -4044,9 +4044,9 @@ const Settings: React.FC = () => {
                   <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
                           <NotePencil size={20} weight="fill" />
-                          <span className="text-sm font-bold text-slate-700">Notion 日记</span>
+                          <span className="text-sm font-bold text-slate-700">Notion 日記</span>
                       </div>
-                      <AwarenessSwitch aria-label="启用Notion" checked={rtNotionEnabled} onChange={e => setRtNotionEnabled(e.target.checked)} />
+                      <AwarenessSwitch aria-label="啟用Notion" checked={rtNotionEnabled} onChange={e => setRtNotionEnabled(e.target.checked)} />
                   </div>
                   {rtNotionEnabled && (
                       <div className="space-y-2">
@@ -4056,22 +4056,22 @@ const Settings: React.FC = () => {
                           </div>
                           <div>
                               <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">Database ID</label>
-                              <ApiInput type="text" value={rtNotionDbId} onChange={e => setRtNotionDbId(e.target.value)} className="w-full bg-white/80 border border-slate-200 rounded-xl px-3 py-2 text-sm font-mono" placeholder="从数据库URL复制" />
+                              <ApiInput type="text" value={rtNotionDbId} onChange={e => setRtNotionDbId(e.target.value)} className="w-full bg-white/80 border border-slate-200 rounded-xl px-3 py-2 text-sm font-mono" placeholder="從資料庫URL複製" />
                           </div>
-                          <button onClick={testNotionApi} className="w-full py-2 bg-slate-100 text-slate-600 text-xs font-bold rounded-xl active:scale-95 transition-transform">测试Notion连接</button>
+                          <button onClick={testNotionApi} className="w-full py-2 bg-slate-100 text-slate-600 text-xs font-bold rounded-xl active:scale-95 transition-transform">測試Notion連線</button>
                           {renderRtTestStatus('notion')}
                           <div className="border-t border-slate-200/50 pt-2 mt-2">
-                              <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">笔记数据库 ID（可选）</label>
-                              <ApiInput type="text" value={rtNotionNotesDbId} onChange={e => setRtNotionNotesDbId(e.target.value)} className="w-full bg-white/80 border border-slate-200 rounded-xl px-3 py-2 text-sm font-mono" placeholder="用户日常笔记的数据库ID" />
+                              <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">筆記資料庫 ID（可選）</label>
+                              <ApiInput type="text" value={rtNotionNotesDbId} onChange={e => setRtNotionNotesDbId(e.target.value)} className="w-full bg-white/80 border border-slate-200 rounded-xl px-3 py-2 text-sm font-mono" placeholder="使用者日常筆記的資料庫ID" />
                               <p className="text-[10px] text-slate-400 leading-relaxed mt-1">
-                                  填写后角色可以偶尔看到你的笔记标题，温馨地提起你写的内容。留空则不启用。
+                                  填寫后角色可以偶爾看到你的筆記標題，溫馨地提起你寫的內容。留空則不啟用。
                               </p>
                           </div>
                           <p className="text-[10px] text-slate-400 leading-relaxed">
-                               1. 在 <a href="https://www.notion.so/my-integrations" target="_blank" className="underline">Notion开发者</a> 创建Integration（新版 Token 以 ntn_ 开头，老版以 secret_ 开头，都能用）<br/>
-                               2. 创建一个日记数据库，添加"Name"(标题)和"Date"(日期)属性<br/>
-                               3. 在数据库右上角菜单中 Connect 你的 Integration<br/>
-                               Token 保存在本机配置中；启用后，所选数据库的请求会由网络 Worker 转发，项目不主动留存日记内容。
+                               1. 在 <a href="https://www.notion.so/my-integrations" target="_blank" className="underline">Notion開發者</a> 建立Integration（新版 Token 以 ntn_ 開頭，老版以 secret_ 開頭，都能用）<br/>
+                               2. 建立一個日記資料庫，新增"Name"(標題)和"Date"(日期)屬性<br/>
+                               3. 在資料庫右上角選單中 Connect 你的 Integration<br/>
+                               Token 儲存在本機配置中；啟用後，所選資料庫的請求會由網路 Worker 轉發，專案不主動留存日記內容。
                           </p>
                       </div>
                   )}
@@ -4084,44 +4084,44 @@ const Settings: React.FC = () => {
                   <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
                           <Notebook size={20} weight="fill" />
-                          <span className="text-sm font-bold text-slate-700">飞书日记</span>
-                          <span className="text-[9px] bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded-full">中国区</span>
+                          <span className="text-sm font-bold text-slate-700">飛書日記</span>
+                          <span className="text-[9px] bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded-full">中國區</span>
                       </div>
-                      <AwarenessSwitch aria-label="启用飞书" checked={rtFeishuEnabled} onChange={e => setRtFeishuEnabled(e.target.checked)} />
+                      <AwarenessSwitch aria-label="啟用飛書" checked={rtFeishuEnabled} onChange={e => setRtFeishuEnabled(e.target.checked)} />
                   </div>
                   {rtFeishuEnabled && (
                       <div className="space-y-2">
                           <p className="text-[10px] text-slate-400 leading-relaxed">
-                              Notion 的中国区替代方案，无需翻墙。使用飞书多维表格存储日记。
+                              Notion 的中國區替代方案，無需翻牆。使用飛書多維表格儲存日記。
                           </p>
                           <div>
-                              <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">飞书 App ID</label>
+                              <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">飛書 App ID</label>
                               <ApiInput type="text" value={rtFeishuAppId} onChange={e => setRtFeishuAppId(e.target.value)} className="w-full bg-white/80 border border-slate-200 rounded-xl px-3 py-2 text-sm font-mono" placeholder="cli_xxxxxxxx" />
                           </div>
                           <div>
-                              <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">飞书 App Secret</label>
+                              <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">飛書 App Secret</label>
                               <ApiSecretInput value={rtFeishuAppSecret} onApply={next => setRtFeishuAppSecret(next)} className="w-full bg-white/80 border border-slate-200 rounded-xl px-3 py-2 text-sm font-mono" placeholder="xxxxxxxxxxxxxxxx" />
                           </div>
                           <div>
-                              <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">多维表格 App Token</label>
-                              <ApiInput type="text" value={rtFeishuBaseId} onChange={e => setRtFeishuBaseId(e.target.value)} className="w-full bg-white/80 border border-slate-200 rounded-xl px-3 py-2 text-sm font-mono" placeholder="从多维表格URL中获取" />
+                              <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">多維表格 App Token</label>
+                              <ApiInput type="text" value={rtFeishuBaseId} onChange={e => setRtFeishuBaseId(e.target.value)} className="w-full bg-white/80 border border-slate-200 rounded-xl px-3 py-2 text-sm font-mono" placeholder="從多維表格URL中獲取" />
                           </div>
                           <div>
-                              <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">数据表 Table ID</label>
+                              <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">資料表 Table ID</label>
                               <ApiInput type="text" value={rtFeishuTableId} onChange={e => setRtFeishuTableId(e.target.value)} className="w-full bg-white/80 border border-slate-200 rounded-xl px-3 py-2 text-sm font-mono" placeholder="tblxxxxxxxx" />
                           </div>
-                           <button onClick={testFeishuApi} className="w-full py-2 bg-slate-100 text-slate-600 text-xs font-bold rounded-xl active:scale-95 transition-transform">测试读取连接</button>
+                           <button onClick={testFeishuApi} className="w-full py-2 bg-slate-100 text-slate-600 text-xs font-bold rounded-xl active:scale-95 transition-transform">測試讀取連線</button>
                           {renderRtTestStatus('feishu')}
                            <p className="rounded-xl bg-amber-50 px-3 py-2 text-[10px] leading-relaxed text-amber-700">
-                               测试不会新增记录，只验证凭据、读取权限和 Table ID。读取成功但写入提示 Forbidden，说明还缺新增记录权限。
+                               測試不會新增記錄，只驗證憑據、讀取許可權和 Table ID。讀取成功但寫入提示 Forbidden，說明還缺新增記錄許可權。
                            </p>
                            <p className="text-[10px] text-slate-400 leading-relaxed">
-                                1. 在 <a href="https://open.feishu.cn/app" target="_blank" className="underline">飞书开放平台</a> 创建企业自建应用，获取 App ID 和 Secret<br/>
-                                2. 开通「查看、评论、编辑和管理多维表格」权限，创建并发布新版本，完成管理员审批<br/>
-                                3. 在目标多维表格的「添加文档应用」中加入该应用，并授予可编辑权限（开了高级权限时也要允许新增记录）<br/>
-                                4. 添加字段: 标题(文本)、内容(文本)、日期(日期)、心情(文本)、角色(文本)<br/>
-                                5. 从多维表格 URL 中获取 App Token 和 Table ID<br/>
-                                App Secret 保存在本机配置中；启用后，多维表格请求会由网络 Worker 转发，项目不主动留存表格内容。
+                                1. 在 <a href="https://open.feishu.cn/app" target="_blank" className="underline">飛書開放平臺</a> 建立企業自建應用，獲取 App ID 和 Secret<br/>
+                                2. 開通「檢視、評論、編輯和管理多維表格」許可權，建立併發布新版本，完成管理員審批<br/>
+                                3. 在目標多維表格的「新增文件應用」中加入該應用，並授予可編輯許可權（開了高階許可權時也要允許新增記錄）<br/>
+                                4. 新增欄位: 標題(文字)、內容(文字)、日期(日期)、心情(文字)、角色(文字)<br/>
+                                5. 從多維表格 URL 中獲取 App Token 和 Table ID<br/>
+                                App Secret 儲存在本機配置中；啟用後，多維表格請求會由網路 Worker 轉發，專案不主動留存表格內容。
                            </p>
                       </div>
                   )}
@@ -4134,10 +4134,10 @@ const Settings: React.FC = () => {
                   <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
                           <Book size={20} weight="fill" />
-                          <span className="text-sm font-bold text-slate-700">小红书 Lite</span>
+                          <span className="text-sm font-bold text-slate-700">小紅書 Lite</span>
                           <span className="text-[9px] bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded-full">推荐</span>
                       </div>
-                      <AwarenessSwitch aria-label="启用小红书 Lite" checked={rtXhsMcpEnabled && rtXhsMode === 'lite'} onChange={async e => {
+                      <AwarenessSwitch aria-label="啟用小紅書 Lite" checked={rtXhsMcpEnabled && rtXhsMode === 'lite'} onChange={async e => {
                           if (e.target.checked) {
                               const ok = await requestConfirm({
                                   title: '启用小红书 Lite 风险提示',
@@ -4155,22 +4155,22 @@ const Settings: React.FC = () => {
                   {rtXhsMcpEnabled && rtXhsMode === 'lite' && (
                       <div className="space-y-2">
                           <p className="text-[10px] text-slate-400 leading-relaxed">
-                              免电脑、免扫码：粘贴一次小红书 / RedNote cookie，即可搜索、浏览、看详情及互动；国内小红书还支持发帖(带图)。地址已内置，无需填写。
+                              免電腦、免掃碼：貼上一次小紅書 / RedNote cookie，即可搜尋、瀏覽、看詳情及互動；國內小紅書還支援發帖(帶圖)。地址已內建，無需填寫。
                           </p>
                           <p className="text-[10px] text-amber-700 leading-relaxed bg-amber-50 border border-amber-200 rounded-lg px-2 py-1.5">{XHS_RISK_TEXT}</p>
                           <div>
                               <div className="flex items-center justify-between mb-1">
-                                  <label className="text-[10px] font-bold text-slate-400 uppercase block">小红书 Cookie</label>
+                                  <label className="text-[10px] font-bold text-slate-400 uppercase block">小紅書 Cookie</label>
                                   {rtXhsCookie.trim() && showRtXhsCookie ? (
                                       <button type="button" onClick={() => setShowRtXhsCookie(false)} className="text-[10px] font-medium text-primary">
-                                          隐藏
+                                          隱藏
                                       </button>
                                   ) : null}
                               </div>
                               {rtXhsCookie.trim() && !showRtXhsCookie ? (
                                   <div className="w-full bg-white/80 border border-slate-200 rounded-xl px-3 py-2 text-[11px] text-slate-500 flex items-center justify-between">
-                                      <span>已填写（{rtXhsCookie.trim().length} 字符，已隐藏防截屏泄露）</span>
-                                      <button type="button" onClick={() => setShowRtXhsCookie(true)} className="text-[10px] font-bold text-primary shrink-0 ml-2">显示 / 编辑</button>
+                                      <span>已填寫（{rtXhsCookie.trim().length} 字元，已隱藏防截圖洩露）</span>
+                                      <button type="button" onClick={() => setShowRtXhsCookie(true)} className="text-[10px] font-bold text-primary shrink-0 ml-2">顯示 / 編輯</button>
                                   </div>
                               ) : (
                                   <ApiTextarea
@@ -4184,7 +4184,7 @@ const Settings: React.FC = () => {
                                       }}
                                       rows={2}
                                       className="w-full bg-white/80 border border-slate-200 rounded-xl px-3 py-2 text-[10px] font-mono resize-y"
-                                      placeholder="a1=...; web_session=...; （从浏览器登录后复制完整 cookie）"
+                                      placeholder="a1=...; web_session=...; （從瀏覽器登入後複製完整 cookie）"
                                   />
                               )}
                           </div>
@@ -4192,25 +4192,25 @@ const Settings: React.FC = () => {
                           {renderRtTestStatus('xhs-lite')}
                           <div className="grid grid-cols-2 gap-2">
                               <div>
-                                  <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">小红书昵称</label>
-                                  <ApiInput value={rtXhsNickname} onChange={e => setRtXhsNickname(e.target.value)} className="w-full bg-white/80 border border-slate-200 rounded-xl px-3 py-2 text-[11px]" placeholder="测试连接后自动获取" />
+                                  <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">小紅書暱稱</label>
+                                  <ApiInput value={rtXhsNickname} onChange={e => setRtXhsNickname(e.target.value)} className="w-full bg-white/80 border border-slate-200 rounded-xl px-3 py-2 text-[11px]" placeholder="測試連線後自動獲取" />
                               </div>
                               <div>
-                                  <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">用户 ID</label>
-                                  <ApiInput value={rtXhsUserId} onChange={e => setRtXhsUserId(e.target.value)} className="w-full bg-white/80 border border-slate-200 rounded-xl px-3 py-2 text-[11px] font-mono" placeholder="自动获取" />
+                                  <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">使用者 ID</label>
+                                  <ApiInput value={rtXhsUserId} onChange={e => setRtXhsUserId(e.target.value)} className="w-full bg-white/80 border border-slate-200 rounded-xl px-3 py-2 text-[11px] font-mono" placeholder="自動獲取" />
                               </div>
                           </div>
                           <div>
-                              <button type="button" onClick={() => { if (!rtXhsGuideOpen) trackEvent('展开获取 cookie 教程'); setRtXhsGuideOpen(v => !v); }} className="text-[11px] font-bold text-primary underline">📖 点击获取 cookie 教程 {rtXhsGuideOpen ? '▲' : '▼'}</button>
+                              <button type="button" onClick={() => { if (!rtXhsGuideOpen) trackEvent('展开获取 cookie 教程'); setRtXhsGuideOpen(v => !v); }} className="text-[11px] font-bold text-primary underline">📖 點選獲取 cookie 教程 {rtXhsGuideOpen ? '▲' : '▼'}</button>
                               {rtXhsGuideOpen && (
                                   <div className="mt-1 bg-white/70 rounded-lg p-2 space-y-1.5">
                                       <pre className="text-[10px] text-slate-600 whitespace-pre-wrap font-sans leading-relaxed">{XHS_COOKIE_GUIDE}</pre>
-                                      <button type="button" onClick={async () => { try { await navigator.clipboard.writeText(XHS_COOKIE_GUIDE); trackEvent('复制 cookie 教程文本', { result: 'copied' }); addToast('教程已复制，可粘贴去问别的 AI', 'success'); } catch { trackEvent('复制 cookie 教程文本', { result: 'clipboard-failed' }); addToast('复制失败，请长按手动选择', 'error'); } }} className="w-full py-1.5 bg-slate-100 text-slate-600 text-[11px] font-bold rounded-lg active:scale-95 transition-transform">复制教程</button>
+                                      <button type="button" onClick={async () => { try { await navigator.clipboard.writeText(XHS_COOKIE_GUIDE); trackEvent('复制 cookie 教程文本', { result: 'copied' }); addToast('教程已复制，可粘贴去问别的 AI', 'success'); } catch { trackEvent('复制 cookie 教程文本', { result: 'clipboard-failed' }); addToast('复制失败，请长按手动选择', 'error'); } }} className="w-full py-1.5 bg-slate-100 text-slate-600 text-[11px] font-bold rounded-lg active:scale-95 transition-transform">複製教程</button>
                                   </div>
                               )}
                           </div>
                           <p className="text-[10px] text-slate-400 leading-relaxed bg-slate-100/60 rounded-lg px-2 py-1.5">
-                              使用说明：Cookie 保存在本机配置中；使用 Lite 时会随请求发送到网络 Worker，用于登录校验和接口签名，当前开源 Worker 不主动留存。建议使用小号，并在退出账号或 Cookie 失效后及时更新。
+                              使用說明：Cookie 儲存在本機配置中；使用 Lite 時會隨請求傳送到網路 Worker，用於登入校驗和介面簽名，目前開源 Worker 不主動留存。建議使用小號，並在退出帳號或 Cookie 失效後及時更新。
                           </p>
                       </div>
                   )}
@@ -4219,35 +4219,35 @@ const Settings: React.FC = () => {
                   <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
                           <Book size={20} weight="fill" />
-                          <span className="text-sm font-bold text-slate-700">旧版本地接入 · MCP / Skills</span>
+                          <span className="text-sm font-bold text-slate-700">舊版本地接入 · MCP / Skills</span>
                       </div>
-                      <AwarenessSwitch aria-label="启用旧版本地服务" checked={rtXhsMcpEnabled && rtXhsMode === 'local'} onChange={e => { if (e.target.checked) { setRtXhsMcpEnabled(true); setRtXhsEnabled(true); setRtXhsMode('local'); } else { setRtXhsMcpEnabled(false); setRtXhsEnabled(false); } }} />
+                      <AwarenessSwitch aria-label="啟用舊版本地服務" checked={rtXhsMcpEnabled && rtXhsMode === 'local'} onChange={e => { if (e.target.checked) { setRtXhsMcpEnabled(true); setRtXhsEnabled(true); setRtXhsMode('local'); } else { setRtXhsMcpEnabled(false); setRtXhsEnabled(false); } }} />
                   </div>
                   {rtXhsMcpEnabled && rtXhsMode === 'local' && (
                       <div className="space-y-2">
                           <p className="text-[10px] text-slate-500 leading-relaxed">
-                              供已有本地服务的用户继续使用。首次接入请选上方的小红书 Lite。
+                              供已有本地服務的使用者繼續使用。首次接入請選上方的小紅書 Lite。
                           </p>
                           <div>
-                              <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">服务器 URL</label>
+                              <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">伺服器 URL</label>
                               <ApiInput value={rtXhsLocalUrl} onChange={e => setRtXhsLocalUrl(e.target.value)} className="w-full bg-white/80 border border-slate-200 rounded-xl px-3 py-2 text-[11px] font-mono" placeholder="http://localhost:18060/mcp" />
                           </div>
                           <button onClick={testXhsMcp} className="w-full py-2 bg-slate-100 text-slate-600 text-xs font-bold rounded-xl active:scale-95 transition-transform">测试连接</button>
                           {renderRtTestStatus('xhs-local')}
                           <div className="grid grid-cols-2 gap-2">
                               <div>
-                                  <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">小红书昵称</label>
-                                  <ApiInput value={rtXhsNickname} onChange={e => setRtXhsNickname(e.target.value)} className="w-full bg-white/80 border border-slate-200 rounded-xl px-3 py-2 text-[11px]" placeholder="手动填写" />
+                                  <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">小紅書暱稱</label>
+                                  <ApiInput value={rtXhsNickname} onChange={e => setRtXhsNickname(e.target.value)} className="w-full bg-white/80 border border-slate-200 rounded-xl px-3 py-2 text-[11px]" placeholder="手動填寫" />
                               </div>
                               <div>
-                                  <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">用户 ID</label>
-                                  <ApiInput value={rtXhsUserId} onChange={e => setRtXhsUserId(e.target.value)} className="w-full bg-white/80 border border-slate-200 rounded-xl px-3 py-2 text-[11px] font-mono" placeholder="可选，用于查看主页" />
+                                  <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">使用者 ID</label>
+                                  <ApiInput value={rtXhsUserId} onChange={e => setRtXhsUserId(e.target.value)} className="w-full bg-white/80 border border-slate-200 rounded-xl px-3 py-2 text-[11px] font-mono" placeholder="可選，用於檢視主頁" />
                               </div>
                           </div>
                           <p className="text-[10px] text-slate-500 leading-relaxed">
                               <b>MCP 模式:</b> 下载 xiaohongshu-mcp + 运行脚本，URL 填 http://localhost:18060/mcp（代理则 18061/mcp）<br/>
                               <b>Skills 模式:</b> URL 填 http://localhost:18061/api（需 Python + xhs-bridge.mjs，额外支持视频/长文）<br/>
-                              系统按 URL 结尾自动判断（/mcp 或 /api）。
+                              系統按 URL 結尾自動判斷（/mcp 或 /api）。
                           </p>
                       </div>
                   )}
@@ -4259,22 +4259,22 @@ const Settings: React.FC = () => {
                   <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
                           <ForkKnife size={20} weight="fill" />
-                          <span className="text-sm font-bold text-slate-700">麦当劳</span>
+                          <span className="text-sm font-bold text-slate-700">麥當勞</span>
                           <span className="text-[9px] bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded-full">官方 MCP</span>
                       </div>
-                      <AwarenessSwitch aria-label="启用麦当劳" checked={mcdEnabled} onChange={e => handleMcdEnabledChange(e.target.checked)} />
+                      <AwarenessSwitch aria-label="啟用麥當勞" checked={mcdEnabled} onChange={e => handleMcdEnabledChange(e.target.checked)} />
                   </div>
                   {mcdEnabled && (
                       <div className="space-y-2">
                           <p className="text-[10px] text-slate-400 leading-relaxed">
-                              启用后，在聊天里点 + 号 → 第二页 → 麦当劳，发送"麦请求"激活，角色就能为你查菜单、查门店、点麦乐送/到店取餐/团餐、积分兑券、查活动。
+                              啟用後，在聊天裡點 + 號 → 第二頁 → 麥當勞，傳送"麥請求"啟用，角色就能為你查選單、查門店、點麥樂送/到店取餐/團餐、積分兌券、查活動。
                           </p>
                           <div>
-                              <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">MCP Token (个人)</label>
-                              <ApiSecretInput value={mcdToken} onApply={next => handleMcdTokenChange(next)} className="w-full bg-white/80 border border-slate-200 rounded-xl px-3 py-2 text-sm font-mono" placeholder="去 open.mcd.cn/mcp 申请" />
+                              <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">MCP Token (個人)</label>
+                              <ApiSecretInput value={mcdToken} onApply={next => handleMcdTokenChange(next)} className="w-full bg-white/80 border border-slate-200 rounded-xl px-3 py-2 text-sm font-mono" placeholder="去 open.mcd.cn/mcp 申請" />
                           </div>
                           <button onClick={testMcdApi} disabled={mcdTesting} className="w-full py-2 bg-slate-100 text-slate-600 text-xs font-bold rounded-xl active:scale-95 transition-transform disabled:opacity-60">
-                              {mcdTesting ? '测试中…' : '测试连接'}
+                              {mcdTesting ? '測試中…' : '测试连接'}
                           </button>
                           {mcdTestStatus && (
                               <div className={`p-2 rounded-lg text-[11px] whitespace-pre-line leading-relaxed ${mcdTestStatus.startsWith('✅') ? 'bg-emerald-50 text-emerald-700' : mcdTestStatus.startsWith('❌') ? 'bg-red-50 text-red-600' : 'bg-slate-50 text-slate-600'}`}>
@@ -4282,10 +4282,10 @@ const Settings: React.FC = () => {
                               </div>
                           )}
                           <p className="text-[10px] text-slate-400 leading-relaxed">
-                              1. 访问 <a href="https://open.mcd.cn/mcp" target="_blank" className="underline">open.mcd.cn/mcp</a> 用麦当劳账号登录申请 Token<br/>
-                              2. Token 保存在本机配置中；使用点单功能时会随 MCP 请求由网络 Worker 转发，项目不主动留存<br/>
-                              3. 下单类操作涉及真实支付，角色会先复述清单等你确认再下单<br/>
-                              4. 仅中国大陆 (不含港澳台)
+                              1. 訪問 <a href="https://open.mcd.cn/mcp" target="_blank" className="underline">open.mcd.cn/mcp</a> 用麥當勞帳號登入申請 Token<br/>
+                              2. Token 儲存在本機配置中；使用點單功能時會隨 MCP 請求由網路 Worker 轉發，專案不主動留存<br/>
+                              3. 下單類操作涉及真實支付，角色會先複述清單等你確認再下單<br/>
+                              4. 僅中國大陸 (不含港澳臺)
                           </p>
                       </div>
                   )}
@@ -4300,19 +4300,19 @@ const Settings: React.FC = () => {
                           <span className="text-sm font-bold text-slate-700">瑞幸咖啡</span>
                           <span className="text-[9px] bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded-full">官方 MCP</span>
                       </div>
-                      <AwarenessSwitch aria-label="启用瑞幸" checked={luckinEnabled} onChange={e => handleLuckinEnabledChange(e.target.checked)} />
+                      <AwarenessSwitch aria-label="啟用瑞幸" checked={luckinEnabled} onChange={e => handleLuckinEnabledChange(e.target.checked)} />
                   </div>
                   {luckinEnabled && (
                       <div className="space-y-2">
                           <p className="text-[10px] text-slate-400 leading-relaxed">
-                              启用后，在聊天里点 + 号 → 第二页 → 瑞一杯，发送"瑞一杯"激活，角色就能为你查门店、搜咖啡、选规格、下单到店自提、查取餐码。
+                              啟用後，在聊天裡點 + 號 → 第二頁 → 瑞一杯，傳送"瑞一杯"啟用，角色就能為你查門店、搜咖啡、選規格、下單到店自提、查取餐碼。
                           </p>
                           <div>
-                              <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">MCP Token (个人)</label>
-                              <ApiSecretInput value={luckinToken} onApply={next => handleLuckinTokenChange(next)} className="w-full bg-white/80 border border-slate-200 rounded-xl px-3 py-2 text-sm font-mono" placeholder="去 open.lkcoffee.com 登录后复制" />
+                              <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">MCP Token (個人)</label>
+                              <ApiSecretInput value={luckinToken} onApply={next => handleLuckinTokenChange(next)} className="w-full bg-white/80 border border-slate-200 rounded-xl px-3 py-2 text-sm font-mono" placeholder="去 open.lkcoffee.com 登入後複製" />
                           </div>
                           <button onClick={testLuckinApi} disabled={luckinTesting} className="w-full py-2 bg-slate-100 text-slate-600 text-xs font-bold rounded-xl active:scale-95 transition-transform disabled:opacity-60">
-                              {luckinTesting ? '测试中…' : '测试连接'}
+                              {luckinTesting ? '測試中…' : '测试连接'}
                           </button>
                           {luckinTestStatus && (
                               <div className={`p-2 rounded-lg text-[11px] whitespace-pre-line leading-relaxed ${luckinTestStatus.startsWith('✅') ? 'bg-emerald-50 text-emerald-700' : luckinTestStatus.startsWith('❌') ? 'bg-red-50 text-red-600' : 'bg-slate-50 text-slate-600'}`}>
@@ -4320,10 +4320,10 @@ const Settings: React.FC = () => {
                               </div>
                           )}
                           <p className="text-[10px] text-slate-400 leading-relaxed">
-                              1. 访问 <a href="https://open.lkcoffee.com" target="_blank" className="underline">open.lkcoffee.com</a> 用瑞幸账号登录，复制 Token（有效期约 1 个月）<br/>
-                              2. Token 保存在本机配置中；使用点单功能时会随 MCP 请求由网络 Worker 转发，项目不主动留存<br/>
-                              3. 下单类操作涉及真实支付，角色会先复述清单等你确认再下单<br/>
-                              4. 上游需经 Worker 代理 (/mcp/luckin)，请确保已部署最新 worker
+                              1. 訪問 <a href="https://open.lkcoffee.com" target="_blank" className="underline">open.lkcoffee.com</a> 用瑞幸帳號登入，複製 Token（有效期約 1 個月）<br/>
+                              2. Token 儲存在本機配置中；使用點單功能時會隨 MCP 請求由網路 Worker 轉發，專案不主動留存<br/>
+                              3. 下單類操作涉及真實支付，角色會先複述清單等你確認再下單<br/>
+                              4. 上游需經 Worker 代理 (/mcp/luckin)，請確保已部署最新 worker
                           </p>
                       </div>
                   )}
@@ -4348,34 +4348,34 @@ const Settings: React.FC = () => {
       </Modal>
 
       {/* MCP 帮助 Modal —— 面向完全不懂 MCP 的用户，讲清用途与部署方式 */}
-      <Modal isOpen={showMcpHelp} title="MCP 是什么？" onClose={() => setShowMcpHelp(false)}>
+      <Modal isOpen={showMcpHelp} title="MCP 是什麼？" onClose={() => setShowMcpHelp(false)}>
           <div className="space-y-3 text-xs text-slate-600 leading-relaxed">
               <div className="bg-violet-50/60 rounded-xl p-3 space-y-1.5">
-                  <p className="font-bold text-violet-700">MCP 工具服务器</p>
+                  <p className="font-bold text-violet-700">MCP 工具伺服器</p>
                   <p>
-                      MCP（Model Context Protocol）是一套开放协议。接上资料库、联网搜索、笔记或智能家居后，
-                      Sully 可以在聊天中调用它们。MCP 配置不会覆盖角色设定、关系或记忆。
+                      MCP（Model Context Protocol）是一套開放通訊協定。接上資料庫、連線搜尋、筆記或智慧家居後，
+                      Sully 可以在聊天中呼叫它們。MCP 配置不會覆蓋角色設定、關係或記憶。
                   </p>
               </div>
               <div className="bg-sky-50/60 rounded-xl p-3 space-y-1.5">
-                  <p className="font-bold text-sky-700">🏠 为什么服务器要自己准备？</p>
+                  <p className="font-bold text-sky-700">🏠 為什麼伺服器要自己準備？</p>
                   <p>
-                      SullyOS·糯米机 的核心前端可以静态部署，也没有强制所有 MCP 流量经过项目方的中央代理。
-                      URL 和凭据默认留在本机，工具服务器需要你自己准备，三选一：
+                      SullyOS·糯米機 的核心前端可以靜態部署，也沒有強制所有 MCP 流量經過專案方的中央代理。
+                      URL 和憑據預設留在本機，工具伺服器需要你自己準備，三選一：
                   </p>
                   <p>
-                      ☁️ <b>用现成的云端 MCP 服务</b>：对方给你一个公网 https 地址（可能还有 Token），直接填进配置即可。<br/>
-                      🖥️ <b>跑在自己电脑上</b>：电脑上的浏览器直接填 <code className="bg-white/80 px-1 rounded">http://localhost:端口</code>；
-                      想在手机上也能用，再配个内网穿透（如 Cloudflare Tunnel）。<br/>
-                      🚀 <b>自己部署到云上</b>：VPS / Cloudflare / Zeabur 等，任何设备随时可用。
+                      ☁️ <b>用現成的雲端 MCP 服務</b>：對方給你一個公網 https 地址（可能還有 Token），直接填進配置即可。<br/>
+                      🖥️ <b>跑在自己電腦上</b>：電腦上的瀏覽器直接填 <code className="bg-white/80 px-1 rounded">http://localhost:端口</code>；
+                      想在手機上也能用，再配個內網穿透（如 Cloudflare Tunnel）。<br/>
+                      🚀 <b>自己部署到雲上</b>：VPS / Cloudflare / Zeabur 等，任何裝置隨時可用。
                   </p>
               </div>
               <div className="bg-amber-50/60 rounded-xl p-3 space-y-1.5">
-                  <p className="font-bold text-amber-700">🚧 测试连接报「Failed to fetch」？</p>
+                  <p className="font-bold text-amber-700">🚧 測試連線報「Failed to fetch」？</p>
                   <p>
-                      八成是浏览器的 CORS 跨域拦截（静态网页的另一个代价）。能改服务器就在服务器端配好 CORS；
-                      改不了就在配置里填「代理 URL」——本地跑一个小代理，或把仓库里的 Worker 代理部署到你自己的
-                      Cloudflare 账号，教程里都有现成步骤。
+                      八成是瀏覽器的 CORS 跨域攔截（靜態網頁的另一個代價）。能改伺服器就在伺服器端配好 CORS；
+                      改不了就在配置裡填「代理 URL」——本地跑一個小代理，或把倉庫裡的 Worker 代理部署到你自己的
+                      Cloudflare 帳號，教程裡都有現成步驟。
                   </p>
               </div>
               <div className="space-y-2">
@@ -4385,7 +4385,7 @@ const Settings: React.FC = () => {
                       rel="noopener noreferrer"
                       onClick={() => trackEvent('跳转 MCP 完整教程')}
                       className="block w-full py-2.5 bg-primary text-white text-center text-xs font-bold rounded-xl active:scale-95 transition-transform"
-                  >📖 打开完整教程（含部署示例）</a>
+                  >📖 開啟完整教程（含部署示例）</a>
                   <button
                       type="button"
                       onClick={async () => {
@@ -4394,8 +4394,8 @@ const Settings: React.FC = () => {
                           catch { trackEvent('复制 MCP 部署指引给 AI', { result: 'clipboard-failed' }); addToast('复制失败，请手动复制教程链接', 'error'); }
                       }}
                       className="w-full py-2.5 bg-slate-100 text-slate-600 text-xs font-bold rounded-xl active:scale-95 transition-transform"
-                  >🤖 复制链接给你的 AI，让它带你部署</button>
-                  <p className="text-[10px] text-slate-400 text-center">教程是自包含的，任何 AI 助手读完都能带你走完全程。</p>
+                  >🤖 複製連結給你的 AI，讓它帶你部署</button>
+                  <p className="text-[10px] text-slate-400 text-center">教程是自包含的，任何 AI 助手讀完都能帶你走完全程。</p>
               </div>
           </div>
       </Modal>
@@ -4403,22 +4403,22 @@ const Settings: React.FC = () => {
       {/* 确认重置 Modal */}
       <Modal
           isOpen={showResetConfirm}
-          title="系统警告"
+          title="系統警告"
           onClose={() => setShowResetConfirm(false)}
           footer={
               <div className="flex gap-2 w-full">
                   <button onClick={() => setShowResetConfirm(false)} disabled={resetting} className="flex-1 py-3 bg-slate-100 text-slate-600 font-bold rounded-2xl disabled:opacity-50">取消</button>
-                  <button onClick={confirmReset} disabled={resetting} className="flex-1 py-3 bg-red-500 text-white font-bold rounded-2xl shadow-lg shadow-red-200 disabled:opacity-60">{resetting ? '清理中…' : '确认格式化'}</button>
+                  <button onClick={confirmReset} disabled={resetting} className="flex-1 py-3 bg-red-500 text-white font-bold rounded-2xl shadow-lg shadow-red-200 disabled:opacity-60">{resetting ? '清理中…' : '確認格式化'}</button>
               </div>
           }
       >
           <div className="flex flex-col items-center gap-3 py-2">
               <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-12 h-12 text-red-500"><path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z" /></svg>
               <p className="text-center text-sm text-slate-600 font-medium">
-                  这将<span className="text-red-500 font-bold">永久删除所有用户空间</span>的角色、聊天记录、共享素材和系统设置，且无法恢复！
+                  這將<span className="text-red-500 font-bold">永久刪除所有使用者空間</span>的角色、聊天記錄、共享素材和系統設定，且無法恢復！
               </p>
               <p className="text-center text-xs text-slate-400">
-                  主动消息 2.0 在云端存的定时任务、角色上下文和 API 凭据也会一起清掉。
+                  主動訊息 2.0 在雲端存的定時任務、角色上下文和 API 憑據也會一起清掉。
               </p>
           </div>
       </Modal>
@@ -4426,7 +4426,7 @@ const Settings: React.FC = () => {
       {/* 云端没清干净：本地还一个字节都没动，让用户决定 */}
       <Modal
           isOpen={!!resetCloudFailure}
-          title="云端还没清干净"
+          title="雲端還沒清乾淨"
           onClose={() => setResetCloudFailure(null)}
           footer={
               <div className="flex gap-2 w-full">
@@ -4436,12 +4436,12 @@ const Settings: React.FC = () => {
           }
       >
           <div className="flex flex-col gap-3 py-2 text-sm text-slate-600">
-              <p>{resetCloudFailure?.detail}。本地数据一个字节都还没动，你可以检查一下网络和 Worker 连接再试一次。</p>
+              <p>{resetCloudFailure?.detail}。本地資料一個位元組都還沒動，你可以檢查一下網路和 Worker 連線再試一次。</p>
               <p className="text-xs text-slate-400 break-all">
                   Worker 地址：{resetCloudFailure?.workerUrl}
               </p>
               <p className="text-xs text-rose-500">
-                  仍然重置的话，本地会归零，而云端那些没清掉的定时任务还会到点运行、消耗你的 API 额度。重置之后本地不再保存连接信息，只能去 Cloudflare 后台手动删掉那个 D1 数据库。
+                  仍然重置的話，本地會歸零，而云端那些沒清掉的定時任務還會到點執行、消耗你的 API 額度。重置之後本地不再儲存連線資訊，只能去 Cloudflare 後臺手動刪掉那個 D1 資料庫。
               </p>
           </div>
       </Modal>

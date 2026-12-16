@@ -70,7 +70,7 @@ const IdolCompanionChrome: React.FC<IdolCompanionChromeProps> = ({
         <small>STAGE · 08</small>
       </div>
 
-      <aside className="idol-stage-tools pointer-events-auto" aria-label="直播舞台工具">
+      <aside className="idol-stage-tools pointer-events-auto" aria-label="直播舞臺工具">
         {stageTools.map(({ id, label, eyebrow, Icon, action, testId }, index) => (
           <button key={id} type="button" onClick={action} data-testid={testId} data-companion-wardrobe-trigger={id === 'wardrobe' ? 'true' : undefined}>
             <span>0{index + 1}</span><Icon weight="bold" />
@@ -81,16 +81,16 @@ const IdolCompanionChrome: React.FC<IdolCompanionChromeProps> = ({
 
       <button type="button" className="idol-live-route pointer-events-auto" onClick={openCharacterSchedule}>
         <span><i aria-hidden /> CURRENT SET</span>
-        <strong>{currentScheduleSlot?.activity || '自由互动时间'}</strong>
-        <small>{currentScheduleSlot ? `${currentScheduleSlot.startTime}${currentScheduleSlot.location ? ` · ${currentScheduleSlot.location}` : ''}` : '打开今天的舞台行程'}</small>
+        <strong>{currentScheduleSlot?.activity || '自由互動時間'}</strong>
+        <small>{currentScheduleSlot ? `${currentScheduleSlot.startTime}${currentScheduleSlot.location ? ` · ${currentScheduleSlot.location}` : ''}` : '開啟今天的舞臺行程'}</small>
         <em>{dayProgress}%</em>
       </button>
 
-      <div className="idol-live-caption" aria-hidden><span>YOUR FRONT ROW</span><i /><small>映像与心跳同频</small></div>
+      <div className="idol-live-caption" aria-hidden><span>YOUR FRONT ROW</span><i /><small>映像與心跳同頻</small></div>
 
-      <nav className="idol-live-dock pointer-events-auto" aria-label="偶像直播导航">
+      <nav className="idol-live-dock pointer-events-auto" aria-label="偶像直播導航">
         {dock.map(({ id, label, Icon, action, primary }) => (
-          <button key={id} type="button" onClick={action} className={primary ? 'is-live' : ''} aria-label={primary ? '打开全部功能' : label}>
+          <button key={id} type="button" onClick={action} className={primary ? 'is-live' : ''} aria-label={primary ? '開啟全部功能' : label}>
             <span><Icon weight={primary ? 'fill' : 'regular'} /></span><small>{label}</small>
           </button>
         ))}

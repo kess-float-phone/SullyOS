@@ -39,12 +39,12 @@ function BeautyPosterDialog({ code, close }: { code: string; close: () => void }
     finally { setBusy(false); }
   };
   return <dialog ref={dialog} className="beauty-poster-dialog" onCancel={e => { e.preventDefault(); if (!busy) close(); }}>
-    <div className="beauty-share-panel"><header className="beauty-share-actions"><h2>分享预览图</h2><button disabled={busy} onClick={close}>关闭</button></header>
-      <p>使用当前审核通过的版本，图片带有署名和美化码。</p>
+    <div className="beauty-share-panel"><header className="beauty-share-actions"><h2>分享預覽圖</h2><button disabled={busy} onClick={close}>关闭</button></header>
+      <p>使用目前審核通過的版本，圖片帶有署名和美化碼。</p>
       {error && <p role="alert" className="beauty-share-error">{error}</p>}
       {!!pack && <BeautyPresetPreview ref={preview} data={pack}/>}
-      {!pack && !error && <p role="status">正在读取已发布预设…</p>}
-      {share && <><p><strong>{share.metadata.name}</strong> · {share.metadata.credit}</p><p className="beauty-share-code">{share.code}</p><button disabled={busy || !pack} onClick={save}>{busy ? '正在生成…' : '一键生成并分享预览图'}</button></>}
+      {!pack && !error && <p role="status">正在讀取已釋出預設…</p>}
+      {share && <><p><strong>{share.metadata.name}</strong> · {share.metadata.credit}</p><p className="beauty-share-code">{share.code}</p><button disabled={busy || !pack} onClick={save}>{busy ? '正在生成…' : '一鍵生成並分享預覽圖'}</button></>}
     </div>
   </dialog>;
 }

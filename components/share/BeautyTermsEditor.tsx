@@ -19,17 +19,17 @@ export default function BeautyTermsEditor({items,session,onClose,onDone}:{items:
   const ref=useRef<HTMLDialogElement>(null),inFlight=useRef(false);
   useEffect(()=>{ref.current?.showModal();return()=>ref.current?.close();},[]);
   const completed=items.every(item=>results[item.id]?.ok);
-  return createPortal(<dialog ref={ref} className="beauty-confirm-dialog beauty-terms-editor" aria-label="修改使用协议" onCancel={e=>{e.preventDefault();if(!inFlight.current)onClose();}}>
-    <h3>{single?'修改使用协议':`批量修改协议 · ${items.length} 份`}</h3>
-    <div className="beauty-confirm-body"><p>沿用各作品已审核的文件和分享码，只修改下方约定。新协议仍需人工审核，通常 1–2 天；通过前继续使用旧协议。</p>
+  return createPortal(<dialog ref={ref} className="beauty-confirm-dialog beauty-terms-editor" aria-label="修改使用協議" onCancel={e=>{e.preventDefault();if(!inFlight.current)onClose();}}>
+    <h3>{single?'修改使用協議':`批量修改协议 · ${items.length} 份`}</h3>
+    <div className="beauty-confirm-body"><p>沿用各作品已審核的檔案和分享碼，只修改下方約定。新協議仍需人工審核，通常 1–2 天；透過前繼續使用舊協議。</p>
       <fieldset disabled={busy||Object.keys(results).length>0}>
-        <label>二改许可<select value={remix} onChange={e=>setRemix(e.target.value)}><option value="keep">保持各作品原设置</option><option value="true">允许二改</option><option value="false">禁止二改</option></select></label>
-        <label>二次传播<select value={redistribute} onChange={e=>setRedistribute(e.target.value)}><option value="keep">保持各作品原设置</option><option value="true">允许二次传播</option><option value="false">禁止二次传播</option></select></label>
-        <label>Bug 反馈<select value={feedback} onChange={e=>setFeedback(e.target.value)}><option value="keep">保持各作品原设置</option><option value="welcome">欢迎反馈</option><option value="self-fix">请自行修复处理</option></select></label>
-        <label className="beauty-share-check"><Checkbox className={BEAUTY_CHECKBOX_CLASS} checked={editMessage} onChange={next=>setEditMessage(next)}/>{single?'修改作者留言 / 补充约定':'统一替换作者留言 / 补充约定'}</label>
+        <label>二改許可<select value={remix} onChange={e=>setRemix(e.target.value)}><option value="keep">保持各作品原设置</option><option value="true">允许二改</option><option value="false">禁止二改</option></select></label>
+        <label>二次傳播<select value={redistribute} onChange={e=>setRedistribute(e.target.value)}><option value="keep">保持各作品原设置</option><option value="true">允许二次传播</option><option value="false">禁止二次传播</option></select></label>
+        <label>Bug 回饋<select value={feedback} onChange={e=>setFeedback(e.target.value)}><option value="keep">保持各作品原设置</option><option value="welcome">欢迎反馈</option><option value="self-fix">请自行修复处理</option></select></label>
+        <label className="beauty-share-check"><Checkbox className={BEAUTY_CHECKBOX_CLASS} checked={editMessage} onChange={next=>setEditMessage(next)}/>{single?'修改作者留言 / 補充約定':'統一替換作者留言 / 補充約定'}</label>
         {editMessage&&<textarea aria-label="作者留言与补充约定" rows={4} maxLength={2000} value={message} onChange={e=>setMessage(e.target.value)}/>}
       </fieldset>
-      <p>公开展示授权保持各作品原设置。已领取的用户需要检查更新并确认新协议，本机旧副本不会被远程改写。</p>
+      <p>公開展示授權保持各作品原設定。已領取的使用者需要檢查更新並確認新協議，本機舊副本不會被遠端改寫。</p>
       <ul>{items.map(item=><li key={item.id}>{item.metadata.name}{results[item.id]&&<span role="status"> · {results[item.id].message}</span>}</li>)}</ul>
       {error&&<p role="alert">{error}</p>}
     </div>
@@ -52,6 +52,6 @@ export default function BeautyTermsEditor({items,session,onClose,onDone}:{items:
         }
         try{await onDone();}catch{setError('提交结果已列出，列表刷新失败，请稍后手动刷新。');}
       }finally{inFlight.current=false;setBusy(false);}
-    }}>{busy?'正在提交…':completed?'已处理':Object.keys(results).length?'重试未成功的作品':'提交协议修改'}</button></footer>
+    }}>{busy?'正在提交…':completed?'已處理':Object.keys(results).length?'重試未成功的作品':'提交協議修改'}</button></footer>
   </dialog>,document.body);
 }

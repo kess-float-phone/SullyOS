@@ -36,5 +36,5 @@ export function RoleCameraSelect({ char, camera }: { char?: CharacterProfile | n
   ];
   options.unshift({ value: 'configured', label: camera.followsVideo ? '跟随视频通话设置'
     : configured === 'upload' ? '已上传的立绘' : configured === 'avatar' ? '角色头像' : '使用已配置的形象' });
-  return <CallChoice label="角色镜头形象" value={camera.choice} options={options} onChange={camera.select}/>;
+  return <CallChoice label="角色鏡頭形象" value={camera.choice} options={options} onChange={camera.select}/>;
 }

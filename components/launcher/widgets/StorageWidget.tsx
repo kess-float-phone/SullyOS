@@ -29,7 +29,7 @@ const StorageWidget: React.FC<LauncherWidgetProps> = ({ size, editing, staticPre
         return (
             <WidgetCard kind={KIND} size={size} editing={editing} onClick={open} className={`flex flex-col gap-1.5 ${compact ? 'justify-center px-3.5' : 'p-3.5'}`}>
                 {header}
-                <WidgetPlaceholder>这台设备读不到</WidgetPlaceholder>
+                <WidgetPlaceholder>這臺裝置讀不到</WidgetPlaceholder>
             </WidgetCard>
         );
     }

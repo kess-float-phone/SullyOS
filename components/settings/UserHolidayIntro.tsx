@@ -15,14 +15,14 @@ export default function UserHolidayIntro({ onDone, onExit }: { onDone: () => voi
         if (wantsSetup) { requestHolidaySettings(); openApp(AppID.Settings); onExit(); }
         else onDone();
     };
-    return <Modal isOpen title="让 TA 知道你的假期" onClose={() => choose(false)} footer={<div className="mx-auto grid w-full max-w-xs grid-cols-2 gap-3">
-        <button onClick={() => choose(false)} className="flex min-h-11 items-center justify-center rounded-2xl bg-slate-100 px-3 py-3 text-center text-xs text-slate-600">我不需要该功能</button>
-        <button onClick={() => choose(true)} className="flex min-h-11 items-center justify-center rounded-2xl bg-primary px-3 py-3 text-center text-sm font-bold text-white">去填写</button>
+    return <Modal isOpen title="讓 TA 知道你的假期" onClose={() => choose(false)} footer={<div className="mx-auto grid w-full max-w-xs grid-cols-2 gap-3">
+        <button onClick={() => choose(false)} className="flex min-h-11 items-center justify-center rounded-2xl bg-slate-100 px-3 py-3 text-center text-xs text-slate-600">我不需要該功能</button>
+        <button onClick={() => choose(true)} className="flex min-h-11 items-center justify-center rounded-2xl bg-primary px-3 py-3 text-center text-sm font-bold text-white">去填寫</button>
     </div>}>
         <div className="space-y-4 text-sm leading-relaxed text-slate-600">
-            <p>选择你生活的国家／地区，假期或调休补班当天，在你的用户信息里添一句提醒。聊天、见面等共用这份信息的场景都能感知。</p>
-            <div className="rounded-2xl bg-slate-50 p-4 text-slate-700">例如：今天是{userProfile.name || '你'}所在地的中秋假期，实际休息以自己的日程为准。</div>
-            <p>普通日期不额外提示，也不会默认你一定放假。不需要的话可以直接关闭，以后仍可在「设置 → 扩展连接 → 实时感知」开启。</p>
+            <p>選擇你生活的國家／地區，假期或調休補班當天，在你的使用者資訊裡添一句提醒。聊天、見面等共用這份資訊的場景都能感知。</p>
+            <div className="rounded-2xl bg-slate-50 p-4 text-slate-700">例如：今天是{userProfile.name || '你'}所在地的中秋假期，實際休息以自己的日程為準。</div>
+            <p>普通日期不額外提示，也不會預設你一定放假。不需要的話可以直接關閉，以後仍可在「設定 → 擴充套件連線 → 實時感知」開啟。</p>
         </div>
     </Modal>;
 }

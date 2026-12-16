@@ -11,7 +11,7 @@ export default function BeautyCatalogConsent({pack,cover,onCover}:{pack:unknown;
   const upload=useRef<HTMLInputElement>(null);
   const [busy,setBusy]=useState(false),[error,setError]=useState('');
   return <div className="beauty-catalog-consent">
-    <p>审核通过后，作品、署名、联系说明、留言及预览素材会在装扮库公开，可被下载。取消公开后缓存可能短暂保留，已下载的副本无法收回。</p>
+    <p>審核通過後，作品、署名、聯絡說明、留言及預覽素材會在裝扮庫公開，可被下載。取消公開後快取可能短暫保留，已下載的副本無法收回。</p>
     <BeautyPresetPreview ref={preview} data={pack}/>
     <button type="button" disabled={busy} onClick={async()=>{
       const startedPack=pack;
@@ -21,8 +21,8 @@ export default function BeautyCatalogConsent({pack,cover,onCover}:{pack:unknown;
         const source=await preview.current.capture();
         if(alive.current&&latestPack.current===startedPack)onCover(encodeBeautyCatalogCover(source,source.width,source.height));
       }catch(e){setError(e instanceof Error?e.message:'封面生成失败，请重试');}finally{setBusy(false);}
-    }}>{busy?'正在生成封面…':cover?'重新生成封面':'生成装扮库封面'}</button>
-    <p>图床限制导致生成失败时，可截取上方示例预览，再上传为封面。请只保留作品预览，不要包含真实聊天或个人信息；封面将随作品一起审核。</p>
+    }}>{busy?'正在生成封面…':cover?'重新生成封面':'生成裝扮庫封面'}</button>
+    <p>圖床限制導致生成失敗時，可擷取上方示例預覽，再上傳為封面。請只保留作品預覽，不要包含真實聊天或個人資訊；封面將隨作品一起審核。</p>
     <input ref={upload} type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={async event=>{
       const file=event.target.files?.[0];event.target.value='';if(!file||busy)return;
       const startedPack=pack;
@@ -31,8 +31,8 @@ export default function BeautyCatalogConsent({pack,cover,onCover}:{pack:unknown;
       catch(e){setError(e instanceof Error?e.message:'截图读取失败，请换一张图片');}
       finally{setBusy(false);}
     }}/>
-    <button type="button" disabled={busy} onClick={()=>upload.current?.click()}>上传预览截图</button>
-    {cover&&<div><img src={cover} alt="即将公开的装扮库封面" style={{maxWidth:120,maxHeight:200,objectFit:'contain'}}/><p>封面已就绪，将随作品一起审核。</p></div>}
+    <button type="button" disabled={busy} onClick={()=>upload.current?.click()}>上傳預覽截圖</button>
+    {cover&&<div><img src={cover} alt="即將公開的裝扮庫封面" style={{maxWidth:120,maxHeight:200,objectFit:'contain'}}/><p>封面已就緒，將隨作品一起審核。</p></div>}
     {error&&<p role="alert">{error}</p>}
   </div>;
 }

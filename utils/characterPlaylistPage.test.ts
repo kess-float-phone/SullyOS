@@ -90,7 +90,7 @@ describe('character playlist local UI', () => {
 
   it('shows sensible empty/no-role states, and refreshes after persisted music updates', async () => {
     await render([]);
-    expect(el.textContent).toContain('沒有可以查看的角色');
+    expect(el.textContent).toContain('沒有可以檢視的角色');
     expect(getCharacter).not.toHaveBeenCalled();
     getCharacter.mockResolvedValue({});
     await render();

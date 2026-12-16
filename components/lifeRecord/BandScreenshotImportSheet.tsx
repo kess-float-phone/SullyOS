@@ -69,7 +69,7 @@ export const BandScreenshotImportSheet: React.FC<BandScreenshotImportSheetProps>
     return (
         <div
             role="dialog"
-            aria-label="手环与健康截图导入"
+            aria-label="手環與健康截圖匯入"
             className="absolute inset-0 z-[110] flex items-center justify-center p-4 animate-fade-in"
             style={{ background: 'var(--lf-overlay)', backdropFilter: 'blur(3px)' }}
             onClick={onClose}
@@ -81,15 +81,15 @@ export const BandScreenshotImportSheet: React.FC<BandScreenshotImportSheetProps>
                 <div className="flex items-center justify-between pb-2 border-b" style={{ borderColor: 'var(--lf-rule)' }}>
                     <h3 className="text-[14px] font-bold flex items-center gap-1.5" style={{ color: 'var(--lf-crimson)' }}>
                         {LifeIcons.watch('currentColor')}
-                        <span>手环 / 健康圆环识图</span>
+                        <span>手環 / 健康圓環識圖</span>
                     </h3>
                     <button type="button" onClick={onClose} className="text-xs px-2 py-0.5" style={{ color: 'var(--lf-muted)' }}>
-                        关闭 ✕
+                        關閉 ✕
                     </button>
                 </div>
 
                 <p className="text-[11px] leading-relaxed" style={{ color: 'var(--lf-muted)' }}>
-                    上传小米运动健康、华为运动健康、Apple 健身圆环、Keep 或睡眠页截图，自动提取当日步数、消耗与睡眠时长，原截图不占数据库空间。
+                    上傳小米運動健康、華為運動健康、Apple 健身圓環、Keep 或睡眠頁截圖，自動提取當日步數、消耗與睡眠時長，原截圖不佔資料庫空間。
                 </p>
 
                 <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={handleFile} />
@@ -99,7 +99,7 @@ export const BandScreenshotImportSheet: React.FC<BandScreenshotImportSheetProps>
                     onClick={() => fileRef.current?.click()}
                     className="w-full py-2.5 rounded-xl text-xs font-bold lf-btn-primary disabled:opacity-60"
                 >
-                    {busy ? '正在识别手环截图…' : (draft ? '重新选择截图' : '✦ 选择手环 / 健康 App 截图')}
+                    {busy ? '正在識別手環截圖…' : (draft ? '重新選擇截圖' : '✦ 選擇手環 / 健康 App 截圖')}
                 </button>
 
                 {!draft && !busy && (
@@ -109,7 +109,7 @@ export const BandScreenshotImportSheet: React.FC<BandScreenshotImportSheetProps>
                         className="w-full py-1 text-[11px] underline underline-offset-2"
                         style={{ color: 'var(--lf-muted)' }}
                     >
-                        没有截图？直接手动填步数与消耗
+                        沒有截圖？直接手動填步數與消耗
                     </button>
                 )}
 
@@ -117,11 +117,11 @@ export const BandScreenshotImportSheet: React.FC<BandScreenshotImportSheetProps>
                     <OrnateFanCard alt className="space-y-2.5">
                         <div className="text-[11px] font-bold flex items-center gap-1" style={{ color: 'var(--lf-crimson)' }}>
                             <FourPointStar size={7} color="currentColor" />
-                            <span>核对或微调后记入手札</span>
+                            <span>核對或微調後記入手札</span>
                         </div>
                         <div className="grid grid-cols-2 gap-2 text-xs">
                             <label className="col-span-2 flex items-center justify-between px-2.5 py-1.5 rounded-xl" style={{ background: 'var(--lf-card)', border: '1px solid var(--lf-rule)' }}>
-                                <span style={{ color: 'var(--lf-muted)' }}>归属日期</span>
+                                <span style={{ color: 'var(--lf-muted)' }}>歸屬日期</span>
                                 <input
                                     type="date" max={today}
                                     value={draft.date}
@@ -131,7 +131,7 @@ export const BandScreenshotImportSheet: React.FC<BandScreenshotImportSheetProps>
                                 />
                             </label>
                             <label className="flex flex-col px-2.5 py-1.5 rounded-xl" style={{ background: 'var(--lf-card)', border: '1px solid var(--lf-rule)' }}>
-                                <span className="text-[10px]" style={{ color: 'var(--lf-muted)' }}>步数</span>
+                                <span className="text-[10px]" style={{ color: 'var(--lf-muted)' }}>步數</span>
                                 <input
                                     inputMode="numeric"
                                     value={draft.steps ?? ''}
@@ -142,7 +142,7 @@ export const BandScreenshotImportSheet: React.FC<BandScreenshotImportSheetProps>
                                 />
                             </label>
                             <label className="flex flex-col px-2.5 py-1.5 rounded-xl" style={{ background: 'var(--lf-card)', border: '1px solid var(--lf-rule)' }}>
-                                <span className="text-[10px]" style={{ color: 'var(--lf-muted)' }}>活动消耗 (kcal)</span>
+                                <span className="text-[10px]" style={{ color: 'var(--lf-muted)' }}>活動消耗 (kcal)</span>
                                 <input
                                     inputMode="numeric"
                                     value={draft.activeKcal ?? ''}
@@ -153,18 +153,18 @@ export const BandScreenshotImportSheet: React.FC<BandScreenshotImportSheetProps>
                                 />
                             </label>
                             <label className="flex flex-col px-2.5 py-1.5 rounded-xl" style={{ background: 'var(--lf-card)', border: '1px solid var(--lf-rule)' }}>
-                                <span className="text-[10px]" style={{ color: 'var(--lf-muted)' }}>锻炼时长 (分钟)</span>
+                                <span className="text-[10px]" style={{ color: 'var(--lf-muted)' }}>鍛鍊時長 (分鐘)</span>
                                 <input
                                     inputMode="numeric"
                                     value={draft.exerciseMinutes ?? ''}
                                     onChange={e => setDraft({ ...draft, exerciseMinutes: parseInt(e.target.value, 10) || undefined })}
-                                    placeholder="可选"
+                                    placeholder="可選"
                                     className="bg-transparent font-bold text-sm outline-none tabular-nums mt-0.5"
                                     style={{ color: 'var(--lf-ink)' }}
                                 />
                             </label>
                             <label className="flex flex-col px-2.5 py-1.5 rounded-xl" style={{ background: 'var(--lf-card)', border: '1px solid var(--lf-rule)' }}>
-                                <span className="text-[10px]" style={{ color: 'var(--lf-muted)' }}>睡眠总分钟</span>
+                                <span className="text-[10px]" style={{ color: 'var(--lf-muted)' }}>睡眠總分鐘</span>
                                 <input
                                     inputMode="numeric"
                                     value={draft.sleepDurationMin ?? ''}
@@ -181,7 +181,7 @@ export const BandScreenshotImportSheet: React.FC<BandScreenshotImportSheetProps>
                             onClick={() => void handleSave()}
                             className="w-full py-2 rounded-xl text-xs font-bold lf-btn-primary"
                         >
-                            {!isRecordableLifeDate(draft.date, today) ? '请选择今天或更早的日期' : '确认记入生活手札'}
+                            {!isRecordableLifeDate(draft.date, today) ? '請選擇今天或更早的日期' : '確認記入生活手札'}
                         </button>
                     </OrnateFanCard>
                 )}

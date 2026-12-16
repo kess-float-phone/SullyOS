@@ -14,7 +14,7 @@ export default function BeautyConfirmDialog({title,children,confirm='确认',dan
  return createPortal(<dialog ref={ref} className="beauty-confirm-dialog beauty-confirm-card" aria-label={title} onCancel={e=>{e.preventDefault();if(!inFlight.current)onClose();}}>
   <ConfirmDialogCard title={title} variant={danger?'danger':'info'} actions={<>
    <button type="button" className={CONFIRM_CANCEL_BUTTON_CLASS} disabled={busy} onClick={onClose}>取消</button>
-   <button type="button" className={confirmButtonClass(danger?'danger':'info')} disabled={busy} onClick={run}>{busy?'处理中…':confirm}</button>
+   <button type="button" className={confirmButtonClass(danger?'danger':'info')} disabled={busy} onClick={run}>{busy?'處理中…':confirm}</button>
   </>}>
    <div className="beauty-confirm-body">{children}</div>
    {error&&<p role="alert" className="mt-3 text-xs font-bold text-red-500">{error}</p>}

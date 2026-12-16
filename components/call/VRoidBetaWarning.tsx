@@ -31,7 +31,7 @@ const VRoidBetaWarning: React.FC<VRoidBetaWarningProps> = ({
     <div data-statusbar-tone="light" className="sully-stage-dark fixed inset-0 z-[260] flex items-end justify-center bg-[#05030b]/76 px-4 pb-[max(1rem,var(--safe-bottom))] pt-[max(1rem,var(--safe-top))] text-white backdrop-blur-sm sm:items-center">
       <button
         type="button"
-        aria-label="关闭 VRoid 测试版说明"
+        aria-label="關閉 VRoid 測試版說明"
         className="absolute inset-0 cursor-default"
         disabled={busy}
         onClick={onCancel}
@@ -53,7 +53,7 @@ const VRoidBetaWarning: React.FC<VRoidBetaWarningProps> = ({
             <div className="min-w-0 flex-1">
               <span className="text-[10px] font-semibold tracking-[0.24em] text-violet-200/65">VRoid / VRM · TEST BUILD</span>
               <h2 id="vroid-beta-title" className="mt-1.5 text-[19px] font-semibold leading-tight text-white">
-                {projectFile ? '这是 VRoid 工程文件' : '导入功能仍在测试中'}
+                {projectFile ? '這是 VRoid 工程檔案' : '匯入功能仍在測試中'}
               </h2>
               <p className="mt-2 break-all text-[11px] leading-relaxed text-white/42">{fileName}</p>
             </div>
@@ -62,18 +62,18 @@ const VRoidBetaWarning: React.FC<VRoidBetaWarningProps> = ({
           <div className="mt-5 border-y border-white/10 py-4 text-[13px] leading-6 text-white/70">
             {projectFile ? (
               <>
-                SullyOS·糯米机 目前不能直接读取 <strong className="font-semibold text-white">.vroid 工程</strong>。请先在 VRoid Studio 中导出 VRM，再回来选择导出的文件。
+                SullyOS·糯米機 目前不能直接讀取 <strong className="font-semibold text-white">.vroid 工程</strong>。請先在 VRoid Studio 中匯出 VRM，再回來選擇匯出的檔案。
               </>
             ) : (
               <>
-                VRoid / VRM 并不是本次版本的开发重点，当前只作为测试功能开放，<strong className="font-semibold text-amber-100">可能存在各种 Bug</strong>。
+                VRoid / VRM 並不是本次版本的開發重點，目前只作為測試功能開放，<strong className="font-semibold text-amber-100">可能存在各種 Bug</strong>。
               </>
             )}
           </div>
 
           {!projectFile && (
             <p className="mt-3 text-[11px] leading-5 text-white/42">
-              不同模型的骨骼、表情、材质和移动端显存占用差异很大；导入失败不会覆盖角色当前已绑定的模型。
+              不同模型的骨骼、表情、材質和行動裝置視訊記憶體佔用差異很大；匯入失敗不會覆蓋角色目前已繫結的模型。
             </p>
           )}
 
@@ -84,7 +84,7 @@ const VRoidBetaWarning: React.FC<VRoidBetaWarningProps> = ({
               onClick={onCancel}
               className="min-h-11 rounded-2xl border border-white/12 bg-white/[0.035] px-4 text-[13px] font-medium text-white/64 transition active:scale-[0.98] disabled:opacity-45"
             >
-              {projectFile ? '我知道了' : '暂不导入'}
+              {projectFile ? '我知道了' : '暫不匯入'}
             </button>
             {!projectFile && onContinue && (
               <button
@@ -93,7 +93,7 @@ const VRoidBetaWarning: React.FC<VRoidBetaWarningProps> = ({
                 onClick={onContinue}
                 className="min-h-11 rounded-2xl border border-violet-200/25 bg-violet-400/18 px-4 text-[13px] font-semibold text-violet-50 transition active:scale-[0.98] disabled:opacity-55"
               >
-                {busy ? '正在导入…' : '仍要测试'}
+                {busy ? '正在匯入…' : '仍要測試'}
               </button>
             )}
           </div>

@@ -317,11 +317,11 @@ const MobileGameHome: React.FC = () => {
                 <div className="flex items-center justify-between animate-fade-in">
                     <div className="flex items-center gap-2">
                         <span className="text-[11px]" style={{ color: PAL.pink }}>✦</span>
-                        <span className="text-[11px] font-bold" style={{ color: PAL.grape, letterSpacing: '0.3em' }}>SullyOS·糯米机&nbsp;STATION</span>
+                        <span className="text-[11px] font-bold" style={{ color: PAL.grape, letterSpacing: '0.3em' }}>SullyOS·糯米機&nbsp;STATION</span>
                         <span className="text-[9px]" style={{ color: PAL.peri }}>✦</span>
                     </div>
                     <div className="flex items-center gap-3">
-                        <button onClick={() => setMgPaletteOpen(v => !v)} aria-label="界面配色"
+                        <button onClick={() => setMgPaletteOpen(v => !v)} aria-label="介面配色"
                             className="w-7 h-7 rounded-full flex items-center justify-center active:scale-90 transition-transform"
                             style={{ background: 'var(--mg-chip)', border: '1px solid var(--mg-chip-line)', color: PAL.grape }}>
                             <span className="w-4 h-4">{MG_PALETTE_ICON}</span>
@@ -343,7 +343,7 @@ const MobileGameHome: React.FC = () => {
                             style={{ top: 'calc(var(--safe-top, 0px) + 2.9rem)', background: 'var(--mg-drawer)', border: '1.5px solid var(--mg-card-line)', boxShadow: '0 10px 26px var(--mg-glow20)' }}>
                             <div className="flex items-center gap-1.5 mb-2.5">
                                 <span className="w-4 h-4" style={{ color: PAL.grape }}>{MG_PALETTE_ICON}</span>
-                                <span className="text-[12px] font-bold tracking-wide" style={{ fontFamily: FONT_CN, color: PAL.grape }}>界面配色</span>
+                                <span className="text-[12px] font-bold tracking-wide" style={{ fontFamily: FONT_CN, color: PAL.grape }}>介面配色</span>
                                 <span className="text-[8px]" style={{ color: PAL.pink }}>✦</span>
                             </div>
                             <div className="grid grid-cols-3 gap-2">
@@ -365,7 +365,7 @@ const MobileGameHome: React.FC = () => {
                                 })}
                             </div>
                             <p className="text-[8.5px] leading-relaxed mt-2 text-center" style={{ color: PAL.lilac, fontFamily: FONT_CN }}>
-                                暗色方案夜里超好看 ✦ 亮色会透出你的壁纸
+                                暗色方案夜裡超好看 ✦ 亮色會透出你的桌布
                             </p>
                         </div>
                     </>
@@ -542,7 +542,7 @@ const MobileGameHome: React.FC = () => {
                     <DockItem id={AppID.Chat} cn="消息" badge={totalUnread} onClick={() => openApp(AppID.Chat)} />
                     <DockItem id={AppID.Character} cn="好友" onClick={() => openApp(AppID.Character)} />
                     {/* 中央罗盘 */}
-                    <button onClick={() => setDrawerOpen(true)} aria-label="全部应用" className="-mt-8 w-[4.2rem] h-[4.2rem] rounded-full flex items-center justify-center active:scale-95 transition-transform shrink-0"
+                    <button onClick={() => setDrawerOpen(true)} aria-label="全部應用" className="-mt-8 w-[4.2rem] h-[4.2rem] rounded-full flex items-center justify-center active:scale-95 transition-transform shrink-0"
                         style={{ background: `linear-gradient(135deg, ${PAL.pink}, ${PAL.peri}, ${PAL.lilac})`, padding: '3px', boxShadow: '0 8px 22px rgba(234,118,180,0.5)' }}>
                         <div className="w-full h-full rounded-full flex items-center justify-center" style={{ background: 'linear-gradient(135deg, #5a4d85, #6b5b95)' }}>
                             <StarBurst className="w-8 h-8" fill="#ffffff" />
@@ -557,7 +557,7 @@ const MobileGameHome: React.FC = () => {
             {drawerOpen && (
                 <div className="absolute inset-0 z-40 flex flex-col animate-fade-in" style={{ background: 'var(--mg-drawer)', backdropFilter: 'blur(24px)', WebkitBackdropFilter: 'blur(24px)' }} onClick={() => setDrawerOpen(false)}>
                     <div className="flex items-center justify-between px-6" style={{ paddingTop: 'calc(var(--safe-top, 0px) + 1.25rem)', paddingBottom: '0.5rem' }}>
-                        <h2 className="text-lg tracking-wide" style={{ fontFamily: FONT_CN, color: PAL.grape }}>全部应用</h2>
+                        <h2 className="text-lg tracking-wide" style={{ fontFamily: FONT_CN, color: PAL.grape }}>全部應用</h2>
                         <button onClick={(e) => { e.stopPropagation(); setDrawerOpen(false); }} aria-label="关闭" className="w-9 h-9 rounded-full flex items-center justify-center active:scale-90 transition-transform" style={{ background: 'var(--mg-chip)', border: '1px solid var(--mg-chip-line)' }}>
                             <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke={PAL.ink} strokeWidth="2.5"><path strokeLinecap="round" d="M6 6l12 12M18 6L6 18" /></svg>
                         </button>

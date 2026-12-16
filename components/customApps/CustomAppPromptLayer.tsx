@@ -59,9 +59,9 @@ const CustomAppPromptLayer: React.FC<{ appId: string; unreviewed: boolean }> = (
     const answer = (id: string | null) => answerCustomAppPrompt(current as PromptOf<'pick'>, id);
     body = (
       <>
-        <p className="text-base font-bold text-slate-800">想要一个角色</p>
+        <p className="text-base font-bold text-slate-800">想要一個角色</p>
         <p className="mt-1 text-xs text-slate-500">
-          选中的角色的名字、头像和设定{prompt.bundle.length > 0 && `，连同${prompt.bundle.map((item) => BUNDLE_TEXT[item]).join('和')}，`}会交给它
+          選中的角色的名字、頭像和設定{prompt.bundle.length > 0 && `，连同${prompt.bundle.map((item) => BUNDLE_TEXT[item]).join('和')}，`}會交給它
         </p>
         <div className="mt-3 max-h-[45vh] overflow-y-auto -mx-1 space-y-1">
           {characters.length === 0
@@ -86,7 +86,7 @@ const CustomAppPromptLayer: React.FC<{ appId: string; unreviewed: boolean }> = (
     actions = (
       <>
         <button onClick={() => answer(false)} className={secondary}>拒绝</button>
-        <button onClick={() => answer(true)} className={primary}>允许</button>
+        <button onClick={() => answer(true)} className={primary}>允許</button>
       </>
     );
   } else {
@@ -94,7 +94,7 @@ const CustomAppPromptLayer: React.FC<{ appId: string; unreviewed: boolean }> = (
     body = (
       <>
         <p className="text-base font-bold text-slate-800">{OVER_LIMIT_TEXT[prompt.limit]}</p>
-        <p className="mt-1 text-xs text-slate-500">继续的话会接着消耗你的 API 额度</p>
+        <p className="mt-1 text-xs text-slate-500">繼續的話會接著消耗你的 API 額度</p>
       </>
     );
     actions = (
@@ -112,7 +112,7 @@ const CustomAppPromptLayer: React.FC<{ appId: string; unreviewed: boolean }> = (
           <CustomAppIcon name={app.name} icon={app.icon} className="w-7 h-7 rounded-lg text-sm" />
           <span className="min-w-0 truncate text-sm font-semibold text-slate-600">{app.name}</span>
           {unreviewed && prompt.kind === 'grant' && (
-            <span className="shrink-0 rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-700">未经审核</span>
+            <span className="shrink-0 rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-700">未經審核</span>
           )}
           {/* 包里标成必需的：启动前问，拒绝或取消就退出 App */}
           {prompt.kind !== 'over-limit' && prompt.required && (

@@ -127,8 +127,8 @@ const HtmlCard: React.FC<{ html: string }> = ({ html }) => {
                         setSourceExpanded(expanded => !expanded);
                     }}
                     aria-expanded={sourceExpanded}
-                    aria-label={sourceExpanded ? '收起 HTML 源码操作' : '展开 HTML 源码操作'}
-                    title={sourceExpanded ? '收起源码操作' : '展开源码操作'}
+                    aria-label={sourceExpanded ? '收起 HTML 原始碼操作' : '展開 HTML 原始碼操作'}
+                    title={sourceExpanded ? '收起原始碼操作' : '展開原始碼操作'}
                     className="sully-html-source-toggle inline-flex h-5 items-center gap-1 rounded-full font-medium text-slate-600 transition-all duration-200 hover:bg-slate-500/[0.08] hover:text-slate-700 focus:outline-none focus-visible:bg-slate-500/10 focus-visible:text-slate-700"
                     style={sourceExpanded ? undefined : {
                         gap: 2,
@@ -145,7 +145,7 @@ const HtmlCard: React.FC<{ html: string }> = ({ html }) => {
                     <span
                         className="ml-0.5 max-w-16 overflow-hidden whitespace-nowrap tracking-[0.08em] opacity-100 transition-all duration-200"
                         style={sourceExpanded ? undefined : { marginLeft: 0, maxWidth: 0, opacity: 0 }}
-                    >完整源码</span>
+                    >完整原始碼</span>
                     <CaretDown
                         size={8}
                         weight="bold"
@@ -156,8 +156,8 @@ const HtmlCard: React.FC<{ html: string }> = ({ html }) => {
                 <button
                     type="button"
                     onClick={copyHtmlSource}
-                    aria-label="复制完整 HTML 源码"
-                    title="复制完整 HTML 源码"
+                    aria-label="複製完整 HTML 原始碼"
+                    title="複製完整 HTML 原始碼"
                     aria-hidden={!sourceExpanded}
                     tabIndex={sourceExpanded ? 0 : -1}
                     className={`sully-html-copy-button inline-flex h-6 max-w-24 items-center gap-1 overflow-hidden whitespace-nowrap rounded-full px-2 font-medium opacity-100 transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-300/70 focus-visible:ring-offset-1 active:scale-95 ${
@@ -176,7 +176,7 @@ const HtmlCard: React.FC<{ html: string }> = ({ html }) => {
                     }}
                 >
                     {copyState === 'ok' ? <Check size={11} weight="bold" /> : <CopySimple size={11} />}
-                    {copyState === 'ok' ? '已复制' : copyState === 'error' ? '复制失败' : '复制源码'}
+                    {copyState === 'ok' ? '已複製' : copyState === 'error' ? '複製失敗' : '複製原始碼'}
                 </button>
             </div>
         </div>

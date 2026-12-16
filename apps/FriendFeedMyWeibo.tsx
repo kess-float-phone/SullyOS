@@ -18,8 +18,8 @@ export default function FriendFeedMyWeibo({feed,circleId,scroller,onSettings}:{f
     useEffect(()=>{const changed=()=>{controller.current?.abort();running.current=false;setBusy(false);setStatus('');setError('');setConnection(readWeiboConnection());};window.addEventListener(WEIBO_CONNECTION_CHANGED,changed);return()=>window.removeEventListener(WEIBO_CONNECTION_CHANGED,changed);},[]);
     const pull=useFriendFeedPullRefresh(scroller,!busy&&!!connection&&binding?.enabled!==false,()=>void load());
     return <section className="ff-my-weibo" aria-label="我的微博同步">
-        <div className="ff-setting-actions">{connection&&binding?.enabled!==false?<><button className="ff-setting-link" disabled={busy} onClick={()=>void load()}>刷新我的微博</button>
-            {binding?.page!==null&&<button className="ff-setting-link" disabled={busy||!binding?.initialized} onClick={()=>void load(true)}>加载我更早的微博</button>}</>:<button className="ff-setting-link" onClick={onSettings}>{connection?'开启我的微博来源':'连接微博，读取我的微博'}</button>}</div>
-        {(pull>0||status)&&<p className="ff-setting-status" role="status">{pull?(pull>=42?'松开刷新我的微博':'下拉刷新我的微博'):status}</p>}{error&&<p role="alert">{error}；可点「刷新我的微博」重试。</p>}
+        <div className="ff-setting-actions">{connection&&binding?.enabled!==false?<><button className="ff-setting-link" disabled={busy} onClick={()=>void load()}>重新整理我的微博</button>
+            {binding?.page!==null&&<button className="ff-setting-link" disabled={busy||!binding?.initialized} onClick={()=>void load(true)}>載入我更早的微博</button>}</>:<button className="ff-setting-link" onClick={onSettings}>{connection?'開啟我的微博來源':'連線微博，讀取我的微博'}</button>}</div>
+        {(pull>0||status)&&<p className="ff-setting-status" role="status">{pull?(pull>=42?'鬆開重新整理我的微博':'下拉重新整理我的微博'):status}</p>}{error&&<p role="alert">{error}；可點「重新整理我的微博」重試。</p>}
     </section>;
 }

@@ -198,7 +198,7 @@ const WhiteDayPopup: React.FC<WhiteDayPopupProps> = ({ onView, onDismiss, onChec
                     <div className="text-4xl mb-3 animate-bounce">🍫</div>
                     <h2 className="text-lg font-extrabold text-slate-800">{sullyName || 'Sully'}好像有事找你？</h2>
                     <p className="text-[11px] text-amber-400 mt-1.5 font-medium">2026 White Day Special</p>
-                    <p className="text-[10px] text-slate-400 mt-2 leading-relaxed">想听其他角色的心声？可以在桌面「特别时光」中找到</p>
+                    <p className="text-[10px] text-slate-400 mt-2 leading-relaxed">想聽其他角色的心聲？可以在桌面「特別時光」中找到</p>
                 </div>
 
                 {/* Buttons */}
@@ -207,7 +207,7 @@ const WhiteDayPopup: React.FC<WhiteDayPopupProps> = ({ onView, onDismiss, onChec
                         onClick={onView}
                         className="w-full py-3.5 bg-gradient-to-r from-amber-500 to-orange-500 text-white font-bold rounded-2xl shadow-lg shadow-amber-200 active:scale-95 transition-transform text-sm flex items-center justify-center gap-2"
                     >
-                        <span>查看</span>
+                        <span>檢視</span>
                         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4"><path fillRule="evenodd" d="M3 10a.75.75 0 0 1 .75-.75h10.638L10.23 5.29a.75.75 0 1 1 1.04-1.08l5.5 5.25a.75.75 0 0 1 0 1.08l-5.5 5.25a.75.75 0 1 1-1.04-1.08l4.158-3.96H3.75A.75.75 0 0 1 3 10Z" clipRule="evenodd" /></svg>
                     </button>
 
@@ -215,14 +215,14 @@ const WhiteDayPopup: React.FC<WhiteDayPopupProps> = ({ onView, onDismiss, onChec
                         onClick={onCheckApi}
                         className="w-full py-3 bg-slate-100 text-slate-600 font-bold rounded-2xl active:scale-95 transition-transform text-sm"
                     >
-                        我先切换API！
+                        我先切換API！
                     </button>
 
                     <button
                         onClick={onDismiss}
                         className="w-full py-2.5 text-slate-400 text-xs font-medium active:scale-95 transition-transform"
                     >
-                        没兴趣
+                        沒興趣
                     </button>
                 </div>
             </div>
@@ -242,8 +242,8 @@ const WhiteDayApiSetup: React.FC<{ onDone: () => void; onBack: () => void }> = (
             <div className="relative w-full max-w-sm bg-white/95 backdrop-blur-xl rounded-[2.5rem] shadow-2xl border border-white/30 overflow-hidden animate-slide-up max-h-[85vh] flex flex-col">
                 <div className="px-6 pt-6 pb-2 text-center shrink-0">
                     <div className="text-2xl mb-1">🔧</div>
-                    <h3 className="text-lg font-bold text-slate-800">API 配置</h3>
-                    <p className="text-[11px] text-slate-400 mt-1">配置完成后即可查看白色情人节特别活动</p>
+                    <h3 className="text-lg font-bold text-slate-800">API 設定</h3>
+                    <p className="text-[11px] text-slate-400 mt-1">配置完成後即可檢視白色情人節特別活動</p>
                 </div>
 
                 <div className="px-6 py-4 overflow-y-auto no-scrollbar flex-1">
@@ -255,7 +255,7 @@ const WhiteDayApiSetup: React.FC<{ onDone: () => void; onBack: () => void }> = (
                             onCommit={(next) => {
                                 if (next) updateApiConfig(next);
                             }}
-                            helperText="此处直接修改全局主对话 API，自动保存生效。"
+                            helperText="此處直接修改全域主對話 API，自動儲存生效。"
                             meta={{ appId: 'event', appName: '节日活动' }}
                         />
                     </div>
@@ -266,7 +266,7 @@ const WhiteDayApiSetup: React.FC<{ onDone: () => void; onBack: () => void }> = (
                         返回
                     </button>
                     <button onClick={onDone} className="flex-1 py-3 bg-gradient-to-r from-amber-500 to-orange-500 text-white font-bold rounded-2xl shadow-lg shadow-amber-200 active:scale-95 transition-transform text-sm">
-                        前往查看 🍫
+                        前往檢視 🍫
                     </button>
                 </div>
             </div>
@@ -341,7 +341,7 @@ const SpriteDialogBox: React.FC<SpriteDialogBoxProps> = ({
                 <div className="absolute top-16 right-4 z-50 control-zone animate-fade-in" onClick={(e) => e.stopPropagation()}>
                     <div className="bg-black/70 backdrop-blur-xl rounded-2xl border border-white/15 p-4 w-52 shadow-2xl">
                         <div className="flex items-center justify-between mb-3">
-                            <span className="text-[11px] font-bold text-white/80">立绘调整</span>
+                            <span className="text-[11px] font-bold text-white/80">立繪調整</span>
                             <button onClick={(e) => { e.stopPropagation(); onSaveSpriteConfig?.(); setShowSettings(false); }} className="text-[10px] text-amber-400 font-bold">完成</button>
                         </div>
                         <div className="space-y-3">
@@ -366,7 +366,7 @@ const SpriteDialogBox: React.FC<SpriteDialogBoxProps> = ({
                                 </div>
                                 <input type="range" min="-50" max="50" step="1" value={spriteY} onChange={(e) => onSpriteConfigChange(spriteScale, spriteX, parseInt(e.target.value))} className="w-full h-1 bg-white/20 rounded-full appearance-none cursor-pointer [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-3.5 [&::-webkit-slider-thumb]:h-3.5 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-amber-400" />
                             </div>
-                            <button onClick={(e) => { e.stopPropagation(); onSpriteConfigChange(1, 0, 0); }} className="w-full text-[10px] text-white/40 py-1.5">重置默认</button>
+                            <button onClick={(e) => { e.stopPropagation(); onSpriteConfigChange(1, 0, 0); }} className="w-full text-[10px] text-white/40 py-1.5">重置預設</button>
                         </div>
                     </div>
                 </div>
@@ -396,7 +396,7 @@ const SpriteDialogBox: React.FC<SpriteDialogBoxProps> = ({
                 <div className="bg-white/10 backdrop-blur-md rounded-2xl p-4 border border-white/20">
                     {questionText && (
                         <div className="mb-3 pb-2.5 border-b border-white/10">
-                            <p className="text-[10px] text-white/40 mb-1 font-medium">这道题问的是——</p>
+                            <p className="text-[10px] text-white/40 mb-1 font-medium">這道題問的是——</p>
                             <p className="text-xs text-white/75 leading-relaxed">{questionText}</p>
                         </div>
                     )}
@@ -1417,11 +1417,11 @@ ${answerSummary}
                             <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" />
                         </svg>
                     </button>
-                    <span className="text-sm font-bold text-amber-800">白色情人节 2026.3.14</span>
+                    <span className="text-sm font-bold text-amber-800">白色情人節 2026.3.14</span>
                     <div className="w-10" />
                 </div>
                 <div className="flex-1 overflow-y-auto p-6" style={{ paddingBottom: 'calc(1.5rem + var(--safe-bottom))' }}>
-                    <p className="text-sm text-amber-600 text-center mb-6">选择一位角色，和 TA 一起 DIY 巧克力</p>
+                    <p className="text-sm text-amber-600 text-center mb-6">選擇一位角色，和 TA 一起 DIY 巧克力</p>
                     <div className="grid grid-cols-3 gap-3">
                         {characters.map(c => (
                             <button
@@ -1472,7 +1472,7 @@ ${answerSummary}
                             <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" />
                         </svg>
                     </button>
-                    <span className="text-sm font-bold text-amber-800">白色情人节小测验</span>
+                    <span className="text-sm font-bold text-amber-800">白色情人節小測驗</span>
                     <div className="w-10" />
                 </div>
 
@@ -1488,7 +1488,7 @@ ${answerSummary}
                     )}
 
                     <p className="text-xs text-amber-400 text-center mb-5">
-                        答对 {QUIZ_PASS_SCORE}/{QUIZ_TOTAL} 题解锁巧克力 DIY · 不够可以重试
+                        答對 {QUIZ_PASS_SCORE}/{QUIZ_TOTAL} 題解鎖巧克力 DIY · 不夠可以重試
                     </p>
 
                     {quizData?.questions.map((q, qi) => (
@@ -1529,7 +1529,7 @@ ${answerSummary}
                         }`}
                     >
                         {allAnswered
-                            ? '提交答案，等 TA 评分 →'
+                            ? '提交答案，等 TA 評分 →'
                             : `还有 ${userAnswers.filter(a => a < 0).length} 题未答`}
                     </button>
                 </div>
@@ -1579,9 +1579,9 @@ ${answerSummary}
         return (
             <div className="fixed inset-0 z-[9997] bg-gradient-to-b from-amber-50 to-white flex flex-col items-center justify-center p-6 animate-fade-in">
                 <div className="text-5xl mb-4">😮‍💨</div>
-                <h2 className="text-xl font-bold text-amber-800 mb-2">答对了 {score} 题</h2>
+                <h2 className="text-xl font-bold text-amber-800 mb-2">答對了 {score} 題</h2>
                 <p className="text-sm text-amber-600 text-center mb-8">
-                    还差一点！再好好想想，答对 {QUIZ_PASS_SCORE} 题就能装饰巧克力了～
+                    還差一點！再好好想想，答對 {QUIZ_PASS_SCORE} 題就能裝飾巧克力了～
                 </p>
                 <div className="flex flex-col gap-3 w-full max-w-xs">
                     <button
@@ -1593,10 +1593,10 @@ ${answerSummary}
                         }}
                         className="w-full py-3.5 rounded-2xl bg-amber-500 text-white font-bold text-sm shadow-md active:scale-95 transition-transform"
                     >
-                        再试一次
+                        再試一次
                     </button>
                     <button onClick={onClose} className="w-full py-2.5 rounded-2xl text-amber-400 text-sm">
-                        下次再说
+                        下次再說
                     </button>
                 </div>
             </div>
@@ -1618,7 +1618,7 @@ ${answerSummary}
                     <div className="text-center">
                         <p className="text-xs font-bold text-rose-700">DIY 巧克力</p>
                         <p className="text-[10px] text-rose-400/70">
-                            {customImage ? '拖动调整位置，滑动调整大小/旋转' : '上传一张你喜欢的照片'}
+                            {customImage ? '拖動調整位置，滑動調整大小/旋轉' : '上傳一張你喜歡的照片'}
                         </p>
                     </div>
                     <button
@@ -1691,7 +1691,7 @@ ${answerSummary}
                                                 crossOrigin="anonymous"
                                                 className="max-w-full max-h-full w-auto h-auto select-none"
                                                 draggable={false}
-                                                alt="自定义图片"
+                                                alt="自訂圖片"
                                             />
                                         </div>
                                     </div>
@@ -1710,7 +1710,7 @@ ${answerSummary}
                         {/* 无图片时的提示（在顶层之下，心形透明区可见） */}
                         {!customImage && (
                             <div className="absolute inset-0 flex items-center justify-center pointer-events-none" style={{ zIndex: 6, paddingBottom: '20%' }}>
-                                <p className="text-rose-300/60 text-xs text-center">上传照片后<br/>会出现在这里</p>
+                                <p className="text-rose-300/60 text-xs text-center">上傳照片後<br/>會出現在這裡</p>
                             </div>
                         )}
                     </div>
@@ -1731,7 +1731,7 @@ ${answerSummary}
                                 />
                             </div>
                             <div className="flex items-center gap-3">
-                                <span className="text-[11px] text-slate-500 w-8 shrink-0">旋转</span>
+                                <span className="text-[11px] text-slate-500 w-8 shrink-0">旋轉</span>
                                 <input
                                     type="range" min="-180" max="180" step="3"
                                     value={customImage.rotation}
@@ -1743,7 +1743,7 @@ ${answerSummary}
                                 onClick={() => setCustomImage(null)}
                                 className="mt-2 text-xs text-red-400/80 underline"
                             >
-                                移除图片
+                                移除圖片
                             </button>
                         </div>
                     )}
@@ -1751,7 +1751,7 @@ ${answerSummary}
                     {/* 上传 / URL 输入 */}
                     <div className="flex gap-2">
                         <label className="flex-1 py-3 text-center text-xs rounded-2xl border border-rose-200 text-rose-600 bg-white cursor-pointer active:bg-rose-50">
-                            {customImage ? '更换照片' : '上传照片'}
+                            {customImage ? '更換照片' : '上傳照片'}
                             <input
                                 type="file"
                                 accept="image/*"
@@ -1763,7 +1763,7 @@ ${answerSummary}
                             onClick={() => setShowUrlInput(v => !v)}
                             className="flex-1 py-3 text-center text-xs rounded-2xl border border-rose-200 text-rose-600 bg-white active:bg-rose-50"
                         >
-                            图床 URL
+                            圖床 URL
                         </button>
                     </div>
 
@@ -1780,7 +1780,7 @@ ${answerSummary}
                                 onClick={() => { if (urlInput.trim()) { addCustomImage(urlInput.trim()); setUrlInput(''); setShowUrlInput(false); } }}
                                 className="px-4 text-xs bg-rose-500 text-white rounded-xl"
                             >
-                                添加
+                                新增
                             </button>
                         </div>
                     )}
@@ -1790,7 +1790,7 @@ ${answerSummary}
                         onClick={generateComment}
                         className="w-full py-2.5 rounded-2xl border border-rose-200 text-rose-500 text-xs bg-white active:bg-rose-50"
                     >
-                        听听 {char?.name} 怎么评价这块巧克力 👀
+                        聽聽 {char?.name} 怎麼評價這塊巧克力 👀
                     </button>
                 </div>
             </div>
@@ -1847,7 +1847,7 @@ ${answerSummary}
                             <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" />
                         </svg>
                     </button>
-                    <span className="text-sm font-bold text-amber-800">导出明信片</span>
+                    <span className="text-sm font-bold text-amber-800">匯出明信片</span>
                     <div className="w-10" />
                 </div>
 
@@ -1891,7 +1891,7 @@ ${answerSummary}
                                 {char && <TokenImg value={char.avatar} className="w-8 h-8 rounded-full object-cover border-2 border-amber-200" alt="" />}
                                 <div>
                                     <p className="text-xs font-bold text-amber-800">{char?.name}</p>
-                                    <p className="text-[10px] text-amber-400">2026.3.14 白色情人节</p>
+                                    <p className="text-[10px] text-amber-400">2026.3.14 白色情人節</p>
                                 </div>
                             </div>
                             <p className="text-[9px] text-amber-300/60 italic">White Day</p>
@@ -1901,8 +1901,8 @@ ${answerSummary}
                     {/* 导出后的 PNG 预览 */}
                     {exportedBase64 && (
                         <div className="w-full max-w-[340px]">
-                            <p className="text-[10px] text-amber-500 text-center mb-2">导出预览</p>
-                            <img src={exportedBase64} className="w-full rounded-2xl shadow-md border border-amber-200" alt="导出预览" />
+                            <p className="text-[10px] text-amber-500 text-center mb-2">匯出預覽</p>
+                            <img src={exportedBase64} className="w-full rounded-2xl shadow-md border border-amber-200" alt="匯出預覽" />
                         </div>
                     )}
 
@@ -1913,7 +1913,7 @@ ${answerSummary}
                             disabled={isExporting}
                             className="w-full py-3.5 rounded-2xl bg-amber-500 text-white font-bold text-sm shadow-md disabled:opacity-60 active:scale-95 transition-transform"
                         >
-                            {isExporting ? '生成中…' : exportedBase64 ? '重新下载' : '下载明信片'}
+                            {isExporting ? '生成中…' : exportedBase64 ? '重新下載' : '下載明信片'}
                         </button>
                         <button
                             onClick={handleSendToRoom}
@@ -1921,22 +1921,22 @@ ${answerSummary}
                             className="w-full py-3.5 rounded-2xl border-2 border-amber-300 text-amber-600 font-bold text-sm disabled:opacity-40 active:scale-95 transition-transform"
                         >
                             {isSendingToRoom
-                                ? '正在装修中…'
+                                ? '正在裝修中…'
                                 : exportedBase64
                                     ? `发送到 ${char?.name || ''} 的小屋`
-                                    : '请先下载以生成文件'}
+                                    : '請先下載以生成檔案'}
                         </button>
                         <button
                             onClick={() => void confirmRestartQuiz()}
                             className="w-full py-2.5 rounded-2xl text-amber-500 text-xs border border-amber-200 bg-white active:bg-amber-50"
                         >
-                            重新答题（换一套题目）
+                            重新答題（換一套題目）
                         </button>
                         <button
                             onClick={onClose}
                             className="text-xs text-amber-400 text-center py-2"
                         >
-                            我会永远在意你
+                            我會永遠在意你
                         </button>
                     </div>
                 </div>
@@ -1981,7 +1981,7 @@ ${answerSummary}
                             <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" />
                         </svg>
                     </button>
-                    <span className="text-sm font-bold text-amber-800">白色情人节 2026</span>
+                    <span className="text-sm font-bold text-amber-800">白色情人節 2026</span>
                     <div className="w-10" />
                 </div>
 
@@ -1989,25 +1989,25 @@ ${answerSummary}
                     {/* 明信片 */}
                     {savedImage ? (
                         <div className="flex flex-col items-center gap-2">
-                            <TokenImg value={savedImage} className="w-full max-w-[320px] rounded-2xl shadow-md border border-amber-200" alt="白色情人节明信片" />
+                            <TokenImg value={savedImage} className="w-full max-w-[320px] rounded-2xl shadow-md border border-amber-200" alt="白色情人節明信片" />
                             <button
                                 onClick={handleReExport}
                                 disabled={isExporting}
                                 className="w-full max-w-[320px] py-3 rounded-2xl bg-amber-500 text-white font-bold text-sm shadow-md disabled:opacity-60 active:scale-95 transition-transform"
                             >
-                                {isExporting ? '生成中…' : '下载明信片'}
+                                {isExporting ? '生成中…' : '下載明信片'}
                             </button>
                         </div>
                     ) : (
                         <div className="w-full max-w-[320px] mx-auto rounded-2xl border border-amber-200 bg-amber-50 py-8 flex items-center justify-center text-amber-400 text-sm">
-                            明信片尚未导出
+                            明信片尚未匯出
                         </div>
                     )}
 
                     {/* 测验题目和答案回顾 */}
                     {savedQuizData && savedReviewData && (
                         <div className="w-full max-w-[320px] mx-auto flex flex-col gap-3">
-                            <p className="text-xs font-bold text-amber-700 mb-1">答题回顾 · {savedScore}/{savedQuizData.questions.length} 题</p>
+                            <p className="text-xs font-bold text-amber-700 mb-1">答題回顧 · {savedScore}/{savedQuizData.questions.length} 題</p>
                             {savedQuizData.questions.map((q, i) => {
                                 const review = savedReviewData.reviews[i];
                                 const userIdx = savedAnswers[i] ?? -1;
@@ -2025,7 +2025,7 @@ ${answerSummary}
                                                 return (
                                                     <div key={oi} className={`text-[11px] px-2 py-0.5 rounded-lg ${isUser && isCorrectOpt ? 'bg-emerald-100 text-emerald-700 font-bold' : isUser && !isCorrectOpt ? 'bg-red-50 text-red-600' : isCorrectOpt ? 'bg-emerald-50 text-emerald-600' : 'text-slate-400'}`}>
                                                         {labels[oi]}. {opt}
-                                                        {isUser && <span className="ml-1 opacity-70">(你选的)</span>}
+                                                        {isUser && <span className="ml-1 opacity-70">(你選的)</span>}
                                                         {isCorrectOpt && !isUser && <span className="ml-1 text-emerald-500">✓</span>}
                                                     </div>
                                                 );
@@ -2041,7 +2041,7 @@ ${answerSummary}
                             })}
                             {savedReviewData.finalDialogue && (
                                 <div className="bg-amber-50 rounded-2xl border border-amber-200 p-4">
-                                    <p className="text-[11px] text-amber-500 font-bold mb-1">{char?.name} 的最终评价</p>
+                                    <p className="text-[11px] text-amber-500 font-bold mb-1">{char?.name} 的最終評價</p>
                                     <p className="text-sm text-amber-800 leading-relaxed">{savedReviewData.finalDialogue}</p>
                                 </div>
                             )}
@@ -2084,13 +2084,13 @@ ${answerSummary}
                             }}
                             className="w-full py-3 rounded-2xl bg-rose-500 text-white font-bold text-sm shadow-md active:scale-95 transition-transform"
                         >
-                            重新装饰图片
+                            重新裝飾圖片
                         </button>
                         <button
                             onClick={() => void confirmRestartQuiz()}
                             className="w-full py-2.5 rounded-2xl text-amber-500 text-xs border border-amber-200 bg-white active:bg-amber-50"
                         >
-                            重新答题（换一套题目）
+                            重新答題（換一套題目）
                         </button>
                     </div>
                 </div>

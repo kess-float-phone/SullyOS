@@ -123,24 +123,24 @@ export default function DateArtworkSettings({ char }: { char: CharacterProfile }
     };
     return <>
         <Section title="背景">
-            <button type="button" aria-label="更换见面背景" onClick={() => chooseImage({ kind: 'background' })} className="w-full aspect-video bg-slate-100 rounded-xl overflow-hidden relative border border-dashed border-slate-300 flex items-center justify-center">
-                {char.dateBackground ? <TokenImg value={char.dateBackground} className="w-full h-full object-cover" loading="lazy" /> : <span className="text-slate-500 text-xs">添加背景图片</span>}
-                {char.dateBackground && <span className="absolute bottom-2 right-2 rounded-lg bg-black/60 text-white text-xs px-3 py-2">更换图片</span>}
+            <button type="button" aria-label="更換見面背景" onClick={() => chooseImage({ kind: 'background' })} className="w-full aspect-video bg-slate-100 rounded-xl overflow-hidden relative border border-dashed border-slate-300 flex items-center justify-center">
+                {char.dateBackground ? <TokenImg value={char.dateBackground} className="w-full h-full object-cover" loading="lazy" /> : <span className="text-slate-500 text-xs">新增背景圖片</span>}
+                {char.dateBackground && <span className="absolute bottom-2 right-2 rounded-lg bg-black/60 text-white text-xs px-3 py-2">更換圖片</span>}
             </button>
         </Section>
         <Section title="入口背景">
-            <button type="button" aria-label="更换入口背景" onClick={() => chooseImage({ kind: 'entryBackground' })} className="w-full aspect-video bg-slate-100 rounded-xl overflow-hidden relative border border-dashed border-slate-300 flex items-center justify-center">
-                {char.dateEntryBackground ? <TokenImg value={char.dateEntryBackground} alt="" className="w-full h-full object-cover" loading="lazy" /> : <span className="text-slate-500 text-xs">默认雨夜 · 点击更换</span>}
-                {char.dateEntryBackground && <span className="absolute bottom-2 right-2 rounded-lg bg-black/60 text-white text-xs px-3 py-2">更换图片</span>}
+            <button type="button" aria-label="更換入口背景" onClick={() => chooseImage({ kind: 'entryBackground' })} className="w-full aspect-video bg-slate-100 rounded-xl overflow-hidden relative border border-dashed border-slate-300 flex items-center justify-center">
+                {char.dateEntryBackground ? <TokenImg value={char.dateEntryBackground} alt="" className="w-full h-full object-cover" loading="lazy" /> : <span className="text-slate-500 text-xs">預設雨夜 · 點選更換</span>}
+                {char.dateEntryBackground && <span className="absolute bottom-2 right-2 rounded-lg bg-black/60 text-white text-xs px-3 py-2">更換圖片</span>}
             </button>
-            {char.dateEntryBackground && <button type="button" className={secondary} onClick={() => updateCharacter(char.id, { dateEntryBackground: '' })}>恢复默认雨夜</button>}
+            {char.dateEntryBackground && <button type="button" className={secondary} onClick={() => updateCharacter(char.id, { dateEntryBackground: '' })}>恢復預設雨夜</button>}
         </Section>
-        <Section title="立绘与皮肤" onOpenChange={setArtOpen}>
+        <Section title="立繪與皮膚" onOpenChange={setArtOpen}>
             <div className="space-y-4">
-                <p className="text-[11px] leading-relaxed text-slate-500">选中套装即使用；点击情绪图片可选择本地上传或图片链接。</p>
+                <p className="text-[11px] leading-relaxed text-slate-500">選中套裝即使用；點選情緒圖片可選擇本地上傳或圖片連結。</p>
                 <div onKeyDown={event => { if (event.key === 'Escape' && skinPickerOpen) { event.preventDefault(); event.stopPropagation(); closeSkinPicker(); } }}>
-                    <span className="block text-xs text-slate-500 mb-2">立绘套装</span>
-                    <button ref={skinTrigger} type="button" aria-label="选择立绘套装" aria-expanded={skinPickerOpen} aria-controls={skinPickerId}
+                    <span className="block text-xs text-slate-500 mb-2">立繪套裝</span>
+                    <button ref={skinTrigger} type="button" aria-label="選擇立繪套裝" aria-expanded={skinPickerOpen} aria-controls={skinPickerId}
                         className="w-full min-h-14 flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-100 px-3 py-3 text-left text-sm text-slate-800"
                         onClick={() => { if (skinPickerOpen) closeSkinPicker(); else { setSkinPickerOpen(true); requestAnimationFrame(() => skinPicker.current?.querySelector<HTMLElement>('[aria-checked="true"]')?.focus()); } }}>
                         <span className="min-w-0 flex-1 break-words">{skin?.name || '默认立绘'}</span>
@@ -148,7 +148,7 @@ export default function DateArtworkSettings({ char }: { char: CharacterProfile }
                         <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" className={`w-4 h-4 shrink-0 ${skinPickerOpen ? 'rotate-180' : ''}`}><path d="m5 8 5 5 5-5" stroke="currentColor" strokeWidth="1.3" /></svg>
                     </button>
                     {skinPickerOpen && <div id={skinPickerId} ref={skinPicker} className="mt-2 rounded-xl border border-slate-200 bg-white overflow-hidden">
-                        <div role="radiogroup" aria-label="立绘套装列表" className="max-h-56 overflow-y-auto p-1" onKeyDown={event => {
+                        <div role="radiogroup" aria-label="立繪套裝列表" className="max-h-56 overflow-y-auto p-1" onKeyDown={event => {
                             if (!['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
                             event.preventDefault();
                             const options = [...event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="radio"]')];
@@ -167,12 +167,12 @@ export default function DateArtworkSettings({ char }: { char: CharacterProfile }
                             })}
                         </div>
                         <div className="border-t border-slate-100 p-2">
-                            {creatingSkin ? <div className="flex gap-2"><input autoFocus aria-label="新皮肤名称" value={skinName} onChange={event => setSkinName(event.target.value)} onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); createSkin(); } }} placeholder="例如冬装、日常" className={field} /><button type="button" className={`${secondary} shrink-0 disabled:opacity-40`} disabled={!skinName.trim()} onClick={createSkin}>创建</button></div>
-                                : <button type="button" aria-label="新建套装" className="w-full min-h-11 flex items-center gap-2 px-3 text-left text-sm text-slate-600" onClick={() => setCreatingSkin(true)}><span aria-hidden="true" className="text-lg">＋</span>新建套装</button>}
+                            {creatingSkin ? <div className="flex gap-2"><input autoFocus aria-label="新皮膚名稱" value={skinName} onChange={event => setSkinName(event.target.value)} onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); createSkin(); } }} placeholder="例如冬裝、日常" className={field} /><button type="button" className={`${secondary} shrink-0 disabled:opacity-40`} disabled={!skinName.trim()} onClick={createSkin}>创建</button></div>
+                                : <button type="button" aria-label="新建套裝" className="w-full min-h-11 flex items-center gap-2 px-3 text-left text-sm text-slate-600" onClick={() => setCreatingSkin(true)}><span aria-hidden="true" className="text-lg">＋</span>新建套裝</button>}
                         </div>
                     </div>}
                 </div>
-                {skin && <div className="flex justify-end"><button type="button" className="min-h-11 px-3 text-xs text-slate-500" onClick={() => void deleteSkin()}>删除这套皮肤</button></div>}
+                {skin && <div className="flex justify-end"><button type="button" className="min-h-11 px-3 text-xs text-slate-500" onClick={() => void deleteSkin()}>刪除這套皮膚</button></div>}
                 {artOpen && <div className="grid grid-cols-3 gap-3">
                     {keys.map(key => <div key={key} className="min-w-0">
                         <button type="button" aria-label={`设置${spriteLabels[key] || key}立绘`} onClick={() => chooseImage({ kind: 'sprite', key, skinId: editingId })} className="w-full aspect-[3/4] rounded-xl bg-slate-100 border border-slate-200 overflow-hidden flex items-center justify-center">
@@ -184,7 +184,7 @@ export default function DateArtworkSettings({ char }: { char: CharacterProfile }
                         </div>
                     </div>)}
                 </div>}
-                <div className="flex gap-2"><input aria-label="新情绪名称" value={emotionName} onChange={event => setEmotionName(event.target.value)} onKeyDown={event => { if (event.key === 'Enter') addEmotion(); }} placeholder="新情绪，例如 excited" className={field} /><button type="button" className={`${secondary} shrink-0`} disabled={!emotionName.trim()} onClick={addEmotion}>添加情绪</button></div>
+                <div className="flex gap-2"><input aria-label="新情緒名稱" value={emotionName} onChange={event => setEmotionName(event.target.value)} onKeyDown={event => { if (event.key === 'Enter') addEmotion(); }} placeholder="新情緒，例如 excited" className={field} /><button type="button" className={`${secondary} shrink-0`} disabled={!emotionName.trim()} onClick={addEmotion}>新增情緒</button></div>
             </div>
         </Section>
         <input type="file" ref={fileInput} accept="image/*" className="hidden" onChange={upload} />
@@ -196,17 +196,17 @@ export default function DateArtworkSettings({ char }: { char: CharacterProfile }
                 if (event.shiftKey && index <= 0) { event.preventDefault(); elements.at(-1)?.focus(); }
                 else if (!event.shiftKey && index === elements.length - 1) { event.preventDefault(); elements[0]?.focus(); }
             }}>
-        <Modal isOpen={!!target} title={target?.kind === 'sprite' ? `设置${spriteLabels[target.key] || target.key}立绘` : target?.kind === 'entryBackground' ? '设置入口背景' : '设置背景图片'} onClose={close} className="z-[240]">
+        <Modal isOpen={!!target} title={target?.kind === 'sprite' ? `设置${spriteLabels[target.key] || target.key}立绘` : target?.kind === 'entryBackground' ? '設定入口背景' : '設定背景圖片'} onClose={close} className="z-[240]">
             <div ref={dialogContent} className="space-y-3">
-                <button type="button" className={`${secondary} w-full`} disabled={busy} onClick={() => fileInput.current?.click()}>{busy ? '正在上传…' : '从本地选择'}</button>
-                <button type="button" className={`${secondary} w-full`} disabled={busy} onClick={() => setUrlMode(true)}>使用图片链接</button>
+                <button type="button" className={`${secondary} w-full`} disabled={busy} onClick={() => fileInput.current?.click()}>{busy ? '正在上傳…' : '從本地選擇'}</button>
+                <button type="button" className={`${secondary} w-full`} disabled={busy} onClick={() => setUrlMode(true)}>使用圖片連結</button>
                 {target?.kind === 'sprite' && sprites[target.key] && <button type="button" className={`${secondary} w-full`} disabled={busy} onClick={async () => {
                     if (await requestConfirm({ title: '清空这张立绘？', message: '将移除当前套装里这个表情的图片。', confirmText: '清空立绘', variant: 'danger' })) saveImage(target, '');
-                }}>清空这张立绘</button>}
+                }}>清空這張立繪</button>}
                 {target?.kind === 'background' && char.dateBackground && <button type="button" className={`${secondary} w-full`} disabled={busy} onClick={async () => {
                     if (await requestConfirm({ title: '恢复默认背景？', message: '将移除当前角色的见面场景背景。', confirmText: '恢复默认' })) saveImage(target, '');
-                }}>恢复默认背景</button>}
-                {urlMode && <div className="space-y-3"><input type="url" aria-label="图片链接" value={url} onChange={event => { setUrl(event.target.value); setError(''); }} placeholder="https://…" className={field} /><button type="button" className="w-full min-h-11 rounded-xl bg-primary text-white text-sm" disabled={busy || !url.trim()} onClick={saveUrl}>保存图片</button></div>}
+                }}>恢復預設背景</button>}
+                {urlMode && <div className="space-y-3"><input type="url" aria-label="圖片連結" value={url} onChange={event => { setUrl(event.target.value); setError(''); }} placeholder="https://…" className={field} /><button type="button" className="w-full min-h-11 rounded-xl bg-primary text-white text-sm" disabled={busy || !url.trim()} onClick={saveUrl}>保存图片</button></div>}
                 {error && <p role="alert" className="text-xs leading-relaxed text-red-600">{error}</p>}
             </div>
         </Modal>

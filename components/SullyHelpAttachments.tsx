@@ -9,11 +9,11 @@ import TokenImg from './os/TokenImg';
 
 export function HelpAttachmentView({ item }: { item: HelpAttachment }) {
     if (item.kind === 'file') return <details className="s11-file">
-        <summary><FileText /> {item.name}{item.clipped && ' · 节选'}</summary>
+        <summary><FileText /> {item.name}{item.clipped && ' · 節選'}</summary>
         <pre>{item.text}</pre>
     </details>;
     return <figure className={'s11-media ' + item.kind}>
-        {!item.url ? <span>文字备份未包含图片，可导入媒体备份补回。</span> : item.kind === 'sticker' ? <EmojiImage value={item.url} alt={item.name} loading="lazy" />
+        {!item.url ? <span>文字備份未包含圖片，可匯入媒體備份補回。</span> : item.kind === 'sticker' ? <EmojiImage value={item.url} alt={item.name} loading="lazy" />
             : <TokenImg value={item.url} alt={item.name} loading="lazy" />}
         <figcaption>{item.name}</figcaption>
     </figure>;
@@ -33,15 +33,15 @@ export function HelpStickerPicker({ onPick, onClose }: { onPick: (item: HelpAtta
         return () => { active = false; };
     }, []);
     const matches = (items ?? []).filter(item => item.name.toLowerCase().includes(filter.trim().toLowerCase()));
-    return <section className="s11-stickers" aria-label="选择表情包">
+    return <section className="s11-stickers" aria-label="選擇表情包">
         <header><strong>表情包</strong><button type="button" aria-label="收起表情包" onClick={onClose}><X /></button></header>
-        {items?.length ? <input type="search" aria-label="按名称找表情" placeholder="按名称找表情" value={filter} onChange={e => { setFilter(e.target.value); setLimit(48); }} /> : null}
+        {items?.length ? <input type="search" aria-label="按名稱找表情" placeholder="按名稱找表情" value={filter} onChange={e => { setFilter(e.target.value); setLimit(48); }} /> : null}
         <div className="s11-sticker-list">
             {matches.slice(0, limit).map(item => <button type="button" key={item.name} onClick={() => onPick({ kind: 'sticker', name: item.name, url: item.url })}>
                 <EmojiImage value={item.url} loading="lazy" alt="" /><span>{item.name}</span>
             </button>)}
         </div>
-        {matches.length > limit && <button type="button" onClick={() => setLimit(n => n + 48)}>显示更多</button>}
-        {!matches.length && <p>{error ? '表情包没读出来，可以收起后重试。' : !items ? '正在读取表情包…' : !items.length ? '还没有可用表情。到聊天 App 的笑脸面板添加通用表情包。' : '没找到这个名称。'}</p>}
+        {matches.length > limit && <button type="button" onClick={() => setLimit(n => n + 48)}>顯示更多</button>}
+        {!matches.length && <p>{error ? '表情包沒讀出來，可以收起後重試。' : !items ? '正在讀取表情包…' : !items.length ? '還沒有可用表情。到聊天 App 的笑臉面板新增通用表情包。' : '沒找到這個名稱。'}</p>}
     </section>;
 }

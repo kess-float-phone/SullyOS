@@ -25,15 +25,15 @@ const pillClass = 'px-2 py-1 rounded-full text-[11px] font-bold border active:sc
 
 const OnOffButtons: React.FC<{ onAll: () => void; onNone: () => void; scope: string }> = ({ onAll, onNone, scope }) => (
     <div className="flex shrink-0 gap-1">
-        <button type="button" aria-label={`${scope}全选开`} onClick={onAll} className={`${pillClass} bg-primary-light text-primary border-primary/20`}>全选开</button>
-        <button type="button" aria-label={`${scope}全选关`} onClick={onNone} className={`${pillClass} bg-white text-slate-500 border-slate-200`}>全选关</button>
+        <button type="button" aria-label={`${scope}全选开`} onClick={onAll} className={`${pillClass} bg-primary-light text-primary border-primary/20`}>全選開</button>
+        <button type="button" aria-label={`${scope}全选关`} onClick={onNone} className={`${pillClass} bg-white text-slate-500 border-slate-200`}>全選關</button>
     </div>
 );
 
 const CategoryIndicator: React.FC<{ state: 'all' | 'some' | 'none' }> = ({ state }) => {
-    if (state === 'all') return <CheckCircle size={16} weight="fill" className="shrink-0 text-primary" aria-label="全部开启" />;
-    if (state === 'some') return <MinusCircle size={16} weight="fill" className="shrink-0 text-primary/50" aria-label="部分开启" />;
-    return <Circle size={16} className="shrink-0 text-slate-300" aria-label="全部关闭" />;
+    if (state === 'all') return <CheckCircle size={16} weight="fill" className="shrink-0 text-primary" aria-label="全部開啟" />;
+    if (state === 'some') return <MinusCircle size={16} weight="fill" className="shrink-0 text-primary/50" aria-label="部分開啟" />;
+    return <Circle size={16} className="shrink-0 text-slate-300" aria-label="全部關閉" />;
 };
 
 /** 世界书条目的「启用场景」开关面板；单条编辑和「编辑整组」共用。 */

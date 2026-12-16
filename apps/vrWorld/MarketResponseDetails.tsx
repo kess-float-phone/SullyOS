@@ -8,7 +8,7 @@ export function MarketResponseDetails({ text }: { text: string }) {
         <button className="mt-2 underline underline-offset-4" onClick={async () => {
             try { await navigator.clipboard.writeText(text); setNotice('已复制'); }
             catch { setNotice('复制失败，请在文本框内长按或全选复制'); }
-        }}>复制本次返回</button>
+        }}>複製本次返回</button>
         <span className="ml-2" role="status">{notice}</span>
     </details>;
 }

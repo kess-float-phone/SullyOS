@@ -54,10 +54,10 @@ export default function ContractCover({ record, today, person, user, pair, onCha
     const thought = splitInlineThinking(record.aiThought || '').content.trim();
     const dateStamp = `${info.state === 'elapsed' ? '从 ' : ''}${info.date.replaceAll('-', '.')}${info.state === 'elapsed' ? ' 开始' : ''}`;
     const mmdd = info.date ? `${info.date.slice(5, 7)}.${info.date.slice(8, 10)}` : '';
-    return <section className="tc-cover" data-photo={!!photo} aria-label="纪念日封面">
+    return <section className="tc-cover" data-photo={!!photo} aria-label="紀念日封面">
         <div className="tc-cover-frame">
             <div className="tc-cover-stage" data-photo={!!photo}>
-                {photo && <div className="tc-window"><TokenImg value={photo} alt="自己选择的纪念日封面" /></div>}
+                {photo && <div className="tc-window"><TokenImg value={photo} alt="自己選擇的紀念日封面" /></div>}
                 <div className="tc-cover-top">
                     <time className="tc-cover-date" dateTime={info.date}>{dateStamp}</time>
                     <div className="tc-cover-stamp-group">
@@ -72,9 +72,9 @@ export default function ContractCover({ record, today, person, user, pair, onCha
                                 <b>{mmdd}</b>
                             </span>
                         </div>}
-                        <button className="tc-photo-pick" disabled={busy} aria-label={photo ? '更换照片' : '选一张照片'} title={photo ? '更换照片' : '选一张照片'} onClick={() => picker.current?.click()}>
+                        <button className="tc-photo-pick" disabled={busy} aria-label={photo ? '更換照片' : '選一張照片'} title={photo ? '更換照片' : '選一張照片'} onClick={() => picker.current?.click()}>
                             <Camera size={14} weight="regular" />
-                            {!photo && <span>{busy ? '保存中…' : '放一张照片'}</span>}
+                            {!photo && <span>{busy ? '保存中…' : '放一張照片'}</span>}
                         </button>
                     </div>
                 </div>
@@ -84,7 +84,7 @@ export default function ContractCover({ record, today, person, user, pair, onCha
                     <span className="tc-cover-rule" aria-hidden="true"><span>✦</span></span>
                     <span className="tc-cover-title">{record.title}</span>
                 </button></div>
-                <input type="file" ref={picker} hidden accept="image/*" aria-label="纪念日封面照片" onChange={event => {
+                <input type="file" ref={picker} hidden accept="image/*" aria-label="紀念日封面照片" onChange={event => {
                     const file = event.target.files?.[0]; event.target.value = ''; if (file) void changePhoto(file);
                 }} />
             </div>

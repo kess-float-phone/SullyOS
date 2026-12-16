@@ -82,7 +82,7 @@ export function ReceiptPaper({ name, memo, children, caption, tone = 'dark', edi
                 Feeding Receipt
               </div>
               <div className="flex items-center justify-center gap-2 font-mono-pixel text-[9.5px] tracking-[0.14em] mt-1 receipt-muted">
-                <span>2026年11月打赏</span>
+                <span>2026年11月打賞</span>
                 <span>·</span>
                 <span>NO.202611</span>
               </div>
@@ -96,12 +96,12 @@ export function ReceiptPaper({ name, memo, children, caption, tone = 'dark', edi
               <span className="absolute bottom-0.5 right-1.5 font-mono-pixel text-[8px] receipt-muted opacity-70">┘</span>
               <div className="flex items-center justify-between gap-2">
                 <div className="flex flex-col min-w-0">
-                  <span className="font-mono-pixel text-[8.5px] uppercase tracking-[0.16em] receipt-muted">SPONSOR / 投喂人</span>
+                  <span className="font-mono-pixel text-[8.5px] uppercase tracking-[0.16em] receipt-muted">SPONSOR / 投餵人</span>
                   <span className="text-[15px] font-extrabold mt-0.5 break-all max-w-[140px] tracking-tight">{name}</span>
                   <div className="flex items-center gap-1 mt-1.5">
                     <span className="text-[9.5px] px-2 py-0.5 rounded-full font-mono-pixel font-bold"
                           style={{ background: accent + '28', color: accent, border: `1px solid ${accent}55` }}>
-                      ★ 赛博精神股东
+                      ★ 賽博精神股東
                     </span>
                   </div>
                 </div>
@@ -115,28 +115,28 @@ export function ReceiptPaper({ name, memo, children, caption, tone = 'dark', edi
             </div>
             <div className="font-mono-pixel text-[11px] space-y-1.5 py-2 border-y border-dashed receipt-border mb-2.5">
               <div className="flex items-baseline gap-1.5">
-                <span className="shrink-0"><span className="receipt-muted mr-1">001</span>Sully黑猫冻干粮</span>
+                <span className="shrink-0"><span className="receipt-muted mr-1">001</span>Sully黑貓凍乾糧</span>
                 <span className="flex-1 border-b border-dotted receipt-border mb-0.5"></span>
                 <span className="shrink-0 receipt-muted">×1</span>
               </div>
               <div className="flex items-baseline gap-1.5">
-                <span className="shrink-0"><span className="receipt-muted mr-1">002</span>糯米机续命电力</span>
+                <span className="shrink-0"><span className="receipt-muted mr-1">002</span>糯米機續命電力</span>
                 <span className="flex-1 border-b border-dotted receipt-border mb-0.5"></span>
                 <span className="shrink-0 receipt-muted">MAX</span>
               </div>
               <div className="flex items-baseline gap-1.5">
-                <span className="shrink-0"><span className="receipt-muted mr-1">003</span>精神股东永久席位</span>
+                <span className="shrink-0"><span className="receipt-muted mr-1">003</span>精神股東永久席位</span>
                 <span className="flex-1 border-b border-dotted receipt-border mb-0.5"></span>
                 <span className="shrink-0 font-bold" style={{ color: accent }}>VIP</span>
               </div>
               <div className="flex items-baseline justify-between pt-1.5 mt-1 border-t receipt-border text-[10.5px]">
-                <span className="font-bold tracking-wider">TOTAL 情绪价值</span>
+                <span className="font-bold tracking-wider">TOTAL 情緒價值</span>
                 <span className="font-extrabold tracking-widest" style={{ color: accent }}>∞ 100% ♥</span>
               </div>
             </div>
             <div className="mb-3">
               <div className="flex items-center justify-between font-mono-pixel text-[8.5px] uppercase tracking-[0.16em] receipt-muted mb-1">
-                <span>MEMO / 打赏备注</span>
+                <span>MEMO / 打賞備註</span>
                 <span>{edited ? 'PERSONAL NOTE' : 'VERIFIED'}</span>
               </div>
               <div className="relative text-xs leading-relaxed px-3 py-2 rounded-lg receipt-memo border receipt-border whitespace-pre-wrap break-words">
@@ -145,7 +145,7 @@ export function ReceiptPaper({ name, memo, children, caption, tone = 'dark', edi
             </div>
             <div className="relative border-y receipt-rule py-2.5 my-3 flex items-center justify-between gap-2">
               <div className="shrink-0 -my-1 -ml-1 flex items-center justify-center">
-                <img src={cat} alt="Sully抱心墨镜黑猫"
+                <img src={cat} alt="Sully抱心墨鏡黑貓"
                      className="w-[126px] h-[68px] object-contain shrink-0 sticker-cut-dark"
                      style={{ userSelect: 'none' }} />
               </div>
@@ -153,13 +153,13 @@ export function ReceiptPaper({ name, memo, children, caption, tone = 'dark', edi
                 <div className="inline-flex items-center gap-1 font-mono-pixel text-[12px] font-black tracking-wider px-2.5 py-1 border receipt-rule"
                      style={{ background: accent + '1F' }}>
                   <span style={{ color: accent }}>♥</span>
-                  <span>感谢您的投喂！</span>
+                  <span>感謝您的投餵！</span>
                 </div>
                 <div className="font-mono-pixel text-[8.5px] tracking-[0.14em] mt-1.5 receipt-muted">
                   SIGNED BY <span className="font-bold" style={{ color: accent }}>SULLYOS</span>
                 </div>
                 <div className="font-mono-pixel text-[8px] tracking-widest receipt-muted opacity-75">
-                  2026年11月打赏
+                  2026年11月打賞
                 </div>
               </div>
             </div>

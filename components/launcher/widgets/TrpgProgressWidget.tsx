@@ -23,15 +23,15 @@ const TrpgProgressWidget: React.FC<LauncherWidgetProps> = ({ size, editing, stat
 
     if (!view) {
         return (
-            <WidgetCard kind={KIND} size={size} label="冒险进度" editing={editing} onClick={open}
+            <WidgetCard kind={KIND} size={size} label="冒險進度" editing={editing} onClick={open}
                 className="flex flex-col gap-2 p-3.5">
-                <WidgetAppHeader app={AppID.Game} title="冒险进度" />
-                {view === null && <WidgetPlaceholder className="flex-1 flex items-center">还没有开过局，去 TRPG 开一局</WidgetPlaceholder>}
+                <WidgetAppHeader app={AppID.Game} title="冒險進度" />
+                {view === null && <WidgetPlaceholder className="flex-1 flex items-center">還沒有開過局，去 TRPG 開一局</WidgetPlaceholder>}
             </WidgetCard>
         );
     }
 
-    const header = <WidgetAppHeader app={AppID.Game} title="冒险进度"
+    const header = <WidgetAppHeader app={AppID.Game} title="冒險進度"
         right={view.themeLabel && <span className="sully-widget-label shrink-0 text-[10px] font-bold" style={{ color: accent }}>{view.themeLabel}</span>} />;
     const story = (lines: string) => (
         <>

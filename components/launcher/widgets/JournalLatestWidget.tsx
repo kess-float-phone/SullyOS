@@ -41,8 +41,8 @@ const JournalLatestWidget: React.FC<LauncherWidgetProps> = ({ size, config, edit
             style={{ color: accent, background: 'color-mix(in srgb, currentColor 12%, transparent)' }}>TA 回信了</span>
     );
     const body = diary
-        ? <span className="sully-widget-text">{diary.opening || '（空白页）'}</span>
-        : diary === null ? <WidgetPlaceholder className="!text-[12px]">还没写过日记，点一下写第一篇</WidgetPlaceholder> : null;
+        ? <span className="sully-widget-text">{diary.opening || '（空白頁）'}</span>
+        : diary === null ? <WidgetPlaceholder className="!text-[12px]">還沒寫過日記，點一下寫第一篇</WidgetPlaceholder> : null;
     const open = () => openCharApp(char.id, AppID.Journal);
 
     if (compact) {

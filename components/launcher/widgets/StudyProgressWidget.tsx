@@ -26,10 +26,10 @@ const StudyProgressWidget: React.FC<LauncherWidgetProps> = ({ size, editing, sta
 
     if (!view) {
         return (
-            <WidgetCard kind={KIND} size={size} label="学习进度" editing={editing} onClick={open}
+            <WidgetCard kind={KIND} size={size} label="學習進度" editing={editing} onClick={open}
                 className={`flex flex-col ${compact ? 'justify-center gap-1 px-3.5' : 'gap-2 p-3.5'}`}>
                 <WidgetAppHeader app={AppID.Study} />
-                {view === null && <WidgetPlaceholder>还没有课程{compact ? '' : '，去自习室导入一本书'}</WidgetPlaceholder>}
+                {view === null && <WidgetPlaceholder>還沒有課程{compact ? '' : '，去自習室匯入一本書'}</WidgetPlaceholder>}
             </WidgetCard>
         );
     }

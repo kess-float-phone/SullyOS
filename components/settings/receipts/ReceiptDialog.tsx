@@ -85,27 +85,27 @@ export function ReceiptDialog({ name, memo, onClose, ...owners }: FigureOwners &
             <button type="button" onClick={back}>{step === 'view' ? '关闭' : '返回'}</button></header>
         {step === 'view' ? <>
             <div className="feeding-dialog-scroll">
-                <div className="receipt-tones" role="group" aria-label="热敏纸颜色">{(Object.keys(paperLabels) as PaperTone[]).map(t =>
+                <div className="receipt-tones" role="group" aria-label="熱敏紙顏色">{(Object.keys(paperLabels) as PaperTone[]).map(t =>
                     <button key={t} type="button" aria-label={paperLabels[t]} aria-pressed={tone === t} disabled={busy} onClick={() => { setTone(t); invalidateImage(); }}>
                         <span data-swatch={t} aria-hidden="true" />{paperLabels[t].replace('热敏纸','')}</button>)}</div>
                 <div className="feeding-stage"><div className="receipt-print" ref={print}>
                     <ReceiptPaper name={sponsor} memo={note} tone={tone} edited={sponsor !== name || note !== memo} caption={cast.map(p => p.name).join(' × ')}>
                         {cast.length ? <div className="feeding-figures" data-count={cast.length}>{cast.map(p =>
                             <span key={p.id}><TokenImg value={p.look.src} alt={p.name} /></span>)}</div>
-                            : <button type="button" className="receipt-photo-add" onClick={() => setStep('members')}>＋ 合影成员</button>}
+                            : <button type="button" className="receipt-photo-add" onClick={() => setStep('members')}>＋ 合影成員</button>}
                     </ReceiptPaper>
                 </div></div>
             </div>
             <footer>{status && <p role="status">{status}</p>}
-                <button disabled={busy} onClick={() => { setDraftName(sponsor); setDraftMemo(note); setStep('text'); }}>编辑文字</button>
-                <button disabled={busy} onClick={() => setStep('members')}>{cast.length ? '合影成员 · '+cast.length : '添加角色'}</button>
+                <button disabled={busy} onClick={() => { setDraftName(sponsor); setDraftMemo(note); setStep('text'); }}>編輯文字</button>
+                <button disabled={busy} onClick={() => setStep('members')}>{cast.length ? '合影成员 · '+cast.length : '新增角色'}</button>
                 <button className="feeding-primary" disabled={busy || !cast.length} onClick={image ? save : makeImage}>
-                    {busy ? '处理中…' : image ? '保存小票图片' : '生成小票图片'}</button>
+                    {busy ? '處理中…' : image ? '儲存小票圖片' : '生成小票圖片'}</button>
             </footer>
         </> : step === 'text' ? <>
-            <div className="feeding-dialog-scroll receipt-editor"><p>把这张小票写成你喜欢的样子。这里的文字只印在你的小票上。</p>
-                <label>投喂人<input value={draftName} onChange={e => setDraftName(e.target.value)} /></label>
-                <label>打赏备注<textarea aria-label="打赏备注" rows={4} value={draftMemo} onChange={e => setDraftMemo(e.target.value)} placeholder="写给这次投喂的一句话" /></label>
+            <div className="feeding-dialog-scroll receipt-editor"><p>把這張小票寫成你喜歡的樣子。這裡的文字只印在你的小票上。</p>
+                <label>投餵人<input value={draftName} onChange={e => setDraftName(e.target.value)} /></label>
+                <label>打賞備註<textarea aria-label="打赏备注" rows={4} value={draftMemo} onChange={e => setDraftMemo(e.target.value)} placeholder="写给这次投喂的一句话" /></label>
             </div><footer><button className="feeding-primary" disabled={!draftName.trim()} onClick={() => {
                 setSponsor(draftName.trim()); setNote(draftMemo); invalidateImage(); setStep('view');
             }}>印在小票上</button></footer>

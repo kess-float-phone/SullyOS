@@ -12,7 +12,7 @@ import { useChatViewportAnchor } from '../utils/useChatViewportAnchor';
 import { HelpAttachmentView, HelpStickerPicker } from './SullyHelpAttachments';
 import './SullyHelpDesk.css';
 
-const categories = { app: '具体 App', system: '跨 App 系统', community: '社区规则' } as const;
+const categories = { app: '具體 App', system: '跨 App 系統', community: '社群規則' } as const;
 type Panel = 'catalog' | 'history' | null;
 
 export function SullyHelpDesk({ knowledge }: { knowledge: ReturnType<typeof buildHelpDeskKnowledge> }) {
@@ -218,57 +218,57 @@ export function SullyHelpDesk({ knowledge }: { knowledge: ReturnType<typeof buil
     const catalogMatches = helpDeskCatalog.filter(page => filter.trim()
         ? (helpTopicLabel(page.title) + ' ' + page.areas.map(a => a.label).join(' ')).toLowerCase().includes(filter.trim().toLowerCase())
         : page.category === category);
-    const welcome = <div className={'s11-welcome' + (topic ? ' s11-topic' : '') + (thread.length ? ' s11-compact' : '')} aria-label="当前咨询">
-        <div><span>{topic ? 'Sully-11 · 当前正在咨询' : thread.length ? 'Sully-11 · 当前咨询' : '糯米机答疑'}</span>
+    const welcome = <div className={'s11-welcome' + (topic ? ' s11-topic' : '') + (thread.length ? ' s11-compact' : '')} aria-label="目前諮詢">
+        <div><span>{topic ? 'Sully-11 · 目前正在諮詢' : thread.length ? 'Sully-11 · 目前諮詢' : '糯米機答疑'}</span>
             <h2>{topic ? helpTopicLabel(topic.title) : thread.length ? '自动找入口' : 'Sully-11'}</h2>
-            {!thread.length && <p>{topic ? '想问「' + topic.areas.slice(0, 2).map(a => a.label).join('」或「') + '」？也可以直接说你卡在哪一步。' : <>卡在哪一步啦？<br />你说，我去翻手册。</>}</p>}
-        </div><img src={SULLY_HELP_DESK_AVATAR} alt="戴墨镜的 11 号黑猫" />
+            {!thread.length && <p>{topic ? '想问「' + topic.areas.slice(0, 2).map(a => a.label).join('」或「') + '」？也可以直接说你卡在哪一步。' : <>卡在哪一步啦？<br />你說，我去翻手冊。</>}</p>}
+        </div><img src={SULLY_HELP_DESK_AVATAR} alt="戴墨鏡的 11 號黑貓" />
     </div>;
 
     // Let controlled fields update their values before activity tracking can re-render them.
     return <section className="s11" aria-label="Sully-11 答疑" onPointerDownCapture={touch} onChange={touch}>
         <div className="s11-bar">
             <button type="button" disabled={busy || !ready} onClick={() => panel ? setPanel(null) : browse(scope.category)}>
-                {panel ? <ArrowLeft /> : <Compass />} {panel ? '返回咨询' : '功能目录'}
+                {panel ? <ArrowLeft /> : <Compass />} {panel ? '返回諮詢' : '功能目錄'}
             </button>
             <button type="button" disabled={busy || !ready} aria-pressed={panel === 'history'} onClick={() => setPanel(panel === 'history' ? null : 'history')}>
-                <ClockCounterClockwise /> 最近咨询
+                <ClockCounterClockwise /> 最近諮詢
             </button>
-            <button type="button" disabled={busy || !ready} onClick={() => startNew(true)}><NotePencil /> 新咨询</button>
+            <button type="button" disabled={busy || !ready} onClick={() => startNew(true)}><NotePencil /> 新諮詢</button>
         </div>
         {panel ? <div className="s11-scroll s11-sheet">
-            <h2>{panel === 'catalog' ? '功能目录' : '最近咨询'}</h2>
+            <h2>{panel === 'catalog' ? '功能目錄' : '最近諮詢'}</h2>
             {panel === 'catalog' ? <>
-                <label className="s11-search"><MagnifyingGlass /><input aria-label="搜索功能目录" value={filter} onChange={e => setFilter(e.target.value)} placeholder="搜 App、开关或玩法" /></label>
-                {filter.trim() ? <p>全部目录中找到 {catalogMatches.length} 个主题</p> : <div className="s11-tabs" role="group" aria-label="目录分类">{(Object.keys(categories) as (keyof typeof categories)[]).map(k =>
+                <label className="s11-search"><MagnifyingGlass /><input aria-label="搜尋功能目錄" value={filter} onChange={e => setFilter(e.target.value)} placeholder="搜 App、開關或玩法" /></label>
+                {filter.trim() ? <p>全部目錄中找到 {catalogMatches.length} 個主題</p> : <div className="s11-tabs" role="group" aria-label="目錄分類">{(Object.keys(categories) as (keyof typeof categories)[]).map(k =>
                     <button key={k} aria-pressed={category === k} onClick={() => { setCategory(k); setFilter(''); }}>{categories[k]}</button>)}</div>}
-                <button className="s11-row" onClick={() => choose(automaticScope)}><Compass /><span>说不准，帮我找入口</span><CaretRight /></button>
+                <button className="s11-row" onClick={() => choose(automaticScope)}><Compass /><span>說不準，幫我找入口</span><CaretRight /></button>
                 {catalogMatches.map(page => <button className="s11-catalog-row" key={page.title} onClick={() => choose({ category: page.category, topic: page.title })}>
-                    <span><strong>{helpTopicLabel(page.title)}</strong><small>{page.areas.map(a => a.label).join(' · ')}</small></span><em>{page.areas.length} 区</em><CaretRight />
+                    <span><strong>{helpTopicLabel(page.title)}</strong><small>{page.areas.map(a => a.label).join(' · ')}</small></span><em>{page.areas.length} 區</em><CaretRight />
                 </button>)}
-                {!catalogMatches.length && <p>目录里没找到这个词，可以选「帮我找入口」直接问。</p>}
+                {!catalogMatches.length && <p>目錄裡沒找到這個詞，可以選「幫我找入口」直接問。</p>}
             </> : <>
-                <p>20 分钟没有互动或开启新咨询后归档。点开记录可以续聊，11 号只读这段咨询最近 {HELP_HISTORY_LIMIT} 条。</p>
+                <p>20 分鐘沒有互動或開啟新諮詢後歸檔。點開記錄可以續聊，11 號只讀這段諮詢最近 {HELP_HISTORY_LIMIT} 條。</p>
                 {historyThreads.map(row => <button key={row.id} className="s11-catalog-row" onClick={() => {
                     activate({ id: recordConsultation(row), lastActive: Date.now() }); setDraft(''); setAttachment(undefined); choose(row.scope, row.characterId);
                 }}>
-                    <span><strong>{helpTopicLabel(row.scope.topic)}{row.scope.category !== 'community' && ' · ' + (row.characterId ? (os.characters.find(c => c.id === row.characterId)?.name ?? '原角色已移除') : '所有角色')}</strong><small>{recordConsultation(row) === session.id ? '进行中' : '已归档'}{row.sentAt ? ' · ' + new Date(row.sentAt).toLocaleString() : ''}</small><small>{(row.content || row.attachment?.name || '').slice(0, 60)}</small></span><CaretRight />
+                    <span><strong>{helpTopicLabel(row.scope.topic)}{row.scope.category !== 'community' && ' · ' + (row.characterId ? (os.characters.find(c => c.id === row.characterId)?.name ?? '原角色已移除') : '所有角色')}</strong><small>{recordConsultation(row) === session.id ? '進行中' : '已歸檔'}{row.sentAt ? ' · ' + new Date(row.sentAt).toLocaleString() : ''}</small><small>{(row.content || row.attachment?.name || '').slice(0, 60)}</small></span><CaretRight />
                 </button>)}
-                {!historyThreads.length && <p>发出第一条问题后，可以在这里接着聊。</p>}
+                {!historyThreads.length && <p>發出第一條問題後，可以在這裡接著聊。</p>}
             </>}
         </div> : <>
             {thread.length > 0 && welcome}
             <div ref={log} className="s11-scroll s11-log" role="log" aria-live="polite">
-                {thread.length > visibleCount && <button type="button" className="s11-row" onClick={() => setVisibleCount(count => count + 50)}>查看更早消息</button>}
+                {thread.length > visibleCount && <button type="button" className="s11-row" onClick={() => setVisibleCount(count => count + 50)}>檢視更早訊息</button>}
                 {!thread.length ? <>
                     {welcome}
-                    {!topic && <div className="s11-routes" role="group" aria-label="咨询方向">
-                        <button className="s11-row" disabled={busy || !ready} onClick={() => browse('app')}><SquaresFour /><span>具体 App</span><ArrowUpRight /></button>
-                        <button className="s11-row" disabled={busy || !ready} onClick={() => browse('system')}><BookOpenText /><span>跨 App 系统</span><ArrowUpRight /></button>
-                        <button className="s11-row" disabled={busy || !ready} onClick={() => choose({ category: 'community', topic: 'Discord 社区规则' })}><ChatsCircle /><span>社区规则</span><ArrowUpRight /></button>
+                    {!topic && <div className="s11-routes" role="group" aria-label="諮詢方向">
+                        <button className="s11-row" disabled={busy || !ready} onClick={() => browse('app')}><SquaresFour /><span>具體 App</span><ArrowUpRight /></button>
+                        <button className="s11-row" disabled={busy || !ready} onClick={() => browse('system')}><BookOpenText /><span>跨 App 系統</span><ArrowUpRight /></button>
+                        <button className="s11-row" disabled={busy || !ready} onClick={() => choose({ category: 'community', topic: 'Discord 社区规则' })}><ChatsCircle /><span>社群規則</span><ArrowUpRight /></button>
                     </div>}
                 </> : thread.slice(-visibleCount).map(row => <div key={row.id} className={'s11-turn ' + row.role}>
-                    {row.role === 'assistant' && <img src={SULLY_HELP_DESK_AVATAR} alt="11 号" />}
+                    {row.role === 'assistant' && <img src={SULLY_HELP_DESK_AVATAR} alt="11 號" />}
                     <div className="s11-bubble" aria-label={row.role === 'user' ? '你' : 'Sully-11'}>
                         {row.attachment && <HelpAttachmentView item={row.attachment} />}
                         {row.content && <p>{row.content}</p>}
@@ -277,25 +277,25 @@ export function SullyHelpDesk({ knowledge }: { knowledge: ReturnType<typeof buil
                 {stage && <p role="status" className="s11-note">{stage}</p>}
             </div>
             <form className="s11-dock" onSubmit={e => { e.preventDefault(); void run(false); }}>
-                {error && <div role="alert" className="s11-error">{error} {!ready && <button type="button" onClick={() => setAttempt(n => n + 1)}>重新读取</button>}{imageFailed && <button type="button" disabled={busy} onClick={() => void run(true, true)}>仅用文字回复</button>}</div>}
-                <input type="file" ref={fileInput} hidden accept={helpFileAccept} aria-label="选择附件" onChange={e => { const file = e.target.files?.[0]; e.target.value = ''; void selectFile(file); }} />
+                {error && <div role="alert" className="s11-error">{error} {!ready && <button type="button" onClick={() => setAttempt(n => n + 1)}>重新讀取</button>}{imageFailed && <button type="button" disabled={busy} onClick={() => void run(true, true)}>僅用文字回覆</button>}</div>}
+                <input type="file" ref={fileInput} hidden accept={helpFileAccept} aria-label="選擇附件" onChange={e => { const file = e.target.files?.[0]; e.target.value = ''; void selectFile(file); }} />
                 {stickers && <HelpStickerPicker onClose={() => setStickers(false)} onPick={item => { setAttachment(item); setStickers(false); setError(''); }} />}
-                {attachment && <div className="s11-pending"><HelpAttachmentView item={attachment} /><button type="button" disabled={busy} aria-label="移除待发附件" onClick={() => setAttachment(undefined)}><X /></button></div>}
-                {scope.category !== 'community' && <div className="s11-config" role="group" aria-label="询问配置">
+                {attachment && <div className="s11-pending"><HelpAttachmentView item={attachment} /><button type="button" disabled={busy} aria-label="移除待發附件" onClick={() => setAttachment(undefined)}><X /></button></div>}
+                {scope.category !== 'community' && <div className="s11-config" role="group" aria-label="詢問配置">
                     <div className="s11-config-row">
-                        <strong>询问配置：</strong>
+                        <strong>詢問配置：</strong>
                         <div className="s11-config-modes">
                             <button type="button" aria-pressed={!charId} disabled={busy || !ready} onClick={() => selectConfig('')}>所有角色</button>
                             <button type="button" aria-pressed={!!charId} disabled={busy || !ready || !os.characters.length} onClick={() => { if (!charId && preferredCharacter) selectConfig(preferredCharacter.id); }}>指定角色</button>
                         </div>
-                        {charId && <select aria-label="选择要询问配置的角色" value={charId} disabled={busy || !ready} onChange={e => selectConfig(e.target.value)}>
+                        {charId && <select aria-label="選擇要詢問配置的角色" value={charId} disabled={busy || !ready} onChange={e => selectConfig(e.target.value)}>
                             {!char && <option value={charId}>原角色已移除</option>}
                             {os.characters.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
                         </select>}
                     </div>
                     <p>{char ? `查看共用设置和「${char.name}」的角色设置，如记忆宫殿。`
-                        : charId ? '原角色已不在当前空间，本次只能查看共用设置。'
-                        : '只查看所有角色共用的设置，如主 API、自动回复。'}</p>
+                        : charId ? '原角色已不在目前空間，本次只能檢視共用設定。'
+                        : '只檢視所有角色共用的設定，如主 API、自動回覆。'}</p>
                 </div>}
                 <div className="s11-meta">
                     <div className="s11-tools"><button type="button" disabled={busy || !ready} onClick={() => fileInput.current?.click()}><Paperclip />附件</button>
@@ -308,12 +308,12 @@ export function SullyHelpDesk({ knowledge }: { knowledge: ReturnType<typeof buil
                             e.preventDefault();
                             if (!e.repeat) e.currentTarget.form?.requestSubmit();
                         }} />
-                    <button className="s11-send" type="submit" aria-label={attachment ? '发送附件' : '发送文字'} title="发送消息" disabled={busy || !ready || (!draft.trim() && !attachment)}><PaperPlaneTilt weight="fill" /></button>
-                    <button className="s11-generate" type="button" aria-label="生成回复" title="让 11 号回复已发送的消息" disabled={busy || !ready || !configured || last?.role !== 'user'} onClick={() => void run(true)}><Lightning weight="fill" /></button>
+                    <button className="s11-send" type="submit" aria-label={attachment ? '傳送附件' : '发送文字'} title="傳送訊息" disabled={busy || !ready || (!draft.trim() && !attachment)}><PaperPlaneTilt weight="fill" /></button>
+                    <button className="s11-generate" type="button" aria-label="生成回覆" title="讓 11 號回覆已傳送的訊息" disabled={busy || !ready || !configured || last?.role !== 'user'} onClick={() => void run(true)}><Lightning weight="fill" /></button>
                 </div>
-                <p className="s11-disclosure">{!configured ? '生成前请在设置中配置对话 API' : last?.role === 'user'
+                <p className="s11-disclosure">{!configured ? '生成前請在設定中配置對話 API' : last?.role === 'user'
                     ? '点闪电回复时，你的 API 会收到相关对话、附件、手册和' + (scope.category === 'community' ? '社区规则。' : '设置摘要。')
-                    : '点闪电让 11 号回复'}{(pendingImages || attachment?.kind === 'image') && (os.apiConfig.visionApi?.enabled ? ' 图片由独立识图 API 读取。' : ' 图片需要支持识图的对话模型。')}</p>
+                    : '點閃電讓 11 號回覆'}{(pendingImages || attachment?.kind === 'image') && (os.apiConfig.visionApi?.enabled ? ' 圖片由獨立識圖 API 讀取。' : ' 圖片需要支援識圖的對話模型。')}</p>
             </form>
         </>}
     </section>;

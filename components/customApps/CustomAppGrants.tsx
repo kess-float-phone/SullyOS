@@ -38,14 +38,14 @@ const GrantsCard: React.FC<Props> = ({ app, run }) => {
 
   return (
     <section className={card}>
-      <h2 className={sectionTitle}>已给出的授权</h2>
+      <h2 className={sectionTitle}>已給出的授權</h2>
       {!grants.userProfile && characterIds.length === 0 ? (
-        <p className="text-sm text-slate-400">还没有给过任何授权</p>
+        <p className="text-sm text-slate-400">還沒有給過任何授權</p>
       ) : (
         <ul className="space-y-3">
           {grants.userProfile && (
             <li className="flex items-center justify-between gap-3">
-              <span className="text-sm text-slate-700">你的名字和人设</span>
+              <span className="text-sm text-slate-700">你的名字和人設</span>
               <button onClick={() => save({ ...grants, userProfile: false })} className={revokeButton}>收回</button>
             </li>
           )}
@@ -59,7 +59,7 @@ const GrantsCard: React.FC<Props> = ({ app, run }) => {
                 <CharacterAvatar name={name} avatar={character?.avatar} className={`w-9 h-9 rounded-full text-sm ${character ? '' : 'opacity-50'}`} />
                 <div className="min-w-0 flex-1">
                   <p className={`truncate text-sm ${character ? 'text-slate-700' : 'text-slate-400'}`}>{name}</p>
-                  {extras.length > 0 && <p className="mt-0.5 truncate text-xs text-slate-400">还能读{extras.join('、')}</p>}
+                  {extras.length > 0 && <p className="mt-0.5 truncate text-xs text-slate-400">還能讀{extras.join('、')}</p>}
                 </div>
                 <button onClick={() => save(revokeCustomAppCharacter(grants, id))} className={revokeButton}>收回</button>
               </li>
@@ -93,7 +93,7 @@ const LimitRow: React.FC<Pick<Props, 'app' | 'run'> & { label: string; todayUsed
 
 const RecallCard: React.FC<Props> = ({ app, run }) => (
   <section className={`${card} space-y-4`}>
-    <h2 className="text-xs font-bold text-slate-500">召回记忆</h2>
+    <h2 className="text-xs font-bold text-slate-500">召回記憶</h2>
     <LimitRow
       app={app}
       run={run}
@@ -128,13 +128,13 @@ const ModelCard: React.FC<Props> = ({ app, run, requestConfirm }) => {
 
   return (
     <section className={`${card} space-y-4`}>
-      <h2 className="text-xs font-bold text-slate-500">调模型</h2>
+      <h2 className="text-xs font-bold text-slate-500">調模型</h2>
       <div>
         <div className="flex items-center justify-between gap-3">
-          <span className="text-sm text-slate-700">每次都先问我</span>
-          <Switch aria-label="每次都先问我" checked={askEachTime} onChange={(next) => void setAsk(next)} />
+          <span className="text-sm text-slate-700">每次都先問我</span>
+          <Switch aria-label="每次都先問我" checked={askEachTime} onChange={(next) => void setAsk(next)} />
         </div>
-        {!askEachTime && <p className="mt-1 text-xs text-amber-600">它调模型不会再问你，会直接消耗你的 API 额度</p>}
+        {!askEachTime && <p className="mt-1 text-xs text-amber-600">它調模型不會再問你，會直接消耗你的 API 額度</p>}
       </div>
       {limitRow('自动每天最多', used.auto, autoPerDay, MODEL_AUTO_PER_DAY_STEPS, 'autoPerDay')}
       {limitRow('手动每天最多', used.user, userPerDay, MODEL_USER_PER_DAY_STEPS, 'userPerDay')}

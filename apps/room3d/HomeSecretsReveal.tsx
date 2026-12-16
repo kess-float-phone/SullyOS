@@ -51,13 +51,13 @@ export default function HomeSecretsReveal({charId, active, ready = true}: {charI
     return <dialog ref={dialog} className="home-secret-dialog" aria-labelledby="home-secret-title" aria-describedby="home-secret-hint" onCancel={event => event.preventDefault()}>
         <div className="home-secret-bundle">
             <header className="home-secret-heading">
-                <span className="home-secret-tag"><Envelope size={14}/> 小屋拾遗</span>
+                <span className="home-secret-tag"><Envelope size={14}/> 小屋拾遺</span>
                 <h2 id="home-secret-title">一些秘密……</h2>
-                <p id="home-secret-hint">{secret ? opened ? '藏在日常里的一点小心思' : '有些没说出口的小事，落在了纸上' : '纸条暂时没有送到'}</p>
+                <p id="home-secret-hint">{secret ? opened ? '藏在日常裡的一點小心思' : '有些沒說出口的小事，落在了紙上' : '紙條暫時沒有送到'}</p>
             </header>
             {secret && <div className="home-secret-reading" key={secret.id}>
-                {opened ? <article className="home-secret-paper" aria-label="秘密小纸条">
-                    <div className="home-secret-paper-heading"><Sparkle size={17} weight="fill"/><span>秘密小纸条</span><small>{index + 1} / {secrets.length}</small></div>
+                {opened ? <article className="home-secret-paper" aria-label="秘密小紙條">
+                    <div className="home-secret-paper-heading"><Sparkle size={17} weight="fill"/><span>秘密小紙條</span><small>{index + 1} / {secrets.length}</small></div>
                     <p>{secret.text}</p>
                     <span className="home-secret-paper-sign" aria-hidden="true"><Heart size={20}/></span>
                 </article> : <div className="home-secret-envelope" aria-hidden="true"><Envelope size={110} weight="duotone"/><span><Heart size={22} weight="fill"/></span></div>}
@@ -67,7 +67,7 @@ export default function HomeSecretsReveal({charId, active, ready = true}: {charI
                 {secret ? <>
                     <span className="home-secret-progress">{opened ? `第 ${index + 1} 张 / 共 ${secrets.length} 张` : `${secrets.length} 张小纸条，等你拆开`}</span>
                     <button ref={action} type="button" disabled={saving} onClick={() => opened ? void acknowledge() : setOpened(true)}>
-                        {saving ? '正在收好…' : !opened ? '拆开纸条' : index + 1 < secrets.length ? '读完了，下一张' : '读完了，收好纸条'}
+                        {saving ? '正在收好…' : !opened ? '拆開紙條' : index + 1 < secrets.length ? '讀完了，下一張' : '讀完了，收好紙條'}
                     </button>
                 </> : <button ref={action} type="button" onClick={() => setError('')}>回到小屋</button>}
             </footer>

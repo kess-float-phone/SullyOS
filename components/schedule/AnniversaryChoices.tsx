@@ -18,7 +18,7 @@ export default function AnniversaryChoices({ events, children }: { events: Anniv
                 <input
                     className="tc-choice-search w-full min-h-[36px] rounded-xl border border-[#dfd7cb] bg-white px-3 py-1.5 text-xs text-[#4b3d37] placeholder:text-[#9c8e82] outline-none focus:border-[#688da8]"
                     aria-label="搜索小卡纪念日"
-                    placeholder="搜索纪念日标题"
+                    placeholder="搜尋紀念日標題"
                     value={query}
                     onChange={e => { setQuery(e.target.value); setPage(0); }}
                 />
@@ -41,7 +41,7 @@ export default function AnniversaryChoices({ events, children }: { events: Anniv
             </div>
         )}
         {rows.slice(current * PAGE_SIZE, (current + 1) * PAGE_SIZE).map(children)}
-        {!rows.length && searchable && <small className="tc-choice-empty block py-3 text-center text-xs text-[#8a7a66]">没有匹配的纪念日</small>}
+        {!rows.length && searchable && <small className="tc-choice-empty block py-3 text-center text-xs text-[#8a7a66]">沒有匹配的紀念日</small>}
         <ContractPager page={current} count={rows.length} onPage={setPage} />
     </>;
 }

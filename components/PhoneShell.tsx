@@ -283,31 +283,31 @@ const DisclaimerPopup: React.FC<{ onAccept: () => void }> = ({ onAccept }) => (
     <div className="relative w-full max-w-sm bg-white text-slate-800 rounded-[2.5rem] shadow-2xl overflow-hidden animate-slide-up">
       {/* Header */}
       <div className="pt-7 pb-3 px-6 text-center">
-        <h2 className="text-lg font-extrabold text-slate-800">使用与授权说明</h2>
-        <p className="text-[11px] text-slate-400 mt-1">SullyOS · 糯米机</p>
+        <h2 className="text-lg font-extrabold text-slate-800">使用與授權說明</h2>
+        <p className="text-[11px] text-slate-400 mt-1">SullyOS · 糯米機</p>
       </div>
 
       {/* Content */}
       <div className="px-6 pb-4 max-h-[55vh] overflow-y-auto no-scrollbar space-y-3">
         <p className="text-[13px] text-slate-600 leading-relaxed">
-          本项目「SullyOS·糯米机」是一个<strong className="text-slate-800">源码可见、免费使用</strong>的项目。欢迎二改，源码许可不包含官方服务的访问权限。
+          本專案「SullyOS·糯米機」是一個<strong className="text-slate-800">原始碼可見、免費使用</strong>的專案。歡迎二改，原始碼許可不包含官方服務的訪問許可權。
         </p>
-        <p className="text-[13px] text-slate-600 leading-relaxed">二改权限通过官方 DC 社区授予，社区不定期开放。社区成员的二改可以自用，也可以分享给别人用：请署名原作（SullyOS）、不作商业用途、换成自己部署的后端，不冒充官方。未经另行许可，不得分发官方原版或以原版打包的整合包。</p>
-        <p className="text-[13px] text-slate-600 leading-relaxed">官方服务受后端容量限制，请勿向社区外转发访问入口、邀请信息或下载资源，也请勿自行组织对外推广。二改不包含共享官方后端资源。</p>
-        <p className="text-[13px] text-slate-600 leading-relaxed">完整规则以随版本提供的源码许可、二改指南与社区授权说明为准；旧版本既有许可及第三方许可分别适用。</p>
+        <p className="text-[13px] text-slate-600 leading-relaxed">二改許可權透過官方 DC 社群授予，社群不定期開放。社群成員的二改可以自用，也可以分享給別人用：請署名原作（SullyOS）、不作商業用途、換成自己部署的後端，不冒充官方。未經另行許可，不得分發官方原版或以原版打包的整合包。</p>
+        <p className="text-[13px] text-slate-600 leading-relaxed">官方服務受後端容量限制，請勿向社群外轉發訪問入口、邀請資訊或下載資源，也請勿自行組織對外推廣。二改不包含共享官方後端資源。</p>
+        <p className="text-[13px] text-slate-600 leading-relaxed">完整規則以隨版本提供的原始碼許可、二改指南與社群授權說明為準；舊版本既有許可及第三方許可分別適用。</p>
         <ul className="text-[12px] text-slate-500 leading-relaxed space-y-1.5 list-none">
-          <li className="flex gap-2"><span className="shrink-0">•</span><span>在法律允许的范围内，本软件按现状提供，不附带保证；法律规定不得排除或限制的责任除外。</span></li>
-          <li className="flex gap-2"><span className="shrink-0">•</span><span>用户应自行承担使用本软件的一切风险，包括但不限于数据丢失、设备损坏等。</span></li>
-          <li className="flex gap-2"><span className="shrink-0">•</span><span>本软件生成的任何 AI 内容均不代表作者立场，用户需自行判断内容的准确性与合规性。</span></li>
-          <li className="flex gap-2"><span className="shrink-0">•</span><span>禁止将本软件用于任何违反当地法律法规的用途。</span></li>
+          <li className="flex gap-2"><span className="shrink-0">•</span><span>在法律允許的範圍內，本軟體按現狀提供，不附帶保證；法律規定不得排除或限制的責任除外。</span></li>
+          <li className="flex gap-2"><span className="shrink-0">•</span><span>使用者應自行承擔使用本軟體的一切風險，包括但不限於資料丟失、裝置損壞等。</span></li>
+          <li className="flex gap-2"><span className="shrink-0">•</span><span>本軟體生成的任何 AI 內容均不代表作者立場，使用者需自行判斷內容的準確性與合規性。</span></li>
+          <li className="flex gap-2"><span className="shrink-0">•</span><span>禁止將本軟體用於任何違反當地法律法規的用途。</span></li>
         </ul>
 
         {/* Highlighted warning */}
         <div className="bg-red-50 border-2 border-red-200 rounded-2xl p-4 mt-3">
           <p className="text-[13px] font-bold text-red-600 text-center leading-relaxed">
-            本程序完全免费！<br />
-            如果您是通过<span className="underline decoration-2 decoration-red-400">付费购买</span>获得此程序的，说明您已被倒卖欺骗。<br />
-            请向售卖者维权追责！
+            本程式完全免費！<br />
+            如果您是透過<span className="underline decoration-2 decoration-red-400">付費購買</span>獲得此程式的，說明您已被倒賣欺騙。<br />
+            請向售賣者維權追責！
           </p>
         </div>
       </div>
@@ -318,7 +318,7 @@ const DisclaimerPopup: React.FC<{ onAccept: () => void }> = ({ onAccept }) => (
           onClick={onAccept}
           className="w-full py-3 bg-primary text-white font-bold rounded-2xl active:scale-95 transition-transform text-sm"
         >
-          我已知悉，继续使用
+          我已知悉，繼續使用
         </button>
       </div>
     </div>
@@ -350,14 +350,14 @@ const ImportRecoveryPopup: React.FC<{
       <div className="absolute inset-0 bg-black/60 backdrop-blur-md" />
       <div className="relative w-full max-w-sm bg-white/95 backdrop-blur-xl rounded-[2.5rem] shadow-2xl border border-white/30 overflow-hidden animate-slide-up">
         <div className="pt-7 pb-3 px-6 text-center">
-          <h2 className="text-lg font-extrabold text-slate-800">{hasError ? '上次导入失败了' : '上次导入被中断了'}</h2>
-          <p className="text-[11px] text-slate-400 mt-1">{hasError ? '错误信息已记录在本机' : '数据还没有完整恢复'}</p>
+          <h2 className="text-lg font-extrabold text-slate-800">{hasError ? '上次匯入失敗了' : '上次匯入被中斷了'}</h2>
+          <p className="text-[11px] text-slate-400 mt-1">{hasError ? '錯誤資訊已記錄在本機' : '資料還沒有完整恢復'}</p>
         </div>
 
         <div className="px-6 pb-4 space-y-3 max-h-[58vh] overflow-y-auto no-scrollbar">
           <p className="text-[13px] text-slate-600 leading-relaxed">
             {hasError
-              ? '系统检测到上一次导入过程中发生了错误。请重新导入同一个备份文件，避免数据只恢复了一半。'
+              ? '系統檢測到上一次匯入過程中發生了錯誤。請重新匯入同一個備份檔案，避免資料只恢復了一半。'
               : `系统检测到上一次导入没有走到完成步骤，可能是${IS_IOS_PACKAGE ? ' App ' : '浏览器'}或系统在导入过程中强制重启了。请重新导入同一个备份文件，避免数据只恢复了一半。`}
           </p>
           {hasError && (
@@ -366,16 +366,16 @@ const ImportRecoveryPopup: React.FC<{
             </div>
           )}
           <div className="bg-amber-50 border border-amber-200 rounded-2xl p-3 text-[12px] text-amber-700 leading-relaxed">
-            <div>中断阶段：{phaseLabel}{marker.stage ? ` · ${marker.stage}` : ''}</div>
+            <div>中斷階段：{phaseLabel}{marker.stage ? ` · ${marker.stage}` : ''}</div>
             {marker.current && <div>当前部分：{marker.current}</div>}
-            {hasItemProgress && <div>条目进度：{marker.itemDone || 0}/{marker.itemTotal}</div>}
-            {hasAssetProgress && <div>素材进度：{marker.assetDone || 0}/{marker.assetTotal}</div>}
+            {hasItemProgress && <div>條目進度：{marker.itemDone || 0}/{marker.itemTotal}</div>}
+            {hasAssetProgress && <div>素材進度：{marker.assetDone || 0}/{marker.assetTotal}</div>}
             {marker.currentFile && (
               <div className="break-all">当前文件：{marker.currentFile}{currentFileSize ? ` · ${currentFileSize}` : ''}</div>
             )}
-            {startedAt && <div>开始时间：{startedAt}</div>}
-            {updatedAt && <div>最后进度：{updatedAt}</div>}
-            {marker.source && <div className="break-all">备份文件：{marker.source}{sourceSize ? ` · ${sourceSize}` : ''}</div>}
+            {startedAt && <div>開始時間：{startedAt}</div>}
+            {updatedAt && <div>最後進度：{updatedAt}</div>}
+            {marker.source && <div className="break-all">備份檔案：{marker.source}{sourceSize ? ` · ${sourceSize}` : ''}</div>}
           </div>
         </div>
 
@@ -384,13 +384,13 @@ const ImportRecoveryPopup: React.FC<{
             onClick={onLater}
             className="py-3 bg-slate-100 text-slate-600 font-bold rounded-2xl active:scale-95 transition-transform text-sm"
           >
-            稍后再说
+            稍後再說
           </button>
           <button
             onClick={onReimport}
             className="py-3 bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-bold rounded-2xl shadow-lg shadow-emerald-200 active:scale-95 transition-transform text-sm"
           >
-            去重新导入
+            去重新匯入
           </button>
         </div>
       </div>
@@ -421,9 +421,9 @@ const AppLoadingFallback: React.FC<{ onReturn?: () => void; animationEnabled?: b
     return (
       <div className="w-full h-full flex flex-col items-center justify-center bg-slate-900/95 text-white p-6 text-center space-y-4" data-statusbar-tone="light" style={{ animation: 'appLoadIn 320ms ease-out both' }}>
         <style>{`@keyframes appLoadIn{from{opacity:0}to{opacity:1}}`}</style>
-        <h2 className="text-base font-bold">加载有点慢…</h2>
+        <h2 className="text-base font-bold">載入有點慢…</h2>
         <p className="text-xs text-slate-300 max-w-xs leading-relaxed">
-          首次打开会下载并解析功能代码；网络波动或设备性能较低都可能变慢。页面仍在继续加载，若长时间没有恢复再刷新。
+          首次開啟會下載並解析功能程式碼；網路波動或裝置效能較低都可能變慢。頁面仍在繼續載入，若長時間沒有恢復再重新整理。
         </p>
         <div className="flex flex-col gap-3 w-full max-w-xs">
           <button
@@ -431,11 +431,11 @@ const AppLoadingFallback: React.FC<{ onReturn?: () => void; animationEnabled?: b
             onClick={() => { trackEvent('卡死页点刷新恢复'); window.location.reload(); }}
             className="w-full px-6 py-3 bg-red-600 rounded-full font-bold text-sm shadow-lg active:scale-95 transition-transform"
           >
-            刷新恢复
+            重新整理恢復
           </button>
           {import.meta.env.MODE !== 'capacitor' && (
             <a href={`${import.meta.env.BASE_URL}recover.html`} className="w-full px-4 py-2 bg-slate-700 rounded-full text-xs font-bold">
-              检查更新并修复
+              檢查更新並修復
             </a>
           )}
           {onReturn && (
@@ -921,7 +921,7 @@ const PhoneShell: React.FC = () => {
   if (deploymentNotice.blocked) {
     return <div className="w-full h-full" style={{ background: '#05060f' }}>
       {deploymentNotice.source === 'checking'
-        ? <p role="status" className="p-6 text-center text-sm text-slate-300">正在确认版本来源…</p>
+        ? <p role="status" className="p-6 text-center text-sm text-slate-300">正在確認版本來源…</p>
         : deploymentNotice.source !== 'official' && <DeploymentNotice source={deploymentNotice.source} onAccept={deploymentNotice.accept} />}
     </div>;
   }
@@ -993,10 +993,10 @@ const PhoneShell: React.FC = () => {
            </div>
            {acnhSkin ? (
                <div className="text-lg tracking-widest opacity-90 mt-2 text-xs font-bold flex items-center justify-center gap-1.5">
-                   <span>🍃</span><span>无人岛生活</span><span>🍃</span>
+                   <span>🍃</span><span>無人島生活</span><span>🍃</span>
                </div>
            ) : (
-               <div className="text-lg tracking-widest opacity-90 mt-2 uppercase text-xs font-bold">SullyOS·糯米机 Simulation</div>
+               <div className="text-lg tracking-widest opacity-90 mt-2 uppercase text-xs font-bold">SullyOS·糯米機 Simulation</div>
            )}
         </div>}
 
@@ -1012,7 +1012,7 @@ const PhoneShell: React.FC = () => {
                             <span className="text-[10px] opacity-70">刚刚</span>
                         </div>
                         <div className="text-xs opacity-90 truncate">
-                            {unreadCount > 1 ? `收到 ${unreadCount} 条新消息` : '发来了一条新消息'}
+                            {unreadCount > 1 ? `收到 ${unreadCount} 条新消息` : '發來了一條新訊息'}
                         </div>
                     </div>
                 </div>
@@ -1191,8 +1191,8 @@ const PhoneShell: React.FC = () => {
               style={{ top: 'calc(var(--chrome-top) - var(--sully-top-banners, 0px))' }}
             >
               <span className="w-2 h-2 rounded-full bg-white animate-ping" />
-              <span>通话中 · {suspendedCall!.charName}</span>
-              <span className="opacity-70">点击返回</span>
+              <span>通話中 · {suspendedCall!.charName}</span>
+              <span className="opacity-70">點選返回</span>
             </button>
           )}
           {showDateBanner && (
@@ -1201,8 +1201,8 @@ const PhoneShell: React.FC = () => {
               className="absolute left-0 w-full h-7 z-[55] flex items-center justify-center gap-2 bg-rose-400 text-white text-xs font-bold cursor-pointer active:bg-rose-500 transition-colors"
               style={{ top: `calc(var(--chrome-top) - var(--sully-top-banners, 0px)${showCallBanner ? ` + ${TOP_BANNER_REM}rem` : ''})` }}
             >
-              <span>见面中 · {suspendedDate!.charName}</span>
-              <span className="opacity-70">点击返回</span>
+              <span>見面中 · {suspendedDate!.charName}</span>
+              <span className="opacity-70">點選返回</span>
             </button>
           )}
 

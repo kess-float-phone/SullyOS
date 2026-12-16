@@ -87,17 +87,17 @@ const LifeSimSettingsPanel: React.FC<{
                 <div className="overflow-y-auto overflow-x-hidden no-scrollbar flex-1" style={{ padding: 10 }}>
                     <div className="retro-inset" style={{ padding: '6px 8px', marginBottom: 10 }}>
                         <p style={{ fontSize: 10, color: '#6a6181', lineHeight: 1.6 }}>
-                            这里可以分别控制这局 LifeSim 允许哪些角色参与，以及是否给 LifeSim 单独指定一套 API（所有改动自动保存）。
+                            這裡可以分別控制這局 LifeSim 允許哪些角色參與，以及是否給 LifeSim 單獨指定一套 API（所有改動自動儲存）。
                         </p>
                     </div>
 
                     <div style={{ fontSize: 10, fontWeight: 700, color: '#6f6780', marginBottom: 6, letterSpacing: '0.04em' }}>
-                        参与角色
+                        參與角色
                     </div>
 
                     <div className="flex gap-2 mb-2">
                         <button onClick={() => { onSelectAll(); trackEvent('全选参与角色'); }} className="retro-btn" style={{ padding: '4px 10px', fontSize: 10 }}>
-                            全选
+                            全選
                         </button>
                         <button onClick={() => { onSelectNone(); trackEvent('清空参与角色'); }} className="retro-btn" style={{ padding: '4px 10px', fontSize: 10 }}>
                             清空
@@ -130,7 +130,7 @@ const LifeSimSettingsPanel: React.FC<{
                                     <div style={{ flex: 1, minWidth: 0 }}>
                                         <div style={{ fontSize: 11, fontWeight: 700, color: '#504a61' }}>{char.name}</div>
                                         <div style={{ fontSize: 9, color: '#8b8499', lineHeight: 1.5, overflowWrap: 'anywhere' }}>
-                                            {char.description || '暂无描述'}
+                                            {char.description || '暫無描述'}
                                         </div>
                                     </div>
                                     <div style={{ color: active ? '#5b8fa8' : '#a7a0b6', flexShrink: 0 }}>
@@ -144,7 +144,7 @@ const LifeSimSettingsPanel: React.FC<{
                     <div className="retro-divider" style={{ margin: '12px 0 10px' }} />
 
                     <div style={{ fontSize: 10, fontWeight: 700, color: '#6f6780', marginBottom: 6, letterSpacing: '0.04em' }}>
-                        LifeSim 独立 API
+                        LifeSim 獨立 API
                     </div>
 
                     <div className="bg-white/95 rounded-xl p-3 border border-black/10">
@@ -153,7 +153,7 @@ const LifeSimSettingsPanel: React.FC<{
                             value={useIndependent ? independentApi : undefined}
                             onCommit={(next) => onSaveApiSettings(next)}
                             followButtonLabel="恢复跟随全局主 API"
-                            helperText="未配置时使用全局主对话 API；绑定预设或填写后自动保存进当前存档。"
+                            helperText="未配置時使用全域主對話 API；繫結預設或填寫後自動儲存進目前存檔。"
                             meta={{ appId: 'lifesim', appName: '模拟人生' }}
                         />
                     </div>

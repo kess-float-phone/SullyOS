@@ -341,15 +341,15 @@ export const WorkoutRoutineStudio: React.FC<WorkoutRoutineStudioProps> = ({
     return (
         <OrnateTicketPlaque withTape className="space-y-3">
             <OrnateSectionTitle
-                title="图文跟练动作本"
-                subtitle="每组动作可附 0～4 张步骤图（如起始位、发力位、还原位），开练时同步展示方便记忆。"
+                title="圖文跟練動作本"
+                subtitle="每組動作可附 0～4 張步驟圖（如起始位、發力位、還原位），開練時同步展示方便記憶。"
                 rightSlot={
                     <button
                         type="button"
                         onClick={() => (showComposer ? setShowComposer(false) : openNewComposer())}
                         className="px-3.5 py-1.5 text-xs font-bold lf-btn-primary"
                     >
-                        {showComposer ? '收起编排' : '+ 新建动作单'}
+                        {showComposer ? '收起編排' : '+ 新建動作單'}
                     </button>
                 }
             />
@@ -364,14 +364,14 @@ export const WorkoutRoutineStudio: React.FC<WorkoutRoutineStudioProps> = ({
                 <OrnateFanCard alt className="space-y-3">
                     <div className="flex items-center justify-between gap-2">
                         <span className="text-xs font-bold" style={{ color: 'var(--lf-crimson)' }}>
-                            ✦ {editingRoutine ? `编辑动作单：${editingRoutine.title}` : '新建图文跟练动作单'}
+                            ✦ {editingRoutine ? `编辑动作单：${editingRoutine.title}` : '新建圖文跟練動作單'}
                         </span>
                         <button
                             type="button"
                             onClick={() => setShowAiHelper(v => !v)}
                             className="px-2.5 py-1 text-[10.5px] font-bold lf-btn-brass bg-white"
                         >
-                            {showAiHelper ? '收起 AI 辅助 ▴' : '✦ AI 从文字/视频填草稿 ▾'}
+                            {showAiHelper ? '收起 AI 輔助 ▴' : '✦ AI 從文字/影片填草稿 ▾'}
                         </button>
                     </div>
 
@@ -383,14 +383,14 @@ export const WorkoutRoutineStudio: React.FC<WorkoutRoutineStudioProps> = ({
                                     onClick={() => setAiHelperMode('text')}
                                     className={`flex-1 py-1 text-[11px] font-bold ${aiHelperMode === 'text' ? 'lf-btn-primary' : 'lf-btn-brass'}`}
                                 >
-                                    粘贴动作文字生成草稿
+                                    貼上動作文字生成草稿
                                 </button>
                                 <button
                                     type="button"
                                     onClick={() => setAiHelperMode('video')}
                                     className={`flex-1 py-1 text-[11px] font-bold ${aiHelperMode === 'video' ? 'lf-btn-primary' : 'lf-btn-brass'}`}
                                 >
-                                    本地视频抽帧草稿
+                                    本地影片抽幀草稿
                                 </button>
                             </div>
                             {aiHelperMode === 'text' ? (
@@ -408,7 +408,7 @@ export const WorkoutRoutineStudio: React.FC<WorkoutRoutineStudioProps> = ({
                                         onClick={handleAiTextToDraft}
                                         className="w-full py-1.5 text-xs font-bold lf-btn-primary disabled:opacity-50"
                                     >
-                                        {busyStage || '整理进下方动作列表'}
+                                        {busyStage || '整理進下方動作列表'}
                                     </button>
                                 </div>
                             ) : (
@@ -419,7 +419,7 @@ export const WorkoutRoutineStudio: React.FC<WorkoutRoutineStudioProps> = ({
                                             checked={saveVideoThumbs}
                                             onChange={e => setSaveVideoThumbs(e.target.checked)}
                                         />
-                                        <span>自动截取初始姿势图（原视频不落库，生成后可继续补满 4 张步骤图）</span>
+                                        <span>自動擷取初始姿勢圖（原影片不落庫，生成後可繼續補滿 4 張步驟圖）</span>
                                     </label>
                                     <button
                                         type="button"
@@ -427,7 +427,7 @@ export const WorkoutRoutineStudio: React.FC<WorkoutRoutineStudioProps> = ({
                                         onClick={() => videoInputRef.current?.click()}
                                         className="w-full py-1.5 text-xs font-bold lf-btn-primary disabled:opacity-50"
                                     >
-                                        {busyStage || '选择本地短跟练视频提取草稿'}
+                                        {busyStage || '選擇本地短跟練影片提取草稿'}
                                     </button>
                                 </div>
                             )}
@@ -437,7 +437,7 @@ export const WorkoutRoutineStudio: React.FC<WorkoutRoutineStudioProps> = ({
                     <input
                         value={draftTitle}
                         onChange={e => setDraftTitle(e.target.value)}
-                        placeholder="动作单名称（如：睡前 8 分钟体态拉伸 / 臀腿弹力带）"
+                        placeholder="動作單名稱（如：睡前 8 分鐘體態拉伸 / 臀腿彈力帶）"
                         className="lf-ruled-input w-full font-bold"
                     />
 
@@ -475,7 +475,7 @@ export const WorkoutRoutineStudio: React.FC<WorkoutRoutineStudioProps> = ({
                                 <input
                                     value={mv.cue}
                                     onChange={e => setDraftMoves(list => list.map((x, i) => (i === idx ? { ...x, cue: e.target.value } : x)))}
-                                    placeholder="发力要领或呼吸提示（可选）"
+                                    placeholder="發力要領或呼吸提示（可選）"
                                     className="w-full bg-transparent text-[11px] outline-none"
                                     style={{ color: 'var(--lf-muted)' }}
                                 />
@@ -518,7 +518,7 @@ export const WorkoutRoutineStudio: React.FC<WorkoutRoutineStudioProps> = ({
                                             }}
                                         >
                                             {LifeIcons.camera('currentColor')}
-                                            <span>+ 配图 ({mv.thumbRefs.length}/{MAX_MOVE_THUMBS})</span>
+                                            <span>+ 配圖 ({mv.thumbRefs.length}/{MAX_MOVE_THUMBS})</span>
                                         </button>
                                     )}
                                 </div>
@@ -529,7 +529,7 @@ export const WorkoutRoutineStudio: React.FC<WorkoutRoutineStudioProps> = ({
                                         onClick={() => setDraftMoves(list => list.map((x, i) => (i === idx ? { ...x, isRest: !x.isRest } : x)))}
                                         className={`px-2.5 py-0.5 text-[10px] ${mv.isRest ? 'lf-btn-primary' : 'lf-btn-brass'}`}
                                     >
-                                        {mv.isRest ? '✓ 休息间隙' : '设为休息组'}
+                                        {mv.isRest ? '✓ 休息間隙' : '設為休息組'}
                                     </button>
                                     <div className="flex items-center gap-1.5" style={{ color: 'var(--lf-muted)' }}>
                                         <button type="button" disabled={idx === 0} onClick={() => moveRowStep(idx, -1)} className="px-1 disabled:opacity-30">↑</button>
@@ -553,7 +553,7 @@ export const WorkoutRoutineStudio: React.FC<WorkoutRoutineStudioProps> = ({
                             onClick={() => setDraftMoves(list => [...list, { id: `dm-${Date.now()}`, name: '', sec: '45', cue: '', isRest: false, thumbRefs: [] }])}
                             className="py-2 text-xs font-bold lf-btn-brass bg-white"
                         >
-                            + 加动作
+                            + 加動作
                         </button>
                         <button
                             type="button"
@@ -567,7 +567,7 @@ export const WorkoutRoutineStudio: React.FC<WorkoutRoutineStudioProps> = ({
                             onClick={handleSaveDraft}
                             className="py-2 text-xs font-bold lf-btn-primary"
                         >
-                            ✦ 保存动作单
+                            ✦ 儲存動作單
                         </button>
                     </div>
                 </OrnateFanCard>
@@ -577,7 +577,7 @@ export const WorkoutRoutineStudio: React.FC<WorkoutRoutineStudioProps> = ({
             {routines.length === 0 ? (
                 <div className="py-5 px-3 text-center rounded-2xl" style={{ background: 'var(--lf-card-alt)', border: '1px dashed var(--lf-rule-strong)' }}>
                     <p className="text-xs" style={{ color: 'var(--lf-muted)' }}>
-                        还没有跟练动作单，点右上角「+ 新建动作单」，每组动作可配 0～4 张步骤图。
+                        還沒有跟練動作單，點右上角「+ 新建動作單」，每組動作可配 0～4 張步驟圖。
                     </p>
                 </div>
             ) : (
@@ -598,7 +598,7 @@ export const WorkoutRoutineStudio: React.FC<WorkoutRoutineStudioProps> = ({
                                             <span className="truncate">{r.title}</span>
                                         </div>
                                         <div className="text-[11px] mt-0.5 tabular-nums" style={{ color: 'var(--lf-muted)' }}>
-                                            共 {r.moves.length} 组 · {formatSecondsClock(r.totalDurationSec)}
+                                            共 {r.moves.length} 組 · {formatSecondsClock(r.totalDurationSec)}
                                             {totalThumbs > 0 ? ` · ${totalThumbs} 张参考图` : ''}
                                         </div>
                                     </button>
@@ -607,7 +607,7 @@ export const WorkoutRoutineStudio: React.FC<WorkoutRoutineStudioProps> = ({
                                         onClick={() => onStartRoutine(r)}
                                         className="shrink-0 px-3.5 py-1.5 text-xs font-bold lf-btn-primary"
                                     >
-                                        原地开练 ›
+                                        原地開練 ›
                                     </button>
                                 </div>
 
@@ -672,7 +672,7 @@ export const WorkoutRoutineStudio: React.FC<WorkoutRoutineStudioProps> = ({
                                                                     color: 'var(--lf-crimson)',
                                                                 }}
                                                             >
-                                                                <span>+配图 ({thumbs.length}/{MAX_MOVE_THUMBS})</span>
+                                                                <span>+配圖 ({thumbs.length}/{MAX_MOVE_THUMBS})</span>
                                                             </button>
                                                         )}
                                                     </div>
@@ -686,7 +686,7 @@ export const WorkoutRoutineStudio: React.FC<WorkoutRoutineStudioProps> = ({
                                                 onClick={() => openEditComposer(r)}
                                                 className="px-3 py-1 text-[11px] font-bold lf-btn-brass bg-white"
                                             >
-                                                编辑编排与配图
+                                                編輯編排與配圖
                                             </button>
                                             <button
                                                 type="button"
@@ -694,7 +694,7 @@ export const WorkoutRoutineStudio: React.FC<WorkoutRoutineStudioProps> = ({
                                                 className="text-[11px] px-2 py-1"
                                                 style={{ color: 'var(--lf-faint)' }}
                                             >
-                                                删除动作单
+                                                刪除動作單
                                             </button>
                                         </div>
                                     </div>

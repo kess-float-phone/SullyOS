@@ -55,13 +55,13 @@ export default function StickerPicker({ label, searchLabel, options, groups, val
                 if (view !== 'closed') { close(); return; }
                 setQuery(''); setGroupQuery(''); setFilter(''); setPage(0); setView('items');
             }}>
-            <span><small>{label}</small><strong>{selected?.name || '请选择'}</strong></span><CaretDown />
+            <span><small>{label}</small><strong>{selected?.name || '請選擇'}</strong></span><CaretDown />
         </button>
         {view !== 'closed' && <div className="st-picker-panel" id={listId}>
             <label className="st-search">
                 <MagnifyingGlass aria-hidden="true" />
-                <input key={view} autoFocus type="search" aria-label={choosingGroup ? '搜索角色分组' : searchLabel}
-                    placeholder={choosingGroup ? '搜索角色分组' : searchLabel} value={search}
+                <input key={view} autoFocus type="search" aria-label={choosingGroup ? '搜尋角色分組' : searchLabel}
+                    placeholder={choosingGroup ? '搜尋角色分組' : searchLabel} value={search}
                     onChange={event => { (choosingGroup ? setGroupQuery : setQuery)(event.target.value); setPage(0); }} />
             </label>
             {groups && <button className="st-picker-filter" type="button" onClick={() => {
@@ -77,12 +77,12 @@ export default function StickerPicker({ label, searchLabel, options, groups, val
                         <span>{item.name}</span>{item.detail && <small>{item.detail}</small>}{active && <Check aria-hidden="true" />}
                     </button>;
                 })}
-                {!matches.length && <p role="status">没有找到匹配项</p>}
+                {!matches.length && <p role="status">沒有找到匹配項</p>}
             </div>
             {pages > 1 && <div className="st-foot">
-                <button type="button" disabled={!current} onClick={() => setPage(current - 1)}>上一页</button>
+                <button type="button" disabled={!current} onClick={() => setPage(current - 1)}>上一頁</button>
                 <span>{current + 1} / {pages}</span>
-                <button type="button" disabled={current + 1 >= pages} onClick={() => setPage(current + 1)}>下一页</button>
+                <button type="button" disabled={current + 1 >= pages} onClick={() => setPage(current + 1)}>下一頁</button>
             </div>}
         </div>}
     </div>;

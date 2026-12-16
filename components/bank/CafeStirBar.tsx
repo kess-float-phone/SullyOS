@@ -125,7 +125,7 @@ export function CafeStirBar({
                 <div
                     className="atelier-drink-touch"
                     role="img"
-                    aria-label="当前特调（可直接在杯面滑动搅拌）"
+                    aria-label="目前特調（可直接在杯麵滑動攪拌）"
                     data-shaking={shaking ? 'true' : 'false'}
                     onContextMenu={(e) => e.preventDefault()}
                     onPointerDown={handlePointerDown}
@@ -150,20 +150,20 @@ export function CafeStirBar({
                 </div>
             </div>
 
-            <div className="atelier-stir-bar" role="group" aria-label="吧台手法">
+            <div className="atelier-stir-bar" role="group" aria-label="吧檯手法">
                 <button type="button" onClick={handleQuickRibbon}>
-                    挑云纹
+                    挑雲紋
                 </button>
                 <button type="button" onClick={handleShake}>
-                    雪克摇
+                    雪克搖
                 </button>
                 {amount > 0 && (
                     <button type="button" onClick={handleResetStrata}>
-                        重分层
+                        重分層
                     </button>
                 )}
                 <button type="button" onClick={() => setShowNote((v) => !v)}>
-                    {showNote ? '收起品鉴' : '试饮笺'}
+                    {showNote ? '收起品鑑' : '試飲箋'}
                 </button>
             </div>
 

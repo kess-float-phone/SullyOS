@@ -171,8 +171,8 @@ const CharCreatorDevApp: React.FC = () => {
             <div className="flex items-center gap-2 px-4 pb-2 shrink-0" data-statusbar-tone="light" style={{ paddingTop: 'max(0.75rem, var(--chrome-top))' }}>
                 <button onClick={closeApp} className="p-1.5 -ml-1.5 rounded-full active:bg-white/10"><ArrowLeft size={22} weight="bold" /></button>
                 <Wrench size={18} weight="fill" className="text-amber-300" />
-                <span className="text-lg font-bold">捏脸部件 · 开发</span>
-                <span className="ml-auto text-[10px] text-white/40">{parts.length} 个自定义</span>
+                <span className="text-lg font-bold">捏臉部件 · 開發</span>
+                <span className="ml-auto text-[10px] text-white/40">{parts.length} 個自訂</span>
             </div>
 
             {/* CharCreatorDev 在 SELF_SAFE_AREA_APPS 名单里（外壳不兜底），底部自己让位 home 条 */}
@@ -181,8 +181,8 @@ const CharCreatorDevApp: React.FC = () => {
                 <div className="rounded-xl p-3 border border-amber-400/30 bg-amber-400/10 flex gap-2">
                     <Warning size={16} weight="fill" className="text-amber-300 mt-0.5 shrink-0" />
                     <div className="text-[10.5px] text-amber-100/90 leading-relaxed">
-                        部件须是<b>透明背景 PNG</b>，且与捏人器画布<b>同尺寸、同锚点</b>（整幅图按位置叠层），否则会错位。
-                        新部件会注入到「特别时光」和「彼方」的捏人器里——<b>下次打开捏人器</b>时生效。
+                        部件須是<b>透明背景 PNG</b>，且與捏人器畫布<b>同尺寸、同錨點</b>（整幅圖按位置疊層），否則會錯位。
+                        新部件會注入到「特別時光」和「彼方」的捏人器裡——<b>下次開啟捏人器</b>時生效。
                     </div>
                 </div>
 
@@ -190,20 +190,20 @@ const CharCreatorDevApp: React.FC = () => {
                 <div className="rounded-xl p-3 border border-white/10 space-y-2.5" style={{ background: 'rgba(255,255,255,0.04)' }}>
                     <div className="text-[12px] font-bold text-white/90 flex items-center gap-1.5">
                         <FileArrowUp size={14} weight="bold" className="text-amber-300" />
-                        PSD 整批导入
+                        PSD 整批匯入
                     </div>
                     <button onClick={() => setShowRules(v => !v)}
                         className="text-[10.5px] font-bold text-amber-200/90 flex items-center gap-1 active:opacity-70">
-                        {showRules ? '▾' : '▸'} PSD 命名规则（给创作者看）
+                        {showRules ? '▾' : '▸'} PSD 命名規則（給創作者看）
                     </button>
                     {showRules && (
                         <div className="text-[10px] text-white/55 leading-relaxed space-y-2 rounded-lg bg-black/25 p-2.5 border border-white/10">
                             <div>
-                                <b className="text-white/85">① 结构</b>：顶层<b>图层组 = 一个类目</b>，<b>组内每个图层 = 一个部件</b>。<br />
-                                例：<code>眼睛</code> 组里放 <code>杏眼</code> / <code>圆眼</code> / <code>狐狸眼</code> 各一层 → 拆成三个眼睛部件。
+                                <b className="text-white/85">① 結構</b>：頂層<b>圖層組 = 一個類目</b>，<b>組內每個圖層 = 一個部件</b>。<br />
+                                例：<code>眼睛</code> 組裡放 <code>杏眼</code> / <code>圆眼</code> / <code>狐狸眼</code> 各一層 → 拆成三個眼睛部件。
                             </div>
                             <div>
-                                <b className="text-white/85">② 组名 = 类目</b>（下面任一名字都认，中文英文都行）：
+                                <b className="text-white/85">② 組名 = 類目</b>（下面任一名字都認，中文英文都行）：
                                 <div className="flex flex-wrap gap-1 mt-1">
                                     {CC_CATEGORIES.map(c => (
                                         <span key={c.key} className="px-1.5 py-0.5 rounded bg-white/8 text-white/75">
@@ -212,17 +212,17 @@ const CharCreatorDevApp: React.FC = () => {
                                     ))}
                                 </div>
                             </div>
-                            <div><b className="text-white/85">③ 图层名 = 部件显示名</b>，随便起（杏眼、云朵刘海…）。</div>
-                            <div><b className="text-white/85">④ 换色</b>：名字加 <code>#色</code> 强制可换色、<code>#原色</code> 强制不可换色；不写时<b>头发四类 + 眼睛默认可换色</b>，其余默认不可。</div>
-                            <div><b className="text-white/85">⑤ 显示 / 隐藏</b>：要导入的图层<b>保持显示</b>（小眼睛打开）；<b>隐藏的图层会被跳过</b>——正好用来藏草稿/参考层。图层不透明度记得拉满 100%。</div>
-                            <div><b className="text-white/85">⑥ 画布</b>：<b>472×472</b> 正方形（过大会自动缩，只要锚点/构图对齐即可）。</div>
-                            <div className="text-white/40">认不出类目也没关系，导进来后每个部件可在下面手动选类目。</div>
+                            <div><b className="text-white/85">③ 圖層名 = 部件顯示名</b>，隨便起（杏眼、雲朵劉海…）。</div>
+                            <div><b className="text-white/85">④ 換色</b>：名字加 <code>#色</code> 強制可換色、<code>#原色</code> 強制不可換色；不寫時<b>頭髮四類 + 眼睛預設可換色</b>，其餘預設不可。</div>
+                            <div><b className="text-white/85">⑤ 顯示 / 隱藏</b>：要匯入的圖層<b>保持顯示</b>（小眼睛開啟）；<b>隱藏的圖層會被跳過</b>——正好用來藏草稿/參考層。圖層不透明度記得拉滿 100%。</div>
+                            <div><b className="text-white/85">⑥ 畫布</b>：<b>472×472</b> 正方形（過大會自動縮，只要錨點/構圖對齊即可）。</div>
+                            <div className="text-white/40">認不出類目也沒關係，導進來後每個部件可在下面手動選類目。</div>
                         </div>
                     )}
                     <input ref={psdRef} type="file" accept=".psd" className="hidden" onChange={e => void onPsdFile(e.target.files?.[0])} />
                     <button onClick={() => { trackEvent('选择 PSD 文件批量导入'); psdRef.current?.click(); }} disabled={psdParsing}
                         className="w-full rounded-lg border border-dashed border-white/30 py-3 text-[11px] text-white/60 active:bg-white/5 disabled:opacity-50">
-                        {psdParsing ? '解析中…' : '选择 .psd 文件'}
+                        {psdParsing ? '解析中…' : '選擇 .psd 檔案'}
                     </button>
                     {psdWarnings.map((w, i) => (
                         <div key={i} className="text-[10px] text-amber-200/80 flex gap-1"><Warning size={12} className="shrink-0 mt-0.5" />{w}</div>
@@ -249,7 +249,7 @@ const CharCreatorDevApp: React.FC = () => {
                                         <div className="flex items-center gap-2.5 text-[10px] text-white/70">
                                             <label className="flex items-center gap-1">
                                                 <input type="checkbox" checked={p.tintable} onChange={e => updatePsdPart(idx, { tintable: e.target.checked })} className="accent-amber-400 w-3 h-3" />
-                                                可换色
+                                                可換色
                                             </label>
                                             {p.shadowSrc && <span className="flex items-center gap-0.5 text-indigo-300"><MoonStars size={11} weight="fill" />投影</span>}
                                             <button onClick={() => setPsdParts(prev => prev.filter((_, i) => i !== idx))} className="ml-auto text-red-300/80 active:text-red-300">移除</button>
@@ -265,7 +265,7 @@ const CharCreatorDevApp: React.FC = () => {
                             {/* 管理员：把这批 PSD 部件导出成「内置素材包」（PNG 文件 + 清单），可提交进仓库当全员内置 */}
                             <button onClick={() => void downloadPack(psdParts.map(toPackItem), 'psd')} disabled={exporting}
                                 className="w-full rounded-xl py-2.5 text-[12.5px] font-bold text-white/90 border border-white/20 active:bg-white/5 disabled:opacity-50 flex items-center justify-center gap-1.5">
-                                <FileArrowUp size={15} weight="bold" />{exporting ? '打包中…' : '导出为内置素材包（PNG+清单）'}
+                                <FileArrowUp size={15} weight="bold" />{exporting ? '打包中…' : '匯出為內建素材包（PNG+清單）'}
                             </button>
                         </div>
                     )}
@@ -276,7 +276,7 @@ const CharCreatorDevApp: React.FC = () => {
                     <div className="text-[12px] font-bold text-white/90">追加部件</div>
                     {/* 类目 */}
                     <div>
-                        <div className="text-[10px] text-white/50 mb-1">类目</div>
+                        <div className="text-[10px] text-white/50 mb-1">類目</div>
                         <div className="flex flex-wrap gap-1.5">
                             {CC_CATEGORIES.map(c => (
                                 <button key={c.key} onClick={() => setCategoryKey(c.key)}
@@ -293,7 +293,7 @@ const CharCreatorDevApp: React.FC = () => {
                         {src ? (
                             <img src={src} alt="" className="max-h-28 object-contain" style={{ background: 'repeating-conic-gradient(#0003 0% 25%, transparent 0% 50%) 50% / 16px 16px' }} />
                         ) : (
-                            <><UploadSimple size={20} weight="bold" className="text-white/60" /><span className="text-[11px] text-white/50">选择部件图（透明 PNG）</span></>
+                            <><UploadSimple size={20} weight="bold" className="text-white/60" /><span className="text-[11px] text-white/50">選擇部件圖（透明 PNG）</span></>
                         )}
                     </button>
                     {/* 名称 + tintable */}
@@ -301,7 +301,7 @@ const CharCreatorDevApp: React.FC = () => {
                         className="w-full rounded-lg bg-white/8 px-3 py-2 text-[13px] text-white placeholder-white/40 outline-none" />
                     <label className="flex items-center gap-2 text-[12px] text-white/80">
                         <input type="checkbox" checked={tintable} onChange={e => setTintable(e.target.checked)} className="accent-amber-400 w-4 h-4" />
-                        可换色（tintable）—— 仅当这张图是单色线稿/可着色层时勾选
+                        可換色（tintable）—— 僅當這張圖是單色線稿/可著色層時勾選
                     </label>
                     <button onClick={save} disabled={!src}
                         className="w-full rounded-xl py-2.5 text-[13px] font-bold text-black disabled:opacity-40" style={{ background: 'linear-gradient(135deg,#fbbf24,#f59e0b)' }}>
@@ -317,7 +317,7 @@ const CharCreatorDevApp: React.FC = () => {
                     </button>
                 )}
                 {parts.length === 0 ? (
-                    <p className="text-[11px] text-white/40 py-4 text-center">还没有自定义部件。</p>
+                    <p className="text-[11px] text-white/40 py-4 text-center">還沒有自訂部件。</p>
                 ) : (
                     <div className="space-y-3">
                         {Object.keys(grouped).map(key => (

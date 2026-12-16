@@ -34,10 +34,10 @@ export default function FriendFeedApi(_props: { onSaved?: () => void; onBack?: (
   }, []);
 
   return (
-    <div className="friend-feed-form ff-settings-page pb-8" aria-label="哔哔 API 配置">
+    <div className="friend-feed-form ff-settings-page pb-8" aria-label="嗶嗶 API 設定">
       <header className="ff-settings-intro">
-        <h2>哔哔用哪个 API？</h2>
-        <p>用于首页刷新、刷新评论区和用户评论后的即时接话。</p>
+        <h2>嗶嗶用哪個 API？</h2>
+        <p>用於首頁重新整理、重新整理評論區和使用者評論後的即時接話。</p>
       </header>
       {loaded && (
         // ff-system-ui：让好友圈的按钮/输入框重置跳过这块，统一 API 组件保持全站样式（friendFeed.css）
@@ -55,13 +55,13 @@ export default function FriendFeedApi(_props: { onSaved?: () => void; onBack?: (
               }
             }}
             followButtonLabel="恢复跟随角色与全局设置"
-            helperText="开启独立 API 时优先使用此处配置；恢复跟随则按『本次互动角色独立 API → 全局主对话 API』自动选择。"
+            helperText="開啟獨立 API 時優先使用此處配置；恢復跟隨則按『本次互動角色獨立 API → 全域主對話 API』自動選擇。"
             meta={{ appId: 'friend_feed', appName: '哔哔' }}
           />
         </div>
       )}
       <p className="friend-feed-settings-hint">
-        主回复里顺带互动仍用本次主 API；20% 自主浏览仍搭情绪副 API 的便车。在自发图帖下接话、刷新评论区以及分享配图，均沿用聊天的识图配置。
+        主回覆裡順帶互動仍用本次主 API；20% 自主瀏覽仍搭情緒副 API 的便車。在自發圖帖下接話、重新整理評論區以及分享配圖，均沿用聊天的識圖配置。
       </p>
       {error && (
         <p role="alert" className="friend-feed-error">

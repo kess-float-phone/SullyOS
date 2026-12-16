@@ -36,6 +36,6 @@ export default function WardrobeConfirmAction({ label, confirm, children, disabl
         <p>{children}</p>
         {error && <p role="alert">{error}</p>}
         <button type="button" disabled={busy} onClick={cancel}>取消</button>
-        <button type="button" className="is-danger" disabled={busy || disabled} onClick={apply}>{busy ? '处理中…' : confirm}</button>
+        <button type="button" className="is-danger" disabled={busy || disabled} onClick={apply}>{busy ? '處理中…' : confirm}</button>
     </div>;
 }

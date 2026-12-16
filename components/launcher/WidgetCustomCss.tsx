@@ -59,9 +59,9 @@ export function LauncherWidgetCssEditor() {
     return (
         <div className="space-y-2">
             <p className="text-[11px] leading-5 text-[#8a7a66]">
-                给内置组件写 CSS，选择器要以 {LAUNCHER_WIDGET_CSS_SCOPE_HINT.replace(/`/g, '')} 开头，覆盖组件自带的样式时加 !important。
-                不能联网（外链图片、字体和 @import 都不行，图片用 data: 内嵌），也不支持把规则套在规则里写。
-                自制模板组件的样式写在模板自己的 css 里，这里改不到。也可以在「协同工作」里选「桌面组件样式」让角色帮忙写。
+                給內建元件寫 CSS，選擇器要以 {LAUNCHER_WIDGET_CSS_SCOPE_HINT.replace(/`/g, '')} 開頭，覆蓋元件自帶的樣式時加 !important。
+                不能連線（外鏈圖片、字型和 @import 都不行，圖片用 data: 內嵌），也不支援把規則套在規則裡寫。
+                自制模板元件的樣式寫在模板自己的 css 裡，這裡改不到。也可以在「協同工作」裡選「桌面元件樣式」讓角色幫忙寫。
             </p>
             <textarea
                 value={draft}
@@ -79,7 +79,7 @@ export function LauncherWidgetCssEditor() {
             <div className="rounded-2xl bg-[#f6f2ec] text-[11px] text-[#6b5d4d]">
                 <button type="button" aria-expanded={selectorsOpen} onClick={() => setSelectorsOpen(open => !open)}
                     className="flex min-h-[44px] w-full items-center justify-between px-3 font-bold">
-                    可用选择器
+                    可用選擇器
                     <CaretDown weight="bold" className={`h-3.5 w-3.5 transition-transform ${selectorsOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
                 </button>
                 {selectorsOpen && (
@@ -105,7 +105,7 @@ export function LauncherWidgetCssEditor() {
                     onClick={() => void save()}
                     className="min-h-[44px] flex-1 rounded-2xl bg-[#4b4136] text-sm font-bold text-white disabled:opacity-40"
                 >
-                    保存
+                    儲存
                 </button>
             </div>
             {confirmDialog}

@@ -206,9 +206,9 @@ export const ValentinePopup: React.FC<ValentinePopupProps> = ({ onView, onDismis
                 {/* Header */}
                 <div className="pt-8 pb-4 px-6 text-center relative">
                     <div className="text-4xl mb-3 animate-bounce">💌</div>
-                    <h2 className="text-lg font-extrabold text-slate-800">Sully好像有话对你说？</h2>
+                    <h2 className="text-lg font-extrabold text-slate-800">Sully好像有話對你說？</h2>
                     <p className="text-[11px] text-pink-400 mt-1.5 font-medium">2026 Valentine's Day Special</p>
-                    <p className="text-[10px] text-slate-400 mt-2 leading-relaxed">想听其他角色的心声？可以在桌面「特别时光」中找到</p>
+                    <p className="text-[10px] text-slate-400 mt-2 leading-relaxed">想聽其他角色的心聲？可以在桌面「特別時光」中找到</p>
                 </div>
 
                 {/* Buttons */}
@@ -217,7 +217,7 @@ export const ValentinePopup: React.FC<ValentinePopupProps> = ({ onView, onDismis
                         onClick={onView}
                         className="w-full py-3.5 bg-gradient-to-r from-pink-500 to-rose-500 text-white font-bold rounded-2xl shadow-lg shadow-pink-200 active:scale-95 transition-transform text-sm flex items-center justify-center gap-2"
                     >
-                        <span>查看</span>
+                        <span>檢視</span>
                         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4"><path fillRule="evenodd" d="M3 10a.75.75 0 0 1 .75-.75h10.638L10.23 5.29a.75.75 0 1 1 1.04-1.08l5.5 5.25a.75.75 0 0 1 0 1.08l-5.5 5.25a.75.75 0 1 1-1.04-1.08l4.158-3.96H3.75A.75.75 0 0 1 3 10Z" clipRule="evenodd" /></svg>
                     </button>
 
@@ -225,14 +225,14 @@ export const ValentinePopup: React.FC<ValentinePopupProps> = ({ onView, onDismis
                         onClick={onCheckApi}
                         className="w-full py-3 bg-slate-100 text-slate-600 font-bold rounded-2xl active:scale-95 transition-transform text-sm"
                     >
-                        我先检查API！
+                        我先檢查API！
                     </button>
 
                     <button
                         onClick={onDismiss}
                         className="w-full py-2.5 text-slate-400 text-xs font-medium active:scale-95 transition-transform"
                     >
-                        没兴趣
+                        沒興趣
                     </button>
                 </div>
             </div>
@@ -252,7 +252,7 @@ const InlineApiSetup: React.FC<{ onDone: () => void; onBack: () => void }> = ({ 
             <div className="relative w-full max-w-sm bg-white/95 backdrop-blur-xl rounded-[2.5rem] shadow-2xl border border-white/30 overflow-hidden animate-slide-up max-h-[85vh] flex flex-col">
                 <div className="px-6 pt-6 pb-2 text-center shrink-0">
                     <div className="text-2xl mb-1">🔧</div>
-                    <h3 className="text-lg font-bold text-slate-800">API 配置</h3>
+                    <h3 className="text-lg font-bold text-slate-800">API 設定</h3>
                     <p className="text-[11px] text-slate-400 mt-1">配置完成后即可查看情人节特别推送</p>
                 </div>
 
@@ -265,7 +265,7 @@ const InlineApiSetup: React.FC<{ onDone: () => void; onBack: () => void }> = ({ 
                             onCommit={(next) => {
                                 if (next) updateApiConfig(next);
                             }}
-                            helperText="此处直接修改全局主对话 API，自动保存生效。"
+                            helperText="此處直接修改全域主對話 API，自動儲存生效。"
                             meta={{ appId: 'event', appName: '节日活动' }}
                         />
                     </div>
@@ -276,7 +276,7 @@ const InlineApiSetup: React.FC<{ onDone: () => void; onBack: () => void }> = ({ 
                         返回
                     </button>
                     <button onClick={onDone} className="flex-1 py-3 bg-gradient-to-r from-pink-500 to-rose-500 text-white font-bold rounded-2xl shadow-lg shadow-pink-200 active:scale-95 transition-transform text-sm">
-                        前往查看 💌
+                        前往檢視 💌
                     </button>
                 </div>
             </div>
@@ -670,15 +670,15 @@ export const ValentineSession: React.FC<ValentineSessionProps> = ({ charId, onCl
                     <button onClick={onClose} className="p-2 -ml-2 rounded-full hover:bg-pink-50">
                         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-6 h-6 text-slate-600"><path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" /></svg>
                     </button>
-                    <span className="font-bold text-slate-700">特别时光 - 情人节</span>
+                    <span className="font-bold text-slate-700">特別時光 - 情人節</span>
                     <div className="w-8" />
                 </div>
 
                 <div className="flex-1 overflow-y-auto p-6" style={{ paddingBottom: 'calc(1.5rem + var(--safe-bottom))' }}>
                     <div className="text-center mb-6">
                         <div className="text-4xl mb-2">💝</div>
-                        <h2 className="text-lg font-bold text-slate-700">选择你想听谁说</h2>
-                        <p className="text-xs text-slate-400 mt-1">选择一位角色，聆听他们的情人节特别心声</p>
+                        <h2 className="text-lg font-bold text-slate-700">選擇你想聽誰說</h2>
+                        <p className="text-xs text-slate-400 mt-1">選擇一位角色，聆聽他們的情人節特別心聲</p>
                     </div>
 
                     <div className="grid grid-cols-2 gap-4">
@@ -702,7 +702,7 @@ export const ValentineSession: React.FC<ValentineSessionProps> = ({ charId, onCl
                         })}
                     </div>
 
-                    <p className="text-center text-[10px] text-slate-300 mt-4">长按角色可删除其情人节记录</p>
+                    <p className="text-center text-[10px] text-slate-300 mt-4">長按角色可刪除其情人節記錄</p>
                 </div>
 
                 {/* 删除确认弹窗 */}
@@ -712,9 +712,9 @@ export const ValentineSession: React.FC<ValentineSessionProps> = ({ charId, onCl
                         <div className="relative bg-white rounded-3xl p-6 max-w-xs w-full shadow-2xl">
                             <div className="text-center mb-4">
                                 <div className="text-3xl mb-2">🗑️</div>
-                                <h3 className="font-bold text-slate-700 text-base">删除情人节记录</h3>
+                                <h3 className="font-bold text-slate-700 text-base">刪除情人節記錄</h3>
                                 <p className="text-xs text-slate-400 mt-2 leading-relaxed">
-                                    将删除 <span className="font-bold text-slate-600">{characters.find(c => c.id === deleteTargetId)?.name}</span> 的情人节记录，包括存储的回忆和对应的聊天消息。此操作不可撤销。
+                                    將刪除 <span className="font-bold text-slate-600">{characters.find(c => c.id === deleteTargetId)?.name}</span> 的情人節記錄，包括儲存的回憶和對應的聊天訊息。此操作不可撤銷。
                                 </p>
                             </div>
                             <div className="flex gap-3">
@@ -751,7 +751,7 @@ export const ValentineSession: React.FC<ValentineSessionProps> = ({ charId, onCl
                     </div>
                     <div className="text-center">
                         <p className="text-pink-300 text-sm font-light tracking-widest animate-pulse">
-                            {char?.name} 正在准备要对你说的话...
+                            {char?.name} 正在準備要對你說的話...
                         </p>
                         <p className="text-pink-500/30 text-[10px] mt-2 tracking-wider">VALENTINE'S DAY 2026</p>
                     </div>
@@ -785,20 +785,20 @@ export const ValentineSession: React.FC<ValentineSessionProps> = ({ charId, onCl
             <div className="fixed inset-0 z-[9997] bg-black flex flex-col items-center justify-center animate-fade-in p-8" data-statusbar-tone="light">
                 <div className="text-center max-w-sm">
                     <div className="text-4xl mb-4">😢</div>
-                    <h2 className="text-white text-lg font-bold mb-2">暂时无法连接</h2>
+                    <h2 className="text-white text-lg font-bold mb-2">暫時無法連線</h2>
                     <p className="text-slate-400 text-sm mb-6">{errorMsg}</p>
                     <div className="flex flex-col gap-3">
                         <button
                             onClick={() => void handleRegenerate()}
                             className="w-full py-3 bg-pink-500 text-white font-bold rounded-2xl active:scale-95 transition-transform"
                         >
-                            重试
+                            重試
                         </button>
                         <button
                             onClick={() => { setPhase('select'); setErrorMsg(''); }}
                             className="w-full py-3 bg-slate-800 text-slate-300 font-bold rounded-2xl active:scale-95 transition-transform"
                         >
-                            重新选择角色
+                            重新選擇角色
                         </button>
                         <button
                             onClick={onClose}
@@ -864,7 +864,7 @@ export const ValentineSession: React.FC<ValentineSessionProps> = ({ charId, onCl
                 <button
                     onClick={(e) => { e.stopPropagation(); setShowSpriteSettings(s => !s); }}
                     className="absolute top-14 right-4 w-9 h-9 flex items-center justify-center rounded-full bg-white/10 backdrop-blur-md border border-white/20 active:scale-90 transition-transform control-zone"
-                    title="调整立绘"
+                    title="調整立繪"
                 >
                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-4 h-4 text-white/70">
                         <path strokeLinecap="round" strokeLinejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.325.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 0 1 1.37.49l1.296 2.247a1.125 1.125 0 0 1-.26 1.431l-1.003.827c-.293.241-.438.613-.43.992a7.723 7.723 0 0 1 0 .255c-.008.378.137.75.43.991l1.004.827c.424.35.534.955.26 1.43l-1.298 2.247a1.125 1.125 0 0 1-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.47 6.47 0 0 1-.22.128c-.331.183-.581.495-.644.869l-.213 1.281c-.09.543-.56.94-1.11.94h-2.594c-.55 0-1.019-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 0 1-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 0 1-1.369-.49l-1.297-2.247a1.125 1.125 0 0 1 .26-1.431l1.004-.827c.292-.24.437-.613.43-.991a6.932 6.932 0 0 1 0-.255c.007-.38-.138-.751-.43-.992l-1.004-.827a1.125 1.125 0 0 1-.26-1.43l1.297-2.247a1.125 1.125 0 0 1 1.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.086.22-.128.332-.183.582-.495.644-.869l.214-1.28Z" />
@@ -878,7 +878,7 @@ export const ValentineSession: React.FC<ValentineSessionProps> = ({ charId, onCl
                 <div className="absolute top-28 right-4 z-50 control-zone animate-fade-in" onClick={(e) => e.stopPropagation()}>
                     <div className="bg-black/70 backdrop-blur-xl rounded-2xl border border-white/15 p-4 w-56 shadow-2xl">
                         <div className="flex items-center justify-between mb-3">
-                            <span className="text-[11px] font-bold text-white/80 tracking-wide">立绘调整</span>
+                            <span className="text-[11px] font-bold text-white/80 tracking-wide">立繪調整</span>
                             <button onClick={(e) => { e.stopPropagation(); handleSaveSpriteConfig(); }} className="text-[10px] text-pink-400 font-bold">完成</button>
                         </div>
                         <div className="space-y-3">
@@ -904,7 +904,7 @@ export const ValentineSession: React.FC<ValentineSessionProps> = ({ charId, onCl
                                 <input type="range" min="-50" max="50" step="1" value={localSpriteY} onChange={(e) => setLocalSpriteY(parseInt(e.target.value))} className="w-full h-1 bg-white/20 rounded-full appearance-none cursor-pointer [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-3.5 [&::-webkit-slider-thumb]:h-3.5 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-pink-400" />
                             </div>
                             <button onClick={(e) => { e.stopPropagation(); setLocalSpriteScale(1); setLocalSpriteX(0); setLocalSpriteY(0); }} className="w-full text-[10px] text-white/40 hover:text-white/60 py-1.5 transition-colors">
-                                重置默认
+                                重置預設
                             </button>
                         </div>
                     </div>
@@ -977,13 +977,13 @@ export const ValentineSession: React.FC<ValentineSessionProps> = ({ charId, onCl
                                 className="flex-1 py-3 bg-white/10 backdrop-blur-md text-white/80 font-bold rounded-2xl border border-white/10 active:scale-95 transition-transform text-sm flex items-center justify-center gap-1.5"
                             >
                                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-4 h-4"><path strokeLinecap="round" strokeLinejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z" /></svg>
-                                查看记录
+                                檢視記錄
                             </button>
                             <button
                                 onClick={(e) => { e.stopPropagation(); onClose(); }}
                                 className="flex-1 py-3 bg-gradient-to-r from-pink-500 to-rose-500 text-white font-bold rounded-2xl shadow-lg shadow-pink-500/20 active:scale-95 transition-transform text-sm"
                             >
-                                谢谢你
+                                謝謝你
                             </button>
                         </div>
                     )}
@@ -1011,7 +1011,7 @@ export const ValentineSession: React.FC<ValentineSessionProps> = ({ charId, onCl
                                 className="px-3 py-1.5 rounded-full bg-pink-500/80 text-white text-[11px] font-bold active:scale-95 transition-transform flex items-center gap-1 disabled:opacity-50"
                             >
                                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-3.5 h-3.5"><path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3" /></svg>
-                                {isExporting ? '导出中...' : '导出长图'}
+                                {isExporting ? '匯出中...' : '匯出長圖'}
                             </button>
                         </div>
                     </div>
@@ -1185,7 +1185,7 @@ const SpecialEventCardImpl: React.FC<EventCardProps> = ({
 
                 {isPast && (
                     <div className="absolute top-4 right-4 bg-white/20 text-white/85 text-[10px] font-bold px-2 py-0.5 rounded-full border border-white/20">
-                        往期活动
+                        往期活動
                     </div>
                 )}
 
@@ -1502,7 +1502,7 @@ export const SpecialMomentsApp: React.FC = () => {
             <div className="border-b border-pink-100 bg-white/80 backdrop-blur-sm shrink-0" style={{ paddingTop: 'var(--chrome-top)' }}>
                 <div className="h-16 flex items-center justify-between px-4">
                     <BackButton onClick={closeApp} className="text-slate-600" />
-                    <span className="font-bold text-slate-700">特别时光</span>
+                    <span className="font-bold text-slate-700">特別時光</span>
                     <div className="w-8" />
                 </div>
             </div>
@@ -1514,7 +1514,7 @@ export const SpecialMomentsApp: React.FC = () => {
                     theme={THEME_QIXI}
                     icon="✦"
                     eyebrow="七 月 初 七"
-                    title="星月梦境童话"
+                    title="星月夢境童話"
                     subtitleActive="2026 七夕 — 掉进上下文夹层，寻找也正在寻找你的 TA"
                     subtitlePast="2026 七夕 — 重温那场星月梦境"
                     isPast={false}
@@ -1530,7 +1530,7 @@ export const SpecialMomentsApp: React.FC = () => {
                         theme={THEME_LIKE520}
                         icon="🌸"
                         eyebrow="5 · 2 · 0"
-                        title="如果 TA 变得小小的"
+                        title="如果 TA 變得小小的"
                         subtitleActive="2026.5.20 — 和 TA 一起度过一个小小的下午"
                         subtitlePast="2026.5.20 — 重温那个小小的下午"
                         isPast={visibility.like520.past}
@@ -1547,7 +1547,7 @@ export const SpecialMomentsApp: React.FC = () => {
                     <SpecialEventCard
                         theme={THEME_WHITEDAY}
                         icon="🍫"
-                        title="白色情人节特别活动"
+                        title="白色情人節特別活動"
                         subtitleActive="2026 White Day — 和 TA 一起 DIY 一块专属巧克力"
                         subtitlePast="2026.3.14 — 重温你们的专属巧克力"
                         isPast={visibility.whiteday.past}
@@ -1603,17 +1603,17 @@ export const QixiReplayChoiceModal: React.FC<{
             <div className="qixi-replay-modal__orbit" /><div className="qixi-replay-modal__glow" />
             <div className="qixi-replay-modal__content">
                 <div className="qixi-replay-modal__eyebrow">QIXI · MEMORY FOUND</div>
-                <h3>这场梦已经<br />留下过一次记录。</h3>
-                <p>{charName} 的上一次星线还在。你想沿原来的内容重看，还是重新召回记忆生成新的一次？</p>
+                <h3>這場夢已經<br />留下過一次記錄。</h3>
+                <p>{charName} 的上一次星線還在。你想沿原來的內容重看，還是重新召回記憶生成新的一次？</p>
                 <div className="qixi-replay-modal__choices">
                     <button type="button" data-qixi-entry-choice="replay" onClick={onReplay}>
-                        <span><b>重看上一次</b><small>不调用模型，不重复写入私聊</small></span><i>→</i>
+                        <span><b>重看上一次</b><small>不呼叫模型，不重複寫入私聊</small></span><i>→</i>
                     </button>
                     <button type="button" data-qixi-entry-choice="fresh" onClick={onFresh}>
-                        <span><b>开始新的一次</b><small>重新召回并生成；旧记录会保留到新一次完成</small></span><i>↗</i>
+                        <span><b>開始新的一次</b><small>重新召回並生成；舊記錄會保留到新一次完成</small></span><i>↗</i>
                     </button>
                 </div>
-                <button type="button" onClick={onCancel} className="qixi-replay-modal__cancel">暂时不进入</button>
+                <button type="button" onClick={onCancel} className="qixi-replay-modal__cancel">暫時不進入</button>
             </div>
         </div>
     </div>

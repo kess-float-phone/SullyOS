@@ -87,13 +87,13 @@ const HotNewsApp: React.FC = () => {
                     <div className="flex items-center gap-2 w-full">
                         <BackButton onClick={closeApp} className="text-stone-700" />
                         <h1 className="text-xl font-bold tracking-wide text-stone-800 flex items-center gap-2">
-                            <Newspaper size={22} weight="fill" /> 热点日报
+                            <Newspaper size={22} weight="fill" /> 熱點日報
                         </h1>
                         <button
                             onClick={forceRefresh}
                             disabled={loading}
                             className="ml-auto p-2 rounded-full hover:bg-black/5 active:scale-90 transition-transform disabled:opacity-40"
-                            title="真·刷新（强制重新拉取本时段）"
+                            title="真·重新整理（強制重新拉取本時段）"
                         >
                             <ArrowClockwise size={20} weight="bold" className={`text-stone-700 ${loading ? 'animate-spin' : ''}`} />
                         </button>
@@ -104,11 +104,11 @@ const HotNewsApp: React.FC = () => {
             <div className="flex-1 overflow-y-auto no-scrollbar px-4 pb-24">
                 {/* 报头 */}
                 <div className="text-center pt-4 pb-3 border-b border-stone-400">
-                    <p className="text-[10px] tracking-[0.4em] text-stone-500 uppercase">SullyOS·糯米机 Daily</p>
-                    <h2 className="text-3xl font-black tracking-tight mt-1">今 日 热 点</h2>
+                    <p className="text-[10px] tracking-[0.4em] text-stone-500 uppercase">SullyOS·糯米機 Daily</p>
+                    <h2 className="text-3xl font-black tracking-tight mt-1">今 日 熱 點</h2>
                     {snapshot && (
                         <p className="text-[11px] text-stone-500 mt-1.5">
-                            {snapshot.date} · {snapshot.slotLabel}版（{SLOT_WINDOW[snapshot.slot] || ''}） · 更新于 {fetchedTime}
+                            {snapshot.date} · {snapshot.slotLabel}版（{SLOT_WINDOW[snapshot.slot] || ''}） · 更新於 {fetchedTime}
                         </p>
                     )}
                 </div>
@@ -117,17 +117,17 @@ const HotNewsApp: React.FC = () => {
                 <div className="my-3 bg-stone-800 text-stone-100 rounded-lg px-3 py-2.5 text-[11px] leading-relaxed flex gap-2">
                     <WarningCircle size={16} weight="fill" className="shrink-0 mt-0.5 text-amber-300" />
                     <span>
-                        这只是<b>热点可视化</b>。聊天时角色会知道<b>这些热点</b>，但不一定会主动提。
-                        当作背景认知自然存在；偶尔也会主动<b>分享成新闻卡片</b>找你聊。
+                        這只是<b>熱點視覺化</b>。聊天時角色會知道<b>這些熱點</b>，但不一定會主動提。
+                        當作背景認知自然存在；偶爾也會主動<b>分享成新聞卡片</b>找你聊。
                         {realtimeConfig.newsEnabled
-                            ? '（已开启：角色会真的看到这些）'
-                            : '（未开启「实时感知 → 新闻热点」，角色暂时看不到，去设置打开后才会聊）'}
+                            ? '（已開啟：角色會真的看到這些）'
+                            : '（未開啟「實時感知 → 新聞熱點」，角色暫時看不到，去設定開啟後才會聊）'}
                     </span>
                 </div>
 
                 {/* 内容 */}
                 {loading && !snapshot && (
-                    <div className="text-center text-stone-400 py-16 text-sm">正在召回热点…</div>
+                    <div className="text-center text-stone-400 py-16 text-sm">正在召回熱點…</div>
                 )}
 
                 {error && !snapshot && (
@@ -176,7 +176,7 @@ const HotNewsApp: React.FC = () => {
 
                 {snapshot && (
                     <p className="text-center text-[10px] text-stone-400 mt-6 tracking-wide">
-                        — 数据来自 news.orz.ai 多平台热榜 · 每天 6 个时段自动更新 · 点右上角可手动刷新 —
+                        — 資料來自 news.orz.ai 多平臺熱榜 · 每天 6 個時段自動更新 · 點右上角可手動重新整理 —
                     </p>
                 )}
             </div>

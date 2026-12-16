@@ -22,15 +22,15 @@ export default function MeetingAppearanceControl({ surface, characterId }: { sur
     };
     return <div className="p-4 border-b border-slate-200">
         <div className="flex items-center justify-between gap-3">
-            <label className="text-sm text-slate-600">当前美化：
-                <select aria-label="当前美化" value={current.id} onChange={e => void apply(e.target.value as MeetingAppearance['preset'])} className="ml-1 bg-transparent font-semibold py-2">
+            <label className="text-sm text-slate-600">目前美化：
+                <select aria-label="目前美化" value={current.id} onChange={e => void apply(e.target.value as MeetingAppearance['preset'])} className="ml-1 bg-transparent font-semibold py-2">
                     {MEETING_APPEARANCES.map(item => <option key={item.id} value={item.id}>{item.id === current.id ? current.name : item.name}</option>)}
                 </select>
             </label>
-            <button onClick={() => setOpen(true)} className="text-xs text-violet-600 py-2">聊天装扮 →</button>
+            <button onClick={() => setOpen(true)} className="text-xs text-violet-600 py-2">聊天裝扮 →</button>
         </div>
         <p className="text-xs text-slate-400">{current.description}</p>
-        {open && createPortal(<div className="fixed inset-0 z-[250] bg-white text-slate-800" role="dialog" aria-modal="true" aria-label="界面美化" onKeyDown={e => { if (e.key === 'Escape') { e.stopPropagation(); if (!busy) setOpen(false); } }}>
+        {open && createPortal(<div className="fixed inset-0 z-[250] bg-white text-slate-800" role="dialog" aria-modal="true" aria-label="介面美化" onKeyDown={e => { if (e.key === 'Escape') { e.stopPropagation(); if (!busy) setOpen(false); } }}>
             <BeautyShareChannel presets={appearancePresets} onExport={exportAppearancePreset} onImport={importAppearancePreset}
                 initialCategory={surface} targetCharacterId={characterId} onBusyChange={setBusy} onBack={() => { if (!busy) setOpen(false); }} />
         </div>, document.body)}

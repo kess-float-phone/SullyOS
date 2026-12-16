@@ -44,11 +44,11 @@ const BankTodayWidget: React.FC<LauncherWidgetProps> = ({ size, editing, staticP
             <WidgetCard kind={KIND} size={size} editing={editing} onClick={open} className="flex items-center gap-2.5 px-3.5">
                 {budget > 0 && <Ring ratio={ratio} accent={accent} track={color} staticPreview={staticPreview} className="w-11 h-11" />}
                 <span className="flex-1 min-w-0 flex flex-col gap-0.5">
-                    <WidgetAppHeader app={AppID.Bank} title="今日预算" />
+                    <WidgetAppHeader app={AppID.Bank} title="今日預算" />
                     <span className="sully-widget-value block truncate text-[17px] font-bold leading-tight tabular-nums" style={{ opacity: valueOpacity }}>{money(spent)}</span>
                     {budget > 0
                         ? <span className="sully-widget-meta block truncate text-[10.5px] font-semibold opacity-65 tabular-nums" style={{ opacity: valueOpacity }}>{remainingLabel} {money(Math.abs(remaining))}</span>
-                        : today && <WidgetPlaceholder className="!text-[10.5px] truncate">还没设日预算</WidgetPlaceholder>}
+                        : today && <WidgetPlaceholder className="!text-[10.5px] truncate">還沒設日預算</WidgetPlaceholder>}
                 </span>
             </WidgetCard>
         );
@@ -57,18 +57,18 @@ const BankTodayWidget: React.FC<LauncherWidgetProps> = ({ size, editing, staticP
     if (budget <= 0) {
         return (
             <WidgetCard kind={KIND} size={size} editing={editing} onClick={open} className="flex flex-col p-3.5">
-                <WidgetAppHeader app={AppID.Bank} title="今日预算" />
+                <WidgetAppHeader app={AppID.Bank} title="今日預算" />
                 <span className="flex-1" />
                 <span className="sully-widget-label block text-[11px] font-semibold opacity-65">今天花了</span>
                 <span className="sully-widget-value block mt-0.5 text-[26px] font-bold leading-tight tabular-nums truncate" style={{ opacity: valueOpacity }}>{money(spent)}</span>
-                {today && <WidgetPlaceholder className="mt-1">还没设日预算，去存钱罐设一个</WidgetPlaceholder>}
+                {today && <WidgetPlaceholder className="mt-1">還沒設日預算，去存錢罐設一個</WidgetPlaceholder>}
             </WidgetCard>
         );
     }
 
     return (
         <WidgetCard kind={KIND} size={size} editing={editing} onClick={open} className="flex flex-col p-3.5 gap-1.5">
-            <WidgetAppHeader app={AppID.Bank} title="今日预算" />
+            <WidgetAppHeader app={AppID.Bank} title="今日預算" />
             <span className="flex-1 min-h-0 flex items-center justify-center">
                 <Ring ratio={ratio} accent={accent} track={color} staticPreview={staticPreview} className="h-full aspect-square max-h-[5.5rem]">
                     <span className="flex flex-col items-center leading-none" style={{ opacity: valueOpacity }}>

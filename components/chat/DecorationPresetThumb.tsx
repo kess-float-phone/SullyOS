@@ -17,7 +17,7 @@ export function DecorationMiniPreview({preset,category}:{preset:DecorationPreset
    category==='background'?{background:preset.parts.background||{image:null,style:'plain'},css:preset.parts.css}:{};
   return {...preset,parts};
  },[preset,category]);
- if(category==='sound')return <div className="decoration-sound-thumb" aria-hidden="true"><svg viewBox="0 0 80 48" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round"><path d="M8 21v6m10-12v18m11-23v28m11-34v40m11-32v24m11-19v14m10-10v6"/></svg><small>{preset.parts.sound?.src&&preset.parts.sound.src!=='none'?'消息提示音':'默认提示音'}</small></div>;
+ if(category==='sound')return <div className="decoration-sound-thumb" aria-hidden="true"><svg viewBox="0 0 80 48" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round"><path d="M8 21v6m10-12v18m11-23v28m11-34v40m11-32v24m11-19v14m10-10v6"/></svg><small>{preset.parts.sound?.src&&preset.parts.sound.src!=='none'?'訊息提示音':'預設提示音'}</small></div>;
  return <div className="decoration-mini-preview" aria-hidden="true"><BeautyPresetPreview data={sample} compact thumbnailPart={category==='whitebox'?'full':category}/></div>;
 }
 
@@ -29,7 +29,7 @@ export default function DecorationPresetThumb({getUsage,entry,category,disabled,
  const [usage,setUsage]=useState<WardrobeUsage>('');
  useEffect(()=>{let alive=true;setUsage('');if(preset&&getUsage)void getUsage(preset).then(value=>{if(alive)setUsage(value);});return()=>{alive=false;};},[preset,getUsage]);
  return <button className="decoration-preset-tile" aria-label={`选择 ${entry.name}`} disabled={disabled} onClick={onChoose}>
-  <span className="decoration-preset-tile-image" data-category={category}>{preset?<DecorationMiniPreview preset={preset} category={category}/>:<span className="decoration-thumbnail-loading">{error?'预览暂不可用':'载入预览…'}</span>}</span>
-  <strong>{entry.name}</strong>{usage&&<span className="wardrobe-usage">{usage}</span>}<small>选择这款 <span aria-hidden="true">↗</span></small>
+  <span className="decoration-preset-tile-image" data-category={category}>{preset?<DecorationMiniPreview preset={preset} category={category}/>:<span className="decoration-thumbnail-loading">{error?'預覽暫不可用':'載入預覽…'}</span>}</span>
+  <strong>{entry.name}</strong>{usage&&<span className="wardrobe-usage">{usage}</span>}<small>選擇這款 <span aria-hidden="true">↗</span></small>
  </button>;
 }

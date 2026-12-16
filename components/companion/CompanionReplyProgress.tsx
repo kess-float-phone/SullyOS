@@ -33,7 +33,7 @@ function phaseStatus(turn: CompanionDebugTurn, phase: CompanionPhase) {
 export function CompanionReplyProgress({ store }: { store: CompanionDebugStore }) {
   const turn = useSyncExternalStore(store.subscribe, store.getSnapshot).at(-1);
   if (!turn) return null;
-  return <div className="companion-reply-progress" role="status" aria-label="本轮回复进度" aria-live="polite">
+  return <div className="companion-reply-progress" role="status" aria-label="本輪迴覆進度" aria-live="polite">
     {(['quick', 'full'] as const).map(phase => <div key={phase} data-phase={phase}>
       <strong>{companionReplyLabel(phase)}</strong><span>{phaseStatus(turn, phase)}</span>
     </div>)}

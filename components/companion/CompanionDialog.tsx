@@ -49,7 +49,7 @@ export function CompanionDialog({ title, close, children, floating = false, tool
       {toolPage === 'home' && <span className="companion-menu-ribbon" aria-hidden="true"><Phone size={19} weight="bold"/></span>}
       {toolPage !== 'home' && <button type="button" onClick={close} aria-label="返回"><ArrowLeft size={21}/></button>}
       <h2>{title}</h2>
-      {toolPage && <button type="button" className="companion-tools-close" onClick={dismissTools} aria-label="回到通话"><X size={20}/></button>}
+      {toolPage && <button type="button" className="companion-tools-close" onClick={dismissTools} aria-label="回到通話"><X size={20}/></button>}
     </header>
     <div className="companion-sheet-content" ref={content}>{children}</div>
   </div>;

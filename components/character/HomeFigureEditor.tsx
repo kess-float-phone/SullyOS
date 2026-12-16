@@ -93,8 +93,8 @@ export default function HomeFigureEditor({paletteId, name, ownerId, value, seedS
     return <div className="home-figure-editor fixed inset-0 z-[80] flex flex-col bg-[#f4f5ef] text-[#26372c]" style={{...homelyPaletteStyle(paletteId), paddingTop: 'var(--chrome-top)', paddingBottom: 'var(--safe-bottom)'}}>
         <header className="home-figure-editor-header flex shrink-0 items-center gap-3 px-4 py-3 border-b border-black/10">
             <button className="min-h-[44px]" onClick={editingBase && state ? () => setEditingBase(false) : onClose}>{editingBase && state ? '返回 3D' : '取消'}</button>
-            <strong className="flex-1 text-sm"><small>3D 形象</small><span>{name}的造型间</span></strong>
-            {!editingBase && <button className="home-figure-save min-h-[44px] rounded-xl bg-[#466a48] px-4 text-white disabled:opacity-40" disabled={!renderParts || rebuilding || !!error} onClick={() => onSave({state, img: image, hair: {...hair, assets}, updatedAt: Date.now()})}>{rebuilding ? '准备中…' : '完成并保存'}</button>}
+            <strong className="flex-1 text-sm"><small>3D 形象</small><span>{name}的造型間</span></strong>
+            {!editingBase && <button className="home-figure-save min-h-[44px] rounded-xl bg-[#466a48] px-4 text-white disabled:opacity-40" disabled={!renderParts || rebuilding || !!error} onClick={() => onSave({state, img: image, hair: {...hair, assets}, updatedAt: Date.now()})}>{rebuilding ? '準備中…' : '完成並儲存'}</button>}
         </header>
         {editingBase ? <div className="flex-1 min-h-0"><CreatorIframe mode={ownerId === 'user' ? 'user' : 'char'} charName={name} isSully={isSully} presets={isSully ? sullyPresets() : undefined} savedState={state} draftKey={draftKey ?? `home_figure_${ownerId}`} title={`${name} · 家园形象`} subtitle="HOME FIGURE" onConfirm={confirmBase} /></div> : <div className="home-figure-editor-content flex-1 min-h-0">
             {renderParts ? <HairEditor allowSully={isSully} parts={renderParts} hair={hair} previewHair={previewHair} deferredPreview={deferred} assets={assets} onChange={change}
@@ -105,9 +105,9 @@ export default function HomeFigureEditor({paletteId, name, ownerId, value, seedS
                 canUndo={past.length > 0} canRedo={future.length > 0}
                 onUndo={() => {const last = past.at(-1); if (last) {setFuture(rows => [...rows, {hair,state,image}]); setPast(rows => rows.slice(0, -1)); restore(last);}}}
                 onRedo={() => {const last = future.at(-1); if (last) {setPast(rows => [...rows, {hair,state,image}]); setFuture(rows => rows.slice(0, -1)); restore(last);}}}
-                onReset={() => change({layers: {}, extras: [], bodyShape: hair.bodyShape})} onEditAppearance={() => {setReady(false); revision.current++; setEditingBase(true);}} appearanceImage={image} /> : <p className="p-8">正在还原 3D 形象…</p>}
+                onReset={() => change({layers: {}, extras: [], bodyShape: hair.bodyShape})} onEditAppearance={() => {setReady(false); revision.current++; setEditingBase(true);}} appearanceImage={image} /> : <p className="p-8">正在還原 3D 形象…</p>}
         </div>}
         {state && !editingBase && <CreatorRollBridge key={JSON.stringify(state)} request={ready && items ? 1 : 0} savedState={state} extraItems={items} onReady={() => setReady(true)} onResult={result => {const token = ++revision.current; decodeParts(result).then(next => {if (alive.current && token === revision.current) {setParts(next); setSourceEyeColors(result.eyeColors); setSourceEyeTints(result.eyeTints); setImage(result.image); setRebuilding(false);}}).catch(e => {if (alive.current) setError(formatUnknownError(e, '3D 形象解码失败'));});}} onError={setError} />}
-        {error && <p role="alert" className="p-3 text-sm text-red-700">{error} 请返回后重试。</p>}
+        {error && <p role="alert" className="p-3 text-sm text-red-700">{error} 請返回後重試。</p>}
     </div>;
 }

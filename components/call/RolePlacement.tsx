@@ -142,7 +142,7 @@ const fields = [
 ] as const;
 
 export function ResetRolePlacement({ control }: { control: RolePlacementControl }) {
-  return <button className="companion-link" type="button" onClick={() => commit(control, DEFAULT_PLACEMENT)}>恢复默认构图</button>;
+  return <button className="companion-link" type="button" onClick={() => commit(control, DEFAULT_PLACEMENT)}>恢復預設構圖</button>;
 }
 
 export function RolePlacementSettings({ control, expanded }: { control: RolePlacementControl; expanded?: boolean }) {
@@ -152,8 +152,8 @@ export function RolePlacementSettings({ control, expanded }: { control: RolePlac
     if (event.currentTarget.open) trackEvent('打开角色构图');
     else setDraft(undefined);
   }}>
-    <summary>角色构图</summary>
-    <p>鼠标左键拖动角色。触屏用双指移动、缩放或旋转。</p>
+    <summary>角色構圖</summary>
+    <p>滑鼠左鍵拖動角色。觸屏用雙指移動、縮放或旋轉。</p>
     {fields.map(field => {
       const current = Math.round(value[field.key] * field.factor);
       return <label key={field.key}><span>{field.label}</span><input type="range" min={field.min} max={field.max} step="1"
@@ -161,7 +161,7 @@ export function RolePlacementSettings({ control, expanded }: { control: RolePlac
         onChange={event => setDraft({ ...value, [field.key]: Number(event.target.value) / field.factor })}/>
         <output>{current}{field.unit}</output></label>;
     })}
-    <div className="call-placement-buttons"><button type="button" onClick={() => { commit(control, DEFAULT_PLACEMENT); setDraft(undefined); }}>恢复默认</button>
-      <button type="button" disabled={!draft} onClick={() => { commit(control, value); setDraft(undefined); }}>应用</button></div>
+    <div className="call-placement-buttons"><button type="button" onClick={() => { commit(control, DEFAULT_PLACEMENT); setDraft(undefined); }}>恢復預設</button>
+      <button type="button" disabled={!draft} onClick={() => { commit(control, value); setDraft(undefined); }}>應用</button></div>
   </details>;
 }

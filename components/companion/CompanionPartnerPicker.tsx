@@ -25,10 +25,10 @@ export function CompanionPartnerPicker({ archive = companionArchive, onHistoryCh
   const visible = filterCharactersByGroup(characters, groups, activeGroup);
   return <section className="companion-app companion-picker" aria-labelledby="companion-choose-title">
     <header><button type="button" aria-label="返回桌面" onClick={onBack}><ArrowLeft size={22}/></button><span>同行</span>
-      <button className="companion-archive-entry" onClick={() => { setPast(true); trackEvent('查看同行记录'); }}><ClockCounterClockwise size={18}/>同行记录</button>
+      <button className="companion-archive-entry" onClick={() => { setPast(true); trackEvent('查看同行记录'); }}><ClockCounterClockwise size={18}/>同行記錄</button>
     </header>
     <main>
-      <h1 id="companion-choose-title">选择同行伙伴</h1>
+      <h1 id="companion-choose-title">選擇同行夥伴</h1>
       <CharacterGroupFilterBar characters={characters} groups={groups} value={activeGroup} onChange={setGroup}/>
       {visible.length > 0 ? <ul>{visible.map(char => <li key={char.id}>
         <button type="button" className="companion-partner" onClick={() => onChoose(char.id)}>
@@ -38,8 +38,8 @@ export function CompanionPartnerPicker({ archive = companionArchive, onHistoryCh
           <CaretRight size={18} aria-hidden="true"/>
         </button>
       </li>)}</ul> : <div className="companion-picker-empty">
-        <p>{characters.length ? '这个分组还没有角色' : '还没有可以同行的角色'}</p>
-        {!characters.length && onAdd && <button type="button" onClick={onAdd}><UserPlus size={18}/>去神经链接添加角色</button>}
+        <p>{characters.length ? '這個分組還沒有角色' : '還沒有可以同行的角色'}</p>
+        {!characters.length && onAdd && <button type="button" onClick={onAdd}><UserPlus size={18}/>去神經連結新增角色</button>}
       </div>}
     </main>
   </section>;

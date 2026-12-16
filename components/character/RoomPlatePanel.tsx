@@ -168,7 +168,7 @@ const RoomPlatePanel: React.FC<RoomPlatePanelProps> = ({ charId, userName }) => 
             title: '删除门牌记录？',
             message: (
                 <div className="space-y-2">
-                    <p>删除后这条常驻认知不会再出现在每轮对话中：</p>
+                    <p>刪除後這條常駐認知不會再出現在每輪對話中：</p>
                     <p className="text-xs text-slate-600 bg-slate-50 border border-slate-100 rounded-xl p-2.5 leading-relaxed">{entry.text}</p>
                 </div>
             ),
@@ -231,9 +231,9 @@ const RoomPlatePanel: React.FC<RoomPlatePanelProps> = ({ charId, userName }) => 
                 <Feather size={72} weight="duotone" className="absolute -right-3 -bottom-4 text-primary/15 rotate-12 pointer-events-none" />
                 <div className="text-[10px] text-primary/50 uppercase tracking-[0.25em] font-bold">Resident Knowledge</div>
                 <p className="text-xs text-slate-500 mt-2 leading-relaxed relative z-10">
-                    门牌是角色从相处中自己蒸馏出的常驻认知——事件盒封存、认知消化时自动整理，每轮对话都在场。
+                    門牌是角色從相處中自己蒸餾出的常駐認知——事件盒封存、認知消化時自動整理，每輪對話都在場。
                 </p>
-                <p className="text-xs text-primary/65 mt-1.5 relative z-10">蒸馏的条目可以在这里改写或删除。</p>
+                <p className="text-xs text-primary/65 mt-1.5 relative z-10">蒸餾的條目可以在這裡改寫或刪除。</p>
             </div>
 
             {notice && (
@@ -246,9 +246,9 @@ const RoomPlatePanel: React.FC<RoomPlatePanelProps> = ({ charId, userName }) => 
             {totalEntries === 0 && (
                 <div className="text-center py-12 bg-gradient-to-b from-white to-primary/5 rounded-3xl border border-dashed border-primary/30">
                     <Sparkle size={28} weight="duotone" className="mx-auto text-primary/50 mb-3" />
-                    <p className="text-sm text-slate-400">门牌还是空的</p>
+                    <p className="text-sm text-slate-400">門牌還是空的</p>
                     <p className="text-xs text-slate-400 mt-2 max-w-xs mx-auto leading-relaxed">
-                        继续相处：事件盒被压缩/封存、或触发一次认知消化后，角色会自己把沉淀下来的认知写上门牌。
+                        繼續相處：事件盒被壓縮/封存、或觸發一次認知消化後，角色會自己把沉澱下來的認知寫上門牌。
                     </p>
                 </div>
             )}
@@ -278,7 +278,7 @@ const RoomPlatePanel: React.FC<RoomPlatePanelProps> = ({ charId, userName }) => 
                             </div>
 
                             {entries.length === 0 ? (
-                                <p className="text-xs text-slate-300 italic mt-3 ml-1">暂无条目</p>
+                                <p className="text-xs text-slate-300 italic mt-3 ml-1">暫無條目</p>
                             ) : (
                                 <ul className="space-y-2.5 mt-4">
                                     {entries.map((e: PlateEntry) => (
@@ -297,7 +297,7 @@ const RoomPlatePanel: React.FC<RoomPlatePanelProps> = ({ charId, userName }) => 
                                                         <Feather size={16} weight="duotone" className="text-primary/50 ml-1" />
                                                         <div className="flex gap-2">
                                                             <button onClick={() => setEditing(null)} className="text-xs font-bold text-slate-400 px-4 py-1.5 rounded-xl bg-primary/5 border border-primary/20">取消</button>
-                                                            <button onClick={commitEdit} className="text-xs font-bold text-white px-5 py-1.5 rounded-xl bg-gradient-to-r from-primary to-primary shadow-md shadow-primary/20">保存</button>
+                                                            <button onClick={commitEdit} className="text-xs font-bold text-white px-5 py-1.5 rounded-xl bg-gradient-to-r from-primary to-primary shadow-md shadow-primary/20">儲存</button>
                                                         </div>
                                                     </div>
                                                 </div>
@@ -311,7 +311,7 @@ const RoomPlatePanel: React.FC<RoomPlatePanelProps> = ({ charId, userName }) => 
                                                         <p
                                                             className="text-sm text-slate-700 leading-relaxed cursor-pointer"
                                                             onClick={() => { setMenuEntryId(null); setEditing({ room, entryId: e.id, draft: e.text }); }}
-                                                            title="点击改写"
+                                                            title="點選改寫"
                                                         >
                                                             {e.text}
                                                         </p>
@@ -342,13 +342,13 @@ const RoomPlatePanel: React.FC<RoomPlatePanelProps> = ({ charId, userName }) => 
                                                         onClick={() => { setMenuEntryId(null); setEditing({ room, entryId: e.id, draft: e.text }); }}
                                                         className="flex items-center gap-1 text-[11px] font-bold text-primary bg-primary/5 border border-primary/20 rounded-xl px-3 py-1.5"
                                                     >
-                                                        <PencilSimple size={12} weight="bold" /> 改写
+                                                        <PencilSimple size={12} weight="bold" /> 改寫
                                                     </button>
                                                     <button
                                                         onClick={() => void removeEntry(room, e)}
                                                         className="flex items-center gap-1 text-[11px] font-bold text-rose-400 bg-rose-50 border border-rose-100 rounded-xl px-3 py-1.5"
                                                     >
-                                                        <Trash size={12} weight="bold" /> 删除
+                                                        <Trash size={12} weight="bold" /> 刪除
                                                     </button>
                                                 </div>
                                             )}

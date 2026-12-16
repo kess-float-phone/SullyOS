@@ -53,14 +53,14 @@ const CallPreferencesSheet: React.FC<CallPreferencesSheetProps> = ({
         <header className="flex items-start justify-between gap-4">
           <div>
             <div className={`text-[9px] font-semibold tracking-[0.28em] ${lightTheme ? 'text-[#262239]/45' : 'text-white/35'}`}>CALL PREFERENCES</div>
-            <h2 id="call-preferences-title" className={`mt-1 text-lg font-semibold ${lightTheme ? 'text-[#262239]' : 'text-white/90'}`}>通话偏好</h2>
-            <p className={`mt-1 text-[11px] leading-5 ${lightTheme ? 'text-[#262239]/60' : 'text-white/40'}`}>只影响语音和视频通话，不改变聊天页的语音设置。</p>
+            <h2 id="call-preferences-title" className={`mt-1 text-lg font-semibold ${lightTheme ? 'text-[#262239]' : 'text-white/90'}`}>通話偏好</h2>
+            <p className={`mt-1 text-[11px] leading-5 ${lightTheme ? 'text-[#262239]/60' : 'text-white/40'}`}>只影響語音和視訊通話，不改變聊天頁的語音設定。</p>
           </div>
           <button
             type="button"
             onClick={onClose}
             className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border transition active:scale-90 ${lightTheme ? 'border-[#262239]/12 bg-[#262239]/[0.04] text-[#262239]/60' : 'border-white/12 bg-white/[0.04] text-white/55'}`}
-            aria-label="关闭通话偏好"
+            aria-label="關閉通話偏好"
           >
             <X size={15} weight="bold" />
           </button>
@@ -76,11 +76,11 @@ const CallPreferencesSheet: React.FC<CallPreferencesSheetProps> = ({
                 <Phone size={17} weight="fill" />
               </span>
               <span className="min-w-0 flex-1">
-                <span className={`block text-[13px] font-medium ${lightTheme ? 'text-[#262239]/90' : 'text-white/85'}`}>谁先开口</span>
-                <span className={`mt-0.5 block text-[10px] leading-4 ${lightTheme ? 'text-[#262239]/55' : 'text-white/38'}`}>选择电话接通后由谁先说第一句话。</span>
+                <span className={`block text-[13px] font-medium ${lightTheme ? 'text-[#262239]/90' : 'text-white/85'}`}>誰先開口</span>
+                <span className={`mt-0.5 block text-[10px] leading-4 ${lightTheme ? 'text-[#262239]/55' : 'text-white/38'}`}>選擇電話接通後由誰先說第一句話。</span>
               </span>
             </div>
-            <div className="ml-12 mt-3 grid grid-cols-2 gap-2" role="group" aria-label="谁先开口">
+            <div className="ml-12 mt-3 grid grid-cols-2 gap-2" role="group" aria-label="誰先開口">
               {([
                 { value: true, label: '对方先说' },
                 { value: false, label: '我先说' },
@@ -106,8 +106,8 @@ const CallPreferencesSheet: React.FC<CallPreferencesSheetProps> = ({
 
           {incrementalVoice !== undefined && <label className="flex items-center gap-3 py-3">
             <span className="min-w-0 flex-1">
-              <span className={`block text-[13px] font-medium ${lightTheme ? 'text-[#262239]/90' : 'text-white/85'}`}>边想边说</span>
-              <span className={`mt-0.5 block text-[10px] leading-4 ${lightTheme ? 'text-[#262239]/55' : 'text-white/38'}`}>写好一句就开始说。需要文字接口支持流式；高质量视频演出会先完成动作排练，再开始说话。</span>
+              <span className={`block text-[13px] font-medium ${lightTheme ? 'text-[#262239]/90' : 'text-white/85'}`}>邊想邊說</span>
+              <span className={`mt-0.5 block text-[10px] leading-4 ${lightTheme ? 'text-[#262239]/55' : 'text-white/38'}`}>寫好一句就開始說。需要文字介面支援串流；高質量影片演出會先完成動作排練，再開始說話。</span>
             </span>
             <input type="checkbox" checked={incrementalVoice} onChange={event => onIncrementalChange?.(event.target.checked)} className="h-5 w-5" style={{ accentColor }} />
           </label>}
@@ -120,14 +120,14 @@ const CallPreferencesSheet: React.FC<CallPreferencesSheetProps> = ({
               <SpeakerHigh size={17} weight="fill" />
             </span>
             <span className="min-w-0 flex-1">
-              <span className={`block text-[13px] font-medium ${lightTheme ? 'text-[#262239]/90' : 'text-white/85'}`}>自动播放语音</span>
-              <span className={`mt-0.5 block text-[10px] leading-4 ${lightTheme ? 'text-[#262239]/55' : 'text-white/38'}`}>默认开启并沿用你的选择。关掉后，语音和视频通话都只在你点“播放语音”时才生成，避免额外消耗额度。</span>
+              <span className={`block text-[13px] font-medium ${lightTheme ? 'text-[#262239]/90' : 'text-white/85'}`}>自動播放語音</span>
+              <span className={`mt-0.5 block text-[10px] leading-4 ${lightTheme ? 'text-[#262239]/55' : 'text-white/38'}`}>預設開啟並沿用你的選擇。關掉後，語音和視訊通話都只在你點“播放語音”時才生成，避免額外消耗額度。</span>
             </span>
             <button
               type="button"
               role="switch"
               aria-checked={preferences.voiceAutoPlay}
-              aria-label="自动播放语音"
+              aria-label="自動播放語音"
               onClick={() => onChange({ ...preferences, voiceAutoPlay: !preferences.voiceAutoPlay })}
               className="relative h-7 w-12 shrink-0 rounded-full border transition-all duration-200 active:scale-95"
               style={preferences.voiceAutoPlay
@@ -149,14 +149,14 @@ const CallPreferencesSheet: React.FC<CallPreferencesSheetProps> = ({
               <ChatCircleDots size={17} weight="fill" />
             </span>
             <span className="min-w-0 flex-1">
-              <span className={`block text-[13px] font-medium ${lightTheme ? 'text-[#262239]/90' : 'text-white/85'}`}>沉默后主动接话</span>
-              <span className={`mt-0.5 block text-[10px] leading-4 ${lightTheme ? 'text-[#262239]/55' : 'text-white/38'}`}>按需开启。通话安静较久时，对方最多主动接话两次；默认关闭，不会自行发起请求。</span>
+              <span className={`block text-[13px] font-medium ${lightTheme ? 'text-[#262239]/90' : 'text-white/85'}`}>沉默後主動接話</span>
+              <span className={`mt-0.5 block text-[10px] leading-4 ${lightTheme ? 'text-[#262239]/55' : 'text-white/38'}`}>按需開啟。通話安靜較久時，對方最多主動接話兩次；預設關閉，不會自行發起請求。</span>
             </span>
             <button
               type="button"
               role="switch"
               aria-checked={preferences.idleNudgeEnabled}
-              aria-label="沉默后主动接话"
+              aria-label="沉默後主動接話"
               onClick={() => onChange({ ...preferences, idleNudgeEnabled: !preferences.idleNudgeEnabled })}
               className="relative h-7 w-12 shrink-0 rounded-full border transition-all duration-200 active:scale-95"
               style={preferences.idleNudgeEnabled
@@ -180,13 +180,13 @@ const CallPreferencesSheet: React.FC<CallPreferencesSheetProps> = ({
                   <Microphone size={17} weight="fill" />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className={`block text-[13px] font-medium ${lightTheme ? 'text-[#262239]/90' : 'text-white/85'}`}>语音转文字（麦克风输入）</span>
+                  <span className={`block text-[13px] font-medium ${lightTheme ? 'text-[#262239]/90' : 'text-white/85'}`}>語音轉文字（麥克風輸入）</span>
                   <span className={`mt-0.5 block text-[10px] leading-4 ${lightTheme ? 'text-[#262239]/55' : 'text-white/38'}`}>
-                    选择你开口说话时走哪家识别，可与角色发声平台分开选；已填 Key 的平台才能切换。
+                    選擇你開口說話時走哪家識別，可與角色發聲平臺分開選；已填 Key 的平臺才能切換。
                   </span>
                 </span>
               </div>
-              <div className="ml-12 mt-3 grid grid-cols-2 gap-2" role="group" aria-label="语音转文字平台">
+              <div className="ml-12 mt-3 grid grid-cols-2 gap-2" role="group" aria-label="語音轉文字平臺">
                 {STT_PROVIDER_OPTIONS.map(option => {
                   const selected = activeSttProvider === option.id;
                   const configured = isSttProviderConfigured(option.id, apiConfig);
@@ -222,7 +222,7 @@ const CallPreferencesSheet: React.FC<CallPreferencesSheetProps> = ({
           onClick={onOpenSystemSettings}
           className={`mt-3 flex w-full items-center justify-center gap-2 py-2 text-[11px] transition active:opacity-60 ${lightTheme ? 'text-[#262239]/55' : 'text-white/42'}`}
         >
-          <Gear size={14} weight="fill" /> 更多语音与 API 设置
+          <Gear size={14} weight="fill" /> 更多語音與 API 設定
         </button>
       </section>
     </div>

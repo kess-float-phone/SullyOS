@@ -138,7 +138,7 @@ export const SearchBar: React.FC<{
       <input
         className="flex-1 bg-transparent outline-none text-sm placeholder:italic"
         style={{ color: C.text }}
-        placeholder="搜一首想听的歌..."
+        placeholder="搜一首想聽的歌..."
         value={value}
         onChange={(e) => onChange(e.target.value)}
         onKeyDown={(e) => { if (e.key === 'Enter') onSearch(); }}
@@ -332,7 +332,7 @@ const TogetherHeader: React.FC<{
           aria-label={`结束和 ${main.name} 的一起听`}
           className="absolute top-1 right-1.5 p-0.5 rounded-full transition-colors"
           style={{ color: C.primary, background: 'rgba(255,255,255,0.5)' }}
-          title="结束一起听"
+          title="結束一起聽"
         >
           <X size={10} weight="bold" />
         </button>
@@ -395,7 +395,7 @@ export const MiniPlayer: React.FC<{
         <div className="text-xs font-normal truncate" style={{ color: C.text }}>{name}</div>
         {regenStatus ? (
           <div className="flex items-center gap-1 text-[10px] truncate" style={{ color: C.primary, fontFamily: 'monospace' }}>
-            <span>● 重录中 ·</span>
+            <span>● 重錄中 ·</span>
             <span className="truncate" style={{ color: C.muted }}>{regenStatus}</span>
           </div>
         ) : (
@@ -415,7 +415,7 @@ export const MiniPlayer: React.FC<{
     {/* 同款歌单提示 */}
     {(!companions || companions.length === 0) && charsWithSong && charsWithSong.length > 0 && (
       <div className="mt-1.5 text-[9px] italic truncate" style={{ color: C.muted }}>
-        🎵 {charsWithSong[0].name} 的《{charsWithSong[0].playlistTitle}》里也有
+        🎵 {charsWithSong[0].name} 的《{charsWithSong[0].playlistTitle}》裡也有
         {charsWithSong.length > 1 && ` · 还有 ${charsWithSong.length - 1} 位`}
       </div>
     )}
@@ -591,11 +591,11 @@ export const SubActions: React.FC<{
   return (
     <div className="flex items-end justify-around gap-4 max-w-[280px] mx-auto">
       {onLike && <Item onClick={likeStatus === 'loading' ? undefined : onLike} active={liked}
-        label={likeStatus === 'loading' ? '读取中' : likeStatus === 'error' ? '重试' : '喜欢'} icon={heartSvg} />}
-      {showSync && onSync && <Item onClick={onSync} active label="对轴" icon={syncSvg} />}
-      {showDownload && onDownload && <Item onClick={onDownload} active label="保存" icon={downloadSvg} />}
+        label={likeStatus === 'loading' ? '讀取中' : likeStatus === 'error' ? '重試' : '喜欢'} icon={heartSvg} />}
+      {showSync && onSync && <Item onClick={onSync} active label="對軸" icon={syncSvg} />}
+      {showDownload && onDownload && <Item onClick={onDownload} active label="儲存" icon={downloadSvg} />}
       {onCyclePlayMode && <Item onClick={onCyclePlayMode} active={playMode !== 'loop'} label={playModeLabel[playMode]} icon={loopSvg} />}
-      {onAdd && <Item onClick={onAdd} label="添加" icon={addSvg} />}
+      {onAdd && <Item onClick={onAdd} label="新增" icon={addSvg} />}
     </div>
   );
 };

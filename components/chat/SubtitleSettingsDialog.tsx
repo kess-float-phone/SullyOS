@@ -29,7 +29,7 @@ function SaveChangesPrompt({ busy, error, onSave, onDiscard, onCancel }: {
         onCancel={event => { event.preventDefault(); event.stopPropagation(); onCancel(); }}
         onKeyDown={event => { if (event.key === 'Escape') event.stopPropagation(); }}>
         <h3 id={titleId}>要儲存字幕變更嗎？</h3>
-        <p id={descriptionId}>{busy ? '正在匯入字體，完成後就能儲存。' : '還有沒儲存的變更。'}</p>
+        <p id={descriptionId}>{busy ? '正在匯入字型，完成後就能儲存。' : '還有沒儲存的變更。'}</p>
         {error && <p role="alert" className="subtitle-font-error">{error}</p>}
         <button type="button" className="subtitle-save-action" disabled={busy} onClick={onSave}>儲存並返回</button>
         <button type="button" onClick={onDiscard}>不儲存並返回</button>
@@ -118,11 +118,11 @@ export default function SubtitleSettingsDialog({ value, onChange, onClose, appea
             </div>
             <p className="subtitle-settings-caption">只調整這位角色的譯文顯示</p>
             <div className="subtitle-settings-controls">
-                <label className="subtitle-settings-size"><span>字體大小 <output>{draft.fontSize}</output></span>
+                <label className="subtitle-settings-size"><span>字型大小 <output>{draft.fontSize}</output></span>
                     <input aria-label="字幕大小" type="range" min="12" max="28" step="1" value={draft.fontSize}
                         onChange={event => setDraft({ ...draft, fontSize: Number(event.target.value) })} />
                 </label>
-                <label><span>字體</span><select aria-label="字幕字體" disabled={busy} value={draft.font === 'custom' ? draft.fontId : draft.font} onChange={event => {
+                <label><span>字型</span><select aria-label="字幕字體" disabled={busy} value={draft.font === 'custom' ? draft.fontId : draft.font} onChange={event => {
                     const selected = event.target.value;
                     if (selected === 'appearance-current' && appearanceFontId) setDraft({ ...draft, font: 'custom', fontId: appearanceFontId });
                     else if (selected === 'appearance-current' && appearanceFont) void useImported(() => rememberFontDataUrl(appearanceFont, '外观字体'));
@@ -135,12 +135,12 @@ export default function SubtitleSettingsDialog({ value, onChange, onClose, appea
                 }}>
                     {Object.entries(SUBTITLE_FONTS).map(([id, font]) => <option key={id} value={id}>{font.label}</option>)}
                     {((appearanceFontId && fonts.some(font => font.id === appearanceFontId)) || appearanceFont) && <option value="appearance-current">目前外觀使用的字體</option>}
-                    {appearanceFonts.length > 0 && <optgroup label="外觀預設字體">{appearanceFonts.map((font, index) => <option key={index} value={'appearance-preset-' + index}>{font.name}</option>)}</optgroup>}
-                    {fonts.length > 0 && <optgroup label="已匯入字體">{fonts.map(font => <option key={font.id} value={font.id}>{font.name}</option>)}</optgroup>}
+                    {appearanceFonts.length > 0 && <optgroup label="外觀預設字型">{appearanceFonts.map((font, index) => <option key={index} value={'appearance-preset-' + index}>{font.name}</option>)}</optgroup>}
+                    {fonts.length > 0 && <optgroup label="已匯入字型">{fonts.map(font => <option key={font.id} value={font.id}>{font.name}</option>)}</optgroup>}
                     {draft.font === 'custom' && !fonts.some(font => font.id === draft.fontId) && <option value={draft.fontId}>已選字體（找不到檔案）</option>}
                 </select></label>
-                <div className="subtitle-font-import"><button type="button" disabled={busy} onClick={() => fileInput.current?.click()}>{busy ? '正在匯入…' : '匯入字體檔案'}</button><span>TTF / OTF / WOFF / WOFF2</span></div>
-                <input ref={fileInput} type="file" accept=".ttf,.otf,.woff,.woff2" aria-label="匯入字幕字體" hidden onChange={event => {
+                <div className="subtitle-font-import"><button type="button" disabled={busy} onClick={() => fileInput.current?.click()}>{busy ? '正在匯入…' : '匯入字型檔案'}</button><span>TTF / OTF / WOFF / WOFF2</span></div>
+                <input ref={fileInput} type="file" accept=".ttf,.otf,.woff,.woff2" aria-label="匯入字幕字型" hidden onChange={event => {
                     const file = event.target.files?.[0]; event.target.value = '';
                     if (file) void useImported(() => importFontFile(file));
                 }} />

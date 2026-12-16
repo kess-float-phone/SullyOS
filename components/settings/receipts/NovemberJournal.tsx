@@ -50,7 +50,7 @@ export default function NovemberJournal() {
         <button type="button" className="nov-journal-trigger" aria-haspopup="dialog" ref={trigger} onClick={() => {
             setIndex(0); setFailed(false); lastPageSeen.current = false; setOpen(true);
             trackEvent('打开投喂工作手记');
-        }}>翻开猫儿的 11 月工作手记 <span aria-hidden="true">↗</span></button>
+        }}>翻開貓兒的 11 月工作手記 <span aria-hidden="true">↗</span></button>
         {open && createPortal(<dialog className="nov-journal support-safe-dialog" ref={dialog} aria-labelledby={titleId}
             onCancel={e => { e.preventDefault(); e.stopPropagation(); close(); }}
             onKeyDown={e => {
@@ -60,10 +60,10 @@ export default function NovemberJournal() {
                     e.preventDefault(); turn(index + (e.key === 'ArrowLeft' ? -1 : 1));
                 }
             }}>
-            <header><h2 id={titleId}>猫儿的 11 月工作手记</h2><button type="button" aria-label="关闭工作手记" onClick={close}>×</button></header>
+            <header><h2 id={titleId}>貓兒的 11 月工作手記</h2><button type="button" aria-label="關閉工作手記" onClick={close}>×</button></header>
             {pages && current && chapter ? <>
-                <label className="nov-journal-contents">目录
-                    <select value={index} onChange={e => turn(Number(e.target.value))} aria-label="跳到手记章节或页面">
+                <label className="nov-journal-contents">目錄
+                    <select value={index} onChange={e => turn(Number(e.target.value))} aria-label="跳到手記章節或頁面">
                         {chapters?.map(part => <optgroup key={part.title} label={part.title}>
                             {part.pages.map(page => <option key={page[0]} value={pages.indexOf(page)}>{pages.indexOf(page) + 1} · {page[0]}</option>)}
                         </optgroup>)}
@@ -75,13 +75,13 @@ export default function NovemberJournal() {
                     {current.slice(1).map(paragraph => <p key={paragraph}>{paragraph}</p>)}
                 </article>
                 <footer>
-                    <button type="button" disabled={!index} onClick={() => turn(index - 1)}>上一页</button>
+                    <button type="button" disabled={!index} onClick={() => turn(index - 1)}>上一頁</button>
                     <span aria-live="polite" aria-atomic="true" aria-label={`第 ${index + 1} 页，共 ${pages.length} 页，${current[0]}`}>{index + 1} / {pages.length}</span>
                     {index < pages.length - 1
-                        ? <button type="button" onClick={() => turn(index + 1)}>下一页</button>
-                        : <button type="button" onClick={close}>合上手记</button>}
+                        ? <button type="button" onClick={() => turn(index + 1)}>下一頁</button>
+                        : <button type="button" onClick={close}>合上手記</button>}
                 </footer>
-            </> : <div className="nov-journal-loading" role="status">{failed ? <>手记暂时没能打开。 <button onClick={() => {setFailed(false); setAttempt(n => n + 1);}}>再试一次</button></> : '正在翻开手记…'}</div>}
+            </> : <div className="nov-journal-loading" role="status">{failed ? <>手記暫時沒能開啟。 <button onClick={() => {setFailed(false); setAttempt(n => n + 1);}}>再試一次</button></> : '正在翻開手記…'}</div>}
         </dialog>, document.body)}
     </>;
 }

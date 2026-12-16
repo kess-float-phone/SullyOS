@@ -39,7 +39,7 @@ export const SparkRefreshFieldEditor = ({ config, onChange }: {
                 );
             })}
             {mode === 'auto' && (
-                <div className="flex gap-1.5 pt-1" role="group" aria-label="自动刷新间隔">
+                <div className="flex gap-1.5 pt-1" role="group" aria-label="自動重新整理間隔">
                     {SPARK_INTERVAL_HOURS.map(hours => (
                         <button
                             key={hours}
@@ -55,7 +55,7 @@ export const SparkRefreshFieldEditor = ({ config, onChange }: {
             )}
             {mode !== 'cache' && (
                 <p className="px-1 pt-1 text-[11.5px] leading-relaxed text-[#a0522d]">
-                    刷新会调用你在 Spark 里用的模型 API（设置 → API 配置里的对话 API），每次都会消耗额度。
+                    重新整理會呼叫你在 Spark 裡用的模型 API（設定 → API 設定裡的對話 API），每次都會消耗額度。
                 </p>
             )}
         </div>

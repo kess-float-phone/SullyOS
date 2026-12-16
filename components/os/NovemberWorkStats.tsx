@@ -9,7 +9,7 @@ const figures = [
 ] as const;
 
 export function NovemberWorkStats() {
-    return <dl className="november-work-stats" aria-label="11 月更新与社区答疑">
+    return <dl className="november-work-stats" aria-label="11 月更新與社群答疑">
         {figures.map(([value, label]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
     </dl>;
 }

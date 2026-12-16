@@ -42,19 +42,19 @@ export default function DeploymentNotice({ source, onAccept }: {
   return <dialog ref={dialog} className="deployment-notice" aria-labelledby="deployment-notice-title"
     onCancel={event => { event.preventDefault(); event.stopPropagation(); }}>
     <header>
-      <p className="deployment-notice-brand">SullyOS · 糯米机</p>
-      <h2 ref={title} tabIndex={-1} id="deployment-notice-title">版本来源提醒</h2>
+      <p className="deployment-notice-brand">SullyOS · 糯米機</p>
+      <h2 ref={title} tabIndex={-1} id="deployment-notice-title">版本來源提醒</h2>
     </header>
     <div className="deployment-notice-content">
       <p className="deployment-notice-source">{source === 'unknown'
-        ? '无法确认当前使用的糯米机是否为官方版本。'
-        : '当前使用的糯米机版本是非官方／二改版本。'}</p>
-      <p>请确保您已确认该来源可信、代码可靠。</p>
-      <p className="deployment-notice-risk">非官方版本可能存在<strong className="text-red-700">全部聊天记录、API 密钥</strong>等敏感数据泄漏，以及<strong className="text-red-700">欺诈、恶意代码或病毒</strong>等严重风险。</p>
-      <p>糯米机官方不为使用{source === 'unknown' ? '非官方版本' : '此版本'}产生的任何问题负责。</p>
+        ? '無法確認目前使用的糯米機是否為官方版本。'
+        : '目前使用的糯米機版本是非官方／二改版本。'}</p>
+      <p>請確保您已確認該來源可信、程式碼可靠。</p>
+      <p className="deployment-notice-risk">非官方版本可能存在<strong className="text-red-700">全部聊天記錄、API 金鑰</strong>等敏感資料洩漏，以及<strong className="text-red-700">欺詐、惡意程式碼或病毒</strong>等嚴重風險。</p>
+      <p>糯米機官方不為使用{source === 'unknown' ? '非官方版本' : '此版本'}產生的任何問題負責。</p>
     </div>
     <footer><button type="button" disabled={remaining > 0} onClick={confirm}>
-      {remaining > 0 ? `确定（${remaining} 秒）` : '确定'}
+      {remaining > 0 ? `确定（${remaining} 秒）` : '確定'}
     </button></footer>
   </dialog>;
 }

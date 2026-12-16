@@ -31,7 +31,7 @@ export function VRFeedAnnotations({ meta, manageMode, onJump }: {
             {!manageMode && notes.length > PREVIEW_COUNT && (
                 <button type="button" aria-expanded={expanded} onClick={() => setExpanded(value => !value)}
                     className="min-h-8 px-2 text-[11px] text-amber-200/90 active:opacity-60">
-                    {expanded ? '收起批注' : `展开其余 ${notes.length - PREVIEW_COUNT} 条批注`}
+                    {expanded ? '收起批註' : `展开其余 ${notes.length - PREVIEW_COUNT} 条批注`}
                 </button>
             )}
         </div>

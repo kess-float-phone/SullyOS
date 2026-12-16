@@ -225,7 +225,7 @@ class AppErrorBoundary extends Component<AppErrorBoundaryProps, AppErrorBoundary
                         {!this.state.offlineRecovery && import.meta.env.MODE !== 'capacitor' && '重新載入無效時，可點「檢查更新並修復」。'}
                     </p>
                     <details className="w-full max-w-xs text-left">
-                        <summary className="cursor-pointer text-center text-xs text-slate-400">查看錯誤摘要</summary>
+                        <summary className="cursor-pointer text-center text-xs text-slate-400">檢視錯誤摘要</summary>
                         <p className="mt-2 text-xs text-slate-300 font-mono bg-black/30 p-3 rounded-2xl max-w-full overflow-auto max-h-40 select-text break-all whitespace-pre-wrap">
                             {safeErrorSummary}
                         </p>

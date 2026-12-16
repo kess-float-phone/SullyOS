@@ -255,14 +255,14 @@ const PixelHomeMap: React.FC<Props> = ({ homeState, assets, charSprite, userName
               onPointerDown={e => e.stopPropagation()}
               onClick={e => e.stopPropagation()}>
               <div className="flex items-center justify-between">
-                <span className="text-slate-200 font-bold text-[11px]">家园主题</span>
+                <span className="text-slate-200 font-bold text-[11px]">家園主題</span>
                 <button onClick={() => setThemePanelOpen(false)}
                   className="text-slate-500 hover:text-slate-200">×</button>
               </div>
-              <ThemeRow label="外围墙体" value={WALL_BORDER} onChange={v => updateTheme({ wallBorder: v })} />
-              <ThemeRow label="墙体高光" value={WALL_BORDER_LIGHT} onChange={v => updateTheme({ wallBorderLight: v })} />
-              <ThemeRow label="画布背景" value={BG_COLOR} onChange={v => updateTheme({ bgColor: v })} />
-              <ThemeRow label="楼梯亮条" value={CORRIDOR_STEP} onChange={v => updateTheme({ corridorStep: v })} />
+              <ThemeRow label="外圍牆體" value={WALL_BORDER} onChange={v => updateTheme({ wallBorder: v })} />
+              <ThemeRow label="牆體高光" value={WALL_BORDER_LIGHT} onChange={v => updateTheme({ wallBorderLight: v })} />
+              <ThemeRow label="畫布背景" value={BG_COLOR} onChange={v => updateTheme({ bgColor: v })} />
+              <ThemeRow label="樓梯亮條" value={CORRIDOR_STEP} onChange={v => updateTheme({ corridorStep: v })} />
               <button onClick={async () => {
                 const ok = await requestConfirm({
                   title: '还原默认家园主题配色？',
@@ -273,7 +273,7 @@ const PixelHomeMap: React.FC<Props> = ({ homeState, assets, charSprite, userName
                 if (ok) updateTheme(DEFAULT_HOME_THEME);
               }}
                 className="w-full py-1.5 rounded-md bg-slate-700 hover:bg-slate-600 text-slate-300">
-                还原默认
+                還原預設
               </button>
             </div>
           )}

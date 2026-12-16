@@ -13,22 +13,22 @@ function RequestPrompt({ request, title }: { request?: CompanionDebugRequest; ti
   } : undefined, [body]);
   const [copied, setCopied] = useState('');
   useEffect(() => setCopied(''), [request?.body]);
-  if (!request) return <p className="companion-debug-note">{title}：尚未提交请求。</p>;
+  if (!request) return <p className="companion-debug-note">{title}：尚未提交請求。</p>;
   return <details className="companion-debug-prompt">
-    <summary>{title} · 实际请求提示词 · {body.messages.length} 条</summary>
-    <p>模型：{body.model} · {body.stream ? '流式' : '整包'} · temperature {body.temperature} · max_tokens {body.max_tokens ?? '未指定'}</p>
-    <p>文本 {counts!.text.toLocaleString()} 字符 · 请求体 {(counts!.bytes / 1024).toFixed(1)} KiB（含附图编码；不是 Token 数）</p>
-    <p>传输层响应：{request.headers ? `提交后 ${seconds(request.headers.at - request.submitted)} · HTTP ${request.headers.status} · ${request.headers.streaming ? '流式响应' : '整包响应'}` : '尚未收到响应头'}；收到响应头不代表已生成正文。</p>
-    <p>提交于 +{seconds(request.submitted)}；首段正文：{request.firstDelta === undefined ? '未观测到（不推算首字耗时）' : `提交后 ${seconds(request.firstDelta - request.submitted)}`}</p>
+    <summary>{title} · 實際請求提示詞 · {body.messages.length} 條</summary>
+    <p>模型：{body.model} · {body.stream ? '串流' : '整包'} · temperature {body.temperature} · max_tokens {body.max_tokens ?? '未指定'}</p>
+    <p>文字 {counts!.text.toLocaleString()} 字元 · 請求體 {(counts!.bytes / 1024).toFixed(1)} KiB（含附圖編碼；不是 Token 數）</p>
+    <p>傳輸層響應：{request.headers ? `提交后 ${seconds(request.headers.at - request.submitted)} · HTTP ${request.headers.status} · ${request.headers.streaming ? '流式响应' : '整包响应'}` : '尚未收到響應頭'}；收到響應頭不代表已生成正文。</p>
+    <p>提交於 +{seconds(request.submitted)}；首段正文：{request.firstDelta === undefined ? '未觀測到（不推算首字耗時）' : `提交后 ${seconds(request.firstDelta - request.submitted)}`}</p>
     <button type="button" onClick={async () => {
       try { await navigator.clipboard.writeText(request.body); setCopied('已复制请求体'); }
       catch { setCopied('复制失败，可选中下方文字复制'); }
-    }}>复制完整请求 JSON</button><span role="status">{copied}</span>
+    }}>複製完整請求 JSON</button><span role="status">{copied}</span>
     {body.messages.map((message: { role: string; content: unknown }, index: number) => <details key={index} className="companion-debug-message">
-      <summary>{index + 1}. {message.role} · {typeof message.content === 'string' ? message.content.length : JSON.stringify(message.content)?.length ?? 0} 字符</summary>
+      <summary>{index + 1}. {message.role} · {typeof message.content === 'string' ? message.content.length : JSON.stringify(message.content)?.length ?? 0} 字元</summary>
       <pre>{typeof message.content === 'string' ? message.content : JSON.stringify(message.content, null, 2)}</pre>
     </details>)}
-    {request.response !== undefined && <details className="companion-debug-message"><summary>生成的回复全文</summary><pre>{request.response}</pre></details>}
+    {request.response !== undefined && <details className="companion-debug-message"><summary>生成的回覆全文</summary><pre>{request.response}</pre></details>}
   </details>;
 }
 
@@ -44,14 +44,14 @@ function TurnDetails({ turn, elapsed }: { turn: CompanionDebugTurn; elapsed: num
   const unavailableAudio = textMode ? '不适用（文字模式）' : turn.status === 'running' ? '等待实际出声' : '未完成两段语音播放';
   return <>
     <p className="companion-debug-input">{turn.input}</p>
-    {turn.quickEnabled ? <p className="companion-debug-metrics">短回复 × 召回重叠：{turn.stages.memory?.status === 'skipped' ? '召回已跳过' : recallOverlap === undefined ? '尚未观测到两阶段' : seconds(recallOverlap)}<br/>
-      a 播放 × a′ 生成重叠：{audioOverlap === undefined ? unavailableAudio : seconds(audioOverlap)}<br/>
-      两段语音衔接空隙：{audioGap === undefined ? unavailableAudio : seconds(audioGap)}
-    </p> : <p className="companion-debug-metrics">本轮只生成完整回复 a′。</p>}
-    <p className="companion-debug-note">统一从本轮开始计时。横条按同一时间轴对齐；父阶段包含子阶段，耗时不能相加。未执行的阶段不会画成 0 秒。</p>
+    {turn.quickEnabled ? <p className="companion-debug-metrics">短回覆 × 召回重疊：{turn.stages.memory?.status === 'skipped' ? '召回已跳過' : recallOverlap === undefined ? '尚未觀測到兩階段' : seconds(recallOverlap)}<br/>
+      a 播放 × a′ 生成重疊：{audioOverlap === undefined ? unavailableAudio : seconds(audioOverlap)}<br/>
+      兩段語音銜接空隙：{audioGap === undefined ? unavailableAudio : seconds(audioGap)}
+    </p> : <p className="companion-debug-metrics">本輪只生成完整回覆 a′。</p>}
+    <p className="companion-debug-note">統一從本輪開始計時。橫條按同一時間軸對齊；父階段包含子階段，耗時不能相加。未執行的階段不會畫成 0 秒。</p>
     <div className="companion-debug-table-wrap">
-      <table className="companion-debug-table"><caption>本轮时间线 · 0 → {seconds(total)} · {statusText[turn.status]}</caption>
-        <thead><tr><th>阶段／时间线</th><th>开始 +</th><th>结束 +</th><th>耗时</th></tr></thead>
+      <table className="companion-debug-table"><caption>本輪時間線 · 0 → {seconds(total)} · {statusText[turn.status]}</caption>
+        <thead><tr><th>階段／時間線</th><th>開始 +</th><th>結束 +</th><th>耗時</th></tr></thead>
         <tbody>{(Object.keys(COMPANION_STAGES) as CompanionStage[]).map(key => {
           const span = turn.stages[key];
           if (!span) return null;
@@ -66,11 +66,11 @@ function TurnDetails({ turn, elapsed }: { turn: CompanionDebugTurn; elapsed: num
         })}</tbody>
       </table>
     </div>
-    {!turn.stages.memory && <p className="companion-debug-note">记忆召回：{turn.status === 'running' ? '尚未进入' : '本轮未进入'}。</p>}
-    <p className="companion-debug-note">请求快照取自提交给共享传输层的同一份请求体，未重新拼装。原生接口仍由共享适配器转换；这里不是底层 HTTP 抓包。未记录地址、请求头或凭据。</p>
+    {!turn.stages.memory && <p className="companion-debug-note">記憶召回：{turn.status === 'running' ? '尚未進入' : '本輪未進入'}。</p>}
+    <p className="companion-debug-note">請求快照取自提交給共享傳輸層的同一份請求體，未重新拼裝。原生介面仍由共享介面卡轉換；這裡不是底層 HTTP 抓包。未記錄地址、請求頭或憑據。</p>
     {turn.quickEnabled && <RequestPrompt key={`quick-${turn.id}`} request={turn.requests.quick} title="短回复 a"/>}
     <RequestPrompt key={`full-${turn.id}`} request={turn.requests.full} title="长回复 a′"/>
-    <p className="companion-debug-note">出声由播放器事件测量，PCM 约有 80ms 采样误差。文字模式不计作语音；被打断轮次保留截至打断的耗时，迟到结果不再更新。仅本页内存保留最近 5 轮，离开或换角色清空。</p>
+    <p className="companion-debug-note">出聲由播放器事件測量，PCM 約有 80ms 取樣誤差。文字模式不計作語音；被打斷輪次保留截至打斷的耗時，遲到結果不再更新。僅本頁記憶體保留最近 5 輪，離開或換角色清空。</p>
   </>;
 }
 
@@ -85,13 +85,13 @@ export function CompanionDebugPanel({ store }: { store: CompanionDebugStore }) {
     const timer = setInterval(() => setNow(store.now()), 200);
     return () => clearInterval(timer);
   }, [turn?.id, turn?.status, store]);
-  return <div className="companion-debug" aria-label="请求与耗时">
+  return <div className="companion-debug" aria-label="請求與耗時">
     <div className="companion-debug-body">
-      {!!turns.length && <label>查看轮次 <select aria-label="调试轮次" value={selected} onChange={event => setSelected(event.target.value)}>
+      {!!turns.length && <label>檢視輪次 <select aria-label="除錯輪次" value={selected} onChange={event => setSelected(event.target.value)}>
         <option value="latest">跟随最新一轮</option>
         {[...turns].reverse().map(item => <option key={item.id} value={item.id}>第 {item.id} 轮 · {statusText[item.status]} · {item.input.slice(0, 20)}</option>)}
       </select></label>}
-      {turn ? <TurnDetails turn={turn} elapsed={Math.max(0, now - turn.origin, store.now() - turn.origin)}/> : <p>发一句话后可查看本轮耗时和实际请求。</p>}
+      {turn ? <TurnDetails turn={turn} elapsed={Math.max(0, now - turn.origin, store.now() - turn.origin)}/> : <p>發一句話後可檢視本輪耗時和實際請求。</p>}
     </div>
   </div>;
 }

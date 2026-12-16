@@ -25,11 +25,11 @@ const LegalAboutLinks: React.FC = () => {
                 </button>
             ))}
             <div className="py-3">
-                <div>反馈与联系</div>
+                <div>回饋與聯絡</div>
                 <div className="mt-2 flex flex-wrap items-center gap-2">
                     <span className="select-text font-mono text-xs text-slate-600">{LEGAL_CONTACT_EMAIL}</span>
-                    <button type="button" onClick={() => void copyEmail()} className="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-600 active:scale-95">复制</button>
-                    <a href={`mailto:${LEGAL_CONTACT_EMAIL}`} className="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-600 active:scale-95">写邮件</a>
+                    <button type="button" onClick={() => void copyEmail()} className="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-600 active:scale-95">複製</button>
+                    <a href={`mailto:${LEGAL_CONTACT_EMAIL}`} className="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-600 active:scale-95">寫郵件</a>
                 </div>
                 {notice && <p role="status" className="mt-2 text-xs text-slate-500">{notice}</p>}
                 <p className="mt-3 text-xs text-slate-400">{LEGAL_OPERATOR}</p>

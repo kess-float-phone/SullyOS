@@ -952,7 +952,7 @@ const DateApp: React.FC = () => {
                             <CaretLeft size={19} weight="bold" />
                         </button>
                         <div className="text-center">
-                            <h1 className="text-[26px] tracking-[0.14em]" style={{ fontFamily: `'Noto Serif SC',serif`, color: th.title, textShadow: `0 2px 18px ${th.titleShadow}` }}>选择见面对象</h1>
+                            <h1 className="text-[26px] tracking-[0.14em]" style={{ fontFamily: `'Noto Serif SC',serif`, color: th.title, textShadow: `0 2px 18px ${th.titleShadow}` }}>選擇見面物件</h1>
                             <div className="flex items-center justify-center gap-2 mt-1.5">
                                 <span className="h-px w-10" style={{ background: `linear-gradient(90deg,transparent,${th.line})` }} />
                                 <span className="text-[9px] tracking-[0.4em] font-bold" style={{ color: 'rgba(150,120,190,0.75)' }}>✦ CHOOSE CHARACTER ✦</span>
@@ -962,7 +962,7 @@ const DateApp: React.FC = () => {
                     </div>
                     <div className='mx-auto mt-4 mb-3 grid w-[min(18rem,calc(100%-2.5rem))] grid-cols-2 rounded-xl bg-white/45 p-1 shadow-sm'>
                         <button className='rounded-lg bg-white py-2 text-xs font-bold text-[#715d99] shadow-sm'>陪伴</button>
-                        <button onClick={() => setMeetSurface('story')} className='rounded-lg py-2 text-xs font-bold text-[#8f7bb5]'>剧情</button>
+                        <button onClick={() => setMeetSurface('story')} className='rounded-lg py-2 text-xs font-bold text-[#8f7bb5]'>劇情</button>
                     </div>
                     {/* 分组筛选（没建分组时不渲染）。切组后回到第一页 */}
                     <CharacterGroupFilterBar characters={characters} groups={characterGroups}
@@ -975,7 +975,7 @@ const DateApp: React.FC = () => {
                 {selectChars.length === 0 ? (
                     <div className="relative z-10 flex-1 flex flex-col items-center justify-center gap-3" style={{ color: 'rgba(150,120,190,0.7)' }}>
                         <Sparkle size={40} weight="light" />
-                        <span className="text-xs tracking-wider">{characters.length ? '该分组下没有角色' : '还没有可见面的角色'}</span>
+                        <span className="text-xs tracking-wider">{characters.length ? '該分組下沒有角色' : '還沒有可見面的角色'}</span>
                     </div>
                 ) : (
                     <div ref={pagerRef} onScroll={onPagerScroll}
@@ -1007,12 +1007,12 @@ const DateApp: React.FC = () => {
                                             </div>
                                             {/* 设置 / 记录（竖排） */}
                                             <div className="absolute top-2 right-2 flex flex-col gap-1 z-20">
-                                                <button onClick={(e) => { e.stopPropagation(); openSettings(c); }} title="布置场景 / 设定立绘 / 观测"
+                                                <button onClick={(e) => { e.stopPropagation(); openSettings(c); }} title="佈置場景 / 設定立繪 / 觀測"
                                                         className="w-7 h-7 rounded-lg text-purple-500 flex items-center justify-center active:scale-90 transition-all"
                                                         style={{ background: 'rgba(255,255,255,0.88)', boxShadow: '0 1px 5px rgba(120,90,170,0.2)' }}>
                                                     <GearSix size={15} weight="fill" />
                                                 </button>
-                                                <button onClick={(e) => { e.stopPropagation(); openHistory(c); }} title="见面记录"
+                                                <button onClick={(e) => { e.stopPropagation(); openHistory(c); }} title="見面記錄"
                                                         className="w-7 h-7 rounded-lg text-purple-500 flex items-center justify-center active:scale-90 transition-all"
                                                         style={{ background: 'rgba(255,255,255,0.88)', boxShadow: '0 1px 5px rgba(120,90,170,0.2)' }}>
                                                     <BookOpen size={15} weight="fill" />
@@ -1030,7 +1030,7 @@ const DateApp: React.FC = () => {
                                             </div>
                                             {/* 名字 + 简介 */}
                                             <span className="mt-3 text-[14px] font-semibold tracking-wide truncate max-w-full" style={{ color: '#4b3b6b', fontFamily: `'Noto Serif SC',serif` }}>{c.name}</span>
-                                            <span className="mt-0.5 text-[10px] truncate max-w-full" style={{ color: c.description ? 'rgba(120,95,160,0.78)' : 'rgba(150,130,185,0.6)' }}>{c.description || '走过去见 ta'}</span>
+                                            <span className="mt-0.5 text-[10px] truncate max-w-full" style={{ color: c.description ? 'rgba(120,95,160,0.78)' : 'rgba(150,130,185,0.6)' }}>{c.description || '走過去見 ta'}</span>
                                         </div>
                                         );
                                     })}
@@ -1063,7 +1063,7 @@ const DateApp: React.FC = () => {
                     <div className="h-16 flex items-center justify-between px-4">
                         <button onClick={handleBack} className="p-2 -ml-2 rounded-full hover:bg-slate-100"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-6 h-6"><path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" /></svg></button>
                         <div className="text-center min-w-0">
-                            <div className="font-bold text-slate-700">见面记录</div>
+                            <div className="font-bold text-slate-700">見面記錄</div>
                             <div className="text-[10px] text-slate-400 truncate max-w-36">{char.name}</div>
                         </div>
                         <button
@@ -1071,7 +1071,7 @@ const DateApp: React.FC = () => {
                             disabled={historyBusy || historyMessages.length === 0}
                             className="text-xs font-bold text-blue-500 px-2 py-2 -mr-2 rounded-lg hover:bg-blue-50 disabled:opacity-40"
                         >
-                            导出全部
+                            匯出全部
                         </button>
                     </div>
                     <div className="px-4 pb-3 flex items-center gap-2">
@@ -1088,20 +1088,20 @@ const DateApp: React.FC = () => {
                         <button
                             onClick={() => setHistorySortOrder(order => order === 'newest' ? 'oldest' : 'newest')}
                             className="h-9 px-3 rounded-xl border border-slate-200 bg-white text-[11px] font-bold text-slate-500 whitespace-nowrap"
-                            title="切换排序方向"
+                            title="切換排序方向"
                         >
-                            {historySortOrder === 'newest' ? '新 → 旧' : '旧 → 新'}
+                            {historySortOrder === 'newest' ? '新 → 舊' : '舊 → 新'}
                         </button>
                     </div>
                 </div>
                 <div className="px-4 py-3 flex flex-wrap items-center gap-2 bg-white border-b border-slate-100">
-                    <label className="text-xs text-slate-500">年月 <select aria-label="见面记录年月" className="p-2 rounded-lg bg-slate-100" value={historyMonth} onChange={e => { setHistoryMonth(e.target.value); setHistoryDay(''); }}><option value="">全部年月</option>{months.map(month => <option key={month} value={month}>{month.replace('-', '年')}月</option>)}</select></label>
-                    <label className="text-xs text-slate-500">定位日期 <input aria-label="定位见面日期" type="date" className="p-2 rounded-lg bg-slate-100 max-w-40" value={historyDay} onChange={e => { setHistoryDay(e.target.value); setHistoryMonth(''); setHistoryView('date'); }}/></label>
-                    {(historyMonth || historyDay) && <button className="text-xs text-blue-500" onClick={() => {setHistoryMonth('');setHistoryDay('');}}>显示全部</button>}
-                    <span className="text-xs text-slate-400">{historyBusy ? '正在读取记录…' : `${visibleGroups.length} 组 · 点击日期展开正文`}</span>
+                    <label className="text-xs text-slate-500">年月 <select aria-label="見面記錄年月" className="p-2 rounded-lg bg-slate-100" value={historyMonth} onChange={e => { setHistoryMonth(e.target.value); setHistoryDay(''); }}><option value="">全部年月</option>{months.map(month => <option key={month} value={month}>{month.replace('-', '年')}月</option>)}</select></label>
+                    <label className="text-xs text-slate-500">定位日期 <input aria-label="定位見面日期" type="date" className="p-2 rounded-lg bg-slate-100 max-w-40" value={historyDay} onChange={e => { setHistoryDay(e.target.value); setHistoryMonth(''); setHistoryView('date'); }}/></label>
+                    {(historyMonth || historyDay) && <button className="text-xs text-blue-500" onClick={() => {setHistoryMonth('');setHistoryDay('');}}>顯示全部</button>}
+                    <span className="text-xs text-slate-400">{historyBusy ? '正在讀取記錄…' : `${visibleGroups.length} 组 · 点击日期展开正文`}</span>
                 </div>
                 <div className="flex-1 overflow-y-auto p-4 space-y-6 pb-20">
-                    {visibleGroups.length === 0 ? <div className="flex flex-col items-center justify-center h-64 text-slate-400 gap-2"><BookOpen size={48} className="opacity-50" /><span className="text-xs">{historyBusy ? '正在读取见面记录…' : '这个范围暂无见面记录'}</span></div> : visibleGroups.map((group) => (
+                    {visibleGroups.length === 0 ? <div className="flex flex-col items-center justify-center h-64 text-slate-400 gap-2"><BookOpen size={48} className="opacity-50" /><span className="text-xs">{historyBusy ? '正在讀取見面記錄…' : '這個範圍暫無見面記錄'}</span></div> : visibleGroups.map((group) => (
                         <div key={group.id} className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
                             <div className="bg-slate-50 px-4 py-3 border-b border-slate-100 flex gap-3 justify-between items-center">
                                 <button className="min-w-0 flex-1 text-left" aria-expanded={expandedHistory.has(group.id)} onClick={() => setExpandedHistory(old => { const next = new Set(old); next.has(group.id) ? next.delete(group.id) : next.add(group.id); return next; })}>
@@ -1111,8 +1111,8 @@ const DateApp: React.FC = () => {
                                     </div>
                                     <div className="text-[10px] text-slate-400 mt-1">
                                         {historyView === 'encounter'
-                                            ? (group.hasOpeningAnchor ? '一次完整见面' : '旧记录 · 按日期兼容整理')
-                                            : (group.encounterCount > 0 ? `${group.encounterCount} 次见面` : '旧记录')}
+                                            ? (group.hasOpeningAnchor ? '一次完整見面' : '舊記錄 · 按日期相容整理')
+                                            : (group.encounterCount > 0 ? `${group.encounterCount} 次见面` : '舊記錄')}
                                         {' · '}{group.messages.length} 句
                                     </div>
                                 </button>
@@ -1123,7 +1123,7 @@ const DateApp: React.FC = () => {
                                     }}
                                     disabled={historyBusy}
                                     className="shrink-0 text-[11px] font-bold text-blue-500 bg-blue-50 px-3 py-1.5 rounded-full disabled:opacity-40"
-                                >导出{historyView === 'encounter' ? '本次' : '当天'}</button>
+                                >匯出{historyView === 'encounter' ? '本次' : '當天'}</button>
                             </div>
                             {expandedHistory.has(group.id) && <div className="p-4 space-y-4">
                                 {group.messages.map(m => {
@@ -1141,7 +1141,7 @@ const DateApp: React.FC = () => {
                                             onContextMenu={(e) => { e.preventDefault(); setHistoryMenuMsg(m); setHistoryMenuPos({ x: e.clientX, y: e.clientY }); }}
                                         >
                                             <div className={`max-w-[90%] text-sm leading-relaxed whitespace-pre-wrap ${m.role === 'user' ? 'text-slate-500 text-right italic' : 'text-slate-800'}`}>
-                                                {m.role === 'user' ? <span className="bg-slate-100 px-3 py-2 rounded-xl rounded-tr-none inline-block">{text}</span> : <span>{text || '(无内容)'}</span>}
+                                                {m.role === 'user' ? <span className="bg-slate-100 px-3 py-2 rounded-xl rounded-tr-none inline-block">{text}</span> : <span>{text || '(無內容)'}</span>}
                                             </div>
                                             <div className="text-[9px] text-slate-300 mt-1 px-1">{formatDateHistoryTime(m.timestamp)}</div>
                                         </div>
@@ -1164,7 +1164,7 @@ const DateApp: React.FC = () => {
                             className="w-full px-5 py-3 text-sm text-left text-slate-700 hover:bg-slate-50 active:bg-slate-100 flex items-center gap-2"
                         >
                             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-4 h-4"><path strokeLinecap="round" strokeLinejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L6.832 19.82a4.5 4.5 0 0 1-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 0 1 1.13-1.897L16.863 4.487Z" /></svg>
-                            编辑
+                            編輯
                         </button>
                         <div className="border-t border-slate-100" />
                         <button
@@ -1172,16 +1172,16 @@ const DateApp: React.FC = () => {
                             className="w-full px-5 py-3 text-sm text-left text-red-500 hover:bg-red-50 active:bg-red-100 flex items-center gap-2"
                         >
                             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-4 h-4"><path strokeLinecap="round" strokeLinejoin="round" d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0" /></svg>
-                            删除
+                            刪除
                         </button>
                     </div>
                 )}
 
                 {/* History edit modal */}
-                <Modal isOpen={!!historyEditMsg} title="编辑消息" onClose={() => setHistoryEditMsg(null)} footer={
+                <Modal isOpen={!!historyEditMsg} title="編輯訊息" onClose={() => setHistoryEditMsg(null)} footer={
                     <div className="flex gap-3 w-full">
                         <button onClick={() => setHistoryEditMsg(null)} className="flex-1 py-3 bg-slate-100 rounded-2xl text-slate-600 font-bold">取消</button>
-                        <button onClick={handleHistoryEditConfirm} className="flex-1 py-3 bg-blue-500 text-white rounded-2xl font-bold shadow-lg shadow-blue-200">保存</button>
+                        <button onClick={handleHistoryEditConfirm} className="flex-1 py-3 bg-blue-500 text-white rounded-2xl font-bold shadow-lg shadow-blue-200">儲存</button>
                     </div>
                 }>
                     <textarea
@@ -1205,13 +1205,13 @@ const DateApp: React.FC = () => {
                         if (choice !== 'direct') return startPeek(char, choice);
                         setPeekStatus(''); setMode('session'); trackEvent('走过去开始见面会话', { 开场: '直接见面' });
                     }} />
-                <Modal isOpen={showEntryNotice} title="选择这次见面的开场方式" onClose={dismissEntryNotice}
+                <Modal isOpen={showEntryNotice} title="選擇這次見面的開場方式" onClose={dismissEntryNotice}
                     footer={<button onClick={dismissEntryNotice} className="w-full py-3 rounded-2xl bg-slate-800 text-white font-bold">知道了</button>}>
                     <div className="space-y-4 text-sm leading-6 text-slate-600">
-                        <p><strong className="block text-slate-800">靠近 TA · 你主动走过去</strong>先生成一段开场，看看 TA 此刻在做什么，再由你走过去与 TA 互动。</p>
-                        <p><strong className="block text-slate-800">让 TA 靠近 · TA 主动来见你</strong>由角色结合上下文，以合理的方式来到你面前并开场，接下来由你回应。</p>
-                        <p><strong className="block text-slate-800">直接见面 · 不生成开场白</strong>直接进入对话，你可以输入内容，也可以点“继续”让 TA 先回应。</p>
-                        <p className="text-xs text-slate-400">先点选票券，再点“确认进入”。三种方式都会参考已有上下文，只是开场方式不同，不会清空之前的互动。</p>
+                        <p><strong className="block text-slate-800">靠近 TA · 你主動走過去</strong>先生成一段開場，看看 TA 此刻在做什麼，再由你走過去與 TA 互動。</p>
+                        <p><strong className="block text-slate-800">讓 TA 靠近 · TA 主動來見你</strong>由角色結合上下文，以合理的方式來到你面前並開場，接下來由你回應。</p>
+                        <p><strong className="block text-slate-800">直接見面 · 不生成開場白</strong>直接進入對話，你可以輸入內容，也可以點“繼續”讓 TA 先回應。</p>
+                        <p className="text-xs text-slate-400">先點選票券，再點“確認進入”。三種方式都會參考已有上下文，只是開場方式不同，不會清空之前的互動。</p>
                     </div>
                 </Modal>
             </div>
@@ -1237,10 +1237,10 @@ const DateApp: React.FC = () => {
                         <div className="shrink-0 flex flex-col items-center gap-6">
                              <div className="w-full flex gap-3">
                                  {/* 修改这里：调用 handleEnterSession 确保开场白被保存 */}
-                                  <button onClick={handleEnterSession} className="flex-1 h-14 bg-white text-black rounded-full font-bold tracking-[0.1em] text-sm shadow-[0_0_20px_rgba(255,255,255,0.1)] active:scale-95 transition-transform hover:bg-neutral-200">{openingMode === 'invite' ? '见到 TA' : '走过去'}</button>
+                                  <button onClick={handleEnterSession} className="flex-1 h-14 bg-white text-black rounded-full font-bold tracking-[0.1em] text-sm shadow-[0_0_20px_rgba(255,255,255,0.1)] active:scale-95 transition-transform hover:bg-neutral-200">{openingMode === 'invite' ? '見到 TA' : '走過去'}</button>
                                  <button onClick={() => { trackEvent('重新感知一次角色状态'); startPeek(char); }} className="w-14 h-14 bg-neutral-800 text-white rounded-full flex items-center justify-center border border-neutral-700 shadow-lg active:scale-90 transition-transform"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-6 h-6"><path strokeLinecap="round" strokeLinejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99" /></svg></button>
                              </div>
-                             <div className="flex flex-col items-center gap-3 text-[10px] text-neutral-600 font-medium tracking-wider"><button onClick={() => { setPreviousMode('peek'); setMode('settings'); trackEvent('打开见面设置面板', { from: 'peek' }); }} className="hover:text-neutral-400 transition-colors">布置场景 / 设定立绘</button><button onClick={handleBack} className="hover:text-neutral-400 transition-colors">悄悄离开</button></div>
+                             <div className="flex flex-col items-center gap-3 text-[10px] text-neutral-600 font-medium tracking-wider"><button onClick={() => { setPreviousMode('peek'); setMode('settings'); trackEvent('打开见面设置面板', { from: 'peek' }); }} className="hover:text-neutral-400 transition-colors">佈置場景 / 設定立繪</button><button onClick={handleBack} className="hover:text-neutral-400 transition-colors">悄悄離開</button></div>
                         </div>
                     </div>
                 )}
@@ -1248,9 +1248,9 @@ const DateApp: React.FC = () => {
                     以前这里什么都不渲染，页面只剩角色名的纯黑屏，连退出按钮都没有 */}
                 {!peekLoading && !peekStatus && (
                     <div className="flex-1 flex flex-col items-center justify-center gap-8 -mt-20 z-10 animate-fade-in">
-                        <p className="text-sm font-light text-neutral-500 italic tracking-widest">未能感知到 {char.name} 的状态</p>
+                        <p className="text-sm font-light text-neutral-500 italic tracking-widest">未能感知到 {char.name} 的狀態</p>
                         <button onClick={() => { trackEvent('重新感知一次角色状态'); startPeek(char); }} className="h-12 px-10 bg-white text-black rounded-full font-bold tracking-[0.1em] text-sm active:scale-95 transition-transform hover:bg-neutral-200">重新感知</button>
-                        <button onClick={handleBack} className="text-[10px] text-neutral-600 font-medium tracking-wider hover:text-neutral-400 transition-colors">悄悄离开</button>
+                        <button onClick={handleBack} className="text-[10px] text-neutral-600 font-medium tracking-wider hover:text-neutral-400 transition-colors">悄悄離開</button>
                     </div>
                 )}
             </div>
@@ -1349,9 +1349,9 @@ const DateApp: React.FC = () => {
                                     <span style={{ fontSize: 26 }}>🗂️</span>
                                 </div>
                                 <div className="text-[10px] tracking-[0.25em] uppercase font-semibold" style={{ color: '#6366f1' }}>Memory Palace</div>
-                                <p className="text-[17px] font-bold mt-1" style={{ color: '#0f172a' }}>记忆整理完成</p>
+                                <p className="text-[17px] font-bold mt-1" style={{ color: '#0f172a' }}>記憶整理完成</p>
                                 <p className="text-[11px] text-slate-400 mt-1">
-                                    新增 {memoryPalaceResult.stored} 条 · 去重跳过 {memoryPalaceResult.skipped} 条
+                                    新增 {memoryPalaceResult.stored} 條 · 去重跳過 {memoryPalaceResult.skipped} 條
                                     {memoryPalaceResult.batches.length > 1 && ` · ${memoryPalaceResult.batches.length} 批`}
                                 </p>
                                 {memoryPalaceResult.batches.some(b => !b.ok) && (
@@ -1406,7 +1406,7 @@ const DateApp: React.FC = () => {
                                     );
                                 })}
                                 {memoryPalaceResult.memories.length === 0 && (
-                                    <p className="text-center text-xs text-slate-400 py-4">本次未提取到新记忆</p>
+                                    <p className="text-center text-xs text-slate-400 py-4">本次未提取到新記憶</p>
                                 )}
                             </div>
                             <div className="px-6 pb-6 pt-2">
@@ -1418,7 +1418,7 @@ const DateApp: React.FC = () => {
                                         boxShadow: '0 6px 18px -6px rgba(79,70,229,0.5)',
                                     }}
                                 >
-                                    确认
+                                    確認
                                 </button>
                             </div>
                         </div>
@@ -1426,7 +1426,7 @@ const DateApp: React.FC = () => {
                 )}
 
                 {/* Global Message Edit Modal for Session Mode */}
-                <Modal isOpen={isEditModalOpen} title="编辑内容" onClose={() => setIsEditModalOpen(false)} footer={<><button onClick={() => setIsEditModalOpen(false)} className="flex-1 py-3 bg-slate-100 rounded-2xl">取消</button><button onClick={confirmEditMessage} className="flex-1 py-3 bg-primary text-white font-bold rounded-2xl">保存</button></>}>
+                <Modal isOpen={isEditModalOpen} title="編輯內容" onClose={() => setIsEditModalOpen(false)} footer={<><button onClick={() => setIsEditModalOpen(false)} className="flex-1 py-3 bg-slate-100 rounded-2xl">取消</button><button onClick={confirmEditMessage} className="flex-1 py-3 bg-primary text-white font-bold rounded-2xl">儲存</button></>}>
                     <textarea value={editContent} onChange={e => setEditContent(e.target.value)} className="w-full h-32 bg-slate-100 rounded-2xl p-4 resize-none focus:ring-1 focus:ring-primary/20 transition-all text-sm leading-relaxed" />
                 </Modal>
             </>

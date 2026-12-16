@@ -65,16 +65,16 @@ export default function AppLockSettingsSection() {
 
     return (
         <div className="space-y-4">
-            <p className="text-xs text-slate-500 leading-relaxed">要先在角色资料页给具体角色打开「应用锁」，TA 才能锁下面勾选的内容。</p>
+            <p className="text-xs text-slate-500 leading-relaxed">要先在角色資料頁給具體角色開啟「應用鎖」，TA 才能鎖下面勾選的內容。</p>
 
             <div className="space-y-2">
                 <div className="flex items-center justify-between gap-3">
-                    <div className="text-xs font-bold text-slate-500">可以被锁的 App</div>
+                    <div className="text-xs font-bold text-slate-500">可以被鎖的 App</div>
                     <div className="flex items-center text-xs text-slate-500">
                         <button type="button" disabled={selectedCount === lockableApps.length} onClick={() => save({ apps: lockableApps.map(app => app.id) })}
-                            className="px-2 py-1.5 rounded-lg active:bg-slate-100 disabled:opacity-40">全选</button>
+                            className="px-2 py-1.5 rounded-lg active:bg-slate-100 disabled:opacity-40">全選</button>
                         <button type="button" disabled={selectedCount === 0} onClick={() => save({ apps: [] })}
-                            className="px-2 py-1.5 rounded-lg active:bg-slate-100 disabled:opacity-40">全不选</button>
+                            className="px-2 py-1.5 rounded-lg active:bg-slate-100 disabled:opacity-40">全不選</button>
                     </div>
                 </div>
                 {/* 整块按钮当点击区：原生小勾选框加文字标签行高只有 20px，手机上容易点到相邻那一格 */}
@@ -93,10 +93,10 @@ export default function AppLockSettingsSection() {
             </div>
 
             <div className="border-t border-slate-100 pt-3 space-y-3">
-                <SwitchRow label="联系人聊天窗口" checked={settings.chat} onChange={chat => save({ chat })} />
+                <SwitchRow label="聯絡人聊天視窗" checked={settings.chat} onChange={chat => save({ chat })} />
                 <div className="pl-3 space-y-3">
-                    <SwitchRow label="同时拦电话" checked={settings.chatAlsoCall} disabled={!settings.chat} onChange={chatAlsoCall => save({ chatAlsoCall })} />
-                    <SwitchRow label="同时拦见面" checked={settings.chatAlsoDate} disabled={!settings.chat} onChange={chatAlsoDate => save({ chatAlsoDate })} />
+                    <SwitchRow label="同時攔電話" checked={settings.chatAlsoCall} disabled={!settings.chat} onChange={chatAlsoCall => save({ chatAlsoCall })} />
+                    <SwitchRow label="同時攔見面" checked={settings.chatAlsoDate} disabled={!settings.chat} onChange={chatAlsoDate => save({ chatAlsoDate })} />
                 </div>
             </div>
 
@@ -109,7 +109,7 @@ export default function AppLockSettingsSection() {
                                 {appLockTargetLabel(lock, { characters, apps: INSTALLED_APPS })}
                                 <span className="text-slate-400"> · {characters.find(c => c.id === lock.byCharId)?.name || '已删除的角色'}</span>
                             </span>
-                            <span className="shrink-0 text-xs text-slate-400 tabular-nums">还剩 {formatMinutesLeft(lock.until - now)}</span>
+                            <span className="shrink-0 text-xs text-slate-400 tabular-nums">還剩 {formatMinutesLeft(lock.until - now)}</span>
                         </div>
                     ))}
                 </div>
@@ -117,7 +117,7 @@ export default function AppLockSettingsSection() {
 
             <button type="button" disabled={!locks.length} onClick={releaseAll}
                 className="w-full py-2.5 rounded-2xl bg-slate-100 text-slate-600 text-sm font-medium active:scale-[0.98] transition disabled:opacity-40 disabled:active:scale-100">
-                一键解除
+                一鍵解除
             </button>
             {confirmDialog}
         </div>

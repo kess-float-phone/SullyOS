@@ -28,14 +28,14 @@ const LegalConsentGate: React.FC<{ needed: boolean; children: React.ReactNode }>
                 style={{ paddingTop: 'calc(var(--safe-top, 0px) + 4rem)', paddingBottom: 'calc(var(--safe-bottom, 0px) + 1.5rem)' }}
                 {...(reading ? { inert: '' } : {})}
             >
-                <h1 className="text-2xl font-bold text-slate-900 dark:text-white">使用前请确认</h1>
+                <h1 className="text-2xl font-bold text-slate-900 dark:text-white">使用前請確認</h1>
                 <ul className="mt-8 space-y-5 text-[15px] leading-7">
-                    <li>本应用仅面向年满 18 周岁的用户。</li>
-                    <li>角色的回复由 AI 模型生成，不是真人，内容可能不准确。</li>
-                    <li>聊天内容保存在本机，并发送给你自己配置的模型服务商。项目方不接收你的聊天内容。</li>
+                    <li>本應用僅面向年滿 18 週歲的使用者。</li>
+                    <li>角色的回覆由 AI 模型生成，不是真人，內容可能不準確。</li>
+                    <li>聊天內容儲存在本機，併傳送給你自己配置的模型服務商。專案方不接收你的聊天內容。</li>
                 </ul>
                 <p className="mt-5 text-[15px] leading-7">
-                    详细说明见<DocLink doc="terms" onOpen={setReading} />和<DocLink doc="privacy" onOpen={setReading} />。
+                    詳細說明見<DocLink doc="terms" onOpen={setReading} />和<DocLink doc="privacy" onOpen={setReading} />。
                 </p>
 
                 <div className="mt-auto pt-10">
@@ -43,7 +43,7 @@ const LegalConsentGate: React.FC<{ needed: boolean; children: React.ReactNode }>
                         checked={checked}
                         onChange={setChecked}
                         className="items-start gap-3 text-sm leading-6 [&>span:first-child]:mt-1"
-                        label="我已年满 18 周岁，并已阅读并同意《用户协议》和《隐私政策》"
+                        label="我已年滿 18 週歲，並已閱讀並同意《使用者協議》和《隱私政策》"
                     />
                     <button
                         type="button"
@@ -51,7 +51,7 @@ const LegalConsentGate: React.FC<{ needed: boolean; children: React.ReactNode }>
                         onClick={() => { acceptLegalConsent(); setPending(false); }}
                         className="mt-5 w-full rounded-2xl bg-primary py-3.5 text-sm font-bold text-white transition active:scale-[.98] disabled:bg-slate-200 disabled:text-slate-400 disabled:active:scale-100 dark:disabled:bg-slate-800 dark:disabled:text-slate-500"
                     >
-                        同意并继续
+                        同意並繼續
                     </button>
                 </div>
             </div>

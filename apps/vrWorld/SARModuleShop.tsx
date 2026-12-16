@@ -84,7 +84,7 @@ const ModuleCard: React.FC<{
             </div>
             <div className="sar-module-card__footer">
                 <span title={quote?.source !== 'regular' ? quote?.label : undefined}><Ticket size={11} weight="fill" />{quote && quote.price < module.price && <del className="sar-module-original">{module.price}</del>}{quote?.price ?? module.price}</span>
-                <span>{owned > 0 ? `持有 ${owned}` : '查看'}</span>
+                <span>{owned > 0 ? `持有 ${owned}` : '檢視'}</span>
             </div>
         </button>
     );
@@ -124,25 +124,25 @@ const ModuleDetail: React.FC<{
                 {npcEnabled && (
                     <div className="sar-module-caian-note">
                         <span className="sar-module-caian-note__avatar"><SARNpcChibi who="caian"/></span>
-                        <div><b>凯恩的说明</b><p>{module.caianNote}</p></div>
+                        <div><b>凱恩的說明</b><p>{module.caianNote}</p></div>
                     </div>
                 )}
                 <div className="sar-module-example">
-                    <span>外显效果 · 原意 → 外显</span>
+                    <span>外顯效果 · 原意 → 外顯</span>
                     <p>{module.example}</p>
                 </div>
                 <div className="sar-module-detail__tags">
-                    <span>{module.supportsUserTarget ? '可对角色 / 用户装载' : '仅角色端演出'}</span>
-                    {module.configuration && <span>装载时需设定关键词</span>}
+                    <span>{module.supportsUserTarget ? '可對角色 / 使用者裝載' : '僅角色端演出'}</span>
+                    {module.configuration && <span>裝載時需設定關鍵詞</span>}
                     <span>角色 10 回合</span>
-                    {module.supportsUserTarget && <span>用户 5 回合</span>}
+                    {module.supportsUserTarget && <span>使用者 5 回合</span>}
                 </div>
-                {!inventoryMode && quote.source !== 'regular' && <div className="sar-module-discount" role="status"><Ticket size={14}/><div><b>{quote.label}</b><span>原价 <del>{quote.originalPrice}</del> → {quote.price} 鳞币 · {quote.source === 'coupon' ? '本次自动使用 1 张' : `有效至 ${new Date(quote.expiresAt!).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })}`}<br/>自动采用最优惠的一项，不叠加。</span></div></div>}
+                {!inventoryMode && quote.source !== 'regular' && <div className="sar-module-discount" role="status"><Ticket size={14}/><div><b>{quote.label}</b><span>原價 <del>{quote.originalPrice}</del> → {quote.price} 鱗幣 · {quote.source === 'coupon' ? '本次自動使用 1 張' : `有效至 ${new Date(quote.expiresAt!).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })}`}<br/>自動採用最優惠的一項，不疊加。</span></div></div>}
                 <button type="button" className="sar-module-buy" disabled={busy||(!inventoryMode&&balance<quote.price)} onClick={inventoryMode ? onInstall : onPurchase}>
-                    <span>{inventoryMode ? <><MagicWand size={17} weight="fill" />{targetName ? `装载给 ${targetName}` : '选择装载对象'}</> : <><ShoppingBag size={17} weight="fill" />{busy?'正在保存…':balance<quote.price?'鳞币不足':'购买模块'}</>}</span>
+                    <span>{inventoryMode ? <><MagicWand size={17} weight="fill" />{targetName ? `装载给 ${targetName}` : '選擇裝載物件'}</> : <><ShoppingBag size={17} weight="fill" />{busy?'正在儲存…':balance<quote.price?'鱗幣不足':'購買模組'}</>}</span>
                     <span>{inventoryMode ? '消耗 1 枚' : `${quote.price} 鳞币`}</span>
                 </button>
-                <div className="sar-module-detail__owned">当前持有 {owned} 枚 · {inventoryMode ? '角色端持续 10 次成功互动' : `余额 ${balance} 鳞币 · 购买后收入模块袋`}</div>
+                <div className="sar-module-detail__owned">目前持有 {owned} 枚 · {inventoryMode ? '角色端持續 10 次成功互動' : `余额 ${balance} 鳞币 · 购买后收入模块袋`}</div>
                 {error&&<p role="alert" className="sar-module-detail__owned">{error}</p>}
             </section>
         </div>
@@ -353,7 +353,7 @@ export const SARModuleShopOverlay: React.FC<{
     const installTargetChibi = installTarget ? getChibi(installTarget) : null;
 
     return (
-        <div className="sar-module-shop" role="dialog" aria-modal="true" aria-label={capturedTarget ? `给 ${capturedTarget.name} 使用模块` : 'SAR 模块商店'}>
+        <div className="sar-module-shop" role="dialog" aria-modal="true" aria-label={capturedTarget ? `给 ${capturedTarget.name} 使用模块` : 'SAR 模組商店'}>
             <style>{`
                 .sar-module-shop{position:fixed;inset:0;z-index:390;overflow:hidden;color:#edf4f0;background:linear-gradient(180deg,rgba(7,15,20,.94),rgba(10,15,19,.985));font-family:ui-sans-serif,system-ui,-apple-system,"Noto Sans SC",sans-serif;isolation:isolate}
                 .sar-module-shop:before{content:"";position:absolute;inset:0;z-index:-2;background:radial-gradient(circle at 76% 10%,rgba(111,173,170,.13),transparent 32%),radial-gradient(circle at 10% 62%,rgba(142,123,193,.11),transparent 38%),linear-gradient(rgba(151,203,196,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(151,203,196,.035) 1px,transparent 1px);background-size:auto,auto,28px 28px,28px 28px}
@@ -394,9 +394,9 @@ export const SARModuleShopOverlay: React.FC<{
             `}</style>
             <style>{`.sar-module-buy{min-height:48px;font-size:13px}.sar-module-buy span:last-child{font:500 13px/1.4 system-ui,sans-serif;color:inherit}.sar-module-buy:disabled{opacity:.48;cursor:not-allowed}.sar-module-detail__owned{font-size:11px;line-height:1.8;color:#b0c1ba}.sar-module-original{font-size:10px;opacity:.58;margin-right:2px}.sar-module-discount{display:flex;gap:9px;align-items:flex-start;margin:14px 0;padding:11px 12px;border:1px solid rgba(199,164,112,.24);border-radius:10px;background:rgba(185,142,83,.07);color:#dbc39e}.sar-module-discount svg{flex-shrink:0;margin-top:3px}.sar-module-discount b{display:block;font-size:12px;font-weight:600;line-height:1.6}.sar-module-discount span{display:block;font-size:11px;line-height:1.7;color:inherit;opacity:.82}`}</style>
             <header className="sar-module-shop__header" data-statusbar-tone="light" style={{ paddingTop: SAFE_TOP, height: `calc(58px + ${SAFE_TOP})` }}>
-                <button type="button" className="sar-module-shop__back" onClick={onClose} aria-label={capturedTarget ? '放开角色并返回' : '离开模块商店'}><CaretLeft size={18} /></button>
-                <div className="sar-module-shop__title"><small>{capturedTarget ? 'SAR · FIELD LOADOUT' : 'SAR · MODULE COUNTER'}</small><h1>{capturedTarget ? '现场装载' : '模块商店'}</h1></div>
-                <div className="sar-module-shop__currency">{capturedTarget ? ownedTotal : balance}<span>{capturedTarget ? '袋中模块' : '鳞币'}</span></div>
+                <button type="button" className="sar-module-shop__back" onClick={onClose} aria-label={capturedTarget ? '放開角色並返回' : '離開模組商店'}><CaretLeft size={18} /></button>
+                <div className="sar-module-shop__title"><small>{capturedTarget ? 'SAR · FIELD LOADOUT' : 'SAR · MODULE COUNTER'}</small><h1>{capturedTarget ? '現場裝載' : '模組商店'}</h1></div>
+                <div className="sar-module-shop__currency">{capturedTarget ? ownedTotal : balance}<span>{capturedTarget ? '袋中模組' : '鳞币'}</span></div>
                 <SARFacilityGuide facility="modules" auto={!capturedTarget}/>
             </header>
             <main className="sar-module-shop__body" style={{ top: `calc(58px + ${SAFE_TOP})` }}>
@@ -410,8 +410,8 @@ export const SARModuleShopOverlay: React.FC<{
                         <div>
                             <small>CAPTURED FROM {capturedTarget.vrState?.currentRoom?.toUpperCase() || 'KANATA'}</small>
                             <h2>抓住了 {capturedTarget.name}</h2>
-                            <p>TA 不必来到活动室。直接从模块袋挑一枚，在这里完成装载。</p>
-                            {capturedTarget.vrState?.sarModule && <p className="sar-module-captured__state">当前已有「{capturedTarget.vrState.sarModule.moduleTitle}」，新模块会替换旧状态。</p>}
+                            <p>TA 不必來到活動室。直接從模組袋挑一枚，在這裡完成裝載。</p>
+                            {capturedTarget.vrState?.sarModule && <p className="sar-module-captured__state">目前已有「{capturedTarget.vrState.sarModule.moduleTitle}」，新模組會替換舊狀態。</p>}
                         </div>
                     </div>
                 ) : (
@@ -420,25 +420,25 @@ export const SARModuleShopOverlay: React.FC<{
                             {npcEnabled ? <span className="sar-module-shop__guide"><SARNpcChibi who="caian"/></span> : <Sparkle size={24} className="text-emerald-100/45" />}
                             <div>
                                 <small>{npcEnabled ? 'CAIAN / COUNTER GUIDE' : 'MODULE COUNTER / NOTICE'}</small>
-                                <p>{npcEnabled ? '今天只摆五枚！没看中可以重排三次。先买回去，再去彼方任何区域直接点那个小人装载。' : '每日随机提供 5 枚模块，可重排 3 次。买进模块袋后，在彼方任何区域点击角色小人即可装载。'}</p>
+                                <p>{npcEnabled ? '今天只擺五枚！沒看中可以重排三次。先買回去，再去彼方任何區域直接點那個小人裝載。' : '每日隨機提供 5 枚模組，可重排 3 次。買進模組袋後，在彼方任何區域點選角色小人即可裝載。'}</p>
                             </div>
                         </div>
                         <div className="sar-module-permission">
                             <ShieldCheck size={19} weight={allowReverse ? 'fill' : 'regular'} color={allowReverse ? '#a9e2d9' : '#70827f'} />
                             <div className="sar-module-permission__copy">
-                                <b>允许角色对我使用模块</b>
-                                <span>默认关闭。开启后，仅当你和逛商店的角色同时身处 SAR 时可能触发；用户端持续 5 次成功互动。</span>
+                                <b>允許角色對我使用模組</b>
+                                <span>預設關閉。開啟後，僅當你和逛商店的角色同時身處 SAR 時可能觸發；使用者端持續 5 次成功互動。</span>
                             </div>
-                            <button type="button" role="switch" aria-checked={allowReverse} aria-label="允许角色对我使用模块" className={allowReverse ? 'is-on' : ''} onClick={toggleReversePermission} />
+                            <button type="button" role="switch" aria-checked={allowReverse} aria-label="允許角色對我使用模組" className={allowReverse ? 'is-on' : ''} onClick={toggleReversePermission} />
                         </div>
-                        <div className="sar-module-shop__switch" role="tablist" aria-label="商店视图">
+                        <div className="sar-module-shop__switch" role="tablist" aria-label="商店檢視">
                             <button type="button" role="tab" aria-selected={view === 'market'} className={view === 'market' ? 'is-active' : ''} onClick={() => setView('market')}><span><Sparkle size={13} />今日货架 <i>5</i></span></button>
                             <button type="button" role="tab" aria-selected={view === 'inventory'} className={view === 'inventory' ? 'is-active' : ''} onClick={() => setView('inventory')}><span><Package size={13} />模块袋 <i>{ownedTotal}</i></span></button>
                         </div>
                     </>
                 )}
                 <div className="sar-module-shop__rack-head">
-                    <div><small>{capturedTarget ? 'SELECT FROM YOUR BAG' : view === 'market' ? 'DAILY ARRIVALS' : 'YOUR INVENTORY'}</small><h2>{capturedTarget ? `给 ${capturedTarget.name} 选模块` : view === 'market' ? '今日到货' : '我的模块'}</h2></div>
+                    <div><small>{capturedTarget ? 'SELECT FROM YOUR BAG' : view === 'market' ? 'DAILY ARRIVALS' : 'YOUR INVENTORY'}</small><h2>{capturedTarget ? `给 ${capturedTarget.name} 选模块` : view === 'market' ? '今日到貨' : '我的模組'}</h2></div>
                     <div className="sar-module-shop__rack-date">{capturedTarget ? `${ownedTotal} 枚` : state.market.dayKey.replaceAll('-', '.')}</div>
                 </div>
                 <div className="sar-module-grid">
@@ -446,15 +446,15 @@ export const SARModuleShopOverlay: React.FC<{
                         <ModuleCard key={module.id} module={module} index={index} owned={state.inventory[module.id] || 0} quote={view === 'market' && !capturedTarget ? quoteSARModulePrice(module, benefits, quoteAt) : undefined} onOpen={() => setSelectedId(module.id)} />
                     ))}
                     {modules.length === 0 && (
-                        <div className="sar-module-empty"><Package size={25} /><h3>模块袋还是空的</h3><p>可以去今日货架选一枚。购买后会收入模块袋。</p></div>
+                        <div className="sar-module-empty"><Package size={25} /><h3>模組袋還是空的</h3><p>可以去今日貨架選一枚。購買後會收入模組袋。</p></div>
                     )}
                 </div>
             </main>
             {paymentError&&!selected&&<p role="alert" style={{position:'absolute',bottom:100,left:16,right:16,zIndex:5,color:'#efb6a3',fontSize:13}}>{paymentError}</p>}
             {!capturedTarget && view === 'market' && (
                 <div className="sar-module-roll">
-                    <div className="sar-module-roll__copy"><b>今天还可重排 {state.market.rollsRemaining} 次</b><span>每日零点恢复，不影响已经购买的模块</span></div>
-                    <button type="button" disabled={state.market.rollsRemaining <= 0||paying||!ready} onClick={()=>void roll()}><ArrowClockwise size={15} />重排货架 {state.market.rollsRemaining}/3</button>
+                    <div className="sar-module-roll__copy"><b>今天還可重排 {state.market.rollsRemaining} 次</b><span>每日零點恢復，不影響已經購買的模組</span></div>
+                    <button type="button" disabled={state.market.rollsRemaining <= 0||paying||!ready} onClick={()=>void roll()}><ArrowClockwise size={15} />重排貨架 {state.market.rollsRemaining}/3</button>
                 </div>
             )}
             {selected && (
@@ -474,10 +474,10 @@ export const SARModuleShopOverlay: React.FC<{
                 />
             )}
             {receipt && (
-                <div className="sar-module-receipt" role="status"><Check size={25} weight="bold" /><b>{receipt.title} 已封装</b><p>模块袋现有 {receipt.count} 枚</p></div>
+                <div className="sar-module-receipt" role="status"><Check size={25} weight="bold" /><b>{receipt.title} 已封裝</b><p>模組袋現有 {receipt.count} 枚</p></div>
             )}
             {installing && (
-                <div className="sar-module-install" role="dialog" aria-modal="true" aria-label="装载模块">
+                <div className="sar-module-install" role="dialog" aria-modal="true" aria-label="裝載模組">
                     <section className="sar-module-install__sheet">
                         {installPhase === 'loading' || installPhase === 'done' ? (
                             <div className="sar-module-loading" role="status">
@@ -491,22 +491,22 @@ export const SARModuleShopOverlay: React.FC<{
                                 </div>
                                 {installPhase === 'loading' ? (
                                     <>
-                                        <h3>正在装载「{installing.title}」</h3>
-                                        <p>{installTarget?.name} 正在接收临时表达协议。<br />真实意图与长期记忆不会被改写。</p>
+                                        <h3>正在裝載「{installing.title}」</h3>
+                                        <p>{installTarget?.name} 正在接收臨時表達協議。<br />真實意圖與長期記憶不會被改寫。</p>
                                     </>
                                 ) : (
                                     <>
                                         <Check size={24} weight="bold" color="#a9e2d9" />
-                                        <h3>装载完成</h3>
-                                        <p>「{installing.title}」已交给 {installTarget?.name}。<br />接下来 10 次成功互动中，只有外显表达会被模块改写。</p>
+                                        <h3>裝載完成</h3>
+                                        <p>「{installing.title}」已交給 {installTarget?.name}。<br />接下來 10 次成功互動中，只有外顯表達會被模組改寫。</p>
                                         {reverseInstall && (
                                             <div className="sar-module-reverse">
-                                                <b>{reverseInstall.charName} 趁机靠近了你。</b><br />
-                                                对方为你装载了「{reverseInstall.moduleTitle}」；用户端持续 5 次成功互动。
+                                                <b>{reverseInstall.charName} 趁機靠近了你。</b><br />
+                                                對方為你裝載了「{reverseInstall.moduleTitle}」；使用者端持續 5 次成功互動。
                                             </div>
                                         )}
                                         <div className="sar-module-install__actions">
-                                            <button type="button" onClick={capturedTarget ? onClose : closeInstall}>{capturedTarget ? '放回现场' : '返回模块袋'}</button>
+                                            <button type="button" onClick={capturedTarget ? onClose : closeInstall}>{capturedTarget ? '放回現場' : '返回模組袋'}</button>
                                         </div>
                                     </>
                                 )}
@@ -514,8 +514,8 @@ export const SARModuleShopOverlay: React.FC<{
                         ) : (
                             <>
                                 <div className="sar-module-install__head">
-                                    <div><small>MODULE INSTALLATION</small><h2>{installPhase === 'select' ? '选择装载对象' : '确认装载'}</h2></div>
-                                    <button type="button" onClick={closeInstall} aria-label="取消装载"><X size={17} /></button>
+                                    <div><small>MODULE INSTALLATION</small><h2>{installPhase === 'select' ? '選擇裝載物件' : '确认装载'}</h2></div>
+                                    <button type="button" onClick={closeInstall} aria-label="取消裝載"><X size={17} /></button>
                                 </div>
                                 <div className="sar-module-install__summary">
                                     <b>{installing.title}</b>
@@ -542,7 +542,7 @@ export const SARModuleShopOverlay: React.FC<{
                                                 ))}
                                             </div>
                                         ) : (
-                                            <div className="sar-module-install__empty">没有可装载的对象。<br />请先在彼方接入设置中开启至少一名角色。</div>
+                                            <div className="sar-module-install__empty">沒有可裝載的物件。<br />請先在彼方接入設定中開啟至少一名角色。</div>
                                         )}
                                         <div className="sar-module-install__actions">
                                             <button type="button" onClick={closeInstall}>取消</button>
@@ -553,7 +553,7 @@ export const SARModuleShopOverlay: React.FC<{
                                     <>
                                         <div className="sar-module-install__summary">
                                             <b>{installTarget?.name}</b>
-                                            <p>模块将在 Chat 与 Date 的下一次成功互动开始生效，共 10 回合；结束后保留 3 回合稳定提示。</p>
+                                            <p>模組將在 Chat 與 Date 的下一次成功互動開始生效，共 10 回合；結束後保留 3 回合穩定提示。</p>
                                         </div>
                                         {installing.configuration && (
                                             <label className="sar-module-config">
@@ -569,12 +569,12 @@ export const SARModuleShopOverlay: React.FC<{
                                                     spellCheck={false}
                                                     autoFocus
                                                 />
-                                                <small>只作为本次模块的字面匹配值，不会改写角色真实意图或长期记忆。</small>
+                                                <small>只作為本次模組的字面匹配值，不會改寫角色真實意圖或長期記憶。</small>
                                             </label>
                                         )}
-                                        {installTarget?.vrState?.sarModule && <p className="sar-module-install__warning">该角色已有「{installTarget.vrState.sarModule.moduleTitle}」。继续将封存旧模块状态并替换。</p>}
+                                        {installTarget?.vrState?.sarModule && <p className="sar-module-install__warning">該角色已有「{installTarget.vrState.sarModule.moduleTitle}」。繼續將封存舊模組狀態並替換。</p>}
                                         <div className="sar-module-install__actions">
-                                            <button type="button" onClick={capturedTarget ? closeInstall : () => setInstallPhase('select')}>{capturedTarget ? '换个模块' : '返回选择'}</button>
+                                            <button type="button" onClick={capturedTarget ? closeInstall : () => setInstallPhase('select')}>{capturedTarget ? '換個模組' : '返回選擇'}</button>
                                             <button
                                                 type="button"
                                                 disabled={Boolean(installing.configuration && !installConfiguration)}

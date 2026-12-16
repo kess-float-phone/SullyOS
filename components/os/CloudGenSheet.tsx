@@ -69,7 +69,7 @@ const CloudGenSheet: React.FC = () => {
             </>}
         >
             <p className="text-sm leading-relaxed text-slate-700">{cloudGenSheetCopy(req.notify && pushOk === true)}</p>
-            <p className="mt-3 text-xs leading-relaxed text-slate-400">不再提醒后，可以在「主动消息 2.0 → 功能总览 → 云端生成」里恢复。</p>
+            <p className="mt-3 text-xs leading-relaxed text-slate-400">不再提醒後，可以在「主動訊息 2.0 → 功能總覽 → 雲端生成」裡恢復。</p>
         </Modal>
     );
 };

@@ -71,13 +71,13 @@ export function ChatTrialControls({onReturn, onUse, onScroll}: {
       button + button { margin-left:8px; background:#272727; color:white; }
       p { margin:6px 0; overflow-wrap:anywhere; color:#942d28; }
     `}</style>
-    <dialog ref={dialog} aria-label="聊天装扮试用" onCancel={e=>{e.preventDefault();cancel();}}
+    <dialog ref={dialog} aria-label="聊天裝扮試用" onCancel={e=>{e.preventDefault();cancel();}}
       onWheel={e=>onScroll(e.deltaY)} onTouchStart={e=>{touchY.current=e.touches[0].clientY;}}
       onTouchMove={e=>{const y=e.touches[0].clientY;onScroll(touchY.current-y);touchY.current=y;}}>
-      <strong role="status">试用中…</strong>
+      <strong role="status">試用中…</strong>
       {error && <p role="alert">{error}</p>}
       <button type="button" disabled={saving} onClick={cancel}>返回</button>
-      <button type="button" disabled={saving} onClick={()=>void use()}>{saving?'应用中…':'使用'}</button>
+      <button type="button" disabled={saving} onClick={()=>void use()}>{saving?'應用中…':'使用'}</button>
     </dialog>
   </>, root);
 }

@@ -45,15 +45,15 @@ export function FriendFeedGroupedList<T extends DirectoryItem>({items, groups = 
                 <option value={UNGROUPED}>未分组 · {counts.get(UNGROUPED)??0}</option>
             </select>}
         </div>
-        {!filtered.length&&<p className="ff-directory-empty">没有匹配的结果</p>}
+        {!filtered.length&&<p className="ff-directory-empty">沒有匹配的結果</p>}
         <div className="ff-directory-rows">{visible.map((item,i)=><React.Fragment key={item.id}>
             {showGroups&&(i===0||groupKey(visible[i-1])!==groupKey(item))&&<h4 className="ff-directory-group">{groupMap.get(item.groupId??'')?.name??'未分组'}</h4>}
             {renderItem(item)}
         </React.Fragment>)}</div>
         <div className="ff-directory-pagination">
-            <button type="button" aria-label={`${label}上一页`} disabled={disabled||current===0} onClick={()=>changePage(current-1)}>上一页</button>
-            <span role="status">{current+1} / {pages} 页 · {filtered.length} 项</span>
-            <button type="button" aria-label={`${label}下一页`} disabled={disabled||current>=pages-1} onClick={()=>changePage(current+1)}>下一页</button>
+            <button type="button" aria-label={`${label}上一页`} disabled={disabled||current===0} onClick={()=>changePage(current-1)}>上一頁</button>
+            <span role="status">{current+1} / {pages} 頁 · {filtered.length} 項</span>
+            <button type="button" aria-label={`${label}下一页`} disabled={disabled||current>=pages-1} onClick={()=>changePage(current+1)}>下一頁</button>
         </div>
     </div>;
 }

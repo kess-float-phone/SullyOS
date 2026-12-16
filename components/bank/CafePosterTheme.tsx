@@ -121,7 +121,7 @@ export function RefinedRosetteSeal({ label = '特批' }: { label?: string }) {
             <circle r="15.2" fill="none" stroke="#e2b66d" />
             <circle r="13.2" fill="none" stroke="#a45b55" strokeDasharray="2 1.6" />
             <g textAnchor="middle" fontSize="7.4" fontFamily="serif" fontWeight="bold" fill="#81483a">
-                <text y="-1">主厨</text>
+                <text y="-1">主廚</text>
                 <text y="8">{label}</text>
             </g>
         </svg>
@@ -141,7 +141,7 @@ export function ThermalReceiptToast({
     return (
         <aside className="cafe-receipt" role="status">
             <div className="cafe-row">
-                <strong>小店收银回执</strong>
+                <strong>小店收銀回執</strong>
                 <button onClick={onClose} aria-label="收起小票">
                     ×
                 </button>

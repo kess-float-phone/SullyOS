@@ -63,16 +63,16 @@ export function CompanionArchiveView({ characters, store, close, onHistoryChange
     } catch { setError('删除未完成，请重试。'); }
     finally { setRemoving(false); }
   };
-  return <section className="companion-app companion-picker companion-archive" aria-label="同行记录">
-    <header><button aria-label="返回" disabled={removing} onClick={back}><ArrowLeft size={22}/></button><span>同行记录</span></header>
-    <main><h1>{outing ? '与' + outing.name + '的同行' : '同行记录'}</h1>
+  return <section className="companion-app companion-picker companion-archive" aria-label="同行記錄">
+    <header><button aria-label="返回" disabled={removing} onClick={back}><ArrowLeft size={22}/></button><span>同行記錄</span></header>
+    <main><h1>{outing ? '与' + outing.name + '的同行' : '同行記錄'}</h1>
       {outing && <p>{when(outing.first.timestamp)}</p>}
-      {error && <p role="alert">{error} <button onClick={() => reload(n => n + 1)}>重试</button></p>}
-      {busy ? <p role="status">正在读取…</p> : outing ? <>
+      {error && <p role="alert">{error} <button onClick={() => reload(n => n + 1)}>重試</button></p>}
+      {busy ? <p role="status">正在讀取…</p> : outing ? <>
         <div className="companion-archive-tools">
-          <button disabled={removing || !rows.length} onClick={() => setSelected(selected ? undefined : new Set())}>{selected ? '取消多选' : '多选'}</button>
-          {selected ? <button disabled={removing || !selected.size} onClick={() => void remove(false)}>删除所选（{selected.size}）</button>
-            : <button disabled={removing || !rows.length} onClick={() => void remove(true)}>删除整段</button>}
+          <button disabled={removing || !rows.length} onClick={() => setSelected(selected ? undefined : new Set())}>{selected ? '取消多選' : '多選'}</button>
+          {selected ? <button disabled={removing || !selected.size} onClick={() => void remove(false)}>刪除所選（{selected.size}）</button>
+            : <button disabled={removing || !rows.length} onClick={() => void remove(true)}>刪除整段</button>}
         </div>
         <ul>{rows.map(row => {
           const source = row.metadata?.companionKind === 'video' ? '视频摘要' : row.role === 'user' ? '我' : outing.name;
@@ -82,8 +82,8 @@ export function CompanionArchiveView({ characters, store, close, onHistoryChange
           }}/><div>{content}</div></label> : <div>{content}</div>}</li>;
         })}</ul>
       </> : list.length ? <ul>{list.map(item => <li key={item.first.id}><button className="companion-archive-row" onClick={() => setOuting(item)}>
-        <div><strong>{item.name}</strong><small>{when(item.first.timestamp)} · {item.count} 条</small><span>{item.first.content}</span></div><CaretRight size={18}/>
-      </button></li>)}</ul> : !error && <p>还没有同行记录</p>}
+        <div><strong>{item.name}</strong><small>{when(item.first.timestamp)} · {item.count} 條</small><span>{item.first.content}</span></div><CaretRight size={18}/>
+      </button></li>)}</ul> : !error && <p>還沒有同行記錄</p>}
     </main>{confirmDialog}
   </section>;
 }

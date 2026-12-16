@@ -9,19 +9,19 @@ export function BackupMissingAssetsNotice({ items, context = 'export', total = i
     return <div role="status" className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900 select-text">
         <p className="font-bold">{restore ? damagedBackupAssetsSummary(items, total) : missingBackupAssetsSummary(items)}</p>
         <p className="mt-2 leading-relaxed">{restore
-            ? '这几份文件在备份里本身就已损坏，不是这次恢复弄坏的。如果有更早的完整备份，可以从那里找回这些图片。'
-            : '原存档未修改。缺失文件无法从这份备份恢复，请保留原图或较早的完整备份。'}</p>
+            ? '這幾份檔案在備份裡本身就已損壞，不是這次恢復弄壞的。如果有更早的完整備份，可以從那裡找回這些圖片。'
+            : '原存檔未修改。缺失檔案無法從這份備份恢復，請保留原圖或較早的完整備份。'}</p>
         <details className="mt-2">
-            <summary className="cursor-pointer">{restore ? '查看跳过的素材' : '查看缺失素材及位置'}</summary>
+            <summary className="cursor-pointer">{restore ? '檢視跳過的素材' : '檢視缺失素材及位置'}</summary>
             <ul className="mt-2 max-h-64 overflow-y-auto space-y-3 break-words">
                 {items.slice(0, 20).map(item => <li key={item.id}>
-                    <span className="font-mono">{item.id}</span>{item.reason === 'damaged' && '（文件损坏）'}
+                    <span className="font-mono">{item.id}</span>{item.reason === 'damaged' && '（檔案損壞）'}
                     {item.locations.map(location => <p key={location} className="mt-1">{location}</p>)}
                     {!item.locations.length && !restore && <p>此导出路径未记录具体位置</p>}
-                    {item.moreLocations && <p>另有其他引用，最多列出五处。</p>}
+                    {item.moreLocations && <p>另有其他引用，最多列出五處。</p>}
                 </li>)}
             </ul>
-            {total > 20 && <p className="mt-2">{restore ? '此处显示前 20 份。' : '此处显示前 20 份，完整清单在备份包内。'}</p>}
+            {total > 20 && <p className="mt-2">{restore ? '此處顯示前 20 份。' : '此處顯示前 20 份，完整清單在備份包內。'}</p>}
         </details>
     </div>;
 }
@@ -37,11 +37,11 @@ export function RestoreDamagedAssetsStartupNotice({ blocked }: { blocked: boolea
         if (visible) clearRestoreDamagedAssets();
     }, [visible]);
     if (!visible) return null;
-    return <div className="fixed inset-0 z-[9999] flex items-center justify-center p-5 animate-fade-in" role="dialog" aria-label="恢复完成">
+    return <div className="fixed inset-0 z-[9999] flex items-center justify-center p-5 animate-fade-in" role="dialog" aria-label="恢復完成">
         <div className="absolute inset-0 bg-black/60 backdrop-blur-md" />
         <div className="relative w-full max-w-sm bg-white/95 backdrop-blur-xl rounded-[2.5rem] shadow-2xl border border-white/30 overflow-hidden animate-slide-up">
             <div className="pt-7 pb-3 px-6 text-center">
-                <h2 className="text-lg font-extrabold text-slate-800">恢复完成</h2>
+                <h2 className="text-lg font-extrabold text-slate-800">恢復完成</h2>
             </div>
             <div className="px-6 max-h-[58vh] overflow-y-auto no-scrollbar text-left">
                 <BackupMissingAssetsNotice items={damaged.items} total={damaged.total} context="restore" />

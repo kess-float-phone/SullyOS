@@ -18,20 +18,20 @@ export default function FriendFeedWeiboComments({post,onReply,onProfile}:{post:F
         return()=>{active.current=false;};
     },[post.id]);
     const page=post.weiboComments;
-    return <section className="ff-detail-discussion ff-original-comments" aria-label="微博原评论">
-        <header><h2>微博原评论 <small>{page?.rows.length||0}</small></h2>
-            <button aria-label="刷新微博原评论" disabled={busy} onClick={()=>void load()}><ArrowClockwise size={18} className={busy?'friend-feed-spinner':''}/></button></header>
-        <p className="ff-discussion-hint">按时间 · 角色默认看最近 10 条，接话留在本地讨论。</p>
-        {busy&&<p role="status" className="ff-discussion-hint">正在读取微博原评论…</p>}
+    return <section className="ff-detail-discussion ff-original-comments" aria-label="微博原評論">
+        <header><h2>微博原評論 <small>{page?.rows.length||0}</small></h2>
+            <button aria-label="重新整理微博原評論" disabled={busy} onClick={()=>void load()}><ArrowClockwise size={18} className={busy?'friend-feed-spinner':''}/></button></header>
+        <p className="ff-discussion-hint">按時間 · 角色預設看最近 10 條，接話留在本地討論。</p>
+        {busy&&<p role="status" className="ff-discussion-hint">正在讀取微博原評論…</p>}
         {error&&<p role="alert" className="ff-discussion-hint">{error}</p>}
-        {!page&&!busy&&!error&&<button className="ff-following-load" onClick={()=>void load()}>读取微博原评论</button>}
-        {page&&!page.rows.length&&<p className="ff-comments-empty">暂时没有可读取的原评论。</p>}
+        {!page&&!busy&&!error&&<button className="ff-following-load" onClick={()=>void load()}>讀取微博原評論</button>}
+        {page&&!page.rows.length&&<p className="ff-comments-empty">暫時沒有可讀取的原評論。</p>}
         {page?.rows.map(c=><article className="ff-detail-comment" key={c.id}>
             <FriendFeedAvatar name={c.authorName}/><div>{onProfile?<button className="ff-setting-link" onClick={()=>onProfile(c.authorId)}>{c.authorName}</button>:<strong>{c.authorName}</strong>}
-                {c.parentId&&<small className="ff-discussion-hint"> · 楼中楼回复</small>}
+                {c.parentId&&<small className="ff-discussion-hint"> · 樓中樓回覆</small>}
                 <p>{c.text}</p><time>{new Date(c.createdAt).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}</time>
-                {onReply&&<button type="button" className="ff-comment-reply" aria-label={`在本地回复${c.authorName}的微博评论`} onClick={()=>onReply(c.id)}>在本地回复</button>}
+                {onReply&&<button type="button" className="ff-comment-reply" aria-label={`在本地回复${c.authorName}的微博评论`} onClick={()=>onReply(c.id)}>在本地回覆</button>}
             </div></article>)}
-        {page?.cursor&&page.rows.length<200&&<button className="ff-following-load" disabled={busy} onClick={()=>void load(true)}>查看更早的原评论</button>}
+        {page?.cursor&&page.rows.length<200&&<button className="ff-following-load" disabled={busy} onClick={()=>void load(true)}>檢視更早的原評論</button>}
     </section>;
 }

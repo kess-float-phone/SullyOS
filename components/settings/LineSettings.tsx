@@ -259,9 +259,9 @@ export function LineSettingsPages({ onClose, addToast, characters, userProfile, 
       </section>
 
       <section className="space-y-2">
-        <label className="block text-xs font-semibold text-slate-500">綁定的角色</label>
+        <label className="block text-xs font-semibold text-slate-500">繫結的角色</label>
         <select className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm"
-          value={config.characterId} aria-label="綁定的角色"
+          value={config.characterId} aria-label="繫結的角色"
           onChange={event => persist({ ...config, characterId: event.target.value })}>
           <option value="">請選擇…</option>
           {characters.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
@@ -310,7 +310,7 @@ export function LineSettingsPages({ onClose, addToast, characters, userProfile, 
           </div>
           <p className="text-xs leading-5 text-slate-400">設為 0 就不會排程主動傳訊息；不影響手動測試。</p>
           <div className="flex items-center gap-2 pt-1">
-            <span className="text-xs font-semibold text-slate-500">安靜時段（台北時間）</span>
+            <span className="text-xs font-semibold text-slate-500">安靜時段（臺北時間）</span>
             <select aria-label="安靜時段開始時間" value={quietStartDraft} disabled={proactiveBusy}
               className="h-8 rounded-lg border border-slate-200 bg-white px-2 text-sm [color-scheme:light]"
               onChange={event => setQuietStartDraft(event.target.value)}>
@@ -330,7 +330,7 @@ export function LineSettingsPages({ onClose, addToast, characters, userProfile, 
             <button type="button" className="rounded-lg bg-slate-800 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50"
               disabled={proactiveBusy || proactiveTestBusy}
               onClick={() => void testProactiveNow()}>{proactiveTestBusy ? '測試中…' : '立即測試'}</button>
-            <span className="text-xs text-slate-400">可能真的傳 LINE。跳過每日上限和發送間隔，仍遵守安靜時段。</span>
+            <span className="text-xs text-slate-400">可能真的傳 LINE。跳過每日上限和傳送間隔，仍遵守安靜時段。</span>
           </div>
           {proactiveTestResult ? <p className="text-xs leading-5 text-slate-500">{proactiveTestResult}</p> : null}
           {quietHoursPending ? <p className="text-xs leading-5 text-amber-600">新時段還沒生效。請更新 Worker 後再試。</p> : null}

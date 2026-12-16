@@ -29,16 +29,16 @@ export default function FriendFeedWeiboBrowser({post,theme,user,onConnect}:{post
         window.addEventListener(WEIBO_CONNECTION_CHANGED,changed);
         return()=>{controller.current?.abort();running.current=false;window.removeEventListener(WEIBO_CONNECTION_CHANGED,changed);};
     },[post.externalId]);
-    return <div className="ff-post-detail" aria-label="真实微博详情">
+    return <div className="ff-post-detail" aria-label="真實微博詳情">
         <WeiboPostCard source={post} theme={theme} user={user} onComment={()=>commentSection.current?.scrollIntoView?.({block:'start'})}/>
-        <section ref={commentSection} className="ff-detail-discussion ff-original-comments" aria-label="微博原评论"><h2>微博原评论 <small>{comments.length}</small></h2>
+        <section ref={commentSection} className="ff-detail-discussion ff-original-comments" aria-label="微博原評論"><h2>微博原評論 <small>{comments.length}</small></h2>
             {comments.map(c=><article key={c.id} className="ff-detail-comment"><FriendFeedAvatar name={c.authorName}/><div><button className="ff-setting-link" onClick={()=>openWeiboOriginalProfile(c.authorId)}>{c.authorName}</button>
-                {c.parentId&&<small> · 楼中楼回复</small>}<p>{c.text}</p><time>{new Date(c.createdAt).toLocaleString('zh-CN')}</time></div></article>)}
+                {c.parentId&&<small> · 樓中樓回覆</small>}<p>{c.text}</p><time>{new Date(c.createdAt).toLocaleString('zh-CN')}</time></div></article>)}
         </section>
-        {busy&&<p role="status">正在读取微博原评论…</p>}{error&&<p role="alert">{error}</p>}
-        {loaded&&!comments.length&&<p>微博本次返回 0 条可见评论。</p>}
-        <div className="ff-setting-actions"><button className="ff-setting-button ff-setting-secondary" disabled={busy} onClick={()=>void load()}>{error?'重试读取':'刷新微博原评论'}</button>
-            {loaded&&cursor&&comments.length<200&&<button className="ff-setting-link" disabled={busy} onClick={()=>void load(true)}>查看更早的原评论</button>}
-            {!readWeiboConnection()&&<button className="ff-setting-link" onClick={onConnect}>连接微博</button>}</div>
+        {busy&&<p role="status">正在讀取微博原評論…</p>}{error&&<p role="alert">{error}</p>}
+        {loaded&&!comments.length&&<p>微博本次返回 0 條可見評論。</p>}
+        <div className="ff-setting-actions"><button className="ff-setting-button ff-setting-secondary" disabled={busy} onClick={()=>void load()}>{error?'重試讀取':'重新整理微博原評論'}</button>
+            {loaded&&cursor&&comments.length<200&&<button className="ff-setting-link" disabled={busy} onClick={()=>void load(true)}>檢視更早的原評論</button>}
+            {!readWeiboConnection()&&<button className="ff-setting-link" onClick={onConnect}>連線微博</button>}</div>
     </div>;
 }

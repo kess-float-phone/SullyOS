@@ -121,20 +121,20 @@ const PerCharAvatarPicker: React.FC = () => {
                 <h2 className="text-sm font-bold text-slate-700">在 TA 面前的我</h2>
             </div>
             <p className="text-[11px] text-slate-400 mb-3 leading-relaxed">
-                选择角色，设置在 TA 面前使用的头像、称呼、外貌与补充设定。留空沿用个人档案，经历与记忆继续保留。
+                選擇角色，設定在 TA 面前使用的頭像、稱呼、外貌與補充設定。留空沿用個人檔案，經歷與記憶繼續保留。
             </p>
 
             {characters.length > PAGE_SIZE && (
                 <input
                     value={query}
                     onChange={(e) => { setQuery(e.target.value); setPage(0); }}
-                    placeholder="搜索角色…"
+                    placeholder="搜尋角色…"
                     className="w-full mb-3 bg-slate-50 focus:bg-white border border-slate-100 focus:border-primary/30 rounded-2xl px-4 py-2 text-xs text-slate-700 outline-none transition-all placeholder:text-slate-300"
                 />
             )}
 
             {filtered.length === 0 ? (
-                <div className="py-8 text-center text-[11px] text-slate-300">没有叫这个名字的角色</div>
+                <div className="py-8 text-center text-[11px] text-slate-300">沒有叫這個名字的角色</div>
             ) : (
                 <div
                     onTouchStart={(e) => { swipeStartX.current = e.touches[0]?.clientX ?? null; }}
@@ -177,7 +177,7 @@ const PerCharAvatarPicker: React.FC = () => {
                     {pageCount > 1 && (
                         <div className="mt-3 flex items-center justify-center gap-3">
                             <button onClick={() => goPage(safePage - 1)} disabled={safePage === 0}
-                                className="flex h-7 w-7 items-center justify-center rounded-full bg-slate-100 text-sm text-slate-500 transition-all active:scale-90 disabled:opacity-30" aria-label="上一页">‹</button>
+                                className="flex h-7 w-7 items-center justify-center rounded-full bg-slate-100 text-sm text-slate-500 transition-all active:scale-90 disabled:opacity-30" aria-label="上一頁">‹</button>
                             <div className="flex items-center gap-1.5">
                                 {Array.from({ length: pageCount }, (_, i) => (
                                     <button key={i} onClick={() => goPage(i)} aria-label={`第 ${i + 1} 页`}
@@ -185,7 +185,7 @@ const PerCharAvatarPicker: React.FC = () => {
                                 ))}
                             </div>
                             <button onClick={() => goPage(safePage + 1)} disabled={safePage === pageCount - 1}
-                                className="flex h-7 w-7 items-center justify-center rounded-full bg-slate-100 text-sm text-slate-500 transition-all active:scale-90 disabled:opacity-30" aria-label="下一页">›</button>
+                                className="flex h-7 w-7 items-center justify-center rounded-full bg-slate-100 text-sm text-slate-500 transition-all active:scale-90 disabled:opacity-30" aria-label="下一頁">›</button>
                         </div>
                     )}
                 </div>
@@ -200,9 +200,9 @@ const PerCharAvatarPicker: React.FC = () => {
                         <div className="flex items-start justify-between mb-3">
                             <div>
                                 <div className="text-sm font-bold text-slate-800">在 {editingChar.name} 面前的我</div>
-                                <div className="mt-0.5 text-[10px] text-slate-400">专属头像用于私聊；群聊头像沿用整体设置。</div>
+                                <div className="mt-0.5 text-[10px] text-slate-400">專屬頭像用於私聊；群聊頭像沿用整體設定。</div>
                             </div>
-                            <button aria-label="关闭在 TA 面前的我" onClick={() => setEditingId(null)} className="px-2 text-xl leading-none text-slate-400 hover:text-slate-600">×</button>
+                            <button aria-label="關閉在 TA 面前的我" onClick={() => setEditingId(null)} className="px-2 text-xl leading-none text-slate-400 hover:text-slate-600">×</button>
                         </div>
 
                         <div className="flex items-center justify-center gap-5 mb-4">
@@ -213,12 +213,12 @@ const PerCharAvatarPicker: React.FC = () => {
                             <span className="text-slate-300 text-lg">×</span>
                             <div className="flex flex-col items-center gap-1">
                                 <TokenImg value={editingOverride || userProfile.avatar} className={`w-16 h-16 rounded-full object-cover bg-slate-100 ${editingOverride ? 'ring-2 ring-primary' : 'ring-2 ring-slate-200'}`} alt="" />
-                                <span className="text-[10px] text-slate-400">{editingOverride ? '已单独设置' : '整体头像（默认）'}</span>
+                                <span className="text-[10px] text-slate-400">{editingOverride ? '已單獨設定' : '整體頭像（預設）'}</span>
                             </div>
                         </div>
 
                         <div className="rounded-2xl bg-slate-50 p-3 mb-2">
-                            <div className="text-[11px] font-bold text-slate-600 mb-1.5">图床链接（推荐）</div>
+                            <div className="text-[11px] font-bold text-slate-600 mb-1.5">圖床連結（推薦）</div>
                             <div className="flex gap-2">
                                 <input
                                     value={urlDraft}
@@ -229,20 +229,20 @@ const PerCharAvatarPicker: React.FC = () => {
                                 <button onClick={applyUrl} className="shrink-0 rounded-xl bg-primary px-3 py-2 text-[11px] font-bold text-white active:scale-95 transition-transform">使用</button>
                             </div>
                             <p className="mt-1.5 text-[10px] leading-relaxed text-slate-400">
-                                推荐链接：不占本地空间，备份更小更快；「纯文字备份」也只有链接能把图带走（本地上传的图会被剥掉）。
+                                推薦連結：不佔本地空間，備份更小更快；「純文字備份」也只有連結能把圖帶走（本地上傳的圖會被剝掉）。
                             </p>
                         </div>
 
                         <div className="flex gap-2">
                             <button onClick={() => uploadRef.current?.click()}
                                 className="flex-1 rounded-2xl border border-slate-200 bg-white px-4 py-2.5 text-[11px] font-bold text-slate-600 active:scale-[0.98] transition-transform">
-                                本地上传（存进本机）
+                                本地上傳（存進本機）
                             </button>
                             {editingOverride && (
                                 <button
                                     onClick={() => { setOverride(editingChar.id, undefined); setUrlDraft(''); addToast('已恢复整体头像', 'success'); }}
                                     className="flex-1 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-[11px] font-bold text-rose-500 active:scale-[0.98] transition-transform">
-                                    恢复整体头像
+                                    恢復整體頭像
                                 </button>
                             )}
                         </div>

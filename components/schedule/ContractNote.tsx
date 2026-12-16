@@ -6,7 +6,7 @@ export default function ContractNote({ text }: { text: string }) {
     if (excerpt === text) return <blockquote>{text}</blockquote>;
     return <details className="tc-long-note">
         <summary><span className="tc-excerpt">{excerpt}…</span>
-            <span className="tc-read-note">读完整留言</span><span className="tc-fold-note">收起留言</span>
+            <span className="tc-read-note">讀完整留言</span><span className="tc-fold-note">收起留言</span>
         </summary>
         <blockquote>{text}</blockquote>
     </details>;

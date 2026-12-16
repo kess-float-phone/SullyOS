@@ -21,7 +21,7 @@ export default function VoiceProviderCards({ selected, onSelect, panels, request
 
   return (
     <fieldset className="min-w-0 space-y-2">
-      <legend className="mb-2 text-sm font-semibold text-slate-700">角色语音引擎</legend>
+      <legend className="mb-2 text-sm font-semibold text-slate-700">角色語音引擎</legend>
       {providers.map(({ id, name }) => {
         const checked = selected === id;
         const open = expanded === id;

@@ -114,7 +114,7 @@ const MissingWidget = ({ id, editing }: LauncherWidgetProps) => {
     const { contentColor } = useLauncherLook();
     const kinds = useMemo(() => launcherWidgetKinds(theme), [theme.launcherCustomWidgets]); // eslint-disable-line react-hooks/exhaustive-deps
     if (!editing) return null;
-    return <div className="launcher-widget-placeholder" style={{ color: contentColor }}>{widgetKindDef(kinds, id)?.name || '组件'}</div>;
+    return <div className="launcher-widget-placeholder" style={{ color: contentColor }}>{widgetKindDef(kinds, id)?.name || '元件'}</div>;
 };
 
 /** 按种类取组件；没登记的种类返回占位组件。 */

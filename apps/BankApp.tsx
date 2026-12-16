@@ -513,11 +513,11 @@ export default function BankApp() {
             style={posterStyle(studio?.posterTheme)}
         >
             <header className="cafe-head" data-statusbar-tone={studio?.posterTheme === 'band' || studio?.posterTheme === 'felt' ? 'dark' : 'light'}>
-                <button className="cafe-back" onClick={() => activeTab === 'manage' && staffRoom ? setStaffRoom(false) : closeApp()} aria-label={activeTab === 'manage' && staffRoom ? '返回店务' : '返回桌面'}>
+                <button className="cafe-back" onClick={() => activeTab === 'manage' && staffRoom ? setStaffRoom(false) : closeApp()} aria-label={activeTab === 'manage' && staffRoom ? '返回店務' : '返回桌面'}>
                     <CaretLeft size={18} weight="bold" />返回
                 </button>
                 <strong>{state.shop.shopName}</strong>
-                <small>{state.shop.actionPoints} 甜点币</small>
+                <small>{state.shop.actionPoints} 甜點幣</small>
                 <button
                     className="cafe-btn"
                     aria-label="玩法说明"
@@ -536,15 +536,15 @@ export default function BankApp() {
                         trackEvent('打开记一笔弹窗');
                     }}
                 >
-                    <Plus className="inline" /> 记账
+                    <Plus className="inline" /> 記賬
                 </button>
             </header>
             {!ready ? (
                 <div className="cafe-sheet">
                     {error ? (
-                        <button onClick={() => setRetry((v) => v + 1)}>读取失败，重新打开店铺</button>
+                        <button onClick={() => setRetry((v) => v + 1)}>讀取失敗，重新開啟店鋪</button>
                     ) : (
-                        '正在摆好茶席…'
+                        '正在擺好茶席…'
                     )}
                 </div>
             ) : (
@@ -844,7 +844,7 @@ export default function BankApp() {
                     )}
                 </>
             )}
-            {cardFailed && <button className="cafe-btn" onClick={() => setCardRetry((n) => n + 1)}>值班手记投递未完成 · 重试</button>}
+            {cardFailed && <button className="cafe-btn" onClick={() => setCardRetry((n) => n + 1)}>值班手記投遞未完成 · 重試</button>}
             <nav className="cafe-nav">
                 {tabs.map(([id, label, Icon]) => (
                     <button
@@ -865,21 +865,21 @@ export default function BankApp() {
             {/* Premium Modals */}
             <Modal
                 isOpen={showAddTxModal}
-                title="记一笔"
+                title="記一筆"
                 onClose={() => setShowAddTxModal(false)}
                 footer={
                     <button
                         onClick={handleAddTransaction}
                         className="w-full py-4 bg-gradient-to-r from-[#FF8A65] to-[#FF7043] text-white font-bold rounded-2xl shadow-lg hover:shadow-xl active:scale-[0.98] transition-all text-base"
                     >
-                        确认入账
+                        確認入賬
                     </button>
                 }
             >
                 <div className="space-y-5">
                     <div className="cafe-picker-field">
-                        类型{' '}
-                        <SettingsSelect label="收支类型" value={txType}
+                        類型{' '}
+                        <SettingsSelect label="收支類型" value={txType}
                                 options={[{value:'expense', label:'支出'}, {value:'income', label:'收入'}]} onChange={v => setTxType(v as 'expense' | 'income')} />
                     </div>
                     <div>
@@ -901,13 +901,13 @@ export default function BankApp() {
                     </div>
                     <div>
                         <label className="text-xs font-bold text-[#A1887F] uppercase tracking-wider mb-2 block">
-                            备注
+                            備註
                         </label>
                         <input
                             value={txNote}
                             onChange={(e) => setTxNote(e.target.value)}
                             className="w-full bg-[#FDF6E3] border-2 border-[#E8DCC8] rounded-2xl px-4 py-4 text-base font-medium text-[#5D4037] focus:border-[#FF7043] outline-none transition-colors"
-                            placeholder={txType === 'income' ? '收入来源（工资 / 奖金…）' : '买什么了？'}
+                            placeholder={txType === 'income' ? '收入來源（工資 / 獎金…）' : '買什麼了？'}
                         />
                     </div>
                 </div>
@@ -915,21 +915,21 @@ export default function BankApp() {
 
             <Modal
                 isOpen={showGoalModal}
-                title="新目标"
+                title="新目標"
                 onClose={() => setShowGoalModal(false)}
                 footer={
                     <button
                         onClick={handleAddGoal}
                         className="w-full py-4 bg-gradient-to-r from-[#66BB6A] to-[#43A047] text-white font-bold rounded-2xl shadow-lg hover:shadow-xl active:scale-[0.98] transition-all text-base"
                     >
-                        添加目标
+                        新增目標
                     </button>
                 }
             >
                 <div className="space-y-5">
                     <div>
                         <label className="text-xs font-bold text-[#A1887F] uppercase tracking-wider mb-2 block">
-                            目标名称
+                            目標名稱
                         </label>
                         <input
                             value={goalName}
@@ -940,7 +940,7 @@ export default function BankApp() {
                     </div>
                     <div>
                         <label className="text-xs font-bold text-[#A1887F] uppercase tracking-wider mb-2 block">
-                            目标金额
+                            目標金額
                         </label>
                         <div className="relative">
                             <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[#A1887F] text-lg font-bold">
@@ -961,7 +961,7 @@ export default function BankApp() {
             {/* Staff Edit Modal */}
             <Modal
                 isOpen={showStaffEdit}
-                title="员工档案"
+                title="員工檔案"
                 onClose={() => {
                     setShowStaffEdit(false);
                     setEditingStaff(null);
@@ -977,11 +977,11 @@ export default function BankApp() {
             >
                 {editingStaff && (
                     <div className="space-y-5">
-                        {editingStaff.inHouseCat && <p className="cafe-owner-label">所属角色 · 莎莉</p>}
-                        {!editingStaff.inHouseCat && <div className="cafe-picker-field">店员归属
-                            <SettingsSelect label="店员归属" value={editingStaff.ownerCharId || (editingStaff.belongsToPlayer ? '@player' : '')}
+                        {editingStaff.inHouseCat && <p className="cafe-owner-label">所屬角色 · 莎莉</p>}
+                        {!editingStaff.inHouseCat && <div className="cafe-picker-field">店員歸屬
+                            <SettingsSelect label="店員歸屬" value={editingStaff.ownerCharId || (editingStaff.belongsToPlayer ? '@player' : '')}
                                 options={[{value: '', label: '咖啡店'}, {value: '@player', label: '我自己'}, ...characters.map(c => ({value: c.id, label: c.name}))]} onChange={id => setEditingStaff({...editingStaff, belongsToPlayer: id === '@player', ownerCharId: id && id !== '@player' ? id : undefined})} />
-                            <small>归属从下一篇值班手记生效，参演角色会在私聊收到游戏卡。</small>
+                            <small>歸屬從下一篇值班手記生效，參演角色會在私聊收到遊戲卡。</small>
                         </div>}
                         {!editingStaff.inHouseCat && !editingStaff.recruitRarity && (
                             <div className="space-y-2 rounded-2xl bg-[#FFF6FA] p-3 border border-[#F5DCE6]">
@@ -1004,7 +1004,7 @@ export default function BankApp() {
                                                 setEditingStaff({ ...editingStaff, showMochi: false })
                                             }
                                         >
-                                            切回上传头像
+                                            切回上傳頭像
                                         </button>
                                     )}
                                 </div>
@@ -1041,7 +1041,7 @@ export default function BankApp() {
                                     <>
                                         <div className="absolute inset-0 bg-black/30 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
                                             <span className="text-white text-xs font-bold bg-black/40 px-2 py-1 rounded-lg">
-                                                上传图
+                                                上傳圖
                                             </span>
                                         </div>
                                         <input
@@ -1066,15 +1066,15 @@ export default function BankApp() {
                                 <div className="flex flex-wrap items-center gap-1.5">
                                     <span className="inline-flex items-center gap-1 text-xs text-white bg-gradient-to-r from-[#8D6E63] to-[#6D4C41] px-3 py-1 rounded-full font-bold">
                                         {editingStaff.role === 'manager'
-                                            ? '经理'
+                                            ? '經理'
                                             : editingStaff.role === 'chef'
-                                              ? '主厨'
-                                              : '服务员'}
+                                              ? '主廚'
+                                              : '服務員'}
                                     </span>
                                     {(editingStaff.inHouseCat || editingStaff.recruitRarity) && (
                                         <span className="inline-flex items-center gap-1 text-xs text-[#9E4462] bg-[#FCE7EF] border border-[#F3BBD0] px-2.5 py-1 rounded-full font-bold">
                                             {editingStaff.inHouseCat
-                                                ? '镇店专属外观'
+                                                ? '鎮店專屬外觀'
                                                 : `${editingStaff.recruitRarity} 限定外观`}
                                         </span>
                                     )}
@@ -1083,7 +1083,7 @@ export default function BankApp() {
                         </div>
                         <div>
                             <label className="text-xs font-bold text-[#A1887F] uppercase tracking-wider mb-2 block">
-                                性格 / 备注
+                                性格 / 備註
                             </label>
                             <input
                                 value={editingStaff.personality || ''}
@@ -1091,23 +1091,23 @@ export default function BankApp() {
                                     setEditingStaff({ ...editingStaff, personality: e.target.value })
                                 }
                                 className="w-full bg-[#FDF6E3] border-2 border-[#E8DCC8] rounded-2xl px-4 py-3 text-sm text-[#5D4037] focus:border-[#42A5F5] outline-none transition-colors"
-                                placeholder="懒洋洋的，喜欢晒太阳"
+                                placeholder="懶洋洋的，喜歡曬太陽"
                             />
                         </div>
                     </div>
                 )}
             </Modal>
 
-            <Modal isOpen={showTutorial} title="小店营业手册" onClose={() => setShowTutorial(false)}>
+            <Modal isOpen={showTutorial} title="小店營業手冊" onClose={() => setShowTutorial(false)}>
                 <div className="text-sm space-y-3 text-stone-800">
                     <p>
-                        每天开张领 15 枚甜点币。在料理台逐层选料、给作品命名并上架，再回茶席选招牌给客人盖章。
+                        每天開張領 15 枚甜點幣。在料理臺逐層選料、給作品命名並上架，再回茶席選招牌給客人蓋章。
                     </p>
                     <p>
-                        当天有收入或支出就领 24 币。昨天的支出与小店参考预算决定今天的值班故事，你在茶席为团子的突发状况拍板收场可另领 {shiftDecisionReward} 币。参考预算内省下的钱自动存进第一只未完成的心愿罐。
+                        當天有收入或支出就領 24 幣。昨天的支出與小店參考預算決定今天的值班故事，你在茶席為糰子的突發狀況拍板收場可另領 {shiftDecisionReward} 幣。參考預算內省下的錢自動存進第一隻未完成的心願罐。
                     </p>
                     <p>
-                        茶席的「门廊留言簿」可花 {guestbookRefreshCost} 币请熟人角色来串门，和客人聊聊今天店里发生的事。在店务可换海报、排班和投喂。
+                        茶席的「門廊留言簿」可花 {guestbookRefreshCost} 幣請熟人角色來串門，和客人聊聊今天店裡發生的事。在店務可換海報、排班和投餵。
                     </p>
                 </div>
             </Modal>

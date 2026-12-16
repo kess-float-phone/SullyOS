@@ -71,8 +71,8 @@ const SARModuleCard = React.memo(function SARModuleCard({ module, quantity = 1, 
                 {!compact && <p>{module.summary}</p>}
             </div>
             <div className="sarg-card__foot">
-                <span>{module.pool === 'variant' ? '异格收录状态' : '世界线收录状态'}</span>
-                <i /><b>可装载</b>
+                <span>{module.pool === 'variant' ? '異格收錄狀態' : '世界線收錄狀態'}</span>
+                <i /><b>可裝載</b>
             </div>
             {quantity > 1 && <span className="sarg-card__quantity">×{quantity}</span>}
         </Wrapper>
@@ -85,14 +85,14 @@ const PoolSwitch: React.FC<{
     disabled?: boolean;
     onChange: (pool: SARModulePool) => void;
 }> = ({ pool, state, disabled, onChange }) => (
-    <div className="sarg-pool-switch" role="tablist" aria-label="选择卡池">
+    <div className="sarg-pool-switch" role="tablist" aria-label="選擇卡池">
         {(['variant', 'story'] as SARModulePool[]).map(item => {
             const available = isSARFreeDrawAvailable(item, state);
             return (
                 <button key={item} type="button" role="tab" aria-selected={pool === item} disabled={disabled}
                     className={pool === item ? 'is-active' : ''} onClick={() => onChange(item)}>
                     <span>{poolCopy(item).cn}</span>
-                    <small>{available ? '今日免费' : `${SAR_EXTRA_DRAW_PRICE} 鳞币 / 次`}</small>
+                    <small>{available ? '今日免費' : `${SAR_EXTRA_DRAW_PRICE} 鳞币 / 次`}</small>
                 </button>
             );
         })}
@@ -114,22 +114,22 @@ const SARGachaMachine = React.memo(function SARGachaMachine({ pool, phase, resul
             <div className="sarg-machine__meridian"><i /><i /></div>
             <div className="sarg-machine__core">
                 <i />
-                <b>{pool === 'variant' ? '异格' : '世界'}</b>
+                <b>{pool === 'variant' ? '異格' : '世界'}</b>
                 <small>{pool === 'variant' ? 'I · 25' : 'W · 24'}</small>
             </div>
         </div>
         <div className="sarg-machine__horizon"><i /></div>
         <div className="sarg-machine__caption">
-            <span>{phase === 'idle' ? '等待启动' : phase === 'drawing' ? '坐标对齐中' : phase === 'capsule' ? '封装完成' : '正在破封'}</span>
+            <span>{phase === 'idle' ? '等待啟動' : phase === 'drawing' ? '座標對齊中' : phase === 'capsule' ? '封裝完成' : '正在破封'}</span>
             <small>{pool === 'variant' ? 'PERSONA DIVERSION CHAMBER' : 'WORLDLINE INTERCEPTION CHAMBER'}</small>
         </div>
         {(phase === 'capsule' || phase === 'opening') && result && (
             <button type="button" className="sarg-capsule" onClick={onOpenCapsule} disabled={phase === 'opening'}
-                aria-label={phase === 'capsule' ? '打开扭蛋' : '正在打开扭蛋'} style={cssVars(result)}>
+                aria-label={phase === 'capsule' ? '開啟扭蛋' : '正在開啟扭蛋'} style={cssVars(result)}>
                 <span className="sarg-capsule__glow" />
                 <span className="sarg-capsule__half sarg-capsule__half--top"><i /></span>
                 <span className="sarg-capsule__half sarg-capsule__half--bottom"><i /></span>
-                {phase === 'capsule' && <b>点击开启</b>}
+                {phase === 'capsule' && <b>點選開啟</b>}
             </button>
         )}
     </div>
@@ -152,11 +152,11 @@ const SARCollection: React.FC<{
     return (
         <div className="sarg-collection" ref={scrollRef}>
             <div className="sarg-collection__intro">
-                <div><small>ISEKAI ARCHIVE</small><h2>异世界模块陈列</h2></div>
+                <div><small>ISEKAI ARCHIVE</small><h2>異世界模組陳列</h2></div>
                 <div className="sarg-collection__count"><b>{owned}</b><span> / {poolCopy(pool).count}<br />共 {totalCopies} 枚</span></div>
             </div>
             <PoolSwitch pool={pool} state={state} onChange={next => { changePage(0); onPoolChange(next); }} />
-            <SARPageNav page={shownPage} pages={pages} onChange={changePage} label="模块"/>
+            <SARPageNav page={shownPage} pages={pages} onChange={changePage} label="模組"/>
             {modules.length ? (
                 <div className="sarg-collection__grid">
                     {modules.slice(shownPage * 8, (shownPage + 1) * 8).map(module => <SARModuleCard key={module.id} module={module} compact quantity={state.collection[module.id]} onSelect={onSelect} />)}
@@ -164,8 +164,8 @@ const SARCollection: React.FC<{
             ) : (
                 <div className="sarg-empty">
                     <div className="sarg-empty__mark"><i /><i /></div>
-                    <h3>陈列槽位为空</h3>
-                    <p>从{poolCopy(pool).cn}池完成一次抽取，新的异世界模块会被送到这里。</p>
+                    <h3>陳列槽位為空</h3>
+                    <p>從{poolCopy(pool).cn}池完成一次抽取，新的異世界模組會被送到這裡。</p>
                 </div>
             )}
         </div>
@@ -185,9 +185,9 @@ const SARModuleDetail: React.FC<{
                 <small>{poolCopy(module.pool).en} · {module.group}</small>
                 <h2>{module.title}</h2>
                 <p>{module.summary}</p>
-                <div className="sarg-detail__memory"><b>关系约束</b><span>{module.memory}</span></div>
+                <div className="sarg-detail__memory"><b>關係約束</b><span>{module.memory}</span></div>
                 {module.routeTags && <div className="sarg-detail__tags">{module.routeTags.map(tag => <span key={tag}>{tag}</span>)}</div>}
-                <button type="button" disabled className="sarg-detail__simulate">用于异世界铸造 <span>前往陈列柜装载</span></button>
+                <button type="button" disabled className="sarg-detail__simulate">用於異世界鑄造 <span>前往陳列櫃裝載</span></button>
             </div>
         </div>
     </div>
@@ -304,14 +304,14 @@ export const SARGachaOverlay: React.FC<{
     const busy = paying || phase === 'drawing' || phase === 'capsule' || phase === 'opening';
 
     return (
-        <div className={`sarg-root sarg-root--${pool} sarg-root--${phase}`} role="dialog" aria-modal="true" aria-label="SAR 异世界异格扭蛋机" data-motion-paused={!pageVisible || helpOpen}>
+        <div className={`sarg-root sarg-root--${pool} sarg-root--${phase}`} role="dialog" aria-modal="true" aria-label="SAR 異世界異格扭蛋機" data-motion-paused={!pageVisible || helpOpen}>
             <div className="sarg-noise" />
             <header className="sarg-header sar-facility-header" data-statusbar-tone="light">
-                <button type="button" onClick={view === 'collection' ? () => setView('machine') : onClose} aria-label={view === 'collection' ? '返回扭蛋机' : '离开扭蛋机'}>
+                <button type="button" onClick={view === 'collection' ? () => setView('machine') : onClose} aria-label={view === 'collection' ? '返回扭蛋機' : '離開扭蛋機'}>
                     {view === 'collection' ? <CaretLeft size={19} /> : <X size={18} />}
                 </button>
-                <div><small>SAR ACTIVITY SPACE · 01</small><h1>异世界异格扭蛋</h1></div>
-                <button type="button" className="sarg-header__archive" onClick={() => setView(view === 'collection' ? 'machine' : 'collection')} disabled={busy} aria-label="打开异世界模块陈列">
+                <div><small>SAR ACTIVITY SPACE · 01</small><h1>異世界異格扭蛋</h1></div>
+                <button type="button" className="sarg-header__archive" onClick={() => setView(view === 'collection' ? 'machine' : 'collection')} disabled={busy} aria-label="開啟異世界模組陳列">
                     <span>{collectedUnique}</span><i>藏品</i>
                 </button>
                 <SARFacilityGuide facility="gacha" onOpenChange={setHelpOpen}/>
@@ -325,12 +325,12 @@ export const SARGachaOverlay: React.FC<{
                     {phase === 'revealed' && result ? (
                         <div className="sarg-reveal" style={cssVars(result)}>
                             <div className="sarg-reveal__aura"><i /><i /><i /></div>
-                            <div className="sarg-reveal__eyebrow"><Sparkle size={12} weight="fill" /> {firstCopy ? '首次显现' : '世界线共振'}</div>
+                            <div className="sarg-reveal__eyebrow"><Sparkle size={12} weight="fill" /> {firstCopy ? '首次顯現' : '世界線共振'}</div>
                             <div className="sarg-reveal__card"><SARModuleCard module={result} quantity={state.collection[result.id]} /></div>
                             <div className="sarg-reveal__name"><small>{result.group}</small><b>{result.title}</b></div>
                             <div className="sarg-reveal__actions">
-                                <button type="button" className="sarg-primary" onClick={() => { setView('collection'); resetMachine(); }}><Check size={15} weight="bold" /> 收入陈列</button>
-                                <button type="button" className="sarg-secondary" onClick={resetMachine}>再看看机器</button>
+                                <button type="button" className="sarg-primary" onClick={() => { setView('collection'); resetMachine(); }}><Check size={15} weight="bold" /> 收入陳列</button>
+                                <button type="button" className="sarg-secondary" onClick={resetMachine}>再看看機器</button>
                             </div>
                         </div>
                     ) : (
@@ -343,18 +343,18 @@ export const SARGachaOverlay: React.FC<{
                             <SARGachaMachine pool={pool} phase={phase} result={result} onOpenCapsule={openCapsule} />
                             <div className="sarg-draw-panel">
                                 {phase === 'capsule' ? (
-                                    <p className="sarg-machine-status">异世界坐标已封入 · 点击扭蛋开启</p>
+                                    <p className="sarg-machine-status">異世界座標已封入 · 點選扭蛋開啟</p>
                                 ) : phase === 'opening' ? (
-                                    <p className="sarg-machine-status">正在解除封装……</p>
+                                    <p className="sarg-machine-status">正在解除封裝……</p>
                                 ) : phase === 'drawing' ? (
-                                    <p className="sarg-machine-status">正在对齐分歧坐标……</p>
+                                    <p className="sarg-machine-status">正在對齊分歧座標……</p>
                                 ) : (
                                     <>
-                                        <div className="sarg-draw-panel__meta"><span>我的鳞币</span><b>{balance}</b></div>
+                                        <div className="sarg-draw-panel__meta"><span>我的鱗幣</span><b>{balance}</b></div>
                                         <button type="button" className="sarg-draw-button" disabled={!available||paying} onClick={()=>void startDraw()}>
-                                            <span>{paying?'正在保存…':!ready?'正在读取…':available?(free?'今日免费抽取':`支付 ${SAR_EXTRA_DRAW_PRICE} 鳞币抽取`):'鳞币不足'}</span><small>{poolCopy(pool).cn}</small>
+                                            <span>{paying?'正在儲存…':!ready?'正在讀取…':available?(free?'今日免費抽取':`支付 ${SAR_EXTRA_DRAW_PRICE} 鳞币抽取`):'鱗幣不足'}</span><small>{poolCopy(pool).cn}</small>
                                         </button>
-                                        <p>{available?`两池每天各免费一次，其后每次 ${SAR_EXTRA_DRAW_PRICE} 鳞币。`:'可以去钓鱼、逛布告板赚取鳞币，也可以明天再免费抽取。'}</p>
+                                        <p>{available?`两池每天各免费一次，其后每次 ${SAR_EXTRA_DRAW_PRICE} 鳞币。`:'可以去釣魚、逛佈告板賺取鱗幣，也可以明天再免費抽取。'}</p>
                                         {error&&<p role="alert" style={{color:'#bd795e'}}>{error}</p>}
                                     </>
                                 )}
