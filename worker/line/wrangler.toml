@@ -8,7 +8,10 @@ compatibility_flags = ["global_fetch_strictly_public"]
 
 # LINE model BYOK: no provider API key is configured in Worker variables/secrets.
 # LINE_PROVIDER_ENCRYPTION_KEY is vault material only: base64 encoding of 32 random bytes.
-# LINE_PROVIDER_ALLOWED_ORIGINS permits exact public HTTPS origins (comma-separated).
+# LINE_PROVIDER_ALLOWED_ORIGINS is no longer consulted (hotfix 334c8b16): BYOK means
+# each deployment uses its own relay, so any public HTTPS origin is accepted;
+# SSRF shape checks (non-https, userinfo, query/hash, localhost/intranet/IP/onion)
+# still apply in provider.ts. The secret is left in place, unused.
 
 # 部署時保留面板上手填的環境變數。
 # wrangler 預設「先刪光所有 vars，再按設定檔裡的 [vars] 重設」，
