@@ -285,6 +285,33 @@ describe('POST /instant-chat 的形状', () => {
     expect(task.metadata.amsgSar).toEqual(sarModule);
   });
 
+  it('keeps the activity prompt and sanitized facts together only in the instant input pack', async () => {
+    stubFirePackDeps();
+    const calls = mockInstantChatFetch(202, { status: 'accepted', uuid: 'uuid-activity' });
+    const activityAt = Date.now() - 1_234;
+    const facts = [
+      {kind: 'shower', origin: 'line_dm', at: activityAt, raw: 'SYNTHETIC-PRIVATE-TRANSCRIPT'},
+      {kind: 'meeting', origin: 'line_group', at: 1},
+      {kind: 'incorrect', origin: 'line_dm', at: activityAt},
+    ];
+    const activityRow = { role: 'system', content: '【角色活動時間線，生成正文前先對照】\n測試角色活動' };
+    const messages = [activityRow, { role: 'user', content: '測試問題' }];
+    expect(await sendInstantChatTurn({
+      char: CHAR, chatMessages: messages, api: API, userProfile: USER, groups: [],
+      realtimeConfig: {} as any, activityFacts: facts as any,
+    })).toMatchObject({ ok: true });
+    const call = calls.find(c => String(c.url).includes('/instant-chat'))!;
+    const body = JSON.parse(String(call.init.body));
+    const state = JSON.parse(body.statePayload.encryptedData);
+    const task = JSON.parse(body.taskPayload.encryptedData);
+    const pack = JSON.parse(await unpackStateValue(state.entries.find((e: any) => e.key === 'fire_pack').value));
+    expect(pack.chat.messages).toEqual(messages);
+    expect(pack.chat.activityFacts).toEqual([{kind: 'shower', origin: 'line_dm', at: activityAt}]);
+    expect(JSON.stringify(pack)).not.toContain('SYNTHETIC-PRIVATE-TRANSCRIPT');
+    expect(JSON.stringify(task)).not.toContain('activityFacts');
+    expect(JSON.stringify(state.entries.filter((e: any) => e.key !== 'fire_pack'))).not.toContain('activityFacts');
+  });
+
   it('没有 SAR 模块的普通回合不带 amsgSar', async () => {
     const { task } = await postOnce([{ role: 'user', content: '在吗' }]);
     expect(task.metadata).not.toHaveProperty('amsgSar');
@@ -310,6 +337,7 @@ describe('POST /instant-chat 的形状', () => {
     const pack = JSON.parse(await unpackStateValue(firePackEntry.value));
     expect(pack.v).toBe(FIRE_PACK_VERSION);
     expect(pack.chat.messages).toEqual(fullMessages);
+    expect(pack.chat).not.toHaveProperty('activityFacts');
     expect(typeof pack.chat.builtAt).toBe('number');
     // 排程那条路传的那几样一个都不能少（worker 到点全都要读）。
     const keys = state.entries.map((e: any) => e.key);

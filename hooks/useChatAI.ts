@@ -831,6 +831,11 @@ export const useChatAI = ({
             // 握手探测还没回来）就当场探一次（带 3 秒超时），探到旧版 → outdated，探不到 →
             // unverified，两种都留在本地跑。只剩恢复期提示（afterglow）的回合不需要信封，
             // 任何 Worker 都跑得了，不探也不拦。
+            // Only the foreground private App chat shares this projection. Read it in
+            // parallel with existing Instant readiness; its result never decides the route.
+            const activityBridge = worldbookScene === 'chat.private' && !homePhoneContext
+                ? createLineActivityBridge(loadLineChannel(), char.id) : null;
+            const activityRead = activityBridge?.read(Date.now(), replyRun.signal);
             const instantChatReadiness = await replyStep(async () => resolveInstantChatReadiness(char, {
                 ensureBundleVersion: sarModulePlan.requiresEnvelope,
             }));
@@ -847,15 +852,10 @@ export const useChatAI = ({
                     : luckinMiniOpen ? 'luckin'
                         : mcpWorkerUnreachable ? 'mcp-worker-unreachable'
                             : xhsWorkerUnreachable ? 'xhs-worker-unreachable' : null);
-            // Only the foreground private App chat shares this projection. Successful
-            // GET (including an empty timeline) negotiates support with this Worker.
-            const activityBridge = worldbookScene === 'chat.private' && !homePhoneContext
-                ? createLineActivityBridge(loadLineChannel(), char.id) : null;
-            const initialActivity = activityBridge
-                ? await replyStep(() => activityBridge.read(Date.now(), replyRun.signal)) : null;
-            const activityEnabled = activityBridge !== null && initialActivity !== null;
-            const instantChatRoute = instantChatOn && !instantChatVeto && !activityEnabled;
-            const flushLocalActivity = activityBridge && initialActivity !== null
+            const initialActivity = activityRead ? await replyStep(() => activityRead) : null;
+            const instantChatRoute = instantChatOn && !instantChatVeto;
+            const localActivityGuard = !instantChatRoute && activityBridge !== null && initialActivity !== null;
+            const flushLocalActivity = localActivityGuard && activityBridge && initialActivity !== null
                 ? installLocalActivityGuard(replyRun, activityBridge, initialActivity) : undefined;
             // 「即时对话开着、这一轮却没上云」的所有情形都在这一处留痕，都是留在本地跑：
             //   · SAR 模块生效期、但没能确认那台 Worker 是当前 bundle（探到旧版 / 没探到）：
@@ -866,7 +866,7 @@ export const useChatAI = ({
             // 几个原因同时成立时报最前面那个——越靠前越具体，也更可能是用户真正想问的。
             // 不留痕的话，用户看到的是「开关亮着、消息照常出来」，查无可查——静默分流那个坑
             // 就是这么来的。这里只报不拦：拦不拦已经由 instantChatRoute 说了算。
-            if (instantChatOn && !instantChatRoute && !activityEnabled) {
+            if (instantChatOn && !instantChatRoute) {
                 const skipReason = instantChatVeto;
                 console.warn(
                     skipReason === 'sar-module-worker-outdated'
@@ -1348,6 +1348,7 @@ export const useChatAI = ({
                         ? insertAmsg2TaskContextBlock(fullMessages, { role: 'system', content: amsg2NoticesBlock }, payload.volatileTailIndex)
                         : fullMessages) as Array<{ role: string; content: unknown }>,
                     timelyInsertAt: payload.volatileTailIndex,
+                    ...(initialActivity !== null ? { activityFacts: initialActivity } : {}),
                     // 凭据用本地这一轮的那份：换成别的等于同一句话由不同模型来答，而用户看不出来。
                     // model / temperature 取 baseReqBody 的终值而不是 effectiveApi 的原始值：
                     // 上面那段已经按本地规则把 thinking 后缀（claude 系 -thinking）拼好、
@@ -1420,7 +1421,7 @@ export const useChatAI = ({
             // 每次更新基于累计全文全量重算（safeFetchJson 重试会重开流，天然重置）；
             // 正文尾句和思考内容只在累计文本确实变化时触发重渲染。
             // SAR 的正文包在结构化容器里，流式阶段不能把 TRUE/SURFACE 控制标签闪给用户。
-            const streamUiEligible = !activityEnabled && !!userStream && !toolModeActive && !bilingualActive && !sarModulePlan.requiresEnvelope;
+            const streamUiEligible = !localActivityGuard && !!userStream && !toolModeActive && !bilingualActive && !sarModulePlan.requiresEnvelope;
             const streamPreviewEligible = streamUiEligible;
             const streamThinkingEligible = streamUiEligible && payload.flags.thinkingActive;
             // 预览真的上过屏才置 true → 后处理落库时跳过拟人打字延迟（instantRender），

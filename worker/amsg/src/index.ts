@@ -1,3 +1,4 @@
+import { guardInstantActivityPayload, readInstantActivityFacts, renderInstantActivities } from './instantActivity';
 import { INSTANT_INPUT_NAMESPACE, INSTANT_INPUT_TTL_DAYS, parseInstantInputEnvelope, parseInstantInputRef } from './instantInput';
 import { installAnthropicFetch } from '../../../utils/anthropicApi';
 import { isMonthlyRecallEnabled, stripDisabledMonthlyRecall } from '../../../utils/monthlyRecall';
@@ -453,6 +454,7 @@ interface SessionCtx {
 
 /** 一次 fire 的跨轮状态：工具执行上下文 + 旁白累积。挂在 ctx.scratch.fire 上。 */
 interface FireStash {
+  activityFacts?: ReturnType<typeof readInstantActivityFacts>;
   /** 用户的执行许可，与是否声明原生 tools 分开。 */
   selfScheduleAllowed?: boolean;
   thinkingChainEnabled?: boolean;
@@ -2561,6 +2563,10 @@ export const amsgHooks = {
     // 用 satisfies 的话这个字段会被推成字面量 null 类型，写不进去。
     const stash: FireStash = {
       selfScheduleAllowed,
+      // Only the durable input bound to this Instant task can supply typed activity.
+      activityFacts: instant && boundPack
+        ? readInstantActivityFacts((boundPack.chat as { activityFacts?: unknown } | undefined)?.activityFacts, ctx.now.getTime())
+        : undefined,
       thinkingChainEnabled: pack.thinkingChainEnabled === true,
       firePack: pack,
       writeState: ctx.writeState,
@@ -2766,6 +2772,9 @@ export const amsgHooks = {
       const timelyAt = Number.isInteger(insertAt) && insertAt! >= 1 && insertAt! <= chatMessages.length
         ? insertAt!
         : chatMessages.length;
+      const guardedInput = stash.activityFacts !== undefined
+        ? renderInstantActivities(chatMessages, stash.activityFacts, ctx.now.getTime(), pack.tzId, timelyAt)
+        : { messages: chatMessages, insertion: timelyAt };
       const instantMessages = [
         // content 原样透传，一个字都不动：带图片的消息本地就是结构化分段
         // （`[{type:'text'},{type:'image_url'}]`），上游把这个数组整个丢进
@@ -2773,9 +2782,9 @@ export const amsgHooks = {
         // `messages: llmMessages`，不看 content 的类型）。这里但凡 String() 一下，
         // 模型收到的就是「[object Object]」而不是那张图。
         // 每条重新包一层对象只是不把 pack 上那份交出去，content 仍是同一个引用。
-        ...chatMessages.slice(0, timelyAt).map((m) => ({ role: m.role, content: m.content })),
+        ...guardedInput.messages.slice(0, guardedInput.insertion).map((m) => ({ role: m.role, content: m.content })),
         ...(timelyBlock ? [{ role: 'system' as const, content: timelyBlock }] : []),
-        ...chatMessages.slice(timelyAt).map((m) => ({ role: m.role, content: m.content })),
+        ...guardedInput.messages.slice(guardedInput.insertion).map((m) => ({ role: m.role, content: m.content })),
       ];
       if (userHoliday) {
         const profileMessage = instantMessages.find(m => m.role === 'system' && typeof m.content === 'string' && m.content.includes('### 互动对象 (User)\n'));
@@ -3213,6 +3222,11 @@ export const amsgHooks = {
     }
 
     if (decision.decision === 'finish') {
+      if (stash.instant) {
+        const at = Date.now();
+        decision = { ...decision, pushPayloads: decision.pushPayloads.map(
+          payload => guardInstantActivityPayload(payload, stash.activityFacts, at)) };
+      }
       // 「我这次说了什么」不在这里写库（这里还没发出去），只把各段正文挂到本次 fire 的
       // scratch 上，等 onAfterSend 按真正送出去的段数落盘。
       stash.selfLogTexts = decision.pushPayloads.map(

@@ -144,6 +144,15 @@ describe('useChatAI 的分流接缝', () => {
     expect(read('./activeMsgClient.ts')).toContain('{ timelyInsertAt: params.timelyInsertAt }');
   });
 
+  it('keeps Instant Chat routing independent of activity availability; only local replies install the display guard', () => {
+    const route = chatAiSrc.match(/const instantChatRoute = ([^;]+);/)?.[1];
+    expect(route).toBe('instantChatOn && !instantChatVeto');
+    expect(chatAiSrc).toContain('const localActivityGuard = !instantChatRoute &&');
+    expect(chatAiSrc).toContain('const flushLocalActivity = localActivityGuard &&');
+    expect(chatAiSrc).toContain('const streamUiEligible = !localActivityGuard &&');
+    expect(branchSrc()).toContain('initialActivity !== null ? { activityFacts: initialActivity }');
+  });
+
   it('分支只认 instantChatRoute，不拿原料重算一遍', () => {
     // 「这份 prompt 剥没剥时效段」和「这一轮走不走云端」必须出自同一个值。分支要是
     // 自己再拿 instantChatOn / 否决名单拼一次条件，两处早晚会不同意——剥过时效段的

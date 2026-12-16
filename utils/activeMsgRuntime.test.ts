@@ -513,6 +513,52 @@ describe('flushInboxToChat 落库时间戳（走真库）', () => {
   const assistantMsgs = async (charId: string) =>
     (await DB.getRecentMessagesByCharId(charId, 50)).filter((m) => m.role === 'assistant');
 
+  it('reports only a guarded instant generation after its actual assistant bubble lands', async () => {
+    const { loadLineChannel, saveLineChannel } = await import('./lineChannel');
+    const prior = loadLineChannel();
+    const charId = 'char-instant-activity';
+    const receiptId = 'instant-activity-current';
+    const now = Date.now();
+    await DB.saveCharacter({ id: charId, name: 'Synthetic character' } as any);
+    saveLineChannel({ enabled: true, characterId: charId, workerUrl: 'https://activity-sink.example', token: 'synthetic-token' });
+    const writes: any[] = [];
+    const mock = vi.spyOn(globalThis, 'fetch').mockImplementation(async (_url, init) => {
+      if (String(_url) === 'https://activity-sink.example/line-activity') {
+        const rows = await DB.getRecentMessagesByCharId(charId, 8, true);
+        expect(rows.some(row => row.metadata?.activeMsg2?.messageId === receiptId && row.content.includes('剛洗完澡'))).toBe(true);
+        writes.push(JSON.parse(String(init?.body)));
+      }
+      return Response.json({ ok: true });
+    });
+    try {
+      await ActiveMsgStore.saveInboxMessage(inboxMsg({
+        charId, messageId: receiptId, taskUuid: 'instant-activity-uuid', messageType: 'instant', source: 'instant',
+        body: '剛洗完澡。', sentAt: now - 2_000,
+        metadata: { amsgInstantChat: true, amsgActivityKinds: ['shower'] },
+      }));
+      await flushInboxToChat('回到前台');
+      await vi.waitFor(() => expect(writes).toHaveLength(1));
+      expect(writes[0]).toEqual({ characterId: charId, emissionId: expect.stringMatching(/^app-/), kinds: ['shower'] });
+      const [visible] = await DB.getRecentMessagesByCharId(charId, 8, true);
+      expect(visible.metadata).not.toHaveProperty('amsgActivityKinds');
+
+      for (const [messageId, sentAt, metadata] of [
+        ['instant-activity-old-worker', now - 3_000, { amsgInstantChat: true }],
+        ['instant-activity-stale', now - 3_600_000, { amsgInstantChat: true, amsgActivityKinds: ['shower'] }],
+      ] as const) {
+        await ActiveMsgStore.saveInboxMessage(inboxMsg({
+          charId, messageId, taskUuid: messageId, messageType: 'instant', source: 'instant',
+          body: '剛洗完澡。', sentAt, metadata,
+        }));
+      }
+      await flushInboxToChat('回到前台');
+      expect(writes).toHaveLength(1);
+    } finally {
+      mock.mockRestore();
+      saveLineChannel(prior);
+    }
+  }, 20000);
+
   it('主路径·离线补收：sentAt 超过阈值 → 每条气泡都落 sentAt', async () => {
     const sentAt = Date.now() - 13 * 3_600_000; // 昨晚推的，今天中午才打开
     await ActiveMsgStore.saveInboxMessage(inboxMsg({

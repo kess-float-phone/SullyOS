@@ -1,3 +1,4 @@
+import { sanitizeLineActivityFacts } from './lineActivityBridge';
 import { getThinkingChainSettings } from './thinkingChainPrompt';
 import { BILINGUAL_TAIL_REMINDER, buildChatOutputStylePrompt, readChatTranslationConfig } from './chatOutputStylePrompt';
 import { buildReproductionTask, DIAGNOSTIC_NAMESPACE, diagnosticRunId, type DiagnosticEvent } from './amsgReproduction';
@@ -3984,6 +3985,7 @@ export const ActiveMsgClient = {
     chatMessages: Array<{ role: string; content: unknown }>;
     /** 本地「实时状态」段在 chatMessages 里的下标，worker 时效块插在它前面（见 AmsgFirePackChat）。 */
     timelyInsertAt?: number;
+    activityFacts?: import('../worker/line/src/activity-timeline').ActivityFact[];
     /**
      * 这一轮该用的聊天凭据——**必须是本地生成那一轮会用的同一份**（effectiveApi）。
      */
@@ -4044,11 +4046,13 @@ export const ActiveMsgClient = {
       await resolveChatMessagesForUpload(chatMessages),
       await workerBundleAtLeast(CHAT_BLOBS_MIN_BUNDLE),
     );
+    const activityFacts = sanitizeLineActivityFacts(params.activityFacts, now);
     const firePack: AmsgFirePack = {
       ...(await buildFirePack(char, userProfile, groups, realtimeConfig, undefined, { templateStub, palaceRecall: params.palaceRecall, forCloud: true })),
       chat: {
         messages: packedChat.messages,
         builtAt: now,
+        ...(activityFacts !== undefined ? { activityFacts } : {}),
         ...(params.timelyInsertAt !== undefined && params.timelyInsertAt >= 0 ? { timelyInsertAt: params.timelyInsertAt } : {}),
       },
     };

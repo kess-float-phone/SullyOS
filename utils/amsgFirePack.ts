@@ -595,6 +595,8 @@ export type AmsgFirePackChatContent =
   | Array<{ type: string; [key: string]: unknown }>;
 
 export interface AmsgFirePackChat {
+  /** Typed activity snapshot for this one instant task; not part of scheduled templates. */
+  activityFacts?: import('../worker/line/src/activity-timeline').ActivityFact[];
   /** 本地生成会 POST 给 /chat/completions 的 fullMessages，原样带上来。 */
   messages: { role: string; content: AmsgFirePackChatContent }[];
   /** 这份对话消息打包的时刻（epoch ms）。 */

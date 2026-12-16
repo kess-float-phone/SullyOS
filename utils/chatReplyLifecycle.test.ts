@@ -110,3 +110,51 @@ it.each([true, false])('上下文组装完成不等于云端接收（回执成�
     expect(getChatSendProgress(charId)?.phase).toBe(accepted ? 'accepted' : 'failed');
     expect(current.isTyping).toBe(false);
 });
+
+it.each([true, false])('keeps actual Instant Chat handoff when the LINE activity read is %s', async available => {
+    const { DB } = await import('./db');
+    const instant = await import('./amsgInstantChat');
+    const runtime = await import('./activeMsgRuntime');
+    const payload = await import('./chatRequestPayload');
+    const activity = await import('./lineActivityBridge');
+    const { loadLineChannel, saveLineChannel } = await import('./lineChannel');
+    const original = loadLineChannel();
+    const charId = available ? 'handoff-activity-ready' : 'handoff-activity-unavailable';
+    const now = Date.now();
+    const userMessage = { charId, role: 'user' as const, type: 'text' as const, content: '測試一句。', timestamp: now };
+    const id = await DB.saveMessage(userMessage);
+    saveLineChannel({ enabled: true, characterId: charId, workerUrl: 'https://activity.example', token: 'synthetic-fixture-token' });
+    const fetcher = vi.spyOn(globalThis, 'fetch').mockImplementation(async url => {
+        if (!String(url).startsWith('https://activity.example/line-activity?')) throw new Error('unexpected local generation/network');
+        return available ? Response.json({ ok: true, facts: [{ kind: 'shower', origin: 'line_dm', at: now - 1_234 }] })
+            : new Response('', { status: 503 });
+    });
+    vi.mocked(KeepAlive.start).mockResolvedValue(undefined);
+    vi.spyOn(runtime, 'prepareInboxBeforeChat').mockResolvedValue('ready' as any);
+    vi.spyOn(instant, 'resolveInstantChatReadiness').mockResolvedValue({ ready: true });
+    vi.spyOn(payload, 'buildChatRequestPayload').mockResolvedValue({
+        systemPrompt: '', cleanedApiMessages: [], fullMessages: [{ role: 'user', content: userMessage.content }],
+        flags: { promptBuildSkipped: true }, volatileTailIndex: 0,
+    } as any);
+    const localGuard = vi.spyOn(activity, 'installLocalActivityGuard');
+    const send = vi.spyOn(instant, 'sendInstantChatTurn').mockResolvedValue({ ok: true, uuid: 'activity-fixture-task' });
+    root = createRoot(container);
+    try {
+        await act(async () => { root.render(createElement(Probe, { charId })); });
+        await act(async () => { await current.triggerAI([{ ...userMessage, id }]); });
+        expect(fetcher).toHaveBeenCalledTimes(1);
+        expect(localGuard).not.toHaveBeenCalled();
+        expect(send).toHaveBeenCalledTimes(1);
+        const params = send.mock.calls[0][0];
+        const blocks = params.chatMessages.filter(row => row.role === 'system' && String(row.content).includes('【角色活動時間線'));
+        if (available) {
+            expect(blocks).toHaveLength(1);
+            expect(params.activityFacts).toEqual([{ kind: 'shower', origin: 'line_dm', at: now - 1_234 }]);
+        } else {
+            expect(blocks).toHaveLength(0);
+            expect(params).not.toHaveProperty('activityFacts');
+        }
+        expect(JSON.stringify(params)).not.toContain('synthetic-fixture-token');
+        expect(getChatSendProgress(charId)?.phase).toBe('accepted');
+    } finally { saveLineChannel(original); }
+});

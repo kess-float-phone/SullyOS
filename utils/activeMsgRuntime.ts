@@ -2,6 +2,8 @@ import { calibratedDeliveryKey } from './chatDeliveryReceipts';
 import { diagnosticRunId } from './amsgReproduction';
 import { subscribePageForeground } from './pageForeground';
 import { listUserSpaces } from './userSpaces';
+import { loadLineChannel } from './lineChannel';
+import { createLineActivityBridge, readInstantActivityReceiptKinds, syncInstantActivityReceipt } from './lineActivityBridge';
 import { recordDiagnosticInbox } from './amsgReproductionStore';
 import { createReplyRun, isReplyStopped, withReplyCancellation, type ReplyRun } from './chatReplyCancellation';
 import { loadCharacterContextMessages } from './chatContextRange';
@@ -1025,6 +1027,7 @@ async function applyRemoteTaskMutations(message: ActiveMsg2InboxMessage): Promis
 // A sealed letter travels in the directive for execution. Do not persist that transport payload on visible chat bubbles.
 function chatDeliveryMetadata(metadata: ActiveMsg2InboxMessage['metadata']) {
   const next = stripAmsgSarTransportKeys(metadata);
+  delete next.amsgActivityKinds;
   if (Array.isArray(next.directives)) next.directives = next.directives.filter((d: any) => d?.type !== 'contract');
   return next;
 }
@@ -1696,6 +1699,17 @@ const flushInboxToChatImpl = async (trigger: FlushTrigger, charId?: string): Pro
       || (!!message.taskUuid && getInstantChatPending(message.charId)?.uuid === message.taskUuid);
     const replyRun = isInstantReply && message.taskUuid
       ? createReplyRun(message.charId, message.taskUuid) : undefined;
+    const attestedActivityKinds = replyRun
+      ? readInstantActivityReceiptKinds(message.metadata?.amsgActivityKinds, message.sentAt, Date.now()) : [];
+    const activitySavedIds: number[] = [];
+    if (replyRun && attestedActivityKinds.length) {
+      const save = replyRun.saveMessage;
+      replyRun.saveMessage = async row => {
+        const id = await save(row);
+        if (row.role === 'assistant' && row.type === 'text') activitySavedIds.push(id);
+        return id;
+      };
+    }
     const replyStep = <T>(operation: () => Promise<T>) => withReplyCancellation(replyRun, operation);
     const typingController = new AbortController();
     activeInboxTyping = typingController;
@@ -1959,6 +1973,23 @@ const flushInboxToChatImpl = async (trigger: FlushTrigger, charId?: string): Pro
           sentAt: eventSentAt,
         },
       }));
+      if (activitySavedIds.length && !replyRun?.signal.aborted && !isReplyStopped(message.taskUuid)) {
+        // Old Workers don't attest completions and never enter this path. Reuse the
+        // same authenticated App bridge without sending chat text to LINE.
+        const channel = loadLineChannel();
+        const bridge = createLineActivityBridge(channel, message.charId);
+        if (bridge) void syncInstantActivityReceipt({
+          characterId: message.charId, messageId: message.messageId,
+          sentAt: message.sentAt, attestedKinds: attestedActivityKinds, durableIds: activitySavedIds,
+          readMessage: DB.getMessageById,
+          bridge,
+          isCurrent: () => {
+            const live = loadLineChannel();
+            return !replyRun?.signal.aborted && !isReplyStopped(message.taskUuid) && live.enabled
+              && live.characterId === channel.characterId && live.workerUrl === channel.workerUrl && live.token === channel.token;
+          },
+        }).catch(() => { /* non-blocking transcript delivery; no claim is reported */ });
+      }
       activeMsgTrace('runtime-active-msg-received-dispatched', {
         sessionId: (message as any).sessionId || (message.metadata as any)?.sessionId,
         messageId: message.messageId,

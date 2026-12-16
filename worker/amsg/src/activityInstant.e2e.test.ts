@@ -1,0 +1,185 @@
+/**
+ * Actual Instant Chat upstream and alarm-driven task, not a local chat replacement.
+ * All endpoint traffic is stubbed. SQLite is the same D1 test adapter pattern
+ * as chatBlobs.e2e.test.ts. The initiating client makes no further request
+ * until AFTER the Durable Object has generated and saved the response.
+ */
+import { createRequire } from 'node:module';
+import { createDecipheriv, createECDH, hkdfSync, randomBytes } from 'node:crypto';
+import { afterEach, expect, it, vi } from 'vitest';
+import { ReiClient } from '@rei-standard/amsg-client';
+import { createD1Adapter } from '@rei-standard/amsg-server/cloudflare';
+import worker, { InstantTickDO } from './index';
+import { AMSG_FIRE_PACK_KEY, FIRE_PACK_VERSION, amsgStateNamespace } from '../../../utils/amsgFirePack';
+import { AMSG_GLOBAL_NAMESPACE, AMSG_TOOL_CONFIG_KEY, AMSG_TOOL_PACK_KEY, buildToolConfig, buildToolPack } from '../../../utils/amsgToolPack';
+import { buildActivityPrompt, type ActivityFact } from '../../line/src/activity-timeline';
+
+const require_ = createRequire(import.meta.url);
+const { DatabaseSync } = require_('node:sqlite');
+const base = 'https://fixture-worker.example';
+const charId = 'fixture-activity-role';
+const now = Date.parse('2026-12-16T11:19:00+08:00');
+const facts: ActivityFact[] = [
+  { kind: 'retest_report', origin: 'line_group', at: Date.parse('2026-12-16T11:05:00+08:00') },
+  { kind: 'shower', origin: 'line_group', at: Date.parse('2026-12-16T10:58:00+08:00') },
+];
+const blockedText = '剛洗完熱水澡出來。我先看眼手邊的復測報告。你慢慢說，我在聽。';
+const safeText = '你慢慢說，我在聽。';
+
+afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+
+it.each([
+  { name: '生成前讀時間線；正常回覆不需安全網', stubborn: false, clientBlock: false },
+  { name: '舊措辭刻意違反；攔下前後兩個矛盾且不重叫模型', stubborn: true, clientBlock: true },
+])('$name；客戶端停在 202 後，alarm 仍完成 outbox', async ({ stubborn, clientBlock }) => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(now);
+  const sqlite = new DatabaseSync(':memory:');
+  const statement = (sql: string, params: unknown[] = []): any => ({
+    sql,
+    bind: (...args: unknown[]) => statement(sql, args.map(v => v ?? null)),
+    first: async () => sqlite.prepare(sql).get(...params) ?? null,
+    all: async () => ({ results: sqlite.prepare(sql).all(...params), success: true, meta: {} }),
+    run: async () => {
+      const info = sqlite.prepare(sql).run(...params);
+      return { success: true, meta: { changes: Number(info.changes), last_row_id: Number(info.lastInsertRowid) } };
+    },
+  });
+  const d1: any = {
+    prepare: (sql: string) => statement(sql),
+    batch: async (statements: any[]) => Promise.all(statements.map(item => /^\s*(SELECT|WITH)\b/i.test(item.sql) ? item.all() : item.run())),
+  };
+  await createD1Adapter(d1).initSchema();
+  const vapid = require_('web-push').generateVAPIDKeys();
+  const userId = crypto.randomUUID();
+  const credentials = [{ credId: `char:${charId}/instant`, value: { apiUrl: 'https://fixture-llm.example/v1/chat/completions', apiKey: 'synthetic-only', primaryModel: 'fixture-model' } }];
+  const token = 'fixture-app-worker-token';
+  const headers = { 'X-Client-Token': token, 'X-User-Id': userId, 'Content-Type': 'application/json' };
+  const waiting = new Set<Promise<unknown>>();
+  const kick: unknown[] = [];
+  const executionCtx = { waitUntil(promise: Promise<unknown>) { waiting.add(promise); }, passThroughOnException() {} };
+  const env: any = {
+    AMSG_MASTER_KEY: 'e'.repeat(64), AMSG_SERVER_TOKEN: token,
+    VAPID_EMAIL: 'mailto:fixture@example.com', VAPID_PUBLIC_KEY: vapid.publicKey, VAPID_PRIVATE_KEY: vapid.privateKey,
+    DB: d1, INSTANT_TICK: { idFromName: (name: string) => name, get: () => ({
+      fetch: async (request: unknown) => { kick.push(request); return new Response(null, { status: 204 }); },
+    }) },
+  };
+  const receiver = createECDH('prime256v1');
+  receiver.generateKeys();
+  const authSecret = randomBytes(16);
+  const notifications: any[] = [];
+  const decryptNotification = (body: Buffer) => {
+    const salt = body.subarray(0, 16);
+    const sender = body.subarray(21, 21 + body[20]);
+    const encrypted = body.subarray(21 + body[20]);
+    const hkdf = (keySalt: Buffer, material: Buffer, info: Buffer, size: number) =>
+      Buffer.from(hkdfSync('sha256', material, keySalt, info, size));
+    const context = Buffer.concat([Buffer.from('WebPush: info\0'), receiver.getPublicKey(), sender]);
+    const key = hkdf(authSecret, receiver.computeSecret(sender), context, 32);
+    const cipher = createDecipheriv('aes-128-gcm', hkdf(salt, key, Buffer.from('Content-Encoding: aes128gcm\0'), 16),
+      hkdf(salt, key, Buffer.from('Content-Encoding: nonce\0'), 12));
+    cipher.setAuthTag(encrypted.subarray(-16));
+    const plain = Buffer.concat([cipher.update(encrypted.subarray(0, -16)), cipher.final()]);
+    let end = plain.length - 1;
+    while (plain[end] === 0) end--;
+    expect(plain[end]).toBe(2);
+    return JSON.parse(plain.subarray(0, end).toString('utf-8'));
+  };
+  const llmBodies: any[] = [];
+  const requestsAfterAccept: string[] = [];
+  let appSuspended = false;
+  vi.stubGlobal('fetch', async (input: any, init?: any) => {
+    const request = input instanceof Request ? input : new Request(input, init);
+    if (request.url.startsWith(base)) {
+      if (appSuspended) requestsAfterAccept.push(request.url);
+      return worker.fetch(request, env, executionCtx);
+    }
+    if (request.url.startsWith('https://fixture-llm.example/')) {
+      const body: any = await request.json();
+      llmBodies.push(body);
+      const prompt = JSON.stringify(body.messages);
+      const knewPriorFacts = prompt.includes('10:58') && prompt.includes('11:05');
+      return Response.json({ choices: [{ message: { role: 'assistant', content: stubborn || !knewPriorFacts ? blockedText : safeText } }] });
+    }
+    if (request.url.startsWith('https://fixture-push.example/')) {
+      notifications.push(decryptNotification(Buffer.from(await request.arrayBuffer())));
+      return new Response(null, { status: 201 });
+    }
+    throw new Error('Unexpected fixture request: ' + new URL(request.url).origin);
+  });
+  vi.spyOn(console, 'log').mockImplementation(() => {});
+  vi.spyOn(console, 'warn').mockImplementation(() => {});
+  try {
+    const client = new ReiClient({ baseUrl: base, userId, serverToken: token });
+    expect((await fetch(`${base}/init-tenant`, { method: 'POST', headers })).ok).toBe(true);
+    await client.init();
+    await client.putPushSubscription({ endpoint: 'https://fixture-push.example/inbox', keys: {
+      p256dh: receiver.getPublicKey().toString('base64url'), auth: authSecret.toString('base64url'),
+    } });
+    const messages = [
+      { role: 'system', content: '以原本的私聊口吻回覆。' },
+      ...(clientBlock ? [{ role: 'system', content: buildActivityPrompt(facts, 'app_private', now, 'Asia/Taipei') }] : []),
+      { role: 'user', content: '等你有空再接著聊。' },
+    ];
+    const pack = {
+      v: FIRE_PACK_VERSION, template: '既有主動訊息模板', builtAt: now, lastUserMessageAt: now,
+      tzId: 'Asia/Taipei', userTzId: 'Asia/Taipei', targetName: '使用者',
+      pendingTasks: [], scene: null, selfScheduleEnabled: false,
+      chat: { builtAt: now, messages, activityFacts: facts, timelyInsertAt: 1 },
+    };
+    const task = {
+      contactName: '角色', messageType: 'instant', messageSubtype: 'instant-chat', recurrenceType: 'none', tzId: 'Asia/Taipei',
+      messages: [{ role: 'user', content: 'placeholder' }], credRefs: { chat: credentials[0].credId },
+      metadata: { charId, amsgMode: 'instant', amsgInstantChat: true, amsgClientTaskId: crypto.randomUUID() },
+    };
+    const entries = [
+      { namespace: amsgStateNamespace(charId), key: AMSG_FIRE_PACK_KEY, value: JSON.stringify(pack), updatedAt: now },
+      { namespace: amsgStateNamespace(charId), key: AMSG_TOOL_PACK_KEY, value: JSON.stringify(buildToolPack({ id: charId, name: '角色' } as any)), updatedAt: now },
+      { namespace: AMSG_GLOBAL_NAMESPACE, key: AMSG_TOOL_CONFIG_KEY, value: JSON.stringify(buildToolConfig(undefined)), updatedAt: now },
+    ];
+    const encrypt = async (value: unknown) => (client as any)._encrypt(JSON.stringify(value));
+    const accepted = await fetch(`${base}/instant-chat`, { method: 'POST', headers, body: JSON.stringify({
+      statePayload: await encrypt({ entries }), taskPayload: await encrypt(task), credPayload: await encrypt({ credentials }),
+    }) });
+    const receipt: any = await accepted.json();
+    expect(accepted.status, JSON.stringify(receipt)).toBe(202);
+    expect(receipt.uuid).toBeTruthy();
+    expect(kick).toHaveLength(1);
+    expect(llmBodies).toHaveLength(0);
+
+    appSuspended = true;
+    const storage = new Map<string, unknown>([['uuid', receipt.uuid]]);
+    const state = { storage: {
+      get: async (name: string) => storage.get(name), put: async (name: string, value: unknown) => { storage.set(name, value); },
+      delete: async (name: string) => { storage.delete(name); }, deleteAll: async () => { storage.clear(); },
+      getAlarm: async () => null, setAlarm: async () => {},
+    } };
+    await new InstantTickDO(state as any, env).alarm();
+    expect(requestsAfterAccept).toEqual([]); // no app fetch/poll/retry is needed to finish
+    expect(llmBodies).toHaveLength(1);
+    const sent = llmBodies[0].messages;
+    const blocks = sent.filter((message: any) => message.role === 'system'
+      && typeof message.content === 'string' && message.content.includes('【角色活動時間線，生成正文前先對照】'));
+    expect(blocks).toHaveLength(1);
+    expect(blocks[0].content).toContain('10:58（LINE 群組）');
+    expect(blocks[0].content).toContain('11:05（LINE 群組）');
+    expect(blocks[0].content).toContain('11:19');
+    expect(sqlite.prepare('SELECT COUNT(*) AS n FROM message_outbox').get().n).toBeGreaterThan(0);
+    expect(notifications.some(push => push.notification?.body === safeText)).toBe(true);
+    expect(JSON.stringify(notifications)).not.toMatch(/剛洗完熱水澡出來|我先看眼手邊的復測報告/u);
+
+    // Return to foreground and use the existing encrypted cloud outbox client.
+    appSuspended = false;
+    const outbox: any = await client.getOutbox();
+    const delivered = (outbox.data?.entries ?? []).map((entry: any) => entry.payload ?? entry.push ?? entry);
+    expect(delivered.some((payload: any) => payload.message === safeText)).toBe(true);
+    const visible = JSON.stringify(delivered);
+    expect(visible).not.toContain('剛洗完熱水澡出來');
+    expect(visible).not.toContain('我先看眼手邊的復測報告');
+  } finally {
+    appSuspended = false;
+    await Promise.allSettled(waiting);
+    sqlite.close();
+  }
+}, 15000);

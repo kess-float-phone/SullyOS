@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createLineActivityBridge, installLocalActivityGuard } from './lineActivityBridge';
+import { createLineActivityBridge, installLocalActivityGuard, readInstantActivityReceiptKinds, syncInstantActivityReceipt } from './lineActivityBridge';
 import type { ReplyRun } from './chatReplyCancellation';
 
 const config = { enabled: true, token: 'fixture', characterId: 'charA', workerUrl: 'https://worker.example' };
@@ -57,4 +57,38 @@ it('uses fresh typed facts before the durable bubble and posts only later confir
     expect(calls).toHaveBeenCalledTimes(2);
     const posted = JSON.parse(String(calls.mock.calls[1][1].body));
     expect(posted).toEqual({ characterId:'charA', emissionId:expect.stringMatching(/^app-/), kinds:['retest_report'] });
+});
+
+it('reports only a recent cloud-attested completion confirmed by the durable visible bubble', async () => {
+    const fetcher = vi.fn(async (_url: URL, _init: RequestInit) => Response.json({ok:true}));
+    const bridge = createLineActivityBridge(config, 'charA', fetcher)!;
+    const durable = (id: number, content: string, messageId = 'reply-fixture') => ({
+        id, charId: 'charA', role: 'assistant' as const, type: 'text' as const, content,
+        timestamp: Date.now(), metadata: {activeMsg2: {messageId} as any},
+    });
+    const rows = new Map([
+        [1, durable(1, '洗完澡了。', 'wrong-delivery')],
+        [2, durable(2, '你慢慢說。%%BILINGUAL%%剛洗完澡。')],
+        [3, durable(3, '復測報告看完了。')],
+        [4, durable(4, '剛洗完澡。')],
+    ]);
+    const now = Date.now();
+    const args = {
+        characterId: 'charA', messageId: 'reply-fixture', sentAt: now - 3_000,
+        attestedKinds: ['shower', 'wrong'], durableIds: [1, 2, 3, 4],
+        readMessage: async (id: number) => rows.get(id), bridge, isCurrent: () => true,
+    };
+    expect(readInstantActivityReceiptKinds(['shower'], now - 121_000, now)).toEqual([]);
+    await syncInstantActivityReceipt({...args, sentAt: now - 121_000});
+    await syncInstantActivityReceipt({...args, attestedKinds: undefined});
+    await syncInstantActivityReceipt({...args, isCurrent: () => false});
+    expect(fetcher).not.toHaveBeenCalled();
+    await syncInstantActivityReceipt(args);
+    // The same server delivery may materialize to another local row on replay.
+    rows.set(5, durable(5, '剛洗完澡。'));
+    await syncInstantActivityReceipt({...args, durableIds: [5]});
+    const bodies = fetcher.mock.calls.map(call => JSON.parse(String(call[1].body)));
+    expect(bodies).toEqual(Array(2).fill({characterId:'charA', emissionId:expect.stringMatching(/^app-[0-9a-f]{64}$/), kinds:['shower']}));
+    expect(bodies[0]).toEqual(bodies[1]);
+    expect(JSON.stringify(bodies)).not.toContain('reply-fixture');
 });
