@@ -1,5 +1,6 @@
 import type { CharacterProfile, Message } from '../types';
 import { DB } from './db';
+import { isAppPrivateContextMessage } from './chatMessageVisibility';
 import { getReliableMemoryPalaceHighWaterMark } from './memoryPalace/highWaterMark';
 
 export const CONTEXT_RANGE_POLICY_VERSION = 1;
@@ -149,6 +150,10 @@ export const computeContextRangeSnapshot = (
     return snapshot;
 };
 
+export const computeAppPrivateChatContextRange = (
+    sourceMessages: Message[], char: CharacterProfile, hwm: number,
+): ContextRangeSnapshot => computeContextRangeSnapshot(sourceMessages.filter(isAppPrivateContextMessage), char, hwm);
+
 /**
  * AI 上下文读取：
  * - adaptive 读取水位线后的完整原文（全自动记忆或一键存入后的水位跟随）；
@@ -159,6 +164,7 @@ export const loadCharacterContextRange = async (
     char: CharacterProfile,
     onTiming?: (stage: string, ms: number) => void,
     beforeId?: number,
+    accept?: (message: Message) => boolean,
 ): Promise<ContextRangeSnapshot> => {
     let started = performance.now();
     await DB.ensureHomeContextMessages(char.id);
@@ -176,13 +182,21 @@ export const loadCharacterContextRange = async (
             clampManualContextLimit(char.contextLimit),
             true,
             beforeId,
+            accept,
         );
     onTiming?.('读取范围内原文', Math.round(performance.now()-started));
     started = performance.now();
-    const snapshot = computeContextRangeSnapshot(beforeId === undefined ? sourceMessages : sourceMessages.filter(m => m.id < beforeId), char, hwm);
+    const rangeInputs = beforeId === undefined && !accept ? sourceMessages
+        : sourceMessages.filter(m => (beforeId === undefined || m.id < beforeId) && (!accept || accept(m)));
+    const snapshot = computeContextRangeSnapshot(rangeInputs, char, hwm);
     onTiming?.('计算上下文边界', Math.round(performance.now()-started));
     return snapshot;
 };
+
+/** Used only by the App private chat. The default reader remains unchanged for native memory. */
+export const loadAppPrivateChatContextRange = (
+    char: CharacterProfile, onTiming?: (stage: string, ms: number) => void, beforeId?: number,
+): Promise<ContextRangeSnapshot> => loadCharacterContextRange(char, onTiming, beforeId, isAppPrivateContextMessage);
 
 export const countMessagesFrom = (messages: Message[], messageId: number): number =>
     chronologicalPrivateMessages(messages).filter(message => message.id >= messageId).length;

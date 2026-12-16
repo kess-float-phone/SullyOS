@@ -10,9 +10,14 @@ export const chatPreviewText = (message: Pick<Message, 'type' | 'content'>): str
     return message.content.split('%%BILINGUAL%%')[0].replace(/\[.*?\]/g, '').trim() || '[消息]';
 };
 
+/** LINE imports remain native memory inputs, not App private-chat turns. Use the
+ * persisted source marker (including historical rows), never body text or a watermark. */
+export const isAppPrivateContextMessage = (message: Message): boolean => message.metadata?.source !== 'line';
+
 /** 私聊界面的范围；见面/通话记录仍保留在库里，供各自界面和上下文使用。 */
 export const isVisibleChatMessage = (message: Message, hideSystemLogs = false): boolean => (
     !message.groupId
+    && isAppPrivateContextMessage(message)
     && message.type !== 'secret_note'
     && message.metadata?.source !== 'date'
     && message.metadata?.source !== 'call'

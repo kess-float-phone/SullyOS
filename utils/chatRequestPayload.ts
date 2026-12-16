@@ -1,3 +1,4 @@
+import { isAppPrivateContextMessage } from './chatMessageVisibility';
 import { buildMusicPlaylistPrompt } from './musicTools';
 import { getMemoryPalaceHighWaterMarkForContext, selectCharacterContextMessages } from './chatContextRange';
 import type { ThinkingChainSettings } from './thinkingChainPrompt';
@@ -304,7 +305,10 @@ export async function buildChatRequestPayload(input: BuildChatPayloadInput): Pro
     );
     // 正文、召回、世界书扫描和识图共用可见范围；UI 近窗可能仍缓存着范围外旧消息。
     const contextHighWaterMark = input.contextHighWaterMark ?? getMemoryPalaceHighWaterMarkForContext(char.id);
-    const selectedHistory = selectCharacterContextMessages(historyMsgs, char, contextHighWaterMark);
+    // App private requests exclude imported LINE text before recall, worldbooks, and vision.
+    const appPrivate = input.recallEntryPoint === 'chat_app';
+    const eligibleHistory = appPrivate ? historyMsgs.filter(isAppPrivateContextMessage) : historyMsgs;
+    const selectedHistory = selectCharacterContextMessages(eligibleHistory, char, contextHighWaterMark);
     const visibleIds = new Set(selectedHistory.map(message => message.id));
     const rawRecentMsgsHint = input.recentMsgsHint && !isChatConversationEntry(input.recallEntryPoint)
         ? input.recentMsgsHint.filter(message => visibleIds.has(message.id))

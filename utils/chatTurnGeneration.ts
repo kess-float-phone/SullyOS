@@ -2,7 +2,7 @@ import { buildChatRerollPrompt, describeRevisionBubble } from './chatRerollPromp
 import type { APIConfig, Message } from '../types';
 import { CHAT_BUBBLE_FORMAT_RULES, buildChatOutputStylePrompt } from './chatOutputStylePrompt';
 import { buildChatRequestPayload, type BuildChatPayloadInput } from './chatRequestPayload';
-import { loadCharacterContextRange } from './chatContextRange';
+import { loadAppPrivateChatContextRange } from './chatContextRange';
 import { dialogueMaxTokens, resolveDialogueApi } from './characterApi';
 import { extractContent, extractJson, safeFetchJson } from './safeApi';
 import { KeepAlive } from './keepAlive';
@@ -87,7 +87,7 @@ ${prompt}
         ];
     } else {
         if ((char.contextUserStartMessageId ?? 0) >= originals[0].id) throw new Error('当前上下文断点位于本轮回复内，断点前的对话无法用于重写。');
-        const range = await loadCharacterContextRange(char, undefined, originals[0].id);
+        const range = await loadAppPrivateChatContextRange(char, undefined, originals[0].id);
         history = range.messages;
         const payload = await buildChatRequestPayload({ ...settings, scene, signal, char: { ...char, buffInjection: '', activeBuffs: [] },
             innerState: '', historyMsgs: history, contextLimit: Math.max(1, history.length), contextHighWaterMark: range.hwm,

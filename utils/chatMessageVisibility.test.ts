@@ -28,7 +28,7 @@ describe('私聊与桌面预览的消息范围', () => {
     it('双语消息只预览原文，不露出分隔标记和译文', () => {
         expect(chatPreviewText(message({ content: '週末は空いてる？%%BILINGUAL%%周末有空吗？' }))).toBe('週末は空いてる？');
     });
-    it.each(['date', 'call', 'home', 'story_theater_memory'])('%s 正文不出现在私聊和桌面消息卡', source => {
+    it.each(['date', 'call', 'home', 'story_theater_memory', 'line'])('%s 正文不出现在私聊和桌面消息卡', source => {
         const row = message({ metadata: { source } });
         expect(isVisibleChatMessage(row)).toBe(false);
         expect(isChatPreviewMessage(row)).toBe(false);
@@ -82,6 +82,29 @@ describe('先按显示范围过滤，再计算最近 N 条', () => {
         expect(preview.messages.map(m => m.id)).toEqual([saved]);
         // 只改读取，不删见面/通话记录，也不改变模型的上下文读取。
         expect(await DB.getMessagesByCharId(charId, true)).toHaveLength(61);
+    });
+
+    it('历史 LINE 导入仍保留，但不占普通私聊气泡分页或桌面预览', async () => {
+        const charId = nextCharId();
+        const original = (role: 'user' | 'assistant', content: string) =>
+            DB.saveMessage({ charId, role, type: 'text', content });
+        const saved = await Promise.all([
+            original('user', '[LINE] 这是用户在 App 手动输入的普通文字'),
+            original('assistant', '本机回复'),
+        ]);
+        const imports: number[] = [];
+        for (let i = 0; i < 45; i++) {
+            imports.push(await DB.saveMessage({
+                charId, role: i % 2 ? 'user' : 'assistant', type: 'text',
+                content: `仅供记忆的 LINE 原文 ${i}`, metadata: { source: 'line' },
+            }));
+        }
+        expect((await DB.getRecentMessagesWithCount(charId, 30, isVisibleChatMessage)).messages.map(m => m.id))
+            .toEqual(saved);
+        expect((await DB.getRecentMessagesWithCount(charId, 1, isChatPreviewMessage)).messages[0].id)
+            .toBe(saved[1]);
+        expect((await DB.getMessagesByCharId(charId, true)).map(m => m.id))
+            .toEqual([...saved, ...imports]);
     });
 
     it('分页仍按消息顺序返回完整一页，并跳过大量系统日志', async () => {

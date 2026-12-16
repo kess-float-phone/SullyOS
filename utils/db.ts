@@ -1233,7 +1233,7 @@ export const DB = {
   },
 
   // Performance: Load only the most recent N messages for a character
-  getRecentMessagesByCharId: async (charId: string, limit: number, includeProcessed: boolean = false, beforeId?: number): Promise<Message[]> => {
+  getRecentMessagesByCharId: async (charId: string, limit: number, includeProcessed: boolean = false, beforeId?: number, accept?: (message: Message) => boolean): Promise<Message[]> => {
     const db = await openDB();
     await ensureStoryTimelineRepair(db);
     const hwm = includeProcessed ? 0 : (() => {
@@ -1257,7 +1257,7 @@ export const DB = {
           // scan years of history just because the unarchived tail contains fewer than limit.
           if (cursor && collected.length < limit && (includeProcessed || Number(cursor.primaryKey) > hwm)) {
               const m = cursor.value as Message;
-              if (!m.groupId && (includeProcessed || m.id > hwm)) collected.push(m);
+              if (!m.groupId && (includeProcessed || m.id > hwm) && (!accept || accept(m))) collected.push(m);
               cursor.continue();
           } else {
               resolve(collected.reverse());

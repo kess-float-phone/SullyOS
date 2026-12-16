@@ -1,0 +1,21 @@
+# Fork 功能：跨頻道角色活動
+
+上游為 [qegj567-cloud/SullyOS](https://github.com/qegj567-cloud/SullyOS)。此功能用來保護 fork 的跨頻道一致性；新增邏輯獨立於原生記憶演算法。上游更新時，保留本文件列出的接線，不用整檔覆蓋原作者的更新。
+
+## 基底
+
+- 公開 fork 的 `master` 基底為 `d7da4aa243da89cfd340a1aefad7a0fca260b57e`。
+- LINE Worker 先在此基底套上原始部署差異 `line-worker-deployed-96732336.patch`（部署版 96732336，Worker 版本 2b8c1166），再套活動增量。部署差異檔 SHA-256：`c480bd16664ad3fa4d61856b0277d697a83c6d3ba56f508f718be2abb05d5f4b`。
+- App 有公版基底和已套三份音樂 patch 的版本，擇一，不疊套。
+- 核對當時上游 `master` 為 `04e7d51d996333a71fcd6c0e2964322c949190f9`；GitHub 比對上游與公開 fork `master` 回報共同祖先 `12f62afb5d552496d6bc5aea85c9ea060e9ecc57`。上游 HEAD 是觀測值，不是這次 patch 以它為基底或已把它合入。
+
+## 接線不變量
+
+- `worker/line/src/activity-timeline.ts`：共用型別、生成前提示、保守的句子安全網；Apple／Windows／Workers 都不需瀏覽器 API。
+- `worker/line/src/activity-store.ts`：D1 裡只儲存標準化活動，不保存逐字稿。scope 同時綁擁有者與角色。群組／公開通道只給可以公開的投影；安全網仍檢查跨頻道狀態。
+- `worker/line/src/activity-line-adapter.ts`、`activity-line-history.ts`：LINE 認證之後的身分／原訊息信任界線、回覆發送前確認、私訊歷史只在已證實的 owner DM 階段保留。
+- `processBurstRows`：在組模型請求之前注入活動狀態。新生成、恢復已生成的回覆都共用送出前安全網；只把發送成功的活動記進時間線。不替矛盾多叫一次模型，不在愛心／失敗回覆中公開另一頻道細節。
+- `utils/lineActivityBridge.ts`：糯米前台、已綁角色的私聊才連認證端點，生成前加狀態，原文不隨活動同步。僅本機回覆完成後送 typed 枚舉，不改雲端即時對話流程。
+- `utils/chatMessageVisibility.ts`、`utils/lineMemoryBridge.ts`、`utils/lineSnapshotProjection.ts`：LINE 原文不顯示在糯米私聊或傳回 Worker 快照；同步成功後仍讓原生記憶宮殿看到相同的原始資料，並走既有摘要、Embedding 與召回。
+
+發布後需保留配對版本：新 App 的 LINE 快照會清空 `recentMessages`，新 Worker 僅用驗證過的 LINE 私訊歷史回補 owner DM；群組沒有這些原文。此功能與匯入 ACK、水位及 Threads 發布權限是不同層。不要以舊 Worker 編排完整功能，也不要為了合併而把 group／DM 歷史映射回同一份快照。

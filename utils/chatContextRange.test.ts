@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { CharacterProfile, Message } from '../types';
 import {
+    computeAppPrivateChatContextRange,
     computeContextRangeSnapshot,
+    loadAppPrivateChatContextRange,
     loadCharacterContextMessageIds,
     loadCharacterContextRange,
     migrateCharacterContextRange,
@@ -31,6 +33,50 @@ const makeChar = (partial: Partial<CharacterProfile>): CharacterProfile => ({
     memories: [],
     contextRangePolicyVersion: 1,
     ...partial,
+});
+
+describe('App 私聊原文与 LINE 原生记忆材料分开', () => {
+    it('手动窗口先滤 LINE，旧断点不扩张范围；改写 beforeId 不会被绕过', async () => {
+        const profile = makeChar({ id: 'line-filter-manual', contextLimit: 10 });
+        const local: number[] = [];
+        for (let i = 0; i < 12; ++i) {
+            local.push(await DB.saveMessage({ charId: profile.id, role: 'assistant', type: 'text', content: 'APP', timestamp: i + 1 }));
+        }
+        const imported: number[] = [];
+        for (let i = 0; i < 14; ++i) {
+            imported.push(await DB.saveMessage({
+                charId: profile.id, role: 'user', type: 'text', content: 'LINE', timestamp: 100 + i,
+                metadata: { source: 'line' },
+            }));
+        }
+        const raw = await DB.getMessagesByCharId(profile.id, true);
+        const scoped = { ...profile, contextUserStartMessageId: imported[0] };
+        const snapshot = await loadAppPrivateChatContextRange(scoped);
+        expect(snapshot.messages.map(m => m.id)).toEqual(local.slice(-10));
+        expect(snapshot.userBreakpointExpired).toBe(true);
+        expect(computeAppPrivateChatContextRange(raw, scoped, 0)).toEqual(snapshot);
+        expect((await loadAppPrivateChatContextRange(profile, undefined, local[11])).messages.map(m => m.id))
+            .toEqual(local.slice(1, 11));
+        expect((await loadCharacterContextRange(profile)).messages.map(m => m.id)).toEqual(imported.slice(-10));
+    });
+
+    it('自适应窗口仍遵守原水位，原生读取保留未归档的 LINE 材料', async () => {
+        const profile = makeChar({ id: 'line-filter-adaptive', contextRangeMode: 'adaptive', autoArchiveEnabled: true });
+        const save = (content: string, metadata?: Message['metadata']) =>
+            DB.saveMessage({ charId: profile.id, role: 'user', type: 'text', content, metadata });
+        const boundary = await save('已处理');
+        const importedId = await save('原生记忆原文', { source: 'line' });
+        const latest = await save('App 原文');
+        const key = `mp_lastMsgId_${profile.id}`;
+        localStorage.setItem(key, String(boundary));
+        try {
+            const app = await loadAppPrivateChatContextRange(profile);
+            expect(app.hwm).toBe(boundary);
+            expect(app.messages.map(m => m.id)).toEqual([latest]);
+            expect((await loadCharacterContextRange(profile)).messages.map(m => m.id)).toEqual([importedId, latest]);
+            expect(localStorage.getItem(key)).toBe(String(boundary));
+        } finally { localStorage.removeItem(key); }
+    });
 });
 
 describe('AI 原文范围边界', () => {

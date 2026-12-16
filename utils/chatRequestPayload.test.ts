@@ -61,6 +61,20 @@ it.each([false, true])('excludes original thinking, its translation and bilingua
         .toEqual(ChatPrompts.buildMessageHistory(input.historyMsgs, 20, input.char, input.userProfile, []).apiMessages);
 });
 
+it.each([false, true])('omits imported LINE raw turns from actual App private requests (worker=%s)', async timelyByWorker => {
+    const input = baseInput();
+    const canary = 'IMPORTED_LINE_TRANSCRIPT_8c17';
+    const raw = { ...input.historyMsgs[0], id: 2, content: canary, metadata: { source: 'line' } as const };
+    const baseline = await buildChatRequestPayload({ ...input, timelyByWorker, recallEntryPoint: 'chat_app' });
+    const payload = await buildChatRequestPayload({
+        ...input, historyMsgs: [...input.historyMsgs, raw], timelyByWorker, recallEntryPoint: 'chat_app',
+    });
+    expect(payload.cleanedApiMessages).toEqual(baseline.cleanedApiMessages);
+    expect(joinMessages(payload.fullMessages)).toContain('在吗');
+    expect(joinMessages(payload.fullMessages)).not.toContain(canary);
+    expect(raw.content).toBe(canary);
+});
+
 it.each([false,true])('adds home phone background only to this request (worker=%s) and retains normal chat history', async timelyByWorker => {
     const input={...baseInput(),timelyByWorker};
     const background='【家园手机聊天】你们在客厅里用手机聊天。';

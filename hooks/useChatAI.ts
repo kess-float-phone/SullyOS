@@ -7,6 +7,9 @@ import { useState, useRef, useEffect, useSyncExternalStore, MutableRefObject } f
 import { CharacterProfile, UserProfile, Message, Emoji, EmojiCategory, GroupProfile, RealtimeConfig, CharacterBuff, Amsg2ExpiredNoticeRecord, DialogueApiConfig } from '../types';
 import { DB } from '../utils/db';
 import { loadLineChannel } from '../utils/lineChannel';
+import { createLineActivityBridge, installLocalActivityGuard } from '../utils/lineActivityBridge';
+import { SESSION_SPACE_ID } from '../utils/userSpaces';
+import { buildActivityPrompt } from '../worker/line/src/activity-timeline';
 import { isLinePushAvailable, LinePushError, maskLineSendCommandForPreview, parseLineSendCommand, sendLinePush } from '../utils/linePush';
 import { ChatPrompts } from '../utils/chatPrompts';
 import { safeFetchJson, safeResponseJson } from '../utils/safeApi';
@@ -99,9 +102,9 @@ import {prepareFriendFeedMainTask,friendFeedUserDisclosure} from '../utils/frien
 import type {SecretNoteOriginPromise} from '../utils/secretNote';
 import type { WorldbookSceneId } from '../utils/worldbookScenes';
 import {
-    computeContextRangeSnapshot,
+    computeAppPrivateChatContextRange,
     getMemoryPalaceHighWaterMarkForContext,
-    loadCharacterContextRange,
+    loadAppPrivateChatContextRange,
 } from '../utils/chatContextRange';
 
 /**
@@ -760,11 +763,11 @@ export const useChatAI = ({
             // adaptive 从 HWM 之后开始；manual 忽略 HWM 读取最近 N 条完整原文；
             // 用户断点只可在最大范围内继续收窄，越界后自动失效。
             const contextRange = char.id
-                ? await replyStep(async () => stageT('dbHistory', loadCharacterContextRange(char).catch(e => {
+                ? await replyStep(async () => stageT('dbHistory', loadAppPrivateChatContextRange(char).catch(e => {
                     console.error('Failed to load context range from DB, using React state:', e);
                     // 即便 DB 读取失败，降级路径也必须继续遵守水位线/拉杆硬上限，不能把 React
                     // 缓存里的更早消息意外送回模型。
-                    return computeContextRangeSnapshot(
+                    return computeAppPrivateChatContextRange(
                         currentMsgs,
                         char,
                         getMemoryPalaceHighWaterMarkForContext(char.id),
@@ -844,7 +847,16 @@ export const useChatAI = ({
                     : luckinMiniOpen ? 'luckin'
                         : mcpWorkerUnreachable ? 'mcp-worker-unreachable'
                             : xhsWorkerUnreachable ? 'xhs-worker-unreachable' : null);
-            const instantChatRoute = instantChatOn && !instantChatVeto;
+            // Only the foreground private App chat shares this projection. Successful
+            // GET (including an empty timeline) negotiates support with this Worker.
+            const activityBridge = worldbookScene === 'chat.private' && !homePhoneContext
+                ? createLineActivityBridge(loadLineChannel(), char.id) : null;
+            const initialActivity = activityBridge
+                ? await replyStep(() => activityBridge.read(Date.now(), replyRun.signal)) : null;
+            const activityEnabled = activityBridge !== null && initialActivity !== null;
+            const instantChatRoute = instantChatOn && !instantChatVeto && !activityEnabled;
+            const flushLocalActivity = activityBridge && initialActivity !== null
+                ? installLocalActivityGuard(replyRun, activityBridge, initialActivity) : undefined;
             // 「即时对话开着、这一轮却没上云」的所有情形都在这一处留痕，都是留在本地跑：
             //   · SAR 模块生效期、但没能确认那台 Worker 是当前 bundle（探到旧版 / 没探到）：
             //     旧 bundle 拆不了回复信封（恢复期回合照常上云，见上面那段）；
@@ -854,7 +866,7 @@ export const useChatAI = ({
             // 几个原因同时成立时报最前面那个——越靠前越具体，也更可能是用户真正想问的。
             // 不留痕的话，用户看到的是「开关亮着、消息照常出来」，查无可查——静默分流那个坑
             // 就是这么来的。这里只报不拦：拦不拦已经由 instantChatRoute 说了算。
-            if (instantChatOn && !instantChatRoute) {
+            if (instantChatOn && !instantChatRoute && !activityEnabled) {
                 const skipReason = instantChatVeto;
                 console.warn(
                     skipReason === 'sar-module-worker-outdated'
@@ -973,6 +985,15 @@ export const useChatAI = ({
                     // 生成前收进来的主动消息落在用户刚发的那句之后：该回的是用户那句。
                     unansweredUserTurn: hasUnansweredUserTurn(currentMsgs, contextMsgs),
                 });
+            if (initialActivity !== null) {
+                // This continuity block is independent of the optional persona-prompt pass.
+                // Even a sparse request must get the timeline before generation.
+                const activityIndex = payload.flags.promptBuildSkipped ? 0 : Math.max(1, payload.volatileTailIndex);
+                fullMessages.splice(activityIndex, 0, {
+                    role: 'system',
+                    content: buildActivityPrompt(initialActivity, 'app_private', Date.now(), resolveCharTimeZone(char) ?? undefined),
+                });
+            }
             if (opts?.rerollPrompt) fullMessages.push({ role: 'user', content: opts.rerollPrompt });
             const promptBuildSkipped = payload.flags.promptBuildSkipped;
             if (!promptBuildSkipped) {
@@ -1399,7 +1420,7 @@ export const useChatAI = ({
             // 每次更新基于累计全文全量重算（safeFetchJson 重试会重开流，天然重置）；
             // 正文尾句和思考内容只在累计文本确实变化时触发重渲染。
             // SAR 的正文包在结构化容器里，流式阶段不能把 TRUE/SURFACE 控制标签闪给用户。
-            const streamUiEligible = !!userStream && !toolModeActive && !bilingualActive && !sarModulePlan.requiresEnvelope;
+            const streamUiEligible = !activityEnabled && !!userStream && !toolModeActive && !bilingualActive && !sarModulePlan.requiresEnvelope;
             const streamPreviewEligible = streamUiEligible;
             const streamThinkingEligible = streamUiEligible && payload.flags.thinkingActive;
             // 预览真的上过屏才置 true → 后处理落库时跳过拟人打字延迟（instantRender），
@@ -2485,6 +2506,8 @@ export const useChatAI = ({
                 }));
             }
             replyRun.markCompleted();
+            // Publish only typed claims from the durable turn.
+            void flushLocalActivity?.(SESSION_SPACE_ID);
             // 最后一批正式消息已交给 setMessages；同一轮更新撤掉预览，不再逐条补弹。
             setStreamingBubbles([]);
             setStreamingThinking('');

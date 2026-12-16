@@ -113,19 +113,6 @@ describe('buildLineSnapshot：個人資料原樣帶過去，不發明、不改�
     expect(second.revision).toBe(first.revision);
   });
 
-  it('快照的 recentMessages 只留 LINE 線程：App 私聊原文不進快照', async () => {
-    const chatContextRange = await import('./chatContextRange');
-    vi.mocked(chatContextRange.loadCharacterContextMessages).mockResolvedValueOnce([
-      { role: 'user', content: 'LINE 上說的', timestamp: 1000, metadata: { source: 'line' } },
-      { role: 'assistant', content: 'App 裡回的', timestamp: 2000, metadata: {} },
-    ] as any);
-    const { buildLineSnapshot } = await import('./lineSnapshot');
-    const snapshot = await buildLineSnapshot(makeChar(), makeUser(), globalApi);
-    // App 裡回的那句是私聊原文，不進快照；LINE 那句留著，Worker 才能接續上下文。
-    expect(snapshot.recentMessages).toHaveLength(1);
-    expect(snapshot.recentMessages[0]).toMatchObject({ role: 'user', content: 'LINE 上說的', source: 'line' });
-  });
-
   it('修訂號：內容變了＋1，內容回到已同步過的就不再跳', async () => {
     const { buildLineSnapshot, recordLineSnapshotSynced } = await import('./lineSnapshot');
     const first = await buildLineSnapshot(makeChar(), makeUser(), globalApi);
@@ -311,13 +298,12 @@ describe('syncLineMessages：記憶橋（LINE → 原生記憶管線）', () => 
     expect(result).toEqual({ pulled: 1, saved: 1 });
     await vi.waitFor(() => expect(warnSpy).toHaveBeenCalledWith(
       expect.stringContaining('[LineMemoryBridge]'),
-      expect.anything(),
     ));
   });
 });
 
 describe('buildLineSnapshot：快照白名單（私聊原文與定位預設不上雲）', () => {
-  it('私聊原文與定位不進快照；世界書關鍵字不過濾（LINE 與 App 拿到同一份角色設定）', async () => {
+  it('不讀取或回傳聊天原文與定位；世界書仍保留角色設定', async () => {
     const chatContextRange = await import('./chatContextRange');
     vi.mocked(chatContextRange.loadCharacterContextMessages).mockResolvedValueOnce([
       { role: 'user', content: 'PRIVATE-APP-SECRET-把備用鑰匙放紫色鐵盒', timestamp: 1000, metadata: {} },
@@ -331,10 +317,11 @@ describe('buildLineSnapshot：快照白名單（私聊原文與定位預設不�
     });
     const { buildLineSnapshot } = await import('./lineSnapshot');
     const snapshot = await buildLineSnapshot(char, makeUser(), globalApi);
-    // recentMessages 只剩 LINE 線程。
-    expect(snapshot.recentMessages.map(m => m.content)).toEqual(['LINE 上說的', 'LINE 回一句']);
-    // 整份快照裡沒有任何一句 App 私聊原文。
+    expect(chatContextRange.loadCharacterContextMessages).not.toHaveBeenCalled();
+    expect(snapshot.recentMessages).toEqual([]);
     expect(JSON.stringify(snapshot)).not.toContain('PRIVATE-APP-SECRET');
+    expect(JSON.stringify(snapshot)).not.toContain('LINE 上說的');
+    expect(JSON.stringify(snapshot)).not.toContain('LINE 回一句');
     // 定位欄位根本不組。
     expect('locationContext' in snapshot).toBe(false);
     expect(snapshot.locationContext).toBeUndefined();

@@ -26,7 +26,7 @@ import { getChatSendProgress, subscribeChatSendProgress, cancelChatSendProgress 
 import { createPortal } from 'react-dom';
 import { useOS } from '../context/OSContext';
 import { DB } from '../utils/db';
-import { isVisibleChatMessage } from '../utils/chatMessageVisibility';
+import { isAppPrivateContextMessage, isVisibleChatMessage } from '../utils/chatMessageVisibility';
 import { chatCharacterDisplayName } from '../utils/characterRemark';
 import { useChatViewportAnchor } from '../utils/useChatViewportAnchor';
 import { AppID, Message, MessageType, MemoryFragment, Emoji, EmojiCategory, DailySchedule, ScheduleSlot } from '../types';
@@ -147,10 +147,10 @@ import {
 import { SCHEDULE_CHANGE_EVENT, type ScheduleChangeEventDetail } from '../utils/scheduleChange';
 import {
     CONTEXT_RANGE_POLICY_VERSION,
-    computeContextRangeSnapshot,
+    computeAppPrivateChatContextRange,
     countMessagesFrom,
     getMemoryPalaceHighWaterMarkForContext,
-    loadCharacterContextRange,
+    loadAppPrivateChatContextRange,
     resolveContextRangeMode,
     type ContextRangeMode,
 } from '../utils/chatContextRange';
@@ -435,7 +435,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
     charRef.current = char; // Keep ref in sync for async callbacks
     const historyContextRange = useMemo(() => {
         if (!char) return undefined;
-        return computeContextRangeSnapshot(
+        return computeAppPrivateChatContextRange(
             allHistoryMessages,
             {
                 ...char,
@@ -2627,7 +2627,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
         };
         let nextUserStart = char.contextUserStartMessageId;
         try {
-            const range = await loadCharacterContextRange(candidate);
+            const range = await loadAppPrivateChatContextRange(candidate);
             if (range.userBreakpointExpired) nextUserStart = undefined;
         } catch {
             // 保存其它设置不应被一次范围检查失败阻断；AI 请求时还会再次做同样的安全钳制。
@@ -2863,7 +2863,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
         const latestId = rangeMessages[rangeMessages.length - 1]?.id
             || allHistoryMessages[allHistoryMessages.length - 1]?.id;
         if (maxStart === undefined || latestId === undefined || messageId < maxStart || messageId > latestId) {
-            const required = countMessagesFrom(allHistoryMessages, messageId);
+            const required = countMessagesFrom(allHistoryMessages.filter(isAppPrivateContextMessage), messageId);
             const hint = settingsContextRangeMode === 'adaptive'
                 ? `该消息在全自动记忆当前原文范围之外。请先切换为自定义范围，并将拉杆调至至少 ${required} 条。`
                 : required > 5000
@@ -2913,7 +2913,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
             targetIndex,
             HISTORY_WINDOW_RADIUS,
         );
-        setMessages(allMsgs);
+        setMessages(allMsgs.filter(isAppPrivateContextMessage));
         setTotalMsgCount(browseableMessages.length);
         historyWindowTotalRef.current = browseableMessages.length;
         historyWindowRangeRef.current = nextRange;

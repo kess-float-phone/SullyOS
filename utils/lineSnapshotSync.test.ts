@@ -84,6 +84,27 @@ describe('SnapshotSyncService', () => {
     expect(uploadLineSnapshot).toHaveBeenCalledTimes(1);
   });
 
+  it('replaces an otherwise-current legacy snapshot once and omits credentials from the new fingerprint', async () => {
+    const sync = await loadSync();
+    const snapshotModule = await import('./lineSnapshot');
+    const safeFingerprint = sync.computeLineSnapshotFingerprint(state, channel);
+    const oldProjection = JSON.parse(safeFingerprint);
+    delete oldProjection.privacyProjection;
+    snapshotModule.recordLineSnapshotSynced('old-hash', 1, snapshotModule.stableStringify(oldProjection));
+    sync.requestLineSnapshotSync('app-open');
+    await flush();
+    expect(uploadLineSnapshot).toHaveBeenCalledTimes(1);
+    expect(snapshotModule.readLineSnapshotSyncMeta().lastFingerprint).toBe(safeFingerprint);
+    sync.requestLineSnapshotSync('app-open');
+    await flush();
+    expect(uploadLineSnapshot).toHaveBeenCalledTimes(1);
+
+    state = { ...state, characters: [{ ...char, dialogueApi: { apiKey: 'SYNTHETIC-ROLE-TOKEN', model: 'chosen' } }] };
+    const withConfig = sync.computeLineSnapshotFingerprint(state, channel);
+    expect(withConfig).toContain('chosen');
+    expect(withConfig).not.toContain('SYNTHETIC-ROLE-TOKEN');
+  });
+
   it('打開 App 時推拉各自獨立：上傳失敗也不擋拉取', async () => {
     uploadLineSnapshot.mockRejectedValue(new Error('Worker 500'));
     const sync = await loadSync();

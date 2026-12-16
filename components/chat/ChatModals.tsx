@@ -1,3 +1,4 @@
+import { isAppPrivateContextMessage } from '../../utils/chatMessageVisibility';
 
 import React, { useRef, useState } from 'react';
 import Modal from '../os/Modal';
@@ -857,7 +858,7 @@ const ChatModals: React.FC<ChatModalsProps> = ({
                         </div>
                     </div>
                     {(() => {
-                        const reversed = allHistoryMessages.slice().reverse();
+                        const reversed = allHistoryMessages.filter(isAppPrivateContextMessage).reverse();
                         const query = historySearch.trim();
                         const filtered = query ? reversed.filter(message => chatMessageFuzzyMatchesKeyword(message, query)) : reversed;
                         const limited = query ? filtered.slice(0, HISTORY_SEARCH_MAX) : filtered;

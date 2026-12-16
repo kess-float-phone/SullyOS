@@ -90,7 +90,12 @@ function characterProjection(char: CharacterProfile): unknown {
     })),
     memoryPalaceInjection: char.memoryPalaceInjection ?? '',
     showThinkingChain: char.showThinkingChain === true,
-    dialogueApi: char.dialogueApi ?? null,
+    dialogueApi: char.dialogueApi ? {
+      baseUrl: char.dialogueApi.baseUrl || '',
+      model: char.dialogueApi.model || '',
+      temperature: char.dialogueApi.temperature ?? null,
+      maxTokens: char.dialogueApi.maxTokens ?? null,
+    } : null,
   };
 }
 
@@ -104,6 +109,9 @@ export function computeLineSnapshotFingerprint(
 ): string {
   const char = state.characters.find(item => item.id === channel.characterId) ?? null;
   return stableStringify({
+    // Invalidate a successful pre-allowlist upload even if the App state is identical.
+    // Persist this only through the normal Worker ACK path below.
+    privacyProjection: 'no-transcript-v1',
     user: { name: state.userProfile.name, bio: state.userProfile.bio ?? '' },
     char: char ? characterProjection(char) : null,
     globalApi: {
