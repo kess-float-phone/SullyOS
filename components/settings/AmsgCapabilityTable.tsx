@@ -9,7 +9,7 @@ const ELSEWHERE: Partial<Record<AmsgCapabilityId, string>> = {
   mcp: '在系统设置的「扩展连接 → MCP」里添加服务器并打开。',
 };
 
-const STATE_TEXT: Record<AmsgCapabilityState, string> = { ok: '可用', bad: '不可用', off: '未开启', checking: '检测中' };
+const STATE_TEXT: Record<AmsgCapabilityState, string> = { ok: '可用', bad: '不可用', off: '未開啟', checking: '檢測中' };
 
 function StateMark({ state }: { state: AmsgCapabilityState }) {
   return <svg className="amsg-capability-mark" data-state={state} viewBox="0 0 20 20" aria-hidden="true">
@@ -25,7 +25,7 @@ export default function AmsgCapabilityTable({ rows, onSelect }: { rows: AmsgCapa
   const prefix = useId();
   const [hint, setHint] = useState<AmsgCapabilityId | null>(null);
   return <section className="amsg-capability-table" aria-labelledby={`${prefix}-title`}>
-    <div className="amsg-capability-head"><h4 id={`${prefix}-title`}>能力</h4><span aria-hidden="true">现在</span></div>
+    <div className="amsg-capability-head"><h4 id={`${prefix}-title`}>能力</h4><span aria-hidden="true">現在</span></div>
     {rows.map(row => {
       const elsewhere = row.cause ? undefined : ELSEWHERE[row.id];
       const hintId = `${prefix}-${row.id}-hint`;

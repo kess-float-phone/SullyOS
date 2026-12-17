@@ -6,9 +6,9 @@ import { THIRD_PARTY_PUSH_PROVIDERS, getThirdPartyPushProviderMeta, type ThirdPa
 // provider 元数据和 worker 共用、不能读构建开关，所以 iOS 的名字和说明只在界面这层换。
 // 审核指南 2.3.10：iOS 包里的文字不提其他移动平台，所以标签也要换掉。
 const IOS_PROVIDER_TEXT: Record<ThirdPartyPushProviderMeta['id'], Pick<ThirdPartyPushProviderMeta, 'label' | 'badge' | 'helpText'>> = {
-  bark: { label: 'Bark', badge: '走苹果推送', helpText: '走苹果推送，通知可显示角色头像（需角色头像为公开 http/https 链接）。消息由你的 Worker 发给 Bark 的服务器（默认 api.day.app）再推到手机，消息正文不加密。直接粘贴 Bark 首页复制的链接或 Device Key 即可。' },
-  wxpusher: { label: 'WxPusher', badge: '个人免费', helpText: '个人免费且无需科学上网。在 WxPusher App 或公众号获取 SPT_ 开头的极简推送 Token 填入即可。' },
-  meow: { label: 'MeoW', badge: '备用', helpText: '打开 MeoW App 设置好昵称后填入即可。' },
+  bark: { label: 'Bark', badge: '走蘋果推播', helpText: '蘋果推播，可顯示角色大頭貼（需公開連結）。經 Bark 伺服器（預設 api.day.app）傳送，正文不加密。貼上 Bark 連結或 Device Key 即可。' },
+  wxpusher: { label: 'WxPusher', badge: '個人免費', helpText: '個人免費且無需科學上網。在 WxPusher App 或公眾號取得 SPT_ 開頭的極簡推播 Token 填入即可。' },
+  meow: { label: 'MeoW', badge: '備用', helpText: '開啟 MeoW App 設定好暱稱後填入即可。' },
 };
 
 /** 设置页列出的第三方推送 App：网页版和安卓包原样，iOS 包换顺序、名字和说明。 */
@@ -29,14 +29,14 @@ export default function PushModeSelector({ nativeApp, thirdParty, disabled, onSe
     { value: 'third-party' as const, title: '第三方推播 App', description: '選擇一個推播 App 來接收通知', selected: thirdParty, unavailable: false },
   ];
   return <fieldset className="amsg-push-choice" aria-describedby={`${id}-help`}>
-    <legend>通知接收方式<span>二选一</span></legend>
-    <p id={`${id}-help`} className="amsg-push-choice-help">选择一种即可，不需要两边都开启。</p>
+    <legend>通知接收方式<span>二選一</span></legend>
+    <p id={`${id}-help`} className="amsg-push-choice-help">選擇一種即可，不需要兩邊都開啟。</p>
     <div className="amsg-push-options">
       {options.map(option => <label key={option.value} className="amsg-push-option" data-selected={option.selected} data-disabled={disabled || option.unavailable}>
         <input type="radio" name={`${id}-push-mode`} value={option.value} checked={option.selected} disabled={disabled || option.unavailable}
           aria-label={option.title} aria-describedby={`${id}-${option.value}-description`} onChange={() => onSelect(option.value)} />
         <span className="amsg-push-option-copy"><strong>{option.title}</strong><small id={`${id}-${option.value}-description`}>{option.description}</small></span>
-        {option.selected && <span className="amsg-push-selected" aria-hidden="true">已选择</span>}
+        {option.selected && <span className="amsg-push-selected" aria-hidden="true">已選擇</span>}
       </label>)}
     </div>
   </fieldset>;

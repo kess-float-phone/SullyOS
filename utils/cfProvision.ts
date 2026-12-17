@@ -356,7 +356,7 @@ export function explainCfError(status: number, body: unknown, request?: string):
     || (typeof payload?.rawText === 'string' ? payload.rawText : '');
 
   const PERMISSION_HINT =
-    'Token 权限不够。建 token 时这三项都要勾上：Workers Scripts 的 Read 和 Edit、'
+    'Token 權限不夠。建 token 時這三項都要勾上：Workers Scripts 的 Read 和 Edit、'
     + 'D1 的 Read 和 Edit、Account Settings 的 Read。';
 
   const explain = (): string => {
@@ -439,11 +439,11 @@ const cfApiCandidates = (
 };
 
 const describeRelayErrorHeader = (code: string | null): string => {
-  if (code === 'invalid_token') return '大陆连接优化的中转令牌无效或已过期';
-  if (code === 'quota_exceeded') return '今天的大陆中转流量额度已用完';
-  if (code === 'rate_limited') return '大陆中转请求过于频繁';
-  if (code === 'unofficial_client') return '当前版本不能使用官方大陆中转';
-  return '大陆中转暂不可用';
+  if (code === 'invalid_token') return '大陸連線優化的中轉令牌無效或已過期';
+  if (code === 'quota_exceeded') return '今天的大陸中轉流量額度已用完';
+  if (code === 'rate_limited') return '大陸中轉請求過於頻繁';
+  if (code === 'unofficial_client') return '當前版本不能使用官方大陸中轉';
+  return '大陸中轉暫不可用';
 };
 
 async function cfApi<T = unknown>(
@@ -640,15 +640,15 @@ export async function verifyToken(
       ok: false,
       code: 'TOKEN_INVALID',
       message:
-        '这是一枚账号令牌（cfat_ 开头），这里用不了。'
-        + '去 Cloudflare 右上角头像 → My Profile → API Tokens 建一枚普通的用户 API Token（cfut_ 开头），'
-        + '建的时候 Policies 选 Start with an Account policy，账号范围包含你要装到的那个账号就行。',
+        '這是一枚帳號令牌（cfat_ 開頭），這裡用不了。'
+        + '去 Cloudflare 右上角大頭貼 → My Profile → API Tokens 建一枚普通的使用者 API Token（cfut_ 開頭），'
+        + '建的時候 Policies 選 Start with an Account policy，帳號範圍包含你要裝到的那個帳號就行。',
     };
   }
 
   const res = await cfApi<CfVerifyResult>(token, '/user/tokens/verify', {}, relay);
   if (!res.ok) {
-    return { ok: false, code: 'TOKEN_INVALID', message: res.error || 'Token 验证不通过。' };
+    return { ok: false, code: 'TOKEN_INVALID', message: res.error || 'Token 驗證不通過。' };
   }
 
   const notYet = (res.body?.messages ?? []).find((m) => m.code === 10002);
@@ -657,13 +657,13 @@ export async function verifyToken(
       ok: false,
       code: 'TOKEN_NOT_YET_VALID',
       message:
-        `这枚 Token 还没到生效时间，现在用不了。${notYet.message ? `\nCloudflare 说：${notYet.message}` : ''}`
-        + '\n重新建一枚，有效期（Token expiration）保持默认的 No expiration。',
+        `這枚 Token 還沒到生效時間，現在用不了。${notYet.message ? `\nCloudflare 說：${notYet.message}` : ''}`
+        + '\n重新增一枚，有效期（Token expiration）保持預設的 No expiration。',
     };
   }
   const status = res.body?.result?.status;
   if (status && status !== 'active') {
-    return { ok: false, code: 'TOKEN_INVALID', message: `这枚 Token 的状态是 ${status}，不能用。` };
+    return { ok: false, code: 'TOKEN_INVALID', message: `這枚 Token 的狀態是 ${status}，不能用。` };
   }
   return { ok: true };
 }
@@ -702,13 +702,13 @@ export async function discoverAmsgBackends(
   backends: ExistingAmsgBackend[]; warnings: string[];
 }> {
   const token = tokenInput.trim();
-  if (!token) throw new Error('先粘贴 Cloudflare API Token。');
-  if (!/^[a-zA-Z0-9_-]{1,63}$/.test(scriptName)) throw new Error('Worker 名称格式不正确。');
+  if (!token) throw new Error('先貼上 Cloudflare API Token。');
+  if (!/^[a-zA-Z0-9_-]{1,63}$/.test(scriptName)) throw new Error('Worker 名稱格式不正確。');
   const relay = await resolveProvisionRelay(relayInput);
   const verified = await verifyToken(token, relay);
   if (!verified.ok) throw new Error(verified.message);
   const accounts = await findUsableAccounts(token, relay);
-  if (!accounts.ok || !accounts.body?.length) throw new Error(accounts.error || '这枚 Token 没有可读取的账号，请确认账号范围和 Workers Scripts 权限。');
+  if (!accounts.ok || !accounts.body?.length) throw new Error(accounts.error || '這枚 Token 沒有可讀取的帳號，請確認帳號範圍和 Workers Scripts 權限。');
   const backends: ExistingAmsgBackend[] = [];
   const warnings: string[] = [];
   for (const account of accounts.body) {
@@ -822,7 +822,7 @@ export async function guardReusedDatabase(input: {
     return {
       ok: false,
       code: 'CF_ERROR',
-      message: `检查已有的数据库 ${databaseName} 时出错（${listed.error}）。确认 Token 勾了 D1 : Edit 再试一次。`,
+      message: `檢查已有的資料庫 ${databaseName} 時出錯（${listed.error}）。確認 Token 勾了 D1 : Edit 再試一次。`,
     };
   }
   // sqlite_ / _cf_ 开头的是 SQLite 和 D1 自己的表，d1_migrations 归 wrangler，都不归后端管，也删不得。
@@ -843,7 +843,7 @@ export async function guardReusedDatabase(input: {
     return {
       ok: false,
       code: 'CF_ERROR',
-      message: `检查已有的数据库 ${databaseName} 时出错（${probe.error}）。`,
+      message: `檢查已有的資料庫 ${databaseName} 時出錯（${probe.error}）。`,
     };
   }
   if (!probe.rows[0]?.has_data) return { ok: true, cleared: false };
@@ -853,10 +853,10 @@ export async function guardReusedDatabase(input: {
       ok: false,
       code: 'DATABASE_KEY_MISSING',
       message:
-        `账号里已经有一个装过后端的数据库 ${databaseName}，里面的数据是用之前那把 Master Key 加密的，`
-        + '而这台设备上没存那把钥匙。直接装的话会生成一把新钥匙，旧数据就解不开了，主动消息会一直报「解密失败」。\n'
-        + '之前部署的那台设备还在的话，去那台上点「开始部署」，会沿用原来的钥匙，数据都在。'
-        + '找不回来的话，点下面的按钮清空旧数据再装（已排的主动消息、云端保存的角色状态会一起清掉）。',
+        `帳號裡已經有一個裝過後端的資料庫 ${databaseName}，裡面的資料是用之前那把 Master Key 加密的，`
+        + '而這台設備上沒存那把鑰匙。直接裝的話會生成一把新鑰匙，舊資料就解不開了，主動訊息會一直報「解密失敗」。\n'
+        + '之前部署的那台設備還在的話，去那台上點「開始部署」，會沿用原來的鑰匙，資料都在。'
+        + '找不回來的話，點下面的按鈕清空舊資料再裝（已排的主動訊息、雲端儲存的角色狀態會一起清掉）。',
     };
   }
 
@@ -867,7 +867,7 @@ export async function guardReusedDatabase(input: {
       return {
         ok: false,
         code: 'CF_ERROR',
-        message: `清空旧数据时在 ${name} 这张表上出错（${deleted.error}）。再点一次会接着清。`,
+        message: `清空舊資料時在 ${name} 這張表上出錯（${deleted.error}）。再點一次會接著清。`,
       };
     }
   }
@@ -964,12 +964,12 @@ export async function fetchBundle(
   const relayOn = isRelayActive(relay?.useRelay, relay?.relayToken);
   const proxyBase = getProxyWorkerUrl();
   const bundleSources: Array<{ label: string; url: string }> = [
-    ...(relayOn ? [{ label: '大陆中转', url: relayDeployAssetUrl(relay!.relayToken!, 'worker.bundle.js') }] : []),
-    { label: '网络代理', url: `${proxyBase}/amsg-bundle?file=worker.bundle.js` },
-    { label: 'GitHub 直连', url: BUNDLE_URL },
+    ...(relayOn ? [{ label: '大陸中轉', url: relayDeployAssetUrl(relay!.relayToken!, 'worker.bundle.js') }] : []),
+    { label: '網路代理', url: `${proxyBase}/amsg-bundle?file=worker.bundle.js` },
+    { label: 'GitHub 直連', url: BUNDLE_URL },
   ];
   const localUrl = resolveLocalBundleUrl();
-  if (localUrl) bundleSources.push({ label: '本站内置副本', url: localUrl });
+  if (localUrl) bundleSources.push({ label: '本站內置副本', url: localUrl });
 
   let code: string | null = null;
   let lastValidationError = '';
@@ -1113,7 +1113,7 @@ export async function attachUpdateCapability(input: {
     return {
       ok: false,
       code: 'RELAY_UNSUPPORTED',
-      message: '当前的网络代理 Worker 不支持这个操作（缺 /cf-api）。把代理地址改回默认的再试。',
+      message: '當前的網路代理 Worker 不支援這個操作（缺 /cf-api）。把代理地址改回預設的再試。',
     };
   }
 
@@ -1127,8 +1127,8 @@ export async function attachUpdateCapability(input: {
       ok: false,
       code: 'SCRIPT_NAME_UNKNOWN',
       message:
-        '认不出你这台后端在 Cloudflare 上叫什么名字（地址不是 workers.dev 那种，多半套了自定义域名或代理）。'
-        + '去 Cloudflare 的 Workers 列表看一眼它的名字，填进来。',
+        '認不出你這台後端在 Cloudflare 上叫什麼名字（地址不是 workers.dev 那種，多半套了自定義域名或代理）。'
+        + '去 Cloudflare 的 Workers 列表看一眼它的名字，填進來。',
     };
   }
 
@@ -1143,13 +1143,13 @@ export async function attachUpdateCapability(input: {
       return {
         ok: false,
         code: 'SCRIPT_NOT_FOUND',
-        message: `这个账号下没找到名叫 ${scriptName} 的 Worker。`,
+        message: `這個帳號下沒找到名叫 ${scriptName} 的 Worker。`,
       };
     }
   } else {
     const accounts = await findUsableAccounts(token, relay);
     if (!accounts.ok) {
-      return { ok: false, code: 'CF_ERROR', message: accounts.error || '读取账号列表失败。' };
+      return { ok: false, code: 'CF_ERROR', message: accounts.error || '讀取帳號列表失敗。' };
     }
     // 挨个账号问「你这儿有没有这个 Worker」。同名 Worker 可能在多个账号里都存在，
     // 那就得让用户自己指认，别替他猜一个写进去。
@@ -1163,15 +1163,15 @@ export async function attachUpdateCapability(input: {
         ok: false,
         code: 'SCRIPT_NOT_FOUND',
         message:
-          `这枚 Token 能看到的账号里都没有名叫 ${scriptName} 的 Worker。`
-          + '确认一下 Token 建的时候选对账号了没有。',
+          `這枚 Token 能看到的帳號裡都沒有名叫 ${scriptName} 的 Worker。`
+          + '確認一下 Token 建的時候選對帳號了沒有。',
       };
     }
     if (owners.length > 1) {
       return {
         ok: false,
         code: 'ACCOUNT_AMBIGUOUS',
-        message: `有多个账号下都有名叫 ${scriptName} 的 Worker，选一个。`,
+        message: `有多個帳號下都有名叫 ${scriptName} 的 Worker，選一個。`,
         accounts: owners,
       };
     }
@@ -1188,7 +1188,7 @@ export async function attachUpdateCapability(input: {
       contentType: 'application/json',
     }, relay);
     if (!written.ok) {
-      return { ok: false, code: 'CF_ERROR', message: `写入 ${name} 失败（${written.error}）。` };
+      return { ok: false, code: 'CF_ERROR', message: `寫入 ${name} 失敗（${written.error}）。` };
     }
   }
 
@@ -1203,7 +1203,7 @@ export async function attachUpdateCapability(input: {
 export async function provisionAmsgBackend(input: ProvisionInput): Promise<ProvisionResult> {
   if (input.replacement && typeof navigator !== 'undefined' && navigator.locks) {
     return navigator.locks.request(`amsg-redeploy:${input.replacement.accountId}:${input.replacement.scriptName}`, { ifAvailable: true }, lock =>
-      lock ? provisionAmsgBackendUnlocked(input) : Promise.resolve({ ok: false as const, code: 'CF_ERROR' as const, message: '另一个页面正在操作这个后台，请等它完成后再继续。' }));
+      lock ? provisionAmsgBackendUnlocked(input) : Promise.resolve({ ok: false as const, code: 'CF_ERROR' as const, message: '另一個頁面正在操作這個後台，請等它完成後再繼續。' }));
   }
   return provisionAmsgBackendUnlocked(input);
 }
@@ -1216,7 +1216,7 @@ async function provisionAmsgBackendUnlocked(input: ProvisionInput): Promise<Prov
   const warnings: string[] = [];
   const replacement = input.replacement;
   if (replacement && (input.accountId !== replacement.accountId || scriptName !== replacement.scriptName || input.resetExistingDatabase)) {
-    return { ok: false, code: 'CF_ERROR', message: '重新部署的目标与确认时不一致，请重新选择后台。' };
+    return { ok: false, code: 'CF_ERROR', message: '重新部署的目標與確認時不一致，請重新選擇後台。' };
   }
   const relay = await resolveProvisionRelay(input.relay);
 
@@ -1226,8 +1226,8 @@ async function provisionAmsgBackendUnlocked(input: ProvisionInput): Promise<Prov
       ok: false,
       code: 'RELAY_UNSUPPORTED',
       message:
-        '当前的网络代理 Worker 不支持一键部署（缺 /cf-api）。'
-        + '如果你在设置里换过代理地址，把它改回默认的，或者把代理 Worker 更新到最新版。',
+        '當前的網路代理 Worker 不支援一鍵部署（缺 /cf-api）。'
+        + '如果你在設定裡換過代理地址，把它改回預設的，或者把代理 Worker 更新到最新版。',
     };
   }
 
@@ -1242,7 +1242,7 @@ async function provisionAmsgBackendUnlocked(input: ProvisionInput): Promise<Prov
   if (!accountId) {
     const accounts = await findUsableAccounts(token, relay);
     if (!accounts.ok) {
-      return { ok: false, code: 'CF_ERROR', message: accounts.error || '读取账号列表失败。' };
+      return { ok: false, code: 'CF_ERROR', message: accounts.error || '讀取帳號列表失敗。' };
     }
     const usable = accounts.body ?? [];
     if (usable.length === 0) {
@@ -1250,15 +1250,15 @@ async function provisionAmsgBackendUnlocked(input: ProvisionInput): Promise<Prov
         ok: false,
         code: 'NO_USABLE_ACCOUNT',
         message:
-          '这枚 token 在你名下任何一个账号里都没有 Workers 权限。'
-          + '重新建一枚，把 Workers Scripts 的 Read 和 Edit 都勾上。',
+          '這枚 token 在你名下任何一個帳號裡都沒有 Workers 權限。'
+          + '重新增一枚，把 Workers Scripts 的 Read 和 Edit 都勾上。',
       };
     }
     if (usable.length > 1) {
       return {
         ok: false,
         code: 'ACCOUNT_AMBIGUOUS',
-        message: '这枚 token 能用在多个账号上，选一个装到哪儿。',
+        message: '這枚 token 能用在多個帳號上，選一個裝到哪兒。',
         accounts: usable,
       };
     }
@@ -1267,19 +1267,19 @@ async function provisionAmsgBackendUnlocked(input: ProvisionInput): Promise<Prov
 
   // A new device must not overwrite an existing installation before it has recovered its identity.
   const existingScript = await cfApi<CfListEnvelope<{ id: string }>>(token, `/accounts/${accountId}/workers/scripts`, {}, relay);
-  if (!existingScript.ok || !Array.isArray(existingScript.body?.result)) return { ok: false, code: 'CF_ERROR', message: '无法确认账号里是否已有后台，请稍后重试。尚未创建或更改任何资源。' };
+  if (!existingScript.ok || !Array.isArray(existingScript.body?.result)) return { ok: false, code: 'CF_ERROR', message: '無法確認帳號裡是否已有後台，請稍後重試。尚未建立或更改任何資源。' };
   const scriptExists = existingScript.body.result.some(script => script.id === scriptName);
   if (scriptExists && !replacement) {
-    return { ok: false, code: 'SCRIPT_EXISTS', message: '这个账号已经部署过主动消息后台。请返回「换设备／接回已有后台」，在原设备复制连接码接回原来的身份；日常更新请用「更新 Worker」。本次没有覆盖后台或清空数据库。' };
+    return { ok: false, code: 'SCRIPT_EXISTS', message: '這個帳號已經部署過主動訊息後台。請返回「換設備／接回已有後台」，在原設備複製連線碼接回原來的身份；日常更新請用「更新 Worker」。本次沒有覆蓋後台或清空資料庫。' };
   }
 
   let replacementBundle: Awaited<ReturnType<typeof fetchBundle>> | undefined;
   let replacementSubdomain: Awaited<ReturnType<typeof ensureSubdomain>> | undefined;
   if (replacement) {
-    if (!scriptExists) return { ok: false, code: 'SCRIPT_NOT_FOUND', message: '刚才选中的后台已不存在，请重新查找。尚未修改任何资源。' };
+    if (!scriptExists) return { ok: false, code: 'SCRIPT_NOT_FOUND', message: '剛才選中的後台已不存在，請重新查找。尚未修改任何資源。' };
     const current = await cfApi<CfItemEnvelope<RedeploySettings>>(token, `/accounts/${accountId}/workers/scripts/${encodeURIComponent(scriptName)}/settings`, {}, relay);
     if (!current.ok || !current.body?.result?.bindings?.some(binding => binding.name === 'AMSG_MASTER_KEY')) {
-      return { ok: false, code: 'CF_ERROR', message: '无法确认所选 Worker 仍是主动消息后台，尚未覆盖它。请重新查找。' };
+      return { ok: false, code: 'CF_ERROR', message: '無法確認所選 Worker 仍是主動訊息後台，尚未覆蓋它。請重新查找。' };
     }
     // Validate code and address before creating anything. Replacement always uses
     // a new database, so shared old databases are never cleared or rebound by name.
@@ -1290,12 +1290,12 @@ async function provisionAmsgBackendUnlocked(input: ProvisionInput): Promise<Prov
     const marker = readRedeployMarker(current.body.result!);
     if (marker?.phase === 'active' && marker.operationId === replacement.operationId && marker.credentialId !== replacement.credentialId) {
       await ActiveMsgStore.saveReplacementPlan(accountId, scriptName, null);
-      return { ok: false, code: 'REPLACEMENT_COMPLETED_ELSEWHERE', message: '这个后台已在另一台设备完成重新配置。本次没有覆盖它，请用连接码或备份接回；也可以重新选择重建。' };
+      return { ok: false, code: 'REPLACEMENT_COMPLETED_ELSEWHERE', message: '這個後台已在另一台設備完成重新配置。本次沒有覆蓋它，請用連線碼或備份接回；也可以重新選擇重建。' };
     }
     if (marker?.phase === 'draining') {
       if (marker.accountId !== accountId || marker.scriptName !== scriptName
         || !current.body.result?.bindings?.some(binding => binding.type === 'd1' && binding.id === marker.databaseId)) {
-        return { ok: false, code: 'CF_ERROR', message: '重配记录与当前后台不一致，请检查 Cloudflare 中的部署，尚未启用新后台。' };
+        return { ok: false, code: 'CF_ERROR', message: '重配記錄與當前後台不一致，請檢查 Cloudflare 中的部署，尚未啟用新後台。' };
       }
       // Resuming on a different device is safe while the maintenance Worker is
       // active: it never creates user data in this database. Fresh keys are fine.
@@ -1306,13 +1306,13 @@ async function provisionAmsgBackendUnlocked(input: ProvisionInput): Promise<Prov
     if (!replacement.operationId) replacement.operationId = crypto.randomUUID();
     if (!replacement.credentialId) replacement.credentialId = crypto.randomUUID();
     try { await ActiveMsgStore.saveReplacementPlan(accountId, scriptName, replacement); }
-    catch { return { ok: false, code: 'CF_ERROR', message: '无法保存重配进度，本次未继续操作。请先检查本机存储空间。' }; }
+    catch { return { ok: false, code: 'CF_ERROR', message: '無法儲存重配進度，本次未繼續操作。請先檢查本機存儲空間。' }; }
     if (!replacement.databaseId) {
       report('database', '为重新部署创建独立数据库…');
       const created = await cfApi<CfItemEnvelope<{ uuid?: string }>>(token, `/accounts/${accountId}/d1/database`, {
         method: 'POST', body: JSON.stringify({ name: replacement.databaseName }), contentType: 'application/json',
       }, relay);
-      if (!created.ok || !created.body?.result?.uuid) return { ok: false, code: 'CF_ERROR', message: created.error || '新数据库创建失败，原后台尚未替换。' };
+      if (!created.ok || !created.body?.result?.uuid) return { ok: false, code: 'CF_ERROR', message: created.error || '新資料庫建立失敗，原後台尚未替換。' };
       replacement.databaseId = created.body.result.uuid;
     }
     try {
@@ -1330,9 +1330,9 @@ async function provisionAmsgBackendUnlocked(input: ProvisionInput): Promise<Prov
         }, REDEPLOY_STOP_WORKER, relay),
       });
       if (!stopped.ready) return { ok: false, code: 'REPLACEMENT_DRAINING', retryAfterSeconds: stopped.remainingSeconds,
-        message: `旧后台已暂停。为等旧任务结束，还需约 ${Math.ceil(stopped.remainingSeconds / 60)} 分钟；新后台尚未启动。可以关闭页面，稍后用同一个 Token 查找后台并继续。已交给推送服务的通知仍可能晚到。` };
+        message: `舊後台已暫停。為等舊任務結束，還需約 ${Math.ceil(stopped.remainingSeconds / 60)} 分鐘；新後台尚未啟動。可以關閉頁面，稍後用同一個 Token 查找後台並繼續。已交給推送服務的通知仍可能晚到。` };
     } catch (error) {
-      return { ok: false, code: 'CF_ERROR', message: error instanceof Error ? error.message : '无法确认旧后台已停止，请重试。' };
+      return { ok: false, code: 'CF_ERROR', message: error instanceof Error ? error.message : '無法確認舊後台已停止，請重試。' };
     }
     warnings.push('旧后台已停用并完成等待，现已切换到独立数据库。旧库保留；此前已发出的通知无法撤回。');
   }
@@ -1393,12 +1393,12 @@ async function provisionAmsgBackendUnlocked(input: ProvisionInput): Promise<Prov
     if (!latest.ok || marker?.operationId !== replacement.operationId || marker.databaseId !== replacement.databaseId
       || (marker.phase === 'active' && marker.credentialId !== replacement.credentialId)
       || !latest.body?.result?.bindings?.some(binding => binding.type === 'd1' && binding.id === replacement.databaseId)) {
-      return { ok: false, code: 'CF_ERROR', message: '后台在检查后又被其他操作修改，本次没有继续启用。请重新查找后继续。' };
+      return { ok: false, code: 'CF_ERROR', message: '後台在檢查後又被其他操作修改，本次沒有繼續啟用。請重新查找後繼續。' };
     }
   }
   const uploaded = await uploadWorkerScript(token, accountId, scriptName, metadata, bundle.code, relay);
   if (!uploaded.ok) {
-    return { ok: false, code: 'UPLOAD_FAILED', message: uploaded.error || '上传 Worker 失败。' };
+    return { ok: false, code: 'UPLOAD_FAILED', message: uploaded.error || '上傳 Worker 失敗。' };
   }
   if (uploaded.reusedExistingWorker) {
     warnings.push(`账号里已经有一套装好的 ${scriptName}，这次是在它上面覆盖更新。`);
@@ -1420,7 +1420,7 @@ async function provisionAmsgBackendUnlocked(input: ProvisionInput): Promise<Prov
     return {
       ok: false,
       code: 'CF_ERROR',
-      message: `定时触发没设上（${schedules.error}）。主动消息全靠它，先解决这个再用。`,
+      message: `定時觸發沒設上（${schedules.error}）。主動訊息全靠它，先解決這個再用。`,
     };
   }
 
@@ -1436,7 +1436,7 @@ async function provisionAmsgBackendUnlocked(input: ProvisionInput): Promise<Prov
     relay,
   );
   if (!exposed.ok) {
-    return { ok: false, code: 'CF_ERROR', message: `开启 workers.dev 地址失败（${exposed.error}）。` };
+    return { ok: false, code: 'CF_ERROR', message: `開啟 workers.dev 地址失敗（${exposed.error}）。` };
   }
 
   report('done', '部署完成。');

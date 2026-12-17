@@ -16,9 +16,9 @@ const CharacterRow = React.memo(function CharacterRow({ id, name, scheduleEnable
   descriptionId: string;
   onConfigure?: (id: string) => void;
 }) {
-  return <button type="button" aria-label={`配置 ${name} 的主动消息`} aria-describedby={descriptionId} disabled={!onConfigure} onClick={() => onConfigure?.(id)} className="amsg-overview-character">
+  return <button type="button" aria-label={`配置 ${name} 的主動訊息`} aria-describedby={descriptionId} disabled={!onConfigure} onClick={() => onConfigure?.(id)} className="amsg-overview-character">
     <span className="amsg-character-initial" aria-hidden="true">{Array.from(name)[0] || '·'}</span>
-    <span className="amsg-character-copy"><strong>{name}</strong><span id={descriptionId} className="amsg-character-status"><span>主动消息：{scheduleEnabled ? '已启用' : '未启用'}</span><span>即时对话：{instantDisabled ? '单独关闭' : '跟随全局'}</span></span></span>
+    <span className="amsg-character-copy"><strong>{name}</strong><span id={descriptionId} className="amsg-character-status"><span>主動訊息：{scheduleEnabled ? '已啟用' : '未啟用'}</span><span>即時對話：{instantDisabled ? '單獨關閉' : '跟隨全局'}</span></span></span>
     <AmsgIcon name="chevron" className="amsg-character-chevron" />
   </button>;
 });
@@ -64,7 +64,7 @@ function AmsgCharacterList({ characters, groups, active, onConfigure }: {
   useEffect(() => { setPage(previous => Math.min(previous, pageCount - 1)); }, [pageCount]);
   const visible = filtered.slice(currentPage * PAGE_SIZE, (currentPage + 1) * PAGE_SIZE);
   const isFiltered = effectiveGroup !== GROUP_FILTER_ALL || Boolean(deferredQuery.trim());
-  const pageOptions = useMemo(() => Array.from({ length: pageCount }, (_, index) => <option key={index} value={index}>第 {index + 1} / {pageCount} 页</option>), [pageCount]);
+  const pageOptions = useMemo(() => Array.from({ length: pageCount }, (_, index) => <option key={index} value={index}>第 {index + 1} / {pageCount} 頁</option>), [pageCount]);
   useLocalBackHandler(() => {
     if (document.activeElement !== search.current) return false;
     search.current?.blur();
@@ -75,16 +75,16 @@ function AmsgCharacterList({ characters, groups, active, onConfigure }: {
     heading.current?.scrollIntoView?.({ block: 'start' });
   };
 
-  return <section className="amsg-overview-characters" aria-label="角色设置">
-    <div ref={heading} className="amsg-overview-list-heading"><h4>当前用户的角色</h4><span>{isFiltered ? `${filtered.length} / ${characters.length} 位` : `共 ${characters.length} 位`}</span></div>
-    <p className="amsg-caption">与聊天中的角色设置同步。</p>
+  return <section className="amsg-overview-characters" aria-label="角色設定">
+    <div ref={heading} className="amsg-overview-list-heading"><h4>當前使用者的角色</h4><span>{isFiltered ? `${filtered.length} / ${characters.length} 位` : `共 ${characters.length} 位`}</span></div>
+    <p className="amsg-caption">與聊天中的角色設定同步。</p>
     {characters.length > 0 && <div className="amsg-character-filters">
-      {groups.length > 0 && <select aria-label="角色分类" value={effectiveGroup} onChange={event => { setGroup(event.target.value); setPage(0); }}>
-        <option value={GROUP_FILTER_ALL}>全部分类（{characters.length}）</option>
+      {groups.length > 0 && <select aria-label="角色分類" value={effectiveGroup} onChange={event => { setGroup(event.target.value); setPage(0); }}>
+        <option value={GROUP_FILTER_ALL}>全部分類（{characters.length}）</option>
         {sortedGroups.map(item => <option key={item.id} value={item.id}>{item.name}（{groupCounts.get(item.id) ?? 0}）</option>)}
-        <option value={GROUP_FILTER_UNGROUPED}>未分组（{groupCounts.get(GROUP_FILTER_UNGROUPED) ?? 0}）</option>
+        <option value={GROUP_FILTER_UNGROUPED}>未分組（{groupCounts.get(GROUP_FILTER_UNGROUPED) ?? 0}）</option>
       </select>}
-      <input ref={search} type="search" aria-label="搜索角色" placeholder="搜索角色" value={query}
+      <input ref={search} type="search" aria-label="搜尋角色" placeholder="搜尋角色" value={query}
         onChange={event => { setQuery(event.target.value); setPage(0); }}
         onKeyDown={event => { if (event.key === 'Enter' && !event.nativeEvent.isComposing) event.currentTarget.blur(); }} />
     </div>}
@@ -92,13 +92,13 @@ function AmsgCharacterList({ characters, groups, active, onConfigure }: {
       {visible.map(character => <CharacterRow key={character.id} id={character.id} name={character.name} scheduleEnabled={isAmsg2EnabledForChar(character)}
         instantDisabled={character.activeMsg2Config?.instantChatEnabled === false} descriptionId={`${prefix}-${character.id}`} onConfigure={onConfigure} />)}
     </div>
-    {!visible.length && <p className="amsg-overview-empty">{characters.length ? '没有符合条件的角色。' : '当前用户还没有角色，添加后就能在这里分别配置。'}</p>}
-    {pageCount > 1 && <nav className="amsg-character-pagination" aria-label="角色分页">
-      <button type="button" disabled={searching || currentPage === 0} onClick={() => goToPage(currentPage - 1)} aria-label="上一页角色">‹</button>
-      <label><span className="sr-only">角色页码</span><select aria-label="角色页码" disabled={searching} value={currentPage} onChange={event => goToPage(Number(event.target.value))}>
+    {!visible.length && <p className="amsg-overview-empty">{characters.length ? '沒有符合條件的角色。' : '當前使用者還沒有角色，新增後就能在這裡分別配置。'}</p>}
+    {pageCount > 1 && <nav className="amsg-character-pagination" aria-label="角色分頁">
+      <button type="button" disabled={searching || currentPage === 0} onClick={() => goToPage(currentPage - 1)} aria-label="上一頁角色">‹</button>
+      <label><span className="sr-only">角色頁碼</span><select aria-label="角色頁碼" disabled={searching} value={currentPage} onChange={event => goToPage(Number(event.target.value))}>
         {pageOptions}
       </select></label>
-      <button type="button" disabled={searching || currentPage === pageCount - 1} onClick={() => goToPage(currentPage + 1)} aria-label="下一页角色">›</button>
+      <button type="button" disabled={searching || currentPage === pageCount - 1} onClick={() => goToPage(currentPage + 1)} aria-label="下一頁角色">›</button>
     </nav>}
   </section>;
 }

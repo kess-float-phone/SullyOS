@@ -43,10 +43,10 @@ export default function AmsgCloudGenSettings({ prefix, instantOn, instantDisable
   useEffect(() => subscribeCloudGenSheet(() => setHintOff(CLOUD_GEN_PURPOSES.filter(isCloudGenHintOff))), []);
 
   return <section aria-labelledby={`${prefix}-cloud-gen-title`} className="amsg-overview-controls amsg-cloud-gen">
-    <h4 id={`${prefix}-cloud-gen-title`} className="amsg-cloud-gen-title">云端生成</h4>
+    <h4 id={`${prefix}-cloud-gen-title`} className="amsg-cloud-gen-title">雲端生成</h4>
     <div className="amsg-overview-control">
       <h4>私聊</h4>
-      <Switch id={cloudGenSwitchId(prefix, 'instant')} label="私聊云端生成" checked={instantOn} disabled={instantDisabled} onClick={onToggleInstant} />
+      <Switch id={cloudGenSwitchId(prefix, 'instant')} label="私聊雲端生成" checked={instantOn} disabled={instantDisabled} onClick={onToggleInstant} />
     </div>
     {CLOUD_GEN_PURPOSES.map((purpose) => {
       const { label } = CLOUD_GEN_PURPOSE_META[purpose];
@@ -54,15 +54,15 @@ export default function AmsgCloudGenSettings({ prefix, instantOn, instantDisable
       return <div key={purpose} className="amsg-cloud-gen-feature">
         <div className="amsg-overview-control">
           <h4>{label}</h4>
-          <Switch id={cloudGenSwitchId(prefix, purpose)} label={`${label}云端生成`} checked={switches.enabled} disabled={disabled} onClick={() => onChangeCloudGen(purpose, { enabled: !switches.enabled })} />
+          <Switch id={cloudGenSwitchId(prefix, purpose)} label={`${label}雲端生成`} checked={switches.enabled} disabled={disabled} onClick={() => onChangeCloudGen(purpose, { enabled: !switches.enabled })} />
         </div>
-        <section aria-label={`${label}完成时通知`} className="amsg-overview-instant">
+        <section aria-label={`${label}完成時通知`} className="amsg-overview-instant">
           <div className="amsg-overview-control">
-            <h4>完成时通知</h4>
-            <Switch label={`${label}完成时通知`} checked={switches.notify} disabled={disabled || !switches.enabled} onClick={() => onChangeCloudGen(purpose, { notify: !switches.notify })} />
+            <h4>完成時通知</h4>
+            <Switch label={`${label}完成時通知`} checked={switches.notify} disabled={disabled || !switches.enabled} onClick={() => onChangeCloudGen(purpose, { notify: !switches.notify })} />
           </div>
         </section>
-        {hintOff.includes(purpose) && <button type="button" className="amsg-text-button amsg-cloud-gen-restore" onClick={() => setCloudGenHintOff(purpose, false)}>恢复云端生成提醒</button>}
+        {hintOff.includes(purpose) && <button type="button" className="amsg-text-button amsg-cloud-gen-restore" onClick={() => setCloudGenHintOff(purpose, false)}>恢復雲端生成提醒</button>}
       </div>;
     })}
   </section>;

@@ -81,7 +81,7 @@ export function ActiveMsgSettingsPages({ initialPage, onClose, addToast, realtim
     </SettingsDetailPage>
     {cloudOpen && <AmsgCloudDataModal isOpen onClose={() => setCloudOpen(false)} addToast={addToast} characters={characters} />}
     {vapidOpen && <PushVapidSettingsModal open onClose={() => setVapidOpen(false)} addToast={addToast} />}
-    {character && characterSettings && <React.Suspense fallback={<SettingsDetailPage isOpen title="角色设置" onClose={() => setCharacterId(null)}><p>正在读取角色设置…</p></SettingsDetailPage>}>
+    {character && characterSettings && <React.Suspense fallback={<SettingsDetailPage isOpen title="角色設定" onClose={() => setCharacterId(null)}><p>正在讀取角色設定…</p></SettingsDetailPage>}>
       <CharacterSettings key={character.id} isOpen fullPage char={character} onClose={() => setCharacterId(null)}
         apiConfig={characterSettings.apiConfig} userProfile={characterSettings.userProfile} groups={characterSettings.groups} realtimeConfig={realtimeConfig}
         onSave={updater => characterSettings.onSave(character.id, updater)} addToast={addToast} />

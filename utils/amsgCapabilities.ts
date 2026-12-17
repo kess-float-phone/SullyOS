@@ -56,14 +56,14 @@ export interface AmsgCapabilityInput {
 }
 
 const LABELS: Record<AmsgCapabilityId, string> = {
-  worker: '后台连接',
-  push: '这台设备的通知',
-  schedule: '定时主动消息',
-  instant: '私聊云端生成',
-  cloudGen: '云端生成（日程 / 人格模拟 / 梦境）',
-  away: '离开后消息',
-  date: '见面离开提醒',
-  mcp: '后台调用 MCP 工具',
+  worker: '後台連線',
+  push: '這台設備的通知',
+  schedule: '定時主動訊息',
+  instant: '私聊雲端生成',
+  cloudGen: '雲端生成（日程 / 人格模擬 / 夢境）',
+  away: '離開後訊息',
+  date: '見面離開提醒',
+  mcp: '後台調用 MCP 工具',
 };
 
 const ORDER: AmsgCapabilityId[] = ['worker', 'push', 'schedule', 'instant', 'cloudGen', 'away', 'date', 'mcp'];
@@ -119,7 +119,7 @@ export function buildAmsgCapabilityRows(input: AmsgCapabilityInput): AmsgCapabil
     cloudGen = input.cloudGenSupport === 'checking' ? row('cloudGen', 'checking', '正在检测')
       : row('cloudGen', 'bad', input.cloudGenSupport === 'unsupported' ? '后台版本还不支持，需要更新' : '暂时查不到后台是否支持', 'worker');
   } else if (cloudGen.cause === 'push') {
-    cloudGen = { ...cloudGen, note: '通知没开，完成时不会弹通知' };
+    cloudGen = { ...cloudGen, note: '通知沒開，完成時不會彈通知' };
   }
 
   return [

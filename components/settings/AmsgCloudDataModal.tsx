@@ -28,13 +28,13 @@ interface Props {
 const buttonClass = 'rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 disabled:opacity-40';
 const errorText = (error: unknown) => error instanceof Error ? error.message : String(error);
 const ownerKey = (owner: CloudOwner) => JSON.stringify([owner.type, owner.id]);
-const RESOURCE_STATUS_LABELS: Record<string, string> = { pending: '待处理', running: '处理中', processing: '处理中', completed: '已完成', failed: '失败', acked: '已接收', delivered: '已送达', registered: '已登记', unreadable: '内容无法读取', 'orphan-chunks': '未清理完的缓存碎片' };
+const RESOURCE_STATUS_LABELS: Record<string, string> = { pending: '待處理', running: '處理中', processing: '處理中', completed: '已完成', failed: '失敗', acked: '已接收', delivered: '已送達', registered: '已登記', unreadable: '內容無法讀取', 'orphan-chunks': '未清理完的緩存碎片' };
 const resourceStatus = (status: string) => RESOURCE_STATUS_LABELS[status] ?? status;
 const localDate = (time: number | null) => time == null ? '更新时间未知' : new Date(time).toLocaleString();
 
 const Gaps: React.FC<{ gaps: CloudDataGap[] }> = ({ gaps }) => gaps.length ? (
   <div className="space-y-1 rounded-xl bg-amber-50 p-3 text-xs leading-relaxed text-amber-800" role="status">
-    <p className="font-semibold">部分数据尚未查清，不能据此判断云端已空</p>
+    <p className="font-semibold">部分資料尚未查清，不能據此判斷雲端已空</p>
     {gaps.map((gap, index) => <p key={`${gap.source}:${gap.code}:${index}`}>{gap.message}</p>)}
   </div>
 ) : null;
@@ -108,7 +108,7 @@ const AmsgCloudDataModal: React.FC<Props> = ({ isOpen, onClose, characters, addT
         try {
           setPendingRetirements(pendingCloudRetirements({ workerUrl: globalConfig.workerUrl, userId: globalConfig.userId }));
         } catch {
-          setError('本机的未确认请求记录无法读取，云端清单仍可查看和管理。');
+          setError('本機的未確認請求記錄無法讀取，雲端清單仍可查看和管理。');
         }
       }
       if (!isAmsg2GloballyEnabled(globalConfig)) {
@@ -120,7 +120,7 @@ const AmsgCloudDataModal: React.FC<Props> = ({ isOpen, onClose, characters, addT
       if (epoch.current !== requestEpoch) return;
       setSession(current);
       try { setPendingRetirements(pendingCloudRetirements(current)); }
-      catch { setError('本机的未确认请求记录无法读取，云端清单仍可查看和管理。'); }
+      catch { setError('本機的未確認請求記錄無法讀取，雲端清單仍可查看和管理。'); }
       const results = await Promise.allSettled([
         loadResources(current, {}, requestEpoch, true), current.listOperations(), current.listOwners(),
       ]);
@@ -128,11 +128,11 @@ const AmsgCloudDataModal: React.FC<Props> = ({ isOpen, onClose, characters, addT
       if (results[0].status === 'rejected') setError(errorText(results[0].reason));
       if (results[1].status === 'fulfilled') {
         setOperations(results[1].value.operations);
-        if (!results[1].value.complete) setOperationError('最近清理记录未能完整读取，请刷新记录重试。');
+        if (!results[1].value.complete) setOperationError('最近清理記錄未能完整讀取，請重新整理記錄重試。');
       } else setOperationError(errorText(results[1].reason));
       if (results[2].status === 'fulfilled') {
         const directory = results[2].value; setKnownOwners(directory.owners);
-        if (!directory.complete || directory.gaps.length) setGaps(previous => [...previous, { source: 'owners', code: 'INCOMPLETE', message: '角色目录尚未完整读取，已停用角色可能暂未列出。' }, ...directory.gaps]);
+        if (!directory.complete || directory.gaps.length) setGaps(previous => [...previous, { source: 'owners', code: 'INCOMPLETE', message: '角色目錄尚未完整讀取，已停用角色可能暫未列出。' }, ...directory.gaps]);
       } else { const message = errorText(results[2].reason); setGaps(previous => [...previous, { source: 'owners', code: 'READ_FAILED', message }]); }
     } catch (failure) {
       if (epoch.current !== requestEpoch) return;
@@ -169,7 +169,7 @@ const AmsgCloudDataModal: React.FC<Props> = ({ isOpen, onClose, characters, addT
         if (cancelled) return;
         const successful = updates.flatMap(result => result.status === 'fulfilled' ? [result.value] : []);
         setOperations(previous => previous.map(operation => successful.find(update => update.id === operation.id) ?? operation));
-        if (updates.some(result => result.status === 'rejected')) setOperationError('暂时读不到部分清理进度，云端操作不会因此取消。');
+        if (updates.some(result => result.status === 'rejected')) setOperationError('暫時讀不到部分清理進度，雲端操作不會因此取消。');
         else setOperationError('');
       } finally { polling = false; }
     }, 4000);
@@ -210,7 +210,7 @@ const AmsgCloudDataModal: React.FC<Props> = ({ isOpen, onClose, characters, addT
       const operation = await session.start(plan, requestId.current);
       setOperations(previous => [operation, ...previous.filter(row => row.id !== operation.id)]);
       setPlan(null); setSelected(new Set());
-      addToast(operation.status === 'failed' ? '清理未完成，请查看下面的失败原因。' : describeCloudOperation(operation).complete ? '云端已确认清理完成。' : '清理已交给云端，可在最近清理中查看进度。', operation.status === 'failed' ? 'error' : 'info');
+      addToast(operation.status === 'failed' ? '清理未完成，請查看下面的失敗原因。' : describeCloudOperation(operation).complete ? '雲端已確認清理完成。' : '清理已交給雲端，可在最近清理中查看進度。', operation.status === 'failed' ? 'error' : 'info');
     } catch (failure) { setError(errorText(failure)); }
     finally { executing.current = false; setBusy(false); }
   };
@@ -221,7 +221,7 @@ const AmsgCloudDataModal: React.FC<Props> = ({ isOpen, onClose, characters, addT
     try {
       await session.restoreOwner(restore);
       setRestore(null);
-      addToast('已允许这个角色重新写入云端，旧数据和旧任务不会恢复。', 'success');
+      addToast('已允許這個角色重新寫入雲端，舊資料和舊任務不會恢復。', 'success');
       await open();
     } catch (failure) { setRestore(null); setError(errorText(failure)); }
     finally { executing.current = false; setBusy(false); }
@@ -233,8 +233,8 @@ const AmsgCloudDataModal: React.FC<Props> = ({ isOpen, onClose, characters, addT
     try {
       const result = await retireCloudCharacter(character, session ?? undefined);
       if (result.status === 'failed') { setError(result.detail); return; }
-      if (result.status !== 'accepted') { setError('当前连接还不能确认完整清理，请更新 Worker 后重试。'); return; }
-      addToast(result.completed ? '云端清理完成。' : '云端已受理，可在最近清理中查看进度。', 'info');
+      if (result.status !== 'accepted') { setError('當前連線還不能確認完整清理，請更新 Worker 後重試。'); return; }
+      addToast(result.completed ? '雲端清理完成。' : '雲端已受理，可在最近清理中查看進度。', 'info');
       await open();
     } finally { executing.current = false; setBusy(false); }
   };
@@ -250,7 +250,7 @@ const AmsgCloudDataModal: React.FC<Props> = ({ isOpen, onClose, characters, addT
     if (!session) return;
     try {
       const result = await session.listOperations(); setOperations(result.operations);
-      setOperationError(result.complete ? '' : '清理记录尚未完整读取。');
+      setOperationError(result.complete ? '' : '清理記錄尚未完整讀取。');
     } catch (failure) { setOperationError(errorText(failure)); }
   };
 
@@ -262,76 +262,76 @@ const AmsgCloudDataModal: React.FC<Props> = ({ isOpen, onClose, characters, addT
   ].map(owner => [ownerKey(owner), owner])).values()];
   const close = () => { if (!executing.current) onClose(); };
   useLocalBackHandler(() => { if (!busy) { setPlan(null); setRestore(null); setError(''); } return true; }, 60, isOpen && Boolean(plan || restore));
-  const allGaps = [...gaps, ...(summary?.gaps ?? []), ...(summary && !summary.complete && !summary.gaps.length ? [{ source: 'summary', code: 'INCOMPLETE', message: '云端汇总尚未确认完整。' }] : [])];
+  const allGaps = [...gaps, ...(summary?.gaps ?? []), ...(summary && !summary.complete && !summary.gaps.length ? [{ source: 'summary', code: 'INCOMPLETE', message: '雲端彙總尚未確認完整。' }] : [])];
 
   return <>
-    <SettingsDetailPage isOpen={isOpen} hidden={Boolean(plan || restore)} title="云端数据管理" onClose={close} footer={session ? (
+    <SettingsDetailPage isOpen={isOpen} hidden={Boolean(plan || restore)} title="雲端資料管理" onClose={close} footer={session ? (
       // 左上返回就是关闭，底部只留「预览清理」，一个面板只留一个出口
-      <button type="button" disabled={busy || !selected.size} onClick={() => void preview()} className="flex-1 rounded-xl bg-rose-600 px-3 py-2.5 text-xs font-bold text-white disabled:opacity-40">预览清理 ({selected.size})</button>
+      <button type="button" disabled={busy || !selected.size} onClick={() => void preview()} className="flex-1 rounded-xl bg-rose-600 px-3 py-2.5 text-xs font-bold text-white disabled:opacity-40">預覽清理 ({selected.size})</button>
     ) : undefined}>
       <div className="space-y-4 text-xs leading-relaxed">
-        <p className="text-slate-600">直接查看这台 Worker 为当前用户存下的数据。本机找不到的角色也会显示；其他设备可能仍在使用，请按实际需要选择。</p>
-        {session && <p className="break-all border-l-2 border-primary/30 pl-3 text-slate-500">当前连接：{session.workerUrl}</p>}
+        <p className="text-slate-600">直接查看這台 Worker 為當前使用者存下的資料。本機找不到的角色也會顯示；其他設備可能仍在使用，請按實際需要選擇。</p>
+        {session && <p className="break-all border-l-2 border-primary/30 pl-3 text-slate-500">當前連線：{session.workerUrl}</p>}
         {globallyPaused && (
           <div role="status" className="space-y-1.5 rounded-xl border border-amber-200 bg-amber-50 p-3 text-amber-800">
-            <p className="font-semibold">主动消息 2.0 总开关已暂停</p>
-            <p>暂停期间不向 Worker 发起查询或清理请求。要查看或清理云端清单，请先在设置中恢复总开关。</p>
-            {pausedWorkerUrl ? <p className="break-all text-[11px] text-amber-700/80">已保存连接：{pausedWorkerUrl}</p> : null}
+            <p className="font-semibold">主動訊息 2.0 總開關已暫停</p>
+            <p>暫停期間不向 Worker 發起查詢或清理請求。要查看或清理雲端清單，請先在設定中恢復總開關。</p>
+            {pausedWorkerUrl ? <p className="break-all text-[11px] text-amber-700/80">已儲存連線：{pausedWorkerUrl}</p> : null}
           </div>
         )}
         {globallyPaused && !!pendingRetirements.length && (
           <div className="space-y-2 rounded-xl bg-amber-50 p-3 text-amber-800">
-            <p className="font-semibold">本机待补送的删除请求</p>
-            <p>以下角色在暂停期间已在本地删除，恢复总开关后会自动补送云端停用清理。</p>
+            <p className="font-semibold">本機待補送的刪除請求</p>
+            <p>以下角色在暫停期間已在本地刪除，恢復總開關後會自動補送雲端停用清理。</p>
             {pendingRetirements.map(character => (
               <div key={character.id} className="flex items-center justify-between gap-2">
                 <span className="min-w-0 break-all">{character.name}（{character.id}）</span>
-                <button type="button" disabled className={`${buttonClass} shrink-0`}>待恢复后补送</button>
+                <button type="button" disabled className={`${buttonClass} shrink-0`}>待恢復後補送</button>
               </div>
             ))}
           </div>
         )}
-        {error && <div role="alert" className="rounded-xl bg-rose-50 p-3 text-rose-700">{error}<button type="button" className={`${buttonClass} mt-2 block bg-white`} disabled={busy} onClick={() => void open()}>重新连接</button></div>}
-        {busy && <p role="status" className="text-slate-500">正在向云端确认…</p>}
-        {unsupported && <div className="space-y-2"><p className="text-amber-800">旧版清单不包含所有结果和未知归属数据，只能作为线索。完整管理需要更新 Worker。</p><button type="button" className={buttonClass} disabled={busy} onClick={() => void readLegacy()}>查看旧版有限清单</button></div>}
-        {legacy && <div className="divide-y divide-slate-100">{[...legacy.live, ...legacy.orphans].map(row => <div key={row.charId} className="py-2"><p>{row.local?.name ?? '本机未关联角色'}</p><p className="break-all text-slate-400">{row.charId}</p><p>{row.taskCount} 个任务，{row.credPurposes.length} 项凭据</p></div>)}{legacy.gaps.map(gap => <p key={gap.kind} className="py-2 text-amber-700">{gap.message}</p>)}{legacy.globals.map(row => <p key={row.namespace} className="break-all py-2">{row.namespace}：{formatCloudSize(row.usage.byteSize)}</p>)}</div>}
+        {error && <div role="alert" className="rounded-xl bg-rose-50 p-3 text-rose-700">{error}<button type="button" className={`${buttonClass} mt-2 block bg-white`} disabled={busy} onClick={() => void open()}>重新連線</button></div>}
+        {busy && <p role="status" className="text-slate-500">正在向雲端確認…</p>}
+        {unsupported && <div className="space-y-2"><p className="text-amber-800">舊版清單不包含所有結果和未知歸屬資料，只能作為線索。完整管理需要更新 Worker。</p><button type="button" className={buttonClass} disabled={busy} onClick={() => void readLegacy()}>查看舊版有限清單</button></div>}
+        {legacy && <div className="divide-y divide-slate-100">{[...legacy.live, ...legacy.orphans].map(row => <div key={row.charId} className="py-2"><p>{row.local?.name ?? '本機未關聯角色'}</p><p className="break-all text-slate-400">{row.charId}</p><p>{row.taskCount} 個任務，{row.credPurposes.length} 項憑據</p></div>)}{legacy.gaps.map(gap => <p key={gap.kind} className="py-2 text-amber-700">{gap.message}</p>)}{legacy.globals.map(row => <p key={row.namespace} className="break-all py-2">{row.namespace}：{formatCloudSize(row.usage.byteSize)}</p>)}</div>}
         {session && <>
           {summary && <div className="flex flex-wrap gap-x-4 gap-y-1 border-y border-slate-100 py-3 text-slate-600">{summary.counts.map(row => <span key={row.type}>{CLOUD_RESOURCE_LABELS[row.type]} <b>{row.count}</b></span>)}</div>}
           <Gaps gaps={allGaps} />
-          {!!pendingRetirements.length && <div className="space-y-2 rounded-xl bg-amber-50 p-3 text-amber-800"><p className="font-semibold">本机尚未确认受理的删除请求</p><p>这是请求记录，实际清理进度以云端为准。</p>{pendingRetirements.map(character => <div key={character.id} className="flex items-center justify-between gap-2"><span className="min-w-0 break-all">{character.name}（{character.id}）</span><button type="button" disabled={busy} className={`${buttonClass} shrink-0`} onClick={() => void retryRetirement(character)}>重试删除</button></div>)}</div>}
+          {!!pendingRetirements.length && <div className="space-y-2 rounded-xl bg-amber-50 p-3 text-amber-800"><p className="font-semibold">本機尚未確認受理的刪除請求</p><p>這是請求記錄，實際清理進度以雲端為準。</p>{pendingRetirements.map(character => <div key={character.id} className="flex items-center justify-between gap-2"><span className="min-w-0 break-all">{character.name}（{character.id}）</span><button type="button" disabled={busy} className={`${buttonClass} shrink-0`} onClick={() => void retryRetirement(character)}>重試刪除</button></div>)}</div>}
           <div className="grid grid-cols-2 gap-2">
-            <select aria-label="数据类别" value={filter} disabled={busy} onChange={event => void refresh(event.target.value as CloudResourceType | '')} className="min-w-0 rounded-xl border border-slate-200 bg-white p-2 text-slate-700"><option value="">所有类别</option>{Object.entries(CLOUD_RESOURCE_LABELS).map(([type, label]) => <option key={type} value={type}>{label}</option>)}</select>
-            <select aria-label="角色归属" value={selectedOwner ? ownerKey(selectedOwner) : ''} disabled={busy} onChange={event => void refresh(filter, owners.find(owner => ownerKey(owner) === event.target.value) ?? null)} className="min-w-0 rounded-xl border border-slate-200 bg-white p-2 text-slate-700"><option value="">所有归属</option>{owners.map(owner => <option key={ownerKey(owner)} value={ownerKey(owner)}>{owner.label ?? owner.id}</option>)}</select>
+            <select aria-label="資料類別" value={filter} disabled={busy} onChange={event => void refresh(event.target.value as CloudResourceType | '')} className="min-w-0 rounded-xl border border-slate-200 bg-white p-2 text-slate-700"><option value="">所有類別</option>{Object.entries(CLOUD_RESOURCE_LABELS).map(([type, label]) => <option key={type} value={type}>{label}</option>)}</select>
+            <select aria-label="角色歸屬" value={selectedOwner ? ownerKey(selectedOwner) : ''} disabled={busy} onChange={event => void refresh(filter, owners.find(owner => ownerKey(owner) === event.target.value) ?? null)} className="min-w-0 rounded-xl border border-slate-200 bg-white p-2 text-slate-700"><option value="">所有歸屬</option>{owners.map(owner => <option key={ownerKey(owner)} value={ownerKey(owner)}>{owner.label ?? owner.id}</option>)}</select>
           </div>
-          <details className="amsg-details text-slate-500"><summary>按角色 ID 查找（包括已停用角色）<AmsgIcon name="chevron" className="amsg-details-chevron" /></summary><div className="mt-2 flex gap-2"><input aria-label="角色 ID" value={lookupId} onChange={event => setLookupId(event.target.value)} placeholder="完整角色 ID" className="min-w-0 flex-1 rounded-xl border border-slate-200 p-2" /><button type="button" disabled={busy || !lookupId.trim()} className={buttonClass} onClick={() => void refresh('', { type: 'character', id: lookupId.trim() })}>查询</button></div></details>
-          {selectedOwner && <div className="space-y-2 border-l-2 border-rose-200 pl-3"><p className="break-all text-slate-600">{selectedOwner.label ?? '未命名角色'}：{selectedOwner.id}</p>{ownerState?.retired ? <p className="text-rose-700">云端已停用此角色，旧请求不能重新写入。</p> : null}<div className="flex flex-wrap gap-2"><button type="button" disabled={busy} className={`${buttonClass} text-rose-700`} onClick={() => void preview(selectedOwner)}>彻底移除云端数据</button>{ownerState?.complete && <button type="button" disabled={busy} className={buttonClass} onClick={() => setRestore(selectedOwner)}>{ownerState.retired ? '允许重新使用' : '在本机重新连接'}</button>}</div></div>}
-          <div className="flex items-center justify-between gap-2 text-slate-500"><span>已加载 {resources.length} 项{cursor ? '，后面还有' : complete ? '' : '，清单未确认完整'}</span><button type="button" className={buttonClass} disabled={busy} onClick={() => void refresh()}>重新清点</button></div>
-          {resources.length > 0 && <div className="flex gap-3"><button type="button" className="text-primary" disabled={busy} onClick={() => setSelected(new Set(resources.map(row => row.id)))}>选中已加载项</button><button type="button" className="text-slate-500" disabled={busy} onClick={() => setSelected(new Set())}>取消选择</button></div>}
+          <details className="amsg-details text-slate-500"><summary>按角色 ID 查找（包括已停用角色）<AmsgIcon name="chevron" className="amsg-details-chevron" /></summary><div className="mt-2 flex gap-2"><input aria-label="角色 ID" value={lookupId} onChange={event => setLookupId(event.target.value)} placeholder="完整角色 ID" className="min-w-0 flex-1 rounded-xl border border-slate-200 p-2" /><button type="button" disabled={busy || !lookupId.trim()} className={buttonClass} onClick={() => void refresh('', { type: 'character', id: lookupId.trim() })}>查詢</button></div></details>
+          {selectedOwner && <div className="space-y-2 border-l-2 border-rose-200 pl-3"><p className="break-all text-slate-600">{selectedOwner.label ?? '未命名角色'}：{selectedOwner.id}</p>{ownerState?.retired ? <p className="text-rose-700">雲端已停用此角色，舊請求不能重新寫入。</p> : null}<div className="flex flex-wrap gap-2"><button type="button" disabled={busy} className={`${buttonClass} text-rose-700`} onClick={() => void preview(selectedOwner)}>徹底移除雲端資料</button>{ownerState?.complete && <button type="button" disabled={busy} className={buttonClass} onClick={() => setRestore(selectedOwner)}>{ownerState.retired ? '允許重新使用' : '在本機重新連線'}</button>}</div></div>}
+          <div className="flex items-center justify-between gap-2 text-slate-500"><span>已載入 {resources.length} 項{cursor ? '，後面還有' : complete ? '' : '，清單未確認完整'}</span><button type="button" className={buttonClass} disabled={busy} onClick={() => void refresh()}>重新清點</button></div>
+          {resources.length > 0 && <div className="flex gap-3"><button type="button" className="text-primary" disabled={busy} onClick={() => setSelected(new Set(resources.map(row => row.id)))}>選中已載入項</button><button type="button" className="text-slate-500" disabled={busy} onClick={() => setSelected(new Set())}>取消選擇</button></div>}
           <div className="divide-y divide-slate-100">
             {resources.map(row => {
               const identity = cloudResourceIdentity(row, knownCharacters);
               return <Checkbox key={row.id} checked={selected.has(row.id)} disabled={busy} onChange={() => setSelected(previous => { const next = new Set(previous); if (next.has(row.id)) next.delete(row.id); else next.add(row.id); return next; })} className="w-full gap-3 py-3" label={
-                <span className="block min-w-0"><span className="block break-words font-semibold text-slate-800">{identity.name}</span><span className="block break-all text-[10px] text-slate-500">{identity.detail}{row.owner?.type === 'character' ? identity.local ? '（本机有关联）' : '（本机未关联）' : ''}</span><span className="mt-1 block break-all text-slate-600">{CLOUD_RESOURCE_LABELS[row.type]}：{row.label}</span><span className="block text-[10px] text-slate-400">{row.byteSize == null ? '大小未知' : formatCloudSize(row.byteSize)} · {localDate(row.updatedAt)}{row.status ? ` · ${resourceStatus(row.status)}` : ''}</span></span>
+                <span className="block min-w-0"><span className="block break-words font-semibold text-slate-800">{identity.name}</span><span className="block break-all text-[10px] text-slate-500">{identity.detail}{row.owner?.type === 'character' ? identity.local ? '（本機有關聯）' : '（本機未關聯）' : ''}</span><span className="mt-1 block break-all text-slate-600">{CLOUD_RESOURCE_LABELS[row.type]}：{row.label}</span><span className="block text-[10px] text-slate-400">{row.byteSize == null ? '大小未知' : formatCloudSize(row.byteSize)} · {localDate(row.updatedAt)}{row.status ? ` · ${resourceStatus(row.status)}` : ''}</span></span>
               } />;
             })}
           </div>
-          {!busy && resources.length === 0 && <p className="py-4 text-center text-slate-400">{complete && !allGaps.length ? '这个范围没有云端数据。' : '当前没有可显示的记录，清单仍待确认。'}</p>}
-          {cursor && <button type="button" className={`${buttonClass} w-full`} disabled={busy} onClick={() => void refresh(filter, selectedOwner, cursor)}>继续加载</button>}
-          <section className="space-y-2 border-t border-slate-200 pt-4"><div className="flex items-center justify-between"><h4 className="font-bold text-slate-700">最近清理</h4><button type="button" className={buttonClass} onClick={() => void refreshOperations()}>刷新记录</button></div><p className="text-slate-500">后续批次由 Worker 的定时触发继续处理；若暂停了后台任务，请先恢复。完成后可重新清点核对。</p>{operationError && <p role="alert" className="text-amber-700">{operationError}</p>}
+          {!busy && resources.length === 0 && <p className="py-4 text-center text-slate-400">{complete && !allGaps.length ? '此範圍無雲端資料。' : '尚無記錄，清單待確認。'}</p>}
+          {cursor && <button type="button" className={`${buttonClass} w-full`} disabled={busy} onClick={() => void refresh(filter, selectedOwner, cursor)}>繼續載入</button>}
+          <section className="space-y-2 border-t border-slate-200 pt-4"><div className="flex items-center justify-between"><h4 className="font-bold text-slate-700">最近清理</h4><button type="button" className={buttonClass} onClick={() => void refreshOperations()}>重新整理記錄</button></div><p className="text-slate-500">後續批次由 Worker 的定時觸發繼續處理；若暫停了後台任務，請先恢復。完成後可重新清點核對。</p>{operationError && <p role="alert" className="text-amber-700">{operationError}</p>}
             {operations.map(operation => {
               const result = describeCloudOperation(operation);
-              return <div key={operation.id} className="space-y-1 border-b border-slate-100 py-3"><p className={result.complete ? 'font-semibold text-emerald-700' : 'font-semibold text-slate-700'}>{result.label}{operation.owner ? ` · ${operation.owner.label ?? operation.owner.id}` : ''}</p><p className="text-slate-500">已删 {result.deleted}，剩余 {result.remaining}，失败 {result.failed}</p>{operation.counts.map(row => <p key={row.type} className="text-[10px] text-slate-500">{CLOUD_RESOURCE_LABELS[row.type]}：已删 {row.deleted} / 剩余 {row.remaining} / 失败 {row.failed}</p>)}{operation.errors.map((item, index) => <p key={index} className="break-words text-rose-700">{item.message}</p>)}<p className="break-all text-[10px] text-slate-400">{operation.id}</p>{operation.owner?.type === 'character' && <button type="button" className="text-primary" disabled={busy} onClick={() => void refresh('', operation.owner)}>查看此角色</button>}</div>;
+              return <div key={operation.id} className="space-y-1 border-b border-slate-100 py-3"><p className={result.complete ? 'font-semibold text-emerald-700' : 'font-semibold text-slate-700'}>{result.label}{operation.owner ? ` · ${operation.owner.label ?? operation.owner.id}` : ''}</p><p className="text-slate-500">已刪 {result.deleted}，剩餘 {result.remaining}，失敗 {result.failed}</p>{operation.counts.map(row => <p key={row.type} className="text-[10px] text-slate-500">{CLOUD_RESOURCE_LABELS[row.type]}：已刪 {row.deleted} / 剩餘 {row.remaining} / 失敗 {row.failed}</p>)}{operation.errors.map((item, index) => <p key={index} className="break-words text-rose-700">{item.message}</p>)}<p className="break-all text-[10px] text-slate-400">{operation.id}</p>{operation.owner?.type === 'character' && <button type="button" className="text-primary" disabled={busy} onClick={() => void refresh('', operation.owner)}>查看此角色</button>}</div>;
             })}
-            {!operations.length && !operationError && <p className="text-slate-400">还没有清理记录。</p>}
+            {!operations.length && !operationError && <p className="text-slate-400">還沒有清理記錄。</p>}
           </section>
         </>}
-        {!!detached.length && <details className="amsg-details border-t border-slate-100 pt-3 text-slate-500"><summary>以前断开的 Worker<AmsgIcon name="chevron" className="amsg-details-chevron" /></summary><p className="py-2">当前清单不包含这些连接。需要管理时，在配置里重新连接对应地址。</p>{detached.map(url => <p key={url} className="break-all">{url}</p>)}</details>}
+        {!!detached.length && <details className="amsg-details border-t border-slate-100 pt-3 text-slate-500"><summary>以前斷開的 Worker<AmsgIcon name="chevron" className="amsg-details-chevron" /></summary><p className="py-2">當前清單不包含這些連線。需要管理時，在配置裡重新連線對應地址。</p>{detached.map(url => <p key={url} className="break-all">{url}</p>)}</details>}
       </div>
     </SettingsDetailPage>
-    <Modal isOpen={isOpen && !!plan} title={plan?.mode === 'retire-owner' ? '确认彻底移除' : '确认清理范围'} onClose={() => { if (!busy) { setPlan(null); setError(''); } }} footer={<div className="flex w-full gap-2"><button type="button" disabled={busy} onClick={() => { setPlan(null); setError(''); }} className={`${buttonClass} flex-1`}>返回</button><button type="button" disabled={busy || !plan?.complete || !!plan.gaps.length} onClick={() => void execute()} className="flex-1 rounded-xl bg-rose-600 px-3 py-2.5 text-xs font-bold text-white disabled:opacity-40">{busy ? '正在提交…' : plan?.mode === 'retire-owner' ? '彻底移除' : '清理'}</button></div>}>
-      {plan && <div className="space-y-3 text-xs leading-relaxed text-slate-600"><p>以下范围由云端确认，共 {plan.count} 项。</p>{plan.counts.map(row => <p key={row.type}>{CLOUD_RESOURCE_LABELS[row.type]}：{row.count} 项</p>)}{!!plan.resources.length && <details className="amsg-details"><summary className="font-semibold">查看具体数据<AmsgIcon name="chevron" className="amsg-details-chevron" /></summary><div className="mt-2 max-h-48 space-y-2 overflow-y-auto">{plan.resources.map(resource => <p key={resource.id} className="break-all">{cloudResourceIdentity(resource, characters).name} · {CLOUD_RESOURCE_LABELS[resource.type]}：{resource.label}</p>)}</div></details>}<p className="break-all">当前连接：{session?.workerUrl}</p>{plan.owner && <p className="break-all">归属：{plan.owner.label ?? plan.owner.id}（{plan.owner.id}）</p>}<p className="font-semibold text-rose-700">{plan.mode === 'retire-owner' ? '先停用此角色，再清除执行时它名下的全部云端数据。之后必须明确允许重新使用，才可继续上传；已发出的通知无法撤回。归属未知的记录需要单独检查。' : '只删除预览中选定的数据，不会删除本地记录。后续聊天可能重新上传；清除上下文或凭据可能使相关任务失败。'}</p>{plan.impacts.map((impact, index) => <p key={index}>{impact}</p>)}<Gaps gaps={plan.gaps} /><p>已清除的数据无法撤销。</p>{error && <p role="alert" className="text-rose-700">{error}</p>}</div>}
+    <Modal isOpen={isOpen && !!plan} title={plan?.mode === 'retire-owner' ? '確認徹底移除' : '確認清理範圍'} onClose={() => { if (!busy) { setPlan(null); setError(''); } }} footer={<div className="flex w-full gap-2"><button type="button" disabled={busy} onClick={() => { setPlan(null); setError(''); }} className={`${buttonClass} flex-1`}>返回</button><button type="button" disabled={busy || !plan?.complete || !!plan.gaps.length} onClick={() => void execute()} className="flex-1 rounded-xl bg-rose-600 px-3 py-2.5 text-xs font-bold text-white disabled:opacity-40">{busy ? '正在提交…' : plan?.mode === 'retire-owner' ? '徹底移除' : '清理'}</button></div>}>
+      {plan && <div className="space-y-3 text-xs leading-relaxed text-slate-600"><p>以下範圍由雲端確認，共 {plan.count} 項。</p>{plan.counts.map(row => <p key={row.type}>{CLOUD_RESOURCE_LABELS[row.type]}：{row.count} 項</p>)}{!!plan.resources.length && <details className="amsg-details"><summary className="font-semibold">查看具體資料<AmsgIcon name="chevron" className="amsg-details-chevron" /></summary><div className="mt-2 max-h-48 space-y-2 overflow-y-auto">{plan.resources.map(resource => <p key={resource.id} className="break-all">{cloudResourceIdentity(resource, characters).name} · {CLOUD_RESOURCE_LABELS[resource.type]}：{resource.label}</p>)}</div></details>}<p className="break-all">當前連線：{session?.workerUrl}</p>{plan.owner && <p className="break-all">歸屬：{plan.owner.label ?? plan.owner.id}（{plan.owner.id}）</p>}<p className="font-semibold text-rose-700">{plan.mode === 'retire-owner' ? '先停用此角色，再清除執行時它名下的全部雲端資料。之後必須明確允許重新使用，才可繼續上傳；已發出的通知無法撤回。歸屬未知的記錄需要單獨檢查。' : '只刪除預覽中選定的資料，不會刪除本地記錄。後續聊天可能重新上傳；清除上下文或憑據可能使相關任務失敗。'}</p>{plan.impacts.map((impact, index) => <p key={index}>{impact}</p>)}<Gaps gaps={plan.gaps} /><p>已清除的資料無法撤銷。</p>{error && <p role="alert" className="text-rose-700">{error}</p>}</div>}
     </Modal>
-    <ConfirmDialog isOpen={isOpen && !!restore} title="允许重新写入云端" message={`允许「${restore?.label ?? '此角色'}」（${restore?.id ?? ''}）在这台设备上重新使用云端。旧数据和旧任务不会恢复，也不会重新接受删除前的旧请求。`} confirmText={busy ? '处理中…' : '允许'} onConfirm={() => void restoreOwner()} onCancel={() => { if (!busy) setRestore(null); }} />
+    <ConfirmDialog isOpen={isOpen && !!restore} title="允許重新寫入雲端" message={`允許「${restore?.label ?? '此角色'}」（${restore?.id ?? ''}）在這台設備上重新使用雲端。舊資料和舊任務不會恢復，也不會重新接受刪除前的舊請求。`} confirmText={busy ? '處理中…' : '允許'} onConfirm={() => void restoreOwner()} onCancel={() => { if (!busy) setRestore(null); }} />
   </>;
 };
 
