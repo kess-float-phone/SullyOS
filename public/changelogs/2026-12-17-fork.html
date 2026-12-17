@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>2026 年 12 月 17 日更新說明 · 二改更新</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,400&family=Noto+Serif+TC:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #1d2a24;
+    --ink-soft: #33463c;
+    --ink-mute: #5f7268;
+    --ink-faint: #93a69c;
+    --paper: #f4f7f2;
+    --paper-warm: #e6efe4;
+    --rule: #d3dfd0;
+    --accent: #2e6b4f;
+    --accent-soft: #5c9778;
+    --highlight: #dceec9;
+    --note-bg: #eef3e4;
+    --tip-bg: #e3efe9;
+    --mono: 'JetBrains Mono', ui-monospace, monospace;
+    --serif: 'Fraunces', 'Noto Serif TC', Georgia, serif;
+    --cn: 'Noto Serif TC', 'Fraunces', serif;
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+
+  body {
+    margin: 0;
+    padding: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--cn);
+    font-size: 17px;
+    line-height: 1.85;
+    font-feature-settings: "palt" 1, "kern" 1;
+    -webkit-font-smoothing: antialiased;
+    background-image:
+      radial-gradient(circle at 18% 8%, rgba(46, 107, 79, 0.07) 0%, transparent 42%),
+      radial-gradient(circle at 88% 92%, rgba(92, 151, 120, 0.06) 0%, transparent 42%);
+  }
+
+  .wrap { position: relative; z-index: 1; max-width: 760px; margin: 0 auto; padding: 80px 32px 120px; }
+
+  header.page { border-bottom: 1px solid var(--rule); padding-bottom: 48px; margin-bottom: 56px; }
+
+  .eyebrow { font-family: var(--mono); font-size: 11px; letter-spacing: 0.3em; text-transform: uppercase; color: var(--accent); margin-bottom: 24px; display: flex; align-items: center; gap: 12px; }
+  .eyebrow::after { content: ''; flex: 1; height: 1px; background: var(--rule); }
+
+  h1 { font-family: var(--cn); font-weight: 600; font-size: 44px; line-height: 1.25; margin: 0 0 20px; letter-spacing: -0.01em; }
+  h1 .en { display: block; font-family: var(--serif); font-style: italic; font-weight: 400; font-size: 22px; color: var(--ink-mute); margin-top: 12px; letter-spacing: 0; }
+
+  .lede { font-size: 18px; color: var(--ink-soft); max-width: 600px; margin-top: 28px; line-height: 1.75; }
+
+  .meta { display: flex; gap: 32px; margin-top: 36px; font-family: var(--mono); font-size: 12px; color: var(--ink-faint); letter-spacing: 0.05em; flex-wrap: wrap; }
+  .meta span strong { color: var(--ink-soft); font-weight: 500; margin-right: 8px; }
+
+  .overview { background: white; border: 1px solid var(--rule); border-radius: 4px; padding: 24px 28px; margin-bottom: 64px; }
+  .overview h4 { font-family: var(--mono); font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--ink-mute); margin: 0 0 14px; font-weight: 500; }
+  .overview ol { margin: 0; padding-left: 0; list-style: none; counter-reset: ov; }
+  .overview li { counter-increment: ov; padding: 6px 0 6px 36px; position: relative; color: var(--ink-soft); font-size: 15px; }
+  .overview li::before { content: counter(ov, decimal-leading-zero); position: absolute; left: 0; top: 6px; font-family: var(--serif); font-style: italic; color: var(--accent); font-weight: 600; }
+
+  .item { margin-bottom: 56px; scroll-margin-top: 40px; }
+  .item-head { display: flex; align-items: baseline; gap: 20px; margin-bottom: 14px; padding-bottom: 18px; border-bottom: 1px dashed var(--rule); }
+  .item-num { font-family: var(--serif); font-style: italic; font-weight: 600; font-size: 52px; line-height: 1; color: var(--accent); flex-shrink: 0; }
+  .item-title h2 { font-family: var(--cn); font-weight: 600; font-size: 26px; line-height: 1.3; margin: 0 0 6px; color: var(--ink); }
+  .item-title .sub { font-family: var(--serif); font-style: italic; color: var(--ink-mute); font-size: 15px; }
+
+  .tag-pill { display: inline-block; font-family: var(--mono); font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--accent); background: var(--paper-warm); border: 1px solid var(--rule); padding: 2px 10px; border-radius: 999px; margin-left: 4px; vertical-align: middle; }
+
+  p { margin: 0 0 18px; color: var(--ink-soft); }
+  strong { color: var(--ink); font-weight: 600; }
+  em { font-family: var(--serif); font-style: italic; color: var(--accent); font-weight: 500; }
+  mark { background: linear-gradient(180deg, transparent 55%, var(--highlight) 55%); color: var(--ink); padding: 0 2px; }
+
+  .path { font-family: var(--mono); font-size: 13px; background: var(--paper-warm); padding: 3px 10px; border-radius: 3px; color: var(--ink); border: 1px solid var(--rule); display: inline-block; line-height: 1.6; }
+
+  ul.clean { list-style: none; padding: 0; margin: 14px 0; }
+  ul.clean li { padding: 5px 0 5px 22px; position: relative; color: var(--ink-soft); font-size: 15.5px; }
+  ul.clean li::before { content: '—'; position: absolute; left: 0; color: var(--accent); font-weight: 600; }
+
+  .note { background: var(--note-bg); border-left: 3px solid var(--ink-mute); padding: 18px 22px; border-radius: 3px; margin: 22px 0; }
+  .note .label { font-family: var(--mono); font-size: 10px; letter-spacing: 0.25em; text-transform: uppercase; color: var(--ink-mute); margin-bottom: 6px; font-weight: 500; }
+  .note p:last-child { margin-bottom: 0; }
+
+  .finale { margin-top: 48px; background: white; border: 1px solid var(--rule); border-radius: 4px; padding: 30px 34px; text-align: center; }
+  .finale .big { font-family: var(--cn); font-size: 22px; font-weight: 600; color: var(--ink); margin-bottom: 8px; }
+  .finale .small { color: var(--ink-mute); font-size: 15px; margin-bottom: 0; }
+
+  footer.page { margin-top: 72px; padding-top: 32px; border-top: 1px solid var(--rule); text-align: center; font-family: var(--serif); font-style: italic; color: var(--ink-faint); font-size: 15px; }
+  footer.page .ornament { font-size: 20px; color: var(--accent); margin-bottom: 12px; letter-spacing: 8px; }
+
+  @media (max-width: 640px) {
+    .wrap { padding: 48px 20px 80px; }
+    h1 { font-size: 32px; }
+    h1 .en { font-size: 17px; }
+    .item-head { flex-direction: column; gap: 4px; align-items: flex-start; }
+    .item-num { font-size: 42px; }
+    .item-title h2 { font-size: 22px; }
+    .meta { flex-direction: column; gap: 6px; }
+    .finale { padding: 22px 20px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <header class="page">
+    <div class="eyebrow">December 15–17, 2026 · Fork Update</div>
+    <h1>
+      二改更新
+      <span class="en">What this fork added on top of the original.</span>
+    </h1>
+    <p class="lede">
+      這一頁記錄的是<em>我們這個二改版本</em>自己加上的更新，不是原作者的更新。原作者的更新日誌還在，回到列表往下看「原作者更新」那一區就是。這一批是 2026 年 12 月 15 日到 17 日陸續接上的功能，整理成一頁方便一次看完。
+    </p>
+    <div class="meta">
+      <span><strong>來源</strong>二改（fork）</span>
+      <span><strong>期間</strong>2026 年 12 月 15–17 日</span>
+      <span><strong>閱讀</strong>約 5 分鐘</span>
+    </div>
+  </header>
+
+  <div class="overview">
+    <h4>二改更新概覽</h4>
+    <ol>
+      <li><strong>繁體中文與台灣用語</strong>：介面、教學和角色生成都改成台灣繁中。</li>
+      <li><strong>LINE 接入</strong>：App 不用開著，也能在 LINE 跟角色聊天。</li>
+      <li><strong>Threads 接入</strong>：角色能讀自己的貼文，發文要另外明確開啟。</li>
+      <li><strong>即時對話與跨頻道一致</strong>：回來時對帳補齊，不重複、不遺失。</li>
+      <li><strong>自備金鑰（BYOK）</strong>：LINE 跟隨糯米的 API 設定，金鑰不寫進程式。</li>
+      <li><strong>五個生活引擎</strong>：自主生活、人格決策、社群行動、現實感知與背景搜尋。</li>
+      <li><strong>音樂一起聽</strong>：YouTube 搜歌播放，角色聽得懂歌裡在唱什麼。</li>
+    </ol>
+  </div>
+
+  <!-- 1 -->
+  <section class="item" id="fork-zhtw">
+    <div class="item-head">
+      <div class="item-num">01</div>
+      <div class="item-title">
+        <h2>繁體中文與台灣用語 <span class="tag-pill">12 月 16–17 日</span></h2>
+        <div class="sub">不只是把字換成繁體，講法也換成台灣的。</div>
+      </div>
+    </div>
+    <p>
+      介面文案、使用說明、提示教學分批改成<mark>台灣繁體中文</mark>：設定、訊息、影片、推播、裝置這些日常用詞都對齊台灣講法，聊天翻譯的「中文」也明確指定為台灣繁中。角色生成回覆時同樣以台灣繁中為準，不會一下繁一下簡。
+    </p>
+    <ul class="clean">
+      <li>角色上網搜尋改用台灣參數，查到的內容更貼近台灣。</li>
+      <li>熱點日報預設改用台灣新聞來源（Google 新聞台灣、Yahoo 奇摩）。</li>
+      <li>網頁更新、快取狀態這類系統提示也都是繁中。</li>
+    </ul>
+  </section>
+
+  <!-- 2 -->
+  <section class="item" id="fork-line">
+    <div class="item-head">
+      <div class="item-num">02</div>
+      <div class="item-title">
+        <h2>LINE 接入 <span class="tag-pill">12 月 15 日起</span></h2>
+        <div class="sub">把角色接到 LINE 上，App 關著也能聊。</div>
+      </div>
+    </div>
+    <p>
+      在 <span class="path">設定 → LINE 接入</span> 綁定角色之後，就能直接在 LINE 私訊角色，<mark>糯米不用開著</mark>也會回覆。你的訊息會顯示已讀，角色回覆的間距可以自己調整。
+    </p>
+    <ul class="clean">
+      <li><strong>記憶橋接</strong>：LINE 的對話可以同步進角色的記憶，之後在糯米裡聊天也記得；同步不會在私聊裡多出氣泡。</li>
+      <li><strong>記憶管理頁</strong>：看得到同步收據和記憶來源，可以封存舊對話，或開啟「不寫入記憶」讓這段時間的對話不進記憶。</li>
+      <li><strong>LINE 主動訊息</strong>：預設關閉，開啟後可設每日上限和安靜時段（台北時間）；按「立即測試」會強制角色馬上傳一則，不是讓角色自己決定要不要傳。</li>
+    </ul>
+    <div class="note">
+      <div class="label">需要先準備</div>
+      <p>LINE 接入要先部署自己的伺服器並完成綁定，步驟見使用說明裡的 LINE 接入指南。只想在 LINE 聊天的話，不用另外開啟主動訊息。</p>
+    </div>
+  </section>
+
+  <!-- 3 -->
+  <section class="item" id="fork-threads">
+    <div class="item-head">
+      <div class="item-num">03</div>
+      <div class="item-title">
+        <h2>Threads 接入 <span class="tag-pill">12 月 15 日起</span></h2>
+        <div class="sub">先唯讀，發文要你明確點頭才開。</div>
+      </div>
+    </div>
+    <p>
+      在 <span class="path">嗶嗶 → 嗶嗶設定 → 連線 Threads</span> 連上帳號後，角色能讀自己帳號的貼文，也可以在首頁分頁看到。連線預設是<mark>唯讀</mark>的，公開發文有獨立開關，沒開啟就不會發。
+    </p>
+    <ul class="clean">
+      <li>指定其他公開帳號讓角色讀的功能目前在介面鎖住，Meta 審核還沒過，暫時不能用。</li>
+      <li>看到一篇貼文，可以選「讓他回這篇」，先在本機產生回覆給你看。</li>
+      <li>發文支援附圖片（開啟發文後才用得到）。</li>
+    </ul>
+  </section>
+
+  <!-- 4 -->
+  <section class="item" id="fork-instant">
+    <div class="item-head">
+      <div class="item-num">04</div>
+      <div class="item-title">
+        <h2>即時對話與跨頻道一致 <span class="tag-pill">12 月 16–17 日</span></h2>
+        <div class="sub">切走再回來，訊息不重複也不消失。</div>
+      </div>
+    </div>
+    <p>
+      即時對話送出後如果切到背景或把 App 關掉，回到前景或重新開啟時會自動<mark>對帳補齊</mark>：已經生成的回覆補回來，同一輪不會重複出現，也不會整段不見。
+    </p>
+    <p>
+      另外加了跨頻道的活動時間線：角色在 LINE、Threads 和糯米裡發生的事會先同步成近期活動，回覆前先看過，所以在不同地方跟他說話，他知道的近況是對得上的。各處聊天室還是只顯示自己的對話，私聊內容不會被公開到其他頻道。
+    </p>
+  </section>
+
+  <!-- 5 -->
+  <section class="item" id="fork-byok">
+    <div class="item-head">
+      <div class="item-num">05</div>
+      <div class="item-title">
+        <h2>自備金鑰（BYOK） <span class="tag-pill">12 月 16 日</span></h2>
+        <div class="sub">用你自己的 API，金鑰只跟著你的設定走。</div>
+      </div>
+    </div>
+    <p>
+      LINE 綁定的角色直接跟隨糯米原有的 API 設定：角色有自己的獨立 API 就用角色的，沒有就用全域的，不用再另外填一份。換了 API，LINE 那邊會跟著換。
+    </p>
+    <ul class="clean">
+      <li>沒有內建的預設金鑰，也不用把模型金鑰放進伺服器環境變數。</li>
+      <li>金鑰加密存放，不會寫進程式碼，也不會跟著角色快照一起傳。</li>
+      <li>支援 OpenAI 相容的 HTTPS API 端點，填你自己用的那家即可。</li>
+      <li>音樂的 YouTube 搜歌同樣是自備金鑰，填在音樂設定裡，只存在本機。</li>
+    </ul>
+  </section>
+
+  <!-- 6 -->
+  <section class="item" id="fork-engines">
+    <div class="item-head">
+      <div class="item-num">06</div>
+      <div class="item-title">
+        <h2>五個生活引擎 <span class="tag-pill">12 月 16 日</span></h2>
+        <div class="sub">讓角色在你沒看著的時候，也過著自己的日子。</div>
+      </div>
+    </div>
+    <ul class="clean">
+      <li><strong>自主生活</strong>：角色有自己的日記和作息時間線（台北時間），記得還沒做完的事。</li>
+      <li><strong>人格決策</strong>：看到一件事，他會自己決定公開回、改走 LINE 私訊、只記住不說、晚點再說，還是不做——由他的個性和當下狀態決定，不是隨機抽籤。</li>
+      <li><strong>社群行動</strong>：從他最近的 Threads 貼文裡挑你可能會喜歡的，起草 LINE 私訊分享給你；共同的笑點也會記下來。</li>
+      <li><strong>現實感知</strong>：只記粗略狀態（在家／出門、在台灣／離開台灣），不收連續定位；天氣和包裹登記也是這個引擎在管；包裹目前只是登記，還沒接物流查詢，不會自動查配送狀態。</li>
+      <li><strong>背景搜尋</strong>：需要查資料時先查好再自然地揉進回覆，不會冒出「根據搜尋結果」這種話。</li>
+    </ul>
+  </section>
+
+  <!-- 7 -->
+  <section class="item" id="fork-music">
+    <div class="item-head">
+      <div class="item-num">07</div>
+      <div class="item-title">
+        <h2>音樂一起聽 <span class="tag-pill">12 月 15–17 日</span></h2>
+        <div class="sub">換成 YouTube，角色也聽得懂這首歌。</div>
+      </div>
+    </div>
+    <p>
+      音樂改用 <mark>YouTube 搜歌與播放</mark>，舊的網易雲來源已移除。聊天裡貼 YouTube 連結就能直接放歌，也可以從私聊選單開啟「一起聽」，迷你播放器有真正的關閉按鈕。
+    </p>
+    <ul class="clean">
+      <li>角色讀得到歌曲內容和影片說明，一起聽的時候聊的是這首歌本身。</li>
+      <li>角色有自己的歌單，可以搜歌存下來。</li>
+      <li>備份時會自動去掉舊的音樂登入資料，不會跟著備份檔外流。</li>
+    </ul>
+  </section>
+
+  <div class="finale">
+    <div class="big">以上是二改加上的部分</div>
+    <p class="small">原作者的更新在列表的「原作者更新」區，兩邊分開看，不會混在一起。</p>
+  </div>
+
+  <footer class="page">
+    <div class="ornament">✦ ✦ ✦</div>
+    SullyOS · 糯米機 二改更新日誌
+  </footer>
+
+</div>
+
+</body>
+</html>

@@ -168,10 +168,22 @@ interface ChangelogEntry {
     date: string;
     src: string;
     accent: string;
+    // 更新來源：'fork' 是我們二改加上的，沒標的都是原作者更新。列表依此分區顯示。
+    source?: 'fork' | 'upstream';
     display?: { title: string; subtitle: string };
 }
 
 const CHANGELOG_ENTRIES: ChangelogEntry[] = [
+    {
+        id: 'changelog-fork-2026-12-17',
+        title: '2026 年 12 月 15–17 日 · 二改更新',
+        subtitle: '繁體中文與台灣用語 · LINE 接入（記憶橋接、主動訊息）· Threads 接入（唯讀預設、發文獨立開關）· 即時對話對帳與跨頻道活動時間線 · 自備金鑰 BYOK · 五個生活引擎 · YouTube 音樂一起聽',
+        display: { title: "2026 年 12 月 15–17 日 · 二改更新", subtitle: "繁體中文與台灣用語 · LINE 接入（記憶橋接、主動訊息）· Threads 接入（唯讀預設、發文獨立開關）· 即時對話對帳與跨頻道活動時間線 · 自備金鑰 BYOK · 五個生活引擎 · YouTube 音樂一起聽" },
+        date: '2026-12-17',
+        src: 'changelogs/2026-12-17-fork.html',
+        accent: 'from-emerald-100 to-teal-100 border-emerald-200',
+        source: 'fork',
+    },
     {
         id: 'changelog-2026-11-24',
         title: '2026 年 11 月 24 日 · 主动消息 2.0 · 同一个人',
@@ -474,12 +486,24 @@ const FAQApp: React.FC = () => {
                             <img src="https://cdnjs.cloudflare.com/ajax/libs/twemoji/14.0.2/72x72/2728.png" className="w-5 h-5 inline" alt="" /> 版本更新記錄
                         </h2>
                         <p className="text-xs text-slate-600 leading-relaxed opacity-90">
-                            這裡存放每一次重要更新的詳細說明。點選卡片檢視完整內容。
+                            這裡存放每一次重要更新的詳細說明，分成「二改更新」和「原作者更新」兩區。點選卡片檢視完整內容。
                         </p>
                     </div>
 
+                    {([
+                        { source: 'fork' as const, heading: '二改更新', note: '我們這個版本自己加上的功能' },
+                        { source: 'upstream' as const, heading: '原作者更新', note: '原作者 SullyOS 的更新日誌' },
+                    ]).map((section) => {
+                        const sectionEntries = VISIBLE_CHANGELOG_ENTRIES.filter(entry => (entry.source ?? 'upstream') === section.source);
+                        if (sectionEntries.length === 0) return null;
+                        return (
+                    <div key={section.source} className="mb-6">
+                        <div className="flex items-baseline gap-2 mb-3 px-1">
+                            <h3 className="text-sm font-bold text-slate-700">{section.heading}</h3>
+                            <span className="text-[11px] text-slate-500">{section.note}</span>
+                        </div>
                     <div className="space-y-3">
-                        {VISIBLE_CHANGELOG_ENTRIES.map((entry) => (
+                        {sectionEntries.map((entry) => (
                             <button
                                 key={entry.id}
                                 onClick={() => setActiveChangelog(entry)}
@@ -492,7 +516,10 @@ const FAQApp: React.FC = () => {
                                     <div className="flex-1 min-w-0">
                                         <div className="flex items-baseline justify-between gap-2">
                                             <h3 className="text-sm font-bold text-slate-800">{entry.display?.title ?? entry.title}</h3>
-                                            <span className="text-[10px] text-slate-500 font-mono shrink-0">{entry.date}</span>
+                                            <span className="flex items-center gap-1.5 shrink-0">
+                                                <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${entry.source === 'fork' ? 'bg-emerald-600 text-white' : 'bg-white/70 text-slate-500'}`}>{entry.source === 'fork' ? '二改' : '原作者'}</span>
+                                                <span className="text-[10px] text-slate-500 font-mono">{entry.date}</span>
+                                            </span>
                                         </div>
                                         <p className="text-[11px] text-slate-600 mt-1 leading-relaxed">{entry.display?.subtitle ?? entry.subtitle}</p>
                                         <div className="mt-2 text-[11px] font-bold text-indigo-600 flex items-center gap-1">
@@ -504,6 +531,9 @@ const FAQApp: React.FC = () => {
                             </button>
                         ))}
                     </div>
+                    </div>
+                        );
+                    })}
 
                     <div className="mt-8 text-center text-[10px] text-slate-400">
                         SullyOS·糯米機 Changelog • 更多版本將在這裡陸續歸檔
