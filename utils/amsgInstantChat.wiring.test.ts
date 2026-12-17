@@ -398,3 +398,15 @@ describe('设置页那一道门', () => {
     for (const save of saves) expect(save).toContain('instantChatEnabled');
   });
 });
+
+describe('即时对话提交的误报接线', () => {
+  it('提交未确认时立刻再对一次账；到达云端时把报错转静默', () => {
+    const runtimeSrc = read('./activeMsgRuntime.ts');
+    expect(runtimeSrc).toMatch(/reconcileNow\) void runInstantChatStatusCheck\(\);\s*else scheduleNextInstantChatStatusCheck\(\);/);
+    const osSrc = read('../context/OSContext.tsx');
+    expect(osSrc).toMatch(/addEventListener\(AMSG_INSTANT_CHAT_REACHED_CLOUD_EVENT/);
+    expect(osSrc).toContain('silenceInstantChatSubmitLogs(prev, { charId: round.charId!, uuid: round.uuid! })');
+    // 网络失败和非 2xx 两条入库路都要带上这一轮的身份。
+    expect(osSrc.match(/instantRound: \(sendArgs\[1\] as any\)\?\.__sullyInstantRound/g)).toHaveLength(3);
+  });
+});

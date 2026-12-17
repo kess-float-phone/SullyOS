@@ -706,6 +706,33 @@ export const shouldLogHttpStatusError = (input: {
     return false;
 };
 
+const INSTANT_CHAT_OPERATION = /\/instant-chat\b/;
+
+/** 即时对话这一轮已确认到达云端（任务查得到或回复已到），由 amsgInstantChat 广播、OSContext 收。 */
+export const AMSG_INSTANT_CHAT_REACHED_CLOUD_EVENT = 'amsg-instant-chat-reached-cloud';
+
+/** 即时对话提交挂在 fetch init 上的这一轮身份（拦截器读来记进日志，不上线）。 */
+export interface InstantChatRound { charId: string; uuid: string }
+
+const instantRoundContext = (round?: InstantChatRound): Pick<SystemLogContext, 'charId' | 'taskUuid'> =>
+    round ? { charId: round.charId, taskUuid: round.uuid } : {};
+
+/**
+ * 这一轮已确认到达云端：同一角色、同一 uuid 提交时留下的断线 / 5xx 日志是误报，转为静默
+ * （仍可回看与复制）。4xx 是云端明确拒收，不动；别的角色、别的轮次一概不碰。
+ */
+export const silenceInstantChatSubmitLogs = (logs: SystemLog[], round: InstantChatRound): SystemLog[] => {
+    let changed = false;
+    const next = logs.map((log) => {
+        const ctx = log.context;
+        if (log.silent || ctx?.charId !== round.charId || ctx.taskUuid !== round.uuid
+            || (ctx.failureKind === 'http-status' && (ctx.httpStatus ?? 0) < 500)) return log;
+        changed = true;
+        return { ...log, silent: true, detail: `${log.detail ? `${log.detail}\n` : ''}之後對帳確認雲端已收到這一輪，這條不算失敗。` };
+    });
+    return changed ? next : logs;
+};
+
 /**
  * 判断入库的非 2xx HTTP 日志是否只静默记录、不主动亮起状态栏顶部的红色「查看报错」胶囊：
  * 后台天气/热榜/节假日、微博/小红书/彼方旁路同步、决策模型，或不在音乐界面时的后台歌单缓存失败不打断当前对话，
@@ -724,7 +751,7 @@ export const isSilentHttpStatusError = (input: {
     // 决策模型失败时调用方已照原规则判断，只留记录供回看，不亮红条。
     if (category === 'decision') return true;
     if (category === 'amsg2') {
-        if (operation && /\/instant-chat\b/.test(operation)) return false;
+        if (operation && INSTANT_CHAT_OPERATION.test(operation)) return false;
         if (input.explicitMeta?.appName || input.ambientMeta?.appName === '设置') return false;
         return true;
     }
@@ -848,6 +875,7 @@ const buildAttributionContext = (
 
 export interface BuildFetchFailureSystemLogInput {
     identity?: NetworkRequestIdentity;
+    instantRound?: InstantChatRound;
     id?: string;
     timestamp?: number;
     url: string;
@@ -955,6 +983,7 @@ export const buildFetchFailureSystemLog = (input: BuildFetchFailureSystemLogInpu
             : {}),
         backgroundedDuringRequest: wasBackgrounded,
         ...(safeCaller ? { caller: safeCaller } : {}),
+        ...instantRoundContext(input.instantRound),
     };
 
     // A caller cancellation is not evidence of a provider/network failure.
@@ -966,7 +995,10 @@ export const buildFetchFailureSystemLog = (input: BuildFetchFailureSystemLogInpu
         backgroundedDuringRequest: wasBackgrounded,
         isIosPackage: input.isIosPackage,
     });
-    const silent = kind === 'aborted' || isSilentHttpStatusError({
+    // 切后台时系统掐断的即时对话提交：送出端按「未确认」处理、回前台对账，不算失败。
+    const backgroundedInstantSubmit = wasBackgrounded && method === 'POST'
+        && identity.category === 'amsg2' && INSTANT_CHAT_OPERATION.test(identity.operation || '');
+    const silent = kind === 'aborted' || backgroundedInstantSubmit || isSilentHttpStatusError({
         status: 0,
         identity,
         explicitMeta: input.explicitMeta,
@@ -992,6 +1024,7 @@ export const buildFetchFailureSystemLog = (input: BuildFetchFailureSystemLogInpu
 };
 
 export interface BuildHttpErrorSystemLogInput {
+    instantRound?: InstantChatRound;
     id?: string;
     timestamp?: number;
     url: string;
@@ -1148,6 +1181,7 @@ export const buildHttpErrorSystemLog = (input: BuildHttpErrorSystemLogInput): Sy
         ...(typeof input.durationMs === 'number' ? { durationMs: input.durationMs } : {}),
         ...buildAttributionContext(input.explicitMeta, input.ambientMeta),
         ...(safeCaller ? { caller: safeCaller } : {}),
+        ...instantRoundContext(input.instantRound),
     };
 
     const resolvedAdvice = input.advice

@@ -34,6 +34,7 @@ import { noteInstantChatFailure, noteInstantChatRound, trackEvent } from './anal
 import { appendInstantTraceEntry } from './instantTraceLog';
 import { formatUnknownError } from './errorSelfCheck';
 import { redactRelayTokensInText } from './networkRequestSource';
+import { AMSG_INSTANT_CHAT_REACHED_CLOUD_EVENT } from './networkFailureDiagnosis';
 import {
   cloudApiCallLogId,
   cloudEmotionApiCallLogId,
@@ -140,9 +141,16 @@ const writePendingMap = (map: PendingMap) => {
   } catch { /* 见上 */ }
 };
 
-const announcePendingChanged = (charId: string) => {
+const announcePendingChanged = (charId: string, reconcileNow = false) => {
   try {
-    window.dispatchEvent(new CustomEvent(AMSG_INSTANT_CHAT_PENDING_EVENT, { detail: { charId } }));
+    window.dispatchEvent(new CustomEvent(AMSG_INSTANT_CHAT_PENDING_EVENT, { detail: { charId, ...(reconcileNow ? { reconcileNow } : {}) } }));
+  } catch { /* SSR / 单测环境没有 window */ }
+};
+
+/** 这一轮确认到了云端：提交时的断线 / 5xx 报错转静默，红条不再为它亮。 */
+const announceReachedCloud = (charId: string, uuid: string) => {
+  try {
+    window.dispatchEvent(new CustomEvent(AMSG_INSTANT_CHAT_REACHED_CLOUD_EVENT, { detail: { charId, uuid } }));
   } catch { /* SSR / 单测环境没有 window */ }
 };
 
@@ -580,6 +588,7 @@ export const isInstantChatSendInFlight = (charId: string): boolean => inFlightSe
 export function adoptInstantChatSubmission(charId: string, uuid: string): AmsgInstantChatPending | null {
   const receipt = listInstantChatSubmissions().find(item => item.charId === charId && item.uuid === uuid);
   if (!receipt) return null;
+  announceReachedCloud(charId, uuid);
   const current = getInstantChatPending(charId);
   if (isReplyStopped(uuid) || (current && current.uuid !== uuid && current.acceptedAt > receipt.startedAt)) {
     forgetInstantChatSubmission(charId, uuid);
@@ -722,6 +731,7 @@ export const sendInstantChatTurn = async (params: {
         }
         const { since, serverNow, receipt } = await ActiveMsgClient.getInstantRetryReceipt(retry.uuid, retry.scope);
         if (receipt === 'settled') {
+          announceReachedCloud(retry.charId, retry.uuid);
           forgetInstantChatSubmission(retry.charId, retry.uuid);
           announcePendingChanged(retry.charId);
           return { ok: true, settledReplay: true };
@@ -843,7 +853,8 @@ export const sendInstantChatTurn = async (params: {
     }
     if ((submissionSaved || retry) && error instanceof InstantChatAcceptanceUnknown) {
       appendInstantTraceEntry({ event: 'instant-chat-acceptance-unknown', ts: new Date().toISOString(), taskUuid: requestedUuid });
-      announcePendingChanged(params.char.id);
+      // 切后台被掐断时，回前台那次对账可能早于这里（请求还算在飞）：现在再对一次，看不见时由回前台那次接上。
+      announcePendingChanged(params.char.id, true);
       return { ok: false, uuid: requestedUuid, acceptanceUnknown: true, error: error.message };
     }
     forgetInstantChatSubmission(params.char.id, requestedUuid);

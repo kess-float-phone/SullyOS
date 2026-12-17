@@ -25,7 +25,10 @@ import {
     shouldProbeReachability,
     summarizeFetchRequestBody,
     summarizeHtmlErrorBody,
+    silenceInstantChatSubmitLogs,
+    buildHttpErrorSystemLog,
 } from './networkFailureDiagnosis';
+import type { SystemLog } from '../types';
 
 const failedToFetch = () => new TypeError('Failed to fetch');
 
@@ -615,5 +618,50 @@ describe('iOS 安装包的诊断文案', () => {
             .toContain('浏览器扩展（广告拦截/隐私盾/脚本管理器）屏蔽了');
         expect(readStallHint(43, 'blocked')).toContain('扩展拦截');
         expect(describeReachabilityProbe('unreachable', 'a.example.com')).toContain('浏览器扩展（广告拦截/隐私盾）');
+    });
+});
+
+describe('即时对话提交的误报', () => {
+    const WORKER = 'https://amsg.example.workers.dev';
+    const instantFailure = (path: string, method: string, backgroundedDuringRequest: boolean) => buildFetchFailureSystemLog({
+        url: `${WORKER}${path}`, method, error: new TypeError('Load failed'), startedAtPerf: 0,
+        endpoints: { amsgWorkerUrl: WORKER } as any, online: true, pageProtocol: 'https:',
+        visibilityAtStart: 'visible', visibilityAtEnd: 'visible', backgroundedDuringRequest,
+    }).log;
+
+    it('切后台被掐断的提交只静默记录；前台断线和收据查询照常报红', () => {
+        expect(instantFailure('/instant-chat/retry', 'POST', true).silent).toBe(true);
+        expect(instantFailure('/instant-chat', 'POST', true).silent).toBe(true);
+        expect(instantFailure('/instant-chat/retry', 'POST', false).silent).toBeUndefined();
+        expect(instantFailure('/instant-chat?receiptUuid=x', 'GET', true).silent).toBeUndefined();
+    });
+
+    it('只清已到达云端那一轮的红条：A 已回复、B 同时 5xx，B 仍要显示', () => {
+        const A = { charId: 'char-a', uuid: 'uuid-a' };
+        const B = { charId: 'char-b', uuid: 'uuid-b' };
+        const at = (log: SystemLog, timestamp: number) => ({ ...log, timestamp });
+        const aCut = at(buildFetchFailureSystemLog({
+            url: `${WORKER}/instant-chat`, method: 'POST', error: new TypeError('Load failed'), startedAtPerf: 0,
+            endpoints: { amsgWorkerUrl: WORKER } as any, online: true, pageProtocol: 'https:', instantRound: A,
+        }).log, 2_000);
+        const http = (round: typeof A, status: number) => at(buildHttpErrorSystemLog({
+            url: `${WORKER}/instant-chat`, method: 'POST', status, responseText: '{}',
+            endpoints: { amsgWorkerUrl: WORKER } as any, instantRound: round,
+        }), 2_001);
+        const bSame = http(B, 503);
+        const aRejected = http(A, 400);
+        const aOther = { ...http(A, 502), context: { ...http(A, 502).context, taskUuid: 'uuid-a-older' } };
+        const untagged = at(instantFailure('/instant-chat', 'POST', false), 2_002);
+        expect(aCut.context).toMatchObject({ charId: 'char-a', taskUuid: 'uuid-a' });
+        expect(bSame.context).toMatchObject({ charId: 'char-b', taskUuid: 'uuid-b' });
+
+        const logs = [aCut, bSame, aRejected, aOther, untagged];
+        const next = silenceInstantChatSubmitLogs(logs, A);
+        expect(next.map(log => !!log.silent)).toEqual([true, false, false, false, false]);
+        expect(next[0].detail).toContain('雲端已收到這一輪');
+        expect(next.slice(1)).toEqual(logs.slice(1));
+        expect(silenceInstantChatSubmitLogs(next, A)).toBe(next);
+        // B 那一轮自己确认到达时才清它。
+        expect(silenceInstantChatSubmitLogs(next, B)[1].silent).toBe(true);
     });
 });

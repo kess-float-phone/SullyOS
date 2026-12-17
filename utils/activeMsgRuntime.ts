@@ -3130,7 +3130,10 @@ export const ActiveMsgRuntime = {
 
     // 受理一轮即时对话之后（useChatAI 那边写记录 + 广播），把点名周期排上。
     if (typeof window !== 'undefined') {
-      window.addEventListener(AMSG_INSTANT_CHAT_PENDING_EVENT, () => scheduleNextInstantChatStatusCheck());
+      window.addEventListener(AMSG_INSTANT_CHAT_PENDING_EVENT, (event) => {
+        if ((event as CustomEvent<{ reconcileNow?: boolean }>).detail?.reconcileNow) void runInstantChatStatusCheck();
+        else scheduleNextInstantChatStatusCheck();
+      });
     }
 
     // 订阅自检兜底：后台期间 SW 收到 pushsubscriptionchange 写了标记、而通知丢失
