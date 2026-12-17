@@ -4415,6 +4415,8 @@ export interface ThreadsPost {
     text: string;
     mediaType: string | null;
     mediaUrl: string | null;
+    /** 單張或多圖貼文的每一張圖（Meta CDN HTTPS 網址）；舊資料沒有此欄。 */
+    mediaUrls?: string[];
     permalink: string;
     /** Threads 發文時間（毫秒）。 */
     postedAt: number;

@@ -35,11 +35,13 @@ await runThreadsCron(env);
 | `GET /threads-oauth-url?account=him` | Worker 口令 | 發布預設關閉，只有開啟發布後才允許 |
 | `GET /threads-oauth-callback?code=&state=` | 一次性 state | 10 分鐘內完成授權，權杖留在 Worker D1 |
 | `POST /threads-disconnect` | Worker 口令 | `{account:'her'|'him'}`；只解除此部署連結、清除 D1 權杖並封鎖舊環境值及已發出的 OAuth state |
-| `POST /threads-pull` | Worker 口令 | 手動讀自己的貼文，再嘗試讀選定的一個公開帳號 |
+| `POST /threads-pull` | Worker 口令 | 手動讀自己的貼文，再嘗試讀選定的一個公開帳號；只寫入新貼文、更新變更的圖片，並刪除最新一頁裡已在 Threads 刪掉的貼文（單次請 Meta 最多 10 秒，中斷後再按一次即可） |
 | `GET /threads-sync?since=&limit=` | Worker 口令 | 回傳目前連結範圍內的貼文及範圍名稱；保留舊資料但不顯示不同帳號 |
+| `POST /threads-refresh-image` | Worker 口令 | `{postId}`；手動重新取得一篇已同步貼文的單張或多張圖片網址 |
+| `GET /threads-replies?postId=` | Worker 口令 | 即時讀一篇已同步貼文底下的第一層留言（最多 50 則，隱藏的不回傳）；不寫進 D1 |
 | `POST /threads-publish` | Worker 口令 | 手動發文／回覆，需要發布開關及發布帳號授權 |
 | `POST /threads-refresh-tokens` | Worker 口令 | 立刻檢查權杖效期，不回傳權杖 |
 
 `publicProfile.status` 可能為 `disabled`（未指定）、`not_connected`（未連結讀取帳號）、`pending`（等同步）、`ready`、`permission_required` 或 `unavailable`。公開貼文用讀取帳號權杖呼叫 Meta 的 `/profile_posts`，需額外的 `threads_profile_discovery`。實際可存取的公開帳號仍以 Meta 的 App 權限及帳號可見性為準，未獲准不影響讀自己的貼文。公開貼文不會送進自主回覆。
 
-斷開連結不是撤銷 Meta 授權；若需要撤銷，請使用 Threads/Meta 帳號中的授權管理。本補丁不修改既有 D1 結構，也不清除歷史貼文。後續發布此版本時，使用既有 `pnpm run build:workers` 重新產生 `worker/line/worker.bundle.js`；這次驗證不部署。
+斷開連結不是撤銷 Meta 授權；若需要撤銷，請使用 Threads/Meta 帳號中的授權管理。`threads_posts` 會自動補一個 `media_urls` 欄位（存多圖網址）；在 Threads 刪掉的貼文，下次同步時若仍在最新一頁範圍內會從 D1 移除。後續發布此版本時，使用既有 `pnpm run build:workers` 重新產生 `worker/line/worker.bundle.js`；這次驗證不部署。

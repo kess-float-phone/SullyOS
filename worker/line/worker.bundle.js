@@ -2811,6 +2811,7 @@ function isThreadsImageUrl(value) {
     return false;
   }
 }
+var THREADS_MAX_IMAGES = 20;
 
 // worker/line/src/threads.ts
 var THREADS_API_HOST = "graph.threads.com";
@@ -2921,6 +2922,10 @@ async function ensureThreadsSchema(db) {
   }
   try {
     await db.prepare("ALTER TABLE threads_auto_log ADD COLUMN dry_run INTEGER NOT NULL DEFAULT 0").bind().run();
+  } catch {
+  }
+  try {
+    await db.prepare("ALTER TABLE threads_posts ADD COLUMN media_urls TEXT").bind().run();
   } catch {
   }
   schemaReady = true;
@@ -3099,6 +3104,19 @@ async function refreshLongLivedToken(env, account) {
   }
   return { refreshed: true, expiresAt: nowMs() + newExpiresIn * 1e3 };
 }
+function apiImageUrls(raw) {
+  const items = raw.media_type === "CAROUSEL_ALBUM" && Array.isArray(raw.children?.data) ? raw.children.data : [raw];
+  return items.filter((item) => item?.media_type === "IMAGE" && isThreadsImageUrl(item.media_url)).map((item) => item.media_url).slice(0, THREADS_MAX_IMAGES);
+}
+function parseMediaUrls(value) {
+  if (typeof value !== "string" || !value) return void 0;
+  try {
+    const list = JSON.parse(value);
+    return Array.isArray(list) ? list.filter(isThreadsImageUrl).slice(0, THREADS_MAX_IMAGES) : void 0;
+  } catch {
+    return void 0;
+  }
+}
 function mapApiPost(raw, account) {
   return {
     id: raw.id,
@@ -3107,6 +3125,7 @@ function mapApiPost(raw, account) {
     text: raw.text ?? "",
     mediaType: raw.media_type ?? null,
     mediaUrl: raw.media_url ?? null,
+    mediaUrls: apiImageUrls(raw),
     permalink: raw.permalink ?? "",
     postedAt: raw.timestamp ? Date.parse(raw.timestamp) : nowMs()
   };
@@ -3129,12 +3148,15 @@ async function pullHerPosts(env) {
   const token = await resolveToken(env, "her");
   if (!token || await tokenEpoch(env.DB, "her") !== epoch) throw new Error("\u8ACB\u5148\u9023\u7D50\u8981\u8B80\u53D6\u7684 Threads \u5E33\u865F\u3002");
   const me = await resolveHerUserId(env, token, epoch);
-  const res = await threadsFetch(`/${encodeURIComponent(me.id)}/threads?fields=${POST_FIELDS}&limit=25`, { token });
+  const res = await threadsFetch(
+    `/${encodeURIComponent(me.id)}/threads?fields=${POST_FIELDS}&limit=${PULL_LIMIT}`,
+    { token, signal: AbortSignal.timeout(1e4) }
+  );
   if (res.status !== 200 || !Array.isArray(res.body?.data)) {
     throw new Error(`\u7121\u6CD5\u66F4\u65B0\u81EA\u5DF1\u7684 Threads \u8CBC\u6587\uFF08HTTP ${res.status}\uFF09`);
   }
   const posts = mapScopedPosts(res.body.data, "her", me.username);
-  const insertedPosts = await insertPosts(env, posts, epoch);
+  const insertedPosts = await insertPosts(env, posts, epoch, pullWindow(res.body, "her", me.username));
   if (await tokenEpoch(env.DB, "her") !== epoch) throw new Error("Threads \u5E33\u865F\u5DF2\u89E3\u9664\u9023\u7D50\u3002");
   const changes = [["last_pull_at", String(nowMs())], ["last_pull_error", ""]];
   if (posts.length > 0) changes.push(["last_seen_post_at_her", String(Math.max(...posts.map((p) => p.postedAt)))]);
@@ -3142,7 +3164,8 @@ async function pullHerPosts(env) {
   const publicResult = await pullConfiguredPublicProfile(env, token, epoch).catch(() => ({ pulled: 0, inserted: 0 }));
   return { pulled: posts.length + publicResult.pulled, inserted: insertedPosts.length + publicResult.inserted, posts, insertedPosts };
 }
-var POST_FIELDS = "id,text,media_type,media_url,permalink,timestamp,username";
+var POST_FIELDS = "id,text,media_type,media_url,children{media_type,media_url},permalink,timestamp,username";
+var PULL_LIMIT = 25;
 var publicUsernameKey = "threads_public_username";
 var autoSyncKey = "threads_auto_sync_enabled";
 function normalizeUsername(value) {
@@ -3151,7 +3174,7 @@ function normalizeUsername(value) {
   return /^[a-z0-9._]{1,30}$/.test(username) ? username : "";
 }
 function mapScopedPosts(data, account, username) {
-  return data.slice(0, 25).flatMap((raw) => {
+  return data.slice(0, PULL_LIMIT).flatMap((raw) => {
     if (!raw || typeof raw !== "object") return [];
     const post = raw;
     if (typeof post.id !== "string" || !post.id) return [];
@@ -3160,29 +3183,60 @@ function mapScopedPosts(data, account, username) {
     return Number.isFinite(mapped.postedAt) ? [mapped] : [];
   });
 }
-async function insertPosts(env, posts, epoch) {
+function pullWindow(body, account, username) {
+  const data = Array.isArray(body?.data) ? body.data.slice(0, PULL_LIMIT) : [];
+  const ids = new Set(data.flatMap((raw) => typeof raw?.id === "string" && raw.id ? [raw.id] : []));
+  if (!ids.size) return null;
+  const times = data.map((raw) => Date.parse(String(raw?.timestamp ?? ""))).filter(Number.isFinite);
+  const complete = data.length < PULL_LIMIT && !body?.paging?.next;
+  if (!complete && !times.length) return null;
+  return { account, username, ids, floor: complete ? null : Math.min(...times) };
+}
+async function insertPosts(env, posts, epoch, window = null) {
   const inserted = [];
+  const scopeAccount = window?.account ?? posts[0]?.account;
+  const scopeUsername = window?.username ?? posts[0]?.username;
+  const known = /* @__PURE__ */ new Map();
+  if (scopeAccount && scopeUsername) {
+    const rows = await env.DB.prepare(
+      `SELECT id, media_type, media_url, media_urls, posted_at FROM threads_posts WHERE account = ? AND lower(username) = ? AND posted_at >= ?`
+    ).bind(scopeAccount, scopeUsername, window?.floor ?? 0).all();
+    for (const row of rows.results ?? []) known.set(String(row.id), row);
+  }
   for (const post of posts) {
-    const r = await env.DB.prepare(
-      `INSERT OR IGNORE INTO threads_posts (id, account, username, text, media_type, media_url, permalink, posted_at, replied, reply_id, created_at)
-             SELECT ?, ?, ?, ?, ?, ?, ?, ?, 0, NULL, ? WHERE COALESCE((SELECT value FROM line_threads_state WHERE key = ?), '') = ?`
-    ).bind(post.id, post.account, post.username, post.text, post.mediaType, post.mediaUrl, post.permalink, post.postedAt, nowMs(), epochKey("her"), epoch).run();
-    if ((r?.meta?.changes ?? r?.changes ?? 0) > 0) {
-      inserted.push(post);
-    } else if (post.account === "public") {
-      await env.DB.prepare(
-        `UPDATE threads_posts SET account = 'public', text = ?, media_type = ?, media_url = ?, permalink = ?, posted_at = ?
-                   WHERE id = ? AND account = 'him' AND lower(username) = ?
-                   AND COALESCE((SELECT value FROM line_threads_state WHERE key = ?), '') = ?`
-      ).bind(post.text, post.mediaType, post.mediaUrl, post.permalink, post.postedAt, post.id, post.username, epochKey("her"), epoch).run();
+    const mediaUrls = post.mediaUrls?.length ? JSON.stringify(post.mediaUrls) : null;
+    const previous = known.get(post.id);
+    if (!previous) {
+      const r = await env.DB.prepare(
+        `INSERT OR IGNORE INTO threads_posts (id, account, username, text, media_type, media_url, media_urls, permalink, posted_at, replied, reply_id, created_at)
+                 SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, NULL, ? WHERE COALESCE((SELECT value FROM line_threads_state WHERE key = ?), '') = ?`
+      ).bind(post.id, post.account, post.username, post.text, post.mediaType, post.mediaUrl, mediaUrls, post.permalink, post.postedAt, nowMs(), epochKey("her"), epoch).run();
+      if ((r?.meta?.changes ?? r?.changes ?? 0) > 0) {
+        inserted.push(post);
+      } else if (post.account === "public") {
+        await env.DB.prepare(
+          `UPDATE threads_posts SET account = 'public', text = ?, media_type = ?, media_url = ?, media_urls = ?, permalink = ?, posted_at = ?
+                       WHERE id = ? AND account = 'him' AND lower(username) = ?
+                       AND COALESCE((SELECT value FROM line_threads_state WHERE key = ?), '') = ?`
+        ).bind(post.text, post.mediaType, post.mediaUrl, mediaUrls, post.permalink, post.postedAt, post.id, post.username, epochKey("her"), epoch).run();
+      }
+      continue;
     }
-    if ((r?.meta?.changes ?? r?.changes ?? 0) === 0 && post.mediaType?.toUpperCase() === "IMAGE" && isThreadsImageUrl(post.mediaUrl)) {
+    if (mediaUrls && (previous.media_type !== post.mediaType || previous.media_url !== post.mediaUrl || previous.media_urls !== mediaUrls)) {
       await env.DB.prepare(
-        `UPDATE threads_posts SET media_type = ?, media_url = ?
+        `UPDATE threads_posts SET media_type = ?, media_url = ?, media_urls = ?
                    WHERE id = ? AND account = ? AND lower(username) = ?
-                   AND (media_type IS NOT ? OR media_url IS NOT ?)
                    AND COALESCE((SELECT value FROM line_threads_state WHERE key = ?), '') = ?`
-      ).bind(post.mediaType, post.mediaUrl, post.id, post.account, post.username, post.mediaType, post.mediaUrl, epochKey("her"), epoch).run();
+      ).bind(post.mediaType, post.mediaUrl, mediaUrls, post.id, post.account, post.username, epochKey("her"), epoch).run();
+    }
+  }
+  if (window) {
+    for (const id of known.keys()) {
+      if (window.ids.has(id)) continue;
+      await env.DB.prepare(
+        `DELETE FROM threads_posts WHERE id = ? AND account = ? AND lower(username) = ?
+                   AND COALESCE((SELECT value FROM line_threads_state WHERE key = ?), '') = ?`
+      ).bind(id, window.account, window.username, epochKey("her"), epoch).run();
     }
   }
   return inserted;
@@ -3215,12 +3269,14 @@ async function pullConfiguredPublicProfile(env, token, epoch) {
   if (!username || await tokenEpoch(env.DB, "her") !== epoch) return { pulled: 0, inserted: 0 };
   let status = "unavailable";
   let posts = [];
+  let window = null;
   try {
-    const params = new URLSearchParams({ username, fields: POST_FIELDS, limit: "25" });
+    const params = new URLSearchParams({ username, fields: POST_FIELDS, limit: String(PULL_LIMIT) });
     const res = await threadsFetch(`/profile_posts?${params}`, { token, signal: AbortSignal.timeout(6e3) });
     const code = res.body?.error?.code;
     if (res.status === 200 && Array.isArray(res.body?.data)) {
       posts = mapScopedPosts(res.body.data, "public", username);
+      window = pullWindow(res.body, "public", username);
       status = "ready";
     } else if (res.status === 401 || res.status === 403 || code === 10 || code === 190 || code === 200 || /threads_profile_discovery/i.test(apiErrorMessage(res.body, ""))) {
       status = "permission_required";
@@ -3228,7 +3284,7 @@ async function pullConfiguredPublicProfile(env, token, epoch) {
   } catch {
   }
   if (await stateGet(env.DB, publicUsernameKey) !== username) return { pulled: 0, inserted: 0 };
-  const inserted = await insertPosts(env, posts, epoch);
+  const inserted = await insertPosts(env, posts, epoch, window);
   await changeState(env, [[publicStatusKey, JSON.stringify({ username, status })]], "her", epoch);
   return { pulled: posts.length, inserted: inserted.length };
 }
@@ -3578,25 +3634,74 @@ async function handleThreadsRequest(req, env) {
       return err(409, "read_scope_changed", "\u8ACB\u91CD\u65B0\u6AA2\u67E5\u8B80\u53D6\u5E33\u865F\u3002");
     }
     const row = await env.DB.prepare(
-      `SELECT id FROM threads_posts WHERE id = ? AND account = 'her' AND lower(username) = ? AND upper(media_type) = 'IMAGE'`
+      `SELECT id FROM threads_posts WHERE id = ? AND account = 'her' AND lower(username) = ? AND upper(media_type) IN ('IMAGE', 'CAROUSEL_ALBUM')`
     ).bind(id, username).first();
     if (!row) return err(404, "no_image", "\u76EE\u524D\u6C92\u6709\u53EF\u91CD\u65B0\u8F09\u5165\u7684\u5716\u7247\u3002");
     try {
-      const { status, body: image } = await threadsFetch(`/${encodeURIComponent(id)}?fields=id,username,media_type,media_url`, { token });
-      if (status !== 200 || image?.id !== id || normalizeUsername(image.username) !== username || image.media_type !== "IMAGE" || !isThreadsImageUrl(image.media_url)) {
+      const { status, body: image } = await threadsFetch(
+        `/${encodeURIComponent(id)}?fields=id,username,media_type,media_url,children{media_type,media_url}`,
+        { token, signal: AbortSignal.timeout(8e3) }
+      );
+      const mediaUrls = status === 200 ? apiImageUrls(image ?? {}) : [];
+      if (status !== 200 || image?.id !== id || normalizeUsername(image.username) !== username || !["IMAGE", "CAROUSEL_ALBUM"].includes(image.media_type) || !mediaUrls.length) {
         return err(404, "no_image", "Threads \u672A\u63D0\u4F9B\u53EF\u7528\u7684\u5716\u7247\u3002");
       }
+      const mediaUrl = image.media_type === "IMAGE" ? mediaUrls[0] : image.media_url ?? null;
       const saved = await env.DB.prepare(
-        `UPDATE threads_posts SET media_url = ?
-                   WHERE id = ? AND account = 'her' AND lower(username) = ? AND upper(media_type) = 'IMAGE'
+        `UPDATE threads_posts SET media_url = ?, media_urls = ?
+                   WHERE id = ? AND account = 'her' AND lower(username) = ? AND upper(media_type) IN ('IMAGE', 'CAROUSEL_ALBUM')
                    AND COALESCE((SELECT value FROM line_threads_state WHERE key = ?), '') = ?`
-      ).bind(image.media_url, id, username, epochKey("her"), epoch).run();
+      ).bind(mediaUrl, JSON.stringify(mediaUrls), id, username, epochKey("her"), epoch).run();
       if ((saved?.meta?.changes ?? saved?.changes ?? 0) === 0 || await tokenEpoch(env.DB, "her") !== epoch) {
         return err(409, "read_scope_changed", "\u8B80\u53D6\u5E33\u865F\u5DF2\u8B8A\u66F4\u6216\u8CBC\u6587\u5DF2\u4E0D\u5728\u5FEB\u53D6\u3002");
       }
-      return json2({ ok: true, image: { id, username, mediaType: "IMAGE", mediaUrl: image.media_url } });
+      return json2({ ok: true, image: { id, username, mediaType: image.media_type, mediaUrl, mediaUrls } });
     } catch {
       return err(502, "image_refresh_failed", "\u7121\u6CD5\u5F9E Threads \u53D6\u5F97\u5716\u7247\u3002");
+    }
+  }
+  if (path === "/threads-replies" && req.method === "GET") {
+    if (!await isEnabled(env.DB)) return err(403, "disabled", "Threads \u5DF2\u505C\u7528\u3002");
+    const id = url.searchParams.get("postId") ?? "";
+    if (!/^\d{1,64}$/.test(id)) return err(400, "invalid_post_id", "\u8CBC\u6587\u8B58\u5225\u78BC\u7121\u6548\u3002");
+    const epoch = await tokenEpoch(env.DB, "her");
+    const token = await resolveToken(env, "her");
+    const herUsername = normalizeUsername(await stateGet(env.DB, "her_username"));
+    const publicProfile = await getPublicProfile(env, !!token);
+    const publicUsername = publicProfile.status === "ready" ? publicProfile.username : "";
+    if (!token || !herUsername || await tokenEpoch(env.DB, "her") !== epoch) {
+      return err(409, "read_scope_changed", "\u8ACB\u91CD\u65B0\u6AA2\u67E5\u8B80\u53D6\u5E33\u865F\u3002");
+    }
+    const row = await env.DB.prepare(
+      `SELECT account FROM threads_posts WHERE id = ? AND ((account = 'her' AND lower(username) = ?) OR (account = 'public' AND lower(username) = ?))`
+    ).bind(id, herUsername, publicUsername || null).first();
+    if (!row) return err(404, "no_post", "\u9019\u7BC7\u8CBC\u6587\u4E0D\u5728\u76EE\u524D\u7684\u540C\u6B65\u7BC4\u570D\u3002");
+    try {
+      const params = new URLSearchParams({
+        fields: "id,text,username,timestamp,media_type,media_url,children{media_type,media_url},hide_status",
+        reverse: "false",
+        limit: "50"
+      });
+      const res = await threadsFetch(`/${encodeURIComponent(id)}/replies?${params}`, { token, signal: AbortSignal.timeout(8e3) });
+      if (res.status !== 200 || !Array.isArray(res.body?.data)) {
+        return err(502, "replies_failed", apiErrorMessage(res.body, `\u7121\u6CD5\u8B80\u53D6\u7559\u8A00\uFF08HTTP ${res.status}\uFF09`));
+      }
+      if (await tokenEpoch(env.DB, "her") !== epoch) return err(409, "read_scope_changed", "\u8B80\u53D6\u5E33\u865F\u5DF2\u8B8A\u66F4\u3002");
+      const hidden = /* @__PURE__ */ new Set(["HIDDEN", "COVERED", "BLOCKED", "RESTRICTED"]);
+      const replies = res.body.data.slice(0, 50).flatMap((raw) => {
+        if (!raw || typeof raw.id !== "string" || hidden.has(raw.hide_status)) return [];
+        const postedAt = Date.parse(String(raw.timestamp ?? ""));
+        return [{
+          id: raw.id,
+          username: normalizeUsername(raw.username),
+          text: typeof raw.text === "string" ? raw.text.slice(0, 4e3) : "",
+          postedAt: Number.isFinite(postedAt) ? postedAt : 0,
+          mediaUrls: apiImageUrls(raw)
+        }];
+      });
+      return json2({ ok: true, postId: id, replies, more: Boolean(res.body?.paging?.next) });
+    } catch {
+      return err(502, "replies_failed", "\u7121\u6CD5\u5F9E Threads \u8B80\u53D6\u7559\u8A00\u3002");
     }
   }
   if (path === "/threads-sync" && req.method === "GET") {
@@ -3620,6 +3725,7 @@ async function handleThreadsRequest(req, env) {
       text: String(r.text ?? ""),
       mediaType: r.media_type ?? null,
       mediaUrl: r.media_url ?? null,
+      ...parseMediaUrls(r.media_urls) ? { mediaUrls: parseMediaUrls(r.media_urls) } : {},
       permalink: String(r.permalink ?? ""),
       postedAt: Number(r.posted_at),
       replied: r.replied === 1,

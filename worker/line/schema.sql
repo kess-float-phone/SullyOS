@@ -100,6 +100,7 @@ CREATE TABLE IF NOT EXISTS threads_posts (
   text TEXT NOT NULL DEFAULT '',
   media_type TEXT,
   media_url TEXT,
+  media_urls TEXT,
   permalink TEXT NOT NULL DEFAULT '',
   posted_at INTEGER NOT NULL,
   replied INTEGER NOT NULL DEFAULT 0,

@@ -177,8 +177,8 @@ export default function FriendFeedApp({embedded = false, initialCharacterId, onB
     };
     const homeFilters: [FeedFilter,string][]=[['all','全部']];
     if(social||threadsAvailableOnHome)homeFilters.push(['photos','圖片']);
-    if(weiboInPackage)homeFilters.push(['weibo','真實微博']);
     if(threadsAvailableOnHome)homeFilters.push(['threads','Threads']);
+    if(weiboInPackage)homeFilters.push(['weibo','真實微博']);
     if(weiboInPackage||threadsAvailableOnHome)homeFilters.push(['local','本機動態']);
     const [error, setError] = useState(''), [busy, setBusy] = useState(false);
     const alive = useRef(true), saving = useRef(false), loadVersion = useRef(0), actionButton = useRef<HTMLButtonElement>(null);
