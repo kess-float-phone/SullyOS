@@ -506,7 +506,7 @@ export interface PostProcessMusicHooks {
         duration: number;
         fee: number;
         /** 音源：YouTube 的歌带 'youtube'，本地歌不带 */
-        source?: 'youtube';
+        source?: 'youtube' | 'apple-music';
         videoId?: string;
     } | null;
     joinListeningTogether: (charId: string) => void;
@@ -520,9 +520,11 @@ export interface PostProcessMusicHooks {
         target?: AddSongTarget,
     ) => Promise<CharPlaylistAddResult | null>;
     /** 当前曲目的统一模型（给音乐工具读元数据用） */
+    roleMusicProvider?: () => import('./musicTools').RoleMusicProvider;
+    searchRoleAppleMusic?: (query: string) => Promise<import('./appleMusic').AppleMusicSong[]>;
     getCurrentTrack?: () => {
         id: string;
-        source: 'youtube' | 'local';
+        source: 'youtube' | 'apple-music' | 'local';
         title: string;
         artist: string;
         coverUrl?: string;

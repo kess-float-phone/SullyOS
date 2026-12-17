@@ -16,6 +16,8 @@ import { resolveRefToDataUrl } from '../utils/blobRef';
 import { formatUnknownError } from '../utils/errorSelfCheck';
 import { readLocalTrackFile } from '../utils/localMusic';
 import { trackEvent } from '../utils/analytics';
+import { clearAppleRoleMusic, type RoleMusicProvider } from '../utils/musicTools';
+import { appleTrackId, prepareAppleMusic, searchAppleCatalog, type AppleMusicPlayer } from '../utils/appleMusic';
 import {
   findSyncedLyrics, forgetLyricsForTrack, guessSongFromYouTube, loadSavedLyrics, saveLyricsForTrack,
   searchSyncedLyrics, type LrclibRecord,
@@ -36,6 +38,8 @@ export interface MusicCfg {
    * utils/backupSecrets.ts 的登记去掉（见 sully_music_cfg_v1 的规则）。
    */
   youtubeApiKey: string;
+  onlineSource?: 'youtube' | 'apple-music';
+  appleMusicDeveloperToken?: string;
 }
 
 export interface Song {
@@ -58,7 +62,9 @@ export interface Song {
   /** Cover gradient/color for songs without album art. */
   localCoverStyle?: string;
   /** 音源：'youtube' 时用 videoId 走 IFrame 播放器；不填就是本地歌（写歌 App 生成或本地曲库导入），走 <audio>。 */
-  source?: 'youtube';
+  source?: 'youtube' | 'apple-music';
+  appleMusicId?: string;
+  appleMusicUrl?: string;
   /** YouTube 视频 id（source === 'youtube' 时必填）。 */
   videoId?: string;
   /** YouTube 影片簡介（搜尋／連結帶來的描述）：給對話上下文用，讓角色知道影片在講什麼。 */
@@ -81,7 +87,7 @@ export type LyricLookupStatus = 'idle' | 'searching' | 'found' | 'missing' | 'fa
 
 /** 自動歌詞按曲目記：YouTube 用 `yt:<videoId>`。本地歌不走這條。 */
 export const songLyricKey = (song?: Song | null): string | null =>
-  song?.source === 'youtube' && song.videoId ? youtubeTrackId(song.videoId) : null;
+  song?.source === 'youtube' && song.videoId ? youtubeTrackId(song.videoId) : song?.source === 'apple-music' && song.appleMusicId ? appleTrackId(song.appleMusicId) : null;
 
 /* ───────────── 默认 / 常量 ───────────── */
 const LS_CFG_KEY = 'sully_music_cfg_v1';
@@ -203,7 +209,7 @@ const saveCfg = (cfg: MusicCfg) => {
 };
 
 /** 这首歌现在能不能放：本地歌（写歌 App 生成 / 本地曲库导入）或 YouTube 的歌。 */
-const isPlayableSong = (s?: Song | null): boolean => !!s && (!!s.local || s.source === 'youtube');
+const isPlayableSong = (s?: Song | null): boolean => !!s && (!!s.local || s.source === 'youtube' || (s.source === 'apple-music' && !!s.appleMusicId));
 
 const loadState = (): { queue: Song[]; idx: number } => {
   try {
@@ -247,6 +253,7 @@ type PlayMode = 'loop' | 'shuffle' | 'single';
 interface MusicContextType {
   cfg: MusicCfg;
   setCfg: (next: MusicCfg) => void;
+  disconnectAppleMusic: () => Promise<void>;
   /** YouTube 搜索走 Worker 代理时的地址（设置里没填 Key 才用），来自 getProxyWorkerUrl() */
   effectiveWorkerUrl: string;
 
@@ -352,6 +359,8 @@ export const MusicPreviewProvider = MusicContext.Provider;
 export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [cfg, setCfgState] = useState<MusicCfg>(loadCfg);
   const setCfg = useCallback((next: MusicCfg) => {
+    const prev = loadCfg();
+    if (next.onlineSource !== prev.onlineSource || next.appleMusicDeveloperToken !== prev.appleMusicDeveloperToken) clearAppleRoleMusic();
     setCfgState(next);
     saveCfg(next);
   }, []);
@@ -418,6 +427,7 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   useEffect(() => {
     const onStorage = (e: StorageEvent) => {
       if (e.key === null || e.key === LS_CFG_KEY) {
+        clearAppleRoleMusic();
         setCfgState(loadCfg());
       }
       if (e.key === null || e.key === LS_STATE_KEY) {
@@ -584,6 +594,36 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const cfgRef = useRef(cfg); cfgRef.current = cfg;
   const endedHandlerRef = useRef<() => void>(() => {});
   const playSeqRef = useRef(0);
+  const applePlayerRef = useRef<AppleMusicPlayer | null>(null);
+  const applePlayingId = useRef<string | null>(null);
+  const applePlayChain = useRef(Promise.resolve());
+  const disconnectAppleMusic = useCallback(async () => {
+    clearAppleRoleMusic();
+    ++playSeqRef.current;
+    const player = applePlayerRef.current ?? await prepareAppleMusic(cfgRef.current.appleMusicDeveloperToken ?? '');
+    applePlayingId.current = null;
+    if (queueRef.current[idxRef.current]?.source === 'apple-music') { setLoadingSong(false); setPlaying(false); }
+    await player.pause();
+    await player.unauthorize();
+  }, []);
+  useEffect(() => {
+    if (current?.source !== 'apple-music' || !current.appleMusicId) return;
+    let last = 0, wasPlaying = false;
+    const timer = window.setInterval(() => {
+      const player = applePlayerRef.current;
+      if (!player || applePlayingId.current !== current.appleMusicId) return;
+      const t = Number.isFinite(player.currentPlaybackTime) ? player.currentPlaybackTime : 0;
+      const d = Number.isFinite(player.currentPlaybackDuration) && player.currentPlaybackDuration > 0
+        ? player.currentPlaybackDuration : current.duration;
+      setProgress(t); setDuration(d); setPlaying(player.isPlaying);
+      if (wasPlaying && !player.isPlaying && d > 0 && Math.max(t, last) >= d - 0.75) {
+        applePlayingId.current = null;
+        endedHandlerRef.current();
+      }
+      last = t; wasPlaying = player.isPlaying;
+    }, 500);
+    return () => window.clearInterval(timer);
+  }, [current]);
 
   const youtubeAdapterRef = useRef<YouTubePlayerAdapter | null>(null);
   const youtubeContainerRef = useRef<HTMLElement | null>(null);
@@ -650,8 +690,7 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const lyricKey = songLyricKey(current);
   const lyricKeyRef = useRef(lyricKey); lyricKeyRef.current = lyricKey;
   const lyricLookupStartedRef = useRef<string | null>(null);
-  // 使用者為這首手選版本或匯入 LRC 後，晚到的自動查詢結果不能蓋掉它。
-  const userLyricKeyRef = useRef<string | null>(null);
+  const lyricGeneration = useRef(0);
   const applyLrc = useCallback((lrc: string, source: 'lrclib' | 'manual'): boolean => {
     const lines = parseLyric(lrc);
     if (!lines.length) return false;
@@ -660,8 +699,8 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     return true;
   }, []);
   useEffect(() => {
+    ++lyricGeneration.current;
     lyricLookupStartedRef.current = null;
-    userLyricKeyRef.current = null;
     setLyricCandidates([]);
     setLyricSource(null);
     if (!lyricKey) { setLyricStatus('idle'); return; }
@@ -669,24 +708,25 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     if (saved && applyLrc(saved.lrc, saved.source)) { lyricLookupStartedRef.current = lyricKey; return; }
     setLyricStatus('searching');
   }, [lyricKey, lyricReload, applyLrc]);
-  const lyricDurationSec = current?.source === 'youtube' ? (duration > 0 ? duration : current.duration || 0) : 0;
+  const lyricDurationSec = current?.source === 'apple-music' ? current.duration || 0 : current?.source === 'youtube' ? (duration > 0 ? duration : current.duration || 0) : 0;
   const hasLyricDuration = lyricDurationSec > 0;
   useEffect(() => {
     if (!lyricKey || !current || !hasLyricDuration || lyricStatus !== 'searching') return;
     if (lyricLookupStartedRef.current === lyricKey) return;
     lyricLookupStartedRef.current = lyricKey;
     const key = lyricKey;
-    findSyncedLyrics({ ...guessSongFromYouTube(current.name, current.artists), durationSec: lyricDurationSec })
+    const generation = lyricGeneration.current;
+    const terms = current.source === 'apple-music' ? { track: current.name, artist: current.artists } : guessSongFromYouTube(current.name, current.artists);
+    findSyncedLyrics({ ...terms, durationSec: lyricDurationSec })
       .then(res => {
-        if (lyricKeyRef.current !== key) return;
+        if (lyricKeyRef.current !== key || lyricGeneration.current !== generation) return;
         setLyricCandidates(res.candidates);
-        if (userLyricKeyRef.current === key) return;
         const ok = !!res.match && applyLrc(res.match.syncedLyrics, 'lrclib');
         if (!ok) setLyricStatus('missing');
         trackEvent('自动抓歌词', { result: ok ? 'matched' : res.candidates.length ? 'candidates' : 'none' });
       })
       .catch(() => {
-        if (lyricKeyRef.current !== key || userLyricKeyRef.current === key) return;
+        if (lyricKeyRef.current !== key || lyricGeneration.current !== generation) return;
         setLyricStatus('failed');
         trackEvent('自动抓歌词', { result: 'failed' });
       });
@@ -700,13 +740,13 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   }, [lyricDurationSec]);
   const chooseLyricVersion = useCallback((rec: LrclibRecord) => {
     if (!lyricKey || !applyLrc(rec.syncedLyrics, 'lrclib')) return false;
-    userLyricKeyRef.current = lyricKey;
+    ++lyricGeneration.current;
     saveLyricsForTrack(lyricKey, { lrc: rec.syncedLyrics, source: 'lrclib', lrclibId: rec.id });
     return true;
   }, [lyricKey, applyLrc]);
   const importLyricsLrc = useCallback((text: string) => {
     if (!lyricKey || !applyLrc(text, 'manual')) return false;
-    userLyricKeyRef.current = lyricKey;
+    ++lyricGeneration.current;
     if (!saveLyricsForTrack(lyricKey, { lrc: text, source: 'manual' })) toast('歌詞已套用，但太長或空間不足，沒有存下來', 'info');
     return true;
   }, [lyricKey, applyLrc, toast]);
@@ -781,6 +821,35 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     if (song.source !== 'youtube') pendingYoutubeTrackRef.current = null;
     setLoadingSong(true); setLyric([]); setTlyric([]); setProgress(0); setDuration(0);
     try {
+      if (song.source !== 'apple-music' && applePlayerRef.current && applePlayingId.current) {
+        applePlayingId.current = null;
+        void Promise.resolve(applePlayerRef.current.pause()).catch(() => {});
+      }
+      if (song.source === 'apple-music' && song.appleMusicId) {
+        audioRef.current?.pause();
+        youtubeAdapterRef.current?.suspend();
+        const id = song.appleMusicId;
+        setLyricReload(n => n + 1); setDuration(song.duration || 0); setPlaying(false);
+        const player = await prepareAppleMusic(cfgRef.current.appleMusicDeveloperToken ?? '');
+        if (seq !== playSeqRef.current) return;
+        if (!player.isAuthorized) throw new Error('請先登入自己的 Apple Music 帳號。');
+        applePlayerRef.current = player;
+        const play = applePlayChain.current.then(async () => {
+          if (seq !== playSeqRef.current) return;
+          applePlayingId.current = null;
+          await player.pause();
+          if (seq !== playSeqRef.current) return;
+          await player.setQueue({ song: id });
+          if (seq !== playSeqRef.current) return;
+          applePlayingId.current = id;
+          try { await player.play(); }
+          catch { throw new Error('無法播放，請確認 Apple Music 訂閱及瀏覽器權限。'); }
+          if (seq !== playSeqRef.current) { applePlayingId.current = null; await player.pause(); return; }
+          setPlaying(player.isPlaying);
+        });
+        applePlayChain.current = play.catch(() => {});
+        await play; return;
+      }
       // ── Local-source branch ── 本地生成的歌（写歌 App 出歌）和本地曲库导入的文件，从 IndexedDB 取 blob
       if (song.local && (song.localAssetKey || song.localFileId != null)) {
         const a = audioRef.current!;
@@ -938,14 +1007,23 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   useEffect(() => {
     endedHandlerRef.current = () => {
       if (modeRef.current === 'single') {
+        const song = queueRef.current[idxRef.current];
+        if (song?.source === 'apple-music') { void playSong(song, { alsoSetQueue: false }); return; }
         const a = audioRef.current; if (a) { a.currentTime = 0; a.play().catch(() => {}); }
         return;
       }
       nextSong();
     };
-  }, [nextSong]);
+  }, [nextSong, playSong]);
 
   const togglePlay = useCallback(() => {
+    if (current?.source === 'apple-music') {
+      const player = applePlayerRef.current;
+      if (!player || applePlayingId.current !== current.appleMusicId) void playSong(current, { alsoSetQueue: false });
+      else void Promise.resolve(player.isPlaying ? player.pause() : player.play())
+        .catch(() => toast('無法播放 Apple Music，請確認訂閱及瀏覽器權限。', 'error'));
+      return;
+    }
     // Reuse the mounted YouTube player when possible. A restored queue loads
     // its track only after an explicit play tap.
     if (current?.source === 'youtube') {
@@ -967,9 +1045,17 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       return;
     }
     if (a.paused) a.play().catch(() => {}); else a.pause();
-  }, [playSong, current]);
+  }, [playSong, current, toast]);
 
   const seek = useCallback((pct: number) => {
+    if (current?.source === 'apple-music') {
+      if (applePlayingId.current !== current.appleMusicId || !duration) return;
+      const target = Math.max(0, Math.min(duration, duration * pct));
+      void Promise.resolve(applePlayerRef.current?.seekToTime(target)).then(() => {
+        setListeningSession(prev => prev ? recalibrateSession(prev, { positionSec: target }) : prev);
+      }).catch(() => {});
+      return;
+    }
     if (current?.source === 'youtube') {
       const adapter = youtubeAdapterRef.current;
       const d = adapter?.getDuration() || duration;
@@ -987,6 +1073,10 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   // 只暂停、不切换（给角色音乐工具 music_pause 用；togglePlay 会反着来）
   const pausePlayback = useCallback(() => {
+    if (current?.source === 'apple-music') {
+      void Promise.resolve(applePlayerRef.current?.pause()).catch(() => {});
+      return;
+    }
     if (current?.source === 'youtube') {
       youtubeAdapterRef.current?.pause();
       return;
@@ -1000,6 +1090,12 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   // 佇列清空、一起聽結束，播放器從聊天頁消失，重開 App 也不會回來
   //（佇列清空後會持久化，current 變 null）。
   const stopCurrentTrack = useCallback(() => {
+    ++playSeqRef.current;
+    if (current?.source === 'apple-music') {
+      applePlayingId.current = null;
+      void Promise.resolve(applePlayerRef.current?.pause()).catch(() => {});
+      setLoadingSong(false);
+    }
     if (current?.source === 'youtube') {
       youtubeAdapterRef.current?.suspend();
     } else if (current) {
@@ -1040,6 +1136,12 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     const ms = (navigator as any).mediaSession;
     try {
       ms.setActionHandler('play', () => {
+        const active = queueRef.current[idxRef.current];
+        if (active?.source === 'apple-music') {
+          if (!applePlayerRef.current || applePlayingId.current !== active.appleMusicId) void playSong(active, { alsoSetQueue: false });
+          else void applePlayerRef.current.play().catch(() => {});
+          return;
+        }
         const a = audioRef.current; if (!a) return;
         if (!a.src) {
           const q = queueRef.current; const i = idxRef.current;
@@ -1050,11 +1152,19 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         if (a.paused) a.play().catch(() => {});
       });
       ms.setActionHandler('pause', () => {
+        if (queueRef.current[idxRef.current]?.source === 'apple-music') {
+          void Promise.resolve(applePlayerRef.current?.pause()).catch(() => {});
+          return;
+        }
         const a = audioRef.current; if (a && !a.paused) a.pause();
       });
       ms.setActionHandler('nexttrack', () => nextSong());
       ms.setActionHandler('previoustrack', () => prevSong());
       ms.setActionHandler('seekto', (details: any) => {
+        if (queueRef.current[idxRef.current]?.source === 'apple-music') {
+          if (typeof details.seekTime === 'number') void Promise.resolve(applePlayerRef.current?.seekToTime(details.seekTime)).catch(() => {});
+          return;
+        }
         const a = audioRef.current; if (!a) return;
         if (typeof details.seekTime === 'number') a.currentTime = details.seekTime;
       });
@@ -1077,7 +1187,7 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       activeLyricIdx,
       lyricSynced: lyricKey != null && lyricStatus === 'found',
       listeningTogetherWith,
-      cfg,
+      cfg: { youtubeApiKey: cfg.youtubeApiKey, onlineSource: cfg.onlineSource },
       recentTrackChange,
       recentUserInvite,
       listeningSession,
@@ -1092,6 +1202,17 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     return searchYouTube({ workerUrl: effectiveWorkerUrl, apiKey: cfgRef.current.youtubeApiKey, query });
   }, [effectiveWorkerUrl]);
   /** 当前曲目的统一模型（给角色音乐工具读元数据用） */
+  const roleMusicProvider = useCallback((): RoleMusicProvider => cfgRef.current.onlineSource === 'apple-music' ? 'apple-music' : 'youtube', []);
+  const searchRoleAppleMusic = useCallback(async (query: string) => {
+    const token = cfgRef.current.appleMusicDeveloperToken ?? '';
+    const allowed = () => roleMusicProvider() === 'apple-music' && (cfgRef.current.appleMusicDeveloperToken ?? '') === token;
+    if (!allowed()) throw new Error('請先選用 Apple Music。');
+    const player = await prepareAppleMusic(token);
+    if (!allowed() || !player.isAuthorized) throw new Error('請先選用並登入 Apple Music，再搜尋曲庫。');
+    const results = await searchAppleCatalog(player, query);
+    if (!allowed() || !player.isAuthorized) throw new Error('Apple Music 來源或帳號已變更。');
+    return results;
+  }, [roleMusicProvider]);
   const getCurrentTrack = useCallback((): MusicTrack | null => {
     const q = queueRef.current; const i = idxRef.current;
     const cur = i >= 0 && i < q.length ? q[i] : null;
@@ -1142,6 +1263,7 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       getCurrentTrack,
       getListeningSession: () => listeningSessionRef.current,
       searchYoutube: searchYouTubeTracks,
+      roleMusicProvider, searchRoleAppleMusic,
       queueYoutubeTrack,
       pausePlayback,
       endListeningSession,
@@ -1171,10 +1293,10 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         return result;
       },
     };
-  }, [current, addListeningPartner, getCurrentTrack, searchYouTubeTracks, queueYoutubeTrack, pausePlayback, endListeningSession]);
+  }, [current, addListeningPartner, getCurrentTrack, searchYouTubeTracks, roleMusicProvider, searchRoleAppleMusic, queueYoutubeTrack, pausePlayback, endListeningSession]);
 
   const value: MusicContextType = {
-    cfg, setCfg, effectiveWorkerUrl,
+    cfg, setCfg, effectiveWorkerUrl, disconnectAppleMusic,
     queue, setQueue, idx, current,
     playing, progress, duration, loadingSong,
     lyric, tlyric, activeLyricIdx,
