@@ -1085,6 +1085,15 @@ iOS 安裝版的「关于」裡還有一行「调试工具」，點「打开」�
 支援記憶同步的版本：「立即同步對話」會拉回符合條件的 LINE 私訊，不會在糯米私聊加泡泡。角色開好記憶宮殿後，對話會按原有規則整理，不是同步完就立刻記住。群組原文不會匯入。
 LINE 的「主動訊息」預設關閉。開啟後，角色可以在安靜時段以外主動傳 LINE；平常回覆不計入每日上限。「立即測試」可能真的傳一則 LINE 訊息，會略過每日上限和間隔，但仍遵守安靜時段。只想測一般回覆，直接從 LINE 私訊即可。這和糯米私聊的主動訊息功能分開設定。
 
+## LINE 接入 | 模型金鑰 | 模型密钥 | 上傳快照 | 上传快照
+能力：LINE 沿用 App 對話模型、角色獨立 API 優先、更換或清除金鑰後上傳快照同步、自己部署 Worker 的要求
+核对：[LineSettings.tsx](../components/settings/LineSettings.tsx)、[Settings.tsx](../apps/Settings.tsx)、[CharacterApiPanel.tsx](../components/character/CharacterApiPanel.tsx)
+
+### LINE 接入：更換或清除模型金鑰後
+更換或清除金鑰後，回「LINE 接入」點「上傳快照」，確認 Worker 已同步。連線失敗時，不能當成舊設定已撤銷。只連自己管理的 HTTPS Worker；「LINE_WORKER_TOKEN」是連線口令，不是模型金鑰。
+
+自己部署時，要設定憑證加密用的金鑰。模型金鑰仍只在 App 填，不必設舊的橘子汽水 Worker Secret。
+
 ## 实时感知 | 真实定位 | 隐藏地点 | 可见角色 | 天气城市 | 天气源 | 天气预览 | 不想让他知道我在哪
 能力：為角色設定天氣城市、預覽天氣、授權定位、隱藏家和公司
 核对：[Settings.tsx](../apps/Settings.tsx)、[UserLocationSettings.tsx](../components/settings/UserLocationSettings.tsx)、[CharacterAwarenessSettings.tsx](../components/settings/CharacterAwarenessSettings.tsx)、[WeatherSourceSettings.tsx](../components/settings/WeatherSourceSettings.tsx)
