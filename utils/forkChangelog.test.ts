@@ -24,9 +24,9 @@ describe('二改更新日誌', () => {
     // 詳情頁要明說這是二改、不是原作者更新，避免混淆來源。
     expect(detailSource).toContain('不是原作者的更新');
     // 三處功能狀態要寫準確，不能寫成已可用或由角色自行決定。
-    expect(detailSource).toContain('指定其他公開帳號讓角色讀的功能目前在介面鎖住，Meta 審核還沒過');
+    expect(detailSource).toContain('指定其他公開帳號讓角色讀的功能目前在介面鎖住，目前未申請 Meta 審查');
     expect(detailSource).not.toContain('可以另外指定一個公開帳號讓角色讀');
-    expect(detailSource).toContain('按「立即測試」會強制角色馬上傳一則，不是讓角色自己決定要不要傳');
+    expect(detailSource).toContain('按「立即測試」是強制發送一則，不是讓角色自己決定要不要傳；仍受主動訊息開關和安靜時段限制，關閉或安靜時段內不會馬上傳');
     expect(detailSource).not.toContain('讓角色現在決定要不要傳');
     expect(detailSource).toContain('包裹目前只是登記，還沒接物流查詢');
   });
