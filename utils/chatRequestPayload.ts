@@ -213,7 +213,10 @@ export function deriveListeningFromSnapshot(
         let lyricWindow: string[] = [];
         let activeIdx = -1;
         const hasAlignedLyrics = !current.localLyrics || current.lyricLineTimings?.length === lyric.length;
-        if (current.local && current.source !== 'youtube' && hasAlignedLyrics && lyric.length > 0 && activeLyricIdx >= 0 && activeLyricIdx < lyric.length) {
+        // YouTube 只認版本吻合、帶時間戳的歌詞（LRCLIB 對上、使用者選的版本或匯入的 LRC，見 utils/lrclib.ts）。
+        const timedLocal = current.local && current.source !== 'youtube' && hasAlignedLyrics;
+        const timedYoutube = current.source === 'youtube' && snap.lyricSynced === true;
+        if ((timedLocal || timedYoutube) && lyric.length > 0 && activeLyricIdx >= 0 && activeLyricIdx < lyric.length) {
             const from = Math.max(0, activeLyricIdx - 2);
             const to = Math.min(lyric.length, activeLyricIdx + 3);
             const lines = lyric.slice(from, to).map((line: LyricLine, i) => ({

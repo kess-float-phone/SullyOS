@@ -14,6 +14,8 @@ import {
 import CharacterPlaylistPage from './music/CharacterPlaylistPage';
 import LocalLibraryPage from './music/LocalLibraryPage';
 import YouTubeConnectPanel from './music/YouTubeConnectPanel';
+import LyricVersionSheet from './music/LyricVersionSheet';
+import { guessSongFromYouTube } from '../utils/lrclib';
 import { shareOrDownloadBlob } from '../utils/shareExport';
 
 // ------------------------- 工具 -------------------------
@@ -119,6 +121,8 @@ const MusicApp: React.FC = () => {
     cfg, setCfg,
     current, playing, progress, duration, loadingSong,
     lyric, tlyric, activeLyricIdx,
+    lyricStatus, lyricSource, lyricCandidates,
+    searchLyricVersions, chooseLyricVersion, importLyricsLrc, resetLyricsForCurrent,
     playSong, togglePlay, nextSong, prevSong, seek,
     liked, toggleLike, setToastHandler,
     listeningTogetherWith, inviteListeningPartner, removeListeningPartner, endListeningSession,
@@ -193,6 +197,7 @@ const MusicApp: React.FC = () => {
   useEffect(() => { if (view !== 'settings') { setShowYtKey(false); } }, [view]);
   // ── 手动对轴 modal state ──
   const [showLyricSync, setShowLyricSync] = useState(false);
+  const [showLyricVersions, setShowLyricVersions] = useState(false);
   const [syncDraft, setSyncDraft] = useState<number[]>([]);
   useAppShortcut(ShortcutAppID.Music, intent => {
     setView((intent.entryId || 'search') as View);
@@ -447,8 +452,18 @@ const MusicApp: React.FC = () => {
               <div className="pt-6 flex flex-col items-center gap-2" style={{ color: C.faint }}>
                 <Sparkle size={12} color={C.glow} />
                 <span className="text-[11px] italic tracking-wider" style={{ fontFamily: `'Noto Serif','Georgia',serif` }}>
-                  {loadingSong ? '載入中…' : current.source === 'youtube' ? 'YouTube 暫無歌詞' : '暫無歌詞'}
+                  {loadingSong ? '載入中…'
+                    : current.source !== 'youtube' ? '暫無歌詞'
+                    : lyricStatus === 'searching' ? '正在找歌詞…'
+                    : lyricStatus === 'failed' ? '歌詞服務暫時連不上'
+                    : '找不到對得上這個版本的歌詞'}
                 </span>
+                {current.source === 'youtube' && (lyricStatus === 'missing' || lyricStatus === 'failed') && (
+                  <button onClick={() => { setShowLyricVersions(true); trackEvent('打开歌词版本选择'); }}
+                    className="text-[11px] px-3 py-1 rounded-full shizuku-glass" style={{ color: C.primary }}>
+                    選版本或匯入 LRC
+                  </button>
+                )}
               </div>
             ) : (
               <div className="space-y-4 py-8">
@@ -522,6 +537,13 @@ const MusicApp: React.FC = () => {
               </div>
             )}
           </div>
+
+          {current.source === 'youtube' && lyric.length > 0 && (
+            <button onClick={() => { setShowLyricVersions(true); trackEvent('打开歌词版本选择'); }}
+              className="shrink-0 -mt-1 mb-1 text-[10px] tracking-wider" style={{ color: C.faint }}>
+              {lyricSource === 'manual' ? '歌詞：你匯入的 LRC' : '歌詞：LRCLIB'} · 不對？換版本
+            </button>
+          )}
 
           <div className="w-full shrink-0 max-w-sm">
             <GlassProgress progress={progress} duration={duration} fmtTime={fmtTime} onSeek={seek} />
@@ -671,6 +693,32 @@ const MusicApp: React.FC = () => {
         />
       )}
       {/* 手动对轴 modal — 全屏覆盖，不开新 view */}
+      {showLyricVersions && current?.source === 'youtube' && (() => {
+        const guess = guessSongFromYouTube(current.name, current.artists);
+        return (
+          <LyricVersionSheet
+            initialQuery={`${guess.artist} ${guess.track}`.trim()}
+            initialCandidates={lyricCandidates}
+            durationSec={duration > 0 ? duration : current.duration}
+            onSearch={searchLyricVersions}
+            onChoose={rec => {
+              if (!chooseLyricVersion(rec)) { addToast('這個版本沒有可用的時間軸', 'error'); return; }
+              setShowLyricVersions(false);
+              addToast('已換成這個歌詞版本', 'success');
+              trackEvent('选用歌词版本', { source: 'lrclib' });
+            }}
+            onImport={text => {
+              if (!importLyricsLrc(text)) { addToast('沒有讀到時間戳，需要 LRC 格式（例如 [01:23.45] 歌詞）', 'error'); return; }
+              setShowLyricVersions(false);
+              addToast('已匯入歌詞', 'success');
+              trackEvent('选用歌词版本', { source: 'manual' });
+            }}
+            onAuto={() => { resetLyricsForCurrent(); setShowLyricVersions(false); }}
+            onClose={() => setShowLyricVersions(false)}
+          />
+        );
+      })()}
+
       {showLyricSync && current && current.local && (() => {
         const fmt = (s: number) => {
           if (!isFinite(s)) return '0:00.0';
