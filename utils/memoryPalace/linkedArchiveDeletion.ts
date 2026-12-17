@@ -1,8 +1,4 @@
-import type { CharacterProfile, MemoryFragment } from '../../types';
-import { openDB } from '../db';
-import { bm25Index } from './bm25Index';
-import { notifyMemoryNodesChanged } from './nodeChanges';
-import type { MemoryNode } from './types';
+import type { MemoryFragment } from '../../types';
 
 export type LinkedArchiveDeletionChoice = 'delete' | 'keep';
 export const LINKED_ARCHIVE_DELETED = 'sully:linked-archive-deleted';
@@ -16,53 +12,6 @@ export function applyLinkedArchiveDeletion(memories: MemoryFragment[], nodeId: s
         const { palaceMemoryId: _link, ...snapshot } = memory;
         return snapshot;
     });
-}
-
-/** Commit the source deletion and the explicit archive decision together. */
-export async function deleteNodeAndLinkedArchive(node: MemoryNode, choice?: LinkedArchiveDeletionChoice, options: { lineLocalVector?: boolean } = {}): Promise<void> {
-    const db = await openDB();
-    const stores = ['memory_nodes', 'characters', ...(options.lineLocalVector ? ['memory_vectors'] : [])];
-    let changed = false;
-    await new Promise<void>((resolve, reject) => {
-        const tx = db.transaction(stores, 'readwrite');
-        const characters = tx.objectStore('characters');
-        let failure: Error | undefined;
-        const remove = () => {
-          const request = characters.get(node.charId);
-          request.onsuccess = () => {
-            const character = request.result as CharacterProfile | undefined;
-            if (character?.memories?.some(memory => memory.palaceMemoryId === node.id)) {
-                if (!choice) {
-                    failure = new Error('此记忆刚刚新增了日度档案关联，请重新删除并选择是否同步删除');
-                    tx.abort(); return;
-                }
-                characters.put({ ...character, memories: applyLinkedArchiveDeletion(character.memories, node.id, choice) });
-                changed = true;
-            }
-            tx.objectStore('memory_nodes').delete(node.id);
-            if (options.lineLocalVector) tx.objectStore('memory_vectors').delete(node.id);
-          };
-        };
-        if (options.lineLocalVector) {
-            const current = tx.objectStore('memory_nodes').get(node.id);
-            current.onsuccess = () => {
-                if (!current.result || current.result.charId !== node.charId) {
-                    failure = new Error('LINE 記憶來源已變更，請重新整理'); tx.abort(); return;
-                }
-                remove();
-            };
-        } else remove();
-        tx.oncomplete = () => resolve();
-        tx.onerror = () => reject(failure || tx.error);
-        tx.onabort = () => reject(failure || tx.error || new Error('删除未完成'));
-    });
-    bm25Index.onNodeDeleted(node.id);
-    if (changed && choice && typeof window !== 'undefined') {
-        window.dispatchEvent(new CustomEvent<LinkedArchiveDeletionDetail>(LINKED_ARCHIVE_DELETED, {
-            detail: { charId: node.charId, nodeId: node.id, choice },
-        }));
-    }
-    notifyMemoryNodesChanged(node.charId);
 }
 
 /** A separate cancel action means dismissing the dialog never means “keep and delete”. */
