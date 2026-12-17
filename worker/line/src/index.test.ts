@@ -1219,14 +1219,24 @@ describe('媒體：圖片／影片／連結（2026-12-15 筆照片事件）', ()
 });
 
 describe('LINE provider BYOK endpoint and routing', () => {
-  it('snapshot rebinding clears the prior provider and rejects nested credential persistence', async () => {
+  it('snapshot rebinding clears the prior provider and strips legacy and nested credentials', async () => {
     const { env, waitUntils } = makeEnv();
     await ensureSchema(env.DB);
     await putSnapshot(env.DB, testSnapshot(), Date.now());
     await setBotConfigFields(env.DB, { character_id: 'char-1' }, Date.now());
     await writeLineProvider(env,'char-1',{baseUrl:'https://juziqishui.org/v1',apiKey:'redact-this',model:'mock-model'});
-    const snapshot = {...testSnapshot(), characterId:'new-char',
-      char:{...testSnapshot().char, id:'new-char', rogue:{api_key:'must-not-persist', notes:'retain-normal-field'}}};
+    const fixture = testSnapshot();
+    const snapshot = {
+      ...fixture,
+      characterId: 'new-char',
+      dialogueApi: { ...fixture.dialogueApi, apiKey: 'fake-legacy-snapshot-key' },
+      char: {
+        ...fixture.char,
+        id: 'new-char',
+        dialogueApi: { ...fixture.char.dialogueApi, apiKey: 'fake-legacy-character-key' },
+        rogue: { api_key: 'must-not-persist', notes: 'retain-normal-field' },
+      },
+    };
     const req = new Request('https://line.example/line-snapshot',{method:'POST', headers:{
       Authorization:'Bearer worker-token','Content-Type':'application/json',
     },body:JSON.stringify(snapshot)});
@@ -1235,8 +1245,15 @@ describe('LINE provider BYOK endpoint and routing', () => {
     expect(await readLineProvider(env,'char-1')).toBeNull();
     const storedSnapshot = await env.DB.prepare('SELECT snapshot_json FROM line_context_snapshots WHERE character_id=?')
       .bind('new-char').first<{snapshot_json:string}>();
+    expect(storedSnapshot?.snapshot_json).not.toContain('fake-legacy-snapshot-key');
+    expect(storedSnapshot?.snapshot_json).not.toContain('fake-legacy-character-key');
     expect(storedSnapshot?.snapshot_json).not.toContain('must-not-persist');
     expect(storedSnapshot?.snapshot_json).toContain('retain-normal-field');
+    const stored = JSON.parse(storedSnapshot!.snapshot_json);
+    expect(stored.dialogueApi).not.toHaveProperty('apiKey');
+    expect(stored.char.dialogueApi).not.toHaveProperty('apiKey');
+    expect(fixture.dialogueApi?.model).toBeTruthy();
+    expect(stored.dialogueApi.model).toBe(fixture.dialogueApi?.model);
   });
 
   it('requires bearer and matching bound role; stores a sealed secret, replaces model and destination, revokes without legacy fallback', async () => {

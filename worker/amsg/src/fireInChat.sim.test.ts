@@ -502,8 +502,9 @@ const createWorld = async (startClock: string, native = false) => {
   const sendInstant = async (text: string) => {
     chat.push({ role: 'user', text, at: Date.now() });
     ev('user', 'message', text);
+    const uuid = nodeCrypto.randomUUID();
     const taskPayload = {
-      contactName: CHAR_NAME, avatarUrl: null,
+      uuid, contactName: CHAR_NAME, avatarUrl: null,
       messageType: 'instant', messageSubtype: 'instant-chat',
       recurrenceType: 'none', tzId: 'Asia/Shanghai',
       messages: [{ role: 'user', content: '（占位）' }],
@@ -517,13 +518,18 @@ const createWorld = async (startClock: string, native = false) => {
       (client as any)._encrypt(JSON.stringify({ entries: stateEntries(true) })),
       (client as any)._encrypt(JSON.stringify(taskPayload)),
     ]);
-    const res = await settle(fetch(`${BASE}/instant-chat`, {
+    const proof = await settle(fetch(`${BASE}/instant-chat?receiptUuid=${uuid}`, { headers }));
+    const { data } = await proof.json() as { data: { receiptSince: number; serverNow: number } };
+    expect(proof.status).toBe(200);
+    const res = await settle(fetch(`${BASE}/instant-chat/retry`, {
       method: 'POST',
       headers: { ...headers, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ statePayload, taskPayload: encryptedTask }),
+      body: JSON.stringify({ statePayload, taskPayload: encryptedTask,
+        retryReceiptSince: data.receiptSince, retryOriginalServerNow: data.serverNow }),
     }));
     const body: any = await res.json();
     if (res.status !== 202) throw new Error(`即时对话没受理：${res.status} ${JSON.stringify(body)}`);
+    expect(body.uuid).toBe(uuid);
     // 受理即叫醒：起跳器拿到的就是这一轮的 uuid。
     if (kicked[kicked.length - 1] !== body.uuid) throw new Error(`起跳器没被叫醒：${JSON.stringify(kicked)}`);
     return body.uuid as string;

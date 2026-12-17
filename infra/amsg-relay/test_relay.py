@@ -180,6 +180,18 @@ class RelayTest(unittest.IsolatedAsyncioTestCase):
                                      headers={"Origin": origin}) as r:
                 self.assertEqual(r.status, 200, origin)
 
+    async def test_guarded_retry_relay_keeps_path_and_body(self):
+        token = self.issue()
+        base = f"{self.base}/t/{token}/a.b.workers.dev"
+        body = b'{"retryReceiptSince":1000,"retryOriginalServerNow":1200}'
+        async with self.http.post(f"{base}/instant-chat/retry", data=body) as r:
+            self.assertEqual(r.status, 200)
+        self.assertEqual(self.seen[0]["path"], "/instant-chat/retry")
+        self.assertEqual(self.seen[0]["body"], body)
+        async with self.http.post(f"{base}/instant-chat/retry/extra", data=body) as r:
+            self.assertGreaterEqual(r.status, 400)
+        self.assertEqual(len(self.seen), 1)
+
     async def test_streaming_reply_is_not_buffered(self):
         token = self.issue()
         loop = asyncio.get_running_loop()

@@ -13,6 +13,7 @@ import {homePhoneAppearance,HOME_PHONE_BUBBLES} from './room3d/homePhoneAppearan
 
 import { publishReplyDisplay, stopReplyRuns } from '../utils/chatReplyCancellation';
 import { stopInstantChat } from '../utils/amsgInstantChat';
+import { INSTANT_SUBMISSION_KEY, listInstantChatSubmissions, type InstantChatSubmission } from '../utils/instantChatSubmission';
 import {resolvePsycheAppearance} from '../utils/psycheAppearance';
 import { readThinkingTranslation, translateThinkingMessage } from '../utils/thinkingTranslation';
 import { isRunnableLlmApi, resolveAuxiliaryApi } from '../utils/apiSlots';
@@ -518,11 +519,20 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
     // 进这个角色时先读一次落盘记录——上一轮的回复可能是在应用关着的时候还没回来。
     // 这个 CustomEvent 只在本标签页内派发；别的标签页销账走下面那个 storage 监听
     //（搜 AMSG_INSTANT_CHAT_PENDING_LS_KEY）。
+    const [instantRetry, setInstantRetry] = useState<InstantChatSubmission | undefined>();
     useEffect(() => {
-        const sync = () => setInstantChatPending(!!activeCharacterId && !!getInstantChatPending(activeCharacterId));
+        const sync = () => {
+            setInstantChatPending(!!activeCharacterId && !!getInstantChatPending(activeCharacterId));
+            setInstantRetry(listInstantChatSubmissions().find(item => item.charId === activeCharacterId && (item.retryReady || item.retryBlocked)));
+        };
+        const onStorage = (event: StorageEvent) => { if (event.key === INSTANT_SUBMISSION_KEY) sync(); };
         sync();
         window.addEventListener(AMSG_INSTANT_CHAT_PENDING_EVENT, sync);
-        return () => window.removeEventListener(AMSG_INSTANT_CHAT_PENDING_EVENT, sync);
+        window.addEventListener('storage', onStorage);
+        return () => {
+            window.removeEventListener(AMSG_INSTANT_CHAT_PENDING_EVENT, sync);
+            window.removeEventListener('storage', onStorage);
+        };
     }, [activeCharacterId]);
 
     // --- Initialize Hook ---
@@ -4400,6 +4410,17 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
 
                 {/* 开关写着「已开启」、这一轮却在本地生成时，把原因说给用户听 */}
                 <InstantChatRouteNotice charId={activeCharacterId} />
+                {!selectionMode && !isTyping && !instantChatPending && instantRetry
+                    && instantRetry.charId === char.id && messages.at(-1)?.role === 'user'
+                    && messages.at(-1)?.id === instantRetry.messageId && (
+                    <div className="flex items-center justify-end gap-2 px-4 py-1 text-xs text-slate-500">
+                        <span>{instantRetry.retryBlocked ? '這輪缺少重送保護，已停止等待。' : '雲端查不到這一輪。'}</span>
+                        {instantRetry.retryReady && <button type="button" className="underline" onClick={() => {
+                            autoReply.cancel();
+                            void triggerAI(messages, undefined, { instantRetryUuid: instantRetry.uuid });
+                        }}>重送</button>}
+                    </div>
+                )}
 
                 {/* 续答没有新的用户气泡，才在输入栏上沿显示同一个紧凑状态。 */}
                 {!selectionMode && !sendProgressInList && sendProgress && !['accepted', 'cancelled'].includes(sendProgress.phase) &&

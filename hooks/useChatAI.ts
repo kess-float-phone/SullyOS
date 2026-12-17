@@ -615,7 +615,7 @@ export const useChatAI = ({
     const triggerAI = async (
         currentMsgs: Message[],
         overrideApiConfig?: { baseUrl: string; apiKey: string; model: string },
-        opts?: { skipEmotionInjection?: boolean; rerollPrompt?: string },
+        opts?: { skipEmotionInjection?: boolean; rerollPrompt?: string; instantRetryUuid?: string },
     ) => {
         if (isTyping || !char) return;
         const effectiveApi = resolveDialogueApi(apiConfig, char, overrideApiConfig);
@@ -854,6 +854,11 @@ export const useChatAI = ({
                             : xhsWorkerUnreachable ? 'xhs-worker-unreachable' : null);
             const initialActivity = activityRead ? await replyStep(() => activityRead) : null;
             const instantChatRoute = instantChatOn && !instantChatVeto;
+            if (opts?.instantRetryUuid && !instantChatRoute) {
+                sendProgress.unconfirmed();
+                addToast('現在無法使用即時對話，沒有重送。', 'info');
+                return;
+            }
             const localActivityGuard = !instantChatRoute && activityBridge !== null && initialActivity !== null;
             const flushLocalActivity = localActivityGuard && activityBridge && initialActivity !== null
                 ? installLocalActivityGuard(replyRun, activityBridge, initialActivity) : undefined;
@@ -1347,6 +1352,8 @@ export const useChatAI = ({
                 });
                 sendProgress.sending();
                 const instantChatResult = await replyStep(async () => sendInstantChatTurn({
+                    messageId: sendAnchor?.role === 'user' ? sendAnchor.id : undefined,
+                    retryUuid: opts?.instantRetryUuid,
                     signal: replyRun.signal,
                     char,
                     // 云端要发给模型的就是本地这一份，一个字不改（见 fire_pack 的 chat 段）。
@@ -1390,6 +1397,11 @@ export const useChatAI = ({
                     // 同一份 contextMsgs，和模型看到的 USER_SURFACE 列表是同一批 id。
                     ...(amsgSarSnapshot ? { sarModule: amsgSarSnapshot } : {}),
                 }));
+                if (instantChatResult.settledReplay) {
+                    sendProgress.unconfirmed();
+                    addToast('雲端已處理這一輪，不會重送。', 'info');
+                    return;
+                }
                 if (instantChatResult.ok) {
                     // sendInstantChatTurn only succeeds after a valid 202 + task UUID.
                     sendProgress.accepted();

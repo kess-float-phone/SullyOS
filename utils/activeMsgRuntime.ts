@@ -1,4 +1,4 @@
-import { hasInstantChatSubmissionsForPolling, listInstantChatSubmissions } from './instantChatSubmission';
+import { hasInstantChatSubmissionsForPolling, hasRecentInstantChatSubmission, listInstantChatSubmissions } from './instantChatSubmission';
 import { calibratedDeliveryKey } from './chatDeliveryReceipts';
 import { diagnosticRunId } from './amsgReproduction';
 import { subscribePageForeground } from './pageForeground';
@@ -33,6 +33,7 @@ import {
   INSTANT_CHAT_STATUS_CHECK_INTERVAL_MS,
   clearInstantChatPending,
   adoptInstantChatSubmission,
+  finishInstantChatSubmissionChecks,
   reconcileInstantChatSubmissions,
   drainOutbox,
   failInstantChatPending,
@@ -2715,7 +2716,8 @@ const scheduleNextInstantChatStatusCheck = () => {
   instantChatStatusPollTimer = setTimeout(() => {
     instantChatStatusPollTimer = null;
     void runInstantChatStatusCheck();
-  }, INSTANT_CHAT_STATUS_CHECK_INTERVAL_MS);
+  }, listInstantChatPendings().length > 0 || hasRecentInstantChatSubmission()
+    ? INSTANT_CHAT_STATUS_CHECK_INTERVAL_MS : 5 * 60_000);
 };
 
 /**
@@ -2739,7 +2741,8 @@ const scheduleNextInstantChatStatusCheck = () => {
 export const runInstantChatStatusCheck = async (): Promise<void> => {
   if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return;
   if (!(await isGloballyEnabledNow())) return;
-  const observed = listInstantChatSubmissions().length > 0 ? await reconcileInstantChatSubmissions() : undefined;
+  const missingUuids: string[] = [];
+  const observed = listInstantChatSubmissions().length > 0 ? await reconcileInstantChatSubmissions(missingUuids) : undefined;
   const pendings = listInstantChatPendings();
   // 计数器只留还在等的轮次（销账走别的路时这里顺手清，别攒垃圾）。
   const activeUuids = new Set(pendings.map((p) => p.uuid));
@@ -2752,7 +2755,14 @@ export const runInstantChatStatusCheck = async (): Promise<void> => {
   // 这趟不走上线补收那个节流：点名的语义是「下结论之前必须拿最新的账本」，为省一次
   // 往返而跳过，就可能拿着几十秒前的旧结论去判「回复取不回」。冷启动那一刻可能跟
   // 上线补收撞上一次，那是「用户正等着回复」才有的场景，多一次往返换判断可靠，值。
-  if (pendings.length > 0 || listInstantChatSubmissions().length > 0) await drainOutboxAndFlush('轮询补收');
+  if (pendings.length > 0 || listInstantChatSubmissions().length > 0) {
+    const entries = await drainOutboxAndFlush('轮询补收');
+    if (missingUuids.length > 0) {
+      const remaining = missingUuids.filter(uuid => !entries?.some(entry => entry.taskUuid === uuid || entry.sessionId === uuid));
+      finishInstantChatSubmissionChecks(missingUuids.filter(uuid => !remaining.includes(uuid)), false);
+      finishInstantChatSubmissionChecks(remaining, entries !== null);
+    }
+  }
   for (const pending of pendings) {
     // 补收那一步如果把回复放进来了，flush 里已经销账了——这一轮就此结束。
     if (getInstantChatPending(pending.charId)?.uuid !== pending.uuid) continue;

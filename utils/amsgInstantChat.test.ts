@@ -1,4 +1,4 @@
-import { INSTANT_SUBMISSION_KEY, listInstantChatSubmissions } from './instantChatSubmission';
+import { INSTANT_SUBMISSION_KEY, listInstantChatSubmissions, recordInstantChatSubmissionCheck } from './instantChatSubmission';
 // 即时对话（instant chat）客户端这一半的回归守卫。
 //
 // 钉的都是「坏了也不报错、只表现成体验变差」的那类行为：
@@ -850,6 +850,175 @@ describe('post acceptance reconciliation', () => {
     rejectPost(new TypeError('Load failed'));
     await expect(pending).resolves.toMatchObject({ ok: true, uuid });
     expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it('allows a manual retry only after separated confirmed misses and reuses exactly the old UUID', async () => {
+    stubFirePackDeps();
+    const postIds: string[] = [];
+    const getResult = 'TASK_NOT_FOUND';
+    let receiptSupported = true;
+    let receiptSince = 1000;
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init: RequestInit) => {
+      if (/\/instant-chat(?:\/retry)?$/.test(url) && init.method === 'POST') {
+        expect(url).toMatch(/\/instant-chat\/retry$/);
+        expect(JSON.parse(String(init.body))).toMatchObject({ retryReceiptSince: 1000, retryOriginalServerNow: 1200 });
+        const uuid = JSON.parse(JSON.parse(String(init.body)).taskPayload.encryptedData).uuid;
+        postIds.push(uuid);
+        if (postIds.length === 1) throw new TypeError('lost response');
+        return Response.json({ uuid }, { status: 202 });
+      }
+      if (postIds.length) expect(url).toContain(postIds[0]);
+      if (url.includes('receiptUuid=')) return receiptSupported
+        ? Response.json({ success: true, data: { receiptHours: 48, receiptSince, serverNow: 1200, receipt: null } })
+        : Response.json({ success: false }, { status: 405 });
+      return Response.json({ success: false, error: { code: getResult } });
+    }));
+    const params = { char: CHAR, messageId: 100, chatMessages: [{ role: 'user', content: 'fixture' }],
+      api: API, userProfile: USER, groups: [], realtimeConfig: {} as any };
+    const sent = await sendInstantChatTurn(params);
+    const uuid = sent.uuid!;
+    expect(sent.acceptanceUnknown).toBe(true);
+    expect((await sendInstantChatTurn(params)).acceptanceUnknown).toBe(true);
+    expect(postIds).toEqual([uuid]);
+    const start = listInstantChatSubmissions()[0].startedAt;
+    expect(recordInstantChatSubmissionCheck(uuid, true, start + 89_000)).toBeNull();
+    expect(recordInstantChatSubmissionCheck(uuid, true, start + 90_000)).toBeNull();
+    expect(recordInstantChatSubmissionCheck(uuid, true, start + 91_000)).toBeNull();
+    expect(recordInstantChatSubmissionCheck(uuid, false, start + 135_000)).toBeNull();
+    for (const time of [180_000, 225_000]) {
+      expect(recordInstantChatSubmissionCheck(uuid, true, start + time)).toBeNull();
+    }
+    expect(recordInstantChatSubmissionCheck(uuid, true, start + 270_000)).toBe(CHAR.id);
+    expect((await sendInstantChatTurn({ ...params, messageId: 101, retryUuid: uuid })).ok).toBe(false);
+    expect(postIds).toEqual([uuid]);
+    receiptSupported = false;
+    expect((await sendInstantChatTurn({ ...params, retryUuid: uuid })).acceptanceUnknown).toBe(true);
+    expect(postIds).toEqual([uuid]); // Old Worker is never sent an unsafe retry.
+    receiptSupported = true;
+    expect((await sendInstantChatTurn({ ...params, retryUuid: uuid })).ok).toBe(true);
+    expect(postIds).toEqual([uuid, uuid]);
+    expect(listInstantChatSubmissions()).toEqual([]);
+  });
+
+  it.each([47, 49])('blocks retry after %i hours by D1 time despite a rolled-back phone clock', async hours => {
+    stubFirePackDeps();
+    const originalServerNow = 1_700_000_000_000;
+    let serverNow = originalServerNow;
+    let posts = 0;
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init: RequestInit) => {
+      if (init.method === 'POST') { posts++; throw new TypeError('lost response'); }
+      if (url.includes('receiptUuid=')) return Response.json({
+        success: true, data: { receiptHours: 48, receiptSince: originalServerNow - 1000, serverNow, receipt: null },
+      });
+      return Response.json({ success: false, error: { code: 'TASK_NOT_FOUND' } });
+    }));
+    const params = { char: CHAR, messageId: 204, chatMessages: [{ role: 'user', content: 'fixture' }],
+      api: API, userProfile: USER, groups: [], realtimeConfig: {} as any };
+    const uuid = (await sendInstantChatTurn(params)).uuid!;
+    const start = listInstantChatSubmissions()[0].startedAt;
+    for (const time of [90_000, 135_000, 180_000]) recordInstantChatSubmissionCheck(uuid, true, start + time);
+    expect(listInstantChatSubmissions()[0]).toMatchObject({ retryReady: true, receiptServerNow: originalServerNow });
+    serverNow += hours * 60 * 60_000;
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(start - 60_000);
+    try {
+      expect(await sendInstantChatTurn({ ...params, retryUuid: uuid })).toMatchObject({ ok: false, acceptanceUnknown: true });
+      expect(listInstantChatSubmissions()[0]).toMatchObject({ retryBlocked: true, retryReady: false });
+      expect(posts).toBe(1);
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
+  it('uses one ordinary first POST when the receipt GET fails', async () => {
+    stubFirePackDeps();
+    const seen: string[] = [];
+    const fetcher = vi.fn(async (url: string, init: RequestInit) => {
+      if (url.includes('receiptUuid=')) {
+        expect(init.method).toBe('GET');
+        seen.push('receipt GET');
+        return Response.json({ success: false }, { status: 405 });
+      }
+      if (!/\/instant-chat(?:\/retry)?$/.test(url)) return Response.json({ success: true, data: {} });
+      seen.push('legacy POST');
+      expect(url).toMatch(/\/instant-chat$/);
+      expect(init.method).toBe('POST');
+      const payload = JSON.parse(String(init.body));
+      expect(payload).not.toHaveProperty('retryReceiptSince');
+      expect(payload).not.toHaveProperty('retryOriginalServerNow');
+      const task = JSON.parse(payload.taskPayload.encryptedData);
+      return Response.json({ uuid: task.uuid }, { status: 202 });
+    });
+    vi.stubGlobal('fetch', fetcher);
+    const result = await sendInstantChatTurn({
+      char: CHAR, messageId: 502, chatMessages: [{ role: 'user', content: 'fixture' }],
+      api: API, userProfile: USER, groups: [], realtimeConfig: {} as any,
+    });
+    expect(result).toMatchObject({ ok: true, uuid: expect.any(String) });
+    expect(seen).toEqual(['receipt GET', 'legacy POST']);
+    expect(getInstantChatPending(CHAR.id)?.uuid).toBe(result.uuid);
+  });
+
+  it.each([false, true])('never resends across a missing or a changed Worker epoch (initially protected=%s)', async protectedFirst => {
+    stubFirePackDeps();
+    let posts = 0;
+    let epoch = 1000;
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init: RequestInit) => {
+      if (init.method === 'POST') { posts++; throw new TypeError('lost response'); }
+      if (url.includes('receiptUuid=')) return protectedFirst || posts > 0
+        ? Response.json({ success: true, data: { receiptHours: 48, receiptSince: epoch, serverNow: epoch, receipt: null } })
+        : Response.json({ success: false }, { status: 405 });
+      return Response.json({ success: false, error: { code: 'TASK_NOT_FOUND' } });
+    }));
+    const params = { char: CHAR, messageId: 503, chatMessages: [{ role: 'user', content: 'fixture' }],
+      api: API, userProfile: USER, groups: [], realtimeConfig: {} as any };
+    const sent = await sendInstantChatTurn(params);
+    const uuid = sent.uuid!;
+    const start = listInstantChatSubmissions()[0].startedAt;
+    for (const time of [90_000, 135_000, 180_000]) recordInstantChatSubmissionCheck(uuid, true, start + time);
+    epoch = 2000;
+    if (protectedFirst) expect(listInstantChatSubmissions()[0].retryReady).toBe(true);
+    await sendInstantChatTurn({ ...params, retryUuid: uuid });
+    expect(listInstantChatSubmissions()[0]).toMatchObject({ retryBlocked: true, retryReady: false });
+    expect(posts).toBe(1);
+  });
+
+  it('adopts a task that appears just before manual retry without posting again', async () => {
+    stubFirePackDeps();
+    let posts = 0;
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init: RequestInit) => {
+      if (/\/instant-chat(?:\/retry)?$/.test(url) && init.method === 'POST') {
+        posts++;
+        throw new TypeError('lost response');
+      }
+      if (url.includes('receiptUuid=')) return Response.json({ success: true, data: { receiptHours: 48, receiptSince: 1000, serverNow: 1200, receipt: null } });
+      return Response.json({ success: false, error: { code: 'TASK_ALREADY_COMPLETED' } });
+    }));
+    const params = { char: CHAR, messageId: 101, chatMessages: [{ role: 'user', content: 'fixture' }],
+      api: API, userProfile: USER, groups: [], realtimeConfig: {} as any };
+    const sent = await sendInstantChatTurn(params);
+    const uuid = sent.uuid!;
+    const start = listInstantChatSubmissions()[0].startedAt;
+    for (const time of [90_000, 135_000, 180_000]) recordInstantChatSubmissionCheck(uuid, true, start + time);
+    expect(await sendInstantChatTurn({ ...params, retryUuid: uuid })).toMatchObject({ ok: true, uuid });
+    expect(getInstantChatPending(CHAR.id)?.uuid).toBe(uuid);
+    expect(posts).toBe(1);
+  });
+
+  it('does not reopen a pending round when the Worker confirms it already settled', async () => {
+    stubFirePackDeps();
+    const fetcher = vi.fn(async (_url: string, init: RequestInit) => {
+      const task = JSON.parse(JSON.parse(String(init.body)).taskPayload.encryptedData);
+      return Response.json({ uuid: task.uuid, replay: 'settled' }, { status: 202 });
+    });
+    vi.stubGlobal('fetch', fetcher);
+    const result = await sendInstantChatTurn({
+      char: CHAR, chatMessages: [{ role: 'user', content: 'fixture' }], api: API,
+      userProfile: USER, groups: [], realtimeConfig: {} as any,
+    });
+    expect(result).toEqual({ ok: true, settledReplay: true });
+    expect(getInstantChatPending(CHAR.id)).toBeNull();
+    expect(listInstantChatSubmissions()).toEqual([]);
+    expect(fetcher).toHaveBeenCalledOnce();
   });
 
   it('does not send a receipt lookup to a newly configured worker or user', async () => {

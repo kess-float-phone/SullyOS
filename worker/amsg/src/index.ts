@@ -1,4 +1,5 @@
 import { TAIWAN_TRADITIONAL_CHINESE_OUTPUT } from '../../../utils/modelOutputLanguage';
+import { instantReceiptClock, maintainInstantReceipts, readInstantReceipt, type InstantReceiptDb } from './instantReceipt';
 import { guardInstantActivityPayload, readInstantActivityFacts, renderInstantActivities } from './instantActivity';
 import { INSTANT_INPUT_NAMESPACE, INSTANT_INPUT_TTL_DAYS, parseInstantInputEnvelope, parseInstantInputRef } from './instantInput';
 import { installAnthropicFetch } from '../../../utils/anthropicApi';
@@ -4321,15 +4322,18 @@ export default {
 
     // 即时对话：一个请求把「传云端状态 + 建任务」串完，回 202 之后立刻起一跳。
     // 排在配置门之后，所以走到这里 D1 和密钥必然都在。
-    if (pathname.endsWith('/instant-chat')) {
+    if (pathname.endsWith('/instant-chat') || pathname.endsWith('/instant-chat/retry')) {
       if (method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS_HEADERS });
-      if (method !== 'POST') {
+      if (method !== 'POST' && (method !== 'GET' || pathname.endsWith('/instant-chat/retry'))) {
         return jsonWithCors(405, {
           success: false,
-          error: { code: 'METHOD_NOT_ALLOWED', message: '/instant-chat 只接受 POST' },
+          error: { code: 'METHOD_NOT_ALLOWED', message: '即時對話路徑不接受這個請求方法。' },
         });
       }
-      return handleInstantChat({ request, env, upstream, json: jsonWithCors });
+      return handleInstantChat({ request, env, upstream, json: jsonWithCors,
+        readReceipt: (userId, uuid) => readInstantReceipt(env.DB as InstantReceiptDb, userId, uuid),
+        receiptClock: () => instantReceiptClock(env.DB as InstantReceiptDb),
+      });
     }
 
     // 推送测试：读取当前用户在 push_subscriptions 里登记的订阅（Web Push 或第三方推送 App），
@@ -4448,6 +4452,10 @@ export default {
         // 新版需要的表和索引只补一次，自动更新后的第一跳也能补齐。
         await ensureSchemaOnce(env.DB as TickReportDb | undefined, SCHEMA_VERSION, () => upstream.ensureSchema(env));
         const outcome = await upstream.scheduled(event, env);
+        if (new Date(event.scheduledTime).getUTCMinutes() === 0) {
+          try { await maintainInstantReceipts(env.DB as InstantReceiptDb); }
+          catch (error) { console.warn('[amsg] 即時對話憑據清理失敗', summarizeErrorCause(error, 'request').name); }
+        }
         // 投递错误记进体检面板；正常的一跳不写诊断记录。
         await recordTickOutcome(env.DB as unknown as TickReportDb, outcome);
       },

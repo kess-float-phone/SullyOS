@@ -1,4 +1,4 @@
-import { InstantChatAcceptanceUnknown, instantChatSubmissionScope } from './instantChatSubmission';
+import { InstantChatAcceptanceUnknown, InstantChatRetryExpired, instantChatSubmissionScope } from './instantChatSubmission';
 import { sanitizeLineActivityFacts } from './lineActivityBridge';
 import { getThinkingChainSettings } from './thinkingChainPrompt';
 import { BILINGUAL_TAIL_REMINDER, buildChatOutputStylePrompt, readChatTranslationConfig } from './chatOutputStylePrompt';
@@ -3377,6 +3377,21 @@ export const ActiveMsgClient = {
    * 同样回 404（错误码是 NOT_FOUND），照状态判就会把「压根没问到」当成「任务没了」。
    * 网络故障、鉴权失败照常抛——调用方据此什么都不结论，继续等。
    */
+  async getInstantRetryReceipt(taskUuid: string, expectedScope: string): Promise<{ since: number; serverNow: number; receipt: 'pending' | 'settled' | null }> {
+    const config = await ensureWorkerReady();
+    if (expectedScope !== await instantChatSubmissionScope(config)) throw new Error('Instant Chat 對帳連線已變更');
+    const response = await fetchWithAuth(`instant-chat?receiptUuid=${encodeURIComponent(taskUuid)}`, config,
+      { method: 'GET', cache: 'no-store', signal: typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(3_000) : undefined }, '確認即時對話重送保護');
+    const data = response?.data as { receiptHours?: number; receiptSince?: number; serverNow?: number; receipt?: unknown } | undefined;
+    if (!response?.success || data?.receiptHours !== 48 || typeof data.receiptSince !== 'number'
+      || !Number.isSafeInteger(data.receiptSince) || data.receiptSince <= 0
+      || typeof data.serverNow !== 'number' || !Number.isSafeInteger(data.serverNow) || data.serverNow < data.receiptSince
+      || (data.receipt !== null && data.receipt !== 'pending' && data.receipt !== 'settled')) {
+      throw new Error('Worker 未提供 48 小時重送保護');
+    }
+    return { since: data.receiptSince, serverNow: data.serverNow, receipt: data.receipt };
+  },
+
   async getRemoteTaskStatus(taskUuid: string, expectedScope?: string): Promise<RemoteTaskStatus> {
     const config = await ensureWorkerReady();
     if (expectedScope !== undefined && expectedScope !== await instantChatSubmissionScope(config)) {
@@ -3990,7 +4005,10 @@ export const ActiveMsgClient = {
   async sendInstantChat(params: {
     uuid?: string;
     signal?: AbortSignal;
-    beforeSubmit?: (scope: string) => void;
+    beforeSubmit?: (scope: string, receiptSince?: number, receiptServerNow?: number) => void;
+    captureReceiptEpoch?: boolean;
+    retryReceiptSince?: number;
+    retryOriginalServerNow?: number;
     char: CharacterProfile;
     /** 本地生成会 POST 给 /chat/completions 的那串 fullMessages，原样带上去。 */
     chatMessages: Array<{ role: string; content: unknown }>;
@@ -4031,7 +4049,7 @@ export const ActiveMsgClient = {
     sarModule?: AmsgSarModuleSnapshot;
     /** 上一条还没被认领的即时对话任务，连发两条时用它顶掉（合并成一起回）。 */
     supersedesUuid?: string;
-  }): Promise<{ uuid: string; clientTaskId: string }> {
+  }): Promise<{ uuid: string; clientTaskId: string; settledReplay?: true }> {
     params.signal?.throwIfAborted();
     const assertWriteCurrent = captureCloudWriteCheck([params.char.id]);
     const { char, chatMessages, api, userProfile, groups, realtimeConfig } = params;
@@ -4040,6 +4058,12 @@ export const ActiveMsgClient = {
       throw new Error('即时对话没发出去：聊天 API 地址、密钥或模型没配齐。');
     }
     const globalConfig = await ensureWorkerReady();
+    const scope = params.beforeSubmit ? await instantChatSubmissionScope(globalConfig) : undefined;
+    const receiptProof = params.retryReceiptSince
+      ? Promise.resolve({ since: params.retryReceiptSince, serverNow: params.retryOriginalServerNow }) // Already checked immediately before this retry.
+      : scope && params.captureReceiptEpoch && params.uuid
+        ? this.getInstantRetryReceipt(params.uuid, scope).catch(() => undefined)
+        : Promise.resolve(undefined);
     const client = await initializeClient(globalConfig);
     assertWriteCurrent();
 
@@ -4205,21 +4229,28 @@ export const ActiveMsgClient = {
     params.signal?.throwIfAborted();
     if (credRows.length > 0) await putLlmCredentialRows(credRows, { client });
 
-    const scope = params.beforeSubmit ? await instantChatSubmissionScope(globalConfig) : undefined;
+    // Proof runs alongside payload preparation. A proven first submission also uses
+    // the guarded route, so a bundle or database switch during POST cannot bypass the epoch.
+    const proof = await receiptProof;
+    const receiptSince = proof?.since;
     const postInstantChatOnce = async () => {
       params.signal?.throwIfAborted();
       let postStarted = false;
       // 已发出的受理请求读完 UUID 后再取消，避免请求断开却留下不知道身份的任务。
       try {
-        return await fetchWithAuthRaw('instant-chat', globalConfig, {
+        return await fetchWithAuthRaw(receiptSince ? 'instant-chat/retry' : 'instant-chat', globalConfig, {
           method: 'POST',
           // 外壳是明文：里头两个信封已经加密好，别再给外壳挂加密头（包装层会当它是整体密文）。
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ statePayload, taskPayload: encryptedTask, ...(credPayload ? { credPayload } : {}) }),
+          body: JSON.stringify({ statePayload, taskPayload: encryptedTask, ...(credPayload ? { credPayload } : {}),
+            ...(receiptSince ? {
+              retryReceiptSince: receiptSince,
+              retryOriginalServerNow: params.retryOriginalServerNow ?? proof?.serverNow,
+            } : {}) }),
         }, '即时对话', () => {
           params.signal?.throwIfAborted();
           assertWriteCurrent();
-          if (scope) params.beforeSubmit?.(scope);
+          if (scope) params.beforeSubmit?.(scope, receiptSince, proof?.serverNow);
           postStarted = true;
         });
       } catch (error) {
@@ -4265,8 +4296,12 @@ export const ActiveMsgClient = {
       }
     }
 
+    if (status === 409 && body?.error?.code === 'INSTANT_RECEIPT_RETRY_EXPIRED') {
+      throw new InstantChatRetryExpired();
+    }
     if (status !== 202 || typeof body?.uuid !== 'string' || !body.uuid) {
       if (params.beforeSubmit && (status === 202 || typeof body?.error?.uuid === 'string'
+        || (receiptSince && (status === 404 || body?.error?.code === 'INSTANT_RECEIPT_EPOCH_CHANGED'))
         || body?.error?.code === 'INSTANT_CHAT_TASK_UUID_MISSING')) {
         throw new InstantChatAcceptanceUnknown();
       }
@@ -4276,7 +4311,7 @@ export const ActiveMsgClient = {
     // worker 说凭据行已经照这一轮覆盖过了：底账跟着对齐，后台补传和排程那几条路才不会
     // 拿一份过期的「传过什么」去判断。旧 bundle 不回这个键，不记。
     if (body.credentialsSynced === true) rememberCredRows(credRows);
-    return { uuid: body.uuid, clientTaskId };
+    return { uuid: body.uuid, clientTaskId, ...(body.replay === 'settled' ? { settledReplay: true as const } : {}) };
   },
 
   // 同角色活跃会话租约：只 PUT 这一条几十字节的 chat_presence，不复用胖 fire_pack。

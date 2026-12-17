@@ -366,7 +366,7 @@ export function LineSettingsPages({ onClose, addToast, characters, userProfile, 
               disabled={proactiveBusy || Number(capDraft) === proactive.dailyCap}
               onClick={() => void updateProactive({ dailyCap: Number(clampCapDraft(capDraft)) })}>{proactiveBusy ? '儲存中…' : '儲存'}</button>
           </div>
-          <p className="text-xs leading-5 text-slate-400">設為 0 就不會排程主動傳訊息；不影響手動測試。</p>
+          <p className="text-xs leading-5 text-slate-400">設為 0 就不會排程主動傳訊息；改上限不影響開關，也不影響手動測試。</p>
           <div className="flex flex-wrap items-center gap-2 pt-1" role="group" aria-label="每則最短發送間隔">
             <span className="text-xs font-semibold text-slate-500">發送間隔</span>
             <button type="button" className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-300 text-sm font-semibold disabled:opacity-50"

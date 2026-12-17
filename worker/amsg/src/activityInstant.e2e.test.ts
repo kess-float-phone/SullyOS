@@ -11,6 +11,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { ReiClient } from '@rei-standard/amsg-client';
 import { createD1Adapter } from '@rei-standard/amsg-server/cloudflare';
 import worker, { InstantTickDO } from './index';
+import { maintainInstantReceipts, readInstantReceipt } from './instantReceipt';
 import { AMSG_FIRE_PACK_KEY, FIRE_PACK_VERSION, amsgStateNamespace } from '../../../utils/amsgFirePack';
 import { AMSG_GLOBAL_NAMESPACE, AMSG_TOOL_CONFIG_KEY, AMSG_TOOL_PACK_KEY, buildToolConfig, buildToolPack } from '../../../utils/amsgToolPack';
 import { buildActivityPrompt, type ActivityFact } from '../../line/src/activity-timeline';
@@ -32,6 +33,7 @@ afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); vi.unstubAllGlobals(
 it.each([
   { name: '生成前讀時間線；正常回覆不需安全網', stubborn: false, clientBlock: false, transport: 'ok' },
   { name: '舊措辭刻意違反；攔下前後兩個矛盾且不重叫模型', stubborn: true, clientBlock: true, transport: 'ok' },
+  { name: '兩台同時重送及已簽收後重送：只叫模型一次', stubborn: false, clientBlock: false, transport: 'replay' },
   { name: 'hidden→hidden：請求在 Worker 前遺失，沒有 D1 任務', stubborn: false, clientBlock: false, transport: 'drop-request' },
   { name: 'hidden→hidden：任務已落盤、202 遺失，回前景用同一 uuid 對帳', stubborn: false, clientBlock: false, transport: 'drop-response' },
 ])('$name', async ({ stubborn, clientBlock, transport }) => {
@@ -53,6 +55,15 @@ it.each([
   };
   const statement = (sql: string, params: unknown[] = []): any => ({
     sql,
+    execute: () => {
+      if (/^\s*(SELECT|WITH)\b/i.test(sql)) {
+        const results = sqlite.prepare(sql).all(...params);
+        return { results, success: true, meta: {} };
+      }
+      const info = sqlite.prepare(sql).run(...params);
+      persist(sql);
+      return { success: true, meta: { changes: Number(info.changes), last_row_id: Number(info.lastInsertRowid) } };
+    },
     bind: (...args: unknown[]) => statement(sql, args.map(v => v ?? null)),
     first: async () => {
       const result = sqlite.prepare(sql).get(...params) ?? null;
@@ -72,7 +83,17 @@ it.each([
   });
   const d1: any = {
     prepare: (sql: string) => statement(sql),
-    batch: async (statements: any[]) => Promise.all(statements.map(item => /^\s*(SELECT|WITH)\b/i.test(item.sql) ? item.all() : item.run())),
+    batch: async (statements: any[]) => {
+      sqlite.exec('BEGIN');
+      try {
+        const results = statements.map(item => item.execute());
+        sqlite.exec('COMMIT');
+        return results;
+      } catch (error) {
+        sqlite.exec('ROLLBACK');
+        throw error;
+      }
+    },
   };
   await createD1Adapter(d1).initSchema();
   const vapid = require_('web-push').generateVAPIDKeys();
@@ -181,11 +202,19 @@ it.each([
     });
     mark('app-send-start', 0);
     const sending = fetch(`${base}/instant-chat`, { method: 'POST', headers, body });
-    if (transport === 'ok') {
+    if (transport === 'ok' || transport === 'replay') {
+      const duplicate = transport === 'replay' ? worker.fetch(new Request(`${base}/instant-chat`, { method: 'POST', headers, body }), env, executionCtx) : undefined;
       const accepted = await sending;
       const receipt: any = await accepted.json();
       expect(accepted.status, JSON.stringify(receipt)).toBe(202);
       expect(receipt.uuid).toBe(roundId);
+      if (duplicate) {
+        const second = await duplicate;
+        expect(second.status).toBe(202);
+        const other = await second.json() as { uuid: string; replay?: string };
+        expect(other.uuid).toBe(roundId);
+        expect([receipt.replay, other.replay].filter(Boolean)).toEqual(['pending']);
+      }
       mark('app-received-202', 16);
     } else {
       await expect(sending).rejects.toThrow('Load failed');
@@ -197,7 +226,7 @@ it.each([
         { point: 'worker-received', at: now + 5 },
         { point: 'd1-task-created', at: now + 12 },
       ]),
-      ...(transport === 'ok' ? [{ point: 'app-received-202', at: now + 16 }] : []),
+      ...((transport === 'ok' || transport === 'replay') ? [{ point: 'app-received-202', at: now + 16 }] : []),
     ];
     expect(roundTrace).toEqual(expectedPoints);
     const stored = sqlite.prepare('SELECT uuid FROM scheduled_messages WHERE uuid = ?').get(roundId);
@@ -246,6 +275,48 @@ it.each([
     const visible = JSON.stringify(delivered);
     expect(visible).not.toContain('剛洗完熱水澡出來');
     expect(visible).not.toContain('我先看眼手邊的復測報告');
+    if (transport === 'replay') {
+      expect(sqlite.prepare('SELECT uuid FROM scheduled_messages WHERE uuid = ?').get(roundId)).toBeUndefined();
+      const ids = sqlite.prepare('SELECT message_id FROM message_outbox WHERE task_uuid = ?').all(roundId);
+      expect(ids.length).toBeGreaterThan(0);
+      await createD1Adapter(d1).ackOutboxMessages(userId, ids.map((row: any) => row.message_id), Date.now());
+      const lookup = await worker.fetch(new Request(`${base}/instant-chat?receiptUuid=${roundId}`, { headers }), env, executionCtx);
+      expect(lookup.headers.get('Cache-Control')).toBe('no-store');
+      const lookupBody: any = await lookup.json();
+      expect(lookupBody).toMatchObject({ success: true, data: { receiptHours: 48, receiptSince: expect.any(Number), serverNow: expect.any(Number), receipt: 'settled' } });
+      const retryRequest = (epoch: number, originalServerNow: number | null = lookupBody.data.serverNow) => new Request(`${base}/instant-chat/retry`, {
+        method: 'POST', headers, body: JSON.stringify({ ...JSON.parse(body), retryReceiptSince: epoch, ...(originalServerNow === null ? {} : { retryOriginalServerNow: originalServerNow }) }),
+      });
+      expect((await worker.fetch(retryRequest(lookupBody.data.receiptSince - 1000), env, executionCtx)).status).toBe(409);
+      const missingClock = await worker.fetch(retryRequest(lookupBody.data.receiptSince, null), env, executionCtx);
+      expect(missingClock.status).toBe(409);
+      expect(await missingClock.json()).toMatchObject({ error: { code: 'INSTANT_RECEIPT_RETRY_EXPIRED' } });
+      expect(sqlite.prepare('SELECT uuid FROM scheduled_messages WHERE uuid = ?').get(roundId)).toBeUndefined();
+      const retried = await worker.fetch(retryRequest(lookupBody.data.receiptSince), env, executionCtx);
+      expect(retried.status).toBe(202);
+      expect(await retried.json()).toMatchObject({ uuid: roundId, replay: 'settled' });
+      expect(kick).toHaveLength(1);
+      expect(llmBodies).toHaveLength(1);
+      expect(sqlite.prepare('SELECT uuid FROM scheduled_messages WHERE uuid = ?').get(roundId)).toBeUndefined();
+      // Use D1's clock, not the originating device clock.
+      const age = sqlite.prepare(`UPDATE sully_instant_receipts
+        SET removed_at = CAST(strftime('%s','now') AS INTEGER) - ? WHERE user_id = ? AND uuid = ?`);
+      age.run(48 * 3600 - 30, userId, roundId);
+      expect(await readInstantReceipt(d1, userId, roundId)).toBe('settled');
+      expect(await readInstantReceipt(d1, crypto.randomUUID(), roundId)).toBeNull();
+      age.run(48 * 3600 + 30, userId, roundId);
+      expect(await readInstantReceipt(d1, userId, roundId)).toBeNull();
+      await maintainInstantReceipts(d1);
+      expect(sqlite.prepare('SELECT uuid FROM sully_instant_receipts WHERE user_id = ? AND uuid = ?').get(userId, roundId)).toBeUndefined();
+      const expiredAt = lookupBody.data.serverNow - 49 * 3600_000;
+      sqlite.prepare('UPDATE sully_instant_receipt_epoch SET since = ? WHERE id = 1').run(expiredAt);
+      const expired = await worker.fetch(retryRequest(expiredAt, expiredAt), env, executionCtx);
+      expect(expired.status).toBe(409);
+      expect(await expired.json()).toMatchObject({ error: { code: 'INSTANT_RECEIPT_RETRY_EXPIRED' } });
+      expect(sqlite.prepare('SELECT uuid FROM scheduled_messages WHERE uuid = ?').get(roundId)).toBeUndefined();
+      expect(kick).toHaveLength(1);
+      expect(llmBodies).toHaveLength(1);
+    }
   } finally {
     appSuspended = false;
     await Promise.allSettled(waiting);

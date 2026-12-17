@@ -2162,12 +2162,45 @@ describe('即时对话的待收记录（走真库）', () => {
     const spy = vi.spyOn(globalThis, 'setTimeout').mockImplementation(((
       fn: any, ms?: number, ...rest: any[]
     ) => {
-      if (ms !== INSTANT_CHAT_STATUS_CHECK_INTERVAL_MS) return realSetTimeout(fn, ms, ...rest);
+      if (ms !== INSTANT_CHAT_STATUS_CHECK_INTERVAL_MS && ms !== 5 * 60_000) return realSetTimeout(fn, ms, ...rest);
       delays.push(ms);
       return 0 as any;
     }) as any);
     return { delays, restore: () => spy.mockRestore() };
   };
+
+  it('offers retry only after three authenticated missing-task and successful empty-outbox checks', async () => {
+    const charId = 'char-unreceived';
+    const uuid = 'uuid-unreceived';
+    const start = Date.now() - 600_000;
+    const now = vi.spyOn(Date, 'now');
+    const timers = captureStatusPollTimers();
+    rememberInstantChatSubmission({ charId, charName: 'fixture', uuid, messageId: 42, scope: 'scope', startedAt: start, receiptSince: 1000, receiptServerNow: 1000 });
+    vi.spyOn(ActiveMsgClient, 'getRemoteTaskStatus').mockResolvedValue({ state: 'gone' });
+    const send = vi.spyOn(ActiveMsgClient, 'sendInstantChat');
+    const outbox = vi.spyOn(ActiveMsgClient, 'listOutboxEntries').mockResolvedValue([]);
+    try {
+      now.mockReturnValue(start + 16 * 60_000);
+      await runInstantChatStatusCheck();
+      expect(listInstantChatSubmissions()[0]?.missingChecks).toBe(1);
+      expect(timers.delays).toContain(5 * 60_000);
+      now.mockReturnValue(start + 21 * 60_000);
+      outbox.mockRejectedValueOnce(new Error('offline'));
+      await runInstantChatStatusCheck();
+      expect(listInstantChatSubmissions()[0]?.missingChecks).toBe(0);
+      for (const time of [26 * 60_000, 31 * 60_000, 36 * 60_000]) {
+        now.mockReturnValue(start + time);
+        await runInstantChatStatusCheck();
+      }
+      expect(listInstantChatSubmissions()[0]).toMatchObject({ uuid, messageId: 42, retryReady: true });
+      expect(send).not.toHaveBeenCalled();
+      expect(getInstantChatPending(charId)).toBeNull();
+    } finally {
+      now.mockRestore();
+      timers.restore();
+      localStorage.removeItem(INSTANT_SUBMISSION_KEY);
+    }
+  });
 
   it('foreground reconciles a missing 202 from the exact outbox round, once', async () => {
     const charId = 'char-lost-202';

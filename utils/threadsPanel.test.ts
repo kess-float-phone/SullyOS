@@ -57,6 +57,16 @@ describe('Threads local replies without publishing', () => {
         expect(host.textContent).toContain('角色 B · 本機回覆');
         expect(host.textContent).toContain('一則回覆');
     });
+    it('labels empty posts by media type and only prompts for the original when a link exists', async () => {
+        const carousel: ThreadsPost = {...first, id: 'carousel', text: '', mediaType: 'CAROUSEL_ALBUM', mediaUrl: 'https://cdn.example/pic.jpg'};
+        const videoNoLink: ThreadsPost = {...first, id: 'video', text: '', mediaType: 'VIDEO',
+            mediaUrl: 'https://cdn.example/clip.mp4', permalink: ''};
+        vi.mocked(getLocalThreadsPosts).mockResolvedValue([carousel, videoNoLink]);
+        await render(true);
+        expect(host.textContent).toContain('這篇只有圖片，點原文查看。');
+        expect(host.textContent).toContain('這篇只有影片。');
+        expect(host.textContent).not.toContain('這篇只有影片，點原文查看');
+    });
     it('disables replies without a recipient and refreshes only on tap', async () => {
         vi.mocked(pullThreadsNow).mockResolvedValue({pulled:1, inserted:1, fetched:1, saved:1, serverTime:3000});
         await render(false);

@@ -1,4 +1,5 @@
-import { forgetInstantChatSubmission, InstantChatAcceptanceUnknown, listInstantChatSubmissions, rememberInstantChatSubmission } from './instantChatSubmission';
+import { isInstantRetryWithinWindow } from './instantRetryWindow';
+import { blockInstantChatRetry, forgetInstantChatSubmission, InstantChatAcceptanceUnknown, InstantChatRetryExpired, listInstantChatSubmissions, recordInstantChatSubmissionCheck, rememberInstantChatSubmission } from './instantChatSubmission';
 import { stageStoppedReplyReceipt } from './amsgStoppedReplyClient';
 import { listUserSpaces } from './userSpaces';
 import { amsgStateNamespace } from './amsgFirePack';
@@ -591,7 +592,14 @@ export function adoptInstantChatSubmission(charId: string, uuid: string): AmsgIn
   return getInstantChatPending(charId);
 }
 
-export async function reconcileInstantChatSubmissions(): Promise<Map<string, RemoteTaskStatus>> {
+export function finishInstantChatSubmissionChecks(missingUuids: readonly string[], outboxOk: boolean): void {
+  for (const uuid of missingUuids) {
+    const charId = recordInstantChatSubmissionCheck(uuid, outboxOk);
+    if (charId) announcePendingChanged(charId);
+  }
+}
+
+export async function reconcileInstantChatSubmissions(missingUuids: string[] = []): Promise<Map<string, RemoteTaskStatus>> {
   const observed = new Map<string, RemoteTaskStatus>();
   for (const receipt of listInstantChatSubmissions()) {
     try {
@@ -599,8 +607,12 @@ export async function reconcileInstantChatSubmissions(): Promise<Map<string, Rem
       // A missing row can also mean a delayed POST, or a reply already in the outbox.
       if (status.state !== 'gone' && adoptInstantChatSubmission(receipt.charId, receipt.uuid)) {
         observed.set(receipt.uuid, status);
+      } else if (status.state === 'gone' && !inFlightSends.has(receipt.charId)) {
+        missingUuids.push(receipt.uuid);
       }
-    } catch { /* The next foreground status check may reach the same worker. */ }
+    } catch {
+      recordInstantChatSubmissionCheck(receipt.uuid, false);
+    }
   }
   return observed;
 }
@@ -609,6 +621,7 @@ export interface InstantChatSendResult {
   ok: boolean;
   uuid?: string;
   acceptanceUnknown?: boolean;
+  settledReplay?: boolean;
   /** 失败时给用户看的整句（已经是能照着做的话）。 */
   error?: string;
 }
@@ -623,6 +636,8 @@ export interface InstantChatSendResult {
 export const sendInstantChatTurn = async (params: {
   signal?: AbortSignal;
   char: CharacterProfile;
+  messageId?: number;
+  retryUuid?: string;
   chatMessages: Array<{ role: string; content: unknown }>;
   /** 本地「实时状态」段在 chatMessages 里的下标；-1 / 不传时 worker 把时效块追加到末尾。 */
   timelyInsertAt?: number;
@@ -656,9 +671,16 @@ export const sendInstantChatTurn = async (params: {
   sarModule?: AmsgSarModuleSnapshot;
 }): Promise<InstantChatSendResult> => {
   const supersedes = getInstantChatPending(params.char.id);
-  const requestedUuid = crypto.randomUUID();
+  const prior = params.messageId === undefined ? undefined : listInstantChatSubmissions().find(item =>
+    item.charId === params.char.id && item.messageId === params.messageId);
+  const retry = params.retryUuid && prior?.uuid === params.retryUuid && prior.retryReady ? prior : undefined;
+  if (params.retryUuid && !retry) return { ok: false, error: '這一輪已更新，請確認聊天畫面。' };
+  if (prior && !retry) return { ok: false, acceptanceUnknown: true,
+    error: prior.retryBlocked ? '這輪缺少重送保護，已停止等待。' : prior.retryReady ? '雲端查不到這一輪，請用「重送」重試。' : '仍在確認雲端是否收到，不會自動重送。' };
+  const requestedUuid = retry?.uuid ?? crypto.randomUUID();
   let submissionSaved = false;
   const stopSending = () => {
+    if (retry && !submissionSaved) return;
     forgetInstantChatSubmission(params.char.id, requestedUuid);
     markReplyStopped(requestedUuid);
     const receipt = stageStoppedReplyReceipt(params.char.id, requestedUuid, Promise.resolve(''));
@@ -691,13 +713,50 @@ export const sendInstantChatTurn = async (params: {
   };
   try {
     params.signal?.throwIfAborted();
-    const { uuid } = await ActiveMsgClient.sendInstantChat({
+    if (retry) {
+      try {
+        const status = await ActiveMsgClient.getRemoteTaskStatus(retry.uuid, retry.scope);
+        if (status.state !== 'gone') {
+          adoptInstantChatSubmission(retry.charId, retry.uuid);
+          return { ok: true, uuid: retry.uuid };
+        }
+        const { since, serverNow, receipt } = await ActiveMsgClient.getInstantRetryReceipt(retry.uuid, retry.scope);
+        if (receipt === 'settled') {
+          forgetInstantChatSubmission(retry.charId, retry.uuid);
+          announcePendingChanged(retry.charId);
+          return { ok: true, settledReplay: true };
+        }
+        if (receipt === 'pending') {
+          adoptInstantChatSubmission(retry.charId, retry.uuid);
+          return { ok: true, uuid: retry.uuid };
+        }
+        if (!retry.receiptSince || since !== retry.receiptSince
+          || !isInstantRetryWithinWindow(retry.receiptServerNow, serverNow)) {
+          blockInstantChatRetry(retry.charId, retry.uuid);
+          announcePendingChanged(retry.charId);
+          return { ok: false, acceptanceUnknown: true, error: '無法確認這輪仍受重送保護，已停止等待，不會重送。' };
+        }
+        if (!listInstantChatSubmissions().some(item => item.uuid === retry.uuid && item.retryReady)) {
+          return { ok: true, uuid: retry.uuid }; // outbox adopted it while status was in flight
+        }
+      } catch {
+        return { ok: false, acceptanceUnknown: true, error: '目前無法確認原本的雲端連線，沒有重送。' };
+      }
+    }
+    const { uuid, settledReplay } = await ActiveMsgClient.sendInstantChat({
       uuid: requestedUuid,
       signal: params.signal,
-      beforeSubmit: (scope) => {
+      captureReceiptEpoch: params.messageId !== undefined,
+      retryReceiptSince: retry?.receiptSince,
+      retryOriginalServerNow: retry?.receiptServerNow,
+      beforeSubmit: (scope, receiptSince, receiptServerNow) => {
         if (submissionSaved) return;
+        if (retry && (retry.scope !== scope || retry.receiptSince !== receiptSince || !listInstantChatSubmissions().some(item => item.uuid === retry.uuid && item.retryReady))) {
+          throw new InstantChatAcceptanceUnknown();
+        }
         const startedAt = Date.now();
-        rememberInstantChatSubmission({ charId: params.char.id, charName: params.char.name ?? '', uuid: requestedUuid, scope, startedAt });
+        rememberInstantChatSubmission({ charId: params.char.id, charName: params.char.name ?? '', uuid: requestedUuid, scope, startedAt, messageId: params.messageId, receiptSince, receiptServerNow });
+        if (retry) announcePendingChanged(params.char.id);
         submissionSaved = true;
         appendInstantTraceEntry({ event: 'instant-chat-post-start', ts: new Date(startedAt).toISOString(),
           taskUuid: requestedUuid, visibility: typeof document === 'undefined' ? undefined : document.visibilityState });
@@ -723,6 +782,11 @@ export const sendInstantChatTurn = async (params: {
       markReplyStopped(uuid);
       await ActiveMsgClient.cancelTask(uuid);
       throw replyAbortError();
+    }
+    if (settledReplay) {
+      forgetInstantChatSubmission(params.char.id, requestedUuid);
+      announcePendingChanged(params.char.id);
+      return { ok: true, settledReplay: true };
     }
     // 先记待收再释放占位（finally），挡板的两个信号无缝交接，不留「都不认」的空窗。
     const canSetPending = !submissionSaved || getInstantChatPending(params.char.id)?.uuid === requestedUuid
@@ -768,11 +832,16 @@ export const sendInstantChatTurn = async (params: {
   } catch (error: any) {
     if (params.signal?.aborted) {
       // A response can be lost after the task was created. We still know which task to cancel.
-      await ActiveMsgClient.cancelTask(requestedUuid).catch(() => {});
+      if (!retry || submissionSaved) await ActiveMsgClient.cancelTask(requestedUuid).catch(() => {});
       throw error;
     }
     if (observedDuringSend.has(requestedUuid)) return { ok: true, uuid: requestedUuid };
-    if (submissionSaved && error instanceof InstantChatAcceptanceUnknown) {
+    if (retry && error instanceof InstantChatRetryExpired) {
+      blockInstantChatRetry(retry.charId, retry.uuid);
+      announcePendingChanged(retry.charId);
+      return { ok: false, acceptanceUnknown: true, error: '這輪已超過重送保護時間，沒有重送。' };
+    }
+    if ((submissionSaved || retry) && error instanceof InstantChatAcceptanceUnknown) {
       appendInstantTraceEntry({ event: 'instant-chat-acceptance-unknown', ts: new Date().toISOString(), taskUuid: requestedUuid });
       announcePendingChanged(params.char.id);
       return { ok: false, uuid: requestedUuid, acceptanceUnknown: true, error: error.message };

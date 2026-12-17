@@ -111,6 +111,14 @@ export default function FriendFeedThreadsPanel({ workerUrl, workerToken, canRepl
         {ready && posts.length === 0 && !error && <p className="text-sm opacity-70">還沒有貼文。先按「立即同步」。</p>}
         {posts.slice(0, limit).map(post => {
             const isImage = post.mediaType?.toUpperCase() === 'IMAGE';
+            const mediaType = (post.mediaType || '').toUpperCase();
+            const emptyLabel = !post.text && !isImage
+                ? post.mediaUrl && mediaType === 'CAROUSEL_ALBUM'
+                    ? '這篇只有圖片'
+                    : post.mediaUrl && mediaType === 'VIDEO'
+                        ? '這篇只有影片'
+                        : '這篇沒有文字'
+                : null;
             const permalink = threadsPermalink(post.permalink);
             return <article key={post.id} className="space-y-2 rounded-xl border p-3">
                 <div className="flex flex-wrap items-center gap-2 text-sm">
@@ -118,7 +126,7 @@ export default function FriendFeedThreadsPanel({ workerUrl, workerToken, canRepl
                     <strong className="break-all">{post.username ? '@' + post.username : (post.account === 'her' ? '已授權帳號' : '公開帳號')}</strong>
                     {Number.isFinite(post.postedAt) && post.postedAt > 0 && <span className="text-xs opacity-70">{new Date(post.postedAt).toLocaleString('zh-TW')}</span>}
                 </div>
-                {(post.text || !isImage) && <p className="whitespace-pre-wrap break-words text-sm">{post.text || '這篇沒有文字。'}</p>}
+                {(post.text || emptyLabel) && <p className="whitespace-pre-wrap break-words text-sm">{post.text || emptyLabel + (permalink && emptyLabel !== '這篇沒有文字' ? '，點原文查看。' : '。')}</p>}
                 {isImage && <FriendFeedThreadsImage key={post.mediaUrl ?? ''} mediaUrl={post.mediaUrl}
                     onRefresh={post.account === 'her' && workerUrl && workerToken ? async () => {
                         const scope = sourceVersion.current;

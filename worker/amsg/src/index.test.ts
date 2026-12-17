@@ -5540,8 +5540,18 @@ describe('即时对话的接线', () => {
     expect(response.headers.get('Access-Control-Allow-Origin')).toBe('*');
   });
 
-  it('/instant-chat 只接受 POST', async () => {
-    const response = await call('https://w.example/instant-chat', { method: 'GET' });
+  it('/instant-chat 的 GET 是憑據查詢，缺少有效 UUID 時回 400 並保留 CORS', async () => {
+    const response = await call('https://w.example/instant-chat', {
+      method: 'GET',
+      headers: { 'X-User-Id': '4ee8cac2-176f-4b1a-9628-8492628acaad' },
+    });
+    expect(response.status).toBe(400);
+    expect((await response.json()).error.code).toBe('INVALID_INSTANT_UUID');
+    expect(response.headers.get('Access-Control-Allow-Origin')).toBe('*');
+  });
+
+  it.each([['/instant-chat', 'PATCH'], ['/instant-chat/retry', 'GET']])('%s 不接受 %s', async (path, method) => {
+    const response = await call(`https://w.example${path}`, { method });
     expect(response.status).toBe(405);
     expect(response.headers.get('Access-Control-Allow-Origin')).toBe('*');
   });

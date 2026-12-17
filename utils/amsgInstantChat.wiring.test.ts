@@ -322,7 +322,7 @@ describe('Chat 界面的「正在输入…」', () => {
     expect(chatSrc).toContain('getInstantChatPending');
     expect(chatSrc).toContain('AMSG_INSTANT_CHAT_PENDING_EVENT');
     // 只订阅事件、不读一次现状的话，重开应用时灯是灭的（记录还在，回复还没到）。
-    expect(chatSrc).toMatch(/const sync = \(\) => setInstantChatPending\(/);
+    expect(chatSrc).toMatch(/const sync = \(\) => \{\s*setInstantChatPending\(/);
   });
 
   it('三个点的显示条件带上它（isTyping 在 POST 完就灭了）', () => {

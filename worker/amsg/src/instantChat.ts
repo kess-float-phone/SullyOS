@@ -1,3 +1,4 @@
+import { isInstantRetryWithinWindow } from '../../../utils/instantRetryWindow';
 import { deriveUserEncryptionKey, decryptPayload, encryptPayload } from '@rei-standard/amsg-server/cloudflare';
 import { INSTANT_INPUT_NAMESPACE } from './instantInput';
 /**
@@ -202,6 +203,8 @@ interface InstantChatEnv {
   AMSG_MASTER_KEY?: string;
 }
 
+type ReadInstantReceipt = (userId: string, uuid: string) => Promise<'pending' | 'settled' | null>;
+
 /** 上游的 UUID v4 判定（照抄它的正则，前端拿同一个 X-User-Id 跑两边）。 */
 const UUID_V4_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -354,9 +357,12 @@ export const handleInstantChat = async (args: {
   json: (status: number, body: unknown) => Response;
   /** 云端状态那步的重试梯子（单测传全零，别真等）。 */
   stateBackoffMs?: number[];
+  readReceipt?: ReadInstantReceipt;
+  receiptClock?: () => Promise<{ since: number; serverNow: number }>;
 }): Promise<Response> => {
   const { request, env, upstream, json } = args;
   const stateBackoffMs = args.stateBackoffMs ?? STATE_FORWARD_BACKOFF_MS;
+  const isRetryRequest = new URL(request.url).pathname.replace(/\/+$/, '').endsWith('/instant-chat/retry');
 
   const fail = (status: number, code: string, message: string, extra?: Record<string, unknown>) =>
     json(status, { success: false, error: { code, message, ...(extra ?? {}) } });
@@ -374,6 +380,20 @@ export const handleInstantChat = async (args: {
   if (!userId) return fail(400, 'USER_ID_REQUIRED', '缺少用户标识符');
   if (!UUID_V4_RE.test(userId)) return fail(400, 'INVALID_USER_ID_FORMAT', 'X-User-Id 必须是 UUID v4 格式');
 
+  if (request.method === 'GET' && !isRetryRequest) {
+    const uuid = new URL(request.url).searchParams.get('receiptUuid') ?? '';
+    if (!UUID_V4_RE.test(uuid) || !args.readReceipt || !args.receiptClock) return fail(400, 'INVALID_INSTANT_UUID', '缺少有效的任務 UUID。');
+    try {
+      const receipt = await args.readReceipt(userId, uuid);
+      const { since: receiptSince, serverNow } = await args.receiptClock();
+      const response = json(200, { success: true, data: { receiptHours: 48, receiptSince, serverNow, receipt } });
+      response.headers.set('Cache-Control', 'no-store');
+      return response;
+    } catch {
+      return fail(503, 'INSTANT_RECEIPT_UNAVAILABLE', '暫時無法確認即時對話是否已受理。');
+    }
+  }
+
   // ── 外壳是明文 JSON，里头两个信封是客户端加密好的。
   //    body 超阈值时客户端会先 gzip 再发（这条路上的正文是整轮聊天，最大的一份），
   //    所以读之前先过一道解压。
@@ -385,6 +405,20 @@ export const handleInstantChat = async (args: {
     body = parsed as Record<string, unknown>;
   } catch {
     return fail(400, 'INVALID_JSON', '请求体不是合法的 JSON 对象');
+  }
+  if (isRetryRequest) {
+    try {
+      const clock = await args.receiptClock?.();
+      if (!clock || !Number.isSafeInteger(body.retryReceiptSince) || body.retryReceiptSince !== clock.since) {
+        return fail(409, 'INSTANT_RECEIPT_EPOCH_CHANGED', '重送保護已變更，沒有重送。');
+      }
+      if (!isInstantRetryWithinWindow(body.retryOriginalServerNow, clock.serverNow)
+        || Number(body.retryOriginalServerNow) < clock.since) {
+        return fail(409, 'INSTANT_RECEIPT_RETRY_EXPIRED', '這輪已超過重送保護時間，沒有重送。');
+      }
+    } catch {
+      return fail(503, 'INSTANT_RECEIPT_UNAVAILABLE', '暫時無法確認即時對話是否已受理。');
+    }
   }
   if (!isEncryptedEnvelope(body.statePayload)) {
     return fail(400, 'INVALID_STATE_PAYLOAD', 'statePayload 必须是加密信封（iv / authTag / encryptedData）');
@@ -399,6 +433,8 @@ export const handleInstantChat = async (args: {
   // 绑定不可变输入后再写任何共享状态。旧客户端也走这条转换，凭据仍独立热更新。
   let inputKey = '';
   let userKey = '';
+  let requestedUuid: string | undefined;
+  const replay = (state: 'pending' | 'settled') => json(202, { status: 'accepted', uuid: requestedUuid, replay: state });
   // 本轮引用的聊天图片（见 utils/amsgChatBlobs.ts），下面在写任何东西之前先问云端缺哪几张。
   let chatBlobKeys: string[] = [];
   try {
@@ -417,6 +453,10 @@ export const handleInstantChat = async (args: {
       // 这是给包装层的，上游的 PUT /client-state 不认识它。
       delete state.chatBlobKeys;
     }
+    if (args.readReceipt && (typeof task?.uuid !== 'string' || !UUID_V4_RE.test(task.uuid) || task?.messageType !== 'instant')) {
+      return fail(400, 'INVALID_INSTANT_UUID', '即時對話需要有效的任務 UUID。');
+    }
+    requestedUuid = typeof task?.uuid === 'string' ? task.uuid : undefined;
     const charId = task?.metadata?.charId;
     if (typeof charId !== 'string' || !charId || !Array.isArray(state?.entries)) throw new Error('缺少角色状态');
     const inputEntry = state.entries.find((entry: any) => entry.namespace === amsgStateNamespace(charId) && entry.key === AMSG_FIRE_PACK_KEY);
@@ -445,9 +485,19 @@ export const handleInstantChat = async (args: {
     return fail(400, 'INVALID_INSTANT_INPUT', error instanceof Error ? error.message : '即时输入无法解密');
   }
 
+  // Read before shared writes. The D1 trigger, not this read, arbitrates races.
+  if (args.readReceipt && requestedUuid) {
+    try {
+      const prior = await args.readReceipt(userId, requestedUuid);
+      if (prior) return replay(prior);
+    } catch {
+      return fail(503, 'INSTANT_RECEIPT_UNAVAILABLE', '暫時無法確認即時對話是否已受理。');
+    }
+  }
+
   // ── 内部转发：路径跟着本次请求的挂载点走（上游按后缀匹配，worker 可能挂在子路径下）。
   const requestUrl = new URL(request.url);
-  const mountPath = requestUrl.pathname.replace(/\/+$/, '').replace(/\/instant-chat$/, '');
+  const mountPath = requestUrl.pathname.replace(/\/+$/, '').replace(/\/instant-chat(?:\/retry)?$/, '');
   const internalUrl = (path: string): string => {
     const url = new URL(request.url);
     url.pathname = `${mountPath}${path}`;
@@ -612,6 +662,15 @@ export const handleInstantChat = async (args: {
   );
   const taskBody = await readBody(taskResponse);
   if (!taskResponse.ok) {
+    // This also covers an ambiguous error after the INSERT committed.
+    if (args.readReceipt && requestedUuid) {
+      try {
+        const prior = await args.readReceipt(userId, requestedUuid);
+        if (prior) return replay(prior);
+      } catch {
+        return fail(503, 'INSTANT_RECEIPT_UNAVAILABLE', '暫時無法確認即時對話是否已受理。');
+      }
+    }
     const taskCause = readUpstreamCause(taskResponse.status, taskBody);
     return json(taskResponse.status, {
       success: false,

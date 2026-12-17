@@ -47,7 +47,7 @@ const TogetherListenSection: React.FC<{
           style={{ boxShadow: `0 2px 16px ${C.glow}08` }}>
           <div className="flex items-center -space-x-1.5">
             {companions.map(c => (
-              <button key={c.id} onClick={() => onKick(c.id)} title={`點一下讓 ${c.name} 先走`}
+              <button key={c.id} onClick={() => onKick(c.id)} title={`點一下讓 ${c.name} 先離開`}
                 className="w-6 h-6 rounded-full overflow-hidden shrink-0 active:scale-90 transition-transform"
                 style={{ border: `1.5px solid ${C.primary}` }}>
                 {c.avatar ? (
@@ -65,7 +65,7 @@ const TogetherListenSection: React.FC<{
             正在和 {companions.map(c => c.name).join('、')} 一起聽
           </span>
           <button onClick={onEnd} className="text-[10px] underline shrink-0" style={{ color: C.muted }}>
-            结束
+            結束
           </button>
         </div>
       ) : (
@@ -585,7 +585,7 @@ const MusicApp: React.FC = () => {
       <div className="flex flex-col h-full relative"
         style={{ background: `linear-gradient(180deg, #ffffff 0%, ${C.bg} 50%, ${C.bgDeep} 100%)` }}>
         <BokehBg />
-        <MizuHeader title="設置" onBack={() => setView('search')} />
+        <MizuHeader title="設定" onBack={() => setView('search')} />
         <div className="flex-1 overflow-y-auto px-4 py-4 space-y-5 text-sm relative z-10 shizuku-scrollbar">
           {/* YouTube API Key（BYOK）：每个部署的人贴自己的 Key，不用搭服务器。
               填了就直调 YouTube Data API 搜歌；没填时搜歌走 Worker 代理（如果部署了的话）。
@@ -625,7 +625,7 @@ const MusicApp: React.FC = () => {
             <div className="text-[9px] mt-1.5 italic" style={{ color: C.faint }}>
               {cfg.youtubeApiKey.trim()
                 ? '這把 Key 只用來搜歌。備份時可選擇是否包含金鑰。'
-                : '貼上自己的 YouTube Data API Key。已知的 YouTube 連結不需要 Key 就能播放。'}
+                : '貼上自己的 YouTube Data API Key。已知的 YouTube 連結不需要 Key 就能播放。建議限制為僅 YouTube Data API；網址限制只適用網頁版。'}
             </div>
           </div>
           <div className="space-y-3 pt-1">
@@ -762,10 +762,10 @@ const MusicApp: React.FC = () => {
               </div>
               <div className="flex items-center justify-between gap-2">
                 <button onClick={resetAuto} className="text-[10px] underline" style={{ color: C.muted }}>
-                  重置為均勻分佈
+                  重設為平均分布
                 </button>
                 <p className="text-[10px] flex-1 text-right" style={{ color: C.muted }}>
-                  播放時點 ⊙ 把目前時間設給那一句
+                  播放時點 ⊙，把目前時間設給該句
                 </p>
               </div>
             </div>
@@ -799,7 +799,7 @@ const MusicApp: React.FC = () => {
                             border: `1px solid ${C.primary}30`,
                             color: C.primary,
                           }}
-                          title="把這一句設到目前播放時間"
+                          title="把這句設為目前播放時間"
                         >
                           ⊙
                         </button>
@@ -823,7 +823,7 @@ const MusicApp: React.FC = () => {
                               onClick={() => seek(duration > 0 ? t / duration : 0)}
                               className="text-[9px] px-1 rounded ml-auto"
                               style={{ color: C.accent }}
-                            >跳到此處</button>
+                            >跳到這裡</button>
                           </div>
                         </div>
                       </div>

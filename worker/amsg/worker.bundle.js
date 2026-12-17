@@ -3,6 +3,77 @@
 // utils/modelOutputLanguage.ts
 var TAIWAN_TRADITIONAL_CHINESE_OUTPUT = "\u51E1\u9700\u751F\u6210\u4E2D\u6587\u7684\u6B63\u6587\u3001\u6A19\u984C\u8207\u8AAA\u660E\uFF08\u542B JSON \u7684\u81EA\u7531\u6587\u5B57\u503C\uFF09\uFF0C\u8ACB\u4F7F\u7528\u81FA\u7063\u901A\u7528\u7E41\u9AD4\u4E2D\u6587\uFF08\u53F0\u7063\u6163\u7528\u8A5E\uFF09\u3002\u82E5\u53E6\u6709\u6307\u5B9A\u8A9E\u8A00\u6216\u5B57\u9AD4\uFF0C\u8ACB\u4F9D\u6307\u5B9A\u3002\u539F\u6587\u5F15\u7528\u3001\u539F\u540D\u3001\u683C\u5F0F\u3001\u6B04\u4F4D\u540D\u7A31\u3001\u8B58\u5225\u78BC\u3001\u6A19\u8A18\u3001\u5217\u8209\u503C\u3001\u5206\u9694\u7B26\u865F\u53CA\u56FA\u5B9A\u82F1\u6587\u539F\u6A23\u4FDD\u7559\u3002";
 
+// worker/amsg/src/instantReceipt.ts
+var ttlSeconds = 48 * 60 * 60;
+var clock = "CAST(strftime('%s','now') AS INTEGER)";
+var schema = [
+  `CREATE TABLE IF NOT EXISTS sully_instant_receipt_epoch (
+    id INTEGER PRIMARY KEY CHECK (id = 1), since INTEGER NOT NULL
+  )`,
+  `INSERT OR IGNORE INTO sully_instant_receipt_epoch (id, since) VALUES (1, ${clock} * 1000)`,
+  `CREATE TABLE IF NOT EXISTS sully_instant_receipts (
+    user_id TEXT NOT NULL, uuid TEXT NOT NULL, removed_at INTEGER,
+    PRIMARY KEY (user_id, uuid)
+  )`,
+  `CREATE INDEX IF NOT EXISTS sully_instant_receipts_removed
+    ON sully_instant_receipts(removed_at) WHERE removed_at IS NOT NULL`,
+  `CREATE TRIGGER IF NOT EXISTS sully_instant_guard_v1
+    BEFORE INSERT ON scheduled_messages
+    WHEN NEW.message_type = 'instant' AND NEW.uuid IS NOT NULL AND EXISTS (
+      SELECT 1 FROM sully_instant_receipts
+      WHERE user_id = NEW.user_id AND uuid = NEW.uuid
+      AND (removed_at IS NULL OR removed_at > ${clock} - ${ttlSeconds})
+    )
+    BEGIN
+      SELECT RAISE(ABORT, 'UNIQUE constraint failed: sully_instant_receipts.uuid');
+    END`,
+  `CREATE TRIGGER IF NOT EXISTS sully_instant_accept_v1
+    AFTER INSERT ON scheduled_messages
+    WHEN NEW.message_type = 'instant' AND NEW.uuid IS NOT NULL
+    BEGIN
+      INSERT INTO sully_instant_receipts (user_id, uuid, removed_at) VALUES (NEW.user_id, NEW.uuid, NULL)
+      ON CONFLICT(user_id, uuid) DO UPDATE SET removed_at = NULL;
+    END`,
+  `CREATE TRIGGER IF NOT EXISTS sully_instant_remove_v1
+    AFTER DELETE ON scheduled_messages
+    WHEN OLD.message_type = 'instant' AND OLD.uuid IS NOT NULL
+    BEGIN
+      INSERT INTO sully_instant_receipts (user_id, uuid, removed_at) VALUES (OLD.user_id, OLD.uuid, ${clock} + 1)
+      ON CONFLICT(user_id, uuid) DO UPDATE SET removed_at = excluded.removed_at;
+    END`
+];
+var initialized = /* @__PURE__ */ new WeakMap();
+function ensureReceipts(db) {
+  let ready = initialized.get(db);
+  if (!ready) {
+    ready = db.batch(schema.map((sql) => db.prepare(sql))).catch((error) => {
+      initialized.delete(db);
+      throw error;
+    });
+    initialized.set(db, ready);
+  }
+  return ready;
+}
+async function readInstantReceipt(db, userId, uuid) {
+  await ensureReceipts(db);
+  const row = await db.prepare(`SELECT removed_at FROM sully_instant_receipts
+    WHERE user_id = ? AND uuid = ? AND (removed_at IS NULL OR removed_at > ${clock} - ?)`).bind(userId, uuid, ttlSeconds).first();
+  return row ? row.removed_at === null ? "pending" : "settled" : null;
+}
+async function maintainInstantReceipts(db) {
+  await ensureReceipts(db);
+  await db.prepare(`DELETE FROM sully_instant_receipts WHERE rowid IN (
+    SELECT rowid FROM sully_instant_receipts WHERE removed_at <= ${clock} - ?
+    ORDER BY removed_at LIMIT 500
+  )`).bind(ttlSeconds).run();
+}
+async function instantReceiptClock(db) {
+  await ensureReceipts(db);
+  const row = await db.prepare(`SELECT since, ${clock} * 1000 AS serverNow FROM sully_instant_receipt_epoch WHERE id = 1`).first();
+  if (!row || !Number.isSafeInteger(row.since) || row.since <= 0 || !Number.isSafeInteger(row.serverNow) || row.serverNow < row.since) throw new Error("Missing instant receipt epoch");
+  return row;
+}
+
 // worker/line/src/activity-timeline.ts
 var ACTIVITY_ORIGINS = [
   "line_dm",
@@ -10876,8 +10947,8 @@ function createSingleUserContextManager({ db, masterKey, serverToken } = {}) {
     };
   }
   async function initializeTenant() {
-    const schema = await db.initSchema();
-    return { tenantId: "single", schema };
+    const schema2 = await db.initSchema();
+    return { tenantId: "single", schema: schema2 };
   }
   return { resolveTenant, initializeTenant };
 }
@@ -12729,9 +12800,9 @@ async function getSchemaVersion(db) {
 async function ensureSchema(db) {
   const before = await getSchemaVersion(db);
   if (before.ok) return { ...before, migrated: false, schema: null };
-  const schema = await db.initSchema();
+  const schema2 = await db.initSchema();
   const after = await getSchemaVersion(db);
-  return { ...after, migrated: true, schema };
+  return { ...after, migrated: true, schema: schema2 };
 }
 var INSTANT_TICK_BINDING = "AMSG_INSTANT_TICK";
 var UUID_KEY = "uuid";
@@ -14213,13 +14284,13 @@ var stripQuotes2 = (s) => {
   const m = t.match(/^(['"`「『])([\s\S]*)(['"`」』])$/);
   return m ? m[2] : t;
 };
-var positionalKeys = (schema) => {
-  const props = schema?.properties ? Object.keys(schema.properties) : [];
-  const req = Array.isArray(schema?.required) ? schema.required.filter((k) => props.includes(k)) : [];
+var positionalKeys = (schema2) => {
+  const props = schema2?.properties ? Object.keys(schema2.properties) : [];
+  const req = Array.isArray(schema2?.required) ? schema2.required.filter((k) => props.includes(k)) : [];
   return [...req, ...props.filter((k) => !req.includes(k))];
 };
-var coerceBySchema = (value, schema, key) => {
-  const type = schema?.properties?.[key]?.type;
+var coerceBySchema = (value, schema2, key) => {
+  const type = schema2?.properties?.[key]?.type;
   const v = stripQuotes2(value);
   if (type === "number" || type === "integer") {
     const n = Number(v);
@@ -14257,7 +14328,7 @@ var splitTopLevel = (s) => {
   if (cur.trim()) out.push(cur);
   return out;
 };
-var parseFakedArgs = (inner, schema) => {
+var parseFakedArgs = (inner, schema2) => {
   const t = inner.trim();
   if (!t) return {};
   if (t.startsWith("{")) {
@@ -14275,15 +14346,15 @@ var parseFakedArgs = (inner, schema) => {
     const args2 = {};
     for (const p of parts) {
       const m = p.match(/^\s*([A-Za-z_]\w*)\s*[=:]\s*([\s\S]*)$/);
-      if (m) args2[m[1]] = coerceBySchema(m[2], schema, m[1]);
+      if (m) args2[m[1]] = coerceBySchema(m[2], schema2, m[1]);
     }
     return args2;
   }
-  const keys = positionalKeys(schema);
+  const keys = positionalKeys(schema2);
   const args = {};
   parts.forEach((p, i) => {
     const key = keys[i];
-    if (key) args[key] = coerceBySchema(p, schema, key);
+    if (key) args[key] = coerceBySchema(p, schema2, key);
   });
   return args;
 };
@@ -14298,7 +14369,7 @@ var extractTextFakedMcpCalls = (content, resolve, opts = {}) => {
   const found = [];
   const seen = /* @__PURE__ */ new Set();
   for (const [name, { exposed, hit }] of lookup) {
-    const schema = hit.tool.inputSchema;
+    const schema2 = hit.tool.inputSchema;
     const esc = escapeRegExp(name);
     const parenRe = new RegExp(`(^|[^\\w./])${esc}\\s*\\(([^)]*)\\)`, "g");
     for (const m of content.matchAll(parenRe)) {
@@ -14310,7 +14381,7 @@ var extractTextFakedMcpCalls = (content, resolve, opts = {}) => {
         exposedName: exposed,
         server: hit.server,
         toolName: hit.toolName,
-        args: parseFakedArgs(m[2], schema),
+        args: parseFakedArgs(m[2], schema2),
         matched,
         index: (m.index ?? 0) + m[1].length
       });
@@ -14321,13 +14392,13 @@ var extractTextFakedMcpCalls = (content, resolve, opts = {}) => {
       const key = `${exposed}|${matched.trim()}`;
       if (seen.has(key)) continue;
       seen.add(key);
-      const keys = positionalKeys(schema);
+      const keys = positionalKeys(schema2);
       const value = stripQuotes2(m[2].replace(/[。！？!?…\s]+$/, ""));
       found.push({
         exposedName: exposed,
         server: hit.server,
         toolName: hit.toolName,
-        args: keys.length ? { [keys[0]]: coerceBySchema(value, schema, keys[0]) } : {},
+        args: keys.length ? { [keys[0]]: coerceBySchema(value, schema2, keys[0]) } : {},
         matched,
         index: (m.index ?? 0) + m[1].length
       });
@@ -14558,27 +14629,27 @@ var ensureInitializedCore = async (target, session, timeoutMs) => {
   await session.initPromise;
 };
 var isRecord = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
-var resolveLocalSchemaRef = (schema, rootSchema) => {
-  const ref = typeof schema?.$ref === "string" ? schema.$ref : "";
-  if (!ref.startsWith("#/")) return schema;
+var resolveLocalSchemaRef = (schema2, rootSchema) => {
+  const ref = typeof schema2?.$ref === "string" ? schema2.$ref : "";
+  if (!ref.startsWith("#/")) return schema2;
   const resolved = ref.slice(2).split("/").reduce((current, part) => {
     const key = part.replace(/~1/g, "/").replace(/~0/g, "~");
     return current?.[key];
   }, rootSchema);
-  return resolved || schema;
+  return resolved || schema2;
 };
-var schemaAccepts = (schema, kind) => {
-  const types = Array.isArray(schema?.type) ? schema.type : [schema?.type];
+var schemaAccepts = (schema2, kind) => {
+  const types = Array.isArray(schema2?.type) ? schema2.type : [schema2?.type];
   if (types.includes(kind)) return true;
-  if (kind === "object" && schema?.properties) return true;
-  if (kind === "array" && schema?.items) return true;
-  return [...schema?.oneOf || [], ...schema?.anyOf || []].some((item) => schemaAccepts(item, kind));
+  if (kind === "object" && schema2?.properties) return true;
+  if (kind === "array" && schema2?.items) return true;
+  return [...schema2?.oneOf || [], ...schema2?.anyOf || []].some((item) => schemaAccepts(item, kind));
 };
 var normalizeMcpValueBySchema = (value, rawSchema, rootSchema, depth) => {
   if (!rawSchema || depth > 20) return value;
-  const schema = resolveLocalSchemaRef(rawSchema, rootSchema);
-  const acceptsObject = schemaAccepts(schema, "object");
-  const acceptsArray = schemaAccepts(schema, "array");
+  const schema2 = resolveLocalSchemaRef(rawSchema, rootSchema);
+  const acceptsObject = schemaAccepts(schema2, "object");
+  const acceptsArray = schemaAccepts(schema2, "array");
   let normalized = value;
   if (typeof normalized === "string" && (acceptsObject || acceptsArray)) {
     for (let i = 0; i < 3 && typeof normalized === "string"; i++) {
@@ -14593,7 +14664,7 @@ var normalizeMcpValueBySchema = (value, rawSchema, rootSchema, depth) => {
     const decodedMatchesSchema = acceptsObject && isRecord(normalized) || acceptsArray && Array.isArray(normalized);
     if (!decodedMatchesSchema) normalized = value;
   }
-  const alternatives = [...schema?.oneOf || [], ...schema?.anyOf || []];
+  const alternatives = [...schema2?.oneOf || [], ...schema2?.anyOf || []];
   if (alternatives.length) {
     const matching = alternatives.find(
       (item) => isRecord(normalized) && schemaAccepts(item, "object") || Array.isArray(normalized) && schemaAccepts(item, "array")
@@ -14602,25 +14673,25 @@ var normalizeMcpValueBySchema = (value, rawSchema, rootSchema, depth) => {
   }
   if (isRecord(normalized) && acceptsObject) {
     const result = { ...normalized };
-    const properties = schema?.properties || {};
+    const properties = schema2?.properties || {};
     for (const [key, childSchema] of Object.entries(properties)) {
       if (key in result) result[key] = normalizeMcpValueBySchema(result[key], childSchema, rootSchema, depth + 1);
     }
-    if (schema?.additionalProperties && typeof schema.additionalProperties === "object") {
+    if (schema2?.additionalProperties && typeof schema2.additionalProperties === "object") {
       for (const key of Object.keys(result)) {
         if (!(key in properties)) {
-          result[key] = normalizeMcpValueBySchema(result[key], schema.additionalProperties, rootSchema, depth + 1);
+          result[key] = normalizeMcpValueBySchema(result[key], schema2.additionalProperties, rootSchema, depth + 1);
         }
       }
     }
-    for (const item of schema?.allOf || []) {
+    for (const item of schema2?.allOf || []) {
       const merged = normalizeMcpValueBySchema(result, item, rootSchema, depth + 1);
       if (isRecord(merged)) Object.assign(result, merged);
     }
     return result;
   }
-  if (Array.isArray(normalized) && acceptsArray && schema?.items) {
-    return normalized.map((item) => normalizeMcpValueBySchema(item, schema.items, rootSchema, depth + 1));
+  if (Array.isArray(normalized) && acceptsArray && schema2?.items) {
+    return normalized.map((item) => normalizeMcpValueBySchema(item, schema2.items, rootSchema, depth + 1));
   }
   return normalized;
 };
@@ -14757,9 +14828,9 @@ var buildMcpFireBlock = (resolve, opts) => {
       lines.push(`- ${exposed}${desc ? `\uFF1A${desc}` : ""}${multiServer ? `\uFF08\u6765\u6E90: ${server.name}\uFF09` : ""}`);
       continue;
     }
-    const schema = tool.inputSchema || {};
-    const required = new Set(Array.isArray(schema.required) ? schema.required : []);
-    const args = Object.entries(schema.properties || {}).map(([name, d]) => `${name}${required.has(name) ? "*" : ""}:${d?.type || "any"}`);
+    const schema2 = tool.inputSchema || {};
+    const required = new Set(Array.isArray(schema2.required) ? schema2.required : []);
+    const args = Object.entries(schema2.properties || {}).map(([name, d]) => `${name}${required.has(name) ? "*" : ""}:${d?.type || "any"}`);
     lines.push(`- ${exposed}(${args.join(", ")})${desc ? `\uFF1A${desc}` : ""}${multiServer ? `\uFF08\u6765\u6E90: ${server.name}\uFF09` : ""}`);
   }
   const howTo = opts.mode === "native" ? "\u9700\u8981\u65F6\u76F4\u63A5\u901A\u8FC7\u7CFB\u7EDF\u7684\u5DE5\u5177\u8C03\u7528\u63A5\u53E3\u53D1\u8D77\uFF08\u7CFB\u7EDF\u4F1A\u81EA\u52A8\u6267\u884C\u5E76\u628A\u7ED3\u679C\u7ED9\u4F60\uFF09\uFF0C\u4E0D\u8981\u628A\u5DE5\u5177\u540D\u548C\u53C2\u6570\u5199\u8FDB\u6B63\u6587\u3002" : '\u9700\u8981\u5DE5\u5177\u65F6\uFF0C\u5355\u72EC\u8F93\u51FA\u4E00\u884C tool_name({"\u53C2\u6570":"\u503C"})\uFF0C\u7CFB\u7EDF\u4F1A\u4EE3\u4E3A\u6267\u884C\u5E76\u628A\u7ED3\u679C\u7ED9\u4F60\uFF0C\u7136\u540E\u4F60\u7EE7\u7EED\u5199\u3002* \u8868\u793A\u5FC5\u586B\u53C2\u6570\u3002';
@@ -17444,6 +17515,12 @@ var renderWorldbookRolls = (template, rolls, random = Math.random, kind) => {
   });
 };
 
+// utils/instantRetryWindow.ts
+var MAX_RETRY_AGE_MS = 47 * 60 * 6e4;
+function isInstantRetryWithinWindow(original, current) {
+  return typeof original === "number" && typeof current === "number" && Number.isSafeInteger(original) && Number.isSafeInteger(current) && original > 0 && current >= original && current - original < MAX_RETRY_AGE_MS;
+}
+
 // utils/timeFramingNote.ts
 var TIME_FRAMING_CONVERSATIONAL = "\u65F6\u95F4\u662F\u4F60\u6B64\u523B\u6240\u5904\u7684\u80CC\u666F\uFF1A\u5B83\u4F1A\u6E17\u8FDB\u4F60\u7684\u8BED\u6C14\u3001\u4F60\u7684\u72B6\u6001\u3001\u4F60\u987A\u53E3\u63D0\u8D77\u7684\u4E8B\u3002\u81F3\u4E8E\u8FD9\u6BB5\u8BDD\u804A\u5230\u54EA\u513F\u3001\u8981\u4E0D\u8981\u7EE7\u7EED\uFF0C\u8DDF\u7740\u4F60\u4EEC\u6B63\u5728\u8BF4\u7684\u4E8B\u60C5\u8D70\u2014\u2014\u8BDD\u9898\u81EA\u5DF1\u4F1A\u8D70\u5230\u8BE5\u7ED3\u675F\u7684\u5730\u65B9\u3002\u5BF9\u65B9\u5728\u8FD9\u4E2A\u70B9\u8FD8\u5728\u8DDF\u4F60\u8BF4\u8BDD\uFF0C\u672C\u8EAB\u5C31\u662F ta \u7684\u9009\u62E9\u3002";
 var TIME_AWARENESS_NOTE = "\u8BF7\u636E\u6B64\u81EA\u7136\u5730\u62E5\u6709\u771F\u5B9E\u7684\u65F6\u95F4\u89C2\u5FF5\uFF08\u65E9\u665A\u4F5C\u606F\u3001\u5DE5\u4F5C\u65E5/\u5468\u672B\u3001\u8DDD\u79BB\u4E0A\u6B21\u4E92\u52A8\u591A\u4E45\u7B49\uFF09\uFF0C\u4E0D\u8981\u51ED\u7A7A\u5047\u8BBE\u65F6\u95F4\u3002";
@@ -17543,6 +17620,7 @@ var isEncryptedEnvelope2 = (value) => {
 var handleInstantChat = async (args) => {
   const { request, env, upstream: upstream2, json } = args;
   const stateBackoffMs = args.stateBackoffMs ?? STATE_FORWARD_BACKOFF_MS;
+  const isRetryRequest = new URL(request.url).pathname.replace(/\/+$/, "").endsWith("/instant-chat/retry");
   const fail3 = (status, code, message, extra) => json(status, { success: false, error: { code, message, ...extra ?? {} } });
   const token = (env.AMSG_SERVER_TOKEN ?? "").trim();
   const clientToken = request.headers.get("X-Client-Token") ?? "";
@@ -17554,6 +17632,19 @@ var handleInstantChat = async (args) => {
   const userId = request.headers.get("X-User-Id") ?? "";
   if (!userId) return fail3(400, "USER_ID_REQUIRED", "\u7F3A\u5C11\u7528\u6237\u6807\u8BC6\u7B26");
   if (!UUID_V4_RE.test(userId)) return fail3(400, "INVALID_USER_ID_FORMAT", "X-User-Id \u5FC5\u987B\u662F UUID v4 \u683C\u5F0F");
+  if (request.method === "GET" && !isRetryRequest) {
+    const uuid2 = new URL(request.url).searchParams.get("receiptUuid") ?? "";
+    if (!UUID_V4_RE.test(uuid2) || !args.readReceipt || !args.receiptClock) return fail3(400, "INVALID_INSTANT_UUID", "\u7F3A\u5C11\u6709\u6548\u7684\u4EFB\u52D9 UUID\u3002");
+    try {
+      const receipt = await args.readReceipt(userId, uuid2);
+      const { since: receiptSince, serverNow } = await args.receiptClock();
+      const response = json(200, { success: true, data: { receiptHours: 48, receiptSince, serverNow, receipt } });
+      response.headers.set("Cache-Control", "no-store");
+      return response;
+    } catch {
+      return fail3(503, "INSTANT_RECEIPT_UNAVAILABLE", "\u66AB\u6642\u7121\u6CD5\u78BA\u8A8D\u5373\u6642\u5C0D\u8A71\u662F\u5426\u5DF2\u53D7\u7406\u3002");
+    }
+  }
   let body;
   try {
     const text2 = await readMaybeGzippedBody(request);
@@ -17562,6 +17653,19 @@ var handleInstantChat = async (args) => {
     body = parsed;
   } catch {
     return fail3(400, "INVALID_JSON", "\u8BF7\u6C42\u4F53\u4E0D\u662F\u5408\u6CD5\u7684 JSON \u5BF9\u8C61");
+  }
+  if (isRetryRequest) {
+    try {
+      const clock2 = await args.receiptClock?.();
+      if (!clock2 || !Number.isSafeInteger(body.retryReceiptSince) || body.retryReceiptSince !== clock2.since) {
+        return fail3(409, "INSTANT_RECEIPT_EPOCH_CHANGED", "\u91CD\u9001\u4FDD\u8B77\u5DF2\u8B8A\u66F4\uFF0C\u6C92\u6709\u91CD\u9001\u3002");
+      }
+      if (!isInstantRetryWithinWindow(body.retryOriginalServerNow, clock2.serverNow) || Number(body.retryOriginalServerNow) < clock2.since) {
+        return fail3(409, "INSTANT_RECEIPT_RETRY_EXPIRED", "\u9019\u8F2A\u5DF2\u8D85\u904E\u91CD\u9001\u4FDD\u8B77\u6642\u9593\uFF0C\u6C92\u6709\u91CD\u9001\u3002");
+      }
+    } catch {
+      return fail3(503, "INSTANT_RECEIPT_UNAVAILABLE", "\u66AB\u6642\u7121\u6CD5\u78BA\u8A8D\u5373\u6642\u5C0D\u8A71\u662F\u5426\u5DF2\u53D7\u7406\u3002");
+    }
   }
   if (!isEncryptedEnvelope2(body.statePayload)) {
     return fail3(400, "INVALID_STATE_PAYLOAD", "statePayload \u5FC5\u987B\u662F\u52A0\u5BC6\u4FE1\u5C01\uFF08iv / authTag / encryptedData\uFF09");
@@ -17574,6 +17678,8 @@ var handleInstantChat = async (args) => {
   }
   let inputKey = "";
   let userKey = "";
+  let requestedUuid;
+  const replay = (state) => json(202, { status: "accepted", uuid: requestedUuid, replay: state });
   let chatBlobKeys = [];
   try {
     if (!env.AMSG_MASTER_KEY) throw new Error("Worker \u7F3A\u5C11 AMSG_MASTER_KEY");
@@ -17591,6 +17697,10 @@ var handleInstantChat = async (args) => {
       chatBlobKeys = keys;
       delete state.chatBlobKeys;
     }
+    if (args.readReceipt && (typeof task?.uuid !== "string" || !UUID_V4_RE.test(task.uuid) || task?.messageType !== "instant")) {
+      return fail3(400, "INVALID_INSTANT_UUID", "\u5373\u6642\u5C0D\u8A71\u9700\u8981\u6709\u6548\u7684\u4EFB\u52D9 UUID\u3002");
+    }
+    requestedUuid = typeof task?.uuid === "string" ? task.uuid : void 0;
     const charId = task?.metadata?.charId;
     if (typeof charId !== "string" || !charId || !Array.isArray(state?.entries)) throw new Error("\u7F3A\u5C11\u89D2\u8272\u72B6\u6001");
     const inputEntry = state.entries.find((entry) => entry.namespace === amsgStateNamespace(charId) && entry.key === AMSG_FIRE_PACK_KEY);
@@ -17618,8 +17728,16 @@ var handleInstantChat = async (args) => {
   } catch (error) {
     return fail3(400, "INVALID_INSTANT_INPUT", error instanceof Error ? error.message : "\u5373\u65F6\u8F93\u5165\u65E0\u6CD5\u89E3\u5BC6");
   }
+  if (args.readReceipt && requestedUuid) {
+    try {
+      const prior = await args.readReceipt(userId, requestedUuid);
+      if (prior) return replay(prior);
+    } catch {
+      return fail3(503, "INSTANT_RECEIPT_UNAVAILABLE", "\u66AB\u6642\u7121\u6CD5\u78BA\u8A8D\u5373\u6642\u5C0D\u8A71\u662F\u5426\u5DF2\u53D7\u7406\u3002");
+    }
+  }
   const requestUrl = new URL(request.url);
-  const mountPath = requestUrl.pathname.replace(/\/+$/, "").replace(/\/instant-chat$/, "");
+  const mountPath = requestUrl.pathname.replace(/\/+$/, "").replace(/\/instant-chat(?:\/retry)?$/, "");
   const internalUrl = (path) => {
     const url = new URL(request.url);
     url.pathname = `${mountPath}${path}`;
@@ -17756,6 +17874,14 @@ var handleInstantChat = async (args) => {
   );
   const taskBody = await readBody(taskResponse);
   if (!taskResponse.ok) {
+    if (args.readReceipt && requestedUuid) {
+      try {
+        const prior = await args.readReceipt(userId, requestedUuid);
+        if (prior) return replay(prior);
+      } catch {
+        return fail3(503, "INSTANT_RECEIPT_UNAVAILABLE", "\u66AB\u6642\u7121\u6CD5\u78BA\u8A8D\u5373\u6642\u5C0D\u8A71\u662F\u5426\u5DF2\u53D7\u7406\u3002");
+      }
+    }
     const taskCause = readUpstreamCause(taskResponse.status, taskBody);
     return json(taskResponse.status, {
       success: false,
@@ -24076,17 +24202,17 @@ var inspectPushDelivery = async (db, registeredAtMs) => {
   }
 };
 var inspectStorage = async (env, probe) => {
-  const { schema, error: schemaError } = probe;
+  const { schema: schema2, error: schemaError } = probe;
   const db = env.DB;
   if (typeof db?.prepare !== "function") return { reachable: false };
   try {
     const tables = await db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all();
     const present = new Set((tables.results || []).map((row) => row.name));
-    const { missingTables, missingColumns } = splitSchemaMissing(schema?.missing ?? []);
+    const { missingTables, missingColumns } = splitSchemaMissing(schema2?.missing ?? []);
     if (!present.has("scheduled_messages")) {
       return { reachable: true, missingTables, missingColumns, schemaReady: false, schemaError };
     }
-    const schemaReady = schema ? missingTables.length === 0 && missingColumns.length === 0 : null;
+    const schemaReady = schema2 ? missingTables.length === 0 && missingColumns.length === 0 : null;
     const nowIso = (/* @__PURE__ */ new Date()).toISOString();
     const stats = await db.prepare(
       `SELECT COUNT(*) AS pending,
@@ -24360,15 +24486,22 @@ var src_default = {
         });
       }
     }
-    if (pathname.endsWith("/instant-chat")) {
+    if (pathname.endsWith("/instant-chat") || pathname.endsWith("/instant-chat/retry")) {
       if (method === "OPTIONS") return new Response(null, { status: 204, headers: CORS_HEADERS });
-      if (method !== "POST") {
+      if (method !== "POST" && (method !== "GET" || pathname.endsWith("/instant-chat/retry"))) {
         return jsonWithCors(405, {
           success: false,
-          error: { code: "METHOD_NOT_ALLOWED", message: "/instant-chat \u53EA\u63A5\u53D7 POST" }
+          error: { code: "METHOD_NOT_ALLOWED", message: "\u5373\u6642\u5C0D\u8A71\u8DEF\u5F91\u4E0D\u63A5\u53D7\u9019\u500B\u8ACB\u6C42\u65B9\u6CD5\u3002" }
         });
       }
-      return handleInstantChat({ request, env, upstream, json: jsonWithCors });
+      return handleInstantChat({
+        request,
+        env,
+        upstream,
+        json: jsonWithCors,
+        readReceipt: (userId, uuid) => readInstantReceipt(env.DB, userId, uuid),
+        receiptClock: () => instantReceiptClock(env.DB)
+      });
     }
     if (pathname.endsWith("/test-push")) {
       if (method === "OPTIONS") return new Response(null, { status: 204, headers: CORS_HEADERS });
@@ -24472,6 +24605,13 @@ var src_default = {
         }
         await ensureSchemaOnce(env.DB, SCHEMA_VERSION, () => upstream.ensureSchema(env));
         const outcome = await upstream.scheduled(event, env);
+        if (new Date(event.scheduledTime).getUTCMinutes() === 0) {
+          try {
+            await maintainInstantReceipts(env.DB);
+          } catch (error) {
+            console.warn("[amsg] \u5373\u6642\u5C0D\u8A71\u6191\u64DA\u6E05\u7406\u5931\u6557", summarizeErrorCause(error, "request").name);
+          }
+        }
         await recordTickOutcome(env.DB, outcome);
       }
     );

@@ -1173,7 +1173,7 @@ iOS 安装包在「通知与设备」默认选「系统推送」（通过苹果�
 ### 七夕梦境
 七夕已有夢境記錄 → 可回看，或選「开始新的一次」重新召回並生成；舊記錄保留到新一次完成。
 
-## 音乐 | 播放 | 放歌 | 听歌 | 一首歌 | YouTube | MV | 一起听 | 共聽 | 歌单 | 角色歌單 | 本地音乐 | 导入音频 | 歌词对轴 | 歌词比歌声慢
+## 音乐 | 播放 | 放歌 | 听歌 | 一首歌 | YouTube | MV | 一起听 | 共聽 | 歌单 | 角色歌單 | 角色歌单 | 本地音乐 | 导入音频 | 歌词对轴 | 歌词比歌声慢
 能力：搜尋 YouTube 歌曲、貼連結邊播邊聊、邀角色一起聽、角色歌單、匯入本機音訊播放
 核对：[MusicApp.tsx](../apps/MusicApp.tsx)、[YouTube 音樂](youtube-music.md)、[本機音樂](local-music.md)、[LocalLibraryPage.tsx](../apps/music/LocalLibraryPage.tsx)
 

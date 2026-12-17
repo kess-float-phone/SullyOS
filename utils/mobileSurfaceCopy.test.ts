@@ -66,7 +66,7 @@ it('changes only the specified event card subtitles and the MusicApp YouTube set
     expect(events).toContain('recordKey={QIXI_DEMO_RECORD_KEY}');
     expect(events).toContain('recordKey={LIKE520_RECORD_KEY}');
     const music=readFileSync(path.resolve(__dirname,'../apps/MusicApp.tsx'),'utf8');
-    expect(music).toContain('<MizuHeader title="設置" onBack={() => setView(\'search\')} />');
+    expect(music).toContain('<MizuHeader title="設定" onBack={() => setView(\'search\')} />');
     const connect=readFileSync(path.resolve(__dirname,'../apps/music/YouTubeConnectPanel.tsx'),'utf8');
     expect(connect).toContain('<MizuHeader title="設定 YouTube 搜歌" onBack={onBack} />');
 });
