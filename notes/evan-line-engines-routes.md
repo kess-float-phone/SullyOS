@@ -1,6 +1,6 @@
 # LINE Worker 五引擎 11 條路由 × App 對照（master 071fea60，唯讀）
 
-結論：11 條全部未接。App（apps/、components/、utils/ 非測試檔）沒有任何地方呼叫這些路徑；唯一從 App 端碰到 engines.ts 的是測試 utils/braveLocale.test.ts:3 直接 import searchBackground（驗 Brave 參數，不是打路由）。
+結論：App 沒有任何地方呼叫這 11 組 LINE Worker 路由（10 個 path，/location-state 有 GET 和 POST）。字面上有命中但不是 LINE Worker 呼叫的有兩處：utils/realtimeWorldCore.ts:134 的 /weather 是直接打 OpenWeatherMap；utils/braveLocale.test.ts:3 是測試直接 import searchBackground，不是 App 發出路由。（2026-12-17 依 Rafayel 複驗 553fd530 把「grep 0 筆」改成「0 筆 LINE Worker 呼叫」。）
 路由入口：worker/line/src/index.ts:1432 → engines.ts handleEnginesRequest（https://github.com/kess-float-phone/SullyOS/blob/071fea60b9f862170eb6bc15495060ed87e3cfa1/worker/line/src/index.ts#L1432）
 
 | # | 路由 | Worker 位置 | App 呼叫 | 糯米現成對應（供參考） |
@@ -17,5 +17,6 @@
 | 10 | GET /weather | engines.ts:663 | 未接 | 天氣 utils/weatherSources.ts、utils/realtimeWorldCore.ts:19、utils/characterWeather.ts:8 |
 | 11 | POST /search-dry-run | engines.ts:669 | 未接 | 搜尋 utils/realtimeFetchCore.ts:72 performSearch |
 
-查法：在 master 071fea60 對每個路徑字串 grep 全 repo（排除 node_modules、worker/），App 端 0 筆。
+查法：在 master 071fea60 對每個路徑字串 grep 全 repo（排除 node_modules、worker/），App 端沒有打向 LINE Worker 的呼叫；字面命中逐一看過，見上方結論。
+不要把「11 組路由未接」讀成「原生功能不存在」：日記、行程、位置、天氣、搜尋、社群都有原生實作，見右欄。
 附註：我先前寫的未推送草稿（只接 /social-suggest 等）已撤回，存 line-engines-wip.patch，未 commit。
