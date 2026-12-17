@@ -8,7 +8,7 @@ export default function AmsgTabBar({ tabs, selected, onSelect, label, prefix, ve
   return <div role="tablist" aria-label={label} aria-orientation={vertical ? 'vertical' : 'horizontal'} className={vertical ? 'amsg-sidebar-tabs' : 'amsg-config-tabs'}>
     {tabs.map((tab, index) => <button
       key={tab.id} type="button" role="tab" id={`${prefix}-tab-${tab.id}`} aria-controls={panelId || `${prefix}-panel-${tab.id}`}
-      aria-label={tab.label} aria-description={tab.attention ? '有待处理事项' : undefined}
+      aria-label={tab.label} aria-description={tab.attention ? '有待處理事項' : undefined}
       aria-selected={selected === tab.id} tabIndex={selected === tab.id ? 0 : -1} onClick={() => onSelect(tab.id)}
       onKeyDown={event => {
         const nextKey = vertical ? 'ArrowDown' : 'ArrowRight', previousKey = vertical ? 'ArrowUp' : 'ArrowLeft';

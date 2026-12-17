@@ -9,8 +9,8 @@ export default function AmsgConnectionGate({ connected, onConnect, description =
 }) {
   return <>
     {!connected && <div className="amsg-connect-notice" role="note">
-      <div><strong>先连接你的后台</strong><p>{description}</p></div>
-      <button type="button" onClick={onConnect}>去连接后台 <span aria-hidden="true">›</span></button>
+      <div><strong>先連線你的後台</strong><p>{description}</p></div>
+      <button type="button" onClick={onConnect}>去連線後台 <span aria-hidden="true">›</span></button>
     </div>}
     <fieldset disabled={!connected} aria-disabled={!connected || undefined} {...(!connected ? { inert: '' } : {})} className="amsg-connection-gated">
       {children}

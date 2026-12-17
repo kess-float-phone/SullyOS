@@ -33,35 +33,35 @@ export interface ThirdPartyPushProviderMeta {
 export const THIRD_PARTY_PUSH_PROVIDERS: readonly ThirdPartyPushProviderMeta[] = [
     {
         id: 'wxpusher',
-        label: 'WxPusher（推荐）',
+        label: 'WxPusher（推薦）',
         shortLabel: 'WxPusher',
-        badge: 'iOS / 安卓全厂牌 / 纯血鸿蒙',
+        badge: 'iOS / 安卓全廠牌 / 純血鴻蒙',
         tokenLabel: 'SPT (Simple Push Token)',
         tokenPlaceholder: '例如：SPT_xxxxxxxxxxxxxxxxxxxxxxxx',
         supportsCustomServer: false,
-        helpText: '支持 iOS、安卓各家系统级推送与纯血鸿蒙（HarmonyOS NEXT），个人免费且无需科学上网。在 WxPusher App 或公众号获取 SPT_ 开头的极简推送 Token 填入即可。',
+        helpText: '支援 iOS、安卓各家系統級推送與純血鴻蒙（HarmonyOS NEXT），個人免費且無需科學上網。在 WxPusher App 或公眾號獲取 SPT_ 開頭的極簡推送 Token 填入即可。',
     },
     {
         id: 'bark',
-        label: 'Bark（支持角色头像）',
+        label: 'Bark（支援角色大頭貼）',
         shortLabel: 'Bark',
-        badge: 'iOS 锁屏显示角色头像',
+        badge: 'iOS 鎖屏顯示角色大頭貼',
         tokenLabel: 'Device Key 或推送 URL',
         tokenPlaceholder: '例如：AbCdEfGh123456 或 https://api.day.app/AbCdEfGh123456/',
         supportsCustomServer: true,
         defaultServerOrigin: DEFAULT_BARK_SERVER_ORIGIN,
-        helpText: '专为 iOS 打造（走苹果 APNs），支持在锁屏通知横幅上直接显示角色头像（需角色头像为公开 http/https 链接）。直接粘贴 Bark 首页复制的链接或 Device Key 即可。',
+        helpText: 'iOS 專用（APNs），鎖屏通知可顯示角色大頭貼（需公開連結）。貼上 Bark 連結或 Device Key 即可。',
     },
     {
         id: 'meow',
-        label: 'MeoW（纯血鸿蒙备用）',
+        label: 'MeoW（純血鴻蒙備用）',
         shortLabel: 'MeoW',
-        badge: '纯血鸿蒙 / iOS / 安卓备用',
-        tokenLabel: '昵称 (Nickname) 或推送 URL',
+        badge: '純血鴻蒙 / iOS / 安卓備用',
+        tokenLabel: '暱稱 (Nickname) 或推送 URL',
         tokenPlaceholder: '例如：my_nickname 或 https://api.chuckfang.com/my_nickname/',
         supportsCustomServer: true,
         defaultServerOrigin: DEFAULT_MEOW_SERVER_ORIGIN,
-        helpText: '针对纯血鸿蒙（HarmonyOS NEXT）用户的备用推送通道，打开 MeoW App 设置好昵称后填入即可。',
+        helpText: '針對純血鴻蒙（HarmonyOS NEXT）使用者的備用推送通道，開啟 MeoW App 設定好暱稱後填入即可。',
     },
 ] as const;
 
@@ -177,7 +177,7 @@ export function validateThirdPartyPushConfig(config?: Partial<ThirdPartyPushConf
 export function buildThirdPartyPushEndpoint(config: ThirdPartyPushConfig): string {
     const validation = validateThirdPartyPushConfig(config);
     if (!validation.ok || !validation.normalized) {
-        throw new Error(validation.error || '第三方推送配置无效');
+        throw new Error(validation.error || '第三方推送配置無效');
     }
     const { provider, token, serverOrigin } = validation.normalized;
     if (provider === 'wxpusher') {

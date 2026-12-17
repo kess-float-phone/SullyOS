@@ -36,7 +36,7 @@ const DEMO_CSS = `
 
 /** 引导第一屏的演示：App 被杀后台之后，TA 的消息照样弹到桌面上。纯 CSS 循环，不读任何数据。 */
 const AmsgIntroDemo: React.FC = () => (
-  <div className="amsg-demo" role="img" aria-label="演示：把 App 杀后台之后，手机仍然收到 TA 发来的通知">
+  <div className="amsg-demo" role="img" aria-label="演示：把 App 殺後台之後，手機仍然收到 TA 發來的通知">
     <style>{DEMO_CSS}</style>
     <div className="amsg-demo-phone" aria-hidden="true">
       <div className="amsg-demo-screen">
@@ -44,23 +44,23 @@ const AmsgIntroDemo: React.FC = () => (
         <div className="amsg-demo-app">
           <div className="amsg-demo-bar">TA</div>
           <div className="amsg-demo-bubble amsg-demo-them">今天累不累？</div>
-          <div className="amsg-demo-bubble amsg-demo-me">有点，先去洗澡啦</div>
-          <div className="amsg-demo-bubble amsg-demo-them">去吧，洗完早点睡</div>
+          <div className="amsg-demo-bubble amsg-demo-me">有點，先去洗澡啦</div>
+          <div className="amsg-demo-bubble amsg-demo-them">去吧，洗完早點睡</div>
         </div>
         <div className="amsg-demo-banner">
           <i className="amsg-demo-avatar" />
           <div>
             <b>TA</b>
-            <span>睡了吗？下雨了</span>
+            <span>睡了嗎？下雨了</span>
           </div>
         </div>
       </div>
     </div>
     <div className="amsg-demo-captions" aria-hidden="true">
-      <span>平时，开着 App 才聊得起来</span>
-      <span>你把 App 杀后台了</span>
-      <span>云端后台替 TA 把话写好</span>
-      <span>通知照样送到你手机上</span>
+      <span>平時，開著 App 才聊得起來</span>
+      <span>你把 App 殺後台了</span>
+      <span>雲端後台替 TA 把話寫好</span>
+      <span>通知照樣送到你手機上</span>
     </div>
   </div>
 );

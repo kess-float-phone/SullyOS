@@ -90,13 +90,13 @@ export default function AmsgOverview({ connected, active, enabled, cronEnabled, 
     <div className="amsg-overview-functions">
     <section aria-label="全局功能" className="amsg-overview-controls" data-paused={connected && !enabled || undefined}>
       <div className="amsg-overview-control">
-        <h4>主动消息 2.0 总开关</h4>
-        <button type="button" id={`${prefix}-master-switch`} role="switch" aria-label="主动消息 2.0 总开关" aria-describedby={`${prefix}-master-description`} aria-checked={connected && enabled} disabled={busy || !connected} onClick={onToggleEnabled} className="amsg-overview-switch"><span /></button>
+        <h4>主動訊息 2.0 總開關</h4>
+        <button type="button" id={`${prefix}-master-switch`} role="switch" aria-label="主動訊息 2.0 總開關" aria-describedby={`${prefix}-master-description`} aria-checked={connected && enabled} disabled={busy || !connected} onClick={onToggleEnabled} className="amsg-overview-switch"><span /></button>
       </div>
       {cronEnabled !== null && <section aria-labelledby={`${prefix}-cron-title`} className="amsg-overview-instant">
         <div className="amsg-overview-control">
-          <h4 id={`${prefix}-cron-title`}>后台任务</h4>
-          <button type="button" id={`${prefix}-cron-switch`} role="switch" aria-label="后台任务" aria-describedby={`${prefix}-cron-description`} aria-checked={cronEnabled} disabled={busy || !connected || !enabled} onClick={onToggleCron} className="amsg-overview-switch"><span /></button>
+          <h4 id={`${prefix}-cron-title`}>後台任務</h4>
+          <button type="button" id={`${prefix}-cron-switch`} role="switch" aria-label="後台任務" aria-describedby={`${prefix}-cron-description`} aria-checked={cronEnabled} disabled={busy || !connected || !enabled} onClick={onToggleCron} className="amsg-overview-switch"><span /></button>
         </div>
       </section>}
     </section>
@@ -104,12 +104,12 @@ export default function AmsgOverview({ connected, active, enabled, cronEnabled, 
       cloudGen={cloudGen} disabled={busy || !connected || !enabled} onChangeCloudGen={onChangeCloudGen} />
     {/* 暂停、未就绪的原因统一由下方能力表的红字说明，这里只留几句简介。 */}
     <div className="amsg-overview-footnote">
-      <p id={`${prefix}-master-description`}>主动消息：让 TA 定时来找你。</p>
-      <p>云端生成：交给你的后台在云端写，切到后台、锁屏也不中断。</p>
-      {cronEnabled !== null && <p id={`${prefix}-cron-description`}>后台任务：到点送出主动消息、离开后消息和见面提醒。</p>}
+      <p id={`${prefix}-master-description`}>主動訊息：讓 TA 定時來找你。</p>
+      <p>雲端生成：交給你的後台在雲端寫，切到後台、鎖屏也不中斷。</p>
+      {cronEnabled !== null && <p id={`${prefix}-cron-description`}>後台任務：到點送出主動訊息、離開後訊息和見面提醒。</p>}
     </div>
     </div>
-    <details className="amsg-overview-explainer"><summary>云端生成和主动消息有什么区别？<AmsgIcon name="chevron" /></summary><div><p>主动消息是 TA 定时来找你；云端生成是把私聊回复、日程、人格模拟、梦境这些原本在页面里写的内容，交给你的后台去写。它不是秒回，模型等待时间与 API 费用照常。</p><p>云端生成属于 2.0，关闭 2.0 总开关会一起暂停，回到本机生成。私聊的角色默认跟随这里的开关，可单独关闭；角色的主动消息开关独立设置。「完成时通知」决定日程、人格模拟、梦境写好时弹不弹通知，不开也能回到应用后看到。</p><p>只想要云端生成、不想被主动找时，可以关掉后台任务。暂停期间到点的消息不发；重新打开后只补发晚到一小时以内的，更早的作废，不会一下子收到一串。</p><p>全局暂停会保留连接和角色选择，恢复后继续沿用。</p></div></details>
+    <details className="amsg-overview-explainer"><summary>雲端生成和主動訊息有什麼區別？<AmsgIcon name="chevron" /></summary><div><p>主動訊息是 TA 定時來找你；雲端生成是把私聊回覆、日程、人格模擬、夢境這些原本在頁面裡寫的內容，交給你的後台去寫。它不是秒回，模型等待時間與 API 費用照常。</p><p>雲端生成屬於 2.0，關閉 2.0 總開關會一起暫停，回到本機生成。私聊的角色預設跟隨這裡的開關，可單獨關閉；角色的主動訊息開關獨立設定。「完成時通知」決定日程、人格模擬、夢境寫好時彈不彈通知，不開也能回到應用後看到。</p><p>只想要雲端生成、不想被主動找時，可以關掉後台任務。暫停期間到點的訊息不發；重新開啟後只補發晚到一小時以內的，更早的作廢，不會一下子收到一串。</p><p>全局暫停會保留連線和角色選擇，恢復後繼續沿用。</p></div></details>
     <AmsgCapabilityTable rows={capabilityRows} onSelect={selectCapability} />
     <div ref={characterList}><AmsgCharacterList characters={characters} groups={characterGroups} active={active && connected} onConfigure={onConfigureCharacter} /></div>
   </div>;

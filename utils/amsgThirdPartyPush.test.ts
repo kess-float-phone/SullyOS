@@ -11,9 +11,9 @@ import {
 describe('amsgThirdPartyPush', () => {
     it('exposes wxpusher (recommended), bark, and meow without ntfy in provider options', () => {
         expect(THIRD_PARTY_PUSH_PROVIDERS.map(p => p.id)).toEqual(['wxpusher', 'bark', 'meow']);
-        expect(THIRD_PARTY_PUSH_PROVIDERS[0].label).toContain('推荐');
-        expect(THIRD_PARTY_PUSH_PROVIDERS[1].label).toContain('头像');
-        expect(THIRD_PARTY_PUSH_PROVIDERS[2].label).toContain('纯血鸿蒙备用');
+        expect(THIRD_PARTY_PUSH_PROVIDERS[0].label).toContain('推薦');
+        expect(THIRD_PARTY_PUSH_PROVIDERS[1].label).toContain('大頭貼');
+        expect(THIRD_PARTY_PUSH_PROVIDERS[2].label).toContain('純血鴻蒙備用');
     });
 
     it('normalizes WxPusher SPT token from raw string or pasted URL', () => {

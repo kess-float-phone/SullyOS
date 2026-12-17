@@ -141,21 +141,21 @@ const HOTNEWS_PLATFORM_OPTIONS: { key: string; label: string }[] = [
     { key: 'baidu', label: '百度' },
     { key: 'bilibili', label: 'B站' },
     { key: 'douyin', label: '抖音' },
-    { key: 'jinritoutiao', label: '今日头条' },
-    { key: 'tieba', label: '贴吧' },
-    { key: 'hupu', label: '虎扑' },
+    { key: 'jinritoutiao', label: '今日頭條' },
+    { key: 'tieba', label: '貼吧' },
+    { key: 'hupu', label: '虎撲' },
     { key: 'douban', label: '豆瓣' },
     { key: 'tskr', label: '36氪' },
     { key: 'juejin', label: '掘金' },
-    { key: 'sspai', label: '少数派' },
+    { key: 'sspai', label: '少數派' },
     { key: 'vtex', label: 'V2EX' },
     { key: 'github', label: 'GitHub' },
     { key: 'hackernews', label: 'Hacker News' },
-    { key: 'sina_finance', label: '新浪财经' },
-    { key: 'eastmoney', label: '东方财富' },
+    { key: 'sina_finance', label: '新浪財經' },
+    { key: 'eastmoney', label: '東方財富' },
     { key: 'xueqiu', label: '雪球' },
-    { key: 'cls', label: '财联社' },
-    { key: 'tenxunwang', label: '腾讯网' },
+    { key: 'cls', label: '財聯社' },
+    { key: 'tenxunwang', label: '騰訊網' },
 ];
 
 // Firecrawl「方舟计划」：实现、额度检测和抓取降级链全部保留，默认不向用户展示配置入口。
@@ -431,7 +431,7 @@ const McpServersCard: React.FC<{
                                 {server.url || '未填 URL'}{server.tools?.length ? ` · ${server.tools.length} 個工具` : ' · 未獲取工具'}{server.charIds?.length ? (server.charIds.filter(id => id !== '__space_unselected__').length ? ` · 綁定 ${server.charIds.filter(id => id !== '__space_unselected__').length} 個聊天` : ' · 未選擇聊天') : ''}
                             </div>
                         </button>
-                        <Switch aria-label={`啟用 ${server.name || 'MCP 服务器'}`} checked={server.enabled} onChange={next => {
+                        <Switch aria-label={`啟用 ${server.name || 'MCP 伺服器'}`} checked={server.enabled} onChange={next => {
                                 if (next && !(server.tools?.length)) {
                                     addToast('先點「測試連線」拿到工具清單再啟用', 'error');
                                     trackEvent('启用未测通的 MCP 服务器被拦下');
@@ -886,12 +886,12 @@ const Settings: React.FC = () => {
           .then(usage => {
               if (!active) return;
               setFirecrawlUsage(usage);
-              setFirecrawlCheckResult({ ok: true, text: 'Firecrawl 已连接' });
+              setFirecrawlCheckResult({ ok: true, text: 'Firecrawl 已連線' });
           })
           .catch((error: any) => {
               if (!active) return;
               setFirecrawlUsage(null);
-              setFirecrawlCheckResult({ ok: false, text: error?.message || 'Firecrawl 连接失败' });
+              setFirecrawlCheckResult({ ok: false, text: error?.message || 'Firecrawl 連線失敗' });
           })
           .finally(() => { if (active) setFirecrawlChecking(false); });
       return () => { active = false; };
@@ -972,7 +972,7 @@ const Settings: React.FC = () => {
   // lite 模式走中心配置的主代理 worker（/api 是 worker/index.js 里的 XHSLite 桥）。
   // 用户改了「自定义网络代理」，lite 模式自动跟着切到新 worker。
   const XHS_LITE_URL = `${getProxyWorkerUrl()}/api`;
-  const XHS_RISK_TEXT = '使用提示：Lite 通过网页接口连接小红书，平台规则变化时可能出现登录失效或功能暂时不可用。建议先用小号体验，并在发布或互动前确认内容。';
+  const XHS_RISK_TEXT = '使用提示：Lite 通過網頁接口連線小紅書，平台規則變化時可能出現登入失效或功能暫時不可用。建議先用小號體驗，並在發佈或互動前確認內容。';
   const XHS_COOKIE_GUIDE = [
     '【获取小红书 cookie 教程】',
     '1. 用电脑浏览器(Chrome/Edge)登录实际分配给你的站点：www.xiaohongshu.com 或 www.rednote.com',
@@ -1001,7 +1001,7 @@ const Settings: React.FC = () => {
   const [rtTestStatuses, setRtTestStatuses] = useState<Record<string, string>>({});
   const renderRtTestStatus = (key: string) => {
       const status = rtTestStatuses[key];
-      return status ? <div role="status" aria-live="polite" className={`p-3 rounded-xl text-xs font-medium whitespace-pre-wrap break-words [overflow-wrap:anywhere] ${status.includes('成功') ? 'bg-emerald-100 text-emerald-700' : status.includes('失败') || status.includes('错误') ? 'bg-red-100 text-red-600' : 'bg-slate-100 text-slate-600'}`}>{status}</div> : null;
+      return status ? <div role="status" aria-live="polite" className={`p-3 rounded-xl text-xs font-medium whitespace-pre-wrap break-words [overflow-wrap:anywhere] ${status.includes('成功') ? 'bg-emerald-100 text-emerald-700' : status.includes('失败') || status.includes('失敗') || status.includes('错误') || status.includes('錯誤') ? 'bg-red-100 text-red-600' : 'bg-slate-100 text-slate-600'}`}>{status}</div> : null;
   };
 
   // 麦当劳 MCP (token / 启用态都直接存 localStorage, 不进 realtimeConfig)
@@ -1373,7 +1373,7 @@ const Settings: React.FC = () => {
     setLocalUrl(nextConfig.baseUrl);
     setLocalModel(nextConfig.model);
     commitApiConfig(nextConfig);
-    setStatusMsg('配置已保存');
+    setStatusMsg('配置已儲存');
     setTimeout(() => setStatusMsg(''), 2000);
     if (sourcePreset && presetDiffersFromConfig(sourcePreset, nextConfig)) {
       setPresetWriteback({ presetId: sourcePreset.id, config: nextConfig });
@@ -1454,7 +1454,7 @@ const Settings: React.FC = () => {
     setLocalVisionKey(next.apiKey);
     setLocalVisionModel(next.model);
     setVisionTestResult(null);
-    setVisionStatusMsg(`已载入预设：${preset.name}`);
+    setVisionStatusMsg(`已載入預設：${preset.name}`);
     setTimeout(() => setVisionStatusMsg(''), 2200);
     addToast(`已將「${preset.name}」填入圖片辨識 API。儲存後生效。`, 'info');
   };
@@ -1474,7 +1474,7 @@ const Settings: React.FC = () => {
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const models = extractModelIds(await safeResponseJson(response));
       if (models.length === 0) {
-        setVisionStatusMsg('模型列表为空或格式不兼容');
+        setVisionStatusMsg('模型列表為空或格式不兼容');
         return;
       }
       setAvailableVisionModels(models);
@@ -1488,7 +1488,7 @@ const Settings: React.FC = () => {
       setShowVisionModelModal(true);
     } catch (error: any) {
       console.error('Fetch Vision Models Error', error);
-      setVisionStatusMsg(`拉取失败${error?.message ? `：${error.message}` : ''}`);
+      setVisionStatusMsg(`拉取失敗${error?.message ? `：${error.message}` : ''}`);
     } finally {
       setIsLoadingVisionModels(false);
     }
@@ -1502,7 +1502,7 @@ const Settings: React.FC = () => {
       model: normalizeApiModel(localVisionModel),
     };
     if (!config.baseUrl || !config.apiKey || !config.model) {
-      setVisionTestResult('❌ 请先填写完整的 URL、Key 和 Model');
+      setVisionTestResult('❌ 請先填寫完整的 URL、Key 和 Model');
       return;
     }
     setTestingVisionApi(true);
@@ -1517,7 +1517,7 @@ const Settings: React.FC = () => {
       trackEvent('测试识图 API', { result: '成功' });
     } catch (error: any) {
       console.error('Test Vision API Error', error);
-      setVisionTestResult(`❌ 圖片辨識失敗：${error?.message || '未知错误'}`);
+      setVisionTestResult(`❌ 圖片辨識失敗：${error?.message || '未知錯誤'}`);
       trackEvent('测试识图 API', { result: '失败' });
     } finally {
       setTestingVisionApi(false);
@@ -1569,7 +1569,7 @@ const Settings: React.FC = () => {
     }
     voiceDirtyRef.current = false;
     updateApiConfig(buildOtherApiConfig(overrides));
-    setOtherStatusMsg('已自动保存');
+    setOtherStatusMsg('已自動儲存');
     setTimeout(() => setOtherStatusMsg(''), 1800);
   };
 
@@ -1580,7 +1580,7 @@ const Settings: React.FC = () => {
       voiceAutoSaveTimerRef.current = null;
       voiceDirtyRef.current = false;
       updateApiConfig(latestOtherBuilderRef.current(overrides));
-      setOtherStatusMsg('已自动保存');
+      setOtherStatusMsg('已自動儲存');
       setTimeout(() => setOtherStatusMsg(''), 1800);
     }, 600);
   };
@@ -1625,7 +1625,7 @@ const Settings: React.FC = () => {
 
   const selectSttProvider = (provider: SttProvider) => {
     if (!isSttProviderConfigured(provider, draftSttLookupConfig)) {
-      addToast(STT_SETTINGS_COPY[provider].keyHint || '請先在上方填寫該平臺的 API Key', 'error');
+      addToast(STT_SETTINGS_COPY[provider].keyHint || '請先在上方填寫該平台的 API Key', 'error');
       return;
     }
     setLocalSttProvider(provider);
@@ -1648,9 +1648,9 @@ const Settings: React.FC = () => {
   const fetchModels = async () => {
     const baseUrl = normalizeLlmBaseUrl(normalizeApiBaseUrl(localUrl), localApiType);
     const apiKey = normalizeApiCredential(localKey);
-    if (!baseUrl) { setStatusMsg('请先填写 URL'); return; }
+    if (!baseUrl) { setStatusMsg('請先填寫 URL'); return; }
     setIsLoadingModels(true);
-    setStatusMsg('正在连接...');
+    setStatusMsg('正在連線...');
     try {
         const response = await fetchLlm(`${baseUrl}/models`, {
             __sullySettingsModelBase: baseUrl,
@@ -1667,11 +1667,11 @@ const Settings: React.FC = () => {
             // 还没填过模型才顺手预选第一个；手填的名字不在列表里也照样保留
             //（不少中转的 /models 列不全），换不换由用户在弹窗里定。
             if (!localModel.trim()) setLocalModel(models[0]);
-            setStatusMsg(`获取到 ${models.length} 个模型`);
-        } else { setStatusMsg('模型列表为空或格式不兼容'); }
+            setStatusMsg(`獲取到 ${models.length} 個模型`);
+        } else { setStatusMsg('模型列表為空或格式不兼容'); }
     } catch (error: any) {
         console.error(error);
-        setStatusMsg(`连接失败${error?.message ? `：${error.message}` : ''}`);
+        setStatusMsg(`連線失敗${error?.message ? `：${error.message}` : ''}`);
     } finally {
         setIsLoadingModels(false);
     }
@@ -1710,7 +1710,7 @@ const Settings: React.FC = () => {
           });
           if (!ok) return;
           const report = await DB.cleanupEmojiResidue(validIds);
-          addToast(`清理完成：刪除 ${report.removedCategories.length} 個分類、${report.removedEmojiCount} 個表情${report.fixedCategories.length > 0 ? `，修复 ${report.fixedCategories.length} 处绑定` : ''}`, 'success');
+          addToast(`清理完成：刪除 ${report.removedCategories.length} 個分類、${report.removedEmojiCount} 個表情${report.fixedCategories.length > 0 ? `，修復 ${report.fixedCategories.length} 處綁定` : ''}`, 'success');
       } catch (err) {
           console.error('[Settings] 表情包残留清理失败', err);
           addToast('清理失敗，請再試一次', 'error');
@@ -1807,7 +1807,7 @@ const Settings: React.FC = () => {
               <p>這份備份裡帶著一個主動訊息 2.0 的後端連線：</p>
               <p className="font-mono text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 break-all text-slate-700">{workerUrl}</p>
               <p>如果這是你自己匯出的備份，點「連上後端」。</p>
-              <p>如果是別人給你的，點「不連，僅導資料」——連上去的話，你的 API 金鑰和聊天記錄會被寫進對方那臺伺服器。</p>
+              <p>如果是別人給你的，點「不連，僅導資料」——連上去的話，你的 API 金鑰和聊天記錄會被寫進對方那台伺服器。</p>
               <p className="text-xs text-slate-400">（不連也不影響其它資料匯入，之後可以在設定裡手動填。）</p>
           </div>
       ),
@@ -1879,7 +1879,7 @@ const Settings: React.FC = () => {
                   : 'other',
           });
           const details = errorDetails(err);
-          showError('导入失败', details);
+          showError('匯入失敗', details);
           addToast('匯入失敗，錯誤資訊已展開', 'error');
       }
   };
@@ -1901,7 +1901,7 @@ const Settings: React.FC = () => {
   const handleAvatarModelExport = async () => {
       if (avatarModelBackupBusy) return;
       setAvatarModelBackupBusy(true);
-      setAvatarModelBackupProgress({ phase: 'scan', done: 0, total: 1, label: '正在读取本地模型…' });
+      setAvatarModelBackupProgress({ phase: 'scan', done: 0, total: 1, label: '正在讀取本地模型…' });
       try {
           const blob = await createAvatarModelBackup(setAvatarModelBackupProgress);
           const fileName = `Sully_Models_${new Date().toISOString().slice(0, 10)}_${Date.now()}.zip`;
@@ -1909,7 +1909,7 @@ const Settings: React.FC = () => {
           addToast(`模型備份已生成（${formatBackupBytes(blob.size)}）`, 'success');
       } catch (error: any) {
           const details = errorDetails(error);
-          showError('模型备份导出失败', details);
+          showError('模型備份匯出失敗', details);
           addToast(error?.message || '模型備份匯出失敗', 'error');
       } finally {
           setAvatarModelBackupBusy(false);
@@ -1950,7 +1950,7 @@ const Settings: React.FC = () => {
           );
       } catch (error: any) {
           const details = errorDetails(error);
-          showError('模型备份导入失败', details);
+          showError('模型備份匯入失敗', details);
           addToast(restored > 0 ? `已恢復 ${restored} 個模型後中斷` : '模型備份匯入失敗', 'error');
       } finally {
           for (const [id, models] of restoredModels) updateCharacter(id, models);
@@ -2032,7 +2032,7 @@ const Settings: React.FC = () => {
       if (!key) {
           setFirecrawlApiKey('');
           setFirecrawlUsage(null);
-          setFirecrawlCheckResult({ ok: false, text: '请先填写 Firecrawl API Key' });
+          setFirecrawlCheckResult({ ok: false, text: '請先填寫 Firecrawl API Key' });
           return;
       }
       setFirecrawlChecking(true);
@@ -2042,11 +2042,11 @@ const Settings: React.FC = () => {
           setFirecrawlApiKey(key);
           setFirecrawlKeyInput(key);
           setFirecrawlUsage(usage);
-          setFirecrawlCheckResult({ ok: true, text: 'Key 有效，网页读取已启用' });
+          setFirecrawlCheckResult({ ok: true, text: 'Key 有效，網頁讀取已啟用' });
           addToast('Firecrawl 已連線', 'success');
       } catch (error: any) {
           setFirecrawlUsage(null);
-          setFirecrawlCheckResult({ ok: false, text: error?.message || 'Firecrawl 连接失败' });
+          setFirecrawlCheckResult({ ok: false, text: error?.message || 'Firecrawl 連線失敗' });
       } finally {
           setFirecrawlChecking(false);
       }
@@ -2075,7 +2075,7 @@ const Settings: React.FC = () => {
           setCloudBackupListState('ready');
           trackEvent('加载云端备份列表', { provider: cloudBackupConfig.provider === 'github' ? 'github' : 'webdav', result: '成功' });
       } catch (error: any) {
-          const message = error?.message || '获取云端备份列表失败';
+          const message = error?.message || '獲取雲端備份列表失敗';
           setCloudBackupListError(message);
           setCloudBackupListState('error');
           trackEvent('加载云端备份列表', { provider: cloudBackupConfig.provider === 'github' ? 'github' : 'webdav', result: '失败' });
@@ -2115,7 +2115,7 @@ const Settings: React.FC = () => {
   const handleTestGithub = async () => {
       if (!ghToken.trim()) {
           trackEvent('测试并连接 GitHub', { result: '失败', failure_stage: 'no_token' });
-          setGhTestResult('✗ 请先粘贴 Token');
+          setGhTestResult('✗ 請先貼上 Token');
           return;
       }
       // 网页里直连 GitHub 传不了附件（GitHub 的附件服务器不回应网页的跨域请求，见 docs/backup-pipeline.md
@@ -2136,7 +2136,7 @@ const Settings: React.FC = () => {
   const declineGithubRelay = () => {
       setGhRelayAsk(false);
       trackEvent('测试并连接 GitHub', { result: '失败', failure_stage: 'relay_declined' });
-      setGhTestResult('✗ 没有开启中转，网页里的 GitHub 备份无法运行，保持关闭');
+      setGhTestResult('✗ 沒有開啟中轉，網頁裡的 GitHub 備份無法運行，保持關閉');
   };
 
   const connectGithub = async (useProxy: boolean) => {
@@ -2169,7 +2169,7 @@ const Settings: React.FC = () => {
           }
       } catch (e: any) {
           trackEvent('测试并连接 GitHub', { result: '失败', failure_stage: 'exception' });
-          setGhTestResult(`✗ ${e?.message || '连接失败'}`);
+          setGhTestResult(`✗ ${e?.message || '連線失敗'}`);
       }
       setGhTesting(false);
   };
@@ -2308,10 +2308,10 @@ const Settings: React.FC = () => {
   const testNotionApi = async () => {
       const setRtTestStatus = (value: string) => setRtTestStatuses(previous => ({ ...previous, notion: value }));
       if (!rtNotionKey || !rtNotionDbId) {
-          setRtTestStatus('请填写 Notion API Key 和 Database ID');
+          setRtTestStatus('請填寫 Notion API Key 和 Database ID');
           return;
       }
-      setRtTestStatus('正在测试 Notion 连接...');
+      setRtTestStatus('正在測試 Notion 連線...');
       try {
           const result = await NotionManager.testConnection(rtNotionKey, rtNotionDbId);
           trackEvent('测试 Notion 连接', { result: result.success ? 'ok' : 'failed' });
@@ -2326,10 +2326,10 @@ const Settings: React.FC = () => {
   const testFeishuApi = async () => {
       const setRtTestStatus = (value: string) => setRtTestStatuses(previous => ({ ...previous, feishu: value }));
       if (!rtFeishuAppId || !rtFeishuAppSecret || !rtFeishuBaseId || !rtFeishuTableId) {
-          setRtTestStatus('请填写飞书 App ID、App Secret、多维表格 ID 和数据表 ID');
+          setRtTestStatus('請填寫飛書 App ID、App Secret、多維表格 ID 和資料表 ID');
           return;
       }
-      setRtTestStatus('正在测试飞书连接...');
+      setRtTestStatus('正在測試飛書連線...');
       try {
           const result = await FeishuManager.testConnection(rtFeishuAppId, rtFeishuAppSecret, rtFeishuBaseId, rtFeishuTableId);
           trackEvent('测试飞书连接', { result: result.success ? 'ok' : 'failed' });
@@ -2347,14 +2347,14 @@ const Settings: React.FC = () => {
       const urlToUse = rtXhsMode === 'lite' ? XHS_LITE_URL : rtXhsLocalUrl;
       const cookieToUse = rtXhsMode === 'lite' ? (rtXhsCookie.trim() || undefined) : undefined;
       if (!urlToUse) {
-          setRtTestStatus('请填写服务器 URL');
+          setRtTestStatus('請填寫伺服器 URL');
           return;
       }
       if (rtXhsMode === 'lite' && !cookieToUse) {
-          setRtTestStatus('请先粘贴小红书 cookie');
+          setRtTestStatus('請先貼上小紅書 cookie');
           return;
       }
-      setRtTestStatus('正在连接...');
+      setRtTestStatus('正在連線...');
       try {
           const result = await XhsMcpClient.testConnection(
               urlToUse,
@@ -2369,7 +2369,7 @@ const Settings: React.FC = () => {
               const loginInfo = result.loggedIn
                   ? `${platformInfo} | ${result.nickname ? `账号: ${result.nickname}` : '已登录'}${result.userId ? ` (ID: ${result.userId})` : ''}${tokenInfo}`
                   : ' | 未登录，请检查 cookie 或登录小红书';
-              setRtTestStatus(`连接成功! ${toolCount} 个功能可用${loginInfo}`);
+              setRtTestStatus(`連線成功! ${toolCount} 個功能可用${loginInfo}`);
               // 自动填充：只在用户未手动填写时覆盖
               if (result.nickname && !rtXhsNickname) setRtXhsNickname(result.nickname);
               if (result.userId && !rtXhsUserId) setRtXhsUserId(result.userId);
@@ -2391,7 +2391,7 @@ const Settings: React.FC = () => {
               syncAmsgToolConfigAndPrompts(nextConfig, { characters, userProfile, groups });
           } else {
               trackEvent('测试小红书桥接连接', { mode: rtXhsMode === 'lite' ? 'lite' : 'local', result: 'failed' });
-              setRtTestStatus(`连接失败: ${result.error}`);
+              setRtTestStatus(`連線失敗: ${result.error}`);
           }
       } catch (e: any) {
           trackEvent('测试小红书桥接连接', { mode: rtXhsMode === 'lite' ? 'lite' : 'local', result: 'network-error' });
@@ -2414,9 +2414,9 @@ const Settings: React.FC = () => {
       syncAmsgToolConfig(realtimeConfig);
   };
   const testMcdApi = async () => {
-      if (!mcdToken.trim()) { setMcdTestStatus('请先填写 MCP Token'); return; }
+      if (!mcdToken.trim()) { setMcdTestStatus('請先填寫 MCP Token'); return; }
       setMcdTesting(true);
-      setMcdTestStatus('正在连接麦当劳 MCP...');
+      setMcdTestStatus('正在連線麥當勞 MCP...');
       try {
           const r = await testMcdConnection();
           if (r.ok) {
@@ -2450,9 +2450,9 @@ const Settings: React.FC = () => {
       syncAmsgToolConfig(realtimeConfig);
   };
   const testLuckinApi = async () => {
-      if (!luckinToken.trim()) { setLuckinTestStatus('请先填写 MCP Token'); return; }
+      if (!luckinToken.trim()) { setLuckinTestStatus('請先填寫 MCP Token'); return; }
       setLuckinTesting(true);
-      setLuckinTestStatus('正在连接瑞幸 MCP...');
+      setLuckinTestStatus('正在連線瑞幸 MCP...');
       try {
           const r = await testLuckinConnection();
           if (r.ok) {
@@ -2937,7 +2937,7 @@ const Settings: React.FC = () => {
                     });
                   }}
                   helperText="選擇預設後立即生效。修改預設會一併更新所有使用該預設的地方。"
-                  meta={{ appId: 'settings', appName: '设置' }}
+                  meta={{ appId: 'settings', appName: '設定' }}
                 />
                 <DemoModelRow />
                 <p className="text-xs text-slate-500 leading-relaxed break-words pl-1">
@@ -3006,7 +3006,7 @@ const Settings: React.FC = () => {
                       return `圖片辨識成功：${description.slice(0, 80)}`;
                     }}
                     helperText="測試連線會送出一張內建的小圖，確認模型能辨識圖片。"
-                    meta={{ appId: 'settings', appName: '设置' }}
+                    meta={{ appId: 'settings', appName: '設定' }}
                   />
                 </div>
                 {visionStatusMsg && (
@@ -3438,7 +3438,7 @@ const Settings: React.FC = () => {
                 <div className="mb-3 rounded-xl border border-sky-100 bg-sky-50/80 px-3 py-2.5 text-[10px] leading-relaxed text-sky-900">
                     <p className="mb-1.5 font-bold">部署自己的 Worker</p>
                     <ol className="space-y-1">
-                        <li><b>1.</b> 在 Cloudflare 控制檯進入 Workers &amp; Pages，新建一個 Worker。</li>
+                        <li><b>1.</b> 在 Cloudflare 控制檯進入 Workers &amp; Pages，新增一個 Worker。</li>
                         <li><b>2.</b> 開啟並複製完整的 <a href={PROXY_WORKER_SOURCE_URL} target="_blank" rel="noreferrer" className="font-bold underline underline-offset-2">worker/index.js 原始碼</a>，替換編輯器裡的預設程式碼，然後部署。</li>
                         <li><b>3.</b> 複製部署得到的 <b>https://xxx.workers.dev</b> 地址，貼上到下方並儲存。</li>
                     </ol>
@@ -3525,7 +3525,7 @@ const Settings: React.FC = () => {
                 </div>
                 <p className="text-xs text-slate-500 leading-relaxed">
                     只數「哪個頁面被開啟了、哪個功能被用了一次」，以及記憶條數 / 角色數落在哪個區間。
-                    網頁版另外會記你這臺裝置開啟頁面花了多久（瀏覽器自己測的毫秒數），安裝包不記這一項。
+                    網頁版另外會記你這台裝置開啟頁面花了多久（瀏覽器自己測的毫秒數），安裝包不記這一項。
                     不碰你和角色的任何對話、記憶、設定，不碰你輸入的任何文字，不碰 API 和 MCP 設定。
                 </p>
                 <p className="text-xs text-slate-500 leading-relaxed">
@@ -3536,7 +3536,7 @@ const Settings: React.FC = () => {
                 <p className="text-[10px] text-slate-400 leading-relaxed">
                     開了 Do Not Track 的話，不用動這個開關也會自動跳過。
                     關掉之後當場就不再發，下次啟動起也不會再連統計伺服器。想自己核實的話，用網頁版按 F12 開啟 Network 面板，
-                    每一個請求裝了什麼都在{IS_IOS_PACKAGE ? '這臺裝置上' : '你自己的瀏覽器裡'}；安裝包發的是同一套事件。
+                    每一個請求裝了什麼都在{IS_IOS_PACKAGE ? '這台裝置上' : '你自己的瀏覽器裡'}；安裝包發的是同一套事件。
                 </p>
             </div>
         </SettingsSection>
@@ -3849,7 +3849,7 @@ const Settings: React.FC = () => {
       </SettingsDetailPage>
 
       {/* 实时感知全屏设置 */}
-      <SettingsDetailPage className="realtime-design" sectionLabel="实时感知"
+      <SettingsDetailPage className="realtime-design" sectionLabel="實時感知"
           isOpen={showRealtimeModal}
           title={primaryAwarenessPage ? '即時感知' : USER_LOCATION_PAGE_TITLES[rtUserLocationPage]}
           navigation={primaryAwarenessPage && <nav aria-label="感知分類" className="realtime-groups">
@@ -3891,7 +3891,7 @@ const Settings: React.FC = () => {
                           </div>
                           <div>
                               <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">預設天氣城市</label>
-                              <ApiInput type="text" value={rtWeatherCity} onChange={e => setRtWeatherCity(e.target.value)} className="w-full bg-white/80 border border-slate-200 rounded-xl px-3 py-2 text-sm" placeholder="例如：臺北、Tokyo" />
+                              <ApiInput type="text" value={rtWeatherCity} onChange={e => setRtWeatherCity(e.target.value)} className="w-full bg-white/80 border border-slate-200 rounded-xl px-3 py-2 text-sm" placeholder="例如：台北、Tokyo" />
                           </div>
                           <WeatherSourceSettings city={rtWeatherCity} apiKey={rtWeatherKey} value={rtWeatherFreeSource} onChange={setRtWeatherFreeSource}
                               onTestResult={ok => trackEvent('测试天气数据源连接', { result: ok ? 'ok' : 'failed' })} />
@@ -4111,7 +4111,7 @@ const Settings: React.FC = () => {
                                測試不會新增記錄，只驗證憑據、讀取權限和 Table ID。讀取成功但寫入提示 Forbidden，說明還缺新增記錄權限。
                            </p>
                            <p className="text-[10px] text-slate-400 leading-relaxed">
-                                1. 在 <a href="https://open.feishu.cn/app" target="_blank" className="underline">飛書開放平臺</a> 建立企業自建應用，獲取 App ID 和 Secret<br/>
+                                1. 在 <a href="https://open.feishu.cn/app" target="_blank" className="underline">飛書開放平台</a> 建立企業自建應用，獲取 App ID 和 Secret<br/>
                                 2. 開通「檢視、評論、編輯和管理多維表格」權限，建立併發布新版本，完成管理員審批<br/>
                                 3. 在目標多維表格的「新增檔案應用」中加入該應用，並授予可編輯權限（開了高階權限時也要允許新增記錄）<br/>
                                 4. 新增欄位: 標題(文字)、內容(文字)、日期(日期)、心情(文字)、角色(文字)<br/>
@@ -4135,7 +4135,7 @@ const Settings: React.FC = () => {
                       <AwarenessSwitch aria-label="啟用小紅書 Lite" checked={rtXhsMcpEnabled && rtXhsMode === 'lite'} onChange={async e => {
                           if (e.target.checked) {
                               const ok = await requestConfirm({
-                                  title: '啟用小红书 Lite 風險提示',
+                                  title: '啟用小紅書 Lite 風險提示',
                                   message: XHS_RISK_TEXT,
                                   confirmText: '確認開啟',
                                   variant: 'warning',
@@ -4384,7 +4384,7 @@ const Settings: React.FC = () => {
                   <button
                       type="button"
                       onClick={async () => {
-                          const text = `请阅读这份教程，然后一步一步教我把 MCP 工具服务器接入 SullyOS·糯米机。先问清楚我想接什么工具、准备部署在哪（云端/本地电脑/本地+内网穿透），再给对应路线的步骤：\n${MCP_USER_GUIDE_URL}`;
+                          const text = `請閱讀這份教程，然後一步一步教我把 MCP 工具伺服器接入 SullyOS·糯米機。先問清楚我想接什麼工具、準備部署在哪（雲端/本地電腦/本地+內網穿透），再給對應路線的步驟：\n${MCP_USER_GUIDE_URL}`;
                           try { await navigator.clipboard.writeText(text); trackEvent('复制 MCP 部署指引给 AI', { result: 'copied' }); addToast('已複製，去貼上給你的 AI 吧', 'success'); }
                           catch { trackEvent('复制 MCP 部署指引给 AI', { result: 'clipboard-failed' }); addToast('複製失敗，請手動複製教程連結', 'error'); }
                       }}
@@ -4436,7 +4436,7 @@ const Settings: React.FC = () => {
                   Worker 地址：{resetCloudFailure?.workerUrl}
               </p>
               <p className="text-xs text-rose-500">
-                  仍然重置的話，本地會歸零，而云端那些沒清掉的定時任務還會到點執行、消耗你的 API 額度。重置之後本地不再儲存連線資訊，只能去 Cloudflare 後臺手動刪掉那個 D1 資料庫。
+                  重置後本機歸零，未清的雲端定時任務仍會執行並消耗 API 額度；D1 需至 Cloudflare 後台手動刪除。
               </p>
           </div>
       </Modal>

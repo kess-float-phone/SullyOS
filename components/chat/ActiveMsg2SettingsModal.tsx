@@ -91,15 +91,15 @@ interface ActiveMsg2SettingsModalProps {
 }
 
 const MODE_OPTIONS = [
-  { id: 'fixed', label: '固定内容', desc: '到点直接发送你写好的内容，不经过 AI 生成。' },
-  { id: 'prompted', label: '指定话题', desc: '到点结合最新的聊天上下文和角色设定，围绕你指定的话题生成消息。' },
-  { id: 'auto', label: '自由发挥', desc: '到点结合最新的聊天上下文、角色设定和当前时间，由 TA 自己决定聊什么。' },
+  { id: 'fixed', label: '固定內容', desc: '到點直接發送你寫好的內容，不經過 AI 生成。' },
+  { id: 'prompted', label: '指定話題', desc: '到點結合最新的聊天上下文和角色設定，圍繞你指定的話題生成訊息。' },
+  { id: 'auto', label: '自由發揮', desc: '到點結合最新的聊天上下文、角色設定和當前時間，由 TA 自己決定聊什麼。' },
 ] as const;
 
 const RECURRENCE_OPTIONS = [
   { id: 'none', label: '一次' },
   { id: 'daily', label: '每天' },
-  { id: 'weekly', label: '每周' },
+  { id: 'weekly', label: '每週' },
 ] as const;
 
 /** 「主动频率」卡片上那一行摘要：只挑三项最能说明「多久找你一次」的。 */
@@ -130,26 +130,26 @@ export const describeFooterSubmit = (state: {
   editing: boolean;
 }): { label: string; danger: boolean } | null => {
   if (!state.enabled) {
-    if (state.savedEnabled) return { label: '确认关闭', danger: true };
+    if (state.savedEnabled) return { label: '確認關閉', danger: true };
     // 后台没连上时取消不了远端排期，按了也只是再存一次「关」，不给这颗按钮。
     return state.taskCount > 0 && state.globalReady ? { label: '取消全部排期', danger: true } : null;
   }
   if (!state.taskEditorOpen) return null;
-  return { label: state.editing ? '保存修改' : '新建任务', danger: false };
+  return { label: state.editing ? '儲存修改' : '新增任務', danger: false };
 };
 
 /** 后台没连上时给的那一句提示；权限、订阅这些排障细节不放在普通界面上。 */
 const describeSetupHint = (pushStatus: Awaited<ReturnType<typeof ActiveMsgClient.getPushStatus>>): string => {
   const pushProblem = pushStatus.transport === 'third-party'
-    ? (pushStatus.hasSubscription ? '' : '第三方推送还没配置好。')
+    ? (pushStatus.hasSubscription ? '' : '第三方推送還沒配置好。')
     : !pushStatus.supported
-      ? '当前浏览器收不到网页推送，可以在系统设置里改用第三方推送 App。'
+      ? '當前瀏覽器收不到網頁推送，可以在系統設定裡改用第三方推送 App。'
       : pushStatus.permission === 'denied'
-        ? '通知权限被拒绝了，需要在浏览器设置里重新允许。'
+        ? '通知權限被拒絕了，需要在瀏覽器設定裡重新允許。'
         : pushStatus.permission !== 'granted'
-          ? '还没开通知权限。'
-          : pushStatus.hasSubscription ? '' : '这台设备还没开启推送。';
-  return `还没连上主动消息后台，先到系统设置里完成「主动消息 2.0」的配置。${pushProblem}`;
+          ? '還沒開通知權限。'
+          : pushStatus.hasSubscription ? '' : '這台設備還沒開啟推送。';
+  return `還沒連上主動訊息後台，先到系統設定裡完成「主動訊息 2.0」的配置。${pushProblem}`;
 };
 
 const ActiveMsg2SettingsModal: React.FC<ActiveMsg2SettingsModalProps> = ({
@@ -480,15 +480,15 @@ const ActiveMsg2SettingsModal: React.FC<ActiveMsg2SettingsModalProps> = ({
     }
 
     if (failed.size) {
-      addToast(`主动频率已保存，但 TA 排的重复消息有 ${failed.size} 次没能取消，可以在任务列表里单独取消。`, 'error');
+      addToast(`主動頻率已儲存，但 TA 排的重複訊息有 ${failed.size} 次沒能取消，可以在任務列表裡單獨取消。`, 'error');
     } else if (!synced) {
-      addToast('主动频率已保存在本机，这次没同步到云端，下次同步时会自动带上。', 'error');
+      addToast('主動頻率已儲存在本機，這次沒同步到雲端，下次同步時會自動帶上。', 'error');
     } else if (!globalReady && toCancel.length) {
-      addToast('主动频率已保存在本机；已排过的重复消息可在恢复全局连接后于列表中取消。', 'info');
+      addToast('主動頻率已儲存在本機；已排過的重複訊息可在恢復全局連線後於列表中取消。', 'info');
     } else {
       addToast(toCancel.length
-        ? `主动频率已保存，TA 排过的 ${toCancel.length} 次重复消息已经取消。`
-        : '主动频率已保存。', 'info');
+        ? `主動頻率已儲存，TA 排過的 ${toCancel.length} 次重複訊息已經取消。`
+        : '主動頻率已儲存。', 'info');
     }
     return true;
   };
@@ -532,16 +532,16 @@ const ActiveMsg2SettingsModal: React.FC<ActiveMsg2SettingsModalProps> = ({
     if (!globalReady) {
       addToast(
         globalPaused
-          ? '全局总开关当前处于暂停状态，恢复总开关后再取消远端任务。'
-          : '请先去系统设置里完成“主动消息 2.0”的全局配置。',
+          ? '全局總開關當前處於暫停狀態，恢復總開關後再取消遠端任務。'
+          : '請先去系統設定裡完成“主動訊息 2.0”的全局配置。',
         'info',
       );
       return;
     }
     if (!(await requestConfirm({
-      title: '取消这条主动消息排程？',
-      message: '取消后角色不会在原定时间发送这条消息。',
-      confirmText: '确认取消',
+      title: '取消這條主動訊息排程？',
+      message: '取消後，角色不會在原定時間發送。',
+      confirmText: '確認取消',
     }))) return;
     // alreadyGone = 远端本来就没有这一条（一次性任务发完就删行）。这也是取消成功，
     // 只是文案上说清楚，免得用户以为自己刚刚拦下了一条还没发的消息。
@@ -553,7 +553,7 @@ const ActiveMsg2SettingsModal: React.FC<ActiveMsg2SettingsModalProps> = ({
       console.warn('[ActiveMsg2Modal] 远端取消失败（保留记录待重试）', e);
       onSave((prev) => buildConfig(prev, (list) =>
         list.map((x) => x.taskUuid === t.taskUuid ? { ...x, lastError: '远端取消失败，可重试' } : x)));
-      addToast('任务取消失败（远端未确认），稍后重试。', 'error');
+      addToast('任務取消失敗（遠端未確認），稍後重試。', 'error');
       // 排程有埋点、取消没有的话，任务生命周期只记了一半。三个结果各有各的含义：
       // failed = 远端照发但面板以为拦下了，是对账不平里最难受的一种。
       trackEvent('取消定时消息', { result: 'failed' });
@@ -571,8 +571,8 @@ const ActiveMsg2SettingsModal: React.FC<ActiveMsg2SettingsModalProps> = ({
       { lastSyncedAt: Date.now() },
     ));
     addToast(alreadyGone
-      ? '这条任务在远端已不存在（多半已经发过了），已从列表移除。'
-      : '任务已取消。', 'info');
+      ? '這條任務在遠端已不存在（多半已經發過了），已從列表移除。'
+      : '任務已取消。', 'info');
     trackEvent('取消定时消息', { result: alreadyGone ? '远端已不存在' : 'ok' });
   };
 
@@ -584,7 +584,7 @@ const ActiveMsg2SettingsModal: React.FC<ActiveMsg2SettingsModalProps> = ({
         instantChatEnabled: instantChatOn,
       });
       if (outcome.cleanupFailed) {
-        addToast('ta 在云端的聊天上下文没能清掉，可以稍后重开面板再关一次。', 'error');
+        addToast('ta 在雲端的聊天上下文沒能清掉，可以稍後重開面板再關一次。', 'error');
       }
       onSave((prev) => outcome.applyToConfig(prev, {
         instantChatEnabled: instantChatOn ? undefined : false,
@@ -594,7 +594,7 @@ const ActiveMsg2SettingsModal: React.FC<ActiveMsg2SettingsModalProps> = ({
       addToast(outcome.toastMessage, outcome.toastType);
       if (closeAfter) onClose();
     } catch (error: any) {
-      const message = error?.message || '主动消息 2.0 保存失败。';
+      const message = error?.message || '主動訊息 2.0 儲存失敗。';
       onSave((prev) => buildConfig(prev, (list) => list, { lastError: message }));
       addToast(message, 'error');
     } finally {
@@ -613,10 +613,10 @@ const ActiveMsg2SettingsModal: React.FC<ActiveMsg2SettingsModalProps> = ({
 
       if (!globalReady) {
         if (globalPaused) {
-          addToast('全局「主动消息 2.0」总开关当前已暂停，请先到系统设置里重新开启后再新建或修改任务。', 'info');
+          addToast('全局「主動訊息 2.0」總開關當前已暫停，請先到系統設定裡重新開啟後再新增或修改任務。', 'info');
           return;
         }
-        throw new Error('请先去系统设置里完成“主动消息 2.0”的全局配置。');
+        throw new Error('請先去系統設定裡完成“主動訊息 2.0”的全局配置。');
       }
 
       // 时间框里的是用户桌上的钟，先折成绝对时刻再往下传。裸墙钟交出去的话，排程接口
@@ -675,10 +675,10 @@ const ActiveMsg2SettingsModal: React.FC<ActiveMsg2SettingsModalProps> = ({
       setEditingTaskUuid(null);
       setTaskEditorOpen(false);
       addToast(result.replacedCancelFailed
-        ? '新任务已创建，但旧任务取消失败，请稍后重试。'
+        ? '新任務已建立，但舊任務取消失敗，請稍後重試。'
         : (editingTaskUuid
-          ? '任务已更新。'
-          : '任务已创建。'),
+          ? '任務已更新。'
+          : '任務已建立。'),
       result.replacedCancelFailed ? 'error' : 'success');
 
       // 同步主 API，并为存量任务补刷凭据。失败只提示，不把已成功排程标成失败。
@@ -693,14 +693,14 @@ const ActiveMsg2SettingsModal: React.FC<ActiveMsg2SettingsModalProps> = ({
             char, config, apiConfig, tasks: otherAiTasks,
           });
           if (refresh.status === 'partial') {
-            addToast(`该角色排好的主动消息里，有 ${refresh.failed} 次的 API 凭据没刷新成功，稍后重新保存可重试。`, 'error');
+            addToast(`該角色排好的主動訊息裡，有 ${refresh.failed} 次的 API 憑據沒重新整理成功，稍後重新儲存可重試。`, 'error');
           }
         } catch (refreshError) {
           console.warn('[ActiveMsg2Modal] 刷新其余任务的 API 凭据失败', refreshError);
         }
       }
     } catch (error: any) {
-      const message = error?.message || '主动消息 2.0 保存失败。';
+      const message = error?.message || '主動訊息 2.0 儲存失敗。';
       onSave((prev) => buildConfig(prev, (list) => list, { lastError: message }));
       addToast(message, 'error');
     } finally {
@@ -722,7 +722,7 @@ const ActiveMsg2SettingsModal: React.FC<ActiveMsg2SettingsModalProps> = ({
         trackEvent('暂停后台任务', { action: 'resume', result: 'failed' });
       }
     } catch (error: any) {
-      addToast(error?.message || '网络波动，恢复后台任务失败，请稍后重试。', 'error');
+      addToast(error?.message || '網路波動，恢復後台任務失敗，請稍後重試。', 'error');
       trackEvent('暂停后台任务', { action: 'resume', result: 'failed' });
     } finally {
       setResumingCron(false);
@@ -743,10 +743,10 @@ const ActiveMsg2SettingsModal: React.FC<ActiveMsg2SettingsModalProps> = ({
 
   const hintInput = (
     <textarea
-      aria-label={mode === 'prompted' ? '这次想聊什么' : '补充灵感'}
+      aria-label={mode === 'prompted' ? '這次想聊什麼' : '補充靈感'}
       value={promptHint}
       onChange={(event) => setPromptHint(event.target.value)}
-      placeholder={mode === 'prompted' ? '例如：问问我今天的考试怎么样' : '例如：今天下雨，想聊一点轻松的'}
+      placeholder={mode === 'prompted' ? '例如：問問我今天的考試怎麼樣' : '例如：今天下雨，想聊一點輕鬆的'}
       className="w-full h-24 bg-white border border-slate-200 rounded-xl px-3 py-2.5 text-sm resize-none"
     />
   );
@@ -766,20 +766,20 @@ const ActiveMsg2SettingsModal: React.FC<ActiveMsg2SettingsModalProps> = ({
     <Panel
       isOpen={isOpen}
       hidden={fullPage && pacingOpen}
-      title={taskEditorOpen ? (editingTaskUuid ? '编辑定时任务' : '手动安排消息') : fullPage ? `${char.name} · 主動訊息` : '主動訊息 2.0'}
+      title={taskEditorOpen ? (editingTaskUuid ? '編輯定時任務' : '手動安排訊息') : fullPage ? `${char.name} · 主動訊息` : '主動訊息 2.0'}
       onClose={() => { if (isSubmitting) return; if (taskEditorOpen) closeTaskEditor(); else onClose(); }}
       footer={(
         <>
           {/* 按钮尺寸跟 ConfirmDialog 一档（px-4 py-2 / text-sm），不用整块大按钮撑满底部。 */}
           <button onClick={taskEditorOpen ? closeTaskEditor : onClose} disabled={isSubmitting} className="flex-1 px-4 py-2 rounded-xl bg-slate-100 text-slate-600 text-sm font-bold active:scale-95 transition-transform disabled:opacity-50">
-            {taskEditorOpen ? '返回角色设置' : '完成'}
+            {taskEditorOpen ? '返回角色設定' : '完成'}
           </button>
           {footerSubmit && <button
             onClick={handleSubmit}
             disabled={isSubmitting || (enabled && globalPaused)}
             className={`flex-1 ${confirmButtonClass(footerSubmit.danger ? 'danger' : 'info')}`}
           >
-            {isSubmitting ? (footerSubmit.danger ? '处理中…' : '保存中…') : footerSubmit.label}
+            {isSubmitting ? (footerSubmit.danger ? '處理中…' : '儲存中…') : footerSubmit.label}
           </button>}
         </>
       )}
@@ -788,13 +788,13 @@ const ActiveMsg2SettingsModal: React.FC<ActiveMsg2SettingsModalProps> = ({
         {!taskEditorOpen && <>
         {globalPaused ? (
           <div className="bg-amber-50 border border-amber-200 rounded-xl px-3 py-2.5 text-xs leading-relaxed text-amber-700">
-            系统设置里的「主动消息 2.0」总开关当前处于暂停状态，恢复总开关后才会重新连接云端并生效。
+            系統設定裡的「主動訊息 2.0」總開關當前處於暫停狀態，恢復總開關後才會重新連線雲端並生效。
           </div>
         ) : cloudCronPaused ? (
           <div role="status" className="bg-amber-50 border border-amber-200 rounded-xl px-3 py-2.5 space-y-2.5 text-xs leading-relaxed text-amber-800">
-            <div className="font-bold text-amber-950">云端后台任务已被暂停</div>
+            <div className="font-bold text-amber-950">雲端後台任務已被暫停</div>
             <p>
-              定时主动消息到点不会发，私聊云端生成不受影响。恢复后只补发晚到一小时以内的，更早的作废，重复任务跳到下一次。可在此直接恢复，或前往「设置 → 主动消息 2.0 → 后台管理 → 后台连接」恢复。
+              定時主動訊息到點不會發，私聊雲端生成不受影響。恢復後只補發晚到一小時以內的，更早的作廢，重複任務跳到下一次。可在此直接恢復，或前往「設定 → 主動訊息 2.0 → 後台管理 → 後台連線」恢復。
             </p>
             <button
               type="button"
@@ -802,7 +802,7 @@ const ActiveMsg2SettingsModal: React.FC<ActiveMsg2SettingsModalProps> = ({
               disabled={resumingCron || isSubmitting}
               className="px-3 py-1.5 rounded-lg bg-amber-500 text-white font-bold active:scale-95 transition-transform disabled:opacity-50"
             >
-              {resumingCron ? '恢复中…' : '立即恢复后台任务'}
+              {resumingCron ? '恢復中…' : '立即恢復後台任務'}
             </button>
           </div>
         ) : null}
@@ -835,16 +835,16 @@ const ActiveMsg2SettingsModal: React.FC<ActiveMsg2SettingsModalProps> = ({
           <p>僅調整 {char.name}，與系統設定中的角色開關同步。</p>
           {!globalInstantChatOn && <p>私聊雲端生成需先在系統設定的「雲端生成」開啟。</p>}
           {!globalReady && setupHint ? <p>{setupHint}</p> : null}
-          {!enabled && isAmsg2EnabledForChar(char) && <p>关闭尚未保存，请点击下方「确认关闭」。</p>}
+          {!enabled && isAmsg2EnabledForChar(char) && <p>關閉尚未儲存，請點擊下方「確認關閉」。</p>}
         </div>
 
         {/* 角色关了聊天时间感知时，主动消息 2.0 仍按现实时间触发和读取作息；默认拦下开启，
             要求用户显式确认已知时间错乱风险才放行，存量已开未确认的也在此引导处理。 */}
         {!enabled && timeAwareConfirmOpen && isChatTimeAwarenessOff(char) ? (
-          <div role="region" aria-label="时间感知冲突确认" className="bg-amber-50 border border-amber-200 rounded-xl p-3 space-y-2.5 text-xs leading-relaxed text-amber-900">
-            <div className="font-bold text-amber-950">当前角色已关闭「聊天 · 时间感知强化」</div>
+          <div role="region" aria-label="時間感知衝突確認" className="bg-amber-50 border border-amber-200 rounded-xl p-3 space-y-2.5 text-xs leading-relaxed text-amber-900">
+            <div className="font-bold text-amber-950">當前角色已關閉「聊天 · 時間感知強化」</div>
             <p className="text-amber-800">
-              主动消息 2.0 固定按现实时间（或角色时区）定时触发、读取当日作息并安排后续联系，无法跟随架空剧情里的虚拟时段推进。强行开启后，可能出现早晚问候、作息状态与剧情时间错乱等问题。
+              主動訊息 2.0 固定按現實時間（或角色時區）定時觸發、讀取當日作息並安排後續聯繫，無法跟隨架空劇情裡的虛擬時段推進。強行開啟後，可能出現早晚問候、作息狀態與劇情時間錯亂等問題。
             </p>
             <div className="flex flex-wrap gap-2 pt-1">
               <button
@@ -852,14 +852,14 @@ const ActiveMsg2SettingsModal: React.FC<ActiveMsg2SettingsModalProps> = ({
                 onClick={() => setTimeAwareConfirmOpen(false)}
                 className="px-3 py-1.5 rounded-lg bg-amber-900 text-white font-bold active:scale-95 transition-transform"
               >
-                保持关闭
+                保持關閉
               </button>
               <button
                 type="button"
                 onClick={confirmEnableWithoutTimeAwareness}
                 className="px-3 py-1.5 rounded-lg bg-white border border-amber-300 text-amber-800 font-bold active:scale-95 transition-transform"
               >
-                我知道自己在做什么，仍然开启
+                我知道自己在做什麼，仍然開啟
               </button>
             </div>
           </div>
@@ -868,13 +868,13 @@ const ActiveMsg2SettingsModal: React.FC<ActiveMsg2SettingsModalProps> = ({
         {enabled && isChatTimeAwarenessOff(char) ? (
           saved?.allowWithoutTimeAwareness === true ? (
             <div className="bg-amber-50 border border-amber-200 rounded-xl px-3 py-2.5 text-xs leading-relaxed text-amber-800">
-              当前角色已关闭聊天时间感知；主动消息 2.0 仍按现实时间（或角色时区）运行，可能与架空剧情时段不一致。
+              當前角色已關閉聊天時間感知；主動訊息 2.0 仍按現實時間（或角色時區）運行，可能與架空劇情時段不一致。
             </div>
           ) : (
-            <div role="region" aria-label="时间感知冲突提示" className="bg-amber-50 border border-amber-200 rounded-xl p-3 space-y-2.5 text-xs leading-relaxed text-amber-900">
-              <div className="font-bold text-amber-950">当前角色已关闭「聊天 · 时间感知强化」</div>
+            <div role="region" aria-label="時間感知衝突提示" className="bg-amber-50 border border-amber-200 rounded-xl p-3 space-y-2.5 text-xs leading-relaxed text-amber-900">
+              <div className="font-bold text-amber-950">當前角色已關閉「聊天 · 時間感知強化」</div>
               <p className="text-amber-800">
-                主动消息 2.0 固定按现实时间（或角色时区）定时触发、读取当日作息并安排后续联系，无法跟随架空剧情时段，容易出现早晚问候或作息错乱。建议停用主动消息 2.0。
+                主動訊息 2.0 固定按現實時間（或角色時區）定時觸發、讀取當日作息並安排後續聯繫，無法跟隨架空劇情時段，容易出現早晚問候或作息錯亂。建議停用主動訊息 2.0。
               </p>
               <div className="flex flex-wrap gap-2 pt-1">
                 <button
@@ -883,7 +883,7 @@ const ActiveMsg2SettingsModal: React.FC<ActiveMsg2SettingsModalProps> = ({
                   onClick={() => void runDisableAmsg2(false)}
                   className="px-3 py-1.5 rounded-lg bg-amber-900 text-white font-bold active:scale-95 transition-transform disabled:opacity-50"
                 >
-                  {isSubmitting ? '停用中…' : '停用主动消息 2.0'}
+                  {isSubmitting ? '停用中…' : '停用主動訊息 2.0'}
                 </button>
                 <button
                   type="button"
@@ -891,7 +891,7 @@ const ActiveMsg2SettingsModal: React.FC<ActiveMsg2SettingsModalProps> = ({
                   onClick={confirmEnableWithoutTimeAwareness}
                   className="px-3 py-1.5 rounded-lg bg-white border border-amber-300 text-amber-800 font-bold active:scale-95 transition-transform disabled:opacity-50"
                 >
-                  我知道自己在做什么，继续使用
+                  我知道自己在做什麼，繼續使用
                 </button>
               </div>
             </div>
@@ -910,7 +910,7 @@ const ActiveMsg2SettingsModal: React.FC<ActiveMsg2SettingsModalProps> = ({
                   这些到点会被跳过。不替用户删，说清楚两条路让用户自己选。 */}
               {selfRecurringTaskCount > 0 && !resolveAmsgLimits(saved).allowSelfRecurring ? (
                 <div className="text-xs text-amber-600 mt-1 leading-relaxed">
-                  TA 之前排过 {selfRecurringTaskCount} 次重复消息，之后都不会再发了。想留着，就在「调整」里打开「允许每天／每周重复」；不要了，可以在下面的列表里取消。
+                  TA 之前排過 {selfRecurringTaskCount} 次重複訊息，之後都不會再發了。想留著，就在「調整」裡開啟「允許每天／每週重複」；不要了，可以在下面的列表裡取消。
                 </div>
               ) : null}
             </div>
@@ -962,7 +962,7 @@ const ActiveMsg2SettingsModal: React.FC<ActiveMsg2SettingsModalProps> = ({
                             disabled={!globalReady}
                             className="px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-600 font-bold disabled:opacity-40"
                           >
-                            编辑
+                            編輯
                           </button>
                         ) : null}
                         <button
@@ -991,12 +991,12 @@ const ActiveMsg2SettingsModal: React.FC<ActiveMsg2SettingsModalProps> = ({
                     {isPausedProgress ? (
                       <div className="text-amber-700 mt-1 text-[11px] leading-relaxed">
                         {progress === '已暂停·待恢复'
-                          ? '后台任务已被暂停，因此到点未触发；在上方恢复或前往「设置 → 主动消息 2.0」恢复后台任务后会处理'
-                          : '后台任务已被暂停，恢复前到点不会触发；可在上方直接恢复或前往「设置 → 主动消息 2.0」恢复'}
+                          ? '後台任務已被暫停，因此到點未觸發；在上方恢復或前往「設定 → 主動訊息 2.0」恢復後台任務後會處理'
+                          : '後台任務已被暫停，恢復前到點不會觸發；可在上方直接恢復或前往「設定 → 主動訊息 2.0」恢復'}
                       </div>
                     ) : null}
                     {missingRemote ? (
-                      <div className="text-slate-400 mt-1 text-[11px]">⚠ 云端已无此任务（可能已发送或在别处取消）</div>
+                      <div className="text-slate-400 mt-1 text-[11px]">⚠ 雲端已無此任務（可能已發送或在別處取消）</div>
                     ) : null}
                     {remoteErrorText ? (
                       <div className="text-amber-600 mt-1 text-[11px]">⚠ {remoteErrorText}</div>
@@ -1019,16 +1019,16 @@ const ActiveMsg2SettingsModal: React.FC<ActiveMsg2SettingsModalProps> = ({
               })}
             </div>
           </section>
-        {enabled && <section className="amsg-character-manual" aria-label="手动安排">
-          <div><h4>手动安排 <small>可选</small></h4><p>指定时间或内容时使用，不是开启功能的必填项。</p></div>
-          <button type="button" className="amsg-button-secondary" disabled={!globalReady || globalPaused || isSubmitting} onClick={() => { setEditingTaskUuid(null); setTaskEditorOpen(true); }}>新建定时任务 <span aria-hidden>→</span></button>
+        {enabled && <section className="amsg-character-manual" aria-label="手動安排">
+          <div><h4>手動安排 <small>可選</small></h4><p>指定時間或內容時使用，不是開啟功能的必填項。</p></div>
+          <button type="button" className="amsg-button-secondary" disabled={!globalReady || globalPaused || isSubmitting} onClick={() => { setEditingTaskUuid(null); setTaskEditorOpen(true); }}>新增定時任務 <span aria-hidden>→</span></button>
         </section>}
         </>}
         {enabled && taskEditorOpen ? (
           <>
             <div>
-              <p className="amsg-caption mb-3">选择发送方式，再设置时间。</p>
-              <div className="amsg-task-modes" aria-label="发送方式">
+              <p className="amsg-caption mb-3">選擇發送方式，再設定時間。</p>
+              <div className="amsg-task-modes" aria-label="發送方式">
                 {MODE_OPTIONS.map((option) => (
                   <button
                     key={option.id}
@@ -1046,12 +1046,12 @@ const ActiveMsg2SettingsModal: React.FC<ActiveMsg2SettingsModalProps> = ({
                 ))}
               </div>
               <p className="amsg-caption mt-2" aria-live="polite">
-                {mode === 'fixed' ? <>到点直接发送你写好的内容，<strong>不经过 AI 生成。</strong></> : MODE_OPTIONS.find(option => option.id === mode)?.desc}
+                {mode === 'fixed' ? <>到點直接發送你寫好的內容，<strong>不經過 AI 生成。</strong></> : MODE_OPTIONS.find(option => option.id === mode)?.desc}
               </p>
             </div>
 
             <div>
-              <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1.5 block pl-1">首次发送时间</label>
+              <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1.5 block pl-1">首次發送時間</label>
               <input
                 type="datetime-local"
                 value={firstSendTime}
@@ -1061,7 +1061,7 @@ const ActiveMsg2SettingsModal: React.FC<ActiveMsg2SettingsModalProps> = ({
             </div>
 
             <div>
-              <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2 block pl-1">重复方式</label>
+              <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2 block pl-1">重複方式</label>
               <div className="grid grid-cols-3 gap-2">
                 {RECURRENCE_OPTIONS.map((option) => (
                   <button
@@ -1074,17 +1074,17 @@ const ActiveMsg2SettingsModal: React.FC<ActiveMsg2SettingsModalProps> = ({
                 ))}
               </div>
               <div className="text-[11px] text-slate-400 mt-2 pl-1">
-                2.0 标准版目前只支持：一次 / 每天 / 每周。30 分钟、1 小时、2 小时这类间隔暂时不支持。
+                2.0 標準版目前只支援：一次 / 每天 / 每週。30 分鐘、1 小時、2 小時這類間隔暫時不支援。
               </div>
             </div>
 
             {mode !== 'fixed' ? (
               <div>
-                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2 block pl-1">到点时用户正在聊天</label>
+                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2 block pl-1">到點時使用者正在聊天</label>
                 <div className="grid grid-cols-2 gap-2">
                   {([
-                    { id: 'expire', label: '看情况', desc: 'ta 看着对话决定说不说' },
-                    { id: 'force', label: '到点必发', desc: '闹钟型，照发' },
+                    { id: 'expire', label: '看情況', desc: 'ta 看著對話決定說不說' },
+                    { id: 'force', label: '到點必發', desc: '鬧鐘型，照發' },
                   ] as const).map((option) => (
                     <button
                       key={option.id}
@@ -1101,30 +1101,30 @@ const ActiveMsg2SettingsModal: React.FC<ActiveMsg2SettingsModalProps> = ({
 
             {mode === 'fixed' ? (
               <div>
-                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1.5 block pl-1">固定消息内容</label>
+                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1.5 block pl-1">固定訊息內容</label>
                 <textarea
                   value={userMessage}
                   onChange={(event) => setUserMessage(event.target.value)}
-                  placeholder="写下要发送的原文，TA 不会用 AI 改写"
+                  placeholder="寫下要發送的原文，TA 不會用 AI 改寫"
                   className="w-full h-28 bg-white border border-slate-200 rounded-xl px-3 py-2.5 text-sm resize-none"
                 />
               </div>
             ) : (
               <>
                 {mode === 'prompted' ? <div>
-                  <label className="text-[10px] font-bold text-slate-400 mb-1.5 block pl-1">这次想聊什么</label>
+                  <label className="text-[10px] font-bold text-slate-400 mb-1.5 block pl-1">這次想聊什麼</label>
                   {hintInput}
-                  <p className="amsg-caption mt-1">写话题或要求，具体消息由 AI 生成。</p>
+                  <p className="amsg-caption mt-1">寫話題或要求，具體訊息由 AI 生成。</p>
                 </div> : <details key={editingTaskUuid || 'new'} open={promptHint ? true : undefined}>
-                  <summary className="cursor-pointer text-xs text-slate-500 py-2">补充灵感（可选）</summary>
-                  <p className="amsg-caption mb-2">仅供参考，TA 仍可自行选择话题。</p>
+                  <summary className="cursor-pointer text-xs text-slate-500 py-2">補充靈感（可選）</summary>
+                  <p className="amsg-caption mb-2">僅供參考，TA 仍可自行選擇話題。</p>
                   {hintInput}
                 </details>}
               </>
             )}
 
             {mode !== 'fixed' && <p className="pt-1 border-t border-slate-100 text-xs text-slate-400">
-              聊天内容以最近成功同步到后台的为准。AI 生成使用当前聊天主 API，费用由该 API 承担。
+              聊天內容以最近成功同步到後台的為準。AI 生成使用當前聊天主 API，費用由該 API 承擔。
             </p>}
           </>
         ) : null}
