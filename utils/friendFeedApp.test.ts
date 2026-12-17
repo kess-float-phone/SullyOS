@@ -991,15 +991,19 @@ it('opens Threads connection under 嗶嗶 settings and replies in place without 
     // Threads is a home filter next to real Weibo, not a separate application panel.
     expect(host.querySelector('[aria-label="社群分頁"]')).toBeNull();
     const nav = host.querySelector('[aria-label="動態來源顯示篩選"], [aria-label="動態篩選"]')!;
-    expect([...nav.querySelectorAll('button')].map(b=>b.textContent)).toEqual(['全部','圖片','真實微博','Threads','本機動態']);
+    expect([...nav.querySelectorAll('button')].map(b=>b.textContent)).toEqual(['全部','圖片','Threads','真實微博','本機動態']);
     const tab = [...nav.querySelectorAll('button')].find(b=>b.textContent?.trim()==='Threads');
     expect(tab).toBeTruthy();
+    // Opening the tab shows posts already on this device; it downloads none.
+    await DB.saveThreadsPosts([fakePost as never]);
+    const callsBeforeOpen = fetcher.mock.calls.length;
     await act(async()=>{tab!.click();});
     for (let i=0;i<10 && !host.textContent?.includes(fakePost.text);i++) {
         await act(async()=>{await new Promise(resolve=>setTimeout(resolve,15));});
     }
     expect(host.querySelector('[aria-label="Threads 貼文"]')?.textContent).toContain(fakePost.text);
     expect(tab?.getAttribute('aria-pressed')).toBe('true');
+    expect(fetcher.mock.calls.slice(callsBeforeOpen).map(([url]) => url)).toEqual([worker + '/threads-sync?since=0&limit=1']);
     expect(host.querySelector('[aria-label="嗶嗶設定"]')).toBeTruthy();
     await click(host,'讓他回這篇');
     expect(host.querySelector('[aria-label="Threads 貼文"]')?.textContent).toContain('牠有躲到騎樓下嗎？');
@@ -1034,9 +1038,10 @@ it.each(['island','weibo'] as const)('keeps Threads in the source row, refreshes
     const host=await render(React.createElement(FriendFeedApp));
     const nav=()=>host.querySelector('[aria-label="動態來源顯示篩選"], [aria-label="動態篩選"]')!;
     const list=()=>[...nav().querySelectorAll('button')].map(button=>button.textContent);
-    expect(list()).toEqual(['全部','圖片','真實微博','Threads','本機動態']);
+    expect(list()).toEqual(['全部','圖片','Threads','真實微博','本機動態']);
     expect(host.textContent).toContain('這是本機動態');
     expect(fetcher).not.toHaveBeenCalled();
+    await DB.saveThreadsPosts([{id:'tabs-test',account:'her',username:'reader',text:'這是 Threads 的內容',mediaType:'TEXT',mediaUrl:null,postedAt:1000,permalink:''}]);
     await click(host,'Threads');
     await vi.waitFor(()=>expect(host.querySelector('[aria-label="Threads 貼文"]')?.textContent).toContain('這是 Threads 的內容'));
     expect(host.textContent).not.toContain('這是本機動態');

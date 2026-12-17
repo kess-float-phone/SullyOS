@@ -3,10 +3,10 @@ import React, { act } from 'react';
 import {createRoot, type Root} from 'react-dom/client';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import FriendFeedThreadsPanel from '../apps/FriendFeedThreadsPanel';
-import {getLocalThreadsPosts, pullThreadsNow, refreshThreadsImage, syncThreadsFromWorker} from './threadsSync';
+import {fetchThreadsReplies, getLocalThreadsPosts, openLocalThreadsPosts, pullThreadsNow, refreshThreadsImage} from './threadsSync';
 import type {ThreadsPost} from '../types';
 
-vi.mock('./threadsSync', () => ({ getLocalThreadsPosts: vi.fn(), pullThreadsNow: vi.fn(), refreshThreadsImage: vi.fn(), syncThreadsFromWorker: vi.fn() }));
+vi.mock('./threadsSync', () => ({ fetchThreadsReplies: vi.fn(), getLocalThreadsPosts: vi.fn(), openLocalThreadsPosts: vi.fn(), pullThreadsNow: vi.fn(), refreshThreadsImage: vi.fn() }));
 const first: ThreadsPost = {id: 'first', account: 'her', username: 'one', text: '第一篇', mediaType: 'TEXT', mediaUrl: null,
     permalink: 'https://threads.com/@one/post/first', postedAt: 1000};
 const second: ThreadsPost = {...first, id: 'second', username: 'two', text: '', mediaType: 'VIDEO', permalink: 'javascript:bad()'};
@@ -23,8 +23,9 @@ beforeEach(() => {
     host = document.createElement('div');
     document.body.append(host);
     root = createRoot(host);
-    vi.mocked(syncThreadsFromWorker).mockResolvedValue({fetched: 0, saved: 0, serverTime: 11});
     vi.mocked(getLocalThreadsPosts).mockResolvedValue([first, second]);
+    // Opening the tab reads this device only (after the scope check), so it returns the same local rows.
+    vi.mocked(openLocalThreadsPosts).mockImplementation(url => getLocalThreadsPosts(url));
 });
 afterEach(() => {
     act(() => root.unmount());
@@ -45,10 +46,9 @@ describe('Threads local replies without publishing', () => {
         expect([...host.querySelectorAll('a')].map(a => a.href)).toEqual([first.permalink]);
         expect(host.querySelector('textarea')).toBeNull();
         expect(pullThreadsNow).not.toHaveBeenCalled();
-        expect(syncThreadsFromWorker).toHaveBeenCalledWith('https://worker.example', 'fixture');
-        expect(vi.mocked(syncThreadsFromWorker).mock.invocationCallOrder[0]).toBeLessThan(vi.mocked(getLocalThreadsPosts).mock.invocationCallOrder[0]);
+        expect(openLocalThreadsPosts).toHaveBeenCalledWith('https://worker.example', 'fixture');
         expect(onReply).not.toHaveBeenCalled();
-        const buttons = host.querySelectorAll<HTMLButtonElement>('article button');
+        const buttons = [...host.querySelectorAll<HTMLButtonElement>('article button')].filter(b => b.textContent === '讓他回這篇');
         await act(async () => buttons[1].click());
         expect(onReply).toHaveBeenCalledTimes(1);
         expect(onReply).toHaveBeenCalledWith(second);
@@ -58,14 +58,13 @@ describe('Threads local replies without publishing', () => {
         expect(host.textContent).toContain('一則回覆');
     });
     it('labels empty posts by media type and only prompts for the original when a link exists', async () => {
-        const carousel: ThreadsPost = {...first, id: 'carousel', text: '', mediaType: 'CAROUSEL_ALBUM', mediaUrl: 'https://cdn.example/pic.jpg'};
+        const videoLink: ThreadsPost = {...first, id: 'videoLink', text: '', mediaType: 'VIDEO', mediaUrl: 'https://cdn.example/clip.mp4'};
         const videoNoLink: ThreadsPost = {...first, id: 'video', text: '', mediaType: 'VIDEO',
             mediaUrl: 'https://cdn.example/clip.mp4', permalink: ''};
-        vi.mocked(getLocalThreadsPosts).mockResolvedValue([carousel, videoNoLink]);
+        vi.mocked(getLocalThreadsPosts).mockResolvedValue([videoLink, videoNoLink]);
         await render(true);
-        expect(host.textContent).toContain('這篇只有圖片，點原文查看。');
-        expect(host.textContent).toContain('這篇只有影片。');
-        expect(host.textContent).not.toContain('這篇只有影片，點原文查看');
+        const texts = [...host.querySelectorAll('article p')].map(p => p.textContent);
+        expect(texts).toEqual(['這篇只有影片，點原文查看。', '這篇只有影片。']);
     });
     it('disables replies without a recipient and refreshes only on tap', async () => {
         vi.mocked(pullThreadsNow).mockResolvedValue({pulled:1, inserted:1, fetched:1, saved:1, serverTime:3000});
@@ -93,7 +92,7 @@ describe('Threads local replies without publishing', () => {
         expect(button.disabled).toBe(true);
     });
     it('keeps validated local rows and replies when D1 is offline without calling the model', async () => {
-        vi.mocked(syncThreadsFromWorker).mockRejectedValueOnce(new Error('offline'));
+        vi.mocked(openLocalThreadsPosts).mockRejectedValueOnce(new Error('offline'));
         onLoadReplies.mockResolvedValue({first: {characterName: '角色 C', text: '前次保留的回覆'}});
         await render(true);
         expect(host.textContent).toContain('前次保留的回覆');
@@ -162,5 +161,53 @@ describe('Threads pictures', () => {
         await act(async () => { img.dispatchEvent(new Event('error')); });
         expect(host.querySelectorAll('article img')).toHaveLength(0);
         expect(host.textContent?.match(/圖片暫時無法載入/g)).toHaveLength(4);
+    });
+});
+
+describe('Threads multi-image posts and comments (2026-12-17)', () => {
+    const cdn = (name: string) => `https://scontent.cdninstagram.com/${name}.jpg?sig=test-only`;
+
+    it('shows every carousel picture and never a no-text placeholder on picture-only posts', async () => {
+        const carousel: ThreadsPost = {...first, id: '11', text: '', mediaType: 'CAROUSEL_ALBUM', mediaUrl: null,
+            mediaUrls: [cdn('a'), cdn('b'), 'javascript:bad()', cdn('c')]};
+        vi.mocked(getLocalThreadsPosts).mockResolvedValue([carousel]);
+        await render(true);
+        expect([...host.querySelectorAll('article img')].map(img => img.getAttribute('src'))).toEqual([cdn('a'), cdn('b'), cdn('c')]);
+        expect(host.textContent).not.toContain('這篇沒有文字');
+    });
+
+    it('loads comments only on tap, shows them and collapses without asking again', async () => {
+        vi.mocked(getLocalThreadsPosts).mockResolvedValue([{...first, id: '12'}]);
+        vi.mocked(fetchThreadsReplies).mockResolvedValue({more: true, replies: [
+            {id: 'r1', username: 'friend', text: '好看', postedAt: 2000, mediaUrls: [cdn('reply')]},
+        ]});
+        await render(true);
+        expect(fetchThreadsReplies).not.toHaveBeenCalled();
+        const toggle = () => [...host.querySelectorAll<HTMLButtonElement>('article button')].find(b => /留言/.test(b.textContent ?? ''))!;
+        await act(async () => toggle().click());
+        expect(fetchThreadsReplies).toHaveBeenCalledWith('https://worker.example', 'fixture', '12');
+        const list = host.querySelector('[aria-label="留言"]')!;
+        expect(list.textContent).toContain('@friend');
+        expect(list.textContent).toContain('好看');
+        expect(list.querySelector('img')?.getAttribute('src')).toBe(cdn('reply'));
+        expect(list.textContent).toContain('只顯示前 50 則');
+        await act(async () => toggle().click());
+        expect(host.querySelector('[aria-label="留言"]')).toBeNull();
+        await act(async () => toggle().click());
+        expect(fetchThreadsReplies).toHaveBeenCalledTimes(1);
+        expect(onReply).not.toHaveBeenCalled();
+    });
+
+    it('shows a retryable message when comments cannot be read', async () => {
+        vi.mocked(getLocalThreadsPosts).mockResolvedValue([{...first, id: '13'}]);
+        vi.mocked(fetchThreadsReplies).mockRejectedValueOnce(new Error('fixture secret'));
+        await render(true);
+        const toggle = () => [...host.querySelectorAll<HTMLButtonElement>('article button')].find(b => /留言/.test(b.textContent ?? ''))!;
+        await act(async () => toggle().click());
+        expect(host.textContent).toContain('沒有讀到留言');
+        expect(host.textContent).not.toContain('fixture secret');
+        vi.mocked(fetchThreadsReplies).mockResolvedValueOnce({more: false, replies: []});
+        await act(async () => toggle().click());
+        expect(host.textContent).toContain('還沒有留言。');
     });
 });

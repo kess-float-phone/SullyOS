@@ -1,4 +1,4 @@
-import { isThreadsImageUrl } from '../../../utils/threadsImageUrl';
+import { isThreadsImageUrl, THREADS_MAX_IMAGES } from '../../../utils/threadsImageUrl';
 /**
  * 糯米 Threads 官方 API 整合（第一階段：路線 A 只讀 → 發文）。
  *
@@ -89,6 +89,8 @@ export interface ThreadsPost {
     text: string;
     mediaType: string | null;
     mediaUrl: string | null;
+    /** 單張圖片或多圖貼文的每一張圖（只收 Meta CDN 的 HTTPS 圖片網址）。 */
+    mediaUrls?: string[];
     permalink: string;
     /** Threads timestamp（毫秒）。 */
     postedAt: number;
@@ -232,6 +234,10 @@ export async function ensureThreadsSchema(db: D1Database): Promise<void> {
     // 接住忽略（LINE 組 db.ts 同款做法）。dry_run 讓 dryRun 診斷不吃每日上限。
     try {
         await db.prepare('ALTER TABLE threads_auto_log ADD COLUMN dry_run INTEGER NOT NULL DEFAULT 0').bind().run();
+    } catch { /* 欄位已存在 */ }
+    // 多圖貼文的每張圖（JSON 陣列）。舊列為 NULL，下次同步拉到時補上。
+    try {
+        await db.prepare('ALTER TABLE threads_posts ADD COLUMN media_urls TEXT').bind().run();
     } catch { /* 欄位已存在 */ }
     schemaReady = true;
 }
@@ -459,9 +465,25 @@ export interface ThreadsApiPost {
     text?: string;
     media_type?: string;
     media_url?: string;
+    children?: { data?: Array<{ media_type?: string; media_url?: string }> };
     permalink?: string;
     timestamp?: string;
     username?: string;
+}
+
+/** 單張圖或多圖貼文裡的圖片網址（影片子項不收）。 */
+function apiImageUrls(raw: Pick<ThreadsApiPost, 'media_type' | 'media_url' | 'children'>): string[] {
+    const items = raw.media_type === 'CAROUSEL_ALBUM' && Array.isArray(raw.children?.data) ? raw.children!.data! : [raw];
+    return items.filter(item => item?.media_type === 'IMAGE' && isThreadsImageUrl(item.media_url))
+        .map(item => item.media_url!).slice(0, THREADS_MAX_IMAGES);
+}
+
+function parseMediaUrls(value: unknown): string[] | undefined {
+    if (typeof value !== 'string' || !value) return undefined;
+    try {
+        const list = JSON.parse(value);
+        return Array.isArray(list) ? list.filter(isThreadsImageUrl).slice(0, THREADS_MAX_IMAGES) : undefined;
+    } catch { return undefined; }
 }
 
 function mapApiPost(raw: ThreadsApiPost, account: ThreadsPost['account']): ThreadsPost {
@@ -472,6 +494,7 @@ function mapApiPost(raw: ThreadsApiPost, account: ThreadsPost['account']): Threa
         text: raw.text ?? '',
         mediaType: raw.media_type ?? null,
         mediaUrl: raw.media_url ?? null,
+        mediaUrls: apiImageUrls(raw),
         permalink: raw.permalink ?? '',
         postedAt: raw.timestamp ? Date.parse(raw.timestamp) : nowMs(),
     };
@@ -501,12 +524,14 @@ export async function pullHerPosts(env: ThreadsEnv): Promise<{ pulled: number; i
     const token = await resolveToken(env, 'her');
     if (!token || await tokenEpoch(env.DB, 'her') !== epoch) throw new Error('請先連結要讀取的 Threads 帳號。');
     const me = await resolveHerUserId(env, token, epoch);
-    const res = await threadsFetch(`/${encodeURIComponent(me.id)}/threads?fields=${POST_FIELDS}&limit=25`, { token });
+    // 有上限的等待：手機切到背景前要跑完，Meta 卡住時寧可報錯讓她重按。
+    const res = await threadsFetch(`/${encodeURIComponent(me.id)}/threads?fields=${POST_FIELDS}&limit=${PULL_LIMIT}`,
+        { token, signal: AbortSignal.timeout(10_000) });
     if (res.status !== 200 || !Array.isArray(res.body?.data)) {
         throw new Error(`無法更新自己的 Threads 貼文（HTTP ${res.status}）`);
     }
     const posts = mapScopedPosts(res.body.data, 'her', me.username);
-    const insertedPosts = await insertPosts(env, posts, epoch);
+    const insertedPosts = await insertPosts(env, posts, epoch, pullWindow(res.body, 'her', me.username));
     if (await tokenEpoch(env.DB, 'her') !== epoch) throw new Error('Threads 帳號已解除連結。');
     const changes: StateChange[] = [['last_pull_at', String(nowMs())], ['last_pull_error', '']];
     if (posts.length > 0) changes.push(['last_seen_post_at_her', String(Math.max(...posts.map(p => p.postedAt)))]);
@@ -516,7 +541,8 @@ export async function pullHerPosts(env: ThreadsEnv): Promise<{ pulled: number; i
     return { pulled: posts.length + publicResult.pulled, inserted: insertedPosts.length + publicResult.inserted, posts, insertedPosts };
 }
 
-const POST_FIELDS = 'id,text,media_type,media_url,permalink,timestamp,username';
+const POST_FIELDS = 'id,text,media_type,media_url,children{media_type,media_url},permalink,timestamp,username';
+const PULL_LIMIT = 25;
 const publicUsernameKey = 'threads_public_username';
 const autoSyncKey = 'threads_auto_sync_enabled';
 type PublicStatus = 'disabled' | 'not_connected' | 'pending' | 'ready' | 'permission_required' | 'unavailable';
@@ -528,7 +554,7 @@ function normalizeUsername(value: unknown): string {
 }
 
 function mapScopedPosts(data: unknown[], account: 'her' | 'public', username: string): ThreadsPost[] {
-    return data.slice(0, 25).flatMap(raw => {
+    return data.slice(0, PULL_LIMIT).flatMap(raw => {
         if (!raw || typeof raw !== 'object') return [];
         const post = raw as ThreadsApiPost;
         if (typeof post.id !== 'string' || !post.id) return [];
@@ -538,33 +564,74 @@ function mapScopedPosts(data: unknown[], account: 'her' | 'public', username: st
     });
 }
 
-async function insertPosts(env: ThreadsEnv, posts: ThreadsPost[], epoch: string): Promise<ThreadsPost[]> {
+/**
+ * 一次拉取看到的範圍。Meta 回來的這一頁是最新的貼文；在這一頁時間範圍內、D1 有但 Meta 沒回的，
+ * 就是在 Threads 上刪掉了。這一頁不滿、也沒有下一頁時，範圍涵蓋這個帳號的全部貼文。
+ * 空頁不判刪除（避免 Meta 暫時回空時把快取全清掉）。
+ */
+interface PullWindow { account: 'her' | 'public'; username: string; ids: Set<string>; floor: number | null }
+function pullWindow(body: any, account: 'her' | 'public', username: string): PullWindow | null {
+    const data: unknown[] = Array.isArray(body?.data) ? body.data.slice(0, PULL_LIMIT) : [];
+    const ids = new Set(data.flatMap(raw => typeof (raw as any)?.id === 'string' && (raw as any).id ? [(raw as any).id as string] : []));
+    if (!ids.size) return null;
+    const times = data.map(raw => Date.parse(String((raw as any)?.timestamp ?? ''))).filter(Number.isFinite);
+    const complete = data.length < PULL_LIMIT && !body?.paging?.next;
+    if (!complete && !times.length) return null;
+    return { account, username, ids, floor: complete ? null : Math.min(...times) };
+}
+
+/**
+ * 只寫有變的：新貼文插入、圖片網址變了才更新、在拉取範圍內但 Meta 已經沒有的刪掉。
+ * 已存在又沒變的貼文不碰（不重寫、不重觸發自主回覆）。
+ */
+async function insertPosts(env: ThreadsEnv, posts: ThreadsPost[], epoch: string, window: PullWindow | null = null): Promise<ThreadsPost[]> {
     const inserted: ThreadsPost[] = [];
+    const scopeAccount = window?.account ?? posts[0]?.account;
+    const scopeUsername = window?.username ?? posts[0]?.username;
+    const known = new Map<string, { media_type: string | null; media_url: string | null; media_urls: string | null; posted_at: number }>();
+    if (scopeAccount && scopeUsername) {
+        const rows = await env.DB.prepare(
+            `SELECT id, media_type, media_url, media_urls, posted_at FROM threads_posts WHERE account = ? AND lower(username) = ? AND posted_at >= ?`,
+        ).bind(scopeAccount, scopeUsername, window?.floor ?? 0).all<any>();
+        for (const row of rows.results ?? []) known.set(String(row.id), row);
+    }
     for (const post of posts) {
-        const r = await env.DB.prepare(
-            `INSERT OR IGNORE INTO threads_posts (id, account, username, text, media_type, media_url, permalink, posted_at, replied, reply_id, created_at)
-             SELECT ?, ?, ?, ?, ?, ?, ?, ?, 0, NULL, ? WHERE COALESCE((SELECT value FROM line_threads_state WHERE key = ?), '') = ?`,
-        ).bind(post.id, post.account, post.username, post.text, post.mediaType, post.mediaUrl, post.permalink, post.postedAt, nowMs(), epochKey('her'), epoch).run() as any;
-        if ((r?.meta?.changes ?? r?.changes ?? 0) > 0) {
-            inserted.push(post);
-        } else if (post.account === 'public') {
-            // Old publishing mirrors are hidden. This specific row may enter the public read
-            // scope only after Meta independently returned its exact ID and matching author.
-            await env.DB.prepare(
-                `UPDATE threads_posts SET account = 'public', text = ?, media_type = ?, media_url = ?, permalink = ?, posted_at = ?
-                   WHERE id = ? AND account = 'him' AND lower(username) = ?
-                   AND COALESCE((SELECT value FROM line_threads_state WHERE key = ?), '') = ?`,
-            ).bind(post.text, post.mediaType, post.mediaUrl, post.permalink, post.postedAt, post.id, post.username, epochKey('her'), epoch).run();
+        const mediaUrls = post.mediaUrls?.length ? JSON.stringify(post.mediaUrls) : null;
+        const previous = known.get(post.id);
+        if (!previous) {
+            const r = await env.DB.prepare(
+                `INSERT OR IGNORE INTO threads_posts (id, account, username, text, media_type, media_url, media_urls, permalink, posted_at, replied, reply_id, created_at)
+                 SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, NULL, ? WHERE COALESCE((SELECT value FROM line_threads_state WHERE key = ?), '') = ?`,
+            ).bind(post.id, post.account, post.username, post.text, post.mediaType, post.mediaUrl, mediaUrls, post.permalink, post.postedAt, nowMs(), epochKey('her'), epoch).run() as any;
+            if ((r?.meta?.changes ?? r?.changes ?? 0) > 0) {
+                inserted.push(post);
+            } else if (post.account === 'public') {
+                // Old publishing mirrors are hidden. This specific row may enter the public read
+                // scope only after Meta independently returned its exact ID and matching author.
+                await env.DB.prepare(
+                    `UPDATE threads_posts SET account = 'public', text = ?, media_type = ?, media_url = ?, media_urls = ?, permalink = ?, posted_at = ?
+                       WHERE id = ? AND account = 'him' AND lower(username) = ?
+                       AND COALESCE((SELECT value FROM line_threads_state WHERE key = ?), '') = ?`,
+                ).bind(post.text, post.mediaType, post.mediaUrl, mediaUrls, post.permalink, post.postedAt, post.id, post.username, epochKey('her'), epoch).run();
+            }
+            continue;
         }
-        if ((r?.meta?.changes ?? r?.changes ?? 0) === 0 && post.mediaType?.toUpperCase() === 'IMAGE' && isThreadsImageUrl(post.mediaUrl)) {
-            // Refresh signed CDN links, including previously stored image-only posts.
-            // Keep reply markers and never count this as a new post.
+        // Refresh signed CDN links (single or carousel). Keep reply markers; never counts as new.
+        if (mediaUrls && (previous.media_type !== post.mediaType || previous.media_url !== post.mediaUrl || previous.media_urls !== mediaUrls)) {
             await env.DB.prepare(
-                `UPDATE threads_posts SET media_type = ?, media_url = ?
+                `UPDATE threads_posts SET media_type = ?, media_url = ?, media_urls = ?
                    WHERE id = ? AND account = ? AND lower(username) = ?
-                   AND (media_type IS NOT ? OR media_url IS NOT ?)
                    AND COALESCE((SELECT value FROM line_threads_state WHERE key = ?), '') = ?`,
-            ).bind(post.mediaType, post.mediaUrl, post.id, post.account, post.username, post.mediaType, post.mediaUrl, epochKey('her'), epoch).run();
+            ).bind(post.mediaType, post.mediaUrl, mediaUrls, post.id, post.account, post.username, epochKey('her'), epoch).run();
+        }
+    }
+    if (window) {
+        for (const id of known.keys()) {
+            if (window.ids.has(id)) continue;
+            await env.DB.prepare(
+                `DELETE FROM threads_posts WHERE id = ? AND account = ? AND lower(username) = ?
+                   AND COALESCE((SELECT value FROM line_threads_state WHERE key = ?), '') = ?`,
+            ).bind(id, window.account, window.username, epochKey('her'), epoch).run();
         }
     }
     return inserted;
@@ -600,12 +667,14 @@ async function pullConfiguredPublicProfile(env: ThreadsEnv, token: string, epoch
     if (!username || await tokenEpoch(env.DB, 'her') !== epoch) return { pulled: 0, inserted: 0 };
     let status: PublicStatus = 'unavailable';
     let posts: ThreadsPost[] = [];
+    let window: PullWindow | null = null;
     try {
-        const params = new URLSearchParams({ username, fields: POST_FIELDS, limit: '25' });
+        const params = new URLSearchParams({ username, fields: POST_FIELDS, limit: String(PULL_LIMIT) });
         const res = await threadsFetch(`/profile_posts?${params}`, { token, signal: AbortSignal.timeout(6000) });
         const code = res.body?.error?.code;
         if (res.status === 200 && Array.isArray(res.body?.data)) {
             posts = mapScopedPosts(res.body.data, 'public', username);
+            window = pullWindow(res.body, 'public', username);
             status = 'ready';
         } else if (res.status === 401 || res.status === 403 || code === 10 || code === 190 || code === 200
             || /threads_profile_discovery/i.test(apiErrorMessage(res.body, ''))) {
@@ -613,7 +682,7 @@ async function pullConfiguredPublicProfile(env: ThreadsEnv, token: string, epoch
         }
     } catch { /* Unavailable is limited to this optional source. */ }
     if ((await stateGet(env.DB, publicUsernameKey)) !== username) return { pulled: 0, inserted: 0 };
-    const inserted = await insertPosts(env, posts, epoch);
+    const inserted = await insertPosts(env, posts, epoch, window);
     await changeState(env, [[publicStatusKey, JSON.stringify({ username, status })]], 'her', epoch);
     return { pulled: posts.length, inserted: inserted.length };
 }
@@ -893,7 +962,8 @@ export function workerTokenOk(req: Request, env: ThreadsEnv): boolean {
  *   GET  /threads-oauth-url?account=her|him 授權 URL（state 存 D1，10 分鐘有效）
  *   GET  /threads-oauth-callback?code=&state= 換 long-lived token、寫 D1
  *   POST /threads-pull                      立刻拉一次她的貼文（路線 A）
- *   POST /threads-refresh-image {postId}    重新取回已同步的本人貼文圖片
+ *   POST /threads-refresh-image {postId}    重新取回已同步的本人貼文圖片（單張或多圖）
+ *   GET  /threads-replies?postId=           讀一則已同步貼文底下的留言（不寫 D1）
  *   GET  /threads-sync?since=               瀏覽器拉回 D1 的貼文（寫進 IndexedDB）
  *   POST /threads-publish {text, replyToId?, taskId?}  手動發文／回覆
  *   GET  /threads-diag?postId=                 唯讀診斷：他的 token 讀目標貼文＋列 mentions
@@ -1019,7 +1089,7 @@ export async function handleThreadsRequest(req: Request, env: ThreadsEnv): Promi
         }
     }
 
-    // Recover an already-synced own photo outside the normal latest-25 window.
+    // Recover an already-synced own photo (single or carousel) outside the normal latest-25 window.
     if (path === '/threads-refresh-image' && req.method === 'POST') {
         if (!(await isEnabled(env.DB))) return err(403, 'disabled', 'Threads 已停用。');
         const body = await req.json().catch(() => null) as {postId?: unknown} | null;
@@ -1032,26 +1102,74 @@ export async function handleThreadsRequest(req: Request, env: ThreadsEnv): Promi
             return err(409, 'read_scope_changed', '請重新檢查讀取帳號。');
         }
         const row = await env.DB.prepare(
-            `SELECT id FROM threads_posts WHERE id = ? AND account = 'her' AND lower(username) = ? AND upper(media_type) = 'IMAGE'`,
+            `SELECT id FROM threads_posts WHERE id = ? AND account = 'her' AND lower(username) = ? AND upper(media_type) IN ('IMAGE', 'CAROUSEL_ALBUM')`,
         ).bind(id, username).first();
         if (!row) return err(404, 'no_image', '目前沒有可重新載入的圖片。');
         try {
-            const { status, body: image } = await threadsFetch(`/${encodeURIComponent(id)}?fields=id,username,media_type,media_url`, { token });
+            const { status, body: image } = await threadsFetch(`/${encodeURIComponent(id)}?fields=id,username,media_type,media_url,children{media_type,media_url}`,
+                { token, signal: AbortSignal.timeout(8000) });
+            const mediaUrls = status === 200 ? apiImageUrls(image ?? {}) : [];
             if (status !== 200 || image?.id !== id || normalizeUsername(image.username) !== username
-                || image.media_type !== 'IMAGE' || !isThreadsImageUrl(image.media_url)) {
+                || !['IMAGE', 'CAROUSEL_ALBUM'].includes(image.media_type) || !mediaUrls.length) {
                 return err(404, 'no_image', 'Threads 未提供可用的圖片。');
             }
+            const mediaUrl = image.media_type === 'IMAGE' ? mediaUrls[0] : (image.media_url ?? null);
             const saved = await env.DB.prepare(
-                `UPDATE threads_posts SET media_url = ?
-                   WHERE id = ? AND account = 'her' AND lower(username) = ? AND upper(media_type) = 'IMAGE'
+                `UPDATE threads_posts SET media_url = ?, media_urls = ?
+                   WHERE id = ? AND account = 'her' AND lower(username) = ? AND upper(media_type) IN ('IMAGE', 'CAROUSEL_ALBUM')
                    AND COALESCE((SELECT value FROM line_threads_state WHERE key = ?), '') = ?`,
-            ).bind(image.media_url, id, username, epochKey('her'), epoch).run() as any;
+            ).bind(mediaUrl, JSON.stringify(mediaUrls), id, username, epochKey('her'), epoch).run() as any;
             if ((saved?.meta?.changes ?? saved?.changes ?? 0) === 0 || await tokenEpoch(env.DB, 'her') !== epoch) {
                 return err(409, 'read_scope_changed', '讀取帳號已變更或貼文已不在快取。');
             }
-            return json({ ok: true, image: { id, username, mediaType: 'IMAGE', mediaUrl: image.media_url } });
+            return json({ ok: true, image: { id, username, mediaType: image.media_type, mediaUrl, mediaUrls } });
         } catch {
             return err(502, 'image_refresh_failed', '無法從 Threads 取得圖片。');
+        }
+    }
+
+    // Comments are read live for one already-synced post in the current read scope; nothing is stored.
+    if (path === '/threads-replies' && req.method === 'GET') {
+        if (!(await isEnabled(env.DB))) return err(403, 'disabled', 'Threads 已停用。');
+        const id = url.searchParams.get('postId') ?? '';
+        if (!/^\d{1,64}$/.test(id)) return err(400, 'invalid_post_id', '貼文識別碼無效。');
+        const epoch = await tokenEpoch(env.DB, 'her');
+        const token = await resolveToken(env, 'her');
+        const herUsername = normalizeUsername(await stateGet(env.DB, 'her_username'));
+        const publicProfile = await getPublicProfile(env, !!token);
+        const publicUsername = publicProfile.status === 'ready' ? publicProfile.username : '';
+        if (!token || !herUsername || await tokenEpoch(env.DB, 'her') !== epoch) {
+            return err(409, 'read_scope_changed', '請重新檢查讀取帳號。');
+        }
+        const row = await env.DB.prepare(
+            `SELECT account FROM threads_posts WHERE id = ? AND ((account = 'her' AND lower(username) = ?) OR (account = 'public' AND lower(username) = ?))`,
+        ).bind(id, herUsername, publicUsername || null).first();
+        if (!row) return err(404, 'no_post', '這篇貼文不在目前的同步範圍。');
+        try {
+            const params = new URLSearchParams({
+                fields: 'id,text,username,timestamp,media_type,media_url,children{media_type,media_url},hide_status',
+                reverse: 'false', limit: '50',
+            });
+            const res = await threadsFetch(`/${encodeURIComponent(id)}/replies?${params}`, { token, signal: AbortSignal.timeout(8000) });
+            if (res.status !== 200 || !Array.isArray(res.body?.data)) {
+                return err(502, 'replies_failed', apiErrorMessage(res.body, `無法讀取留言（HTTP ${res.status}）`));
+            }
+            if (await tokenEpoch(env.DB, 'her') !== epoch) return err(409, 'read_scope_changed', '讀取帳號已變更。');
+            const hidden = new Set(['HIDDEN', 'COVERED', 'BLOCKED', 'RESTRICTED']);
+            const replies = (res.body.data as any[]).slice(0, 50).flatMap(raw => {
+                if (!raw || typeof raw.id !== 'string' || hidden.has(raw.hide_status)) return [];
+                const postedAt = Date.parse(String(raw.timestamp ?? ''));
+                return [{
+                    id: raw.id,
+                    username: normalizeUsername(raw.username),
+                    text: typeof raw.text === 'string' ? raw.text.slice(0, 4000) : '',
+                    postedAt: Number.isFinite(postedAt) ? postedAt : 0,
+                    mediaUrls: apiImageUrls(raw),
+                }];
+            });
+            return json({ ok: true, postId: id, replies, more: Boolean(res.body?.paging?.next) });
+        } catch {
+            return err(502, 'replies_failed', '無法從 Threads 讀取留言。');
         }
     }
 
@@ -1076,6 +1194,7 @@ export async function handleThreadsRequest(req: Request, env: ThreadsEnv): Promi
             text: String(r.text ?? ''),
             mediaType: r.media_type ?? null,
             mediaUrl: r.media_url ?? null,
+            ...(parseMediaUrls(r.media_urls) ? { mediaUrls: parseMediaUrls(r.media_urls) } : {}),
             permalink: String(r.permalink ?? ''),
             postedAt: Number(r.posted_at),
             replied: r.replied === 1,

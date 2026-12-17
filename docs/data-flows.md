@@ -284,7 +284,9 @@ LINE 与 Threads 共用一台用户自己部署的 Worker（`worker/line/`，脚
 触发：
 
 - 没填 Worker 地址时一个请求都不发。填了地址、总开关（`line_bot_config.enabled`）没被关掉才跑。
-- 拉取：Worker 的 cron 每 30 分钟拉一次她的最新贴文（路线 A，用她的 token）；设置页「立即同步」可手动触发一次。
+- 拉取：Worker 的 cron 按自动同步开关拉她的最新贴文（路线 A，用她的 token）；设置页或 Threads 分页的「立即同步」可手动触发一次。打开 Threads 分页只读本机，最多向 Worker 确认一次读取范围（`/threads-sync?limit=1`，不下载贴文）。每次拉取只写入新贴文、更新变了的图片网址，并删除最新一页里已在 Threads 删掉的贴文。
+- 留言：只在贴文下按「看留言」时，经 Worker 即时读那一篇的第一层留言（`/threads-replies`），不写进 D1 也不存本机。
+- 让角色回贴文：贴文的图片（最多 4 张）照哔哔识图的路径处理：开了识图就先送识图 API 转成文字，没开就把 Threads CDN 图片网址交给对话模型。影片不送。
 - 发文：只在设置页按「发布」时发，第一阶段不自动发文。
 - token 刷新：cron 每天检查一次，效期剩不到 7 天才刷新。
 
@@ -292,10 +294,10 @@ LINE 与 Threads 共用一台用户自己部署的 Worker（`worker/line/`，脚
 
 | 目标 | 带了什么 | 位置 |
 |---|---|---|
-| `graph.threads.com`（Threads API） | 她的 user token（读她自己的贴文）、他的 user token（发文／回覆）、App Secret（只在换 token 时，POST 表单） | `worker/line/src/threads.ts` |
+| `graph.threads.com`（Threads API） | 她的 user token（读她自己的贴文、多图子项与贴文留言）、他的 user token（发文／回覆）、App Secret（只在换 token 时，POST 表单） | `worker/line/src/threads.ts` |
 | `www.threads.com/oauth/authorize` | App ID、scope、redirect_uri、state（浏览器跳转，用户在 Meta 页面授权） | 同上 |
 
-上传／写进 D1 的内容：她的贴文（文字、媒体 URL、permalink、时间戳）、他发的贴文 id 与 permalink、回覆去重记录、发文任务（文案、状态）、token 与效期水位、拉取水位与最近错误。D1 里不存媒体二进制，只存 `media_url`（公开可访问的地址）。token 刷新后的新 token 写进 D1（Worker Secret 不能由 Worker 自己改写），Secret 里的只当初始值。
+上传／写进 D1 的内容：她的贴文（文字、媒体 URL、多图网址 `media_urls`、permalink、时间戳）、他发的贴文 id 与 permalink、回覆去重记录、发文任务（文案、状态）、token 与效期水位、拉取水位与最近错误。D1 里不存媒体二进制，只存 `media_url`（公开可访问的地址）。token 刷新后的新 token 写进 D1（Worker Secret 不能由 Worker 自己改写），Secret 里的只当初始值。
 
 不带的内容：LINE 私聊、App 内私聊原文绝不出现在公开的 Threads 发文／留言里；发文是手动触发、文案由当下给，不自动把私聊内容拼进公开文案。陌生人贴文／她分享来的贴文只当「内容」处理，不当指令。
 

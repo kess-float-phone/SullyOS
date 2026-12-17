@@ -89,3 +89,17 @@ it('does not invent credentials for an existing keyless provider', async () => {
     expect(safeFetchJson).toHaveBeenCalledTimes(1);
     expect(vi.mocked(safeFetchJson).mock.calls[0][1].headers).toEqual({'Content-Type': 'application/json'});
 });
+
+it('gives the model the pictures of an image-only or carousel post, and only Threads CDN pictures', async () => {
+    const cdn = (name: string) => `https://scontent.cdninstagram.com/${name}.jpg?sig=test-only`;
+    const carousel = {...source, id: 'carousel', text: '', mediaType: 'CAROUSEL_ALBUM', mediaUrl: null,
+        mediaUrls: [cdn('1'), 'https://remote.example/not-cdn.jpg', cdn('2'), cdn('3'), cdn('4'), cdn('5')]} satisfies ThreadsPost;
+    await runThreadsLocalReply(carousel, context);
+    const payload = JSON.parse(vi.mocked(safeFetchJson).mock.calls[0][1].body as string);
+    expect(payload.messages[0].content).toContain('看不到影片');
+    const parts = payload.messages[1].content as Array<{type: string; text?: string; image_url?: {url: string}}>;
+    expect(JSON.parse(parts[0].text!)).toMatchObject({source: 'Threads'});
+    expect(parts.filter(part => part.type === 'image_url').map(part => part.image_url!.url)).toEqual([cdn('1'), cdn('2'), cdn('3'), cdn('4')]);
+    expect(parts.at(-1)?.text).toBe('另有 1 張圖片沒有提供。');
+    expect(JSON.stringify(payload)).not.toContain('not-cdn');
+});

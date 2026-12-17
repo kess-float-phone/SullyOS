@@ -1,7 +1,7 @@
 /** Import authorized Threads posts into the separate local Threads store. */
 import { DB } from './db';
 import type { ThreadsPost } from '../types';
-import { isThreadsImageUrl } from './threadsImageUrl';
+import { isThreadsImageUrl, threadsPostImageUrls } from './threadsImageUrl';
 
 export type ThreadsAccount = 'her' | 'him';
 type TokenStatus = {configured: boolean; status: 'valid' | 'expiring_soon' | 'expired' | 'missing' | 'unknown'; expiresAt: number | null};
@@ -50,6 +50,10 @@ export interface ThreadsSyncResult {
 export function normalizeWorkerUrl(workerUrl: string): string {
     return workerUrl.trim().replace(/\/+$/, '');
 }
+
+/** Bounded wait: iOS may cut a request when the app goes to the background; fail cleanly so a tap can retry. */
+const deadline = (ms: number): {signal?: AbortSignal} =>
+    typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function' ? {signal: AbortSignal.timeout(ms)} : {};
 
 async function callWorker(workerUrl: string, workerToken: string, path: string, init: RequestInit = {}): Promise<any> {
     const res = await fetch(`${normalizeWorkerUrl(workerUrl)}${path}`, {
@@ -105,7 +109,7 @@ export async function disconnectThreads(workerUrl: string, workerToken: string, 
 
 /** 手動觸發一次拉取（路線 A），再把新貼文同步回本機。 */
 export async function pullThreadsNow(workerUrl: string, workerToken: string): Promise<{ pulled: number; inserted: number } & ThreadsSyncResult> {
-    const pull = await callWorker(workerUrl, workerToken, '/threads-pull', { method: 'POST' });
+    const pull = await callWorker(workerUrl, workerToken, '/threads-pull', { method: 'POST', ...deadline(30_000) });
     const sync = await syncThreadsFromWorker(workerUrl, workerToken);
     return { pulled: pull.pulled, inserted: pull.inserted, ...sync };
 }
@@ -122,34 +126,27 @@ export async function refreshThreadsImage(workerUrl: string, workerToken: string
     };
     assertScope();
     const rows = await getLocalThreadsPosts(url);
-    const post = rows.find(row => row.id === postId && row.account === 'her' && row.mediaType?.toUpperCase() === 'IMAGE');
+    const post = rows.find(row => row.id === postId && row.account === 'her' && ['IMAGE', 'CAROUSEL_ALBUM'].includes(row.mediaType?.toUpperCase() ?? ''));
     assertScope();
     if (!post) throw new Error('沒有找到已同步的圖片。');
     const {image} = await callWorker(url, workerToken, '/threads-refresh-image', {
         method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({postId}),
     });
     assertScope();
-    if (image?.id !== postId || handleName(image.username) !== owner || image.mediaType !== 'IMAGE' || !isThreadsImageUrl(image.mediaUrl)) {
+    const mediaUrls = image?.id === postId ? threadsPostImageUrls(image) : [];
+    if (image?.id !== postId || handleName(image.username) !== owner || !['IMAGE', 'CAROUSEL_ALBUM'].includes(image.mediaType) || !mediaUrls.length) {
         throw new Error('Threads 未提供可用的圖片。');
     }
     // Read again so a concurrent sync does not lose updated non-media fields.
     const current = (await getLocalThreadsPosts(url)).find(row => row.id === postId && row.account === 'her');
     assertScope();
     if (!current) throw new Error('貼文已不在快取。');
-    await DB.saveThreadsPosts([{...current, mediaUrl: image.mediaUrl, mediaType: image.mediaType}]);
+    await DB.saveThreadsPosts([{...current, mediaUrl: isThreadsImageUrl(image.mediaUrl) ? image.mediaUrl : current.mediaUrl, mediaUrls, mediaType: image.mediaType}]);
     return getLocalThreadsPosts(url);
 }
 
-/**
- * Pull the latest authorized window, not a mixed-account postedAt high-water mark.
- * A newly added public profile can have older posts than the existing own-post cache.
- * Keep existing rows on disk, but let only the current Worker scope show through the UI.
- */
-export async function syncThreadsFromWorker(workerUrl: string, workerToken: string): Promise<ThreadsSyncResult> {
-    const url = normalizeWorkerUrl(workerUrl);
-    const revision = scopeRevisions.get(url) ?? 0;
-    const body = await callWorker(workerUrl, workerToken, '/threads-sync?since=0&limit=200');
-    const isCurrent = () => (scopeRevisions.get(url) ?? 0) === revision;
+/** Which accounts the Worker currently lets this device show. Older Workers return no identity stamp. */
+async function readScope(workerUrl: string, workerToken: string, body: any): Promise<Scope> {
     const scope: Scope = {her: handleName(body.herUsername), public: handleName(body.publicUsername)};
     // Older Workers return no identity stamp. Verify their owner separately and never
     // display old publishing rows; check legacy authorization status before reusing posts.
@@ -157,12 +154,70 @@ export async function syncThreadsFromWorker(workerUrl: string, workerToken: stri
         const status = await fetchThreadsStatus(workerUrl, workerToken);
         if (status.tokens.her.configured && status.tokens.her.status !== 'expired') scope.her = handleName(status.herUsername);
     }
-    const posts = (Array.isArray(body.posts) ? body.posts : []).filter((post: ThreadsPost) => matchesScope(post, scope)) as ThreadsPost[];
+    return scope;
+}
+
+const SYNC_LIMIT = 200;
+
+/**
+ * Copy the Worker's latest authorized window (D1 only, no Threads request).
+ * New and changed rows are written; rows of the same accounts that fall inside that window
+ * but are gone from it were deleted on Threads, so they are removed here too.
+ * Keep other rows on disk, but let only the current Worker scope show through the UI.
+ */
+export async function syncThreadsFromWorker(workerUrl: string, workerToken: string): Promise<ThreadsSyncResult> {
+    const url = normalizeWorkerUrl(workerUrl);
+    const revision = scopeRevisions.get(url) ?? 0;
+    const body = await callWorker(workerUrl, workerToken, `/threads-sync?since=0&limit=${SYNC_LIMIT}`, deadline(20_000));
+    const isCurrent = () => (scopeRevisions.get(url) ?? 0) === revision;
+    const scope = await readScope(workerUrl, workerToken, body);
+    const all = (Array.isArray(body.posts) ? body.posts : []) as ThreadsPost[];
+    const posts = all.filter(post => matchesScope(post, scope));
     const serverTime = body.serverTime ?? Date.now();
     if (!isCurrent()) return {fetched: 0, saved: 0, serverTime};
     if (posts.length > 0) await DB.saveThreadsPosts(posts);
+    // Deleted on Threads: the Worker already dropped them, so they are missing from its window.
+    if (Array.isArray(body.posts) && isCurrent()) {
+        const ids = new Set(all.map(post => post?.id));
+        const times = all.map(post => post?.postedAt).filter(Number.isFinite) as number[];
+        const floor = all.length < SYNC_LIMIT ? -Infinity : Math.min(...times);
+        const gone = (await DB.getThreadsPosts()).filter(row => matchesScope(row, scope) && !ids.has(row.id) && (row.postedAt || 0) >= floor);
+        for (const row of gone) await DB.deleteThreadsPost(row.id);
+    }
     if (isCurrent()) currentScopes.set(url, scope);
     return {fetched: posts.length, saved: posts.length, serverTime};
+}
+
+/**
+ * Opening the Threads tab shows what is already on this device. It asks the Worker only which
+ * accounts may be shown (once per app session), and downloads no posts.
+ */
+export async function openLocalThreadsPosts(workerUrl: string, workerToken: string): Promise<ThreadsPost[]> {
+    const url = normalizeWorkerUrl(workerUrl);
+    if (!currentScopes.has(url)) {
+        const revision = scopeRevisions.get(url) ?? 0;
+        const body = await callWorker(workerUrl, workerToken, '/threads-sync?since=0&limit=1', deadline(15_000));
+        const scope = await readScope(workerUrl, workerToken, body);
+        if ((scopeRevisions.get(url) ?? 0) === revision) currentScopes.set(url, scope);
+    }
+    return getLocalThreadsPosts(url);
+}
+
+export interface ThreadsReply { id: string; username: string; text: string; postedAt: number; mediaUrls: string[] }
+
+/** Comments under one synced post, read live through the Worker (not stored on this device). */
+export async function fetchThreadsReplies(workerUrl: string, workerToken: string, postId: string): Promise<{replies: ThreadsReply[]; more: boolean}> {
+    if (!/^\d{1,64}$/.test(postId)) throw new Error('貼文識別碼無效。');
+    const body = await callWorker(workerUrl, workerToken, `/threads-replies?postId=${encodeURIComponent(postId)}`, deadline(15_000));
+    const replies = (Array.isArray(body.replies) ? body.replies : []).flatMap((raw: any): ThreadsReply[] =>
+        raw && typeof raw.id === 'string' ? [{
+            id: raw.id,
+            username: handleName(raw.username) ?? '',
+            text: typeof raw.text === 'string' ? raw.text : '',
+            postedAt: Number.isFinite(raw.postedAt) ? raw.postedAt : 0,
+            mediaUrls: threadsPostImageUrls({mediaUrls: raw.mediaUrls}),
+        }] : []);
+    return {replies, more: body.more === true};
 }
 
 export async function getLocalThreadsPosts(workerUrl: string): Promise<ThreadsPost[]> {

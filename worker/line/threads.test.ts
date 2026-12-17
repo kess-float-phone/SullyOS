@@ -60,32 +60,38 @@ class FakeStmt {
             return { success: true, meta: { changes: 1 } };
         }
         if (/INSERT OR IGNORE INTO threads_posts/i.test(sql)) {
-            const row = sql.includes('SELECT ?, ?, ?, ?, ?, ?, ?, ?, 0, NULL, ?')
-                ? { id: p[0], account: p[1], username: p[2], text: p[3], media_type: p[4], media_url: p[5], permalink: p[6], posted_at: p[7], replied: 0, reply_id: null, created_at: p[8] }
+            const row = sql.includes('SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, NULL, ?')
+                ? { id: p[0], account: p[1], username: p[2], text: p[3], media_type: p[4], media_url: p[5], media_urls: p[6], permalink: p[7], posted_at: p[8], replied: 0, reply_id: null, created_at: p[9] }
                 : this.insertRow();
             if (this.db.posts.has(String(row.id))) return { success: true, meta: { changes: 0 } };
             this.db.posts.set(String(row.id), row);
             return { success: true, meta: { changes: 1 } };
         }
         if (/UPDATE threads_posts SET account = 'public'/i.test(sql)) {
-            const row = this.db.posts.get(String(p[5]));
-            if (!row || row.account !== 'him' || row.username.toLowerCase() !== p[6]) return { success: true, meta: { changes: 0 } };
-            Object.assign(row, { account: 'public', text: p[0], media_type: p[1], media_url: p[2], permalink: p[3], posted_at: p[4] });
+            const row = this.db.posts.get(String(p[6]));
+            if (!row || row.account !== 'him' || row.username.toLowerCase() !== p[7]) return { success: true, meta: { changes: 0 } };
+            Object.assign(row, { account: 'public', text: p[0], media_type: p[1], media_url: p[2], media_urls: p[3], permalink: p[4], posted_at: p[5] });
             return { success: true, meta: { changes: 1 } };
         }
         if (/UPDATE threads_posts SET media_url/i.test(sql)) {
-            const row = this.db.posts.get(String(p[1]));
-            if (!row || row.account !== 'her' || row.username?.toLowerCase() !== p[2] || row.media_type?.toUpperCase() !== 'IMAGE') {
+            const row = this.db.posts.get(String(p[2]));
+            if (!row || row.account !== 'her' || row.username?.toLowerCase() !== p[3] || !['IMAGE', 'CAROUSEL_ALBUM'].includes(row.media_type?.toUpperCase())) {
                 return { success: true, meta: { changes: 0 } };
             }
-            row.media_url = p[0];
+            Object.assign(row, { media_url: p[0], media_urls: p[1] });
             return { success: true, meta: { changes: 1 } };
         }
         if (/UPDATE threads_posts SET media_type/i.test(sql)) {
-            const row = this.db.posts.get(String(p[2]));
-            if (!row || row.account !== p[3] || row.username?.toLowerCase() !== p[4] ||
-                (row.media_type === p[5] && row.media_url === p[6])) return { success: true, meta: { changes: 0 } };
-            Object.assign(row, { media_type: p[0], media_url: p[1] });
+            const row = this.db.posts.get(String(p[3]));
+            if (!row || row.account !== p[4] || row.username?.toLowerCase() !== p[5]) return { success: true, meta: { changes: 0 } };
+            Object.assign(row, { media_type: p[0], media_url: p[1], media_urls: p[2] });
+            this.db.mediaUpdates++;
+            return { success: true, meta: { changes: 1 } };
+        }
+        if (/DELETE FROM threads_posts WHERE id = \?/i.test(sql)) {
+            const row = this.db.posts.get(String(p[0]));
+            if (!row || row.account !== p[1] || row.username?.toLowerCase() !== p[2]) return { success: true, meta: { changes: 0 } };
+            this.db.posts.delete(String(p[0]));
             return { success: true, meta: { changes: 1 } };
         }
         if (/UPDATE threads_posts SET replied = 1/i.test(sql)) {
@@ -124,8 +130,13 @@ class FakeStmt {
         const p = this.params;
         if (/SELECT id FROM threads_posts WHERE id = /i.test(sql)) {
             const row = this.db.posts.get(String(p[0]));
-            return row?.account === 'her' && row.username?.toLowerCase() === p[1] && row.media_type?.toUpperCase() === 'IMAGE'
+            return row?.account === 'her' && row.username?.toLowerCase() === p[1] && ['IMAGE', 'CAROUSEL_ALBUM'].includes(row.media_type?.toUpperCase())
                 ? {id: row.id} as T : null;
+        }
+        if (/SELECT account FROM threads_posts WHERE id = /i.test(sql)) {
+            const row = this.db.posts.get(String(p[0]));
+            const ok = row && ((row.account === 'her' && row.username?.toLowerCase() === p[1]) || (row.account === 'public' && row.username?.toLowerCase() === p[2]));
+            return ok ? { account: row.account } as T : null;
         }
 
         if (/DELETE FROM line_threads_state WHERE key = \? RETURNING value/i.test(sql)) {
@@ -169,6 +180,10 @@ class FakeStmt {
                 .slice(0, Number(p[p.length - 1]));
             return { results: rows as T[] };
         }
+        if (/SELECT id, media_type, media_url, media_urls, posted_at FROM threads_posts WHERE account = /i.test(sql)) {
+            const rows = [...this.db.posts.values()].filter(r => r.account === p[0] && r.username?.toLowerCase() === p[1] && r.posted_at >= Number(p[2]));
+            return { results: rows as T[] };
+        }
         return { results: [] as T[] };
     }
 }
@@ -177,6 +192,7 @@ class FakeD1 implements D1Database {
     kv = new Map<string, { value: string; updated_at: number }>();
     posts = new Map<string, Row>();
     outbox = new Map<string, Row>();
+    mediaUpdates = 0;
     prepare(q: string) { return new FakeStmt(this, q) as any; }
     async batch(s: any[]) { const out = []; for (const stmt of s) out.push(await stmt.run()); return out; }
     async exec(_q: string) { return {}; }
@@ -1038,5 +1054,105 @@ describe('ID 精度稽核（2026-12-15 T4 診斷）', () => {
         expect(src).toMatch(/reply_to_id TEXT/);
         expect(src).toMatch(/container_id TEXT/);
         expect(src).toMatch(/published_id TEXT/);
+    });
+});
+
+describe('增量同步、多圖與留言（2026-12-17 Kess 手機回報）', () => {
+    const cdn = (name: string) => `https://scontent.cdninstagram.com/${name}.jpg?sig=test`;
+    const at = (hour: number) => `2026-12-16T${String(hour).padStart(2, '0')}:00:00Z`;
+    const post = (id: string, hour: number, extra: Record<string, unknown> = {}) =>
+        ({ id, text: `貼文 ${id}`, media_type: 'TEXT', permalink: `https://www.threads.com/t/${id}`, timestamp: at(hour), username: 'her_name', ...extra });
+    const get = (env: ThreadsEnv, path: string) =>
+        handleThreadsRequest(new Request(`https://worker.test${path}`, { headers: { Authorization: 'Bearer worker-token' } }), env);
+
+    it('keeps single, carousel and image-only pictures; video children are skipped', async () => {
+        installFetch([
+            post('single', 3, { media_type: 'IMAGE', media_url: cdn('one') }),
+            post('album', 2, { text: '', media_type: 'CAROUSEL_ALBUM', children: { data: [
+                { media_type: 'IMAGE', media_url: cdn('a') }, { media_type: 'VIDEO', media_url: 'https://video.cdninstagram.com/v.mp4' },
+                { media_type: 'IMAGE', media_url: cdn('b') }, { media_type: 'IMAGE', media_url: 'https://evil.example/c.jpg' },
+            ] } }),
+            post('pic-only', 1, { text: '', media_type: 'IMAGE', media_url: cdn('only') }),
+        ]);
+        const db = new FakeD1();
+        const env = makeEnv(db);
+        await pullHerPosts(env);
+        const fields = new URL(calls.find(c => new URL(c.url).pathname === '/v1.0/111/threads')!.url).searchParams.get('fields');
+        expect(fields).toContain('children{media_type,media_url}');
+        const synced = ((await (await get(env, '/threads-sync?since=0'))!.json()) as any).posts;
+        expect(synced.map((p: any) => [p.id, p.mediaUrls])).toEqual([
+            ['single', [cdn('one')]], ['album', [cdn('a'), cdn('b')]], ['pic-only', [cdn('only')]],
+        ]);
+    });
+
+    it('a second pull writes only new posts, refreshes changed media and removes posts deleted on Threads', async () => {
+        const db = new FakeD1();
+        const env = makeEnv(db);
+        installFetch([post('p3', 3), post('p2', 2, { media_type: 'IMAGE', media_url: cdn('old') }), post('p1', 1)]);
+        await pullHerPosts(env);
+        db.posts.get('p3')!.replied = 1;
+        installFetch([post('p4', 4), post('p3', 3), post('p2', 2, { media_type: 'IMAGE', media_url: cdn('old') }), post('p1', 1)]);
+        expect((await pullHerPosts(env)).insertedPosts.map(p => p.id)).toEqual(['p4']);
+        expect(db.mediaUpdates).toBe(0); // unchanged rows are not rewritten
+        // p3 deleted on Threads; p2 got a fresh signed URL.
+        installFetch([post('p4', 4), post('p2', 2, { media_type: 'IMAGE', media_url: cdn('new') }), post('p1', 1)]);
+        expect((await pullHerPosts(env)).inserted).toBe(0);
+        expect([...db.posts.keys()].sort()).toEqual(['p1', 'p2', 'p4']);
+        expect(db.posts.get('p2')).toMatchObject({ media_url: cdn('new'), media_urls: JSON.stringify([cdn('new')]) });
+    });
+
+    it('only judges deletions inside the page Meta returned, and never on an empty page', async () => {
+        const db = new FakeD1();
+        const env = makeEnv(db);
+        const full = Array.from({ length: 25 }, (_, i) => post(`n${30 - i}`, 0, { timestamp: `2026-12-${String(30 - i).padStart(2, '0')}T00:00:00Z` }));
+        db.posts.set('older', { id: 'older', account: 'her', username: 'her_name', posted_at: Date.parse('2026-11-01T00:00:00Z') });
+        db.posts.set('public-x', { id: 'public-x', account: 'public', username: 'friend', posted_at: Date.parse('2026-12-29T00:00:00Z') });
+        installFetch(full);
+        await pullHerPosts(env);
+        expect(db.posts.has('older')).toBe(true); // older than a full page: not checked
+        expect(db.posts.has('public-x')).toBe(true); // another account is never touched
+        installFetch([]);
+        await pullHerPosts(env);
+        expect(db.posts.size).toBe(27);
+    });
+
+    it('reloads every picture of an old carousel on tap', async () => {
+        const id = '180000000000077';
+        installFetch([post(id, 1, { text: '', media_type: 'CAROUSEL_ALBUM' })]);
+        const db = new FakeD1();
+        const env = makeEnv(db);
+        await pullHerPosts(env);
+        vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ id, username: 'her_name', media_type: 'CAROUSEL_ALBUM',
+            children: { data: [{ media_type: 'IMAGE', media_url: cdn('x') }, { media_type: 'IMAGE', media_url: cdn('y') }] } }))));
+        const res = await handleThreadsRequest(new Request('https://worker.test/threads-refresh-image', {
+            method: 'POST', headers: { Authorization: 'Bearer worker-token' }, body: JSON.stringify({ postId: id }),
+        }), env);
+        expect(await res!.json()).toMatchObject({ ok: true, image: { mediaType: 'CAROUSEL_ALBUM', mediaUrls: [cdn('x'), cdn('y')] } });
+        expect(JSON.parse(db.posts.get(id)!.media_urls)).toEqual([cdn('x'), cdn('y')]);
+    });
+
+    it('reads comments live only for a synced post in scope, hiding hidden replies', async () => {
+        const id = '180000000000088';
+        installFetch([post(id, 1)]);
+        const db = new FakeD1();
+        const env = makeEnv(db);
+        await pullHerPosts(env);
+        const meta = vi.fn(async (url: string) => new Response(JSON.stringify({ data: [
+            { id: 'r1', text: '好看', username: 'Fan_1', timestamp: at(2) },
+            { id: 'r2', text: '被隱藏', username: 'troll', timestamp: at(3), hide_status: 'HIDDEN' },
+            { id: 'r3', text: '', username: 'fan_2', timestamp: at(4), media_type: 'IMAGE', media_url: cdn('reply') },
+        ], paging: { next: 'https://graph.threads.com/next' } })));
+        vi.stubGlobal('fetch', meta);
+        for (const bad of ['abc', '999', '']) expect((await get(env, `/threads-replies?postId=${bad}`))!.status).toBeGreaterThanOrEqual(400);
+        expect(meta).not.toHaveBeenCalled();
+        const body = await (await get(env, `/threads-replies?postId=${id}`))!.json() as any;
+        const url = new URL(meta.mock.calls[0][0] as string);
+        expect(url.pathname).toBe(`/v1.0/${id}/replies`);
+        expect(url.searchParams.get('reverse')).toBe('false');
+        expect(body).toMatchObject({ ok: true, more: true, replies: [
+            { id: 'r1', username: 'fan_1', text: '好看' }, { id: 'r3', username: 'fan_2', text: '', mediaUrls: [cdn('reply')] },
+        ] });
+        expect(body.replies).toHaveLength(2);
+        expect(db.posts.size).toBe(1); // comments are not stored
     });
 });

@@ -1,7 +1,7 @@
 import {afterEach, describe, expect, it, vi} from 'vitest';
 import {DB} from './db';
 import type {ThreadsPost} from '../types';
-import {disconnectThreads, fetchThreadsAuthorizeUrl, getLocalThreadsPosts, normalizeWorkerUrl, refreshThreadsImage, saveThreadsSettings, syncThreadsFromWorker} from './threadsSync';
+import {disconnectThreads, fetchThreadsAuthorizeUrl, fetchThreadsReplies, getLocalThreadsPosts, normalizeWorkerUrl, openLocalThreadsPosts, refreshThreadsImage, saveThreadsSettings, syncThreadsFromWorker} from './threadsSync';
 
 afterEach(async () => {
     vi.unstubAllGlobals();
@@ -41,15 +41,15 @@ describe('Threads browser read scope', () => {
         expect(await getLocalThreadsPosts('https://images.test')).toEqual([fresh]);
     });
 
-    it('updates a previously cached old owned image outside the current sync window', async () => {
+    it('updates a previously cached old owned image on an explicit tap', async () => {
         const old = {...own, id:'179000000000005', text:'', mediaType:'IMAGE', mediaUrl:null, postedAt:1000};
         const image = { ...old, mediaUrl:'https://scontent.cdninstagram.com/backfill.jpg' };
         await DB.saveThreadsPosts([old]);
         const fetchMock = vi.fn(async (url: string) => url.endsWith('/threads-refresh-image')
-            ? res({ok:true,image}) : res({posts:[own],herUsername:'reader',publicUsername:null}));
+            ? res({ok:true,image}) : res({posts:[own,old],herUsername:'reader',publicUsername:null}));
         vi.stubGlobal('fetch',fetchMock);
         await syncThreadsFromWorker('https://manual-image.test', 'fixture');
-        await expect(refreshThreadsImage('https://manual-image.test','fixture',old.id)).resolves.toEqual([own,image]);
+        await expect(refreshThreadsImage('https://manual-image.test','fixture',old.id)).resolves.toEqual([own,{...image, mediaUrls:[image.mediaUrl]}]);
         expect(fetchMock).toHaveBeenCalledTimes(2);
         expect(fetchMock).toHaveBeenLastCalledWith('https://manual-image.test/threads-refresh-image', expect.objectContaining({method:'POST'}));
     });
@@ -129,5 +129,48 @@ describe('Threads browser read scope', () => {
         await saveThreadsSettings('https://settings.test','fixture',{publicUsername:'new.writer'});
         expect(fetchMock).toHaveBeenLastCalledWith('https://settings.test/threads-settings',expect.objectContaining({method:'POST',body:'{"publicUsername":"new.writer"}'}));
         expect(await getLocalThreadsPosts('https://settings.test')).toEqual([own]);
+    });
+});
+
+describe('Threads manual sync and comments (2026-12-17)', () => {
+    it('opening the tab checks the account scope once and downloads no posts', async () => {
+        await DB.saveThreadsPosts([own, older]);
+        const fetchMock = vi.fn(async () => res({posts:[{...own, text:'不該寫進本機'}], herUsername:'reader', publicUsername:null}));
+        vi.stubGlobal('fetch', fetchMock);
+        expect(await openLocalThreadsPosts('https://open.test', 'fixture')).toEqual([own]);
+        expect(await openLocalThreadsPosts('https://open.test', 'fixture')).toEqual([own]);
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+        expect(fetchMock).toHaveBeenCalledWith('https://open.test/threads-sync?since=0&limit=1', expect.anything());
+        expect((await DB.getThreadsPosts()).find(post => post.id === 'own')?.text).toBe('本人文章');
+    });
+
+    it('removes local rows that the Worker no longer lists, only inside the returned window', async () => {
+        const gone = {...own, id:'gone', postedAt:2000};
+        const outside = {...own, id:'outside', postedAt:1};
+        const many = Array.from({length: 200}, (_, i) => ({...own, id:`n${i}`, postedAt: 1000 + i}));
+        await DB.saveThreadsPosts([gone, outside]);
+        vi.stubGlobal('fetch', vi.fn(async () => res({posts: many, herUsername:'reader', publicUsername:null})));
+        await syncThreadsFromWorker('https://window.test', 'fixture');
+        const ids = new Set((await DB.getThreadsPosts()).map(post => post.id));
+        expect(ids.has('gone')).toBe(false);
+        expect(ids.has('outside')).toBe(true);
+        vi.stubGlobal('fetch', vi.fn(async () => res({posts: [own], herUsername:'reader', publicUsername:null})));
+        await syncThreadsFromWorker('https://window.test', 'fixture');
+        expect(await getLocalThreadsPosts('https://window.test')).toEqual([own]);
+    });
+
+    it('reads comments live with a validated post id and keeps only Threads CDN pictures', async () => {
+        const fetchMock = vi.fn(async () => res({ok:true, more:false, replies:[
+            {id:'r1', username:'@Friend', text:'留言', postedAt:5000, mediaUrls:['https://scontent.cdninstagram.com/r.jpg', 'javascript:bad()']},
+            {text:'沒有 id 的資料'},
+        ]}));
+        vi.stubGlobal('fetch', fetchMock);
+        await expect(fetchThreadsReplies('https://c.test', 'fixture', '../x')).rejects.toThrow('貼文識別碼無效');
+        expect(fetchMock).not.toHaveBeenCalled();
+        const result = await fetchThreadsReplies('https://c.test', 'fixture', '1790');
+        expect(fetchMock).toHaveBeenCalledWith('https://c.test/threads-replies?postId=1790', expect.anything());
+        expect(result.replies).toHaveLength(1);
+        expect(result.replies[0]).toMatchObject({id:'r1', text:'留言', postedAt:5000, mediaUrls:['https://scontent.cdninstagram.com/r.jpg']});
+        expect(await DB.getThreadsPosts()).toEqual([]);
     });
 });
