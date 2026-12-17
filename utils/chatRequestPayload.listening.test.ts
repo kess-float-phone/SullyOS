@@ -169,3 +169,14 @@ it('fails open to the frozen song info if enrichment stalls', async () => {
   await vi.advanceTimersByTimeAsync(1200);
   await expect(result).resolves.toMatchObject({userListeningContext:{songName:'此刻',lyricWindow:[]}});
 });
+
+it('YouTube 只有版本吻合、帶時間戳的歌詞（lyricSynced）才標出目前那一行', () => {
+  const lines = [{t:0,text:'第一句'},{t:10,text:'第二句'},{t:20,text:'第三句'}];
+  const synced = snap({lyric:lines,activeLyricIdx:1,lyricSynced:true});
+  expect(deriveListeningFromSnapshot(synced,'c1').userListeningContext).toMatchObject({
+    lyricWindow:['第一句','第二句','第三句'],activeIdx:1,
+  });
+  // 沒標 lyricSynced（例如還在找、或是上一首殘留）就照舊不給歌詞，也不拿簡介當歌詞。
+  const unsynced = snap({lyric:lines,activeLyricIdx:1});
+  expect(deriveListeningFromSnapshot(unsynced,'c1').userListeningContext?.lyricWindow).toEqual([]);
+});

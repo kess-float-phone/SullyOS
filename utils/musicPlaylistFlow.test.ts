@@ -29,6 +29,7 @@ it('private chat search → first local collection → close, reopen saved playl
     vi.spyOn(HTMLMediaElement.prototype, 'load').mockImplementation(() => {});
     const calls = vi.fn(async (input: RequestInfo | URL) => {
         const url = new URL(String(input));
+        if (url.hostname === 'lrclib.net') return new Response(null, { status: 404 });
         if (url.pathname !== '/youtube/search' || url.searchParams.get('q') !== '搜尋曲目 E2E') {
             throw new Error('unexpected local test fetch: ' + url.pathname);
         }
@@ -114,7 +115,8 @@ it('private chat search → first local collection → close, reopen saved playl
         expect(createPlayer).toHaveBeenCalledTimes(1);
         expect(createPlayer).toHaveBeenCalledWith(fixture.videoId);
         expect(iframePlay).toHaveBeenCalledTimes(1);
-        expect(calls).toHaveBeenCalledTimes(1);
+        // 播放時只會多一次自動歌詞查詢（LRCLIB），不會重新搜歌。
+        expect(calls.mock.calls.filter(([u]) => !String(u).startsWith('https://lrclib.net/'))).toHaveLength(1);
     } finally {
         await act(async () => root.unmount());
         host.remove();

@@ -67,6 +67,16 @@ IFrame 错误码映射（`YOUTUBE_IFRAME_ERRORS`）：2 参数无效、5 HTML5 �
 100 视频不存在或私享、101/150 禁止在其他网站播放、153 不可嵌入播放。出错时沿用
 `<audio>` 那路的失败处理：清掉一起听伙伴、toast 提示。
 
+## 自动歌词（LRCLIB）
+
+YouTube 歌在播放页自动找带时间戳的歌词，代码在 `utils/lrclib.ts`，状态在 `MusicContext`（`lyricStatus` / `lyricSource` / `lyricCandidates`），换版本页是 `apps/music/LyricVersionSheet.tsx`。本地歌照旧用自己的歌词和「歌词对轴」，不查 LRCLIB。
+
+- **查法**：`guessSongFromYouTube` 从影片标题和频道猜歌名、歌手（去掉 Official MV／Lyrics 这类括号，认「歌手 - 歌名」「歌手【歌名】」「歌名 | 歌手」，频道去掉 `- Topic`、`VEVO`）。拿到时长后先打 `GET https://lrclib.net/api/get`（歌名＋歌手＋时长），查不到再 `/api/search`（歌名＋歌手 → 关键字 → 中英并列只留中日韩那段），一首最多 4 个请求，同一首的结果留在内存里不重查。浏览器不能改 User-Agent，按 LRCLIB 文件改带 `Lrclib-Client` 头。不需要 Key，LRCLIB 开着 CORS，不经过 Worker。
+- **只有版本吻合才自动用**：必须有 `syncedLyrics`（纯文字歌词、纯音乐不算），歌名、歌手都对得上（去掉括号附注、标点、空白后完整相同；中英并列的查询词，整串、中日韩那段或英文那段任一段完整相同即可。部分相同如 Daylight Again 对 Daylight、Band Alpha 对 Band A，或繁简写法不同，都只列候选），而且时长和正在放的版本差不超过 2 秒（和 `/api/get` 的比对规则一致）；`/api/get` 回来的也要再核对一遍，因为它的歌名歌手是模糊比对。还没拿到时长、猜不到歌手、或时长一样但歌手不同，都不自动用，只列候选。使用者在查询途中手选版本或汇入 LRC 后，晚到的自动结果只更新候选，不覆盖。对不上就显示「找不到对得上这个版本的歌词」和「选版本或汇入 LRC」：可以改关键字重搜、挑一个带时间戳的版本，或汇入 LRC 文件（`parseLyric` 读得出时间戳才收）。
+- **存哪里**：使用者选过的版本和汇入的 LRC 按曲目存在 localStorage `sully_music_lyrics_v1`（键是 `yt:<videoId>`），最多 80 首、单首 6 万字，最旧的先丢。自动查到的不存，只留内存缓存。这个键不进备份、不进 `lsMirror`：歌词可以再查或再汇入。
+- **进对话**：`MusicPlaybackSnapshot.lyricSynced` 为真（自动对上、选过的版本或汇入的 LRC）时，`deriveListeningFromSnapshot` 才把 YouTube 歌的歌词窗口和目前那一行放进提示词；没对上照旧只有歌名、简介和进度，简介仍不当歌词。
+- **失败**：429 或连不上只显示「歌词服务暂时连不上」，不重试、不缓存失败；下一首或重载同一首会再试。
+
 ## 一起听会话（ListeningSession）
 
 ```ts
@@ -97,7 +107,7 @@ ListeningSession {
 - **用户刚邀请**：点邀请按钮会记一笔 `recentUserInvite`（`MusicContext`），下一轮
   prompt 经 `deriveJustInvitedToListen`（10 分钟内有效）让角色回一句「来了」——
   不触发主动消息，只在正常回复里说。
-- **一起聽時可聊歌曲內容**：有本機歌詞時用少量摘錄；手動對過時間的才標示目前是哪句。沒有對過的歌詞只當開頭摘錄，不聲稱是播放器目前唱到的那行。
+- **一起聽時可聊歌曲內容**：有本機歌詞時用少量摘錄；手動對過時間的才標示目前是哪句。YouTube 歌只有版本吻合、帶時間戳的歌詞（見「自动歌词」）才給摘錄並標出目前那一句。沒有對過的歌詞只當開頭摘錄，不聲稱是播放器目前唱到的那行。
 - **YouTube 用影片簡介，不把它當歌詞**：搜尋或網頁卡片已有的簡介直接沿用；沒有簡介時，只有正在一起聽的角色會按目前影片 ID 向 YouTube Data API `videos.list(part=snippet)` 補查。用 App 原有的 YouTube API Key；沒填 Key 時，要更新有配置金鑰的中心代理 Worker（`GET /youtube/video-details`）。查不到或逾時就照常回覆。
 - **沒有歌詞或簡介時**：根據已知的歌名、歌手或上傳頻道自然接話。可以說歌名讓自己想到什麼，但不編故事，不假裝聽到音訊或看過 MV，也不要只把「這首歌在講什麼」丟回給對方。
 - **歌名 + 播到第几秒进 prompt**：`MusicPlaybackSnapshot` 带实时 `progress` / `duration`
@@ -165,7 +175,9 @@ iOS 上首次播放仍需用户点一下（自动播放限制），切出音乐 
 
 ## 回归测试
 
+- `utils/lrclib.test.ts`：标题猜歌名歌手、只收歌名歌手时长都吻合带时间戳的（含时长一样歌手不同、名字只部分相同、繁简不同）、候选排序、429/断线、换版本搜索、本机存取上限。
 - `utils/youtubeMusic.test.ts`：曲目互转、搜索参数/直调/代理/缓存/错误、会话位置估算与重校准、IFrame 错误码、聊天链接取 videoId 与卡片转曲目。
+- `utils/lyricLookupRace.test.ts`：查询途中手选或汇入的歌词不被晚到的自动结果盖掉。
 - `utils/chatRequestPayload.listening.test.ts`：共听上下文推导（位置/时长/暂停状态、会话估算优先、暂停仍一起听）。
 - `utils/musicListenTogether.test.ts`：收歌单守门、join/add 指南分支、一起听反应邀请、氛围位置行。
 - `utils/musicTools.test.ts`：七个工具的校验、代码块提取、执行器的状态流转。

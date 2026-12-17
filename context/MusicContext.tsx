@@ -15,9 +15,14 @@ import type { PostProcessMusicHooks } from '../utils/applyAssistantPostProcessin
 import { resolveRefToDataUrl } from '../utils/blobRef';
 import { formatUnknownError } from '../utils/errorSelfCheck';
 import { readLocalTrackFile } from '../utils/localMusic';
+import { trackEvent } from '../utils/analytics';
+import {
+  findSyncedLyrics, forgetLyricsForTrack, guessSongFromYouTube, loadSavedLyrics, saveLyricsForTrack,
+  searchSyncedLyrics, type LrclibRecord,
+} from '../utils/lrclib';
 import {
   createListeningSession, musicTrackToSong, recalibrateSession, searchYouTube,
-  songToMusicTrack, YouTubePlayerAdapter,
+  songToMusicTrack, YouTubePlayerAdapter, youtubeTrackId,
   type ListeningSession, type ListeningSessionStatus, type MusicTrack, type YouTubeSearchItem,
 } from '../utils/youtubeMusic';
 
@@ -67,6 +72,16 @@ export interface Song {
 }
 
 export interface LyricLine { t: number; text: string; }
+
+/**
+ * YouTube 歌的自動歌詞狀態（本地歌照舊用自己的歌詞，不查 LRCLIB）：
+ * searching 查詢中；found 已有帶時間戳的歌詞；missing 沒有對得上的版本；failed 歌詞服務出錯。
+ */
+export type LyricLookupStatus = 'idle' | 'searching' | 'found' | 'missing' | 'failed';
+
+/** 自動歌詞按曲目記：YouTube 用 `yt:<videoId>`。本地歌不走這條。 */
+export const songLyricKey = (song?: Song | null): string | null =>
+  song?.source === 'youtube' && song.videoId ? youtubeTrackId(song.videoId) : null;
 
 /* ───────────── 默认 / 常量 ───────────── */
 const LS_CFG_KEY = 'sully_music_cfg_v1';
@@ -147,6 +162,8 @@ export interface MusicPlaybackSnapshot {
   playing: boolean;
   lyric: LyricLine[];
   activeLyricIdx: number;
+  /** YouTube 歌的歌詞是版本吻合、帶時間戳的（LRCLIB 自動對上、使用者選的版本或匯入的 LRC）。 */
+  lyricSynced?: boolean;
   listeningTogetherWith: string[];
   cfg: MusicCfg;
   recentTrackChange?: RecentTrackChange | null;
@@ -249,6 +266,18 @@ interface MusicContextType {
   lyric: LyricLine[];
   tlyric: LyricLine[];
   activeLyricIdx: number;
+  /** YouTube 歌的自動歌詞（LRCLIB）狀態、來源與挑版本用的候選 */
+  lyricStatus: LyricLookupStatus;
+  lyricSource: 'lrclib' | 'manual' | null;
+  lyricCandidates: LrclibRecord[];
+  /** 換版本：用關鍵字重搜 LRCLIB（只回帶時間戳的） */
+  searchLyricVersions: (query: string) => Promise<LrclibRecord[]>;
+  /** 選一個 LRCLIB 版本，存成這首歌的歌詞 */
+  chooseLyricVersion: (rec: LrclibRecord) => boolean;
+  /** 匯入 LRC 文字（要有時間戳），存成這首歌的歌詞 */
+  importLyricsLrc: (text: string) => boolean;
+  /** 清掉這首歌選過／匯入的歌詞，重新自動找 */
+  resetLyricsForCurrent: () => void;
 
   // 操作
   playSong: (song: Song, opts?: { alsoSetQueue?: boolean; replaceQueue?: Song[]; startIdx?: number }) => Promise<void>;
@@ -420,6 +449,11 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     for (let k = 0; k < lyric.length; k++) if (lyric[k].t <= progress) i = k; else break;
     return i;
   }, [lyric, progress]);
+  const [lyricStatus, setLyricStatus] = useState<LyricLookupStatus>('idle');
+  const [lyricSource, setLyricSource] = useState<'lrclib' | 'manual' | null>(null);
+  const [lyricCandidates, setLyricCandidates] = useState<LrclibRecord[]>([]);
+  // playSong 每次載入 YouTube 歌都會先清空歌詞，同一首重載時靠這個讓下面的 effect 再跑一次。
+  const [lyricReload, setLyricReload] = useState(0);
 
   // toast 转发
   const toastHandlerRef = useRef<(msg: string, type?: 'info' | 'success' | 'error') => void>(() => {});
@@ -610,6 +644,79 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     return () => window.clearInterval(id);
   }, [current]);
 
+  // ── YouTube 自動歌詞（LRCLIB）──
+  // 換到一首 YouTube 歌：先看本機有沒有使用者選過／匯入的歌詞；沒有就等拿到時長，
+  // 用歌名＋歌手＋時長查 LRCLIB，只有版本吻合、帶時間戳的才自動用（見 utils/lrclib.ts）。
+  const lyricKey = songLyricKey(current);
+  const lyricKeyRef = useRef(lyricKey); lyricKeyRef.current = lyricKey;
+  const lyricLookupStartedRef = useRef<string | null>(null);
+  // 使用者為這首手選版本或匯入 LRC 後，晚到的自動查詢結果不能蓋掉它。
+  const userLyricKeyRef = useRef<string | null>(null);
+  const applyLrc = useCallback((lrc: string, source: 'lrclib' | 'manual'): boolean => {
+    const lines = parseLyric(lrc);
+    if (!lines.length) return false;
+    setLyric(lines); setTlyric([]);
+    setLyricSource(source); setLyricStatus('found');
+    return true;
+  }, []);
+  useEffect(() => {
+    lyricLookupStartedRef.current = null;
+    userLyricKeyRef.current = null;
+    setLyricCandidates([]);
+    setLyricSource(null);
+    if (!lyricKey) { setLyricStatus('idle'); return; }
+    const saved = loadSavedLyrics(lyricKey);
+    if (saved && applyLrc(saved.lrc, saved.source)) { lyricLookupStartedRef.current = lyricKey; return; }
+    setLyricStatus('searching');
+  }, [lyricKey, lyricReload, applyLrc]);
+  const lyricDurationSec = current?.source === 'youtube' ? (duration > 0 ? duration : current.duration || 0) : 0;
+  const hasLyricDuration = lyricDurationSec > 0;
+  useEffect(() => {
+    if (!lyricKey || !current || !hasLyricDuration || lyricStatus !== 'searching') return;
+    if (lyricLookupStartedRef.current === lyricKey) return;
+    lyricLookupStartedRef.current = lyricKey;
+    const key = lyricKey;
+    findSyncedLyrics({ ...guessSongFromYouTube(current.name, current.artists), durationSec: lyricDurationSec })
+      .then(res => {
+        if (lyricKeyRef.current !== key) return;
+        setLyricCandidates(res.candidates);
+        if (userLyricKeyRef.current === key) return;
+        const ok = !!res.match && applyLrc(res.match.syncedLyrics, 'lrclib');
+        if (!ok) setLyricStatus('missing');
+        trackEvent('自动抓歌词', { result: ok ? 'matched' : res.candidates.length ? 'candidates' : 'none' });
+      })
+      .catch(() => {
+        if (lyricKeyRef.current !== key || userLyricKeyRef.current === key) return;
+        setLyricStatus('failed');
+        trackEvent('自动抓歌词', { result: 'failed' });
+      });
+    // lyricDurationSec 只在第一次拿到時長時用；之後每 500ms 的進度更新不重查。
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lyricKey, hasLyricDuration, lyricStatus, current, applyLrc]);
+
+  const searchLyricVersions = useCallback(async (query: string) => {
+    const list = await searchSyncedLyrics(query, lyricDurationSec);
+    return list;
+  }, [lyricDurationSec]);
+  const chooseLyricVersion = useCallback((rec: LrclibRecord) => {
+    if (!lyricKey || !applyLrc(rec.syncedLyrics, 'lrclib')) return false;
+    userLyricKeyRef.current = lyricKey;
+    saveLyricsForTrack(lyricKey, { lrc: rec.syncedLyrics, source: 'lrclib', lrclibId: rec.id });
+    return true;
+  }, [lyricKey, applyLrc]);
+  const importLyricsLrc = useCallback((text: string) => {
+    if (!lyricKey || !applyLrc(text, 'manual')) return false;
+    userLyricKeyRef.current = lyricKey;
+    if (!saveLyricsForTrack(lyricKey, { lrc: text, source: 'manual' })) toast('歌詞已套用，但太長或空間不足，沒有存下來', 'info');
+    return true;
+  }, [lyricKey, applyLrc, toast]);
+  const resetLyricsForCurrent = useCallback(() => {
+    if (!lyricKey) return;
+    forgetLyricsForTrack(lyricKey);
+    setLyric([]); setTlyric([]);
+    setLyricReload(n => n + 1);
+  }, [lyricKey]);
+
   // 初始化 audio（仅 Provider 生命周期创建一次）
   useEffect(() => {
     const a = new Audio();
@@ -767,6 +874,7 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         const track = songToMusicTrack(song);
         const adapter = getYoutubeAdapter();
         setLyric([]); setTlyric([]);
+        setLyricReload(n => n + 1);
         setDuration(song.duration || 0);
         setYoutubePlaybackIssue(null);
         const activeContainer = youtubeContainerRef.current;
@@ -967,6 +1075,7 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       playing,
       lyric,
       activeLyricIdx,
+      lyricSynced: lyricKey != null && lyricStatus === 'found',
       listeningTogetherWith,
       cfg,
       recentTrackChange,
@@ -975,7 +1084,7 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       progress,
       duration,
     };
-  }, [current, playing, lyric, activeLyricIdx, listeningTogetherWith, cfg, recentTrackChange, recentUserInvite, listeningSession, progress, duration]);
+  }, [current, playing, lyric, activeLyricIdx, lyricKey, lyricStatus, listeningTogetherWith, cfg, recentTrackChange, recentUserInvite, listeningSession, progress, duration]);
 
   // ── YouTube / 音乐工具的运行时 ──
   /** 搜 YouTube（只在提交时调；Key 在设置里填了就直调，不过 Worker） */
@@ -1069,6 +1178,8 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     queue, setQueue, idx, current,
     playing, progress, duration, loadingSong,
     lyric, tlyric, activeLyricIdx,
+    lyricStatus, lyricSource, lyricCandidates,
+    searchLyricVersions, chooseLyricVersion, importLyricsLrc, resetLyricsForCurrent,
     playSong, togglePlay, nextSong, prevSong, seek, stopCurrentTrack,
     playMode, setPlayMode,
     liked, toggleLike,

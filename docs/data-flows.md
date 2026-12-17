@@ -19,6 +19,7 @@
 | `receipts.friedsully.com` | 官方 | 翻阅公开署名、认领 11 月投喂小票 | 打开或翻页仅送页码；提交查询时发送线索 | 实付金额、付款分钟与账单时区，或原始留言前两个字搭配实付金额、完整留言署名中的一项 | 月度索引保存在 Worker Secrets；查询不写库 | 不带 |
 | `proxy.friedsully.com` | 官方 | 语音、搜索、Notion、飞书、WebDAV、微博、小红书、YouTube 搜索（没填 Key 时才走）、链接展开、作曲、点单、一键部署 | 用户开启对应功能 | 用户的各类凭据、文本、录音、备份文件、Cookie | 不落库；有边缘缓存；日志不带目标地址 | 保留；微博、小红书两路不带 |
 | YouTube Data API（`www.googleapis.com`） | 第三方 | YouTube 搜歌 | 音乐 App 切到 YouTube 搜歌时 | 搜索词、用户自己的 YouTube API Key（Key 在设置里填了就由浏览器直调；没填时才走主代理 `/youtube/search`，见下） | 服务商侧；免费额度请求内容可能被服务商用于改进产品 | 保留 |
+| LRCLIB（`lrclib.net`） | 第三方 | YouTube 歌的同步歌词 | 播 YouTube 歌、本机没存过这首的歌词时自动查；换歌词版本页手动搜 | 从影片标题猜的歌名、歌手和时长，或使用者打的关键字；`Lrclib-Client` 头写着 SullyOS。不带 Key、账号或聊天内容，直连、不经过 Worker | 服务商侧 | 保留 |
 | `beauty.friedsully.com` | 官方 | 美化投稿、凭码领取、读者 Repo | 用户点 | 作者码和密码、作品、署名、联系说明、留言、设备 id 哈希、IP 哈希 | D1 与 R2；作品元数据不删 | 不带投稿；凭码领取、读者 Repo 保留 |
 | `beauty-library.friedsully.com` | 官方 | 公开装扮库 | 打开装扮库 | 不带用户数据 | 静态文件 | 保留 |
 | `bifang.friedsully.com` | 官方 | 彼方漂流信、诗集 | 用户点；进彼方时自动查回信 | 本机设备 id、笔名、信件正文、IP 哈希 | D1，无期限 | 不带 |
@@ -353,6 +354,7 @@ ElevenLabs、Fish Audio、MiniMax（识别）、Replicate、Brave Search、Notio
 | `v1.apizero.cn` | 聊天里发链接（默认开，首次询问） | 用户分享的链接、项目方共享的 Key（URL 参数） | `utils/videoParser.ts:96-103`，`utils/webpageExtractor.ts:379-386` |
 | Firecrawl | 用户填了 Key | 要抓取的链接、Key | `utils/firecrawl.ts:89-94` |
 | Brave Search（浏览器 App） | 实验开关加用户 Key | 搜索词、Key | `apps/BrowserApp.tsx:243-247` |
+| LRCLIB（`lrclib.net`） | 播 YouTube 歌、本机没存过这首的歌词时自动查；换歌词版本页手动搜 | 歌名、歌手、时长（URL 参数）或手打关键字；`Lrclib-Client` 头 | `utils/lrclib.ts`，调用在 `context/MusicContext.tsx` |
 | Open Food Facts（`world.openfoodfacts.org`） | 用户在生活记录「饮食」主动扫描或输入商品条码查询时 | 商品条码数字（EAN/UPC URL 路径）；`credentials: 'omit'`，不带账号身份或饮食记录 | `utils/foodBarcodeApi.ts` |
 | 微博图片 CDN | 好友圈显示微博图片 | IP | `utils/friendFeedWeibo.ts:65` |
 | 决策模型：Google Gemini（`generativelanguage.googleapis.com/v1beta/decisions`）、OpenRouter（`openrouter.ai/api/alpha/decisions`），或用户改填的地址 | 用户在「设置 → API 配置 → 决策模型」填了 Key，且对应用途开关开着（默认开）：自习室交卷时有写了答案、又没精确对上的填空题（自习室填空题）；开着智能语境时每条私聊消息（聊天智能语境）（含 3D 家园、同行、协同工作和主动消息打包，同一条消息重复构建不重发）；日常记忆整理出新记忆、又有旧记忆可比时（记忆关联）；设置页点「测试连接」（不看用途开关） | 填空题：题干、标准答案、用户答案（合成一份 JSON）和固定的判断问题。智能语境：清洗后的当前用户轮和之前 6 条消息（去掉图片和 data URI，每条最多 500 字）和固定的是非题。记忆关联：新记忆和最近 8 条旧记忆的房间、心情、正文前 80 字和固定的是非题。Gemini 的 Key 在 `x-goog-api-key` 头，OpenRouter 的在 `Authorization` 头。测试连接只发一句固定的天气描述。演示模式下不发；直连，不经过 Worker 或代理 | `utils/decisionApi.ts`，`utils/studyQuizGrading.ts`，`utils/memoryPalace/contextDecisions.ts`，`utils/memoryPalace/links.ts` |
