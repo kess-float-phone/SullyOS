@@ -1,8 +1,9 @@
 /**
  * LRCLIB 歌詞查找（https://lrclib.net，免費、免 Key、開 CORS）。
  *
- * 只收帶時間戳的歌詞（syncedLyrics），而且時長要和正在放的版本差不到 2 秒才自動用：
- * MV 前奏、現場版、翻唱長度對不上，就交給使用者選版本或匯入 LRC，不把錯詞塞給角色。
+ * 只收帶時間戳的歌詞（syncedLyrics），而且歌名、歌手都對得上、時長和正在放的版本差不到 2 秒
+ * 才自動用：判不準（歌手不同、MV 前奏、現場版、翻唱）就只列候選，交給使用者選版本或匯入 LRC，
+ * 不把錯詞塞給角色。
  * 使用者選過的版本和匯入的 LRC 按曲目存本機（localStorage `sully_music_lyrics_v1`），
  * 下次播同一首直接用。見 docs/youtube-music.md「自動歌詞」。
  */
@@ -109,13 +110,27 @@ async function lrclibGet(path: string, params: Record<string, string>, doFetch: 
 const closeEnough = (rec: LrclibRecord, durationSec: number) =>
   durationSec > 0 && Math.abs(rec.duration - durationSec) <= LYRIC_DURATION_TOLERANCE_SEC;
 
+/** 比對用：全半形統一、去掉括號附註、標點和空白，英文轉小寫。 */
+const nameKey = (s: string) => s.normalize('NFKC').toLowerCase().replace(BRACKETS, ' ').replace(/[^\p{L}\p{N}]+/gu, '');
+/** 名字一樣，或一邊包含另一邊（「告白氣球」對「告白氣球 (Love Confession)」、「周杰倫」對「周杰倫 & 某某」）。 */
+const sameName = (a: string, b: string) => {
+  const x = nameKey(a), y = nameKey(b);
+  if (!x || !y) return false;
+  return x === y || (Math.min(x.length, y.length) >= 2 && (x.includes(y) || y.includes(x)));
+};
+/** 歌名＋歌手＋時長都對上才算吻合；猜不到歌手就不自動用。 */
+const isVerifiedMatch = (rec: LrclibRecord, track: string, artist: string, durationSec: number) =>
+  closeEnough(rec, durationSec) && !!artist
+  && (sameName(rec.trackName, track) || sameName(rec.trackName, cjkPart(track)))
+  && (sameName(rec.artistName, artist) || sameName(rec.artistName, cjkPart(artist)));
+
 const lookupCache = new Map<string, LyricLookupResult>();
 export const __clearLyricLookupCache = () => lookupCache.clear();
 
 /**
- * 依歌名＋歌手＋時長找帶時間戳的歌詞：先 /api/get 精確比對（時長 ±2 秒），
- * 沒有就 /api/search，只有時長吻合的才算 match；其餘帶時間戳的當候選。
- * 沒有時長（還沒讀到）就不自動採用，只回候選。
+ * 依歌名＋歌手＋時長找帶時間戳的歌詞：先 /api/get，沒有就 /api/search。
+ * 不管哪條路，都要歌名、歌手、時長（±2 秒）全部對上才算 match；其餘帶時間戳的當候選。
+ * 沒有時長（還沒讀到）或猜不到歌手就不自動採用，只回候選。
  */
 export async function findSyncedLyrics(
   query: { track: string; artist: string; durationSec: number },
@@ -138,7 +153,7 @@ export async function findSyncedLyrics(
 async function lookupUncached(track: string, artist: string, durationSec: number, doFetch: typeof fetch): Promise<LyricLookupResult> {
   if (artist && durationSec >= 1 && durationSec <= 3600) {
     const exact = toRecord(await lrclibGet('/api/get', { track_name: track, artist_name: artist, duration: String(durationSec) }, doFetch));
-    if (exact && closeEnough(exact, durationSec)) return { match: exact, candidates: [exact] };
+    if (exact && isVerifiedMatch(exact, track, artist, durationSec)) return { match: exact, candidates: [exact] };
   }
   const found = new Map<number, LrclibRecord>();
   const add = (list: unknown) => {
@@ -146,7 +161,7 @@ async function lookupUncached(track: string, artist: string, durationSec: number
     for (const item of list) { const rec = toRecord(item); if (rec && !found.has(rec.id)) found.set(rec.id, rec); }
   };
   add(await lrclibGet('/api/search', artist ? { track_name: track, artist_name: artist } : { track_name: track }, doFetch));
-  const anyMatch = () => [...found.values()].some(r => closeEnough(r, durationSec));
+  const anyMatch = () => [...found.values()].some(r => isVerifiedMatch(r, track, artist, durationSec));
   if (!anyMatch()) add(await lrclibGet('/api/search', { q: artist ? `${artist} ${track}` : track }, doFetch));
   const shortTrack = cjkPart(track);
   const shortArtist = cjkPart(artist);
@@ -156,7 +171,7 @@ async function lookupUncached(track: string, artist: string, durationSec: number
   const candidates = [...found.values()]
     .sort((a, b) => Math.abs(a.duration - durationSec) - Math.abs(b.duration - durationSec))
     .slice(0, 10);
-  const match = candidates.find(r => closeEnough(r, durationSec)) ?? null;
+  const match = candidates.find(r => isVerifiedMatch(r, track, artist, durationSec)) ?? null;
   return { match, candidates };
 }
 

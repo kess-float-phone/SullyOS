@@ -650,6 +650,8 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const lyricKey = songLyricKey(current);
   const lyricKeyRef = useRef(lyricKey); lyricKeyRef.current = lyricKey;
   const lyricLookupStartedRef = useRef<string | null>(null);
+  // 使用者為這首手選版本或匯入 LRC 後，晚到的自動查詢結果不能蓋掉它。
+  const userLyricKeyRef = useRef<string | null>(null);
   const applyLrc = useCallback((lrc: string, source: 'lrclib' | 'manual'): boolean => {
     const lines = parseLyric(lrc);
     if (!lines.length) return false;
@@ -659,6 +661,7 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   }, []);
   useEffect(() => {
     lyricLookupStartedRef.current = null;
+    userLyricKeyRef.current = null;
     setLyricCandidates([]);
     setLyricSource(null);
     if (!lyricKey) { setLyricStatus('idle'); return; }
@@ -677,12 +680,13 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       .then(res => {
         if (lyricKeyRef.current !== key) return;
         setLyricCandidates(res.candidates);
+        if (userLyricKeyRef.current === key) return;
         const ok = !!res.match && applyLrc(res.match.syncedLyrics, 'lrclib');
         if (!ok) setLyricStatus('missing');
         trackEvent('自动抓歌词', { result: ok ? 'matched' : res.candidates.length ? 'candidates' : 'none' });
       })
       .catch(() => {
-        if (lyricKeyRef.current !== key) return;
+        if (lyricKeyRef.current !== key || userLyricKeyRef.current === key) return;
         setLyricStatus('failed');
         trackEvent('自动抓歌词', { result: 'failed' });
       });
@@ -696,11 +700,13 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   }, [lyricDurationSec]);
   const chooseLyricVersion = useCallback((rec: LrclibRecord) => {
     if (!lyricKey || !applyLrc(rec.syncedLyrics, 'lrclib')) return false;
+    userLyricKeyRef.current = lyricKey;
     saveLyricsForTrack(lyricKey, { lrc: rec.syncedLyrics, source: 'lrclib', lrclibId: rec.id });
     return true;
   }, [lyricKey, applyLrc]);
   const importLyricsLrc = useCallback((text: string) => {
     if (!lyricKey || !applyLrc(text, 'manual')) return false;
+    userLyricKeyRef.current = lyricKey;
     if (!saveLyricsForTrack(lyricKey, { lrc: text, source: 'manual' })) toast('歌詞已套用，但太長或空間不足，沒有存下來', 'info');
     return true;
   }, [lyricKey, applyLrc, toast]);

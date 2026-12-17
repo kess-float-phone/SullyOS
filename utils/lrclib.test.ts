@@ -34,7 +34,7 @@ describe('guessSongFromYouTube：從影片標題猜歌名歌手', () => {
   });
 });
 
-describe('findSyncedLyrics：只有時長吻合、帶時間戳的才自動用', () => {
+describe('findSyncedLyrics：歌名、歌手、時長都吻合且帶時間戳的才自動用', () => {
   it('/api/get 精確對上就直接用，帶上 Lrclib-Client 標頭與時長', async () => {
     const fetcher = vi.fn(async () => json(rec()));
     const res = await findSyncedLyrics({ track: '告白氣球', artist: '周杰倫', durationSec: 215.4 }, fetcher as any);
@@ -67,6 +67,36 @@ describe('findSyncedLyrics：只有時長吻合、帶時間戳的才自動用', 
     expect(new URL(fetcher.mock.calls[3][0] as string).searchParams.get('track_name')).toBe('告白氣球');
   });
 
+  it('時長一樣但歌手不同（Rafayel 深審案例）：不自動用，只列候選', async () => {
+    const fetcher = vi.fn(async (url: string) => url.includes('/api/get?')
+      ? json({ name: 'TrackNotFound' }, 404)
+      : json([rec({ id: 10, artistName: '別的歌手' }), rec({ id: 11, trackName: '另一首歌' })]));
+    const res = await findSyncedLyrics({ track: '告白氣球', artist: '周杰倫', durationSec: 215 }, fetcher as any);
+    expect(res.match).toBeNull();
+    expect(res.candidates.map(r => r.id).sort()).toEqual([10, 11]);
+  });
+
+  it('/api/get 回來的歌手對不上也不自動用', async () => {
+    const fetcher = vi.fn(async (url: string) => url.includes('/api/get?')
+      ? json(rec({ id: 12, artistName: '翻唱的人' }))
+      : json([]));
+    const res = await findSyncedLyrics({ track: '告白氣球', artist: '周杰倫', durationSec: 215 }, fetcher as any);
+    expect(res.match).toBeNull();
+  });
+
+  it('猜不到歌手就不自動用，即使歌名時長都對', async () => {
+    const fetcher = vi.fn(async () => json([rec({ id: 13 })]));
+    const res = await findSyncedLyrics({ track: '告白氣球', artist: '', durationSec: 215 }, fetcher as any);
+    expect(res.match).toBeNull();
+    expect(res.candidates.map(r => r.id)).toEqual([13]);
+  });
+
+  it('歌名歌手寫法略有不同（中英並列、全半形、括號附註）仍算吻合', async () => {
+    const fetcher = vi.fn(async () => json(rec({ id: 14, trackName: '告白氣球 (Love Confession)', artistName: 'Jay Chou' })));
+    const res = await findSyncedLyrics({ track: '告白氣球 Love Confession', artist: '周杰倫 Jay Chou', durationSec: 215 }, fetcher as any);
+    expect(res.match?.id).toBe(14);
+  });
+
   it('還沒有時長就不自動採用', async () => {
     const fetcher = vi.fn(async () => json([rec()]));
     const res = await findSyncedLyrics({ track: '告白氣球', artist: '周杰倫', durationSec: 0 }, fetcher as any);
@@ -75,7 +105,7 @@ describe('findSyncedLyrics：只有時長吻合、帶時間戳的才自動用', 
   });
 
   it('同一首重查走快取；429 丟出限流錯誤且不快取', async () => {
-    const ok = vi.fn(async () => json(rec()));
+    const ok = vi.fn(async () => json(rec({ trackName: 'A', artistName: 'B' })));
     await findSyncedLyrics({ track: 'A', artist: 'B', durationSec: 215 }, ok as any);
     await findSyncedLyrics({ track: 'A', artist: 'B', durationSec: 215 }, ok as any);
     expect(ok).toHaveBeenCalledTimes(1);
