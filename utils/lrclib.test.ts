@@ -84,6 +84,42 @@ describe('findSyncedLyrics：歌名、歌手、時長都吻合且帶時間戳的
     expect(res.match).toBeNull();
   });
 
+  it('歌名只部分相同（Daylight Again 對 Daylight）不自動用', async () => {
+    const fetcher = vi.fn(async (url: string) => url.includes('/api/get?')
+      ? json(rec({ id: 20, trackName: 'Daylight Again', artistName: 'Band A' }))
+      : json([rec({ id: 20, trackName: 'Daylight Again', artistName: 'Band A' })]));
+    const res = await findSyncedLyrics({ track: 'Daylight', artist: 'Band A', durationSec: 215 }, fetcher as any);
+    expect(res.match).toBeNull();
+    expect(res.candidates.map(r => r.id)).toEqual([20]);
+  });
+
+  it('歌手只部分相同（Band Alpha 對 Band A）不自動用', async () => {
+    const fetcher = vi.fn(async (url: string) => url.includes('/api/get?')
+      ? json(rec({ id: 21, trackName: 'Daylight', artistName: 'Band Alpha' }))
+      : json([rec({ id: 21, trackName: 'Daylight', artistName: 'Band Alpha' })]));
+    const res = await findSyncedLyrics({ track: 'Daylight', artist: 'Band A', durationSec: 215 }, fetcher as any);
+    expect(res.match).toBeNull();
+  });
+
+  it('繁簡寫法不同（告白气球 對 告白氣球）不自動用，只列候選', async () => {
+    const fetcher = vi.fn(async () => json([rec({ id: 22, trackName: '告白气球', artistName: '周杰伦' })]));
+    const res = await findSyncedLyrics({ track: '告白氣球', artist: '周杰倫', durationSec: 215 }, fetcher as any);
+    expect(res.match).toBeNull();
+    expect(res.candidates.map(r => r.id)).toEqual([22]);
+  });
+
+  it('完全吻合但差 1 秒的，贏過時長剛好但名字只部分相同的', async () => {
+    const fetcher = vi.fn(async (url: string) => url.includes('/api/get?')
+      ? json({ name: 'TrackNotFound' }, 404)
+      : json([
+        rec({ id: 23, trackName: 'Daylight Again', artistName: 'Band A', duration: 215 }),
+        rec({ id: 24, trackName: 'Daylight', artistName: 'Band A', duration: 216 }),
+      ]));
+    const res = await findSyncedLyrics({ track: 'Daylight', artist: 'Band A', durationSec: 215 }, fetcher as any);
+    expect(res.match?.id).toBe(24);
+    expect(res.candidates.map(r => r.id)).toEqual([23, 24]);
+  });
+
   it('猜不到歌手就不自動用，即使歌名時長都對', async () => {
     const fetcher = vi.fn(async () => json([rec({ id: 13 })]));
     const res = await findSyncedLyrics({ track: '告白氣球', artist: '', durationSec: 215 }, fetcher as any);

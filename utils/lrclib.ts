@@ -112,17 +112,23 @@ const closeEnough = (rec: LrclibRecord, durationSec: number) =>
 
 /** 比對用：全半形統一、去掉括號附註、標點和空白，英文轉小寫。 */
 const nameKey = (s: string) => s.normalize('NFKC').toLowerCase().replace(BRACKETS, ' ').replace(/[^\p{L}\p{N}]+/gu, '');
-/** 名字一樣，或一邊包含另一邊（「告白氣球」對「告白氣球 (Love Confession)」、「周杰倫」對「周杰倫 & 某某」）。 */
-const sameName = (a: string, b: string) => {
-  const x = nameKey(a), y = nameKey(b);
-  if (!x || !y) return false;
-  return x === y || (Math.min(x.length, y.length) >= 2 && (x.includes(y) || y.includes(x)));
+/** 「周杰倫 Jay Chou」這種中英並列只留英文那段（和 cjkPart 相對）。 */
+const latinPart = (s: string): string => {
+  if (!CJK.test(s) || !/[A-Za-z]{2,}/.test(s)) return s;
+  return s.split(/\s+/).filter(w => !CJK.test(w)).join(' ') || s;
+};
+/**
+ * 正規化後完整相等才算同名；部分相同（Daylight Again 對 Daylight、Band Alpha 對 Band A）或繁簡寫法不同都不算，
+ * 交給使用者從候選挑。中英並列的查詢詞，整串、中日韓那段或英文那段任一段完整相等即可。
+ */
+const sameName = (recName: string, query: string) => {
+  const target = nameKey(recName);
+  if (!target) return false;
+  return [query, cjkPart(query), latinPart(query)].some(q => nameKey(q) === target);
 };
 /** 歌名＋歌手＋時長都對上才算吻合；猜不到歌手就不自動用。 */
 const isVerifiedMatch = (rec: LrclibRecord, track: string, artist: string, durationSec: number) =>
-  closeEnough(rec, durationSec) && !!artist
-  && (sameName(rec.trackName, track) || sameName(rec.trackName, cjkPart(track)))
-  && (sameName(rec.artistName, artist) || sameName(rec.artistName, cjkPart(artist)));
+  closeEnough(rec, durationSec) && !!artist && sameName(rec.trackName, track) && sameName(rec.artistName, artist);
 
 const lookupCache = new Map<string, LyricLookupResult>();
 export const __clearLyricLookupCache = () => lookupCache.clear();
@@ -168,11 +174,11 @@ async function lookupUncached(track: string, artist: string, durationSec: number
   if (!anyMatch() && (shortTrack !== track || shortArtist !== artist)) {
     add(await lrclibGet('/api/search', shortArtist ? { track_name: shortTrack, artist_name: shortArtist } : { track_name: shortTrack }, doFetch));
   }
-  const candidates = [...found.values()]
-    .sort((a, b) => Math.abs(a.duration - durationSec) - Math.abs(b.duration - durationSec))
-    .slice(0, 10);
-  const match = candidates.find(r => isVerifiedMatch(r, track, artist, durationSec)) ?? null;
-  return { match, candidates };
+  const sorted = [...found.values()]
+    .sort((a, b) => Math.abs(a.duration - durationSec) - Math.abs(b.duration - durationSec));
+  // 只有完全吻合的能自動用；時長更接近但名字只部分相同的不能搶在它前面。
+  const match = sorted.find(r => isVerifiedMatch(r, track, artist, durationSec)) ?? null;
+  return { match, candidates: sorted.slice(0, 10) };
 }
 
 /** 給「換版本」用：自由關鍵字搜，只回帶時間戳的。 */
