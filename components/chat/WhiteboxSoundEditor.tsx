@@ -100,7 +100,7 @@ const WhiteboxSoundEditor: React.FC<Props> = ({ sound, onChangeSound, showBind =
         if (!file) return;
         if (!file.type.startsWith('audio/')) { addToast('請選擇音訊檔案（mp3 / wav / ogg 等）。', 'error'); return; }
         if (file.size > MAX_UPLOAD_BYTES) {
-            addToast(`音频太大（${Math.round(file.size / 1024)}KB）。綁定到進階樣式分享時會進分享碼，請用 ≤ ${MAX_UPLOAD_BYTES / 1024}KB 的短提示音，或改用「音频 URL」。`, 'error');
+            addToast(`音頻太大（${Math.round(file.size / 1024)}KB）。綁定到進階樣式分享時會進分享碼，請用 ≤ ${MAX_UPLOAD_BYTES / 1024}KB 的短提示音，或改用「音頻 URL」。`, 'error');
             return;
         }
         setBusy(true);
@@ -177,7 +177,7 @@ const WhiteboxSoundEditor: React.FC<Props> = ({ sound, onChangeSound, showBind =
 
             {/* 上传 / URL */}
             <div>
-                <div className="mb-2 text-[11px] font-bold text-slate-500">自定义 <span className="font-normal text-slate-400">· 上傳音訊（≤200KB）或填直鏈</span></div>
+                <div className="mb-2 text-[11px] font-bold text-slate-500">自訂 <span className="font-normal text-slate-400">· 上傳音訊（≤200KB）或填直鏈</span></div>
                 <div className="flex flex-wrap items-center gap-2">
                     <input ref={fileRef} type="file" accept={AUDIO_FILE_ACCEPT} className="hidden" onChange={handleUpload} />
                     <button
@@ -231,7 +231,7 @@ const WhiteboxSoundEditor: React.FC<Props> = ({ sound, onChangeSound, showBind =
             {pendingOverwrite !== null && (
                 <BeautyConfirmDialog
                     title={pendingOverwrite.kind === 'clear' ? '關閉並清除目前提示音？' : '替換目前上傳的提示音？'}
-                    confirm={pendingOverwrite.kind === 'clear' ? '确认清除' : '确认替换'}
+                    confirm={pendingOverwrite.kind === 'clear' ? '確認清除' : '確認替換'}
                     danger
                     onClose={() => setPendingOverwrite(null)}
                     onConfirm={async () => {

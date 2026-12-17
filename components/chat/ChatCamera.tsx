@@ -43,13 +43,13 @@ export default function ChatCamera({ onClose, onGallery, onCapture, character }:
     const [zoom, setZoom] = useState<CameraZoom>({ min: 1, max: 3, step: 0.1, value: 1, hardware: false });
     const zoomQueue = useRef<Promise<void>>(Promise.resolve());
     const [error, setError] = useState('');
-    const [cameraStatus, setCameraStatus] = useState('正在打开相机…');
+    const [cameraStatus, setCameraStatus] = useState('正在開啟相機…');
     const [photo, setPhoto] = useState<HTMLCanvasElement | null>(null);
     const [frame, setFrame] = useState(0);
     const [tool, setTool] = useState<'stickers' | 'frames' | 'filters'>('stickers');
     const [effects, setEffects] = useState({ ...DEFAULT_CAMERA_EFFECTS });
     const [compareOriginal, setCompareOriginal] = useState(false);
-    const [decorationGroup, setDecorationGroup] = useState('立体');
+    const [decorationGroup, setDecorationGroup] = useState('立體');
     const [gpuEffects, setGpuEffects] = useState({ dispersion: 0, miniature: 0 });
     const [rendering, setRendering] = useState(false);
     const gpu = useRef<ReturnType<typeof createCameraGpuEffects> | null>(null);
@@ -77,7 +77,7 @@ export default function ChatCamera({ onClose, onGallery, onCapture, character }:
     const preview = useMemo(() => createCameraPreview({
         video: () => video.current,
         getUserMedia: constraints => {
-            if (!navigator.mediaDevices?.getUserMedia) return Promise.reject(new Error('当前环境无法使用站内相机，请使用 HTTPS 浏览器打开。'));
+            if (!navigator.mediaDevices?.getUserMedia) return Promise.reject(new Error('當前環境無法使用站內相機，請使用 HTTPS 瀏覽器開啟。'));
             return navigator.mediaDevices.getUserMedia(constraints);
         },
         ready: setReady, error: setError, status: setCameraStatus, track: setCameraTrack, portrait: cameraIsPortrait,
@@ -128,7 +128,7 @@ export default function ChatCamera({ onClose, onGallery, onCapture, character }:
         zoomQueue.current = zoomQueue.current.catch(() => {}).then(async () => {
             if (cameraTrack.readyState !== 'live' || currentCameraTrack.current !== cameraTrack) return;
             try { await applyCameraZoom(cameraTrack, value); if(currentCameraTrack.current === cameraTrack) setZoom(current => ({ ...current, value })); }
-            catch { if(currentCameraTrack.current === cameraTrack) setError('这个镜头无法调整变焦，请切换镜头或重试。'); }
+            catch { if(currentCameraTrack.current === cameraTrack) setError('這個鏡頭無法調整變焦，請切換鏡頭或重試。'); }
         });
     };
 
@@ -182,7 +182,7 @@ export default function ChatCamera({ onClose, onGallery, onCapture, character }:
     useEffect(() => {
         if (mode !== 'camera' || photo) return;
         let suspended = false;
-        const pause = () => { suspended = true; preview.stop(); setError(''); setCameraStatus('相机已暂停，返回后恢复'); };
+        const pause = () => { suspended = true; preview.stop(); setError(''); setCameraStatus('相機已暫停，返回後恢復'); };
         const resume = () => { if (!document.hidden && suspended) { suspended = false; preview.start(facing, deviceId); } };
         const visibility = () => {
             if (document.hidden) pause(); else resume();
@@ -203,7 +203,7 @@ export default function ChatCamera({ onClose, onGallery, onCapture, character }:
         if (output.width !== base.width) output.width = base.width;
         if (output.height !== base.height) output.height = base.height;
         const ctx = output.getContext('2d');
-        if (!ctx) throw new Error('无法处理照片，请重试。');
+        if (!ctx) throw new Error('無法處理照片，請重試。');
         const { width: w, height: h } = output;
         ctx.clearRect(0, 0, w, h);
         ctx.drawImage(base, 0, 0, w, h);
@@ -250,8 +250,8 @@ export default function ChatCamera({ onClose, onGallery, onCapture, character }:
             void renderPhoto(display, false, () => cancelled).catch(() => {
                 if (cancelled) return;
                 if (gpuEffects.dispersion > 0 || gpuEffects.miniature > 0) {
-                    setError('当前设备无法使用进阶特效，已保留原有滤镜。'); setGpuEffects({ dispersion: 0, miniature: 0 });
-                } else setError('照片预览处理失败，请重试。');
+                    setError('當前設備無法使用進階特效，已保留原有濾鏡。'); setGpuEffects({ dispersion: 0, miniature: 0 });
+                } else setError('照片預覽處理失敗，請重試。');
             }).finally(() => { if (!cancelled) setRendering(false); });
         });
         return () => { cancelled = true; cancelAnimationFrame(task); };
@@ -265,7 +265,7 @@ export default function ChatCamera({ onClose, onGallery, onCapture, character }:
         const image = document.createElement('canvas');
         image.width = layout.width; image.height = layout.height;
         const ctx = image.getContext('2d');
-        if (!ctx) { setError('无法处理照片，请重试。'); return; }
+        if (!ctx) { setError('無法處理照片，請重試。'); return; }
         if (cameraFacing === 'user') { ctx.translate(image.width, 0); ctx.scale(-1, 1); }
         ctx.drawImage(v, layout.x, layout.y, layout.sourceWidth, layout.sourceHeight, 0, 0, image.width, image.height);
         stop(); setPhoto(image); setError('');
@@ -281,11 +281,11 @@ export default function ChatCamera({ onClose, onGallery, onCapture, character }:
             await renderPhoto(output, true, () => !alive.current);
             if (!alive.current) return;
             const blob = await new Promise<Blob>((resolve, reject) => output.toBlob(
-                result => result ? resolve(result) : reject(new Error('照片处理失败，请重试。')), 'image/jpeg', 0.9,
+                result => result ? resolve(result) : reject(new Error('照片處理失敗，請重試。')), 'image/jpeg', 0.9,
             ));
             if (!alive.current) return;
             onCapture(new File([blob], 'camera-photo.jpg', { type: 'image/jpeg' })); onClose();
-        } catch (e) { if (alive.current) setError(e instanceof Error ? e.message : '照片处理失败，请重试。'); }
+        } catch (e) { if (alive.current) setError(e instanceof Error ? e.message : '照片處理失敗，請重試。'); }
         finally { if (alive.current) setBusy(false); }
     };
     const active = stickers.find(s => s.id === selected);
@@ -303,7 +303,7 @@ export default function ChatCamera({ onClose, onGallery, onCapture, character }:
             let sourceUrl = item.image;
             if (isBlobRef(sourceUrl)) {
                 const blob = await getBlobForRef(sourceUrl);
-                if (!blob) throw new Error('贴纸素材已丢失');
+                if (!blob) throw new Error('貼紙素材已丟失');
                 sourceUrl = localUrl = URL.createObjectURL(blob);
             }
             image.src = sourceUrl;
@@ -317,18 +317,18 @@ export default function ChatCamera({ onClose, onGallery, onCapture, character }:
             ctx.drawImage(image, 0, 0, source.width, source.height);
             addImage(source, item.name, decoration); setSourcePicker(false);
             trackCamera(uploaded ? 'upload' : decoration ? 'decoration' : 'stickers');
-        } catch { if (alive.current) setError('无法读取图片，请换一张浏览器支持的图片重试；远程图片需要允许跨域读取。'); }
+        } catch { if (alive.current) setError('無法讀取圖片，請換一張瀏覽器支援的圖片重試；遠程圖片需要允許跨域讀取。'); }
         finally { if (localUrl) URL.revokeObjectURL(localUrl); if (alive.current) setLoadingSticker(false); }
     };
     const uploadSticker = async (file?: File) => {
         if (!file || loadingSticker || stickers.length >= 12) return;
-        if (file.size > 20 * 1024 * 1024) { setError('贴纸图片请控制在 20MB 以内。'); return; }
+        if (file.size > 20 * 1024 * 1024) { setError('貼紙圖片請控制在 20MB 以內。'); return; }
         if (!/^image\/(png|jpeg|webp|gif|avif)$/i.test(file.type) && !(file.type === '' && /\.(png|jpe?g|webp|gif|avif)$/i.test(file.name))) {
-            setError('请选择 PNG、JPEG、WebP、GIF 或 AVIF 图片。'); return;
+            setError('請選擇 PNG、JPEG、WebP、GIF 或 AVIF 圖片。'); return;
         }
         const url = URL.createObjectURL(file);
 
-        try { await addSource({ image: url, name: file.name || '自定义图片' }, { glow: false }, true); }
+        try { await addSource({ image: url, name: file.name || '自訂圖片' }, { glow: false }, true); }
         finally { URL.revokeObjectURL(url); }
     };
     const updateSticker = (patch: Partial<Sticker>) => setStickers(items => items.map(s => s.id === selected ? { ...s, ...patch } : s));
@@ -366,13 +366,13 @@ export default function ChatCamera({ onClose, onGallery, onCapture, character }:
     };
     return createPortal(<div className="chat-camera-backdrop" onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
         <div className={`chat-camera ${mode === 'choose' ? 'chat-camera-chooser' : ''}`} ref={dialog} role="dialog" aria-modal="true" aria-label={mode === 'choose' ? '選擇圖片來源' : '拍照'} tabIndex={-1} onKeyDown={keyboard}>
-            <header><strong><Camera size={20} weight="duotone" />{mode === 'choose' ? '分享照片' : photo ? '裝飾照片' : '相機'}</strong><div>{photo && <button type="button" title="按住檢視原圖" aria-label="按住檢視原圖" onPointerDown={e => { e.currentTarget.setPointerCapture(e.pointerId); setCompareOriginal(true); }} onPointerUp={() => setCompareOriginal(false)} onPointerCancel={() => setCompareOriginal(false)} onBlur={() => setCompareOriginal(false)} onKeyDown={e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); setCompareOriginal(true); } }} onKeyUp={() => setCompareOriginal(false)}><Eye size={22} /></button>}<button type="button" aria-label="关闭相机" title="关闭" onClick={onClose}><X size={22} /></button></div></header>
+            <header><strong><Camera size={20} weight="duotone" />{mode === 'choose' ? '分享照片' : photo ? '裝飾照片' : '相機'}</strong><div>{photo && <button type="button" title="按住檢視原圖" aria-label="按住檢視原圖" onPointerDown={e => { e.currentTarget.setPointerCapture(e.pointerId); setCompareOriginal(true); }} onPointerUp={() => setCompareOriginal(false)} onPointerCancel={() => setCompareOriginal(false)} onBlur={() => setCompareOriginal(false)} onKeyDown={e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); setCompareOriginal(true); } }} onKeyUp={() => setCompareOriginal(false)}><Eye size={22} /></button>}<button type="button" aria-label="關閉相機" title="關閉" onClick={onClose}><X size={22} /></button></div></header>
             {mode === 'choose' ? <div className="chat-camera-sources">
                 <button type="button" onClick={() => { trackCamera('camera'); setMode('camera'); }}><Camera size={28} /><span>拍照</span></button>
                 <button type="button" onClick={openGallery}><ImageSquare size={28} /><span>從相簿選擇</span></button>
             </div> : <>
                 <div className="chat-camera-view" ref={view}>
-                    {photo ? <canvas ref={canvas} style={{width:viewfinder.width,height:viewfinder.height}} aria-label="照片预览" onPointerDown={e => {
+                    {photo ? <canvas ref={canvas} style={{width:viewfinder.width,height:viewfinder.height}} aria-label="照片預覽" onPointerDown={e => {
                         if (compareOriginal || busy || (e.pointerType === 'mouse' && e.button !== 0)) return;
                         const p = pointer(e), w = photo.width, h = photo.height;
                         if (drag.current) {
@@ -404,7 +404,7 @@ export default function ChatCamera({ onClose, onGallery, onCapture, character }:
                     {!photo && !ready && !error && <p className="chat-camera-status" role="status">{cameraStatus}</p>}
                 </div>
                 {!photo && <div className="chat-camera-lenses">
-                    {cameras.length > 1 && <label>镜头<select aria-label="選擇攝像頭" value={deviceId || cameraTrack?.getSettings?.().deviceId || ''} onChange={e => setDeviceId(e.target.value)}><option value="">自动选择</option>{cameras.map((camera, i) => <option key={camera.deviceId} value={camera.deviceId}>{camera.label || `镜头 ${i + 1}`}</option>)}</select></label>}
+                    {cameras.length > 1 && <label>鏡頭<select aria-label="選擇攝像頭" value={deviceId || cameraTrack?.getSettings?.().deviceId || ''} onChange={e => setDeviceId(e.target.value)}><option value="">自動選擇</option>{cameras.map((camera, i) => <option key={camera.deviceId} value={camera.deviceId}>{camera.label || `鏡頭 ${i + 1}`}</option>)}</select></label>}
                     <label>{zoom.hardware ? '變焦' : '畫面縮放'}<input aria-label="相機變焦" type="range" min={zoom.min} max={zoom.max} step={zoom.step} value={zoom.value} disabled={!ready} onChange={e => changeZoom(Number(e.target.value))}/><output>{zoom.value.toFixed(1)}×</output></label>
                 </div>}
                 {error && <div className="chat-camera-error" role="alert">{error}{photo ? <button type="button" onClick={() => setError('')}>知道了</button> : <><button type="button" onClick={() => setRetry(n => n + 1)}>重試</button><button type="button" onClick={openGallery}>從相簿選擇</button></>}</div>}
@@ -415,7 +415,7 @@ export default function ChatCamera({ onClose, onGallery, onCapture, character }:
                     <div className="chat-camera-characters">
                         <input ref={stickerUpload} type="file" hidden accept="image/png,image/jpeg,image/webp,image/gif,image/avif" aria-label="上傳貼紙圖片" onChange={e => { const file = e.currentTarget.files?.[0]; e.currentTarget.value = ''; void uploadSticker(file); }} />
                         <button type="button" disabled={loadingSticker || stickers.length >= 12} onClick={() => stickerUpload.current?.click()}><ImageSquare size={18} />上傳圖片</button>
-                        {sources.length > 0 && <button type="button" aria-expanded={sourcePicker} disabled={loadingSticker || stickers.length >= 12} onClick={() => { setSourcePicker(v => !v); setLivePreview(false); }}>{loadingSticker ? '讀取中…' : '角色贴纸'}</button>}
+                        {sources.length > 0 && <button type="button" aria-expanded={sourcePicker} disabled={loadingSticker || stickers.length >= 12} onClick={() => { setSourcePicker(v => !v); setLivePreview(false); }}>{loadingSticker ? '讀取中…' : '角色貼紙'}</button>}
                         {liveConfig && <button type="button" disabled={stickers.length >= 12} onClick={() => { setLivePreview(v => !v); setLiveReady(false); }}>Live2D</button>}
                         {active?.image && <label><Switch size="sm" checked={!!active.light} onChange={next => { if (next) trackCamera('lighting'); updateSticker({ light: next }); }} />匹配環境光</label>}
                     </div>
@@ -425,17 +425,17 @@ export default function ChatCamera({ onClose, onGallery, onCapture, character }:
                     </div>}
                     {livePreview && liveConfig && <div className="chat-camera-live">
                         <div className="chat-camera-live-stage"><Suspense fallback={<span>正在載入角色…</span>}><Live2DAvatarCanvas config={liveConfig} motionState="idle" ambientAutonomyDisabled preserveActiveWardrobe maxFps={24} onSnapshotReady={capture => { snapshot.current = capture; setLiveReady(!!capture); }} onError={message => { setError(message); setLiveReady(false); }} /></Suspense></div>
-                        <button type="button" disabled={!liveReady} onClick={() => { try { if (snapshot.current) { addImage(snapshot.current(), 'Live2D'); trackCamera('live2d'); setLivePreview(false); } } catch (e) { setError(e instanceof Error ? e.message : '截图失败'); } }}>使用当前姿态</button>
+                        <button type="button" disabled={!liveReady} onClick={() => { try { if (snapshot.current) { addImage(snapshot.current(), 'Live2D'); trackCamera('live2d'); setLivePreview(false); } } catch (e) { setError(e instanceof Error ? e.message : '截圖失敗'); } }}>使用當前姿態</button>
                     </div>}
-                    <div className="chat-camera-decoration-tabs" role="group" aria-label="裝飾分類">{['立体', '光效'].map(group => <button type="button" key={group} aria-pressed={decorationGroup === group} onClick={() => setDecorationGroup(group)}>{group}</button>)}<a href={`${import.meta.env.BASE_URL}licenses/camera.html`} target="_blank" rel="noreferrer">素材許可</a></div>
+                    <div className="chat-camera-decoration-tabs" role="group" aria-label="裝飾分類">{['立體', '光效'].map(group => <button type="button" key={group} aria-pressed={decorationGroup === group} onClick={() => setDecorationGroup(group)}>{group}</button>)}<a href={`${import.meta.env.BASE_URL}licenses/camera.html`} target="_blank" rel="noreferrer">素材許可</a></div>
                     <div className="chat-camera-stickers" role="group" aria-label="貼紙">{CAMERA_DECORATIONS.filter(s => s.group === decorationGroup).map(s => <button type="button" key={s.id} title={s.name} aria-label={`新增貼紙 ${s.name}`} disabled={loadingSticker || stickers.length >= 12} onClick={() => void addSource(s, { glow: s.group === '光效' })}><img className={s.group === '光效' ? 'chat-camera-glow-thumb' : ''} src={s.image} alt="" loading="lazy" /></button>)}</div>
                     </>}
                     {tool === 'frames' && <div className="chat-camera-frames" role="group" aria-label="相框">{FRAMES.map((f, i) => <button type="button" key={f.name} title={f.name} aria-label={f.name} aria-pressed={frame === i} onClick={() => { if (i) trackCamera('frames'); setFrame(i); }}><span style={{ borderColor: f.color || 'transparent', borderBottomWidth: f.format === 'mini' || f.format === 'square' ? 12 : 5, width: f.format === 'square' ? 36 : 28 }}>{!i && <X size={18} />}</span><small>{f.name}</small></button>)}</div>}
                     {tool === 'filters' && <div className="chat-camera-filters">
                         <div className="chat-camera-filter-presets">{filterPreviews.map(preset => <button type="button" key={preset.id} aria-label={`濾鏡 ${preset.name}`} aria-pressed={effects.filter === preset.id} onClick={() => { if (preset.id !== 'original') trackCamera(preset.id === 'ccd' ? 'ccd' : 'filters'); setEffects(v => ({ ...v, filter: preset.id })); }}><img alt="" src={preset.preview} /><span>{preset.name}</span></button>)}</div>
                         {effects.filter !== 'original' && <label>濾鏡強度<input aria-label="濾鏡強度" type="range" min="0" max="1" step="0.05" value={effects.intensity} onChange={e => setEffects(v => ({ ...v, intensity: Number(e.target.value) }))} /></label>}
-                        {([{ key: 'bloom', name: '高光柔光' }, { key: 'grain', name: '胶片颗粒' }, { key: 'vignette', name: '暗角' }] as const).map(({ key, name }) => <label key={key}>{name}<input aria-label={name} type="range" min="0" max="1" step="0.05" value={effects[key]} onChange={e => setEffects(v => ({ ...v, [key]: Number(e.target.value) }))} /></label>)}
-                        {([{ key: 'dispersion', name: '镜头色散' }, { key: 'miniature', name: '微缩移轴' }] as const).map(({ key, name }) => <label key={key}>{name}<input aria-label={name} type="range" min="0" max="1" step="0.05" value={gpuEffects[key]} onChange={e => setGpuEffects(v => ({ ...v, [key]: Number(e.target.value) }))} /></label>)}
+                        {([{ key: 'bloom', name: '高光柔光' }, { key: 'grain', name: '膠片顆粒' }, { key: 'vignette', name: '暗角' }] as const).map(({ key, name }) => <label key={key}>{name}<input aria-label={name} type="range" min="0" max="1" step="0.05" value={effects[key]} onChange={e => setEffects(v => ({ ...v, [key]: Number(e.target.value) }))} /></label>)}
+                        {([{ key: 'dispersion', name: '鏡頭色散' }, { key: 'miniature', name: '微縮移軸' }] as const).map(({ key, name }) => <label key={key}>{name}<input aria-label={name} type="range" min="0" max="1" step="0.05" value={gpuEffects[key]} onChange={e => setGpuEffects(v => ({ ...v, [key]: Number(e.target.value) }))} /></label>)}
                         <button type="button" title="重置濾鏡和光效" aria-label="重置濾鏡和光效" onClick={() => { setEffects({ ...DEFAULT_CAMERA_EFFECTS }); setGpuEffects({ dispersion: 0, miniature: 0 }); }}><ArrowCounterClockwise size={18} /></button>
                     </div>}
                     {tool === 'stickers' && <>
@@ -445,10 +445,10 @@ export default function ChatCamera({ onClose, onGallery, onCapture, character }:
                     {active?.image && active.light && <label className="chat-camera-light-strength">角色柔化<input aria-label="角色柔化" type="range" min="0" max="1" step="0.05" value={active.softness ?? 0} onChange={e => updateSticker({ softness: Number(e.target.value) })} /></label>}
                     {active?.image && active.light && <label className="chat-camera-light-strength">膚色暖光<input aria-label="膚色暖光" type="range" min="0" max="1" step="0.05" value={active.skinWarmth ?? 0.35} onChange={e => updateSticker({ skinWarmth: Number(e.target.value) })} /></label>}
                     {active?.image && <label className="chat-camera-light-strength">不透明度<input aria-label="貼紙不透明度" type="range" min="0.05" max="1" step="0.05" value={active.opacity ?? 1} onChange={e => updateSticker({ opacity: Number(e.target.value) })} /></label>}
-                    {active && <div className="chat-camera-adjust"><label>大小<input aria-label="贴纸大小" type="range" min="0.08" max={active.image ? '1.2' : '0.4'} step="0.01" value={active.size} onChange={e => updateSticker({ size: Number(e.target.value) })} /></label><label>旋轉<input aria-label="貼紙旋轉" type="range" min="-180" max="180" value={active.angle} onChange={e => updateSticker({ angle: Number(e.target.value) })} /></label><button type="button" title="刪除貼紙" aria-label="刪除貼紙" onClick={() => { setStickers(items => items.filter(s => s.id !== selected)); setSelected(null); }}><Trash size={20} /></button></div>}
+                    {active && <div className="chat-camera-adjust"><label>大小<input aria-label="貼紙大小" type="range" min="0.08" max={active.image ? '1.2' : '0.4'} step="0.01" value={active.size} onChange={e => updateSticker({ size: Number(e.target.value) })} /></label><label>旋轉<input aria-label="貼紙旋轉" type="range" min="-180" max="180" value={active.angle} onChange={e => updateSticker({ angle: Number(e.target.value) })} /></label><button type="button" title="刪除貼紙" aria-label="刪除貼紙" onClick={() => { setStickers(items => items.filter(s => s.id !== selected)); setSelected(null); }}><Trash size={20} /></button></div>}
                     </>}
                 </fieldset>}
-                <footer>{photo ? <><button type="button" disabled={busy || loadingSticker} onClick={() => { setPhoto(null); setStickers([]); setSelected(null); setReady(false); setLivePreview(false); }}><ArrowCounterClockwise size={20} />重拍</button><button type="button" className="chat-camera-send" disabled={busy || loadingSticker || rendering || compareOriginal} onClick={send}><PaperPlaneTilt size={20} />{busy || rendering ? '處理中…' : '傳送照片'}</button></> : <><button type="button" aria-label="從相簿選擇" title="從相簿選擇" onClick={openGallery}><ImageSquare size={24} /></button><button type="button" className="chat-camera-shutter" aria-label="拍摄照片" title="拍摄照片" disabled={!ready} onClick={capture}><span /></button><button type="button" aria-label="切換鏡頭" title="切換鏡頭" onClick={() => { setReady(false); setDeviceId(''); setFacing(f => f === 'user' ? 'environment' : 'user'); }}><ArrowsClockwise size={24} /></button></>}</footer>
+                <footer>{photo ? <><button type="button" disabled={busy || loadingSticker} onClick={() => { setPhoto(null); setStickers([]); setSelected(null); setReady(false); setLivePreview(false); }}><ArrowCounterClockwise size={20} />重拍</button><button type="button" className="chat-camera-send" disabled={busy || loadingSticker || rendering || compareOriginal} onClick={send}><PaperPlaneTilt size={20} />{busy || rendering ? '處理中…' : '傳送照片'}</button></> : <><button type="button" aria-label="從相簿選擇" title="從相簿選擇" onClick={openGallery}><ImageSquare size={24} /></button><button type="button" className="chat-camera-shutter" aria-label="拍攝照片" title="拍攝照片" disabled={!ready} onClick={capture}><span /></button><button type="button" aria-label="切換鏡頭" title="切換鏡頭" onClick={() => { setReady(false); setDeviceId(''); setFacing(f => f === 'user' ? 'environment' : 'user'); }}><ArrowsClockwise size={24} /></button></>}</footer>
             </>}
         </div>
     </div>, document.body);

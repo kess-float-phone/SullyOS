@@ -30,7 +30,7 @@ interface GenEntry { kind: GenKind; charId: string; charName: string; startedAt:
 // 两处必须一起改——不然横幅和徽章会一前一后灭，看着像出了两次故障。
 const TTL_MS: Record<GenKind, number> = { reply: 6 * 60_000, emotion: 2 * 60_000 };
 
-const LABEL: Record<GenKind, string> = { reply: '正在回应', emotion: '正在感受' };
+const LABEL: Record<GenKind, string> = { reply: '正在回應', emotion: '正在感受' };
 
 // 即时对话待收条目的兜底 TTL：worker fire 上限 + 一分钟推送在途（与 useChatAI 的
 // cloudEvalTimeoutMs 同一来源推导，worker 调预算两边一起动）。正常熄灭不靠它——
@@ -116,8 +116,8 @@ const ChatBroadcast: React.FC = () => {
     )[visible.length - 1];
     const concurrentEmotion = cur.kind === 'reply' && visible.some(e => e.charId === cur.charId && e.kind === 'emotion');
     const count = visible.length - (concurrentEmotion ? 1 : 0);
-    const extra = count > 1 ? ` 等 ${count} 项` : '';
-    const statusLabel = concurrentEmotion ? '正在回应 · 情绪评估中' : LABEL[cur.kind];
+    const extra = count > 1 ? ` 等 ${count} 項` : '';
+    const statusLabel = concurrentEmotion ? '正在回應 · 情緒評估中' : LABEL[cur.kind];
 
     const jump = () => {
         try {

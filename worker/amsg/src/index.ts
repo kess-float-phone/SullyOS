@@ -847,7 +847,7 @@ export const offloadOversizedPush = async (
   if (typeof writeState !== 'function' && typeof storeAttachment !== 'function') {
     // 老部署（amsg-server < 2.6.0-next.7）没有写入口。不静默砍卡片——抛错让这次投递
     // 失败重试，设置页的版本门槛会提示用户重新粘贴部署。
-    throw new Error('AMSG2_WRITE_STATE_UNSUPPORTED: push 超限需要旁路存储，请在设置页重新粘贴部署 worker');
+    throw new Error('AMSG2_WRITE_STATE_UNSUPPORTED: push 超限需要旁路儲存，請在設定頁重新貼上部署 worker');
   }
 
   // 一棒接一棒：每棒都从**上一棒的结果**上读，装得下了就收手。各挪各的字段，
@@ -1142,7 +1142,7 @@ const sendInstantErrorPush = async (args: {
         ...(args.errorCode ? { errorCode: args.errorCode } : {}),
       },
       notification: {
-        title: args.contactName ? `${args.contactName} 的回复没能生成` : '回复没能生成',
+        title: args.contactName ? `${args.contactName} 的回覆沒能生成` : '回覆沒能生成',
         body: instantErrorNotificationBody(args.reason),
         show: 'always',
         silent: NOTIFICATION_SILENT_WHEN_VISIBLE,
@@ -1621,11 +1621,11 @@ export const runFireScheduleTool = async (
   args: Record<string, unknown>,
   nowMs: number,
 ): Promise<Record<string, unknown>> => {
-  if (stash.selfScheduleAllowed === false) return { ok: false, reason: 'schedule_disabled', message: '用户已关闭自主排程。' };
+  if (stash.selfScheduleAllowed === false) return { ok: false, reason: 'schedule_disabled', message: '使用者已關閉自主排程。' };
   if (typeof scheduleTask !== 'function') {
     // 老 worker 部署（amsg-server < 2.6.0-next.9）没有这个口子。设置页的版本门槛会提示
     // 重新粘贴，这里只需要让角色别以为排上了。
-    return { ok: false, reason: 'not_supported', message: '当前后台版本还不支持给自己排后续，这次就把话说完吧。' };
+    return { ok: false, reason: 'not_supported', message: '目前後台版本還不支援給自己排後續，這次就把話說完吧。' };
   }
   // 连发上限·排程闸（用户主权）：已经算进额度的（口径见 countCommittedSelfSends）加上
   // 这条会超就打回。到点兜底闸（onBeforeFire）是它的另一半——先排满再触发的在那边拦。
@@ -1651,7 +1651,7 @@ export const runFireScheduleTool = async (
     return {
       ok: false,
       reason: 'fire_limit',
-      message: `这次已经排了 ${MAX_FIRE_SCHEDULES} 次后续，够了，剩下的话直接写进这条消息里。`,
+      message: `這次已經排了 ${MAX_FIRE_SCHEDULES} 次後續，夠了，剩下的話直接寫進這條訊息裡。`,
     };
   }
   // 本轮取消掉的既有任务把名额还回来（提示词教的「取消再重排」才走得通）。
@@ -1662,7 +1662,7 @@ export const runFireScheduleTool = async (
     return {
       ok: false,
       reason: 'task_limit',
-      message: `你同时挂着的任务已经有 ${live} 个（用户设的上限是 ${stash.limits.maxActiveTasks}），这次别再排了。`,
+      message: `你同時掛著的任務已經有 ${live} 個（使用者設的上限是 ${stash.limits.maxActiveTasks}），這次別再排了。`,
     };
   }
 
@@ -1705,7 +1705,7 @@ export const runFireScheduleTool = async (
           key, value: JSON.stringify({ v: 1, charId: stash.charId, packedFirePack }),
           owner: { type: 'character', id: stash.charId }, kind: 'instant-input', updatedAt: nowMs,
         }]);
-        if (written.upserted !== 1) throw new Error('后续任务的输入未能保存');
+        if (written.upserted !== 1) throw new Error('後續任務的輸入未能儲存');
         stash.scheduledTaskInput = { firePackRef: { namespace: INSTANT_INPUT_NAMESPACE, key } };
       } else {
         // 旧 SDK 没有写状态入口时保留压缩后的小包，正常部署始终使用独立引用。
@@ -1789,7 +1789,7 @@ export const runFireScheduleTool = async (
     ok: true,
     task_id: shortTaskId(result.uuid),
     send_at: sendAt,
-    message: '排好了。到点你会知道自己这次说了什么，接着说就行，现在不用剧透。',
+    message: '排好了。到點你會知道自己這次說了什麼，接著說就行，現在不用劇透。',
   };
 };
 
@@ -1835,9 +1835,9 @@ export const runFireCancelTool = async (
   args: Record<string, unknown>,
   nowMs: number,
 ): Promise<Record<string, unknown>> => {
-  if (stash.selfScheduleAllowed === false) return { ok: false, reason: 'schedule_disabled', message: '用户已关闭自主排程。' };
+  if (stash.selfScheduleAllowed === false) return { ok: false, reason: 'schedule_disabled', message: '使用者已關閉自主排程。' };
   if (typeof cancelTask !== 'function') {
-    return { ok: false, reason: 'not_supported', message: '当前后台版本还不支持取消任务，先当它会照常响，把要说的话说清楚。' };
+    return { ok: false, reason: 'not_supported', message: '目前後台版本還不支援取消任務，先當它會照常響，把要說的話說清楚。' };
   }
   const resolved = resolveFireTargetTask(liveTaskView(stash), args.task_id, nowMs, stash.tz);
   if ('ok' in resolved) return resolved as unknown as Record<string, unknown>;
@@ -1851,7 +1851,7 @@ export const runFireCancelTool = async (
   }
   if (!result.cancelled) {
     // 行已经不在了（先前取消过 / 已经触发跑掉了）。对模型来说目的达成，照实说。
-    return { ok: true, already_gone: true, message: `任务 [${shortTaskId(target.taskUuid)}] 已经不在排程里了，不用再管它。` };
+    return { ok: true, already_gone: true, message: `任務 [${shortTaskId(target.taskUuid)}] 已經不在排程裡了，不用再管它。` };
   }
 
   stash.cancelledTasks = [...stash.cancelledTasks, target.taskUuid];
@@ -1875,15 +1875,15 @@ export const runFireRenewTool = async (
   args: Record<string, unknown>,
   nowMs: number,
 ): Promise<Record<string, unknown>> => {
-  if (stash.selfScheduleAllowed === false) return { ok: false, reason: 'schedule_disabled', message: '用户已关闭自主排程。' };
+  if (stash.selfScheduleAllowed === false) return { ok: false, reason: 'schedule_disabled', message: '使用者已關閉自主排程。' };
   if (typeof fireCtx.renewTask !== 'function') {
-    return { ok: false, reason: 'not_supported', message: '当前后台版本还不支持改期，要么取消重排，要么先当它会照常响。' };
+    return { ok: false, reason: 'not_supported', message: '目前後台版本還不支援改期，要麼取消重排，要麼先當它會照常響。' };
   }
   const resolved = resolveFireTargetTask(liveTaskView(stash), args.task_id, nowMs, stash.tz);
   if ('ok' in resolved) return resolved as unknown as Record<string, unknown>;
   const target = resolved.task;
   if (target.mode === 'fixed') {
-    return { ok: false, reason: 'fixed_task', message: '固定内容的任务不在这里改，让用户去设置面板调整。' };
+    return { ok: false, reason: 'fixed_task', message: '固定內容的任務不在這裡改，讓使用者去設定面板調整。' };
   }
   const parsed = parseFireRenewSendAt(args.send_at, nowMs, stash.tz);
   if ('ok' in parsed) return parsed as unknown as Record<string, unknown>;
@@ -1899,7 +1899,7 @@ export const runFireRenewTool = async (
       expire_policy: target.expirePolicy,
     }, nowMs);
     if (result.ok === true) {
-      return { ...result, message: `已为 [${shortTaskId(target.taskUuid)}] 的这一次补上一条一次性任务，原来的重复节奏不变。` };
+      return { ...result, message: `已為 [${shortTaskId(target.taskUuid)}] 的這一次補上一條一次性任務，原來的重複節奏不變。` };
     }
     return result;
   }
@@ -1923,7 +1923,7 @@ export const runFireRenewTool = async (
     return { ok: false, reason: 'renew_rejected', message: error instanceof Error ? error.message : String(error) };
   }
   if (!result.renewed) {
-    return { ok: false, reason: 'task_gone', message: `任务 [${shortTaskId(target.taskUuid)}] 已经不在排程里了（可能刚触发过），要说的话用 schedule_active_message 重新排。` };
+    return { ok: false, reason: 'task_gone', message: `任務 [${shortTaskId(target.taskUuid)}] 已經不在排程裡了（可能剛觸發過），要說的話用 schedule_active_message 重新排。` };
   }
 
   stash.renewedTasks = [...stash.renewedTasks, { taskUuid: target.taskUuid, sendAt: result.nextSendAt }];
@@ -1938,7 +1938,7 @@ export const runFireRenewTool = async (
     ok: true,
     task_id: shortTaskId(target.taskUuid),
     send_at: result.nextSendAt,
-    message: `已把 [${shortTaskId(target.taskUuid)}] 改到新时间（编号不变）。`,
+    message: `已把 [${shortTaskId(target.taskUuid)}] 改到新時間（編號不變）。`,
   };
 };
 
@@ -1972,7 +1972,7 @@ export const runMcpFireTool = async (
   const exposed = name.slice(MCP_FIRE_NAME_PREFIX.length);
   const hit = stash.mcpResolve?.get(exposed);
   if (!hit) {
-    return { ok: false, reason: 'unknown_tool', message: `未配置的 MCP 工具: ${exposed}` };
+    return { ok: false, reason: 'unknown_tool', message: `未設定的 MCP 工具: ${exposed}` };
   }
   // 预算尽了就不再发请求，直接把「别调了，收尾吧」回喂给模型——继续排队等超时只会
   // 把 fire 拖过总预算，那是整条任务重跑，比少查一次贵得多。
@@ -1982,7 +1982,7 @@ export const runMcpFireTool = async (
       ok: false,
       reason: 'mcp_budget_exhausted',
       source: hit.server.name,
-      message: 'MCP 调用时间预算已用完，这轮别再调外部工具了，用手上已有的信息收尾。',
+      message: 'MCP 呼叫時間預算已用完，這輪別再調外部工具了，用手上已有的資訊收尾。',
     };
   }
   // 每台服务器一份会话，单次 fire 内跨轮复用：多步 MCP 最多十二轮，每轮重握手就是白烧往返。
@@ -2078,7 +2078,7 @@ export const amsgHooks = {
       try {
         return await unpackStateValue(value);
       } catch (error) {
-        throw fail(`${label} 解压失败（数据损坏）`, { error: String(error) });
+        throw fail(`${label} 解壓失敗（資料損壞）`, { error: String(error) });
       }
     };
 
@@ -2197,7 +2197,7 @@ export const amsgHooks = {
     }
     const boundPack = boundJson ? parseFirePack(boundJson) : null;
     if ((instant || !sharedPack) && input?.firePackRef !== undefined && !boundPack) throw fail('绑定的即时输入无法解析');
-    if (!boundPack && sharedReadError) throw fail('fire_pack 解压失败（数据损坏）', { error: String(sharedReadError) });
+    if (!boundPack && sharedReadError) throw fail('fire_pack 解壓失敗（資料損壞）', { error: String(sharedReadError) });
     // 即时任务只读自己的输入；定时任务优先最新共享快照，首次离线自排以绑定模板兜底。
     const pack = instant ? boundPack ?? sharedPack : sharedPack ?? boundPack;
     if (!pack) throw fail(`fire_pack 解析失败：${describeFirePackVersion(boundJson || sharedJson)}`);
@@ -2268,7 +2268,7 @@ export const amsgHooks = {
         taskId: ctx.task.id,
         charId,
       });
-      throw new Error('AMSG2_FIRE_PACK_NOT_READY: fire_pack 里还是即时对话的占位模板（真模板尚未补传），这次触发先重试等它就位');
+      throw new Error('AMSG2_FIRE_PACK_NOT_READY: fire_pack 裡還是即時對話的佔位模板（真模板尚未補傳），這次觸發先重試等它就位');
     }
 
     // 本次触发时刻：任务行 next_send_at（NOT NULL，buildHookTask 已摊平提供）。
@@ -2529,7 +2529,7 @@ export const amsgHooks = {
           });
         }
         if (!page.pagination.hasMore) break;
-        if (page.tasks.length === 0) throw new Error('AMSG2_TASK_LIST_INCOMPLETE: 任务分页没有推进');
+        if (page.tasks.length === 0) throw new Error('AMSG2_TASK_LIST_INCOMPLETE: 任務分頁沒有推進');
       }
       livePendingTasks = live;
     }
@@ -2832,7 +2832,7 @@ export const amsgHooks = {
             );
             if (!evalApi) {
               console.warn('[amsg:emotion] 这一轮取不到副 API 凭据，跳过评估');
-              return { raw: null, error: '云端没有可用的情绪评估 API 凭据' };
+              return { raw: null, error: '雲端沒有可用的情緒評估 API 憑據' };
             }
             return runAmsgEmotionEval(
               emotionEvalSpec, evalApi, instantMessages,
@@ -2959,7 +2959,7 @@ export const amsgHooks = {
     // 真缺了就是这个前提被打破（比如库不再共享 scratch）——响亮地失败，别静默丢旁白。
     const stash = getFireStash(ctx.scratch);
     if (!stash) {
-      throw new Error('AMSG2_FIRE_STASH_MISSING: onLLMOutput 读不到 ctx.scratch.fire，检查 amsg-server 是否仍共享 scratch');
+      throw new Error('AMSG2_FIRE_STASH_MISSING: onLLMOutput 讀不到 ctx.scratch.fire，檢查 amsg-server 是否仍共享 scratch');
     }
     const session = stash.session;
 
@@ -3113,7 +3113,7 @@ export const amsgHooks = {
 
     if (decision.decision === 'skip-push' && decision.sideEffects) {
       // 没有聊天正文仍可能有有效卡片/动作。可靠落账后再让任务消费；失败抛出走原重试链。
-      if (typeof ctx.emitResult !== 'function') throw new Error('AMSG2_RESULT_UNSUPPORTED: 请更新 Worker 以接收动作结果');
+      if (typeof ctx.emitResult !== 'function') throw new Error('AMSG2_RESULT_UNSUPPORTED: 請更新 Worker 以接收動作結果');
       const sideEffectUsage = readStashUsage(stash);
       const metadata = {
         ...stripSarSnapshot(stripEmotionEvalSpec(ctx.metadata)),
@@ -3411,7 +3411,7 @@ export const amsgHooks = {
   ) {
     const stash = getFireStash(ctx.scratch);
     if (!stash) {
-      throw new Error('AMSG2_FIRE_STASH_MISSING: executeToolCalls 读不到 ctx.scratch.fire，检查 amsg-server 是否仍共享 scratch');
+      throw new Error('AMSG2_FIRE_STASH_MISSING: executeToolCalls 讀不到 ctx.scratch.fire，檢查 amsg-server 是否仍共享 scratch');
     }
     // 倒数第二轮交回的结果之后只剩最后一轮、不能再调工具：回喂引导里不教回连标签、
     // 也不提「换一个工具」（与本地一致）。结果回喂和重复打回共用这一个判断。
@@ -3436,7 +3436,7 @@ export const amsgHooks = {
       if (stash.allowedToolNames && !stash.allowedToolNames.has(name)) {
         results.push({ tool_call_id: toolCall.id, role: 'tool' as const, content: JSON.stringify({
           ok: false, reason: TASK_MUTATING_TOOLS.has(name) && !stash.selfScheduleAllowed ? 'schedule_disabled' : 'tool_not_allowed',
-          message: '这个工具本轮没有执行权限。',
+          message: '這個工具本輪沒有執行權限。',
         }) });
         continue;
       }
@@ -3636,16 +3636,16 @@ export interface WorkerEnvReport {
 const REQUIRED_ENV = [
   {
     key: 'DB',
-    label: 'D1 数据库绑定',
+    label: 'D1 資料庫綁定',
     // D1 绑定不在 Variables and Secrets 那一栏，指错地方比不指还费时间。
-    how: '在 Settings → Bindings 里加一条 D1 database，变量名填 DB',
+    how: '在 Settings → Bindings 裡加一條 D1 database，變數名填 DB',
     isMissing: (env: Env) =>
       typeof (env.DB as { prepare?: unknown } | null | undefined)?.prepare !== 'function',
   },
   {
     key: 'AMSG_MASTER_KEY',
     label: 'AMSG_MASTER_KEY',
-    how: '在 Settings → Variables and Secrets 里加，类型选 Secret',
+    how: '在 Settings → Variables and Secrets 裡加，類型選 Secret',
     isMissing: (env: Env) => !env.AMSG_MASTER_KEY?.trim(),
   },
 ] as const;
@@ -3669,7 +3669,7 @@ export const inspectWorkerEnv = (env: Env): WorkerEnvReport => {
   if (masterKey && !/^[0-9a-f]{64}$/i.test(masterKey)) {
     warnings.push({
       code: 'MASTER_KEY_FORMAT',
-      message: 'AMSG_MASTER_KEY 不是 64 位十六进制，可能是粘贴时少了几位。它必须和当初生成的那一串完全一致，换一串的话已存的任务就解不开了。',
+      message: 'AMSG_MASTER_KEY 不是 64 位十六進位，可能是貼上時少了幾位。它必須和當初生成的那一串完全一致，換一串的話已存的任務就解不開了。',
     });
   }
   // VAPID 缺了不影响读写任务，但 scheduled() 每分钟会整轮 return，到点消息一条
@@ -3689,12 +3689,12 @@ export const inspectWorkerEnv = (env: Env): WorkerEnvReport => {
   }
   if (fcmParts.some(Boolean) && !fcmReady) warnings.push({
     code: 'FCM_INCOMPLETE',
-    message: 'FCM 配置只填了一部分；需要同时设置 FCM_PROJECT_ID、FCM_SERVICE_ACCOUNT_EMAIL、FCM_SERVICE_ACCOUNT_PRIVATE_KEY。',
+    message: 'FCM 設定只填了一部分；需要同時設定 FCM_PROJECT_ID、FCM_SERVICE_ACCOUNT_EMAIL、FCM_SERVICE_ACCOUNT_PRIVATE_KEY。',
   });
   if (!env.AMSG_SERVER_TOKEN?.trim()) {
     warnings.push({
       code: 'SERVER_TOKEN_MISSING',
-      message: '没设 AMSG_SERVER_TOKEN，这个 Worker 地址对公网开放，知道地址的人都能读写你的任务。',
+      message: '沒設 AMSG_SERVER_TOKEN，這個 Worker 地址對公網開放，知道地址的人都能讀寫你的任務。',
     });
   }
   const rescueToken = env.AMSG_RESCUE_TOKEN?.trim();
@@ -3702,11 +3702,11 @@ export const inspectWorkerEnv = (env: Env): WorkerEnvReport => {
     warnings.push(isRescueActive(env)
       ? {
         code: 'RESCUE_ACTIVE',
-        message: '救援模式开着（设了 AMSG_RESCUE_TOKEN）：凭口令可以导出全部云端数据，定时消息暂停投递。救完数据请立刻删掉这个变量。',
+        message: '救援模式開著（設了 AMSG_RESCUE_TOKEN）：憑口令可以匯出全部雲端資料，定時訊息暫停投遞。救完資料請立刻刪掉這個變數。',
       }
       : {
         code: 'RESCUE_TOKEN_TOO_SHORT',
-        message: 'AMSG_RESCUE_TOKEN 太短，救援页不会工作。要救数据就换一串至少 16 个字符的随机口令，不用就删掉它。',
+        message: 'AMSG_RESCUE_TOKEN 太短，救援頁不會工作。要救資料就換一串至少 16 個字元的隨機口令，不用就刪掉它。',
       });
   }
 
@@ -3714,8 +3714,8 @@ export const inspectWorkerEnv = (env: Env): WorkerEnvReport => {
     ok: absent.length === 0,
     missing: absent.map((item) => item.key),
     message: absent.length
-      ? `Worker 配置不完整：${absent.map((item) => `缺 ${item.label}（${item.how}）`).join('；')}。`
-      : 'Worker 配置齐全。',
+      ? `Worker 設定不完整：${absent.map((item) => `缺 ${item.label}（${item.how}）`).join('；')}。`
+      : 'Worker 設定齊全。',
     warnings,
   };
 };
@@ -4176,7 +4176,7 @@ export default {
       if (typeof db?.prepare !== 'function') {
         return jsonWithCors(503, {
           success: false,
-          error: { code: 'WORKER_CONFIG_MISSING', message: '没绑 D1，记不下检查结果，先把 DB 绑上。' },
+          error: { code: 'WORKER_CONFIG_MISSING', message: '沒綁 D1，記不下檢查結果，先把 DB 綁上。' },
         });
       }
       const check = runAutoUpdate(env, db, {
@@ -4263,7 +4263,7 @@ export default {
       if (typeof enabled !== 'boolean') {
         return jsonWithCors(400, {
           success: false,
-          error: { code: 'BAD_REQUEST', message: '请求体要是 { "enabled": true | false }' },
+          error: { code: 'BAD_REQUEST', message: '請求內容要是 { "enabled": true | false }' },
         });
       }
       const result = await handleCronTriggerWrite(env, request, enabled);
@@ -4301,7 +4301,7 @@ export default {
       if (token && (!clientToken || !(await constantTimeEqual(clientToken, token)))) {
         return jsonWithCors(401, {
           success: false,
-          error: { code: 'INVALID_CLIENT_TOKEN', message: '共享密钥无效或缺失' },
+          error: { code: 'INVALID_CLIENT_TOKEN', message: '共享金鑰無效或缺失' },
         });
       }
       try {
@@ -4351,7 +4351,7 @@ export default {
       if (token && (!clientToken || !(await constantTimeEqual(clientToken, token)))) {
         return jsonWithCors(401, {
           success: false,
-          error: { code: 'INVALID_CLIENT_TOKEN', message: '共享密钥无效或缺失' },
+          error: { code: 'INVALID_CLIENT_TOKEN', message: '共享金鑰無效或缺失' },
         });
       }
       try {
@@ -4365,7 +4365,7 @@ export default {
         if (typeof stored !== 'string' || !stored || typeof userId !== 'string' || !userId) {
           return jsonWithCors(404, {
             success: false,
-            error: { code: 'SUBSCRIPTION_NOT_FOUND', message: '云端还没有登记推送订阅，请先保存或登记推送配置。' },
+            error: { code: 'SUBSCRIPTION_NOT_FOUND', message: '雲端還沒有登記推播訂閱，請先儲存或登記推播設定。' },
           });
         }
         let subscription: unknown;
@@ -4381,10 +4381,10 @@ export default {
           messageId: `test_${Date.now()}`,
           timestamp: new Date().toISOString(),
           contactName: 'SullyOS 推送测试',
-          message: '如果你在手机通知栏看到这条消息，说明主动消息推送通道已经接通！',
+          message: '如果你在手機通知欄看到這條訊息，說明主動訊息推播通道已經接通！',
           notification: {
-            title: 'SullyOS 推送测试',
-            body: '如果你在手机通知栏看到这条消息，说明主动消息推送通道已经接通！',
+            title: 'SullyOS 推播測試',
+            body: '如果你在手機通知欄看到這條訊息，說明主動訊息推播通道已經接通！',
             show: 'always',
             tag: 'sullyos-test-push',
             renotify: true,
@@ -4419,7 +4419,7 @@ export default {
       if (method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS_HEADERS });
       return jsonWithCors(503, {
         success: false,
-        error: { code: 'VAPID_NOT_CONFIGURED', message: 'Worker 未配置 VAPID 密钥对，浏览器 Web Push 不可用（可使用第三方推送 App）。' },
+        error: { code: 'VAPID_NOT_CONFIGURED', message: 'Worker 未設定 VAPID 金鑰對，瀏覽器 Web Push 不可用（可使用第三方推播 App）。' },
       });
     }
 

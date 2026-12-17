@@ -50,7 +50,7 @@ export default function StickerPicker({ label, searchLabel, options, groups, val
         }
     }}>
         <button type="button" ref={trigger} className="st-picker-trigger" disabled={disabled}
-            aria-label={label + '，' + (selected?.name || '请选择')} aria-controls={view !== 'closed' ? listId : undefined}
+            aria-label={label + '，' + (selected?.name || '請選擇')} aria-controls={view !== 'closed' ? listId : undefined}
             aria-expanded={view !== 'closed'} onClick={() => {
                 if (view !== 'closed') { close(); return; }
                 setQuery(''); setGroupQuery(''); setFilter(''); setPage(0); setView('items');
@@ -66,8 +66,8 @@ export default function StickerPicker({ label, searchLabel, options, groups, val
             </label>
             {groups && <button className="st-picker-filter" type="button" onClick={() => {
                 setGroupQuery(''); setPage(0); setView(choosingGroup ? 'items' : 'groups');
-            }}>{choosingGroup ? '返回角色列表' : '按分组筛选 · ' + (groups.find(g => g.id === filter)?.name || '全部角色')}</button>}
-            <div className="st-picker-list" key={view + current + search + filter} aria-label={choosingGroup ? '角色分组' : label}>
+            }}>{choosingGroup ? '返回角色列表' : '按分組篩選 · ' + (groups.find(g => g.id === filter)?.name || '全部角色')}</button>}
+            <div className="st-picker-list" key={view + current + search + filter} aria-label={choosingGroup ? '角色分組' : label}>
                 {matches.slice(current * pageSize, (current + 1) * pageSize).map(item => {
                     const active = item.id === (choosingGroup ? filter : value);
                     return <button key={item.id} type="button" aria-pressed={active} onClick={() => {

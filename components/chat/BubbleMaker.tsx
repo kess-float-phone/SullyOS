@@ -330,32 +330,32 @@ const validateCustomCss = (css: string): CssValidationResult =>
 const CSS_SCOPE_SNIPPETS: CssSnippet[] = [
     {
         id: 'scope-shadow',
-        name: '阴影',
-        description: '给两侧气泡添加柔和投影',
+        name: '陰影',
+        description: '給兩側氣泡新增柔和投影',
         code: `.sully-bubble-user, .sully-bubble-ai {\n  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.14);\n}`
     },
     {
         id: 'scope-stroke',
-        name: '描边',
-        description: '统一边框轮廓',
+        name: '描邊',
+        description: '統一邊框輪廓',
         code: `.sully-bubble-user, .sully-bubble-ai {\n  border: 1px solid rgba(148, 163, 184, 0.45);\n}`
     },
     {
         id: 'scope-gradient',
-        name: '渐变',
-        description: '区分用户与角色气泡层次',
+        name: '漸變',
+        description: '區分使用者與角色氣泡層次',
         code: `.sully-bubble-user {\n  background: linear-gradient(135deg, #6366f1, #8b5cf6) !important;\n}\n.sully-bubble-ai {\n  background: linear-gradient(135deg, #ffffff, #e2e8f0) !important;\n}`
     },
     {
         id: 'scope-glass',
         name: '玻璃',
-        description: '毛玻璃 + 高光边框',
+        description: '毛玻璃 + 高光邊框',
         code: `.sully-bubble-user, .sully-bubble-ai {\n  backdrop-filter: blur(10px);\n  border: 1px solid rgba(255, 255, 255, 0.45);\n}\n.sully-bubble-user {\n  background: rgba(99, 102, 241, 0.62) !important;\n}\n.sully-bubble-ai {\n  background: rgba(255, 255, 255, 0.62) !important;\n}`
     },
     {
         id: 'scope-voice-bar',
-        name: '语音条',
-        description: '单独修改语音条、播放键和波形',
+        name: '語音條',
+        description: '單獨修改語音條、播放鍵和波形',
         code: `.sully-voice-bar {\n  min-width: 220px;\n  border-radius: 10px !important;\n  background: rgba(255,255,255,.72) !important;\n}\n.sully-voice-bar-button {\n  transform: rotate(-4deg);\n}\n.sully-voice-bar-wave-segment {\n  border-radius: 0 !important;\n}`
     }
 ];
@@ -364,7 +364,7 @@ const STYLE_TEMPLATES: StyleTemplate[] = [
     {
         id: 'cream',
         name: '奶油',
-        description: '温暖低饱和，柔和阴影',
+        description: '溫暖低飽和，柔和陰影',
         user: { textColor: '#7c2d12', backgroundColor: 'rgba(254, 243, 199, 0.92)', borderRadius: 20, opacity: 1, backgroundImageOpacity: 0.45, decorationX: 88, decorationY: -12, avatarDecorationX: 52, avatarDecorationY: 50 },
         ai: { textColor: '#78350f', backgroundColor: 'rgba(255, 251, 235, 0.9)', borderRadius: 20, opacity: 1, backgroundImageOpacity: 0.4, decorationX: 12, decorationY: -10, avatarDecorationX: 48, avatarDecorationY: 50 },
         userShadow: '0 8px 24px rgba(217, 119, 6, 0.18)',
@@ -373,7 +373,7 @@ const STYLE_TEMPLATES: StyleTemplate[] = [
     {
         id: 'glass',
         name: '玻璃',
-        description: '半透明磨砂，轻薄边缘',
+        description: '半透明磨砂，輕薄邊緣',
         user: { textColor: '#0f172a', backgroundColor: 'rgba(191, 219, 254, 0.78)', borderRadius: 18, opacity: 0.98, backgroundImageOpacity: 0.6, decorationX: 90, decorationY: -14, avatarDecorationX: 50, avatarDecorationY: 48 },
         ai: { textColor: '#0f172a', backgroundColor: 'rgba(255, 255, 255, 0.72)', borderRadius: 18, opacity: 0.98, backgroundImageOpacity: 0.55, decorationX: 10, decorationY: -14, avatarDecorationX: 50, avatarDecorationY: 48 },
         userShadow: '0 10px 28px rgba(30, 41, 59, 0.16)',
@@ -382,7 +382,7 @@ const STYLE_TEMPLATES: StyleTemplate[] = [
     {
         id: 'neon',
         name: '霓虹',
-        description: '高对比荧光，发光轮廓',
+        description: '高對比熒光，發光輪廓',
         user: { textColor: '#faf5ff', backgroundColor: 'rgba(88, 28, 135, 0.9)', borderRadius: 16, opacity: 1, backgroundImageOpacity: 0.32, decorationX: 94, decorationY: -8, avatarDecorationX: 50, avatarDecorationY: 46 },
         ai: { textColor: '#e0f2fe', backgroundColor: 'rgba(12, 74, 110, 0.9)', borderRadius: 16, opacity: 1, backgroundImageOpacity: 0.32, decorationX: 8, decorationY: -8, avatarDecorationX: 50, avatarDecorationY: 46 },
         userShadow: '0 0 18px rgba(217, 70, 239, 0.55)',
@@ -390,8 +390,8 @@ const STYLE_TEMPLATES: StyleTemplate[] = [
     },
     {
         id: 'paper',
-        name: '纸感',
-        description: '微黄纸张，细节颗粒感',
+        name: '紙感',
+        description: '微黃紙張，細節顆粒感',
         user: { textColor: '#3f3f46', backgroundColor: 'rgba(254, 249, 195, 0.93)', borderRadius: 14, opacity: 1, backgroundImageOpacity: 0.7, decorationX: 90, decorationY: -6, avatarDecorationX: 54, avatarDecorationY: 52 },
         ai: { textColor: '#44403c', backgroundColor: 'rgba(254, 252, 232, 0.93)', borderRadius: 14, opacity: 1, backgroundImageOpacity: 0.68, decorationX: 10, decorationY: -6, avatarDecorationX: 46, avatarDecorationY: 52 },
         userShadow: '2px 2px 0 rgba(120, 113, 108, 0.32)',
@@ -399,8 +399,8 @@ const STYLE_TEMPLATES: StyleTemplate[] = [
     },
     {
         id: 'minimal',
-        name: '极简',
-        description: '低阴影，清爽留白',
+        name: '極簡',
+        description: '低陰影，清爽留白',
         user: { textColor: '#0f172a', backgroundColor: 'rgba(226, 232, 240, 0.86)', borderRadius: 20, opacity: 0.97, backgroundImageOpacity: 0.25, decorationX: 92, decorationY: -10, avatarDecorationX: 50, avatarDecorationY: 50 },
         ai: { textColor: '#1e293b', backgroundColor: 'rgba(248, 250, 252, 0.85)', borderRadius: 20, opacity: 0.97, backgroundImageOpacity: 0.22, decorationX: 8, decorationY: -10, avatarDecorationX: 50, avatarDecorationY: 50 },
         userShadow: '0 2px 8px rgba(15, 23, 42, 0.08)',
@@ -432,60 +432,60 @@ const PREVIEW_SCENES: PreviewScene[] = [
         id: 'daily',
         name: '日常聊天',
         messages: [
-            { id: 'd1', role: 'ai', kind: 'text', content: '今天状态怎么样？要不要一起复盘一下计划。' },
+            { id: 'd1', role: 'ai', kind: 'text', content: '今天狀態怎麼樣？要不要一起覆盤一下計畫。' },
             { id: 'd2', role: 'ai', kind: 'voice', content: '00:08' },
-            { id: 'd3', role: 'user', kind: 'text', content: '挺好！晚点一起把任务过一遍吧。' }
+            { id: 'd3', role: 'user', kind: 'text', content: '挺好！晚點一起把任務過一遍吧。' }
         ]
     },
     {
         id: 'long',
-        name: '长文',
+        name: '長文',
         messages: [
             {
                 id: 'l1',
                 role: 'ai',
                 kind: 'text',
-                content: '这是一个长文本示例，用于观察在大段内容、自动换行和段落阅读中的可读性表现。\n\n第二段会保持留白，你可以重点观察行距、背景图叠加透明度与文本对比是否舒适。'
+                content: '這是一個長文本範例，用於觀察在大段內容、自動換行和段落閱讀中的可讀性表現。\n\n第二段會保持留白，你可以重點觀察行距、背景圖疊加透明度與文本對比是否舒適。'
             },
             {
                 id: 'l2',
                 role: 'user',
                 kind: 'text',
-                content: '收到，我会重点看边角、段落间距、亮暗背景下的可读性。'
+                content: '收到，我會重點看邊角、段落間距、亮暗背景下的可讀性。'
             }
         ]
     },
     {
         id: 'reply',
-        name: '回复链',
+        name: '回覆鏈',
         messages: [
-            { id: 'r1', role: 'ai', kind: 'text', content: '我把重点标出来了，看看这个版本。' },
+            { id: 'r1', role: 'ai', kind: 'text', content: '我把重點標出來了，看看這個版本。' },
             {
                 id: 'r2',
                 role: 'user',
                 kind: 'text',
-                content: '这里我想再调一下边框高亮效果。',
-                replyTo: { name: 'AI', content: '我把重点标出来了，看看这个版本。' }
+                content: '這裡我想再調一下邊框高亮效果。',
+                replyTo: { name: 'AI', content: '我把重點標出來了，看看這個版本。' }
             }
         ]
     },
     {
         id: 'mix',
-        name: '图片混排',
+        name: '圖片混排',
         messages: [
-            { id: 'm1', role: 'ai', kind: 'image', content: '预览图' },
+            { id: 'm1', role: 'ai', kind: 'image', content: '預覽圖' },
             { id: 'm2', role: 'user', kind: 'emoji', content: '😆' },
             { id: 'm3', role: 'ai', kind: 'text', content: '图片和文字、表情混排时也要保持层级清晰。' }
         ]
     },
     {
         id: 'dark-wallpaper',
-        name: '深色壁纸',
+        name: '深色桌布',
         darkMode: true,
         wallpaper: 'linear-gradient(135deg,#020617 0%,#1e293b 35%,#0f172a 100%)',
         messages: [
-            { id: 'dw1', role: 'ai', kind: 'text', content: '深色壁纸下建议确认浅色文字的对比度。' },
-            { id: 'dw2', role: 'user', kind: 'text', content: 'OK，我再检查透明背景图和阴影是否干净。' }
+            { id: 'dw1', role: 'ai', kind: 'text', content: '深色桌布下建議確認淺色文字的對比度。' },
+            { id: 'dw2', role: 'user', kind: 'text', content: 'OK，我再檢查透明背景圖和陰影是否乾淨。' }
         ]
     }
 ];
@@ -694,8 +694,8 @@ const ThemeMaker: React.FC<ThemeMakerProps> = ({embedded=false,initialTheme,onCl
                     return;
                 }
             }
-            const baseName = String(raw.name || '导入的气泡').slice(0, 30);
-            const name = customThemes.some(t => t.name === baseName) ? `${baseName}（导入）` : baseName;
+            const baseName = String(raw.name || '匯入的氣泡').slice(0, 30);
+            const name = customThemes.some(t => t.name === baseName) ? `${baseName}（匯入）` : baseName;
             const imported: ChatTheme = { ...raw, id: `custom-${Date.now()}-${Math.floor(Math.random() * 1e4)}`, type: 'custom', name };
             // 别人分享的文件里图是内嵌 base64，入库前顺手转成令牌：省掉 ~33% 的膨胀，
             // 内容一样的图还会跟库里已有的那份共用，不用等下次「优化资源存储」来收。
@@ -723,13 +723,13 @@ const ThemeMaker: React.FC<ThemeMakerProps> = ({embedded=false,initialTheme,onCl
 
         try {
             const origin=await readDecorationOrigin('bubble-'+theme.id);
-            if(origin.allowRedistribute===false){addToast('作者禁止二次传播','error');return;}
+            if(origin.allowRedistribute===false){addToast('作者禁止二次傳播','error');return;}
             const result = await shareOrDownloadFile({
-                card: { kind: 'chat-theme', title: theme.name || '自定义气泡' },
+                card: { kind: 'chat-theme', title: theme.name || '自訂氣泡' },
                 content: JSON.stringify({ kind: 'sullyos-chat-theme', version: 1, theme: portable,beautyOrigin:{...origin,share:undefined} }, null, 2),
-                fileName: `${(theme.name || '自定义气泡').replace(/[\\/:*?\"<>|]/g, '_')}.sully-bubble.json`,
+                fileName: `${(theme.name || '自訂氣泡').replace(/[\\/:*?\"<>|]/g, '_')}.sully-bubble.json`,
                 mimeType: 'application/json;charset=utf-8',
-                shareTitle: `气泡主题：${theme.name || '自定义气泡'}`,
+                shareTitle: `氣泡主題：${theme.name || '自訂氣泡'}`,
             });
             if (result === 'cancelled') return;
             addToast(result === 'shared' ? `已開啟「${theme.name}」分享面板` : `已匯出「${theme.name}」`, 'success');
@@ -839,7 +839,7 @@ const ThemeMaker: React.FC<ThemeMakerProps> = ({embedded=false,initialTheme,onCl
         else if(activeTab !== 'css') updateTheme(prev => ({...prev,[activeTab]:{...prev[activeTab],...UPLOADED_AVATAR_FRAME_STYLE,avatarDecoration:url}}));
 
         setAssetUrlDraft(prev => ({ ...prev, [type]: '' }));
-        addToast('已应用图床图片', 'success');
+        addToast('已應用圖床圖片', 'success');
     };
 
     const [savingEmbedded,setSavingEmbedded]=useState(false);
@@ -849,7 +849,7 @@ const ThemeMaker: React.FC<ThemeMakerProps> = ({embedded=false,initialTheme,onCl
         let savedTheme=editingTheme;
         try{
             const origin=existing?await readDecorationOrigin('bubble-'+editingTheme.id):{kind:'self' as const};
-            if(!canEditDecoration(origin)){addToast('作者禁止二改，这份作品已锁定编辑','error');return;}
+            if(!canEditDecoration(origin)){addToast('作者禁止二改，這份作品已鎖定編輯','error');return;}
             if(origin.kind==='imported')savedTheme={...editingTheme,id:'custom-'+crypto.randomUUID()};
             await addCustomTheme(savedTheme);await writeDecorationOrigin('bubble-'+savedTheme.id,remixOrigin(origin));
             setEditingTheme(savedTheme);
@@ -882,9 +882,9 @@ const ThemeMaker: React.FC<ThemeMakerProps> = ({embedded=false,initialTheme,onCl
         });
         setShowApplySheet(false);
         if (applied || removed) {
-            addToast(`已应用到 ${applySelection.size} 个角色${removed ? `，${removed} 个角色回落默认气泡` : ''}`, 'success');
+            addToast(`已應用到 ${applySelection.size} 個角色${removed ? `，${removed} 個角色回落預設氣泡` : ''}`, 'success');
         } else {
-            addToast('角色气泡没有变化', 'info');
+            addToast('角色氣泡沒有變化', 'info');
         }
     };
 
@@ -926,11 +926,11 @@ const ThemeMaker: React.FC<ThemeMakerProps> = ({embedded=false,initialTheme,onCl
 
     const restoreLastUsableCss = () => {
         if ((editingTheme.customCss || '') === lastUsableCss) {
-            addToast('当前已是上次可用 CSS', 'success');
+            addToast('當前已是上次可用 CSS', 'success');
             return;
         }
         updateTheme(prev => ({ ...prev, customCss: lastUsableCss }));
-        addToast('已恢复到上次可用 CSS', 'success');
+        addToast('已恢復到上次可用 CSS', 'success');
     };
 
     const applyTemplate = (template: StyleTemplate) => {
@@ -940,7 +940,7 @@ const ThemeMaker: React.FC<ThemeMakerProps> = ({embedded=false,initialTheme,onCl
             ai: { ...prev.ai, ...template.ai },
             customCss: injectShadowCss(prev.customCss || '', template.userShadow, template.aiShadow)
         }));
-        addToast(`已应用 ${template.name} 模板`, 'success');
+        addToast(`已應用 ${template.name} 模板`, 'success');
         trackEvent('应用气泡风格模板', { template: template.id });
     };
 
@@ -985,7 +985,7 @@ const ThemeMaker: React.FC<ThemeMakerProps> = ({embedded=false,initialTheme,onCl
                 ...prev[sourceKey]
             }
         }));
-        addToast('已镜像当前气泡参数', 'success');
+        addToast('已鏡像當前氣泡參數', 'success');
     };
 
     const currentScene = useMemo(
@@ -1030,7 +1030,7 @@ const ThemeMaker: React.FC<ThemeMakerProps> = ({embedded=false,initialTheme,onCl
                 backgroundImageOpacity: Math.min(prev[activeTab].backgroundImageOpacity ?? 0.5, 0.55)
             }
         }));
-        addToast('已自动优化文字对比度', 'success');
+        addToast('已自動優化文字對比度', 'success');
     };
 
     useEffect(() => {
@@ -1084,7 +1084,7 @@ const ThemeMaker: React.FC<ThemeMakerProps> = ({embedded=false,initialTheme,onCl
             <div 
                 className={`relative w-full flex items-end transition-all duration-300 cursor-pointer opacity-100 scale-100 ${isUser ? 'justify-end' : 'justify-start'}`}
                 onClick={() => panel === 'A' && requestTabSwitch(role)}
-                title={panel === 'A' ? `點選編輯${isUser ? '用户' : '角色'}氣泡` : '上次儲存版本'}
+                title={panel === 'A' ? `點選編輯${isUser ? '使用者' : '角色'}氣泡` : '上次儲存版本'}
             >
                 {/* Avatar + decoration: align with MessageItem layering */}
                 <div className={`absolute bottom-0 ${isUser ? 'right-0' : 'left-0'} w-9 h-9 z-10`}>
@@ -1192,7 +1192,7 @@ const ThemeMaker: React.FC<ThemeMakerProps> = ({embedded=false,initialTheme,onCl
 
                         {isActive && (
                             <div className="absolute -top-2.5 left-3 px-2 py-0.5 rounded-full bg-primary text-white text-[9px] font-bold tracking-wider z-20">
-                                正在編輯{isUser ? '用户' : '角色'}
+                                正在編輯{isUser ? '使用者' : '角色'}
                             </div>
                         )}
                     </div>
@@ -1341,7 +1341,7 @@ const ThemeMaker: React.FC<ThemeMakerProps> = ({embedded=false,initialTheme,onCl
                             onClick={() => setIsPreviewFullscreen(prev => !prev)}
                             className="px-2.5 py-1 rounded-full text-[11px] bg-slate-100 text-slate-600 hover:bg-slate-200 transition-colors"
                         >
-                            {isPreviewFullscreen ? '退出全屏預覽' : '全屏預覽'}
+                            {isPreviewFullscreen ? '退出全螢幕預覽' : '全螢幕預覽'}
                         </button>
                     </div>
 
@@ -1352,8 +1352,8 @@ const ThemeMaker: React.FC<ThemeMakerProps> = ({embedded=false,initialTheme,onCl
                         <button onClick={() => setPreviewCompareMode('toggle')} className={`px-2 py-1 rounded-full ${previewCompareMode === 'toggle' ? 'bg-primary text-white' : 'bg-slate-100 text-slate-500'}`}>一鍵切換</button>
                         {previewCompareMode === 'toggle' && (
                             <div className="flex items-center gap-1">
-                                <button onClick={() => setPreviewToggleTarget('A')} className={`px-2 py-1 rounded ${previewToggleTarget === 'A' ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-500'}`}>A 当前编辑</button>
-                                <button onClick={() => setPreviewToggleTarget('B')} className={`px-2 py-1 rounded ${previewToggleTarget === 'B' ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-500'}`}>B 上次保存</button>
+                                <button onClick={() => setPreviewToggleTarget('A')} className={`px-2 py-1 rounded ${previewToggleTarget === 'A' ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-500'}`}>A 當前編輯</button>
+                                <button onClick={() => setPreviewToggleTarget('B')} className={`px-2 py-1 rounded ${previewToggleTarget === 'B' ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-500'}`}>B 上次儲存</button>
                             </div>
                         )}
                     </div>
@@ -1362,7 +1362,7 @@ const ThemeMaker: React.FC<ThemeMakerProps> = ({embedded=false,initialTheme,onCl
                 {/* Simulated Chat Conversation */}
                 {previewCompareMode === 'split' ? (
                     <div className="w-full max-w-3xl grid grid-cols-1 md:grid-cols-2 gap-3 relative z-10">
-                        {[{ label: 'A 当前编辑', theme: editingTheme, panel: 'A' as const }, { label: 'B 上次保存', theme: lastSavedTheme, panel: 'B' as const }].map(item => (
+                        {[{ label: 'A 當前編輯', theme: editingTheme, panel: 'A' as const }, { label: 'B 上次儲存', theme: lastSavedTheme, panel: 'B' as const }].map(item => (
                             <div key={item.label} className={`space-y-4 p-4 rounded-2xl ${isPreviewDark ? 'bg-slate-950/60 border border-white/10' : 'bg-white/70 border border-white/60'}`}>
                                 <div className="text-[10px] text-slate-500">{item.label}</div>
                                 {currentScene.messages.map((msg, index) => {
@@ -1421,7 +1421,7 @@ const ThemeMaker: React.FC<ThemeMakerProps> = ({embedded=false,initialTheme,onCl
                 <div className="flex items-center gap-3 px-5 pt-4 pb-2">
                     <div className="flex min-w-0 flex-1 gap-5 overflow-x-auto no-scrollbar">
                         <button onClick={() => requestTabSwitch('user')} className={`text-sm font-bold transition-colors whitespace-nowrap ${activeTab === 'user' ? 'text-slate-800' : 'text-slate-300'}`}>使用者氣泡</button>
-                        <button onClick={() => requestTabSwitch('ai')} className={`text-sm font-bold transition-colors whitespace-nowrap ${activeTab === 'ai' ? 'text-slate-800' : 'text-slate-300'}`}>角色气泡</button>
+                        <button onClick={() => requestTabSwitch('ai')} className={`text-sm font-bold transition-colors whitespace-nowrap ${activeTab === 'ai' ? 'text-slate-800' : 'text-slate-300'}`}>角色氣泡</button>
                         <button onClick={() => requestTabSwitch('css')} className={`text-sm font-bold transition-colors whitespace-nowrap flex items-center gap-1 ${activeTab === 'css' ? 'text-indigo-600' : 'text-slate-300'}`}>
                             <span>⚡</span> 自訂CSS
                         </button>
@@ -1513,7 +1513,7 @@ const ThemeMaker: React.FC<ThemeMakerProps> = ({embedded=false,initialTheme,onCl
                                     if (!cssHasEmbeddedImages) cssExpandSelectionRef.current = [e.target.selectionStart, e.target.selectionEnd];
                                     updateTheme(prev => ({ ...prev, customCss: e.target.value }));
                                 }}
-                                placeholder="/* 在这里输入 CSS 代码 */"
+                                placeholder="/* 在這裡輸入 CSS 代碼 */"
                                 className="flex-1 min-h-[160px] w-full bg-slate-800 text-slate-300 font-mono text-xs p-4 rounded-xl resize-none shadow-inner focus:ring-2 focus:ring-indigo-500 outline-none leading-relaxed"
                                 spellCheck={false}
                             />
@@ -1724,9 +1724,9 @@ const ThemeMaker: React.FC<ThemeMakerProps> = ({embedded=false,initialTheme,onCl
                                     <div className="mb-2 text-[10px] font-bold uppercase text-slate-400">小尾巴出現位置</div>
                                     <div className="grid grid-cols-3 gap-2">
                                         {([
-                                            ['last', '仅组末'],
-                                            ['every', '每一条'],
-                                            ['none', '不显示'],
+                                            ['last', '僅組末'],
+                                            ['every', '每一條'],
+                                            ['none', '不顯示'],
                                         ] as const).map(([mode, label]) => {
                                             const selected = (activeStyle.tailMode || 'every') === mode;
                                             return <button key={mode} type="button" onClick={() => updateStyle('tailMode', mode)} className={`rounded-xl border py-2 text-[10px] font-semibold transition ${selected ? 'border-primary bg-primary/10 text-primary' : 'border-slate-200 bg-white text-slate-500'}`}>{label}</button>;

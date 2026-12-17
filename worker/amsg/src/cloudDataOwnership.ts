@@ -37,7 +37,7 @@ export async function resolveSullyCloudOwnership(input: SullyCloudResourceInput)
   const diagnosticId = input.type === 'state' && input.namespace === DIAGNOSTIC_NAMESPACE
     ? diagnosticRunId({ amsgDiagnosticRunId: input.key?.split(':')[0] })
     : diagnosticRunId(record(record(input.payload).metadata)) ?? diagnosticRunId(record(record(input.task).metadata));
-  if (diagnosticId) return { owner: { type: 'diagnostic', id: diagnosticId, label: '主动消息复现' }, kind: 'diagnostic' };
+  if (diagnosticId) return { owner: { type: 'diagnostic', id: diagnosticId, label: '主動訊息復現' }, kind: 'diagnostic' };
   if (input.type === 'state') {
     // 聊天图片按内容存一份，同一张可能被几个角色的对话引用，不归任何单个角色：删角色不连带清，
     // 按保留期过期。不挂 owner 也是为了不让它出现在「按角色彻底移除」里——给它一个共用 owner 的话，

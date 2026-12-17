@@ -646,7 +646,7 @@ LINE_MEDIUM_RULE,
 '只输出自然的回覆正文，不要输出 [[RECALL]]、[[SEARCH]]、[[MUSIC_ACTION]] 这类资料标签，不要用「根据搜寻结果」这类说法。',
 ];
 if ((options?.burstCount ?? 1) > 1) {
-instructionLines.push('对方刚刚一次连发了好几则讯息（见下方连续的使用者讯息），请一次统一回覆，把每一则都照顾到，不要分开多则回覆。');
+instructionLines.push('對方剛剛一次連發了好幾則訊息（見下方連續的使用者訊息），請一次統一回覆，把每一則都照顧到，不要分開多則回覆。');
 }
 const gapLine = ownActionGapLine(snapshot);
 if (gapLine) instructionLines.push(gapLine);

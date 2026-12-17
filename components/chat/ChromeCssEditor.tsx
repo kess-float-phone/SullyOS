@@ -243,7 +243,7 @@ const ChromeCssEditor: React.FC<{ value: string; onChange: (css: string) => void
     const [exportMode,setExportMode]=useState<'current'|'batch'|null>(null);
     const [exportCredit,setExportCredit]=useState(()=>{try{return JSON.parse(localStorage.getItem('sully-beauty-author-defaults-v1')||'{}').credit||'';}catch{return '';}});
     const [exportNotice,setExportNotice]=useState('');
-    const signedCss=(css:string,name:string)=>{const old=readCssAttribution(css);if(old?.allowRedistribute===false)throw Error('作者禁止二次传播');return stampBeautyCss(css,old||{name,credit:exportCredit,category:'whitebox'});};
+    const signedCss=(css:string,name:string)=>{const old=readCssAttribution(css);if(old?.allowRedistribute===false)throw Error('作者禁止二次傳播');return stampBeautyCss(css,old||{name,credit:exportCredit,category:'whitebox'});};
     const [copied, setCopied] = useState(false);
     const [custom, setCustom] = useState<Preset[]>([]);
     const [pendingDeletePreset, setPendingDeletePreset] = useState<Preset | null>(null);
@@ -268,7 +268,7 @@ const ChromeCssEditor: React.FC<{ value: string; onChange: (css: string) => void
         if (selection && !hasEmbeddedImages) expandSelectionRef.current = selection;
         expandTriggerRef.current?.focus({ preventScroll: true });
     }, [hasEmbeddedImages]);
-    const previewPack=React.useMemo(()=>({format:'sullyos-chat-decoration',version:1,name:'白框预览',parts:{css:value}}),[value]);
+    const previewPack=React.useMemo(()=>({format:'sullyos-chat-decoration',version:1,name:'白框預覽',parts:{css:value}}),[value]);
 
     useEffect(() => {
         let alive = true;
@@ -283,7 +283,7 @@ const ChromeCssEditor: React.FC<{ value: string; onChange: (css: string) => void
     };
     const handleSavePreset = () => {
         if (!value.trim()) return;
-        setInlineInput({ kind: 'save', text: '我的预设' });
+        setInlineInput({ kind: 'save', text: '我的預設' });
     };
     const submitInlineInput = () => {
         if (!inlineInput) return;
@@ -309,7 +309,7 @@ const ChromeCssEditor: React.FC<{ value: string; onChange: (css: string) => void
         try {
             const css = (await readShareText(file, 'chrome-css')).replace(/^\uFEFF/, '');
             if (!css.trim()) {
-                addToast('TXT 文件内容为空。', 'error');
+                addToast('TXT 檔案內容為空。', 'error');
                 return;
             }
             await (onSelectPreset ?? onChange)(css);
@@ -325,23 +325,23 @@ const ChromeCssEditor: React.FC<{ value: string; onChange: (css: string) => void
     const confirmShare=async()=>{
         if(exportMode==='batch'){
             const list=await Promise.all(custom.map(async item=>({...item,code:signedCss(await portableCssImages(item.code),item.name)})));
-            if(!await copyText(encodePresets(list)))throw Error('复制失败，请重试');
-            setExportNotice(`已复制 ${list.length} 套带署名的预设`);
+            if(!await copyText(encodePresets(list)))throw Error('複製失敗，請重試');
+            setExportNotice(`已複製 ${list.length} 套帶署名的預設`);
         }else{
-            const content=signedCss(await portableCssImages(value),'白框样式');const author=readCssAttribution(content)!.credit;
-            await shareOrDownloadFile({card:{kind:'chrome-css',title:'白框样式',author},content,fileName:'sullyos-whitebox.css',mimeType:'text/css;charset=utf-8',shareTitle:'SullyOS·糯米机 白框样式'});
+            const content=signedCss(await portableCssImages(value),'白框樣式');const author=readCssAttribution(content)!.credit;
+            await shareOrDownloadFile({card:{kind:'chrome-css',title:'白框樣式',author},content,fileName:'sullyos-whitebox.css',mimeType:'text/css;charset=utf-8',shareTitle:'SullyOS·糯米機 白框樣式'});
         }
     };
     const handleImport = () => setInlineInput({ kind: 'import', text: '' });
     const importPresetCode = (code: string) => {
         let incoming: Preset[] = [];
         try { incoming = decodePresets(code); } catch { addToast('匯出碼無法識別，請確認完整貼上。', 'error'); return; }
-        if (!incoming.length) { addToast('没解析到有效预设。', 'error'); return; }
+        if (!incoming.length) { addToast('沒解析到有效預設。', 'error'); return; }
         // 同名覆盖，其余追加
         const map = new Map(custom.map((p) => [p.name, p] as const));
         incoming.forEach((p) => map.set(p.name, p));
         commitCustom(Array.from(map.values()));
-        addToast(`已导入 ${incoming.length} 套预设。`, 'success');
+        addToast(`已匯入 ${incoming.length} 套預設。`, 'success');
     };
 
     const cardCls = 'group relative h-14 w-[78px] shrink-0 overflow-hidden rounded-xl border border-black/5 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md active:scale-95';
@@ -350,11 +350,11 @@ const ChromeCssEditor: React.FC<{ value: string; onChange: (css: string) => void
     return (
         <div className="space-y-4">
             {exportNotice&&<p role="status">{exportNotice}</p>}
-            {exportMode&&<BeautyConfirmDialog title="帶上作者署名" confirm={exportMode==='batch'?'复制预设':'分享 CSS'} onClose={()=>setExportMode(null)} onConfirm={confirmShare}><p>已有署名會原樣保留。為沒有署名的樣式填寫作者名稱。</p><label>作者署名<input maxLength={60} value={exportCredit} onChange={e=>setExportCredit(e.target.value)}/></label></BeautyConfirmDialog>}
+            {exportMode&&<BeautyConfirmDialog title="帶上作者署名" confirm={exportMode==='batch'?'複製預設':'分享 CSS'} onClose={()=>setExportMode(null)} onConfirm={confirmShare}><p>已有署名會原樣保留。為沒有署名的樣式填寫作者名稱。</p><label>作者署名<input maxLength={60} value={exportCredit} onChange={e=>setExportCredit(e.target.value)}/></label></BeautyConfirmDialog>}
             {pendingDeletePreset && (
                 <BeautyConfirmDialog
-                    title={`删除预设「${pendingDeletePreset.name}」？`}
-                    confirm="删除"
+                    title={`刪除預設「${pendingDeletePreset.name}」？`}
+                    confirm="刪除"
                     danger
                     onClose={() => setPendingDeletePreset(null)}
                     onConfirm={async () => {
@@ -366,8 +366,8 @@ const ChromeCssEditor: React.FC<{ value: string; onChange: (css: string) => void
             )}
             {pendingApply && (
                 <BeautyConfirmDialog
-                    title={`套用「${pendingApply.name}」覆盖当前 CSS？`}
-                    confirm="覆盖套用"
+                    title={`套用「${pendingApply.name}」覆蓋當前 CSS？`}
+                    confirm="覆蓋套用"
                     onClose={() => setPendingApply(null)}
                     onConfirm={async () => {
                         await (onSelectPreset ?? onChange)(pendingApply.code);
@@ -426,7 +426,7 @@ const ChromeCssEditor: React.FC<{ value: string; onChange: (css: string) => void
                         }} />
                         <button onClick={() => presetImageRef.current?.click()} className="rounded-md px-2 py-1 text-[10px] font-semibold text-primary hover:bg-primary/10 disabled:text-slate-300 disabled:hover:bg-transparent">圖片匯入</button>
                         <button disabled={!custom.length} onClick={async () => {
-                            try { await shareOrDownloadFile({ content: encodePresets(custom), fileName: '白框预设集.txt', mimeType: 'text/plain', card: { kind: 'chrome-presets', title: '白框预设集' } }); }
+                            try { await shareOrDownloadFile({ content: encodePresets(custom), fileName: '白框預設集.txt', mimeType: 'text/plain', card: { kind: 'chrome-presets', title: '白框預設集' } }); }
                             catch (error: any) { addToast(error?.message || '預設匯出失敗', 'error'); }
                         }} className="rounded-md px-2 py-1 text-[10px] font-semibold text-primary hover:bg-primary/10 disabled:text-slate-300 disabled:hover:bg-transparent">圖片分享</button>
                         <button onClick={handleImport} className="rounded-md px-2 py-1 text-[10px] font-semibold text-primary hover:bg-primary/10 disabled:text-slate-300 disabled:hover:bg-transparent">匯入</button>
@@ -490,7 +490,7 @@ const ChromeCssEditor: React.FC<{ value: string; onChange: (css: string) => void
                             <span>放大</span>
                         </button>
                         <FileOrImageImport onChange={handleTxtImport} className="rounded-lg px-2 py-1 text-[10px] font-semibold text-primary hover:bg-primary/10" />
-                        <button onClick={handleTxtExport} disabled={!value.trim()} className={`rounded-lg px-2 py-1 text-[10px] font-semibold ${value.trim() ? 'text-primary hover:bg-primary/10' : 'text-slate-300'}`}>导出分享</button>
+                        <button onClick={handleTxtExport} disabled={!value.trim()} className={`rounded-lg px-2 py-1 text-[10px] font-semibold ${value.trim() ? 'text-primary hover:bg-primary/10' : 'text-slate-300'}`}>匯出分享</button>
                         {value && <button onClick={() => setConfirmClearOpen(true)} className="rounded-lg px-2 py-1 text-[10px] font-semibold text-red-500 hover:bg-red-50">清空</button>}
                     </div>
                 </div>
@@ -503,7 +503,7 @@ const ChromeCssEditor: React.FC<{ value: string; onChange: (css: string) => void
                         if (!hasEmbeddedImages) expandSelectionRef.current = [e.target.selectionStart, e.target.selectionEnd];
                         onChange(e.target.value);
                     }}
-                    placeholder={'/* 点上面任一套，或在这里直接写 / 粘贴 CSS */\n.sully-chat-header{\n  background: linear-gradient(135deg,#ffe3ef,#f1e7ff) !important;\n  border-bottom: none !important;\n}'}
+                    placeholder={'/* 點上面任一套，或在這裡直接寫 / 貼上 CSS */\n.sully-chat-header{\n  background: linear-gradient(135deg,#ffe3ef,#f1e7ff) !important;\n  border-bottom: none !important;\n}'}
                     spellCheck={false}
                     rows={8}
                     className="w-full resize-y rounded-2xl border border-slate-700 bg-slate-900 p-4 font-mono text-xs leading-relaxed text-slate-200 outline-none focus:border-primary/50 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
@@ -520,7 +520,7 @@ const ChromeCssEditor: React.FC<{ value: string; onChange: (css: string) => void
                     onChange={onChange}
                     onClose={closeExpanded}
                     title="白框 CSS"
-                    placeholder={'/* 点上面任一套，或在这里直接写 / 粘贴 CSS */\n.sully-chat-header{\n  background: linear-gradient(135deg,#ffe3ef,#f1e7ff) !important;\n  border-bottom: none !important;\n}'}
+                    placeholder={'/* 點上面任一套，或在這裡直接寫 / 貼上 CSS */\n.sully-chat-header{\n  background: linear-gradient(135deg,#ffe3ef,#f1e7ff) !important;\n  border-bottom: none !important;\n}'}
                     tone="dark"
                     focusSearchOnOpen={expandState.focusSearch}
                     initialSelection={hasEmbeddedImages ? null : expandSelectionRef.current}

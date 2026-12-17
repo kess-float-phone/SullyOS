@@ -140,7 +140,7 @@ it('waits with no new task runner, then resumes after a page/device loses its in
 it('checkpoint storage failure stops before changing the Worker or creating a database', async () => {
   const cloud = mockCloud();
   vi.mocked(ActiveMsgStore.saveReplacementPlan).mockRejectedValueOnce(new Error('disk full'));
-  expect(await run(plan())).toMatchObject({ ok: false, message: expect.stringContaining('无法保存') });
+  expect(await run(plan())).toMatchObject({ ok: false, message: expect.stringContaining('無法儲存') });
   expect(cloud.calls.every(call => call.method === 'GET')).toBe(true);
 });
 it('failed activation keeps the stopped backend and reuses the same database on retry', async () => {

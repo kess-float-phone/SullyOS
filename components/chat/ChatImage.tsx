@@ -23,12 +23,12 @@ export function ImageViewer({ value, fallback, name, onClose }: { value: string;
                 if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
             }
         }}>
-        <header><button ref={close} onClick={onClose} aria-label="關閉圖片預覽" title="关闭"><X size={24} /></button><div>
+        <header><button ref={close} onClick={onClose} aria-label="關閉圖片預覽" title="關閉"><X size={24} /></button><div>
             <button onClick={() => setZoom(v => !v)} aria-label={zoom ? '縮小圖片' : '放大圖片'} title={zoom ? '縮小' : '放大'}>{zoom ? <MagnifyingGlassMinus size={24} /> : <MagnifyingGlassPlus size={24} />}</button>
-            {src && <a href={src} download={name || 'photo'} aria-label="保存图片" title="保存图片"><DownloadSimple size={24} /></a>}
+            {src && <a href={src} download={name || 'photo'} aria-label="儲存圖片" title="儲存圖片"><DownloadSimple size={24} /></a>}
         </div></header>
         <div className={`chat-image-stage ${zoom ? 'is-zoomed' : ''}`} onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
-            {src ? <img src={src} alt="聊天图片预览" onError={() => setFailed(true)} /> : <span role="status">正在讀取圖片…</span>}
+            {src ? <img src={src} alt="聊天圖片預覽" onError={() => setFailed(true)} /> : <span role="status">正在讀取圖片…</span>}
         </div>
     </div>, document.body);
 }
@@ -36,6 +36,6 @@ export function ImageViewer({ value, fallback, name, onClose }: { value: string;
 export default function ChatImage({ value, original, name, selectionMode, eager, onLoad }: { value: string; original?: string; name?: string; selectionMode: boolean; eager?: boolean; onLoad?: () => void }) {
     const [open, setOpen] = useState(false);
     return <><button className="chat-image-thumbnail" type="button" aria-label="檢視大圖" onClick={e => { if (selectionMode) return; e.stopPropagation(); setOpen(true); }}>
-        <TokenImg value={value} className="max-w-[200px] max-h-[300px] rounded-2xl" alt="聊天图片" loading={eager ? 'eager' : 'lazy'} decoding="async" onLoad={onLoad} />
+        <TokenImg value={value} className="max-w-[200px] max-h-[300px] rounded-2xl" alt="聊天圖片" loading={eager ? 'eager' : 'lazy'} decoding="async" onLoad={onLoad} />
     </button>{open && <ImageViewer value={original || value} fallback={value} name={name} onClose={() => setOpen(false)} />}</>;
 }

@@ -31,25 +31,25 @@ interface Props {
 
 const games = {
     avoid: { title: '默契避雷', rule: '各選一項，和別人錯開就得分。', icon: CirclesThree },
-    know: { title: '谁最懂 TA', rule: '猜出題人的私藏答案，由 TA 選出最懂的人。', icon: Cards },
-    draw: { title: '你画我猜', rule: '看群友畫的草圖，三次機會猜中謎底。', icon: PencilSimple },
+    know: { title: '誰最懂 TA', rule: '猜出題人的私藏答案，由 TA 選出最懂的人。', icon: Cards },
+    draw: { title: '你畫我猜', rule: '看群友畫的草圖，三次機會猜中謎底。', icon: PencilSimple },
 } as const;
 const kinds: GameKind[] = ['avoid', 'know', 'draw'];
 type Task = 'start' | 'submit' | 'hint' | 'reveal' | 'publish';
 const busyText: Record<Task, string> = {
-    start: '正在准备这一局…', submit: '正在收齐大家的答案…', hint: '画手正在补一笔…',
-    reveal: '正在揭晓谜底…', publish: '正在发送战报…',
+    start: '正在準備這一局…', submit: '正在收齊大家的答案…', hint: '畫手正在補一筆…',
+    reveal: '正在揭曉謎底…', publish: '正在發送戰報…',
 };
 const failureText: Record<Task, string> = {
-    start: '这局没能准备好。请检查对话 API 或重试。',
-    submit: '未能收齐答案。你的选择还在，可以重试。',
-    hint: '这次没收到新笔画。可以重试，也可以直接猜。',
-    reveal: '暂时没能揭晓，可以重试。',
-    publish: '战报未能写入群聊。请重试。',
+    start: '這局沒能準備好。請檢查對話 API 或重試。',
+    submit: '未能收齊答案。你的選擇還在，可以重試。',
+    hint: '這次沒收到新筆畫。可以重試，也可以直接猜。',
+    reveal: '暫時沒能揭曉，可以重試。',
+    publish: '戰報未能寫入群聊。請重試。',
 };
 
 function sketchLabel(index: number) {
-    return index === 0 ? '原画' : `第 ${index} 次补笔`;
+    return index === 0 ? '原畫' : `第 ${index} 次補筆`;
 }
 
 function Sketch({ svg, label }: { svg: string; label: string }) {
@@ -74,8 +74,8 @@ function RoundResult({ round, members }: { round: GameRound; members: GameMember
     });
     return <div className="gg-results">
         <div className="gg-answer">
-            <span>{round.kind === 'avoid' ? '本輪避雷' : round.kind === 'draw' ? '谜底' : 'TA 的原答'}</span>
-            <strong>{round.kind === 'avoid' ? (winners.length ? winners.map(m => m.name).join('、') + ' 避开了' : '大家都撞車了') : round.answer}</strong>
+            <span>{round.kind === 'avoid' ? '本輪避雷' : round.kind === 'draw' ? '謎底' : 'TA 的原答'}</span>
+            <strong>{round.kind === 'avoid' ? (winners.length ? winners.map(m => m.name).join('、') + ' 避開了' : '大家都撞車了') : round.answer}</strong>
         </div>
         {round.kind === 'draw' && <div className="gg-gallery">
             {round.sketches.map((svg, i) => <figure key={i}><Sketch svg={svg} label={sketchLabel(i)} /><figcaption>{sketchLabel(i)}</figcaption></figure>)}
@@ -199,9 +199,9 @@ function GameTable({ group, characters, user, apiConfig, onPublish, onClose }: P
                 current.abort(); // Stop outstanding member requests when another participant's reply fails.
                 const badSketch = task === 'hint' || (game === 'draw' && detail.startsWith('画手没有交出'));
                 let message = failureText[task];
-                if (detail.includes('请配置该角色或设置中的对话 API')) message = '缺少对话 API 地址或模型。请先检查角色或系统的对话设置。';
-                else if (/\b(?:401|403)\b/.test(detail) && task !== 'publish') message = '模型拒绝了请求。请检查对话 API 密钥和模型权限。';
-                else if (badSketch) message = task === 'start' ? '没能生成可显示的草图，请让画手重试。' : failureText.hint;
+                if (detail.includes('请配置该角色或设置中的对话 API')) message = '缺少對話 API 地址或模型。請先檢查角色或系統的對話設定。';
+                else if (/\b(?:401|403)\b/.test(detail) && task !== 'publish') message = '模型拒絕了請求。請檢查對話 API 金鑰和模型權限。';
+                else if (badSketch) message = task === 'start' ? '沒能生成可顯示的草圖，請讓畫手重試。' : failureText.hint;
                 trackGroupGame(game, 'error', task === 'publish' ? 'storage' : badSketch ? 'drawing' : 'model');
                 setError({ task, message, retry: () => run(game, task, work, apply, true) });
             } finally {
@@ -321,7 +321,7 @@ function GameTable({ group, characters, user, apiConfig, onPublish, onClose }: P
                         <button type="submit" className="gg-primary" disabled={!members.length}>開始本局<ArrowRight aria-hidden="true" /></button>
                     </form>}
                     {round && <>
-                        <div className="gg-meta">{host ? `${round.kind === 'draw' ? '画手' : '出题人'} · ${host.name}` : '全員秘密選擇'}
+                        <div className="gg-meta">{host ? `${round.kind === 'draw' ? '畫手' : '出題人'} · ${host.name}` : '全員秘密選擇'}
                             {round.kind === 'draw' && !finished && <span>第 {round.attempt} / 3 猜</span>}
                         </div>
                         <h3 className="gg-topic">{round.topic}</h3>
@@ -330,7 +330,7 @@ function GameTable({ group, characters, user, apiConfig, onPublish, onClose }: P
                         </p>}
                         {finished ? <RoundResult round={round} members={players} /> : <>
                             {round.kind === 'draw' && round.sketchHtml && <>
-                                <div className="gg-canvas"><Sketch svg={round.sketchHtml} label={`${host?.name || '画手'} 的草图`} /></div>
+                                <div className="gg-canvas"><Sketch svg={round.sketchHtml} label={`${host?.name || '畫手'} 的草圖`} /></div>
                                 {round.guesses.length > 0 && <ul className="gg-guesses">{round.guesses.map((g, index) =>
                                     <li key={index}><b>{players.find(m => m.id === g.memberId)?.name}</b> 猜「{g.text}」</li>)}</ul>}
                             </>}
@@ -342,7 +342,7 @@ function GameTable({ group, characters, user, apiConfig, onPublish, onClose }: P
                                         <span>{option}</span><Check className="gg-tick" aria-hidden="true" />
                                     </label>)}
                                 </fieldset> : <label className="gg-field">
-                                    <span>{round.kind === 'draw' ? '你的猜詞' : `猜猜${host?.name || '出题人'}會怎麼答`}</span>
+                                    <span>{round.kind === 'draw' ? '你的猜詞' : `猜猜${host?.name || '出題人'}會怎麼答`}</span>
                                     <input type="text" value={choice} maxLength={180} autoComplete="off" disabled={!!busy}
                                         placeholder={round.kind === 'draw' ? '寫下一個詞' : '寫下你的猜測'}
                                         onChange={e => setAnswer(e.target.value)} />

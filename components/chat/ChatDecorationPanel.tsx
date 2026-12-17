@@ -18,7 +18,7 @@ import {exportDecoration,decorationPatches,resolveDecorationTheme,decorationCssP
 import {useBlobRefUrl,putImageBlob} from '../../utils/blobRef';
 
 export type DecorationTab = 'library'|'layout'|'bubbles'|'background'|'sound'|'css'|'presets'|'psyche';
-const tabs: {id:DecorationTab;name:string}[] = [{id:'layout',name:'布局'},{id:'bubbles',name:'气泡'},{id:'background',name:'背景'},{id:'psyche',name:'心象'},{id:'sound',name:'声音'},{id:'css',name:'白框'},{id:'presets',name:'预设'}];
+const tabs: {id:DecorationTab;name:string}[] = [{id:'layout',name:'佈局'},{id:'bubbles',name:'氣泡'},{id:'background',name:'背景'},{id:'psyche',name:'心象'},{id:'sound',name:'聲音'},{id:'css',name:'白框'},{id:'presets',name:'預設'}];
 interface Props {
  character: CharacterProfile; theme: OSTheme; themes: ChatTheme[];
  updateCharacter: (patch:Partial<CharacterProfile>)=>void|Promise<void>;
@@ -70,13 +70,13 @@ export default function ChatDecorationPanel({character:char,theme,themes,updateC
    </header>
    {!collapsed&&<>
     <div className="chat-decoration-scope"><span>正在設定</span><div className="chat-decoration-scope-buttons" role="group" aria-label="正在設定"><button type="button" aria-pressed={!global} disabled={presetBusy} onClick={()=>setScope('character')} title={`${char.name}專屬`}>{char.name}專屬</button><button type="button" aria-pressed={global} disabled={presetBusy} onClick={()=>setScope('global')}>全域預設</button></div></div>
-    <p className="chat-decoration-summary">{global?'全域修改會影響未單獨定製的聊天。':`佈局${customized?'已单独定制':'跟随全局'} · 氣泡 ${activeBubble?.name||'默认'}`}</p>
+    <p className="chat-decoration-summary">{global?'全域修改會影響未單獨定製的聊天。':`佈局${customized?'已單獨定製':'跟隨全域'} · 氣泡 ${activeBubble?.name||'預設'}`}</p>
     <nav className="chat-decoration-tabs" aria-label="裝扮分類">{tabs.map(item=><button key={item.id} type="button" aria-pressed={tab===item.id} disabled={presetBusy} onClick={()=>switchTab(item.id)}>{item.name}</button>)}</nav>
     <div className="chat-decoration-body" key={tab}>
-     {tab==='presets'&&<ChatDecorationPresets onBusyChange={setPresetBusy} target={global?'全局默认':`${char.name}专属`} scope={scope} currentBubble={activeBubble} exportCurrent={name=>exportDecoration(name,theme,global?undefined:char,activeBubble)} onApply={async(preset,parts)=>{await applyPreset(preset,parts);await startBeautyUsage(await decorationSourceKey(preset),global?'chat:global':'chat:'+char.id);}}/>}
+     {tab==='presets'&&<ChatDecorationPresets onBusyChange={setPresetBusy} target={global?'全域預設':`${char.name}專屬`} scope={scope} currentBubble={activeBubble} exportCurrent={name=>exportDecoration(name,theme,global?undefined:char,activeBubble)} onApply={async(preset,parts)=>{await applyPreset(preset,parts);await startBeautyUsage(await decorationSourceKey(preset),global?'chat:global':'chat:'+char.id);}}/>}
      {tab==='layout'&&<>
       <h3>介面與頭像</h3>
-      {!global&&<label className="chat-decoration-toggle"><span>為 {char.name} 单独调整布局<small>關閉後跟隨全域，已調好的內容會保留。</small></span><Switch aria-label={`为 ${char.name} 单独调整布局`} checked={customized} onChange={()=>updateCharacter({chatFineTune:{...override,enabled:!customized}})}/></label>}
+      {!global&&<label className="chat-decoration-toggle"><span>為 {char.name} 單獨調整佈局<small>關閉後跟隨全域，已調好的內容會保留。</small></span><Switch aria-label={`為 ${char.name} 單獨調整佈局`} checked={customized} onChange={()=>updateCharacter({chatFineTune:{...override,enabled:!customized}})}/></label>}
       {(global||customized)?<ChatLayoutSettings theme={effective} updateTheme={patch=>{
         if(global){void updateTheme(patch);return;}
         const fine=Object.fromEntries(Object.entries(patch).filter(([key])=>(CHAT_FINE_TUNE_KEYS as readonly string[]).includes(key)));
@@ -92,10 +92,10 @@ export default function ChatDecorationPanel({character:char,theme,themes,updateC
      </>}
      {tab==='background'&&<>
       <h3>聊天背景</h3>
-      {global&&<label className="chat-decoration-field">預設背景底紋<select value={theme.chatBackgroundStyle||'plain'} onChange={e=>updateTheme({chatBackgroundStyle:e.target.value as OSTheme['chatBackgroundStyle']})}>{[['plain','纯色'],['grid','网格'],['paper','纸张'],['mesh','柔光']].map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label>}
+      {global&&<label className="chat-decoration-field">預設背景底紋<select value={theme.chatBackgroundStyle||'plain'} onChange={e=>updateTheme({chatBackgroundStyle:e.target.value as OSTheme['chatBackgroundStyle']})}>{[['plain','純色'],['grid','網格'],['paper','紙張'],['mesh','柔光']].map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label>}
        {displayedBackground?<img className="chat-decoration-background" src={displayedBackground} alt="目前聊天背景"/>:<p className="chat-decoration-note">目前使用全域背景；可以為這個角色換一張圖片。</p>}
        <label className="chat-decoration-upload">選擇背景圖片<input aria-label="選擇背景圖片" type="file" accept="image/*" onChange={e=>{const f=e.target.files?.[0];if(f){if(global)void putImageBlob(f).then(ref=>updateTheme({chatBackground:ref}));else onBgUpload(f);}e.target.value='';}}/></label>
-       {(global?theme.chatBackground:char.chatBackground!==undefined)&&<button className="chat-decoration-link" onClick={()=>setConfirmAction('removeBackground')}>{global?'移除全域背景圖片':'移除专属背景，跟随全局'}</button>}
+       {(global?theme.chatBackground:char.chatBackground!==undefined)&&<button className="chat-decoration-link" onClick={()=>setConfirmAction('removeBackground')}>{global?'移除全域背景圖片':'移除專屬背景，跟隨全域'}</button>}
      </>}
      {tab==='psyche'&&<> {!global&&<button className="chat-decoration-link" onClick={()=>{if(char?.thinkingChainStyle||char?.thinkingChainCustomColors||char?.thinkingChainCustomCss){setConfirmAction('resetPsyche');}else{void updateCharacter({thinkingChainStyle:undefined,thinkingChainCustomColors:undefined,thinkingChainCustomCss:undefined});}}}>跟隨全域心象</button>}<PsycheAppearanceEditor appearance={resolvePsycheAppearance(theme,global?undefined:char)} onChange={patch=>{const next={...resolvePsycheAppearance(theme,global?undefined:char),...patch};if(global)void updateTheme({chatPsyche:next});else void updateCharacter({thinkingChainStyle:next.styleId,thinkingChainCustomColors:{bg:'#1f2937',accent:'#fbbf24',text:'#f1f5f9',...next.customColors},thinkingChainCustomCss:next.customCss||''});}}/></>}
      {tab==='sound'&&<>
@@ -120,7 +120,7 @@ export default function ChatDecorationPanel({character:char,theme,themes,updateC
   {confirmAction === 'resetPsyche' && (
    <BeautyConfirmDialog
     title="恢復跟隨全域心象？"
-    confirm="确认恢复"
+    confirm="確認恢復"
     danger
     onClose={() => setConfirmAction(null)}
     onConfirm={async () => {
@@ -133,7 +133,7 @@ export default function ChatDecorationPanel({character:char,theme,themes,updateC
   {confirmAction === 'removeBackground' && (
    <BeautyConfirmDialog
     title="移除聊天背景？"
-    confirm="确认移除"
+    confirm="確認移除"
     danger
     onClose={() => setConfirmAction(null)}
     onConfirm={async () => {

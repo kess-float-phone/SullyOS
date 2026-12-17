@@ -14,7 +14,7 @@ interface AwayMessageSettingsModalProps {
     onSave: (config: NonNullable<CharacterProfile['awayMessage']>) => void;
 }
 
-const formatDelay = (minutes: number) => minutes < 60 ? `${minutes} 分钟` : `${minutes / 60} 小时`;
+const formatDelay = (minutes: number) => minutes < 60 ? `${minutes} 分鐘` : `${minutes / 60} 小時`;
 
 const toTimeValue = (minutes: number) => `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
 const fromTimeValue = (value: string): number | null => {
@@ -108,7 +108,7 @@ const AwayMessageSettingsModal: React.FC<AwayMessageSettingsModalProps> = ({ isO
                                     <div className="mt-2 grid grid-cols-2 gap-2">
                                         {(['start', 'end'] as const).map(key => (
                                             <label key={key} className="block text-xs text-slate-500">
-                                                {key === 'start' ? '開始' : '结束'}
+                                                {key === 'start' ? '開始' : '結束'}
                                                 <input
                                                     type="time"
                                                     aria-label={key === 'start' ? '勿擾開始時間' : '勿擾結束時間'}
@@ -148,7 +148,7 @@ const AwayMessageSettingsModal: React.FC<AwayMessageSettingsModalProps> = ({ isO
 
                         <p className="pt-2 border-t border-slate-100 text-[11px] text-slate-400 leading-relaxed">
                             {cloud === null ? '' : cloud
-                                ? `${char.name} 开着主动消息 2.0：到时间会直接推送给你。这一次算作「没回时找你」，受主动频率里的上限管。`
+                                ? `${char.name} 開著主動訊息 2.0：到時間會直接推送給你。這一次算作「沒回時找你」，受主動頻率裡的上限管。`
                                 : `你下次開啟 SullyOS 時，${char.name} 會補上你不在時發的訊息。每次開啟，每個開了這項的角色會調一次聊天 API。`}
                         </p>
                     </>

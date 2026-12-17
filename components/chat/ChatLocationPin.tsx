@@ -28,7 +28,7 @@ export function ChatLocationPin({charId}: {charId: string}) {
     if (!state) return null;
     const snapshot = manual === undefined ? state.snapshot : manual;
     const pending = busy || snapshot === undefined;
-    const label = pending ? '定位中' : snapshot && snapshot.kind !== 'unavailable' ? '当前定位：' + Array.from(snapshot.location).slice(0,3).join('') : '定位未知';
+    const label = pending ? '定位中' : snapshot && snapshot.kind !== 'unavailable' ? '當前定位：' + Array.from(snapshot.location).slice(0,3).join('') : '定位未知';
     return <>{visible && <button type="button" onClick={() => setOpen(true)} className="absolute right-0 top-full whitespace-nowrap text-[10px] text-slate-500"><span className={pending ? 'motion-safe:animate-pulse' : ''}>📍</span>{label}</button>}
     {open && createPortal(<div className="fixed inset-0 z-[9999] grid place-items-center bg-black/40 p-5" onClick={() => setOpen(false)}><div role="dialog" aria-label="目前定位" className="w-full max-w-xs space-y-3 rounded-2xl bg-white p-5 text-sm text-slate-800" onClick={e => e.stopPropagation()}>
         <strong>目前定位</strong><p>{pending ? '正在定位…' : snapshot?.description || '本輪未取得位置。'}</p>

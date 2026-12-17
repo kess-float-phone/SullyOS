@@ -61,13 +61,13 @@ const usageOf = (usage: unknown, response: unknown): CloudGenUsage | undefined =
 export const cloudGenHandler: FireKindHandler = {
   async beforeFire({ ctx, charId, taskMeta }) {
     const jobId = taskMeta[AMSG_JOB_ID_KEY];
-    if (typeof jobId !== 'string' || !jobId) throw new Error(`代跑任务的 metadata 里没有 ${AMSG_JOB_ID_KEY}`);
+    if (typeof jobId !== 'string' || !jobId) throw new Error(`代跑任務的 metadata 裡沒有 ${AMSG_JOB_ID_KEY}`);
 
     const rows = await ctx.readState(CLOUD_GEN_NAMESPACE);
     const row = rows.find((r) => r.key === cloudGenJobKey(jobId));
     // 行不在 = 过期被清；值是空的 = 客户端撤回了（起跳失败转本机、删角色）。不算坏数据，
     // 收尾那步会给客户端补一条失败结果。
-    if (!row?.value) return { skip: true, reason: `代跑 job ${jobId} 的输入已不在（过期或已撤销）` };
+    if (!row?.value) return { skip: true, reason: `代跑 job ${jobId} 的輸入已不在（過期或已撤銷）` };
 
     // 下面几种是确定性失败，重来也是同一份坏数据：认定的同时就删行。
     const discardAndFail = async (message: string): Promise<never> => {
@@ -104,7 +104,7 @@ export const cloudGenHandler: FireKindHandler = {
     const finishReason = typeof choice?.finish_reason === 'string' ? choice.finish_reason : null;
 
     if (typeof ctx.storeAttachment !== 'function' || typeof ctx.emitResult !== 'function') {
-      throw new Error('CLOUD_GEN_UNSUPPORTED: 这台 Worker 没有附件或结果箱，请更新 Worker');
+      throw new Error('CLOUD_GEN_UNSUPPORTED: 這台 Worker 沒有附件或結果箱，請更新 Worker');
     }
     // 结果一律走附件：人格模拟一份就超过推送上限，只留一条路，不按大小分支。
     const attachment = await ctx.storeAttachment(

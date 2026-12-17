@@ -240,10 +240,10 @@ export const buildRescueReport = async (env: RescueEnv, deps: RescueDeps): Promi
 
 // ─── 开启时的推送 ─────────────────────────────────────────────────────
 
-export const RESCUE_ALERT_TITLE = 'SullyOS 安全提醒：救援模式已开启';
+export const RESCUE_ALERT_TITLE = 'SullyOS 安全提醒：救援模式已開啟';
 export const RESCUE_ALERT_BODY =
-  '你的主动消息 Worker 刚开启了救援模式，可以导出全部云端数据（含 API Key）。'
-  + '若非本人操作，请立刻更换重要凭据，并检查 Cloudflare 账号安全。';
+  '你的主動訊息 Worker 剛開啟了救援模式，可以匯出全部雲端資料（含 API Key）。'
+  + '若非本人操作，請立刻更換重要憑據，並檢查 Cloudflare 帳號安全。';
 
 const withTimeout = <T>(promise: Promise<T>, ms: number): Promise<T> =>
   new Promise<T>((resolve, reject) => {
@@ -358,7 +358,7 @@ const checkRescueToken = async (
       ok: false,
       status: 429,
       code: 'RESCUE_LOCKED',
-      message: `口令错误次数太多，已锁定。请 ${Math.ceil(lockedMs / 60_000)} 分钟后再试。`,
+      message: `口令錯誤次數太多，已鎖定。請 ${Math.ceil(lockedMs / 60_000)} 分鐘後再試。`,
     };
   }
   const provided = request.headers.get('X-Rescue-Token')?.trim() ?? '';
@@ -369,7 +369,7 @@ const checkRescueToken = async (
   const recent = [...failures.filter((at) => nowMs - at < RESCUE_LOCKOUT_WINDOW_MS), nowMs].slice(-RESCUE_LOCKOUT_FAILURES);
   await writeFailures(db, recent, nowMs);
   await patchEpisode(db, nowMs, { increments: ['failedAttempts'] });
-  return { ok: false, status: 401, code: 'RESCUE_TOKEN_INVALID', message: '救援口令不对。' };
+  return { ok: false, status: 401, code: 'RESCUE_TOKEN_INVALID', message: '救援口令不對。' };
 };
 
 // ─── 解密导出 ─────────────────────────────────────────────────────────
@@ -544,7 +544,7 @@ const readClientStateItem = async (
     .prepare('SELECT value, updated_at FROM client_state WHERE user_id = ? AND namespace = ? AND key = ?')
     .bind(userId, namespace, key)
     .first<{ value: string; updated_at: number }>();
-  if (!root) return { ok: false, status: 404, code: 'RESCUE_ITEM_GONE', message: '这一条已经不在库里了。' };
+  if (!root) return { ok: false, status: 404, code: 'RESCUE_ITEM_GONE', message: '這一條已經不在庫裡了。' };
   const base = { source: 'client_state', userId, namespace, key, updatedAt: root.updated_at };
   const userKey = await keyOf(userId);
 
@@ -614,17 +614,17 @@ export const readRescueItem = async (db: TickReportDb, masterKey: string, id: st
       parts = null;
     }
     if (!Array.isArray(parts) || parts.length !== 3 || !parts.every((part) => typeof part === 'string')) {
-      return { ok: false, status: 400, code: 'RESCUE_ITEM_INVALID', message: '条目编号不对。' };
+      return { ok: false, status: 400, code: 'RESCUE_ITEM_INVALID', message: '條目編號不對。' };
     }
     return readClientStateItem(db, keyOf, parts[0], parts[1], parts[2]);
   }
   const match = /^t:([a-z_]+):(\d+)$/.exec(id);
   if (match && Object.prototype.hasOwnProperty.call(EXPORT_TABLES, match[1])) {
     const tables = await listTables(db);
-    if (!tables.has(match[1])) return { ok: false, status: 404, code: 'RESCUE_ITEM_GONE', message: '这张表不在库里。' };
+    if (!tables.has(match[1])) return { ok: false, status: 404, code: 'RESCUE_ITEM_GONE', message: '這張表不在庫裡。' };
     return readTablePage(db, keyOf, match[1], Number(match[2]));
   }
-  return { ok: false, status: 400, code: 'RESCUE_ITEM_INVALID', message: '条目编号不对。' };
+  return { ok: false, status: 400, code: 'RESCUE_ITEM_INVALID', message: '條目編號不對。' };
 };
 
 // ─── 路由 ─────────────────────────────────────────────────────────────
@@ -667,14 +667,14 @@ export const handleRescueRequest = async (
   }
   if (tokenState.state === 'too-short') {
     return route === 'page'
-      ? rescuePage(`AMSG_RESCUE_TOKEN 太短了（现在 ${tokenState.length} 个字符），至少要 ${AMSG_RESCUE_TOKEN_MIN_LENGTH} 个。为了防止口令被猜中，救援页不会工作。去 Cloudflare 面板把它换成一串更长的随机字符。`)
-      : rescueError(403, 'RESCUE_TOKEN_TOO_SHORT', `AMSG_RESCUE_TOKEN 至少要 ${AMSG_RESCUE_TOKEN_MIN_LENGTH} 个字符。`);
+      ? rescuePage(`AMSG_RESCUE_TOKEN 太短了（現在 ${tokenState.length} 個字元），至少要 ${AMSG_RESCUE_TOKEN_MIN_LENGTH} 個。為了防止口令被猜中，救援頁不會工作。去 Cloudflare 面板把它換成一串更長的隨機字元。`)
+      : rescueError(403, 'RESCUE_TOKEN_TOO_SHORT', `AMSG_RESCUE_TOKEN 至少要 ${AMSG_RESCUE_TOKEN_MIN_LENGTH} 個字元。`);
   }
 
   const db = dbOf(env);
   const masterKey = env.AMSG_MASTER_KEY?.trim();
   if (!db || !masterKey) {
-    const message = '这台 Worker 没绑 D1 数据库或没有 AMSG_MASTER_KEY，没有可以救回的数据。';
+    const message = '這台 Worker 沒綁 D1 資料庫或沒有 AMSG_MASTER_KEY，沒有可以救回的資料。';
     return route === 'page' ? rescuePage(message) : rescueError(503, 'RESCUE_NOTHING_TO_EXPORT', message);
   }
 
@@ -687,7 +687,7 @@ export const handleRescueRequest = async (
     episode = null;
   }
   if (!episode) {
-    const message = '救援记录写不进数据库，为了安全暂不导出。稍后再试，或者检查 D1 是否正常。';
+    const message = '救援記錄寫不進資料庫，為了安全暫不匯出。稍後再試，或者檢查 D1 是否正常。';
     return route === 'page' ? rescuePage(message) : rescueError(503, 'RESCUE_AUDIT_UNAVAILABLE', message);
   }
 
@@ -712,7 +712,7 @@ export const handleRescueRequest = async (
   } catch {
     id = undefined;
   }
-  if (typeof id !== 'string' || !id) return rescueError(400, 'RESCUE_ITEM_INVALID', '请求体要是 { "id": "…" }');
+  if (typeof id !== 'string' || !id) return rescueError(400, 'RESCUE_ITEM_INVALID', '請求內容要是 { "id": "…" }');
   await patchEpisode(db, nowMs, { increments: ['itemReads'], set: { lastReadAt: nowMs } });
   const result = await readRescueItem(db, masterKey, id);
   return result.ok
@@ -740,24 +740,24 @@ const rescuePage = (blockedMessage: string | null): Response => {
     ? `<p class="blocked">${escapeHtml(blockedMessage)}</p>`
     : '';
   const form = blockedMessage ? '' : `
-  <label for="token">救援口令（就是你填进 AMSG_RESCUE_TOKEN 的那串）</label>
+  <label for="token">救援口令（就是你填進 AMSG_RESCUE_TOKEN 的那串）</label>
   <input id="token" type="password" autocomplete="off" autocapitalize="off" spellcheck="false">
-  <button id="start" type="button">开始导出</button>
+  <button id="start" type="button">開始匯出</button>
   <p id="status" class="status"></p>
   <p id="download" class="download"></p>
   <div id="chars"></div>`;
   const script = blockedMessage ? '' : `<script nonce="${nonce}">${RESCUE_PAGE_SCRIPT}</script>`;
   const html = `<!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8">
+<html lang="zh-TW"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>SullyOS 主动消息 · 数据救援</title>
+<title>SullyOS 主動訊息 · 資料救援</title>
 <style nonce="${nonce}">${RESCUE_PAGE_STYLE}</style></head>
 <body><main>
-  <h1>主动消息 · 数据救援</h1>
-  <p class="warn">这个页面能导出这台 Worker 里的<strong>全部云端数据，包括 API Key 和工具凭据</strong>。导出完成后，请立刻回 Cloudflare 面板删掉 AMSG_RESCUE_TOKEN，并妥善保管下载的文件。</p>
-  <p class="note">能救回的只有主动消息 2.0 同步到云端的内容：每个角色的名字、日记、云端凭据和角色发过的消息；开着定时主动消息或挂着排程的角色，还有最后一次同步时的提示词快照（角色卡、世界书、月度总结、最近一段对话）。完整聊天记录、图片和其他 App 的数据不在云端，救不回来。</p>
-  <p class="note">下载的文件可以直接导回 SullyOS：设置 → 备份与恢复 → 「从其他网址 / App 迁入独立用户」，会新建一个用户，不碰现有数据。</p>
+  <h1>主動訊息 · 資料救援</h1>
+  <p class="warn">這個頁面能匯出這台 Worker 裡的<strong>全部雲端資料，包括 API Key 和工具憑據</strong>。匯出完成後，請立刻回 Cloudflare 面板刪掉 AMSG_RESCUE_TOKEN，並妥善保管下載的檔案。</p>
+  <p class="note">能救回的只有主動訊息 2.0 同步到雲端的內容：每個角色的名字、日記、雲端憑據和角色發過的訊息；開著定時主動訊息或掛著排程的角色，還有最後一次同步時的提示詞快照（角色卡、世界書、月度總結、最近一段對話）。完整聊天記錄、圖片和其他 App 的資料不在雲端，救不回來。</p>
+  <p class="note">下載的檔案可以直接匯回 SullyOS：設定 → 備份與恢復 → 「從其他網址 / App 遷入獨立使用者」，會新建一個使用者，不碰現有資料。</p>
   ${blocked}${form}
 </main>${script}</body></html>`;
   return new Response(html, {
@@ -805,7 +805,7 @@ const RESCUE_PAGE_SCRIPT = `
     }).then(function(res){
       return res.json().catch(function(){ return null; }).then(function(data){
         if (!res.ok || !data || data.success !== true) {
-          throw new Error((data && data.error && data.error.message) || ('请求失败（HTTP ' + res.status + '）'));
+          throw new Error((data && data.error && data.error.message) || ('請求失敗（HTTP ' + res.status + '）'));
         }
         return data.data;
       });
@@ -837,21 +837,21 @@ const RESCUE_PAGE_SCRIPT = `
         var title = document.createElement('h2');
         title.textContent = (tool && tool.charName) || '未命名角色';
         var meta = document.createElement('small');
-        meta.textContent = '角色 ID：' + ns.slice('amsg:char:'.length) + (pack && pack.builtAt ? ' · 快照时间：' + new Date(pack.builtAt).toLocaleString() : '');
+        meta.textContent = '角色 ID：' + ns.slice('amsg:char:'.length) + (pack && pack.builtAt ? ' · 快照時間：' + new Date(pack.builtAt).toLocaleString() : '');
         var area = document.createElement('textarea'); area.readOnly = true; area.hidden = true;
         card.appendChild(title); card.appendChild(meta);
         if (pack && typeof pack.template === 'string') {
-          var b1 = document.createElement('button'); b1.type = 'button'; b1.textContent = '查看并复制提示词快照';
+          var b1 = document.createElement('button'); b1.type = 'button'; b1.textContent = '查看並複製提示詞快照';
           b1.onclick = function(){ copy(pack.template, area); };
           card.appendChild(b1);
         }
         if (pack && pack.chat && Array.isArray(pack.chat.messages)) {
-          var b2 = document.createElement('button'); b2.type = 'button'; b2.textContent = '查看并复制最近对话';
+          var b2 = document.createElement('button'); b2.type = 'button'; b2.textContent = '查看並複製最近對話';
           b2.onclick = function(){ copy(pack.chat.messages.map(function(m){ return m.role + '：' + messageText(m.content); }).join('\\n\\n'), area); };
           card.appendChild(b2);
         }
         if (tool && Array.isArray(tool.memories) && tool.memories.length) {
-          var b3 = document.createElement('button'); b3.type = 'button'; b3.textContent = '查看并复制日记';
+          var b3 = document.createElement('button'); b3.type = 'button'; b3.textContent = '查看並複製日記';
           b3.onclick = function(){ copy(JSON.stringify(tool.memories, null, 2), area); };
           card.appendChild(b3);
         }
@@ -866,14 +866,14 @@ const RESCUE_PAGE_SCRIPT = `
     var button = $('start'); button.disabled = true;
     $('download').textContent = ''; $('chars').textContent = '';
     var out = { format: 'sullyos-amsg-rescue', version: 1, exportedAt: new Date().toISOString(), worker: location.host,
-      notice: '这份文件含 API Key 和工具凭据，请妥善保管，不要发给别人。', users: {}, errors: [] };
-    $('status').textContent = '正在读取清单…';
+      notice: '這份檔案含 API Key 和工具憑據，請妥善保管，不要發給別人。', users: {}, errors: [] };
+    $('status').textContent = '正在讀取清單…';
     call('/manifest').then(function(manifest){
       var items = manifest.items || []; var done = 0;
       function next(){
         if (done >= items.length) return Promise.resolve();
         var item = items[done];
-        $('status').textContent = '正在导出 ' + (done + 1) + ' / ' + items.length + '…';
+        $('status').textContent = '正在匯出 ' + (done + 1) + ' / ' + items.length + '…';
         return call('/item', { id: item.id }).then(function(data){
           if (data.source === 'client_state') {
             var user = userOf(out, data.userId);
@@ -896,9 +896,9 @@ const RESCUE_PAGE_SCRIPT = `
         var link = document.createElement('a');
         link.href = URL.createObjectURL(blob);
         link.download = 'sullyos-amsg-rescue-' + new Date().toISOString().slice(0, 10) + '.json';
-        link.textContent = '下载导出文件（JSON）';
+        link.textContent = '下載匯出檔案（JSON）';
         $('download').appendChild(link);
-        $('status').textContent = '导出完成，共 ' + items.length + ' 项' + (out.errors.length ? '，其中 ' + out.errors.length + ' 项没能完整读出（详见文件里的 errors）' : '') + '。\\n下载后请回 Cloudflare 面板删掉 AMSG_RESCUE_TOKEN。';
+        $('status').textContent = '匯出完成，共 ' + items.length + ' 項' + (out.errors.length ? '，其中 ' + out.errors.length + ' 項沒能完整讀出（詳見檔案裡的 errors）' : '') + '。\\n下載後請回 Cloudflare 面板刪掉 AMSG_RESCUE_TOKEN。';
         renderChars(out);
         link.click();
       });

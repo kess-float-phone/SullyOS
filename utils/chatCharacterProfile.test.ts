@@ -95,13 +95,13 @@ it('omits empty emotional fields and ignores a schedule left over from another c
 it('ends the current page at emotion and mounts settings and the full schedule only on their own tabs', async () => {
     render(character, { ...schedule, slots: [...schedule.slots, { startTime: '23:59', activity: '关店' }] });
     const panel = host.querySelector<HTMLElement>('[role="tabpanel"]')!;
-    expect(tab('当前').getAttribute('aria-selected')).toBe('true');
+    expect(tab('當前').getAttribute('aria-selected')).toBe('true');
     expect([...host.querySelectorAll('[role="tab"]')].map(tab => tab.textContent)).toEqual(['目前', '設定', '日程']);
-    expect(tab('设定').getAttribute('aria-label')).toBe('設定');
+    expect(tab('設定').getAttribute('aria-label')).toBe('設定');
     expect(panel.querySelector('.chat-profile-current')?.lastElementChild?.getAttribute('aria-label')).toBe('目前情緒');
     expect(panel.textContent).not.toMatch(/日程|整理书架|关店|角色设定/);
     expect(host.textContent).not.toContain('对话校准');
-    await act(async () => { tab('设定').click(); });
+    await act(async () => { tab('設定').click(); });
     expect(panel.querySelector('textarea')?.dataset.character).toBe(character.id);
     expect(host.textContent).toContain('對話校準');
     expect(panel.textContent).not.toMatch(/心声|安心|整理书架|关店/);
@@ -113,7 +113,7 @@ it('ends the current page at emotion and mounts settings and the full schedule o
     expect(panel.querySelector('textarea')).toBeNull();
     expect(host.textContent).not.toMatch(/对话校准|安心/);
     act(() => { tab('日程').dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true })); });
-    expect(document.activeElement).toBe(tab('当前'));
+    expect(document.activeElement).toBe(tab('當前'));
     expect(panel.textContent).toContain('安心');
     expect(panel.textContent).not.toContain('日程');
 });

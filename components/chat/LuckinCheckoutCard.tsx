@@ -95,7 +95,7 @@ const LuckinCheckoutCard: React.FC<{
 
     const pay = async () => {
         if (paying || order) return;
-        if (!productList().length) { setPayErr('购物车空了'); return; }
+        if (!productList().length) { setPayErr('購物車空了'); return; }
         setPaying(true); setPayErr(null);
         try {
             const a: any = { deptId, productList: productList() };
@@ -104,7 +104,7 @@ const LuckinCheckoutCard: React.FC<{
             const coupons = preview?.couponCodeList;
             if (Array.isArray(coupons) && coupons.length) a.couponCodeList = coupons;
             const r = await callLuckinTool('createOrder', a);
-            if (!r.success) throw new Error(r.error || '下单失败');
+            if (!r.success) throw new Error(r.error || '下單失敗');
             setOrder(r.data);
         } catch (e: any) {
             setPayErr(e?.message || String(e));
@@ -135,7 +135,7 @@ const LuckinCheckoutCard: React.FC<{
                 {/* 取餐门店 (来自 previewOrder.shopInfo) */}
                 {(() => {
                     const shop = preview?.shopInfo;
-                    const shopName = shop?.deptName || (deptId != null ? `门店 ${deptId}` : undefined);
+                    const shopName = shop?.deptName || (deptId != null ? `門店 ${deptId}` : undefined);
                     if (!shopName) return null;
                     return (
                         <div className="bg-white/80 rounded-lg border border-[#EFE9DC] p-2 flex items-start gap-1.5">

@@ -60,14 +60,14 @@ function readSkipAnimation(): boolean {
 }
 
 function nodeKindLabel(item: RepairNode): string {
-    if (item.kind === 'summary') return '整合回忆';
-    if (item.kind === 'archived') return '旧细节（已合入总结）';
+    if (item.kind === 'summary') return '整合回憶';
+    if (item.kind === 'archived') return '舊細節（已合入總結）';
     if (item.kind === 'live') return '近期片段';
-    return '独立记忆';
+    return '獨立記憶';
 }
 
 function boxDateLabel(nodes: RepairNode[]): string {
-    if (nodes.length === 0) return '日期不详';
+    if (nodes.length === 0) return '日期不詳';
     const timestamps = nodes
         .filter(item => item.kind !== 'summary')
         .map(item => item.node.createdAt)
@@ -76,7 +76,7 @@ function boxDateLabel(nodes: RepairNode[]): string {
     const source = timestamps.length > 0
         ? timestamps
         : nodes.map(item => item.node.createdAt).filter(value => Number.isFinite(value));
-    if (source.length === 0) return '日期不详';
+    if (source.length === 0) return '日期不詳';
     const first = formatRepairMemoryDate(source[0]);
     const last = formatRepairMemoryDate(source[source.length - 1]);
     return first === last ? first : `${first} — ${last}`;
@@ -126,7 +126,7 @@ const MemoryRepairPortal: React.FC<MemoryRepairPortalProps> = ({
                 if (alive) setSnapshot(result);
             })
             .catch(error => {
-                if (alive) setNotice(error?.message || '没能打开这次召回留下的痕迹');
+                if (alive) setNotice(error?.message || '沒能開啟這次召回留下的痕跡');
             })
             .finally(() => {
                 if (alive) setLoading(false);
@@ -162,7 +162,7 @@ const MemoryRepairPortal: React.FC<MemoryRepairPortalProps> = ({
                     if (alive) setSearchResults(results);
                 })
                 .catch(error => {
-                    if (alive) setNotice(error?.message || '没有搜到这片记忆');
+                    if (alive) setNotice(error?.message || '沒有搜到這片記憶');
                 })
                 .finally(() => {
                     if (alive) setSearching(false);
@@ -226,7 +226,7 @@ const MemoryRepairPortal: React.FC<MemoryRepairPortalProps> = ({
             remoteVectorConfig,
         );
         replaceNode(updated);
-        setNotice('修改已保存，下次聊到相关话题时会按新内容回忆。');
+        setNotice('修改已儲存，下次聊到相關話題時會按新內容回憶。');
     };
 
     const submitConcern = async () => {
@@ -252,7 +252,7 @@ const MemoryRepairPortal: React.FC<MemoryRepairPortalProps> = ({
         } catch (error: any) {
             setDialogue(items => [
                 ...items,
-                { role: 'guide', text: `我没能完成这次核对：${error?.message || '请求失败'}` },
+                { role: 'guide', text: `我沒能完成這次核對：${error?.message || '請求失敗'}` },
             ]);
         } finally {
             setDiagnosing(false);
@@ -732,7 +732,7 @@ const MemoryRepairPortal: React.FC<MemoryRepairPortalProps> = ({
                                         rows={4}
                                         value={concern}
                                         onChange={event => setConcern(event.target.value)}
-                                        placeholder="比如：ta 把旅行地点说错了；这件事其实发生在另一个人身上……"
+                                        placeholder="比如：ta 把旅行地點說錯了；這件事其實發生在另一個人身上……"
                                     />
                                     <button
                                         onClick={submitConcern}
@@ -799,7 +799,7 @@ const NodeEditor: React.FC<{
             await onSave(item, content);
             setEditing(false);
         } catch (cause: any) {
-            setError(cause?.message || '保存失败');
+            setError(cause?.message || '儲存失敗');
         } finally {
             setSaving(false);
         }

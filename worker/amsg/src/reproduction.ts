@@ -18,7 +18,7 @@ export async function writeDiagnosticStage(writeState: KindWriteState | undefine
 export const reproductionHandler: FireKindHandler = {
   async beforeFire({ ctx, taskMeta }) {
     const runId = diagnosticRunId(taskMeta);
-    if (!runId) throw new Error('诊断任务编号缺失或无效');
+    if (!runId) throw new Error('診斷任務編號缺失或無效');
     const state: DiagnosticFireState = { runId, startedAt: Date.now(), taskId: ctx.task.id == null ? null : String(ctx.task.id) };
     ctx.scratch.diagnostic = state;
     await writeDiagnosticStage(ctx.writeState, runId, 'fire-start', { taskId: state.taskId });

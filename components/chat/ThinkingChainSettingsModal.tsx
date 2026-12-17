@@ -75,8 +75,8 @@ const ThinkingChainSettingsModal: React.FC<Props> = ({ isOpen, onClose, characte
             <header className="thinking-settings-header"><h2>心象設定</h2><button ref={done} type="button" onClick={close}>完成</button></header>
             <div className="thinking-settings-content">
                 <section>
-                    <div className="thinking-setting-heading"><h3>显示心象</h3>
-                        <button type="button" role="switch" aria-label="显示心象" aria-checked={value.enabled} className="thinking-switch" onClick={() => onChangeCharacter({ showThinkingChain: !value.enabled })}><span /></button>
+                    <div className="thinking-setting-heading"><h3>顯示心象</h3>
+                        <button type="button" role="switch" aria-label="顯示心象" aria-checked={value.enabled} className="thinking-switch" onClick={() => onChangeCharacter({ showThinkingChain: !value.enabled })}><span /></button>
                     </div>
                     <p className="thinking-setting-hint">關閉後不顯示新回覆的心象，舊記錄保留。</p>
                 </section>
@@ -88,7 +88,7 @@ const ThinkingChainSettingsModal: React.FC<Props> = ({ isOpen, onClose, characte
                         <select id="thinking-prompt-scope" value={value.scope}
                             onChange={event => changeScope(event.target.value === 'character' ? 'character' : 'space')}>
                             <option value="space">所有角色（共用）</option>
-                            <option value="character">仅当前角色</option>
+                            <option value="character">僅當前角色</option>
                         </select>
                     </div>
                     <p className="thinking-setting-hint">{value.scope === 'character'
@@ -107,13 +107,13 @@ const ThinkingChainSettingsModal: React.FC<Props> = ({ isOpen, onClose, characte
                     <p className="thinking-setting-hint">{value.mode === 'replace'
                         ? '只使用你填寫的心象提示詞。留空時不傳送心象提示詞。'
                         : '把下方內容加在預設心象提示詞之後。留空沿用預設。'}</p>
-                    <textarea aria-label="自定义心象提示词" value={draftPrompt} onChange={event => setDraftPrompt(event.target.value)} onBlur={commitPrompt}
+                    <textarea aria-label="自訂心象提示詞" value={draftPrompt} onChange={event => setDraftPrompt(event.target.value)} onBlur={commitPrompt}
                         placeholder="比如：請用中文概括思考，多寫一些感官細節…" />
                 </section>
                 <details className="thinking-help" open={helpOpen} onToggle={event => setHelpOpen(event.currentTarget.open)}>
                     <summary>關於心象與常見問題</summary>
                     <p>「心象」展示模型或渠道返回的思考文字。有些模型只提供摘要，不代表完整的內部思考，也不保證每輪都有。</p>
-                    <p>這些文字可能是分析、規劃或自言自語，語氣不一定像角色臺詞。被識別為心象的文字與聊天正文分開儲存，不作為普通聊天記錄傳給下一輪。</p>
+                    <p>這些文字可能是分析、規劃或自言自語，語氣不一定像角色台詞。被識別為心象的文字與聊天正文分開儲存，不作為普通聊天記錄傳給下一輪。</p>
                     <p>關閉顯示不等於關閉模型推理，也不保證減少思考用量。卡片風格在「個性裝扮 → 心象」調整。</p>
                     <h4>開了卻沒有卡片？</h4>
                     <p>模型或渠道可能沒有返回可顯示的文字，摘要也可能比實際推理短。同一模型在別處有、這裡沒有時，可向渠道確認是否分別返回思考和正文。</p>

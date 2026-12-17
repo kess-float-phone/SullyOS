@@ -110,7 +110,7 @@ export function CssCodeExpandModal({
     value,
     onChange,
     onClose,
-    title = 'CSS 代码',
+    title = 'CSS 代碼',
     placeholder,
     disabled,
     tone = 'light',
@@ -320,7 +320,7 @@ export function CssCodeExpandModal({
                     </button>
                 </header>
 
-                <div className="css-code-search-bar" role="search" aria-label={`搜索${title}`}>
+                <div className="css-code-search-bar" role="search" aria-label={`搜尋${title}`}>
                     <div className="css-code-search-field">
                         <MagnifyingGlass size={15} aria-hidden="true" />
                         <input
@@ -399,7 +399,7 @@ export function CssCodeExpandModal({
                 <textarea
                     ref={editorRef}
                     className="css-code-dialog-textarea"
-                    aria-label={`全屏编辑 ${title}`}
+                    aria-label={`全屏編輯 ${title}`}
                     value={compact.text}
                     placeholder={placeholder}
                     disabled={disabled}
@@ -435,9 +435,9 @@ export function CssCodeExpandModal({
                                 onClick={async () => {
                                     try {
                                         await navigator.clipboard.writeText(await portableCssImages(value));
-                                        setNotice('已复制完整 CSS');
+                                        setNotice('已複製完整 CSS');
                                     } catch {
-                                        setNotice('复制失败，请重试');
+                                        setNotice('複製失敗，請重試');
                                     }
                                 }}
                             >
@@ -477,7 +477,7 @@ export default function CssCodeEditor({
     const triggerRef = useRef<HTMLButtonElement | null>(null);
     const selectionRef = useRef<[number, number] | null>(null);
 
-    const modalTitle = title || (typeof props['aria-label'] === 'string' && props['aria-label']) || 'CSS 代码';
+    const modalTitle = title || (typeof props['aria-label'] === 'string' && props['aria-label']) || 'CSS 代碼';
 
     const openExpanded = (focusSearch: boolean, button: HTMLButtonElement | null) => {
         triggerRef.current = button;
@@ -501,7 +501,7 @@ export default function CssCodeEditor({
                         type="button"
                         className="css-code-toolbar-btn"
                         disabled={props.disabled}
-                        aria-label={`搜索${modalTitle}`}
+                        aria-label={`搜尋${modalTitle}`}
                         onClick={event => openExpanded(true, event.currentTarget)}
                     >
                         <MagnifyingGlass size={14} aria-hidden="true" />
@@ -543,9 +543,9 @@ export default function CssCodeEditor({
                         onClick={async () => {
                             try {
                                 await navigator.clipboard.writeText(await portableCssImages(value));
-                                setNotice('已复制完整 CSS');
+                                setNotice('已複製完整 CSS');
                             } catch {
-                                setNotice('复制失败，请重试');
+                                setNotice('複製失敗，請重試');
                             }
                         }}
                     >
