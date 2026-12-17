@@ -4247,7 +4247,9 @@ export const ActiveMsgClient = {
               retryReceiptSince: receiptSince,
               retryOriginalServerNow: params.retryOriginalServerNow ?? proof?.serverNow,
             } : {}) }),
-        }, '即时对话', () => {
+          // 只给本机拦截器看：报错日志记下是哪个角色的哪一轮，到达云端后只清这一轮的红条。
+          ...(params.uuid ? { __sullyInstantRound: { charId: char.id, uuid: params.uuid } } : {}),
+        } as RequestInit, '即时对话', () => {
           params.signal?.throwIfAborted();
           assertWriteCurrent();
           if (scope) params.beforeSubmit?.(scope, receiptSince, proof?.serverNow);

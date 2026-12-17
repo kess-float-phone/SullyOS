@@ -1,4 +1,5 @@
 import { INSTANT_SUBMISSION_KEY, listInstantChatSubmissions, recordInstantChatSubmissionCheck } from './instantChatSubmission';
+import { AMSG_INSTANT_CHAT_REACHED_CLOUD_EVENT } from './networkFailureDiagnosis';
 // 即时对话（instant chat）客户端这一半的回归守卫。
 //
 // 钉的都是「坏了也不报错、只表现成体验变差」的那类行为：
@@ -74,6 +75,7 @@ vi.mock('./activeMsgStore', async () => ({
 
 import { ActiveMsgClient } from './activeMsgClient';
 import {
+  AMSG_INSTANT_CHAT_PENDING_EVENT,
   AMSG_INSTANT_CHAT_PENDING_LS_KEY,
   AMSG_INSTANT_CHAT_STAGED_NOTICES_LS_KEY,
   AMSG_OUTBOX_ADOPTED_LS_KEY,
@@ -826,6 +828,33 @@ describe('post acceptance reconciliation', () => {
       expect(getInstantChatPending(CHAR.id)).toBeNull();
       expect(listInstantChatSubmissions()[0]?.uuid).toBe(uuid);
     }
+  });
+
+  it('a cut POST asks for an immediate reconcile, and a confirmed round clears its submit error', async () => {
+    stubFirePackDeps();
+    const events: Array<{ type: string; detail: any }> = [];
+    vi.stubGlobal('window', { dispatchEvent: (event: any) => { events.push({ type: event.type, detail: event.detail }); return true; } });
+    let uuid = '';
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init: RequestInit) => {
+      if (url.endsWith('/instant-chat') && init.method === 'POST') {
+        uuid = JSON.parse(JSON.parse(String(init.body)).taskPayload.encryptedData).uuid;
+        // The interceptor tags this round's failure logs with it; it is never part of the request.
+        expect((init as any).__sullyInstantRound).toEqual({ charId: CHAR.id, uuid });
+        throw new TypeError('Load failed');
+      }
+      return Response.json({ success: false, error: { code: 'TASK_ALREADY_COMPLETED' } });
+    }));
+    const result = await sendInstantChatTurn({
+      char: CHAR, chatMessages: [{ role: 'user', content: 'fixture' }], api: API,
+      userProfile: USER, groups: [], realtimeConfig: {} as any,
+    });
+    expect(result).toMatchObject({ ok: false, acceptanceUnknown: true, uuid });
+    expect(events.filter(e => e.type === AMSG_INSTANT_CHAT_PENDING_EVENT).at(-1)?.detail)
+      .toEqual({ charId: CHAR.id, reconcileNow: true });
+    expect(events.some(e => e.type === AMSG_INSTANT_CHAT_REACHED_CLOUD_EVENT)).toBe(false);
+    await reconcileInstantChatSubmissions();
+    expect(events.filter(e => e.type === AMSG_INSTANT_CHAT_REACHED_CLOUD_EVENT).map(e => e.detail))
+      .toEqual([{ charId: CHAR.id, uuid }]);
   });
 
   it('reconciles the same ID after becoming visible even if the original fetch is still unresolved', async () => {

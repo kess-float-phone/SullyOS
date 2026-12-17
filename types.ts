@@ -87,6 +87,9 @@ export interface SystemLogContext {
     visibility?: string;
     /** 请求在飞期间页面是否进入过后台/锁屏 */
     backgroundedDuringRequest?: boolean;
+    /** 即时对话提交：这一轮属于哪个角色、哪个任务 uuid（确认到达云端后按它清红条） */
+    charId?: string;
+    taskUuid?: string;
     /** 精简后的调用栈入口线索 */
     caller?: string;
 }

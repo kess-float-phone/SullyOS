@@ -103,6 +103,8 @@ import {
   parseTargetUrl,
   probeOriginReachability,
   isExpectedAmsgHttpReply,
+  AMSG_INSTANT_CHAT_REACHED_CLOUD_EVENT,
+  silenceInstantChatSubmitLogs,
   shouldLogHttpStatusError,
   shouldProbeReachability,
   type ReceivedResponseHeadersInfo,
@@ -1616,6 +1618,7 @@ export const OSProvider: React.FC<{ children: React.ReactNode }> = ({ children }
                               retryAfter: respRetryAfter,
                               responseText: text,
                               relayErrorCode,
+                              instantRound: (sendArgs[1] as any)?.__sullyInstantRound,
                               durationMs: Date.now() - fetchStartedAt,
                               explicitMeta,
                               ambientMeta: ambientMetaAtStart,
@@ -1648,6 +1651,7 @@ export const OSProvider: React.FC<{ children: React.ReactNode }> = ({ children }
                               retryAfter: respRetryAfter,
                               unreadableBody: true,
                               relayErrorCode,
+                              instantRound: (sendArgs[1] as any)?.__sullyInstantRound,
                               durationMs: Date.now() - fetchStartedAt,
                               explicitMeta,
                               ambientMeta: ambientMetaAtStart,
@@ -1710,6 +1714,7 @@ export const OSProvider: React.FC<{ children: React.ReactNode }> = ({ children }
                       recentSuccessfulSameRequest: recentSuccessfulFetches.get(requestComparisonKey),
                       advice: routeAdvice,
                       isIosPackage: IS_IOS_PACKAGE,
+                      instantRound: (sendArgs[1] as any)?.__sullyInstantRound,
                   });
                   const logId = log.id;
                   setSystemLogs(prev => [log, ...prev.slice(0, 49)]);
@@ -1860,6 +1865,16 @@ export const OSProvider: React.FC<{ children: React.ReactNode }> = ({ children }
   }, []);
 
   const clearLogs = () => setSystemLogs([]);
+
+  // 即时对话那一轮事后确认到了云端：提交时记下的断线 / 5xx 是误报，转静默，红条不再为它亮。
+  useEffect(() => {
+      const onReachedCloud = (event: Event) => {
+          const round = (event as CustomEvent<{ charId?: string; uuid?: string }>).detail;
+          if (round?.charId && round.uuid) setSystemLogs(prev => silenceInstantChatSubmitLogs(prev, { charId: round.charId!, uuid: round.uuid! }));
+      };
+      window.addEventListener(AMSG_INSTANT_CHAT_REACHED_CLOUD_EVENT, onReachedCloud);
+      return () => window.removeEventListener(AMSG_INSTANT_CHAT_REACHED_CLOUD_EVENT, onReachedCloud);
+  }, []);
 
   useEffect(() => {
     const loadSettings = async () => {
