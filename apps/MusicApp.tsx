@@ -16,6 +16,7 @@ import LocalLibraryPage from './music/LocalLibraryPage';
 import YouTubeConnectPanel from './music/YouTubeConnectPanel';
 import AppleMusicSearchPanel from './music/AppleMusicSearchPanel';
 import LyricVersionSheet from './music/LyricVersionSheet';
+import { YOUTUBE_PLAYER_BOTTOM } from '../components/os/YoutubeMiniPlayer';
 import { guessSongFromYouTube } from '../utils/lrclib';
 import { shareOrDownloadBlob } from '../utils/shareExport';
 
@@ -716,7 +717,8 @@ const MusicApp: React.FC = () => {
         const guess = current.source === 'apple-music' ? { track: current.name, artist: current.artists } : guessSongFromYouTube(current.name, current.artists);
         return (
           <LyricVersionSheet
-            initialQuery={`${guess.artist} ${guess.track}`.trim()}
+            guess={guess}
+            clearTopPx={current.source === 'youtube' ? YOUTUBE_PLAYER_BOTTOM : 0}
             initialCandidates={lyricCandidates}
             durationSec={duration > 0 ? duration : current.duration}
             onSearch={searchLyricVersions}

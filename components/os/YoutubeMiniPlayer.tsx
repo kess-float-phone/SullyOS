@@ -11,6 +11,9 @@ import { AppID } from '../../types';
 
 const MIN_SIZE = 200;
 const MIN_FOOTER = 42;
+const TOP = 52;
+/** 播放器下緣離 --chrome-top 的距離。蓋在播放器下面的全螢幕面板（例如選歌詞版本）要從這裡往下排。 */
+export const YOUTUBE_PLAYER_BOTTOM = TOP + MIN_SIZE + MIN_FOOTER;
 
 const YoutubeMiniPlayer: React.FC = () => {
   const { activeApp } = useOS();
@@ -83,14 +86,14 @@ const YoutubeMiniPlayer: React.FC = () => {
     <div ref={wrapRef} data-youtube-player-surface
       className="absolute left-1/2 z-[54] -translate-x-1/2 pointer-events-none"
       style={{
-        top: 'calc(var(--chrome-top, 0px) + 52px)',
+        top: `calc(var(--chrome-top, 0px) + ${TOP}px)`,
         width: 'min(calc(100% - 24px), 384px)',
         visibility: supported && videoId && fits ? 'visible' : 'hidden',
       }}
     >
       <section aria-label="YouTube 播放器"
         className="pointer-events-auto rounded-xl overflow-hidden bg-black text-white shadow-lg">
-        <div ref={slotRef} data-youtube-host className="w-full" style={{ height: 200 }} />
+        <div ref={slotRef} data-youtube-host className="w-full" style={{ height: MIN_SIZE }} />
         <div ref={controlsRef} className="flex items-center justify-between px-2 gap-2 text-xs" style={{ minHeight: MIN_FOOTER }}>
           <button type="button" onClick={togglePlay} aria-label={playing ? '暫停 YouTube' : '播放或重試 YouTube'}
             className="shrink-0 rounded px-2 py-2">{playing ? '暫停' : youtubePlaybackIssue ? '重試' : '播放'}</button>

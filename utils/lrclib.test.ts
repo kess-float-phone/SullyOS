@@ -20,6 +20,8 @@ describe('guessSongFromYouTube：從影片標題猜歌名歌手', () => {
     ['Shape of You', 'Ed Sheeran - Topic', 'Shape of You', 'Ed Sheeran'],
     ['光年之外 | G.E.M.鄧紫棋', 'GEM鄧紫棋', '光年之外', 'G.E.M.鄧紫棋'],
     ['Adele - Hello [HD]', 'AdeleVEVO', 'Hello', 'Adele'],
+    ['張齊山DanieL - 死磕到底『我們能走到…』', '張齊山DanieL', '死磕到底', '張齊山DanieL'],
+    ['周杰倫 - 【告白氣球】', 'JVR Music', '告白氣球', '周杰倫'],
   ])('%s', (title, channel, track, artist) => {
     expect(guessSongFromYouTube(title, channel)).toEqual({ track, artist });
   });
