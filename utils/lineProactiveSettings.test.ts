@@ -32,6 +32,7 @@ const fetchStub = vi.fn(async (input: string, request?: RequestInit) => {
     if (!legacy) effectiveMs = body.minSpacingMs;
     return Response.json({proactive:{...proactive,...(!legacy && {minSpacingMs:effectiveMs})}});
   }
+  if (path === '/social-suggest') return Response.json({ok:true,postId:'p1',postText:'今天的貓',draft:'這隻貓好像妳',reason:'很可愛',dryRun:true});
   if (path === '/proactive-run') return Response.json(blocked
     ? {ok:true,sent:false,decision:'skip',reason:'quiet_hours_taipei'}
     : {ok:true,sent:true,decision:'send',draft:'LINE 測試訊息'});
@@ -119,4 +120,16 @@ it('sends an explicit manual test request and distinguishes sent from blocked by
   await click(host,'立即測試');
   expect(host.textContent).toContain('現在是安靜時段，他不會發');
   expect(toast).not.toHaveBeenCalledWith('已發送到 LINE','success');
+});
+
+it('生活與感知：試跑社群建議只打 /social-suggest，顯示草稿且不送出', async () => {
+  await render();
+  const section = host.querySelector('section[aria-label="生活與感知"]')!;
+  expect(section).toBeTruthy();
+  await click(section,'試跑社群建議（不會送出）');
+  expect(calls('/social-suggest')).toHaveLength(1);
+  expect(calls('/social-share')).toHaveLength(0);
+  expect(section.textContent).toContain('挑中的貼文：今天的貓');
+  expect(section.textContent).toContain('LINE 草稿（沒有送出）：這隻貓好像妳');
+  expect(toast).toHaveBeenCalledWith('試跑完成，草稿沒有送出','success');
 });
