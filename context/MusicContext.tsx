@@ -18,6 +18,7 @@ import { readLocalTrackFile } from '../utils/localMusic';
 import { trackEvent } from '../utils/analytics';
 import { clearAppleRoleMusic, type RoleMusicProvider } from '../utils/musicTools';
 import { pendingListenInviteStep, type PendingListenInvite } from '../utils/listenTogether';
+import { publishMusicPlaybackStatus } from '../utils/musicPlaybackStatus';
 import { appleTrackId, prepareAppleMusic, searchAppleCatalog, type AppleMusicPlayer } from '../utils/appleMusic';
 import {
   findSyncedLyrics, forgetLyricsForTrack, guessSongFromYouTube, loadSavedLyrics, saveLyricsForTrack,
@@ -573,6 +574,21 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const previousSongRef = useRef<Song | null>(null);
   const listeningTogetherRef = useRef(listeningTogetherWith);
   listeningTogetherRef.current = listeningTogetherWith;
+  // T-36：曲目、播放／暫停、一起聽名單變了就發布一次，給 LINE 快照同步讀（進度取發布當下的值）。
+  const publishedSongIdRef = useRef<number | null>(null);
+  useEffect(() => {
+    // 剛切歌時 progress／duration 可能還是上一首的，這時從 0 算、長度取曲目自帶的。
+    const sameSong = publishedSongIdRef.current === (current?.id ?? null);
+    publishedSongIdRef.current = current?.id ?? null;
+    publishMusicPlaybackStatus(current ? {
+      songId: current.id, title: current.name, artists: current.artists, playing,
+      positionSec: sameSong ? progress : 0,
+      durationSec: current.duration || (sameSong ? duration : 0) || 0,
+      listeningWith: listeningTogetherWith, at: Date.now(),
+    } : null);
+    // progress／duration 刻意不列：每秒都變，只在上面三樣變動時取一次。
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [current?.id, playing, listeningTogetherWith]);
   const [recentTrackChange, setRecentTrackChange] = useState<RecentTrackChange | null>(null);
   useEffect(() => {
     const previousSong = previousSongRef.current;

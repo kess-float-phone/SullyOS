@@ -23,6 +23,7 @@ import { runLineMemoryBridge } from './lineMemoryBridge';
 import { LINE_CUTOVER_PROTOCOL, hasLegacyLineMirror, lineImportLock, readLineLegacyCutover, sameCutover, sealLineLegacyMirrors } from './lineLegacyMigration';
 import { SESSION_SPACE_ID } from './userSpaces';
 export { buildLineSnapshotChar, type LineSnapshotCharacter } from './lineSnapshotProjection';
+import { buildLineListeningNow, type LineListeningNow } from './lineListeningNow';
 import {
   importLineOutbox,
   isLineOutboxCursor,
@@ -73,6 +74,8 @@ export interface LineSnapshotPayload {
   /** 世界認知（T-27）：同一份設定在瀏覽器預算的各場景片段（LINE 私訊／LINE 群聊／
    *  Threads 公開），Worker 原樣拼入、不各平台重設。開關預設關：關閉時不組此欄位。 */
   worldCognitionText?: { linePrivate?: string; lineGroup?: string; threadsPublic?: string };
+  /** T-36：她此刻在 App 放的歌（沒在放就不帶）。Worker 只拼進她本人的 1 對 1 私訊。 */
+  listeningNow?: LineListeningNow;
 }
 
 /** 同步水位（localStorage）：只在後端 ACK 之後更新，絕不在上傳前寫。 */
@@ -198,6 +201,7 @@ export const buildLineSnapshot = async (
   presets?: readonly ApiPreset[],
   tombstones?: string[],
   palace?: OwnerDmPalaceNode[],
+  listening: LineListeningNow | undefined = buildLineListeningNow(char.id),
 ): Promise<LineSnapshotPayload> => {
   const [scheduleText, anniversaryHint, replayTombstones, ownerDmPalace] = await Promise.all([
     ContextBuilder.buildCurrentScheduleContext(char).catch(() => ''),
@@ -241,6 +245,7 @@ export const buildLineSnapshot = async (
     recallSummary: '',
     replayTombstones,
     ...(ownerDmPalace.length ? { ownerDmPalace } : {}),
+    ...(listening ? { listeningNow: listening } : {}),
     // 世界認知開關開啟才帶片段；關閉時 undefined、快照與現行一致。
     worldCognitionText: (() => {
       const linePrivate = buildWorldCognitionPrompt(char.worldCognition, 'line-private');

@@ -649,7 +649,9 @@ export const processBurstRows = async (
     }, [
         ...dmHistory.map(m => ({ role: m.role, content: m.content } satisfies ContextMessage)),
         ...incoming,
-      ], { burstCount: rows.length, group: isGroup });
+      ], { burstCount: rows.length, group: isGroup,
+        // T-36：她在 App 放的歌只進她本人的 1 對 1，群組、聊天室、其他人一律不帶。
+        listeningNow: ownerDm && !isGroup ? snapshot.listeningNow : undefined, nowTs: now() });
   let carriedGroupActivity = false;
   if (route && activityScope) {
     const at = now();

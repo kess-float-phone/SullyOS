@@ -453,6 +453,26 @@ describe('LINE Worker activity continuity, production entrypoint with isolated S
       } finally { f.sqlite.close(); }
     });
 
+    // T-36: what she plays in the App reaches her own 1:1 only, and only while the song lasts.
+    const withListening = (f: Awaited<ReturnType<typeof setup>>) => putSnapshot(f.db, {
+      version: 1, characterId: char, snapshotVersion: 4, uploadedAt: at('12:10'),
+      char: { id: char, name: '角色', systemPrompt: 'P' }, user: { name: 'O' }, recentMessages: [], deviceTimeZone: 'Asia/Taipei',
+      listeningNow: { title: 'LISTENING-FIXTURE', together: true, startedAt: at('12:10'), endsAt: at('12:14') },
+    } satisfies LineSnapshot, at('12:10'));
+
+    it('owner DM hears what she is playing; a group burst does not; a finished song drops out', async () => {
+      const f = await setup({ LINE_MEMORY_CUTOVER_MS: String(at('10:00')), LINE_ACTIVITY_ENABLED: 'false' });
+      try {
+        await withListening(f);
+        await f.process('ol1', '12:11', 'user', '好。');
+        expect(f.prompts.at(-1)!).toContain('LISTENING-FIXTURE');
+        await f.process('ol2', '12:12', 'group', '好。');
+        expect(f.prompts.at(-1)!).not.toContain('LISTENING-FIXTURE');
+        await f.process('ol3', '12:16', 'user', '好。');
+        expect(f.prompts.at(-1)!).not.toContain('LISTENING-FIXTURE');
+      } finally { f.sqlite.close(); }
+    });
+
     it('an uploaded ownerDmMemory field is ignored; only the Worker derives it', async () => {
       const f = await setup({ LINE_MEMORY_CUTOVER_MS: String(at('10:00')), LINE_ACTIVITY_ENABLED: 'false' });
       try {
