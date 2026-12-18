@@ -12,7 +12,9 @@ class FakePlayer {
     where.replaceWith(this.iframe);
   }
   getIframe = () => this.iframe;
-  getCurrentTime = () => 42;
+  time = 42;
+  getCurrentTime = () => this.time;
+  seekTo = vi.fn((t: number) => { this.time = t; });
   destroy = vi.fn(() => this.iframe.remove());
   playVideo = vi.fn(() => this.opts.events.onStateChange({data:1}));
   pauseVideo = vi.fn(() => this.opts.events.onStateChange({data:2}));
@@ -115,5 +117,45 @@ describe('single visible YouTube host', () => {
     await flush();
     expect(instance.destroy).toHaveBeenCalledOnce();
     expect(FakePlayer.created).toHaveLength(2);
+  });
+});
+
+describe('T-31 resume anchor', () => {
+  it('keeps the position while the player is torn down and resumes there after one tap', async () => {
+    const adapter = new YouTubePlayerAdapter();
+    const slot = host();
+    adapter.attach(slot);
+    adapter.load(track, true);
+    await flush();
+    const first = FakePlayer.created[0];
+    first.opts.events.onReady();
+    expect(adapter.getCurrentTime()).toBe(42);
+    adapter.detach(); // back to the home screen
+    expect(adapter.getCurrentTime()).toBe(42);
+    adapter.attach(slot);
+    await flush();
+    const restored = FakePlayer.created[1];
+    expect((restored.opts as unknown as {playerVars:{start?:number}}).playerVars.start).toBe(42);
+    restored.time = 0; // freshly rebuilt, not started yet
+    restored.opts.events.onReady();
+    expect(adapter.getCurrentTime()).toBe(42);
+    adapter.detach();
+    adapter.attach(slot);
+    await flush();
+    expect((FakePlayer.created[2].opts as unknown as {playerVars:{start?:number}}).playerVars.start).toBe(42);
+  });
+
+  it('a seek while torn down moves the anchor; a new video starts from 0', async () => {
+    const adapter = new YouTubePlayerAdapter();
+    const slot = host();
+    adapter.attach(slot);
+    adapter.load(track);
+    await flush();
+    FakePlayer.created[0].opts.events.onReady();
+    adapter.detach();
+    adapter.seekTo(90);
+    expect(adapter.getCurrentTime()).toBe(90);
+    adapter.load({ ...track, id:'yt:ZyXwVu98765', videoId:'ZyXwVu98765' });
+    expect(adapter.getCurrentTime()).toBe(0);
   });
 });

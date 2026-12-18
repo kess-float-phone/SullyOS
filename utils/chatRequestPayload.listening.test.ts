@@ -1,6 +1,6 @@
 /**
  * 共听上下文推导（Dot 的设计：聊天里要带歌名 + 位置 + 暂停状态）：
- * 位置 = 一起听会话估算优先，没有会话用快照实时进度；暂停时上下文还在，
+ * 位置 = 快照真实採樣进度优先，没有採樣才用一起听会话估算；暂停时上下文还在，
  * playing=false、位置停在最后那一点；一起听不要求正在播放。
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -46,15 +46,15 @@ describe('deriveListeningFromSnapshot：歌名 + 位置 + 暂停状态', () => {
     expect(isListeningTogether).toBe(true);
   });
 
-  it('有一起听会话：位置用会话估算（暂停会话停在锚点）', () => {
+  it('有一起听会话：位置仍取快照真实採樣，会话估算只在没有採樣时当后备', () => {
     const session = createListeningSession({
       ownerId: 'user-1', characterId: 'char-1', track: TRACK,
       status: 'paused', positionSec: 100, nowMs: 1000,
     });
-    const { userListeningContext } = deriveListeningFromSnapshot(
-      snap({ listeningSession: session, progress: 83 }), 'char-1',
-    );
-    expect(userListeningContext?.positionSec).toBe(100);
+    const sampled = deriveListeningFromSnapshot(snap({ listeningSession: session, progress: 83 }), 'char-1');
+    expect(sampled.userListeningContext?.positionSec).toBe(83);
+    const fallback = deriveListeningFromSnapshot(snap({ listeningSession: session, progress: 0 }), 'char-1');
+    expect(fallback.userListeningContext?.positionSec).toBe(100);
   });
 
   it('快照没有实时时长：总时长回退到歌曲元数据（秒）', () => {
@@ -63,9 +63,9 @@ describe('deriveListeningFromSnapshot：歌名 + 位置 + 暂停状态', () => {
   });
 
   it('有歌词时窗口是前后各 2 行、activeIdx 对齐', () => {
-    const lyric = ['a', 'b', 'c', 'd', 'e'].map((text, i) => ({ time: i * 5, text }));
+    const lyric = ['a', 'b', 'c', 'd', 'e'].map((text, i) => ({ t: i * 5, text }));
     const { userListeningContext } = deriveListeningFromSnapshot(
-      snap({ current:{...snap().current,local:true,source:undefined,videoId:undefined}, lyric, activeLyricIdx: 2 }), 'char-1',
+      snap({ current:{...snap().current,local:true,source:undefined,videoId:undefined}, lyric, progress: 12 }), 'char-1',
     );
     expect(userListeningContext?.lyricWindow).toEqual(['a', 'b', 'c', 'd', 'e']);
     expect(userListeningContext?.activeIdx).toBe(2);
@@ -172,11 +172,18 @@ it('fails open to the frozen song info if enrichment stalls', async () => {
 
 it('YouTube 只有版本吻合、帶時間戳的歌詞（lyricSynced）才標出目前那一行', () => {
   const lines = [{t:0,text:'第一句'},{t:10,text:'第二句'},{t:20,text:'第三句'}];
-  const synced = snap({lyric:lines,activeLyricIdx:1,lyricSynced:true});
+  const synced = snap({lyric:lines,progress:12,lyricSynced:true});
   expect(deriveListeningFromSnapshot(synced,'c1').userListeningContext).toMatchObject({
     lyricWindow:['第一句','第二句','第三句'],activeIdx:1,
   });
   // 沒標 lyricSynced（例如還在找、或是上一首殘留）就照舊不給歌詞，也不拿簡介當歌詞。
   const unsynced = snap({lyric:lines,activeLyricIdx:1});
   expect(deriveListeningFromSnapshot(unsynced,'c1').userListeningContext?.lyricWindow).toEqual([]);
+});
+
+it('T-31：歌詞那一行用同一個位置和時間戳算，不信快照裡過期的 activeLyricIdx', () => {
+  const lines = [{t:0,text:'第一句'},{t:10,text:'第二句'},{t:20,text:'第三句'},{t:30,text:'第四句'}];
+  const ctx = deriveListeningFromSnapshot(snap({lyric:lines,activeLyricIdx:0,progress:25,lyricSynced:true}),'c1').userListeningContext;
+  expect(ctx).toMatchObject({positionSec:25,lyricWindow:['第一句','第二句','第三句','第四句']});
+  expect(ctx?.lyricWindow[ctx.activeIdx]).toBe('第三句');
 });

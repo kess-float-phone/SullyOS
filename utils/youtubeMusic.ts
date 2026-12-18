@@ -252,7 +252,8 @@ export class YouTubePlayerAdapter implements MusicPlayerAdapter {
     this.requestedPlay = false;
     if (this.player) {
       if (this.ready && !this.failed && this.pendingTrack?.videoId === this.mountedVideoId) {
-        try { this.resumeAtSec = this.player.getCurrentTime?.() || 0; } catch {}
+        // 剛重建、還沒開始播時 getCurrentTime 可能是 0：不拿它蓋掉原本的續播錨點。
+        try { const t = this.player.getCurrentTime?.() || 0; if (t > 0) this.resumeAtSec = t; } catch {}
       }
       try { this.player.pauseVideo(); } catch {}
       try { this.player.destroy(); } catch {}
@@ -391,10 +392,18 @@ export class YouTubePlayerAdapter implements MusicPlayerAdapter {
   pause(): void { try { this.player?.pauseVideo(); } catch {} }
   seekTo(seconds: number): void {
     if (!isFinite(seconds) || seconds < 0) return;
+    // 播放器被拆掉時拖進度也記下來，下次建播放器從這裡開始。
+    this.resumeAtSec = seconds;
     try { this.player?.seekTo(seconds, true); } catch {}
   }
+  /**
+   * 目前位置。播放器拆掉（回桌面、鎖屏、空間不夠）或剛重建還沒開始播時，回傳續播錨點
+   * resumeAtSec，不回 0：進度條、歌詞和角色看到的位置都停在斷點。
+   */
   getCurrentTime(): number {
-    try { return this.player?.getCurrentTime?.() || 0; } catch { return 0; }
+    let live = 0;
+    try { live = (this.ready && this.player?.getCurrentTime?.()) || 0; } catch {}
+    return live > 0 ? live : this.resumeAtSec;
   }
   getDuration(): number {
     try {
