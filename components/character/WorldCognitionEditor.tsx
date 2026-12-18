@@ -15,8 +15,9 @@ import {
 } from '../../utils/worldCognition';
 
 /**
- * 世界認知編輯器第一期 A：本地表單＋範圍解析＋唯讀差異預覽。
- * 不接提示組裝、不自動影響線上生成；儲存只寫角色設定欄位。
+ * 世界認知編輯器（T-27 A＋B 期）：本地表單＋範圍解析＋唯讀預覽＋接入開關。
+ * 開關預設關：關閉時僅預覽、不影響生成；開啟才接入 App 私聊提示組裝，
+ * 群聊／跨平台尚未接入。儲存只寫角色設定欄位。
  */
 export default function WorldCognitionEditor({ characterId, value, onChange }: {
   characterId: string;
@@ -33,7 +34,7 @@ export default function WorldCognitionEditor({ characterId, value, onChange }: {
   const resolved = resolveWorldCognitionScope(draft, scope);
   const preview = buildWorldCognitionPreview(draft, scope);
   const diff = diffWorldCognition(saved, draft);
-  const dirty = diff.added.length + diff.changed.length + diff.removed.length > 0;
+  const dirty = diff.added.length + diff.changed.length + diff.removed.length > 0 || (saved.enabled === true) !== (draft.enabled === true);
 
   const patchRule = (id: string, patch: Partial<WorldCognitionRule>) =>
     setDraft((d) => ({ ...d, rules: d.rules.map((r) => (r.id === id ? { ...r, ...patch } : r)) }));
@@ -46,7 +47,7 @@ export default function WorldCognitionEditor({ characterId, value, onChange }: {
         channels: [], shareLimit: 'private', sourceNote: '',
       }],
     }));
-  const save = () => onChange(draft.rules.length ? normalizeWorldCognition(draft) : undefined);
+  const save = () => onChange(draft.rules.length || draft.enabled ? normalizeWorldCognition(draft) : undefined);
 
   const inputCls = 'w-full bg-slate-50 rounded-2xl px-3 py-2.5 text-sm text-slate-700 border border-slate-200 outline-none focus:ring-1 focus:ring-primary/30';
   const labelCls = 'text-[10px] font-bold text-slate-400 uppercase tracking-widest block mb-1';
@@ -56,9 +57,15 @@ export default function WorldCognitionEditor({ characterId, value, onChange }: {
       <div>
         <p className="text-xs font-bold text-slate-700">世界認知</p>
         <p className="text-[11px] text-slate-400 mt-1 leading-relaxed">
-          分清角色原作／架空世界、糯米小手機與現實事件。第一期只做本地編輯與預覽，
-          尚未接入生成，不會自動影響聊天、群聊或公開發文；沒有規則時維持原本行為。
+          分清角色原作／架空世界、糯米小手機與現實事件。開關預設關閉：關閉時只做
+          本地編輯與預覽，不影響生成；開啟後僅接入 App 私聊，群聊與公開發文尚未接入。
+          沒有規則時維持原本行為。
         </p>
+        <label className="flex items-center gap-2 mt-3 cursor-pointer">
+          <input type="checkbox" checked={draft.enabled === true}
+            onChange={(e) => setDraft((d) => ({ ...d, enabled: e.target.checked }))} />
+          <span className="text-xs font-bold text-slate-700">接入 App 私聊（預設關，開啟前請先確認預覽片段）</span>
+        </label>
       </div>
 
       {draft.rules.map((rule) => (
