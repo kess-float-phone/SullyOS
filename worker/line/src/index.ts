@@ -514,7 +514,7 @@ export const processBurstRows = async (
   if (!characterId) {
     return { ok: false, note: '尚未綁定角色（line_bot_config.character_id 為空）' };
   }
-  const snapshot = await getSnapshot(env.DB, characterId, env.LINE_MEMORY_CUTOVER_MS !== undefined);
+  const snapshot = await getSnapshot(env.DB, characterId, env.LINE_MEMORY_CUTOVER_MS !== undefined, readCutover(env));
   if (!snapshot) {
     deps.log?.('error', { reason: 'no_snapshot' });
     return { ok: false, note: '尚無快照（瀏覽器未上傳 /line-snapshot）' };
@@ -639,7 +639,11 @@ export const processBurstRows = async (
   const incoming: ContextMessage[] = userContents.map(content => ({ role: 'user', content }));
   const messages = route?.origin === 'line_group'
     ? groupActivityMessages(env, incoming)
-    : buildLineCharacterRequest({ ...snapshot, recentMessages: dmHistory }, [
+    : buildLineCharacterRequest({
+      ...snapshot, recentMessages: dmHistory,
+      // Date-proven memory reaches the owner's own 1:1 prompt only, never a group or room.
+      ...(ownerDm && snapshot.ownerDmMemory ? { char: { ...snapshot.char, ...snapshot.ownerDmMemory } } : {}),
+    }, [
         ...dmHistory.map(m => ({ role: m.role, content: m.content } satisfies ContextMessage)),
         ...incoming,
       ], { burstCount: rows.length, group: isGroup });

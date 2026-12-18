@@ -176,6 +176,7 @@ import { resolveWorldbookCategoryMeta, upsertMountedWorldbooks } from '../utils/
 import { foldLineChatMessages, LINE_RECORD_CHANGED_EVENT } from '../utils/lineChatDisplay';
 import LineFoldRow, { LineRecordRows } from '../components/chat/LineFoldRow';
 import { listLineChatRecord, type LineChatRecordItem } from '../utils/lineConversationMemory';
+import { shouldAutoReplyToListenInvite } from '../utils/listenInviteReply';
 
 const CollaborationWindow = React.lazy(() => import('../features/collaboration/CollaborationWindow'));
 
@@ -198,7 +199,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
     const osAppearanceFonts = useMemo(() => appearancePresets.flatMap(preset => preset.theme.customFont?.startsWith('data:')
         ? [{ name: preset.name, source: preset.theme.customFont }] : []), [appearancePresets]);
     const { activeApp, characters, activeCharacterId: osActiveCharacterId, setActiveCharacterId, addCharacter, updateCharacter, updateUserProfile, apiConfig, updateApiConfig, apiPresets, availableModels, addApiPreset, closeApp, openApp, customThemes, addCustomTheme, removeCustomTheme, worldbooks, addWorldbook, updateTheme, saveAppearancePreset, addToast, showError, userProfile, lastMsgTimestamp, groups, characterGroups, clearUnread, unreadMessages, realtimeConfig, memoryPalaceConfig, updateMemoryPalaceConfig, remoteVectorConfig, theme: baseOsTheme, openDateWithChar, openAppManagerToInstall } = useOS();
-    const { current: musicCurrent, inviteListeningPartner, listeningTogetherWith } = useMusic();
+    const { current: musicCurrent, inviteListeningPartner, listeningTogetherWith, recentUserInvite } = useMusic();
     const wardrobeCharacter = characters.find(c=>c.id===osActiveCharacterId) || characters[0];
     const [trial,setTrial] = useState<(ChatDecorationTrial & {ownerId:string}) | null>(null);
     // 装扮试用能换一个角色预览聊天；那个角色的窗口被锁着时不给预览，否则锁被绕过、未读也会被清掉。
@@ -569,6 +570,24 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
     });
     const isTypingRef = useRef(isTyping);
     isTypingRef.current = isTyping;
+
+    // T-34：邀他一起聽之後，若正開著跟他的私聊，自動觸發一次既有生成讓他回「來了」。
+    // 守門與 10 分鐘節流見 utils/listenInviteReply.ts；不存假訊息、不走主動訊息、不設計時器。
+    const autoInviteReplyRef = useRef<number | null>(null);
+    useEffect(() => {
+        // 訊息還沒載入（剛打開私聊）時先不觸發，載入後這個 effect 會再跑一次。
+        if (!char || !recentUserInvite || !messages.length || autoInviteReplyRef.current === recentUserInvite.at) return;
+        const foreground = (activeApp === AppID.Chat || !!homePhone) && document.visibilityState === 'visible';
+        if (!shouldAutoReplyToListenInvite({
+            invite: recentUserInvite, charId: char.id,
+            listeningTogether: listeningTogetherWith.includes(char.id),
+            foreground, typing: isTyping,
+        })) return;
+        autoInviteReplyRef.current = recentUserInvite.at;
+        void triggerAI(messages);
+        // 只看邀請本身與守門條件；messages 變動不該再觸發。
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [recentUserInvite, char?.id, listeningTogetherWith, isTyping, activeApp, homePhone, messages.length > 0]);
 
     // --- Voice TTS for chat messages ---
     interface VoiceData { url: string; originalText: string; spokenText?: string; lang?: string; favorite?: boolean; recording?: StreamedVoice; }

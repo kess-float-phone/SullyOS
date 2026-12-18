@@ -367,5 +367,58 @@ describe('LINE Worker activity continuity, production entrypoint with isolated S
       } finally { f.sqlite.close(); }
     });
   });
+
+  describe('cutover keeps date-proven memory for the owner 1:1 prompt only', () => {
+    const withMemories = (f: Awaited<ReturnType<typeof setup>>) => putSnapshot(f.db, {
+      version: 1, characterId: char, snapshotVersion: 2, uploadedAt: at('12:00'),
+      char: {
+        id: char, name: '角色', systemPrompt: 'PRIVATE-PERSONA-FIXTURE',
+        memories: [
+          { date: '2026-12-15', summary: 'BEFORE-CUTOVER-MEMORY' },
+          { date: '2026-12-16', summary: 'CUTOVER-DAY-MEMORY' },
+          { date: '2026年12月17日', summary: 'AFTER-CUTOVER-MEMORY' },
+        ],
+        activeMemoryMonths: ['2026-12'],
+        refinedMemories: { '2026-11': 'OLD-MONTH-SUMMARY', '2026-12': 'CUTOVER-MONTH-SUMMARY', '2027-01': 'LATER-MONTH-SUMMARY' },
+        impression: { version: 1, lastUpdated: 0, value_map: { likes: ['UNDATED-IMPRESSION'] } } as never,
+      },
+      user: { name: 'PRIVATE-OWNER-FIXTURE' }, deviceTimeZone: 'Asia/Taipei', recentMessages: [],
+    } satisfies LineSnapshot, at('12:00'));
+
+    it('owner DM sees only memory dated after the cutover day; undated and earlier memory stays out', async () => {
+      const f = await setup({ LINE_MEMORY_CUTOVER_MS: String(at('10:00')), LINE_ACTIVITY_ENABLED: 'false' });
+      try {
+        await withMemories(f);
+        await f.process('om1', '12:11', 'user', '好。');
+        const system = f.prompts.at(-1)!;
+        expect(system).toContain('AFTER-CUTOVER-MEMORY');
+        expect(system).toContain('LATER-MONTH-SUMMARY');
+        expect(system).not.toMatch(/BEFORE-CUTOVER-MEMORY|CUTOVER-DAY-MEMORY|OLD-MONTH-SUMMARY|CUTOVER-MONTH-SUMMARY|UNDATED-IMPRESSION/);
+      } finally { f.sqlite.close(); }
+    });
+
+    it('a group burst gets none of it', async () => {
+      const f = await setup({ LINE_MEMORY_CUTOVER_MS: String(at('10:00')), LINE_ACTIVITY_ENABLED: 'false' });
+      try {
+        await withMemories(f);
+        await f.process('og1', '12:11', 'group', '好。');
+        expect(f.prompts.at(-1)!).not.toMatch(/AFTER-CUTOVER-MEMORY|LATER-MONTH-SUMMARY/);
+      } finally { f.sqlite.close(); }
+    });
+
+    it('an uploaded ownerDmMemory field is ignored; only the Worker derives it', async () => {
+      const f = await setup({ LINE_MEMORY_CUTOVER_MS: String(at('10:00')), LINE_ACTIVITY_ENABLED: 'false' });
+      try {
+        await putSnapshot(f.db, {
+          version: 1, characterId: char, snapshotVersion: 3, uploadedAt: at('12:00'),
+          char: { id: char, name: '角色', systemPrompt: 'P', activeMemoryMonths: ['2026-12'] },
+          user: { name: 'O' }, recentMessages: [], deviceTimeZone: 'Asia/Taipei',
+          ownerDmMemory: { memories: [{ date: '2026-12-15', summary: 'SMUGGLED-MEMORY' }], activeMemoryMonths: ['2026-12'] },
+        } satisfies LineSnapshot, at('12:00'));
+        await f.process('os1', '12:11', 'user', '好。');
+        expect(f.prompts.at(-1)!).not.toContain('SMUGGLED-MEMORY');
+      } finally { f.sqlite.close(); }
+    });
+  });
 });
 

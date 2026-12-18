@@ -414,13 +414,38 @@ var reclaimStaleProcessing = async (db, nowMs4) => {
     ids: ids.slice(0, requeued)
   };
 };
-var getSnapshot = async (db, characterId, excludeLegacy = false) => {
+var localDay = (ms, timeZone) => {
+  const format = (zone) => new Intl.DateTimeFormat("en-CA", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit" }).format(ms);
+  try {
+    return format(timeZone || "Pacific/Kiritimati");
+  } catch {
+    return format("Pacific/Kiritimati");
+  }
+};
+var memoryDay = (date) => {
+  const parts = date.replace(/[/年月]/g, "-").replace("\u65E5", "").trim().split("-");
+  if (parts.length < 3 || !/^\d{4}$/.test(parts[0])) return null;
+  return `${parts[0]}-${parts[1].padStart(2, "0")}-${parts[2].padStart(2, "0")}`;
+};
+function provenOwnerDmMemory(char, cutoverMs, timeZone) {
+  const day = localDay(cutoverMs, timeZone);
+  const month = day.slice(0, 7);
+  const memories = (char.memories || []).filter((m) => m.mood !== "palace" && typeof m.date === "string" && typeof m.summary === "string" && (memoryDay(m.date) ?? "") > day);
+  const refined = Object.entries(char.refinedMemories || {}).filter(([key, summary]) => /^\d{4}-\d{2}$/.test(key) && key > month && typeof summary === "string");
+  const months = new Set(memories.map((m) => memoryDay(m.date).slice(0, 7)));
+  return {
+    memories,
+    refinedMemories: Object.fromEntries(refined),
+    activeMemoryMonths: (char.activeMemoryMonths || []).filter((m) => months.has(m))
+  };
+}
+var getSnapshot = async (db, characterId, excludeLegacy = false, cutoverMs) => {
   const row = await db.prepare(
     `SELECT snapshot_json FROM line_context_snapshots WHERE character_id = ?`
   ).bind(characterId).first();
   if (!row) return null;
   try {
-    const snapshot = JSON.parse(row.snapshot_json);
+    const { ownerDmMemory: _uploaded, ...snapshot } = JSON.parse(row.snapshot_json);
     if (!excludeLegacy) return snapshot;
     const {
       memories,
@@ -441,7 +466,8 @@ var getSnapshot = async (db, characterId, excludeLegacy = false) => {
       scheduleText,
       ...rest
     } = snapshot;
-    return { ...rest, char, recentMessages: [] };
+    const ownerDmMemory = typeof cutoverMs === "number" ? provenOwnerDmMemory(snapshot.char, cutoverMs, snapshot.deviceTimeZone) : void 0;
+    return { ...rest, char, recentMessages: [], ...ownerDmMemory ? { ownerDmMemory } : {} };
   } catch {
     return null;
   }
@@ -5695,7 +5721,7 @@ var processBurstRows = async (env, rows, deps = {}) => {
   if (!characterId) {
     return { ok: false, note: "\u5C1A\u672A\u7D81\u5B9A\u89D2\u8272\uFF08line_bot_config.character_id \u70BA\u7A7A\uFF09" };
   }
-  const snapshot = await getSnapshot(env.DB, characterId, env.LINE_MEMORY_CUTOVER_MS !== void 0);
+  const snapshot = await getSnapshot(env.DB, characterId, env.LINE_MEMORY_CUTOVER_MS !== void 0, readCutover(env));
   if (!snapshot) {
     deps.log?.("error", { reason: "no_snapshot" });
     return { ok: false, note: "\u5C1A\u7121\u5FEB\u7167\uFF08\u700F\u89BD\u5668\u672A\u4E0A\u50B3 /line-snapshot\uFF09" };
@@ -5810,7 +5836,12 @@ var processBurstRows = async (env, rows, deps = {}) => {
   const cutover = readCutover(env);
   const dmHistory = ownerDm && cutover !== null ? (await readVerifiedOwnerDmHistory(env.DB, characterId, ownerUserId, rows.map((row) => row.id), 30, cutover ?? 0)).map((message) => ({ role: message.role, content: message.content, timestamp: message.created_at })) : route || cutover !== void 0 ? [] : snapshot.recentMessages;
   const incoming = userContents.map((content) => ({ role: "user", content }));
-  const messages = route?.origin === "line_group" ? groupActivityMessages(env, incoming) : buildLineCharacterRequest({ ...snapshot, recentMessages: dmHistory }, [
+  const messages = route?.origin === "line_group" ? groupActivityMessages(env, incoming) : buildLineCharacterRequest({
+    ...snapshot,
+    recentMessages: dmHistory,
+    // Date-proven memory reaches the owner's own 1:1 prompt only, never a group or room.
+    ...ownerDm && snapshot.ownerDmMemory ? { char: { ...snapshot.char, ...snapshot.ownerDmMemory } } : {}
+  }, [
     ...dmHistory.map((m) => ({ role: m.role, content: m.content })),
     ...incoming
   ], { burstCount: rows.length, group: isGroup });

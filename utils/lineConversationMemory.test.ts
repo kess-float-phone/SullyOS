@@ -3,7 +3,7 @@ import type { CharacterProfile, MemoryFragment } from '../types';
 import { DB, openDB } from './db';
 import { MemoryNodeDB, MemoryVectorDB } from './memoryPalace/db';
 import type { MemoryNode } from './memoryPalace/types';
-import { claim, receipts, receive, settle } from './lineReceipts';
+import { claim, exportLineMemoryTombstones, receipts, receive, settle } from './lineReceipts';
 import { lineImportLock, sealLineLegacyMirrors } from './lineLegacyMigration';
 import { deleteAllLineConversationMemories, deleteLineConversationMemories, deleteLineConversationMemory, discardPendingLineMemoryReceipts, excludeLineConversationMemories, groupLineConversationRuns, includeLineConversationMemories, listLineChatRecord, listLineConversationMemories, type LineConversationMemoryRow } from './lineConversationMemory';
 import { SESSION_SPACE_ID } from './userSpaces';
@@ -208,6 +208,12 @@ describe('receipt-scoped LINE memory management', () => {
         expect(claimed.sort()).toEqual(['合成 LINE 原文', '角色回覆 42'].sort());
         const states = (await receipts(id)).filter(r => r.role === 'assistant').map(r => [r.eventId, r.state]);
         expect(states).toEqual(expect.arrayContaining([['event-40', 'opted_out'], ['event-41', 'opted_out'], ['event-42', 'empty']]));
+        // The replies are opted out only through their quotes, so the backup carries no exclusion of their own.
+        const hash = async (key: string) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key)))]
+            .map(b => b.toString(16).padStart(2, '0')).join('');
+        const exported = (await exportLineMemoryTombstones())?.replay?.decisions.map(d => d[0]) ?? [];
+        for (const n of [40, 41]) expect(exported).not.toContain(await hash(JSON.stringify([scope, id, 'reply', `event-${n}`])));
+        expect(exported).toContain(await hash(JSON.stringify([scope, id, 'event', 'event-41'])));
     });
 });
 

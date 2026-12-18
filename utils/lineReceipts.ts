@@ -395,9 +395,11 @@ export async function exportLineMemoryTombstones(space = SESSION_SPACE_ID): Prom
       cursor.onsuccess = () => {
         const row = cursor.result?.value as Receipt | undefined;
         if (!row) return;
+        // Event keys only: a reply's opted_out state may be inherited from its paired quote, and
+        // exporting it would freeze that into an exclusion of its own. Replies export only their
+        // explicit replay decisions.
         if (row.state === 'opted_out' && typeof row.original === 'string' && row.eventId
-          && (row.key === JSON.stringify([row.scope, row.charId, 'event', row.eventId])
-            || row.key === JSON.stringify([row.scope, row.charId, 'reply', row.eventId])))
+          && row.key === JSON.stringify([row.scope, row.charId, 'event', row.eventId]))
           legacy.push(row.key);
         cursor.result!.continue();
       };
