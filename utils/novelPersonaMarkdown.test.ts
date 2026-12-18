@@ -24,4 +24,11 @@ describe('parsePersonaMarkdown', () => {
         const sections = parsePersonaMarkdown('**核心性格**: 冷静\n**笔触**: 简洁');
         expect(sections.map(sec => [sec.title, sec.content])).toEqual([['核心性格', ['冷静']], ['笔触', ['简洁']]]);
     });
+
+    it('繁中預設範本標題照常拆分且圖示對得上', () => {
+        const sections = parsePersonaMarkdown('**核心性格**: 冷靜\n**筆觸**: 簡潔\n**審美**: 克制');
+        expect(sections.map(sec => [sec.title, sec.icon])).toEqual([
+            ['核心性格', '💎'], ['筆觸', '🖌️'], ['審美', '✨'],
+        ]);
+    });
 });
