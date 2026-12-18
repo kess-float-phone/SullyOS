@@ -166,7 +166,7 @@ export interface D1PreparedStatement {
 export interface D1Database {
   prepare(sql: string): D1PreparedStatement;
   exec(sql: string): Promise<unknown>;
-  batch?(statements: D1PreparedStatement[]): Promise<unknown[]>;
+  batch?(statements: Array<D1PreparedStatement | ReturnType<D1PreparedStatement['bind']>>): Promise<unknown[]>;
 }
 export interface ExecutionContext {
   waitUntil(promise: Promise<unknown>): void;

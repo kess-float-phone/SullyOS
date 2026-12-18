@@ -3,6 +3,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ensureSchema, getBotConfig, setBotConfigFields, type SqlExecutor } from './db';
 import { ensureScopedMemorySchema, LEGACY_MEMORY_MIGRATION, listScopedMemories, memoryBinding, writeScopedMemory } from './memoryScope';
 import { LINE_DERIVED_VISIBILITY_DDL, readLineDerivedVisibility, setLineDerivedVisibility } from './lineDerivedVisibility';
+import { LINE_DERIVED_PROVENANCE_DDL, LINE_DERIVED_PROVENANCE_EVENT_INDEX, listLineDerivedItemIds, writeLineDerivedItem } from './lineDerivedProvenance';
+import type { D1Database } from './types';
 import { currentScope } from './lineImportScope';
 import { handleProactiveRequest, type ProactiveEnv } from './proactive';
 
@@ -271,5 +273,75 @@ describe('T-53 reversible event visibility in isolated SQLite', () => {
         const otherOwner = memoryBinding(await getBotConfig(f.db))!;
         expect(await setLineDerivedVisibility(f.db, original, 'exact', true, 0)).toEqual({ status: 'conflict' });
         expect(await readLineDerivedVisibility(f.db, otherOwner, 'exact')).toEqual({ excluded: false, revision: 0 });
+    });
+});
+
+
+describe('T-53 derived writes and exact provenance, in one SQLite transaction', () => {
+    const row = (id: string) => ({ id, hash: 'fixture', kind: 'fact', source: 'line',
+        content: 'derived-only test fixture', speaker: null, relatedId: null });
+
+    function derivedFixture() {
+        const f = fixture();
+        const db = {
+            ...f.db,
+            batch: async (statements: Array<{ run(): Promise<unknown> }>) => {
+                f.sql.exec('BEGIN');
+                try {
+                    const out = [];
+                    for (const statement of statements) out.push(await statement.run());
+                    f.sql.exec('COMMIT');
+                    return out;
+                } catch (e) {
+                    f.sql.exec('ROLLBACK');
+                    throw e;
+                }
+            },
+        } as unknown as D1Database;
+        const init = async () => {
+            await f.bind('A', 'owner-one');
+            await ensureScopedMemorySchema(f.db);
+            f.sql.exec(LINE_DERIVED_PROVENANCE_DDL);
+            f.sql.exec(LINE_DERIVED_PROVENANCE_EVENT_INDEX);
+            return memoryBinding(await getBotConfig(f.db))!;
+        };
+        return { ...f, derivedDb: db, init };
+    }
+
+    it('maps only fresh writes; similar IDs, conflicting events, and unknown historical rows remain unrelated', async () => {
+        const f = derivedFixture();
+        const scope = await f.init();
+        expect(await writeScopedMemory(f.db, scope, row('historical'), 1)).toBe('upserted');
+        expect(await writeLineDerivedItem(f.derivedDb, scope, 'event', row('historical'), 2)).toBe(false);
+        expect(await writeLineDerivedItem(f.derivedDb, scope, 'event', row('shared'), 2)).toBe(true);
+        expect(await writeLineDerivedItem(f.derivedDb, scope, 'event', row('second'), 3)).toBe(true);
+        expect(await writeLineDerivedItem(f.derivedDb, scope, 'event-other', row('shared'), 3)).toBe(false);
+        expect(await writeLineDerivedItem(f.derivedDb, scope, 'event-other', row('shared-extra'), 3)).toBe(true);
+        expect(await listLineDerivedItemIds(f.db, scope, 'event')).toEqual(['second', 'shared']);
+        expect(await listLineDerivedItemIds(f.db, scope, 'event-other')).toEqual(['shared-extra']);
+        expect(await writeLineDerivedItem(f.derivedDb, scope, 'event', row('shared'), 9)).toBe(false);
+        await f.bind('B', 'owner-two');
+        const next = memoryBinding(await getBotConfig(f.db))!;
+        expect(await listLineDerivedItemIds(f.db, scope, 'event')).toEqual([]);
+        expect(await listLineDerivedItemIds(f.db, next, 'event')).toEqual([]);
+        expect(await writeLineDerivedItem(f.derivedDb, scope, 'event', row('stale'), 9)).toBe(false);
+        expect(await writeLineDerivedItem(f.derivedDb, next, 'event', row('shared'), 9)).toBe(true);
+    });
+
+    it('leaves neither an item nor a mapping after a write failure and never creates a missing historical mapping', async () => {
+        const f = derivedFixture();
+        const scope = await f.init();
+        f.onRun(statement => {
+            if (statement.startsWith('INSERT INTO memory_items')) throw new Error('synthetic write failure');
+        });
+        await expect(writeLineDerivedItem(f.derivedDb, scope, 'event', row('retry'), 1)).rejects.toThrow('synthetic write failure');
+        expect(await listLineDerivedItemIds(f.db, scope, 'event')).toEqual([]);
+        expect(await listScopedMemories(f.db, scope)).toEqual([]);
+        f.onRun(undefined);
+        const v = await f.version();
+        expect(await f.put(v, { id: 'retry', status: 'deleted' })).toMatchObject({ deleted: 1 });
+        expect(await writeLineDerivedItem(f.derivedDb, scope, 'event', row('retry'), 2)).toBe(false);
+        expect(await listLineDerivedItemIds(f.db, scope, 'event')).toEqual([]);
+        expect(await listScopedMemories(f.db, scope)).toEqual([]);
     });
 });
