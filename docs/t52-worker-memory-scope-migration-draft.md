@@ -29,3 +29,13 @@
 - 若設有 `LINE_OWNER_USER_ID`，須與 D1 已鎖定擁有者一致；缺少可信綁定或不一致就不接管舊列。手動還原 D1、移轉環境或換 channel，沿用既有的 `LINE_MEMORY_GENERATION` 輪替規則。
 - 正式切換由 Caleb 審查及執行。先用隔離 D1 合成資料驗證；停舊 Worker 的記憶入口及相關背景路徑，將 `LEGACY_MEMORY_MIGRATION` 的 prepared statements 以單一 D1 `batch()` 執行。只隔離舊表、建立新表與墓碑，不複製、不刪舊資料。無舊表的新安裝可以初始化；有 legacy 表但缺新表或墓碑時停止，不猜測補造。不要把測試用的 SQLite BEGIN/COMMIT 傳給 D1。參考 [Cloudflare D1 交易說明](https://developers.cloudflare.com/d1/sql-api/sql-statements/#transactions)。
 - 若需停止讀寫，用新版的 `LINE_SCOPED_MEMORY_DISABLED=true`，阻止舊 Worker 接手；停用不恢復舊資料可見性。本次未查詢或操作正式 D1。
+
+## 切換操作手冊（僅供 Caleb 核准及執行）
+
+**放行前**：記錄候選 commit／Worker bundle、目標部署與 D1 綁定、執行者、恢復負責人、核准窗口與 CI 三項結果；若同時有其他 LINE Worker 發版，先對齊最終候選版本並在隔離 D1 重跑。通知已知第三方同步客戶端更新綁定版本協議。備妥受控備份／書籤與保留方式，不把 Token、綁定版本、擁有者 ID 或記憶內容寫入報告。下述正式操作均未執行。
+
+1. **先隔離流量，再切表。** 確認所有能接觸同一份 D1 的舊 Worker 入口、cron、Queue 消費者及在途任務已停用或排空；不能只停 HTTP 路由。記錄確認證據。若無法證實舊版本已退出，停止切換。
+2. **唯讀確認結構，不讀正文。** 目標 DB 與預期綁定一致後，只檢查表名、欄位、鍵和索引。只遇到完整舊表，且不存在 `memory_items_legacy_t52`／新版墓碑表時，才使用候選版本的 `LEGACY_MEMORY_MIGRATION` 並由已授權工具以單一 D1 `batch()` 執行；不可拆成數次遠端命令。查到既有完整新版時不重跑；新安裝與半套結構各自處理，不能覆寫任何舊表。失敗先維持停用，確認整批是否回滾，不自動重試。
+3. **新版先保持停讀寫。** 核對 legacy 表仍在、新表主鍵為 `(character_id, memory_epoch, item_id)`、墓碑主鍵為 `(owner_user_id, character_id, id)`。載入候選 Worker，記憶停用開關保持 `LINE_SCOPED_MEMORY_DISABLED=true`；用已驗證的 `GET /memory-sync/binding` 確認回 `503 memory_scope_disabled`。不要用正式記憶、真實對話或真實推送驗證。
+4. **放行與觀測。** Caleb 核准移除停用開關後，先用已驗證的 metadata 請求確認 `GET /memory-sync/binding` 可用，不保存回傳版本。記錄候選版本、狀態碼、時間與結構檢核結果。舊客戶端缺版本回 428、失效批次回 409、隔離與墓碑行為以隔離合成資料的驗證為準；若出現非預期 5xx、結構或部署不一致，立即回到停用狀態。
+5. **失敗只採停用或向前修復。** 重新設 `LINE_SCOPED_MEMORY_DISABLED=true` 並驗證 503；做不到就停止相關流量及背景消費，不讓任何舊 Worker 恢復這條記憶路徑。保留新表、legacy 表及墓碑。不得把隔離舊表改回可讀、直接還原舊版本或把較舊備份覆蓋現行墓碑；正式資料還原須另案核准並驗證刪除記錄不復活。
