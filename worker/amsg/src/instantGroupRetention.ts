@@ -2,6 +2,7 @@ import { decryptFromStorage, deriveUserEncryptionKey } from '@rei-standard/amsg-
 import { INSTANT_GROUP_PROTOCOL_V1, INSTANT_GROUP_TASK_KIND } from '../../../utils/instantGroupProtocol';
 import { digestInstantGroupInput, INSTANT_GROUP_TERMINAL_TTL_MS, instantGroupResultId } from './instantGroupInput';
 import { INSTANT_GROUP_INPUT_NAMESPACE } from './instantGroupSchedule';
+import { INSTANT_GROUP_STAGE_NAMESPACE } from './instantGroupStage';
 
 const RETRY_MS = 60_000;
 const MAX_ROUNDS_PER_TICK = 10;
@@ -42,6 +43,10 @@ interface DueRound {
   outbox_created_at: number | null;
   outbox_metadata: string | null;
   input_has_chunks: 0 | 1;
+  stage_value_sha: string | null;
+  stage_metadata_sha: string | null;
+  stage_value: string | null;
+  stage_metadata: string | null;
 }
 
 const inGroup = 'deployment_id = ? AND owner_id = ? AND group_id = ?';
@@ -55,6 +60,8 @@ async function ownsInputAndResult(r: DueRound, scope: GroupScope) {
   if (r.result_id !== null && r.result_id !== instantGroupResultId(scope.deployment, scope.groupId, r.round_id)) return false;
   if (!await matchesDigest(r.input_value, r.state_value_sha)
     || !await matchesDigest(r.input_metadata, r.state_metadata_sha)
+    || !await matchesDigest(r.stage_value, r.stage_value_sha)
+    || !await matchesDigest(r.stage_metadata, r.stage_metadata_sha)
     || !await matchesDigest(r.outbox_payload, r.outbox_payload_sha)
     || !await matchesDigest(r.outbox_metadata, r.outbox_metadata_sha)) return false;
 
@@ -99,19 +106,22 @@ export async function maintainInstantGroupRetention(db: RetentionDb, scope: Grou
   const [due] = await db.batch([prepare(`WITH due AS (
         SELECT * FROM sully_instant_group_receipts WHERE ${inGroup} AND retention_due_at <= ?
         ORDER BY retention_due_at, round_id LIMIT ?
-      ) SELECT r.*, s.value AS input_value, sm.encrypted_value AS input_metadata, tm.encrypted_value AS task_metadata,
+      ) SELECT r.*, st.value AS stage_value, stm.encrypted_value AS stage_metadata, s.value AS input_value, sm.encrypted_value AS input_metadata, tm.encrypted_value AS task_metadata,
         t.encrypted_payload AS task_payload, t.status AS task_status, t.lease_until AS task_lease_until, t.lease_token AS task_lease_token,
         o.payload AS outbox_payload, o.task_uuid AS outbox_task_uuid, o.created_at AS outbox_created_at, om.encrypted_value AS outbox_metadata,
         EXISTS (SELECT 1 FROM client_state c WHERE c.user_id = r.owner_id AND c.namespace = ?
           AND c.key >= r.scheduled_task_uuid || char(31) AND c.key < r.scheduled_task_uuid || char(32)) AS input_has_chunks
       FROM due r
       LEFT JOIN client_state s ON s.user_id = r.owner_id AND s.namespace = ? AND s.key = r.scheduled_task_uuid
+      LEFT JOIN client_state st ON st.user_id = r.owner_id AND st.namespace = ? AND st.key = r.scheduled_task_uuid
+      LEFT JOIN cloud_resource_metadata stm ON stm.user_id = r.owner_id
+        AND stm.resource_key = json_array('state', ?, r.scheduled_task_uuid)
       LEFT JOIN scheduled_messages t ON t.user_id = r.owner_id AND t.uuid = r.scheduled_task_uuid
       LEFT JOIN cloud_resource_metadata sm ON sm.user_id = r.owner_id AND sm.resource_key = json_array('state', ?, r.scheduled_task_uuid)
       LEFT JOIN cloud_resource_metadata tm ON tm.user_id = r.owner_id AND tm.resource_key = json_array('task', r.scheduled_task_uuid)
       LEFT JOIN message_outbox o ON o.user_id = r.owner_id AND o.message_id = r.result_id AND r.completed_at <= ?
       LEFT JOIN cloud_resource_metadata om ON om.user_id = r.owner_id AND om.resource_key = json_array('outbox', r.result_id)
-        AND r.completed_at <= ?`).bind(...groupKeys, at, limit, chunkNamespace, namespace, namespace, cutoff, cutoff)]);
+        AND r.completed_at <= ?`).bind(...groupKeys, at, limit, chunkNamespace, namespace, INSTANT_GROUP_STAGE_NAMESPACE, INSTANT_GROUP_STAGE_NAMESPACE, namespace, cutoff, cutoff)]);
 
   let cleaned = 0;
   let deferred = 0;
@@ -124,9 +134,10 @@ export async function maintainInstantGroupRetention(db: RetentionDb, scope: Grou
     const mayFence = r.expires_at <= at;
     const expire = mayFence && r.cancelled_at === null && r.completed_at === null && r.expired_at === null;
     const currentRound = `${inRound} AND retention_due_at = ? AND lease_generation = ?
-      AND cancelled_at IS ? AND completed_at IS ? AND expired_at IS ? AND lease_until IS ? AND scheduled_task_uuid IS ? AND result_id IS ?`;
+      AND cancelled_at IS ? AND completed_at IS ? AND expired_at IS ? AND lease_until IS ? AND scheduled_task_uuid IS ? AND result_id IS ?
+      AND stage_value_sha IS ? AND stage_metadata_sha IS ?`;
     const roundSnapshot = () => [...roundKeys, r.retention_due_at, r.lease_generation,
-      r.cancelled_at, r.completed_at, r.expired_at, r.lease_until, taskUuid, r.result_id];
+      r.cancelled_at, r.completed_at, r.expired_at, r.lease_until, taskUuid, r.result_id, r.stage_value_sha, r.stage_metadata_sha];
     const assert = (condition: string, args: unknown[]) => prepare(`INSERT INTO cloud_guard_assertions(allowed)
       SELECT 0 WHERE NOT (${condition})`).bind(...args);
     const assertRound = () => assert(`EXISTS (SELECT 1 FROM sully_instant_group_receipts WHERE ${currentRound})`, roundSnapshot());
@@ -151,6 +162,7 @@ export async function maintainInstantGroupRetention(db: RetentionDb, scope: Grou
       '(SELECT encrypted_value FROM cloud_resource_metadata WHERE user_id = ? AND resource_key = ?) IS ?', [owner, key, value],
     );
     const stateMetaKey = JSON.stringify(['state', namespace, taskUuid]);
+    const stageMetaKey = JSON.stringify(['state', INSTANT_GROUP_STAGE_NAMESPACE, taskUuid]);
     const taskMetaKey = JSON.stringify(['task', taskUuid]);
     const outboxMetaKey = JSON.stringify(['outbox', r.result_id]);
     // Native triggers usually remove these. An exact, proved sidecar can also
@@ -195,7 +207,8 @@ export async function maintainInstantGroupRetention(db: RetentionDb, scope: Grou
       const stateWhere = 'user_id = ? AND namespace = ? AND key = ?';
       const outboxWhere = 'user_id = ? AND message_id = ?';
       const stateKeys = [owner, namespace, taskUuid];
-      const outboxKeys = [owner, r.result_id];
+      const stageKeys = [owner, INSTANT_GROUP_STAGE_NAMESPACE, taskUuid];
+    const outboxKeys = [owner, r.result_id];
       const removingResult = purgeReceipt && r.result_id !== null;
       await db.batch([
         assertRound(),
@@ -204,6 +217,8 @@ export async function maintainInstantGroupRetention(db: RetentionDb, scope: Grou
           assert('NOT EXISTS (SELECT 1 FROM client_state WHERE user_id = ? AND namespace = ? AND key >= ? AND key < ?)',
             [owner, chunkNamespace, `${taskUuid}\u001f`, `${taskUuid}\u0020`]),
           metadataAssertion(stateMetaKey, r.input_metadata),
+          assert(`(SELECT value FROM client_state WHERE ${stateWhere}) IS ?`, [...stageKeys, r.stage_value]),
+          metadataAssertion(stageMetaKey, r.stage_metadata),
         ] : []),
         ...(removingResult ? [
           assert(`(SELECT json_array(payload, task_uuid, created_at) FROM message_outbox WHERE ${outboxWhere}) IS ?`,
@@ -212,11 +227,13 @@ export async function maintainInstantGroupRetention(db: RetentionDb, scope: Grou
         ] : []),
         ...(taskUuid ? [prepare(`DELETE FROM scheduled_messages WHERE ${taskWhere}`).bind(owner, taskUuid),
           prepare(`DELETE FROM client_state WHERE ${stateWhere}`).bind(...stateKeys),
-          deleteMetadata(stateMetaKey), deleteMetadata(taskMetaKey),
+          prepare(`DELETE FROM client_state WHERE ${stateWhere}`).bind(...stageKeys),
+          deleteMetadata(stateMetaKey), deleteMetadata(taskMetaKey), deleteMetadata(stageMetaKey),
           assert(`NOT EXISTS (SELECT 1 FROM scheduled_messages WHERE ${taskWhere})
             AND NOT EXISTS (SELECT 1 FROM client_state WHERE ${stateWhere})
-            AND NOT EXISTS (SELECT 1 FROM cloud_resource_metadata WHERE user_id = ? AND resource_key IN (?, ?))`,
-          [owner, taskUuid, ...stateKeys, owner, stateMetaKey, taskMetaKey]),
+            AND NOT EXISTS (SELECT 1 FROM client_state WHERE ${stateWhere})
+            AND NOT EXISTS (SELECT 1 FROM cloud_resource_metadata WHERE user_id = ? AND resource_key IN (?, ?, ?))`,
+          [owner, taskUuid, ...stateKeys, ...stageKeys, owner, stateMetaKey, taskMetaKey, stageMetaKey]),
         ] : []),
         ...(removingResult ? [prepare(`DELETE FROM message_outbox WHERE ${outboxWhere}`).bind(...outboxKeys), deleteMetadata(outboxMetaKey),
           assert(`NOT EXISTS (SELECT 1 FROM message_outbox WHERE ${outboxWhere})

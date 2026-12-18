@@ -12,6 +12,8 @@ type TextResult = { code: 'text'; actions: DirectorAction[] }
 const NON_TEXT = /\[\[|\[\s*\/?\s*html\b|\[\s*(?:quote|引用)\s*[:：]|!\[[^\]\r\n]*\]\s*(?:\(|\[)|<\s*\/?\s*[a-z][\w:-]*(?=[\s/>])|data:image\//iu;
 const MAX_TEXT = 64 * 1024;
 const MAX_ACTIONS = 128;
+export const isInstantGroupPlainText = (text: unknown): text is string =>
+  typeof text === 'string' && text.length <= MAX_TEXT && !!text.trim() && !NON_TEXT.test(text.normalize('NFKC'));
 const record = (x: unknown): x is Record<string, unknown> => x !== null && typeof x === 'object' && !Array.isArray(x);
 
 // Check the original model message *before* the native parser can drop fields

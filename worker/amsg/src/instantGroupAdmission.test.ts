@@ -7,6 +7,7 @@ import { packInstantGroupContext } from '../../../utils/instantGroupContext';
 import { AMSG_BUNDLE_VERSION } from '../../../utils/amsgBundleVersion';
 import { createInstantGroupInputCipher, digestInstantGroupInput } from './instantGroupInput';
 import { INSTANT_GROUP_INPUT_NAMESPACE } from './instantGroupSchedule';
+import { INSTANT_GROUP_STAGE_NAMESPACE } from './instantGroupStage';
 import { maintainInstantGroupRetention } from './instantGroupRetention';
 
 const { DatabaseSync } = createRequire(import.meta.url)('node:sqlite');
@@ -98,11 +99,11 @@ async function scheduleFixture(f: ReturnType<typeof fixture>, send?: (uuid: stri
   return { adapter, wake, device, tick, request, proof: await ticket(device, request) };
 }
 
-async function leasedContextFixture(f: ReturnType<typeof fixture>) {
+async function leasedContextFixture(f: ReturnType<typeof fixture>, mode: 'director' | 'round_robin' = 'director') {
   const scope = { deployment, owner, groupId, baseVersion: 'base-1' };
   const input = packInstantGroupContext({
-    scope, group: { id: groupId, name: '合成群組' }, mode: 'director',
-    members: [{ id: 'a', name: '甲' }], historyLimit: 20,
+    scope, group: { id: groupId, name: '合成群組' }, mode,
+    members: [{ id: 'a', name: '甲' }, { id: 'b', name: '乙' }, { id: 'c', name: '丙' }], historyLimit: 20,
     messages: [{ groupId, id: 1, timestamp: start, role: 'user', content: '合成群聊內容' }],
   }, scope);
   if (input.code !== 'packed') throw Error(input.code);
@@ -178,6 +179,60 @@ it.each(['cancelled-between-reads', 'expired-after-final-sql'])('does not expose
         .toEqual({ code: 'unavailable' });
       expect(reads).toBe(2);
     } finally { spy.mockRestore(); }
+  } finally { f.sqlite.close(); }
+});
+
+const stageTexts = (...texts: string[]) => ({ segments: texts.map((content, i) => [{ charId: ['a', 'b', 'c'][i], content }]) });
+
+it('stages encrypted segments atomically, refuses rewind or side effects, and never uses the outbox', async () => {
+  const f = fixture();
+  try {
+    const { device, request, taskId } = await leasedContextFixture(f, 'round_robin');
+    const lease = await device.claimLease(owner, groupId, request.roundId);
+    const leaseArgs = [owner, groupId, request.roundId, lease!.generation, taskId] as const;
+    const save = (stage: unknown) => device.saveLeasedStage(...leaseArgs, stage);
+    expect(await save(stageTexts('[[PRIVATE: 合成私訊]]'))).toEqual({ code: 'invalid_stage' });
+    expect(await save({ segments: [[{ charId: 'b', content: '順序不對' }]] })).toEqual({ code: 'invalid_stage' });
+    expect(await save(stageTexts('第一段', '跳過序號'))).toEqual({ code: 'stage_conflict' });
+    f.abortNextBatch();
+    await expect(save(stageTexts('第一段'))).rejects.toThrow('fixture transaction aborted');
+    expect(await device.readLeasedStage(...leaseArgs)).toEqual({ code: 'unavailable' });
+    expect(await save(stageTexts('第一段'))).toEqual({ code: 'staged', ordinal: 1 });
+    const results = await Promise.all([save(stageTexts('第一段', '第二段甲')), save(stageTexts('第一段', '第二段乙'))]);
+    expect(results.map(r => r.code).sort()).toEqual(['stage_conflict', 'staged']);
+    const stage = await device.readLeasedStage(...leaseArgs);
+    expect(stage).toMatchObject({ code: 'staged', stage: { segments: [[{ content: '第一段' }], [expect.anything()]] } });
+    expect(await save(stageTexts('被竄改的首段', '第二段', '第三段'))).toEqual({ code: 'stage_conflict' });
+    const row = f.sqlite.prepare('SELECT value FROM client_state WHERE namespace = ? AND key = ?')
+      .get(INSTANT_GROUP_STAGE_NAMESPACE, taskId);
+    expect(row.value).not.toContain('第一段');
+    expect(f.sqlite.prepare('SELECT COUNT(*) AS n FROM message_outbox').get()).toEqual({ n: 0 });
+  } finally { f.sqlite.close(); }
+});
+
+it('withholds prior-generation segments and physically releases cancelled staging through existing retention', async () => {
+  const f = fixture();
+  try {
+    const { device, request, taskId } = await leasedContextFixture(f);
+    const first = await device.claimLease(owner, groupId, request.roundId);
+    expect(await device.saveLeasedStage(owner, groupId, request.roundId, first!.generation, taskId, stageTexts('過期內容')))
+      .toEqual({ code: 'staged', ordinal: 1 });
+    f.advance(minute);
+    const second = await device.claimLease(owner, groupId, request.roundId);
+    const nextArgs = [owner, groupId, request.roundId, second!.generation, taskId] as const;
+    expect(await device.readLeasedStage(...nextArgs)).toEqual({ code: 'unavailable' });
+    expect(await device.saveLeasedStage(...nextArgs, stageTexts('新租約'))).toEqual({ code: 'staged', ordinal: 1 });
+    expect(await device.readLeasedStage(...nextArgs)).toEqual({ code: 'staged', stage: stageTexts('新租約') });
+    await device.cancelAccepted(owner, groupId, request.roundId);
+    expect(await device.readLeasedStage(...nextArgs)).toEqual({ code: 'unavailable' });
+    expect(await device.saveLeasedStage(...nextArgs, stageTexts('不可回寫'))).toEqual({ code: 'unavailable' });
+    expect(await maintainInstantGroupRetention(f.db, { deployment, owner, groupId }, { masterKey: f.masterKey, now: f.now() }))
+      .toMatchObject({ cleaned: 1 });
+    expect(f.sqlite.prepare('SELECT COUNT(*) AS n FROM client_state WHERE namespace = ?').get(INSTANT_GROUP_STAGE_NAMESPACE))
+      .toEqual({ n: 0 });
+    expect(f.sqlite.prepare('SELECT COUNT(*) AS n FROM cloud_resource_metadata WHERE resource_key = ?')
+      .get(JSON.stringify(['state', INSTANT_GROUP_STAGE_NAMESPACE, taskId]))).toEqual({ n: 0 });
+    expect(f.sqlite.prepare('SELECT COUNT(*) AS n FROM message_outbox').get()).toEqual({ n: 0 });
   } finally { f.sqlite.close(); }
 });
 

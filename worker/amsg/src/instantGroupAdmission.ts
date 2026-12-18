@@ -3,6 +3,7 @@ import { INSTANT_GROUP_PROTOCOL_V1 } from '../../../utils/instantGroupProtocol';
 import { unpackInstantGroupContext } from '../../../utils/instantGroupContext';
 import { INSTANT_GROUP_INPUT_NAMESPACE, INSTANT_GROUP_STATE_ROW_BYTES, instantGroupScheduleStatements, prepareInstantGroupSchedule } from './instantGroupSchedule';
 import { createInstantGroupInputCipher, digestInstantGroupInput, instantGroupResultId, INSTANT_GROUP_TERMINAL_TTL_MS as TERMINAL_RECEIPT_MS } from './instantGroupInput';
+import { INSTANT_GROUP_STAGE_NAMESPACE, openInstantGroupStage, sealInstantGroupStage, validInstantGroupStage } from './instantGroupStage';
 import type { GroupDirectoryCommand, GroupDirectoryResult } from '../../../utils/groupChat/groupDirectoryProtocol';
 
 const TICKET_MS = 10 * 60_000;
@@ -33,6 +34,7 @@ export const INSTANT_GROUP_ADMISSION_SCHEMA = `
     scheduled_task_uuid TEXT UNIQUE,
     expired_at INTEGER, retention_due_at INTEGER NOT NULL, input_deadline INTEGER,
     state_value_sha TEXT, state_metadata_sha TEXT, task_metadata_sha TEXT,
+    stage_generation INTEGER, stage_value_sha TEXT, stage_metadata_sha TEXT,
     outbox_payload_sha TEXT, outbox_metadata_sha TEXT,
     PRIMARY KEY (deployment_id, owner_id, group_id, round_id),
     UNIQUE (deployment_id, owner_id, group_id, group_seq)
@@ -146,7 +148,7 @@ export function createInstantGroupAdmission(db: AdmissionDb, options: {
   // and worker-generated task UUID. Caller data cannot select a storage key.
   const leasedInput = (owner: string, groupId: string, roundId: string, generation: number, taskId: string, at: number) =>
     db.prepare(`SELECT digest, base_version, state_value_sha, st.value AS value,
-      lease_until, expires_at, input_deadline
+      lease_until, expires_at, input_deadline, stage_value_sha
       FROM sully_instant_group_receipts
       JOIN client_state AS st ON st.user_id = sully_instant_group_receipts.owner_id
         AND st.namespace = ? AND st.key = sully_instant_group_receipts.scheduled_task_uuid
@@ -154,6 +156,55 @@ export function createInstantGroupAdmission(db: AdmissionDb, options: {
         AND lease_until > ? AND expires_at > ? AND input_deadline > ?
         AND cancelled_at IS NULL AND completed_at IS NULL AND expired_at IS NULL AND ${currentGroupRevision}`)
       .bind(INSTANT_GROUP_INPUT_NAMESPACE, ...scope(owner, groupId, roundId), taskId, generation, at, at, at);
+
+  type StageRow = { digest: string; generation: number | null; value_sha: string | null; metadata_sha: string | null;
+    value: string | null; metadata: string | null };
+  const readStageRow = (owner: string, groupId: string, roundId: string, taskId: string) =>
+    db.prepare(`SELECT digest, stage_generation AS generation, stage_value_sha AS value_sha,
+        stage_metadata_sha AS metadata_sha, st.value, m.encrypted_value AS metadata
+      FROM sully_instant_group_receipts
+      LEFT JOIN client_state AS st ON st.user_id = owner_id AND st.namespace = ? AND st.key = scheduled_task_uuid
+      LEFT JOIN cloud_resource_metadata AS m ON m.user_id = owner_id AND m.resource_key = json_array('state', ?, scheduled_task_uuid)
+      WHERE ${whereScope} AND scheduled_task_uuid = ?`)
+      .bind(INSTANT_GROUP_STAGE_NAMESPACE, INSTANT_GROUP_STAGE_NAMESPACE, ...scope(owner, groupId, roundId), taskId)
+      .first<StageRow>();
+  const proveStage = async (r: StageRow) => r.generation === null
+    ? r.value === null && r.metadata === null && r.value_sha === null && r.metadata_sha === null
+    : typeof r.value === 'string' && r.value.length <= INSTANT_GROUP_STATE_ROW_BYTES && typeof r.metadata === 'string'
+      && await digestInstantGroupInput(r.value) === r.value_sha && await digestInstantGroupInput(r.metadata) === r.metadata_sha;
+
+    // Isolated scheduled-execution read. The eventual provider and completion
+    // paths must still perform their own live-lease/cancellation checks.
+  async function readLeasedContext(owner: string, groupId: string, roundId: string, generation: number, taskId: string) {
+      if (!validScopeId(owner) || !validScopeId(groupId) || !validScopeId(roundId) || !validScopeId(taskId)
+        || !Number.isSafeInteger(generation) || generation < 1) return { code: 'unavailable' } as const;
+      type Stored = { digest: string; base_version: string; state_value_sha: string; value: string;
+        lease_until: number; expires_at: number; input_deadline: number };
+      const read = () => leasedInput(owner, groupId, roundId, generation, taskId, now()).first<Stored>();
+      const row = await read();
+      if (!row) return { code: 'unavailable' } as const;
+      const inputScope = { deployment, owner, groupId, roundId, baseVersion: row.base_version, digest: row.digest };
+      let result: ReturnType<typeof unpackInstantGroupContext>;
+      try {
+        if (typeof row.value !== 'string' || row.value.length > INSTANT_GROUP_STATE_ROW_BYTES
+          || await digestInstantGroupInput(row.value) !== row.state_value_sha) return { code: 'invalid_input' } as const;
+        const sealed = await decryptFromStorage(row.value, await deriveUserEncryptionKey(owner, options.masterKey));
+        const packed = await createInstantGroupInputCipher(options.masterKey, now).open(inputScope, sealed, 'accepted');
+        if (packed.code !== 'opened') return { code: 'invalid_input' } as const;
+        result = unpackInstantGroupContext(packed.packedInput, inputScope);
+      } catch {
+        // Do not expose ciphertext, plaintext, or provider credentials.
+        return { code: 'invalid_input' } as const;
+      }
+      if (result.code !== 'accepted') return { code: 'invalid_input' } as const;
+      const current = await read();
+      if (!current || current.state_value_sha !== row.state_value_sha || current.value !== row.value
+        || current.base_version !== row.base_version || current.digest !== row.digest
+        || Math.min(current.lease_until, current.expires_at, current.input_deadline) <= now()) {
+        return { code: 'unavailable' } as const;
+      }
+      return { code: 'ready', context: result.context } as const;
+  }
 
   // These methods are internal to the isolated lifecycle harness. An authenticated
   // worker adapter must supply the owner; never derive it from the request body.
@@ -225,37 +276,92 @@ export function createInstantGroupAdmission(db: AdmissionDb, options: {
         .first<{ generation: number; expiresAt: number }>();
     },
 
-    // Isolated scheduled-execution read. The eventual provider and completion
-    // paths must still perform their own live-lease/cancellation checks.
-    async readLeasedContext(owner: string, groupId: string, roundId: string, generation: number, taskId: string) {
-      if (!validScopeId(owner) || !validScopeId(groupId) || !validScopeId(roundId) || !validScopeId(taskId)
-        || !Number.isSafeInteger(generation) || generation < 1) return { code: 'unavailable' } as const;
-      type Stored = { digest: string; base_version: string; state_value_sha: string; value: string;
-        lease_until: number; expires_at: number; input_deadline: number };
-      const read = () => leasedInput(owner, groupId, roundId, generation, taskId, now()).first<Stored>();
-      const row = await read();
-      if (!row) return { code: 'unavailable' } as const;
-      const inputScope = { deployment, owner, groupId, roundId, baseVersion: row.base_version, digest: row.digest };
-      let result: ReturnType<typeof unpackInstantGroupContext>;
-      try {
-        if (typeof row.value !== 'string' || row.value.length > INSTANT_GROUP_STATE_ROW_BYTES
-          || await digestInstantGroupInput(row.value) !== row.state_value_sha) return { code: 'invalid_input' } as const;
-        const sealed = await decryptFromStorage(row.value, await deriveUserEncryptionKey(owner, options.masterKey));
-        const packed = await createInstantGroupInputCipher(options.masterKey, now).open(inputScope, sealed, 'accepted');
-        if (packed.code !== 'opened') return { code: 'invalid_input' } as const;
-        result = unpackInstantGroupContext(packed.packedInput, inputScope);
-      } catch {
-        // Do not expose ciphertext, plaintext, or provider credentials.
-        return { code: 'invalid_input' } as const;
+    readLeasedContext,
+
+    // Isolated append-only snapshot. A reclaimed lease can restart at ordinal
+    // one; it may not read or publish the prior lease's unpublished segments.
+    async saveLeasedStage(owner: string, groupId: string, roundId: string, generation: number, taskId: string, next: unknown) {
+      const authorized = await readLeasedContext(owner, groupId, roundId, generation, taskId);
+      if (authorized.code !== 'ready') return authorized;
+      const members = new Set(authorized.context.members.map(member => member.id));
+      if (!validInstantGroupStage(next, members)
+        || (authorized.context.mode === 'director' ? next.segments.length !== 1
+          : next.segments.length > members.size || next.segments.some((segment, i) =>
+            segment.some(bubble => bubble.charId !== authorized.context.members[i].id)))) {
+        return { code: 'invalid_stage' } as const;
       }
-      if (result.code !== 'accepted') return { code: 'invalid_input' } as const;
-      const current = await read();
-      if (!current || current.state_value_sha !== row.state_value_sha || current.value !== row.value
-        || current.base_version !== row.base_version || current.digest !== row.digest
-        || Math.min(current.lease_until, current.expires_at, current.input_deadline) <= now()) {
+      const snapshot = await readStageRow(owner, groupId, roundId, taskId);
+      if (!snapshot) return { code: 'unavailable' } as const;
+      if (!await proveStage(snapshot)) return { code: 'invalid_stage' } as const;
+      const inputScope = { ...authorized.context.scope, roundId, digest: snapshot.digest, generation, taskId };
+      if (snapshot.generation === generation && snapshot.value === null) return { code: 'invalid_stage' } as const;
+      const previous = snapshot.generation === generation && snapshot.value !== null
+        ? await openInstantGroupStage(inputScope, options.masterKey, snapshot.value, members) : null;
+      if (snapshot.generation === generation && !previous) return { code: 'invalid_stage' } as const;
+      const older = previous?.segments ?? [];
+      const same = older.every((segment, i) => next.segments[i]?.length === segment.length
+        && segment.every((line, j) => next.segments[i][j].charId === line.charId && next.segments[i][j].content === line.content));
+      if (!same || next.segments.length !== older.length + 1) return { code: 'stage_conflict' } as const;
+      const sealed = await sealInstantGroupStage(inputScope, options.masterKey, next, members);
+      if (!sealed) return { code: 'invalid_stage' } as const;
+      const at = now();
+      const keys = scope(owner, groupId, roundId);
+      const rowKeys = [owner, INSTANT_GROUP_STAGE_NAMESPACE, taskId];
+      const metadataKey = JSON.stringify(['state', INSTANT_GROUP_STAGE_NAMESPACE, taskId]);
+      const selected = `EXISTS (SELECT 1 FROM sully_instant_group_receipts WHERE ${whereScope}
+        AND scheduled_task_uuid = ? AND stage_generation = ? AND stage_value_sha = ? AND stage_metadata_sha = ?)`;
+      // An encrypted value has a fresh randomized digest. That exact digest
+      // elects both native rows only if the receipt CAS won this transaction.
+      const election = [...keys, taskId, generation, sealed.valueSha, sealed.metadataSha];
+      const stateWhere = 'user_id = ? AND namespace = ? AND key = ?';
+      const [moved] = await db.batch([
+        db.prepare(`UPDATE sully_instant_group_receipts SET stage_generation = ?, stage_value_sha = ?, stage_metadata_sha = ?
+          WHERE ${whereScope} AND scheduled_task_uuid = ? AND digest = ? AND base_version = ?
+            AND lease_generation = ? AND lease_until > ? AND expires_at > ? AND input_deadline > ?
+            AND cancelled_at IS NULL AND completed_at IS NULL AND expired_at IS NULL AND ${currentGroupRevision}
+            AND COALESCE((SELECT active = 1 AND generation = 0 FROM cloud_data_owners
+              WHERE user_id = ? AND owner_type = 'group' AND owner_id = ?), 1)
+            AND stage_generation IS ? AND stage_value_sha IS ? AND stage_metadata_sha IS ?
+            AND (SELECT value FROM client_state WHERE ${stateWhere}) IS ?
+            AND (SELECT encrypted_value FROM cloud_resource_metadata WHERE user_id = ? AND resource_key = ?) IS ?
+          RETURNING stage_generation`)
+          .bind(generation, sealed.valueSha, sealed.metadataSha, ...keys, taskId, snapshot.digest, inputScope.baseVersion,
+            generation, at, at, at, owner, sealed.groupOwnerId, snapshot.generation, snapshot.value_sha, snapshot.metadata_sha,
+            ...rowKeys, snapshot.value, owner, metadataKey, snapshot.metadata),
+        db.prepare(`INSERT INTO client_state (user_id, namespace, key, value, updated_at)
+          SELECT ?, ?, ?, ?, ? WHERE ${selected}
+          ON CONFLICT(user_id, namespace, key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`)
+          .bind(...rowKeys, sealed.ciphertext, at, ...election),
+        db.prepare(`INSERT INTO cloud_resource_metadata (user_id, resource_key, encrypted_value)
+          SELECT ?, ?, ? WHERE ${selected}
+          ON CONFLICT(user_id, resource_key) DO UPDATE SET encrypted_value = excluded.encrypted_value`)
+          .bind(owner, metadataKey, sealed.metadata, ...election),
+        db.prepare(`INSERT INTO cloud_guard_assertions(allowed) SELECT 0 WHERE ${selected} AND NOT (
+          EXISTS (SELECT 1 FROM client_state WHERE ${stateWhere} AND value = ?)
+          AND EXISTS (SELECT 1 FROM cloud_resource_metadata WHERE user_id = ? AND resource_key = ? AND encrypted_value = ?))`)
+          .bind(...election, ...rowKeys, sealed.ciphertext, owner, metadataKey, sealed.metadata),
+      ]);
+      return moved.results.length === 1 ? { code: 'staged', ordinal: next.segments.length } as const : { code: 'stage_conflict' } as const;
+    },
+
+    async readLeasedStage(owner: string, groupId: string, roundId: string, generation: number, taskId: string) {
+      const authorized = await readLeasedContext(owner, groupId, roundId, generation, taskId);
+      if (authorized.code !== 'ready') return authorized;
+      const snapshot = await readStageRow(owner, groupId, roundId, taskId);
+      if (!snapshot || snapshot.generation !== generation) return { code: 'unavailable' } as const;
+      if (!snapshot.value || !await proveStage(snapshot)) return { code: 'invalid_stage' } as const;
+      const stage = await openInstantGroupStage(
+        { ...authorized.context.scope, roundId, digest: snapshot.digest, generation, taskId }, options.masterKey,
+        snapshot.value, new Set(authorized.context.members.map(member => member.id)),
+      );
+      if (!stage) return { code: 'invalid_stage' } as const;
+      const at = now();
+      const current = await leasedInput(owner, groupId, roundId, generation, taskId, at)
+        .first<{ lease_until: number; expires_at: number; input_deadline: number; stage_value_sha: string }>();
+      if (!current || current.stage_value_sha !== snapshot.value_sha || Math.min(current.lease_until, current.expires_at, current.input_deadline) <= now()) {
         return { code: 'unavailable' } as const;
       }
-      return { code: 'ready', context: result.context } as const;
+      return { code: 'staged', stage } as const;
     },
 
     // Isolated only: trusted internal input from the existing AMSg ownership and
