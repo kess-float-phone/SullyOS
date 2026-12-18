@@ -1,0 +1,19 @@
+# T-53（P1-2）LINE 來源衍生記憶盤點
+基底：0847b912e95d5e55ae992db1839c49c2da68cb13。此提交僅盤點，未接線、未操作正式資料，不能視為 T-53 完成。
+
+| 路徑 | ID／來源證據 | 可安全處理範圍 |
+| --- | --- | --- |
+| App 原生匯入（utils/lineMemoryBridge.ts、utils/lineReceipts.ts） | 原生節點 ID 與本機收據關聯，非 Worker memory_items 的 ID。收據含驗證過的 eventId、scope、角色及重播指紋。 | 既有刪除保留節點墓碑、處理明確關聯的 archive、不以相似字串猜歸屬。沒有證據能把節點 ID 當 Worker item ID。 |
+| App LINE 快照（utils/lineSnapshot.ts） | line:<characterId> 是 snapshotId，不是事件或 memory_items ID。現有 replayTombstones 來自刪除／排除指紋；排除恢復後可從快照移除。 | 此路徑應繼續保護原始 owner-DM 對話；不等於 Worker 主動訊息的 memory_items 已過濾，不應把所有快照項目當衍生 ID。 |
+| 既有 Worker（worker/line/src/engines.ts） | remember 的 decision-${kind}-${uuid()} 僅留 source，沒有 eventId 或 relatedId。固定基底僅由 /decision-dry-run 路由呼叫，沒有第一方 App 呼叫者；不能因此推定無外部歷史資料。joke-${postId} 是社群貼文／分享，不是 LINE 事件。 | 沒有正向關聯證據的舊摘要只能保留現有隔離，不可按文字、時間、類型或整個前綴猜刪。 |
+| Worker memory-sync（#62） | 全庫追查沒有第一方 App 寫入；line:<eventId> 是伺服器文件的 ID 範例。POST 墓碑比對單一明確 item ID，不會展開前綴或 relatedId。 | 僅能刪來源可證明的精確 ID；若將來有多個衍生 ID，須由寫入端建立精確來源映射，不能由刪除端猜。 |
+
+## 接線前的兩項決策
+1. App 已有排除後「恢復納入」（lineReceipts.ts:435–489）；#62 永久墓碑沒有解除入口。原生行為不能悄悄變成永久刪除；先決定暫時排除的 Worker 語意，以及無來源舊摘要如何處置。
+2. /line-sync/binding 能核對角色與收件 scope，/memory-sync/binding 僅回不透明 token，未返回可與該收件比對的 scope。不能在 409、重新綁定或換擁有者之後重取 token 重送舊刪除。接線需證明命令與原事件屬於同一個已驗證擁有者、角色及 Worker；未證明就保留待確認、不送永久命令。
+
+## 隔離驗收
+- 合成精確 ID 一次及重送後保持墓碑；其他角色、其他擁有者與相似 ID 不受影響。
+- 原始事件、可追溯摘要、回覆及已排除的重播需分別核對；未知來源保留、不猜刪。
+- 測試已刪，以及排除→恢復；測試離線、刪除同步失敗、409、換綁與延遲重播；不要把本機完成標成 Worker 已完成。
+- 保留糯米原生記憶核心不變，不碰正式 D1，不搶先接線。不為既無來源映射的資料補寫或清除歷史。
