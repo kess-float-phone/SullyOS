@@ -35,7 +35,7 @@ const LocalLibraryPage: React.FC<Props> = ({ onBack, onOpenPlayer }) => {
       setTracks(await listLocalTracks());
     } catch {
       setTracks(prev => prev ?? []);
-      toastRef.current('读取本地音乐失败', 'error');
+      toastRef.current('讀取本地音樂失敗', 'error');
     }
   }, []);
   useEffect(() => { void reload(); }, [reload]);
@@ -55,11 +55,11 @@ const LocalLibraryPage: React.FC<Props> = ({ onBack, onOpenPlayer }) => {
     setImporting(true);
     try {
       const added = await importLocalTracks(files);
-      toastRef.current(added.length ? `已导入 ${added.length} 首` : '没有可导入的音频', added.length ? 'success' : 'info');
+      toastRef.current(added.length ? `已匯入 ${added.length} 首` : '沒有可匯入的音訊', added.length ? 'success' : 'info');
       trackEvent('导入本地音乐', { result: added.length ? 'success' : 'empty' });
     } catch (err) {
       const quota = (err as { name?: string })?.name === 'QuotaExceededError';
-      toastRef.current(quota ? '存储空间不足，后面的文件没有导入' : '导入失败', 'error');
+      toastRef.current(quota ? '儲存空間不足，後面的檔案沒有匯入' : '匯入失敗', 'error');
       // 原因只报写死的两档，报错原文和文件名不进统计（docs/analytics.md 规矩第 4 条）
       trackEvent('导入本地音乐', { result: 'failed', reason: quota ? 'quota' : 'other' });
     } finally {
@@ -81,7 +81,7 @@ const LocalLibraryPage: React.FC<Props> = ({ onBack, onOpenPlayer }) => {
       forgetLocalFile(song.localFileId);
       trackEvent('删除一首本地音乐');
     } catch {
-      toastRef.current('删除失败', 'error');
+      toastRef.current('刪除失敗', 'error');
     }
     await reload();
   };

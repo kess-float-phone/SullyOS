@@ -107,7 +107,7 @@ export const MizuHeader: React.FC<{
           className="w-8 h-8 flex items-center justify-center rounded-full transition-all"
           style={{ color: C.primary }}
           onClick={onClose}
-          aria-label="关闭"
+          aria-label="關閉"
         >
           <X size={16} weight="bold" />
         </button>
@@ -156,7 +156,7 @@ export const SearchBar: React.FC<{
         boxShadow: `0 3px 15px ${C.primary}30`,
       }}
     >
-      <span className="relative z-10">{searching ? '...' : '搜索'}</span>
+      <span className="relative z-10">{searching ? '...' : '搜尋'}</span>
       {/* shimmer 扫光 */}
       <div className="absolute inset-0 pointer-events-none" style={{
         background: `linear-gradient(90deg, transparent 30%, rgba(255,255,255,0.3) 50%, transparent 70%)`,
@@ -227,9 +227,9 @@ export const SongRow: React.FC<{
           <span className="text-[8px] px-1.5 py-[1px] rounded-full text-white font-medium shrink-0"
             style={{ background: `linear-gradient(135deg, ${C.vip}, #e0b88a)`, letterSpacing: '0.05em' }}>VIP</span>
         )}
-        <span className="truncate font-normal">{name}</span>
+        <span className="truncate font-normal" title={name}>{name}</span>
       </div>
-      <div className="text-[11px] truncate mt-0.5" style={{ color: C.muted }}>{artists} · {album}</div>
+      <div className="text-[11px] truncate mt-0.5" title={`${artists} · ${album}`} style={{ color: C.muted }}>{artists} · {album}</div>
     </div>
     <div className="text-[10px] shrink-0 tabular-nums" style={{ color: C.faint }}>{duration}</div>
   </button>
@@ -394,14 +394,14 @@ export const MiniPlayer: React.FC<{
         )}
       </div>
       <div className="flex-1 min-w-0 text-left">
-        <div className="text-xs font-normal truncate" style={{ color: C.text }}>{name}</div>
+        <div className="text-xs font-normal truncate" title={name} style={{ color: C.text }}>{name}</div>
         {regenStatus ? (
           <div className="flex items-center gap-1 text-[10px] truncate" style={{ color: C.primary, fontFamily: 'monospace' }}>
             <span>● 重錄中 ·</span>
             <span className="truncate" style={{ color: C.muted }}>{regenStatus}</span>
           </div>
         ) : (
-          <div className="text-[10px] truncate" style={{ color: C.muted }}>{artists}</div>
+          <div className="text-[10px] truncate" title={artists} style={{ color: C.muted }}>{artists}</div>
         )}
       </div>
       <div className="flex items-center gap-1">
@@ -493,10 +493,6 @@ export const VinylDisc: React.FC<{
     )}
 
     {/* 装饰粒子 — 星芒 + 水滴，绕着唱片漂浮 */}
-    <Sparkle size={11} className="absolute -top-2 right-3" color={C.glow} delay={0} />
-    <Sparkle size={9} className="absolute top-1/4 -left-3.5" color={C.sakura} delay={0.8} />
-    <Sparkle size={7} className="absolute -bottom-1 left-7" color={C.lavender} delay={1.5} />
-    <Sparkle size={6} className="absolute top-[58%] -right-3" color={C.glow} delay={2.2} />
     <WaterDrop size={6} className="absolute top-[60%] -right-3.5" />
     <WaterDrop size={5} className="absolute top-[12%] left-[18%]" />
   </div>
@@ -588,12 +584,12 @@ export const SubActions: React.FC<{
     </svg>
   );
 
-  const playModeLabel: Record<SubPlayMode, string> = { loop: '列表循环', single: '单曲循环', shuffle: '随机播放' };
+  const playModeLabel: Record<SubPlayMode, string> = { loop: '列表循環', single: '單曲循環', shuffle: '隨機播放' };
 
   return (
     <div className="flex items-end justify-around gap-4 max-w-[280px] mx-auto">
       {onLike && <Item onClick={likeStatus === 'loading' ? undefined : onLike} active={liked}
-        label={likeStatus === 'loading' ? '讀取中' : likeStatus === 'error' ? '重試' : '喜欢'} icon={heartSvg} />}
+        label={likeStatus === 'loading' ? '讀取中' : likeStatus === 'error' ? '重試' : '喜歡'} icon={heartSvg} />}
       {showSync && onSync && <Item onClick={onSync} active label="對軸" icon={syncSvg} />}
       {showDownload && onDownload && <Item onClick={onDownload} active label="儲存" icon={downloadSvg} />}
       {onCyclePlayMode && <Item onClick={onCyclePlayMode} active={playMode !== 'loop'} label={playModeLabel[playMode]} icon={loopSvg} />}
