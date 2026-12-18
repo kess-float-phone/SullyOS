@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { afterEach, expect, it, vi } from 'vitest';
 import { MusicProvider, loadMusicHooks, useMusic } from '../context/MusicContext';
 import CharacterPlaylistPage from '../apps/music/CharacterPlaylistPage';
+import { musicTrackToSong } from './youtubeMusic';
 import type { CharacterProfile } from '../types';
 import { ChatParser, type MusicTurnContext } from './chatParser';
 import { DB } from './db';
@@ -101,6 +102,12 @@ it('private chat search → first local collection → close, reopen saved playl
                 createElement(CharacterPlaylistPage, {
                     characters: [role], onBack: () => {},
                     onPlayTrack: track => music.queueYoutubeTrack(track, { autoplay: true }),
+                    onPlayPlaylist: async tracks => {
+                        if (!tracks.length) return false;
+                        const songs = tracks.map(musicTrackToSong);
+                        await music.playSong(songs[0], { replaceQueue: songs, startIdx: 0 });
+                        return true;
+                    },
                 }));
         }
         await act(async () => root.render(createElement(MusicProvider, null, createElement(Reopened))));
