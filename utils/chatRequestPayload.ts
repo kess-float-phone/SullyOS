@@ -215,7 +215,7 @@ export function deriveListeningFromSnapshot(
         const hasAlignedLyrics = !current.localLyrics || current.lyricLineTimings?.length === lyric.length;
         // YouTube 只認版本吻合、帶時間戳的歌詞（LRCLIB 對上、使用者選的版本或匯入的 LRC，見 utils/lrclib.ts）。
         const timedLocal = current.local && current.source !== 'youtube' && hasAlignedLyrics;
-        const timedYoutube = current.source === 'youtube' && snap.lyricSynced === true;
+        const timedYoutube = (current.source === 'youtube' || current.source === 'apple-music') && snap.lyricSynced === true;
         if ((timedLocal || timedYoutube) && lyric.length > 0 && activeLyricIdx >= 0 && activeLyricIdx < lyric.length) {
             const from = Math.max(0, activeLyricIdx - 2);
             const to = Math.min(lyric.length, activeLyricIdx + 3);
@@ -503,7 +503,7 @@ export async function buildChatRequestPayload(input: BuildChatPayloadInput): Pro
     let volatileTail = parts.volatileState;
     if (input.enableMusicSearchPlaylist && input.scene === 'chat.private' && input.recallEntryPoint === 'chat_app'
         && !input.appPrompt && !input.timelyByWorker) {
-        volatileTail += `\n${buildMusicPlaylistPrompt(char.id)}\n`;
+        volatileTail += `\n${buildMusicPlaylistPrompt(char.id, input.musicSnapshot?.cfg?.onlineSource ?? 'youtube')}\n`;
     }
     const sarModulePlan = input.recallEntryPoint === 'chat_app' && !input.appPrompt
         ? getSARModuleRuntimePlan(char, userProfile)

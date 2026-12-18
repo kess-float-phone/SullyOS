@@ -32,7 +32,7 @@ export const LOCAL_SECRET_KEYS: Readonly<Record<string, SecretRule>> = {
     os_cloud_backup_config: /^(?:password|githubToken)$/,
     push_vapid_v1: /^vapidPrivateKey$/,
     'aetheros.mcp.servers': /^(?:token|proxyKey|customHeaders\.value)$/,
-    sully_music_cfg_v1: /^youtubeApiKey$/,
+    sully_music_cfg_v1: /^(?:youtubeApiKey|appleMusicDeveloperToken)$/,
     // 旧网易云 cookie 不属于可恢复 API 密钥：导出时总是移除，见 stripLocalValue。
     [USER_LOCATION_STORAGE_KEY]: /^(?:amapKey|geoapifyKey)$/,
     browser_brave_key: 'whole',

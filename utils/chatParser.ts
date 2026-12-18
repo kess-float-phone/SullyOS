@@ -15,7 +15,8 @@ import { extractContractDirectives } from './contractDirective';
 import { trackDiaryEvent } from './analytics';
 import { notifyTimeContractChanged } from './timeContract';
 import { createLocalId } from './localId';
-import { musicTrackToSong, youtubeSearchItemToTrack, type YouTubeSearchItem } from './youtubeMusic';
+import { musicTrackToSong, youtubeSearchItemToTrack, type YouTubeSearchItem, type MusicTrack } from './youtubeMusic';
+import type { AppleMusicSong } from './appleMusic';
 import { wallClockToTimestamp } from './timezone';
 import {
     executeMusicToolCommand,
@@ -23,6 +24,7 @@ import {
     parseMusicToolCommand,
     recordMusicToolEvent,
     type MusicToolRuntime,
+    type RoleMusicProvider,
 } from './musicTools';
 import { CollaborationStore } from '../features/collaboration/store';
 import {
@@ -40,7 +42,7 @@ export interface MusicActionSnapshot {
     duration: number;
     fee: number;
     /** 音源：YouTube 的歌带 'youtube'，本地歌不带 */
-    source?: 'youtube';
+    source?: 'youtube' | 'apple-music';
     videoId?: string;
 }
 
@@ -61,15 +63,9 @@ export interface MusicActionHooks {
         target?: AddSongTarget,
     ) => Promise<CharPlaylistAddResult | null>;
     /** 当前曲目的统一模型（给音乐工具读元数据用） */
-    getCurrentTrack?: () => {
-        id: string;
-        source: 'youtube' | 'local';
-        title: string;
-        artist: string;
-        coverUrl?: string;
-        duration?: number;
-        videoId?: string;
-    } | null;
+    getCurrentTrack?: () => MusicTrack | null;
+    roleMusicProvider?: () => RoleMusicProvider;
+    searchRoleAppleMusic?: (query: string) => Promise<AppleMusicSong[]>;
     /** 当前一起听的会话（没有时 null） */
     getListeningSession?: () => any | null;
     /** 搜 YouTube（只在提交时调；Key 在设置里填了就直调，不过 Worker） */
@@ -100,6 +96,7 @@ export type AddSongTarget =
 
 export interface MusicTurnContext {
     allowSearchPlaylist: boolean;
+    provider?: RoleMusicProvider;
     /** Freeze the user track at request time. Null explicitly means no track. */
     currentSong: MusicActionSnapshot | null;
 }
@@ -561,6 +558,8 @@ export const ChatParser = {
                             } : null;
                         },
                         getListeningSession: () => musicHooks.getListeningSession?.() ?? null,
+                        onlineProvider: musicHooks.roleMusicProvider, turnProvider: musicTurn?.provider,
+                        searchApple: musicHooks.searchRoleAppleMusic ? query => replyStep(() => musicHooks.searchRoleAppleMusic!(query)) : undefined,
                         searchYouTube: query => replyStep(async () => {
                             if (!musicHooks.searchYoutube) throw new Error('音乐上下文不可用（缺 searchYoutube）');
                             return musicHooks.searchYoutube(query);
@@ -594,6 +593,8 @@ export const ChatParser = {
                     ));
                     if (result.status === 'failed') {
                         addToast(`音乐工具失败：${result.detail || command.tool}`, 'error');
+                    } else if (result.sharedAppleUrl) {
+                        await replyStep(() => persist({ charId, role: 'assistant', type: 'text', content: result.sharedAppleUrl! }));
                     } else if (result.savedTrack) {
                         const { item, playlistTitle, created, alreadySaved } = result.savedTrack;
                         const song = musicTrackToSong(youtubeSearchItemToTrack(item));

@@ -18,9 +18,10 @@
  *     声音本身；一起听的状态经 ListeningSession 同步（见下）。
  */
 import type { Song } from '../context/MusicContext';
+import { appleTrackId } from './appleMusic';
 
 /* ───────────── 统一曲目 ───────────── */
-export type MusicSource = 'youtube' | 'local';
+export type MusicSource = 'youtube' | 'apple-music' | 'local';
 
 export interface MusicTrack {
   /** 统一 id：YouTube 是 `yt:<videoId>`，本地歌是数字 id 的字符串 */
@@ -52,6 +53,10 @@ export const youtubeSongNumericId = (videoId: string): number => {
 };
 
 export const songToMusicTrack = (song: Song): MusicTrack => {
+  if (song.source === 'apple-music' && song.appleMusicId) {
+    return { id: appleTrackId(song.appleMusicId), source: 'apple-music', title: song.name,
+      artist: song.artists, coverUrl: song.albumPic || undefined, duration: song.duration || undefined };
+  }
   if (song.source === 'youtube' && song.videoId) {
     return {
       id: youtubeTrackId(song.videoId),

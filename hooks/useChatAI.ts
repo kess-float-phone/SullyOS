@@ -951,6 +951,7 @@ export const useChatAI = ({
             const songAtSend = musicSnapshot?.current;
             const musicTurn: MusicTurnContext | undefined = worldbookScene === 'chat.private' && !instantChatRoute ? {
                 allowSearchPlaylist: !!loadMusicHooks()?.searchYoutube,
+                provider: musicSnapshot?.cfg?.onlineSource ?? 'youtube',
                 currentSong: songAtSend ? {
                     songId: songAtSend.id, name: songAtSend.name, artists: songAtSend.artists,
                     album: songAtSend.album, albumPic: songAtSend.albumPic, duration: songAtSend.duration,

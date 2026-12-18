@@ -5,7 +5,7 @@ import { useMusic, Song } from '../context/MusicContext';
 import { youtubeSearchItemToTrack, type YouTubeSearchItem } from '../utils/youtubeMusic';
 import { DB } from '../utils/db';
 import { trackEvent } from '../utils/analytics';
-import { Gear, Play as PlayIcon, Pause as PauseIcon } from '@phosphor-icons/react';
+import { Crosshair, Gear, Play as PlayIcon, Pause as PauseIcon } from '@phosphor-icons/react';
 import {
   C, Sparkle, CrossStar, MizuHeader, SearchBar, SongRow, MiniPlayer,
   VinylDisc, GlassProgress, PlayControls, BokehBg,
@@ -14,6 +14,7 @@ import {
 import CharacterPlaylistPage from './music/CharacterPlaylistPage';
 import LocalLibraryPage from './music/LocalLibraryPage';
 import YouTubeConnectPanel from './music/YouTubeConnectPanel';
+import AppleMusicSearchPanel from './music/AppleMusicSearchPanel';
 import LyricVersionSheet from './music/LyricVersionSheet';
 import { guessSongFromYouTube } from '../utils/lrclib';
 import { shareOrDownloadBlob } from '../utils/shareExport';
@@ -118,7 +119,7 @@ const TogetherListenSection: React.FC<{
 const MusicApp: React.FC = () => {
   const { closeApp, addToast, characters, userProfile } = useOS();
   const {
-    cfg, setCfg,
+    cfg, setCfg, disconnectAppleMusic,
     current, playing, progress, duration, loadingSong,
     lyric, tlyric, activeLyricIdx,
     lyricStatus, lyricSource, lyricCandidates,
@@ -131,6 +132,8 @@ const MusicApp: React.FC = () => {
     regeneratingId, regeneratingStatus,
     searchYouTubeTracks, queueYoutubeTrack,
   } = useMusic();
+  const usesAppleMusic = cfg.onlineSource === 'apple-music';
+  const isStreaming = current?.source === 'youtube' || current?.source === 'apple-music';
   const isCurrentRegenerating = !!current && current.id === regeneratingId;
   const [showYtKey, setShowYtKey] = useState(false);
   // YouTube 搜歌状态
@@ -249,11 +252,11 @@ const MusicApp: React.FC = () => {
   //（Kess 2026-12-16：點齒輪進設定頁後被搶走，只剩一個沒歌詞的空播放頁）。
   const autoPlayerForId = useRef<number | string | null>(null);
   useEffect(() => {
-    if (current?.source !== 'youtube') { autoPlayerForId.current = null; return; }
+    if (!current || !isStreaming) { autoPlayerForId.current = null; return; }
     if (autoPlayerForId.current === current.id) return;
     autoPlayerForId.current = current.id;
     if (view === 'search') setView('player');
-  }, [current?.source, current?.id, view]);
+  }, [current?.id, isStreaming, view]);
 
   // ════════════════ 搜索页（首页，YouTube-first） ════════════════
   const hasYtKey = cfg.youtubeApiKey.trim().length > 0;
@@ -293,6 +296,8 @@ const MusicApp: React.FC = () => {
           </div>
         }
       />
+      {usesAppleMusic ? <AppleMusicSearchPanel developerToken={cfg.appleMusicDeveloperToken ?? ''}
+        openSettings={() => setView('settings')} current={current} characters={characters} playSong={playSong} disconnect={disconnectAppleMusic} /> : <>
       <SearchBar value={keyword} onChange={setKeyword} onSearch={doYouTubeSearch} searching={ytSearching} />
 
       {/* YouTube 连接状态 — 没填 Key 时搜歌走 Worker 代理也能用，填了更快更稳 */}
@@ -339,6 +344,7 @@ const MusicApp: React.FC = () => {
         ))}
       </div>
 
+      </>}
       {current && (
         <MiniPlayer
           name={current.name}
@@ -453,12 +459,12 @@ const MusicApp: React.FC = () => {
                 <Sparkle size={12} color={C.glow} />
                 <span className="text-[11px] italic tracking-wider" style={{ fontFamily: `'Noto Serif','Georgia',serif` }}>
                   {loadingSong ? '載入中…'
-                    : current.source !== 'youtube' ? '暫無歌詞'
+                    : !isStreaming ? '暫無歌詞'
                     : lyricStatus === 'searching' ? '正在找歌詞…'
                     : lyricStatus === 'failed' ? '歌詞服務暫時連不上'
                     : '找不到對得上這個版本的歌詞'}
                 </span>
-                {current.source === 'youtube' && (lyricStatus === 'missing' || lyricStatus === 'failed') && (
+                {isStreaming && (lyricStatus === 'missing' || lyricStatus === 'failed') && (
                   <button onClick={() => { setShowLyricVersions(true); trackEvent('打开歌词版本选择'); }}
                     className="text-[11px] px-3 py-1 rounded-full shizuku-glass" style={{ color: C.primary }}>
                     選版本或匯入 LRC
@@ -538,7 +544,7 @@ const MusicApp: React.FC = () => {
             )}
           </div>
 
-          {current.source === 'youtube' && lyric.length > 0 && (
+          {isStreaming && lyric.length > 0 && (
             <button onClick={() => { setShowLyricVersions(true); trackEvent('打开歌词版本选择'); }}
               className="shrink-0 -mt-1 mb-1 text-[10px] tracking-wider" style={{ color: C.faint }}>
               {lyricSource === 'manual' ? '歌詞：你匯入的 LRC' : '歌詞：LRCLIB'} · 不對？換版本
@@ -566,7 +572,7 @@ const MusicApp: React.FC = () => {
               liked={liked}
               likeStatus="ready"
               // 导入的文件不进「一起写的歌」；YouTube 的歌没有喜欢列表
-              onLike={current.localFileId != null || current.source === 'youtube' ? undefined : async () => {
+              onLike={current.localFileId != null || isStreaming ? undefined : async () => {
                 if (await toggleLike()) trackEvent('收藏或取消收藏当前歌', { action: liked ? 'unlike' : 'like' });
               }}
               showSync={!!(current.local && current.localLyrics && lyric.length > 0)}
@@ -609,6 +615,19 @@ const MusicApp: React.FC = () => {
         <BokehBg />
         <MizuHeader title="設定" onBack={() => setView('search')} />
         <div className="flex-1 overflow-y-auto px-4 py-4 space-y-5 text-sm relative z-10 shizuku-scrollbar">
+          <fieldset className="rounded-2xl p-3.5 shizuku-glass space-y-2">
+            <legend>線上音樂來源</legend>
+            <label className="mr-4"><input type="radio" name="music-source"
+              checked={!usesAppleMusic} onChange={() => setDraft({ onlineSource: 'youtube' })} /> YouTube</label>
+            <label><input type="radio" name="music-source"
+              checked={usesAppleMusic} onChange={() => setDraft({ onlineSource: 'apple-music' })} /> Apple Music</label>
+            {usesAppleMusic && <>
+              <label className="block text-xs" htmlFor="music-apple-developer-token">Apple Music 開發者權杖</label>
+              <input id="music-apple-developer-token" type="password" autoComplete="off" value={cfg.appleMusicDeveloperToken ?? ''}
+                onChange={e => setDraft({ appleMusicDeveloperToken: e.target.value })} className="w-full rounded-xl px-3 py-2 shizuku-glass" />
+              <p className="text-xs">填入部署者為本網站簽發的開發者權杖，不是 Apple 帳號密碼或簽署私鑰。回到搜尋頁後，用你自己的 Apple Music 訂閱帳號登入。</p>
+            </>}
+          </fieldset>
           {/* YouTube API Key（BYOK）：每个部署的人贴自己的 Key，不用搭服务器。
               填了就直调 YouTube Data API 搜歌；没填时搜歌走 Worker 代理（如果部署了的话）。
               Key 只存在这台设备，备份时去掉。绝不放 VITE_ 环境变量。 */}
@@ -693,8 +712,8 @@ const MusicApp: React.FC = () => {
         />
       )}
       {/* 手动对轴 modal — 全屏覆盖，不开新 view */}
-      {showLyricVersions && current?.source === 'youtube' && (() => {
-        const guess = guessSongFromYouTube(current.name, current.artists);
+      {showLyricVersions && current && isStreaming && (() => {
+        const guess = current.source === 'apple-music' ? { track: current.name, artist: current.artists } : guessSongFromYouTube(current.name, current.artists);
         return (
           <LyricVersionSheet
             initialQuery={`${guess.artist} ${guess.track}`.trim()}
