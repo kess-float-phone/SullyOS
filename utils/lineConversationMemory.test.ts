@@ -7,6 +7,7 @@ import { claim, exportLineMemoryTombstones, receipts, receive, settle } from './
 import { lineImportLock, sealLineLegacyMirrors } from './lineLegacyMigration';
 import { deleteAllLineConversationMemories, deleteLineConversationMemories, deleteLineConversationMemory, discardPendingLineMemoryReceipts, excludeLineConversationMemories, groupLineConversationRuns, includeLineConversationMemories, listLineChatRecord, listLineConversationMemories, type LineConversationMemoryRow } from './lineConversationMemory';
 import { SESSION_SPACE_ID } from './userSpaces';
+import { readLineReplayTombstones } from './lineSnapshot';
 import { fetchRemoteByRoom, searchVectors } from './memoryPalace/supabaseVector';
 import { loadLineChannel, saveLineChannel } from './lineChannel';
 
@@ -214,6 +215,28 @@ describe('receipt-scoped LINE memory management', () => {
         const exported = (await exportLineMemoryTombstones())?.replay?.decisions.map(d => d[0]) ?? [];
         for (const n of [40, 41]) expect(exported).not.toContain(await hash(JSON.stringify([scope, id, 'reply', `event-${n}`])));
         expect(exported).toContain(await hash(JSON.stringify([scope, id, 'event', 'event-41'])));
+    });
+});
+
+describe('LINE replay tombstones for the Worker', () => {
+    it('a deleted or excluded quote uploads the hash the Worker computes; including it again takes the hash back', async () => {
+        locks();
+        const id = 'line-replay-tombstones';
+        await seed(id);
+        for (const n of [70, 71, 72]) await receive(row(n), scope, id, binding);
+        const hash = async (eventId: string) => [...new Uint8Array(await crypto.subtle.digest('SHA-256',
+            new TextEncoder().encode(JSON.stringify([scope, id, 'event', eventId]))))].map(b => b.toString(16).padStart(2, '0')).join('');
+        const rowFor = async (n: number) => (await listLineConversationMemories(id)).find(r => r.eventAt === 50 + n)!;
+        await deleteLineConversationMemory(id, (await rowFor(70)).id);
+        await excludeLineConversationMemories(id, [(await rowFor(71)).id]);
+        let tombstones = await readLineReplayTombstones();
+        expect(tombstones).toEqual(expect.arrayContaining([await hash('event-70'), await hash('event-71')]));
+        expect(tombstones).not.toContain(await hash('event-72'));
+        expect(tombstones.every(t => /^[0-9a-f]{64}$/.test(t))).toBe(true);
+        await includeLineConversationMemories(id, [(await rowFor(71)).id]);
+        tombstones = await readLineReplayTombstones();
+        expect(tombstones).toContain(await hash('event-70'));
+        expect(tombstones).not.toContain(await hash('event-71'));
     });
 });
 

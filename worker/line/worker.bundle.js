@@ -940,6 +940,25 @@ async function readVerifiedOwnerDmHistory(db, characterId, ownerId, excludeEvent
   ).bind(characterId, ownerId, sinceMs, ...excluded, limit).all();
   return results.reverse();
 }
+var sha256 = async (text) => Array.from(
+  new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text))),
+  (byte) => byte.toString(16).padStart(2, "0")
+).join("");
+async function withoutReplayTombstones(rows, characterId, tombstones) {
+  if (!tombstones?.length) return rows;
+  const blocked = new Set(tombstones);
+  const hit = async (row, kind) => !!row.memory_scope && !!row.line_event_id && blocked.has(await sha256(JSON.stringify([row.memory_scope, characterId, kind, row.line_event_id])));
+  const drop = /* @__PURE__ */ new Set();
+  const droppedEvents = /* @__PURE__ */ new Set();
+  for (const row of rows) if (row.role === "user" && await hit(row, "event")) {
+    drop.add(row.id);
+    droppedEvents.add(row.line_event_id);
+  }
+  for (const row of rows) {
+    if (row.role !== "user" && (row.line_event_id && droppedEvents.has(row.line_event_id) || await hit(row, "reply"))) drop.add(row.id);
+  }
+  return rows.filter((row) => !drop.has(row.id));
+}
 async function listVerifiedOwnerDmOutbox(db, characterId, ownerId, sinceMs, limit = 100, after) {
   if (after) {
     const { results: results2 } = await db.prepare(
@@ -5855,7 +5874,11 @@ var processBurstRows = async (env, rows, deps = {}) => {
   }
   const ownerDm = route ? route.origin === "line_dm" : !!ownerUserId && rows.every((row) => activityLineRoute(row, env, ownerUserId)?.origin === "line_dm");
   const cutover = readCutover(env);
-  const dmHistory = ownerDm && cutover !== null ? (await readVerifiedOwnerDmHistory(env.DB, characterId, ownerUserId, rows.map((row) => row.id), 30, cutover ?? 0)).map((message) => ({ role: message.role, content: message.content, timestamp: message.created_at })) : route || cutover !== void 0 ? [] : snapshot.recentMessages;
+  const dmHistory = ownerDm && cutover !== null ? (await withoutReplayTombstones(
+    await readVerifiedOwnerDmHistory(env.DB, characterId, ownerUserId, rows.map((row) => row.id), 60, cutover ?? 0),
+    characterId,
+    snapshot.replayTombstones
+  )).slice(-30).map((message) => ({ role: message.role, content: message.content, timestamp: message.created_at })) : route || cutover !== void 0 ? [] : snapshot.recentMessages;
   const incoming = userContents.map((content) => ({ role: "user", content }));
   const messages = route?.origin === "line_group" ? groupActivityMessages(env, incoming) : buildLineCharacterRequest({
     ...snapshot,
@@ -6283,6 +6306,7 @@ var handleSnapshot = async (request, env) => {
     return json6({ error: "invalid snapshot" }, 400);
   }
   snapshot = JSON.parse(JSON.stringify(snapshot, (key, value) => /^(?:api[_-]?key|token|authorization|(?:client|channel)[_-]?secret|access[_-]?token|refresh[_-]?token|bearer[_-]?token)$/i.test(key) ? void 0 : value));
+  snapshot.replayTombstones = Array.isArray(snapshot.replayTombstones) ? snapshot.replayTombstones.filter((hash) => typeof hash === "string" && /^[0-9a-f]{64}$/.test(hash)) : void 0;
   await ensureProviderBindingPolicy(env);
   await putSnapshot(env.DB, snapshot, Date.now());
   await setBotConfigFields(env.DB, { character_id: snapshot.characterId }, Date.now());

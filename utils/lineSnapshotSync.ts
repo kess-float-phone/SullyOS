@@ -19,6 +19,8 @@
 import { loadLineChannel, LINE_CHANNEL_STORAGE_KEY, type LineChannelConfig } from './lineChannel';
 import {
   buildLineSnapshot,
+  computeLineSnapshotContentHash,
+  readLineReplayTombstones,
   readLineSnapshotSyncMeta,
   recordLineSnapshotSynced,
   stableStringify,
@@ -120,6 +122,7 @@ function characterProjection(char: CharacterProfile): unknown {
 export function computeLineSnapshotFingerprint(
   state: LineSnapshotSyncState,
   channel: Pick<LineChannelConfig, 'characterId' | 'enabled' | 'workerUrl'>,
+  replayTombstones: readonly string[] = [],
   ownerDmPalace: readonly OwnerDmPalaceNode[] = [],
 ): string {
   const char = state.characters.find(item => item.id === channel.characterId) ?? null;
@@ -139,6 +142,8 @@ export function computeLineSnapshotFingerprint(
     presets: (state.apiPresets ?? []).map(preset => ({ id: preset.id, model: preset.config.model ?? '', baseUrl: safeLineHttpsUrl(preset.config.baseUrl || '')?.href ?? '',
       temperature: preset.config.temperature ?? null, maxTokens: preset.config.maxTokens ?? null })),
     channel: { characterId: channel.characterId, enabled: channel.enabled, workerUrl: channel.workerUrl },
+    // A deletion or exclusion re-uploads the snapshot; the list itself stays out of local storage.
+    replay: replayTombstones.length ? computeLineSnapshotContentHash({ replayTombstones } as never) : '',
     // Owner 1:1 palace nodes (T-41 ③); left out when empty so earlier fingerprints still match.
     ...(ownerDmPalace.length ? { ownerDmPalace } : {}),
   });
@@ -227,13 +232,14 @@ async function attemptSync(reason: string, expectedFingerprint: string | null, p
   let retryScheduled = false;
   let providerIssue: string | undefined;
   try {
+    const tombstones = await readLineReplayTombstones();
     // Leaving the palace out is safe, so a failed read doesn't hold back the rest of the sync.
     const palace = await readOwnerDmPalaceNodes(char).catch(() => []);
-    const fingerprint = expectedFingerprint ?? computeLineSnapshotFingerprint(state, channel, palace);
+    const fingerprint = expectedFingerprint ?? computeLineSnapshotFingerprint(state, channel, tombstones, palace);
     const meta = readLineSnapshotSyncMeta();
     const upToDate = meta.lastFingerprint === fingerprint && meta.lastContentHash !== '';
     if (!upToDate) {
-      snapshot = await buildLineSnapshot(char, state.userProfile, state.apiConfig, state.apiPresets, palace);
+      snapshot = await buildLineSnapshot(char, state.userProfile, state.apiConfig, state.apiPresets, tombstones, palace);
       await uploadLineSnapshot(channel, snapshot);
       recordLineSnapshotSynced(snapshot.contentHash, snapshot.revision, fingerprint);
       lastSyncAt = Date.now();

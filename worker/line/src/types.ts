@@ -125,6 +125,9 @@ export interface LineSnapshot {
   /** Worker-derived after a cutover, never taken from the upload: memory whose date proves it was
    *  written after the cutover. Only the owner's own 1:1 prompt may read it. */
   ownerDmMemory?: Pick<LineCharacter, 'memories' | 'refinedMemories' | 'activeMemoryMonths' | 'memoryPalaceInjection'>;
+  /** SHA-256 hex of the App's receipt keys for LINE quotes the owner deleted or excluded.
+   *  No text. The owner 1:1 history drops those turns and the replies paired with them. */
+  replayTombstones?: string[];
 }
 
 export interface LineOutboxRow {

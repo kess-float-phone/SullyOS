@@ -12,7 +12,7 @@ import { LINE_RECORD_CHANGED_EVENT } from './lineChatDisplay';
 import { resolveDialogueApi } from './characterApi';
 import { getLastInnerState } from './emotionState';
 import { getCachedUserHolidayReminder } from './userHolidays';
-import { receive, expireReceipts, discardPendingLineMemoryReceipts } from './lineReceipts';
+import { receive, expireReceipts, discardPendingLineMemoryReceipts, exportLineMemoryTombstones } from './lineReceipts';
 import { isLineReplayFingerprint } from './lineMemoryBackup';
 import type { APIConfig, ApiPreset, CharacterProfile, UserProfile } from '../types';
 import { bindingVersion, lineAuthHeaders, loadLineChannel, type LineChannelConfig } from './lineChannel';
@@ -64,6 +64,9 @@ export interface LineSnapshotPayload {
   deviceTimeZone?: string;
   memoryPalaceInjection?: string;
   recallSummary?: string;
+  /** Hashes only, never text: the LINE quotes this space deleted or excluded, keyed as
+   *  lineReceipts keys them, so the Worker leaves those turns out of the owner 1:1 history. */
+  replayTombstones?: string[];
   /** Owner 1:1 only: the most important palace nodes created after the LINE cutover. The Worker re-checks the cutover. */
   ownerDmPalace?: OwnerDmPalaceNode[];
   lastInteractionTs?: number;
@@ -180,16 +183,26 @@ export async function readOwnerDmPalaceNodes(char: CharacterProfile): Promise<Ow
     .map(node => ({ content: node.content, createdAt: node.createdAt, importance: node.importance }));
 }
 
+/** Deleted and still-excluded LINE quotes, from the same tombstones the backup exports.
+ *  A read failure throws: uploading without them would let deleted turns back into a prompt. */
+export async function readLineReplayTombstones(): Promise<string[]> {
+  const replay = (await exportLineMemoryTombstones())?.replay;
+  if (!replay) return [];
+  return [...new Set([...replay.deleted, ...replay.decisions.filter(d => d[2]).map(d => d[0])])].sort();
+}
+
 export const buildLineSnapshot = async (
   char: CharacterProfile,
   user: UserProfile,
   globalApi: APIConfig,
   presets?: readonly ApiPreset[],
+  tombstones?: string[],
   palace?: OwnerDmPalaceNode[],
 ): Promise<LineSnapshotPayload> => {
-  const [scheduleText, anniversaryHint, ownerDmPalace] = await Promise.all([
+  const [scheduleText, anniversaryHint, replayTombstones, ownerDmPalace] = await Promise.all([
     ContextBuilder.buildCurrentScheduleContext(char).catch(() => ''),
     ContextBuilder.todayAnniversaryHint(char.id).catch(() => ''),
+    tombstones ?? readLineReplayTombstones(),
     palace ?? readOwnerDmPalaceNodes(char),
   ]);
   const recentMessages: LineSnapshotPayload['recentMessages'] = [];
@@ -226,6 +239,7 @@ export const buildLineSnapshot = async (
     deviceTimeZone,
     memoryPalaceInjection: '',
     recallSummary: '',
+    replayTombstones,
     ...(ownerDmPalace.length ? { ownerDmPalace } : {}),
     // 世界認知開關開啟才帶片段；關閉時 undefined、快照與現行一致。
     worldCognitionText: (() => {
