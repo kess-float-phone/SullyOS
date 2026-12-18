@@ -2225,7 +2225,7 @@ const ActiveMsgGlobalSettingsModal: React.FC<ActiveMsgGlobalSettingsModalProps> 
               const liveDetail = !liveValidation.ok
                 ? liveValidation.error
                 : !config.workerUrl?.trim()
-                  ? '请先填写 Worker 地址。'
+                  ? '請先填寫 Worker 地址。'
                   : savedAndMatched
                     ? `第三方推送：${providerMeta.shortLabel}`
                     : `已填写 ${providerMeta.shortLabel} 配置，请点击下方「保存并登记推送」生效。`;

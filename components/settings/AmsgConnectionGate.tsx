@@ -1,7 +1,7 @@
 import React from 'react';
 
 /** Keep the destination visible while the disconnected page is non-interactive. */
-export default function AmsgConnectionGate({ connected, onConnect, description = '连接后即可配置角色和通知。', children }: {
+export default function AmsgConnectionGate({ connected, onConnect, description = '連接後即可設定角色和通知。', children }: {
   connected: boolean;
   onConnect: () => void;
   description?: string;

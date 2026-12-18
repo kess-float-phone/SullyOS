@@ -59,18 +59,18 @@ const DEEP_RESET_THRESHOLD = 3;
 
 const Row: React.FC<{ label: string; value: string; bad?: boolean; warning?: boolean }> = ({ label, value, bad, warning }) => (
   <div className="amsg-status-row flex items-start justify-between gap-3">
-    <span className="amsg-status-label text-slate-500 shrink-0"><AmsgIcon name={label.includes('权限') || label.includes('本机') ? 'device' : label.includes('环境') ? 'signal' : label.includes('投递') ? 'clock' : label.includes('测试') ? 'bell' : 'link'} />{label}</span>
-    <span className={`amsg-status-value text-right font-medium break-words min-w-0 ${bad ? 'text-rose-600' : warning ? 'text-amber-700' : value === '已授权' || value === '已连接' ? 'amsg-status-ok' : 'text-slate-700'}`}>{value}</span>
+    <span className="amsg-status-label text-slate-500 shrink-0"><AmsgIcon name={label.includes('權限') || label.includes('本機') ? 'device' : label.includes('環境') ? 'signal' : label.includes('投遞') ? 'clock' : label.includes('測試') ? 'bell' : 'link'} />{label}</span>
+    <span className={`amsg-status-value text-right font-medium break-words min-w-0 ${bad ? 'text-rose-600' : warning ? 'text-amber-700' : value === '已授權' || value === '已連接' ? 'amsg-status-ok' : 'text-slate-700'}`}>{value}</span>
   </div>
 );
 
 
 const REGISTRATION_TEXT: Record<AmsgPushRegistrationState, { value: string; bad: boolean }> = {
-  'worker-unset': { value: '还没填 Worker 地址', bad: true },
-  unreachable: { value: '问不到（Worker 连不上，或版本太旧没这个接口）', bad: true },
-  missing: { value: '没有登记', bad: true },
-  'other-endpoint': { value: '登记的是别的设备', bad: true },
-  matched: { value: '已登记（就是这台设备）', bad: false },
+  'worker-unset': { value: '還沒填 Worker 地址', bad: true },
+  unreachable: { value: '問不到（Worker 連不上，或版本太舊沒這個介面）', bad: true },
+  missing: { value: '沒有登記', bad: true },
+  'other-endpoint': { value: '登記的是別的裝置', bad: true },
+  matched: { value: '已登記（就是這台裝置）', bad: false },
 };
 
 const PushSubscriptionPanel: React.FC<PushSubscriptionPanelProps> = ({ addToast, onOpenSettings, active = true, workspace = false, testResult }) => {
@@ -113,7 +113,7 @@ const PushSubscriptionPanel: React.FC<PushSubscriptionPanelProps> = ({ addToast,
       if (id !== requestId.current) return;
       setBrowser(!native && local.status === 'fulfilled' ? local.value as BrowserPushState | null : null);
       setNativeStatus(native && local.status === 'fulfilled' ? local.value as ActiveMsg2PushStatus | null : null);
-      if (local.status === 'rejected') setReadError('暂时无法读取这台设备的通知状态，请刷新重试。');
+      if (local.status === 'rejected') setReadError('暫時無法讀取這台裝置的通知狀態，請重新整理重試。');
       setPushMode(thirdParty ? 'third-party' : 'web-push');
       setThirdPartyConfig(config?.thirdPartyPush ?? null);
       setWorkerConfigured(configured);
@@ -123,7 +123,7 @@ const PushSubscriptionPanel: React.FC<PushSubscriptionPanelProps> = ({ addToast,
       const probe = diagnostic.status === 'fulfilled' ? diagnostic.value : null;
       setDelivery(probe?.reachable ? probe.report.storage.pushDelivery ?? null : null);
     } catch {
-      if (id === requestId.current) setReadError('暂时无法读取通知配置，请刷新重试。');
+      if (id === requestId.current) setReadError('暫時無法讀取通知設定，請重新整理重試。');
     } finally {
       if (id === requestId.current) setRefreshing(false);
     }
@@ -159,7 +159,7 @@ const PushSubscriptionPanel: React.FC<PushSubscriptionPanelProps> = ({ addToast,
         await ActiveMsgClient.resetPushSubscription();
       }
       setZombieStreak(0);
-      addToast('订阅已重建，并登记到了 Worker 上。', 'success');
+      addToast('訂閱已重建，並登記到了 Worker 上。', 'success');
       // 只报「成不成 / 是哪一档 / 之前失败了几次」，全是源码里写死的枚举。
       trackEvent(deepMode ? '深度重置推送订阅' : '重置推送订阅', {
         result: 'success',
@@ -171,7 +171,7 @@ const PushSubscriptionPanel: React.FC<PushSubscriptionPanelProps> = ({ addToast,
       // 别的失败（没配 VAPID、权限被拒、断网）换深度重置一点用没有，不计数。
       if (failKind === '端点僵尸') setZombieStreak((count) => count + 1);
       // 报错原文可能带 push endpoint，只留在 toast 和控制台里，不进上报。
-      addToast(error?.message || '重置订阅失败。', 'error');
+      addToast(error?.message || '重置訂閱失敗。', 'error');
       trackEvent(deepMode ? '深度重置推送订阅' : '重置推送订阅', {
         result: failKind,
         attempt: bucketRetryCount(zombieStreak),
@@ -197,22 +197,22 @@ const PushSubscriptionPanel: React.FC<PushSubscriptionPanelProps> = ({ addToast,
         // 补回来了，但同一趟里还有超窗的——两件事都得说，不然用户以为全找回来了。
         addToast(
           stale > 0
-            ? `补回 ${written} 条消息，去聊天里看看。另有 ${stale} 条超过两天，拿不回来了。`
-            : `补回 ${written} 条消息，去聊天里看看。`,
+            ? `補回 ${written} 條訊息，去聊天裡看看。另有 ${stale} 條超過兩天，拿不回來了。`
+            : `補回 ${written} 條訊息，去聊天裡看看。`,
           'success',
         );
       } else if (stale > 0) {
         // 有本该收到的消息、但全都过了两天：说清楚是「丢了」不是「没有」——这是用户
         // 唯一一次知道这件事的机会，含糊过去他会以为链路是好的。
-        addToast(`有 ${stale} 条消息超过两天没能收到，已经拿不回来了。`, 'error');
+        addToast(`有 ${stale} 條訊息超過兩天沒能收到，已經拿不回來了。`, 'error');
       } else if (scanned > 0) {
         // 账本上有行，但没一条是该上屏的聊天内容（思维链、工具请求这些不进聊天流）。
-        addToast('云端暂存里没有未收到的聊天消息。', 'info');
+        addToast('雲端暫存裡沒有未收到的聊天訊息。', 'info');
       } else {
-        addToast('云端暂时没有可补收的消息。', 'info');
+        addToast('雲端暫時沒有可補收的訊息。', 'info');
       }
     } catch (error: any) {
-      addToast(error?.message || '读取云端暂存消息失败，请稍后再试。', 'error');
+      addToast(error?.message || '讀取雲端暫存訊息失敗，請稍後再試。', 'error');
     } finally {
       setCatchingUp(false);
     }
@@ -223,35 +223,35 @@ const PushSubscriptionPanel: React.FC<PushSubscriptionPanelProps> = ({ addToast,
     ? compareRemotePushSubscription(effectiveLocalEndpoint, remote)
     : 'worker-unset';
   const registrationText = globallyPaused
-    ? { value: '总开关已暂停（不连接 Worker）', bad: false }
+    ? { value: '總開關已暫停（不連接 Worker）', bad: false }
     : REGISTRATION_TEXT[registration];
 
   // 上一次推送到底送没送到。判定跟体检面板共用 judgePushDeliveryFailure——两处各写一套的话，
   // 用户会看到一个红一个绿，而这正是他判断该不该重置订阅的唯一依据。
   const deliveryVerdict = judgePushDeliveryFailure(delivery);
   const deliveryText: { value: string; bad: boolean } = globallyPaused
-    ? { value: '总开关已暂停', bad: false }
+    ? { value: '總開關已暫停', bad: false }
     : !workerConfigured
-    ? { value: '尚未配置后台', bad: false }
-    : !delivery ? { value: '暂时无法读取投递记录', bad: false }
+    ? { value: '尚未設定後台', bad: false }
+    : !delivery ? { value: '暫時無法讀取投遞記錄', bad: false }
     : !delivery.probed
-      ? { value: delivery.reason === 'unsupported' ? '这台 Worker 还不查' : '没查成', bad: false }
+      ? { value: delivery.reason === 'unsupported' ? '這台 Worker 還不查' : '沒查成', bad: false }
       : delivery.gone && deliveryVerdict
-        ? { value: `被推送服务退回（${delivery.gone.status}）`, bad: true }
+        ? { value: `被推送服務退回（${delivery.gone.status}）`, bad: true }
         // 有旧账但已经不算数了：说清楚「那是上一条订阅的事」，别让人以为从来没坏过。
-        : { value: delivery.gone ? '这条订阅登记之后没被退回过' : '没有被退回的记录', bad: false };
+        : { value: delivery.gone ? '這條訂閱登記之後沒被退回過' : '沒有被退回的記錄', bad: false };
 
   const resetLabel = resetting
     ? (deepMode ? '深度重置中…' : '重置中…')
     : isThirdParty
-      ? '重新登记到 Worker'
-      : (deepMode ? '深度重置' : '重置订阅');
+      ? '重新登記到 Worker'
+      : (deepMode ? '深度重置' : '重置訂閱');
 
   return (
     <div className={workspace ? 'amsg-status-workspace' : undefined}>
       <p className="text-xs text-slate-500 mb-3 leading-relaxed">
         {native && !isThirdParty
-          ? '这里检查 App 的通知权限、通道与云端登记。是否实际收到通知，请用测试通知确认。'
+          ? '這裡檢查 App 的通知權限、通道與雲端登記。是否實際收到通知，請用測試通知確認。'
           : '查看目前通知通道是否登記到妳的 Worker；如果有遺漏，也可以在這裡補收訊息。'}
       </p>
       {readError && <p role="status" className="mb-3 text-xs leading-relaxed text-amber-700">{readError}</p>}
@@ -289,44 +289,44 @@ const PushSubscriptionPanel: React.FC<PushSubscriptionPanelProps> = ({ addToast,
         {isThirdParty ? (
           <div className="space-y-1.5 text-[11px]">
             <Row label="推送模式" value="第三方推播 App" />
-            <Row label="推送平台" value={(IS_IOS_PACKAGE ? thirdPartyMeta?.shortLabel : thirdPartyMeta?.label) || 'WxPusher（推荐）'} />
+            <Row label="推送平台" value={(IS_IOS_PACKAGE ? thirdPartyMeta?.shortLabel : thirdPartyMeta?.label) || 'WxPusher（推薦）'} />
             <Row
-              label="本地配置"
-              value={tpValidation?.ok ? '已填写' : (tpValidation?.error || '未填写')}
+              label="本機設定"
+              value={tpValidation?.ok ? '已填寫' : (tpValidation?.error || '未填寫')}
               bad={!tpValidation?.ok}
             />
-            <Row label="云端登记" value={registrationText.value} bad={registrationText.bad} />
-            <Row label="上次投递" value={deliveryText.value} bad={deliveryText.bad} />
+            <Row label="雲端登記" value={registrationText.value} bad={registrationText.bad} />
+            <Row label="上次投遞" value={deliveryText.value} bad={deliveryText.bad} />
             {registration === 'other-endpoint' && (
               <div className="mt-2 p-2 bg-rose-50 border border-rose-200 rounded-lg text-[10px] text-rose-700 leading-relaxed">
-                Worker 上登记的推送地址与当前本地配置不一致——点下面的「重新登记到 Worker」即可覆盖更新。
+                Worker 上登記的推送地址與目前本機設定不一致——點下面的「重新登記到 Worker」即可覆蓋更新。
               </div>
             )}
             {registration === 'missing' && tpValidation?.ok && (
               <div className="mt-2 p-2 bg-rose-50 border border-rose-200 rounded-lg text-[10px] text-rose-700 leading-relaxed">
-                Worker 上还没有登记这条推送通道，点下面的「重新登记到 Worker」登记即可。
+                Worker 上還沒有登記這條推送通道，點下面的「重新登記到 Worker」登記即可。
               </div>
             )}
           </div>
         ) : native ? (
           <div className="space-y-3 text-xs">
-            {nativeStatus && <Row label="系统通知权限" value={nativeStatus.permission === 'granted' ? '已授权' : nativeStatus.permission === 'denied' ? '未允许 · 请到系统设置开启' : nativeStatus.permission === 'unsupported' ? '暂时无法确认' : '尚未授权'} warning={nativeStatus.permission !== 'granted'} />}
-            <Row label="运行环境" value={IS_IOS_PACKAGE ? 'iOS App' : 'Android App'} />
+            {nativeStatus && <Row label="系統通知權限" value={nativeStatus.permission === 'granted' ? '已授權' : nativeStatus.permission === 'denied' ? '未允許 · 請到系統設定開啟' : nativeStatus.permission === 'unsupported' ? '暫時無法確認' : '尚未授權'} warning={nativeStatus.permission !== 'granted'} />}
+            <Row label="執行環境" value={IS_IOS_PACKAGE ? 'iOS App' : 'Android App'} />
             <Row label="通知通道" value={nativeStatus?.transport === 'unified-push' ? '第三方接收 · UnifiedPush / ntfy' : nativeStatus?.transport === 'apns' ? '系統推播（Apple APNs）' : '第三方接收（App）'} />
             {nativeStatus ? <>
-              <Row label="本机通道" value={nativeStatus.hasSubscription ? '已连接' : nativeStatus.needsDistributor ? '等待连接 ntfy' : '尚未连接'} warning={!nativeStatus.hasSubscription} />
-              <Row label="云端登记" value={registrationText.value} warning={registrationText.bad} />
-              {testResult && <Row label="本次通知测试" value={{ idle: '尚未测试', sending: '正在发送…', sent: '已发出 · 请查看通知栏', failed: '发送失败，请重试' }[testResult]} warning={testResult === 'failed'} />}
-              <Row label="上次投递" value={deliveryText.value} bad={deliveryText.bad} />
+              <Row label="本機通道" value={nativeStatus.hasSubscription ? '已連接' : nativeStatus.needsDistributor ? '等待連接 ntfy' : '尚未連接'} warning={!nativeStatus.hasSubscription} />
+              <Row label="雲端登記" value={registrationText.value} warning={registrationText.bad} />
+              {testResult && <Row label="本次通知測試" value={{ idle: '尚未測試', sending: '正在傳送…', sent: '已發出 · 請查看通知欄', failed: '傳送失敗，請重試' }[testResult]} warning={testResult === 'failed'} />}
+              <Row label="上次投遞" value={deliveryText.value} bad={deliveryText.bad} />
               {nativeStatus.detail && <p className="pt-3 border-t border-slate-200 text-slate-500 leading-relaxed">{nativeStatus.detail}</p>}
-              {registration === 'other-endpoint' && <p className="text-amber-700 leading-relaxed">云端登记的是其他通知通道。若要由这台 App 接收，请在配置里重新开启通知。</p>}
-              {nativeStatus.permission === 'denied' && <p className="text-amber-700 leading-relaxed">系统没有允许 App 显示通知，可以在手机的应用设置中开启。</p>}
-            </> : <p role="status" className="text-slate-500">{refreshing ? '正在读取 App 通知状态…' : '状态尚未确认，请刷新或打开通知配置检查。'}</p>}
+              {registration === 'other-endpoint' && <p className="text-amber-700 leading-relaxed">雲端登記的是其他通知通道。若要由這台 App 接收，請在設定裡重新開啟通知。</p>}
+              {nativeStatus.permission === 'denied' && <p className="text-amber-700 leading-relaxed">系統沒有允許 App 顯示通知，可以在手機的應用設定中開啟。</p>}
+            </> : <p role="status" className="text-slate-500">{refreshing ? '正在讀取 App 通知狀態…' : '狀態尚未確認，請重新整理或打開通知設定檢查。'}</p>}
           </div>
         ) : browser ? (
           <div className="space-y-1.5 text-[11px]">
             <Row label="瀏覽器支援" value={describeSupport(browser)} bad={isSupportBad(browser)} />
-            <Row label="通知权限" value={describePermission(browser.permission)} bad={browser.permission !== 'granted'} />
+            <Row label="通知權限" value={describePermission(browser.permission)} bad={browser.permission !== 'granted'} />
             <Row label="Service Worker" value={describeServiceWorker(browser)} bad={browser.swState !== 'activated'} />
             <Row
               label="浏览器订阅"
@@ -334,14 +334,14 @@ const PushSubscriptionPanel: React.FC<PushSubscriptionPanelProps> = ({ addToast,
               bad={!browser.endpoint || browser.endpointDead}
             />
             <Row label="推送通道" value={browser.channel} />
-            <Row label="云端登记" value={registrationText.value} bad={registrationText.bad} />
+            <Row label="雲端登記" value={registrationText.value} bad={registrationText.bad} />
             {/* 上面每一行答的都是「配好了吗」，这一行答的是「实际推出去了吗」。前面全绿
                 后面照样能红——那正是「任务建得成、到点没消息」最难自己发现的一种坏法。 */}
-            <Row label="上次投递" value={deliveryText.value} bad={deliveryText.bad} />
+            <Row label="上次投遞" value={deliveryText.value} bad={deliveryText.bad} />
 
             {browser.endpoint && (
               <div className="pt-2 mt-2 border-t border-slate-200">
-                <p className="text-[10px] text-slate-400 mb-1">订阅端点（前 60 字符）</p>
+                <p className="text-[10px] text-slate-400 mb-1">訂閱端點（前 60 字元）</p>
                 <p className={`text-[10px] font-mono break-all leading-relaxed ${browser.endpointDead ? 'text-rose-600' : 'text-slate-500'}`}>
                   {browser.endpoint.slice(0, 60)}…
                 </p>
@@ -360,12 +360,12 @@ const PushSubscriptionPanel: React.FC<PushSubscriptionPanelProps> = ({ addToast,
               const elapsed = describeElapsed(failure.at);
               return (
                 <div className="mt-2 p-2 bg-rose-50 border border-rose-200 rounded-lg text-[10px] text-rose-700 leading-relaxed">
-                  <p className="font-semibold mb-1">上次建订阅失败{elapsed && `（${elapsed}）`}</p>
+                  <p className="font-semibold mb-1">上次建訂閱失敗{elapsed && `（${elapsed}）`}</p>
                   <p>{failure.text}。</p>
                   {(failure.kind === 'channel-unreachable' || failure.kind === 'no-subscription') && (
                     <p className="mt-1.5 pt-1.5 border-t border-rose-200">
-                      这一类<b>重试多少次都是一样的结果</b>，问题不在这个站点、也不在权限，
-                      换个浏览器、换个网络或换台设备才有用，或者在「主动消息 2.0」设置里改用「第三方推送 App（WxPusher / Bark / MeoW）」。
+                      這一類<b>重試多少次都是一樣的結果</b>，問題不在這個站點、也不在權限，
+                      換個瀏覽器、換個網路或換台裝置才有用，或者在「主動訊息 2.0」設定裡改用「第三方推送 App（WxPusher / Bark / MeoW）」。
                     </p>
                   )}
                 </div>
@@ -374,8 +374,8 @@ const PushSubscriptionPanel: React.FC<PushSubscriptionPanelProps> = ({ addToast,
             {browser.endpointDead && (
               <div className="mt-2 p-2 bg-rose-50 border border-rose-200 rounded-lg text-[10px] text-rose-700 leading-relaxed">
                 订阅地址变成了 <code className="font-mono">permanently-removed.invalid</code>，
-                意思是浏览器把这条订阅吊销了（常见原因：很久没打开、通知权限被改过、站点数据被清过）。
-                这个域名全球都不会解析，推送发过去必然失败。点下面的「重置订阅」重建一条就行。
+                意思是瀏覽器把這條訂閱吊銷了（常見原因：很久沒打開、通知權限被改過、站點資料被清過）。
+                這個網域全球都不會解析，推送發過去必然失敗。點下面的「重置訂閱」重建一條就行。
               </div>
             )}
             {deliveryVerdict?.level === 'bad' && (
@@ -390,40 +390,40 @@ const PushSubscriptionPanel: React.FC<PushSubscriptionPanelProps> = ({ addToast,
                     就红着，再说一句「上面都没问题」只会自相矛盾。 */}
                 {deliveryVerdict.level === 'bad' && (
                   <p className="mt-1.5 pt-1.5 border-t border-current/20">
-                    上面每一行<b>都没问题</b>，坏的是那条订阅本身——它在推送服务
-                    （Chrome 走 FCM、Firefox 走 Mozilla、iOS 走 Apple）那侧已经作废了，
-                    这件事只有推送服务知道，前面几行谁都查不出来。点下面的「重置订阅」换一条新的。
+                    上面每一行<b>都沒問題</b>，壞的是那條訂閱本身——它在推送服務
+                    （Chrome 走 FCM、Firefox 走 Mozilla、iOS 走 Apple）那側已經作廢了，
+                    這件事只有推送服務知道，前面幾行誰都查不出來。點下面的「重置訂閱」換一條新的。
                   </p>
                 )}
               </div>
             )}
             {registration === 'other-endpoint' && (
               <div className="mt-2 p-2 bg-rose-50 border border-rose-200 rounded-lg text-[10px] text-rose-700 leading-relaxed">
-                Worker 上登记的订阅不是这台设备——主动消息到点会推到<b>别处</b>，这台收不到。
-                换过设备、换过浏览器、或者换过 Worker 之后会这样（一个账号只存一份订阅，后登记的顶掉先前的）。
-                点「重置订阅」把它改成这台。
+                Worker 上登記的訂閱不是這台裝置——主動訊息到點會推到<b>別處</b>，這台收不到。
+                換過裝置、換過瀏覽器、或者換過 Worker 之後會這樣（一個帳號只存一份訂閱，後登記的頂掉先前的）。
+                點「重置訂閱」把它改成這台。
               </div>
             )}
             {/* 通道不通 / 内核不支持的时候不提「点重置订阅」：那一步必挂在建订阅上，
                 登记根本轮不到，上面那个失败框才是这台设备真正的结论。 */}
             {registration === 'missing' && !isSupportBad(browser) && (
               <div className="mt-2 p-2 bg-rose-50 border border-rose-200 rounded-lg text-[10px] text-rose-700 leading-relaxed">
-                Worker 上一份订阅都没有，到点没地方推。点「重置订阅」登记一下这台设备。
+                Worker 上一份訂閱都沒有，到點沒地方推。點「重置訂閱」登記一下這台裝置。
               </div>
             )}
             {browser.iosNeedsPwa && (
               <div className="mt-2 p-2 bg-amber-50 border border-amber-200 rounded-lg text-[10px] text-amber-700 leading-relaxed">
-                检测到 iOS Safari，但现在不是从主屏图标启动的。
-                iOS 的网页推送必须先「添加到主屏幕」、再从主屏图标打开才能用；或者去「主动消息 2.0」设置里改用「第三方推送 App」。
+                偵測到 iOS Safari，但現在不是從主畫面圖示啟動的。
+                iOS 的網頁推送必須先「加入主畫面」、再從主畫面圖示打開才能用；或者去「主動訊息 2.0」設定裡改用「第三方推送 App」。
               </div>
             )}
           </div>
         ) : (
-          <p className="text-xs text-slate-400">{refreshing ? '读取中…' : '状态尚未确认，请刷新重试。'}</p>
+          <p className="text-xs text-slate-400">{refreshing ? '讀取中…' : '狀態尚未確認，請重新整理重試。'}</p>
         )}
 
         {native && !isThirdParty ? (
-          onOpenSettings && <button type="button" onClick={onOpenSettings} className="mt-4 w-full py-2 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-primary">打开配置与通知测试</button>
+          onOpenSettings && <button type="button" onClick={onOpenSettings} className="mt-4 w-full py-2 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-primary">打開設定與通知測試</button>
         ) : <><button
           disabled={globallyPaused || resetting || refreshing || (!isThirdParty && browser?.capacitorNative)}
           onClick={() => void handleReset()}
@@ -439,9 +439,9 @@ const PushSubscriptionPanel: React.FC<PushSubscriptionPanelProps> = ({ addToast,
         </button>
         <p className="text-[10px] text-slate-400 mt-2 leading-relaxed">
           {isThirdParty
-            ? '把当前填写的第三方推送通道重新覆盖登记到 Worker 上。'
-            : '「重置订阅」会清掉现在这条、重建一条，再登记到 Worker 上。换了浏览器、换了 Worker、或者订阅被吊销之后点它。'}
-          {deepMode && <><br/>连着几次都没成，已经切到「深度重置」——它会把 Service Worker 整个装一遍，更彻底。</>}
+            ? '把目前填寫的第三方推送通道重新覆蓋登記到 Worker 上。'
+            : '「重置訂閱」會清掉現在這條、重建一條，再登記到 Worker 上。換了瀏覽器、換了 Worker、或者訂閱被吊銷之後點它。'}
+          {deepMode && <><br/>連著幾次都沒成，已經切到「深度重置」——它會把 Service Worker 整個裝一遍，更徹底。</>}
         </p>
         </>}
 
@@ -460,11 +460,11 @@ const PushSubscriptionPanel: React.FC<PushSubscriptionPanelProps> = ({ addToast,
                   : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
               }`}
             >
-              {catchingUp ? '正在找…' : '找回没收到的消息'}
+              {catchingUp ? '正在找…' : '找回沒收到的訊息'}
             </button>
             <p className="text-[10px] text-slate-400 mt-2 leading-relaxed">
-              每条消息发出去之前，云端都先记了一行，你这边收到了才销账。所以推送要是在路上丢了
-              （网络不稳、挂着代理、手机压后台），内容还留在云端——点它把最近一天里漏掉的捞回来。
+              每條訊息發出去之前，雲端都先記了一行，你這邊收到了才銷帳。所以推送要是在路上丟了
+              （網路不穩、掛著代理、手機壓後台），內容還留在雲端——點它把最近一天裡漏掉的撈回來。
             </p>
           </>
         )}
