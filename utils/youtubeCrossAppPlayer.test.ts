@@ -1,0 +1,120 @@
+// @vitest-environment jsdom
+// T-38 跨 App 持續播放：其他 App 播中 compact 浮動不隱藏；暫停可手動收合成
+// 細條、點播放先展開；通話中非一起聽 hidden、一起聽不套 hidden。
+import React, { act } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import YoutubeMiniPlayer from '../components/os/YoutubeMiniPlayer';
+import { AppID } from '../types';
+
+const osStub = { activeApp: AppID.Chat as AppID };
+let musicStub: Record<string, unknown>;
+const baseMusic = (): Record<string, unknown> => ({
+  current: {
+    id: -1, name: '沒有如果', artists: '梁靜茹', album: '', albumPic: '',
+    duration: 245, fee: 0, source: 'youtube', videoId: 'dQw4w9WgXcQ',
+  },
+  playing: true,
+  togglePlay: vi.fn(),
+  stopCurrentTrack: vi.fn(),
+  listeningTogetherWith: [],
+  registerYoutubePlayerContainer: vi.fn(),
+  youtubePlaybackIssue: null,
+});
+
+vi.mock('../context/OSContext', () => ({ useOS: () => osStub }));
+vi.mock('../context/MusicContext', () => ({ useMusic: () => musicStub }));
+vi.mock('../utils/analytics', () => ({ trackEvent: vi.fn() }));
+
+let el: HTMLDivElement;
+let root: Root;
+
+beforeEach(() => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  osStub.activeApp = AppID.Chat;
+  musicStub = baseMusic();
+  el = document.createElement('div');
+  document.body.append(el);
+  root = createRoot(el);
+});
+afterEach(() => {
+  act(() => root.unmount());
+  el.remove();
+  vi.unstubAllGlobals();
+});
+
+async function renderPlayer() {
+  await act(async () => root.render(React.createElement(YoutubeMiniPlayer)));
+}
+
+function surface(): HTMLElement {
+  const node = el.querySelector('[data-youtube-player-surface]') as HTMLElement | null;
+  if (!node) throw new Error('Missing player surface');
+  return node;
+}
+
+function button(label: string): HTMLButtonElement {
+  const btn = el.querySelector(`button[aria-label="${label}"]`) as HTMLButtonElement | null;
+  if (!btn) throw new Error(`Missing button ${label}`);
+  return btn;
+}
+
+describe('T-38 跨 App YouTube 浮動播放器', () => {
+  it('其他 App（含桌面）播中 compact 200 靠右，不隱藏', async () => {
+    for (const app of [AppID.Launcher, AppID.Journal, AppID.Bank]) {
+      osStub.activeApp = app;
+      await renderPlayer();
+      expect(surface().dataset.youtubePlayerMode).toBe('compact');
+      expect(surface().style.width).toBe('200px');
+      expect(surface().className).toContain('right-3');
+    }
+  });
+
+  it('通話中非一起聽 hidden；一起聽期間 compact 不套 hidden', async () => {
+    osStub.activeApp = AppID.Call;
+    await renderPlayer();
+    expect(surface().dataset.youtubePlayerMode).toBe('hidden');
+    expect(surface().style.visibility).toBe('hidden');
+
+    musicStub.listeningTogetherWith = ['char-1'];
+    await renderPlayer();
+    expect(surface().dataset.youtubePlayerMode).toBe('compact');
+  });
+
+  it('其他 App 暫停可收合成細條，細條點播放先展開 compact', async () => {
+    osStub.activeApp = AppID.Journal;
+    musicStub.playing = false;
+    await renderPlayer();
+    expect(surface().dataset.youtubePlayerMode).toBe('compact');
+
+    await act(async () => { button('收合成細條').click(); });
+    expect(surface().dataset.youtubePlayerMode).toBe('bar');
+    expect(surface().style.visibility).toBe('visible');
+    const host = el.querySelector('[data-youtube-host]') as HTMLElement;
+    expect(host.style.height).toBe('0px');
+    // 細條保留標題與關閉鈕。
+    expect(el.textContent).toContain('沒有如果');
+    expect(button('停止播放並關閉')).toBeTruthy();
+
+    await act(async () => { button('播放或重試 YouTube').click(); });
+    // 先展開回 compact；jsdom 量不到尺寸（fits=false），續播等容器註冊後才觸發，
+    // 此刻不得直接 togglePlay（adapter 尚無容器會落空）。
+    expect(surface().dataset.youtubePlayerMode).toBe('compact');
+    expect(musicStub.togglePlay).not.toHaveBeenCalled();
+  });
+
+  it('播中不提供收合鈕，細條只用於暫停', async () => {
+    osStub.activeApp = AppID.Journal;
+    musicStub.playing = true;
+    await renderPlayer();
+    expect(el.querySelector('button[aria-label="收合成細條"]')).toBeNull();
+  });
+
+  it('聊天室暫停維持 compact，不出現收合鈕（T-37 行為不變）', async () => {
+    osStub.activeApp = AppID.Chat;
+    musicStub.playing = false;
+    await renderPlayer();
+    expect(surface().dataset.youtubePlayerMode).toBe('compact');
+    expect(el.querySelector('button[aria-label="收合成細條"]')).toBeNull();
+  });
+});

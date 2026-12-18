@@ -2,7 +2,7 @@
  * The single YouTube host lives outside the keyed app stage. Never move its iframe
  * between DOM nodes: ordinary reparenting destroys the iframe's browsing context.
  */
-import React, { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { X } from '@phosphor-icons/react';
 import { useOS } from '../../context/OSContext';
 import { useMusic } from '../../context/MusicContext';
@@ -35,15 +35,36 @@ const YoutubeMiniPlayer: React.FC = () => {
   const availableRef = useRef(false);
   const [fits, setFits] = useState(false);
   const videoId = current?.source === 'youtube' ? current.videoId : undefined;
-  // Music 子視圖信號：播放主頁全寬置中，其他子視圖與聊天室精簡收合（寬 200 靠右，
-  // 右緣與全寬版 12px 邊距對齊；影片不縮小、不隱藏）；搜尋／本地頁控制走既有 MiniPlayer。
+  // 暫停時使用者手動收合成細條（只在其他 App 提供）；播中永遠不收合，
+  // buffering 時 playing 也是 false，自動收合會誤殺載入中的播放。
+  const [collapsedToBar, setCollapsedToBar] = useState(false);
+  // 細條點「播放」：先展開 compact，等容器重新註冊後才續播，
+  // 否則 adapter 還沒有容器，retryOrPlay 會落空。
+  const [resumeRequested, setResumeRequested] = useState(false);
+  // Music 子視圖信號：播放主頁全寬置中，其他子視圖、聊天室與其他 App 精簡收合
+  // （寬 200 靠右，右緣與全寬版 12px 邊距對齊；影片不縮小、不隱藏，跨 App
+  // 不卸載 iframe 持續播放）；搜尋／本地頁控制走既有 MiniPlayer。
+  // 通話中非一起聽維持 hidden（＝暫停）；一起聽期間不套 hidden。
   const musicSubview = useSyncExternalStore(subscribeMusicSubview, getMusicSubview, getMusicSubview);
-  const mode = resolveYoutubePlayerMode(
-    activeApp === AppID.Music ? 'music' : activeApp === AppID.Chat ? 'chat' : 'other',
-    musicSubview,
-  );
+  const surface = activeApp === AppID.Music ? 'music'
+    : activeApp === AppID.Chat ? 'chat'
+    : activeApp === AppID.Call ? 'call' : 'other';
+  const mode = resolveYoutubePlayerMode({
+    surface,
+    subview: musicSubview,
+    listeningTogether: listeningTogetherWith.length > 0,
+    playing,
+    collapsedToBar,
+  });
   const compact = mode === 'compact';
-  const supported = mode !== 'hidden';
+  const bar = mode === 'bar';
+  // 只有 full/compact 是可註冊容器的可見宿主；bar（暫停收合）與 hidden
+  // 都讓 measure 不合格 → register(null) → suspend 記斷點。
+  const supported = mode === 'full' || compact;
+
+  useEffect(() => {
+    if (playing) { setCollapsedToBar(false); setResumeRequested(false); }
+  }, [playing]);
 
   useLayoutEffect(() => {
     function measure() {
@@ -96,28 +117,46 @@ const YoutubeMiniPlayer: React.FC = () => {
     }
   }, [fits, registerYoutubePlayerContainer, supported, videoId]);
 
+  // 細條展開後容器已註冊（上一個 layout effect）才續播；!playing 閘門
+  // 避免已在播時誤觸 togglePlay 變成暫停。
+  useLayoutEffect(() => {
+    if (resumeRequested && fits && supported && videoId && !playing) {
+      setResumeRequested(false);
+      togglePlay();
+    }
+  }, [resumeRequested, fits, supported, videoId, playing, togglePlay]);
+
   useLayoutEffect(() => () => registerYoutubePlayerContainer(null), [registerYoutubePlayerContainer]);
 
   return (
     <div ref={wrapRef} data-youtube-player-surface data-youtube-player-mode={mode}
-      className={`absolute z-[54] pointer-events-none ${compact ? 'right-3' : 'left-1/2 -translate-x-1/2'}`}
+      className={`absolute z-[54] pointer-events-none ${compact || bar ? 'right-3' : 'left-1/2 -translate-x-1/2'}`}
       style={{
         top: `calc(var(--chrome-top, 0px) + ${TOP}px)`,
         width: compact ? YOUTUBE_COMPACT_WIDTH : 'min(calc(100% - 24px), 384px)',
-        visibility: supported && videoId && fits ? 'visible' : 'hidden',
+        visibility: videoId && (bar || (supported && fits)) ? 'visible' : 'hidden',
       }}
     >
       <section aria-label="YouTube 播放器"
         className="pointer-events-auto rounded-xl overflow-hidden bg-black text-white shadow-lg">
-        <div ref={slotRef} data-youtube-host className="w-full" style={{ height: MIN_SIZE }} />
+        <div ref={slotRef} data-youtube-host className="w-full" style={{ height: bar ? 0 : MIN_SIZE }} />
         <div ref={controlsRef} className="flex items-center justify-between px-2 gap-2 text-xs" style={{ minHeight: MIN_FOOTER }}>
-          <button type="button" onClick={togglePlay} aria-label={playing ? '暫停 YouTube' : '播放或重試 YouTube'}
+          <button type="button"
+            onClick={() => {
+              if (bar) { setCollapsedToBar(false); setResumeRequested(true); }
+              else togglePlay();
+            }}
+            aria-label={playing ? '暫停 YouTube' : '播放或重試 YouTube'}
             className="shrink-0 rounded px-2 py-2">{playing ? '暫停' : youtubePlaybackIssue ? '重試' : '播放'}</button>
-          <p className="min-w-0 flex-1 truncate" role="status" title={youtubePlaybackIssue ?? undefined}>
-            {youtubePlaybackIssue ?? (playing ? current?.name : '沒開始播放？點一下影片或「播放」。')}
+          <p className="min-w-0 flex-1 truncate" role="status" title={youtubePlaybackIssue ?? current?.name ?? undefined}>
+            {youtubePlaybackIssue ?? (playing || bar ? current?.name : '沒開始播放？點一下影片或「播放」。')}
           </p>
-          {videoId && !compact && <a href={`https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}`} target="_blank" rel="noopener noreferrer"
+          {videoId && mode === 'full' && <a href={`https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}`} target="_blank" rel="noopener noreferrer"
             className="shrink-0 rounded px-2 py-2">原影片</a>}
+          {compact && surface === 'other' && !playing &&
+            <button type="button" aria-label="收合成細條"
+              onClick={() => setCollapsedToBar(true)}
+              className="shrink-0 rounded px-2 py-2">收合</button>}
           <button type="button" aria-label="停止播放並關閉"
             onClick={() => {
               // 真的停掉並清掉目前這首（不是只藏起來）：結束一起聽的話沿用既有事件計數。
