@@ -91,6 +91,8 @@ function characterProjection(char: CharacterProfile): unknown {
       disable: book.disable ?? false,
     })),
     memoryPalaceInjection: char.memoryPalaceInjection ?? '',
+    // 世界認知（T-27）會進快照片段，變更時要觸發重推。
+    worldCognition: char.worldCognition ?? null,
     showThinkingChain: char.showThinkingChain === true,
     dialogueApi: char.dialogueApi ? {
       baseUrl: safeLineHttpsUrl(char.dialogueApi.baseUrl || '')?.href ?? '',

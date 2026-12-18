@@ -17,6 +17,7 @@ import type { APIConfig, ApiPreset, CharacterProfile, UserProfile } from '../typ
 import { bindingVersion, lineAuthHeaders, loadLineChannel, type LineChannelConfig } from './lineChannel';
 import { LineProviderSyncError, lineWorkerEndpoint, resolveLineProvider, safeLineHttpsUrl, syncLineProvider } from './lineProvider';
 import { buildLineSnapshotChar, type LineSnapshotCharacter } from './lineSnapshotProjection';
+import { buildWorldCognitionPrompt } from './worldCognition';
 import { runLineMemoryBridge } from './lineMemoryBridge';
 import { LINE_CUTOVER_PROTOCOL, hasLegacyLineMirror, lineImportLock, readLineLegacyCutover, sameCutover, sealLineLegacyMirrors } from './lineLegacyMigration';
 import { SESSION_SPACE_ID } from './userSpaces';
@@ -63,6 +64,9 @@ export interface LineSnapshotPayload {
   memoryPalaceInjection?: string;
   recallSummary?: string;
   lastInteractionTs?: number;
+  /** 世界認知（T-27）：同一份設定在瀏覽器預算的各場景片段（LINE 私訊／LINE 群聊／
+   *  Threads 公開），Worker 原樣拼入、不各平台重設。開關預設關：關閉時不組此欄位。 */
+  worldCognitionText?: { linePrivate?: string; lineGroup?: string; threadsPublic?: string };
 }
 
 /** 同步水位（localStorage）：只在後端 ACK 之後更新，絕不在上傳前寫。 */
@@ -191,6 +195,16 @@ export const buildLineSnapshot = async (
     deviceTimeZone,
     memoryPalaceInjection: '',
     recallSummary: '',
+    // 世界認知開關開啟才帶片段；關閉時 undefined、快照與現行一致。
+    worldCognitionText: (() => {
+      const linePrivate = buildWorldCognitionPrompt(char.worldCognition, 'line-private');
+      if (!linePrivate) return undefined;
+      return {
+        linePrivate,
+        lineGroup: buildWorldCognitionPrompt(char.worldCognition, 'line-group') || undefined,
+        threadsPublic: buildWorldCognitionPrompt(char.worldCognition, 'threads-public') || undefined,
+      };
+    })(),
     lastInteractionTs,
   };
   // 版本欄位：雜湊只算內容，修訂號只看「內容跟上次已同步的是不是同一份」。
