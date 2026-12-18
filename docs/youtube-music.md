@@ -58,7 +58,7 @@ start-seconds 入口，留待以后。
 **播放器必须保持可见，影片视窗至少 200×200 CSS px**：不能藏起来只放背景音、
 不能拆音频视频、不能挡广告。音乐页与聊天共用一个在 `PhoneShell` 固定挂载的
 `YoutubeMiniPlayer` 宿主（`registerYoutubePlayerContainer(el)`）；导航不搬动 iframe，
-音乐页只预留空间。音乐页和聊天切换时，只要宿主仍在前景且尺寸足够，就持续使用同一播放实例。音樂 App 以子視圖信號（`utils/musicPlayerSurface.ts`）告訴宿主目前頁面：播放主頁全寬，其他子視圖（搜尋／設定／本機／YouTube 連接／角色歌單）與聊天室精簡收合——寬度收至 200 下限、控制列只留播放／暫停、標題與關閉，影片不縮小不隱藏；各子視圖預留 246px 避免遮擋，搜尋／本機頁的切歌控制走頁內既有 MiniPlayer。
+音乐页只预留空间。音乐页和聊天切换时，只要宿主仍在前景且尺寸足够，就持续使用同一播放实例。音樂 App 以子視圖信號（`utils/musicPlayerSurface.ts`）告訴宿主目前頁面：播放主頁全寬，其他子視圖（搜尋／設定／本機／YouTube 連接／角色歌單／我的歌單）與聊天室精簡收合——寬度收至 200 下限、控制列只留播放／暫停、標題與關閉，影片不縮小不隱藏；各子視圖預留 246px 避免遮擋，搜尋／本機頁的切歌控制走頁內既有 MiniPlayer。
 离开支持的页面、锁屏／切后台，或键盘／视窗导致空间不足时，停止并移除 iframe，保留曲目和
 可取得的进度；恢复可见后不会自动播放。拆掉时的进度记在适配器的续播锚点 `resumeAtSec`：
 拆掉期间 `getCurrentTime()` 回传它（进度条、歌词和角色看到的位置都停在断点，不归 0），
@@ -135,6 +135,20 @@ ListeningSession {
   `types.ts`），落完广播 `char-music-profile-updated` 让 OSContext 同步回内存里的角色。
   本地导入的文件收不了（没有可跨设备播放的引用），生成的歌也收不了；收歌失败时不插卡，
   只 toast 一句。播放页没有「喜欢」（喜欢只对写歌 App 生成的歌开放，存在本机）。
+
+## 我的歌單（T-43）
+
+音樂首頁四分類並排：我的歌單／角色歌單／本機音樂／YouTube 搜尋。我的歌單是使用者
+自己的歌單（`apps/music/MyPlaylistsPage.tsx`＋`utils/myPlaylists.ts`），形狀沿
+CharPlaylist、存本機 localStorage（`sully_my_playlists_v1`，沿播放佇列持久化模式），
+不改 YouTube 帳號。可建立／改名編輯／刪除歌單、標星收藏歌單（置頂）、移除歌曲與
+上下移排序；內建「我的收藏」系統清單（不可改名刪除），任何來源的歌都能收藏進來
+（既有 liked 只限本機歌）。加歌入口：YouTube 搜尋結果與本機音樂每列的「＋」開
+加入 sheet（選歌單／新建／我的收藏），歌單詳情可加入正在播放的歌。整單連續播放
+把可播放曲目（略過播不了的、去重、照歌單順序）整份換進既有佇列
+（`playSong(queue[startIdx], { replaceQueue: queue, startIdx })`），單曲播放從該首
+起播整單；本機歌存 localFileId／localAssetKey 引用回 IndexedDB 取檔。我的歌單頁
+屬非播放主頁：宿主精簡收合、預留 246px（沿 T-37）。
 
 ## 打开角色歌单
 
