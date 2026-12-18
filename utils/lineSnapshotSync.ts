@@ -56,6 +56,8 @@ export const LINE_SNAPSHOT_SYNC_DEBOUNCE_MS = 3000;
 export const LINE_SNAPSHOT_SYNC_RETRY_DELAYS_MS = [5000, 30000, 120000, 600000];
 /** 定期複查間隔：指紋不變就不發請求，純本機比對。 */
 export const LINE_SNAPSHOT_SYNC_INTERVAL_MS = 10 * 60 * 1000;
+/** 從背景切回 App 也拉一次 LINE 對話；離上次拉取不到這麼久就不拉。 */
+export const LINE_RESUME_PULL_MIN_GAP_MS = 60 * 1000;
 
 type Listener = () => void;
 
@@ -72,6 +74,7 @@ let lastSyncAt = 0;
 // 不會同時推兩次同一份快照。 */
 let attemptInFlight = false;
 let queuedAttempt: { reason: string; pull: boolean } | null = null;
+let lastPullAt = 0;
 
 function clearTimer(timer: ReturnType<typeof setTimeout> | null): null {
   if (timer !== null) clearTimeout(timer);
@@ -243,6 +246,7 @@ async function attemptSync(reason: string, expectedFingerprint: string | null, p
     retryScheduled = true;
   }
   if (pullMessages) {
+    lastPullAt = Date.now();
     try {
       await syncLineMessages(channel, channel.characterId);
     } catch (error) {
@@ -310,6 +314,13 @@ function onOnline(): void {
   markLineSnapshotDirty('online');
 }
 
+/** 手機 PWA 從背景切回來通常不會重新載入，只靠「App 打開」那次拉取會漏掉剛在 LINE 上聊的內容。 */
+function onVisibilityChange(): void {
+  if (!provider || document.visibilityState !== 'visible') return;
+  if (Date.now() - lastPullAt < LINE_RESUME_PULL_MIN_GAP_MS) return;
+  attemptSyncGuarded('resume', true);
+}
+
 function onStorage(event: StorageEvent): void {
   // LINE 綁定設定在別的分頁改了也推一次（同頁改設定走 LineSettings 的 markDirty）。
   if (event.key === LINE_CHANNEL_STORAGE_KEY) markLineSnapshotDirty('line-channel-storage');
@@ -328,6 +339,7 @@ export function initLineSnapshotSync(nextProvider: () => LineSnapshotSyncState |
   try {
     window.addEventListener('online', onOnline);
     window.addEventListener('storage', onStorage);
+    document.addEventListener('visibilitychange', onVisibilityChange);
     intervalTimer = setInterval(() => {
       if (!provider) return;
       // debounce／重試已經排了下一次上傳時，定期複查不插隊、不打亂退避。
@@ -352,6 +364,7 @@ export function shutdownLineSnapshotSync(): void {
     try {
       window.removeEventListener('online', onOnline);
       window.removeEventListener('storage', onStorage);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
     } catch { /* ignore */ }
   }
   listenersAttached = false;
@@ -359,4 +372,5 @@ export function shutdownLineSnapshotSync(): void {
   retryCount = 0;
   lastError = null;
   pending = false;
+  lastPullAt = 0;
 }
