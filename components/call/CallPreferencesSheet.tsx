@@ -82,8 +82,8 @@ const CallPreferencesSheet: React.FC<CallPreferencesSheetProps> = ({
             </div>
             <div className="ml-12 mt-3 grid grid-cols-2 gap-2" role="group" aria-label="誰先開口">
               {([
-                { value: true, label: '对方先说' },
-                { value: false, label: '我先说' },
+                { value: true, label: '對方先說' },
+                { value: false, label: '我先說' },
               ]).map(option => {
                 const selected = preferences.characterInitiative === option.value;
                 return (
