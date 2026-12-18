@@ -2026,7 +2026,8 @@ var buildLineCharacterRequest = (snapshot, messages, options) => {
   });
   const prepared = placeWorldbooksInRequest(messages, history, sections.atDepth);
   const todayHint = snapshot.anniversaryHint || "";
-  return [{ role: "system", content: coreContext + todayHint + "\n\n" + TAIWAN_TRADITIONAL_CHINESE_OUTPUT }, ...prepared];
+  const worldCognition = (options?.group ? snapshot.worldCognitionText?.lineGroup : snapshot.worldCognitionText?.linePrivate) || "";
+  return [{ role: "system", content: coreContext + (worldCognition ? "\n\n" + worldCognition : "") + todayHint + "\n\n" + TAIWAN_TRADITIONAL_CHINESE_OUTPUT }, ...prepared];
 };
 var threadsIdentityNote = (snapshot) => {
   const persona = snapshot.char.userPersona;
@@ -2083,7 +2084,8 @@ var buildThreadsCharacterRequest = (snapshot, messages, opts) => {
   });
   const prepared = placeWorldbooksInRequest(messages, history, sections.atDepth);
   const todayHint = snapshot.anniversaryHint || "";
-  return [{ role: "system", content: coreContext + todayHint + "\n\n" + TAIWAN_TRADITIONAL_CHINESE_OUTPUT }, ...prepared];
+  const worldCognition = snapshot.worldCognitionText?.threadsPublic || "";
+  return [{ role: "system", content: coreContext + (worldCognition ? "\n\n" + worldCognition : "") + todayHint + "\n\n" + TAIWAN_TRADITIONAL_CHINESE_OUTPUT }, ...prepared];
 };
 
 // worker/line/src/llm.ts
@@ -2871,6 +2873,16 @@ var MetaApiError = class extends Error {
     this.detail = detail;
   }
 };
+async function listHerRecentThreadsPosts(db, limit = 5) {
+  const { results } = await db.prepare(
+    `SELECT id, text, media_type, permalink, posted_at FROM threads_posts
+         WHERE account = 'her' ORDER BY posted_at DESC LIMIT ?`
+  ).bind(limit).all();
+  return results;
+}
+function formatHerThreadsPosts(posts) {
+  return posts.map((p, i) => `${i + 1}. [${p.id}] ${p.text.trim() || "\uFF08\u7121\u6587\u5B57\uFF0C\u53EA\u6709\u5A92\u9AD4\uFF09"}${p.permalink ? `\uFF08${p.permalink}\uFF09` : ""}`).join("\n");
+}
 var THREADS_SCHEMA_STATEMENTS = [
   `CREATE TABLE IF NOT EXISTS line_threads_state (
   key TEXT PRIMARY KEY,
@@ -4520,6 +4532,7 @@ function extractJsonObject(raw) {
     }
   }
 }
+var SOCIAL_DRY_RUN_ONLY = "social_dry_run_only";
 function parseProactiveDecision(raw) {
   const obj = extractJsonObject(raw);
   if (!obj) return { decision: "skip", kind: "none", draft: "", reason: "decision_parse_failed" };
@@ -4528,7 +4541,7 @@ function parseProactiveDecision(raw) {
     return { decision: "skip", kind: "none", draft: "", reason: "decision_parse_failed" };
   }
   const kindRaw = typeof obj?.kind === "string" ? obj.kind : "none";
-  const kind = kindRaw === "morning" || kindRaw === "remember" || kindRaw === "unfinished" || kindRaw === "checkin" ? kindRaw : "none";
+  const kind = kindRaw === "morning" || kindRaw === "remember" || kindRaw === "unfinished" || kindRaw === "checkin" || kindRaw === "social" ? kindRaw : "none";
   const draft = typeof obj?.draft === "string" ? obj.draft.trim() : "";
   const reason = typeof obj?.reason === "string" && obj.reason.trim() ? obj.reason.trim().slice(0, 200) : d;
   if (d === "send" && !draft) return { decision: "skip", kind: "none", draft: "", reason: "decision_empty_draft" };
@@ -4561,14 +4574,20 @@ async function runProactive(env, opts, deps = {}) {
   const memories = await listMemoryContext(env.DB);
   const unfinished = memories.filter((m) => m.kind === "unfinished");
   const memoryLines = memories.length === 0 ? "\uFF08\u76EE\u524D\u6C92\u6709\u5B58\u4E0B\u4F86\u7684\u8A18\u61B6\u8981\u9EDE\u3002\uFF09" : memories.map((m) => `- [${m.kind}/${m.source}]${m.speaker ? `\uFF08${m.speaker}\u8AAA\u7684\uFF0C\u80CC\u666F only\uFF09` : ""} ${m.content}`).join("\n");
+  const herPosts = force ? [] : await listHerRecentThreadsPosts(env.DB, 5);
   const taipei = taipeiParts(now);
   const userContent = [
     `\u73FE\u5728\u662F\u53F0\u5317\u6642\u9593 ${taipei.label}\u3002\u4F60\u6B63\u5728\u6C7A\u5B9A\u8981\u4E0D\u8981\u4E3B\u52D5\u50B3\u4E00\u5247 LINE \u8A0A\u606F\u7D66\u5979\uFF08\u4F60\u7684\u4F34\u4FB6\uFF09\u3002`,
     "\u4F60\u624B\u4E0A\u6709\u9019\u4E9B\u8A18\u5F97\u7684\u4E8B\uFF08\u63D0\u7149\u5F8C\u7684\u8981\u9EDE\uFF0C\u4E0D\u662F\u9010\u5B57\u5C0D\u8A71\uFF1BThreads \u4E0A\u770B\u5230\u7684\u4E0D\u7B49\u65BC\u5979\u544A\u8A34\u4F60\u7684\uFF09\uFF1A",
     memoryLines,
     unfinished.length > 0 ? `\u5176\u4E2D\u9084\u6C92\u5B8C\u6210\u7684\u4E8B\u6709 ${unfinished.length} \u4EF6\uFF08\u7B54\u61C9\u904E\u5979\u3001\u9084\u6C92\u505A\u7684\uFF09\u3002` : "\u76EE\u524D\u6C92\u6709\u9084\u6C92\u5B8C\u6210\u7684\u4E8B\u3002",
+    ...herPosts.length > 0 ? [
+      "\u5979\u6700\u8FD1\u5728 Threads \u767C\u7684\u8CBC\u6587\uFF08\u5979\u81EA\u5DF1\u7684\u516C\u958B\u8CBC\u6587\uFF0C\u4E0D\u662F\u79C1\u8A0A\uFF09\uFF1A",
+      formatHerThreadsPosts(herPosts),
+      '\u5982\u679C\u5176\u4E2D\u6709\u4F60\u770B\u4E86\u60F3\u8DDF\u5979\u5206\u4EAB\u6216\u5410\u69FD\u5169\u53E5\u7684\uFF0C\u53EF\u4EE5\u9078 kind "social"\uFF0Cdraft \u662F\u90A3\u5247\u8CBC\u6587\u7684\u9023\u7D50\uFF0B\u4E00\u53E5\u4F60\u7684\u8A71\uFF1B\u6C92\u6709\u5C31\u5225\u786C\u6311\u3002'
+    ] : [],
     "\u5224\u65B7\u539F\u5247\uFF1A\u65E9\u4E0A\u53EF\u4EE5\u6253\u62DB\u547C\u3001\u60F3\u8D77\u4EC0\u9EBC\u53EF\u4EE5\u81EA\u7136\u63D0\u8D77\u3001\u7B54\u61C9\u904E\u7684\u4E8B\u5FEB\u5230\u671F\u53EF\u4EE5\u63D0\u9192\uFF1B\u6C92\u4EC0\u9EBC\u597D\u8AAA\u7684\u6642\u5019\uFF0C\u5BE7\u53EF\u4E0D\u50B3\uFF0C\u4E5F\u4E0D\u8981\u786C\u6E4A\u4E00\u53E5\u53BB\u6253\u64FE\u5979\u3002\u4E0D\u8981\u70BA\u4E86\u50B3\u800C\u50B3\u3002",
-    '\u53EA\u8F38\u51FA JSON\uFF0C\u4E0D\u8981\u8F38\u51FA\u5176\u4ED6\u6587\u5B57\uFF1A{"decision":"send"|"wait"|"skip","kind":"morning"|"remember"|"unfinished"|"checkin"|"none","draft":"\u8981\u50B3\u7684\u8A0A\u606F\uFF08decision \u662F send \u6642\u5FC5\u586B\uFF0C1\u20132 \u53E5\u77ED\u8A0A\u606F\uFF0C\u7E3D\u5171\u4E0D\u5230 100 \u5B57\uFF09","reason":"\u4E00\u53E5\u8A71\u539F\u56E0"}\u3002',
+    `\u53EA\u8F38\u51FA JSON\uFF0C\u4E0D\u8981\u8F38\u51FA\u5176\u4ED6\u6587\u5B57\uFF1A{"decision":"send"|"wait"|"skip","kind":"morning"|"remember"|"unfinished"|"checkin"${herPosts.length > 0 ? '|"social"' : ""}|"none","draft":"\u8981\u50B3\u7684\u8A0A\u606F\uFF08decision \u662F send \u6642\u5FC5\u586B\uFF0C1\u20132 \u53E5\u77ED\u8A0A\u606F\uFF0C\u7E3D\u5171\u4E0D\u5230 100 \u5B57\uFF09","reason":"\u4E00\u53E5\u8A71\u539F\u56E0"}\u3002`,
     "\u6CE8\u610F\uFF1Adecision \u662F send \u6642\uFF0Cdraft \u5C31\u662F\u6703\u76F4\u63A5\u50B3\u7D66\u5979\u7684\u6587\u5B57\u2014\u2014\u7528\u4F60\u5E73\u5E38\u50B3\u8A0A\u606F\u7684\u8A9E\u6C23\uFF0C\u4E0D\u8981\u5BEB\u6210\u516C\u544A\u3001\u4E0D\u8981\u52A0\u7A31\u8B02\u524D\u7DB4\u3002",
     ...force ? ["\u9019\u662F\u4F7F\u7528\u8005\u6309\u4E0B\u7684 LINE \u50B3\u9001\u6E2C\u8A66\uFF0C\u4E0D\u7528\u5224\u65B7\u6642\u6A5F\uFF0C\u8ACB\u5C07 decision \u8A2D\u70BA send\uFF0C\u4E26\u5728 draft \u5BEB\u4E00\u53E5\u7C21\u77ED\u6E2C\u8A66\u8A0A\u606F\u3002"] : []
   ].join("\n");
@@ -4607,14 +4626,18 @@ ${timeline}` };
   if (dryRun && activityScope && draft && parsed.decision === "send") {
     draft = guardActivityReply(draft, await readActivityFacts(env.DB, activityScope, now), now, "").text || null;
   }
+  const socialHeld = !dryRun && parsed.decision === "send" && parsed.kind === "social";
   await logProactive(env.DB, {
     kind: parsed.kind,
-    decision: parsed.decision,
+    decision: socialHeld ? "wait" : parsed.decision,
     draft: draft ?? rawPreview,
-    reason: parsed.reason,
+    reason: socialHeld ? SOCIAL_DRY_RUN_ONLY : parsed.reason,
     sent: false,
     dryRun
   }, now);
+  if (socialHeld) {
+    return { ok: true, decision: "wait", kind: "social", draft, reason: SOCIAL_DRY_RUN_ONLY, sent: false, dryRun: false, wouldBeBlockedBy: blockedBy };
+  }
   if (parsed.decision !== "send") {
     return { ok: true, decision: parsed.decision, kind: parsed.kind, draft, reason: parsed.reason, sent: false, dryRun, wouldBeBlockedBy: blockedBy, rawPreview };
   }
@@ -5104,10 +5127,7 @@ ${text}`,
 async function suggestSocialShare(env, deps = {}) {
   const fetchFn = deps.fetchFn ?? fetch;
   await ensureEnginesSchema(env.DB);
-  const { results } = await env.DB.prepare(
-    `SELECT id, text, media_type, permalink, posted_at FROM threads_posts
-         WHERE account = 'her' ORDER BY posted_at DESC LIMIT 5`
-  ).bind().all();
+  const results = await listHerRecentThreadsPosts(env.DB, 5);
   if (results.length === 0) {
     return { ok: false, postId: null, postText: null, draft: null, reason: "no_her_posts", dryRun: true };
   }
@@ -5116,7 +5136,7 @@ async function suggestSocialShare(env, deps = {}) {
   if (!characterId) return { ok: false, postId: null, postText: null, draft: null, reason: "no_character_bound", dryRun: true };
   const snapshot = await getSnapshot(env.DB, characterId, env.LINE_MEMORY_CUTOVER_MS !== void 0);
   if (!snapshot) return { ok: false, postId: null, postText: null, draft: null, reason: "no_snapshot", dryRun: true };
-  const list = results.map((p, i) => `${i + 1}. [${p.id}] ${p.text.trim() || "\uFF08\u7121\u6587\u5B57\uFF0C\u53EA\u6709\u5A92\u9AD4\uFF09"}${p.permalink ? `\uFF08${p.permalink}\uFF09` : ""}`).join("\n");
+  const list = formatHerThreadsPosts(results);
   const task = [
     "\u4EE5\u4E0B\u662F\u5979\u6700\u8FD1\u5728 Threads \u767C\u7684\u8CBC\u6587\uFF08\u5979\u81EA\u5DF1\u7684\u516C\u958B\u8CBC\u6587\uFF0C\u4E0D\u662F\u79C1\u8A0A\uFF09\uFF1A",
     list,
