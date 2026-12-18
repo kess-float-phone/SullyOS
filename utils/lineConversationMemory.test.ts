@@ -5,7 +5,7 @@ import { MemoryNodeDB, MemoryVectorDB } from './memoryPalace/db';
 import type { MemoryNode } from './memoryPalace/types';
 import { claim, receipts, receive, settle } from './lineReceipts';
 import { lineImportLock, sealLineLegacyMirrors } from './lineLegacyMigration';
-import { deleteAllLineConversationMemories, deleteLineConversationMemories, deleteLineConversationMemory, discardPendingLineMemoryReceipts, excludeLineConversationMemory, groupLineConversationRuns, listLineConversationMemories, type LineConversationMemoryRow } from './lineConversationMemory';
+import { deleteAllLineConversationMemories, deleteLineConversationMemories, deleteLineConversationMemory, discardPendingLineMemoryReceipts, excludeLineConversationMemories, groupLineConversationRuns, includeLineConversationMemories, listLineConversationMemories, type LineConversationMemoryRow } from './lineConversationMemory';
 import { SESSION_SPACE_ID } from './userSpaces';
 import { fetchRemoteByRoom, searchVectors } from './memoryPalace/supabaseVector';
 import { loadLineChannel, saveLineChannel } from './lineChannel';
@@ -129,7 +129,7 @@ describe('receipt-scoped LINE memory management', () => {
         expect(loadLineChannel().memoryImportResumeAt).toBeGreaterThan(0);
     });
 
-    it('excludes one message: keeps its quote, drops its nodes, never imports it again', async () => {
+    it('excludes messages in one batch: keeps their quotes, drops their nodes, never imports them again', async () => {
         locks();
         const id = 'line-manager-exclude';
         await seed(id, ['x','kept'].map(fragment));
@@ -141,8 +141,7 @@ describe('receipt-scoped LINE memory management', () => {
         await receive(row(21,'還沒整理的原文'),scope,id,binding);
         const list = await listLineConversationMemories(id);
         const stored = list.find(r => r.status === 'stored')!, pending = list.find(r => r.status === 'pending')!;
-        await excludeLineConversationMemory(id, stored.id);
-        await excludeLineConversationMemory(id, pending.id);
+        expect(await excludeLineConversationMemories(id, [stored.id, pending.id])).toBe(2);
         expect(await MemoryNodeDB.getById('x')).toBeUndefined();
         expect((await MemoryVectorDB.getAllByCharId(id)).map(v => v.memoryId)).toEqual(['kept']);
         expect((await DB.getCharacter(id))?.memories).toEqual([fragment('kept')]);
@@ -152,7 +151,28 @@ describe('receipt-scoped LINE memory management', () => {
         expect(after.find(r => r.id === stored.id)?.original).toContain('合成 LINE 原文');
         expect(await claim(scope,id,binding)).toBeUndefined();
         expect(await receive(row(21,'還沒整理的原文'),scope,id,binding)).toMatchObject({inserted:false});
-        await expect(excludeLineConversationMemory(id, stored.id)).rejects.toThrow('清單已變更');
+        await expect(excludeLineConversationMemories(id, [stored.id])).rejects.toThrow('清單已變更');
+    });
+
+    it('undoes an exclusion: the kept quote goes back in the queue, other opted-out rows stay', async () => {
+        locks();
+        const id = 'line-manager-include';
+        await seed(id);
+        await receive(row(40,'改天再說'),scope,id,binding);
+        await receive(row(41,'不想匯入的原文'),scope,id,binding,false);
+        const [optedOut, pending] = (await listLineConversationMemories(id)).sort((a,b) => a.status.localeCompare(b.status));
+        expect([optedOut.status, pending.status]).toEqual(['opted_out','pending']);
+        await excludeLineConversationMemories(id, [pending.id]);
+        expect(await claim(scope,id,binding)).toBeUndefined();
+        // The row the import setting skipped has no quote, so nothing can be restored for it.
+        await expect(includeLineConversationMemories(id, [optedOut.id])).rejects.toThrow('清單已變更');
+        expect(await includeLineConversationMemories(id, [pending.id])).toBe(1);
+        const after = await listLineConversationMemories(id);
+        expect(after.find(r => r.id === pending.id)).toMatchObject({status:'pending'});
+        expect(after.find(r => r.id === optedOut.id)).toMatchObject({status:'opted_out', original:null});
+        const job = await claim(scope,id,binding);
+        expect(job?.text).toBe('改天再說');
+        await expect(includeLineConversationMemories(id, [pending.id])).rejects.toThrow('清單已變更');
     });
 
     it('deletes a chosen subset and leaves the rest', async () => {

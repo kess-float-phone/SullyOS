@@ -62,12 +62,16 @@ async function tombstoneId(key: string): Promise<string> {
     byte => byte.toString(16).padStart(2, '0')).join('');
 }
 
+const RECEIPT_TTL_MS = 7 * 86400000;
+async function contentDigest(text: string): Promise<string> {
+  return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))).join('.');
+}
+
 export async function receive(row: LineOutboxImportRow, scope: string, charId: string, binding: string, importMemory = true) {
   const allowed = row.decision === 'owner-text';
   const key = JSON.stringify([scope, charId, allowed ? 'event' : 'excluded', allowed ? row.eventId : row.id]);
   const tombstoneKey = await tombstoneId(key);
-  const digest = allowed && importMemory ? Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',
-    new TextEncoder().encode(row.content)))).join('.') : undefined;
+  const digest = allowed && importMemory ? await contentDigest(row.content) : undefined;
   return transaction<{id:number; inserted:boolean}>((store, finish) => {
     const tombstone = store.transaction.objectStore('deletedReceiptIds').get(tombstoneKey);
     tombstone.onsuccess = () => {
@@ -79,7 +83,7 @@ export async function receive(row: LineOutboxImportRow, scope: string, charId: s
         if (!old) {
           const state = !allowed ? 'excluded' : !importMemory ? 'opted_out' : row.content.length > 5000 ? 'over_limit' : 'pending';
           store.add({ key, scope, charId, binding, eventId:row.eventId, outboxId:row.id,
-            state, digest, eventAt: row.createdAt, text: state === 'pending' ? row.content : undefined, expires:state === 'pending' ? Date.now()+7*86400000 : undefined,
+            state, digest, eventAt: row.createdAt, text: state === 'pending' ? row.content : undefined, expires:state === 'pending' ? Date.now()+RECEIPT_TTL_MS : undefined,
             attempts:0, due:state === 'pending' ? 0 : -1 } satisfies Receipt);
         }
         finish({id:row.id, inserted:!old});
@@ -282,6 +286,29 @@ export function excludeLineMemoryReceipt(job: Receipt) {
       delete row.digest;
       delete row.nodes;
       if (quote !== undefined) row.original = quote;
+      store.put(row);
+      finish();
+    };
+  });
+}
+
+/** Undo a user exclusion: the kept quote goes back in the queue as if just received.
+ * Same compare-and-swap; the memory pipeline picks it up on its next normal run. */
+export async function includeLineMemoryReceipt(job: Receipt) {
+  const quote = job.original;
+  if (job.state !== 'opted_out' || quote === undefined) throw Error('這筆不能恢復');
+  const digest = await contentDigest(quote);
+  return transaction<void>((store, finish) => {
+    const request = store.get(job.key);
+    request.onsuccess = () => {
+      const row = request.result as Receipt | undefined;
+      if (!row || row.charId !== job.charId || row.state !== 'opted_out' || row.original !== quote) {
+        store.transaction.abort();
+        return;
+      }
+      // A quote is only kept from a pending text, which was already within the 5000-character limit.
+      Object.assign(row, { state: 'pending', text: quote, digest, expires: Date.now() + RECEIPT_TTL_MS, attempts: 0, due: 0 });
+      delete row.nodes;
       store.put(row);
       finish();
     };

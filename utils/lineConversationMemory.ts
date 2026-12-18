@@ -1,6 +1,6 @@
 import { DB } from './db';
 import { deleteLineLegacyArchiveRows, lineImportLock, listLineLegacyArchive } from './lineLegacyMigration';
-import { excludeLineMemoryReceipt, receipts, removeLineMemoryReceipt, suppressRemovedLineMemoryNodes, type Receipt, type State } from './lineReceipts';
+import { excludeLineMemoryReceipt, includeLineMemoryReceipt, receipts, removeLineMemoryReceipt, suppressRemovedLineMemoryNodes, type Receipt, type State } from './lineReceipts';
 import { SESSION_SPACE_ID } from './userSpaces';
 import { MemoryNodeDB } from './memoryPalace/db';
 import { deleteNodeAndLinkedArchive } from './memoryPalace/linkedArchiveDeletion';
@@ -123,14 +123,29 @@ export const deleteLineConversationMemories = (charId: string, ids: readonly str
 export const deleteAllLineConversationMemories = (charId: string, expectedIds: readonly string[]): Promise<number> =>
     deleteMatching(charId, expectedIds, true);
 
-/** Keep the message, remove what it produced, and never import it again. */
-export async function excludeLineConversationMemory(charId: string, id: string): Promise<void> {
-    if (!charId || !id) throw Error('缺少可核對的 LINE 記憶');
-    await underImportLock(charId, async () => {
-        const item = (await listVerified(charId)).find(({row}) => row.id === id);
-        if (!item || !('source' in item) || !canExcludeLineConversationMemory(item.row))
+async function changeEach(charId: string, ids: readonly string[], allowed: (row: LineConversationMemoryRow) => boolean,
+    change: (item: OwnReceipt) => Promise<void>): Promise<number> {
+    if (!charId || !ids.length || new Set(ids).size !== ids.length) throw Error('缺少可核對的 LINE 記憶');
+    return underImportLock(charId, async () => {
+        const selected = (await listVerified(charId)).filter(({row}) => ids.includes(row.id));
+        if (selected.length !== ids.length || selected.some(item => !('source' in item) || !allowed(item.row)))
             throw Error('LINE 記憶清單已變更，請重新整理並確認');
+        for (const item of selected as OwnReceipt[]) await change(item);
+        return selected.length;
+    });
+}
+
+/** Keep the messages, remove what they produced, and never import them again. */
+export const excludeLineConversationMemories = (charId: string, ids: readonly string[]): Promise<number> =>
+    changeEach(charId, ids, canExcludeLineConversationMemory, async item => {
         await dropNodes(charId, item.nodes);
         await excludeLineMemoryReceipt(item.source);
     });
-}
+
+/** Only a message the user excluded keeps its quote, so only that can go back into the queue. */
+export const canIncludeLineConversationMemory = (row: LineConversationMemoryRow): boolean =>
+    row.kind === 'memory' && row.status === 'opted_out' && row.original != null;
+
+/** Undo an exclusion: the message is organised into memory again by the normal import, later. */
+export const includeLineConversationMemories = (charId: string, ids: readonly string[]): Promise<number> =>
+    changeEach(charId, ids, canIncludeLineConversationMemory, item => includeLineMemoryReceipt(item.source));

@@ -28,6 +28,7 @@ export const CARD_STRIPPED_FIELDS = [
   'dateLeaveReminder',       // 见面离开提醒：同上
   'appLockEnabled',          // 应用锁：允许 TA 锁收卡人的手机，要收卡人自己决定开不开
   'appLockProactive',        // 同上：允许主动上锁
+  'lineChatDisplay',         // 私聊里 LINE 讯息的呈现方式：收卡人自己的本机偏好
 
   // 2) 美化
   'embeddedTheme',           // CharacterExportData 上的内嵌主题（导入侧一并剥离）
