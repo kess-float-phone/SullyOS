@@ -14,7 +14,7 @@ import {
     partTint,
 } from '../../utils/bankPatisseriePsd';
 import type { PatisserieCategoryKey, PatisserieManifest } from '../../utils/bankPatisseriePsd';
-import { cafeCategoryLabel, cafeGuestLabel, cafeOrderHint, cafeRankLabel, cafeShopLabel, cafeWeatherLabel } from '../../utils/bank/cafeDisplayCopy';
+import { cafeCategoryLabel, cafeGuestLabel, cafeOrderHint, cafeRankLabel, cafeRequestLineLabel, cafeShiftTitleLabel, cafeShopLabel, cafeStaffLabel, cafeWeatherLabel } from '../../utils/bank/cafeDisplayCopy';
 import { cafeRank } from '../../utils/bank/cafeRecipeEngine';
 import { shiftDecisionReward } from '../../utils/bank/cafeShift';
 import { guestbookPageSize, guestbookRefreshCost } from '../../utils/bank/cafeGuestbook';
@@ -33,7 +33,7 @@ const SWEET_BEAN_WHISPERS: Record<keyof typeof weatherNames, string[]> = {
     cloudy: ['外头那朵云好像奶盖。我看它半天了。', '我替你守着布丁。它晃一下，我就晃一下。', '抓到一粒糖！哦，是我的小纽扣。'],
     drizzle: ['雨点敲窗三下，我用爪爪回了两下。', '给你的杯垫是干的。我拿肚皮捂过啦。', '门口那串梅花脚印……嗯，我刚散步回来。'],
     storm_live: ['刚才打雷，我钻进了围裙。只躲了一小下。', '蛋糕护住啦！现在可以抱我一下吗？', '尾巴炸开算不算今天的第二朵裱花？'],
-    fog_unlogged: ['你来了呀。给你留了张椅子，我挪挪尾巴。', '别数饼干啦。最边上那个牙印，是我签的名。', '刚才是谁按了两下餐铃？我的爪爪暂时保密。'],
+    fog_unlogged: ['你來了呀。給你留了張椅子，我挪挪尾巴。', '别数饼干啦。最边上那个牙印，是我签的名。', '刚才是谁按了两下餐铃？我的爪爪暂时保密。'],
 };
 
 function RibbonBowSvg({ className = 'cafe-ribbon-bow' }: { className?: string }) {
@@ -189,7 +189,7 @@ function resolveShiftPresentation(shift: CafeShiftStory, dateStr: string, shop: 
         (shift.cast[1] && roster.find((s) => s.name === shift.cast[1].name)) ||
         roster.find((s) => s.id !== actorA.id) || {
             ...PAPER_BAG_FALLBACK,
-            name: shift.cast[1]?.name || '帮工纸袋团',
+            name: shift.cast[1]?.name || '幫工紙袋團',
         };
 
     const needsRichUpgrade =
@@ -516,7 +516,7 @@ export default function CafeLoungeView({
                                         }
                                         data-grade={order.fulfilled ? order.grade : undefined}
                                     >
-                                        {order.fulfilled ? order.quote || '謝謝款待。' : order.requestLine}
+                                        {order.fulfilled ? order.quote || '謝謝款待。' : cafeRequestLineLabel(order.requestLine)}
                                     </p>
                                     {order.fulfilled ? (
                                         <small>
@@ -614,8 +614,8 @@ export default function CafeLoungeView({
                                     </span>
                                 </div>
                                 <p>
-                                    今日值班：<strong>{shiftView.actorA.name}</strong> ＆{' '}
-                                    <strong>{shiftView.actorB.name}</strong>
+                                    今日值班：<strong>{cafeStaffLabel(shiftView.actorA.name)}</strong> ＆{' '}
+                                    <strong>{cafeStaffLabel(shiftView.actorB.name)}</strong>
                                     <span className="cafe-byline-dot">·</span>
                                     <span>{pairRelLabel}</span>
                                 </p>
@@ -624,7 +624,7 @@ export default function CafeLoungeView({
                             {/* Pocket Novel / Editorial Book Sheet */}
                             <article className="cafe-book-sheet">
                                 <header className="cafe-book-title">
-                                    <h2>《{shift.title}》</h2>
+                                    <h2>《{cafeShiftTitleLabel(shift.title)}》</h2>
                                     <i aria-hidden="true" />
                                 </header>
 
@@ -722,7 +722,7 @@ export default function CafeLoungeView({
                                                         )}
                                                     </div>
                                                 </div>
-                                                <h3>《{z.shift!.title}》</h3>
+                                                <h3>《{cafeShiftTitleLabel(z.shift!.title)}》</h3>
                                                 <p>{z.shift!.body}</p>
                                             </article>
                                         ))}

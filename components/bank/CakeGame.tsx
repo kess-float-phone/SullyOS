@@ -16,8 +16,8 @@ export const STRAWBERRY_CREAM_PRESET = { name: '草莓鲜奶', parts: ['p01', 'p
 
 export const CAKE_PRESET_STYLES = [
     STRAWBERRY_CREAM_PRESET,
-    { name: '蓝莓花环', parts: ['p01', 'p03', null, 'p00', null, null, 'p03', 'p02', 'p04'], colors: { plate: '#abc5c8' } },
-    { name: '柠檬凝乳', parts: ['p01', 'p02', null, null, 'p03', null, 'p02', 'p02', 'p05'], colors: { plate: '#a5c6bd', cream: '#ffedcb' } },
+    { name: '藍莓花環', parts: ['p01', 'p03', null, 'p00', null, null, 'p03', 'p02', 'p04'], colors: { plate: '#abc5c8' } },
+    { name: '檸檬凝乳', parts: ['p01', 'p02', null, null, 'p03', null, 'p02', 'p02', 'p05'], colors: { plate: '#a5c6bd', cream: '#ffedcb' } },
 ] as const;
 
 export const CAKE_SLOT_ORDER = [
@@ -34,7 +34,7 @@ export const CAKE_SLOT_ORDER = [
 ] as const;
 
 export const CAKE_SLOT_LABELS: Record<string, string> = {
-    cake_s00: '瓷盘',
+    cake_s00: '瓷盤',
     cake_s01: '蛋糕胚',
     cake_s02: '饼底',
     cake_s03: '夹心',
