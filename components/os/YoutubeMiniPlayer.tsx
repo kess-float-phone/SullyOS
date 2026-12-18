@@ -3,13 +3,15 @@
  * between DOM nodes: ordinary reparenting destroys the iframe's browsing context.
  */
 import React, { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { X } from '@phosphor-icons/react';
+import { ArrowClockwise, ArrowSquareOut, CaretDown, Pause, Play, X } from '@phosphor-icons/react';
 import { useOS } from '../../context/OSContext';
 import { useMusic } from '../../context/MusicContext';
 import { trackEvent } from '../../utils/analytics';
 import { AppID } from '../../types';
 import {
+  YOUTUBE_CHAT_PLAYER_TOP,
   YOUTUBE_COMPACT_WIDTH,
+  YOUTUBE_PLAYER_TOP,
   getMusicSubview,
   resolveYoutubePlayerMode,
   subscribeMusicSubview,
@@ -17,7 +19,7 @@ import {
 
 const MIN_SIZE = 200;
 const MIN_FOOTER = 42;
-const TOP = 52;
+const TOP = YOUTUBE_PLAYER_TOP;
 /** 播放器下緣離 --chrome-top 的距離。蓋在播放器下面的全螢幕面板（例如選歌詞版本）要從這裡往下排。 */
 export const YOUTUBE_PLAYER_BOTTOM = TOP + MIN_SIZE + MIN_FOOTER;
 /** 子視圖在頁首下方預留的高度（影片＋控制列＋4px 間隔），與播放頁一致。 */
@@ -76,7 +78,8 @@ const YoutubeMiniPlayer: React.FC = () => {
       if (box && slot && parent && videoId && supported && document.visibilityState === 'visible') {
         const outer = parent.getBoundingClientRect();
         const rect = slot.getBoundingClientRect();
-        const footer = controlsRef.current?.getBoundingClientRect().height ?? MIN_FOOTER;
+        // compact 控制列疊在影片槽內的下黑邊，不佔槽外高度；full/bar 才在槽下方。
+        const footer = compact ? 0 : controlsRef.current?.getBoundingClientRect().height ?? MIN_FOOTER;
         const scrollTop = viewport?.offsetTop ?? 0;
         const scrollLeft = viewport?.offsetLeft ?? 0;
         const bottom = Math.min(outer.bottom, scrollTop + (viewport?.height ?? window.innerHeight));
@@ -84,7 +87,7 @@ const YoutubeMiniPlayer: React.FC = () => {
         eligible = slot.clientWidth >= MIN_SIZE && slot.clientHeight >= MIN_SIZE
           && rect.left >= Math.max(outer.left, scrollLeft) - 0.5 && rect.right <= right + 0.5
           && rect.top >= Math.max(outer.top, scrollTop) - 0.5
-          && rect.bottom + Math.max(footer, MIN_FOOTER) <= bottom + 0.5;
+          && rect.bottom + (compact ? 0 : Math.max(footer, MIN_FOOTER)) <= bottom + 0.5;
       }
       // Remove an ineligible player before hiding the slot. Never continue invisible playback.
       availableRef.current = eligible;
@@ -132,39 +135,56 @@ const YoutubeMiniPlayer: React.FC = () => {
     <div ref={wrapRef} data-youtube-player-surface data-youtube-player-mode={mode}
       className={`absolute z-[54] pointer-events-none ${compact || bar ? 'right-3' : 'left-1/2 -translate-x-1/2'}`}
       style={{
-        top: `calc(var(--chrome-top, 0px) + ${TOP}px)`,
+        top: `calc(var(--chrome-top, 0px) + ${surface === 'chat' ? YOUTUBE_CHAT_PLAYER_TOP : TOP}px)`,
         width: compact ? YOUTUBE_COMPACT_WIDTH : 'min(calc(100% - 24px), 384px)',
         visibility: videoId && (bar || (supported && fits)) ? 'visible' : 'hidden',
       }}
     >
       <section aria-label="YouTube 播放器"
-        className="pointer-events-auto rounded-xl overflow-hidden bg-black text-white shadow-lg">
+        className="pointer-events-auto relative rounded-xl overflow-hidden bg-black text-white shadow-lg">
         <div ref={slotRef} data-youtube-host className="w-full" style={{ height: bar ? 0 : MIN_SIZE }} />
-        <div ref={controlsRef} className="flex items-center justify-between px-2 gap-2 text-xs" style={{ minHeight: MIN_FOOTER }}>
+        {compact &&
+          <p className="pointer-events-none absolute inset-x-0 top-0 truncate bg-gradient-to-b from-black/70 to-transparent px-2 pb-3 pt-1.5 text-xs"
+            role="status" title={youtubePlaybackIssue ?? current?.name ?? undefined}>
+            {youtubePlaybackIssue ?? (playing ? current?.name : '沒開始播放？點一下影片或播放鈕。')}
+          </p>}
+        <div ref={controlsRef}
+          className={compact
+            ? 'absolute inset-x-0 bottom-0 flex items-center justify-between gap-1 bg-gradient-to-t from-black/80 to-transparent px-1.5 pb-1 pt-3 text-xs'
+            : 'flex items-center justify-between px-2 gap-2 text-xs'}
+          style={{ minHeight: MIN_FOOTER }}>
           <button type="button"
             onClick={() => {
               if (bar) { setCollapsedToBar(false); setResumeRequested(true); }
               else togglePlay();
             }}
             aria-label={playing ? '暫停 YouTube' : '播放或重試 YouTube'}
-            className="shrink-0 rounded px-2 py-2">{playing ? '暫停' : youtubePlaybackIssue ? '重試' : '播放'}</button>
-          <p className="min-w-0 flex-1 truncate" role="status" title={youtubePlaybackIssue ?? current?.name ?? undefined}>
-            {youtubePlaybackIssue ?? (playing || bar ? current?.name : '沒開始播放？點一下影片或「播放」。')}
-          </p>
+            title={playing ? '暫停' : youtubePlaybackIssue ? '重試' : '播放'}
+            className="shrink-0 rounded-full p-2 hover:bg-white/15">
+            {playing ? <Pause size={16} weight="fill" /> : youtubePlaybackIssue ? <ArrowClockwise size={16} weight="bold" /> : <Play size={16} weight="fill" />}
+          </button>
+          {!compact &&
+            <p className="min-w-0 flex-1 truncate" role="status" title={youtubePlaybackIssue ?? current?.name ?? undefined}>
+              {youtubePlaybackIssue ?? (playing || bar ? current?.name : '沒開始播放？點一下影片或播放鈕。')}
+            </p>}
+          {compact && <span className="min-w-0 flex-1" />}
           {videoId && mode === 'full' && <a href={`https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}`} target="_blank" rel="noopener noreferrer"
-            className="shrink-0 rounded px-2 py-2">原影片</a>}
+            aria-label="開啟原影片" title="原影片"
+            className="shrink-0 rounded-full p-2 hover:bg-white/15"><ArrowSquareOut size={16} weight="bold" /></a>}
           {compact && surface === 'other' && !playing &&
             <button type="button" aria-label="收合成細條"
+              title="收合"
               onClick={() => setCollapsedToBar(true)}
-              className="shrink-0 rounded px-2 py-2">收合</button>}
+              className="shrink-0 rounded-full p-2 hover:bg-white/15"><CaretDown size={16} weight="bold" /></button>}
           <button type="button" aria-label="停止播放並關閉"
             onClick={() => {
               // 真的停掉並清掉目前這首（不是只藏起來）：結束一起聽的話沿用既有事件計數。
               if (listeningTogetherWith.length > 0) trackEvent('結束和角色的一起聽');
               stopCurrentTrack();
             }}
-            className="shrink-0 rounded px-2 py-2">
-            <X size={14} weight="bold" />
+            title="停止播放並關閉"
+            className="shrink-0 rounded-full p-2 hover:bg-white/15">
+            <X size={16} weight="bold" />
           </button>
         </div>
       </section>
