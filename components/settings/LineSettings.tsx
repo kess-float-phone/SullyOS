@@ -26,7 +26,7 @@ export function LineSettingsEntry({ onOpen, configured, enabled }: {
     <span className="amsg-entry-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="M8 10h8M8 14h5" /><path strokeLinecap="round" strokeLinejoin="round" d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.6A8.5 8.5 0 1 1 21 11.5Z" /></svg></span>
     <span className="min-w-0 flex-1 text-left">
       <span className="block text-sm font-semibold text-slate-600 tracking-wider">LINE 接入</span>
-      <span className="mt-0.5 block truncate text-xs text-slate-400">{configured ? (enabled === false ? '已停用' : '已設定，LINE 上也能找他聊天') : '還沒設定 Worker'}</span>
+      <span className="mt-0.5 block truncate text-xs text-slate-400">{configured ? (enabled === false ? '已停用' : '已設定，LINE 上也能找他聊天') : '還沒完成設定'}</span>
     </span>
     <svg className="amsg-entry-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="m9 6 6 6-6 6" /></svg>
   </button></div>;
@@ -158,7 +158,7 @@ export function LineSettingsPages({ onClose, addToast, characters, userProfile, 
       } else if (typeof update.quietStartHour === 'number' || typeof update.quietEndHour === 'number') {
         if (next.quietHoursPending) {
           // POST 成功但 Worker 沒認安靜時段欄位：畫面顯示的仍是舊的生效時段，別讓她以為改好了。
-          addToast(`安靜時段還沒生效：Worker 還沒更新到支援安靜時段設定的版本，目前仍是 ${next.quietStartHour ?? 0}:00–${next.quietEndHour ?? 7}:00；等 Worker 更新後再試一次`, 'info');
+          addToast(`安靜時段還沒生效：服務還沒更新到支援安靜時段設定的版本，目前仍是 ${next.quietStartHour ?? 0}:00–${next.quietEndHour ?? 7}:00；等服務更新後再試一次`, 'info');
         } else {
           addToast(`安靜時段已改成 ${next.quietStartHour ?? 0}:00–${next.quietEndHour ?? 7}:00（台北時間）`, 'success');
         }
@@ -204,6 +204,12 @@ export function LineSettingsPages({ onClose, addToast, characters, userProfile, 
   const character = characters.find(item => item.id === config.characterId);
   const webhookUrl = lineWebhookUrl(config.workerUrl);
   const ready = Boolean(config.workerUrl.trim() && config.token.trim() && config.characterId);
+  // 一般設定只顯示易懂的連線狀態；技術細節（地址／Token／快照／Webhook）在進階設定。
+  const connectionConfigured = Boolean(config.workerUrl.trim() && config.token.trim());
+  const connectionLabel = !connectionConfigured ? '尚未完成設定'
+    : !config.characterId ? '待綁定角色'
+    : !config.enabled ? '已停用'
+    : status ? '已連接' : '待驗證';
 
   const run = async (label: string, task: () => Promise<string>) => {
     if (busy) return;
@@ -291,18 +297,18 @@ export function LineSettingsPages({ onClose, addToast, characters, userProfile, 
     <div className="space-y-5 p-1 text-sm text-slate-600">
       <p className="text-xs leading-5 text-slate-500">
         設定好後，在 LINE 加他為好友就能聊天。不用一直開著糯米。開啟記憶匯入時，只有已驗證的擁有者私訊文字會交給記憶宮殿整理，不會出現在 App 聊天紀錄。
-        設定方法見 <span className="font-semibold">docs/line-bot-setup.md</span>。
       </p>
 
-      <section className="space-y-2">
-        <label className="block text-xs font-semibold text-slate-500">Worker 地址</label>
-        <ApiInput value={config.workerUrl} placeholder="https://sullyos-line.你的子域.workers.dev"
-          aria-label="Worker 地址" onChange={event => persist({ ...config, workerUrl: event.target.value })} />
-        <label className="block pt-1 text-xs font-semibold text-slate-500">LINE_WORKER_TOKEN（只貼這一把）</label>
-        <ApiSecretInput value={config.token} placeholder="貼上 Worker Secret 裡的 LINE_WORKER_TOKEN"
-          aria-label="LINE_WORKER_TOKEN" onApply={value => persist({ ...config, token: value })} />
-        <p className="text-xs leading-5 text-rose-500">Channel Secret 和 Channel Access Token 只放在 Cloudflare Worker Secret，千萬不要貼進這裡。</p>
-        <p className="text-xs leading-5 text-slate-500">請只連自己的 Worker。LINE 用角色的「獨立 API」；沒設才用全域。到「API 設定」填自己的金鑰，不用在這裡再填。</p>
+      <section className="space-y-2" aria-label="連線狀態">
+        <div className="flex items-center justify-between">
+          <span className="text-xs font-semibold text-slate-500">連線狀態</span>
+          <span className="text-xs font-semibold text-slate-600">{connectionLabel}</span>
+        </div>
+        {!connectionConfigured ? <p className="text-xs leading-5 text-slate-400">展開下方「進階設定」完成連線設定後，再回來綁定角色。</p>
+          : !config.characterId ? <p className="text-xs leading-5 text-slate-400">選好要綁定的角色後，就能在 LINE 上聊天。</p>
+          : !config.enabled ? <p className="text-xs leading-5 text-slate-400">目前不會回覆 LINE 新訊息。</p>
+          : status ? <p className="text-xs leading-5 text-slate-400">LINE 上也能找他聊天。</p>
+          : <p className="text-xs leading-5 text-slate-400">還連不上服務，請展開下方「進階設定」檢查。</p>}
       </section>
 
       <section className="space-y-2">
@@ -321,7 +327,7 @@ export function LineSettingsPages({ onClose, addToast, characters, userProfile, 
           <span className="text-xs font-semibold text-slate-500">LINE 總開關</span>
           <Switch checked={config.enabled} aria-label="LINE 總開關" onChange={next => void toggleEnabled(next)} />
         </div>
-        <p className="text-xs leading-5 text-slate-400">關閉後不會回覆 LINE 新訊息。請在下方確認伺服器已停用。</p>
+        <p className="text-xs leading-5 text-slate-400">關閉後不會回覆 LINE 新訊息，上方連線狀態會顯示已停用。</p>
       </section>
 
       <section className="space-y-2" aria-label="LINE 記憶管理">
@@ -336,7 +342,7 @@ export function LineSettingsPages({ onClose, addToast, characters, userProfile, 
       </section>
 
       <section className="space-y-2">
-        <div className="text-xs font-semibold text-slate-500">LINE 主動訊息</div>
+        <div className="text-xs font-semibold text-slate-500">通知偏好（LINE 主動訊息）</div>
         <p className="text-xs leading-5 text-slate-400">開啟後，他可以主動傳 LINE。安靜時段不發；平常回覆不算在每日上限。</p>
         {proactive ? <>
           <div className="flex items-center justify-between">
@@ -408,9 +414,27 @@ export function LineSettingsPages({ onClose, addToast, characters, userProfile, 
             <span className="text-xs text-slate-400">會真的傳一則 LINE 訊息（測試用）。開關關閉或在安靜時段時不傳。</span>
           </div>
           {proactiveTestResult ? <p className="text-xs leading-5 text-slate-500">{proactiveTestResult}</p> : null}
-          {quietHoursPending ? <p className="text-xs leading-5 text-amber-600">新時段還沒生效。請更新 Worker 後再試。</p> : null}
-          {proactiveStale ? <p className="text-xs leading-5 text-amber-600">連不上 Worker。目前顯示上次的狀態。</p> : null}
-        </> : <p className="text-xs text-slate-400">填好 Worker 地址和 Token 後才看得到主動訊息狀態。</p>}
+          {quietHoursPending ? <p className="text-xs leading-5 text-amber-600">新時段還沒生效。請更新服務後再試。</p> : null}
+          {proactiveStale ? <p className="text-xs leading-5 text-amber-600">連不上服務。目前顯示上次的狀態。</p> : null}
+        </> : <p className="text-xs text-slate-400">完成下方「進階設定」的連線設定後，才看得到主動訊息狀態。</p>}
+      </section>
+
+      <details className="space-y-2" aria-label="進階設定">
+        <summary className="flex cursor-pointer list-none items-center justify-between rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold [&::-webkit-details-marker]:hidden">
+          進階設定
+          <span aria-hidden="true" className="text-slate-400">›</span>
+        </summary>
+        <p className="pt-2 text-xs leading-5 text-slate-400">連線位址、金鑰、快照同步與 Webhook 都在這裡；平常不用打開。設定方法見 <span className="font-semibold">docs/line-bot-setup.md</span>。</p>
+        <div className="space-y-5 pt-3">
+      <section className="space-y-2">
+        <label className="block text-xs font-semibold text-slate-500">Worker 地址</label>
+        <ApiInput value={config.workerUrl} placeholder="https://sullyos-line.你的子域.workers.dev"
+          aria-label="Worker 地址" onChange={event => persist({ ...config, workerUrl: event.target.value })} />
+        <label className="block pt-1 text-xs font-semibold text-slate-500">LINE_WORKER_TOKEN（只貼這一把）</label>
+        <ApiSecretInput value={config.token} placeholder="貼上 Worker Secret 裡的 LINE_WORKER_TOKEN"
+          aria-label="LINE_WORKER_TOKEN" onApply={value => persist({ ...config, token: value })} />
+        <p className="text-xs leading-5 text-rose-500">Channel Secret 和 Channel Access Token 只放在 Cloudflare Worker Secret，千萬不要貼進這裡。</p>
+        <p className="text-xs leading-5 text-slate-500">請只連自己的 Worker。LINE 用角色的「獨立 API」；沒設才用全域。到「API 設定」填自己的金鑰，不用在這裡再填。</p>
       </section>
 
       <section className="space-y-2">
@@ -444,6 +468,8 @@ export function LineSettingsPages({ onClose, addToast, characters, userProfile, 
         <div className="font-semibold text-slate-500">擁有者</div>
         <p>如果部署時沒指定擁有者，請由你先在 LINE 私訊他。群組是否可用由部署設定決定。</p>
       </section>
+        </div>
+      </details>
     </div>
   </SettingsDetailPage>
   {memoryPage && <LineConversationMemoryPage characters={characters} initialCharacterId={config.characterId} onClose={() => setMemoryPage(false)}/>}
