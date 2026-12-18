@@ -83,6 +83,7 @@ import { exportWorldHomeLocal, importWorldHomeLocal } from './worldHome/localBac
 import { exportDesktopSkinLocal, importDesktopSkinLocal } from './desktopSkinBackup';
 import { isMediaOnlyBackup, pendingBackupField, readBackupField } from './backupFormat';
 import { editLibrary, VR_LIBRARY_RECORD, type LibraryEdit } from './vrWorld/library';
+import { commitGroupChange, GROUP_PROFILE_STORE } from './groupChat/groupLifecycle';
 
 const DB_NAME = spaceDatabaseName('AetherOS_Data');
 // v67：两条并行线各自用掉了 v65/v66（A线: blob_assets + 生活记录；B线: room_plates 门牌 + digest_reports 消化日志），
@@ -120,7 +121,7 @@ const STORE_TASKS = 'tasks';
 const STORE_ANNIVERSARIES = 'anniversaries';
 const STORE_ROOM_TODOS = 'room_todos'; 
 const STORE_ROOM_NOTES = 'room_notes'; 
-const STORE_GROUPS = 'groups'; 
+const STORE_GROUPS = GROUP_PROFILE_STORE;
 const STORE_JOURNAL_STICKERS = 'journal_stickers';
 const STORE_SOCIAL_POSTS = 'social_posts';
 const STORE_THREADS_POSTS = 'threads_posts'; // Threads 真貼文（她的＋他發的），見上 v80
@@ -1822,16 +1823,13 @@ export const DB = {
   },
 
   saveGroup: async (group: GroupProfile): Promise<void> => {
-      const db = await openDB();
-      const transaction = db.transaction(STORE_GROUPS, 'readwrite');
-      transaction.objectStore(STORE_GROUPS).put(group);
+      await commitGroupChange(await openDB(), { kind: 'save', group });
   },
 
-  deleteGroup: async (id: string): Promise<void> => {
-      const db = await openDB();
-      const transaction = db.transaction(STORE_GROUPS, 'readwrite');
-      transaction.objectStore(STORE_GROUPS).delete(id);
-  },
+  updateGroup: async (id: string, updates: Partial<GroupProfile>) =>
+      commitGroupChange<GroupProfile>(await openDB(), { kind: 'update', id, updates }),
+
+  deleteGroup: async (id: string) => (await commitGroupChange<GroupProfile>(await openDB(), { kind: 'delete', id })).before,
 
   getGroupMessages: async (groupId: string): Promise<Message[]> => {
       const db = await openDB();

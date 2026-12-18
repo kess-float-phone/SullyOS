@@ -3925,33 +3925,33 @@ export const OSProvider: React.FC<{ children: React.ReactNode }> = ({ children }
           createdAt: Date.now()
       };
       await DB.saveGroup(newGroup);
-      setGroups(prev => [...prev, newGroup]);
-      markGroupMembersDirty(newGroup.members, [...groups, newGroup]);
+      const nextGroups = [...groupsRef.current, newGroup];
+      groupsRef.current = nextGroups;
+      setGroups(nextGroups);
+      markGroupMembersDirty(newGroup.members, nextGroups);
   };
 
   const updateGroup = async (id: string, updates: Partial<GroupProfile>) => {
-      // 先更新内存中的 groups（列表渲染、再次进群都读这里），再持久化到 DB。
-      // 不更新 context 会导致改了群头像/群名退出后又读回旧值（恢复默认）。
-      setGroups(prev => prev.map(g => g.id === id ? { ...g, ...updates } : g));
-      // 持久化对象基于当前已提交的 groups 合成，不在 setGroups 的 updater 里捕获——
-      // React 不保证 updater 同步执行（eager 求值只是优化），旧写法会时而拿到旧值、
-      // 时而整个跳过 saveGroup，表现为"内存已更新、退出重进设置丢失"。
-      const base = groups.find(g => g.id === id);
-      if (!base) return;
-      const nextGroup = { ...base, ...updates };
-      await DB.saveGroup(nextGroup);
+      // Apply each patch to the committed IndexedDB row, including edits from another tab.
+      const { before: base, after: nextGroup } = await DB.updateGroup(id, updates);
+      if (!base || !nextGroup) return;
+      const nextGroups = groupsRef.current.some(g => g.id === id)
+          ? groupsRef.current.map(g => g.id === id ? nextGroup : g) : [...groupsRef.current, nextGroup];
+      groupsRef.current = nextGroups;
+      setGroups(nextGroups);
       // 老成员也要打脏：被移出群的角色，他那份快照里的群名单同样得把这个群去掉。
       markGroupMembersDirty(
           [...base.members, ...nextGroup.members],
-          groups.map(g => g.id === id ? nextGroup : g),
+          nextGroups,
       );
   };
 
   const deleteGroup = async (id: string) => {
-      const removed = groups.find(g => g.id === id);
-      await DB.deleteGroup(id);
-      setGroups(prev => prev.filter(g => g.id !== id));
-      if (removed) markGroupMembersDirty(removed.members, groups.filter(g => g.id !== id));
+      const removed = await DB.deleteGroup(id);
+      const nextGroups = groupsRef.current.filter(g => g.id !== id);
+      groupsRef.current = nextGroups;
+      setGroups(nextGroups);
+      if (removed) markGroupMembersDirty(removed.members, nextGroups);
   };
 
   // Worldbook Methods

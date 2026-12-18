@@ -2,6 +2,7 @@ import { createD1Adapter, decryptPayload, deriveUserEncryptionKey, encryptForSto
 import { INSTANT_GROUP_PROTOCOL_V1 } from '../../../utils/instantGroupProtocol';
 import { instantGroupScheduleStatements, prepareInstantGroupSchedule } from './instantGroupSchedule';
 import { digestInstantGroupInput, instantGroupResultId, INSTANT_GROUP_TERMINAL_TTL_MS as TERMINAL_RECEIPT_MS } from './instantGroupInput';
+import type { GroupDirectoryCommand, GroupDirectoryResult } from '../../../utils/groupChat/groupDirectoryProtocol';
 
 const TICKET_MS = 10 * 60_000;
 const ROUND_MS = 30 * 60_000;
@@ -21,6 +22,7 @@ export const INSTANT_GROUP_ADMISSION_SCHEMA = `
   CREATE TABLE sully_instant_groups (
     deployment_id TEXT NOT NULL, owner_id TEXT NOT NULL, group_id TEXT NOT NULL,
     base_version TEXT NOT NULL, group_seq INTEGER NOT NULL DEFAULT 0, retired_at INTEGER,
+    last_operation_id TEXT, last_operation_command TEXT,
     PRIMARY KEY (deployment_id, owner_id, group_id)
   );
   CREATE TABLE sully_instant_group_receipts (
@@ -86,9 +88,7 @@ interface ReceiptRow {
 
 const validScopeId = (id: unknown): id is string => typeof id === 'string' && id.length > 0 && id.length <= 128;
 
-export type GroupDirectoryMutation = { kind: 'register' } | {
-  kind: 'revise' | 'retire'; expectedVersion: string;
-};
+export type GroupDirectoryMutation = GroupDirectoryCommand;
 interface GroupDirectoryRow { base_version: string; retired_at: number | null }
 
 const validRound = ({ groupId, roundId, digest, baseVersion }: GroupRoundRequest): boolean =>
@@ -138,7 +138,7 @@ export function createInstantGroupAdmission(db: AdmissionDb, options: {
 
   const groupScope = 'deployment_id = ? AND owner_id = ? AND group_id = ?';
   const readGroup = (owner: string, groupId: string) => db.prepare(
-    `SELECT base_version, retired_at FROM sully_instant_groups WHERE ${groupScope}`,
+    `SELECT base_version, retired_at, last_operation_id, last_operation_command FROM sully_instant_groups WHERE ${groupScope}`,
   ).bind(deployment, owner, groupId);
 
   // These methods are internal to the isolated lifecycle harness. An authenticated
@@ -147,30 +147,54 @@ export function createInstantGroupAdmission(db: AdmissionDb, options: {
     // Only the authenticated group lifecycle adapter may call this. Neither
     // ticket issuance nor submission may register or mutate a directory row.
     // The owner is from AMSg auth, not a request field; no route is wired here.
-    async mutateGroupDirectory(owner: string, groupId: string, command: GroupDirectoryMutation) {
+    async mutateGroupDirectory(owner: string, groupId: string, command: GroupDirectoryMutation, operationId?: string): Promise<GroupDirectoryResult> {
       if (!validScopeId(owner) || !validScopeId(groupId)) return { code: 'invalid_group' } as const;
-      if (command.kind !== 'register' && command.kind !== 'revise' && command.kind !== 'retire') {
-        return { code: 'invalid_group' } as const;
-      }
-      if (command.kind !== 'register' && !validScopeId(command.expectedVersion)) {
-        return { code: 'invalid_group' } as const;
-      }
+      if (operationId !== undefined && !validScopeId(operationId)) return { code: 'invalid_group' };
+      const operation = operationId ?? null;
       const version = crypto.randomUUID();
-      const mutation = command.kind === 'register'
-        ? db.prepare(`INSERT INTO sully_instant_groups (deployment_id, owner_id, group_id, base_version)
-            VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING RETURNING base_version`)
-          .bind(deployment, owner, groupId, version)
-        : db.prepare(`UPDATE sully_instant_groups SET base_version = ?, retired_at = ?
+      const at = now();
+      let mutation: Statement;
+      let commandKey: string;
+      let success: 'registered' | 'revised' | 'retired';
+      if (command.kind === 'register') {
+        commandKey = JSON.stringify(['register']);
+        success = 'registered';
+        mutation = db.prepare(`INSERT INTO sully_instant_groups
+            (deployment_id, owner_id, group_id, base_version, last_operation_id, last_operation_command)
+            VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING RETURNING base_version`)
+          .bind(deployment, owner, groupId, version, operation, operation ? commandKey : null);
+      } else if (command.kind === 'retireRegistration') {
+        if (!operation || !validScopeId(command.registrationId) || operation === command.registrationId) return { code: 'invalid_group' };
+        commandKey = JSON.stringify(['retireRegistration', command.registrationId]);
+        success = 'retired';
+        // Order deletion against an uncertain registration. A late register
+        // finds the tombstone. Another device's registration cannot be revoked.
+        mutation = db.prepare(`INSERT INTO sully_instant_groups
+            (deployment_id, owner_id, group_id, base_version, retired_at, last_operation_id, last_operation_command)
+            VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(deployment_id, owner_id, group_id) DO UPDATE SET
+              base_version = excluded.base_version, retired_at = excluded.retired_at,
+              last_operation_id = excluded.last_operation_id, last_operation_command = excluded.last_operation_command
+            WHERE retired_at IS NULL AND last_operation_id = ? AND last_operation_command = ? RETURNING base_version`)
+          .bind(deployment, owner, groupId, version, at, operation, commandKey, command.registrationId, JSON.stringify(['register']));
+      } else if (command.kind === 'revise' || command.kind === 'retire') {
+        if (!validScopeId(command.expectedVersion)) return { code: 'invalid_group' };
+        commandKey = JSON.stringify([command.kind, command.expectedVersion]);
+        success = command.kind === 'retire' ? 'retired' : 'revised';
+        mutation = db.prepare(`UPDATE sully_instant_groups
+            SET base_version = ?, retired_at = ?, last_operation_id = ?, last_operation_command = ?
             WHERE ${groupScope} AND base_version = ? AND retired_at IS NULL
-            RETURNING base_version`)
-          .bind(version, command.kind === 'retire' ? now() : null, deployment, owner, groupId, command.expectedVersion);
+              AND (? IS NULL OR last_operation_id IS NOT ?) RETURNING base_version`)
+          .bind(version, command.kind === 'retire' ? at : null, operation, operation ? commandKey : null,
+            deployment, owner, groupId, command.expectedVersion, operation, operation);
+      } else {
+        return { code: 'invalid_group' };
+      }
       const [change, state] = await db.batch([mutation, readGroup(owner, groupId)]);
-      const row = state.results[0] as GroupDirectoryRow | undefined;
-      if (change.results.length) return {
-        code: command.kind === 'register' ? 'registered' : command.kind === 'retire' ? 'retired' : 'revised',
-        baseVersion: version,
-      } as const;
+      const row = state.results[0] as (GroupDirectoryRow & { last_operation_id: string | null; last_operation_command: string | null }) | undefined;
+      if (change.results.length) return { code: success, baseVersion: version };
       if (!row) return { code: 'group_not_found' } as const;
+      if (operation && row.last_operation_id === operation) return row.last_operation_command === commandKey
+        ? { code: 'already_applied', baseVersion: row.base_version } : { code: 'operation_conflict' };
       if (row.retired_at !== null) return { code: 'group_retired' } as const;
       // An old editor can inspect the latest version, but gets no silent retry.
       return { code: command.kind === 'register' ? 'group_exists' : 'stale_group_base', baseVersion: row.base_version } as const;
