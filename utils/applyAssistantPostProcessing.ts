@@ -38,7 +38,7 @@ import type { MusicTrack } from './youtubeMusic';
 import type { CharPlaylistSong } from '../types';
 import { resolveCharTimeZone } from './timezone';
 import { NotionManager, FeishuManager, XhsNote } from './realtimeContext';
-import { enqueuePendingDiary, removePendingDiary } from './pendingDiary';
+import { enqueuePendingDiary, keepFailedDiary, removePendingDiary } from './pendingDiary';
 import { parseXhsCount, XhsMcpClient } from './xhsMcpClient';
 import { extractPublishedNoteId, ownedPostToNote } from './xhsFreeRoamOwnership';
 import { selectOwnedPostsForReference } from './xhsOwnedPostReference';
@@ -1434,10 +1434,13 @@ export async function applyAssistantPostProcessing(
                         }));
                         addToast(`📔 ${char.name}写了一篇日记!`, 'success');
                     } else {
-                        // API 明确拒绝 (配置/权限问题, 重试也没用) → 丢弃 + 报错.
-                        removePendingDiary(pendingDiaryId);
-                        console.error('📔 [Diary] 写入失败:', result.message);
-                        addToast(`日记写入失败: ${result.message}`, 'error');
+                        // 没写成: 留在待写队列 (只有确认写成才删). 暂时失败静静等补打; 说不准写没写/被拒绝的告诉用户.
+                        console.error('📔 [Diary] 写入失败:', result.failure, result.message);
+                        const notice = keepFailedDiary(pendingDiaryId, result);
+                        if (notice) {
+                            await replyStep(async () => persistMessage({ charId: char.id, role: 'system', type: 'text', content: notice }));
+                            addToast(`日记写入失败: ${result.message}`, 'error');
+                        }
                     }
                 } catch (e) {
                     ctx.replyRun?.check();
@@ -1530,9 +1533,13 @@ export async function applyAssistantPostProcessing(
                         }));
                         addToast(`📒 ${char.name}写了一篇日记! (飞书)`, 'success');
                     } else {
-                        removePendingDiary(pendingFsDiaryId);
-                        console.error('📒 [Feishu] 写入失败:', result.message);
-                        addToast(`飞书日记写入失败: ${result.message}`, 'error');
+                        // 同 Notion: 留在队列, 需要时告诉用户.
+                        console.error('📒 [Feishu] 写入失败:', result.failure, result.message);
+                        const notice = keepFailedDiary(pendingFsDiaryId, result);
+                        if (notice) {
+                            await replyStep(async () => persistMessage({ charId: char.id, role: 'system', type: 'text', content: notice }));
+                            addToast(`飞书日记写入失败: ${result.message}`, 'error');
+                        }
                     }
                 } catch (e) {
                     ctx.replyRun?.check();

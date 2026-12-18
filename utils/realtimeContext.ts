@@ -507,6 +507,28 @@ export interface NotionDiaryEntry {
     characterName?: string;  // 角色名，用于区分不同角色的日记
 }
 
+/**
+ * 写日记没成功时属于哪一种，决定待写队列怎么处理（见 utils/pendingDiary.ts）：
+ *  - retry: 没写进去、过会儿还能成（限流、超时、服务端暂时故障、断网），留着下次再试，不打扰用户。
+ *  - unknown: 请求发出去了但不知道写没写进去，留着、不自动重写（免得写两份），提示用户去日记本看。
+ *  - rejected: 对方明确拒绝（配置、权限、内容），留着并把原因告诉用户。
+ */
+export type DiaryWriteFailure = 'retry' | 'unknown' | 'rejected';
+
+/** 按 HTTP 状态分：网关超时说不准写没写；限流、请求超时、冲突、其余 5xx 可重试；其余是明确拒绝。 */
+export function classifyDiaryHttpFailure(status: number): DiaryWriteFailure {
+    if (status === 504) return 'unknown';
+    if (status === 408 || status === 409 || status === 425 || status === 429 || status >= 500) return 'retry';
+    return 'rejected';
+}
+
+/** 抛错时：请求还没发出 = 本机出错（当拒绝报出来）；发出去后没收到回应 = 断网就重试、在线就说不准；回应已到但读包失败看状态。 */
+function diaryThrowFailure(sent: boolean, response: Response | undefined): DiaryWriteFailure {
+    if (!sent) return 'rejected';
+    if (response) return response.ok ? 'unknown' : classifyDiaryHttpFailure(response.status);
+    return typeof navigator !== 'undefined' && navigator.onLine === false ? 'retry' : 'unknown';
+}
+
 export const NotionManager = {
 
     // Worker 代理地址（中心配置，用户可在设置里换成自部署实例）
@@ -558,7 +580,9 @@ export const NotionManager = {
         apiKey: string,
         databaseId: string,
         entry: NotionDiaryEntry
-    ): Promise<{ success: boolean; pageId?: string; url?: string; message: string }> => {
+    ): Promise<{ success: boolean; pageId?: string; url?: string; message: string; failure?: DiaryWriteFailure }> => {
+        let sent = false;
+        let response: Response | undefined;
         try {
             const now = new Date();
             const dateStr = entry.date || getLocalDateKey(now);
@@ -583,7 +607,8 @@ export const NotionManager = {
                 children
             };
 
-            const response = await fetch(`${NotionManager.WORKER_URL}/notion/pages`, {
+            sent = true;
+            response = await fetch(`${NotionManager.WORKER_URL}/notion/pages`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -598,7 +623,7 @@ export const NotionManager = {
                 const detail = /^\s*<(?:!doctype|html|head|body)\b/i.test(text)
                     ? summarizeHtmlErrorBody(text).headline
                     : (() => { try { return formatUnknownError(JSON.parse(text), ''); } catch { return text.trim().slice(0, 120); } })();
-                return { success: false, message: `写入失败: ${detail || `HTTP ${response.status}`}` };
+                return { success: false, failure: classifyDiaryHttpFailure(response.status), message: `写入失败: ${detail || `HTTP ${response.status}`}` };
             }
 
             try {
@@ -610,10 +635,11 @@ export const NotionManager = {
                     message: '日记已写入Notion!'
                 };
             } catch {
-                return { success: false, message: '返回格式错误' };
+                // 2xx 已经回来了，页面多半建好了，只是回包读不懂。
+                return { success: false, failure: 'unknown', message: '返回格式错误' };
             }
         } catch (e: any) {
-            return { success: false, message: `网络错误: ${formatUnknownError(e, '请求异常')}` };
+            return { success: false, failure: diaryThrowFailure(sent, response), message: `网络错误: ${formatUnknownError(e, '请求异常')}` };
         }
     },
 
@@ -1421,11 +1447,14 @@ export const FeishuManager = {
         baseId: string,
         tableId: string,
         entry: FeishuDiaryEntry
-    ): Promise<{ success: boolean; recordId?: string; message: string }> => {
+    ): Promise<{ success: boolean; recordId?: string; message: string; failure?: DiaryWriteFailure }> => {
+        let sent = false;
+        let response: Response | undefined;
         try {
             const tokenResult = await FeishuManager.getToken(appId, appSecret);
             if (!tokenResult.success) {
-                return { success: false, message: tokenResult.message };
+                // 还没发写入请求：断网就下次再试，其余（凭据、权限）当明确拒绝告诉用户。
+                return { success: false, failure: tokenResult.message.startsWith('网络错误') ? 'retry' : 'rejected', message: tokenResult.message };
             }
 
             const now = new Date();
@@ -1448,7 +1477,8 @@ export const FeishuManager = {
                 '角色': entry.characterName || ''
             };
 
-            const response = await fetch(`${FeishuManager.WORKER_URL}/feishu/bitable/${baseId}/${tableId}/records`, {
+            sent = true;
+            response = await fetch(`${FeishuManager.WORKER_URL}/feishu/bitable/${baseId}/${tableId}/records`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -1459,17 +1489,24 @@ export const FeishuManager = {
 
             const text = await response.text();
             if (!response.ok) {
+                const failure = classifyDiaryHttpFailure(response.status);
                 try {
                     const errJson = JSON.parse(text);
-                    return { success: false, message: formatFeishuWriteFailure(response.status, errJson) };
+                    return { success: false, failure, message: formatFeishuWriteFailure(response.status, errJson) };
                 } catch {
-                    return { success: false, message: formatFeishuWriteFailure(response.status, { error: text }) };
+                    return { success: false, failure, message: formatFeishuWriteFailure(response.status, { error: text }) };
                 }
             }
 
-            const data = JSON.parse(text);
+            let data: any;
+            try {
+                data = JSON.parse(text);
+            } catch {
+                // 2xx 已经回来了，记录多半建好了，只是回包读不懂。
+                return { success: false, failure: 'unknown', message: '返回格式错误' };
+            }
             if (data.code !== 0) {
-                return { success: false, message: `飞书错误: ${data.msg || '写入失败'}` };
+                return { success: false, failure: 'rejected', message: `飞书错误: ${data.msg || '写入失败'}` };
             }
 
             return {
@@ -1478,7 +1515,7 @@ export const FeishuManager = {
                 message: '日记已写入飞书!'
             };
         } catch (e: any) {
-            return { success: false, message: `网络错误: ${e.message}` };
+            return { success: false, failure: diaryThrowFailure(sent, response), message: `网络错误: ${e.message}` };
         }
     },
 
