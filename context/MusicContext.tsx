@@ -474,27 +474,31 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     toastHandlerRef.current = h;
   }, []);
 
-  // 「喜欢」只有本地歌这一条路：在 localAlbum（「一起写的歌」）里就算喜欢，
-  // 不在就不喜欢；toggle = add/remove。YouTube 的歌没有喜欢列表。
+  // legacy liked 只管本地生成歌：在 localAlbum（「一起寫的歌」）裡就算喜歡。
+  // 播放頁收藏（T-44）重新定義為加入「我的收藏」預設歌單（utils/myPlaylists），
+  // liked 判定由 MusicApp 合併查使用者歌單；這裡只保留本地生成歌的原行為。
   const liked = !!current && current.local && localAlbumSongs.some(s => s.id === current.id);
   const toggleLike = useCallback(async () => {
     if (!current) return false;
-    // YouTube 的歌没有喜欢列表
-    if (current.source === 'youtube') { toast('YouTube 的歌不能收进喜欢', 'info'); return false; }
+    // 串流歌與匯入檔不進「一起寫的歌」；收藏走播放頁愛心加入「我的收藏」。
+    if (current.source === 'youtube' || current.source === 'apple-music' || current.localFileId != null) {
+      toast('在播放頁點愛心，就能收藏進「我的收藏」', 'info');
+      return false;
+    }
     // ── 本地歌：toggle from album ──
     if (current.local) {
       const inAlbum = localAlbumSongs.some(s => s.id === current.id);
       if (inAlbum) {
         removeLocalSong(current.id);
-        toast('已从「一起写的歌」移除', 'info');
+        toast('已從「一起寫的歌」移除', 'info');
       } else {
         addLocalSong(current);
-        toast('已加入「一起写的歌」', 'success');
+        toast('已加入「一起寫的歌」', 'success');
       }
       return true;
     }
-    // 既不是本地也不是 YouTube 的歌（旧队列里残留的已移除音源）不可操作。
-    toast('这首歌已不可用', 'error');
+    // 既不是本地生成歌也不是串流歌（舊佇列殘留的已移除音源）不可操作。
+    toast('這首歌已不可用', 'error');
     return false;
   }, [current, localAlbumSongs, addLocalSong, removeLocalSong, toast]);
 

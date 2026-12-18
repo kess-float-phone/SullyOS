@@ -6,6 +6,7 @@ import {
   createMyPlaylist,
   deleteMyPlaylist,
   isFavoriteSong,
+  isPlayerLiked,
   loadMyPlaylists,
   moveSongInMyPlaylist,
   myPlaylistPlayableQueue,
@@ -15,6 +16,7 @@ import {
   myPlaylistSongKey,
   removeSongFromMyPlaylist,
   saveMyPlaylists,
+  setFavoriteSong,
   sortMyPlaylists,
   toggleFavoriteSong,
   toggleMyPlaylistFavorite,
@@ -140,6 +142,58 @@ describe('T-43 我的歌單 store', () => {
     const sanitized = loadMyPlaylists(storage);
     expect(sanitized.map(l => l.id)).toEqual([FAVORITES_PLAYLIST_ID, 'my-x']);
     expect(sanitized[1].songs).toEqual([]);
+  });
+
+  it('T-44 播放頁收藏：YouTube／Apple／匯入本機歌加入與移出我的收藏（冪等）', () => {
+    const snapshots = [
+      myPlaylistSongFromSong({ id: -5, name: 'YT 歌', artists: '頻道', album: '', albumPic: '', duration: 90, fee: 0, source: 'youtube', videoId: 'C1234567890' }),
+      myPlaylistSongFromSong({ id: 11, name: 'Apple 歌', artists: '歌手', album: '', albumPic: '', duration: 90, fee: 0, source: 'apple-music', appleMusicId: 'am-1' }),
+      myPlaylistSongFromSong({ id: 7, name: '匯入檔', artists: '', album: '', albumPic: '', duration: 0, fee: 0, local: true, localFileId: 7 }),
+    ];
+    for (const song of snapshots) {
+      let lists = loadMyPlaylists(null);
+      expect(isPlayerLiked(lists, song)).toBe(false);
+      lists = setFavoriteSong(lists, song, true);
+      expect(isFavoriteSong(lists, song)).toBe(true);
+      expect(lists[0].id).toBe(FAVORITES_PLAYLIST_ID);
+      expect(lists[0].songs).toHaveLength(1);
+      // 冪等：重複設為收藏不重複加
+      lists = setFavoriteSong(lists, song, true);
+      expect(lists[0].songs).toHaveLength(1);
+      lists = setFavoriteSong(lists, song, false);
+      expect(isPlayerLiked(lists, song)).toBe(false);
+      expect(lists[0].songs).toHaveLength(0);
+    }
+  });
+
+  it('T-44 liked 判定：查使用者歌單，不只看 legacy local；legacy 相容', () => {
+    const yt = ytSong('A1234567890');
+    let lists = loadMyPlaylists(null);
+    // 不在我的收藏、legacy 也沒有 → 未收藏（串流歌 legacy 永遠 false）
+    expect(isPlayerLiked(lists, yt, false)).toBe(false);
+    lists = setFavoriteSong(lists, yt, true);
+    expect(isPlayerLiked(lists, yt, false)).toBe(true);
+    // 本地生成歌既有 liked（一起寫的歌）即使不在我的收藏也算已收藏
+    expect(isPlayerLiked(loadMyPlaylists(null), localSong, true)).toBe(true);
+    // 只在自訂歌單、不在我的收藏 → 愛心不亮（收藏＝預設歌單）
+    const created = createMyPlaylist(loadMyPlaylists(null), '自訂', 1000, 'my-a');
+    const inCustom = addSongToMyPlaylist(created.lists, 'my-a', yt).lists;
+    expect(isPlayerLiked(inCustom, yt, false)).toBe(false);
+  });
+
+  it('T-44 播放頁接線（原始碼契約）：愛心＋加入歌單全來源、無死路提示', () => {
+    const app = readFileSync(new URL('../apps/MusicApp.tsx', import.meta.url), 'utf8');
+    expect(app).toContain('onLike={togglePlayerFavorite}');
+    expect(app).toContain('onAdd={() => setAddToMyPlaylistSong(myPlaylistSongFromSong(current))}');
+    expect(app).toContain('liked={playerLiked}');
+    expect(app).not.toContain('isStreaming ? undefined');
+    const ui = readFileSync(new URL('../apps/music/MusicUI.tsx', import.meta.url), 'utf8');
+    expect(ui).toContain('label="加入歌單"');
+    expect(ui).toContain("'收藏'");
+    const ctx = readFileSync(new URL('../context/MusicContext.tsx', import.meta.url), 'utf8');
+    expect(ctx).not.toContain('不能收进喜欢');
+    expect(ctx).not.toContain('没有喜欢列表');
+    expect(ctx).toContain('收藏進「我的收藏」');
   });
 
   it('四分類入口並排＋我的歌單子視圖接線（原始碼契約）', () => {

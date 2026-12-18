@@ -145,7 +145,11 @@ CharPlaylist、存本機 localStorage（`sully_my_playlists_v1`，沿播放佇�
 不改 YouTube 帳號。可建立／改名編輯／刪除歌單、標星收藏歌單（置頂）、移除歌曲與
 上下移排序；內建「我的收藏」系統清單（不可改名刪除），任何來源的歌都能收藏進來
 （既有 liked 只限本機歌）。加歌入口：YouTube 搜尋結果與本機音樂每列的「＋」開
-加入 sheet（選歌單／新建／我的收藏），歌單詳情可加入正在播放的歌。整單連續播放
+加入 sheet（選歌單／新建／我的收藏），歌單詳情可加入正在播放的歌。播放頁
+（T-44）所有來源（YouTube／Apple／匯入本機／本地生成）都有收藏愛心與
+「加入歌單」：收藏＝加入「我的收藏」預設歌單、再點移出，愛心判定查使用者
+歌單（本地生成歌相容既有「一起寫的歌」liked 並同步）；加入歌單開同一份
+加入 sheet。整單連續播放
 把可播放曲目（略過播不了的、去重、照歌單順序）整份換進既有佇列
 （`playSong(queue[startIdx], { replaceQueue: queue, startIdx })`），單曲播放從該首
 起播整單；本機歌存 localFileId／localAssetKey 引用回 IndexedDB 取檔。我的歌單頁
