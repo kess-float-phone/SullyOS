@@ -5,7 +5,7 @@ import { MemoryNodeDB, MemoryVectorDB } from './memoryPalace/db';
 import type { MemoryNode } from './memoryPalace/types';
 import { claim, receipts, receive, settle } from './lineReceipts';
 import { lineImportLock, sealLineLegacyMirrors } from './lineLegacyMigration';
-import { deleteAllLineConversationMemories, deleteLineConversationMemories, deleteLineConversationMemory, discardPendingLineMemoryReceipts, excludeLineConversationMemories, groupLineConversationRuns, includeLineConversationMemories, listLineConversationMemories, type LineConversationMemoryRow } from './lineConversationMemory';
+import { deleteAllLineConversationMemories, deleteLineConversationMemories, deleteLineConversationMemory, discardPendingLineMemoryReceipts, excludeLineConversationMemories, groupLineConversationRuns, includeLineConversationMemories, listLineChatRecord, listLineConversationMemories, type LineConversationMemoryRow } from './lineConversationMemory';
 import { SESSION_SPACE_ID } from './userSpaces';
 import { fetchRemoteByRoom, searchVectors } from './memoryPalace/supabaseVector';
 import { loadLineChannel, saveLineChannel } from './lineChannel';
@@ -198,6 +198,18 @@ describe('LINE run folding', () => {
         ]);
         expect(runs.map(run => run.map(x => x.id))).toEqual([['a','b','c'],['d'],['e'],['f'],['g']]);
         expect(groupLineConversationRuns([])).toEqual([]);
+    });
+
+    it('私聊折疊列讀到的 LINE 紀錄只有時間、發送者和保留的原文，依時間排序', async () => {
+        const id = 'line-chat-record';
+        await seed(id);
+        await receive(row(2, '後到的使用者訊息'),scope,id,binding);
+        await receive({...row(1),decision:'excluded',role:'assistant',content:''},scope,id,binding);
+        expect(await listLineChatRecord(id)).toEqual([
+            expect.objectContaining({ at: 51, speaker: null, text: null, eventId: 'event-1' }),
+            expect.objectContaining({ at: 52, speaker: 'user', text: '後到的使用者訊息', eventId: 'event-2' }),
+        ]);
+        expect(await listLineChatRecord('someone-else')).toEqual([]);
     });
 });
 

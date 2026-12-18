@@ -173,8 +173,9 @@ import {
     validateInstallableArtifact,
 } from '../features/collaboration/makers';
 import { resolveWorldbookCategoryMeta, upsertMountedWorldbooks } from '../utils/worldbook';
-import { foldLineChatMessages } from '../utils/lineChatDisplay';
-import LineFoldRow from '../components/chat/LineFoldRow';
+import { foldLineChatMessages, LINE_RECORD_CHANGED_EVENT } from '../utils/lineChatDisplay';
+import LineFoldRow, { LineRecordRows } from '../components/chat/LineFoldRow';
+import { listLineChatRecord, type LineChatRecordItem } from '../utils/lineConversationMemory';
 
 const CollaborationWindow = React.lazy(() => import('../features/collaboration/CollaborationWindow'));
 
@@ -226,6 +227,8 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
     const [historyWindowRange, setHistoryWindowRange] = useState<ChatHistoryWindowRange | null>(null);
     const [flashMsgId, setFlashMsgId] = useState<number | null>(null);
     const [openLineRuns, setOpenLineRuns] = useState<ReadonlySet<string>>(() => new Set());
+    // 直接在 LINE 上聊的紀錄：唯讀，只用來在私聊裡畫折疊列，不寫回私聊、不碰記憶。
+    const [lineRecords, setLineRecords] = useState<{ charId: string; items: LineChatRecordItem[] }>();
     // 角色切换/进入时的缓入开关：先 false（透明），下一帧转 true，靠 CSS transition 平滑淡入。
     // 初值 false 让首次打开也是淡入、且不会有"先显示再变透明"的闪烁。
     // 角色切换「登场」过场是否显示。切换/进入角色时由 useLayoutEffect 在绘制前置真，覆盖住加载、避免闪到新聊天。
@@ -3780,10 +3783,28 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
         return displayMessages.filter(message => !pending.has(message.id));
     }, [displayMessages, streamingBubbles, streamingThinking, streamingHandoverIds, selectionMode]);
     // 连续 LINE 讯息按角色设定折叠／隐藏（docs/product-experience-spec-gpt-v1.0.md §06）；多选时全部摊开。
+    useEffect(() => {
+        const charId = activeCharacterId;
+        if (!charId) return;
+        let alive = true;
+        const load = () => listLineChatRecord(charId)
+            .then(items => { if (alive) setLineRecords({ charId, items }); })
+            .catch(() => { if (alive) setLineRecords({ charId, items: [] }); });
+        void load();
+        window.addEventListener(LINE_RECORD_CHANGED_EVENT, load);
+        return () => { alive = false; window.removeEventListener(LINE_RECORD_CHANGED_EVENT, load); };
+    }, [activeCharacterId]);
+    // 畫面前後還有沒載入的私聊時，邊界外的 LINE 紀錄留到載入後再算，數量才不會只算半段。
+    const lineRecordWindow = useMemo(() => lineRecords?.charId === activeCharacterId && lineRecords.items.length ? {
+        records: lineRecords.items,
+        older: displayMessages[0]?.id !== chatDisplayMessages[0]?.id || totalMsgCount > chatDisplayMessages.length,
+        newer: displayMessages.at(-1)?.id !== chatDisplayMessages.at(-1)?.id,
+    } : undefined, [lineRecords, activeCharacterId, displayMessages, chatDisplayMessages, totalMsgCount]);
     const lineFold = useMemo(() => foldLineChatMessages(
         unfoldedMessages, selectionMode ? 'full' : char?.lineChatDisplay ?? 'fold', openLineRuns,
         message => message.id === flashMsgId || message.id === windowedFocusMsgId,
-    ), [unfoldedMessages, selectionMode, char?.lineChatDisplay, openLineRuns, flashMsgId, windowedFocusMsgId]);
+        selectionMode ? undefined : lineRecordWindow,
+    ), [unfoldedMessages, selectionMode, char?.lineChatDisplay, openLineRuns, flashMsgId, windowedFocusMsgId, lineRecordWindow]);
     const renderedMessages = lineFold.messages;
     const toggleLineRun = useCallback((key: string) => setOpenLineRuns(prev => {
         const next = new Set(prev);
@@ -4181,6 +4202,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
 
                 {renderedMessages.map((m, i) => {
                     const lineFoldRow = lineFold.folds.get(i);
+                    const lineRecordRows = lineFold.records.get(i);
                     const prevMessage = i > 0 ? renderedMessages[i - 1] : null;
                     const nextMessage = i < renderedMessages.length - 1 ? renderedMessages[i + 1] : null;
                     const breaksWithPrevious = startsNewMessageGroup(prevMessage, m);
@@ -4200,6 +4222,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
                     return (
                         <React.Fragment key={m.id || i}>
                         {lineFoldRow && <LineFoldRow fold={lineFoldRow} onToggle={toggleLineRun}/>}
+                        {lineRecordRows && <LineRecordRows records={lineRecordRows} charName={char?.name ?? ''}/>}
                         <div
                             id={`chat-msg-${m.id}`}
                             className={[
@@ -4267,6 +4290,9 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
                 })}
                 {lineFold.folds.has(renderedMessages.length) && (
                     <LineFoldRow fold={lineFold.folds.get(renderedMessages.length)!} onToggle={toggleLineRun}/>
+                )}
+                {lineFold.records.has(renderedMessages.length) && (
+                    <LineRecordRows records={lineFold.records.get(renderedMessages.length)!} charName={char?.name ?? ''}/>
                 )}
                 {windowedFocusMsgId !== null && (
                     <div className="flex justify-center mt-2 mb-4 px-4">

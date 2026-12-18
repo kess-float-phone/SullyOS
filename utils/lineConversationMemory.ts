@@ -71,6 +71,37 @@ export async function listLineConversationMemories(charId: string): Promise<Line
     return (await listVerified(charId)).map(item => item.row);
 }
 
+/** 私聊裡唯讀顯示用的 LINE 紀錄：每則一筆，只有時間、發送者和 App 有保留的原文；不讀記憶節點。 */
+export interface LineChatRecordItem {
+    id: string;
+    at: number;
+    /** linePush 寫進私聊的那則會帶同一個 id，用來避免重複計數。 */
+    eventId: string | null;
+    speaker: 'user' | 'assistant' | null;
+    text: string | null;
+}
+
+export async function listLineChatRecord(charId: string): Promise<LineChatRecordItem[]> {
+    if (!charId) return [];
+    const [source, archive] = await Promise.all([receipts(charId), listLineLegacyArchive(charId)]);
+    const items: LineChatRecordItem[] = [];
+    for (const receipt of source) {
+        const at = validTime(receipt.eventAt);
+        if (!at || !verifiedReceipt(receipt, charId)) continue;
+        // excluded 是角色回覆或非文字訊息，Worker 不送原文，也分不出是誰。
+        const raw = receipt.state === 'excluded' ? undefined
+            : receipt.state === 'stored' || receipt.state === 'opted_out' ? receipt.original : receipt.text;
+        items.push({ id: 'receipt:' + receipt.key, at, eventId: receipt.eventId,
+            speaker: receipt.state === 'excluded' ? null : 'user', text: typeof raw === 'string' ? raw : null });
+    }
+    for (const { id, message } of archive) {
+        const at = validTime(message.timestamp);
+        if (at) items.push({ id: 'legacy:' + id, at, eventId: null,
+            speaker: message.role === 'user' ? 'user' : 'assistant', text: message.content });
+    }
+    return items.sort((a, b) => a.at - b.at || a.id.localeCompare(b.id));
+}
+
 /** UI-only grouping: adjacent rows of the same kind, each within 30 minutes of the next, fold into one run. */
 const RUN_GAP_MS = 30 * 60_000;
 export function groupLineConversationRuns(rows: readonly LineConversationMemoryRow[]): LineConversationMemoryRow[][] {
