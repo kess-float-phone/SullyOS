@@ -1,0 +1,208 @@
+import { createRequire } from 'node:module';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ensureSchema, getBotConfig, setBotConfigFields, type SqlExecutor } from './db';
+import { ensureScopedMemorySchema, LEGACY_MEMORY_MIGRATION, listScopedMemories, memoryBinding, writeScopedMemory } from './memoryScope';
+import { handleProactiveRequest, type ProactiveEnv } from './proactive';
+
+const { DatabaseSync } = createRequire(import.meta.url)('node:sqlite');
+const open: Array<{ close(): void }> = [];
+afterEach(() => open.splice(0).forEach(db => db.close()));
+const first = { id: 'same-id', kind: 'fact', source: 'line', content: 'fixture A' };
+
+function fixture() {
+    const sql = new DatabaseSync(':memory:');
+    open.push(sql);
+    let beforeRun: ((statement: string) => void) | undefined;
+    const db: SqlExecutor = {
+        prepare(statement) {
+            const prepared = sql.prepare(statement);
+            return {
+                bind(...values: unknown[]) {
+                    return {
+                        run: async () => {
+                            beforeRun?.(statement);
+                            return { success: true, meta: { changes: Number(prepared.run(...values).changes) } };
+                        },
+                        all: async <T>() => ({ results: prepared.all(...values) as T[] }),
+                        first: async <T>() => (prepared.get(...values) ?? null) as T | null,
+                    };
+                },
+            };
+        },
+    };
+    const env = { DB: db, LINE_WORKER_TOKEN: 'fixture-token', LINE_MEMORY_GENERATION: 'fixture-deployment' } as ProactiveEnv;
+    const auth = 'Bearer fixture-token';
+    const request = (path: string, version?: string, items?: unknown[]) => handleProactiveRequest(
+        new Request(`https://fixture.invalid${path}`, {
+            method: items ? 'POST' : 'GET',
+            headers: { Authorization: auth, ...(version ? { 'X-Memory-Binding': version } : {}) },
+            body: items && JSON.stringify({ items }),
+        }), env,
+    );
+    const version = async () => (await (await request('/memory-sync/binding'))!.json()).bindingVersion as string;
+    const bind = async (character_id: string, owner_user_id?: string) => {
+        await ensureSchema(db);
+        await setBotConfigFields(db, { character_id, ...(owner_user_id === undefined ? {} : { owner_user_id }) }, Date.now());
+    };
+    const get = async (v: string, since = 0) => (await (await request(`/memory-sync?since=${since}`, v))!.json()).items;
+    const put = async (v: string, item: unknown) => (await (await request('/memory-sync', v, [item]))!.json());
+    const legacy = () => sql.exec(`CREATE TABLE memory_items(id TEXT PRIMARY KEY, content TEXT, status TEXT, updated_at INTEGER);
+        CREATE INDEX idx_memory_items_updated ON memory_items(updated_at);
+        INSERT INTO memory_items VALUES ('same-id', 'quarantined private text', 'deleted', 1)`);
+    return { sql, db, env, request, version, bind, get, put, legacy, onRun: (callback: typeof beforeRun) => { beforeRun = callback; } };
+}
+
+describe('T-52 Worker-only memory isolation with real SQLite and authenticated routes', () => {
+    it('rejects legacy GET/POST before touching storage, refuses an unverified binding and never exposes its fields', async () => {
+        const f = fixture();
+        for (const items of [undefined, [first]]) {
+            const r = await f.request('/memory-sync', undefined, items);
+            expect(r?.status).toBe(428);
+            expect(await r!.json()).toMatchObject({ error: { code: 'binding_version_required' } });
+        }
+        expect((await f.request('/memory-sync/binding'))?.status).toBe(409);
+        expect(f.sql.prepare("SELECT name FROM sqlite_master WHERE name = 'memory_items'").get()).toBeUndefined();
+        await f.bind('A', 'owner-one');
+        const metadata = await f.request('/memory-sync/binding');
+        expect(metadata?.headers.get('cache-control')).toBe('no-store');
+        expect(await metadata!.json()).toEqual({ ok: true, bindingVersion: expect.stringMatching(/^[a-f0-9]{64}$/) });
+        expect((await handleProactiveRequest(new Request('https://fixture.invalid/memory-sync/binding'), f.env))?.status).toBe(401);
+    });
+
+    it('scopes caller-supplied IDs, rejects an old cursor/batch and does not reopen A on A → B → A', async () => {
+        const f = fixture();
+        await f.bind('A', 'owner-one');
+        const a1 = await f.version();
+        expect(await f.put(a1, { ...first, owner_user_id: 'wrong', character_id: 'B', memory_epoch: 'wrong' })).toMatchObject({ upserted: 1 });
+        await f.bind('A');
+        expect(await f.version()).toBe(a1);
+        await f.bind('B');
+        const b = await f.version();
+        expect(b).not.toBe(a1);
+        expect((await f.request('/memory-sync?since=1', a1))?.status).toBe(409);
+        expect((await f.request('/memory-sync', a1, [first]))?.status).toBe(409);
+        expect(await f.get(b)).toEqual([]);
+        expect(await f.put(b, { ...first, content: 'fixture B' })).toMatchObject({ upserted: 1 });
+        await f.bind('A');
+        const a2 = await f.version();
+        expect(a2).not.toBe(a1);
+        expect(await f.get(a2)).toEqual([]);
+        expect(await f.put(a2, { ...first, content: 'fixture A second epoch' })).toMatchObject({ upserted: 1 });
+        expect(await f.get(a2)).toMatchObject([{ content: 'fixture A second epoch' }]);
+        expect(f.sql.prepare('SELECT count(*) AS n FROM memory_items').get()).toMatchObject({ n: 3 });
+    });
+
+    it('tombstones survive replays and epoch changes, not other characters or verified owners', async () => {
+        const f = fixture();
+        await f.bind('A', 'owner-one');
+        const a = await f.version();
+        await f.put(a, first);
+        expect(await f.put(a, { id: first.id, status: 'deleted' })).toMatchObject({ deleted: 1 });
+        expect(await f.put(a, { id: first.id, status: 'deleted' })).toMatchObject({ skipped: 1 });
+        expect(await f.put(a, { ...first, content: 'must stay hidden' })).toMatchObject({ skipped: 1 });
+        expect(await f.get(a)).toEqual([]);
+        await f.bind('B');
+        expect(await f.put(await f.version(), first)).toMatchObject({ upserted: 1 });
+        await f.bind('A');
+        const next = await f.version();
+        expect(await f.put(next, first)).toMatchObject({ skipped: 1 });
+        expect(await f.put(next, { ...first, id: 'new-id' })).toMatchObject({ upserted: 1 });
+        await f.bind('A', 'owner-two');
+        const other = await f.version();
+        expect((await f.request('/memory-sync', next))?.status).toBe(409);
+        expect(await f.get(other)).toEqual([]);
+        expect(await f.put(other, first)).toMatchObject({ upserted: 1 });
+        await f.bind('A', 'owner-one');
+        expect(await f.put(await f.version(), first)).toMatchObject({ skipped: 1 });
+    });
+
+    it('the SQL itself rejects an update/insert during a bind race, not just HTTP validation', async () => {
+        const f = fixture();
+        await f.bind('A', 'owner-one');
+        const a = await f.version();
+        await f.put(a, first);
+        const scope = memoryBinding(await getBotConfig(f.db))!;
+        const switched = vi.fn((statement: string) => {
+            if (!statement.startsWith('UPDATE memory_items')) return;
+            f.sql.prepare("UPDATE line_bot_config SET memory_epoch = 'race-epoch', character_id = 'B' WHERE id = 'default'").run();
+        });
+        f.onRun(switched);
+        expect(await writeScopedMemory(f.db, scope, {
+            id: first.id, hash: 'modified', kind: 'fact', source: 'line', content: 'must not write', speaker: null, relatedId: null,
+        }, 999)).toBe('skipped');
+        expect(switched).toHaveBeenCalled();
+        expect(await listScopedMemories(f.db, scope)).toEqual([]);
+        expect(f.sql.prepare('SELECT content FROM memory_items').all()).toEqual([{ content: first.content }]);
+    });
+
+    it('blocks late deletion and hides old memory from both delta and priority context', async () => {
+        const f = fixture();
+        await f.bind('A', 'owner-one');
+        const a = await f.version();
+        await f.put(a, first);
+        await f.put(a, { ...first, id: 'todo', kind: 'unfinished' });
+        const scope = memoryBinding(await getBotConfig(f.db))!;
+        expect((await listScopedMemories<{ id: string }>(f.db, scope)).map(row => row.id)).toEqual(['todo', 'same-id']);
+        f.onRun(statement => {
+            if (statement.startsWith('INSERT INTO memory_item_tombstones')) {
+                f.sql.prepare("UPDATE line_bot_config SET memory_epoch = 'rotated' WHERE id = 'default'").run();
+            }
+        });
+        const deleted = await f.request('/memory-sync', a, [{ id: first.id, status: 'deleted' }]);
+        expect(deleted?.status).toBe(409);
+        expect(await listScopedMemories(f.db, scope)).toEqual([]);
+        expect(await f.get(await f.version())).toEqual([]);
+        expect(f.sql.prepare('SELECT * FROM memory_item_tombstones').all()).toHaveLength(0);
+    });
+
+    it('old schema fails closed; migration preserves unknown old rows and never treats them as scoped tombstones', async () => {
+        const f = fixture();
+        await f.bind('A', 'owner-one');
+        f.legacy();
+        expect((await f.request('/memory-sync/binding'))?.status).toBe(503);
+        expect(await ensureScopedMemorySchema(f.db)).toBe(false);
+        f.sql.exec('BEGIN');
+        for (const stmt of LEGACY_MEMORY_MIGRATION) f.sql.exec(stmt);
+        f.sql.exec('COMMIT');
+        const v = await f.version();
+        expect(await f.get(v)).toEqual([]);
+        expect(await f.put(v, first)).toMatchObject({ upserted: 1 });
+        // Old Worker statements must fail on the new schema, even if misrouted.
+        for (const old of [
+            'SELECT id, content FROM memory_items',
+            "UPDATE memory_items SET status = 'deleted' WHERE id = 'same-id'",
+            "INSERT INTO memory_items(id, content) VALUES ('invalid', 'old worker')",
+        ]) expect(() => f.sql.exec(old)).toThrow(/id/);
+        expect(await f.get(v)).toMatchObject([{ content: first.content }]);
+        expect(f.sql.prepare('SELECT id, status FROM memory_items_legacy_t52').all()).toEqual([{ id: first.id, status: 'deleted' }]);
+    });
+
+    it('rolls back interrupted migration and refuses a non-atomic partial schema or operator pause', async () => {
+        const f = fixture();
+        await f.bind('A', 'owner-one');
+        f.legacy();
+        f.sql.exec('BEGIN');
+        f.sql.exec(LEGACY_MEMORY_MIGRATION[0]);
+        f.sql.exec('ROLLBACK');
+        expect(f.sql.prepare('SELECT count(*) AS n FROM memory_items').get()).toMatchObject({ n: 1 });
+        f.sql.exec(LEGACY_MEMORY_MIGRATION[0]);
+        expect((await f.request('/memory-sync/binding'))?.status).toBe(503);
+        expect(f.sql.prepare("SELECT name FROM sqlite_master WHERE name = 'memory_items'").get()).toBeUndefined();
+        f.env.LINE_SCOPED_MEMORY_DISABLED = 'true';
+        const disabled = await f.request('/memory-sync/binding');
+        expect(await disabled!.json()).toMatchObject({ error: { code: 'memory_scope_disabled' } });
+    });
+
+    it('disagreed owner override or disabled LINE never grants access', async () => {
+        const f = fixture();
+        await f.bind('A', 'owner-one');
+        const a = await f.version();
+        await f.put(a, first);
+        f.env.LINE_OWNER_USER_ID = 'owner-two';
+        expect((await f.request('/memory-sync', a))?.status).toBe(409);
+        expect((await f.request('/memory-sync/binding'))?.status).toBe(409);
+        delete f.env.LINE_OWNER_USER_ID;
+        await setBotConfigFields(f.db, { enabled: false }, Date.now());
+        expect((await f.request('/memory-sync', a))?.status).toBe(409);
+    });
+});

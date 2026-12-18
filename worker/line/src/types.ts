@@ -196,6 +196,8 @@ export interface QueueProducer {
 }
 
 export interface LineEnv {
+  /** Emergency fail-closed switch for Worker-only scoped memory. Never restores legacy visibility. */
+  LINE_SCOPED_MEMORY_DISABLED?: string;
   LINE_MEMORY_GENERATION?: string;
   /** Operator-confirmed Unix milliseconds. Enables the cutover-only memory protocol. */
   LINE_MEMORY_CUTOVER_MS?: string;
