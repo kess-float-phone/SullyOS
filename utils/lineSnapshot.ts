@@ -331,7 +331,11 @@ function parseLineOutboxPage(value: unknown, scope: string): LineOutboxPage {
       if (role !== 'user' || row.chatType !== 'user' || row.scope !== scope
           || !lineEventId?.trim() || !content.trim()) throw mismatch();
     } else if (decision !== 'excluded' || content !== '' || row.scope !== null) throw mismatch();
-    return { ...position, decision, eventId: lineEventId, role, content, lineUserId };
+    // 舊 Worker 不送 displayText；只給私聊唯讀顯示用，格式不對就當沒有，不擋同步。
+    const displayText = decision === 'excluded' && typeof row.displayText === 'string'
+      && row.displayText.trim() && row.displayText.length <= 5000 ? row.displayText : undefined;
+    return { ...position, decision, eventId: lineEventId, role, content, lineUserId,
+      ...(displayText === undefined ? {} : { displayText }) };
   });
   if (nextCursor === null && rows.length < 100) return { rows, nextCursor };
   if (typeof nextCursor !== 'string' || !/^\d+:\d+$/.test(nextCursor) || rows.length !== 100) throw mismatch();

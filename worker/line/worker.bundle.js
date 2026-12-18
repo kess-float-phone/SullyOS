@@ -1092,8 +1092,14 @@ function stamp(event, scope, owner, cutover, now = Date.now()) {
     event.verifiedScope = scope;
   }
 }
+var DISPLAY_TEXT_MAX = 5e3;
+function ownerDmDisplayText(row, owner) {
+  const ownerDm = row.source === "line" && !!owner && row.line_user_id === owner && (row.verified_kind === "user" || row.role === "assistant" && row.audience === "owner_dm");
+  return ownerDm && row.content ? row.content.slice(0, DISPLAY_TEXT_MAX) : void 0;
+}
 function project(row, scope, owner) {
   const allowed = row.memory_scope === scope && row.verified_kind === "user" && row.role === "user" && row.source === "line" && row.line_user_id === owner && !!row.line_event_id;
+  const displayText = allowed ? void 0 : ownerDmDisplayText(row, owner);
   return {
     outboxId: row.id,
     createdAt: row.created_at,
@@ -1104,7 +1110,8 @@ function project(row, scope, owner) {
     chatType: row.verified_kind ?? null,
     decision: allowed ? "owner-text" : "excluded",
     scope: allowed ? scope : null,
-    content: allowed ? row.memory_text ?? row.content : ""
+    content: allowed ? row.memory_text ?? row.content : "",
+    ...displayText === void 0 ? {} : { displayText }
   };
 }
 

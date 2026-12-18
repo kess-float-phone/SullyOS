@@ -211,5 +211,19 @@ describe('LINE run folding', () => {
         ]);
         expect(await listLineChatRecord('someone-else')).toEqual([]);
     });
-});
 
+    it('新版 Worker 送來的唯讀原文：角色回覆顯示原文和發送者，記憶管理仍不當成引文', async () => {
+        const id = 'line-chat-dual';
+        await seed(id);
+        await receive({...row(1),decision:'excluded',role:'assistant',content:'',displayText:'角色在 LINE 的回覆'},scope,id,binding);
+        await receive({...row(2),decision:'excluded',role:'user',content:'',displayText:'沒進記憶的使用者訊息'},scope,id,binding);
+        expect(await listLineChatRecord(id)).toEqual([
+            expect.objectContaining({ at: 51, speaker: 'assistant', text: '角色在 LINE 的回覆' }),
+            expect.objectContaining({ at: 52, speaker: 'user', text: '沒進記憶的使用者訊息' }),
+        ]);
+        expect((await receipts(id)).map(r => [r.state, r.due, r.text, r.digest])).toEqual([
+            ['excluded', -1, undefined, undefined], ['excluded', -1, undefined, undefined],
+        ]);
+        expect((await listLineConversationMemories(id)).map(r => r.original)).toEqual([null, null]);
+    });
+});

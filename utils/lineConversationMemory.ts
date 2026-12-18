@@ -88,11 +88,12 @@ export async function listLineChatRecord(charId: string): Promise<LineChatRecord
     for (const receipt of source) {
         const at = validTime(receipt.eventAt);
         if (!at || !verifiedReceipt(receipt, charId)) continue;
-        // excluded 是角色回覆或非文字訊息，Worker 不送原文，也分不出是誰。
-        const raw = receipt.state === 'excluded' ? undefined
+        // excluded 是角色回覆或非文字訊息：新版 Worker 另送唯讀原文（display＋role），舊版沒有就只顯示佔位。
+        const excluded = receipt.state === 'excluded';
+        const raw = excluded ? receipt.display
             : receipt.state === 'stored' || receipt.state === 'opted_out' ? receipt.original : receipt.text;
         items.push({ id: 'receipt:' + receipt.key, at, eventId: receipt.eventId,
-            speaker: receipt.state === 'excluded' ? null : 'user', text: typeof raw === 'string' ? raw : null });
+            speaker: excluded ? receipt.role ?? null : 'user', text: typeof raw === 'string' ? raw : null });
     }
     for (const { id, message } of archive) {
         const at = validTime(message.timestamp);
