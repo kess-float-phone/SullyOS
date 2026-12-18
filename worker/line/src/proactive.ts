@@ -28,6 +28,7 @@
  */
 
 import { buildDialogueRequestBody, callLineChat } from './llm';
+import { currentScope } from './lineImportScope';
 import { buildLineCharacterRequest } from './context';
 import { buildActivityPrompt, guardActivityReply } from './activity-timeline';
 import { deriveActivityScope, ensureActivitySchema, prepareActivityPublication, readActivityFacts } from './activity-store';
@@ -925,7 +926,8 @@ export async function handleProactiveRequest(req: Request, env: ProactiveEnv): P
         if (env.LINE_SCOPED_MEMORY_DISABLED === 'true') {
             return err(503, 'memory_scope_disabled', 'Worker 記憶讀寫目前已停用');
         }
-        const scope = memoryBinding(await getBotConfig(env.DB), env.LINE_OWNER_USER_ID?.trim());
+        const config = await getBotConfig(env.DB);
+        const scope = memoryBinding(config, env.LINE_OWNER_USER_ID?.trim());
         if (!scope) return err(409, 'memory_binding_unavailable', '目前沒有已確認的擁有者及角色綁定');
         const bindingVersion = await memoryBindingVersion(scope, env.LINE_MEMORY_GENERATION);
         if (!metadataOnly && version !== bindingVersion) {
@@ -940,13 +942,24 @@ export async function handleProactiveRequest(req: Request, env: ProactiveEnv): P
             return response;
         };
         const bindingChanged = () => err(409, 'binding_version_mismatch', '記憶綁定已變更；請勿重送舊批次或沿用舊游標');
+        // Bind the memory version to the same configuration snapshot as /line-sync/binding.
+        // Old clients may still request the unpaired version; T-53 must supply its receipt scope.
+        const matchesSource = async (expected: unknown) => typeof expected === 'string' &&
+            /^[a-f0-9]{64}$/.test(expected) && expected === await currentScope(env, config);
         if (metadataOnly) {
-            return await currentMemoryBinding(env.DB, scope) ? reply({ ok: true, bindingVersion }) : bindingChanged();
+            const expected = url.searchParams.get('lineSourceScope');
+            if (expected !== null && !await matchesSource(expected)) return bindingChanged();
+            return await currentMemoryBinding(env.DB, scope)
+                ? reply({ ok: true, bindingVersion, ...(expected === null ? {} : { lineSourceScope: expected }) })
+                : bindingChanged();
         }
         if (req.method === 'POST') {
             let body: any = {};
             try { body = await req.json(); } catch { return err(400, 'bad_json', 'body 不是合法 JSON'); }
             if (!Array.isArray(body?.items)) return err(400, 'bad_items', 'items 必須是陣列');
+            if (Object.hasOwn(body, 'lineSourceScope') && !await matchesSource(body.lineSourceScope)) {
+                return bindingChanged();
+            }
             const result = await upsertMemoryItems(env.DB, body.items, Date.now(), scope);
             return await currentMemoryBinding(env.DB, scope) ? reply({ ok: true, ...result }) : bindingChanged();
         }

@@ -96,6 +96,19 @@ describe('buildLineSnapshot：個人資料原樣帶過去，不發明、不改�
     expect(playing.contentHash).not.toBe(idle.contentHash);
   });
 
+  it('T-01-2：接了日記本才帶 diaryKind 並算進內容雜湊', async () => {
+    const { buildLineSnapshot } = await import('./lineSnapshot');
+    const none = await buildLineSnapshot(makeChar(), makeUser(), globalApi);
+    expect('diaryKind' in none).toBe(false);
+    localStorage.setItem('os_realtime_config', JSON.stringify({ feishuEnabled: true, feishuAppId: 'a', feishuAppSecret: 'b', feishuBaseId: 'c', feishuTableId: 'd' }));
+    try {
+      const withDiary = await buildLineSnapshot(makeChar(), makeUser(), globalApi);
+      expect(withDiary.diaryKind).toBe('feishu');
+      expect(withDiary.contentHash).not.toBe(none.contentHash);
+      expect(JSON.stringify(withDiary)).not.toContain('"b"');
+    } finally { localStorage.removeItem('os_realtime_config'); }
+  });
+
   it('空／預設個人資料也原樣通過（不補內容、不改預設）', async () => {
     const { buildLineSnapshot } = await import('./lineSnapshot');
     const snapshot = await buildLineSnapshot(makeChar(), makeUser({ name: '用户', bio: '' }), globalApi);

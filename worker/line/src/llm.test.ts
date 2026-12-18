@@ -45,6 +45,14 @@ describe('stripModelControlTags', () => {
     expect(stripModelControlTags(tagged)).toBe('好');
     expect(stripModelControlTags(tagged, true)).toBe('好 [[ACTION:ADD_EVENT | 看海 | 2027-01-09]]');
   });
+
+  it('T-01-2：1 對 1 留日記與音樂標籤給後面剝；不留時日記整段連正文拿掉', () => {
+    const diary = '晚安\n[[DIARY_START: 海邊 | 開心]]\n今天很好\n[[DIARY_END]]';
+    expect(stripModelControlTags(diary)).toBe('晚安');
+    expect(stripModelControlTags(diary, true)).toBe(diary);
+    expect(stripModelControlTags('好 [[MUSIC_ACTION:add]]', true)).toBe('好 [[MUSIC_ACTION:add]]');
+    expect(stripModelControlTags('好 [[LINE_NATIVE_ACTIONS:[]]]', true)).not.toContain('LINE_NATIVE_ACTIONS');
+  });
 });
 
 describe('callConfiguredChat 端點', () => {

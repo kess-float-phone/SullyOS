@@ -1410,3 +1410,92 @@ describe('T-01-1：LINE 角色自主用原生功能（時光契約）', () => {
       .toBe(JSON.stringify([{ type: 'add_event', title: '一起看海', date: '2027-01-09' }]));
   });
 });
+
+describe('T-01-2：LINE 角色自主寫日記、收歌', () => {
+  let env: LineEnv;
+  let calls: StubCall[];
+  let queued: Array<{ body: unknown }>;
+  let waitUntils: Array<Promise<unknown>>;
+  const song = { title: '晴天', artists: '周杰倫' };
+
+  const setup = async (juziText: string, extra: Partial<LineSnapshot>) => {
+    ({ env, calls, queued, waitUntils } = makeEnv({ juziText, profiles: { U999: '阿明' } }));
+    const db = env.DB as unknown as SqlExecutor;
+    await ensureSchema(db);
+    await putSnapshot(db, { ...testSnapshot(), ...extra }, Date.now());
+    await writeLineProvider(env, testSnapshot().characterId, { baseUrl:'https://juziqishui.org/v1', apiKey:'fixture-provider-key', model:testSnapshot().dialogueApi!.model! });
+    await setBotConfigFields(db, { character_id: 'char-1', owner_user_id: 'U111' }, Date.now());
+  };
+  const llmSystem = (): string => {
+    const juzi = calls.filter(c => c.url.includes('juziqishui.org'));
+    expect(juzi).toHaveLength(1);
+    return String((JSON.parse(juzi[0].body) as { messages: Array<{ content: unknown }> }).messages[0].content);
+  };
+  const replyTexts = (): string[] => {
+    const reply = calls.find(c => c.url.includes('/v2/bot/message/reply'));
+    expect(reply).toBeDefined();
+    return (JSON.parse(reply!.body).messages as Array<{ text: string }>).map(m => m.text);
+  };
+  const synced = async () => {
+    env.LINE_MEMORY_GENERATION = 'gen-1';
+    const res = await worker.fetch(new Request(`https://sullyos-line.test/line-sync?characterId=char-1&since=0&memory=${protocolFor(env)}`, {
+      headers: { Authorization: 'Bearer worker-token' },
+    }), env, ctx(waitUntils));
+    return (await res.json() as { messages: Array<{ role: string; nativeActions?: unknown }> }).messages;
+  };
+  const storedActions = async () => (await (env.DB as unknown as SqlExecutor)
+    .prepare(`SELECT role, native_actions FROM line_sync_outbox ORDER BY id`).bind().all<{ role: string; native_actions: string | null }>()).results;
+  const playing = () => ({ ...song, together: false, startedAt: Date.now() - 60_000, endsAt: Date.now() + 120_000 });
+  const ownerSays = async (text: string) => {
+    const body = webhookEvent({ message: { id: 'm1', type: 'text', text, markAsReadToken: 'rt' } });
+    await worker.fetch(webhookRequest(body, sign(body)), env, ctx(waitUntils));
+    expect((await deliverQueue(env, queued)).acked).toHaveLength(1);
+  };
+
+  it('接了日記本：提示教日記；整段日記不上 LINE，動作帶到 App', async () => {
+    await setup('今天謝謝你。\n[[DIARY_START: 海邊 | 開心]]\n她今天笑了很多次。\n[[DIARY_END]]', { diaryKind: 'notion' });
+    await ownerSays('今天好開心');
+    expect(llmSystem()).toContain('[[DIARY_START: 標題 | 心情]]');
+    expect(llmSystem()).not.toContain('MUSIC_ACTION:add');
+    expect(replyTexts()).toEqual(['今天謝謝你。']);
+    const action = { type: 'diary', kind: 'notion', title: '海邊', mood: '開心', content: '她今天笑了很多次。' };
+    expect((await storedActions()).find(r => r.role === 'assistant')?.native_actions).toBe(JSON.stringify([action]));
+    expect((await synced()).find(m => m.role === 'assistant')?.nativeActions).toEqual([action]);
+  });
+
+  it('沒接日記本：不教日記；模型硬寫了整段拿掉、不留動作', async () => {
+    await setup('好。\n[[DIARY_START: 秘密 | 難過]]\n不能讓人看到\n[[DIARY_END]]', {});
+    await ownerSays('在嗎');
+    expect(llmSystem()).not.toContain('DIARY_START');
+    expect(replyTexts()).toEqual(['好。']);
+    expect((await storedActions()).every(r => r.native_actions === null)).toBe(true);
+  });
+
+  it('她在放歌：提示教收歌；動作帶上角色看到的那首', async () => {
+    await setup('這首我也喜歡。\n[[MUSIC_ACTION:add_new|下雨天]]', { listeningNow: playing() });
+    await ownerSays('你聽這首');
+    expect(llmSystem()).toContain('[[MUSIC_ACTION:add_new|新歌單標題]]');
+    expect(replyTexts()).toEqual(['這首我也喜歡。']);
+    const action = { type: 'music', verb: 'add_new', args: ['下雨天'], song };
+    expect((await synced()).find(m => m.role === 'assistant')?.nativeActions).toEqual([action]);
+  });
+
+  it('沒在放歌：不教收歌，標籤只剝不留', async () => {
+    await setup('好聽。\n[[MUSIC_ACTION:add]]', { listeningNow: { ...playing(), startedAt: Date.now() - 3_600_000, endsAt: Date.now() - 3_000_000 } });
+    await ownerSays('剛剛那首');
+    expect(llmSystem()).not.toContain('MUSIC_ACTION:add');
+    expect(replyTexts()).toEqual(['好聽。']);
+    expect((await storedActions()).every(r => r.native_actions === null)).toBe(true);
+  });
+
+  it('群組：日記整段連正文拿掉，音樂只剝，都不教', async () => {
+    await setup('好喔。\n[[DIARY: 小記 | 不能給群組看]]\n[[MUSIC_ACTION:add]]', { diaryKind: 'notion', listeningNow: playing() });
+    const body = webhookGroup([{ userId: 'U111', text: '以晝在幹嘛' }]);
+    await worker.fetch(webhookRequest(body, sign(body)), env, ctx(waitUntils));
+    expect((await deliverQueue(env, queued)).acked).toHaveLength(1);
+    expect(llmSystem()).not.toContain('DIARY_START');
+    expect(llmSystem()).not.toContain('MUSIC_ACTION:add');
+    expect(replyTexts()).toEqual(['好喔。']);
+    expect((await storedActions()).every(r => r.native_actions === null)).toBe(true);
+  });
+});

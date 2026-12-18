@@ -2,6 +2,7 @@ import { createRequire } from 'node:module';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ensureSchema, getBotConfig, setBotConfigFields, type SqlExecutor } from './db';
 import { ensureScopedMemorySchema, LEGACY_MEMORY_MIGRATION, listScopedMemories, memoryBinding, writeScopedMemory } from './memoryScope';
+import { currentScope } from './lineImportScope';
 import { handleProactiveRequest, type ProactiveEnv } from './proactive';
 
 const { DatabaseSync } = createRequire(import.meta.url)('node:sqlite');
@@ -32,11 +33,11 @@ function fixture() {
     };
     const env = { DB: db, LINE_WORKER_TOKEN: 'fixture-token', LINE_MEMORY_GENERATION: 'fixture-deployment' } as ProactiveEnv;
     const auth = 'Bearer fixture-token';
-    const request = (path: string, version?: string, items?: unknown[]) => handleProactiveRequest(
+    const request = (path: string, version?: string, items?: unknown[], lineSourceScope?: string) => handleProactiveRequest(
         new Request(`https://fixture.invalid${path}`, {
             method: items ? 'POST' : 'GET',
             headers: { Authorization: auth, ...(version ? { 'X-Memory-Binding': version } : {}) },
-            body: items && JSON.stringify({ items }),
+            body: items && JSON.stringify({ items, ...(lineSourceScope === undefined ? {} : { lineSourceScope }) }),
         }), env,
     );
     const version = async () => (await (await request('/memory-sync/binding'))!.json()).bindingVersion as string;
@@ -67,6 +68,28 @@ describe('T-52 Worker-only memory isolation with real SQLite and authenticated r
         expect(metadata?.headers.get('cache-control')).toBe('no-store');
         expect(await metadata!.json()).toEqual({ ok: true, bindingVersion: expect.stringMatching(/^[a-f0-9]{64}$/) });
         expect((await handleProactiveRequest(new Request('https://fixture.invalid/memory-sync/binding'), f.env))?.status).toBe(401);
+    });
+
+    it('pairs memory commands only with the expected receipt scope, even if a fresh token was fetched after rebinding', async () => {
+        const f = fixture();
+        await f.bind('A', 'owner-one');
+        const a = (await currentScope(f.env, await getBotConfig(f.db)))!;
+        const bindingPath = (scope: string) => '/memory-sync/binding?lineSourceScope=' + scope;
+        const va = await f.version();
+        expect(await (await f.request(bindingPath(a)))!.json()).toEqual({
+            ok: true, bindingVersion: va, lineSourceScope: a,
+        });
+        const gone = { id: first.id, status: 'deleted' };
+        expect((await f.request('/memory-sync', va, [gone], 'invalid'))?.status).toBe(409);
+        await f.put(va, first);
+        expect(await f.get(va)).toHaveLength(1);
+        expect(await (await f.request('/memory-sync', va, [gone], a))!.json()).toMatchObject({ deleted: 1 });
+        await f.bind('A', 'owner-two');
+        const vb = await f.version();
+        expect((await f.request(bindingPath(a)))?.status).toBe(409);
+        expect((await f.request('/memory-sync', vb, [gone], a))?.status).toBe(409);
+        expect(await f.put(vb, first)).toMatchObject({ upserted: 1 });
+        expect(await f.get(vb)).toHaveLength(1);
     });
 
     it('scopes caller-supplied IDs, rejects an old cursor/batch and does not reopen A on A → B → A', async () => {

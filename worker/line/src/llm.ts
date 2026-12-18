@@ -7,7 +7,7 @@
 
 import type { LineEnv, LineSnapshot } from './types';
 import { readLineProvider, type LineProvider } from './provider';
-import { ADD_EVENT_TAG_RE } from '../../../utils/addEventTag';
+import { isLineNativeActionTag, stripLineDiaryBlocks } from './nativeActions';
 
 export interface DialogueRequestBody {
   model: string;
@@ -55,9 +55,11 @@ export const buildDialogueRequestBody = (
 };
 
 /** 模型輸出後處理：去掉 [[...]] 資料標籤（LINE 上不該出現），保留正文。
- *  keepNativeActions：原生 ADD_EVENT 標籤留給呼叫方剝出來當動作（T-01-1，見 nativeActions.ts）。 */
+ *  keepNativeActions：原生動作標籤（日程、日記、音樂）留給呼叫方剝出來當動作（T-01-1／T-01-2，
+ *  見 nativeActions.ts）；不留時日記連正文整段拿掉，不能只剝標籤把日記貼到 LINE 上。 */
 export const stripModelControlTags = (text: string, keepNativeActions = false): string =>
-  text.replace(/\[\[[^\]\n]{1,80}\]\]/g, tag => keepNativeActions && new RegExp(ADD_EVENT_TAG_RE.source).test(tag) ? tag : '')
+  (keepNativeActions ? text : stripLineDiaryBlocks(text))
+    .replace(/\[\[[^\]\n]{1,80}\]\]/g, tag => keepNativeActions && isLineNativeActionTag(tag) ? tag : '')
     .replace(/\n{3,}/g, '\n\n').trim();
 
 export type LlmFailureKind = 'timeout' | 'server' | 'auth' | 'rate_limited' | 'client' | 'empty' | 'network';
