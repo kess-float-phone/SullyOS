@@ -72,13 +72,13 @@ describe('first-use memory guide', () => {
         mocked.os.openApp.mockClear(); mocked.os.updateMemoryPalaceConfig.mockClear();
         await click('直接跳過引導');
         expect(localStorage.getItem(GUIDE_KEY)).toBe('done');
-        expect(document.querySelector('[aria-label="首次使用引导"]')).toBeNull();
+        expect(document.querySelector('[aria-label="首次使用引導"]')).toBeNull();
         // 回到桌面，后面只在桌面弹的邀请才排得上。
         expect(mocked.os.openApp.mock.calls).toEqual([[AppID.Launcher]]);
         expect(mocked.os.updateMemoryPalaceConfig).not.toHaveBeenCalled();
         expect(JSON.stringify(mocked.os.memoryPalaceConfig)).toBe(previous);
         await act(async () => root.unmount()); root = createRoot(host); await render();
-        expect(document.querySelector('[aria-label="首次使用引导"]')).toBeNull();
+        expect(document.querySelector('[aria-label="首次使用引導"]')).toBeNull();
     });
 
     it('points to Sully first, then moves the highlight to Send message and removes it on skip', async () => {
@@ -87,16 +87,16 @@ describe('first-use memory guide', () => {
         document.body.append(card);
         setGuideStep(3); await render();
         expect(card.classList.contains('first-use-highlight')).toBe(true);
-        expect(document.body.textContent).toContain('点击 Sully，打开角色详情');
+        expect(document.body.textContent).toContain('點選 Sully，打開角色詳情');
         const send = document.createElement('button'); send.dataset.guide = 'sully-message';
         send.getBoundingClientRect = card.getBoundingClientRect;
         await act(async () => { host.append(send); });
         expect(send.classList.contains('first-use-highlight')).toBe(true);
         expect(card.classList.contains('first-use-highlight')).toBe(false);
-        expect(document.body.textContent).toContain('点击「发消息」进入聊天');
+        expect(document.body.textContent).toContain('點選「發訊息」進入聊天');
         await click('直接跳過引導');
         expect(send.classList.contains('first-use-highlight')).toBe(false);
-        expect(document.body.textContent).not.toContain('点击「发消息」进入聊天');
+        expect(document.body.textContent).not.toContain('點選「發訊息」進入聊天');
         card.remove(); send.remove();
     });
     it('does not interrupt existing users and preserves an unfinished new-user step', () => {
@@ -209,16 +209,16 @@ it('首启弹窗开着时引导不出现也不跳页，弹窗关掉后才从记�
  initializeFirstUseGuide(0);
  const renderGuide = (blocked: boolean) => act(async () => root.render(React.createElement(FirstUseGuide, { blocked })));
  await renderGuide(true);
- expect(document.querySelector('[aria-label="首次使用引导"]')).toBeNull();
+ expect(document.querySelector('[aria-label="首次使用引導"]')).toBeNull();
  expect(create.classList.contains('first-use-highlight')).toBe(false);
- expect(document.body.textContent).not.toContain('点击新建预设，开始配置');
+ expect(document.body.textContent).not.toContain('點選新建預設，開始設定');
  expect(mocked.os.openApp).not.toHaveBeenCalled();
  expect(readGuideStep()).toBe(0);
  await renderGuide(false); await renderGuide(false);
- expect(document.querySelector('[aria-label="首次使用引导"]')).not.toBeNull();
+ expect(document.querySelector('[aria-label="首次使用引導"]')).not.toBeNull();
  expect(mocked.os.openApp).toHaveBeenCalledWith(AppID.Settings);
  expect(create.classList.contains('first-use-highlight')).toBe(true);
- expect(document.body.textContent).toContain('点击新建预设，开始配置');
+ expect(document.body.textContent).toContain('點選新建預設，開始設定');
  create.remove();
 });
 

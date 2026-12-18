@@ -18,6 +18,7 @@ import {
 } from './lifeSimEngine';
 
 import { runAutonomousTurn } from './lifeSimAutonomous';
+import { lifeSimDisplayLabel } from './lifeSimDisplayCopy';
 import { evaluateEventChains } from './lifeSimEventChains';
 
 // ── Narrative template imports (with inline fallbacks) ────────────
@@ -217,7 +218,7 @@ function festivalToRecap(
         day: state.day ?? 1,
         season: state.season ?? 'spring',
         timeOfDay: state.timeOfDay ?? 'morning',
-        headline: `${festivalEmoji} ${festivalName}`,
+        headline: `${festivalEmoji} ${lifeSimDisplayLabel(festivalName)}`,
         description: festivalDesc,
         involvedNpcs: [],
         eventType: 'party', // festivals are party-like

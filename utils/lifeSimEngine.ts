@@ -336,7 +336,7 @@ export const WEATHER_INFO: Record<SimWeather, { zh: string; emoji: string }> = {
 // ── 节日历法 ──────────────────────────────────────────────────
 
 export const FESTIVALS: SimFestival[] = [
-    { name: '新年倒计时', season: 'spring', day: 1,  emoji: '🎆', description: '新年了！全城烟花绽放，朋友圈刷爆。', moodBonus: 20, relBonus: 15, chaosChange: -10 },
+    { name: '新年倒計時', season: 'spring', day: 1,  emoji: '🎆', description: '新年了！全城煙花綻放，朋友圈刷爆。', moodBonus: 20, relBonus: 15, chaosChange: -10 },
     { name: '音乐节', season: 'spring', day: 8,  emoji: '🎵', description: '城市音乐节开幕，live house场场爆满。', moodBonus: 15, relBonus: 10, chaosChange: -5 },
     { name: '创业路演', season: 'spring', day: 20, emoji: '💡', description: '创业圈路演日，社交名片疯狂交换中。', moodBonus: 10, relBonus: 5, chaosChange: 0 },
     { name: '泳池派对', season: 'summer', day: 6,  emoji: '🏖️', description: '天台泳池派对！全公寓的人都来了。', moodBonus: 10, relBonus: 8, chaosChange: -3 },

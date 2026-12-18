@@ -36,7 +36,7 @@ describe('「浏览器支持」这一行', () => {
       lastSubscribeFailure: { kind: 'channel-unreachable', text: '连不上推送服务器……', at: Date.now() },
     });
 
-    expect(describeSupport(state)).toBe('接口齐全，但连不上推送服务器');
+    expect(describeSupport(state)).toBe('介面齊全，但連不上推送伺服器');
     expect(isSupportBad(state)).toBe(true);
   });
 
@@ -47,7 +47,7 @@ describe('「浏览器支持」这一行', () => {
       lastSubscribeFailure: { kind: 'no-subscription', text: '浏览器没给出推送订阅……', at: Date.now() },
     });
 
-    expect(describeSupport(state)).toBe('接口齐全，但没拿到订阅');
+    expect(describeSupport(state)).toBe('介面齊全，但沒拿到訂閱');
     expect(isSupportBad(state)).toBe(true);
   });
 
@@ -56,7 +56,7 @@ describe('「浏览器支持」这一行', () => {
       lastSubscribeFailure: { kind: 'unsupported', text: '当前浏览器不支持网页推送……', at: Date.now() },
     });
 
-    expect(describeSupport(state)).toBe('否（浏览器自称支持，实际建不出订阅）');
+    expect(describeSupport(state)).toBe('否（瀏覽器自稱支援，實際建不出訂閱）');
     expect(isSupportBad(state)).toBe(true);
   });
 
@@ -70,8 +70,8 @@ describe('「浏览器支持」这一行', () => {
   });
 
   it('接口本身就缺、或跑在 App 里的老判定不变', () => {
-    expect(describeSupport(baseState({ supported: false }))).toBe('否（浏览器缺少推送相关接口）');
-    expect(describeSupport(baseState({ capacitorNative: true }))).toBe('否（现在跑在 App 里）');
+    expect(describeSupport(baseState({ supported: false }))).toBe('否（瀏覽器缺少推送相關介面）');
+    expect(describeSupport(baseState({ capacitorNative: true }))).toBe('否（現在跑在 App 裡）');
     expect(isSupportBad(baseState({ supported: false }))).toBe(true);
     expect(isSupportBad(baseState({ capacitorNative: true }))).toBe(true);
   });
@@ -111,9 +111,9 @@ describe('describeElapsed', () => {
   const now = 1_700_000_000_000;
 
   it('按分钟 / 小时 / 天说人话', () => {
-    expect(describeElapsed(now - 10_000, now)).toBe('刚刚');
-    expect(describeElapsed(now - 5 * 60_000, now)).toBe('5 分钟前');
-    expect(describeElapsed(now - 3 * 3600_000, now)).toBe('3 小时前');
+    expect(describeElapsed(now - 10_000, now)).toBe('剛剛');
+    expect(describeElapsed(now - 5 * 60_000, now)).toBe('5 分鐘前');
+    expect(describeElapsed(now - 3 * 3600_000, now)).toBe('3 小時前');
     expect(describeElapsed(now - 2 * 86_400_000, now)).toBe('2 天前');
   });
 

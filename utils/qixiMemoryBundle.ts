@@ -16,13 +16,13 @@ export const QIXI_PART1_SECOND_SCENE_IDS = ['threadNeedle', 'offerings', 'reflec
 export const QIXI_PART1_THIRD_SCENE_IDS = ['nightMarket', 'wordCloud'] as const;
 
 export const QIXI_USER_LAYER_COLORS = [
-    { value: '#F0A6C2', label: '蔷薇' },
+    { value: '#F0A6C2', label: '薔薇' },
     { value: '#F2B36F', label: '琥珀' },
     { value: '#E99078', label: '珊瑚' },
-    { value: '#B8A1F2', label: '鸢尾' },
+    { value: '#B8A1F2', label: '鳶尾' },
     { value: '#76CFC5', label: '潮汐' },
-    { value: '#A8D17B', label: '新叶' },
-    { value: '#7FA9E8', label: '远空' },
+    { value: '#A8D17B', label: '新葉' },
+    { value: '#7FA9E8', label: '遠空' },
     { value: '#C590E8', label: '紫藤' },
     { value: '#F5F1EA', label: '月白' },
     { value: '#25222C', label: '墨黑' },

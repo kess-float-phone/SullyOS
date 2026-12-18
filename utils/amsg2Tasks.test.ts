@@ -369,7 +369,7 @@ describe('describeRemoteLastError', () => {
     const text = describeRemoteLastError(
       { reason: 'Web Push delivery failed: 410 Gone — …', pushStatus: 410 }, fmt,
     )!;
-    expect(text).toContain('重置订阅');
+    expect(text).toContain('重置訂閱');
     expect(text).not.toContain('410 Gone');
   });
 
@@ -446,7 +446,7 @@ describe('describeInstantChatFailure', () => {
     const text = describeInstantChatFailure(
       { reason: 'Web Push delivery failed: 410 Gone', pushStatus: 410 }, 3,
     )!;
-    expect(text).toContain('重置订阅');
+    expect(text).toContain('重置訂閱');
     expect(text).toContain('重试 3 次后放弃');
   });
 
@@ -500,7 +500,7 @@ describe('describeTaskFailureCause', () => {
 
   it('订阅失效（410）照旧说去重置订阅', () => {
     expect(describeTaskFailureCause({ reason: 'Web Push delivery failed: 410 Gone', errorCode: 'PUSH_SEND_FAILED', pushStatus: 410 }))
-      .toContain('重置订阅');
+      .toContain('重置訂閱');
   });
 
   it("'stale' 说成过期太久，不把机器词原样透出去", () => {
