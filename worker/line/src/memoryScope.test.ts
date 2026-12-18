@@ -305,43 +305,78 @@ describe('T-53 derived writes and exact provenance, in one SQLite transaction', 
             f.sql.exec(LINE_DERIVED_PROVENANCE_EVENT_INDEX);
             return memoryBinding(await getBotConfig(f.db))!;
         };
-        return { ...f, derivedDb: db, init };
+        const env = { ...f.env, DB: db };
+        const stamp = async (id: string, kind = 'user', target?: string, scope?: string) => {
+            const config = await getBotConfig(f.db);
+            f.sql.prepare(`INSERT OR REPLACE INTO line_inbox
+                (id, user_id, event_type, message_type, event_timestamp_ms, target_id,
+                 verified_kind, memory_scope, created_at, updated_at)
+                VALUES (?, ?, 'message', 'text', 1, ?, ?, ?, 1, 1)`)
+                .run(id, config.owner_user_id, target ?? config.owner_user_id,
+                    kind, scope ?? await currentScope(env, config));
+        };
+        return { ...f, env, stamp, init };
     }
 
     it('maps only fresh writes; similar IDs, conflicting events, and unknown historical rows remain unrelated', async () => {
         const f = derivedFixture();
         const scope = await f.init();
+        await f.stamp('event');
+        await f.stamp('event-other');
         expect(await writeScopedMemory(f.db, scope, row('historical'), 1)).toBe('upserted');
-        expect(await writeLineDerivedItem(f.derivedDb, scope, 'event', row('historical'), 2)).toBe(false);
-        expect(await writeLineDerivedItem(f.derivedDb, scope, 'event', row('shared'), 2)).toBe(true);
-        expect(await writeLineDerivedItem(f.derivedDb, scope, 'event', row('second'), 3)).toBe(true);
-        expect(await writeLineDerivedItem(f.derivedDb, scope, 'event-other', row('shared'), 3)).toBe(false);
-        expect(await writeLineDerivedItem(f.derivedDb, scope, 'event-other', row('shared-extra'), 3)).toBe(true);
+        expect(await writeLineDerivedItem(f.env, scope, 'event', row('historical'), 2)).toBe(false);
+        expect(await writeLineDerivedItem(f.env, scope, 'event', row('shared'), 2)).toBe(true);
+        expect(await writeLineDerivedItem(f.env, scope, 'event', row('second'), 3)).toBe(true);
+        expect(await writeLineDerivedItem(f.env, scope, 'event-other', row('shared'), 3)).toBe(false);
+        expect(await writeLineDerivedItem(f.env, scope, 'event-other', row('shared-extra'), 3)).toBe(true);
         expect(await listLineDerivedItemIds(f.db, scope, 'event')).toEqual(['second', 'shared']);
         expect(await listLineDerivedItemIds(f.db, scope, 'event-other')).toEqual(['shared-extra']);
-        expect(await writeLineDerivedItem(f.derivedDb, scope, 'event', row('shared'), 9)).toBe(false);
+        expect(await writeLineDerivedItem(f.env, scope, 'event', row('shared'), 9)).toBe(false);
         await f.bind('B', 'owner-two');
         const next = memoryBinding(await getBotConfig(f.db))!;
         expect(await listLineDerivedItemIds(f.db, scope, 'event')).toEqual([]);
         expect(await listLineDerivedItemIds(f.db, next, 'event')).toEqual([]);
-        expect(await writeLineDerivedItem(f.derivedDb, scope, 'event', row('stale'), 9)).toBe(false);
-        expect(await writeLineDerivedItem(f.derivedDb, next, 'event', row('shared'), 9)).toBe(true);
+        expect(await writeLineDerivedItem(f.env, scope, 'event', row('stale'), 9)).toBe(false);
+        expect(await writeLineDerivedItem(f.env, next, 'event', row('shared'), 9)).toBe(false);
+        await f.stamp('next-event');
+        expect(await writeLineDerivedItem(f.env, next, 'next-event', row('shared'), 9)).toBe(true);
     });
 
     it('leaves neither an item nor a mapping after a write failure and never creates a missing historical mapping', async () => {
         const f = derivedFixture();
         const scope = await f.init();
+        await f.stamp('event');
         f.onRun(statement => {
             if (statement.startsWith('INSERT INTO memory_items')) throw new Error('synthetic write failure');
         });
-        await expect(writeLineDerivedItem(f.derivedDb, scope, 'event', row('retry'), 1)).rejects.toThrow('synthetic write failure');
+        await expect(writeLineDerivedItem(f.env, scope, 'event', row('retry'), 1)).rejects.toThrow('synthetic write failure');
         expect(await listLineDerivedItemIds(f.db, scope, 'event')).toEqual([]);
         expect(await listScopedMemories(f.db, scope)).toEqual([]);
         f.onRun(undefined);
         const v = await f.version();
         expect(await f.put(v, { id: 'retry', status: 'deleted' })).toMatchObject({ deleted: 1 });
-        expect(await writeLineDerivedItem(f.derivedDb, scope, 'event', row('retry'), 2)).toBe(false);
+        expect(await writeLineDerivedItem(f.env, scope, 'event', row('retry'), 2)).toBe(false);
         expect(await listLineDerivedItemIds(f.db, scope, 'event')).toEqual([]);
+        expect(await listScopedMemories(f.db, scope)).toEqual([]);
+    });
+
+    it('T-53 rejects unverified, group, mismatched target, and old-generation source metadata inside the write', async () => {
+        const f = derivedFixture();
+        const scope = await f.init();
+        await f.stamp('group', 'group');
+        await f.stamp('target', 'user', 'another-target');
+        await f.stamp('old-epoch', 'user', undefined, 'old-generation-scope');
+        for (const id of ['missing', 'group', 'target', 'old-epoch']) {
+            expect(await writeLineDerivedItem(f.env, scope, id, row(id), 1)).toBe(false);
+            expect(await listLineDerivedItemIds(f.db, scope, id)).toEqual([]);
+        }
+        await f.stamp('in-race');
+        f.onRun(statement => {
+            if (statement.startsWith('INSERT INTO line_derived_memory_provenance')) {
+                f.sql.prepare("UPDATE line_inbox SET memory_scope = NULL WHERE id = 'in-race'").run();
+            }
+        });
+        expect(await writeLineDerivedItem(f.env, scope, 'in-race', row('in-race'), 1)).toBe(false);
         expect(await listScopedMemories(f.db, scope)).toEqual([]);
     });
 });

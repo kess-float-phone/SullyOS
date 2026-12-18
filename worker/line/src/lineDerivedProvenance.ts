@@ -1,6 +1,7 @@
-import type { SqlExecutor } from './db';
+import { getBotConfig, type SqlExecutor } from './db';
+import { currentScope } from './lineImportScope';
 import type { MemoryBinding, ScopedMemoryWrite } from './memoryScope';
-import type { D1Database } from './types';
+import type { LineEnv } from './types';
 
 export const LINE_DERIVED_PROVENANCE_DDL = `CREATE TABLE IF NOT EXISTS line_derived_memory_provenance (
     owner_user_id TEXT NOT NULL,
@@ -20,31 +21,44 @@ const fence = `EXISTS (SELECT 1 FROM line_bot_config WHERE id = 'default' AND en
 const noTombstone = `NOT EXISTS (SELECT 1 FROM memory_item_tombstones
     WHERE owner_user_id = ? AND character_id = ? AND id = ?)`;
 
-/** A caller must verify the event itself and retain the original binding before deriving the item.
- * This deliberately has no non-atomic fallback and does not adopt preexisting unmapped rows.
+// Only metadata stamped after LINE signature verification is evidence. The row must
+// still carry the current private chat scope inside the same transaction as the writes.
+const verifiedEvent = `EXISTS (SELECT 1 FROM line_inbox
+    WHERE id = ? AND memory_scope = ? AND user_id = ? AND target_id = ?
+      AND verified_kind = 'user' AND event_type = 'message' AND message_type = 'text')`;
+
+/** The derivation caller retains its original binding and may pass only content derived
+ * exclusively from this one event. App-supplied classification or an outbox ACK is not proof.
  */
 export async function writeLineDerivedItem(
-    db: D1Database, binding: MemoryBinding, eventId: string, item: ScopedMemoryWrite, now: number,
+    env: LineEnv, binding: MemoryBinding, eventId: string, item: ScopedMemoryWrite, now: number,
 ): Promise<boolean> {
-    if (!db.batch || !validId(eventId) || !validId(item.id)) return false;
+    const db = env.DB;
+    if (!db.batch || env.LINE_SCOPED_MEMORY_DISABLED === 'true' || !validId(eventId) || !validId(item.id)) return false;
+    const config = await getBotConfig(db);
+    if (config.owner_user_id !== binding.owner || config.character_id !== binding.character ||
+        config.memory_epoch !== binding.epoch) return false;
+    const sourceScope = await currentScope(env, config);
+    if (!sourceScope) return false;
     const bound = scope(binding);
+    const event = [eventId, sourceScope, binding.owner, binding.owner] as const;
     const absent = `NOT EXISTS (SELECT 1 FROM memory_items
         WHERE character_id = ? AND memory_epoch = ? AND item_id = ?)`;
     const map = db.prepare(`INSERT INTO line_derived_memory_provenance
         (owner_user_id, character_id, memory_epoch, item_id, event_id)
-        SELECT ?, ?, ?, ?, ? WHERE ${fence} AND ${noTombstone} AND ${absent}
+        SELECT ?, ?, ?, ?, ? WHERE ${fence} AND ${noTombstone} AND ${verifiedEvent} AND ${absent}
         ON CONFLICT(owner_user_id, character_id, memory_epoch, item_id) DO NOTHING`)
-        .bind(...bound, item.id, eventId, ...bound, binding.owner, binding.character, item.id,
+        .bind(...bound, item.id, eventId, ...bound, binding.owner, binding.character, item.id, ...event,
             binding.character, binding.epoch, item.id);
     const write = db.prepare(`INSERT INTO memory_items
         (owner_user_id, character_id, memory_epoch, item_id, content_hash, kind, source,
          content, speaker, related_id, created_at, updated_at)
-        SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE ${fence} AND ${noTombstone}
+        SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE ${fence} AND ${noTombstone} AND ${verifiedEvent}
         AND EXISTS (SELECT 1 FROM line_derived_memory_provenance WHERE owner_user_id = ?
             AND character_id = ? AND memory_epoch = ? AND item_id = ? AND event_id = ?)
         ON CONFLICT(character_id, memory_epoch, item_id) DO NOTHING`)
         .bind(...bound, item.id, item.hash, item.kind, item.source, item.content, item.speaker,
-            item.relatedId, now, now, ...bound, binding.owner, binding.character, item.id,
+            item.relatedId, now, now, ...bound, binding.owner, binding.character, item.id, ...event,
             ...bound, item.id, eventId);
     const [, result] = await db.batch([map, write]);
     return (result as { meta?: { changes?: number } } | undefined)?.meta?.changes === 1;
