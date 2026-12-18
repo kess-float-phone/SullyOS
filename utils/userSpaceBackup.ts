@@ -1,5 +1,5 @@
-import { exportLineMemoryTombstones, retainLineMemoryDeletionKeys } from './lineReceipts';
-import { createLineMemoryRestoreFilter, parseLineMemoryBackupTombstones, purgeDeletedLineMemoryRows, type LineMemoryBackupTombstones, type LineMemoryDeletionKey } from './lineMemoryBackup';
+import { exportLineMemoryTombstones, retainLineMemoryDeletionKeys, retainLineMemoryReplayBackup } from './lineReceipts';
+import { createLineMemoryRestoreFilter, parseLineMemoryBackupTombstones, parseLineMemoryReplayBackup, purgeDeletedLineMemoryRows, type LineMemoryBackupTombstones, type LineMemoryDeletionKey } from './lineMemoryBackup';
 import { bankMediaRow, restoreBankMedia } from './bank/cafeBackupMedia';
 import { throwIfAborted } from './abortSignal';
 import { ANDROID_BACKUP_SHARE_KEY, BACKUP_REMINDER_KEY, restoreBackupReminder } from './backupReminder';
@@ -906,6 +906,9 @@ async function importUserSpacesUnderLease(zip: any, allowBackendConnection: bool
     };
     for (const { space, db, collaboration, tables, remap, sourceLineDeletions, mappedLineDeletions, lineRestoreFilter } of prepared) {
         if (!mediaOnly) prepareUserSpaceRestore(space.id, true);
+        // Restoring into an independent user remaps character IDs; never transplant its event hashes.
+        const lineReplayBackup = !mediaOnly && !remap ? parseLineMemoryReplayBackup(space.lineMemoryTombstones) : undefined;
+        if (lineReplayBackup) await retainLineMemoryReplayBackup(lineReplayBackup, space.id);
         if (mappedLineDeletions.length) await retainLineMemoryDeletionKeys(mappedLineDeletions, space.id);
         if (!remap && sourceLineDeletions.length) await purgeDeletedLineMemoryRows(db, sourceLineDeletions);
         const droppedCustomAppIds = new Set<string>();

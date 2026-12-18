@@ -3,6 +3,30 @@ export type LineMemoryDeletionKey = readonly [characterId: string, memoryId: str
 export interface LineMemoryBackupTombstones {
     version: 1;
     nodes: LineMemoryDeletionKey[];
+    replay?: LineMemoryReplayBackup;
+}
+
+// Digests cover the exact original scope, character and event key. No text or raw ID.
+export type LineMemoryReplayDecision = readonly [fingerprint: string, revision: number, excluded: boolean];
+export interface LineMemoryReplayBackup {
+    deleted: string[];
+    decisions: LineMemoryReplayDecision[];
+}
+export const isLineReplayFingerprint = (value: unknown): value is string =>
+    typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
+export function isLineReplayDecision(value: unknown): value is LineMemoryReplayDecision {
+    return Array.isArray(value) && value.length === 3 && isLineReplayFingerprint(value[0])
+        && Number.isSafeInteger(value[1]) && value[1] > 0 && typeof value[2] === 'boolean';
+}
+export function parseLineMemoryReplayBackup(value: unknown): LineMemoryReplayBackup | undefined {
+    const replay = (value as Partial<LineMemoryBackupTombstones> | undefined)?.replay;
+    if (replay === undefined) return undefined;
+    if (!replay || !Array.isArray(replay.deleted) || !replay.deleted.every(isLineReplayFingerprint)
+        || !Array.isArray(replay.decisions) || !replay.decisions.every(isLineReplayDecision)
+        || new Set(replay.deleted).size !== replay.deleted.length
+        || new Set(replay.decisions.map(([hash]) => hash)).size !== replay.decisions.length)
+        throw Error('LINE 記憶事件防重播紀錄格式無效');
+    return replay;
 }
 
 const validId = (id: unknown): id is string =>
@@ -18,6 +42,7 @@ export function parseLineMemoryBackupTombstones(value: unknown): LineMemoryDelet
     const { version, nodes } = value as Partial<LineMemoryBackupTombstones>;
     if (version !== 1 || !Array.isArray(nodes) || !nodes.every(isLineMemoryDeletionKey))
         throw Error('LINE 記憶刪除紀錄格式無效');
+    parseLineMemoryReplayBackup(value);
     return nodes;
 }
 

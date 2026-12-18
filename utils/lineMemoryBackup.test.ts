@@ -7,7 +7,7 @@ import { openBackupZip } from './backupZipReader';
 import { exportUserSpaces, importUserSpaces } from './userSpaceBackup';
 import { importLegacyAsIndependentUser } from './legacyIndependentUserImport';
 import { commitSpaceRows, readSpaceStore } from './userSpaceData';
-import { deleteLineReceiptDatabase, exportLineMemoryTombstones, retainLineMemoryDeletionKeys } from './lineReceipts';
+import { claim, deleteLineReceiptDatabase, excludeLineMemoryReceipt, exportLineMemoryTombstones, includeLineMemoryReceipt, receipts, receive, removeLineMemoryReceipt, retainLineMemoryDeletionKeys } from './lineReceipts';
 import { saveUserSpaces } from './userSpaces';
 
 const source = 'default';
@@ -141,5 +141,80 @@ describe('LINE memory restore respects scoped, monotonic deletion markers', () =
         await expect(restore({ ...getSample(), lineMemoryTombstones: {version: 1, nodes: [['line-role']] } } as any))
             .rejects.toThrow('LINE 記憶刪除紀錄格式無效');
         expect((await idsIn()).nodes).toContain('node-deleted');
+    });
+});
+
+describe('portable replay protection for an unchanged LINE binding', () => {
+    const scope = 'a'.repeat(64), char = 'line-role', binding = 'fixture';
+    const row = (id: number) => ({ id, eventId: 'synthetic-event-' + id, role: 'user' as const,
+        content: 'synthetic private content ' + id, decision: 'owner-text' as const,
+        createdAt: 100 + id, lineUserId: 'synthetic-user' });
+    const backup = () => DB.exportFullData();
+
+    it('rejects a permanently deleted event after same-space restore, but not another role or scope', async () => {
+        await receive(row(1), scope, char, binding);
+        await removeLineMemoryReceipt((await receipts(char))[0]);
+        const current = await backup();
+        const manifest = JSON.stringify(current.lineMemoryTombstones);
+        expect(current.lineMemoryTombstones?.replay?.deleted).toEqual([expect.stringMatching(/^[a-f0-9]{64}$/)]);
+        expect(manifest).not.toMatch(/synthetic|line-role/);
+        await deleteLineReceiptDatabase(source);
+        await restore(current);
+        await restore({version: 3, timestamp: 1});
+        expect(await receive({...row(1), id: 11}, scope, char, binding)).toMatchObject({inserted:false});
+        expect(await receive(row(1), scope, 'other-role', binding)).toMatchObject({inserted:true});
+        expect(await receive(row(1), 'b'.repeat(64), char, binding)).toMatchObject({inserted:true});
+    });
+
+    it('restores exclusion without importing text; cancellation survives an older restore', async () => {
+        await receive(row(2), scope, char, binding);
+        await excludeLineMemoryReceipt((await receipts(char))[0]);
+        const beforeUndo = await backup();
+        await deleteLineReceiptDatabase(source);
+        await restore(beforeUndo);
+        expect(await receipts(char)).toHaveLength(0);
+        await receive(row(2), scope, char, binding);
+        expect(await claim(scope, char, binding)).toBeUndefined();
+        const [blocked] = await receipts(char);
+        expect(blocked).toMatchObject({state: 'opted_out', original: row(2).content});
+        await includeLineMemoryReceipt(blocked);
+        const afterUndo = await backup();
+        await deleteLineReceiptDatabase(source);
+        await restore(afterUndo);
+        await restore(beforeUndo);
+        await receive(row(2), scope, char, binding);
+        expect(await claim(scope, char, binding)).toMatchObject({eventId: row(2).eventId});
+    });
+
+    it('does not claim previously queued replay after portable decisions are restored', async () => {
+        await receive(row(3), scope, char, binding);
+        await removeLineMemoryReceipt((await receipts(char))[0]);
+        await receive(row(4), scope, char, binding);
+        await excludeLineMemoryReceipt((await receipts(char))[0]);
+        const current = await backup();
+        await deleteLineReceiptDatabase(source);
+        for (const id of [3,4,5]) await receive(row(id), scope, char, binding);
+        await restore(current);
+        expect(await claim(scope, char, binding)).toMatchObject({eventId: row(5).eventId});
+        expect((await receipts(char)).map(x=>[x.eventId,x.state])).toEqual([
+            [row(4).eventId, 'opted_out'], [row(5).eventId, 'running']
+        ]);
+    });
+
+    it('carries replay decisions in a multi-space backup, not into a remapped independent user', async () => {
+        await receive(row(6), scope, char, binding);
+        await removeLineMemoryReceipt((await receipts(char))[0]);
+        const zip = await exportUserSpaces('full', 'all');
+        await deleteLineReceiptDatabase(source);
+        const target = await sourceZip(zip, true);
+        expect(await exportLineMemoryTombstones(target[0].id)).toBeUndefined();
+        await sourceZip(zip);
+        expect(await receive(row(6), scope, char, binding)).toMatchObject({inserted:false});
+    });
+
+    it('rejects malformed replay data before applying backup records', async () => {
+        await expect(restore({...getSample(), lineMemoryTombstones: {version:1,nodes:[],
+            replay:{deleted:['literal raw event'],decisions:[]}}})).rejects.toThrow('事件防重播紀錄格式無效');
+        expect((await idsIn()).nodes).toEqual([]);
     });
 });
