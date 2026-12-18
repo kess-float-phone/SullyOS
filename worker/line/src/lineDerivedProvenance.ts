@@ -14,6 +14,15 @@ export const LINE_DERIVED_PROVENANCE_DDL = `CREATE TABLE IF NOT EXISTS line_deri
 export const LINE_DERIVED_PROVENANCE_EVENT_INDEX = `CREATE INDEX IF NOT EXISTS idx_line_derived_provenance_event
     ON line_derived_memory_provenance(owner_user_id, character_id, memory_epoch, event_id, item_id)`;
 
+// Install as part of activation, alongside the provenance table. Generic writers
+// already treat a skipped UPDATE followed by a conflicting INSERT as unchanged.
+export const LINE_DERIVED_PROVENANCE_UPDATE_GUARD = `CREATE TRIGGER IF NOT EXISTS guard_line_derived_memory_update
+    BEFORE UPDATE ON memory_items FOR EACH ROW
+    WHEN EXISTS (SELECT 1 FROM line_derived_memory_provenance
+        WHERE owner_user_id = OLD.owner_user_id AND character_id = OLD.character_id
+          AND memory_epoch = OLD.memory_epoch AND item_id = OLD.item_id)
+    BEGIN SELECT RAISE(IGNORE); END`;
+
 const scope = ({ owner, character, epoch }: MemoryBinding) => [owner, character, epoch] as const;
 const validId = (id: string) => id.length > 0 && id.length <= 200 && id === id.trim();
 const fence = `EXISTS (SELECT 1 FROM line_bot_config WHERE id = 'default' AND enabled = 1

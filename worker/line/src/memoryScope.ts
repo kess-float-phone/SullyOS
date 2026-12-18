@@ -1,6 +1,7 @@
 // T-52: storage fence for Worker memory_items only, independent of the App's native engine.
 import type { D1Database } from './types';
 import type { BotConfig, SqlExecutor } from './db';
+import { LINE_DERIVED_VISIBLE, LINE_DERIVED_VISIBLE_UPDATED } from './lineDerivedVisibility';
 
 export interface MemoryBinding {
     readonly owner: string;
@@ -70,12 +71,17 @@ export async function currentMemoryBinding(db: SqlExecutor, binding: MemoryBindi
 
 export async function listScopedMemories<T>(
     db: SqlExecutor, binding: MemoryBinding, delta?: { since: number; limit: number },
+    // Keep the existing callers unchanged until both sidecars and the App are ready.
+    includeDerivedVisibility = false,
 ): Promise<T[]> {
+    const updated = includeDerivedVisibility ? LINE_DERIVED_VISIBLE_UPDATED : 'updated_at';
+    const projected = includeDerivedVisibility ? columns.replace('updated_at AS updatedAt', `${updated} AS updatedAt`) : columns;
+    const visible = includeDerivedVisibility ? `AND ${LINE_DERIVED_VISIBLE}` : '';
     const tail = delta
-        ? 'AND updated_at > ? ORDER BY updated_at ASC, item_id ASC LIMIT ?'
-        : "ORDER BY (kind = 'unfinished') DESC, updated_at DESC, item_id ASC LIMIT 20";
-    const { results } = await db.prepare(`SELECT ${columns} FROM memory_items
-        WHERE ${inScope} AND status = 'active' AND ${untombstoned} ${tail}`)
+        ? `AND ${updated} > ? ORDER BY updatedAt ASC, item_id ASC LIMIT ?`
+        : "ORDER BY (kind = 'unfinished') DESC, updatedAt DESC, item_id ASC LIMIT 20";
+    const { results } = await db.prepare(`SELECT ${projected} FROM memory_items
+        WHERE ${inScope} AND status = 'active' AND ${untombstoned} ${visible} ${tail}`)
         .bind(...vars(binding), ...vars(binding), ...(delta ? [delta.since, delta.limit] : [])).all<T>();
     return results;
 }

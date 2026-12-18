@@ -10,6 +10,7 @@ export const LINE_DERIVED_VISIBILITY_DDL = `CREATE TABLE IF NOT EXISTS line_deri
     event_id TEXT NOT NULL,
     excluded INTEGER NOT NULL CHECK (excluded IN (0, 1)),
     revision INTEGER NOT NULL CHECK (revision > 0),
+    changed_at INTEGER NOT NULL CHECK (changed_at >= 0),
     PRIMARY KEY (owner_user_id, character_id, memory_epoch, event_id)
 )`;
 
@@ -39,25 +40,38 @@ export async function readLineDerivedVisibility(db: SqlExecutor, binding: Memory
 
 /** Caller must already have verified the exact source event. This module never resolves item IDs. */
 export async function setLineDerivedVisibility(db: SqlExecutor, binding: MemoryBinding,
-    eventId: string, excluded: boolean, expectedRevision: number): Promise<VisibilityResult> {
+    eventId: string, excluded: boolean, expectedRevision: number, now = Date.now()): Promise<VisibilityResult> {
     if (!validEvent(eventId) || !Number.isSafeInteger(expectedRevision) ||
-        expectedRevision < 0 || expectedRevision >= Number.MAX_SAFE_INTEGER) return { status: 'conflict' };
+        expectedRevision < 0 || expectedRevision >= Number.MAX_SAFE_INTEGER ||
+        !Number.isSafeInteger(now) || now < 0) return { status: 'conflict' };
     const next = expectedRevision + 1;
     const value = excluded ? 1 : 0;
     const result = expectedRevision === 0
         ? await db.prepare(`INSERT INTO line_derived_memory_visibility
-            (owner_user_id, character_id, memory_epoch, event_id, excluded, revision)
-            SELECT ?, ?, ?, ?, ?, ? WHERE ${fence}
+            (owner_user_id, character_id, memory_epoch, event_id, excluded, revision, changed_at)
+            SELECT ?, ?, ?, ?, ?, ?, ? WHERE ${fence}
             ON CONFLICT(owner_user_id, character_id, memory_epoch, event_id) DO NOTHING`)
-            .bind(...scope(binding), eventId, value, next, ...scope(binding)).run()
+            .bind(...scope(binding), eventId, value, next, now, ...scope(binding)).run()
         : await db.prepare(`UPDATE line_derived_memory_visibility
-            SET excluded = ?, revision = ?
+            SET excluded = ?, revision = ?, changed_at = MAX(changed_at, ?)
             WHERE owner_user_id = ? AND character_id = ? AND memory_epoch = ?
               AND event_id = ? AND revision = ? AND ${fence}`)
-            .bind(value, next, ...scope(binding), eventId, expectedRevision, ...scope(binding)).run();
+            .bind(value, next, now, ...scope(binding), eventId, expectedRevision, ...scope(binding)).run();
     if (result.meta?.changes === 1) return { status: 'applied', revision: next };
     const current = await readLineDerivedVisibility(db, binding, eventId);
     return current?.revision === next && current.excluded === excluded
         ? { status: 'applied', revision: next }
         : { status: 'conflict' };
 }
+
+
+// Both context and active delta consult this exact item-to-source join, never an item
+// ID prefix. A restored item uses the decision time without mutating its original row.
+const mappedVisibility = `FROM line_derived_memory_provenance AS p
+    JOIN line_derived_memory_visibility AS v ON v.owner_user_id = p.owner_user_id
+      AND v.character_id = p.character_id AND v.memory_epoch = p.memory_epoch AND v.event_id = p.event_id
+    WHERE p.owner_user_id = memory_items.owner_user_id AND p.character_id = memory_items.character_id
+      AND p.memory_epoch = memory_items.memory_epoch AND p.item_id = memory_items.item_id`;
+export const LINE_DERIVED_VISIBLE = `NOT EXISTS (SELECT 1 ${mappedVisibility} AND v.excluded = 1)`;
+export const LINE_DERIVED_VISIBLE_UPDATED = `MAX(updated_at, COALESCE(
+    (SELECT v.changed_at ${mappedVisibility} AND v.excluded = 0), 0))`;

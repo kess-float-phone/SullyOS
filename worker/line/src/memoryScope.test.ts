@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ensureSchema, getBotConfig, setBotConfigFields, type SqlExecutor } from './db';
 import { ensureScopedMemorySchema, LEGACY_MEMORY_MIGRATION, listScopedMemories, memoryBinding, writeScopedMemory } from './memoryScope';
 import { LINE_DERIVED_VISIBILITY_DDL, readLineDerivedVisibility, setLineDerivedVisibility } from './lineDerivedVisibility';
-import { LINE_DERIVED_PROVENANCE_DDL, LINE_DERIVED_PROVENANCE_EVENT_INDEX, listLineDerivedItemIds, writeLineDerivedItem } from './lineDerivedProvenance';
+import { LINE_DERIVED_PROVENANCE_DDL, LINE_DERIVED_PROVENANCE_EVENT_INDEX, LINE_DERIVED_PROVENANCE_UPDATE_GUARD, listLineDerivedItemIds, writeLineDerivedItem } from './lineDerivedProvenance';
 import type { D1Database } from './types';
 import { currentScope } from './lineImportScope';
 import { handleProactiveRequest, type ProactiveEnv } from './proactive';
@@ -303,6 +303,8 @@ describe('T-53 derived writes and exact provenance, in one SQLite transaction', 
             await ensureScopedMemorySchema(f.db);
             f.sql.exec(LINE_DERIVED_PROVENANCE_DDL);
             f.sql.exec(LINE_DERIVED_PROVENANCE_EVENT_INDEX);
+            f.sql.exec(LINE_DERIVED_PROVENANCE_UPDATE_GUARD);
+            f.sql.exec(LINE_DERIVED_VISIBILITY_DDL);
             return memoryBinding(await getBotConfig(f.db))!;
         };
         const env = { ...f.env, DB: db };
@@ -358,6 +360,45 @@ describe('T-53 derived writes and exact provenance, in one SQLite transaction', 
         expect(await writeLineDerivedItem(f.env, scope, 'event', row('retry'), 2)).toBe(false);
         expect(await listLineDerivedItemIds(f.db, scope, 'event')).toEqual([]);
         expect(await listScopedMemories(f.db, scope)).toEqual([]);
+    });
+
+    it('filters the same exact IDs in active delta and context, and reports a restore without rewriting content', async () => {
+        const f = derivedFixture();
+        const scope = await f.init();
+        await f.stamp('event');
+        await f.stamp('event-other');
+        await writeScopedMemory(f.db, scope, row('unknown'), 10);
+        await writeLineDerivedItem(f.env, scope, 'event', row('shared'), 11);
+        await writeLineDerivedItem(f.env, scope, 'event-other', row('shared-extra'), 12);
+        const context = () => listScopedMemories<{id: string}>(f.db, scope, undefined, true);
+        const delta = (since: number) => listScopedMemories<{id: string; updatedAt: number}>(f.db, scope,
+            { since, limit: 50 }, true);
+        expect((await delta(0)).map(r => r.id)).toEqual(['unknown', 'shared', 'shared-extra']);
+        await setLineDerivedVisibility(f.db, scope, 'event', true, 0, 20);
+        expect((await context()).map(r => r.id)).toEqual(['shared-extra', 'unknown']);
+        expect((await delta(0)).map(r => r.id)).toEqual(['unknown', 'shared-extra']);
+        await setLineDerivedVisibility(f.db, scope, 'event', false, 1, 30);
+        expect((await context()).map(r => r.id)).toEqual(['shared', 'shared-extra', 'unknown']);
+        expect(await delta(22)).toMatchObject([{ id: 'shared', updatedAt: 30 }]);
+        expect(f.sql.prepare("SELECT updated_at FROM memory_items WHERE item_id = 'shared'").get())
+            .toMatchObject({ updated_at: 11 });
+        const version = await f.version();
+        await f.put(version, { id: 'shared', status: 'deleted' });
+        expect(await delta(22)).toEqual([]);
+    });
+
+    it('does not let an ordinary upsert overwrite an exactly mapped item, but leaves unrelated items writable', async () => {
+        const f = derivedFixture();
+        const scope = await f.init();
+        await f.stamp('event');
+        await writeLineDerivedItem(f.env, scope, 'event', row('shared'), 5);
+        await writeScopedMemory(f.db, scope, row('shared-extra'), 5);
+        const edit = (id: string) => ({ ...row(id), hash: 'new-hash', content: 'changed' });
+        expect(await writeScopedMemory(f.db, scope, edit('shared'), 6)).toBe('skipped');
+        expect(await writeScopedMemory(f.db, scope, edit('shared-extra'), 6)).toBe('updated');
+        expect(await listScopedMemories(f.db, scope)).toMatchObject([
+            { id: 'shared-extra', content: 'changed' }, { id: 'shared', content: 'derived-only test fixture' },
+        ]);
     });
 
     it('T-53 rejects unverified, group, mismatched target, and old-generation source metadata inside the write', async () => {
