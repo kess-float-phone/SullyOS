@@ -660,6 +660,11 @@ export const ChatParser = {
                         }));
                         addToast(`${charName} 放了《${track.title}》，和你一起听`, 'info');
                     } else if (command.tool === 'music_offer_pick') {
+                        // 留一张「去挑一首」卡：点了打开音乐 App，她选好歌角色自己加入（只有 toast 的话一闪就没了）
+                        await replyStep(async () => persist({
+                            charId, role: 'assistant', type: 'music_card', content: '[音乐卡片]',
+                            metadata: { intent: 'pick' },
+                        }));
                         addToast(`选好歌，${charName} 就会和你一起听`, 'info');
                     } else if (result.sharedAppleUrl) {
                         await replyStep(() => persist({ charId, role: 'assistant', type: 'text', content: result.sharedAppleUrl! }));

@@ -12,6 +12,8 @@
  */
 import { SESSION_SPACE_ID } from './userSpaces';
 import type { CharPlaylist } from '../types';
+import type { MusicActionSnapshot, MusicTurnContext } from './chatParser';
+import type { RoleMusicProvider } from './musicTools';
 
 export const MUSIC_ACTION_MISS_TTL_MS = 10 * 60 * 1000;
 
@@ -139,4 +141,22 @@ export function pendingListenInviteStep(
     if (currentSongId == null) return 'wait';
     if (pending.targetSongId != null) return currentSongId === pending.targetSongId ? 'fire' : 'wait';
     return currentSongId === pending.fromSongId ? 'wait' : 'fire';
+}
+
+/**
+ * 即時對話（雲端生成）的回覆推回本機時用的音樂回合：跟本機私聊一樣能執行音樂工具。
+ * 沒有送出當下凍結的那首，用送達時播放器裡的那首（和 MUSIC_ACTION 雲端重放同一取捨）。
+ * 沒有音樂上下文（MusicProvider 沒掛）就回 undefined，工具照舊丟棄。
+ */
+export function instantReplyMusicTurn(hooks: {
+    searchYoutube?: unknown;
+    roleMusicProvider?: () => RoleMusicProvider;
+    getListeningSnapshot: () => MusicActionSnapshot | null;
+} | null | undefined): MusicTurnContext | undefined {
+    if (!hooks) return undefined;
+    return {
+        allowSearchPlaylist: !!hooks.searchYoutube,
+        provider: hooks.roleMusicProvider?.() ?? 'youtube',
+        currentSong: hooks.getListeningSnapshot(),
+    };
 }

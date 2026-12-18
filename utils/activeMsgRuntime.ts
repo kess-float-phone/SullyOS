@@ -25,6 +25,7 @@ import { applyEmotionEvalRaw } from './emotionApply';
 import { CHAT_GEN_EVENTS, announceChatGen, announceEmotionDone } from './chatGenEvents';
 import { processNewMessagesWithAutoArchive } from './memoryPalace/autoArchive';
 import { loadMusicHooks } from '../context/MusicContext';
+import { instantReplyMusicTurn } from './listenTogether';
 import type { XhsNote } from './realtimeContext';
 import { gateXhsForPackage } from './xhsMcpConfig';
 import { appendDevDebugLog, makeDebugLogger } from './devDebug';
@@ -808,6 +809,9 @@ const processInboxMessageWithPostProcessing = async (
       // 注意 snapshot 时序: 这里读取的是 push 送达时的 current song, 而不是 AI 当时看到的那帧.
       // 本地 fetch 路径也有相同窗口 (LLM 响应耗时内 current 可能漂移), 接受同一 trade-off.
       musicHooks: loadMusicHooks() ?? undefined,
+      // 即時對話的回覆（有 replyRun）＝她剛在前景私聊發的那一輪：音樂工具跟本機私聊一樣在這台手機執行
+      //（一起聽、角色自己挑歌放、請她挑歌）。定時主動消息不帶，照舊不執行這組工具。
+      musicTurn: replyRun ? instantReplyMusicTurn(loadMusicHooks()) : undefined,
     },
     skipSecondPassLLM: true,
     // 把 worker hook 塞进 metadata.directives 的副作用结构化重放出来 (POKE/TRANSFER/ADD_EVENT/

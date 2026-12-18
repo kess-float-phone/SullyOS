@@ -215,8 +215,12 @@ LLM 在回复里用一个 fenced 代码块发出命令，每轮最多一个（`u
 | `music_pause` | 暂停当前播放 |
 | `music_end_session` | 结束这次一起听 |
 
-搜索和收藏工具只在前台、本机执行的一对一私聊开放，不依赖正在播放。提示词由
-`buildChatRequestPayload` 添加，主动消息、云端即时对话、群聊和家园不执行这组新增工具。
+搜索和收藏工具只在一对一私聊开放，不依赖正在播放。提示词由 `buildChatRequestPayload`
+添加；本机回复和云端即时对话都执行（即时对话的回复推回 App 后，`activeMsgRuntime` 带上
+`instantReplyMusicTurn` 再交给 chatParser）。amsg Worker 分段时把 ```music-tool 整块挂在
+相邻文字段里，不单独成泡、不进通知。主动消息定时路径、群聊和家园不执行这组新增工具。
+`music_offer_pick` 成功时落一张「想听你挑的歌」卡片（`music_card`，`metadata.intent: 'pick'`），
+点一下打开音乐 App。
 只搜索的结果不会自行发送第二条回复；希望当轮完成可以直接用 `music_search_and_save`。
 查询使用已有的 YouTube BYOK，没设置时用已配置的 Worker 代理；收藏与点播已知 ID 不要求第二把 Key。
 

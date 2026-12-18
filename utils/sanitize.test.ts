@@ -609,3 +609,20 @@ describe('SEND_EMOJI 全角冒号容错', () => {
     expect(sanitizeForNotification('[[SEND_EMOJI：抱抱]]')).toBe('[表情：抱抱]');
   });
 });
+
+describe('音樂工具指令（```music-tool）', () => {
+    const fence = '```music-tool\n{"tool":"music_offer_pick"}\n```';
+    it('通知不外露指令', () => {
+        expect(sanitizeForNotification(`好啊，你挑一首吧\n${fence}\n等你喔`)).toBe('好啊，你挑一首吧\n\n等你喔');
+    });
+    it('分段時整塊挂在相鄰文字段，不單獨成泡、不被拆行', () => {
+        expect(sanitizeIntoSegments(`好啊，你挑一首吧\n${fence}\n等你喔`)).toEqual([
+            { raw: `好啊，你挑一首吧\n${fence}`, sanitized: '好啊，你挑一首吧' },
+            { raw: '等你喔', sanitized: '等你喔' },
+        ]);
+        expect(sanitizeIntoSegments(`${fence}\n等你喔`)).toEqual([{ raw: `等你喔\n${fence}`, sanitized: '等你喔' }]);
+    });
+    it('整段只有指令：仍送達客戶端執行', () => {
+        expect(sanitizeIntoSegments(fence)).toEqual([{ raw: fence, sanitized: '[音乐卡片]' }]);
+    });
+});

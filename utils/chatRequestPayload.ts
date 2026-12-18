@@ -511,8 +511,9 @@ export async function buildChatRequestPayload(input: BuildChatPayloadInput): Pro
     input.signal?.throwIfAborted();
     let systemPrompt = parts.stable;
     let volatileTail = parts.volatileState;
+    // 即時對話（雲端生成）也帶：回覆推回本機後照樣在這台手機執行音樂工具（activeMsgRuntime 帶 musicTurn）。
     if (input.enableMusicSearchPlaylist && input.scene === 'chat.private' && input.recallEntryPoint === 'chat_app'
-        && !input.appPrompt && !input.timelyByWorker) {
+        && !input.appPrompt) {
         volatileTail += `\n${buildMusicPlaylistPrompt(char.id, input.musicSnapshot?.cfg?.onlineSource ?? 'youtube')}\n`;
         // T-34 擴充：沒歌／看不到歌時告訴角色怎麼發起一起聽；上一輪沒做成的音樂動作提一次。
         const miss = peekMusicActionMiss(char.id);
