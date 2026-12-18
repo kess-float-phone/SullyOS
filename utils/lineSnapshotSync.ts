@@ -22,10 +22,13 @@ import {
   readLineSnapshotSyncMeta,
   recordLineSnapshotSynced,
   stableStringify,
+  readOwnerDmPalaceNodes,
   syncLineMessages,
   uploadLineSnapshot,
   type LineSnapshotPayload,
+  type OwnerDmPalaceNode,
 } from './lineSnapshot';
+import { MEMORY_NODES_CHANGED } from './memoryPalace/nodeChanges';
 import type { APIConfig, ApiPreset, CharacterProfile, UserProfile } from '../types';
 import { LineProviderSyncError, clearLineProviderSyncCache, resolveLineProvider, safeLineHttpsUrl, sameLineProvider, syncLineProvider } from './lineProvider';
 
@@ -117,6 +120,7 @@ function characterProjection(char: CharacterProfile): unknown {
 export function computeLineSnapshotFingerprint(
   state: LineSnapshotSyncState,
   channel: Pick<LineChannelConfig, 'characterId' | 'enabled' | 'workerUrl'>,
+  ownerDmPalace: readonly OwnerDmPalaceNode[] = [],
 ): string {
   const char = state.characters.find(item => item.id === channel.characterId) ?? null;
   return stableStringify({
@@ -135,6 +139,8 @@ export function computeLineSnapshotFingerprint(
     presets: (state.apiPresets ?? []).map(preset => ({ id: preset.id, model: preset.config.model ?? '', baseUrl: safeLineHttpsUrl(preset.config.baseUrl || '')?.href ?? '',
       temperature: preset.config.temperature ?? null, maxTokens: preset.config.maxTokens ?? null })),
     channel: { characterId: channel.characterId, enabled: channel.enabled, workerUrl: channel.workerUrl },
+    // Owner 1:1 palace nodes (T-41 ③); left out when empty so earlier fingerprints still match.
+    ...(ownerDmPalace.length ? { ownerDmPalace } : {}),
   });
 }
 
@@ -217,15 +223,17 @@ async function attemptSync(reason: string, expectedFingerprint: string | null, p
     }
     return;
   }
-  const fingerprint = expectedFingerprint ?? computeLineSnapshotFingerprint(state, channel);
-  const meta = readLineSnapshotSyncMeta();
-  const upToDate = meta.lastFingerprint === fingerprint && meta.lastContentHash !== '';
   let snapshot: LineSnapshotPayload | null = null;
   let retryScheduled = false;
   let providerIssue: string | undefined;
   try {
+    // Leaving the palace out is safe, so a failed read doesn't hold back the rest of the sync.
+    const palace = await readOwnerDmPalaceNodes(char).catch(() => []);
+    const fingerprint = expectedFingerprint ?? computeLineSnapshotFingerprint(state, channel, palace);
+    const meta = readLineSnapshotSyncMeta();
+    const upToDate = meta.lastFingerprint === fingerprint && meta.lastContentHash !== '';
     if (!upToDate) {
-      snapshot = await buildLineSnapshot(char, state.userProfile, state.apiConfig, state.apiPresets);
+      snapshot = await buildLineSnapshot(char, state.userProfile, state.apiConfig, state.apiPresets, palace);
       await uploadLineSnapshot(channel, snapshot);
       recordLineSnapshotSynced(snapshot.contentHash, snapshot.revision, fingerprint);
       lastSyncAt = Date.now();
@@ -327,6 +335,10 @@ function onVisibilityChange(): void {
   attemptSyncGuarded('resume', true);
 }
 
+function onMemoryNodesChanged(): void {
+  markLineSnapshotDirty('memory-nodes');
+}
+
 function onStorage(event: StorageEvent): void {
   // LINE 綁定設定在別的分頁改了也推一次（同頁改設定走 LineSettings 的 markDirty）。
   if (event.key === LINE_CHANNEL_STORAGE_KEY) markLineSnapshotDirty('line-channel-storage');
@@ -345,6 +357,7 @@ export function initLineSnapshotSync(nextProvider: () => LineSnapshotSyncState |
   try {
     window.addEventListener('online', onOnline);
     window.addEventListener('storage', onStorage);
+    window.addEventListener(MEMORY_NODES_CHANGED, onMemoryNodesChanged);
     document.addEventListener('visibilitychange', onVisibilityChange);
     intervalTimer = setInterval(() => {
       if (!provider) return;
@@ -370,6 +383,7 @@ export function shutdownLineSnapshotSync(): void {
     try {
       window.removeEventListener('online', onOnline);
       window.removeEventListener('storage', onStorage);
+      window.removeEventListener(MEMORY_NODES_CHANGED, onMemoryNodesChanged);
       document.removeEventListener('visibilitychange', onVisibilityChange);
     } catch { /* ignore */ }
   }

@@ -375,6 +375,46 @@ describe('LINE Worker activity continuity, production entrypoint with isolated S
         expect(f.prompts.at(-1)!).not.toContain('SMUGGLED-MEMORY');
       } finally { f.sqlite.close(); }
     });
+
+    const withPalace = (f: Awaited<ReturnType<typeof setup>>, enabled = true) => putSnapshot(f.db, {
+      version: 1, characterId: char, snapshotVersion: 4, uploadedAt: at('12:00'),
+      char: { id: char, name: '角色', systemPrompt: 'P', memoryPalaceEnabled: enabled },
+      user: { name: 'O' }, recentMessages: [], deviceTimeZone: 'Asia/Taipei',
+      ownerDmPalace: [
+        { content: 'PALACE-BEFORE-CUTOVER', createdAt: at('09:59'), importance: 10 },
+        { content: 'PALACE-AFTER-LOW', createdAt: at('10:30'), importance: 3 },
+        { content: 'PALACE-AFTER-HIGH', createdAt: at('11:00'), importance: 9 },
+        { content: 'PALACE-NO-DATE', importance: 10 } as never,
+        'PALACE-NOT-AN-OBJECT' as never,
+      ],
+    } satisfies LineSnapshot, at('12:00'));
+
+    it('owner DM sees uploaded palace nodes created after the cutover, most important first, with their day', async () => {
+      const f = await setup({ LINE_MEMORY_CUTOVER_MS: String(at('10:00')), LINE_ACTIVITY_ENABLED: 'false' });
+      try {
+        await withPalace(f);
+        await f.process('op1', '12:11', 'user', '好。');
+        const system = f.prompts.at(-1)!;
+        expect(system).toContain('- [2026年12月16日] PALACE-AFTER-HIGH');
+        expect(system.indexOf('PALACE-AFTER-HIGH')).toBeLessThan(system.indexOf('PALACE-AFTER-LOW'));
+        expect(system).not.toMatch(/PALACE-BEFORE-CUTOVER|PALACE-NO-DATE|PALACE-NOT-AN-OBJECT/);
+      } finally { f.sqlite.close(); }
+    });
+
+    it('palace nodes reach no group burst, no prompt without a cutover, and no character with the palace off', async () => {
+      const group = await setup({ LINE_MEMORY_CUTOVER_MS: String(at('10:00')), LINE_ACTIVITY_ENABLED: 'false' });
+      const noCutover = await setup({ LINE_ACTIVITY_ENABLED: 'false' });
+      const off = await setup({ LINE_MEMORY_CUTOVER_MS: String(at('10:00')), LINE_ACTIVITY_ENABLED: 'false' });
+      try {
+        await withPalace(group);
+        await group.process('pg1', '12:11', 'group', '好。');
+        await withPalace(noCutover);
+        await noCutover.process('pn1', '12:11', 'user', '好。');
+        await withPalace(off, false);
+        await off.process('po1', '12:11', 'user', '好。');
+        for (const f of [group, noCutover, off]) expect(f.prompts.at(-1)!).not.toContain('PALACE-');
+      } finally { group.sqlite.close(); noCutover.sqlite.close(); off.sqlite.close(); }
+    });
   });
 });
 

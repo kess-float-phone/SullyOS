@@ -119,9 +119,12 @@ export interface LineSnapshot {
   lastInteractionTs?: number;
   /** 世界認知（T-27）：瀏覽器依同一份設定預算的場景片段，Worker 原樣拼入。 */
   worldCognitionText?: { linePrivate?: string; lineGroup?: string; threadsPublic?: string };
+  /** Uploaded by the App: its most important palace nodes created after the cutover. Never read
+   *  directly; getSnapshot re-checks each date against the cutover into ownerDmMemory. */
+  ownerDmPalace?: Array<{ content: string; createdAt: number; importance: number }>;
   /** Worker-derived after a cutover, never taken from the upload: memory whose date proves it was
    *  written after the cutover. Only the owner's own 1:1 prompt may read it. */
-  ownerDmMemory?: Pick<LineCharacter, 'memories' | 'refinedMemories' | 'activeMemoryMonths'>;
+  ownerDmMemory?: Pick<LineCharacter, 'memories' | 'refinedMemories' | 'activeMemoryMonths' | 'memoryPalaceInjection'>;
 }
 
 export interface LineOutboxRow {

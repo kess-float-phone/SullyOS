@@ -64,6 +64,8 @@ export interface LineSnapshotPayload {
   deviceTimeZone?: string;
   memoryPalaceInjection?: string;
   recallSummary?: string;
+  /** Owner 1:1 only: the most important palace nodes created after the LINE cutover. The Worker re-checks the cutover. */
+  ownerDmPalace?: OwnerDmPalaceNode[];
   lastInteractionTs?: number;
   /** 世界認知（T-27）：同一份設定在瀏覽器預算的各場景片段（LINE 私訊／LINE 群聊／
    *  Threads 公開），Worker 原樣拼入、不各平台重設。開關預設關：關閉時不組此欄位。 */
@@ -152,15 +154,43 @@ export function computeLineSnapshotContentHash(content: Omit<LineSnapshotPayload
 /** 世界書不預篩關鍵字，讓 Worker 能用當前 LINE 輸入匹配。
  * 原文不從 App 上傳：舊 outbox 只有 sender user ID，擁有者也能在群組發言。
  * 將來如需多輪 LINE 上下文，應在 Worker 內按可信房間和收件者讀取已送出原文。 */
+export type OwnerDmPalaceNode = { content: string; createdAt: number; importance: number };
+export const OWNER_DM_PALACE_LIMIT = 8;
+
+/**
+ * Read-only: the existing palace nodes of this character with the highest importance, created
+ * after the LINE cutover. No recall, no model call. Derived, summarized or imported nodes and
+ * nodes whose own date can't be shown to be after the cutover stay out.
+ */
+export async function readOwnerDmPalaceNodes(char: CharacterProfile): Promise<OwnerDmPalaceNode[]> {
+  if (!char.memoryPalaceEnabled) return [];
+  const cutover = await readLineLegacyCutover(char.id);
+  if (!cutover || !Number.isSafeInteger(cutover.cutoff)) return [];
+  const cutoverDay = new Intl.DateTimeFormat('en-CA').format(cutover.cutoff);
+  const now = Date.now();
+  const { MemoryNodeDB } = await import('./memoryPalace/db');
+  return (await MemoryNodeDB.getByCharId(char.id))
+    .filter(node => typeof node.content === 'string' && node.content.trim() !== ''
+      && Number.isFinite(node.createdAt) && node.createdAt > cutover.cutoff && node.createdAt <= now
+      && Number.isFinite(node.importance)
+      && (node.origin ?? 'extraction') === 'extraction' && !node.sourceId && !node.isBoxSummary && !node.legacyCsy
+      && !(node.relativeTimeAnchor && !(node.relativeTimeAnchor.dateKey >= cutoverDay)))
+    .sort((a, b) => b.importance - a.importance || b.createdAt - a.createdAt)
+    .slice(0, OWNER_DM_PALACE_LIMIT)
+    .map(node => ({ content: node.content, createdAt: node.createdAt, importance: node.importance }));
+}
+
 export const buildLineSnapshot = async (
   char: CharacterProfile,
   user: UserProfile,
   globalApi: APIConfig,
   presets?: readonly ApiPreset[],
+  palace?: OwnerDmPalaceNode[],
 ): Promise<LineSnapshotPayload> => {
-  const [scheduleText, anniversaryHint] = await Promise.all([
+  const [scheduleText, anniversaryHint, ownerDmPalace] = await Promise.all([
     ContextBuilder.buildCurrentScheduleContext(char).catch(() => ''),
     ContextBuilder.todayAnniversaryHint(char.id).catch(() => ''),
+    palace ?? readOwnerDmPalaceNodes(char),
   ]);
   const recentMessages: LineSnapshotPayload['recentMessages'] = [];
   const lastInteractionTs = Date.now();
@@ -196,6 +226,7 @@ export const buildLineSnapshot = async (
     deviceTimeZone,
     memoryPalaceInjection: '',
     recallSummary: '',
+    ...(ownerDmPalace.length ? { ownerDmPalace } : {}),
     // 世界認知開關開啟才帶片段；關閉時 undefined、快照與現行一致。
     worldCognitionText: (() => {
       const linePrivate = buildWorldCognitionPrompt(char.worldCognition, 'line-private');
