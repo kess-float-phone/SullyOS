@@ -1255,7 +1255,8 @@ export const OSProvider: React.FC<{ children: React.ReactNode }> = ({ children }
   useEffect(() => {
       if (!isDataLoaded) return;
       markLineSnapshotDirty('state-change');
-  }, [isDataLoaded, characters, userProfile, apiConfig, apiPresets]);
+      // 實時感知設定（天氣開關、逐角色城市、天氣源、日記本）也會進快照。
+  }, [isDataLoaded, characters, userProfile, apiConfig, apiPresets, realtimeConfig]);
 
   // --- 使用统计：现在开着哪些功能 ---
   // 跟「当前外观」一个道理：外部服务这类配置配一次就长期生效，只看「打开过配置页」

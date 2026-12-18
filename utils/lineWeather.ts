@@ -1,0 +1,44 @@
+/**
+ * T-58：LINE 快照的 weatherText——App 用原生天氣感知（設定、逐角色城市、天氣源、快取）
+ * 算好的天氣段落，Worker 原樣拼進她本人的 1 對 1 提示詞，自己不查天氣。
+ * 天氣感知關著、沒填城市或取不到就不帶；Worker 過了 expiresAt 就不提
+ * （App 進背景後快照不一定來得及更新，設定關掉後的重傳也可能失敗）。
+ */
+import { weatherForCharacter } from './characterWeather';
+import { defaultRealtimeConfig, RealtimeContextManager, type RealtimeConfig } from './realtimeContext';
+import { renderRealtimeWorldBlock } from './realtimeWorldCore';
+
+export interface LineWeather {
+  /** 原生 renderRealtimeWorldBlock 只給天氣時的那一段。 */
+  text: string;
+  /** 這份讀數實際取得的時間（原生快取的時間，不是上傳時間），ms epoch。 */
+  fetchedAt: number;
+  /** 過了就不再拼進提示詞。 */
+  expiresAt: number;
+}
+
+/** 讀數取得後多久還算數。 */
+export const LINE_WEATHER_TTL_MS = 2 * 60 * 60 * 1000;
+
+/** 同步服務沒有 OSContext 的 state，跟日記種類一樣讀已存的實時感知設定。 */
+export function readStoredRealtimeConfig(): RealtimeConfig {
+  try {
+    const stored = JSON.parse(localStorage.getItem('os_realtime_config') || 'null');
+    return stored && typeof stored === 'object' ? { ...defaultRealtimeConfig, ...stored } : defaultRealtimeConfig;
+  } catch {
+    return defaultRealtimeConfig;
+  }
+}
+
+export async function buildLineWeather(
+  characterId: string,
+  config: RealtimeConfig = readStoredRealtimeConfig(),
+): Promise<LineWeather | undefined> {
+  const cfg = weatherForCharacter(config, characterId);
+  if (!cfg.weatherEnabled || !cfg.weatherCity?.trim()) return undefined;
+  const reading = await RealtimeContextManager.fetchWeatherReading(cfg).catch(() => null);
+  if (!reading) return undefined;
+  const text = renderRealtimeWorldBlock({ weather: reading.data }).trim().slice(0, 1000);
+  if (!text) return undefined;
+  return { text, fetchedAt: reading.fetchedAt, expiresAt: reading.fetchedAt + LINE_WEATHER_TTL_MS };
+}

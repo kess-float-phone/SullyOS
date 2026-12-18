@@ -1498,4 +1498,34 @@ describe('T-01-2：LINE 角色自主寫日記、收歌', () => {
     expect(replyTexts()).toEqual(['好喔。']);
     expect((await storedActions()).every(r => r.native_actions === null)).toBe(true);
   });
+
+  // T-58：App 算好的天氣只進她本人的 1 對 1，過期不提，群組不帶。
+  const weather = (fetchedAgoMs: number) => {
+    const fetchedAt = Date.now() - fetchedAgoMs;
+    return { text: '🌤️ 【台北实时天气】\n现在外面: 小雨，气温 18°C', fetchedAt, expiresAt: fetchedAt + 2 * 3_600_000 };
+  };
+
+  it('T-58：她本人的 1 對 1 帶天氣與讀數時間', async () => {
+    await setup('會冷嗎', { weatherText: weather(5 * 60_000) });
+    await ownerSays('外面怎樣');
+    expect(llmSystem()).toContain('【台北实时天气】');
+    expect(llmSystem()).toContain('约 5 分钟前取得的天气读数');
+  });
+
+  it('T-58：讀數過期或沒有天氣欄位都不提', async () => {
+    await setup('嗯', { weatherText: weather(3 * 3_600_000) });
+    await ownerSays('外面怎樣');
+    expect(llmSystem()).not.toContain('实时天气');
+    await setup('嗯', {});
+    await ownerSays('外面怎樣');
+    expect(llmSystem()).not.toContain('实时天气');
+  });
+
+  it('T-58：群組即使快照有天氣也不帶', async () => {
+    await setup('好喔', { weatherText: weather(60_000) });
+    const body = webhookGroup([{ userId: 'U111', text: '以晝在幹嘛' }]);
+    await worker.fetch(webhookRequest(body, sign(body)), env, ctx(waitUntils));
+    expect((await deliverQueue(env, queued)).acked).toHaveLength(1);
+    expect(llmSystem()).not.toContain('实时天气');
+  });
 });

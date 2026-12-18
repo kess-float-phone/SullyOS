@@ -34,6 +34,7 @@ import { MEMORY_NODES_CHANGED } from './memoryPalace/nodeChanges';
 import { MUSIC_PLAYBACK_CHANGED } from './musicPlaybackStatus';
 import { buildLineListeningNow, type LineListeningNow } from './lineListeningNow';
 import { readLineDiaryKind } from './lineNativeActions';
+import { buildLineWeather, type LineWeather } from './lineWeather';
 import type { APIConfig, ApiPreset, CharacterProfile, UserProfile } from '../types';
 import { LineProviderSyncError, clearLineProviderSyncCache, resolveLineProvider, safeLineHttpsUrl, sameLineProvider, syncLineProvider } from './lineProvider';
 
@@ -129,6 +130,7 @@ export function computeLineSnapshotFingerprint(
   ownerDmPalace: readonly OwnerDmPalaceNode[] = [],
   listeningNow?: LineListeningNow,
   diaryKind?: 'notion' | 'feishu',
+  weather?: LineWeather,
 ): string {
   const char = state.characters.find(item => item.id === channel.characterId) ?? null;
   return stableStringify({
@@ -155,6 +157,8 @@ export function computeLineSnapshotFingerprint(
     ...(listeningNow ? { listeningNow } : {}),
     // T-01-2：接上或拔掉日記本才重傳；沒接就不帶，舊指紋不受影響。
     ...(diaryKind ? { diaryKind } : {}),
+    // T-58：天氣讀數換了（含快取到期重取，順便延長 Worker 端的期限）或設定關掉才重傳；沒有就不帶。
+    ...(weather ? { weather } : {}),
   });
 }
 
@@ -246,11 +250,12 @@ async function attemptSync(reason: string, expectedFingerprint: string | null, p
     const palace = await readOwnerDmPalaceNodes(char).catch(() => []);
     const listening = buildLineListeningNow(char.id);
     const diaryKind = readLineDiaryKind();
-    const fingerprint = expectedFingerprint ?? computeLineSnapshotFingerprint(state, channel, tombstones, palace, listening, diaryKind);
+    const weather = await buildLineWeather(char.id);
+    const fingerprint = expectedFingerprint ?? computeLineSnapshotFingerprint(state, channel, tombstones, palace, listening, diaryKind, weather);
     const meta = readLineSnapshotSyncMeta();
     const upToDate = meta.lastFingerprint === fingerprint && meta.lastContentHash !== '';
     if (!upToDate) {
-      snapshot = await buildLineSnapshot(char, state.userProfile, state.apiConfig, state.apiPresets, tombstones, palace, listening, diaryKind ?? null);
+      snapshot = await buildLineSnapshot(char, state.userProfile, state.apiConfig, state.apiPresets, tombstones, palace, listening, diaryKind ?? null, weather ?? null);
       await uploadLineSnapshot(channel, snapshot);
       recordLineSnapshotSynced(snapshot.contentHash, snapshot.revision, fingerprint);
       lastSyncAt = Date.now();

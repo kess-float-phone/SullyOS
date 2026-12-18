@@ -25,6 +25,7 @@ import { LINE_CUTOVER_PROTOCOL, hasLegacyLineMirror, lineImportLock, readLineLeg
 import { SESSION_SPACE_ID } from './userSpaces';
 export { buildLineSnapshotChar, type LineSnapshotCharacter } from './lineSnapshotProjection';
 import { buildLineListeningNow, type LineListeningNow } from './lineListeningNow';
+import { buildLineWeather, type LineWeather } from './lineWeather';
 import {
   importLineOutbox,
   isLineOutboxCursor,
@@ -79,6 +80,8 @@ export interface LineSnapshotPayload {
   listeningNow?: LineListeningNow;
   /** T-01-2：本機接好的日記本（沒接就不帶）。Worker 只在她本人的 1 對 1 私訊教角色寫日記。 */
   diaryKind?: 'notion' | 'feishu';
+  /** T-58：原生天氣感知算好的這個角色的天氣（關著、沒城市或取不到就不帶）。Worker 只拼進她本人的 1 對 1，過期不提。 */
+  weatherText?: LineWeather;
 }
 
 /** 同步水位（localStorage）：只在後端 ACK 之後更新，絕不在上傳前寫。 */
@@ -206,13 +209,15 @@ export const buildLineSnapshot = async (
   palace?: OwnerDmPalaceNode[],
   listening: LineListeningNow | undefined = buildLineListeningNow(char.id),
   diaryKindIn?: 'notion' | 'feishu' | null,
+  weatherIn?: LineWeather | null,
 ): Promise<LineSnapshotPayload> => {
   const diaryKind = diaryKindIn === undefined ? readLineDiaryKind() : diaryKindIn ?? undefined;
-  const [scheduleText, anniversaryHint, replayTombstones, ownerDmPalace] = await Promise.all([
+  const [scheduleText, anniversaryHint, replayTombstones, ownerDmPalace, weatherText] = await Promise.all([
     ContextBuilder.buildCurrentScheduleContext(char).catch(() => ''),
     ContextBuilder.todayAnniversaryHint(char.id).catch(() => ''),
     tombstones ?? readLineReplayTombstones(),
     palace ?? readOwnerDmPalaceNodes(char),
+    weatherIn === undefined ? buildLineWeather(char.id) : weatherIn ?? undefined,
   ]);
   const recentMessages: LineSnapshotPayload['recentMessages'] = [];
   const lastInteractionTs = Date.now();
@@ -252,6 +257,7 @@ export const buildLineSnapshot = async (
     ...(ownerDmPalace.length ? { ownerDmPalace } : {}),
     ...(listening ? { listeningNow: listening } : {}),
     ...(diaryKind ? { diaryKind } : {}),
+    ...(weatherText ? { weatherText } : {}),
     // 世界認知開關開啟才帶片段；關閉時 undefined、快照與現行一致。
     worldCognitionText: (() => {
       const linePrivate = buildWorldCognitionPrompt(char.worldCognition, 'line-private');

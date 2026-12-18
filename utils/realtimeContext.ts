@@ -138,7 +138,11 @@ export const RealtimeContextManager = {
     /**
      * 获取天气信息。OWM（有 key 时）→ 所选免费源 → 另一免费源，缓存按城市、Key 与首选源隔离。
      */
-    fetchWeather: async (config: RealtimeConfig): Promise<WeatherData | null> => {
+    fetchWeather: async (config: RealtimeConfig): Promise<WeatherData | null> =>
+        (await RealtimeContextManager.fetchWeatherReading(config))?.data ?? null,
+
+    /** 同 fetchWeather（同一份快取），多帶這份讀數實際取得的時間：LINE 快照要靠它判斷新鮮度與失效。 */
+    fetchWeatherReading: async (config: RealtimeConfig): Promise<{ data: WeatherData; fetchedAt: number } | null> => {
         if (!config.weatherEnabled || !config.weatherCity) {
             return null;
         }
@@ -150,7 +154,7 @@ export const RealtimeContextManager = {
         const key = JSON.stringify([config.weatherCity.trim(), config.weatherApiKey?.trim(), normalizeFreeWeatherSource(config.weatherFreeSource)]);
         const cached = weatherCache.get(key);
         if (cached && (now - cached.timestamp) < cacheMs) {
-            return cached.data;
+            return { data: cached.data, fetchedAt: cached.timestamp };
         }
 
         const weather = await fetchWeatherWithFallback(config.weatherCity, config.weatherApiKey, config.weatherFreeSource);
@@ -162,7 +166,7 @@ export const RealtimeContextManager = {
         if (weatherCache.size >= 100) weatherCache.delete(weatherCache.keys().next().value!);
         weatherCache.set(key, { data: weather, timestamp: now });
 
-        return weather;
+        return { data: weather, fetchedAt: now };
     },
 
     // 平台名表、默认平台、真正的多平台拉取都住在 realtimeWorldCore（主动消息到点
