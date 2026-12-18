@@ -287,7 +287,7 @@ describe('Taiwan Traditional Chinese model requests', () => {
         });
         const messages = modelMessages();
         expect(messages).toEqual([{ role: 'user', content: [
-            { type: 'text', text: '请简短描述图片中的形状和颜色。' },
+            { type: 'text', text: '請簡短描述圖片中的形狀和顏色。' },
             { type: 'image_url', image_url: { url: 'data:image/png;base64,AA==' } },
         ] }]);
         expect(JSON.stringify(messages)).not.toMatch(locale);
