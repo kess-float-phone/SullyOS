@@ -2,8 +2,8 @@
  * YouTube 連接面板（BYOK）
  * - 未連接：貼上 YouTube Data API Key，儲存即連接
  * - 已連接：顯示已填寫狀態，可更換或中斷
- * Key 只存在本機音樂設定（sully_music_cfg_v1），備份時去掉；絕不放 VITE_ 環境變數。
- * 跟「設定 → YouTube API Key」是同一個欄位，這裡是讓搜尋頁也能直接連上。
+ * Key 只存在本機連線設定（sully_music_cfg_v1），備份時去掉；絕不放 VITE_ 環境變數。
+ * 跟「連線設定 → YouTube API Key」是同一個欄位，這裡是讓搜尋頁也能直接連上。
  */
 import React, { useState } from 'react';
 import { useOS } from '../../context/OSContext';
