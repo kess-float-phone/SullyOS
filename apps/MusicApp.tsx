@@ -8,7 +8,7 @@ import { trackEvent } from '../utils/analytics';
 import { Crosshair, Gear, Play as PlayIcon, Pause as PauseIcon } from '@phosphor-icons/react';
 import {
   C, Sparkle, CrossStar, MizuHeader, SearchBar, SongRow, MiniPlayer,
-  VinylDisc, GlassProgress, PlayControls, BokehBg,
+  VinylDisc, GlassProgress, PlayControls, BokehBg, TinyAvatar,
   SubActions, FIELD_BORDER,
 } from './music/MusicUI';
 import CharacterPlaylistPage from './music/CharacterPlaylistPage';
@@ -52,16 +52,8 @@ const TogetherListenSection: React.FC<{
           <div className="flex items-center -space-x-1.5">
             {companions.map(c => (
               <button key={c.id} onClick={() => onKick(c.id)} title={`點一下讓 ${c.name} 先離開`}
-                className="w-6 h-6 rounded-full overflow-hidden shrink-0 active:scale-90 transition-transform"
-                style={{ border: `1.5px solid ${C.primary}` }}>
-                {c.avatar ? (
-                  <img src={c.avatar} alt={c.name} className="w-full h-full object-cover" />
-                ) : (
-                  <span className="w-full h-full flex items-center justify-center text-[9px] text-white"
-                    style={{ background: `linear-gradient(135deg, ${C.primary}, ${C.accent})` }}>
-                    {c.name.slice(0, 1)}
-                  </span>
-                )}
+                className="rounded-full shrink-0 active:scale-90 transition-transform">
+                <TinyAvatar avatar={c.avatar} name={c.name} size={24} ring={C.primary} />
               </button>
             ))}
           </div>
@@ -97,14 +89,7 @@ const TogetherListenSection: React.FC<{
                   className="flex items-center gap-1.5 pl-1 pr-2.5 py-1 rounded-full text-[10px] active:scale-95 transition-transform"
                   style={{ background: C.glass, border: `1px solid ${C.primary}30`, color: C.text }}
                 >
-                  {c.avatar ? (
-                    <img src={c.avatar} alt="" className="w-5 h-5 rounded-full object-cover" />
-                  ) : (
-                    <span className="w-5 h-5 rounded-full flex items-center justify-center text-[9px] text-white"
-                      style={{ background: `linear-gradient(135deg, ${C.primary}, ${C.accent})` }}>
-                      {c.name.slice(0, 1)}
-                    </span>
-                  )}
+                  <TinyAvatar avatar={c.avatar} name={c.name} size={20} ring={C.primary} />
                   {c.name}
                 </button>
               ))}
