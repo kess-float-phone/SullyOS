@@ -8,6 +8,7 @@ vi.setConfig({ testTimeout: 30000 });
 const buildLineSnapshot = vi.hoisted(() => vi.fn());
 const uploadLineSnapshot = vi.hoisted(() => vi.fn());
 const syncLineMessages = vi.hoisted(() => vi.fn());
+const readOwnerDmPalaceNodes = vi.hoisted(() => vi.fn());
 const readLineReplayTombstones = vi.hoisted(() => vi.fn());
 const loadLineChannel = vi.hoisted(() => vi.fn());
 const providerFetch = vi.hoisted(() => vi.fn(async (_url: string, init: RequestInit) => {
@@ -17,7 +18,7 @@ const providerFetch = vi.hoisted(() => vi.fn(async (_url: string, init: RequestI
 
 vi.mock('./lineSnapshot', async importOriginal => {
   const actual = await importOriginal<typeof import('./lineSnapshot')>();
-  return { ...actual, buildLineSnapshot, uploadLineSnapshot, syncLineMessages, readLineReplayTombstones };
+  return { ...actual, buildLineSnapshot, uploadLineSnapshot, syncLineMessages, readOwnerDmPalaceNodes, readLineReplayTombstones };
 });
 vi.mock('./lineChannel', async importOriginal => {
   const actual = await importOriginal<typeof import('./lineChannel')>();
@@ -48,6 +49,7 @@ beforeEach(() => {
   buildLineSnapshot.mockResolvedValue({ contentHash: 'hash-1', revision: 1 });
   uploadLineSnapshot.mockResolvedValue(true);
   syncLineMessages.mockResolvedValue({ pulled: 0, saved: 0 });
+  readOwnerDmPalaceNodes.mockResolvedValue([]);
   readLineReplayTombstones.mockResolvedValue([]);
   state = { characters: [char], userProfile: user, apiConfig, apiPresets: [] };
 });
@@ -121,6 +123,27 @@ describe('SnapshotSyncService', () => {
     sync.requestLineSnapshotSync('app-open');
     await flush();
     expect(uploadLineSnapshot).toHaveBeenCalledTimes(2);
+  });
+
+  it('a new owner 1:1 palace node re-uploads, from the memory-node change event alone', async () => {
+    const sync = await loadSync();
+    sync.requestLineSnapshotSync('app-open');
+    await flush();
+    expect(uploadLineSnapshot).toHaveBeenCalledTimes(1);
+    const palace = [{ content: '鑰匙放管理室', createdAt: 2, importance: 8 }];
+    readOwnerDmPalaceNodes.mockResolvedValue(palace);
+    useFakeTimersForDebounce();
+    window.dispatchEvent(new CustomEvent('sully:memory-nodes-changed', { detail: { charId: 'char-1' } }));
+    await vi.advanceTimersByTimeAsync(3100);
+    vi.useRealTimers();
+    await flush();
+    expect(uploadLineSnapshot).toHaveBeenCalledTimes(2);
+    expect(buildLineSnapshot.mock.calls.at(-1)![5]).toEqual(palace);
+    readOwnerDmPalaceNodes.mockRejectedValue(new Error('idb'));
+    sync.requestLineSnapshotSync('app-open');
+    await flush();
+    expect(uploadLineSnapshot).toHaveBeenCalledTimes(3);
+    expect(buildLineSnapshot.mock.calls.at(-1)![5]).toEqual([]);
   });
 
   it('打開 App 時推拉各自獨立：上傳失敗也不擋拉取', async () => {

@@ -439,13 +439,33 @@ function provenOwnerDmMemory(char, cutoverMs, timeZone) {
     activeMemoryMonths: (char.activeMemoryMonths || []).filter((m) => months.has(m))
   };
 }
+var OWNER_DM_PALACE_LIMIT = 8;
+var palaceDay = (ms, timeZone) => {
+  const format = (zone) => new Intl.DateTimeFormat("zh-CN", { timeZone: zone, year: "numeric", month: "numeric", day: "numeric" }).formatToParts(ms).reduce((out, part) => ({ ...out, [part.type]: part.value }), {});
+  let parts;
+  try {
+    parts = format(timeZone || "UTC");
+  } catch {
+    parts = format("UTC");
+  }
+  return `${parts.year}\u5E74${parts.month}\u6708${parts.day}\u65E5`;
+};
+function provenOwnerDmPalace(nodes, cutoverMs, timeZone) {
+  if (!Array.isArray(nodes)) return void 0;
+  const proven = nodes.filter((node) => !!node && typeof node === "object" && typeof node.content === "string" && node.content.trim() !== "" && Number.isFinite(node.createdAt) && node.createdAt > cutoverMs && Number.isFinite(node.importance)).sort((a, b) => b.importance - a.importance || b.createdAt - a.createdAt).slice(0, OWNER_DM_PALACE_LIMIT);
+  if (!proven.length) return void 0;
+  return `### \u8BB0\u5FC6\u5BAB\u6BBF (Memory Palace)
+\u4EE5\u4E0B\u662F\u4F60\u8BB0\u5F97\u7684\u51E0\u4EF6\u91CD\u8981\u7684\u4E8B\uFF0C\u5B83\u4EEC\u53EF\u80FD\u5F71\u54CD\u4F60\u6B64\u523B\u7684\u611F\u53D7\u548C\u53CD\u5E94\uFF1A
+
+` + proven.map((node) => `- [${palaceDay(node.createdAt, timeZone)}] ${node.content.trim().slice(0, 500)}`).join("\n") + "\n";
+}
 var getSnapshot = async (db, characterId, excludeLegacy = false, cutoverMs) => {
   const row = await db.prepare(
     `SELECT snapshot_json FROM line_context_snapshots WHERE character_id = ?`
   ).bind(characterId).first();
   if (!row) return null;
   try {
-    const { ownerDmMemory: _uploaded, ...snapshot } = JSON.parse(row.snapshot_json);
+    const { ownerDmMemory: _uploaded, ownerDmPalace, ...snapshot } = JSON.parse(row.snapshot_json);
     if (!excludeLegacy) return snapshot;
     const {
       memories,
@@ -466,7 +486,8 @@ var getSnapshot = async (db, characterId, excludeLegacy = false, cutoverMs) => {
       scheduleText,
       ...rest
     } = snapshot;
-    const ownerDmMemory = typeof cutoverMs === "number" ? provenOwnerDmMemory(snapshot.char, cutoverMs, snapshot.deviceTimeZone) : void 0;
+    const palace = typeof cutoverMs === "number" ? provenOwnerDmPalace(ownerDmPalace, cutoverMs, snapshot.deviceTimeZone) : void 0;
+    const ownerDmMemory = typeof cutoverMs === "number" ? { ...provenOwnerDmMemory(snapshot.char, cutoverMs, snapshot.deviceTimeZone), ...palace ? { memoryPalaceInjection: palace } : {} } : void 0;
     return { ...rest, char, recentMessages: [], ...ownerDmMemory ? { ownerDmMemory } : {} };
   } catch {
     return null;

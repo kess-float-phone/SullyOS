@@ -635,6 +635,28 @@ export function provenOwnerDmMemory(char: LineSnapshot['char'], cutoverMs: numbe
   };
 }
 
+const OWNER_DM_PALACE_LIMIT = 8;
+const palaceDay = (ms: number, timeZone?: string): string => {
+  const format = (zone: string) => new Intl.DateTimeFormat('zh-CN', { timeZone: zone, year: 'numeric', month: 'numeric', day: 'numeric' })
+    .formatToParts(ms).reduce((out, part) => ({ ...out, [part.type]: part.value }), {} as Record<string, string>);
+  let parts: Record<string, string>;
+  try { parts = format(timeZone || 'UTC'); } catch { parts = format('UTC'); }
+  return `${parts.year}年${parts.month}月${parts.day}日`;
+};
+
+/** The App's palace nodes whose creation time is after the cutover, as read-only palace text. */
+export function provenOwnerDmPalace(nodes: unknown, cutoverMs: number, timeZone?: string): string | undefined {
+  if (!Array.isArray(nodes)) return undefined;
+  const proven = nodes.filter((node): node is { content: string; createdAt: number; importance: number } =>
+    !!node && typeof node === 'object' && typeof node.content === 'string' && node.content.trim() !== ''
+    && Number.isFinite(node.createdAt) && node.createdAt > cutoverMs && Number.isFinite(node.importance))
+    .sort((a, b) => b.importance - a.importance || b.createdAt - a.createdAt)
+    .slice(0, OWNER_DM_PALACE_LIMIT);
+  if (!proven.length) return undefined;
+  return `### 记忆宫殿 (Memory Palace)\n以下是你记得的几件重要的事，它们可能影响你此刻的感受和反应：\n\n`
+    + proven.map(node => `- [${palaceDay(node.createdAt, timeZone)}] ${node.content.trim().slice(0, 500)}`).join('\n') + '\n';
+}
+
 export const getSnapshot = async (
   db: SqlExecutor, characterId: string, excludeLegacy = false, cutoverMs?: number | null,
 ): Promise<LineSnapshot | null> => {
@@ -643,7 +665,8 @@ export const getSnapshot = async (
   ).bind(characterId).first<{ snapshot_json: string }>();
   if (!row) return null;
   try {
-    const { ownerDmMemory: _uploaded, ...snapshot } = JSON.parse(row.snapshot_json) as LineSnapshot;
+    // Neither is read as uploaded: both are re-derived against the cutover for the owner's 1:1 only.
+    const { ownerDmMemory: _uploaded, ownerDmPalace, ...snapshot } = JSON.parse(row.snapshot_json) as LineSnapshot;
     if (!excludeLegacy) return snapshot;
     // Archived mirrors had no reliable audience tags. Don't propagate derived
     // impressions or summaries from an already-stored snapshot after cutover.
@@ -656,8 +679,10 @@ export const getSnapshot = async (
       locationContext, scheduleText, ...rest
     } = snapshot;
     // Date-proven memory survives for the owner's own 1:1 prompt; everything else stays out.
+    const palace = typeof cutoverMs === 'number' ? provenOwnerDmPalace(ownerDmPalace, cutoverMs, snapshot.deviceTimeZone) : undefined;
     const ownerDmMemory = typeof cutoverMs === 'number'
-      ? provenOwnerDmMemory(snapshot.char, cutoverMs, snapshot.deviceTimeZone) : undefined;
+      ? { ...provenOwnerDmMemory(snapshot.char, cutoverMs, snapshot.deviceTimeZone), ...(palace ? { memoryPalaceInjection: palace } : {}) }
+      : undefined;
     return { ...rest, char, recentMessages: [], ...(ownerDmMemory ? { ownerDmMemory } : {}) };
   } catch {
     return null;
