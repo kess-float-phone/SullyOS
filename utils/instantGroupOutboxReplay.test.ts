@@ -67,7 +67,8 @@ describe('T-12 isolated App replay and native ACK boundary', () => {
         if (ack.mock.calls.length === 1) throw Error('synthetic ACK transport error');
       });
       expect(await replayInstantGroupOutbox(f.current, packet, ack)).toEqual({ code: 'applied', ack: 'pending' });
-      expect(await replayInstantGroupOutbox(f.current, packet, ack)).toEqual({ code: 'already_applied', ack: 'confirmed' });
+      const wrapped = { ...packet, payload: { ...packet.payload, messageKind: 'result' } };
+      expect(await replayInstantGroupOutbox(f.current, wrapped, ack)).toEqual({ code: 'already_applied', ack: 'confirmed' });
       expect(ack).toHaveBeenCalledTimes(2);
       expect(ack).toHaveBeenCalledWith([packet.id], f.binding);
       const corrupt = { ...packet, payload: { ...packet.payload, messages: [{ charId: 'a', content: '更換原有結果', ordinal: 1 }] } };
@@ -98,6 +99,8 @@ describe('T-12 isolated App replay and native ACK boundary', () => {
       const packet = await delivery();
       const forged = { ...packet, payload: { ...packet.payload, anchor: { ...packet.payload.anchor, digest: '0'.repeat(64) } } };
       expect(await replayInstantGroupOutbox(f.current, forged, ack)).toEqual({ code: 'conflict' });
+      const misrouted = { ...packet, payload: { ...packet.payload, messageKind: 'content' } };
+      expect(await replayInstantGroupOutbox(f.current, misrouted, ack)).toEqual({ code: 'invalid' });
       expect(await replayInstantGroupOutbox(() => ({ ...f.binding, deployment: 'foreign' }), packet, ack)).toEqual({ code: 'invalid' });
       const unsupported = await delivery(1, [{ charId: 'a', content: '[[PRIVATE: private]]', ordinal: 1 }]);
       expect(await replayInstantGroupOutbox(f.current, unsupported, ack)).toEqual({ code: 'invalid' });

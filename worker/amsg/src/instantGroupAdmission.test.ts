@@ -273,7 +273,7 @@ it('publishes all validated stages once through native outbox, with original ord
     const row = f.sqlite.prepare('SELECT message_id, payload FROM message_outbox').get();
     const plaintext = JSON.parse(await decryptFromStorage(row.payload, userKey));
     expect(plaintext).toMatchObject({
-      resultKind: 'instant-group-text', protocolVersion: 1, messageId: row.message_id, roundId: request.roundId,
+      messageKind: 'result', resultKind: 'instant-group-text', protocolVersion: 1, messageId: row.message_id, roundId: request.roundId,
       groupId, deployment, groupSeq: 1, baseVersion: 'base-1', anchor: { id: 1, time: start,
         digest: await digestInstantGroupInput(JSON.stringify([1, start, 'user', null, '合成群聊內容'])),
       },

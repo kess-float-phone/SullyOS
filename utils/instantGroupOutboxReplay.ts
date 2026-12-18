@@ -29,7 +29,12 @@ async function hash(value: string) {
 }
 
 function parseDelivery(delivery: NativeDelivery, deployment: string): Packet | null {
-  const p = delivery.payload;
+  const raw = delivery.payload;
+  if (!record(raw)) return null;
+  // Native outbox returns the decrypted payload unchanged. Keep the routing tag
+  // out of the existing replay hash so old isolated rows remain idempotent.
+  if (Object.hasOwn(raw, 'messageKind') && raw.messageKind !== 'result') return null;
+  const { messageKind: _routingTag, ...p } = raw;
   if (!keysAre(p, ['resultKind', 'protocolVersion', 'groupId', 'roundId', 'deployment', 'baseVersion', 'groupSeq',
     'anchor', 'messages', 'messageId', 'taskUuid', 'messageIndex', 'totalMessages'])
     || !natural(delivery.createdAt) || p.resultKind !== 'instant-group-text' || p.protocolVersion !== INSTANT_GROUP_PROTOCOL_V1
