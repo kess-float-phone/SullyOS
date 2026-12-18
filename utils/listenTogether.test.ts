@@ -10,10 +10,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     MUSIC_ACTION_MISS_TTL_MS, PENDING_LISTEN_INVITE_TTL_MS,
     __resetMusicActionMisses, buildListenTogetherHint, clearMusicActionMiss,
-    noteMusicActionMiss, peekMusicActionMiss, pendingListenInviteStep,
+    instantReplyMusicTurn, noteMusicActionMiss, peekMusicActionMiss, pendingListenInviteStep,
 } from './listenTogether';
 import { ChatParser, type MusicTurnContext } from './chatParser';
 import { buildChatRequestPayload } from './chatRequestPayload';
+import { listenPickCardState } from '../components/chat/ListenPickCard';
 import { ContextBuilder } from './context';
 import { DB } from './db';
 
@@ -185,12 +186,24 @@ describe('chatParser：卡片與提示對得上播放器', () => {
 
     it('請她挑歌：記下等她選，提示她選好就會一起聽', async () => {
         const cid = 'lt-offer';
-        const toast = vi.fn(), offer = vi.fn();
+        const toast = vi.fn(), offer = vi.fn(() => 12345);
         const hooks = { getListeningSnapshot: () => null, joinListeningTogether: vi.fn(), addSongToCharPlaylist: vi.fn(), getCurrentTrack: () => null, offerListenPick: offer };
         await ChatParser.parseAndExecuteActions('你挑一首吧\n' + tool({ tool: 'music_offer_pick' }), cid, '角色', toast, hooks,
             undefined, undefined, undefined, undefined, undefined, turn(null));
         expect(offer).toHaveBeenCalledWith(cid);
         expect(toast).toHaveBeenCalledWith('选好歌，角色 就会和你一起听', 'info');
+        // Kess 實機：請她挑歌要有卡片入口，不只一句話
+        const pick = await cards(cid);
+        expect(pick).toHaveLength(1);
+        expect(pick[0].metadata?.intent).toBe('pick');
+        expect(pick[0].metadata?.inviteAt).toBe(12345);
+        expect(pick[0].role).toBe('assistant');
+    });
+
+    it('挑歌沒做成（不在私聊）：不落卡片', async () => {
+        const cid = 'lt-offer-fail';
+        const hooks = { getListeningSnapshot: () => null, joinListeningTogether: vi.fn(), addSongToCharPlaylist: vi.fn(), getCurrentTrack: () => null, offerListenPick: vi.fn() };
+        await ChatParser.parseAndExecuteActions(tool({ tool: 'music_offer_pick' }), cid, '角色', vi.fn(), hooks);
         expect(await cards(cid)).toHaveLength(0);
     });
 
@@ -220,6 +233,23 @@ describe('前景私聊提示詞', () => {
         expect(first).toContain('你上一輪想「加入一起聽」');
         expect(await sent(null)).not.toContain('你上一輪想');
     });
+    it('雲端即時對話（timelyByWorker）也帶一起聽提示：自然語言邀請接得上工具', async () => {
+        const payload = await buildChatRequestPayload({ ...input(null), timelyByWorker: true } as never);
+        const text = payload.fullMessages.map(m => (typeof m.content === 'string' ? m.content : JSON.stringify(m.content))).join('\n');
+        expect(text).toContain('music_search_and_play');
+        expect(text).toContain('music_offer_pick');
+    });
+});
+
+describe('即時對話回覆的音樂回合', () => {
+    it('有搜尋能力就開放搜歌放歌，帶上此刻的歌與來源', () => {
+        const now = song(1, 'abcdefghijk');
+        expect(instantReplyMusicTurn({ searchYoutube: () => null, getListeningSnapshot: () => now as never }))
+            .toEqual({ allowSearchPlaylist: true, provider: 'youtube', currentSong: now });
+        expect(instantReplyMusicTurn({ getListeningSnapshot: () => null, roleMusicProvider: () => 'apple-music' }))
+            .toEqual({ allowSearchPlaylist: false, provider: 'apple-music', currentSong: null });
+        expect(instantReplyMusicTurn(null)).toBeUndefined();
+    });
 });
 
 describe('音樂引導：明確被邀請時用 join，不重排同一首', () => {
@@ -227,5 +257,28 @@ describe('音樂引導：明確被邀請時用 join，不重排同一首', () =>
         const guide = ContextBuilder.buildMusicActionGuide(false, true);
         expect(guide).toContain('明确邀你一起听');
         expect(guide).toContain('不会从头放');
+    });
+});
+
+describe('挑歌卡片只認自己那筆有效邀請', () => {
+    const invite = (charId: string, at: number) => ({ charId, at, fromSongId: null, by: 'character' as const });
+    it('新卡：同角色、同一筆、10 分鐘內 → 承諾一起聽', () => {
+        expect(listenPickCardState('a', 1000, invite('a', 1000), [], 1000 + PENDING_LISTEN_INVITE_TTL_MS)).toBe('active');
+    });
+    it('過期：超過 10 分鐘就不再承諾', () => {
+        expect(listenPickCardState('a', 1000, invite('a', 1000), [], 1001 + PENDING_LISTEN_INVITE_TTL_MS)).toBe('ended');
+    });
+    it('App 重開（邀請沒了）或舊卡沒記邀請時間 → 不承諾', () => {
+        expect(listenPickCardState('a', 1000, null, [], 1500)).toBe('ended');
+        expect(listenPickCardState('a', undefined, invite('a', 1000), [], 1500)).toBe('ended');
+    });
+    it('兩個角色各一張：後一張覆蓋，前一張不再承諾、後一張有效', () => {
+        const latest = invite('b', 2000);
+        expect(listenPickCardState('a', 1000, latest, [], 2500)).toBe('ended');
+        expect(listenPickCardState('b', 2000, latest, [], 2500)).toBe('active');
+    });
+    it('同角色再請一次：舊卡失效、新卡有效；已經在一起聽就照實說', () => {
+        expect(listenPickCardState('a', 1000, invite('a', 3000), [], 3500)).toBe('ended');
+        expect(listenPickCardState('a', 1000, null, ['a'], 3500)).toBe('joined');
     });
 });

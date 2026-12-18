@@ -969,7 +969,8 @@ export const useChatAI = ({
                 realtimeConfig,
                 innerState: skipEmotionInjection ? '' : undefined,
                 musicSnapshot,
-                enableMusicSearchPlaylist: musicTurn?.allowSearchPlaylist,
+                // 即時對話也開：雲端回覆推回來後由 activeMsgRuntime 在本機執行音樂工具。
+                enableMusicSearchPlaylist: worldbookScene === 'chat.private' && !!loadMusicHooks()?.searchYoutube,
                 translationConfig,
                 htmlMode: { enabled: !!(char as any).htmlModeEnabled, customPrompt: (char as any).htmlModeCustomPrompt },
                 thinkingChain: getThinkingChainSettings(char, userProfile),

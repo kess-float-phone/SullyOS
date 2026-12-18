@@ -149,6 +149,8 @@ const collapseWhitespace = (t: string): string => t.replace(/\n{3,}/g, '\n\n').t
 
 /** `<think|thinking|thought>...</...>` 整块, 含未闭合兜底 */
 const stripThinkBlocks = (t: string): string => splitInlineThinking(t).content;
+/** 角色的音樂工具指令（```music-tool JSON ```）由本機執行，通知裡不顯示。 */
+const stripMusicToolBlocks = (t: string): string => t.replace(/```music-tool\s*\n[\s\S]*?(?:\n?```|$)/g, '');
 
 /** `[[INNER_STATE:...]]` */
 const stripInnerState = (t: string): string => t.replace(/\[\[INNER_STATE:\s*[\s\S]*?\]\]/g, '');
@@ -391,6 +393,7 @@ export function sanitizeForNotification(text: string): string {
   result = stripLiteralBackslashN(result);
   // 2. think 块最早剥 — 里面可能含其他 tag 影响后续匹配
   result = stripThinkBlocks(result);
+  result = stripMusicToolBlocks(result);
   // 3. HTML 块替换 — 内部 markdown/tag 不应被处理
   result = replaceHtmlBlocks(result);
   // 4. 反向 emoji tag 先于正向 SEND_EMOJI (反向可能也走 SEND_EMOJI 重写, 但这里直接转最终展示)
@@ -528,11 +531,13 @@ export function sanitizeIntoSegments(text: string): Segment[] {
   // Phase 1.5: 原子语义块交给 amsg-instant 标准 protected-block splitter 识别,
   // 再桥回旧 pipeline。这样只替换"如何保护原子块", 不改变后续清洗/分段语义。
   const ATOM_MARKER = String.fromCharCode(2);
-  const atomBlocks: Segment[] = [];
+  const atomBlocks: Array<Segment & { meta?: string }> = [];
   const atomSegments = segmentTextWithProtectedBlocks(cleaned, {
     splitText: (plainText: string) => [plainText],
     protectedPatterns: [
       { pattern: SULLY_HELP_COMMAND, preview: SULLY_HELP_PREVIEW, meta: 'sully-help' },
+      // 音乐工具 fence 整块保留给客户端 chatParser 执行；按行拆开会让 fence 失效。
+      { pattern: /```music-tool[^\n]*\n[\s\S]*?(?:\n```|$)/, preview: '', meta: 'music-tool' },
       {
         pattern: /\[html\][\s\S]*?\[\/html\]/i,
         preview: '[HTML 卡片]',
@@ -560,6 +565,7 @@ export function sanitizeIntoSegments(text: string): Segment[] {
     }
     const idx = atomBlocks.length;
     atomBlocks.push({
+      meta: typeof seg.meta === 'string' ? seg.meta : undefined,
       raw: seg.raw,
       sanitized: typeof seg.sanitized === 'string'
         ? seg.sanitized
@@ -598,10 +604,18 @@ export function sanitizeIntoSegments(text: string): Segment[] {
   // 所以攒着，拼到下一个文字段的 raw 开头，客户端照常解析。表情段不消费它：客户端那边
   // 表情气泡本来也不挂 replyTo，引用会继续顺延到后面的文字气泡。
   let pendingQuoteRaw = '';
+  // 音乐工具块不单独成泡/横幅：挂到前一个文字段 raw 尾巴，没有前段就顺延到下一段开头。
+  let pendingToolRaw = '';
   for (const rawChunk of rawChunks) {
     const soloMatch = rawChunk.trim().match(SOLO_RE);
     if (soloMatch) {
       const blk = atomBlocks[Number(soloMatch[1])];
+      if (blk?.meta === 'music-tool') {
+        const last = segments[segments.length - 1];
+        if (last && !last.raw.startsWith('[[SEND_EMOJI:')) last.raw = `${last.raw}\n${blk.raw}`;
+        else pendingToolRaw += `${blk.raw}\n`;
+        continue;
+      }
       if (blk) segments.push({ raw: blk.raw, sanitized: blk.sanitized });
       continue;
     }
@@ -633,12 +647,15 @@ export function sanitizeIntoSegments(text: string): Segment[] {
       // 横幅数才等于气泡数。攒着的引用不消费，会继续顺延到后面真有正文的那一段。
       if (!stripAllDoubleBracketTags(sanitized).trim()) continue;
       segments.push({
-        raw: pendingQuoteRaw ? `${pendingQuoteRaw}${rawText}` : rawText,
+        raw: `${pendingQuoteRaw}${rawText}${pendingToolRaw ? `\n${pendingToolRaw.trim()}` : ''}`,
         sanitized,
       });
       pendingQuoteRaw = '';
+      pendingToolRaw = '';
     }
   }
+  // 整段回复只有工具块：仍要送达客户端执行，横幅给个中性提示。
+  if (pendingToolRaw) segments.push({ raw: pendingToolRaw.trim(), sanitized: '[音乐卡片]' });
   return segments;
 }
 

@@ -336,6 +336,8 @@ interface MusicContextType {
   addListeningPartner: (charId: string) => void;
   removeListeningPartner: (charId: string) => void;
   clearListeningPartners: () => void;
+  /** 等她选好歌才加入的那笔邀请（挑歌卡片据此判断还算不算数）；没有就是 null */
+  pendingListenInvite: PendingListenInvite | null;
   /** 最近一次一起听途中换歌的记录（供 prompt 注入"察觉换歌"，不触发主动消息） */
   recentTrackChange: RecentTrackChange | null;
   /**
@@ -612,26 +614,35 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   // 同一次提交里先清旧名单、再把角色加进新这首的一起听）。
   // 角色请她挑歌、或角色自己放了一首，也走这里（by=character，不记 recentUserInvite）。
   const pendingListenInviteRef = useRef<PendingListenInvite | null>(null);
+  // 同一份邀请的 state 镜像：挑歌卡片要跟着它更新（被覆盖、触发、清掉时卡片不再承诺加入）。
+  const [pendingListenInvite, setPendingListenInviteState] = useState<PendingListenInvite | null>(null);
+  const setPendingListenInvite = useCallback((next: PendingListenInvite | null) => {
+    pendingListenInviteRef.current = next;
+    setPendingListenInviteState(next);
+  }, []);
   const requestListenInviteAfterPick = useCallback((charId: string) => {
-    pendingListenInviteRef.current = { charId, at: Date.now(), fromSongId: previousSongRef.current?.id ?? null, by: 'user' };
-  }, []);
-  const offerListenPick = useCallback((charId: string) => {
-    pendingListenInviteRef.current = { charId, at: Date.now(), fromSongId: previousSongRef.current?.id ?? null, by: 'character' };
-  }, []);
+    setPendingListenInvite({ charId, at: Date.now(), fromSongId: previousSongRef.current?.id ?? null, by: 'user' });
+  }, [setPendingListenInvite]);
+  /** 回传这笔邀请的时间，挑歌卡片记下它，只认同一笔。 */
+  const offerListenPick = useCallback((charId: string): number => {
+    const at = Date.now();
+    setPendingListenInvite({ charId, at, fromSongId: previousSongRef.current?.id ?? null, by: 'character' });
+    return at;
+  }, [setPendingListenInvite]);
   const listenTogetherOnTrack = useCallback((charId: string, track: MusicTrack) => {
     const songId = musicTrackToSong(track).id;
     if (previousSongRef.current?.id === songId) { addListeningPartner(charId); return; }
-    pendingListenInviteRef.current = { charId, at: Date.now(), fromSongId: null, by: 'character', targetSongId: songId };
-  }, [addListeningPartner]);
+    setPendingListenInvite({ charId, at: Date.now(), fromSongId: null, by: 'character', targetSongId: songId });
+  }, [addListeningPartner, setPendingListenInvite]);
   useEffect(() => {
     const step = pendingListenInviteStep(pendingListenInviteRef.current, current?.id);
     if (step === 'wait') return;
     const pending = pendingListenInviteRef.current!;
-    pendingListenInviteRef.current = null;
+    setPendingListenInvite(null);
     if (step !== 'fire') return;
     if (pending.by === 'user') inviteListeningPartner(pending.charId);
     else addListeningPartner(pending.charId);
-  }, [current, inviteListeningPartner, addListeningPartner]);
+  }, [current, inviteListeningPartner, addListeningPartner, setPendingListenInvite]);
 
   // 会话生命周期（跟 listeningTogetherWith 走）：
   //   有人加入且还没会话 → 建一个（锚点 = 此刻进度）；人都走了 → 结束。
@@ -1413,7 +1424,7 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     playSong, togglePlay, nextSong, prevSong, seek, stopCurrentTrack,
     playMode, setPlayMode,
     liked, toggleLike,
-    listeningTogetherWith, addListeningPartner, removeListeningPartner, clearListeningPartners,
+    listeningTogetherWith, addListeningPartner, removeListeningPartner, clearListeningPartners, pendingListenInvite,
     recentTrackChange, recentUserInvite, inviteListeningPartner, requestListenInviteAfterPick,
     listeningSession, endListeningSession,
     registerYoutubePlayerContainer, youtubePlaybackIssue, searchYouTubeTracks, queueYoutubeTrack, getCurrentTrack,
@@ -1424,6 +1435,9 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   return <MusicContext.Provider value={value}>{children}</MusicContext.Provider>;
 };
+
+/** 不在 MusicProvider 裡（例如預覽／測試夾具）時回 null，不丟錯。 */
+export const useOptionalMusic = (): MusicContextType | null => useContext(MusicContext) ?? null;
 
 export const useMusic = (): MusicContextType => {
   const ctx = useContext(MusicContext);

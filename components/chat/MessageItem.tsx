@@ -3,6 +3,7 @@ import { MessageReplyQuote } from './MessageReplyQuote';
 import { renderContent } from './renderChatText';
 import { ChatLocationPin } from './ChatLocationPin';
 import { SullyHelpCard } from './SullyHelpCard';
+import ListenPickCard from './ListenPickCard';
 import { BUILTIN_SULLY_ID } from '../../utils/sullyIdentity';
 import { avatarDecorationImageStyle, isAnniversaryFrame } from '../../utils/anniversaryGifts';
 
@@ -1759,7 +1760,7 @@ const MessageItem = React.memo(({
     const isHtmlCard = m.type === 'html_card';
     // 音乐卡片（一起听 / 收歌单）与 HTML 卡片同为定宽模块，跟随同一套 chatModuleAlign 约定。
     // 条件与下方渲染分支一致：没有 song 元数据会落回普通气泡，不按模块排版。
-    const isMusicCard = m.type === 'music_card' && !!m.metadata?.song;
+    const isMusicCard = m.type === 'music_card' && (!!m.metadata?.song || m.metadata?.intent === 'pick');
     const isModuleCard = isHtmlCard || isMusicCard;
     // 聊天细节微调 chatModuleAlign：HTML 卡片 / 心象卡片 / 音乐卡片默认水平居中，'anchor' 才贴气泡列。
     // 心象居中时抽出到气泡行上方的独立行（不带 .group 类，注入的钉位 CSS 自然不命中）。
@@ -1918,6 +1919,12 @@ const MessageItem = React.memo(({
     // --- Music Card Rendering (一起听 / 加入歌单) ---
     if (m.type === 'sully_help_card' && m.role === 'assistant' && m.charId === BUILTIN_SULLY_ID) {
         return commonLayout(<SullyHelpCard />);
+    }
+
+    // 角色請她挑歌：沒有歌，只有「去挑一首」入口（T-34）
+    if (m.type === 'music_card' && m.metadata?.intent === 'pick') {
+        return commonLayout(<ListenPickCard charId={m.charId} charName={charName}
+            inviteAt={typeof m.metadata?.inviteAt === 'number' ? m.metadata.inviteAt : undefined} />);
     }
 
     if (m.type === 'music_card' && m.metadata?.song) {

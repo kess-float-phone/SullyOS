@@ -13426,6 +13426,7 @@ var stripBackticks = (t) => t.replace(/`(\[\[[\s\S]*?\]\])`/g, "$1").replace(/``
 var stripLegacyTrans = (t) => t.replace(/%%TRANS%%[\s\S]*/gi, "");
 var collapseWhitespace = (t) => t.replace(/\n{3,}/g, "\n\n").trim();
 var stripThinkBlocks = (t) => splitInlineThinking(t).content;
+var stripMusicToolBlocks = (t) => t.replace(/```music-tool\s*\n[\s\S]*?(?:\n?```|$)/g, "");
 var stripInnerState = (t) => t.replace(/\[\[INNER_STATE:\s*[\s\S]*?\]\]/g, "");
 var replaceMarkdownLinks = (t) => t.replace(/\[([^\]]+)\]\([^)]+\)/g, "[\u94FE\u63A5\uFF1A$1]");
 var replaceSendEmoji = (t) => t.replace(/\[\[SEND_EMOJI[:：]\s*(.+?)\]\]/g, "[\u8868\u60C5\uFF1A$1]");
@@ -13548,6 +13549,7 @@ function sanitizeForNotification(text2) {
   let result = text2;
   result = stripLiteralBackslashN(result);
   result = stripThinkBlocks(result);
+  result = stripMusicToolBlocks(result);
   result = replaceHtmlBlocks(result);
   result = replaceEmojiReverseTag(result);
   result = replaceSendEmoji(result);
@@ -13582,6 +13584,8 @@ function sanitizeIntoSegments(text2) {
     splitText: (plainText2) => [plainText2],
     protectedPatterns: [
       { pattern: SULLY_HELP_COMMAND, preview: SULLY_HELP_PREVIEW, meta: "sully-help" },
+      // 音乐工具 fence 整块保留给客户端 chatParser 执行；按行拆开会让 fence 失效。
+      { pattern: /```music-tool[^\n]*\n[\s\S]*?(?:\n```|$)/, preview: "", meta: "music-tool" },
       {
         pattern: /\[html\][\s\S]*?\[\/html\]/i,
         preview: "[HTML \u5361\u7247]"
@@ -13608,6 +13612,7 @@ function sanitizeIntoSegments(text2) {
     }
     const idx = atomBlocks.length;
     atomBlocks.push({
+      meta: typeof seg.meta === "string" ? seg.meta : void 0,
       raw: seg.raw,
       sanitized: typeof seg.sanitized === "string" ? seg.sanitized : sanitizeTextForBanner(seg.raw)
     });
@@ -13629,10 +13634,19 @@ ${ATOM_MARKER}B${idx}${ATOM_MARKER}
   const GLOBAL_RE = new RegExp(`${ATOM_MARKER}B(\\d+)${ATOM_MARKER}`, "g");
   const segments = [];
   let pendingQuoteRaw = "";
+  let pendingToolRaw = "";
   for (const rawChunk of rawChunks) {
     const soloMatch = rawChunk.trim().match(SOLO_RE);
     if (soloMatch) {
       const blk = atomBlocks[Number(soloMatch[1])];
+      if (blk?.meta === "music-tool") {
+        const last = segments[segments.length - 1];
+        if (last && !last.raw.startsWith("[[SEND_EMOJI:")) last.raw = `${last.raw}
+${blk.raw}`;
+        else pendingToolRaw += `${blk.raw}
+`;
+        continue;
+      }
       if (blk) segments.push({ raw: blk.raw, sanitized: blk.sanitized });
       continue;
     }
@@ -13659,12 +13673,15 @@ ${ATOM_MARKER}B${idx}${ATOM_MARKER}
       }
       if (!stripAllDoubleBracketTags(sanitized).trim()) continue;
       segments.push({
-        raw: pendingQuoteRaw ? `${pendingQuoteRaw}${rawText}` : rawText,
+        raw: `${pendingQuoteRaw}${rawText}${pendingToolRaw ? `
+${pendingToolRaw.trim()}` : ""}`,
         sanitized
       });
       pendingQuoteRaw = "";
+      pendingToolRaw = "";
     }
   }
+  if (pendingToolRaw) segments.push({ raw: pendingToolRaw.trim(), sanitized: "[\u97F3\u4E50\u5361\u7247]" });
   return segments;
 }
 function sanitizeTextForBanner(text2) {
@@ -15656,7 +15673,7 @@ function buildScheduledPush(message, build, extraMeta, bannerBody) {
 }
 
 // utils/amsgBundleVersion.ts
-var AMSG_BUNDLE_VERSION = "2026-12-18.2";
+var AMSG_BUNDLE_VERSION = "2026-12-18.3";
 
 // worker/amsg/src/reproduction.ts
 async function writeDiagnosticStage(writeState, runId, event, fields = {}) {
