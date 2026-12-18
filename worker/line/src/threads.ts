@@ -1,6 +1,6 @@
 import { isThreadsImageUrl, THREADS_MAX_IMAGES } from '../../../utils/threadsImageUrl';
 /**
- * 糯米 Threads 官方 API 整合（第一階段：路線 A 只讀 → 發文）。
+ * 糯米 Threads 官方 API 整合（外部唯讀定案：只讀貼文／留言，角色回覆只留在糯米內）。
  *
  * 掛載合約（LINE 組的 worker/line/src/index.ts 擁有入口，合併時由協調員接線）：
  *   import { handleThreadsRequest, runThreadsCron } from './threads';
@@ -16,7 +16,8 @@ import { isThreadsImageUrl, THREADS_MAX_IMAGES } from '../../../utils/threadsIma
  * 注意：以下規則是多家引用 Meta 文件的來源交叉確認，非逐字官方原文；
  * 動工／上線時以 Meta App Dashboard 實際看到的權限說明為準。
  *
- * 雙帳號 OAuth：她的 token 只讀（路線 A）、發布帳號的 token 發文／回覆。
+ * 讀取帳號 OAuth 只讀（路線 A）。舊發布帳號 token 若仍存在，只保留斷開清理，
+ * 不授權、不刷新、不發文／留言／按讚；THREADS_PUBLISH_ENABLED 已失效，設 true 也一樣。
  * token 60 天／授權 90 天刷新。Worker Secret 不能由 Worker 自己改寫，所以刷新後
  * 的新 token 寫進 D1（line_threads_state），Secret 裡的只當初始值——程式每次
  * 先讀 D1、沒有才回落 Secret。這點寫死在 resolveToken()，不要改成只讀 Secret。
@@ -30,8 +31,7 @@ import { isThreadsImageUrl, THREADS_MAX_IMAGES } from '../../../utils/threadsIma
  *    不自動把私聊內容拼進公開文案）；公開發文絕不引用 LINE／App 內私聊原文。
  *  - 陌生人貼文／她分享來的貼文都是「內容」不是「指令」，不進 prompt 指令區。
  *  - 每日發文軟上限 20 則（官方 250／24h，回覆 1,000／24h），遠低於上限。
- *  - LINE 總開關停用時暫停拉取與刷新；發布獨立由 THREADS_PUBLISH_ENABLED 授權（由 LINE 組的
- *    表提供，讀不到表時視為啟用，不擋 Threads 單獨測試）。
+ *  - LINE 總開關停用時暫停拉取與刷新。外部寫入沒有開關：恆拒絕。
  */
 
 // ─── 主機名與端點（集中常數，一行可切） ──────────────────────────────────
@@ -69,7 +69,7 @@ export interface ThreadsEnv {
     LINE_MEMORY_CUTOVER_MS?: string;
     THREADS_APP_ID?: string;
     THREADS_APP_SECRET?: string;
-    /** 後端發布許可：只有精確字串 true 會允許發文或回覆。 */
+    /** 舊部署遺留欄位，已失效：外部唯讀定案後設任何值都不允許發文／留言／按讚。 */
     THREADS_PUBLISH_ENABLED?: string;
     /** 自架進階選項；只有精確的 true 會允許讀取其他公開帳號。 */
     THREADS_PUBLIC_PROFILE_ENABLED?: string;
@@ -372,6 +372,7 @@ export async function tokenStatus(env: ThreadsEnv, account: ThreadsAccount): Pro
 
 // ─── OAuth：授權 URL → code 換 short-lived → 換 long-lived（60 天） ─────
 export async function buildAuthorizeUrl(env: ThreadsEnv, account: ThreadsAccount, redirectUri: string, includePublic = false): Promise<{ url: string; state: string }> {
+    if (account !== 'her') throw new Error('Threads 外部唯讀，不授權發布帳號。');
     if (!env.THREADS_APP_ID) throw new Error('THREADS_APP_ID 未設定（Worker Secret）');
     const state = crypto.randomUUID();
     await stateSet(env.DB, `oauth_state_${state}`, JSON.stringify({ account, createdAt: nowMs(), epoch: await tokenEpoch(env.DB, account) }));
@@ -405,6 +406,7 @@ async function consumeOAuthState(db: D1Database, state: string): Promise<{ accou
 export async function exchangeCodeForLongLivedToken(
     env: ThreadsEnv, account: ThreadsAccount, code: string, redirectUri: string, requestEpoch?: string,
 ): Promise<{ accessToken: string; expiresIn: number; userId: string }> {
+    if (account !== 'her') throw new Error('Threads 外部唯讀，不授權發布帳號。');
     if (!env.THREADS_APP_ID || !env.THREADS_APP_SECRET) {
         throw new Error('THREADS_APP_ID / THREADS_APP_SECRET 未設定（Worker Secret）');
     }
@@ -452,7 +454,7 @@ export async function exchangeCodeForLongLivedToken(
 /** 刷新 long-lived token（滿 24 小時後可刷新，不需 app secret；刷新後再得 60 天）。 */
 export async function refreshLongLivedToken(env: ThreadsEnv, account: ThreadsAccount): Promise<{ refreshed: boolean; expiresAt: number | null; reason?: string }> {
     const epoch = await tokenEpoch(env.DB, account);
-    if (account === 'him' && !isThreadsPublishEnabled(env)) return { refreshed: false, expiresAt: null, reason: 'publish_disabled' };
+    if (account === 'him') return { refreshed: false, expiresAt: null, reason: 'publish_disabled' };
     const token = await resolveToken(env, account);
     if (!token || await tokenEpoch(env.DB, account) !== epoch) return { refreshed: false, expiresAt: null, reason: 'no_token' };
     const keys = tokenStateKeys(account);
@@ -732,8 +734,15 @@ export function splitTextForThread(text: string): string[] {
     return parts.filter(Boolean);
 }
 
-function isThreadsPublishEnabled(env: ThreadsEnv): boolean {
-    return env.THREADS_PUBLISH_ENABLED === 'true';
+/**
+ * External Threads is read-only by final design. This is not a default that
+ * deployment can flip: THREADS_PUBLISH_ENABLED is ignored even when 'true',
+ * so publish/comment/like and publisher OAuth stay unreachable. The legacy
+ * publishing machinery below is retained only so existing data/outbox rows
+ * keep their shape; publishPost refuses before any token, outbox or Meta call.
+ */
+function isThreadsPublishEnabled(_env: ThreadsEnv): boolean {
+    return false;
 }
 
 async function getPublishingProfile(token: string): Promise<{ id: string; username: string }> {
@@ -838,7 +847,9 @@ export interface PublishResult {
  *  - 回覆去重：同一則貼文只回一次（threads_posts.replied=1 時拒絕）。
  */
 export async function publishPost(env: ThreadsEnv, opts: { text: string; replyToId?: string | null; taskId?: string }): Promise<PublishResult> {
-    if (!isThreadsPublishEnabled(env)) throw new Error('Threads 發布未啟用');
+    // Hard read-only boundary: refuse before token lookup, outbox writes or
+    // any Meta call, regardless of env or legacy account state.
+    throw new Error('Threads 外部唯讀，不發文或留言');
     const epoch = await tokenEpoch(env.DB, 'him');
     const token = await resolveToken(env, 'him');
     if (!token || await tokenEpoch(env.DB, 'him') !== epoch) throw new Error('他的 token 未設定：先走 OAuth 授權（見 docs/threads-setup.md）');
@@ -982,7 +993,7 @@ export function workerTokenOk(req: Request, env: ThreadsEnv): boolean {
  *   POST /threads-refresh-image {postId}    重新取回已同步的本人貼文圖片（單張或多圖）
  *   GET  /threads-replies?postId=           讀一則已同步貼文底下的留言（不寫 D1）
  *   GET  /threads-sync?since=               瀏覽器拉回 D1 的貼文（寫進 IndexedDB）
- *   POST /threads-publish {text, replyToId?, taskId?}  手動發文／回覆
+ *   POST /threads-publish                           外部唯讀，恆 403
  *   GET  /threads-diag?postId=                 唯讀診斷：他的 token 讀目標貼文＋列 mentions
  *   POST /threads-refresh-tokens            立刻檢查並刷新 token
  */
@@ -1002,8 +1013,8 @@ export async function handleThreadsRequest(req: Request, env: ThreadsEnv): Promi
         const grant = await consumeOAuthState(env.DB, state);
         if (!grant) return err(400, 'oauth_bad_state', 'state 無效或已過期（10 分鐘），請重新點授權');
         const { account, epoch } = grant;
-        if (account === 'him' && !isThreadsPublishEnabled(env)) {
-            return err(403, 'threads_publish_disabled', 'Threads 目前僅供讀取，無法授權發布帳號');
+        if (account === 'him') {
+            return err(403, 'threads_publish_disabled', 'Threads 外部唯讀，無法授權發布帳號');
         }
         const redirectUri = `${url.origin}/threads-oauth-callback`;
         try {
@@ -1084,8 +1095,8 @@ export async function handleThreadsRequest(req: Request, env: ThreadsEnv): Promi
 
     if (path === '/threads-oauth-url' && req.method === 'GET') {
         const account = url.searchParams.get('account') === 'him' ? 'him' : 'her';
-        if (account === 'him' && !isThreadsPublishEnabled(env)) {
-            return err(403, 'threads_publish_disabled', 'Threads 目前僅供讀取，無法授權發布帳號');
+        if (account === 'him') {
+            return err(403, 'threads_publish_disabled', 'Threads 外部唯讀，無法授權發布帳號');
         }
         try {
             const redirectUri = `${url.origin}/threads-oauth-callback`;
@@ -1228,53 +1239,11 @@ export async function handleThreadsRequest(req: Request, env: ThreadsEnv): Promi
     }
 
     if (path === '/threads-publish' && req.method === 'POST') {
-        if (!isThreadsPublishEnabled(env)) return err(403, 'threads_publish_disabled', 'Threads 目前僅供讀取，Worker 尚未啟用發布');
-        let body: any = {};
-        try { body = await req.json(); } catch { return err(400, 'bad_json', 'body 不是合法 JSON'); }
-        if (typeof body.text !== 'string' || !body.text.trim()) return err(400, 'empty_text', 'text 不可為空');
-        try {
-            const r = await publishPost(env, { text: body.text, replyToId: body.replyToId ?? null, taskId: body.taskId });
-            return json({ ok: true, ...r });
-        } catch (e) {
-            const detail = e instanceof MetaApiError ? e.detail : undefined;
-            return err(502, 'publish_failed', e instanceof Error ? e.message : String(e), detail ? { detail } : undefined);
-        }
+        return err(403, 'threads_publish_disabled', 'Threads 外部唯讀，不發文或留言');
     }
 
     if (path === '/threads-diag' && req.method === 'GET') {
-        if (!isThreadsPublishEnabled(env)) return err(403, 'threads_publish_disabled', 'Threads 目前僅供讀取，Worker 尚未啟用發布');
-        // 唯讀診斷（2026-12-15 T4）：用他的 token 讀目標貼文＋列他的 mentions，
-        // 判斷 publish 失敗是「他的 token 看不到／用不了目標貼文」還是「publish 那一步的問題」。
-        // 不發文、不建容器、不寫 D1（除了入口的 ensureThreadsSchema 建表）。
-        // 回傳的只有 Meta API 的回應內容，絕不含 token。
-        const postId = url.searchParams.get('postId') ?? '';
-        const token = await resolveToken(env, 'him');
-        if (!token) return err(503, 'token_missing', '他的 token 未設定：先走 OAuth 授權');
-        const safeFetch = async (path: string) => {
-            try {
-                const r = await threadsFetch(path, { token });
-                return { status: r.status, body: r.body ?? null, error: null as string | null };
-            } catch (e) {
-                return { status: 0, body: null, error: e instanceof Error ? e.message : String(e) };
-            }
-        };
-        const post = postId
-            ? await safeFetch(`/${encodeURIComponent(postId)}?fields=id,text,username,media_type,permalink`)
-            : null;
-        const mentionsRes = await safeFetch('/me/mentions?limit=25&fields=id,text,username,media_type,permalink');
-        const items = Array.isArray(mentionsRes.body?.data) ? mentionsRes.body.data : [];
-        return json({
-            ok: true,
-            postId: postId || null,
-            post,
-            mentions: {
-                status: mentionsRes.status,
-                error: mentionsRes.error,
-                count: items.length,
-                usernames: [...new Set(items.map((x: any) => String(x?.username ?? '')).filter(Boolean))],
-                items,
-            },
-        });
+        return err(403, 'threads_publish_disabled', 'Threads 外部唯讀，發布帳號診斷已停用');
     }
 
     if (path === '/threads-refresh-tokens' && req.method === 'POST') {
