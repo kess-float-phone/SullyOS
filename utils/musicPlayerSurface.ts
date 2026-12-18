@@ -24,6 +24,38 @@ export type YoutubePlayerSurface = 'music' | 'chat' | 'call' | 'other';
 /** 收合寬度＝影片下限寬，不可再小。 */
 export const YOUTUBE_COMPACT_WIDTH = 200;
 
+/** 收合影片槽高度＝影片下限高，不可再小。 */
+export const YOUTUBE_COMPACT_HEIGHT = 200;
+
+/** 一般畫面播放器上緣離 --chrome-top 的距離（音樂 App 頁首高 52）。 */
+export const YOUTUBE_PLAYER_TOP = 52;
+
+/**
+ * 聊天室播放器上緣離 --chrome-top 的距離（T-51）。
+ * 聊天頂欄比音樂頁首高（min-height 96px，含 token 用量與右上按鈕），
+ * 沿用 52 會壓住頂欄下半與 token；下移到 104 讓出整個頂欄。
+ */
+export const YOUTUBE_CHAT_PLAYER_TOP = 104;
+
+/**
+ * 聊天訊息區頂部預留（T-51）：播放器下緣（104＋200）減去頂欄底緣
+ * 約 chrome-top+64，再加 4px 間隔。頂欄因 buff／主題更高時預留只會
+ * 多留、不會不足；訊息捲到最上時不被浮動播放器蓋住（比照音樂子視圖
+ * 預留 246 的既有做法）。
+ */
+export const YOUTUBE_CHAT_RESERVE = YOUTUBE_CHAT_PLAYER_TOP + YOUTUBE_COMPACT_HEIGHT - 64 + 4;
+
+/**
+ * 16:9 影片放進 200×200 收合槽的黑邊高度（T-51 盤點）。
+ * 影片實際畫面 200×112.5，上下各約 43.75px 是 iframe 內的黑邊，
+ * 無法靠縮槽消除（200×200 是下限）；宿主把控制列疊進下黑邊，
+ * 卡片總高由 242 收回 200，黑邊改作控制列底。
+ */
+export function youtubeCompactLetterbox(aspectRatio = 16 / 9): { videoHeight: number; barHeight: number } {
+  const videoHeight = Math.min(YOUTUBE_COMPACT_HEIGHT, YOUTUBE_COMPACT_WIDTH / aspectRatio);
+  return { videoHeight, barHeight: Math.max(0, (YOUTUBE_COMPACT_HEIGHT - videoHeight) / 2) };
+}
+
 let currentSubview: MusicSubview = 'search';
 const listeners = new Set<() => void>();
 
