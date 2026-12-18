@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { buildHtmlPrompt, extractHtmlBlocks } from './htmlPrompt';
 import { callVoiceTranslationPrompt, extractVoiceTag } from './callVoiceTranslation';
 import { TAIWAN_TRADITIONAL_CHINESE_OUTPUT } from './modelOutputLanguage';
+import { buildDirectorRequest, buildRoundRobinRequest } from './groupChat/turn';
+import type { APIConfig, CharacterProfile, UserProfile } from '../types';
 
 describe('language defaults do not change established card or call protocols', () => {
   it('retains custom HTML directions and exact card markup, including explicit language overrides', () => {
@@ -34,8 +36,25 @@ describe('language defaults do not change established card or call protocols', (
 
   it('keeps the default on ordinary group and phone generation request boundaries', () => {
     const group = readFileSync(new URL('../apps/GroupChat.tsx', import.meta.url), 'utf8');
-    expect(group).toContain("slots.before + prompt + slots.after + '\\n\\n' + TAIWAN_TRADITIONAL_CHINESE_OUTPUT");
-    expect(group.match(/messages: buildGroupRequestMessages\(/g)).toHaveLength(2);
+    expect(group).toMatch(/completeGroupChatWithMcp\(\s*\{\s*\.\.\.buildDirectorRequest\(/);
+    expect(group).toMatch(/completeGroupChatWithMcp\(\s*\{\s*\.\.\.buildRoundRobinRequest\(/);
+    const api: APIConfig = { baseUrl: 'https://fixture.invalid/v1', apiKey: 'synthetic', model: 'fixture' };
+    const member: CharacterProfile = { id: 'member', name: '測試角色', avatar: '', description: '', systemPrompt: '', memories: [] };
+    const user: UserProfile = { name: '測試者', avatar: '', bio: '' };
+    const customCard = '卡片使用日本語，保持原 HTML 標籤。';
+    const input = {
+      context: { text: '群聊上下文', members: [member] },
+      user, emojiContext: '無',
+      htmlPromptExt: buildHtmlPrompt(customCard),
+      history: { text: '', messages: [], attachedImages: [], attachedImagesNote: '' },
+    };
+    for (const request of [buildDirectorRequest(api, input), buildRoundRobinRequest(api, member, input)]) {
+      const system = request.body.messages.find(message => message.role === 'system')?.content;
+      expect(typeof system).toBe('string');
+      expect(system).toContain(customCard);
+      expect(system).toContain('[html]<div>…</div>[/html]');
+      expect(system).toContain(TAIWAN_TRADITIONAL_CHINESE_OUTPUT);
+    }
     const calls = readFileSync(new URL('../apps/CallApp.tsx', import.meta.url), 'utf8');
     expect(calls).toContain("nextSystemPrompt + '\\n\\n' + TAIWAN_TRADITIONAL_CHINESE_OUTPUT");
     expect(calls.match(/content: prompt \+ '\\n\\n' \+ TAIWAN_TRADITIONAL_CHINESE_OUTPUT/g)).toHaveLength(2);
