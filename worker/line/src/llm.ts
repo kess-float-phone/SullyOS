@@ -7,6 +7,7 @@
 
 import type { LineEnv, LineSnapshot } from './types';
 import { readLineProvider, type LineProvider } from './provider';
+import { ADD_EVENT_TAG_RE } from '../../../utils/addEventTag';
 
 export interface DialogueRequestBody {
   model: string;
@@ -53,9 +54,11 @@ export const buildDialogueRequestBody = (
   return body;
 };
 
-/** 模型輸出後處理：去掉 [[...]] 資料標籤（LINE 上不該出現），保留正文。 */
-export const stripModelControlTags = (text: string): string =>
-  text.replace(/\[\[[^\]\n]{1,80}\]\]/g, '').replace(/\n{3,}/g, '\n\n').trim();
+/** 模型輸出後處理：去掉 [[...]] 資料標籤（LINE 上不該出現），保留正文。
+ *  keepNativeActions：原生 ADD_EVENT 標籤留給呼叫方剝出來當動作（T-01-1，見 nativeActions.ts）。 */
+export const stripModelControlTags = (text: string, keepNativeActions = false): string =>
+  text.replace(/\[\[[^\]\n]{1,80}\]\]/g, tag => keepNativeActions && new RegExp(ADD_EVENT_TAG_RE.source).test(tag) ? tag : '')
+    .replace(/\n{3,}/g, '\n\n').trim();
 
 export type LlmFailureKind = 'timeout' | 'server' | 'auth' | 'rate_limited' | 'client' | 'empty' | 'network';
 
@@ -90,7 +93,7 @@ export async function callLineChat(
   characterId: string,
   buildBody: (model: string) => DialogueRequestBody,
   fetchFn: typeof fetch = fetch,
-  options?: { retryDelays?: number[]; publicThreads?: boolean },
+  options?: { retryDelays?: number[]; publicThreads?: boolean; keepNativeActions?: boolean },
 ): Promise<LlmCallResult> {
   if (options?.publicThreads) throw new LlmError('auth', 'threads_provider_not_authorized');
   let provider: LineProvider | null;
@@ -104,7 +107,7 @@ export async function callConfiguredChat(
   provider: LineProvider,
   body: DialogueRequestBody,
   fetchFn: typeof fetch = fetch,
-  options?: { retryDelays?: number[] },
+  options?: { retryDelays?: number[]; keepNativeActions?: boolean },
 ): Promise<LlmCallResult> {
   const { apiKey, baseUrl } = provider;
   const delays = options?.retryDelays ?? [5000, 20000];
@@ -160,7 +163,7 @@ export async function callConfiguredChat(
           : '';
       if (!text.trim()) throw new LlmError('empty', '模型回傳為空');
       if (text.includes(apiKey)) throw new LlmError('client', 'line_provider_sensitive_output');
-      return { text: stripModelControlTags(text), attempts: attempt + 1 };
+      return { text: stripModelControlTags(text, options?.keepNativeActions), attempts: attempt + 1 };
     } catch (error) {
       if (error instanceof LlmError) {
         // auth / client / empty 不重試（empty 只有在最後一次才算失敗——

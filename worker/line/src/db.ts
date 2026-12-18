@@ -178,7 +178,9 @@ export const ensureSchema = async (db: SqlExecutor): Promise<void> => {
   ).bind(Date.now()).run();
   for (const column of ['line_bot_config ADD COLUMN memory_epoch TEXT',
     'line_sync_outbox ADD COLUMN memory_text TEXT', 'line_sync_outbox ADD COLUMN verified_kind TEXT',
-    'line_sync_outbox ADD COLUMN memory_scope TEXT', 'line_sync_outbox ADD COLUMN memory_replay_source TEXT']) {
+    'line_sync_outbox ADD COLUMN memory_scope TEXT', 'line_sync_outbox ADD COLUMN memory_replay_source TEXT',
+    // T-01-1：角色在 LINE 上用的原生功能（JSON），App 收件時交回原生執行。
+    'line_sync_outbox ADD COLUMN native_actions TEXT']) {
     try { await db.prepare('ALTER TABLE ' + column).bind().run(); }
     catch (error) { if (!/duplicate column/i.test(String(error))) throw error; }
   }
@@ -710,10 +712,11 @@ export const insertOutbox = async (
   row: Omit<LineOutboxRow, 'id' | 'synced'>,
 ): Promise<void> => {
   await db.prepare(
-    `INSERT INTO line_sync_outbox (character_id, role, content, source, line_event_id, line_user_id, audience, verified_kind, memory_scope, memory_text, memory_replay_source, created_at, synced)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`,
+    `INSERT INTO line_sync_outbox (character_id, role, content, source, line_event_id, line_user_id, audience, verified_kind, memory_scope, memory_text, memory_replay_source, native_actions, created_at, synced)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`,
   ).bind(row.character_id, row.role, row.content, row.source, row.line_event_id, row.line_user_id, row.audience ?? null,
-    row.verified_kind ?? null, row.memory_scope ?? null, row.memory_text ?? null, row.memory_replay_source ?? null, row.created_at).run();
+    row.verified_kind ?? null, row.memory_scope ?? null, row.memory_text ?? null, row.memory_replay_source ?? null,
+    row.native_actions ?? null, row.created_at).run();
 };
 
 /** outbox keyset 遊標：(created_at, id)。id 是 AUTOINCREMENT 單調序列，

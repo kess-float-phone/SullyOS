@@ -147,9 +147,10 @@ export async function receive(row: LineOutboxImportRow, scope: string, charId: s
     reply ? sourceEventFingerprint(row, charId) : undefined,
   ]);
   const paired = await pairedQuoteKeys(key, pairedFingerprint);
-  return transaction<{id:number; inserted:boolean}>((store, finish) => {
+  // deleted：她刪過這則（或它引用的那則），呼叫方不得補做它帶的原生動作。
+  return transaction<{id:number; inserted:boolean; deleted?: true}>((store, finish) => {
     readReplayPolicy(store, tombstoneKey, replayFingerprint, policy => {
-      if (policy === 'deleted') return finish({id: row.id, inserted: false});
+      if (policy === 'deleted') return finish({id: row.id, inserted: false, deleted: true});
       const excluded = allowed && policy === 'excluded';
       const get = store.get(key);
       get.onsuccess = () => {

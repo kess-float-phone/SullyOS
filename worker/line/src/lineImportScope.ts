@@ -1,3 +1,4 @@
+import { readLineNativeActions } from './nativeActions';
 import type { LineEnv, LineOutboxRow } from './types';
 import type { ParsedLineEvent } from './line-protocol';
 import { activeOwner } from './activity-line-adapter';
@@ -78,10 +79,10 @@ export function stamp(event: ParsedLineEvent, scope: string | null, owner: strin
 // Display-only original text for the owner's own 1:1 chat (both sides). It never feeds memory:
 // decision, scope and content stay exactly as before, so the App's memory import is unchanged.
 export const DISPLAY_TEXT_MAX = 5000;
+const isOwnerDmRow = (row: LineOutboxRow, owner: string) => row.source === 'line' && !!owner && row.line_user_id === owner
+  && (row.verified_kind === 'user' || (row.role === 'assistant' && row.audience === 'owner_dm'));
 function ownerDmDisplayText(row: LineOutboxRow, owner: string): string | undefined {
-  const ownerDm = row.source === 'line' && !!owner && row.line_user_id === owner
-    && (row.verified_kind === 'user' || (row.role === 'assistant' && row.audience === 'owner_dm'));
-  return ownerDm && row.content ? row.content.slice(0, DISPLAY_TEXT_MAX) : undefined;
+  return isOwnerDmRow(row, owner) && row.content ? row.content.slice(0, DISPLAY_TEXT_MAX) : undefined;
 }
 
 export function project(row: LineOutboxRow, scope: string, owner: string) {
@@ -95,6 +96,8 @@ export function project(row: LineOutboxRow, scope: string, owner: string) {
   // previously deleted quote even if its old outbox row was never ACKed.
   const replaySource = (ownerText || allowed) && row.memory_scope && isFingerprint(row.memory_replay_source)
     ? row.memory_replay_source : undefined;
+  // T-01-1: native actions are her own 1:1 character reply's only, whatever its memory decision.
+  const nativeActions = row.role === 'assistant' && isOwnerDmRow(row, owner) ? readLineNativeActions(row.native_actions) : [];
   return {
     outboxId: row.id, createdAt: row.created_at, role: row.role, source: row.source,
     lineEventId: row.line_event_id, lineUserId: null, chatType: row.verified_kind ?? null,
@@ -102,5 +105,6 @@ export function project(row: LineOutboxRow, scope: string, owner: string) {
     scope: allowed ? scope : null, content: allowed ? (row.memory_text ?? row.content) : '',
     ...(displayText === undefined ? {} : { displayText }),
     ...(replaySource === undefined ? {} : { replaySource }),
+    ...(nativeActions.length ? { nativeActions } : {}),
   };
 }

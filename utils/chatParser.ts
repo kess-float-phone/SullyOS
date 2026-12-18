@@ -27,6 +27,7 @@ import {
     type RoleMusicProvider,
 } from './musicTools';
 import { noteMusicActionMiss } from './listenTogether';
+import { ADD_EVENT_TAG_RE, ADD_EVENT_WHEN_RE } from './addEventTag';
 import { CollaborationStore } from '../features/collaboration/store';
 import {
     collaborationFileMessageMetadata,
@@ -751,11 +752,9 @@ export const ChatParser = {
             content = content.replace(NEWS_CARD_GLOBAL_RE, '').trim();
         }
 
-        // 云端 classifier 保留 date 余下的整段文本，旧 Worker 也能回放带时刻的提议。
-        const eventTag = /\[\[ACTION:ADD_EVENT\s*\|\s*([^|\]\n]+?)\s*\|\s*([^\]\n]+?)\]\]/g;
-        for (const match of content.matchAll(eventTag)) {
+        for (const match of content.matchAll(ADD_EVENT_TAG_RE)) {
             const title = match[1].trim(), raw = match[2].trim();
-            const when = /^(\d{4}-\d{2}-\d{2})(?:[ T|]+(\d{2}:\d{2}))?$/.exec(raw);
+            const when = ADD_EVENT_WHEN_RE.exec(raw);
             content = content.replace(match[0], '').trim();
             if (!title || !when || !parseLocalDateKey(when[1])) continue;
             let date = when[1];
@@ -779,7 +778,8 @@ export const ChatParser = {
                 proposedAppointment = { charId, activity: title, time: local.time, timeZone };
             }
             // 离线结果可能在系统提示落库前中断重放。稳定 ID 和只插入保留用户随后作出的确认/忽略。
-            const delivery = inheritMeta?.activeMsg2?.messageId;
+            // LINE 收件重播用 lineAction（utils/lineNativeActions.ts），同樣要穩定 ID。
+            const delivery = inheritMeta?.activeMsg2?.messageId ?? inheritMeta?.lineAction;
             const replay = typeof delivery === 'string' && !!delivery;
             const id = replay ? `anni-push-${charId}-${delivery}-${match.index}` : `anni-${createLocalId()}`;
             const entry = { id, title, date, charId, ...(proposedAppointment ? { proposedAppointment } : {}) };
