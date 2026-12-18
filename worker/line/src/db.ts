@@ -607,13 +607,43 @@ export const reclaimStaleProcessing = async (db: SqlExecutor, nowMs: number): Pr
   };
 };
 
-export const getSnapshot = async (db: SqlExecutor, characterId: string, excludeLegacy = false): Promise<LineSnapshot | null> => {
+// A memory's day is the owner's local day. Without a valid zone, use the earliest-ahead
+// zone so the cutover day is never placed too early.
+const localDay = (ms: number, timeZone?: string): string => {
+  const format = (zone: string) => new Intl.DateTimeFormat('en-CA', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(ms);
+  try { return format(timeZone || 'Pacific/Kiritimati'); } catch { return format('Pacific/Kiritimati'); }
+};
+const memoryDay = (date: string): string | null => {
+  const parts = date.replace(/[/年月]/g, '-').replace('日', '').trim().split('-');
+  if (parts.length < 3 || !/^\d{4}$/.test(parts[0])) return null;
+  return `${parts[0]}-${parts[1].padStart(2, '0')}-${parts[2].padStart(2, '0')}`;
+};
+
+/** Only memory whose own date is after the cutover day (or month, for monthly summaries). */
+export function provenOwnerDmMemory(char: LineSnapshot['char'], cutoverMs: number, timeZone?: string): LineSnapshot['ownerDmMemory'] {
+  const day = localDay(cutoverMs, timeZone);
+  const month = day.slice(0, 7);
+  const memories = (char.memories || []).filter(m => m.mood !== 'palace' && typeof m.date === 'string'
+    && typeof m.summary === 'string' && (memoryDay(m.date) ?? '') > day);
+  const refined = Object.entries(char.refinedMemories || {}).filter(([key, summary]) =>
+    /^\d{4}-\d{2}$/.test(key) && key > month && typeof summary === 'string');
+  const months = new Set(memories.map(m => memoryDay(m.date)!.slice(0, 7)));
+  return {
+    memories,
+    refinedMemories: Object.fromEntries(refined),
+    activeMemoryMonths: (char.activeMemoryMonths || []).filter(m => months.has(m)),
+  };
+}
+
+export const getSnapshot = async (
+  db: SqlExecutor, characterId: string, excludeLegacy = false, cutoverMs?: number | null,
+): Promise<LineSnapshot | null> => {
   const row = await db.prepare(
     `SELECT snapshot_json FROM line_context_snapshots WHERE character_id = ?`,
   ).bind(characterId).first<{ snapshot_json: string }>();
   if (!row) return null;
   try {
-    const snapshot = JSON.parse(row.snapshot_json) as LineSnapshot;
+    const { ownerDmMemory: _uploaded, ...snapshot } = JSON.parse(row.snapshot_json) as LineSnapshot;
     if (!excludeLegacy) return snapshot;
     // Archived mirrors had no reliable audience tags. Don't propagate derived
     // impressions or summaries from an already-stored snapshot after cutover.
@@ -625,7 +655,10 @@ export const getSnapshot = async (db: SqlExecutor, characterId: string, excludeL
       recallSummary, memoryPalaceInjection: _oldPalace, innerState,
       locationContext, scheduleText, ...rest
     } = snapshot;
-    return { ...rest, char, recentMessages: [] };
+    // Date-proven memory survives for the owner's own 1:1 prompt; everything else stays out.
+    const ownerDmMemory = typeof cutoverMs === 'number'
+      ? provenOwnerDmMemory(snapshot.char, cutoverMs, snapshot.deviceTimeZone) : undefined;
+    return { ...rest, char, recentMessages: [], ...(ownerDmMemory ? { ownerDmMemory } : {}) };
   } catch {
     return null;
   }

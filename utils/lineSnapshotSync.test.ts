@@ -110,6 +110,17 @@ describe('SnapshotSyncService', () => {
     expect(withConfig).not.toContain('SYNTHETIC-ROLE-TOKEN');
   });
 
+  it('新歸檔一則記憶就重推快照', async () => {
+    const sync = await loadSync();
+    sync.requestLineSnapshotSync('app-open');
+    await flush();
+    expect(uploadLineSnapshot).toHaveBeenCalledTimes(1);
+    state = { ...state, characters: [{ ...char, memories: [{ id: 'm1', date: '2026-12-18', summary: '鑰匙放管理室' }] }] };
+    sync.requestLineSnapshotSync('app-open');
+    await flush();
+    expect(uploadLineSnapshot).toHaveBeenCalledTimes(2);
+  });
+
   it('打開 App 時推拉各自獨立：上傳失敗也不擋拉取', async () => {
     uploadLineSnapshot.mockRejectedValue(new Error('Worker 500'));
     const sync = await loadSync();

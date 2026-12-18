@@ -94,6 +94,10 @@ function characterProjection(char: CharacterProfile): unknown {
       disable: book.disable ?? false,
     })),
     memoryPalaceInjection: char.memoryPalaceInjection ?? '',
+    // 新歸檔的記憶要重推，Worker 才能給擁有者 1:1 用上 cutover 之後的記憶。
+    memories: (char.memories ?? []).filter(m => m.mood !== 'palace').map(m => [m.date, m.summary]),
+    refinedMemories: char.refinedMemories ?? null,
+    activeMemoryMonths: char.activeMemoryMonths ?? [],
     // 世界認知（T-27）會進快照片段，變更時要觸發重推。
     worldCognition: char.worldCognition ?? null,
     showThinkingChain: char.showThinkingChain === true,
