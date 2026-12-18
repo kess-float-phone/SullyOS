@@ -9,7 +9,7 @@ import {PRESET_THEMES} from '../components/chat/ChatConstants';
 import {validateScopedCss} from './scopedCss';
 import {WHITEBOX_AI_PROMPT,WHITEBOX_SCOPE_REGEX,WHITEBOX_SCOPE_HINT} from './chatWhitebox';
 
-export const DECORATION_WORKSHOPS=[['whitebox','白框'],['bubbles','气泡'],['avatar','头像框'],['background','聊天背景'],['psyche','心象'],['profile','角色名片'],['sound','提示音'],['collaboration','协同工作'],['date','见面界面'],['story','剧情界面'],['schedule','日程表'],['journal','交换日记']] as const;
+export const DECORATION_WORKSHOPS=[['whitebox','白框'],['bubbles','氣泡'],['avatar','頭像框'],['background','聊天背景'],['psyche','心象'],['profile','角色名片'],['sound','提示音'],['collaboration','協同工作'],['date','見面介面'],['story','劇情介面'],['schedule','日程表'],['journal','交換日記']] as const;
 export type DecorationWorkshop=typeof DECORATION_WORKSHOPS[number][0];
 export const workshopBlock=(category:'avatar'|'background')=>new RegExp(`/\\* sully-composer:${category} \\*/\\n?([\\s\\S]*?)/\\* end-sully-composer:${category} \\*/`,'g');
 export function workshopCss(preset:DecorationPreset,category:DecorationWorkshop){

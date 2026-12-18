@@ -7,7 +7,7 @@ import { generateAvatar } from './defaultAvatar';
 export const DEFAULT_CHARACTER_NAME = '新角色';
 
 /** 新用户的默认名字。它会以「称呼：xxx」进提示词，所以用中文实际值而不是留空。 */
-export const DEFAULT_USER_NAME = '用户';
+export const DEFAULT_USER_NAME = '用戶';
 
 /** 旧版用户资料的默认名字。 */
 export const LEGACY_DEFAULT_USER_NAME = 'User';
@@ -26,7 +26,8 @@ export function clearLegacyDefaultBio<T extends { bio?: string }>(profile: T): T
  */
 export function upgradeLegacyDefaultUser<T extends { name: string; avatar: string; bio?: string }>(profile: T): T {
     let next = clearLegacyDefaultBio(profile);
-    if (next.name === LEGACY_DEFAULT_USER_NAME) {
+    // 简体旧默认名「用户」同样视为没改过名字的默认值，一并换成繁中「用戶」。
+    if (next.name === LEGACY_DEFAULT_USER_NAME || next.name === '用户') {
         next = {
             ...next,
             name: DEFAULT_USER_NAME,

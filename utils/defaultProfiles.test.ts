@@ -75,11 +75,15 @@ describe('OSContext 接上了这几条', () => {
 describe('upgradeLegacyDefaultUser', () => {
     it('renames the legacy default "User" and regenerates its auto avatar', () => {
         const next = upgradeLegacyDefaultUser({ name: 'User', avatar: generateAvatar('User'), bio: 'No description yet.' });
-        expect(next).toEqual({ name: '用户', avatar: generateAvatar('用户'), bio: '' });
+        expect(next).toEqual({ name: '用戶', avatar: generateAvatar('用戶'), bio: '' });
+    });
+    it('renames the simplified default name to traditional', () => {
+        const next = upgradeLegacyDefaultUser({ name: '用户', avatar: generateAvatar('用户'), bio: '' });
+        expect(next).toEqual({ name: '用戶', avatar: generateAvatar('用戶'), bio: '' });
     });
     it('keeps an uploaded avatar and leaves user-chosen names alone', () => {
         const uploaded = { name: 'User', avatar: 'blobref:abc', bio: '' };
-        expect(upgradeLegacyDefaultUser(uploaded)).toEqual({ name: '用户', avatar: 'blobref:abc', bio: '' });
+        expect(upgradeLegacyDefaultUser(uploaded)).toEqual({ name: '用戶', avatar: 'blobref:abc', bio: '' });
         const own = { name: 'Users', avatar: generateAvatar('Users'), bio: 'hi' };
         expect(upgradeLegacyDefaultUser(own)).toBe(own);
     });

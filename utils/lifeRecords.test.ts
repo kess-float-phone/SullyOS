@@ -469,7 +469,7 @@ describe('饮食、饮水与睡眠扩展（关注指标白名单 & 代记）', (
         await DB.saveLifeRecordSettings({ id: 'main', hiddenModules: [], dietVisibleMetrics: ['carb', 'protein'] });
         const selective = await buildLifeRecordInjection(mkChar(), '小满', { forFirePack: false });
         expect(selective).toContain('碳水约');
-        expect(selective).toContain('蛋白质约');
+        expect(selective).toContain('蛋白質约');
         expect(selective).not.toContain('680');
         expect(selective).not.toContain('1400');
     });

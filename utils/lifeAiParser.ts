@@ -14,12 +14,12 @@ export interface DietMetricDef {
 
 export const DIET_METRIC_DEFS: readonly DietMetricDef[] = [
     { key: 'carb', label: '碳水化合物', shortLabel: '碳水', unit: 'g' },
-    { key: 'protein', label: '蛋白质', shortLabel: '蛋白质', unit: 'g' },
-    { key: 'kcal', label: '热量', shortLabel: '热量', unit: 'kcal' },
+    { key: 'protein', label: '蛋白質', shortLabel: '蛋白質', unit: 'g' },
+    { key: 'kcal', label: '熱量', shortLabel: '熱量', unit: 'kcal' },
     { key: 'fat', label: '脂肪', shortLabel: '脂肪', unit: 'g' },
-    { key: 'fiber', label: '膳食纤维', shortLabel: '纤维', unit: 'g' },
+    { key: 'fiber', label: '膳食纖維', shortLabel: '纖維', unit: 'g' },
     { key: 'sugar', label: '糖分', shortLabel: '糖', unit: 'g' },
-    { key: 'sodium', label: '钠', shortLabel: '钠', unit: 'mg' },
+    { key: 'sodium', label: '鈉', shortLabel: '鈉', unit: 'mg' },
     { key: 'caffeine', label: '咖啡因', shortLabel: '咖啡因', unit: 'mg' },
 ] as const;
 

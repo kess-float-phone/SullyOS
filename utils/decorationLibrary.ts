@@ -36,7 +36,7 @@ export async function readDecorationOrigin(key:string):Promise<DecorationOrigin>
  if(origin)return JSON.parse(origin);
  return {kind:'legacy'};
 }
-export const originLabel=(origin:DecorationOrigin)=>origin.kind==='self'?'自制':origin.kind==='remix'?'二改':origin.kind==='imported'?(origin.share?'码导入':'文件导入'):origin.kind==='builtin'?'内置':'旧版预设';
+export const originLabel=(origin:DecorationOrigin)=>origin.kind==='self'?'自製':origin.kind==='remix'?'二改':origin.kind==='imported'?(origin.share?'分享碼匯入':'檔案匯入'):origin.kind==='builtin'?'內置':'舊版預設';
 export function canEditDecoration(origin:DecorationOrigin){return origin.allowRemix!==false;}
 export function canUpdateDecorationOriginal(origin:DecorationOrigin){return ['self','remix','legacy'].includes(origin.kind)&&canEditDecoration(origin);}
 export function combineDecorationOrigins(origins:DecorationOrigin[]):DecorationOrigin{
