@@ -156,7 +156,7 @@ export const ScheduleSquareWidget: React.FC<ScheduleSquareWidgetProps> = ({
 };
 
 /** 还没有今天的日程时，卡片下方说一句怎么才会有（开了「日程与情绪」的角色进私聊时自动生成） */
-const NO_SCHEDULE_HINT = '开启「日程与情绪」后，进私聊就会生成';
+const NO_SCHEDULE_HINT = '開啟「日程與情緒」後，進私聊就會生成';
 
 interface ScheduleHomeWidgetProps {
     schedule: DailySchedule | null;
