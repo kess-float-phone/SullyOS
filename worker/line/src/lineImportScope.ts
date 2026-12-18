@@ -85,13 +85,15 @@ function ownerDmDisplayText(row: LineOutboxRow, owner: string): string | undefin
 }
 
 export function project(row: LineOutboxRow, scope: string, owner: string) {
-  const ownerText = !!owner && row.verified_kind === 'user' && row.role === 'user'
+  const ownerDmRow = !!owner && row.verified_kind === 'user'
     && row.source === 'line' && row.line_user_id === owner && !!row.line_event_id;
-  const allowed = ownerText && row.memory_scope === scope;
+  const ownerText = ownerDmRow && row.role === 'user';
+  // The Worker scopes a reply only after proving its prompt held no group text or activity.
+  const allowed = ownerDmRow && (row.role === 'user' || row.role === 'assistant') && row.memory_scope === scope;
   const displayText = allowed ? undefined : ownerDmDisplayText(row, owner);
   // A rotated scope still excludes this row from memory. Provenance lets the App suppress a
   // previously deleted quote even if its old outbox row was never ACKed.
-  const replaySource = ownerText && row.memory_scope && isFingerprint(row.memory_replay_source)
+  const replaySource = (ownerText || allowed) && row.memory_scope && isFingerprint(row.memory_replay_source)
     ? row.memory_replay_source : undefined;
   return {
     outboxId: row.id, createdAt: row.created_at, role: row.role, source: row.source,

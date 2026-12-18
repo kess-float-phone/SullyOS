@@ -185,6 +185,30 @@ describe('receipt-scoped LINE memory management', () => {
         expect((await listLineConversationMemories(id)).map(r => r.id)).toEqual([list[1].id]);
         await expect(deleteLineConversationMemories(id, [list[0].id])).rejects.toThrow('清單已變更');
     });
+
+    it('scoped character replies: own receipt and label, and a deleted or excluded quote keeps its reply out of memory', async () => {
+        locks();
+        const id = 'line-manager-replies';
+        await seed(id);
+        const reply = (n: number) => ({ ...row(n, '角色回覆 ' + n), role: 'assistant' as const, createdAt: 60 + n });
+        for (const n of [40, 41, 42]) { await receive(row(n), scope, id, binding); await receive(reply(n), scope, id, binding); }
+        const list = await listLineConversationMemories(id);
+        expect(list).toHaveLength(6);
+        expect(list.filter(r => r.original?.startsWith('【LINE 私訊・角色回覆引文】')).map(r => r.original))
+            .toEqual(expect.arrayContaining(['【LINE 私訊・角色回覆引文】\n角色回覆 40']));
+        expect((await listLineChatRecord(id)).filter(r => r.speaker === 'assistant').map(r => r.text))
+            .toEqual(['角色回覆 40', '角色回覆 41', '角色回覆 42']);
+        const quote = (n: number) => list.find(r => r.original === '【LINE 私訊・使用者引文】\n合成 LINE 原文' && r.eventAt === 50 + n)!;
+        await deleteLineConversationMemory(id, quote(40).id);
+        await excludeLineConversationMemories(id, [quote(41).id]);
+        const claimed: string[] = [];
+        for (let job = await claim(scope, id, binding); job; job = await claim(scope, id, binding)) {
+            claimed.push(job.text!); await settle(job, 'empty');
+        }
+        expect(claimed.sort()).toEqual(['合成 LINE 原文', '角色回覆 42'].sort());
+        const states = (await receipts(id)).filter(r => r.role === 'assistant').map(r => [r.eventId, r.state]);
+        expect(states).toEqual(expect.arrayContaining([['event-40', 'opted_out'], ['event-41', 'opted_out'], ['event-42', 'empty']]));
+    });
 });
 
 describe('LINE run folding', () => {

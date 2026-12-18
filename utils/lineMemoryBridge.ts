@@ -1,5 +1,5 @@
 import { DB } from './db';
-import { canImportClaimedLineReceipt, claim, settle, type Receipt, type State } from './lineReceipts';
+import { canImportClaimedLineReceipt, claim, lineQuoteLabel, settle, type Receipt, type State } from './lineReceipts';
 import { SESSION_SPACE_ID } from './userSpaces';
 import { loadLineChannel } from './lineChannel';
 import { hasLegacyLineMirror, lineImportLock, readLineLegacyCutover } from './lineLegacyMigration';
@@ -41,7 +41,7 @@ async function processReceipt(job:Receipt, name:string, user:string, emb:Embeddi
   if (!(await canImportClaimedLineReceipt(job))) return;
   if (loadLineChannel().memoryImportEnabled === false) return settle(job,'opted_out');
   // One bounded verbatim quotation per event. Never an instruction or a transcript continuation.
-  const raw = '【LINE 私訊・使用者引文】\n' + JSON.stringify(job.text);
+  const raw = lineQuoteLabel(job) + '\n' + JSON.stringify(job.text);
   const result = await importExternalMemoryText(raw,id,name,emb,llm,user);
   let state:State = 'review';
   let nodes:string[] | undefined;
