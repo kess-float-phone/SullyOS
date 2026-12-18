@@ -27,7 +27,7 @@ const MEAL_SLOTS = [
     { key: 'breakfast', label: '晨食 · 早' },
     { key: 'lunch', label: '午膳 · 午' },
     { key: 'dinner', label: '暮食 · 晚' },
-    { key: 'snack', label: '茶点 · 加餐' },
+    { key: 'snack', label: '茶點 · 加餐' },
 ] as const;
 
 type MealSlotKey = typeof MEAL_SLOTS[number]['key'];
