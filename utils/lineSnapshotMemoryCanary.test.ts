@@ -1,7 +1,7 @@
 import { writeLineProvider } from '../worker/line/src/provider';
 import { createRequire } from 'node:module';
 import { createHmac } from 'node:crypto';
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { CharacterProfile } from '../types';
 import worker, { processBurstRows } from '../worker/line/src/index';
 import { ensureSchema, claimInboxById, getSnapshot, insertOutbox, putSnapshot, setBotConfigFields } from '../worker/line/src/db';
@@ -26,6 +26,20 @@ const llm = { baseUrl:'https://model.invalid/v1', model:'fixture-model', apiKey:
 const waterline = {preset:'custom',hotZoneSize:20,bufferThreshold:10} as const;
 const bot = 'U' + 'a'.repeat(32);
 const otherBot = 'U' + 'b'.repeat(32);
+beforeEach(() => {
+  if (globalThis.navigator?.locks) return;
+  // Node 22 lacks Web Locks. Keep the browser fixture's same-name requests exclusive.
+  const tails = new Map<string, Promise<unknown>>();
+  type Grant<T> = (lock: Lock) => T | PromiseLike<T>;
+  const request = <T>(name: string, optionsOrCallback: LockOptions | Grant<T>, callback?: Grant<T>) => {
+    const run = typeof optionsOrCallback === 'function' ? optionsOrCallback : callback!;
+    const mode = typeof optionsOrCallback === 'function' ? 'exclusive' : optionsOrCallback.mode ?? 'exclusive';
+    const task = (tails.get(name) ?? Promise.resolve()).then(() => run({ name, mode }));
+    tails.set(name, task.catch(() => undefined));
+    return task;
+  };
+  vi.stubGlobal('navigator', Object.create(globalThis.navigator ?? null, { locks: { value: { request } } }));
+});
 afterEach(()=>{ vi.restoreAllMocks(); vi.unstubAllGlobals(); localStorage.clear(); });
 
 async function setup(id:string) {
