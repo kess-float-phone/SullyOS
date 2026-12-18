@@ -3,10 +3,11 @@ import type { CharacterProfile, MemoryFragment } from '../types';
 import { DB, openDB } from './db';
 import { MemoryNodeDB, MemoryVectorDB } from './memoryPalace/db';
 import type { MemoryNode } from './memoryPalace/types';
-import { claim, receipts, receive, settle } from './lineReceipts';
+import { claim, exportLineMemoryTombstones, receipts, receive, settle } from './lineReceipts';
 import { lineImportLock, sealLineLegacyMirrors } from './lineLegacyMigration';
 import { deleteAllLineConversationMemories, deleteLineConversationMemories, deleteLineConversationMemory, discardPendingLineMemoryReceipts, excludeLineConversationMemories, groupLineConversationRuns, includeLineConversationMemories, listLineChatRecord, listLineConversationMemories, type LineConversationMemoryRow } from './lineConversationMemory';
 import { SESSION_SPACE_ID } from './userSpaces';
+import { readLineReplayTombstones } from './lineSnapshot';
 import { fetchRemoteByRoom, searchVectors } from './memoryPalace/supabaseVector';
 import { loadLineChannel, saveLineChannel } from './lineChannel';
 
@@ -184,6 +185,58 @@ describe('receipt-scoped LINE memory management', () => {
         expect(await deleteLineConversationMemories(id, [list[0].id, list[2].id])).toBe(2);
         expect((await listLineConversationMemories(id)).map(r => r.id)).toEqual([list[1].id]);
         await expect(deleteLineConversationMemories(id, [list[0].id])).rejects.toThrow('清單已變更');
+    });
+
+    it('scoped character replies: own receipt and label, and a deleted or excluded quote keeps its reply out of memory', async () => {
+        locks();
+        const id = 'line-manager-replies';
+        await seed(id);
+        const reply = (n: number) => ({ ...row(n, '角色回覆 ' + n), role: 'assistant' as const, createdAt: 60 + n });
+        for (const n of [40, 41, 42]) { await receive(row(n), scope, id, binding); await receive(reply(n), scope, id, binding); }
+        const list = await listLineConversationMemories(id);
+        expect(list).toHaveLength(6);
+        expect(list.filter(r => r.original?.startsWith('【LINE 私訊・角色回覆引文】')).map(r => r.original))
+            .toEqual(expect.arrayContaining(['【LINE 私訊・角色回覆引文】\n角色回覆 40']));
+        expect((await listLineChatRecord(id)).filter(r => r.speaker === 'assistant').map(r => r.text))
+            .toEqual(['角色回覆 40', '角色回覆 41', '角色回覆 42']);
+        const quote = (n: number) => list.find(r => r.original === '【LINE 私訊・使用者引文】\n合成 LINE 原文' && r.eventAt === 50 + n)!;
+        await deleteLineConversationMemory(id, quote(40).id);
+        await excludeLineConversationMemories(id, [quote(41).id]);
+        const claimed: string[] = [];
+        for (let job = await claim(scope, id, binding); job; job = await claim(scope, id, binding)) {
+            claimed.push(job.text!); await settle(job, 'empty');
+        }
+        expect(claimed.sort()).toEqual(['合成 LINE 原文', '角色回覆 42'].sort());
+        const states = (await receipts(id)).filter(r => r.role === 'assistant').map(r => [r.eventId, r.state]);
+        expect(states).toEqual(expect.arrayContaining([['event-40', 'opted_out'], ['event-41', 'opted_out'], ['event-42', 'empty']]));
+        // The replies are opted out only through their quotes, so the backup carries no exclusion of their own.
+        const hash = async (key: string) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key)))]
+            .map(b => b.toString(16).padStart(2, '0')).join('');
+        const exported = (await exportLineMemoryTombstones())?.replay?.decisions.map(d => d[0]) ?? [];
+        for (const n of [40, 41]) expect(exported).not.toContain(await hash(JSON.stringify([scope, id, 'reply', `event-${n}`])));
+        expect(exported).toContain(await hash(JSON.stringify([scope, id, 'event', 'event-41'])));
+    });
+});
+
+describe('LINE replay tombstones for the Worker', () => {
+    it('a deleted or excluded quote uploads the hash the Worker computes; including it again takes the hash back', async () => {
+        locks();
+        const id = 'line-replay-tombstones';
+        await seed(id);
+        for (const n of [70, 71, 72]) await receive(row(n), scope, id, binding);
+        const hash = async (eventId: string) => [...new Uint8Array(await crypto.subtle.digest('SHA-256',
+            new TextEncoder().encode(JSON.stringify([scope, id, 'event', eventId]))))].map(b => b.toString(16).padStart(2, '0')).join('');
+        const rowFor = async (n: number) => (await listLineConversationMemories(id)).find(r => r.eventAt === 50 + n)!;
+        await deleteLineConversationMemory(id, (await rowFor(70)).id);
+        await excludeLineConversationMemories(id, [(await rowFor(71)).id]);
+        let tombstones = await readLineReplayTombstones();
+        expect(tombstones).toEqual(expect.arrayContaining([await hash('event-70'), await hash('event-71')]));
+        expect(tombstones).not.toContain(await hash('event-72'));
+        expect(tombstones.every(t => /^[0-9a-f]{64}$/.test(t))).toBe(true);
+        await includeLineConversationMemories(id, [(await rowFor(71)).id]);
+        tombstones = await readLineReplayTombstones();
+        expect(tombstones).toContain(await hash('event-70'));
+        expect(tombstones).not.toContain(await hash('event-71'));
     });
 });
 

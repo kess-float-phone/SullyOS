@@ -29,9 +29,12 @@ import {
 } from '../utils/youtubeMusic';
 
 /* ───────────── 类型 ───────────── */
+/** 播放模式：列表循環／隨機播放／單曲循環（播放頁切換，存 MusicCfg 持久化）。 */
+export type MusicPlayMode = 'loop' | 'shuffle' | 'single';
+
 export interface MusicCfg {
   /**
-   * YouTube Data API v3 的 Key（BYOK：用户在音乐设置里自己粘贴，和橘子汽水
+   * YouTube Data API v3 的 Key（BYOK：使用者在連線設定裡自己貼上，和橘子汽水
    * Key 同一个做法）。每个部署的人贴自己的 Key，不用搭服务器就能用 YouTube
    * 搜歌；没填时搜索走 Worker 代理（Worker 读自己的 YOUTUBE_API_KEY
    * Secret），代理只是可选项。绝不放 VITE_ 环境变量。备份时按
@@ -40,6 +43,12 @@ export interface MusicCfg {
   youtubeApiKey: string;
   onlineSource?: 'youtube' | 'apple-music';
   appleMusicDeveloperToken?: string;
+  /**
+   * 播放模式（T-45 收編）：原本只是 MusicProvider 的 useState、重開 App 就回
+   * 列表循環；現在跟連線憑證同一份設定持久化，播放頁切換即寫回。舊資料沒有
+   * 這欄時預設 'loop'（與收編前行為一致）。
+   */
+  playMode?: MusicPlayMode;
 }
 
 export interface Song {
@@ -108,6 +117,25 @@ const saveLocalAlbum = (songs: Song[]) => {
 // YouTube 搜索走 Worker 代理（没填 Key 时）用的就是中心代理地址（设置 → 网络代理）。
 export const MUSIC_DEFAULT_CFG: MusicCfg = {
   youtubeApiKey: '',
+  playMode: 'loop',
+};
+
+/**
+ * 把讀到的原始設定正規化成 MusicCfg：補預設、丟掉已移除的舊欄位
+ * （cookie / quality / workerUrl）、playMode 不是合法值就回預設。
+ * 舊版只有 3 欄位的資料照樣可讀。
+ */
+export const normalizeMusicCfg = (raw: unknown): MusicCfg => {
+  const parsed = raw && typeof raw === 'object' ? raw as Record<string, unknown> : {};
+  const { cookie: _cookie, quality: _quality, workerUrl: _workerUrl, ...rest } =
+    parsed as MusicCfg & { cookie?: unknown; quality?: unknown; workerUrl?: unknown };
+  void _cookie; void _quality; void _workerUrl;
+  const cfg: MusicCfg = { ...MUSIC_DEFAULT_CFG, ...rest };
+  if (typeof cfg.youtubeApiKey !== 'string') cfg.youtubeApiKey = '';
+  if (cfg.playMode !== 'loop' && cfg.playMode !== 'shuffle' && cfg.playMode !== 'single') {
+    cfg.playMode = MUSIC_DEFAULT_CFG.playMode;
+  }
+  return cfg;
 };
 
 /* ───────────── 工具 ───────────── */
@@ -129,11 +157,7 @@ const loadCfg = (): MusicCfg => {
         if (localStorage.getItem(LS_CFG_KEY) === raw) localStorage.setItem(LS_CFG_KEY, cleaned);
       } catch { /* export guard still protects storage when cleanup fails */ }
     }
-    const cfg = { ...MUSIC_DEFAULT_CFG, ...JSON.parse(cleaned) };
-    // 旧版配置里可能还留着已移除的网易云字段（cookie / quality / workerUrl），读出来直接丢掉。
-    const { cookie: _cookie, quality: _quality, workerUrl: _workerUrl, ...rest } = cfg as MusicCfg & { cookie?: unknown; quality?: unknown; workerUrl?: unknown };
-    void _cookie; void _quality; void _workerUrl;
-    return rest as MusicCfg;
+    return normalizeMusicCfg(JSON.parse(cleaned));
   } catch { return { ...MUSIC_DEFAULT_CFG }; }
 };
 
@@ -248,7 +272,7 @@ export const parseLyric = (txt: string): LyricLine[] => {
 };
 
 /* ───────────── Context 定义 ───────────── */
-type PlayMode = 'loop' | 'shuffle' | 'single';
+type PlayMode = MusicPlayMode;
 
 interface MusicContextType {
   cfg: MusicCfg;
@@ -474,32 +498,40 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     toastHandlerRef.current = h;
   }, []);
 
-  // 「喜欢」只有本地歌这一条路：在 localAlbum（「一起写的歌」）里就算喜欢，
-  // 不在就不喜欢；toggle = add/remove。YouTube 的歌没有喜欢列表。
+  // legacy liked 只管本地生成歌：在 localAlbum（「一起寫的歌」）裡就算喜歡。
+  // 播放頁收藏（T-44）重新定義為加入「我的收藏」預設歌單（utils/myPlaylists），
+  // liked 判定由 MusicApp 合併查使用者歌單；這裡只保留本地生成歌的原行為。
   const liked = !!current && current.local && localAlbumSongs.some(s => s.id === current.id);
   const toggleLike = useCallback(async () => {
     if (!current) return false;
-    // YouTube 的歌没有喜欢列表
-    if (current.source === 'youtube') { toast('YouTube 的歌不能收进喜欢', 'info'); return false; }
+    // 串流歌與匯入檔不進「一起寫的歌」；收藏走播放頁愛心加入「我的收藏」。
+    if (current.source === 'youtube' || current.source === 'apple-music' || current.localFileId != null) {
+      toast('在播放頁點愛心，就能收藏進「我的收藏」', 'info');
+      return false;
+    }
     // ── 本地歌：toggle from album ──
     if (current.local) {
       const inAlbum = localAlbumSongs.some(s => s.id === current.id);
       if (inAlbum) {
         removeLocalSong(current.id);
-        toast('已从「一起写的歌」移除', 'info');
+        toast('已從「一起寫的歌」移除', 'info');
       } else {
         addLocalSong(current);
-        toast('已加入「一起写的歌」', 'success');
+        toast('已加入「一起寫的歌」', 'success');
       }
       return true;
     }
-    // 既不是本地也不是 YouTube 的歌（旧队列里残留的已移除音源）不可操作。
-    toast('这首歌已不可用', 'error');
+    // 既不是本地生成歌也不是串流歌（舊佇列殘留的已移除音源）不可操作。
+    toast('這首歌已不可用', 'error');
     return false;
   }, [current, localAlbumSongs, addLocalSong, removeLocalSong, toast]);
 
-  // 播放模式
-  const [playMode, setPlayMode] = useState<PlayMode>('loop');
+  // 播放模式：收編進 MusicCfg 持久化（T-45），播放頁切換即寫回設定，
+  // 重開 App 沿用上次的模式；舊資料沒有 playMode 時預設列表循環。
+  const playMode: PlayMode = cfg.playMode ?? 'loop';
+  const setPlayMode = useCallback((mode: PlayMode) => {
+    setCfg({ ...loadCfg(), playMode: mode });
+  }, [setCfg]);
 
   // 一起听 - char 加入后在 miniPlayer / 播放页显示徽标；切歌 / 结束自动清空
   const [listeningTogetherWith, setListeningTogetherWith] = useState<string[]>([]);

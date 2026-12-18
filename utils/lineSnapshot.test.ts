@@ -22,8 +22,14 @@ const receiveMock = vi.hoisted(() => vi.fn(async (row:any, scope:string, id:stri
   receiptStore.set(key,row.id);
   return {id:row.id, inserted:!existing};
 }));
-vi.mock('./lineReceipts',()=>({ receive:receiveMock, expireReceipts:async()=>{} }));
+vi.mock('./lineReceipts',()=>({ receive:receiveMock, expireReceipts:async()=>{}, exportLineMemoryTombstones:async()=>undefined }));
 vi.mock('./lineMemoryBridge',()=>({runLineMemoryBridge:vi.fn()}));
+const cutoverOverride = vi.hoisted(() => ({ value: null as null | { cutoff: number } }));
+vi.mock('./lineLegacyMigration', async importOriginal => {
+  const actual = await importOriginal<typeof import('./lineLegacyMigration')>();
+  return { ...actual, readLineLegacyCutover: async (id: string) =>
+    cutoverOverride.value ? { ...cutoverOverride.value, scope: 'a'.repeat(64), binding: 'b', charId: id, id: 0, version: 1, archived: 0 } : actual.readLineLegacyCutover(id) };
+});
 const scope='a'.repeat(64);
 
 const config = { workerUrl: 'https://sullyos-line.example.workers.dev', token: 'tok', characterId: 'char-1', enabled: true };
@@ -50,6 +56,7 @@ function makeUser(overrides: Record<string, unknown> = {}): any {
 }
 
 beforeEach(() => {
+  cutoverOverride.value = null;
   vi.resetModules();
   vi.clearAllMocks();
   receiptStore.clear();
@@ -334,5 +341,47 @@ describe('buildLineSnapshot：快照白名單（私聊原文與定位預設不�
     // Worker 不讀的欄位根本不在白名單裡。
     expect('avatar' in snapshot.char).toBe(false);
     expect('appLockEnabled' in snapshot.char).toBe(false);
+  });
+});
+
+describe('readOwnerDmPalaceNodes：cutover 之後最重要的記憶宮殿節點（唯讀）', () => {
+  const cutoff = Date.parse('2026-12-16T10:00:00+08:00');
+  const node = (id: string, createdAt: number, importance: number, extra: Record<string, unknown> = {}) =>
+    ({ id, charId: 'char-1', content: id, room: 'living_room', tags: [], importance, mood: 'calm', embedded: true,
+      createdAt, lastAccessedAt: createdAt, accessCount: 0, ...extra });
+
+  it('keeps extracted nodes dated after the cutover, most important first, at most 8; leaves the rest out', async () => {
+    cutoverOverride.value = { cutoff };
+    const { MemoryNodeDB } = await import('./memoryPalace/db');
+    const getByCharId = vi.spyOn(MemoryNodeDB, 'getByCharId').mockResolvedValue([
+      node('BEFORE', cutoff - 1, 10),
+      node('DIGESTED', cutoff + 10, 10, { origin: 'digestion' }),
+      node('DERIVED', cutoff + 10, 10, { sourceId: 'x' }),
+      node('BOX', cutoff + 10, 10, { isBoxSummary: true }),
+      node('IMPORTED', cutoff + 10, 10, { legacyCsy: { originalId: 'o', title: 't', originalContent: 'c' } }),
+      node('FUTURE', Date.now() + 86_400_000, 10),
+      node('OLD-MESSAGE', cutoff + 10, 10, { relativeTimeAnchor: { dateKey: '2026-12-01', source: 'message' } }),
+      node('NO-DATE', Number.NaN, 10),
+      ...Array.from({ length: 9 }, (_, i) => node('AFTER-' + i, cutoff + 1000 + i, i + 1)),
+    ] as never);
+    const { readOwnerDmPalaceNodes, buildLineSnapshot } = await import('./lineSnapshot');
+    const nodes = await readOwnerDmPalaceNodes(makeChar({ memoryPalaceEnabled: true }));
+    expect(getByCharId).toHaveBeenCalledWith('char-1');
+    expect(nodes.map(n => n.content)).toEqual(['AFTER-8', 'AFTER-7', 'AFTER-6', 'AFTER-5', 'AFTER-4', 'AFTER-3', 'AFTER-2', 'AFTER-1']);
+    expect(Object.keys(nodes[0]).sort()).toEqual(['content', 'createdAt', 'importance']);
+    const snap = await buildLineSnapshot(makeChar({ memoryPalaceEnabled: true }), { name: 'Kess' } as never, globalApi);
+    expect(snap.ownerDmPalace?.map(n => n.content)).toEqual(nodes.map(n => n.content));
+  });
+
+  it('sends nothing with the palace off or without a sealed cutover', async () => {
+    const { MemoryNodeDB } = await import('./memoryPalace/db');
+    vi.spyOn(MemoryNodeDB, 'getByCharId').mockResolvedValue([node('AFTER', cutoff + 1000, 9)] as never);
+    const { readOwnerDmPalaceNodes, buildLineSnapshot } = await import('./lineSnapshot');
+    cutoverOverride.value = { cutoff };
+    expect(await readOwnerDmPalaceNodes(makeChar({ memoryPalaceEnabled: false }))).toEqual([]);
+    cutoverOverride.value = null;
+    expect(await readOwnerDmPalaceNodes(makeChar({ memoryPalaceEnabled: true }))).toEqual([]);
+    const snap = await buildLineSnapshot(makeChar({ memoryPalaceEnabled: true }), { name: 'Kess' } as never, globalApi);
+    expect('ownerDmPalace' in snap).toBe(false);
   });
 });

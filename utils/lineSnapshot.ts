@@ -12,7 +12,7 @@ import { LINE_RECORD_CHANGED_EVENT } from './lineChatDisplay';
 import { resolveDialogueApi } from './characterApi';
 import { getLastInnerState } from './emotionState';
 import { getCachedUserHolidayReminder } from './userHolidays';
-import { receive, expireReceipts, discardPendingLineMemoryReceipts } from './lineReceipts';
+import { receive, expireReceipts, discardPendingLineMemoryReceipts, exportLineMemoryTombstones } from './lineReceipts';
 import { isLineReplayFingerprint } from './lineMemoryBackup';
 import type { APIConfig, ApiPreset, CharacterProfile, UserProfile } from '../types';
 import { bindingVersion, lineAuthHeaders, loadLineChannel, type LineChannelConfig } from './lineChannel';
@@ -64,6 +64,11 @@ export interface LineSnapshotPayload {
   deviceTimeZone?: string;
   memoryPalaceInjection?: string;
   recallSummary?: string;
+  /** Hashes only, never text: the LINE quotes this space deleted or excluded, keyed as
+   *  lineReceipts keys them, so the Worker leaves those turns out of the owner 1:1 history. */
+  replayTombstones?: string[];
+  /** Owner 1:1 only: the most important palace nodes created after the LINE cutover. The Worker re-checks the cutover. */
+  ownerDmPalace?: OwnerDmPalaceNode[];
   lastInteractionTs?: number;
   /** 世界認知（T-27）：同一份設定在瀏覽器預算的各場景片段（LINE 私訊／LINE 群聊／
    *  Threads 公開），Worker 原樣拼入、不各平台重設。開關預設關：關閉時不組此欄位。 */
@@ -152,15 +157,53 @@ export function computeLineSnapshotContentHash(content: Omit<LineSnapshotPayload
 /** 世界書不預篩關鍵字，讓 Worker 能用當前 LINE 輸入匹配。
  * 原文不從 App 上傳：舊 outbox 只有 sender user ID，擁有者也能在群組發言。
  * 將來如需多輪 LINE 上下文，應在 Worker 內按可信房間和收件者讀取已送出原文。 */
+export type OwnerDmPalaceNode = { content: string; createdAt: number; importance: number };
+export const OWNER_DM_PALACE_LIMIT = 8;
+
+/**
+ * Read-only: the existing palace nodes of this character with the highest importance, created
+ * after the LINE cutover. No recall, no model call. Derived, summarized or imported nodes and
+ * nodes whose own date can't be shown to be after the cutover stay out.
+ */
+export async function readOwnerDmPalaceNodes(char: CharacterProfile): Promise<OwnerDmPalaceNode[]> {
+  if (!char.memoryPalaceEnabled) return [];
+  const cutover = await readLineLegacyCutover(char.id);
+  if (!cutover || !Number.isSafeInteger(cutover.cutoff)) return [];
+  const cutoverDay = new Intl.DateTimeFormat('en-CA').format(cutover.cutoff);
+  const now = Date.now();
+  const { MemoryNodeDB } = await import('./memoryPalace/db');
+  return (await MemoryNodeDB.getByCharId(char.id))
+    .filter(node => typeof node.content === 'string' && node.content.trim() !== ''
+      && Number.isFinite(node.createdAt) && node.createdAt > cutover.cutoff && node.createdAt <= now
+      && Number.isFinite(node.importance)
+      && (node.origin ?? 'extraction') === 'extraction' && !node.sourceId && !node.isBoxSummary && !node.legacyCsy
+      && !(node.relativeTimeAnchor && !(node.relativeTimeAnchor.dateKey >= cutoverDay)))
+    .sort((a, b) => b.importance - a.importance || b.createdAt - a.createdAt)
+    .slice(0, OWNER_DM_PALACE_LIMIT)
+    .map(node => ({ content: node.content, createdAt: node.createdAt, importance: node.importance }));
+}
+
+/** Deleted and still-excluded LINE quotes, from the same tombstones the backup exports.
+ *  A read failure throws: uploading without them would let deleted turns back into a prompt. */
+export async function readLineReplayTombstones(): Promise<string[]> {
+  const replay = (await exportLineMemoryTombstones())?.replay;
+  if (!replay) return [];
+  return [...new Set([...replay.deleted, ...replay.decisions.filter(d => d[2]).map(d => d[0])])].sort();
+}
+
 export const buildLineSnapshot = async (
   char: CharacterProfile,
   user: UserProfile,
   globalApi: APIConfig,
   presets?: readonly ApiPreset[],
+  tombstones?: string[],
+  palace?: OwnerDmPalaceNode[],
 ): Promise<LineSnapshotPayload> => {
-  const [scheduleText, anniversaryHint] = await Promise.all([
+  const [scheduleText, anniversaryHint, replayTombstones, ownerDmPalace] = await Promise.all([
     ContextBuilder.buildCurrentScheduleContext(char).catch(() => ''),
     ContextBuilder.todayAnniversaryHint(char.id).catch(() => ''),
+    tombstones ?? readLineReplayTombstones(),
+    palace ?? readOwnerDmPalaceNodes(char),
   ]);
   const recentMessages: LineSnapshotPayload['recentMessages'] = [];
   const lastInteractionTs = Date.now();
@@ -196,6 +239,8 @@ export const buildLineSnapshot = async (
     deviceTimeZone,
     memoryPalaceInjection: '',
     recallSummary: '',
+    replayTombstones,
+    ...(ownerDmPalace.length ? { ownerDmPalace } : {}),
     // 世界認知開關開啟才帶片段；關閉時 undefined、快照與現行一致。
     worldCognitionText: (() => {
       const linePrivate = buildWorldCognitionPrompt(char.worldCognition, 'line-private');
@@ -343,12 +388,12 @@ function parseLineOutboxPage(value: unknown, scope: string): LineOutboxPage {
       || (lineUserId !== null && typeof lineUserId !== 'string')) throw mismatch();
     const decision = row.decision;
     if (decision === 'owner-text') {
-      if (role !== 'user' || row.chatType !== 'user' || row.scope !== scope
+      if ((role !== 'user' && role !== 'assistant') || row.chatType !== 'user' || row.scope !== scope
           || !lineEventId?.trim() || !content.trim()) throw mismatch();
     } else if (decision !== 'excluded' || content !== '' || row.scope !== null) throw mismatch();
     const replaySource = row.replaySource;
     if (replaySource !== undefined && (!isLineReplayFingerprint(replaySource)
-        || role !== 'user' || row.chatType !== 'user' || !lineEventId?.trim() || lineUserId !== null)) throw mismatch();
+        || (role !== 'user' && decision !== 'owner-text') || row.chatType !== 'user' || !lineEventId?.trim() || lineUserId !== null)) throw mismatch();
     // 舊 Worker 不送 displayText；只給私聊唯讀顯示用，格式不對就當沒有，不擋同步。
     const displayText = decision === 'excluded' && typeof row.displayText === 'string'
       && row.displayText.trim() && row.displayText.length <= 5000 ? row.displayText : undefined;

@@ -439,13 +439,33 @@ function provenOwnerDmMemory(char, cutoverMs, timeZone) {
     activeMemoryMonths: (char.activeMemoryMonths || []).filter((m) => months.has(m))
   };
 }
+var OWNER_DM_PALACE_LIMIT = 8;
+var palaceDay = (ms, timeZone) => {
+  const format = (zone) => new Intl.DateTimeFormat("zh-CN", { timeZone: zone, year: "numeric", month: "numeric", day: "numeric" }).formatToParts(ms).reduce((out, part) => ({ ...out, [part.type]: part.value }), {});
+  let parts;
+  try {
+    parts = format(timeZone || "UTC");
+  } catch {
+    parts = format("UTC");
+  }
+  return `${parts.year}\u5E74${parts.month}\u6708${parts.day}\u65E5`;
+};
+function provenOwnerDmPalace(nodes, cutoverMs, timeZone) {
+  if (!Array.isArray(nodes)) return void 0;
+  const proven = nodes.filter((node) => !!node && typeof node === "object" && typeof node.content === "string" && node.content.trim() !== "" && Number.isFinite(node.createdAt) && node.createdAt > cutoverMs && Number.isFinite(node.importance)).sort((a, b) => b.importance - a.importance || b.createdAt - a.createdAt).slice(0, OWNER_DM_PALACE_LIMIT);
+  if (!proven.length) return void 0;
+  return `### \u8BB0\u5FC6\u5BAB\u6BBF (Memory Palace)
+\u4EE5\u4E0B\u662F\u4F60\u8BB0\u5F97\u7684\u51E0\u4EF6\u91CD\u8981\u7684\u4E8B\uFF0C\u5B83\u4EEC\u53EF\u80FD\u5F71\u54CD\u4F60\u6B64\u523B\u7684\u611F\u53D7\u548C\u53CD\u5E94\uFF1A
+
+` + proven.map((node) => `- [${palaceDay(node.createdAt, timeZone)}] ${node.content.trim().slice(0, 500)}`).join("\n") + "\n";
+}
 var getSnapshot = async (db, characterId, excludeLegacy = false, cutoverMs) => {
   const row = await db.prepare(
     `SELECT snapshot_json FROM line_context_snapshots WHERE character_id = ?`
   ).bind(characterId).first();
   if (!row) return null;
   try {
-    const { ownerDmMemory: _uploaded, ...snapshot } = JSON.parse(row.snapshot_json);
+    const { ownerDmMemory: _uploaded, ownerDmPalace, ...snapshot } = JSON.parse(row.snapshot_json);
     if (!excludeLegacy) return snapshot;
     const {
       memories,
@@ -466,7 +486,8 @@ var getSnapshot = async (db, characterId, excludeLegacy = false, cutoverMs) => {
       scheduleText,
       ...rest
     } = snapshot;
-    const ownerDmMemory = typeof cutoverMs === "number" ? provenOwnerDmMemory(snapshot.char, cutoverMs, snapshot.deviceTimeZone) : void 0;
+    const palace = typeof cutoverMs === "number" ? provenOwnerDmPalace(ownerDmPalace, cutoverMs, snapshot.deviceTimeZone) : void 0;
+    const ownerDmMemory = typeof cutoverMs === "number" ? { ...provenOwnerDmMemory(snapshot.char, cutoverMs, snapshot.deviceTimeZone), ...palace ? { memoryPalaceInjection: palace } : {} } : void 0;
     return { ...rest, char, recentMessages: [], ...ownerDmMemory ? { ownerDmMemory } : {} };
   } catch {
     return null;
@@ -919,6 +940,25 @@ async function readVerifiedOwnerDmHistory(db, characterId, ownerId, excludeEvent
   ).bind(characterId, ownerId, sinceMs, ...excluded, limit).all();
   return results.reverse();
 }
+var sha256 = async (text) => Array.from(
+  new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text))),
+  (byte) => byte.toString(16).padStart(2, "0")
+).join("");
+async function withoutReplayTombstones(rows, characterId, tombstones) {
+  if (!tombstones?.length) return rows;
+  const blocked = new Set(tombstones);
+  const hit = async (row, kind) => !!row.memory_scope && !!row.line_event_id && blocked.has(await sha256(JSON.stringify([row.memory_scope, characterId, kind, row.line_event_id])));
+  const drop = /* @__PURE__ */ new Set();
+  const droppedEvents = /* @__PURE__ */ new Set();
+  for (const row of rows) if (row.role === "user" && await hit(row, "event")) {
+    drop.add(row.id);
+    droppedEvents.add(row.line_event_id);
+  }
+  for (const row of rows) {
+    if (row.role !== "user" && (row.line_event_id && droppedEvents.has(row.line_event_id) || await hit(row, "reply"))) drop.add(row.id);
+  }
+  return rows.filter((row) => !drop.has(row.id));
+}
 async function listVerifiedOwnerDmOutbox(db, characterId, ownerId, sinceMs, limit = 100, after) {
   if (after) {
     const { results: results2 } = await db.prepare(
@@ -1158,10 +1198,11 @@ function ownerDmDisplayText(row, owner) {
   return ownerDm && row.content ? row.content.slice(0, DISPLAY_TEXT_MAX) : void 0;
 }
 function project(row, scope, owner) {
-  const ownerText = !!owner && row.verified_kind === "user" && row.role === "user" && row.source === "line" && row.line_user_id === owner && !!row.line_event_id;
-  const allowed = ownerText && row.memory_scope === scope;
+  const ownerDmRow = !!owner && row.verified_kind === "user" && row.source === "line" && row.line_user_id === owner && !!row.line_event_id;
+  const ownerText = ownerDmRow && row.role === "user";
+  const allowed = ownerDmRow && (row.role === "user" || row.role === "assistant") && row.memory_scope === scope;
   const displayText = allowed ? void 0 : ownerDmDisplayText(row, owner);
-  const replaySource = ownerText && row.memory_scope && isFingerprint(row.memory_replay_source) ? row.memory_replay_source : void 0;
+  const replaySource = (ownerText || allowed) && row.memory_scope && isFingerprint(row.memory_replay_source) ? row.memory_replay_source : void 0;
   return {
     outboxId: row.id,
     createdAt: row.created_at,
@@ -5678,7 +5719,7 @@ var selectBurstChain = (candidates, primary, windowMs) => {
   }
   return [...before, ...rows].sort((a, b) => a.event_timestamp_ms - b.event_timestamp_ms);
 };
-var writeOutboxBurst = async (env, characterId, rows, replyText, nowMs4, userContents) => {
+var writeOutboxBurst = async (env, characterId, rows, replyText, nowMs4, userContents, replyScope) => {
   for (let i = 0; i < rows.length; i++) {
     await insertOutbox(env.DB, {
       character_id: characterId,
@@ -5703,6 +5744,10 @@ var writeOutboxBurst = async (env, characterId, rows, replyText, nowMs4, userCon
     line_event_id: rows[0].id,
     line_user_id: rows[0].user_id,
     verified_kind: rows[0].verified_kind,
+    // Set only when processBurstRows proved this reply's prompt carried no group text or activity.
+    // The source is the paired owner quote's, so deleting that quote keeps this reply out too.
+    memory_scope: replyScope,
+    memory_replay_source: replyScope ? replaySourceForCharacter(rows[0].memory_replay_source, characterId) : void 0,
     created_at: nowMs4 + rows.length
   });
 };
@@ -5829,7 +5874,11 @@ var processBurstRows = async (env, rows, deps = {}) => {
   }
   const ownerDm = route ? route.origin === "line_dm" : !!ownerUserId && rows.every((row) => activityLineRoute(row, env, ownerUserId)?.origin === "line_dm");
   const cutover = readCutover(env);
-  const dmHistory = ownerDm && cutover !== null ? (await readVerifiedOwnerDmHistory(env.DB, characterId, ownerUserId, rows.map((row) => row.id), 30, cutover ?? 0)).map((message) => ({ role: message.role, content: message.content, timestamp: message.created_at })) : route || cutover !== void 0 ? [] : snapshot.recentMessages;
+  const dmHistory = ownerDm && cutover !== null ? (await withoutReplayTombstones(
+    await readVerifiedOwnerDmHistory(env.DB, characterId, ownerUserId, rows.map((row) => row.id), 60, cutover ?? 0),
+    characterId,
+    snapshot.replayTombstones
+  )).slice(-30).map((message) => ({ role: message.role, content: message.content, timestamp: message.created_at })) : route || cutover !== void 0 ? [] : snapshot.recentMessages;
   const incoming = userContents.map((content) => ({ role: "user", content }));
   const messages = route?.origin === "line_group" ? groupActivityMessages(env, incoming) : buildLineCharacterRequest({
     ...snapshot,
@@ -5840,10 +5889,13 @@ var processBurstRows = async (env, rows, deps = {}) => {
     ...dmHistory.map((m) => ({ role: m.role, content: m.content })),
     ...incoming
   ], { burstCount: rows.length, group: isGroup });
+  let carriedGroupActivity = false;
   if (route && activityScope) {
     const at = now();
+    const facts = await readActivityFacts(env.DB, activityScope, at);
+    carriedGroupActivity = projectActivityFacts(facts, route.origin).some((fact) => fact.origin === "line_group");
     const timeline = buildActivityPrompt(
-      await readActivityFacts(env.DB, activityScope, at),
+      facts,
       route.origin,
       at,
       route.origin === "line_dm" ? snapshot.deviceTimeZone : void 0
@@ -5852,6 +5904,7 @@ var processBurstRows = async (env, rows, deps = {}) => {
 
 ${timeline}` };
   }
+  const replyScope = ownerDm && typeof cutover === "number" && !carriedGroupActivity && rows[0].memory_scope && rows.every((row) => row.memory_scope === rows[0].memory_scope) ? rows[0].memory_scope ?? void 0 : void 0;
   const dialogueApi = snapshot.dialogueApi || snapshot.char.dialogueApi;
   const buildBody = (model) => buildDialogueRequestBody({ ...dialogueApi, model }, snapshot.thinkingActive ?? !!snapshot.char.showThinkingChain, messages);
   let replyText;
@@ -5873,7 +5926,7 @@ ${timeline}` };
   deps.log?.("generated", { burst: rows.length });
   const sent = await publish(replyText, false, false);
   if (!sent.ok) return sent;
-  if (syncOwnerHistory) await writeOutboxBurst(env, characterId, rows, sent.text, now(), userSummaries);
+  if (syncOwnerHistory) await writeOutboxBurst(env, characterId, rows, sent.text, now(), userSummaries, replyScope);
   deps.log?.("finalize_done", { kind: sent.kind, burst: rows.length });
   return { ok: true, note: route ? "\u5DF2\u7D71\u4E00\u56DE\u8986" : `\u5DF2\u7D71\u4E00\u56DE\u8986 ${rows.length} \u5247\uFF08${sent.kind}\uFF09\uFF1A${sent.text.slice(0, 80)}` };
 };
@@ -6253,6 +6306,7 @@ var handleSnapshot = async (request, env) => {
     return json6({ error: "invalid snapshot" }, 400);
   }
   snapshot = JSON.parse(JSON.stringify(snapshot, (key, value) => /^(?:api[_-]?key|token|authorization|(?:client|channel)[_-]?secret|access[_-]?token|refresh[_-]?token|bearer[_-]?token)$/i.test(key) ? void 0 : value));
+  snapshot.replayTombstones = Array.isArray(snapshot.replayTombstones) ? snapshot.replayTombstones.filter((hash) => typeof hash === "string" && /^[0-9a-f]{64}$/.test(hash)) : void 0;
   await ensureProviderBindingPolicy(env);
   await putSnapshot(env.DB, snapshot, Date.now());
   await setBotConfigFields(env.DB, { character_id: snapshot.characterId }, Date.now());

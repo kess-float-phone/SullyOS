@@ -1,7 +1,7 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useOS } from '../context/OSContext';
-import { useMusic, Song } from '../context/MusicContext';
+import { useMusic, Song, type MusicCfg } from '../context/MusicContext';
 import { musicTrackToSong, youtubeSearchItemToTrack, type YouTubeSearchItem } from '../utils/youtubeMusic';
 import { DB } from '../utils/db';
 import { trackEvent } from '../utils/analytics';
@@ -12,11 +12,17 @@ import {
   SubActions, FIELD_BORDER,
 } from './music/MusicUI';
 import CharacterPlaylistPage from './music/CharacterPlaylistPage';
+import MyPlaylistsPage, { AddToMyPlaylistSheet } from './music/MyPlaylistsPage';
+import {
+  isPlayerLiked, loadMyPlaylists, myPlaylistSongFromSong, myPlaylistSongFromYouTubeItem,
+  saveMyPlaylists, setFavoriteSong, type MyPlaylist, type MyPlaylistSong,
+} from '../utils/myPlaylists';
 import LocalLibraryPage from './music/LocalLibraryPage';
 import YouTubeConnectPanel from './music/YouTubeConnectPanel';
 import AppleMusicSearchPanel from './music/AppleMusicSearchPanel';
 import LyricVersionSheet from './music/LyricVersionSheet';
-import { YOUTUBE_PLAYER_BOTTOM } from '../components/os/YoutubeMiniPlayer';
+import { YOUTUBE_PLAYER_BOTTOM, YOUTUBE_PLAYER_RESERVE } from '../components/os/YoutubeMiniPlayer';
+import { setMusicSubview } from '../utils/musicPlayerSurface';
 import { guessSongFromYouTube } from '../utils/lrclib';
 import { shareOrDownloadBlob } from '../utils/shareExport';
 
@@ -28,7 +34,7 @@ const fmtTime = (s: number) => {
   return `${m}:${ss.toString().padStart(2, '0')}`;
 };
 
-type View = 'search' | 'settings' | 'player' | 'local' | 'youtube' | 'playlists';
+type View = 'search' | 'settings' | 'player' | 'local' | 'youtube' | 'playlists' | 'my-playlists';
 
 /** 一起听 — 用户主动邀请角色一起听当前这首。
  * 角色加入后会在聊天里收到这首歌（经 ListeningSession 进 prompt），
@@ -124,6 +130,32 @@ const MusicApp: React.FC = () => {
   const [showYtKey, setShowYtKey] = useState(false);
   // YouTube 搜歌状态
   const [ytResults, setYtResults] = useState<YouTubeSearchItem[]>([]);
+  // 搜尋結果「＋」加入我的歌單 sheet（T-43）
+  const [addToMyPlaylistSong, setAddToMyPlaylistSong] = useState<MyPlaylistSong | null>(null);
+  // 播放頁收藏（T-44）：收藏＝加入「我的收藏」預設歌單（T-43 store），
+  // 愛心判定查使用者歌單，本地生成歌相容既有 liked（一起寫的歌）。
+  const [myPlaylists, setMyPlaylists] = useState<MyPlaylist[]>(() => loadMyPlaylists());
+  const refreshMyPlaylists = useCallback(() => setMyPlaylists(loadMyPlaylists()), []);
+  // 切歌／進播放頁時重讀（歌單頁或加入 sheet 可能剛改過 store）
+  useEffect(() => { refreshMyPlaylists(); }, [current?.id, refreshMyPlaylists]);
+  const currentSnapshot = current ? myPlaylistSongFromSong(current) : null;
+  const playerLiked = !!currentSnapshot && isPlayerLiked(myPlaylists, currentSnapshot, liked);
+  const togglePlayerFavorite = useCallback(async () => {
+    if (!current || !currentSnapshot) return;
+    const target = !playerLiked;
+    const next = setFavoriteSong(loadMyPlaylists(), currentSnapshot, target);
+    saveMyPlaylists(next);
+    setMyPlaylists(next);
+    // 本地生成歌同步既有「一起寫的歌」liked 行為與資料（狀態不同才 toggle，
+    // toggleLike 自帶 toast；其餘來源用收藏 toast，避免雙 toast）。
+    const isLocalGenerated = !!current.local && current.localFileId == null && !isStreaming;
+    if (isLocalGenerated && liked !== target) {
+      await toggleLike();
+    } else {
+      addToast(target ? '已加入「我的收藏」' : '已取消收藏', target ? 'success' : 'info');
+    }
+    trackEvent('收藏或取消收藏当前歌', { action: target ? 'like' : 'unlike' });
+  }, [current, currentSnapshot, playerLiked, liked, isStreaming, toggleLike, addToast]);
   const [ytSearching, setYtSearching] = useState(false);
   // 把对轴入口和单曲循环按钮移到 SubActions 里，避免散乱
   // 下载本地生成的歌曲到本地文件系统
@@ -182,8 +214,19 @@ const MusicApp: React.FC = () => {
 
   // 首页就是 YouTube 搜索（YouTube-first）；本地音乐在搜索页右上角的「本地音乐」入口。
   const [view, setView] = useState<View>('search');
-  // 显示开关挂在整个 App 上，离开设置页要收回，否则下次进来 Key 还是明文
+  // 顯示開關掛在整個 App 上，離開連線設定頁要收回，否則下次進來 Key 還是明文
   useEffect(() => { if (view !== 'settings') { setShowYtKey(false); } }, [view]);
+  // 連線設定草稿（T-45）：進頁時從 cfg 複製一份，編輯只改草稿，
+  // 按「儲存」才真的 setCfg 存檔；直接返回不套用。null＝不在編輯中。
+  const [cfgDraft, setCfgDraft] = useState<MusicCfg | null>(null);
+  const openConnectionSettings = useCallback(() => {
+    setCfgDraft({ ...cfg });
+    setView('settings');
+  }, [cfg]);
+  // 從捷徑等其他路徑直接進設定頁時，草稿還沒建就先補一份（不覆蓋編輯中的草稿）。
+  useEffect(() => {
+    if (view === 'settings' && cfgDraft === null) setCfgDraft({ ...cfg });
+  }, [view, cfgDraft, cfg]);
   // ── 手动对轴 modal state ──
   const [showLyricSync, setShowLyricSync] = useState(false);
   const [showLyricVersions, setShowLyricVersions] = useState(false);
@@ -233,9 +276,9 @@ const MusicApp: React.FC = () => {
 
   // Open the player layout on selection; the iframe lives in PhoneShell.
   // 只在「剛選了一首新的 YouTube 歌、且人正在搜尋頁」時自動切過去：
-  // 用 ref 記住已為哪首切過，免得回搜尋頁、或在設定頁時被同一首歌反覆搶回；
-  // 使用者明確開了設定／歌單／本機音樂等頁面時，換歌也不能把人搶回播放頁
-  //（Kess 2026-12-16：點齒輪進設定頁後被搶走，只剩一個沒歌詞的空播放頁）。
+  // 用 ref 記住已為哪首切過，免得回搜尋頁、或在連線設定頁時被同一首歌反覆搶回；
+  // 使用者明確開了連線設定／歌單／本機音樂等頁面時，換歌也不能把人搶回播放頁
+  //（Kess 2026-12-16：點齒輪進連線設定頁後被搶走，只剩一個沒歌詞的空播放頁）。
   const autoPlayerForId = useRef<number | string | null>(null);
   useEffect(() => {
     if (!current || !isStreaming) { autoPlayerForId.current = null; return; }
@@ -257,23 +300,8 @@ const MusicApp: React.FC = () => {
           <div className="flex items-center gap-1">
             <button
               type="button"
-              onClick={() => setView('playlists')}
-              className="px-2.5 py-1 rounded-full text-[10px] transition-all whitespace-nowrap shrink-0"
-              style={{ color: C.primary, border: `1px solid ${C.primary}40`, background: C.glass }}
-            >
-              角色歌單
-            </button>
-            <button
-              onClick={() => setView('local')}
-              className="px-2.5 py-1 rounded-full text-[10px] transition-all whitespace-nowrap shrink-0"
-              style={{ color: C.primary, border: `1px solid ${C.primary}40`, background: C.glass }}
-            >
-              本機音樂
-            </button>
-            <button
-              type="button"
-              aria-label="音樂設定"
-              onClick={() => setView('settings')}
+              aria-label="連線設定"
+              onClick={openConnectionSettings}
               className="p-1.5 rounded-full transition-all shrink-0"
               style={{ color: C.primary }}
             >
@@ -282,8 +310,32 @@ const MusicApp: React.FC = () => {
           </div>
         }
       />
+      {current?.source === 'youtube' && <div aria-hidden="true" className="shrink-0" style={{ height: YOUTUBE_PLAYER_RESERVE }} />}
+      {/* 四分類入口並排（T-43）：我的歌單／角色歌單／本機音樂／YouTube 搜尋（本頁） */}
+      <div className="grid grid-cols-4 gap-1.5 px-5 pb-2 relative z-10" role="group" aria-label="音樂分類">
+        {([
+          { label: '我的歌單', view: 'my-playlists' as View, active: false },
+          { label: '角色歌單', view: 'playlists' as View, active: false },
+          { label: '本機音樂', view: 'local' as View, active: false },
+          { label: 'YouTube 搜尋', view: 'search' as View, active: true },
+        ]).map(cat => (
+          <button
+            key={cat.label}
+            type="button"
+            aria-pressed={cat.active}
+            onClick={() => setView(cat.view)}
+            className="truncate whitespace-nowrap rounded-full px-1 py-1.5 text-[11px] transition-all"
+            title={cat.label}
+            style={cat.active
+              ? { color: 'white', background: C.primary, border: `1px solid ${C.primary}` }
+              : { color: C.primary, border: `1px solid ${C.primary}40`, background: C.glass }}
+          >
+            {cat.label}
+          </button>
+        ))}
+      </div>
       {usesAppleMusic ? <AppleMusicSearchPanel developerToken={cfg.appleMusicDeveloperToken ?? ''}
-        openSettings={() => setView('settings')} current={current} characters={characters} playSong={playSong} disconnect={disconnectAppleMusic} /> : <>
+        openSettings={openConnectionSettings} current={current} characters={characters} playSong={playSong} disconnect={disconnectAppleMusic} /> : <>
       <SearchBar value={keyword} onChange={setKeyword} onSearch={doYouTubeSearch} searching={ytSearching} />
 
       {/* YouTube 连接状态 — 没填 Key 时搜歌走 Worker 代理也能用，填了更快更稳 */}
@@ -316,17 +368,30 @@ const MusicApp: React.FC = () => {
           </div>
         )}
         {ytResults.map(item => (
-          <SongRow
-            key={item.videoId}
-            name={item.title}
-            artists={item.channelTitle}
-            album="YouTube"
-            albumPic={item.coverUrl}
-            duration={fmtTime(item.durationSec || 0)}
-            isVip={false}
-            isActive={current?.videoId === item.videoId}
-            onClick={() => playYoutubeResult(item)}
-          />
+          <div key={item.videoId} className="flex items-center">
+            <div className="min-w-0 flex-1">
+              <SongRow
+                name={item.title}
+                artists={item.channelTitle}
+                album="YouTube"
+                albumPic={item.coverUrl}
+                duration={fmtTime(item.durationSec || 0)}
+                isVip={false}
+                isActive={current?.videoId === item.videoId}
+                onClick={() => playYoutubeResult(item)}
+              />
+            </div>
+            <button
+              type="button"
+              aria-label={`加入我的歌單 ${item.title}`}
+              title="加入我的歌單"
+              onClick={() => setAddToMyPlaylistSong(myPlaylistSongFromYouTubeItem(item))}
+              className="shrink-0 rounded-full px-2 py-1 text-sm leading-none"
+              style={{ color: C.primary, border: `1px solid ${C.primary}40`, background: C.glass }}
+            >
+              ＋
+            </button>
+          </div>
         ))}
       </div>
 
@@ -364,8 +429,8 @@ const MusicApp: React.FC = () => {
           right={
             <button
               type="button"
-              aria-label="音樂設定"
-              onClick={() => setView('settings')}
+              aria-label="連線設定"
+              onClick={openConnectionSettings}
               className="p-1.5 rounded-full transition-all shrink-0"
               style={{ color: C.primary }}
             >
@@ -552,12 +617,12 @@ const MusicApp: React.FC = () => {
 
           <div className="shrink-0 mt-3 w-full">
             <SubActions
-              liked={liked}
+              liked={playerLiked}
               likeStatus="ready"
-              // 导入的文件不进「一起写的歌」；YouTube 的歌没有喜欢列表
-              onLike={current.localFileId != null || isStreaming ? undefined : async () => {
-                if (await toggleLike()) trackEvent('收藏或取消收藏当前歌', { action: liked ? 'unlike' : 'like' });
-              }}
+              // 收藏＝加入「我的收藏」預設歌單（T-44）：YouTube／Apple／匯入本機／
+              // 本地生成歌都有愛心；加入歌單接既有 onAdd 槽位開 T-43 加歌 sheet。
+              onLike={togglePlayerFavorite}
+              onAdd={() => setAddToMyPlaylistSong(myPlaylistSongFromSong(current))}
               showSync={!!(current.local && current.localLyrics && lyric.length > 0)}
               onSync={() => {
                 setSyncDraft(lyric.map(l => l.t));
@@ -585,28 +650,41 @@ const MusicApp: React.FC = () => {
     );
   };
 
-  // ════════════════ 设置页 ════════════════
+  // ════════════════ 連線設定頁 ════════════════
+  // 這頁只有連線憑證（線上來源／Apple Music 權杖／YouTube API Key），
+  // 所以叫「連線設定」；播放模式在播放頁切換、存 MusicCfg（T-45）。
+  // 編輯走草稿：按「儲存」才真的 setCfg 存檔，直接返回不套用。
   const renderSettings = () => {
-    const setDraft = (updates: Partial<typeof cfg>) => setCfg({ ...cfg, ...updates });
+    const draft = cfgDraft ?? cfg;
+    const draftUsesAppleMusic = draft.onlineSource === 'apple-music';
+    const setDraft = (updates: Partial<MusicCfg>) =>
+      setCfgDraft(prev => ({ ...(prev ?? cfg), ...updates }));
     const commit = () => {
+      setCfg({ ...draft });
+      setCfgDraft(null);
       addToast('已儲存', 'success');
+      setView('search');
+    };
+    const leaveWithoutSaving = () => {
+      setCfgDraft(null);
       setView('search');
     };
     return (
       <div className="flex flex-col h-full relative"
         style={{ background: `linear-gradient(180deg, #ffffff 0%, ${C.bg} 50%, ${C.bgDeep} 100%)` }}>
         <BokehBg />
-        <MizuHeader title="設定" onBack={() => setView('search')} />
+        <MizuHeader title="連線設定" onBack={leaveWithoutSaving} />
         <div className="flex-1 overflow-y-auto px-4 py-4 space-y-5 text-sm relative z-10 shizuku-scrollbar">
+          {current?.source === 'youtube' && <div aria-hidden="true" className="shrink-0" style={{ height: YOUTUBE_PLAYER_RESERVE }} />}
           <fieldset className="rounded-2xl p-3.5 shizuku-glass space-y-2">
             <legend>線上音樂來源</legend>
             <label className="mr-4"><input type="radio" name="music-source"
-              checked={!usesAppleMusic} onChange={() => setDraft({ onlineSource: 'youtube' })} /> YouTube</label>
+              checked={!draftUsesAppleMusic} onChange={() => setDraft({ onlineSource: 'youtube' })} /> YouTube</label>
             <label><input type="radio" name="music-source"
-              checked={usesAppleMusic} onChange={() => setDraft({ onlineSource: 'apple-music' })} /> Apple Music</label>
-            {usesAppleMusic && <>
+              checked={draftUsesAppleMusic} onChange={() => setDraft({ onlineSource: 'apple-music' })} /> Apple Music</label>
+            {draftUsesAppleMusic && <>
               <label className="block text-xs" htmlFor="music-apple-developer-token">Apple Music 開發者權杖</label>
-              <input id="music-apple-developer-token" type="password" autoComplete="off" value={cfg.appleMusicDeveloperToken ?? ''}
+              <input id="music-apple-developer-token" type="password" autoComplete="off" value={draft.appleMusicDeveloperToken ?? ''}
                 onChange={e => setDraft({ appleMusicDeveloperToken: e.target.value })} className="w-full rounded-xl px-3 py-2 shizuku-glass" />
               <p className="text-xs">填入部署者為本網站簽發的開發者權杖，不是 Apple 帳號密碼或簽署私鑰。回到搜尋頁後，用你自己的 Apple Music 訂閱帳號登入。</p>
             </>}
@@ -619,22 +697,22 @@ const MusicApp: React.FC = () => {
               <span className="flex items-center gap-1.5">
                 <Sparkle size={6} color={C.sakura} delay={0.5} /> YouTube API Key
               </span>
-              {cfg.youtubeApiKey.trim() && showYtKey ? (
+              {draft.youtubeApiKey.trim() && showYtKey ? (
                 <button type="button" onClick={() => setShowYtKey(false)} className="text-[10px] underline" style={{ color: C.primary }}>
                   隱藏
                 </button>
               ) : null}
             </div>
-            {cfg.youtubeApiKey.trim() && !showYtKey ? (
+            {draft.youtubeApiKey.trim() && !showYtKey ? (
               <div className="w-full rounded-xl px-3 py-2.5 text-[11px] shizuku-glass flex items-center justify-between" style={{ color: C.muted }}>
-                <span>已填寫（{cfg.youtubeApiKey.trim().length} 字元，已隱藏）</span>
+                <span>已填寫（{draft.youtubeApiKey.trim().length} 字元，已隱藏）</span>
                 <button type="button" onClick={() => setShowYtKey(true)} className="text-[10px] font-medium shrink-0 ml-2" style={{ color: C.primary }}>顯示 / 編輯</button>
               </div>
             ) : (
               <input
                 type={showYtKey ? 'text' : 'password'}
                 className="w-full rounded-xl px-3 py-2 outline-none text-[10px] shizuku-glass"
-                value={cfg.youtubeApiKey}
+                value={draft.youtubeApiKey}
                 onFocus={() => setShowYtKey(true)}
                 onChange={e => {
                   const next = e.target.value;
@@ -647,12 +725,15 @@ const MusicApp: React.FC = () => {
               />
             )}
             <div className="text-[9px] mt-1.5 italic" style={{ color: C.faint }}>
-              {cfg.youtubeApiKey.trim()
+              {draft.youtubeApiKey.trim()
                 ? '這把 Key 只用來搜歌。備份時可選擇是否包含金鑰。'
                 : '貼上自己的 YouTube Data API Key。已知的 YouTube 連結不需要 Key 就能播放。建議限制為僅 YouTube Data API；網址限制只適用網頁版。'}
             </div>
           </div>
           <div className="space-y-3 pt-1">
+            <p className="text-[10px] text-center" style={{ color: C.muted }}>
+              修改後按「儲存」才生效；直接返回不會套用。
+            </p>
             <button onClick={commit}
               className="w-full py-3 rounded-2xl text-xs text-white tracking-wider transition-all relative overflow-hidden"
               style={{ background: `linear-gradient(135deg, ${C.primary}, ${C.accent})`, boxShadow: `0 3px 18px ${C.glow}30` }}>
@@ -671,13 +752,19 @@ const MusicApp: React.FC = () => {
   // 播放頁沒歌可放（例如按了 YouTube 播放器的 X 停掉）就顯示搜尋頁，不留一張沒有返回鍵的空白頁。
   const page = view === 'player' && !current ? 'search' : view;
 
+  // 子視圖信號給 PhoneShell 的 YouTube 宿主：播放主頁全寬，其他子視圖精簡收合。
+  useEffect(() => { setMusicSubview(page); }, [page]);
+  // 進播放頁重讀我的歌單（歌單頁可能剛改過收藏，愛心要即時同步）
+  useEffect(() => { if (page === 'player') refreshMyPlaylists(); }, [page, refreshMyPlaylists]);
+  useEffect(() => () => setMusicSubview('search'), []);
+
   return (
     <div className="absolute inset-0 overflow-hidden">
       {page === 'search' && renderSearch()}
       {page === 'player' && renderPlayer()}
       {page === 'settings' && renderSettings()}
       {page === 'youtube' && (
-        <YouTubeConnectPanel onBack={() => setView('search')} />
+        <YouTubeConnectPanel onBack={() => setView('search')} reserveYouTubeSpace={current?.source === 'youtube'} />
       )}
       {page === 'playlists' && (
         <CharacterPlaylistPage
@@ -699,10 +786,32 @@ const MusicApp: React.FC = () => {
           }}
         />
       )}
+      {page === 'my-playlists' && (
+        <MyPlaylistsPage
+          reserveYouTubeSpace={current?.source === 'youtube'}
+          currentSong={current}
+          onBack={() => setView('search')}
+          onToast={addToast}
+          onPlayQueue={async (queue, startIdx) => {
+            if (!queue.length) return;
+            // 整單連續播放沿用既有佇列：整份換成這份歌單的可播放曲目，從 startIdx 播。
+            await playSong(queue[startIdx], { replaceQueue: queue, startIdx });
+            setView('player');
+          }}
+        />
+      )}
       {page === 'local' && (
         <LocalLibraryPage
           onBack={() => setView('search')}
           onOpenPlayer={() => setView('player')}
+        />
+      )}
+      {/* 加入我的歌單 sheet（T-43）：搜尋結果與播放頁「加入歌單」共用，關閉後重讀 store 同步愛心 */}
+      {addToMyPlaylistSong && (
+        <AddToMyPlaylistSheet
+          song={addToMyPlaylistSong}
+          onClose={() => { setAddToMyPlaylistSong(null); refreshMyPlaylists(); }}
+          onToast={addToast}
         />
       )}
       {/* 手动对轴 modal — 全屏覆盖，不开新 view */}

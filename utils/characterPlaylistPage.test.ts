@@ -106,7 +106,7 @@ describe('character playlist local UI', () => {
 
   it('exposes the Music App entrypoint and connects it to the single provider queue', () => {
     const source = readFileSync('apps/MusicApp.tsx', 'utf8');
-    expect(source).toMatch(/onClick=\{\(\) => setView\('playlists'\)\}[\s\S]*?角色歌單/);
+    expect(source).toMatch(/label: '角色歌單', view: 'playlists'/);
     expect(source).toMatch(/<CharacterPlaylistPage[\s\S]*?queueYoutubeTrack\(track, \{ autoplay: true \}\)[\s\S]*?setView\('player'\)/);
     expect(source).toMatch(/onPlayPlaylist=[\s\S]*?playSong\(songs\[0\], \{ replaceQueue: songs, startIdx: 0 \}\)/);
     const page = readFileSync('apps/music/CharacterPlaylistPage.tsx', 'utf8');

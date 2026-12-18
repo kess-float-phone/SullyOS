@@ -53,7 +53,7 @@ async function setup(envOverrides: Partial<LineEnv> = {}) {
   const prompts: string[] = [], sent: { to: string; text: string }[] = [];
   const requests: Array<Array<{ role: string; content: unknown }>> = [];
   async function process(id: string, hhmm: string, source: 'user' | 'group', answer: string | ((prompt: string) => string),
-    opts: { groupId?: string; legacyTarget?: boolean; pushFail?: boolean; beforeSend?: () => Promise<void>; stage?: 'sending'|'generated'; persisted?: string } = {}) {
+    opts: { groupId?: string; legacyTarget?: boolean; pushFail?: boolean; beforeSend?: () => Promise<void>; stage?: 'sending'|'generated'; persisted?: string; scope?: string } = {}) {
     const raw = { source: source === 'user' ? { type: 'user', userId: owner }
       : { type: 'group', userId: owner, groupId: opts.groupId ?? group } };
     const row: InboxRow = {
@@ -66,6 +66,7 @@ async function setup(envOverrides: Partial<LineEnv> = {}) {
       stage: opts.stage ?? 'pending', claim_id: null, claim_expires_at: null, generated_reply: opts.persisted ?? null,
       push_retry_key: null, burst_id: null, sender_name: null,
       target_id: source === 'user' || opts.legacyTarget ? owner : opts.groupId ?? group,
+      ...(opts.scope ? { verified_kind: source, memory_scope: opts.scope } : {}),
     };
     await insertInboxIgnore(db, row);
     const fetchFn: typeof fetch = async (input, init) => {
@@ -322,6 +323,96 @@ describe('LINE Worker activity continuity, production entrypoint with isolated S
         expect(turns(f)).not.toContain('GROUP-ONLY-REPLY');
       } finally { f.sqlite.close(); }
     });
+
+    it('turns the owner deleted or excluded in the App stay out with their replies; other scopes, roles and unscoped rows stay in', async () => {
+      const scope = 'f'.repeat(64), otherScope = 'e'.repeat(64);
+      const tombstone = async (s: string, c: string, id: string) => Array.from(new Uint8Array(await crypto.subtle.digest(
+        'SHA-256', new TextEncoder().encode(JSON.stringify([s, c, 'event', id])))), b => b.toString(16).padStart(2, '0')).join('');
+      const upload = (replayTombstones: unknown[]) => f.request('/line-snapshot', {
+        version: 1, characterId: char, snapshotVersion: 2, uploadedAt: at('12:00'),
+        char: { id: char, name: '角色', systemPrompt: 'P' }, user: { name: 'O' }, recentMessages: [], deviceTimeZone: 'Asia/Taipei',
+        replayTombstones,
+      });
+      // A numeric cutover lets character replies carry the owner's scope (#43), so their own key applies.
+      const f = await setup({ LINE_MEMORY_CUTOVER_MS: String(at('10:00')), LINE_ACTIVITY_ENABLED: 'false' });
+      try {
+        await f.process('t1', '12:01', 'user', 'REPLY-ONE', { scope });
+        await f.process('t2', '12:02', 'user', 'REPLY-TWO', { scope });
+        await f.process('t3', '12:03', 'user', 'REPLY-THREE', { scope: otherScope });
+        await f.process('t4', '12:04', 'user', 'REPLY-FOUR');
+        expect((await upload([
+          await tombstone(scope, char, 't1'),          // deleted in the App
+          await tombstone(scope, 'another-role', 't2'), // another character's tombstone
+          await tombstone(scope, char, 't3'),          // the row carries another scope
+          await tombstone(scope, char, 't4'),          // the row has no scope: never guessed
+          'not-a-hash', 42,
+        ])).status).toBe(200);
+        await f.process('t5', '12:05', 'user', '好。');
+        const prompt = turns(f);
+        expect(prompt).not.toContain('REPLY-ONE');
+        expect(prompt).toMatch(/REPLY-TWO[\s\S]*REPLY-THREE[\s\S]*REPLY-FOUR/);
+        // Three history quotes plus the current message: t1's quote went with its reply.
+        expect(prompt.match(/合成輸入/g)).toHaveLength(4);
+        const stored = f.sqlite.prepare('SELECT snapshot_json FROM line_context_snapshots').get() as { snapshot_json: string };
+        expect(JSON.parse(stored.snapshot_json).replayTombstones).toHaveLength(4);
+
+        // Including the quote again in the App drops its tombstone; the turn comes back.
+        await upload([]);
+        await f.process('t6', '12:06', 'user', '好。');
+        expect(turns(f)).toContain('REPLY-ONE');
+
+        // Excluding only the character's reply (its own 'reply' key) keeps the quote it answered.
+        const replyKey = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',
+          new TextEncoder().encode(JSON.stringify([scope, char, 'reply', 't2'])))), b => b.toString(16).padStart(2, '0')).join('');
+        await upload([replyKey]);
+        await f.process('t7', '12:07', 'user', '好。');
+        expect(turns(f)).not.toContain('REPLY-TWO');
+        expect(turns(f)).toMatch(/REPLY-ONE[\s\S]*REPLY-THREE/);
+      } finally { f.sqlite.close(); }
+    });
+  });
+
+  describe('character LINE replies join memory only for owner 1:1 bursts without group activity', () => {
+    const scope = 'f'.repeat(64);
+    const replyScopes = (f: Awaited<ReturnType<typeof setup>>) => f.sqlite
+      .prepare("SELECT memory_scope FROM line_sync_outbox WHERE role = 'assistant' ORDER BY id").all().map(r => r.memory_scope);
+
+    it('after the cutover a verified owner DM reply carries its burst scope', async () => {
+      const f = await setup({ LINE_MEMORY_CUTOVER_MS: String(at('10:00')), LINE_ACTIVITY_ENABLED: 'false' });
+      try {
+        await f.process('r1', '12:11', 'user', '好，鑰匙在管理室。', { scope });
+        expect(replyScopes(f)).toEqual([scope]);
+      } finally { f.sqlite.close(); }
+    });
+
+    it('a DM prompt that carried group activity keeps the reply out of memory', async () => {
+      const control = await setup({ LINE_MEMORY_CUTOVER_MS: String(at('10:00')) });
+      try {
+        await control.process('d0', '11:19', 'user', '你慢慢說，我在聽。', { scope });
+        expect(replyScopes(control)).toEqual([scope]);
+      } finally { control.sqlite.close(); }
+      // Group replies never reach the owner outbox; only the DM reply row is there.
+      const f = await setup({ LINE_MEMORY_CUTOVER_MS: String(at('10:00')) });
+      try {
+        await f.process('g', '10:58', 'group', begin);
+        await f.process('d', '11:19', 'user', '你慢慢說，我在聽。', { scope });
+        expect(replyScopes(f)).toEqual([null]);
+      } finally { f.sqlite.close(); }
+    });
+
+    it('no cutover, an unscoped user row, or a group burst never scopes the reply', async () => {
+      const legacy = await setup({ LINE_ACTIVITY_ENABLED: 'false' });
+      try {
+        await legacy.process('l', '12:11', 'user', '好。', { scope });
+        expect(replyScopes(legacy)).toEqual([null]);
+      } finally { legacy.sqlite.close(); }
+      const f = await setup({ LINE_MEMORY_CUTOVER_MS: String(at('10:00')), LINE_ACTIVITY_ENABLED: 'false' });
+      try {
+        await f.process('u', '12:11', 'user', '好。');
+        await f.process('gr', '12:20', 'group', '群組回覆。', { scope });
+        expect(replyScopes(f)).toEqual([null, null]);
+      } finally { f.sqlite.close(); }
+    });
   });
 
   describe('cutover keeps date-proven memory for the owner 1:1 prompt only', () => {
@@ -374,6 +465,46 @@ describe('LINE Worker activity continuity, production entrypoint with isolated S
         await f.process('os1', '12:11', 'user', '好。');
         expect(f.prompts.at(-1)!).not.toContain('SMUGGLED-MEMORY');
       } finally { f.sqlite.close(); }
+    });
+
+    const withPalace = (f: Awaited<ReturnType<typeof setup>>, enabled = true) => putSnapshot(f.db, {
+      version: 1, characterId: char, snapshotVersion: 4, uploadedAt: at('12:00'),
+      char: { id: char, name: '角色', systemPrompt: 'P', memoryPalaceEnabled: enabled },
+      user: { name: 'O' }, recentMessages: [], deviceTimeZone: 'Asia/Taipei',
+      ownerDmPalace: [
+        { content: 'PALACE-BEFORE-CUTOVER', createdAt: at('09:59'), importance: 10 },
+        { content: 'PALACE-AFTER-LOW', createdAt: at('10:30'), importance: 3 },
+        { content: 'PALACE-AFTER-HIGH', createdAt: at('11:00'), importance: 9 },
+        { content: 'PALACE-NO-DATE', importance: 10 } as never,
+        'PALACE-NOT-AN-OBJECT' as never,
+      ],
+    } satisfies LineSnapshot, at('12:00'));
+
+    it('owner DM sees uploaded palace nodes created after the cutover, most important first, with their day', async () => {
+      const f = await setup({ LINE_MEMORY_CUTOVER_MS: String(at('10:00')), LINE_ACTIVITY_ENABLED: 'false' });
+      try {
+        await withPalace(f);
+        await f.process('op1', '12:11', 'user', '好。');
+        const system = f.prompts.at(-1)!;
+        expect(system).toContain('- [2026年12月16日] PALACE-AFTER-HIGH');
+        expect(system.indexOf('PALACE-AFTER-HIGH')).toBeLessThan(system.indexOf('PALACE-AFTER-LOW'));
+        expect(system).not.toMatch(/PALACE-BEFORE-CUTOVER|PALACE-NO-DATE|PALACE-NOT-AN-OBJECT/);
+      } finally { f.sqlite.close(); }
+    });
+
+    it('palace nodes reach no group burst, no prompt without a cutover, and no character with the palace off', async () => {
+      const group = await setup({ LINE_MEMORY_CUTOVER_MS: String(at('10:00')), LINE_ACTIVITY_ENABLED: 'false' });
+      const noCutover = await setup({ LINE_ACTIVITY_ENABLED: 'false' });
+      const off = await setup({ LINE_MEMORY_CUTOVER_MS: String(at('10:00')), LINE_ACTIVITY_ENABLED: 'false' });
+      try {
+        await withPalace(group);
+        await group.process('pg1', '12:11', 'group', '好。');
+        await withPalace(noCutover);
+        await noCutover.process('pn1', '12:11', 'user', '好。');
+        await withPalace(off, false);
+        await off.process('po1', '12:11', 'user', '好。');
+        for (const f of [group, noCutover, off]) expect(f.prompts.at(-1)!).not.toContain('PALACE-');
+      } finally { group.sqlite.close(); noCutover.sqlite.close(); off.sqlite.close(); }
     });
   });
 });

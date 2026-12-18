@@ -544,7 +544,7 @@ export const SubActions: React.FC<{
       className="flex flex-col items-center gap-1 transition-opacity active:scale-95"
       style={{ opacity: active ? 1 : 0.5 }}>
       <div className="flex items-center justify-center w-8 h-8">{icon}</div>
-      <span className="text-[8px] uppercase tracking-[0.15em]"
+      <span className="text-[8px] uppercase tracking-[0.15em] whitespace-nowrap"
         style={{ color: C.primary, fontFamily: `'Space Grotesk', 'SF Mono', monospace` }}>{label}</span>
     </button>
   );
@@ -602,11 +602,11 @@ export const SubActions: React.FC<{
   return (
     <div className="flex items-end justify-around gap-4 max-w-[280px] mx-auto">
       {onLike && <Item onClick={likeStatus === 'loading' ? undefined : onLike} active={liked}
-        label={likeStatus === 'loading' ? '讀取中' : likeStatus === 'error' ? '重試' : '喜歡'} icon={heartSvg} />}
+        label={likeStatus === 'loading' ? '讀取中' : likeStatus === 'error' ? '重試' : '收藏'} icon={heartSvg} />}
       {showSync && onSync && <Item onClick={onSync} active label="對軸" icon={syncSvg} />}
       {showDownload && onDownload && <Item onClick={onDownload} active label="儲存" icon={downloadSvg} />}
       {onCyclePlayMode && <Item onClick={onCyclePlayMode} active={playMode !== 'loop'} label={playModeLabel[playMode]} icon={loopSvg} />}
-      {onAdd && <Item onClick={onAdd} label="新增" icon={addSvg} />}
+      {onAdd && <Item onClick={onAdd} label="加入歌單" icon={addSvg} />}
     </div>
   );
 };

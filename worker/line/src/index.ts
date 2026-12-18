@@ -71,13 +71,13 @@ import { buildDialogueRequestBody, callLineChat, LlmError } from './llm';
 import { ensureProviderBindingPolicy, LineProviderError, readLineProvider, validateLineProvider, writeLineProvider } from './provider';
 import { analyseIncomingMedia, extractThreadsUrl } from './media';
 import { handleThreadsRequest, runThreadsCron } from './threads';
-import { buildActivityPrompt } from './activity-timeline';
+import { buildActivityPrompt, projectActivityFacts } from './activity-timeline';
 import { deriveActivityScope, ensureActivitySchema, pruneActivityTimeline, readActivityFacts } from './activity-store';
 import {
   activeOwner, activityEnabled, activityLineRoute, groupActivityMessages,
   handleLineActivity, recoverConfirmedLineActivity, sendBurstWithActivity, type TimelineProcessResult,
 } from './activity-line-adapter';
-import { listVerifiedOwnerDmOutbox, readVerifiedOwnerDmHistory } from './activity-line-history';
+import { listVerifiedOwnerDmOutbox, readVerifiedOwnerDmHistory, withoutReplayTombstones } from './activity-line-history';
 import { handleThreadsAutoRequest, runThreadsAutoReplies } from './threadsAuto';
 import { handleProactiveRequest, newUuidV4 } from './proactive';
 import { handleEnginesRequest } from './engines';
@@ -455,6 +455,7 @@ const writeOutboxBurst = async (
   replyText: string,
   nowMs: number,
   userContents?: string[],
+  replyScope?: string,
 ): Promise<void> => {
   for (let i = 0; i < rows.length; i++) {
     await insertOutbox(env.DB, {
@@ -481,6 +482,10 @@ const writeOutboxBurst = async (
     line_event_id: rows[0].id,
     line_user_id: rows[0].user_id,
     verified_kind: rows[0].verified_kind,
+    // Set only when processBurstRows proved this reply's prompt carried no group text or activity.
+    // The source is the paired owner quote's, so deleting that quote keeps this reply out too.
+    memory_scope: replyScope,
+    memory_replay_source: replyScope ? replaySourceForCharacter(rows[0].memory_replay_source, characterId) : undefined,
     created_at: nowMs + rows.length,
   });
 };
@@ -627,8 +632,11 @@ export const processBurstRows = async (
   const ownerDm = route ? route.origin === 'line_dm'
     : !!ownerUserId && rows.every(row => activityLineRoute(row, env, ownerUserId)?.origin === 'line_dm');
   const cutover = readCutover(env);
+  // Read past the window so turns the owner deleted or excluded in the App don't shrink it.
   const dmHistory = ownerDm && cutover !== null
-    ? (await readVerifiedOwnerDmHistory(env.DB, characterId, ownerUserId!, rows.map(row => row.id), 30, cutover ?? 0))
+    ? (await withoutReplayTombstones(
+        await readVerifiedOwnerDmHistory(env.DB, characterId, ownerUserId!, rows.map(row => row.id), 60, cutover ?? 0),
+        characterId, snapshot.replayTombstones)).slice(-30)
         .map(message => ({ role: message.role, content: message.content, timestamp: message.created_at }))
     : route || cutover !== undefined ? [] : snapshot.recentMessages;
   const incoming: ContextMessage[] = userContents.map(content => ({ role: 'user', content }));
@@ -642,12 +650,19 @@ export const processBurstRows = async (
         ...dmHistory.map(m => ({ role: m.role, content: m.content } satisfies ContextMessage)),
         ...incoming,
       ], { burstCount: rows.length, group: isGroup });
+  let carriedGroupActivity = false;
   if (route && activityScope) {
     const at = now();
-    const timeline = buildActivityPrompt(await readActivityFacts(env.DB, activityScope, at), route.origin, at,
+    const facts = await readActivityFacts(env.DB, activityScope, at);
+    carriedGroupActivity = projectActivityFacts(facts, route.origin).some(fact => fact.origin === 'line_group');
+    const timeline = buildActivityPrompt(facts, route.origin, at,
       route.origin === 'line_dm' ? snapshot.deviceTimeZone : undefined);
     messages[0] = { role: 'system', content: `${messages[0].content}\n\n${timeline}` };
   }
+  // The character's reply joins memory only for a verified owner 1:1 burst after the cutover whose
+  // prompt held no group activity. Every user row must carry the same verified scope.
+  const replyScope = ownerDm && typeof cutover === 'number' && !carriedGroupActivity && rows[0].memory_scope
+    && rows.every(row => row.memory_scope === rows[0].memory_scope) ? rows[0].memory_scope ?? undefined : undefined;
   const dialogueApi = snapshot.dialogueApi || snapshot.char.dialogueApi;
   const buildBody = (model: string) => buildDialogueRequestBody({ ...dialogueApi, model }, snapshot.thinkingActive ?? !!snapshot.char.showThinkingChain, messages);
 
@@ -676,7 +691,7 @@ export const processBurstRows = async (
   deps.log?.('generated', { burst: rows.length });
   const sent = await publish(replyText, false, false);
   if (!sent.ok) return sent;
-  if (syncOwnerHistory) await writeOutboxBurst(env, characterId, rows, sent.text, now(), userSummaries);
+  if (syncOwnerHistory) await writeOutboxBurst(env, characterId, rows, sent.text, now(), userSummaries, replyScope);
   deps.log?.('finalize_done', { kind: sent.kind, burst: rows.length });
   return { ok: true, note: route ? '已統一回覆' : `已統一回覆 ${rows.length} 則（${sent.kind}）：${sent.text.slice(0, 80)}` };
 };
@@ -1189,6 +1204,8 @@ const handleSnapshot = async (request: Request, env: LineEnv): Promise<Response>
   snapshot = JSON.parse(JSON.stringify(snapshot, (key, value) =>
     /^(?:api[_-]?key|token|authorization|(?:client|channel)[_-]?secret|access[_-]?token|refresh[_-]?token|bearer[_-]?token)$/i.test(key)
       ? undefined : value)) as LineSnapshot;
+  snapshot.replayTombstones = Array.isArray(snapshot.replayTombstones)
+    ? snapshot.replayTombstones.filter(hash => typeof hash === 'string' && /^[0-9a-f]{64}$/.test(hash)) : undefined;
   await ensureProviderBindingPolicy(env);
   await putSnapshot(env.DB, snapshot, Date.now());
   await setBotConfigFields(env.DB, { character_id: snapshot.characterId }, Date.now());
