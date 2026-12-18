@@ -1,4 +1,5 @@
 import { spaceDatabaseName, SESSION_SPACE_ID } from './userSpaces';
+import { isLineMemoryDeletionKey, type LineMemoryBackupTombstones, type LineMemoryDeletionKey } from './lineMemoryBackup';
 import type { LineOutboxImportRow } from './lineOutboxImport';
 
 export type State = 'pending' | 'excluded' | 'running' | 'lock' | 'provider' | 'empty'
@@ -21,7 +22,7 @@ export interface Receipt {
   original?: string;
 }
 
-// Deliberately outside AetherOS_Data: never serialized with messages, assets or backups.
+// The inbox is outside AetherOS_Data. Only exact node-deletion keys are portable; receipts are never exported.
 function open(space = SESSION_SPACE_ID) {
   return new Promise<IDBDatabase>((resolve, reject) => {
     const req = indexedDB.open(spaceDatabaseName('SullyLineInbox', space), 2);
@@ -222,12 +223,30 @@ export async function removeLineMemoryReceipt(job: Receipt) {
 /** The remote vector copy is not mutated. Prevent this space from rehydrating
  * a node explicitly deleted here; no text, vector, token or URL is stored. */
 export function suppressRemovedLineMemoryNodes(charId: string, ids: readonly string[]) {
-  if (!ids.length) return Promise.resolve();
+  return retainLineMemoryDeletionKeys(ids.map(id => [charId, id]));
+}
+
+export function retainLineMemoryDeletionKeys(keys: readonly LineMemoryDeletionKey[], space = SESSION_SPACE_ID) {
+  if (!keys.length) return Promise.resolve();
   return transaction<void>((store, finish) => {
     const tombstones = store.transaction.objectStore('deletedMemoryNodeIds');
-    for (const id of ids) tombstones.put(true, [charId, id]);
+    for (const key of keys) tombstones.put(true, [...key]);
     finish();
-  });
+  }, space);
+}
+
+export async function exportLineMemoryTombstones(space = SESSION_SPACE_ID): Promise<LineMemoryBackupTombstones | undefined> {
+  const db = await open(space);
+  try {
+    const nodes = await new Promise<LineMemoryDeletionKey[]>((resolve, reject) => {
+      const tx = db.transaction('deletedMemoryNodeIds');
+      const req = tx.objectStore('deletedMemoryNodeIds').getAllKeys();
+      req.onsuccess = () => resolve(req.result.filter(isLineMemoryDeletionKey));
+      req.onerror = () => reject(req.error);
+      tx.onabort = () => reject(tx.error);
+    });
+    return nodes.length ? { version: 1, nodes } : undefined;
+  } finally { db.close(); }
 }
 
 export async function readSuppressedLineMemoryNodeIds(charId: string): Promise<Set<string>> {

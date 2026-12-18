@@ -5192,6 +5192,9 @@ export const OSProvider: React.FC<{ children: React.ReactNode }> = ({ children }
           // 收尾写 manifest.json 当导入契约。导入端按 manifest 把各片拼回与这里完全相同的 data
           // 对象，喂给原封不动的 importFullData——还原语义（clear-and-add / merge / 单例 /
           // media_only 补丁……）不在这里重写。详见 utils/backupFormat.ts。
+          if (mode !== 'media_only') {
+              backupData.lineMemoryTombstones = await (await import('../utils/lineReceipts')).exportLineMemoryTombstones();
+          }
           await writeV2Backup(
               zip as unknown as ZipFileWriter,
               backupData as Record<string, any>,
