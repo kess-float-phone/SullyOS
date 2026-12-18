@@ -1,8 +1,10 @@
 /**
-* 世界認知編輯器第一期 A（T-27）：本地表單資料、範圍解析與唯讀差異預覽。
+* 世界認知（T-27）：A 期本地表單／範圍解析／唯讀預覽；B 期接入角色提示組裝＋原生私聊。
 *
-* 邊界（依 rafayel/world-context-scope-design 設計檔）：
-* - 只存於當前使用者空間的角色設定欄位，不接提示組裝、不自動影響線上生成。
+* 邊界（依 docs/SullyOS-world-context-scope-design.md 設計檔）：
+* - 只存於當前使用者空間的角色設定欄位。B 期開關預設關：關閉時提示組裝與現行
+* 完全一致、不影響線上生成；開啟才把符合範圍的片段接入 App 私聊，開啟需另外驗收。
+* - B 期只接 App 私聊一條既有接點；群聊／LINE／Threads 等跨平台屬後續期，尚未接入。
 * - 不改原生世界書、角色卡、關係設定與記憶引擎；沒有設定時維持舊行為。
 * - 預覽只顯示來源、適用範圍與「將來可能送出的片段」，不含其他角色私聊、
 * 憑證或真正要傳給模型的全量提示詞。公開情境預設不帶私人關係／近期對話。
@@ -33,7 +35,14 @@ sourceNote: string;
 
 export interface WorldCognitionSettings {
 version: 1;
+/** B 期接入開關：預設關（缺省／非 true 一律關），開啟需另外驗收。 */
+enabled?: boolean;
 rules: WorldCognitionRule[];
+}
+
+/** 開關是否開啟：只有明確 true 才算開啟，舊資料缺省為關。 */
+export function isWorldCognitionEnabled(settings: WorldCognitionSettings | undefined): boolean {
+return settings?.enabled === true;
 }
 
 export const WORLD_LABELS: Record<WorldCognitionWorld, string> = {
@@ -77,7 +86,7 @@ const text = (v: unknown): string => (typeof v === 'string'? v.slice(0, MAX_TEXT
 
 /** 正規化未知輸入（舊備份／匯入／手改資料）：不合法欄位回退安全預設，不拋錯。 */
 export function normalizeWorldCognition(input: unknown): WorldCognitionSettings {
-const raw = (input && typeof input === 'object'? input: {}) as { rules?: unknown};
+const raw = (input && typeof input === 'object'? input: {}) as { rules?: unknown; enabled?: unknown};
 const list = Array.isArray(raw.rules)? raw.rules: [];
 const rules: WorldCognitionRule[] = [];
 const seen = new Set<string>();
@@ -103,7 +112,7 @@ shareLimit: SHARE_LIMITS.includes(r.shareLimit as WorldCognitionShareLimit)
 sourceNote: text(r.sourceNote),
 });
 }
-return { version: 1, rules};
+return { version: 1, enabled: raw.enabled === true, rules};
 }
 
 export interface WorldCognitionScope {
@@ -143,7 +152,33 @@ return { rule, applicable: true, reason: ''};
 }
 
 /**
-* 唯讀差異預覽片段：A 期僅供編輯器預覽，不會送給模型。
+* B 期提示片段：開關開啟且為 App 私聊時，回傳符合範圍（可用場景＋分享上限）的
+* 規則片段供原生私聊提示組裝接入；其餘情況一律回空字串＝與現行行為完全一致。
+* 片段只含使用者自己設定的規則與來源標示，不含他角私聊、憑證或全量提示詞；
+* 不內建任何使用者／角色／IP／部署內容。群聊／跨平台尚未接入（後續期）。
+*/
+export function buildWorldCognitionPrompt(
+settings: WorldCognitionSettings | undefined,
+channel: WorldCognitionChannel = 'app-private',
+): string {
+if (!isWorldCognitionEnabled(settings) || channel!== 'app-private') return '';
+const { rules} = normalizeWorldCognition(settings);
+const applicable = rules.filter((rule) =>
+(rule.channels.length === 0 || rule.channels.includes(channel))
+&& SHARE_RANK[rule.shareLimit] >= SHARE_RANK[CHANNEL_MIN_SHARE[channel]]);
+if (applicable.length === 0) return '';
+const lines = applicable.map((rule) => {
+const parts = [`[${rule.name.trim() || '未命名規則'}（${WORLD_LABELS[rule.world]}）]`];
+if (rule.knownFacts.trim()) parts.push(`已知事實：${rule.knownFacts.trim()}`);
+if (rule.understanding.trim()) parts.push(`理解／不知道：${rule.understanding.trim()}`);
+parts.push(`來源：${rule.sourceNote.trim() || '使用者設定（未核對）'}`);
+return parts.join('\n');
+});
+return `以下是你對不同世界的已知事實與理解邊界，僅在與當前對話相關時自然運用，不要逐條複述，也不要把未核對的設定當成現實事實宣稱。\n${lines.join('\n\n')}`;
+}
+
+/**
+* 唯讀預覽片段：顯示來源、適用範圍與會送出的片段（開關關閉時僅預覽、不送出）。
 * 沒有適用規則時回空字串＝維持舊行為、不自動填私人內容。
 */
 export function buildWorldCognitionPreview(
@@ -159,7 +194,8 @@ if (rule.understanding.trim()) parts.push(`理解／不知道：${rule.understan
 parts.push(`來源：${rule.sourceNote.trim() || '使用者設定（未核對）'}`);
 return parts.join('\n');
 });
-return `世界認知（${WORLD_LABELS[scope.world]}／${CHANNEL_LABELS[scope.channel]}，僅預覽、尚未接入生成）\n${lines.join('\n\n')}`;
+const state = isWorldCognitionEnabled(settings) && scope.channel === 'app-private'? '開關已開啟，以下為會送出的片段': '開關關閉，僅預覽、不會送出';
+return `世界認知（${WORLD_LABELS[scope.world]}／${CHANNEL_LABELS[scope.channel]}，${state}）\n${lines.join('\n\n')}`;
 }
 
 /** 與已存設定比對的唯讀差異摘要（新增／修改／移除），供儲存前預覽。 */
