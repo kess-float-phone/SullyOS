@@ -201,3 +201,32 @@ describe('score_card 兜底：没被认领的卡片', () => {
         expect(payload).not.toContain('AAAA');
     });
 });
+
+
+describe('音乐卡片历史提示', () => {
+    it('历史单括号引用只在提示中规范化，正文中的字面内容保留', () => {
+        const rows = [
+            { id: 3, charId: 'c1', role: 'assistant', type: 'music_card', content: '[quote: 一起聽歌] 好呀', timestamp: t0, metadata: { song: { name: '合成歌名' } } },
+            { id: 4, charId: 'c1', role: 'assistant', type: 'music_card', content: '正文 [quote: 字面] 保留', timestamp: t0 + 1, metadata: { song: { name: '另一首' } } },
+        ] as any;
+        const original = JSON.stringify(rows);
+        const { apiMessages } = ChatPrompts.buildMessageHistory(rows, 10, char, userProfile, []);
+        expect(JSON.stringify(apiMessages)).toContain('[[QUOTE: 一起聽歌]] 好呀');
+        expect(JSON.stringify(apiMessages)).toContain('正文 [quote: 字面] 保留');
+        expect(JSON.stringify(rows)).toBe(original);
+    });
+
+    it('保留歌曲和正文，并以规范引用呈现，不修改原消息', () => {
+        const message = { id: 2, charId: 'c1', role: 'assistant', type: 'music_card', content: '一起聽吧', timestamp: t0,
+            metadata: { song: { name: '合成歌名', artists: '合成歌手' }, intent: 'join' },
+            replyTo: { id: 1, content: '一起聽歌', name: '我' } } as any;
+        const before = JSON.stringify(message);
+        const { apiMessages } = ChatPrompts.buildMessageHistory([message], 10, char, userProfile, []);
+        const payload = JSON.stringify(apiMessages);
+        expect(payload).toContain('合成歌名');
+        expect(payload).toContain('一起聽吧');
+        expect(payload).toContain('[[QUOTE: 一起聽歌]]');
+        expect(payload).not.toContain('[quote:');
+        expect(JSON.stringify(message)).toBe(before);
+    });
+});

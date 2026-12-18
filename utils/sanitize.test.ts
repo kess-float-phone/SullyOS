@@ -68,7 +68,13 @@ describe('sanitizeForNotification', () => {
 
   it('A5 引用三变体 (keepCitations=false)', () => {
     expect(sanitizeForNotification('[[QUOTE：x]]a[QUOTE：y]b[回复 "z"]: c'))
-      .toBe('abc');
+      .toBe('a[QUOTE：y]bc');
+  });
+
+  it('小写引用开头可剥，正文和 Markdown 链接保留', () => {
+    expect(sanitizeForBubble('[quote: 一起聽歌] 好呀')).toBe('好呀');
+    expect(sanitizeForBubble('正文 [quote: 一起聽歌] 保留')).toBe('正文 [quote: 一起聽歌] 保留');
+    expect(sanitizeForBubble('[quote: 一起聽歌](https://example.com)')).toBe('quote: 一起聽歌');
   });
 
   it('A5b 模仿历史渲染的引用头 [xx引用了xx「…」，并回复了 ↓] 也剥', () => {
