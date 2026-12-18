@@ -30,7 +30,7 @@ interface BuiltinSound {
 
 export const BUILTIN_SOUNDS: Record<string, BuiltinSound> = {
     chime: {
-        label: '风铃',
+        label: '風鈴',
         notes: [
             { freq: 1046.5, at: 0, dur: 0.5, type: 'sine', gain: 0.6 },
             { freq: 1568.0, at: 0.09, dur: 0.6, type: 'sine', gain: 0.45 },
@@ -44,7 +44,7 @@ export const BUILTIN_SOUNDS: Record<string, BuiltinSound> = {
         ],
     },
     pop: {
-        label: '气泡',
+        label: '氣泡',
         notes: [
             { freq: 420, at: 0, dur: 0.09, type: 'triangle', gain: 0.7 },
             { freq: 780, at: 0.05, dur: 0.12, type: 'sine', gain: 0.6 },

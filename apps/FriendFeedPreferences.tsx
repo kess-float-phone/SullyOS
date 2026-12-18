@@ -17,12 +17,12 @@ export default function FriendFeedPreferences({value, onChange, disabled, embedd
         {section === 'appearance' && <section className="ff-preferences-section" aria-label="外觀與閱讀">
         {embedded ? <p className="friend-feed-home-theme">小屋手機使用森間手記。其他主題可在桌面嗶嗶中切換。</p> : <fieldset className="friend-feed-theme-options" disabled={disabled}><legend>介面主題</legend>
             <div>{([
-                ['island', '森间手记', '奶油纸与薄荷绿'],
-                ['moments', IS_IOS_PACKAGE ? '白底留言' : '微信朋友圈', '熟悉的头像与留言'],
-                ['insta', IS_IOS_PACKAGE ? '黑白特写' : 'Ins 风格', '黑白界面，日常特写'],
-                ['journal', '蓝墨杂志', '钴蓝刊头与黑字短讯'],
-                ['weibo', IS_IOS_PACKAGE ? '暖橙新鲜事' : '微博风格', '暖橙导航，熟悉的新鲜事'],
-                ['twitter', IS_IOS_PACKAGE ? '蓝白时间线' : '推特风格', '蓝白时间线，轻快短动态'],
+                ['island', '森間手記', '奶油紙與薄荷綠'],
+                ['moments', IS_IOS_PACKAGE ? '白底留言' : '微信朋友圈', '熟悉的頭像與留言'],
+                ['insta', IS_IOS_PACKAGE ? '黑白特寫' : 'Ins 風格', '黑白介面，日常特寫'],
+                ['journal', '藍墨雜誌', '鈷藍刊頭與黑字短訊'],
+                ['weibo', IS_IOS_PACKAGE ? '暖橙新鮮事' : '微博風格', '暖橙導航，熟悉的新鮮事'],
+                ['twitter', IS_IOS_PACKAGE ? '藍白時間線' : '推特風格', '藍白時間線，輕快短動態'],
             ] as const).map(([theme, label, hint]) => <label key={theme} data-sample={theme}>
                 <input type="radio" name="feed-theme" value={theme} checked={value.theme === theme} onChange={() => change({theme})}/>
                 <span className="friend-feed-theme-sample" aria-hidden="true"><i className="sample-cover"/><i className="sample-face"/><i className="sample-copy"/><i className="sample-note"/></span>
@@ -32,8 +32,8 @@ export default function FriendFeedPreferences({value, onChange, disabled, embedd
         <fieldset className="friend-feed-layout-options" disabled={disabled}><legend>動態排版</legend>
             <div>{([
                 ['paper', '舒展', '保留主题原有排版'],
-                ['timeline', '时间线', '顺着时间往下看'],
-                ['compact', '紧凑', '一屏多看几条'],
+                ['timeline', '時間線', '順著時間往下看'],
+                ['compact', '緊湊', '一屏多看幾條'],
             ] as const).map(([layout, label, hint]) => <label key={layout}>
                 <input type="radio" name="feed-layout" value={layout} checked={value.layout === layout} onChange={() => change({layout})}/>
                 <span className={`friend-feed-layout-sample sample-${layout}`} aria-hidden="true"><i/><i/><i/></span>

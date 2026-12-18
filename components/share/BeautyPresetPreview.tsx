@@ -145,6 +145,6 @@ export default memo(forwardRef<BeautyPreviewHandle, Props>(function BeautyPreset
     <div style={{ height: height * width / PREVIEW_WIDTH, width, margin: 'auto', overflow: 'hidden', borderRadius: 20 }}>
       <div ref={host} data-beauty-preview-source role={isChat&&!compact?'group':'img'} aria-label="美化預設搭配預覽" style={{ width: PREVIEW_WIDTH, height, transform: `scale(${width / PREVIEW_WIDTH})`, transformOrigin: 'top left' }}/>
     </div>
-    {!compact && <p className="beauty-preview-caption">{isChat && sceneId==='collaboration'?'協同工作樣式預覽 · 僅使用示例任務與檔案，不讀取真實內容。':isChat && (sceneId==='date-reading'||sceneId==='story-reading')?'閱讀介面樣式預覽 · 僅使用虛構文字。':isChat && sceneId==='journal-app'?'交換日記樣式預覽 · 示例日記本，不讀取真實內容。':isChat && sceneId==='schedule-card' ? '日程表樣式預覽 · 示例日程，不讀取真實安排。' : isChat ? <>試著點選心象、轉賬卡或聊天加號 · 僅演示，不影響真實聊天。 <button type="button" onClick={()=>setInteraction(null)}>重置演示</button></> : desktopPages > 1 ? '桌面預覽 · 示例角色與訊息，未應用到本機。' : '特殊皮膚示意預覽 · 不代表實際桌面佈局。'}</p>}
+    {!compact && <p className="beauty-preview-caption">{isChat && sceneId==='collaboration'?'協同工作樣式預覽 · 僅使用範例任務與檔案，不讀取真實內容。':isChat && (sceneId==='date-reading'||sceneId==='story-reading')?'閱讀介面樣式預覽 · 僅使用虛構文字。':isChat && sceneId==='journal-app'?'交換日記樣式預覽 · 範例日記本，不讀取真實內容。':isChat && sceneId==='schedule-card' ? '日程表樣式預覽 · 範例日程，不讀取真實安排。' : isChat ? <>試著點選心象、轉帳卡或聊天加號 · 僅演示，不影響真實聊天。 <button type="button" onClick={()=>setInteraction(null)}>重置演示</button></> : desktopPages > 1 ? '桌面預覽 · 範例角色與訊息，未應用到本機。' : '特殊皮膚示意預覽 · 不代表實際桌面佈局。'}</p>}
   </div>;
 }));

@@ -25,7 +25,7 @@ export const SPARK_POSTS_REMOVED_EVENT = 'sully-spark-posts-removed';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-export const sparkMaxPostsLabel = (maxPosts: SparkMaxPosts) => maxPosts ? `${maxPosts}条` : '不限';
+export const sparkMaxPostsLabel = (maxPosts: SparkMaxPosts) => maxPosts ? `${maxPosts}條` : '不限';
 export const sparkKeepDaysLabel = (keepDays: SparkKeepDays) => keepDays ? `${keepDays}天` : '一直留';
 
 export function parseSparkRetention(raw: string | null | undefined): SparkRetention | null {
@@ -80,7 +80,7 @@ export function isKeptSparkPost(post: SocialPost, userName?: string): boolean {
     return post.isCollected === true
         || post.authorType === 'user'
         || String(post.id).startsWith('user-post-')
-        || (!post.authorType && !!userName && post.authorName === userName);
+        || (!post.authorType && !!userName && (post.authorName === userName || (userName === '用戶' && post.authorName === '用户')));
 }
 
 /**
@@ -121,5 +121,7 @@ export const sparkPruneCountBucket = (count: number) => count <= 10 ? '1-10' : c
 /** 冷启动快照里的一格，如「300条 一直留」。还没定过默认值（没开过 Spark、没刷新过）报「未设定」。全是字面量拼的。 */
 export function sparkRetentionSnapshotValue(): string {
     const retention = readSparkRetention();
-    return retention ? `${sparkMaxPostsLabel(retention.maxPosts)} ${sparkKeepDaysLabel(retention.keepDays)}` : '未设定';
+    // 冷启动快照是埋点枚举值（如「300条 一直留」），不随界面文案改字，避免同一档位在面板里断成两截。
+    const maxPosts = retention && retention.maxPosts ? `${retention.maxPosts}条` : '不限';
+    return retention ? `${maxPosts} ${sparkKeepDaysLabel(retention.keepDays)}` : '未设定';
 }

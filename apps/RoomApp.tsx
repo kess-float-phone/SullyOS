@@ -210,15 +210,15 @@ const BUILTIN_ROOM_TEMPLATES: BuiltInRoomTemplate[] = [
         id: 'forest-cottage',
         label: 'A',
         name: '森系小屋',
-        description: '绿意、木纹和柔软生活感。',
+        description: '綠意、木紋和柔軟生活感。',
         templateUrl: publicAsset('room-templates/forest-cottage/template.json'),
         thumbnail: publicAsset('room-templates/forest-cottage/preview.png'),
     },
     {
         id: 'blue-minimal',
         label: 'B',
-        name: '蓝色系简约风',
-        description: '清爽蓝调和干净利落的布置。',
+        name: '藍色系簡約風',
+        description: '清爽藍調和乾淨俐落的布置。',
         templateUrl: publicAsset('room-templates/blue-minimal/template.json'),
         thumbnail: publicAsset('room-templates/blue-minimal/preview.png'),
     },
@@ -1842,7 +1842,7 @@ ${!shouldGenerateTodo ? `(系统: 今日待办已存在，无需生成，请忽�
                     <div className="mt-5 rounded-2xl p-1.5 flex gap-1" style={{ background: th.tabWrapBg, border: `1px solid ${th.tabWrapBorder}`, boxShadow: 'inset 0 1px 0 rgba(255,255,255,.06)' }}>
                         {([
                             { id: 'room', label: '🏠 小小窝' },
-                            { id: 'worldHome', label: '🌍 家园' },
+                            { id: 'worldHome', label: '🌍 家園' },
                             { id: 'home3D', label: '拜访（测试版）3D' },
                         ] as const).map(tab => {
                             const active = homeTab === tab.id;
@@ -2029,7 +2029,7 @@ ${!shouldGenerateTodo ? `(系统: 今日待办已存在，无需生成，请忽�
                         <p className="text-[10px] text-slate-400 leading-relaxed mt-1">樣板房收納在「傢俱超市 · 樣板房」裡，可以再次選擇並二次調整。</p>
                     </div>
                     <div className="grid grid-cols-2 gap-3">
-                        {BUILTIN_ROOM_TEMPLATES.map(template => renderTemplateButton(template, chooseSampleRoom, sampleRoomLoadingId === template.id ? '导入中...' : '点我套用'))}
+                        {BUILTIN_ROOM_TEMPLATES.map(template => renderTemplateButton(template, chooseSampleRoom, sampleRoomLoadingId === template.id ? '匯入中...' : '點我套用'))}
                     </div>
                 </div>
             </Modal>

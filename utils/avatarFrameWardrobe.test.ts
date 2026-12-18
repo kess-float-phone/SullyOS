@@ -68,7 +68,7 @@ it('聊天装扮的「我」允许单独显示禁止二改白框下的角色头�
         await waitForUi(()=>!!document.querySelector('[aria-label="調整個人頭像"]'));
         await act(async()=>document.querySelector<HTMLButtonElement>('[aria-label="調整個人頭像"]')!.click());
         const button=(label:string)=>Array.from(document.querySelectorAll<HTMLButtonElement>('.decoration-draft button')).find(b=>b.textContent===label)!;
-        await act(async()=>button('全部显示').click());
+        await act(async()=>button('全部顯示').click());
         expect(updateCharacter).toHaveBeenCalledOnce();
         expect(mergeChatFineTune(os.theme,char.chatFineTune)).toMatchObject({chatAvatarLayoutManual:true,chatAvatarVisibility:'both',chatBubbleFontSize:13});
         expect(char.chatFineTune?.enabled).toBe(false);
@@ -151,7 +151,7 @@ describe('dual avatar frame wardrobe & outfit workflow', () => {
                 onApply,
             })));
 
-            const openAvatarShelf = () => Array.from(document.querySelectorAll('.decoration-current-grid button')).find(b => b.textContent?.includes('头像框')) as HTMLButtonElement;
+            const openAvatarShelf = () => Array.from(document.querySelectorAll('.decoration-current-grid button')).find(b => b.textContent?.includes('頭像框')) as HTMLButtonElement;
             await act(async () => openAvatarShelf().click());
             const aiToggle = Array.from(document.querySelectorAll('.decoration-avatar-target button')).find(b => b.textContent === '角色使用（TA）') as HTMLButtonElement;
             expect(aiToggle).toBeTruthy();
@@ -255,8 +255,8 @@ describe('dual avatar frame wardrobe & outfit workflow', () => {
             // Close draft, restore default for avatar category, and confirm "我的搭配" is no longer deadlocked by stale applied lock
             await act(async () => (Array.from(document.querySelectorAll('.decoration-draft header button')).find(b => b.textContent?.includes('返回')) as HTMLButtonElement).click());
             await act(async () => (Array.from(document.querySelectorAll('.wardrobe-file-actions button')).find(b => b.textContent === '摘下頭像框') as HTMLButtonElement).click());
-            await waitForUi(() => !!host.querySelector('[aria-label="确认摘下"]'));
-            await act(async () => (Array.from(host.querySelectorAll('[aria-label="确认摘下"] button')).find(b => b.textContent === '确认摘下') as HTMLButtonElement).click());
+            await waitForUi(() => !!host.querySelector('[aria-label="確認摘下"]'));
+            await act(async () => (Array.from(host.querySelectorAll('[aria-label="確認摘下"] button')).find(b => b.textContent === '確認摘下') as HTMLButtonElement).click());
             await waitForUi(() => !currentChar.chromeCustomCss.includes('hurt.png'));
             await act(async () => root.render(React.createElement(OSPreviewProvider, {value: makeOs()}, React.createElement(BeautyShareChannel, {
                 presets: [],

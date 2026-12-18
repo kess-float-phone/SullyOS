@@ -863,7 +863,7 @@ const ApiSettingsPanel: React.FC<{
             <p id="collab-css-help" className="mt-2 text-[10px] leading-5 text-slate-400">選擇器以 .collab-ui-root 開頭，只修改協同視窗。可覆蓋 --collab-bg、--collab-ink、--collab-accent 等顏色變數。</p>
             {!cssValidation.isValid && <p role="alert" className="mt-2 text-[11px] leading-5 text-rose-600">{cssValidation.errors.join('；')}</p>}
             <details className="mt-2 text-[10px] leading-5 text-slate-500">
-              <summary className="cursor-pointer">檢視示例和常用選擇器</summary>
+              <summary className="cursor-pointer">檢視範例和常用選擇器</summary>
               <pre className="mt-2 overflow-x-auto whitespace-pre-wrap rounded-xl bg-slate-100 p-3">{COLLABORATION_CSS_EXAMPLE}</pre>
               <p className="mt-2">頂欄 .collab-ui-header · 輸入區 .collab-ui-composer · 使用者氣泡 .collab-message-bubble-user · 角色氣泡 .collab-message-bubble-assistant</p>
             </details>
@@ -878,10 +878,10 @@ const ApiSettingsPanel: React.FC<{
               <div className="grid grid-cols-5 border-b border-slate-100">
                 {([
                   ['theme', '跟隨風格'],
-                  ['both', '双方'],
+                  ['both', '雙方'],
                   ['character', '只角色'],
                   ['user', '只自己'],
-                  ['none', '不显示'],
+                  ['none', '不顯示'],
                 ] as Array<[CollaborationAvatarMode, string]>).map(([value, label]) => {
                   const active = (draft.avatarMode || 'theme') === value;
                   return (
@@ -898,8 +898,8 @@ const ApiSettingsPanel: React.FC<{
               </div>
               <div className="grid grid-cols-3 gap-px bg-slate-100">
                 {([
-                  ['circle', '圆形', 'rounded-full', 'h-8 w-8'],
-                  ['rounded', '圆角', 'rounded-[9px]', 'h-8 w-8'],
+                  ['circle', '圓形', 'rounded-full', 'h-8 w-8'],
+                  ['rounded', '圓角', 'rounded-[9px]', 'h-8 w-8'],
                   ['portrait', '半身卡面', 'rounded-[9px]', 'h-10 w-8'],
                 ] as Array<[CollaborationAvatarStyle, string, string, string]>).map(([value, label, radius, size]) => {
                   const active = (draft.avatarStyle || 'circle') === value;

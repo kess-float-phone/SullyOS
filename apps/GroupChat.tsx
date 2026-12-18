@@ -2221,7 +2221,7 @@ ${memberTimeline || '(暂无互动记录)'}
                         </div>
                         <div className="text-xs font-bold text-slate-700 mb-2">我的氣泡</div>
                         <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
-                            {[{ id: '', name: '默认·紫', color: PRESET_THEME_GROUP.user.backgroundColor },
+                            {[{ id: '', name: '預設·紫', color: PRESET_THEME_GROUP.user.backgroundColor },
                               ...Object.values(PRESET_THEMES).map(t => ({ id: t.id, name: t.name, color: t.user.backgroundColor })),
                               ...customThemes.map(t => ({ id: t.id, name: `${t.name} (DIY)`, color: t.user.backgroundColor }))].map(opt => (
                                 <button
@@ -2268,8 +2268,8 @@ ${memberTimeline || '(暂无互动记录)'}
                         </div>
                         <div className="grid grid-cols-2 gap-2 rounded-2xl bg-slate-100 p-1.5">
                             {([
-                                { id: 'auto' as const, title: '自动整理', desc: '满100条自动成盒' },
-                                { id: 'manual' as const, title: '手动整理', desc: '只在点击时成盒' },
+                                { id: 'auto' as const, title: '自動整理', desc: '滿100條自動成盒' },
+                                { id: 'manual' as const, title: '手動整理', desc: '只在點擊時成盒' },
                             ]).map(option => {
                                 const active = (activeGroup?.topicArchiveMode || 'auto') === option.id;
                                 return (

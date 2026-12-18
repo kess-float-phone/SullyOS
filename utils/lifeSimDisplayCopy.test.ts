@@ -27,6 +27,8 @@ it('uses Taiwan built-in NPC content for new residents, but never rewrites the e
     expect(lifeSimDisplayLabel(getTodayFestival(state)!.name)).toBe('新年倒計時');
     expect(lifeSimDisplayLabel(state.families[1].name)).toBe('雲頂閣');
     expect(lifeSimDisplayLabel(state.families[2].name)).toBe('都會花園');
+    expect(lifeSimDisplayLabel('卷王')).toBe('捲王');
+    expect(lifeSimDisplayLabel('暖男/暖女')).toBe('暖男／暖女');
     const supplied = {name: '我起的旧名字', bio: '我写的简介', backstory: '我写的背景'};
     Object.assign(state.npcs[0], supplied);
     expect(migrateLifeSimState(state).npcs[0]).toMatchObject(supplied);

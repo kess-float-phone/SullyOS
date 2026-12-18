@@ -45,7 +45,7 @@ try {
         assert(panel.y + panel.height <= height - 34 + 1, `${name}: tall inspector exceeds safe area`);
       }
       if (view === 'warehouse') {
-        await page.getByRole('button', {name:'纪念',exact:true}).click();
+        await page.getByRole('button', {name:'紀念',exact:true}).click();
         await page.getByRole('button', {name:/^安全区纪念物 ·/}).click();
         const close = page.getByRole('button', {name:'收好纪念物',exact:true});
         const k = await close.boundingBox();

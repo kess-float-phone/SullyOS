@@ -26,14 +26,14 @@ const render = (toolTrace?: string) => renderToStaticMarkup(React.createElement(
 
 describe('MessageItem 工具记录胶囊', () => {
     it('在气泡列文档流里、排在气泡下方时间之前，不靠绝对定位或负外边距', () => {
-        const markup = render('搜索网页 ×2 · 读取记忆');
+        const markup = render('搜尋網頁 ×2 · 讀取記憶');
         const trace = markup.indexOf('sully-chat-tool-trace');
         const slot = markup.indexOf('sully-chat-timestamp-slot');
         expect(trace).toBeGreaterThan(-1);
         expect(slot).toBeGreaterThan(trace);
         const traceClass = markup.slice(markup.lastIndexOf('class="', trace), markup.indexOf('"', trace));
         expect(traceClass).not.toMatch(/\babsolute\b|\s-mt-/);
-        expect(markup).toContain('呼叫了工具：搜索网页 ×2 · 读取记忆');
+        expect(markup).toContain('呼叫了工具：搜尋網頁 ×2 · 讀取記憶');
     });
 
     it('没有记录时不画', () => {

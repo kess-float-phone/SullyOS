@@ -693,10 +693,10 @@ it('previews settings locally, discards cancelled edits and shares saved prefere
     const embedded = await render(React.createElement(FriendFeedApp, {embedded: true, initialCharacterId: m.chars[0].id}));
     await click(desktop, '嗶嗶設定');await click(desktop, '外觀與閱讀');
     expect(desktop.textContent).toContain('微信朋友圈');
-    expect(desktop.textContent).toContain('Ins 风格');
-    expect(desktop.textContent).toContain('蓝墨杂志');
-    expect(desktop.textContent).toContain('微博风格');
-    expect(desktop.textContent).toContain('推特风格');
+    expect(desktop.textContent).toContain('Ins 風格');
+    expect(desktop.textContent).toContain('藍墨雜誌');
+    expect(desktop.textContent).toContain('微博風格');
+    expect(desktop.textContent).toContain('推特風格');
     await act(async () => {(desktop.querySelector('input[value=insta]') as HTMLInputElement).click();});
     expect(desktop.querySelector('.friend-feed')?.getAttribute('data-theme')).toBe('insta');
     expect(embedded.querySelector('.friend-feed')?.getAttribute('data-theme')).toBe('island');

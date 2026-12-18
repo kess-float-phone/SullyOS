@@ -30,11 +30,11 @@ export function useRoleCamera(char?: CharacterProfile | null, saveVideoChoice?: 
 export function RoleCameraSelect({ char, camera }: { char?: CharacterProfile | null; camera: ReturnType<typeof useRoleCamera> }) {
   const configured = roleCameraView(char, 'configured', true);
   const options: {value: RoleCameraChoice; label: string; disabled?: boolean}[] = [
-    { value: 'date', label: '见面立绘', disabled: !hasDatePortraits(char) },
+    { value: 'date', label: '見面立繪', disabled: !hasDatePortraits(char) },
     { value: 'chibi', label: 'Chibi 小人', disabled: !roleChibi(char) },
     { value: 'model', label: char?.videoAvatar?.format === 'vrm' ? 'VRM 模型' : 'Live2D 模型', disabled: !char?.videoAvatar },
   ];
-  options.unshift({ value: 'configured', label: camera.followsVideo ? '跟随视频通话设置'
+  options.unshift({ value: 'configured', label: camera.followsVideo ? '跟隨視訊通話設定'
     : configured === 'upload' ? '已上传的立绘' : configured === 'avatar' ? '角色头像' : '使用已配置的形象' });
   return <CallChoice label="角色鏡頭形象" value={camera.choice} options={options} onChange={camera.select}/>;
 }

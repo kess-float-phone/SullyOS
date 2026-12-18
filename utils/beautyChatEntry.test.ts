@@ -103,10 +103,10 @@ it('opens the story category as chat decorations without requiring an entry char
   await act(async()=>root.render(React.createElement(BeautyShareChannel,{presets:[],onExport:vi.fn(),onImport:vi.fn(),onBusyChange:vi.fn(),initialCategory:'story'})));
   expect(host.querySelector('h2')?.textContent).toBe('聊天裝扮');
   const tabs=host.querySelector('.wardrobe-categories')!.textContent!;
-  expect(tabs).toMatch(/提示音.*见面界面剧情界面/);
-  expect(tabs).not.toContain('桌面主题');
+  expect(tabs).toMatch(/提示音.*見面介面劇情介面/);
+  expect(tabs).not.toContain('桌面主題');
   const entries=mocks.wardrobe.mock.calls.filter(call=>call[1]==='內建劇情美化').at(-1)![0];
-  expect(entries.map((entry:any)=>entry.name)).toEqual(['纯小说','旧书纸页','静夜阅读']);
+  expect(entries.map((entry:any)=>entry.name)).toEqual(['純小說','舊書紙頁','靜夜閱讀']);
   expect((await entries[0].read()).parts).toEqual({story:{preset:'novel'}});
  }finally{await act(async()=>root.unmount());}
 });
@@ -117,7 +117,7 @@ it('defaults to the entry character, supports switching and explicit apply to al
   await act(async()=>root.render(React.createElement(BeautyShareChannel,{presets:[{id:'desktop',name:'桌面'} as any],onExport:vi.fn(),onImport:vi.fn(),onBusyChange:vi.fn(),targetCharacterId:'a',onApplied:mocks.done})));
   expect((host.querySelector('[aria-label="目前角色"]') as HTMLSelectElement).value).toBe('a');
   expect(host.textContent).not.toContain('自定义');
-  expect(host.querySelector('.wardrobe-categories')?.textContent).not.toContain('桌面主题');
+  expect(host.querySelector('.wardrobe-categories')?.textContent).not.toContain('桌面主題');
   const builtin=mocks.wardrobe.mock.calls.filter(call=>call[1]==='內建氣泡').at(-1)![0];
   expect(builtin.map((entry:any)=>entry.name)).toEqual(Object.values(PRESET_THEMES).map(p=>p.name));
   for(const entry of builtin){expect(await entry.attributionKey()).toBe('');expect((await entry.read()).parts.bubbles).toEqual(PRESET_THEMES[entry.id.replace('builtin-bubble-','')]);}

@@ -61,8 +61,8 @@ export const STT_PROVIDER_OPTIONS: SttProviderOption[] = [
   },
   {
     id: 'fishaudio',
-    label: '鱼声 Fish ASR',
-    shortLabel: '鱼声 Fish',
+    label: '魚聲 Fish ASR',
+    shortLabel: '魚聲 Fish',
     desc: '官方 transcribe-1-pro · 口语与多语种转写准确',
     keyHint: '需先填写鱼声 Fish Audio Key',
   },

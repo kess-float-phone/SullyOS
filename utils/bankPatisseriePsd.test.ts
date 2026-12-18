@@ -173,7 +173,7 @@ describe('bankPatisseriePsd & patisserie pack integrity', () => {
             expect(html).toContain('草莓鲜奶');
             expect(html).toContain('做好了');
             expect(html).toContain('推薦搭配');
-            expect(html).toContain('糕胚夹心');
+            expect(html).toContain('糕胚夾心');
             expect(html).not.toContain('画师PSD工具');
             expect(html).not.toContain('菜单售价');
             expect(html).not.toMatch(/undefined|NaN/);

@@ -9,14 +9,15 @@ import {
 } from '@phosphor-icons/react';
 import { NPCAvatar, IconFight, IconParty, IconRomance, IconGossip, IconRivalry, IconAlliance } from '../../utils/styledIcons';
 import { trackEvent } from '../../utils/analytics';
+import { lifeSimDisplayLabel } from '../../utils/lifeSimDisplayCopy';
 
 const EVENT_TYPES: { type: SimEventType; label: string; Icon: React.FC<{ size?: number }> }[] = [
     { type: 'fight', label: '吵架', Icon: IconFight },
-    { type: 'party', label: '联谊', Icon: IconParty },
-    { type: 'romance', label: '暧昧', Icon: IconRomance },
-    { type: 'gossip', label: '说闲话', Icon: IconGossip },
-    { type: 'rivalry', label: '竞争', Icon: IconRivalry },
-    { type: 'alliance', label: '结盟', Icon: IconAlliance },
+    { type: 'party', label: '聯誼', Icon: IconParty },
+    { type: 'romance', label: '曖昧', Icon: IconRomance },
+    { type: 'gossip', label: '說閒話', Icon: IconGossip },
+    { type: 'rivalry', label: '競爭', Icon: IconRivalry },
+    { type: 'alliance', label: '結盟', Icon: IconAlliance },
 ];
 
 const NPC_PERSONALITY_OPTIONS = [
@@ -191,7 +192,7 @@ const ActionPanel: React.FC<{
                                                 color: 'white', borderColor: '#8b7bb8',
                                             } : {}),
                                         }}>
-                                            {p}
+                                            {lifeSimDisplayLabel(p)}
                                         </button>
                                     );
                                 })}
@@ -209,7 +210,7 @@ const ActionPanel: React.FC<{
                                                 color: 'white', borderColor: '#8b7bb8',
                                             } : {}),
                                         }}>
-                                        <NPCAvatar name={f.name} size={12} className="rounded-sm" /> {f.name}
+                                        <NPCAvatar name={f.name} size={12} className="rounded-sm" /> {lifeSimDisplayLabel(f.name)}
                                     </button>
                                 ))}
                             </div>

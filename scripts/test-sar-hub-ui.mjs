@@ -52,7 +52,7 @@ try{
     const other=await context.newPage();await other.goto('http://127.0.0.1:5177/test/fixtures/kanata.html');
     await other.evaluate(()=>{const s=JSON.parse(localStorage.getItem('vr_fishing_market_v1'));s.accounts['hub-nora']=37;localStorage.setItem('vr_fishing_market_v1',JSON.stringify(s));});
     await page.waitForFunction(()=>document.querySelector('[data-testid="sar-wallet-balance"]')?.textContent==='37');await other.close();
-    await page.getByRole('combobox',{name:'仓库主人'}).selectOption('user');await button('模块').click();assert.equal(await page.locator('.sar-hub-item').count(),2);
+    await page.getByRole('combobox',{name:'仓库主人'}).selectOption('user');await button('模塊').click();assert.equal(await page.locator('.sar-hub-item').count(),2);
     await page.setViewportSize({width:320,height:680});await button('全部').click();await shot('07-small-warehouse');
     await page.keyboard.press('Escape');assert.equal(await page.getByRole('dialog',{name:'随身仓库'}).count(),0);assert.equal(await button('打开仓库').evaluate(el=>el===document.activeElement),true);await shot('08-small-room');
     for(const name of ['进入水域','进入布告板','活动室设置','打开仓库']) {const box=await button(name).boundingBox();assert(box.y>=0&&box.y+box.height<=680,`${name} outside viewport`);}

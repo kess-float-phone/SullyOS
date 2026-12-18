@@ -59,15 +59,15 @@ try{
     await page.reload();await enter();assert.equal(await page.locator('[data-actor-id="atlas-aran"] .sar-room-person__title').innerText(),'今天只想摸鱼');
     await atlas();await shot('04-atlas-overview');
     const state=await page.evaluate(()=>JSON.parse(window.render_game_to_text()));assert.equal(state.mode,'sar-collection');assert.deepEqual(state.progress.map(p=>p.collected),[1,2,4,3]);
-    await page.getByRole('button',{name:/^芯片图鉴 ·/}).click();await shot('05-chips');
+    await page.getByRole('button',{name:/^晶片圖鑑 ·/}).click();await shot('05-chips');
     assert.equal(await page.locator('.sar-collection-item').count(),12);await button('下一页图鉴').click();assert.equal((await page.evaluate(()=>JSON.parse(window.render_game_to_text()))).page,2);
     await page.getByRole('combobox',{name:'图鉴收录状态'}).selectOption('collected');assert.equal(await page.locator('.sar-collection-item').count(),4);
     await page.getByRole('textbox',{name:'搜索图鉴'}).fill('肯定不存在的芯片');assert.equal(await page.locator('.sar-collection-item').count(),0);await page.getByRole('textbox',{name:'搜索图鉴'}).fill('');await page.locator('.sar-collection-item').first().click();await page.locator('.sar-collection-entry').waitFor();await shot('06-chip-detail');
     await page.keyboard.press('Escape');assert.equal(await page.locator('.sar-collection-item').count(),4);await page.keyboard.press('Escape');await page.getByRole('heading',{name:'收集图鉴',exact:true}).waitFor();
-    await page.getByRole('button',{name:/^模块图鉴 ·/}).click();await shot('07-modules');await button(`${catalog.consumed.title} · 已收录`).click();assert((await page.locator('.sar-collection-owned').innerText()).includes('当前持有 0 件'));await shot('08-consumed-module');
+    await page.getByRole('button',{name:/^模塊圖鑑 ·/}).click();await shot('07-modules');await button(`${catalog.consumed.title} · 已收录`).click();assert((await page.locator('.sar-collection-owned').innerText()).includes('当前持有 0 件'));await shot('08-consumed-module');
     await page.getByRole('combobox',{name:'图鉴主人'}).selectOption('atlas-aran');assert.equal(await page.locator('.sar-collection-entry').count(),0);await page.getByRole('combobox',{name:'图鉴收录状态'}).selectOption('collected');assert.equal(await page.locator('.sar-collection-item').count(),1);assert.equal((await page.evaluate(()=>JSON.parse(window.render_game_to_text()))).ownerId,'atlas-aran');await shot('09-character-modules');
     await page.getByRole('combobox',{name:'图鉴主人'}).selectOption('atlas-nora');await page.getByRole('combobox',{name:'图鉴收录状态'}).selectOption('collected');assert.equal(await page.locator('.sar-collection-item').count(),0);
-    await page.keyboard.press('Escape');await page.getByRole('combobox',{name:'图鉴主人'}).selectOption('user');await page.getByRole('button',{name:/^鱼类图鉴 ·/}).click();await shot('10-fish');await page.keyboard.press('Escape');await page.getByRole('button',{name:/^恐龙图鉴 ·/}).click();await shot('11-dinosaurs');
+    await page.keyboard.press('Escape');await page.getByRole('combobox',{name:'图鉴主人'}).selectOption('user');await page.getByRole('button',{name:/^魚類圖鑑 ·/}).click();await shot('10-fish');await page.keyboard.press('Escape');await page.getByRole('button',{name:/^恐龍圖鑑 ·/}).click();await shot('11-dinosaurs');
     await page.setViewportSize({width:320,height:680});await shot('12-small-atlas');await page.keyboard.press('Escape');await page.keyboard.press('Escape');assert.equal(await page.getByRole('dialog',{name:'随身仓库'}).count(),1);await page.keyboard.press('Escape');await shot('13-small-room');
     // Labels do not collide with facility plaques, even on a small phone.
     const overlap=await page.evaluate(()=>{

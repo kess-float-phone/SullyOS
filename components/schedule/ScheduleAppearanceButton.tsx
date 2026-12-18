@@ -35,7 +35,7 @@ const CSS_TEMPLATES = [
 }`,
     },
     {
-        name: '纸胶带',
+        name: '紙膠帶',
         code: `.sully-schedule-root{border-radius:18px!important;box-shadow:0 12px 28px rgba(86,62,42,.16)!important;}
 .sully-schedule-header::after{
   content:"";position:absolute;top:-7px;left:50%;width:72px;height:18px;
@@ -45,7 +45,7 @@ const CSS_TEMPLATES = [
 .sully-schedule-activity{font-family:"Songti SC",serif!important;letter-spacing:.04em!important;}`,
     },
     {
-        name: '夜光边框',
+        name: '夜光邊框',
         code: `.sully-schedule-root{
   border:1px solid color-mix(in srgb,var(--schedule-accent) 58%,transparent)!important;
   box-shadow:0 0 28px color-mix(in srgb,var(--schedule-accent) 24%,transparent),inset 0 0 20px rgba(255,255,255,.035)!important;

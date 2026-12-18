@@ -21,13 +21,13 @@ const VALID_MODULES = new Set<string>([
 
 const PALETTE_SWATCHES: ReadonlyArray<{ id: LifeRecordThemeId; label: string; dot: string; bg: string }> = [
     { id: 'mizuiro', label: '冰透水色', dot: '#68a8dc', bg: '#dff0fc' },
-    { id: 'lilac', label: '薄雾丁香', dot: '#8b7ac9', bg: '#e9e4fa' },
-    { id: 'sakura', label: '初樱奶粉', dot: '#de879e', bg: '#fce4ec' },
-    { id: 'mint', label: '海盐薄荷', dot: '#4ea892', bg: '#daf5ec' },
-    { id: 'peach', label: '白桃乌龙', dot: '#de8568', bg: '#ffe8de' },
-    { id: 'butter', label: '奶盐柠檬', dot: '#c79c3e', bg: '#fbf1cc' },
-    { id: 'starlight', label: '星夜雾蓝', dot: '#6577bf', bg: '#dde4f8' },
-    { id: 'ios', label: '云朵纯白', dot: '#6382b8', bg: '#e9edf5' },
+    { id: 'lilac', label: '薄霧丁香', dot: '#8b7ac9', bg: '#e9e4fa' },
+    { id: 'sakura', label: '初櫻奶粉', dot: '#de879e', bg: '#fce4ec' },
+    { id: 'mint', label: '海鹽薄荷', dot: '#4ea892', bg: '#daf5ec' },
+    { id: 'peach', label: '白桃烏龍', dot: '#de8568', bg: '#ffe8de' },
+    { id: 'butter', label: '奶鹽檸檬', dot: '#c79c3e', bg: '#fbf1cc' },
+    { id: 'starlight', label: '星夜霧藍', dot: '#6577bf', bg: '#dde4f8' },
+    { id: 'ios', label: '雲朵純白', dot: '#6382b8', bg: '#e9edf5' },
 ];
 
 const LifeRecordApp: React.FC = () => {

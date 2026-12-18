@@ -10,9 +10,9 @@ function illustratedPaper(svg: string) {
 .chat-profile-dialog:not([data-section="当前"]) .chat-profile-sky { opacity: .62; }`;
 }
 export const PROFILE_PRESETS = [
-    {id:'silver', name:'月影银笺', customCss: `.chat-profile-dialog { --paper:#f2f0f8; --wash:#d4d3e2; --ink:#34334b; --muted:#55566c; --gold:#ccb68c; --tab-ink:#454559; }
+    {id:'silver', name:'月影銀箋', customCss: `.chat-profile-dialog { --paper:#f2f0f8; --wash:#d4d3e2; --ink:#34334b; --muted:#55566c; --gold:#ccb68c; --tab-ink:#454559; }
 ${illustratedPaper(moon)}`},
-    {id:'tea', name:'雨后青瓷', customCss: `.chat-profile-dialog { --paper:#eef4ed; --wash:#c5d8cd; --ink:#283e3b; --muted:#415c56; --gold:#cfbf8b; --tab-ink:#36534d; }
+    {id:'tea', name:'雨後青瓷', customCss: `.chat-profile-dialog { --paper:#eef4ed; --wash:#c5d8cd; --ink:#283e3b; --muted:#415c56; --gold:#cfbf8b; --tab-ink:#36534d; }
 ${illustratedPaper(rain)}`},
     {id:'linen', name:'杏茶手札', customCss: `.chat-profile-dialog { --paper:#fff6e9; --wash:#ead7c3; --ink:#4b3b34; --muted:#705a4c; --gold:#cba57e; --tab-ink:#745843; }
 .chat-profile-identity { display:grid; grid-template-columns:52px minmax(0,1fr); align-content:center; align-items:center; gap:4px 14px; text-align:left; }

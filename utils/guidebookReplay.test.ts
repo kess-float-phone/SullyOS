@@ -77,6 +77,6 @@ it('用繁中顯示攻略本玩法和場景選項，選擇仍會填入原場景�
     }
     await button('遊戲世界');
     const field = [...host.querySelectorAll('input')].find(input=>input.placeholder.startsWith('自由描述'))!;
-    expect(field.value).toBe('你们在一起玩的游戏世界里冒险（RPG/开放世界），角色用游戏内的方式攻略用户');
+    expect(field.value).toBe('你們在一起玩的遊戲世界裡冒險（RPG/開放世界），角色用遊戲內的方式攻略用戶');
     expect(fetch).not.toHaveBeenCalled();
 });

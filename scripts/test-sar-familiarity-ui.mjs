@@ -58,7 +58,7 @@ try{
     await node('A3-SPECIAL','loot');await shot('09-loot-burst');
     await node('A3-SPECIAL','chimera');await next();await page.locator('.srf-fx-chimera canvas').waitFor({timeout:20000});await page.waitForFunction(()=>document.querySelector('.srf-fx-chimera-model')?.getAttribute('data-model-ready')==='true');await page.waitForTimeout(900);await shot('10-chimera');
     await node('A3-E03','button');await button('按下神秘按钮').click();await page.waitForFunction(()=>JSON.parse(window.render_game_to_text()).node==='confetti');await shot('19-mystery-confetti');
-    await close();await button('打开仓库').click();await page.getByTestId('sar-wallet-balance').waitFor();await button('纪念').click();await shot('11-keepsakes');
+    await close();await button('打开仓库').click();await page.getByTestId('sar-wallet-balance').waitFor();await button('紀念').click();await shot('11-keepsakes');
     await page.getByRole('button',{name:/^第一次 SAR 会议 ·/}).click();await button('收好纪念物').waitFor();await shot('12-keepsake-photo');await button('看看背面').click();await shot('13-photo-back');await page.keyboard.press('Escape');assert.equal(await button('收好纪念物').count(),0);
     // Real collection -> roster -> replay; replay must not touch the whole canonical save.
     await page.evaluate(async()=>{const m=await import('/utils/vrWorld/fishingMarket.ts'),s=m.readFishingMarketState();s.sarFamiliarity.npcs.caian.completed['C1-01']={at:Date.now(),flags:{}};s.sarFamiliarity.npcs.caian.stars=1;delete s.sarFamiliarity.npcs.caian.pending;m.saveFishingMarketState(s);});

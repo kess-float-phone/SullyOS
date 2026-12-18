@@ -37,8 +37,8 @@ interface DraftMove {
 }
 
 const createDefaultDraftMoves = (): DraftMove[] => [
-    { id: `dm-${Date.now()}-1`, name: '开肩沉肘热身', sec: '45', cue: '沉肩夹背，配合均匀呼吸', isRest: false, thumbRefs: [] },
-    { id: `dm-${Date.now()}-2`, name: '组间调整呼吸', sec: '15', cue: '放松斜方肌', isRest: true, thumbRefs: [] },
+    { id: `dm-${Date.now()}-1`, name: '開肩沉肘熱身', sec: '45', cue: '沉肩夾背，配合均勻呼吸', isRest: false, thumbRefs: [] },
+    { id: `dm-${Date.now()}-2`, name: '組間調整呼吸', sec: '15', cue: '放鬆斜方肌', isRest: true, thumbRefs: [] },
 ];
 
 export const WorkoutRoutineStudio: React.FC<WorkoutRoutineStudioProps> = ({

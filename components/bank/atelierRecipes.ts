@@ -4,7 +4,7 @@ import { DRINK_PALETTE_PRESETS } from '../../utils/bank/cafeDrinkMix';
 import { partLocked } from '../../utils/bank/cafeRecipeEngine';
 
 export const atelierGroups = {
-    cake: { 糕胚夹心: [1, 3, 2], 奶油淋面: [6, 7, 9], 鲜果顶饰: [8, 4, 5], 瓷盘: [0] },
+    cake: { 糕胚夾心: [1, 3, 2], 奶油淋面: [6, 7, 9], 鮮果頂飾: [8, 4, 5], 瓷盤: [0] },
     drink: { 汤底渐层: [1, 2], 鲜果冰块: [3, 6], 雪顶杯饰: [5, 4, 0, 7] },
     coffee: { 咖啡基底: [1, 2, 3], 奶盖拉花: [4], 黑猫杯饰: [6, 5, 0] },
 };

@@ -5,7 +5,7 @@ import type { BankFullState, CharacterProfile, DollhouseState, ShopStaff } from 
 import { getLocalDateKey } from '../../utils/localDate';
 import { parseLedgerAmount } from '../../utils/bankLedger';
 import { relationKey, relationName } from '../../utils/bank/cafeWeatherAndZine';
-import { cafeGuestLabel, cafeShopLabel } from '../../utils/bank/cafeDisplayCopy';
+import { cafeGuestLabel, cafeRequestLineLabel, cafeShopLabel } from '../../utils/bank/cafeDisplayCopy';
 import { DEFAULT_POSTER_THEME, RefinedRosetteSeal, StaffPortrait, staffOwnerLabel, posterStyle, themes } from './CafePosterTheme';
 import { BankMochiPetSvg, MOCHI_PRESET_TEMPLATES } from './BankMochiPetSvg';
 import { candidates, drawCandidate } from '../../utils/bank/cafeRecruitment';
@@ -566,7 +566,7 @@ export default function BankGameMenu({
                             <summary>舊料理臺點單簿</summary>
                             {studio.legacyOrders.map((o) => (
                                 <p key={o.id}>
-                                    <b>{cafeGuestLabel(o)}</b>　{o.requestLine}　
+                                    <b>{cafeGuestLabel(o)}</b>　{cafeRequestLineLabel(o.requestLine)}　
                                     {o.fulfilled ? '已上餐 · ' + (o.servedName || '') : '舊店點單'}
                                 </p>
                             ))}

@@ -5,16 +5,16 @@ import { useLocalBackHandler } from '../../hooks/useLocalBackHandler';
 import './dateWriting.css';
 
 const DESCRIPTIONS: Record<string, string> = {
-    cinematic: '像电影镜头一样，用动作、光影和现场声响带出情绪。',
-    plain: '干净克制、少修饰，把没说出口的心意留在日常小事里。',
-    lyrical: '细写流动的心绪，温柔有余韵，酸涩时也不过分煽情。',
-    playful: '吐槽、互怼和意外笑点接连出现，轻快中带着护短。',
-    intense: '情绪浓烈、心理贴近，让欲言又止和失态更有分量。',
-    syrup: '从熟稔的日常、笨拙的郑重和不自觉的偏爱里透出甜意。',
-    dark_comedy: '用一本正经的语气写荒诞事，黑暗与好笑并存。',
-    suspense: '阴冷气氛、细节疑点和悬念慢慢积累，平静里藏着不安。',
-    drama: '对白里有试探和较量，选择有代价，关系与局势一起变化。',
-    slice_of_life: '想到哪儿聊到哪儿，有碎碎念、有接话，像熟人在身边闲聊。',
+    cinematic: '像電影鏡頭一樣，用動作、光影和現場聲響帶出情緒。',
+    plain: '乾淨克制、少修飾，把沒說出口的心意留在日常小事裡。',
+    lyrical: '細寫流動的心緒，溫柔有餘韻，酸澀時也不過分煽情。',
+    playful: '吐槽、互懟和意外笑點接連出現，輕快中帶著護短。',
+    intense: '情緒濃烈、心理貼近，讓欲言又止和失態更有分量。',
+    syrup: '從熟稔的日常、笨拙的鄭重和不自覺的偏愛裡透出甜意。',
+    dark_comedy: '用一本正經的語氣寫荒誕事，黑暗與好笑並存。',
+    suspense: '陰冷氣氛、細節疑點和懸念慢慢積累，平靜裡藏著不安。',
+    drama: '對白裡有試探和較量，選擇有代價，關係與局勢一起變化。',
+    slice_of_life: '想到哪兒聊到哪兒，有碎碎念、有接話，像熟人在身邊閒聊。',
 };
 
 export default function DateStylePicker({ value, onChange, compact = false, dark = false }: {
@@ -58,7 +58,7 @@ function StyleDialog({ selectedId, dark, onSelect, onClose, restoreFocus }: {
             if (event.shiftKey && index <= 0) { event.preventDefault(); fields.at(-1)?.focus(); }
             else if (!event.shiftKey && (index < 0 || index === fields.length - 1)) { event.preventDefault(); fields[0]?.focus(); }
         }}>
-            <header className="date-style-header"><div><h3>寫作風格</h3><p>十套文風，按文學偏好選擇</p></div><button type="button" aria-label="关闭文风选择" onClick={onClose}><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" /></svg></button></header>
+            <header className="date-style-header"><div><h3>寫作風格</h3><p>十套文風，按文學偏好選擇</p></div><button type="button" aria-label="關閉文風選擇" onClick={onClose}><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" /></svg></button></header>
             <input aria-label="搜尋文風" className="date-style-search" value={query} onChange={event => setQuery(event.target.value)} placeholder="搜尋日式、哥特、日常……" />
             <div role="listbox" aria-label="文風列表" className="date-style-list" onKeyDown={event => {
                 if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;

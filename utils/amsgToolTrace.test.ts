@@ -7,24 +7,24 @@ import { formatAmsgToolTrace } from './amsgToolTrace';
 
 describe('formatAmsgToolTrace', () => {
   it('内置工具说人话，不是把 web_search 这种内部名字甩给用户', () => {
-    expect(formatAmsgToolTrace([{ name: 'web_search', count: 1 }])).toBe('搜索网页');
-    expect(formatAmsgToolTrace([{ name: 'recall', count: 1 }])).toBe('读取记忆');
+    expect(formatAmsgToolTrace([{ name: 'web_search', count: 1 }])).toBe('搜尋網頁');
+    expect(formatAmsgToolTrace([{ name: 'recall', count: 1 }])).toBe('讀取記憶');
   });
 
   it('跑了几次就写几次，跑一次的不写 ×1', () => {
     expect(formatAmsgToolTrace([
       { name: 'web_search', count: 2 },
       { name: 'recall', count: 1 },
-    ])).toBe('搜索网页 ×2 · 读取记忆');
+    ])).toBe('搜尋網頁 ×2 · 讀取記憶');
   });
 
   // 小红书那几个工具（搜索 / 刷首页 / 点开一条）在用户眼里是同一件事。分开写就成了
-  // 「读取小红书 · 读取小红书」，像是渲染出了 bug。
+  // 「讀取小紅書 · 讀取小紅書」，像是渲染出了 bug。
   it('说法一样的几个工具合并计次', () => {
     expect(formatAmsgToolTrace([
       { name: 'xhs_search', count: 1 },
       { name: 'xhs_detail', count: 2 },
-    ])).toBe('读取小红书 ×3');
+    ])).toBe('讀取小紅書 ×3');
   });
 
   // MCP 工具是用户自己接进来的，只有他知道那是干嘛的，不编说法。前缀是内部拿来分流的，
@@ -53,9 +53,9 @@ describe('formatAmsgToolTrace', () => {
   });
 
   it('次数缺了 / 是垃圾值时按跑过一次算，不写 ×NaN', () => {
-    expect(formatAmsgToolTrace([{ name: 'recall' }])).toBe('读取记忆');
-    expect(formatAmsgToolTrace([{ name: 'recall', count: 'abc' }])).toBe('读取记忆');
-    expect(formatAmsgToolTrace([{ name: 'recall', count: -3 }])).toBe('读取记忆');
+    expect(formatAmsgToolTrace([{ name: 'recall' }])).toBe('讀取記憶');
+    expect(formatAmsgToolTrace([{ name: 'recall', count: 'abc' }])).toBe('讀取記憶');
+    expect(formatAmsgToolTrace([{ name: 'recall', count: -3 }])).toBe('讀取記憶');
   });
 
   it('好条目和坏条目混在一起时，坏的丢掉、好的照画', () => {
@@ -64,6 +64,6 @@ describe('formatAmsgToolTrace', () => {
       { name: '', count: 9 },
       null,
       { name: 'recall', count: 1 },
-    ])).toBe('搜索网页 ×2 · 读取记忆');
+    ])).toBe('搜尋網頁 ×2 · 讀取記憶');
   });
 });
