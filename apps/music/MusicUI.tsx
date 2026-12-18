@@ -8,7 +8,6 @@ import {
   Play, Pause, SkipBack, SkipForward,
 } from '@phosphor-icons/react';
 import { isImageValue, useBlobRefUrl } from '../../utils/blobRef';
-import TokenImg from '../../components/os/TokenImg';
 import BackButton from '../../components/os/BackButton';
 
 /* ══════════ 色板 — 水滴 × 星空 ══════════ */
@@ -246,6 +245,9 @@ export const TinyAvatar: React.FC<{
   // 是不是圖統一走 isImageValue（blobref / data: / http(s) / 站內絕對路徑四種）；
   // 其餘當 emoji 或首字兜底。圖載入失敗時 onError 落回首字，不留破圖。
   const isImg = isImageValue(avatar);
+  // 自己解析令牌拿實際 src：TokenImg 無 src（令牌失效/解析中）時 onError 不會
+  // 觸發、只會留白；這裡無 src 就直接落首字兜底，解析出圖再換上。
+  const resolvedSrc = useBlobRefUrl(isImg ? avatar : undefined);
   const [imgFailed, setImgFailed] = useState(false);
   useEffect(() => { setImgFailed(false); }, [avatar]);
   const style: React.CSSProperties = {
@@ -254,14 +256,14 @@ export const TinyAvatar: React.FC<{
     border: `1.5px solid ${ring}`,
     boxShadow: `0 0 0 2px ${ring}22, 0 2px 8px ${ring}40`,
   };
-  if (isImg && !imgFailed) {
+  if (isImg && resolvedSrc && !imgFailed) {
     return (
-      <TokenImg
-        value={avatar}
+      <img
+        src={resolvedSrc}
         alt=""
         className="rounded-full object-cover shrink-0"
         style={style}
-        onError={e => { if (e.currentTarget.getAttribute('src')) setImgFailed(true); }}
+        onError={() => setImgFailed(true)}
       />
     );
   }
