@@ -44,6 +44,7 @@ import { isBlobRef } from './blobRef';
 import { voiceLanguagePromptLabel } from './voiceLanguage';
 import { normalizeVoiceTags } from './sanitize';
 import { buildAppLockStatus } from './appLockPrompt';
+import { buildWorldCognitionPrompt } from './worldCognition';
 import { getAppLockPromptContext } from './appLockPromptContext';
 
 // 语音格式指导按当前 TTS 服务商二选一：用 MiniMax 才注入 MiniMax 那套（含 <#秒#> 停顿标记），
@@ -399,6 +400,14 @@ export const ChatPrompts = {
             layout: { deferVolatile: true },
         });
         let baseSystemPrompt = context.coreContext + '\n\n' + TAIWAN_TRADITIONAL_CHINESE_OUTPUT;
+        // 世界認知（T-27 方向修正）：同一份設定統一作用各平台，此處是原生私聊
+        // 接點（原生群聊見 GroupChat、LINE／Threads 公開經快照、Threads 本機
+        // 草稿見 threadsLocalReply）。開關預設關，關閉時片段為空、提示與現行
+        // 完全一致；以 appRules 替換聊天規則的表面、主動消息模板不接入。
+        if (!forFirePack && promptOptions?.scene === 'chat.private' && promptOptions?.appRules === undefined) {
+            const worldCognitionFragment = buildWorldCognitionPrompt(char.worldCognition, 'app-private');
+            if (worldCognitionFragment) baseSystemPrompt += '\n\n' + worldCognitionFragment;
+        }
         timings.buildCoreContext = Math.round(performance.now() - coreT0);
 
         // ── 易变状态段（volatileState）──

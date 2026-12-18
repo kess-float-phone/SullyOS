@@ -2063,7 +2063,8 @@ var buildLineCharacterRequest = (snapshot, messages, options) => {
   });
   const prepared = placeWorldbooksInRequest(messages, history, sections.atDepth);
   const todayHint = snapshot.anniversaryHint || "";
-  return [{ role: "system", content: coreContext + todayHint + "\n\n" + TAIWAN_TRADITIONAL_CHINESE_OUTPUT }, ...prepared];
+  const worldCognition = (options?.group ? snapshot.worldCognitionText?.lineGroup : snapshot.worldCognitionText?.linePrivate) || "";
+  return [{ role: "system", content: coreContext + (worldCognition ? "\n\n" + worldCognition : "") + todayHint + "\n\n" + TAIWAN_TRADITIONAL_CHINESE_OUTPUT }, ...prepared];
 };
 var threadsIdentityNote = (snapshot) => {
   const persona = snapshot.char.userPersona;
@@ -2120,7 +2121,8 @@ var buildThreadsCharacterRequest = (snapshot, messages, opts) => {
   });
   const prepared = placeWorldbooksInRequest(messages, history, sections.atDepth);
   const todayHint = snapshot.anniversaryHint || "";
-  return [{ role: "system", content: coreContext + todayHint + "\n\n" + TAIWAN_TRADITIONAL_CHINESE_OUTPUT }, ...prepared];
+  const worldCognition = snapshot.worldCognitionText?.threadsPublic || "";
+  return [{ role: "system", content: coreContext + (worldCognition ? "\n\n" + worldCognition : "") + todayHint + "\n\n" + TAIWAN_TRADITIONAL_CHINESE_OUTPUT }, ...prepared];
 };
 
 // worker/line/src/llm.ts

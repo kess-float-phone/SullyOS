@@ -1,4 +1,5 @@
 import { TAIWAN_TRADITIONAL_CHINESE_OUTPUT } from '../utils/modelOutputLanguage';
+import { buildWorldCognitionPrompt } from '../utils/worldCognition';
 import ChatRecordManager from '../components/chat/ChatRecordManager';
 import { MessageReplyQuote } from '../components/chat/MessageReplyQuote';
 import { putImageBlobDeduped } from '../utils/blobRef';
@@ -1324,6 +1325,9 @@ ${sharedScene.text}${activeGroup ? buildGroupTopicContext(activeGroup) : ''}`;
         }, { worldbookScene: 'group.groupChat', worldbookMessages: liveGroupMsgs, conversational: true, includeUserClock: true }));
         // Get private gap string
         const privateGapInfo = await getPrivateTimeGap(member.id);
+        // 世界認知（T-27）：同一份設定統一接入，原生群聊場景（與 LINE 群聊分開）；
+        // 開關預設關，關閉時為空字串、不影響群聊生成。私人規則受分享上限擋下。
+        const worldCognitionFragment = buildWorldCognitionPrompt(member.worldCognition, 'app-group');
 
         // 私聊+群聊合并时间线：让角色看清两条线的先后关系，感情才能衔接。
         // 私聊侧遵守角色的原文范围，再与本群独立窗口合并。
@@ -1342,7 +1346,7 @@ ${sharedScene.text}${activeGroup ? buildGroupTopicContext(activeGroup) : ''}`;
         // CRITICAL FIX: Emphasize Private Context logic
         return `
 <<< 角色档案 START: ${member.name} (ID: ${member.id}) >>>
-${coreContext}
+${coreContext}${worldCognitionFragment ? '\n\n' + worldCognitionFragment : ''}
 
 [重点：私聊状态 (Private Context)]:
 - **私聊空窗期**: ${privateGapInfo}

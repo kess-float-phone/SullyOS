@@ -673,7 +673,9 @@ scene: 'chat.private',
 });
 const prepared = placeWorldbooksInRequest(messages, history, sections.atDepth);
 const todayHint = snapshot.anniversaryHint || '';
-return [{ role: 'system', content: coreContext + todayHint + '\n\n' + TAIWAN_TRADITIONAL_CHINESE_OUTPUT},...prepared];
+// 世界認知（T-27）：同一份設定預算片段，LINE 群聊與私訊分場景取用；無片段＝現行行為。
+const worldCognition = (options?.group ? snapshot.worldCognitionText?.lineGroup : snapshot.worldCognitionText?.linePrivate) || '';
+return [{ role: 'system', content: coreContext + (worldCognition ? '\n\n' + worldCognition : '') + todayHint + '\n\n' + TAIWAN_TRADITIONAL_CHINESE_OUTPUT},...prepared];
 };
 
 /** Threads 回覆用的身份說明：發文者就是她（伴侶）。
@@ -751,7 +753,9 @@ export const buildThreadsCharacterRequest = (
   });
   const prepared = placeWorldbooksInRequest(messages, history, sections.atDepth);
   const todayHint = snapshot.anniversaryHint || '';
-  return [{ role: 'system', content: coreContext + todayHint + '\n\n' + TAIWAN_TRADITIONAL_CHINESE_OUTPUT }, ...prepared];
+  // 世界認知（T-27）：同一份設定預算的 Threads 公開片段（私人規則已在瀏覽器端擋下）。
+  const worldCognition = snapshot.worldCognitionText?.threadsPublic || '';
+  return [{ role: 'system', content: coreContext + (worldCognition ? '\n\n' + worldCognition : '') + todayHint + '\n\n' + TAIWAN_TRADITIONAL_CHINESE_OUTPUT }, ...prepared];
 };
 
 /** 对照测试用：不带 LINE 平台标注、也不带快照预渲染字串的纯前端同款组装。 */

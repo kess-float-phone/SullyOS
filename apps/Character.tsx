@@ -1505,8 +1505,8 @@ ${isInitialGeneration ? `
                                 />
                            </div>
 
-                           <CharacterSettingsSection title="進階 · 世界認知" summary={formData.worldCognition?.rules?.length ? `${formData.worldCognition.rules.length} 條規則（僅本地預覽）` : '未設定，維持原本行為'}>
-                               <WorldCognitionEditor characterId={formData.id} value={formData.worldCognition} onChange={(next) => handleChange('worldCognition', next)} />
+                           <CharacterSettingsSection title="進階 · 世界認知" summary={formData.worldCognition?.relation ? `${{ same: '同一世界', parallel: '平行世界', fictional: '架空世界', custom: '自訂' }[formData.worldCognition.relation]}${formData.worldCognition.enabled ? '（已統一接入原生／LINE／Threads）' : '（開關關閉，僅預覽）'}` : '未設定，維持原本行為'}>
+                               <WorldCognitionEditor characterId={formData.id} value={formData.worldCognition} onChange={(next) => handleChange('worldCognition', next)} autoReuseSummary={`角色卡${formData.systemPrompt?.trim() ? '已設定' : '未填'}、世界書 ${formData.mountedWorldbooks?.length ?? 0} 本、世界觀補充${formData.worldview?.trim() ? '已設定' : '未填'}；時間／天氣／位置／記憶由系統自動提供`} />
                            </CharacterSettingsSection>
 
                            <CharacterSettingsSection title="時間感知與時區" summary={formData.customTimezoneEnabled ? formData.customTimezone || '自訂時區' : '跟隨本機時區'}>
