@@ -1505,7 +1505,7 @@ ${isInitialGeneration ? `
                                 />
                            </div>
 
-                           <CharacterSettingsSection title="進階 · 世界認知" summary={formData.worldCognition?.rules?.length ? `${formData.worldCognition.rules.length} 條規則（僅本地預覽）` : '未設定，維持原本行為'}>
+                           <CharacterSettingsSection title="進階 · 世界認知" summary={formData.worldCognition?.enabled ? `${formData.worldCognition.rules?.length ?? 0} 條規則（已接入 App 私聊）` : formData.worldCognition?.rules?.length ? `${formData.worldCognition.rules.length} 條規則（開關關閉，僅預覽）` : '未設定，維持原本行為'}>
                                <WorldCognitionEditor characterId={formData.id} value={formData.worldCognition} onChange={(next) => handleChange('worldCognition', next)} />
                            </CharacterSettingsSection>
 
