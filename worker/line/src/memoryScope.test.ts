@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ensureSchema, getBotConfig, setBotConfigFields, type SqlExecutor } from './db';
 import { ensureScopedMemorySchema, LEGACY_MEMORY_MIGRATION, listScopedMemories, memoryBinding, writeScopedMemory } from './memoryScope';
 import { LINE_DERIVED_VISIBILITY_DDL, readLineDerivedVisibility, setLineDerivedVisibility } from './lineDerivedVisibility';
-import { LINE_DERIVED_PROVENANCE_DDL, LINE_DERIVED_PROVENANCE_EVENT_INDEX, LINE_DERIVED_PROVENANCE_UPDATE_GUARD, listLineDerivedItemIds, writeLineDerivedItem } from './lineDerivedProvenance';
+import { LINE_DERIVED_DELETE_GATE_DDL, LINE_DERIVED_PROVENANCE_DDL, LINE_DERIVED_PROVENANCE_EVENT_INDEX, LINE_DERIVED_PROVENANCE_UPDATE_GUARD, deleteVerifiedLineDerivedEvent, listLineDerivedItemIds, writeLineDerivedItem } from './lineDerivedProvenance';
 import type { D1Database } from './types';
 import { currentScope } from './lineImportScope';
 import { handleProactiveRequest, type ProactiveEnv } from './proactive';
@@ -23,6 +23,7 @@ function fixture() {
             return {
                 bind(...values: unknown[]) {
                     return {
+                        statement,
                         run: async () => {
                             beforeRun?.(statement);
                             return { success: true, meta: { changes: Number(prepared.run(...values).changes) } };
@@ -285,11 +286,11 @@ describe('T-53 derived writes and exact provenance, in one SQLite transaction', 
         const f = fixture();
         const db = {
             ...f.db,
-            batch: async (statements: Array<{ run(): Promise<unknown> }>) => {
+            batch: async (statements: Array<{ statement: string; run(): Promise<unknown>; all(): Promise<unknown> }>) => {
                 f.sql.exec('BEGIN');
                 try {
                     const out = [];
-                    for (const statement of statements) out.push(await statement.run());
+                    for (const statement of statements) out.push(await (statement.statement.startsWith('SELECT') ? statement.all() : statement.run()));
                     f.sql.exec('COMMIT');
                     return out;
                 } catch (e) {
@@ -302,6 +303,7 @@ describe('T-53 derived writes and exact provenance, in one SQLite transaction', 
             await f.bind('A', 'owner-one');
             await ensureScopedMemorySchema(f.db);
             f.sql.exec(LINE_DERIVED_PROVENANCE_DDL);
+            f.sql.exec(LINE_DERIVED_DELETE_GATE_DDL);
             f.sql.exec(LINE_DERIVED_PROVENANCE_EVENT_INDEX);
             f.sql.exec(LINE_DERIVED_PROVENANCE_UPDATE_GUARD);
             f.sql.exec(LINE_DERIVED_VISIBILITY_DDL);
@@ -399,6 +401,44 @@ describe('T-53 derived writes and exact provenance, in one SQLite transaction', 
         expect(await listScopedMemories(f.db, scope)).toMatchObject([
             { id: 'shared-extra', content: 'changed' }, { id: 'shared', content: 'derived-only test fixture' },
         ]);
+    });
+
+    it('permanently fences verified events before the first derivation and tombstones only exact surviving mappings', async () => {
+        const f = derivedFixture();
+        const binding = await f.init();
+        const receipt = (await currentScope(f.env, await getBotConfig(f.db)))!;
+        for (const id of ['early', 'existing', 'other']) await f.stamp(id);
+        expect(await deleteVerifiedLineDerivedEvent(f.env, binding, 'fake', receipt, 5)).toBe(false);
+        expect(await deleteVerifiedLineDerivedEvent(f.env, binding, 'early', receipt, 5)).toBe(true);
+        expect(await writeLineDerivedItem(f.env, binding, 'early', row('brand-new-id'), 6)).toBe(false);
+        expect(await listLineDerivedItemIds(f.db, binding, 'early')).toEqual([]);
+        expect(await writeLineDerivedItem(f.env, binding, 'existing', row('same'), 6)).toBe(true);
+        expect(await writeLineDerivedItem(f.env, binding, 'other', row('same-extra'), 6)).toBe(true);
+        f.sql.prepare("DELETE FROM line_inbox WHERE id = 'existing'").run();
+        expect(await deleteVerifiedLineDerivedEvent(f.env, binding, 'existing', 'wrong', 7)).toBe(false);
+        expect(await deleteVerifiedLineDerivedEvent(f.env, binding, 'existing', receipt, 7)).toBe(true);
+        expect(await deleteVerifiedLineDerivedEvent(f.env, binding, 'existing', receipt, 8)).toBe(true);
+        expect(f.sql.prepare('SELECT id, deleted_at FROM memory_item_tombstones').all()).toEqual([{ id: 'same', deleted_at: 7 }]);
+        expect(await listScopedMemories(f.db, binding)).toMatchObject([{ id: 'same-extra' }]);
+        await f.bind('A', 'owner-two');
+        const other = memoryBinding(await getBotConfig(f.db))!;
+        expect(await deleteVerifiedLineDerivedEvent(f.env, other, 'other', receipt, 9)).toBe(false);
+        await f.stamp('other-owner-event');
+        expect(await writeLineDerivedItem(f.env, other, 'other-owner-event', row('same'), 10)).toBe(true);
+    });
+
+    it('rolls back the permanent event gate when exact item tombstoning fails', async () => {
+        const f = derivedFixture();
+        const binding = await f.init();
+        await f.stamp('first');
+        const receipt = (await currentScope(f.env, await getBotConfig(f.db)))!;
+        await writeLineDerivedItem(f.env, binding, 'first', row('item'), 1);
+        f.onRun(statement => {
+            if (statement.startsWith('INSERT INTO memory_item_tombstones')) throw new Error('test batch failure');
+        });
+        await expect(deleteVerifiedLineDerivedEvent(f.env, binding, 'first', receipt, 2)).rejects.toThrow('test batch failure');
+        expect(f.sql.prepare('SELECT * FROM line_derived_event_delete_gate').all()).toHaveLength(0);
+        expect(await listScopedMemories(f.db, binding)).toMatchObject([{ id: 'item' }]);
     });
 
     it('T-53 rejects unverified, group, mismatched target, and old-generation source metadata inside the write', async () => {
