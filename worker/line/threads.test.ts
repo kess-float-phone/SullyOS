@@ -14,7 +14,6 @@ import {
     THREADS_MAX_CHARS,
     THREADS_PULL_INTERVAL_MS,
     THREADS_SCOPES_HER,
-    THREADS_SCOPES_HIM,
     type ThreadsEnv,
     type D1Database,
 } from './src/threads';
@@ -345,23 +344,14 @@ describe('OAuth 與 token 刷新（T1／T5）', () => {
         expect(await resolveToken(env, 'her')).toBeNull();
     });
 
-    it('他的授權範圍含回別人貼文要的兩個權限（T4，2026-12-15），她的維持唯讀', async () => {
-        const scopes = THREADS_SCOPES_HIM.split(',');
-        expect(scopes).toContain('threads_manage_mentions');
-        expect(scopes).toContain('threads_keyword_search');
-        // 原有的四個權限還在。
-        expect(scopes).toContain('threads_basic');
-        expect(scopes).toContain('threads_content_publish');
-        expect(scopes).toContain('threads_manage_replies');
-        expect(scopes).toContain('threads_read_replies');
+    it('外部唯讀：發布帳號授權恆拒絕，讀取帳號範圍維持唯讀', async () => {
         expect(THREADS_SCOPES_HER).toBe('threads_basic,threads_read_replies');
-        // 授權 URL 真的帶上新權限（重授後 token 才會有）。
         const db = new FakeD1();
-        const env = makeEnv(db);
-        const { url } = await buildAuthorizeUrl(env, 'him', 'https://worker.test/threads-oauth-callback');
-        const himScope = new URL(url).searchParams.get('scope') ?? '';
-        expect(himScope.split(',')).toContain('threads_manage_mentions');
-        expect(himScope.split(',')).toContain('threads_keyword_search');
+        const env = makeEnv(db, { THREADS_PUBLISH_ENABLED: 'true' });
+        await expect(buildAuthorizeUrl(env, 'him', 'https://worker.test/threads-oauth-callback'))
+            .rejects.toThrow('外部唯讀');
+        await expect(exchangeCodeForLongLivedToken(env, 'him', 'auth-code', 'https://worker.test/threads-oauth-callback'))
+            .rejects.toThrow('外部唯讀');
         const herUrl = (await buildAuthorizeUrl(env, 'her', 'https://worker.test/threads-oauth-callback')).url;
         expect(new URL(herUrl).searchParams.get('scope')).toBe('threads_basic,threads_read_replies');
     });
@@ -443,55 +433,17 @@ describe('路線 A 拉取（T2）', () => {
     });
 });
 
-describe('發文（T3／T4／T7）', () => {
-    it('單則純文字用 auto_publish_text 一步完成，outbox 記 done', async () => {
-        installFetch();
+describe('外部唯讀：發文／留言恆拒絕', () => {
+    it('THREADS_PUBLISH_ENABLED=true 仍不發文、不留言、不觸發 Meta、不寫 outbox', async () => {
+        const fetchMock = installFetch();
         const db = new FakeD1();
         const env = makeEnv(db, { THREADS_PUBLISH_ENABLED: 'true' });
-        const r = await publishPost(env, { text: '測試貼文' });
-        expect(r.publishedIds).toEqual(['pub-1']);
-        const task = db.outbox.get(r.taskId);
-        expect(task?.status).toBe('done');
-        expect(task?.published_id).toBe('pub-1');
-        // 他自己發的文也進 threads_posts
-        expect(db.posts.get('pub-1')?.account).toBe('him');
-        expect(db.posts.get('pub-1')?.username).toBe('oauth_author_fixture');
-    });
-
-    it('超長文案拆串文：後一則 reply_to 前一則已發布 id', async () => {
-        installFetch();
-        const db = new FakeD1();
-        const env = makeEnv(db, { THREADS_PUBLISH_ENABLED: 'true' });
-        const text = '句'.repeat(600);
-        const r = await publishPost(env, { text });
-        expect(r.publishedIds.length).toBe(2);
-        // 第二則容器帶 reply_to_id = 第一則已發布 id
-        const containerCalls = calls.filter((c) => c.url.endsWith('/222/threads') && c.init.method === 'POST');
-        expect(containerCalls.length).toBe(2);
-        expect(JSON.parse(containerCalls[1].init.body).reply_to_id).toBe(r.publishedIds[0]);
-    });
-
-    it('回覆去重：同一則貼文只回一次（T4）', async () => {
-        installFetch();
-        const db = new FakeD1();
-        const env = makeEnv(db, { THREADS_PUBLISH_ENABLED: 'true' });
-        await pullHerPosts(env);
-        const first = await publishPost(env, { text: '回覆妳', replyToId: 'post-1' });
-        expect(first.publishedIds).toHaveLength(1);
-        expect(db.posts.get('post-1')?.replied).toBe(1);
-        await expect(publishPost(env, { text: '再回一次', replyToId: 'post-1' }))
-            .rejects.toThrow('已回覆過貼文 post-1');
-    });
-
-    it('同一 taskId 重試不重發：已 done 直接回上次結果', async () => {
-        installFetch();
-        const db = new FakeD1();
-        const env = makeEnv(db, { THREADS_PUBLISH_ENABLED: 'true' });
-        const r1 = await publishPost(env, { text: '冪等測試', taskId: 'task-1' });
-        const callsAfterFirst = calls.length;
-        const r2 = await publishPost(env, { text: '冪等測試', taskId: 'task-1' });
-        expect(r2.publishedIds).toEqual(r1.publishedIds);
-        expect(calls.length).toBe(callsAfterFirst); // 沒再打 API
+        await expect(publishPost(env, { text: '不應發出' })).rejects.toThrow('外部唯讀');
+        await expect(publishPost(env, { text: '不應留言', replyToId: 'post-1', taskId: 'task-1' }))
+            .rejects.toThrow('外部唯讀');
+        expect(fetchMock).not.toHaveBeenCalled();
+        expect(db.outbox.size).toBe(0);
+        expect(db.posts.size).toBe(0);
     });
 });
 
@@ -671,7 +623,7 @@ describe('handleThreadsRequest 路由', () => {
         expect(body.routeB.status).toBe('disabled');
     });
 
-    it('預設拒絕發布路由及直接呼叫，均不觸發 Meta', async () => {
+    it('拒絕發布路由及直接呼叫，均不觸發 Meta', async () => {
         const fetchMock = installFetch();
         const db = new FakeD1();
         const env = makeEnv(db);
@@ -680,13 +632,13 @@ describe('handleThreadsRequest 路由', () => {
         }), env);
         expect(res?.status).toBe(403);
         expect(((await res?.json()) as any).error.code).toBe('threads_publish_disabled');
-        await expect(publishPost(env, { text: '不應發出' })).rejects.toThrow('Threads 發布未啟用');
+        await expect(publishPost(env, { text: '不應發出' })).rejects.toThrow('外部唯讀');
         expect(fetchMock).not.toHaveBeenCalled();
         expect(db.outbox.size).toBe(0);
     });
 
-    it('唯讀模式封鎖發布帳號 OAuth，但仍可授權讀取帳號', async () => {
-        const env = makeEnv(new FakeD1());
+    it('外部唯讀封鎖發布帳號 OAuth（env=true 也一樣），但仍可授權讀取帳號', async () => {
+        const env = makeEnv(new FakeD1(), { THREADS_PUBLISH_ENABLED: 'true' });
         const options = { headers: { Authorization: 'Bearer worker-token' } };
         const him = await handleThreadsRequest(req('/threads-oauth-url?account=him', options), env);
         expect(him?.status).toBe(403);
@@ -696,20 +648,24 @@ describe('handleThreadsRequest 路由', () => {
         expect(new URL(body.authorizeUrl).searchParams.get('scope')).not.toContain('threads_content_publish');
     });
 
-    it('明確開啟 Threads 發布後由 OAuth 帳號發文，不查 LINE 發布許可', async () => {
-        installFetch();
+    it('THREADS_PUBLISH_ENABLED=true 仍恆拒絕發布路由，status publishEnabled=false', async () => {
+        const fetchMock = installFetch();
         const db = new FakeD1();
-        const prepare = db.prepare.bind(db);
-        const statements: string[] = [];
-        db.prepare = (sql: string) => { statements.push(sql); return prepare(sql); };
         const env = makeEnv(db, { THREADS_PUBLISH_ENABLED: 'true' });
         const res = await handleThreadsRequest(req('/threads-publish', {
             method: 'POST', headers: { Authorization: 'Bearer worker-token' },
-            body: JSON.stringify({ text: '已授權發布' }),
+            body: JSON.stringify({ text: '不應發布', replyToId: 'post-1' }),
         }), env);
-        expect(res?.status).toBe(200);
-        expect(statements.every(sql => !sql.includes('line_bot_config'))).toBe(true);
-        expect(db.posts.get('pub-1')?.username).toBe('oauth_author_fixture');
+        expect(res?.status).toBe(403);
+        expect(((await res?.json()) as any).error.code).toBe('threads_publish_disabled');
+        const statusRes = await handleThreadsRequest(req('/threads-status', {
+            headers: { Authorization: 'Bearer worker-token' },
+        }), env);
+        const statusBody: any = await statusRes?.json();
+        expect(statusBody.publishEnabled).toBe(false);
+        expect(statusBody.himUsername).toBeNull();
+        expect(fetchMock).not.toHaveBeenCalled();
+        expect(db.outbox.size).toBe(0);
     });
 
     it('/threads-sync 回 D1 的貼文（瀏覽器拉回用）', async () => {
@@ -810,13 +766,14 @@ describe('重授權清快取（2026-12-15：her_user_id 快取永不過期 bug�
         expect(db.kv.get('her_username')?.value).toBe('her_name');
     });
 
-    it('他的快取也一樣：重授 him 清掉 his_user_id', async () => {
+    it('外部唯讀：him 重授恆拒絕，既有快取資料保留不刪', async () => {
         installFetch();
         const db = new FakeD1();
-        const env = makeEnv(db);
+        const env = makeEnv(db, { THREADS_PUBLISH_ENABLED: 'true' });
         db.kv.set('his_user_id', { value: '999', updated_at: Date.now() });
-        await exchangeCodeForLongLivedToken(env, 'him', 'auth-code', 'https://worker.test/threads-oauth-callback');
-        expect(db.kv.get('his_user_id')).toBeUndefined();
+        await expect(exchangeCodeForLongLivedToken(env, 'him', 'auth-code', 'https://worker.test/threads-oauth-callback'))
+            .rejects.toThrow('外部唯讀');
+        expect(db.kv.get('his_user_id')?.value).toBe('999');
     });
 
     it('刷新同一帳號的 token 保留已驗證身分，不會讓同一份來源快照暫時消失', async () => {
@@ -865,40 +822,27 @@ describe('runThreadsCron 節流', () => {
     });
 });
 
-describe('容器狀態預檢（2026-12-15 T4 診斷）', () => {
-    it('FINISHED 直接發：回覆前會先 GET 容器狀態，容器 id 記進 outbox', async () => {
+describe('容器狀態預檢（legacy helper，發布入口已封鎖）', () => {
+    it('FINISHED 直接回狀態', async () => {
         installFetch();
-        const db = new FakeD1();
-        const env = makeEnv(db, { THREADS_PUBLISH_ENABLED: 'true' });
-        await pullHerPosts(env);
-        const r = await publishPost(env, { text: '回覆妳', replyToId: 'post-1' });
-        expect(r.publishedIds).toHaveLength(1);
-        const statusCalls = calls.filter((c) => c.url.includes('/v1.0/container-') && (!c.init.method || c.init.method === 'GET'));
-        expect(statusCalls).toHaveLength(1);
-        expect(statusCalls[0].url).toContain('fields=id,status,error_message');
-        expect(db.outbox.get(r.taskId)?.container_id).toMatch(/^container-/);
+        const env = makeEnv(new FakeD1(), { THREADS_PUBLISH_ENABLED: 'true' });
+        const status = await waitForContainerReady(env, 'him-secret-token', 'container-1', { pollIntervalMs: 1, maxWaitMs: 100 });
+        expect(status).toBe('FINISHED');
     });
 
-    it('ERROR 直接拋出 error_message，不進 publish', async () => {
+    it('ERROR 直接拋出 error_message', async () => {
         installFetch();
         containerStatusQueue = [{ status: 'ERROR', error_message: 'Reply target unavailable' }];
-        const db = new FakeD1();
-        const env = makeEnv(db, { THREADS_PUBLISH_ENABLED: 'true' });
-        await pullHerPosts(env);
-        await expect(publishPost(env, { text: '回覆妳', replyToId: 'post-1', taskId: 'task-err' }))
+        const env = makeEnv(new FakeD1(), { THREADS_PUBLISH_ENABLED: 'true' });
+        await expect(waitForContainerReady(env, 'him-secret-token', 'container-1', { pollIntervalMs: 1, maxWaitMs: 100 }))
             .rejects.toThrow('Reply target unavailable');
-        expect(calls.some((c) => c.url.endsWith('/222/threads_publish'))).toBe(false);
-        const row = db.outbox.get('task-err');
-        expect(row?.status).toBe('failed');
-        expect(String(row?.error ?? '')).toContain('Reply target unavailable');
     });
 
     it('EXPIRED 也直接拋出，不無限等', async () => {
         installFetch();
         containerStatusQueue = [{ status: 'EXPIRED' }];
-        const db = new FakeD1();
-        const env = makeEnv(db, { THREADS_PUBLISH_ENABLED: 'true' });
-        await expect(publishPost(env, { text: '回覆妳', replyToId: 'post-1' }))
+        const env = makeEnv(new FakeD1(), { THREADS_PUBLISH_ENABLED: 'true' });
+        await expect(waitForContainerReady(env, 'him-secret-token', 'container-1', { pollIntervalMs: 1, maxWaitMs: 100 }))
             .rejects.toThrow('容器狀態異常');
     });
 
@@ -932,39 +876,25 @@ describe('容器狀態預檢（2026-12-15 T4 診斷）', () => {
     });
 });
 
-describe('發文錯誤全文（2026-12-15 T4 診斷）', () => {
-    it('publish 失敗時 /threads-publish 回 detail（code／subcode／fbtrace_id），outbox 存全文', async () => {
-        installFetch();
+describe('外部唯讀：發布錯誤路徑不可達', () => {
+    it('env=true 時 /threads-publish 恆 403，不寫 outbox、不打 Meta', async () => {
+        const fetchMock = installFetch();
         publishFailBody = {
             status: 400,
-            body: {
-                error: { message: 'The requested resource does not exist', code: 100, error_subcode: 33, error_user_title: 'Cannot publish', error_user_msg: 'This post cannot be published.' },
-                fbtrace_id: 'TRACE123',
-            },
+            body: { error: { message: 'The requested resource does not exist', code: 100 } },
         };
         const db = new FakeD1();
         const env = makeEnv(db, { THREADS_PUBLISH_ENABLED: 'true' });
-        await pullHerPosts(env);
         const res = await handleThreadsRequest(
             new Request('https://worker.test/threads-publish', {
                 method: 'POST',
                 headers: { Authorization: 'Bearer worker-token', 'Content-Type': 'application/json' },
                 body: JSON.stringify({ text: '回覆妳', replyToId: 'post-1', taskId: 'task-detail' }),
             }), env);
-        expect(res?.status).toBe(502);
-        const body: any = await res?.json();
-        expect(body.error.code).toBe('publish_failed');
-        expect(body.error.message).toContain('The requested resource does not exist');
-        expect(body.error.detail.code).toBe(100);
-        expect(body.error.detail.error_subcode).toBe(33);
-        expect(body.error.detail.fbtrace_id).toBe('TRACE123');
-        expect(body.error.detail.httpStatus).toBe(400);
-        const row = db.outbox.get('task-detail');
-        expect(row?.status).toBe('failed');
-        const stored = JSON.parse(String(row?.error ?? '{}'));
-        expect(stored.code).toBe(100);
-        expect(stored.error_subcode).toBe(33);
-        expect(stored.fbtrace_id).toBe('TRACE123');
+        expect(res?.status).toBe(403);
+        expect(((await res?.json()) as any).error.code).toBe('threads_publish_disabled');
+        expect(fetchMock).not.toHaveBeenCalled();
+        expect(db.outbox.size).toBe(0);
     });
 
     it('MetaApiError 帶 detail；一般錯誤沒有 detail 也不破壞回傳形狀', async () => {
@@ -976,53 +906,22 @@ describe('發文錯誤全文（2026-12-15 T4 診斷）', () => {
     });
 });
 
-describe('GET /threads-diag（唯讀診斷）', () => {
+describe('GET /threads-diag（外部唯讀：發布帳號診斷停用）', () => {
     const req = (path: string, init: RequestInit = {}) =>
         new Request(`https://worker.test${path}`, init);
 
-    it('沒帶 worker token 回 401；帶了回他的 token 讀得到目標貼文＋mentions', async () => {
-        installFetch();
+    it('沒帶 worker token 回 401；帶了也恆 403（env=true 也一樣），不打 Meta', async () => {
+        const fetchMock = installFetch();
         const db = new FakeD1();
         const env = makeEnv(db, { THREADS_PUBLISH_ENABLED: 'true' });
         const noAuth = await handleThreadsRequest(req('/threads-diag?postId=18082709513732236'), env);
         expect(noAuth?.status).toBe(401);
-        const ok = await handleThreadsRequest(
+        const res = await handleThreadsRequest(
             req('/threads-diag?postId=18082709513732236', { headers: { Authorization: 'Bearer worker-token' } }), env);
-        expect(ok?.status).toBe(200);
-        const body: any = await ok?.json();
-        expect(body.ok).toBe(true);
-        expect(body.postId).toBe('18082709513732236');
-        expect(body.post.status).toBe(200);
-        expect(body.post.body.id).toBe('18082709513732236');
-        expect(body.post.body.username).toBe('pai_miao');
-        expect(body.mentions.status).toBe(200);
-        expect(body.mentions.count).toBe(2);
-        expect(body.mentions.usernames).toEqual(['pai_miao', 'fan1']);
-    });
-
-    it('沒帶 postId 也能只查 mentions；不發文、不建容器、不寫 outbox', async () => {
-        installFetch();
-        const db = new FakeD1();
-        const env = makeEnv(db, { THREADS_PUBLISH_ENABLED: 'true' });
-        const res = await handleThreadsRequest(
-            req('/threads-diag', { headers: { Authorization: 'Bearer worker-token' } }), env);
-        const body: any = await res?.json();
-        expect(body.ok).toBe(true);
-        expect(body.post).toBeNull();
-        expect(body.postId).toBeNull();
-        expect(body.mentions.count).toBe(2);
-        expect(calls.some((c) => c.init.method === 'POST')).toBe(false);
+        expect(res?.status).toBe(403);
+        expect(((await res?.json()) as any).error.code).toBe('threads_publish_disabled');
+        expect(fetchMock).not.toHaveBeenCalled();
         expect(db.outbox.size).toBe(0);
-    });
-
-    it('他的 token 沒設定時回 503（不 500）', async () => {
-        installFetch();
-        const db = new FakeD1();
-        const env = makeEnv(db, { THREADS_PUBLISH_ENABLED: 'true', THREADS_USER_TOKEN_HIM: undefined });
-        const res = await handleThreadsRequest(
-            req('/threads-diag?postId=1', { headers: { Authorization: 'Bearer worker-token' } }), env);
-        expect(res?.status).toBe(503);
-        expect(((await res?.json()) as any).error.code).toBe('token_missing');
     });
 });
 

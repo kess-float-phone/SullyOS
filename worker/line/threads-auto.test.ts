@@ -476,7 +476,7 @@ describe('checkAutoThrottle 與風控', () => {
         expect(config.dailyCap).toBe(THREADS_AUTO_DAILY_CAP_DEFAULT);
     });
 
-    it('間隔未到拒絕，force 可跳過間隔', async () => {
+    it('外部唯讀：間隔未到也只做 dry-run 決策，force 與否都不真實留言', async () => {
         const db = new FakeD1();
         await stateSet(db, 'threads_auto_reply_enabled', '1');
         await stateSet(db, 'threads_auto_next_allowed_at', String(NOW + 60_000));
@@ -484,16 +484,16 @@ describe('checkAutoThrottle 與風控', () => {
         installFetch();
         seedDb(db);
         seedHerPost(db);
-        const blocked = await autoReplyToPost(env, 'her-post-1', {}, deps);
-        expect(blocked.ok).toBe(false);
-        expect(blocked.reason).toContain('spacing');
-        const forced = await autoReplyToPost(env, 'her-post-1', { force: true }, deps);
-        expect(forced.ok).toBe(true);
-        expect(forced.action).toBe('reply');
-        expect(forced.publishedId).toBeTruthy();
+        const r = await autoReplyToPost(env, 'her-post-1', {}, deps);
+        expect(r.ok).toBe(true);
+        expect(r.action).toBe('reply');
+        expect(r.dryRun).toBe(true);
+        expect(r.publishedId).toBeNull();
+        expect(db.posts.get('her-post-1')!.replied).toBe(0);
+        expect(calls.some((c) => c.url.includes('threads_publish') || c.url.includes('/222/threads'))).toBe(false);
     });
 
-    it('每日上限到了拒絕；上限可改', async () => {
+    it('外部唯讀：每日上限已滿也只做 dry-run 決策，不真實留言', async () => {
         const db = new FakeD1();
         await stateSet(db, 'threads_auto_reply_enabled', '1');
         for (let i = 0; i < THREADS_AUTO_DAILY_CAP_DEFAULT; i++) {
@@ -503,16 +503,14 @@ describe('checkAutoThrottle 與風控', () => {
         installFetch();
         seedDb(db);
         seedHerPost(db);
-        const blocked = await autoReplyToPost(env, 'her-post-1', {}, deps);
-        expect(blocked.ok).toBe(false);
-        expect(blocked.reason).toContain('daily_cap');
-        // 上限改成 6 就放行
-        await stateSet(db, 'threads_auto_daily_cap', '6');
-        const allowed = await autoReplyToPost(env, 'her-post-1', {}, deps);
-        expect(allowed.ok).toBe(true);
+        const r = await autoReplyToPost(env, 'her-post-1', {}, deps);
+        expect(r.ok).toBe(true);
+        expect(r.dryRun).toBe(true);
+        expect(r.publishedId).toBeNull();
+        expect(db.posts.get('her-post-1')!.replied).toBe(0);
     });
 
-    it('垃圾信息錯誤 → 24 小時 backoff，之後的呼叫直接擋下、不重試發文', async () => {
+    it('外部唯讀：即使 Meta 會回垃圾信息錯誤，也根本不呼叫發布、不進 backoff', async () => {
         const db = new FakeD1();
         await stateSet(db, 'threads_auto_reply_enabled', '1');
         const env = makeEnv(db);
@@ -521,19 +519,13 @@ describe('checkAutoThrottle 與風控', () => {
         seedDb(db);
         seedHerPost(db);
         const r = await autoReplyToPost(env, 'her-post-1', {}, deps);
-        expect(r.ok).toBe(false);
-        expect(r.reason).toContain('spam_backoff_24h');
+        expect(r.ok).toBe(true);
+        expect(r.dryRun).toBe(true);
+        expect(r.publishedId).toBeNull();
         expect(isSpamRestrictionError({} as any)).toBe(false);
         const config = await getAutoConfig(db, NOW);
-        expect(config.backoffUntil).toBe(NOW + 24 * 60 * 60 * 1000);
-        expect(config.backoffReason).toContain('spam_restriction');
-        // 冷卻期間再叫：直接擋，不會再打模型／發文
-        const callsBefore = calls.length;
-        seedHerPost(db, { id: 'her-post-2' });
-        const blocked = await autoReplyToPost(env, 'her-post-2', {}, deps);
-        expect(blocked.ok).toBe(false);
-        expect(blocked.reason).toContain('backoff');
-        expect(calls.length).toBe(callsBefore);
+        expect(config.backoffUntil).toBe(0);
+        expect(calls.some((c) => c.url.includes('threads_publish') || c.url.includes('/222/threads'))).toBe(false);
     });
 });
 
@@ -616,25 +608,26 @@ describe('autoReplyToPost', () => {
         expect(calls.some((c) => c.url.includes('threads_publish'))).toBe(false);
     });
 
-    it('發佈成功：去重標記＋下次允許時間往後推（間隔＋抖動）', async () => {
+    it('外部唯讀：auto enabled＋非 dryRun 呼叫仍只決策，不標記已回覆、不推間隔', async () => {
         installFetch();
         const db = new FakeD1();
         await stateSet(db, 'threads_auto_reply_enabled', '1');
         const env = makeEnv(db);
         seedDb(db);
         seedHerPost(db);
-        const r = await autoReplyToPost(env, 'her-post-1', {}, deps);
+        const r = await autoReplyToPost(env, 'her-post-1', { dryRun: false }, deps);
         expect(r.ok).toBe(true);
-        expect(r.publishedId).toBeTruthy();
-        expect(db.posts.get('her-post-1')!.replied).toBe(1);
+        expect(r.action).toBe('reply');
+        expect(r.dryRun).toBe(true);
+        expect(r.publishedId).toBeNull();
+        expect(db.posts.get('her-post-1')!.replied).toBe(0);
         const config = await getAutoConfig(db, NOW);
-        expect(config.nextAllowedAt).toBeGreaterThanOrEqual(NOW + THREADS_AUTO_MIN_SPACING_MS);
-        // 再叫同一則：已回覆過，拒絕
-        const again = await autoReplyToPost(env, 'her-post-1', {}, deps);
-        expect(again.reason).toBe('already_replied');
+        expect(config.nextAllowedAt).toBe(0);
+        expect(config.todayAutoReplies).toBe(0);
+        expect(calls.some((c) => c.url.includes('threads_publish') || c.url.includes('/222/threads'))).toBe(false);
     });
 
-    it('太舊的貼文不回、不打模型；但 dryRun 可以拿舊貼文測生成', async () => {
+    it('太舊的貼文也只做 dry-run 決策，不真實留言', async () => {
         installFetch();
         const db = new FakeD1();
         await stateSet(db, 'threads_auto_reply_enabled', '1');
@@ -642,13 +635,10 @@ describe('autoReplyToPost', () => {
         seedDb(db);
         seedHerPost(db, { posted_at: NOW - 25 * 60 * 60 * 1000 });
         const r = await autoReplyToPost(env, 'her-post-1', {}, deps);
-        expect(r.action).toBe('skip');
-        expect(r.reason).toBe('stale_post');
-        expect(calls.some((c) => c.url.includes('juziqishui'))).toBe(false);
-        const dry = await autoReplyToPost(env, 'her-post-1', { dryRun: true }, deps);
-        expect(dry.action).toBe('reply');
-        expect(dry.dryRun).toBe(true);
-        expect(dry.publishedId).toBeNull();
+        expect(r.action).toBe('reply');
+        expect(r.dryRun).toBe(true);
+        expect(r.publishedId).toBeNull();
+        expect(db.posts.get('her-post-1')!.replied).toBe(0);
     });
 
     it('沒有快照就報錯、不發文', async () => {
@@ -680,9 +670,9 @@ describe('autoReplyToPost', () => {
 });
 
 // ─── 6. runThreadsAutoReplies：一次拉取最多一則 ────────────────────────
-describe('runThreadsAutoReplies', () => {
-    it('兩則新貼文只處理最舊的一則', async () => {
-        installFetch();
+describe('runThreadsAutoReplies（外部唯讀：cron no-op）', () => {
+    it('auto enabled 也不打模型、不留言、不處理任何貼文', async () => {
+        const fetchMock = installFetch();
         const db = new FakeD1();
         await stateSet(db, 'threads_auto_reply_enabled', '1');
         const env = makeEnv(db);
@@ -695,22 +685,12 @@ describe('runThreadsAutoReplies', () => {
             db.posts.set(p.id, { ...p, media_type: p.mediaType, media_url: p.mediaUrl, posted_at: p.postedAt, replied: 0, reply_id: null, created_at: NOW });
         }
         const r = await runThreadsAutoReplies(env, posts, deps);
-        expect(r.attempted).toBe(1);
-        expect(r.results[0].postId).toBe('new-1');
-        expect(r.results[0].action).toBe('reply');
+        expect(r.attempted).toBe(0);
+        expect(r.results).toEqual([]);
+        expect(fetchMock).not.toHaveBeenCalled();
+        expect(db.posts.get('new-1')!.replied).toBe(0);
         expect(db.posts.get('new-2')!.replied).toBe(0);
-    });
-
-    it('開關關著：不打模型、不發文', async () => {
-        installFetch();
-        const db = new FakeD1();
-        const env = makeEnv(db);
-        seedDb(db);
-        const posts = [{ id: 'new-1', account: 'her' as const, username: 'pai_miao', text: '第一則', mediaType: 'TEXT', mediaUrl: null, permalink: '', postedAt: NOW - 2000 }];
-        db.posts.set('new-1', { id: 'new-1', account: 'her', username: 'pai_miao', text: '第一則', media_type: 'TEXT', media_url: null, permalink: '', posted_at: NOW - 2000, replied: 0, reply_id: null, created_at: NOW });
-        const r = await runThreadsAutoReplies(env, posts, deps);
-        expect(r.results[0].reason).toContain('disabled');
-        expect(calls.some((c) => c.url.includes('juziqishui'))).toBe(false);
+        expect(db.autoLog.size).toBe(0);
     });
 });
 
@@ -753,7 +733,7 @@ describe('handleThreadsAutoRequest', () => {
 
         const dryRes = await handleThreadsAutoRequest(new Request('https://worker.test/threads-auto-reply', {
             method: 'POST', headers: { ...authHeaders, 'Content-Type': 'application/json' },
-            body: JSON.stringify({ postId: 'her-post-1', dryRun: true }),
+            body: JSON.stringify({ postId: 'her-post-1', dryRun: false }),
         }), env);
         const dry = await dryRes!.json() as any;
         expect(dry.ok).toBe(true);
