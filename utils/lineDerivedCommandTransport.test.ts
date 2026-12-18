@@ -1,0 +1,65 @@
+import { describe, expect, it, vi } from 'vitest';
+import { lineDerivedBindingDigest, type LineDerivedPendingCommand } from './lineDerivedCommandQueue';
+import { sendLineDerivedCommand } from './lineDerivedCommandTransport';
+import type { LineChannelConfig } from './lineChannel';
+
+const scope = 'a'.repeat(64), protocol = 'line-derived-command-v1';
+const config = { enabled: true, workerUrl: 'https://worker.invalid', characterId: 'role', token: 'fixture' } as LineChannelConfig;
+const localBinding = 'fixture-original-binding';
+const live = () => ({ config, localBinding });
+const yes = async () => true;
+const body = (status: number, payload: unknown) => new Response(JSON.stringify(payload), { status });
+const metadata = { ok: true, lineDerivedCommandProtocol: protocol, lineSourceScope: scope, bindingVersion: 'b'.repeat(64) };
+
+async function intent(action: LineDerivedPendingCommand['action']): Promise<LineDerivedPendingCommand> {
+  const bindingDigest = await lineDerivedBindingDigest(localBinding);
+  return { key: JSON.stringify([scope, 'role', bindingDigest, 'event']), nonce: '01234567-89ab-4cde-8fab-0123456789ab',
+    action, eventId: 'event', scope, bindingDigest, charId: 'role', state: 'pending' };
+}
+const ack = (c: LineDerivedPendingCommand, revision?: number) =>
+  ({ ok: true, protocol, lineSourceScope: c.scope, eventId: c.eventId, action: c.action, nonce: c.nonce, revision });
+
+describe('T-53 original-binding command transport', () => {
+  it('requires the original reversible revision and accepts only its exact ACK', async () => {
+    const c = await intent('exclude');
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValueOnce(body(200, metadata)).mockResolvedValueOnce(body(200, ack(c, 8)));
+    expect(await sendLineDerivedCommand(c, undefined, live, yes, fetcher)).toBe('needs-confirmation');
+    expect(fetcher).not.toHaveBeenCalled();
+    expect(await sendLineDerivedCommand(c, 7, live, yes, fetcher)).toBe('synced');
+    const req = fetcher.mock.calls[1]?.[1];
+    expect(req?.redirect).toBe('error');
+    expect(JSON.parse(String(req?.body))).toEqual({
+      protocol, lineSourceScope: scope, eventId: c.eventId, action: 'exclude', nonce: c.nonce, expectedRevision: 7,
+    });
+    expect(req?.headers).toMatchObject({ 'X-Memory-Binding': metadata.bindingVersion });
+  });
+
+  it('will not dispatch on legacy workers, scope changes, or a superseding local decision', async () => {
+    const c = await intent('delete');
+    for (const probe of [{ ...metadata, lineDerivedCommandProtocol: undefined },
+      { ...metadata, lineSourceScope: 'c'.repeat(64) }]) {
+      const f = vi.fn<typeof fetch>().mockResolvedValueOnce(body(200, probe));
+      expect(await sendLineDerivedCommand(c, undefined, live, yes, f)).toBe('needs-confirmation');
+      expect(f).toHaveBeenCalledTimes(1);
+    }
+    const f = vi.fn<typeof fetch>().mockResolvedValueOnce(body(200, metadata));
+    const now = vi.fn<() => Promise<boolean>>().mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+    expect(await sendLineDerivedCommand(c, undefined, live, now, f)).toBe('superseded');
+    expect(f).toHaveBeenCalledTimes(1);
+  });
+
+  it('stops on 409 without refreshing, preserves a retry on network error, and rejects a wrong ACK', async () => {
+    const c = await intent('delete');
+    const off = vi.fn<typeof fetch>().mockRejectedValueOnce(new Error('offline'));
+    expect(await sendLineDerivedCommand(c, undefined, live, yes, off)).toBe('retry');
+    const stale = vi.fn<typeof fetch>().mockResolvedValueOnce(body(200, metadata)).mockResolvedValueOnce(body(409, {}));
+    expect(await sendLineDerivedCommand(c, undefined, live, yes, stale)).toBe('needs-confirmation');
+    expect(stale).toHaveBeenCalledTimes(2);
+    const mismatch = vi.fn<typeof fetch>().mockResolvedValueOnce(body(200, metadata))
+      .mockResolvedValueOnce(body(200, { ...ack(c), eventId: 'different' }));
+    expect(await sendLineDerivedCommand(c, undefined, live, yes, mismatch)).toBe('needs-confirmation');
+    const f = vi.fn<typeof fetch>();
+    expect(await sendLineDerivedCommand(c, undefined, () => ({ config, localBinding: 'new' }), yes, f)).toBe('needs-confirmation');
+    expect(f).not.toHaveBeenCalled();
+  });
+});
