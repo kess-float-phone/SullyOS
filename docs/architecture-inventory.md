@@ -12,7 +12,7 @@
 ## 1. 產品定位確認
 
 - 開發對象只有糯米（SullyOS）。目標以台灣使用者為優先，在保留糯米原生完整功能及上游更新相容性的前提下，擴充真實世界連結、跨平台互動、角色自主生活與沉浸式陪伴，最終形成可適用不同角色的通用平台。
-- 私人版本與未來通用版本共用核心，不共用私人資料；公開分發須遵守上游授權（SullyOS Source-Available License 1.1）。
+- 單一產品、單一核心程式碼、統一更新流程，不另外維護私人版與公開版（Kess 2026-12-18 15:40 修正，取消原先規劃的公私版本分離）。Kess 本人就是台灣使用者，也是糯米通用平台的使用者之一，未來也可能使用夏以晝以外的其他角色。所有功能原則上應適用不同角色；角色差異由原生角色卡、世界書、預設、人格、世界認知、記憶及角色設定決定，不應在程式碼中寫死夏以晝或她的個人資訊。仍須保留：使用者、空間、角色及外部帳號的資料隔離；私人聊天、記憶、角色資料、API Key、Token 等敏感資訊不得進入公開程式碼；沿用原生設定、授權、記憶引擎及 BYOK 機制；台灣適配作為正式產品目標；上游更新相容性及授權合規（SullyOS Source-Available License 1.1）。既有私人 repo `kess-float-phone/sullyos-internal` 保留作為敏感文件及內部稽核資料的儲存位置，不作為另一套產品版本。
 - 盤點結論：**原生底子完整，fork 沒有重建任何一套原生引擎**（見 §2）。fork 的獨有增量集中在四條線（LINE、Threads、音樂、記憶安全）；上游本輪的獨有增量集中在兩條線（自訂 App 生態、桌寵／造型室），與 fork 幾乎不重疊。兩邊直接衝突點只有記憶／授權交界兩處（見 §3 末段）。
 - 永久底線（Kess 2026-12-18 09:04）仍然成立且盤點未發現違反：不動原生記憶引擎、不破壞上游更新相容、自訂成果更新後不得遺失、資料安全、最終集中審查。
 
@@ -53,7 +53,7 @@
 | 行動裝置 | (a)；(e)上游 iOS／Android 發布未合併；(g)T-09 iPhone 真機驗收環境未備妥 | `capacitor.config.ts`、`ios/`、`android/`、`public/manifest.webmanifest`、`utils/swKeepAlive.ts`、`docs/ios-package-rollout.md`、`docs/android-release.md` | 無殼層改動 | 原生沿用；上游發布未合併 | 上游：iOS TestFlight 構建號 7→11、Android 3.5.37→3.5.43、定位上限 12 秒（`0ca3f22`）、通話圖片預算收口；PWA 本輪零提交 |
 | 台灣在地化 | (b)為主；(d)LINE／Threads（台灣常用平台）；(g)掃描未完成（見 §5） | 原生無台灣內容：grep 台灣／Taiwan／zh-Hant 零命中；UI 預設簡體；`docs/sully-11-handbook.md`（原生手冊） | 繁中掃描第一批 PR #4、第二批 PR #7＋修正 `c7ba7737`；Brave 台灣參數；熱點台灣來源；翻譯「中文」→台灣繁中；設定分層 PR #10／#11（T-23） | 實作△（UI 大致完成；提示詞／手冊殘留）／合併✓／部署✓／啟用✓／真機△（Kess 12-16 仍從截圖抓到簡體） | 詳見 §5；原生完全無台灣適配，所有台灣內容皆為我方新增 |
 | 工程部署 | (a)為主；(c)部署修復＋清理 | `vercel.json`、`wrangler.toml`（各 Worker）、`.github/workflows/`、`infra/`、`docs/deploy/` | `CLOUDFLARE_API_TOKEN` repo secret 補齊；Cloudflare 靜態部署修正；Vercel 40 個舊 Preview 部署手動清理（2026-12-18 09:38–10:13）；CI 守門：`test`、`build`、`engine-guard`＋CODEOWNERS（PR #16） | 實作✓／合併✓／部署✓（Vercel 自動部署＋Worker wrangler 部署）／啟用✓ | GitHub Pages 未啟用；Cloudflare Pages 未設定；舊 Cloudflare API token 清理待辦（見 `hidden_files/cloudflare-old-token-cleanup.md`） |
-| 公私版本分離 | (a)原生無機制；(d)私人 repo 已建但未用；(g)分離設計未做 | 原生：僅 canary 漸進發版（`utils/canary.ts`、`docs/canary*.md`）＋社群授權文件（`docs/community-authorization.md`）；無公私版本分離 | 私人 repo `kess-float-phone/sullyos-internal` 已建（2026-12-18），目前為空；產品規格在 `caleb/product-specs` 分支；授權：SullyOS Source-Available License 1.1 | 實作✗（分離機制不存在）／私人 repo 空／T-08 原稿未推送 | T-08 公版摘要已推（`rafayel/t08-public-summary`／`b7fb9f27`），私人原稿未驗證位置 |
+| 公私版本分離 | **已取消（Kess 2026-12-18 15:40）**：單一產品、單一核心程式碼、統一更新流程，不另建分離機制 | 原生無機制（僅 canary 漸進發版 `utils/canary.ts`、`docs/canary*.md`＋社群授權文件 `docs/community-authorization.md`） | 私人 repo `kess-float-phone/sullyos-internal` 已建（2026-12-18），目前為空，保留作敏感文件及內部稽核資料儲存，不作另一套產品版本；產品規格在 `caleb/product-specs` 分支；授權：SullyOS Source-Available License 1.1 | 不做（已取消）／私人 repo 空／T-08 原稿未推送 | T-08 公版摘要已推（`rafayel/t08-public-summary`／`b7fb9f27`），私人原稿未驗證位置 |
 
 ## 3. 上游新增、我們未合併的能力（e 類，223 個提交）
 
@@ -174,7 +174,7 @@ README 功能總表（上游現版）列出的既有能力可作對照：記憶�
 | T-48 | 暫緩（Kess 12:57） | 外部 YT Music 模式：官方 App 看不到進度歌詞，一起聽無法跟歌 |
 | T-20／T-30 真機重測 | 待 Kess | 折疊 12:17 未通過；T-41 部署後待她重測 |
 | 繁中掃描剩餘 | 未完成 | 見 §5.2（提示詞、手冊、主聊天路徑、Worker 接線） |
-| 公私版本分離設計 | 未做 | 私人 repo 已建但為空；分離機制不存在 |
+| 公私版本分離設計 | 已取消（Kess 2026-12-18 15:40） | 不再列為未完成任務；私人 repo 僅作敏感文件／內部稽核儲存 |
 
 ## 7. engines.ts 八問（LINE Worker 架構問題逐項裁決）
 
@@ -332,7 +332,7 @@ README 功能總表（上游現版）列出的既有能力可作對照：記憶�
 
 - **台灣節日 preset、中央氣象署天氣來源、台灣地址／地區服務**（§5.2）：屬台灣適配缺口，不是新功能發明；按 §10 第 6 項排。
 - **活動時間線跨平台接通**（P2-4）：屬既有能力的接線完成，不是新功能。
-- **公私版本分離設計**（§2 公私版本分離列）：私人 repo 已建但為空，分離機制不存在；這是發布／授權層面的設計工作，需另行決定範圍（哪些檔案屬私人、如何同步核心、如何遵守上游授權公開分發）。
+- **公私版本分離設計**：已取消（Kess 2026-12-18 15:40）。單一產品、單一核心、統一更新；不再列為未來功能。
 - **主回覆讀 `memory_items` 的決策**（P3-6）：若決定接，是既有要點庫的接線完成；若維持現狀，只需在需求檔記一筆「刻意不接」。
 - 其餘：上游已規劃的 Apple 平台路線圖（WidgetKit、AlarmKit、Live Activity）、amsg2 擴充、ElevenLabs 串流語音、好友圈真實來源、角色陪逛——**已排除**（上游已規劃，上游會做；我們不另起平行實作）。
 
