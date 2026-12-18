@@ -1,5 +1,6 @@
 import { createD1Adapter, decryptFromStorage, decryptPayload, deriveUserEncryptionKey, encryptForStorage, encryptPayload, kickInstantTick } from '@rei-standard/amsg-server/cloudflare';
 import { INSTANT_GROUP_PROTOCOL_V1 } from '../../../utils/instantGroupProtocol';
+import { splitGroupPlainText } from '../../../utils/groupChat/parse';
 import { unpackInstantGroupContext } from '../../../utils/instantGroupContext';
 import { INSTANT_GROUP_INPUT_NAMESPACE, INSTANT_GROUP_STATE_ROW_BYTES, instantGroupScheduleStatements, prepareInstantGroupSchedule } from './instantGroupSchedule';
 import { createInstantGroupInputCipher, digestInstantGroupInput, instantGroupResultId, INSTANT_GROUP_TERMINAL_TTL_MS as TERMINAL_RECEIPT_MS } from './instantGroupInput';
@@ -157,10 +158,10 @@ export function createInstantGroupAdmission(db: AdmissionDb, options: {
         AND cancelled_at IS NULL AND completed_at IS NULL AND expired_at IS NULL AND ${currentGroupRevision}`)
       .bind(INSTANT_GROUP_INPUT_NAMESPACE, ...scope(owner, groupId, roundId), taskId, generation, at, at, at);
 
-  type StageRow = { digest: string; generation: number | null; value_sha: string | null; metadata_sha: string | null;
+  type StageRow = { digest: string; group_seq: number; generation: number | null; value_sha: string | null; metadata_sha: string | null;
     value: string | null; metadata: string | null };
   const readStageRow = (owner: string, groupId: string, roundId: string, taskId: string) =>
-    db.prepare(`SELECT digest, stage_generation AS generation, stage_value_sha AS value_sha,
+    db.prepare(`SELECT digest, group_seq, stage_generation AS generation, stage_value_sha AS value_sha,
         stage_metadata_sha AS metadata_sha, st.value, m.encrypted_value AS metadata
       FROM sully_instant_group_receipts
       LEFT JOIN client_state AS st ON st.user_id = owner_id AND st.namespace = ? AND st.key = scheduled_task_uuid
@@ -204,6 +205,94 @@ export function createInstantGroupAdmission(db: AdmissionDb, options: {
         return { code: 'unavailable' } as const;
       }
       return { code: 'ready', context: result.context } as const;
+  }
+
+  type CompletionInput = {
+    payload: Readonly<Record<string, unknown>>;
+    userKey: Parameters<typeof encryptForStorage>[1];
+    cloudGuard: { owner: { type: string; id: string }; generation: number };
+    encryptedCloudMetadata: string;
+  };
+  async function completeOutbox(owner: string, groupId: string, roundId: string, generation: number,
+    result: CompletionInput, staged?: { taskId: string; proof: StageRow }) {
+      if (!Number.isSafeInteger(generation) || generation < 1 || !result.encryptedCloudMetadata
+        || !result.cloudGuard?.owner?.id) throw new Error('Missing group completion fence or ownership');
+      const resultId = instantGroupResultId(deployment, groupId, roundId);
+      const keys = scope(owner, groupId, roundId);
+      const payload = await encryptForStorage(JSON.stringify({
+        ...result.payload, messageId: resultId, taskUuid: roundId, messageIndex: 1, totalMessages: 1,
+      }), result.userKey);
+      const resultMetadata = result.encryptedCloudMetadata;
+      const [payloadSha, metadataSha] = await Promise.all([payload, resultMetadata].map(digestInstantGroupInput));
+      const at = now();
+      const stageFence = staged ? `scheduled_task_uuid = ? AND input_deadline > ? AND expired_at IS NULL
+        AND stage_generation = ? AND stage_value_sha = ? AND stage_metadata_sha = ?
+        AND digest = ? AND group_seq = ?
+        AND (SELECT value FROM client_state WHERE user_id = ? AND namespace = ? AND key = ?) IS ?
+        AND (SELECT encrypted_value FROM cloud_resource_metadata WHERE user_id = ? AND resource_key = ?) IS ?`
+        : 'scheduled_task_uuid IS NULL';
+      const stageParams = staged ? [
+        staged.taskId, at, generation, staged.proof.value_sha, staged.proof.metadata_sha,
+        staged.proof.digest, staged.proof.group_seq,
+        owner, INSTANT_GROUP_STAGE_NAMESPACE, staged.taskId, staged.proof.value, owner,
+        JSON.stringify(['state', INSTANT_GROUP_STAGE_NAMESPACE, staged.taskId]), staged.proof.metadata,
+      ] : [];
+
+      // Reuse native append so its guard, encrypted ownership, dedupe and ACK
+      // behavior remain authoritative. Prepend the group CAS to that D1 batch,
+      // fail closed if the lease lost or if its reserved message ID already exists.
+      let ranBatch = false;
+      const binding = {
+        prepare: (sql: string) => db.prepare(sql),
+        batch: async (statements: Statement[]) => {
+          if (ranBatch) throw new Error('Group completion must use one native batch');
+          ranBatch = true;
+          const result = await db.batch([
+            db.prepare(`UPDATE sully_instant_group_receipts
+              SET completed_at = ?, result_id = ?, lease_until = NULL, retention_due_at = ?,
+                outbox_payload_sha = ?, outbox_metadata_sha = ?
+              WHERE ${whereScope} AND cancelled_at IS NULL AND completed_at IS NULL AND expires_at > ?
+                AND lease_generation = ? AND lease_until > ? AND ${currentGroupRevision} AND ${stageFence}
+                AND NOT EXISTS (SELECT 1 FROM message_outbox WHERE user_id = ? AND message_id = ?)`)
+              .bind(at, resultId, at, payloadSha, metadataSha, ...keys, at, generation, at, ...stageParams, owner, resultId),
+            db.prepare(`INSERT INTO sully_instant_group_completion_assertions(ok)
+              SELECT 0 WHERE changes() <> 1`),
+            ...statements,
+            db.prepare(`INSERT INTO sully_instant_group_completion_assertions(ok, published)
+              SELECT 1, 0 WHERE NOT EXISTS (
+                SELECT 1 FROM message_outbox AS o JOIN cloud_resource_metadata AS m
+                  ON m.user_id = o.user_id AND m.resource_key = ?
+                WHERE o.user_id = ? AND o.message_id = ? AND o.payload = ?
+                  AND o.acked_at IS NULL AND m.encrypted_value = ?
+              )`).bind(JSON.stringify(['outbox', resultId]), owner, resultId, payload, resultMetadata),
+          ]);
+          return result.slice(2, -1);
+        },
+      };
+      const adapter = createD1Adapter(binding);
+      try {
+        const written = await adapter.appendOutboxMessages!(owner, [{
+          message_id: resultId, task_uuid: roundId, message_index: 1, total_messages: 1,
+          payload, created_at: at, encryptedCloudMetadata: resultMetadata,
+          expectedCloudMetadata: null, cloudGuard: result.cloudGuard,
+        }]);
+        if (!ranBatch || written !== 1) throw new Error('Native outbox completion was not confirmed');
+        return { code: 'completed', resultId } as const;
+      } catch (error) {
+        if (!/sully_group_completion_fence/.test(error instanceof Error ? error.message : '')) throw error;
+        const row = await db.prepare(`SELECT cancelled_at, completed_at, result_id, expires_at,
+            ${currentGroupRevision} AS revision_matches
+          FROM sully_instant_group_receipts WHERE ${whereScope}`)
+          .bind(...keys).first<ReceiptRow & { revision_matches: 0 | 1 }>();
+        if (!row || at >= (row.completed_at ?? row.cancelled_at ?? row.expires_at) + TERMINAL_RECEIPT_MS) {
+          return { code: 'gone' } as const;
+        }
+        if (row.completed_at !== null) return { code: 'already_completed', resultId: row.result_id! } as const;
+        if (row.cancelled_at !== null) return { code: 'cancelled' } as const;
+        if (row.expires_at <= at) return { code: 'expired' } as const;
+        if (!row.revision_matches) return { code: 'stale_group_base' } as const;
+        return { code: 'lost_lease_or_result_conflict' } as const;
+      }
   }
 
   // These methods are internal to the isolated lifecycle harness. An authenticated
@@ -364,80 +453,57 @@ export function createInstantGroupAdmission(db: AdmissionDb, options: {
       return { code: 'staged', stage } as const;
     },
 
-    // Isolated only: trusted internal input from the existing AMSg ownership and
-    // encryption pipeline. Do not wire this to POST or to model-produced fields.
-    async completeWithOutbox(owner: string, groupId: string, roundId: string, generation: number, result: {
-      payload: Readonly<Record<string, unknown>>;
-      userKey: Parameters<typeof encryptForStorage>[1];
-      cloudGuard: { owner: { type: string; id: string }; generation: number };
-      encryptedCloudMetadata: string;
-    }) {
-      if (!Number.isSafeInteger(generation) || generation < 1 || !result.encryptedCloudMetadata
-        || !result.cloudGuard?.owner?.id) throw new Error('Missing group completion fence or ownership');
-      const resultId = instantGroupResultId(deployment, groupId, roundId);
-      const keys = scope(owner, groupId, roundId);
-      const payload = await encryptForStorage(JSON.stringify({
-        ...result.payload, messageId: resultId, taskUuid: roundId, messageIndex: 1, totalMessages: 1,
-      }), result.userKey);
-      const resultMetadata = result.encryptedCloudMetadata;
-      const [payloadSha, metadataSha] = await Promise.all([payload, resultMetadata].map(digestInstantGroupInput));
-      const at = now();
+    // Legacy metadata-only fixture hook. Input-bearing rounds must publish
+    // through completeStagedRound, under the same native outbox transaction.
+    completeWithOutbox(owner: string, groupId: string, roundId: string, generation: number, result: CompletionInput) {
+      return completeOutbox(owner, groupId, roundId, generation, result);
+    },
 
-      // Reuse native append so its guard, encrypted ownership, dedupe and ACK
-      // behavior remain authoritative. Prepend the group CAS to that D1 batch,
-      // fail closed if the lease lost or if its reserved message ID already exists.
-      let ranBatch = false;
-      const binding = {
-        prepare: (sql: string) => db.prepare(sql),
-        batch: async (statements: Statement[]) => {
-          if (ranBatch) throw new Error('Group completion must use one native batch');
-          ranBatch = true;
-          const result = await db.batch([
-            db.prepare(`UPDATE sully_instant_group_receipts
-              SET completed_at = ?, result_id = ?, lease_until = NULL, retention_due_at = ?,
-                outbox_payload_sha = ?, outbox_metadata_sha = ?
-              WHERE ${whereScope} AND cancelled_at IS NULL AND completed_at IS NULL AND expires_at > ?
-                AND lease_generation = ? AND lease_until > ? AND ${currentGroupRevision}
-                AND NOT EXISTS (SELECT 1 FROM message_outbox WHERE user_id = ? AND message_id = ?)`)
-              .bind(at, resultId, at, payloadSha, metadataSha, ...keys, at, generation, at, owner, resultId),
-            db.prepare(`INSERT INTO sully_instant_group_completion_assertions(ok)
-              SELECT 0 WHERE changes() <> 1`),
-            ...statements,
-            db.prepare(`INSERT INTO sully_instant_group_completion_assertions(ok, published)
-              SELECT 1, 0 WHERE NOT EXISTS (
-                SELECT 1 FROM message_outbox AS o JOIN cloud_resource_metadata AS m
-                  ON m.user_id = o.user_id AND m.resource_key = ?
-                WHERE o.user_id = ? AND o.message_id = ? AND o.payload = ?
-                  AND o.acked_at IS NULL AND m.encrypted_value = ?
-              )`).bind(JSON.stringify(['outbox', resultId]), owner, resultId, payload, resultMetadata),
-          ]);
-          return result.slice(2, -1);
-        },
-      };
-      const adapter = createD1Adapter(binding);
-      try {
-        const written = await adapter.appendOutboxMessages!(owner, [{
-          message_id: resultId, task_uuid: roundId, message_index: 1, total_messages: 1,
-          payload, created_at: at, encryptedCloudMetadata: resultMetadata,
-          expectedCloudMetadata: null, cloudGuard: result.cloudGuard,
-        }]);
-        if (!ranBatch || written !== 1) throw new Error('Native outbox completion was not confirmed');
-        return { code: 'completed', resultId } as const;
-      } catch (error) {
-        if (!/sully_group_completion_fence/.test(error instanceof Error ? error.message : '')) throw error;
-        const row = await db.prepare(`SELECT cancelled_at, completed_at, result_id, expires_at,
-            ${currentGroupRevision} AS revision_matches
-          FROM sully_instant_group_receipts WHERE ${whereScope}`)
-          .bind(...keys).first<ReceiptRow & { revision_matches: 0 | 1 }>();
-        if (!row || at >= (row.completed_at ?? row.cancelled_at ?? row.expires_at) + TERMINAL_RECEIPT_MS) {
-          return { code: 'gone' } as const;
-        }
-        if (row.completed_at !== null) return { code: 'already_completed', resultId: row.result_id! } as const;
-        if (row.cancelled_at !== null) return { code: 'cancelled' } as const;
-        if (row.expires_at <= at) return { code: 'expired' } as const;
-        if (!row.revision_matches) return { code: 'stale_group_base' } as const;
-        return { code: 'lost_lease_or_result_conflict' } as const;
+    async completeStagedRound(owner: string, groupId: string, roundId: string, generation: number, taskId: string) {
+      const terminal = await db.prepare(`SELECT completed_at, cancelled_at, result_id, expires_at
+        FROM sully_instant_group_receipts WHERE ${whereScope} AND scheduled_task_uuid = ?`)
+        .bind(...scope(owner, groupId, roundId), taskId)
+        .first<Pick<ReceiptRow, 'completed_at' | 'cancelled_at' | 'result_id' | 'expires_at'>>();
+      if (!terminal || now() >= (terminal.completed_at ?? terminal.cancelled_at ?? terminal.expires_at) + TERMINAL_RECEIPT_MS) {
+        return { code: 'gone' } as const;
       }
+      if (terminal.completed_at != null) return { code: 'already_completed', resultId: terminal.result_id! } as const;
+      if (terminal.cancelled_at != null) return { code: 'cancelled' } as const;
+      if (terminal.expires_at <= now()) return { code: 'expired' } as const;
+      const source = await readLeasedContext(owner, groupId, roundId, generation, taskId);
+      if (source.code !== 'ready') return source;
+      const proof = await readStageRow(owner, groupId, roundId, taskId);
+      if (!proof?.value || proof.generation !== generation || !await proveStage(proof)) {
+        return { code: 'incomplete_stage' } as const;
+      }
+      const { context } = source;
+      const stage = await openInstantGroupStage(
+        { ...context.scope, roundId, digest: proof.digest, generation, taskId }, options.masterKey,
+        proof.value, new Set(context.members.map(member => member.id)),
+      );
+      const segmentCount = context.mode === 'director' ? 1 : context.members.length;
+      const anchor = context.lines.at(-1);
+      if (!stage || stage.segments.length !== segmentCount || !anchor) return { code: 'incomplete_stage' } as const;
+
+      const bubbles = stage.segments.flat().flatMap(({ charId, content }) =>
+        splitGroupPlainText(content).map(text => ({ charId, content: text })));
+      if (bubbles.length > 128) return { code: 'invalid_stage' } as const;
+      const messages = bubbles.map((bubble, index) => ({ ...bubble, ordinal: index + 1 }));
+      const anchorDigest = await digestInstantGroupInput(JSON.stringify([
+        anchor.id, anchor.time, anchor.role, anchor.charId, anchor.text,
+      ]));
+      const userKey = await deriveUserEncryptionKey(owner, options.masterKey);
+      const cloudOwner = { type: 'group', id: await digestInstantGroupInput(JSON.stringify([deployment, groupId])) };
+      const encryptedCloudMetadata = await encryptForStorage(JSON.stringify({
+        owner: cloudOwner, generation: 0, kind: 'instant-group-text',
+      }), userKey);
+
+      return completeOutbox(owner, groupId, roundId, generation, {
+        payload: { resultKind: 'instant-group-text', protocolVersion: INSTANT_GROUP_PROTOCOL_V1,
+          groupId, roundId, deployment, baseVersion: context.scope.baseVersion,
+          groupSeq: proof.group_seq, anchor: { id: anchor.id, time: anchor.time, digest: anchorDigest }, messages },
+        userKey, cloudGuard: { owner: cloudOwner, generation: 0 }, encryptedCloudMetadata,
+      }, { taskId, proof });
     },
 
     async cancelAccepted(owner: string, groupId: string, roundId: string) {

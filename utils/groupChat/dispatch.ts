@@ -2,7 +2,7 @@
 // 表情包、气泡分段、打字延迟），导演模式与轮询模式共用。
 import { DB } from '../db';
 import { CharacterProfile, EmojiCategory, Message, Toast } from '../../types';
-import { DirectorAction } from './parse';
+import { splitGroupPlainText, type DirectorAction } from './parse';
 import {
     GroupPacketMeta,
     PacketReceiptMeta,
@@ -164,7 +164,7 @@ export async function dispatchMemberActions(actions: DirectorAction[], ctx: Disp
             const chunks: { content: string; snippet?: string }[] = [];
             let offset = 0;
             const addText = (text: string) => {
-                for (const content of text.split(/(?:\r\n|\r|\n|\u2028|\u2029)+/).map(c => c.trim()).filter(Boolean)) chunks.push({ content });
+                for (const content of splitGroupPlainText(text)) chunks.push({ content });
             };
             for (const match of textContent.matchAll(quotePattern)) {
                 addText(textContent.slice(offset, match.index));

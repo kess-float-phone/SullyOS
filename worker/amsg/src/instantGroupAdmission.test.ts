@@ -236,6 +236,82 @@ it('withholds prior-generation segments and physically releases cancelled stagin
   } finally { f.sqlite.close(); }
 });
 
+it('publishes all validated stages once through native outbox, with original order and stable ordinals', async () => {
+  const f = fixture();
+  try {
+    const { device, request, taskId } = await leasedContextFixture(f, 'round_robin');
+    const lease = (await device.claimLease(owner, groupId, request.roundId))!;
+    const args = [owner, groupId, request.roundId, lease.generation, taskId] as const;
+    const userKey = await deriveUserEncryptionKey(owner, f.masterKey);
+    const cloudOwner = { type: 'character', id: 'fixture-other' };
+    // The generic isolated fixture hook cannot bypass staging for an input-bearing round.
+    expect(await device.completeWithOutbox(owner, groupId, request.roundId, lease.generation, {
+      payload: { resultKind: 'fixture bypass' }, userKey,
+      cloudGuard: { owner: cloudOwner, generation: 0 },
+      encryptedCloudMetadata: await encryptForStorage(JSON.stringify({ owner: cloudOwner }), userKey),
+    })).toEqual({ code: 'lost_lease_or_result_conflict' });
+    expect(await device.completeStagedRound(...args)).toEqual({ code: 'incomplete_stage' });
+
+    const parts = [
+      [{ charId: 'a', content: '第一段 有空格\n第二行' }],
+      [],
+      [{ charId: 'c', content: '第三位' }],
+    ];
+    for (let i = 1; i <= parts.length; i++) {
+      expect(await device.saveLeasedStage(...args, { segments: parts.slice(0, i) })).toEqual({ code: 'staged', ordinal: i });
+      if (i < parts.length) expect(await device.completeStagedRound(...args)).toEqual({ code: 'incomplete_stage' });
+    }
+
+    f.abortNextBatch();
+    await expect(device.completeStagedRound(...args)).rejects.toThrow('fixture transaction aborted');
+    expect(f.sqlite.prepare('SELECT COUNT(*) AS n FROM message_outbox').get()).toEqual({ n: 0 });
+    const results = await Promise.all([device.completeStagedRound(...args), device.completeStagedRound(...args)]);
+    expect(results.map(r => r.code).sort()).toEqual(['already_completed', 'completed']);
+    const row = f.sqlite.prepare('SELECT message_id, payload FROM message_outbox').get();
+    const plaintext = JSON.parse(await decryptFromStorage(row.payload, userKey));
+    expect(plaintext).toMatchObject({
+      resultKind: 'instant-group-text', protocolVersion: 1, messageId: row.message_id, roundId: request.roundId,
+      groupId, deployment, groupSeq: 1, baseVersion: 'base-1', anchor: { id: 1, time: start,
+        digest: await digestInstantGroupInput(JSON.stringify([1, start, 'user', null, '合成群聊內容'])),
+      },
+      messages: [{ charId: 'a', ordinal: 1, content: '第一段 有空格' }, { charId: 'a', ordinal: 2, content: '第二行' },
+        { charId: 'c', ordinal: 3, content: '第三位' }],
+    });
+    expect(JSON.stringify(plaintext)).not.toContain('合成群聊內容');
+    expect(await device.cancelAccepted(owner, groupId, request.roundId)).toBe('already_completed');
+    expect(await device.completeStagedRound(...args)).toEqual({ code: 'already_completed', resultId: row.message_id });
+    f.advance(7 * day);
+    expect(await device.completeStagedRound(...args)).toEqual({ code: 'gone' });
+  } finally { f.sqlite.close(); }
+});
+
+it.each(['cancel', 'physical-stage-replacement'] as const)('rejects %s immediately before atomic final publish', async race => {
+  const f = fixture();
+  try {
+    const { device, request, taskId } = await leasedContextFixture(f);
+    const lease = (await device.claimLease(owner, groupId, request.roundId))!;
+    const args = [owner, groupId, request.roundId, lease.generation, taskId] as const;
+    expect(await device.saveLeasedStage(...args, stageTexts('要發布的段落'))).toEqual({ code: 'staged', ordinal: 1 });
+    const prepare = f.db.prepare;
+    const spy = vi.spyOn(f.db, 'prepare').mockImplementation((sql, params) => {
+      if (sql.includes('SET completed_at = ?')) {
+        if (race === 'cancel') f.sqlite.prepare(`UPDATE sully_instant_group_receipts
+          SET cancelled_at = ?, lease_until = NULL, lease_generation = lease_generation + 1 WHERE round_id = ?`)
+          .run(f.now(), request.roundId);
+        else f.sqlite.prepare('UPDATE client_state SET value = ? WHERE namespace = ? AND key = ?')
+          .run('synthetic different ciphertext', INSTANT_GROUP_STAGE_NAMESPACE, taskId);
+      }
+      return prepare(sql, params);
+    });
+    try {
+      expect(await device.completeStagedRound(...args))
+        .toEqual({ code: race === 'cancel' ? 'cancelled' : 'lost_lease_or_result_conflict' });
+      expect(f.sqlite.prepare('SELECT completed_at FROM sully_instant_group_receipts').get()).toEqual({ completed_at: null });
+      expect(f.sqlite.prepare('SELECT COUNT(*) AS n FROM message_outbox').get()).toEqual({ n: 0 });
+    } finally { spy.mockRestore(); }
+  } finally { f.sqlite.close(); }
+});
+
 function expectNoScheduledWrites(f: ReturnType<typeof fixture>) {
   for (const table of ['sully_instant_group_receipts', 'client_state', 'scheduled_messages', 'cloud_resource_metadata']) {
     expect(f.sqlite.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get()).toEqual({ n: 0 });
