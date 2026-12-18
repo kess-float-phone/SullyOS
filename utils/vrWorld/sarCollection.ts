@@ -10,11 +10,11 @@ export type SARCollectionEntry = {
     collected: boolean; owned: number; source: string; speciesId?: string; halloweenHat?: boolean;
 };
 export const SAR_COLLECTION_CATEGORIES = [
-    { id: 'fish', title: '鱼类', description: '水面之下的相遇' },
-    { id: 'dinosaur', title: '恐龙', description: '橡皮泥模型与惊喜蛋' },
-    { id: 'chip', title: '芯片', description: '变体与故事的可能性' },
-    { id: 'module', title: '模块', description: '收集不同的表达方式' },
-    { id: 'halloween', title: '万圣节', description: '装扮、糖果与万圣夜的回忆' },
+    { id: 'fish', title: '魚類', description: '水面之下的相遇' },
+    { id: 'dinosaur', title: '恐龍', description: '橡皮泥模型与惊喜蛋' },
+    { id: 'chip', title: '晶片', description: '變體與故事的可能性' },
+    { id: 'module', title: '模塊', description: '收集不同的表達方式' },
+    { id: 'halloween', title: '萬聖節', description: '装扮、糖果与万圣夜的回忆' },
 ] as const;
 
 /** Distinct historical collection and current quantity deliberately remain separate. */
@@ -34,7 +34,7 @@ export const sarCollectionEntries = (input: FishingMarketState, actorId: string,
     for (const chip of SAR_ALL_MODULES) {
         const owned = actorId === 'user' ? state.sarCommerce?.gacha.collection[chip.id] || 0 : 0;
         entries.push({ id: chip.id, category: 'chip', title: chip.title, description: chip.summary,
-            tag: chip.pool === 'story' ? '故事芯片' : '变体芯片', collected: !!journal?.chips.includes(chip.id) || owned > 0, owned,
+            tag: chip.pool === 'story' ? '故事晶片' : '變體晶片', collected: !!journal?.chips.includes(chip.id) || owned > 0, owned,
             source: actorId === 'user' ? `扭蛋机 · ${chip.pool === 'story' ? '异界坐标' : '人格异格'}卡池。` : '角色短篇演绎使用临时芯片，不计入永久收集。',
         });
     }
