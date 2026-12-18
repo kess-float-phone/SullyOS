@@ -1,7 +1,8 @@
-import { createD1Adapter, decryptPayload, deriveUserEncryptionKey, encryptForStorage, encryptPayload, kickInstantTick } from '@rei-standard/amsg-server/cloudflare';
+import { createD1Adapter, decryptFromStorage, decryptPayload, deriveUserEncryptionKey, encryptForStorage, encryptPayload, kickInstantTick } from '@rei-standard/amsg-server/cloudflare';
 import { INSTANT_GROUP_PROTOCOL_V1 } from '../../../utils/instantGroupProtocol';
-import { instantGroupScheduleStatements, prepareInstantGroupSchedule } from './instantGroupSchedule';
-import { digestInstantGroupInput, instantGroupResultId, INSTANT_GROUP_TERMINAL_TTL_MS as TERMINAL_RECEIPT_MS } from './instantGroupInput';
+import { unpackInstantGroupContext } from '../../../utils/instantGroupContext';
+import { INSTANT_GROUP_INPUT_NAMESPACE, INSTANT_GROUP_STATE_ROW_BYTES, instantGroupScheduleStatements, prepareInstantGroupSchedule } from './instantGroupSchedule';
+import { createInstantGroupInputCipher, digestInstantGroupInput, instantGroupResultId, INSTANT_GROUP_TERMINAL_TTL_MS as TERMINAL_RECEIPT_MS } from './instantGroupInput';
 import type { GroupDirectoryCommand, GroupDirectoryResult } from '../../../utils/groupChat/groupDirectoryProtocol';
 
 const TICKET_MS = 10 * 60_000;
@@ -141,6 +142,19 @@ export function createInstantGroupAdmission(db: AdmissionDb, options: {
     `SELECT base_version, retired_at, last_operation_id, last_operation_command FROM sully_instant_groups WHERE ${groupScope}`,
   ).bind(deployment, owner, groupId);
 
+  // Native state and its accepted receipt must share the authenticated owner
+  // and worker-generated task UUID. Caller data cannot select a storage key.
+  const leasedInput = (owner: string, groupId: string, roundId: string, generation: number, taskId: string, at: number) =>
+    db.prepare(`SELECT digest, base_version, state_value_sha, st.value AS value,
+      lease_until, expires_at, input_deadline
+      FROM sully_instant_group_receipts
+      JOIN client_state AS st ON st.user_id = sully_instant_group_receipts.owner_id
+        AND st.namespace = ? AND st.key = sully_instant_group_receipts.scheduled_task_uuid
+      WHERE ${whereScope} AND scheduled_task_uuid = ? AND lease_generation = ?
+        AND lease_until > ? AND expires_at > ? AND input_deadline > ?
+        AND cancelled_at IS NULL AND completed_at IS NULL AND expired_at IS NULL AND ${currentGroupRevision}`)
+      .bind(INSTANT_GROUP_INPUT_NAMESPACE, ...scope(owner, groupId, roundId), taskId, generation, at, at, at);
+
   // These methods are internal to the isolated lifecycle harness. An authenticated
   // worker adapter must supply the owner; never derive it from the request body.
   return {
@@ -209,6 +223,39 @@ export function createInstantGroupAdmission(db: AdmissionDb, options: {
         RETURNING lease_generation AS generation, lease_until AS expiresAt`)
         .bind(at + 60_000, ...scope(owner, groupId, roundId), at, at)
         .first<{ generation: number; expiresAt: number }>();
+    },
+
+    // Isolated scheduled-execution read. The eventual provider and completion
+    // paths must still perform their own live-lease/cancellation checks.
+    async readLeasedContext(owner: string, groupId: string, roundId: string, generation: number, taskId: string) {
+      if (!validScopeId(owner) || !validScopeId(groupId) || !validScopeId(roundId) || !validScopeId(taskId)
+        || !Number.isSafeInteger(generation) || generation < 1) return { code: 'unavailable' } as const;
+      type Stored = { digest: string; base_version: string; state_value_sha: string; value: string;
+        lease_until: number; expires_at: number; input_deadline: number };
+      const read = () => leasedInput(owner, groupId, roundId, generation, taskId, now()).first<Stored>();
+      const row = await read();
+      if (!row) return { code: 'unavailable' } as const;
+      const inputScope = { deployment, owner, groupId, roundId, baseVersion: row.base_version, digest: row.digest };
+      let result: ReturnType<typeof unpackInstantGroupContext>;
+      try {
+        if (typeof row.value !== 'string' || row.value.length > INSTANT_GROUP_STATE_ROW_BYTES
+          || await digestInstantGroupInput(row.value) !== row.state_value_sha) return { code: 'invalid_input' } as const;
+        const sealed = await decryptFromStorage(row.value, await deriveUserEncryptionKey(owner, options.masterKey));
+        const packed = await createInstantGroupInputCipher(options.masterKey, now).open(inputScope, sealed, 'accepted');
+        if (packed.code !== 'opened') return { code: 'invalid_input' } as const;
+        result = unpackInstantGroupContext(packed.packedInput, inputScope);
+      } catch {
+        // Do not expose ciphertext, plaintext, or provider credentials.
+        return { code: 'invalid_input' } as const;
+      }
+      if (result.code !== 'accepted') return { code: 'invalid_input' } as const;
+      const current = await read();
+      if (!current || current.state_value_sha !== row.state_value_sha || current.value !== row.value
+        || current.base_version !== row.base_version || current.digest !== row.digest
+        || Math.min(current.lease_until, current.expires_at, current.input_deadline) <= now()) {
+        return { code: 'unavailable' } as const;
+      }
+      return { code: 'ready', context: result.context } as const;
     },
 
     // Isolated only: trusted internal input from the existing AMSg ownership and

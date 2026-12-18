@@ -3,6 +3,7 @@ import { createD1Adapter, decryptFromStorage, deriveUserEncryptionKey, encryptFo
 import { expect, it, vi } from 'vitest';
 import worker, { InstantTickDO } from './index';
 import { createInstantGroupAdmission, INSTANT_GROUP_ADMISSION_SCHEMA, type GroupRoundRequest } from './instantGroupAdmission';
+import { packInstantGroupContext } from '../../../utils/instantGroupContext';
 import { AMSG_BUNDLE_VERSION } from '../../../utils/amsgBundleVersion';
 import { createInstantGroupInputCipher, digestInstantGroupInput } from './instantGroupInput';
 import { INSTANT_GROUP_INPUT_NAMESPACE } from './instantGroupSchedule';
@@ -82,7 +83,7 @@ const round = (changes?: Partial<GroupRoundRequest>): GroupRoundRequest => ({
 
 const packedInput = 'fixture-only packed group text';
 
-async function scheduleFixture(f: ReturnType<typeof fixture>, send?: (uuid: string) => Promise<Response>) {
+async function scheduleFixture(f: ReturnType<typeof fixture>, send?: (uuid: string) => Promise<Response>, input = packedInput) {
   const adapter = createD1Adapter(f.db);
   await adapter.initSchema();
   const wake = vi.fn(async (uuid: string) => send ? send(uuid) : new Response(null, { status: 204 }));
@@ -93,9 +94,92 @@ async function scheduleFixture(f: ReturnType<typeof fixture>, send?: (uuid: stri
     },
   }) };
   const device = f.createDevice(deployment, tick);
-  const request = round({ digest: await digestInstantGroupInput(packedInput) });
+  const request = round({ digest: await digestInstantGroupInput(input) });
   return { adapter, wake, device, tick, request, proof: await ticket(device, request) };
 }
+
+async function leasedContextFixture(f: ReturnType<typeof fixture>) {
+  const scope = { deployment, owner, groupId, baseVersion: 'base-1' };
+  const input = packInstantGroupContext({
+    scope, group: { id: groupId, name: '合成群組' }, mode: 'director',
+    members: [{ id: 'a', name: '甲' }], historyLimit: 20,
+    messages: [{ groupId, id: 1, timestamp: start, role: 'user', content: '合成群聊內容' }],
+  }, scope);
+  if (input.code !== 'packed') throw Error(input.code);
+  const { device, request, proof } = await scheduleFixture(f, undefined, input.packed);
+  expect(await device.submit(owner, request, proof, input.packed)).toMatchObject({ code: 'accepted' });
+  const taskId: string = f.sqlite.prepare('SELECT scheduled_task_uuid FROM sully_instant_group_receipts')
+    .get().scheduled_task_uuid;
+  return { device, request, taskId };
+}
+
+it('opens the native encrypted group input only for the live scoped lease and its own task UUID', async () => {
+  const f = fixture();
+  try {
+    const { device, request, taskId } = await leasedContextFixture(f);
+    const read = (who = owner, group = groupId, token = taskId, generation = 1) =>
+      device.readLeasedContext(who, group, request.roundId, generation, token);
+    expect(await read()).toEqual({ code: 'unavailable' });
+    expect(await device.claimLease(owner, groupId, request.roundId)).toMatchObject({ generation: 1 });
+    expect(await read()).toMatchObject({ code: 'ready', context: { lines: [{ text: '合成群聊內容' }] } });
+    expect(await read(otherOwner)).toEqual({ code: 'unavailable' });
+    expect(await read(owner, otherGroup)).toEqual({ code: 'unavailable' });
+    expect(await read(owner, groupId, crypto.randomUUID())).toEqual({ code: 'unavailable' });
+    expect(await f.createDevice(otherDeployment).readLeasedContext(owner, groupId, request.roundId, 1, taskId))
+      .toEqual({ code: 'unavailable' });
+    f.advance(minute);
+    expect(await read()).toEqual({ code: 'unavailable' });
+    expect(await device.claimLease(owner, groupId, request.roundId)).toMatchObject({ generation: 2 });
+    expect(await read()).toEqual({ code: 'unavailable' });
+    expect(await read(owner, groupId, taskId, 2)).toMatchObject({ code: 'ready' });
+    f.setBase('base-2');
+    expect(await read(owner, groupId, taskId, 2)).toEqual({ code: 'unavailable' });
+  } finally { f.sqlite.close(); }
+});
+
+it('rejects a changed native state value even under an otherwise valid lease', async () => {
+  const f = fixture();
+  try {
+    const { device, request, taskId } = await leasedContextFixture(f);
+    const lease = await device.claimLease(owner, groupId, request.roundId);
+    f.sqlite.prepare('UPDATE client_state SET value = ? WHERE key = ?').run('fixture-tampered', taskId);
+    expect(await device.readLeasedContext(owner, groupId, request.roundId, lease!.generation, taskId))
+      .toEqual({ code: 'invalid_input' });
+  } finally { f.sqlite.close(); }
+});
+
+it.each(['cancelled-between-reads', 'expired-after-final-sql'])('does not expose opened context for %s', async (race) => {
+  const f = fixture();
+  try {
+    const { device, request, taskId } = await leasedContextFixture(f);
+    const lease = await device.claimLease(owner, groupId, request.roundId);
+    const prepare = f.db.prepare;
+    let reads = 0;
+    const spy = vi.spyOn(f.db, 'prepare').mockImplementation((sql, args) => {
+      const statement = prepare(sql, args);
+      if (!sql.includes('st.value AS value')) return statement;
+      const bind = statement.bind;
+      statement.bind = (...values: unknown[]) => {
+        const bound = bind(...values);
+        const first = bound.first;
+        bound.first = async () => {
+          const result = await first();
+          reads++;
+          if (reads === 1 && race === 'cancelled-between-reads') await device.cancelAccepted(owner, groupId, request.roundId);
+          if (reads === 2 && race === 'expired-after-final-sql') f.advance(minute);
+          return result;
+        };
+        return bound;
+      };
+      return statement;
+    });
+    try {
+      expect(await device.readLeasedContext(owner, groupId, request.roundId, lease!.generation, taskId))
+        .toEqual({ code: 'unavailable' });
+      expect(reads).toBe(2);
+    } finally { spy.mockRestore(); }
+  } finally { f.sqlite.close(); }
+});
 
 function expectNoScheduledWrites(f: ReturnType<typeof fixture>) {
   for (const table of ['sully_instant_group_receipts', 'client_state', 'scheduled_messages', 'cloud_resource_metadata']) {

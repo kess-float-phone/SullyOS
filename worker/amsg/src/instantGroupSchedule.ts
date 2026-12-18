@@ -6,13 +6,13 @@ import { createInstantGroupInputCipher, digestInstantGroupInput, INSTANT_GROUP_I
 export const INSTANT_GROUP_INPUT_NAMESPACE = 'amsg:instant-group-input';
 // This isolated adapter uses one native state row. Keep its final, twice encrypted
 // value within the upstream single-state slice size until chunking is wired.
-const STATE_ROW_BYTES = 200 * 1024;
+export const INSTANT_GROUP_STATE_ROW_BYTES = 200 * 1024;
 
 export async function prepareInstantGroupSchedule(
   masterKey: string, scope: InstantGroupInputScope, packedInput: string, now: () => number,
 ) {
   if (typeof packedInput !== 'string') return { code: 'invalid_input' } as const;
-  if (packedInput.length > STATE_ROW_BYTES) return { code: 'input_too_large' } as const;
+  if (packedInput.length > INSTANT_GROUP_STATE_ROW_BYTES) return { code: 'input_too_large' } as const;
   const sealed = await createInstantGroupInputCipher(masterKey, now).seal(scope, packedInput);
   if (sealed.code !== 'sealed') return sealed;
 
@@ -20,7 +20,7 @@ export async function prepareInstantGroupSchedule(
   // Native readState unwraps the storage envelope. A group consumer must then
   // verify its lease and open the inner scope-bound envelope.
   const value = await encryptForStorage(sealed.ciphertext, userKey);
-  if (value.length > STATE_ROW_BYTES) return { code: 'input_too_large' } as const;
+  if (value.length > INSTANT_GROUP_STATE_ROW_BYTES) return { code: 'input_too_large' } as const;
 
   // Native task UUIDs are global within the database. roundId is scoped, so
   // use a worker-generated UUID for the native row and persist its mapping.
