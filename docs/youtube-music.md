@@ -184,6 +184,57 @@ CharPlaylist、存本機 localStorage（`sully_my_playlists_v1`，沿播放佇�
 起播整單；本機歌存 localFileId／localAssetKey 引用回 IndexedDB 取檔。我的歌單頁
 屬非播放主頁：宿主精簡收合、預留 246px（沿 T-37）。
 
+## YouTube 帳號同步（T-47）
+
+「我的歌單」頂部的 YouTube 同步區（`apps/music/YouTubeSyncPanel.tsx`）把使用者自己 YouTube
+帳號的歌單＋喜歡的影片**單向匯入**成我的歌單。授權在 `utils/youtubeOAuth.ts`，抓取與合併在
+`utils/youtubeLibrarySync.ts`。
+
+- **只讀、不寫回**：範圍只有 `https://www.googleapis.com/auth/youtube.readonly`。
+- **手動同步**：只有按「立即同步」才抓，沒有背景排程；離線／背景同步之後另定後端方案。
+- **授權（Token Model）**：用 Google Identity Services（GIS，`accounts.google.com/gsi/client`）的
+  `initTokenClient`，每次按「立即同步」才開 Google 授權彈窗，瀏覽器直接拿到一把短效 access token
+  （約 1 小時）。token 只放這次同步的記憶體，用完就丟：**不存 localStorage、不存 refresh token、
+  不進備份**。同步區一出現就先載入 GIS 腳本，按鈕的點擊裡同步呼叫 `requestAccessToken`，彈窗才不會被擋。
+  不加 Worker、不換授權碼。
+- **只填 Client ID**（BYOK，同 `youtubeApiKey`，存 `sully_music_cfg_v1` 的 `youtubeOAuthClientId`，
+  絕不放 `VITE_`）。Token Model 不用 client secret；Client ID 本身不是機密，備份不必去掉。
+- **抓什麼**：`playlists.list?mine=true`（只回使用者自建的歌單；喜歡的影片、稍後觀看這些系統
+  清單不在裡面，YouTube Music 的「喜歡的音樂」LM 也不是它回的一般歌單）＋`videos.list?myRating=like`
+  （喜歡的影片，直接帶時長）。YouTube Music 按讚的歌是對同一支影片評「喜歡」，照理會出現在這份
+  清單裡，**實際覆蓋範圍要用真帳號驗收確認**。歌單內容走 `playlistItems.list`，已刪除／私人
+  影片略過，時長用 `videos.list?part=contentDetails` 50 支一批補。每份清單最多 5000 首
+  （`YT_SYNC_MAX_ITEMS_PER_LIST`），超過會提示只匯入前 5000 首。
+- **合併規則**（`mergeYouTubeLibrary`）：每份同步歌單標 `MyPlaylist.youtubeSource`，id 為
+  `yt-pl-<playlistId>`／`yt-likes`；再同步時標題、簡介、歌曲照 YouTube 整份覆蓋（照順序、
+  `videoId` 去重），保留標星、封面樣式與同一首歌第一次加入的時間；YouTube 上已刪的歌單本地
+  也刪。自建歌單與「我的收藏」完全不碰。任何一步失敗就整次放棄、不動本地；存不進本機
+  （空間不足）也不更新畫面並提示。同步歌單在本地唯讀：不能改名、加歌、移歌、排序或刪除
+  （store 層也擋），只能播放與標星；加入歌單 sheet 不列同步歌單。
+- **配額**：每頁 1 單位（playlists／playlistItems／videos），免費每天 10,000 單位；用完會提示明天再同步。
+- **安裝包**（Capacitor／iOS）不是一般網站來源，Google 彈窗授權不支援，暫不開放，介面會說明。
+
+### 設定手冊（給部署者／使用者，約 5 分鐘）
+
+1. 到 [Google Cloud Console](https://console.cloud.google.com/) 建一個專案（或沿用放 YouTube API Key 的那個）。
+2. 「API 和服務 → 程式庫」搜尋 **YouTube Data API v3**，按「啟用」。
+3. 「API 和服務 → OAuth 同意畫面」：使用者類型選「外部」，填應用程式名稱、使用者支援信箱、
+   開發人員聯絡信箱；「範圍」加入 `.../auth/youtube.readonly`。
+4. 同意畫面停在「測試中」時，要在「測試使用者」加入自己的 Google 帳號才能授權；也可以按「發佈應用程式」。
+   Token Model 不拿 refresh token，所以沒有「測試中 7 天過期」的問題。只讀 YouTube 的範圍屬於敏感範圍，
+   未經 Google 驗證時同意畫面會顯示「Google 尚未驗證這個應用程式」，自用按「進階 → 前往（不安全）」繼續即可。
+5. 「API 和服務 → 憑證 → 建立憑證 → OAuth 用戶端 ID」，應用程式類型選 **網頁應用程式**；
+   「已授權的 JavaScript 來源」貼上連線設定「怎麼建立」裡顯示的網址（只到網域，例如 `https://你的網域`，
+   不加路徑或結尾斜線；canary 和正式站同網域就不用另加）。重新導向 URI 不用填。
+6. 建立後複製「用戶端 ID」（不需要用戶端密鑰），貼到糯米音樂「連線設定 → YouTube 帳號同步（OAuth）」，按「儲存」。
+7. 到「我的歌單」按「立即同步」，在 Google 彈窗選帳號並允許讀取 YouTube；之後每次同步都會再開一次彈窗
+   （同意過通常一閃即過）。
+
+常見錯誤：`origin_mismatch`／「不允許的 JavaScript 來源」＝第 5 步網域沒登記或多了路徑；`invalid_client`＝
+Client ID 貼錯；「瀏覽器擋下了 Google 授權視窗」＝允許這個網站的彈出視窗；`access_denied`＝沒加測試使用者
+或取消了；同步顯示「還沒啟用 YouTube Data API v3」＝第 2 步。要撤銷授權，到 Google 帳號
+「安全性 → 第三方存取權」移除；糯米本身不存授權，只要移除同步歌單可按「移除同步歌單」。
+
 ## 打开角色歌单
 
 音乐首页 →「角色歌單」→ 用頭像列選角色。页面每次打开都读本机 IndexedDB；首次成功收藏一个可播放的
@@ -254,3 +305,6 @@ iOS 上首次播放仍需用户点一下（自动播放限制），切出音乐 
 - `utils/musicTools.test.ts`：各工具的校验、代码块提取、执行器的状态流转；角色自己挑歌放（搜尋後直接放、放搜到的或歌單裡的）、請她挑歌、Apple Music 不替她放。
 - `worker/youtubeSearch.test.ts`：代理路由的参数、Key 来源、归一化、边缘缓存。
 - `utils/backupSecrets.test.ts`：`sully_music_cfg_v1` 导出时去掉 `youtubeApiKey`、留住其余设置。
+- `utils/youtubeOAuth.test.ts`：Token Model 只带 Client ID 与唯读范围要 token（不带 secret）、点击当下就开授权、没填 ID 不开窗、取消／没勾范围／彈窗被挡或关掉／Client ID 错各自回报。
+- `utils/youtubeLibrarySync.test.ts`：抓歌单（mine=true、翻页、补时长）＋喜欢的影片、截断、配额／授权错误；合并镜像、videoId 去重、YouTube 删了本地也删、自建歌单不碰、同步歌单本地唯读。
+- `utils/myPlaylistsPage.test.ts`：同步区指去连线设定；同步歌单标来源、唯读，只能收藏与播放。

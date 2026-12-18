@@ -29,6 +29,11 @@ export interface MyPlaylist extends Omit<CharPlaylist, 'songs'> {
   favorite?: boolean;
   /** 系統清單（我的收藏）：不可改名／刪除。 */
   system?: 'favorites';
+  /**
+   * 從 YouTube 帳號同步來的歌單（T-47，utils/youtubeLibrarySync.ts）：內容照 YouTube 鏡像，
+   * 每次「立即同步」整份覆蓋；本地不能改歌、改名或刪除，只能標星。自建歌單沒有這個欄位。
+   */
+  youtubeSource?: { kind: 'playlist' | 'likes'; id: string; syncedAt: number };
 }
 
 export const MY_PLAYLISTS_LS_KEY = 'sully_my_playlists_v1';
@@ -139,6 +144,13 @@ function sanitizeSong(raw: unknown): MyPlaylistSong | null {
   };
 }
 
+function sanitizeYouTubeSource(raw: unknown): MyPlaylist['youtubeSource'] {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const src = raw as Partial<NonNullable<MyPlaylist['youtubeSource']>>;
+  if ((src.kind !== 'playlist' && src.kind !== 'likes') || typeof src.id !== 'string' || !src.id) return undefined;
+  return { kind: src.kind, id: src.id, syncedAt: typeof src.syncedAt === 'number' ? src.syncedAt : 0 };
+}
+
 function sanitizePlaylist(raw: unknown): MyPlaylist | null {
   if (!raw || typeof raw !== 'object') return null;
   const p = raw as Partial<MyPlaylist>;
@@ -154,6 +166,7 @@ function sanitizePlaylist(raw: unknown): MyPlaylist | null {
     songs,
     favorite: p.favorite === true || undefined,
     system: p.id === FAVORITES_PLAYLIST_ID ? 'favorites' : undefined,
+    youtubeSource: sanitizeYouTubeSource(p.youtubeSource),
     createdAt: typeof p.createdAt === 'number' ? p.createdAt : 0,
     updatedAt: typeof p.updatedAt === 'number' ? p.updatedAt : 0,
   };
@@ -174,9 +187,10 @@ export function loadMyPlaylists(storage: MyPlaylistsStorage | null = defaultStor
   }
 }
 
-export function saveMyPlaylists(lists: MyPlaylist[], storage: MyPlaylistsStorage | null = defaultStorage()): void {
-  if (!storage) return;
-  try { storage.setItem(MY_PLAYLISTS_LS_KEY, JSON.stringify(ensureFavorites(lists))); } catch { /* 空間不足時不擋 UI */ }
+/** 存歌單；回傳有沒有存進去（空間不足時不擋 UI，但同步要知道沒存成）。 */
+export function saveMyPlaylists(lists: MyPlaylist[], storage: MyPlaylistsStorage | null = defaultStorage()): boolean {
+  if (!storage) return false;
+  try { storage.setItem(MY_PLAYLISTS_LS_KEY, JSON.stringify(ensureFavorites(lists))); return true; } catch { return false; }
 }
 
 export function createMyPlaylist(
@@ -198,7 +212,7 @@ export function createMyPlaylist(
   return { lists: ensureFavorites([...lists, playlist], now), playlist };
 }
 
-/** 改名／編輯簡介（系統清單不可改）。標題空白視為不改。 */
+/** 改名／編輯簡介（系統清單、YouTube 同步歌單不可改）。標題空白視為不改。 */
 export function updateMyPlaylist(
   lists: MyPlaylist[],
   playlistId: string,
@@ -206,16 +220,16 @@ export function updateMyPlaylist(
   now = Date.now(),
 ): MyPlaylist[] {
   return lists.map(l => {
-    if (l.id !== playlistId || l.system) return l;
+    if (l.id !== playlistId || l.system || l.youtubeSource) return l;
     const title = patch.title?.trim() ? patch.title.trim() : l.title;
     const description = patch.description != null ? patch.description.trim() : l.description;
     return { ...l, title, description, updatedAt: now };
   });
 }
 
-/** 刪除歌單（系統清單不可刪）。 */
+/** 刪除歌單（系統清單、YouTube 同步歌單不可在本地刪；同步歌單跟著 YouTube 走）。 */
 export function deleteMyPlaylist(lists: MyPlaylist[], playlistId: string): MyPlaylist[] {
-  return ensureFavorites(lists.filter(l => l.id !== playlistId || !!l.system));
+  return ensureFavorites(lists.filter(l => l.id !== playlistId || !!l.system || !!l.youtubeSource));
 }
 
 /** 標星／取消標星收藏歌單（系統清單不參與）。 */
@@ -234,7 +248,7 @@ export function addSongToMyPlaylist(
 ): { lists: MyPlaylist[]; added: boolean } {
   let added = false;
   const next = lists.map(l => {
-    if (l.id !== playlistId) return l;
+    if (l.id !== playlistId || l.youtubeSource) return l;
     if (l.songs.some(s => myPlaylistSongKey(s) === myPlaylistSongKey(song))) return l;
     added = true;
     return { ...l, songs: [...l.songs, song], updatedAt: now };
@@ -248,7 +262,7 @@ export function removeSongFromMyPlaylist(
   songKey: string,
   now = Date.now(),
 ): MyPlaylist[] {
-  return lists.map(l => (l.id === playlistId
+  return lists.map(l => (l.id === playlistId && !l.youtubeSource
     ? { ...l, songs: l.songs.filter(s => myPlaylistSongKey(s) !== songKey), updatedAt: now }
     : l));
 }
@@ -262,7 +276,7 @@ export function moveSongInMyPlaylist(
   now = Date.now(),
 ): MyPlaylist[] {
   return lists.map(l => {
-    if (l.id !== playlistId) return l;
+    if (l.id !== playlistId || l.youtubeSource) return l;
     const idx = l.songs.findIndex(s => myPlaylistSongKey(s) === songKey);
     const target = idx + direction;
     if (idx < 0 || target < 0 || target >= l.songs.length) return l;

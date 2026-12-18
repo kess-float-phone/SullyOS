@@ -43,6 +43,12 @@ export interface MusicCfg {
    * utils/backupSecrets.ts 的登记去掉（见 sully_music_cfg_v1 的规则）。
    */
   youtubeApiKey: string;
+  /**
+   * YouTube 帳號同步（T-47）用的 OAuth Client ID：使用者在連線設定自己填（BYOK，同 youtubeApiKey，
+   * 絕不放 VITE_）。Token Model：不用 client secret、不存 refresh token；access token 每次同步才取，
+   * 只放記憶體（utils/youtubeOAuth.ts），這裡只有不屬於機密的 Client ID。
+   */
+  youtubeOAuthClientId?: string;
   onlineSource?: 'youtube' | 'apple-music';
   appleMusicDeveloperToken?: string;
   /**
@@ -134,6 +140,7 @@ export const normalizeMusicCfg = (raw: unknown): MusicCfg => {
   void _cookie; void _quality; void _workerUrl;
   const cfg: MusicCfg = { ...MUSIC_DEFAULT_CFG, ...rest };
   if (typeof cfg.youtubeApiKey !== 'string') cfg.youtubeApiKey = '';
+  if (cfg.youtubeOAuthClientId != null && typeof cfg.youtubeOAuthClientId !== 'string') delete cfg.youtubeOAuthClientId;
   if (cfg.playMode !== 'loop' && cfg.playMode !== 'shuffle' && cfg.playMode !== 'single') {
     cfg.playMode = MUSIC_DEFAULT_CFG.playMode;
   }

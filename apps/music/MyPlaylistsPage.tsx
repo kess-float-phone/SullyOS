@@ -30,6 +30,7 @@ import {
 } from '../../utils/myPlaylists';
 import { coverGradient } from './CharacterPlaylistPage';
 import { BokehBg, C, CoverArt, MizuHeader } from './MusicUI';
+import YouTubeSyncPanel from './YouTubeSyncPanel';
 
 type Toast = (msg: string, type?: 'info' | 'success' | 'error') => void;
 
@@ -41,13 +42,15 @@ type Props = {
   /** 整單／單曲播放：佇列已組好，startIdx 是起播位置。 */
   onPlayQueue: (queue: Song[], startIdx: number) => void;
   onToast?: Toast;
+  /** 開音樂「連線設定」（填 YouTube OAuth Client ID／secret）。 */
+  onOpenSettings?: () => void;
 };
 
 function playlistCoverValue(list: MyPlaylist): string {
   return list.songs[0]?.albumPic || (isImageValue(list.coverStyle) ? list.coverStyle : '');
 }
 
-export default function MyPlaylistsPage({ onBack, reserveYouTubeSpace, currentSong, onPlayQueue, onToast }: Props) {
+export default function MyPlaylistsPage({ onBack, reserveYouTubeSpace, currentSong, onPlayQueue, onToast, onOpenSettings }: Props) {
   const [lists, setLists] = useState<MyPlaylist[]>(() => loadMyPlaylists());
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [newTitle, setNewTitle] = useState('');
@@ -58,6 +61,12 @@ export default function MyPlaylistsPage({ onBack, reserveYouTubeSpace, currentSo
   const commit = (next: MyPlaylist[]) => {
     setLists(next);
     saveMyPlaylists(next);
+  };
+  /** 同步用：存進本機才更新畫面，存不進去就維持原本的歌單。 */
+  const commitIfSaved = (next: MyPlaylist[]): boolean => {
+    if (!saveMyPlaylists(next)) return false;
+    setLists(next);
+    return true;
   };
 
   const sorted = useMemo(() => sortMyPlaylists(lists), [lists]);
@@ -111,6 +120,7 @@ export default function MyPlaylistsPage({ onBack, reserveYouTubeSpace, currentSo
 
         {!selected && (
           <>
+            <YouTubeSyncPanel lists={lists} onLists={commitIfSaved} onOpenSettings={onOpenSettings} onToast={onToast} />
             <p className="mb-3 text-xs" style={{ color: C.muted }}>
               你自己的歌單，存在這臺裝置上，不會改你的 YouTube 歌單。
             </p>
@@ -159,7 +169,7 @@ export default function MyPlaylistsPage({ onBack, reserveYouTubeSpace, currentSo
                           </span>
                         )}
                         <span className="mt-1 block text-xs" style={{ color: C.muted }}>
-                          {list.songs.length} 首 · {playable} 首可播放
+                          {list.youtubeSource ? '來自 YouTube · ' : ''}{list.songs.length} 首 · {playable} 首可播放
                         </span>
                       </span>
                     </button>
@@ -197,7 +207,27 @@ export default function MyPlaylistsPage({ onBack, reserveYouTubeSpace, currentSo
 
         {selected && (
           <>
-            {!selected.system && (
+            {selected.youtubeSource && (
+              <div className="rounded-2xl bg-white/80 px-3 py-3">
+                <p className="text-xs" style={{ color: C.muted }}>
+                  這份歌單從你的 YouTube 帳號同步，內容跟著 YouTube 更新，這裡不能改歌或改名；
+                  要調整請到 YouTube 改好，再回「我的歌單」按「立即同步」。
+                </p>
+                {!!selected.description && (
+                  <p className="mt-1 break-words text-xs" style={{ color: C.muted }}>{selected.description}</p>
+                )}
+                <button
+                  type="button"
+                  aria-pressed={!!selected.favorite}
+                  onClick={() => commit(toggleMyPlaylistFavorite(lists, selected.id))}
+                  className="mt-2 rounded-full px-3 py-1.5 text-sm"
+                  style={{ color: selected.favorite ? C.vip : C.muted, border: `1px solid ${C.faint}66` }}
+                >
+                  {selected.favorite ? '★ 已收藏' : '☆ 收藏歌單'}
+                </button>
+              </div>
+            )}
+            {!selected.system && !selected.youtubeSource && (
               <div className="rounded-2xl bg-white/80 px-3 py-3">
                 <label className="block text-xs" style={{ color: C.muted }}>
                   歌單名稱
@@ -284,7 +314,7 @@ export default function MyPlaylistsPage({ onBack, reserveYouTubeSpace, currentSo
               {myPlaylistPlayableQueue(selected.songs).length ? '整單播放' : '沒有可播放的曲目'}
             </button>
 
-            {currentSnapshot && (
+            {currentSnapshot && !selected.youtubeSource && (
               <button
                 type="button"
                 disabled={selected.songs.some(s => myPlaylistSongKey(s) === myPlaylistSongKey(currentSnapshot))}
@@ -305,7 +335,9 @@ export default function MyPlaylistsPage({ onBack, reserveYouTubeSpace, currentSo
 
             {!selected.songs.length ? (
               <p role="status" className="mt-4 text-sm" style={{ color: C.muted }}>
-                這份歌單還沒有曲目。去 YouTube 搜尋或本機音樂，點歌曲旁的「＋」加入。
+                {selected.youtubeSource
+                  ? '這份 YouTube 歌單目前沒有可匯入的影片（已刪除或私人影片會略過）。'
+                  : '這份歌單還沒有曲目。去 YouTube 搜尋或本機音樂，點歌曲旁的「＋」加入。'}
               </p>
             ) : (
               <ul className="mt-2 divide-y divide-slate-100 rounded-2xl bg-white/80 px-3">
@@ -326,14 +358,18 @@ export default function MyPlaylistsPage({ onBack, reserveYouTubeSpace, currentSo
                         )}
                         {!playable && <p className="text-xs" style={{ color: C.muted }}>無法播放</p>}
                       </div>
-                      <button type="button" className={smallBtn} disabled={index === 0}
-                        aria-label={`上移 ${name}`} title="上移"
-                        onClick={() => commit(moveSongInMyPlaylist(lists, selected.id, key, -1))}
-                        style={{ color: C.muted }}>↑</button>
-                      <button type="button" className={smallBtn} disabled={index === selected.songs.length - 1}
-                        aria-label={`下移 ${name}`} title="下移"
-                        onClick={() => commit(moveSongInMyPlaylist(lists, selected.id, key, 1))}
-                        style={{ color: C.muted }}>↓</button>
+                      {!selected.youtubeSource && (
+                        <>
+                          <button type="button" className={smallBtn} disabled={index === 0}
+                            aria-label={`上移 ${name}`} title="上移"
+                            onClick={() => commit(moveSongInMyPlaylist(lists, selected.id, key, -1))}
+                            style={{ color: C.muted }}>↑</button>
+                          <button type="button" className={smallBtn} disabled={index === selected.songs.length - 1}
+                            aria-label={`下移 ${name}`} title="下移"
+                            onClick={() => commit(moveSongInMyPlaylist(lists, selected.id, key, 1))}
+                            style={{ color: C.muted }}>↓</button>
+                        </>
+                      )}
                       <button type="button" className={smallBtn} aria-pressed={favorited}
                         aria-label={favorited ? `取消收藏 ${name}` : `收藏 ${name}`}
                         title={favorited ? '取消收藏' : '收藏到「我的收藏」'}
@@ -349,13 +385,15 @@ export default function MyPlaylistsPage({ onBack, reserveYouTubeSpace, currentSo
                           播放
                         </button>
                       )}
-                      <button type="button" className={smallBtn}
-                        aria-label={`從歌單移除 ${name}`} title="從歌單移除"
-                        onClick={() => {
-                          commit(removeSongFromMyPlaylist(lists, selected.id, key));
-                          onToast?.(`已移除「${name}」`, 'success');
-                        }}
-                        style={{ color: C.faint }}>✕</button>
+                      {!selected.youtubeSource && (
+                        <button type="button" className={smallBtn}
+                          aria-label={`從歌單移除 ${name}`} title="從歌單移除"
+                          onClick={() => {
+                            commit(removeSongFromMyPlaylist(lists, selected.id, key));
+                            onToast?.(`已移除「${name}」`, 'success');
+                          }}
+                          style={{ color: C.faint }}>✕</button>
+                      )}
                     </li>
                   );
                 })}
@@ -379,7 +417,8 @@ export function AddToMyPlaylistSheet({ song, onClose, onToast }: {
 }) {
   const [lists, setLists] = useState<MyPlaylist[]>(() => loadMyPlaylists());
   const [newTitle, setNewTitle] = useState('');
-  const sorted = useMemo(() => sortMyPlaylists(lists), [lists]);
+  // 同步來的 YouTube 歌單照 YouTube 鏡像，不能從這裡加歌。
+  const sorted = useMemo(() => sortMyPlaylists(lists).filter(l => !l.youtubeSource), [lists]);
   const key = myPlaylistSongKey(song);
 
   const commit = (next: MyPlaylist[]) => {
