@@ -25,7 +25,7 @@ try{
     assert.equal(await button('专属纪念').count(),0);assert.equal(await button('名册').count(),0);
     assert.equal(await page.locator('.sar-roster').count(),0);
     await page.screenshot({path:out+'/collection-off.png'});
-    await button('返回随身仓库').click();assert.equal(await button('修改彼方称号').count(),0);assert.equal(await button('纪念').count(),0);
+    await button('返回随身仓库').click();assert.equal(await button('修改彼方称号').count(),0);assert.equal(await button('紀念').count(),0);
     await page.screenshot({path:out+'/warehouse-off.png'});
     await button('返回活动室').click();assert.equal(await page.locator('.sar-room-person__title').count(),0);
     await button('活动室设置').click();assert.equal(await page.getByText('初见回档',{exact:true}).count(),0);

@@ -48,7 +48,7 @@ try {
     await button('关闭详情').click();
     await enter('warehouse');
     await button('打开收集图鉴').click();
-    await page.getByRole('button', { name: /^鱼类图鉴 ·/ }).click();
+    await page.getByRole('button', { name: /^魚類圖鑑 ·/ }).click();
     assert.equal(await page.getByLabel('图鉴主人', { exact: true }).locator('option[value="user"]').innerText(), '小雨');
     await shot('fish-catalog');
     await rename('雨眠');

@@ -36,7 +36,7 @@ try{
     await page.getByText('收到万圣小恐龙！').waitFor();await shot('04-dinosaur-gift');await button('收好').click();
     assert.equal((await state()).inventory.filter(c=>c.speciesId==='halloween-dinosaur').length,1);
     await button('与凯恩交谈').click();await next();await button('好耶！').click();await next();await button('收好').click();
-    await button('打开仓库').click();await button('打开收集图鉴').click();await page.getByRole('button',{name:/万圣节图鉴/}).click();await shot('05-collection');
+    await button('打开仓库').click();await button('打开收集图鉴').click();await page.getByRole('button',{name:/萬聖節圖鑑/}).click();await shot('05-collection');
     assert.equal((await state()).kanataHalloween.completed.length,2);
     await page.getByRole('textbox',{name:'搜索图鉴'}).fill('凯恩');await button('凯恩 · 万圣夜快乐 · 已收录').click();
     const beforeReplay=(await state()).kanataHalloween;
