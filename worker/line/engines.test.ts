@@ -4,7 +4,7 @@ import { writeLineProvider } from './src/provider';
 // 驗人格決策解析、日記＋時間線、社群建議 dry-run（不發文不發送）、
 // 包裹 watcher、粗粒度位置（座標拒收）、天氣／搜尋無 key 時回 not-configured。
 import { createRequire } from 'node:module';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
     activityBlockForHour,
     checkPackages,
@@ -23,7 +23,7 @@ import {
     writeDiary,
     type EnginesEnv,
 } from './src/engines';
-import { ensureProactiveSchema, listMemoryItems } from './src/proactive';
+import { ensureProactiveSchema, listMemoryItems, setProactiveDailyCap, setProactiveEnabled } from './src/proactive';
 import { putSnapshot, setBotConfigFields, type SqlExecutor } from './src/db';
 import type { LineSnapshot } from './src/types';
 
@@ -161,6 +161,28 @@ describe('§7.2 人格決策引擎 dry-run', () => {
     });
 });
 
+describe('§7.2 決策提示用角色自己的名字', () => {
+    it('line-message 的 task 說「你是<角色名>」，不寫死夏以晝', async () => {
+        const { adapter } = makeDb();
+        await seedSnapshot(adapter);
+        const renamed = snapshot();
+        renamed.char = { ...renamed.char, name: '黎深' };
+        await putSnapshot(adapter, renamed, NOW_DAY);
+        const bodies: string[] = [];
+        const counter = { juzi: 0, external: 0 };
+        const inner = modelFetch(JSON.stringify({ action: 'skip', reply: '', reason: '不用回', deferMinutes: 0 }), counter);
+        const fetchFn = (async (url: string | URL, init?: RequestInit) => {
+            bodies.push(String(init?.body ?? ''));
+            return inner(url, init);
+        }) as unknown as typeof fetch;
+        const env = { DB: adapter, LINE_PROVIDER_ALLOWED_ORIGINS: 'https://juziqishui.org', LINE_PROVIDER_ENCRYPTION_KEY: btoa('01234567890123456789012345678901') } as unknown as EnginesEnv;
+        await decideAction(env, { kind: 'line-message', text: '在嗎' }, { fetchFn, now: () => NOW_DAY, retryDelays: [] });
+        expect(counter.juzi).toBe(1);
+        expect(bodies.join('')).toContain('你是黎深，在 LINE 私訊裡回她');
+        expect(bodies.join('')).not.toContain('你是夏以晝，在 LINE');
+    });
+});
+
 describe('§7.3 社群行動 dry-run', () => {
     it('沒有她的貼文就直說沒有；有貼文時挑一則起草，不對外發請求', async () => {
         const { adapter } = makeDb();
@@ -225,6 +247,55 @@ describe('§7.4 現實感知', () => {
         expect(bg).toContain('貓是一種動物');
         expect(bg).not.toMatch(/根據搜尋結果|資料顯示|我剛查了一下/);
         expect(formatSearchBackground([])).toBe('');
+    });
+});
+
+describe('POST /social-suggest 節流（與主動訊息同一套）', () => {
+    afterEach(() => { vi.useRealTimers(); });
+    const call = (env: EnginesEnv) => handleEnginesRequest(new Request('https://w/social-suggest', {
+        method: 'POST', headers: { Authorization: 'Bearer tok-123', 'Content-Type': 'application/json' }, body: '{}',
+    }), env);
+    const setup = async () => {
+        const { adapter } = makeDb();
+        await seedSnapshot(adapter);
+        const env = { DB: adapter, LINE_WORKER_TOKEN: 'tok-123' } as unknown as EnginesEnv;
+        return { adapter, env };
+    };
+
+    it('主動訊息沒開：429 wait proactive_disabled，不叫模型', async () => {
+        vi.useFakeTimers({ toFake: ['Date'] });
+        vi.setSystemTime(NOW_DAY);
+        const { env } = await setup();
+        const res = await call(env);
+        expect(res?.status).toBe(429);
+        const body = await res!.json() as { ok: boolean; decision: string; reason: string; draft: unknown };
+        expect(body).toMatchObject({ ok: false, decision: 'wait', reason: 'proactive_disabled', draft: null });
+    });
+
+    it('安靜時段（預設台北 0–7 點）：429 quiet_hours_taipei', async () => {
+        vi.useFakeTimers({ toFake: ['Date'] });
+        vi.setSystemTime(new Date('2026-12-16T03:00:00+08:00'));
+        const { adapter, env } = await setup();
+        await setProactiveEnabled(adapter, true);
+        const body = await (await call(env))!.json() as { reason: string };
+        expect(body.reason).toBe('quiet_hours_taipei');
+    });
+
+    it('今日已達上限：429 daily_cap_reached；放行時才進到挑貼文', async () => {
+        vi.useFakeTimers({ toFake: ['Date'] });
+        vi.setSystemTime(NOW_DAY);
+        const { adapter, env } = await setup();
+        await setProactiveEnabled(adapter, true);
+        await setProactiveDailyCap(adapter, 0);
+        const capped = await call(env);
+        expect(capped?.status).toBe(429);
+        expect((await capped!.json() as { reason: string }).reason).toBe('daily_cap_reached_0/0');
+
+        await setProactiveDailyCap(adapter, 3);
+        const passed = await call(env);
+        // 節流放行 → 進 suggestSocialShare；沒有她的貼文就在叫模型前停下。
+        expect(passed?.status).toBe(502);
+        expect((await passed!.json() as { reason: string }).reason).toBe('no_her_posts');
     });
 });
 

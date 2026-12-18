@@ -27,7 +27,7 @@ import { buildDialogueRequestBody, callLineChat } from './llm';
 import { buildLineCharacterRequest, buildThreadsCharacterRequest } from './context';
 import { getBotConfig, getSnapshot, type SqlExecutor } from './db';
 import { truncateLineReply } from './line-protocol';
-import { ensureProactiveSchema, extractJsonObject, listMemoryContext, sendProactivePush, taipeiParts, upsertMemoryItems, type ProactiveEnv } from './proactive';
+import { ensureProactiveSchema, extractJsonObject, getProactiveConfig, listMemoryContext, proactiveThrottleBlock, sendProactivePush, taipeiParts, upsertMemoryItems, type ProactiveEnv } from './proactive';
 import { ensureThreadsSchema, formatHerThreadsPosts, listHerRecentThreadsPosts, stateGet, stateSet, workerTokenOk, type ThreadsEnv } from './threads';
 import type { D1Database, LineEnv } from './types';
 
@@ -237,13 +237,13 @@ export async function decideAction(
     const task = isPublic
         ? [
             `她剛發了一則 Threads 貼文：\n${text}`,
-            '你是夏以晝，在公開留言區回她。先判斷要不要做、做什麼，再決定說什麼。',
+            `你是${snapshot.char.name}，在公開留言區回她。先判斷要不要做、做什麼，再決定說什麼。`,
             '可以不回（skip）；想私下關心就選 dm（不要把私事寫進公開回覆）；想記住但現在不說選 remember；想晚點再說選 wait（附 deferMinutes）；真的值得公開回才選 reply。',
             '只輸出 JSON，不要輸出其他文字：{"action":"reply"|"dm"|"remember"|"wait"|"skip","reply":"要說的話（reply／dm 時必填；remember 時是記下的要點；其餘空字串）","reason":"一句話原因","deferMinutes":0}。',
         ].join('\n')
         : [
             `這是她剛傳來的訊息／你剛注意到的事：\n${text}`,
-            '你是夏以晝，在 LINE 私訊裡回她。先判斷要不要做、做什麼，再決定說什麼。',
+            `你是${snapshot.char.name}，在 LINE 私訊裡回她。先判斷要不要做、做什麼，再決定說什麼。`,
             '可以不回（skip）；想記住但現在不說選 remember；想晚點再說選 wait（附 deferMinutes）；值得回才選 reply。dm 在私聊場景裡等同 reply（都是私下說），不要選 dm。',
             '只輸出 JSON，不要輸出其他文字：{"action":"reply"|"remember"|"wait"|"skip","reply":"要說的話（reply 時必填；remember 時是記下的要點；其餘空字串）","reason":"一句話原因","deferMinutes":0}。',
         ].join('\n');
@@ -534,7 +534,7 @@ export function formatSearchBackground(hits: SearchHit[]): string {
  *   GET  /life-status                        台北時間＋作息區塊＋今日日記＋未完成的事
  *   POST /life-diary {content, kind?}        寫一則私人日記
  *   POST /decision-dry-run {kind, text}      人格決策 dry-run（不發文、不發 LINE）
- *   POST /social-suggest {}                  社群行動 dry-run（挑貼文＋起草私訊，不發送）
+ *   POST /social-suggest {}                  社群行動 dry-run（挑貼文＋起草私訊，不發送；主動訊息節流不過回 429）
  *   POST /social-share {postId, draft}       真的用 LINE Push 分享（要 {confirm:true}；本階段不實測）
  *   POST /package-watch {trackingNo, carrier, note?}  登記包裹 watcher
  *   GET  /package-status                     watcher 清單＋查一次的狀態
@@ -592,6 +592,13 @@ export async function handleEnginesRequest(req: Request, env: EnginesEnv): Promi
     }
 
     if (path === '/social-suggest' && req.method === 'POST') {
+        // 與 runProactive 同一套節流（開關＋安靜時段＋每日上限）；不通過就不叫模型。
+        // 這只是防護，不代表放行真實發送：/social-suggest 仍只起草、不發送。
+        const now = Date.now();
+        const blockedBy = proactiveThrottleBlock(await getProactiveConfig(env.DB, now), now);
+        if (blockedBy) {
+            return json({ ok: false, decision: 'wait', postId: null, postText: null, draft: null, reason: blockedBy, dryRun: true }, 429);
+        }
         try {
             const r = await suggestSocialShare(env);
             return json({ ok: r.ok, ...r }, r.ok ? 200 : 502);
