@@ -71,6 +71,7 @@
 | `/feishu/*` | 开启飞书后 | 请求体里有用户的 app_id 和 app_secret，加上表格记录 | 飞书开放平台 | 无 |
 | `/mcp/mcd`、`/mcp/luckin` | 开启麦当劳、瑞幸点单后 | 用户的 MCP token、点单请求 | 两家品牌的官方 MCP 服务器 | 无 |
 | `/youtube/search` | 音乐 App 搜 YouTube、且设置里没填 Key 时（填了 Key 就直调，不过这里） | 搜索词；Key 来自 Worker Secret `YOUTUBE_API_KEY` 或请求头 `X-YouTube-Key` | YouTube Data API v3，见「YouTube 搜歌」一节 | 搜索结果边缘缓存 300 秒，缓存键只有查询词、不含 Key |
+| `/youtube/video-details` | 一起听时角色要读当前影片简介、且设置里没填 Key 时（填了 Key 就直调，不过这里） | 11 位影片 ID；Key 只来自 Worker Secret `YOUTUBE_API_KEY`，不收请求头 | YouTube Data API v3 `videos.list(part=snippet)` | 无（客户端内存缓存 5 分钟） |
 | `/weibo`、`/weibo-image` | 用户扫码绑定微博后 | 每次请求的 body 里带整个微博 Cookie 和 UID | 微博，只读 | 无 |
 | `/api/*` | 开启小红书后（默认地址就是这里） | 请求头里的小红书 Cookie、搜索词、评论、发帖内容和图片地址 | 小红书各接口；评论不全时把笔记 id 发给 rnote.dev | 评论边缘缓存 300 秒 |
 | `/expand-url`、`/fetch-webpage` | 聊天里发出带链接的消息（默认开，首次询问） | 用户分享的链接 | 链接本身；`/fetch-webpage` 先把完整链接发给 `r.jina.ai` | 无 |
