@@ -117,14 +117,14 @@ const ObserveSettings: React.FC<ObserveSettingsProps> = ({ char }) => {
     const previewObs: DateObservation = {
         ...SAMPLE,
         extra: Object.fromEntries(
-            customs.filter(c => c.enabled !== false && (c.label || '').trim()).map(c => [c.id, '此处显示生成的内容']),
+            customs.filter(c => c.enabled !== false && (c.label || '').trim()).map(c => [c.id, '此處顯示生成的內容']),
         ),
     };
 
     return (
         <section className="date-feature">
-            <DateFeatureHeader title="觀測協議" description={`每条回复附上 ${char.name} 此刻的状态，可独立查看。`}
-                open={open} onExpand={() => setOpen(o => !o)} checked={enabled} onChange={enabled => patchObserve({ enabled })} switchLabel="切换观测协议" />
+            <DateFeatureHeader title="觀測協議" description={`每條回覆附上 ${char.name} 此刻的狀態，可獨立查看。`}
+                open={open} onExpand={() => setOpen(o => !o)} checked={enabled} onChange={enabled => patchObserve({ enabled })} switchLabel="切換觀測協議" />
 
             {open && (
                 !enabled ? (
