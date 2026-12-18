@@ -128,7 +128,8 @@ it.each([-1,0])('retains ChatApp music context when the active lyric index is %s
  const records:any[]=[{id:'input',at:Date.now(),actor:'user',kind:'message',source:'user',text:'一起听歌',roomId:'r',roomName:'客厅'}];
  const char:any={id,name:'C',home3D:{records}};
  await DB.saveCharacter(char);
- const musicSnapshot:any={current:{id:1,name:'前奏中的歌曲',artists:'歌手',local:true},playing:true,lyric:[{time:10,text:'第一句歌词'}],activeLyricIdx,listeningTogetherWith:[id],cfg:{}};
+ // T-31: the line comes from the playback position and the lyric timestamps (3 s = still in the intro, 12 s = first line).
+ const musicSnapshot:any={current:{id:1,name:'前奏中的歌曲',artists:'歌手',local:true},playing:true,lyric:[{t:10,text:'第一句歌词'}],progress:activeLyricIdx<0?3:12,listeningTogetherWith:[id],cfg:{}};
  const range=await loadCharacterContextRange(char);
  // A local written excerpt is available before playback reaches the first timed line.
  const chat=await buildChatRequestPayload({ scene: 'chat.private',char,userProfile:user,groups:[],emojis:[],categories:[],historyMsgs:range.messages,contextLimit:range.messages.length,recallEntryPoint:'chat_app',

@@ -60,7 +60,15 @@ start-seconds 入口，留待以后。
 `YoutubeMiniPlayer` 宿主（`registerYoutubePlayerContainer(el)`）；导航不搬动 iframe，
 音乐页只预留空间。音乐页和聊天切换时，只要宿主仍在前景且尺寸足够，就持续使用同一播放实例。
 离开支持的页面、锁屏／切后台，或键盘／视窗导致空间不足时，停止并移除 iframe，保留曲目和
-可取得的进度；恢复可见后不会自动播放。有错误时可用可见的重试按钮或打开原影片。
+可取得的进度；恢复可见后不会自动播放。拆掉时的进度记在适配器的续播锚点 `resumeAtSec`：
+拆掉期间 `getCurrentTime()` 回传它（进度条、歌词和角色看到的位置都停在断点，不归 0），
+重建播放器时从这里开始（`playerVars.start`），点一下播放就从断点续播；换别支影片才归 0。
+背景播放做不到，落点是前景完整播放＋一点即续。
+
+锁屏控制（Media Session）：播放、暂停、拖进度对 YouTube 也有效，分别交给适配器的
+`retryOrPlay` / `pause` / `seekTo`；上一首、下一首照旧。改放 YouTube 时会清掉 `<audio>`
+上一首本地歌的 `src`，改放本地歌时会先拆掉 YouTube 播放器，避免锁屏「播放」放出残留的另一路。
+iPhone 锁屏上实际能不能控制 iframe 要真机验证。有错误时可用可见的重试按钮或打开原影片。
 本地音乐由独立的全局 `<audio>` 继续处理。
 
 IFrame 错误码映射（`YOUTUBE_IFRAME_ERRORS`）：2 参数无效、5 HTML5 播放器出错、
@@ -89,8 +97,10 @@ ListeningSession {
 
 - 会话的生命周期跟 `listeningTogetherWith` 走：有人加入就建、人都走了就结束、
   切歌就结束（换歌后角色重新加入才建新的）。
-- 位置估算 `P(t) = P0 + (t - t0) * r`，只有 `playing` 才往前走；缓冲、广告、
-  暂停、拖进度（seek）时用 `recalibrateSession` 重新打锚（`updatedAt` 与 `revision` 一起换）。
+- 位置估算 `P(t) = P0 + (t - t0) * r`，只有 `playing` 才往前走。只有两种情况会用
+  `recalibrateSession` 重新打锚（`updatedAt` 与 `revision` 一起换）：播放／暂停翻转，以及拖进度
+  （播放页或锁屏的 seek）。缓冲和广告没有单独处理：YouTube 缓冲时播放器状态不是 `playing`，
+  会被当成暂停打一次锚；本地 `<audio>` 缓冲不打锚。这个估算只在没有实时进度时当后备（见下）。
 - **不用快照同步**：第一版只在本机维护会话、经 `MusicPlaybackSnapshot` 进 prompt，
   不走 WebSocket、不做跨设备同步。专用 `/music/session` 端点是后续的事。
 - 角色只能知道元数据（标题/艺人/来源/状态/进度——包括播到第几秒），**听不到声音本身**；
@@ -113,7 +123,8 @@ ListeningSession {
 - **歌名 + 播到第几秒进 prompt**：`MusicPlaybackSnapshot` 带实时 `progress` / `duration`
   （秒；YouTube 每 500ms 从适配器读），`deriveListeningFromSnapshot`
   （`utils/chatRequestPayload.ts`）算出 `positionSec` / `durationSec` / `playing`：
-  有一起听会话时位置用会话估算（播放/暂停/拖进度都重新打锚），没有会话用快照实时进度；
+  位置一律先用快照里真实採样的 `progress`，只有还没採样（0）时才用一起听会话的估算当后备；
+  歌词那一行也用同一个位置和歌词时间戳算（还没播到第一行就不标），不用快照里的 `activeLyricIdx`；
   暂停时上下文还在（`playing=false`、位置停在最后那一点），一起听也不要求正在播放。
   氛围里写一行「正在播到 1:23 / 4:32」或「现在停在 1:23 / 4:32」，所以她说
   「我好喜欢这段」时角色知道是哪首歌、播到第几秒。没进度信息时不写这行。

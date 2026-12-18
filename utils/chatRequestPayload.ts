@@ -192,8 +192,9 @@ export interface BuildChatPayloadResult {
  * 用 MusicPlaybackSnapshot 算 user 共听上下文 —— 与 useChatAI.ts:636–666 行为一致。
  *
  * 位置和暂停状态也一起带上（Dot 的设计：播放器只报位置/状态、不传音频）：
- * 位置 = 一起听会话的估算进度优先（播放/暂停/拖进度时都重新打锚），没有会话
- * 就用快照里 500ms 一跳的实时进度；暂停时位置停在最后那一点、playing=false，
+ * 位置 = 快照里 500ms 一跳的真实採樣进度优先；还没有採樣（0）时才用一起听会话
+ * 的估算当后备。歌词窗也用同一个位置和歌词时间戳算，不信快照里的 activeLyricIdx。
+ * 暂停时位置停在最后那一点、playing=false，
  * 这样她说「我好喜欢这段」时，角色知道是哪首歌、播到第几秒。
  */
 export function deriveListeningFromSnapshot(
@@ -201,12 +202,15 @@ export function deriveListeningFromSnapshot(
     charId: string,
 ): { userListeningContext: UserListeningContext | null; isListeningTogether: boolean } {
     if (!snap) return { userListeningContext: null, isListeningTogether: false };
-    const { current, playing, lyric, activeLyricIdx, listeningTogetherWith, listeningSession } = snap;
+    const { current, playing, lyric, listeningTogetherWith, listeningSession } = snap;
     let userListeningContext: UserListeningContext | null = null;
     if (current) {
-        const positionSec = listeningSession
-            ? estimatePosition(listeningSession)
-            : (snap.progress ?? 0);
+        const sampled = typeof snap.progress === 'number' && Number.isFinite(snap.progress) && snap.progress > 0
+            ? snap.progress : 0;
+        const positionSec = sampled > 0 || !listeningSession ? sampled : estimatePosition(listeningSession);
+        // 目前那一行 = 時間戳 <= 目前位置的最後一行。還沒播到第一行時是 -1：只給開頭摘錄，不標播放位置。
+        let activeLyricIdx = -1;
+        for (let k = 0; k < lyric.length && lyric[k].t <= positionSec; k++) activeLyricIdx = k;
         const durationSec = (snap.duration && snap.duration > 0)
             ? snap.duration
             : (current.duration > 0 ? current.duration : 0);

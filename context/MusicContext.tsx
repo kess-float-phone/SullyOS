@@ -866,6 +866,7 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           setLoadingSong(false);
           return;
         }
+        youtubeAdapterRef.current?.suspend(); // 停掉 YouTube 那路，避免兩路同時出聲
         const prevSrc = a.src;
         if (prevSrc.startsWith('blob:')) URL.revokeObjectURL(prevSrc);
         a.src = URL.createObjectURL(blob);
@@ -939,7 +940,10 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       // 曲目记成 pending，等容器注册（registerYoutubePlayerContainer）再 load。
       if (song.source === 'youtube' && song.videoId) {
         const a = audioRef.current!;
-        if (!a.paused) a.pause();
+        // 清掉上一首本地歌的 src：不然鎖屏「播放」會把殘留的本地歌放出來。
+        a.pause();
+        if (a.src.startsWith('blob:')) URL.revokeObjectURL(a.src);
+        if (a.getAttribute('src')) { a.removeAttribute('src'); a.load(); }
         const track = songToMusicTrack(song);
         const adapter = getYoutubeAdapter();
         setLyric([]); setTlyric([]);
@@ -1142,6 +1146,12 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           else void applePlayerRef.current.play().catch(() => {});
           return;
         }
+        if (active?.source === 'youtube') {
+          const adapter = youtubeAdapterRef.current;
+          if (adapter?.hasTrack(active.videoId)) adapter.retryOrPlay();
+          else void playSong(active, { alsoSetQueue: false });
+          return;
+        }
         const a = audioRef.current; if (!a) return;
         if (!a.src) {
           const q = queueRef.current; const i = idxRef.current;
@@ -1156,6 +1166,10 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           void Promise.resolve(applePlayerRef.current?.pause()).catch(() => {});
           return;
         }
+        if (queueRef.current[idxRef.current]?.source === 'youtube') {
+          youtubeAdapterRef.current?.pause();
+          return;
+        }
         const a = audioRef.current; if (a && !a.paused) a.pause();
       });
       ms.setActionHandler('nexttrack', () => nextSong());
@@ -1163,6 +1177,12 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       ms.setActionHandler('seekto', (details: any) => {
         if (queueRef.current[idxRef.current]?.source === 'apple-music') {
           if (typeof details.seekTime === 'number') void Promise.resolve(applePlayerRef.current?.seekToTime(details.seekTime)).catch(() => {});
+          return;
+        }
+        if (queueRef.current[idxRef.current]?.source === 'youtube') {
+          if (typeof details.seekTime !== 'number') return;
+          youtubeAdapterRef.current?.seekTo(details.seekTime);
+          setListeningSession(prev => (prev ? recalibrateSession(prev, { positionSec: details.seekTime }) : prev));
           return;
         }
         const a = audioRef.current; if (!a) return;
