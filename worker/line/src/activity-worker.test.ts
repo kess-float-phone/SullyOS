@@ -333,7 +333,8 @@ describe('LINE Worker activity continuity, production entrypoint with isolated S
         char: { id: char, name: '角色', systemPrompt: 'P' }, user: { name: 'O' }, recentMessages: [], deviceTimeZone: 'Asia/Taipei',
         replayTombstones,
       });
-      const f = await setup({ LINE_ACTIVITY_ENABLED: 'false' });
+      // A numeric cutover lets character replies carry the owner's scope (#43), so their own key applies.
+      const f = await setup({ LINE_MEMORY_CUTOVER_MS: String(at('10:00')), LINE_ACTIVITY_ENABLED: 'false' });
       try {
         await f.process('t1', '12:01', 'user', 'REPLY-ONE', { scope });
         await f.process('t2', '12:02', 'user', 'REPLY-TWO', { scope });
@@ -359,6 +360,14 @@ describe('LINE Worker activity continuity, production entrypoint with isolated S
         await upload([]);
         await f.process('t6', '12:06', 'user', '好。');
         expect(turns(f)).toContain('REPLY-ONE');
+
+        // Excluding only the character's reply (its own 'reply' key) keeps the quote it answered.
+        const replyKey = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',
+          new TextEncoder().encode(JSON.stringify([scope, char, 'reply', 't2'])))), b => b.toString(16).padStart(2, '0')).join('');
+        await upload([replyKey]);
+        await f.process('t7', '12:07', 'user', '好。');
+        expect(turns(f)).not.toContain('REPLY-TWO');
+        expect(turns(f)).toMatch(/REPLY-ONE[\s\S]*REPLY-THREE/);
       } finally { f.sqlite.close(); }
     });
   });
