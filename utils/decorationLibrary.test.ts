@@ -62,7 +62,7 @@ it('replaces a code import only for its original code and expected local revisio
  expect((await readLibraryDecorations())[0].name).toBe('测试');
  await replaceReceivedDecoration(id,{...preset,name:'审核新版'},{...share,revision:'two'},'one');
  expect((await readLibraryDecorations())[0]).toMatchObject({_libraryId:id,name:'审核新版'});
- expect(originLabel(await readDecorationOrigin(id))).toBe('码导入');expect(canEditDecoration(await readDecorationOrigin(id))).toBe(false);
+ expect(originLabel(await readDecorationOrigin(id))).toBe('分享碼匯入');expect(canEditDecoration(await readDecorationOrigin(id))).toBe(false);
  await expect(replaceReceivedDecoration(id,preset,{...share,revision:'three'},'one')).rejects.toThrow('版本已变化');
 });
 it('separates an allowed remix from the code original while preserving permissions',async()=>{

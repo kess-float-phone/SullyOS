@@ -62,8 +62,8 @@ describe('CallApp runtime references', () => {
     expect(preferenceSource).toContain('characterInitiative: true');
     expect(preferenceSource).toContain('idleNudgeEnabled: false');
     expect(preferenceSheetSource).toContain('誰先開口');
-    expect(preferenceSheetSource).toContain('对方先说');
-    expect(preferenceSheetSource).toContain('我先说');
+    expect(preferenceSheetSource).toContain('對方先說');
+    expect(preferenceSheetSource).toContain('我先說');
   });
 
   it('keeps call autoplay separate from ChatApp and defers TTS when it is disabled', () => {
