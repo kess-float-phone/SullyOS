@@ -175,3 +175,39 @@ export async function replayInstantGroupOutbox(current: () => Binding | null, de
     return { ...result, ack: 'pending' } as const;
   }
 }
+
+
+type NativeOutboxEntry = {
+  messageId: string;
+  createdAt: number;
+  taskUuid: string | null;
+  messageIndex: number | null;
+  totalMessages: number | null;
+  push: unknown;
+};
+
+/** Only an authenticated pull may supply this session. Bind the existing SDK ACK
+ * method to that client at pull time, never to a fresh global-config lookup. */
+export type VerifiedGroupOutboxSession = Binding & {
+  ackOutbox: (request: string[]) => Promise<{ success?: boolean }>;
+};
+
+/** Isolated native envelope entry point. Non-group results remain with native
+ * dispatch; a group result is never forwarded into a private-chat handler. */
+export async function dispatchIsolatedGroupOutbox(
+  entry: NativeOutboxEntry,
+  source: VerifiedGroupOutboxSession,
+  currentSession: () => VerifiedGroupOutboxSession | null,
+) {
+  const push = entry.push;
+  if (!record(push) || push.resultKind !== 'instant-group-text') return { code: 'not_group' } as const;
+  if (push.messageKind !== 'result' || entry.taskUuid !== push.roundId
+    || entry.messageIndex !== 1 || entry.totalMessages !== 1) return { code: 'invalid' } as const;
+  const ackOriginal = source.ackOutbox;
+  const current = () => currentSession() === source && source.ackOutbox === ackOriginal ? source : null;
+  return replayInstantGroupOutbox(current, { id: entry.messageId, createdAt: entry.createdAt, payload: push },
+    async ids => {
+      if (!current()) throw new Error('Group outbox source changed before ACK');
+      if (!(await ackOriginal.call(source, ids))?.success) throw new Error('Group outbox ACK not confirmed');
+    });
+}
