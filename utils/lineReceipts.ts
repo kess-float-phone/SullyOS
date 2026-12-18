@@ -2,6 +2,9 @@ import { spaceDatabaseName, SESSION_SPACE_ID } from './userSpaces';
 import { isLineReplayFingerprint, isLineReplayDecision, isLineMemoryDeletionKey, type LineMemoryBackupTombstones, type LineMemoryDeletionKey, type LineMemoryReplayBackup, type LineMemoryReplayDecision } from './lineMemoryBackup';
 import type { LineOutboxImportRow } from './lineOutboxImport';
 
+import { DERIVED_COMMANDS_STORE, prepareLineDerivedCommand, stageLineDerivedCommand,
+  settleLineDerivedCommand, type LineDerivedPendingCommand } from './lineDerivedCommandQueue';
+
 export type State = 'pending' | 'excluded' | 'running' | 'lock' | 'provider' | 'empty'
   | 'stored' | 'existing' | 'review' | 'legacy' | 'over_limit' | 'expired' | 'opted_out' | 'deleted';
 export interface Receipt {
@@ -31,7 +34,7 @@ export interface Receipt {
 // The inbox is outside AetherOS_Data. Backups carry only node keys and event decisions, never receipts.
 function open(space = SESSION_SPACE_ID) {
   return new Promise<IDBDatabase>((resolve, reject) => {
-    const req = indexedDB.open(spaceDatabaseName('SullyLineInbox', space), 3);
+    const req = indexedDB.open(spaceDatabaseName('SullyLineInbox', space), 4);
     req.onupgradeneeded = () => {
       if (!req.result.objectStoreNames.contains('receipts')) {
         const store = req.result.createObjectStore('receipts', { keyPath: 'key' });
@@ -45,6 +48,8 @@ function open(space = SESSION_SPACE_ID) {
         req.result.createObjectStore('deletedMemoryNodeIds');
       if (!req.result.objectStoreNames.contains('lineReplayDecisions'))
         req.result.createObjectStore('lineReplayDecisions');
+      if (!req.result.objectStoreNames.contains(DERIVED_COMMANDS_STORE))
+        req.result.createObjectStore(DERIVED_COMMANDS_STORE, { keyPath: 'key' });
     };
     req.onerror = () => reject(req.error);
     req.onsuccess = () => resolve(req.result);
@@ -56,7 +61,7 @@ async function transaction<T>(work: (store: IDBObjectStore, finish: (value:T)=>v
   const db = await open(space);
   try {
     return await new Promise<T>((resolve, reject) => {
-      const tx = db.transaction(['receipts', 'deletedReceiptIds', 'deletedMemoryNodeIds', 'lineReplayDecisions'],'readwrite');
+      const tx = db.transaction(['receipts', 'deletedReceiptIds', 'deletedMemoryNodeIds', 'lineReplayDecisions', DERIVED_COMMANDS_STORE],'readwrite');
       let result: T;
       tx.oncomplete = () => resolve(result);
       tx.onabort = () => reject(tx.error || Error('LINE 收件交易中止'));
@@ -64,6 +69,29 @@ async function transaction<T>(work: (store: IDBObjectStore, finish: (value:T)=>v
     });
   } finally { db.close(); }
 }
+
+export async function pendingLineDerivedCommands(space = SESSION_SPACE_ID): Promise<LineDerivedPendingCommand[]> {
+  const db = await open(space);
+  try {
+    return await new Promise((resolve, reject) => {
+      const req = db.transaction(DERIVED_COMMANDS_STORE).objectStore(DERIVED_COMMANDS_STORE).getAll();
+      req.onsuccess = () => resolve(req.result as LineDerivedPendingCommand[]);
+      req.onerror = () => reject(req.error);
+    });
+  } finally { db.close(); }
+}
+
+export function finishLineDerivedCommand(command: Pick<LineDerivedPendingCommand, 'key' | 'nonce'>,
+  result: 'synced' | 'retry' | 'needs-confirmation', space = SESSION_SPACE_ID) {
+  return transaction<void>((store, finish) => {
+    settleLineDerivedCommand(store.transaction, command, result);
+    finish();
+  }, space);
+}
+
+const sameDerivedOrigin = (row: Receipt, expected: Receipt) =>
+  row.scope === expected.scope && row.binding === expected.binding &&
+  row.eventId === expected.eventId && row.role === expected.role;
 
 async function tombstoneId(key: string): Promise<string> {
   return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key))),
@@ -317,15 +345,16 @@ export function discardPendingLineMemoryReceipts(charId?: string, resumeAt?: num
   });
 }
 
-export async function removeLineMemoryReceipt(job: Receipt) {
+export async function removeLineMemoryReceipt(job: Receipt, options?: { stageDerivedCommand: true }) {
   const tombstoneKey = await tombstoneId(job.key);
+  const command = options && await prepareLineDerivedCommand(job, 'delete');
   return transaction<void>((store, finish) => {
     const request = store.get(job.key);
     request.onsuccess = () => {
       const row = request.result as Receipt | undefined;
       if (!row || row.charId !== job.charId || row.state !== job.state
         || JSON.stringify(row.nodes) !== JSON.stringify(job.nodes) || row.attempts !== job.attempts
-        || row.replayFingerprint !== job.replayFingerprint) {
+        || row.replayFingerprint !== job.replayFingerprint || (command && !sameDerivedOrigin(row, job))) {
         store.transaction.abort();
         return;
       }
@@ -333,6 +362,7 @@ export async function removeLineMemoryReceipt(job: Receipt) {
       deleted.put(true, tombstoneKey);
       if (row.replayFingerprint) deleted.put(true, row.replayFingerprint);
       store.delete(job.key);
+      stageLineDerivedCommand(store.transaction, command);
       finish();
     };
   });
@@ -434,15 +464,16 @@ export async function readSuppressedLineMemoryNodeIds(charId: string): Promise<S
 
 /** One message excluded from memory by the user: keep the quote and the dedup
  * row, never claim it again. Same compare-and-swap as removal. */
-export async function excludeLineMemoryReceipt(job: Receipt) {
+export async function excludeLineMemoryReceipt(job: Receipt, options?: { stageDerivedCommand: true }) {
   const hash = await tombstoneId(job.key);
+  const command = options && await prepareLineDerivedCommand(job, 'exclude');
   return transaction<void>((store, finish) => {
     const request = store.get(job.key);
     request.onsuccess = () => {
       const row = request.result as Receipt | undefined;
       if (!row || row.charId !== job.charId || row.state !== job.state
         || JSON.stringify(row.nodes) !== JSON.stringify(job.nodes) || row.attempts !== job.attempts
-        || row.replayFingerprint !== job.replayFingerprint) {
+        || row.replayFingerprint !== job.replayFingerprint || (command && !sameDerivedOrigin(row, job))) {
         store.transaction.abort();
         return;
       }
@@ -457,6 +488,7 @@ export async function excludeLineMemoryReceipt(job: Receipt) {
       putReplayDecision(store, hash, true);
       if (row.replayFingerprint) putReplayDecision(store, row.replayFingerprint, true);
       store.put(row);
+      stageLineDerivedCommand(store.transaction, command);
       finish();
     };
   });
@@ -464,17 +496,18 @@ export async function excludeLineMemoryReceipt(job: Receipt) {
 
 /** Undo a user exclusion: the kept quote goes back in the queue as if just received.
  * Same compare-and-swap; the memory pipeline picks it up on its next normal run. */
-export async function includeLineMemoryReceipt(job: Receipt) {
+export async function includeLineMemoryReceipt(job: Receipt, options?: { stageDerivedCommand: true }) {
   const quote = job.original;
   if (job.state !== 'opted_out' || quote === undefined) throw Error('這筆不能恢復');
   const digest = await contentDigest(quote);
   const hash = await tombstoneId(job.key);
+  const command = options && await prepareLineDerivedCommand(job, 'restore');
   return transaction<void>((store, finish) => {
     const request = store.get(job.key);
     request.onsuccess = () => {
       const row = request.result as Receipt | undefined;
       if (!row || row.charId !== job.charId || row.state !== 'opted_out' || row.original !== quote
-        || row.replayFingerprint !== job.replayFingerprint) {
+        || row.replayFingerprint !== job.replayFingerprint || (command && !sameDerivedOrigin(row, job))) {
         store.transaction.abort();
         return;
       }
@@ -484,6 +517,7 @@ export async function includeLineMemoryReceipt(job: Receipt) {
       putReplayDecision(store, hash, false);
       if (row.replayFingerprint) putReplayDecision(store, row.replayFingerprint, false);
       store.put(row);
+      stageLineDerivedCommand(store.transaction, command);
       finish();
     };
   });
