@@ -12,21 +12,32 @@ if (!resultsPath || !baselinePath) {
 }
 
 function parseJson(text) {
+  // Strip ANSI colour codes (CI logs and some reporters emit them).
+  const clean = text.replace(/\x1b\[[0-9;]*m/g, '');
   try {
-    return JSON.parse(text);
+    return JSON.parse(clean);
   } catch {
-    const start = text.indexOf('{');
-    const end = text.lastIndexOf('}');
-    if (start >= 0 && end > start) return JSON.parse(text.slice(start, end + 1));
+    const start = clean.indexOf('{');
+    const end = clean.lastIndexOf('}');
+    if (start >= 0 && end > start) return JSON.parse(clean.slice(start, end + 1));
     throw new Error('no JSON object found');
   }
 }
 
 let results;
 try {
-  results = parseJson(readFileSync(resultsPath, 'utf8'));
+  const raw = readFileSync(resultsPath, 'utf8');
+  console.log(`test-results.json: ${raw.length} bytes`);
+  results = parseJson(raw);
 } catch (e) {
   console.error(`Cannot parse test results (${resultsPath}): ${e.message}`);
+  try {
+    const raw = readFileSync(resultsPath, 'utf8');
+    console.error('--- first 800 chars of the file ---');
+    console.error(raw.slice(0, 800).replace(/\x1b\[[0-9;]*m/g, ''));
+  } catch {
+    console.error('(file unreadable)');
+  }
   console.error('The test run produced no usable JSON report; failing the gate.');
   process.exit(1);
 }
