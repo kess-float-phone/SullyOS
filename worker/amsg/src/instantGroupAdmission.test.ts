@@ -1,5 +1,5 @@
 import { createRequire } from 'node:module';
-import { createD1Adapter } from '@rei-standard/amsg-server/cloudflare';
+import { createD1Adapter, decryptFromStorage, deriveUserEncryptionKey, encryptForStorage } from '@rei-standard/amsg-server/cloudflare';
 import { expect, it } from 'vitest';
 import worker from './index';
 import { createInstantGroupAdmission, INSTANT_GROUP_ADMISSION_SCHEMA, type GroupRoundRequest } from './instantGroupAdmission';
@@ -24,7 +24,10 @@ function fixture() {
     first: async () => sqlite.prepare(sql).get(...args) ?? null,
     all: async () => ({ success: true, results: sqlite.prepare(sql).all(...args) }),
     run: async () => ({ success: true, meta: sqlite.prepare(sql).run(...args) }),
-    execute: () => ({ success: true, results: sqlite.prepare(sql).all(...args) }),
+    execute: () => {
+      const results = sqlite.prepare(sql).all(...args);
+      return { success: true, results, meta: sqlite.prepare('SELECT changes() AS changes').get() };
+    },
   });
   const db = {
     prepare: statement,
@@ -304,6 +307,104 @@ it('uses a single cancellation path when submit wins and refuses a new pre-cance
     expect(await f.admission.cancelWithTicket(owner, request, claim)).toBe('cancelled');
     expect(await f.admission.submit(owner, request, claim)).toMatchObject({ receipt: { status: 'cancelled' } });
     expect(f.sqlite.prepare('SELECT round_id FROM sully_instant_group_pre_cancels').all()).toEqual([]);
+  } finally {
+    f.sqlite.close();
+  }
+});
+
+async function completionFixture(f: ReturnType<typeof fixture>, request: GroupRoundRequest) {
+  const adapter = createD1Adapter(f.db);
+  await adapter.initSchema();
+  const proof = await ticket(f.admission, request);
+  expect(await f.admission.submit(owner, request, proof)).toMatchObject({ code: 'accepted' });
+  const lease = (await f.admission.claimLease(owner, request.groupId, request.roundId))!;
+  const userKey = await deriveUserEncryptionKey(owner, f.masterKey);
+  const cloudOwner = { type: 'character', id: 'synthetic-character' };
+  const output = {
+    payload: { resultKind: 'fixture', body: 'synthetic text only' },
+    userKey,
+    cloudGuard: { owner: cloudOwner, generation: 0 },
+    encryptedCloudMetadata: await encryptForStorage(JSON.stringify({ owner: cloudOwner }), userKey),
+  };
+  return { adapter, proof, lease, output };
+}
+
+it('publishes completion once through the native guarded outbox and never reopens ACKed results', async () => {
+  const f = fixture();
+  try {
+    const r = round();
+    const { adapter, proof, lease, output } = await completionFixture(f, r);
+    const complete = () => f.admission.completeWithOutbox(owner, groupId, r.roundId, lease.generation, output);
+    const pair = await Promise.all([complete(), complete()]);
+    expect(pair.map(item => item.code).sort()).toEqual(['already_completed', 'completed']);
+    const first = pair.find(item => item.code === 'completed')!;
+    if (first.code !== 'completed') throw new Error('Missing result');
+    const row = f.sqlite.prepare('SELECT payload FROM message_outbox WHERE user_id=? AND message_id=?')
+      .get(owner, first.resultId) as { payload: string };
+    expect(row.payload).not.toContain('synthetic text only');
+    expect(JSON.parse(await decryptFromStorage(row.payload, output.userKey))).toMatchObject({
+      body: 'synthetic text only', messageId: first.resultId, taskUuid: r.roundId,
+    });
+    expect(f.sqlite.prepare('SELECT encrypted_value FROM cloud_resource_metadata').get())
+      .toEqual({ encrypted_value: output.encryptedCloudMetadata });
+    expect(await f.admission.cancelAccepted(owner, groupId, r.roundId)).toBe('already_completed');
+    expect(await f.admission.cancelWithTicket(owner, r, proof)).toBe('already_completed');
+    expect(await f.admission.claimLease(owner, groupId, r.roundId)).toBeNull();
+    expect(await f.admission.submit(owner, r, proof)).toMatchObject({
+      code: 'accepted', replay: true, receipt: { status: 'completed', resultId: first.resultId },
+    });
+    expect(await adapter.ackOutboxMessages!(owner, [first.resultId], start + 1)).toBe(1);
+    expect(await adapter.ackOutboxMessages!(owner, [first.resultId], start + 2)).toBe(0);
+    expect(await complete()).toEqual({ code: 'already_completed', resultId: first.resultId });
+    expect(f.sqlite.prepare('SELECT acked_at FROM message_outbox').all()).toEqual([{ acked_at: start + 1 }]);
+    expect(await adapter.listUnackedOutbox!(owner, 0, 50)).toEqual([]);
+  } finally {
+    f.sqlite.close();
+  }
+});
+
+it('cannot publish after cancelled, stale generation, or cross-scope completion', async () => {
+  const f = fixture();
+  try {
+    const r = round();
+    const { lease, output } = await completionFixture(f, r);
+    const complete = (actor: string, group: string, generation: number) =>
+      f.admission.completeWithOutbox(actor, group, r.roundId, generation, output);
+    expect(await complete(otherOwner, groupId, lease.generation)).toEqual({ code: 'gone' });
+    expect(await complete(owner, otherGroup, lease.generation)).toEqual({ code: 'gone' });
+    expect(await f.createDevice(otherDeployment).completeWithOutbox(owner, groupId, r.roundId, lease.generation, output))
+      .toEqual({ code: 'gone' });
+    f.advance(minute);
+    const renewed = (await f.admission.claimLease(owner, groupId, r.roundId))!;
+    expect(await complete(owner, groupId, lease.generation)).toEqual({ code: 'lost_lease_or_result_conflict' });
+    expect(await f.admission.cancelAccepted(owner, groupId, r.roundId)).toBe('cancelled');
+    expect(await complete(owner, groupId, renewed.generation)).toEqual({ code: 'cancelled' });
+    expect(f.sqlite.prepare('SELECT id FROM message_outbox').all()).toEqual([]);
+  } finally {
+    f.sqlite.close();
+  }
+});
+
+it('rolls completion back when the native cloud guard rejects or the outbox write fails', async () => {
+  const f = fixture();
+  try {
+    const r = round();
+    const { lease, output } = await completionFixture(f, r);
+    const complete = (value = output) => f.admission.completeWithOutbox(owner, groupId, r.roundId, lease.generation, value);
+    await expect(complete({ ...output, cloudGuard: { ...output.cloudGuard, generation: 1 } }))
+      .rejects.toMatchObject({ code: 'CLOUD_OWNER_RETIRED' });
+    f.sqlite.exec("CREATE TRIGGER reject_outbox BEFORE INSERT ON message_outbox BEGIN SELECT RAISE(ABORT, 'fixture outbox failure'); END");
+    await expect(complete()).rejects.toThrow('fixture outbox failure');
+    expect(f.sqlite.prepare('SELECT completed_at, lease_generation FROM sully_instant_group_receipts').get())
+      .toEqual({ completed_at: null, lease_generation: lease.generation });
+    expect(f.sqlite.prepare('SELECT encrypted_value FROM cloud_resource_metadata').all()).toEqual([]);
+    f.sqlite.exec('DROP TRIGGER reject_outbox');
+    f.sqlite.exec('CREATE TRIGGER ignore_outbox BEFORE INSERT ON message_outbox BEGIN SELECT RAISE(IGNORE); END');
+    await expect(complete()).rejects.toThrow('sully_group_completion_publish');
+    expect(f.sqlite.prepare('SELECT completed_at FROM sully_instant_group_receipts').get())
+      .toEqual({ completed_at: null });
+    f.sqlite.exec('DROP TRIGGER ignore_outbox');
+    expect(await complete()).toMatchObject({ code: 'completed' });
   } finally {
     f.sqlite.close();
   }
