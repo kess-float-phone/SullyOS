@@ -1,11 +1,12 @@
 import { createRequire } from 'node:module';
-import { createD1Adapter, decryptFromStorage, deriveUserEncryptionKey, encryptForStorage } from '@rei-standard/amsg-server/cloudflare';
+import { createD1Adapter, decryptFromStorage, deriveUserEncryptionKey, encryptForStorage, runScheduledTick } from '@rei-standard/amsg-server/cloudflare';
 import { expect, it, vi } from 'vitest';
 import worker, { InstantTickDO } from './index';
 import { createInstantGroupAdmission, INSTANT_GROUP_ADMISSION_SCHEMA, type GroupRoundRequest } from './instantGroupAdmission';
 import { AMSG_BUNDLE_VERSION } from '../../../utils/amsgBundleVersion';
 import { createInstantGroupInputCipher, digestInstantGroupInput } from './instantGroupInput';
 import { INSTANT_GROUP_INPUT_NAMESPACE } from './instantGroupSchedule';
+import { maintainInstantGroupRetention } from './instantGroupRetention';
 
 const { DatabaseSync } = createRequire(import.meta.url)('node:sqlite');
 const owner = '9554af80-dc97-4deb-a08a-1fe8593d4d7a';
@@ -67,6 +68,7 @@ function fixture() {
   const admission = createDevice();
   return {
     sqlite, db, admission, createDevice, masterKey,
+    now: () => clock,
     abortNextBatch: () => { abortBatch = true; },
     advance: (ms: number) => { clock += ms; },
     setBase: (base: string) => sqlite.prepare('UPDATE sully_instant_groups SET base_version = ? WHERE deployment_id = ? AND owner_id = ? AND group_id = ?')
@@ -696,6 +698,246 @@ it('retires a group without recreating its directory or erasing previous receipt
     expect(await f.admission.submit(owner, first, proof)).toMatchObject({ code: 'accepted', replay: true });
     expect(await f.admission.cancelWithTicket(owner, first, proof)).toBe('cancelled');
     expect(f.sqlite.prepare('SELECT id FROM message_outbox').all()).toEqual([]);
+  } finally {
+    f.sqlite.close();
+  }
+});
+
+function sweep(f: ReturnType<typeof fixture>, scope = { deployment, owner, groupId }, limit?: number) {
+  return maintainInstantGroupRetention(f.db, scope, { masterKey: f.masterKey, now: f.now(), limit });
+}
+
+it('keeps an active round through its deadline and commits both lease fences before a retried input deletion', async () => {
+  const f = fixture();
+  try {
+    const { device, request, proof, wake } = await scheduleFixture(f);
+    await device.submit(owner, request, proof, packedInput);
+    const uuid = wake.mock.calls[0][0];
+    f.advance(30 * minute - 1);
+    expect(await device.claimLease(owner, groupId, request.roundId)).toEqual({ generation: 1, expiresAt: start + 30 * minute });
+    f.sqlite.prepare('UPDATE scheduled_messages SET lease_until = ?, lease_token = ? WHERE uuid = ?')
+      .run(new Date(start + day + minute).toISOString(), 'synthetic-native-lease', uuid);
+    expect(await sweep(f)).toEqual({ cleaned: 0, deferred: 0, tombstones: 0 });
+    expect(f.sqlite.prepare('SELECT key FROM client_state').all()).toEqual([{ key: uuid }]);
+
+    f.advance(1);
+    f.sqlite.exec(`CREATE TRIGGER fail_retention BEFORE DELETE ON client_state
+      BEGIN SELECT RAISE(ABORT, 'synthetic deletion failure'); END;`);
+    expect(await sweep(f)).toEqual({ cleaned: 0, deferred: 1, failed: 1, tombstones: 0 });
+    expect(f.sqlite.prepare('SELECT expired_at, lease_until, lease_generation FROM sully_instant_group_receipts').get())
+      .toEqual({ expired_at: start + 30 * minute, lease_until: null, lease_generation: 2 });
+    expect(f.sqlite.prepare('SELECT status, lease_until, lease_token FROM scheduled_messages').get())
+      .toEqual({ status: 'failed', lease_until: null, lease_token: null });
+    expect(f.sqlite.prepare('SELECT key FROM client_state').all()).toEqual([{ key: uuid }]);
+    expect(await device.claimLease(owner, groupId, request.roundId)).toBeNull();
+
+    f.sqlite.exec('DROP TRIGGER fail_retention');
+    expect(await sweep(f)).toMatchObject({ cleaned: 0 });
+    f.advance(minute);
+    const restarted = f.createDevice();
+    expect(await sweep(f)).toEqual({ cleaned: 1, deferred: 0, tombstones: 0 });
+    expect(await sweep(f)).toEqual({ cleaned: 0, deferred: 0, tombstones: 0 });
+    expect(await restarted.submit(owner, request, proof)).toMatchObject({ code: 'accepted', replay: true, receipt: { status: 'expired' } });
+    expect(wake).toHaveBeenCalledTimes(1);
+    for (const table of ['client_state', 'scheduled_messages', 'cloud_resource_metadata', 'message_outbox']) {
+      expect(f.sqlite.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get()).toEqual({ n: 0 });
+    }
+    f.advance(7 * day);
+    expect(await sweep(f)).toMatchObject({ cleaned: 1 });
+    expect(await device.submit(owner, request, proof, packedInput)).toEqual({ code: 'gone' });
+    expect(wake).toHaveBeenCalledTimes(1);
+    expect(f.sqlite.prepare('SELECT uuid FROM scheduled_messages').all()).toEqual([]);
+  } finally {
+    f.sqlite.close();
+  }
+});
+
+it('uses the stored deadline even if a native input is touched and ticks resume at the 24-hour cutoff', async () => {
+  const f = fixture();
+  try {
+    const { device, request, proof, wake } = await scheduleFixture(f);
+    await device.submit(owner, request, proof, packedInput);
+    const uuid = wake.mock.calls[0][0];
+    f.advance(day);
+    f.sqlite.prepare('UPDATE client_state SET updated_at = ? WHERE key = ?').run(f.now(), uuid);
+    expect(await sweep(f)).toMatchObject({ cleaned: 1 });
+    expect(f.sqlite.prepare('SELECT key FROM client_state').all()).toEqual([]);
+    expect(f.sqlite.prepare('SELECT expired_at, input_deadline FROM sully_instant_group_receipts').get())
+      .toEqual({ expired_at: start + 30 * minute, input_deadline: start + day });
+  } finally {
+    f.sqlite.close();
+  }
+});
+
+it('disposes of cancelled input while preserving a completed result and its native ACK until the exact seven-day cutoff', async () => {
+  const f = fixture();
+  try {
+    const { adapter, device, wake, request, proof } = await scheduleFixture(f);
+    await device.submit(owner, request, proof, packedInput);
+    const uuid = wake.mock.calls[0][0];
+    expect(await device.cancelAccepted(owner, groupId, request.roundId)).toBe('cancelled');
+    f.sqlite.prepare('UPDATE scheduled_messages SET lease_until = ?, lease_token = ? WHERE uuid = ?')
+      .run(new Date(start + minute).toISOString(), 'finishing-lease', uuid);
+    expect(await sweep(f)).toMatchObject({ cleaned: 0, deferred: 1 });
+    expect(f.sqlite.prepare('SELECT key FROM client_state').all()).toEqual([{ key: uuid }]);
+    f.advance(minute);
+    expect(await sweep(f)).toMatchObject({ cleaned: 1 });
+    expect(f.sqlite.prepare('SELECT key FROM client_state').all()).toEqual([]);
+    const next = round();
+    const { lease, output, proof: acceptedProof } = await completionFixture(f, next);
+    const completed = await f.admission.completeWithOutbox(owner, groupId, next.roundId, lease.generation, output);
+    if (completed.code !== 'completed') throw new Error('Fixture completion failed');
+    const { resultId } = completed;
+    const completedAt = f.now();
+    expect(await adapter.ackOutboxMessages!(owner, [resultId], completedAt + 1)).toBe(1);
+    expect(await sweep(f)).toMatchObject({ cleaned: 1 });
+    f.advance(7 * day - 1);
+    expect(await sweep(f)).toMatchObject({ cleaned: 1 }); // Earlier cancellation aged out first.
+    expect(f.sqlite.prepare('SELECT acked_at FROM message_outbox WHERE message_id = ?').get(resultId)).toEqual({ acked_at: completedAt + 1 });
+    expect(await f.admission.submit(owner, next, acceptedProof)).toMatchObject({ receipt: { status: 'completed', resultId } });
+    const renewed = await f.admission.issueTicket(owner, next);
+    if (renewed.code !== 'ticket') throw new Error('Fixture ticket missing');
+    expect(renewed.expiresAt).toBe(completedAt + 7 * day);
+    f.advance(1);
+    expect(await sweep(f)).toMatchObject({ cleaned: 1 });
+    expect(f.sqlite.prepare('SELECT message_id FROM message_outbox').all()).toEqual([]);
+    expect(f.sqlite.prepare('SELECT resource_key FROM cloud_resource_metadata').all()).toEqual([]);
+    expect(await f.admission.submit(owner, next, acceptedProof)).toEqual({ code: 'gone' });
+    expect(await f.admission.submit(owner, next, renewed.ticket)).toEqual({ code: 'gone' });
+    expect(await adapter.ackOutboxMessages!(owner, [resultId], f.now())).toBe(0);
+  } finally {
+    f.sqlite.close();
+  }
+});
+
+it('bounds each pass, disposes of a pre-cancel tombstone, and never reopens its expired ticket', async () => {
+  const f = fixture();
+  try {
+    await createD1Adapter(f.db).initSchema();
+    const cancelled = round();
+    const proof = await ticket(f.admission, cancelled);
+    await f.admission.cancelWithTicket(owner, cancelled, proof);
+    for (let i = 0; i < 11; i++) {
+      const request = round();
+      await f.admission.submit(owner, request, await ticket(f.admission, request));
+      await f.admission.cancelAccepted(owner, groupId, request.roundId);
+    }
+    f.advance(7 * day - 1);
+    const renewal = await f.admission.issueTicket(owner, cancelled);
+    if (renewal.code !== 'ticket') throw new Error('Fixture ticket missing');
+    expect(renewal.expiresAt - f.now()).toBe(1);
+    expect(await sweep(f, { deployment, owner, groupId }, 100)).toEqual({ cleaned: 10, deferred: 0, tombstones: 0 });
+    expect(f.sqlite.prepare('SELECT COUNT(*) AS n FROM sully_instant_group_receipts').get()).toEqual({ n: 11 });
+    f.advance(1);
+    expect(await sweep(f, { deployment, owner, groupId }, 10)).toEqual({ cleaned: 10, deferred: 0, tombstones: 0 });
+    expect(await sweep(f, { deployment, owner, groupId }, 2)).toEqual({ cleaned: 1, deferred: 0, tombstones: 1 });
+    expect(await f.admission.submit(owner, cancelled, renewal.ticket)).toEqual({ code: 'gone' });
+    expect(f.sqlite.prepare('SELECT group_seq FROM sully_instant_groups WHERE deployment_id = ? AND owner_id = ? AND group_id = ?')
+      .get(deployment, owner, groupId)).toEqual({ group_seq: 11 });
+  } finally {
+    f.sqlite.close();
+  }
+});
+
+it('runs in the native tick maintenance phase and only cleans the trusted deployment, owner and group', async () => {
+  const f = fixture();
+  const outbound = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('Fixture forbids outgoing requests'));
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(start - minute);
+  try {
+    const { adapter, request, tick, device, proof } = await scheduleFixture(f);
+    await device.submit(owner, request, proof, packedInput);
+    const other = { ...request, groupId: otherGroup };
+    await device.submit(owner, other, await ticket(device, other), packedInput);
+    await device.submit(otherOwner, request, await ticket(device, request, otherOwner), packedInput);
+    const anotherWorker = f.createDevice(otherDeployment, tick);
+    await anotherWorker.submit(owner, request, await ticket(anotherWorker, request), packedInput);
+    const expiry = new Date(start + day).toISOString();
+    f.sqlite.prepare(`INSERT INTO scheduled_messages (user_id, uuid, encrypted_payload, message_type, next_send_at, status, created_at, updated_at)
+      VALUES (?, 'single-task', 'single-task-ciphertext', 'instant', ?, 'pending', ?, ?)`).run(owner, expiry, expiry, expiry);
+    f.sqlite.prepare(`INSERT INTO client_state(user_id, namespace, key, value, updated_at)
+      VALUES (?, 'amsg:instant-input', 'single-state', 'single-state-ciphertext', ?)`).run(owner, start);
+    f.sqlite.prepare(`INSERT INTO message_outbox(user_id, message_id, task_uuid, message_index, total_messages, payload, created_at)
+      VALUES (?, 'single-outbox', 'single-task', 1, 1, 'single-outbox-ciphertext', ?)`).run(owner, start);
+    f.advance(day);
+    const nativeCleanup = adapter.cleanupClientState!.bind(adapter);
+    const groupMaintenance = vi.fn(async () => sweep(f));
+    vi.spyOn(adapter, 'cleanupClientState').mockImplementation(async targets => {
+      const cleaned = await nativeCleanup(targets);
+      await groupMaintenance();
+      return cleaned;
+    });
+    await runScheduledTick({ db: adapter, masterKey: f.masterKey });
+    expect(groupMaintenance).toHaveBeenCalledOnce();
+    expect(await groupMaintenance.mock.results[0].value).toMatchObject({ cleaned: 1 });
+    expect(outbound).not.toHaveBeenCalled();
+    expect(f.sqlite.prepare('SELECT COUNT(*) AS n FROM client_state WHERE namespace = ?').get(INSTANT_GROUP_INPUT_NAMESPACE)).toEqual({ n: 3 });
+    expect(f.sqlite.prepare('SELECT value FROM client_state WHERE key = ?').get('single-state')).toEqual({ value: 'single-state-ciphertext' });
+    expect(f.sqlite.prepare('SELECT status FROM scheduled_messages WHERE uuid = ?').get('single-task')).toEqual({ status: 'pending' });
+    expect(f.sqlite.prepare('SELECT payload FROM message_outbox WHERE message_id = ?').get('single-outbox')).toEqual({ payload: 'single-outbox-ciphertext' });
+  } finally {
+    vi.useRealTimers();
+    outbound.mockRestore();
+    f.sqlite.close();
+  }
+});
+
+it('keeps an unproven replacement and does not erase its receipt or other native rows', async () => {
+  const f = fixture();
+  try {
+    const { device, request, proof, wake } = await scheduleFixture(f);
+    await device.submit(owner, request, proof, packedInput);
+    const uuid = wake.mock.calls[0][0];
+    f.sqlite.prepare('UPDATE client_state SET value = ? WHERE key = ?').run('unproven-state', uuid);
+    f.advance(8 * day);
+    expect(await sweep(f)).toEqual({ cleaned: 0, deferred: 1, tombstones: 0 });
+    expect(f.sqlite.prepare('SELECT value FROM client_state WHERE key = ?').get(uuid)).toEqual({ value: 'unproven-state' });
+    expect(f.sqlite.prepare('SELECT uuid, status FROM scheduled_messages').all()).toEqual([{ uuid, status: 'failed' }]);
+    expect(f.sqlite.prepare('SELECT round_id, expired_at FROM sully_instant_group_receipts').all())
+      .toEqual([{ round_id: request.roundId, expired_at: start + 30 * minute }]);
+  } finally {
+    f.sqlite.close();
+  }
+});
+
+it.each(['present', 'native deletion', 'orphaned metadata'] as const)('applies the unacked output cap with %s', async mode => {
+  const f = fixture();
+  try {
+    const request = round();
+    const { adapter, lease, output, proof } = await completionFixture(f, request);
+    const completed = await f.admission.completeWithOutbox(owner, groupId, request.roundId, lease.generation, output);
+    if (completed.code !== 'completed') throw new Error('Fixture completion failed');
+    const { resultId } = completed;
+    if (mode === 'orphaned metadata') f.sqlite.exec('DROP TRIGGER trg_cloud_metadata_outbox_delete');
+    if (mode !== 'present') expect(await adapter.deleteOutboxMessages!(owner, [resultId])).toBe(1);
+    f.advance(7 * day - 1);
+    expect(await sweep(f)).toMatchObject({ cleaned: 1 });
+    expect(await f.admission.submit(owner, request, proof)).toMatchObject({ receipt: { status: 'completed', resultId } });
+    expect(f.sqlite.prepare('SELECT message_id FROM message_outbox').all()).toEqual(mode === 'present' ? [{ message_id: resultId }] : []);
+    expect(f.sqlite.prepare('SELECT COUNT(*) AS n FROM cloud_resource_metadata').get()).toEqual({ n: mode === 'native deletion' ? 0 : 1 });
+    f.advance(1);
+    expect(await sweep(f)).toMatchObject({ cleaned: 1 });
+    expect(f.sqlite.prepare('SELECT message_id FROM message_outbox').all()).toEqual([]);
+    expect(f.sqlite.prepare('SELECT resource_key FROM cloud_resource_metadata').all()).toEqual([]);
+    expect(await f.admission.submit(owner, request, proof)).toEqual({ code: 'gone' });
+  } finally {
+    f.sqlite.close();
+  }
+});
+
+it('keeps an unexpected native chunk and its root instead of bypassing the native sidecar trigger', async () => {
+  const f = fixture();
+  try {
+    const { device, request, proof, wake } = await scheduleFixture(f);
+    await device.submit(owner, request, proof, packedInput);
+    const uuid = wake.mock.calls[0][0];
+    f.sqlite.prepare('INSERT INTO client_state(user_id, namespace, key, value, updated_at) VALUES (?, ?, ?, ?, ?)')
+      .run(owner, `\u001famsg-chunks\u001f${INSTANT_GROUP_INPUT_NAMESPACE}`, `${uuid}\u001f0`, 'unproven chunk', start);
+    f.advance(day);
+    expect(await sweep(f)).toMatchObject({ cleaned: 0, deferred: 1 });
+    expect(f.sqlite.prepare('SELECT COUNT(*) AS n FROM client_state').get()).toEqual({ n: 2 });
+    expect(f.sqlite.prepare('SELECT COUNT(*) AS n FROM cloud_resource_metadata').get()).toEqual({ n: 2 });
+    expect(f.sqlite.prepare('SELECT status FROM scheduled_messages').get()).toEqual({ status: 'failed' });
   } finally {
     f.sqlite.close();
   }

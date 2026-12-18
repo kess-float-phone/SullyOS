@@ -5,6 +5,10 @@ import { INSTANT_GROUP_PROTOCOL_V1 } from '../../../utils/instantGroupProtocol';
 
 export const INSTANT_GROUP_INPUT_HARD_TTL_MS = 24 * 60 * 60_000;
 export const INSTANT_GROUP_UNACCEPTED_INPUT_TTL_MS = 60 * 60_000;
+export const INSTANT_GROUP_TERMINAL_TTL_MS = 7 * 24 * 60 * 60_000;
+
+export const instantGroupResultId = (deployment: string, groupId: string, roundId: string) =>
+  `instant-group:v1:${JSON.stringify([deployment, groupId, roundId])}`;
 
 // These fields come from the authenticated deployment binding and the stored
 // ticket/receipt, never from a body used to load a row from another scope.

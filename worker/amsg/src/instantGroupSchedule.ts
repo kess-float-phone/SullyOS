@@ -1,7 +1,7 @@
 import { deriveUserEncryptionKey, encryptForStorage } from '@rei-standard/amsg-server/cloudflare';
 import { AMSG_BACKGROUND_JOB_SUBTYPE, AMSG_TASK_KIND_KEY } from '../../../utils/amsgTaskKinds';
 import { INSTANT_GROUP_PROTOCOL_V1, INSTANT_GROUP_TASK_KIND } from '../../../utils/instantGroupProtocol';
-import { createInstantGroupInputCipher, digestInstantGroupInput, type InstantGroupInputScope } from './instantGroupInput';
+import { createInstantGroupInputCipher, digestInstantGroupInput, INSTANT_GROUP_INPUT_HARD_TTL_MS, type InstantGroupInputScope } from './instantGroupInput';
 
 export const INSTANT_GROUP_INPUT_NAMESPACE = 'amsg:instant-group-input';
 // This isolated adapter uses one native state row. Keep its final, twice encrypted
@@ -43,7 +43,11 @@ export async function prepareInstantGroupSchedule(
     encryptForStorage(JSON.stringify({ owner: groupOwner, generation, kind: 'instant-group-input' }), userKey),
     encryptForStorage(JSON.stringify({ owner: groupOwner, generation, kind: INSTANT_GROUP_TASK_KIND }), userKey),
   ]);
-  return { code: 'prepared', uuid, value, createdAt: sealed.createdAt, task, stateMeta, taskMeta, groupOwner, generation } as const;
+  const [stateValueSha, stateMetaSha, taskMetaSha] = await Promise.all([value, stateMeta, taskMeta].map(digestInstantGroupInput));
+  return {
+    code: 'prepared', uuid, value, createdAt: sealed.createdAt, task, stateMeta, taskMeta, groupOwner, generation,
+    stateValueSha, stateMetaSha, taskMetaSha, inputDeadline: sealed.createdAt + INSTANT_GROUP_INPUT_HARD_TTL_MS,
+  } as const;
 }
 
 type Schedule = Extract<Awaited<ReturnType<typeof prepareInstantGroupSchedule>>, { code: 'prepared' }>;

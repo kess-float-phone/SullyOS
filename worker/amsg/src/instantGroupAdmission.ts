@@ -1,10 +1,10 @@
 import { createD1Adapter, decryptPayload, deriveUserEncryptionKey, encryptForStorage, encryptPayload, kickInstantTick } from '@rei-standard/amsg-server/cloudflare';
 import { INSTANT_GROUP_PROTOCOL_V1 } from '../../../utils/instantGroupProtocol';
 import { instantGroupScheduleStatements, prepareInstantGroupSchedule } from './instantGroupSchedule';
+import { digestInstantGroupInput, instantGroupResultId, INSTANT_GROUP_TERMINAL_TTL_MS as TERMINAL_RECEIPT_MS } from './instantGroupInput';
 
 const TICKET_MS = 10 * 60_000;
 const ROUND_MS = 30 * 60_000;
-const TERMINAL_RECEIPT_MS = 7 * 24 * 60 * 60_000;
 
 interface Statement {
   bind(...values: unknown[]): Statement;
@@ -28,6 +28,9 @@ export const INSTANT_GROUP_ADMISSION_SCHEMA = `
     digest TEXT NOT NULL, base_version TEXT NOT NULL, group_seq INTEGER NOT NULL, accepted_at INTEGER NOT NULL, expires_at INTEGER NOT NULL,
     cancelled_at INTEGER, completed_at INTEGER, result_id TEXT, lease_generation INTEGER NOT NULL DEFAULT 0, lease_until INTEGER,
     scheduled_task_uuid TEXT UNIQUE,
+    expired_at INTEGER, retention_due_at INTEGER NOT NULL, input_deadline INTEGER,
+    state_value_sha TEXT, state_metadata_sha TEXT, task_metadata_sha TEXT,
+    outbox_payload_sha TEXT, outbox_metadata_sha TEXT,
     PRIMARY KEY (deployment_id, owner_id, group_id, round_id),
     UNIQUE (deployment_id, owner_id, group_id, group_seq)
   );
@@ -41,6 +44,8 @@ export const INSTANT_GROUP_ADMISSION_SCHEMA = `
     published INTEGER CONSTRAINT sully_group_completion_publish CHECK (published = 1)
   );
   CREATE INDEX sully_instant_group_expiry ON sully_instant_group_receipts(deployment_id, owner_id, group_id, expires_at);
+  CREATE INDEX sully_instant_group_retention ON sully_instant_group_receipts(deployment_id, owner_id, group_id, retention_due_at);
+  CREATE INDEX sully_instant_group_pre_cancel_retention ON sully_instant_group_pre_cancels(deployment_id, owner_id, group_id, cancelled_at);
   CREATE TRIGGER sully_instant_group_advance_seq AFTER INSERT ON sully_instant_group_receipts
   BEGIN
     UPDATE sully_instant_groups SET group_seq = NEW.group_seq
@@ -192,13 +197,14 @@ export function createInstantGroupAdmission(db: AdmissionDb, options: {
     }) {
       if (!Number.isSafeInteger(generation) || generation < 1 || !result.encryptedCloudMetadata
         || !result.cloudGuard?.owner?.id) throw new Error('Missing group completion fence or ownership');
-      const resultId = `instant-group:v1:${JSON.stringify([deployment, groupId, roundId])}`;
+      const resultId = instantGroupResultId(deployment, groupId, roundId);
       const keys = scope(owner, groupId, roundId);
       const payload = await encryptForStorage(JSON.stringify({
         ...result.payload, messageId: resultId, taskUuid: roundId, messageIndex: 1, totalMessages: 1,
       }), result.userKey);
-      const at = now();
       const resultMetadata = result.encryptedCloudMetadata;
+      const [payloadSha, metadataSha] = await Promise.all([payload, resultMetadata].map(digestInstantGroupInput));
+      const at = now();
 
       // Reuse native append so its guard, encrypted ownership, dedupe and ACK
       // behavior remain authoritative. Prepend the group CAS to that D1 batch,
@@ -211,11 +217,12 @@ export function createInstantGroupAdmission(db: AdmissionDb, options: {
           ranBatch = true;
           const result = await db.batch([
             db.prepare(`UPDATE sully_instant_group_receipts
-              SET completed_at = ?, result_id = ?, lease_until = NULL
+              SET completed_at = ?, result_id = ?, lease_until = NULL, retention_due_at = ?,
+                outbox_payload_sha = ?, outbox_metadata_sha = ?
               WHERE ${whereScope} AND cancelled_at IS NULL AND completed_at IS NULL AND expires_at > ?
                 AND lease_generation = ? AND lease_until > ? AND ${currentGroupRevision}
                 AND NOT EXISTS (SELECT 1 FROM message_outbox WHERE user_id = ? AND message_id = ?)`)
-              .bind(at, resultId, ...keys, at, generation, at, owner, resultId),
+              .bind(at, resultId, at, payloadSha, metadataSha, ...keys, at, generation, at, owner, resultId),
             db.prepare(`INSERT INTO sully_instant_group_completion_assertions(ok)
               SELECT 0 WHERE changes() <> 1`),
             ...statements,
@@ -260,10 +267,10 @@ export function createInstantGroupAdmission(db: AdmissionDb, options: {
       const at = now();
       const [change, state] = await db.batch([
         db.prepare(`UPDATE sully_instant_group_receipts
-          SET cancelled_at = ?, lease_until = NULL, lease_generation = lease_generation + 1
+          SET cancelled_at = ?, lease_until = NULL, lease_generation = lease_generation + 1, retention_due_at = ?
           WHERE ${whereScope} AND cancelled_at IS NULL AND completed_at IS NULL AND expires_at > ?
           RETURNING round_id`)
-          .bind(at, ...scope(owner, groupId, roundId), at),
+          .bind(at, at, ...scope(owner, groupId, roundId), at),
         db.prepare(`SELECT cancelled_at, completed_at, expires_at FROM sully_instant_group_receipts WHERE ${whereScope}`)
           .bind(...scope(owner, groupId, roundId)),
       ]);
@@ -288,9 +295,9 @@ export function createInstantGroupAdmission(db: AdmissionDb, options: {
       const keys = scope(owner, groupId, roundId);
       const [acceptedChange, preChange, accepted, pre] = await db.batch([
         db.prepare(`UPDATE sully_instant_group_receipts
-          SET cancelled_at = ?, lease_until = NULL, lease_generation = lease_generation + 1
+          SET cancelled_at = ?, lease_until = NULL, lease_generation = lease_generation + 1, retention_due_at = ?
           WHERE ${whereScope} AND digest = ? AND cancelled_at IS NULL AND completed_at IS NULL AND expires_at > ?
-          RETURNING round_id`).bind(at, ...keys, digest, at),
+          RETURNING round_id`).bind(at, at, ...keys, digest, at),
         db.prepare(`INSERT INTO sully_instant_group_pre_cancels
           (deployment_id, owner_id, group_id, round_id, digest, cancelled_at)
           SELECT deployment_id, owner_id, group_id, ?, ?, ? FROM sully_instant_groups
@@ -321,13 +328,22 @@ export function createInstantGroupAdmission(db: AdmissionDb, options: {
       if (round.protocolVersion !== INSTANT_GROUP_PROTOCOL_V1) return { code: 'unsupported_protocol' };
       if (!validRound(round)) return { code: 'invalid_round' };
       const { groupId, roundId, digest, baseVersion, protocolVersion } = round;
-      const group = await readGroup(owner, groupId).first<GroupDirectoryRow>();
+      const group = await db.prepare(`SELECT g.base_version, g.retired_at,
+          COALESCE(r.completed_at, r.cancelled_at, r.expired_at, r.expires_at, p.cancelled_at) AS retain_from
+        FROM sully_instant_groups g LEFT JOIN sully_instant_group_receipts r
+          ON r.deployment_id = g.deployment_id AND r.owner_id = g.owner_id AND r.group_id = g.group_id AND r.round_id = ?
+        LEFT JOIN sully_instant_group_pre_cancels p
+          ON p.deployment_id = g.deployment_id AND p.owner_id = g.owner_id AND p.group_id = g.group_id AND p.round_id = ?
+        WHERE g.deployment_id = ? AND g.owner_id = ? AND g.group_id = ?`)
+        .bind(roundId, roundId, deployment, owner, groupId).first<GroupDirectoryRow & { retain_from: number | null }>();
       if (!group) return { code: 'group_not_found' };
       if (group.retired_at !== null) return { code: 'group_retired' };
       if (group.base_version !== baseVersion) return { code: 'stale_group_base' };
 
       const key = await ticketKey(owner);
-      const expiresAt = now() + TICKET_MS;
+      const at = now();
+      const expiresAt = Math.min(at + TICKET_MS, group.retain_from === null ? Infinity : group.retain_from + TERMINAL_RECEIPT_MS);
+      if (expiresAt <= at) return { code: 'gone' };
       const ticket = await encryptPayload({ protocolVersion, owner, groupId, roundId, digest, baseVersion, expiresAt }, key);
       return { code: 'ticket', ticket, expiresAt };
     },
@@ -353,19 +369,22 @@ export function createInstantGroupAdmission(db: AdmissionDb, options: {
       }
 
       const acceptedAt = now();
+      const deadline = Math.min(acceptedAt + ROUND_MS, schedule?.inputDeadline ?? Infinity);
       // D1 batch runs in a single transaction. The conditional INSERT takes the slot,
       // persists the receipt and advances the group's sequence via the trigger together.
       const [insert, state, pre] = await db.batch([
         db.prepare(`INSERT INTO sully_instant_group_receipts
-          (deployment_id, owner_id, group_id, round_id, digest, base_version, group_seq, accepted_at, expires_at, scheduled_task_uuid)
-          SELECT deployment_id, owner_id, group_id, ?, ?, base_version, group_seq + 1, ?, ?, ? FROM sully_instant_groups AS g
+          (deployment_id, owner_id, group_id, round_id, digest, base_version, group_seq, accepted_at, expires_at, scheduled_task_uuid,
+           retention_due_at, input_deadline, state_value_sha, state_metadata_sha, task_metadata_sha)
+          SELECT deployment_id, owner_id, group_id, ?, ?, base_version, group_seq + 1, ?, ?, ?, ?, ?, ?, ?, ? FROM sully_instant_groups AS g
           WHERE deployment_id = ? AND owner_id = ? AND group_id = ? AND base_version = ? AND retired_at IS NULL AND ? < ?
             AND NOT EXISTS (SELECT 1 FROM sully_instant_group_receipts AS r
               WHERE r.deployment_id = g.deployment_id AND r.owner_id = g.owner_id AND r.group_id = g.group_id
                 AND (r.round_id = ? OR (r.cancelled_at IS NULL AND r.completed_at IS NULL AND r.expires_at > ?)))
             AND NOT EXISTS (SELECT 1 FROM sully_instant_group_pre_cancels WHERE ${whereScope})
           RETURNING round_id`)
-          .bind(roundId, digest, acceptedAt, acceptedAt + ROUND_MS, schedule?.uuid ?? null, deployment, owner, groupId, baseVersion, acceptedAt,
+          .bind(roundId, digest, acceptedAt, deadline, schedule?.uuid ?? null, deadline, schedule?.inputDeadline ?? null,
+            schedule?.stateValueSha ?? null, schedule?.stateMetaSha ?? null, schedule?.taskMetaSha ?? null, deployment, owner, groupId, baseVersion, acceptedAt,
             claims.expiresAt, roundId, acceptedAt, ...scope(owner, groupId, roundId)),
         db.prepare(`SELECT g.base_version, g.retired_at, r.digest, r.group_seq, r.accepted_at, r.expires_at, r.cancelled_at, r.completed_at, r.result_id,
             (SELECT group_seq FROM sully_instant_group_receipts
