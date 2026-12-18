@@ -125,7 +125,7 @@ export default function SubtitleSettingsDialog({ value, onChange, onClose, appea
                 <label><span>字型</span><select aria-label="字幕字體" disabled={busy} value={draft.font === 'custom' ? draft.fontId : draft.font} onChange={event => {
                     const selected = event.target.value;
                     if (selected === 'appearance-current' && appearanceFontId) setDraft({ ...draft, font: 'custom', fontId: appearanceFontId });
-                    else if (selected === 'appearance-current' && appearanceFont) void useImported(() => rememberFontDataUrl(appearanceFont, '外观字体'));
+                    else if (selected === 'appearance-current' && appearanceFont) void useImported(() => rememberFontDataUrl(appearanceFont, '外觀字體'));
                     else if (selected.startsWith('appearance-preset-')) {
                         const font = appearanceFonts[Number(selected.slice('appearance-preset-'.length))];
                         if (font) void useImported(() => rememberFontDataUrl(font.source, font.name));

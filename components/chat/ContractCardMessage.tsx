@@ -15,8 +15,8 @@ export default function ContractCardMessage({ message, selecting }: { message: M
     const appearance = resolveTimeContractTheme(os?.theme.scheduleAppTheme);
     const capsule = card.entryKind === 'capsule' && card.action === 'created';
     const days = capsule && card.unlockDate ? getCalendarDayDifference(today, card.unlockDate) : null;
-    const labels = { created: '新约定', capsule_opened: '已拆封', habit_completed: '打卡达成', appointment_done: '已赴约', anniversary_note: '纪念日留言', pact_witness: '履约见证' };
-    const meta = [card.entryKind === 'anniversary' ? '纪念日' : pactLabels[card.entryKind], card.date, card.time, card.targetCount && card.targetCount + '次'].filter(Boolean).join(' · ');
+    const labels = { created: '新約定', capsule_opened: '已拆封', habit_completed: '打卡達成', appointment_done: '已赴約', anniversary_note: '紀念日留言', pact_witness: '履約見證' };
+    const meta = [card.entryKind === 'anniversary' ? '紀念日' : pactLabels[card.entryKind], card.date, card.time, card.targetCount && card.targetCount + '次'].filter(Boolean).join(' · ');
     return <button type="button" className="tc-chat-ticket" data-theme={appearance} data-dark={appearance === 'cyber' || (appearance === 'system' && os?.theme.darkMode)}
         onClick={event => {
             if (selecting || !os) return;
@@ -30,7 +30,7 @@ export default function ContractCardMessage({ message, selecting }: { message: M
         </span>
         <strong className="tc-chat-ticket-title">{card.title}</strong>
         {meta && <small className="tc-chat-ticket-meta">{meta}</small>}
-        {capsule && <span className="tc-chat-ticket-seal">{days !== null && days > 0 ? '✦ 已封蜡 · 距解锁 ' + days + ' 天' : '前往信匣檢視'}</span>}
+        {capsule && <span className="tc-chat-ticket-seal">{days !== null && days > 0 ? '✦ 已封蠟 · 距解鎖 ' + days + ' 天' : '前往信匣檢視'}</span>}
         {card.action !== 'created' && card.body && <p className="tc-chat-ticket-note">{card.body}</p>}
         <span className="tc-chat-ticket-foot">
             <span>{card.author === 'char' ? 'TA 立下的記錄' : '我們共同的記錄'}</span>

@@ -11,7 +11,7 @@ interface Props {
     onDeleted: (plan: ChatCleanupPlan) => void | Promise<void>;
 }
 type Phase = 'select' | 'review' | 'confirm' | 'deleting' | 'done';
-const sourceLabels: Record<string, string> = { date: '见面', call: '通话', home: '3D 小屋', line: 'LINE', story_theater_memory: '剧情陪伴' };
+const sourceLabels: Record<string, string> = { date: '見面', call: '通話', home: '3D 小屋', line: 'LINE', story_theater_memory: '劇情陪伴' };
 const sourceLabel = (message: Message) => sourceLabels[String(message.metadata?.source)] || '聊天';
 
 /** 独立清理入口；不调用总结 API，也不更改 AI 可见范围和记忆水位线。 */

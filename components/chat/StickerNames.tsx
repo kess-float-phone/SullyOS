@@ -40,7 +40,7 @@ export default function StickerNames({
         const controller = new AbortController();
         active.current = controller;
         setBusy(true);
-        setProgress('正在为 ' + remaining.length + ' 张表情一起起名…');
+        setProgress('正在為 ' + remaining.length + ' 張表情一起起名…');
         let outcome: '完成' | '部分完成' | '失败' | '停止' = '失败';
         try {
             const result = await suggestStickerNames(remaining, api, controller.signal);
@@ -53,7 +53,7 @@ export default function StickerNames({
             for (const row of remaining) {
                 const suggestion = result.names.get(row.name);
                 if (!suggestion) {
-                    nextErrors.set(row.name, result.errors.get(row.name) || '未取得名称');
+                    nextErrors.set(row.name, result.errors.get(row.name) || '未取得名稱');
                     continue;
                 }
                 const { name } = planStickerName(suggestion, row.name, occupied);
@@ -67,12 +67,12 @@ export default function StickerNames({
             setProgress(
                 '已取得 ' +
                     result.names.size +
-                    ' 个名称' +
-                    (result.errors.size ? '，' + result.errors.size + ' 张待处理。' : '。')
+                    ' 個名稱' +
+                    (result.errors.size ? '，' + result.errors.size + ' 張待處理。' : '。')
             );
         } catch (error) {
             if (!controller.signal.aborted)
-                setProgress(error instanceof Error ? error.message : '主 API 请求失败，请重试。');
+                setProgress(error instanceof Error ? error.message : '主 API 請求失敗，請重試。');
         } finally {
             if (controller.signal.aborted) {
                 outcome = '停止';
@@ -90,7 +90,7 @@ export default function StickerNames({
         const controller = new AbortController();
         active.current = controller;
         setBusy(true);
-        setProgress('正在保存名称…');
+        setProgress('正在儲存名稱…');
         const finished = new Set(saved);
         const nextErrors = new Map(errors);
         let count = 0,
@@ -107,7 +107,7 @@ export default function StickerNames({
                     if (name !== row.name) count++;
                 } catch (error) {
                     failed++;
-                    nextErrors.set(row.name, error instanceof Error ? error.message : '保存失败');
+                    nextErrors.set(row.name, error instanceof Error ? error.message : '儲存失敗');
                 }
             }
             setSaved(finished);
@@ -117,9 +117,9 @@ export default function StickerNames({
                 await onChange();
             }
             if (!failed && !controller.signal.aborted) onClose();
-            else setProgress('已保存 ' + count + ' 个名称' + (failed ? '，' + failed + ' 个需要修改。' : '。'));
+            else setProgress('已儲存 ' + count + ' 個名稱' + (failed ? '，' + failed + ' 個需要修改。' : '。'));
         } catch (error) {
-            setProgress(error instanceof Error ? error.message : '刷新表情库失败');
+            setProgress(error instanceof Error ? error.message : '重新整理表情庫失敗');
         } finally {
             active.current = null;
             setBusy(false);
@@ -153,7 +153,7 @@ export default function StickerNames({
                         <div>
                             <small>{row.name}</small>
                             <input
-                                aria-label={row.name + '的新名称'}
+                                aria-label={row.name + '的新名稱'}
                                 value={names.get(row.name) || ''}
                                 disabled={busy || saved.has(row.name)}
                                 onChange={(e) => {
@@ -179,7 +179,7 @@ export default function StickerNames({
                         }
                         onClick={() => void apply()}
                     >
-                        保存选定名称
+                        儲存選定名稱
                     </button>
                 </div>
             )}

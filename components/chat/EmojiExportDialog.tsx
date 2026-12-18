@@ -15,7 +15,7 @@ export default function EmojiExportDialog({ emojis, title = '表情包', groups,
     useEffect(() => {
         let cancelled = false;
         setFile(null); setError('');
-        prepareEmojiExport(emojis, title, groups).then(result => { if (!cancelled) setFile(result); }, e => { if (!cancelled) { setError(e instanceof Error ? e.message : '读取原文件失败'); trackEvent('表情导出未完成',{原因:'读取失败'}); } });
+        prepareEmojiExport(emojis, title, groups).then(result => { if (!cancelled) setFile(result); }, e => { if (!cancelled) { setError(e instanceof Error ? e.message : '讀取原始檔案失敗'); trackEvent('表情导出未完成',{原因:'读取失败'}); } });
         return () => { cancelled = true; };
     }, [emojis, title, groups]);
     const share = async () => {
@@ -26,11 +26,11 @@ export default function EmojiExportDialog({ emojis, title = '表情包', groups,
             if (result !== 'cancelled') trackEvent('导出表情原图', { 格式: file.fileName.endsWith('.zip') ? '压缩包' : '单图' });
             if (result === 'cancelled') trackEvent('表情导出未完成',{原因:'取消分享'});
             else onClose();
-        } catch (e) { trackEvent('表情导出未完成',{原因:'保存失败'}); setError(e instanceof Error ? e.message : '无法拉起分享，请重试'); }
+        } catch (e) { trackEvent('表情导出未完成',{原因:'保存失败'}); setError(e instanceof Error ? e.message : '無法拉起分享，請重試'); }
         finally { setSharing(false); }
     };
     return createPortal(<Modal isOpen title="匯出表情" onClose={onClose} footer={<button disabled={!file || sharing} onClick={share} className="w-full py-3 bg-primary text-white rounded-2xl disabled:opacity-40">{sharing ? '正在分享…' : '分享 / 儲存檔案'}</button>}>
-        <p className="text-sm text-slate-600">{file ? [emojis.length > links && `${emojis.length - links} 张本地表情随文件导出`, links > 0 && `${links} 条图床表情只导出链接`].filter(Boolean).join('，') + '。' : error ? '檔案準備失敗，請關閉後重試。' : '正在準備匯出檔案…'}</p>
+        <p className="text-sm text-slate-600">{file ? [emojis.length > links && `${emojis.length - links} 張本機表情隨檔案匯出`, links > 0 && `${links} 條圖床表情只匯出連結`].filter(Boolean).join('，') + '。' : error ? '檔案準備失敗，請關閉後重試。' : '正在準備匯出檔案…'}</p>
         {error && <p role="alert" className="mt-3 text-sm text-red-500">{error}</p>}
     </Modal>, document.body);
 }

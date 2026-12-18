@@ -128,7 +128,7 @@ interface MenuItemRowProps {
 }
 
 const MenuItemRow: React.FC<MenuItemRowProps> = ({ item, qty, onAdd, onSub, onCandidate }) => {
-    const name = pickFirst<string>(item, ['name', 'productName', 'title', 'goodsName', 'mealName', 'displayName']) || '麦当劳商品';
+    const name = pickFirst<string>(item, ['name', 'productName', 'title', 'goodsName', 'mealName', 'displayName']) || '麥當勞商品';
     const desc = pickFirst<string>(item, ['description', 'desc', 'subtitle', 'shortDesc', 'remark']);
     const price = pickFirst<any>(item, ['currentPrice', 'price', 'salePrice', 'memberPrice', 'realPrice', 'amount', 'sellPrice']);
     const image = pickFirst<string>(item, ['image', 'imageUrl', 'pic', 'picUrl', 'img', 'icon', 'thumbnail', 'productImage']);
@@ -194,7 +194,7 @@ const OrderSummary: React.FC<{ data: any }> = ({ data }) => {
     return (
         <div className="space-y-2">
             <div className="flex items-center justify-between">
-                <span className="text-[10px] text-yellow-700/70 font-bold uppercase">订单</span>
+                <span className="text-[10px] text-yellow-700/70 font-bold uppercase">訂單</span>
                 {status && <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-yellow-100 text-yellow-700 font-bold">{status}</span>}
             </div>
             {orderId && <div className="text-[11px] text-slate-500 font-mono">#{orderId}</div>}
@@ -203,7 +203,7 @@ const OrderSummary: React.FC<{ data: any }> = ({ data }) => {
             {items && items.length > 0 && (
                 <div className="bg-white/70 rounded-lg overflow-hidden border border-yellow-100">
                     {items.slice(0, 5).map((it, i) => <MenuItemRow key={i} item={it} />)}
-                    {items.length > 5 && <div className="text-[10px] text-slate-400 text-center py-1.5">还有 {items.length - 5} 項…</div>}
+                    {items.length > 5 && <div className="text-[10px] text-slate-400 text-center py-1.5">還有 {items.length - 5} 項…</div>}
                 </div>
             )}
             {total != null && (
@@ -225,7 +225,7 @@ const StoreList: React.FC<{ data: any }> = ({ data }) => {
         <div className="space-y-1.5">
             <div className="text-[10px] text-yellow-700/70 font-bold uppercase">附近門店</div>
             {stores.slice(0, 5).map((s, i) => {
-                const name = pickFirst<string>(s, ['name', 'storeName', 'shopName', 'restaurantName']) || '麦当劳门店';
+                const name = pickFirst<string>(s, ['name', 'storeName', 'shopName', 'restaurantName']) || '麥當勞門店';
                 const addr = pickFirst<string>(s, ['address', 'storeAddress', 'shopAddress']);
                 const distance = pickFirst<any>(s, ['distance', 'distanceM']);
                 return (
@@ -238,7 +238,7 @@ const StoreList: React.FC<{ data: any }> = ({ data }) => {
                     </div>
                 );
             })}
-            {stores.length > 5 && <div className="text-[10px] text-slate-400 text-center">还有 {stores.length - 5} 家門店…</div>}
+            {stores.length > 5 && <div className="text-[10px] text-slate-400 text-center">還有 {stores.length - 5} 家門店…</div>}
         </div>
     );
 };
@@ -251,7 +251,7 @@ const itemKey = (item: any, idx: number): string => {
 
 const itemToCart = (item: any): McdCartItem => ({
     code: pickFirst<string>(item, ['code', 'productCode', 'skuCode', 'mealCode', 'goodsCode']),
-    name: pickFirst<string>(item, ['name', 'productName', 'title', 'goodsName', 'mealName', 'displayName']) || '麦当劳商品',
+    name: pickFirst<string>(item, ['name', 'productName', 'title', 'goodsName', 'mealName', 'displayName']) || '麥當勞商品',
     price: pickFirst<any>(item, ['currentPrice', 'price', 'salePrice', 'memberPrice', 'realPrice', 'sellPrice']),
     image: pickFirst<string>(item, ['image', 'imageUrl', 'pic', 'picUrl', 'img', 'icon', 'thumbnail', 'productImage']),
     qty: 1,
@@ -401,7 +401,7 @@ const AddressList: React.FC<{ data: any }> = ({ data }) => {
         <div className="space-y-1.5">
             <div className="text-[10px] text-yellow-700/70 font-bold uppercase">📍 收貨地址</div>
             {list.slice(0, 5).map((a, i) => {
-                const name = pickFirst<string>(a, ['contactName', 'name', 'consignee', 'consigneeName']) || '收货人';
+                const name = pickFirst<string>(a, ['contactName', 'name', 'consignee', 'consigneeName']) || '收貨人';
                 const phone = pickFirst<string>(a, ['phone', 'mobile', 'tel', 'contactPhone', 'consigneePhone']);
                 const addr = pickFirst<string>(a, ['fullAddress', 'address', 'detailAddress', 'consigneeAddress']);
                 const tag = pickFirst<string>(a, ['tag', 'label', 'addressTag', 'addressType']);
@@ -417,7 +417,7 @@ const AddressList: React.FC<{ data: any }> = ({ data }) => {
                     </div>
                 );
             })}
-            {list.length > 5 && <div className="text-[10px] text-slate-400 text-center">还有 {list.length - 5} 條…</div>}
+            {list.length > 5 && <div className="text-[10px] text-slate-400 text-center">還有 {list.length - 5} 條…</div>}
         </div>
     );
 };
@@ -431,7 +431,7 @@ const CouponList: React.FC<{ data: any }> = ({ data }) => {
         <div className="space-y-1.5">
             <div className="text-[10px] text-yellow-700/70 font-bold uppercase">券</div>
             {coupons.slice(0, 6).map((c, i) => {
-                const title = pickFirst<string>(c, ['title', 'name', 'couponName', 'goodsName']) || '麦当劳券';
+                const title = pickFirst<string>(c, ['title', 'name', 'couponName', 'goodsName']) || '麥當勞券';
                 const value = pickFirst<any>(c, ['value', 'amount', 'discountAmount', 'price', 'points']);
                 const expire = pickFirst<string>(c, ['expireDate', 'endTime', 'validTo', 'expireTime']);
                 return (
@@ -497,10 +497,10 @@ const TextResultCard: React.FC<{ text: string; toolName: string }> = ({ text, to
     const [expanded, setExpanded] = useState(false);
     const preview = text.length > 240 ? text.slice(0, 240) + '…' : text;
     const isLong = text.length > 240;
-    const label = /nutrition/i.test(toolName) ? '营养信息表'
-        : /campaign|calendar/i.test(toolName) ? '活动日历'
-        : /coupon/i.test(toolName) ? '优惠券文本'
-        : '文本结果';
+    const label = /nutrition/i.test(toolName) ? '營養資訊表'
+        : /campaign|calendar/i.test(toolName) ? '活動日曆'
+        : /coupon/i.test(toolName) ? '優惠券文本'
+        : '文本結果';
     return (
         <div className="bg-white/80 rounded-lg border border-yellow-100 p-2.5">
             <div className="text-[10px] text-yellow-700/70 font-bold uppercase mb-1">{label}</div>
@@ -525,7 +525,7 @@ const isMcdEnvelope = (v: any): boolean => {
 
 const EnvelopeNotice: React.FC<{ data: any }> = ({ data }) => {
     const ok = data?.success === true || data?.code === 200 || data?.code === '200' || data?.code === 0;
-    const msg = data?.message || data?.msg || data?.errMsg || (ok ? '请求成功，但没有返回数据' : '请求失败');
+    const msg = data?.message || data?.msg || data?.errMsg || (ok ? '請求成功，但沒有返回資料' : '請求失敗');
     const code = data?.code ?? data?.errorCode;
     const traceId = data?.traceId;
     return (
@@ -723,7 +723,7 @@ const McdCard: React.FC<McdCardProps> = ({ toolName, args, result, error, rawTex
                     <div className="text-[9px] text-yellow-900/70 font-mono truncate">{toolName}</div>
                 </div>
                 {isError ? (
-                    <span className="text-[9px] px-1.5 py-0.5 bg-red-100 text-red-600 rounded-full font-bold">失败</span>
+                    <span className="text-[9px] px-1.5 py-0.5 bg-red-100 text-red-600 rounded-full font-bold">失敗</span>
                 ) : (
                     <span className="text-[9px] px-1.5 py-0.5 bg-white/70 text-yellow-900 rounded-full font-bold">已返回</span>
                 )}

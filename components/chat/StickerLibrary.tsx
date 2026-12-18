@@ -38,7 +38,7 @@ type Props = {
     onChange: () => Promise<void>;
     onVision: (id: string, enabled: boolean) => Promise<void>;
 };
-const tabs = ['表情库', '角色分配', '本机空间'] as const;
+const tabs = ['表情庫', '角色分配', '本機空間'] as const;
 type Tab = (typeof tabs)[number];
 const visible = (g: EmojiCategory, id: string) =>
     !g.personalOnly && (!g.allowedCharacterIds?.length || g.allowedCharacterIds.includes(id));
@@ -56,7 +56,7 @@ export default function StickerLibrary({
     onVision,
     characterGroups,
 }: Props) {
-    const [tab, setTab] = useState<Tab>('表情库'),
+    const [tab, setTab] = useState<Tab>('表情庫'),
         [group, setGroup] = useState(''),
         [query, setQuery] = useState('');
     const [page, setPage] = useState(0),
@@ -103,19 +103,19 @@ export default function StickerLibrary({
         return map;
     }, [emojis]);
     const folderOptions = useMemo(() => [
-        { id: '', name: '全部表情', detail: emojis.length + ' 张' },
-        ...groups.map(g => ({ id: g.id, name: g.name, detail: (counts.get(g.id) || 0) + ' 张' })),
+        { id: '', name: '全部表情', detail: emojis.length + ' 張' },
+        ...groups.map(g => ({ id: g.id, name: g.name, detail: (counts.get(g.id) || 0) + ' 張' })),
     ], [groups, counts, emojis.length]);
     const roleFilters = useMemo(() => [
         { id: '', name: '全部角色' },
         ...sortCharacterGroups(characterGroups),
-        { id: GROUP_FILTER_UNGROUPED, name: '未分组' },
+        { id: GROUP_FILTER_UNGROUPED, name: '未分組' },
     ], [characterGroups]);
     const roleOptions = useMemo(() => {
         const names = new Map(characterGroups.map(g => [g.id, g.name]));
         return characters.map(c => {
             const groupId = c.groupId && names.has(c.groupId) ? c.groupId : GROUP_FILTER_UNGROUPED;
-            return { id: c.id, name: c.name, groupId, detail: names.get(groupId) || '未分组' };
+            return { id: c.id, name: c.name, groupId, detail: names.get(groupId) || '未分組' };
         });
     }, [characters, characterGroups]);
     const picked = useMemo(() => emojis.filter((row) => selected.has(row.name)), [emojis, selected]);
@@ -144,7 +144,7 @@ export default function StickerLibrary({
     };
     useLocalBackHandler(back, 35);
     useEffect(() => {
-        if (tab !== '本机空间') return;
+        if (tab !== '本機空間') return;
         let active = true;
         setMeasure(undefined);
         measureStickerStorage(emojis)
@@ -152,7 +152,7 @@ export default function StickerLibrary({
                 if (active) setMeasure(value);
             })
             .catch(() => {
-                if (active) setStatus('读取表情图片占用失败');
+                if (active) setStatus('讀取表情圖片佔用失敗');
             });
         return () => {
             active = false;
@@ -166,9 +166,9 @@ export default function StickerLibrary({
         try {
             const message = await work();
             await onChange();
-            setStatus(message || '已保存');
+            setStatus(message || '已儲存');
         } catch (error) {
-            setStatus(error instanceof Error ? error.message : '操作失败，请重试');
+            setStatus(error instanceof Error ? error.message : '操作失敗，請重試');
         } finally {
             locked.current = false;
             setBusy(false);
@@ -214,7 +214,7 @@ export default function StickerLibrary({
                         chooseGroup(groups.some(g => g.id === id) ? id : '');
                         setQuery('');
                         resetSelection();
-                        setTab('表情库');
+                        setTab('表情庫');
                         setImporting(false);
                         setStatus(message);
                     }}
@@ -267,27 +267,27 @@ export default function StickerLibrary({
                         <p className="st-status" role="status">
                             {status}
                         </p>
-                        {tab === '表情库' && (
+                        {tab === '表情庫' && (
                             <div className="st-layout">
                                 <aside className="st-groups">
-                                    <StickerPicker label="选择表情分组" searchLabel="搜索表情分组" options={folderOptions}
+                                    <StickerPicker label="選擇表情分組" searchLabel="搜尋表情分組" options={folderOptions}
                                         value={group} onChange={chooseGroup} />
                                     <button
-                                        aria-label="新建分組"
+                                        aria-label="新增分組"
                                         onClick={() => {
                                             setEdit('');
                                             setAction('create');
                                         }}
                                     >
-                                        <Plus size={16} /> 新建分組
+                                        <Plus size={16} /> 新增分組
                                     </button>
                                 </aside>
                                 <section className="st-content">
                                     <div className="st-search">
                                         <MagnifyingGlass />
                                         <input
-                                            placeholder="搜索表情名称"
-                                            aria-label="搜索表情名称"
+                                            placeholder="搜尋表情名稱"
+                                            aria-label="搜尋表情名稱"
                                             value={query}
                                             onChange={(e) => {
                                                 setQuery(e.target.value);
@@ -392,7 +392,7 @@ export default function StickerLibrary({
                         )}
                         {tab === '角色分配' && (
                             <section className="st-settings">
-                                <StickerPicker label="选择角色" searchLabel="搜索角色名或分组" options={roleOptions}
+                                <StickerPicker label="選擇角色" searchLabel="搜尋角色名或分組" options={roleOptions}
                                     groups={characterGroups.length ? roleFilters : undefined} value={roleId} disabled={busy}
                                     onChange={id => { setRoleId(id); setStatus(''); }} />
                                 <h2>
@@ -443,7 +443,7 @@ export default function StickerLibrary({
                                 </p>
                             </section>
                         )}
-                        {tab === '本机空间' && (
+                        {tab === '本機空間' && (
                             <section className="st-settings">
                                 <h2>表情圖片在本機的佔用</h2>
                                 <strong className="st-size">
@@ -456,10 +456,10 @@ export default function StickerLibrary({
                                     <>
                                         <dl>
                                             {[
-                                                ['本地图片文件', bytes(measure.local)],
-                                                ['内置表情的图床缓存', bytes(measure.builtIn)],
-                                                ['其他图床缓存', bytes(measure.cached)],
-                                                ['尚未缓存的链接', measure.remoteOnly + ' 条'],
+                                                ['本機圖片檔案', bytes(measure.local)],
+                                                ['內建表情的圖床快取', bytes(measure.builtIn)],
+                                                ['其他圖床快取', bytes(measure.cached)],
+                                                ['尚未快取的連結', measure.remoteOnly + ' 條'],
                                             ].map(([k, v]) => (
                                                 <div key={k}>
                                                     <dt>{k}</dt>
@@ -482,7 +482,7 @@ export default function StickerLibrary({
                                                     key={g.id}
                                                     onClick={() => {
                                                         chooseGroup(g.id);
-                                                        setTab('表情库');
+                                                        setTab('表情庫');
                                                     }}
                                                 >
                                                     {g.name}
@@ -502,7 +502,7 @@ export default function StickerLibrary({
                             </section>
                         )}
                     </main>
-                    {selecting && tab === '表情库' && (
+                    {selecting && tab === '表情庫' && (
                         <footer className="st-bulk">
                             <b>
                                 <CheckSquare />
@@ -567,7 +567,7 @@ export default function StickerLibrary({
                                                     })
                                                 }
                                             >
-                                                保存名称
+                                                儲存名稱
                                             </button>
                                             <button
                                                 onClick={() => {
@@ -593,7 +593,7 @@ export default function StickerLibrary({
                                                     if (n) trackEvent('批量删除表情');
                                                     resetSelection();
                                                     setAction(null);
-                                                    return '已删除 ' + n + ' 张';
+                                                    return '已刪除 ' + n + ' 張';
                                                 })
                                             }
                                         >
@@ -620,7 +620,7 @@ export default function StickerLibrary({
                                                     const n = await moveStickers(picked, edit);
                                                     setAction(null);
                                                     resetSelection();
-                                                    return '已移动 ' + n + ' 张';
+                                                    return '已移動 ' + n + ' 張';
                                                 })
                                             }
                                         >
@@ -630,7 +630,7 @@ export default function StickerLibrary({
                                 )}
                                 {(action === 'group' || action === 'create') && (
                                     <>
-                                        <h2>{action === 'create' ? '新建分組' : '管理分組'}</h2>
+                                        <h2>{action === 'create' ? '新增分組' : '管理分組'}</h2>
                                         <label className="st-field">
                                             分組名稱
                                             <input value={edit} onChange={(e) => setEdit(e.target.value)} />
@@ -641,7 +641,7 @@ export default function StickerLibrary({
                                                     {activeGroup.personalOnly
                                                         ? '僅自己使用'
                                                         : activeGroup.allowedCharacterIds?.length
-                                                          ? '分配给 ' +
+                                                          ? '分配給 ' +
                                                             characters
                                                                 .filter((c) =>
                                                                     activeGroup.allowedCharacterIds?.includes(

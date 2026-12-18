@@ -23,13 +23,13 @@ export default function AvatarFrameImageEditor({css, disabled, onChange, onBusy,
             onBusy(true); onError('');
             let temporaryUrl: string | undefined;
             try {
-                if (file.size > 12 * 1024 * 1024) throw Error('请选择 12 MB 以内的图片');
-                if (!file.type.startsWith('image/')) throw Error('请上传图片文件');
+                if (file.size > 12 * 1024 * 1024) throw Error('請選擇 12 MB 以內的圖片');
+                if (!file.type.startsWith('image/')) throw Error('請上傳圖片檔案');
                 // Preserve transparency and animation (including WebP/APNG).
                 temporaryUrl = URL.createObjectURL(file);
                 const img = new Image();
                 await new Promise<void>((resolve, reject) => {
-                    img.onload = () => resolve(); img.onerror = () => reject(Error('头像框图片读取失败')); img.src = temporaryUrl!;
+                    img.onload = () => resolve(); img.onerror = () => reject(Error('大頭貼框圖片讀取失敗')); img.src = temporaryUrl!;
                 });
                 if (!alive.current) return;
                 const {token: image} = await putImageBlobDeduped(file);
@@ -38,15 +38,15 @@ export default function AvatarFrameImageEditor({css, disabled, onChange, onBusy,
                 setFrame(next); setFit({...UPLOADED_AVATAR_FRAME_STYLE});
                 onChange(generate(image, next.width, next.height));
             } catch (error) {
-                if (alive.current) onError(error instanceof Error ? error.message : '图片读取失败');
+                if (alive.current) onError(error instanceof Error ? error.message : '圖片讀取失敗');
             } finally { if (temporaryUrl) URL.revokeObjectURL(temporaryUrl); if (alive.current) onBusy(false); }
         }}/></label>
         {adjustable && <fieldset disabled={disabled}><legend>頭像框位置與大小</legend>
             {([
                 ['avatarDecorationX', '左右位置', 0, 100, 0.1],
                 ['avatarDecorationY', '上下位置', 0, 100, 0.1],
-                ['avatarDecorationScale', '缩放', 0.5, 3, 0.01],
-                ['avatarDecorationRotate', '旋转', -180, 180, 1],
+                ['avatarDecorationScale', '縮放', 0.5, 3, 0.01],
+                ['avatarDecorationRotate', '旋轉', -180, 180, 1],
             ] as const).map(([key, label, min, max, step]) => <label key={key}>{label}：{fit[key]}
                 <input aria-label={label} type="range" min={min} max={max} step={step} value={fit[key]} onChange={event => {
                     const next = {...fit, [key]: Number(event.target.value)}; setFit(next);

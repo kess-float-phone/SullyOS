@@ -1306,7 +1306,7 @@ async function provisionAmsgBackendUnlocked(input: ProvisionInput): Promise<Prov
     if (!replacement.operationId) replacement.operationId = crypto.randomUUID();
     if (!replacement.credentialId) replacement.credentialId = crypto.randomUUID();
     try { await ActiveMsgStore.saveReplacementPlan(accountId, scriptName, replacement); }
-    catch { return { ok: false, code: 'CF_ERROR', message: '無法儲存重配進度，本次未繼續操作。請先檢查本機存儲空間。' }; }
+    catch { return { ok: false, code: 'CF_ERROR', message: '無法儲存重配進度，本次未繼續操作。請先檢查本機儲存空間。' }; }
     if (!replacement.databaseId) {
       report('database', '为重新部署创建独立数据库…');
       const created = await cfApi<CfItemEnvelope<{ uuid?: string }>>(token, `/accounts/${accountId}/d1/database`, {

@@ -50,11 +50,11 @@ export default function TurnRevisionPanel({ mode, roundRows = [], canRevise, onP
             const result = await onPreview(mode, guidance, controller.signal, targetIds.length ? targetIds : undefined);
             if (controller.signal.aborted) return;
             if (mode === 'format' && result.originals.every((row, i) => row === result.bubbles[i]) && result.originals.length === result.bubbles.length) {
-                setNotice('自查完成，本轮没有需要修复的格式。');
+                setNotice('自查完成，本輪沒有需要修復的格式。');
             } else setPreview(result);
         } catch (error) {
             if (!controller.signal.aborted) {
-                setNotice(error instanceof Error ? error.message : '生成失败，请重试。');
+                setNotice(error instanceof Error ? error.message : '生成失敗，請重試。');
                 trackEvent('对话校准预览失败');
             }
         } finally {
@@ -68,7 +68,7 @@ export default function TurnRevisionPanel({ mode, roundRows = [], canRevise, onP
         setSaving(true);
         setBusy(true);
         try { await onAccept(preview); onDone(); }
-        catch (error) { setNotice(error instanceof Error ? error.message : '未能采用新版，请重试。'); trackEvent('对话校准采用失败'); }
+        catch (error) { setNotice(error instanceof Error ? error.message : '未能採用新版，請重試。'); trackEvent('对话校准采用失败'); }
         finally { saving.current = false; setSaving(false); setBusy(false); }
     };
     return <section className="mt-6 space-y-4 text-sm text-white/90">
@@ -105,7 +105,7 @@ export default function TurnRevisionPanel({ mode, roundRows = [], canRevise, onP
             })}</ul>
             <label className="block space-y-2"><span>{mode === 'format' ? '本輪哪裡顯示不對？' : targetIds.length === 0 ? '希望這一輪怎麼重寫？' : '希望選中的氣泡怎麼重寫？'}</span>
                 <textarea className="w-full min-h-24 rounded-xl border border-white/20 bg-black/25 px-3 py-2 text-white placeholder:text-white/45" value={guidance} disabled={busy}
-                    onChange={e => setGuidance(e.target.value)} placeholder={mode === 'format' ? '例如「第二句的译文跑到了气泡外」。留空可自动检查。' : '可写方向和原因，例如「我刚在说告别，希望 TA 回应这件事」。'}/>
+                    onChange={e => setGuidance(e.target.value)} placeholder={mode === 'format' ? '例如「第二句的譯文跑到了氣泡外」。留空可自動檢查。' : '可寫方向和原因，例如「我剛在說告別，希望 TA 回應這件事」。'}/>
             </label>
             <p className="text-xs leading-relaxed text-white/65">{mode === 'format' ? '只校對本輪迴覆的顯示格式，保留原話和原意。' : '按本輪迴覆前的聊天上下文生成候選，可與原版對照。'}</p>
             <button className="memory-action-primary disabled:opacity-50" disabled={busy || !canRevise} onClick={generate}>{busy ? '正在生成候選…' : mode === 'format' ? '檢查並修復本輪' : targetIds.length === 0 ? '生成候選回覆' : `重寫選中的 ${targetIds.length} 條`}</button>

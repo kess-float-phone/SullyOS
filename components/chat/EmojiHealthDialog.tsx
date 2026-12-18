@@ -40,10 +40,10 @@ export default function EmojiHealthDialog({ emojis, onClose, onRemove, onRefresh
             const count = failed.length ? await onRemove(failed) : 0;
             if (count > 0) trackEvent('清除失效表情');
             setReport({ usable: report.usable.concat(checked.usable), unknown: report.unknown.concat(checked.unknown), missing: [], unavailable: [] });
-            setMessage(`已从表情库清除 ${count} 张。` + (count < problemCount ? `其余 ${problemCount - count} 张已跳过。` : ''));
+            setMessage(`已從表情庫清除 ${count} 張。` + (count < problemCount ? `其餘 ${problemCount - count} 張已跳過。` : ''));
             setConfirming(false);
             onRefreshed();
-        } catch { setError('未能完成清除，请重试。'); }
+        } catch { setError('未能完成清除，請重試。'); }
         finally { setRemoving(false); }
     };
     const close = () => { if (!removing) onClose(); };

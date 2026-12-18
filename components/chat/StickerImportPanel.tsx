@@ -119,22 +119,22 @@ export default function StickerImportPanel({
         let opened: StickerFiles | undefined;
         try {
             await source.current?.close();
-            setProgress('正在读取文件…');
+            setProgress('正在讀取文件…');
             opened = await openStickerFiles(files);
             if (!alive.current) {
                 await opened.close();
                 return;
             }
             source.current = opened;
-            if (!opened.items.length) throw new Error('没有找到可导入的图片');
+            if (!opened.items.length) throw new Error('沒有找到可匯入的圖片');
             const drafts: Draft[] = [];
             for (const [i, item] of opened.items.entries()) {
                 if (stopped.current) break;
-                setProgress('正在核对图片 ' + (i + 1) + ' / ' + opened.items.length);
+                setProgress('正在核對圖片 ' + (i + 1) + ' / ' + opened.items.length);
                 try {
                     drafts.push({ ...item, ...await prepareStickerImport(item) });
                 } catch {
-                    drafts.push({ ...item, hash: '', size: 0, error: '读取失败' });
+                    drafts.push({ ...item, hash: '', size: 0, error: '讀取失敗' });
                 }
             }
             if (!alive.current) return;
@@ -146,11 +146,11 @@ export default function StickerImportPanel({
             );
             setRows(drafts);
             setSummary(
-                (stopped.current ? '已停止读取。' : '') +
-                    (opened.ignored ? '已略过 ' + opened.ignored + ' 个非图片或加密文件。' : '')
+                (stopped.current ? '已停止讀取。' : '') +
+                    (opened.ignored ? '已略過 ' + opened.ignored + ' 個非圖片或加密文件。' : '')
             );
         } catch (e) {
-            if (alive.current) setSummary(e instanceof Error ? e.message : '无法读取文件');
+            if (alive.current) setSummary(e instanceof Error ? e.message : '無法讀取文件');
             trackEvent('批量导入表情', { 方式: mode, 结果: '失败' });
         } finally {
             working.current = false;
@@ -163,7 +163,7 @@ export default function StickerImportPanel({
     async function addFolder() {
         const name = folderName.trim();
         if (!name || working.current) return;
-        if (groups.some((g) => g.name === name)) { setSummary('已有同名文件夹，请在「导入到」中选择。'); return; }
+        if (groups.some((g) => g.name === name)) { setSummary('已有同名資料夾，請在「匯入到」中選擇。'); return; }
         working.current = true;
         setBusy(true);
         try {
@@ -177,7 +177,7 @@ export default function StickerImportPanel({
                 setSummary('');
             }
         } catch {
-            if (alive.current) setSummary('文件夹创建失败，请重试。');
+            if (alive.current) setSummary('資料夾建立失敗，請重試。');
         } finally {
             working.current = false;
             if (alive.current) setBusy(false);
@@ -210,14 +210,14 @@ export default function StickerImportPanel({
             }
             const result = !remaining.length ? '完成' : saved ? '部分完成' : stopped.current ? '取消' : '失败';
             trackEvent('批量导入表情', { 方式: '粘贴链接', 结果: result });
-            const message = '已导入 ' + saved + ' 条表情链接。' +
-                (invalid ? invalid + ' 行格式有误，请按「名称--图片链接」填写。' : '') +
-                (failed ? failed + ' 行保存失败，可重试。' : '') + (stopped.current ? '已停止。' : '');
+            const message = '已匯入 ' + saved + ' 條表情連結。' +
+                (invalid ? invalid + ' 行格式有誤，請按「名稱--圖片連結」填寫。' : '') +
+                (failed ? failed + ' 行儲存失敗，可重試。' : '') + (stopped.current ? '已停止。' : '');
             if (alive.current) { setLinks(remaining.join('\n')); setSummary(message); }
             if (saved) await onChange();
             if (alive.current && !remaining.length && !rows.length) onLinksSaved(destination || 'default', message);
         } catch {
-            if (alive.current) setSummary('表情列表刷新失败，重新打开表情库可查看已保存的链接。');
+            if (alive.current) setSummary('表情列表重新整理失敗，重新開啟表情庫可查看已儲存的連結。');
         } finally {
             working.current = false;
             if (alive.current) setBusy(false);
@@ -243,10 +243,10 @@ export default function StickerImportPanel({
             for (const [i, row] of rows.entries()) {
                 if (stopped.current) break;
                 if (row.done) continue;
-                setProgress('正在导入 ' + (i + 1) + ' / ' + rows.length);
+                setProgress('正在匯入 ' + (i + 1) + ' / ' + rows.length);
                 try {
                     let group = groups.find((g) => g.id === destination);
-                    if (destination && !group) throw new Error('目标分组已删除');
+                    if (destination && !group) throw new Error('目標分組已刪除');
                     if (!group) {
                         group = personal.get(row.group) || newPersonalGroup(row.group);
                         personal.set(row.group, group);
@@ -270,7 +270,7 @@ export default function StickerImportPanel({
                     };
                 } catch (error) {
                     failed++;
-                    next[i] = { ...row, error: error instanceof Error ? error.message : '写入失败' };
+                    next[i] = { ...row, error: error instanceof Error ? error.message : '寫入失敗' };
                     if ((error as Error)?.name === 'QuotaExceededError') {
                         stopped.current = true;
                         break;
@@ -290,19 +290,19 @@ export default function StickerImportPanel({
             if (alive.current) {
                 setRows(next);
                 setSummary(
-                    '已导入 ' +
+                    '已匯入 ' +
                         saved +
-                        ' 张，跳过重复 ' +
+                        ' 張，跳過重複 ' +
                         skipped +
-                        ' 张，失败 ' +
+                        ' 張，失敗 ' +
                         failed +
-                        ' 张。' +
+                        ' 張。' +
                         (stopped.current ? '已停止。' : '')
                 );
             }
         } catch (e) {
             trackEvent('批量导入表情', { 方式: kind.current, 结果: '失败' });
-            if (alive.current) setSummary(e instanceof Error ? e.message : '导入失败');
+            if (alive.current) setSummary(e instanceof Error ? e.message : '匯入失敗');
         } finally {
             try {
                 await onChange();
@@ -364,8 +364,8 @@ export default function StickerImportPanel({
                     if (value !== createFolder) setDestination(value);
                     setSummary('');
                 }}>
-                    <option value="">{pasting ? '默认分组' : '按文件夹分组 · 仅自己使用'}</option>
-                    <option value={createFolder}>＋ 新建文件夹…</option>
+                    <option value="">{pasting ? '預設分組' : '按資料夾分組 · 僅自己使用'}</option>
+                    <option value={createFolder}>＋ 新增資料夾…</option>
                     {groups.map((g) => (
                         <option key={g.id} value={g.id}>
                             {g.name}
@@ -383,15 +383,15 @@ export default function StickerImportPanel({
             {pasting ? <>
                 <label className="st-field">表情名稱和圖片連結
                     <textarea autoFocus rows={6} value={links} disabled={busy}
-                        placeholder={'开心--https://example.com/happy.gif\n抱抱--https://example.com/hug.png'}
+                        placeholder={'開心--https://example.com/happy.gif\n抱抱--https://example.com/hug.png'}
                         onChange={e => setLinks(e.target.value)} />
                 </label>
                 <p>每行一個「名稱--圖片連結」。同名表情會被覆蓋。</p>
                 <p role="status">{summary}</p>
                 <div className="st-actions">
-                    <button disabled={busy} onClick={back}>返回导入</button>
+                    <button disabled={busy} onClick={back}>返回匯入</button>
                     <button className="st-primary" disabled={busy || creating || !links.trim()}
-                        onClick={() => void saveLinks()}>导入链接</button>
+                        onClick={() => void saveLinks()}>匯入連結</button>
                 </div>
             </> : <>
             <label className="st-check">
@@ -418,7 +418,7 @@ export default function StickerImportPanel({
                                 <FilePreview item={item} />
                                 <div>
                                     <input
-                                        aria-label={'表情名称 ' + (i + 1)}
+                                        aria-label={'表情名稱 ' + (i + 1)}
                                         disabled={busy || item.done}
                                         value={item.name}
                                         onChange={(e) =>
@@ -436,7 +436,7 @@ export default function StickerImportPanel({
                                               (plan.duplicate
                                                   ? '同名同圖 · 跳過'
                                                   : plan.name !== item.name
-                                                    ? '保存为 ' + plan.name
+                                                    ? '儲存為 ' + plan.name
                                                     : destination
                                                       ? ''
                                                       : item.group)}

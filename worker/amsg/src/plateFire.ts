@@ -62,7 +62,7 @@ export const plateConsolidateHandler: FireKindHandler = {
   async beforeFire({ ctx, charId, taskMeta }) {
     const jobId = taskMeta[AMSG_JOB_ID_KEY];
     if (typeof jobId !== 'string' || !jobId) {
-      throw new Error(`门牌整理任务的 metadata 里没有 ${AMSG_JOB_ID_KEY}`);
+      throw new Error(`門牌整理任務的 metadata 裡沒有 ${AMSG_JOB_ID_KEY}`);
     }
 
     // 只能整个命名空间读回来再挑：`readState` 按 namespace 取，上游没有按 key 点名的

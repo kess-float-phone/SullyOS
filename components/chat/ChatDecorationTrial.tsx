@@ -57,7 +57,7 @@ export function ChatTrialControls({onReturn, onUse, onScroll}: {
     if (locked.current) return;
     locked.current = true; setSaving(true); setError('');
     try { await onUse(); }
-    catch (e) { setError(e instanceof Error ? e.message : '应用失败，请重试'); }
+    catch (e) { setError(e instanceof Error ? e.message : '應用失敗，請重試'); }
     finally { locked.current = false; setSaving(false); }
   };
   return root && createPortal(<>

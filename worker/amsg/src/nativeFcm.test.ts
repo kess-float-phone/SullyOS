@@ -41,7 +41,7 @@ describe('AMSG2 native FCM & third-party push transport', () => {
 
   it('第三方推送列表包含 WxPusher（推荐）、Bark、MeoW，且不向新用户展示 ntfy', () => {
     expect(THIRD_PARTY_PUSH_PROVIDERS.map(p => p.id)).toEqual(['wxpusher', 'bark', 'meow']);
-    expect(THIRD_PARTY_PUSH_PROVIDERS[0].label).toContain('WxPusher（推荐）');
+    expect(THIRD_PARTY_PUSH_PROVIDERS[0].label).toContain('WxPusher（推薦）');
   });
 
   it('支持直接粘贴 Bark / MeoW 完整链接或 WxPusher SPT 构造并解析 endpoint', () => {

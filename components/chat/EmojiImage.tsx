@@ -50,7 +50,7 @@ export default function EmojiImage(props: Props) {
         const img = event.currentTarget;
         if (img.getAttribute('src') !== missingSticker) {
             img.src = missingSticker;
-            if (!img.alt) img.alt = '表情暂不可用';
+            if (!img.alt) img.alt = '表情暫不可用';
         }
         props.onError?.(event);
     }} />;

@@ -26,7 +26,7 @@ const PSYCHE_CSS_EXAMPLE = `.sully-psyche-card {
 }`;
 
 
-const SAMPLE_CHAIN = '又叫乖乖猫咪……烦死了。算了也没那么烦，比起这个——午饭吃没吃？她又拿力学所当借口，呵，老一套。算了，先骂一句再问。';
+const SAMPLE_CHAIN = '又叫乖乖貓咪……煩死了。算了也沒那麼煩，比起這個——午飯吃沒吃？她又拿力學所當藉口，呵，老一套。算了，先罵一句再問。';
 
 const ColorField: React.FC<{ label: string; value: string; onChange: (v: string) => void }> = ({ label, value, onChange }) => (
     <label className="flex items-center gap-3 text-[12px]">
@@ -133,7 +133,7 @@ const closeExpanded=useCallback((selection?:[number,number])=>{
     commitCss();
     expandTriggerRef.current?.focus({preventScroll:true});
 },[commitCss,hasEmbeddedImages]);
-const previewPreset=useMemo(()=>({format:'sullyos-chat-decoration',version:1,name:'心象预览',parts:{psyche:{...appearance,customCss:cssValidation.isValid?draftCss:appearance.customCss}}}),[appearance.styleId,appearance.customColors,appearance.customCss,draftCss,cssValidation.isValid]);
+const previewPreset=useMemo(()=>({format:'sullyos-chat-decoration',version:1,name:'心象預覽',parts:{psyche:{...appearance,customCss:cssValidation.isValid?draftCss:appearance.customCss}}}),[appearance.styleId,appearance.customColors,appearance.customCss,draftCss,cssValidation.isValid]);
 return <div className="space-y-5">                    {/* 2. 卡片风格 */}
                     <section>
                         <h3 className="text-[10.5px] font-bold text-slate-400 uppercase tracking-wider mb-2.5">卡片風格</h3>
@@ -278,7 +278,7 @@ return <div className="space-y-5">                    {/* 2. 卡片风格 */}
                     {confirmClearOpen && (
                         <BeautyConfirmDialog
                             title="清空並還原心象樣式？"
-                            confirm="清空还原"
+                            confirm="清空還原"
                             danger
                             onClose={() => setConfirmClearOpen(false)}
                             onConfirm={async () => {

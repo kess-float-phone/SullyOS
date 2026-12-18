@@ -44,16 +44,16 @@ const EmotionSettingsPanel: React.FC<EmotionSettingsPanelProps> = ({
             )}
 
             <ApiSlotEditor
-                slotName="情绪副API"
+                slotName="情緒副API"
                 value={apiConfig.emotionApi}
                 onCommit={(next) => {
                     updateApiConfig({ emotionApi: next });
                     onSave?.({ enabled: isScheduleFeatureOn(char) });
                 }}
-                followButtonLabel="清空并回退主 API"
-                globalScopeNotice="全局共用 · 修改后对所有角色的情绪与意识流评估生效"
+                followButtonLabel="清空並回退主 API"
+                globalScopeNotice="全域共用 · 修改後對所有角色的情緒與意識流評估生效"
                 helperText="與日程開關聯動：日程開啟時自動啟用情緒評估。留空時自動使用主對話 API。"
-                meta={{ appId: 'chat', appName: '消息', charId: char.id, charName: char.name }}
+                meta={{ appId: 'chat', appName: '訊息', charId: char.id, charName: char.name }}
             />
 
             {/* Current buffs */}

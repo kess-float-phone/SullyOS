@@ -5760,7 +5760,7 @@ describe('即时对话终态失败的直发 error push', () => {
 
     expect(sent).toHaveLength(1);
     expect(sent[0].body.metadata.reason).toBe('empty-generation');
-    expect(sent[0].body.notification.body).toContain('没有生成内容');
+    expect(sent[0].body.notification.body).toBe('模型這一輪沒有生成內容，可以重新傳送一次。');
   });
 
   it('stale 跳过（一锤定音）→ 直发', async () => {

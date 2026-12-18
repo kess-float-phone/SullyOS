@@ -282,8 +282,8 @@ describe('救援页', () => {
       (document.getElementById('start') as HTMLButtonElement).click();
 
       const status = document.getElementById('status')!;
-      await vi.waitFor(() => expect(status.textContent).toMatch(/导出完成|导出失败/), { timeout: 3_000 });
-      expect(status.textContent).toContain('导出完成');
+      await vi.waitFor(() => expect(status.textContent).toMatch(/匯出完成|匯出失敗/), { timeout: 3_000 });
+      expect(status.textContent).toContain('匯出完成');
       expect((dom.window as any).__downloaded).toMatch(/^sullyos-amsg-rescue-\d{4}-\d{2}-\d{2}\.json$/);
 
       const blob: Blob = (dom.window as any).__blob;
@@ -302,7 +302,7 @@ describe('救援页', () => {
       const cards = document.querySelectorAll('.char');
       expect(Array.from(cards).map((card) => card.querySelector('h2')?.textContent)).toContain('测试角色');
       const c1 = Array.from(cards).find((card) => card.querySelector('h2')?.textContent === '测试角色')!;
-      (Array.from(c1.querySelectorAll('button')).find((b) => b.textContent?.includes('提示词')) as HTMLButtonElement).click();
+      (Array.from(c1.querySelectorAll('button')).find((b) => b.textContent?.includes('提示詞')) as HTMLButtonElement).click();
       expect((c1.querySelector('textarea') as HTMLTextAreaElement).value).toBe(firePack.template);
     } finally {
       dom.window.close();

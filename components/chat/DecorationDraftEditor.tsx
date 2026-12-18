@@ -96,10 +96,10 @@ export default function DecorationDraftEditor({getUsage,outfits=[],onOutfitsChan
    if(maker==='whitebox')flushSync(()=>setBusy(true));else setBusy(true);
    setError('');try{
    if(!canEditDecoration(combinedOrigin))throw Error('作者禁止二改');
-   if(share&&combinedOrigin.allowRedistribute===false)throw Error('作者禁止二次传播，这份作品不能投稿分享');
-   if(!draft.name.trim())throw Error('请填写预设名称');
+   if(share&&combinedOrigin.allowRedistribute===false)throw Error('作者禁止二次傳播，這份作品不能投稿分享');
+   if(!draft.name.trim())throw Error('請填寫預設名稱');
    const checkedCss=maker?checkWorkshopCss(maker,maker==='whitebox'?preview.parts.css||'':categoryCss):undefined;
-   if(maker==='avatar'&&!categoryCss.trim())throw Error('请先选择头像框图片或填写头像框 CSS');
+   if(maker==='avatar'&&!categoryCss.trim())throw Error('請先選擇大頭貼框圖片或填寫大頭貼框 CSS');
    const result=maker?projectWorkshopPreset({...preview,name:draft.name.trim()},maker):{...preview,name:draft.name.trim()};
    if(maker==='whitebox')result.parts.css=checkedCss;
    if(apply&&onApply){await onApply(result,combinedOrigin);return;}
@@ -110,11 +110,11 @@ export default function DecorationDraftEditor({getUsage,outfits=[],onOutfitsChan
    if(share&&onShareSaved)await onShareSaved(item._libraryId);else onSaved(item,list);
  }catch(e){
    if(maker==='whitebox'&&saveStage!=='done')trackWhiteboxSave(saveStage);
-   setError(e instanceof Error?e.message:'保存失败');
+   setError(e instanceof Error?e.message:'儲存失敗');
  }finally{setBusy(false);}};
  const choose=async(entry:WardrobeEntry)=>{if(!shelf)return;setBusy(true);setError('');try{
    const nextOrigin=await readDecorationOrigin(await entry.attributionKey());
-   if(!canEditDecoration(nextOrigin))throw Error('作者禁止二改，请回到装扮库整套应用这份作品。');
+   if(!canEditDecoration(nextOrigin))throw Error('作者禁止二改，請回到裝扮庫整套應用這份作品。');
    const next=validateDecoration(await (entry.readLocal || entry.read)());
    const embedded=embeddedWhiteboxParts(next.parts.css||'');
    const frameParts=(['user','ai'] as const).filter(side=>(shelf==='whitebox'&&embedded.has(side==='user'?'avatar:user':'avatar:ai')) || next.parts.bubbles?.[side].avatarDecoration);
@@ -149,7 +149,7 @@ export default function DecorationDraftEditor({getUsage,outfits=[],onOutfitsChan
      setDraft(old=>{const bubbles=structuredClone(old.parts.bubbles||PRESET_THEMES.default);if(next.parts.bubbles)for(const side of ['user','ai'] as const)for(const field of fields)(bubbles[side] as any)[field]=next.parts.bubbles[side][field];return {...old,parts:{...old.parts,...(next.parts.bubbles?{bubbles}:{}),css:replaceWorkshopCss(old.parts.css||'','avatar',css)}};});
     }else{
      const hasBubbleFrame=Boolean(next.parts.bubbles?.user.avatarDecoration||next.parts.bubbles?.ai.avatarDecoration);
-     if(!css.trim()&&!hasBubbleFrame)throw Error('这份预设没有头像框');
+     if(!css.trim()&&!hasBubbleFrame)throw Error('這份預設沒有大頭貼框');
      const targetSides=avatarShelfTarget==='both'?(['user','ai'] as const):([avatarShelfTarget] as const);
      setDraft(old=>{
       let bubbles=old.parts.bubbles?structuredClone(old.parts.bubbles):undefined;
@@ -170,7 +170,7 @@ export default function DecorationDraftEditor({getUsage,outfits=[],onOutfitsChan
    }
    else if(shelf==='background'){
     const cssBlock=(next.parts.css||'').match(backgroundBlock)?.[0];
-    if(!next.parts.background&&!cssBlock)throw Error('这份预设没有聊天背景');
+    if(!next.parts.background&&!cssBlock)throw Error('這份預設沒有聊天背景');
     setDraft(old=>({...old,parts:{...old.parts,background:next.parts.background||{image:null,style:'plain'},css:[withdrawWhiteboxParts(old.parts.css||'',['background']).trim(),cssBlock].filter(Boolean).join('\n')}}));
    }
    else if(shelf==='bubbles'&&next.parts.bubbles){
@@ -178,7 +178,7 @@ export default function DecorationDraftEditor({getUsage,outfits=[],onOutfitsChan
     const owned:WhiteboxPart[]=['bubbles',...frameParts.map(side=>side==='user'?'avatar:user' as const:'avatar:ai' as const)];
     setDraft(old=>({...old,parts:{...old.parts,...(old.parts.css?{css:withdrawWhiteboxParts(old.parts.css,owned)}:{}),bubbles:keepBubbleFrames(input,old.parts.bubbles)}}));
    }
-   else {const part=next.parts[shelf];if(part===undefined)throw Error('这份预设没有对应内容');setDraft(old=>({...old,parts:{...old.parts,...(old.parts.css?{css:shelf==='sound'?stripWhiteboxSoundDirective(old.parts.css):withdrawWhiteboxParts(old.parts.css,[shelf])}:{}),[shelf]:part}}));}
+   else {const part=next.parts[shelf];if(part===undefined)throw Error('這份預設沒有對應內容');setDraft(old=>({...old,parts:{...old.parts,...(old.parts.css?{css:shelf==='sound'?stripWhiteboxSoundDirective(old.parts.css):withdrawWhiteboxParts(old.parts.css,[shelf])}:{}),[shelf]:part}}));}
    if(!maker&&shelf==='avatar'){
     setOrigins(old=>{
      const copy={...old};
@@ -210,16 +210,16 @@ export default function DecorationDraftEditor({getUsage,outfits=[],onOutfitsChan
     }else setLabels(old=>({...old,[shelf]:entry.name}));
    }
    setShelf(null);setNotice('已加入搭配');setSideOpen(false);
- }catch(e){setError(e instanceof Error?e.message:'无法读取预设');}finally{setBusy(false);}};
+ }catch(e){setError(e instanceof Error?e.message:'無法讀取預設');}finally{setBusy(false);}};
  const matches=sources.filter(entry=>entry.kind==='chat-decoration'&&(!shelf||entry.categories?.includes(shelf))&&entry.name.toLocaleLowerCase().includes(query.toLocaleLowerCase()));
  const pageCount=Math.max(1,Math.ceil(matches.length/8));const currentPage=Math.min(page,pageCount-1);
- const loadOutfit=async(entry:WardrobeEntry)=>{setBusy(true);setError('');try{const nextOrigin=await readDecorationOrigin(await entry.attributionKey());if(!canEditDecoration(nextOrigin))throw Error('作者禁止二改');const next=validateDecoration(await (entry.readLocal || entry.read)());setDraft(next);setExtraCss('');setOrigins(Object.fromEntries(Object.keys(next.parts).map(key=>[key,nextOrigin])));setLabels({});setAvatarSideLabels({});const canReplace=entry.id.startsWith('local-chat-')&&canUpdateDecorationOriginal(nextOrigin);setLoadedOutfit(canReplace?{id:entry.id,canUpdate:true}:null);setUpdateOutfit(canReplace);setSideOpen(false);setOutfitOpen(false);setNotice('已载入搭配，点击应用搭配后才会更改角色。');}catch(e){setError(e instanceof Error?e.message:'读取失败');}finally{setBusy(false);}};
+ const loadOutfit=async(entry:WardrobeEntry)=>{setBusy(true);setError('');try{const nextOrigin=await readDecorationOrigin(await entry.attributionKey());if(!canEditDecoration(nextOrigin))throw Error('作者禁止二改');const next=validateDecoration(await (entry.readLocal || entry.read)());setDraft(next);setExtraCss('');setOrigins(Object.fromEntries(Object.keys(next.parts).map(key=>[key,nextOrigin])));setLabels({});setAvatarSideLabels({});const canReplace=entry.id.startsWith('local-chat-')&&canUpdateDecorationOriginal(nextOrigin);setLoadedOutfit(canReplace?{id:entry.id,canUpdate:true}:null);setUpdateOutfit(canReplace);setSideOpen(false);setOutfitOpen(false);setNotice('已載入搭配，點擊應用搭配後才會更改角色。');}catch(e){setError(e instanceof Error?e.message:'讀取失敗');}finally{setBusy(false);}};
  return createPortal(<div data-dress-guide={!maker?'outfit':undefined} className={`decoration-draft ${maker?'decoration-maker':'decoration-current'}`} role="dialog" aria-modal="true" aria-label={maker?`${shelves.find(([id])=>id===maker)?.[1]}製作器`:'我的搭配'}>
   <header><button data-dress-guide={!maker?'outfit-back':undefined} disabled={busy} onClick={onClose}>‹ 返回</button><strong>{maker?`${shelves.find(([id])=>id===maker)?.[1]}製作器`:'我的搭配'}</strong><button disabled={busy||locked} onClick={()=>save(!maker)}>{busy?'儲存中…':maker?'儲存預設':'應用搭配'}</button></header>
   <div className="decoration-composer-body"><div className="decoration-composer-preview">
    {!(busy && maker==='whitebox') && <BeautyPresetPreview data={renderedPreview} sceneScope={!maker||maker==='whitebox'?'all':'preset'}/>}
    {(!maker||maker==='whitebox')&&<button className="decoration-layout-orb" disabled={busy||(locked&&!personalOnly)} aria-label={personalOnly?'調整個人頭像':'調整佈局'} aria-expanded={layoutOpen} onClick={()=>setLayoutOpen(!layoutOpen)}><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"><path d="M4 7h16M4 17h16"/><rect x="7" y="4" width="4" height="6" rx="2"/><rect x="14" y="14" width="4" height="6" rx="2"/></svg><span>{personalOnly?'頭像':'佈局'}</span></button>}
-   {layoutOpen&&<aside className="decoration-layout-popover" aria-label="佈局浮窗"><header><div><strong>{personalOnly?'聊天頭像':'佈局微調'}</strong><small>{personalOnly?`僅對 ${characterName||'当前角色'} 生效，點選即儲存`:'邊調整，邊看效果'}</small></div><button aria-label="收起佈局浮窗" onClick={()=>setLayoutOpen(false)}>×</button></header><div className="decoration-layout-fields">
+   {layoutOpen&&<aside className="decoration-layout-popover" aria-label="佈局浮窗"><header><div><strong>{personalOnly?'聊天頭像':'佈局微調'}</strong><small>{personalOnly?`僅對 ${characterName||'當前角色'} 生效，點選即儲存`:'邊調整，邊看效果'}</small></div><button aria-label="收起佈局浮窗" onClick={()=>setLayoutOpen(false)}>×</button></header><div className="decoration-layout-fields">
     {personalOnly?<ChatAvatarControls value={renderedPreview.parts.layout||{}} onChange={applyPersonalAvatar}/>
      :<ChatLayoutSettings theme={{...theme,...LAYOUT_DEFAULTS,...draft.parts.layout}} updateTheme={patch=>setDraft(old=>({...old,parts:{...old.parts,layout:{...old.parts.layout,...patch}}}))}/>}
    </div></aside>}
@@ -228,7 +228,7 @@ export default function DecorationDraftEditor({getUsage,outfits=[],onOutfitsChan
   {!maker&&<button className="decoration-outfit-toggle" aria-label="開啟搭配收藏" aria-expanded={outfitOpen} onClick={()=>{setSideOpen(false);setLayoutOpen(false);setError('');setOutfitOpen(true);}}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M5 4h14v17l-7-4-7 4z"/><path d="M9 8h6"/></svg><span>收藏</span></button>}
   {!maker&&sideOpen&&<button className="decoration-side-scrim" aria-label="收起搭配側欄" onClick={()=>setSideOpen(false)}/>}
   <aside className="decoration-composer-controls" data-open={sideOpen}>{!maker&&<header className="decoration-side-header"><strong>我的選擇</strong><button aria-label="關閉搭配側欄" onClick={()=>setSideOpen(false)}>×</button></header>}{locked&&<p role="status">目前搭配包含禁止二改的作品。{personalOnly?'可點預覽旁的「頭像」，調整這段聊天裡的頭像。':'可以返回裝扮庫更換作品。'}</p>}
-   {!maker&&<p className="decoration-current-character">目前角色：{characterName||'当前角色'} · 點選預設搭配</p>}
+   {!maker&&<p className="decoration-current-character">目前角色：{characterName||'當前角色'} · 點選預設搭配</p>}
    {maker&&<label className="decoration-name">名稱<input disabled={busy} value={draft.name} maxLength={60} onChange={e=>setDraft({...draft,name:e.target.value})}/></label>}
    {(maker==='story'||maker==='date')&&onShareSaved&&<div><button className="decoration-save-outfit" disabled={busy||locked||combinedOrigin.allowRedistribute===false} onClick={()=>void save(false,true)}>儲存並投稿雲端</button><p>先儲存到本機，再確認作品、署名和使用規範。人工審核通過後獲得分享碼；公開展示需另行勾選。</p></div>}
    {canOverwriteOriginal
@@ -239,18 +239,18 @@ export default function DecorationDraftEditor({getUsage,outfits=[],onOutfitsChan
       ?<p className="decoration-save-hint">舊版收藏會保留，本次儲存為新版預設；之後編輯新預設即可開啟「更新原預設」。</p>
       :null)}
    {!maker&&<button className="decoration-save-outfit" disabled={busy||locked} onClick={()=>setSaveOpen(true)}>儲存目前搭配</button>}
-   {!maker&&<div className="decoration-current-grid">{shelves.filter(([id])=>id!=='schedule'&&id!=='journal'&&id!=='date'&&id!=='story'&&id!=='collaboration').map(([id,label])=><button key={id} disabled={busy||locked} onClick={()=>{setShelf(id);setQuery('');setPage(0);setError('');}}><span className="decoration-current-image"><DecorationMiniPreview preset={renderedPreview} category={id}/></span><small>{labels[id]||'当前使用'}</small><strong>{label}</strong></button>)}</div>}
-   {maker&&<div key={category} className="decoration-category-panel" aria-label={`${shelves.find(([id])=>id===category)?.[1]}设置`}>
+   {!maker&&<div className="decoration-current-grid">{shelves.filter(([id])=>id!=='schedule'&&id!=='journal'&&id!=='date'&&id!=='story'&&id!=='collaboration').map(([id,label])=><button key={id} disabled={busy||locked} onClick={()=>{setShelf(id);setQuery('');setPage(0);setError('');}}><span className="decoration-current-image"><DecorationMiniPreview preset={renderedPreview} category={id}/></span><small>{labels[id]||'當前使用'}</small><strong>{label}</strong></button>)}</div>}
+   {maker&&<div key={category} className="decoration-category-panel" aria-label={`${shelves.find(([id])=>id===category)?.[1]}設定`}>
     <details open className="decoration-composer-section"><summary>選擇預設</summary><button className="decoration-preset-choice" disabled={busy} onClick={()=>{setShelf(category);setQuery('');setPage(0);setError('');}}><span className="decoration-selected-thumb">{!(busy && maker==='whitebox') && <DecorationMiniPreview preset={renderedPreview} category={category}/>}</span><span className="decoration-selected-copy"><small>{labels[category]?'目前搭配':'效果預覽'}</small><strong>{labels[category]||`選擇${shelves.find(([id])=>id===category)?.[1]}預設`}</strong><em>點開挑選更多款式</em></span><span className="decoration-choice-arrow" aria-hidden="true">›</span></button></details>
     <details open className="decoration-composer-section"><summary>{category==='date'||category==='story'?'閱讀樣式':category==='sound'?'製作提示音':`${shelves.find(([id])=>id===category)?.[1]} CSS`}</summary>
      {category==='collaboration'&&<><p>全域協同工作外觀，不含任務記錄、上傳檔案或 API 設定。</p><label>基礎主題<select value={draft.parts.collaboration?.uiTheme||'sully'} onChange={e=>setDraft(old=>({...old,parts:{collaboration:{customCss:'',avatarMode:'theme',avatarStyle:'circle',...old.parts.collaboration,uiTheme:e.target.value as any}}}))}>{COLLABORATION_UI_THEMES.map(item=><option key={item.id} value={item.id}>{item.label}</option>)}</select></label></>}
      {category==='journal'&&<label>日記主題<select aria-label="日記主題" value={draft.parts.journal?.preset||'original'} onChange={e=>setDraft(old=>({...old,parts:{...old.parts,journal:{...old.parts.journal,preset:e.target.value as any}}}))}>{JOURNAL_APPEARANCE_PRESETS.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select></label>}
-     {category==='schedule'&&<div><p>全域樣式：同步桌面元件與聊天日程表，不更改日程內容。</p><label>日程配色<select aria-label="日程配色" value={draft.parts.schedule?.preset||'original'} onChange={e=>setDraft(old=>({...old,parts:{...old.parts,schedule:{...old.parts.schedule,preset:e.target.value as any}}}))}>{SCHEDULE_CARD_PRESETS.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}<option value="custom">自定义配色</option></select></label>{draft.parts.schedule?.preset==='custom'&&(['background','textColor','accentColor'] as const).map((key,index)=><label key={key}>{['背景（颜色或渐变）','文字颜色','强调色'][index]}<input value={draft.parts.schedule?.[key]||''} onChange={e=>setDraft(old=>({...old,parts:{...old.parts,schedule:{...old.parts.schedule,[key]:e.target.value}}}))}/></label>)}</div>}
+     {category==='schedule'&&<div><p>全域樣式：同步桌面元件與聊天日程表，不更改日程內容。</p><label>日程配色<select aria-label="日程配色" value={draft.parts.schedule?.preset||'original'} onChange={e=>setDraft(old=>({...old,parts:{...old.parts,schedule:{...old.parts.schedule,preset:e.target.value as any}}}))}>{SCHEDULE_CARD_PRESETS.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}<option value="custom">自訂配色</option></select></label>{draft.parts.schedule?.preset==='custom'&&(['background','textColor','accentColor'] as const).map((key,index)=><label key={key}>{['背景（顏色或漸變）','文字顏色','強調色'][index]}<input value={draft.parts.schedule?.[key]||''} onChange={e=>setDraft(old=>({...old,parts:{...old.parts,schedule:{...old.parts.schedule,[key]:e.target.value}}}))}/></label>)}</div>}
      {(category==='date'||category==='story')&&<label>閱讀樣式<select value={draft.parts[category]?.preset||'none'} onChange={e=>setDraft(old=>({...old,parts:{[category]:{...old.parts[category],preset:e.target.value}}} as DecorationPreset))}>{MEETING_APPEARANCES.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select><small>選擇閱讀底稿後，可在下方編寫 CSS；「無」恢復原介面。</small></label>}
      {category==='sound'?<WhiteboxSoundEditor sound={draft.parts.sound||null} bound={false} showBind={false} onChangeSound={sound=>setDraft(old=>({...old,parts:{...old.parts,sound}}))} onChangeBound={()=>{}}/>:<>
-      <button onClick={async()=>{try{await navigator.clipboard.writeText(workshopPrompt(category));setNotice('已复制当前分类提示词');}catch{setError('复制失败');}}}>複製 AI 提示詞</button>
+      <button onClick={async()=>{try{await navigator.clipboard.writeText(workshopPrompt(category));setNotice('已複製當前分類提示詞');}catch{setError('複製失敗');}}}>複製 AI 提示詞</button>
       {category==='avatar'&&<AvatarFrameImageEditor css={categoryCss} disabled={busy} onChange={setCategoryCss} onBusy={setBusy} onError={setError}/>}
-      {category==='background'&&<label>選擇桌布<input type="file" accept="image/*" disabled={busy} onChange={async e=>{const file=e.target.files?.[0];if(!file)return;try{if(file.size>12*1024*1024)throw Error('请选择 12 MB 以内的图片');const {blobToDataUrl}=await import('../../utils/blobRef');const image=await blobToDataUrl(file);setDraft(old=>({...old,parts:{...old.parts,background:{image,style:old.parts.background?.style||'plain'}}}));}catch(e){setError(e instanceof Error?e.message:'图片读取失败');}}}/></label>}
+      {category==='background'&&<label>選擇桌布<input type="file" accept="image/*" disabled={busy} onChange={async e=>{const file=e.target.files?.[0];if(!file)return;try{if(file.size>12*1024*1024)throw Error('請選擇 12 MB 以內的圖片');const {blobToDataUrl}=await import('../../utils/blobRef');const image=await blobToDataUrl(file);setDraft(old=>({...old,parts:{...old.parts,background:{image,style:old.parts.background?.style||'plain'}}}));}catch(e){setError(e instanceof Error?e.message:'圖片讀取失敗');}}}/></label>}
       {category==='profile'&&<details><summary>名片選擇器</summary><code style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{PROFILE_SELECTORS.join('\n')}</code></details>}
       <CssCodeEditor disabled={busy} aria-label={`${shelves.find(([id])=>id===category)?.[1]} CSS`} spellCheck={false} value={categoryCss} onChange={setCategoryCss} placeholder={category==='psyche'?'.sully-psyche-card { }':category==='background'?'.sully-chat-root { background: #f5f5f5; }':'在這裡編寫或貼上 CSS'}/>
       {category==='whitebox'&&<div className="decoration-extra-css"><span className="decoration-extra-css-title">追加 CSS</span><CssCodeEditor disabled={busy} aria-label="追加 CSS" spellCheck={false} value={extraCss} onChange={setExtraCss}/></div>}
@@ -261,9 +261,9 @@ export default function DecorationDraftEditor({getUsage,outfits=[],onOutfitsChan
    {combinedOrigin.credit&&<p>來源署名：{combinedOrigin.credit}</p>}{error&&<p role="alert">{error}</p>}{notice&&<p role="status">{notice}</p>}
   </aside></div>
   {!maker&&outfitOpen&&<OutfitCollection getUsage={getUsage} entries={outfits} busy={busy} error={error} onClose={()=>setOutfitOpen(false)} onChoose={entry=>void loadOutfit(entry)} onDelete={setDeleteOutfit} onSave={()=>setSaveOpen(true)}/> }
-  {deleteOutfit&&<BeautyConfirmDialog title="刪除這套搭配？" confirm="删除" danger onClose={()=>setDeleteOutfit(null)} onConfirm={async()=>{await deleteLibraryDecoration(deleteOutfit.id);await onOutfitsChange?.();}}><p>只移除搭配收藏，已應用的效果和各部件原件會保留。</p></BeautyConfirmDialog>}
-  {saveOpen&&<BeautyConfirmDialog title="儲存目前搭配" confirm="保存到搭配栏" onClose={()=>setSaveOpen(false)} onConfirm={async()=>{if(!canEditDecoration(combinedOrigin))throw Error("作者禁止二改");if(!draft.name.trim())throw Error("请填写搭配名称");const result={...preview,name:draft.name.trim()};await saveLibraryDecoration(result,remixOrigin(combinedOrigin),loadedOutfit?.canUpdate&&updateOutfit?loadedOutfit.id:undefined,'outfit');trackBeauty('save','outfit');await onOutfitsChange?.();setNotice(loadedOutfit?.canUpdate&&updateOutfit?'已更新原搭配':'已保存到搭配栏');}}><p>儲存這次組合，下次可以整套應用。</p><label>搭配名稱<input aria-label="搭配名稱" maxLength={60} value={draft.name} onChange={e=>setDraft({...draft,name:e.target.value})}/></label>{loadedOutfit?.canUpdate&&<label className="flex items-center gap-2 mt-2"><Switch size="sm" disabled={busy} checked={updateOutfit} onChange={setUpdateOutfit}/>更新原搭配，否則另存一份</label>}</BeautyConfirmDialog>}
-  {editCurrentPsyche&&<DecorationDraftEditor preset={projectWorkshopPreset({...draft,name:'当前心象'},'psyche')} origin={combinedOrigin} theme={theme} sources={sources} maker="psyche" onOpenWorkshop={onOpenWorkshop} onClose={()=>setEditCurrentPsyche(false)} onSaved={next=>{setDraft(old=>({...old,parts:{...old.parts,...(old.parts.css?{css:withdrawWhiteboxParts(old.parts.css,['psyche'])}:{}),psyche:next.parts.psyche}}));setEditCurrentPsyche(false);setShelf(null);void onOutfitsChange?.().catch(()=>setError('心象已保存，预设库刷新失败，请重新打开。'));setNotice('心象已保存到预设库；应用搭配后更新角色。');}}/>}
+  {deleteOutfit&&<BeautyConfirmDialog title="刪除這套搭配？" confirm="刪除" danger onClose={()=>setDeleteOutfit(null)} onConfirm={async()=>{await deleteLibraryDecoration(deleteOutfit.id);await onOutfitsChange?.();}}><p>只移除搭配收藏，已應用的效果和各部件原件會保留。</p></BeautyConfirmDialog>}
+  {saveOpen&&<BeautyConfirmDialog title="儲存目前搭配" confirm="儲存到搭配欄" onClose={()=>setSaveOpen(false)} onConfirm={async()=>{if(!canEditDecoration(combinedOrigin))throw Error("作者禁止二改");if(!draft.name.trim())throw Error("請填寫搭配名稱");const result={...preview,name:draft.name.trim()};await saveLibraryDecoration(result,remixOrigin(combinedOrigin),loadedOutfit?.canUpdate&&updateOutfit?loadedOutfit.id:undefined,'outfit');trackBeauty('save','outfit');await onOutfitsChange?.();setNotice(loadedOutfit?.canUpdate&&updateOutfit?'已更新原搭配':'已儲存到搭配欄');}}><p>儲存這次組合，下次可以整套應用。</p><label>搭配名稱<input aria-label="搭配名稱" maxLength={60} value={draft.name} onChange={e=>setDraft({...draft,name:e.target.value})}/></label>{loadedOutfit?.canUpdate&&<label className="flex items-center gap-2 mt-2"><Switch size="sm" disabled={busy} checked={updateOutfit} onChange={setUpdateOutfit}/>更新原搭配，否則另存一份</label>}</BeautyConfirmDialog>}
+  {editCurrentPsyche&&<DecorationDraftEditor preset={projectWorkshopPreset({...draft,name:'目前心象'},'psyche')} origin={combinedOrigin} theme={theme} sources={sources} maker="psyche" onOpenWorkshop={onOpenWorkshop} onClose={()=>setEditCurrentPsyche(false)} onSaved={next=>{setDraft(old=>({...old,parts:{...old.parts,...(old.parts.css?{css:withdrawWhiteboxParts(old.parts.css,['psyche'])}:{}),psyche:next.parts.psyche}}));setEditCurrentPsyche(false);setShelf(null);void onOutfitsChange?.().catch(()=>setError('心象已儲存，預設庫重新整理失敗，請重新開啟。'));setNotice('心象已儲存到預設庫；應用搭配後更新角色。');}}/>}
   {shelf&&<div className="decoration-shelf-overlay"><section role="dialog" aria-modal="true" aria-label="選擇搭配預設"><header><strong>{shelves.find(([id])=>id===shelf)?.[1]}</strong><button disabled={busy} onClick={()=>setShelf(null)}>關閉</button></header>{!maker&&shelf==='avatar'&&<div className="decoration-avatar-target" role="group" aria-label="頭像框給誰用">{AVATAR_FRAME_TARGETS.map(([id,label])=><button key={id} type="button" disabled={busy} aria-pressed={avatarShelfTarget===id} onClick={()=>setAvatarShelfTarget(id)}>{label}</button>)}</div>}{!maker&&shelf==='psyche'&&<button disabled={busy||locked} onClick={()=>setEditCurrentPsyche(true)}>編輯並另存目前心象</button>}<input type="search" aria-label="搜尋搭配預設" placeholder="搜尋預設名稱" value={query} onChange={e=>{setQuery(e.target.value);setPage(0);}}/><div className="decoration-shelf-results decoration-shelf-grid">{matches.slice(currentPage*8,currentPage*8+8).map(entry=><DecorationPresetThumb getUsage={getUsage} key={entry.id} entry={entry} category={shelf} disabled={busy} onChoose={()=>{void choose(entry);}}/>)}{!matches.length&&<p>暫無對應預設，請先在裝扮庫匯入或儲存。</p>}</div>{error&&<p role="alert">{error}</p>}<footer><button disabled={busy||currentPage===0} onClick={()=>setPage(currentPage-1)}>上一頁</button><span>{currentPage+1} / {pageCount}</span><button disabled={busy||currentPage+1>=pageCount} onClick={()=>setPage(currentPage+1)}>下一頁</button></footer></section></div>}
  </div>,document.body);
 }

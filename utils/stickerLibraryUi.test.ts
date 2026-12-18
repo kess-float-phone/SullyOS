@@ -115,7 +115,7 @@ it('imports files and a downloaded ZIP through the manager controls and only rep
         if (folderName) {
             const target = document.querySelector<HTMLSelectElement>('.st-work select')!;
             await act(async () => {
-                target.value = Array.from(target.options).find(option => option.textContent?.includes('新建文件夹'))!.value;
+                target.value = Array.from(target.options).find(option => option.textContent?.includes('新增資料夾'))!.value;
                 target.dispatchEvent(new Event('change', { bubbles: true }));
             });
             const name = document.querySelector<HTMLInputElement>('.st-new-folder input')!;
@@ -152,7 +152,7 @@ it('imports files and a downloaded ZIP through the manager controls and only rep
         const before = await DB.getEmojis();
         await click('刪除');
         await click('確定刪除');
-        await wait(() => expect(document.body.textContent).toContain('已删除 2 张'));
+        await wait(() => expect(document.body.textContent).toContain('已刪除 2 張'));
         expect(await DB.getEmojis()).toHaveLength(0);
         await click('匯入');
         await pick('.zip,application/zip', [downloaded!]);
@@ -165,15 +165,15 @@ it('imports files and a downloaded ZIP through the manager controls and only rep
         });
         await wait(() => expect(roleGroup.getAttribute('aria-checked')).toBe('true'));
         expect((await DB.getEmojiCategories())[0].allowedCharacterIds).toEqual(['test']);
-        await click('选择角色角色私密名称');
+        await click('選擇角色角色私密名称');
         expect(document.querySelectorAll('.st-picker-list button')).toHaveLength(30);
-        await click('按分组筛选 · 全部角色');
+        await click('按分組篩選 · 全部角色');
         await click('最后一个分组');
         await click('角色私密名称最后一个分组');
         expect(roleGroup.getAttribute('aria-checked')).toBe('false');
         expect(document.body.textContent).toContain('另一个模型');
         expect(vision).not.toHaveBeenCalled();
-        await click('表情库');
+        await click('表情庫');
         await click('選擇');
         await click('全選目前結果');
         await click('看圖起名');
@@ -196,7 +196,7 @@ it('imports files and a downloaded ZIP through the manager controls and only rep
         );
         await click('一鍵起名');
         await wait(() =>
-            expect(document.querySelector<HTMLInputElement>('[aria-label="一个私密名字的新名称"]')?.value).toBe(
+            expect(document.querySelector<HTMLInputElement>('[aria-label="一个私密名字的新名稱"]')?.value).toBe(
                 '新建议名'
             )
         );
@@ -209,14 +209,14 @@ it('imports files and a downloaded ZIP through the manager controls and only rep
         await click('重試剩餘 1 張');
         await wait(() =>
             expect(
-                document.querySelector<HTMLInputElement>('[aria-label="一个私密名字 2的新名称"]')?.value
+                document.querySelector<HTMLInputElement>('[aria-label="一个私密名字 2的新名稱"]')?.value
             ).toBe('新建议名 2')
         );
         expect(vision).toHaveBeenCalledTimes(2);
         expect(imagesSent(1)).toBe(1);
         expect(JSON.stringify(vision.mock.calls)).toContain('https://model.test/v1/chat/completions');
         expect(JSON.stringify(vision.mock.calls)).toContain('data:image/png;base64,');
-        await click('保存选定名称');
+        await click('儲存選定名稱');
         await wait(() => expect(document.querySelector('[aria-label="新建议名"]')).toBeTruthy());
         expect(track.mock.calls).toContainEqual(['表情看图起名', { 结果: '完成' }]);
         expect(track.mock.calls).toContainEqual(['批量导入表情', { 方式: '本地选图', 结果: '完成' }]);
@@ -241,13 +241,13 @@ it('imports files and a downloaded ZIP through the manager controls and only rep
             });
         };
         await paste('坏格式\n新建议名--https://private.example/a--b.png');
-        await click('导入链接');
+        await click('匯入連結');
         await wait(() => expect(document.querySelector('textarea')?.value).toBe('坏格式'));
-        expect(document.body.textContent).toContain('1 行格式有误');
+        expect(document.body.textContent).toContain('1 行格式有誤');
         const restored = (await DB.getEmojis()).find(row => row.name === '新建议名');
         expect(restored).toMatchObject({ url: 'https://private.example/a--b.png', categoryId: folder.id });
         await paste('修好--https://private.example/ok.gif');
-        await click('导入链接');
+        await click('匯入連結');
         await wait(() => expect(document.querySelector('.st-library .st-top h1')?.textContent).toBe('表情管理'));
         expect(document.querySelector('.st-picker-trigger strong')?.textContent).toBe('我的文件夹');
         expect(button('修好')).toBeDefined();

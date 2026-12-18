@@ -193,7 +193,7 @@ const OrderSummary: React.FC<{ data: any }> = ({ data }) => {
     return (
         <div className="space-y-2">
             <div className="flex items-center justify-between">
-                <span className="text-[10px] text-[#16386F]/70 font-bold uppercase">订单</span>
+                <span className="text-[10px] text-[#16386F]/70 font-bold uppercase">訂單</span>
                 {status && <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-[#F2ECDD] text-[#16386F] font-bold">{status}</span>}
             </div>
             {orderId && <div className="text-[11px] text-slate-500 font-mono">#{orderId}</div>}
@@ -201,7 +201,7 @@ const OrderSummary: React.FC<{ data: any }> = ({ data }) => {
             {items && items.length > 0 && (
                 <div className="bg-white/70 rounded-lg overflow-hidden border border-[#EFE9DC]">
                     {items.slice(0, 5).map((it, i) => <MenuItemRow key={i} item={it} />)}
-                    {items.length > 5 && <div className="text-[10px] text-slate-400 text-center py-1.5">还有 {items.length - 5} 項…</div>}
+                    {items.length > 5 && <div className="text-[10px] text-slate-400 text-center py-1.5">還有 {items.length - 5} 項…</div>}
                 </div>
             )}
             {total != null && (
@@ -234,7 +234,7 @@ const StoreList: React.FC<{ data: any }> = ({ data }) => {
         <div className="space-y-1.5">
             <div className="text-[10px] text-[#16386F]/70 font-bold uppercase">附近門店</div>
             {stores.slice(0, 5).map((s, i) => {
-                const name = pickFirst<string>(s, ['deptName', 'name', 'storeName', 'shopName']) || '瑞幸门店';
+                const name = pickFirst<string>(s, ['deptName', 'name', 'storeName', 'shopName']) || '瑞幸門店';
                 const addr = pickFirst<string>(s, ['address', 'storeAddress', 'shopAddress']);
                 // 瑞幸 distance 单位是千米 (number, 如 8.2038)
                 const distance = pickFirst<any>(s, ['distance', 'distanceM']);
@@ -248,7 +248,7 @@ const StoreList: React.FC<{ data: any }> = ({ data }) => {
                     </div>
                 );
             })}
-            {stores.length > 5 && <div className="text-[10px] text-slate-400 text-center">还有 {stores.length - 5} 家門店…</div>}
+            {stores.length > 5 && <div className="text-[10px] text-slate-400 text-center">還有 {stores.length - 5} 家門店…</div>}
         </div>
     );
 };
@@ -459,7 +459,7 @@ const AddressList: React.FC<{ data: any }> = ({ data }) => {
         <div className="space-y-1.5">
             <div className="text-[10px] text-[#16386F]/70 font-bold uppercase">📍 收貨地址</div>
             {list.slice(0, 5).map((a, i) => {
-                const name = pickFirst<string>(a, ['contactName', 'name', 'consignee', 'consigneeName']) || '收货人';
+                const name = pickFirst<string>(a, ['contactName', 'name', 'consignee', 'consigneeName']) || '收貨人';
                 const phone = pickFirst<string>(a, ['phone', 'mobile', 'tel', 'contactPhone', 'consigneePhone']);
                 const addr = pickFirst<string>(a, ['fullAddress', 'address', 'detailAddress', 'consigneeAddress']);
                 const tag = pickFirst<string>(a, ['tag', 'label', 'addressTag', 'addressType']);
@@ -475,7 +475,7 @@ const AddressList: React.FC<{ data: any }> = ({ data }) => {
                     </div>
                 );
             })}
-            {list.length > 5 && <div className="text-[10px] text-slate-400 text-center">还有 {list.length - 5} 條…</div>}
+            {list.length > 5 && <div className="text-[10px] text-slate-400 text-center">還有 {list.length - 5} 條…</div>}
         </div>
     );
 };
@@ -512,9 +512,9 @@ const TextResultCard: React.FC<{ text: string; toolName: string }> = ({ text, to
     const [expanded, setExpanded] = useState(false);
     const preview = text.length > 240 ? text.slice(0, 240) + '…' : text;
     const isLong = text.length > 240;
-    const label = /coupon|券/i.test(toolName) ? '优惠券文本'
-        : /menu|product|商品|菜单/i.test(toolName) ? '菜单文本'
-        : '文本结果';
+    const label = /coupon|券/i.test(toolName) ? '優惠券文本'
+        : /menu|product|商品|菜单/i.test(toolName) ? '選單文本'
+        : '文本結果';
     return (
         <div className="bg-white/80 rounded-lg border border-[#EFE9DC] p-2.5">
             <div className="text-[10px] text-[#16386F]/70 font-bold uppercase mb-1">{label}</div>
@@ -539,7 +539,7 @@ const isLuckinEnvelope = (v: any): boolean => {
 
 const EnvelopeNotice: React.FC<{ data: any }> = ({ data }) => {
     const ok = data?.success === true || data?.code === 200 || data?.code === '200' || data?.code === 0;
-    const msg = data?.message || data?.msg || data?.errMsg || (ok ? '请求成功，但没有返回数据' : '请求失败');
+    const msg = data?.message || data?.msg || data?.errMsg || (ok ? '請求成功，但沒有返回資料' : '請求失敗');
     const code = data?.code ?? data?.errorCode;
     const traceId = data?.traceId;
     return (
@@ -732,7 +732,7 @@ const LuckinCard: React.FC<LuckinCardProps> = ({ toolName, args, result, error, 
                     <div className="text-[9px] text-white/70 font-mono truncate">{toolName}</div>
                 </div>
                 {isError ? (
-                    <span className="text-[9px] px-1.5 py-0.5 bg-red-100 text-red-600 rounded-full font-bold">失败</span>
+                    <span className="text-[9px] px-1.5 py-0.5 bg-red-100 text-red-600 rounded-full font-bold">失敗</span>
                 ) : (
                     <span className="text-[9px] px-1.5 py-0.5 bg-white/80 text-[#0B1F3A] rounded-full font-bold">已返回</span>
                 )}

@@ -605,13 +605,13 @@ const SullyPayMark: React.FC<{ className?: string }> = ({ className }) => (
 
 // ─── 生活记录代记卡（角色 [[LIFE:...]] 落库后插入；用户可确认 / 否决）───
 const LIFE_CARD_STYLE: Record<string, { icon: string; ring: string; bg: string; label: string }> = {
-    diet: { icon: '🥗', ring: '#86efac', bg: 'linear-gradient(135deg,#f0fdf4 0%,#dcfce7 100%)', label: '饮食' },
-    water: { icon: '💧', ring: '#7dd3fc', bg: 'linear-gradient(135deg,#f0f9ff 0%,#e0f2fe 100%)', label: '饮水' },
+    diet: { icon: '🥗', ring: '#86efac', bg: 'linear-gradient(135deg,#f0fdf4 0%,#dcfce7 100%)', label: '飲食' },
+    water: { icon: '💧', ring: '#7dd3fc', bg: 'linear-gradient(135deg,#f0f9ff 0%,#e0f2fe 100%)', label: '飲水' },
     sleep: { icon: '💤', ring: '#a5b4fc', bg: 'linear-gradient(135deg,#eef2ff 0%,#e0e7ff 100%)', label: '睡眠' },
     period: { icon: '🌙', ring: '#fda4af', bg: 'linear-gradient(135deg,#fff1f2 0%,#ffe4e6 100%)', label: '生理期' },
-    med: { icon: '💊', ring: '#5eead4', bg: 'linear-gradient(135deg,#f0fdfa 0%,#ccfbf1 100%)', label: '药盒' },
-    expense: { icon: '🧾', ring: '#fcd34d', bg: 'linear-gradient(135deg,#fffbeb 0%,#fef3c7 100%)', label: '记账' },
-    exercise: { icon: '🏃', ring: '#6ee7b7', bg: 'linear-gradient(135deg,#ecfdf5 0%,#d1fae5 100%)', label: '锻炼' },
+    med: { icon: '💊', ring: '#5eead4', bg: 'linear-gradient(135deg,#f0fdfa 0%,#ccfbf1 100%)', label: '藥盒' },
+    expense: { icon: '🧾', ring: '#fcd34d', bg: 'linear-gradient(135deg,#fffbeb 0%,#fef3c7 100%)', label: '記賬' },
+    exercise: { icon: '🏃', ring: '#6ee7b7', bg: 'linear-gradient(135deg,#ecfdf5 0%,#d1fae5 100%)', label: '鍛鍊' },
     custom: { icon: '✦', ring: '#d8b4fe', bg: 'linear-gradient(135deg,#faf5ff 0%,#f3e8ff 100%)', label: '日常' },
 };
 
@@ -624,7 +624,7 @@ const LifeRecordCard: React.FC<{
 }> = ({ m, charName, commonLayout, selectionMode, onResolveLifeRecord }) => {
     const meta = m.metadata || {};
     const style = LIFE_CARD_STYLE[meta.module as string] || LIFE_CARD_STYLE.exercise;
-    const summary: string = meta.summary || '生活记录';
+    const summary: string = meta.summary || '生活記錄';
     const isDuplicate: boolean = !!meta.duplicate;
     const reviewStatus: 'active' | 'confirmed' | 'rejected' = meta.reviewStatus || 'active';
     const canResolve = !isDuplicate && reviewStatus === 'active' && !!onResolveLifeRecord && !selectionMode;
@@ -1017,7 +1017,7 @@ const Like520ChatCard: React.FC<{ data: any }> = ({ data }) => {
                     >
                         <button
                             onClick={() => setOpen(false)}
-                            title="关闭"
+                            title="關閉"
                             style={{
                                 position: 'absolute', top: 10, right: 10, zIndex: 5,
                                 width: 30, height: 30, borderRadius: '50%',
@@ -1672,10 +1672,10 @@ const MessageItem = React.memo(({
             const durationSec = Math.max(1, Number(m.metadata?.durationSec || 0));
             const turnCount = Math.max(1, Number(m.metadata?.turnCount || 1));
             const durationText = `${String(Math.floor(durationSec / 60)).padStart(2, '0')}:${String(durationSec % 60).padStart(2, '0')}`;
-            const callMemo = String(m.metadata?.keepsakeLine || `“今天这通电话，我会记很久。” —— ${m.metadata?.characterName || charName}`);
+            const callMemo = String(m.metadata?.keepsakeLine || `「今天這通電話，我會記很久。」 —— ${m.metadata?.characterName || charName}`);
             const memoTitle = m.metadata?.characterName || charName;
             const memoAvatar = m.metadata?.characterAvatar || charAvatar;
-            const timeHint = durationSec <= 240 ? '差不多是一杯咖啡的时间' : '像听完一首喜欢的歌再多一点';
+            const timeHint = durationSec <= 240 ? '差不多是一杯咖啡的時間' : '像聽完一首喜歡的歌再多一點';
 
             return (
                 <div className={`flex items-center w-full ${selectionMode ? 'pl-8' : ''} animate-fade-in relative transition-[padding] duration-300`}>
@@ -1716,9 +1716,9 @@ const MessageItem = React.memo(({
                 <div className="flex justify-center my-6 px-10 w-full" {...interactionProps}>
                     <div className="sully-chat-system-notice flex items-center gap-1.5 bg-white/60 bg-slate-200/40 backdrop-blur-md text-slate-500 px-3 py-1 rounded-full shadow-sm border border-slate-200/70 border-white/20 select-none cursor-pointer active:scale-95 transition-transform">
                         {/* Optional Icon based on content */}
-                        <img src={displayText.includes('任务') ? 'https://cdnjs.cloudflare.com/ajax/libs/twemoji/14.0.2/72x72/2728.png' :
-                        displayText.includes('纪念日') || displayText.includes('Event') ? 'https://cdnjs.cloudflare.com/ajax/libs/twemoji/14.0.2/72x72/1f4c5.png' :
-                        displayText.includes('转账') ? 'https://cdnjs.cloudflare.com/ajax/libs/twemoji/14.0.2/72x72/1f4b0.png' : 'https://cdnjs.cloudflare.com/ajax/libs/twemoji/14.0.2/72x72/1f514.png'} alt="" className="w-4 h-4" />
+                        <img src={(displayText.includes('任务') || displayText.includes('任務')) ? 'https://cdnjs.cloudflare.com/ajax/libs/twemoji/14.0.2/72x72/2728.png' :
+                        (displayText.includes('纪念日') || displayText.includes('紀念日')) || displayText.includes('Event') ? 'https://cdnjs.cloudflare.com/ajax/libs/twemoji/14.0.2/72x72/1f4c5.png' :
+                        (displayText.includes('转账') || displayText.includes('轉帳')) ? 'https://cdnjs.cloudflare.com/ajax/libs/twemoji/14.0.2/72x72/1f4b0.png' : 'https://cdnjs.cloudflare.com/ajax/libs/twemoji/14.0.2/72x72/1f514.png'} alt="" className="w-4 h-4" />
                         <span className="text-[10px] font-medium tracking-wide">{displayText}</span>
                     </div>
                 </div>
@@ -2241,10 +2241,10 @@ const MessageItem = React.memo(({
         // 来自小程序的卡片 (proposal / cart / candidate) → 主聊天里只渲染一张漂亮的"刷卡"占位
         // 真实可交互内容只在小程序界面里展示, 主聊天里点小程序按钮回到那个界面看。
         if (kind === 'proposal' || kind === 'cart' || kind === 'candidate' || meta.fromMcdMiniApp) {
-            const label = kind === 'proposal' ? '推荐了几样'
-                : kind === 'cart' ? '想下单的购物车'
-                : kind === 'candidate' ? '问问意见'
-                : '麦当劳卡片';
+            const label = kind === 'proposal' ? '推薦了幾樣'
+                : kind === 'cart' ? '想下單的購物車'
+                : kind === 'candidate' ? '問問意見'
+                : '麥當勞卡片';
             const summary = kind === 'proposal' && Array.isArray(meta.mcdProposal?.items)
                 ? `${meta.mcdProposal.items.length} 件: ${meta.mcdProposal.items.slice(0, 3).map((i: any) => i.name).join(' / ')}${meta.mcdProposal.items.length > 3 ? '…' : ''}`
                 : kind === 'cart' && Array.isArray(meta.mcdCartItems)
@@ -2292,9 +2292,9 @@ const MessageItem = React.memo(({
         const kind = meta.luckinCardKind;
         // 来自小程序的卡片 (proposal / cart / candidate) → 主聊天里只渲染一张"刷卡"占位
         if (kind === 'proposal' || kind === 'cart' || kind === 'candidate' || meta.fromLuckinMiniApp) {
-            const label = kind === 'proposal' ? '推荐了几样'
-                : kind === 'cart' ? '想下单的购物车'
-                : kind === 'candidate' ? '问问意见'
+            const label = kind === 'proposal' ? '推薦了幾樣'
+                : kind === 'cart' ? '想下單的購物車'
+                : kind === 'candidate' ? '問問意見'
                 : '瑞幸卡片';
             const summary = kind === 'proposal' && Array.isArray(meta.luckinProposal?.items)
                 ? `${meta.luckinProposal.items.length} 件: ${meta.luckinProposal.items.slice(0, 3).map((i: any) => i.name).join(' / ')}${meta.luckinProposal.items.length > 3 ? '…' : ''}`
@@ -2352,10 +2352,10 @@ const MessageItem = React.memo(({
     if (m.type === 'vr_card') {
         const md: any = m.metadata || {};
         const roomNameMap: Record<string, string> = {
-            library: '图书馆', music: '听歌房', guestbook: '留言簿', gym: '娱乐室', postoffice: '邮局', theater: '剧院', signal: '信号坠落处', sar: 'SAR 活动空间',
+            library: '圖書館', music: '聽歌房', guestbook: '留言簿', gym: '娛樂室', postoffice: '郵局', theater: '劇院', signal: '訊號墜落處', sar: 'SAR 活動空間',
         };
         const roomInfo = { name: roomNameMap[md.room] || '彼方' };
-        const activity: string = md.activity || '在彼方度过了一段时间。';
+        const activity: string = md.activity || '在彼方度過了一段時間。';
         const excerpts: string[] = Array.isArray(md.annotationExcerpts) ? md.annotationExcerpts : [];
         const timeStr = new Date(m.timestamp).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
         const sarNote: any = md.sarCabinetNote;
@@ -2542,8 +2542,8 @@ const MessageItem = React.memo(({
             const svc = pc.service || pc.kind.replace('ai_', '');
             const meta: Record<string, { label: string; accent: string; bg: string; glyph: string }> = {
                 assistant: { label: 'AI 助手', accent: '#34d399', bg: 'linear-gradient(150deg,#0e2a22 0%,#0b1f1a 55%,#0a1512 100%)', glyph: '🤖' },
-                claude: { label: '深度对话', accent: '#a78bfa', bg: 'linear-gradient(150deg,#1e1830 0%,#171228 55%,#100c1c 100%)', glyph: '✻' },
-                tavern: { label: '酒馆', accent: '#fb7185', bg: 'linear-gradient(150deg,#2a1620 0%,#1d1018 55%,#130a0f 100%)', glyph: '🎭' },
+                claude: { label: '深度對話', accent: '#a78bfa', bg: 'linear-gradient(150deg,#1e1830 0%,#171228 55%,#100c1c 100%)', glyph: '✻' },
+                tavern: { label: '酒館', accent: '#fb7185', bg: 'linear-gradient(150deg,#2a1620 0%,#1d1018 55%,#130a0f 100%)', glyph: '🎭' },
             };
             const mm = meta[svc] || meta.assistant;
             const card = (
@@ -2592,7 +2592,7 @@ const MessageItem = React.memo(({
                         </div>
                         <div className="relative px-3 py-2.5">
                             <p className="text-[12px] leading-[1.6] text-white/70 whitespace-pre-wrap">
-                                <span className="font-semibold" style={{ color: rAccent }}>{pc.by || '对方'}</span> 把你和
+                                <span className="font-semibold" style={{ color: rAccent }}>{pc.by || '對方'}</span> 把你和
                                 <span className="font-semibold text-white/90">「{pc.contactName || '某人'}」</span>
                                 的好友關係{isBlock ? '拉黑' : '刪除'}了。
                             </p>
@@ -2755,7 +2755,7 @@ const MessageItem = React.memo(({
                     <div className="relative px-3 pt-2.5 pb-2 flex items-center gap-2 border-b border-violet-200/50">
                         <span className="text-base leading-none text-violet-400" style={{ filter: 'drop-shadow(0 1px 3px rgba(180,150,230,.5))' }}>⌂</span>
                         <div className="flex-1 min-w-0">
-                            <div className="text-[9px] tracking-[0.25em] text-violet-400/90 font-bold uppercase">家園 · {md.storyTime || '生活记录'}</div>
+                            <div className="text-[9px] tracking-[0.25em] text-violet-400/90 font-bold uppercase">家園 · {md.storyTime || '生活記錄'}</div>
                             <div className="text-[12px] text-[#5b4b7a] font-semibold truncate font-serif">{md.worldName || '共同世界'}</div>
                         </div>
                         <span className="text-[9px] text-violet-400/60">{timeStr}</span>
@@ -2805,7 +2805,7 @@ const MessageItem = React.memo(({
 
     if (m.type === 'trpg_card') {
         const t: any = m.metadata?.trpg || {};
-        const gameTitle: string = t.gameTitle || 'TRPG 跑团';
+        const gameTitle: string = t.gameTitle || 'TRPG 跑團';
         const partyNames: string[] = Array.isArray(t.partyNames) ? t.partyNames.filter((n: string) => n && n !== charName) : [];
         const excerpt: Array<{ speaker?: string; text?: string; role?: string }> = Array.isArray(t.excerpt) ? t.excerpt : [];
         const card = (
@@ -2837,7 +2837,7 @@ const MessageItem = React.memo(({
                                 </div>
                             );
                         })}
-                        {excerpt.length > 6 && <div className="text-[10px] text-purple-300/60 text-center pt-0.5">…共 {excerpt.length} 条剧情</div>}
+                        {excerpt.length > 6 && <div className="text-[10px] text-purple-300/60 text-center pt-0.5">…共 {excerpt.length} 條劇情</div>}
                     </div>
                     {/* 页脚 */}
                     <div className="px-3.5 py-2 border-t border-white/10 flex items-center justify-between">
@@ -2852,7 +2852,7 @@ const MessageItem = React.memo(({
 
     if (m.type === 'novel_card') {
         const n: any = m.metadata?.novel || {};
-        const bookTitle: string = n.bookTitle || '无题';
+        const bookTitle: string = n.bookTitle || '無題';
         const isCoauthor = Array.isArray(n.collaboratorNames) && n.collaboratorNames.includes(charName);
         const coauthors: string[] = Array.isArray(n.collaboratorNames) ? n.collaboratorNames.filter((name: string) => name && name !== charName) : [];
         const chapters: Array<{ index?: number; summary?: string }> = Array.isArray(n.chapters) ? n.chapters : [];
@@ -2896,8 +2896,8 @@ const MessageItem = React.memo(({
 
     if (m.type === 'news_card') {
         const md: any = m.metadata || {};
-        const title: string = md.title || '热点';
-        const source: string = md.source || '热点';
+        const title: string = md.title || '熱點';
+        const source: string = md.source || '熱點';
         const url: string | undefined = md.url;
         const desc: string | undefined = (md.desc && md.desc !== title) ? md.desc : undefined;
         const dateStr = new Date(m.timestamp).toLocaleDateString('zh-CN', { month: 'long', day: 'numeric' });

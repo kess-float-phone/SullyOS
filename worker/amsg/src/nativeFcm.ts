@@ -44,7 +44,7 @@ const requireFcmConfig = (env: NativeFcmEnv) => {
   const clientEmail = env.FCM_SERVICE_ACCOUNT_EMAIL?.trim();
   const privateKey = env.FCM_SERVICE_ACCOUNT_PRIVATE_KEY?.trim();
   if (!projectId || !clientEmail || !privateKey) {
-    throw new Error('FCM 配置不完整：需要 FCM_PROJECT_ID / FCM_SERVICE_ACCOUNT_EMAIL / FCM_SERVICE_ACCOUNT_PRIVATE_KEY');
+    throw new Error('FCM 設定不完整：需要 FCM_PROJECT_ID / FCM_SERVICE_ACCOUNT_EMAIL / FCM_SERVICE_ACCOUNT_PRIVATE_KEY');
   }
   return { projectId, clientEmail, privateKey };
 };
@@ -81,7 +81,7 @@ const fetchFcmAccessToken = async (env: NativeFcmEnv): Promise<string> => {
     access_token?: string; expires_in?: number; error_description?: string;
   };
   if (!response.ok || !body.access_token) {
-    throw new Error(`FCM OAuth 失败 (${response.status})：${body.error_description || '没有 access_token'}`);
+    throw new Error(`FCM OAuth 失败 (${response.status})：${body.error_description || '沒有 access_token'}`);
   }
   accessTokenCache = {
     key: cacheKey,
@@ -109,8 +109,8 @@ export const buildFcmMessage = (token: string, rawPayload: string) => {
     message: {
       token,
       notification: {
-        title: String(payload.contactName ?? payload.metadata?.charName ?? '主动消息'),
-        body: String(payload.notification?.body ?? actualBody).trim() || '有一条新消息',
+        title: String(payload.contactName ?? payload.metadata?.charName ?? '主動訊息'),
+        body: String(payload.notification?.body ?? actualBody).trim() || '有一條新訊息',
       },
       data: {
         amsgPayload: JSON.stringify(portable),

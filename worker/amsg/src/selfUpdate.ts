@@ -232,7 +232,7 @@ export async function locateScript(
   }
   const accounts: any[] = Array.isArray(listed.result) ? listed.result : [];
   if (!accounts.length) {
-    return { ok: false, message: '这枚 token 一个账号都读不到，多半是权限没给全或者已经过期。' };
+    return { ok: false, message: '這枚 token 一個帳號都讀不到，多半是權限沒給全或者已經過期。' };
   }
 
   for (const account of accounts) {
@@ -287,17 +287,17 @@ export async function fetchLatestBundle(
       cache: 'no-store',
     });
   } catch (err) {
-    return { ok: false, message: `取不到最新代码：${(err as Error).message}` };
+    return { ok: false, message: `取不到最新程式碼：${(err as Error).message}` };
   }
-  if (!res.ok) return { ok: false, message: `取最新代码失败（HTTP ${res.status}）` };
+  if (!res.ok) return { ok: false, message: `取最新程式碼失敗（HTTP ${res.status}）` };
 
   const code = await res.text();
   const bytes = new TextEncoder().encode(code).length;
   if (bytes < MIN_BUNDLE_BYTES || bytes > MAX_BUNDLE_BYTES) {
-    return { ok: false, message: `取回来的文件大小不对（${bytes} 字节），没有覆盖，当前版本不动。` };
+    return { ok: false, message: `取回來的檔案大小不對（${bytes} 位元組），沒有覆蓋，目前版本不動。` };
   }
   if (!code.includes(BUNDLE_FINGERPRINT)) {
-    return { ok: false, message: '取回来的文件不像 amsg 的 worker 代码，没有覆盖，当前版本不动。' };
+    return { ok: false, message: '取回來的檔案不像 amsg 的 worker 程式碼，沒有覆蓋，目前版本不動。' };
   }
   const hash = (await sha256Hex(code)).slice(0, 12);
   return { ok: true, bundle: { code, hash, bytes } };
@@ -488,7 +488,7 @@ export async function performSelfUpdate(
   return {
     ok: true,
     code: 'UPDATED',
-    message: '已经更新到最新版本。',
+    message: '已經更新到最新版本。',
     bundleHash: bundle.hash,
     bundleBytes: bundle.bytes,
     scriptName,

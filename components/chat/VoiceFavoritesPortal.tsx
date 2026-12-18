@@ -68,13 +68,13 @@ const messageTypeLabel = (type?: string): string => ({
     text: '文字',
     voice: '語音訊息',
     emoji: '表情',
-    transfer: '转账',
-    social_card: '动态卡片',
-    xhs_card: '小红书卡片',
-    music_card: '音乐卡片',
-    webpage_card: '网页卡片',
-    life_card: '生活记录',
-}[type || ''] || '聊天消息');
+    transfer: '轉帳',
+    social_card: '動態卡片',
+    xhs_card: '小紅書卡片',
+    music_card: '音樂卡片',
+    webpage_card: '網頁卡片',
+    life_card: '生活記錄',
+}[type || ''] || '聊天訊息');
 
 const FavoritesPortal: React.FC<FavoritesPortalProps> = ({ onClose, onJumpToMessage, inline=false }) => {
     const { requestConfirm, confirmDialog } = useConfirmDialog({ portal: !inline });
@@ -226,7 +226,7 @@ const FavoritesPortal: React.FC<FavoritesPortalProps> = ({ onClose, onJumpToMess
         stopPlayback();
         const blob = await getVoiceFavoriteBlob(item.id);
         if (!blob) {
-            setAudioError('这条收藏的音频文件缺失，请回到来源重新收藏。');
+            setAudioError('這條收藏的音頻文件缺失，請回到來源重新收藏。');
             return;
         }
         const url = URL.createObjectURL(blob);
@@ -237,14 +237,14 @@ const FavoritesPortal: React.FC<FavoritesPortalProps> = ({ onClose, onJumpToMess
         audio.onended = stopPlayback;
         audio.onerror = () => {
             stopPlayback();
-            setAudioError('音频暂时无法播放。');
+            setAudioError('音頻暫時無法播放。');
         };
         try {
             await audio.play();
             setPlayingId(item.id);
         } catch {
             stopPlayback();
-            setAudioError('浏览器阻止了播放，请再点一次。');
+            setAudioError('瀏覽器阻止了播放，請再點一次。');
         }
     };
 
@@ -349,15 +349,15 @@ const FavoritesPortal: React.FC<FavoritesPortalProps> = ({ onClose, onJumpToMess
         setAudioError(null);
         try {
             const blob = await getVoiceFavoriteBlob(item.id);
-            if (!blob?.size) throw new Error('这条收藏的音频文件缺失，请回到来源重新收藏。');
+            if (!blob?.size) throw new Error('這條收藏的音頻文件缺失，請回到來源重新收藏。');
             const mime = blob.type.split(';')[0].toLowerCase();
             const ext = ({ 'audio/mpeg': 'mp3', 'audio/mp3': 'mp3', 'audio/mp4': 'm4a', 'audio/x-m4a': 'm4a', 'audio/x-wav': 'wav',
                 'audio/wave': 'wav', 'audio/ogg': 'ogg', 'audio/webm': 'webm', 'audio/wav': 'wav', 'audio/aac': 'aac', 'audio/flac': 'flac' } as Record<string, string>)[mime] ?? 'audio';
             const name = item.charName.replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_').slice(0, 64) || '角色';
-            const result = await shareOrDownloadBlob({ blob, fileName: `${name}_收藏语音_${item.sourceTimestamp}.${ext}`,
+            const result = await shareOrDownloadBlob({ blob, fileName: `${name}_收藏語音_${item.sourceTimestamp}.${ext}`,
                 nativeChunked: true, preferDownloadOnWeb: true });
             if (result !== 'cancelled') trackEvent('下载收藏音频');
-        } catch (cause) { setAudioError(cause instanceof Error ? cause.message : '音频保存失败，请重试。'); }
+        } catch (cause) { setAudioError(cause instanceof Error ? cause.message : '音頻儲存失敗，請重試。'); }
         finally { exportInFlight.current = false; setExportingVoice(null); }
     };
 
@@ -367,7 +367,7 @@ const FavoritesPortal: React.FC<FavoritesPortalProps> = ({ onClose, onJumpToMess
         const active = playingId === item.id;
         return (
             <article key={item.id} className="favorite-row flex gap-3 py-4 border-b border-slate-900/10">
-                <button type="button" onClick={() => void playVoice(item)} className={`mt-0.5 shrink-0 w-11 h-11 grid place-items-center rounded-full transition-colors ${active ? 'bg-amber-500 text-white' : 'bg-slate-800 text-white active:bg-slate-700'}`} aria-label={active ? '暂停' : '播放'}>
+                <button type="button" onClick={() => void playVoice(item)} className={`mt-0.5 shrink-0 w-11 h-11 grid place-items-center rounded-full transition-colors ${active ? 'bg-amber-500 text-white' : 'bg-slate-800 text-white active:bg-slate-700'}`} aria-label={active ? '暫停' : '播放'}>
                     {active ? <Pause size={17} weight="fill" /> : <Play size={17} weight="fill" className="ml-0.5" />}
                 </button>
                 <div className="min-w-0 flex-1">
@@ -425,7 +425,7 @@ const FavoritesPortal: React.FC<FavoritesPortalProps> = ({ onClose, onJumpToMess
     );
 
     const emptyText = tab === 'chat'
-        ? '长按消息可单条收藏，也可进入多选，将一段对话合并收藏。'
+        ? '長按訊息可單條收藏，也可進入多選，將一段對話合併收藏。'
         : tab === 'voice'
             ? '在聊天、通話或見面裡長按語音，就能收藏到這裡。'
             : '在聊天或相簿收藏圖片；這裡只保留連結，不複製圖片。';

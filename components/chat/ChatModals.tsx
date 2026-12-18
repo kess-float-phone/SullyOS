@@ -509,7 +509,7 @@ const ChatModals: React.FC<ChatModalsProps> = ({
                                     <div className="flex justify-between text-[10px] text-slate-400 mt-1"><span>10（省用量）</span><span>5000（最多）</span></div>
                                     {(activeCharacter.autoArchiveEnabled || activeCharacter.contextFollowsMemoryPalaceHwm) && (
                                         <p className="text-[10px] text-amber-600 mt-2 leading-relaxed">
-                                            自訂範圍只影響 AI 直接讀取哪些原文。不會移動記憶水位線，也不會重新整理舊訊息。
+                                            自訂範圍隻影響 AI 直接讀取哪些原文。不會移動記憶水位線，也不會重新整理舊訊息。
                                         </p>
                                     )}
                                 </>
@@ -779,7 +779,7 @@ const ChatModals: React.FC<ChatModalsProps> = ({
                                 );
                             })}
                         </div>
-                        <button onClick={onCreatePrompt} className="mt-3 w-full py-2 text-xs font-bold text-primary border border-dashed border-primary/40 rounded-lg hover:bg-primary/5">+ 新建自訂提示詞</button>
+                        <button onClick={onCreatePrompt} className="mt-3 w-full py-2 text-xs font-bold text-primary border border-dashed border-primary/40 rounded-lg hover:bg-primary/5">+ 新增自訂提示詞</button>
                     </div>
                     <div className="text-[10px] text-slate-400 bg-slate-50 p-3 rounded-xl leading-relaxed">
                         • <b>理性精煉</b>: 適合生成條理清晰的事件日誌，便於 AI 長期記憶檢索。<br/>

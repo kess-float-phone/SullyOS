@@ -10,7 +10,7 @@ export function FriendFeedNote({note}: {note: FriendFeedCommentNote}) {
         <div className="friend-feed-note-detail"><p>{note.comment}</p><p><span>確認依據</span>{note.postExcerpt}</p></div>
     </details>;
     return <details className="sully-chat-card-face friend-feed-note">
-        <summary><ChatCircle size={13} aria-hidden="true"/><span>嗶嗶 · {note.kind === 'repost' ? '轉發了真實帖子' : note.kind === 'post' ? '發了條動態' : note.kind === 'replied' ? '評論被回覆' : note.kind === 'received' ? '收到新評論' : '留了句評論'}</span><small>展開</small>
+        <summary><ChatCircle size={13} aria-hidden="true"/><span>嗶嗶 · {note.kind === 'repost' ? '轉發了真實貼文' : note.kind === 'post' ? '發了條動態' : note.kind === 'replied' ? '評論被回覆' : note.kind === 'received' ? '收到新評論' : '留了句評論'}</span><small>展開</small>
             <span className="friend-feed-note-preview">{note.kind === 'post' || note.kind === 'repost' ? note.postExcerpt : note.comment}</span></summary>
         <div className="friend-feed-note-detail">
             {note.accountName && <p><span>使用的帳號</span>{note.accountName}</p>}

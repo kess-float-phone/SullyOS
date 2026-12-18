@@ -4,7 +4,7 @@ import React from 'react';
  * 私聊转账和群聊红包共用的金额框：带标签和 ¥ 前缀，单位全站写「¥」。
  * 用 inputMode="decimal" 的文本框代替 type="number"，手机弹数字键盘、也不露浏览器自带的上下箭头。
  */
-export default function TransferAmountInput({ value, onChange, label = '金额', autoFocus }: {
+export default function TransferAmountInput({ value, onChange, label = '金額', autoFocus }: {
     value: string;
     onChange: (value: string) => void;
     label?: string;

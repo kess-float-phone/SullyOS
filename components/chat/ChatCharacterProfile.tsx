@@ -19,8 +19,8 @@ import ScheduleTheaterButton from '../schedule/ScheduleTheaterButton';
 import './ChatCharacterProfile.css';
 
 const CharacterEditor = lazy(() => import('../../apps/Character'));
-const tabs = ['当前', '设定', '日程'] as const;
-const tabLabels: Record<(typeof tabs)[number], string> = { 当前: '目前', 设定: '設定', 日程: '日程' };
+const tabs = ['當前', '設定', '日程'] as const;
+const tabLabels: Record<(typeof tabs)[number], string> = { 當前: '目前', 設定: '設定', 日程: '日程' };
 type ProfileTab = typeof tabs[number];
 
 function ProfileBackHandler({back}: {back: () => void}) {
@@ -76,7 +76,7 @@ type Props = {
     onMemory: () => void;
 };
 
-export default function ChatCharacterProfile({ character, schedule, initialTab = '当前', preview = false, customCss = character.chatProfileAppearance?.customCss, onClose, onSchedule, onPlayTheater, onMemory }: Props) {
+export default function ChatCharacterProfile({ character, schedule, initialTab = '當前', preview = false, customCss = character.chatProfileAppearance?.customCss, onClose, onSchedule, onPlayTheater, onMemory }: Props) {
     const dialog = useRef<HTMLDialogElement>(null);
     const scroll = useRef<HTMLDivElement>(null);
     const tablist = useRef<HTMLDivElement>(null);
@@ -89,7 +89,7 @@ export default function ChatCharacterProfile({ character, schedule, initialTab =
     const timeZone = resolveCharTimeZone(character);
 
     const selectTab = (next: ProfileTab) => {
-        if (next !== tab && next === '设定') trackEvent('查看角色名片栏目', { 栏目: '设定' });
+        if (next !== tab && next === '設定') trackEvent('查看角色名片栏目', { 栏目: '设定' });
         if (next !== tab && next === '日程') trackEvent('查看角色名片栏目', { 栏目: '日程' });
         setTab(next);
         tablist.current?.querySelector<HTMLButtonElement>(`[data-tab="${next}"]`)?.focus({ preventScroll: true });
@@ -104,7 +104,7 @@ export default function ChatCharacterProfile({ character, schedule, initialTab =
     return <dialog ref={dialog} open={preview || undefined} data-section={tab} className="chat-profile-dialog" aria-label={`${character.name}的角色名片`}
         onCancel={event => { event.preventDefault(); handleLocalBack(); }}
         onClick={event => { if (event.target === event.currentTarget) onClose(); }}>
-        {!preview && <ProfileBackHandler back={() => tab === '当前' ? onClose() : selectTab('当前')}/>}
+        {!preview && <ProfileBackHandler back={() => tab === '當前' ? onClose() : selectTab('當前')}/>}
         {customCss && !preview && <BlobRefStyle css={customCss}/>}
         <div className="chat-profile-sheet">
             <div className="chat-profile-sky" aria-hidden="true"><i /><i /><i /><i /></div>
@@ -127,7 +127,7 @@ export default function ChatCharacterProfile({ character, schedule, initialTab =
             </div>
             <button type="button" className="chat-profile-close" aria-label="關閉角色名片" onClick={onClose}><X size={18} /></button>
             <div ref={scroll} id={`${id}-panel`} role="tabpanel" tabIndex={0} aria-labelledby={`${id}-tab-${tab}`} className="chat-profile-scroll">
-                {tab === '当前' ? <div className="chat-profile-current">
+                {tab === '當前' ? <div className="chat-profile-current">
                     <header className="chat-profile-identity">
                         <div className="chat-profile-portrait">
                             {isImageValue(character.avatar) || /\//.test(character.avatar || '')
@@ -140,9 +140,9 @@ export default function ChatCharacterProfile({ character, schedule, initialTab =
                     </header>
                     {scheduleOn && character.emotionConfig?.enabled && <ProfileEmotion preview={preview} key={character.id} character={character} fallback={slots[current]?.innerThought} />}
                 </div> : <>
-                    <header className="chat-profile-page-heading"><p>{character.name}</p><h2>{tab === '设定' ? '角色設定' : '今日日程'}</h2></header>
-                    {tab === '设定' ? <div className="chat-profile-editor">
-                        {preview ? <details open><summary>核心指令</summary><textarea aria-label="核心指令" readOnly value="喜欢安静的书店，习惯在页边写下今天的见闻。" /></details> : <Suspense fallback={<p>正在開啟角色設定…</p>}><CharacterEditor key={character.id} profileCharacterId={character.id} /></Suspense>}
+                    <header className="chat-profile-page-heading"><p>{character.name}</p><h2>{tab === '設定' ? '角色設定' : '今日日程'}</h2></header>
+                    {tab === '設定' ? <div className="chat-profile-editor">
+                        {preview ? <details open><summary>核心指令</summary><textarea aria-label="核心指令" readOnly value="喜歡安靜的書店，習慣在頁邊寫下今天的見聞。" /></details> : <Suspense fallback={<p>正在開啟角色設定…</p>}><CharacterEditor key={character.id} profileCharacterId={character.id} /></Suspense>}
                     </div> : <section className="chat-profile-schedule">
                         <div className="chat-profile-schedule-tools">
                             {timeZone && <span>{tzShortLabel(timeZone)}時間</span>}
@@ -157,7 +157,7 @@ export default function ChatCharacterProfile({ character, schedule, initialTab =
                     </section>}
                 </>}
             </div>
-            {tab === '设定' && <button type="button" className="chat-profile-memory" onClick={onMemory}><LinkSimple size={15} />對話校準<CaretRight size={12} /></button>}
+            {tab === '設定' && <button type="button" className="chat-profile-memory" onClick={onMemory}><LinkSimple size={15} />對話校準<CaretRight size={12} /></button>}
         </div>
     </dialog>;
 }

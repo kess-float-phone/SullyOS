@@ -215,7 +215,7 @@ export const runAutoUpdate = async (
     return settle({
       ok: false,
       code: 'SCRIPT_NAME_UNKNOWN',
-      message: '认不出这个 Worker 叫什么。给它加一条 CF_SCRIPT_NAME 变量，值填 Worker 的名字，自动更新才知道该更新谁。',
+      message: '認不出這個 Worker 叫什麼。給它加一條 CF_SCRIPT_NAME 變數，值填 Worker 的名字，自動更新才知道該更新誰。',
     });
   }
 
