@@ -14,13 +14,13 @@ import { isImageValue } from '../../utils/blobRef';
 import TokenImg from '../../components/os/TokenImg';
 
 const TONE_STYLES: Record<string, { accent: string; label: string }> = {
-    vengeful: { accent: '#b85050', label: '复仇' },
+    vengeful: { accent: '#b85050', label: '復仇' },
     romantic: { accent: '#c06090', label: '浪漫' },
-    scheming: { accent: '#8b6bb8', label: '阴谋' },
-    chaotic:  { accent: '#c07040', label: '混乱' },
+    scheming: { accent: '#8b6bb8', label: '陰謀' },
+    chaotic:  { accent: '#c07040', label: '混亂' },
     peaceful: { accent: '#5b9b6b', label: '平和' },
     amused:   { accent: '#b89840', label: '有趣' },
-    anxious:  { accent: '#5070b0', label: '焦虑' },
+    anxious:  { accent: '#5070b0', label: '焦慮' },
 };
 
 const NarrativeReplayOverlay: React.FC<{
@@ -36,11 +36,11 @@ const NarrativeReplayOverlay: React.FC<{
     const tone = narrative?.emotionalTone;
     const toneStyle = tone ? TONE_STYLES[tone] : null;
     const storyLabel = action.storyKind === 'main_plot'
-        ? '主线剧情'
+        ? '主線劇情'
         : action.storyKind === 'character_drama'
-            ? '角色剧情'
+            ? '角色劇情'
             : action.storyKind === 'system'
-                ? '系统播报'
+                ? '系統播報'
                 : null;
     const accent = action.storyKind === 'main_plot'
         ? '#b86c3d'
