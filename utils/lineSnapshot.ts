@@ -5,7 +5,7 @@
 // 快照白名单（2026-12-16）：上云的只有 Worker 实际读的栏位——角色绑定、
 // 模型、已经公开给角色的召回／摘要材料、使用者自介。预设不含私聊原文与定位：
 // 不回传 App / LINE 原文：历史 LINE 镜像没有可信的群聊／私聊归属。
-// locationContext 根本不组。角色档也只投影白名单
+// 位置不进快照（T-59／T-61：快照存在 Worker 的 D1）。角色档也只投影白名单
 // （见 buildLineSnapshotChar），不再整包 spread。
 import { ContextBuilder } from './context';
 import { LINE_RECORD_CHANGED_EVENT } from './lineChatDisplay';
@@ -61,9 +61,6 @@ export interface LineSnapshotPayload {
   anniversaryHint?: string;
   innerState?: string;
   holidayReminder?: string;
-  /** 定位預設不進快照（白名單）：欄位留在型別裡是為了與 Worker 的
-   *  LineSnapshot 同形，App 端永遠不填。Worker 讀不到就跳過定位段落。 */
-  locationContext?: string;
   deviceTimeZone?: string;
   memoryPalaceInjection?: string;
   recallSummary?: string;
@@ -249,7 +246,7 @@ export const buildLineSnapshot = async (
     anniversaryHint,
     innerState,
     holidayReminder,
-    // locationContext：白名單——預設不帶定位，欄位直接不組（Worker 讀不到就跳過）。
+    // 位置不組：快照存 D1，T-61 只允許不留存的單次位置，現在沒有這種路徑（T-59）。
     deviceTimeZone,
     memoryPalaceInjection: '',
     recallSummary: '',

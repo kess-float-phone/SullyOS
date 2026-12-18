@@ -47,8 +47,9 @@ async function setup(envOverrides: Partial<LineEnv> = {}) {
     char: { id: char, name: '角色', systemPrompt: 'PRIVATE-PERSONA-FIXTURE' },
     user: { name: 'PRIVATE-OWNER-FIXTURE' }, deviceTimeZone: 'Asia/Taipei',
     recentMessages: [{ role: 'assistant', content: 'PRIVATE-SNAPSHOT-FIXTURE' }],
+    // A legacy D1 row from before T-59 may still carry location text.
     locationContext: 'PRIVATE-LOCATION-FIXTURE',
-  } satisfies LineSnapshot, at('09:00'));
+  } as LineSnapshot, at('09:00'));
   const guardLogs: string[] = [];
   const prompts: string[] = [], sent: { to: string; text: string }[] = [];
   const requests: Array<Array<{ role: string; content: unknown }>> = [];

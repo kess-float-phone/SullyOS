@@ -5,7 +5,7 @@
 // 与前端同一份语意；差异全部来自「Worker 读不到浏览器资料」，
 // 那些一律由快照（LineSnapshot）预先带好、Worker 原样拼入：
 // - 日程 scheduleText、纪念日 anniversaryHint、内心状态 innerState、
-//   节日提醒 holidayReminder、定位 locationContext、装置时区 deviceTimeZone、
+//   节日提醒 holidayReminder、装置时区 deviceTimeZone、
 //   记忆宫殿召回 memoryPalaceInjection / recallSummary。
 // - 世界书先由快照带筛选后的条目，Worker 再跑一次 resolveWorldbookEntries。
 //
@@ -401,7 +401,6 @@ skipTimeAwareness?: boolean;
 conversational?: boolean;
 includeUserClock?: boolean;
 skipUserHoliday?: boolean;
-includeUserLocation?: boolean;
 worldbookMessages?: WorldbookScanMessage[];
 }
 
@@ -418,7 +417,6 @@ timeOptions?: LineTimeOptions;
 snapshotText?: {
 scheduleText?: string;
 holidayReminder?: string;
-locationContext?: string;
 innerState?: string;
 };
 deviceTimeZone?: string;
@@ -517,10 +515,7 @@ context += formatWorldbookSection(worldbookSections.afterExamples, '世界书 ·
 context += `### 互动对象 (User)\n`;
 context += `- 名字: ${user.name}\n`;
 context += `- 设定/备注: ${user.bio || '无'}\n\n`;
-if (timeOptions?.includeUserLocation &&!timeOptions.skipTimeAwareness) {
-const location = snapshotText?.locationContext || '';
-if (location) context += location;
-}
+// T-59／T-61：LINE、Threads 不帶她的位置——Worker 沒有能證明不留存的單次傳遞路徑。
 if (char.timeAwarenessEnabled!== false &&!timeOptions?.skipTimeAwareness &&!timeOptions?.skipUserHoliday) {
 const holiday = snapshotText?.holidayReminder || '';
 if (holiday) context += `- ${holiday}\n\n`;
@@ -719,12 +714,10 @@ timeOptions: {
 lastInteractionTs: snapshot.lastInteractionTs,
 conversational: true,
 includeUserClock: true,
-includeUserLocation: true,
 },
 snapshotText: {
 scheduleText: snapshot.scheduleText,
 holidayReminder: snapshot.holidayReminder,
-locationContext: snapshot.locationContext,
 innerState: snapshot.innerState,
 },
 deviceTimeZone: snapshot.deviceTimeZone,
@@ -800,12 +793,10 @@ export const buildThreadsCharacterRequest = (
       lastInteractionTs: snapshot.lastInteractionTs,
       conversational: true,
       includeUserClock: true,
-      includeUserLocation: true,
     },
     snapshotText: {
       scheduleText: snapshot.scheduleText,
       holidayReminder: snapshot.holidayReminder,
-      locationContext: snapshot.locationContext,
       innerState: snapshot.innerState,
     },
     deviceTimeZone: snapshot.deviceTimeZone,

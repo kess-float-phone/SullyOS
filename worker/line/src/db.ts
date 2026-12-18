@@ -668,7 +668,9 @@ export const getSnapshot = async (
   if (!row) return null;
   try {
     // Neither is read as uploaded: both are re-derived against the cutover for the owner's 1:1 only.
-    const { ownerDmMemory: _uploaded, ownerDmPalace, ...snapshot } = JSON.parse(row.snapshot_json) as LineSnapshot;
+    // T-59：舊版存進 D1 的 locationContext 也不讀出來，位置不從快照進任何提示詞。
+    const { ownerDmMemory: _uploaded, ownerDmPalace, locationContext: _location, ...snapshot } =
+      JSON.parse(row.snapshot_json) as LineSnapshot & { locationContext?: unknown };
     if (!excludeLegacy) return snapshot;
     // Archived mirrors had no reliable audience tags. Don't propagate derived
     // impressions or summaries from an already-stored snapshot after cutover.
@@ -678,7 +680,7 @@ export const getSnapshot = async (
     } = snapshot.char;
     const {
       recallSummary, memoryPalaceInjection: _oldPalace, innerState,
-      locationContext, scheduleText, ...rest
+      scheduleText, ...rest
     } = snapshot;
     // Date-proven memory survives for the owner's own 1:1 prompt; everything else stays out.
     const palace = typeof cutoverMs === 'number' ? provenOwnerDmPalace(ownerDmPalace, cutoverMs, snapshot.deviceTimeZone) : undefined;

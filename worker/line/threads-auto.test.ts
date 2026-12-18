@@ -321,6 +321,12 @@ describe('buildThreadsCharacterRequest', () => {
         expect(system).toContain('### 当前时间 (Now)');
     });
 
+    it('T-59：公開回覆不帶她的位置（舊快照留的定位文字也不讀）', () => {
+        const snapshot = makeSnapshot({ locationContext: '\n### 她当前的位置\n现在在 SYNTHETIC-PLACE\n' } as any);
+        const system = String(buildThreadsCharacterRequest(snapshot, [{ role: 'user', content: 'hi' }])[0].content);
+        expect(system).not.toContain('SYNTHETIC-PLACE');
+    });
+
     it('快照沒身份時明說沒有、不要編造', () => {
         const snapshot = makeSnapshot(); // user {"name":"用户","bio":""}、userPersona null
         const messages = buildThreadsCharacterRequest(snapshot, [{ role: 'user', content: 'hi' }]);

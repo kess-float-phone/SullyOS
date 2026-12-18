@@ -122,7 +122,7 @@ const w = JSON.stringify(worker);
 expect(w === f, firstDiff(f, w)).toBe(true);
 });
 
-it('快照預渲染字串拼在正確位置（日程在核心末尾、紀念日在系統訊息最後、節日／定位在用戶段）', () => {
+it('快照預渲染字串拼在正確位置（日程在核心末尾、紀念日在系統訊息最後、節日在用戶段；定位不帶）', () => {
 const char = makeChar({ emotionConfig: { enabled: true}});
 const snapshot: LineSnapshot = {
 version: 1,
@@ -137,7 +137,8 @@ scheduleText: '現在在開會。\n',
 anniversaryHint: '\n[今日紀念日] 今天是你們的「相識紀念日」。\n',
 innerState: '（內心：今天想她了）',
 holidayReminder: '明天是冬至。',
-locationContext: '（定位：對方現在在家）\n',
+// 舊版快照的定位文字（T-59 起不帶）。
+...({ locationContext: '（定位：對方現在在家）\n' } as object),
 deviceTimeZone: 'Asia/Taipei',
 lastInteractionTs: FIXED_NOW - 3600 * 1000,
 };
@@ -155,7 +156,7 @@ expect(system).toContain('現在在開會。\n');
 // 日程在紀念日之前。
 expect(system.indexOf('現在在開會。')).toBeLessThan(system.indexOf('[今日紀念日]'));
 expect(system).toContain('明天是冬至。');
-expect(system).toContain('（定位：對方現在在家）');
+expect(system).not.toContain('對方現在在家');
 // LINE 平台標註有加進去（在核心之後、紀念日之前）。
 expect(system).toContain('你现在是在 LINE 上跟对方一对一私讯');
 expect(system).toContain('不要输出 [[RECALL]]');
