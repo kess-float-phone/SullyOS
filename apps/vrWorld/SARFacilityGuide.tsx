@@ -10,7 +10,7 @@ export function SARFacilityGuide({ facility, auto = true, onOpenChange }: { faci
     const npcVisible = readSARClubState().npcPreference !== 'hide';
     const original = SAR_FACILITY_GUIDES[facility];
     const guide = npcVisible ? original : { ...original, title: original.title.replace('艾文的', ''), steps: original.steps.map(step =>
-        facility === 'warehouse' && step.title === '图鉴与名册' ? { title: '收集图鉴', text: '右上角「图鉴」可查看鱼类、恐龙、芯片和模块的收集进度。余额、物品和进度都随设置里的导出 / 导入保存。' } : { ...step, text: step.text.replaceAll('卖给艾文', '交给回收站') }) };
+        facility === 'warehouse' && step.title === '圖鑑與名冊' ? { title: '收集圖鑑', text: '右上角「圖鑑」可查看魚類、恐龍、晶片和模塊的收集進度。餘額、物品和進度都隨設置裡的導出／導入保存。' } : { ...step, text: step.text.replaceAll('卖给艾文', '交给回收站') }) };
     const [open, setOpen] = useState(() => { try { return auto && localStorage.getItem(sarFacilityGuideKey(facility)) !== 'done'; } catch { return auto; } });
     useEffect(() => { onOpenChange?.(open); }, [open, onOpenChange]);
     const trigger = useRef<HTMLButtonElement>(null), sheet = useRef<HTMLElement>(null);
@@ -42,7 +42,7 @@ export function SARFacilityGuide({ facility, auto = true, onOpenChange }: { faci
                 <header><span>SAR · 玩法指南</span><button type="button" aria-label="關閉玩法引導" onClick={close}><X size={21}/></button></header>
                 <div className="sar-facility-guide-intro">
                     {npcVisible && <SARNpcChibi who={guide.npc}/>}
-                    <div><small>{npcVisible ? guide.npc === 'aiven' ? '艾文' : '凯恩' : '使用說明'}</small><h2>{guide.title}</h2><p>{guide.intro}</p></div>
+                    <div><small>{npcVisible ? guide.npc === 'aiven' ? '艾文' : '凱恩' : '使用說明'}</small><h2>{guide.title}</h2><p>{guide.intro}</p></div>
                 </div>
                 <ol>{guide.steps.map((step, index) => <li key={step.title}><b>0{index + 1}</b><div><h3>{step.title}</h3><p>{step.text}</p></div></li>)}</ol>
                 <footer><span>以後隨時點「?」再看</span><button type="button" onClick={close}>知道了，開始玩</button></footer>

@@ -82,7 +82,7 @@ export function SARCollectionView({ market, owner, actors, onOwnerChange, onClos
         </nav>
         {section==='roster'?<SARFamiliarityRoster onOpenScene={(npc,sceneId)=>onOpenFamiliarity?.(npc,sceneId)}/>:section==='keepsakes'?<SARExclusiveKeepsakes market={market} backRef={keepsakeBack} onDetailChange={setKeepsakeTitle}/>:<>
         <main ref={scroll} className="sar-hub-warehouse sar-collection">
-            <div className="sar-hub-owner"><span>正在檢視</span><label><select aria-label="圖鑑主人" value={owner.id} onChange={event => onOwnerChange(event.target.value)}>{actors.map(actor => <option key={actor.id} value={actor.id}>{actor.name}</option>)}</select><CaretDown size={16}/></label></div>
+            <div className="sar-hub-owner"><span>正在檢視</span><label><select aria-label="圖鑑主人" value={owner.id} onChange={event => onOwnerChange(event.target.value)}>{actors.map(actor => <option key={actor.id} value={actor.id}>{actor.id === 'user' && actor.name === '用户' ? '用戶' : actor.name}</option>)}</select><CaretDown size={16}/></label></div>
             {selected ? <article className="sar-collection-entry">
                 <div className={`sar-collection-large-art ${selected.collected ? 'is-collected' : ''}`}><CollectionArt entry={selected} size={100}/></div>
                 <div className="sar-collection-entry-status">{selected.collected ? <Check size={15}/> : <BookOpen size={15}/>}<span>{selected.collected ? '已收錄' : '尚未收錄'} · {selected.tag}</span></div>
@@ -96,7 +96,7 @@ export function SARCollectionView({ market, owner, actors, onOwnerChange, onClos
                 </button>; })}</div>
                 <p className="sar-hub-muted sar-collection-footnote">同一種物品只點亮一次。用掉或轉讓後，收錄記錄仍會留下。</p>
             </> : <>
-                <div className="sar-collection-category-progress"><strong>{current?.collected}<small> / {current?.total} 種已收錄</small></strong>{category === 'chip' && <span>變體 {chipProgress('变体芯片')} · 故事 {chipProgress('故事芯片')}</span>}</div>
+                <div className="sar-collection-category-progress"><strong>{current?.collected}<small> / {current?.total} 種已收錄</small></strong>{category === 'chip' && <span>變體 {chipProgress('變體晶片')} · 故事 {chipProgress('故事晶片')}</span>}</div>
                 {category === 'chip' && owner.id !== 'user' && <p className="sar-hub-muted">角色短篇演繹使用的臨時晶片不計入永久收集。</p>}
                 <div className="sar-collection-controls"><label><MagnifyingGlass size={16}/><input aria-label="搜尋圖鑑" placeholder="找一找…" value={query} onChange={event => setQuery(event.target.value)}/></label><select aria-label="圖鑑收錄狀態" value={filter} onChange={event => setFilter(event.target.value as typeof filter)}><option value="all">全部</option><option value="collected">已收錄</option><option value="missing">未收錄</option></select></div>
                 {shown.length ? <div className="sar-hub-items">{shown.map(entry => <button type="button" key={entry.id} className={`sar-hub-item sar-collection-item ${entry.collected ? 'is-collected' : 'is-missing'}`} onClick={() => setSelectedId(entry.id)} aria-label={`${entry.title} · ${entry.collected ? '已收录' : '尚未收录'}`}>
