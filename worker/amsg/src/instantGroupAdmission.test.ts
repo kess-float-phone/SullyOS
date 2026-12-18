@@ -1,9 +1,11 @@
 import { createRequire } from 'node:module';
 import { createD1Adapter, decryptFromStorage, deriveUserEncryptionKey, encryptForStorage } from '@rei-standard/amsg-server/cloudflare';
-import { expect, it } from 'vitest';
-import worker from './index';
+import { expect, it, vi } from 'vitest';
+import worker, { InstantTickDO } from './index';
 import { createInstantGroupAdmission, INSTANT_GROUP_ADMISSION_SCHEMA, type GroupRoundRequest } from './instantGroupAdmission';
 import { AMSG_BUNDLE_VERSION } from '../../../utils/amsgBundleVersion';
+import { createInstantGroupInputCipher, digestInstantGroupInput } from './instantGroupInput';
+import { INSTANT_GROUP_INPUT_NAMESPACE } from './instantGroupSchedule';
 
 const { DatabaseSync } = createRequire(import.meta.url)('node:sqlite');
 const owner = '9554af80-dc97-4deb-a08a-1fe8593d4d7a';
@@ -59,8 +61,8 @@ function fixture() {
 
   let clock = start;
   const masterKey = 'a'.repeat(64);
-  const createDevice = (deploymentId = deployment) => createInstantGroupAdmission(db, {
-    deployment: deploymentId, masterKey, now: () => clock,
+  const createDevice = (deploymentId = deployment, instantTick?: Parameters<typeof createInstantGroupAdmission>[1]['instantTick']) => createInstantGroupAdmission(db, {
+    deployment: deploymentId, masterKey, now: () => clock, instantTick,
   });
   const admission = createDevice();
   return {
@@ -74,6 +76,202 @@ function fixture() {
 
 const round = (changes?: Partial<GroupRoundRequest>): GroupRoundRequest => ({
   protocolVersion: 1, groupId, roundId: crypto.randomUUID(), digest: 'a'.repeat(64), baseVersion: 'base-1', ...changes,
+});
+
+const packedInput = 'fixture-only packed group text';
+
+async function scheduleFixture(f: ReturnType<typeof fixture>, send?: (uuid: string) => Promise<Response>) {
+  const adapter = createD1Adapter(f.db);
+  await adapter.initSchema();
+  const wake = vi.fn(async (uuid: string) => send ? send(uuid) : new Response(null, { status: 204 }));
+  const tick = { idFromName: (uuid: string) => uuid, get: (uuid: string) => ({
+    fetch: (_url: string, init: RequestInit) => {
+      expect(init).toEqual({ method: 'POST', body: uuid });
+      return wake(uuid);
+    },
+  }) };
+  const device = f.createDevice(deployment, tick);
+  const request = round({ digest: await digestInstantGroupInput(packedInput) });
+  return { adapter, wake, device, tick, request, proof: await ticket(device, request) };
+}
+
+function expectNoScheduledWrites(f: ReturnType<typeof fixture>) {
+  for (const table of ['sully_instant_group_receipts', 'client_state', 'scheduled_messages', 'cloud_resource_metadata']) {
+    expect(f.sqlite.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get()).toEqual({ n: 0 });
+  }
+  expect(f.sqlite.prepare('SELECT MAX(group_seq) AS seq FROM sully_instant_groups').get()).toEqual({ seq: 0 });
+}
+
+it('commits a scoped receipt, native encrypted input and native task before waking the existing Durable Object', async () => {
+  const f = fixture();
+  const outbound = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('Fixture forbids outgoing requests'));
+  const storage = new Map<string, unknown>();
+  const setAlarm = vi.fn(async () => {});
+  const state = { storage: {
+    get: async (key: string) => storage.get(key), put: async (key: string, value: unknown) => { storage.set(key, value); },
+    delete: async (key: string) => { storage.delete(key); }, deleteAll: async () => { storage.clear(); },
+    getAlarm: async () => null, setAlarm,
+  } };
+  const env = { DB: f.db, AMSG_MASTER_KEY: f.masterKey };
+  const object = new InstantTickDO(state, env);
+  try {
+    f.advance(Date.now() - start - 1_000);
+    const admitted = await scheduleFixture(f, async uuid => {
+      expect(f.sqlite.isTransaction).toBe(false);
+      expect(f.sqlite.prepare('SELECT scheduled_task_uuid FROM sully_instant_group_receipts').get()).toEqual({ scheduled_task_uuid: uuid });
+      expect(f.sqlite.prepare('SELECT key FROM client_state').get()).toEqual({ key: uuid });
+      expect(f.sqlite.prepare('SELECT uuid, status FROM scheduled_messages').get()).toEqual({ uuid, status: 'pending' });
+      return object.fetch(new Request('https://amsg-instant-tick/kick', { method: 'POST', body: uuid }));
+    });
+    const { device, request, proof, wake, tick, adapter } = admitted;
+    const secondDevice = f.createDevice(deployment, tick);
+    const [first, other] = await Promise.all([
+      device.submit(owner, request, proof, packedInput), secondDevice.submit(owner, request, proof, packedInput),
+    ]);
+    expect([first, other]).toContainEqual(expect.objectContaining({ code: 'accepted', replay: false, dispatch: 'kicked' }));
+    expect([first, other]).toContainEqual(expect.objectContaining({ code: 'accepted', replay: true }));
+    expect(wake).toHaveBeenCalledTimes(1);
+    expect(setAlarm).toHaveBeenCalledTimes(1);
+    const [[uuid]] = wake.mock.calls;
+    const userKey = await deriveUserEncryptionKey(owner, f.masterKey);
+    const [input] = await adapter.getClientState!(owner, INSTANT_GROUP_INPUT_NAMESPACE, { key: uuid });
+    expect(input.value).not.toContain(packedInput);
+    const cipher = createInstantGroupInputCipher(f.masterKey);
+    expect(await cipher.open({ deployment, owner, ...request }, await decryptFromStorage(input.value, userKey), 'accepted'))
+      .toMatchObject({ code: 'opened', packedInput });
+    const row = f.sqlite.prepare('SELECT encrypted_payload FROM scheduled_messages').get();
+    const task = JSON.parse(await decryptFromStorage(row.encrypted_payload, userKey));
+    expect(task).toMatchObject({ messageSubtype: 'job', metadata: { amsgKind: 'instant-group', instantGroup: {
+      roundId: request.roundId, groupId, inputRef: { namespace: INSTANT_GROUP_INPUT_NAMESPACE, key: uuid },
+    } } });
+    expect(task.metadata.charId).toBeUndefined();
+    expect(task.apiKey).toBeUndefined();
+    expect(task.userMessage).toBeUndefined();
+    expect(f.sqlite.prepare('SELECT COUNT(*) AS n FROM cloud_resource_metadata').get()).toEqual({ n: 2 });
+
+    await object.alarm();
+    expect(outbound).not.toHaveBeenCalled();
+    expect(f.sqlite.prepare('SELECT uuid FROM scheduled_messages WHERE status = ?').all('pending')).toEqual([]);
+    expect(f.sqlite.prepare('SELECT message_id FROM message_outbox').all()).toEqual([]);
+  } finally {
+    outbound.mockRestore();
+    f.sqlite.close();
+  }
+});
+
+it.each(['sully_instant_group_receipts', 'client_state', 'scheduled_messages', 'cloud_resource_metadata'])
+  ('rolls all writes back and leaves the tick silent when %s fails', async table => {
+    const f = fixture();
+    try {
+      const { device, request, proof, wake } = await scheduleFixture(f);
+      f.sqlite.exec(`CREATE TRIGGER reject_writes BEFORE INSERT ON ${table}
+        BEGIN SELECT RAISE(ABORT, 'synthetic admission write failed'); END`);
+      await expect(device.submit(owner, request, proof, packedInput)).rejects.toThrow('synthetic admission write failed');
+      expectNoScheduledWrites(f);
+      expect(wake).not.toHaveBeenCalled();
+      f.sqlite.exec('DROP TRIGGER reject_writes');
+      expect(await device.submit(owner, request, proof, packedInput)).toMatchObject({
+        code: 'accepted', replay: false, dispatch: 'kicked', receipt: { groupSeq: 1 },
+      });
+    } finally {
+      f.sqlite.close();
+    }
+  });
+
+it.each(['revise', 'retire'] as const)('leaves all native rows untouched when a ticket group is later changed by %s', async kind => {
+  const f = fixture();
+  try {
+    const { device, request, proof, wake } = await scheduleFixture(f);
+    await device.mutateGroupDirectory(owner, groupId, { kind, expectedVersion: request.baseVersion });
+    expect(await device.submit(owner, request, proof, packedInput))
+      .toEqual({ code: kind === 'revise' ? 'stale_group_base' : 'group_retired' });
+    expectNoScheduledWrites(f);
+    expect(wake).not.toHaveBeenCalled();
+  } finally {
+    f.sqlite.close();
+  }
+});
+
+it('never wakes the tick when a deferred constraint fails at COMMIT', async () => {
+  const f = fixture();
+  try {
+    const { device, request, proof, wake } = await scheduleFixture(f);
+    f.sqlite.exec(`PRAGMA foreign_keys = ON;
+      CREATE TABLE required_fixture_row (id INTEGER PRIMARY KEY);
+      CREATE TABLE deferred_fixture_check (id INTEGER REFERENCES required_fixture_row(id) DEFERRABLE INITIALLY DEFERRED);
+      CREATE TRIGGER defer_task_failure AFTER INSERT ON scheduled_messages
+      BEGIN INSERT INTO deferred_fixture_check(id) VALUES (1); END;`);
+    await expect(device.submit(owner, request, proof, packedInput)).rejects.toThrow('FOREIGN KEY constraint failed');
+    expectNoScheduledWrites(f);
+    expect(wake).not.toHaveBeenCalled();
+  } finally {
+    f.sqlite.close();
+  }
+});
+
+it('rolls admission back when the native owner is revoked or a state insert is silently skipped', async () => {
+  const f = fixture();
+  try {
+    const { device, request, proof, wake } = await scheduleFixture(f);
+    const ownerId = await digestInstantGroupInput(JSON.stringify([deployment, groupId]));
+    f.sqlite.prepare(`INSERT INTO cloud_data_owners(user_id, owner_type, owner_id, active, generation, updated_at)
+      VALUES (?, 'group', ?, 0, 1, ?)`).run(owner, ownerId, start);
+    await expect(device.submit(owner, request, proof, packedInput)).rejects.toThrow('cloud_owner_guard');
+    expectNoScheduledWrites(f);
+    f.sqlite.prepare('DELETE FROM cloud_data_owners WHERE user_id = ? AND owner_id = ?').run(owner, ownerId);
+
+    f.sqlite.exec('CREATE TRIGGER ignore_input BEFORE INSERT ON client_state BEGIN SELECT RAISE(IGNORE); END');
+    await expect(device.submit(owner, request, proof, packedInput)).rejects.toThrow('cloud_owner_guard');
+    expectNoScheduledWrites(f);
+    expect(wake).not.toHaveBeenCalled();
+  } finally {
+    f.sqlite.close();
+  }
+});
+
+it('keeps identical logical round IDs in different scopes independent in the native scheduler', async () => {
+  const f = fixture();
+  try {
+    const { device, request, proof, wake, tick } = await scheduleFixture(f);
+    const otherDevice = f.createDevice(otherDeployment, tick);
+    const otherProof = await ticket(otherDevice, request);
+    expect(await f.admission.submit(owner, request, proof, packedInput)).toEqual({ code: 'tick_unavailable' });
+    expect(await device.submit(owner, request, proof, `${packedInput}!`)).toEqual({ code: 'digest_mismatch' });
+    expect(await otherDevice.submit(owner, request, proof, packedInput)).toEqual({ code: 'invalid_ticket' });
+    expectNoScheduledWrites(f);
+    for (const result of await Promise.all([
+      device.submit(owner, request, proof, packedInput), otherDevice.submit(owner, request, otherProof, packedInput),
+    ])) {
+      expect(result).toMatchObject({ code: 'accepted', replay: false, receipt: { roundId: request.roundId, groupSeq: 1 } });
+    }
+    expect(wake).toHaveBeenCalledTimes(2);
+    expect(wake.mock.calls[0][0]).not.toEqual(wake.mock.calls[1][0]);
+    expect(f.sqlite.prepare('SELECT COUNT(*) AS n FROM client_state').get()).toEqual({ n: 2 });
+  } finally {
+    f.sqlite.close();
+  }
+});
+
+it('preserves the committed round on wake failure, with no new rows or wakes on replay or group busy', async () => {
+  const f = fixture();
+  try {
+    const { device, request, proof, wake, tick } = await scheduleFixture(f, async () => new Response(null, { status: 503 }));
+    const competing = { ...request, roundId: crypto.randomUUID() };
+    const otherDevice = f.createDevice(deployment, tick);
+    const otherProof = await ticket(otherDevice, competing);
+    const decisions = await Promise.all([
+      device.submit(owner, request, proof, packedInput), otherDevice.submit(owner, competing, otherProof, packedInput),
+    ]);
+    expect(decisions).toContainEqual({ code: 'group_busy', groupSeq: 1 });
+    expect(decisions).toContainEqual(expect.objectContaining({ code: 'accepted', replay: false, dispatch: 'kick_failed' }));
+    const [winner, winnerProof] = decisions[0].code === 'accepted' ? [request, proof] : [competing, otherProof];
+    expect(await otherDevice.submit(owner, winner, winnerProof, packedInput)).toMatchObject({ code: 'accepted', replay: true });
+    expect(wake).toHaveBeenCalledTimes(1);
+    expect(f.sqlite.prepare('SELECT status FROM scheduled_messages').all()).toEqual([{ status: 'pending' }]);
+    expect(f.sqlite.prepare('SELECT COUNT(*) AS n FROM client_state').get()).toEqual({ n: 1 });
+  } finally {
+    f.sqlite.close();
+  }
 });
 
 it('keeps the slot and sequence atomic on a failed batch and a simultaneous replay', async () => {

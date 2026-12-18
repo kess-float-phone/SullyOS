@@ -1,5 +1,6 @@
-import { createD1Adapter, decryptPayload, deriveUserEncryptionKey, encryptForStorage, encryptPayload } from '@rei-standard/amsg-server/cloudflare';
+import { createD1Adapter, decryptPayload, deriveUserEncryptionKey, encryptForStorage, encryptPayload, kickInstantTick } from '@rei-standard/amsg-server/cloudflare';
 import { INSTANT_GROUP_PROTOCOL_V1 } from '../../../utils/instantGroupProtocol';
+import { instantGroupScheduleStatements, prepareInstantGroupSchedule } from './instantGroupSchedule';
 
 const TICKET_MS = 10 * 60_000;
 const ROUND_MS = 30 * 60_000;
@@ -15,8 +16,7 @@ interface AdmissionDb {
   batch(statements: Statement[]): Promise<{ results: unknown[] }[]>;
 }
 
-// Only the isolated harness initializes this schema. An authoritative group directory and
-// the transaction that attaches input and schedules work belong to the next slice.
+// Only the isolated harness initializes this schema.
 export const INSTANT_GROUP_ADMISSION_SCHEMA = `
   CREATE TABLE sully_instant_groups (
     deployment_id TEXT NOT NULL, owner_id TEXT NOT NULL, group_id TEXT NOT NULL,
@@ -27,6 +27,7 @@ export const INSTANT_GROUP_ADMISSION_SCHEMA = `
     deployment_id TEXT NOT NULL, owner_id TEXT NOT NULL, group_id TEXT NOT NULL, round_id TEXT NOT NULL,
     digest TEXT NOT NULL, base_version TEXT NOT NULL, group_seq INTEGER NOT NULL, accepted_at INTEGER NOT NULL, expires_at INTEGER NOT NULL,
     cancelled_at INTEGER, completed_at INTEGER, result_id TEXT, lease_generation INTEGER NOT NULL DEFAULT 0, lease_until INTEGER,
+    scheduled_task_uuid TEXT UNIQUE,
     PRIMARY KEY (deployment_id, owner_id, group_id, round_id),
     UNIQUE (deployment_id, owner_id, group_id, group_seq)
   );
@@ -60,10 +61,12 @@ type Ticket = Awaited<ReturnType<typeof encryptPayload>>;
 type Rejection = 'unsupported_protocol' | 'invalid_round' | 'invalid_ticket' | 'group_not_found'
   | 'stale_group_base' | 'round_id_conflict' | 'group_retired' | 'gone';
 
-type Admission = { code: Rejection | 'cancelled' } | { code: 'group_busy'; groupSeq: number } | {
+type Admission = { code: Rejection | 'cancelled' | 'invalid_input' | 'digest_mismatch' | 'input_too_large' | 'tick_unavailable' }
+  | { code: 'group_busy'; groupSeq: number } | {
   code: 'accepted'; replay: boolean; receipt: {
     roundId: string; groupSeq: number; status: 'accepted' | 'cancelled' | 'completed' | 'expired'; acceptedAt: number; expiresAt: number; resultId?: string;
   };
+  dispatch?: 'kicked' | 'kick_failed';
 };
 
 interface ReceiptRow {
@@ -89,20 +92,22 @@ const validRound = ({ groupId, roundId, digest, baseVersion }: GroupRoundRequest
   && typeof digest === 'string' && /^[\da-f]{64}$/.test(digest)
   && typeof baseVersion === 'string' && baseVersion.length > 0 && baseVersion.length <= 128;
 
-/** Metadata-only admission, with an already authenticated AMSg owner. No production POST calls this yet. */
+/** Isolated admission for an already authenticated AMSg owner. No production POST calls this. */
 export function createInstantGroupAdmission(db: AdmissionDb, options: {
   deployment: string;
   masterKey: string;
   now?: () => number;
+  instantTick?: Parameters<typeof kickInstantTick>[0];
 }) {
   const now = options.now ?? Date.now;
-  const { deployment } = options;
+  const { deployment, instantTick } = options;
   // Use a server-only purpose and deployment context, distinct from the AMSg client key.
   const ticketKey = (owner: string) => deriveUserEncryptionKey(
     JSON.stringify(['sully:instant-group:ticket:v1', deployment, owner]), options.masterKey,
   );
 
-  const scope = (owner: string, groupId: string, roundId: string) => [deployment, owner, groupId, roundId];
+  const scope = (owner: string, groupId: string, roundId: string): [string, string, string, string] =>
+    [deployment, owner, groupId, roundId];
   const whereScope = 'deployment_id = ? AND owner_id = ? AND group_id = ? AND round_id = ?';
   // No ticket assertion or per-character fire_pack can act as the directory.
   // The adapter must feed a non-reusing revision from the authorized group
@@ -327,7 +332,7 @@ export function createInstantGroupAdmission(db: AdmissionDb, options: {
       return { code: 'ticket', ticket, expiresAt };
     },
 
-    async submit(owner: string, round: GroupRoundRequest, ticket: Ticket): Promise<Admission> {
+    async submit(owner: string, round: GroupRoundRequest, ticket: Ticket, packedInput?: string): Promise<Admission> {
       if (round.protocolVersion !== INSTANT_GROUP_PROTOCOL_V1) return { code: 'unsupported_protocol' };
       if (!validRound(round)) return { code: 'invalid_round' };
       const { groupId, roundId, digest, baseVersion, protocolVersion } = round;
@@ -335,20 +340,32 @@ export function createInstantGroupAdmission(db: AdmissionDb, options: {
       const claims = await readTicket(owner, round, ticket);
       if (!claims) return { code: 'invalid_ticket' };
 
+      // The metadata-only path serves the existing isolated lifecycle fixtures.
+      // Any input-bearing submission must have both a native row and a tick binding.
+      let schedule: Extract<Awaited<ReturnType<typeof prepareInstantGroupSchedule>>, { code: 'prepared' }> | undefined;
+      if (packedInput !== undefined) {
+        if (typeof instantTick?.get !== 'function' || typeof instantTick.idFromName !== 'function') return { code: 'tick_unavailable' };
+        const prepared = await prepareInstantGroupSchedule(options.masterKey, { deployment, owner, groupId, roundId, baseVersion, digest }, packedInput, now);
+        if (prepared.code !== 'prepared') return { code: prepared.code };
+        schedule = prepared;
+      } else if (instantTick) {
+        return { code: 'invalid_input' };
+      }
+
       const acceptedAt = now();
       // D1 batch runs in a single transaction. The conditional INSERT takes the slot,
       // persists the receipt and advances the group's sequence via the trigger together.
       const [insert, state, pre] = await db.batch([
         db.prepare(`INSERT INTO sully_instant_group_receipts
-          (deployment_id, owner_id, group_id, round_id, digest, base_version, group_seq, accepted_at, expires_at)
-          SELECT deployment_id, owner_id, group_id, ?, ?, base_version, group_seq + 1, ?, ? FROM sully_instant_groups AS g
+          (deployment_id, owner_id, group_id, round_id, digest, base_version, group_seq, accepted_at, expires_at, scheduled_task_uuid)
+          SELECT deployment_id, owner_id, group_id, ?, ?, base_version, group_seq + 1, ?, ?, ? FROM sully_instant_groups AS g
           WHERE deployment_id = ? AND owner_id = ? AND group_id = ? AND base_version = ? AND retired_at IS NULL AND ? < ?
             AND NOT EXISTS (SELECT 1 FROM sully_instant_group_receipts AS r
               WHERE r.deployment_id = g.deployment_id AND r.owner_id = g.owner_id AND r.group_id = g.group_id
                 AND (r.round_id = ? OR (r.cancelled_at IS NULL AND r.completed_at IS NULL AND r.expires_at > ?)))
             AND NOT EXISTS (SELECT 1 FROM sully_instant_group_pre_cancels WHERE ${whereScope})
           RETURNING round_id`)
-          .bind(roundId, digest, acceptedAt, acceptedAt + ROUND_MS, deployment, owner, groupId, baseVersion, acceptedAt,
+          .bind(roundId, digest, acceptedAt, acceptedAt + ROUND_MS, schedule?.uuid ?? null, deployment, owner, groupId, baseVersion, acceptedAt,
             claims.expiresAt, roundId, acceptedAt, ...scope(owner, groupId, roundId)),
         db.prepare(`SELECT g.base_version, g.retired_at, r.digest, r.group_seq, r.accepted_at, r.expires_at, r.cancelled_at, r.completed_at, r.result_id,
             (SELECT group_seq FROM sully_instant_group_receipts
@@ -360,6 +377,7 @@ export function createInstantGroupAdmission(db: AdmissionDb, options: {
           .bind(acceptedAt, roundId, deployment, owner, groupId),
         db.prepare(`SELECT digest, cancelled_at FROM sully_instant_group_pre_cancels WHERE ${whereScope}`)
           .bind(...scope(owner, groupId, roundId)),
+        ...(schedule ? instantGroupScheduleStatements(sql => db.prepare(sql), scope(owner, groupId, roundId), schedule, acceptedAt) : []),
       ]);
       const tombstone = pre.results[0] as { digest: string; cancelled_at: number } | undefined;
       if (tombstone) {
@@ -374,11 +392,22 @@ export function createInstantGroupAdmission(db: AdmissionDb, options: {
       if (group.expires_at !== null) {
         if (acceptedAt >= (group.completed_at ?? group.cancelled_at ?? group.expires_at) + TERMINAL_RECEIPT_MS) return { code: 'gone' };
         if (group.digest !== digest) return { code: 'round_id_conflict' };
+        let dispatch: 'kicked' | 'kick_failed' | undefined;
+        if (inserted && schedule && instantTick) {
+          // The native cron can see the committed row even when this wake-up
+          // fails. Preserve the receipt and do not reinsert or wake on replay.
+          try {
+            await kickInstantTick(instantTick, schedule.uuid);
+            dispatch = 'kicked';
+          } catch {
+            dispatch = 'kick_failed';
+          }
+        }
         return { code: 'accepted', replay: !inserted, receipt: {
           roundId, groupSeq: group.group_seq, status: group.completed_at !== null ? 'completed' : group.cancelled_at !== null ? 'cancelled' : acceptedAt < group.expires_at ? 'accepted' : 'expired',
           ...(group.result_id === null ? {} : { resultId: group.result_id }),
           acceptedAt: group.accepted_at, expiresAt: group.expires_at,
-        } };
+        }, ...(dispatch ? { dispatch } : {}) };
       }
       if (acceptedAt >= claims.expiresAt) return { code: 'gone' };
       if (group.retired_at !== null) return { code: 'group_retired' };
