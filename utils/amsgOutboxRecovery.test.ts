@@ -69,3 +69,19 @@ it('首次补收写入失败仍保留云端账目，下一次可以重新接收'
   expect(ack).not.toHaveBeenCalled();
   expect((await drainOutbox()).writtenIds).toEqual([messageId]);
 });
+
+it('keeps an unhandled native group result in the outbox without private inbox writes or ACK', async () => {
+  const group = outboxEntry('not-a-private-recipient', 'recovery-group-result');
+  group.push = {
+    messageKind: 'result', resultKind: 'instant-group-text', messageId: group.messageId,
+    messages: [{ charId: 'group-member', content: '合成群聊回覆', ordinal: 1 }],
+  };
+  const privateControl = outboxEntry('recovery-private-control', 'recovery-private-control');
+  vi.spyOn(ActiveMsgClient, 'listOutboxEntries').mockResolvedValue([group, privateControl]);
+  const save = vi.spyOn(ActiveMsgStore, 'saveInboxMessage');
+  const result = await drainOutbox();
+  expect(result.entries).toEqual([group, privateControl]);
+  expect(result.writtenIds).toEqual([privateControl.messageId]);
+  expect(result.ackNow).toEqual([]);
+  expect(save).toHaveBeenCalledTimes(1);
+});

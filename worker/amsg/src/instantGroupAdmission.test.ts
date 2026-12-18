@@ -5,7 +5,7 @@ import { expect, it, vi } from 'vitest';
 import worker, { InstantTickDO } from './index';
 import { createInstantGroupAdmission, INSTANT_GROUP_ADMISSION_SCHEMA, type GroupRoundRequest } from './instantGroupAdmission';
 import { packInstantGroupContext } from '../../../utils/instantGroupContext';
-import { replayInstantGroupOutbox } from '../../../utils/instantGroupOutboxReplay';
+import { dispatchIsolatedGroupOutbox } from '../../../utils/instantGroupOutboxReplay';
 import { commitGroupChange, editGroupJournal, GROUP_PROFILE_STORE, ISOLATED_GROUP_JOURNAL } from '../../../utils/groupChat/groupLifecycle';
 import { AMSG_BUNDLE_VERSION } from '../../../utils/amsgBundleVersion';
 import { createInstantGroupInputCipher, digestInstantGroupInput } from './instantGroupInput';
@@ -273,7 +273,7 @@ it('publishes all validated stages once through native outbox, with original ord
     const row = f.sqlite.prepare('SELECT message_id, payload FROM message_outbox').get();
     const plaintext = JSON.parse(await decryptFromStorage(row.payload, userKey));
     expect(plaintext).toMatchObject({
-      resultKind: 'instant-group-text', protocolVersion: 1, messageId: row.message_id, roundId: request.roundId,
+      messageKind: 'result', resultKind: 'instant-group-text', protocolVersion: 1, messageId: row.message_id, roundId: request.roundId,
       groupId, deployment, groupSeq: 1, baseVersion: 'base-1', anchor: { id: 1, time: start,
         digest: await digestInstantGroupInput(JSON.stringify([1, start, 'user', null, '合成群聊內容'])),
       },
@@ -319,10 +319,10 @@ it('round-trips the actual encrypted Worker result into scoped IndexedDB before 
     expect(await device.saveLeasedStage(...args, stageTexts('合成群回覆'))).toEqual({ code: 'staged', ordinal: 1 });
     expect(await device.completeStagedRound(...args)).toMatchObject({ code: 'completed' });
     const row = f.sqlite.prepare('SELECT message_id, payload, created_at FROM message_outbox').get();
-    const packet = { id: row.message_id, createdAt: row.created_at,
-      payload: JSON.parse(await decryptFromStorage(row.payload, await deriveUserEncryptionKey(owner, f.masterKey))) };
+    const packet = { messageId: row.message_id, createdAt: row.created_at, taskUuid: request.roundId,
+      messageIndex: 1, totalMessages: 1,
+      push: JSON.parse(await decryptFromStorage(row.payload, await deriveUserEncryptionKey(owner, f.masterKey))) };
     const native = createD1Adapter(f.db);
-    const current = () => ({ db: idb, scope, deployment, epoch: 'scope-1' });
     const ack = vi.fn(async (ids: string[]) => {
       const records = await new Promise<unknown[]>(resolve => {
         const req = idb.transaction('messages').objectStore('messages').getAll();
@@ -330,9 +330,11 @@ it('round-trips the actual encrypted Worker result into scoped IndexedDB before 
       });
       expect(records).toMatchObject([{ content: '合成群聊內容' }, { groupId, content: '合成群回覆', charId: 'a' }]);
       await native.ackOutboxMessages!(owner, ids, f.now());
+      return { success: true };
     });
-    expect(await replayInstantGroupOutbox(current, packet, ack)).toEqual({ code: 'applied', ack: 'confirmed' });
-    expect(await replayInstantGroupOutbox(current, packet, ack)).toEqual({ code: 'already_applied', ack: 'confirmed' });
+    const source = { db: idb, scope, deployment, epoch: 'scope-1', ackOutbox: ack };
+    expect(await dispatchIsolatedGroupOutbox(packet, source, () => source)).toEqual({ code: 'applied', ack: 'confirmed' });
+    expect(await dispatchIsolatedGroupOutbox(packet, source, () => source)).toEqual({ code: 'already_applied', ack: 'confirmed' });
     expect(f.sqlite.prepare('SELECT acked_at FROM message_outbox').get()).toEqual({ acked_at: f.now() });
   } finally { idb.close(); f.sqlite.close(); }
 });

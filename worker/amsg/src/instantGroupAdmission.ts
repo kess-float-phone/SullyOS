@@ -497,7 +497,7 @@ export function createInstantGroupAdmission(db: AdmissionDb, options: {
       }), userKey);
 
       return completeOutbox(owner, groupId, roundId, generation, {
-        payload: { resultKind: 'instant-group-text', protocolVersion: INSTANT_GROUP_PROTOCOL_V1,
+        payload: { messageKind: 'result', resultKind: 'instant-group-text', protocolVersion: INSTANT_GROUP_PROTOCOL_V1,
           groupId, roundId, deployment, baseVersion: context.scope.baseVersion,
           groupSeq: proof.group_seq, anchor: { id: anchor.id, time: anchor.time, digest: anchorDigest }, messages },
         userKey, cloudGuard: { owner: cloudOwner, generation: 0 }, encryptedCloudMetadata,

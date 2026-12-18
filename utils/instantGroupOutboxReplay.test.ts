@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 import { describe, expect, it, vi } from 'vitest';
-import { replayInstantGroupOutbox } from './instantGroupOutboxReplay';
+import { dispatchIsolatedGroupOutbox, replayInstantGroupOutbox } from './instantGroupOutboxReplay';
 import { commitGroupChange, editGroupJournal, GROUP_PROFILE_STORE, ISOLATED_GROUP_JOURNAL } from './groupChat/groupLifecycle';
 
 const group = { id: 'g', name: '群', members: ['a', 'b'], createdAt: 100 };
@@ -67,7 +67,8 @@ describe('T-12 isolated App replay and native ACK boundary', () => {
         if (ack.mock.calls.length === 1) throw Error('synthetic ACK transport error');
       });
       expect(await replayInstantGroupOutbox(f.current, packet, ack)).toEqual({ code: 'applied', ack: 'pending' });
-      expect(await replayInstantGroupOutbox(f.current, packet, ack)).toEqual({ code: 'already_applied', ack: 'confirmed' });
+      const wrapped = { ...packet, payload: { ...packet.payload, messageKind: 'result' } };
+      expect(await replayInstantGroupOutbox(f.current, wrapped, ack)).toEqual({ code: 'already_applied', ack: 'confirmed' });
       expect(ack).toHaveBeenCalledTimes(2);
       expect(ack).toHaveBeenCalledWith([packet.id], f.binding);
       const corrupt = { ...packet, payload: { ...packet.payload, messages: [{ charId: 'a', content: '更換原有結果', ordinal: 1 }] } };
@@ -98,6 +99,8 @@ describe('T-12 isolated App replay and native ACK boundary', () => {
       const packet = await delivery();
       const forged = { ...packet, payload: { ...packet.payload, anchor: { ...packet.payload.anchor, digest: '0'.repeat(64) } } };
       expect(await replayInstantGroupOutbox(f.current, forged, ack)).toEqual({ code: 'conflict' });
+      const misrouted = { ...packet, payload: { ...packet.payload, messageKind: 'content' } };
+      expect(await replayInstantGroupOutbox(f.current, misrouted, ack)).toEqual({ code: 'invalid' });
       expect(await replayInstantGroupOutbox(() => ({ ...f.binding, deployment: 'foreign' }), packet, ack)).toEqual({ code: 'invalid' });
       const unsupported = await delivery(1, [{ charId: 'a', content: '[[PRIVATE: private]]', ordinal: 1 }]);
       expect(await replayInstantGroupOutbox(f.current, unsupported, ack)).toEqual({ code: 'invalid' });
@@ -140,6 +143,76 @@ describe('T-12 isolated App replay and native ACK boundary', () => {
       f.binding.epoch = 'other';
       expect(await running).toEqual({ code: 'unavailable' });
       expect(ack).not.toHaveBeenCalled();
+      expect(await f.read()).toHaveLength(2);
+    } finally { f.db.close(); }
+  });
+});
+
+
+async function nativeEntry() {
+  const packet = await delivery();
+  return {
+    messageId: packet.id, createdAt: packet.createdAt, taskUuid: packet.payload.roundId,
+    messageIndex: 1, totalMessages: 1, push: { ...packet.payload, messageKind: 'result' },
+  };
+}
+
+describe('native group pull stays bound to the authenticated source', () => {
+  it('uses the original client after commit and retries a negative ACK without duplicating bubbles', async () => {
+    const f = await fixture();
+    try {
+      const packet = await nativeEntry();
+      const ackOutbox = vi.fn(async () => {
+        expect(await f.read()).toHaveLength(4);
+        return { success: ackOutbox.mock.calls.length > 1 };
+      });
+      const source = { ...f.binding, ackOutbox };
+      expect(await dispatchIsolatedGroupOutbox(packet, source, () => source)).toEqual({ code: 'applied', ack: 'pending' });
+      expect(await dispatchIsolatedGroupOutbox(packet, source, () => source)).toEqual({ code: 'already_applied', ack: 'confirmed' });
+      expect(ackOutbox).toHaveBeenNthCalledWith(2, [packet.messageId]);
+    } finally { f.db.close(); }
+  });
+
+  it.each(['account', 'worker', 'epoch'] as const)('cannot ACK a result after a %s switch at transaction completion', async switchKind => {
+    const f = await fixture();
+    try {
+      const packet = await nativeEntry();
+      const oldAck = vi.fn(async () => ({ success: true }));
+      const newAck = vi.fn(async () => ({ success: true }));
+      const source = { ...f.binding, ackOutbox: oldAck };
+      const other = {
+        ...source, ackOutbox: newAck, epoch: switchKind === 'epoch' ? 'new-epoch' : source.epoch,
+        scope: { ...source.scope, ...(switchKind === 'account' ? { owner: 'another' } : {}),
+          ...(switchKind === 'worker' ? { workerUrl: 'https://other.invalid' } : {}) },
+      };
+      let active = source;
+      const transaction = f.db.transaction.bind(f.db);
+      const spy = vi.spyOn(f.db, 'transaction').mockImplementation((storeNames, mode, options) => {
+        const tx = transaction(storeNames, mode, options);
+        if (mode === 'readwrite') tx.addEventListener('complete', () => { active = other; });
+        return tx;
+      });
+      try {
+        expect(await dispatchIsolatedGroupOutbox(packet, source, () => active)).toEqual({ code: 'applied', ack: 'pending' });
+      } finally { spy.mockRestore(); }
+      expect(oldAck).not.toHaveBeenCalled();
+      expect(newAck).not.toHaveBeenCalled();
+      expect(await dispatchIsolatedGroupOutbox(packet, source, () => active)).toEqual({ code: 'unavailable' });
+      expect(await f.read()).toHaveLength(4);
+    } finally { f.db.close(); }
+  });
+
+  it('leaves other routes untouched and rejects inconsistent native metadata before any writes', async () => {
+    const f = await fixture();
+    try {
+      const packet = await nativeEntry();
+      const ackOutbox = vi.fn(async () => ({ success: true }));
+      const source = { ...f.binding, ackOutbox };
+      for (const push of [{ messageKind: 'content' }, { messageKind: 'result', resultKind: 'other' }]) {
+        expect(await dispatchIsolatedGroupOutbox({ ...packet, push }, source, () => source)).toEqual({ code: 'not_group' });
+      }
+      expect(await dispatchIsolatedGroupOutbox({ ...packet, taskUuid: 'wrong' }, source, () => source)).toEqual({ code: 'invalid' });
+      expect(ackOutbox).not.toHaveBeenCalled();
       expect(await f.read()).toHaveLength(2);
     } finally { f.db.close(); }
   });
