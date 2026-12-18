@@ -685,15 +685,18 @@ const MusicApp: React.FC = () => {
     );
   };
 
+  // 播放頁沒歌可放（例如按了 YouTube 播放器的 X 停掉）就顯示搜尋頁，不留一張沒有返回鍵的空白頁。
+  const page = view === 'player' && !current ? 'search' : view;
+
   return (
     <div className="absolute inset-0 overflow-hidden">
-      {view === 'search' && renderSearch()}
-      {view === 'player' && renderPlayer()}
-      {view === 'settings' && renderSettings()}
-      {view === 'youtube' && (
+      {page === 'search' && renderSearch()}
+      {page === 'player' && renderPlayer()}
+      {page === 'settings' && renderSettings()}
+      {page === 'youtube' && (
         <YouTubeConnectPanel onBack={() => setView('search')} />
       )}
-      {view === 'playlists' && (
+      {page === 'playlists' && (
         <CharacterPlaylistPage
           characters={characters}
           reserveYouTubeSpace={current?.source === 'youtube'}
@@ -705,7 +708,7 @@ const MusicApp: React.FC = () => {
           }}
         />
       )}
-      {view === 'local' && (
+      {page === 'local' && (
         <LocalLibraryPage
           onBack={() => setView('search')}
           onOpenPlayer={() => setView('player')}
