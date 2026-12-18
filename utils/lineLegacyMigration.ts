@@ -72,10 +72,14 @@ export async function sealLineLegacyMirrors(charId: string, cutover: Cutover, is
         if (!character || !isCurrent()) throw Error('LINE 綁定或角色已變更');
         const mirrors = ownMessages.filter(row => row.metadata?.source === 'line');
         if (prior) {
-            if (prior.version !== 1 || !sameCutover(prior, cutover) || mirrors.length)
+            if (prior.version !== 1 || prior.cutoff !== cutover.cutoff || mirrors.length)
                 throw Error('LINE 保存收據與綁定不符，或切換後仍有舊版寫入');
+            // Only the explicit maintenance flow can verify a new binding. Keep the original
+            // cutover boundary and archive; sync on its own still rejects a rotated scope.
+            const receipt: Receipt = { ...prior, ...cutover };
+            if (!sameCutover(prior, cutover)) archive.put(receipt);
             await completion;
-            return prior;
+            return receipt;
         }
         if (mirrors.some(row => !Number.isSafeInteger(row.id) || row.id < 1))
             throw Error('LINE 舊資料 ID 不完整，尚未保存');

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import JSZip from 'jszip';
 import type { FullBackupData } from '../types';
 import { DB, openSpaceDB } from './db';
@@ -7,8 +7,8 @@ import { openBackupZip } from './backupZipReader';
 import { exportUserSpaces, importUserSpaces } from './userSpaceBackup';
 import { importLegacyAsIndependentUser } from './legacyIndependentUserImport';
 import { commitSpaceRows, readSpaceStore } from './userSpaceData';
-import { claim, deleteLineReceiptDatabase, excludeLineMemoryReceipt, exportLineMemoryTombstones, includeLineMemoryReceipt, receipts, receive, removeLineMemoryReceipt, retainLineMemoryDeletionKeys } from './lineReceipts';
-import { saveUserSpaces } from './userSpaces';
+import { claim, deleteLineReceiptDatabase, excludeLineMemoryReceipt, exportLineMemoryTombstones, includeLineMemoryReceipt, receipts, receive, removeLineMemoryReceipt, retainLineMemoryDeletionKeys, retainLineMemoryReplayBackup, settle } from './lineReceipts';
+import { saveUserSpaces, selectUserSpace } from './userSpaces';
 
 const source = 'default';
 const other = 'u_line_restore';
@@ -216,5 +216,56 @@ describe('portable replay protection for an unchanged LINE binding', () => {
         await expect(restore({...getSample(), lineMemoryTombstones: {version:1,nodes:[],
             replay:{deleted:['literal raw event'],decisions:[]}}})).rejects.toThrow('事件防重播紀錄格式無效');
         expect((await idsIn()).nodes).toEqual([]);
+    });
+});
+
+describe('portable decisions for verified LINE sources', () => {
+    const char = 'line-role', binding = 'fixture';
+    const first = 'a'.repeat(64), rebound = 'b'.repeat(64);
+    const row = (id: number) => ({id, eventId: 'fixture-replay-event-' + id, role: 'user' as const,
+        content: 'fixture text', decision: 'owner-text' as const, createdAt: id, lineUserId: null,
+        replaySource: 'c'.repeat(64)});
+
+    it('checks restored stable decisions before retrying an already committed receipt', async () => {
+        await receive(row(1), first, char, binding);
+        await removeLineMemoryReceipt((await receipts(char))[0]);
+        await receive(row(2), first, char, binding);
+        await excludeLineMemoryReceipt((await receipts(char))[0]);
+        const backup = await DB.exportFullData();
+        await deleteLineReceiptDatabase(source);
+        for (const id of [1, 2, 3]) {
+            await receive(row(id), rebound, char, binding);
+            const job = await claim(rebound, char, binding);
+            expect(job?.eventId).toBe(row(id).eventId);
+            await settle(job!, 'lock');
+        }
+        const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 10_000);
+        try {
+            await restore(backup);
+            expect(await claim(rebound, char, binding)).toMatchObject({eventId: row(3).eventId});
+            expect((await receipts(char)).map(job => [job.eventId, job.state])).toEqual([
+                [row(2).eventId, 'opted_out'], [row(3).eventId, 'running'],
+            ]);
+        } finally { clock.mockRestore(); }
+    });
+
+    it('restores stable decisions from a text archive only for the original space', async () => {
+        await receive(row(4), first, char, binding);
+        await removeLineMemoryReceipt((await receipts(char))[0]);
+        const replay = (await exportLineMemoryTombstones())!.replay!;
+        const zip = await exportUserSpaces('text_only', 'all');
+        await deleteLineReceiptDatabase(source);
+        const remapped = await sourceZip(zip, true);
+        for (const migrated of remapped) expect(await exportLineMemoryTombstones(migrated.id)).toBeUndefined();
+        await sourceZip(zip);
+        expect(await receive(row(4), rebound, char, binding)).toMatchObject({inserted: false});
+
+        // Even if the opaque facts are placed in another inbox, its active space cannot claim them.
+        await retainLineMemoryReplayBackup(replay, other);
+        selectUserSpace(other);
+        vi.resetModules();
+        const otherInbox = await import('./lineReceipts');
+        expect(await otherInbox.receive(row(4), rebound, char, binding)).toMatchObject({inserted: true});
+        expect(await otherInbox.claim(rebound, char, binding)).toMatchObject({eventId: row(4).eventId});
     });
 });

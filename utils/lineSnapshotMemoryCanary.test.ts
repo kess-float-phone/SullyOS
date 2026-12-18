@@ -6,27 +6,35 @@ import type { CharacterProfile } from '../types';
 import worker, { processBurstRows } from '../worker/line/src/index';
 import { ensureSchema, claimInboxById, getSnapshot, insertOutbox, putSnapshot, setBotConfigFields } from '../worker/line/src/db';
 import type { LineEnv, LineSnapshot } from '../worker/line/src/types';
+import type { ParsedLineEvent } from '../worker/line/src/line-protocol';
 import { DB, openDB } from './db';
 import { buildLineSnapshot, syncLineMessages, migrateLegacyLineMirrors } from './lineSnapshot';
 import { saveLineChannel, bindingVersion } from './lineChannel';
-import { receipts, claim, receive } from './lineReceipts';
-import {deleteAllLineConversationMemories, listLineConversationMemories} from './lineConversationMemory';
+import { receipts, claim, receive, deleteLineReceiptDatabase, retainLineMemoryReplayBackup } from './lineReceipts';
+import { deleteAllLineConversationMemories, deleteLineConversationMemory, excludeLineConversationMemories,
+  includeLineConversationMemories, listLineChatRecord, listLineConversationMemories } from './lineConversationMemory';
 import { buildChatRequestPayload } from './chatRequestPayload';
 import { MemoryNodeDB, MemoryVectorDB } from './memoryPalace/db';
 import { processNewMessagesWithAutoArchive } from './memoryPalace/autoArchive';
 import { lockMemoryForTurnRevision } from './memoryPalace/pipeline';
 import { getReliableMemoryPalaceHighWaterMark, setReliableMemoryPalaceHighWaterMark } from './memoryPalace/highWaterMark';
+import { SESSION_SPACE_ID } from './userSpaces';
 
 const { DatabaseSync } = createRequire(import.meta.url)('node:sqlite');
 const emb = { baseUrl:'https://embedding.invalid/v1', model:'fixture-vector', apiKey:'synthetic', dimensions:3 };
 const llm = { baseUrl:'https://model.invalid/v1', model:'fixture-model', apiKey:'synthetic' };
 const waterline = {preset:'custom',hotZoneSize:20,bufferThreshold:10} as const;
+const bot = 'U' + 'a'.repeat(32);
+const otherBot = 'U' + 'b'.repeat(32);
 afterEach(()=>{ vi.restoreAllMocks(); vi.unstubAllGlobals(); localStorage.clear(); });
 
 async function setup(id:string) {
   const sqlite = new DatabaseSync(':memory:');
+  const queued: ParsedLineEvent[] = [];
+  let inboxTemporarilyUnavailable = false;
   const db = {
     prepare(sql:string) {
+      if (inboxTemporarilyUnavailable && sql.includes('INSERT OR IGNORE INTO line_inbox')) throw Error('synthetic D1 interruption');
       const stmt = sqlite.prepare(sql);
       return {bind(...args:never[]) {return {
         run:async()=>({success:true,meta:{changes:stmt.run(...args).changes}}),
@@ -40,9 +48,10 @@ async function setup(id:string) {
   const config={workerUrl:'https://worker.invalid',token:'synthetic',characterId:id,enabled:true};
   const env={DB:db,LINE_WORKER_TOKEN:config.token,LINE_CHANNEL_SECRET:'fixture',
     LINE_CHANNEL_ACCESS_TOKEN:'fixture',LINE_MEMORY_GENERATION:crypto.randomUUID(),
+    LINE_BURST_QUIET_MS:'10',LINE_BURST_MAX_WAIT_MS:'20',
     LINE_PROVIDER_ALLOWED_ORIGINS:'https://fixture.example.org',
     LINE_PROVIDER_ENCRYPTION_KEY:btoa('1'.repeat(32)),
-    LINE_QUEUE:{sendBatch:async()=>{}}} as unknown as LineEnv;
+    LINE_QUEUE:{sendBatch:async(messages: {body: ParsedLineEvent}[])=>{ queued.push(...messages.map(item=>item.body)); }}} as unknown as LineEnv;
   const ctx={waitUntil(){},passThroughOnException(){}};
   await ensureSchema(db);
   await setBotConfigFields(db,{character_id:id,owner_user_id:owner,whitelist:['other']},Date.now());
@@ -58,12 +67,25 @@ async function setup(id:string) {
   const modelInputs:string[]=[];
   const mode={provider:false,vector:false,loseAck:false,lostResponse:false};
   const deliveries:string[]=[];
-  const signed=async (eventId:string, source:Record<string,string>={type:'user',userId:owner}, text=marker,timestamp=Date.now())=>{
-    const body=JSON.stringify({events:[{webhookEventId:eventId,type:'message',source,timestamp,
+  const signed=async (eventId:string, source:Record<string,string>={type:'user',userId:owner}, text=marker,timestamp=Date.now(),
+    destination?: string, queueOnly=false)=>{
+    const body=JSON.stringify({destination,events:[{webhookEventId:eventId,type:'message',source,timestamp,
       replyToken:source.type==='group'||source.type==='room'?undefined:'fixture-reply',message:{type:'text',text,id:eventId}}]});
+    queued.length = 0;
+    inboxTemporarilyUnavailable = queueOnly;
     const res=await worker.fetch(new Request(config.workerUrl+'/line-webhook',{method:'POST',body,
-      headers:{'x-line-signature':createHmac('sha256','fixture').update(body).digest('base64')}}),env,ctx);
+      headers:{'x-line-signature':createHmac('sha256','fixture').update(body).digest('base64')}}),env,ctx)
+      .finally(() => { inboxTemporarilyUnavailable = false; });
     expect(res.ok).toBe(true);
+    if (queueOnly) {
+      expect(sqlite.prepare('SELECT id FROM line_inbox WHERE id = ?').get(eventId)).toBeUndefined();
+      expect(queued).toHaveLength(1);
+      const ack = vi.fn(), retry = vi.fn();
+      await worker.queue({ messages: [{body: queued[0], ack, retry}] } as unknown as Parameters<typeof worker.queue>[0], env, ctx);
+      expect(ack).toHaveBeenCalledOnce();
+      expect(retry).not.toHaveBeenCalled();
+      return;
+    }
     const row=await claimInboxById(db,eventId,Date.now());
     expect(row).toBeTruthy();
     const result=await processBurstRows(env,[row!],{fetchFn:async(url,init)=>{
@@ -75,6 +97,8 @@ async function setup(id:string) {
   };
   const wire=async (url:string,init?:RequestInit)=>{
     const u=new URL(url);
+    if(u.hostname==='fixture.example.org') return Response.json({choices:[{message:{content:'合成回覆'}}]});
+    if(u.hostname==='api.line.me') return Response.json({});
     if(u.hostname==='worker.invalid'){
       if(u.pathname.endsWith('/ack') && mode.loseAck)throw Error('ACK lost');
       const res=await worker.fetch(new Request(url,init),env,ctx);
@@ -96,8 +120,13 @@ async function setup(id:string) {
     throw Error('unexpected origin');
   };
   vi.stubGlobal('fetch',wire);
+  const replayFromRestoredWorker = (eventId: string) => {
+    for (const [table, column] of [['line_inbox', 'id'], ['line_sent_log', 'inbox_id'], ['line_sync_outbox', 'line_event_id']])
+      sqlite.prepare(`DELETE FROM ${table} WHERE ${column} = ?`).run(eventId);
+    env.LINE_MEMORY_GENERATION = crypto.randomUUID();
+  };
   return {id,sqlite,db,char,config,env,marker,modelInputs,signed,mode,settings,wire,deliveries,
-    jobs:()=>receipts(id),sync:()=>syncLineMessages(config,id)};
+    jobs:()=>receipts(id),sync:()=>syncLineMessages(config,id), replayFromRestoredWorker};
 }
 
 it('signed owner DM -> committed receipt -> native external import -> private request -> ordinary archive',async()=>{
@@ -170,9 +199,9 @@ it('signed owner DM -> committed receipt -> native external import -> private re
 it('only signed explicit owner text qualifies; group and room retain their own push targets',async()=>{
   const f=await setup('classification');
   const owner='fixture-owner';
-  await f.signed('group',{type:'group',groupId:'G',userId:owner},'哥哥 群組訊息');
-  await f.signed('room',{type:'room',roomId:'R',userId:owner},'哥哥 多人訊息');
-  await f.signed('other',{type:'user',userId:'other'});
+  await f.signed('group',{type:'group',groupId:'G',userId:owner},'哥哥 群組訊息',undefined,bot);
+  await f.signed('room',{type:'room',roomId:'R',userId:owner},'哥哥 多人訊息',undefined,bot);
+  await f.signed('other',{type:'user',userId:'other'},undefined,undefined,bot);
   await f.signed('unknown',{userId:owner});
   await f.signed('bad',{type:'unexpected',userId:owner});
   await insertOutbox(f.db,{character_id:f.id,role:'user',content:f.marker,source:'line',line_event_id:'old',
@@ -181,7 +210,7 @@ it('only signed explicit owner text qualifies; group and room retain their own p
   await f.sync();
   const jobs=await f.jobs();
   expect(jobs).toHaveLength(11);
-  expect(jobs.every(j=>j.state==='excluded' && !j.text)).toBe(true);
+  expect(jobs.every(j=>j.state==='excluded' && !j.text && !j.replayFingerprint)).toBe(true);
   expect(f.modelInputs).toEqual([]);
   expect(await DB.getMessagesByCharId(f.id,true)).toEqual([]);
   expect(await MemoryNodeDB.getByCharId(f.id)).toEqual([]);
@@ -341,6 +370,158 @@ it('refuses legacy readers and stale acknowledgements; new owner never receives 
   expect(f.modelInputs).toEqual([]);
 });
 
+it('keeps an offline deletion through a device restore, a stale outbox and a signed same-source replay', async () => {
+  const f = await setup('replay-deletion');
+  const eventId = 'fixture-deleted-event';
+  await f.signed(eventId, undefined, undefined, undefined, bot, true);
+  const captured = f.sqlite.prepare('SELECT memory_replay_source FROM line_inbox WHERE id = ?').get(eventId);
+  const projected = f.sqlite.prepare("SELECT memory_replay_source FROM line_sync_outbox WHERE role = 'user'").get();
+  expect(JSON.parse(captured.memory_replay_source)).toEqual([f.id, projected.memory_replay_source]);
+  expect(projected.memory_replay_source).toMatch(/^[a-f0-9]{64}$/);
+  await f.sync();
+  const [stored] = (await f.jobs()).filter(job => job.state === 'stored');
+  expect(stored.replayFingerprint).toMatch(/^[a-f0-9]{64}$/);
+  const [nodeId] = stored.nodes!;
+  const nativeMessage = await DB.saveMessage({charId: f.id, role: 'user', type: 'text', content: f.marker});
+  const nativeChar = (await DB.getCharacter(f.id))!;
+  await DB.saveCharacter({...nativeChar, memories: [
+    {id: 'linked', date: '2020-01-01', summary: f.marker, mood: 'palace', palaceMemoryId: nodeId},
+    {id: 'mixed', date: '2020-01-01', summary: `${f.marker} 以及獨立的原生對話`, mood: 'palace'},
+  ]});
+  const oldBackup = await DB.exportFullData();
+  const offline = vi.fn(async () => { throw Error('fixture offline'); });
+  vi.stubGlobal('fetch', offline);
+  await deleteLineConversationMemory(f.id, `receipt:${stored.key}`);
+  expect(offline).not.toHaveBeenCalled();
+  const newBackup = await DB.exportFullData();
+  expect(newBackup.lineMemoryTombstones?.replay?.deleted).toContain(stored.replayFingerprint);
+  expect(JSON.stringify(newBackup.lineMemoryTombstones?.replay)).not.toContain(eventId);
+  expect(JSON.stringify(newBackup.lineMemoryTombstones?.replay)).not.toContain(bot);
+
+  await deleteLineReceiptDatabase(SESSION_SPACE_ID);
+  await DB.importFullData(newBackup);
+  await DB.importFullData(oldBackup);
+  expect(await MemoryNodeDB.getByCharId(f.id)).toEqual([]);
+  expect(await MemoryVectorDB.getAllByCharId(f.id)).toEqual([]);
+  expect((await DB.getCharacter(f.id))?.memories.map(m => m.id)).toEqual(['mixed']);
+  expect(await DB.getMessagesByCharId(f.id, true)).toEqual([expect.objectContaining({id: nativeMessage, content: f.marker})]);
+
+  // Simulate a Worker restore with its pre-ACK outbox still present, then a fresh redelivery.
+  vi.stubGlobal('fetch', f.wire);
+  f.sqlite.exec('UPDATE line_sync_outbox SET synced = 0');
+  f.env.LINE_MEMORY_GENERATION = crypto.randomUUID();
+  f.mode.loseAck = true;
+  await expect(f.sync()).rejects.toThrow('ACK lost');
+  expect((await listLineChatRecord(f.id)).some(row => row.speaker === 'user')).toBe(false);
+  f.mode.loseAck = false;
+  await f.sync();
+  f.replayFromRestoredWorker(eventId);
+  await f.signed(eventId, undefined, undefined, undefined, bot);
+  expect(f.sqlite.prepare("SELECT memory_scope FROM line_sync_outbox WHERE role = 'user'").get().memory_scope).not.toBe(stored.scope);
+  await f.sync();
+  expect(f.sqlite.prepare('SELECT COUNT(*) AS remaining FROM line_sync_outbox WHERE synced = 0').get().remaining).toBe(0);
+  expect((await listLineChatRecord(f.id)).some(row => row.speaker === 'user')).toBe(false);
+  expect(f.modelInputs).toHaveLength(1);
+}, 30_000);
+
+it('keeps exclusion across rebinds and honors a cancellation through a later replay', async () => {
+  const f = await setup('replay-exclusion');
+  const eventId = 'fixture-excluded-event';
+  f.settings(true);
+  await f.signed(eventId, undefined, undefined, undefined, bot);
+  await f.sync();
+  const [original] = (await f.jobs()).filter(job => job.state === 'pending');
+  await excludeLineConversationMemories(f.id, [`receipt:${original.key}`]);
+  const excludedBackup = await DB.exportFullData();
+
+  f.replayFromRestoredWorker(eventId);
+  await f.signed(eventId, undefined, undefined, undefined, bot);
+  await f.sync();
+  const excluded = (await f.jobs()).filter(job => job.eventId === eventId && job.state === 'opted_out');
+  expect(excluded).toHaveLength(2);
+  expect(excluded.every(job => job.replayFingerprint === original.replayFingerprint && job.original === f.marker)).toBe(true);
+  expect(f.modelInputs).toHaveLength(0);
+  await includeLineConversationMemories(f.id, [`receipt:${original.key}`]);
+  expect((await f.jobs()).filter(job => job.eventId === eventId && job.state === 'pending')).toHaveLength(2);
+
+  const canceledBackup = await DB.exportFullData();
+  await deleteLineReceiptDatabase(SESSION_SPACE_ID);
+  await DB.importFullData(canceledBackup);
+  await DB.importFullData(excludedBackup);
+  f.replayFromRestoredWorker(eventId);
+  f.settings();
+  await f.signed(eventId, undefined, undefined, undefined, bot);
+  await f.sync();
+  expect(f.modelInputs).toHaveLength(1);
+  expect((await f.jobs()).find(job => job.eventId === eventId && job.state === 'stored')?.replayFingerprint).toBe(original.replayFingerprint);
+});
+
+it('rechecks a restored deletion after the bridge confirms the binding and before invoking memory', async () => {
+  const f = await setup('replay-restore-during-preflight');
+  const eventId = 'fixture-preflight-event';
+  f.settings(true);
+  await f.signed(eventId, undefined, undefined, undefined, bot);
+  await f.sync();
+  const pending = (await f.jobs()).find(job => job.state === 'pending')!;
+  await deleteLineConversationMemory(f.id, `receipt:${pending.key}`);
+  const backup = await DB.exportFullData();
+  await deleteLineReceiptDatabase(SESSION_SPACE_ID);
+  f.replayFromRestoredWorker(eventId);
+  await f.signed(eventId, undefined, undefined, undefined, bot);
+  f.settings();
+  let probes = 0;
+  vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+    const response = await f.wire(url, init);
+    if (new URL(url).pathname === '/line-sync/binding' && ++probes === 2) {
+      expect((await f.jobs()).some(job => job.eventId === eventId && job.state === 'running')).toBe(true);
+      await retainLineMemoryReplayBackup(backup.lineMemoryTombstones!.replay!);
+    }
+    return response;
+  });
+  await f.sync();
+  expect(probes).toBe(2);
+  expect(f.modelInputs).toHaveLength(0);
+  expect((await f.jobs()).some(job => job.eventId === eventId && job.state !== 'excluded')).toBe(false);
+});
+
+it('does not transfer decisions to another bot, owner, role or event, or infer them for pre-upgrade rows', async () => {
+  const f = await setup('replay-source-boundary');
+  const eventId = 'fixture-reused-event';
+  f.settings(true);
+  await f.signed(eventId, undefined, undefined, undefined, bot);
+  await f.signed('fixture-legacy-event');
+  await f.sync();
+  const [proven, legacy] = await Promise.all([eventId, 'fixture-legacy-event'].map(async id =>
+    (await f.jobs()).find(job => job.eventId === id && job.state === 'pending')!));
+  expect(legacy.replayFingerprint).toBeUndefined();
+  await deleteLineConversationMemory(f.id, `receipt:${proven.key}`);
+  await deleteLineConversationMemory(f.id, `receipt:${legacy.key}`);
+
+  f.replayFromRestoredWorker('fixture-legacy-event');
+  f.replayFromRestoredWorker(eventId);
+  // Produce replacement outbox rows under the new scope, with identical text in every event.
+  await f.signed(eventId, undefined, undefined, undefined, otherBot);
+  await f.signed('fixture-new-event', undefined, f.marker, undefined, bot);
+  await f.signed('fixture-legacy-event', undefined, f.marker, undefined, bot);
+  await f.sync();
+  expect((await f.jobs()).filter(job => job.state === 'pending').map(job => job.eventId).sort())
+    .toEqual([eventId, 'fixture-legacy-event', 'fixture-new-event'].sort());
+  expect((await f.jobs()).find(job => job.eventId === eventId && job.state === 'pending')?.replayFingerprint).not.toBe(proven.replayFingerprint);
+
+  f.replayFromRestoredWorker(eventId);
+  await setBotConfigFields(f.db, {owner_user_id: 'fixture-other-owner'}, Date.now());
+  await f.signed(eventId, {type: 'user', userId: 'fixture-other-owner'}, f.marker, undefined, bot);
+  await f.sync();
+  expect((await f.jobs()).filter(job => job.eventId === eventId && job.state === 'pending')).toHaveLength(2);
+
+  const other = await setup('replay-other-role');
+  other.settings(true);
+  await other.signed(eventId, undefined, f.marker, undefined, bot);
+  await other.sync();
+  expect((await other.jobs()).find(job => job.eventId === eventId && job.state === 'pending')?.replayFingerprint)
+    .not.toBe(proven.replayFingerprint);
+});
+
 it('resumes a committed first page after the next GET fails; an eligible row abort prevents ACK',async()=>{
   const f=await setup('paged');
   await f.signed('page-head');
@@ -470,6 +651,36 @@ it('allows a late first migration when the cutover already passed',async()=>{
   expect(await migrateLegacyLineMirrors(f.config,id)).toEqual(sealed);
   expect(await DB.getMessagesByCharId(id,true)).toHaveLength(1);
 },30000);
+
+it('requires explicit maintenance to verify a rotated cutover binding and keeps the original boundary', async () => {
+  const f = await setup('replay-cutover-rebind');
+  const cutoff = Date.now() - 360_000;
+  const eventId = 'fixture-cutover-deleted';
+  f.env.LINE_MEMORY_CUTOVER_MS = String(cutoff);
+  f.settings(true);
+  const sealed = await migrateLegacyLineMirrors(f.config, f.id);
+  await f.signed(eventId, undefined, undefined, undefined, bot);
+  await f.sync();
+  const pending = (await f.jobs()).find(job => job.state === 'pending')!;
+  await deleteLineConversationMemory(f.id, `receipt:${pending.key}`);
+  f.replayFromRestoredWorker(eventId);
+  await f.signed(eventId, undefined, undefined, undefined, bot);
+  await expect(f.sync()).rejects.toThrow('綁定已變更');
+  f.env.LINE_MEMORY_CUTOVER_MS = String(cutoff - 1);
+  await expect(migrateLegacyLineMirrors(f.config, f.id)).rejects.toThrow('保存收據與綁定不符');
+  f.env.LINE_MEMORY_CUTOVER_MS = String(cutoff);
+  const mirrorId = await DB.saveMessage({charId: f.id, role: 'user', type: 'text', content: '舊版測試', metadata: {source: 'line'}});
+  await expect(migrateLegacyLineMirrors(f.config, f.id)).rejects.toThrow('仍有舊版寫入');
+  expect((await DB.getMessagesByCharId(f.id, true)).map(row => row.id)).toEqual([mirrorId]);
+  await DB.deleteMessage(mirrorId);
+  const verified = await migrateLegacyLineMirrors(f.config, f.id);
+  expect(verified.scope).not.toBe(sealed.scope);
+  expect(verified.cutoff).toBe(sealed.cutoff);
+  f.settings();
+  await f.sync();
+  expect((await f.jobs()).some(job => job.eventId === eventId && job.state !== 'excluded')).toBe(false);
+  expect(f.modelInputs).toHaveLength(0);
+});
 
 it('keeps the ordinary message and does not create a cutover receipt when a live reply points to it',async()=>{
   const f=await setup('legacy-reference');

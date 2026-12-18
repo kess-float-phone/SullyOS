@@ -151,7 +151,7 @@ export const ensureSchema = async (db: SqlExecutor): Promise<void> => {
     // 2026-12-15 群組支援：回覆目標＋傳訊者顯示名稱。
     ['target_id', 'TEXT'],
     ['sender_name', 'TEXT'],
-    ['verified_kind', 'TEXT'], ['memory_scope', 'TEXT'],
+    ['verified_kind', 'TEXT'], ['memory_scope', 'TEXT'], ['memory_replay_source', 'TEXT'],
   ];
   for (const [name, def] of readColumns) {
     try {
@@ -177,7 +177,8 @@ export const ensureSchema = async (db: SqlExecutor): Promise<void> => {
      VALUES ('default', NULL, '[]', NULL, 1, ?)`,
   ).bind(Date.now()).run();
   for (const column of ['line_bot_config ADD COLUMN memory_epoch TEXT',
-    'line_sync_outbox ADD COLUMN memory_text TEXT', 'line_sync_outbox ADD COLUMN verified_kind TEXT', 'line_sync_outbox ADD COLUMN memory_scope TEXT']) {
+    'line_sync_outbox ADD COLUMN memory_text TEXT', 'line_sync_outbox ADD COLUMN verified_kind TEXT',
+    'line_sync_outbox ADD COLUMN memory_scope TEXT', 'line_sync_outbox ADD COLUMN memory_replay_source TEXT']) {
     try { await db.prepare('ALTER TABLE ' + column).bind().run(); }
     catch (error) { if (!/duplicate column/i.test(String(error))) throw error; }
   }
@@ -246,6 +247,7 @@ export const setBotConfigFields = async (
 export interface InboxRow {
   verified_kind?: string | null;
   memory_scope?: string | null;
+  memory_replay_source?: string | null;
   id: string;
   user_id: string;
   reply_token: string | null;
@@ -297,9 +299,9 @@ export const insertInboxIgnore = async (db: SqlExecutor, row: InboxRow): Promise
       event_timestamp_ms, status, payload, reply_attempts, result_note,
       mark_as_read_token, read_at, read_attempts, read_error,
       claim_id, claim_expires_at, generated_reply, stage, push_retry_key, burst_id,
-      target_id, sender_name, verified_kind, memory_scope,
+      target_id, sender_name, verified_kind, memory_scope, memory_replay_source,
       created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   ).bind(
     row.id, row.user_id, row.reply_token, row.event_type, row.message_type, row.message_text,
     row.media_id, row.share_url, row.event_timestamp_ms, row.status, row.payload,
@@ -307,7 +309,7 @@ export const insertInboxIgnore = async (db: SqlExecutor, row: InboxRow): Promise
     row.read_attempts, row.read_error, row.claim_id ?? null, row.claim_expires_at ?? null,
     row.generated_reply ?? null, row.stage ?? 'pending', row.push_retry_key ?? null,
     row.burst_id ?? null, row.target_id ?? row.user_id, row.sender_name ?? null, row.verified_kind ?? null, row.memory_scope ?? null,
-    row.created_at, row.updated_at,
+    row.memory_replay_source ?? null, row.created_at, row.updated_at,
   ).run();
   return (result.meta?.changes ?? 0) > 0;
 };
@@ -650,9 +652,10 @@ export const insertOutbox = async (
   row: Omit<LineOutboxRow, 'id' | 'synced'>,
 ): Promise<void> => {
   await db.prepare(
-    `INSERT INTO line_sync_outbox (character_id, role, content, source, line_event_id, line_user_id, audience, verified_kind, memory_scope, memory_text, created_at, synced)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`,
-  ).bind(row.character_id, row.role, row.content, row.source, row.line_event_id, row.line_user_id, row.audience ?? null, row.verified_kind ?? null, row.memory_scope ?? null, row.memory_text ?? null, row.created_at).run();
+    `INSERT INTO line_sync_outbox (character_id, role, content, source, line_event_id, line_user_id, audience, verified_kind, memory_scope, memory_text, memory_replay_source, created_at, synced)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`,
+  ).bind(row.character_id, row.role, row.content, row.source, row.line_event_id, row.line_user_id, row.audience ?? null,
+    row.verified_kind ?? null, row.memory_scope ?? null, row.memory_text ?? null, row.memory_replay_source ?? null, row.created_at).run();
 };
 
 /** outbox keyset 遊標：(created_at, id)。id 是 AUTOINCREMENT 單調序列，

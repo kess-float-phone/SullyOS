@@ -6,7 +6,8 @@ export interface LineMemoryBackupTombstones {
     replay?: LineMemoryReplayBackup;
 }
 
-// Digests cover the exact original scope, character and event key. No text or raw ID.
+// The same format carries digests of legacy scope keys and verified source/space/character/event keys.
+// Both are opaque to the backup reader. No text or raw event ID.
 export type LineMemoryReplayDecision = readonly [fingerprint: string, revision: number, excluded: boolean];
 export interface LineMemoryReplayBackup {
     deleted: string[];

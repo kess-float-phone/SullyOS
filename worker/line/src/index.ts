@@ -1,4 +1,4 @@
-import { currentScope, project, protocolFor, readCutover, stamp } from './lineImportScope';
+import { currentScope, project, protocolFor, readCutover, replaySourceForCharacter, stamp, verifiedReplaySource } from './lineImportScope';
 // worker/line/src/index.ts
 // sullyos-line Worker 入口：LINE webhook 收件＋伺服器端生成。
 //
@@ -466,6 +466,7 @@ const writeOutboxBurst = async (
       line_user_id: rows[i].user_id,
       verified_kind: rows[i].verified_kind,
       memory_scope: rows[i].memory_scope,
+      memory_replay_source: replaySourceForCharacter(rows[i].memory_replay_source, characterId),
       // Link previews belong to the conversation, never to the signed user quotation.
       memory_text: rows[i].memory_scope && userContents?.[i] !== rows[i].message_text
         ? rows[i].message_text : null,
@@ -868,7 +869,7 @@ const handleWebhook = async (request: Request, env: LineEnv, ctx: ExecutionConte
   } catch {
     return json({ error: 'invalid json' }, 400);
   }
-  const { events } = parseLineWebhookBody(body);
+  const { destination, events } = parseLineWebhookBody(body);
   // 只入隊需要處理的事件（message／follow）；ignore 類（postback 等）不處理。
   // 群組／聊天室再過濾一次：沒人點名他就不入隊（不生成、不回覆、不佔佇列）；
   // 擁有者 30 秒內的續聊例外放行（見 ingestAndProcessEvent 的同一規則，
@@ -921,7 +922,10 @@ const handleWebhook = async (request: Request, env: LineEnv, ctx: ExecutionConte
   }
   try {
     const scope = config ? await currentScope(env, config).catch(() => null) : null;
-    for (const event of toQueue) stamp(event, scope, effectiveOwner, readCutover(env));
+    const replaySource = scope && config ? await verifiedReplaySource(destination, effectiveOwner, config.character_id) : undefined;
+    const cutover = readCutover(env);
+    const now = Date.now();
+    for (const event of toQueue) stamp(event, scope, effectiveOwner, cutover, now, replaySource);
     await env.LINE_QUEUE.sendBatch(toQueue.map(event => ({ body: event })));
   } catch (error) {
     console.error('[sullyos-line] webhook 入隊失敗:', error);
@@ -1135,6 +1139,7 @@ const toInboxRow = (event: ParsedLineEvent, status: 'pending' | 'ignored', nowMs
     payload: JSON.stringify(event.raw),
     verified_kind: event.verifiedKind ?? null,
     memory_scope: status === 'pending' ? event.verifiedScope ?? null : null,
+    memory_replay_source: status === 'pending' && event.verifiedScope ? event.verifiedReplaySource ?? null : null,
     reply_attempts: 0,
     result_note: status === 'ignored' ? '非白名單，不回覆' : null,
     mark_as_read_token: event.markAsReadToken ?? null,

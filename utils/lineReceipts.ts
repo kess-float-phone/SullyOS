@@ -10,6 +10,7 @@ export interface Receipt {
   charId: string;
   binding: string;
   eventId: string | null;
+  replayFingerprint?: string;
   outboxId: number;
   state: State;
   text?: string;
@@ -67,6 +68,45 @@ async function tombstoneId(key: string): Promise<string> {
     byte => byte.toString(16).padStart(2, '0')).join('');
 }
 
+function stableEventFingerprint(row: LineOutboxImportRow, charId: string) {
+  if (!isLineReplayFingerprint(row.replaySource) || !row.eventId || row.role !== 'user') return undefined;
+  return tombstoneId(JSON.stringify(['line-source-event-v1', SESSION_SPACE_ID, charId, row.replaySource, row.eventId]));
+}
+
+type ReplayPolicy = 'deleted' | 'excluded' | 'include';
+
+function readReplayPolicy(store: IDBObjectStore, scoped: string, stable: string | undefined,
+  finish: (policy: ReplayPolicy) => void) {
+  const deleted = store.transaction.objectStore('deletedReceiptIds');
+  const decisions = store.transaction.objectStore('lineReplayDecisions');
+  const scopeDeleted = deleted.get(scoped);
+  const sourceDeleted = stable === undefined ? undefined : deleted.get(stable);
+  const scopeDecision = decisions.get(scoped);
+  const sourceDecision = stable === undefined ? undefined : decisions.get(stable);
+  // IndexedDB executes the requests in order. The final result can see all four reads.
+  const last = sourceDecision ?? scopeDecision;
+  last.onsuccess = () => {
+    if (scopeDeleted.result === true || sourceDeleted?.result === true) return finish('deleted');
+    const decision = (sourceDecision?.result ?? scopeDecision.result) as LineMemoryReplayDecision | undefined;
+    finish(decision?.[2] === true ? 'excluded' : 'include');
+  };
+}
+
+function stopBlockedReplay(store: IDBObjectStore, row: Receipt, policy: ReplayPolicy) {
+  if (policy === 'include') return false;
+  if (policy === 'deleted') store.delete(row.key);
+  else {
+    row.original = row.original ?? row.text;
+    row.state = 'opted_out';
+    row.due = -1;
+    delete row.text;
+    delete row.digest;
+    delete row.expires;
+    store.put(row);
+  }
+  return true;
+}
+
 const RECEIPT_TTL_MS = 7 * 86400000;
 async function contentDigest(text: string): Promise<string> {
   return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))).join('.');
@@ -75,30 +115,30 @@ async function contentDigest(text: string): Promise<string> {
 export async function receive(row: LineOutboxImportRow, scope: string, charId: string, binding: string, importMemory = true) {
   const allowed = row.decision === 'owner-text';
   const key = JSON.stringify([scope, charId, allowed ? 'event' : 'excluded', allowed ? row.eventId : row.id]);
-  const tombstoneKey = await tombstoneId(key);
-  const digest = allowed && importMemory ? await contentDigest(row.content) : undefined;
+  const [tombstoneKey, replayFingerprint, digest] = await Promise.all([
+    tombstoneId(key), stableEventFingerprint(row, charId), allowed && importMemory ? contentDigest(row.content) : undefined,
+  ]);
   return transaction<{id:number; inserted:boolean}>((store, finish) => {
-    const tombstone = store.transaction.objectStore('deletedReceiptIds').get(tombstoneKey);
-    tombstone.onsuccess = () => {
-      if (tombstone.result === true) return finish({id: row.id, inserted: false});
-      const replay = store.transaction.objectStore('lineReplayDecisions').get(tombstoneKey);
-      replay.onsuccess = () => {
-        const excluded = allowed && (replay.result as LineMemoryReplayDecision | undefined)?.[2] === true;
-        const get = store.get(key);
-        get.onsuccess = () => {
-          const old = get.result as Receipt | undefined;
-          if (old && (old.eventId !== row.eventId || (importMemory && old.state !== 'opted_out' && old.digest !== digest))) return store.transaction.abort();
-          if (!old) {
-            const state = !allowed ? 'excluded' : (!importMemory || excluded) ? 'opted_out' : row.content.length > 5000 ? 'over_limit' : 'pending';
-            store.add({ key, scope, charId, binding, eventId:row.eventId, outboxId:row.id,
-              state, digest: excluded ? undefined : digest, original: excluded && importMemory && row.content.length <= 5000 ? row.content : undefined, eventAt: row.createdAt, text: state === 'pending' ? row.content : undefined, expires:state === 'pending' ? Date.now()+RECEIPT_TTL_MS : undefined,
-              attempts:0, due:state === 'pending' ? 0 : -1,
-              ...(!allowed && row.displayText !== undefined ? { role: row.role, display: row.displayText } : {}) } satisfies Receipt);
-          }
-          finish({id:row.id, inserted:!old});
-        };
+    readReplayPolicy(store, tombstoneKey, replayFingerprint, policy => {
+      if (policy === 'deleted') return finish({id: row.id, inserted: false});
+      const excluded = allowed && policy === 'excluded';
+      const get = store.get(key);
+      get.onsuccess = () => {
+        const old = get.result as Receipt | undefined;
+        if (old && (old.eventId !== row.eventId
+          || (old.replayFingerprint && replayFingerprint && old.replayFingerprint !== replayFingerprint)
+          || (importMemory && old.state !== 'opted_out' && old.digest !== digest))) return store.transaction.abort();
+        if (!old) {
+          const state = !allowed ? 'excluded' : (!importMemory || excluded) ? 'opted_out' : row.content.length > 5000 ? 'over_limit' : 'pending';
+          store.add({ key, scope, charId, binding, eventId:row.eventId, outboxId:row.id,
+            state, digest: excluded ? undefined : digest, original: excluded && importMemory && row.content.length <= 5000 ? row.content : undefined, eventAt: row.createdAt, text: state === 'pending' ? row.content : undefined, expires:state === 'pending' ? Date.now()+RECEIPT_TTL_MS : undefined,
+            attempts:0, due:state === 'pending' ? 0 : -1,
+            ...(replayFingerprint === undefined ? {} : { replayFingerprint }),
+            ...(!allowed && row.displayText !== undefined ? { role: row.role, display: row.displayText } : {}) } satisfies Receipt);
+        }
+        finish({id:row.id, inserted:!old});
       };
-    };
+    });
   });
 }
 
@@ -127,35 +167,33 @@ export async function claim(scope: string, charId: string, binding: string): Pro
           || row.due !== candidate.due || row.attempts !== candidate.attempts || row.digest !== candidate.digest
           || row.due < 0 || row.due > Date.now()) return finish(null);
         if (!row.text || !['pending','provider','lock'].includes(row.state)) return store.transaction.abort();
-        const deleted = store.transaction.objectStore('deletedReceiptIds').get(hash);
-        deleted.onsuccess = () => {
-          if (deleted.result === true) {
-            store.delete(row.key);
-            return finish(null);
-          }
-          const decision = store.transaction.objectStore('lineReplayDecisions').get(hash);
-          decision.onsuccess = () => {
-            if ((decision.result as LineMemoryReplayDecision | undefined)?.[2] === true) {
-              row.original = row.original ?? row.text;
-              row.state = 'opted_out';
-              row.due = -1;
-              delete row.text;
-              delete row.digest;
-              delete row.expires;
-              store.put(row);
-              return finish(null);
-            }
-            row.state = 'running';
-            row.due = -1;
-            row.attempts++;
-            store.put(row);
-            finish(row);
-          };
-        };
+        readReplayPolicy(store, hash, row.replayFingerprint, policy => {
+          if (stopBlockedReplay(store, row, policy)) return finish(null);
+          row.state = 'running';
+          row.due = -1;
+          row.attempts++;
+          store.put(row);
+          finish(row);
+        });
       };
     });
     if (result) return result;
   }
+}
+
+/** A restore may add replay decisions while the bridge is confirming its binding over the network. */
+export async function canImportClaimedLineReceipt(job: Receipt) {
+  if (job.replayFingerprint === undefined) return true;
+  const scoped = await tombstoneId(job.key);
+  return transaction<boolean>((store, finish) => {
+    const get = store.get(job.key);
+    get.onsuccess = () => {
+      const row = get.result as Receipt | undefined;
+      if (row?.state !== 'running' || row.attempts !== job.attempts || row.binding !== job.binding
+        || row.replayFingerprint !== job.replayFingerprint || !row.text) return finish(false);
+      readReplayPolicy(store, scoped, row.replayFingerprint, policy => finish(!stopBlockedReplay(store, row, policy)));
+    };
+  });
 }
 
 export function settle(job:Receipt, state:State, nodes?:string[]) {
@@ -253,11 +291,14 @@ export async function removeLineMemoryReceipt(job: Receipt) {
     request.onsuccess = () => {
       const row = request.result as Receipt | undefined;
       if (!row || row.charId !== job.charId || row.state !== job.state
-        || JSON.stringify(row.nodes) !== JSON.stringify(job.nodes) || row.attempts !== job.attempts) {
+        || JSON.stringify(row.nodes) !== JSON.stringify(job.nodes) || row.attempts !== job.attempts
+        || row.replayFingerprint !== job.replayFingerprint) {
         store.transaction.abort();
         return;
       }
-      store.transaction.objectStore('deletedReceiptIds').put(true, tombstoneKey);
+      const deleted = store.transaction.objectStore('deletedReceiptIds');
+      deleted.put(true, tombstoneKey);
+      if (row.replayFingerprint) deleted.put(true, row.replayFingerprint);
       store.delete(job.key);
       finish();
     };
@@ -364,7 +405,8 @@ export async function excludeLineMemoryReceipt(job: Receipt) {
     request.onsuccess = () => {
       const row = request.result as Receipt | undefined;
       if (!row || row.charId !== job.charId || row.state !== job.state
-        || JSON.stringify(row.nodes) !== JSON.stringify(job.nodes) || row.attempts !== job.attempts) {
+        || JSON.stringify(row.nodes) !== JSON.stringify(job.nodes) || row.attempts !== job.attempts
+        || row.replayFingerprint !== job.replayFingerprint) {
         store.transaction.abort();
         return;
       }
@@ -377,6 +419,7 @@ export async function excludeLineMemoryReceipt(job: Receipt) {
       delete row.nodes;
       if (quote !== undefined) row.original = quote;
       putReplayDecision(store, hash, true);
+      if (row.replayFingerprint) putReplayDecision(store, row.replayFingerprint, true);
       store.put(row);
       finish();
     };
@@ -394,7 +437,8 @@ export async function includeLineMemoryReceipt(job: Receipt) {
     const request = store.get(job.key);
     request.onsuccess = () => {
       const row = request.result as Receipt | undefined;
-      if (!row || row.charId !== job.charId || row.state !== 'opted_out' || row.original !== quote) {
+      if (!row || row.charId !== job.charId || row.state !== 'opted_out' || row.original !== quote
+        || row.replayFingerprint !== job.replayFingerprint) {
         store.transaction.abort();
         return;
       }
@@ -402,6 +446,7 @@ export async function includeLineMemoryReceipt(job: Receipt) {
       Object.assign(row, { state: 'pending', text: quote, digest, expires: Date.now() + RECEIPT_TTL_MS, attempts: 0, due: 0 });
       delete row.nodes;
       putReplayDecision(store, hash, false);
+      if (row.replayFingerprint) putReplayDecision(store, row.replayFingerprint, false);
       store.put(row);
       finish();
     };
