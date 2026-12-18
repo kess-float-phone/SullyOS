@@ -13,7 +13,10 @@ import {
 } from './music/MusicUI';
 import CharacterPlaylistPage from './music/CharacterPlaylistPage';
 import MyPlaylistsPage, { AddToMyPlaylistSheet } from './music/MyPlaylistsPage';
-import { myPlaylistSongFromYouTubeItem, type MyPlaylistSong } from '../utils/myPlaylists';
+import {
+  isPlayerLiked, loadMyPlaylists, myPlaylistSongFromSong, myPlaylistSongFromYouTubeItem,
+  saveMyPlaylists, setFavoriteSong, type MyPlaylist, type MyPlaylistSong,
+} from '../utils/myPlaylists';
 import LocalLibraryPage from './music/LocalLibraryPage';
 import YouTubeConnectPanel from './music/YouTubeConnectPanel';
 import AppleMusicSearchPanel from './music/AppleMusicSearchPanel';
@@ -129,6 +132,30 @@ const MusicApp: React.FC = () => {
   const [ytResults, setYtResults] = useState<YouTubeSearchItem[]>([]);
   // 搜尋結果「＋」加入我的歌單 sheet（T-43）
   const [addToMyPlaylistSong, setAddToMyPlaylistSong] = useState<MyPlaylistSong | null>(null);
+  // 播放頁收藏（T-44）：收藏＝加入「我的收藏」預設歌單（T-43 store），
+  // 愛心判定查使用者歌單，本地生成歌相容既有 liked（一起寫的歌）。
+  const [myPlaylists, setMyPlaylists] = useState<MyPlaylist[]>(() => loadMyPlaylists());
+  const refreshMyPlaylists = useCallback(() => setMyPlaylists(loadMyPlaylists()), []);
+  // 切歌／進播放頁時重讀（歌單頁或加入 sheet 可能剛改過 store）
+  useEffect(() => { refreshMyPlaylists(); }, [current?.id, refreshMyPlaylists]);
+  const currentSnapshot = current ? myPlaylistSongFromSong(current) : null;
+  const playerLiked = !!currentSnapshot && isPlayerLiked(myPlaylists, currentSnapshot, liked);
+  const togglePlayerFavorite = useCallback(async () => {
+    if (!current || !currentSnapshot) return;
+    const target = !playerLiked;
+    const next = setFavoriteSong(loadMyPlaylists(), currentSnapshot, target);
+    saveMyPlaylists(next);
+    setMyPlaylists(next);
+    // 本地生成歌同步既有「一起寫的歌」liked 行為與資料（狀態不同才 toggle，
+    // toggleLike 自帶 toast；其餘來源用收藏 toast，避免雙 toast）。
+    const isLocalGenerated = !!current.local && current.localFileId == null && !isStreaming;
+    if (isLocalGenerated && liked !== target) {
+      await toggleLike();
+    } else {
+      addToast(target ? '已加入「我的收藏」' : '已取消收藏', target ? 'success' : 'info');
+    }
+    trackEvent('收藏或取消收藏当前歌', { action: target ? 'like' : 'unlike' });
+  }, [current, currentSnapshot, playerLiked, liked, isStreaming, toggleLike, addToast]);
   const [ytSearching, setYtSearching] = useState(false);
   // 把对轴入口和单曲循环按钮移到 SubActions 里，避免散乱
   // 下载本地生成的歌曲到本地文件系统
@@ -376,13 +403,6 @@ const MusicApp: React.FC = () => {
           regenStatus={isCurrentRegenerating ? regeneratingStatus : undefined}
         />
       )}
-      {addToMyPlaylistSong && (
-        <AddToMyPlaylistSheet
-          song={addToMyPlaylistSong}
-          onClose={() => setAddToMyPlaylistSong(null)}
-          onToast={addToast}
-        />
-      )}
     </div>
   );
 
@@ -586,12 +606,12 @@ const MusicApp: React.FC = () => {
 
           <div className="shrink-0 mt-3 w-full">
             <SubActions
-              liked={liked}
+              liked={playerLiked}
               likeStatus="ready"
-              // 导入的文件不进「一起写的歌」；YouTube 的歌没有喜欢列表
-              onLike={current.localFileId != null || isStreaming ? undefined : async () => {
-                if (await toggleLike()) trackEvent('收藏或取消收藏当前歌', { action: liked ? 'unlike' : 'like' });
-              }}
+              // 收藏＝加入「我的收藏」預設歌單（T-44）：YouTube／Apple／匯入本機／
+              // 本地生成歌都有愛心；加入歌單接既有 onAdd 槽位開 T-43 加歌 sheet。
+              onLike={togglePlayerFavorite}
+              onAdd={() => setAddToMyPlaylistSong(myPlaylistSongFromSong(current))}
               showSync={!!(current.local && current.localLyrics && lyric.length > 0)}
               onSync={() => {
                 setSyncDraft(lyric.map(l => l.t));
@@ -708,6 +728,8 @@ const MusicApp: React.FC = () => {
 
   // 子視圖信號給 PhoneShell 的 YouTube 宿主：播放主頁全寬，其他子視圖精簡收合。
   useEffect(() => { setMusicSubview(page); }, [page]);
+  // 進播放頁重讀我的歌單（歌單頁可能剛改過收藏，愛心要即時同步）
+  useEffect(() => { if (page === 'player') refreshMyPlaylists(); }, [page, refreshMyPlaylists]);
   useEffect(() => () => setMusicSubview('search'), []);
 
   return (
@@ -756,6 +778,14 @@ const MusicApp: React.FC = () => {
         <LocalLibraryPage
           onBack={() => setView('search')}
           onOpenPlayer={() => setView('player')}
+        />
+      )}
+      {/* 加入我的歌單 sheet（T-43）：搜尋結果與播放頁「加入歌單」共用，關閉後重讀 store 同步愛心 */}
+      {addToMyPlaylistSong && (
+        <AddToMyPlaylistSheet
+          song={addToMyPlaylistSong}
+          onClose={() => { setAddToMyPlaylistSong(null); refreshMyPlaylists(); }}
+          onToast={addToast}
         />
       )}
       {/* 手动对轴 modal — 全屏覆盖，不开新 view */}
