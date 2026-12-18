@@ -162,6 +162,23 @@ export class MetaApiError extends Error {
     }
 }
 
+// ─── 她自己最近的 Threads 貼文：社群建議（engines）與主動訊息（proactive）共用 ───
+export interface HerThreadsPost { id: string; text: string; media_type: string | null; permalink: string | null; posted_at: number }
+
+/** threads_posts 裡 account='her' 的最新幾則（她自己的公開貼文，不是私訊）。 */
+export async function listHerRecentThreadsPosts(db: D1Database, limit = 5): Promise<HerThreadsPost[]> {
+    const { results } = await db.prepare(
+        `SELECT id, text, media_type, permalink, posted_at FROM threads_posts
+         WHERE account = 'her' ORDER BY posted_at DESC LIMIT ?`,
+    ).bind(limit).all<HerThreadsPost>();
+    return results;
+}
+
+/** 給模型看的編號清單：`1. [id] 內文（連結）`。 */
+export function formatHerThreadsPosts(posts: HerThreadsPost[]): string {
+    return posts.map((p, i) => `${i + 1}. [${p.id}] ${p.text.trim() || '（無文字，只有媒體）'}${p.permalink ? `（${p.permalink}）` : ''}`).join('\n');
+}
+
 // ─── D1：line_threads_state（kv）+ threads_posts + threads_outbox ───────
 /**
  * Threads 三張表（line_threads_state、threads_posts、threads_outbox）＋兩個索引。

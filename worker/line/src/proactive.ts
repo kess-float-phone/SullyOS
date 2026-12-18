@@ -33,7 +33,7 @@ import { buildActivityPrompt, guardActivityReply } from './activity-timeline';
 import { deriveActivityScope, ensureActivitySchema, prepareActivityPublication, readActivityFacts } from './activity-store';
 import { ensureSchema, getBotConfig, getSnapshot, insertOutbox, insertSentLog, type SqlExecutor } from './db';
 import { buildPushPayload, splitLineTextMessages, truncateLineReply } from './line-protocol';
-import { ensureThreadsSchema, stateGet, stateSet, workerTokenOk, type ThreadsEnv } from './threads';
+import { ensureThreadsSchema, formatHerThreadsPosts, listHerRecentThreadsPosts, stateGet, stateSet, workerTokenOk, type ThreadsEnv } from './threads';
 import type { D1Database, LineEnv } from './types';
 import { LINE_PROACTIVE_HOUR_MS, normalizeLineProactiveSpacingMs } from '../../../utils/lineProactiveSpacing';
 
@@ -436,7 +436,10 @@ export function extractJsonObject(raw: string): Record<string, unknown> | null {
 // ─── 主動訊息：決策解析 ───────────────────────────────────────────────────
 
 export type ProactiveDecision = 'send' | 'wait' | 'skip';
-export type ProactiveKind = 'morning' | 'remember' | 'unfinished' | 'checkin' | 'none';
+export type ProactiveKind = 'morning' | 'remember' | 'unfinished' | 'checkin' | 'social' | 'none';
+
+/** 社群行動（分享她的 Threads 貼文）目前只在 dry-run 出草稿；真跑選到它一律不發送（Kess 12/18 定案）。 */
+export const SOCIAL_DRY_RUN_ONLY = 'social_dry_run_only';
 
 export interface ParsedProactiveDecision {
     decision: ProactiveDecision;
@@ -457,7 +460,7 @@ export function parseProactiveDecision(raw: string): ParsedProactiveDecision {
         return { decision: 'skip', kind: 'none', draft: '', reason: 'decision_parse_failed' };
     }
     const kindRaw = typeof obj?.kind === 'string' ? obj.kind : 'none';
-    const kind: ProactiveKind = kindRaw === 'morning' || kindRaw === 'remember' || kindRaw === 'unfinished' || kindRaw === 'checkin'
+    const kind: ProactiveKind = kindRaw === 'morning' || kindRaw === 'remember' || kindRaw === 'unfinished' || kindRaw === 'checkin' || kindRaw === 'social'
         ? kindRaw : 'none';
     const draft = typeof obj?.draft === 'string' ? obj.draft.trim() : '';
     const reason = typeof obj?.reason === 'string' && obj.reason.trim() ? obj.reason.trim().slice(0, 200) : d;
@@ -531,6 +534,8 @@ export async function runProactive(
     const memoryLines = memories.length === 0
         ? '（目前沒有存下來的記憶要點。）'
         : memories.map((m) => `- [${m.kind}/${m.source}]${m.speaker ? `（${m.speaker}說的，背景 only）` : ''} ${m.content}`).join('\n');
+    // 社群行動併進同一次決策（不另叫模型）；手動傳送測試只測推播，不帶貼文。
+    const herPosts = force ? [] : await listHerRecentThreadsPosts(env.DB, 5);
     const taipei = taipeiParts(now);
     const userContent = [
         `現在是台北時間 ${taipei.label}。你正在決定要不要主動傳一則 LINE 訊息給她（你的伴侶）。`,
@@ -539,8 +544,13 @@ export async function runProactive(
         unfinished.length > 0
             ? `其中還沒完成的事有 ${unfinished.length} 件（答應過她、還沒做的）。`
             : '目前沒有還沒完成的事。',
+        ...(herPosts.length > 0 ? [
+            '她最近在 Threads 發的貼文（她自己的公開貼文，不是私訊）：',
+            formatHerThreadsPosts(herPosts),
+            '如果其中有你看了想跟她分享或吐槽兩句的，可以選 kind "social"，draft 是那則貼文的連結＋一句你的話；沒有就別硬挑。',
+        ] : []),
         '判斷原則：早上可以打招呼、想起什麼可以自然提起、答應過的事快到期可以提醒；沒什麼好說的時候，寧可不傳，也不要硬湊一句去打擾她。不要為了傳而傳。',
-        '只輸出 JSON，不要輸出其他文字：{"decision":"send"|"wait"|"skip","kind":"morning"|"remember"|"unfinished"|"checkin"|"none","draft":"要傳的訊息（decision 是 send 時必填，1–2 句短訊息，總共不到 100 字）","reason":"一句話原因"}。',
+        `只輸出 JSON，不要輸出其他文字：{"decision":"send"|"wait"|"skip","kind":"morning"|"remember"|"unfinished"|"checkin"${herPosts.length > 0 ? '|"social"' : ''}|"none","draft":"要傳的訊息（decision 是 send 時必填，1–2 句短訊息，總共不到 100 字）","reason":"一句話原因"}。`,
         '注意：decision 是 send 時，draft 就是會直接傳給她的文字——用你平常傳訊息的語氣，不要寫成公告、不要加稱謂前綴。',
         ...(force ? ['這是使用者按下的 LINE 傳送測試，不用判斷時機，請將 decision 設為 send，並在 draft 寫一句簡短測試訊息。'] : []),
     ].join('\n');
@@ -583,9 +593,14 @@ export async function runProactive(
     if (dryRun && activityScope && draft && parsed.decision === 'send') {
         draft = guardActivityReply(draft, await readActivityFacts(env.DB, activityScope, now), now, '').text || null;
     }
+    const socialHeld = !dryRun && parsed.decision === 'send' && parsed.kind === 'social';
     await logProactive(env.DB, {
-        kind: parsed.kind, decision: parsed.decision, draft: draft ?? rawPreview, reason: parsed.reason, sent: false, dryRun,
+        kind: parsed.kind, decision: socialHeld ? 'wait' : parsed.decision, draft: draft ?? rawPreview,
+        reason: socialHeld ? SOCIAL_DRY_RUN_ONLY : parsed.reason, sent: false, dryRun,
     }, now);
+    if (socialHeld) {
+        return { ok: true, decision: 'wait', kind: 'social', draft, reason: SOCIAL_DRY_RUN_ONLY, sent: false, dryRun: false, wouldBeBlockedBy: blockedBy };
+    }
 
     if (parsed.decision !== 'send') {
         return { ok: true, decision: parsed.decision, kind: parsed.kind, draft, reason: parsed.reason, sent: false, dryRun, wouldBeBlockedBy: blockedBy, rawPreview };

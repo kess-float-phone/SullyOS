@@ -30,8 +30,9 @@ const { DatabaseSync } = createRequire(import.meta.url)('node:sqlite');
 const makeDb = (): { db: InstanceType<typeof DatabaseSync>; adapter: SqlExecutor } => {
     const db = new DatabaseSync(':memory:');
     // threads.ts 的 ensureThreadsSchema 用模組級 once 旗標：第一個 DB 建完表後，
-    // 後面的新 DB 會跳過建表——測試先手動建好 line_threads_state，免得被跳過。
+    // 後面的新 DB 會跳過建表——測試先手動建好 line_threads_state 和 threads_posts（主動決策會讀她的貼文），免得被跳過。
     db.exec(`CREATE TABLE IF NOT EXISTS line_threads_state (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at INTEGER NOT NULL)`);
+    db.exec(`CREATE TABLE IF NOT EXISTS threads_posts (id TEXT PRIMARY KEY, account TEXT NOT NULL, username TEXT NOT NULL, text TEXT NOT NULL DEFAULT '', media_type TEXT, media_url TEXT, permalink TEXT NOT NULL DEFAULT '', posted_at INTEGER NOT NULL, replied INTEGER NOT NULL DEFAULT 0, reply_id TEXT, created_at INTEGER NOT NULL)`);
     const adapter: SqlExecutor = {
         prepare(sql: string) {
             const stmt = db.prepare(sql);
@@ -731,5 +732,85 @@ describe('HTTP 路由 /memory-sync 與 /proactive-config', () => {
         const cfgBody = await cfg!.json() as { proactive: { enabled: boolean; dailyCap: number } };
         expect(cfgBody.proactive.enabled).toBe(true);
         expect(cfgBody.proactive.dailyCap).toBe(5);
+    });
+});
+
+describe('社群行動併進主動決策（只在 dry-run 出草稿）', () => {
+    const ENV_EXTRA = { LINE_PROVIDER_ALLOWED_ORIGINS: 'https://juziqishui.org', LINE_PROVIDER_ENCRYPTION_KEY: btoa('01234567890123456789012345678901') };
+    const SOCIAL_JSON = JSON.stringify({ decision: 'send', kind: 'social', draft: 'https://threads.net/t/1 這兩隻貓也太像你。', reason: '想分享她的貼文' });
+
+    const seedWithPosts = async (withPost: boolean) => {
+        const { db, adapter } = makeDb();
+        await seedSnapshot(adapter);
+        if (withPost) {
+            db.prepare(`INSERT INTO threads_posts (id, account, username, text, media_type, media_url, permalink, posted_at, replied, reply_id, created_at)
+                VALUES ('p1', 'her', 'pai_miao', '今天看到兩隻貓打架，笑死', 'TEXT', NULL, 'https://threads.net/t/1', ?, 0, NULL, ?)`).run(NOW_DAY, NOW_DAY);
+        }
+        return { db, adapter };
+    };
+
+    /** 假模型：記下送出的提示，回固定 JSON；碰到 LINE Push 就記一次。 */
+    const capturingFetch = (decisionJson: string, seen: { prompts: string[]; line: number }) =>
+        (async (url: string | URL, init?: RequestInit) => {
+            const u = String(url);
+            if (u.includes('juziqishui.org')) {
+                seen.prompts.push(String(init?.body ?? ''));
+                return { ok: true, status: 200, headers: { get: () => null }, json: async () => ({ choices: [{ message: { content: decisionJson } }] }), text: async () => '' } as unknown as Response;
+            }
+            if (u.includes('api.line.me')) {
+                seen.line += 1;
+                return { ok: true, status: 200, headers: { get: () => null }, json: async () => ({}), text: async () => '{}' } as unknown as Response;
+            }
+            throw new Error(`unexpected fetch: ${u}`);
+        }) as unknown as typeof fetch;
+
+    it('dry-run：她有貼文時同一次決策就看得到貼文，可出 social 草稿；只叫一次模型、不發送', async () => {
+        const { adapter } = await seedWithPosts(true);
+        const seen = { prompts: [] as string[], line: 0 };
+        const env = { DB: adapter, ...ENV_EXTRA } as unknown as ProactiveEnv;
+        const r = await runProactive(env, { dryRun: true }, { fetchFn: capturingFetch(SOCIAL_JSON, seen), now: () => NOW_DAY, retryDelays: [] });
+        expect(r).toMatchObject({ decision: 'send', kind: 'social', sent: false, dryRun: true });
+        expect(r.draft).toContain('https://threads.net/t/1');
+        expect(seen.prompts).toHaveLength(1);
+        expect(seen.prompts[0]).toContain('今天看到兩隻貓打架');
+        expect(seen.prompts[0]).toContain('\\"social\\"');
+        expect(seen.line).toBe(0);
+    });
+
+    it('真跑：模型選 social 也不發送，記成 wait（social_dry_run_only），不吃上限、不佔間隔', async () => {
+        const { db, adapter } = await seedWithPosts(true);
+        await setProactiveEnabled(adapter, true);
+        const seen = { prompts: [] as string[], line: 0 };
+        const env = { DB: adapter, LINE_CHANNEL_ACCESS_TOKEN: 'chan-token', ...ENV_EXTRA } as unknown as ProactiveEnv;
+        const before = await getProactiveConfig(adapter, NOW_DAY);
+        const r = await runProactive(env, {}, { fetchFn: capturingFetch(SOCIAL_JSON, seen), now: () => NOW_DAY, retryDelays: [] });
+        expect(r).toMatchObject({ ok: true, decision: 'wait', kind: 'social', reason: 'social_dry_run_only', sent: false, dryRun: false });
+        expect(seen.line).toBe(0);
+        const after = await getProactiveConfig(adapter, NOW_DAY);
+        expect(after.todaySent).toBe(0);
+        expect(after.nextAllowedAt).toBe(before.nextAllowedAt);
+        expect(await listUnsyncedOutbox(adapter, 'char-xia', 0)).toHaveLength(0);
+        const log = db.prepare(`SELECT kind, decision, reason, sent FROM proactive_log ORDER BY created_at DESC LIMIT 1`).get() as Record<string, unknown>;
+        expect(log).toMatchObject({ kind: 'social', decision: 'wait', reason: 'social_dry_run_only', sent: 0 });
+    });
+
+    it('她沒有貼文時提示裡沒有貼文段、也不給 social 選項', async () => {
+        const { adapter } = await seedWithPosts(false);
+        const seen = { prompts: [] as string[], line: 0 };
+        const env = { DB: adapter, ...ENV_EXTRA } as unknown as ProactiveEnv;
+        await runProactive(env, { dryRun: true }, { fetchFn: capturingFetch(SKIP_JSON, seen), now: () => NOW_DAY, retryDelays: [] });
+        expect(seen.prompts[0]).not.toContain('Threads 發的貼文');
+        expect(seen.prompts[0]).not.toContain('\\"social\\"');
+    });
+
+    it('App 的立即傳送測試（force）不帶貼文段', async () => {
+        const { adapter } = await seedWithPosts(true);
+        await setProactiveEnabled(adapter, true);
+        await setBotConfigFields(adapter, { owner_user_id: 'U123', enabled: 1 } as never, NOW_DAY);
+        const seen = { prompts: [] as string[], line: 0 };
+        const env = { DB: adapter, LINE_CHANNEL_ACCESS_TOKEN: 'chan-token', ...ENV_EXTRA } as unknown as ProactiveEnv;
+        await runProactive(env, { force: true }, { fetchFn: capturingFetch(SEND_JSON, seen), now: () => NOW_DAY, retryDelays: [] });
+        expect(seen.prompts).toHaveLength(1);
+        expect(seen.prompts[0]).not.toContain('今天看到兩隻貓打架');
     });
 });
