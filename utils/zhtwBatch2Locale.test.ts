@@ -55,3 +55,23 @@ it('uses Traditional copy for cloud Worker replies, errors and push text', () =>
     expect(rescue).toContain("b1.textContent = '查看並複製提示詞快照';");
     expect(rescue).not.toContain('数据救援</h1>');
 });
+
+it('uses Traditional copy for instant-chat terminal error push bodies (all four branches)', () => {
+    const worker = read('worker/amsg/src/index.ts');
+    expect(worker).toContain("if (reason === 'empty-generation') return '模型這一輪沒有生成內容，可以重新傳送一次。';");
+    expect(worker).toContain("if (reason === 'side-effects-only') return '角色這一輪只做了動作，沒有文字回覆。';");
+    expect(worker).toContain("if (reason === 'stale') return '這則訊息在雲端排隊太久，已作廢。可以重新傳送一次。';");
+    expect(worker).toContain("return '這一輪雲端生成失敗了，點開查看原因，可以重新傳送一次。';");
+    expect(worker).not.toContain('模型这一轮没有生成内容');
+    expect(worker).not.toContain('没有文字回复');
+    expect(worker).not.toContain('这条消息在云端排队太久');
+    expect(worker).not.toContain('这一轮云端生成失败了');
+});
+
+it('uses Taiwan wording instead of 配置 in main chat theater and memory palace prompts', () => {
+    const chat = read('apps/Chat.tsx');
+    expect(chat).toContain("setTheaterError('小劇場生成失敗，請檢查 API 設定或稍後重試。');");
+    expect(chat).toContain("addToast('請先在記憶宮殿設定頁設定向量 API，並設定對話 API 或記憶副 API', 'error');");
+    expect(chat).not.toContain('請檢查 API 配置');
+    expect(chat).not.toContain('記憶宮殿設定中配置向量 API');
+});

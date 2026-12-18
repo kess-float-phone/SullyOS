@@ -2391,7 +2391,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
             if (updated) {
                 setScheduleData(previous => previous?.id === updated.id ? updated : previous);
             } else {
-                setTheaterError('小劇場生成失敗，請檢查 API 配置或稍後重試。');
+                setTheaterError('小劇場生成失敗，請檢查 API 設定或稍後重試。');
             }
         } catch (e) {
             console.error('[Theater] play failed:', e);
@@ -2766,7 +2766,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
         const mpEmb = memoryPalaceConfig?.embedding;
         const effectiveLlm = resolveAuxiliaryApi(memoryPalaceConfig?.lightLLM, apiConfig, apiPresets);
         if (!mpEmb?.baseUrl || !mpEmb?.apiKey || !isRunnableLlmApi(effectiveLlm)) {
-            addToast('請先在記憶宮殿設定中配置向量 API，並配置對話 API 或記憶副 API', 'error');
+            addToast('請先在記憶宮殿設定頁設定向量 API，並設定對話 API 或記憶副 API', 'error');
             return;
         }
         const mpLLM = {

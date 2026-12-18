@@ -1078,10 +1078,10 @@ export const configureInstantErrorPush = (deps: InstantErrorPushDeps | null): vo
 
 /** 通知横幅上那句话（简短人话）；聊天流里的详细说明由客户端 describeInstantChatFailure 出。 */
 const instantErrorNotificationBody = (reason: string): string => {
-  if (reason === 'empty-generation') return '模型这一轮没有生成内容，可以重新发一次。';
-  if (reason === 'side-effects-only') return '角色这一轮只做了动作，没有文字回复。';
-  if (reason === 'stale') return '这条消息在云端排队太久，已作废。可以重新发一次。';
-  return '这一轮云端生成失败了，点开查看原因，可以重新发一次。';
+  if (reason === 'empty-generation') return '模型這一輪沒有生成內容，可以重新傳送一次。';
+  if (reason === 'side-effects-only') return '角色這一輪只做了動作，沒有文字回覆。';
+  if (reason === 'stale') return '這則訊息在雲端排隊太久，已作廢。可以重新傳送一次。';
+  return '這一輪雲端生成失敗了，點開查看原因，可以重新傳送一次。';
 };
 
 /**
