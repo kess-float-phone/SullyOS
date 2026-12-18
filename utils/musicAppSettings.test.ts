@@ -6,6 +6,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import MusicApp from '../apps/MusicApp';
 import { MizuHeader } from '../apps/music/MusicUI';
+import { YOUTUBE_PLAYER_BOTTOM } from '../components/os/YoutubeMiniPlayer';
 
 const osStub = {
   closeApp: vi.fn(),
@@ -146,6 +147,29 @@ describe('音樂 App 頁籤與設定頁', () => {
     expect(el.textContent).not.toContain('正在播放');
     expect(buttonByText('角色歌單')).toBeTruthy();
     expect(el.querySelector('button[aria-label="音樂設定"]')).not.toBeNull();
+  });
+});
+
+describe('選歌詞版本', () => {
+  it('「歌手 - 歌名『hook』」用破折號那組查，搜尋框排在 YouTube 影片下面，空狀態寫明查了什麼', async () => {
+    musicStub.current = {
+      id: 3, name: '張齊山DanieL - 死磕到底『我們能走到…』', artists: '張齊山DanieL', album: '', albumPic: '',
+      duration: 230, fee: 0, source: 'youtube', videoId: 'dQw4w9WgXcS',
+    };
+    musicStub.lyricStatus = 'missing';
+    musicStub.lyricCandidates = [];
+    musicStub.searchLyricVersions = vi.fn(async () => []);
+    await renderApp();
+    await act(async () => buttonByText('選版本或匯入 LRC').click());
+    const input = el.querySelector('input[placeholder="歌名 歌手"]') as HTMLInputElement;
+    expect(input.value).toBe('張齊山DanieL 死磕到底');
+    expect(el.textContent).toContain('查了歌名「死磕到底」、歌手「張齊山DanieL」，沒有找到帶時間軸的版本。');
+    const spacer = input.parentElement!.previousElementSibling as HTMLElement;
+    expect(spacer.style.height).toBe(`${YOUTUBE_PLAYER_BOTTOM - 48}px`);
+
+    await act(async () => buttonByText('搜尋').click());
+    expect(musicStub.searchLyricVersions).toHaveBeenCalledWith('張齊山DanieL 死磕到底');
+    expect(el.textContent).toContain('查了「張齊山DanieL 死磕到底」，沒有找到帶時間軸的版本。');
   });
 });
 
