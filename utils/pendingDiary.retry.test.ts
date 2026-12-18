@@ -21,9 +21,9 @@ beforeEach(() => {
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
 describe('HTTP 狀態分類', () => {
-    it('限流、逾時、5xx 可重試；504 說不準；其餘 4xx 是明確拒絕', () => {
-        expect([429, 408, 409, 500, 502, 503].map(classifyDiaryHttpFailure)).toEqual(Array(6).fill('retry'));
-        expect(classifyDiaryHttpFailure(504)).toBe('unknown');
+    it('限流、逾時、衝突、503 可重試；其餘 5xx 說不準；其餘 4xx 是明確拒絕', () => {
+        expect([429, 408, 409, 503].map(classifyDiaryHttpFailure)).toEqual(Array(4).fill('retry'));
+        expect([500, 502, 504].map(classifyDiaryHttpFailure)).toEqual(Array(3).fill('unknown'));
         expect([400, 401, 403, 404].map(classifyDiaryHttpFailure)).toEqual(Array(4).fill('rejected'));
     });
 
@@ -43,6 +43,24 @@ describe('HTTP 狀態分類', () => {
         vi.spyOn(FeishuManager, 'getToken').mockResolvedValue({ success: true, token: 'x', message: '' });
         vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(new Response('{"code":91403,"msg":"forbidden"}', { status: 403 })));
         expect((await FeishuManager.createDiaryRecord('a', 's', 'b', 't', { title: 't', content: 'c' })).failure).toBe('rejected');
+    });
+});
+
+describe('飛書業務碼', () => {
+    it('限流、寫衝突、資料未就緒算 retry；其餘碼是 rejected；拿 token 斷網算 retry', async () => {
+        const token = vi.spyOn(FeishuManager, 'getToken').mockResolvedValue({ success: true, token: 'x', message: '' });
+        const write = () => FeishuManager.createDiaryRecord('a', 's', 'b', 't', { title: 't', content: 'c' });
+        vi.stubGlobal('fetch', vi.fn()
+            .mockResolvedValueOnce(new Response('{"code":1254290,"msg":"TooManyRequest"}', { status: 200 }))
+            .mockResolvedValueOnce(new Response('{"code":1254291,"msg":"Write conflict"}', { status: 200 }))
+            .mockResolvedValueOnce(new Response('{"code":1254607,"msg":"Data not ready"}', { status: 400 }))
+            .mockResolvedValueOnce(new Response('{"code":1254302,"msg":"RolePermNotAllow"}', { status: 200 })));
+        expect([(await write()).failure, (await write()).failure, (await write()).failure, (await write()).failure])
+            .toEqual(['retry', 'retry', 'retry', 'rejected']);
+        token.mockResolvedValue({ success: false, token: '', message: '网络错误: x' });
+        expect((await write()).failure).toBe('retry');
+        token.mockResolvedValue({ success: false, token: '', message: '飞书错误: app secret invalid' });
+        expect((await write()).failure).toBe('rejected');
     });
 });
 

@@ -515,12 +515,18 @@ export interface NotionDiaryEntry {
  */
 export type DiaryWriteFailure = 'retry' | 'unknown' | 'rejected';
 
-/** 按 HTTP 状态分：网关超时说不准写没写；限流、请求超时、冲突、其余 5xx 可重试；其余是明确拒绝。 */
+/** 按 HTTP 状态分：限流、请求超时、冲突、503 暂不可用是对方没处理，可重试；其余 5xx 说不准写没写；其余 4xx 是明确拒绝。 */
 export function classifyDiaryHttpFailure(status: number): DiaryWriteFailure {
-    if (status === 504) return 'unknown';
-    if (status === 408 || status === 409 || status === 425 || status === 429 || status >= 500) return 'retry';
+    if (status === 408 || status === 409 || status === 425 || status === 429 || status === 503) return 'retry';
+    if (status >= 500) return 'unknown';
     return 'rejected';
 }
+
+/**
+ * 飞书多维表格回包里表示「稍后再试」的业务码（开放平台多维表格错误码表）：
+ * 1254290 TooManyRequest、1254291 Write conflict（HTTP 200 回），1254607 Data not ready（HTTP 400 回）。
+ */
+const FEISHU_RETRYABLE_CODES = new Set([1254290, 1254291, 1254607]);
 
 /** 抛错时：请求还没发出 = 本机出错（当拒绝报出来）；发出去后没收到回应 = 断网就重试、在线就说不准；回应已到但读包失败看状态。 */
 function diaryThrowFailure(sent: boolean, response: Response | undefined): DiaryWriteFailure {
@@ -1492,7 +1498,7 @@ export const FeishuManager = {
                 const failure = classifyDiaryHttpFailure(response.status);
                 try {
                     const errJson = JSON.parse(text);
-                    return { success: false, failure, message: formatFeishuWriteFailure(response.status, errJson) };
+                    return { success: false, failure: FEISHU_RETRYABLE_CODES.has(errJson?.code) ? 'retry' : failure, message: formatFeishuWriteFailure(response.status, errJson) };
                 } catch {
                     return { success: false, failure, message: formatFeishuWriteFailure(response.status, { error: text }) };
                 }
@@ -1506,7 +1512,7 @@ export const FeishuManager = {
                 return { success: false, failure: 'unknown', message: '返回格式错误' };
             }
             if (data.code !== 0) {
-                return { success: false, failure: 'rejected', message: `飞书错误: ${data.msg || '写入失败'}` };
+                return { success: false, failure: FEISHU_RETRYABLE_CODES.has(data.code) ? 'retry' : 'rejected', message: `飞书错误: ${data.msg || '写入失败'}` };
             }
 
             return {
