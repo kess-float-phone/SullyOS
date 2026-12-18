@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CharacterProfile, DailySchedule, UserProfile } from '../types';
 import { DB } from './db';
 import { getScheduleDateKey } from './scheduleTime';
+import { addLocalDays } from './localDate';
 import {
     generateDailyScheduleForChar,
     isScheduleGeneratingFor,
@@ -86,6 +87,40 @@ describe('本机与云端用同一份请求', () => {
         expect(result?.slots[0].startTime).toBe('00:00');
         expect(result?.flowNarrative).toEqual({ preDawn: '轮到我守夜了。', morning: '早上好困……', afternoon: '下午在画画' });
         expect(result?.id).toBe(`${char.id}_${getScheduleDateKey(char)}`);
+    });
+
+    it('生成今天的日程时带上前三天的安排，叫模型作息照旧、内容别照抄', async () => {
+        const fetch = okFetch();
+        vi.stubGlobal('fetch', fetch);
+        const char = makeChar('recent-days');
+        const today = getScheduleDateKey(char);
+        const day = (offset: number, slots: DailySchedule['slots']): DailySchedule => {
+            const date = addLocalDays(today, offset);
+            return { id: `${char.id}_${date}`, charId: char.id, date, generatedAt: Date.now(), slots };
+        };
+        await DB.saveDailySchedule(day(-1, [
+            { startTime: '00:00', activity: '自由安排', unplanned: true },
+            { startTime: '08:00', activity: '去咖啡店', description: '点了一杯燕麦拿铁' },
+        ]));
+        await DB.saveDailySchedule(day(-3, [{ startTime: '20:00', activity: '修旧相机' }]));
+        await DB.saveDailySchedule(day(-4, [{ startTime: '09:00', activity: '太久以前的事' }]));
+
+        await generateDailyScheduleForChar(char, user, config, true);
+        const prompt: string = JSON.parse(fetch.mock.calls[0][1].body).messages.at(-1).content;
+        expect(prompt).toContain('## 前几天的日程（只用来避免重复）');
+        expect(prompt).toContain('- 08:00 去咖啡店：点了一杯燕麦拿铁');
+        expect(prompt).toContain('- 20:00 修旧相机');
+        expect(prompt.indexOf('修旧相机')).toBeLessThan(prompt.indexOf('去咖啡店'));
+        expect(prompt).toContain('作息可以照旧，内容不要照抄');
+        expect(prompt).not.toContain('太久以前的事');
+        expect(prompt).not.toContain('自由安排');
+    });
+
+    it('前几天没有日程就不加这段', async () => {
+        const fetch = okFetch();
+        vi.stubGlobal('fetch', fetch);
+        await generateDailyScheduleForChar(makeChar('no-recent-days'), user, config, true);
+        expect(JSON.parse(fetch.mock.calls[0][1].body).messages.at(-1).content).not.toContain('前几天的日程');
     });
 
     it('交云端时 messages、参数、凭据和标签与本机那次完全一致，本机不再请求', async () => {

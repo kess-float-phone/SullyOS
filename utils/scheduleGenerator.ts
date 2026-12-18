@@ -10,6 +10,7 @@ import { safeResponseJson, extractContent, extractJson } from './safeApi';
 import { injectMemoryPalace } from './memoryPalace/pipeline';
 import { getDailyScheduleForChar } from './dailySchedule';
 import { getScheduleDateKey, getScheduleWallClock } from './scheduleTime';
+import { addLocalDays } from './localDate';
 import { loadCharacterContextRange } from './chatContextRange';
 import { ChatPrompts } from './chatPrompts';
 import { cleanApiMessages, flattenImageContentParts } from './promptMessageCleanup';
@@ -71,6 +72,32 @@ export function formatChatHistoryForSchedule(
         return `${sender}: ${content}`;
     });
     return `\n## 最近的聊天记录（与「${user.name}」）\n${lines.join('\n')}\n`;
+}
+
+/** 生成今天日程时回看前几天，够看出重复又不撑大 prompt。 */
+export const RECENT_SCHEDULE_DAYS = 3;
+
+/**
+ * 把前几天的日程拍成「别重复」提示。正常作息（睡觉、三餐、上班、通勤）允许每天照旧，
+ * 要避免的是具体事件、细节和念头换个说法再来一遍。
+ * 系统补的零点空档和时光契约约定不是模型写的，不列进来。
+ */
+export function formatRecentSchedulesForPrompt(schedules: DailySchedule[]): string {
+    const days = schedules
+        .map(day => ({
+            date: day.date,
+            lines: day.slots
+                .filter(slot => !slot.unplanned && !slot.contractSourceId)
+                .map(slot => `- ${slot.startTime} ${slot.activity}${slot.description ? `：${slot.description}` : ''}`),
+        }))
+        .filter(day => day.lines.length > 0);
+    if (days.length === 0) return '';
+    return `
+## 前几天的日程（只用来避免重复）
+${days.map(day => `${day.date}\n${day.lines.join('\n')}`).join('\n')}
+
+**作息可以照旧，内容不要照抄**：睡觉、起床、三餐、上班上学、通勤、固定练习这类正常作息可以每天出现，时间也可以相近；但具体做的事、描述里的物件和细节、发生的小插曲，不要和上面重复，也不要换个说法再来一遍。同一类作息，今天也要写出今天才有的具体内容。
+`;
 }
 
 function buildLifestylePrompt(
@@ -305,12 +332,17 @@ async function buildDailyScheduleRequest(char: CharacterProfile, userProfile: Us
     const visitPrompt=await scheduleHomeVisitPrompt(char);
     const fixed = contractSlotsForDay(await DB.getContractRecords(char.id), char.id, today, resolveCharTimeZone(char))
         .map(({ startTime, activity }) => ({ startTime, activity }));
+    const recentSchedules = (await Promise.all(
+        Array.from({ length: RECENT_SCHEDULE_DAYS }, (_, i) =>
+            DB.getDailySchedule(char.id, addLocalDays(today, -(i + 1))).catch(() => null)),
+    )).filter((day): day is DailySchedule => !!day);
+    const recentPrompt = formatRecentSchedulesForPrompt(recentSchedules.reverse());
     const appointmentPrompt = fixed.length
         ? '\n用户已确认以下固定约定（均为你当地时间）：' + JSON.stringify(fixed) + '。请围绕它们安排其余作息，约定由系统插入，不要在 slots 中重复输出。'
         : '';
     const prompt = (style === 'mindful'
         ? buildMindfulPrompt('', char, userProfile, today, dayOfWeek, chatHistoryBlock)
-        : buildLifestylePrompt('', char, userProfile, today, dayOfWeek, chatHistoryBlock)) + homePrompt + visitPrompt + appointmentPrompt;
+        : buildLifestylePrompt('', char, userProfile, today, dayOfWeek, chatHistoryBlock)) + recentPrompt + homePrompt + visitPrompt + appointmentPrompt;
 
     return {
         date: today,
