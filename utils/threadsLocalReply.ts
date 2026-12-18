@@ -70,7 +70,8 @@ export async function runThreadsLocalReply(post: ThreadsPost, context: ReplyCont
     const deliveryId = prefix + encodeURIComponent(post.id);
     if (!post.id || inFlight.has(deliveryId)) throw new Error('這篇貼文正在處理，請稍等');
     const body = postText(post.text || '');
-    const mediaKinds = {IMAGE: '圖片', VIDEO: '影片', CAROUSEL_ALBUM: '多張媒體', TEXT: '純文字'} as Record<string, string>;
+    const mediaKinds = {IMAGE: '圖片', VIDEO: '影片', CAROUSEL_ALBUM: '多張媒體', TEXT: '純文字',
+        TEXT_POST: '可能只有 GIF、投票或連結', REPOST_FACADE: '轉發的貼文', AUDIO: '語音'} as Record<string, string>;
     const mediaKind = post.mediaType && Object.hasOwn(mediaKinds, post.mediaType) ? mediaKinds[post.mediaType] : undefined;
     const quotedText = body || `這篇沒有可讀的貼文文字（類型：${mediaKind || '未提供'}）。`;
     inFlight.add(deliveryId);

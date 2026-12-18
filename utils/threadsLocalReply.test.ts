@@ -69,6 +69,12 @@ it('does not persist a failed response and gives a media-only post a text placeh
     expect(request.body).not.toContain(source.mediaUrl);
 });
 
+it('T-42: tells the character a text-less repost is a repost', async () => {
+    await expect(runThreadsLocalReply({...source, id: 'repost', text: '', mediaType: 'REPOST_FACADE', mediaUrl: null}, context)).resolves.toBeTruthy();
+    const payload = JSON.parse(vi.mocked(safeFetchJson).mock.calls.at(-1)![1].body as string);
+    expect(JSON.parse(payload.messages[1].content).postText).toContain('類型：轉發的貼文');
+});
+
 it('does not send a model request for a locked chat or write a receipt if the chat locks during generation', async () => {
     let unlocked = false;
     const guarded = {...context, canUseCharacter: () => unlocked};
