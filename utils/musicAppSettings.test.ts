@@ -132,6 +132,21 @@ describe('音樂 App 頁籤與設定頁', () => {
     expect(el.textContent).toContain('YouTube API Key');
     expect(el.textContent).not.toContain('正在播放');
   });
+
+  it('播放頁上停掉目前這首（YouTube 播放器的 X）後回到可操作的搜尋頁，不是空白頁', async () => {
+    // Kess 2026-12-18 真機：正在播放頁點 X，整個 App 全白、什麼都按不了。
+    musicStub.current = {
+      id: 1, name: '此刻', artists: '陸沉', album: '', albumPic: '',
+      duration: 245, fee: 0, source: 'youtube', videoId: 'dQw4w9WgXcQ',
+    };
+    await renderApp();
+    expect(el.textContent).toContain('正在播放');
+    musicStub.current = null;
+    await act(async () => root.render(React.createElement(MusicApp)));
+    expect(el.textContent).not.toContain('正在播放');
+    expect(buttonByText('角色歌單')).toBeTruthy();
+    expect(el.querySelector('button[aria-label="音樂設定"]')).not.toBeNull();
+  });
 });
 
 describe('MizuHeader 右側不壓縮內容', () => {
