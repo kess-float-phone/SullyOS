@@ -1,7 +1,9 @@
 // utils/lineSocialSuggest.ts
-// 「LINE 接入 → 進階設定 → 生活與感知」的社群建議試跑：呼叫 LINE Worker 的 POST /social-suggest。
-// 只試跑（dry-run）：Worker 挑一則她最近的 Threads 貼文、起草一則 LINE 私訊，不發送、不發文、不寫記憶。
-// 不呼叫 /social-share。每試跑一次會用一次角色模型額度（Worker 端呼叫角色的 API）。
+// LINE Worker 社群行動的底層 client：呼叫 POST /social-suggest（dry-run）。
+// Worker 挑一則她最近的 Threads 貼文、起草一則 LINE 私訊，不發送、不發文、不寫記憶。
+// 沒有使用者操作入口（Kess 12/18 11:22 定案：不放進「LINE 接入」設定）；
+// 後續接進既有角色自主活動與自然對話流程時由那邊呼叫，實際發送另走授權、頻率、預算與安靜時段。
+// 不呼叫 /social-share。每呼叫一次會用一次角色模型額度（Worker 端呼叫角色的 API）。
 import { lineAuthHeaders, type LineChannelConfig } from './lineChannel';
 
 export interface LineSocialSuggestion {
@@ -16,7 +18,7 @@ export interface LineSocialSuggestion {
 // Worker 回 ok:false 時的 reason → 給玩家看的說明。
 const REASON_TEXT: Record<string, string> = {
   no_her_posts: '還沒有你的 Threads 貼文。先到「嗶嗶 → 連線 Threads」同步，再回來試。',
-  no_character_bound: '還沒綁定角色。先在上方選好要接 LINE 的角色。',
+  no_character_bound: '還沒綁定角色。先在「LINE 接入」選好要接 LINE 的角色。',
   no_snapshot: '還沒上傳角色快照。先在進階設定按「上傳快照」。',
   suggest_parse_failed: '他的回覆格式不對，這次沒有建議。可以再試一次。',
 };

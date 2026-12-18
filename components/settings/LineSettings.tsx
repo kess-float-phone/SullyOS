@@ -15,7 +15,6 @@ import { migrateLegacyLineMirrors, syncLineMessages, uploadCurrentLineSnapshot }
 import { markLineSnapshotDirty } from '../../utils/lineSnapshotSync';
 import { LineProviderSyncError, resolveLineProvider, syncLineProvider } from '../../utils/lineProvider';
 import { describeProactiveRunResult, fetchLineProactiveStatus, loadLastKnownLineProactiveStatus, runLineProactiveNow, updateLineProactiveConfig, type LineProactiveConfigUpdate, type LineProactiveStatus } from '../../utils/lineProactive';
-import { previewLineSocialSuggest, type LineSocialSuggestion } from '../../utils/lineSocialSuggest';
 import { LINE_PROACTIVE_HOUR_MS, LINE_PROACTIVE_MIN_SPACING_HOURS, LINE_PROACTIVE_MAX_SPACING_HOURS, LINE_PROACTIVE_SPACING_STEP_HOURS } from '../../utils/lineProactiveSpacing';
 
 export function LineSettingsEntry({ onOpen, configured, enabled }: {
@@ -58,7 +57,6 @@ export function LineSettingsPages({ onClose, addToast, characters, userProfile, 
   const [status, setStatus] = useState<LineStatus | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [syncInfo, setSyncInfo] = useState('');
-  const [socialSuggestion, setSocialSuggestion] = useState<LineSocialSuggestion | null>(null);
   // 主動訊息（Worker 的 /proactive-status）：連不上時顯示上次看到的狀態，不 crash。
   const [proactive, setProactive] = useState<LineProactiveStatus | null>(() => loadLastKnownLineProactiveStatus());
   const [proactiveStale, setProactiveStale] = useState(false);
@@ -240,13 +238,6 @@ export function LineSettingsPages({ onClose, addToast, characters, userProfile, 
     const result = await syncLineMessages(config, config.characterId);
     setSyncInfo(result.pulled ? `收到 ${result.pulled} 筆，排除 ${result.excluded} 筆，新增 ${result.saved} 筆收據` : '沒有新訊息');
     return result.pulled ? '已確認收件，記憶整理依角色設定另行處理' : 'LINE 上沒有新訊息';
-  });
-
-  const trySocialSuggest = () => run('社群建議', async () => {
-    setSocialSuggestion(null);
-    const result = await previewLineSocialSuggest(config);
-    setSocialSuggestion(result);
-    return result.draft ? '試跑完成，草稿沒有送出' : '試跑完成，這次他沒挑貼文';
   });
 
   const migrateMirrors = () => run('保存舊 LINE 鏡像', async () => {
@@ -471,20 +462,6 @@ export function LineSettingsPages({ onClose, addToast, characters, userProfile, 
             disabled={!ready || busy !== null} onClick={migrateMirrors}>唯讀保存舊 LINE 紀錄</button>
         </details>
         {webhookUrl ? <p className="break-all text-xs text-slate-400">Webhook：{webhookUrl}</p> : null}
-      </section>
-
-      <section className="space-y-2" aria-label="生活與感知">
-        <div className="text-xs font-semibold text-slate-500">生活與感知</div>
-        <p className="text-xs leading-5 text-slate-400">試跑社群建議：他從你最近的 Threads 貼文挑一則，起草想在 LINE 傳給你的話。只給你看，不會送出、不會發文，也不會記進記憶；每按一次會用一次角色的模型額度。日記、天氣和位置沿用糯米原本的功能。</p>
-        <button type="button" className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold disabled:opacity-50"
-          disabled={!ready || busy !== null} onClick={trySocialSuggest}>{busy === '社群建議' ? '試跑中…' : '試跑社群建議（不會送出）'}</button>
-        {socialSuggestion ? <div className="space-y-1 rounded-lg bg-slate-50 px-3 py-2 text-xs leading-5 text-slate-600">
-          {socialSuggestion.draft ? <>
-            {socialSuggestion.postText ? <p>挑中的貼文：{socialSuggestion.postText}</p> : null}
-            <p>LINE 草稿（沒有送出）：{socialSuggestion.draft}</p>
-          </> : <p>這次他覺得沒有值得分享的貼文。</p>}
-          {socialSuggestion.reason ? <p className="text-slate-400">原因：{socialSuggestion.reason}</p> : null}
-        </div> : null}
       </section>
 
       <section className="space-y-1 text-xs leading-5 text-slate-400">
