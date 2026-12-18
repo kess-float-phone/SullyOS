@@ -778,7 +778,8 @@ export const ChatParser = {
                 proposedAppointment = { charId, activity: title, time: local.time, timeZone };
             }
             // 离线结果可能在系统提示落库前中断重放。稳定 ID 和只插入保留用户随后作出的确认/忽略。
-            const delivery = inheritMeta?.activeMsg2?.messageId;
+            // LINE 收件重播用 lineAction（utils/lineNativeActions.ts），同樣要穩定 ID。
+            const delivery = inheritMeta?.activeMsg2?.messageId ?? inheritMeta?.lineAction;
             const replay = typeof delivery === 'string' && !!delivery;
             const id = replay ? `anni-push-${charId}-${delivery}-${match.index}` : `anni-${createLocalId()}`;
             const entry = { id, title, date, charId, ...(proposedAppointment ? { proposedAppointment } : {}) };

@@ -176,4 +176,74 @@ describe('LINE transport: Worker route + SQLite outbox + App IndexedDB transacti
       f.close();
     }
   });
+
+  async function nativeFixture(characterId: string, date: string) {
+    const f = await fixture(characterId, 0);
+    await DB.saveCharacter({ id: characterId, name: '夏以晝' } as never);
+    const base = { character_id: characterId, source: 'line', line_user_id: 'fixture-owner', verified_kind: 'user' };
+    await f.insertRow({ ...base, role: 'user', content: '那天去看海', line_event_id: 'ev-sea', created_at: now });
+    await f.insertRow({ ...base, role: 'assistant', content: '好，那天去看海。', line_event_id: 'ev-sea', created_at: now + 1,
+      native_actions: JSON.stringify([{ type: 'add_event', title: '一起看海', date }]) });
+    vi.stubGlobal('fetch', vi.fn(f.fetchWorker));
+    const events = async () => (await DB.getAllAnniversaries()).filter(a => a.charId === characterId);
+    const notes = async () => (await DB.getMessagesByCharId(characterId)).filter(m => m.role === 'system');
+    return { ...f, events, notes };
+  }
+
+  it('T-01-1：日程存檔前失敗不確認收件，重播補上日程與提示，各一份', async () => {
+    const f = await nativeFixture('e2e-native-event-fail', '2027-01-09');
+    try {
+      const write = vi.spyOn(DB, 'addChatCalendarEvent').mockRejectedValueOnce(new Error('fixture: calendar write failed'));
+      await expect(f.sync()).rejects.toThrow('沒存進時光契約');
+      expect(f.pending()).toHaveLength(2);
+      expect(await f.events()).toEqual([]);
+      expect(await f.notes()).toEqual([]);
+      write.mockRestore();
+      await f.sync();
+      expect(f.pending()).toEqual([]);
+      expect(await f.events()).toEqual([expect.objectContaining({ title: '一起看海', date: '2027-01-09' })]);
+      expect(await f.notes()).toEqual([expect.objectContaining({ content: '[系统: 夏以晝 新增了日程 "一起看海" (2027-01-09)]' })]);
+      await f.sync();
+      expect(await f.events()).toHaveLength(1);
+      expect(await f.notes()).toHaveLength(1);
+    } finally { f.close(); }
+  });
+
+  it('T-01-1：帶時刻的約定已存、提示沒存，重播只補提示，不重加也不蓋掉她已處理的約定', async () => {
+    const f = await nativeFixture('e2e-native-note-fail', '2030-01-09 19:30');
+    try {
+      const save = vi.spyOn(DB, 'saveMessage').mockRejectedValueOnce(new Error('fixture: note write failed'));
+      await expect(f.sync()).rejects.toThrow('沒存進時光契約');
+      expect(f.pending()).toHaveLength(2);
+      const [proposal] = await f.events();
+      expect(proposal).toMatchObject({ title: '一起看海', proposedAppointment: expect.objectContaining({ activity: '一起看海' }) });
+      expect(await f.notes()).toEqual([]);
+      save.mockRestore();
+      // 重播前她已在時光契約處理了這則約定提議。
+      const handled = { ...proposal, proposedAppointment: undefined };
+      await DB.saveAnniversary(handled);
+      await f.sync();
+      expect(f.pending()).toEqual([]);
+      expect(await f.events()).toEqual([expect.objectContaining({ id: proposal.id, proposedAppointment: undefined })]);
+      const notes = await f.notes();
+      expect(notes).toHaveLength(1);
+      expect(notes[0].content).toContain('提议在');
+      expect(notes[0].metadata).toMatchObject({ source: 'line' });
+    } finally { f.close(); }
+  });
+
+  it('T-01-1：失敗後她刪了那則回覆，重播不補做', async () => {
+    const f = await nativeFixture('e2e-native-deleted', '2027-01-09');
+    try {
+      const write = vi.spyOn(DB, 'addChatCalendarEvent').mockRejectedValueOnce(new Error('fixture: calendar write failed'));
+      await expect(f.sync()).rejects.toThrow('沒存進時光契約');
+      write.mockRestore();
+      const reply = (await f.messages()).find(r => r.role === 'assistant')!;
+      await inbox.removeLineMemoryReceipt(reply);
+      await f.sync();
+      expect(f.pending()).toEqual([]);
+      expect(await f.events()).toEqual([]);
+      expect(await f.notes()).toEqual([]);
+    } finally { f.close(); }
+  });
 });

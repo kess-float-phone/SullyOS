@@ -24,15 +24,29 @@ export function parseLineNativeActions(value: unknown): LineNativeAction[] | und
   return actions.length ? actions : undefined;
 }
 
-/** 新收的回覆才執行一次（收據已存在或已刪除時呼叫方不會叫）。at＝這則回覆在 LINE 上的時間。 */
-export async function applyLineNativeActions(characterId: string, actions: LineNativeAction[], at: number): Promise<void> {
+// 重播時查最近多少則 LINE 系統提示，找已做完的動作。重播只發生在收件確認前，很快就到。
+const DONE_LOOKBACK = 200;
+
+/**
+ * 執行一則 LINE 回覆帶的原生動作；重播同一則時可重複呼叫。at＝這則回覆在 LINE 上的時間，
+ * delivery＝這則回覆的穩定編號。每個動作用 `${delivery}:${序號}` 當 lineAction：
+ * 日程用它當穩定 ID 只插入（不蓋掉她之後確認或忽略的約定），私聊提示帶著它；
+ * 提示已在就算做完，整個跳過。日程存了、提示沒存就中斷的，重播時日程不重加、補上提示。
+ */
+export async function applyLineNativeActions(characterId: string, actions: LineNativeAction[], at: number, delivery: string): Promise<void> {
   if (!actions.length) return;
   const char = (await DB.getAllCharacters()).find(c => c.id === characterId);
   if (!char) return;
-  const tags = actions.map(a => `[[ACTION:ADD_EVENT|${a.title}|${a.date}]]`).join('\n');
+  const done = new Set((await DB.getRecentMessagesByCharIdAndSource(characterId, 'line', DONE_LOOKBACK))
+    .map(m => m.metadata?.lineAction));
   // chatParser 牽涉播放器、通知等，用到才載入。
   const { ChatParser } = await import('./chatParser');
-  await ChatParser.parseAndExecuteActions(
-    tags, characterId, char.name, () => {}, undefined, resolveCharTimeZone(char), at, { source: 'line' },
-  );
+  for (const [index, a] of actions.entries()) {
+    const lineAction = `${delivery}:${index}`;
+    if (done.has(lineAction)) continue;
+    await ChatParser.parseAndExecuteActions(
+      `[[ACTION:ADD_EVENT|${a.title}|${a.date}]]`, characterId, char.name, () => {}, undefined,
+      resolveCharTimeZone(char), at, { source: 'line', lineAction },
+    );
+  }
 }

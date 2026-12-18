@@ -485,11 +485,12 @@ export const syncLineMessages = async (
       const memory = memoryConfig();
       const saved = await receive(row, scope, characterId, version, memory.memoryImportEnabled !== false
         && (memory.memoryImportResumeAt === undefined || row.createdAt > memory.memoryImportResumeAt));
-      // T-01-1：角色在 LINE 上用了原生功能（例如加日程），第一次收到時交給原生執行一次。
-      // 已收過或她刪掉的回覆（inserted=false）不再執行；執行失敗只記錄，不擋同步。
-      if (saved.inserted && row.nativeActions && current()) {
-        await applyLineNativeActions(characterId, row.nativeActions, row.createdAt)
-          .catch(error => console.warn('[LINE] 原生功能執行失敗', error));
+      // T-01-1：角色在 LINE 上用了原生功能（例如加日程），交給原生執行。重播（ACK 沒到、
+      // 上一輪中途失敗）也會走到這裡：每個動作有穩定編號，已做完的不重做。她刪掉的回覆不補做。
+      // 執行失敗就丟錯，整頁不確認收件，下次同步重播再補，不能 ACK 掉讓日程無聲遺失。
+      if (!saved.deleted && row.nativeActions && current()) {
+        await applyLineNativeActions(characterId, row.nativeActions, row.createdAt, `${scope.slice(0, 16)}:${row.id}`)
+          .catch(error => { throw new Error('LINE 角色加的日程沒存進時光契約，未確認收件，下次同步再補', { cause: error }); });
       }
       return saved;
     },
