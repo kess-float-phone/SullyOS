@@ -25,19 +25,19 @@ export interface AmsgToolTraceEntry {
  * 表外的名字原样显示，不编——露个英文名总好过给用户一个错的说法。
  */
 const TOOL_DISPLAY_LABELS: Record<string, string> = {
-  web_search: '搜索网页',
-  recall: '读取记忆',
-  notion_read_diary: '读取 Notion',
-  read_note: '读取 Notion',
-  feishu_read_diary: '读取飞书',
-  xhs_search: '读取小红书',
-  xhs_browse: '读取小红书',
-  xhs_my_profile: '读取小红书',
-  xhs_detail: '读取小红书',
-  schedule_active_message: '给自己排消息',
-  cancel_active_message: '取消排好的消息',
-  renew_active_message: '改排好的消息时间',
-  list_active_messages: '查自己排的消息',
+  web_search: '搜尋網頁',
+  recall: '讀取記憶',
+  notion_read_diary: '讀取 Notion',
+  read_note: '讀取 Notion',
+  feishu_read_diary: '讀取飛書',
+  xhs_search: '讀取小紅書',
+  xhs_browse: '讀取小紅書',
+  xhs_my_profile: '讀取小紅書',
+  xhs_detail: '讀取小紅書',
+  schedule_active_message: '給自己排訊息',
+  cancel_active_message: '取消排好的訊息',
+  renew_active_message: '改排好的訊息時間',
+  list_active_messages: '查自己排的訊息',
 };
 
 /**
