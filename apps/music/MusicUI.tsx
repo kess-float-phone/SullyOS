@@ -7,8 +7,7 @@ import {
   X, MagnifyingGlass, MusicNote,
   Play, Pause, SkipBack, SkipForward,
 } from '@phosphor-icons/react';
-import { isBlobRef, useBlobRefUrl } from '../../utils/blobRef';
-import TokenImg from '../../components/os/TokenImg';
+import { isImageValue, useBlobRefUrl } from '../../utils/blobRef';
 import BackButton from '../../components/os/BackButton';
 
 /* ══════════ 色板 — 水滴 × 星空 ══════════ */
@@ -236,23 +235,37 @@ export const SongRow: React.FC<{
   );
 };
 
-/* ══════════ 小头像 — 处理 emoji / URL / data: 三种 avatar ══════════ */
-const TinyAvatar: React.FC<{
+/* ══════════ 小頭像 — 五種 avatar 形態：http(s) / data: / blobref / 站內路徑 / emoji·首字 ══════════ */
+export const TinyAvatar: React.FC<{
   avatar?: string;
   name: string;
   size?: number;
   ring?: string;
 }> = ({ avatar, name, size = 28, ring = C.sakura }) => {
-  // 头像可能是图床直链 / base64 / blobref 令牌，三种都算图；其余当 emoji 或首字兜底。
-  const isImg = !!avatar && (avatar.startsWith('http') || avatar.startsWith('data:') || isBlobRef(avatar));
+  // 是不是圖統一走 isImageValue（blobref / data: / http(s) / 站內絕對路徑四種）；
+  // 其餘當 emoji 或首字兜底。圖載入失敗時 onError 落回首字，不留破圖。
+  const isImg = isImageValue(avatar);
+  // 自己解析令牌拿實際 src：TokenImg 無 src（令牌失效/解析中）時 onError 不會
+  // 觸發、只會留白；這裡無 src 就直接落首字兜底，解析出圖再換上。
+  const resolvedSrc = useBlobRefUrl(isImg ? avatar : undefined);
+  const [imgFailed, setImgFailed] = useState(false);
+  useEffect(() => { setImgFailed(false); }, [avatar]);
   const style: React.CSSProperties = {
     width: size,
     height: size,
     border: `1.5px solid ${ring}`,
     boxShadow: `0 0 0 2px ${ring}22, 0 2px 8px ${ring}40`,
   };
-  if (isImg) {
-    return <TokenImg value={avatar} alt="" className="rounded-full object-cover shrink-0" style={style} />;
+  if (isImg && resolvedSrc && !imgFailed) {
+    return (
+      <img
+        src={resolvedSrc}
+        alt=""
+        className="rounded-full object-cover shrink-0"
+        style={style}
+        onError={() => setImgFailed(true)}
+      />
+    );
   }
   return (
     <div
@@ -264,7 +277,7 @@ const TinyAvatar: React.FC<{
         fontSize: Math.round(size * 0.42),
       }}
     >
-      {avatar && avatar.length <= 4 ? avatar : (name || '·').slice(0, 1)}
+      {avatar && avatar.length <= 4 && !isImg ? avatar : (name || '·').slice(0, 1)}
     </div>
   );
 };
