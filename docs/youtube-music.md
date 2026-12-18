@@ -99,6 +99,11 @@ LINE 快照同步聽到就重推，快照多一個 `listeningNow`（歌名、歌
 提示詞，群組、聊天室與主動訊息都不帶；歌預計播完 1 分鐘後（不知道長度時 10 分鐘後）不再提，
 因為 App 進背景後 iOS 會停播、快照不一定來得及更新。
 
+同樣在她本人的 1 對 1，Worker 有拼 `listeningNow` 時也教角色原生的 `[[MUSIC_ACTION:…]]`（T-01-2）。
+標籤不上 LINE，連同角色看到的歌名、歌手存進 outbox，App 同步收件時（`utils/lineNativeActions.ts`）
+只在播放器在、而且還在放同一首時，才交給 chatParser 照私聊的路收歌單或加入一起聽、留音樂卡；
+換歌、停了或播放器還沒掛上就不做，記一筆「沒做成」讓角色下一輪自己更正。仍不傳 videoId。
+
 ## 一起听会话（ListeningSession）
 
 ```ts

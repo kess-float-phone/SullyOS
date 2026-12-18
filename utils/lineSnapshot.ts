@@ -12,7 +12,7 @@ import { LINE_RECORD_CHANGED_EVENT } from './lineChatDisplay';
 import { resolveDialogueApi } from './characterApi';
 import { getLastInnerState } from './emotionState';
 import { getCachedUserHolidayReminder } from './userHolidays';
-import { applyLineNativeActions, parseLineNativeActions } from './lineNativeActions';
+import { applyLineNativeActions, parseLineNativeActions, readLineDiaryKind } from './lineNativeActions';
 import { receive, expireReceipts, discardPendingLineMemoryReceipts, exportLineMemoryTombstones } from './lineReceipts';
 import { isLineReplayFingerprint } from './lineMemoryBackup';
 import type { APIConfig, ApiPreset, CharacterProfile, UserProfile } from '../types';
@@ -77,6 +77,8 @@ export interface LineSnapshotPayload {
   worldCognitionText?: { linePrivate?: string; lineGroup?: string; threadsPublic?: string };
   /** T-36：她此刻在 App 放的歌（沒在放就不帶）。Worker 只拼進她本人的 1 對 1 私訊。 */
   listeningNow?: LineListeningNow;
+  /** T-01-2：本機接好的日記本（沒接就不帶）。Worker 只在她本人的 1 對 1 私訊教角色寫日記。 */
+  diaryKind?: 'notion' | 'feishu';
 }
 
 /** 同步水位（localStorage）：只在後端 ACK 之後更新，絕不在上傳前寫。 */
@@ -203,7 +205,9 @@ export const buildLineSnapshot = async (
   tombstones?: string[],
   palace?: OwnerDmPalaceNode[],
   listening: LineListeningNow | undefined = buildLineListeningNow(char.id),
+  diaryKindIn?: 'notion' | 'feishu' | null,
 ): Promise<LineSnapshotPayload> => {
+  const diaryKind = diaryKindIn === undefined ? readLineDiaryKind() : diaryKindIn ?? undefined;
   const [scheduleText, anniversaryHint, replayTombstones, ownerDmPalace] = await Promise.all([
     ContextBuilder.buildCurrentScheduleContext(char).catch(() => ''),
     ContextBuilder.todayAnniversaryHint(char.id).catch(() => ''),
@@ -247,6 +251,7 @@ export const buildLineSnapshot = async (
     replayTombstones,
     ...(ownerDmPalace.length ? { ownerDmPalace } : {}),
     ...(listening ? { listeningNow: listening } : {}),
+    ...(diaryKind ? { diaryKind } : {}),
     // 世界認知開關開啟才帶片段；關閉時 undefined、快照與現行一致。
     worldCognitionText: (() => {
       const linePrivate = buildWorldCognitionPrompt(char.worldCognition, 'line-private');
@@ -490,7 +495,7 @@ export const syncLineMessages = async (
       // 執行失敗就丟錯，整頁不確認收件，下次同步重播再補，不能 ACK 掉讓日程無聲遺失。
       if (!saved.deleted && row.nativeActions && current()) {
         await applyLineNativeActions(characterId, row.nativeActions, row.createdAt, `${scope.slice(0, 16)}:${row.id}`)
-          .catch(error => { throw new Error('LINE 角色加的日程沒存進時光契約，未確認收件，下次同步再補', { cause: error }); });
+          .catch(error => { throw new Error('LINE 角色用的原生功能沒做完（日程／日記／音樂），未確認收件，下次同步再補', { cause: error }); });
       }
       return saved;
     },

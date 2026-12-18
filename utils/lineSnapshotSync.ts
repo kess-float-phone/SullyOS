@@ -33,6 +33,7 @@ import {
 import { MEMORY_NODES_CHANGED } from './memoryPalace/nodeChanges';
 import { MUSIC_PLAYBACK_CHANGED } from './musicPlaybackStatus';
 import { buildLineListeningNow, type LineListeningNow } from './lineListeningNow';
+import { readLineDiaryKind } from './lineNativeActions';
 import type { APIConfig, ApiPreset, CharacterProfile, UserProfile } from '../types';
 import { LineProviderSyncError, clearLineProviderSyncCache, resolveLineProvider, safeLineHttpsUrl, sameLineProvider, syncLineProvider } from './lineProvider';
 
@@ -127,6 +128,7 @@ export function computeLineSnapshotFingerprint(
   replayTombstones: readonly string[] = [],
   ownerDmPalace: readonly OwnerDmPalaceNode[] = [],
   listeningNow?: LineListeningNow,
+  diaryKind?: 'notion' | 'feishu',
 ): string {
   const char = state.characters.find(item => item.id === channel.characterId) ?? null;
   return stableStringify({
@@ -151,6 +153,8 @@ export function computeLineSnapshotFingerprint(
     ...(ownerDmPalace.length ? { ownerDmPalace } : {}),
     // T-36：換歌／暫停／一起聽變動才重傳；沒在放就不帶，舊指紋不受影響。
     ...(listeningNow ? { listeningNow } : {}),
+    // T-01-2：接上或拔掉日記本才重傳；沒接就不帶，舊指紋不受影響。
+    ...(diaryKind ? { diaryKind } : {}),
   });
 }
 
@@ -241,11 +245,12 @@ async function attemptSync(reason: string, expectedFingerprint: string | null, p
     // Leaving the palace out is safe, so a failed read doesn't hold back the rest of the sync.
     const palace = await readOwnerDmPalaceNodes(char).catch(() => []);
     const listening = buildLineListeningNow(char.id);
-    const fingerprint = expectedFingerprint ?? computeLineSnapshotFingerprint(state, channel, tombstones, palace, listening);
+    const diaryKind = readLineDiaryKind();
+    const fingerprint = expectedFingerprint ?? computeLineSnapshotFingerprint(state, channel, tombstones, palace, listening, diaryKind);
     const meta = readLineSnapshotSyncMeta();
     const upToDate = meta.lastFingerprint === fingerprint && meta.lastContentHash !== '';
     if (!upToDate) {
-      snapshot = await buildLineSnapshot(char, state.userProfile, state.apiConfig, state.apiPresets, tombstones, palace, listening);
+      snapshot = await buildLineSnapshot(char, state.userProfile, state.apiConfig, state.apiPresets, tombstones, palace, listening, diaryKind ?? null);
       await uploadLineSnapshot(channel, snapshot);
       recordLineSnapshotSynced(snapshot.contentHash, snapshot.revision, fingerprint);
       lastSyncAt = Date.now();
