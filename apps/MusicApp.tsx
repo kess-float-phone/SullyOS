@@ -7,7 +7,7 @@ import { DB } from '../utils/db';
 import { trackEvent } from '../utils/analytics';
 import { Crosshair, Gear, Play as PlayIcon, Pause as PauseIcon } from '@phosphor-icons/react';
 import {
-  C, CrossStar, MizuHeader, SearchBar, SongRow, MiniPlayer,
+  C, Sparkle, CrossStar, MizuHeader, SearchBar, SongRow, MiniPlayer,
   VinylDisc, GlassProgress, PlayControls, BokehBg,
   SubActions, FIELD_BORDER,
 } from './music/MusicUI';
@@ -320,6 +320,11 @@ const MusicApp: React.FC = () => {
       <div className="flex-1 overflow-y-auto px-2 pb-24 relative z-10 shizuku-scrollbar">
         {ytResults.length === 0 && !ytSearching && (
           <div className="text-center mt-16 space-y-4">
+            <div className="relative inline-block">
+              <Sparkle size={24} className="mx-auto" color={C.glow} delay={0} />
+              <Sparkle size={12} className="absolute -top-1 -right-3" color={C.sakura} delay={0.8} />
+              <Sparkle size={8} className="absolute -bottom-2 -left-2" color={C.lavender} delay={1.5} />
+            </div>
             <div className="text-xs italic" style={{ color: C.muted, fontFamily: `'Georgia', serif` }}>
               {hasYtKey ? '搜一首想聽的歌' : '可先試搜；搜不到再設定 YouTube Key'}
             </div>
@@ -627,7 +632,7 @@ const MusicApp: React.FC = () => {
           <div className="rounded-2xl p-3.5 shizuku-glass" style={{ boxShadow: `0 2px 16px ${C.glow}08` }}>
             <div className="text-[10px] mb-2 tracking-wider flex items-center justify-between" style={{ color: C.muted }}>
               <span className="flex items-center gap-1.5">
-                YouTube API Key
+                <Sparkle size={6} color={C.sakura} delay={0.5} /> YouTube API Key
               </span>
               {cfg.youtubeApiKey.trim() && showYtKey ? (
                 <button type="button" onClick={() => setShowYtKey(false)} className="text-[10px] underline" style={{ color: C.primary }}>
