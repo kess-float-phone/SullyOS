@@ -85,28 +85,29 @@ function buttonByText(text: string): HTMLButtonElement {
   return found as HTMLButtonElement;
 }
 
-describe('音樂 App 頁籤與設定頁', () => {
+describe('音樂 App 頁籤與連線設定頁', () => {
   it('頁籤按鈕不換行（whitespace-nowrap），齒輪有 aria-label', async () => {
     await renderApp();
     for (const label of ['角色歌單', '本機音樂']) {
       const btn = buttonByText(label);
       expect(btn.className).toContain('whitespace-nowrap');
     }
-    const gear = el.querySelector('button[aria-label="音樂設定"]');
+    const gear = el.querySelector('button[aria-label="連線設定"]');
     expect(gear).not.toBeNull();
   });
 
-  it('點齒輪進設定頁：看到 YouTube Key 欄位與儲存按鈕', async () => {
+  it('點齒輪進連線設定頁：看到標題、YouTube Key 欄位與儲存按鈕', async () => {
     await renderApp();
     await act(async () => {
-      (el.querySelector('button[aria-label="音樂設定"]') as HTMLButtonElement).click();
+      (el.querySelector('button[aria-label="連線設定"]') as HTMLButtonElement).click();
     });
+    expect(el.textContent).toContain('連線設定');
     expect(el.textContent).toContain('YouTube API Key');
     expect(el.textContent).toContain('儲存');
     expect(el.querySelector('input[placeholder*="YouTube Data API Key"]')).not.toBeNull();
   });
 
-  it('正在播 YouTube 時：從播放頁回搜尋、點齒輪進設定頁，換歌後仍留在設定頁', async () => {
+  it('正在播 YouTube 時：從播放頁回搜尋、點齒輪進連線設定頁，換歌後仍留在連線設定頁', async () => {
     const songA = {
       id: 1, name: '沒有如果', artists: '梁靜茹', album: '', albumPic: '',
       duration: 245, fee: 0, source: 'youtube', videoId: 'dQw4w9WgXcQ',
@@ -122,12 +123,12 @@ describe('音樂 App 頁籤與設定頁', () => {
       (back as HTMLButtonElement | undefined)?.click();
     });
     expect(el.textContent).toContain('角色歌單');
-    // 點齒輪進設定頁。
+    // 點齒輪進連線設定頁。
     await act(async () => {
-      (el.querySelector('button[aria-label="音樂設定"]') as HTMLButtonElement).click();
+      (el.querySelector('button[aria-label="連線設定"]') as HTMLButtonElement).click();
     });
     expect(el.textContent).toContain('YouTube API Key');
-    // 換歌（current.id 變了）：設定頁不能被搶回播放頁。
+    // 換歌（current.id 變了）：連線設定頁不能被搶回播放頁。
     musicStub.current = songB;
     await act(async () => root.render(React.createElement(MusicApp)));
     expect(el.textContent).toContain('YouTube API Key');
@@ -146,7 +147,7 @@ describe('音樂 App 頁籤與設定頁', () => {
     await act(async () => root.render(React.createElement(MusicApp)));
     expect(el.textContent).not.toContain('正在播放');
     expect(buttonByText('角色歌單')).toBeTruthy();
-    expect(el.querySelector('button[aria-label="音樂設定"]')).not.toBeNull();
+    expect(el.querySelector('button[aria-label="連線設定"]')).not.toBeNull();
   });
 });
 
@@ -170,6 +171,45 @@ describe('選歌詞版本', () => {
     await act(async () => buttonByText('搜尋').click());
     expect(musicStub.searchLyricVersions).toHaveBeenCalledWith('張齊山DanieL 死磕到底');
     expect(el.textContent).toContain('查了「張齊山DanieL 死磕到底」，沒有找到帶時間軸的版本。');
+  });
+});
+
+
+describe('連線設定草稿儲存（T-45）', () => {
+  async function openSettings() {
+    await renderApp();
+    await act(async () => {
+      (el.querySelector('button[aria-label="連線設定"]') as HTMLButtonElement).click();
+    });
+  }
+  function typeKey(value: string) {
+    const input = el.querySelector('input[placeholder*="YouTube Data API Key"]') as HTMLInputElement;
+    const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value')!.set!;
+    setter.call(input, value);
+    input.dispatchEvent(new window.Event('input', { bubbles: true }));
+  }
+
+  it('編輯只改草稿：未按儲存前不呼叫 setCfg，按儲存才真的存並返回', async () => {
+    await openSettings();
+    expect(el.textContent).toContain('修改後按「儲存」才生效；直接返回不會套用。');
+    await act(async () => typeKey('AIza-test-key'));
+    expect(musicStub.setCfg).not.toHaveBeenCalled();
+    await act(async () => buttonByText('儲存').click());
+    expect(musicStub.setCfg).toHaveBeenCalledTimes(1);
+    expect(musicStub.setCfg).toHaveBeenCalledWith(
+      expect.objectContaining({ youtubeApiKey: 'AIza-test-key' }));
+    expect(osStub.addToast).toHaveBeenCalledWith('已儲存', 'success');
+    // 已返回搜尋頁（分類入口回來了）。
+    expect(el.textContent).toContain('角色歌單');
+  });
+
+  it('直接返回不套用：草稿丟棄、不呼叫 setCfg', async () => {
+    await openSettings();
+    await act(async () => typeKey('AIza-discard-me'));
+    const back = [...el.querySelectorAll('button')].find(b => b.getAttribute('aria-label') === '返回');
+    await act(async () => (back as HTMLButtonElement).click());
+    expect(musicStub.setCfg).not.toHaveBeenCalled();
+    expect(el.textContent).toContain('角色歌單');
   });
 });
 

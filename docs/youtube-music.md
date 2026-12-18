@@ -6,23 +6,28 @@
 
 ## Key 放在哪里（给后来部署的人）
 
-**主路径：App 设置里的 `youtubeApiKey`（BYOK）。** 每个部署 SullyOS 的人去
+**主路径：App 連線設定裡的 `youtubeApiKey`（BYOK）。** 每个部署 SullyOS 的人去
 Google Cloud Console 建一个免费 Key（只启用 YouTube Data API v3，不用开通结算；
 建议再限制成「仅这个 API」+ HTTP 来源只限自己的网址），粘贴到音乐 App 首页的
-YouTube 连接卡片（或设置页的 YouTube API Key）里就能搜歌。搜歌时浏览器拿这个 Key
+YouTube 連接卡片（或連線設定頁的 YouTube API Key）裡就能搜歌。搜歌时浏览器拿这个 Key
 直接调 YouTube Data API v3，不用搭服务器。这是和橘子汽水 Key 一模一样的做法。
 
-- Key 只存在本机音乐设置（localStorage `sully_music_cfg_v1`），备份时按
+- Key 只存在本機連線設定（localStorage `sully_music_cfg_v1`），备份时按
   `utils/backupSecrets.ts` 的登记去掉（`sully_music_cfg_v1: /^youtubeApiKey$/`；
   注意：这张表的规则是按字段名逐项登记的，`apiKey` 后缀不会自动覆盖——漏登记会让 Key
   跟着备份文件走，见 `utils/backupSecrets.test.ts` 的覆盖测试）。
 - **绝不放 `VITE_` 环境变量**：构建产物会把 `VITE_*` 打进前端 JS，人人打开页面都能看到。
 
-**可选路径：Worker 代理 `/youtube/search`。** 只有设置里没填 Key 的部署才走这里。
+**可选路径：Worker 代理 `/youtube/search`。** 只有連線設定裡沒填 Key 的部署才走這裡。
 Worker 按顺序读 `env.YOUTUBE_API_KEY`（Worker Secret）→ 请求头 `X-YouTube-Key`。
-代理不是必需的；主路径（App 设置 Key）自己就能工作。
+代理不是必需的；主路徑（App 連線設定 Key）自己就能工作。
 
-没有 Key 时搜歌会提示未配置（或走 Worker 代理，如果部署了的话）。
+沒有 Key 時搜歌會提示未配置（或走 Worker 代理，如果部署了的話）。
+
+音樂設定清單（T-45）：齒輪進的是「連線設定」頁，只有連線憑證——線上音樂來源
+（YouTube／Apple Music）、Apple Music 開發者權杖、YouTube API Key；編輯走草稿，
+按「儲存」才真的存檔，直接返回不套用。播放模式（列表循環／單曲循環／隨機播放）
+在播放頁切換，同樣存 `MusicCfg.playMode` 持久化，重開 App 沿用。
 
 ## 链路分工
 
@@ -58,7 +63,7 @@ start-seconds 入口，留待以后。
 **播放器必须保持可见，影片视窗至少 200×200 CSS px**：不能藏起来只放背景音、
 不能拆音频视频、不能挡广告。音乐页与聊天共用一个在 `PhoneShell` 固定挂载的
 `YoutubeMiniPlayer` 宿主（`registerYoutubePlayerContainer(el)`）；导航不搬动 iframe，
-音乐页只预留空间。音乐页和聊天切换时，只要宿主仍在前景且尺寸足够，就持续使用同一播放实例。音樂 App 以子視圖信號（`utils/musicPlayerSurface.ts`）告訴宿主目前頁面：播放主頁全寬，其他子視圖（搜尋／設定／本機／YouTube 連接／角色歌單／我的歌單）與聊天室精簡收合——寬度收至 200 下限、控制列只留播放／暫停、標題與關閉，影片不縮小不隱藏；各子視圖預留 246px 避免遮擋，搜尋／本機頁的切歌控制走頁內既有 MiniPlayer。
+音乐页只预留空间。音乐页和聊天切换时，只要宿主仍在前景且尺寸足够，就持续使用同一播放实例。音樂 App 以子視圖信號（`utils/musicPlayerSurface.ts`）告訴宿主目前頁面：播放主頁全寬，其他子視圖（搜尋／連線設定／本機／YouTube 連接／角色歌單／我的歌單）與聊天室精簡收合——寬度收至 200 下限、控制列只留播放／暫停、標題與關閉，影片不縮小不隱藏；各子視圖預留 246px 避免遮擋，搜尋／本機頁的切歌控制走頁內既有 MiniPlayer。
 跨 App 持續播放（T-38）：切到糯米內部其他 App（含桌面）時，宿主以同一精簡收合形態浮動在右上（200×200 可見），單獨聽歌與一起聽都不中斷、不搬 iframe；其他 App 不逐頁預留空間，播放器浮動覆蓋、可捲動避開。暫停時可在其他 App 手動「收合」成細條（只留標題＋播放＋關閉，影片已暫停拆卸、記斷點），細條點「播放」先展開再從斷點續播；播中永遠維持 200×200 可見，不會自動收合。通話中沿「不打擾」慣例隱藏＝暫停，但一起聽期間不套用隱藏。點 × 一律真的停掉並清掉目前這首。
 锁屏／切后台，或键盘／视窗导致空间不足时，停止并移除 iframe，保留曲目和
 可取得的进度；恢复可见后不会自动播放。拆掉时的进度记在适配器的续播锚点 `resumeAtSec`：
