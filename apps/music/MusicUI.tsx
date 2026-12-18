@@ -114,9 +114,11 @@ export const MizuHeader: React.FC<{
       )}
     </div>
     <div className="flex items-center gap-2">
+      <Sparkle size={7} delay={0} />
       <WaterDrop size={5} />
       <span className="text-xs tracking-[0.2em] font-light" style={{ color: C.primary, fontFamily: `'Georgia', serif`, letterSpacing: '0.2em' }}>{title}</span>
       <WaterDrop size={5} />
+      <Sparkle size={7} delay={1.2} />
     </div>
     <div className="flex justify-end min-w-0">{right}</div>
   </div>
@@ -143,6 +145,7 @@ export const SearchBar: React.FC<{
         onChange={(e) => onChange(e.target.value)}
         onKeyDown={(e) => { if (e.key === 'Enter') onSearch(); }}
       />
+      <Sparkle size={6} color={C.sakura} delay={0.5} />
     </div>
     <button
       onClick={onSearch}
@@ -216,6 +219,7 @@ export const SongRow: React.FC<{
     <div className="relative shrink-0">
       <CoverArt value={albumPic} iconSize={18} className="w-11 h-11 rounded-xl object-cover"
         style={{ border: `1.5px solid ${isActive ? C.accent + '60' : C.faint + '40'}` }} />
+      {isActive && <div className="absolute -top-0.5 -right-0.5"><Sparkle size={8} color={C.glow} delay={0.3} /></div>}
     </div>
     <div className="flex-1 min-w-0 text-left">
       <div className="flex items-center gap-1.5 text-sm truncate" style={{ color: C.text }}>
@@ -381,6 +385,7 @@ export const MiniPlayer: React.FC<{
       <div className="relative">
         <CoverArt value={albumPic} iconSize={16} className="w-10 h-10 rounded-xl object-cover"
           style={{ border: `1.5px solid ${C.accent}40`, opacity: regenStatus ? 0.4 : 1 }} />
+        {playing && !regenStatus && <div className="absolute -bottom-1 -right-1"><Sparkle size={6} color={C.glow} /></div>}
         {regenStatus && (
           <div className="absolute inset-0 rounded-xl flex items-center justify-center"
             style={{ background: 'rgba(0,0,0,0.45)', backdropFilter: 'blur(2px)' }}>
@@ -694,6 +699,11 @@ export const BokehBg: React.FC = () => {
       <div className="absolute top-[15%] left-[20%] w-16 h-16 rounded-full"
         style={{ background: `radial-gradient(circle, ${C.lavender}15 0%, transparent 70%)`, filter: 'blur(8px)' }} />
       {/* 浮游星芒 */}
+      <Sparkle size={10} className="absolute top-[12%] left-[15%]" color={C.glow} delay={0} />
+      <Sparkle size={7} className="absolute top-[30%] right-[20%]" color={C.sakura} delay={1} />
+      <Sparkle size={5} className="absolute bottom-[40%] left-[30%]" color={C.lavender} delay={2} />
+      <Sparkle size={8} className="absolute bottom-[15%] right-[12%]" color={C.accent} delay={0.5} />
+      <Sparkle size={6} className="absolute top-[55%] left-[8%]" color={C.glow} delay={1.8} />
       {/* 水滴粒子 */}
       <WaterDrop size={5} className="absolute top-[20%] right-[35%]" />
       <WaterDrop size={4} className="absolute bottom-[35%] left-[45%]" />

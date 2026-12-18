@@ -8,7 +8,7 @@ import { useOS } from '../../context/OSContext';
 import { useMusic, Song } from '../../context/MusicContext';
 import { useConfirmDialog } from '../../hooks/useConfirmDialog';
 import { trackEvent } from '../../utils/analytics';
-import { C, MizuHeader, BokehBg, MiniPlayer } from './MusicUI';
+import { C, Sparkle, MizuHeader, BokehBg, MiniPlayer } from './MusicUI';
 import { AUDIO_FILE_ACCEPT, LocalTrack, deleteLocalTrack, importLocalTracks, listLocalTracks, localTrackToSong } from '../../utils/localMusic';
 
 interface Props {
@@ -108,6 +108,7 @@ const LocalLibraryPage: React.FC<Props> = ({ onBack, onOpenPlayer }) => {
       <div className="relative z-10 flex-1 overflow-y-auto pb-24 px-3 pt-3 shizuku-scrollbar">
         {tracks?.length === 0 && (
           <div className="text-center mt-16 space-y-4">
+            <Sparkle size={24} className="mx-auto" color={C.glow} delay={0} />
             <div className="space-y-1.5">
               <div className="text-sm" style={{ color: C.text }}>還沒有匯入的音樂</div>
               <div className="text-[11px] leading-relaxed" style={{ color: C.muted }}>

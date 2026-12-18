@@ -8,7 +8,7 @@
 import React, { useState } from 'react';
 import { useOS } from '../../context/OSContext';
 import { useMusic } from '../../context/MusicContext';
-import { C, MizuHeader, BokehBg, FIELD_BORDER } from './MusicUI';
+import { C, Sparkle, MizuHeader, BokehBg, FIELD_BORDER } from './MusicUI';
 
 interface Props {
   onBack: () => void;
@@ -49,7 +49,7 @@ const YouTubeConnectPanel: React.FC<Props> = ({ onBack }) => {
         <div className="rounded-2xl p-4 shizuku-glass" style={{ boxShadow: `0 2px 16px ${C.glow}08` }}>
           <div className="text-[10px] mb-2 tracking-wider flex items-center justify-between" style={{ color: C.muted }}>
             <span className="flex items-center gap-1.5">
-              YouTube API Key
+              <Sparkle size={6} color={C.sakura} delay={0.5} /> YouTube API Key
             </span>
             {hasKey && !editing ? (
               <button type="button" onClick={() => setEditing(true)} className="text-[10px] underline" style={{ color: C.primary }}>
