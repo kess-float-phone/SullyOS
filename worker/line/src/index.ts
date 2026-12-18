@@ -1223,8 +1223,11 @@ const handleSnapshot = async (request: Request, env: LineEnv): Promise<Response>
   }
   // This endpoint receives JSON only. Drop common credential fields at any depth;
   // authenticated model credentials must go through the separate encrypted vault.
+  // T-59／T-61: the snapshot is stored in D1, so her location never rides on it (an older App's
+  // locationContext, stray coordinates). Location may only be single-use data that isn't kept.
   snapshot = JSON.parse(JSON.stringify(snapshot, (key, value) =>
     /^(?:api[_-]?key|token|authorization|(?:client|channel)[_-]?secret|access[_-]?token|refresh[_-]?token|bearer[_-]?token)$/i.test(key)
+      || /^(?:location[_-]?context|user[_-]?location|latitude|longitude|coords|coordinates)$/i.test(key)
       ? undefined : value)) as LineSnapshot;
   snapshot.replayTombstones = Array.isArray(snapshot.replayTombstones)
     ? snapshot.replayTombstones.filter(hash => typeof hash === 'string' && /^[0-9a-f]{64}$/.test(hash)) : undefined;

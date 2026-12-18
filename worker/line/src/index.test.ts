@@ -1528,4 +1528,42 @@ describe('T-01-2：LINE 角色自主寫日記、收歌', () => {
     expect((await deliverQueue(env, queued)).acked).toHaveLength(1);
     expect(llmSystem()).not.toContain('实时天气');
   });
+
+  // T-59／T-61：快照存 D1，位置不能搭快照；沒有不留存的單次路徑，LINE 照常回覆、不帶位置。
+  const PLACE = 'SYNTHETIC-PLACE-台南中西區';
+  it('T-59：/line-snapshot 收到位置欄位不寫進 D1，私訊照常回覆、提示詞沒有位置', async () => {
+    await setup('在家嗎', {});
+    const fixture = testSnapshot();
+    const upload = {
+      ...fixture, snapshotVersion: 2,
+      locationContext: `\n### Kess当前的位置\nKess现在的定位在${PLACE}\n`,
+      userLocation: { latitude: 22.99, longitude: 120.2 },
+      char: { ...fixture.char, coords: { latitude: 22.99, longitude: 120.2 } },
+    };
+    const res = await worker.fetch(new Request('https://line.example/line-snapshot', { method: 'POST',
+      headers: { Authorization: 'Bearer worker-token', 'Content-Type': 'application/json' }, body: JSON.stringify(upload) }), env, ctx(waitUntils));
+    expect(res.status).toBe(200);
+    const stored = await (env.DB as unknown as SqlExecutor).prepare('SELECT snapshot_json FROM line_context_snapshots WHERE character_id = ?')
+      .bind('char-1').first<{ snapshot_json: string }>();
+    expect(stored?.snapshot_json).toContain('"snapshotVersion":2');
+    expect(stored?.snapshot_json).not.toMatch(/SYNTHETIC-PLACE|22\.99|120\.2|locationContext|latitude/);
+    await ownerSays('你猜我在哪');
+    expect(llmSystem()).not.toContain('SYNTHETIC-PLACE');
+    expect(replyTexts()).toEqual(['在家嗎']);
+  });
+
+  it('T-59：D1 裡舊版快照留的位置文字，私訊讀不到', async () => {
+    await setup('嗯嗯', { locationContext: PLACE } as Partial<LineSnapshot>);
+    await ownerSays('我在哪');
+    expect(llmSystem()).not.toContain('SYNTHETIC-PLACE');
+    expect(replyTexts()).toEqual(['嗯嗯']);
+  });
+
+  it('T-59：D1 裡舊版快照留的位置文字，群組也讀不到', async () => {
+    await setup('好喔', { locationContext: PLACE } as Partial<LineSnapshot>);
+    const body = webhookGroup([{ userId: 'U111', text: '以晝她在哪' }]);
+    await worker.fetch(webhookRequest(body, sign(body)), env, ctx(waitUntils));
+    expect((await deliverQueue(env, queued)).acked).toHaveLength(1);
+    expect(llmSystem()).not.toContain('SYNTHETIC-PLACE');
+  });
 });

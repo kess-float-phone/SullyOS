@@ -21,3 +21,14 @@
 - [ ] 以獨立環境驗證；不使用正式位置、D1、帳號或付費資源。不改原生記憶引擎，不增設背景排程。
 
 原生基準：`utils/userLocation.ts:22–105,170–205` 已有前景、撤回、隱私區與背景不帶定位規則；`utils/userLocationPrivacy.ts:101` 為角色授權入口。原位置與裝置測試 46/46 通過，這是基線，不代表 T-59 已接線或驗收。
+## T-59 實作結論（2026-12-18）
+
+照第 4 點的退路：**LINE 與 Threads 不帶位置，LINE 照常回覆。** 理由都在現行程式裡：
+
+- 生成只在 Queue consumer 跑（`worker/line/src/index.ts` 的 `queue()`，有重試與 DLQ），LINE 事件由 LINE 平台打進 Worker，App 不在這條路上。App 能交給 Worker 的只有 `/line-snapshot`，而快照存進 D1（`putSnapshot`）。要把當次位置交給 consumer，只能經 D1／KV／Queue 或新增 Durable Object，前三者第 4 點禁止，新增資源不在授權內；isolate 記憶體不保證同一個實例，無法證明。
+- 她在手機 LINE 打字時 App 在背景，原生 `locate()` 背景一律回 null，第 1 點本來就不會成立。
+- 回覆在發送前先寫進 `line_inbox.generated_reply`，送達後寫進 `line_sync_outbox`，模型若把地點寫進回覆就會被保存；使用者自填的模型中轉站是否留存也無法證明。
+
+這次的改動是把舊路徑堵死：Worker 原本會把快照的 `locationContext` 拼進 LINE 私訊、群組、主動訊息、引擎與 Threads 公開回覆的提示詞（App 端一直沒填，但舊快照或其他上傳者可以）。現在 App 型別拿掉這個欄位；`/line-snapshot` 收到 `locationContext`、`userLocation`、`latitude`、`longitude`、`coords`、`coordinates` 一律丟掉不寫 D1；`getSnapshot` 不讀出 D1 舊列殘留的 `locationContext`；`context.ts` 不再組位置段。合成資料測試在 `worker/line/src/index.test.ts`（T-59）、`context.test.ts`、`threads-auto.test.ts`。
+
+日後若要真的帶位置，前提是有一條不經任何長期儲存的單次路徑，且能證明模型供應商不留存；那需要 Caleb 另行定案。另：`worker/line/src/engines.ts` 的 `/location-state` 會把「在家／出門」「台灣／離開台灣」存進 D1 的引擎狀態表，App 目前沒有呼叫方、也沒進提示詞，這次沒動。

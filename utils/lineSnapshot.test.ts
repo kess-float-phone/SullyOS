@@ -344,9 +344,8 @@ describe('buildLineSnapshot：快照白名單（私聊原文與定位預設不�
     expect(JSON.stringify(snapshot)).not.toContain('PRIVATE-APP-SECRET');
     expect(JSON.stringify(snapshot)).not.toContain('LINE 上說的');
     expect(JSON.stringify(snapshot)).not.toContain('LINE 回一句');
-    // 定位欄位根本不組。
+    // 位置不組（T-59）。
     expect('locationContext' in snapshot).toBe(false);
-    expect(snapshot.locationContext).toBeUndefined();
     // 世界書不過濾關鍵字：LINE 這邊收到的角色設定與 App 那邊一致，
     // 關鍵字條目（紫色鐵盒）在快照裡原樣帶著，Worker 拿 LINE 新訊息現匹配。
     expect(snapshot.char.mountedWorldbooks?.map(book => book.id)).toEqual(['wb-kw']);

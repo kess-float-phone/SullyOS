@@ -88,7 +88,7 @@ export interface LineHistoryMessage {
  * - anniversaryHint：瀏覽器用 ContextBuilder.todayAnniversaryHint 算好的今日紀念日文字
  * - innerState：瀏覽器 localStorage 的 getLastInnerState
  * - holidayReminder：瀏覽器 getCachedUserHolidayReminder 的結果文字
- * - locationContext：瀏覽器 getUserLocationContext 的結果文字（未授權為空字串）
+ * - 她的位置一律不進快照（T-59／T-61：快照存 D1，位置只能是不留存的單次資料）；/line-snapshot 收到也丟掉
  * - deviceTimeZone：瀏覽器 Intl.DateTimeFormat().resolvedOptions().timeZone
  * - memoryPalaceInjection / recallSummary：瀏覽器算好的召回文字（Worker 不做向量檢索）
  * - lastInteractionTs：最近一則對話的時間戳（距離上次聯繫的提示用）
@@ -112,7 +112,6 @@ export interface LineSnapshot {
   anniversaryHint?: string;
   innerState?: string;
   holidayReminder?: string;
-  locationContext?: string;
   deviceTimeZone?: string;
   memoryPalaceInjection?: string;
   recallSummary?: string;

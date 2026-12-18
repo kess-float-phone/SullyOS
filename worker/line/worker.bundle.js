@@ -588,7 +588,7 @@ var getSnapshot = async (db, characterId, excludeLegacy = false, cutoverMs) => {
   ).bind(characterId).first();
   if (!row) return null;
   try {
-    const { ownerDmMemory: _uploaded, ownerDmPalace, ...snapshot } = JSON.parse(row.snapshot_json);
+    const { ownerDmMemory: _uploaded, ownerDmPalace, locationContext: _location, ...snapshot } = JSON.parse(row.snapshot_json);
     if (!excludeLegacy) return snapshot;
     const {
       memories,
@@ -605,7 +605,6 @@ var getSnapshot = async (db, characterId, excludeLegacy = false, cutoverMs) => {
       recallSummary,
       memoryPalaceInjection: _oldPalace,
       innerState,
-      locationContext,
       scheduleText,
       ...rest
     } = snapshot;
@@ -2095,10 +2094,6 @@ ${char.worldview}
   context += `- \u8BBE\u5B9A/\u5907\u6CE8: ${user.bio || "\u65E0"}
 
 `;
-  if (timeOptions?.includeUserLocation && !timeOptions.skipTimeAwareness) {
-    const location = snapshotText?.locationContext || "";
-    if (location) context += location;
-  }
   if (char.timeAwarenessEnabled !== false && !timeOptions?.skipTimeAwareness && !timeOptions?.skipUserHoliday) {
     const holiday = snapshotText?.holidayReminder || "";
     if (holiday) context += `- ${holiday}
@@ -2283,13 +2278,11 @@ var buildLineCharacterRequest = (snapshot, messages, options) => {
     timeOptions: {
       lastInteractionTs: snapshot.lastInteractionTs,
       conversational: true,
-      includeUserClock: true,
-      includeUserLocation: true
+      includeUserClock: true
     },
     snapshotText: {
       scheduleText: snapshot.scheduleText,
       holidayReminder: snapshot.holidayReminder,
-      locationContext: snapshot.locationContext,
       innerState: snapshot.innerState
     },
     deviceTimeZone: snapshot.deviceTimeZone,
@@ -2342,13 +2335,11 @@ var buildThreadsCharacterRequest = (snapshot, messages, opts) => {
     timeOptions: {
       lastInteractionTs: snapshot.lastInteractionTs,
       conversational: true,
-      includeUserClock: true,
-      includeUserLocation: true
+      includeUserClock: true
     },
     snapshotText: {
       scheduleText: snapshot.scheduleText,
       holidayReminder: snapshot.holidayReminder,
-      locationContext: snapshot.locationContext,
       innerState: snapshot.innerState
     },
     deviceTimeZone: snapshot.deviceTimeZone,
@@ -6631,7 +6622,7 @@ var handleSnapshot = async (request, env) => {
   if (!snapshot || snapshot.version !== 1 || !snapshot.characterId || !snapshot.char) {
     return json6({ error: "invalid snapshot" }, 400);
   }
-  snapshot = JSON.parse(JSON.stringify(snapshot, (key, value) => /^(?:api[_-]?key|token|authorization|(?:client|channel)[_-]?secret|access[_-]?token|refresh[_-]?token|bearer[_-]?token)$/i.test(key) ? void 0 : value));
+  snapshot = JSON.parse(JSON.stringify(snapshot, (key, value) => /^(?:api[_-]?key|token|authorization|(?:client|channel)[_-]?secret|access[_-]?token|refresh[_-]?token|bearer[_-]?token)$/i.test(key) || /^(?:location[_-]?context|user[_-]?location|latitude|longitude|coords|coordinates)$/i.test(key) ? void 0 : value));
   snapshot.replayTombstones = Array.isArray(snapshot.replayTombstones) ? snapshot.replayTombstones.filter((hash) => typeof hash === "string" && /^[0-9a-f]{64}$/.test(hash)) : void 0;
   await ensureProviderBindingPolicy(env);
   await putSnapshot(env.DB, snapshot, Date.now());
