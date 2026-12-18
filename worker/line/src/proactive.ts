@@ -453,6 +453,17 @@ export interface ProactiveResult {
     rawPreview?: string | null;
 }
 
+/**
+ * 開關 → 安靜時段 → 每日上限：runProactive 與 /social-suggest 共用的節流判斷。
+ * 回擋住的原因，或 null 表示放行。force 只跳過每日上限（安靜時段與開關照擋）。
+ */
+export function proactiveThrottleBlock(config: ProactiveConfig, now: number, force = false): string | null {
+    if (!config.enabled) return 'proactive_disabled';
+    if (isQuietHoursTaipei(now, { start: config.quietStartHour, end: config.quietEndHour })) return 'quiet_hours_taipei';
+    if (!force && config.todaySent >= config.dailyCap) return `daily_cap_reached_${config.todaySent}/${config.dailyCap}`;
+    return null;
+}
+
 const nowMs = (deps?: ProactiveDeps) => (deps?.now ? deps.now() : Date.now());
 
 /**
@@ -474,12 +485,9 @@ export async function runProactive(
     const forceBotConfig = force ? await getBotConfig(env.DB) : null;
 
     // 節流先行（dry-run 也回報會不會被擋，但照樣跑決策、方便檢查草稿）。
-    let blockedBy: string | null = null;
-    if (forceBotConfig && !forceBotConfig.enabled) blockedBy = 'line_disabled';
-    else if (!config.enabled) blockedBy = 'proactive_disabled';
-    else if (isQuietHoursTaipei(now, { start: config.quietStartHour, end: config.quietEndHour })) blockedBy = 'quiet_hours_taipei';
-    else if (!force && config.todaySent >= config.dailyCap) blockedBy = `daily_cap_reached_${config.todaySent}/${config.dailyCap}`;
-    else if (!force && config.nextAllowedAt > now) blockedBy = `spacing_wait_until_${new Date(config.nextAllowedAt).toISOString()}`;
+    let blockedBy: string | null = forceBotConfig && !forceBotConfig.enabled
+        ? 'line_disabled' : proactiveThrottleBlock(config, now, force);
+    if (!blockedBy && !force && config.nextAllowedAt > now) blockedBy = `spacing_wait_until_${new Date(config.nextAllowedAt).toISOString()}`;
     if (!dryRun && blockedBy) {
         await logProactive(env.DB, { kind: 'none', decision: 'skip', draft: null, reason: blockedBy, sent: false, dryRun: false }, now);
         return { ok: true, decision: 'skip', kind: 'none', draft: null, reason: blockedBy, sent: false, dryRun: false };

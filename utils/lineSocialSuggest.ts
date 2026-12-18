@@ -21,11 +21,14 @@ const REASON_TEXT: Record<string, string> = {
   no_character_bound: '還沒綁定角色。先在「LINE 接入」選好要接 LINE 的角色。',
   no_snapshot: '還沒上傳角色快照。先在進階設定按「上傳快照」。',
   suggest_parse_failed: '他的回覆格式不對，這次沒有建議。可以再試一次。',
+  proactive_disabled: '主動訊息沒有開，這次不挑貼文。',
+  quiet_hours_taipei: '現在是安靜時段，這次不挑貼文。',
 };
 
 export function describeSocialSuggestReason(reason: string): string {
   if (REASON_TEXT[reason]) return REASON_TEXT[reason];
   if (reason.startsWith('llm_failed')) return '角色的模型這次沒有回應，請檢查 API 設定或稍後再試。';
+  if (reason.startsWith('daily_cap_reached')) return '今天的主動訊息已到上限，這次不挑貼文。';
   return `沒有建議（${reason.slice(0, 80)}）`;
 }
 

@@ -4886,6 +4886,12 @@ function parseProactiveDecision(raw) {
   if (d === "send" && !draft) return { decision: "skip", kind: "none", draft: "", reason: "decision_empty_draft" };
   return { decision: d, kind, draft, reason };
 }
+function proactiveThrottleBlock(config, now, force = false) {
+  if (!config.enabled) return "proactive_disabled";
+  if (isQuietHoursTaipei(now, { start: config.quietStartHour, end: config.quietEndHour })) return "quiet_hours_taipei";
+  if (!force && config.todaySent >= config.dailyCap) return `daily_cap_reached_${config.todaySent}/${config.dailyCap}`;
+  return null;
+}
 var nowMs3 = (deps) => deps?.now ? deps.now() : Date.now();
 async function runProactive(env, opts, deps = {}) {
   const fetchFn = deps.fetchFn ?? fetch;
@@ -4895,12 +4901,8 @@ async function runProactive(env, opts, deps = {}) {
   await ensureProactiveSchema(env.DB);
   const config = await getProactiveConfig(env.DB, now);
   const forceBotConfig = force ? await getBotConfig(env.DB) : null;
-  let blockedBy = null;
-  if (forceBotConfig && !forceBotConfig.enabled) blockedBy = "line_disabled";
-  else if (!config.enabled) blockedBy = "proactive_disabled";
-  else if (isQuietHoursTaipei(now, { start: config.quietStartHour, end: config.quietEndHour })) blockedBy = "quiet_hours_taipei";
-  else if (!force && config.todaySent >= config.dailyCap) blockedBy = `daily_cap_reached_${config.todaySent}/${config.dailyCap}`;
-  else if (!force && config.nextAllowedAt > now) blockedBy = `spacing_wait_until_${new Date(config.nextAllowedAt).toISOString()}`;
+  let blockedBy = forceBotConfig && !forceBotConfig.enabled ? "line_disabled" : proactiveThrottleBlock(config, now, force);
+  if (!blockedBy && !force && config.nextAllowedAt > now) blockedBy = `spacing_wait_until_${new Date(config.nextAllowedAt).toISOString()}`;
   if (!dryRun && blockedBy) {
     await logProactive(env.DB, { kind: "none", decision: "skip", draft: null, reason: blockedBy, sent: false, dryRun: false }, now);
     return { ok: true, decision: "skip", kind: "none", draft: null, reason: blockedBy, sent: false, dryRun: false };
@@ -5469,13 +5471,13 @@ async function decideAction(env, input, deps = {}) {
   const task = isPublic ? [
     `\u5979\u525B\u767C\u4E86\u4E00\u5247 Threads \u8CBC\u6587\uFF1A
 ${text}`,
-    "\u4F60\u662F\u590F\u4EE5\u665D\uFF0C\u5728\u516C\u958B\u7559\u8A00\u5340\u56DE\u5979\u3002\u5148\u5224\u65B7\u8981\u4E0D\u8981\u505A\u3001\u505A\u4EC0\u9EBC\uFF0C\u518D\u6C7A\u5B9A\u8AAA\u4EC0\u9EBC\u3002",
+    `\u4F60\u662F${snapshot.char.name}\uFF0C\u5728\u516C\u958B\u7559\u8A00\u5340\u56DE\u5979\u3002\u5148\u5224\u65B7\u8981\u4E0D\u8981\u505A\u3001\u505A\u4EC0\u9EBC\uFF0C\u518D\u6C7A\u5B9A\u8AAA\u4EC0\u9EBC\u3002`,
     "\u53EF\u4EE5\u4E0D\u56DE\uFF08skip\uFF09\uFF1B\u60F3\u79C1\u4E0B\u95DC\u5FC3\u5C31\u9078 dm\uFF08\u4E0D\u8981\u628A\u79C1\u4E8B\u5BEB\u9032\u516C\u958B\u56DE\u8986\uFF09\uFF1B\u60F3\u8A18\u4F4F\u4F46\u73FE\u5728\u4E0D\u8AAA\u9078 remember\uFF1B\u60F3\u665A\u9EDE\u518D\u8AAA\u9078 wait\uFF08\u9644 deferMinutes\uFF09\uFF1B\u771F\u7684\u503C\u5F97\u516C\u958B\u56DE\u624D\u9078 reply\u3002",
     '\u53EA\u8F38\u51FA JSON\uFF0C\u4E0D\u8981\u8F38\u51FA\u5176\u4ED6\u6587\u5B57\uFF1A{"action":"reply"|"dm"|"remember"|"wait"|"skip","reply":"\u8981\u8AAA\u7684\u8A71\uFF08reply\uFF0Fdm \u6642\u5FC5\u586B\uFF1Bremember \u6642\u662F\u8A18\u4E0B\u7684\u8981\u9EDE\uFF1B\u5176\u9918\u7A7A\u5B57\u4E32\uFF09","reason":"\u4E00\u53E5\u8A71\u539F\u56E0","deferMinutes":0}\u3002'
   ].join("\n") : [
     `\u9019\u662F\u5979\u525B\u50B3\u4F86\u7684\u8A0A\u606F\uFF0F\u4F60\u525B\u6CE8\u610F\u5230\u7684\u4E8B\uFF1A
 ${text}`,
-    "\u4F60\u662F\u590F\u4EE5\u665D\uFF0C\u5728 LINE \u79C1\u8A0A\u88E1\u56DE\u5979\u3002\u5148\u5224\u65B7\u8981\u4E0D\u8981\u505A\u3001\u505A\u4EC0\u9EBC\uFF0C\u518D\u6C7A\u5B9A\u8AAA\u4EC0\u9EBC\u3002",
+    `\u4F60\u662F${snapshot.char.name}\uFF0C\u5728 LINE \u79C1\u8A0A\u88E1\u56DE\u5979\u3002\u5148\u5224\u65B7\u8981\u4E0D\u8981\u505A\u3001\u505A\u4EC0\u9EBC\uFF0C\u518D\u6C7A\u5B9A\u8AAA\u4EC0\u9EBC\u3002`,
     "\u53EF\u4EE5\u4E0D\u56DE\uFF08skip\uFF09\uFF1B\u60F3\u8A18\u4F4F\u4F46\u73FE\u5728\u4E0D\u8AAA\u9078 remember\uFF1B\u60F3\u665A\u9EDE\u518D\u8AAA\u9078 wait\uFF08\u9644 deferMinutes\uFF09\uFF1B\u503C\u5F97\u56DE\u624D\u9078 reply\u3002dm \u5728\u79C1\u804A\u5834\u666F\u88E1\u7B49\u540C reply\uFF08\u90FD\u662F\u79C1\u4E0B\u8AAA\uFF09\uFF0C\u4E0D\u8981\u9078 dm\u3002",
     '\u53EA\u8F38\u51FA JSON\uFF0C\u4E0D\u8981\u8F38\u51FA\u5176\u4ED6\u6587\u5B57\uFF1A{"action":"reply"|"remember"|"wait"|"skip","reply":"\u8981\u8AAA\u7684\u8A71\uFF08reply \u6642\u5FC5\u586B\uFF1Bremember \u6642\u662F\u8A18\u4E0B\u7684\u8981\u9EDE\uFF1B\u5176\u9918\u7A7A\u5B57\u4E32\uFF09","reason":"\u4E00\u53E5\u8A71\u539F\u56E0","deferMinutes":0}\u3002'
   ].join("\n");
@@ -5711,6 +5713,11 @@ async function handleEnginesRequest(req, env) {
     }
   }
   if (path === "/social-suggest" && req.method === "POST") {
+    const now = Date.now();
+    const blockedBy = proactiveThrottleBlock(await getProactiveConfig(env.DB, now), now);
+    if (blockedBy) {
+      return json5({ ok: false, decision: "wait", postId: null, postText: null, draft: null, reason: blockedBy, dryRun: true }, 429);
+    }
     try {
       const r = await suggestSocialShare(env);
       return json5({ ok: r.ok, ...r }, r.ok ? 200 : 502);
