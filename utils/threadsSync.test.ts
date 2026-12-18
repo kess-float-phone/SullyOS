@@ -1,7 +1,7 @@
 import {afterEach, describe, expect, it, vi} from 'vitest';
 import {DB} from './db';
 import type {ThreadsPost} from '../types';
-import {disconnectThreads, fetchThreadsAuthorizeUrl, fetchThreadsReplies, getLocalThreadsPosts, normalizeWorkerUrl, openLocalThreadsPosts, refreshThreadsImage, saveThreadsSettings, syncThreadsFromWorker} from './threadsSync';
+import {disconnectThreads, fetchThreadsAuthorizeUrl, fetchThreadsReplies, OUTDATED_WORKER_MESSAGE, getLocalThreadsPosts, normalizeWorkerUrl, openLocalThreadsPosts, refreshThreadsImage, saveThreadsSettings, syncThreadsFromWorker} from './threadsSync';
 
 afterEach(async () => {
     vi.unstubAllGlobals();
@@ -172,5 +172,12 @@ describe('Threads manual sync and comments (2026-12-17)', () => {
         expect(result.replies).toHaveLength(1);
         expect(result.replies[0]).toMatchObject({id:'r1', text:'留言', postedAt:5000, mediaUrls:['https://scontent.cdninstagram.com/r.jpg']});
         expect(await DB.getThreadsPosts()).toEqual([]);
+    });
+
+    it('T-29: names an old Worker that has no comment route, and keeps Meta reasons with their code', async () => {
+        vi.stubGlobal('fetch', vi.fn(async () => res({ok:false, error:{code:'unknown_threads_route', message:'未知的 Threads 路由：GET /threads-replies'}}, 404)));
+        await expect(fetchThreadsReplies('https://old.test', 'fixture', '1790')).rejects.toMatchObject({message: OUTDATED_WORKER_MESSAGE, code: 'unknown_threads_route', status: 404});
+        vi.stubGlobal('fetch', vi.fn(async () => res({ok:false, error:{code:'replies_failed', message:'無法讀取留言（HTTP 400）'}}, 502)));
+        await expect(fetchThreadsReplies('https://new.test', 'fixture', '1790')).rejects.toMatchObject({message: '無法讀取留言（HTTP 400）', code: 'replies_failed'});
     });
 });

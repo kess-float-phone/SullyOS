@@ -55,6 +55,8 @@ export function normalizeWorkerUrl(workerUrl: string): string {
 const deadline = (ms: number): {signal?: AbortSignal} =>
     typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function' ? {signal: AbortSignal.timeout(ms)} : {};
 
+export const OUTDATED_WORKER_MESSAGE = 'Worker 還是舊版，沒有這個功能。請先更新（重新部署）Worker，再試一次。';
+
 async function callWorker(workerUrl: string, workerToken: string, path: string, init: RequestInit = {}): Promise<any> {
     const res = await fetch(`${normalizeWorkerUrl(workerUrl)}${path}`, {
         ...init,
@@ -62,9 +64,11 @@ async function callWorker(workerUrl: string, workerToken: string, path: string, 
     });
     const body = await res.json().catch(() => null);
     if (!res.ok || body?.ok === false) {
-        const message = body?.error?.message || `HTTP ${res.status}`;
+        const code = typeof body?.error?.code === 'string' ? body.error.code : '';
+        // A Worker deployed before this feature answers its own "unknown route": say so plainly.
+        const message = code === 'unknown_threads_route' ? OUTDATED_WORKER_MESSAGE : body?.error?.message || `HTTP ${res.status}`;
         if (res.status === 401) invalidateScope(workerUrl);
-        throw new Error(message);
+        throw Object.assign(new Error(message), {code, status: res.status});
     }
     return body;
 }

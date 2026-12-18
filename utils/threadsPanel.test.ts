@@ -210,4 +210,31 @@ describe('Threads multi-image posts and comments (2026-12-17)', () => {
         await act(async () => toggle().click());
         expect(host.textContent).toContain('還沒有留言。');
     });
+
+    const workerError = (code: string, message: string) => Object.assign(new Error(message), {code});
+
+    it('T-29: shows the Worker reason when comments fail, such as an old Worker', async () => {
+        vi.mocked(getLocalThreadsPosts).mockResolvedValue([{...first, id: '14'}]);
+        vi.mocked(fetchThreadsReplies).mockRejectedValueOnce(workerError('unknown_threads_route', 'Worker 還是舊版，沒有這個功能。'));
+        await render(true);
+        const toggle = [...host.querySelectorAll<HTMLButtonElement>('article button')].find(b => /留言/.test(b.textContent ?? ''))!;
+        await act(async () => toggle.click());
+        expect(host.querySelector('[role="alert"]')?.textContent).toBe('沒有讀到留言：Worker 還是舊版，沒有這個功能。');
+    });
+
+    it('T-29: a carousel synced without picture links offers a reload and explains a failed one', async () => {
+        const carousel: ThreadsPost = {...first, id: '15', text: '', mediaType: 'CAROUSEL_ALBUM', mediaUrl: null};
+        vi.mocked(getLocalThreadsPosts).mockResolvedValue([carousel]);
+        vi.mocked(refreshThreadsImage).mockRejectedValueOnce(workerError('no_image', '目前沒有可重新載入的圖片。'));
+        await render(true);
+        expect(host.textContent).toContain('圖片暫時無法載入');
+        const reload = [...host.querySelectorAll<HTMLButtonElement>('article button')].find(b => b.textContent === '重新載入圖片')!;
+        await act(async () => reload.click());
+        expect(refreshThreadsImage).toHaveBeenCalledWith('https://worker.example', 'fixture', '15');
+        expect(host.textContent).toContain('圖片沒有重新載入：目前沒有可重新載入的圖片。');
+        expect(host.textContent).toContain('這篇是多圖貼文');
+        vi.mocked(refreshThreadsImage).mockResolvedValueOnce([{...carousel, mediaUrls: [cdn('a'), cdn('b')]}]);
+        await act(async () => [...host.querySelectorAll<HTMLButtonElement>('article button')].find(b => b.textContent === '重新載入圖片')!.click());
+        expect([...host.querySelectorAll('article img')].map(img => img.getAttribute('src'))).toEqual([cdn('a'), cdn('b')]);
+    });
 });
