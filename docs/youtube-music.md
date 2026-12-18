@@ -91,6 +91,14 @@ YouTube 歌在播放页自动找带时间戳的歌词，代码在 `utils/lrclib.
 - **进对话**：`MusicPlaybackSnapshot.lyricSynced` 为真（自动对上、选过的版本或汇入的 LRC）时，`deriveListeningFromSnapshot` 才把 YouTube 歌的歌词窗口和目前那一行放进提示词；没对上照旧只有歌名、简介和进度，简介仍不当歌词。
 - **失败**：429 或连不上只显示「歌词服务暂时连不上」，不重试、不缓存失败；下一首或重载同一首会再试。
 
+## LINE 同步正在放的歌（T-36）
+
+`MusicContext` 在曲目、播放／暫停、一起聽名單變動時發布 `utils/musicPlaybackStatus.ts`；
+LINE 快照同步聽到就重推，快照多一個 `listeningNow`（歌名、歌手、是否和綁定角色一起聽、
+開始與預計結束時間，沒在放就不帶，不含 videoId）。Worker 只在她本人的 1 對 1 私訊把它拼進
+提示詞，群組、聊天室與主動訊息都不帶；歌預計播完 1 分鐘後（不知道長度時 10 分鐘後）不再提，
+因為 App 進背景後 iOS 會停播、快照不一定來得及更新。
+
 ## 一起听会话（ListeningSession）
 
 ```ts

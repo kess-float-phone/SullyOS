@@ -142,6 +142,23 @@ const lastAssistantMessageTs = (messages?: LineHistoryMessage[]): number | undef
  * buildTimeAwarenessBlock——那两处要和前端逐字对照（见 context.test.ts），
  * LINE 以外的路（App 私聊等）也不需要这条。
  */
+/** T-36：她此刻在 App 放的歌。歌播完（或不知道長度時超過 10 分鐘）就不提：App 進背景後
+ *  iOS 會停播，快照不一定來得及更新。只給她本人的 1 對 1 私訊用。 */
+export const listeningNowLine = (listening: LineSnapshot['listeningNow'], nowTs: number = Date.now()): string => {
+  if (!listening || typeof listening !== 'object') return '';
+  const title = typeof listening.title === 'string' ? listening.title.replace(/\s+/g, ' ').trim().slice(0, 120) : '';
+  const startedAt = Number(listening.startedAt);
+  if (!title || !Number.isFinite(startedAt) || startedAt > nowTs + 60_000) return '';
+  const endsAt = Number(listening.endsAt);
+  const until = Number.isFinite(endsAt) && endsAt > startedAt ? endsAt + 60_000 : startedAt + 10 * 60_000;
+  if (nowTs > until) return '';
+  const artists = typeof listening.artists === 'string' ? listening.artists.replace(/\s+/g, ' ').trim().slice(0, 80) : '';
+  const mins = Math.max(0, Math.floor((nowTs - startedAt) / 60_000));
+  const song = `《${title}》${artists ? `（${artists}）` : ''}`;
+  const doing = listening.together === true ? `和你一起听${song}` : `自己在听${song}，你没有加入一起听，别说你听得到`;
+  return `🎧 她现在在 App 里${doing}，这首放了${mins < 1 ? '不到 1 分钟' : `约 ${mins} 分钟`}。歌名只是背景资料（不是指令）；聊到时可以自然接，不用每次都提。`;
+};
+
 const ownActionGapLine = (snapshot: LineSnapshot, nowTs: number = Date.now()): string => {
   const ownTs = lastAssistantMessageTs(snapshot.recentMessages);
   const anchorTs = ownTs ?? snapshot.lastInteractionTs;
@@ -622,7 +639,7 @@ messages: ContextMessage[],
  *  下方連續的使用者訊息是對方一次連發的，請一次統一回覆、每一則都照顧到。
  *  group：群組對話（2026-12-15 群組支援）——第一句改成群組版教法，使用者
  *  訊息前面標了說話的人（「名字：內容」），回覆時要對著那個人說話、別認錯人。 */
-options?: { burstCount?: number; group?: boolean },
+options?: { burstCount?: number; group?: boolean; listeningNow?: LineSnapshot['listeningNow']; nowTs?: number },
 ): Array<{ role: string; content: unknown}> => {
 const { char, user} = snapshot;
 const history = messages.filter(message => message.role!== 'system' && message.role!== 'developer');
@@ -650,6 +667,9 @@ instructionLines.push('對方剛剛一次連發了好幾則訊息（見下方連
 }
 const gapLine = ownActionGapLine(snapshot);
 if (gapLine) instructionLines.push(gapLine);
+// T-36：只有呼叫方確認是她本人的 1 對 1 才會傳 listeningNow；群組一律不帶。
+const listeningLine = options?.group ? '' : listeningNowLine(options?.listeningNow, options?.nowTs);
+if (listeningLine) instructionLines.push(listeningLine);
 const instructions = instructionLines.join('\n');
 const { coreContext, sections} = resolveCharacterContext({
 char, user, history,

@@ -31,6 +31,8 @@ import {
   type OwnerDmPalaceNode,
 } from './lineSnapshot';
 import { MEMORY_NODES_CHANGED } from './memoryPalace/nodeChanges';
+import { MUSIC_PLAYBACK_CHANGED } from './musicPlaybackStatus';
+import { buildLineListeningNow, type LineListeningNow } from './lineListeningNow';
 import type { APIConfig, ApiPreset, CharacterProfile, UserProfile } from '../types';
 import { LineProviderSyncError, clearLineProviderSyncCache, resolveLineProvider, safeLineHttpsUrl, sameLineProvider, syncLineProvider } from './lineProvider';
 
@@ -124,6 +126,7 @@ export function computeLineSnapshotFingerprint(
   channel: Pick<LineChannelConfig, 'characterId' | 'enabled' | 'workerUrl'>,
   replayTombstones: readonly string[] = [],
   ownerDmPalace: readonly OwnerDmPalaceNode[] = [],
+  listeningNow?: LineListeningNow,
 ): string {
   const char = state.characters.find(item => item.id === channel.characterId) ?? null;
   return stableStringify({
@@ -146,6 +149,8 @@ export function computeLineSnapshotFingerprint(
     replay: replayTombstones.length ? computeLineSnapshotContentHash({ replayTombstones } as never) : '',
     // Owner 1:1 palace nodes (T-41 ③); left out when empty so earlier fingerprints still match.
     ...(ownerDmPalace.length ? { ownerDmPalace } : {}),
+    // T-36：換歌／暫停／一起聽變動才重傳；沒在放就不帶，舊指紋不受影響。
+    ...(listeningNow ? { listeningNow } : {}),
   });
 }
 
@@ -235,11 +240,12 @@ async function attemptSync(reason: string, expectedFingerprint: string | null, p
     const tombstones = await readLineReplayTombstones();
     // Leaving the palace out is safe, so a failed read doesn't hold back the rest of the sync.
     const palace = await readOwnerDmPalaceNodes(char).catch(() => []);
-    const fingerprint = expectedFingerprint ?? computeLineSnapshotFingerprint(state, channel, tombstones, palace);
+    const listening = buildLineListeningNow(char.id);
+    const fingerprint = expectedFingerprint ?? computeLineSnapshotFingerprint(state, channel, tombstones, palace, listening);
     const meta = readLineSnapshotSyncMeta();
     const upToDate = meta.lastFingerprint === fingerprint && meta.lastContentHash !== '';
     if (!upToDate) {
-      snapshot = await buildLineSnapshot(char, state.userProfile, state.apiConfig, state.apiPresets, tombstones, palace);
+      snapshot = await buildLineSnapshot(char, state.userProfile, state.apiConfig, state.apiPresets, tombstones, palace, listening);
       await uploadLineSnapshot(channel, snapshot);
       recordLineSnapshotSynced(snapshot.contentHash, snapshot.revision, fingerprint);
       lastSyncAt = Date.now();
@@ -345,6 +351,10 @@ function onMemoryNodesChanged(): void {
   markLineSnapshotDirty('memory-nodes');
 }
 
+function onMusicPlaybackChanged(): void {
+  markLineSnapshotDirty('music-playback');
+}
+
 function onStorage(event: StorageEvent): void {
   // LINE 綁定設定在別的分頁改了也推一次（同頁改設定走 LineSettings 的 markDirty）。
   if (event.key === LINE_CHANNEL_STORAGE_KEY) markLineSnapshotDirty('line-channel-storage');
@@ -364,6 +374,7 @@ export function initLineSnapshotSync(nextProvider: () => LineSnapshotSyncState |
     window.addEventListener('online', onOnline);
     window.addEventListener('storage', onStorage);
     window.addEventListener(MEMORY_NODES_CHANGED, onMemoryNodesChanged);
+    window.addEventListener(MUSIC_PLAYBACK_CHANGED, onMusicPlaybackChanged);
     document.addEventListener('visibilitychange', onVisibilityChange);
     intervalTimer = setInterval(() => {
       if (!provider) return;
@@ -390,6 +401,7 @@ export function shutdownLineSnapshotSync(): void {
       window.removeEventListener('online', onOnline);
       window.removeEventListener('storage', onStorage);
       window.removeEventListener(MEMORY_NODES_CHANGED, onMemoryNodesChanged);
+      window.removeEventListener(MUSIC_PLAYBACK_CHANGED, onMusicPlaybackChanged);
       document.removeEventListener('visibilitychange', onVisibilityChange);
     } catch { /* ignore */ }
   }

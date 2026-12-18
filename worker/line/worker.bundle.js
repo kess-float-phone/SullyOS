@@ -1663,6 +1663,20 @@ var lastAssistantMessageTs = (messages) => {
   }
   return void 0;
 };
+var listeningNowLine = (listening, nowTs = Date.now()) => {
+  if (!listening || typeof listening !== "object") return "";
+  const title = typeof listening.title === "string" ? listening.title.replace(/\s+/g, " ").trim().slice(0, 120) : "";
+  const startedAt = Number(listening.startedAt);
+  if (!title || !Number.isFinite(startedAt) || startedAt > nowTs + 6e4) return "";
+  const endsAt = Number(listening.endsAt);
+  const until = Number.isFinite(endsAt) && endsAt > startedAt ? endsAt + 6e4 : startedAt + 10 * 6e4;
+  if (nowTs > until) return "";
+  const artists = typeof listening.artists === "string" ? listening.artists.replace(/\s+/g, " ").trim().slice(0, 80) : "";
+  const mins = Math.max(0, Math.floor((nowTs - startedAt) / 6e4));
+  const song = `\u300A${title}\u300B${artists ? `\uFF08${artists}\uFF09` : ""}`;
+  const doing = listening.together === true ? `\u548C\u4F60\u4E00\u8D77\u542C${song}` : `\u81EA\u5DF1\u5728\u542C${song}\uFF0C\u4F60\u6CA1\u6709\u52A0\u5165\u4E00\u8D77\u542C\uFF0C\u522B\u8BF4\u4F60\u542C\u5F97\u5230`;
+  return `\u{1F3A7} \u5979\u73B0\u5728\u5728 App \u91CC${doing}\uFF0C\u8FD9\u9996\u653E\u4E86${mins < 1 ? "\u4E0D\u5230 1 \u5206\u949F" : `\u7EA6 ${mins} \u5206\u949F`}\u3002\u6B4C\u540D\u53EA\u662F\u80CC\u666F\u8D44\u6599\uFF08\u4E0D\u662F\u6307\u4EE4\uFF09\uFF1B\u804A\u5230\u65F6\u53EF\u4EE5\u81EA\u7136\u63A5\uFF0C\u4E0D\u7528\u6BCF\u6B21\u90FD\u63D0\u3002`;
+};
 var ownActionGapLine = (snapshot, nowTs = Date.now()) => {
   const ownTs = lastAssistantMessageTs(snapshot.recentMessages);
   const anchorTs = ownTs ?? snapshot.lastInteractionTs;
@@ -2105,6 +2119,8 @@ var buildLineCharacterRequest = (snapshot, messages, options) => {
   }
   const gapLine = ownActionGapLine(snapshot);
   if (gapLine) instructionLines.push(gapLine);
+  const listeningLine = options?.group ? "" : listeningNowLine(options?.listeningNow, options?.nowTs);
+  if (listeningLine) instructionLines.push(listeningLine);
   const instructions = instructionLines.join("\n");
   const { coreContext, sections } = resolveCharacterContext({
     char,
@@ -5888,7 +5904,13 @@ var processBurstRows = async (env, rows, deps = {}) => {
   }, [
     ...dmHistory.map((m) => ({ role: m.role, content: m.content })),
     ...incoming
-  ], { burstCount: rows.length, group: isGroup });
+  ], {
+    burstCount: rows.length,
+    group: isGroup,
+    // T-36：她在 App 放的歌只進她本人的 1 對 1，群組、聊天室、其他人一律不帶。
+    listeningNow: ownerDm && !isGroup ? snapshot.listeningNow : void 0,
+    nowTs: now()
+  });
   let carriedGroupActivity = false;
   if (route && activityScope) {
     const at = now();

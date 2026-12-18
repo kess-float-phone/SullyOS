@@ -84,6 +84,18 @@ describe('buildLineSnapshot：個人資料原樣帶過去，不發明、不改�
     expect(snapshot.dialogueApi).toEqual({ baseUrl: 'https://api.example/v1', model: 'model-x', temperature: 0.7, maxTokens: 1000 });
   });
 
+  it('T-36：在放歌時帶 listeningNow 並算進內容雜湊；沒在放不帶這個欄位', async () => {
+    const { buildLineSnapshot } = await import('./lineSnapshot');
+    const music = await import('./musicPlaybackStatus');
+    const idle = await buildLineSnapshot(makeChar(), makeUser(), globalApi);
+    expect('listeningNow' in idle).toBe(false);
+    music.publishMusicPlaybackStatus({ songId: 1, title: '晴天', artists: '周杰倫', playing: true, positionSec: 0, durationSec: 0, listeningWith: [], at: 5000 });
+    const playing = await buildLineSnapshot(makeChar(), makeUser(), globalApi);
+    music.publishMusicPlaybackStatus(null);
+    expect(playing.listeningNow).toEqual({ title: '晴天', artists: '周杰倫', together: false, startedAt: 5000 });
+    expect(playing.contentHash).not.toBe(idle.contentHash);
+  });
+
   it('空／預設個人資料也原樣通過（不補內容、不改預設）', async () => {
     const { buildLineSnapshot } = await import('./lineSnapshot');
     const snapshot = await buildLineSnapshot(makeChar(), makeUser({ name: '用户', bio: '' }), globalApi);

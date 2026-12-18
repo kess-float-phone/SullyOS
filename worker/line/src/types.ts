@@ -128,6 +128,8 @@ export interface LineSnapshot {
   /** SHA-256 hex of the App's receipt keys for LINE quotes the owner deleted or excluded.
    *  No text. The owner 1:1 history drops those turns and the replies paired with them. */
   replayTombstones?: string[];
+  /** T-36：App 此刻在放的歌（沒在放就不帶）。只在她本人的 1 對 1 私訊由呼叫方明確傳入才拼進提示詞。 */
+  listeningNow?: { title: string; artists?: string; together: boolean; startedAt: number; endsAt?: number };
 }
 
 export interface LineOutboxRow {

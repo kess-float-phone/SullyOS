@@ -125,6 +125,31 @@ describe('SnapshotSyncService', () => {
     expect(uploadLineSnapshot).toHaveBeenCalledTimes(2);
   });
 
+  it('T-36：換歌／暫停時重推快照，帶上此刻在放的歌與是否一起聽；狀態沒變不重推', async () => {
+    const sync = await loadSync();
+    const music = await import('./musicPlaybackStatus');
+    sync.requestLineSnapshotSync('app-open');
+    await flush();
+    expect(uploadLineSnapshot).toHaveBeenCalledTimes(1);
+    expect(buildLineSnapshot.mock.calls.at(-1)![6]).toBeUndefined();
+    const playing = { songId: 1, title: '晴天', artists: '周杰倫', playing: true, positionSec: 30, durationSec: 240, listeningWith: ['char-1'], at: 100_000 };
+    const pushAfter = async (status: typeof playing | null) => {
+      useFakeTimersForDebounce();
+      music.publishMusicPlaybackStatus(status);
+      await vi.advanceTimersByTimeAsync(3100);
+      vi.useRealTimers();
+      await flush();
+    };
+    await pushAfter(playing);
+    expect(uploadLineSnapshot).toHaveBeenCalledTimes(2);
+    expect(buildLineSnapshot.mock.calls.at(-1)![6]).toEqual({ title: '晴天', artists: '周杰倫', together: true, startedAt: 70_000, endsAt: 310_000 });
+    await pushAfter({ ...playing });
+    expect(uploadLineSnapshot).toHaveBeenCalledTimes(2);
+    await pushAfter({ ...playing, playing: false });
+    expect(uploadLineSnapshot).toHaveBeenCalledTimes(3);
+    expect(buildLineSnapshot.mock.calls.at(-1)![6]).toBeUndefined();
+  });
+
   it('a new owner 1:1 palace node re-uploads, from the memory-node change event alone', async () => {
     const sync = await loadSync();
     sync.requestLineSnapshotSync('app-open');
