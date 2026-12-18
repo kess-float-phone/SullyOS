@@ -1,6 +1,6 @@
 import { DB } from './db';
 import { deleteLineLegacyArchiveRows, lineImportLock, listLineLegacyArchive } from './lineLegacyMigration';
-import { receipts, removeLineMemoryReceipt, suppressRemovedLineMemoryNodes, type Receipt, type State } from './lineReceipts';
+import { excludeLineMemoryReceipt, receipts, removeLineMemoryReceipt, suppressRemovedLineMemoryNodes, type Receipt, type State } from './lineReceipts';
 import { SESSION_SPACE_ID } from './userSpaces';
 import { MemoryNodeDB } from './memoryPalace/db';
 import { deleteNodeAndLinkedArchive } from './memoryPalace/linkedArchiveDeletion';
@@ -47,8 +47,9 @@ async function listVerified(charId: string): Promise<OwnRow[]> {
     const owned: OwnRow[] = own.map(receipt => {
         const linked = receipt.state === 'stored' ? nodes.filter(node => node.charId === charId
             && claims.get(node.id) === receipt && node.origin === 'extraction' && !node.isBoxSummary && !node.sourceId) : [];
-        const raw = receipt.state === 'excluded' || receipt.state === 'opted_out' ? undefined
-            : receipt.state === 'stored' ? receipt.original : receipt.text;
+        // opted_out keeps a quote only when the user excluded that one message.
+        const raw = receipt.state === 'excluded' ? undefined
+            : receipt.state === 'stored' || receipt.state === 'opted_out' ? receipt.original : receipt.text;
         return { nodes: linked, source: receipt, row: {
             id: 'receipt:' + receipt.key, kind: 'memory', status: receipt.state,
             summary: linked.map(node => node.content).join('\n\n'),
@@ -70,20 +71,44 @@ export async function listLineConversationMemories(charId: string): Promise<Line
     return (await listVerified(charId)).map(item => item.row);
 }
 
+/** UI-only grouping: adjacent rows of the same kind, each within 30 minutes of the next, fold into one run. */
+const RUN_GAP_MS = 30 * 60_000;
+export function groupLineConversationRuns(rows: readonly LineConversationMemoryRow[]): LineConversationMemoryRow[][] {
+    const runs: LineConversationMemoryRow[][] = [];
+    for (const row of rows) {
+        const run = runs.at(-1), last = run?.at(-1);
+        if (run && last && last.kind === row.kind && last.eventAt != null && row.eventAt != null
+            && Math.abs(last.eventAt - row.eventAt) <= RUN_GAP_MS) run.push(row);
+        else runs.push([row]);
+    }
+    return runs;
+}
+
+export const canExcludeLineConversationMemory = (row: LineConversationMemoryRow): boolean =>
+    row.kind === 'memory' && row.status !== 'excluded' && row.status !== 'opted_out';
+
+async function underImportLock<T>(charId: string, work: () => Promise<T>): Promise<T> {
+    if (!globalThis.navigator?.locks) throw Error('此瀏覽器無法安全鎖定 LINE 記憶，沒有變更');
+    // A concurrent import uses this same lock and can no longer re-add what we remove.
+    return navigator.locks.request(lineImportLock(SESSION_SPACE_ID, charId), work);
+}
+
+// Delete only nodes whose receipt linkage is auditable.
+async function dropNodes(charId: string, nodes: MemoryNode[]) {
+    await suppressRemovedLineMemoryNodes(charId, nodes.map(node => node.id));
+    for (const node of nodes) await deleteNodeAndLinkedArchive(node, 'delete', { lineLocalVector: true });
+}
+
 async function deleteMatching(charId: string, ids: readonly string[], exact: boolean): Promise<number> {
     if (!charId || !ids.length || new Set(ids).size !== ids.length) throw Error('缺少可核對的 LINE 記憶清單');
-    if (!globalThis.navigator?.locks) throw Error('此瀏覽器無法安全鎖定 LINE 記憶，沒有刪除');
-    return navigator.locks.request(lineImportLock(SESSION_SPACE_ID, charId), async () => {
+    return underImportLock(charId, async () => {
         const all = await listVerified(charId);
         const selected = all.filter(({row}) => ids.includes(row.id));
         if (selected.length !== ids.length || (exact && all.length !== ids.length))
             throw Error('LINE 記憶清單已變更，請重新整理並確認');
         for (const item of selected) {
             if (!('source' in item)) continue;
-            // A concurrent import uses this same lock and can no longer re-add a
-            // removed receipt. Delete only nodes whose receipt linkage is auditable.
-            await suppressRemovedLineMemoryNodes(charId, item.nodes.map(node => node.id));
-            for (const node of item.nodes) await deleteNodeAndLinkedArchive(node, 'delete', { lineLocalVector: true });
+            await dropNodes(charId, item.nodes);
             await removeLineMemoryReceipt(item.source);
         }
         await deleteLineLegacyArchiveRows(charId, selected.flatMap(item => 'archiveId' in item ? [item.archiveId] : []));
@@ -93,5 +118,19 @@ async function deleteMatching(charId: string, ids: readonly string[], exact: boo
 
 export const deleteLineConversationMemory = (charId: string, id: string): Promise<number> =>
     deleteMatching(charId, [id], false);
+export const deleteLineConversationMemories = (charId: string, ids: readonly string[]): Promise<number> =>
+    deleteMatching(charId, ids, false);
 export const deleteAllLineConversationMemories = (charId: string, expectedIds: readonly string[]): Promise<number> =>
     deleteMatching(charId, expectedIds, true);
+
+/** Keep the message, remove what it produced, and never import it again. */
+export async function excludeLineConversationMemory(charId: string, id: string): Promise<void> {
+    if (!charId || !id) throw Error('缺少可核對的 LINE 記憶');
+    await underImportLock(charId, async () => {
+        const item = (await listVerified(charId)).find(({row}) => row.id === id);
+        if (!item || !('source' in item) || !canExcludeLineConversationMemory(item.row))
+            throw Error('LINE 記憶清單已變更，請重新整理並確認');
+        await dropNodes(charId, item.nodes);
+        await excludeLineMemoryReceipt(item.source);
+    });
+}
