@@ -209,3 +209,10 @@ export function parseSummaryYaml(raw: string): string {
         .replace(/^["'“”]+|["'“”]+$/g, '')
         .trim();
 }
+
+/** Native plaintext bubbles split only at explicit line breaks. */
+export const splitGroupPlainText = (text: string) =>
+    text.split(/(?:\r\n|\r|\n|\u2028|\u2029)+/).map(line => line.trim()).filter(Boolean);
+
+const NON_TEXT = /\[\[|\[\s*\/?\s*html\b|\[\s*(?:quote|引用)\s*[:：]|!\[[^\]\r\n]*\]\s*(?:\(|\[)|<\s*\/?\s*[a-z][\w:-]*(?=[\s/>])|data:image\//iu;
+export const hasNonTextGroupDirective = (text: string) => NON_TEXT.test(text.normalize('NFKC'));

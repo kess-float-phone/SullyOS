@@ -30,6 +30,7 @@ import {
 } from './amsgGlobalGate';
 import { resolveWorkerFetchBase } from './amsgRelay';
 import { InstantGroupCapabilityCache, type InstantGroupSupport } from './instantGroupCapability';
+import { groupDirectoryScope } from './groupChat/groupDirectoryProtocol';
 import { SESSION_SPACE_ID } from './userSpaces';
 import { captureCloudOwnerGenerations, rememberCloudOwnerGeneration, stampCloudWrite, captureCloudWriteCheck, invalidateCloudOwnerWrites } from './amsgCloudOwnerGeneration';
 import {
@@ -643,8 +644,9 @@ let cachedClientEntry: { key: string; promise: ReturnType<typeof createAndInitCl
 
 const instantGroupCapabilities = new InstantGroupCapabilityCache();
 const instantGroupConnectionKey = (config: ActiveMsg2GlobalConfig): string | null => {
-  if (!isAmsg2WorkerActive(config) || !config.userId || !config.initializedAt) return null;
-  return JSON.stringify([SESSION_SPACE_ID, config.userId, config.workerUrl, config.initializedAt,
+  const scope = groupDirectoryScope(SESSION_SPACE_ID, config);
+  if (!scope) return null;
+  return JSON.stringify([scope.spaceId, scope.owner, scope.workerUrl, scope.generation,
     config.serverToken, config.useRelay || false, config.useRelay ? config.relayToken : null]);
 };
 

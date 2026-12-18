@@ -15894,6 +15894,7 @@ async function settleCloudGenFire(info) {
 
 // utils/instantGroupProtocol.ts
 var INSTANT_GROUP_PROTOCOL_V1 = 1;
+var INSTANT_GROUP_TASK_KIND = "instant-group";
 
 // worker/amsg/src/skipDiagnostics.ts
 var BODY_ERROR_MAX_CHARS = 200;
@@ -22964,6 +22965,9 @@ var runMcpFireTool = async (stash, name, args, signal) => {
 var amsgHooks = {
   async onBeforeFire(ctx) {
     ctx.throwIfCancelled?.();
+    if (readTaskKind(ctx.task.metadata) === INSTANT_GROUP_TASK_KIND) {
+      throw fireStateError("Instant group generation is disabled", { taskId: ctx.task.id });
+    }
     const fireStartedAt = Date.now();
     const charId = ctx.task?.metadata?.charId;
     if (typeof charId !== "string" || !charId) {
@@ -24061,7 +24065,7 @@ var buildWorkerConfig = (env) => {
     // 策略由上游在 onBeforeFire 前解析，读取上下文失败也覆盖；整批入箱后仍可补推原文。
     maxGenerationRetries: (task) => {
       const kind = readTaskKind(task.metadata);
-      return isInstantChatTask(task.metadata) || kind === "diagnostic" || kind === CLOUD_GEN_KIND ? 0 : void 0;
+      return isInstantChatTask(task.metadata) || kind === "diagnostic" || kind === CLOUD_GEN_KIND || kind === INSTANT_GROUP_TASK_KIND ? 0 : void 0;
     },
     // 取消通过租约心跳通知执行中的 Worker；1 秒检测一次，TTL 仍由上游管理。
     // 收尾回执 + 过期跳过回执（config 级 hook）。

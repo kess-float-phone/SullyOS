@@ -3,6 +3,7 @@
   "git": {
     "deploymentEnabled": {
       "*": false,
+      "rafayel/t12-phase2-lease-cancel": false,
       "master": true
     }
   },

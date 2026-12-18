@@ -58,7 +58,7 @@ import {
 } from '../../../utils/amsgCloudGenJob';
 import { DIAGNOSTIC_NAMESPACE, DIAGNOSTIC_RETENTION_DAYS, diagnosticRunId } from '../../../utils/amsgReproduction';
 import { AMSG_BUNDLE_VERSION } from '../../../utils/amsgBundleVersion';
-import { INSTANT_GROUP_PROTOCOL_V1, type InstantGroupCapability } from '../../../utils/instantGroupProtocol';
+import { INSTANT_GROUP_PROTOCOL_V1, INSTANT_GROUP_TASK_KIND, type InstantGroupCapability } from '../../../utils/instantGroupProtocol';
 // 「上一次推送被判订阅失效」的形状，跟前端体检共用一个类型定义（那份是零依赖纯叶子；
 // 往里加任何浏览器依赖都会连累这个 bundle）。这里只产出事实，红绿灯和文案归前端。
 import type { AmsgPushGoneFailure } from '../../../utils/amsgDiagnostics';
@@ -2022,6 +2022,9 @@ export const runMcpFireTool = async (
 export const amsgHooks = {
   async onBeforeFire(ctx: FireCtx) {
     ctx.throwIfCancelled?.();
+    if (readTaskKind(ctx.task.metadata) === INSTANT_GROUP_TASK_KIND) {
+      throw fireStateError('Instant group generation is disabled', { taskId: ctx.task.id });
+    }
     const fireStartedAt = Date.now();
     const charId = ctx.task?.metadata?.charId;
     if (typeof charId !== 'string' || !charId) {
@@ -3586,7 +3589,8 @@ export const buildWorkerConfig = (env: Env) => {
     // 策略由上游在 onBeforeFire 前解析，读取上下文失败也覆盖；整批入箱后仍可补推原文。
     maxGenerationRetries: (task: { metadata?: Record<string, unknown> | null }) => {
       const kind = readTaskKind(task.metadata);
-      return isInstantChatTask(task.metadata) || kind === 'diagnostic' || kind === CLOUD_GEN_KIND ? 0 : undefined;
+      return isInstantChatTask(task.metadata) || kind === 'diagnostic' || kind === CLOUD_GEN_KIND
+        || kind === INSTANT_GROUP_TASK_KIND ? 0 : undefined;
     },
     // 取消通过租约心跳通知执行中的 Worker；1 秒检测一次，TTL 仍由上游管理。
     // 收尾回执 + 过期跳过回执（config 级 hook）。
