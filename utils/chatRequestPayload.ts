@@ -33,6 +33,7 @@ import { isMcpChatAvailable } from './mcpClient';
 import { buildMcpSystemBlock, MCP_TAIL_REMINDER } from './mcpToolBridge';
 import type { Song, LyricLine, MusicPlaybackSnapshot, RecentTrackChange, RecentUserInvite } from '../context/MusicContext';
 import { estimatePosition } from './youtubeMusic';
+import { listenInviteAnswered, noteListenInviteReply } from './listenInviteReply';
 import { cleanListeningText, getListeningVideoSummary } from './musicConversationMetadata';
 import { isPromptBuildSkipped, isSystemMessageMergeEnabled } from './devDebug';
 import { mergeSystemMessages } from './systemMessageMerge';
@@ -293,7 +294,7 @@ export function deriveRecentTrackSwitchForChar(
 
 /**
  * 把「user 刚在音乐 App 里点一起听邀请本 char」的记录折算成下一轮是否要回一句"来了"。
- * 命中条件：邀请的是本 char、和 user 正在一起听、且邀请发生在刚才（10 分钟内）。
+ * 命中条件：邀请的是本 char、和 user 正在一起听、邀请发生在刚才（10 分钟内），且这次邀请还没回过。
  * 导出仅为单测。
  */
 export function deriveJustInvitedToListen(
@@ -304,7 +305,7 @@ export function deriveJustInvitedToListen(
     if (!record || !isListeningTogether) return false;
     if (record.charId !== charId) return false;
     if (Date.now() - record.at > TRACK_CHANGE_FRESH_MS) return false;
-    return true;
+    return !listenInviteAnswered(charId, record.at);
 }
 
 /**
@@ -453,6 +454,10 @@ export async function buildChatRequestPayload(input: BuildChatPayloadInput): Pro
     const recentTrackSwitch = deriveRecentTrackSwitchForChar(recentTrackChange, char.id, !!isListeningTogether);
     // 刚被邀请：user 刚点一起听邀请本 char → 下一轮回复里注入"回一句表示你来了"
     const justInvitedToListen = deriveJustInvitedToListen(recentUserInvite, char.id, !!isListeningTogether);
+    // 聊天 App 真正發出的這一輪帶了提示，就算回過了：之後的回合不再叫他說「來了」。
+    if (justInvitedToListen && input.scene === 'chat.private' && input.recallEntryPoint === 'chat_app') {
+        noteListenInviteReply(char.id, userListeningContext?.songName ?? '');
+    }
 
     // ── 3. buildSystemPromptParts 核心（三段式） ──────────
     // stable → 消息数组第一条 system（前缀稳定，吃 prompt cache）；
