@@ -2,7 +2,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useOS } from '../context/OSContext';
 import { useMusic, Song } from '../context/MusicContext';
-import { youtubeSearchItemToTrack, type YouTubeSearchItem } from '../utils/youtubeMusic';
+import { musicTrackToSong, youtubeSearchItemToTrack, type YouTubeSearchItem } from '../utils/youtubeMusic';
 import { DB } from '../utils/db';
 import { trackEvent } from '../utils/analytics';
 import { Crosshair, Gear, Play as PlayIcon, Pause as PauseIcon } from '@phosphor-icons/react';
@@ -691,6 +691,14 @@ const MusicApp: React.FC = () => {
             const opened = await queueYoutubeTrack(track, { autoplay: true });
             if (opened) setView('player');
             return opened;
+          }}
+          onPlayPlaylist={async (tracks) => {
+            if (!tracks.length) return false;
+            // 整單播放沿用既有佇列：整份換成這份歌單的可播放曲目，從第一首播。
+            const songs = tracks.map(musicTrackToSong);
+            await playSong(songs[0], { replaceQueue: songs, startIdx: 0 });
+            setView('player');
+            return true;
           }}
         />
       )}
