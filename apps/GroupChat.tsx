@@ -5,7 +5,6 @@ import { MessageReplyQuote } from '../components/chat/MessageReplyQuote';
 import { putImageBlobDeduped } from '../utils/blobRef';
 import { useChatNotificationSound } from '../hooks/useChatNotificationSound';
 import ChatRuntimeStyle from '../components/chat/ChatRuntimeStyle';
-import { resolveDialogueApi } from '../utils/characterApi';
 import {ChatCardSurface} from '../components/chat/ChatCardSurface';
 import { avatarDecorationImageStyle, isAnniversaryFrame } from '../utils/anniversaryGifts';
 import { loadCharacterContextMessages } from '../utils/chatContextRange';
@@ -43,9 +42,18 @@ import { trackEvent } from '../utils/analytics';
 import { KeepAlive } from '../utils/keepAlive';
 import { markAmsgStateDirty, type AmsgDirtyReason } from '../utils/amsgStateSync';
 import { buildMemberTimeline, DEFAULT_MEMBER_TIMELINE_CAP } from '../utils/groupChat/timeline';
-import { buildEmojiContextStr, buildGroupHistoryBlock, buildDirectorInstruction, buildRoundRobinInstruction, GroupHistoryBlock } from '../utils/groupChat/prompts';
+import { buildEmojiContextStr, buildGroupHistoryBlock } from '../utils/groupChat/prompts';
 import { dispatchMemberActions } from '../utils/groupChat/dispatch';
 import { completeGroupChatWithMcp } from '../utils/groupChat/mcp';
+import {
+    buildDirectorRequest,
+    buildGroupTurnContext,
+    buildRoundRobinRequest,
+    resolveGroupMemberApi,
+    runGroupMemberTurns,
+    selectGroupMembers,
+    selectGroupTurnHistory,
+} from '../utils/groupChat/turn';
 import { CharacterGroupFilterBar, filterCharactersByGroup, GROUP_FILTER_ALL } from '../components/character/CharacterGroupFilter';
 // 群聊输入区/表情面板已改用共享 ChatInputArea（其表情网格自带 useIncrementalReveal 增量渲染），
 // master 上给旧内联表情抽屉加的增量渲染随旧抽屉一并退役。
@@ -575,18 +583,6 @@ const GroupChat: React.FC = () => {
     const [isInputFocused, setIsInputFocused] = useState(false);
     const [isTyping, setIsTyping] = useState(false);
     const [mcpStatus, setMcpStatus] = useState('');
-    // 世界书只由公共管线解析一次，群历史保留独立消息边界；附图仍由原有流程处理。
-    const buildGroupRequestMessages = (members: CharacterProfile[], prompt: string, history: GroupHistoryBlock) =>
-        ContextBuilder.buildGroupWorldbookRequest<{ role: string; content: any }>({
-            scene: 'group.groupChat',
-            members, user: userProfile, history: history.messages || [],
-            render: (slots, messages) => [
-                { role: 'system', content: slots.before + prompt + slots.after + '\n\n' + TAIWAN_TRADITIONAL_CHINESE_OUTPUT },
-                ...messages,
-                { role: 'user', content: buildUserMessageContent('请按以上规则继续本轮群聊。', history) },
-            ],
-        });
-
     /** 群公共话题盒整理状态——非空时显示顶部胶囊状态条 */
     const [groupPalaceStatus, setGroupPalaceStatus] = useState<string>('');
 
@@ -1384,16 +1380,6 @@ ${memberTimeline || '(暂无互动记录)'}
         return undefined;
     };
 
-    // 附图时 user 消息走结构化 content（text + image_url），否则纯文本，
-    // 避免对不支持多模态字段的端点产生兼容问题
-    const buildUserMessageContent = (prompt: string, history: GroupHistoryBlock): any =>
-        history.attachedImages.length > 0
-            ? [
-                { type: 'text', text: prompt },
-                ...history.attachedImages.map(img => ({ type: 'image_url', image_url: { url: img.url } })),
-              ]
-            : prompt;
-
     /** 群公共话题盒：每群只调用一次总结 API，不再按开启记忆宫殿的成员分别复制。 */
     const createNextGroupTopicBox = async (force: boolean = false): Promise<boolean> => {
         if (!activeGroup || topicArchiveLockRef.current || !apiConfig.apiKey) return false;
@@ -1524,20 +1510,9 @@ ${memberTimeline || '(暂无互动记录)'}
         await KeepAlive.start();
 
         try {
-            // 1. Prepare Group Context
-            const groupMembers = characters.filter(c => activeGroup.members.includes(c.id));
-            const { header, sharedScene } = buildGroupSystemHeader(currentMsgs, groupMembers);
-
-            let context = header;
-
-            // 2. Inject Member Context (Strict Isolation via ContextBuilder)
-            for (const member of groupMembers) {
-                context += await buildMemberBlock(member, currentMsgs, sharedScene);
-            }
-
-            // 3. Group History + 导演任务指令（模板原文照搬进 utils/groupChat/prompts.ts）
-            const liveHistoryMsgs = currentMsgs.filter(m => m.id > (activeGroup.archivedThroughMessageId || 0));
-            const historyWindow = liveHistoryMsgs.slice(-contextLimit);
+            const groupMembers = selectGroupMembers(characters, activeGroup.members);
+            const context = await buildGroupTurnContext(currentMsgs, groupMembers, undefined, buildGroupSystemHeader, buildMemberBlock);
+            const historyWindow = selectGroupTurnHistory(currentMsgs, activeGroup.archivedThroughMessageId, contextLimit);
             const preparedHistory = await materializeVisionDescriptions(historyWindow, apiConfig.visionApi, {
                 appId: 'groupchat',
                 appName: '群聊',
@@ -1551,23 +1526,14 @@ ${memberTimeline || '(暂无互动记录)'}
                 3,
                 { useVisionDescriptions: apiConfig.visionApi?.enabled === true },
             );
-            const emojiContextStr = buildEmojiContextStr(emojis, categories, activeGroup.members);
+            const emojiContext = buildEmojiContextStr(emojis, categories, activeGroup.members);
             // HTML 模块模式：群开关开启时追加提示词。导演模式输出的是 JSON 数组，
             // 额外强调 [html] 块写在角色 content 字符串内部且 HTML 属性用单引号，避免破坏外层 JSON
             const htmlPromptExt = activeGroup.htmlModeEnabled
                 ? `\n\n【群聊 HTML 适配】[html]...[/html] 块要写在某个角色自己的 content 字符串内部；HTML 属性一律用单引号（如 <div style='...'>），避免双引号破坏外层 JSON。\n${buildHtmlPrompt(activeGroup.htmlModeCustomPrompt)}`
                 : '';
-            const prompt = `${context}\n\n${buildDirectorInstruction({ ...history, text: '（见下方独立消息历史）' }, emojiContextStr)}${htmlPromptExt}\n`;
-
             const data = await completeGroupChatWithMcp({
-                url: `${apiConfig.baseUrl.replace(/\/+$/, '')}/chat/completions`,
-                headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiConfig.apiKey}` },
-                body: {
-                    model: apiConfig.model,
-                    messages: buildGroupRequestMessages(groupMembers, prompt, history),
-                    temperature: 0.9, // High creativity for banter
-                    max_tokens: 8000
-                },
+                ...buildDirectorRequest(apiConfig, { context, user: userProfile, history, emojiContext, htmlPromptExt }),
                 groupId: activeGroup.id,
                 userName: userProfile.name,
                 signal: abort.signal,
@@ -1647,102 +1613,85 @@ ${memberTimeline || '(暂无互动记录)'}
         let tokenCompletion = 0;
 
         try {
-            const groupMembers = characters.filter(c => activeGroup.members.includes(c.id));
+            const groupMembers = selectGroupMembers(characters, activeGroup.members);
             let roundMsgs = [...currentMsgs];
 
-            for (const member of groupMembers) {
-                if (abort.signal.aborted) break;
-                try {
-                    const dialogueApi = resolveDialogueApi(apiConfig, member);
-                    if (!dialogueApi.baseUrl || !dialogueApi.model) throw new Error("请配置该角色或设置中的 API");
-                    // 每位成员基于"此刻"的群历史构建上下文——包含本轮先发言成员的新消息
-                    const { header, sharedScene } = buildGroupSystemHeader(roundMsgs, groupMembers);
-                    const memberBlock = await buildMemberBlock(member, roundMsgs, sharedScene);
-                    const liveRoundMsgs = roundMsgs.filter(m => m.id > (activeGroup.archivedThroughMessageId || 0));
-                    const historyWindow = liveRoundMsgs.slice(-contextLimit);
-                    const preparedHistory = await materializeVisionDescriptions(historyWindow, apiConfig.visionApi, {
-                        appId: 'groupchat',
-                        appName: '群聊',
-                        purpose: '识图',
+            await runGroupMemberTurns(groupMembers, abort.signal, async member => {
+                const dialogueApi = resolveGroupMemberApi(apiConfig, member);
+                // 每位成员基于"此刻"的群历史构建上下文——包含本轮先发言成员的新消息
+                const context = await buildGroupTurnContext(roundMsgs, groupMembers, member, buildGroupSystemHeader, buildMemberBlock);
+                const historyWindow = selectGroupTurnHistory(roundMsgs, activeGroup.archivedThroughMessageId, contextLimit);
+                const preparedHistory = await materializeVisionDescriptions(historyWindow, apiConfig.visionApi, {
+                    appId: 'groupchat',
+                    appName: '群聊',
+                    purpose: '识图',
+                });
+                const preparedById = new Map(preparedHistory.map(message => [message.id, message]));
+                // 轮询模式后续成员继续复用本轮刚写回的描述，不能每位成员各识图一次。
+                roundMsgs = roundMsgs.map(message => preparedById.get(message.id) || message);
+                const history = buildGroupHistoryBlock(
+                    preparedHistory,
+                    characters,
+                    emojis,
+                    userProfile.name,
+                    3,
+                    { useVisionDescriptions: apiConfig.visionApi?.enabled === true },
+                );
+                const emojiContext = buildEmojiContextStr(emojis, categories, activeGroup.members);
+                const htmlPromptExt = activeGroup.htmlModeEnabled
+                    ? `\n\n${buildHtmlPrompt(activeGroup.htmlModeCustomPrompt)}`
+                    : '';
+                const data = await completeGroupChatWithMcp({
+                    ...buildRoundRobinRequest(dialogueApi, member, { context, user: userProfile, history, emojiContext, htmlPromptExt }),
+                    groupId: activeGroup.id,
+                    userName: userProfile.name,
+                    signal: abort.signal,
+                    onStatus: status => setMcpStatus(status ? `${member.name}：${status}` : ''),
+                    meta: { appId: 'groupchat', appName: '群聊', charId: member.id, charName: member.name, purpose: '群聊角色发言' },
+                });
+
+                // Token 统计：整轮累加显示
+                if (data.usage?.total_tokens) {
+                    tokenPrompt += data.usage.prompt_tokens || 0;
+                    tokenCompletion += data.usage.completion_tokens || 0;
+                    setLastTokenUsage(tokenPrompt + tokenCompletion);
+                    setTokenBreakdown({
+                        prompt: tokenPrompt,
+                        completion: tokenCompletion,
+                        total: tokenPrompt + tokenCompletion,
+                        msgCount: roundMsgs.length,
+                        pass: 'round-robin',
                     });
-                    const preparedById = new Map(preparedHistory.map(message => [message.id, message]));
-                    // 轮询模式后续成员继续复用本轮刚写回的描述，不能每位成员各识图一次。
-                    roundMsgs = roundMsgs.map(message => preparedById.get(message.id) || message);
-                    const history = buildGroupHistoryBlock(
-                        preparedHistory,
-                        characters,
-                        emojis,
-                        userProfile.name,
-                        3,
-                        { useVisionDescriptions: apiConfig.visionApi?.enabled === true },
-                    );
-                    const emojiContextStr = buildEmojiContextStr(emojis, categories, activeGroup.members);
-                    const htmlPromptExt = activeGroup.htmlModeEnabled
-                        ? `\n\n${buildHtmlPrompt(activeGroup.htmlModeCustomPrompt)}`
-                        : '';
-                    const prompt = `${header}${memberBlock}\n\n${buildRoundRobinInstruction(member.name, { ...history, text: '（见下方独立消息历史）' }, emojiContextStr)}${htmlPromptExt}\n`;
-
-                    const data = await completeGroupChatWithMcp({
-                        url: `${dialogueApi.baseUrl.replace(/\/+$/, '')}/chat/completions`,
-                        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${dialogueApi.apiKey || 'sk-none'}` },
-                        body: {
-                            model: dialogueApi.model,
-                            messages: buildGroupRequestMessages([member], prompt, history),
-                            temperature: dialogueApi.temperature ?? 0.9,
-                            stream: dialogueApi.stream ?? false,
-                            max_tokens: 2000
-                        },
-                        groupId: activeGroup.id,
-                        userName: userProfile.name,
-                        signal: abort.signal,
-                        onStatus: status => setMcpStatus(status ? `${member.name}：${status}` : ''),
-                        meta: { appId: 'groupchat', appName: '群聊', charId: member.id, charName: member.name, purpose: '群聊角色发言' },
-                    });
-
-                    // Token 统计：整轮累加显示
-                    if (data.usage?.total_tokens) {
-                        tokenPrompt += data.usage.prompt_tokens || 0;
-                        tokenCompletion += data.usage.completion_tokens || 0;
-                        setLastTokenUsage(tokenPrompt + tokenCompletion);
-                        setTokenBreakdown({
-                            prompt: tokenPrompt,
-                            completion: tokenCompletion,
-                            total: tokenPrompt + tokenCompletion,
-                            msgCount: roundMsgs.length,
-                            pass: 'round-robin',
-                        });
-                    }
-
-                    const { skipped, content } = stripSkipMarker(String(data.choices?.[0]?.message?.content ?? ''), member.name);
-                    if (skipped) continue; // 本轮潜水
-
-                    await dispatchMemberActions([{ charId: member.id, content }], {
-                        groupId: activeGroup.id,
-                        memberIds: activeGroup.members,
-                        characters,
-                        emojis,
-                        categories,
-                        refresh: () => refreshMessages(activeGroup.id),
-                        addToast,
-                        signal: abort.signal,
-                        resolveQuote,
-                        userName: userProfile.name,
-                        htmlMode: !!activeGroup.htmlModeEnabled,
-                    });
-
-                    // 刷新滚动历史给下一位成员
-                    roundMsgs = await DB.getGroupMessages(activeGroup.id);
-
-                    // 成员间随机间隔，增强真实感
-                    if (!abort.signal.aborted) {
-                        await new Promise(r => setTimeout(r, 300 + Math.random() * 300));
-                    }
-                } catch (e: any) {
-                    if (e?.name === 'AbortError') break;
-                    console.error(`[GroupChat] 轮询模式 ${member.name} 回复失败:`, e);
-                    failed.push(member.name);
                 }
-            }
+
+                const { skipped, content } = stripSkipMarker(String(data.choices?.[0]?.message?.content ?? ''), member.name);
+                if (skipped) return; // 本轮潜水
+
+                await dispatchMemberActions([{ charId: member.id, content }], {
+                    groupId: activeGroup.id,
+                    memberIds: activeGroup.members,
+                    characters,
+                    emojis,
+                    categories,
+                    refresh: () => refreshMessages(activeGroup.id),
+                    addToast,
+                    signal: abort.signal,
+                    resolveQuote,
+                    userName: userProfile.name,
+                    htmlMode: !!activeGroup.htmlModeEnabled,
+                });
+
+                // 刷新滚动历史给下一位成员
+                roundMsgs = await DB.getGroupMessages(activeGroup.id);
+
+                // 成员间随机间隔，增强真实感
+                if (!abort.signal.aborted) {
+                    await new Promise(r => setTimeout(r, 300 + Math.random() * 300));
+                }
+            }, (member, error) => {
+                console.error(`[GroupChat] 轮询模式 ${member.name} 回复失败:`, error);
+                failed.push(member.name);
+            });
 
             if (abort.signal.aborted) {
                 addToast('已停止生成', 'info');
