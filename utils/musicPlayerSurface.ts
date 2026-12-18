@@ -5,7 +5,7 @@
  * 收合只收寬度到下限並精簡控制列。
  */
 
-export type MusicSubview = 'search' | 'player' | 'settings' | 'local' | 'youtube' | 'playlists';
+export type MusicSubview = 'search' | 'player' | 'settings' | 'local' | 'youtube' | 'playlists' | 'my-playlists';
 
 export type YoutubePlayerMode = 'full' | 'compact' | 'hidden';
 

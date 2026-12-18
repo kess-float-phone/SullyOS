@@ -11,7 +11,7 @@ import {
 describe('T-37 播放器收合模式', () => {
   it('只有音樂播放主頁全寬，其他子視圖與聊天室精簡收合', () => {
     expect(resolveYoutubePlayerMode('music', 'player')).toBe('full');
-    const compactViews: MusicSubview[] = ['search', 'settings', 'local', 'youtube', 'playlists'];
+    const compactViews: MusicSubview[] = ['search', 'settings', 'local', 'youtube', 'playlists', 'my-playlists'];
     for (const view of compactViews) {
       expect(resolveYoutubePlayerMode('music', view)).toBe('compact');
     }
