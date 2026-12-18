@@ -58,6 +58,7 @@ import {
 } from '../../../utils/amsgCloudGenJob';
 import { DIAGNOSTIC_NAMESPACE, DIAGNOSTIC_RETENTION_DAYS, diagnosticRunId } from '../../../utils/amsgReproduction';
 import { AMSG_BUNDLE_VERSION } from '../../../utils/amsgBundleVersion';
+import { INSTANT_GROUP_PROTOCOL_V1, type InstantGroupCapability } from '../../../utils/instantGroupProtocol';
 // 「上一次推送被判订阅失效」的形状，跟前端体检共用一个类型定义（那份是零依赖纯叶子；
 // 往里加任何浏览器依赖都会连累这个 bundle）。这里只产出事实，红绿灯和文案归前端。
 import type { AmsgPushGoneFailure } from '../../../utils/amsgDiagnostics';
@@ -4115,7 +4116,7 @@ export default {
       //
       // 同理，以后再加别的绑定也会撞上同一堵墙：自更新永远由旧代码执行。所以判断「能不能
       // 用」一律看运行时真的有没有那个绑定，别看版本号。
-      return jsonWithCors(200, {
+      const response = jsonWithCors(200, {
         success: true,
         data: {
           ...inspectWorkerEnv(env),
@@ -4132,6 +4133,15 @@ export default {
           // 老 bundle 没有这个字段：它的上游在请求里当场把 instant 任务跑完，前端据此不往那里发
           // instant 任务（即时对话、后台任务都是）。报的同样是这份代码有没有，不是版本号。
           instantBackground: true,
+          // Admission is exercised in isolation. The production gate stays closed until
+          // group ownership, text parity, schema, tick, delivery and cleanup are wired.
+          instantGroup: {
+            protocolMin: INSTANT_GROUP_PROTOCOL_V1,
+            protocolMax: INSTANT_GROUP_PROTOCOL_V1,
+            supportedModes: [],
+            workerBuild: AMSG_BUNDLE_VERSION,
+            backgroundReady: false,
+          } satisfies InstantGroupCapability,
           // 这份代码认不认识代跑任务（amsgKind: 'cloud-gen'，见 cloudGenFire.ts）。前端据此决定
           // 日程、人格模拟、梦境能不能交云端生成；报的是这份代码有没有，不是版本号。
           cloudGen: true,
@@ -4152,6 +4162,8 @@ export default {
           rescue: await buildRescueReport(env, rescueDeps(env)),
         },
       });
+      response.headers.set('Cache-Control', 'no-store');
+      return response;
     }
 
     if (pathname.endsWith('/self-update/check')) {

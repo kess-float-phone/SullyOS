@@ -15656,7 +15656,7 @@ function buildScheduledPush(message, build, extraMeta, bannerBody) {
 }
 
 // utils/amsgBundleVersion.ts
-var AMSG_BUNDLE_VERSION = "2026-12-18";
+var AMSG_BUNDLE_VERSION = "2026-12-18.2";
 
 // worker/amsg/src/reproduction.ts
 async function writeDiagnosticStage(writeState, runId, event, fields = {}) {
@@ -15891,6 +15891,9 @@ async function settleCloudGenFire(info) {
   }
   return true;
 }
+
+// utils/instantGroupProtocol.ts
+var INSTANT_GROUP_PROTOCOL_V1 = 1;
 
 // worker/amsg/src/skipDiagnostics.ts
 var BODY_ERROR_MAX_CHARS = 200;
@@ -24307,7 +24310,7 @@ var src_default = {
     if (isRescueActive(env) && !pathname.endsWith("/config-check")) await observeRescueQuietly(env, rescueDeps(env));
     if (pathname.endsWith("/config-check")) {
       if (method === "OPTIONS") return new Response(null, { status: 204, headers: CORS_HEADERS });
-      return jsonWithCors(200, {
+      const response = jsonWithCors(200, {
         success: true,
         data: {
           ...inspectWorkerEnv(env),
@@ -24324,6 +24327,15 @@ var src_default = {
           // 老 bundle 没有这个字段：它的上游在请求里当场把 instant 任务跑完，前端据此不往那里发
           // instant 任务（即时对话、后台任务都是）。报的同样是这份代码有没有，不是版本号。
           instantBackground: true,
+          // Admission is exercised in isolation. The production gate stays closed until
+          // group ownership, text parity, schema, tick, delivery and cleanup are wired.
+          instantGroup: {
+            protocolMin: INSTANT_GROUP_PROTOCOL_V1,
+            protocolMax: INSTANT_GROUP_PROTOCOL_V1,
+            supportedModes: [],
+            workerBuild: AMSG_BUNDLE_VERSION,
+            backgroundReady: false
+          },
           // 这份代码认不认识代跑任务（amsgKind: 'cloud-gen'，见 cloudGenFire.ts）。前端据此决定
           // 日程、人格模拟、梦境能不能交云端生成；报的是这份代码有没有，不是版本号。
           cloudGen: true,
@@ -24344,6 +24356,8 @@ var src_default = {
           rescue: await buildRescueReport(env, rescueDeps(env))
         }
       });
+      response.headers.set("Cache-Control", "no-store");
+      return response;
     }
     if (pathname.endsWith("/self-update/check")) {
       if (method === "OPTIONS") return new Response(null, { status: 204, headers: CORS_HEADERS });
