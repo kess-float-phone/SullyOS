@@ -1,0 +1,37 @@
+# SullyOS 敏感路徑：只有總指揮 Caleb（@kess-float-phone）能批准合併。
+# 未觸及這些路徑的低風險 PR，成員可在已授權範圍內自行合併（自測＋建置＋相關測試通過、確認與最新 master 相容、採 merge commit）。
+# 注意：Caleb 本人開的 PR 若觸及以下路徑，自己不能批准，須由成員開 PR、由 Caleb 批准。
+
+# 原生記憶引擎核心（Memory Palace）：不可更動
+/utils/memoryPalace/ @kess-float-phone
+/apps/MemoryPalaceApp.tsx @kess-float-phone
+
+# 記憶刪除／排除、來源追蹤、墓碑核心
+/utils/lineReceipts.ts @kess-float-phone
+/components/chat/Memory*.tsx @kess-float-phone
+/components/character/MemoryArchivist.tsx @kess-float-phone
+/components/Memory*.tsx @kess-float-phone
+
+# 備份還原
+/utils/*ackup* @kess-float-phone
+/hooks/useAutoBackup.ts @kess-float-phone
+/components/AutoBackupSetupDialog.tsx @kess-float-phone
+/components/Backup*.tsx @kess-float-phone
+/components/settings/AutoBackup*.tsx @kess-float-phone
+/components/settings/Backup*.tsx @kess-float-phone
+
+# 後端 Worker／中轉／基礎設施（合併到 master 可能觸發正式後端部署或 bundle 同步）
+/worker/ @kess-float-phone
+/cloudflare/ @kess-float-phone
+/infra/ @kess-float-phone
+/scripts/deploy-proxy-worker.mjs @kess-float-phone
+/wrangler*.jsonc @kess-float-phone
+
+# 部署機制、依賴、憑證設定、部署設定與本檔案自身（防繞過）
+/.github/ @kess-float-phone
+/vercel.json @kess-float-phone
+/netlify.toml @kess-float-phone
+/netlify/ @kess-float-phone
+/package.json @kess-float-phone
+/pnpm-lock.yaml @kess-float-phone
+/.env.capacitor @kess-float-phone
