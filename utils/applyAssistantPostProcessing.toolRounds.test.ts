@@ -258,6 +258,25 @@ describe('长日记跨轮', () => {
   });
 });
 
+describe('日记写入没确认成功不删待写队列（T-01-2 补修）', () => {
+  const pending = () => JSON.parse(localStorage.getItem('os_pending_diary_writes') || '[]');
+  beforeEach(() => localStorage.removeItem('os_pending_diary_writes'));
+
+  it('Notion 429：日记留在队列等补打，不提示', async () => {
+    vi.spyOn(NotionManager, 'createDiaryPage').mockResolvedValue({ success: false, failure: 'retry', message: '写入失败: rate limited' });
+    await applyAssistantPostProcessing('[[DIARY: 海边|今天去了海边]]', makeCtx({ realtimeConfig: { notionEnabled: true, notionApiKey: 'k', notionDatabaseId: 'db' } as any }));
+    expect(pending()).toHaveLength(1);
+    expect(saved.filter(m => m.startsWith('📔'))).toEqual([]);
+  });
+
+  it('结果不明：留在队列标待核对，落一条提示', async () => {
+    vi.spyOn(NotionManager, 'createDiaryPage').mockResolvedValue({ success: false, failure: 'unknown', message: '返回格式错误' });
+    await applyAssistantPostProcessing('[[DIARY: 海边|今天去了海边]]', makeCtx({ realtimeConfig: { notionEnabled: true, notionApiKey: 'k', notionDatabaseId: 'db' } as any }));
+    expect(pending()).toMatchObject([{ status: 'unverified' }]);
+    expect(saved.filter(m => m.startsWith('📔'))).toHaveLength(1);
+  });
+});
+
 describe('副作用跨轮不重复执行（口径同 worker classifier 2.5 节）', () => {
   it('两轮里复述同一笔转账和同一条小红书评论：各只执行一次，金额不同的照常执行', async () => {
     const types: string[] = [];

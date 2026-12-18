@@ -1,5 +1,5 @@
 import { DB } from './db';
-import { NotionManager, FeishuManager } from './realtimeContext';
+import { NotionManager, FeishuManager, type DiaryWriteFailure } from './realtimeContext';
 import type { RealtimeConfig } from '../types';
 
 // 待写日记队列 (写 Notion / 飞书).
@@ -14,6 +14,9 @@ import type { RealtimeConfig } from '../types';
 // (localStorage 同步写, 即使随后被冻结/杀进程也已落盘), 然后尝试写; 成功就删除该条, 失败就留着.
 // 回到前台 (visibilitychange→visible) / app 启动时 drainPendingDiaries() 排空重试 —— 那时
 // 页面可见, fetch 可靠. 这样文字流照常跑, 唯独脆弱的网络副作用走"保证最终一致"的补偿路径.
+//
+// 只有确认写成才删. 没写成的按 DiaryWriteFailure 分: 暂时失败留着重试; 说不准写没写的留着、
+// 标成待核对、不再自动重写 (免得写两份); 明确拒绝的留着并告诉用户原因, 下次排空照样再试 (改好配置就能写进去).
 
 const STORAGE_KEY = 'os_pending_diary_writes';
 
@@ -28,6 +31,10 @@ export interface PendingDiary {
     createdAt: number;
     /** 写成功那条系统消息要带的 metadata（LINE 收件带 source/lineAction，重播靠它认出已写过）。 */
     meta?: Record<string, unknown>;
+    /** 没写成时的状态：unverified = 说不准写没写进去，不再自动重写；rejected = 被明确拒绝，已告诉用户原因。 */
+    status?: 'unverified' | 'rejected';
+    /** 最近一次没写成的原因（同一原因只提示用户一次）。 */
+    reason?: string;
 }
 
 /** 这种日记本配好了没有（跟写入、补打用同一个判断）。 */
@@ -86,10 +93,37 @@ export function hasPendingDiaries(): boolean {
 }
 
 /**
+ * 写入没成功：这条一律留在队列（只有确认写成才删），按失败种类标状态。
+ * 返回要给用户看的一句提示（落成系统消息）；同一条、同一原因已经提示过就返回 undefined。
+ * 没带 failure 的结果当明确拒绝处理：留着、提示、下次再试。
+ */
+export function keepFailedDiary(
+    id: string,
+    result: { message: string; failure?: DiaryWriteFailure },
+): string | undefined {
+    const list = read();
+    const entry = list.find((e) => e.id === id);
+    if (!entry) return undefined;
+    const failure = result.failure ?? 'rejected';
+    if (failure === 'retry') return undefined; // 暂时失败：静静留着，下次排空再试
+    const status = failure === 'unknown' ? 'unverified' : 'rejected';
+    const reason = result.message;
+    if (entry.status === status && entry.reason === reason) return undefined;
+    entry.status = status;
+    entry.reason = reason;
+    write(list);
+    const icon = entry.kind === 'notion' ? '📔' : '📒';
+    const book = entry.kind === 'notion' ? 'Notion' : '飞书';
+    return status === 'unverified'
+        ? `${icon} ${entry.charName}的日记「${entry.title}」不确定有没有写进${book}（${reason}），为免重复不会自动重写，请到日记本里看一眼`
+        : `${icon} ${entry.charName}的日记「${entry.title}」没写进${book}：${reason}。内容还留在本机，下次回到应用会再试`;
+}
+
+/**
  * 排空待写日记: 对每条尝试写入对应后端.
  *  - 成功 → 落一条"角色写了日记"系统消息 + 删除该条 + 调 onSaved 刷新 UI.
- *  - API 明确拒绝 (success=false, 多为配置/权限问题, 重试也没用) → 删除该条, 不再重试.
- *  - 抛异常 (网络被冻结/打断等可恢复错误) → 留在队列, 下次回前台再试.
+ *  - 没写成 → 留在队列, 交给 keepFailedDiary 标状态; 要提示用户的落一条系统消息 (同一原因只一次).
+ *  - 待核对 (说不准写没写进去) → 跳过, 不自动重写.
  *  - 对应后端没配置 → 跳过 (留着, 等配置好).
  * 仅在前台 (visibilitychange→visible) / app 启动时调用.
  */
@@ -115,6 +149,7 @@ async function drainOnce(
     for (const entry of list) {
         // 读队列之后才轮到这条：期间写入方自己写成删掉了，就别再写一遍。
         if (!read().some((e) => e.id === entry.id)) continue;
+        if (entry.status === 'unverified') continue; // 说不准写没写进去：不盲目重写
         try {
             if (entry.kind === 'notion') {
                 if (!diaryServiceReady('notion', realtimeConfig) || !realtimeConfig) {
@@ -130,8 +165,8 @@ async function drainOnce(
                     removePendingDiary(entry.id);
                     onSaved?.(entry.charId);
                 } else {
-                    console.error('[pendingDiary] notion 拒绝, 丢弃:', r.message);
-                    removePendingDiary(entry.id);
+                    console.warn('[pendingDiary] notion 没写成, 留在队列:', r.failure, r.message);
+                    await noticeFailedDiary(entry, r);
                 }
             } else {
                 if (!diaryServiceReady('feishu', realtimeConfig) || !realtimeConfig) {
@@ -149,8 +184,8 @@ async function drainOnce(
                     removePendingDiary(entry.id);
                     onSaved?.(entry.charId);
                 } else {
-                    console.error('[pendingDiary] 飞书拒绝, 丢弃:', r.message);
-                    removePendingDiary(entry.id);
+                    console.warn('[pendingDiary] 飞书没写成, 留在队列:', r.failure, r.message);
+                    await noticeFailedDiary(entry, r);
                 }
             }
         } catch (e) {
@@ -158,4 +193,9 @@ async function drainOnce(
             console.warn('[pendingDiary] 写入异常, 留待重试:', entry.id, e);
         }
     }
+}
+
+async function noticeFailedDiary(entry: PendingDiary, r: { message: string; failure?: DiaryWriteFailure }): Promise<void> {
+    const notice = keepFailedDiary(entry.id, r);
+    if (notice) await DB.saveMessage({ charId: entry.charId, role: 'system', type: 'text', content: notice } as any);
 }
