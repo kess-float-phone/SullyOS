@@ -23,7 +23,8 @@ export async function sendLineDerivedCommand(
       !/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(command.nonce) ||
       !command.eventId || command.eventId.trim() !== command.eventId || command.eventId.length > 200 ||
       command.key !== JSON.stringify([command.scope, command.charId, command.bindingDigest, command.eventId]) ||
-      (command.action === 'delete' ? expectedRevision !== undefined :
+      (command.action === 'delete' ? expectedRevision !== undefined || command.expectedRevision !== undefined :
+        command.expectedRevision !== expectedRevision ||
         typeof expectedRevision !== 'number' || !Number.isSafeInteger(expectedRevision) || expectedRevision < 0 ||
         expectedRevision >= Number.MAX_SAFE_INTEGER)) return 'needs-confirmation';
   try {

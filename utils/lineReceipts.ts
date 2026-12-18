@@ -3,7 +3,7 @@ import { isLineReplayFingerprint, isLineReplayDecision, isLineMemoryDeletionKey,
 import type { LineOutboxImportRow } from './lineOutboxImport';
 
 import { DERIVED_COMMANDS_STORE, prepareLineDerivedCommand, stageLineDerivedCommand,
-  settleLineDerivedCommand, type LineDerivedPendingCommand } from './lineDerivedCommandQueue';
+  pinLineDerivedRevisionInTransaction, settleLineDerivedCommand, type LineDerivedPendingCommand } from './lineDerivedCommandQueue';
 
 export type State = 'pending' | 'excluded' | 'running' | 'lock' | 'provider' | 'empty'
   | 'stored' | 'existing' | 'review' | 'legacy' | 'over_limit' | 'expired' | 'opted_out' | 'deleted';
@@ -79,6 +79,13 @@ export async function pendingLineDerivedCommands(space = SESSION_SPACE_ID): Prom
       req.onerror = () => reject(req.error);
     });
   } finally { db.close(); }
+}
+
+export function pinLineDerivedRevision(intent: Pick<LineDerivedPendingCommand, 'key' | 'nonce'>,
+  revision: number, space = SESSION_SPACE_ID) {
+  return transaction<LineDerivedPendingCommand | null>((store, finish) => {
+    pinLineDerivedRevisionInTransaction(store.transaction, intent, revision, finish);
+  }, space);
 }
 
 export function finishLineDerivedCommand(command: Pick<LineDerivedPendingCommand, 'key' | 'nonce'>,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { excludeLineMemoryReceipt, finishLineDerivedCommand, includeLineMemoryReceipt,
-  pendingLineDerivedCommands, receipts, receive, removeLineMemoryReceipt } from './lineReceipts';
+  pendingLineDerivedCommands, pinLineDerivedRevision, receipts, receive, removeLineMemoryReceipt } from './lineReceipts';
 import { spaceDatabaseName } from './userSpaces';
 import { lineDerivedBindingDigest } from './lineDerivedCommandQueue';
 
@@ -54,6 +54,27 @@ describe('T-53 local receipt command outbox', () => {
     await finishLineDerivedCommand(gone, 'synced');
     expect(await queued(id)).toMatchObject([{ action: 'delete', scope, state: 'needs-confirmation' }]);
     expect(await pendingLineDerivedCommands('u_t53-unrelated-space')).toEqual([]);
+  });
+
+  it('persists the first revision under the exact nonce, without refreshing or leaking to a superseding intent', async () => {
+    const id = 't53-pin-revision';
+    await receive(fixture(6), scope, id, binding);
+    await excludeLineMemoryReceipt((await receipts(id))[0], options);
+    const [first] = await queued(id);
+    expect(await pinLineDerivedRevision(first, -1)).toBeNull();
+    expect(await pinLineDerivedRevision(first, 7, 'u_t53-wrong-origin')).toBeNull();
+    const attempts = await Promise.all([pinLineDerivedRevision(first, 7), pinLineDerivedRevision(first, 8)]);
+    expect(attempts).toEqual([{ ...first, expectedRevision: 7 }, null]);
+    expect(await queued(id)).toEqual([{ ...first, expectedRevision: 7 }]);
+    expect(await pinLineDerivedRevision(first, 7)).toEqual({ ...first, expectedRevision: 7 });
+    await finishLineDerivedCommand(first, 'retry');
+    expect(await queued(id)).toEqual([{ ...first, expectedRevision: 7 }]);
+    await includeLineMemoryReceipt((await receipts(id))[0], options);
+    const [latest] = await queued(id);
+    expect(latest.expectedRevision).toBeUndefined();
+    expect(await pinLineDerivedRevision(first, 7)).toBeNull();
+    await finishLineDerivedCommand(latest, 'needs-confirmation');
+    expect(await pinLineDerivedRevision(latest, 9)).toBeNull();
   });
 
   it('upgrades a version-3 receipt database without dropping existing rows', async () => {

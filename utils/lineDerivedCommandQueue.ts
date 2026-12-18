@@ -11,6 +11,7 @@ export interface LineDerivedPendingCommand {
   eventId: string;
   action: LineDerivedCommandAction;
   state: 'pending' | 'needs-confirmation';
+  expectedRevision?: number;
 }
 const digestPattern = /^[a-f0-9]{64}$/;
 
@@ -46,6 +47,35 @@ export function stageLineDerivedCommand(tx: IDBTransaction, command?: LineDerive
     queue.put({
       ...command, state: previous?.state === 'needs-confirmation' ? 'needs-confirmation' : 'pending',
     } satisfies LineDerivedPendingCommand);
+  };
+}
+
+/** Pin the already verified baseline for this exact intent.
+ * Callers must not fetch a fresh baseline to resolve a 409 or an old offline decision.
+ */
+export function pinLineDerivedRevisionInTransaction(tx: IDBTransaction,
+    intent: Pick<LineDerivedPendingCommand, 'key' | 'nonce'>, revision: number,
+    finish: (command: LineDerivedPendingCommand | null) => void) {
+  if (!Number.isSafeInteger(revision) || revision < 0 || revision >= Number.MAX_SAFE_INTEGER) {
+    finish(null);
+    return;
+  }
+  const queue = tx.objectStore(DERIVED_COMMANDS_STORE);
+  const waiting = queue.get(intent.key);
+  waiting.onsuccess = () => {
+    const current = waiting.result as LineDerivedPendingCommand | undefined;
+    if (!current || current.nonce !== intent.nonce || current.state !== 'pending' || current.action === 'delete' ||
+        (current.expectedRevision !== undefined && current.expectedRevision !== revision)) {
+      finish(null);
+      return;
+    }
+    if (current.expectedRevision !== undefined) {
+      finish(current);
+      return;
+    }
+    const pinned = { ...current, expectedRevision: revision };
+    queue.put(pinned);
+    finish(pinned);
   };
 }
 

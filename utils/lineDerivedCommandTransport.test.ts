@@ -25,7 +25,10 @@ describe('T-53 original-binding command transport', () => {
     const fetcher = vi.fn<typeof fetch>().mockResolvedValueOnce(body(200, metadata)).mockResolvedValueOnce(body(200, ack(c, 8)));
     expect(await sendLineDerivedCommand(c, undefined, live, yes, fetcher)).toBe('needs-confirmation');
     expect(fetcher).not.toHaveBeenCalled();
-    expect(await sendLineDerivedCommand(c, 7, live, yes, fetcher)).toBe('synced');
+    expect(await sendLineDerivedCommand(c, 7, live, yes, fetcher)).toBe('needs-confirmation');
+    expect(await sendLineDerivedCommand({ ...c, expectedRevision: 7 }, 8, live, yes, fetcher)).toBe('needs-confirmation');
+    expect(fetcher).not.toHaveBeenCalled();
+    expect(await sendLineDerivedCommand({ ...c, expectedRevision: 7 }, 7, live, yes, fetcher)).toBe('synced');
     const req = fetcher.mock.calls[1]?.[1];
     expect(req?.redirect).toBe('error');
     expect(JSON.parse(String(req?.body))).toEqual({
