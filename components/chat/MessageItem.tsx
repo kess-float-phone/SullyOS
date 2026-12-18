@@ -1923,7 +1923,8 @@ const MessageItem = React.memo(({
 
     // 角色請她挑歌：沒有歌，只有「去挑一首」入口（T-34）
     if (m.type === 'music_card' && m.metadata?.intent === 'pick') {
-        return commonLayout(<ListenPickCard charName={charName} />);
+        return commonLayout(<ListenPickCard charId={m.charId} charName={charName}
+            inviteAt={typeof m.metadata?.inviteAt === 'number' ? m.metadata.inviteAt : undefined} />);
     }
 
     if (m.type === 'music_card' && m.metadata?.song) {

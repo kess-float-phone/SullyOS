@@ -82,7 +82,7 @@ export interface MusicActionHooks {
     /** 这首放起来（或已在放）时把角色加进一起听 */
     listenTogetherOnTrack?: (charId: string, track: MusicTrack) => void;
     /** 请对方挑歌：她选好歌就把角色加进一起听 */
-    offerListenPick?: (charId: string) => void;
+    offerListenPick?: (charId: string) => number | void;
     /** 在角色自己的歌单里按 videoId 找一首 */
     findPlaylistTrack?: (charId: string, videoId: string) => Promise<MusicTrack | null>;
 }
@@ -576,6 +576,7 @@ export const ChatParser = {
                     const command = parsed.command.tool === 'music_invite_listening' && !parsed.command.charId
                         ? { ...parsed.command, charId }
                         : parsed.command;
+                    let pickInviteAt: number | undefined;
                     const runtime: MusicToolRuntime = {
                         getCurrentTrack: () => {
                             if (musicHooks.getCurrentTrack) return musicHooks.getCurrentTrack();
@@ -612,7 +613,9 @@ export const ChatParser = {
                         },
                         inviteListening: (charId) => musicHooks.joinListeningTogether(charId),
                         listenTogetherOnTrack: musicHooks.listenTogetherOnTrack,
-                        offerPick: musicHooks.offerListenPick,
+                        offerPick: musicHooks.offerListenPick
+                            ? (cid) => { const at = musicHooks.offerListenPick!(cid); if (typeof at === 'number') pickInviteAt = at; }
+                            : undefined,
                         findPlaylistTrack: musicHooks.findPlaylistTrack
                             ? (cid, videoId) => replyStep(() => musicHooks.findPlaylistTrack!(cid, videoId))
                             : undefined,
@@ -663,7 +666,8 @@ export const ChatParser = {
                         // 留一张「去挑一首」卡：点了打开音乐 App，她选好歌角色自己加入（只有 toast 的话一闪就没了）
                         await replyStep(async () => persist({
                             charId, role: 'assistant', type: 'music_card', content: '[音乐卡片]',
-                            metadata: { intent: 'pick' },
+                            // inviteAt 对应 MusicContext 那笔邀请：过期、被别的角色覆盖或 App 重开后卡片不再承诺加入
+                            metadata: { intent: 'pick', ...(pickInviteAt != null ? { inviteAt: pickInviteAt } : {}) },
                         }));
                         addToast(`选好歌，${charName} 就会和你一起听`, 'info');
                     } else if (result.sharedAppleUrl) {

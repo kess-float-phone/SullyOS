@@ -1,13 +1,44 @@
 /**
  * T-34：角色請她挑歌（music_offer_pick）時留在聊天裡的卡片。
- * 點一下打開音樂 App（沒在放歌時就是搜尋頁）；她 10 分鐘內選好歌，角色自己加入一起聽。
+ * 點一下打開音樂 App。只有卡片對應的那筆邀請還有效（同一個角色、同一個時間、10 分鐘內、
+ * 沒被別的角色覆蓋、App 沒重開）才寫「選好就會一起聽」；否則說明這次邀請已結束，不再承諾加入。
  */
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { useOS } from '../../context/OSContext';
+import { useOptionalMusic } from '../../context/MusicContext';
 import { AppID } from '../../types';
+import { PENDING_LISTEN_INVITE_TTL_MS, type PendingListenInvite } from '../../utils/listenTogether';
 
-const ListenPickCard: React.FC<{ charName: string }> = ({ charName }) => {
+export function listenPickCardState(
+    charId: string,
+    inviteAt: number | undefined,
+    pending: PendingListenInvite | null,
+    listeningWith: readonly string[],
+    now = Date.now(),
+): 'active' | 'joined' | 'ended' {
+    if (inviteAt != null && pending && pending.charId === charId && pending.by === 'character'
+        && pending.at === inviteAt && now - pending.at <= PENDING_LISTEN_INVITE_TTL_MS) return 'active';
+    return listeningWith.includes(charId) ? 'joined' : 'ended';
+}
+
+const ListenPickCard: React.FC<{ charId: string; charName: string; inviteAt?: number }> = ({ charId, charName, inviteAt }) => {
     const { openApp } = useOS();
+    const music = useOptionalMusic();
+    const pendingListenInvite = music?.pendingListenInvite ?? null;
+    const listeningTogetherWith = music?.listeningTogetherWith ?? [];
+    const [now, setNow] = useState(() => Date.now());
+    const state = listenPickCardState(charId, inviteAt, pendingListenInvite, listeningTogetherWith, now);
+    // 有效時排一次到期重繪，10 分鐘一到卡片自己改口。
+    useEffect(() => {
+        if (state !== 'active' || !pendingListenInvite) return;
+        const wait = pendingListenInvite.at + PENDING_LISTEN_INVITE_TTL_MS - Date.now() + 50;
+        const timer = setTimeout(() => setNow(Date.now()), Math.max(0, wait));
+        return () => clearTimeout(timer);
+    }, [state, pendingListenInvite]);
+    const name = charName || 'Ta';
+    const subtitle = state === 'active' ? `選好一首，${name} 就會一起聽`
+        : state === 'joined' ? `${name} 正在和你一起聽`
+        : '這次邀請已經結束了';
     return (
         <button
             type="button"
@@ -20,15 +51,15 @@ const ListenPickCard: React.FC<{ charName: string }> = ({ charName }) => {
                     Listening Together
                 </div>
                 <div className="mt-1 text-sm font-bold leading-snug" style={{ color: '#2a1f4d', fontFamily: `'Noto Serif','Georgia',serif` }}>
-                    {charName || 'Ta'} 想聽你挑的歌
+                    {name} 想聽你挑的歌
                 </div>
-                <div className="mt-0.5 text-[11px]" style={{ color: '#6b5b8f' }}>
-                    選好一首，{charName || 'Ta'} 就會一起聽
+                <div className="mt-0.5 text-[11px]" style={{ color: '#6b5b8f' }} data-testid="listen-pick-subtitle">
+                    {subtitle}
                 </div>
             </div>
             <div className="mx-3 mb-3 flex items-center justify-center gap-1.5 rounded-xl py-2 text-[13px] font-semibold text-white"
                 style={{ background: 'linear-gradient(135deg, #ff8fb8, #a98bff)' }}>
-                <span aria-hidden>♪</span> 去挑一首
+                <span aria-hidden>♪</span> {state === 'active' ? '去挑一首' : '打開音樂'}
             </div>
         </button>
     );

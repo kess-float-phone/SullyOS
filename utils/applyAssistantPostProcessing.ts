@@ -547,7 +547,7 @@ export interface PostProcessMusicHooks {
     /** 这首放起来（或已在放）时把角色加进一起听 */
     listenTogetherOnTrack?: (charId: string, track: MusicTrack) => void;
     /** 请对方挑歌：她选好歌就把角色加进一起听 */
-    offerListenPick?: (charId: string) => void;
+    offerListenPick?: (charId: string) => number | void;
     /** 在角色自己的歌单里按 videoId 找一首 */
     findPlaylistTrack?: (charId: string, videoId: string) => Promise<MusicTrack | null>;
 }
