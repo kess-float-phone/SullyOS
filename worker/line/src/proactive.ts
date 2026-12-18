@@ -29,6 +29,7 @@
 
 import { buildDialogueRequestBody, callLineChat } from './llm';
 import { currentScope } from './lineImportScope';
+import { handleLineDerivedEvent, LINE_DERIVED_COMMAND_PROTOCOL } from './lineDerivedEventRoute';
 import { buildLineCharacterRequest } from './context';
 import { buildActivityPrompt, guardActivityReply } from './activity-timeline';
 import { deriveActivityScope, ensureActivitySchema, prepareActivityPublication, readActivityFacts } from './activity-store';
@@ -833,7 +834,11 @@ const json = (data: unknown, status = 200) =>
 const err = (status: number, code: string, message: string, extra?: Record<string, unknown>) =>
     json({ ok: false, error: { code, message, ...extra } }, status);
 
-export async function handleProactiveRequest(req: Request, env: ProactiveEnv): Promise<Response | null> {
+export async function handleProactiveRequest(req: Request, env: ProactiveEnv,
+    // Isolated verification only: no production caller enables this until sender,
+    // receiver and shared visibility gates are accepted together.
+    options: { testLineDerivedEventRoute?: true } = {},
+): Promise<Response | null> {
     const url = new URL(req.url);
     const path = url.pathname;
     if (!path.startsWith('/proactive') && !path.startsWith('/memory-sync') && path !== '/line-push') return null;
@@ -918,7 +923,9 @@ export async function handleProactiveRequest(req: Request, env: ProactiveEnv): P
         }
     }
 
-    if ((path === '/memory-sync' && (req.method === 'GET' || req.method === 'POST'))
+    const eventRoute = options.testLineDerivedEventRoute === true && path === '/memory-sync/line-event'
+        && (req.method === 'GET' || req.method === 'POST');
+    if (eventRoute || (path === '/memory-sync' && (req.method === 'GET' || req.method === 'POST'))
         || (path === '/memory-sync/binding' && req.method === 'GET')) {
         const version = req.headers.get('X-Memory-Binding');
         const metadataOnly = path === '/memory-sync/binding';
@@ -946,11 +953,13 @@ export async function handleProactiveRequest(req: Request, env: ProactiveEnv): P
         // Old clients may still request the unpaired version; T-53 must supply its receipt scope.
         const matchesSource = async (expected: unknown) => typeof expected === 'string' &&
             /^[a-f0-9]{64}$/.test(expected) && expected === await currentScope(env, config);
+        if (eventRoute) return handleLineDerivedEvent(req, env, scope, matchesSource, reply, bindingChanged);
         if (metadataOnly) {
             const expected = url.searchParams.get('lineSourceScope');
             if (expected !== null && !await matchesSource(expected)) return bindingChanged();
             return await currentMemoryBinding(env.DB, scope)
-                ? reply({ ok: true, bindingVersion, ...(expected === null ? {} : { lineSourceScope: expected }) })
+                ? reply({ ok: true, bindingVersion, ...(expected === null ? {} : { lineSourceScope: expected,
+                    ...(options.testLineDerivedEventRoute ? { lineDerivedCommandProtocol: LINE_DERIVED_COMMAND_PROTOCOL } : {}) }) })
                 : bindingChanged();
         }
         if (req.method === 'POST') {

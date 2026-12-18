@@ -322,6 +322,70 @@ describe('T-53 derived writes and exact provenance, in one SQLite transaction', 
         return { ...f, env, stamp, init };
     }
 
+    it('routes only authenticated exact-source events and acknowledges only the same reversible intent', async () => {
+        const f = derivedFixture();
+        const binding = await f.init();
+        await f.stamp('exact');
+        await f.stamp('exact-group', 'group');
+        const lineSourceScope = (await currentScope(f.env, await getBotConfig(f.db)))!;
+        const protocol = 'line-derived-command-v1';
+        const nonce = '01234567-89ab-4cde-8fab-0123456789ab';
+        const nextNonce = '11234567-89ab-4cde-8fab-0123456789ab';
+        const bindingVersion = await f.version();
+        const call = (path: string, payload?: object, enabled = true, authorized = true) =>
+            handleProactiveRequest(new Request('https://fixture.invalid/memory-sync' + path, {
+                method: payload ? 'POST' : 'GET',
+                headers: { ...(authorized ? { Authorization: 'Bearer fixture-token' } : {}), 'X-Memory-Binding': bindingVersion },
+                body: payload && JSON.stringify(payload),
+            }), f.env, enabled ? { testLineDerivedEventRoute: true } : {});
+        const command = { protocol, lineSourceScope, eventId: 'exact', action: 'exclude', nonce, expectedRevision: 0 };
+        const probe = '/binding?lineSourceScope=' + lineSourceScope;
+        expect(await (await call(probe, undefined, false))!.json()).not.toHaveProperty('lineDerivedCommandProtocol');
+        expect((await call('/line-event', command, false))?.status).toBe(404);
+        expect(await (await call(probe))!.json()).toMatchObject({ lineDerivedCommandProtocol: protocol });
+        expect((await call('/line-event', command, true, false))?.status).toBe(401);
+        const status = '/line-event?eventId=exact&lineSourceScope=' + lineSourceScope;
+        expect(await (await call(status))!.json()).toMatchObject({ excluded: false, revision: 0 });
+        expect((await call('/line-event', { ...command, eventId: 'exact-group' }))?.status).toBe(409);
+        expect((await call('/line-event', { ...command, lineSourceScope: '0'.repeat(64) }))?.status).toBe(409);
+        expect((await call('/line-event', { ...command, content: 'not part of the contract' }))?.status).toBe(400);
+        const response = await call('/line-event', command);
+        expect(response?.headers.get('cache-control')).toBe('no-store');
+        expect(await response!.json()).toEqual({ ok: true, protocol, lineSourceScope, eventId: 'exact', action: 'exclude', nonce, revision: 1 });
+        expect((await call('/line-event', command))?.status).toBe(200);
+        expect((await call('/line-event', { ...command, nonce: nextNonce }))?.status).toBe(409);
+        expect((await call('/line-event', { ...command, nonce: nextNonce, action: 'restore', expectedRevision: 1 }))?.status).toBe(200);
+        expect((await call('/line-event', command))?.status).toBe(409);
+        const { expectedRevision: _, ...base } = command;
+        const deletion = { ...base, action: 'delete' };
+        expect((await call('/line-event', deletion))?.status).toBe(200);
+        expect((await call('/line-event', deletion))?.status).toBe(200);
+        expect((await call(status))?.status).toBe(409);
+        expect((await call('/line-event', { ...command, action: 'restore', expectedRevision: 2 }))?.status).toBe(409);
+        expect(await writeLineDerivedItem(f.env, binding, 'exact', row('late'), 10)).toBe(false);
+        await f.bind('A', 'owner-two');
+        expect((await call('/line-event', deletion))?.status).toBe(409);
+    });
+
+    it('does not carry a reversible event decision into a new source scope with the same DB binding', async () => {
+        const f = derivedFixture();
+        const binding = await f.init();
+        await f.stamp('event');
+        const oldScope = (await currentScope(f.env, await getBotConfig(f.db)))!;
+        const prior = { receiptScope: oldScope, nonce: 'old-command' };
+        expect(await setLineDerivedVisibility(f.db, binding, 'event', true, 0, 20, prior))
+            .toEqual({ status: 'applied', revision: 1 });
+        f.env.LINE_MEMORY_GENERATION = 'replacement-installation';
+        await f.stamp('event');
+        const newScope = (await currentScope(f.env, await getBotConfig(f.db)))!;
+        expect(newScope).not.toBe(oldScope);
+        expect(await readLineDerivedVisibility(f.db, binding, 'event', { receiptScope: newScope }))
+            .toEqual({ excluded: false, revision: 0 });
+        expect(await writeLineDerivedItem(f.env, binding, 'event', row('current-item'), 30)).toBe(true);
+        expect(await listScopedMemories(f.db, binding, undefined, true)).toMatchObject([{ id: 'current-item' }]);
+        expect(await readLineDerivedVisibility(f.db, binding, 'event', prior)).toBeNull();
+    });
+
     it('maps only fresh writes; similar IDs, conflicting events, and unknown historical rows remain unrelated', async () => {
         const f = derivedFixture();
         const scope = await f.init();
@@ -376,10 +440,11 @@ describe('T-53 derived writes and exact provenance, in one SQLite transaction', 
         const delta = (since: number) => listScopedMemories<{id: string; updatedAt: number}>(f.db, scope,
             { since, limit: 50 }, true);
         expect((await delta(0)).map(r => r.id)).toEqual(['unknown', 'shared', 'shared-extra']);
-        await setLineDerivedVisibility(f.db, scope, 'event', true, 0, 20);
+        const receiptScope = (await currentScope(f.env, await getBotConfig(f.db)))!;
+        await setLineDerivedVisibility(f.db, scope, 'event', true, 0, 20, { receiptScope, nonce: 'exclude-fixture' });
         expect((await context()).map(r => r.id)).toEqual(['shared-extra', 'unknown']);
         expect((await delta(0)).map(r => r.id)).toEqual(['unknown', 'shared-extra']);
-        await setLineDerivedVisibility(f.db, scope, 'event', false, 1, 30);
+        await setLineDerivedVisibility(f.db, scope, 'event', false, 1, 30, { receiptScope, nonce: 'restore-fixture' });
         expect((await context()).map(r => r.id)).toEqual(['shared', 'shared-extra', 'unknown']);
         expect(await delta(22)).toMatchObject([{ id: 'shared', updatedAt: 30 }]);
         expect(f.sql.prepare("SELECT updated_at FROM memory_items WHERE item_id = 'shared'").get())
