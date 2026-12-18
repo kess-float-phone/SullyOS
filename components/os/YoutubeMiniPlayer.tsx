@@ -35,8 +35,8 @@ const YoutubeMiniPlayer: React.FC = () => {
   const availableRef = useRef(false);
   const [fits, setFits] = useState(false);
   const videoId = current?.source === 'youtube' ? current.videoId : undefined;
-  // Music 子視圖信號：播放主頁全寬，其他子視圖與聊天室精簡收合（寬度收至 200 下限，
-  // 影片不縮小、不隱藏）；搜尋／本地頁的控制走頁內既有 MiniPlayer。
+  // Music 子視圖信號：播放主頁全寬置中，其他子視圖與聊天室精簡收合（寬 200 靠右，
+  // 右緣與全寬版 12px 邊距對齊；影片不縮小、不隱藏）；搜尋／本地頁控制走既有 MiniPlayer。
   const musicSubview = useSyncExternalStore(subscribeMusicSubview, getMusicSubview, getMusicSubview);
   const mode = resolveYoutubePlayerMode(
     activeApp === AppID.Music ? 'music' : activeApp === AppID.Chat ? 'chat' : 'other',
@@ -100,7 +100,7 @@ const YoutubeMiniPlayer: React.FC = () => {
 
   return (
     <div ref={wrapRef} data-youtube-player-surface data-youtube-player-mode={mode}
-      className="absolute left-1/2 z-[54] -translate-x-1/2 pointer-events-none"
+      className={`absolute z-[54] pointer-events-none ${compact ? 'right-3' : 'left-1/2 -translate-x-1/2'}`}
       style={{
         top: `calc(var(--chrome-top, 0px) + ${TOP}px)`,
         width: compact ? YOUTUBE_COMPACT_WIDTH : 'min(calc(100% - 24px), 384px)',
