@@ -30,9 +30,12 @@ import {
 } from '../utils/youtubeMusic';
 
 /* ───────────── 类型 ───────────── */
+/** 播放模式：列表循環／隨機播放／單曲循環（播放頁切換，存 MusicCfg 持久化）。 */
+export type MusicPlayMode = 'loop' | 'shuffle' | 'single';
+
 export interface MusicCfg {
   /**
-   * YouTube Data API v3 的 Key（BYOK：用户在音乐设置里自己粘贴，和橘子汽水
+   * YouTube Data API v3 的 Key（BYOK：使用者在連線設定裡自己貼上，和橘子汽水
    * Key 同一个做法）。每个部署的人贴自己的 Key，不用搭服务器就能用 YouTube
    * 搜歌；没填时搜索走 Worker 代理（Worker 读自己的 YOUTUBE_API_KEY
    * Secret），代理只是可选项。绝不放 VITE_ 环境变量。备份时按
@@ -41,6 +44,12 @@ export interface MusicCfg {
   youtubeApiKey: string;
   onlineSource?: 'youtube' | 'apple-music';
   appleMusicDeveloperToken?: string;
+  /**
+   * 播放模式（T-45 收編）：原本只是 MusicProvider 的 useState、重開 App 就回
+   * 列表循環；現在跟連線憑證同一份設定持久化，播放頁切換即寫回。舊資料沒有
+   * 這欄時預設 'loop'（與收編前行為一致）。
+   */
+  playMode?: MusicPlayMode;
 }
 
 export interface Song {
@@ -109,6 +118,25 @@ const saveLocalAlbum = (songs: Song[]) => {
 // YouTube 搜索走 Worker 代理（没填 Key 时）用的就是中心代理地址（设置 → 网络代理）。
 export const MUSIC_DEFAULT_CFG: MusicCfg = {
   youtubeApiKey: '',
+  playMode: 'loop',
+};
+
+/**
+ * 把讀到的原始設定正規化成 MusicCfg：補預設、丟掉已移除的舊欄位
+ * （cookie / quality / workerUrl）、playMode 不是合法值就回預設。
+ * 舊版只有 3 欄位的資料照樣可讀。
+ */
+export const normalizeMusicCfg = (raw: unknown): MusicCfg => {
+  const parsed = raw && typeof raw === 'object' ? raw as Record<string, unknown> : {};
+  const { cookie: _cookie, quality: _quality, workerUrl: _workerUrl, ...rest } =
+    parsed as MusicCfg & { cookie?: unknown; quality?: unknown; workerUrl?: unknown };
+  void _cookie; void _quality; void _workerUrl;
+  const cfg: MusicCfg = { ...MUSIC_DEFAULT_CFG, ...rest };
+  if (typeof cfg.youtubeApiKey !== 'string') cfg.youtubeApiKey = '';
+  if (cfg.playMode !== 'loop' && cfg.playMode !== 'shuffle' && cfg.playMode !== 'single') {
+    cfg.playMode = MUSIC_DEFAULT_CFG.playMode;
+  }
+  return cfg;
 };
 
 /* ───────────── 工具 ───────────── */
@@ -130,11 +158,7 @@ const loadCfg = (): MusicCfg => {
         if (localStorage.getItem(LS_CFG_KEY) === raw) localStorage.setItem(LS_CFG_KEY, cleaned);
       } catch { /* export guard still protects storage when cleanup fails */ }
     }
-    const cfg = { ...MUSIC_DEFAULT_CFG, ...JSON.parse(cleaned) };
-    // 旧版配置里可能还留着已移除的网易云字段（cookie / quality / workerUrl），读出来直接丢掉。
-    const { cookie: _cookie, quality: _quality, workerUrl: _workerUrl, ...rest } = cfg as MusicCfg & { cookie?: unknown; quality?: unknown; workerUrl?: unknown };
-    void _cookie; void _quality; void _workerUrl;
-    return rest as MusicCfg;
+    return normalizeMusicCfg(JSON.parse(cleaned));
   } catch { return { ...MUSIC_DEFAULT_CFG }; }
 };
 
@@ -249,7 +273,7 @@ export const parseLyric = (txt: string): LyricLine[] => {
 };
 
 /* ───────────── Context 定义 ───────────── */
-type PlayMode = 'loop' | 'shuffle' | 'single';
+type PlayMode = MusicPlayMode;
 
 interface MusicContextType {
   cfg: MusicCfg;
@@ -505,8 +529,12 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     return false;
   }, [current, localAlbumSongs, addLocalSong, removeLocalSong, toast]);
 
-  // 播放模式
-  const [playMode, setPlayMode] = useState<PlayMode>('loop');
+  // 播放模式：收編進 MusicCfg 持久化（T-45），播放頁切換即寫回設定，
+  // 重開 App 沿用上次的模式；舊資料沒有 playMode 時預設列表循環。
+  const playMode: PlayMode = cfg.playMode ?? 'loop';
+  const setPlayMode = useCallback((mode: PlayMode) => {
+    setCfg({ ...loadCfg(), playMode: mode });
+  }, [setCfg]);
 
   // 一起听 - char 加入后在 miniPlayer / 播放页显示徽标；切歌 / 结束自动清空
   const [listeningTogetherWith, setListeningTogetherWith] = useState<string[]>([]);
