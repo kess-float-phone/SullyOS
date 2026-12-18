@@ -1,8 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { excludeLineMemoryReceipt, finishLineDerivedCommand, includeLineMemoryReceipt,
   pendingLineDerivedCommands, pinLineDerivedRevision, receipts, receive, removeLineMemoryReceipt } from './lineReceipts';
 import { spaceDatabaseName } from './userSpaces';
-import { lineDerivedBindingDigest } from './lineDerivedCommandQueue';
+import { lineDerivedBindingDigest, prepareLineDerivedCommand } from './lineDerivedCommandQueue';
+import { observeLineDerivedRevision } from './lineDerivedCommandTransport';
+import type { LineChannelConfig } from './lineChannel';
 
 const scope = '1'.repeat(64), binding = 'synthetic-binding-must-not-persist-in-queue';
 const fixture = (n: number, role: 'user' | 'assistant' = 'user') => ({
@@ -75,6 +77,42 @@ describe('T-53 local receipt command outbox', () => {
     expect(await pinLineDerivedRevision(first, 7)).toBeNull();
     await finishLineDerivedCommand(latest, 'needs-confirmation');
     expect(await pinLineDerivedRevision(latest, 9)).toBeNull();
+  });
+
+  it('stages only the observed event and action revision atomically with the local receipt choice', async () => {
+    const id = 't53-reviewed-revision';
+    await receive(fixture(10), scope, id, binding);
+    await receive(fixture(11), scope, id, binding);
+    const current = await receipts(id);
+    const target = current.find(r => r.eventId === 'source-10')!;
+    const other = current.find(r => r.eventId === 'source-11')!;
+    const intent = (await prepareLineDerivedCommand(target, 'exclude'))!;
+    const protocol = 'line-derived-command-v1';
+    const config = { enabled: true, workerUrl: 'https://fixture.invalid', characterId: id, token: 'fixture' } as LineChannelConfig;
+    const fetcher = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(Response.json({ ok: true, lineDerivedCommandProtocol: protocol,
+        lineSourceScope: scope, bindingVersion: 'b'.repeat(64) }))
+      .mockResolvedValueOnce(Response.json({ ok: true, protocol, lineSourceScope: scope,
+        eventId: intent.eventId, revision: 19, excluded: false }));
+    const observation = await observeLineDerivedRevision(intent, () => ({ config, localBinding: binding }), async () => true, fetcher);
+    expect(observation.status).toBe('observed');
+    if (observation.status !== 'observed') throw Error('fixture must observe');
+    const reviewed = { ...options, reviewedRevision: observation.review };
+    await expect(excludeLineMemoryReceipt(other, reviewed)).rejects.toThrow();
+    expect(await queued(id)).toEqual([]);
+    expect(await receipts(id)).toEqual(current);
+    await excludeLineMemoryReceipt(target, reviewed);
+    expect(await queued(id)).toEqual([{ ...intent, expectedRevision: 19 }]);
+    expect((await receipts(id)).find(r => r.eventId === 'source-10')?.state).toBe('opted_out');
+    await expect(includeLineMemoryReceipt((await receipts(id)).find(r => r.eventId === 'source-10')!, reviewed)).rejects.toThrow();
+    expect(await queued(id)).toEqual([{ ...intent, expectedRevision: 19 }]);
+    await expect(excludeLineMemoryReceipt(target, reviewed)).rejects.toThrow();
+    await includeLineMemoryReceipt((await receipts(id)).find(r => r.eventId === 'source-10')!);
+    const cycled = (await receipts(id)).find(r => r.eventId === 'source-10')!;
+    expect(cycled.state).toBe(target.state);
+    await expect(excludeLineMemoryReceipt(cycled, reviewed)).rejects.toThrow();
+    expect((await receipts(id)).find(r => r.eventId === 'source-10')).toEqual(cycled);
+    expect(fetcher).toHaveBeenCalledTimes(2);
   });
 
   it('upgrades a version-3 receipt database without dropping existing rows', async () => {

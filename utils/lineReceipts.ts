@@ -3,7 +3,8 @@ import { isLineReplayFingerprint, isLineReplayDecision, isLineMemoryDeletionKey,
 import type { LineOutboxImportRow } from './lineOutboxImport';
 
 import { DERIVED_COMMANDS_STORE, prepareLineDerivedCommand, stageLineDerivedCommand,
-  pinLineDerivedRevisionInTransaction, settleLineDerivedCommand, type LineDerivedPendingCommand } from './lineDerivedCommandQueue';
+  pinLineDerivedRevisionInTransaction, prepareReviewedLineDerivedCommand, settleLineDerivedCommand,
+  type LineDerivedPendingCommand, type LineDerivedReviewedRevision } from './lineDerivedCommandQueue';
 
 export type State = 'pending' | 'excluded' | 'running' | 'lock' | 'provider' | 'empty'
   | 'stored' | 'existing' | 'review' | 'legacy' | 'over_limit' | 'expired' | 'opted_out' | 'deleted';
@@ -29,6 +30,8 @@ export interface Receipt {
   display?: string;
   /** Scoped character replies only: the paired owner quote's stable fingerprint. Read, never tombstoned here. */
   pairedFingerprint?: string;
+  /** Local toggle generation; never part of backups or the native engine. */
+  derivedReviewRevision?: number;
 }
 
 // The inbox is outside AetherOS_Data. Backups carry only node keys and event decisions, never receipts.
@@ -469,23 +472,29 @@ export async function readSuppressedLineMemoryNodeIds(charId: string): Promise<S
   } finally { db.close(); }
 }
 
+type ReversibleReceiptOptions = { stageDerivedCommand: true; reviewedRevision?: LineDerivedReviewedRevision };
+
 /** One message excluded from memory by the user: keep the quote and the dedup
  * row, never claim it again. Same compare-and-swap as removal. */
-export async function excludeLineMemoryReceipt(job: Receipt, options?: { stageDerivedCommand: true }) {
+export async function excludeLineMemoryReceipt(job: Receipt, options?: ReversibleReceiptOptions) {
   const hash = await tombstoneId(job.key);
-  const command = options && await prepareLineDerivedCommand(job, 'exclude');
+  const command = options?.reviewedRevision
+    ? await prepareReviewedLineDerivedCommand(job, 'exclude', options.reviewedRevision)
+    : options && await prepareLineDerivedCommand(job, 'exclude');
   return transaction<void>((store, finish) => {
     const request = store.get(job.key);
     request.onsuccess = () => {
       const row = request.result as Receipt | undefined;
       if (!row || row.charId !== job.charId || row.state !== job.state
         || JSON.stringify(row.nodes) !== JSON.stringify(job.nodes) || row.attempts !== job.attempts
-        || row.replayFingerprint !== job.replayFingerprint || (command && !sameDerivedOrigin(row, job))) {
+        || row.replayFingerprint !== job.replayFingerprint || (command && !sameDerivedOrigin(row, job))
+        || row.derivedReviewRevision !== job.derivedReviewRevision) {
         store.transaction.abort();
         return;
       }
       const quote = row.original ?? row.text;
       row.state = 'opted_out';
+      row.derivedReviewRevision = (row.derivedReviewRevision ?? 0) + 1;
       row.due = -1;
       delete row.text;
       delete row.expires;
@@ -503,24 +512,28 @@ export async function excludeLineMemoryReceipt(job: Receipt, options?: { stageDe
 
 /** Undo a user exclusion: the kept quote goes back in the queue as if just received.
  * Same compare-and-swap; the memory pipeline picks it up on its next normal run. */
-export async function includeLineMemoryReceipt(job: Receipt, options?: { stageDerivedCommand: true }) {
+export async function includeLineMemoryReceipt(job: Receipt, options?: ReversibleReceiptOptions) {
   const quote = job.original;
   if (job.state !== 'opted_out' || quote === undefined) throw Error('這筆不能恢復');
   const digest = await contentDigest(quote);
   const hash = await tombstoneId(job.key);
-  const command = options && await prepareLineDerivedCommand(job, 'restore');
+  const command = options?.reviewedRevision
+    ? await prepareReviewedLineDerivedCommand(job, 'restore', options.reviewedRevision)
+    : options && await prepareLineDerivedCommand(job, 'restore');
   return transaction<void>((store, finish) => {
     const request = store.get(job.key);
     request.onsuccess = () => {
       const row = request.result as Receipt | undefined;
       if (!row || row.charId !== job.charId || row.state !== 'opted_out' || row.original !== quote
-        || row.replayFingerprint !== job.replayFingerprint || (command && !sameDerivedOrigin(row, job))) {
+        || row.replayFingerprint !== job.replayFingerprint || (command && !sameDerivedOrigin(row, job))
+        || row.derivedReviewRevision !== job.derivedReviewRevision) {
         store.transaction.abort();
         return;
       }
       // A quote is only kept from a pending text, which was already within the 5000-character limit.
       Object.assign(row, { state: 'pending', text: quote, digest, expires: Date.now() + RECEIPT_TTL_MS, attempts: 0, due: 0 });
       delete row.nodes;
+      row.derivedReviewRevision = (row.derivedReviewRevision ?? 0) + 1;
       putReplayDecision(store, hash, false);
       if (row.replayFingerprint) putReplayDecision(store, row.replayFingerprint, false);
       store.put(row);

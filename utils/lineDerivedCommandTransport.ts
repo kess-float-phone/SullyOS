@@ -1,5 +1,5 @@
 import { lineAuthHeaders, type LineChannelConfig } from './lineChannel';
-import { lineDerivedBindingDigest, type LineDerivedPendingCommand } from './lineDerivedCommandQueue';
+import { lineDerivedBindingDigest, type LineDerivedPendingCommand, type LineDerivedReviewedRevision } from './lineDerivedCommandQueue';
 import { safeLineHttpsUrl } from './lineProvider';
 
 type Result = 'synced' | 'retry' | 'needs-confirmation' | 'superseded';
@@ -52,7 +52,7 @@ async function openBoundSession(command: Readonly<LineDerivedPendingCommand>, ge
 }
 
 export type LineDerivedRevisionObservation =
-  | { status: 'observed'; revision: number; excluded: boolean }
+  | { status: 'observed'; revision: number; excluded: boolean; review: LineDerivedReviewedRevision }
   | { status: Failure };
 
 /** Read-only observation before presenting an explicit reversible choice. Never call
@@ -82,7 +82,9 @@ export async function observeLineDerivedRevision(
       return { status: 'needs-confirmation' };
     if (!await stillCurrent()) return { status: 'superseded' };
     if (!live()) return { status: 'needs-confirmation' };
-    return { status: 'observed', revision: state.revision, excluded: state.excluded };
+    return { status: 'observed', revision: state.revision, excluded: state.excluded,
+      review: { key: command.key, nonce: command.nonce, action: command.action, revision: state.revision,
+        localReceiptRevision: command.localReceiptRevision ?? 0 } };
   } catch {
     return { status: 'retry' };
   }

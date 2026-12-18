@@ -12,6 +12,7 @@ export interface LineDerivedPendingCommand {
   action: LineDerivedCommandAction;
   state: 'pending' | 'needs-confirmation';
   expectedRevision?: number;
+  localReceiptRevision?: number;
 }
 const digestPattern = /^[a-f0-9]{64}$/;
 
@@ -33,7 +34,30 @@ export async function prepareLineDerivedCommand(row: Receipt,
     nonce: crypto.randomUUID(),
     scope: row.scope, charId: row.charId, bindingDigest, eventId: row.eventId,
     action, state: 'pending',
+    ...(row.derivedReviewRevision === undefined ? {} : { localReceiptRevision: row.derivedReviewRevision }),
   };
+}
+
+export type LineDerivedReviewedRevision = Readonly<{
+  key: string;
+  nonce: string;
+  action: Exclude<LineDerivedCommandAction, 'delete'>;
+  revision: number;
+  localReceiptRevision: number;
+}>;
+
+/** Match the baseline to the same receipt and action that were presented. This
+ * prepares a local mutation only; send still re-checks the live Worker binding.
+ */
+export async function prepareReviewedLineDerivedCommand(row: Receipt,
+    action: LineDerivedReviewedRevision['action'], review: LineDerivedReviewedRevision): Promise<LineDerivedPendingCommand> {
+  const command = await prepareLineDerivedCommand(row, action);
+  if (!command || command.key !== review.key || review.action !== action ||
+      review.localReceiptRevision !== (row.derivedReviewRevision ?? 0) ||
+      !/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(review.nonce) ||
+      !Number.isSafeInteger(review.revision) || review.revision < 0 || review.revision >= Number.MAX_SAFE_INTEGER)
+    throw Error('LINE 收件基線已變更，請重新確認');
+  return { ...command, nonce: review.nonce, expectedRevision: review.revision };
 }
 
 /** Must run inside the original receipt mutation transaction. */

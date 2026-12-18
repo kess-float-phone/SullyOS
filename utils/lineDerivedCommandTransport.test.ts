@@ -72,7 +72,10 @@ describe('T-53 verified read-only revision observation', () => {
     const c = await intent('restore');
     const state = { ...ack(c, 12), excluded: true };
     const f = vi.fn<typeof fetch>().mockResolvedValueOnce(body(200, metadata)).mockResolvedValueOnce(body(200, state));
-    expect(await observeLineDerivedRevision(c, live, yes, f)).toEqual({ status: 'observed', revision: 12, excluded: true });
+    expect(await observeLineDerivedRevision(c, live, yes, f)).toEqual({
+      status: 'observed', revision: 12, excluded: true,
+      review: { key: c.key, nonce: c.nonce, action: 'restore', revision: 12, localReceiptRevision: 0 },
+    });
     expect(f).toHaveBeenCalledTimes(2);
     const [url, init] = f.mock.calls[1];
     expect(new URL(String(url)).searchParams.get('lineSourceScope')).toBe(scope);
