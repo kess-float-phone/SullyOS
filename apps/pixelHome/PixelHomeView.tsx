@@ -315,7 +315,7 @@ const PixelHomeView: React.FC<Props> = ({ charId, charName, charAvatar, userName
           aria-label={viewMode === 'map' ? '返回角色房間' : '返回畫素地圖'}
           className="text-slate-500" />
         <span className="font-bold text-slate-800 text-[15px] tracking-wide truncate px-2">
-          {viewMode === 'map' && `${charName} 的记忆宫殿`}
+          {viewMode === 'map' && `${charName} 的記憶宮殿`}
           {viewMode === 'room' && getRoomDisplayName(selectedRoom)}
           {viewMode === 'generator' && '畫素工坊'}
           {viewMode === 'library' && (pendingSlotRef.current === '__add__' ? '選擇要放置的傢俱' : pendingSlotRef.current ? '選擇替換素材' : '倉庫 / 工坊')}
