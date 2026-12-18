@@ -96,6 +96,16 @@ describe('buildLineSnapshot：個人資料原樣帶過去，不發明、不改�
     expect(playing.contentHash).not.toBe(idle.contentHash);
   });
 
+  it('T-58：有天氣才帶 weatherText 並算進內容雜湊；傳 null 不帶', async () => {
+    const { buildLineSnapshot } = await import('./lineSnapshot');
+    const weather = { text: '🌤️ 【台北实时天气】', fetchedAt: 1_000, expiresAt: 7_201_000 };
+    const none = await buildLineSnapshot(makeChar(), makeUser(), globalApi, undefined, [], [], undefined, null, null);
+    expect('weatherText' in none).toBe(false);
+    const withWeather = await buildLineSnapshot(makeChar(), makeUser(), globalApi, undefined, [], [], undefined, null, weather);
+    expect(withWeather.weatherText).toEqual(weather);
+    expect(withWeather.contentHash).not.toBe(none.contentHash);
+  });
+
   it('T-01-2：接了日記本才帶 diaryKind 並算進內容雜湊', async () => {
     const { buildLineSnapshot } = await import('./lineSnapshot');
     const none = await buildLineSnapshot(makeChar(), makeUser(), globalApi);

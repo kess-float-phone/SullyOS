@@ -132,6 +132,9 @@ export interface LineSnapshot {
   listeningNow?: { title: string; artists?: string; together: boolean; startedAt: number; endsAt?: number };
   /** T-01-2：她 App 裡接好的日記本（只有種類，沒有憑證）。只在她本人的 1 對 1 教角色寫日記。 */
   diaryKind?: 'notion' | 'feishu';
+  /** T-58：App 用原生天氣感知（開關、逐角色城市、天氣源、快取）算好的天氣段落與讀數時間。
+   *  Worker 不查天氣，只在她本人的 1 對 1 由呼叫方傳入才拼進提示詞，過了 expiresAt 不提。 */
+  weatherText?: { text: string; fetchedAt: number; expiresAt: number };
 }
 
 export interface LineOutboxRow {

@@ -11,6 +11,7 @@ const syncLineMessages = vi.hoisted(() => vi.fn());
 const readOwnerDmPalaceNodes = vi.hoisted(() => vi.fn());
 const readLineReplayTombstones = vi.hoisted(() => vi.fn());
 const loadLineChannel = vi.hoisted(() => vi.fn());
+const buildLineWeather = vi.hoisted(() => vi.fn());
 const providerFetch = vi.hoisted(() => vi.fn(async (_url: string, init: RequestInit) => {
   const provider = JSON.parse(String(init.body)).provider;
   return Response.json({ ok: true, configured: provider !== null });
@@ -19,6 +20,10 @@ const providerFetch = vi.hoisted(() => vi.fn(async (_url: string, init: RequestI
 vi.mock('./lineSnapshot', async importOriginal => {
   const actual = await importOriginal<typeof import('./lineSnapshot')>();
   return { ...actual, buildLineSnapshot, uploadLineSnapshot, syncLineMessages, readOwnerDmPalaceNodes, readLineReplayTombstones };
+});
+vi.mock('./lineWeather', async importOriginal => {
+  const actual = await importOriginal<typeof import('./lineWeather')>();
+  return { ...actual, buildLineWeather };
 });
 vi.mock('./lineChannel', async importOriginal => {
   const actual = await importOriginal<typeof import('./lineChannel')>();
@@ -51,6 +56,7 @@ beforeEach(() => {
   syncLineMessages.mockResolvedValue({ pulled: 0, saved: 0 });
   readOwnerDmPalaceNodes.mockResolvedValue([]);
   readLineReplayTombstones.mockResolvedValue([]);
+  buildLineWeather.mockResolvedValue(undefined);
   state = { characters: [char], userProfile: user, apiConfig, apiPresets: [] };
 });
 
@@ -164,6 +170,34 @@ describe('SnapshotSyncService', () => {
     await pushAfter({ ...playing, playing: false });
     expect(uploadLineSnapshot).toHaveBeenCalledTimes(3);
     expect(buildLineSnapshot.mock.calls.at(-1)![6]).toBeUndefined();
+  });
+
+  it('T-58：天氣讀數換了才重推；天氣感知關掉後重推不帶天氣', async () => {
+    const sync = await loadSync();
+    const weather = { text: '🌤️ 【台北实时天气】', fetchedAt: 1_000, expiresAt: 1_000 + 7_200_000 };
+    sync.requestLineSnapshotSync('app-open');
+    await flush();
+    expect(uploadLineSnapshot).toHaveBeenCalledTimes(1);
+    expect(buildLineSnapshot.mock.calls.at(-1)![8]).toBeNull();
+    buildLineWeather.mockResolvedValue(weather);
+    sync.requestLineSnapshotSync('settings');
+    await flush();
+    expect(uploadLineSnapshot).toHaveBeenCalledTimes(2);
+    expect(buildLineSnapshot.mock.calls.at(-1)![8]).toEqual(weather);
+    // 同一份快取讀數：不重推。
+    sync.requestLineSnapshotSync('interval');
+    await flush();
+    expect(uploadLineSnapshot).toHaveBeenCalledTimes(2);
+    // 快取到期重取（時間變了）：重推，Worker 端期限跟著延長。
+    buildLineWeather.mockResolvedValue({ ...weather, fetchedAt: 2_000, expiresAt: 2_000 + 7_200_000 });
+    sync.requestLineSnapshotSync('interval');
+    await flush();
+    expect(uploadLineSnapshot).toHaveBeenCalledTimes(3);
+    buildLineWeather.mockResolvedValue(undefined);
+    sync.requestLineSnapshotSync('settings');
+    await flush();
+    expect(uploadLineSnapshot).toHaveBeenCalledTimes(4);
+    expect(buildLineSnapshot.mock.calls.at(-1)![8]).toBeNull();
   });
 
   it('a new owner 1:1 palace node re-uploads, from the memory-node change event alone', async () => {
