@@ -3206,6 +3206,8 @@ export interface MemoryPalaceWaterlineConfig {
 export interface CharacterProfile {
   /** 私聊裡 LINE 訊息怎麼畫：折疊（預設）、隱藏或完整顯示。只是本機呈現偏好，分享角色時不帶。 */
   lineChatDisplay?: import('./utils/lineChatDisplay').LineChatDisplay;
+  /** 世界認知編輯器第一期 A（T-27）：本地表單＋範圍預覽，尚未接入生成。分享角色時不帶。 */
+  worldCognition?: import('./utils/worldCognition').WorldCognitionSettings;
   /** Include sent stickers in private dialogue as pictures or vision descriptions. */
   stickerVision?: boolean;
   userPersona?: import('./utils/userPersona').CharacterUserPersona;
