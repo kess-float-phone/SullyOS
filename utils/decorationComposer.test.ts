@@ -44,7 +44,7 @@ it('keeps the preview mounted, combines a permitted preset, and rejects a locked
  try{
   await act(async()=>root.render(React.createElement(DecorationDraftEditor,{preset:{format:'sullyos-chat-decoration',version:1,name:'测试组合',parts:{css:''}},origin:{kind:'self'},theme:{} as any,sources:[source('allowed','允许作品'),source('locked','锁定作品')],onClose:()=>{},onOpenWorkshop:()=>{},onSaved:()=>{}})));
   expect(document.querySelector('textarea')).toBeNull();
-  expect(Array.from(document.querySelectorAll('.decoration-current-grid>button strong'), el=>el.textContent)).toEqual(['白框','气泡','头像框','聊天背景','心象','角色名片','提示音']);
+  expect(Array.from(document.querySelectorAll('.decoration-current-grid>button strong'), el=>el.textContent)).toEqual(['白框','氣泡','頭像框','聊天背景','心象','角色名片','提示音']);
   const preview=document.querySelector('[data-testid=preview]');
   expect(preview?.getAttribute('data-scope')).toBe('all');
   await click('心象');await click('锁定作品');
@@ -62,7 +62,7 @@ it('saves the current outfit as a new local preset without applying it',async()=
  const host=document.createElement('div');document.body.append(host);const root=createRoot(host);const applied=vi.fn();const saved=vi.fn();const refreshed=vi.fn(async()=>{});mocks.save.mockClear();
  const click=async(label:string)=>act(async()=>{Array.from(document.querySelectorAll('button')).find(b=>b.textContent===label)!.click();});
  try{await act(async()=>root.render(React.createElement(DecorationDraftEditor,{preset:{format:'sullyos-chat-decoration',version:1,name:'Sully的搭配',parts:{css:'.sully-chat-root {color:red}'}},origin:{kind:'self'},theme:{} as any,sources:[],onClose:()=>{},onOpenWorkshop:()=>{},onSaved:saved,onApply:applied,onOutfitsChange:refreshed})));
- await click('儲存目前搭配');expect(document.querySelector('dialog')?.textContent).toContain('儲存這次組合');await click('保存到搭配栏');expect(mocks.save).toHaveBeenCalledWith(expect.objectContaining({name:'Sully的搭配'}),expect.objectContaining({kind:'self'}),undefined,'outfit');expect(applied).not.toHaveBeenCalled();expect(saved).not.toHaveBeenCalled();expect(refreshed).toHaveBeenCalledTimes(1);
+ await click('儲存目前搭配');expect(document.querySelector('dialog')?.textContent).toContain('儲存這次組合');await click('儲存到搭配欄');expect(mocks.save).toHaveBeenCalledWith(expect.objectContaining({name:'Sully的搭配'}),expect.objectContaining({kind:'self'}),undefined,'outfit');expect(applied).not.toHaveBeenCalled();expect(saved).not.toHaveBeenCalled();expect(refreshed).toHaveBeenCalledTimes(1);
  }finally{await act(async()=>root.unmount());host.remove();}
 });
 
@@ -81,7 +81,7 @@ it('replaces a whitebox in the composer, then previews and saves an explicit ava
  });
  const choose=async(name:string)=>{await click('.decoration-current-grid button','白框');await click('.decoration-shelf-results button',name);};
  const preview=()=>JSON.parse(document.querySelector('[data-testid=preview]')!.textContent!) as DecorationPreset['parts'];
- const save=async()=>{await click('button','儲存目前搭配');await click('dialog button','保存到搭配栏');return mocks.save.mock.lastCall![0].parts;};
+ const save=async()=>{await click('button','儲存目前搭配');await click('dialog button','儲存到搭配欄');return mocks.save.mock.lastCall![0].parts;};
  try{
   await act(async()=>root.render(React.createElement(DecorationDraftEditor,{preset:make('我的搭配',{}),origin:{kind:'self'},theme:{} as any,sources,onClose:()=>{},onOpenWorkshop:()=>{},onSaved:()=>{},onApply:applied})));
   await choose(a.name);
@@ -137,7 +137,7 @@ it('keeps whitebox hidden-avatar and reply CSS when adjusting timestamp or font 
  try{
   await act(async()=>root.render(React.createElement(DecorationDraftEditor,{preset:{format:'sullyos-chat-decoration',version:1,name:'当前搭配',parts:{css:whiteboxCss,layout:{chatShowTimestamp:'never'}}},origin:{kind:'self'},theme:{} as any,sources,onClose:()=>{},onOpenWorkshop:()=>{},onSaved:()=>{}})));
   await click('button[aria-label="調整佈局"]');
-  await click('.decoration-layout-fields button','始终显示');
+  await click('.decoration-layout-fields button','始終顯示');
   await click('.decoration-layout-fields button','16px');
   const afterLayout=preview();
   expect(afterLayout.css).toBe(whiteboxCss);

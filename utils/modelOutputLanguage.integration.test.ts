@@ -208,7 +208,7 @@ describe('Taiwan Traditional Chinese model requests', () => {
         await click(document, 'button', /^(?:開始總結|开始总结)$/, true);
         expect(host.textContent).toContain(text);
         const messages = expectLanguageSystem();
-        expect(messages.map(message => message.content).join('\n')).toContain('Markdown 无序列表');
+        expect(messages.map(message => message.content).join('\n')).toContain('Markdown 無序列表');
         expect(host.textContent).not.toContain('之前的記錄');
     });
 

@@ -58,7 +58,7 @@ it('wires memory repair into the shared room display and preserves the legacy da
     expect(formatRepairMemoryDate(day,ref)).toContain('距今约2天');
     const char={id:'a',name:'A',personalityStyle:'narrative'} as Parameters<typeof getMemoryGuideCopy>[0];
     const variants=[char,{...char,id:'b'}].map(c=>getMemoryGuideCopy(c,'舊名'));
-    expect(variants.some(copy=>copy.greeting.startsWith('门刚好还没关'))).toBe(true);
+    expect(variants.some(copy=>copy.greeting.startsWith('門剛好還沒關'))).toBe(true);
 });
 
 it('keeps red-envelope IDs and the three game labels while translating visible rules and CSS preset names', () => {
