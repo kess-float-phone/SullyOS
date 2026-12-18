@@ -121,6 +121,25 @@ describe('SnapshotSyncService', () => {
     expect(sync.getLineSnapshotSyncStatus().lastError).toBe('LINE 同步失敗');
   });
 
+  it('從背景切回 App 也拉回 LINE 對話；一分鐘內重複切回不重拉', async () => {
+    const sync = await loadSync();
+    const setVisibility = (value: DocumentVisibilityState) => {
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => value });
+      document.dispatchEvent(new Event('visibilitychange'));
+    };
+    setVisibility('visible');
+    await flush();
+    expect(syncLineMessages).toHaveBeenCalledTimes(1);
+    setVisibility('hidden');
+    setVisibility('visible');
+    await flush();
+    expect(syncLineMessages).toHaveBeenCalledTimes(1);
+    vi.spyOn(Date, 'now').mockReturnValue(Date.now() + sync.LINE_RESUME_PULL_MIN_GAP_MS + 1);
+    setVisibility('visible');
+    await flush();
+    expect(syncLineMessages).toHaveBeenCalledTimes(2);
+  });
+
   it('狀態變化 debounce 3 秒才推；個人資料改了才真的重推', async () => {
     useFakeTimersForDebounce();
     const sync = await loadSync();
