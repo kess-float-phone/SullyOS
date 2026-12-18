@@ -18,8 +18,29 @@ import React, { act } from 'react';
 import { readFileSync } from 'fs';
 import path from 'path';
 import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { Blob as NodeBlob } from 'node:buffer';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TinyAvatar } from '../apps/music/MusicUI';
+import { dataUrlToBlob, putImageBlob } from './blobRef';
+
+// jsdom Blob 經 fake-indexeddb structuredClone 會變空物件，換 Node Blob（同 blobRefHook 契約測試）。
+Object.assign(globalThis, { Blob: NodeBlob });
+// jsdom 無 URL.createObjectURL，stub 成可辨識的假 URL 供斷言實際 src。
+let objectUrlSeq = 0;
+(URL as any).createObjectURL = vi.fn(() => `blob:mock-avatar-${++objectUrlSeq}`);
+(URL as any).revokeObjectURL = vi.fn();
+
+const TINY_PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+
+/** 反覆放行宏任務，直到 predicate 成立（等 fake-indexeddb 非同步解析令牌）。 */
+async function flushUntil(predicate: () => boolean): Promise<void> {
+    for (let i = 0; i < 50 && !predicate(); i++) {
+        await act(async () => {
+            await new Promise<void>(resolve => setTimeout(resolve, 2));
+        });
+    }
+    expect(predicate()).toBe(true);
+}
 
 let host: HTMLDivElement;
 let root: Root;
@@ -56,10 +77,24 @@ describe('TinyAvatar 五種頭像形態', () => {
         expect(img!.getAttribute('src')).toBe(dataUrl);
     });
 
-    it('blobref 令牌渲染為 img 且令牌不印在畫面上', async () => {
-        await render(avatar({ avatar: 'blobref:b_t33test', name: '小葵' }));
-        // TokenImg 解析令牌前 src 為空，但必須是 img 分支、不得把令牌當文字顯示
-        expect(host.querySelector('img')).not.toBeNull();
+    it('有效 blobref 令牌解析後 img 有實際 src、令牌不印在畫面上', async () => {
+        const ref = await putImageBlob(dataUrlToBlob(TINY_PNG));
+        await render(avatar({ avatar: ref, name: '小葵' }));
+        await flushUntil(() => !!host.querySelector('img')?.getAttribute('src'));
+        const img = host.querySelector('img');
+        expect(img).not.toBeNull();
+        expect(img!.getAttribute('src')).toMatch(/^blob:mock-avatar-/);
+        expect(host.textContent).not.toContain('blobref:');
+    });
+
+    it('失效 blobref 令牌（無對應 Blob）落名字首字兜底、不留空白頭像', async () => {
+        await render(avatar({ avatar: 'blobref:b_no_such_avatar', name: '小葵' }));
+        // 給足解析時間：失效令牌永遠解析不出 src，必須顯示首字而非空 img
+        await act(async () => {
+            await new Promise<void>(resolve => setTimeout(resolve, 30));
+        });
+        expect(host.querySelector('img')).toBeNull();
+        expect(host.textContent).toContain('小');
         expect(host.textContent).not.toContain('blobref:');
     });
 
