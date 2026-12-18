@@ -25,7 +25,7 @@ export const INSTANT_GROUP_ADMISSION_SCHEMA = `
   );
   CREATE TABLE sully_instant_group_receipts (
     deployment_id TEXT NOT NULL, owner_id TEXT NOT NULL, group_id TEXT NOT NULL, round_id TEXT NOT NULL,
-    digest TEXT NOT NULL, group_seq INTEGER NOT NULL, accepted_at INTEGER NOT NULL, expires_at INTEGER NOT NULL,
+    digest TEXT NOT NULL, base_version TEXT NOT NULL, group_seq INTEGER NOT NULL, accepted_at INTEGER NOT NULL, expires_at INTEGER NOT NULL,
     cancelled_at INTEGER, completed_at INTEGER, result_id TEXT, lease_generation INTEGER NOT NULL DEFAULT 0, lease_until INTEGER,
     PRIMARY KEY (deployment_id, owner_id, group_id, round_id),
     UNIQUE (deployment_id, owner_id, group_id, group_seq)
@@ -97,6 +97,16 @@ export function createInstantGroupAdmission(db: AdmissionDb, options: {
 
   const scope = (owner: string, groupId: string, roundId: string) => [deployment, owner, groupId, roundId];
   const whereScope = 'deployment_id = ? AND owner_id = ? AND group_id = ? AND round_id = ?';
+  // No ticket assertion or per-character fire_pack can act as the directory.
+  // The adapter must feed a non-reusing revision from the authorized group
+  // lifecycle. Match that revision again at lease claim and atomic publication.
+  const currentGroupRevision = `EXISTS (
+    SELECT 1 FROM sully_instant_groups AS g
+    WHERE g.deployment_id = sully_instant_group_receipts.deployment_id
+      AND g.owner_id = sully_instant_group_receipts.owner_id
+      AND g.group_id = sully_instant_group_receipts.group_id
+      AND g.base_version = sully_instant_group_receipts.base_version
+  )`;
 
   async function readTicket(owner: string, round: GroupRoundRequest, ticket: Ticket) {
     try {
@@ -117,7 +127,7 @@ export function createInstantGroupAdmission(db: AdmissionDb, options: {
       return db.prepare(`UPDATE sully_instant_group_receipts
         SET lease_generation = lease_generation + 1, lease_until = MIN(expires_at, ?)
         WHERE ${whereScope} AND cancelled_at IS NULL AND completed_at IS NULL AND expires_at > ?
-          AND (lease_until IS NULL OR lease_until <= ?)
+          AND (lease_until IS NULL OR lease_until <= ?) AND ${currentGroupRevision}
         RETURNING lease_generation AS generation, lease_until AS expiresAt`)
         .bind(at + 60_000, ...scope(owner, groupId, roundId), at, at)
         .first<{ generation: number; expiresAt: number }>();
@@ -154,7 +164,7 @@ export function createInstantGroupAdmission(db: AdmissionDb, options: {
             db.prepare(`UPDATE sully_instant_group_receipts
               SET completed_at = ?, result_id = ?, lease_until = NULL
               WHERE ${whereScope} AND cancelled_at IS NULL AND completed_at IS NULL AND expires_at > ?
-                AND lease_generation = ? AND lease_until > ?
+                AND lease_generation = ? AND lease_until > ? AND ${currentGroupRevision}
                 AND NOT EXISTS (SELECT 1 FROM message_outbox WHERE user_id = ? AND message_id = ?)`)
               .bind(at, resultId, ...keys, at, generation, at, owner, resultId),
             db.prepare(`INSERT INTO sully_instant_group_completion_assertions(ok)
@@ -182,14 +192,17 @@ export function createInstantGroupAdmission(db: AdmissionDb, options: {
         return { code: 'completed', resultId } as const;
       } catch (error) {
         if (!/sully_group_completion_fence/.test(error instanceof Error ? error.message : '')) throw error;
-        const row = await db.prepare(`SELECT cancelled_at, completed_at, result_id, expires_at
-          FROM sully_instant_group_receipts WHERE ${whereScope}`).bind(...keys).first<ReceiptRow>();
+        const row = await db.prepare(`SELECT cancelled_at, completed_at, result_id, expires_at,
+            ${currentGroupRevision} AS revision_matches
+          FROM sully_instant_group_receipts WHERE ${whereScope}`)
+          .bind(...keys).first<ReceiptRow & { revision_matches: 0 | 1 }>();
         if (!row || at >= (row.completed_at ?? row.cancelled_at ?? row.expires_at) + TERMINAL_RECEIPT_MS) {
           return { code: 'gone' } as const;
         }
         if (row.completed_at !== null) return { code: 'already_completed', resultId: row.result_id! } as const;
         if (row.cancelled_at !== null) return { code: 'cancelled' } as const;
         if (row.expires_at <= at) return { code: 'expired' } as const;
+        if (!row.revision_matches) return { code: 'stale_group_base' } as const;
         return { code: 'lost_lease_or_result_conflict' } as const;
       }
     },
@@ -284,8 +297,8 @@ export function createInstantGroupAdmission(db: AdmissionDb, options: {
       // persists the receipt and advances the group's sequence via the trigger together.
       const [insert, state, pre] = await db.batch([
         db.prepare(`INSERT INTO sully_instant_group_receipts
-          (deployment_id, owner_id, group_id, round_id, digest, group_seq, accepted_at, expires_at)
-          SELECT deployment_id, owner_id, group_id, ?, ?, group_seq + 1, ?, ? FROM sully_instant_groups AS g
+          (deployment_id, owner_id, group_id, round_id, digest, base_version, group_seq, accepted_at, expires_at)
+          SELECT deployment_id, owner_id, group_id, ?, ?, base_version, group_seq + 1, ?, ? FROM sully_instant_groups AS g
           WHERE deployment_id = ? AND owner_id = ? AND group_id = ? AND base_version = ? AND ? < ?
             AND NOT EXISTS (SELECT 1 FROM sully_instant_group_receipts AS r
               WHERE r.deployment_id = g.deployment_id AND r.owner_id = g.owner_id AND r.group_id = g.group_id

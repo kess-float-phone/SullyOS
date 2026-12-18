@@ -409,3 +409,42 @@ it('rolls completion back when the native cloud guard rejects or the outbox writ
     f.sqlite.close();
   }
 });
+
+it('fences an admitted round against a later authoritative revision without losing its receipt', async () => {
+  const f = fixture();
+  try {
+    const request = round();
+    const { lease, output, proof } = await completionFixture(f, request);
+    f.setBase('base-2');
+    expect(await f.admission.completeWithOutbox(owner, groupId, request.roundId, lease.generation, output))
+      .toEqual({ code: 'stale_group_base' });
+    f.advance(minute);
+    expect(await f.admission.claimLease(owner, groupId, request.roundId)).toBeNull();
+    expect(f.sqlite.prepare('SELECT id FROM message_outbox').all()).toEqual([]);
+    expect(await f.admission.submit(owner, request, proof)).toMatchObject({ code: 'accepted', replay: true });
+    expect(await f.admission.cancelWithTicket(owner, request, proof)).toBe('cancelled');
+    const fresh = round({ baseVersion: 'base-2' });
+    expect(await f.admission.submit(owner, fresh, await ticket(f.admission, fresh)))
+      .toMatchObject({ code: 'accepted', replay: false, receipt: { groupSeq: 2 } });
+  } finally {
+    f.sqlite.close();
+  }
+});
+
+it('preserves a completed receipt if the authoritative group version later changes', async () => {
+  const f = fixture();
+  try {
+    const request = round();
+    const { lease, output, proof } = await completionFixture(f, request);
+    const result = await f.admission.completeWithOutbox(owner, groupId, request.roundId, lease.generation, output);
+    f.setBase('base-2');
+    expect(result.code).toBe('completed');
+    expect(await f.admission.cancelWithTicket(owner, request, proof)).toBe('already_completed');
+    expect(await f.admission.submit(owner, request, proof)).toMatchObject({
+      code: 'accepted', replay: true, receipt: { status: 'completed' },
+    });
+    expect(f.sqlite.prepare('SELECT id FROM message_outbox').all()).toHaveLength(1);
+  } finally {
+    f.sqlite.close();
+  }
+});
