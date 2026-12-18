@@ -52,13 +52,24 @@ export function stamp(event: ParsedLineEvent, scope: string | null, owner: strin
   }
 }
 
+// Display-only original text for the owner's own 1:1 chat (both sides). It never feeds memory:
+// decision, scope and content stay exactly as before, so the App's memory import is unchanged.
+export const DISPLAY_TEXT_MAX = 5000;
+function ownerDmDisplayText(row: LineOutboxRow, owner: string): string | undefined {
+  const ownerDm = row.source === 'line' && !!owner && row.line_user_id === owner
+    && (row.verified_kind === 'user' || (row.role === 'assistant' && row.audience === 'owner_dm'));
+  return ownerDm && row.content ? row.content.slice(0, DISPLAY_TEXT_MAX) : undefined;
+}
+
 export function project(row: LineOutboxRow, scope: string, owner: string) {
   const allowed = row.memory_scope === scope && row.verified_kind === 'user'
     && row.role === 'user' && row.source === 'line' && row.line_user_id === owner && !!row.line_event_id;
+  const displayText = allowed ? undefined : ownerDmDisplayText(row, owner);
   return {
     outboxId: row.id, createdAt: row.created_at, role: row.role, source: row.source,
     lineEventId: row.line_event_id, lineUserId: null, chatType: row.verified_kind ?? null,
     decision: allowed ? 'owner-text' : 'excluded',
     scope: allowed ? scope : null, content: allowed ? (row.memory_text ?? row.content) : '',
+    ...(displayText === undefined ? {} : { displayText }),
   };
 }

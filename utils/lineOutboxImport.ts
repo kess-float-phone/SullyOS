@@ -6,6 +6,8 @@ export interface LineOutboxImportRow extends LineOutboxCursor {
   role: 'user' | 'assistant';
   content: string;
   lineUserId: string | null;
+  /** Display-only original text of an excluded owner-DM row (either side). Never imported into memory. */
+  displayText?: string;
 }
 export interface LineOutboxPage { rows: LineOutboxImportRow[]; nextCursor: LineOutboxCursor | null }
 interface LineOutboxPort {

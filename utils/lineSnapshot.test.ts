@@ -257,6 +257,21 @@ describe('syncLineMessages：游標拉取＋落盤確認', () => {
   });
 });
 
+it('passes display-only text of excluded rows through, and ignores a malformed one without blocking sync',async()=>{
+  const { syncLineMessages } = await import('./lineSnapshot');
+  const data=await lineMessages([
+    {role:'assistant',content:'',createdAt:1,lineEventId:'e1'},
+    {role:'assistant',content:'',createdAt:2,lineEventId:'e2'},
+    {role:'assistant',content:'',createdAt:3,lineEventId:'e3'},
+  ]).json();
+  data.messages[0].displayText='角色回覆原文';
+  data.messages[1].displayText=42;
+  data.messages[2].displayText='x'.repeat(5001);
+  vi.stubGlobal('fetch',vi.fn(async(url:string)=>isAck(url)?Response.json({ok:true}):url.includes('/binding?')?lineMessages([]):Response.json(data)));
+  expect(await syncLineMessages(config,'char-1')).toEqual({ pulled: 3, excluded: 3, saved: 3 });
+  expect(receiveMock.mock.calls.map(call=>call[0].displayText)).toEqual(['角色回覆原文',undefined,undefined]);
+  expect(receiveMock.mock.calls[0][0]).toMatchObject({ decision:'excluded', content:'', role:'assistant' });
+});
 it('rejects a contradictory group classification before receipt or ACK',async()=>{
   const {syncLineMessages}=await import('./lineSnapshot');
   const data=await lineMessages([{role:'user',content:'test',createdAt:1,lineEventId:'e'}]).json();

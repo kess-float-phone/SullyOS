@@ -20,6 +20,9 @@ export interface Receipt {
   nodes?: string[];
   eventAt?: number;
   original?: string;
+  /** Excluded owner-DM rows only: who spoke and the original text, for read-only display. Never memory input. */
+  role?: 'user' | 'assistant';
+  display?: string;
 }
 
 // The inbox is outside AetherOS_Data. Backups carry only node keys and event decisions, never receipts.
@@ -89,7 +92,8 @@ export async function receive(row: LineOutboxImportRow, scope: string, charId: s
             const state = !allowed ? 'excluded' : (!importMemory || excluded) ? 'opted_out' : row.content.length > 5000 ? 'over_limit' : 'pending';
             store.add({ key, scope, charId, binding, eventId:row.eventId, outboxId:row.id,
               state, digest: excluded ? undefined : digest, original: excluded && importMemory && row.content.length <= 5000 ? row.content : undefined, eventAt: row.createdAt, text: state === 'pending' ? row.content : undefined, expires:state === 'pending' ? Date.now()+RECEIPT_TTL_MS : undefined,
-              attempts:0, due:state === 'pending' ? 0 : -1 } satisfies Receipt);
+              attempts:0, due:state === 'pending' ? 0 : -1,
+              ...(!allowed && row.displayText !== undefined ? { role: row.role, display: row.displayText } : {}) } satisfies Receipt);
           }
           finish({id:row.id, inserted:!old});
         };
