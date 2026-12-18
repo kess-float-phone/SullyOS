@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { lineDerivedBindingDigest, type LineDerivedPendingCommand } from './lineDerivedCommandQueue';
-import { observeLineDerivedRevision, sendLineDerivedCommand } from './lineDerivedCommandTransport';
+import { lineDerivedBindingDigest, prepareLineDerivedEventOrigin, type LineDerivedPendingCommand } from './lineDerivedCommandQueue';
+import { observeLineDerivedReceiverState, observeLineDerivedRevision, sendLineDerivedCommand } from './lineDerivedCommandTransport';
 import type { LineChannelConfig } from './lineChannel';
 
 const scope = 'a'.repeat(64), protocol = 'line-derived-command-v1';
@@ -121,5 +121,38 @@ describe('T-53 verified read-only revision observation', () => {
     expect(await observeLineDerivedRevision(c, () => rotated ? { config, localBinding: 'new-binding' } : live(), yes, f))
       .toEqual({ status: 'needs-confirmation' });
     expect(f).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('T-53 receiver-only transport', () => {
+  it('uses the positively verified receipt origin without creating or sending a command', async () => {
+    const receipt = { key: JSON.stringify([scope, 'role', 'event', 'event']), scope, charId: 'role',
+      state: 'stored', due: -1, attempts: 0, outboxId: 1, role: 'user', eventId: 'event',
+      binding: localBinding, replayFingerprint: 'c'.repeat(64), original: 'private synthetic text' } as const;
+    const origin = await prepareLineDerivedEventOrigin(receipt);
+    expect(origin).toEqual({ key: (await intent('restore')).key, scope, charId: 'role',
+      bindingDigest: await lineDerivedBindingDigest(localBinding), eventId: 'event' });
+    expect(await prepareLineDerivedEventOrigin({ ...receipt, role: 'assistant' })).toBeUndefined();
+    expect(await prepareLineDerivedEventOrigin({ ...receipt, replayFingerprint: undefined })).toBeUndefined();
+    const f = vi.fn<typeof fetch>().mockResolvedValueOnce(body(200, metadata))
+      .mockResolvedValueOnce(body(200, { ok: true, protocol, lineSourceScope: scope, eventId: 'event', deleted: true }));
+    expect(await observeLineDerivedReceiverState(origin!, live, yes, f)).toEqual({ status: 'deleted', originKey: origin!.key });
+    expect(f.mock.calls.every(([, request]) => !request?.method && !request?.body)).toBe(true);
+    expect(f.mock.calls.map(([url]) => String(url)).join(' ')).not.toContain(receipt.original);
+  });
+
+  it('separates reversible state from an unknown, ambiguous, or wrong-source tombstone', async () => {
+    const c = await intent('restore');
+    const event = { ok: true, protocol, lineSourceScope: scope, eventId: c.eventId };
+    const get = async (code: number, payload: unknown) => {
+      const f = vi.fn<typeof fetch>().mockResolvedValueOnce(body(200, metadata)).mockResolvedValueOnce(body(code, payload));
+      return observeLineDerivedReceiverState(c, live, yes, f);
+    };
+    expect(await get(200, { ...event, revision: 7, excluded: true })).toEqual({ status: 'observed', originKey: c.key, revision: 7, excluded: true });
+    expect(await get(200, { ...event, revision: 8, excluded: false })).toEqual({ status: 'observed', originKey: c.key, revision: 8, excluded: false });
+    expect(await get(409, { ...event, deleted: true })).toEqual({ status: 'needs-confirmation' });
+    expect(await get(200, { ...event, lineSourceScope: 'd'.repeat(64), deleted: true })).toEqual({ status: 'needs-confirmation' });
+    expect(await get(200, { ...event, deleted: true, revision: 8 })).toEqual({ status: 'needs-confirmation' });
+    expect(await get(503, {})).toEqual({ status: 'retry' });
   });
 });

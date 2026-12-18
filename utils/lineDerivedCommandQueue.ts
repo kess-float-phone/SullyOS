@@ -2,13 +2,15 @@ import type { Receipt } from './lineReceipts';
 
 export const DERIVED_COMMANDS_STORE = 'lineDerivedCommands';
 export type LineDerivedCommandAction = 'delete' | 'exclude' | 'restore';
-export interface LineDerivedPendingCommand {
+export interface LineDerivedEventOrigin {
   key: string;
-  nonce: string;
   scope: string;
   charId: string;
   bindingDigest: string;
   eventId: string;
+}
+export interface LineDerivedPendingCommand extends LineDerivedEventOrigin {
+  nonce: string;
   action: LineDerivedCommandAction;
   state: 'pending' | 'needs-confirmation';
   expectedRevision?: number;
@@ -22,8 +24,8 @@ export async function lineDerivedBindingDigest(binding: string): Promise<string>
     b => b.toString(16).padStart(2, '0')).join('');
 }
 
-export async function prepareLineDerivedCommand(row: Receipt,
-    action: LineDerivedCommandAction): Promise<LineDerivedPendingCommand | undefined> {
+/** Derive the same exact source for receiver reads and commands; never use a raw quote. */
+export async function prepareLineDerivedEventOrigin(row: Receipt): Promise<LineDerivedEventOrigin | undefined> {
   if (row.role === 'assistant' || !digestPattern.test(row.scope) || !row.binding || row.binding === 'initial' ||
       !row.replayFingerprint || !digestPattern.test(row.replayFingerprint) ||
       !row.eventId || row.eventId.trim() !== row.eventId || row.eventId.length > 200 ||
@@ -31,9 +33,16 @@ export async function prepareLineDerivedCommand(row: Receipt,
   const bindingDigest = await lineDerivedBindingDigest(row.binding);
   return {
     key: JSON.stringify([row.scope, row.charId, bindingDigest, row.eventId]),
-    nonce: crypto.randomUUID(),
     scope: row.scope, charId: row.charId, bindingDigest, eventId: row.eventId,
-    action, state: 'pending',
+  };
+}
+
+export async function prepareLineDerivedCommand(row: Receipt,
+    action: LineDerivedCommandAction): Promise<LineDerivedPendingCommand | undefined> {
+  const origin = await prepareLineDerivedEventOrigin(row);
+  if (!origin) return undefined;
+  return {
+    ...origin, nonce: crypto.randomUUID(), action, state: 'pending',
     ...(row.derivedReviewRevision === undefined ? {} : { localReceiptRevision: row.derivedReviewRevision }),
   };
 }

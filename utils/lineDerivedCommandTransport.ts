@@ -1,5 +1,5 @@
 import { lineAuthHeaders, type LineChannelConfig } from './lineChannel';
-import { lineDerivedBindingDigest, type LineDerivedPendingCommand, type LineDerivedReviewedRevision } from './lineDerivedCommandQueue';
+import { lineDerivedBindingDigest, type LineDerivedEventOrigin, type LineDerivedPendingCommand, type LineDerivedReviewedRevision } from './lineDerivedCommandQueue';
 import { safeLineHttpsUrl } from './lineProvider';
 
 type Result = 'synced' | 'retry' | 'needs-confirmation' | 'superseded';
@@ -16,15 +16,18 @@ type Session = { url: string; live: () => boolean; bindingVersion: string;
 const validRevision = (value: unknown): value is number => typeof value === 'number' &&
   Number.isSafeInteger(value) && value >= 0 && value < Number.MAX_SAFE_INTEGER;
 
-function validCommand(command: Readonly<LineDerivedPendingCommand>) {
-  return !(command.state !== 'pending' || !digest(command.scope) || !digest(command.bindingDigest) ||
-      !command.charId || !actions.has(command.action) ||
-      !/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(command.nonce) ||
-      !command.eventId || command.eventId.trim() !== command.eventId || command.eventId.length > 200 ||
-      command.key !== JSON.stringify([command.scope, command.charId, command.bindingDigest, command.eventId]));
+function validOrigin(origin: Readonly<LineDerivedEventOrigin>) {
+  return digest(origin.scope) && digest(origin.bindingDigest) && !!origin.charId &&
+    !!origin.eventId && origin.eventId.trim() === origin.eventId && origin.eventId.length <= 200 &&
+    origin.key === JSON.stringify([origin.scope, origin.charId, origin.bindingDigest, origin.eventId]);
 }
 
-async function openBoundSession(command: Readonly<LineDerivedPendingCommand>, getBinding: GetBinding,
+function validCommand(command: Readonly<LineDerivedPendingCommand>) {
+  return validOrigin(command) && command.state === 'pending' && actions.has(command.action) &&
+    /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(command.nonce);
+}
+
+async function openBoundSession(command: Readonly<LineDerivedEventOrigin>, getBinding: GetBinding,
   stillCurrent: BeforeAction, fetchFn: typeof fetch): Promise<Session | { error: Failure }> {
   const { config, localBinding } = getBinding();
   const url = config.workerUrl.trim().replace(/\/+$/, '');
@@ -51,6 +54,46 @@ async function openBoundSession(command: Readonly<LineDerivedPendingCommand>, ge
   return { url, init, live, bindingVersion: proof.bindingVersion };
 }
 
+export type LineDerivedReceiverObservation =
+  | { status: 'observed'; originKey: string; revision: number; excluded: boolean }
+  | { status: 'deleted'; originKey: string }
+  | { status: Failure };
+
+/** Read only a positively verified event from the same Worker binding.
+ * A failed request, unknown event, or stale receipt is never a withdrawal.
+ */
+export async function observeLineDerivedReceiverState(
+  origin: Readonly<LineDerivedEventOrigin>,
+  getBinding: GetBinding,
+  stillCurrent: BeforeAction,
+  fetchFn: typeof fetch = fetch,
+): Promise<LineDerivedReceiverObservation> {
+  if (!validOrigin(origin)) return { status: 'needs-confirmation' };
+  try {
+    const session = await openBoundSession(origin, getBinding, stillCurrent, fetchFn);
+    if ('error' in session) return { status: session.error };
+    const { url, init, bindingVersion, live } = session;
+    if (!live()) return { status: 'needs-confirmation' };
+    const query = new URLSearchParams({ lineSourceScope: origin.scope, eventId: origin.eventId });
+    const response = await fetchFn(url + '/memory-sync/line-event?' + query, {
+      ...init, headers: { ...init.headers, 'X-Memory-Binding': bindingVersion },
+    });
+    if (!response.ok) return { status: disposition(response.status) };
+    const state = await response.json().catch(() => null);
+    if (state?.ok !== true || state.protocol !== protocol || state.lineSourceScope !== origin.scope ||
+        state.eventId !== origin.eventId) return { status: 'needs-confirmation' };
+    const deleted = state.deleted === true && !Object.hasOwn(state, 'revision') && !Object.hasOwn(state, 'excluded');
+    if (!deleted && (Object.hasOwn(state, 'deleted') || !validRevision(state.revision) || typeof state.excluded !== 'boolean'))
+      return { status: 'needs-confirmation' };
+    if (!await stillCurrent()) return { status: 'superseded' };
+    if (!live()) return { status: 'needs-confirmation' };
+    return deleted ? { status: 'deleted', originKey: origin.key } :
+      { status: 'observed', originKey: origin.key, revision: state.revision, excluded: state.excluded };
+  } catch {
+    return { status: 'retry' };
+  }
+}
+
 export type LineDerivedRevisionObservation =
   | { status: 'observed'; revision: number; excluded: boolean; review: LineDerivedReviewedRevision }
   | { status: Failure };
@@ -66,28 +109,11 @@ export async function observeLineDerivedRevision(
 ): Promise<LineDerivedRevisionObservation> {
   if (!validCommand(command) || command.action === 'delete' || command.expectedRevision !== undefined)
     return { status: 'needs-confirmation' };
-  try {
-    const session = await openBoundSession(command, getBinding, stillCurrent, fetchFn);
-    if ('error' in session) return { status: session.error };
-    const { url, init, bindingVersion, live } = session;
-    if (!live()) return { status: 'needs-confirmation' };
-    const query = new URLSearchParams({ lineSourceScope: command.scope, eventId: command.eventId });
-    const response = await fetchFn(url + '/memory-sync/line-event?' + query, {
-      ...init, headers: { ...init.headers, 'X-Memory-Binding': bindingVersion },
-    });
-    if (!response.ok) return { status: disposition(response.status) };
-    const state = await response.json().catch(() => null);
-    if (state?.ok !== true || state.deleted === true || state.protocol !== protocol || state.lineSourceScope !== command.scope ||
-        state.eventId !== command.eventId || !validRevision(state.revision) || typeof state.excluded !== 'boolean')
-      return { status: 'needs-confirmation' };
-    if (!await stillCurrent()) return { status: 'superseded' };
-    if (!live()) return { status: 'needs-confirmation' };
-    return { status: 'observed', revision: state.revision, excluded: state.excluded,
-      review: { key: command.key, nonce: command.nonce, action: command.action, revision: state.revision,
-        localReceiptRevision: command.localReceiptRevision ?? 0 } };
-  } catch {
-    return { status: 'retry' };
-  }
+  const observation = await observeLineDerivedReceiverState(command, getBinding, stillCurrent, fetchFn);
+  if (observation.status === 'deleted') return { status: 'needs-confirmation' };
+  if (observation.status !== 'observed') return observation;
+  return { status: 'observed', revision: observation.revision, excluded: observation.excluded, review: { key: command.key, nonce: command.nonce, action: command.action,
+    revision: observation.revision, localReceiptRevision: command.localReceiptRevision ?? 0 } };
 }
 
 /** Isolated transport contract; no callers, automatic draining, or credentials on disk.
