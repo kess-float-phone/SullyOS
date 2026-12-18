@@ -117,6 +117,8 @@ export interface LineSnapshot {
   memoryPalaceInjection?: string;
   recallSummary?: string;
   lastInteractionTs?: number;
+  /** 世界認知（T-27）：瀏覽器依同一份設定預算的場景片段，Worker 原樣拼入。 */
+  worldCognitionText?: { linePrivate?: string; lineGroup?: string; threadsPublic?: string };
 }
 
 export interface LineOutboxRow {

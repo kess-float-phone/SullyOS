@@ -222,6 +222,26 @@ expect(groupSystem).toContain('回覆要像真人传讯息一样短');
 expect(groupSystem).not.toContain('一对一私讯');
 });
 
+it('世界認知（T-27）：快照片段依 LINE 私訊／群聊分場景拼入，無片段不變', () => {
+const char = makeChar();
+const snapshot: LineSnapshot = {
+version: 1, characterId: char.id, snapshotVersion: 1, uploadedAt: FIXED_NOW,
+char: char as unknown as LineCharacter,
+user: { name: 'Kess', bio: ''},
+recentMessages: [],
+lastInteractionTs: FIXED_NOW - 3600 * 1000,
+worldCognitionText: { linePrivate: '【世界認知】私訊版', lineGroup: '【世界認知】群聊版', threadsPublic: '【世界認知】公開版' },
+};
+const dmSystem = String(buildLineCharacterRequest(snapshot, [{ role: 'user', content: '在嗎' }])[0].content);
+expect(dmSystem).toContain('【世界認知】私訊版');
+expect(dmSystem).not.toContain('群聊版');
+const groupSystem = String(buildLineCharacterRequest(snapshot, [{ role: 'user', content: 'Kess：在嗎' }], { group: true })[0].content);
+expect(groupSystem).toContain('【世界認知】群聊版');
+expect(groupSystem).not.toContain('私訊版');
+const bareSystem = String(buildLineCharacterRequest({ ...snapshot, worldCognitionText: undefined }, [{ role: 'user', content: '在嗎' }])[0].content);
+expect(bareSystem).not.toContain('【世界認知】');
+});
+
 it('CPU 實測：大份快照組裝耗時（回報用；10ms 是 Workers 免費方案上限）', () => {
 const bigBooks: MountedWorldbook[] = [];
 for (let b = 0; b < 17; b += 1) {
