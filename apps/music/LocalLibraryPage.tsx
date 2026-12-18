@@ -10,6 +10,8 @@ import { useConfirmDialog } from '../../hooks/useConfirmDialog';
 import { trackEvent } from '../../utils/analytics';
 import { C, Sparkle, MizuHeader, BokehBg, MiniPlayer } from './MusicUI';
 import { AUDIO_FILE_ACCEPT, LocalTrack, deleteLocalTrack, importLocalTracks, listLocalTracks, localTrackToSong } from '../../utils/localMusic';
+import { AddToMyPlaylistSheet } from './MyPlaylistsPage';
+import { myPlaylistSongFromSong, type MyPlaylistSong } from '../../utils/myPlaylists';
 
 interface Props {
   onBack: () => void;
@@ -24,6 +26,8 @@ const LocalLibraryPage: React.FC<Props> = ({ onBack, onOpenPlayer }) => {
     listeningTogetherWith, removeListeningPartner, forgetLocalFile,
   } = useMusic();
   const [tracks, setTracks] = useState<LocalTrack[] | null>(null);
+  // 本機歌「＋」加入我的歌單 sheet（T-43）
+  const [addToMyPlaylistSong, setAddToMyPlaylistSong] = useState<MyPlaylistSong | null>(null);
   const [importing, setImporting] = useState(false);
   const inputRef = useRef<HTMLInputElement | null>(null);
   // addToast 每次渲染都是新的，收进 ref，免得 reload 跟着反复触发
@@ -106,6 +110,7 @@ const LocalLibraryPage: React.FC<Props> = ({ onBack, onOpenPlayer }) => {
       <input ref={inputRef} type="file" accept={AUDIO_FILE_ACCEPT} multiple hidden onChange={onPick} />
 
       <div className="relative z-10 flex-1 overflow-y-auto pb-24 px-3 pt-3 shizuku-scrollbar">
+        {current?.source === 'youtube' && <div aria-hidden="true" className="shrink-0" style={{ height: 246 }} />}
         {tracks?.length === 0 && (
           <div className="text-center mt-16 space-y-4">
             <Sparkle size={24} className="mx-auto" color={C.glow} delay={0} />
@@ -155,6 +160,16 @@ const LocalLibraryPage: React.FC<Props> = ({ onBack, onOpenPlayer }) => {
                 </span>
               </button>
               <button
+                type="button"
+                aria-label={`加入我的歌單 ${s.name}`}
+                title="加入我的歌單"
+                onClick={() => setAddToMyPlaylistSong(myPlaylistSongFromSong(s))}
+                className="text-[11px] px-1.5 py-0.5 rounded shrink-0 transition-colors"
+                style={{ color: C.primary }}
+              >
+                ＋
+              </button>
+              <button
                 onClick={() => void remove(s)}
                 className="text-[10px] px-1.5 py-0.5 rounded shrink-0 transition-colors"
                 style={{ color: C.faint }}
@@ -184,6 +199,13 @@ const LocalLibraryPage: React.FC<Props> = ({ onBack, onOpenPlayer }) => {
         />
       )}
       {confirmDialog}
+      {addToMyPlaylistSong && (
+        <AddToMyPlaylistSheet
+          song={addToMyPlaylistSong}
+          onClose={() => setAddToMyPlaylistSong(null)}
+          onToast={addToast}
+        />
+      )}
     </div>
   );
 };

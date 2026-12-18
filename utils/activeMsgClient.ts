@@ -20,6 +20,7 @@ import { ReiClient, classifyClientStateWrite } from '@rei-standard/amsg-client';
 import { createCloudDataSession } from './amsgCloudData';
 import {
   AMSG_CRON_TRIGGER_EVENT,
+  AMSG_GLOBAL_CONFIG_EVENT,
   createAmsgGlobalDisabledError,
   isAmsg2GloballyEnabled,
   isAmsg2WorkerActive,
@@ -28,6 +29,8 @@ import {
   writeMasterPausedCron,
 } from './amsgGlobalGate';
 import { resolveWorkerFetchBase } from './amsgRelay';
+import { InstantGroupCapabilityCache, type InstantGroupSupport } from './instantGroupCapability';
+import { SESSION_SPACE_ID } from './userSpaces';
 import { captureCloudOwnerGenerations, rememberCloudOwnerGeneration, stampCloudWrite, captureCloudWriteCheck, invalidateCloudOwnerWrites } from './amsgCloudOwnerGeneration';
 import {
   ActiveMsg2CharacterConfig,
@@ -638,6 +641,20 @@ export const mayHaveCreatedBackgroundJob = (error: unknown): boolean =>
 
 let cachedClientEntry: { key: string; promise: ReturnType<typeof createAndInitClient> } | null = null;
 
+const instantGroupCapabilities = new InstantGroupCapabilityCache();
+const instantGroupConnectionKey = (config: ActiveMsg2GlobalConfig): string | null => {
+  if (!isAmsg2WorkerActive(config) || !config.userId || !config.initializedAt) return null;
+  return JSON.stringify([SESSION_SPACE_ID, config.userId, config.workerUrl, config.initializedAt,
+    config.serverToken, config.useRelay || false, config.useRelay ? config.relayToken : null]);
+};
+
+if (typeof window !== 'undefined') {
+  window.addEventListener(AMSG_GLOBAL_CONFIG_EVENT, event => {
+    const config = (event as CustomEvent<ActiveMsg2GlobalConfig>).detail;
+    if (config) instantGroupCapabilities.select(instantGroupConnectionKey(config));
+  });
+}
+
 /**
  * 作废握手缓存，下一次调用重新 get-user-key。
  *
@@ -646,7 +663,10 @@ let cachedClientEntry: { key: string; promise: ReturnType<typeof createAndInitCl
  * 可能已经不是刚才那把」的动作（重新连接、清空云端状态）都得先过这里，否则缓存里
  * 那条 client 握着旧密钥，加密调用发出去 worker 一条都解不开。
  */
-const invalidateClientCache = () => { cachedClientEntry = null; };
+const invalidateClientCache = () => {
+  cachedClientEntry = null;
+  instantGroupCapabilities.reset();
+};
 
 const createAndInitClient = async (config: ActiveMsg2GlobalConfig) => {
   const client = createClient(config);
@@ -2546,6 +2566,8 @@ const fetchWithAuthRaw = async (
   const headers = new Headers(init.headers);
   if (config.serverToken) headers.set('X-Client-Token', config.serverToken);
   headers.set('X-User-Id', config.userId);
+  const observeGroup = path === 'config-check' && init.method === 'GET'
+    ? instantGroupCapabilities.observe(instantGroupConnectionKey(config)) : undefined;
 
   const { body, gzipped } = await maybeGzipRequestBody(init.body);
   if (gzipped) headers.set('Content-Encoding', 'gzip');
@@ -2559,8 +2581,11 @@ const fetchWithAuthRaw = async (
       body,
     });
     status = response.status;
-    return { status, body: await safeResponseJson(response) };
+    const responseBody = await safeResponseJson(response);
+    observeGroup?.(response.redirected ? 0 : status, responseBody);
+    return { status, body: responseBody };
   } catch (error) {
+    observeGroup?.(0);
     const normalized = normalizeActiveMsgApiError(error, phase, config.workerUrl);
     // 响应体读不成 JSON 时（平台回的 HTML 错误页）状态码只剩这一处还知道，挂在错误上交给要分辨它的调用方。
     if (status !== undefined) (normalized as unknown as Record<string, unknown>)[HTTP_STATUS_PROP] = status;
@@ -4462,6 +4487,27 @@ export const ActiveMsgClient = {
     return (await this.probeInstantChatSupportDetailed(options)).supported === true;
   },
 
+  /** Read-only group handshake. The foreground group flow has no cloud submission path in this slice. */
+  async probeInstantGroupSupport(): Promise<InstantGroupSupport | null> {
+    try {
+      const config = await ActiveMsgStore.getGlobalConfig();
+      const key = instantGroupConnectionKey(config);
+      const connection = instantGroupCapabilities.select(key);
+      if (!connection) return null;
+      const cached = instantGroupCapabilities.read(connection);
+      if (cached !== undefined) return cached;
+
+      await fetchWithAuthRaw('config-check', config, {
+        method: 'GET', cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(5000),
+      }, '群聊背景能力探測');
+      const current = await ActiveMsgStore.getGlobalConfig();
+      if (instantGroupConnectionKey(current) !== key) return null;
+      return instantGroupCapabilities.read(connection) ?? null;
+    } catch {
+      return null;
+    }
+  },
+
   /**
    * 同上，但把「这次到底问到了什么」一并交出来。发消息路上的重探要靠它区分
    * 「确认跑不动」（该提示去更新 Worker）和「这一刻连不上」（多半是网络，等会儿自己好）。
@@ -4746,6 +4792,7 @@ export const ActiveMsgClient = {
       // 用户刚把后端升上去，接下来这几分钟每一轮消化还是照着升级前那句「不支持」在前台
       // 跑那一两分钟的整理，页面一关就死。
       forgetBackgroundJobProbe();
+      instantGroupCapabilities.reset();
       // Both startup auto-update and the Settings button use this path. Refresh
       // capabilities without a new handshake; a rollout still in progress is
       // checked again by requireAnthropicWorker before its next native request.

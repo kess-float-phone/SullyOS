@@ -2,7 +2,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useOS } from '../context/OSContext';
 import { useMusic, Song } from '../context/MusicContext';
-import { youtubeSearchItemToTrack, type YouTubeSearchItem } from '../utils/youtubeMusic';
+import { musicTrackToSong, youtubeSearchItemToTrack, type YouTubeSearchItem } from '../utils/youtubeMusic';
 import { DB } from '../utils/db';
 import { trackEvent } from '../utils/analytics';
 import { Crosshair, Gear, Play as PlayIcon, Pause as PauseIcon } from '@phosphor-icons/react';
@@ -12,11 +12,14 @@ import {
   SubActions, FIELD_BORDER,
 } from './music/MusicUI';
 import CharacterPlaylistPage from './music/CharacterPlaylistPage';
+import MyPlaylistsPage, { AddToMyPlaylistSheet } from './music/MyPlaylistsPage';
+import { myPlaylistSongFromYouTubeItem, type MyPlaylistSong } from '../utils/myPlaylists';
 import LocalLibraryPage from './music/LocalLibraryPage';
 import YouTubeConnectPanel from './music/YouTubeConnectPanel';
 import AppleMusicSearchPanel from './music/AppleMusicSearchPanel';
 import LyricVersionSheet from './music/LyricVersionSheet';
-import { YOUTUBE_PLAYER_BOTTOM } from '../components/os/YoutubeMiniPlayer';
+import { YOUTUBE_PLAYER_BOTTOM, YOUTUBE_PLAYER_RESERVE } from '../components/os/YoutubeMiniPlayer';
+import { setMusicSubview } from '../utils/musicPlayerSurface';
 import { guessSongFromYouTube } from '../utils/lrclib';
 import { shareOrDownloadBlob } from '../utils/shareExport';
 
@@ -28,7 +31,7 @@ const fmtTime = (s: number) => {
   return `${m}:${ss.toString().padStart(2, '0')}`;
 };
 
-type View = 'search' | 'settings' | 'player' | 'local' | 'youtube' | 'playlists';
+type View = 'search' | 'settings' | 'player' | 'local' | 'youtube' | 'playlists' | 'my-playlists';
 
 /** 一起听 — 用户主动邀请角色一起听当前这首。
  * 角色加入后会在聊天里收到这首歌（经 ListeningSession 进 prompt），
@@ -124,6 +127,8 @@ const MusicApp: React.FC = () => {
   const [showYtKey, setShowYtKey] = useState(false);
   // YouTube 搜歌状态
   const [ytResults, setYtResults] = useState<YouTubeSearchItem[]>([]);
+  // 搜尋結果「＋」加入我的歌單 sheet（T-43）
+  const [addToMyPlaylistSong, setAddToMyPlaylistSong] = useState<MyPlaylistSong | null>(null);
   const [ytSearching, setYtSearching] = useState(false);
   // 把对轴入口和单曲循环按钮移到 SubActions 里，避免散乱
   // 下载本地生成的歌曲到本地文件系统
@@ -257,21 +262,6 @@ const MusicApp: React.FC = () => {
           <div className="flex items-center gap-1">
             <button
               type="button"
-              onClick={() => setView('playlists')}
-              className="px-2.5 py-1 rounded-full text-[10px] transition-all whitespace-nowrap shrink-0"
-              style={{ color: C.primary, border: `1px solid ${C.primary}40`, background: C.glass }}
-            >
-              角色歌單
-            </button>
-            <button
-              onClick={() => setView('local')}
-              className="px-2.5 py-1 rounded-full text-[10px] transition-all whitespace-nowrap shrink-0"
-              style={{ color: C.primary, border: `1px solid ${C.primary}40`, background: C.glass }}
-            >
-              本機音樂
-            </button>
-            <button
-              type="button"
               aria-label="音樂設定"
               onClick={() => setView('settings')}
               className="p-1.5 rounded-full transition-all shrink-0"
@@ -282,6 +272,30 @@ const MusicApp: React.FC = () => {
           </div>
         }
       />
+      {current?.source === 'youtube' && <div aria-hidden="true" className="shrink-0" style={{ height: YOUTUBE_PLAYER_RESERVE }} />}
+      {/* 四分類入口並排（T-43）：我的歌單／角色歌單／本機音樂／YouTube 搜尋（本頁） */}
+      <div className="grid grid-cols-4 gap-1.5 px-5 pb-2 relative z-10" role="group" aria-label="音樂分類">
+        {([
+          { label: '我的歌單', view: 'my-playlists' as View, active: false },
+          { label: '角色歌單', view: 'playlists' as View, active: false },
+          { label: '本機音樂', view: 'local' as View, active: false },
+          { label: 'YouTube 搜尋', view: 'search' as View, active: true },
+        ]).map(cat => (
+          <button
+            key={cat.label}
+            type="button"
+            aria-pressed={cat.active}
+            onClick={() => setView(cat.view)}
+            className="truncate whitespace-nowrap rounded-full px-1 py-1.5 text-[11px] transition-all"
+            title={cat.label}
+            style={cat.active
+              ? { color: 'white', background: C.primary, border: `1px solid ${C.primary}` }
+              : { color: C.primary, border: `1px solid ${C.primary}40`, background: C.glass }}
+          >
+            {cat.label}
+          </button>
+        ))}
+      </div>
       {usesAppleMusic ? <AppleMusicSearchPanel developerToken={cfg.appleMusicDeveloperToken ?? ''}
         openSettings={() => setView('settings')} current={current} characters={characters} playSong={playSong} disconnect={disconnectAppleMusic} /> : <>
       <SearchBar value={keyword} onChange={setKeyword} onSearch={doYouTubeSearch} searching={ytSearching} />
@@ -316,17 +330,30 @@ const MusicApp: React.FC = () => {
           </div>
         )}
         {ytResults.map(item => (
-          <SongRow
-            key={item.videoId}
-            name={item.title}
-            artists={item.channelTitle}
-            album="YouTube"
-            albumPic={item.coverUrl}
-            duration={fmtTime(item.durationSec || 0)}
-            isVip={false}
-            isActive={current?.videoId === item.videoId}
-            onClick={() => playYoutubeResult(item)}
-          />
+          <div key={item.videoId} className="flex items-center">
+            <div className="min-w-0 flex-1">
+              <SongRow
+                name={item.title}
+                artists={item.channelTitle}
+                album="YouTube"
+                albumPic={item.coverUrl}
+                duration={fmtTime(item.durationSec || 0)}
+                isVip={false}
+                isActive={current?.videoId === item.videoId}
+                onClick={() => playYoutubeResult(item)}
+              />
+            </div>
+            <button
+              type="button"
+              aria-label={`加入我的歌單 ${item.title}`}
+              title="加入我的歌單"
+              onClick={() => setAddToMyPlaylistSong(myPlaylistSongFromYouTubeItem(item))}
+              className="shrink-0 rounded-full px-2 py-1 text-sm leading-none"
+              style={{ color: C.primary, border: `1px solid ${C.primary}40`, background: C.glass }}
+            >
+              ＋
+            </button>
+          </div>
         ))}
       </div>
 
@@ -347,6 +374,13 @@ const MusicApp: React.FC = () => {
           onKickCompanion={charId => { removeListeningPartner(charId); trackEvent('结束和角色的一起听'); }}
           charsWithSong={charsWithSong}
           regenStatus={isCurrentRegenerating ? regeneratingStatus : undefined}
+        />
+      )}
+      {addToMyPlaylistSong && (
+        <AddToMyPlaylistSheet
+          song={addToMyPlaylistSong}
+          onClose={() => setAddToMyPlaylistSong(null)}
+          onToast={addToast}
         />
       )}
     </div>
@@ -598,6 +632,7 @@ const MusicApp: React.FC = () => {
         <BokehBg />
         <MizuHeader title="設定" onBack={() => setView('search')} />
         <div className="flex-1 overflow-y-auto px-4 py-4 space-y-5 text-sm relative z-10 shizuku-scrollbar">
+          {current?.source === 'youtube' && <div aria-hidden="true" className="shrink-0" style={{ height: YOUTUBE_PLAYER_RESERVE }} />}
           <fieldset className="rounded-2xl p-3.5 shizuku-glass space-y-2">
             <legend>線上音樂來源</legend>
             <label className="mr-4"><input type="radio" name="music-source"
@@ -671,13 +706,17 @@ const MusicApp: React.FC = () => {
   // 播放頁沒歌可放（例如按了 YouTube 播放器的 X 停掉）就顯示搜尋頁，不留一張沒有返回鍵的空白頁。
   const page = view === 'player' && !current ? 'search' : view;
 
+  // 子視圖信號給 PhoneShell 的 YouTube 宿主：播放主頁全寬，其他子視圖精簡收合。
+  useEffect(() => { setMusicSubview(page); }, [page]);
+  useEffect(() => () => setMusicSubview('search'), []);
+
   return (
     <div className="absolute inset-0 overflow-hidden">
       {page === 'search' && renderSearch()}
       {page === 'player' && renderPlayer()}
       {page === 'settings' && renderSettings()}
       {page === 'youtube' && (
-        <YouTubeConnectPanel onBack={() => setView('search')} />
+        <YouTubeConnectPanel onBack={() => setView('search')} reserveYouTubeSpace={current?.source === 'youtube'} />
       )}
       {page === 'playlists' && (
         <CharacterPlaylistPage
@@ -688,6 +727,28 @@ const MusicApp: React.FC = () => {
             const opened = await queueYoutubeTrack(track, { autoplay: true });
             if (opened) setView('player');
             return opened;
+          }}
+          onPlayPlaylist={async (tracks) => {
+            if (!tracks.length) return false;
+            // 整單播放沿用既有佇列：整份換成這份歌單的可播放曲目，從第一首播。
+            const songs = tracks.map(musicTrackToSong);
+            await playSong(songs[0], { replaceQueue: songs, startIdx: 0 });
+            setView('player');
+            return true;
+          }}
+        />
+      )}
+      {page === 'my-playlists' && (
+        <MyPlaylistsPage
+          reserveYouTubeSpace={current?.source === 'youtube'}
+          currentSong={current}
+          onBack={() => setView('search')}
+          onToast={addToast}
+          onPlayQueue={async (queue, startIdx) => {
+            if (!queue.length) return;
+            // 整單連續播放沿用既有佇列：整份換成這份歌單的可播放曲目，從 startIdx 播。
+            await playSong(queue[startIdx], { replaceQueue: queue, startIdx });
+            setView('player');
           }}
         />
       )}
