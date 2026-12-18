@@ -1,5 +1,5 @@
 import { spaceDatabaseName, SESSION_SPACE_ID } from './userSpaces';
-import { isLineMemoryDeletionKey, type LineMemoryBackupTombstones, type LineMemoryDeletionKey } from './lineMemoryBackup';
+import { isLineReplayFingerprint, isLineReplayDecision, isLineMemoryDeletionKey, type LineMemoryBackupTombstones, type LineMemoryDeletionKey, type LineMemoryReplayBackup, type LineMemoryReplayDecision } from './lineMemoryBackup';
 import type { LineOutboxImportRow } from './lineOutboxImport';
 
 export type State = 'pending' | 'excluded' | 'running' | 'lock' | 'provider' | 'empty'
@@ -22,10 +22,10 @@ export interface Receipt {
   original?: string;
 }
 
-// The inbox is outside AetherOS_Data. Only exact node-deletion keys are portable; receipts are never exported.
+// The inbox is outside AetherOS_Data. Backups carry only node keys and event decisions, never receipts.
 function open(space = SESSION_SPACE_ID) {
   return new Promise<IDBDatabase>((resolve, reject) => {
-    const req = indexedDB.open(spaceDatabaseName('SullyLineInbox', space), 2);
+    const req = indexedDB.open(spaceDatabaseName('SullyLineInbox', space), 3);
     req.onupgradeneeded = () => {
       if (!req.result.objectStoreNames.contains('receipts')) {
         const store = req.result.createObjectStore('receipts', { keyPath: 'key' });
@@ -37,6 +37,8 @@ function open(space = SESSION_SPACE_ID) {
         req.result.createObjectStore('deletedReceiptIds');
       if (!req.result.objectStoreNames.contains('deletedMemoryNodeIds'))
         req.result.createObjectStore('deletedMemoryNodeIds');
+      if (!req.result.objectStoreNames.contains('lineReplayDecisions'))
+        req.result.createObjectStore('lineReplayDecisions');
     };
     req.onerror = () => reject(req.error);
     req.onsuccess = () => resolve(req.result);
@@ -48,7 +50,7 @@ async function transaction<T>(work: (store: IDBObjectStore, finish: (value:T)=>v
   const db = await open(space);
   try {
     return await new Promise<T>((resolve, reject) => {
-      const tx = db.transaction(['receipts', 'deletedReceiptIds', 'deletedMemoryNodeIds'],'readwrite');
+      const tx = db.transaction(['receipts', 'deletedReceiptIds', 'deletedMemoryNodeIds', 'lineReplayDecisions'],'readwrite');
       let result: T;
       tx.oncomplete = () => resolve(result);
       tx.onabort = () => reject(tx.error || Error('LINE 收件交易中止'));
@@ -76,17 +78,21 @@ export async function receive(row: LineOutboxImportRow, scope: string, charId: s
     const tombstone = store.transaction.objectStore('deletedReceiptIds').get(tombstoneKey);
     tombstone.onsuccess = () => {
       if (tombstone.result === true) return finish({id: row.id, inserted: false});
-      const get = store.get(key);
-      get.onsuccess = () => {
-        const old = get.result as Receipt | undefined;
-        if (old && (old.eventId !== row.eventId || (importMemory && old.state !== 'opted_out' && old.digest !== digest))) return store.transaction.abort();
-        if (!old) {
-          const state = !allowed ? 'excluded' : !importMemory ? 'opted_out' : row.content.length > 5000 ? 'over_limit' : 'pending';
-          store.add({ key, scope, charId, binding, eventId:row.eventId, outboxId:row.id,
-            state, digest, eventAt: row.createdAt, text: state === 'pending' ? row.content : undefined, expires:state === 'pending' ? Date.now()+RECEIPT_TTL_MS : undefined,
-            attempts:0, due:state === 'pending' ? 0 : -1 } satisfies Receipt);
-        }
-        finish({id:row.id, inserted:!old});
+      const replay = store.transaction.objectStore('lineReplayDecisions').get(tombstoneKey);
+      replay.onsuccess = () => {
+        const excluded = allowed && (replay.result as LineMemoryReplayDecision | undefined)?.[2] === true;
+        const get = store.get(key);
+        get.onsuccess = () => {
+          const old = get.result as Receipt | undefined;
+          if (old && (old.eventId !== row.eventId || (importMemory && old.state !== 'opted_out' && old.digest !== digest))) return store.transaction.abort();
+          if (!old) {
+            const state = !allowed ? 'excluded' : (!importMemory || excluded) ? 'opted_out' : row.content.length > 5000 ? 'over_limit' : 'pending';
+            store.add({ key, scope, charId, binding, eventId:row.eventId, outboxId:row.id,
+              state, digest: excluded ? undefined : digest, original: excluded && importMemory && row.content.length <= 5000 ? row.content : undefined, eventAt: row.createdAt, text: state === 'pending' ? row.content : undefined, expires:state === 'pending' ? Date.now()+RECEIPT_TTL_MS : undefined,
+              attempts:0, due:state === 'pending' ? 0 : -1 } satisfies Receipt);
+          }
+          finish({id:row.id, inserted:!old});
+        };
       };
     };
   });
@@ -99,22 +105,53 @@ export function receipts(charId: string) {
   });
 }
 
-export function claim(scope:string, charId:string, binding:string) {
-  return transaction<Receipt | undefined>((store, finish) => {
-    const prefix = [scope, charId, binding];
-    const req = store.index('due').openCursor(IDBKeyRange.bound([...prefix,0],[...prefix,Date.now()]));
-    req.onsuccess = () => {
-      const cursor = req.result;
-      if (!cursor) return finish(undefined);
-      const job:Receipt = cursor.value;
-      if (!job.text || !['pending','provider','lock'].includes(job.state)) return store.transaction.abort();
-      job.state = 'running';
-      job.due = -1;
-      job.attempts++;
-      cursor.update(job);
-      finish(job);
-    };
-  });
+export async function claim(scope: string, charId: string, binding: string): Promise<Receipt | undefined> {
+  const range = () => IDBKeyRange.bound([scope, charId, binding, 0], [scope, charId, binding, Date.now()]);
+  for (;;) {
+    // WebCrypto awaits outside the IDB transaction. Recheck the candidate before claiming.
+    const candidate = await transaction<Receipt | undefined>((store, finish) => {
+      const req = store.index('due').get(range());
+      req.onsuccess = () => finish(req.result);
+    });
+    if (!candidate) return undefined;
+    const hash = await tombstoneId(candidate.key);
+    const result = await transaction<Receipt | null>((store, finish) => {
+      const req = store.get(candidate.key);
+      req.onsuccess = () => {
+        const row = req.result as Receipt | undefined;
+        if (!row || row.scope !== scope || row.charId !== charId || row.binding !== binding
+          || row.due !== candidate.due || row.attempts !== candidate.attempts || row.digest !== candidate.digest
+          || row.due < 0 || row.due > Date.now()) return finish(null);
+        if (!row.text || !['pending','provider','lock'].includes(row.state)) return store.transaction.abort();
+        const deleted = store.transaction.objectStore('deletedReceiptIds').get(hash);
+        deleted.onsuccess = () => {
+          if (deleted.result === true) {
+            store.delete(row.key);
+            return finish(null);
+          }
+          const decision = store.transaction.objectStore('lineReplayDecisions').get(hash);
+          decision.onsuccess = () => {
+            if ((decision.result as LineMemoryReplayDecision | undefined)?.[2] === true) {
+              row.original = row.original ?? row.text;
+              row.state = 'opted_out';
+              row.due = -1;
+              delete row.text;
+              delete row.digest;
+              delete row.expires;
+              store.put(row);
+              return finish(null);
+            }
+            row.state = 'running';
+            row.due = -1;
+            row.attempts++;
+            store.put(row);
+            finish(row);
+          };
+        };
+      };
+    });
+    if (result) return result;
+  }
 }
 
 export function settle(job:Receipt, state:State, nodes?:string[]) {
@@ -239,17 +276,65 @@ export function retainLineMemoryDeletionKeys(keys: readonly LineMemoryDeletionKe
   }, space);
 }
 
+function putReplayDecision(store: IDBObjectStore, hash: string, excluded: boolean) {
+  const decisions = store.transaction.objectStore('lineReplayDecisions');
+  const req = decisions.get(hash);
+  req.onsuccess = () => {
+    const previous = req.result as LineMemoryReplayDecision | undefined;
+    const revision = (previous?.[1] ?? (excluded ? 0 : 1)) + 1;
+    if (!Number.isSafeInteger(revision)) return store.transaction.abort();
+    decisions.put([hash, revision, excluded] satisfies LineMemoryReplayDecision, hash);
+  };
+}
+
+export function retainLineMemoryReplayBackup(replay: LineMemoryReplayBackup, space = SESSION_SPACE_ID) {
+  return transaction<void>((store, finish) => {
+    const decisions = store.transaction.objectStore('lineReplayDecisions');
+    const deleted = store.transaction.objectStore('deletedReceiptIds');
+    for (const hash of replay.deleted) deleted.put(true, hash);
+    for (const incoming of replay.decisions) {
+      const req = decisions.get(incoming[0]);
+      req.onsuccess = () => {
+        const current = req.result as LineMemoryReplayDecision | undefined;
+        // Equal concurrent revisions resolve conservatively to exclusion.
+        if (!current || incoming[1] > current[1] || (incoming[1] === current[1] && incoming[2] && !current[2]))
+          decisions.put(incoming, incoming[0]);
+      };
+    }
+    finish();
+  }, space);
+}
+
 export async function exportLineMemoryTombstones(space = SESSION_SPACE_ID): Promise<LineMemoryBackupTombstones | undefined> {
   const db = await open(space);
   try {
-    const nodes = await new Promise<LineMemoryDeletionKey[]>((resolve, reject) => {
-      const tx = db.transaction('deletedMemoryNodeIds');
-      const req = tx.objectStore('deletedMemoryNodeIds').getAllKeys();
-      req.onsuccess = () => resolve(req.result.filter(isLineMemoryDeletionKey));
-      req.onerror = () => reject(req.error);
-      tx.onabort = () => reject(tx.error);
+    const snapshot = await new Promise<{nodes: unknown[]; deleted: unknown[]; decisions: unknown[]; legacy: string[]}>((resolve, reject) => {
+      const tx = db.transaction(['deletedMemoryNodeIds', 'deletedReceiptIds', 'lineReplayDecisions', 'receipts']);
+      const nodes = tx.objectStore('deletedMemoryNodeIds').getAllKeys();
+      const deleted = tx.objectStore('deletedReceiptIds').getAllKeys();
+      const decisions = tx.objectStore('lineReplayDecisions').getAll();
+      const legacy: string[] = [];
+      const cursor = tx.objectStore('receipts').openCursor();
+      cursor.onsuccess = () => {
+        const row = cursor.result?.value as Receipt | undefined;
+        if (!row) return;
+        if (row.state === 'opted_out' && typeof row.original === 'string' && row.eventId
+          && row.key === JSON.stringify([row.scope, row.charId, 'event', row.eventId]))
+          legacy.push(row.key);
+        cursor.result!.continue();
+      };
+      tx.oncomplete = () => resolve({nodes: nodes.result, deleted: deleted.result, decisions: decisions.result, legacy});
+      tx.onerror = tx.onabort = () => reject(tx.error);
     });
-    return nodes.length ? { version: 1, nodes } : undefined;
+    const nodes = snapshot.nodes.filter(isLineMemoryDeletionKey);
+    const deleted = snapshot.deleted.filter(isLineReplayFingerprint);
+    const decisions = new Map(snapshot.decisions.filter(isLineReplayDecision).map(row => [row[0], row]));
+    for (const key of snapshot.legacy) {
+      const hash = await tombstoneId(key);
+      if (!decisions.has(hash)) decisions.set(hash, [hash, 1, true]);
+    }
+    const replay = deleted.length || decisions.size ? {deleted, decisions: [...decisions.values()]} : undefined;
+    return nodes.length || replay ? {version: 1, nodes, ...(replay ? {replay} : {})} : undefined;
   } finally { db.close(); }
 }
 
@@ -268,7 +353,8 @@ export async function readSuppressedLineMemoryNodeIds(charId: string): Promise<S
 
 /** One message excluded from memory by the user: keep the quote and the dedup
  * row, never claim it again. Same compare-and-swap as removal. */
-export function excludeLineMemoryReceipt(job: Receipt) {
+export async function excludeLineMemoryReceipt(job: Receipt) {
+  const hash = await tombstoneId(job.key);
   return transaction<void>((store, finish) => {
     const request = store.get(job.key);
     request.onsuccess = () => {
@@ -286,6 +372,7 @@ export function excludeLineMemoryReceipt(job: Receipt) {
       delete row.digest;
       delete row.nodes;
       if (quote !== undefined) row.original = quote;
+      putReplayDecision(store, hash, true);
       store.put(row);
       finish();
     };
@@ -298,6 +385,7 @@ export async function includeLineMemoryReceipt(job: Receipt) {
   const quote = job.original;
   if (job.state !== 'opted_out' || quote === undefined) throw Error('這筆不能恢復');
   const digest = await contentDigest(quote);
+  const hash = await tombstoneId(job.key);
   return transaction<void>((store, finish) => {
     const request = store.get(job.key);
     request.onsuccess = () => {
@@ -309,6 +397,7 @@ export async function includeLineMemoryReceipt(job: Receipt) {
       // A quote is only kept from a pending text, which was already within the 5000-character limit.
       Object.assign(row, { state: 'pending', text: quote, digest, expires: Date.now() + RECEIPT_TTL_MS, attempts: 0, due: 0 });
       delete row.nodes;
+      putReplayDecision(store, hash, false);
       store.put(row);
       finish();
     };
