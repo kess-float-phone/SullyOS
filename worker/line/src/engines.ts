@@ -27,7 +27,7 @@ import { buildLineCharacterRequest, buildThreadsCharacterRequest } from './conte
 import { getBotConfig, getSnapshot, type SqlExecutor } from './db';
 import { truncateLineReply } from './line-protocol';
 import { ensureProactiveSchema, extractJsonObject, listMemoryContext, sendProactivePush, taipeiParts, upsertMemoryItems, type ProactiveEnv } from './proactive';
-import { ensureThreadsSchema, stateGet, stateSet, workerTokenOk, type ThreadsEnv } from './threads';
+import { ensureThreadsSchema, formatHerThreadsPosts, listHerRecentThreadsPosts, stateGet, stateSet, workerTokenOk, type ThreadsEnv } from './threads';
 import type { D1Database, LineEnv } from './types';
 
 export type EnginesEnv = LineEnv & ThreadsEnv & ProactiveEnv;
@@ -294,8 +294,6 @@ export interface SocialSuggestResult {
     dryRun?: boolean;
 }
 
-interface HerPostRow { id: string; text: string; media_type: string | null; permalink: string | null; posted_at: number }
-
 /**
  * 從她最近的 Threads 貼文（D1 threads_posts，account='her'）挑一則她會喜歡的、
  * 值得分享給她的（其實是他反過來分享給她看），起草 LINE 私訊。
@@ -307,10 +305,7 @@ export async function suggestSocialShare(
 ): Promise<SocialSuggestResult> {
     const fetchFn = deps.fetchFn ?? fetch;
     await ensureEnginesSchema(env.DB);
-    const { results } = await env.DB.prepare(
-        `SELECT id, text, media_type, permalink, posted_at FROM threads_posts
-         WHERE account = 'her' ORDER BY posted_at DESC LIMIT 5`,
-    ).bind().all<HerPostRow>();
+    const results = await listHerRecentThreadsPosts(env.DB, 5);
     if (results.length === 0) {
         return { ok: false, postId: null, postText: null, draft: null, reason: 'no_her_posts', dryRun: true };
     }
@@ -320,7 +315,7 @@ export async function suggestSocialShare(
     const snapshot = await getSnapshot(env.DB, characterId, env.LINE_MEMORY_CUTOVER_MS !== undefined);
     if (!snapshot) return { ok: false, postId: null, postText: null, draft: null, reason: 'no_snapshot', dryRun: true };
 
-    const list = results.map((p, i) => `${i + 1}. [${p.id}] ${p.text.trim() || '（無文字，只有媒體）'}${p.permalink ? `（${p.permalink}）` : ''}`).join('\n');
+    const list = formatHerThreadsPosts(results);
     const task = [
         '以下是她最近在 Threads 發的貼文（她自己的公開貼文，不是私訊）：',
         list,
