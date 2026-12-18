@@ -2,18 +2,26 @@
  * The single YouTube host lives outside the keyed app stage. Never move its iframe
  * between DOM nodes: ordinary reparenting destroys the iframe's browsing context.
  */
-import React, { useLayoutEffect, useRef, useState } from 'react';
+import React, { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { X } from '@phosphor-icons/react';
 import { useOS } from '../../context/OSContext';
 import { useMusic } from '../../context/MusicContext';
 import { trackEvent } from '../../utils/analytics';
 import { AppID } from '../../types';
+import {
+  YOUTUBE_COMPACT_WIDTH,
+  getMusicSubview,
+  resolveYoutubePlayerMode,
+  subscribeMusicSubview,
+} from '../../utils/musicPlayerSurface';
 
 const MIN_SIZE = 200;
 const MIN_FOOTER = 42;
 const TOP = 52;
 /** 播放器下緣離 --chrome-top 的距離。蓋在播放器下面的全螢幕面板（例如選歌詞版本）要從這裡往下排。 */
 export const YOUTUBE_PLAYER_BOTTOM = TOP + MIN_SIZE + MIN_FOOTER;
+/** 子視圖在頁首下方預留的高度（影片＋控制列＋4px 間隔），與播放頁一致。 */
+export const YOUTUBE_PLAYER_RESERVE = MIN_SIZE + MIN_FOOTER + 4;
 
 const YoutubeMiniPlayer: React.FC = () => {
   const { activeApp } = useOS();
@@ -27,7 +35,15 @@ const YoutubeMiniPlayer: React.FC = () => {
   const availableRef = useRef(false);
   const [fits, setFits] = useState(false);
   const videoId = current?.source === 'youtube' ? current.videoId : undefined;
-  const supported = activeApp === AppID.Music || activeApp === AppID.Chat;
+  // Music 子視圖信號：播放主頁全寬，其他子視圖與聊天室精簡收合（寬度收至 200 下限，
+  // 影片不縮小、不隱藏）；搜尋／本地頁的控制走頁內既有 MiniPlayer。
+  const musicSubview = useSyncExternalStore(subscribeMusicSubview, getMusicSubview, getMusicSubview);
+  const mode = resolveYoutubePlayerMode(
+    activeApp === AppID.Music ? 'music' : activeApp === AppID.Chat ? 'chat' : 'other',
+    musicSubview,
+  );
+  const compact = mode === 'compact';
+  const supported = mode !== 'hidden';
 
   useLayoutEffect(() => {
     function measure() {
@@ -72,7 +88,7 @@ const YoutubeMiniPlayer: React.FC = () => {
       window.visualViewport?.removeEventListener('resize', measure);
       window.visualViewport?.removeEventListener('scroll', measure);
     };
-  }, [registerYoutubePlayerContainer, supported, videoId]);
+  }, [registerYoutubePlayerContainer, supported, videoId, compact]);
 
   useLayoutEffect(() => {
     if (fits && availableRef.current && supported && videoId && document.visibilityState === 'visible') {
@@ -83,11 +99,11 @@ const YoutubeMiniPlayer: React.FC = () => {
   useLayoutEffect(() => () => registerYoutubePlayerContainer(null), [registerYoutubePlayerContainer]);
 
   return (
-    <div ref={wrapRef} data-youtube-player-surface
+    <div ref={wrapRef} data-youtube-player-surface data-youtube-player-mode={mode}
       className="absolute left-1/2 z-[54] -translate-x-1/2 pointer-events-none"
       style={{
         top: `calc(var(--chrome-top, 0px) + ${TOP}px)`,
-        width: 'min(calc(100% - 24px), 384px)',
+        width: compact ? YOUTUBE_COMPACT_WIDTH : 'min(calc(100% - 24px), 384px)',
         visibility: supported && videoId && fits ? 'visible' : 'hidden',
       }}
     >
@@ -100,7 +116,7 @@ const YoutubeMiniPlayer: React.FC = () => {
           <p className="min-w-0 flex-1 truncate" role="status" title={youtubePlaybackIssue ?? undefined}>
             {youtubePlaybackIssue ?? (playing ? current?.name : '沒開始播放？點一下影片或「播放」。')}
           </p>
-          {videoId && <a href={`https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}`} target="_blank" rel="noopener noreferrer"
+          {videoId && !compact && <a href={`https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}`} target="_blank" rel="noopener noreferrer"
             className="shrink-0 rounded px-2 py-2">原影片</a>}
           <button type="button" aria-label="停止播放並關閉"
             onClick={() => {
