@@ -2,6 +2,7 @@ import { DB } from './db';
 import { deleteLineLegacyArchiveRows, lineImportLock, listLineLegacyArchive } from './lineLegacyMigration';
 import { excludeLineMemoryReceipt, includeLineMemoryReceipt, lineQuoteLabel, receipts, removeLineMemoryReceipt, suppressRemovedLineMemoryNodes, type Receipt, type State } from './lineReceipts';
 import { SESSION_SPACE_ID } from './userSpaces';
+import { markLineSnapshotDirty } from './lineSnapshotSync';
 import { MemoryNodeDB } from './memoryPalace/db';
 import { deleteNodeAndLinkedArchive } from './memoryPalace/linkedArchiveDeletion';
 import type { MemoryNode } from './memoryPalace/types';
@@ -153,6 +154,8 @@ async function deleteMatching(charId: string, ids: readonly string[], exact: boo
             await removeLineMemoryReceipt(item.source);
         }
         await deleteLineLegacyArchiveRows(charId, selected.flatMap(item => 'archiveId' in item ? [item.archiveId] : []));
+        // The Worker's owner 1:1 history skips deleted turns once the new tombstones are uploaded.
+        markLineSnapshotDirty('line-memory-deleted');
         return selected.length;
     });
 }
@@ -175,6 +178,7 @@ async function changeEach(charId: string, ids: readonly string[], allowed: (row:
         for (const item of includeVerifiedReplays(all, selected, allowed)) {
             if ('source' in item) await change(item);
         }
+        markLineSnapshotDirty('line-memory-excluded');
         return selected.length;
     });
 }

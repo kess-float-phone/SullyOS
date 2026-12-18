@@ -27,6 +27,30 @@ export async function readVerifiedOwnerDmHistory(
   return results.reverse();
 }
 
+const sha256 = async (text: string) => Array.from(
+  new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))),
+  byte => byte.toString(16).padStart(2, '0')).join('');
+
+/** Drops turns the owner deleted or excluded in the App. A tombstone is the hash of the App's
+ *  receipt key, [scope, characterId, kind, eventId], so it can only match a row carrying that
+ *  same scope and character; rows without a scope are kept, never guessed. A reply goes with
+ *  the quote it answers (same LINE event), or on its own reply tombstone. */
+export async function withoutReplayTombstones(
+  rows: LineOutboxRow[], characterId: string, tombstones?: readonly string[],
+): Promise<LineOutboxRow[]> {
+  if (!tombstones?.length) return rows;
+  const blocked = new Set(tombstones);
+  const hit = async (row: LineOutboxRow, kind: 'event' | 'reply') => !!row.memory_scope && !!row.line_event_id
+    && blocked.has(await sha256(JSON.stringify([row.memory_scope, characterId, kind, row.line_event_id])));
+  const drop = new Set<number>();
+  const droppedEvents = new Set<string>();
+  for (const row of rows) if (row.role === 'user' && await hit(row, 'event')) { drop.add(row.id); droppedEvents.add(row.line_event_id!); }
+  for (const row of rows) {
+    if (row.role !== 'user' && ((row.line_event_id && droppedEvents.has(row.line_event_id)) || await hit(row, 'reply'))) drop.add(row.id);
+  }
+  return rows.filter(row => !drop.has(row.id));
+}
+
 export async function listVerifiedOwnerDmOutbox(
   db: SqlExecutor, characterId: string, ownerId: string, sinceMs: number, limit = 100, after?: OutboxCursor,
 ): Promise<LineOutboxRow[]> {
