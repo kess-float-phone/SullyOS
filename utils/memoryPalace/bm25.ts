@@ -225,3 +225,5 @@ export function bm25SearchDualRun(
 
     return naive;
 }
+
+// engine-guard 驗證用註解（測試 PR，勿合併）。
