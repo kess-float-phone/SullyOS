@@ -265,3 +265,46 @@ it('rotates lease generations on reclaim and never leases or cancels past the ha
     f.sqlite.close();
   }
 });
+
+it('orders ticket-bound pre-cancel before submit without consuming a group slot or sequence', async () => {
+  const f = fixture();
+  try {
+    const request = round();
+    const claim = await ticket(f.admission, request);
+    expect(await f.admission.cancelWithTicket(otherOwner, request, claim)).toBe('invalid_ticket');
+    expect(await f.createDevice(otherDeployment).cancelWithTicket(owner, request, claim)).toBe('invalid_ticket');
+    f.abortNextBatch();
+    await expect(f.admission.cancelWithTicket(owner, request, claim)).rejects.toThrow('fixture transaction aborted');
+    expect(f.sqlite.prepare('SELECT round_id FROM sully_instant_group_pre_cancels').all()).toEqual([]);
+    expect(await f.admission.cancelWithTicket(owner, request, claim)).toBe('cancelled');
+    expect(await f.admission.cancelWithTicket(owner, request, claim)).toBe('already_cancelled');
+    expect(await f.admission.submit(owner, request, claim)).toEqual({ code: 'cancelled' });
+    const changed = { ...request, digest: 'b'.repeat(64) };
+    expect(await f.admission.submit(owner, changed, await ticket(f.admission, changed))).toEqual({ code: 'round_id_conflict' });
+    expect(await f.admission.claimLease(owner, groupId, request.roundId)).toBeNull();
+    const next = round();
+    expect(await f.admission.submit(owner, next, await ticket(f.admission, next))).toMatchObject({ receipt: { groupSeq: 1 } });
+    f.advance(7 * day);
+    expect(await f.admission.submit(owner, request, claim)).toEqual({ code: 'gone' });
+  } finally {
+    f.sqlite.close();
+  }
+});
+
+it('uses a single cancellation path when submit wins and refuses a new pre-cancel after ticket expiry', async () => {
+  const f = fixture();
+  try {
+    const request = round();
+    const claim = await ticket(f.admission, request);
+    const neverSubmitted = round();
+    const unusedTicket = await ticket(f.admission, neverSubmitted);
+    await f.admission.submit(owner, request, claim);
+    f.advance(10 * minute);
+    expect(await f.admission.cancelWithTicket(owner, neverSubmitted, unusedTicket)).toBe('gone');
+    expect(await f.admission.cancelWithTicket(owner, request, claim)).toBe('cancelled');
+    expect(await f.admission.submit(owner, request, claim)).toMatchObject({ receipt: { status: 'cancelled' } });
+    expect(f.sqlite.prepare('SELECT round_id FROM sully_instant_group_pre_cancels').all()).toEqual([]);
+  } finally {
+    f.sqlite.close();
+  }
+});

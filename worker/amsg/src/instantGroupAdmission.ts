@@ -30,6 +30,11 @@ export const INSTANT_GROUP_ADMISSION_SCHEMA = `
     PRIMARY KEY (deployment_id, owner_id, group_id, round_id),
     UNIQUE (deployment_id, owner_id, group_id, group_seq)
   );
+  CREATE TABLE sully_instant_group_pre_cancels (
+    deployment_id TEXT NOT NULL, owner_id TEXT NOT NULL, group_id TEXT NOT NULL, round_id TEXT NOT NULL,
+    digest TEXT NOT NULL, cancelled_at INTEGER NOT NULL,
+    PRIMARY KEY (deployment_id, owner_id, group_id, round_id)
+  );
   CREATE INDEX sully_instant_group_expiry ON sully_instant_group_receipts(deployment_id, owner_id, group_id, expires_at);
   CREATE TRIGGER sully_instant_group_advance_seq AFTER INSERT ON sully_instant_group_receipts
   BEGIN
@@ -51,7 +56,7 @@ type Ticket = Awaited<ReturnType<typeof encryptPayload>>;
 type Rejection = 'unsupported_protocol' | 'invalid_round' | 'invalid_ticket' | 'group_not_found'
   | 'stale_group_base' | 'round_id_conflict' | 'gone';
 
-type Admission = { code: Rejection } | { code: 'group_busy'; groupSeq: number } | {
+type Admission = { code: Rejection | 'cancelled' } | { code: 'group_busy'; groupSeq: number } | {
   code: 'accepted'; replay: boolean; receipt: {
     roundId: string; groupSeq: number; status: 'accepted' | 'cancelled' | 'expired'; acceptedAt: number; expiresAt: number;
   };
@@ -87,6 +92,17 @@ export function createInstantGroupAdmission(db: AdmissionDb, options: {
   const scope = (owner: string, groupId: string, roundId: string) => [deployment, owner, groupId, roundId];
   const whereScope = 'deployment_id = ? AND owner_id = ? AND group_id = ? AND round_id = ?';
 
+  async function readTicket(owner: string, round: GroupRoundRequest, ticket: Ticket) {
+    try {
+      const claims: GroupRoundRequest & { owner: string; expiresAt: number } = await decryptPayload(ticket, await ticketKey(owner));
+      return claims?.owner === owner && claims.groupId === round.groupId && claims.roundId === round.roundId
+        && claims.digest === round.digest && claims.baseVersion === round.baseVersion
+        && claims.protocolVersion === round.protocolVersion && Number.isSafeInteger(claims.expiresAt) ? claims : null;
+    } catch {
+      return null;
+    }
+  }
+
   // These methods are internal to the isolated lifecycle harness. An authenticated
   // worker adapter must supply the owner; never derive it from the request body.
   return {
@@ -120,6 +136,44 @@ export function createInstantGroupAdmission(db: AdmissionDb, options: {
       return 'expired' as const;
     },
 
+    // One transaction orders a ticket-bound cancel against submit on the same round.
+    // A pre-cancel does not allocate a sequence, consume a slot, or store any input.
+    async cancelWithTicket(owner: string, round: GroupRoundRequest, ticket: Ticket) {
+      if (round.protocolVersion !== INSTANT_GROUP_PROTOCOL_V1) return 'unsupported_protocol' as const;
+      if (!validRound(round)) return 'invalid_round' as const;
+      const claims = await readTicket(owner, round, ticket);
+      if (!claims) return 'invalid_ticket' as const;
+      const at = now();
+      const { groupId, roundId, digest } = round;
+      const keys = scope(owner, groupId, roundId);
+      const [acceptedChange, preChange, accepted, pre] = await db.batch([
+        db.prepare(`UPDATE sully_instant_group_receipts
+          SET cancelled_at = ?, lease_until = NULL, lease_generation = lease_generation + 1
+          WHERE ${whereScope} AND digest = ? AND cancelled_at IS NULL AND expires_at > ?
+          RETURNING round_id`).bind(at, ...keys, digest, at),
+        db.prepare(`INSERT INTO sully_instant_group_pre_cancels
+          (deployment_id, owner_id, group_id, round_id, digest, cancelled_at)
+          SELECT deployment_id, owner_id, group_id, ?, ?, ? FROM sully_instant_groups
+          WHERE deployment_id = ? AND owner_id = ? AND group_id = ? AND ? < ?
+            AND NOT EXISTS (SELECT 1 FROM sully_instant_group_receipts WHERE ${whereScope})
+          ON CONFLICT DO NOTHING RETURNING round_id`)
+          .bind(roundId, digest, at, deployment, owner, groupId, at, claims.expiresAt, ...keys),
+        db.prepare(`SELECT digest, cancelled_at, expires_at FROM sully_instant_group_receipts WHERE ${whereScope}`).bind(...keys),
+        db.prepare(`SELECT digest, cancelled_at FROM sully_instant_group_pre_cancels WHERE ${whereScope}`).bind(...keys),
+      ]);
+      const receipt = accepted.results[0] as Pick<ReceiptRow, 'digest' | 'cancelled_at' | 'expires_at'> | undefined;
+      const tombstone = pre.results[0] as { digest: string; cancelled_at: number } | undefined;
+      if (receipt) {
+        if (at >= (receipt.cancelled_at ?? receipt.expires_at) + TERMINAL_RECEIPT_MS) return 'gone' as const;
+        if (receipt.digest !== digest) return 'round_id_conflict' as const;
+        if (receipt.cancelled_at === null) return 'expired' as const;
+        return acceptedChange.results.length ? 'cancelled' as const : 'already_cancelled' as const;
+      }
+      if (!tombstone || at >= tombstone.cancelled_at + TERMINAL_RECEIPT_MS) return 'gone' as const;
+      if (tombstone.digest !== digest) return 'round_id_conflict' as const;
+      return preChange.results.length ? 'cancelled' as const : 'already_cancelled' as const;
+    },
+
     async issueTicket(owner: string, round: GroupRoundRequest): Promise<
       { code: Rejection } | { code: 'ticket'; ticket: Ticket; expiresAt: number }
     > {
@@ -143,21 +197,13 @@ export function createInstantGroupAdmission(db: AdmissionDb, options: {
       if (!validRound(round)) return { code: 'invalid_round' };
       const { groupId, roundId, digest, baseVersion, protocolVersion } = round;
 
-      let claims: GroupRoundRequest & { owner: string; expiresAt: number };
-      try {
-        claims = await decryptPayload(ticket, await ticketKey(owner));
-      } catch {
-        return { code: 'invalid_ticket' };
-      }
-      if (claims?.owner !== owner || claims.groupId !== groupId || claims.roundId !== roundId || claims.digest !== digest
-        || claims.baseVersion !== baseVersion || claims.protocolVersion !== protocolVersion || !Number.isSafeInteger(claims.expiresAt)) {
-        return { code: 'invalid_ticket' };
-      }
+      const claims = await readTicket(owner, round, ticket);
+      if (!claims) return { code: 'invalid_ticket' };
 
       const acceptedAt = now();
       // D1 batch runs in a single transaction. The conditional INSERT takes the slot,
       // persists the receipt and advances the group's sequence via the trigger together.
-      const [insert, state] = await db.batch([
+      const [insert, state, pre] = await db.batch([
         db.prepare(`INSERT INTO sully_instant_group_receipts
           (deployment_id, owner_id, group_id, round_id, digest, group_seq, accepted_at, expires_at)
           SELECT deployment_id, owner_id, group_id, ?, ?, group_seq + 1, ?, ? FROM sully_instant_groups AS g
@@ -165,9 +211,10 @@ export function createInstantGroupAdmission(db: AdmissionDb, options: {
             AND NOT EXISTS (SELECT 1 FROM sully_instant_group_receipts AS r
               WHERE r.deployment_id = g.deployment_id AND r.owner_id = g.owner_id AND r.group_id = g.group_id
                 AND (r.round_id = ? OR (r.cancelled_at IS NULL AND r.expires_at > ?)))
+            AND NOT EXISTS (SELECT 1 FROM sully_instant_group_pre_cancels WHERE ${whereScope})
           RETURNING round_id`)
           .bind(roundId, digest, acceptedAt, acceptedAt + ROUND_MS, deployment, owner, groupId, baseVersion, acceptedAt,
-            claims.expiresAt, roundId, acceptedAt),
+            claims.expiresAt, roundId, acceptedAt, ...scope(owner, groupId, roundId)),
         db.prepare(`SELECT g.base_version, r.digest, r.group_seq, r.accepted_at, r.expires_at, r.cancelled_at,
             (SELECT group_seq FROM sully_instant_group_receipts
               WHERE deployment_id = g.deployment_id AND owner_id = g.owner_id AND group_id = g.group_id
@@ -176,7 +223,14 @@ export function createInstantGroupAdmission(db: AdmissionDb, options: {
             ON r.deployment_id = g.deployment_id AND r.owner_id = g.owner_id AND r.group_id = g.group_id AND r.round_id = ?
           WHERE g.deployment_id = ? AND g.owner_id = ? AND g.group_id = ?`)
           .bind(acceptedAt, roundId, deployment, owner, groupId),
+        db.prepare(`SELECT digest, cancelled_at FROM sully_instant_group_pre_cancels WHERE ${whereScope}`)
+          .bind(...scope(owner, groupId, roundId)),
       ]);
+      const tombstone = pre.results[0] as { digest: string; cancelled_at: number } | undefined;
+      if (tombstone) {
+        if (acceptedAt >= tombstone.cancelled_at + TERMINAL_RECEIPT_MS) return { code: 'gone' };
+        return { code: tombstone.digest === digest ? 'cancelled' : 'round_id_conflict' };
+      }
       const inserted = insert.results.length > 0;
       const group = state.results[0] as ({ base_version: string; active_seq: number | null } & (
         ReceiptRow | { expires_at: null }
