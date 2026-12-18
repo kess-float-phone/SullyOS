@@ -4,6 +4,7 @@ import CharacterApiPanel from '../components/character/CharacterApiPanel';
 import CharacterSettingsSection from '../components/character/CharacterSettingsSection';
 import ProfileTextField from '../components/character/ProfileTextField';
 import CharacterStatsPanel from '../components/character/CharacterStatsPanel';
+import WorldCognitionEditor from '../components/character/WorldCognitionEditor';
 import { characterRemark } from '../utils/characterRemark';
 import { useLocalBackHandler } from '../hooks/useLocalBackHandler';
 import { loadCharacterContextMessages } from '../utils/chatContextRange';
@@ -1503,6 +1504,10 @@ ${isInitialGeneration ? `
                                     placeholder="在這個世界裡，魔法是存在的..."
                                 />
                            </div>
+
+                           <CharacterSettingsSection title="進階 · 世界認知" summary={formData.worldCognition?.rules?.length ? `${formData.worldCognition.rules.length} 條規則（僅本地預覽）` : '未設定，維持原本行為'}>
+                               <WorldCognitionEditor characterId={formData.id} value={formData.worldCognition} onChange={(next) => handleChange('worldCognition', next)} />
+                           </CharacterSettingsSection>
 
                            <CharacterSettingsSection title="時間感知與時區" summary={formData.customTimezoneEnabled ? formData.customTimezone || '自訂時區' : '跟隨本機時區'}>
                            {/* 时间感知 & 时区：三个独立开关，可任意组合（聊天时间感知 / 自定义时区 / 线下时间感知） */}
