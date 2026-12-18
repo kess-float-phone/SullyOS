@@ -26,6 +26,21 @@ export interface PendingDiary {
     content: string;
     mood?: string;
     createdAt: number;
+    /** 写成功那条系统消息要带的 metadata（LINE 收件带 source/lineAction，重播靠它认出已写过）。 */
+    meta?: Record<string, unknown>;
+}
+
+/** 这种日记本配好了没有（跟写入、补打用同一个判断）。 */
+export function diaryServiceReady(kind: PendingDiary['kind'], realtimeConfig: RealtimeConfig | undefined): boolean {
+    if (kind === 'notion') return !!(realtimeConfig?.notionEnabled && realtimeConfig.notionApiKey && realtimeConfig.notionDatabaseId);
+    return !!(realtimeConfig?.feishuEnabled && realtimeConfig.feishuAppId && realtimeConfig.feishuAppSecret
+        && realtimeConfig.feishuBaseId && realtimeConfig.feishuTableId);
+}
+
+/** 本机接好的日记本（两个都接了取 Notion，和私聊教的顺序一样）；都没接返回 undefined。 */
+export function configuredDiaryKind(realtimeConfig: RealtimeConfig | undefined): PendingDiary['kind'] | undefined {
+    return diaryServiceReady('notion', realtimeConfig) ? 'notion'
+        : diaryServiceReady('feishu', realtimeConfig) ? 'feishu' : undefined;
 }
 
 function read(): PendingDiary[] {
@@ -47,12 +62,19 @@ function write(list: PendingDiary[]): void {
 }
 
 /** 预写: 真正发请求前先落盘. 返回 id, 写成功后用 removePendingDiary(id) 删掉. */
-export function enqueuePendingDiary(entry: Omit<PendingDiary, 'id' | 'createdAt'>): string {
-    const id = `${entry.charId}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+export function enqueuePendingDiary(entry: Omit<PendingDiary, 'id' | 'createdAt'> & { id?: string }): string {
+    const id = entry.id ?? `${entry.charId}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     const list = read();
+    // 给了固定 id（重播会再来一次）且已在队列里：不再排第二份。
+    if (entry.id && list.some((e) => e.id === id)) return id;
     list.push({ ...entry, id, createdAt: Date.now() });
     write(list);
     return id;
+}
+
+/** 確認某條真的落盤了（write 失敗只留 log）：交接方要靠它決定能不能確認收件。 */
+export function isPendingDiaryQueued(id: string): boolean {
+    return read().some((e) => e.id === id);
 }
 
 export function removePendingDiary(id: string): void {
@@ -71,7 +93,19 @@ export function hasPendingDiaries(): boolean {
  *  - 对应后端没配置 → 跳过 (留着, 等配置好).
  * 仅在前台 (visibilitychange→visible) / app 启动时调用.
  */
-export async function drainPendingDiaries(
+// 回前台、启动、LINE 收件都会排空；同时跑两趟会把同一条写两遍，所以一趟接一趟排队。
+let draining: Promise<void> = Promise.resolve();
+
+export function drainPendingDiaries(
+    realtimeConfig: RealtimeConfig | undefined,
+    onSaved?: (charId: string) => void,
+): Promise<void> {
+    const run = draining.then(() => drainOnce(realtimeConfig, onSaved));
+    draining = run.catch(() => {});
+    return run;
+}
+
+async function drainOnce(
     realtimeConfig: RealtimeConfig | undefined,
     onSaved?: (charId: string) => void,
 ): Promise<void> {
@@ -79,9 +113,11 @@ export async function drainPendingDiaries(
     if (list.length === 0) return;
 
     for (const entry of list) {
+        // 读队列之后才轮到这条：期间写入方自己写成删掉了，就别再写一遍。
+        if (!read().some((e) => e.id === entry.id)) continue;
         try {
             if (entry.kind === 'notion') {
-                if (!realtimeConfig?.notionEnabled || !realtimeConfig?.notionApiKey || !realtimeConfig?.notionDatabaseId) {
+                if (!diaryServiceReady('notion', realtimeConfig) || !realtimeConfig) {
                     continue; // 没配置, 留着
                 }
                 const r = await NotionManager.createDiaryPage(
@@ -90,7 +126,7 @@ export async function drainPendingDiaries(
                     { title: entry.title, content: entry.content, mood: entry.mood || undefined, characterName: entry.charName },
                 );
                 if (r.success) {
-                    await DB.saveMessage({ charId: entry.charId, role: 'system', type: 'text', content: `📔 ${entry.charName}写了一篇日记「${entry.title}」` } as any);
+                    await DB.saveMessage({ charId: entry.charId, role: 'system', type: 'text', content: `📔 ${entry.charName}写了一篇日记「${entry.title}」`, ...(entry.meta ? { metadata: entry.meta } : {}) } as any);
                     removePendingDiary(entry.id);
                     onSaved?.(entry.charId);
                 } else {
@@ -98,7 +134,7 @@ export async function drainPendingDiaries(
                     removePendingDiary(entry.id);
                 }
             } else {
-                if (!realtimeConfig?.feishuEnabled || !realtimeConfig?.feishuAppId || !realtimeConfig?.feishuAppSecret || !realtimeConfig?.feishuBaseId || !realtimeConfig?.feishuTableId) {
+                if (!diaryServiceReady('feishu', realtimeConfig) || !realtimeConfig) {
                     continue;
                 }
                 const r = await FeishuManager.createDiaryRecord(
@@ -109,7 +145,7 @@ export async function drainPendingDiaries(
                     { title: entry.title, content: entry.content, mood: entry.mood || undefined, characterName: entry.charName },
                 );
                 if (r.success) {
-                    await DB.saveMessage({ charId: entry.charId, role: 'system', type: 'text', content: `📒 ${entry.charName}写了一篇日记「${entry.title}」(飞书)` } as any);
+                    await DB.saveMessage({ charId: entry.charId, role: 'system', type: 'text', content: `📒 ${entry.charName}写了一篇日记「${entry.title}」(飞书)`, ...(entry.meta ? { metadata: entry.meta } : {}) } as any);
                     removePendingDiary(entry.id);
                     onSaved?.(entry.charId);
                 } else {

@@ -194,7 +194,7 @@ describe('LINE transport: Worker route + SQLite outbox + App IndexedDB transacti
     const f = await nativeFixture('e2e-native-event-fail', '2027-01-09');
     try {
       const write = vi.spyOn(DB, 'addChatCalendarEvent').mockRejectedValueOnce(new Error('fixture: calendar write failed'));
-      await expect(f.sync()).rejects.toThrow('沒存進時光契約');
+      await expect(f.sync()).rejects.toThrow('原生功能沒做完');
       expect(f.pending()).toHaveLength(2);
       expect(await f.events()).toEqual([]);
       expect(await f.notes()).toEqual([]);
@@ -213,7 +213,7 @@ describe('LINE transport: Worker route + SQLite outbox + App IndexedDB transacti
     const f = await nativeFixture('e2e-native-note-fail', '2030-01-09 19:30');
     try {
       const save = vi.spyOn(DB, 'saveMessage').mockRejectedValueOnce(new Error('fixture: note write failed'));
-      await expect(f.sync()).rejects.toThrow('沒存進時光契約');
+      await expect(f.sync()).rejects.toThrow('原生功能沒做完');
       expect(f.pending()).toHaveLength(2);
       const [proposal] = await f.events();
       expect(proposal).toMatchObject({ title: '一起看海', proposedAppointment: expect.objectContaining({ activity: '一起看海' }) });
@@ -236,7 +236,7 @@ describe('LINE transport: Worker route + SQLite outbox + App IndexedDB transacti
     const f = await nativeFixture('e2e-native-deleted', '2027-01-09');
     try {
       const write = vi.spyOn(DB, 'addChatCalendarEvent').mockRejectedValueOnce(new Error('fixture: calendar write failed'));
-      await expect(f.sync()).rejects.toThrow('沒存進時光契約');
+      await expect(f.sync()).rejects.toThrow('原生功能沒做完');
       write.mockRestore();
       const reply = (await f.messages()).find(r => r.role === 'assistant')!;
       await inbox.removeLineMemoryReceipt(reply);

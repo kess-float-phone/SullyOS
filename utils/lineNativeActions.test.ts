@@ -22,4 +22,23 @@ describe('parseLineNativeActions', () => {
     const many = Array.from({ length: 5 }, (_, i) => ({ type: 'add_event', title: `第${i}`, date: '2027-01-09' }));
     expect(parseLineNativeActions(many)).toHaveLength(3);
   });
+
+  it('T-01-2：日記與音樂驗過格式才收', () => {
+    const song = { title: '晴天', artists: '周杰倫' };
+    expect(parseLineNativeActions([
+      { type: 'diary', kind: 'notion', title: '海邊', mood: '開心', content: '第一行\n第二行' },
+      { type: 'music', verb: 'add_new', args: ['下雨天'], song },
+    ])).toEqual([
+      { type: 'diary', kind: 'notion', title: '海邊', mood: '開心', content: '第一行\n第二行' },
+      { type: 'music', verb: 'add_new', args: ['下雨天'], song },
+    ]);
+    expect(parseLineNativeActions([
+      { type: 'diary', kind: 'evernote', title: '', content: 'x' },
+      { type: 'diary', kind: 'notion', title: '', content: '' },
+      { type: 'diary', kind: 'notion', title: '', content: '字'.repeat(4001) },
+      { type: 'music', verb: 'delete', args: [], song },
+      { type: 'music', verb: 'add', args: ['偷塞|標籤'], song },
+      { type: 'music', verb: 'add', args: [], song: { title: '' } },
+    ])).toBeUndefined();
+  });
 });

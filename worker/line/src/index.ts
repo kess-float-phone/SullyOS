@@ -52,7 +52,7 @@ import { currentScope, project, protocolFor, readCutover, replaySourceForCharact
 // - 橘子汽水 OpenAI 相容端點是 /v1（/v1beta 是 Gemini 原生 API，沒有
 //   /chat/completions，會 404），見 llm.ts。
 
-import { splitLineNativeActions, withLineNativeActions, type LineNativeAction } from './nativeActions';
+import { splitLineNativeActions, splitPersistedLineReply, withLineNativeActions, type LineNativeAction, type LineNativeActionContext } from './nativeActions';
 import {
   buildPushPayload,
   buildReplyPayload,
@@ -67,7 +67,7 @@ import {
   verifyLineSignature,
   type ParsedLineEvent,
 } from './line-protocol';
-import { buildLineCharacterRequest, type ContextMessage } from './context';
+import { activeListeningSong, buildLineCharacterRequest, type ContextMessage } from './context';
 import { buildDialogueRequestBody, callLineChat, LlmError } from './llm';
 import { ensureProviderBindingPolicy, LineProviderError, readLineProvider, validateLineProvider, writeLineProvider } from './provider';
 import { analyseIncomingMedia, extractThreadsUrl } from './media';
@@ -578,11 +578,18 @@ export const processBurstRows = async (
     : !!ownerUserId && rows.every(row => activityLineRoute(row, env, ownerUserId)?.origin === 'line_dm');
   // T-01-1：只有她本人的 1 對 1 能讓角色用原生功能；其他地方標籤只剝不留。
   const nativeActionsAllowed = ownerDm && !isGroup;
+  // T-01-2：日記要她接好日記本；收歌要她此刻還在放歌（角色看到的那首跟著動作回 App 比對）。
+  const diaryKind = snapshot.diaryKind === 'notion' || snapshot.diaryKind === 'feishu' ? snapshot.diaryKind : undefined;
+  const listening = nativeActionsAllowed ? activeListeningSong(snapshot.listeningNow, now()) : null;
+  const nativeContext: LineNativeActionContext = nativeActionsAllowed ? {
+    diaryKind,
+    ...(listening ? { song: { title: listening.title, ...(listening.artists ? { artists: listening.artists } : {}) } } : {}),
+  } : {};
 
   // 恢復路徑：組裡已有生成的回覆，直接發，不重叫模型。
   const persistedRow = rows.find(r => r.generated_reply && r.generated_reply.trim());
   if (persistedRow) {
-    const native = splitLineNativeActions(persistedRow.generated_reply as string, nativeActionsAllowed);
+    const native = splitPersistedLineReply(persistedRow.generated_reply as string, nativeActionsAllowed);
     let replyText = truncateLineReply(native.text);
     const alreadyReply = await hasSentLog(env.DB, sendRow.id, 'reply');
     const alreadyPush = await hasSentLog(env.DB, sendRow.id, 'push');
@@ -658,7 +665,7 @@ export const processBurstRows = async (
       ], { burstCount: rows.length, group: isGroup,
         // T-36：她在 App 放的歌只進她本人的 1 對 1，群組、聊天室、其他人一律不帶。
         listeningNow: ownerDm && !isGroup ? snapshot.listeningNow : undefined, nowTs: now(),
-        nativeActions: nativeActionsAllowed });
+        nativeActions: nativeActionsAllowed, nativeDiary: nativeContext.diaryKind });
   let carriedGroupActivity = false;
   if (route && activityScope) {
     const at = now();
@@ -682,7 +689,7 @@ export const processBurstRows = async (
     const result = await callLineChat(env, characterId, buildBody, fetchFn, { retryDelays: deps.retryDelays, keepNativeActions: nativeActionsAllowed });
     deps.log?.('llm_done', { attempts: result.attempts });
     // 簡短硬上限：超過 150 字截到最後一個完整句尾再發，不斷在句中、不合併成大氣泡。
-    const native = splitLineNativeActions(result.text, nativeActionsAllowed);
+    const native = splitLineNativeActions(result.text, nativeActionsAllowed, nativeContext);
     replyText = truncateLineReply(native.text);
     nativeActions = native.actions;
   } catch (error) {

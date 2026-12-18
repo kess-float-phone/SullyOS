@@ -114,6 +114,22 @@ describe('SnapshotSyncService', () => {
     expect(withConfig).not.toContain('SYNTHETIC-ROLE-TOKEN');
   });
 
+  it('T-01-2：接上日記本就重推快照並帶上種類；沒接時指紋與快照都不帶', async () => {
+    const sync = await loadSync();
+    expect(sync.computeLineSnapshotFingerprint(state, channel, [], [], undefined, undefined)).toBe(sync.computeLineSnapshotFingerprint(state, channel));
+    sync.requestLineSnapshotSync('app-open');
+    await flush();
+    expect(uploadLineSnapshot).toHaveBeenCalledTimes(1);
+    expect(buildLineSnapshot.mock.calls[0][7]).toBeNull();
+    localStorage.setItem('os_realtime_config', JSON.stringify({ notionEnabled: true, notionApiKey: 'k', notionDatabaseId: 'd' }));
+    try {
+      sync.requestLineSnapshotSync('app-open');
+      await flush();
+      expect(uploadLineSnapshot).toHaveBeenCalledTimes(2);
+      expect(buildLineSnapshot.mock.calls[1][7]).toBe('notion');
+    } finally { localStorage.removeItem('os_realtime_config'); }
+  });
+
   it('新歸檔一則記憶就重推快照', async () => {
     const sync = await loadSync();
     sync.requestLineSnapshotSync('app-open');
