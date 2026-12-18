@@ -1,6 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
+  YOUTUBE_CHAT_PLAYER_TOP,
+  YOUTUBE_CHAT_RESERVE,
+  YOUTUBE_COMPACT_HEIGHT,
   YOUTUBE_COMPACT_WIDTH,
+  YOUTUBE_PLAYER_TOP,
+  youtubeCompactLetterbox,
   getMusicSubview,
   resolveYoutubePlayerMode,
   setMusicSubview,
@@ -81,6 +86,25 @@ describe('T-38 跨 App 播放器模式', () => {
 
   it('收合寬度不低於影片 200×200 下限', () => {
     expect(YOUTUBE_COMPACT_WIDTH).toBeGreaterThanOrEqual(200);
+    expect(YOUTUBE_COMPACT_HEIGHT).toBeGreaterThanOrEqual(200);
+  });
+
+  it('T-51：16:9 影片在 200×200 槽上下黑邊各約 43.75，控制列 42 疊得進下黑邊', () => {
+    const { videoHeight, barHeight } = youtubeCompactLetterbox();
+    expect(videoHeight).toBeCloseTo(112.5);
+    expect(barHeight).toBeCloseTo(43.75);
+    expect(barHeight).toBeGreaterThanOrEqual(42);
+    // 非 16:9 不產生負黑邊。
+    expect(youtubeCompactLetterbox(9 / 16).barHeight).toBe(0);
+    expect(youtubeCompactLetterbox(4 / 3).barHeight).toBeCloseTo(25);
+  });
+
+  it('T-51：聊天室播放器下移避開頂欄/token，訊息預留蓋住播放器下緣', () => {
+    expect(YOUTUBE_CHAT_PLAYER_TOP).toBeGreaterThan(YOUTUBE_PLAYER_TOP);
+    // 頂欄 min-height 96：播放器上緣須在其下。
+    expect(YOUTUBE_CHAT_PLAYER_TOP).toBeGreaterThanOrEqual(96);
+    // 預留＋頂欄底緣（約 chrome+64）須達播放器下緣（104+200）再加間隔。
+    expect(YOUTUBE_CHAT_RESERVE + 64).toBeGreaterThanOrEqual(YOUTUBE_CHAT_PLAYER_TOP + YOUTUBE_COMPACT_HEIGHT);
   });
 
   it('子視圖信號：寫入通知訂閱者，同值不重複通知，取消訂閱後不再通知', () => {

@@ -82,6 +82,7 @@ import { claimLargeImageRoundNotice, LARGE_IMAGE_ROUND_NOTICE } from '../utils/c
 import { loadChatInputPreferences, saveChatInputPreferences } from '../utils/chatInputPreferences';
 import InstantChatRouteNotice from '../components/chat/InstantChatRouteNotice';
 import { loadMusicPlaybackSnapshot, useMusic } from '../context/MusicContext';
+import { YOUTUBE_CHAT_RESERVE } from '../utils/musicPlayerSurface';
 import { acquireChatReply } from '../utils/chatReplyLock';
 import { getThinkingChainSettings } from '../utils/thinkingChainPrompt';
 import { recordRecallReceipt } from '../utils/memoryPalace/recallReceipts';
@@ -4186,7 +4187,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
              />}
 
             <StreamingVoiceBar state={streamingVoice.state} onStop={stopStreamingVoice} />
-            <div ref={scrollRef} {...tailProfileGesture} onScroll={handleChatScroll} onClick={() => setShowPanel('none')} className="sully-chat-messages flex-1 min-h-0 min-w-0 overflow-y-auto overflow-x-hidden overscroll-contain pt-6 pb-6 no-scrollbar" style={{ backgroundImage: activeTheme.type === 'custom' && activeTheme.user.backgroundImage ? 'none' : undefined }}>
+            <div ref={scrollRef} {...tailProfileGesture} onScroll={handleChatScroll} onClick={() => setShowPanel('none')} className="sully-chat-messages flex-1 min-h-0 min-w-0 overflow-y-auto overflow-x-hidden overscroll-contain pt-6 pb-6 no-scrollbar" style={{ backgroundImage: activeTheme.type === 'custom' && activeTheme.user.backgroundImage ? 'none' : undefined, paddingTop: musicCurrent?.source === 'youtube' ? YOUTUBE_CHAT_RESERVE : undefined }}>
                 <ChatSubtitleLayer enabled={translationEnabled && translationExpanded && translationStyle === 'subtitle'} settings={subtitleSettings}>
                 {windowedFocusMsgId !== null && (
                     <div className="sticky top-0 z-20 flex justify-center pb-2 pointer-events-none">
