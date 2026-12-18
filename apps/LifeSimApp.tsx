@@ -213,7 +213,7 @@ const LifeSimApp: React.FC = () => {
     const buildMainPlotAction = useCallback(async (state: LifeSimState) => {
         if (!userProfile) return null;
 
-        setProcessingMsg('主线编剧室正在加戏...');
+        setProcessingMsg('主線編劇室正在加戲...');
         const fallback = buildFallbackWorldDramaDecision(state);
         const resolvedApiConfig = resolveLifeSimApiConfig(state);
 
@@ -250,7 +250,7 @@ const LifeSimApp: React.FC = () => {
             const mainPlotAction: SimAction = {
                 id: genId(),
                 turnNumber: state.turnNumber,
-                actor: '主线编剧室',
+                actor: '主線編劇室',
                 actorAvatar: '🎬',
                 actorId: 'story',
                 type: 'TRIGGER_EVENT',
