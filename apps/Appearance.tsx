@@ -33,6 +33,7 @@ import { hasBeautyReceiveRequest,hasBeautyLibraryRequest } from '../utils/beauty
 import { useConfirmDialog } from '../hooks/useConfirmDialog';
 import Switch from '../components/os/Switch';
 import { getReducedBlurPreference, setReducedBlurPreference, useReducedBlur } from '../utils/blurPolicy';
+import { launcherDisplayName } from '../utils/launcherDisplayNames';
 
 const CustomIconImage: React.FC<{ value: string; alt: string; preserveOutline?: boolean }> = ({ value, alt, preserveOutline = false }) => {
     const url = useBlobRefUrl(value);
@@ -157,8 +158,8 @@ const DESKTOP_SKINS: DesktopSkinOption[] = [
   },
   {
     id: 'animalcrossing',
-    name: '森间手记',
-    desc: '手绘彩色图标 · 草地天空 · 暖色界面',
+    name: '森間手記',
+    desc: '手繪彩色圖標 · 草地天空 · 暖色介面',
     swatch: 'linear-gradient(135deg,#BCE7F5 0%,#BBE38F 55%,#7CBA4C 100%)',
     config: {
       skin: 'animalcrossing',
@@ -175,8 +176,8 @@ const DESKTOP_SKINS: DesktopSkinOption[] = [
   },
   {
     id: 'mobilegame',
-    name: '手游风格',
-    desc: '梦幻粉紫二次元手游首页 · 星芒满屏 · 圆润可爱',
+    name: '手遊風格',
+    desc: '夢幻粉紫二次元手遊首頁 · 星芒滿屏 · 圓潤可愛',
     swatch: 'linear-gradient(135deg,#f7d9ec 0%,#d9d4f5 55%,#a8b8e8 100%)',
     config: {
       skin: 'mobilegame',
@@ -193,8 +194,8 @@ const DESKTOP_SKINS: DesktopSkinOption[] = [
   },
   {
     id: 'tamagotchi',
-    name: '电子宠物 · 小小窝',
-    desc: '桌面就是一台养成机 · 角色住在自己的小屋里 · 薰衣草奶油',
+    name: '電子寵物 · 小小窩',
+    desc: '桌面就是一台養成機 · 角色住在自己的小屋裡 · 薰衣草奶油',
     swatch: 'linear-gradient(135deg,#ded4f4 0%,#fdf9f2 52%,#f2a7bb 100%)',
     config: {
       skin: 'tamagotchi',
@@ -211,8 +212,8 @@ const DESKTOP_SKINS: DesktopSkinOption[] = [
   },
   {
     id: 'companion',
-    name: '触感陪伴',
-    desc: '角色占据桌面 · 一次生成反馈包 · 轻触后本地轮播演出',
+    name: '觸感陪伴',
+    desc: '角色佔據桌面 · 一次生成反饋包 · 輕觸後本地輪播演出',
     swatch: 'radial-gradient(circle at 50% 25%,#a993d3 0%,#51436f 42%,#171222 100%)',
     config: {
       skin: 'companion',
@@ -223,8 +224,8 @@ const DESKTOP_SKINS: DesktopSkinOption[] = [
   },
   {
     id: 'default',
-    name: '默认风格',
-    desc: '暖米白纸感桌面 · 低对比柔和配色',
+    name: '默認風格',
+    desc: '暖米白紙感桌面 · 低對比柔和配色',
     swatch: DEFAULT_WALLPAPER,
     config: {
       skin: 'default',
@@ -236,8 +237,8 @@ const DESKTOP_SKINS: DesktopSkinOption[] = [
 
 const NOSTALGIA_SKIN: DesktopSkinOption = {
   id: 'nostalgia',
-  name: '怀旧版',
-  desc: '最初粉绿渐变 · 白色玻璃卡片、图标底与 Dock · 旧版配色',
+  name: '懷舊版',
+  desc: '最初粉綠漸變 · 白色玻璃卡片、圖標底與 Dock · 舊版配色',
   swatch: NOSTALGIA_APPEARANCE.wallpaper,
   config: { ...NOSTALGIA_APPEARANCE },
 };
@@ -590,7 +591,7 @@ const Appearance: React.FC = () => {
       trackEvent('切换桌面陪伴形象来源', {
           来源: source === 'model' ? '动态模型' : source === 'upload' ? '静态图片' : '见面立绘',
       });
-      addToast(source === 'model' ? '桌面已使用动态模型' : source === 'date' ? '已沿用见面模式立绘' : '已使用匯入圖片', 'success');
+      addToast(source === 'model' ? '桌面已使用动态模型' : source === 'date' ? '已沿用見面模式立繪' : '已使用匯入圖片', 'success');
   };
 
   const handleCompanionPortraitUpload = async (file: File) => {
@@ -1111,9 +1112,9 @@ const Appearance: React.FC = () => {
 
                         <div className="grid grid-cols-3 border-y border-slate-100 bg-slate-50/80 p-1.5">
                             {([
-                                ['model', '动态模型'],
+                                ['model', '動態模型'],
                                 ['upload', '圖片 / GIF'],
-                                ['date', '见面立绘'],
+                                ['date', '見面立繪'],
                             ] as const).map(([source, label]) => (
                                 <button
                                     key={source}
@@ -1318,9 +1319,9 @@ const Appearance: React.FC = () => {
                     <h2 className="text-sm font-bold text-slate-400 uppercase tracking-widest mb-4">狀態列</h2>
                     <div className="grid grid-cols-3 gap-2">
                         {([
-                            { id: 'standard', label: '安全显示', hint: '额外留一行', icon: '◫' },
-                            { id: 'compact', label: '紧凑显示', hint: '保留时间并上移', icon: '⌃' },
-                            { id: 'hidden', label: '隐藏时间', hint: '只留安全区', icon: '—' },
+                            { id: 'standard', label: '安全顯示', hint: '額外留一行', icon: '◫' },
+                            { id: 'compact', label: '緊湊顯示', hint: '保留時間並上移', icon: '⌃' },
+                            { id: 'hidden', label: '隱藏時間', hint: '只留安全區', icon: '—' },
                         ] as Array<{ id: StatusBarMode; label: string; hint: string; icon: string }>).map(option => {
                             const active = resolveStatusBarMode(theme.statusBarMode, theme.hideStatusBar) === option.id;
                             return (
@@ -1814,7 +1815,7 @@ const Appearance: React.FC = () => {
                                 onClick={() => { setSelectedAppId(app.id); iconInputRef.current?.click(); }}
                               >
                                   {customUrl ? (
-                                     <CustomIconImage value={customUrl} alt={`${app.name} 的自訂圖示`} preserveOutline={preserveOutline} />
+                                     <CustomIconImage value={customUrl} alt={`${launcherDisplayName(app.id, app.name)} 的自訂圖示`} preserveOutline={preserveOutline} />
                                   ) : (
                                      <div className={`w-full h-full ${app.color} flex items-center justify-center text-white`}>
                                          <Icon className="w-8 h-8" />
@@ -1824,11 +1825,11 @@ const Appearance: React.FC = () => {
                                      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-6 h-6 text-white"><path strokeLinecap="round" strokeLinejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10" /></svg>
                                  </div>
                              </div>
-                             <span className="text-[10px] text-slate-500 font-medium">{app.name}</span>
+                             <span className="text-[10px] text-slate-500 font-medium">{launcherDisplayName(app.id, app.name)}</span>
                              {customUrl && (
                                  <button onClick={async () => {
                                      const ok = await requestConfirm({
-                                         title: `重設「${app.name}」圖示？`,
+                                         title: `重設「${launcherDisplayName(app.id, app.name)}」圖示？`,
                                          message: '清除自訂圖示，改回系統預設圖示。',
                                          confirmText: '確認重設',
                                          variant: 'warning',

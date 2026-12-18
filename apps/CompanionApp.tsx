@@ -630,7 +630,7 @@ function CompanionCall({ archive, char, returnToPartners, user, api: storedApi, 
           <h3>回覆方式</h3>
           <div className="companion-tool-row"><Timer size={22} aria-hidden="true"/>
             <span className="companion-tool-copy"><strong>自動續聊</strong><small>角色說完後，安靜多久再接著聊</small></span>
-            <CallChoice label="自動續聊" value={String(idleSeconds)} options={[{ value: '0', label: '关闭' }, { value: '30', label: '30 秒' }, { value: '60', label: '1 分钟' }]} onChange={value => {
+            <CallChoice label="自動續聊" value={String(idleSeconds)} options={[{ value: '0', label: '關閉' }, { value: '30', label: '30 秒' }, { value: '60', label: '1 分鐘' }]} onChange={value => {
               const next = Number(value);
               if (next !== 0 && next !== 30 && next !== 60) return;
               if (!next) session.current?.stopIdleConversation(); else voice.current.prime();
@@ -660,7 +660,7 @@ function CompanionCall({ archive, char, returnToPartners, user, api: storedApi, 
             </label>
             <div className="companion-tool-row"><Translate size={22} aria-hidden="true"/>
               <span className="companion-tool-copy"><strong>通話翻譯</strong></span>
-              <CallChoice label="通話翻譯" value={language} options={VOICE_LANGUAGE_OPTIONS.map(option => ({ ...option, label: option.value ? option.label : '关闭' }))} onChange={value => {
+              <CallChoice label="通話翻譯" value={language} options={VOICE_LANGUAGE_OPTIONS.map(option => ({ ...option, label: option.value ? option.label : '關閉' }))} onChange={value => {
                 if (saveLanguage) saveLanguage(char.id, value); else setDemoLanguage(value);
                 trackEvent('设置通话语音语种', { 语种: voiceLanguageAnalyticsValue(value) });
               }}/>

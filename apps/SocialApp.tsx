@@ -123,7 +123,7 @@ const SocialApp: React.FC = () => {
     const [socialProfile, setSocialProfile] = useState<SocialAppProfile>({
         name: userProfile.name,
         avatar: userProfile.avatar,
-        bio: '这个人很懒，什么都没写。'
+        bio: '這個人很懶，什麼都沒寫。'
     });
     const [userSparkId, setUserSparkId] = useState('95279527');
     const [userBgImage, setUserBgImage] = useState('');
@@ -203,13 +203,16 @@ const SocialApp: React.FC = () => {
             }
 
             if (loadedProfile) {
+                // 旧版默认名/默认简介是简体实际值存进资料的，读到完全相等的旧默认值时换成繁中；自己改过的不动。
+                if (loadedProfile.name === '用户') loadedProfile.name = '用戶';
+                if (loadedProfile.bio === '这个人很懒，什么都没写。') loadedProfile.bio = '這個人很懶，什麼都沒寫。';
                 setSocialProfile(loadedProfile);
             } else {
                 // Initial fallback to global user profile only once
                 setSocialProfile({
                     name: userProfile.name,
                     avatar: userProfile.avatar,
-                    bio: userProfile.bio || '这个人很懒，什么都没写。'
+                    bio: userProfile.bio || '這個人很懶，什麼都沒寫。'
                 });
             }
         };
@@ -1207,7 +1210,7 @@ ${buildSparkCommentHistory(post)}
 
                             <div className="p-2 min-h-[300px] bg-slate-50/50 pb-24">
                                 <div className="columns-2 gap-2 space-y-2">
-                                    {feed.filter(p => profileTab === 'notes' ? (p.authorType === 'user' || (!p.authorType && p.authorName === socialProfile.name)) : p.isCollected).map(post => (
+                                    {feed.filter(p => profileTab === 'notes' ? (p.authorType === 'user' || (!p.authorType && (p.authorName === socialProfile.name || (socialProfile.name === '用戶' && p.authorName === '用户')))) : p.isCollected).map(post => (
                                         <div key={post.id} onClick={() => handleOpenPost(post)} className="break-inside-avoid bg-white rounded-xl overflow-hidden shadow-sm border border-slate-100 cursor-pointer">
                                             <div className="aspect-[4/5] flex items-center justify-center text-4xl" style={{ background: post.bgStyle }}>{codepointToEmoji(post.images[0])}</div>
                                             <div className="p-3">
@@ -1220,7 +1223,7 @@ ${buildSparkCommentHistory(post)}
                                         </div>
                                     ))}
                                 </div>
-                                {feed.filter(p => profileTab === 'notes' ? (p.authorType === 'user' || (!p.authorType && p.authorName === socialProfile.name)) : p.isCollected).length === 0 && (
+                                {feed.filter(p => profileTab === 'notes' ? (p.authorType === 'user' || (!p.authorType && (p.authorName === socialProfile.name || (socialProfile.name === '用戶' && p.authorName === '用户')))) : p.isCollected).length === 0 && (
                                     <div className="flex flex-col items-center justify-center py-20 text-slate-400 gap-2">
                                         <Package size={48} className="text-slate-300" />
                                         <span className="text-xs">空空如也</span>

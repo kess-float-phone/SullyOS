@@ -1608,15 +1608,15 @@ ${isInitialGeneration ? `
                                {/* 模块小开关（总开关关闭时整体置灰） */}
                                <div className={`border-t border-slate-100 pt-3 space-y-3 ${formData.lifeRecordEnabled ? '' : 'opacity-40 pointer-events-none'}`}>
                                    {([
-                                       ['lifeRecordDietEnabled', 'diet', '饮食', '今日餐食与你勾选的关注指标 + 代记「吃了什么」'],
-                                       ['lifeRecordExerciseEnabled', 'exercise', '锻炼与手环', '今日 / 本周锻炼、手环步数 + 代记「做了 xx 运动」'],
-                                       ['lifeRecordWaterEnabled', 'water', '饮水', '今日饮水进度 + 代记「喝了多少水/茶/咖」'],
-                                       ['lifeRecordSleepEnabled', 'sleep', '睡眠与早睡', '睡眠时长与早睡目标 + 代记睡眠情况'],
-                                       ['lifeRecordTodoEnabled', 'todo', '待办', '可了解用户本地今天的未完成排期与时段'],
-                                       ['lifeRecordPeriodEnabled', 'period', '生理期', '经期状态 / 周期预测 + 代记「来了 / 结束了」'],
-                                       ['lifeRecordMedEnabled', 'med', '药盒', '今日用药计划与打卡情况 + 代记「吃了 xx 药」'],
-                                       ['lifeRecordExpenseEnabled', 'expense', '记账', '今日收支（与银行 App 打通）+ 代记花费与到账收入'],
-                                       ['lifeRecordCustomEnabled', 'custom', '自定义日常', '仅注入你在自定义模块里显式勾选「角色可感知」的项目'],
+                                       ['lifeRecordDietEnabled', 'diet', '飲食', '今日餐食與你勾選的關注指標 + 代記「吃了什麼」'],
+                                       ['lifeRecordExerciseEnabled', 'exercise', '鍛鍊與手環', '今日 / 本週鍛鍊、手環步數 + 代記「做了 xx 運動」'],
+                                       ['lifeRecordWaterEnabled', 'water', '飲水', '今日飲水進度 + 代記「喝了多少水/茶/咖」'],
+                                       ['lifeRecordSleepEnabled', 'sleep', '睡眠與早睡', '睡眠時長與早睡目標 + 代記睡眠情況'],
+                                       ['lifeRecordTodoEnabled', 'todo', '待辦', '可了解用戶本地今天的未完成排期與時段'],
+                                       ['lifeRecordPeriodEnabled', 'period', '生理期', '經期狀態 / 週期預測 + 代記「來了 / 結束了」'],
+                                       ['lifeRecordMedEnabled', 'med', '藥盒', '今日用藥計畫與打卡情況 + 代記「吃了 xx 藥」'],
+                                       ['lifeRecordExpenseEnabled', 'expense', '記帳', '今日收支（與銀行 App 打通）+ 代記花費與到帳收入'],
+                                       ['lifeRecordCustomEnabled', 'custom', '自訂日常', '僅注入你在自訂模組裡顯式勾選「角色可感知」的項目'],
                                    ] as const).filter(([, moduleKey]) => !hiddenLifeModules.includes(moduleKey)).map(([field, , label, desc]) => (
                                        <div key={field} className="flex items-center justify-between gap-3">
                                            <div className="min-w-0">

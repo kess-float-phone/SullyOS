@@ -1335,7 +1335,7 @@ Output: A concise summary in Chinese (e.g. "探索了地牢并击败了史莱姆
             fantasy: { label: '奇幻', en: 'FANTASY', gradient: 'from-amber-700 to-orange-900' },
             cyber: { label: '赛博', en: 'CYBER', gradient: 'from-cyan-600 to-indigo-900' },
             horror: { label: '恐怖', en: 'HORROR', gradient: 'from-red-800 to-black' },
-            modern: { label: '现代', en: 'MODERN', gradient: 'from-sky-500 to-slate-700' },
+            modern: { label: '現代', en: 'MODERN', gradient: 'from-sky-500 to-slate-700' },
         };
         const canStart = newTitle.trim() && newWorld.trim() && selectedPlayers.size > 0;
         const playerChars = filterCharactersByGroup(characters, characterGroups, playerGroupId); // 邀请队友：按分组筛选后的候选
@@ -1816,7 +1816,7 @@ Output: A concise summary in Chinese (e.g. "探索了地牢并击败了史莱姆
                             <DiceFive size={16} weight="fill" /> {activeGame.diceDisabled ? '骰子已關' : '自動骰點'}
                             {!activeGame.diceDisabled && lastRoll !== null && <span className="font-mono font-bold no-underline">上次 {lastRoll}</span>}
                         </span>
-                        {['调查', '攻击', '交涉', '潜行', '逃跑'].map(action => (
+                        {['調查', '攻击', '交涉', '潜行', '逃跑'].map(action => (
                             <button key={action} disabled={isTyping} onClick={() => handleAction(action)} className={`flex-1 px-3 py-2 rounded border ${theme.border} ${activeGame.theme === 'modern' ? 'hover:bg-slate-100' : 'hover:bg-white/10'} text-xs font-bold transition-colors active:scale-95 disabled:opacity-40`}>{action}</button>
                         ))}
                     </div>
@@ -1846,7 +1846,7 @@ Output: A concise summary in Chinese (e.g. "探索了地牢并击败了史莱姆
                         value={userInput} 
                         onChange={e => setUserInput(e.target.value)} 
                         // Removed onKeyDown Enter submission
-                        placeholder="你打算做什么..." 
+                        placeholder="你打算做什麼..." 
                         className={`flex-1 border ${theme.border} rounded-xl px-3 py-3 outline-none text-sm resize-none h-12 leading-tight transition-colors ${activeGame.theme === 'modern' ? 'bg-white text-slate-800 placeholder:text-slate-400 focus:bg-white focus:ring-2 focus:ring-blue-200' : 'bg-black/20 placeholder-opacity-30 placeholder-current focus:bg-black/40'}`}
                     />
                     <button onClick={() => handleAction(userInput)} className={`${theme.accent} font-bold text-sm px-4 h-12 rounded-xl active:scale-95 transition-all flex items-center justify-center ${activeGame.theme === 'modern' ? 'bg-blue-50 hover:bg-blue-100' : 'bg-white/10 hover:bg-white/20'}`}>
