@@ -4,7 +4,7 @@ import { INSTANT_GROUP_PROTOCOL_V1 } from './instantGroupProtocol';
 // Do not pack rendered prompts: the native foreground prompt includes private
 // chat and memory explicitly, and those are not part of this transport.
 export const INSTANT_GROUP_CONTEXT_MAX_BYTES = 64 * 1024;
-const MAX_HISTORY = 120;
+export const INSTANT_GROUP_CONTEXT_MAX_HISTORY = 120;
 const MAX_MEMBERS = 32;
 const UTF8 = new TextEncoder();
 
@@ -48,7 +48,7 @@ function validateContext(v: unknown, scope: Scope): { code: 'accepted'; context:
   const receivedScope = v.scope;
   if (!SCOPE_KEYS.every(k => receivedScope[k] === scope[k])) return { code: 'scope_mismatch' };
   if (!Array.isArray(v.members) || !v.members.length || v.members.length > MAX_MEMBERS
-    || !Array.isArray(v.lines) || !v.lines.length || v.lines.length > MAX_HISTORY) return { code: 'unsupported' };
+    || !Array.isArray(v.lines) || !v.lines.length || v.lines.length > INSTANT_GROUP_CONTEXT_MAX_HISTORY) return { code: 'unsupported' };
   const ids = new Set<string>();
   for (const m of v.members) {
     if (!exact(m, ['id', 'name']) || !bounded(m.id, 128) || !bounded(m.name, 128) || ids.has(m.id)) {
@@ -78,7 +78,7 @@ export function packInstantGroupContext(source: Source, scope: Scope): { code: '
   // Same archive-watermark and tail semantics as selectGroupTurnHistory.
   // Refuse unsupported live messages instead of skipping part of the round.
   const live = source.messages.filter(m => m.id > archived).slice(-source.historyLimit);
-  if (live.length > MAX_HISTORY) return { code: 'too_large' };
+  if (live.length > INSTANT_GROUP_CONTEXT_MAX_HISTORY) return { code: 'too_large' };
   if (live.some(m => (m.type !== undefined && m.type !== 'text') || typeof m.content !== 'string')) {
     return { code: 'unsupported' };
   }
