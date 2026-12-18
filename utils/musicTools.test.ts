@@ -221,3 +221,63 @@ describe('executeMusicToolCommand', () => {
     expect(runtime.endListeningSession).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('T-34 擴充：角色自己挑歌放、請她挑', () => {
+  beforeEach(() => { __clearMusicToolLog(); __clearLastMusicSearch(); });
+
+  it('三個新工具的命令驗證：缺欄位、亂填 videoId、帶 charId 一律拒絕', () => {
+    expect(parseMusicToolCommand({ tool: 'music_search_and_play', query: '下雨天的歌' })).toEqual({ ok: true, command: { tool: 'music_search_and_play', query: '下雨天的歌' } });
+    expect(parseMusicToolCommand({ tool: 'music_play', videoId: 'dQw4w9WgXcQ' })).toEqual({ ok: true, command: { tool: 'music_play', videoId: 'dQw4w9WgXcQ' } });
+    expect(parseMusicToolCommand({ tool: 'music_offer_pick' })).toEqual({ ok: true, command: { tool: 'music_offer_pick' } });
+    expect(parseMusicToolCommand({ tool: 'music_search_and_play' }).ok).toBe(false);
+    expect(parseMusicToolCommand({ tool: 'music_play', videoId: 'short' }).ok).toBe(false);
+    expect(parseMusicToolCommand({ tool: 'music_offer_pick', charId: 'other' }).ok).toBe(false);
+  });
+
+  it('搜尋後直接放：放搜到的第一首，並把角色加進一起聽', async () => {
+    const runtime = makeRuntime({ listenTogetherOnTrack: vi.fn() });
+    const result = await executeMusicToolCommand({ tool: 'music_search_and_play', query: '晴天' }, runtime, 'c1');
+    expect(result.status).toBe('executed');
+    expect(result.playedTrack).toMatchObject({ videoId: 'dQw4w9WgXcQ', title: 'Song A' });
+    expect(runtime.queueTrack).toHaveBeenCalledWith(expect.objectContaining({ videoId: 'dQw4w9WgXcQ' }), { autoplay: true });
+    expect(runtime.listenTogetherOnTrack).toHaveBeenCalledWith('c1', expect.objectContaining({ videoId: 'dQw4w9WgXcQ' }));
+  });
+
+  it('搜尋後直接放：搜不到或放不起來就失敗，不加入一起聽', async () => {
+    const empty = makeRuntime({ searchYouTube: vi.fn(async () => []), listenTogetherOnTrack: vi.fn() });
+    expect((await executeMusicToolCommand({ tool: 'music_search_and_play', query: 'x' }, empty, 'c1')).status).toBe('failed');
+    const broken = makeRuntime({ queueTrack: vi.fn(async () => false), listenTogetherOnTrack: vi.fn() });
+    expect((await executeMusicToolCommand({ tool: 'music_search_and_play', query: 'x' }, broken, 'c1')).status).toBe('failed');
+    expect(empty.listenTogetherOnTrack).not.toHaveBeenCalled();
+    expect(broken.listenTogetherOnTrack).not.toHaveBeenCalled();
+  });
+
+  it('music_play：可以放上一輪搜到的、或自己歌單裡的；猜的 videoId 不放', async () => {
+    const runtime = makeRuntime({
+      listenTogetherOnTrack: vi.fn(),
+      findPlaylistTrack: vi.fn(async (_c: string, id: string) => id === 'PLAYLISTaaa'
+        ? { id: 'yt:PLAYLISTaaa', source: 'youtube' as const, title: '歌單裡的歌', artist: '某人', videoId: 'PLAYLISTaaa' } : null),
+    });
+    await executeMusicToolCommand({ tool: 'music_search', query: '晴天' }, runtime, 'c1');
+    expect((await executeMusicToolCommand({ tool: 'music_play', videoId: 'dQw4w9WgXcQ' }, runtime, 'c1')).playedTrack?.title).toBe('Song A');
+    expect((await executeMusicToolCommand({ tool: 'music_play', videoId: 'PLAYLISTaaa' }, runtime, 'c1')).playedTrack?.title).toBe('歌單裡的歌');
+    const guessed = await executeMusicToolCommand({ tool: 'music_play', videoId: 'GUESSEDzzzz' }, runtime, 'c1');
+    expect(guessed.status).toBe('failed');
+    expect(guessed.detail).toContain('不能猜');
+    expect(runtime.queueTrack).toHaveBeenCalledTimes(2);
+  });
+
+  it('請她挑：記下等她選歌；沒有私聊角色時失敗', async () => {
+    const runtime = makeRuntime({ offerPick: vi.fn() });
+    expect((await executeMusicToolCommand({ tool: 'music_offer_pick' }, runtime, 'c1')).status).toBe('executed');
+    expect(runtime.offerPick).toHaveBeenCalledWith('c1');
+    expect((await executeMusicToolCommand({ tool: 'music_offer_pick' }, runtime)).status).toBe('failed');
+  });
+
+  it('Apple Music：角色不能替她放歌，只能請她挑', async () => {
+    const runtime = makeRuntime({ onlineProvider: () => 'apple-music', listenTogetherOnTrack: vi.fn(), offerPick: vi.fn() });
+    expect((await executeMusicToolCommand({ tool: 'music_search_and_play', query: '晴天' }, runtime, 'c1')).status).toBe('failed');
+    expect(runtime.queueTrack).not.toHaveBeenCalled();
+    expect((await executeMusicToolCommand({ tool: 'music_offer_pick' }, runtime, 'c1')).status).toBe('executed');
+  });
+});

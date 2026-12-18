@@ -18,6 +18,7 @@
  *     声音本身；一起听的状态经 ListeningSession 同步（见下）。
  */
 import type { Song } from '../context/MusicContext';
+import type { CharPlaylistSong } from '../types';
 import { appleTrackId } from './appleMusic';
 
 /* ───────────── 统一曲目 ───────────── */
@@ -767,3 +768,15 @@ export const recalibrateSession = (
 
 export const endListeningSession = (session: ListeningSession, nowMs: number = Date.now()): ListeningSession =>
   recalibrateSession(session, { status: 'ended', nowMs });
+
+/** 角色歌單裡存的 YouTube 歌 → 可播放曲目；沒有有效 videoId 的舊曲目回 null。 */
+export function savedYouTubeTrack(song: CharPlaylistSong): MusicTrack | null {
+  const videoId = song.videoId;
+  if (typeof videoId !== 'string' || !/^[A-Za-z0-9_-]{11}$/.test(videoId)) return null;
+  return {
+    id: youtubeTrackId(videoId), videoId, source: 'youtube',
+    title: song.name || 'YouTube 影片', artist: song.artists || '',
+    coverUrl: song.albumPic || undefined,
+    duration: Number.isFinite(song.duration) && song.duration > 0 ? song.duration : undefined,
+  };
+}

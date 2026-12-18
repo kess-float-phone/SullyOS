@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { DB } from '../../utils/db';
 import type { CharacterProfile, CharPlaylist, CharPlaylistSong } from '../../types';
 import { isImageValue } from '../../utils/blobRef';
-import { youtubeTrackId, type MusicTrack } from '../../utils/youtubeMusic';
+import { savedYouTubeTrack, type MusicTrack } from '../../utils/youtubeMusic';
 import { BokehBg, C, CoverArt, MizuHeader, TinyAvatar } from './MusicUI';
 
 type Props = {
@@ -13,16 +13,7 @@ type Props = {
   reserveYouTubeSpace?: boolean;
 };
 
-export function savedYouTubeTrack(song: CharPlaylistSong): MusicTrack | null {
-  const videoId = song.videoId;
-  if (typeof videoId !== 'string' || !/^[A-Za-z0-9_-]{11}$/.test(videoId)) return null;
-  return {
-    id: youtubeTrackId(videoId), videoId, source: 'youtube',
-    title: song.name || 'YouTube 影片', artist: song.artists || '',
-    coverUrl: song.albumPic || undefined,
-    duration: Number.isFinite(song.duration) && song.duration > 0 ? song.duration : undefined,
-  };
-}
+export { savedYouTubeTrack };
 
 /** 整單播放佇列：略過舊版（無有效 videoId）曲目，同一 videoId 只排一次，順序照歌單。 */
 export function playlistPlayableTracks(songs: ReadonlyArray<CharPlaylistSong>): MusicTrack[] {

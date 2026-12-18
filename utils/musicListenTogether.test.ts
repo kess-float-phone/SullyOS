@@ -69,15 +69,17 @@ describe('buildMusicAtmosphere 一起听时的反应邀请', () => {
     const ytListening = { songName: '没有如果', artists: '梁静茹', lyricWindow: [] as string[], activeIdx: -1 };
     const localListening = { songName: '本地歌', artists: '歌手', lyricWindow: ['第一句歌词'], activeIdx: 0 };
 
-    it('一起听 + 刚被邀请 → 回一句"来了"（同一首、同一個位置，不是塞耳機），並聊這首歌本身的內容', () => {
+    it('一起听 + 刚被邀请 → 自然回应邀请（同一首、同一個位置，不是塞耳機），並聊這首歌本身的內容', () => {
         const block = ContextBuilder.buildMusicAtmosphere(char, '对方', ytListening, null, true, null, true, null);
         expect(block).toContain('剛邀請你一起聽這首歌');
+        expect(block).toContain('用你自己的方式自然回應');
+        expect(block).not.toContain('來了');
         expect(block).toContain('聽的是同一首、播到同一個位置');
         expect(block).toContain('歌名、歌手或上傳頻道');
         expect(block).toContain('聽不到聲音');
     });
 
-    it('一起听但不是刚邀请 → 不提"来了"，照样聊这首歌本身的內容', () => {
+    it('一起听但不是刚邀请 → 不提邀请，照样聊这首歌本身的內容', () => {
         const block = ContextBuilder.buildMusicAtmosphere(char, '对方', ytListening, null, true, null, false, null);
         expect(block).not.toContain('剛邀請你一起聽');
         expect(block).toContain('歌名、歌手或上傳頻道');

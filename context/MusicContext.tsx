@@ -17,6 +17,7 @@ import { formatUnknownError } from '../utils/errorSelfCheck';
 import { readLocalTrackFile } from '../utils/localMusic';
 import { trackEvent } from '../utils/analytics';
 import { clearAppleRoleMusic, type RoleMusicProvider } from '../utils/musicTools';
+import { pendingListenInviteStep, type PendingListenInvite } from '../utils/listenTogether';
 import { appleTrackId, prepareAppleMusic, searchAppleCatalog, type AppleMusicPlayer } from '../utils/appleMusic';
 import {
   findSyncedLyrics, forgetLyricsForTrack, guessSongFromYouTube, loadSavedLyrics, saveLyricsForTrack,
@@ -24,7 +25,7 @@ import {
 } from '../utils/lrclib';
 import {
   createListeningSession, musicTrackToSong, recalibrateSession, searchYouTube,
-  songToMusicTrack, YouTubePlayerAdapter, youtubeTrackId,
+  savedYouTubeTrack, songToMusicTrack, YouTubePlayerAdapter, youtubeTrackId,
   type ListeningSession, type ListeningSessionStatus, type MusicTrack, type YouTubeSearchItem,
 } from '../utils/youtubeMusic';
 
@@ -178,7 +179,7 @@ export interface RecentTrackChange {
 
 /**
  * 最近一次 user 在音乐 App 里点「一起听」邀请 char 的记录 — 只用来让 char
- * 下一轮正常回复里「回一句表示你来了」，不触发主动消息。角色自己加入（tag /
+ * 下一轮正常回复里让角色知道被邀请、自己决定怎么回，不触发主动消息。角色自己加入（tag /
  * 工具触发）不记在这里，只有 user 点邀请按钮才记。10 分钟内有效（见
  * chatRequestPayload 的 TRACK_CHANGE_FRESH_MS 同级窗口）。
  */
@@ -338,11 +339,13 @@ interface MusicContextType {
   recentTrackChange: RecentTrackChange | null;
   /**
    * user 在音乐 App 里点「一起听」邀请 char（不是角色自己加入）—— 记一笔，
-   * 供 prompt 注入"刚邀请你一起听，回一句表示你来了"，不触发主动消息。
+   * 供 prompt 注入"她刚邀请你一起听"（不给固定台词），不触发主动消息。
    */
   recentUserInvite: RecentUserInvite | null;
   /** user 点邀请按钮：加入一起听 + 记 recentUserInvite（角色自己加入走 addListeningPartner） */
   inviteListeningPartner: (charId: string) => void;
+  /** 还没在放歌时点「一起听」：记下要邀谁，她选好歌（10 分钟内）就自动邀请 */
+  requestListenInviteAfterPick: (charId: string) => void;
 
   // 一起听会话 — 共享的 now-playing 状态（曲目 / 状态 / 估算进度 / 修订号）。
   // 角色只能读到元数据，听不到声音。第一版只在本机维护、经快照进 prompt，
@@ -545,7 +548,7 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setListeningTogetherWith(prev => prev.length ? [] : prev);
   }, []);
 
-  // user 在音乐 App 里点「一起听」邀请 char：记一笔，下一轮 prompt 让 char 回一句「来了」。
+  // user 在音乐 App 里点「一起听」邀请 char：记一笔，下一轮 prompt 让 char 知道被邀请（怎么回由角色决定）。
   // 角色自己加入（tag / 工具触发）走 addListeningPartner，不记在这里。
   const [recentUserInvite, setRecentUserInvite] = useState<RecentUserInvite | null>(null);
   const inviteListeningPartner = useCallback((charId: string) => {
@@ -588,6 +591,31 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }
     previousSongRef.current = current;
   }, [current]);
+
+  // 没在放歌时点了「一起听」：等她选好歌再邀请（放在切歌清名单那个 effect 后面，
+  // 同一次提交里先清旧名单、再把角色加进新这首的一起听）。
+  // 角色请她挑歌、或角色自己放了一首，也走这里（by=character，不记 recentUserInvite）。
+  const pendingListenInviteRef = useRef<PendingListenInvite | null>(null);
+  const requestListenInviteAfterPick = useCallback((charId: string) => {
+    pendingListenInviteRef.current = { charId, at: Date.now(), fromSongId: previousSongRef.current?.id ?? null, by: 'user' };
+  }, []);
+  const offerListenPick = useCallback((charId: string) => {
+    pendingListenInviteRef.current = { charId, at: Date.now(), fromSongId: previousSongRef.current?.id ?? null, by: 'character' };
+  }, []);
+  const listenTogetherOnTrack = useCallback((charId: string, track: MusicTrack) => {
+    const songId = musicTrackToSong(track).id;
+    if (previousSongRef.current?.id === songId) { addListeningPartner(charId); return; }
+    pendingListenInviteRef.current = { charId, at: Date.now(), fromSongId: null, by: 'character', targetSongId: songId };
+  }, [addListeningPartner]);
+  useEffect(() => {
+    const step = pendingListenInviteStep(pendingListenInviteRef.current, current?.id);
+    if (step === 'wait') return;
+    const pending = pendingListenInviteRef.current!;
+    pendingListenInviteRef.current = null;
+    if (step !== 'fire') return;
+    if (pending.by === 'user') inviteListeningPartner(pending.charId);
+    else addListeningPartner(pending.charId);
+  }, [current, inviteListeningPartner, addListeningPartner]);
 
   // 会话生命周期（跟 listeningTogetherWith 走）：
   //   有人加入且还没会话 → 建一个（锚点 = 此刻进度）；人都走了 → 结束。
@@ -1312,6 +1340,18 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       joinListeningTogether: (cid: string) => {
         addListeningPartner(cid);
       },
+      isListeningWith: (cid: string) => listeningTogetherRef.current.includes(cid),
+      listenTogetherOnTrack,
+      offerListenPick,
+      findPlaylistTrack: async (cid: string, videoId: string) => {
+        const character = await DB.getCharacter(cid);
+        for (const pl of character?.musicProfile?.playlists ?? []) {
+          const song = pl.songs.find(s => s.videoId === videoId);
+          const track = song ? savedYouTubeTrack(song) : null;
+          if (track) return track;
+        }
+        return null;
+      },
       getCurrentTrack,
       getListeningSession: () => listeningSessionRef.current,
       searchYoutube: searchYouTubeTracks,
@@ -1345,7 +1385,7 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         return result;
       },
     };
-  }, [current, addListeningPartner, getCurrentTrack, searchYouTubeTracks, roleMusicProvider, searchRoleAppleMusic, queueYoutubeTrack, pausePlayback, endListeningSession]);
+  }, [current, addListeningPartner, getCurrentTrack, searchYouTubeTracks, roleMusicProvider, searchRoleAppleMusic, queueYoutubeTrack, pausePlayback, endListeningSession, listenTogetherOnTrack, offerListenPick]);
 
   const value: MusicContextType = {
     cfg, setCfg, effectiveWorkerUrl, disconnectAppleMusic,
@@ -1358,7 +1398,7 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     playMode, setPlayMode,
     liked, toggleLike,
     listeningTogetherWith, addListeningPartner, removeListeningPartner, clearListeningPartners,
-    recentTrackChange, recentUserInvite, inviteListeningPartner,
+    recentTrackChange, recentUserInvite, inviteListeningPartner, requestListenInviteAfterPick,
     listeningSession, endListeningSession,
     registerYoutubePlayerContainer, youtubePlaybackIssue, searchYouTubeTracks, queueYoutubeTrack, getCurrentTrack,
     toast, setToastHandler,

@@ -20,7 +20,7 @@ import { protectPendingChatTurn } from './storyTheaterTimeline';
 
 import type { CharacterProfile, UserProfile, GroupProfile, Emoji, EmojiCategory, Message, RealtimeConfig, TranslationConfig, VisionApiConfig } from '../types';
 import { ChatPrompts, detectChatModeTransition } from './chatPrompts';
-import { ContextBuilder } from './context';
+import { ContextBuilder, canCharSeeUserListening } from './context';
 import { injectMemoryPalace } from './memoryPalace/pipeline';
 import { palaceRecallInputKey, renderSmartContextGuidance, type PreparedPalaceRecall } from './memoryPalace/smartContext';
 import { BILINGUAL_TAIL_REMINDER, buildChatOutputStylePrompt } from './chatOutputStylePrompt';
@@ -34,6 +34,7 @@ import { buildMcpSystemBlock, MCP_TAIL_REMINDER } from './mcpToolBridge';
 import type { Song, LyricLine, MusicPlaybackSnapshot, RecentTrackChange, RecentUserInvite } from '../context/MusicContext';
 import { estimatePosition } from './youtubeMusic';
 import { listenInviteAnswered, noteListenInviteReply } from './listenInviteReply';
+import { buildListenTogetherHint, clearMusicActionMiss, peekMusicActionMiss } from './listenTogether';
 import { cleanListeningText, getListeningVideoSummary } from './musicConversationMetadata';
 import { isPromptBuildSkipped, isSystemMessageMergeEnabled } from './devDebug';
 import { mergeSystemMessages } from './systemMessageMerge';
@@ -293,7 +294,7 @@ export function deriveRecentTrackSwitchForChar(
 }
 
 /**
- * 把「user 刚在音乐 App 里点一起听邀请本 char」的记录折算成下一轮是否要回一句"来了"。
+ * 把「user 刚在音乐 App 里点一起听邀请本 char」的记录折算成下一轮要不要提一句「她刚邀请你」。
  * 命中条件：邀请的是本 char、和 user 正在一起听、邀请发生在刚才（10 分钟内），且这次邀请还没回过。
  * 导出仅为单测。
  */
@@ -452,9 +453,9 @@ export async function buildChatRequestPayload(input: BuildChatPayloadInput): Pro
     }
     // 换歌察觉：char 换歌那刻在一起听、还没重新加入 → 下一轮回复里注入"歌切了"的提示
     const recentTrackSwitch = deriveRecentTrackSwitchForChar(recentTrackChange, char.id, !!isListeningTogether);
-    // 刚被邀请：user 刚点一起听邀请本 char → 下一轮回复里注入"回一句表示你来了"
+    // 刚被邀请：user 刚点一起听邀请本 char → 下一轮回复里注入「她刚邀请你」，怎么回由角色自己决定
     const justInvitedToListen = deriveJustInvitedToListen(recentUserInvite, char.id, !!isListeningTogether);
-    // 聊天 App 真正發出的這一輪帶了提示，就算回過了：之後的回合不再叫他說「來了」。
+    // 聊天 App 真正發出的這一輪帶了提示，就算回過了：之後的回合不再提這次邀請。
     if (justInvitedToListen && input.scene === 'chat.private' && input.recallEntryPoint === 'chat_app') {
         noteListenInviteReply(char.id, userListeningContext?.songName ?? '');
     }
@@ -513,6 +514,18 @@ export async function buildChatRequestPayload(input: BuildChatPayloadInput): Pro
     if (input.enableMusicSearchPlaylist && input.scene === 'chat.private' && input.recallEntryPoint === 'chat_app'
         && !input.appPrompt && !input.timelyByWorker) {
         volatileTail += `\n${buildMusicPlaylistPrompt(char.id, input.musicSnapshot?.cfg?.onlineSource ?? 'youtube')}\n`;
+        // T-34 擴充：沒歌／看不到歌時告訴角色怎麼發起一起聽；上一輪沒做成的音樂動作提一次。
+        const miss = peekMusicActionMiss(char.id);
+        const listenHint = buildListenTogetherHint({
+            hasTrack: !!input.musicSnapshot?.current,
+            visible: canCharSeeUserListening(char, userListeningContext, !!isListeningTogether),
+            together: !!isListeningTogether,
+            provider: input.musicSnapshot?.cfg?.onlineSource ?? 'youtube',
+            playlists: char.musicProfile?.playlists,
+            miss,
+        });
+        if (listenHint) volatileTail += `\n${listenHint}\n`;
+        if (miss) clearMusicActionMiss(char.id);
     }
     const sarModulePlan = input.recallEntryPoint === 'chat_app' && !input.appPrompt
         ? getSARModuleRuntimePlan(char, userProfile)

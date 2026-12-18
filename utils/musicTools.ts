@@ -22,12 +22,15 @@
  *   music_queue_track       把一首 YouTube 曲目排进队列并播放
  *   music_pause             暂停当前播放
  *   music_end_session       结束这次一起听
+ *   music_search_and_play   搜歌并直接放第一条可用结果，角色跟着一起听（T-34）
+ *   music_play              放这个角色上一轮搜到的、或自己歌单里的某首（按 videoId），一起听
+ *   music_offer_pick        请对方挑歌：她选好（10 分钟内）角色就自动加入一起听
  *
  * 注意：角色只能知道元数据，听不到声音本身；它也不知道用户是不是真的
  * 在听 —— 状态以播放器为准。
  */
 import type { ListeningSession, MusicTrack, YouTubeSearchItem } from './youtubeMusic';
-import { youtubeTrackId } from './youtubeMusic';
+import { youtubeSearchItemToTrack, youtubeTrackId } from './youtubeMusic';
 import type { AddSongTarget } from './chatParser';
 import { SESSION_SPACE_ID } from './userSpaces';
 import { appleCatalogUrl, type AppleMusicSong } from './appleMusic';
@@ -45,6 +48,9 @@ export const MUSIC_TOOL_NAMES = [
   'music_queue_track',
   'music_pause',
   'music_end_session',
+  'music_search_and_play',
+  'music_play',
+  'music_offer_pick',
 ] as const;
 export type MusicToolName = (typeof MUSIC_TOOL_NAMES)[number];
 
@@ -58,7 +64,10 @@ export type MusicToolCommand =
   | { tool: 'music_suggest_track'; track: MusicTrack }
   | { tool: 'music_queue_track'; track: MusicTrack }
   | { tool: 'music_pause' }
-  | { tool: 'music_end_session' };
+  | { tool: 'music_end_session' }
+  | { tool: 'music_search_and_play'; query: string }
+  | { tool: 'music_play'; videoId: string }
+  | { tool: 'music_offer_pick' };
 
 export type MusicToolStatus = 'requested' | 'accepted' | 'executed' | 'failed';
 
@@ -85,6 +94,8 @@ export interface MusicToolResult {
   data?: unknown;
   savedTrack?: MusicToolSavedTrack;
   sharedAppleUrl?: string;
+  /** music_search_and_play / music_play 放出去的那首（chatParser 用来出「一起听」卡） */
+  playedTrack?: MusicTrack;
 }
 
 /** 执行器依赖的运行时：由 MusicContext 提供，不直接 import Context。 */
@@ -100,6 +111,12 @@ export interface MusicToolRuntime {
   inviteListening: (charId: string) => void;
   pausePlayback: () => void;
   endListeningSession: () => void;
+  /** 这首放起来（或已经在放）时把角色加进一起听；切歌那一下不会把他清掉 */
+  listenTogetherOnTrack?: (charId: string, track: MusicTrack) => void;
+  /** 在这个角色自己的歌单里按 videoId 找一首（只认歌单里存过的，不采信模型自填的歌名） */
+  findPlaylistTrack?: (charId: string, videoId: string) => Promise<MusicTrack | null>;
+  /** 请对方挑歌：记下来，她选好歌就把角色加进一起听 */
+  offerPick?: (charId: string) => void;
   notify: (msg: string, type?: 'info' | 'success' | 'error') => void;
 }
 
@@ -187,6 +204,19 @@ export function parseMusicToolCommand(raw: unknown): { ok: true; command: MusicT
     case 'music_pause':
       return { ok: true, command: { tool } };
     case 'music_end_session':
+      return { ok: true, command: { tool } };
+    case 'music_search_and_play':
+      if (!isNonEmptyString(raw.query)) return { ok: false, error: '缺少搜索 query' };
+      if (raw.query.trim().length > 200) return { ok: false, error: '搜索 query 太长' };
+      if (raw.charId !== undefined) return { ok: false, error: '不可指定其他角色' };
+      return { ok: true, command: { tool, query: raw.query.trim() } };
+    case 'music_play':
+      if (!isVideoId(raw.videoId) || raw.charId !== undefined) {
+        return { ok: false, error: '请用搜索结果或你歌单里的 11 位 videoId；不可指定其他角色' };
+      }
+      return { ok: true, command: { tool, videoId: raw.videoId } };
+    case 'music_offer_pick':
+      if (raw.charId !== undefined) return { ok: false, error: '不可指定其他角色' };
       return { ok: true, command: { tool } };
     default:
       return { ok: false, error: `未知的音乐工具：${tool}` };
@@ -372,10 +402,12 @@ export async function executeMusicToolCommand(
       command.tool === 'music_search' || command.tool === 'music_share_apple_result'
       || command.tool === 'music_save_search_result' || command.tool === 'music_search_and_save'
       || command.tool === 'music_suggest_track' || command.tool === 'music_queue_track'
+      || command.tool === 'music_search_and_play' || command.tool === 'music_play'
     )) return fail('音樂來源已切換，請在下一輪重試。');
     if (provider === 'apple-music' && (
       command.tool === 'music_save_search_result' || command.tool === 'music_search_and_save'
       || command.tool === 'music_suggest_track' || command.tool === 'music_queue_track'
+      || command.tool === 'music_search_and_play' || command.tool === 'music_play'
     )) return fail('目前使用 Apple Music，不會改用 YouTube。');
     switch (command.tool) {
       case 'music_share_apple_result': {
@@ -469,6 +501,31 @@ export async function executeMusicToolCommand(
       }
       case 'music_end_session': {
         runtime.endListeningSession();
+        recordMusicToolEvent(command.tool, 'executed');
+        return { tool: command.tool, status: 'executed' };
+      }
+      case 'music_search_and_play':
+      case 'music_play': {
+        if (!actorId) return fail('只有正在进行的私聊可以放歌');
+        let track: MusicTrack | null = null;
+        if (command.tool === 'music_search_and_play') {
+          const items = await searchForActor(command.query, actorId, runtime);
+          if (!items) return fail('搜索没有完成，请重试');
+          if (!items[0]) return fail('没有搜到可以播放的影片');
+          track = youtubeSearchItemToTrack(items[0]);
+        } else {
+          const item = loadLastMusicSearch(actorId)?.items.find(row => row.videoId === command.videoId);
+          track = item ? youtubeSearchItemToTrack(item) : (await runtime.findPlaylistTrack?.(actorId, command.videoId)) ?? null;
+          if (!track) return fail('找不到这首：只能放你搜到的或你歌单里的歌，不能猜 videoId');
+        }
+        if (!(await runtime.queueTrack(track, { autoplay: true }))) return fail('播放失败');
+        runtime.listenTogetherOnTrack?.(actorId, track);
+        recordMusicToolEvent(command.tool, 'executed', track.title);
+        return { tool: command.tool, status: 'executed', data: { title: track.title }, playedTrack: track };
+      }
+      case 'music_offer_pick': {
+        if (!actorId || !runtime.offerPick) return fail('只有正在进行的私聊可以请对方挑歌');
+        runtime.offerPick(actorId);
         recordMusicToolEvent(command.tool, 'executed');
         return { tool: command.tool, status: 'executed' };
       }

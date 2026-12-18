@@ -199,7 +199,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
     const osAppearanceFonts = useMemo(() => appearancePresets.flatMap(preset => preset.theme.customFont?.startsWith('data:')
         ? [{ name: preset.name, source: preset.theme.customFont }] : []), [appearancePresets]);
     const { activeApp, characters, activeCharacterId: osActiveCharacterId, setActiveCharacterId, addCharacter, updateCharacter, updateUserProfile, apiConfig, updateApiConfig, apiPresets, availableModels, addApiPreset, closeApp, openApp, customThemes, addCustomTheme, removeCustomTheme, worldbooks, addWorldbook, updateTheme, saveAppearancePreset, addToast, showError, userProfile, lastMsgTimestamp, groups, characterGroups, clearUnread, unreadMessages, realtimeConfig, memoryPalaceConfig, updateMemoryPalaceConfig, remoteVectorConfig, theme: baseOsTheme, openDateWithChar, openAppManagerToInstall } = useOS();
-    const { current: musicCurrent, inviteListeningPartner, listeningTogetherWith, recentUserInvite } = useMusic();
+    const { current: musicCurrent, inviteListeningPartner, requestListenInviteAfterPick, listeningTogetherWith, recentUserInvite } = useMusic();
     const wardrobeCharacter = characters.find(c=>c.id===osActiveCharacterId) || characters[0];
     const [trial,setTrial] = useState<(ChatDecorationTrial & {ownerId:string}) | null>(null);
     // 装扮试用能换一个角色预览聊天；那个角色的窗口被锁着时不给预览，否则锁被绕过、未读也会被清掉。
@@ -571,7 +571,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
     const isTypingRef = useRef(isTyping);
     isTypingRef.current = isTyping;
 
-    // T-34：邀他一起聽之後，若正開著跟他的私聊，自動觸發一次既有生成讓他回「來了」。
+    // T-34：邀他一起聽之後，若正開著跟他的私聊，自動觸發一次既有生成讓他自己回應邀請（不給固定台詞）。
     // 守門與 10 分鐘節流見 utils/listenInviteReply.ts；不存假訊息、不走主動訊息、不設計時器。
     const autoInviteReplyRef = useRef<number | null>(null);
     useEffect(() => {
@@ -2060,14 +2060,16 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
             case 'meetup': if (char) { setShowPanel('none'); openDateWithChar(char.id); } break;
             case 'listen-together': {
                 // 聊天頁 ＋ 號選單的「一起聽」：有歌在播就直接邀他（走現有的
-                // inviteListeningPartner，下一輪 prompt 他會回一句「來了」）；
-                // 沒歌就打開音樂 App 讓她先選歌；已經在聽就去播放頁看狀態。
+                // inviteListeningPartner，他會自己回應這個邀請）；
+                // 沒歌就打開音樂 App 讓她先選歌，選好（10 分鐘內）就自動邀他；
+                // 已經在聽就去播放頁看狀態。
                 // Kess 2026-12-16：＋ 號選單裡沒有一起聽入口。
                 if (!char) break;
                 setShowPanel('none');
                 if (!musicCurrent) {
+                    requestListenInviteAfterPick(char.id);
                     openApp(AppID.Music);
-                    addToast('先選一首歌，再邀他一起聽', 'info');
+                    addToast(`選好歌就會邀${char.name}一起聽`, 'info');
                     break;
                 }
                 if (listeningTogetherWith.includes(char.id)) {

@@ -196,7 +196,7 @@ export interface PromptBuildOptions {
     forFirePack?: boolean;
     /** Device-only foreground lookup; cloud templates never carry a location snapshot. */
     includeUserLocation?: boolean;
-    /** user 刚在音乐 App 里点「一起听」邀请本 char（10 分钟内有效）—— 氛围块里注入"回一句表示你来了"。 */
+    /** user 刚在音乐 App 里点「一起听」邀请本 char（10 分钟内有效）—— 氛围块里注入"她刚邀请你"（不给固定台词）。 */
     justInvitedToListen?: boolean;
     /** 主 API 从完整数据库历史识别出的「刚从哪种模式回到 ChatApp」。 */
     returningFromMode?: ChatModeTransition;

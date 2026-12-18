@@ -115,14 +115,30 @@ ListeningSession {
   `TogetherListenSection`）——点「邀请他一起听这首」，再点角色头像就把 TA 加进来；
   已加入的角色显示在下面，可踢出、可结束。YouTube 和本地的歌都能邀请。
   私聊里也可以直接邀：聊天页 ＋ 号菜单的「一起听」——有歌在播就直接邀他，
-  没歌就先打开音乐 App 选歌（`apps/Chat.tsx` 的 `handlePanelAction`，`listen-together`）。
+  没歌就先打开音乐 App 选歌，选好歌（10 分钟内）就自动邀他，角色用自己的方式回应
+  （`apps/Chat.tsx` 的 `handlePanelAction`，`listen-together` →
+  `MusicContext.requestListenInviteAfterPick`；超时或已经换过歌就作废）。
+  也可以直接在私聊里说「一起听」：前景私聊会告诉角色现在的状态——没歌时角色看当下自然选：
+  自己挑一首放（照话题、她的心情、自己的个性口味、自己的歌单来选：`music_search_and_play`，
+  或用 `music_play` 放上一轮搜到的／自己歌单里的歌，提示词里列出歌单里可直接放的 videoId），
+  或请她挑（`music_offer_pick`：请她去音乐 App 挑、或从角色某个歌单里挑，她选好歌就自动加入）；
+  Apple Music 只能请她挑。还没放起来就不会说成已经在放；有歌但角色看不到歌名时，被明确邀请可以 `join`（接着目前进度，
+  不从头放）；看得到歌名时音乐引导里也写明「被明确邀请就 join、不要再排同一首」
+  （`utils/listenTogether.ts` 的 `buildListenTogetherHint`、`ContextBuilder.buildMusicActionGuide`）。
 - **角色发起**：模型发出 `[[MUSIC_ACTION:join]]` 标签，或调 `music_invite_listening`
   工具 → `__musicHooks.joinListeningTogether(charId)` → `addListeningPartner(charId)`。
+  角色自己放的歌（`music_search_and_play` / `music_play`）经 `listenTogetherOnTrack`：
+  那首成为目前歌曲才加入（切歌清名单之后），已经在放就直接加入、不重播；同样留一张「一起听」卡。
   prompt 里写的是「绝大多数时候什么都不做」，所以角色很少主动加入；想一起听就点
-  播放页的邀请按钮。
+  播放页的邀请按钮，或在私聊里直接说。两条路都会留一张「一起听」卡；已经在一起听的
+  角色不会再刷第二张卡。
+- **回复对得上播放器**：角色这一轮想加入、放歌、收歌等，但没做成（写回复时她已换歌／
+  停掉、没有歌、工具失败、指令写坏），`noteMusicActionMiss` 记一笔（只在本机内存，
+  10 分钟），下一轮前景私聊提示角色自然更正、别当它发生过；送出一次就清掉。
 - **用户刚邀请**：点邀请按钮会记一笔 `recentUserInvite`（`MusicContext`），下一轮
-  prompt 经 `deriveJustInvitedToListen`（10 分钟内有效）让角色回一句「来了」——
-  不触发主动消息，只在正常回复里说。
+  prompt 经 `deriveJustInvitedToListen`（10 分钟内有效）告诉角色她刚邀请你，怎么回由角色
+  自己决定（不给固定台词；T-34 扩充拆掉了原本的「来了」）。邀请后仍会自动触发一次正常回复
+  （`utils/listenInviteReply.ts`），不另发主动消息。
 - **一起聽時可聊歌曲內容**：有本機歌詞時用少量摘錄；手動對過時間的才標示目前是哪句。YouTube 歌只有版本吻合、帶時間戳的歌詞（見「自动歌词」）才給摘錄並標出目前那一句。沒有對過的歌詞只當開頭摘錄，不聲稱是播放器目前唱到的那行。
 - **YouTube 用影片簡介，不把它當歌詞**：搜尋或網頁卡片已有的簡介直接沿用；沒有簡介時，只有正在一起聽的角色會按目前影片 ID 向 YouTube Data API `videos.list(part=snippet)` 補查。用 App 原有的 YouTube API Key；沒填 Key 時，要更新有配置金鑰的中心代理 Worker（`GET /youtube/video-details`）。查不到或逾時就照常回覆。
 - **沒有歌詞或簡介時**：根據已知的歌名、歌手或上傳頻道自然接話。可以說歌名讓自己想到什麼，但不編故事，不假裝聽到音訊或看過 MV，也不要只把「這首歌在講什麼」丟回給對方。
@@ -193,6 +209,9 @@ LLM 在回复里用一个 fenced 代码块发出命令，每轮最多一个（`u
 | `music_invite_listening` | 邀请对方一起听当前这首（charId 由 chatParser 填入当前角色 id） |
 | `music_suggest_track` | 推荐一首 YouTube 曲目（进队列，不自动切歌） |
 | `music_queue_track` | 把一首 YouTube 曲目排进队列并播放 |
+| `music_search_and_play` | 角色自己挑歌：搜 YouTube 放第一条有效结果，并把角色加进一起听（YouTube 才有） |
+| `music_play` | 按 videoId 放该角色上一轮搜到的、或自己歌单里存过的歌；猜的 videoId 一律拒绝 |
+| `music_offer_pick` | 请她挑歌：记下来，她 10 分钟内选好歌就把角色加进一起听 |
 | `music_pause` | 暂停当前播放 |
 | `music_end_session` | 结束这次一起听 |
 
@@ -218,6 +237,8 @@ iOS 上首次播放仍需用户点一下（自动播放限制），切出音乐 
 - `utils/lyricLookupRace.test.ts`：查询途中手选或汇入的歌词不被晚到的自动结果盖掉。
 - `utils/chatRequestPayload.listening.test.ts`：共听上下文推导（位置/时长/暂停状态、会话估算优先、暂停仍一起听）。
 - `utils/musicListenTogether.test.ts`：收歌单守门、join/add 指南分支、一起听反应邀请、氛围位置行。
-- `utils/musicTools.test.ts`：七个工具的校验、代码块提取、执行器的状态流转。
+- `utils/listenTogether.test.ts`：没歌／看不到歌名时的一起听提示、没做成的动作下一轮更正、不重复出卡、工具加入留卡、角色自己放歌出卡／放不起来要更正、请她挑歌；歌单歌曲列表与 Apple Music 只请她挑。
+- `utils/listenTogetherPendingInvite.test.ts`：没歌时按一起听，选好歌才邀请、只邀一次；角色请她挑歌或自己放歌时，那首成为目前歌曲才加入（不算她邀请的）。
+- `utils/musicTools.test.ts`：各工具的校验、代码块提取、执行器的状态流转；角色自己挑歌放（搜尋後直接放、放搜到的或歌單裡的）、請她挑歌、Apple Music 不替她放。
 - `worker/youtubeSearch.test.ts`：代理路由的参数、Key 来源、归一化、边缘缓存。
 - `utils/backupSecrets.test.ts`：`sully_music_cfg_v1` 导出时去掉 `youtubeApiKey`、留住其余设置。

@@ -1,0 +1,231 @@
+// @vitest-environment jsdom
+/**
+ * T-34 擴充（一起聽）：
+ * - 沒在放歌／看不到歌名時，前景私聊也告訴角色怎麼一起聽（不會說成已經在放）
+ * - 角色這一輪「加入一起聽」沒做成，下一輪提示讓它自己更正（④ 回覆對得上播放狀態）
+ * - 已經在一起聽，不再刷第二張「一起聽」卡；用工具加入也留卡
+ * - 沒在放歌時按「一起聽」：選好歌才邀請
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+    MUSIC_ACTION_MISS_TTL_MS, PENDING_LISTEN_INVITE_TTL_MS,
+    __resetMusicActionMisses, buildListenTogetherHint, clearMusicActionMiss,
+    noteMusicActionMiss, peekMusicActionMiss, pendingListenInviteStep,
+} from './listenTogether';
+import { ChatParser, type MusicTurnContext } from './chatParser';
+import { buildChatRequestPayload } from './chatRequestPayload';
+import { ContextBuilder } from './context';
+import { DB } from './db';
+
+const song = (songId: number, videoId: string) => ({
+    songId, name: `歌${songId}`, artists: '歌手', album: '', albumPic: '',
+    duration: 200, fee: 0, source: 'youtube' as const, videoId,
+});
+const tool = (body: object) => ['```music-tool', JSON.stringify(body), '```'].join('\n');
+const turn = (currentSong: ReturnType<typeof song> | null): MusicTurnContext => ({ allowSearchPlaylist: true, currentSong });
+const cards = async (cid: string) => (await DB.getMessagesByCharId(cid, true)).filter(m => m.type === 'music_card');
+
+beforeEach(() => __resetMusicActionMisses());
+afterEach(() => vi.restoreAllMocks());
+
+describe('buildListenTogetherHint', () => {
+    it('沒有歌：請她選歌，不說成已經在放', () => {
+        const hint = buildListenTogetherHint({ hasTrack: false, visible: false, together: false });
+        expect(hint).toContain('現在播放器裡沒有歌');
+        expect(hint).toContain('music_search_and_play');
+        expect(hint).toContain('music_offer_pick');
+        expect(hint).toContain('別說成已經在放');
+        expect(hint).not.toContain('MUSIC_ACTION');
+    });
+    it('沒有歌＋角色有歌單：列出可以直接放的歌（videoId），不是隨機', () => {
+        const hint = buildListenTogetherHint({
+            hasTrack: false, visible: false, together: false, provider: 'youtube',
+            playlists: [{ id: 'p1', title: '下雨天', mood: '安靜', description: '', songs: [
+                { source: 'youtube', videoId: 'abcdefghijk', name: '雨聲', artists: '某人' },
+                { source: 'youtube', videoId: 'bad', name: '壞資料', artists: 'x' },
+            ] } as never],
+        });
+        expect(hint).toContain('music_play');
+        expect(hint).toContain('《下雨天｜安靜');
+        expect(hint).toContain('"videoId":"abcdefghijk"');
+        expect(hint).not.toContain('壞資料');
+    });
+    it('沒有歌＋Apple Music：只能請她挑，不教角色放歌', () => {
+        const hint = buildListenTogetherHint({ hasTrack: false, visible: false, together: false, provider: 'apple-music' });
+        expect(hint).toContain('music_offer_pick');
+        expect(hint).toContain('你不能替她放歌');
+        expect(hint).not.toContain('music_search_and_play');
+    });
+    it('有歌但看不到歌名：被邀請時可以 join，接著進度聽', () => {
+        const hint = buildListenTogetherHint({ hasTrack: true, visible: false, together: false });
+        expect(hint).toContain('[[MUSIC_ACTION:join]]');
+        expect(hint).toContain('不會從頭放');
+        expect(hint).toContain('別猜歌名');
+    });
+    it('看得到、或已經一起聽：沒有額外提示（交給既有的音樂引導）', () => {
+        expect(buildListenTogetherHint({ hasTrack: true, visible: true, together: false })).toBe('');
+        expect(buildListenTogetherHint({ hasTrack: true, visible: true, together: true })).toBe('');
+    });
+    it('上一輪沒做成：要求更正', () => {
+        const hint = buildListenTogetherHint({ hasTrack: true, visible: true, together: true, miss: { action: '加入一起聽', reason: '她換了歌' } });
+        expect(hint).toContain('你上一輪想「加入一起聽」，但沒做成：她換了歌');
+    });
+});
+
+describe('沒做成的音樂動作', () => {
+    it('按角色分開記，10 分鐘後過期，清掉後不再出現', () => {
+        noteMusicActionMiss('a', '放歌', '播放失敗', 1000);
+        expect(peekMusicActionMiss('b', 1000)).toBeNull();
+        expect(peekMusicActionMiss('a', 1000 + MUSIC_ACTION_MISS_TTL_MS)).toMatchObject({ action: '放歌' });
+        expect(peekMusicActionMiss('a', 1001 + MUSIC_ACTION_MISS_TTL_MS)).toBeNull();
+        noteMusicActionMiss('a', '放歌', '播放失敗');
+        clearMusicActionMiss('a');
+        expect(peekMusicActionMiss('a')).toBeNull();
+    });
+});
+
+describe('pendingListenInviteStep：沒歌時按一起聽', () => {
+    const pending = { charId: 'c', at: 0, fromSongId: null, by: 'user' as const };
+    it('還沒選歌就等；選好歌就邀；超過 10 分鐘作廢', () => {
+        expect(pendingListenInviteStep(pending, null, 10)).toBe('wait');
+        expect(pendingListenInviteStep(pending, 5, 10)).toBe('fire');
+        expect(pendingListenInviteStep(pending, 5, PENDING_LISTEN_INVITE_TTL_MS + 1)).toBe('drop');
+        expect(pendingListenInviteStep({ ...pending, fromSongId: 5 }, 5, 10)).toBe('wait');
+        expect(pendingListenInviteStep(null, 5, 10)).toBe('wait');
+    });
+    it('角色放的那首：只在那首成為目前歌曲時才加入', () => {
+        const p = { charId: 'c', at: 0, fromSongId: 1, by: 'character' as const, targetSongId: 7 };
+        expect(pendingListenInviteStep(p, 1, 10)).toBe('wait');
+        expect(pendingListenInviteStep(p, 3, 10)).toBe('wait');
+        expect(pendingListenInviteStep(p, 7, 10)).toBe('fire');
+    });
+});
+
+describe('chatParser：卡片與提示對得上播放器', () => {
+    it('回覆寫了 join，但她已經換歌：不加入、不出卡，下一輪要更正', async () => {
+        const cid = 'lt-changed';
+        const join = vi.fn();
+        const hooks = { getListeningSnapshot: () => song(2, 'bbbbbbbbbbb'), joinListeningTogether: join, addSongToCharPlaylist: vi.fn() };
+        await ChatParser.parseAndExecuteActions('一起聽！[[MUSIC_ACTION:join]]', cid, '角色', vi.fn(), hooks,
+            undefined, undefined, undefined, undefined, undefined, turn(song(1, 'aaaaaaaaaaa')));
+        expect(join).not.toHaveBeenCalled();
+        expect(await cards(cid)).toHaveLength(0);
+        expect(peekMusicActionMiss(cid)).toMatchObject({ action: '加入一起聽' });
+    });
+
+    it('已經在一起聽：再寫 join 不刷第二張卡、不跳提示', async () => {
+        const cid = 'lt-already';
+        const toast = vi.fn();
+        const hooks = {
+            getListeningSnapshot: () => song(1, 'aaaaaaaaaaa'), joinListeningTogether: vi.fn(),
+            addSongToCharPlaylist: vi.fn(), isListeningWith: () => true,
+        };
+        await ChatParser.parseAndExecuteActions('[[MUSIC_ACTION:join]]', cid, '角色', toast, hooks,
+            undefined, undefined, undefined, undefined, undefined, turn(song(1, 'aaaaaaaaaaa')));
+        expect(await cards(cid)).toHaveLength(0);
+        expect(toast).not.toHaveBeenCalled();
+        expect(peekMusicActionMiss(cid)).toBeNull();
+    });
+
+    it('還沒一起聽時 join：照舊出一張「一起聽」卡', async () => {
+        const cid = 'lt-join';
+        const hooks = { getListeningSnapshot: () => song(1, 'aaaaaaaaaaa'), joinListeningTogether: vi.fn(), addSongToCharPlaylist: vi.fn(), isListeningWith: () => false };
+        await ChatParser.parseAndExecuteActions('[[MUSIC_ACTION:join]]', cid, '角色', vi.fn(), hooks,
+            undefined, undefined, undefined, undefined, undefined, turn(song(1, 'aaaaaaaaaaa')));
+        expect((await cards(cid)).map(c => c.metadata?.intent)).toEqual(['join']);
+    });
+
+    it('用工具加入一起聽：留一張「一起聽」卡，和標籤那條路一樣', async () => {
+        const cid = 'lt-tool';
+        const join = vi.fn(), toast = vi.fn();
+        const current = song(1, 'aaaaaaaaaaa');
+        const hooks = {
+            getListeningSnapshot: () => current, joinListeningTogether: join, addSongToCharPlaylist: vi.fn(),
+            getCurrentTrack: () => ({ id: 'yt:aaaaaaaaaaa', source: 'youtube' as const, title: '歌1', artist: '歌手', videoId: 'aaaaaaaaaaa' }),
+            isListeningWith: () => false,
+        };
+        const cleaned = await ChatParser.parseAndExecuteActions('我來了\n' + tool({ tool: 'music_invite_listening' }), cid, '角色', toast, hooks,
+            undefined, undefined, undefined, undefined, undefined, turn(current));
+        expect(cleaned).toBe('我來了');
+        expect(join).toHaveBeenCalledWith(cid);
+        expect((await cards(cid))[0]?.metadata).toMatchObject({ intent: 'join', song: { videoId: 'aaaaaaaaaaa' } });
+        expect(toast).toHaveBeenCalledWith('角色 和你一起听', 'info');
+    });
+
+    it('角色自己搜歌放：放起來才出「一起聽」卡，並把角色加進一起聽', async () => {
+        const cid = 'lt-pick';
+        const toast = vi.fn(), together = vi.fn();
+        const hooks = {
+            getListeningSnapshot: () => null, joinListeningTogether: vi.fn(), addSongToCharPlaylist: vi.fn(), getCurrentTrack: () => null,
+            searchYoutube: vi.fn(async () => [{ videoId: 'ccccccccccc', title: '雨天', channelTitle: '某人', coverUrl: '' }]),
+            queueYoutubeTrack: vi.fn(async () => true), listenTogetherOnTrack: together,
+        };
+        const cleaned = await ChatParser.parseAndExecuteActions('放一首下雨天聽的給你\n' + tool({ tool: 'music_search_and_play', query: '下雨天 安靜' }),
+            cid, '角色', toast, hooks, undefined, undefined, undefined, undefined, undefined, turn(null));
+        expect(cleaned).toBe('放一首下雨天聽的給你');
+        expect(together).toHaveBeenCalledWith(cid, expect.objectContaining({ videoId: 'ccccccccccc' }));
+        expect((await cards(cid))[0]?.metadata).toMatchObject({ intent: 'join', song: { videoId: 'ccccccccccc', name: '雨天' } });
+        expect(toast).toHaveBeenCalledWith('角色 放了《雨天》，和你一起听', 'info');
+        expect(peekMusicActionMiss(cid)).toBeNull();
+    });
+
+    it('角色想放歌但放不起來：不出卡，下一輪要更正', async () => {
+        const cid = 'lt-pick-fail';
+        const hooks = {
+            getListeningSnapshot: () => null, joinListeningTogether: vi.fn(), addSongToCharPlaylist: vi.fn(), getCurrentTrack: () => null,
+            searchYoutube: vi.fn(async () => [{ videoId: 'ccccccccccc', title: '雨天', channelTitle: '某人', coverUrl: '' }]),
+            queueYoutubeTrack: vi.fn(async () => false), listenTogetherOnTrack: vi.fn(),
+        };
+        await ChatParser.parseAndExecuteActions(tool({ tool: 'music_search_and_play', query: '雨天' }), cid, '角色', vi.fn(), hooks,
+            undefined, undefined, undefined, undefined, undefined, turn(null));
+        expect(await cards(cid)).toHaveLength(0);
+        expect(hooks.listenTogetherOnTrack).not.toHaveBeenCalled();
+        expect(peekMusicActionMiss(cid)).toMatchObject({ action: '放歌一起聽', reason: '播放失败' });
+    });
+
+    it('請她挑歌：記下等她選，提示她選好就會一起聽', async () => {
+        const cid = 'lt-offer';
+        const toast = vi.fn(), offer = vi.fn();
+        const hooks = { getListeningSnapshot: () => null, joinListeningTogether: vi.fn(), addSongToCharPlaylist: vi.fn(), getCurrentTrack: () => null, offerListenPick: offer };
+        await ChatParser.parseAndExecuteActions('你挑一首吧\n' + tool({ tool: 'music_offer_pick' }), cid, '角色', toast, hooks,
+            undefined, undefined, undefined, undefined, undefined, turn(null));
+        expect(offer).toHaveBeenCalledWith(cid);
+        expect(toast).toHaveBeenCalledWith('选好歌，角色 就会和你一起听', 'info');
+        expect(await cards(cid)).toHaveLength(0);
+    });
+
+    it('工具加入但沒有歌在放：失敗提示，下一輪要更正', async () => {
+        const cid = 'lt-tool-fail';
+        const hooks = { getListeningSnapshot: () => null, joinListeningTogether: vi.fn(), addSongToCharPlaylist: vi.fn(), getCurrentTrack: () => null };
+        await ChatParser.parseAndExecuteActions(tool({ tool: 'music_invite_listening' }), cid, '角色', vi.fn(), hooks,
+            undefined, undefined, undefined, undefined, undefined, turn(null));
+        expect(await cards(cid)).toHaveLength(0);
+        expect(peekMusicActionMiss(cid)).toMatchObject({ action: '加入一起聽', reason: '当前没有在放的歌' });
+    });
+});
+
+describe('前景私聊提示詞', () => {
+    const input = (musicSnapshot: any) => ({
+        scene: 'chat.private' as const, char: { id: 'lt-prompt', name: '測試角色' } as never,
+        userProfile: { name: '測試者' } as never, groups: [], emojis: [], categories: [],
+        contextLimit: 10, historyMsgs: [], musicSnapshot, enableMusicSearchPlaylist: true, recallEntryPoint: 'chat_app' as const,
+    });
+    const sent = async (musicSnapshot: any) => (await buildChatRequestPayload(input(musicSnapshot))).fullMessages
+        .map(m => (typeof m.content === 'string' ? m.content : JSON.stringify(m.content))).join('\n');
+
+    it('沒有歌：帶上「請她選歌」，並把上一輪沒做成的更正提示送出一次', async () => {
+        noteMusicActionMiss('lt-prompt', '加入一起聽', '當時播放器裡沒有歌');
+        const first = await sent(null);
+        expect(first).toContain('現在播放器裡沒有歌');
+        expect(first).toContain('你上一輪想「加入一起聽」');
+        expect(await sent(null)).not.toContain('你上一輪想');
+    });
+});
+
+describe('音樂引導：明確被邀請時用 join，不重排同一首', () => {
+    it('沒一起聽時的引導寫明被邀請就 join、接著進度', () => {
+        const guide = ContextBuilder.buildMusicActionGuide(false, true);
+        expect(guide).toContain('明确邀你一起听');
+        expect(guide).toContain('不会从头放');
+    });
+});
