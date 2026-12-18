@@ -8,7 +8,7 @@ import { WORLDBOOK_POSITION_LABELS, WORLDBOOK_ROLE_LABELS } from '../../utils/wo
 
 const EMPTY_EMOJIS: Emoji[] = [];
 const number = (n: number) => n.toLocaleString('zh-CN');
-const statuses: Record<string, string> = { readable: '当前可读', waiting: '等待关键词', probability: '概率待定', disabled: '已停用', bookDisabled: '世界书已停用', empty: '空正文', zero: '概率为 0', otherScene: '未在私聊启用' };
+const statuses: Record<string, string> = { readable: '當前可讀', waiting: '等待關鍵詞', probability: '機率待定', disabled: '已停用', bookDisabled: '世界書已停用', empty: '空正文', zero: '機率為 0', otherScene: '未在私聊啟用' };
 
 function TextRows({ rows }: { rows: { title: string; content: string; note?: string }[] }) {
     const [limit, setLimit] = useState(20);
@@ -53,14 +53,14 @@ export default function CharacterStatsPanel({ character, user, emojis = EMPTY_EM
         </header>
         {error ? <p role="alert" className="py-8 text-sm">讀取失敗，請點選重新整理重試。</p> : !stats ? <p role="status" className="py-8 text-sm text-slate-400">正在讀取目前範圍…</p> : <>
             <div className="border-y border-slate-200 py-5">
-                <div className="flex items-center justify-between text-xs"><span>记忆宫殿</span><span className={character.memoryPalaceEnabled ? 'text-primary' : 'text-slate-400'}>● {character.memoryPalaceEnabled ? '已啟動' : '未啟動'}</span></div>
+                <div className="flex items-center justify-between text-xs"><span>記憶宮殿</span><span className={character.memoryPalaceEnabled ? 'text-primary' : 'text-slate-400'}>● {character.memoryPalaceEnabled ? '已啟動' : '未啟動'}</span></div>
                 <div className="mt-4 flex items-start justify-between gap-4 text-xs"><span>上下文水位線</span><span className="text-right font-medium">{stats.range.mode === 'adaptive' ? '跟隨記憶宮殿' : `使用者設定 · 最近 ${clampManualContextLimit(character.contextLimit)} 條`}</span></div>
                 <p className="mt-3 text-[11px] leading-5 text-slate-400">{stats.range.mode === 'adaptive' ? '讀取記憶宮殿整理水位之後的對話原文。' : '手動範圍不隨宮殿整理水位收縮。'}{stats.range.effectiveStartMessageId ? ` 目前共讀取 ${stats.range.messages.length} 條原文。` : ' 目前範圍為空。'}{stats.range.userStartMessageId ? ' 已按你指定的起點擷取。' : ''}{stats.range.userBreakpointExpired ? ' 之前手動指定的起點已隨新訊息自動失效。' : ''}</p>
-                <p className="mt-1 text-[11px] leading-5 text-slate-400">自動歸檔{character.autoArchiveEnabled ? '開啟' : '关闭'} · 平時保留 {waterline.hotZoneSize} 條原文 / 每滿 {waterline.bufferThreshold} 條整理一次（整理節奏，不是上下文條數上限）</p>
+                <p className="mt-1 text-[11px] leading-5 text-slate-400">自動歸檔{character.autoArchiveEnabled ? '開啟' : '關閉'} · 平時保留 {waterline.hotZoneSize} 條原文 / 每滿 {waterline.bufferThreshold} 條整理一次（整理節奏，不是上下文條數上限）</p>
             </div>
             <div className="py-7"><p className="text-xs text-slate-500">已統計正文</p><p className="mt-2 font-mono text-4xl tracking-tight text-slate-900">{number(stats.total)}<span className="ml-2 font-sans text-xs tracking-normal text-slate-400">字元</span></p>
                 <div className="mt-5 flex h-1.5 overflow-hidden rounded-full bg-slate-100" aria-hidden="true">{[stats.historyCharacters, stats.memoryCharacters, stats.worldbookCharacters, stats.otherCharacters].map((v, i) => <div key={i} className={['bg-primary', 'bg-slate-500', 'bg-primary/20', 'bg-slate-300'][i]} style={{ width: `${stats.total ? v / stats.total * 100 : 0}%` }} />)}</div>
-                <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-[10px] text-slate-500">{[['消息', stats.historyCharacters], ['记忆', stats.memoryCharacters], ['世界书', stats.worldbookCharacters], ['其他', stats.otherCharacters]].map(([label, n]) => <span key={label}>{label} <b className="font-mono font-medium">{number(Number(n))}</b></span>)}</div>
+                <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-[10px] text-slate-500">{[['訊息', stats.historyCharacters], ['記憶', stats.memoryCharacters], ['世界書', stats.worldbookCharacters], ['其他', stats.otherCharacters]].map(([label, n]) => <span key={label}>{label} <b className="font-mono font-medium">{number(Number(n))}</b></span>)}</div>
                 <p className="mt-4 text-[11px] leading-5 text-slate-400">本地可讀範圍快照，不等於實際請求或 token 數。包含正文與訊息格式文字；不包含圖片、App 專屬規則及本輪動態召回；人設等按設定正文統計，不含提示詞包裝。不同 App 還會按場景篩選訊息。</p>
             </div>
             <div className="mb-6 rounded-xl border border-amber-200 bg-amber-50 px-4 py-4">
@@ -70,14 +70,14 @@ export default function CharacterStatsPanel({ character, user, emojis = EMPTY_EM
             </div>
             <details open className="border-t border-slate-200 py-5"><summary className="cursor-pointer text-sm font-semibold">神經連結記憶 <span className="float-right font-mono text-xs font-normal text-slate-400">{stats.memoryRows.length} 條 / {number(stats.memoryCharacters)} 字</span></summary>
                 <div className="my-4 border-l-2 border-primary/50 bg-primary/5 px-3 py-3 text-xs leading-6 text-primary">
-                    {stats.memories.daily.length ? `小眼睛已開啟：${stats.memories.daily.map(g => `${g.month}（${g.entries.length} 条）`).join('、')}。這些日度記憶仍可被讀取。` : '所有日度記憶的小眼睛均已關閉。'}
+                    {stats.memories.daily.length ? `小眼睛已開啟：${stats.memories.daily.map(g => `${g.month}（${g.entries.length} 條）`).join('、')}。這些日度記憶仍可被讀取。` : '所有日度記憶的小眼睛均已關閉。'}
                     <span className="block">月度總結 {stats.memories.monthly.length} 條，關閉小眼睛後仍然可讀。</span>
                     <button onClick={onOpenMemory} className="mt-1 underline underline-offset-4">前往記憶檢查 →</button>
                 </div><TextRows rows={stats.memoryRows} />
             </details>
-            <details open className="border-t border-slate-200 py-5"><summary className="cursor-pointer text-sm font-semibold">世界书 <span className="float-right font-mono text-xs font-normal text-slate-400">{stats.books.filter(b => b.status === 'readable').length} 條 / {number(stats.worldbookCharacters)} 字</span></summary>
+            <details open className="border-t border-slate-200 py-5"><summary className="cursor-pointer text-sm font-semibold">世界書 <span className="float-right font-mono text-xs font-normal text-slate-400">{stats.books.filter(b => b.status === 'readable').length} 條 / {number(stats.worldbookCharacters)} 字</span></summary>
                 <p className="my-3 text-[11px] leading-5 text-slate-400">按目前訊息視窗檢查關鍵詞，不進行機率抽籤。待觸發和停用條目列出但不計入總量；下一次輸入可能改變結果。</p>
-                <TextRows rows={stats.books.map(({ book, content, status, probability }) => ({ title: book.title || '未命名世界书', content, note: `${statuses[status]}${status === 'probability' ? ` ${probability}%` : ''} · ${WORLDBOOK_POSITION_LABELS[book.position ?? 1]}${book.position === 4 ? ` · 深度 ${book.depth ?? 4} · ${WORLDBOOK_ROLE_LABELS[book.role ?? 0]}` : ''} · 顺序 ${book.order ?? 100}` }))} />
+                <TextRows rows={stats.books.map(({ book, content, status, probability }) => ({ title: book.title || '未命名世界書', content, note: `${statuses[status]}${status === 'probability' ? ` ${probability}%` : ''} · ${WORLDBOOK_POSITION_LABELS[book.position ?? 1]}${book.position === 4 ? ` · 深度 ${book.depth ?? 4} · ${WORLDBOOK_ROLE_LABELS[book.role ?? 0]}` : ''} · 順序 ${book.order ?? 100}` }))} />
             </details>
             <details className="border-t border-slate-200 py-5"><summary className="cursor-pointer text-sm font-semibold">其他常駐來源 <span className="float-right font-mono text-xs font-normal text-slate-400">{number(stats.otherCharacters)} 字</span></summary><TextRows rows={stats.otherRows} /></details>
             <details open className="border-t border-slate-200 py-5"><summary className="cursor-pointer text-sm font-semibold">訊息來源 <span className="float-right font-mono text-xs font-normal text-slate-400">{stats.sources.reduce((n, s) => n + s.count, 0)} 條</span></summary>
