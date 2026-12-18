@@ -33,12 +33,12 @@ function VideoApiFields({ config, domesticMiniMaxKey, overseasKey, save, begin }
     const url = normalizeApiBaseUrl(baseUrl);
     try {
       const parsed = new URL(url);
-      if (!['http:', 'https:'].includes(parsed.protocol) || parsed.username || parsed.password || parsed.search || parsed.hash) throw new Error('请填写有效的 HTTP(S) Base URL');
-      if (blocked) throw new Error('请先填写自己的跨域地址');
-      if (!draft.model) throw new Error('请填写支持视频输入的模型 ID');
+      if (!['http:', 'https:'].includes(parsed.protocol) || parsed.username || parsed.password || parsed.search || parsed.hash) throw new Error('請填寫有效的 HTTP(S) Base URL');
+      if (blocked) throw new Error('請先填寫自己的跨域地址');
+      if (!draft.model) throw new Error('請填寫支援影片輸入的模型 ID');
       save(draft);
-      setKey(''); setClearKey(false); setMessage('已保存。回到同行，在「视频理解」选择这个服务即可使用。');
-    } catch (error) { setMessage(error instanceof Error ? error.message : '保存失败'); }
+      setKey(''); setClearKey(false); setMessage('已儲存。回到同行，在「影片理解」選擇這個服務即可使用。');
+    } catch (error) { setMessage(error instanceof Error ? error.message : '儲存失敗'); }
   }}>
     {blocked && <p role="note">這個官方入口需要自行設定跨域地址。開鏡頭時僅在本機預覽。</p>}
     {!blocked && provider === 'doubao' && <small>使用普通方舟 Key，費用單獨計算。</small>}
@@ -55,23 +55,23 @@ function VideoApiFields({ config, domesticMiniMaxKey, overseasKey, save, begin }
     <p>開鏡頭後，每段約 8 秒的影片會直髮所選地址。</p>
     <div className="companion-setup-actions"><button type="submit" disabled={blocked}>儲存影片 API</button></div>
     {message && <p role="status">{message}</p>}
-    <CompanionApiTest label="測試影片 API" successLabel="已收到回复" description="傳送紅圓變藍方的樣片，核對模型能否說對畫面。可能消耗少量額度。" config={testConfig ?? draft}
+    <CompanionApiTest label="測試影片 API" successLabel="已收到回覆" description="傳送紅圓變藍方的樣片，核對模型能否說對畫面。可能消耗少量額度。" config={testConfig ?? draft}
       disabled={blocked || !testConfig || !draft.baseUrl || !draft.model} begin={begin} run={(signal, progress) => officialMiniMax
         ? testMiniMaxReferenceVideo(testConfig ?? draft, signal, progress) : testCompanionVideo(testConfig ?? draft, signal, progress)}/>
     <details><summary>無法直連？設定自己的跨域地址</summary>
       <p>連續上傳影片流量較大，同行不提供公共影片轉貼。豆包 Agent Plan 和智譜國內介面需要自配跨域地址。可讓 AI 指導部署，再選擇「自配介面」填入自己的地址。</p>
       <button type="button" onClick={async () => {
-        try { await navigator.clipboard.writeText(CORS_HELP); setCopyStatus('已复制，可粘贴给 AI'); }
+        try { await navigator.clipboard.writeText(CORS_HELP); setCopyStatus('已複製，可貼上給 AI'); }
         catch { setCopyStatus(CORS_HELP); }
       }}>複製給 AI 的設定說明</button>
       {copyStatus && <p role="status">{copyStatus}</p>}
-      <CompanionApiTest label="檢查瀏覽器直連" successLabel="检查完成" description="傳送空請求檢查跨域，不傳送影片。" config={testConfig ?? draft}
+      <CompanionApiTest label="檢查瀏覽器直連" successLabel="檢查完成" description="傳送空請求檢查跨域，不傳送影片。" config={testConfig ?? draft}
         disabled={!draft.baseUrl} begin={begin} run={signal => testCompanionVideoDirect(testConfig ?? draft, signal)}/>
     </details>
   </form>;
 }
 
-const CORS_HELP = '我想给 SullyOS 同行配置自己的视频转发地址。请先问我网页来源和视频服务商，再指导我在自己的 Cloudflare Worker 上部署。只转发到指定的官方 Chat Completions 端点，要求访问鉴权，限制来源、请求大小和频率。支持 OPTIONS 和 POST，允许 Authorization 和 Content-Type，拒绝重定向。保留请求中的 Base64 MP4 和模型参数，不存储或记录视频及 Key。不要让我把真实 Key 发到聊天里。最后告诉我在「视频理解 → 自配接口」填写哪个 Base URL 和模型 ID，并用内置样片验证。';
+const CORS_HELP = '我想給 SullyOS 同行設定自己的影片轉發地址。請先問我網頁來源和影片服務商，再指導我在自己的 Cloudflare Worker 上部署。只轉發到指定的官方 Chat Completions 端點，要求存取鑑權，限制來源、請求大小和頻率。支援 OPTIONS 和 POST，允許 Authorization 和 Content-Type，拒絕重新導向。保留請求中的 Base64 MP4 和模型參數，不儲存或記錄影片及 Key。不要讓我把真實 Key 發到聊天裡。最後告訴我在「影片理解 → 自配介面」填寫哪個 Base URL 和模型 ID，並用內置樣片驗證。';
 
 function ExternalLink({ href, children }: { href: string; children: React.ReactNode }) {
   return <a href={href} target="_blank" rel="noopener noreferrer">{children}<ArrowUpRight size={13} aria-hidden="true"/></a>;
