@@ -30,7 +30,6 @@ import {
 } from './amsgGlobalGate';
 import { resolveWorkerFetchBase } from './amsgRelay';
 import { InstantGroupCapabilityCache, type InstantGroupSupport } from './instantGroupCapability';
-import { groupDirectoryScope } from './groupChat/groupDirectoryProtocol';
 import { SESSION_SPACE_ID } from './userSpaces';
 import { captureCloudOwnerGenerations, rememberCloudOwnerGeneration, stampCloudWrite, captureCloudWriteCheck, invalidateCloudOwnerWrites } from './amsgCloudOwnerGeneration';
 import {
@@ -644,9 +643,8 @@ let cachedClientEntry: { key: string; promise: ReturnType<typeof createAndInitCl
 
 const instantGroupCapabilities = new InstantGroupCapabilityCache();
 const instantGroupConnectionKey = (config: ActiveMsg2GlobalConfig): string | null => {
-  const scope = groupDirectoryScope(SESSION_SPACE_ID, config);
-  if (!scope) return null;
-  return JSON.stringify([scope.spaceId, scope.owner, scope.workerUrl, scope.generation,
+  if (!isAmsg2WorkerActive(config) || !config.userId || !config.initializedAt) return null;
+  return JSON.stringify([SESSION_SPACE_ID, config.userId, config.workerUrl, config.initializedAt,
     config.serverToken, config.useRelay || false, config.useRelay ? config.relayToken : null]);
 };
 
@@ -2787,7 +2785,7 @@ export const ActiveMsgClient = {
         detail: !validation.ok
           ? validation.error
           : !workerConfigured
-            ? '请先填写 Worker 地址。'
+            ? '請先填寫 Worker 地址。'
             : `第三方推送：${providerMeta.shortLabel}`,
       };
     }
@@ -2803,7 +2801,7 @@ export const ActiveMsgClient = {
           localEndpoint,
           detail: permission === 'denied'
             ? '系统没有允许这个 App 发送通知，请到 iPhone 的「设置 → 通知」里打开。'
-            : !workerConfigured ? '请先填写 Worker 地址。' : undefined,
+            : !workerConfigured ? '請先填寫 Worker 地址。' : undefined,
         };
       } catch (error) {
         return {
@@ -2835,7 +2833,7 @@ export const ActiveMsgClient = {
             : status.lastError
               ? `UnifiedPush：${status.lastError}`
               : !workerConfigured
-                ? '请先填写 Worker 地址。'
+                ? '請先填寫 Worker 地址。'
                 : status.distributor
                   ? `UnifiedPush 服务：${status.distributor}`
                   : undefined,
@@ -2873,7 +2871,7 @@ export const ActiveMsgClient = {
       permission: Notification.permission,
       hasSubscription: Boolean(subscription),
       vapidConfigured: workerConfigured,
-      detail: !workerConfigured ? '请先填写 Worker 地址。' : undefined,
+      detail: !workerConfigured ? '請先填寫 Worker 地址。' : undefined,
       transport: 'web-push',
       localEndpoint: subscription?.endpoint || null,
     };

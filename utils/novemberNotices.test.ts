@@ -41,7 +41,7 @@ it('shows both features once, opens the help desk, and respects existing support
     const close = await renderQueue();
     expect(host.querySelector('h2')?.textContent).toBe('Sully-11 答疑與表情包更新');
     expect(host.textContent).toContain('圖床表情只儲存連結');
-    act(() => button('问 Sully-11').click());
+    act(() => button('問 Sully-11').click());
     expect(close).toHaveBeenCalledOnce();
     expect(openApp).toHaveBeenCalledWith(AppID.FAQ);
     expect(appShortcutLaunch.consume(AppID.FAQ)).toEqual({ appId: AppID.FAQ, entryId: SULLY_HELP_DESK_ID });
@@ -64,21 +64,21 @@ it('keeps older announcements in order after the report has been read', async ()
     const track = vi.spyOn(analytics, 'trackEvent').mockImplementation(() => {});
     const firstClose = await renderQueue();
     act(() => button('下一頁').click());
-    expect(host.querySelector('h2')?.textContent).toBe('新内置白框「银晕」');
+    expect(host.querySelector('h2')?.textContent).toBe('新內置白框「銀暈」');
     expect(host.querySelector<HTMLImageElement>('img[alt^="銀暈聊天實裝預覽"]')?.getAttribute('src')).toBeTruthy();
     expect(host.textContent).toContain('「聊天裝扮」→「白框」');
     expect(localStorage.getItem(HELP_STICKERS_UPDATE_KEY)).toBeNull();
     act(() => button('上一頁').click());
-    expect(host.textContent).toContain('问 Sully-11');
+    expect(host.textContent).toContain('問 Sully-11');
     act(() => button('下一頁').click());
     act(() => button('下一頁').click());
-    expect(host.querySelector('h2')?.textContent).toBe('点头像，看角色心声');
+    expect(host.querySelector('h2')?.textContent).toBe('點頭像，看角色心聲');
     expect(host.textContent).toContain('角色訊息旁的頭像');
     expect(host.textContent).toContain('訊息區底部向上拉一次');
     expect(host.textContent).toContain('3 / 3');
     expect(localStorage.getItem(HELP_STICKERS_UPDATE_KEY)).toBeNull();
     act(() => { expect(handleLocalBack()).toBe(true); });
-    expect(host.querySelector('h2')?.textContent).toBe('新内置白框「银晕」');
+    expect(host.querySelector('h2')?.textContent).toBe('新內置白框「銀暈」');
     act(() => button('下一頁').click());
     act(() => button('知道了').click());
     expect(firstClose).toHaveBeenCalledOnce();
@@ -100,7 +100,7 @@ it('keeps older announcements in order after the report has been read', async ()
     expect(localStorage.length).toBe(4);
 });
 
-it.each([['查看感谢名单', 'report'], ['我要打赏', 'payment']])('opens %s first on launch, leaving older notices unread', async (label, target) => {
+it.each([['查看感謝名單', 'report'], ['我要打賞', 'payment']])('opens %s first on launch, leaving older notices unread', async (label, target) => {
     const close = await renderQueue();
     expect(host.querySelector('h2')?.textContent).toBe('11月打賞報告已出，快來看看吧！');
     act(() => button(label).click());
@@ -133,7 +133,7 @@ it.each(['close', 'back', 'cancel'])('supports %s when storage is unavailable', 
     act(() => {
         if (action === 'back') expect(handleLocalBack()).toBe(true);
         else if (action === 'cancel') host.querySelector('dialog')!.dispatchEvent(new Event('cancel', { bubbles: true, cancelable: true }));
-        else host.querySelector<HTMLButtonElement>('[aria-label="关闭11月打賞報告已出，快來看看吧！"]')!.click();
+        else host.querySelector<HTMLButtonElement>('[aria-label="關閉11月打賞報告已出，快來看看吧！"]')!.click();
     });
     expect(onDone).toHaveBeenCalledOnce(); expect(onVisit).not.toHaveBeenCalled();
 });

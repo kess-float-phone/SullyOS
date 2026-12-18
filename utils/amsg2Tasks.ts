@@ -420,7 +420,7 @@ const ERROR_KIND_TEXT: Record<string, string> = {
  */
 const describeActionableFailure = (lastError: RemoteTaskLastError): string | null => {
   if (lastError.pushStatus && PUSH_GONE_STATUSES.includes(lastError.pushStatus)) {
-    return '这台设备的推送订阅已经失效，去设置页「重置订阅」重新登记一次';
+    return '這台設備的推送訂閱已經失效，去設定頁「重置訂閱」重新登記一次';
   }
   return (lastError.errorCode && ERROR_CODE_TEXT[lastError.errorCode]) || null;
 };

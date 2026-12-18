@@ -347,7 +347,7 @@ export interface AmsgDiagnosticsInput {
 const defaultFormatTime = (atMs: number): string => new Date(atMs).toLocaleString();
 
 /** 「重置订阅」在哪儿、点了会发生什么。几处文案共用一句，别各写各的。 */
-export const PUSH_RESET_HINT = '去设置页的「推送订阅状态」点「重置订阅」重建一条——它会退订、重订、再覆盖登记回 Worker，点一次就够。';
+export const PUSH_RESET_HINT = '去設定頁的「推送訂閱狀態」點「重置訂閱」重建一條——它會退訂、重訂、再覆蓋登記回 Worker，點一次就夠。';
 
 const WORKER_TOO_OLD_HINT = '这台 Worker 上跑的后端还不查「推送有没有真的送出去」，所以「到点了但一条都不来」这种坏法它看不出来。点上面的「更新 Worker」换成新版就能查了。';
 

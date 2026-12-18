@@ -69,9 +69,9 @@ export function describePushCapabilityGap(): string | null {
   const missing = [
     !swSupported ? 'Service Worker' : '',
     !pushSupported ? 'Push API' : '',
-    !notifSupported ? '系统通知接口 (Notification)' : '',
+    !notifSupported ? '系統通知介面 (Notification)' : '',
   ].filter(Boolean).join('、');
-  return `当前浏览器缺少 ${missing}，内核没有网页推送能力（X浏览器 / Via 等 WebView 壳浏览器的通病）—— 请换 Chrome / Edge / Firefox 等完整内核浏览器`;
+  return `目前瀏覽器缺少 ${missing}，核心沒有網頁推送能力（X瀏覽器 / Via 等 WebView 殼瀏覽器的通病）—— 請換 Chrome / Edge / Firefox 等完整核心瀏覽器`;
 }
 
 /**
@@ -151,11 +151,11 @@ export function clearSubscribeFailure(): void {
  */
 export function detectPushChannel(endpoint: string | null | undefined): string {
   if (!endpoint) return '未知';
-  if (/fcm\.googleapis\.com|android\.googleapis\.com/i.test(endpoint)) return 'Google FCM (Chrome / Edge / 安卓)';
+  if (/fcm\.googleapis\.com|android\.googleapis\.com/i.test(endpoint)) return 'Google FCM (Chrome / Edge / Android)';
   if (/updates\.push\.services\.mozilla\.com/i.test(endpoint)) return 'Mozilla autopush (Firefox)';
   if (/notify\.windows\.com|wns2/i.test(endpoint)) return 'Windows WNS (Edge)';
   if (/web\.push\.apple\.com/i.test(endpoint)) return 'Apple APNs (Safari / iOS PWA)';
-  return '未识别厂商';
+  return '未辨識廠商';
 }
 
 /**
@@ -298,7 +298,7 @@ export function explainSubscribeError(e: unknown): Omit<SubscribeFailure, 'at'> 
   if (name === 'InvalidStateError') {
     return {
       kind: 'state',
-      text: '订阅状态冲突（InvalidStateError）——可能旧订阅没清干净，刷新页面或再点一次「重置订阅」',
+      text: '訂閱狀態衝突（InvalidStateError）——可能舊訂閱沒清乾淨，重新整理頁面或再點一次「重置訂閱」',
     };
   }
   return { kind: 'unknown', text: `订阅创建失败（${name || 'Error'}：${msg}）` };

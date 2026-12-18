@@ -73,16 +73,16 @@ export function buildAmsgCapabilityRows(input: AmsgCapabilityInput): AmsgCapabil
     ({ id, label: LABELS[id], state, note, ...(cause ? { cause } : {}) });
   // 暂停后私聊和日程这些回到本机生成，不是用不了，这一句要说清。
   if (!input.enabled) {
-    return ORDER.map(id => row(id, 'bad', id === 'instant' ? '总开关已暂停 · 聊天在本机生成' : id === 'cloudGen' ? '总开关已暂停 · 在本机生成' : '总开关已暂停', 'master'));
+    return ORDER.map(id => row(id, 'bad', id === 'instant' ? '總開關已暫停 · 聊天在本機生成' : id === 'cloudGen' ? '總開關已暫停 · 在本機生成' : '總開關已暫停', 'master'));
   }
 
-  const workerRow = input.worker === 'checking' ? row('worker', 'checking', '正在检测')
+  const workerRow = input.worker === 'checking' ? row('worker', 'checking', '正在偵測')
     : input.worker === 'ok' ? row('worker', 'ok')
-      : row('worker', 'bad', input.worker === 'outdated' ? '后台版本过旧，需要更新' : '这一刻连不上后台', 'worker');
-  const pushRow = input.push === 'checking' ? row('push', 'checking', '正在检测')
+      : row('worker', 'bad', input.worker === 'outdated' ? '後台版本過舊，需要更新' : '這一刻連不上後台', 'worker');
+  const pushRow = input.push === 'checking' ? row('push', 'checking', '正在偵測')
     : input.push === 'ok' ? row('push', 'ok')
-      : input.push === 'none' ? row('push', 'off', '还没开通知')
-        : row('push', 'bad', '暂时查不到通知状态', 'push');
+      : input.push === 'none' ? row('push', 'off', '還沒開通知')
+        : row('push', 'bad', '暫時查不到通知狀態', 'push');
 
   /**
    * 依赖后台的能力：没开 → 探测中 → 后台坏 → 通知坏 → 后台任务被暂停 → 能用。
@@ -91,16 +91,16 @@ export function buildAmsgCapabilityRows(input: AmsgCapabilityInput): AmsgCapabil
    */
   const dependent = (id: AmsgCapabilityId, count: number, opts: { offNote: string; okNote: string; needsPush?: boolean; needsCron?: boolean }) => {
     if (count <= 0) return row(id, 'off', opts.offNote);
-    if (input.worker === 'checking' || (opts.needsPush && input.push === 'checking')) return row(id, 'checking', '正在检测');
-    if (input.worker !== 'ok') return row(id, 'bad', input.worker === 'outdated' ? '后台版本过旧' : '后台连不上', 'worker');
-    if (opts.needsPush && input.push !== 'ok') return row(id, 'bad', '通知没开，消息送不到', 'push');
-    if (opts.needsCron && input.cronPaused) return row(id, 'bad', '后台任务已暂停', 'cron');
+    if (input.worker === 'checking' || (opts.needsPush && input.push === 'checking')) return row(id, 'checking', '正在偵測');
+    if (input.worker !== 'ok') return row(id, 'bad', input.worker === 'outdated' ? '後台版本過舊' : '後台連不上', 'worker');
+    if (opts.needsPush && input.push !== 'ok') return row(id, 'bad', '通知沒開，訊息送不到', 'push');
+    if (opts.needsCron && input.cronPaused) return row(id, 'bad', '後台任務已暫停', 'cron');
     return row(id, 'ok', opts.okNote);
   };
-  const characters = (count: number) => `${count} 位角色已开`;
+  const characters = (count: number) => `${count} 位角色已開`;
 
-  const scheduled = { offNote: '还没有角色开启', needsPush: true, needsCron: true };
-  let instant = dependent('instant', input.instantOn ? 1 : 0, { offNote: '开关未打开', okNote: '', needsPush: true });
+  const scheduled = { offNote: '還沒有角色開啟', needsPush: true, needsCron: true };
+  let instant = dependent('instant', input.instantOn ? 1 : 0, { offNote: '開關未打開', okNote: '', needsPush: true });
   if (instant.state === 'ok' && input.instantBlocked) instant = row('instant', 'bad', input.instantBlocked, 'worker');
 
   /**
@@ -109,15 +109,15 @@ export function buildAmsgCapabilityRows(input: AmsgCapabilityInput): AmsgCapabil
    */
   const cloudGenOn = CLOUD_GEN_PURPOSES.filter(purpose => input.cloudGenOn.includes(purpose));
   let cloudGen = dependent('cloudGen', cloudGenOn.length, {
-    offNote: '都在本机生成',
-    okNote: cloudGenOn.length === CLOUD_GEN_PURPOSES.length ? '' : `已开：${cloudGenOn.map(purpose => CLOUD_GEN_PURPOSE_META[purpose].label).join(' / ')}`,
+    offNote: '都在本機生成',
+    okNote: cloudGenOn.length === CLOUD_GEN_PURPOSES.length ? '' : `已開：${cloudGenOn.map(purpose => CLOUD_GEN_PURPOSE_META[purpose].label).join(' / ')}`,
     needsPush: input.cloudGenNotify,
   });
   // 后台本身没问题时再看它认不认识代跑：不认识的话什么都交不上去，比通知没开更要紧。
   const workerFine = cloudGen.state === 'ok' || cloudGen.cause === 'push';
   if (workerFine && input.cloudGenSupport !== 'supported') {
-    cloudGen = input.cloudGenSupport === 'checking' ? row('cloudGen', 'checking', '正在检测')
-      : row('cloudGen', 'bad', input.cloudGenSupport === 'unsupported' ? '后台版本还不支持，需要更新' : '暂时查不到后台是否支持', 'worker');
+    cloudGen = input.cloudGenSupport === 'checking' ? row('cloudGen', 'checking', '正在偵測')
+      : row('cloudGen', 'bad', input.cloudGenSupport === 'unsupported' ? '後台版本還不支援，需要更新' : '暫時查不到後台是否支援', 'worker');
   } else if (cloudGen.cause === 'push') {
     cloudGen = { ...cloudGen, note: '通知沒開，完成時不會彈通知' };
   }
@@ -130,6 +130,6 @@ export function buildAmsgCapabilityRows(input: AmsgCapabilityInput): AmsgCapabil
     cloudGen,
     dependent('away', input.awayChars, { ...scheduled, okNote: characters(input.awayChars) }),
     dependent('date', input.dateChars, { ...scheduled, okNote: characters(input.dateChars) }),
-    dependent('mcp', input.mcpServers, { offNote: '还没有可上云的服务器', okNote: `${input.mcpServers} 台服务器` }),
+    dependent('mcp', input.mcpServers, { offNote: '還沒有可上雲的伺服器', okNote: `${input.mcpServers} 台伺服器` }),
   ];
 }
