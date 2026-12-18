@@ -26,6 +26,7 @@ export const INSTANT_GROUP_ADMISSION_SCHEMA = `
   CREATE TABLE sully_instant_group_receipts (
     deployment_id TEXT NOT NULL, owner_id TEXT NOT NULL, group_id TEXT NOT NULL, round_id TEXT NOT NULL,
     digest TEXT NOT NULL, group_seq INTEGER NOT NULL, accepted_at INTEGER NOT NULL, expires_at INTEGER NOT NULL,
+    cancelled_at INTEGER, lease_generation INTEGER NOT NULL DEFAULT 0, lease_until INTEGER,
     PRIMARY KEY (deployment_id, owner_id, group_id, round_id),
     UNIQUE (deployment_id, owner_id, group_id, group_seq)
   );
@@ -52,7 +53,7 @@ type Rejection = 'unsupported_protocol' | 'invalid_round' | 'invalid_ticket' | '
 
 type Admission = { code: Rejection } | { code: 'group_busy'; groupSeq: number } | {
   code: 'accepted'; replay: boolean; receipt: {
-    roundId: string; groupSeq: number; status: 'accepted' | 'expired'; acceptedAt: number; expiresAt: number;
+    roundId: string; groupSeq: number; status: 'accepted' | 'cancelled' | 'expired'; acceptedAt: number; expiresAt: number;
   };
 };
 
@@ -61,6 +62,7 @@ interface ReceiptRow {
   group_seq: number;
   accepted_at: number;
   expires_at: number;
+  cancelled_at: number | null;
 }
 
 const validRound = ({ groupId, roundId, digest, baseVersion }: GroupRoundRequest): boolean =>
@@ -82,7 +84,42 @@ export function createInstantGroupAdmission(db: AdmissionDb, options: {
     JSON.stringify(['sully:instant-group:ticket:v1', deployment, owner]), options.masterKey,
   );
 
+  const scope = (owner: string, groupId: string, roundId: string) => [deployment, owner, groupId, roundId];
+  const whereScope = 'deployment_id = ? AND owner_id = ? AND group_id = ? AND round_id = ?';
+
+  // These methods are internal to the isolated lifecycle harness. An authenticated
+  // worker adapter must supply the owner; never derive it from the request body.
   return {
+    async claimLease(owner: string, groupId: string, roundId: string) {
+      const at = now();
+      return db.prepare(`UPDATE sully_instant_group_receipts
+        SET lease_generation = lease_generation + 1, lease_until = MIN(expires_at, ?)
+        WHERE ${whereScope} AND cancelled_at IS NULL AND expires_at > ?
+          AND (lease_until IS NULL OR lease_until <= ?)
+        RETURNING lease_generation AS generation, lease_until AS expiresAt`)
+        .bind(at + 60_000, ...scope(owner, groupId, roundId), at, at)
+        .first<{ generation: number; expiresAt: number }>();
+    },
+
+    async cancelAccepted(owner: string, groupId: string, roundId: string) {
+      const at = now();
+      const [change, state] = await db.batch([
+        db.prepare(`UPDATE sully_instant_group_receipts
+          SET cancelled_at = ?, lease_until = NULL, lease_generation = lease_generation + 1
+          WHERE ${whereScope} AND cancelled_at IS NULL AND expires_at > ?
+          RETURNING round_id`)
+          .bind(at, ...scope(owner, groupId, roundId), at),
+        db.prepare(`SELECT cancelled_at, expires_at FROM sully_instant_group_receipts WHERE ${whereScope}`)
+          .bind(...scope(owner, groupId, roundId)),
+      ]);
+      const row = state.results[0] as Pick<ReceiptRow, 'cancelled_at' | 'expires_at'> | undefined;
+      if (!row || at >= (row.cancelled_at ?? row.expires_at) + TERMINAL_RECEIPT_MS) return 'gone' as const;
+      if (row.cancelled_at !== null) {
+        return change.results.length ? 'cancelled' as const : 'already_cancelled' as const;
+      }
+      return 'expired' as const;
+    },
+
     async issueTicket(owner: string, round: GroupRoundRequest): Promise<
       { code: Rejection } | { code: 'ticket'; ticket: Ticket; expiresAt: number }
     > {
@@ -127,14 +164,14 @@ export function createInstantGroupAdmission(db: AdmissionDb, options: {
           WHERE deployment_id = ? AND owner_id = ? AND group_id = ? AND base_version = ? AND ? < ?
             AND NOT EXISTS (SELECT 1 FROM sully_instant_group_receipts AS r
               WHERE r.deployment_id = g.deployment_id AND r.owner_id = g.owner_id AND r.group_id = g.group_id
-                AND (r.round_id = ? OR r.expires_at > ?))
+                AND (r.round_id = ? OR (r.cancelled_at IS NULL AND r.expires_at > ?)))
           RETURNING round_id`)
           .bind(roundId, digest, acceptedAt, acceptedAt + ROUND_MS, deployment, owner, groupId, baseVersion, acceptedAt,
             claims.expiresAt, roundId, acceptedAt),
-        db.prepare(`SELECT g.base_version, r.digest, r.group_seq, r.accepted_at, r.expires_at,
+        db.prepare(`SELECT g.base_version, r.digest, r.group_seq, r.accepted_at, r.expires_at, r.cancelled_at,
             (SELECT group_seq FROM sully_instant_group_receipts
               WHERE deployment_id = g.deployment_id AND owner_id = g.owner_id AND group_id = g.group_id
-                AND expires_at > ?) AS active_seq
+                AND cancelled_at IS NULL AND expires_at > ?) AS active_seq
           FROM sully_instant_groups AS g LEFT JOIN sully_instant_group_receipts AS r
             ON r.deployment_id = g.deployment_id AND r.owner_id = g.owner_id AND r.group_id = g.group_id AND r.round_id = ?
           WHERE g.deployment_id = ? AND g.owner_id = ? AND g.group_id = ?`)
@@ -146,10 +183,10 @@ export function createInstantGroupAdmission(db: AdmissionDb, options: {
       )) | undefined;
       if (!group) return { code: 'group_not_found' };
       if (group.expires_at !== null) {
-        if (acceptedAt >= group.expires_at + TERMINAL_RECEIPT_MS) return { code: 'gone' };
+        if (acceptedAt >= (group.cancelled_at ?? group.expires_at) + TERMINAL_RECEIPT_MS) return { code: 'gone' };
         if (group.digest !== digest) return { code: 'round_id_conflict' };
         return { code: 'accepted', replay: !inserted, receipt: {
-          roundId, groupSeq: group.group_seq, status: acceptedAt < group.expires_at ? 'accepted' : 'expired',
+          roundId, groupSeq: group.group_seq, status: group.cancelled_at !== null ? 'cancelled' : acceptedAt < group.expires_at ? 'accepted' : 'expired',
           acceptedAt: group.accepted_at, expiresAt: group.expires_at,
         } };
       }

@@ -216,3 +216,52 @@ it('reports the bundled capability closed with and without schema or tick, and e
     f.sqlite.close();
   }
 });
+
+it('cancels accepted rounds idempotently, revokes the lease and frees the group without sequence reuse', async () => {
+  const f = fixture();
+  try {
+    const request = round();
+    const claim = await ticket(f.admission, request);
+    await f.admission.submit(owner, request, claim);
+    const leases = await Promise.all([
+      f.admission.claimLease(owner, groupId, request.roundId),
+      f.createDevice().claimLease(owner, groupId, request.roundId),
+    ]);
+    expect(leases.filter(Boolean)).toEqual([{ generation: 1, expiresAt: start + minute }]);
+    expect(await f.admission.cancelAccepted(otherOwner, groupId, request.roundId)).toBe('gone');
+    expect(await f.createDevice(otherDeployment).cancelAccepted(owner, groupId, request.roundId)).toBe('gone');
+    f.abortNextBatch();
+    await expect(f.admission.cancelAccepted(owner, groupId, request.roundId)).rejects.toThrow('fixture transaction aborted');
+    expect(await f.admission.submit(owner, request, claim)).toMatchObject({ receipt: { status: 'accepted' } });
+    expect(await f.admission.cancelAccepted(owner, groupId, request.roundId)).toBe('cancelled');
+    expect(await f.admission.cancelAccepted(owner, groupId, request.roundId)).toBe('already_cancelled');
+    expect(await f.admission.claimLease(owner, groupId, request.roundId)).toBeNull();
+    expect(await f.admission.submit(owner, request, claim)).toMatchObject({
+      code: 'accepted', replay: true, receipt: { status: 'cancelled', groupSeq: 1 },
+    });
+    const next = round();
+    expect(await f.admission.submit(owner, next, await ticket(f.admission, next))).toMatchObject({ receipt: { groupSeq: 2 } });
+    f.advance(7 * day);
+    expect(await f.admission.submit(owner, request, claim)).toEqual({ code: 'gone' });
+  } finally {
+    f.sqlite.close();
+  }
+});
+
+it('rotates lease generations on reclaim and never leases or cancels past the hard deadline', async () => {
+  const f = fixture();
+  try {
+    const request = round();
+    await f.admission.submit(owner, request, await ticket(f.admission, request));
+    expect(await f.admission.claimLease(owner, groupId, request.roundId)).toMatchObject({ generation: 1 });
+    f.advance(minute);
+    expect(await f.admission.claimLease(owner, groupId, request.roundId)).toMatchObject({ generation: 2 });
+    f.advance(29 * minute - 1);
+    expect(await f.admission.claimLease(owner, groupId, request.roundId)).toEqual({ generation: 3, expiresAt: start + 30 * minute });
+    f.advance(1);
+    expect(await f.admission.claimLease(owner, groupId, request.roundId)).toBeNull();
+    expect(await f.admission.cancelAccepted(owner, groupId, request.roundId)).toBe('expired');
+  } finally {
+    f.sqlite.close();
+  }
+});
