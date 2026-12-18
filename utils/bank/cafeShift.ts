@@ -32,7 +32,7 @@ export function printShift(state: BankFullState, date: string, closing: CafeShif
     const staffIds = new Set(state.shop.staff.map((s) => s.id));
     const roster = state.shop.staff;
     const day = Math.abs(getCalendarDayDifference('2000-01-01', date) || 0);
-    const lead = roster.find((s) => s.id === studio.dutyStaffId) || roster[0] || { id: 'paper-bag-lead', name: '代班纸袋团子', ownerCharId: undefined };
+    const lead = roster.find((s) => s.id === studio.dutyStaffId) || roster[0] || { id: 'paper-bag-lead', name: '代班紙袋糰子', ownerCharId: undefined };
     const partners = roster.filter((s) => s.id !== lead.id);
     const partner = partners[day % Math.max(1, partners.length)];
     const actors = partner ? [lead, partner] : [lead];
@@ -41,7 +41,7 @@ export function printShift(state: BankFullState, date: string, closing: CafeShif
     const share = closing.reference > 0 ? closing.surplus / closing.reference : 0;
     const mood = !closing.expense || !closing.reference ? 'quiet' : share < 0.15 ? 'scrappy' : share < 0.4 ? 'steady' : 'festive';
     const past = (studio.dailyZines || []).flatMap((z) => (z.shift && z.dateStr < date ? [z.shift] : []));
-    const lines = composeShift(date, mood, lead, partner || { id: 'paper-bag', name: '隔壁来帮忙的纸袋团子' }, past);
+    const lines = composeShift(date, mood, lead, partner || { id: 'paper-bag', name: '隔壁來幫忙的紙袋糰子' }, past);
     return {
         mood,
         ...lines,

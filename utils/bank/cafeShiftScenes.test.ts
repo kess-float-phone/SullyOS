@@ -21,13 +21,13 @@ describe('手写爆梗小剧场的拼接与店长拍板', () => {
         const genres = new Set(allScenes.map((s) => s.genre));
         expect(genres).toEqual(
             new Set([
-                '女仆×黑道',
-                '职场宫斗',
-                '餐饮天崩局',
+                '女僕×黑道',
+                '職場宮鬥',
+                '餐飲天崩局',
                 '二次元整活',
-                '冲浪梗王',
-                '邪门副业',
-                '戏精整活',
+                '衝浪梗王',
+                '邪門副業',
+                '戲精整活',
                 '暖烘烘日常',
             ]),
         );
@@ -76,8 +76,8 @@ describe('手写爆梗小剧场的拼接与店长拍板', () => {
                     expect(choice.actEnd).not.toMatch(/[{}]/);
                     expect(choice.afterword).not.toMatch(/[{}]/);
                 }
-                if (story.body.includes('熬成一勺亮晶晶的浓果酱')) {
-                    expect(story.body).toMatch(/远处的太阳|红蝴蝶/);
+                if (story.body.includes('熬成一勺亮晶晶的濃果醬')) {
+                    expect(story.body).toMatch(/遠處的太陽|紅蝴蝶/);
                 }
                 bodies.add(story.body);
                 history.unshift({ ...story, mood, closing, cast: [] });
@@ -85,7 +85,7 @@ describe('手写爆梗小剧场的拼接与店长拍板', () => {
             }
         }
         expect(bodies.size).toBeGreaterThanOrEqual(special ? 520 : 495);
-        expect([...bodies].some((body) => body.includes('小镜子'))).toBe(special);
+        expect([...bodies].some((body) => body.includes('小鏡子'))).toBe(special);
         expect([...bodies].some((body) => body.includes('小卷毛'))).toBe(special);
     });
 
