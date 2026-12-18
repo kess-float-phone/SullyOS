@@ -1,7 +1,7 @@
 {
   "format": "sullyos-chat-decoration",
   "version": 1,
-  "name": "星轨 · 雾紫",
+  "name": "星軌 · 霧紫",
   "parts": {
     "layout": {
       "chatAvatarMode": "grouped",
@@ -25,7 +25,7 @@
     },
     "bubbles": {
       "id": "acid-orbit-lavender",
-      "name": "雾紫星轨",
+      "name": "霧紫星軌",
       "type": "custom",
       "user": {
         "textColor": "#493958",

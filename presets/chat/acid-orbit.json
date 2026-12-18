@@ -1,7 +1,7 @@
 {
   "format": "sullyos-chat-decoration",
   "version": 1,
-  "name": "星轨 · 深空",
+  "name": "星軌 · 深空",
   "parts": {
     "layout": {
       "chatAvatarMode": "grouped",
@@ -25,7 +25,7 @@
     },
     "bubbles": {
       "id": "acid-orbit",
-      "name": "酸性星轨",
+      "name": "酸性星軌",
       "type": "custom",
       "user": {
         "textColor": "#25223f",

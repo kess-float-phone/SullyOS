@@ -12,7 +12,7 @@ const voice = {
 const silverHalo: DecorationPreset = {
     format: 'sullyos-chat-decoration',
     version: 1,
-    name: '银晕',
+    name: '銀暈',
     parts: {
         layout: {
             chatAvatarMode: 'every_message', chatAvatarShape: 'circle', chatAvatarSize: 'small',
@@ -26,7 +26,7 @@ const silverHalo: DecorationPreset = {
             chatInputStyle: 'rounded', chatSendButtonStyle: 'circle', chatModuleAlign: 'center',
         },
         bubbles: {
-            id: 'silver-halo', name: '银晕', type: 'custom',
+            id: 'silver-halo', name: '銀暈', type: 'custom',
             ai: { ...voice, textColor: '#202536', backgroundColor: '#f4f3f8', borderRadius: 0, opacity: 1, tailMode: 'none' },
             user: { ...voice, textColor: '#f8f7fb', backgroundColor: '#4a4e60', borderRadius: 0, opacity: 1, tailMode: 'none' },
         },
