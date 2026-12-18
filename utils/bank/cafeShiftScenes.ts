@@ -280,7 +280,7 @@ export const shiftScenes: Record<CafeShiftStory['mood'], ShiftScene[]> = {
             ],
         },
         {
-            title: '完熟草莓纸箱里的融化团子',
+            title: '完熟草莓紙箱裡的融化糰子',
             genre: '二次元整活',
             starts: [
                 '早班第一位自来熟客人对着{当班}连夸了八句「好圆好想rua」，社恐过载的{当班}当场眼神像素化，哧溜滑进写着「完熟草莓」的空纸箱里拉上了盖子。',
