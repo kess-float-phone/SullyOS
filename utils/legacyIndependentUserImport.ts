@@ -223,7 +223,7 @@ export async function importLegacyAsIndependentUser(data: FullBackupData, zip: a
         }
         files.set('user-spaces.json', JSON.stringify({ format: 'sully-user-spaces', version: paged.has('memory_vectors') ? 2 : 1,
             mode: data.collaborationBackupMode === 'text_only' ? 'text_only' : 'full',
-            spaces: [{ id: 'default', name: data.userProfile?.name || '独立用户', local: await encode(local), stores }], settings: {}, blobs,
+            spaces: [{ id: 'default', name: data.userProfile?.name || '独立用户', local: await encode(local), stores, lineMemoryTombstones: data.lineMemoryTombstones }], settings: {}, blobs,
         }));
         return await importUserSpaces({ file: (path: string) => files.has(path) ? {
             async: async (type: string) => {

@@ -1,3 +1,5 @@
+import { exportLineMemoryTombstones, retainLineMemoryDeletionKeys } from './lineReceipts';
+import { createLineMemoryRestoreFilter, parseLineMemoryBackupTombstones, purgeDeletedLineMemoryRows, type LineMemoryBackupTombstones, type LineMemoryDeletionKey } from './lineMemoryBackup';
 import { bankMediaRow, restoreBankMedia } from './bank/cafeBackupMedia';
 import { throwIfAborted } from './abortSignal';
 import { ANDROID_BACKUP_SHARE_KEY, BACKUP_REMINDER_KEY, restoreBackupReminder } from './backupReminder';
@@ -54,7 +56,7 @@ interface SpaceArchive {
     format: 'sully-user-spaces'; version: 1 | 2; mode: Mode;
     releaseChannel?: ReleaseChannel;
     canaryOnly?: boolean;
-    spaces: Array<UserSpace & { local: Record<string, string>; stores: Record<string, string[]> }>;
+    spaces: Array<UserSpace & { local: Record<string, string>; stores: Record<string, string[]>; lineMemoryTombstones?: LineMemoryBackupTombstones }>;
     settings: Record<string, string>;
     /** 导出时关了「导出文件包含 API 密钥」：登记过的密钥都是空的，恢复时保留本机已有的（utils/backupSecrets.ts）。 */
     apiKeysStripped?: boolean;
@@ -376,7 +378,7 @@ async function writeUserSpaces(zip: BackupArchiveWriter<BackupArchiveFile | Nati
             if (!rescue) throw error;
             rescue.onAuxiliaryError(`用户「${space.name}」本地设置`, error);
         }
-        const entry = { ...space, local: packedLocal, stores: {} as Record<string, string[]> };
+        const entry: SpaceArchive['spaces'][number] = { ...space, local: packedLocal, stores: {} };
         const collaboration = rescue ? await rescue.openCollabDB(space) : await openCollaborationSpace(space.id);
         const dbSources: Array<readonly [string, IDBDatabase]> = collaboration ? [['', db], ['collab_', collaboration]] : [['', db]];
         const eligible = (store: string) => store !== 'blob_assets' && store !== 'api_call_log'
@@ -467,6 +469,7 @@ async function writeUserSpaces(zip: BackupArchiveWriter<BackupArchiveFile | Nati
                 } finally { await snapshot.close(); }
             }
         }
+        if (mode !== 'media_only') entry.lineMemoryTombstones = await exportLineMemoryTombstones(space.id);
         collectBlobRefs(JSON.stringify(entry.local), refs); manifest.spaces.push(entry);
     }
     if (rescue && !manifest.spaces.length) {
@@ -760,6 +763,7 @@ async function importUserSpacesUnderLease(zip: any, allowBackendConnection: bool
         if (!/^(default|u_[a-zA-Z0-9_-]+)$/.test(space.id) || unique.has(space.id) || typeof space.name !== 'string' || !space.name.trim() || !space.stores || !space.local || Array.isArray(space.local) || typeof space.local !== 'object' || Object.values(space.local).some(value => typeof value !== 'string')) throw new Error('用户空间目录无效');
         unique.add(space.id);
         const sourceId = space.id;
+        const incomingLineDeletions = mediaOnly ? [] : parseLineMemoryBackupTombstones(space.lineMemoryTombstones);
         if (asNewUsers) {
             space.id = newImportedSpaceId();
             if (occupiedSpaceIds.has(space.id)) throw new Error('新用户编号冲突，请重试迁入');
@@ -769,6 +773,9 @@ async function importUserSpacesUnderLease(zip: any, allowBackendConnection: bool
         else prepareUserSpaceRestore(space.id);
         const db = await openSpaceDB(space.id), collaboration = await openCollaborationSpace(space.id);
         const remap = asNewUsers ? createIndependentUserRemap(blobIds) : undefined;
+        const liveLineDeletions = !mediaOnly && !remap ? await exportLineMemoryTombstones(space.id) : undefined;
+        const sourceLineDeletions = [...(liveLineDeletions?.nodes ?? []), ...incomingLineDeletions];
+        const lineRestoreFilter = createLineMemoryRestoreFilter(sourceLineDeletions);
         const charIds: string[] | undefined = space.stores.characters ? [] : undefined;
         const tables: SpaceTable[] = [];
         for (const [store, paths] of Object.entries(space.stores)) {
@@ -805,13 +812,20 @@ async function importUserSpacesUnderLease(zip: any, allowBackendConnection: bool
                     else if (!plainOrderedGraph && !(store === 'messages' && plainGraphValue(row))) await checkPacked(row);
                     if (store === 'characters') { charIds!.push(row.id); remap?.noteCharacter(row.id); }
                     if (store === 'memory_nodes' || store === 'memory_vectors') remap?.noteMemory(row);
+                    if (store === 'memory_nodes') lineRestoreFilter.observeNode(row);
                 }
             }
             tables.push({ store, table, collab, paths, plainOrderedGraph, orderedMessages });
         }
+        for (const [, nodeId] of incomingLineDeletions) remap?.noteMemory({ id: nodeId });
         remap?.finish();
         if (remap) space.local = remap.local(space.local);
-        prepared.push({ space, db, collaboration, tables, remap, charIds: charIds?.map(id => ({ id: remap?.newId(id) ?? id })) });
+        const mappedLineDeletions: LineMemoryDeletionKey[] = remap ? incomingLineDeletions.flatMap(([charId, nodeId]) => {
+            const owner = charIds?.includes(charId) ? remap.newId(charId) : undefined;
+            const node = remap.newId(nodeId);
+            return owner && node ? [[owner, node] as const] : [];
+        }) : incomingLineDeletions;
+        prepared.push({ space, db, collaboration, tables, remap, charIds: charIds?.map(id => ({ id: remap?.newId(id) ?? id })), sourceLineDeletions, mappedLineDeletions, lineRestoreFilter });
     }
     await assertUniqueSpaceCharacters(new Map(prepared.filter(p => p.charIds).map(p => [p.space.id, p.charIds!])));
     stats.checkMs = performance.now() - checkStarted;
@@ -890,8 +904,10 @@ async function importUserSpacesUnderLease(zip: any, allowBackendConnection: bool
         }
         return { ...existing, ...media, ...(store === 'characters' && row.vrState ? { vrState: { ...existing.vrState, chibi: row.vrState.chibi } } : {}), ...(store === 'characters' && row.home3D ? { home3D: { ...existing.home3D, ...row.home3D } } : {}) };
     };
-    for (const { space, db, collaboration, tables, remap } of prepared) {
+    for (const { space, db, collaboration, tables, remap, sourceLineDeletions, mappedLineDeletions, lineRestoreFilter } of prepared) {
         if (!mediaOnly) prepareUserSpaceRestore(space.id, true);
+        if (mappedLineDeletions.length) await retainLineMemoryDeletionKeys(mappedLineDeletions, space.id);
+        if (!remap && sourceLineDeletions.length) await purgeDeletedLineMemoryRows(db, sourceLineDeletions);
         const droppedCustomAppIds = new Set<string>();
         for (const { store, table, collab, paths, plainOrderedGraph, orderedMessages } of tables) {
             if (mediaOnly && store === 'emoji_categories') { unit += paths.length; continue; } // 分类跟着本机已有的表情走
@@ -921,7 +937,7 @@ async function importUserSpacesUnderLease(zip: any, allowBackendConnection: bool
                                 }
                             }
                             if (batch.length) yield batch;
-                        } else yield rows;
+                        } else yield lineRestoreFilter.filter(store, rows);
                     }
                 }
                 const started = performance.now();
@@ -939,6 +955,7 @@ async function importUserSpacesUnderLease(zip: any, allowBackendConnection: bool
                 let rows: any[] = isOpaqueStore(store)
                     ? await Promise.all(parsed.map((row: any) => mapOpaqueRow(store, row, unpack)))
                     : await unpack(parsed);
+                rows = lineRestoreFilter.filter(store, rows);
                 if (remap && !isOpaqueStore(store)) rows = rows.map(row => collab ? remap.collabRow(row) : remap.row(store, row)).filter(Boolean);
                 if (mediaOnly && MEDIA_MERGE_STORES.has(store)) rows = (await Promise.all(rows.map(row => mergeMediaRow(db, store, row)))).filter(Boolean);
                 // 包的行先过一遍清洗（utils/customApps/restoredApps.ts）；媒体包只补本机行的图标，不经过这里。
@@ -979,6 +996,8 @@ async function importUserSpacesUnderLease(zip: any, allowBackendConnection: bool
             tx.oncomplete = () => resolve();
             tx.onerror = tx.onabort = () => reject(tx.error || new Error('删除自定义 App 数据失败'));
         }));
+        const latestLineDeletions = !mediaOnly ? await exportLineMemoryTombstones(space.id) : undefined;
+        if (latestLineDeletions) await purgeDeletedLineMemoryRows(db, latestLineDeletions.nodes);
         if (!mediaOnly && rawSpaceStorage) {
             const view = createSpaceStorage(rawSpaceStorage, space.id);
             for (const key of Object.keys(readSpaceLocal(space.id))) if (!privateLocalExcluded(key)) view.removeItem(key);

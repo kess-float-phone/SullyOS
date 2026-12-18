@@ -1,3 +1,4 @@
+import { createLineMemoryRestoreFilter, parseLineMemoryBackupTombstones, purgeDeletedLineMemoryRows } from './lineMemoryBackup';
 import type { AddSongTarget } from './chatParser';
 import { youtubeSongNumericId } from './youtubeMusic';
 import { saveCompanionCustomAction, type CompanionCustomAction } from './companionWardrobe';
@@ -4845,6 +4846,7 @@ export const DB = {
           mcdLocal: exportMcdLocal(),             // 麦当劳 token + 启用状态（存 localStorage）
           home3DLocal: exportHome3DLocal(),
           mcpLocal: exportMcpLocal(),             // 通用 MCP 服务器配置（存 localStorage）
+          lineMemoryTombstones: await (await import('./lineReceipts')).exportLineMemoryTombstones(),
           amsg2GlobalConfig: await exportAmsg2GlobalConfig(options), // 主动消息 2.0 全局配置（存独立的 ActiveMsg 库；后端连接默认不带走）
           userLocationSettings: exportUserLocationSettings(),
           chatSubtitleByChar: exportSubtitleSettings(),
@@ -4938,6 +4940,11 @@ export const DB = {
       };
 
       const mediaOnly = isMediaOnlyBackup(data);
+      const lineDeletionBackup = mediaOnly ? [] : parseLineMemoryBackupTombstones(data.lineMemoryTombstones);
+      const receiptApi = mediaOnly ? undefined : await import('./lineReceipts');
+      const localLineDeletions = await receiptApi?.exportLineMemoryTombstones();
+      const lineRestoreFilter = createLineMemoryRestoreFilter([...(localLineDeletions?.nodes ?? []), ...lineDeletionBackup]);
+
       // Reject a broken privacy circle before writing any restored data; never silently drop protection.
       const userLocationSettings = !mediaOnly && data.userLocationSettings !== undefined
           ? validateUserLocationConfig(data.userLocationSettings) : undefined;
@@ -5134,6 +5141,13 @@ export const DB = {
           if (clearOnCommit) await clearStore(storeName);
       };
 
+      if (lineDeletionBackup.length) await receiptApi!.retainLineMemoryDeletionKeys(lineDeletionBackup);
+      if (localLineDeletions || lineDeletionBackup.length) await purgeDeletedLineMemoryRows(db, [...(localLineDeletions?.nodes ?? []), ...lineDeletionBackup]);
+
+      async function* filterLineMemoryPages(table: string, pages: AsyncIterable<any[]>) {
+          for await (const page of pages) yield lineRestoreFilter.filter(table, page);
+      }
+
       const clearAndAdd = async (
           storeName: string,
           items: any[] | undefined | null,
@@ -5150,7 +5164,7 @@ export const DB = {
               async function* arrayPages() {
                   for (let i = 0; i < records.length; i += 1024) yield records.slice(i, i + 1024);
               }
-              await restoreBackupTablePages(db, storeName, pages ? pages() : arrayPages(), pending?.orderedRows === true,
+              await restoreBackupTablePages(db, storeName, filterLineMemoryPages(storeName, pages ? pages() : arrayPages()), pending?.orderedRows === true,
                   done => report(label, 'items', done, records.length));
               return;
           }
@@ -5223,7 +5237,7 @@ export const DB = {
                   });
               }
               const restoredIds = new Set<string>(data.characters.filter(Boolean).map(char => char.id));
-              await clearAndAdd(STORE_CHARACTERS, data.characters, '角色资料', true);
+              await clearAndAdd(STORE_CHARACTERS, lineRestoreFilter.filter('characters', data.characters), '角色资料', true);
               await deleteSpaceSafetySnapshots(SESSION_SPACE_ID, restoredIds);
           } else if (data.mediaAssets && hasStore(STORE_CHARACTERS)) {
               await beforeWrite(data.mediaAssets, '角色媒体', true);
@@ -5599,7 +5613,7 @@ export const DB = {
           const total = data.memoryVectors.length;
           for (let i = 0; i < total; i += CHUNK_SIZE) {
               const end = Math.min(i + CHUNK_SIZE, total);
-              const chunk = data.memoryVectors.slice(i, end).filter(Boolean).map((v: any) => {
+              const chunk = lineRestoreFilter.filter('memory_vectors', data.memoryVectors.slice(i, end).filter(Boolean)).map((v: any) => {
                   if (!v || !v.vector || !Array.isArray(v.vector)) return v;
                   const f32 = new Float32Array(v.vector);
                   return { ...v, vector: new Uint8Array(f32.buffer, f32.byteOffset, f32.byteLength) };
@@ -5768,6 +5782,8 @@ export const DB = {
           data.bankDollhouse = undefined as any;
       }, (data.bankState ? 1 : 0) + (data.bankDollhouse ? 1 : 0));
       // 导入会覆盖相同 ID 的旧记录，不能复用导入前或中途建立的校正缓存。
+      const latestLineDeletions = await receiptApi?.exportLineMemoryTombstones();
+      if (latestLineDeletions) await purgeDeletedLineMemoryRows(db, latestLineDeletions.nodes);
       invalidateStoryTimelineRepair(db);
       await ensureStoryTimelineRepair(db);
   }

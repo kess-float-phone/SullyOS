@@ -4600,6 +4600,7 @@ export interface Emoji {
 }
 
 export interface FullBackupData {
+    lineMemoryTombstones?: import('./utils/lineMemoryBackup').LineMemoryBackupTombstones;
     /** 好友圈正文；文字备份单列，完整备份随 assets 保存。 */
     friendFeed?: import('./utils/friendFeed').FriendFeedState;
     /** Media-only patches never replace feed text or settings. */
