@@ -97,6 +97,14 @@ describe('T-53 verified read-only revision observation', () => {
     expect(await observeLineDerivedRevision(c, live, current, f)).toEqual({ status: 'superseded' });
   });
 
+  it('never offers a reversible choice for an explicit permanent tombstone', async () => {
+    const c = await intent('restore');
+    const f = vi.fn<typeof fetch>().mockResolvedValueOnce(body(200, metadata))
+      .mockResolvedValueOnce(body(200, { ...ack(c, 12), excluded: true, deleted: true }));
+    expect(await observeLineDerivedRevision(c, live, yes, f)).toEqual({ status: 'needs-confirmation' });
+    expect(f).toHaveBeenCalledTimes(2);
+  });
+
   it('ignores mismatched replies, already-pinned intents and binding changes during the read', async () => {
     const c = await intent('exclude');
     const wrong = vi.fn<typeof fetch>().mockResolvedValueOnce(body(200, metadata))

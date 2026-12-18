@@ -77,7 +77,7 @@ export async function observeLineDerivedRevision(
     });
     if (!response.ok) return { status: disposition(response.status) };
     const state = await response.json().catch(() => null);
-    if (state?.ok !== true || state.protocol !== protocol || state.lineSourceScope !== command.scope ||
+    if (state?.ok !== true || state.deleted === true || state.protocol !== protocol || state.lineSourceScope !== command.scope ||
         state.eventId !== command.eventId || !validRevision(state.revision) || typeof state.excluded !== 'boolean')
       return { status: 'needs-confirmation' };
     if (!await stillCurrent()) return { status: 'superseded' };

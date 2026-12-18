@@ -27,18 +27,48 @@ const scope = ({owner, character, epoch}: MemoryBinding) => [owner, character, e
 const validEvent = (id: string) => id.length > 0 && id.length <= 200 && id === id.trim();
 type EventProof = { receiptScope: string; nonce?: string };
 
+const exactEvent = 'owner_user_id = ? AND character_id = ? AND memory_epoch = ? AND event_id = ? AND line_source_scope = ?';
+
+function verifiedEventEvidence(binding: MemoryBinding, eventId: string, receiptScope: string) {
+    const keys = [...scope(binding), eventId, receiptScope] as const;
+    return { predicate: `(EXISTS (SELECT 1 FROM line_inbox WHERE id = ? AND memory_scope = ?
+        AND user_id = ? AND target_id = ? AND verified_kind = 'user'
+        AND event_type = 'message' AND message_type = 'text')
+        OR EXISTS (SELECT 1 FROM line_derived_memory_provenance WHERE ${exactEvent}))`,
+        values: [eventId, receiptScope, binding.owner, binding.owner, ...keys], keys };
+}
+
 // Evidence and the permanent gate are checked in the same statement as the
 // reversible decision, not in an earlier read that could race source removal.
 function eventProof(binding: MemoryBinding, eventId: string, proof?: EventProof) {
     if (!proof) return { clause: '', values: [] };
-    const keys = [...scope(binding), eventId, proof.receiptScope];
-    const exact = 'owner_user_id = ? AND character_id = ? AND memory_epoch = ? AND event_id = ? AND line_source_scope = ?';
-    return { clause: `AND (EXISTS (SELECT 1 FROM line_inbox WHERE id = ? AND memory_scope = ?
-        AND user_id = ? AND target_id = ? AND verified_kind = 'user'
-        AND event_type = 'message' AND message_type = 'text')
-        OR EXISTS (SELECT 1 FROM line_derived_memory_provenance WHERE ${exact}))
-        AND NOT EXISTS (SELECT 1 FROM line_derived_event_delete_gate WHERE ${exact})`,
-        values: [eventId, proof.receiptScope, binding.owner, binding.owner, ...keys, ...keys] };
+    const evidence = verifiedEventEvidence(binding, eventId, proof.receiptScope);
+    return { clause: `AND ${evidence.predicate}
+        AND NOT EXISTS (SELECT 1 FROM line_derived_event_delete_gate WHERE ${exactEvent})`,
+        values: [...evidence.values, ...evidence.keys] };
+}
+
+export type LineDerivedReceiverState = { deleted: true } | VisibilityDecision;
+
+/** Recipient needs positive tombstone evidence, not a guessed deletion from 409.
+ * The tombstone remains evidence even after the verified inbox row expires.
+ */
+export async function readLineDerivedReceiverState(db: SqlExecutor, binding: MemoryBinding,
+    eventId: string, receiptScope: string): Promise<LineDerivedReceiverState | null> {
+    if (!validEvent(eventId) || !/^[a-f0-9]{64}$/.test(receiptScope)) return null;
+    const evidence = verifiedEventEvidence(binding, eventId, receiptScope);
+    const match = (alias: 'd' | 'v') => `${alias}.owner_user_id = ? AND ${alias}.character_id = ?
+        AND ${alias}.memory_epoch = ? AND ${alias}.event_id = ? AND ${alias}.line_source_scope = ?`;
+    const row = await db.prepare(`SELECT d.event_id IS NOT NULL AS deleted,
+        COALESCE(v.excluded, 0) AS excluded, COALESCE(v.revision, 0) AS revision
+        FROM (SELECT 1) AS current
+        LEFT JOIN line_derived_event_delete_gate AS d ON ${match('d')}
+        LEFT JOIN line_derived_memory_visibility AS v ON ${match('v')}
+        WHERE ${fence} AND (d.event_id IS NOT NULL OR ${evidence.predicate})`)
+        .bind(...evidence.keys, ...evidence.keys, ...scope(binding), ...evidence.values)
+        .first<{ deleted: number; excluded: number; revision: number }>();
+    if (!row) return null;
+    return row.deleted === 1 ? { deleted: true } : { excluded: row.excluded === 1, revision: row.revision };
 }
 
 export async function readLineDerivedVisibility(db: SqlExecutor, binding: MemoryBinding,

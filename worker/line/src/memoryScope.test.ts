@@ -353,17 +353,25 @@ describe('T-53 derived writes and exact provenance, in one SQLite transaction', 
         expect(response?.headers.get('cache-control')).toBe('no-store');
         expect(await response!.json()).toEqual({ ok: true, protocol, lineSourceScope, eventId: 'exact', action: 'exclude', nonce, revision: 1 });
         expect((await call('/line-event', command))?.status).toBe(200);
+        expect(await (await call(status))!.json()).toMatchObject({ excluded: true, revision: 1 });
         expect((await call('/line-event', { ...command, nonce: nextNonce }))?.status).toBe(409);
         expect((await call('/line-event', { ...command, nonce: nextNonce, action: 'restore', expectedRevision: 1 }))?.status).toBe(200);
         expect((await call('/line-event', command))?.status).toBe(409);
+        expect(await (await call(status))!.json()).toMatchObject({ excluded: false, revision: 2 });
         const { expectedRevision: _, ...base } = command;
         const deletion = { ...base, action: 'delete' };
         expect((await call('/line-event', deletion))?.status).toBe(200);
         expect((await call('/line-event', deletion))?.status).toBe(200);
-        expect((await call(status))?.status).toBe(409);
-        expect((await call('/line-event', { ...command, action: 'restore', expectedRevision: 2 }))?.status).toBe(409);
         expect(await writeLineDerivedItem(f.env, binding, 'exact', row('late'), 10)).toBe(false);
+        const deletedState = { ok: true, protocol, lineSourceScope, eventId: 'exact', deleted: true };
+        expect(await (await call(status))!.json()).toEqual(deletedState);
+        f.sql.prepare("DELETE FROM line_inbox WHERE id = ?").run('exact');
+        expect(await (await call(status))!.json()).toEqual(deletedState);
+        expect((await call(status.replace('eventId=exact', 'eventId=exact-missing')))?.status).toBe(409);
+        expect((await call(status.replace('eventId=exact', 'eventId=exact-group')))?.status).toBe(409);
+        expect((await call('/line-event', { ...command, action: 'restore', expectedRevision: 2 }))?.status).toBe(409);
         await f.bind('A', 'owner-two');
+        expect((await call(status))?.status).toBe(409);
         expect((await call('/line-event', deletion))?.status).toBe(409);
     });
 

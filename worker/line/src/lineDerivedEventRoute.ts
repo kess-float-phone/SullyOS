@@ -1,5 +1,5 @@
 import { deleteVerifiedLineDerivedEvent } from './lineDerivedProvenance';
-import { readLineDerivedVisibility, setLineDerivedVisibility } from './lineDerivedVisibility';
+import { readLineDerivedReceiverState, setLineDerivedVisibility } from './lineDerivedVisibility';
 import { currentMemoryBinding, type MemoryBinding } from './memoryScope';
 import type { LineEnv } from './types';
 
@@ -23,7 +23,7 @@ export async function handleLineDerivedEvent(req: Request, env: LineEnv, binding
         const eventId = params.get('eventId'), lineSourceScope = params.get('lineSourceScope');
         if (!eventIdValid(eventId) || !scopeValid(lineSourceScope)) return invalid();
         if (!await matchesSource(lineSourceScope)) return conflict();
-        const current = await readLineDerivedVisibility(env.DB, binding, eventId, { receiptScope: lineSourceScope });
+        const current = await readLineDerivedReceiverState(env.DB, binding, eventId, lineSourceScope);
         return current ? reply({ ok: true, protocol, eventId, lineSourceScope, ...current }) : conflict();
     }
     const payload = await req.json().catch(() => null) as Record<string, unknown> | null;
