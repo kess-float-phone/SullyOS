@@ -24,7 +24,7 @@ export function videoNeedsOwnEndpoint(baseUrl: string) {
 }
 
 export function companionVideoEndpoint(api: Pick<CompanionVideoApiConfig, 'baseUrl'>) {
-  if (videoNeedsOwnEndpoint(api.baseUrl)) throw new Error('此官方接口需要自配跨域地址，请打开视频理解设置。');
+  if (videoNeedsOwnEndpoint(api.baseUrl)) throw new Error('此官方介面需要自配跨域地址，請打開影片理解設定。');
   return companionVideoDirectEndpoint(api);
 }
 // Official contracts checked 2026-11-17. Defaults are editable, never model capability detection.
@@ -33,31 +33,31 @@ export const COMPANION_VIDEO_PROVIDERS = {
     name: '豆包 · 火山方舟', baseUrl: 'https://ark.cn-beijing.volces.com/api/v3', model: 'doubao-seed-2-1-pro-260915',
     signup: 'https://console.volcengine.com/ark/', keys: 'https://ark.volcengine.com/region:cn-beijing/apikey',
     docs: 'https://console.volcengine.com/ark/region:cn-beijing/docs/video-understanding',
-    note: '开通支持视频输入的 Seed 模型，填写 Model ID 或自己的推理接入点 ID。使用方舟模型 API Key，和豆包语音 Key 分开。录像直接发送；视频观察关闭深度思考。',
+    note: '開通支援影片輸入的 Seed 模型，填寫 Model ID 或自己的推理接入點 ID。使用方舟模型 API Key，和豆包語音 Key 分開。錄影直接傳送；影片觀察關閉深度思考。',
   },
   minimax: {
-    name: 'MiniMax · 国内', baseUrl: 'https://api.minimax.cn/v1', model: 'MiniMax-M3.1-Flash',
+    name: 'MiniMax · 國內', baseUrl: 'https://api.minimax.cn/v1', model: 'MiniMax-M3.1-Flash',
     signup: 'https://platform.minimax.cn/', keys: 'https://platform.minimax.cn/console/keys',
     docs: 'https://platform.minimax.cn/docs/api-reference/text-chat-openai',
-    note: '使用国内开放平台的模型 API Key，并确认账号已开通 M3.1 Flash 或 M3 视频输入。录像直接发送；M3.1 Flash 必须开启思考，这里使用 low 强度，不向它发送禁用思考参数。',
+    note: '使用國內開放平台的模型 API Key，並確認帳號已開通 M3.1 Flash 或 M3 影片輸入。錄影直接傳送；M3.1 Flash 必須開啟思考，這裡使用 low 強度，不向它傳送禁用思考參數。',
   },
   'minimax-overseas': {
     name: 'MiniMax · 海外', baseUrl: 'https://api.minimax.io/v1', model: 'MiniMax-M3.1-Flash',
     signup: 'https://platform.minimax.io/', keys: 'https://platform.minimax.io/user-center/basic-information/interface-key',
     docs: 'https://platform.minimax.io/docs/api-reference/text-chat-openai',
-    note: '使用海外开放平台的 Key。测试站跨域预检已通过，使用前请用样片确认账号的视频理解权限。',
+    note: '使用海外開放平台的 Key。測試站跨域預檢已通過，使用前請用樣片確認帳號的影片理解權限。',
   },
   zhipu: {
-    name: '智谱 GLM · 视频直传试用', baseUrl: 'https://open.bigmodel.cn/api/paas/v4', model: 'glm-5.3-flash',
+    name: '智譜 GLM · 影片直傳試用', baseUrl: 'https://open.bigmodel.cn/api/paas/v4', model: 'glm-5.3-flash',
     signup: 'https://open.bigmodel.cn/', keys: 'https://bigmodel.cn/usercenter/proj-mgmt/apikeys',
     docs: 'https://docs.bigmodel.cn/cn/guide/models/vlm/glm-5.3-flash',
-    note: '使用模型标准 API Key，默认 GLM-5.3-Flash，支持视频理解。国内接口的本地 MP4 Base64 兼容性仍待实测；2026-11-21 检查时，官方接口未放行测试站的鉴权跨域预检。请先检查直连，再测试图形样片；失败不会自动转发或上传到临时存储。该默认模型不能关闭思考。',
+    note: '使用模型標準 API Key，預設 GLM-5.3-Flash，支援影片理解。國內介面的本機 MP4 Base64 相容性仍待實測；2026-11-21 檢查時，官方介面未放行測試站的鑑權跨域預檢。請先檢查直連，再測試圖形樣片；失敗不會自動轉發或上傳到暫存。該預設模型不能關閉思考。',
   },
   custom: {
-    name: '自配接口', baseUrl: '', model: '',
+    name: '自配介面', baseUrl: '', model: '',
     signup: 'https://bailian.console.aliyun.com/', keys: 'https://help.aliyun.com/zh/model-studio/get-api-key',
     docs: 'https://help.aliyun.com/zh/model-studio/vision',
-    note: '保留原有 MP4 Base64 video_url 接法，可填写百炼等兼容平台的地址。请自行确认视频输入能力、地域、Key 和模型 ID；仅识图或视频生成模型不适用。',
+    note: '保留原有 MP4 Base64 video_url 接法，可填寫百煉等相容平台的地址。請自行確認影片輸入能力、地域、Key 和模型 ID；僅識圖或影片生成模型不適用。',
   },
 } as const;
 

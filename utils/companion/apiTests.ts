@@ -17,8 +17,8 @@ type Endpoint = Pick<APIConfig, 'baseUrl' | 'apiKey' | 'model'>;
 
 async function probe(api: Endpoint, body: object, signal: AbortSignal, char?: CharacterProfile, endpoint?: string) {
   const url = new URL(api.baseUrl.trim());
-  if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) throw new Error('请填写有效的 HTTP(S) API 地址');
-  if (!api.model.trim()) throw new Error('请填写模型 ID');
+  if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) throw new Error('請填寫有效的 HTTP(S) API 地址');
+  if (!api.model.trim()) throw new Error('請填寫模型 ID');
   const response = await safeFetchJson(endpoint ?? `${api.baseUrl.trim().replace(/\/+$/, '')}/chat/completions`, {
     method: 'POST', signal, ...(endpoint ? { redirect: 'error' as const, credentials: 'omit' as const } : {}),
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${api.apiKey}` },
@@ -26,7 +26,7 @@ async function probe(api: Endpoint, body: object, signal: AbortSignal, char?: Ch
   }, 0, 60_000, { appId: 'companion', appName: '同行', charId: char?.id, charName: char?.name, purpose: '测试连接' });
   signal.throwIfAborted();
   const text = extractContent(response).trim();
-  if (!text) throw new Error('接口已响应，但没有返回正文；请检查模型、输出额度或思考参数');
+  if (!text) throw new Error('介面已回應，但沒有返回正文；請檢查模型、輸出額度或思考參數');
   return text;
 }
 
@@ -34,37 +34,37 @@ async function probe(api: Endpoint, body: object, signal: AbortSignal, char?: Ch
 export async function testCompanionDialogue(api: APIConfig, char: CharacterProfile | undefined, signal: AbortSignal) {
   const selected = resolveDialogueApi(api, char, api.companionDialogueApi);
   const detail = await probe(selected, { stream: selected.stream ?? true, max_tokens: dialogueMaxTokens(selected),
-    messages: [{ role: 'user', content: '这是接口连通测试，请只回复一句简短的中文问候。' }] }, signal, char);
-  return { summary: '已收到对话模型回复', detail };
+    messages: [{ role: 'user', content: '這是介面連通測試，請只回覆一句簡短的中文問候。' }] }, signal, char);
+  return { summary: '已收到對話模型回覆', detail };
 }
 
 export async function testCompanionImage(api: APIConfig | VisionApiConfig, signal: AbortSignal, char?: CharacterProfile, dialogue = false) {
   const detail = await probe(api, { stream: dialogue ? (api as APIConfig).stream ?? true : false,
     max_tokens: dialogue ? dialogueMaxTokens(api as APIConfig) : 1200, messages: [{ role: 'user', content: [
-    { type: 'text', text: '请简短描述图片中的形状和颜色。' },
+    { type: 'text', text: '請簡短描述圖片中的形狀和顏色。' },
     { type: 'image_url', image_url: { url: companionTestImage() } },
   ] }] }, signal, char);
-  return { summary: '已收到图片描述，请核对是否为白底红色圆形', detail };
+  return { summary: '已收到圖片描述，請核對是否為白底紅色圓形', detail };
 }
 
 export async function testCompanionVideo(api: CompanionVideoApiConfig, signal: AbortSignal, progress: (text: string) => void, char?: CharacterProfile) {
-  progress('正在生成 2 秒图形样片，不使用摄像头');
+  progress('正在生成 2 秒圖形樣片，不使用攝影機');
   const clip = await companionTestVideo(signal), url = await blobDataUrl(clip.blob, signal);
-  progress('样片已生成，正在请求视频模型');
+  progress('樣片已生成，正在請求影片模型');
   return sendVideoTest(api, signal, url, clip.blob.size, char);
 }
 
 export async function testMiniMaxReferenceVideo(api: CompanionVideoApiConfig, signal: AbortSignal, progress: (text: string) => void) {
   if (!isOfficialCompanionMiniMax(api)) {
-    throw new Error('MiniMax 共享 Key 仅用于所选地区的官方视频地址');
+    throw new Error('MiniMax 共用 Key 僅用於所選地區的官方影片地址');
   }
   // The bundled H.264 clip has four seconds per scene and regular keyframes.
   signal.throwIfAborted();
   const response = await fetch(referenceClipUrl, { signal });
-  if (!response.ok) throw new Error('无法读取标准样片，请刷新测试站后重试');
+  if (!response.ok) throw new Error('無法讀取標準樣片，請重新整理測試站後重試');
   const clip = await response.blob();
   const url = await blobDataUrl(clip.slice(0, clip.size, 'video/mp4'), signal);
-  progress('正在向 MiniMax 发送 8 秒标准样片');
+  progress('正在向 MiniMax 傳送 8 秒標準樣片');
   return sendVideoTest(api, signal, url, clip.size);
 }
 
@@ -76,19 +76,19 @@ async function sendVideoTest(api: CompanionVideoApiConfig, signal: AbortSignal, 
   const receipt = () => {
     if (!checkMiniMax) return '';
     const observed = performance.getEntriesByName?.(endpoint, 'resource').some(entry => entry.startTime >= started);
-    return `样片 ${bytes} 字节 · ${observed ? '浏览器网络记录' : '请求目标（浏览器未提供网络记录）'} api.minimax.cn · 禁止重定向`;
+    return `樣片 ${bytes} 字節 · ${observed ? '瀏覽器網路記錄' : '請求目標（瀏覽器未提供網路記錄）'} api.minimax.cn · 禁止重新導向`;
   };
   let detail: string;
   try { detail = await probe(api, { stream: false, ...videoRequestParameters(api), messages: [{ role: 'user', content: [
     { type: 'video_url', video_url: { url, ...(['doubao', 'minimax'].includes(api.provider ?? '') ? { fps: 1 } : {}) } },
-    { type: 'text', text: '请按先后顺序，简短描述这段视频中形状和颜色的变化。' },
+    { type: 'text', text: '請按先後順序，簡短描述這段影片中形狀和顏色的變化。' },
   ] }] }, signal, char, endpoint); }
   catch (error) {
     signal.throwIfAborted();
     if (!checkMiniMax) throw error;
-    throw new Error(`${error instanceof Error ? error.message : '视频请求失败'} · ${receipt()}`);
+    throw new Error(`${error instanceof Error ? error.message : '影片請求失敗'} · ${receipt()}`);
   }
-  return { summary: '已收到视频描述，请核对是否为红色圆形 → 蓝色方形', detail: [detail, receipt()].filter(Boolean).join('\n\n') };
+  return { summary: '已收到影片描述，請核對是否為紅色圓形 → 藍色方形', detail: [detail, receipt()].filter(Boolean).join('\n\n') };
 }
 
 export async function testCompanionVoice(api: APIConfig, char: CharacterProfile, signal: AbortSignal, progress: (text: string) => void) {
@@ -96,41 +96,41 @@ export async function testCompanionVoice(api: APIConfig, char: CharacterProfile,
   const voice = new CompanionVoice(); voice.prime();
   const close = () => voice.close(); signal.addEventListener('abort', close, { once: true });
   let audible = false;
-  progress('正在合成测试短句，请留意声音');
+  progress('正在合成測試短句，請留意聲音');
   try {
-    await voice.play('这是同行的语音测试，我能陪你一起逛街。', char, api, signal, () => {}, () => {
-      audible = true; progress('正在播放当前角色的音色');
+    await voice.play('這是同行的語音測試，我能陪你一起逛街。', char, api, signal, () => {}, () => {
+      audible = true; progress('正在播放目前角色的音色');
     }, { skipCache: true });
     signal.throwIfAborted();
-    if (!audible) throw new Error('接口已结束，但未检测到音频播放，请检查音色、额度和浏览器音频权限');
-    return { summary: '已合成并完成播放', detail: '若仍听不到声音，请检查设备音量和输出设备。' };
+    if (!audible) throw new Error('介面已結束，但未偵測到音訊播放，請檢查音色、額度和瀏覽器音訊權限');
+    return { summary: '已合成並完成播放', detail: '若仍聽不到聲音，請檢查裝置音量和輸出裝置。' };
   } finally { signal.removeEventListener('abort', close); close(); }
 }
 
 export function testCompanionStt(config: CompanionSttConfig, signal: AbortSignal, progress: CompanionTestProgress): Promise<CompanionTestResult> {
   signal.throwIfAborted();
   return new Promise((resolve, reject) => {
-    let stop: (() => void) | undefined, settled = false, latest = '请允许麦克风，说一句话后稍作停顿；最长 30 秒';
+    let stop: (() => void) | undefined, settled = false, latest = '請允許麥克風，說一句話後稍作停頓；最長 30 秒';
     let diagnostics: ListeningDiagnostics | undefined;
     const publish = (message = latest) => { latest = message; if (!settled) progress(message, diagnostics); };
     const finish = (error?: unknown, text?: string) => {
       if (settled) return;
       settled = true; clearTimeout(timer); signal.removeEventListener('abort', cancel); stop?.();
-      if (error) reject(error); else resolve({ summary: '已收到最终识别文字', detail: text });
+      if (error) reject(error); else resolve({ summary: '已收到最終辨識文字', detail: text });
     };
     const cancel = () => finish(signal.reason ?? new DOMException('已取消', 'AbortError'));
-    const timer = setTimeout(() => finish(new Error('30 秒内未得到确认文字；请检查麦克风输入、权限或识别服务，再试一次')), 30_000);
+    const timer = setTimeout(() => finish(new Error('30 秒內未得到確認文字；請檢查麥克風輸入、權限或辨識服務，再試一次')), 30_000);
     signal.addEventListener('abort', cancel, { once: true });
     publish();
     const callbacks: ListeningCallbacks = {
-      speech: () => {}, partial: text => { if (text) publish(`临时识别：${text}`); },
+      speech: () => {}, partial: text => { if (text) publish(`暫時辨識：${text}`); },
       final: (text, tones) => {
         if (!text.trim()) return;
-        const tone = tones?.map(item => speechEmotionNames[item.emotion]).join(' → ') || '本句未返回标签';
-        finish(undefined, config.provider === 'doubao' ? `${text.trim()}\n豆包估计的语气：${tone}` : text.trim());
+        const tone = tones?.map(item => speechEmotionNames[item.emotion]).join(' → ') || '本句未返回標籤';
+        finish(undefined, config.provider === 'doubao' ? `${text.trim()}\n豆包估計的語氣：${tone}` : text.trim());
       },
       error: message => finish(new Error(message)),
-      state: text => publish(`${text}；请说一句话后稍作停顿`),
+      state: text => publish(`${text}；請說一句話後稍作停頓`),
       diagnostics: data => { diagnostics = data; publish(); },
     };
     try { stop = config.provider === 'doubao' ? startDoubaoListening(config, callbacks, { detectEmotion: true }) : startCompanionListening(callbacks); if (settled) stop(); }
@@ -149,6 +149,6 @@ export function redactCompanionTestText(text: string, config: unknown) {
     }
   };
   scan(config);
-  for (const secret of secrets.sort((a, b) => b.length - a.length)) text = text.split(secret).join('[已隐藏凭据]');
-  return text.replace(/https?:\/\/[^\s<>"']+/g, '[接口地址]').slice(0, 1600);
+  for (const secret of secrets.sort((a, b) => b.length - a.length)) text = text.split(secret).join('[已隱藏憑據]');
+  return text.replace(/https?:\/\/[^\s<>"']+/g, '[介面地址]').slice(0, 1600);
 }
