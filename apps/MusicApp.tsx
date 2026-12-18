@@ -7,7 +7,7 @@ import { DB } from '../utils/db';
 import { trackEvent } from '../utils/analytics';
 import { Crosshair, Gear, Play as PlayIcon, Pause as PauseIcon } from '@phosphor-icons/react';
 import {
-  C, Sparkle, CrossStar, MizuHeader, SearchBar, SongRow, MiniPlayer,
+  C, CrossStar, MizuHeader, SearchBar, SongRow, MiniPlayer,
   VinylDisc, GlassProgress, PlayControls, BokehBg,
   SubActions, FIELD_BORDER,
 } from './music/MusicUI';
@@ -152,7 +152,7 @@ const MusicApp: React.FC = () => {
       const blob: Blob | null = entry instanceof Blob
         ? entry
         : (entry?.blob instanceof Blob ? entry.blob : null);
-      if (!blob) { addToast('音频文件丢失', 'error'); return; }
+      if (!blob) { addToast('音訊檔案遺失', 'error'); return; }
       const mime = current.localMimeType || (entry && !(entry instanceof Blob) ? entry.mimeType : '') || blob.type || 'audio/mpeg';
       const ext = /wav/i.test(mime) ? 'wav' : /ogg/i.test(mime) ? 'ogg' : /flac/i.test(mime) ? 'flac' : /m4a|aac|mp4/i.test(mime) ? 'm4a' : 'mp3';
       const safe = (current.name || 'song').replace(/[\\/:*?"<>|]+/g, '_').slice(0, 80);
@@ -170,7 +170,7 @@ const MusicApp: React.FC = () => {
     const next = order[(order.indexOf(playMode) + 1) % order.length];
     setPlayMode(next);
     trackEvent('切换播放模式', { mode: next });
-    addToast(next === 'loop' ? '列表循环' : next === 'single' ? '单曲循环' : '随机播放', 'info');
+    addToast(next === 'loop' ? '列表循環' : next === 'single' ? '單曲循環' : '隨機播放', 'info');
   }, [playMode, setPlayMode, addToast]);
 
   // 伴听 char 名单（用于 MiniPlayer / 播放页徽章）—— 带头像，给"小情侣"头像块用
@@ -233,7 +233,7 @@ const MusicApp: React.FC = () => {
     try {
       const items = await searchYouTubeTracks(kw);
       setYtResults(items);
-      if (!items.length) addToast('没找到', 'info');
+      if (!items.length) addToast('找不到', 'info');
     } catch (e: any) {
       addToast(`搜尋失敗：${e.message}`, 'error');
     } finally {
@@ -320,11 +320,6 @@ const MusicApp: React.FC = () => {
       <div className="flex-1 overflow-y-auto px-2 pb-24 relative z-10 shizuku-scrollbar">
         {ytResults.length === 0 && !ytSearching && (
           <div className="text-center mt-16 space-y-4">
-            <div className="relative inline-block">
-              <Sparkle size={24} className="mx-auto" color={C.glow} delay={0} />
-              <Sparkle size={12} className="absolute -top-1 -right-3" color={C.sakura} delay={0.8} />
-              <Sparkle size={8} className="absolute -bottom-2 -left-2" color={C.lavender} delay={1.5} />
-            </div>
             <div className="text-xs italic" style={{ color: C.muted, fontFamily: `'Georgia', serif` }}>
               {hasYtKey ? '搜一首想聽的歌' : '可先試搜；搜不到再設定 YouTube Key'}
             </div>
@@ -430,18 +425,18 @@ const MusicApp: React.FC = () => {
                 color: C.primary,
               }}
             >
-              <Sparkle size={9} color={C.sakura} delay={0} />
               <span>新版本即將到來 · {regeneratingStatus || '處理中'}</span>
-              <Sparkle size={9} color={C.lavender} delay={0.5} />
             </div>
           )}
 
-          <section className="mt-5 text-center space-y-1.5 shrink-0 px-2">
-            <h2 className="font-light tracking-tight leading-tight"
+          <section className="mt-5 text-center space-y-1.5 shrink-0 px-2 w-full max-w-full">
+            <h2 title={current.name}
+              className="font-light tracking-tight leading-snug line-clamp-2 break-words"
               style={{ color: C.primary, fontFamily: `'Noto Serif','Georgia',serif`, fontSize: '22px' }}>
               {current.name}
             </h2>
-            <p className="text-[10px] uppercase opacity-70"
+            <p title={current.artists}
+              className="text-[10px] uppercase opacity-70 truncate"
               style={{ color: C.muted, fontFamily: `'Space Grotesk','SF Mono',monospace`, letterSpacing: '0.2em' }}>
               {current.artists}
             </p>
@@ -449,7 +444,7 @@ const MusicApp: React.FC = () => {
 
           <div
             ref={lyricBoxRef}
-            className="flex-1 w-full my-3 min-h-0 overflow-y-auto text-center scroll-smooth shizuku-scrollbar px-2"
+            className="flex-1 w-full my-3 min-h-0 overflow-y-auto text-center scroll-smooth shizuku-scrollbar px-4"
             style={{
               maskImage: 'linear-gradient(to bottom, transparent, black 18%, black 82%, transparent)',
               WebkitMaskImage: 'linear-gradient(to bottom, transparent, black 18%, black 82%, transparent)',
@@ -457,7 +452,6 @@ const MusicApp: React.FC = () => {
           >
             {lyric.length === 0 ? (
               <div className="pt-6 flex flex-col items-center gap-2" style={{ color: C.faint }}>
-                <Sparkle size={12} color={C.glow} />
                 <span className="text-[11px] italic tracking-wider" style={{ fontFamily: `'Noto Serif','Georgia',serif` }}>
                   {loadingSong ? '載入中…'
                     : !isStreaming ? '暫無歌詞'
@@ -473,7 +467,7 @@ const MusicApp: React.FC = () => {
                 )}
               </div>
             ) : (
-              <div className="space-y-4 py-8">
+              <div className="space-y-5 py-10">
                 {lyric.map((l, i) => {
                   const tr = tlyric.find(t => Math.abs(t.t - l.t) < 0.2);
                   const active = i === activeLyricIdx;
@@ -496,7 +490,7 @@ const MusicApp: React.FC = () => {
                           className={active ? '' : 'opacity-0'}
                         />
                         <div
-                          className="text-[16px] leading-[1.4]"
+                          className="text-[16px] leading-[1.65]"
                           style={{
                             fontFamily: `'Noto Serif','Georgia',serif`,
                             fontWeight: 400,
@@ -526,7 +520,7 @@ const MusicApp: React.FC = () => {
                       </div>
                       {tr && (
                         <div
-                          className="text-[12px] leading-[1.4] mt-1 px-3"
+                          className="text-[12px] leading-[1.6] mt-1.5 px-3"
                           style={{
                             fontWeight: 400,
                             maxWidth: '100%',
@@ -557,8 +551,6 @@ const MusicApp: React.FC = () => {
           </div>
 
           <div className="shrink-0 relative">
-            <Sparkle size={9} className="absolute top-1 left-[30%]" color={C.sakura} delay={0} />
-            <Sparkle size={7} className="absolute top-3 right-[28%]" color={C.lavender} delay={1.2} />
             <PlayControls
               playing={playing}
               loading={loadingSong}
@@ -635,7 +627,7 @@ const MusicApp: React.FC = () => {
           <div className="rounded-2xl p-3.5 shizuku-glass" style={{ boxShadow: `0 2px 16px ${C.glow}08` }}>
             <div className="text-[10px] mb-2 tracking-wider flex items-center justify-between" style={{ color: C.muted }}>
               <span className="flex items-center gap-1.5">
-                <Sparkle size={6} color={C.sakura} delay={0.5} /> YouTube API Key
+                YouTube API Key
               </span>
               {cfg.youtubeApiKey.trim() && showYtKey ? (
                 <button type="button" onClick={() => setShowYtKey(false)} className="text-[10px] underline" style={{ color: C.primary }}>
