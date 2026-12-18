@@ -66,6 +66,18 @@ describe('Threads local replies without publishing', () => {
         const texts = [...host.querySelectorAll('article p')].map(p => p.textContent);
         expect(texts).toEqual(['這篇只有影片，點原文查看。', '這篇只有影片。']);
     });
+    it('T-42: names reposts, audio and GIF/poll/link posts instead of calling them empty, and links the original', async () => {
+        const repost: ThreadsPost = {...first, id: 'repost', text: '', mediaType: 'REPOST_FACADE'};
+        const audio: ThreadsPost = {...first, id: 'audio', text: '', mediaType: 'AUDIO'};
+        const gif: ThreadsPost = {...first, id: 'gif', text: '', mediaType: 'TEXT_POST'};
+        const videoWithoutUrl: ThreadsPost = {...first, id: 'v', text: '', mediaType: 'VIDEO', mediaUrl: null, permalink: ''};
+        vi.mocked(getLocalThreadsPosts).mockResolvedValue([repost, audio, gif, videoWithoutUrl]);
+        await render(true);
+        const texts = [...host.querySelectorAll('article p')].map(p => p.textContent);
+        expect(texts).toEqual(['這篇是轉發的貼文，點原文查看。', '這篇只有語音，點原文查看。',
+            '這篇沒有文字，可能只有 GIF、投票或連結，點原文查看。', '這篇只有影片。']);
+        expect(host.textContent).not.toContain('這篇沒有文字。');
+    });
     it('disables replies without a recipient and refreshes only on tap', async () => {
         vi.mocked(pullThreadsNow).mockResolvedValue({pulled:1, inserted:1, fetched:1, saved:1, serverTime:3000});
         await render(false);

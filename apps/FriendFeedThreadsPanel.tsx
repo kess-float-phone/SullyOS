@@ -17,6 +17,20 @@ interface Props {
     refreshRequest?: number;
 }
 
+/**
+ * What a post with no text of its own is. Threads returns empty text for reposts (REPOST_FACADE),
+ * video- or audio-only posts, and TEXT_POST with only a GIF, poll or link (Meta docs: GIFs and
+ * polls come back as TEXT_POST). None of these are a sync failure.
+ */
+export function threadsEmptyLabel(mediaType: string): string {
+    switch (mediaType.toUpperCase()) {
+        case 'REPOST_FACADE': return '這篇是轉發的貼文';
+        case 'VIDEO': return '這篇只有影片';
+        case 'AUDIO': return '這篇只有語音';
+        default: return '這篇沒有文字，可能只有 GIF、投票或連結';
+    }
+}
+
 export default function FriendFeedThreadsPanel({ workerUrl, workerToken, canReply, onReply, onLoadReplies, onSettings, refreshRequest = 0 }: Props) {
     const [posts, setPosts] = useState<ThreadsPost[]>([]);
     const [ready, setReady] = useState(false);
@@ -144,9 +158,7 @@ export default function FriendFeedThreadsPanel({ workerUrl, workerToken, canRepl
             const images = threadsPostImageUrls(post);
             // Picture posts never get a text placeholder: the pictures are the content.
             const hasPictures = images.length > 0 || mediaType === 'IMAGE' || mediaType === 'CAROUSEL_ALBUM';
-            const emptyLabel = !post.text && !hasPictures
-                ? post.mediaUrl && mediaType === 'VIDEO' ? '這篇只有影片' : '這篇沒有文字'
-                : null;
+            const emptyLabel = !post.text && !hasPictures ? threadsEmptyLabel(mediaType) : null;
             const thread = comments[post.id];
             const permalink = threadsPermalink(post.permalink);
             return <article key={post.id} className="space-y-2 rounded-xl border p-3">
@@ -155,7 +167,7 @@ export default function FriendFeedThreadsPanel({ workerUrl, workerToken, canRepl
                     <strong className="break-all">{post.username ? '@' + post.username : (post.account === 'her' ? '已授權帳號' : '公開帳號')}</strong>
                     {Number.isFinite(post.postedAt) && post.postedAt > 0 && <span className="text-xs opacity-70">{new Date(post.postedAt).toLocaleString('zh-TW')}</span>}
                 </div>
-                {(post.text || emptyLabel) && <p className="whitespace-pre-wrap break-words text-sm">{post.text || emptyLabel + (permalink && emptyLabel !== '這篇沒有文字' ? '，點原文查看。' : '。')}</p>}
+                {(post.text || emptyLabel) && <p className="whitespace-pre-wrap break-words text-sm">{post.text || emptyLabel + (permalink ? '，點原文查看。' : '。')}</p>}
                 {hasPictures && <FriendFeedThreadsImage key={images.join('|')} mediaUrls={images} carousel={mediaType === 'CAROUSEL_ALBUM'}
                     onRefresh={post.account === 'her' && workerUrl && workerToken ? async () => {
                         const scope = sourceVersion.current;
