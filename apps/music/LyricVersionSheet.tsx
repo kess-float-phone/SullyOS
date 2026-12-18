@@ -8,8 +8,13 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).p
  * 換歌詞版本／匯入 LRC。只列帶時間戳的 LRCLIB 版本，時長跟正在放的差最少的排前面；
  * 選了或匯入了就存成這首歌的歌詞（見 MusicContext 的 chooseLyricVersion / importLyricsLrc）。
  */
+const HEADER_HEIGHT = 48;
+
 const LyricVersionSheet: React.FC<{
-  initialQuery: string;
+  /** 自動找歌詞時用的歌名、歌手，空狀態照實寫出來。 */
+  guess: { track: string; artist: string };
+  /** YouTube 播放器下緣（離 --chrome-top），搜尋框排在它下面，不被影片蓋住。0 = 沒有影片。 */
+  clearTopPx?: number;
   initialCandidates: LrclibRecord[];
   durationSec: number;
   onSearch: (query: string) => Promise<LrclibRecord[]>;
@@ -17,8 +22,10 @@ const LyricVersionSheet: React.FC<{
   onImport: (text: string) => void;
   onAuto: () => void;
   onClose: () => void;
-}> = ({ initialQuery, initialCandidates, durationSec, onSearch, onChoose, onImport, onAuto, onClose }) => {
-  const [query, setQuery] = useState(initialQuery);
+}> = ({ guess, clearTopPx = 0, initialCandidates, durationSec, onSearch, onChoose, onImport, onAuto, onClose }) => {
+  const [query, setQuery] = useState(`${guess.artist} ${guess.track}`.trim());
+  /** null = 還是自動找的那次。 */
+  const [searched, setSearched] = useState<string | null>(null);
   const [list, setList] = useState<LrclibRecord[]>(initialCandidates);
   const [state, setState] = useState<'idle' | 'searching' | 'error'>('idle');
   const fileRef = useRef<HTMLInputElement | null>(null);
@@ -26,6 +33,7 @@ const LyricVersionSheet: React.FC<{
   const search = async () => {
     if (!query.trim()) return;
     setState('searching');
+    setSearched(query.trim());
     try { setList(await onSearch(query)); setState('idle'); } catch { setState('error'); }
   };
 
@@ -35,7 +43,7 @@ const LyricVersionSheet: React.FC<{
       <BokehBg />
       <div className="relative z-10 shizuku-glass-strong"
         style={{ borderBottom: `1px solid rgba(255,255,255,0.3)`, paddingTop: 'var(--chrome-top)' }}>
-        <div className="flex items-center justify-between h-12 px-4">
+        <div className="flex items-center justify-between px-4" style={{ height: HEADER_HEIGHT }}>
           <button onClick={onClose} className="text-[11px] px-2 py-1 rounded-full" style={{ color: C.muted }}>關閉</button>
           <span className="text-[12px] tracking-[0.25em]" style={{ color: C.primary, fontFamily: 'Georgia, serif' }}>選歌詞版本</span>
           <button onClick={() => fileRef.current?.click()} className="text-[11px] font-bold px-3 py-1 rounded-full"
@@ -49,6 +57,7 @@ const LyricVersionSheet: React.FC<{
         </div>
       </div>
 
+      {clearTopPx > HEADER_HEIGHT && <div className="shrink-0" style={{ height: clearTopPx - HEADER_HEIGHT }} />}
       <div className="relative z-10 px-4 pt-3 flex gap-2 shrink-0">
         <input value={query} onChange={e => setQuery(e.target.value)}
           onKeyDown={e => { if (e.key === 'Enter') void search(); }}
@@ -65,6 +74,9 @@ const LyricVersionSheet: React.FC<{
         {state === 'error' && <div className="text-[11px] text-center" style={{ color: C.muted }}>連不上歌詞服務，請稍後再試</div>}
         {list.length === 0 && state !== 'searching' && (
           <div className="text-[11px] text-center py-8 leading-relaxed" style={{ color: C.faint }}>
+            {searched === null
+              ? `查了歌名「${guess.track}」${guess.artist ? `、歌手「${guess.artist}」` : ''}，`
+              : `查了「${searched}」，`}
             沒有找到帶時間軸的版本。<br />可以換個關鍵字，或匯入自己的 LRC 檔。
           </div>
         )}

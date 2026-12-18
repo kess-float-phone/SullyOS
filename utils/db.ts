@@ -1,4 +1,4 @@
-import { createLineMemoryRestoreFilter, parseLineMemoryBackupTombstones, purgeDeletedLineMemoryRows } from './lineMemoryBackup';
+import { createLineMemoryRestoreFilter, parseLineMemoryBackupTombstones, parseLineMemoryReplayBackup, purgeDeletedLineMemoryRows } from './lineMemoryBackup';
 import type { AddSongTarget } from './chatParser';
 import { youtubeSongNumericId } from './youtubeMusic';
 import { saveCompanionCustomAction, type CompanionCustomAction } from './companionWardrobe';
@@ -4941,6 +4941,7 @@ export const DB = {
 
       const mediaOnly = isMediaOnlyBackup(data);
       const lineDeletionBackup = mediaOnly ? [] : parseLineMemoryBackupTombstones(data.lineMemoryTombstones);
+      const lineReplayBackup = mediaOnly ? undefined : parseLineMemoryReplayBackup(data.lineMemoryTombstones);
       const receiptApi = mediaOnly ? undefined : await import('./lineReceipts');
       const localLineDeletions = await receiptApi?.exportLineMemoryTombstones();
       const lineRestoreFilter = createLineMemoryRestoreFilter([...(localLineDeletions?.nodes ?? []), ...lineDeletionBackup]);
@@ -5141,6 +5142,7 @@ export const DB = {
           if (clearOnCommit) await clearStore(storeName);
       };
 
+      if (lineReplayBackup) await receiptApi!.retainLineMemoryReplayBackup(lineReplayBackup);
       if (lineDeletionBackup.length) await receiptApi!.retainLineMemoryDeletionKeys(lineDeletionBackup);
       if (localLineDeletions || lineDeletionBackup.length) await purgeDeletedLineMemoryRows(db, [...(localLineDeletions?.nodes ?? []), ...lineDeletionBackup]);
 

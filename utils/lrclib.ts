@@ -39,6 +39,8 @@ export class LyricLookupError extends Error {
 
 const NOISE = /\b(official|music\s*video|m\/?v|lyrics?|audio|video|visuali[sz]er|hd|hq|4k|1080p|live|remaster(ed)?)\b|官方|完整版|高音質|高音质|動態歌詞|动态歌词|歌詞|歌词|字幕|中字|首播/i;
 const BRACKETS = /[\[(（【《「『][^\])）】》」』]*[\])）】》」』]/g;
+/** 書名號／方括號那一段（歌名或歌詞 hook），不含一般括號。 */
+const QUOTED = /[【《「『][^】》」』]*[】》」』]/g;
 
 const CJK = /[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/;
 /** 「告白氣球 Love Confession」這種中英並列只留中日韓那段，給第二輪搜尋用。 */
@@ -55,21 +57,27 @@ export const cleanYouTubeChannel = (channel: string): string =>
 
 /**
  * 從 YouTube 影片標題猜歌名與歌手。只做常見格式：
- * 「歌手 - 歌名 (Official MV)」、「歌手【歌名】Official MV」、「歌名 | 歌手」；
+ * 「歌手 - 歌名 (Official MV)」、「歌手【歌名】Official MV」、「歌名 | 歌手」；有破折號時以破折號為準，
+ * 後面的書名號當歌詞 hook 拿掉；
  * 括號裡是 Official／MV／Lyrics 這類字就整段拿掉。猜不到歌手就用頻道名。
  */
 export const guessSongFromYouTube = (title: string, channel: string): { track: string; artist: string } => {
   const raw = title || '';
   const fallbackArtist = cleanYouTubeChannel(channel);
+  const stripped = tidy(raw.replace(BRACKETS, m => (NOISE.test(m) ? ' ' : m)).replace(/\b(official\s+(music\s+)?video|official\s+mv|lyric\s+video|m\/v)\b/gi, ' '));
+  // 已經是「歌手 - 歌名」就信破折號那組；後面書名號裡多半是歌詞 hook（「死磕到底『我們能走到…』」），拿掉。
+  const dash = stripped.split(/\s[-–—]\s/);
+  if (dash.length >= 2) {
+    const track = tidy(dash.slice(1).join(' - ').replace(QUOTED, ' '));
+    const artist = tidy(dash[0].replace(QUOTED, ' '));
+    if (track && artist) return { track, artist };
+  }
   // 書名號／方括號裡不是雜訊字的，多半就是歌名（「周杰倫【告白氣球】Official MV」）。
   const quoted = [...raw.matchAll(/[【《「『]([^】》」』]+)[】》」』]/g)].map(m => tidy(m[1])).find(s => s && !NOISE.test(s));
   if (quoted) {
     const before = tidy(raw.slice(0, raw.search(/[【《「『]/)).replace(BRACKETS, ''));
     return { track: quoted, artist: before && !NOISE.test(before) ? before : fallbackArtist };
   }
-  const stripped = tidy(raw.replace(BRACKETS, m => (NOISE.test(m) ? ' ' : m)).replace(/\b(official\s+(music\s+)?video|official\s+mv|lyric\s+video|m\/v)\b/gi, ' '));
-  const dash = stripped.split(/\s[-–—]\s/);
-  if (dash.length >= 2) return { track: tidy(dash.slice(1).join(' - ')), artist: tidy(dash[0]) };
   const bar = stripped.split(/\s*[|｜]\s*/);
   if (bar.length >= 2) return { track: tidy(bar[0]), artist: tidy(bar[1]) || fallbackArtist };
   return { track: stripped || tidy(raw), artist: fallbackArtist };
