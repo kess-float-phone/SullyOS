@@ -52,6 +52,7 @@ import { currentScope, project, protocolFor, readCutover, replaySourceForCharact
 // - 橘子汽水 OpenAI 相容端點是 /v1（/v1beta 是 Gemini 原生 API，沒有
 //   /chat/completions，會 404），見 llm.ts。
 
+import { splitLineNativeActions, withLineNativeActions, type LineNativeAction } from './nativeActions';
 import {
   buildPushPayload,
   buildReplyPayload,
@@ -456,6 +457,7 @@ const writeOutboxBurst = async (
   nowMs: number,
   userContents?: string[],
   replyScope?: string,
+  nativeActions: LineNativeAction[] = [],
 ): Promise<void> => {
   for (let i = 0; i < rows.length; i++) {
     await insertOutbox(env.DB, {
@@ -486,6 +488,7 @@ const writeOutboxBurst = async (
     // The source is the paired owner quote's, so deleting that quote keeps this reply out too.
     memory_scope: replyScope,
     memory_replay_source: replyScope ? replaySourceForCharacter(rows[0].memory_replay_source, characterId) : undefined,
+    native_actions: nativeActions.length ? JSON.stringify(nativeActions) : null,
     created_at: nowMs + rows.length,
   });
 };
@@ -569,11 +572,18 @@ export const processBurstRows = async (
     });
 
   const syncOwnerHistory = !route || route.origin === 'line_dm';
+  // Owner 1:1 continuity comes from verified owner-DM outbox rows whatever the activity flag,
+  // after the cutover when one is set. Group, room and other senders' text never enters it.
+  const ownerDm = route ? route.origin === 'line_dm'
+    : !!ownerUserId && rows.every(row => activityLineRoute(row, env, ownerUserId)?.origin === 'line_dm');
+  // T-01-1：只有她本人的 1 對 1 能讓角色用原生功能；其他地方標籤只剝不留。
+  const nativeActionsAllowed = ownerDm && !isGroup;
 
   // 恢復路徑：組裡已有生成的回覆，直接發，不重叫模型。
   const persistedRow = rows.find(r => r.generated_reply && r.generated_reply.trim());
   if (persistedRow) {
-    let replyText = truncateLineReply(persistedRow.generated_reply as string);
+    const native = splitLineNativeActions(persistedRow.generated_reply as string, nativeActionsAllowed);
+    let replyText = truncateLineReply(native.text);
     const alreadyReply = await hasSentLog(env.DB, sendRow.id, 'reply');
     const alreadyPush = await hasSentLog(env.DB, sendRow.id, 'push');
     if (!alreadyReply && !alreadyPush) {
@@ -587,7 +597,7 @@ export const processBurstRows = async (
         scope: activityScope, route, primaryId: primary.id, sendId: sendRow.id, replyText, now, log: deps.log,
       })) return { ok: false, deferred: true, note: '稍候恢復已確認的活動' };
     }
-    if (syncOwnerHistory) await writeOutboxBurst(env, characterId, rows, replyText, now(), rows.map(r => labeledSummary(r, r.message_text)));
+    if (syncOwnerHistory) await writeOutboxBurst(env, characterId, rows, replyText, now(), rows.map(r => labeledSummary(r, r.message_text)), undefined, native.actions);
     deps.log?.('finalize_done', { recovered: true, burst: rows.length });
     return { ok: true, note: route ? '已統一回覆' : `已統一回覆 ${rows.length} 則（已生成回覆直接發送）：${replyText.slice(0, 80)}` };
   }
@@ -627,10 +637,6 @@ export const processBurstRows = async (
     userContents.push(label ? labelContent(media.content, label) : media.content);
     userSummaries.push(labeledSummary(row, media.summary));
   }
-  // Owner 1:1 continuity comes from verified owner-DM outbox rows whatever the activity flag,
-  // after the cutover when one is set. Group, room and other senders' text never enters it.
-  const ownerDm = route ? route.origin === 'line_dm'
-    : !!ownerUserId && rows.every(row => activityLineRoute(row, env, ownerUserId)?.origin === 'line_dm');
   const cutover = readCutover(env);
   // Read past the window so turns the owner deleted or excluded in the App don't shrink it.
   const dmHistory = ownerDm && cutover !== null
@@ -651,7 +657,8 @@ export const processBurstRows = async (
         ...incoming,
       ], { burstCount: rows.length, group: isGroup,
         // T-36：她在 App 放的歌只進她本人的 1 對 1，群組、聊天室、其他人一律不帶。
-        listeningNow: ownerDm && !isGroup ? snapshot.listeningNow : undefined, nowTs: now() });
+        listeningNow: ownerDm && !isGroup ? snapshot.listeningNow : undefined, nowTs: now(),
+        nativeActions: nativeActionsAllowed });
   let carriedGroupActivity = false;
   if (route && activityScope) {
     const at = now();
@@ -669,12 +676,15 @@ export const processBurstRows = async (
   const buildBody = (model: string) => buildDialogueRequestBody({ ...dialogueApi, model }, snapshot.thinkingActive ?? !!snapshot.char.showThinkingChain, messages);
 
   let replyText: string;
+  let nativeActions: LineNativeAction[] = [];
   try {
     deps.log?.('llm_start', { burst: rows.length });
-    const result = await callLineChat(env, characterId, buildBody, fetchFn, { retryDelays: deps.retryDelays });
+    const result = await callLineChat(env, characterId, buildBody, fetchFn, { retryDelays: deps.retryDelays, keepNativeActions: nativeActionsAllowed });
     deps.log?.('llm_done', { attempts: result.attempts });
     // 簡短硬上限：超過 150 字截到最後一個完整句尾再發，不斷在句中、不合併成大氣泡。
-    replyText = truncateLineReply(result.text);
+    const native = splitLineNativeActions(result.text, nativeActionsAllowed);
+    replyText = truncateLineReply(native.text);
+    nativeActions = native.actions;
   } catch (error) {
     const message = error instanceof LlmError
       ? `模型呼叫失敗（${error.kind}）：${error.message}`
@@ -685,7 +695,8 @@ export const processBurstRows = async (
 
   // 生成持久化：回覆先寫庫（首列，stage='generated'）再發送。認領圍欄驗證擁有權——
   // 租約已被別人接手時寫不進去，直接停手不發送（接手的那邊會處理這批）。
-  const persisted = await setGeneratedReply(env.DB, primary.id, primary.claim_id, replyText, now());
+  // 動作跟回覆一起存（標籤形式），恢復路徑重發時再剝出來。
+  const persisted = await setGeneratedReply(env.DB, primary.id, primary.claim_id, withLineNativeActions(replyText, nativeActions), now());
   if (!persisted) {
     deps.log?.('error', { reason: 'claim_lost_before_send' });
     return { ok: false, note: '認領已失效（租約被接手），停手不發送' };
@@ -693,7 +704,7 @@ export const processBurstRows = async (
   deps.log?.('generated', { burst: rows.length });
   const sent = await publish(replyText, false, false);
   if (!sent.ok) return sent;
-  if (syncOwnerHistory) await writeOutboxBurst(env, characterId, rows, sent.text, now(), userSummaries, replyScope);
+  if (syncOwnerHistory) await writeOutboxBurst(env, characterId, rows, sent.text, now(), userSummaries, replyScope, nativeActions);
   deps.log?.('finalize_done', { kind: sent.kind, burst: rows.length });
   return { ok: true, note: route ? '已統一回覆' : `已統一回覆 ${rows.length} 則（${sent.kind}）：${sent.text.slice(0, 80)}` };
 };

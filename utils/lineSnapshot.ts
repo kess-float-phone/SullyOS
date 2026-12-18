@@ -12,6 +12,7 @@ import { LINE_RECORD_CHANGED_EVENT } from './lineChatDisplay';
 import { resolveDialogueApi } from './characterApi';
 import { getLastInnerState } from './emotionState';
 import { getCachedUserHolidayReminder } from './userHolidays';
+import { applyLineNativeActions, parseLineNativeActions } from './lineNativeActions';
 import { receive, expireReceipts, discardPendingLineMemoryReceipts, exportLineMemoryTombstones } from './lineReceipts';
 import { isLineReplayFingerprint } from './lineMemoryBackup';
 import type { APIConfig, ApiPreset, CharacterProfile, UserProfile } from '../types';
@@ -402,8 +403,11 @@ function parseLineOutboxPage(value: unknown, scope: string): LineOutboxPage {
     // 舊 Worker 不送 displayText；只給私聊唯讀顯示用，格式不對就當沒有，不擋同步。
     const displayText = decision === 'excluded' && typeof row.displayText === 'string'
       && row.displayText.trim() && row.displayText.length <= 5000 ? row.displayText : undefined;
+    // 舊 Worker 不送；只收她本人 1 對 1 的角色回覆，格式不對就當沒有，不擋同步。
+    const nativeActions = role === 'assistant' && row.chatType === 'user' ? parseLineNativeActions(row.nativeActions) : undefined;
     return { ...position, decision, eventId: lineEventId, role, content, lineUserId,
-      ...(displayText === undefined ? {} : { displayText }), ...(replaySource === undefined ? {} : { replaySource }) };
+      ...(displayText === undefined ? {} : { displayText }), ...(replaySource === undefined ? {} : { replaySource }),
+      ...(nativeActions === undefined ? {} : { nativeActions }) };
   });
   if (nextCursor === null && rows.length < 100) return { rows, nextCursor };
   if (typeof nextCursor !== 'string' || !/^\d+:\d+$/.test(nextCursor) || rows.length !== 100) throw mismatch();
@@ -475,12 +479,19 @@ export const syncLineMessages = async (
         throw Error('LINE Worker 不支援可信私訊或綁定已變更，請確認版本相符');
       return parseLineOutboxPage(data, scope);
     },
-    saveRow(row) {
+    async saveRow(row) {
       if (!current()) throw Error('LINE 綁定已變更');
       if (row.decision === 'excluded') excluded++;
       const memory = memoryConfig();
-      return receive(row, scope, characterId, version, memory.memoryImportEnabled !== false
+      const saved = await receive(row, scope, characterId, version, memory.memoryImportEnabled !== false
         && (memory.memoryImportResumeAt === undefined || row.createdAt > memory.memoryImportResumeAt));
+      // T-01-1：角色在 LINE 上用了原生功能（例如加日程），第一次收到時交給原生執行一次。
+      // 已收過或她刪掉的回覆（inserted=false）不再執行；執行失敗只記錄，不擋同步。
+      if (saved.inserted && row.nativeActions && current()) {
+        await applyLineNativeActions(characterId, row.nativeActions, row.createdAt)
+          .catch(error => console.warn('[LINE] 原生功能執行失敗', error));
+      }
+      return saved;
     },
     async acknowledge(ids) {
       if (migration && await hasLegacyLineMirror(characterId)) throw Error('仍有舊版 LINE 寫入；不確認收件');

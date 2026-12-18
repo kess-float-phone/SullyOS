@@ -9,6 +9,15 @@ const row = (over: Partial<LineOutboxRow>): LineOutboxRow => ({
 });
 
 describe('project：唯讀顯示原文只給擁有者 1:1，記憶匯入欄位不變', () => {
+  it('T-01-1：原生動作只跟擁有者私聊的角色回覆走；群組、別人、使用者訊息、壞資料都不帶', () => {
+    const native_actions = JSON.stringify([{ type: 'add_event', title: '看海', date: '2026-12-24' }]);
+    for (const r of [row({ native_actions }), row({ native_actions, memory_scope: scope })])
+      expect(project(r, scope, owner).nativeActions).toEqual([{ type: 'add_event', title: '看海', date: '2026-12-24' }]);
+    for (const r of [row({ native_actions, verified_kind: 'group' }), row({ native_actions, line_user_id: 'U-friend' }),
+      row({ native_actions, role: 'user' }), row({ native_actions: '{bad' }), row({})])
+      expect('nativeActions' in project(r, scope, owner)).toBe(false);
+  });
+
   it('擁有者私聊的角色回覆（含主動訊息）帶 displayText，但仍是 excluded、無 scope、無 content', () => {
     for (const r of [row({}), row({ verified_kind: null, audience: 'owner_dm' })])
       expect(project(r, scope, owner)).toMatchObject({ decision: 'excluded', scope: null, content: '', displayText: '角色回覆' });

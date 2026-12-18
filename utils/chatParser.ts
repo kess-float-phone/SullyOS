@@ -27,6 +27,7 @@ import {
     type RoleMusicProvider,
 } from './musicTools';
 import { noteMusicActionMiss } from './listenTogether';
+import { ADD_EVENT_TAG_RE, ADD_EVENT_WHEN_RE } from './addEventTag';
 import { CollaborationStore } from '../features/collaboration/store';
 import {
     collaborationFileMessageMetadata,
@@ -751,11 +752,9 @@ export const ChatParser = {
             content = content.replace(NEWS_CARD_GLOBAL_RE, '').trim();
         }
 
-        // 云端 classifier 保留 date 余下的整段文本，旧 Worker 也能回放带时刻的提议。
-        const eventTag = /\[\[ACTION:ADD_EVENT\s*\|\s*([^|\]\n]+?)\s*\|\s*([^\]\n]+?)\]\]/g;
-        for (const match of content.matchAll(eventTag)) {
+        for (const match of content.matchAll(ADD_EVENT_TAG_RE)) {
             const title = match[1].trim(), raw = match[2].trim();
-            const when = /^(\d{4}-\d{2}-\d{2})(?:[ T|]+(\d{2}:\d{2}))?$/.exec(raw);
+            const when = ADD_EVENT_WHEN_RE.exec(raw);
             content = content.replace(match[0], '').trim();
             if (!title || !when || !parseLocalDateKey(when[1])) continue;
             let date = when[1];

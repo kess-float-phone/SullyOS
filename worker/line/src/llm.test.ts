@@ -40,6 +40,10 @@ describe('stripModelControlTags', () => {
     expect(stripModelControlTags('好啊 [[RECALL]] 明天見 [[MUSIC_ACTION:join]]')).toBe('好啊  明天見');
     expect(stripModelControlTags('沒標籤的正文')).toBe('沒標籤的正文');
     expect(stripModelControlTags('[[SEARCH:xxx]]只有標籤')).toBe('只有標籤');
+    // T-01-1：只在呼叫方要時留原生 ADD_EVENT 標籤，其他標籤照剝。
+    const tagged = '好 [[ACTION:ADD_EVENT | 看海 | 2027-01-09]] [[RECALL]]';
+    expect(stripModelControlTags(tagged)).toBe('好');
+    expect(stripModelControlTags(tagged, true)).toBe('好 [[ACTION:ADD_EVENT | 看海 | 2027-01-09]]');
   });
 });
 

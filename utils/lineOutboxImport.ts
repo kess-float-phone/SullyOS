@@ -1,3 +1,4 @@
+import type { LineNativeAction } from './lineNativeActions';
 /** LINE delivery cursor, not a Memory Palace message ID or processing waterline. */
 export interface LineOutboxCursor { createdAt: number; id: number }
 export interface LineOutboxImportRow extends LineOutboxCursor {
@@ -10,6 +11,8 @@ export interface LineOutboxImportRow extends LineOutboxCursor {
   replaySource?: string;
   /** Display-only original text of an excluded owner-DM row (either side). Never imported into memory. */
   displayText?: string;
+  /** T-01-1: native features the character used in her own 1:1 reply; run once when first received. */
+  nativeActions?: LineNativeAction[];
 }
 export interface LineOutboxPage { rows: LineOutboxImportRow[]; nextCursor: LineOutboxCursor | null }
 interface LineOutboxPort {

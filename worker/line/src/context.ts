@@ -33,6 +33,7 @@ import {
 
 export type ContextMessage = { role: string; content: unknown };
 
+import { LINE_NATIVE_ACTIONS_PROMPT } from './nativeActions';
 import { TAIWAN_TRADITIONAL_CHINESE_OUTPUT } from '../../../utils/modelOutputLanguage';
 export { TAIWAN_TRADITIONAL_CHINESE_OUTPUT };
 
@@ -639,7 +640,9 @@ messages: ContextMessage[],
  *  下方連續的使用者訊息是對方一次連發的，請一次統一回覆、每一則都照顧到。
  *  group：群組對話（2026-12-15 群組支援）——第一句改成群組版教法，使用者
  *  訊息前面標了說話的人（「名字：內容」），回覆時要對著那個人說話、別認錯人。 */
-options?: { burstCount?: number; group?: boolean; listeningNow?: LineSnapshot['listeningNow']; nowTs?: number },
+options?: { burstCount?: number; group?: boolean; listeningNow?: LineSnapshot['listeningNow']; nowTs?: number;
+  /** T-01-1：呼叫方確認是她本人的 1 對 1 才傳 true，教角色用原生 ADD_EVENT。 */
+  nativeActions?: boolean },
 ): Array<{ role: string; content: unknown}> => {
 const { char, user} = snapshot;
 const history = messages.filter(message => message.role!== 'system' && message.role!== 'developer');
@@ -670,6 +673,7 @@ if (gapLine) instructionLines.push(gapLine);
 // T-36：只有呼叫方確認是她本人的 1 對 1 才會傳 listeningNow；群組一律不帶。
 const listeningLine = options?.group ? '' : listeningNowLine(options?.listeningNow, options?.nowTs);
 if (listeningLine) instructionLines.push(listeningLine);
+if (options?.nativeActions && !options.group) instructionLines.push(LINE_NATIVE_ACTIONS_PROMPT);
 const instructions = instructionLines.join('\n');
 const { coreContext, sections} = resolveCharacterContext({
 char, user, history,

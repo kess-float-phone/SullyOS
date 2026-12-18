@@ -53,7 +53,8 @@ async function fixture(characterId: string, count: number) {
   const importCursor = () => getLineImportCursor(scope, characterId);
   const sync = () => syncLineMessages(config, characterId);
   const messages = () => inbox.receipts(characterId);
-  return { enqueue, fetchWorker, pending, importCursor, sync, messages, close: () => sqlite.close() };
+  const insertRow = (row: Parameters<typeof insertOutbox>[1]) => insertOutbox(db, row);
+  return { enqueue, insertRow, fetchWorker, pending, importCursor, sync, messages, close: () => sqlite.close() };
 }
 
 afterEach(() => {
@@ -143,5 +144,36 @@ describe('LINE transport: Worker route + SQLite outbox + App IndexedDB transacti
       expect(f.pending()).toEqual([]);
       expect(f.importCursor()).toEqual({ createdAt: now, id: 100 });
     } finally { f.close(); }
+  });
+
+  it('T-01-1：角色在 LINE 上加的日程，同步後進時光契約、私聊留 LINE 系統提示；重播不重加', async () => {
+    const characterId = 'e2e-native-action';
+    const f = await fixture(characterId, 0);
+    try {
+      await DB.saveCharacter({ id: characterId, name: '夏以晝' } as never);
+      const base = { character_id: characterId, source: 'line', line_user_id: 'fixture-owner', verified_kind: 'user' };
+      await f.insertRow({ ...base, role: 'user', content: '下個月九號去看海', line_event_id: 'ev-sea', created_at: now });
+      await f.insertRow({ ...base, role: 'assistant', content: '好，那天去看海。', line_event_id: 'ev-sea', created_at: now + 1,
+        native_actions: JSON.stringify([{ type: 'add_event', title: '一起看海', date: '2027-01-09' }]) });
+      let loseAck = true;
+      vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+        if (url.endsWith('/ack') && loseAck) { loseAck = false; throw new Error('fixture: ACK request lost'); }
+        return f.fetchWorker(url, init);
+      }));
+      await expect(f.sync()).rejects.toThrow('ACK request lost');
+      const events = (await DB.getAllAnniversaries()).filter(a => a.charId === characterId);
+      expect(events).toEqual([expect.objectContaining({ title: '一起看海', date: '2027-01-09' })]);
+      const notes = (await DB.getMessagesByCharId(characterId)).filter(m => m.role === 'system');
+      expect(notes).toEqual([expect.objectContaining({ content: '[系统: 夏以晝 新增了日程 "一起看海" (2027-01-09)]' })]);
+      expect(notes[0].metadata).toMatchObject({ source: 'line' });
+      // ACK 沒到 Worker，下一輪整批重播：收據已在，不重加、不重留提示。
+      expect(f.pending()).toHaveLength(2);
+      await f.sync();
+      expect(f.pending()).toEqual([]);
+      expect((await DB.getMessagesByCharId(characterId)).filter(m => m.role === 'system')).toHaveLength(1);
+      expect((await DB.getAllAnniversaries()).filter(a => a.charId === characterId)).toHaveLength(1);
+    } finally {
+      f.close();
+    }
   });
 });

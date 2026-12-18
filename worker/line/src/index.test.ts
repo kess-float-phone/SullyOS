@@ -21,6 +21,7 @@ import {
   putSnapshot, setBotConfigFields, setGeneratedReply,
 } from './db';
 import type { LineEnv, LineSnapshot, QueueMessageBatch } from './types';
+import { protocolFor } from './lineImportScope';
 import type { D1Database, ExecutionContext } from './types';
 import type { InboxRow, SqlExecutor } from './db';
 import type { ParsedLineEvent } from './line-protocol';
@@ -1319,5 +1320,93 @@ describe('LINE provider BYOK endpoint and routing', () => {
     Object.assign(env,{JUZI_API_KEY:'legacy-must-be-ignored',JUZI_BASE_URL:'https://legacy.example/v1'});
     await expect(callLineChat(env,'char-1',body,fake,{retryDelays:[]})).rejects.toMatchObject({message:'line_provider_not_configured'});
     expect(emitted).toBe(1);
+  });
+});
+
+describe('T-01-1：LINE 角色自主用原生功能（時光契約）', () => {
+  const TAG = '[[ACTION:ADD_EVENT | 一起看海 | 2027-01-09]]';
+  let env: LineEnv;
+  let calls: StubCall[];
+  let queued: Array<{ body: unknown }>;
+  let waitUntils: Array<Promise<unknown>>;
+
+  const setup = async (juziText: string) => {
+    ({ env, calls, queued, waitUntils } = makeEnv({ juziText, profiles: { U999: '阿明' } }));
+    const db = env.DB as unknown as SqlExecutor;
+    await ensureSchema(db);
+    await putSnapshot(db, testSnapshot(), Date.now());
+    await writeLineProvider(env, testSnapshot().characterId, { baseUrl:'https://juziqishui.org/v1', apiKey:'fixture-provider-key', model:testSnapshot().dialogueApi!.model! });
+    await setBotConfigFields(db, { character_id: 'char-1', owner_user_id: 'U111' }, Date.now());
+  };
+  const llmSystem = (): string => {
+    const juzi = calls.filter(c => c.url.includes('juziqishui.org'));
+    expect(juzi).toHaveLength(1);
+    return String((JSON.parse(juzi[0].body) as { messages: Array<{ content: unknown }> }).messages[0].content);
+  };
+  const replyTexts = (): string[] => {
+    const reply = calls.find(c => c.url.includes('/v2/bot/message/reply'));
+    expect(reply).toBeDefined();
+    return (JSON.parse(reply!.body).messages as Array<{ text: string }>).map(m => m.text);
+  };
+  const synced = async () => {
+    // App 只讀有 scope 的回應（記憶協定）；舊的無 scope 回應 App 不收，也就不帶動作。
+    env.LINE_MEMORY_GENERATION = 'gen-1';
+    const res = await worker.fetch(new Request(`https://sullyos-line.test/line-sync?characterId=char-1&since=0&memory=${protocolFor(env)}`, {
+      headers: { Authorization: 'Bearer worker-token' },
+    }), env, ctx(waitUntils));
+    return (await res.json() as { messages: Array<{ role: string; nativeActions?: unknown }> }).messages;
+  };
+  const storedActions = async () => (await (env.DB as unknown as SqlExecutor)
+    .prepare(`SELECT role, native_actions FROM line_sync_outbox ORDER BY id`).bind().all<{ role: string; native_actions: string | null }>()).results;
+
+  it('她本人 1 對 1：提示教標籤；LINE 上不出現標籤；動作進 outbox，同步帶給 App', async () => {
+    await setup(`好，那天我們去看海。\n${TAG}`);
+    const body = webhookEvent({ message: { id: 'm1', type: 'text', text: '下個月九號一起去看海好不好', markAsReadToken: 'rt' } });
+    await worker.fetch(webhookRequest(body, sign(body)), env, ctx(waitUntils));
+    expect((await deliverQueue(env, queued)).acked).toHaveLength(1);
+    expect(llmSystem()).toContain('[[ACTION:ADD_EVENT | 標題 | YYYY-MM-DD]]');
+    expect(replyTexts()).toEqual(['好，那天我們去看海。']);
+    const action = { type: 'add_event', title: '一起看海', date: '2027-01-09' };
+    expect((await storedActions()).find(r => r.role === 'assistant')?.native_actions).toBe(JSON.stringify([action]));
+    const assistant = (await synced()).find(m => m.role === 'assistant');
+    expect(assistant?.nativeActions).toEqual([action]);
+  });
+
+  it('群組：不教標籤；模型硬寫了也只剝不留', async () => {
+    await setup(`好喔。\n${TAG}`);
+    const body = webhookGroup([{ userId: 'U111', text: '以晝下個月九號去看海' }]);
+    await worker.fetch(webhookRequest(body, sign(body)), env, ctx(waitUntils));
+    expect((await deliverQueue(env, queued)).acked).toHaveLength(1);
+    expect(llmSystem()).not.toContain('ACTION:ADD_EVENT');
+    expect(replyTexts()).toEqual(['好喔。']);
+    expect((await storedActions()).every(r => r.native_actions === null)).toBe(true);
+    expect((await synced()).some(m => 'nativeActions' in m)).toBe(false);
+  });
+
+  it('恢復路徑：持久化的回覆帶標籤，重發時剝掉、動作照樣寫進 outbox', async () => {
+    await setup('不該被叫到');
+    const db = env.DB as unknown as SqlExecutor;
+    const rawEvent = JSON.parse(webhookEvent()).events[0];
+    const nowMs = Date.now();
+    await insertInboxIgnore(db, {
+      id: 'ev-1', user_id: 'U111', reply_token: 'rt-1', event_type: 'message',
+      message_type: 'text', message_text: '在嗎', media_id: null, share_url: null,
+      event_timestamp_ms: nowMs, status: 'pending', payload: JSON.stringify(rawEvent),
+      reply_attempts: 0, result_note: null, mark_as_read_token: 'read-token-1',
+      read_at: null, read_attempts: 0, read_error: null, claim_id: null,
+      claim_expires_at: null, generated_reply: null, stage: 'pending',
+      push_retry_key: 'push-ev-1', burst_id: null, created_at: nowMs, updated_at: nowMs,
+    } as InboxRow);
+    await claimInboxById(db, 'ev-1', nowMs, 'claim-dead');
+    expect(await setGeneratedReply(db, 'ev-1', 'claim-dead', `記下了。\n${TAG}`, nowMs)).toBe(true);
+    await db.prepare(`UPDATE line_inbox SET claim_expires_at = ?, updated_at = ? WHERE id = 'ev-1'`)
+      .bind(nowMs - 11 * 60 * 1000, nowMs - 11 * 60 * 1000).run();
+    await reclaimAndRequeue(env);
+    calls.length = 0;
+    expect((await deliverQueue(env, queued)).acked).toHaveLength(1);
+    expect(calls.filter(c => c.url.includes('juziqishui.org'))).toHaveLength(0);
+    expect(replyTexts()).toEqual(['記下了。']);
+    expect((await storedActions()).find(r => r.role === 'assistant')?.native_actions)
+      .toBe(JSON.stringify([{ type: 'add_event', title: '一起看海', date: '2027-01-09' }]));
   });
 });

@@ -148,6 +148,8 @@ export interface LineOutboxRow {
   synced: number;
   /** Written only by trusted owner-DM send paths after confirmed delivery. */
   audience?: 'owner_dm' | null;
+  /** T-01-1：owner 1:1 回覆裡角色用的原生功能（JSON，見 nativeActions.ts）。 */
+  native_actions?: string | null;
 }
 
 // 最小 Cloudflare 類型（沿用 worker/post-office 與 worker/amsg 的做法：
