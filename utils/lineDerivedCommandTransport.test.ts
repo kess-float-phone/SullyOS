@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { lineDerivedBindingDigest, type LineDerivedPendingCommand } from './lineDerivedCommandQueue';
-import { sendLineDerivedCommand } from './lineDerivedCommandTransport';
+import { observeLineDerivedRevision, sendLineDerivedCommand } from './lineDerivedCommandTransport';
 import type { LineChannelConfig } from './lineChannel';
 
 const scope = 'a'.repeat(64), protocol = 'line-derived-command-v1';
@@ -64,5 +64,51 @@ describe('T-53 original-binding command transport', () => {
     const f = vi.fn<typeof fetch>();
     expect(await sendLineDerivedCommand(c, undefined, () => ({ config, localBinding: 'new' }), yes, f)).toBe('needs-confirmation');
     expect(f).not.toHaveBeenCalled();
+  });
+});
+
+describe('T-53 verified read-only revision observation', () => {
+  it('checks the exact binding and returns only the exact event state, without a POST', async () => {
+    const c = await intent('restore');
+    const state = { ...ack(c, 12), excluded: true };
+    const f = vi.fn<typeof fetch>().mockResolvedValueOnce(body(200, metadata)).mockResolvedValueOnce(body(200, state));
+    expect(await observeLineDerivedRevision(c, live, yes, f)).toEqual({ status: 'observed', revision: 12, excluded: true });
+    expect(f).toHaveBeenCalledTimes(2);
+    const [url, init] = f.mock.calls[1];
+    expect(new URL(String(url)).searchParams.get('lineSourceScope')).toBe(scope);
+    expect(new URL(String(url)).searchParams.get('eventId')).toBe(c.eventId);
+    expect(init).toMatchObject({ cache: 'no-store', redirect: 'error', headers: { 'X-Memory-Binding': metadata.bindingVersion } });
+    expect(init?.method).toBeUndefined();
+    expect(init?.body).toBeUndefined();
+  });
+
+  it('does not contact the Worker without credentials or reuse an observation invalidated in flight', async () => {
+    const c = await intent('exclude');
+    const f = vi.fn<typeof fetch>();
+    expect(await observeLineDerivedRevision(c, () => ({ config: { ...config, token: '' }, localBinding }), yes, f))
+      .toEqual({ status: 'needs-confirmation' });
+    expect(f).not.toHaveBeenCalled();
+    f.mockResolvedValueOnce(body(200, metadata)).mockResolvedValueOnce(body(200, { ...ack(c, 0), excluded: false }));
+    const current = vi.fn<() => Promise<boolean>>()
+      .mockResolvedValueOnce(true).mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+    expect(await observeLineDerivedRevision(c, live, current, f)).toEqual({ status: 'superseded' });
+  });
+
+  it('ignores mismatched replies, already-pinned intents and binding changes during the read', async () => {
+    const c = await intent('exclude');
+    const wrong = vi.fn<typeof fetch>().mockResolvedValueOnce(body(200, metadata))
+      .mockResolvedValueOnce(body(200, { ...ack(c, 0), eventId: 'wrong-event', excluded: false }));
+    expect(await observeLineDerivedRevision(c, live, yes, wrong)).toEqual({ status: 'needs-confirmation' });
+    const f = vi.fn<typeof fetch>();
+    expect(await observeLineDerivedRevision({ ...c, expectedRevision: 0 }, live, yes, f)).toEqual({ status: 'needs-confirmation' });
+    expect(f).not.toHaveBeenCalled();
+    let rotated = false;
+    f.mockResolvedValueOnce(body(200, metadata)).mockImplementationOnce(async () => {
+      rotated = true;
+      return body(200, { ...ack(c, 0), excluded: false });
+    });
+    expect(await observeLineDerivedRevision(c, () => rotated ? { config, localBinding: 'new-binding' } : live(), yes, f))
+      .toEqual({ status: 'needs-confirmation' });
+    expect(f).toHaveBeenCalledTimes(2);
   });
 });

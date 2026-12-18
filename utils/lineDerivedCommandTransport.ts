@@ -6,7 +6,87 @@ type Result = 'synced' | 'retry' | 'needs-confirmation' | 'superseded';
 const digest = (value: unknown): value is string => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
 const actions = new Set(['delete', 'exclude', 'restore']);
 const protocol = 'line-derived-command-v1';
-const disposition = (status: number): Result => status === 429 || status >= 500 ? 'retry' : 'needs-confirmation';
+const disposition = (status: number): 'retry' | 'needs-confirmation' => status === 429 || status >= 500 ? 'retry' : 'needs-confirmation';
+
+type GetBinding = () => { config: LineChannelConfig; localBinding: string };
+type BeforeAction = () => Promise<boolean>;
+type Failure = Exclude<Result, 'synced'>;
+type Session = { url: string; live: () => boolean; bindingVersion: string;
+  init: { headers: Record<string, string>; cache: 'no-store'; redirect: 'error' } };
+const validRevision = (value: unknown): value is number => typeof value === 'number' &&
+  Number.isSafeInteger(value) && value >= 0 && value < Number.MAX_SAFE_INTEGER;
+
+function validCommand(command: Readonly<LineDerivedPendingCommand>) {
+  return !(command.state !== 'pending' || !digest(command.scope) || !digest(command.bindingDigest) ||
+      !command.charId || !actions.has(command.action) ||
+      !/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(command.nonce) ||
+      !command.eventId || command.eventId.trim() !== command.eventId || command.eventId.length > 200 ||
+      command.key !== JSON.stringify([command.scope, command.charId, command.bindingDigest, command.eventId]));
+}
+
+async function openBoundSession(command: Readonly<LineDerivedPendingCommand>, getBinding: GetBinding,
+  stillCurrent: BeforeAction, fetchFn: typeof fetch): Promise<Session | { error: Failure }> {
+  const { config, localBinding } = getBinding();
+  const url = config.workerUrl.trim().replace(/\/+$/, '');
+  const headers = lineAuthHeaders(config);
+  if (!headers?.Authorization) return { error: 'needs-confirmation' };
+  const live = () => {
+    const current = getBinding();
+    return current.config.enabled && current.config.characterId === command.charId &&
+      current.config.workerUrl.trim().replace(/\/+$/, '') === url &&
+      current.localBinding === localBinding && lineAuthHeaders(current.config)?.Authorization === headers.Authorization;
+  };
+  if (!safeLineHttpsUrl(url) ||
+      await lineDerivedBindingDigest(localBinding) !== command.bindingDigest || !live()) return { error: 'needs-confirmation' };
+  if (!await stillCurrent()) return { error: 'superseded' };
+  if (!live()) return { error: 'needs-confirmation' };
+  const init = { headers, cache: 'no-store', redirect: 'error' } as const;
+  const probe = await fetchFn(url + '/memory-sync/binding?' + new URLSearchParams({ lineSourceScope: command.scope }), init);
+  if (!probe.ok) return { error: disposition(probe.status) };
+  const proof = await probe.json().catch(() => null);
+  if (proof?.ok !== true || proof.lineDerivedCommandProtocol !== protocol || proof.lineSourceScope !== command.scope ||
+      !digest(proof.bindingVersion)) return { error: 'needs-confirmation' };
+  if (!await stillCurrent()) return { error: 'superseded' };
+  if (!live()) return { error: 'needs-confirmation' };
+  return { url, init, live, bindingVersion: proof.bindingVersion };
+}
+
+export type LineDerivedRevisionObservation =
+  | { status: 'observed'; revision: number; excluded: boolean }
+  | { status: Failure };
+
+/** Read-only observation before presenting an explicit reversible choice. Never call
+ * this to refresh a staged offline intent or after its 409.
+ */
+export async function observeLineDerivedRevision(
+  command: Readonly<LineDerivedPendingCommand>,
+  getBinding: GetBinding,
+  stillCurrent: BeforeAction,
+  fetchFn: typeof fetch = fetch,
+): Promise<LineDerivedRevisionObservation> {
+  if (!validCommand(command) || command.action === 'delete' || command.expectedRevision !== undefined)
+    return { status: 'needs-confirmation' };
+  try {
+    const session = await openBoundSession(command, getBinding, stillCurrent, fetchFn);
+    if ('error' in session) return { status: session.error };
+    const { url, init, bindingVersion, live } = session;
+    if (!live()) return { status: 'needs-confirmation' };
+    const query = new URLSearchParams({ lineSourceScope: command.scope, eventId: command.eventId });
+    const response = await fetchFn(url + '/memory-sync/line-event?' + query, {
+      ...init, headers: { ...init.headers, 'X-Memory-Binding': bindingVersion },
+    });
+    if (!response.ok) return { status: disposition(response.status) };
+    const state = await response.json().catch(() => null);
+    if (state?.ok !== true || state.protocol !== protocol || state.lineSourceScope !== command.scope ||
+        state.eventId !== command.eventId || !validRevision(state.revision) || typeof state.excluded !== 'boolean')
+      return { status: 'needs-confirmation' };
+    if (!await stillCurrent()) return { status: 'superseded' };
+    if (!live()) return { status: 'needs-confirmation' };
+    return { status: 'observed', revision: state.revision, excluded: state.excluded };
+  } catch {
+    return { status: 'retry' };
+  }
+}
 
 /** Isolated transport contract; no callers, automatic draining, or credentials on disk.
  * For reversible operations the caller must persist the original revision before first send.
@@ -18,40 +98,18 @@ export async function sendLineDerivedCommand(
   stillCurrent: () => Promise<boolean>,
   fetchFn: typeof fetch = fetch,
 ): Promise<Result> {
-  if (command.state !== 'pending' || !digest(command.scope) || !digest(command.bindingDigest) ||
-      !command.charId || !actions.has(command.action) ||
-      !/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(command.nonce) ||
-      !command.eventId || command.eventId.trim() !== command.eventId || command.eventId.length > 200 ||
-      command.key !== JSON.stringify([command.scope, command.charId, command.bindingDigest, command.eventId]) ||
-      (command.action === 'delete' ? expectedRevision !== undefined || command.expectedRevision !== undefined :
-        command.expectedRevision !== expectedRevision ||
-        typeof expectedRevision !== 'number' || !Number.isSafeInteger(expectedRevision) || expectedRevision < 0 ||
-        expectedRevision >= Number.MAX_SAFE_INTEGER)) return 'needs-confirmation';
+  if (!validCommand(command) || (command.action === 'delete'
+    ? expectedRevision !== undefined || command.expectedRevision !== undefined
+    : command.expectedRevision !== expectedRevision || !validRevision(expectedRevision))) return 'needs-confirmation';
   try {
-    const { config, localBinding } = getBinding();
-    const url = config.workerUrl.trim().replace(/\/+$/, '');
-    const headers = lineAuthHeaders(config);
-    const live = () => {
-      const current = getBinding();
-      return current.config.enabled && current.config.characterId === command.charId &&
-        current.config.workerUrl.trim().replace(/\/+$/, '') === url &&
-        current.localBinding === localBinding && lineAuthHeaders(current.config).Authorization === headers.Authorization;
-    };
-    if (!headers.Authorization || !safeLineHttpsUrl(url) ||
-        await lineDerivedBindingDigest(localBinding) !== command.bindingDigest || !live()) return 'needs-confirmation';
-    if (!await stillCurrent()) return 'superseded';
-    if (!live()) return 'needs-confirmation';
-    const init = { headers, cache: 'no-store', redirect: 'error' } as const;
-    const probe = await fetchFn(url + '/memory-sync/binding?' + new URLSearchParams({ lineSourceScope: command.scope }), init);
-    if (!probe.ok) return disposition(probe.status);
-    const proof = await probe.json().catch(() => null);
-    if (proof?.ok !== true || proof.lineDerivedCommandProtocol !== protocol || proof.lineSourceScope !== command.scope ||
-        !digest(proof.bindingVersion)) return 'needs-confirmation';
+    const session = await openBoundSession(command, getBinding, stillCurrent, fetchFn);
+    if ('error' in session) return session.error;
+    const { url, init, bindingVersion, live } = session;
     if (!await stillCurrent()) return 'superseded';
     if (!live()) return 'needs-confirmation';
     const post = await fetchFn(url + '/memory-sync/line-event', {
       ...init, method: 'POST',
-      headers: { ...headers, 'Content-Type': 'application/json', 'X-Memory-Binding': proof.bindingVersion },
+      headers: { ...init.headers, 'Content-Type': 'application/json', 'X-Memory-Binding': bindingVersion },
       body: JSON.stringify({ protocol, lineSourceScope: command.scope, eventId: command.eventId,
         action: command.action, nonce: command.nonce, ...(expectedRevision === undefined ? {} : { expectedRevision }) }),
     });
