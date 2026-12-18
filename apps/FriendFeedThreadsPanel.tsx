@@ -3,7 +3,7 @@ import type { ThreadsPost } from '../types';
 import { fetchThreadsReplies, getLocalThreadsPosts, openLocalThreadsPosts, pullThreadsNow, refreshThreadsImage, type ThreadsReply } from '../utils/threadsSync';
 import type { ThreadsLocalReply } from '../utils/threadsLocalReply';
 import { threadsPostImageUrls } from '../utils/threadsImageUrl';
-import FriendFeedThreadsImage from './FriendFeedThreadsImage';
+import FriendFeedThreadsImage, { workerReason } from './FriendFeedThreadsImage';
 import FriendFeedImages from './FriendFeedImages';
 import { threadsPermalink } from '../utils/threadsChatDraft';
 
@@ -31,7 +31,7 @@ export default function FriendFeedThreadsPanel({ workerUrl, workerToken, canRepl
     const [pending, setPending] = useState<ReadonlySet<string>>(new Set());
     const pendingIds = useRef(new Set<string>());
     const sourceVersion = useRef(0);
-    type Comments = {state: 'loading' | 'error'} | {state: 'open' | 'closed'; replies: ThreadsReply[]; more: boolean};
+    type Comments = {state: 'loading'} | {state: 'error'; reason: string} | {state: 'open' | 'closed'; replies: ThreadsReply[]; more: boolean};
     const [comments, setComments] = useState<Record<string, Comments>>({});
     const toggleComments = async (post: ThreadsPost) => {
         const current = comments[post.id];
@@ -45,8 +45,10 @@ export default function FriendFeedThreadsPanel({ workerUrl, workerToken, canRepl
         try {
             const loaded = await fetchThreadsReplies(workerUrl, workerToken, post.id);
             if (sourceVersion.current === generation) setComments(previous => ({...previous, [post.id]: {state: 'open', ...loaded}}));
-        } catch {
-            if (sourceVersion.current === generation) setComments(previous => ({...previous, [post.id]: {state: 'error'}}));
+        } catch (e) {
+            // Show the Worker's own structured reason (old Worker, Meta refusal); never raw exception text.
+            const reason = workerReason(e);
+            if (sourceVersion.current === generation) setComments(previous => ({...previous, [post.id]: {state: 'error', reason}}));
         }
     };
     const reply = async (post: ThreadsPost) => {
@@ -154,7 +156,7 @@ export default function FriendFeedThreadsPanel({ workerUrl, workerToken, canRepl
                     {Number.isFinite(post.postedAt) && post.postedAt > 0 && <span className="text-xs opacity-70">{new Date(post.postedAt).toLocaleString('zh-TW')}</span>}
                 </div>
                 {(post.text || emptyLabel) && <p className="whitespace-pre-wrap break-words text-sm">{post.text || emptyLabel + (permalink && emptyLabel !== '這篇沒有文字' ? '，點原文查看。' : '。')}</p>}
-                {hasPictures && <FriendFeedThreadsImage key={images.join('|')} mediaUrls={images}
+                {hasPictures && <FriendFeedThreadsImage key={images.join('|')} mediaUrls={images} carousel={mediaType === 'CAROUSEL_ALBUM'}
                     onRefresh={post.account === 'her' && workerUrl && workerToken ? async () => {
                         const scope = sourceVersion.current;
                         const rows = await refreshThreadsImage(workerUrl, workerToken, post.id);
@@ -175,7 +177,7 @@ export default function FriendFeedThreadsPanel({ workerUrl, workerToken, canRepl
                     <strong>{replies[post.id].characterName} · 本機回覆</strong>
                     <p className="whitespace-pre-wrap break-words">{replies[post.id].text}</p>
                 </div>}
-                {thread?.state === 'error' && <p role="alert" className="text-sm text-red-700">沒有讀到留言，請稍後再按一次「看留言」。</p>}
+                {thread?.state === 'error' && <p role="alert" className="break-words text-sm text-red-700">{thread.reason ? `沒有讀到留言：${thread.reason}` : '沒有讀到留言，請稍後再按一次「看留言」。'}</p>}
                 {thread?.state === 'open' && <div aria-label="留言" className="space-y-2 border-l-2 pl-3 text-sm">
                     {thread.replies.length === 0 && <p className="opacity-70">還沒有留言。</p>}
                     {thread.replies.map(item => <div key={item.id} className="space-y-1">
