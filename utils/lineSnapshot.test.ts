@@ -22,7 +22,7 @@ const receiveMock = vi.hoisted(() => vi.fn(async (row:any, scope:string, id:stri
   receiptStore.set(key,row.id);
   return {id:row.id, inserted:!existing};
 }));
-vi.mock('./lineReceipts',()=>({ receive:receiveMock, expireReceipts:async()=>{} }));
+vi.mock('./lineReceipts',()=>({ receive:receiveMock, expireReceipts:async()=>{}, exportLineMemoryTombstones:async()=>undefined }));
 vi.mock('./lineMemoryBridge',()=>({runLineMemoryBridge:vi.fn()}));
 const scope='a'.repeat(64);
 

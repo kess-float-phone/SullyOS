@@ -77,7 +77,7 @@ import {
   activeOwner, activityEnabled, activityLineRoute, groupActivityMessages,
   handleLineActivity, recoverConfirmedLineActivity, sendBurstWithActivity, type TimelineProcessResult,
 } from './activity-line-adapter';
-import { listVerifiedOwnerDmOutbox, readVerifiedOwnerDmHistory } from './activity-line-history';
+import { listVerifiedOwnerDmOutbox, readVerifiedOwnerDmHistory, withoutReplayTombstones } from './activity-line-history';
 import { handleThreadsAutoRequest, runThreadsAutoReplies } from './threadsAuto';
 import { handleProactiveRequest, newUuidV4 } from './proactive';
 import { handleEnginesRequest } from './engines';
@@ -627,8 +627,11 @@ export const processBurstRows = async (
   const ownerDm = route ? route.origin === 'line_dm'
     : !!ownerUserId && rows.every(row => activityLineRoute(row, env, ownerUserId)?.origin === 'line_dm');
   const cutover = readCutover(env);
+  // Read past the window so turns the owner deleted or excluded in the App don't shrink it.
   const dmHistory = ownerDm && cutover !== null
-    ? (await readVerifiedOwnerDmHistory(env.DB, characterId, ownerUserId!, rows.map(row => row.id), 30, cutover ?? 0))
+    ? (await withoutReplayTombstones(
+        await readVerifiedOwnerDmHistory(env.DB, characterId, ownerUserId!, rows.map(row => row.id), 60, cutover ?? 0),
+        characterId, snapshot.replayTombstones)).slice(-30)
         .map(message => ({ role: message.role, content: message.content, timestamp: message.created_at }))
     : route || cutover !== undefined ? [] : snapshot.recentMessages;
   const incoming: ContextMessage[] = userContents.map(content => ({ role: 'user', content }));
@@ -1189,6 +1192,8 @@ const handleSnapshot = async (request: Request, env: LineEnv): Promise<Response>
   snapshot = JSON.parse(JSON.stringify(snapshot, (key, value) =>
     /^(?:api[_-]?key|token|authorization|(?:client|channel)[_-]?secret|access[_-]?token|refresh[_-]?token|bearer[_-]?token)$/i.test(key)
       ? undefined : value)) as LineSnapshot;
+  snapshot.replayTombstones = Array.isArray(snapshot.replayTombstones)
+    ? snapshot.replayTombstones.filter(hash => typeof hash === 'string' && /^[0-9a-f]{64}$/.test(hash)) : undefined;
   await ensureProviderBindingPolicy(env);
   await putSnapshot(env.DB, snapshot, Date.now());
   await setBotConfigFields(env.DB, { character_id: snapshot.characterId }, Date.now());

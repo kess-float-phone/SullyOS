@@ -8,6 +8,7 @@ vi.setConfig({ testTimeout: 30000 });
 const buildLineSnapshot = vi.hoisted(() => vi.fn());
 const uploadLineSnapshot = vi.hoisted(() => vi.fn());
 const syncLineMessages = vi.hoisted(() => vi.fn());
+const readLineReplayTombstones = vi.hoisted(() => vi.fn());
 const loadLineChannel = vi.hoisted(() => vi.fn());
 const providerFetch = vi.hoisted(() => vi.fn(async (_url: string, init: RequestInit) => {
   const provider = JSON.parse(String(init.body)).provider;
@@ -16,7 +17,7 @@ const providerFetch = vi.hoisted(() => vi.fn(async (_url: string, init: RequestI
 
 vi.mock('./lineSnapshot', async importOriginal => {
   const actual = await importOriginal<typeof import('./lineSnapshot')>();
-  return { ...actual, buildLineSnapshot, uploadLineSnapshot, syncLineMessages };
+  return { ...actual, buildLineSnapshot, uploadLineSnapshot, syncLineMessages, readLineReplayTombstones };
 });
 vi.mock('./lineChannel', async importOriginal => {
   const actual = await importOriginal<typeof import('./lineChannel')>();
@@ -47,6 +48,7 @@ beforeEach(() => {
   buildLineSnapshot.mockResolvedValue({ contentHash: 'hash-1', revision: 1 });
   uploadLineSnapshot.mockResolvedValue(true);
   syncLineMessages.mockResolvedValue({ pulled: 0, saved: 0 });
+  readLineReplayTombstones.mockResolvedValue([]);
   state = { characters: [char], userProfile: user, apiConfig, apiPresets: [] };
 });
 
@@ -168,6 +170,26 @@ describe('SnapshotSyncService', () => {
     // 個人資料改了：指紋變了，真的重推。
     state = { ...state, userProfile: { name: 'Kess2', bio: '自介' } };
     sync.markLineSnapshotDirty('state-change');
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(uploadLineSnapshot).toHaveBeenCalledTimes(2);
+  });
+
+  it('a LINE quote deleted or excluded in the App re-uploads with its tombstone; a failed read uploads nothing', async () => {
+    useFakeTimersForDebounce();
+    const sync = await loadSync();
+    sync.markLineSnapshotDirty('state-change');
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(uploadLineSnapshot).toHaveBeenCalledTimes(1);
+    const tombstone = 'a'.repeat(64);
+    readLineReplayTombstones.mockResolvedValue([tombstone]);
+    sync.markLineSnapshotDirty('line-memory-deleted');
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(uploadLineSnapshot).toHaveBeenCalledTimes(2);
+    expect(buildLineSnapshot.mock.calls.at(-1)![4]).toEqual([tombstone]);
+    expect(localStorage.getItem('sully_line_snapshot_sync_v1') ?? '').not.toContain(tombstone);
+
+    readLineReplayTombstones.mockRejectedValue(new Error('idb'));
+    sync.markLineSnapshotDirty('line-memory-excluded');
     await vi.advanceTimersByTimeAsync(3000);
     expect(uploadLineSnapshot).toHaveBeenCalledTimes(2);
   });

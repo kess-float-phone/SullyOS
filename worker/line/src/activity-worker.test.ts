@@ -53,7 +53,7 @@ async function setup(envOverrides: Partial<LineEnv> = {}) {
   const prompts: string[] = [], sent: { to: string; text: string }[] = [];
   const requests: Array<Array<{ role: string; content: unknown }>> = [];
   async function process(id: string, hhmm: string, source: 'user' | 'group', answer: string | ((prompt: string) => string),
-    opts: { groupId?: string; legacyTarget?: boolean; pushFail?: boolean; beforeSend?: () => Promise<void>; stage?: 'sending'|'generated'; persisted?: string } = {}) {
+    opts: { groupId?: string; legacyTarget?: boolean; pushFail?: boolean; beforeSend?: () => Promise<void>; stage?: 'sending'|'generated'; persisted?: string; scope?: string } = {}) {
     const raw = { source: source === 'user' ? { type: 'user', userId: owner }
       : { type: 'group', userId: owner, groupId: opts.groupId ?? group } };
     const row: InboxRow = {
@@ -66,6 +66,7 @@ async function setup(envOverrides: Partial<LineEnv> = {}) {
       stage: opts.stage ?? 'pending', claim_id: null, claim_expires_at: null, generated_reply: opts.persisted ?? null,
       push_retry_key: null, burst_id: null, sender_name: null,
       target_id: source === 'user' || opts.legacyTarget ? owner : opts.groupId ?? group,
+      ...(opts.scope ? { verified_kind: source, memory_scope: opts.scope } : {}),
     };
     await insertInboxIgnore(db, row);
     const fetchFn: typeof fetch = async (input, init) => {
@@ -320,6 +321,44 @@ describe('LINE Worker activity continuity, production entrypoint with isolated S
         await f.process('d2', '13:11', 'user', '好。');
         expect(turns(f)).toContain('私訊回覆。');
         expect(turns(f)).not.toContain('GROUP-ONLY-REPLY');
+      } finally { f.sqlite.close(); }
+    });
+
+    it('turns the owner deleted or excluded in the App stay out with their replies; other scopes, roles and unscoped rows stay in', async () => {
+      const scope = 'f'.repeat(64), otherScope = 'e'.repeat(64);
+      const tombstone = async (s: string, c: string, id: string) => Array.from(new Uint8Array(await crypto.subtle.digest(
+        'SHA-256', new TextEncoder().encode(JSON.stringify([s, c, 'event', id])))), b => b.toString(16).padStart(2, '0')).join('');
+      const upload = (replayTombstones: unknown[]) => f.request('/line-snapshot', {
+        version: 1, characterId: char, snapshotVersion: 2, uploadedAt: at('12:00'),
+        char: { id: char, name: '角色', systemPrompt: 'P' }, user: { name: 'O' }, recentMessages: [], deviceTimeZone: 'Asia/Taipei',
+        replayTombstones,
+      });
+      const f = await setup({ LINE_ACTIVITY_ENABLED: 'false' });
+      try {
+        await f.process('t1', '12:01', 'user', 'REPLY-ONE', { scope });
+        await f.process('t2', '12:02', 'user', 'REPLY-TWO', { scope });
+        await f.process('t3', '12:03', 'user', 'REPLY-THREE', { scope: otherScope });
+        await f.process('t4', '12:04', 'user', 'REPLY-FOUR');
+        expect((await upload([
+          await tombstone(scope, char, 't1'),          // deleted in the App
+          await tombstone(scope, 'another-role', 't2'), // another character's tombstone
+          await tombstone(scope, char, 't3'),          // the row carries another scope
+          await tombstone(scope, char, 't4'),          // the row has no scope: never guessed
+          'not-a-hash', 42,
+        ])).status).toBe(200);
+        await f.process('t5', '12:05', 'user', '好。');
+        const prompt = turns(f);
+        expect(prompt).not.toContain('REPLY-ONE');
+        expect(prompt).toMatch(/REPLY-TWO[\s\S]*REPLY-THREE[\s\S]*REPLY-FOUR/);
+        // Three history quotes plus the current message: t1's quote went with its reply.
+        expect(prompt.match(/合成輸入/g)).toHaveLength(4);
+        const stored = f.sqlite.prepare('SELECT snapshot_json FROM line_context_snapshots').get() as { snapshot_json: string };
+        expect(JSON.parse(stored.snapshot_json).replayTombstones).toHaveLength(4);
+
+        // Including the quote again in the App drops its tombstone; the turn comes back.
+        await upload([]);
+        await f.process('t6', '12:06', 'user', '好。');
+        expect(turns(f)).toContain('REPLY-ONE');
       } finally { f.sqlite.close(); }
     });
   });

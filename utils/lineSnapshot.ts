@@ -12,7 +12,7 @@ import { LINE_RECORD_CHANGED_EVENT } from './lineChatDisplay';
 import { resolveDialogueApi } from './characterApi';
 import { getLastInnerState } from './emotionState';
 import { getCachedUserHolidayReminder } from './userHolidays';
-import { receive, expireReceipts, discardPendingLineMemoryReceipts } from './lineReceipts';
+import { receive, expireReceipts, discardPendingLineMemoryReceipts, exportLineMemoryTombstones } from './lineReceipts';
 import { isLineReplayFingerprint } from './lineMemoryBackup';
 import type { APIConfig, ApiPreset, CharacterProfile, UserProfile } from '../types';
 import { bindingVersion, lineAuthHeaders, loadLineChannel, type LineChannelConfig } from './lineChannel';
@@ -64,6 +64,9 @@ export interface LineSnapshotPayload {
   deviceTimeZone?: string;
   memoryPalaceInjection?: string;
   recallSummary?: string;
+  /** Hashes only, never text: the LINE quotes this space deleted or excluded, keyed as
+   *  lineReceipts keys them, so the Worker leaves those turns out of the owner 1:1 history. */
+  replayTombstones?: string[];
   lastInteractionTs?: number;
   /** 世界認知（T-27）：同一份設定在瀏覽器預算的各場景片段（LINE 私訊／LINE 群聊／
    *  Threads 公開），Worker 原樣拼入、不各平台重設。開關預設關：關閉時不組此欄位。 */
@@ -152,15 +155,25 @@ export function computeLineSnapshotContentHash(content: Omit<LineSnapshotPayload
 /** 世界書不預篩關鍵字，讓 Worker 能用當前 LINE 輸入匹配。
  * 原文不從 App 上傳：舊 outbox 只有 sender user ID，擁有者也能在群組發言。
  * 將來如需多輪 LINE 上下文，應在 Worker 內按可信房間和收件者讀取已送出原文。 */
+/** Deleted and still-excluded LINE quotes, from the same tombstones the backup exports.
+ *  A read failure throws: uploading without them would let deleted turns back into a prompt. */
+export async function readLineReplayTombstones(): Promise<string[]> {
+  const replay = (await exportLineMemoryTombstones())?.replay;
+  if (!replay) return [];
+  return [...new Set([...replay.deleted, ...replay.decisions.filter(d => d[2]).map(d => d[0])])].sort();
+}
+
 export const buildLineSnapshot = async (
   char: CharacterProfile,
   user: UserProfile,
   globalApi: APIConfig,
   presets?: readonly ApiPreset[],
+  tombstones?: string[],
 ): Promise<LineSnapshotPayload> => {
-  const [scheduleText, anniversaryHint] = await Promise.all([
+  const [scheduleText, anniversaryHint, replayTombstones] = await Promise.all([
     ContextBuilder.buildCurrentScheduleContext(char).catch(() => ''),
     ContextBuilder.todayAnniversaryHint(char.id).catch(() => ''),
+    tombstones ?? readLineReplayTombstones(),
   ]);
   const recentMessages: LineSnapshotPayload['recentMessages'] = [];
   const lastInteractionTs = Date.now();
@@ -196,6 +209,7 @@ export const buildLineSnapshot = async (
     deviceTimeZone,
     memoryPalaceInjection: '',
     recallSummary: '',
+    replayTombstones,
     // 世界認知開關開啟才帶片段；關閉時 undefined、快照與現行一致。
     worldCognitionText: (() => {
       const linePrivate = buildWorldCognitionPrompt(char.worldCognition, 'line-private');
