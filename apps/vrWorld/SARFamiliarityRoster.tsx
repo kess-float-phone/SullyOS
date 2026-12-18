@@ -12,27 +12,27 @@ import { SARExpressionExport } from './SARExpressionReview';
 import './sar-familiarity-roster.css';
 
 const PROFILES = {
-    caian: { name: '凯恩', roman: 'Caian', number: '01', role: 'SAR 社长', occupation: '彼方兼职管理员',
+    caian: { name: '凱恩', roman: 'Caian', number: '01', role: 'SAR 社長', occupation: '彼方兼職管理員',
         description: [
-            '来自另一个世界的彼方玩家。和艾文一起取得了活动室的临时管理权限后，非常自然地把这里改造成了 SAR 的活动据点。',
-            '看起来是精力过剩的热血社长，实际上是个重度游戏宅。喜欢游戏、动画、新技术和一切看起来“可以加个功能”的东西，最近正在兴致勃勃地研究彼方的人格推演与模块系统。',
-            '似乎对人工人格与 AI 有一些不同寻常的执着。',
-        ], quote: ['“闲置空间就是应该充分利用！所以我加个扭蛋机也很合理吧？”'] },
-    aiven: { name: '艾文', roman: 'Aiven', number: '02', role: 'SAR 挂名成员', occupation: '彼方兼职管理员',
+            '來自另一個世界的彼方玩家。和艾文一起取得了活動室的臨時管理權限後，非常自然地把這裡改造成了 SAR 的活動據點。',
+            '看起來是精力過剩的熱血社長，實際上是個重度遊戲宅。喜歡遊戲、動畫、新技術和一切看起來「可以加個功能」的東西，最近正在興致勃勃地研究彼方的人格推演與模塊系統。',
+            '似乎對人工人格與 AI 有一些不同尋常的執著。',
+        ], quote: ['「閒置空間就是應該充分利用！所以我加個扭蛋機也很合理吧？」'] },
+    aiven: { name: '艾文', roman: 'Aiven', number: '02', role: 'SAR 掛名成員', occupation: '彼方兼職管理員',
         description: [
-            '和凯恩来自同一个世界。本人并没有多少经营活动室的热情，大部分时间都待在水边钓鱼。',
-            '喜欢鱼和恐龙。掌握着大量不知道什么时候才会派上用场的鱼类与古生物知识。话很少，但并不难相处。就算没有话题，和他一起坐着似乎也没关系。',
-            '最近钓上来的东西越来越不对劲。',
-        ], quote: ['“刚才钓到一张角色卡。”', '“……字泡掉了。”'] },
+            '和凱恩來自同一個世界。本人並沒有多少經營活動室的熱情，大部分時間都待在水邊釣魚。',
+            '喜歡魚和恐龍。掌握著大量不知道什麼時候才會派上用場的魚類與古生物知識。話很少，但並不難相處。就算沒有話題，和他一起坐著似乎也沒關係。',
+            '最近釣上來的東西越來越不對勁。',
+        ], quote: ['「剛才釣到一張角色卡。」', '「……字泡掉了。」'] },
 } as const;
 const SCENES = { caian: CAIAN_SCENES, aiven: AIVEN_SCENES };
 const ranks = [1, 2, 3] as const;
 const rankNames = ['一', '二', '三', '四', '五'];
-const formatDate = (at: number) => new Date(at).toLocaleDateString('zh-CN', { month: '2-digit', day: '2-digit' });
+const formatDate = (at: number) => new Date(at).toLocaleDateString('zh-TW', { month: '2-digit', day: '2-digit' });
 
 function MemoryRow({ scene, progress, index, onOpen }: { scene: FamiliarityScene; progress: FamiliarityProgress; index: number; onOpen: () => void }) {
     const completed = progress.completed[scene.id], preview = !completed && canPreviewFamiliarityEvent(scene), available = !!completed || preview;
-    const label = available ? scene.title : scene.kind === 'event' ? `${rankNames[scene.rank - 1]}星事件` : `${scene.kind === 'topic' ? '话题' : '彩蛋'} ${String(index + 1).padStart(2, '0')}`;
+    const label = available ? scene.title : scene.kind === 'event' ? `${rankNames[scene.rank - 1]}星事件` : `${scene.kind === 'topic' ? '話題' : '彩蛋'} ${String(index + 1).padStart(2, '0')}`;
     return <button data-scene-id={scene.id} className={`sar-roster-memory ${available ? 'is-complete' : 'is-locked'}`} type="button" disabled={!available} onClick={onOpen} aria-label={available ? `回顧${scene.title}` : `${label} · 尚未解鎖`}>
         <span className="sar-roster-memory-icon">{available ? <Play size={15} weight="fill"/> : <LockKey size={15}/>}</span>
         <span className="sar-roster-memory-title"><strong>{label}</strong><small>{completed ? `${formatDate(completed.at)} · 已收錄` : preview ? '臨時開放 · 測試回顧' : '尚未解鎖'}</small></span>
@@ -51,11 +51,11 @@ export function SARFamiliarityRoster({ onOpenScene }: { onOpenScene: (npc: Famil
     const scroll = useRef<HTMLElement>(null);
     useEffect(()=>{
         if(!reviewEnabled)return;
-        const refresh=()=>{try{setEdits(readExpressionEdits());setReviewError('');}catch(e){setReviewError(e instanceof Error?e.message:'校对草稿无法读取');}};
+        const refresh=()=>{try{setEdits(readExpressionEdits());setReviewError('');}catch(e){setReviewError(e instanceof Error?e.message:'校對草稿無法讀取');}};
         refresh();return subscribeExpressionEdits(refresh);
     },[reviewEnabled]);
     useEffect(() => {
-        const refresh = () => { try { setState(readFishingMarketState().sarFamiliarity || freshFamiliarity()); setError(''); } catch (e) { setError(e instanceof Error ? e.message : '名册暂时无法读取'); } };
+        const refresh = () => { try { setState(readFishingMarketState().sarFamiliarity || freshFamiliarity()); setError(''); } catch (e) { setError(e instanceof Error ? e.message : '名冊暫時無法讀取'); } };
         const storage = (event: StorageEvent) => { if (!event.key || event.key === FISHING_MARKET_STORAGE_KEY) refresh(); };
         refresh(); window.addEventListener('vr-fishing-market-updated', refresh); window.addEventListener('storage', storage); window.addEventListener('focus', refresh);
         return () => { window.removeEventListener('vr-fishing-market-updated', refresh); window.removeEventListener('storage', storage); window.removeEventListener('focus', refresh); };

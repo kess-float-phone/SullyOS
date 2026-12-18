@@ -101,7 +101,7 @@ describe('writer persona identity and worldbook request', () => {
         if (content === undefined) vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({choices: [{message: {}}]}))));
         vi.spyOn(console, 'error').mockImplementation(() => {});
         const update = vi.fn();
-        await expect(generateWriterPersonaDeep({...char(), writerPersona: '保留'}, user, api, update, true)).rejects.toThrow('未返回有效内容');
+        await expect(generateWriterPersonaDeep({...char(), writerPersona: '保留'}, user, api, update, true)).rejects.toThrow('未回傳有效內容');
         expect(update).not.toHaveBeenCalled();
     });
 
@@ -131,8 +131,8 @@ describe('local writing defaults', () => {
         expect(prompt).toContain('用户乙是本次共创搭档');
         expect(prompt).not.toContain('USER_SUMMARY_');
         expect(prompt).toContain('不能移植为作者特征');
-        expect(extractWritingTags(character)).toContain('诗意');
-        expect(extractWritingTags({...character, writerPersona: '惜字如金'})).toEqual(['自定义风格']);
+        expect(extractWritingTags(character)).toContain('詩意');
+        expect(extractWritingTags({...character, writerPersona: '惜字如金'})).toEqual(['自訂風格']);
         expect(extractWritingTags({...character, writerPersona: undefined})).toEqual(['待分析']);
     });
 });

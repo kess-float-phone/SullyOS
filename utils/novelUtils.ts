@@ -6,9 +6,9 @@ import { injectMemoryPalace } from './memoryPalace/pipeline';
 
 // --- Visual Themes ---
 export const NOVEL_THEMES = [
-    { id: 'sakura', name: '樱花 (Sakura)', bg: 'bg-pink-50', paper: 'bg-[#fff5f7]', text: 'text-slate-700', accent: 'text-pink-500', button: 'bg-pink-400', activeTab: 'bg-pink-500 text-white' },
-    { id: 'parchment', name: '羊皮纸 (Vintage)', bg: 'bg-[#f5e6d3]', paper: 'bg-[#fdf6e3]', text: 'text-[#433422]', accent: 'text-[#8c6b48]', button: 'bg-[#b58900]', activeTab: 'bg-[#b58900] text-white' },
-    { id: 'kraft', name: '牛皮纸 (Kraft)', bg: 'bg-[#d7ccc8]', paper: 'bg-[#e7e0d8]', text: 'text-[#3e2723]', accent: 'text-[#5d4037]', button: 'bg-[#5d4037]', activeTab: 'bg-[#5d4037] text-white' },
+    { id: 'sakura', name: '櫻花 (Sakura)', bg: 'bg-pink-50', paper: 'bg-[#fff5f7]', text: 'text-slate-700', accent: 'text-pink-500', button: 'bg-pink-400', activeTab: 'bg-pink-500 text-white' },
+    { id: 'parchment', name: '羊皮紙 (Vintage)', bg: 'bg-[#f5e6d3]', paper: 'bg-[#fdf6e3]', text: 'text-[#433422]', accent: 'text-[#8c6b48]', button: 'bg-[#b58900]', activeTab: 'bg-[#b58900] text-white' },
+    { id: 'kraft', name: '牛皮紙 (Kraft)', bg: 'bg-[#d7ccc8]', paper: 'bg-[#e7e0d8]', text: 'text-[#3e2723]', accent: 'text-[#5d4037]', button: 'bg-[#5d4037]', activeTab: 'bg-[#5d4037] text-white' },
     { id: 'midnight', name: '深夜 (Midnight)', bg: 'bg-[#0f172a]', paper: 'bg-[#1e293b]', text: 'text-slate-300', accent: 'text-blue-400', button: 'bg-blue-600', activeTab: 'bg-blue-600 text-white' },
     { id: 'matcha', name: '抹茶 (Matcha)', bg: 'bg-[#ecfccb]', paper: 'bg-[#f7fee7]', text: 'text-emerald-800', accent: 'text-emerald-600', button: 'bg-emerald-500', activeTab: 'bg-emerald-500 text-white' },
 ];
@@ -21,7 +21,7 @@ export interface GenerationOptions {
 
 // --- INTELLIGENT TAGGING SYSTEM ---
 export const extractWritingTags = (char: CharacterProfile): string[] => {
-    if (!char) return ['风格未定'];
+    if (!char) return ['風格未定'];
 
     const tags = new Set<string>();
     // Only the dedicated writing profile describes the author. User impressions,
@@ -29,20 +29,20 @@ export const extractWritingTags = (char: CharacterProfile): string[] => {
     // 从已保存的创作档案提取
     if (char.writerPersona) {
         const p = char.writerPersona;
-        if (p.includes('新手')) tags.add('青涩');
-        if (p.includes('大师')) tags.add('老练');
-        if (p.includes('诗意')) tags.add('诗意');
-        if (p.includes('大白话')) tags.add('口语化');
-        if (p.includes('写实')) tags.add('写实');
-        if (p.includes('动作')) tags.add('动作流');
+        if (p.includes('新手')) tags.add('青澀');
+        if (p.includes('大师') || p.includes('大師')) tags.add('老練');
+        if (p.includes('诗意') || p.includes('詩意')) tags.add('詩意');
+        if (p.includes('大白话') || p.includes('大白話')) tags.add('口語化');
+        if (p.includes('写实') || p.includes('寫實')) tags.add('寫實');
+        if (p.includes('动作') || p.includes('動作')) tags.add('動作流');
         if (p.includes('情感')) tags.add('情感流');
-        if (p.includes('对话')) tags.add('对话密集');
+        if (p.includes('对话') || p.includes('對話')) tags.add('對話密集');
     }
 
     // 未命中标签也不凭空猜测角色风格。
     let result = Array.from(tags);
     if (result.length === 0) {
-        result = [char.writerPersona?.trim() ? '自定义风格' : '待分析'];
+        result = [char.writerPersona?.trim() ? '自訂風格' : '待分析'];
     }
     
     // 稳定排序：基于角色名 + 标签名生成固定顺序，避免每次渲染都变化
@@ -78,12 +78,12 @@ const writerIdentityBoundary = (char: CharacterProfile, user: UserProfile): stri
 
 // --- Helper: Writer Persona Analysis (Simple) ---
 export const analyzeWriterPersonaSimple = (char: CharacterProfile): string => {
-    if (!char) return '未知风格';
-    return `### ${char.name} 的创作人格档案 (Simple)
-**核心性格**: 尚未进行写作风格分析，以角色核心设定中明确属于本人的特质为准。
-**笔触**: 随角色本人设定和当前创作内容决定，不预设固定风格。
-**审美**: 未分析，不使用用户的喜好代替。
-**禁忌**: 仅遵循明确属于角色本人的创作偏好，不把用户印象或其他人物设定当成作者特征。`;
+    if (!char) return '未知風格';
+    return `### ${char.name} 的創作人格檔案 (Simple)
+**核心性格**: 尚未進行寫作風格分析，以角色核心設定中明確屬於本人的特質為準。
+**筆觸**: 隨角色本人設定和當前創作內容決定，不預設固定風格。
+**審美**: 未分析，不使用用戶的喜好代替。
+**禁忌**: 僅遵循明確屬於角色本人的創作偏好，不把用戶印象或其他人物設定當成作者特徵。`;
 };
 
 // --- Helper: Extract Writing Taboos ---
@@ -217,26 +217,26 @@ export const generateWriterPersonaDeep = async (
             }),
             __sullyMeta: {
                 appId: 'novel',
-                appName: '一起写小说',
+                appName: '一起寫小說',
                 charId: char.id,
                 charName: char.name,
-                purpose: '生成写手文风设定',
+                purpose: '生成寫手文風設定',
             },
         } as RequestInit);
         
         if (response.ok) {
             const data = await safeResponseJson(response);
             const content = data.choices?.[0]?.message?.content;
-            if (typeof content !== 'string' || !content.trim()) throw new Error('分析未返回有效内容，请重试');
+            if (typeof content !== 'string' || !content.trim()) throw new Error('分析未回傳有效內容，請重試');
             const rawPersona = content.trim();
             
             const formattedPersona = `
-### ${char.name} 的创作人格档案（AI深度分析）
+### ${char.name} 的創作人格檔案（AI深度分析）
 
 ${rawPersona}
 
 ---
-*分析生成于: ${new Date().toLocaleDateString('zh-CN')}*
+*分析生成於: ${new Date().toLocaleDateString('zh-TW')}*
 `.trim();
             
             updateCharacter(char.id, { 
@@ -427,7 +427,11 @@ export const parsePersonaMarkdown = (rawPersona: string) => {
         '主角': '👤', '剧情': '📖', '互动': '🤝',
         '创作人格': '🧠', '特别注意': '⚠️', '审美': '✨',
         '节奏': '🎵', '关注点': '👁️', '笔触': '🖌️',
-        '核心性格': '💎', '专业术语': '📚'
+        '核心性格': '💎', '专业术语': '📚',
+        '寫作能力': '✍️', '語言風格': '💬', '表現手法': '🎨',
+        '敘事重心': '🎯', '劇情': '📖', '互動': '🤝',
+        '創作人格': '🧠', '特別注意': '⚠️', '審美': '✨',
+        '節奏': '🎵', '關注點': '👁️', '筆觸': '🖌️', '專業術語': '📚'
     };
     
     const getIcon = (title: string) => {
