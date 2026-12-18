@@ -6,23 +6,26 @@ import {LineSettingsPages} from '../components/settings/LineSettings';
 import {loadLineChannel, saveLineChannel, EMPTY_LINE_CHANNEL} from './lineChannel';
 import {
     deleteAllLineConversationMemories, deleteLineConversationMemories, deleteLineConversationMemory,
-    discardPendingLineMemoryReceipts, excludeLineConversationMemory, listLineConversationMemories,
+    discardPendingLineMemoryReceipts, excludeLineConversationMemories, includeLineConversationMemories, listLineConversationMemories,
     type LineConversationMemoryRow,
 } from './lineConversationMemory';
 import type {APIConfig, CharacterProfile, UserProfile} from '../types';
 
 vi.mock('./lineConversationMemory', async importOriginal => {
-    const {groupLineConversationRuns, canExcludeLineConversationMemory} = await importOriginal<typeof import('./lineConversationMemory')>();
+    const {groupLineConversationRuns, canExcludeLineConversationMemory, canIncludeLineConversationMemory} = await importOriginal<typeof import('./lineConversationMemory')>();
     return {
-        groupLineConversationRuns, canExcludeLineConversationMemory,
+        groupLineConversationRuns, canExcludeLineConversationMemory, canIncludeLineConversationMemory,
         deleteAllLineConversationMemories: vi.fn(),
         deleteLineConversationMemories: vi.fn(),
         deleteLineConversationMemory: vi.fn(),
         discardPendingLineMemoryReceipts: vi.fn(),
-        excludeLineConversationMemory: vi.fn(),
+        excludeLineConversationMemories: vi.fn(),
+        includeLineConversationMemories: vi.fn(),
         listLineConversationMemories: vi.fn(),
     };
 });
+const os = vi.hoisted(() => ({characters: [] as CharacterProfile[], updateCharacter: vi.fn()}));
+vi.mock('../context/OSContext', () => ({useOS: () => os}));
 vi.mock('./lineSnapshot', () => ({
     migrateLegacyLineMirrors: vi.fn(), syncLineMessages: vi.fn(), uploadCurrentLineSnapshot: vi.fn(),
 }));
@@ -56,6 +59,7 @@ beforeEach(() => {
     document.body.append(host);
     root = createRoot(host);
     vi.mocked(listLineConversationMemories).mockImplementation(async id => id === 'c1' ? rows : []);
+    os.characters = characters;
 });
 afterEach(() => {
     act(() => root.unmount());
@@ -154,11 +158,77 @@ it('offers exclusion only on memory receipts and confirms before excluding one',
     expect(activePage().querySelector('[aria-label="排除記憶：舊紀錄"]')).toBeNull();
     await click('排除記憶：常吃的口味');
     expect(activePage().textContent).toContain('原文和聊天記錄會保留');
-    expect(excludeLineConversationMemory).not.toHaveBeenCalled();
+    expect(excludeLineConversationMemories).not.toHaveBeenCalled();
     await click('確認排除');
-    expect(excludeLineConversationMemory).toHaveBeenCalledWith('c1','stored-1');
+    expect(excludeLineConversationMemories).toHaveBeenCalledWith('c1',['stored-1']);
     expect(deleteLineConversationMemory).not.toHaveBeenCalled();
     expect(activePage().textContent).toContain('已把這筆排除在記憶外');
+});
+
+it('excludes a checked batch, counting only rows that can be excluded', async () => {
+    await render();
+    await click('LINE 對話記憶 ›');
+    await click('全選');
+    expect(activePage().textContent).toContain('已選 3 筆');
+    await click('排除所選（2）');
+    expect(activePage().textContent).toContain('確定把所選的 2 筆排除在記憶外？');
+    await click('確認排除');
+    expect(excludeLineConversationMemories).toHaveBeenCalledWith('c1',['stored-1','lock-2']);
+    expect(activePage().textContent).toContain('已把 2 筆排除在記憶外');
+    expect(activePage().textContent).not.toContain('已選');
+});
+
+it('restores an excluded row and leaves rows the import setting skipped alone', async () => {
+    vi.mocked(listLineConversationMemories).mockResolvedValue([
+        {id:'excluded-1',kind:'memory',status:'opted_out',summary:'',original:'【LINE 私訊・使用者引文】\n改天再說',eventAt:1000000},
+        {id:'skipped-2',kind:'memory',status:'opted_out',summary:'',original:null,eventAt:9000000},
+    ]);
+    await render();
+    await click('LINE 對話記憶 ›');
+    expect(activePage().textContent).toContain('已排除記憶');
+    expect(activePage().textContent).toContain('設定為不匯入');
+    expect(activePage().querySelectorAll('[aria-label^="恢復記憶："]')).toHaveLength(1);
+    await click('恢復記憶：LINE 對話');
+    expect(activePage().textContent).toContain('已移除的舊記憶不會回來');
+    await click('確認恢復');
+    expect(includeLineConversationMemories).toHaveBeenCalledWith('c1',['excluded-1']);
+    expect(activePage().textContent).toContain('已恢復 1 筆');
+});
+
+it('filters by day and selects only that day', async () => {
+    const at = (key: string, hour: number) => new Date(`${key}T${String(hour).padStart(2,'0')}:00:00`).getTime();
+    vi.mocked(listLineConversationMemories).mockResolvedValue([
+        {id:'a',kind:'memory',status:'stored',summary:'週五晚上',original:null,eventAt:at('2026-12-12',22)},
+        {id:'b',kind:'memory',status:'stored',summary:'週五早上',original:null,eventAt:at('2026-12-12',8)},
+        {id:'c',kind:'memory',status:'stored',summary:'週四',original:null,eventAt:at('2026-12-11',23)},
+    ]);
+    await render();
+    await click('LINE 對話記憶 ›');
+    const date = activePage().querySelector<HTMLInputElement>('input[type=date]')!;
+    await act(async () => {
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value')!.set!.call(date,'2026-12-12');
+        date.dispatchEvent(new Event('input',{bubbles:true}));
+    });
+    expect(activePage().textContent).toContain('2026-12-12 有 2 筆，共 3 筆');
+    expect(activePage().textContent).toContain('週五晚上');
+    expect(activePage().textContent).not.toContain('週四');
+    await click('全選這天');
+    await click('刪除所選');
+    await click('確認清除所選');
+    expect(deleteLineConversationMemories).toHaveBeenCalledWith('c1',['a','b']);
+    await click('看全部');
+    expect(activePage().textContent).toContain('週四');
+});
+
+it('saves how LINE messages show in this character\'s private chat', async () => {
+    os.characters = [{id:'c1',name:'角色一',lineChatDisplay:'hide'}] as CharacterProfile[];
+    await render();
+    await click('LINE 對話記憶 ›');
+    const select = activePage().querySelector<HTMLSelectElement>('select[aria-label="私聊裡 LINE 訊息的顯示方式"]')!;
+    expect(select.value).toBe('hide');
+    await act(async () => { select.value = 'full'; select.dispatchEvent(new Event('change',{bubbles:true})); });
+    expect(os.updateCharacter).toHaveBeenCalledWith('c1',{lineChatDisplay:'full'});
+    expect(listLineConversationMemories).toHaveBeenCalledTimes(1);
 });
 
 it('persists future import opt-out separately from LINE and discards pending work when activated', async () => {

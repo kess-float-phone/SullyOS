@@ -234,6 +234,7 @@ export async function readHelpDeskSettings(os: SettingsSource, char?: CharacterP
             // 条目只在设定的场景里生效；「某个 App 里世界书没起作用」先看这里。
             限定了启用场景的世界书数: char.mountedWorldbooks?.filter(book => book.scenes != null).length ?? 0,
             私聊主动发语音: char.chatVoiceEnabled === true,
+            私聊LINE讯息: ({ fold: '折叠', hide: '隐藏', full: '完整显示' } as const)[char.lineChatDisplay ?? 'fold'],
             私聊表情看图: !!char.stickerVision, 心象显示: !!char.showThinkingChain, 双语: translated ?? '未能读取', HTML卡片: !!char.htmlModeEnabled,
             心象提示词范围: thinking?.scope === 'character' ? '仅当前角色' : '所有角色（共用）',
             心象提示词模式: thinking?.mode === 'replace' ? '替换默认提示词' : '追加',

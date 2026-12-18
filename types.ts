@@ -3204,6 +3204,8 @@ export interface MemoryPalaceWaterlineConfig {
 }
 
 export interface CharacterProfile {
+  /** 私聊裡 LINE 訊息怎麼畫：折疊（預設）、隱藏或完整顯示。只是本機呈現偏好，分享角色時不帶。 */
+  lineChatDisplay?: import('./utils/lineChatDisplay').LineChatDisplay;
   /** Include sent stickers in private dialogue as pictures or vision descriptions. */
   stickerVision?: boolean;
   userPersona?: import('./utils/userPersona').CharacterUserPersona;

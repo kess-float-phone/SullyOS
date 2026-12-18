@@ -173,6 +173,8 @@ import {
     validateInstallableArtifact,
 } from '../features/collaboration/makers';
 import { resolveWorldbookCategoryMeta, upsertMountedWorldbooks } from '../utils/worldbook';
+import { foldLineChatMessages } from '../utils/lineChatDisplay';
+import LineFoldRow from '../components/chat/LineFoldRow';
 
 const CollaborationWindow = React.lazy(() => import('../features/collaboration/CollaborationWindow'));
 
@@ -223,6 +225,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
     const [windowedFocusMsgId, setWindowedFocusMsgId] = useState<number | null>(null);
     const [historyWindowRange, setHistoryWindowRange] = useState<ChatHistoryWindowRange | null>(null);
     const [flashMsgId, setFlashMsgId] = useState<number | null>(null);
+    const [openLineRuns, setOpenLineRuns] = useState<ReadonlySet<string>>(() => new Set());
     // 角色切换/进入时的缓入开关：先 false（透明），下一帧转 true，靠 CSS transition 平滑淡入。
     // 初值 false 让首次打开也是淡入、且不会有"先显示再变透明"的闪烁。
     // 角色切换「登场」过场是否显示。切换/进入角色时由 useLayoutEffect 在绘制前置真，覆盖住加载、避免闪到新聊天。
@@ -3771,11 +3774,22 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
 
     // 预览整组交接前，不把同一批逐条落库的正式气泡再画一遍。
     // 仅处理本轮已匹配的 ID；旧回复、未预览的卡片和二次回复仍正常显示。
-    const renderedMessages = useMemo(() => {
+    const unfoldedMessages = useMemo(() => {
         if (selectionMode || (!streamingBubbles.length && !streamingThinking)) return displayMessages;
         const pending = new Set(streamingHandoverIds);
         return displayMessages.filter(message => !pending.has(message.id));
     }, [displayMessages, streamingBubbles, streamingThinking, streamingHandoverIds, selectionMode]);
+    // 连续 LINE 讯息按角色设定折叠／隐藏（docs/product-experience-spec-gpt-v1.0.md §06）；多选时全部摊开。
+    const lineFold = useMemo(() => foldLineChatMessages(
+        unfoldedMessages, selectionMode ? 'full' : char?.lineChatDisplay ?? 'fold', openLineRuns,
+        message => message.id === flashMsgId || message.id === windowedFocusMsgId,
+    ), [unfoldedMessages, selectionMode, char?.lineChatDisplay, openLineRuns, flashMsgId, windowedFocusMsgId]);
+    const renderedMessages = lineFold.messages;
+    const toggleLineRun = useCallback((key: string) => setOpenLineRuns(prev => {
+        const next = new Set(prev);
+        if (!next.delete(key)) next.add(key);
+        return next;
+    }), []);
 
     const segmentByDay = osTheme.chatTimestampPosition === 'below_avatar';
     const timeSegmentStarts = useMemo(() => computeTimeSegmentStarts(renderedMessages, segmentByDay), [renderedMessages, segmentByDay]);
@@ -4166,6 +4180,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
                 )}
 
                 {renderedMessages.map((m, i) => {
+                    const lineFoldRow = lineFold.folds.get(i);
                     const prevMessage = i > 0 ? renderedMessages[i - 1] : null;
                     const nextMessage = i < renderedMessages.length - 1 ? renderedMessages[i + 1] : null;
                     const breaksWithPrevious = startsNewMessageGroup(prevMessage, m);
@@ -4183,8 +4198,9 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
                     const showToolTrace = !!toolTraceText
                         && !(pushMessageId && (nextMessage?.metadata as any)?.activeMsg2?.messageId === pushMessageId);
                     return (
+                        <React.Fragment key={m.id || i}>
+                        {lineFoldRow && <LineFoldRow fold={lineFoldRow} onToggle={toggleLineRun}/>}
                         <div
-                            key={m.id || i}
                             id={`chat-msg-${m.id}`}
                             className={[
                                 flashMsgId === m.id ? 'ring-2 ring-yellow-300 bg-yellow-50/40 rounded-2xl mx-2' : '',
@@ -4246,8 +4262,12 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
                             toolTrace={showToolTrace ? toolTraceText : undefined}
                         />
                         </div>
+                        </React.Fragment>
                     );
                 })}
+                {lineFold.folds.has(renderedMessages.length) && (
+                    <LineFoldRow fold={lineFold.folds.get(renderedMessages.length)!} onToggle={toggleLineRun}/>
+                )}
                 {windowedFocusMsgId !== null && (
                     <div className="flex justify-center mt-2 mb-4 px-4">
                         {hasNewerHistoryWindow ? (
