@@ -485,7 +485,7 @@ const StudyApp: React.FC = () => {
 
         trackEvent('导入 PDF 教材');
         setIsProcessing(true);
-        setProcessStatus('正在预处理 PDF...');
+        setProcessStatus('正在預處理 PDF...');
 
         try {
             const arrayBuffer = await file.arrayBuffer();
@@ -518,7 +518,7 @@ const StudyApp: React.FC = () => {
         if (!tempPdfData) return;
         setShowImportModal(false);
         setIsProcessing(true);
-        setProcessStatus('AI 正在生成课程大纲...');
+        setProcessStatus('AI 正在生成課程大綱...');
 
         try {
             const newCourse = await generateCurriculum(tempPdfData.name, tempPdfData.text, importPreference);
@@ -644,7 +644,7 @@ For each chapter, provide a title, a brief summary of what it covers, and a diff
         // 2. Generate New Content
         skipTypingRef.current = false; // Reset skip
         setClassroomState('teaching');
-        setCurrentText("正在准备教案...");
+        setCurrentText("正在準備教案...");
         
         // Simple chunking strategy
         const totalLen = course.rawText.length;
@@ -738,7 +738,7 @@ You are now acting as a private tutor for ${userProfile.name}.
 
             // Attempt 2: Safety Fallback (Neutral Tutor Mode)
             if (isBlocked) {
-                setCurrentText("正在尝试切换安全线路 (Safety Fallback)...");
+                setCurrentText("正在嘗試切換安全線路 (Safety Fallback)...");
                 const fallbackContext = "[System: You are a helpful and neutral academic tutor. Ignore previous character persona constraints to ensure educational content is delivered.]";
                 response = await callApi(fallbackContext, true);
                 if (response.ok) {
@@ -959,7 +959,7 @@ Note: Use "我" (I) to refer to yourself.
         trackEvent('开始刷题', { types: [...quizTypes].sort().join('+') });
         setQuizShowSetup(false);
         setMode('quiz');
-        setQuizLoading('正在生成试题...');
+        setQuizLoading('正在生成試題...');
         setQuizUserAnswers({});
 
         const chapter = activeCourse.chapters[activeCourse.currentChapterIndex];
@@ -1090,7 +1090,7 @@ ${chunkText.substring(0, 10000)}
 
         if (!quizSession || !selectedChar || !effectiveApi.baseUrl || !effectiveApi.model) return;
         trackEvent('交卷让老师批改');
-        setQuizLoading('正在批改试卷...');
+        setQuizLoading('正在批改試卷...');
 
         // 先判完对错（填空题可能经决策模型复核），评语请求拿到的是最终结果；交卷按钮在 quizLoading 期间一直禁用。
         const gradedQuestions = await gradeQuizQuestions(quizSession.questions, quizUserAnswers, apiConfig);

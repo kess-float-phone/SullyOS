@@ -48,17 +48,17 @@ describe('通知状态按实际通道展示', () => {
     expect(mock.remote).not.toHaveBeenCalled();
     expect(mock.diagnostics).not.toHaveBeenCalled();
     expect(mock.reset).not.toHaveBeenCalled();
-    expect(host.textContent).toContain('总开关已暂停');
+    expect(host.textContent).toContain('總開關已暫停');
   });
   it('正常 APK 读取原生状态和端点，不用缺失的浏览器接口判红', async () => {
     await render();
     expect(mock.browser).not.toHaveBeenCalled();
     expect(mock.compare).toHaveBeenCalledWith(nativeReady.localEndpoint, expect.objectContaining({ endpoint: nativeReady.localEndpoint }));
-    expect(host.textContent).toContain('已连接');
-    expect(host.textContent).toContain('已登记（就是这台设备）');
+    expect(host.textContent).toContain('已連接');
+    expect(host.textContent).toContain('已登記（就是這台裝置）');
     expect(host.querySelector('.text-rose-600')).toBeNull();
-    expect(host.textContent).not.toContain('重置订阅');
-    await click('打开配置与通知测试');
+    expect(host.textContent).not.toContain('重置訂閱');
+    await click('打開設定與通知測試');
     expect(onOpenSettings).toHaveBeenCalledOnce();
     expect(mock.reset).not.toHaveBeenCalled();
   });
@@ -66,26 +66,26 @@ describe('通知状态按实际通道展示', () => {
     mock.status.mockResolvedValue({ ...nativeReady, hasSubscription: false, permission: 'denied', needsDistributor: true, localEndpoint: null });
     mock.compare.mockReturnValue('missing');
     await render();
-    expect(host.textContent).toContain('等待连接 ntfy');
-    expect(host.textContent).toContain('系统没有允许 App 显示通知');
+    expect(host.textContent).toContain('等待連接 ntfy');
+    expect(host.textContent).toContain('系統沒有允許 App 顯示通知');
     expect(host.textContent).not.toContain('浏览器的站点设置');
-    expect(host.textContent).not.toContain('已连接');
+    expect(host.textContent).not.toContain('已連接');
   });
   it('原生桥失败不会误报为无权限或没有登记，也可以重试', async () => {
     mock.status.mockRejectedValueOnce(new Error('bridge unavailable'));
     await render();
-    expect(host.textContent).toContain('暂时无法读取');
+    expect(host.textContent).toContain('暫時無法讀取');
     expect(host.textContent).not.toContain('没有登记');
-    expect(host.textContent).not.toContain('已连接');
+    expect(host.textContent).not.toContain('已連接');
     await click('重新整理');
-    expect(host.textContent).toContain('已连接');
-    expect(host.textContent).not.toContain('暂时无法读取');
+    expect(host.textContent).toContain('已連接');
+    expect(host.textContent).not.toContain('暫時無法讀取');
   });
   it('APK 使用第三方 App 时仍展示选中的第三方通道', async () => {
     mock.config.mockResolvedValue({ workerUrl: 'https://worker.example.test', pushMode: 'third-party', thirdPartyPush: { provider: 'bark', token: 'test-device', serverUrl: 'https://api.day.app' } });
     await render();
     expect(host.textContent).toContain('第三方推播 App');
-    expect(host.textContent).toContain('重新登记到 Worker');
+    expect(host.textContent).toContain('重新登記到 Worker');
     expect(mock.status).not.toHaveBeenCalled();
     expect(mock.browser).not.toHaveBeenCalled();
   });
@@ -96,13 +96,13 @@ describe('通知状态按实际通道展示', () => {
     await render();
     expect(host.textContent).toContain('瀏覽器支援');
     expect(host.textContent).toContain('Service Worker');
-    expect(host.textContent).toContain('重置订阅');
+    expect(host.textContent).toContain('重置訂閱');
     expect(host.querySelector('.text-rose-600')).not.toBeNull();
     expect(mock.status).not.toHaveBeenCalled();
   });
   it('补收为空不据此宣称推送连接正常', async () => {
     mock.catchUp.mockResolvedValue({ written: 0, scanned: 0, stale: 0 });
-    await render(); await click('找回没收到的消息');
-    expect(addToast).toHaveBeenCalledWith('云端暂时没有可补收的消息。', 'info');
+    await render(); await click('找回沒收到的訊息');
+    expect(addToast).toHaveBeenCalledWith('雲端暫時沒有可補收的訊息。', 'info');
   });
 });

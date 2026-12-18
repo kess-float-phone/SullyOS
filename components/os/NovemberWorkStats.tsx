@@ -3,9 +3,9 @@ import './NovemberWorkStats.css';
 
 const figures = [
     ['306', '次提交'],
-    ['30+', '项新功能'],
-    ['111', '次优化与修复'],
-    ['192', '个 DC 答疑区新帖'],
+    ['30+', '項新功能'],
+    ['111', '次優化與修復'],
+    ['192', '個 DC 答疑區新帖'],
 ] as const;
 
 export function NovemberWorkStats() {

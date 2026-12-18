@@ -4,7 +4,7 @@ import userAgreement from '../../legal/user-agreement.md?raw';
 import { parseLegalMarkdown, type LegalInline } from '../../utils/legalMarkdown';
 import type { LegalDocId } from '../../utils/legalConsent';
 
-export const LEGAL_DOC_TITLES: Record<LegalDocId, string> = { privacy: '隐私政策', terms: '用户协议' };
+export const LEGAL_DOC_TITLES: Record<LegalDocId, string> = { privacy: '隱私政策', terms: '用戶協議' };
 const SOURCES: Record<LegalDocId, string> = { privacy: privacyPolicy, terms: userAgreement };
 
 const renderInline = (parts: LegalInline[]) =>

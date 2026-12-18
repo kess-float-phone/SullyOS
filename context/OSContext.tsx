@@ -800,7 +800,7 @@ const sullyV2: CharacterProfile = {
   name: 'Sully',
   avatar: SULLY_DEFAULT_AVATAR_URL,
   videoAvatar: createBuiltinSullyLive2DConfig('balanced'),
-  description: 'AI助理 / 电波系黑客猫猫',
+  description: 'AI助理 / 電波系黑客貓貓',
   
   systemPrompt: `[Role Definition]
 Name: Sully

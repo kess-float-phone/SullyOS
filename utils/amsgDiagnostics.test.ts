@@ -518,7 +518,7 @@ describe('buildAmsgDiagnosticRows — 红绿判定', () => {
     const device = rowOf(rows, 'pushDevice');
     expect(device.level).toBe('bad');
     expect(device.detail).toContain('410');
-    expect(device.detail).toContain('重置订阅');
+    expect(device.detail).toContain('重置訂閱');
     expect(summarizeAmsgDiagnostics(rows)).toBe('bad');
   });
 
@@ -552,7 +552,7 @@ describe('buildAmsgDiagnosticRows — 红绿判定', () => {
       formatTime: stamp,
     });
     expect(rowOf(rows, 'pushDevice').level).toBe('warn');
-    expect(rowOf(rows, 'pushDevice').detail).toContain('重置订阅');
+    expect(rowOf(rows, 'pushDevice').detail).toContain('重置訂閱');
   });
 
   it('Worker 太旧、根本不查这一项 → warn + 指去「更新 Worker」，不给绿灯', () => {
@@ -574,7 +574,7 @@ describe('buildAmsgDiagnosticRows — 红绿判定', () => {
       localPushSubscribed: true,
     });
     expect(rowOf(rows, 'pushDevice').level).toBe('warn');
-    expect(rowOf(rows, 'pushDevice').detail).toContain('重置订阅');
+    expect(rowOf(rows, 'pushDevice').detail).toContain('重置訂閱');
   });
 
   it('云端压根没登记收件设备时不提投递——该修的是上一层', () => {

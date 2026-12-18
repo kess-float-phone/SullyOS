@@ -50,9 +50,9 @@ export function NovemberNotice({ noticeKey, title, eyebrow, visitLabel, children
             <header className="november-notice-heading">
                 <p className="november-notice-eyebrow">{eyebrow}{pageCount > 1 && ` · ${page} / ${pageCount}`}</p>
                 <h2 id={titleId} aria-live={pageCount > 1 ? 'polite' : undefined}>{pageTitle}</h2>
-                <button type="button" className="november-notice-close" aria-label={`关闭${pageTitle}`} onClick={() => finish(onDone)}><X size={20} /></button>
+                <button type="button" className="november-notice-close" aria-label={`關閉${pageTitle}`} onClick={() => finish(onDone)}><X size={20} /></button>
             </header>
-            <div key={page} className="november-notice-body" tabIndex={0} aria-label={`${pageTitle}说明`}>{currentPage?.body ?? children}</div>
+            <div key={page} className="november-notice-body" tabIndex={0} aria-label={`${pageTitle}說明`}>{currentPage?.body ?? children}</div>
             <footer className="november-notice-actions">
                 {pageCount > 1 ? <>
                     {page === 1
@@ -79,12 +79,12 @@ export function HelpStickersUpdatePopup({ onDone, onVisit }: NoticeActions) {
         trackEvent('弹出版本更新提醒', { 版本: 'changelog-2026-11-19-help-stickers' });
     }, []);
     return <NovemberNotice noticeKey={HELP_STICKERS_UPDATE_KEY} eyebrow="11 月 19 日 · 小更新"
-        title="Sully-11 答疑與表情包更新" visitLabel="问 Sully-11"
-        additionalPages={[{ title: '新内置白框「银晕」', body: <section>
+        title="Sully-11 答疑與表情包更新" visitLabel="問 Sully-11"
+        additionalPages={[{ title: '新內置白框「銀暈」', body: <section>
             <img className="november-silver-halo-preview" src={silverHaloPreview} width="585" height="1266" alt="銀暈聊天實裝預覽，角色用淺銀色氣泡，自己的回覆用深灰色氣泡" />
             <p>「銀暈」給聊天換上深淺兩色的切角氣泡，每條訊息的時間都顯示在圓形頭像下方。</p>
             <p>在私聊點「＋」→「聊天裝扮」→「白框」。在「內建白框」裡選「銀暈」，點「立即應用」，再確認要使用的角色。</p>
-        </section> }, { title: '点头像，看角色心声', body: <section>
+        </section> }, { title: '點頭像，看角色心聲', body: <section>
             <p>在私聊裡，點<strong>角色訊息旁的頭像</strong>就能開啟名片。手機上也可以滑到最新一條訊息，鬆手，再從<strong>訊息區底部向上拉一次</strong>。</p>
             <p>開啟名片後，點「設定」可以改角色資料，點「日程」可以看 TA 今天的安排。</p>
             <p>想看心聲，先為角色開啟「日程與情緒」和「情緒感知」。有了心聲，就能在名片的「目前」頁讀到。</p>
@@ -107,7 +107,7 @@ export function HelpStickersUpdatePopup({ onDone, onVisit }: NoticeActions) {
 
 export function AmsgRecentUpdatePopup(props: NoticeActions) {
     const showRelay = typeof location === 'undefined' || shouldOfferRelayNotice(location.href);
-    return <NovemberNotice {...props} noticeKey={AMSG_RECENT_UPDATE_KEY} eyebrow="SULLYOS · 近期更新" title="最近的主動訊息更新" visitLabel="去主动消息设置">
+    return <NovemberNotice {...props} noticeKey={AMSG_RECENT_UPDATE_KEY} eyebrow="SULLYOS · 近期更新" title="最近的主動訊息更新" visitLabel="去主動訊息設定">
         <section>
             <h3>見面可以暫時掛起了</h3>
             <p>見面對話時回主頁、用懸浮球回桌面，或開啟別的 App，頂部會出現粉色返回條。點一下，就能回到原來的見面畫面。</p>
@@ -143,10 +143,10 @@ export function SullySupportNotice({ onDone, onVisit, onDonate }: NoticeActions 
         shown.current = true;
     }, []);
     return <NovemberNotice support noticeKey={SULLY_SUPPORT_NOTICE_KEY} eyebrow="SULLYOS / NOV. 2026"
-        title="11月打賞報告已出，快來看看吧！" visitLabel="查看感谢名单"
+        title="11月打賞報告已出，快來看看吧！" visitLabel="查看感謝名單"
         onDone={() => { trackEvent('打赏报告提醒', { 操作: '关闭' }); onDone(); }}
         onVisit={() => { trackEvent('打赏报告提醒', { 操作: '查看名单' }); onVisit(); }}
-        secondary={{ label: '我要打赏', action: () => { trackEvent('打赏报告提醒', { 操作: '我要打赏' }); onDonate(); } }}>
+        secondary={{ label: '我要打賞', action: () => { trackEvent('打赏报告提醒', { 操作: '我要打赏' }); onDonate(); } }}>
         <div className="november-receipt-art"><div><i>Feeding Receipt</i><p>貓兒的十一月成績單</p></div><img src={receiptCat} alt="抱著愛心的 Sully 黑貓" /></div>
         <NovemberWorkStats />
         <NovemberJournal />

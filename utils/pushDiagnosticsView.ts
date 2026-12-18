@@ -22,21 +22,21 @@ export const liveFailureKind = (state: BrowserPushState): SubscribeFailureKind |
   hasLiveFailure(state) ? state.lastSubscribeFailure!.kind : null;
 
 export const describePermission = (permission: BrowserPushState['permission']): string => {
-  if (permission === 'granted') return '已授权';
-  if (permission === 'denied') return '已拒绝（要去浏览器的站点设置里手动打开）';
-  if (permission === 'default') return '还没决定';
+  if (permission === 'granted') return '已授權';
+  if (permission === 'denied') return '已拒絕（要去瀏覽器的站點設定裡手動打開）';
+  if (permission === 'default') return '還沒決定';
   return '不可用';
 };
 
 export const describeServiceWorker = (state: BrowserPushState): string => {
-  if (state.swState === 'none') return '未注册';
+  if (state.swState === 'none') return '未註冊';
   const scope = state.swScope || '?';
-  return state.swState === 'activated' ? `已激活（scope: ${scope}）` : `${state.swState}（scope: ${scope}）`;
+  return state.swState === 'activated' ? `已啟用（scope: ${scope}）` : `${state.swState}（scope: ${scope}）`;
 };
 
 export const describeSubscription = (state: BrowserPushState): string => {
   if (!state.endpoint) return '不存在';
-  return state.endpointDead ? '已被浏览器吊销' : '已建立';
+  return state.endpointDead ? '已被瀏覽器吊銷' : '已建立';
 };
 
 /**
@@ -49,12 +49,12 @@ export const describeSubscription = (state: BrowserPushState): string => {
  * 也算进来。
  */
 export const describeSupport = (state: BrowserPushState): string => {
-  if (state.capacitorNative) return '否（现在跑在 App 里）';
-  if (!state.supported) return '否（浏览器缺少推送相关接口）';
+  if (state.capacitorNative) return '否（現在跑在 App 裡）';
+  if (!state.supported) return '否（瀏覽器缺少推送相關介面）';
   const failure = liveFailureKind(state);
-  if (failure === 'channel-unreachable') return '接口齐全，但连不上推送服务器';
-  if (failure === 'no-subscription') return '接口齐全，但没拿到订阅';
-  if (failure === 'unsupported') return '否（浏览器自称支持，实际建不出订阅）';
+  if (failure === 'channel-unreachable') return '介面齊全，但連不上推送伺服器';
+  if (failure === 'no-subscription') return '介面齊全，但沒拿到訂閱';
+  if (failure === 'unsupported') return '否（瀏覽器自稱支援，實際建不出訂閱）';
   return '是';
 };
 
@@ -69,9 +69,9 @@ export const isSupportBad = (state: BrowserPushState): boolean => {
 export const describeElapsed = (at: number, now: number = Date.now()): string => {
   if (!at) return '';
   const minutes = Math.floor((now - at) / 60000);
-  if (minutes < 1) return '刚刚';
-  if (minutes < 60) return `${minutes} 分钟前`;
+  if (minutes < 1) return '剛剛';
+  if (minutes < 60) return `${minutes} 分鐘前`;
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours} 小时前`;
+  if (hours < 24) return `${hours} 小時前`;
   return `${Math.floor(hours / 24)} 天前`;
 };
