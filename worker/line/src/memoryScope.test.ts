@@ -2,6 +2,7 @@ import { createRequire } from 'node:module';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ensureSchema, getBotConfig, setBotConfigFields, type SqlExecutor } from './db';
 import { ensureScopedMemorySchema, LEGACY_MEMORY_MIGRATION, listScopedMemories, memoryBinding, writeScopedMemory } from './memoryScope';
+import { LINE_DERIVED_VISIBILITY_DDL, readLineDerivedVisibility, setLineDerivedVisibility } from './lineDerivedVisibility';
 import { currentScope } from './lineImportScope';
 import { handleProactiveRequest, type ProactiveEnv } from './proactive';
 
@@ -227,5 +228,48 @@ describe('T-52 Worker-only memory isolation with real SQLite and authenticated r
         delete f.env.LINE_OWNER_USER_ID;
         await setBotConfigFields(f.db, { enabled: false }, Date.now());
         expect((await f.request('/memory-sync', a))?.status).toBe(409);
+    });
+});
+
+describe('T-53 reversible event visibility in isolated SQLite', () => {
+    it('includes again without deleting its revision or accepting a delayed old exclusion', async () => {
+        const f = fixture();
+        await f.bind('A', 'owner-one');
+        const v = await f.version();
+        const binding = memoryBinding(await getBotConfig(f.db))!;
+        f.sql.exec(LINE_DERIVED_VISIBILITY_DDL);
+        const set = (excluded: boolean, expected: number) =>
+            setLineDerivedVisibility(f.db, binding, 'exact', excluded, expected);
+        expect(await readLineDerivedVisibility(f.db, binding, 'exact')).toEqual({ excluded: false, revision: 0 });
+        expect(await set(true, 0)).toEqual({ status: 'applied', revision: 1 });
+        expect(await set(true, 0)).toEqual({ status: 'applied', revision: 1 });
+        expect(await set(false, 1)).toEqual({ status: 'applied', revision: 2 });
+        expect(await set(true, 0)).toEqual({ status: 'conflict' });
+        expect(await readLineDerivedVisibility(f.db, binding, 'exact')).toEqual({ excluded: false, revision: 2 });
+        expect(await readLineDerivedVisibility(f.db, binding, 'exact-extra')).toEqual({ excluded: false, revision: 0 });
+        // Exclusion and inclusion don't create a #62 permanent tombstone.
+        expect(f.sql.prepare('SELECT count(*) AS n FROM memory_item_tombstones').get()).toEqual({ n: 0 });
+        // Nor do they clear an existing #62 permanent tombstone.
+        await f.put(v, { id: first.id, status: 'deleted' });
+        expect(await set(true, 2)).toEqual({ status: 'applied', revision: 3 });
+        expect(await set(false, 3)).toEqual({ status: 'applied', revision: 4 });
+        expect(await f.put(v, first)).toMatchObject({ skipped: 1 });
+        expect(await f.get(v)).toEqual([]);
+    });
+
+    it('fences stale commands on rebind without altering another owner or role', async () => {
+        const f = fixture();
+        await f.bind('A', 'owner-one');
+        f.sql.exec(LINE_DERIVED_VISIBILITY_DDL);
+        const original = memoryBinding(await getBotConfig(f.db))!;
+        await setLineDerivedVisibility(f.db, original, 'exact', true, 0);
+        await f.bind('B', 'owner-one');
+        const otherRole = memoryBinding(await getBotConfig(f.db))!;
+        expect(await setLineDerivedVisibility(f.db, original, 'exact', false, 1)).toEqual({ status: 'conflict' });
+        expect(await readLineDerivedVisibility(f.db, otherRole, 'exact')).toEqual({ excluded: false, revision: 0 });
+        await f.bind('A', 'owner-two');
+        const otherOwner = memoryBinding(await getBotConfig(f.db))!;
+        expect(await setLineDerivedVisibility(f.db, original, 'exact', true, 0)).toEqual({ status: 'conflict' });
+        expect(await readLineDerivedVisibility(f.db, otherOwner, 'exact')).toEqual({ excluded: false, revision: 0 });
     });
 });

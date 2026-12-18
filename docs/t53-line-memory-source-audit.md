@@ -27,3 +27,8 @@
 - 新增 App 的無接線 transport：以原始角色、本機綁定版本、Worker URL 與收據 scope 發送精確 ID；先由 Worker 核對同一設定快照，必須回傳相同 scope 才能 POST。離線可重試；409、換綁、舊 Worker 不回 scope 均等待確認，不換 token 重送。Worker 在 POST 再核對 scope，沿用 epoch 防護及既有精確墓碑。
 - 這一片未連到設定頁或本機刪除事件，沒有改變運行中的 App 行為。下一步：確認可追溯的衍生寫入端，在該端原子保存來源映射；實作可回復排除與抗亂序命令；再接既有收據刪／排除／恢復，補本機持久化待同步與端到端合成測試。不得以舊摘要或原文建立新記憶，未確認來源不映射。
 - 測試：App transport 4、Worker scope 9、對話記憶 12、備份 13，共 38/38。沒有使用正式 D1、正式 API、部署或合併主分支。
+
+## 02:30 備援巡查接續：可逆決策儲存層
+- 以本機 SQLite 驗證獨立 sidecar 的比較並更新：恢復時保留 revision，延遲的舊排除不得覆蓋新決策；角色、擁有者或世代改變即拒舊命令。從未寫入、移除或覆蓋 #62 的永久墓碑。
+- 檔案：worker/line/src/lineDerivedVisibility.ts、worker/line/src/memoryScope.test.ts。定向測試 15/15（含相容性與兩條新增案例），前一個 checkpoint 的五個 Worker＋App 建置以 6 GiB Node 堆上限完成。sidecar DDL 尚未掛接任何正式路由或建表流程。
+- 接續仍須把既有收據的已驗證來源映射到衍生寫入的精確 item ID，讓兩條讀取路徑依映射過濾，接上帶來源的命令／持久佇列及 App 刪除與恢復，補整條鏈與備份相容測試。不可改糯米原生引擎、猜測舊摘要、借用正式資料或提前部署。
