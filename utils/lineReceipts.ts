@@ -242,3 +242,29 @@ export async function readSuppressedLineMemoryNodeIds(charId: string): Promise<S
     });
   } finally { db.close(); }
 }
+
+/** One message excluded from memory by the user: keep the quote and the dedup
+ * row, never claim it again. Same compare-and-swap as removal. */
+export function excludeLineMemoryReceipt(job: Receipt) {
+  return transaction<void>((store, finish) => {
+    const request = store.get(job.key);
+    request.onsuccess = () => {
+      const row = request.result as Receipt | undefined;
+      if (!row || row.charId !== job.charId || row.state !== job.state
+        || JSON.stringify(row.nodes) !== JSON.stringify(job.nodes) || row.attempts !== job.attempts) {
+        store.transaction.abort();
+        return;
+      }
+      const quote = row.original ?? row.text;
+      row.state = 'opted_out';
+      row.due = -1;
+      delete row.text;
+      delete row.expires;
+      delete row.digest;
+      delete row.nodes;
+      if (quote !== undefined) row.original = quote;
+      store.put(row);
+      finish();
+    };
+  });
+}

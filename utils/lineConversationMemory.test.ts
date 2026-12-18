@@ -5,7 +5,7 @@ import { MemoryNodeDB, MemoryVectorDB } from './memoryPalace/db';
 import type { MemoryNode } from './memoryPalace/types';
 import { claim, receipts, receive, settle } from './lineReceipts';
 import { lineImportLock, sealLineLegacyMirrors } from './lineLegacyMigration';
-import { deleteAllLineConversationMemories, deleteLineConversationMemory, discardPendingLineMemoryReceipts, listLineConversationMemories } from './lineConversationMemory';
+import { deleteAllLineConversationMemories, deleteLineConversationMemories, deleteLineConversationMemory, discardPendingLineMemoryReceipts, excludeLineConversationMemory, groupLineConversationRuns, listLineConversationMemories, type LineConversationMemoryRow } from './lineConversationMemory';
 import { SESSION_SPACE_ID } from './userSpaces';
 import { fetchRemoteByRoom, searchVectors } from './memoryPalace/supabaseVector';
 import { loadLineChannel, saveLineChannel } from './lineChannel';
@@ -128,4 +128,56 @@ describe('receipt-scoped LINE memory management', () => {
         saveLineChannel({...cfg,memoryImportEnabled:true});
         expect(loadLineChannel().memoryImportResumeAt).toBeGreaterThan(0);
     });
+
+    it('excludes one message: keeps its quote, drops its nodes, never imports it again', async () => {
+        locks();
+        const id = 'line-manager-exclude';
+        await seed(id, ['x','kept'].map(fragment));
+        await MemoryNodeDB.saveVectorizedMany(['x','kept'].map(key => ({
+            node: node(key, id), vector: { memoryId:key, charId:id, model:'fake', vector:new Float32Array([1,0]), dimensions:2 },
+        })));
+        await receive(row(20),scope,id,binding);
+        await settle((await claim(scope,id,binding))!,'stored',['x']);
+        await receive(row(21,'還沒整理的原文'),scope,id,binding);
+        const list = await listLineConversationMemories(id);
+        const stored = list.find(r => r.status === 'stored')!, pending = list.find(r => r.status === 'pending')!;
+        await excludeLineConversationMemory(id, stored.id);
+        await excludeLineConversationMemory(id, pending.id);
+        expect(await MemoryNodeDB.getById('x')).toBeUndefined();
+        expect((await MemoryVectorDB.getAllByCharId(id)).map(v => v.memoryId)).toEqual(['kept']);
+        expect((await DB.getCharacter(id))?.memories).toEqual([fragment('kept')]);
+        const after = await listLineConversationMemories(id);
+        expect(after.map(r => [r.id, r.status, r.summary])).toEqual([[pending.id,'opted_out',''],[stored.id,'opted_out','']]);
+        expect(after.find(r => r.id === pending.id)?.original).toContain('還沒整理的原文');
+        expect(after.find(r => r.id === stored.id)?.original).toContain('合成 LINE 原文');
+        expect(await claim(scope,id,binding)).toBeUndefined();
+        expect(await receive(row(21,'還沒整理的原文'),scope,id,binding)).toMatchObject({inserted:false});
+        await expect(excludeLineConversationMemory(id, stored.id)).rejects.toThrow('清單已變更');
+    });
+
+    it('deletes a chosen subset and leaves the rest', async () => {
+        locks();
+        const id = 'line-manager-subset';
+        await seed(id);
+        for (const n of [30,31,32]) await receive(row(n),scope,id,binding);
+        const list = await listLineConversationMemories(id);
+        expect(await deleteLineConversationMemories(id, [list[0].id, list[2].id])).toBe(2);
+        expect((await listLineConversationMemories(id)).map(r => r.id)).toEqual([list[1].id]);
+        await expect(deleteLineConversationMemories(id, [list[0].id])).rejects.toThrow('清單已變更');
+    });
 });
+
+describe('LINE run folding', () => {
+    const r = (id: string, eventAt: number | null, kind: 'memory' | 'legacy' = 'memory'): LineConversationMemoryRow =>
+        ({id, kind, status: 'stored', summary: '', eventAt, original: null});
+    it('folds adjacent same-kind rows within 30 minutes and leaves gaps, kind changes and missing times apart', () => {
+        const min = 60_000;
+        const runs = groupLineConversationRuns([
+            r('a', 100 * min), r('b', 80 * min), r('c', 51 * min), r('d', 10 * min),
+            r('e', 9 * min, 'legacy'), r('f', null), r('g', 5 * min),
+        ]);
+        expect(runs.map(run => run.map(x => x.id))).toEqual([['a','b','c'],['d'],['e'],['f'],['g']]);
+        expect(groupLineConversationRuns([])).toEqual([]);
+    });
+});
+

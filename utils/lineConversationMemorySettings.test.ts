@@ -5,17 +5,24 @@ import {afterEach, beforeEach, expect, it, vi} from 'vitest';
 import {LineSettingsPages} from '../components/settings/LineSettings';
 import {loadLineChannel, saveLineChannel, EMPTY_LINE_CHANNEL} from './lineChannel';
 import {
-    deleteAllLineConversationMemories, deleteLineConversationMemory, discardPendingLineMemoryReceipts,
-    listLineConversationMemories, type LineConversationMemoryRow,
+    deleteAllLineConversationMemories, deleteLineConversationMemories, deleteLineConversationMemory,
+    discardPendingLineMemoryReceipts, excludeLineConversationMemory, listLineConversationMemories,
+    type LineConversationMemoryRow,
 } from './lineConversationMemory';
 import type {APIConfig, CharacterProfile, UserProfile} from '../types';
 
-vi.mock('./lineConversationMemory', () => ({
-    deleteAllLineConversationMemories: vi.fn(),
-    deleteLineConversationMemory: vi.fn(),
-    discardPendingLineMemoryReceipts: vi.fn(),
-    listLineConversationMemories: vi.fn(),
-}));
+vi.mock('./lineConversationMemory', async importOriginal => {
+    const {groupLineConversationRuns, canExcludeLineConversationMemory} = await importOriginal<typeof import('./lineConversationMemory')>();
+    return {
+        groupLineConversationRuns, canExcludeLineConversationMemory,
+        deleteAllLineConversationMemories: vi.fn(),
+        deleteLineConversationMemories: vi.fn(),
+        deleteLineConversationMemory: vi.fn(),
+        discardPendingLineMemoryReceipts: vi.fn(),
+        excludeLineConversationMemory: vi.fn(),
+        listLineConversationMemories: vi.fn(),
+    };
+});
 vi.mock('./lineSnapshot', () => ({
     migrateLegacyLineMirrors: vi.fn(), syncLineMessages: vi.fn(), uploadCurrentLineSnapshot: vi.fn(),
 }));
@@ -63,6 +70,11 @@ async function render() {
         }));
     });
 }
+async function expandRun(count: number) {
+    const b = [...activePage().querySelectorAll('button')].find(el => el.textContent?.includes(`期間有 ${count} 則 LINE 訊息`));
+    expect(b,'run '+count).toBeTruthy();
+    await act(async () => { b!.click(); });
+}
 async function click(label: string) {
     const b = [...activePage().querySelectorAll('button')].find(el => el.textContent?.trim() === label || el.getAttribute('aria-label') === label);
     expect(b,label).toBeTruthy();
@@ -75,8 +87,11 @@ it('opens the real nested LINE settings entry and shows source, archive status a
     await click('LINE 對話記憶 ›');
     expect(activePage().querySelector('h2')?.textContent).toBe('LINE 對話記憶');
     expect(activePage().textContent).toContain('已封存舊對話');
+    expect(activePage().querySelector('blockquote')?.textContent).toBe('見面前提醒我');
+    expect(activePage().textContent).not.toContain('等待解除維護鎖定');
+    await expandRun(2);
     expect(activePage().textContent).toContain('等待解除維護鎖定');
-    expect(activePage().querySelector('blockquote')?.textContent).toBe('我平常吃微辣');
+    expect(activePage().querySelectorAll('blockquote')[0]?.textContent).toBe('我平常吃微辣');
     const select = activePage().querySelector<HTMLSelectElement>('select')!;
     await act(async () => { select.value = 'c2'; select.dispatchEvent(new Event('change',{bubbles:true})); });
     expect(activePage().textContent).toContain('共 0 筆');
@@ -103,12 +118,47 @@ it('previews the row count, never clears on cancel, and submits exactly the conf
 it('selectively clears just the receipt or archive confirmed by the user', async () => {
     await render();
     await click('LINE 對話記憶 ›');
+    await expandRun(2);
     await click('刪除：待處理的收據');
     expect(deleteLineConversationMemory).not.toHaveBeenCalled();
     await click('確認清除這一筆');
     expect(deleteLineConversationMemory).toHaveBeenCalledOnce();
     expect(deleteLineConversationMemory).toHaveBeenCalledWith('c1','lock-2');
     expect(deleteAllLineConversationMemories).not.toHaveBeenCalled();
+});
+
+it('folds a run without loading anything and deletes only the checked rows', async () => {
+    await render();
+    await click('LINE 對話記憶 ›');
+    expect(listLineConversationMemories).toHaveBeenCalledOnce();
+    await click('選取這 2 則 LINE 訊息');
+    expect(activePage().textContent).toContain('已選 2 筆');
+    await expandRun(2);
+    await click('選取：常吃的口味');
+    expect(activePage().textContent).toContain('已選 1 筆');
+    await click('選取：舊紀錄');
+    await click('刪除所選');
+    expect(activePage().textContent).toContain('確定清除所選的 2 筆？');
+    vi.mocked(listLineConversationMemories).mockResolvedValue([rows[0]]);
+    await click('確認清除所選');
+    expect(deleteLineConversationMemories).toHaveBeenCalledWith('c1',['lock-2','archive-3']);
+    expect(activePage().textContent).toContain('已清除 2 筆');
+    expect(activePage().textContent).not.toContain('已選');
+    expect(listLineConversationMemories).toHaveBeenCalledTimes(2);
+});
+
+it('offers exclusion only on memory receipts and confirms before excluding one', async () => {
+    await render();
+    await click('LINE 對話記憶 ›');
+    await expandRun(2);
+    expect(activePage().querySelector('[aria-label="排除記憶：舊紀錄"]')).toBeNull();
+    await click('排除記憶：常吃的口味');
+    expect(activePage().textContent).toContain('原文和聊天記錄會保留');
+    expect(excludeLineConversationMemory).not.toHaveBeenCalled();
+    await click('確認排除');
+    expect(excludeLineConversationMemory).toHaveBeenCalledWith('c1','stored-1');
+    expect(deleteLineConversationMemory).not.toHaveBeenCalled();
+    expect(activePage().textContent).toContain('已把這筆排除在記憶外');
 });
 
 it('persists future import opt-out separately from LINE and discards pending work when activated', async () => {
