@@ -448,3 +448,57 @@ it('preserves a completed receipt if the authoritative group version later chang
     f.sqlite.close();
   }
 });
+
+it('registers and revises the scoped group exactly once without trusting the submit payload', async () => {
+  const f = fixture();
+  try {
+    const group = 'group-not-yet-projected';
+    const request = round({ groupId: group });
+    expect(await f.admission.issueTicket(owner, request)).toEqual({ code: 'group_not_found' });
+    const registrations = await Promise.all([
+      f.admission.mutateGroupDirectory(owner, group, { kind: 'register' }),
+      f.createDevice().mutateGroupDirectory(owner, group, { kind: 'register' }),
+    ]);
+    expect(registrations.map(r => r.code).sort()).toEqual(['group_exists', 'registered']);
+    const created = registrations.find(r => r.code === 'registered');
+    if (!created || !('baseVersion' in created)) throw new Error('No directory revision');
+    const expectedVersion = created.baseVersion;
+    expect(await f.admission.issueTicket(owner, request)).toEqual({ code: 'stale_group_base' });
+    expect(await f.admission.mutateGroupDirectory(otherOwner, group, { kind: 'revise', expectedVersion }))
+      .toEqual({ code: 'group_not_found' });
+    expect(await f.createDevice(otherDeployment).mutateGroupDirectory(owner, group, { kind: 'retire', expectedVersion }))
+      .toEqual({ code: 'group_not_found' });
+    const revisions = await Promise.all([
+      f.admission.mutateGroupDirectory(owner, group, { kind: 'revise', expectedVersion }),
+      f.createDevice().mutateGroupDirectory(owner, group, { kind: 'revise', expectedVersion }),
+    ]);
+    expect(revisions.map(r => r.code).sort()).toEqual(['revised', 'stale_group_base']);
+    const newer = revisions.find(r => r.code === 'revised');
+    expect(newer).toMatchObject({ baseVersion: expect.not.stringMatching(expectedVersion) });
+  } finally {
+    f.sqlite.close();
+  }
+});
+
+it('retires a group without recreating its directory or erasing previous receipts', async () => {
+  const f = fixture();
+  try {
+    const first = round();
+    const { lease, output, proof } = await completionFixture(f, first);
+    const later = round();
+    const laterProof = await ticket(f.admission, later);
+    expect(await f.admission.mutateGroupDirectory(owner, groupId, { kind: 'retire', expectedVersion: 'base-1' }))
+      .toMatchObject({ code: 'retired' });
+    expect(await f.admission.mutateGroupDirectory(owner, groupId, { kind: 'register' }))
+      .toEqual({ code: 'group_retired' });
+    expect(await f.admission.issueTicket(owner, later)).toEqual({ code: 'group_retired' });
+    expect(await f.admission.submit(owner, later, laterProof)).toEqual({ code: 'group_retired' });
+    expect(await f.admission.completeWithOutbox(owner, groupId, first.roundId, lease.generation, output))
+      .toEqual({ code: 'stale_group_base' });
+    expect(await f.admission.submit(owner, first, proof)).toMatchObject({ code: 'accepted', replay: true });
+    expect(await f.admission.cancelWithTicket(owner, first, proof)).toBe('cancelled');
+    expect(f.sqlite.prepare('SELECT id FROM message_outbox').all()).toEqual([]);
+  } finally {
+    f.sqlite.close();
+  }
+});

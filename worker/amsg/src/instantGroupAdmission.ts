@@ -20,7 +20,7 @@ interface AdmissionDb {
 export const INSTANT_GROUP_ADMISSION_SCHEMA = `
   CREATE TABLE sully_instant_groups (
     deployment_id TEXT NOT NULL, owner_id TEXT NOT NULL, group_id TEXT NOT NULL,
-    base_version TEXT NOT NULL, group_seq INTEGER NOT NULL DEFAULT 0,
+    base_version TEXT NOT NULL, group_seq INTEGER NOT NULL DEFAULT 0, retired_at INTEGER,
     PRIMARY KEY (deployment_id, owner_id, group_id)
   );
   CREATE TABLE sully_instant_group_receipts (
@@ -58,7 +58,7 @@ export interface GroupRoundRequest {
 type Ticket = Awaited<ReturnType<typeof encryptPayload>>;
 
 type Rejection = 'unsupported_protocol' | 'invalid_round' | 'invalid_ticket' | 'group_not_found'
-  | 'stale_group_base' | 'round_id_conflict' | 'gone';
+  | 'stale_group_base' | 'round_id_conflict' | 'group_retired' | 'gone';
 
 type Admission = { code: Rejection | 'cancelled' } | { code: 'group_busy'; groupSeq: number } | {
   code: 'accepted'; replay: boolean; receipt: {
@@ -76,8 +76,15 @@ interface ReceiptRow {
   result_id: string | null;
 }
 
+const validScopeId = (id: unknown): id is string => typeof id === 'string' && id.length > 0 && id.length <= 128;
+
+export type GroupDirectoryMutation = { kind: 'register' } | {
+  kind: 'revise' | 'retire'; expectedVersion: string;
+};
+interface GroupDirectoryRow { base_version: string; retired_at: number | null }
+
 const validRound = ({ groupId, roundId, digest, baseVersion }: GroupRoundRequest): boolean =>
-  typeof groupId === 'string' && groupId.length > 0 && groupId.length <= 128
+  validScopeId(groupId)
   && typeof roundId === 'string' && /^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/.test(roundId)
   && typeof digest === 'string' && /^[\da-f]{64}$/.test(digest)
   && typeof baseVersion === 'string' && baseVersion.length > 0 && baseVersion.length <= 128;
@@ -105,7 +112,7 @@ export function createInstantGroupAdmission(db: AdmissionDb, options: {
     WHERE g.deployment_id = sully_instant_group_receipts.deployment_id
       AND g.owner_id = sully_instant_group_receipts.owner_id
       AND g.group_id = sully_instant_group_receipts.group_id
-      AND g.base_version = sully_instant_group_receipts.base_version
+      AND g.retired_at IS NULL AND g.base_version = sully_instant_group_receipts.base_version
   )`;
 
   async function readTicket(owner: string, round: GroupRoundRequest, ticket: Ticket) {
@@ -119,9 +126,46 @@ export function createInstantGroupAdmission(db: AdmissionDb, options: {
     }
   }
 
+  const groupScope = 'deployment_id = ? AND owner_id = ? AND group_id = ?';
+  const readGroup = (owner: string, groupId: string) => db.prepare(
+    `SELECT base_version, retired_at FROM sully_instant_groups WHERE ${groupScope}`,
+  ).bind(deployment, owner, groupId);
+
   // These methods are internal to the isolated lifecycle harness. An authenticated
   // worker adapter must supply the owner; never derive it from the request body.
   return {
+    // Only the authenticated group lifecycle adapter may call this. Neither
+    // ticket issuance nor submission may register or mutate a directory row.
+    // The owner is from AMSg auth, not a request field; no route is wired here.
+    async mutateGroupDirectory(owner: string, groupId: string, command: GroupDirectoryMutation) {
+      if (!validScopeId(owner) || !validScopeId(groupId)) return { code: 'invalid_group' } as const;
+      if (command.kind !== 'register' && command.kind !== 'revise' && command.kind !== 'retire') {
+        return { code: 'invalid_group' } as const;
+      }
+      if (command.kind !== 'register' && !validScopeId(command.expectedVersion)) {
+        return { code: 'invalid_group' } as const;
+      }
+      const version = crypto.randomUUID();
+      const mutation = command.kind === 'register'
+        ? db.prepare(`INSERT INTO sully_instant_groups (deployment_id, owner_id, group_id, base_version)
+            VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING RETURNING base_version`)
+          .bind(deployment, owner, groupId, version)
+        : db.prepare(`UPDATE sully_instant_groups SET base_version = ?, retired_at = ?
+            WHERE ${groupScope} AND base_version = ? AND retired_at IS NULL
+            RETURNING base_version`)
+          .bind(version, command.kind === 'retire' ? now() : null, deployment, owner, groupId, command.expectedVersion);
+      const [change, state] = await db.batch([mutation, readGroup(owner, groupId)]);
+      const row = state.results[0] as GroupDirectoryRow | undefined;
+      if (change.results.length) return {
+        code: command.kind === 'register' ? 'registered' : command.kind === 'retire' ? 'retired' : 'revised',
+        baseVersion: version,
+      } as const;
+      if (!row) return { code: 'group_not_found' } as const;
+      if (row.retired_at !== null) return { code: 'group_retired' } as const;
+      // An old editor can inspect the latest version, but gets no silent retry.
+      return { code: command.kind === 'register' ? 'group_exists' : 'stale_group_base', baseVersion: row.base_version } as const;
+    },
+
     async claimLease(owner: string, groupId: string, roundId: string) {
       const at = now();
       return db.prepare(`UPDATE sully_instant_group_receipts
@@ -245,7 +289,7 @@ export function createInstantGroupAdmission(db: AdmissionDb, options: {
         db.prepare(`INSERT INTO sully_instant_group_pre_cancels
           (deployment_id, owner_id, group_id, round_id, digest, cancelled_at)
           SELECT deployment_id, owner_id, group_id, ?, ?, ? FROM sully_instant_groups
-          WHERE deployment_id = ? AND owner_id = ? AND group_id = ? AND ? < ?
+          WHERE deployment_id = ? AND owner_id = ? AND group_id = ? AND retired_at IS NULL AND ? < ?
             AND NOT EXISTS (SELECT 1 FROM sully_instant_group_receipts WHERE ${whereScope})
           ON CONFLICT DO NOTHING RETURNING round_id`)
           .bind(roundId, digest, at, deployment, owner, groupId, at, claims.expiresAt, ...keys),
@@ -272,10 +316,9 @@ export function createInstantGroupAdmission(db: AdmissionDb, options: {
       if (round.protocolVersion !== INSTANT_GROUP_PROTOCOL_V1) return { code: 'unsupported_protocol' };
       if (!validRound(round)) return { code: 'invalid_round' };
       const { groupId, roundId, digest, baseVersion, protocolVersion } = round;
-      const group = await db.prepare(`SELECT base_version FROM sully_instant_groups
-        WHERE deployment_id = ? AND owner_id = ? AND group_id = ?`)
-        .bind(deployment, owner, groupId).first<{ base_version: string }>();
+      const group = await readGroup(owner, groupId).first<GroupDirectoryRow>();
       if (!group) return { code: 'group_not_found' };
+      if (group.retired_at !== null) return { code: 'group_retired' };
       if (group.base_version !== baseVersion) return { code: 'stale_group_base' };
 
       const key = await ticketKey(owner);
@@ -299,7 +342,7 @@ export function createInstantGroupAdmission(db: AdmissionDb, options: {
         db.prepare(`INSERT INTO sully_instant_group_receipts
           (deployment_id, owner_id, group_id, round_id, digest, base_version, group_seq, accepted_at, expires_at)
           SELECT deployment_id, owner_id, group_id, ?, ?, base_version, group_seq + 1, ?, ? FROM sully_instant_groups AS g
-          WHERE deployment_id = ? AND owner_id = ? AND group_id = ? AND base_version = ? AND ? < ?
+          WHERE deployment_id = ? AND owner_id = ? AND group_id = ? AND base_version = ? AND retired_at IS NULL AND ? < ?
             AND NOT EXISTS (SELECT 1 FROM sully_instant_group_receipts AS r
               WHERE r.deployment_id = g.deployment_id AND r.owner_id = g.owner_id AND r.group_id = g.group_id
                 AND (r.round_id = ? OR (r.cancelled_at IS NULL AND r.completed_at IS NULL AND r.expires_at > ?)))
@@ -307,7 +350,7 @@ export function createInstantGroupAdmission(db: AdmissionDb, options: {
           RETURNING round_id`)
           .bind(roundId, digest, acceptedAt, acceptedAt + ROUND_MS, deployment, owner, groupId, baseVersion, acceptedAt,
             claims.expiresAt, roundId, acceptedAt, ...scope(owner, groupId, roundId)),
-        db.prepare(`SELECT g.base_version, r.digest, r.group_seq, r.accepted_at, r.expires_at, r.cancelled_at, r.completed_at, r.result_id,
+        db.prepare(`SELECT g.base_version, g.retired_at, r.digest, r.group_seq, r.accepted_at, r.expires_at, r.cancelled_at, r.completed_at, r.result_id,
             (SELECT group_seq FROM sully_instant_group_receipts
               WHERE deployment_id = g.deployment_id AND owner_id = g.owner_id AND group_id = g.group_id
                 AND cancelled_at IS NULL AND completed_at IS NULL AND expires_at > ?) AS active_seq
@@ -324,7 +367,7 @@ export function createInstantGroupAdmission(db: AdmissionDb, options: {
         return { code: tombstone.digest === digest ? 'cancelled' : 'round_id_conflict' };
       }
       const inserted = insert.results.length > 0;
-      const group = state.results[0] as ({ base_version: string; active_seq: number | null } & (
+      const group = state.results[0] as (GroupDirectoryRow & { active_seq: number | null } & (
         ReceiptRow | { expires_at: null }
       )) | undefined;
       if (!group) return { code: 'group_not_found' };
@@ -338,6 +381,7 @@ export function createInstantGroupAdmission(db: AdmissionDb, options: {
         } };
       }
       if (acceptedAt >= claims.expiresAt) return { code: 'gone' };
+      if (group.retired_at !== null) return { code: 'group_retired' };
       if (group.base_version !== baseVersion) return { code: 'stale_group_base' };
       if (group.active_seq !== null) return { code: 'group_busy', groupSeq: group.active_seq };
       throw new Error('Group admission transaction returned no decision');
