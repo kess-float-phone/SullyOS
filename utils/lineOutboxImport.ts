@@ -6,6 +6,8 @@ export interface LineOutboxImportRow extends LineOutboxCursor {
   role: 'user' | 'assistant';
   content: string;
   lineUserId: string | null;
+  /** Fingerprint minted by the Worker from a signed, admitted owner DM. */
+  replaySource?: string;
   /** Display-only original text of an excluded owner-DM row (either side). Never imported into memory. */
   displayText?: string;
 }

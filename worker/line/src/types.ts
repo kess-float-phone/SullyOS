@@ -121,6 +121,7 @@ export interface LineSnapshot {
 
 export interface LineOutboxRow {
   memory_scope?: string | null;
+  memory_replay_source?: string | null;
   memory_text?: string | null;
   verified_kind?: string | null;
   id: number;

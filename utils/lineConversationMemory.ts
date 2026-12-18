@@ -131,6 +131,15 @@ async function dropNodes(charId: string, nodes: MemoryNode[]) {
     for (const node of nodes) await deleteNodeAndLinkedArchive(node, 'delete', { lineLocalVector: true });
 }
 
+function includeVerifiedReplays(all: OwnRow[], selected: OwnRow[], allowed: (row: LineConversationMemoryRow) => boolean) {
+    const hashes = new Set(selected.flatMap(item => 'source' in item && item.source.replayFingerprint
+        ? [item.source.replayFingerprint] : []));
+    if (!hashes.size) return selected;
+    const ids = new Set(selected.map(item => item.row.id));
+    return all.filter(item => ids.has(item.row.id) || ('source' in item && item.source.replayFingerprint
+        && hashes.has(item.source.replayFingerprint) && allowed(item.row)));
+}
+
 async function deleteMatching(charId: string, ids: readonly string[], exact: boolean): Promise<number> {
     if (!charId || !ids.length || new Set(ids).size !== ids.length) throw Error('缺少可核對的 LINE 記憶清單');
     return underImportLock(charId, async () => {
@@ -138,7 +147,7 @@ async function deleteMatching(charId: string, ids: readonly string[], exact: boo
         const selected = all.filter(({row}) => ids.includes(row.id));
         if (selected.length !== ids.length || (exact && all.length !== ids.length))
             throw Error('LINE 記憶清單已變更，請重新整理並確認');
-        for (const item of selected) {
+        for (const item of includeVerifiedReplays(all, selected, () => true)) {
             if (!('source' in item)) continue;
             await dropNodes(charId, item.nodes);
             await removeLineMemoryReceipt(item.source);
@@ -159,10 +168,13 @@ async function changeEach(charId: string, ids: readonly string[], allowed: (row:
     change: (item: OwnReceipt) => Promise<void>): Promise<number> {
     if (!charId || !ids.length || new Set(ids).size !== ids.length) throw Error('缺少可核對的 LINE 記憶');
     return underImportLock(charId, async () => {
-        const selected = (await listVerified(charId)).filter(({row}) => ids.includes(row.id));
+        const all = await listVerified(charId);
+        const selected = all.filter(({row}) => ids.includes(row.id));
         if (selected.length !== ids.length || selected.some(item => !('source' in item) || !allowed(item.row)))
             throw Error('LINE 記憶清單已變更，請重新整理並確認');
-        for (const item of selected as OwnReceipt[]) await change(item);
+        for (const item of includeVerifiedReplays(all, selected, allowed)) {
+            if ('source' in item) await change(item);
+        }
         return selected.length;
     });
 }

@@ -446,13 +446,14 @@ it('upgrades legacy rows without inventing proof; identical snapshot preserves e
   for(const table of ['line_inbox','line_sync_outbox']){
     db.exec('ALTER TABLE '+table+' DROP COLUMN verified_kind');
     db.exec('ALTER TABLE '+table+' DROP COLUMN memory_scope');
+    db.exec('ALTER TABLE '+table+' DROP COLUMN memory_replay_source');
   }
   db.exec('ALTER TABLE line_sync_outbox DROP COLUMN memory_text');
   db.exec('ALTER TABLE line_bot_config DROP COLUMN memory_epoch');
   await ensureSchema({...adapter});
   await ensureSchema({...adapter});
-  expect(await getInboxById(adapter,'legacy')).toMatchObject({verified_kind:null,memory_scope:null});
-  expect((await listUnsyncedOutbox(adapter,'c',0))[0]).toMatchObject({content:'preserve',verified_kind:null,memory_scope:null});
+  expect(await getInboxById(adapter,'legacy')).toMatchObject({verified_kind:null,memory_scope:null,memory_replay_source:null});
+  expect((await listUnsyncedOutbox(adapter,'c',0))[0]).toMatchObject({content:'preserve',verified_kind:null,memory_scope:null,memory_replay_source:null});
   await setBotConfigFields(adapter,{character_id:'c'},NOW);
   const first=(await getBotConfig(adapter)).memory_epoch;
   await setBotConfigFields(adapter,{character_id:'c'},NOW);

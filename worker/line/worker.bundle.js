@@ -112,7 +112,8 @@ var ensureSchema = async (db) => {
     ["target_id", "TEXT"],
     ["sender_name", "TEXT"],
     ["verified_kind", "TEXT"],
-    ["memory_scope", "TEXT"]
+    ["memory_scope", "TEXT"],
+    ["memory_replay_source", "TEXT"]
   ];
   for (const [name, def] of readColumns) {
     try {
@@ -138,7 +139,8 @@ var ensureSchema = async (db) => {
     "line_bot_config ADD COLUMN memory_epoch TEXT",
     "line_sync_outbox ADD COLUMN memory_text TEXT",
     "line_sync_outbox ADD COLUMN verified_kind TEXT",
-    "line_sync_outbox ADD COLUMN memory_scope TEXT"
+    "line_sync_outbox ADD COLUMN memory_scope TEXT",
+    "line_sync_outbox ADD COLUMN memory_replay_source TEXT"
   ]) {
     try {
       await db.prepare("ALTER TABLE " + column).bind().run();
@@ -212,9 +214,9 @@ var insertInboxIgnore = async (db, row) => {
       event_timestamp_ms, status, payload, reply_attempts, result_note,
       mark_as_read_token, read_at, read_attempts, read_error,
       claim_id, claim_expires_at, generated_reply, stage, push_retry_key, burst_id,
-      target_id, sender_name, verified_kind, memory_scope,
+      target_id, sender_name, verified_kind, memory_scope, memory_replay_source,
       created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   ).bind(
     row.id,
     row.user_id,
@@ -243,6 +245,7 @@ var insertInboxIgnore = async (db, row) => {
     row.sender_name ?? null,
     row.verified_kind ?? null,
     row.memory_scope ?? null,
+    row.memory_replay_source ?? null,
     row.created_at,
     row.updated_at
   ).run();
@@ -459,9 +462,22 @@ var getSnapshotMeta = async (db, characterId) => {
 };
 var insertOutbox = async (db, row) => {
   await db.prepare(
-    `INSERT INTO line_sync_outbox (character_id, role, content, source, line_event_id, line_user_id, audience, verified_kind, memory_scope, memory_text, created_at, synced)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`
-  ).bind(row.character_id, row.role, row.content, row.source, row.line_event_id, row.line_user_id, row.audience ?? null, row.verified_kind ?? null, row.memory_scope ?? null, row.memory_text ?? null, row.created_at).run();
+    `INSERT INTO line_sync_outbox (character_id, role, content, source, line_event_id, line_user_id, audience, verified_kind, memory_scope, memory_text, memory_replay_source, created_at, synced)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`
+  ).bind(
+    row.character_id,
+    row.role,
+    row.content,
+    row.source,
+    row.line_event_id,
+    row.line_user_id,
+    row.audience ?? null,
+    row.verified_kind ?? null,
+    row.memory_scope ?? null,
+    row.memory_text ?? null,
+    row.memory_replay_source ?? null,
+    row.created_at
+  ).run();
 };
 var listUnsyncedOutbox = async (db, characterId, sinceMs, limit = 100, after) => {
   if (after) {
@@ -1072,17 +1088,34 @@ function readCutover(env) {
 function protocolFor(env) {
   return env.LINE_MEMORY_CUTOVER_MS === void 0 ? protocol : cutoverProtocol;
 }
+async function fingerprint(parts) {
+  const bytes = new TextEncoder().encode(JSON.stringify(parts));
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+var isFingerprint = (value) => typeof value === "string" && /^[a-f0-9]{64}$/.test(value);
+async function verifiedReplaySource(destination, owner, characterId) {
+  if (!destination || !/^U[0-9a-f]{32}$/.test(destination) || !owner || !characterId) return void 0;
+  return JSON.stringify([characterId, await fingerprint(["line-owner-dm-v1", destination, owner])]);
+}
+function replaySourceForCharacter(stamp2, characterId) {
+  if (!stamp2) return void 0;
+  try {
+    const value = JSON.parse(stamp2);
+    if (Array.isArray(value) && value.length === 2 && value[0] === characterId && isFingerprint(value[1])) return value[1];
+  } catch {
+  }
+  return void 0;
+}
 async function currentScope(env, config) {
   const generation = env.LINE_MEMORY_GENERATION?.trim();
   const cutover = readCutover(env);
   if (cutover === null) return null;
   const owner = activeOwner(env, config);
   if (!generation || !owner || !config.enabled || !config.character_id || !config.memory_epoch) return null;
-  const bytes = new TextEncoder().encode(JSON.stringify(cutover === void 0 ? [protocol, generation, config.memory_epoch, owner, config.character_id] : [cutoverProtocol, generation, config.memory_epoch, owner, config.character_id, cutover]));
-  const digest = await crypto.subtle.digest("SHA-256", bytes);
-  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+  return fingerprint(cutover === void 0 ? [protocol, generation, config.memory_epoch, owner, config.character_id] : [cutoverProtocol, generation, config.memory_epoch, owner, config.character_id, cutover]);
 }
-function stamp(event, scope, owner, cutover, now = Date.now()) {
+function stamp(event, scope, owner, cutover, now = Date.now(), replaySource) {
   const { source, webhookEventId, message } = event.raw;
   const kind = source?.type;
   event.verifiedKind = kind === "group" || kind === "room" || kind === "user" ? kind : void 0;
@@ -1090,6 +1123,7 @@ function stamp(event, scope, owner, cutover, now = Date.now()) {
   const afterCutover = cutover === void 0 || cutover !== null && now > cutover && typeof rawTime === "number" && Number.isSafeInteger(rawTime) && rawTime > cutover && rawTime <= now;
   if (afterCutover && scope && owner && kind === "user" && !source?.roomId && !source?.groupId && source?.userId === owner && event.userId === owner && event.targetId === owner && event.kind === "message" && message?.type === "text" && typeof message.text === "string" && message.text.trim() === event.text && webhookEventId === event.id) {
     event.verifiedScope = scope;
+    event.verifiedReplaySource = replaySource;
   }
 }
 var DISPLAY_TEXT_MAX = 5e3;
@@ -1098,8 +1132,10 @@ function ownerDmDisplayText(row, owner) {
   return ownerDm && row.content ? row.content.slice(0, DISPLAY_TEXT_MAX) : void 0;
 }
 function project(row, scope, owner) {
-  const allowed = row.memory_scope === scope && row.verified_kind === "user" && row.role === "user" && row.source === "line" && row.line_user_id === owner && !!row.line_event_id;
+  const ownerText = !!owner && row.verified_kind === "user" && row.role === "user" && row.source === "line" && row.line_user_id === owner && !!row.line_event_id;
+  const allowed = ownerText && row.memory_scope === scope;
   const displayText = allowed ? void 0 : ownerDmDisplayText(row, owner);
+  const replaySource = ownerText && row.memory_scope && isFingerprint(row.memory_replay_source) ? row.memory_replay_source : void 0;
   return {
     outboxId: row.id,
     createdAt: row.created_at,
@@ -1111,7 +1147,8 @@ function project(row, scope, owner) {
     decision: allowed ? "owner-text" : "excluded",
     scope: allowed ? scope : null,
     content: allowed ? row.memory_text ?? row.content : "",
-    ...displayText === void 0 ? {} : { displayText }
+    ...displayText === void 0 ? {} : { displayText },
+    ...replaySource === void 0 ? {} : { replaySource }
   };
 }
 
@@ -5624,6 +5661,7 @@ var writeOutboxBurst = async (env, characterId, rows, replyText, nowMs4, userCon
       line_user_id: rows[i].user_id,
       verified_kind: rows[i].verified_kind,
       memory_scope: rows[i].memory_scope,
+      memory_replay_source: replaySourceForCharacter(rows[i].memory_replay_source, characterId),
       // Link previews belong to the conversation, never to the signed user quotation.
       memory_text: rows[i].memory_scope && userContents?.[i] !== rows[i].message_text ? rows[i].message_text : null,
       created_at: nowMs4 + i
@@ -5942,7 +5980,7 @@ var handleWebhook = async (request, env, ctx) => {
   } catch {
     return json6({ error: "invalid json" }, 400);
   }
-  const { events } = parseLineWebhookBody(body);
+  const { destination, events } = parseLineWebhookBody(body);
   let config = null;
   try {
     config = await getBotConfig(env.DB);
@@ -5983,7 +6021,10 @@ var handleWebhook = async (request, env, ctx) => {
   }
   try {
     const scope = config ? await currentScope(env, config).catch(() => null) : null;
-    for (const event of toQueue) stamp(event, scope, effectiveOwner, readCutover(env));
+    const replaySource = scope && config ? await verifiedReplaySource(destination, effectiveOwner, config.character_id) : void 0;
+    const cutover = readCutover(env);
+    const now = Date.now();
+    for (const event of toQueue) stamp(event, scope, effectiveOwner, cutover, now, replaySource);
     await env.LINE_QUEUE.sendBatch(toQueue.map((event) => ({ body: event })));
   } catch (error) {
     console.error("[sullyos-line] webhook \u5165\u968A\u5931\u6557:", error);
@@ -6141,6 +6182,7 @@ var toInboxRow = (event, status, nowMs4) => {
     payload: JSON.stringify(event.raw),
     verified_kind: event.verifiedKind ?? null,
     memory_scope: status === "pending" ? event.verifiedScope ?? null : null,
+    memory_replay_source: status === "pending" && event.verifiedScope ? event.verifiedReplaySource ?? null : null,
     reply_attempts: 0,
     result_note: status === "ignored" ? "\u975E\u767D\u540D\u55AE\uFF0C\u4E0D\u56DE\u8986" : null,
     mark_as_read_token: event.markAsReadToken ?? null,

@@ -280,6 +280,8 @@ iOS 包：保留，包括一键部署。WKWebView 没有 Web Push，推送走 AP
 
 ### LINE＋Threads Worker（`sullyos-line`，含 Threads 路由）
 
+LINE 防重播来源记录已验签的拥有者私讯。Worker 将 LINE bot 和拥有者的来源指纹随收件队列、D1 及已验证的 `/line-sync` 回应传给 App。App 按用户空间、角色及事件保存判断，完整／文字备份只带事件指纹及删除或排除决定。详情见 [LINE 记忆删除与还原](backup-pipeline.md#line-記憶刪除與還原)。
+
 LINE 与 Threads 共用一台用户自己部署的 Worker（`worker/line/`，脚本名 `sullyos-line`，D1 `sullyos-line`；部署走 Cloudflare 另建应用直接连 fork，见 `worker/line/threads-cron.md`）。本节只记 Threads 路由的出站流，LINE 路由见 LINE 组的文档。
 
 触发：

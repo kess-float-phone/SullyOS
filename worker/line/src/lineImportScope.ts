@@ -17,6 +17,29 @@ export function protocolFor(env: LineEnv) {
   return env.LINE_MEMORY_CUTOVER_MS === undefined ? protocol : cutoverProtocol;
 }
 
+async function fingerprint(parts: readonly unknown[]) {
+  const bytes = new TextEncoder().encode(JSON.stringify(parts));
+  const digest = await crypto.subtle.digest('SHA-256', bytes);
+  return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('');
+}
+
+const isFingerprint = (value: unknown): value is string => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
+
+// Use the bot ID in the signature-verified envelope and the configured owner that stamp checks.
+// Keep the admitted character alongside it in the inbox: the binding can rotate before processing.
+export async function verifiedReplaySource(destination: string | undefined, owner: string | null, characterId: string | null) {
+  if (!destination || !/^U[0-9a-f]{32}$/.test(destination) || !owner || !characterId) return undefined;
+  return JSON.stringify([characterId, await fingerprint(['line-owner-dm-v1', destination, owner])]);
+}
+
+export function replaySourceForCharacter(stamp: string | null | undefined, characterId: string) {
+  if (!stamp) return undefined;
+  try {
+    const value: unknown = JSON.parse(stamp);
+    if (Array.isArray(value) && value.length === 2 && value[0] === characterId && isFingerprint(value[1])) return value[1];
+  } catch { /* Older rows have no trusted source. */ }
+  return undefined;
+}
 
 // An operator rotates this nonsecret generation on D1 restore, tenant or channel change.
 // The separate database nonce rotates atomically on owner reset or character change.
@@ -26,15 +49,14 @@ export async function currentScope(env: LineEnv, config: BotConfig) {
   if (cutover === null) return null;
   const owner = activeOwner(env, config);
   if (!generation || !owner || !config.enabled || !config.character_id || !config.memory_epoch) return null;
-  const bytes = new TextEncoder().encode(JSON.stringify(cutover === undefined
+  return fingerprint(cutover === undefined
     ? [protocol, generation, config.memory_epoch, owner, config.character_id]
-    : [cutoverProtocol, generation, config.memory_epoch, owner, config.character_id, cutover]));
-  const digest = await crypto.subtle.digest('SHA-256', bytes);
-  return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2,'0')).join('');
+    : [cutoverProtocol, generation, config.memory_epoch, owner, config.character_id, cutover]);
 }
 
 // Only called after signature verification. Never copy classification from the body.
-export function stamp(event: ParsedLineEvent, scope: string | null, owner: string | null, cutover?: number | null, now = Date.now()) {
+export function stamp(event: ParsedLineEvent, scope: string | null, owner: string | null, cutover?: number | null,
+  now = Date.now(), replaySource?: string) {
   const { source, webhookEventId, message } = event.raw;
   const kind = source?.type;
   event.verifiedKind = kind === 'group' || kind === 'room' || kind === 'user' ? kind : undefined;
@@ -49,6 +71,7 @@ export function stamp(event: ParsedLineEvent, scope: string | null, owner: strin
       && event.kind === 'message' && message?.type === 'text' && typeof message.text === 'string'
       && message.text.trim() === event.text && webhookEventId === event.id) {
     event.verifiedScope = scope;
+    event.verifiedReplaySource = replaySource;
   }
 }
 
@@ -62,14 +85,20 @@ function ownerDmDisplayText(row: LineOutboxRow, owner: string): string | undefin
 }
 
 export function project(row: LineOutboxRow, scope: string, owner: string) {
-  const allowed = row.memory_scope === scope && row.verified_kind === 'user'
-    && row.role === 'user' && row.source === 'line' && row.line_user_id === owner && !!row.line_event_id;
+  const ownerText = !!owner && row.verified_kind === 'user' && row.role === 'user'
+    && row.source === 'line' && row.line_user_id === owner && !!row.line_event_id;
+  const allowed = ownerText && row.memory_scope === scope;
   const displayText = allowed ? undefined : ownerDmDisplayText(row, owner);
+  // A rotated scope still excludes this row from memory. Provenance lets the App suppress a
+  // previously deleted quote even if its old outbox row was never ACKed.
+  const replaySource = ownerText && row.memory_scope && isFingerprint(row.memory_replay_source)
+    ? row.memory_replay_source : undefined;
   return {
     outboxId: row.id, createdAt: row.created_at, role: row.role, source: row.source,
     lineEventId: row.line_event_id, lineUserId: null, chatType: row.verified_kind ?? null,
     decision: allowed ? 'owner-text' : 'excluded',
     scope: allowed ? scope : null, content: allowed ? (row.memory_text ?? row.content) : '',
     ...(displayText === undefined ? {} : { displayText }),
+    ...(replaySource === undefined ? {} : { replaySource }),
   };
 }
