@@ -1158,10 +1158,11 @@ function ownerDmDisplayText(row, owner) {
   return ownerDm && row.content ? row.content.slice(0, DISPLAY_TEXT_MAX) : void 0;
 }
 function project(row, scope, owner) {
-  const ownerText = !!owner && row.verified_kind === "user" && row.role === "user" && row.source === "line" && row.line_user_id === owner && !!row.line_event_id;
-  const allowed = ownerText && row.memory_scope === scope;
+  const ownerDmRow = !!owner && row.verified_kind === "user" && row.source === "line" && row.line_user_id === owner && !!row.line_event_id;
+  const ownerText = ownerDmRow && row.role === "user";
+  const allowed = ownerDmRow && (row.role === "user" || row.role === "assistant") && row.memory_scope === scope;
   const displayText = allowed ? void 0 : ownerDmDisplayText(row, owner);
-  const replaySource = ownerText && row.memory_scope && isFingerprint(row.memory_replay_source) ? row.memory_replay_source : void 0;
+  const replaySource = (ownerText || allowed) && row.memory_scope && isFingerprint(row.memory_replay_source) ? row.memory_replay_source : void 0;
   return {
     outboxId: row.id,
     createdAt: row.created_at,
@@ -5678,7 +5679,7 @@ var selectBurstChain = (candidates, primary, windowMs) => {
   }
   return [...before, ...rows].sort((a, b) => a.event_timestamp_ms - b.event_timestamp_ms);
 };
-var writeOutboxBurst = async (env, characterId, rows, replyText, nowMs4, userContents) => {
+var writeOutboxBurst = async (env, characterId, rows, replyText, nowMs4, userContents, replyScope) => {
   for (let i = 0; i < rows.length; i++) {
     await insertOutbox(env.DB, {
       character_id: characterId,
@@ -5703,6 +5704,10 @@ var writeOutboxBurst = async (env, characterId, rows, replyText, nowMs4, userCon
     line_event_id: rows[0].id,
     line_user_id: rows[0].user_id,
     verified_kind: rows[0].verified_kind,
+    // Set only when processBurstRows proved this reply's prompt carried no group text or activity.
+    // The source is the paired owner quote's, so deleting that quote keeps this reply out too.
+    memory_scope: replyScope,
+    memory_replay_source: replyScope ? replaySourceForCharacter(rows[0].memory_replay_source, characterId) : void 0,
     created_at: nowMs4 + rows.length
   });
 };
@@ -5840,10 +5845,13 @@ var processBurstRows = async (env, rows, deps = {}) => {
     ...dmHistory.map((m) => ({ role: m.role, content: m.content })),
     ...incoming
   ], { burstCount: rows.length, group: isGroup });
+  let carriedGroupActivity = false;
   if (route && activityScope) {
     const at = now();
+    const facts = await readActivityFacts(env.DB, activityScope, at);
+    carriedGroupActivity = projectActivityFacts(facts, route.origin).some((fact) => fact.origin === "line_group");
     const timeline = buildActivityPrompt(
-      await readActivityFacts(env.DB, activityScope, at),
+      facts,
       route.origin,
       at,
       route.origin === "line_dm" ? snapshot.deviceTimeZone : void 0
@@ -5852,6 +5860,7 @@ var processBurstRows = async (env, rows, deps = {}) => {
 
 ${timeline}` };
   }
+  const replyScope = ownerDm && typeof cutover === "number" && !carriedGroupActivity && rows[0].memory_scope && rows.every((row) => row.memory_scope === rows[0].memory_scope) ? rows[0].memory_scope ?? void 0 : void 0;
   const dialogueApi = snapshot.dialogueApi || snapshot.char.dialogueApi;
   const buildBody = (model) => buildDialogueRequestBody({ ...dialogueApi, model }, snapshot.thinkingActive ?? !!snapshot.char.showThinkingChain, messages);
   let replyText;
@@ -5873,7 +5882,7 @@ ${timeline}` };
   deps.log?.("generated", { burst: rows.length });
   const sent = await publish(replyText, false, false);
   if (!sent.ok) return sent;
-  if (syncOwnerHistory) await writeOutboxBurst(env, characterId, rows, sent.text, now(), userSummaries);
+  if (syncOwnerHistory) await writeOutboxBurst(env, characterId, rows, sent.text, now(), userSummaries, replyScope);
   deps.log?.("finalize_done", { kind: sent.kind, burst: rows.length });
   return { ok: true, note: route ? "\u5DF2\u7D71\u4E00\u56DE\u8986" : `\u5DF2\u7D71\u4E00\u56DE\u8986 ${rows.length} \u5247\uFF08${sent.kind}\uFF09\uFF1A${sent.text.slice(0, 80)}` };
 };

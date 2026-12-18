@@ -21,9 +21,11 @@ export interface Receipt {
   nodes?: string[];
   eventAt?: number;
   original?: string;
-  /** Excluded owner-DM rows only: who spoke and the original text, for read-only display. Never memory input. */
+  /** Who spoke: set on excluded owner-DM rows (with display) and on scoped character replies. */
   role?: 'user' | 'assistant';
   display?: string;
+  /** Scoped character replies only: the paired owner quote's stable fingerprint. Read, never tombstoned here. */
+  pairedFingerprint?: string;
 }
 
 // The inbox is outside AetherOS_Data. Backups carry only node keys and event decisions, never receipts.
@@ -68,27 +70,46 @@ async function tombstoneId(key: string): Promise<string> {
     byte => byte.toString(16).padStart(2, '0')).join('');
 }
 
-function stableEventFingerprint(row: LineOutboxImportRow, charId: string) {
-  if (!isLineReplayFingerprint(row.replaySource) || !row.eventId || row.role !== 'user') return undefined;
+function sourceEventFingerprint(row: LineOutboxImportRow, charId: string) {
+  if (!isLineReplayFingerprint(row.replaySource) || !row.eventId) return undefined;
   return tombstoneId(JSON.stringify(['line-source-event-v1', SESSION_SPACE_ID, charId, row.replaySource, row.eventId]));
 }
+const stableEventFingerprint = (row: LineOutboxImportRow, charId: string) =>
+  row.role === 'user' ? sourceEventFingerprint(row, charId) : undefined;
 
 type ReplayPolicy = 'deleted' | 'excluded' | 'include';
 
+/** A character reply is paired with the owner's quote of the same event in the same scope.
+ * When that quote was deleted or excluded, the reply stays out of memory too. */
+async function pairedQuoteKeys(key: string, pairedFingerprint?: string): Promise<string[] | undefined> {
+  try {
+    const parts: unknown = JSON.parse(key);
+    if (Array.isArray(parts) && parts.length === 4 && parts[2] === 'reply') {
+      const scoped = await tombstoneId(JSON.stringify([parts[0], parts[1], 'event', parts[3]]));
+      return pairedFingerprint ? [scoped, pairedFingerprint] : [scoped];
+    }
+  } catch { /* not a receipt key */ }
+  return undefined;
+}
+
 function readReplayPolicy(store: IDBObjectStore, scoped: string, stable: string | undefined,
-  finish: (policy: ReplayPolicy) => void) {
+  finish: (policy: ReplayPolicy) => void, paired: readonly string[] = []) {
   const deleted = store.transaction.objectStore('deletedReceiptIds');
   const decisions = store.transaction.objectStore('lineReplayDecisions');
   const scopeDeleted = deleted.get(scoped);
   const sourceDeleted = stable === undefined ? undefined : deleted.get(stable);
   const scopeDecision = decisions.get(scoped);
   const sourceDecision = stable === undefined ? undefined : decisions.get(stable);
-  // IndexedDB executes the requests in order. The final result can see all four reads.
-  const last = sourceDecision ?? scopeDecision;
+  const pairReads = paired.map(hash => [deleted.get(hash), decisions.get(hash)] as const);
+  // IndexedDB executes the requests in order. The final result can see every read.
+  const last = pairReads.at(-1)?.[1] ?? sourceDecision ?? scopeDecision;
   last.onsuccess = () => {
     if (scopeDeleted.result === true || sourceDeleted?.result === true) return finish('deleted');
     const decision = (sourceDecision?.result ?? scopeDecision.result) as LineMemoryReplayDecision | undefined;
-    finish(decision?.[2] === true ? 'excluded' : 'include');
+    // A removed or excluded quote keeps its reply as a read-only record, out of memory.
+    const pairBlocked = pairReads.some(([gone, choice]) => gone.result === true
+      || (choice.result as LineMemoryReplayDecision | undefined)?.[2] === true);
+    finish(decision?.[2] === true || pairBlocked ? 'excluded' : 'include');
   };
 }
 
@@ -107,6 +128,10 @@ function stopBlockedReplay(store: IDBObjectStore, row: Receipt, policy: ReplayPo
   return true;
 }
 
+/** Header of one verbatim LINE quotation: the owner's words, or the character's own reply. */
+export const lineQuoteLabel = (row: Pick<Receipt, 'role'>) =>
+  row.role === 'assistant' ? '【LINE 私訊・角色回覆引文】' : '【LINE 私訊・使用者引文】';
+
 const RECEIPT_TTL_MS = 7 * 86400000;
 async function contentDigest(text: string): Promise<string> {
   return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))).join('.');
@@ -114,10 +139,14 @@ async function contentDigest(text: string): Promise<string> {
 
 export async function receive(row: LineOutboxImportRow, scope: string, charId: string, binding: string, importMemory = true) {
   const allowed = row.decision === 'owner-text';
-  const key = JSON.stringify([scope, charId, allowed ? 'event' : 'excluded', allowed ? row.eventId : row.id]);
-  const [tombstoneKey, replayFingerprint, digest] = await Promise.all([
+  // A scoped character reply shares its burst's event ID, so it needs its own receipt kind.
+  const reply = allowed && row.role === 'assistant';
+  const key = JSON.stringify([scope, charId, allowed ? reply ? 'reply' : 'event' : 'excluded', allowed ? row.eventId : row.id]);
+  const [tombstoneKey, replayFingerprint, digest, pairedFingerprint] = await Promise.all([
     tombstoneId(key), stableEventFingerprint(row, charId), allowed && importMemory ? contentDigest(row.content) : undefined,
+    reply ? sourceEventFingerprint(row, charId) : undefined,
   ]);
+  const paired = await pairedQuoteKeys(key, pairedFingerprint);
   return transaction<{id:number; inserted:boolean}>((store, finish) => {
     readReplayPolicy(store, tombstoneKey, replayFingerprint, policy => {
       if (policy === 'deleted') return finish({id: row.id, inserted: false});
@@ -134,11 +163,13 @@ export async function receive(row: LineOutboxImportRow, scope: string, charId: s
             state, digest: excluded ? undefined : digest, original: excluded && importMemory && row.content.length <= 5000 ? row.content : undefined, eventAt: row.createdAt, text: state === 'pending' ? row.content : undefined, expires:state === 'pending' ? Date.now()+RECEIPT_TTL_MS : undefined,
             attempts:0, due:state === 'pending' ? 0 : -1,
             ...(replayFingerprint === undefined ? {} : { replayFingerprint }),
+            ...(reply ? { role: 'assistant' as const } : {}),
+            ...(pairedFingerprint === undefined ? {} : { pairedFingerprint }),
             ...(!allowed && row.displayText !== undefined ? { role: row.role, display: row.displayText } : {}) } satisfies Receipt);
         }
         finish({id:row.id, inserted:!old});
       };
-    });
+    }, paired);
   });
 }
 
@@ -158,7 +189,7 @@ export async function claim(scope: string, charId: string, binding: string): Pro
       req.onsuccess = () => finish(req.result);
     });
     if (!candidate) return undefined;
-    const hash = await tombstoneId(candidate.key);
+    const [hash, paired] = await Promise.all([tombstoneId(candidate.key), pairedQuoteKeys(candidate.key, candidate.pairedFingerprint)]);
     const result = await transaction<Receipt | null>((store, finish) => {
       const req = store.get(candidate.key);
       req.onsuccess = () => {
@@ -174,7 +205,7 @@ export async function claim(scope: string, charId: string, binding: string): Pro
           row.attempts++;
           store.put(row);
           finish(row);
-        });
+        }, paired);
       };
     });
     if (result) return result;
@@ -183,7 +214,8 @@ export async function claim(scope: string, charId: string, binding: string): Pro
 
 /** A restore may add replay decisions while the bridge is confirming its binding over the network. */
 export async function canImportClaimedLineReceipt(job: Receipt) {
-  if (job.replayFingerprint === undefined) return true;
+  const pair = await pairedQuoteKeys(job.key, job.pairedFingerprint);
+  if (job.replayFingerprint === undefined && pair === undefined) return true;
   const scoped = await tombstoneId(job.key);
   return transaction<boolean>((store, finish) => {
     const get = store.get(job.key);
@@ -191,7 +223,7 @@ export async function canImportClaimedLineReceipt(job: Receipt) {
       const row = get.result as Receipt | undefined;
       if (row?.state !== 'running' || row.attempts !== job.attempts || row.binding !== job.binding
         || row.replayFingerprint !== job.replayFingerprint || !row.text) return finish(false);
-      readReplayPolicy(store, scoped, row.replayFingerprint, policy => finish(!stopBlockedReplay(store, row, policy)));
+      readReplayPolicy(store, scoped, row.replayFingerprint, policy => finish(!stopBlockedReplay(store, row, policy)), pair);
     };
   });
 }
@@ -363,6 +395,9 @@ export async function exportLineMemoryTombstones(space = SESSION_SPACE_ID): Prom
       cursor.onsuccess = () => {
         const row = cursor.result?.value as Receipt | undefined;
         if (!row) return;
+        // Event keys only: a reply's opted_out state may be inherited from its paired quote, and
+        // exporting it would freeze that into an exclusion of its own. Replies export only their
+        // explicit replay decisions.
         if (row.state === 'opted_out' && typeof row.original === 'string' && row.eventId
           && row.key === JSON.stringify([row.scope, row.charId, 'event', row.eventId]))
           legacy.push(row.key);
