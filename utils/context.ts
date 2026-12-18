@@ -472,7 +472,7 @@ export const ContextBuilder = {
         // 只在下一轮正常回复里让 char "察觉"到换歌，不触发主动消息。
         recentTrackSwitch?: { songName: string; artists: string } | null,
         // user 刚在音乐 App 里点「一起听」邀请本 char（10 分钟内有效）。
-        // 只在下一轮正常回复里让 char 回一句"来了"，不触发主动消息。
+        // 只在下一轮正常回复里让 char 知道被邀请了、自己决定怎么回，不触发主动消息。
         justInvitedToListen?: boolean,
     ): string => {
         const lines: string[] = [];
@@ -488,7 +488,8 @@ export const ContextBuilder = {
                 if (justInvitedToListen) {
                     // 一起聽是「聽同一首、播到同一個位置」，不是她把耳機塞過來：
                     // 你知道歌名和進度，但聽不到聲音本身。
-                    lines.push(`（${userName || '对方'} 剛邀請你一起聽這首歌 — 你們聽的是同一首、播到同一個位置；你知道歌名和進度，但聽不到聲音。先回一句表示你來了，不用插卡，直接在回覆裡說。）`);
+                    // 不給固定台詞：怎麼回這個邀請由角色自己決定（T-34 擴充拆掉「來了」）。
+                    lines.push(`（${userName || '对方'} 剛邀請你一起聽這首歌 — 你們聽的是同一首、播到同一個位置；你知道歌名和進度，但聽不到聲音。用你自己的方式自然回應這個邀請，不用照固定的話說，也不用插卡。）`);
                 }
             } else {
                 lines.push(`${userName || '对方'} 正在听${songTitle(userListening.songName, userListening.artists)}`);
@@ -622,18 +623,22 @@ export const ContextBuilder = {
 对方现在听的是 YouTube 上的歌。除了上面的一起听 / 收歌单，你还可以用结构化命令操作播放器 —— 每轮最多一个，放在一个 \`\`\`music-tool 代码块里（只写 JSON，别加多余文字）：
 - {"tool": "music_invite_listening"} — 邀请对方一起听当前这首
 - {"tool": "music_suggest_track", "track": {"videoId": "…", "title": "…", "artist": "…"}} — 推荐一首（进队列，不自动切歌）
-- {"tool": "music_queue_track", "track": {"videoId": "…", "title": "…", "artist": "…"}} — 直接排进队列并播放
+- {"tool": "music_queue_track", "track": {"videoId": "…", "title": "…", "artist": "…"}} — 直接排进队列并播放（只用来换别的歌；想一起听正在放的这首用加入，不要再排同一首）
+- {"tool": "music_search_and_play", "query": "歌名＋歌手或风格"} — 想换一首时自己挑一首：搜到就直接放、你跟着一起听（照话题、她的心情、你的口味来选，别随便抓）
 - {"tool": "music_pause"} — 暂停当前播放
 - {"tool": "music_end_session"} — 结束这次一起听
 - {"tool": "music_get_current_track"} — 看当前在放什么
 你只知道歌名、艺人、来源、状态和进度这些信息，听不到声音本身；别假装听到了，也别编造没搜到的歌。
 ` : '';
+        // T-34 擴充：她明確開口邀請時不算「偶尔」，直接加入；加入不重播。
+        const explicitInvite = `例外：对方明确邀你一起听（比如说「一起听」「陪我听这首」）时，就在这一轮用 \`[[MUSIC_ACTION:join]]\` 加入——会接着目前的进度一起听，不会从头放，也不用再把同一首排进队列。加入成功会出「一起听」卡片；没出卡就是没加入，别说成已经在一起听。`;
         if (!canAddToPlaylist) {
             if (isListeningTogether) return ytTools;
             return `### 【音乐互动工具】
 如果你真的想回应对方正在听的这首歌，可以在这一轮**最多一次**插入 \`[[MUSIC_ACTION:join]]\`（放在文本任意位置，会被自动替换为卡片），表示"我也一起听这首"（会亮出"一起听"状态，直到歌曲结束 / 暂停 / 对方主动结束才解除）。
 
 这是偶尔才用的工具，不是每首歌都要回应。绝大多数时候什么都不做、安静陪着才是最自然的反应；只有当你**真的**被这首歌打动、或它恰好贴合此刻的对话气氛时，再插一次卡。不要把它当成"对方在听歌"的默认回礼。
+${explicitInvite}
 ${ytTools}`;
         }
         // 把"加入歌单"那段说明抽出来 — 两种状态都用同一份
@@ -662,6 +667,7 @@ ${ytTools}`;
 ${addUsage}
 
 这些是偶尔才用的工具，不是每首歌都要回应。绝大多数时候什么都不做、安静陪着才是最自然的反应；只有当你**真的**被这首歌打动、或它恰好贴合此刻的对话气氛时，再插一次卡。不要把它当成"对方在听歌"的默认回礼。
+${explicitInvite}
 ${ytTools}`;
     },
 };

@@ -26,6 +26,7 @@ import {
     type MusicToolRuntime,
     type RoleMusicProvider,
 } from './musicTools';
+import { noteMusicActionMiss } from './listenTogether';
 import { CollaborationStore } from '../features/collaboration/store';
 import {
     collaborationFileMessageMetadata,
@@ -76,6 +77,14 @@ export interface MusicActionHooks {
     pausePlayback?: () => void;
     /** 结束这次一起听（清掉伙伴名单 + 会话） */
     endListeningSession?: () => void;
+    /** 这个角色是不是已经在一起听名单里（已在就不再出第二张「一起听」卡） */
+    isListeningWith?: (charId: string) => boolean;
+    /** 这首放起来（或已在放）时把角色加进一起听 */
+    listenTogetherOnTrack?: (charId: string, track: MusicTrack) => void;
+    /** 请对方挑歌：她选好歌就把角色加进一起听 */
+    offerListenPick?: (charId: string) => void;
+    /** 在角色自己的歌单里按 videoId 找一首 */
+    findPlaylistTrack?: (charId: string, videoId: string) => Promise<MusicTrack | null>;
 }
 
 export type CharPlaylistAddResult = { playlistTitle: string; created: boolean; alreadySaved?: boolean } | { refused: 'local-file' };
@@ -404,6 +413,10 @@ export const ChatParser = {
         const MUSIC_TAG_RE = /\[\[MUSIC_ACTION:(join|add|add_new|join_and_add|join_and_add_new)(?:\|([^\]]*))?\]\]/;
         const MUSIC_TAG_GLOBAL_RE = /\[\[MUSIC_ACTION:(?:join|add|add_new|join_and_add|join_and_add_new)(?:\|[^\]]*)?\]\]/g;
         const musicMatch = content.match(MUSIC_TAG_RE);
+        // 这一轮之前角色就已经在一起听名单里了吗？在的话不再插第二张「一起听」卡。
+        const alreadyTogether = !!musicHooks?.isListeningWith?.(charId);
+        // 标签这一轮已经把角色加进一起听（工具那条路就别再插一次卡）
+        let joinedThisTurn = false;
         const savesSearchResult = !!musicTurn?.allowSearchPlaylist && !!pendingMusic && typeof pendingMusic === 'object'
             && ['music_search_and_save', 'music_save_search_result'].includes(String((pendingMusic as { tool?: unknown }).tool));
         if (musicMatch && musicHooks && !savesSearchResult) {
@@ -422,7 +435,15 @@ export const ChatParser = {
                 const fromTurn = musicTurn.currentSong;
                 wantsJoin = !!(live && fromTurn && live.songId === fromTurn.songId && live.videoId === fromTurn.videoId);
                 if (!wantsJoin && wantsAdd) intent = 'add';
+                if (!wantsJoin) {
+                    // 回覆已經寫了「一起聽」，但歌換了／停了 —— 記下來，下一輪讓角色自己更正
+                    noteMusicActionMiss(charId, '加入一起聽', fromTurn
+                        ? '你寫這則回覆時，她已經換了歌或停掉了'
+                        : '當時播放器裡沒有歌');
+                }
             }
+            // 已經在一起聽了：再插一張「一起聽」卡會重複，收歌的部分照做
+            if (wantsJoin && alreadyTogether && intent === 'join_and_add') intent = 'add';
 
             let target: AddSongTarget | undefined;
             if (wantsAdd) {
@@ -447,6 +468,7 @@ export const ChatParser = {
                 let refusedLocalFile = false;
                 if (wantsJoin) {
                     musicHooks.joinListeningTogether(charId);
+                    joinedThisTurn = true;
                 }
                 if (wantsAdd) {
                     try {
@@ -476,11 +498,17 @@ export const ChatParser = {
                             playlistCreated = added.created;
                         }
                     } catch { replyRun?.check(); /* 忽略 */ }
-
+                    if (refusedLocalFile) {
+                        noteMusicActionMiss(charId, '收進歌單', '這首是她本地導入的歌，角色歌單不收');
+                    } else if (addedToPlaylistTitle === undefined && alreadySavedTitle === undefined) {
+                        noteMusicActionMiss(charId, '收進歌單', '沒有加成');
+                    }
                 }
                 // 没收进歌单就不说收了：卡片只剩「一起听」，单纯收歌的整张卡不出，免得卡片和提示跟事实对不上
+                // 已经在一起听的角色不再出「一起听」卡（避免同一段一起听刷出好几张）
+                const showJoin = wantsJoin && !alreadyTogether;
                 const shownIntent = wantsAdd && addedToPlaylistTitle !== undefined
-                    ? intent : wantsJoin ? 'join' : null;
+                    ? intent : showJoin ? 'join' : null;
                 if (shownIntent) {
                     await replyStep(async () => persist({
                         charId,
@@ -515,6 +543,7 @@ export const ChatParser = {
                     '[MusicAction] 既没有冻结的歌、也取不到"正在听"快照，这条音乐动作跳过:',
                     { charId, verb, args, messageTimestamp },
                 );
+                noteMusicActionMiss(charId, verb.startsWith('join') ? '加入一起聽' : '收進歌單', '當時播放器裡沒有歌');
             }
             content = content.replace(musicMatch[0], '').trim();
             // 同类 tag 全清，防止 LLM 一条消息里插多次
@@ -529,14 +558,18 @@ export const ChatParser = {
         // 也不谎报成功（toast 提示 + 记 log）。角色只能读到元数据，听不到声音。
         if (musicBlocks.raws.length > 0) {
             const raw = pendingMusic as Record<string, unknown> | null;
+            const toolLabel = musicToolMissLabel((raw as { tool?: unknown } | null)?.tool);
             if (raw && (raw as any).__parseError) {
                 console.warn('[MusicTool] music-tool 代码块 JSON 写坏了，已丢弃');
+                noteMusicActionMiss(charId, toolLabel, '音樂指令格式寫壞了，沒有執行');
             } else {
                 const parsed = parseMusicToolCommand(raw);
                 if (!parsed.ok) {
                     console.warn('[MusicTool] 音乐工具命令校验失败，已丢弃:', parsed.error);
+                    noteMusicActionMiss(charId, toolLabel, '音樂指令不完整，沒有執行');
                 } else if (!musicHooks) {
                     console.warn('[MusicTool] 没有音乐上下文，音乐工具命令已丢弃');
+                    noteMusicActionMiss(charId, toolLabel, '這裡用不了播放器');
                 } else {
                     recordMusicToolEvent(parsed.command.tool, 'requested');
                     // music_invite_listening 的 charId 可省：这里填入当前聊天的角色 id
@@ -578,6 +611,11 @@ export const ChatParser = {
                             return musicHooks.queueYoutubeTrack(track, opts);
                         },
                         inviteListening: (charId) => musicHooks.joinListeningTogether(charId),
+                        listenTogetherOnTrack: musicHooks.listenTogetherOnTrack,
+                        offerPick: musicHooks.offerListenPick,
+                        findPlaylistTrack: musicHooks.findPlaylistTrack
+                            ? (cid, videoId) => replyStep(() => musicHooks.findPlaylistTrack!(cid, videoId))
+                            : undefined,
                         pausePlayback: () => {
                             if (!musicHooks.pausePlayback) throw new Error('音乐上下文不可用（缺 pausePlayback）');
                             musicHooks.pausePlayback();
@@ -593,6 +631,36 @@ export const ChatParser = {
                     ));
                     if (result.status === 'failed') {
                         addToast(`音乐工具失败：${result.detail || command.tool}`, 'error');
+                        noteMusicActionMiss(charId, toolLabel, result.detail || '沒有做成');
+                    } else if (command.tool === 'music_invite_listening' && !alreadyTogether && !joinedThisTurn
+                        && command.charId === charId) {
+                        // 角色用工具加入：和标签那条路一样留一张「一起听」卡，聊天记录才对得上播放器
+                        const snap = musicTurn?.currentSong ?? musicHooks.getListeningSnapshot();
+                        if (snap) {
+                            await replyStep(async () => persist({
+                                charId, role: 'assistant', type: 'music_card', content: '[音乐卡片]',
+                                metadata: { intent: 'join', song: snap },
+                            }));
+                        }
+                        addToast(`${charName} 和你一起听`, 'info');
+                    } else if (result.playedTrack) {
+                        // 角色自己挑歌放：出一张「一起听」卡（和加入一样），聊天记录才对得上播放器
+                        const track = result.playedTrack;
+                        const song = musicTrackToSong(track);
+                        await replyStep(async () => persist({
+                            charId, role: 'assistant', type: 'music_card', content: '[音乐卡片]',
+                            metadata: {
+                                intent: 'join',
+                                song: {
+                                    songId: song.id, name: song.name, artists: song.artists, album: song.album,
+                                    albumPic: song.albumPic, duration: song.duration, fee: song.fee,
+                                    source: 'youtube', videoId: track.videoId,
+                                },
+                            },
+                        }));
+                        addToast(`${charName} 放了《${track.title}》，和你一起听`, 'info');
+                    } else if (command.tool === 'music_offer_pick') {
+                        addToast(`选好歌，${charName} 就会和你一起听`, 'info');
                     } else if (result.sharedAppleUrl) {
                         await replyStep(() => persist({ charId, role: 'assistant', type: 'text', content: result.sharedAppleUrl! }));
                     } else if (result.savedTrack) {
@@ -863,5 +931,25 @@ export const ChatParser = {
         return lineChunks
             .map(restoreVoice)
             .filter(c => c.length > 0);
+    }
+}
+
+/** music-tool 失败时，提示词里怎么称呼这个动作（给下一轮的更正提示用） */
+function musicToolMissLabel(tool: unknown): string {
+    switch (tool) {
+        case 'music_invite_listening': return '加入一起聽';
+        case 'music_queue_track': return '放歌';
+        case 'music_suggest_track': return '推薦歌';
+        case 'music_pause': return '暫停';
+        case 'music_end_session': return '結束一起聽';
+        case 'music_search': return '搜歌';
+        case 'music_search_and_save':
+        case 'music_save_search_result': return '收藏歌';
+        case 'music_share_apple_result': return '分享歌';
+        case 'music_get_current_track': return '看現在放的歌';
+        case 'music_search_and_play':
+        case 'music_play': return '放歌一起聽';
+        case 'music_offer_pick': return '請她挑歌';
+        default: return '用音樂功能';
     }
 }

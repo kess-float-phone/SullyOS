@@ -34,6 +34,7 @@ import { DB } from './db';
 import { readAssistantThinking, splitInlineThinking } from './assistantThinking';
 import { extractContractDirectives } from './contractDirective';
 import { ChatParser, type AddSongTarget, type CharPlaylistAddResult, type FrozenMusicSong, type MusicTurnContext } from './chatParser';
+import type { MusicTrack } from './youtubeMusic';
 import type { CharPlaylistSong } from '../types';
 import { resolveCharTimeZone } from './timezone';
 import { NotionManager, FeishuManager, XhsNote } from './realtimeContext';
@@ -541,6 +542,14 @@ export interface PostProcessMusicHooks {
     pausePlayback?: () => void;
     /** 结束这次一起听（清掉伙伴名单 + 会话） */
     endListeningSession?: () => void;
+    /** 这个角色此刻是不是已经在一起听名单里（避免重复出「一起听」卡） */
+    isListeningWith?: (charId: string) => boolean;
+    /** 这首放起来（或已在放）时把角色加进一起听 */
+    listenTogetherOnTrack?: (charId: string, track: MusicTrack) => void;
+    /** 请对方挑歌：她选好歌就把角色加进一起听 */
+    offerListenPick?: (charId: string) => void;
+    /** 在角色自己的歌单里按 videoId 找一首 */
+    findPlaylistTrack?: (charId: string, videoId: string) => Promise<MusicTrack | null>;
 }
 
 export interface PostProcessHooks {
