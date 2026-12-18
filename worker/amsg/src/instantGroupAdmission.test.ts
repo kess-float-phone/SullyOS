@@ -1,9 +1,12 @@
+import 'fake-indexeddb/auto';
 import { createRequire } from 'node:module';
 import { createD1Adapter, decryptFromStorage, deriveUserEncryptionKey, encryptForStorage, runScheduledTick } from '@rei-standard/amsg-server/cloudflare';
 import { expect, it, vi } from 'vitest';
 import worker, { InstantTickDO } from './index';
 import { createInstantGroupAdmission, INSTANT_GROUP_ADMISSION_SCHEMA, type GroupRoundRequest } from './instantGroupAdmission';
 import { packInstantGroupContext } from '../../../utils/instantGroupContext';
+import { replayInstantGroupOutbox } from '../../../utils/instantGroupOutboxReplay';
+import { commitGroupChange, editGroupJournal, GROUP_PROFILE_STORE, ISOLATED_GROUP_JOURNAL } from '../../../utils/groupChat/groupLifecycle';
 import { AMSG_BUNDLE_VERSION } from '../../../utils/amsgBundleVersion';
 import { createInstantGroupInputCipher, digestInstantGroupInput } from './instantGroupInput';
 import { INSTANT_GROUP_INPUT_NAMESPACE } from './instantGroupSchedule';
@@ -283,6 +286,55 @@ it('publishes all validated stages once through native outbox, with original ord
     f.advance(7 * day);
     expect(await device.completeStagedRound(...args)).toEqual({ code: 'gone' });
   } finally { f.sqlite.close(); }
+});
+
+it('round-trips the actual encrypted Worker result into scoped IndexedDB before native ACK', async () => {
+  const f = fixture();
+  const idb = await new Promise<IDBDatabase>((resolve, reject) => {
+    const req = indexedDB.open('isolated-worker-group-replay-' + crypto.randomUUID());
+    req.onupgradeneeded = () => {
+      req.result.createObjectStore(GROUP_PROFILE_STORE, { keyPath: 'id' });
+      req.result.createObjectStore(ISOLATED_GROUP_JOURNAL, { keyPath: 'key' });
+      req.result.createObjectStore('messages', { keyPath: 'id', autoIncrement: true }).createIndex('groupId', 'groupId');
+    };
+    req.onerror = () => reject(req.error);
+    req.onsuccess = () => resolve(req.result);
+  });
+  try {
+    const { device, request, taskId } = await leasedContextFixture(f);
+    const lease = (await device.claimLease(owner, groupId, request.roundId))!;
+    const scope = { owner, spaceId: 'synthetic-app', workerUrl: 'https://fixture.invalid', generation: 1 };
+    const group = { id: groupId, name: '合成群組', members: ['a', 'b', 'c'] };
+    await commitGroupChange(idb, { kind: 'save', group }, scope);
+    await editGroupJournal(idb, scope, groupId, entry => ({
+      result: true, entry: { ...entry, baseVersion: 'base-1', syncedRevision: entry.localRevision },
+    }));
+    await new Promise<void>((resolve, reject) => {
+      const tx = idb.transaction('messages', 'readwrite');
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+      tx.objectStore('messages').add({ id: 1, groupId, timestamp: start, role: 'user', type: 'text', content: '合成群聊內容' });
+    });
+    const args = [owner, groupId, request.roundId, lease.generation, taskId] as const;
+    expect(await device.saveLeasedStage(...args, stageTexts('合成群回覆'))).toEqual({ code: 'staged', ordinal: 1 });
+    expect(await device.completeStagedRound(...args)).toMatchObject({ code: 'completed' });
+    const row = f.sqlite.prepare('SELECT message_id, payload, created_at FROM message_outbox').get();
+    const packet = { id: row.message_id, createdAt: row.created_at,
+      payload: JSON.parse(await decryptFromStorage(row.payload, await deriveUserEncryptionKey(owner, f.masterKey))) };
+    const native = createD1Adapter(f.db);
+    const current = () => ({ db: idb, scope, deployment, epoch: 'scope-1' });
+    const ack = vi.fn(async (ids: string[]) => {
+      const records = await new Promise<unknown[]>(resolve => {
+        const req = idb.transaction('messages').objectStore('messages').getAll();
+        req.onsuccess = () => resolve(req.result);
+      });
+      expect(records).toMatchObject([{ content: '合成群聊內容' }, { groupId, content: '合成群回覆', charId: 'a' }]);
+      await native.ackOutboxMessages!(owner, ids, f.now());
+    });
+    expect(await replayInstantGroupOutbox(current, packet, ack)).toEqual({ code: 'applied', ack: 'confirmed' });
+    expect(await replayInstantGroupOutbox(current, packet, ack)).toEqual({ code: 'already_applied', ack: 'confirmed' });
+    expect(f.sqlite.prepare('SELECT acked_at FROM message_outbox').get()).toEqual({ acked_at: f.now() });
+  } finally { idb.close(); f.sqlite.close(); }
 });
 
 it.each(['cancel', 'physical-stage-replacement'] as const)('rejects %s immediately before atomic final publish', async race => {

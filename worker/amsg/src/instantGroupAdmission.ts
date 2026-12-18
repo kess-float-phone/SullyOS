@@ -1,5 +1,5 @@
 import { createD1Adapter, decryptFromStorage, decryptPayload, deriveUserEncryptionKey, encryptForStorage, encryptPayload, kickInstantTick } from '@rei-standard/amsg-server/cloudflare';
-import { INSTANT_GROUP_PROTOCOL_V1 } from '../../../utils/instantGroupProtocol';
+import { INSTANT_GROUP_PROTOCOL_V1, instantGroupAnchorMaterial } from '../../../utils/instantGroupProtocol';
 import { splitGroupPlainText } from '../../../utils/groupChat/parse';
 import { unpackInstantGroupContext } from '../../../utils/instantGroupContext';
 import { INSTANT_GROUP_INPUT_NAMESPACE, INSTANT_GROUP_STATE_ROW_BYTES, instantGroupScheduleStatements, prepareInstantGroupSchedule } from './instantGroupSchedule';
@@ -489,9 +489,7 @@ export function createInstantGroupAdmission(db: AdmissionDb, options: {
         splitGroupPlainText(content).map(text => ({ charId, content: text })));
       if (bubbles.length > 128) return { code: 'invalid_stage' } as const;
       const messages = bubbles.map((bubble, index) => ({ ...bubble, ordinal: index + 1 }));
-      const anchorDigest = await digestInstantGroupInput(JSON.stringify([
-        anchor.id, anchor.time, anchor.role, anchor.charId, anchor.text,
-      ]));
+      const anchorDigest = await digestInstantGroupInput(instantGroupAnchorMaterial(anchor.id, anchor.time, anchor.role, anchor.charId, anchor.text));
       const userKey = await deriveUserEncryptionKey(owner, options.masterKey);
       const cloudOwner = { type: 'group', id: await digestInstantGroupInput(JSON.stringify([deployment, groupId])) };
       const encryptedCloudMetadata = await encryptForStorage(JSON.stringify({
