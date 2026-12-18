@@ -622,10 +622,15 @@ export const processBurstRows = async (
     userContents.push(label ? labelContent(media.content, label) : media.content);
     userSummaries.push(labeledSummary(row, media.summary));
   }
-  const dmHistory = env.LINE_MEMORY_CUTOVER_MS !== undefined ? [] : route?.origin === 'line_dm'
-    ? (await readVerifiedOwnerDmHistory(env.DB, characterId, ownerUserId!, rows.map(row => row.id)))
+  // Owner 1:1 continuity comes from verified owner-DM outbox rows whatever the activity flag,
+  // after the cutover when one is set. Group, room and other senders' text never enters it.
+  const ownerDm = route ? route.origin === 'line_dm'
+    : !!ownerUserId && rows.every(row => activityLineRoute(row, env, ownerUserId)?.origin === 'line_dm');
+  const cutover = readCutover(env);
+  const dmHistory = ownerDm && cutover !== null
+    ? (await readVerifiedOwnerDmHistory(env.DB, characterId, ownerUserId!, rows.map(row => row.id), 30, cutover ?? 0))
         .map(message => ({ role: message.role, content: message.content, timestamp: message.created_at }))
-    : route ? [] : snapshot.recentMessages;
+    : route || cutover !== undefined ? [] : snapshot.recentMessages;
   const incoming: ContextMessage[] = userContents.map(content => ({ role: 'user', content }));
   const messages = route?.origin === 'line_group'
     ? groupActivityMessages(env, incoming)

@@ -17,7 +17,7 @@ const context: ExecutionContext = { waitUntil() {}, passThroughOnException() {} 
 const begin = '剛沖完澡出來。';
 const done = '復測報告也看完了。';
 
-async function setup() {
+async function setup(envOverrides: Partial<LineEnv> = {}) {
   const sqlite = new DatabaseSync(':memory:');
   const db: SqlExecutor = {
     prepare(sql) {
@@ -36,6 +36,7 @@ async function setup() {
     LINE_OWNER_USER_ID: owner, LINE_PROVIDER_ENCRYPTION_KEY: btoa('01234567890123456789012345678901'),
     LINE_PROVIDER_ALLOWED_ORIGINS: 'https://juziqishui.org', LINE_ACTIVITY_ENABLED: 'true',
     LINE_ACTIVITY_GROUP_IDS: group, LINE_ACTIVITY_GROUP_PERSONA: 'PUBLIC-CHARACTER-FIXTURE',
+    ...envOverrides,
   };
   await ensureSchema(db);
   await setBotConfigFields(db, { character_id: char }, at('09:00'));
@@ -50,6 +51,7 @@ async function setup() {
   } satisfies LineSnapshot, at('09:00'));
   const guardLogs: string[] = [];
   const prompts: string[] = [], sent: { to: string; text: string }[] = [];
+  const requests: Array<Array<{ role: string; content: unknown }>> = [];
   async function process(id: string, hhmm: string, source: 'user' | 'group', answer: string | ((prompt: string) => string),
     opts: { groupId?: string; legacyTarget?: boolean; pushFail?: boolean; beforeSend?: () => Promise<void>; stage?: 'sending'|'generated'; persisted?: string } = {}) {
     const raw = { source: source === 'user' ? { type: 'user', userId: owner }
@@ -71,6 +73,7 @@ async function setup() {
       const body = JSON.parse(String(init?.body));
       if (url.pathname.endsWith('/chat/completions')) {
         prompts.push(body.messages[0].content);
+        requests.push(body.messages);
         return Response.json({ choices: [{ message: { content: typeof answer === 'function' ? answer(body.messages[0].content) : answer } }] });
       }
       if (url.pathname === '/v2/bot/message/push') {
@@ -96,7 +99,7 @@ async function setup() {
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     }), env, context,
   );
-  return { db, sqlite, process, request, prompts, sent, env, guardLogs };
+  return { db, sqlite, process, request, prompts, requests, sent, env, guardLogs };
 }
 
 describe('LINE Worker activity continuity, production entrypoint with isolated SQL + mock LINE/LLM', () => {
@@ -274,4 +277,51 @@ describe('LINE Worker activity continuity, production entrypoint with isolated S
       expect(await (await f.request(path)).json()).toEqual({ ok: true, facts: [] });
     } finally { f.sqlite.close(); }
   });
+
+  describe('owner 1:1 continuity reads verified LINE history whatever the activity flag', () => {
+    const turns = (f: Awaited<ReturnType<typeof setup>>) =>
+      f.requests.at(-1)!.slice(1).map(m => String(m.content)).join('\n');
+
+    it('activity off: an hour later the DM prompt still carries the earlier owner turn', async () => {
+      const f = await setup({ LINE_ACTIVITY_ENABLED: 'false' });
+      try {
+        await f.process('k1', '12:11', 'user', '鑰匙放管理室給同事了。');
+        await f.process('k2', '13:11', 'user', '在管理室。');
+        expect(turns(f)).toContain('鑰匙放管理室給同事了。');
+        expect(turns(f)).not.toContain('PRIVATE-SNAPSHOT-FIXTURE');
+      } finally { f.sqlite.close(); }
+    });
+
+    it('cutover set: rows after it are carried, rows before it never come back', async () => {
+      const f = await setup({ LINE_MEMORY_CUTOVER_MS: String(at('12:30')) });
+      try {
+        await f.process('c1', '12:11', 'user', '這句在分界之前。');
+        await f.process('c2', '12:41', 'user', '這句在分界之後。');
+        await f.process('c3', '13:11', 'user', '好。');
+        expect(turns(f)).toContain('這句在分界之後。');
+        expect(turns(f)).not.toContain('這句在分界之前。');
+      } finally { f.sqlite.close(); }
+    });
+
+    it('a malformed cutover keeps history empty rather than guessing a boundary', async () => {
+      const f = await setup({ LINE_MEMORY_CUTOVER_MS: 'soon', LINE_ACTIVITY_ENABLED: 'false' });
+      try {
+        await f.process('m1', '12:11', 'user', '前一輪回覆。');
+        await f.process('m2', '13:11', 'user', '好。');
+        expect(turns(f)).not.toContain('前一輪回覆。');
+      } finally { f.sqlite.close(); }
+    });
+
+    it('group text from the owner never enters the private DM history', async () => {
+      const f = await setup({ LINE_ACTIVITY_ENABLED: 'false' });
+      try {
+        await f.process('g1', '12:05', 'group', 'GROUP-ONLY-REPLY');
+        await f.process('d1', '12:11', 'user', '私訊回覆。');
+        await f.process('d2', '13:11', 'user', '好。');
+        expect(turns(f)).toContain('私訊回覆。');
+        expect(turns(f)).not.toContain('GROUP-ONLY-REPLY');
+      } finally { f.sqlite.close(); }
+    });
+  });
 });
+

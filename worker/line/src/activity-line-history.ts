@@ -15,14 +15,15 @@ const verifiedOwnerDm = `
 `;
 
 export async function readVerifiedOwnerDmHistory(
-  db: SqlExecutor, characterId: string, ownerId: string, excludeEventIds: readonly string[], limit = 30,
+  db: SqlExecutor, characterId: string, ownerId: string, excludeEventIds: readonly string[], limit = 30, sinceMs = 0,
 ): Promise<LineOutboxRow[]> {
   const excluded = excludeEventIds.slice(0, 10);
   const exclusion = excluded.length ? `AND o.line_event_id NOT IN (${excluded.map(() => '?').join(',')})` : '';
+  // sinceMs keeps the memory cutover: rows written before it never re-enter a prompt.
   const { results } = await db.prepare(
     `SELECT o.* FROM line_sync_outbox o LEFT JOIN line_inbox i ON i.id = o.line_event_id
-     WHERE ${verifiedOwnerDm} ${exclusion} ORDER BY o.created_at DESC, o.id DESC LIMIT ?`,
-  ).bind(characterId, ownerId, ...excluded, limit).all<LineOutboxRow>();
+     WHERE ${verifiedOwnerDm} AND o.created_at > ? ${exclusion} ORDER BY o.created_at DESC, o.id DESC LIMIT ?`,
+  ).bind(characterId, ownerId, sinceMs, ...excluded, limit).all<LineOutboxRow>();
   return results.reverse();
 }
 

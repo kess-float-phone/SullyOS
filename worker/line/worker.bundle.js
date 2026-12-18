@@ -884,13 +884,13 @@ var verifiedOwnerDm = `
       ELSE 0 END)
   )
 `;
-async function readVerifiedOwnerDmHistory(db, characterId, ownerId, excludeEventIds, limit = 30) {
+async function readVerifiedOwnerDmHistory(db, characterId, ownerId, excludeEventIds, limit = 30, sinceMs = 0) {
   const excluded = excludeEventIds.slice(0, 10);
   const exclusion = excluded.length ? `AND o.line_event_id NOT IN (${excluded.map(() => "?").join(",")})` : "";
   const { results } = await db.prepare(
     `SELECT o.* FROM line_sync_outbox o LEFT JOIN line_inbox i ON i.id = o.line_event_id
-     WHERE ${verifiedOwnerDm} ${exclusion} ORDER BY o.created_at DESC, o.id DESC LIMIT ?`
-  ).bind(characterId, ownerId, ...excluded, limit).all();
+     WHERE ${verifiedOwnerDm} AND o.created_at > ? ${exclusion} ORDER BY o.created_at DESC, o.id DESC LIMIT ?`
+  ).bind(characterId, ownerId, sinceMs, ...excluded, limit).all();
   return results.reverse();
 }
 async function listVerifiedOwnerDmOutbox(db, characterId, ownerId, sinceMs, limit = 100, after) {
@@ -5801,7 +5801,9 @@ var processBurstRows = async (env, rows, deps = {}) => {
     userContents.push(label ? labelContent(media.content, label) : media.content);
     userSummaries.push(labeledSummary(row, media.summary));
   }
-  const dmHistory = env.LINE_MEMORY_CUTOVER_MS !== void 0 ? [] : route?.origin === "line_dm" ? (await readVerifiedOwnerDmHistory(env.DB, characterId, ownerUserId, rows.map((row) => row.id))).map((message) => ({ role: message.role, content: message.content, timestamp: message.created_at })) : route ? [] : snapshot.recentMessages;
+  const ownerDm = route ? route.origin === "line_dm" : !!ownerUserId && rows.every((row) => activityLineRoute(row, env, ownerUserId)?.origin === "line_dm");
+  const cutover = readCutover(env);
+  const dmHistory = ownerDm && cutover !== null ? (await readVerifiedOwnerDmHistory(env.DB, characterId, ownerUserId, rows.map((row) => row.id), 30, cutover ?? 0)).map((message) => ({ role: message.role, content: message.content, timestamp: message.created_at })) : route || cutover !== void 0 ? [] : snapshot.recentMessages;
   const incoming = userContents.map((content) => ({ role: "user", content }));
   const messages = route?.origin === "line_group" ? groupActivityMessages(env, incoming) : buildLineCharacterRequest({ ...snapshot, recentMessages: dmHistory }, [
     ...dmHistory.map((m) => ({ role: m.role, content: m.content })),
