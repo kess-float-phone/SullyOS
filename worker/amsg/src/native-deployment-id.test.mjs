@@ -23,7 +23,7 @@ async function bind(client) {
 test('native capabilities can carry a scoped deployment ID without a new SDK route', async (t) => {
  const oldFetch = globalThis.fetch;
  t.after(()=>{ globalThis.fetch = oldFetch; });
- let serverToken='fixture-token', deploymentId=idA, extraProof=null;
+ let serverToken='fixture-token', deploymentId=idA, extraProof=null, identityEnabled=true;
  const reqs = [];
  const client=(serverToken)=>new ReiClient({baseUrl:'https://fixture.invalid',userId:owner,serverToken});
  globalThis.fetch=async (url, init)=>{
@@ -32,7 +32,7 @@ test('native capabilities can carry a scoped deployment ID without a new SDK rou
    const native=createSingleUserServer({db:{},masterKey:'01'.repeat(32),serverToken});
    reqs.push(route);
    const result=route==='/get-user-key' ? await native.handlers.getUserKey.GET(url,headers) : await native.handlers.capabilities.GET(url,headers);
-   const authProof = route==='/capabilities' && result.status===200 && result.body.success===true
+   const authProof = identityEnabled && route==='/capabilities' && result.status===200 && result.body.success===true
      && typeof serverToken==='string' && serverToken.length>0 && VALID_ID.test(deploymentId);
    const body=authProof ? {...result.body,features:[...result.body.features,DEPLOYMENT_PREFIX+deploymentId,...(extraProof ? [extraProof] : [])]} : result.body;
    return Response.json(body,{status:result.status,headers:{'Cache-Control':'no-store'}});
@@ -47,9 +47,16 @@ test('native capabilities can carry a scoped deployment ID without a new SDK rou
  });
  await t.test('wrong credential rejected by native handler',async()=>{
   await assert.rejects(bind(client('fixture-wrong')));
+  await assert.rejects(client('fixture-wrong').getCapabilities());
  });
  await t.test('legacy server with no configured token publishes no identity',async()=>{
   serverToken=''; assert.equal(await bind(client('')),null);
+ });
+ await t.test('configured identity is not advertised until the isolated feature is enabled',async()=>{
+  serverToken='fixture-token'; identityEnabled=false;
+  assert.equal(await bind(client(serverToken)),null);
+  identityEnabled=true;
+  assert.equal((await bind(client(serverToken))).deploymentId,idB);
  });
  await t.test('missing or duplicate proof does not create a usable binding',async()=>{
   serverToken='fixture-token'; deploymentId=''; assert.equal(await bind(client(serverToken)),null);
