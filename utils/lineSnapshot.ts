@@ -8,6 +8,7 @@
 // locationContext 根本不组。角色档也只投影白名单
 // （见 buildLineSnapshotChar），不再整包 spread。
 import { ContextBuilder } from './context';
+import { LINE_RECORD_CHANGED_EVENT } from './lineChatDisplay';
 import { resolveDialogueApi } from './characterApi';
 import { getLastInnerState } from './emotionState';
 import { getCachedUserHolidayReminder } from './userHolidays';
@@ -423,6 +424,8 @@ export const syncLineMessages = async (
     },
     recordImportCursor: cursor => recordLineImportCursor(scope, characterId, cursor),
   });
+  // 私聊的 LINE 折疊列讀同一份收件紀錄；有新紀錄就請它重讀（只讀，不寫私聊）。
+  if (result.saved) globalThis.dispatchEvent?.(new Event(LINE_RECORD_CHANGED_EVENT));
   if (memoryConfig().memoryImportEnabled !== false)
     await runLineMemoryBridge(characterId, scope, version, async () =>
       memoryConfig().memoryImportEnabled !== false && (await readScope()) === scope && memoryConfig().memoryImportEnabled !== false);
