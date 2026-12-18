@@ -119,7 +119,7 @@ const LINE_API = 'https://api.line.me';
 const CORS_HEADERS: Record<string, string> = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-  'Access-Control-Allow-Headers': 'Authorization, Content-Type',
+  'Access-Control-Allow-Headers': 'Authorization, Content-Type, X-Memory-Binding',
   'Access-Control-Max-Age': '86400',
 };
 

@@ -302,6 +302,7 @@ const failingPushFetch = (counter: { juzi: number; line: number }) =>
 describe('記憶互通 delta-only upsert', () => {
     it('新記憶 upserted、重複 skipped、修正 updated、刪除標記', async () => {
         const { adapter } = makeDb();
+        await seedOwner(adapter);
         const item = { id: 'mem-1', kind: 'fact', source: 'line', content: '她喜歡蘋果' };
         const r1 = await upsertMemoryItems(adapter, [item], NOW_DAY);
         expect(r1.upserted).toBe(1);
@@ -319,6 +320,7 @@ describe('記憶互通 delta-only upsert', () => {
 
     it('kind／source 不合法進 errors；拉取只拿 since 之後的', async () => {
         const { adapter } = makeDb();
+        await seedOwner(adapter);
         const r = await upsertMemoryItems(adapter, [
             { id: 'm-a', kind: 'fact', source: 'line', content: '第一條' },
             { id: 'm-b', kind: 'verbatim', source: 'line', content: '逐字對話不該進來' },
@@ -333,6 +335,7 @@ describe('記憶互通 delta-only upsert', () => {
 
     it('群組朋友的話帶 speaker 標示、照樣存（背景 only）', async () => {
         const { adapter } = makeDb();
+        await seedOwner(adapter);
         await upsertMemoryItems(adapter, [
             { id: 'm-g', kind: 'fact', source: 'line', content: '林曵說艦隊週五演習', speaker: '林曵' },
         ], NOW_DAY);
@@ -705,6 +708,30 @@ describe('主動發送寫回 outbox（App 才知道他發過）', () => {
     });
 });
 
+describe('T-52 主動訊息使用開始時的記憶綁定', () => {
+    it('模型生成途中更換擁有者時，不顯示舊草稿、不送給新擁有者', async () => {
+        const { adapter } = makeDb();
+        await seedSnapshot(adapter);
+        await seedOwner(adapter);
+        await setProactiveEnabled(adapter, true);
+        await upsertMemoryItems(adapter, [{ id: 'old-owner', kind: 'fact', source: 'line', content: 'fixture old owner' }], NOW_DAY);
+        const env = { DB: adapter, LINE_CHANNEL_ACCESS_TOKEN: 'fixture-only', LINE_PROVIDER_ALLOWED_ORIGINS: 'https://juziqishui.org',
+            LINE_PROVIDER_ENCRYPTION_KEY: btoa('01234567890123456789012345678901') } as unknown as ProactiveEnv;
+        const counter = { juzi: 0, line: 0 };
+        const fake = modelFetch(JSON.stringify({ decision: 'send', kind: 'remember', draft: 'fixture old owner', reason: 'fixture' }), counter);
+        const switchingFetch: typeof fetch = async (input, init) => {
+            if (String(input).includes('juziqishui.org')) {
+                expect(String(init?.body)).toContain('fixture old owner');
+                await setBotConfigFields(adapter, { owner_user_id: 'U-new' }, NOW_DAY + 1);
+            }
+            return fake(input, init);
+        };
+        expect(await runProactive(env, {}, { fetchFn: switchingFetch, now: () => NOW_DAY, retryDelays: [] }))
+            .toMatchObject({ reason: 'memory_binding_changed', draft: null, sent: false });
+        expect(counter).toEqual({ juzi: 1, line: 0 });
+    });
+});
+
 describe('HTTP 路由 /memory-sync 與 /proactive-config', () => {
     it('沒 token 回 401；有 token 可推可拉；cap 可改', async () => {
         const { adapter } = makeDb();
@@ -715,14 +742,21 @@ describe('HTTP 路由 /memory-sync 與 /proactive-config', () => {
 
         const token = { headers: { Authorization: 'Bearer tok-123', 'Content-Type': 'application/json' } };
         const envWithToken = { ...env, LINE_WORKER_TOKEN: 'tok-123' } as unknown as ProactiveEnv;
+        await seedOwner(adapter);
+        const oldRequest = await handleProactiveRequest(new Request('https://w/memory-sync', token), envWithToken);
+        expect(oldRequest?.status).toBe(428);
+        expect(await oldRequest!.json()).toMatchObject({ error: { code: 'binding_version_required' } });
+        const metadata = await handleProactiveRequest(new Request('https://w/memory-sync/binding', token), envWithToken);
+        const { bindingVersion } = await metadata!.json();
+        const scoped = { headers: { ...token.headers, 'X-Memory-Binding': bindingVersion } };
         const push = await handleProactiveRequest(
-            new Request('https://w/memory-sync', { method: 'POST', headers: token.headers, body: JSON.stringify({ items: [{ id: 'm-1', kind: 'unfinished', source: 'line', content: '答應她週末一起看電影' }] }) }), envWithToken);
+            new Request('https://w/memory-sync', { method: 'POST', headers: scoped.headers, body: JSON.stringify({ items: [{ id: 'm-1', kind: 'unfinished', source: 'line', content: '答應她週末一起看電影' }] }) }), envWithToken);
         expect(push?.status).toBe(200);
         const pushed = await push!.json() as { upserted: number };
         expect(pushed.upserted).toBe(1);
 
         const pull = await handleProactiveRequest(
-            new Request('https://w/memory-sync?since=0', { method: 'GET', headers: token.headers }), envWithToken);
+            new Request('https://w/memory-sync?since=0', { method: 'GET', headers: scoped.headers }), envWithToken);
         const pulled = await pull!.json() as { items: Array<{ content: string }> };
         expect(pulled.items).toHaveLength(1);
         expect(pulled.items[0].content).toBe('答應她週末一起看電影');

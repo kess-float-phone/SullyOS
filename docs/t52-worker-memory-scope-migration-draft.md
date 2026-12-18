@@ -20,3 +20,12 @@
 - 候選遷移：先把舊 `memory_items` 留在隔離的 legacy/quarantine 表，原表名建立具複合主鍵且欄位非空的新表；不將任何無法證明原始綁定的舊列寫入新版，不刪舊表或舊資料。此為同一條 Worker 記憶路徑換表，非第二個可用記憶系統。執行前先確認 D1 支援的原子遷移方式、索引命名與 schema 探測。正式切換不可讓舊 Worker 與 scoped 表同時提供記憶讀寫，否則舊版本仍會無條件讀整張表；回滾需先停用受影響的記憶讀寫，不直接退到未限定範圍的舊程式，不還原舊資料可見性。由 Caleb 審查並處理正式切換。
 - 隔離驗收：同 ID 跨角色／世代並存、A→B→A、兩次換綁前後的舊批次、同角色重存不輪轉、擁有者重設、request 開始後輪轉、GET/context 皆無外溢、未綁定無寫入、legacy 不回填、永久刪除遇重送不復活且不影響其他角色；保留去重、時間排序、delta 與 unfinished 優先。另驗舊 schema/新版 schema、意外中斷、舊 Worker 不可在切換後讀 scoped 表。正式 PR 再跑方案對應測試、Worker bundle 和 App build。
 - 本切片僅來源盤點及草案；無正式查詢、遷移、CI 或可上線的聲明。Caleb 核准遷移／相容邊界後，從本分支續做。
+
+## Caleb 定案後的實作與發版邊界
+
+- Worker `memory_items` 的邏輯主鍵仍是角色、世代、記憶 ID；實體欄位用 `item_id` 取代舊 `id`，API 仍回 `id`。這讓舊版 Worker 的全域 SELECT、UPDATE、INSERT 即使誤連新表也會失敗。新舊 Worker 仍不得同時服務這條記憶路徑。
+- 經原本的 Worker 驗證後，外部同步客戶端用 `GET /memory-sync/binding` 取得不透明版本，每次同步以 `X-Memory-Binding` 送回；缺少回 `428 binding_version_required`，不符回 `409 binding_version_mismatch`。換綁後不可補上新版本重放舊批次，增量游標要重新起算。這是舊客戶端的破壞性變更；目前沒有第一方 App 呼叫這條路徑。原生 LINE 匯入及 App 原生記憶引擎不變。
+- 永久刪除用獨立墓碑，鍵為已驗證擁有者、角色、記憶 ID，不含世代；未歸屬舊列不回填。墓碑在場時，同角色同 ID 不可復活，重建請用新 ID。這次不提供取消墓碑入口。日後若核准新增，必須由已驗證擁有者明確操作、不得直接公開被隱藏的舊內容，並留管理紀錄。
+- 若設有 `LINE_OWNER_USER_ID`，須與 D1 已鎖定擁有者一致；缺少可信綁定或不一致就不接管舊列。手動還原 D1、移轉環境或換 channel，沿用既有的 `LINE_MEMORY_GENERATION` 輪替規則。
+- 正式切換由 Caleb 審查及執行。先用隔離 D1 合成資料驗證；停舊 Worker 的記憶入口及相關背景路徑，將 `LEGACY_MEMORY_MIGRATION` 的 prepared statements 以單一 D1 `batch()` 執行。只隔離舊表、建立新表與墓碑，不複製、不刪舊資料。無舊表的新安裝可以初始化；有 legacy 表但缺新表或墓碑時停止，不猜測補造。不要把測試用的 SQLite BEGIN/COMMIT 傳給 D1。參考 [Cloudflare D1 交易說明](https://developers.cloudflare.com/d1/sql-api/sql-statements/#transactions)。
+- 若需停止讀寫，用新版的 `LINE_SCOPED_MEMORY_DISABLED=true`，阻止舊 Worker 接手；停用不恢復舊資料可見性。本次未查詢或操作正式 D1。

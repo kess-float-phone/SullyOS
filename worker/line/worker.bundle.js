@@ -823,9 +823,9 @@ function buildActivityPrompt(facts, destination, now, timeZone = "Asia/Taipei") 
 var initialized = /* @__PURE__ */ new WeakMap();
 var LEASE_MS = 9e4;
 var ensureActivitySchema = (db) => {
-  let ready = initialized.get(db);
-  if (!ready) {
-    ready = (async () => {
+  let ready2 = initialized.get(db);
+  if (!ready2) {
+    ready2 = (async () => {
       for (const sql of [
         `CREATE TABLE IF NOT EXISTS role_activity_v1 (
            scope TEXT NOT NULL, emission_id TEXT NOT NULL, origin TEXT NOT NULL,
@@ -839,10 +839,10 @@ var ensureActivitySchema = (db) => {
          )`
       ]) await db.prepare(sql).bind().run();
     })();
-    initialized.set(db, ready);
-    void ready.catch(() => initialized.delete(db));
+    initialized.set(db, ready2);
+    void ready2.catch(() => initialized.delete(db));
   }
-  return ready;
+  return ready2;
 };
 async function deriveActivityScope(ownerId, characterId) {
   const encoded = new TextEncoder().encode(JSON.stringify(["role-activity-v1", ownerId, characterId]));
@@ -4350,6 +4350,118 @@ async function handleThreadsAutoRequest(req, env) {
   return err2(404, "unknown_threads_auto_route", `\u672A\u77E5\u7684\u81EA\u4E3B\u56DE\u8986\u8DEF\u7531\uFF1A${req.method} ${path}`);
 }
 
+// worker/line/src/memoryScope.ts
+function memoryBinding(config, enforcedOwner) {
+  const { owner_user_id: owner, character_id: character, memory_epoch: epoch } = config;
+  if (!config.enabled || !owner || !character || !epoch || enforcedOwner && owner !== enforcedOwner) return null;
+  return { owner, character, epoch };
+}
+var SCOPED_MEMORY_SCHEMA = [
+  `CREATE TABLE memory_items (
+        character_id TEXT NOT NULL,
+        memory_epoch TEXT NOT NULL,
+        owner_user_id TEXT NOT NULL,
+        item_id TEXT NOT NULL,
+        content_hash TEXT NOT NULL,
+        kind TEXT NOT NULL,
+        source TEXT NOT NULL,
+        content TEXT NOT NULL,
+        speaker TEXT,
+        related_id TEXT,
+        status TEXT NOT NULL DEFAULT 'active',
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL,
+        PRIMARY KEY (character_id, memory_epoch, item_id)
+    )`,
+  `CREATE TABLE memory_item_tombstones (
+        owner_user_id TEXT NOT NULL,
+        character_id TEXT NOT NULL,
+        id TEXT NOT NULL,
+        deleted_at INTEGER NOT NULL,
+        PRIMARY KEY (owner_user_id, character_id, id)
+    )`,
+  `CREATE INDEX idx_memory_scope_updated ON memory_items(character_id, memory_epoch, updated_at, item_id)`,
+  `CREATE INDEX idx_memory_scope_kind ON memory_items(character_id, memory_epoch, kind, updated_at)`
+];
+var LEGACY_MEMORY_MIGRATION = [
+  "ALTER TABLE memory_items RENAME TO memory_items_legacy_t52",
+  ...SCOPED_MEMORY_SCHEMA
+];
+var fenced = `EXISTS (
+    SELECT 1 FROM line_bot_config AS cfg
+    WHERE cfg.id = 'default' AND cfg.enabled = 1
+      AND cfg.owner_user_id = ? AND cfg.character_id = ? AND cfg.memory_epoch = ?
+)`;
+var untombstoned = `NOT EXISTS (
+    SELECT 1 FROM memory_item_tombstones AS tomb
+    WHERE tomb.owner_user_id = memory_items.owner_user_id
+      AND tomb.character_id = memory_items.character_id AND tomb.id = memory_items.item_id
+)`;
+var inScope = `owner_user_id = ? AND character_id = ? AND memory_epoch = ? AND ${fenced}`;
+var vars = ({ owner, character, epoch }) => [owner, character, epoch];
+var columns = `item_id AS id, content_hash AS contentHash, kind, source, content, speaker,
+    related_id AS relatedId, status, created_at AS createdAt, updated_at AS updatedAt`;
+async function currentMemoryBinding(db, binding) {
+  return Boolean(await db.prepare(`SELECT 1 AS found WHERE ${fenced}`).bind(...vars(binding)).first());
+}
+async function listScopedMemories(db, binding, delta) {
+  const tail = delta ? "AND updated_at > ? ORDER BY updated_at ASC, item_id ASC LIMIT ?" : "ORDER BY (kind = 'unfinished') DESC, updated_at DESC, item_id ASC LIMIT 20";
+  const { results } = await db.prepare(`SELECT ${columns} FROM memory_items
+        WHERE ${inScope} AND status = 'active' AND ${untombstoned} ${tail}`).bind(...vars(binding), ...vars(binding), ...delta ? [delta.since, delta.limit] : []).all();
+  return results;
+}
+async function markScopedMemoryDeleted(db, binding, id, now) {
+  const result = await db.prepare(`INSERT INTO memory_item_tombstones (owner_user_id, character_id, id, deleted_at)
+        SELECT ?, ?, ?, ? WHERE ${fenced}
+        ON CONFLICT(owner_user_id, character_id, id) DO NOTHING`).bind(binding.owner, binding.character, id, now, ...vars(binding)).run();
+  return (result.meta?.changes ?? 0) === 1;
+}
+async function writeScopedMemory(db, binding, row, now) {
+  const fields = [row.hash, row.kind, row.source, row.content, row.speaker, row.relatedId];
+  const updated = await db.prepare(`UPDATE memory_items
+        SET content_hash = ?, kind = ?, source = ?, content = ?, speaker = ?, related_id = ?, updated_at = ?
+        WHERE ${inScope} AND item_id = ? AND content_hash != ? AND status = 'active' AND ${untombstoned}`).bind(...fields, now, ...vars(binding), ...vars(binding), row.id, row.hash).run();
+  if (updated.meta?.changes === 1) return "updated";
+  const inserted = await db.prepare(`INSERT INTO memory_items
+        (owner_user_id, character_id, memory_epoch, item_id, content_hash, kind, source, content, speaker, related_id, created_at, updated_at)
+        SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE ${fenced}
+        AND NOT EXISTS (SELECT 1 FROM memory_item_tombstones
+            WHERE owner_user_id = ? AND character_id = ? AND id = ?)
+        ON CONFLICT(character_id, memory_epoch, item_id) DO NOTHING`).bind(...vars(binding), row.id, ...fields, now, now, ...vars(binding), binding.owner, binding.character, row.id).run();
+  return inserted.meta?.changes === 1 ? "upserted" : "skipped";
+}
+async function memoryBindingVersion(binding, installationGeneration) {
+  const data = new TextEncoder().encode(JSON.stringify([
+    "line-worker-memory-items-v1",
+    installationGeneration?.trim() ?? "",
+    ...vars(binding)
+  ]));
+  const hash = await crypto.subtle.digest("SHA-256", data);
+  return Array.from(new Uint8Array(hash), (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+var ready = /* @__PURE__ */ new WeakSet();
+async function ensureScopedMemorySchema(db) {
+  if (ready.has(db)) return true;
+  const table2 = await db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('memory_items', 'memory_items_legacy_t52')").bind().all();
+  if (!table2.results.some((row) => row.name === "memory_items")) {
+    if (table2.results.length) return false;
+    const statements = SCOPED_MEMORY_SCHEMA.map((ddl) => ddl.replace(/^(CREATE (?:TABLE|INDEX)) /, "$1 IF NOT EXISTS "));
+    const d1 = db;
+    if (d1.batch) await d1.batch(statements.map((ddl) => d1.prepare(ddl)));
+    else for (const ddl of statements) await db.prepare(ddl).bind().run();
+  }
+  const keys = async (tableName) => {
+    const { results } = await db.prepare(`PRAGMA table_info(${tableName})`).bind().all();
+    return { columns: results, key: results.filter((c) => c.pk > 0 && c.notnull === 1).sort((a, b) => a.pk - b.pk).map((c) => c.name).join(",") };
+  };
+  const item = await keys("memory_items");
+  if (item.key !== "character_id,memory_epoch,item_id" || !item.columns.some((c) => c.name === "owner_user_id" && c.notnull === 1)) return false;
+  const tombstone = await keys("memory_item_tombstones");
+  if (tombstone.key !== "owner_user_id,character_id,id") return false;
+  ready.add(db);
+  return true;
+}
+
 // utils/lineProactiveSpacing.ts
 var LINE_PROACTIVE_HOUR_MS = 36e5;
 var LINE_PROACTIVE_MIN_SPACING_HOURS = 0.5;
@@ -4386,20 +4498,6 @@ function quietHoursLabel(window) {
 var MEMORY_KINDS = ["fact", "commitment", "preference", "unfinished", "joke", "collection", "event"];
 var MEMORY_SOURCES = ["line", "threads", "sullyos-app", "float"];
 var PROACTIVE_SCHEMA_STATEMENTS = [
-  `CREATE TABLE IF NOT EXISTS memory_items (
-    id TEXT PRIMARY KEY,
-    content_hash TEXT NOT NULL,
-    kind TEXT NOT NULL,
-    source TEXT NOT NULL,
-    content TEXT NOT NULL,
-    speaker TEXT,
-    related_id TEXT,
-    status TEXT NOT NULL DEFAULT 'active',
-    created_at INTEGER NOT NULL,
-    updated_at INTEGER NOT NULL
-  )`,
-  `CREATE INDEX IF NOT EXISTS idx_memory_items_kind ON memory_items(kind, status, updated_at)`,
-  `CREATE INDEX IF NOT EXISTS idx_memory_items_updated ON memory_items(updated_at)`,
   `CREATE TABLE IF NOT EXISTS line_push_log (
     id TEXT PRIMARY KEY,
     owner_user_id TEXT NOT NULL,
@@ -4481,6 +4579,7 @@ function validateMemoryItem(item) {
   if (!item || typeof item !== "object") return "not_an_object";
   const it = item;
   if (typeof it.id !== "string" || !it.id.trim() || it.id.length > 200) return "bad_id";
+  if (it.status === "deleted") return null;
   if (typeof it.kind !== "string" || !MEMORY_KINDS.includes(it.kind)) return "bad_kind";
   if (typeof it.source !== "string" || !MEMORY_SOURCES.includes(it.source)) return "bad_source";
   if (typeof it.content !== "string" || !it.content.trim()) return "empty_content";
@@ -4489,9 +4588,14 @@ function validateMemoryItem(item) {
   if (it.speaker !== void 0 && it.speaker !== null && typeof it.speaker !== "string") return "bad_speaker";
   return null;
 }
-async function upsertMemoryItems(db, items, now = Date.now()) {
+async function upsertMemoryItems(db, items, now = Date.now(), binding) {
   await ensureProactiveSchema(db);
+  const scope = binding === void 0 ? memoryBinding(await getBotConfig(db)) : binding;
   const result = { upserted: 0, updated: 0, skipped: 0, deleted: 0, errors: [] };
+  if (!scope || !await ensureScopedMemorySchema(db) || !await currentMemoryBinding(db, scope)) {
+    result.errors.push({ id: "", reason: "binding_or_schema_unavailable" });
+    return result;
+  }
   for (const raw of items) {
     const problem = validateMemoryItem(raw);
     if (problem) {
@@ -4500,55 +4604,32 @@ async function upsertMemoryItems(db, items, now = Date.now()) {
     }
     const item = raw;
     const id = item.id.trim();
-    const content = item.content.trim();
-    const hash = contentHash(content);
-    const existing = await db.prepare(
-      "SELECT content_hash AS contentHash, status FROM memory_items WHERE id = ?"
-    ).bind(id).first();
     if (item.status === "deleted") {
-      if (existing) {
-        await db.prepare(`UPDATE memory_items SET status = 'deleted', updated_at = ? WHERE id = ?`).bind(now, id).run();
-        result.deleted += 1;
-      } else {
-        result.skipped += 1;
-      }
+      const marked = await markScopedMemoryDeleted(db, scope, id, now);
+      result[marked ? "deleted" : "skipped"] += 1;
       continue;
     }
-    if (existing && existing.status !== "deleted" && existing.contentHash === hash) {
-      result.skipped += 1;
-      continue;
-    }
-    if (existing) {
-      await db.prepare(
-        `UPDATE memory_items SET content_hash = ?, kind = ?, source = ?, content = ?, speaker = ?, related_id = ?, status = 'active', updated_at = ? WHERE id = ?`
-      ).bind(hash, item.kind, item.source, content, item.speaker ?? null, item.relatedId ?? null, now, id).run();
-      result.updated += 1;
-      continue;
-    }
-    await db.prepare(
-      `INSERT INTO memory_items (id, content_hash, kind, source, content, speaker, related_id, status, created_at, updated_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?, 'active', ?, ?)`
-    ).bind(id, hash, item.kind, item.source, content, item.speaker ?? null, item.relatedId ?? null, now, now).run();
-    result.upserted += 1;
+    const content = item.content.trim();
+    const outcome = await writeScopedMemory(db, scope, {
+      id,
+      hash: contentHash(content),
+      kind: item.kind,
+      source: item.source,
+      content,
+      speaker: item.speaker ?? null,
+      relatedId: item.relatedId ?? null
+    }, now);
+    result[outcome] += 1;
   }
   return result;
 }
-async function listMemoryItems(db, sinceMs, limit = 200) {
+async function listMemoryItems(db, since, limit = 200, binding) {
   await ensureProactiveSchema(db);
-  const { results } = await db.prepare(
-    `SELECT id, content_hash AS contentHash, kind, source, content, speaker, related_id AS relatedId, status, created_at AS createdAt, updated_at AS updatedAt
-         FROM memory_items WHERE status != 'deleted' AND updated_at > ? ORDER BY updated_at ASC LIMIT ?`
-  ).bind(sinceMs, Math.min(Math.max(limit, 1), 500)).all();
-  return results;
+  const scope = binding === void 0 ? memoryBinding(await getBotConfig(db)) : binding;
+  return scope && await ensureScopedMemorySchema(db) ? listScopedMemories(db, scope, { since, limit: Math.min(Math.max(limit, 1), 500) }) : [];
 }
-async function listMemoryContext(db) {
-  await ensureProactiveSchema(db);
-  const { results } = await db.prepare(
-    `SELECT id, content_hash AS contentHash, kind, source, content, speaker, related_id AS relatedId, status, created_at AS createdAt, updated_at AS updatedAt
-         FROM memory_items WHERE status = 'active'
-         ORDER BY (kind = 'unfinished') DESC, updated_at DESC LIMIT 20`
-  ).bind().all();
-  return results;
+async function listMemoryContext(db, binding) {
+  return binding && await ensureScopedMemorySchema(db) ? listScopedMemories(db, binding) : [];
 }
 async function getProactiveConfig(db, now = Date.now()) {
   await ensureProactiveSchema(db);
@@ -4691,7 +4772,18 @@ async function runProactive(env, opts, deps = {}) {
   if (!characterId) return { ok: false, decision: "skip", kind: "none", draft: null, reason: "no_character_bound", sent: false, dryRun };
   const snapshot = await getSnapshot(env.DB, characterId, env.LINE_MEMORY_CUTOVER_MS !== void 0);
   if (!snapshot) return { ok: false, decision: "skip", kind: "none", draft: null, reason: "no_snapshot", sent: false, dryRun };
-  const memories = await listMemoryContext(env.DB);
+  const scope = env.LINE_SCOPED_MEMORY_DISABLED === "true" ? null : memoryBinding(botConfig, env.LINE_OWNER_USER_ID?.trim());
+  const memories = await listMemoryContext(env.DB, scope);
+  const staleMemory = async () => scope !== null && !await currentMemoryBinding(env.DB, scope);
+  const staleResult = {
+    ok: false,
+    decision: "skip",
+    kind: "none",
+    draft: null,
+    reason: "memory_binding_changed",
+    sent: false,
+    dryRun
+  };
   const unfinished = memories.filter((m) => m.kind === "unfinished");
   const memoryLines = memories.length === 0 ? "\uFF08\u76EE\u524D\u6C92\u6709\u5B58\u4E0B\u4F86\u7684\u8A18\u61B6\u8981\u9EDE\u3002\uFF09" : memories.map((m) => `- [${m.kind}/${m.source}]${m.speaker ? `\uFF08${m.speaker}\u8AAA\u7684\uFF0C\u80CC\u666F only\uFF09` : ""} ${m.content}`).join("\n");
   const herPosts = force ? [] : await listHerRecentThreadsPosts(env.DB, 5);
@@ -4727,6 +4819,7 @@ ${timeline}` };
     false,
     messages
   );
+  if (await staleMemory()) return staleResult;
   let rawDecision = "";
   try {
     const result = await callLineChat(env, characterId, buildBody, fetchFn, { retryDelays: deps.retryDelays ?? [5e3] });
@@ -4738,6 +4831,7 @@ ${timeline}` };
       return { ok: false, decision: "skip", kind: "none", draft: null, reason, sent: false, dryRun };
     }
   }
+  if (await staleMemory()) return staleResult;
   const modelDecision = parseProactiveDecision(rawDecision);
   const parsed = force ? { ...modelDecision, decision: "send", draft: modelDecision.draft || PROACTIVE_TEST_DRAFT, reason: "manual_test" } : modelDecision;
   const rawPreview = parsed.reason === "decision_parse_failed" ? rawDecision.slice(0, 500) : null;
@@ -4787,7 +4881,8 @@ ${timeline}` };
     if (publication) draft = publication.text;
     if (!draft) return { ok: true, decision: "skip", kind: parsed.kind, draft: null, reason: "activity_conflict", sent: false, dryRun: false };
     const bounded = (input, init) => fetchFn(input, { ...init, signal: AbortSignal.timeout(15e3) });
-    sent = await sendProactivePush(env, draft, publication ? bounded : fetchFn);
+    sent = await sendProactivePush(env, draft, publication ? bounded : fetchFn, scope);
+    if (sent.detail === "memory_binding_changed") return staleResult;
     if (sent.ok) {
       try {
         await publication?.confirm();
@@ -4820,13 +4915,16 @@ ${timeline}` };
   }
   return { ok: false, decision: "send", kind: parsed.kind, draft, reason: `push_failed:${sent.detail}`.slice(0, 500), sent: false, dryRun: false };
 }
-async function sendProactivePush(env, text, fetchFn = fetch) {
+async function sendProactivePush(env, text, fetchFn = fetch, scope) {
   const retryKey = newUuidV4();
   const token = env.LINE_CHANNEL_ACCESS_TOKEN;
   if (!token) return { ok: false, detail: "LINE_CHANNEL_ACCESS_TOKEN \u672A\u8A2D\u5B9A", retryKey };
   const config = await getBotConfig(env.DB);
   const target = (env.LINE_OWNER_USER_ID || "").trim() || config.owner_user_id;
   if (!target) return { ok: false, detail: "no_owner_bound", retryKey };
+  if (scope && (target !== scope.owner || !await currentMemoryBinding(env.DB, scope))) {
+    return { ok: false, detail: "memory_binding_changed", retryKey };
+  }
   const messages = splitLineTextMessages([text]);
   if (messages.length === 0) return { ok: false, detail: "empty_draft", retryKey };
   const res = await fetchFn("https://api.line.me/v2/bot/message/push", {
@@ -5053,22 +5151,46 @@ async function handleProactiveRequest(req, env) {
       return err3(502, "line_push_failed", "\u767C\u9001\u5931\u6557\uFF0C\u8ACB\u7A0D\u5F8C\u518D\u8A66");
     }
   }
-  if (path === "/memory-sync" && req.method === "POST") {
-    let body = {};
-    try {
-      body = await req.json();
-    } catch {
-      return err3(400, "bad_json", "body \u4E0D\u662F\u5408\u6CD5 JSON");
+  if (path === "/memory-sync" && (req.method === "GET" || req.method === "POST") || path === "/memory-sync/binding" && req.method === "GET") {
+    const version = req.headers.get("X-Memory-Binding");
+    const metadataOnly = path === "/memory-sync/binding";
+    if (!metadataOnly && !version) return err3(428, "binding_version_required", "\u9700\u8981\u76EE\u524D\u7684\u8A18\u61B6\u7D81\u5B9A\u7248\u672C\uFF08X-Memory-Binding\uFF09");
+    if (env.LINE_SCOPED_MEMORY_DISABLED === "true") {
+      return err3(503, "memory_scope_disabled", "Worker \u8A18\u61B6\u8B80\u5BEB\u76EE\u524D\u5DF2\u505C\u7528");
     }
-    if (!Array.isArray(body.items)) return err3(400, "bad_items", "items \u5FC5\u9808\u662F\u9663\u5217");
-    const result = await upsertMemoryItems(env.DB, body.items);
-    return json4({ ok: true, ...result });
-  }
-  if (path === "/memory-sync" && req.method === "GET") {
-    const since = Number(url.searchParams.get("since") ?? 0) || 0;
-    const limit = Math.min(Math.max(Number(url.searchParams.get("limit") ?? 200) || 200, 1), 500);
-    const items = await listMemoryItems(env.DB, since, limit);
-    return json4({ ok: true, items, count: items.length });
+    const scope = memoryBinding(await getBotConfig(env.DB), env.LINE_OWNER_USER_ID?.trim());
+    if (!scope) return err3(409, "memory_binding_unavailable", "\u76EE\u524D\u6C92\u6709\u5DF2\u78BA\u8A8D\u7684\u64C1\u6709\u8005\u53CA\u89D2\u8272\u7D81\u5B9A");
+    const bindingVersion = await memoryBindingVersion(scope, env.LINE_MEMORY_GENERATION);
+    if (!metadataOnly && version !== bindingVersion) {
+      return err3(409, "binding_version_mismatch", "\u8A18\u61B6\u7D81\u5B9A\u5DF2\u8B8A\u66F4\uFF1B\u8ACB\u52FF\u91CD\u9001\u820A\u6279\u6B21\u6216\u6CBF\u7528\u820A\u6E38\u6A19");
+    }
+    if (!await ensureScopedMemorySchema(env.DB)) {
+      return err3(503, "memory_scope_not_ready", "\u8A18\u61B6\u9694\u96E2\u7D50\u69CB\u5C1A\u672A\u5C31\u7DD2\uFF1B\u672A\u8B80\u53D6\u6216\u5BEB\u5165\u820A\u8CC7\u6599");
+    }
+    const reply = (data) => {
+      const response = json4(data);
+      response.headers.set("Cache-Control", "no-store");
+      return response;
+    };
+    const bindingChanged = () => err3(409, "binding_version_mismatch", "\u8A18\u61B6\u7D81\u5B9A\u5DF2\u8B8A\u66F4\uFF1B\u8ACB\u52FF\u91CD\u9001\u820A\u6279\u6B21\u6216\u6CBF\u7528\u820A\u6E38\u6A19");
+    if (metadataOnly) {
+      return await currentMemoryBinding(env.DB, scope) ? reply({ ok: true, bindingVersion }) : bindingChanged();
+    }
+    if (req.method === "POST") {
+      let body = {};
+      try {
+        body = await req.json();
+      } catch {
+        return err3(400, "bad_json", "body \u4E0D\u662F\u5408\u6CD5 JSON");
+      }
+      if (!Array.isArray(body?.items)) return err3(400, "bad_items", "items \u5FC5\u9808\u662F\u9663\u5217");
+      const result = await upsertMemoryItems(env.DB, body.items, Date.now(), scope);
+      return await currentMemoryBinding(env.DB, scope) ? reply({ ok: true, ...result }) : bindingChanged();
+    }
+    const since = Math.max(0, Math.trunc(Number(url.searchParams.get("since")) || 0));
+    const limit = Math.min(Math.max(Math.trunc(Number(url.searchParams.get("limit")) || 200), 1), 500);
+    const items = await listMemoryItems(env.DB, since, limit, scope);
+    return await currentMemoryBinding(env.DB, scope) ? reply({ ok: true, items, count: items.length }) : bindingChanged();
   }
   if (path === "/proactive-log" && req.method === "GET") {
     const limit = Math.min(Math.max(Number(url.searchParams.get("limit") ?? 20) || 20, 1), 100);
@@ -5161,12 +5283,13 @@ function activityBlockForHour(hour) {
   if (hour >= 18 && hour < 22) return { block: "evening", activity: "\u665A\u4E0A\uFF1A\u665A\u9910\u3001\u60F3\u5979" };
   return { block: "night", activity: "\u6DF1\u591C\uFF1A\u4F11\u606F" };
 }
-async function getLifeStatus(db, now = Date.now()) {
+async function getLifeStatus(db, now = Date.now(), enforcedOwner, memoryDisabled = false) {
   await ensureEnginesSchema(db);
+  const binding = memoryDisabled ? null : memoryBinding(await getBotConfig(db), enforcedOwner);
   const taipei = taipeiParts(now);
   const activity = activityBlockForHour(taipei.hour);
   const todayDiary = await listDiary(db, taipei.dateKey, 10);
-  const memories = await listMemoryContext(db);
+  const memories = await listMemoryContext(db, binding);
   const unfinished = memories.filter((m) => m.kind === "unfinished").map((m) => ({ id: m.id, content: m.content, source: m.source }));
   return {
     taipeiNow: taipei.label,
@@ -5177,6 +5300,7 @@ async function getLifeStatus(db, now = Date.now()) {
     unfinished
   };
 }
+var engineMemoryBinding = (env, config) => env.LINE_SCOPED_MEMORY_DISABLED === "true" ? null : memoryBinding(config, env.LINE_OWNER_USER_ID?.trim());
 function parsePersonalityDecision(raw) {
   const obj = extractJsonObject(raw);
   if (!obj) return { action: "skip", reply: "", reason: "decision_parse_failed", deferMinutes: 0 };
@@ -5198,6 +5322,7 @@ async function decideAction(env, input, deps = {}) {
   const text = (input.text ?? "").trim();
   if (!text) return { ok: false, action: "skip", reply: null, reason: "empty_event", deferMinutes: 0, dryRun: true };
   const botConfig = await getBotConfig(env.DB);
+  const binding = engineMemoryBinding(env, botConfig);
   const characterId = botConfig.character_id;
   if (!characterId) return { ok: false, action: "skip", reply: null, reason: "no_character_bound", deferMinutes: 0, dryRun: true };
   const snapshot = await getSnapshot(env.DB, characterId, env.LINE_MEMORY_CUTOVER_MS !== void 0);
@@ -5235,12 +5360,15 @@ ${text}`,
   if (rawPreview) console.log("[decision] parse failed, raw:", rawPreview);
   const reply = parsed.action === "reply" || parsed.action === "dm" ? truncateLineReply(parsed.reply) : parsed.reply || null;
   if (parsed.action === "remember" && reply) {
-    await upsertMemoryItems(env.DB, [{
+    const saved = await upsertMemoryItems(env.DB, [{
       id: `decision-${input.kind}-${uuid3()}`,
       kind: "fact",
       source: input.kind === "threads-post" ? "threads" : "line",
       content: reply.slice(0, 1e3)
-    }], now);
+    }], now, binding);
+    if (saved.upserted + saved.updated === 0) {
+      return { ok: false, action: "skip", reply: null, reason: "memory_write_not_applied", deferMinutes: 0, dryRun: true };
+    }
   }
   return { ok: true, action: parsed.action, reply, reason: parsed.reason, deferMinutes: parsed.deferMinutes, dryRun: true, rawPreview };
 }
@@ -5410,7 +5538,7 @@ async function handleEnginesRequest(req, env) {
     return err4(401, "unauthorized", "\u9700\u8981 LINE_WORKER_TOKEN\uFF08Authorization: Bearer \u6216 X-Client-Token\uFF09");
   }
   if (path === "/life-status" && req.method === "GET") {
-    const status = await getLifeStatus(env.DB);
+    const status = await getLifeStatus(env.DB, Date.now(), env.LINE_OWNER_USER_ID?.trim(), env.LINE_SCOPED_MEMORY_DISABLED === "true");
     return json5({ ok: true, ...status });
   }
   if (path === "/life-diary" && req.method === "POST") {
@@ -5465,6 +5593,7 @@ async function handleEnginesRequest(req, env) {
     if (typeof body.draft !== "string" || !body.draft.trim()) {
       return err4(400, "empty_draft", "draft \u4E0D\u53EF\u70BA\u7A7A");
     }
+    const binding = engineMemoryBinding(env, await getBotConfig(env.DB));
     const sent = await sendProactivePush(env, body.draft, fetch);
     if (!sent.ok) return err4(502, "push_failed", sent.detail);
     const id = `soc_${uuid3()}`;
@@ -5478,7 +5607,7 @@ async function handleEnginesRequest(req, env) {
         source: "threads",
         content: `\u548C\u5979\u4E00\u8D77\u7B11\u904E\u7684\u8CBC\u6587\uFF1A${body.draft}`.slice(0, 1e3),
         relatedId: body.postId
-      }], Date.now());
+      }], Date.now(), binding);
     }
     return json5({ ok: true, sent: true, postId: body.postId ?? null });
   }
@@ -5548,7 +5677,7 @@ var LINE_API = "https://api.line.me";
 var CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Authorization, Content-Type",
+  "Access-Control-Allow-Headers": "Authorization, Content-Type, X-Memory-Binding",
   "Access-Control-Max-Age": "86400"
 };
 var withCors = (response) => {

@@ -75,7 +75,7 @@ const snapshot = (): LineSnapshot => ({
 
 const seedSnapshot = async (adapter: SqlExecutor) => {
     await ensureProactiveSchema(adapter);
-    await setBotConfigFields(adapter, { character_id: 'char-xia' }, NOW_DAY);
+    await setBotConfigFields(adapter, { character_id: 'char-xia', owner_user_id: 'U123' }, NOW_DAY);
     await putSnapshot(adapter, snapshot(), NOW_DAY);
     await writeLineProvider({ DB: adapter, LINE_PROVIDER_ALLOWED_ORIGINS: 'https://juziqishui.org', LINE_PROVIDER_ENCRYPTION_KEY: btoa('01234567890123456789012345678901') }, snapshot().characterId, { baseUrl:'https://juziqishui.org/v1', apiKey:'fixture-provider-key', model:snapshot().dialogueApi!.model! });
 };

@@ -35,6 +35,10 @@ import { ensureSchema, getBotConfig, getSnapshot, insertOutbox, insertSentLog, t
 import { buildPushPayload, splitLineTextMessages, truncateLineReply } from './line-protocol';
 import { ensureThreadsSchema, formatHerThreadsPosts, listHerRecentThreadsPosts, stateGet, stateSet, workerTokenOk, type ThreadsEnv } from './threads';
 import type { D1Database, LineEnv } from './types';
+import {
+    currentMemoryBinding, ensureScopedMemorySchema, listScopedMemories, markScopedMemoryDeleted, memoryBinding,
+    memoryBindingVersion, writeScopedMemory, type MemoryBinding,
+} from './memoryScope';
 import { LINE_PROACTIVE_HOUR_MS, normalizeLineProactiveSpacingMs } from '../../../utils/lineProactiveSpacing';
 
 export type ProactiveEnv = LineEnv & ThreadsEnv & {
@@ -82,20 +86,6 @@ export const MEMORY_SOURCES = ['line', 'threads', 'sullyos-app', 'float'] as con
 export type MemorySource = (typeof MEMORY_SOURCES)[number];
 
 const PROACTIVE_SCHEMA_STATEMENTS: readonly string[] = [
-    `CREATE TABLE IF NOT EXISTS memory_items (
-    id TEXT PRIMARY KEY,
-    content_hash TEXT NOT NULL,
-    kind TEXT NOT NULL,
-    source TEXT NOT NULL,
-    content TEXT NOT NULL,
-    speaker TEXT,
-    related_id TEXT,
-    status TEXT NOT NULL DEFAULT 'active',
-    created_at INTEGER NOT NULL,
-    updated_at INTEGER NOT NULL
-  )`,
-    `CREATE INDEX IF NOT EXISTS idx_memory_items_kind ON memory_items(kind, status, updated_at)`,
-    `CREATE INDEX IF NOT EXISTS idx_memory_items_updated ON memory_items(updated_at)`,
     `CREATE TABLE IF NOT EXISTS line_push_log (
     id TEXT PRIMARY KEY,
     owner_user_id TEXT NOT NULL,
@@ -222,6 +212,7 @@ export function validateMemoryItem(item: unknown): string | null {
     if (!item || typeof item !== 'object') return 'not_an_object';
     const it = item as Record<string, unknown>;
     if (typeof it.id !== 'string' || !it.id.trim() || it.id.length > 200) return 'bad_id';
+    if (it.status === 'deleted') return null;  // A tombstone needs only a stable ID, never the deleted text.
     if (typeof it.kind !== 'string' || !(MEMORY_KINDS as readonly string[]).includes(it.kind)) return 'bad_kind';
     if (typeof it.source !== 'string' || !(MEMORY_SOURCES as readonly string[]).includes(it.source)) return 'bad_source';
     if (typeof it.content !== 'string' || !it.content.trim()) return 'empty_content';
@@ -231,18 +222,18 @@ export function validateMemoryItem(item: unknown): string | null {
     return null;
 }
 
-/**
- * Delta-only upsert：同 id＋同 hash → skipped（不重複寫）；
- * 同 id＋不同 hash → updated（修正蓋掉舊內容，同步到各處）；
- * 新 id → upserted；status='deleted' → 標記刪除（不硬刪，留痕）。
- */
+/** No native App memory is touched; scope comes from the verified Worker binding. */
 export async function upsertMemoryItems(
-    db: SqlExecutor,
-    items: unknown[],
-    now: number = Date.now(),
+    db: SqlExecutor, items: unknown[], now: number = Date.now(), binding?: MemoryBinding | null,
 ): Promise<UpsertMemoryResult> {
+    // Callers with an async gap must pass their earlier binding, including explicit null.
     await ensureProactiveSchema(db);
+    const scope = binding === undefined ? memoryBinding(await getBotConfig(db)) : binding;
     const result: UpsertMemoryResult = { upserted: 0, updated: 0, skipped: 0, deleted: 0, errors: [] };
+    if (!scope || !await ensureScopedMemorySchema(db) || !await currentMemoryBinding(db, scope)) {
+        result.errors.push({ id: '', reason: 'binding_or_schema_unavailable' });
+        return result;
+    }
     for (const raw of items) {
         const problem = validateMemoryItem(raw);
         if (problem) {
@@ -251,63 +242,34 @@ export async function upsertMemoryItems(
         }
         const item = raw as MemoryItemInput;
         const id = item.id.trim();
-        const content = item.content.trim();
-        const hash = contentHash(content);
-        const existing = await db.prepare(
-            'SELECT content_hash AS contentHash, status FROM memory_items WHERE id = ?',
-        ).bind(id).first<{ contentHash: string; status: string }>();
         if (item.status === 'deleted') {
-            if (existing) {
-                await db.prepare(`UPDATE memory_items SET status = 'deleted', updated_at = ? WHERE id = ?`).bind(now, id).run();
-                result.deleted += 1;
-            } else {
-                result.skipped += 1;
-            }
+            const marked = await markScopedMemoryDeleted(db, scope, id, now);
+            result[marked ? 'deleted' : 'skipped'] += 1;
             continue;
         }
-        if (existing && existing.status !== 'deleted' && existing.contentHash === hash) {
-            result.skipped += 1;
-            continue;
-        }
-        if (existing) {
-            await db.prepare(
-                `UPDATE memory_items SET content_hash = ?, kind = ?, source = ?, content = ?, speaker = ?, related_id = ?, status = 'active', updated_at = ? WHERE id = ?`,
-            ).bind(hash, item.kind, item.source, content, item.speaker ?? null, item.relatedId ?? null, now, id).run();
-            result.updated += 1;
-            continue;
-        }
-        await db.prepare(
-            `INSERT INTO memory_items (id, content_hash, kind, source, content, speaker, related_id, status, created_at, updated_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?, 'active', ?, ?)`,
-        ).bind(id, hash, item.kind, item.source, content, item.speaker ?? null, item.relatedId ?? null, now, now).run();
-        result.upserted += 1;
+        const content = item.content.trim();
+        const outcome = await writeScopedMemory(db, scope, {
+            id, hash: contentHash(content), kind: item.kind, source: item.source, content,
+            speaker: item.speaker ?? null, relatedId: item.relatedId ?? null,
+        }, now);
+        result[outcome] += 1;
     }
     return result;
 }
 
-/** 拉取：App 打開時拿 updated_at > since 的非刪除記憶（delta-only）。 */
+/** Delta reads and model context have the same SQL ownership fence and tombstone rules. */
 export async function listMemoryItems(
-    db: SqlExecutor,
-    sinceMs: number,
-    limit = 200,
+    db: SqlExecutor, since: number, limit = 200, binding?: MemoryBinding | null,
 ): Promise<MemoryItemRow[]> {
     await ensureProactiveSchema(db);
-    const { results } = await db.prepare(
-        `SELECT id, content_hash AS contentHash, kind, source, content, speaker, related_id AS relatedId, status, created_at AS createdAt, updated_at AS updatedAt
-         FROM memory_items WHERE status != 'deleted' AND updated_at > ? ORDER BY updated_at ASC LIMIT ?`,
-    ).bind(sinceMs, Math.min(Math.max(limit, 1), 500)).all<MemoryItemRow>();
-    return results;
+    const scope = binding === undefined ? memoryBinding(await getBotConfig(db)) : binding;
+    return scope && await ensureScopedMemorySchema(db)
+        ? listScopedMemories(db, scope, { since, limit: Math.min(Math.max(limit, 1), 500) })
+        : [];
 }
 
-/** 主動決策用的記憶上下文：未完成的事優先，再取最近的活躍記憶。 */
-export async function listMemoryContext(db: SqlExecutor): Promise<MemoryItemRow[]> {
-    await ensureProactiveSchema(db);
-    const { results } = await db.prepare(
-        `SELECT id, content_hash AS contentHash, kind, source, content, speaker, related_id AS relatedId, status, created_at AS createdAt, updated_at AS updatedAt
-         FROM memory_items WHERE status = 'active'
-         ORDER BY (kind = 'unfinished') DESC, updated_at DESC LIMIT 20`,
-    ).bind().all<MemoryItemRow>();
-    return results;
+export async function listMemoryContext(db: SqlExecutor, binding: MemoryBinding | null): Promise<MemoryItemRow[]> {
+    return binding && await ensureScopedMemorySchema(db) ? listScopedMemories(db, binding) : [];
 }
 
 // ─── 主動訊息：開關與節流 ─────────────────────────────────────────────────
@@ -529,7 +491,12 @@ export async function runProactive(
     const snapshot = await getSnapshot(env.DB, characterId, env.LINE_MEMORY_CUTOVER_MS !== undefined);
     if (!snapshot) return { ok: false, decision: 'skip', kind: 'none', draft: null, reason: 'no_snapshot', sent: false, dryRun };
 
-    const memories = await listMemoryContext(env.DB);
+    const scope = env.LINE_SCOPED_MEMORY_DISABLED === 'true' ? null : memoryBinding(botConfig, env.LINE_OWNER_USER_ID?.trim());
+    const memories = await listMemoryContext(env.DB, scope);
+    const staleMemory = async () => scope !== null && !await currentMemoryBinding(env.DB, scope);
+    const staleResult: ProactiveResult = {
+        ok: false, decision: 'skip', kind: 'none', draft: null, reason: 'memory_binding_changed', sent: false, dryRun,
+    };
     const unfinished = memories.filter((m) => m.kind === 'unfinished');
     const memoryLines = memories.length === 0
         ? '（目前沒有存下來的記憶要點。）'
@@ -570,6 +537,7 @@ export async function runProactive(
         messages,
     );
 
+    if (await staleMemory()) return staleResult;
     let rawDecision = '';
     try {
         const result = await callLineChat(env, characterId, buildBody, fetchFn, { retryDelays: deps.retryDelays ?? [5000] });
@@ -582,6 +550,7 @@ export async function runProactive(
         }
     }
 
+    if (await staleMemory()) return staleResult;
     const modelDecision = parseProactiveDecision(rawDecision);
     const parsed: ParsedProactiveDecision = force
         ? { ...modelDecision, decision: 'send', draft: modelDecision.draft || PROACTIVE_TEST_DRAFT, reason: 'manual_test' }
@@ -633,7 +602,8 @@ export async function runProactive(
         if (publication) draft = publication.text;
         if (!draft) return { ok: true, decision: 'skip', kind: parsed.kind, draft: null, reason: 'activity_conflict', sent: false, dryRun: false };
         const bounded: typeof fetch = (input, init) => fetchFn(input, { ...init, signal: AbortSignal.timeout(15_000) });
-        sent = await sendProactivePush(env, draft, publication ? bounded : fetchFn);
+        sent = await sendProactivePush(env, draft, publication ? bounded : fetchFn, scope);
+        if (sent.detail === 'memory_binding_changed') return staleResult;
         if (sent.ok) {
             try { await publication?.confirm(); } catch { console.warn('[proactive] activity write failed after send'); }
         }
@@ -677,6 +647,7 @@ export async function sendProactivePush(
     env: ProactiveEnv,
     text: string,
     fetchFn: typeof fetch = fetch,
+    scope?: MemoryBinding | null,
 ): Promise<{ ok: boolean; detail: string; retryKey: string }> {
     // 每次 Push 一把新的 UUID v4，絕對不重用、不帶前綴、不借用別的字串。
     const retryKey = newUuidV4();
@@ -685,6 +656,9 @@ export async function sendProactivePush(
     const config = await getBotConfig(env.DB);
     const target = (env.LINE_OWNER_USER_ID || '').trim() || config.owner_user_id;
     if (!target) return { ok: false, detail: 'no_owner_bound', retryKey };
+    if (scope && (target !== scope.owner || !await currentMemoryBinding(env.DB, scope))) {
+        return { ok: false, detail: 'memory_binding_changed', retryKey };
+    }
     const messages = splitLineTextMessages([text]);
     if (messages.length === 0) return { ok: false, detail: 'empty_draft', retryKey };
     const res = await fetchFn('https://api.line.me/v2/bot/message/push', {
@@ -848,8 +822,9 @@ export async function requestLinePush(
  *   POST /proactive-dry-run {}                  只決策不起草外發送、不吃上限
  *   POST /proactive-run {force?}                決策＋真的 Push（force 略過排程節流，不略過開關／安靜時段）
  *   POST /line-push {text, idempotencyKey?}     她叫他用 LINE 發一則訊息給她（只發給鎖定的擁有者；每分鐘 1 則、每天 20 則）
- *   POST /memory-sync {items:[...]}             App 推記憶上來（delta-only upsert）
- *   GET  /memory-sync?since=&limit=             App 拉記憶回去（delta-only）
+ *   GET  /memory-sync/binding                 經同一 Worker 驗證後查綁定版本；不讀記憶內容
+ *   POST /memory-sync {items:[...]}             推記憶（需 X-Memory-Binding）
+ *   GET  /memory-sync?since=&limit=             拉增量記憶（需 X-Memory-Binding）
  *   GET  /proactive-log?limit=                  最近的主動決策記錄
  */
 const json = (data: unknown, status = 200) =>
@@ -942,19 +917,43 @@ export async function handleProactiveRequest(req: Request, env: ProactiveEnv): P
         }
     }
 
-    if (path === '/memory-sync' && req.method === 'POST') {
-        let body: any = {};
-        try { body = await req.json(); } catch { return err(400, 'bad_json', 'body 不是合法 JSON'); }
-        if (!Array.isArray(body.items)) return err(400, 'bad_items', 'items 必須是陣列');
-        const result = await upsertMemoryItems(env.DB, body.items);
-        return json({ ok: true, ...result });
-    }
-
-    if (path === '/memory-sync' && req.method === 'GET') {
-        const since = Number(url.searchParams.get('since') ?? 0) || 0;
-        const limit = Math.min(Math.max(Number(url.searchParams.get('limit') ?? 200) || 200, 1), 500);
-        const items = await listMemoryItems(env.DB, since, limit);
-        return json({ ok: true, items, count: items.length });
+    if ((path === '/memory-sync' && (req.method === 'GET' || req.method === 'POST'))
+        || (path === '/memory-sync/binding' && req.method === 'GET')) {
+        const version = req.headers.get('X-Memory-Binding');
+        const metadataOnly = path === '/memory-sync/binding';
+        if (!metadataOnly && !version) return err(428, 'binding_version_required', '需要目前的記憶綁定版本（X-Memory-Binding）');
+        if (env.LINE_SCOPED_MEMORY_DISABLED === 'true') {
+            return err(503, 'memory_scope_disabled', 'Worker 記憶讀寫目前已停用');
+        }
+        const scope = memoryBinding(await getBotConfig(env.DB), env.LINE_OWNER_USER_ID?.trim());
+        if (!scope) return err(409, 'memory_binding_unavailable', '目前沒有已確認的擁有者及角色綁定');
+        const bindingVersion = await memoryBindingVersion(scope, env.LINE_MEMORY_GENERATION);
+        if (!metadataOnly && version !== bindingVersion) {
+            return err(409, 'binding_version_mismatch', '記憶綁定已變更；請勿重送舊批次或沿用舊游標');
+        }
+        if (!await ensureScopedMemorySchema(env.DB)) {
+            return err(503, 'memory_scope_not_ready', '記憶隔離結構尚未就緒；未讀取或寫入舊資料');
+        }
+        const reply = (data: unknown) => {
+            const response = json(data);
+            response.headers.set('Cache-Control', 'no-store');
+            return response;
+        };
+        const bindingChanged = () => err(409, 'binding_version_mismatch', '記憶綁定已變更；請勿重送舊批次或沿用舊游標');
+        if (metadataOnly) {
+            return await currentMemoryBinding(env.DB, scope) ? reply({ ok: true, bindingVersion }) : bindingChanged();
+        }
+        if (req.method === 'POST') {
+            let body: any = {};
+            try { body = await req.json(); } catch { return err(400, 'bad_json', 'body 不是合法 JSON'); }
+            if (!Array.isArray(body?.items)) return err(400, 'bad_items', 'items 必須是陣列');
+            const result = await upsertMemoryItems(env.DB, body.items, Date.now(), scope);
+            return await currentMemoryBinding(env.DB, scope) ? reply({ ok: true, ...result }) : bindingChanged();
+        }
+        const since = Math.max(0, Math.trunc(Number(url.searchParams.get('since')) || 0));
+        const limit = Math.min(Math.max(Math.trunc(Number(url.searchParams.get('limit')) || 200), 1), 500);
+        const items = await listMemoryItems(env.DB, since, limit, scope);
+        return await currentMemoryBinding(env.DB, scope) ? reply({ ok: true, items, count: items.length }) : bindingChanged();
     }
 
     if (path === '/proactive-log' && req.method === 'GET') {

@@ -22,6 +22,7 @@
  * 才會真的 Push——本階段不實測它，只驗 dry-run。
  */
 
+import { memoryBinding, type MemoryBinding } from './memoryScope';
 import { buildDialogueRequestBody, callLineChat } from './llm';
 import { buildLineCharacterRequest, buildThreadsCharacterRequest } from './context';
 import { getBotConfig, getSnapshot, type SqlExecutor } from './db';
@@ -135,12 +136,13 @@ export interface LifeStatus {
     unfinished: Array<{ id: string; content: string; source: string }>;
 }
 
-export async function getLifeStatus(db: SqlExecutor, now: number = Date.now()): Promise<LifeStatus> {
+export async function getLifeStatus(db: SqlExecutor, now: number = Date.now(), enforcedOwner?: string, memoryDisabled = false): Promise<LifeStatus> {
     await ensureEnginesSchema(db);
+    const binding = memoryDisabled ? null : memoryBinding(await getBotConfig(db), enforcedOwner);
     const taipei = taipeiParts(now);
     const activity = activityBlockForHour(taipei.hour);
     const todayDiary = await listDiary(db, taipei.dateKey, 10);
-    const memories = await listMemoryContext(db);
+    const memories = await listMemoryContext(db, binding);
     const unfinished = memories.filter((m) => m.kind === 'unfinished')
         .map((m) => ({ id: m.id, content: m.content, source: m.source }));
     return {
@@ -152,6 +154,9 @@ export async function getLifeStatus(db: SqlExecutor, now: number = Date.now()): 
         unfinished,
     };
 }
+
+const engineMemoryBinding = (env: EnginesEnv, config: Awaited<ReturnType<typeof getBotConfig>>): MemoryBinding | null =>
+    env.LINE_SCOPED_MEMORY_DISABLED === 'true' ? null : memoryBinding(config, env.LINE_OWNER_USER_ID?.trim());
 
 // ─── §7.2 人格決策引擎（獨立決策迴路） ────────────────────────────────────
 
@@ -222,6 +227,7 @@ export async function decideAction(
     if (!text) return { ok: false, action: 'skip', reply: null, reason: 'empty_event', deferMinutes: 0, dryRun: true };
 
     const botConfig = await getBotConfig(env.DB);
+    const binding = engineMemoryBinding(env, botConfig);
     const characterId = botConfig.character_id;
     if (!characterId) return { ok: false, action: 'skip', reply: null, reason: 'no_character_bound', deferMinutes: 0, dryRun: true };
     const snapshot = await getSnapshot(env.DB, characterId, env.LINE_MEMORY_CUTOVER_MS !== undefined);
@@ -266,12 +272,15 @@ export async function decideAction(
 
     if (parsed.action === 'remember' && reply) {
         // 記住：只存提煉後的要點（絕不存逐字對話），來源標清楚。
-        await upsertMemoryItems(env.DB, [{
+        const saved = await upsertMemoryItems(env.DB, [{
             id: `decision-${input.kind}-${uuid()}`,
             kind: 'fact',
             source: input.kind === 'threads-post' ? 'threads' : 'line',
             content: reply.slice(0, 1000),
-        }], now);
+        }], now, binding);
+        if (saved.upserted + saved.updated === 0) {
+            return { ok: false, action: 'skip', reply: null, reason: 'memory_write_not_applied', deferMinutes: 0, dryRun: true };
+        }
     }
     return { ok: true, action: parsed.action, reply, reason: parsed.reason, deferMinutes: parsed.deferMinutes, dryRun: true, rawPreview };
 }
@@ -552,7 +561,7 @@ export async function handleEnginesRequest(req: Request, env: EnginesEnv): Promi
     }
 
     if (path === '/life-status' && req.method === 'GET') {
-        const status = await getLifeStatus(env.DB);
+        const status = await getLifeStatus(env.DB, Date.now(), env.LINE_OWNER_USER_ID?.trim(), env.LINE_SCOPED_MEMORY_DISABLED === 'true');
         return json({ ok: true, ...status });
     }
 
@@ -600,6 +609,7 @@ export async function handleEnginesRequest(req: Request, env: EnginesEnv): Promi
         if (typeof body.draft !== 'string' || !body.draft.trim()) {
             return err(400, 'empty_draft', 'draft 不可為空');
         }
+        const binding = engineMemoryBinding(env, await getBotConfig(env.DB));
         const sent = await sendProactivePush(env, body.draft, fetch);
         if (!sent.ok) return err(502, 'push_failed', sent.detail);
         const id = `soc_${uuid()}`;
@@ -613,7 +623,7 @@ export async function handleEnginesRequest(req: Request, env: EnginesEnv): Promi
                 source: 'threads',
                 content: `和她一起笑過的貼文：${body.draft}`.slice(0, 1000),
                 relatedId: body.postId,
-            }], Date.now());
+            }], Date.now(), binding);
         }
         return json({ ok: true, sent: true, postId: body.postId ?? null });
     }
