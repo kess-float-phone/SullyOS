@@ -28,4 +28,15 @@ describe('project：唯讀顯示原文只給擁有者 1:1，記憶匯入欄位�
     expect('displayText' in project(row({}), scope, '')).toBe(false);
     expect(project(row({ content: 'x'.repeat(6000) }), scope, owner).displayText).toHaveLength(5000);
   });
+
+  it('角色回覆只在 Worker 標了同一 scope 時進記憶；proactive、群組、別人、別的 scope 仍排除', () => {
+    expect(project(row({ memory_scope: scope }), scope, owner)).toMatchObject({ decision: 'owner-text', scope, content: '角色回覆', role: 'assistant' });
+    for (const r of [row({ memory_scope: 'b'.repeat(64) }), row({ verified_kind: null, audience: 'owner_dm', memory_scope: scope }),
+      row({ verified_kind: 'group', memory_scope: scope }), row({ line_user_id: 'U-friend', memory_scope: scope }),
+      row({ line_event_id: null, memory_scope: scope })])
+      expect(project(r, scope, owner)).toMatchObject({ decision: 'excluded', scope: null, content: '' });
+    // A scoped reply carries its paired quote's source; an excluded one never does.
+    expect(project(row({ memory_scope: scope, memory_replay_source: 'c'.repeat(64) }), scope, owner).replaySource).toBe('c'.repeat(64));
+    expect('replaySource' in project(row({ memory_replay_source: 'c'.repeat(64) }), scope, owner)).toBe(false);
+  });
 });

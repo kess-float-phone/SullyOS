@@ -293,6 +293,29 @@ export function toggleFavoriteSong(
   return { lists: next, favorited: true };
 }
 
+/** 把一首歌設為收藏／取消收藏（冪等；播放頁愛心用，目標狀態由呼叫端決定）。 */
+export function setFavoriteSong(
+  lists: MyPlaylist[],
+  song: MyPlaylistSong,
+  favorited: boolean,
+  now = Date.now(),
+): MyPlaylist[] {
+  if (isFavoriteSong(lists, song) === favorited) return ensureFavorites(lists, now);
+  return toggleFavoriteSong(lists, song, now).lists;
+}
+
+/**
+ * 播放頁愛心判定（T-44）：查使用者歌單的「我的收藏」，
+ * 本地生成歌再相容既有 liked（一起寫的歌）資料，任一成立就算已收藏。
+ */
+export function isPlayerLiked(
+  lists: MyPlaylist[],
+  song: MyPlaylistSong,
+  legacyLiked = false,
+): boolean {
+  return legacyLiked || isFavoriteSong(lists, song);
+}
+
 const VIDEO_ID_RE = /^[A-Za-z0-9_-]{11}$/;
 
 /** 一首快照能不能播；能播就組回 Song（沿 playSong 的逐曲分流）。 */
