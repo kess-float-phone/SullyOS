@@ -19,6 +19,7 @@
 | `receipts.friedsully.com` | 官方 | 翻阅公开署名、认领 11 月投喂小票 | 打开或翻页仅送页码；提交查询时发送线索 | 实付金额、付款分钟与账单时区，或原始留言前两个字搭配实付金额、完整留言署名中的一项 | 月度索引保存在 Worker Secrets；查询不写库 | 不带 |
 | `proxy.friedsully.com` | 官方 | 语音、搜索、Notion、飞书、WebDAV、微博、小红书、YouTube 搜索（没填 Key 时才走）、链接展开、作曲、点单、一键部署 | 用户开启对应功能 | 用户的各类凭据、文本、录音、备份文件、Cookie | 不落库；有边缘缓存；日志不带目标地址 | 保留；微博、小红书两路不带 |
 | YouTube Data API（`www.googleapis.com`） | 第三方 | YouTube 搜歌 | 音乐 App 切到 YouTube 搜歌时 | 搜索词、用户自己的 YouTube API Key（Key 在设置里填了就由浏览器直调；没填时才走主代理 `/youtube/search`，见下） | 服务商侧；免费额度请求内容可能被服务商用于改进产品 | 保留 |
+| Google Identity Services（`accounts.google.com`）与 YouTube Data API（`www.googleapis.com`） | 第三方 | 我的歌单同步 YouTube 帐号的歌单与喜欢的影片（T-47） | 用户在音乐连线设定填了自己的 OAuth Client ID、在我的歌单按「立即同步」时（同步区出现时先载入 GIS 脚本）；没有背景排程 | 授权：载入 `accounts.google.com/gsi/client`，弹出 Google 同意窗（Client ID、`youtube.readonly` 范围），Google 直接把短效 access token 交给浏览器；不用 client secret、没有 refresh token、token 只在这次同步的内存里，不写本机、不进备份。同步：`playlists.list?mine=true`、`playlistItems.list`、`videos.list`（`myRating=like` 与补时长），`Authorization: Bearer` 头带 access token。直连，不经过 Worker 或代理；本机只存 Client ID | 服务商侧 | 保留 |
 | LRCLIB（`lrclib.net`） | 第三方 | YouTube 歌的同步歌词 | 播 YouTube 歌、本机没存过这首的歌词时自动查；换歌词版本页手动搜 | 从影片标题猜的歌名、歌手和时长，或使用者打的关键字；`Lrclib-Client` 头写着 SullyOS。不带 Key、账号或聊天内容，直连、不经过 Worker | 服务商侧 | 保留 |
 | `beauty.friedsully.com` | 官方 | 美化投稿、凭码领取、读者 Repo | 用户点 | 作者码和密码、作品、署名、联系说明、留言、设备 id 哈希、IP 哈希 | D1 与 R2；作品元数据不删 | 不带投稿；凭码领取、读者 Repo 保留 |
 | `beauty-library.friedsully.com` | 官方 | 公开装扮库 | 打开装扮库 | 不带用户数据 | 静态文件 | 保留 |

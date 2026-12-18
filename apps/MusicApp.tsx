@@ -13,6 +13,7 @@ import {
 } from './music/MusicUI';
 import CharacterPlaylistPage from './music/CharacterPlaylistPage';
 import MyPlaylistsPage, { AddToMyPlaylistSheet } from './music/MyPlaylistsPage';
+import { youtubeOAuthOrigin, youtubeOAuthSupported } from '../utils/youtubeOAuth';
 import {
   isPlayerLiked, loadMyPlaylists, myPlaylistSongFromSong, myPlaylistSongFromYouTubeItem,
   saveMyPlaylists, setFavoriteSong, type MyPlaylist, type MyPlaylistSong,
@@ -651,7 +652,7 @@ const MusicApp: React.FC = () => {
   };
 
   // ════════════════ 連線設定頁 ════════════════
-  // 這頁只有連線憑證（線上來源／Apple Music 權杖／YouTube API Key），
+  // 這頁只有連線憑證（線上來源／Apple Music 權杖／YouTube API Key／YouTube 帳號同步的 OAuth 用戶端），
   // 所以叫「連線設定」；播放模式在播放頁切換、存 MusicCfg（T-45）。
   // 編輯走草稿：按「儲存」才真的 setCfg 存檔，直接返回不套用。
   const renderSettings = () => {
@@ -730,6 +731,39 @@ const MusicApp: React.FC = () => {
                 : '貼上自己的 YouTube Data API Key。已知的 YouTube 連結不需要 Key 就能播放。建議限制為僅 YouTube Data API；網址限制只適用網頁版。'}
             </div>
           </div>
+          {/* YouTube 帳號同步（T-47，OAuth BYOK，Token Model）：只填使用者自己在 Google Cloud 建的 Client ID
+              （不是機密），不用 client secret、不存任何 token。絕不放 VITE_。 */}
+          <div className="rounded-2xl p-3.5 shizuku-glass space-y-2" style={{ boxShadow: `0 2px 16px ${C.glow}08` }}>
+            <div className="text-[10px] tracking-wider flex items-center gap-1.5" style={{ color: C.muted }}>
+              <Sparkle size={6} color={C.sakura} delay={0.8} /> YouTube 帳號同步（OAuth）
+            </div>
+            <label className="block text-[10px]" htmlFor="music-yt-oauth-client-id" style={{ color: C.muted }}>OAuth Client ID</label>
+            <input id="music-yt-oauth-client-id" type="text" autoComplete="off" spellCheck={false}
+              value={draft.youtubeOAuthClientId ?? ''}
+              onChange={e => setDraft({ youtubeOAuthClientId: e.target.value })}
+              placeholder="…apps.googleusercontent.com"
+              className="w-full rounded-xl px-3 py-2 outline-none text-[10px] shizuku-glass"
+              style={{ color: C.text, fontFamily: 'monospace', border: FIELD_BORDER }} />
+            {youtubeOAuthSupported() ? (
+              <details className="text-[10px]" style={{ color: C.muted }}>
+                <summary className="cursor-pointer" style={{ color: C.primary }}>怎麼建立（約 5 分鐘）</summary>
+                <ol className="mt-1.5 list-decimal space-y-1 pl-4">
+                  <li>到 Google Cloud Console 建一個專案，在「API 和服務 → 程式庫」啟用 YouTube Data API v3。</li>
+                  <li>「OAuth 同意畫面」選外部，填 App 名稱與信箱；範圍加 youtube.readonly；「測試使用者」加上你自己的 Google 帳號（或按「發佈應用程式」）。</li>
+                  <li>「憑證 → 建立憑證 → OAuth 用戶端 ID」選「網頁應用程式」，在「已授權的 JavaScript 來源」貼上：
+                    <code className="mt-0.5 block break-all select-all" style={{ color: C.text }}>{youtubeOAuthOrigin()}</code>
+                    （重新導向 URI 不用填，也不需要用戶端密鑰）
+                  </li>
+                  <li>把用戶端 ID 貼到上面，按「儲存」，再到「我的歌單」按「立即同步」，在 Google 視窗允許讀取。</li>
+                </ol>
+              </details>
+            ) : (
+              <p className="text-[10px]" style={{ color: C.muted }}>安裝包版本還不能同步 YouTube 帳號，請用網頁版。</p>
+            )}
+            <div className="text-[9px] italic" style={{ color: C.faint }}>
+              只讀你的 YouTube 歌單與喜歡的影片，不會改你的 YouTube。這裡只存 Client ID；每次同步才向 Google 取授權，只放記憶體、用完就丟，不會存下來。
+            </div>
+          </div>
           <div className="space-y-3 pt-1">
             <p className="text-[10px] text-center" style={{ color: C.muted }}>
               修改後按「儲存」才生效；直接返回不會套用。
@@ -792,6 +826,7 @@ const MusicApp: React.FC = () => {
           currentSong={current}
           onBack={() => setView('search')}
           onToast={addToast}
+          onOpenSettings={() => setView('settings')}
           onPlayQueue={async (queue, startIdx) => {
             if (!queue.length) return;
             // 整單連續播放沿用既有佇列：整份換成這份歌單的可播放曲目，從 startIdx 播。

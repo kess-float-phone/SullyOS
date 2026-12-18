@@ -124,3 +124,31 @@ describe('T-43 我的歌單頁', () => {
     expect(el.textContent).not.toContain('要刪的');
   });
 });
+
+describe('T-47 YouTube 同步歌單', () => {
+  it('沒填 OAuth 用戶端時指去連線設定；同步歌單標來源、唯讀，只能收藏與播放', async () => {
+    localStorage.setItem(MY_PLAYLISTS_LS_KEY, JSON.stringify([{
+      id: 'yt-pl-PL1', title: '通勤', description: '', coverStyle: 'gradient-01', createdAt: 1, updatedAt: 1,
+      youtubeSource: { kind: 'playlist', id: 'PL1', syncedAt: 1 },
+      songs: [{ id: -9, name: 'YT 歌', artists: '頻道', album: 'YouTube', albumPic: '', duration: 60, fee: 0, origin: 'youtube', videoId: 'A1234567890' }],
+    }]));
+    const onOpenSettings = vi.fn();
+    await act(async () => root.render(React.createElement(MyPlaylistsPage, {
+      onBack: () => undefined, currentSong, onPlayQueue, onOpenSettings,
+    })));
+    expect(el.textContent).toContain('YouTube 帳號歌單');
+    await click('前往連線設定');
+    expect(onOpenSettings).toHaveBeenCalled();
+    expect(el.textContent).toContain('來自 YouTube');
+
+    await click('開啟歌單 通勤');
+    expect(el.textContent).toContain('從你的 YouTube 帳號同步');
+    expect(el.querySelector('input[aria-label="歌單名稱"]')).toBeNull();
+    expect([...el.querySelectorAll('button')].some(b => b.getAttribute('aria-label')?.startsWith('從歌單移除'))).toBe(false);
+    expect([...el.querySelectorAll('button')].some(b => b.textContent?.includes('加入正在播放'))).toBe(false);
+    await click('播放 YT 歌');
+    expect(onPlayQueue).toHaveBeenCalledTimes(1);
+    await click('☆ 收藏歌單');
+    expect(JSON.parse(localStorage.getItem(MY_PLAYLISTS_LS_KEY)!).find((l: { id: string }) => l.id === 'yt-pl-PL1').favorite).toBe(true);
+  });
+});
