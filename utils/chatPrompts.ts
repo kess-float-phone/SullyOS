@@ -1244,6 +1244,13 @@ ${voiceActingGuide()}`;
                 // 历史里的坏语音格式按规范写法呈现：模型照着上文学格式，旧错不能一路示范下去
                 let content: any = m.role === 'assistant' && typeof m.content === 'string' ? normalizeVoiceTags(m.content) : m.content;
                 if (m.metadata?.source === 'date' && m.role === 'assistant') content = stripDateVoiceTranslations(content || '');
+                if (m.type === 'music_card') {
+                    const summary = normalizeMessageContent(m, char.name, userProfile?.name || '用户');
+                    const body = typeof content === 'string' && content.trim() !== '[音乐卡片]' ? content.trim() : '';
+                    // 历史中的单括号容错格式只在发给模型时规范化；正文里的字面内容不动。
+                    const canonicalBody = body.replace(/^\s*\[(?:QU[OA]TE|引用)[：:]\s*([^\]]*)\](?!\()/i, '[[QUOTE: $1]]');
+                    content = [canonicalBody, summary].filter(Boolean).join('\n');
+                }
                 const timeStr = timeAwarenessOn && hasReliableMessageTimestamp(m) ? `[${ChatPrompts.formatDate(m.timestamp, charTz)}]` : '';
                 const sourceTag = (() => {
                     const source = m.metadata?.source;
@@ -1286,7 +1293,9 @@ ${voiceActingGuide()}`;
                     // name 记的是被引用消息的说话人：char.name = 用户在回复 char 本人之前的话；'我' = 用户引用自己。
                     const whose = m.replyTo.name === char.name ? '你之前说的' : (m.replyTo.name === '我' ? '自己说的' : (m.replyTo.name || '对方') + '说的');
                     const speaker = m.role === 'user' ? '用户' : '你';
-                    content = '[' + speaker + '引用了' + whose + '「' + quoted + '」，并回复了 ↓]\n' + content;
+                    content = m.role === 'assistant'
+                        ? '[[QUOTE: ' + quoted + ']]\n' + content
+                        : '[' + speaker + '引用了' + whose + '「' + quoted + '」，并回复了 ↓]\n' + content;
                 }
                 
                 if (m.type === 'image') {

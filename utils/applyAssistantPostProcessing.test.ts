@@ -64,6 +64,17 @@ it('关闭自主月度查阅后，即使模型输出 RECALL 也不发起第二�
 }, 20000);
 
 describe('renderAndPersist 引用解析', () => {
+    it('小写单括号引用能解析并保留正文，正文中的字面标记不解析', async () => {
+        const charId = `c-lower-quote-${Date.now()}`;
+        const msg = { ...quotedUserMsg, charId, content: '一起聽歌' };
+        await applyAssistantPostProcessing('[quote: 一起聽歌] 好呀', makeCtx(charId, [msg]));
+        await applyAssistantPostProcessing('正文中的 [quote: 一起聽歌] 是字面內容', makeCtx(charId, [msg]));
+        const texts = (await DB.getRecentMessagesByCharId(charId, 50)).filter(m => m.role === 'assistant' && m.type === 'text');
+        expect(texts.map(m => m.content)).toEqual(['好呀', '正文中的 [quote: 一起聽歌] 是字面內容']);
+        expect(texts[0].replyTo?.id).toBe(101);
+        expect(texts[1].replyTo).toBeFalsy();
+    }, 20000);
+
     it('[[QUOTE:]] 单独成行 (后跟 SEND_EMOJI + 正文) 时引用顺延到第一条文字气泡', async () => {
         const charId = `c-quote-${Date.now()}`;
         const raw = '[[QUOTE: 引用我说的话]]\n[[SEND_EMOJI: 有点生气]]\n消失了整整三十六个小时';
