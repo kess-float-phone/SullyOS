@@ -19,21 +19,21 @@ interface AdmissionDb {
 // the transaction that attaches input and schedules work belong to the next slice.
 export const INSTANT_GROUP_ADMISSION_SCHEMA = `
   CREATE TABLE sully_instant_groups (
-    owner_id TEXT NOT NULL, group_id TEXT NOT NULL,
+    deployment_id TEXT NOT NULL, owner_id TEXT NOT NULL, group_id TEXT NOT NULL,
     base_version TEXT NOT NULL, group_seq INTEGER NOT NULL DEFAULT 0,
-    PRIMARY KEY (owner_id, group_id)
+    PRIMARY KEY (deployment_id, owner_id, group_id)
   );
   CREATE TABLE sully_instant_group_receipts (
-    owner_id TEXT NOT NULL, group_id TEXT NOT NULL, round_id TEXT NOT NULL,
+    deployment_id TEXT NOT NULL, owner_id TEXT NOT NULL, group_id TEXT NOT NULL, round_id TEXT NOT NULL,
     digest TEXT NOT NULL, group_seq INTEGER NOT NULL, accepted_at INTEGER NOT NULL, expires_at INTEGER NOT NULL,
-    PRIMARY KEY (owner_id, group_id, round_id),
-    UNIQUE (owner_id, group_id, group_seq)
+    PRIMARY KEY (deployment_id, owner_id, group_id, round_id),
+    UNIQUE (deployment_id, owner_id, group_id, group_seq)
   );
-  CREATE INDEX sully_instant_group_expiry ON sully_instant_group_receipts(owner_id, group_id, expires_at);
+  CREATE INDEX sully_instant_group_expiry ON sully_instant_group_receipts(deployment_id, owner_id, group_id, expires_at);
   CREATE TRIGGER sully_instant_group_advance_seq AFTER INSERT ON sully_instant_group_receipts
   BEGIN
     UPDATE sully_instant_groups SET group_seq = NEW.group_seq
-    WHERE owner_id = NEW.owner_id AND group_id = NEW.group_id;
+    WHERE deployment_id = NEW.deployment_id AND owner_id = NEW.owner_id AND group_id = NEW.group_id;
   END;
 `;
 
@@ -76,9 +76,10 @@ export function createInstantGroupAdmission(db: AdmissionDb, options: {
   now?: () => number;
 }) {
   const now = options.now ?? Date.now;
+  const { deployment } = options;
   // Use a server-only purpose and deployment context, distinct from the AMSg client key.
   const ticketKey = (owner: string) => deriveUserEncryptionKey(
-    JSON.stringify(['sully:instant-group:ticket:v1', options.deployment, owner]), options.masterKey,
+    JSON.stringify(['sully:instant-group:ticket:v1', deployment, owner]), options.masterKey,
   );
 
   return {
@@ -88,8 +89,9 @@ export function createInstantGroupAdmission(db: AdmissionDb, options: {
       if (round.protocolVersion !== INSTANT_GROUP_PROTOCOL_V1) return { code: 'unsupported_protocol' };
       if (!validRound(round)) return { code: 'invalid_round' };
       const { groupId, roundId, digest, baseVersion, protocolVersion } = round;
-      const group = await db.prepare('SELECT base_version FROM sully_instant_groups WHERE owner_id = ? AND group_id = ?')
-        .bind(owner, groupId).first<{ base_version: string }>();
+      const group = await db.prepare(`SELECT base_version FROM sully_instant_groups
+        WHERE deployment_id = ? AND owner_id = ? AND group_id = ?`)
+        .bind(deployment, owner, groupId).first<{ base_version: string }>();
       if (!group) return { code: 'group_not_found' };
       if (group.base_version !== baseVersion) return { code: 'stale_group_base' };
 
@@ -120,21 +122,23 @@ export function createInstantGroupAdmission(db: AdmissionDb, options: {
       // persists the receipt and advances the group's sequence via the trigger together.
       const [insert, state] = await db.batch([
         db.prepare(`INSERT INTO sully_instant_group_receipts
-          (owner_id, group_id, round_id, digest, group_seq, accepted_at, expires_at)
-          SELECT owner_id, group_id, ?, ?, group_seq + 1, ?, ? FROM sully_instant_groups AS g
-          WHERE owner_id = ? AND group_id = ? AND base_version = ? AND ? < ?
+          (deployment_id, owner_id, group_id, round_id, digest, group_seq, accepted_at, expires_at)
+          SELECT deployment_id, owner_id, group_id, ?, ?, group_seq + 1, ?, ? FROM sully_instant_groups AS g
+          WHERE deployment_id = ? AND owner_id = ? AND group_id = ? AND base_version = ? AND ? < ?
             AND NOT EXISTS (SELECT 1 FROM sully_instant_group_receipts AS r
-              WHERE r.owner_id = g.owner_id AND r.group_id = g.group_id AND (r.round_id = ? OR r.expires_at > ?))
+              WHERE r.deployment_id = g.deployment_id AND r.owner_id = g.owner_id AND r.group_id = g.group_id
+                AND (r.round_id = ? OR r.expires_at > ?))
           RETURNING round_id`)
-          .bind(roundId, digest, acceptedAt, acceptedAt + ROUND_MS, owner, groupId, baseVersion, acceptedAt,
+          .bind(roundId, digest, acceptedAt, acceptedAt + ROUND_MS, deployment, owner, groupId, baseVersion, acceptedAt,
             claims.expiresAt, roundId, acceptedAt),
         db.prepare(`SELECT g.base_version, r.digest, r.group_seq, r.accepted_at, r.expires_at,
             (SELECT group_seq FROM sully_instant_group_receipts
-              WHERE owner_id = g.owner_id AND group_id = g.group_id AND expires_at > ?) AS active_seq
+              WHERE deployment_id = g.deployment_id AND owner_id = g.owner_id AND group_id = g.group_id
+                AND expires_at > ?) AS active_seq
           FROM sully_instant_groups AS g LEFT JOIN sully_instant_group_receipts AS r
-            ON r.owner_id = g.owner_id AND r.group_id = g.group_id AND r.round_id = ?
-          WHERE g.owner_id = ? AND g.group_id = ?`)
-          .bind(acceptedAt, roundId, owner, groupId),
+            ON r.deployment_id = g.deployment_id AND r.owner_id = g.owner_id AND r.group_id = g.group_id AND r.round_id = ?
+          WHERE g.deployment_id = ? AND g.owner_id = ? AND g.group_id = ?`)
+          .bind(acceptedAt, roundId, deployment, owner, groupId),
       ]);
       const inserted = insert.results.length > 0;
       const group = state.results[0] as ({ base_version: string; active_seq: number | null } & (

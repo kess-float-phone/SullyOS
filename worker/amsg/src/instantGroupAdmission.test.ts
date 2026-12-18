@@ -10,6 +10,8 @@ const owner = '9554af80-dc97-4deb-a08a-1fe8593d4d7a';
 const otherOwner = 'd729af10-4b43-4a58-b0ec-999f507514af';
 const groupId = 'synthetic-group';
 const otherGroup = 'synthetic-other-group';
+const deployment = 'fixture';
+const otherDeployment = 'different-deployment';
 const start = 1_800_000_000_000;
 const minute = 60_000;
 const day = 24 * 60 * minute;
@@ -46,23 +48,24 @@ function fixture() {
     },
   };
   sqlite.exec(INSTANT_GROUP_ADMISSION_SCHEMA);
-  const seed = sqlite.prepare('INSERT INTO sully_instant_groups(owner_id, group_id, base_version) VALUES (?, ?, ?)');
-  seed.run(owner, groupId, 'base-1');
-  seed.run(owner, otherGroup, 'base-1');
-  seed.run(otherOwner, groupId, 'base-1');
+  const seed = sqlite.prepare('INSERT INTO sully_instant_groups(deployment_id, owner_id, group_id, base_version) VALUES (?, ?, ?, ?)');
+  seed.run(deployment, owner, groupId, 'base-1');
+  seed.run(deployment, owner, otherGroup, 'base-1');
+  seed.run(deployment, otherOwner, groupId, 'base-1');
+  seed.run(otherDeployment, owner, groupId, 'base-1');
 
   let clock = start;
   const masterKey = 'a'.repeat(64);
-  const createDevice = (deployment = 'fixture') => createInstantGroupAdmission(db, {
-    deployment, masterKey, now: () => clock,
+  const createDevice = (deploymentId = deployment) => createInstantGroupAdmission(db, {
+    deployment: deploymentId, masterKey, now: () => clock,
   });
   const admission = createDevice();
   return {
     sqlite, db, admission, createDevice, masterKey,
     abortNextBatch: () => { abortBatch = true; },
     advance: (ms: number) => { clock += ms; },
-    setBase: (base: string) => sqlite.prepare('UPDATE sully_instant_groups SET base_version = ? WHERE owner_id = ? AND group_id = ?')
-      .run(base, owner, groupId),
+    setBase: (base: string) => sqlite.prepare('UPDATE sully_instant_groups SET base_version = ? WHERE deployment_id = ? AND owner_id = ? AND group_id = ?')
+      .run(base, deployment, owner, groupId),
   };
 }
 
@@ -163,7 +166,7 @@ it('uses the Worker clock for the exact ticket boundary and rejects stale base o
   }
 });
 
-it('scopes tickets and independently admits colliding IDs under other authorized groups and owners', async () => {
+it('scopes tickets and independently admits colliding IDs across deployments, groups and owners', async () => {
   const f = fixture();
   try {
     const request = round();
@@ -174,12 +177,15 @@ it('scopes tickets and independently admits colliding IDs under other authorized
     expect(await f.admission.submit(owner, other, firstTicket)).toEqual({ code: 'invalid_ticket' });
     expect(await f.admission.submit(owner, { ...request, roundId: crypto.randomUUID() }, firstTicket)).toEqual({ code: 'invalid_ticket' });
     expect(await f.admission.submit(owner, { ...request, baseVersion: 'forged' }, firstTicket)).toEqual({ code: 'invalid_ticket' });
-    expect(await f.createDevice('different-deployment').submit(owner, request, firstTicket)).toEqual({ code: 'invalid_ticket' });
+    const otherWorker = f.createDevice(otherDeployment);
+    expect(await otherWorker.submit(owner, request, firstTicket)).toEqual({ code: 'invalid_ticket' });
     expect(await f.admission.submit(owner, { ...request, protocolVersion: 2 }, firstTicket)).toEqual({ code: 'unsupported_protocol' });
     for (const [user, scopedRound] of [[owner, request], [owner, other], [otherOwner, request]] as const) {
       expect(await f.admission.submit(user, scopedRound, await ticket(f.admission, scopedRound, user)))
         .toMatchObject({ code: 'accepted', replay: false, receipt: { groupSeq: 1 } });
     }
+    expect(await otherWorker.submit(owner, request, await ticket(otherWorker, request)))
+      .toMatchObject({ code: 'accepted', replay: false, receipt: { groupSeq: 1 } });
   } finally {
     f.sqlite.close();
   }
