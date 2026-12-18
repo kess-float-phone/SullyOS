@@ -16,7 +16,8 @@ import LocalLibraryPage from './music/LocalLibraryPage';
 import YouTubeConnectPanel from './music/YouTubeConnectPanel';
 import AppleMusicSearchPanel from './music/AppleMusicSearchPanel';
 import LyricVersionSheet from './music/LyricVersionSheet';
-import { YOUTUBE_PLAYER_BOTTOM } from '../components/os/YoutubeMiniPlayer';
+import { YOUTUBE_PLAYER_BOTTOM, YOUTUBE_PLAYER_RESERVE } from '../components/os/YoutubeMiniPlayer';
+import { setMusicSubview } from '../utils/musicPlayerSurface';
 import { guessSongFromYouTube } from '../utils/lrclib';
 import { shareOrDownloadBlob } from '../utils/shareExport';
 
@@ -282,6 +283,7 @@ const MusicApp: React.FC = () => {
           </div>
         }
       />
+      {current?.source === 'youtube' && <div aria-hidden="true" className="shrink-0" style={{ height: YOUTUBE_PLAYER_RESERVE }} />}
       {usesAppleMusic ? <AppleMusicSearchPanel developerToken={cfg.appleMusicDeveloperToken ?? ''}
         openSettings={() => setView('settings')} current={current} characters={characters} playSong={playSong} disconnect={disconnectAppleMusic} /> : <>
       <SearchBar value={keyword} onChange={setKeyword} onSearch={doYouTubeSearch} searching={ytSearching} />
@@ -598,6 +600,7 @@ const MusicApp: React.FC = () => {
         <BokehBg />
         <MizuHeader title="設定" onBack={() => setView('search')} />
         <div className="flex-1 overflow-y-auto px-4 py-4 space-y-5 text-sm relative z-10 shizuku-scrollbar">
+          {current?.source === 'youtube' && <div aria-hidden="true" className="shrink-0" style={{ height: YOUTUBE_PLAYER_RESERVE }} />}
           <fieldset className="rounded-2xl p-3.5 shizuku-glass space-y-2">
             <legend>線上音樂來源</legend>
             <label className="mr-4"><input type="radio" name="music-source"
@@ -671,13 +674,17 @@ const MusicApp: React.FC = () => {
   // 播放頁沒歌可放（例如按了 YouTube 播放器的 X 停掉）就顯示搜尋頁，不留一張沒有返回鍵的空白頁。
   const page = view === 'player' && !current ? 'search' : view;
 
+  // 子視圖信號給 PhoneShell 的 YouTube 宿主：播放主頁全寬，其他子視圖精簡收合。
+  useEffect(() => { setMusicSubview(page); }, [page]);
+  useEffect(() => () => setMusicSubview('search'), []);
+
   return (
     <div className="absolute inset-0 overflow-hidden">
       {page === 'search' && renderSearch()}
       {page === 'player' && renderPlayer()}
       {page === 'settings' && renderSettings()}
       {page === 'youtube' && (
-        <YouTubeConnectPanel onBack={() => setView('search')} />
+        <YouTubeConnectPanel onBack={() => setView('search')} reserveYouTubeSpace={current?.source === 'youtube'} />
       )}
       {page === 'playlists' && (
         <CharacterPlaylistPage
