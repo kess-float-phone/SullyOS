@@ -1,6 +1,6 @@
 import { DB } from './db';
 import { deleteLineLegacyArchiveRows, lineImportLock, listLineLegacyArchive } from './lineLegacyMigration';
-import { excludeLineMemoryReceipt, includeLineMemoryReceipt, receipts, removeLineMemoryReceipt, suppressRemovedLineMemoryNodes, type Receipt, type State } from './lineReceipts';
+import { excludeLineMemoryReceipt, includeLineMemoryReceipt, lineQuoteLabel, receipts, removeLineMemoryReceipt, suppressRemovedLineMemoryNodes, type Receipt, type State } from './lineReceipts';
 import { SESSION_SPACE_ID } from './userSpaces';
 import { markLineSnapshotDirty } from './lineSnapshotSync';
 import { MemoryNodeDB } from './memoryPalace/db';
@@ -31,7 +31,7 @@ function verifiedReceipt(receipt: Receipt, charId: string): boolean {
     if (receipt.state === 'excluded')
         return receipt.key === JSON.stringify([receipt.scope, charId, 'excluded', receipt.outboxId]);
     return typeof receipt.eventId === 'string' && !!receipt.eventId
-        && receipt.key === JSON.stringify([receipt.scope, charId, 'event', receipt.eventId]);
+        && receipt.key === JSON.stringify([receipt.scope, charId, receipt.role === 'assistant' ? 'reply' : 'event', receipt.eventId]);
 }
 
 async function listVerified(charId: string): Promise<OwnRow[]> {
@@ -55,7 +55,7 @@ async function listVerified(charId: string): Promise<OwnRow[]> {
             id: 'receipt:' + receipt.key, kind: 'memory', status: receipt.state,
             summary: linked.map(node => node.content).join('\n\n'),
             eventAt: validTime(receipt.eventAt),
-            original: typeof raw === 'string' ? '【LINE 私訊・使用者引文】\n' + raw : null,
+            original: typeof raw === 'string' ? lineQuoteLabel(receipt) + '\n' + raw : null,
         } };
     });
     for (const { id, message } of archive) {
@@ -94,7 +94,7 @@ export async function listLineChatRecord(charId: string): Promise<LineChatRecord
         const raw = excluded ? receipt.display
             : receipt.state === 'stored' || receipt.state === 'opted_out' ? receipt.original : receipt.text;
         items.push({ id: 'receipt:' + receipt.key, at, eventId: receipt.eventId,
-            speaker: excluded ? receipt.role ?? null : 'user', text: typeof raw === 'string' ? raw : null });
+            speaker: excluded ? receipt.role ?? null : receipt.role ?? 'user', text: typeof raw === 'string' ? raw : null });
     }
     for (const { id, message } of archive) {
         const at = validTime(message.timestamp);

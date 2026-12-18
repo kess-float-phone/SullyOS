@@ -363,6 +363,49 @@ describe('LINE Worker activity continuity, production entrypoint with isolated S
     });
   });
 
+  describe('character LINE replies join memory only for owner 1:1 bursts without group activity', () => {
+    const scope = 'f'.repeat(64);
+    const replyScopes = (f: Awaited<ReturnType<typeof setup>>) => f.sqlite
+      .prepare("SELECT memory_scope FROM line_sync_outbox WHERE role = 'assistant' ORDER BY id").all().map(r => r.memory_scope);
+
+    it('after the cutover a verified owner DM reply carries its burst scope', async () => {
+      const f = await setup({ LINE_MEMORY_CUTOVER_MS: String(at('10:00')), LINE_ACTIVITY_ENABLED: 'false' });
+      try {
+        await f.process('r1', '12:11', 'user', '好，鑰匙在管理室。', { scope });
+        expect(replyScopes(f)).toEqual([scope]);
+      } finally { f.sqlite.close(); }
+    });
+
+    it('a DM prompt that carried group activity keeps the reply out of memory', async () => {
+      const control = await setup({ LINE_MEMORY_CUTOVER_MS: String(at('10:00')) });
+      try {
+        await control.process('d0', '11:19', 'user', '你慢慢說，我在聽。', { scope });
+        expect(replyScopes(control)).toEqual([scope]);
+      } finally { control.sqlite.close(); }
+      // Group replies never reach the owner outbox; only the DM reply row is there.
+      const f = await setup({ LINE_MEMORY_CUTOVER_MS: String(at('10:00')) });
+      try {
+        await f.process('g', '10:58', 'group', begin);
+        await f.process('d', '11:19', 'user', '你慢慢說，我在聽。', { scope });
+        expect(replyScopes(f)).toEqual([null]);
+      } finally { f.sqlite.close(); }
+    });
+
+    it('no cutover, an unscoped user row, or a group burst never scopes the reply', async () => {
+      const legacy = await setup({ LINE_ACTIVITY_ENABLED: 'false' });
+      try {
+        await legacy.process('l', '12:11', 'user', '好。', { scope });
+        expect(replyScopes(legacy)).toEqual([null]);
+      } finally { legacy.sqlite.close(); }
+      const f = await setup({ LINE_MEMORY_CUTOVER_MS: String(at('10:00')), LINE_ACTIVITY_ENABLED: 'false' });
+      try {
+        await f.process('u', '12:11', 'user', '好。');
+        await f.process('gr', '12:20', 'group', '群組回覆。', { scope });
+        expect(replyScopes(f)).toEqual([null, null]);
+      } finally { f.sqlite.close(); }
+    });
+  });
+
   describe('cutover keeps date-proven memory for the owner 1:1 prompt only', () => {
     const withMemories = (f: Awaited<ReturnType<typeof setup>>) => putSnapshot(f.db, {
       version: 1, characterId: char, snapshotVersion: 2, uploadedAt: at('12:00'),

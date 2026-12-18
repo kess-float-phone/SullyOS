@@ -357,12 +357,12 @@ function parseLineOutboxPage(value: unknown, scope: string): LineOutboxPage {
       || (lineUserId !== null && typeof lineUserId !== 'string')) throw mismatch();
     const decision = row.decision;
     if (decision === 'owner-text') {
-      if (role !== 'user' || row.chatType !== 'user' || row.scope !== scope
+      if ((role !== 'user' && role !== 'assistant') || row.chatType !== 'user' || row.scope !== scope
           || !lineEventId?.trim() || !content.trim()) throw mismatch();
     } else if (decision !== 'excluded' || content !== '' || row.scope !== null) throw mismatch();
     const replaySource = row.replaySource;
     if (replaySource !== undefined && (!isLineReplayFingerprint(replaySource)
-        || role !== 'user' || row.chatType !== 'user' || !lineEventId?.trim() || lineUserId !== null)) throw mismatch();
+        || (role !== 'user' && decision !== 'owner-text') || row.chatType !== 'user' || !lineEventId?.trim() || lineUserId !== null)) throw mismatch();
     // 舊 Worker 不送 displayText；只給私聊唯讀顯示用，格式不對就當沒有，不擋同步。
     const displayText = decision === 'excluded' && typeof row.displayText === 'string'
       && row.displayText.trim() && row.displayText.length <= 5000 ? row.displayText : undefined;

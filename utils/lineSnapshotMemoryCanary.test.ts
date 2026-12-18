@@ -613,13 +613,15 @@ it('seals existing mirrors once, rejects delayed signed legacy events and recall
   f.mode.loseAck=true;
   await expect(f.sync()).rejects.toThrow('ACK lost');
   const pendingJobs=await f.jobs();
-  expect(pendingJobs.filter(j=>j.text!==undefined).map(j=>j.eventId)).toEqual(['new-after']);
+  expect(pendingJobs.filter(j=>j.text!==undefined).map(j=>[j.eventId,j.role ?? 'user'])).toEqual([['new-after','user'],['new-after','assistant']]);
   expect(pendingJobs.find(j=>j.eventId==='new-after')).toMatchObject({state:'pending',scope:sealed.scope,text:marker});
   expect(f.modelInputs).toHaveLength(0);
   f.mode.loseAck=false;
   await f.sync();
   await f.sync();
-  expect(f.modelInputs.filter(x=>x.includes('LINE 私訊'))).toHaveLength(1);
+  expect(f.modelInputs.filter(x=>x.includes('LINE 私訊・使用者引文'))).toHaveLength(1);
+  // The scoped character reply is quoted under its own header, never as the owner's words.
+  expect(f.modelInputs.some(x=>x.includes('LINE 私訊・角色回覆引文'))).toBe(true);
   const node=(await MemoryNodeDB.getByCharId(id)).find(n=>n.content===marker)!;
   const seen=vi.fn();
   expect((await f.jobs()).find(j=>j.eventId==='new-after')).toMatchObject({state:'stored',nodes:[node.id]});
@@ -675,7 +677,7 @@ it('requires explicit maintenance to verify a rotated cutover binding and keeps 
   const sealed = await migrateLegacyLineMirrors(f.config, f.id);
   await f.signed(eventId, undefined, undefined, undefined, bot);
   await f.sync();
-  const pending = (await f.jobs()).find(job => job.state === 'pending')!;
+  const pending = (await f.jobs()).find(job => job.state === 'pending' && job.role !== 'assistant')!;
   await deleteLineConversationMemory(f.id, `receipt:${pending.key}`);
   f.replayFromRestoredWorker(eventId);
   await f.signed(eventId, undefined, undefined, undefined, bot);
@@ -692,7 +694,11 @@ it('requires explicit maintenance to verify a rotated cutover binding and keeps 
   expect(verified.cutoff).toBe(sealed.cutoff);
   f.settings();
   await f.sync();
-  expect((await f.jobs()).some(job => job.eventId === eventId && job.state !== 'excluded')).toBe(false);
+  // The owner's deleted quote never comes back; the reply to it is its own receipt.
+  expect((await f.jobs()).some(job => job.eventId === eventId && job.role !== 'assistant' && job.state !== 'excluded')).toBe(false);
+  // The replayed reply pairs with the deleted quote's source, so it stays a read-only record.
+  expect((await f.jobs()).filter(job => job.eventId === eventId && job.role === 'assistant' && job.scope === verified.scope)
+    .map(job => job.state)).toEqual(['opted_out']);
   expect(f.modelInputs).toHaveLength(0);
 });
 
