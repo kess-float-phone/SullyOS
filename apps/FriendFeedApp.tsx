@@ -491,14 +491,15 @@ export default function FriendFeedApp({embedded = false, initialCharacterId, onB
                 {weiboInPackage&&profileOwner==='user'&&profileAccount==='main'&&<FriendFeedMyWeibo feed={feed} circleId={circle.id} scroller={scroller} onSettings={()=>open({kind:'sources'})}/>}
                 {weiboInPackage&&!profileId&&!isThreadsHome&&<nav className="ff-weibo-home-entry"><button className="ff-setting-link" onClick={()=>open({kind:'weibo-home'})}>微博首頁 <span>›</span></button></nav>}
                 {!social&&homeFilters.length>1&&<nav className="ff-source-filter" aria-label="動態來源顯示篩選" title="僅篩選頁面顯示，不改變角色閱讀範圍">{homeFilters.map(([value,label])=><button key={value} type="button" aria-pressed={(postFilter==='photos'?'photos':sourceFilter)===value} onClick={()=>selectFeedFilter(value)}>{label}</button>)}</nav>}
-                {isThreadsHome&&threadsConnection ? <FriendFeedThreadsPanel
+                {isThreadsHome&&threadsConnection ? <><p className="friend-feed-end" role="note">Threads 為真實同步內容，不是 AI 生成。</p><FriendFeedThreadsPanel
                     workerUrl={threadsConnection.workerUrl} workerToken={threadsConnection.token}
                     canReply={characters.length>0} onReply={replyToThreadsPost}
                     onLoadReplies={()=>loadThreadsLocalReplies({scope:threadsConnection.workerUrl, characters})}
-                    onSettings={()=>open({kind:'threads-settings'})} refreshRequest={threadsRefreshRequest}/>
+                    onSettings={()=>open({kind:'threads-settings'})} refreshRequest={threadsRefreshRequest}/></>
                 : <>
                 {!posts.length && <div className="friend-feed-empty friend-feed-empty-small"><ChatCircle size={35} weight="light"/><h2>{sourceFilter==='weibo'?'還沒有讀取到微博':postFilter==='photos'?'還沒有圖文動態':'第一條日常，留給你'}</h2><p>{sourceFilter==='weibo'?(profileOwner==='user'?'連線後會自動讀取我的微博，也可以點「重新整理我的微博」重試。':'在「微博與真實內容」連線帳號並同步微博。'):weiboInPackage?'發一條動態，或同步微博。':'發一條動態。'}</p></div>}
                 {!!posts.length&&theme==='island' && <div className="friend-feed-list-heading"><span>最近的日常</span><span>{posts.length} 條動態</span></div>}
+                {!!posts.length&&<p className="friend-feed-end" role="note">角色與路人的本機動態為虛構內容，由 AI 生成；你自己發的、以及微博同步的，是真實內容。</p>}
                 <div className="friend-feed-posts">{posts.slice(0, limit).map(post => social ? <SocialPost key={post.id} theme={theme} post={post} user={displayUser} characters={displayCharacters}
                     onProfile={(id,accountId)=>{if(!openRealProfile(id))setProfileId(accountProfile(id,accountId));}} onComment={()=>open({kind:'detail',postId:post.id})} onDelete={()=>removePost(post.id)}>
                     {replying===post.id&&<p role="status">朋友們正在接話…</p>}
