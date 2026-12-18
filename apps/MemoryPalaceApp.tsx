@@ -3421,18 +3421,18 @@ export default function MemoryPalaceApp() {
     // ─── 性格检测弹窗（检测中 / 等待确认） ──────────────
 
     const STYLE_LABELS: Record<string, string> = {
-        emotional: '情感型', narrative: '敘事型', imagery: '意象型', analytical: '分析型',
+        emotional: '情感型', narrative: '叙事型', imagery: '意象型', analytical: '分析型',
     };
     const STYLE_DESCS: Record<string, string> = {
-        emotional: '思維以情緒為主導，聯想時優先走情感鏈路',
-        narrative: '思維以時間線為主導，喜歡回顧經歷和講故事',
-        imagery: '思維以隱喻和畫面為主導，喜歡用比喻理解世界',
-        analytical: '思維以邏輯因果為主導，喜歡分析和推理',
+        emotional: '思维以情绪为主导，联想时优先走情感链路',
+        narrative: '思维以时间线为主导，喜欢回顾经历和讲故事',
+        imagery: '思维以隐喻和画面为主导，喜欢用比喻理解世界',
+        analytical: '思维以逻辑因果为主导，喜欢分析和推理',
     };
     const RUM_LABELS = (v: number) =>
-        v <= 0.2 ? '灑脫，很少糾結過去' :
-        v <= 0.5 ? '偶爾會想起舊事' :
-        v <= 0.8 ? '敏感，容易糾結舊事' : '執念很深，難以釋懷';
+        v <= 0.2 ? '洒脱，很少纠结过去' :
+        v <= 0.5 ? '偶尔会想起旧事' :
+        v <= 0.8 ? '敏感，容易纠结旧事' : '执念很深，难以释怀';
 
     if (char && detectingPersonality && view !== 'globalSettings') {
         return (
