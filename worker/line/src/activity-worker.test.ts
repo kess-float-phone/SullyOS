@@ -5,6 +5,7 @@ import { requestLinePush } from './proactive';
 import { deriveActivityScope, ensureActivitySchema, prepareActivityPublication, readActivityFacts } from './activity-store';
 import { claimInboxById, ensureSchema, getInboxById, insertInboxIgnore, insertOutbox, markInbox, putSnapshot, setBotConfigFields, type InboxRow, type SqlExecutor } from './db';
 import { writeLineProvider } from './provider';
+import { withoutSchemaChanges } from './schemaGuard';
 import type { ExecutionContext, LineEnv, LineSnapshot } from './types';
 
 const { DatabaseSync } = createRequire(import.meta.url)('node:sqlite') as typeof import('node:sqlite');
@@ -17,7 +18,14 @@ const context: ExecutionContext = { waitUntil() {}, passThroughOnException() {} 
 const begin = '剛沖完澡出來。';
 const done = '復測報告也看完了。';
 
-async function setup(envOverrides: Partial<LineEnv> = {}) {
+const oldActivityTables = [
+  `CREATE TABLE role_activity_v1 (scope TEXT NOT NULL, emission_id TEXT NOT NULL, origin TEXT NOT NULL,
+    kind TEXT NOT NULL, occurred_at INTEGER NOT NULL, PRIMARY KEY (scope, emission_id, kind))`,
+  'CREATE TABLE role_activity_lease_v1 (scope TEXT PRIMARY KEY, token TEXT NOT NULL, expires_at INTEGER NOT NULL)',
+];
+
+/** protectedSchema：正式 D1 的情況——活動表沒有 phase／until_at，而且 Worker 不得改結構。 */
+async function setup(envOverrides: Partial<LineEnv> = {}, protectedSchema = false) {
   const sqlite = new DatabaseSync(':memory:');
   const db: SqlExecutor = {
     prepare(sql) {
@@ -35,6 +43,7 @@ async function setup(envOverrides: Partial<LineEnv> = {}) {
     DB: db as LineEnv['DB'], LINE_WORKER_TOKEN: 'local-fixture-token', LINE_CHANNEL_ACCESS_TOKEN: 'fixture-line-token',
     LINE_OWNER_USER_ID: owner, LINE_PROVIDER_ENCRYPTION_KEY: btoa('01234567890123456789012345678901'),
     LINE_PROVIDER_ALLOWED_ORIGINS: 'https://juziqishui.org', LINE_ACTIVITY_ENABLED: 'true',
+    LINE_SCHEMA_CHANGES: 'allow',
     LINE_ACTIVITY_GROUP_IDS: group, LINE_ACTIVITY_GROUP_PERSONA: 'PUBLIC-CHARACTER-FIXTURE',
     ...envOverrides,
   };
@@ -50,6 +59,11 @@ async function setup(envOverrides: Partial<LineEnv> = {}) {
     // A legacy D1 row from before T-59 may still carry location text.
     locationContext: 'PRIVATE-LOCATION-FIXTURE',
   } as LineSnapshot, at('09:00'));
+  if (protectedSchema) {
+    for (const ddl of oldActivityTables) sqlite.exec(ddl);
+    delete env.LINE_SCHEMA_CHANGES;
+    env.DB = withoutSchemaChanges(env.DB);
+  }
   const guardLogs: string[] = [];
   const prompts: string[] = [], sent: { to: string; text: string }[] = [];
   const requests: Array<Array<{ role: string; content: unknown }>> = [];
@@ -302,6 +316,25 @@ describe('LINE Worker activity continuity, production entrypoint with isolated S
         await f.process('s4', '22:31', 'user', '嗯。');
         expect(f.prompts.at(-1)!).not.toContain('你現在還在洗澡');
       } finally { vi.useRealTimers(); f.sqlite.close(); }
+    });
+
+    it('works the same on a protected table without the phase columns, and never touches the schema', async () => {
+      const f = await setup({}, true);
+      const schema = () => f.sqlite.prepare("SELECT type, name, sql FROM sqlite_master ORDER BY name").all();
+      const before = schema();
+      try {
+        await f.process('p1', '21:50', 'user', '我剛吃完飯。');
+        await f.process('p2', '22:00', 'user', '好，我先去洗澡。');
+        expect(f.sqlite.prepare('SELECT * FROM role_activity_v1 ORDER BY occurred_at').all().map(r => r.kind))
+          .toEqual(['meal', `shower:starting:${at('22:30')}`]);
+        await f.process('p3', '22:10', 'user', '我先去洗個澡。你慢慢說。');
+        expect(f.prompts.at(-1)!.match(shower)?.[1]).toBe('22:30');
+        expect(f.sent.at(-1)!.text).toBe('你慢慢說。');
+        await f.process('p4', '22:20', 'user', '洗完澡了。');
+        await f.process('p5', '22:22', 'user', '嗯。');
+        expect(f.prompts.at(-1)!).not.toContain('你現在還在洗澡');
+        expect(schema()).toEqual(before);
+      } finally { f.sqlite.close(); }
     });
 
     it('saying it again while still in progress is dropped before sending; finishing it ends the constraint', async () => {

@@ -133,6 +133,8 @@ const makeEnv = (opts: {
   (globalThis as { fetch: typeof fetch }).fetch = fetchFn as typeof fetch;
   const env = {
     DB: makeAdapter() as unknown as D1Database,
+    // 測試只先建一部分的表，其餘交給 Worker 補：等同擁有者開啟升級。受保護模式見 schemaGuard.test.ts。
+    LINE_SCHEMA_CHANGES: 'allow',
     LINE_CHANNEL_SECRET: SECRET,
     LINE_CHANNEL_ACCESS_TOKEN: 'test-token',
     LINE_WORKER_TOKEN: 'worker-token',

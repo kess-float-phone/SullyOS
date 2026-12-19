@@ -210,6 +210,8 @@ export interface LineEnv {
   /** Operator-confirmed Unix milliseconds. Enables the cutover-only memory protocol. */
   LINE_MEMORY_CUTOVER_MS?: string;
   DB: D1Database;
+  /** 'allow' 才讓 Worker 改既有 D1 的結構；未設時已安裝的資料庫完全不執行 DDL。 */
+  LINE_SCHEMA_CHANGES?: string;
   LINE_CHANNEL_SECRET?: string;
   LINE_CHANNEL_ACCESS_TOKEN?: string;
   LINE_WORKER_TOKEN?: string;

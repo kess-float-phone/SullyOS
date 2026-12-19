@@ -35,6 +35,23 @@ export const ensureActivitySchema = (db: SqlExecutor): Promise<void> => {
   return ready;
 };
 
+/** 正式 D1 可能沒有 phase／until_at（結構受保護、不補欄）。 */
+const phaseColumns = new WeakMap<object, boolean>();
+async function hasPhaseColumns(db: SqlExecutor): Promise<boolean> {
+  let has = phaseColumns.get(db);
+  if (has === undefined) {
+    const { results } = await db.prepare('PRAGMA table_info(role_activity_v1)').bind().all<{ name: string }>();
+    has = ['phase', 'until_at'].every(name => results.some(column => column.name === name));
+    phaseColumns.set(db, has);
+  }
+  return has;
+}
+/**
+ * 沒有這兩欄時，「進行中」寫在新列的 kind：「shower:starting:<到期毫秒>」。已完成的列和舊版一模一樣；
+ * 舊版 Worker 不認得這種 kind，會略過，回退也安全。
+ */
+const startingKind = /^([a-z_]+):starting:(\d{1,16})$/;
+
 /** A re-bound character must not inherit another owner's activity scope. */
 export async function deriveActivityScope(ownerId: string, characterId: string): Promise<string> {
   const encoded = new TextEncoder().encode(JSON.stringify(['role-activity-v1', ownerId, characterId]));
@@ -50,13 +67,18 @@ export async function activityEmissionId(origin: ActivityOrigin, id: string): Pr
 }
 
 export async function readActivityFacts(db: SqlExecutor, scope: string, now: number): Promise<ActivityFact[]> {
+  const columns = await hasPhaseColumns(db) ? 'phase, until_at' : 'NULL AS phase, NULL AS until_at';
   const { results } = await db.prepare(
-    `SELECT kind, origin, occurred_at, phase, until_at FROM role_activity_v1
+    `SELECT kind, origin, occurred_at, ${columns} FROM role_activity_v1
      WHERE scope = ? AND occurred_at BETWEEN ? AND ?
      ORDER BY occurred_at DESC, emission_id ASC, kind ASC LIMIT ?`,
   ).bind(scope, now - ACTIVITY_TTL_MS, now, ACTIVITY_MAX_FACTS)
-    .all<{ kind: ActivityKind; origin: ActivityOrigin; occurred_at: number; phase: string | null; until_at: number | null }>();
-  return results.filter(f => ACTIVITY_KINDS.includes(f.kind) && ACTIVITY_ORIGINS.includes(f.origin))
+    .all<{ kind: string; origin: ActivityOrigin; occurred_at: number; phase: string | null; until_at: number | null }>();
+  return results.map(row => {
+    const starting = startingKind.exec(row.kind);
+    return { ...row, ...(starting ? { phase: 'starting', until_at: Number(starting[2]) } : {}),
+      kind: (starting ? starting[1] : row.kind) as ActivityKind };
+  }).filter(f => ACTIVITY_KINDS.includes(f.kind) && ACTIVITY_ORIGINS.includes(f.origin))
     .map(f => ({ kind: f.kind, origin: f.origin, at: f.occurred_at,
       ...activityPhaseFields({ phase: f.phase, until: f.until_at }, f.occurred_at) }));
 }
@@ -90,10 +112,13 @@ export async function recordConfirmedActivities(
       .map(s => ({ kind: s.kind, phase: 'starting' as const, until: s.until })),
   ];
   if (entries.length === 0) return;
-  const rows = entries.map(() => 'SELECT ?, ?, ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM role_activity_lease_v1 WHERE scope = ? AND token = ? AND expires_at > ?)');
-  const values = entries.flatMap(e => [scope, emissionId, origin, e.kind, confirmedAt, e.phase, e.until, scope, leaseToken, leaseCheckedAt]);
+  const withPhase = await hasPhaseColumns(db);
+  const rows = entries.map(() => `SELECT ?, ?, ?, ?, ?${withPhase ? ', ?, ?' : ''} WHERE EXISTS (SELECT 1 FROM role_activity_lease_v1 WHERE scope = ? AND token = ? AND expires_at > ?)`);
+  const values = entries.flatMap(e => [scope, emissionId, origin,
+    ...(withPhase ? [e.kind, confirmedAt, e.phase, e.until] : [e.phase === 'starting' ? `${e.kind}:starting:${e.until}` : e.kind, confirmedAt]),
+    scope, leaseToken, leaseCheckedAt]);
   await db.prepare(
-    `INSERT OR IGNORE INTO role_activity_v1 (scope, emission_id, origin, kind, occurred_at, phase, until_at) ${rows.join(' UNION ALL ')}`,
+    `INSERT OR IGNORE INTO role_activity_v1 (scope, emission_id, origin, kind, occurred_at${withPhase ? ', phase, until_at' : ''}) ${rows.join(' UNION ALL ')}`,
   ).bind(...values).run();
 }
 

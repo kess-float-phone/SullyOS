@@ -75,6 +75,7 @@ import { handleThreadsRequest, runThreadsCron } from './threads';
 import { buildActivityPrompt, projectActivityFacts } from './activity-timeline';
 import { resolveLineWeather } from './lineWeatherCache';
 import { deriveActivityScope, ensureActivitySchema, pruneActivityTimeline, readActivityFacts } from './activity-store';
+import { protectSchema } from './schemaGuard';
 import {
   activeOwner, activityEnabled, activityLineRoute, groupActivityMessages,
   handleLineActivity, recoverConfirmedLineActivity, sendBurstWithActivity, type TimelineProcessResult,
@@ -1472,6 +1473,7 @@ export default {
       return new Response(null, { status: 204, headers: CORS_HEADERS });
     }
     try {
+      env = await protectSchema(env, url.pathname !== '/line-webhook');
       // LINE webhook：驗簽＋入隊（handleWebhook 內 await sendBatch），成功才回 200。
       // webhook 不生成（waitUntil 只有 30 秒，生成走 queue／cron）；已讀主路徑
       // 例外讀一次 bot config 判定擁有者（見 handleWebhook 內註解）。
@@ -1521,7 +1523,8 @@ export default {
     }
   },
 
-  async scheduled(_event: ScheduledEvent, env: LineEnv, ctx: ExecutionContext): Promise<void> {
+  async scheduled(_event: ScheduledEvent, rawEnv: LineEnv, ctx: ExecutionContext): Promise<void> {
+    const env = await protectSchema(rawEnv);
     ctx.waitUntil(handleCron(env));
     // Threads 與 LINE 共用同一顆每 1 分鐘觸發；runThreadsCron 內部自己節流（拉取 30 分鐘、token 效期檢查）。
     // 拉取到她的新貼文時接著跑自主回覆（一次最多一則，間隔／每日上限／冷卻都在裡面管）。
@@ -1536,6 +1539,6 @@ export default {
   // Cloudflare Queues consumer：LINE webhook 入隊後在這裡處理（15 分鐘上限）。
   // 佇列設定見 wrangler.toml（line-inbox，max_concurrency=1，max_retries=3，DLQ line-inbox-dlq）。
   async queue(batch: QueueMessageBatch<ParsedLineEvent>, env: LineEnv, _ctx: ExecutionContext): Promise<void> {
-    await handleQueue(batch, env);
+    await handleQueue(batch, await protectSchema(env));
   },
 };

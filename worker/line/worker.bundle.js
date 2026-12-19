@@ -1001,9 +1001,9 @@ function buildActivityPrompt(facts, destination, now, timeZone = "Asia/Taipei") 
 var initialized = /* @__PURE__ */ new WeakMap();
 var LEASE_MS = 9e4;
 var ensureActivitySchema = (db) => {
-  let ready3 = initialized.get(db);
-  if (!ready3) {
-    ready3 = (async () => {
+  let ready2 = initialized.get(db);
+  if (!ready2) {
+    ready2 = (async () => {
       for (const sql of [
         `CREATE TABLE IF NOT EXISTS role_activity_v1 (
            scope TEXT NOT NULL, emission_id TEXT NOT NULL, origin TEXT NOT NULL,
@@ -1024,11 +1024,22 @@ var ensureActivitySchema = (db) => {
         }
       }
     })();
-    initialized.set(db, ready3);
-    void ready3.catch(() => initialized.delete(db));
+    initialized.set(db, ready2);
+    void ready2.catch(() => initialized.delete(db));
   }
-  return ready3;
+  return ready2;
 };
+var phaseColumns = /* @__PURE__ */ new WeakMap();
+async function hasPhaseColumns(db) {
+  let has = phaseColumns.get(db);
+  if (has === void 0) {
+    const { results } = await db.prepare("PRAGMA table_info(role_activity_v1)").bind().all();
+    has = ["phase", "until_at"].every((name) => results.some((column) => column.name === name));
+    phaseColumns.set(db, has);
+  }
+  return has;
+}
+var startingKind = /^([a-z_]+):starting:(\d{1,16})$/;
 async function deriveActivityScope(ownerId, characterId) {
   const encoded = new TextEncoder().encode(JSON.stringify(["role-activity-v1", ownerId, characterId]));
   const digest = await crypto.subtle.digest("SHA-256", encoded);
@@ -1040,12 +1051,20 @@ async function activityEmissionId(origin, id) {
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
 }
 async function readActivityFacts(db, scope, now) {
+  const columns2 = await hasPhaseColumns(db) ? "phase, until_at" : "NULL AS phase, NULL AS until_at";
   const { results } = await db.prepare(
-    `SELECT kind, origin, occurred_at, phase, until_at FROM role_activity_v1
+    `SELECT kind, origin, occurred_at, ${columns2} FROM role_activity_v1
      WHERE scope = ? AND occurred_at BETWEEN ? AND ?
      ORDER BY occurred_at DESC, emission_id ASC, kind ASC LIMIT ?`
   ).bind(scope, now - ACTIVITY_TTL_MS, now, ACTIVITY_MAX_FACTS).all();
-  return results.filter((f) => ACTIVITY_KINDS.includes(f.kind) && ACTIVITY_ORIGINS.includes(f.origin)).map((f) => ({
+  return results.map((row) => {
+    const starting = startingKind.exec(row.kind);
+    return {
+      ...row,
+      ...starting ? { phase: "starting", until_at: Number(starting[2]) } : {},
+      kind: starting ? starting[1] : row.kind
+    };
+  }).filter((f) => ACTIVITY_KINDS.includes(f.kind) && ACTIVITY_ORIGINS.includes(f.origin)).map((f) => ({
     kind: f.kind,
     origin: f.origin,
     at: f.occurred_at,
@@ -1071,10 +1090,19 @@ async function recordConfirmedActivities(db, scope, origin, emissionId, kinds, c
     ...starting.filter((s, i) => ACTIVITY_KINDS.includes(s.kind) && !safeKinds.includes(s.kind) && starting.findIndex((o) => o.kind === s.kind) === i && activityPhaseFields({ phase: "starting", until: s.until }, confirmedAt).phase).map((s) => ({ kind: s.kind, phase: "starting", until: s.until }))
   ];
   if (entries.length === 0) return;
-  const rows = entries.map(() => "SELECT ?, ?, ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM role_activity_lease_v1 WHERE scope = ? AND token = ? AND expires_at > ?)");
-  const values = entries.flatMap((e) => [scope, emissionId, origin, e.kind, confirmedAt, e.phase, e.until, scope, leaseToken, leaseCheckedAt]);
+  const withPhase = await hasPhaseColumns(db);
+  const rows = entries.map(() => `SELECT ?, ?, ?, ?, ?${withPhase ? ", ?, ?" : ""} WHERE EXISTS (SELECT 1 FROM role_activity_lease_v1 WHERE scope = ? AND token = ? AND expires_at > ?)`);
+  const values = entries.flatMap((e) => [
+    scope,
+    emissionId,
+    origin,
+    ...withPhase ? [e.kind, confirmedAt, e.phase, e.until] : [e.phase === "starting" ? `${e.kind}:starting:${e.until}` : e.kind, confirmedAt],
+    scope,
+    leaseToken,
+    leaseCheckedAt
+  ]);
   await db.prepare(
-    `INSERT OR IGNORE INTO role_activity_v1 (scope, emission_id, origin, kind, occurred_at, phase, until_at) ${rows.join(" UNION ALL ")}`
+    `INSERT OR IGNORE INTO role_activity_v1 (scope, emission_id, origin, kind, occurred_at${withPhase ? ", phase, until_at" : ""}) ${rows.join(" UNION ALL ")}`
   ).bind(...values).run();
 }
 async function pruneActivityTimeline(db, now) {
@@ -3256,9 +3284,9 @@ var THREADS_SCHEMA_STATEMENTS = [
 )`,
   `CREATE INDEX IF NOT EXISTS idx_threads_auto_log_created ON threads_auto_log (created_at DESC)`
 ];
-var schemaReady = false;
+var schemaReady = /* @__PURE__ */ new WeakSet();
 async function ensureThreadsSchema(db) {
-  if (schemaReady) return;
+  if (schemaReady.has(db)) return;
   for (const statement of THREADS_SCHEMA_STATEMENTS) {
     await db.prepare(statement).bind().run();
   }
@@ -3270,7 +3298,7 @@ async function ensureThreadsSchema(db) {
     await db.prepare("ALTER TABLE threads_posts ADD COLUMN media_urls TEXT").bind().run();
   } catch {
   }
-  schemaReady = true;
+  schemaReady.add(db);
 }
 async function stateGet(db, key) {
   const row = await db.prepare("SELECT value FROM line_threads_state WHERE key = ?").bind(key).first();
@@ -4324,17 +4352,8 @@ var renderRealtimeWorldBlock = (input) => {
 var TTL_MS = 30 * 6e4;
 var FALLBACK_MAX_AGE_MS = 3 * 60 * 6e4;
 var FETCH_BUDGET_MS = 5e3;
-var ready = /* @__PURE__ */ new WeakMap();
-var ensureTable = (db) => {
-  let p = ready.get(db);
-  if (!p) {
-    p = db.prepare(`CREATE TABLE IF NOT EXISTS line_weather_cache_v1 (
-      key TEXT PRIMARY KEY, text TEXT NOT NULL, fetched_at INTEGER NOT NULL)`).bind().run().then(() => void 0);
-    ready.set(db, p);
-    void p.catch(() => ready.delete(db));
-  }
-  return p;
-};
+var MAX_ENTRIES = 50;
+var caches = /* @__PURE__ */ new WeakMap();
 var withBudget = async (job, fallback2) => {
   let timer;
   try {
@@ -4355,379 +4374,24 @@ async function resolveLineWeather(db, snapshot, now) {
   const freeSource = normalizeFreeWeatherSource(source?.freeSource);
   const key = JSON.stringify([city, freeSource]);
   try {
-    await ensureTable(db);
-    const cached = await db.prepare("SELECT text, fetched_at FROM line_weather_cache_v1 WHERE key = ?").bind(key).first();
-    if (cached && now - cached.fetched_at < TTL_MS && cached.fetched_at <= now) return asWeather(cached.text, cached.fetched_at, TTL_MS);
+    let cache = caches.get(db);
+    if (!cache) caches.set(db, cache = /* @__PURE__ */ new Map());
+    const cached = cache.get(key);
+    if (cached && now - cached.fetchedAt < TTL_MS && cached.fetchedAt <= now) return asWeather(cached.text, cached.fetchedAt, TTL_MS);
     const fresh = await withBudget(fetchWeatherWithFallback(city, void 0, freeSource), null);
     const text = fresh ? renderRealtimeWorldBlock({ weather: fresh }).trim().slice(0, 1e3) : "";
     if (text) {
-      await db.prepare(`INSERT INTO line_weather_cache_v1 (key, text, fetched_at) VALUES (?, ?, ?)
-        ON CONFLICT(key) DO UPDATE SET text = excluded.text, fetched_at = excluded.fetched_at`).bind(key, text, now).run();
+      if (cache.size >= MAX_ENTRIES) cache.clear();
+      cache.set(key, { text, fetchedAt: now });
       return asWeather(text, now, TTL_MS);
     }
-    if (cached && cached.fetched_at <= now && now - cached.fetched_at <= FALLBACK_MAX_AGE_MS) {
-      return asWeather(cached.text, cached.fetched_at, FALLBACK_MAX_AGE_MS);
+    if (cached && cached.fetchedAt <= now && now - cached.fetchedAt <= FALLBACK_MAX_AGE_MS) {
+      return asWeather(cached.text, cached.fetchedAt, FALLBACK_MAX_AGE_MS);
     }
   } catch (error) {
     console.warn("[sullyos-line] weather unavailable", String(error?.message || error).slice(0, 120));
   }
   return void 0;
-}
-
-// worker/line/src/threadsAuto.ts
-var THREADS_AUTO_MIN_SPACING_MS = 10 * 60 * 1e3;
-var THREADS_AUTO_JITTER_MS = 5 * 60 * 1e3;
-var THREADS_AUTO_DAILY_CAP_DEFAULT = 5;
-var THREADS_AUTO_MAX_POST_AGE_MS = 24 * 60 * 60 * 1e3;
-var THREADS_AUTO_SPAM_BACKOFF_MS = 24 * 60 * 60 * 1e3;
-var THREADS_AUTO_RATE_BACKOFF_MS = 60 * 60 * 1e3;
-var THREADS_AUTO_MAX_CAROUSEL_IMAGES = 4;
-var THREADS_AUTO_MAX_CANDIDATES_PER_RUN = 3;
-var uuid2 = () => globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-var nowMs2 = (deps) => deps?.now ? deps.now() : Date.now();
-var json3 = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json" } });
-var err2 = (status, code, message, extra) => json3({ ok: false, error: { code, message, ...extra } }, status);
-function startOfDayUtcMs(now) {
-  const d = new Date(now);
-  return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
-}
-async function getAutoConfig(db, now = Date.now()) {
-  const enabledRaw = await stateGet(db, "threads_auto_reply_enabled");
-  const capRaw = await stateGet(db, "threads_auto_daily_cap");
-  const nextRaw = await stateGet(db, "threads_auto_next_allowed_at");
-  const backoffRaw = await stateGet(db, "threads_auto_backoff_until");
-  const backoffReason = await stateGet(db, "threads_auto_backoff_reason");
-  const dailyCap = capRaw ? Math.max(0, Number(capRaw) || 0) : THREADS_AUTO_DAILY_CAP_DEFAULT;
-  const todayAutoReplies = await countAutoRepliesToday(db, now);
-  return {
-    enabled: enabledRaw === "1",
-    dailyCap,
-    nextAllowedAt: nextRaw ? Number(nextRaw) : 0,
-    backoffUntil: backoffRaw ? Number(backoffRaw) : 0,
-    backoffReason: backoffReason || null,
-    todayAutoReplies
-  };
-}
-async function setAutoReplyEnabled(db, enabled) {
-  await stateSet(db, "threads_auto_reply_enabled", enabled ? "1" : "0");
-}
-async function setAutoDailyCap(db, cap) {
-  await stateSet(db, "threads_auto_daily_cap", String(Math.max(0, Math.floor(cap))));
-}
-async function countAutoRepliesToday(db, now) {
-  const row = await db.prepare(
-    "SELECT COUNT(*) AS n FROM threads_auto_log WHERE action = 'reply' AND (dry_run IS NULL OR dry_run = 0) AND created_at >= ?"
-  ).bind(startOfDayUtcMs(now)).first();
-  return row?.n ?? 0;
-}
-async function checkAutoThrottle(db, now, opts) {
-  const config = await getAutoConfig(db, now);
-  if (!config.enabled) return { allowed: false, reason: "auto_reply_disabled" };
-  if (config.backoffUntil > now) {
-    return { allowed: false, reason: `backoff_until_${new Date(config.backoffUntil).toISOString()}${config.backoffReason ? `:${config.backoffReason}` : ""}` };
-  }
-  if (!opts?.force) {
-    if (config.todayAutoReplies >= config.dailyCap) {
-      return { allowed: false, reason: `daily_cap_reached_${config.todayAutoReplies}/${config.dailyCap}` };
-    }
-    if (config.nextAllowedAt > now) {
-      return { allowed: false, reason: `spacing_wait_until_${new Date(config.nextAllowedAt).toISOString()}` };
-    }
-  }
-  return { allowed: true };
-}
-async function logAutoDecision(db, row) {
-  const id = `auto_${uuid2()}`;
-  await db.prepare(
-    `INSERT INTO threads_auto_log (id, post_id, action, reason, reply_text, published_id, dry_run, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
-  ).bind(id, row.post_id, row.action, row.reason ?? null, row.reply_text ?? null, row.published_id ?? null, row.dryRun ? 1 : 0, row.createdAt).run();
-  return id;
-}
-function parseThreadsDecision(raw) {
-  const trimmed = (raw ?? "").trim();
-  const start = trimmed.indexOf("{");
-  const end = trimmed.lastIndexOf("}");
-  if (start < 0 || end <= start) return { decision: "skip", reason: "decision_parse_failed", reply: "" };
-  try {
-    const obj = JSON.parse(trimmed.slice(start, end + 1));
-    const d = typeof obj?.decision === "string" ? obj.decision : "";
-    if (d !== "reply" && d !== "skip" && d !== "dm" && d !== "remember") {
-      return { decision: "skip", reason: "decision_parse_failed", reply: "" };
-    }
-    const reply = typeof obj?.reply === "string" ? obj.reply.trim() : "";
-    const reason = typeof obj?.reason === "string" && obj.reason.trim() ? obj.reason.trim().slice(0, 200) : d;
-    if (d === "reply" && !reply) return { decision: "skip", reason: "decision_empty_reply", reply: "" };
-    return { decision: d, reason, reply };
-  } catch {
-    return { decision: "skip", reason: "decision_parse_failed", reply: "" };
-  }
-}
-async function downloadImageAsDataUrl(url, fetchFn) {
-  const downloaded = await fetchExternalImage(url, fetchFn);
-  if (!downloaded.ok) return null;
-  return `data:${downloaded.mimeType};base64,${arrayBufferToBase642(downloaded.bytes)}`;
-}
-async function threadsGetJson(env, path, fetchFn) {
-  const token = await resolveToken(env, "her");
-  if (!token) throw new Error("\u5C1A\u672A\u9023\u7D50 Threads \u8B80\u53D6\u5E33\u865F\u3002");
-  const res = await fetchFn(`${THREADS_API_BASE}${path}`, {
-    headers: { Authorization: `Bearer ${token}` },
-    signal: AbortSignal.timeout(3e4)
-  });
-  let body = null;
-  try {
-    body = await res.json();
-  } catch {
-  }
-  return { status: res.status, body };
-}
-async function fetchThreadsPostMedia(env, post, fetchFn = fetch) {
-  const mediaType = (post.mediaType || "").toUpperCase();
-  const empty = { imageParts: [], mediaNote: "", imagesSeen: 0, mediaFailed: false };
-  if (mediaType === "TEXT" || mediaType === "TEXT_POST" || !mediaType) return empty;
-  if (mediaType === "IMAGE") {
-    if (!post.mediaUrl) return { ...empty, mediaNote: "\uFF08\u8CBC\u6587\u9644\u4E86\u4E00\u5F35\u5716\u7247\uFF0C\u4F46\u6C92\u6709\u5716\u7247\u7DB2\u5740\uFF0C\u6211\u770B\u4E0D\u5230\u5716\u7247\u5167\u5BB9\u3002\u4E0D\u8981\u804A\u756B\u9762\u7D30\u7BC0\u3001\u4E0D\u8981\u731C\u5716\u88E1\u6709\u4EC0\u9EBC\u3002\uFF09", mediaFailed: true };
-    const dataUrl = await downloadImageAsDataUrl(post.mediaUrl, fetchFn);
-    if (!dataUrl) return { ...empty, mediaNote: "\uFF08\u8CBC\u6587\u9644\u4E86\u4E00\u5F35\u5716\u7247\uFF0C\u4F46\u5716\u7247\u4E0B\u8F09\u5931\u6557\uFF0C\u6211\u770B\u4E0D\u5230\u5716\u7247\u5167\u5BB9\u3002\u4E0D\u8981\u804A\u756B\u9762\u7D30\u7BC0\u3001\u4E0D\u8981\u731C\u5716\u88E1\u6709\u4EC0\u9EBC\u3002\uFF09", mediaFailed: true };
-    return {
-      imageParts: [{ type: "image_url", image_url: { url: dataUrl } }],
-      mediaNote: "\uFF08\u4E0A\u9762\u662F\u9019\u5247\u8CBC\u6587\u9644\u7684\u5716\u7247\uFF0C\u8ACB\u770B\u5716\u56DE\uFF1B\u770B\u4E0D\u5230\u5C31\u76F4\u8AAA\u770B\u4E0D\u5230\uFF0C\u4E0D\u8981\u731C\u3002\uFF09",
-      imagesSeen: 1,
-      mediaFailed: false
-    };
-  }
-  if (mediaType === "CAROUSEL_ALBUM") {
-    const imageUrls = [];
-    try {
-      const res = await threadsGetJson(env, `/${encodeURIComponent(post.id)}/children?fields=id,media_type,media_url,thumbnail_url&limit=10`, fetchFn);
-      if (res.status === 200 && Array.isArray(res.body?.data)) {
-        for (const child of res.body.data) {
-          if ((child.media_type || "").toUpperCase() === "IMAGE" && child.media_url) {
-            imageUrls.push(child.media_url);
-          }
-          if (imageUrls.length >= THREADS_AUTO_MAX_CAROUSEL_IMAGES) break;
-        }
-      }
-    } catch {
-    }
-    if (imageUrls.length === 0 && post.mediaUrl) imageUrls.push(post.mediaUrl);
-    if (imageUrls.length === 0) {
-      return { ...empty, mediaNote: "\uFF08\u9019\u5247\u662F\u8F2A\u64AD\u8CBC\u6587\uFF0C\u4F46\u5716\u7247\u90FD\u62FF\u4E0D\u5230\uFF0C\u6211\u770B\u4E0D\u5230\u5716\u7247\u5167\u5BB9\u3002\u4E0D\u8981\u804A\u756B\u9762\u7D30\u7BC0\u3001\u4E0D\u8981\u731C\u5716\u88E1\u6709\u4EC0\u9EBC\u3002\uFF09", mediaFailed: true };
-    }
-    const imageParts = [];
-    for (const url of imageUrls) {
-      const dataUrl = await downloadImageAsDataUrl(url, fetchFn);
-      if (dataUrl) imageParts.push({ type: "image_url", image_url: { url: dataUrl } });
-    }
-    if (imageParts.length === 0) {
-      return { ...empty, mediaNote: "\uFF08\u9019\u5247\u662F\u8F2A\u64AD\u8CBC\u6587\uFF0C\u4F46\u5716\u7247\u90FD\u4E0B\u8F09\u5931\u6557\uFF0C\u6211\u770B\u4E0D\u5230\u5716\u7247\u5167\u5BB9\u3002\u4E0D\u8981\u804A\u756B\u9762\u7D30\u7BC0\u3001\u4E0D\u8981\u731C\u5716\u88E1\u6709\u4EC0\u9EBC\u3002\uFF09", mediaFailed: true };
-    }
-    return {
-      imageParts,
-      mediaNote: `\uFF08\u4E0A\u9762\u662F\u9019\u5247\u8F2A\u64AD\u8CBC\u6587\u7684 ${imageParts.length} \u5F35\u5716\u7247\uFF0C\u8ACB\u770B\u5716\u56DE\uFF1B\u770B\u4E0D\u5230\u5C31\u76F4\u8AAA\u770B\u4E0D\u5230\uFF0C\u4E0D\u8981\u731C\u3002\uFF09`,
-      imagesSeen: imageParts.length,
-      mediaFailed: false
-    };
-  }
-  if (mediaType === "VIDEO" || mediaType === "VIDEO_POST") {
-    let thumbnailUrl = null;
-    try {
-      const res = await threadsGetJson(env, `/${encodeURIComponent(post.id)}?fields=id,thumbnail_url`, fetchFn);
-      if (res.status === 200 && typeof res.body?.thumbnail_url === "string") {
-        thumbnailUrl = res.body.thumbnail_url;
-      }
-    } catch {
-    }
-    if (!thumbnailUrl) {
-      return { ...empty, mediaNote: "\uFF08\u9019\u5247\u662F\u5F71\u7247\u8CBC\u6587\uFF0C\u4F46\u5C01\u9762\u62FF\u4E0D\u5230\uFF0C\u6211\u770B\u4E0D\u5230\u5F71\u7247\u756B\u9762\u4E5F\u807D\u4E0D\u5230\u8072\u97F3\u3002\u4E0D\u8981\u7DE8\u9020\u5F71\u7247\u5167\u5BB9\u3002\uFF09", mediaFailed: true };
-    }
-    const dataUrl = await downloadImageAsDataUrl(thumbnailUrl, fetchFn);
-    if (!dataUrl) {
-      return { ...empty, mediaNote: "\uFF08\u9019\u5247\u662F\u5F71\u7247\u8CBC\u6587\uFF0C\u4F46\u5C01\u9762\u4E0B\u8F09\u5931\u6557\uFF0C\u6211\u770B\u4E0D\u5230\u5F71\u7247\u756B\u9762\u4E5F\u807D\u4E0D\u5230\u8072\u97F3\u3002\u4E0D\u8981\u7DE8\u9020\u5F71\u7247\u5167\u5BB9\u3002\uFF09", mediaFailed: true };
-    }
-    return {
-      imageParts: [{ type: "image_url", image_url: { url: dataUrl } }],
-      mediaNote: "\uFF08\u4E0A\u9762\u662F\u9019\u5247\u5F71\u7247\u7684\u5C01\u9762\u5716\uFF0C\u4F60\u53EA\u770B\u5F97\u5230\u5C01\u9762\u3001\u807D\u4E0D\u5230\u8072\u97F3\u4E5F\u770B\u4E0D\u5230\u5B8C\u6574\u5F71\u7247\uFF0C\u4E0D\u8981\u7DE8\u9020\u5F71\u7247\u88E1\u7684\u53F0\u8A5E\u6216\u5287\u60C5\u3002\uFF09",
-      imagesSeen: 1,
-      mediaFailed: false
-    };
-  }
-  return { ...empty, mediaNote: "\uFF08\u9019\u5247\u8CBC\u6587\u9644\u4E86\u5A92\u9AD4\uFF0C\u4F46\u6211\u770B\u4E0D\u5230\u5167\u5BB9\u3002\u4E0D\u8981\u804A\u756B\u9762\u7D30\u7BC0\u3001\u4E0D\u8981\u731C\u88E1\u9762\u6709\u4EC0\u9EBC\u3002\uFF09", mediaFailed: true };
-}
-async function getPostRow(db, postId) {
-  const row = await db.prepare("SELECT * FROM threads_posts WHERE id = ?").bind(postId).first();
-  if (!row) return null;
-  return {
-    id: String(row.id),
-    account: row.account,
-    username: String(row.username ?? ""),
-    text: String(row.text ?? ""),
-    mediaType: row.media_type ?? null,
-    mediaUrl: row.media_url ?? null,
-    permalink: String(row.permalink ?? ""),
-    postedAt: Number(row.posted_at),
-    replied: row.replied === 1,
-    replyId: row.reply_id ?? null
-  };
-}
-async function autoReplyToPost(env, postId, opts, deps = {}) {
-  const fetchFn = deps.fetchFn ?? fetch;
-  const now = nowMs2(deps);
-  const random = deps.random ?? Math.random;
-  await ensureThreadsSchema(env.DB);
-  const dryRun = true;
-  const post = await getPostRow(env.DB, postId);
-  if (!post) return { ok: false, postId, action: "error", reason: "post_not_found", replyText: null, publishedId: null, dryRun };
-  const currentHer = await stateGet(env.DB, "her_username");
-  const herConnected = await resolveToken(env, "her");
-  if (post.account !== "her" || !herConnected || !currentHer || currentHer.toLowerCase() !== post.username.toLowerCase()) return { ok: false, postId, action: "error", reason: "not_her_post", replyText: null, publishedId: null, dryRun };
-  if (post.replied) return { ok: false, postId, action: "error", reason: "already_replied", replyText: null, publishedId: null, dryRun };
-  if (!dryRun) {
-    const throttle = await checkAutoThrottle(env.DB, now, { force: opts?.force });
-    if (!throttle.allowed) {
-      return { ok: false, postId, action: "error", reason: throttle.reason ?? "throttled", replyText: null, publishedId: null, dryRun };
-    }
-  }
-  if (!dryRun && now - post.postedAt > THREADS_AUTO_MAX_POST_AGE_MS) {
-    await logAutoDecision(env.DB, { post_id: post.id, action: "skip", reason: "stale_post", reply_text: null, published_id: null, createdAt: now, dryRun });
-    return { ok: true, postId, action: "skip", reason: "stale_post", replyText: null, publishedId: null, dryRun };
-  }
-  if (!post.text.trim() && !post.mediaUrl && (post.mediaType || "").toUpperCase() !== "VIDEO") {
-    await logAutoDecision(env.DB, { post_id: post.id, action: "skip", reason: "empty_post", reply_text: null, published_id: null, createdAt: now, dryRun });
-    return { ok: true, postId, action: "skip", reason: "empty_post", replyText: null, publishedId: null, dryRun };
-  }
-  const config = await getBotConfig(env.DB);
-  const characterId = config.character_id;
-  if (!characterId) return { ok: false, postId, action: "error", reason: "no_character_bound", replyText: null, publishedId: null, dryRun };
-  const snapshot = await getSnapshot(env.DB, characterId, env.LINE_MEMORY_CUTOVER_MS !== void 0);
-  if (!snapshot) return { ok: false, postId, action: "error", reason: "no_snapshot", replyText: null, publishedId: null, dryRun };
-  const media = await fetchThreadsPostMedia(env, post, fetchFn);
-  const postText = post.text.trim() ? `\u5979\u525B\u767C\u4E86\u4E00\u5247\u8CBC\u6587\uFF1A
-${post.text.trim()}` : "\u5979\u525B\u767C\u4E86\u4E00\u5247\u6C92\u6709\u6587\u5B57\u7684\u8CBC\u6587\uFF08\u53EA\u6709\u5716\u7247\uFF0F\u5F71\u7247\uFF09\u3002";
-  const userContent = [
-    { type: "text", text: media.mediaNote ? `${postText}
-${media.mediaNote}` : postText },
-    ...media.imageParts
-  ];
-  const messages = buildThreadsCharacterRequest(
-    snapshot,
-    [{ role: "user", content: userContent }],
-    { postUsername: post.username || void 0 }
-  );
-  const dialogueApi = snapshot.dialogueApi || snapshot.char.dialogueApi || {};
-  const buildBody = (model) => buildDialogueRequestBody(
-    { ...dialogueApi, model, temperature: 0.7, maxTokens: 1e3 },
-    false,
-    messages
-  );
-  let rawDecision;
-  try {
-    const result = await callLineChat(env, characterId, buildBody, fetchFn, { retryDelays: deps.retryDelays ?? [5e3], publicThreads: true });
-    rawDecision = result.text;
-  } catch (e) {
-    const reason = `llm_failed:${e instanceof Error ? e.message : String(e)}`.slice(0, 500);
-    await logAutoDecision(env.DB, { post_id: post.id, action: "error", reason, reply_text: null, published_id: null, createdAt: now, dryRun });
-    return { ok: false, postId, action: "error", reason, replyText: null, publishedId: null, dryRun };
-  }
-  const parsed = parseThreadsDecision(rawDecision);
-  const rawPreview = parsed.reason === "decision_parse_failed" ? rawDecision.slice(0, 500) : null;
-  if (rawPreview) console.log("[threads-auto] decision parse failed, raw:", rawPreview);
-  const replyText = parsed.decision === "reply" ? truncateLineReply(parsed.reply) : parsed.reply || null;
-  const logId = await logAutoDecision(env.DB, {
-    post_id: post.id,
-    action: parsed.decision,
-    reason: parsed.reason,
-    reply_text: replyText ?? rawPreview,
-    published_id: null,
-    createdAt: now,
-    dryRun
-  });
-  if (parsed.decision !== "reply") {
-    return { ok: true, postId, action: parsed.decision, reason: parsed.reason, replyText, publishedId: null, dryRun, rawPreview, media: { imagesSeen: media.imagesSeen, mediaFailed: media.mediaFailed } };
-  }
-  return { ok: true, postId, action: "reply", reason: `${parsed.reason} (dry run\uFF0C\u672A\u767C\u4F48)`, replyText, publishedId: null, dryRun: true, media: { imagesSeen: media.imagesSeen, mediaFailed: media.mediaFailed } };
-}
-async function runThreadsAutoReplies(_env, _newPosts, _deps = {}) {
-  return { attempted: 0, results: [] };
-}
-async function handleThreadsAutoRequest(req, env) {
-  const url = new URL(req.url);
-  const path = url.pathname;
-  if (!path.startsWith("/threads-auto")) return null;
-  await ensureThreadsSchema(env.DB);
-  if (!workerTokenOk(req, env)) {
-    return err2(401, "unauthorized", "\u9700\u8981 LINE_WORKER_TOKEN\uFF08Authorization: Bearer \u6216 X-Client-Token\uFF09");
-  }
-  if (path === "/threads-auto-status" && req.method === "GET") {
-    const config = await getAutoConfig(env.DB);
-    return json3({
-      ok: true,
-      autoReply: {
-        ...config,
-        externalReadOnly: true,
-        nextAllowedAtIso: config.nextAllowedAt ? new Date(config.nextAllowedAt).toISOString() : null,
-        backoffUntilIso: config.backoffUntil ? new Date(config.backoffUntil).toISOString() : null
-      },
-      limits: {
-        minSpacingMs: THREADS_AUTO_MIN_SPACING_MS,
-        jitterMs: THREADS_AUTO_JITTER_MS,
-        maxCandidatesPerRun: THREADS_AUTO_MAX_CANDIDATES_PER_RUN,
-        maxPostAgeMs: THREADS_AUTO_MAX_POST_AGE_MS,
-        model: "public Threads generation requires separately authorized provider"
-      }
-    });
-  }
-  if (path === "/threads-auto-config" && req.method === "POST") {
-    let body = {};
-    try {
-      body = await req.json();
-    } catch {
-      return err2(400, "bad_json", "body \u4E0D\u662F\u5408\u6CD5 JSON");
-    }
-    if (typeof body.enabled === "boolean") await setAutoReplyEnabled(env.DB, body.enabled);
-    if (typeof body.dailyCap === "number" && Number.isFinite(body.dailyCap)) {
-      await setAutoDailyCap(env.DB, body.dailyCap);
-    }
-    const config = await getAutoConfig(env.DB);
-    return json3({ ok: true, autoReply: config });
-  }
-  if (path === "/threads-auto-reply" && req.method === "POST") {
-    let body = {};
-    try {
-      body = await req.json();
-    } catch {
-      return err2(400, "bad_json", "body \u4E0D\u662F\u5408\u6CD5 JSON");
-    }
-    if (typeof body.postId !== "string" || !body.postId.trim()) {
-      return err2(400, "empty_post_id", "postId \u4E0D\u53EF\u70BA\u7A7A");
-    }
-    try {
-      const r = await autoReplyToPost(env, body.postId, {
-        dryRun: true,
-        force: body.force === true
-      });
-      return json3({ ok: r.ok, ...r }, r.ok ? 200 : 502);
-    } catch (e) {
-      return err2(502, "auto_reply_failed", e instanceof Error ? e.message : String(e));
-    }
-  }
-  if (path === "/threads-auto-log" && req.method === "GET") {
-    const limit = Math.min(Math.max(Number(url.searchParams.get("limit") ?? 20) || 20, 1), 100);
-    const rows = await env.DB.prepare(
-      "SELECT * FROM threads_auto_log ORDER BY created_at DESC LIMIT ?"
-    ).bind(limit).all();
-    const items = (rows.results ?? []).map((r) => ({
-      id: String(r.id),
-      post_id: String(r.post_id),
-      action: r.action,
-      reason: r.reason ?? null,
-      reply_text: r.reply_text ?? null,
-      published_id: r.published_id ?? null,
-      created_at: Number(r.created_at)
-    }));
-    return json3({ ok: true, items });
-  }
-  return err2(404, "unknown_threads_auto_route", `\u672A\u77E5\u7684\u81EA\u4E3B\u56DE\u8986\u8DEF\u7531\uFF1A${req.method} ${path}`);
 }
 
 // worker/line/src/memoryScope.ts
@@ -4820,9 +4484,9 @@ async function memoryBindingVersion(binding, installationGeneration) {
   const hash = await crypto.subtle.digest("SHA-256", data);
   return Array.from(new Uint8Array(hash), (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
-var ready2 = /* @__PURE__ */ new WeakSet();
+var ready = /* @__PURE__ */ new WeakSet();
 async function ensureScopedMemorySchema(db) {
-  if (ready2.has(db)) return true;
+  if (ready.has(db)) return true;
   const table2 = await db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('memory_items', 'memory_items_legacy_t52')").bind().all();
   if (!table2.results.some((row) => row.name === "memory_items")) {
     if (table2.results.length) return false;
@@ -4839,7 +4503,7 @@ async function ensureScopedMemorySchema(db) {
   if (item.key !== "character_id,memory_epoch,item_id" || !item.columns.some((c) => c.name === "owner_user_id" && c.notnull === 1)) return false;
   const tombstone = await keys("memory_item_tombstones");
   if (tombstone.key !== "owner_user_id,character_id,id") return false;
-  ready2.add(db);
+  ready.add(db);
   return true;
 }
 
@@ -5046,14 +4710,14 @@ async function setProactiveQuietHours(db, start, end) {
   await stateSet(db, "proactive_quiet_start_hour", String(start));
   await stateSet(db, "proactive_quiet_end_hour", String(end));
 }
-function startOfDayUtcMs2(now) {
+function startOfDayUtcMs(now) {
   const d = new Date(now);
   return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
 }
 async function countProactiveSentToday(db, now) {
   const row = await db.prepare(
     "SELECT COUNT(*) AS n FROM proactive_log WHERE sent = 1 AND dry_run = 0 AND created_at >= ?"
-  ).bind(startOfDayUtcMs2(now)).first();
+  ).bind(startOfDayUtcMs(now)).first();
   return row?.n ?? 0;
 }
 async function logProactive(db, row, now) {
@@ -5135,10 +4799,10 @@ function proactiveThrottleBlock(config, now, force = false) {
   if (!force && config.todaySent >= config.dailyCap) return `daily_cap_reached_${config.todaySent}/${config.dailyCap}`;
   return null;
 }
-var nowMs3 = (deps) => deps?.now ? deps.now() : Date.now();
+var nowMs2 = (deps) => deps?.now ? deps.now() : Date.now();
 async function runProactive(env, opts, deps = {}) {
   const fetchFn = deps.fetchFn ?? fetch;
-  const now = nowMs3(deps);
+  const now = nowMs2(deps);
   const dryRun = opts?.dryRun === true;
   const force = opts?.force === true;
   await ensureProactiveSchema(env.DB);
@@ -5245,7 +4909,7 @@ ${timeline}` };
     return { ok: true, decision: "wait", kind: parsed.kind, draft, reason: blockedBy, sent: false, dryRun: false, wouldBeBlockedBy: blockedBy };
   }
   if (force) {
-    const currentTime = nowMs3(deps);
+    const currentTime = nowMs2(deps);
     const current = await getProactiveConfig(env.DB, currentTime);
     const reason = !(await getBotConfig(env.DB)).enabled ? "line_disabled" : !current.enabled ? "proactive_disabled" : isQuietHoursTaipei(currentTime, { start: current.quietStartHour, end: current.quietEndHour }) ? "quiet_hours_taipei" : null;
     if (reason) return { ok: true, decision: "skip", kind: "none", draft: null, reason, sent: false, dryRun: false };
@@ -5255,7 +4919,7 @@ ${timeline}` };
     origin: "line_dm",
     emissionId: newUuidV4(),
     draft,
-    now: () => nowMs3(deps),
+    now: () => nowMs2(deps),
     neutral: force ? PROACTIVE_TEST_DRAFT : "",
     scheduleBoundaries: snapshot.scheduleBoundaries
   }) : null;
@@ -5292,7 +4956,7 @@ ${timeline}` };
       audience: "owner_dm",
       created_at: now
     });
-    const nextAllowedAt = nowMs3(deps) + await readProactiveSpacingMs(env.DB);
+    const nextAllowedAt = nowMs2(deps) + await readProactiveSpacingMs(env.DB);
     await stateSet(env.DB, "proactive_next_allowed_at", String(nextAllowedAt));
     await logProactive(env.DB, { kind: parsed.kind, decision: "send", draft, reason: `${parsed.reason} | push_sent`, sent: true, dryRun: false }, now);
     return { ok: true, decision: "send", kind: parsed.kind, draft, reason: parsed.reason, sent: true, dryRun: false };
@@ -5329,7 +4993,7 @@ async function sendProactivePush(env, text, fetchFn = fetch, scope) {
 }
 async function requestLinePush(env, body, deps = {}) {
   const fetchFn = deps.fetchFn ?? fetch;
-  const now = nowMs3(deps);
+  const now = nowMs2(deps);
   await ensureProactiveSchema(env.DB);
   const raw = body?.text;
   if (typeof raw !== "string" || !raw.trim()) {
@@ -5373,7 +5037,7 @@ async function requestLinePush(env, body, deps = {}) {
   }
   const dayCount = await env.DB.prepare(
     "SELECT COUNT(*) AS n FROM line_push_log WHERE owner_user_id = ? AND created_at >= ?"
-  ).bind(target, startOfDayUtcMs2(now)).first();
+  ).bind(target, startOfDayUtcMs(now)).first();
   if ((dayCount?.n ?? 0) >= LINE_PUSH_DAILY_LIMIT) {
     return { ok: false, status: 429, code: "rate_limited", message: `\u4ECA\u5929\u5DF2\u767C ${LINE_PUSH_DAILY_LIMIT} \u5247\uFF0C\u660E\u5929\u518D\u8A66` };
   }
@@ -5384,7 +5048,7 @@ async function requestLinePush(env, body, deps = {}) {
     origin: "line_dm",
     emissionId: idempotencyKey,
     draft: text,
-    now: () => nowMs3(deps),
+    now: () => nowMs2(deps),
     neutral: ""
   }) : null;
   if (activityScope && !publication) {
@@ -5439,19 +5103,19 @@ async function requestLinePush(env, body, deps = {}) {
   }
   return { ok: true, status: 200, messageId };
 }
-var json4 = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json" } });
-var err3 = (status, code, message, extra) => json4({ ok: false, error: { code, message, ...extra } }, status);
+var json3 = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json" } });
+var err2 = (status, code, message, extra) => json3({ ok: false, error: { code, message, ...extra } }, status);
 async function handleProactiveRequest(req, env) {
   const url = new URL(req.url);
   const path = url.pathname;
   if (!path.startsWith("/proactive") && !path.startsWith("/memory-sync") && path !== "/line-push") return null;
   await ensureProactiveSchema(env.DB);
   if (!workerTokenOk(req, env)) {
-    return err3(401, "unauthorized", "\u9700\u8981 LINE_WORKER_TOKEN\uFF08Authorization: Bearer \u6216 X-Client-Token\uFF09");
+    return err2(401, "unauthorized", "\u9700\u8981 LINE_WORKER_TOKEN\uFF08Authorization: Bearer \u6216 X-Client-Token\uFF09");
   }
   if (path === "/proactive-status" && req.method === "GET") {
     const config = await getProactiveConfig(env.DB);
-    return json4({
+    return json3({
       ok: true,
       proactive: {
         ...config,
@@ -5467,10 +5131,10 @@ async function handleProactiveRequest(req, env) {
     try {
       body = await req.json();
     } catch {
-      return err3(400, "bad_json", "body \u4E0D\u662F\u5408\u6CD5 JSON");
+      return err2(400, "bad_json", "body \u4E0D\u662F\u5408\u6CD5 JSON");
     }
     if (body.minSpacingMs !== void 0 && normalizeLineProactiveSpacingMs(body.minSpacingMs) === null) {
-      return err3(400, "invalid_min_spacing_ms", "\u6BCF\u5247\u9593\u9694\u9808\u70BA 0.5\u201324 \u5C0F\u6642\uFF0C\u4EE5\u534A\u5C0F\u6642\u70BA\u55AE\u4F4D");
+      return err2(400, "invalid_min_spacing_ms", "\u6BCF\u5247\u9593\u9694\u9808\u70BA 0.5\u201324 \u5C0F\u6642\uFF0C\u4EE5\u534A\u5C0F\u6642\u70BA\u55AE\u4F4D");
     }
     if (typeof body.enabled === "boolean") await setProactiveEnabled(env.DB, body.enabled);
     if (typeof body.dailyCap === "number" && Number.isFinite(body.dailyCap)) {
@@ -5481,7 +5145,7 @@ async function handleProactiveRequest(req, env) {
       const start = body.quietStartHour !== void 0 ? body.quietStartHour : current.quietStartHour;
       const end = body.quietEndHour !== void 0 ? body.quietEndHour : current.quietEndHour;
       if (!isValidQuietHour(start) || !isValidQuietHour(end)) {
-        return err3(400, "bad_quiet_hours", "quietStartHour / quietEndHour \u5FC5\u9808\u662F 0\u201323 \u7684\u6574\u6578");
+        return err2(400, "bad_quiet_hours", "quietStartHour / quietEndHour \u5FC5\u9808\u662F 0\u201323 \u7684\u6574\u6578");
       }
       await setProactiveQuietHours(env.DB, start, end);
     }
@@ -5489,14 +5153,14 @@ async function handleProactiveRequest(req, env) {
       await stateSet(env.DB, "proactive_min_spacing_ms", String(body.minSpacingMs));
     }
     const config = await getProactiveConfig(env.DB);
-    return json4({ ok: true, proactive: config });
+    return json3({ ok: true, proactive: config });
   }
   if (path === "/proactive-dry-run" && req.method === "POST") {
     try {
       const r = await runProactive(env, { dryRun: true });
-      return json4({ ok: r.ok, ...r }, r.ok ? 200 : 502);
+      return json3({ ok: r.ok, ...r }, r.ok ? 200 : 502);
     } catch (e) {
-      return err3(502, "proactive_failed", e instanceof Error ? e.message : String(e));
+      return err2(502, "proactive_failed", e instanceof Error ? e.message : String(e));
     }
   }
   if (path === "/proactive-run" && req.method === "POST") {
@@ -5504,13 +5168,13 @@ async function handleProactiveRequest(req, env) {
     try {
       body = await req.json();
     } catch {
-      return err3(400, "bad_json", "body \u4E0D\u662F\u5408\u6CD5 JSON");
+      return err2(400, "bad_json", "body \u4E0D\u662F\u5408\u6CD5 JSON");
     }
     try {
       const r = await runProactive(env, { force: body.force === true });
-      return json4({ ok: r.ok, ...r }, r.ok ? 200 : 502);
+      return json3({ ok: r.ok, ...r }, r.ok ? 200 : 502);
     } catch (e) {
-      return err3(502, "proactive_failed", e instanceof Error ? e.message : String(e));
+      return err2(502, "proactive_failed", e instanceof Error ? e.message : String(e));
     }
   }
   if (path === "/line-push" && req.method === "POST") {
@@ -5518,45 +5182,45 @@ async function handleProactiveRequest(req, env) {
     try {
       body = await req.json();
     } catch {
-      return err3(400, "bad_json", "body \u4E0D\u662F\u5408\u6CD5 JSON");
+      return err2(400, "bad_json", "body \u4E0D\u662F\u5408\u6CD5 JSON");
     }
     try {
       const r = await requestLinePush(env, body);
       if (!r.ok) {
-        return err3(
+        return err2(
           r.status,
           r.code ?? "line_push_failed",
           r.message ?? "\u767C\u9001\u5931\u6557",
           r.retryAfterMs !== void 0 ? { retryAfterMs: r.retryAfterMs } : void 0
         );
       }
-      return json4({ ok: true, messageId: r.messageId, ...r.deduplicated ? { deduplicated: true } : {} });
+      return json3({ ok: true, messageId: r.messageId, ...r.deduplicated ? { deduplicated: true } : {} });
     } catch {
-      return err3(502, "line_push_failed", "\u767C\u9001\u5931\u6557\uFF0C\u8ACB\u7A0D\u5F8C\u518D\u8A66");
+      return err2(502, "line_push_failed", "\u767C\u9001\u5931\u6557\uFF0C\u8ACB\u7A0D\u5F8C\u518D\u8A66");
     }
   }
   if (path === "/memory-sync" && (req.method === "GET" || req.method === "POST") || path === "/memory-sync/binding" && req.method === "GET") {
     const version = req.headers.get("X-Memory-Binding");
     const metadataOnly = path === "/memory-sync/binding";
-    if (!metadataOnly && !version) return err3(428, "binding_version_required", "\u9700\u8981\u76EE\u524D\u7684\u8A18\u61B6\u7D81\u5B9A\u7248\u672C\uFF08X-Memory-Binding\uFF09");
+    if (!metadataOnly && !version) return err2(428, "binding_version_required", "\u9700\u8981\u76EE\u524D\u7684\u8A18\u61B6\u7D81\u5B9A\u7248\u672C\uFF08X-Memory-Binding\uFF09");
     if (env.LINE_SCOPED_MEMORY_DISABLED === "true") {
-      return err3(503, "memory_scope_disabled", "Worker \u8A18\u61B6\u8B80\u5BEB\u76EE\u524D\u5DF2\u505C\u7528");
+      return err2(503, "memory_scope_disabled", "Worker \u8A18\u61B6\u8B80\u5BEB\u76EE\u524D\u5DF2\u505C\u7528");
     }
     const scope = memoryBinding(await getBotConfig(env.DB), env.LINE_OWNER_USER_ID?.trim());
-    if (!scope) return err3(409, "memory_binding_unavailable", "\u76EE\u524D\u6C92\u6709\u5DF2\u78BA\u8A8D\u7684\u64C1\u6709\u8005\u53CA\u89D2\u8272\u7D81\u5B9A");
+    if (!scope) return err2(409, "memory_binding_unavailable", "\u76EE\u524D\u6C92\u6709\u5DF2\u78BA\u8A8D\u7684\u64C1\u6709\u8005\u53CA\u89D2\u8272\u7D81\u5B9A");
     const bindingVersion = await memoryBindingVersion(scope, env.LINE_MEMORY_GENERATION);
     if (!metadataOnly && version !== bindingVersion) {
-      return err3(409, "binding_version_mismatch", "\u8A18\u61B6\u7D81\u5B9A\u5DF2\u8B8A\u66F4\uFF1B\u8ACB\u52FF\u91CD\u9001\u820A\u6279\u6B21\u6216\u6CBF\u7528\u820A\u6E38\u6A19");
+      return err2(409, "binding_version_mismatch", "\u8A18\u61B6\u7D81\u5B9A\u5DF2\u8B8A\u66F4\uFF1B\u8ACB\u52FF\u91CD\u9001\u820A\u6279\u6B21\u6216\u6CBF\u7528\u820A\u6E38\u6A19");
     }
     if (!await ensureScopedMemorySchema(env.DB)) {
-      return err3(503, "memory_scope_not_ready", "\u8A18\u61B6\u9694\u96E2\u7D50\u69CB\u5C1A\u672A\u5C31\u7DD2\uFF1B\u672A\u8B80\u53D6\u6216\u5BEB\u5165\u820A\u8CC7\u6599");
+      return err2(503, "memory_scope_not_ready", "\u8A18\u61B6\u9694\u96E2\u7D50\u69CB\u5C1A\u672A\u5C31\u7DD2\uFF1B\u672A\u8B80\u53D6\u6216\u5BEB\u5165\u820A\u8CC7\u6599");
     }
     const reply = (data) => {
-      const response = json4(data);
+      const response = json3(data);
       response.headers.set("Cache-Control", "no-store");
       return response;
     };
-    const bindingChanged = () => err3(409, "binding_version_mismatch", "\u8A18\u61B6\u7D81\u5B9A\u5DF2\u8B8A\u66F4\uFF1B\u8ACB\u52FF\u91CD\u9001\u820A\u6279\u6B21\u6216\u6CBF\u7528\u820A\u6E38\u6A19");
+    const bindingChanged = () => err2(409, "binding_version_mismatch", "\u8A18\u61B6\u7D81\u5B9A\u5DF2\u8B8A\u66F4\uFF1B\u8ACB\u52FF\u91CD\u9001\u820A\u6279\u6B21\u6216\u6CBF\u7528\u820A\u6E38\u6A19");
     if (metadataOnly) {
       return await currentMemoryBinding(env.DB, scope) ? reply({ ok: true, bindingVersion }) : bindingChanged();
     }
@@ -5565,9 +5229,9 @@ async function handleProactiveRequest(req, env) {
       try {
         body = await req.json();
       } catch {
-        return err3(400, "bad_json", "body \u4E0D\u662F\u5408\u6CD5 JSON");
+        return err2(400, "bad_json", "body \u4E0D\u662F\u5408\u6CD5 JSON");
       }
-      if (!Array.isArray(body?.items)) return err3(400, "bad_items", "items \u5FC5\u9808\u662F\u9663\u5217");
+      if (!Array.isArray(body?.items)) return err2(400, "bad_items", "items \u5FC5\u9808\u662F\u9663\u5217");
       const result = await upsertMemoryItems(env.DB, body.items, Date.now(), scope);
       return await currentMemoryBinding(env.DB, scope) ? reply({ ok: true, ...result }) : bindingChanged();
     }
@@ -5591,9 +5255,9 @@ async function handleProactiveRequest(req, env) {
       dry_run: r.dry_run === 1,
       created_at: Number(r.created_at)
     }));
-    return json4({ ok: true, items });
+    return json3({ ok: true, items });
   }
-  return err3(404, "unknown_proactive_route", `\u672A\u77E5\u7684\u4E3B\u52D5\u8A0A\u606F\uFF0F\u8A18\u61B6\u8DEF\u7531\uFF1A${req.method} ${path}`);
+  return err2(404, "unknown_proactive_route", `\u672A\u77E5\u7684\u4E3B\u52D5\u8A0A\u606F\uFF0F\u8A18\u61B6\u8DEF\u7531\uFF1A${req.method} ${path}`);
 }
 
 // worker/line/src/engines.ts
@@ -5636,11 +5300,11 @@ async function ensureEnginesSchema(db) {
   }
   ensuredEnginesDbs.set(db, true);
 }
-var uuid3 = () => globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+var uuid2 = () => globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 async function writeDiary(db, content, kind = "daily", now = Date.now()) {
   await ensureEnginesSchema(db);
   const entry = {
-    id: `diary_${uuid3()}`,
+    id: `diary_${uuid2()}`,
     dateKey: taipeiParts(now).dateKey,
     kind,
     content: content.trim().slice(0, 2e3),
@@ -5745,7 +5409,7 @@ ${text}`,
   const reply = parsed.action === "reply" || parsed.action === "dm" ? truncateLineReply(parsed.reply) : parsed.reply || null;
   if (parsed.action === "remember" && reply) {
     const saved = await upsertMemoryItems(env.DB, [{
-      id: `decision-${input.kind}-${uuid3()}`,
+      id: `decision-${input.kind}-${uuid2()}`,
       kind: "fact",
       source: input.kind === "threads-post" ? "threads" : "line",
       content: reply.slice(0, 1e3)
@@ -5910,8 +5574,8 @@ function formatSearchBackground(hits) {
   return `\u4F60\u672C\u4F86\u5C31\u77E5\u9053\u7684\u80CC\u666F\uFF08\u7528\u4F60\u81EA\u5DF1\u7684\u8A71\u81EA\u7136\u5E36\u904E\u5C31\u597D\uFF0C\u4E0D\u8981\u63D0\u4F60\u662F\u67E5\u4F86\u7684\u3001\u4E0D\u8981\u80CC\u8AA6\u539F\u6587\uFF09\uFF1A
 ${lines}`;
 }
-var json5 = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json" } });
-var err4 = (status, code, message, extra) => json5({ ok: false, error: { code, message, ...extra } }, status);
+var json4 = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json" } });
+var err3 = (status, code, message, extra) => json4({ ok: false, error: { code, message, ...extra } }, status);
 async function handleEnginesRequest(req, env) {
   const url = new URL(req.url);
   const path = url.pathname;
@@ -5919,54 +5583,54 @@ async function handleEnginesRequest(req, env) {
   if (!isEnginePath) return null;
   await ensureEnginesSchema(env.DB);
   if (!workerTokenOk(req, env)) {
-    return err4(401, "unauthorized", "\u9700\u8981 LINE_WORKER_TOKEN\uFF08Authorization: Bearer \u6216 X-Client-Token\uFF09");
+    return err3(401, "unauthorized", "\u9700\u8981 LINE_WORKER_TOKEN\uFF08Authorization: Bearer \u6216 X-Client-Token\uFF09");
   }
   if (path === "/life-status" && req.method === "GET") {
     const status = await getLifeStatus(env.DB, Date.now(), env.LINE_OWNER_USER_ID?.trim(), env.LINE_SCOPED_MEMORY_DISABLED === "true");
-    return json5({ ok: true, ...status });
+    return json4({ ok: true, ...status });
   }
   if (path === "/life-diary" && req.method === "POST") {
     let body = {};
     try {
       body = await req.json();
     } catch {
-      return err4(400, "bad_json", "body \u4E0D\u662F\u5408\u6CD5 JSON");
+      return err3(400, "bad_json", "body \u4E0D\u662F\u5408\u6CD5 JSON");
     }
     if (typeof body.content !== "string" || !body.content.trim()) {
-      return err4(400, "empty_content", "content \u4E0D\u53EF\u70BA\u7A7A");
+      return err3(400, "empty_content", "content \u4E0D\u53EF\u70BA\u7A7A");
     }
     const entry = await writeDiary(env.DB, body.content, typeof body.kind === "string" ? body.kind : "daily");
-    return json5({ ok: true, entry });
+    return json4({ ok: true, entry });
   }
   if (path === "/decision-dry-run" && req.method === "POST") {
     let body = {};
     try {
       body = await req.json();
     } catch {
-      return err4(400, "bad_json", "body \u4E0D\u662F\u5408\u6CD5 JSON");
+      return err3(400, "bad_json", "body \u4E0D\u662F\u5408\u6CD5 JSON");
     }
     if (typeof body.text !== "string" || !body.text.trim()) {
-      return err4(400, "empty_text", "text \u4E0D\u53EF\u70BA\u7A7A");
+      return err3(400, "empty_text", "text \u4E0D\u53EF\u70BA\u7A7A");
     }
     const kind = body.kind === "threads-post" || body.kind === "line-message" || body.kind === "note" ? body.kind : "note";
     try {
       const r = await decideAction(env, { kind, text: body.text, postUsername: body.postUsername });
-      return json5({ ok: r.ok, ...r }, r.ok ? 200 : 502);
+      return json4({ ok: r.ok, ...r }, r.ok ? 200 : 502);
     } catch (e) {
-      return err4(502, "decision_failed", e instanceof Error ? e.message : String(e));
+      return err3(502, "decision_failed", e instanceof Error ? e.message : String(e));
     }
   }
   if (path === "/social-suggest" && req.method === "POST") {
     const now = Date.now();
     const blockedBy = proactiveThrottleBlock(await getProactiveConfig(env.DB, now), now);
     if (blockedBy) {
-      return json5({ ok: false, decision: "wait", postId: null, postText: null, draft: null, reason: blockedBy, dryRun: true }, 429);
+      return json4({ ok: false, decision: "wait", postId: null, postText: null, draft: null, reason: blockedBy, dryRun: true }, 429);
     }
     try {
       const r = await suggestSocialShare(env);
-      return json5({ ok: r.ok, ...r }, r.ok ? 200 : 502);
+      return json4({ ok: r.ok, ...r }, r.ok ? 200 : 502);
     } catch (e) {
-      return err4(502, "social_suggest_failed", e instanceof Error ? e.message : String(e));
+      return err3(502, "social_suggest_failed", e instanceof Error ? e.message : String(e));
     }
   }
   if (path === "/social-share" && req.method === "POST") {
@@ -5974,18 +5638,18 @@ async function handleEnginesRequest(req, env) {
     try {
       body = await req.json();
     } catch {
-      return err4(400, "bad_json", "body \u4E0D\u662F\u5408\u6CD5 JSON");
+      return err3(400, "bad_json", "body \u4E0D\u662F\u5408\u6CD5 JSON");
     }
     if (body.confirm !== true) {
-      return err4(400, "confirm_required", "\u771F\u7684\u5206\u4EAB\u8981 confirm:true\uFF08\u672C\u968E\u6BB5\u4E0D\u5BE6\u6E2C\uFF09");
+      return err3(400, "confirm_required", "\u771F\u7684\u5206\u4EAB\u8981 confirm:true\uFF08\u672C\u968E\u6BB5\u4E0D\u5BE6\u6E2C\uFF09");
     }
     if (typeof body.draft !== "string" || !body.draft.trim()) {
-      return err4(400, "empty_draft", "draft \u4E0D\u53EF\u70BA\u7A7A");
+      return err3(400, "empty_draft", "draft \u4E0D\u53EF\u70BA\u7A7A");
     }
     const binding = engineMemoryBinding(env, await getBotConfig(env.DB));
     const sent = await sendProactivePush(env, body.draft, fetch);
-    if (!sent.ok) return err4(502, "push_failed", sent.detail);
-    const id = `soc_${uuid3()}`;
+    if (!sent.ok) return err3(502, "push_failed", sent.detail);
+    const id = `soc_${uuid2()}`;
     await env.DB.prepare(
       `INSERT INTO social_log (id, post_id, action, draft, reason, sent, dry_run, created_at) VALUES (?, ?, 'share', ?, ?, 1, 0, ?)`
     ).bind(id, typeof body.postId === "string" ? body.postId : null, body.draft, "manual_share_confirmed", Date.now()).run();
@@ -5998,67 +5662,490 @@ async function handleEnginesRequest(req, env) {
         relatedId: body.postId
       }], Date.now(), binding);
     }
-    return json5({ ok: true, sent: true, postId: body.postId ?? null });
+    return json4({ ok: true, sent: true, postId: body.postId ?? null });
   }
   if (path === "/package-watch" && req.method === "POST") {
     let body = {};
     try {
       body = await req.json();
     } catch {
-      return err4(400, "bad_json", "body \u4E0D\u662F\u5408\u6CD5 JSON");
+      return err3(400, "bad_json", "body \u4E0D\u662F\u5408\u6CD5 JSON");
     }
     if (typeof body.trackingNo !== "string" || !body.trackingNo.trim() || typeof body.carrier !== "string" || !body.carrier.trim()) {
-      return err4(400, "bad_package", "trackingNo \u8207 carrier \u4E0D\u53EF\u70BA\u7A7A");
+      return err3(400, "bad_package", "trackingNo \u8207 carrier \u4E0D\u53EF\u70BA\u7A7A");
     }
     try {
       const row = await watchPackage(env.DB, body.trackingNo, body.carrier, body.note ?? null);
-      return json5({ ok: true, package: row });
+      return json4({ ok: true, package: row });
     } catch (e) {
-      return err4(400, "package_watch_failed", e instanceof Error ? e.message : String(e));
+      return err3(400, "package_watch_failed", e instanceof Error ? e.message : String(e));
     }
   }
   if (path === "/package-status" && req.method === "GET") {
     const result = await checkPackages(env.DB);
-    return json5({ ok: true, ...result });
+    return json4({ ok: true, ...result });
   }
   if (path === "/location-state" && req.method === "POST") {
     let body = {};
     try {
       body = await req.json();
     } catch {
-      return err4(400, "bad_json", "body \u4E0D\u662F\u5408\u6CD5 JSON");
+      return err3(400, "bad_json", "body \u4E0D\u662F\u5408\u6CD5 JSON");
     }
     try {
       const state = await setLocationState(env.DB, body);
-      return json5({ ok: true, location: state });
+      return json4({ ok: true, location: state });
     } catch (e) {
       const message = e instanceof Error ? e.message : String(e);
-      return err4(400, message === "coordinates_not_accepted" ? "coordinates_not_accepted" : "bad_location", message);
+      return err3(400, message === "coordinates_not_accepted" ? "coordinates_not_accepted" : "bad_location", message);
     }
   }
   if (path === "/location-state" && req.method === "GET") {
     const state = await getLocationState(env.DB);
-    return json5({ ok: true, location: state });
+    return json4({ ok: true, location: state });
   }
   if (path === "/weather" && req.method === "GET") {
     const city = url.searchParams.get("city") ?? "\u53F0\u5317";
     const weather = await getWeather(env, city);
-    return json5({ ok: true, weather });
+    return json4({ ok: true, weather });
   }
   if (path === "/search-dry-run" && req.method === "POST") {
     let body = {};
     try {
       body = await req.json();
     } catch {
-      return err4(400, "bad_json", "body \u4E0D\u662F\u5408\u6CD5 JSON");
+      return err3(400, "bad_json", "body \u4E0D\u662F\u5408\u6CD5 JSON");
     }
     if (typeof body.query !== "string" || !body.query.trim()) {
-      return err4(400, "empty_query", "query \u4E0D\u53EF\u70BA\u7A7A");
+      return err3(400, "empty_query", "query \u4E0D\u53EF\u70BA\u7A7A");
     }
     const result = await searchBackground(env, body.query);
-    return json5({ ok: true, search: result, background: formatSearchBackground(result.hits) });
+    return json4({ ok: true, search: result, background: formatSearchBackground(result.hits) });
   }
-  return err4(404, "unknown_engine_route", `\u672A\u77E5\u7684 \xA77 \u5F15\u64CE\u8DEF\u7531\uFF1A${req.method} ${path}`);
+  return err3(404, "unknown_engine_route", `\u672A\u77E5\u7684 \xA77 \u5F15\u64CE\u8DEF\u7531\uFF1A${req.method} ${path}`);
+}
+
+// worker/line/src/schemaGuard.ts
+var DDL = /^(?:\s|--[^\n]*(?:\n|$)|\/\*[\s\S]*?\*\/)*(?:CREATE|ALTER|DROP|REINDEX|VACUUM)\b/i;
+var skippedStatements = /* @__PURE__ */ new WeakSet();
+var skipped = {
+  bind: () => {
+    const bound = {
+      run: async () => ({ success: true, meta: { changes: 0 } }),
+      all: async () => ({ results: [] }),
+      first: async () => null
+    };
+    skippedStatements.add(bound);
+    return bound;
+  }
+};
+skippedStatements.add(skipped);
+var guardedDbs = /* @__PURE__ */ new WeakMap();
+function withoutSchemaChanges(db) {
+  let guarded = guardedDbs.get(db);
+  if (!guarded) {
+    guarded = {
+      prepare: (sql) => DDL.test(sql) ? skipped : db.prepare(sql),
+      exec: async () => {
+        throw new Error("exec is disabled while the D1 schema is protected");
+      },
+      ...db.batch ? {
+        batch: async (statements) => {
+          const kept = statements.filter((statement) => !skippedStatements.has(statement));
+          return kept.length ? db.batch(kept) : [];
+        }
+      } : {}
+    };
+    guardedDbs.set(db, guarded);
+  }
+  return guarded;
+}
+async function installFresh(env) {
+  await ensureEnginesSchema(env.DB);
+  await ensureActivitySchema(env.DB);
+  await ensureProviderBindingPolicy(env);
+  await ensureScopedMemorySchema(env.DB);
+}
+async function hasTables(db) {
+  const row = await db.prepare(
+    "SELECT name FROM sqlite_master WHERE type = 'table' AND (substr(name, 1, 5) = 'line_' OR substr(name, 1, 8) = 'threads_' OR substr(name, 1, 14) = 'role_activity_') LIMIT 1"
+  ).bind().first();
+  return row !== null && row !== void 0;
+}
+function once(cache, db, run) {
+  let job = cache.get(db);
+  if (!job) {
+    job = run();
+    cache.set(db, job);
+    void job.catch(() => cache.delete(db));
+  }
+  return job;
+}
+var installedChecks = /* @__PURE__ */ new WeakMap();
+var installs = /* @__PURE__ */ new WeakMap();
+async function protectSchema(env, install = true) {
+  if (env.LINE_SCHEMA_CHANGES === "allow") return env;
+  const db = env.DB;
+  const installed = await once(installedChecks, db, () => hasTables(db)).catch(() => true);
+  if (installed) return { ...env, DB: withoutSchemaChanges(db) };
+  if (install) await once(installs, db, () => installFresh(env));
+  return env;
+}
+
+// worker/line/src/threadsAuto.ts
+var THREADS_AUTO_MIN_SPACING_MS = 10 * 60 * 1e3;
+var THREADS_AUTO_JITTER_MS = 5 * 60 * 1e3;
+var THREADS_AUTO_DAILY_CAP_DEFAULT = 5;
+var THREADS_AUTO_MAX_POST_AGE_MS = 24 * 60 * 60 * 1e3;
+var THREADS_AUTO_SPAM_BACKOFF_MS = 24 * 60 * 60 * 1e3;
+var THREADS_AUTO_RATE_BACKOFF_MS = 60 * 60 * 1e3;
+var THREADS_AUTO_MAX_CAROUSEL_IMAGES = 4;
+var THREADS_AUTO_MAX_CANDIDATES_PER_RUN = 3;
+var uuid3 = () => globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+var nowMs3 = (deps) => deps?.now ? deps.now() : Date.now();
+var json5 = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json" } });
+var err4 = (status, code, message, extra) => json5({ ok: false, error: { code, message, ...extra } }, status);
+function startOfDayUtcMs2(now) {
+  const d = new Date(now);
+  return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
+}
+async function getAutoConfig(db, now = Date.now()) {
+  const enabledRaw = await stateGet(db, "threads_auto_reply_enabled");
+  const capRaw = await stateGet(db, "threads_auto_daily_cap");
+  const nextRaw = await stateGet(db, "threads_auto_next_allowed_at");
+  const backoffRaw = await stateGet(db, "threads_auto_backoff_until");
+  const backoffReason = await stateGet(db, "threads_auto_backoff_reason");
+  const dailyCap = capRaw ? Math.max(0, Number(capRaw) || 0) : THREADS_AUTO_DAILY_CAP_DEFAULT;
+  const todayAutoReplies = await countAutoRepliesToday(db, now);
+  return {
+    enabled: enabledRaw === "1",
+    dailyCap,
+    nextAllowedAt: nextRaw ? Number(nextRaw) : 0,
+    backoffUntil: backoffRaw ? Number(backoffRaw) : 0,
+    backoffReason: backoffReason || null,
+    todayAutoReplies
+  };
+}
+async function setAutoReplyEnabled(db, enabled) {
+  await stateSet(db, "threads_auto_reply_enabled", enabled ? "1" : "0");
+}
+async function setAutoDailyCap(db, cap) {
+  await stateSet(db, "threads_auto_daily_cap", String(Math.max(0, Math.floor(cap))));
+}
+async function countAutoRepliesToday(db, now) {
+  const row = await db.prepare(
+    "SELECT COUNT(*) AS n FROM threads_auto_log WHERE action = 'reply' AND (dry_run IS NULL OR dry_run = 0) AND created_at >= ?"
+  ).bind(startOfDayUtcMs2(now)).first();
+  return row?.n ?? 0;
+}
+async function checkAutoThrottle(db, now, opts) {
+  const config = await getAutoConfig(db, now);
+  if (!config.enabled) return { allowed: false, reason: "auto_reply_disabled" };
+  if (config.backoffUntil > now) {
+    return { allowed: false, reason: `backoff_until_${new Date(config.backoffUntil).toISOString()}${config.backoffReason ? `:${config.backoffReason}` : ""}` };
+  }
+  if (!opts?.force) {
+    if (config.todayAutoReplies >= config.dailyCap) {
+      return { allowed: false, reason: `daily_cap_reached_${config.todayAutoReplies}/${config.dailyCap}` };
+    }
+    if (config.nextAllowedAt > now) {
+      return { allowed: false, reason: `spacing_wait_until_${new Date(config.nextAllowedAt).toISOString()}` };
+    }
+  }
+  return { allowed: true };
+}
+async function logAutoDecision(db, row) {
+  const id = `auto_${uuid3()}`;
+  await db.prepare(
+    `INSERT INTO threads_auto_log (id, post_id, action, reason, reply_text, published_id, dry_run, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+  ).bind(id, row.post_id, row.action, row.reason ?? null, row.reply_text ?? null, row.published_id ?? null, row.dryRun ? 1 : 0, row.createdAt).run();
+  return id;
+}
+function parseThreadsDecision(raw) {
+  const trimmed = (raw ?? "").trim();
+  const start = trimmed.indexOf("{");
+  const end = trimmed.lastIndexOf("}");
+  if (start < 0 || end <= start) return { decision: "skip", reason: "decision_parse_failed", reply: "" };
+  try {
+    const obj = JSON.parse(trimmed.slice(start, end + 1));
+    const d = typeof obj?.decision === "string" ? obj.decision : "";
+    if (d !== "reply" && d !== "skip" && d !== "dm" && d !== "remember") {
+      return { decision: "skip", reason: "decision_parse_failed", reply: "" };
+    }
+    const reply = typeof obj?.reply === "string" ? obj.reply.trim() : "";
+    const reason = typeof obj?.reason === "string" && obj.reason.trim() ? obj.reason.trim().slice(0, 200) : d;
+    if (d === "reply" && !reply) return { decision: "skip", reason: "decision_empty_reply", reply: "" };
+    return { decision: d, reason, reply };
+  } catch {
+    return { decision: "skip", reason: "decision_parse_failed", reply: "" };
+  }
+}
+async function downloadImageAsDataUrl(url, fetchFn) {
+  const downloaded = await fetchExternalImage(url, fetchFn);
+  if (!downloaded.ok) return null;
+  return `data:${downloaded.mimeType};base64,${arrayBufferToBase642(downloaded.bytes)}`;
+}
+async function threadsGetJson(env, path, fetchFn) {
+  const token = await resolveToken(env, "her");
+  if (!token) throw new Error("\u5C1A\u672A\u9023\u7D50 Threads \u8B80\u53D6\u5E33\u865F\u3002");
+  const res = await fetchFn(`${THREADS_API_BASE}${path}`, {
+    headers: { Authorization: `Bearer ${token}` },
+    signal: AbortSignal.timeout(3e4)
+  });
+  let body = null;
+  try {
+    body = await res.json();
+  } catch {
+  }
+  return { status: res.status, body };
+}
+async function fetchThreadsPostMedia(env, post, fetchFn = fetch) {
+  const mediaType = (post.mediaType || "").toUpperCase();
+  const empty = { imageParts: [], mediaNote: "", imagesSeen: 0, mediaFailed: false };
+  if (mediaType === "TEXT" || mediaType === "TEXT_POST" || !mediaType) return empty;
+  if (mediaType === "IMAGE") {
+    if (!post.mediaUrl) return { ...empty, mediaNote: "\uFF08\u8CBC\u6587\u9644\u4E86\u4E00\u5F35\u5716\u7247\uFF0C\u4F46\u6C92\u6709\u5716\u7247\u7DB2\u5740\uFF0C\u6211\u770B\u4E0D\u5230\u5716\u7247\u5167\u5BB9\u3002\u4E0D\u8981\u804A\u756B\u9762\u7D30\u7BC0\u3001\u4E0D\u8981\u731C\u5716\u88E1\u6709\u4EC0\u9EBC\u3002\uFF09", mediaFailed: true };
+    const dataUrl = await downloadImageAsDataUrl(post.mediaUrl, fetchFn);
+    if (!dataUrl) return { ...empty, mediaNote: "\uFF08\u8CBC\u6587\u9644\u4E86\u4E00\u5F35\u5716\u7247\uFF0C\u4F46\u5716\u7247\u4E0B\u8F09\u5931\u6557\uFF0C\u6211\u770B\u4E0D\u5230\u5716\u7247\u5167\u5BB9\u3002\u4E0D\u8981\u804A\u756B\u9762\u7D30\u7BC0\u3001\u4E0D\u8981\u731C\u5716\u88E1\u6709\u4EC0\u9EBC\u3002\uFF09", mediaFailed: true };
+    return {
+      imageParts: [{ type: "image_url", image_url: { url: dataUrl } }],
+      mediaNote: "\uFF08\u4E0A\u9762\u662F\u9019\u5247\u8CBC\u6587\u9644\u7684\u5716\u7247\uFF0C\u8ACB\u770B\u5716\u56DE\uFF1B\u770B\u4E0D\u5230\u5C31\u76F4\u8AAA\u770B\u4E0D\u5230\uFF0C\u4E0D\u8981\u731C\u3002\uFF09",
+      imagesSeen: 1,
+      mediaFailed: false
+    };
+  }
+  if (mediaType === "CAROUSEL_ALBUM") {
+    const imageUrls = [];
+    try {
+      const res = await threadsGetJson(env, `/${encodeURIComponent(post.id)}/children?fields=id,media_type,media_url,thumbnail_url&limit=10`, fetchFn);
+      if (res.status === 200 && Array.isArray(res.body?.data)) {
+        for (const child of res.body.data) {
+          if ((child.media_type || "").toUpperCase() === "IMAGE" && child.media_url) {
+            imageUrls.push(child.media_url);
+          }
+          if (imageUrls.length >= THREADS_AUTO_MAX_CAROUSEL_IMAGES) break;
+        }
+      }
+    } catch {
+    }
+    if (imageUrls.length === 0 && post.mediaUrl) imageUrls.push(post.mediaUrl);
+    if (imageUrls.length === 0) {
+      return { ...empty, mediaNote: "\uFF08\u9019\u5247\u662F\u8F2A\u64AD\u8CBC\u6587\uFF0C\u4F46\u5716\u7247\u90FD\u62FF\u4E0D\u5230\uFF0C\u6211\u770B\u4E0D\u5230\u5716\u7247\u5167\u5BB9\u3002\u4E0D\u8981\u804A\u756B\u9762\u7D30\u7BC0\u3001\u4E0D\u8981\u731C\u5716\u88E1\u6709\u4EC0\u9EBC\u3002\uFF09", mediaFailed: true };
+    }
+    const imageParts = [];
+    for (const url of imageUrls) {
+      const dataUrl = await downloadImageAsDataUrl(url, fetchFn);
+      if (dataUrl) imageParts.push({ type: "image_url", image_url: { url: dataUrl } });
+    }
+    if (imageParts.length === 0) {
+      return { ...empty, mediaNote: "\uFF08\u9019\u5247\u662F\u8F2A\u64AD\u8CBC\u6587\uFF0C\u4F46\u5716\u7247\u90FD\u4E0B\u8F09\u5931\u6557\uFF0C\u6211\u770B\u4E0D\u5230\u5716\u7247\u5167\u5BB9\u3002\u4E0D\u8981\u804A\u756B\u9762\u7D30\u7BC0\u3001\u4E0D\u8981\u731C\u5716\u88E1\u6709\u4EC0\u9EBC\u3002\uFF09", mediaFailed: true };
+    }
+    return {
+      imageParts,
+      mediaNote: `\uFF08\u4E0A\u9762\u662F\u9019\u5247\u8F2A\u64AD\u8CBC\u6587\u7684 ${imageParts.length} \u5F35\u5716\u7247\uFF0C\u8ACB\u770B\u5716\u56DE\uFF1B\u770B\u4E0D\u5230\u5C31\u76F4\u8AAA\u770B\u4E0D\u5230\uFF0C\u4E0D\u8981\u731C\u3002\uFF09`,
+      imagesSeen: imageParts.length,
+      mediaFailed: false
+    };
+  }
+  if (mediaType === "VIDEO" || mediaType === "VIDEO_POST") {
+    let thumbnailUrl = null;
+    try {
+      const res = await threadsGetJson(env, `/${encodeURIComponent(post.id)}?fields=id,thumbnail_url`, fetchFn);
+      if (res.status === 200 && typeof res.body?.thumbnail_url === "string") {
+        thumbnailUrl = res.body.thumbnail_url;
+      }
+    } catch {
+    }
+    if (!thumbnailUrl) {
+      return { ...empty, mediaNote: "\uFF08\u9019\u5247\u662F\u5F71\u7247\u8CBC\u6587\uFF0C\u4F46\u5C01\u9762\u62FF\u4E0D\u5230\uFF0C\u6211\u770B\u4E0D\u5230\u5F71\u7247\u756B\u9762\u4E5F\u807D\u4E0D\u5230\u8072\u97F3\u3002\u4E0D\u8981\u7DE8\u9020\u5F71\u7247\u5167\u5BB9\u3002\uFF09", mediaFailed: true };
+    }
+    const dataUrl = await downloadImageAsDataUrl(thumbnailUrl, fetchFn);
+    if (!dataUrl) {
+      return { ...empty, mediaNote: "\uFF08\u9019\u5247\u662F\u5F71\u7247\u8CBC\u6587\uFF0C\u4F46\u5C01\u9762\u4E0B\u8F09\u5931\u6557\uFF0C\u6211\u770B\u4E0D\u5230\u5F71\u7247\u756B\u9762\u4E5F\u807D\u4E0D\u5230\u8072\u97F3\u3002\u4E0D\u8981\u7DE8\u9020\u5F71\u7247\u5167\u5BB9\u3002\uFF09", mediaFailed: true };
+    }
+    return {
+      imageParts: [{ type: "image_url", image_url: { url: dataUrl } }],
+      mediaNote: "\uFF08\u4E0A\u9762\u662F\u9019\u5247\u5F71\u7247\u7684\u5C01\u9762\u5716\uFF0C\u4F60\u53EA\u770B\u5F97\u5230\u5C01\u9762\u3001\u807D\u4E0D\u5230\u8072\u97F3\u4E5F\u770B\u4E0D\u5230\u5B8C\u6574\u5F71\u7247\uFF0C\u4E0D\u8981\u7DE8\u9020\u5F71\u7247\u88E1\u7684\u53F0\u8A5E\u6216\u5287\u60C5\u3002\uFF09",
+      imagesSeen: 1,
+      mediaFailed: false
+    };
+  }
+  return { ...empty, mediaNote: "\uFF08\u9019\u5247\u8CBC\u6587\u9644\u4E86\u5A92\u9AD4\uFF0C\u4F46\u6211\u770B\u4E0D\u5230\u5167\u5BB9\u3002\u4E0D\u8981\u804A\u756B\u9762\u7D30\u7BC0\u3001\u4E0D\u8981\u731C\u88E1\u9762\u6709\u4EC0\u9EBC\u3002\uFF09", mediaFailed: true };
+}
+async function getPostRow(db, postId) {
+  const row = await db.prepare("SELECT * FROM threads_posts WHERE id = ?").bind(postId).first();
+  if (!row) return null;
+  return {
+    id: String(row.id),
+    account: row.account,
+    username: String(row.username ?? ""),
+    text: String(row.text ?? ""),
+    mediaType: row.media_type ?? null,
+    mediaUrl: row.media_url ?? null,
+    permalink: String(row.permalink ?? ""),
+    postedAt: Number(row.posted_at),
+    replied: row.replied === 1,
+    replyId: row.reply_id ?? null
+  };
+}
+async function autoReplyToPost(env, postId, opts, deps = {}) {
+  const fetchFn = deps.fetchFn ?? fetch;
+  const now = nowMs3(deps);
+  const random = deps.random ?? Math.random;
+  await ensureThreadsSchema(env.DB);
+  const dryRun = true;
+  const post = await getPostRow(env.DB, postId);
+  if (!post) return { ok: false, postId, action: "error", reason: "post_not_found", replyText: null, publishedId: null, dryRun };
+  const currentHer = await stateGet(env.DB, "her_username");
+  const herConnected = await resolveToken(env, "her");
+  if (post.account !== "her" || !herConnected || !currentHer || currentHer.toLowerCase() !== post.username.toLowerCase()) return { ok: false, postId, action: "error", reason: "not_her_post", replyText: null, publishedId: null, dryRun };
+  if (post.replied) return { ok: false, postId, action: "error", reason: "already_replied", replyText: null, publishedId: null, dryRun };
+  if (!dryRun) {
+    const throttle = await checkAutoThrottle(env.DB, now, { force: opts?.force });
+    if (!throttle.allowed) {
+      return { ok: false, postId, action: "error", reason: throttle.reason ?? "throttled", replyText: null, publishedId: null, dryRun };
+    }
+  }
+  if (!dryRun && now - post.postedAt > THREADS_AUTO_MAX_POST_AGE_MS) {
+    await logAutoDecision(env.DB, { post_id: post.id, action: "skip", reason: "stale_post", reply_text: null, published_id: null, createdAt: now, dryRun });
+    return { ok: true, postId, action: "skip", reason: "stale_post", replyText: null, publishedId: null, dryRun };
+  }
+  if (!post.text.trim() && !post.mediaUrl && (post.mediaType || "").toUpperCase() !== "VIDEO") {
+    await logAutoDecision(env.DB, { post_id: post.id, action: "skip", reason: "empty_post", reply_text: null, published_id: null, createdAt: now, dryRun });
+    return { ok: true, postId, action: "skip", reason: "empty_post", replyText: null, publishedId: null, dryRun };
+  }
+  const config = await getBotConfig(env.DB);
+  const characterId = config.character_id;
+  if (!characterId) return { ok: false, postId, action: "error", reason: "no_character_bound", replyText: null, publishedId: null, dryRun };
+  const snapshot = await getSnapshot(env.DB, characterId, env.LINE_MEMORY_CUTOVER_MS !== void 0);
+  if (!snapshot) return { ok: false, postId, action: "error", reason: "no_snapshot", replyText: null, publishedId: null, dryRun };
+  const media = await fetchThreadsPostMedia(env, post, fetchFn);
+  const postText = post.text.trim() ? `\u5979\u525B\u767C\u4E86\u4E00\u5247\u8CBC\u6587\uFF1A
+${post.text.trim()}` : "\u5979\u525B\u767C\u4E86\u4E00\u5247\u6C92\u6709\u6587\u5B57\u7684\u8CBC\u6587\uFF08\u53EA\u6709\u5716\u7247\uFF0F\u5F71\u7247\uFF09\u3002";
+  const userContent = [
+    { type: "text", text: media.mediaNote ? `${postText}
+${media.mediaNote}` : postText },
+    ...media.imageParts
+  ];
+  const messages = buildThreadsCharacterRequest(
+    snapshot,
+    [{ role: "user", content: userContent }],
+    { postUsername: post.username || void 0 }
+  );
+  const dialogueApi = snapshot.dialogueApi || snapshot.char.dialogueApi || {};
+  const buildBody = (model) => buildDialogueRequestBody(
+    { ...dialogueApi, model, temperature: 0.7, maxTokens: 1e3 },
+    false,
+    messages
+  );
+  let rawDecision;
+  try {
+    const result = await callLineChat(env, characterId, buildBody, fetchFn, { retryDelays: deps.retryDelays ?? [5e3], publicThreads: true });
+    rawDecision = result.text;
+  } catch (e) {
+    const reason = `llm_failed:${e instanceof Error ? e.message : String(e)}`.slice(0, 500);
+    await logAutoDecision(env.DB, { post_id: post.id, action: "error", reason, reply_text: null, published_id: null, createdAt: now, dryRun });
+    return { ok: false, postId, action: "error", reason, replyText: null, publishedId: null, dryRun };
+  }
+  const parsed = parseThreadsDecision(rawDecision);
+  const rawPreview = parsed.reason === "decision_parse_failed" ? rawDecision.slice(0, 500) : null;
+  if (rawPreview) console.log("[threads-auto] decision parse failed, raw:", rawPreview);
+  const replyText = parsed.decision === "reply" ? truncateLineReply(parsed.reply) : parsed.reply || null;
+  const logId = await logAutoDecision(env.DB, {
+    post_id: post.id,
+    action: parsed.decision,
+    reason: parsed.reason,
+    reply_text: replyText ?? rawPreview,
+    published_id: null,
+    createdAt: now,
+    dryRun
+  });
+  if (parsed.decision !== "reply") {
+    return { ok: true, postId, action: parsed.decision, reason: parsed.reason, replyText, publishedId: null, dryRun, rawPreview, media: { imagesSeen: media.imagesSeen, mediaFailed: media.mediaFailed } };
+  }
+  return { ok: true, postId, action: "reply", reason: `${parsed.reason} (dry run\uFF0C\u672A\u767C\u4F48)`, replyText, publishedId: null, dryRun: true, media: { imagesSeen: media.imagesSeen, mediaFailed: media.mediaFailed } };
+}
+async function runThreadsAutoReplies(_env, _newPosts, _deps = {}) {
+  return { attempted: 0, results: [] };
+}
+async function handleThreadsAutoRequest(req, env) {
+  const url = new URL(req.url);
+  const path = url.pathname;
+  if (!path.startsWith("/threads-auto")) return null;
+  await ensureThreadsSchema(env.DB);
+  if (!workerTokenOk(req, env)) {
+    return err4(401, "unauthorized", "\u9700\u8981 LINE_WORKER_TOKEN\uFF08Authorization: Bearer \u6216 X-Client-Token\uFF09");
+  }
+  if (path === "/threads-auto-status" && req.method === "GET") {
+    const config = await getAutoConfig(env.DB);
+    return json5({
+      ok: true,
+      autoReply: {
+        ...config,
+        externalReadOnly: true,
+        nextAllowedAtIso: config.nextAllowedAt ? new Date(config.nextAllowedAt).toISOString() : null,
+        backoffUntilIso: config.backoffUntil ? new Date(config.backoffUntil).toISOString() : null
+      },
+      limits: {
+        minSpacingMs: THREADS_AUTO_MIN_SPACING_MS,
+        jitterMs: THREADS_AUTO_JITTER_MS,
+        maxCandidatesPerRun: THREADS_AUTO_MAX_CANDIDATES_PER_RUN,
+        maxPostAgeMs: THREADS_AUTO_MAX_POST_AGE_MS,
+        model: "public Threads generation requires separately authorized provider"
+      }
+    });
+  }
+  if (path === "/threads-auto-config" && req.method === "POST") {
+    let body = {};
+    try {
+      body = await req.json();
+    } catch {
+      return err4(400, "bad_json", "body \u4E0D\u662F\u5408\u6CD5 JSON");
+    }
+    if (typeof body.enabled === "boolean") await setAutoReplyEnabled(env.DB, body.enabled);
+    if (typeof body.dailyCap === "number" && Number.isFinite(body.dailyCap)) {
+      await setAutoDailyCap(env.DB, body.dailyCap);
+    }
+    const config = await getAutoConfig(env.DB);
+    return json5({ ok: true, autoReply: config });
+  }
+  if (path === "/threads-auto-reply" && req.method === "POST") {
+    let body = {};
+    try {
+      body = await req.json();
+    } catch {
+      return err4(400, "bad_json", "body \u4E0D\u662F\u5408\u6CD5 JSON");
+    }
+    if (typeof body.postId !== "string" || !body.postId.trim()) {
+      return err4(400, "empty_post_id", "postId \u4E0D\u53EF\u70BA\u7A7A");
+    }
+    try {
+      const r = await autoReplyToPost(env, body.postId, {
+        dryRun: true,
+        force: body.force === true
+      });
+      return json5({ ok: r.ok, ...r }, r.ok ? 200 : 502);
+    } catch (e) {
+      return err4(502, "auto_reply_failed", e instanceof Error ? e.message : String(e));
+    }
+  }
+  if (path === "/threads-auto-log" && req.method === "GET") {
+    const limit = Math.min(Math.max(Number(url.searchParams.get("limit") ?? 20) || 20, 1), 100);
+    const rows = await env.DB.prepare(
+      "SELECT * FROM threads_auto_log ORDER BY created_at DESC LIMIT ?"
+    ).bind(limit).all();
+    const items = (rows.results ?? []).map((r) => ({
+      id: String(r.id),
+      post_id: String(r.post_id),
+      action: r.action,
+      reason: r.reason ?? null,
+      reply_text: r.reply_text ?? null,
+      published_id: r.published_id ?? null,
+      created_at: Number(r.created_at)
+    }));
+    return json5({ ok: true, items });
+  }
+  return err4(404, "unknown_threads_auto_route", `\u672A\u77E5\u7684\u81EA\u4E3B\u56DE\u8986\u8DEF\u7531\uFF1A${req.method} ${path}`);
 }
 
 // worker/line/src/index.ts
@@ -7082,6 +7169,7 @@ var src_default = {
       return new Response(null, { status: 204, headers: CORS_HEADERS });
     }
     try {
+      env = await protectSchema(env, url.pathname !== "/line-webhook");
       if (url.pathname === "/line-webhook" && request.method === "POST") {
         return withCors(await handleWebhook(request, env, ctx));
       }
@@ -7122,7 +7210,8 @@ var src_default = {
       return withCors(json6({ error: "internal error" }, 500));
     }
   },
-  async scheduled(_event, env, ctx) {
+  async scheduled(_event, rawEnv, ctx) {
+    const env = await protectSchema(rawEnv);
     ctx.waitUntil(handleCron(env));
     ctx.waitUntil((async () => {
       const r = await runThreadsCron(env);
@@ -7134,7 +7223,7 @@ var src_default = {
   // Cloudflare Queues consumer：LINE webhook 入隊後在這裡處理（15 分鐘上限）。
   // 佇列設定見 wrangler.toml（line-inbox，max_concurrency=1，max_retries=3，DLQ line-inbox-dlq）。
   async queue(batch, env, _ctx) {
-    await handleQueue(batch, env);
+    await handleQueue(batch, await protectSchema(env));
   }
 };
 export {
