@@ -51,28 +51,28 @@ describe('describeAmsgSelfUpdate', () => {
   });
 
   it('有能力但从没查过', () => {
-    expect(describeAmsgSelfUpdate({ supported: true, state: null }, NOW)).toContain('还没检查过');
+    expect(describeAmsgSelfUpdate({ supported: true, state: null }, NOW)).toContain('還沒檢查過');
   });
 
   it('已是最新：说上次查的时间和上次换代码的时间', () => {
     const text = describeAmsgSelfUpdate({ supported: true, state: state() }, NOW);
-    expect(text).toContain('上次检查 2 小时前');
-    expect(text).toContain('已经是最新');
-    expect(text).toContain('上次换代码是 3 天前');
+    expect(text).toContain('上次檢查 2 小時前');
+    expect(text).toContain('已經是最新版');
+    expect(text).toContain('上次更新程式是 3 天前');
   });
 
   it('刚更新过', () => {
     const text = describeAmsgSelfUpdate({ supported: true, state: state({ lastOutcome: 'updated', lastCheckAt: new Date(NOW - 30_000).toISOString(), lastUpdatedAt: new Date(NOW - 30_000).toISOString() }) }, NOW);
-    expect(text).toContain('上次检查 刚刚');
-    expect(text).toContain('换上了新代码');
+    expect(text).toContain('上次檢查 剛剛');
+    expect(text).toContain('換上了新程式');
   });
 
   it('失败：带代号和整句，说明到点会再试', () => {
     const text = describeAmsgSelfUpdate({ supported: true, state: state({ lastOutcome: 'failed', lastError: { code: 'UPLOAD_FAILED', message: '上传失败（boom）' } }) }, NOW);
-    expect(text).toContain('没成功');
+    expect(text).toContain('沒有成功');
     expect(text).toContain('UPLOAD_FAILED');
     expect(text).toContain('boom');
-    expect(text).toContain('到点会再试');
+    expect(text).toContain('時間到了會再試');
   });
 
   it('旧 Worker 报 token 无效：换掉「加 CF_ACCOUNT_ID 即可」那句', () => {

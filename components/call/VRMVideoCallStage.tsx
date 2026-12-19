@@ -512,7 +512,7 @@ const VRMVideoCallStage: React.FC<VRMVideoCallStageProps> = ({
               expressionKey={staticExpressionKey}
               touchEnabled={Boolean(onAvatarTouch)}
               onAvatarTouch={onAvatarTouch}
-              surfaceLabel="视频形象"
+              surfaceLabel="視訊形象"
               testId="video-call-static-portrait-stage"
             />
           ) : model?.format === 'live2d' ? (

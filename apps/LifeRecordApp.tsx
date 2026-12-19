@@ -147,9 +147,9 @@ const LifeRecordApp: React.FC = () => {
                         <div ref={paletteWrapRef} className="relative">
                             <button
                                 type="button"
-                                aria-label="切換手賬配色"
+                                aria-label="切換手帳配色"
                                 aria-expanded={paletteOpen}
-                                title={`手賬配色：${activeSwatch.label}`}
+                                title={`手帳配色：${activeSwatch.label}`}
                                 onClick={() => setPaletteOpen(v => !v)}
                                 className="px-2.5 py-1 text-[11px] font-bold flex items-center gap-1.5 rounded-full bg-white/90 active:scale-95 transition-transform"
                                 style={{
@@ -171,7 +171,7 @@ const LifeRecordApp: React.FC = () => {
                             {paletteOpen && (
                                 <div
                                     role="dialog"
-                                    aria-label="手賬配色選擇"
+                                    aria-label="手帳配色選擇"
                                     className="absolute right-0 top-full mt-2 w-[236px] rounded-2xl p-2.5 space-y-2 z-50 animate-fade-in"
                                     style={{
                                         background: '#ffffff',
@@ -181,7 +181,7 @@ const LifeRecordApp: React.FC = () => {
                                 >
                                     <div className="flex items-center justify-between px-1">
                                         <span className="text-[11px] font-bold" style={{ color: 'var(--lf-ink)' }}>
-                                            手賬底色
+                                            手帳底色
                                         </span>
                                         <span className="text-[10px]" style={{ color: 'var(--lf-muted)' }}>
                                             共 {PALETTE_SWATCHES.length} 款

@@ -224,7 +224,7 @@ const DESKTOP_SKINS: DesktopSkinOption[] = [
   },
   {
     id: 'default',
-    name: '默認風格',
+    name: '預設風格',
     desc: '暖米白紙感桌面 · 低對比柔和配色',
     swatch: DEFAULT_WALLPAPER,
     config: {
@@ -368,7 +368,7 @@ const PresetManager: React.FC<PresetManagerProps> = ({ presets, onSave, onApply,
             await onImport(await readShareFile(file, 'appearance'));
             trackEvent('导入外观预设文件');
         } catch (err: any) {
-            addToast(err.message || '导入失败', 'error');
+            addToast(err.message || '匯入失敗', 'error');
         }
         if (importRef.current) importRef.current.value = '';
     };
@@ -459,7 +459,7 @@ const PresetManager: React.FC<PresetManagerProps> = ({ presets, onSave, onApply,
                                     <div className="flex gap-1.5 flex-wrap">
                                         <button onClick={() => setPicking({ preset, mode: 'apply' })}
                                             className="px-3 py-1.5 bg-primary text-white text-[10px] font-bold rounded-lg active:scale-95 transition-transform shadow-sm">
-                                            應用
+                                            套用
                                         </button>
                                         <button onClick={() => setPicking({ preset, mode: 'share' })}
                                             className="px-3 py-1.5 bg-slate-100 text-slate-600 text-[10px] font-bold rounded-lg active:scale-95 transition-transform">
@@ -496,8 +496,8 @@ const PresetManager: React.FC<PresetManagerProps> = ({ presets, onSave, onApply,
                 <BeautyContentsDialog
                     key={`${picking.mode}:${picking.preset.id}`}
                     mode={picking.mode}
-                    title={`${picking.mode === 'apply' ? '应用' : '导出'}「${picking.preset.name}」`}
-                    confirm={picking.mode === 'apply' ? '应用' : '导出'}
+                    title={`${picking.mode === 'apply' ? '套用' : '匯出'}「${picking.preset.name}」`}
+                    confirm={picking.mode === 'apply' ? '套用' : '匯出'}
                     pack={{ type: 'sully_appearance_preset', ...picking.preset }}
                     onClose={() => setPicking(null)}
                     onConfirm={async selection => {
@@ -777,7 +777,7 @@ const Appearance: React.FC = () => {
       }
       await updateTheme({ wallpaper: url });
       setWallpaperUrl('');
-      addToast('壁纸已应用', 'success');
+      addToast('桌布已套用', 'success');
   };
 
   const handleLockWallpaperUpload = async (file: File) => {
@@ -801,7 +801,7 @@ const Appearance: React.FC = () => {
       }
       await updateTheme({ lockWallpaper: url });
       setLockWallpaperUrl('');
-      addToast('锁屏壁纸已应用', 'success');
+      addToast('鎖定畫面桌布已套用', 'success');
   };
 
   const handleWidgetUpload = async (file: File) => {
@@ -901,7 +901,7 @@ const Appearance: React.FC = () => {
       // skin.config 里写死的 wallpaper 不用，改用上面算出的（备份/还原后的）值
       const { wallpaper: _ignored, ...restConfig } = skin.config;
       await updateTheme({ ...restConfig, wallpaper, desktopDecorations });
-      addToast(`已切换到「${skin.name}」`, 'success');
+      addToast(`已切換到「${skin.name}」`, 'success');
       trackEvent('切换桌面整机风格', { skin: skin.id });
   };
 
@@ -911,7 +911,7 @@ const Appearance: React.FC = () => {
           const blob = await processImageToBlob(file, { maxWidth: 512, quality: 0.92 });
           const ref = await putImageBlob(blob);
           await setCustomIcon(selectedAppId, ref);
-          addToast('应用图标已更新', 'success');
+          addToast('應用圖示已更新', 'success');
       } catch (e: any) {
           addToast(e.message, 'error');
       }
@@ -1378,7 +1378,7 @@ const Appearance: React.FC = () => {
                         onClick={() => wallpaperInputRef.current?.click()}
                         onLongPress={async () => {
                             if (theme.wallpaper === DEFAULT_WALLPAPER) {
-                                addToast('当前已是默认壁纸', 'info');
+                                addToast('目前已是預設桌布', 'info');
                                 return;
                             }
                             const ok = await requestConfirm({
@@ -1389,7 +1389,7 @@ const Appearance: React.FC = () => {
                             });
                             if (!ok) return;
                             await updateTheme({ wallpaper: DEFAULT_WALLPAPER });
-                            addToast('已恢复默认壁纸', 'success');
+                            addToast('已恢復預設桌布', 'success');
                         }}
                     >
                          <div

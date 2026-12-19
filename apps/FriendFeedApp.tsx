@@ -356,7 +356,7 @@ export default function FriendFeedApp({embedded = false, initialCharacterId, onB
         try {
             if (panel.kind === 'settings') await saveFriendFeedSettings(settingsDraft);
             else if (panel.kind === 'post') {
-                if(!selectedUserAccount)throw new Error('这个发言账号已停用，请重新选择');
+                if(!selectedUserAccount)throw new Error('這個發言帳號已停用，請重新選擇');
                 const images=[];
                 for(const blob of draftImages){const url=await putImageBlob(blob);images.push({url,thumbnail:url});}
                 await publishFriendPost(panel.circleId, userProfile.name || '我', body, undefined, images, speakingAccount);
@@ -364,7 +364,7 @@ export default function FriendFeedApp({embedded = false, initialCharacterId, onB
             }
             else if (panel.kind === 'comment') {
                 if (replyRunning.current) throw new Error('上一条评论正在接话，请等完成后再发送');
-                if(!selectedUserAccount)throw new Error('这个发言账号已停用，请重新选择');
+                if(!selectedUserAccount)throw new Error('這個發言帳號已停用，請重新選擇');
                 const triggerId = await commentOnFriendPost(panel.postId, userProfile.name || '我', body, undefined, Math.random, panel.replyTarget, speakingAccount);
                 void runReplies(panel.postId, triggerId);
             }
@@ -461,7 +461,7 @@ export default function FriendFeedApp({embedded = false, initialCharacterId, onB
                         onThreads={!embedded?()=>open({kind:'threads-settings'}):undefined} onRelations={()=>open({kind:'relations'})}
                         onSetup={()=>{rememberPage();setShowSetup(true);setPanel(undefined);}}/>
                 : <>
-                    <p className="friend-feed-author-label">{panel.kind === 'edit-comment' ? `編輯 ${panel.authorName} 的評論` : `以 ${selectedUserAccount?.name || '已停用账号'} 的身份`}{panel.kind === 'edit-comment' ? '' : panel.kind === 'post' ? '釋出' : '評論'}</p>
+                    <p className="friend-feed-author-label">{panel.kind === 'edit-comment' ? `編輯 ${panel.authorName} 的評論` : `以 ${selectedUserAccount?.name || '已停用帳號'} 的身份`}{panel.kind === 'edit-comment' ? '' : panel.kind === 'post' ? '釋出' : '評論'}</p>
                     {(panel.kind==='post'||panel.kind==='comment')&&<label className="ff-setting-field">發言帳號<select aria-label="發言帳號" value={speakingAccount} disabled={busy} onChange={e=>setSpeakingAccount(e.target.value)}>
                         {!selectedUserAccount&&<option value={speakingAccount} disabled>帳號已停用，請重新選擇</option>}
                         {userAccounts.map(a=><option key={a.id} value={a.id}>{a.name}{a.id==='main'?' · 主號':' · 小號'}</option>)}

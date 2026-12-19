@@ -756,7 +756,7 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       setPlaying(false);
       setListeningTogetherWith([]);
       setYoutubePlaybackIssue(message);
-      toast(`播放失败：${message}`, 'error');
+      toast(`播放失敗：${message}`, 'error');
     });
     const offBlocked = adapter.onAutoplayBlocked(() => setYoutubePlaybackIssue('自動播放被瀏覽器阻擋，請點播放。'));
     return () => { offState(); offError(); offBlocked(); };
