@@ -106,7 +106,7 @@ const HandbookSideTabs: React.FC<Props> = ({
     return (
         <div
             className="absolute top-20 right-0 z-30 flex flex-col gap-2 pointer-events-none"
-            aria-label="手賬分割槽標籤"
+            aria-label="手帳分頁標籤"
         >
             <div className="pointer-events-auto flex flex-col items-end gap-2">
                 {tabs.map(t => (

@@ -39,7 +39,7 @@ export default function FriendFeedCoverEditor({ownerId,value,onBack,onSaved,onBu
     const image=reset?'':preview||saved;
     return <div className="friend-feed-form ff-settings-page ff-cover-editor">
         <div className="ff-cover-preview">{image?<img src={image} alt="封面預覽"/>:<span>使用主題預設封面</span>}</div>
-        <label className="ff-cover-upload"><ImageSquare size={20}/>{busy?'正在处理…':'選擇本地圖片'}<input type="file" aria-label="選擇主頁封面" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" disabled={busy} onChange={select}/></label>
+        <label className="ff-cover-upload"><ImageSquare size={20}/>{busy?'正在處理…':'選擇本地圖片'}<input type="file" aria-label="選擇主頁封面" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" disabled={busy} onChange={select}/></label>
         <p className="ff-setting-status">圖片儲存在本機，居中裁切顯示。橫向圖片更適合作封面。</p>
         <button type="button" className="ff-setting-link" disabled={busy} onClick={()=>{setReset(true);setBlob(undefined);}}>恢復預設封面</button>
         {error&&<p role="alert" className="friend-feed-error">{error}</p>}

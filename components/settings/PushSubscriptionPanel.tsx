@@ -321,7 +321,7 @@ const PushSubscriptionPanel: React.FC<PushSubscriptionPanelProps> = ({ addToast,
               {nativeStatus.detail && <p className="pt-3 border-t border-slate-200 text-slate-500 leading-relaxed">{nativeStatus.detail}</p>}
               {registration === 'other-endpoint' && <p className="text-amber-700 leading-relaxed">雲端登記的是其他通知通道。若要由這台 App 接收，請在設定裡重新開啟通知。</p>}
               {nativeStatus.permission === 'denied' && <p className="text-amber-700 leading-relaxed">系統沒有允許 App 顯示通知，可以在手機的應用設定中開啟。</p>}
-            </> : <p role="status" className="text-slate-500">{refreshing ? '正在讀取 App 通知狀態…' : '狀態尚未確認，請重新整理或打開通知設定檢查。'}</p>}
+            </> : <p role="status" className="text-slate-500">{refreshing ? '正在讀取 App 通知狀態…' : '狀態尚未確認，請重新整理或開啟通知設定檢查。'}</p>}
           </div>
         ) : browser ? (
           <div className="space-y-1.5 text-[11px]">
@@ -329,7 +329,7 @@ const PushSubscriptionPanel: React.FC<PushSubscriptionPanelProps> = ({ addToast,
             <Row label="通知權限" value={describePermission(browser.permission)} bad={browser.permission !== 'granted'} />
             <Row label="Service Worker" value={describeServiceWorker(browser)} bad={browser.swState !== 'activated'} />
             <Row
-              label="浏览器订阅"
+              label="瀏覽器訂閱"
               value={describeSubscription(browser)}
               bad={!browser.endpoint || browser.endpointDead}
             />
@@ -373,8 +373,8 @@ const PushSubscriptionPanel: React.FC<PushSubscriptionPanelProps> = ({ addToast,
             })()}
             {browser.endpointDead && (
               <div className="mt-2 p-2 bg-rose-50 border border-rose-200 rounded-lg text-[10px] text-rose-700 leading-relaxed">
-                订阅地址变成了 <code className="font-mono">permanently-removed.invalid</code>，
-                意思是瀏覽器把這條訂閱吊銷了（常見原因：很久沒打開、通知權限被改過、站點資料被清過）。
+                訂閱網址變成了<code className="font-mono">permanently-removed.invalid</code>，
+                意思是瀏覽器把這條訂閱吊銷了（常見原因：很久沒開啟、通知權限被改過、站點資料被清過）。
                 這個網域全球都不會解析，推送發過去必然失敗。點下面的「重置訂閱」重建一條就行。
               </div>
             )}
@@ -414,7 +414,7 @@ const PushSubscriptionPanel: React.FC<PushSubscriptionPanelProps> = ({ addToast,
             {browser.iosNeedsPwa && (
               <div className="mt-2 p-2 bg-amber-50 border border-amber-200 rounded-lg text-[10px] text-amber-700 leading-relaxed">
                 偵測到 iOS Safari，但現在不是從主畫面圖示啟動的。
-                iOS 的網頁推送必須先「加入主畫面」、再從主畫面圖示打開才能用；或者去「主動訊息 2.0」設定裡改用「第三方推送 App」。
+                iOS 的網頁推送必須先「加入主畫面」、再從主畫面圖示開啟才能用；或者去「主動訊息 2.0」設定裡改用「第三方推送 App」。
               </div>
             )}
           </div>

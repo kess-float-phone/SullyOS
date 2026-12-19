@@ -82,7 +82,7 @@ export function ReceiptDialog({ name, memo, onClose, ...owners }: FigureOwners &
     return <dialog ref={dialog} className="feeding-dialog support-safe-dialog" aria-labelledby="feeding-dialog-title"
         onCancel={e => { e.preventDefault(); back(); }} onKeyDown={e => e.stopPropagation()}>
         <header><h2 ref={title} tabIndex={-1} id="feeding-dialog-title">{{ view:'你的投喂小票', text:'编辑小票文字', members:'选择合影成员', looks:'选择合影形象', creator:'捏个合影形象' }[step]}</h2>
-            <button type="button" onClick={back}>{step === 'view' ? '关闭' : '返回'}</button></header>
+            <button type="button" onClick={back}>{step === 'view' ? '關閉' : '返回'}</button></header>
         {step === 'view' ? <>
             <div className="feeding-dialog-scroll">
                 <div className="receipt-tones" role="group" aria-label="熱敏紙顏色">{(Object.keys(paperLabels) as PaperTone[]).map(t =>

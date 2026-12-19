@@ -132,9 +132,9 @@ const McpConnectionConsole: React.FC<{
 
     const removeServer = async (server: McpServerConfig) => {
         const ok = await requestConfirm({
-            title: `删除「${server.name || '未命名服务器'}」？`,
-            message: '本机保存的 URL、凭据和工具清单会一并删除。',
-            confirmText: '确认删除',
+            title: `刪除「${server.name || '未命名伺服器'}」？`,
+            message: '本機儲存的 URL、憑證和工具清單會一併刪除。',
+            confirmText: '確認刪除',
             variant: 'danger',
         });
         if (!ok) return;
@@ -228,7 +228,7 @@ const McpConnectionConsole: React.FC<{
                 <div className="min-w-0">
                     <div className="flex items-center gap-2 text-[11px] font-bold">
                         原生 tools 工具呼叫
-                        <span className="rounded-full bg-emerald-100 px-1.5 py-0.5 text-[8px] font-bold text-emerald-700">推荐</span>
+                        <span className="rounded-full bg-emerald-100 px-1.5 py-0.5 text-[8px] font-bold text-emerald-700">推薦</span>
                     </div>
                     <p className="mt-0.5 text-[9px] leading-relaxed text-slate-400">
                         預設使用 tools / function calling；只有中轉明確不支援時才關閉。
@@ -295,7 +295,7 @@ const McpConnectionConsole: React.FC<{
                                     <span className="min-w-0 flex-1">
                                         <span className="block truncate text-xs font-bold text-slate-700">{server.name || '未命名伺服器'}</span>
                                         <span className="mt-0.5 block truncate text-[9px] text-slate-400">
-                                            {live ? '已启用' : ready ? '已連線，未啟用' : '尚未測試'}
+                                            {live ? '已啟用' :ready ? '已連線，未啟用' : '尚未測試'}
                                             {ready ? ` · ${server.tools?.length} 個工具` : ''}
                                             {server.lastConnection?.protocolVersion ? ` · ${server.lastConnection.protocolVersion}` : ''}
                                         </span>
@@ -303,7 +303,7 @@ const McpConnectionConsole: React.FC<{
                                     <CaretDown size={14} className={`shrink-0 text-slate-400 transition-transform ${expanded ? 'rotate-180' : ''}`} />
                                 </button>
                                 <PortToggle
-                                    label={`启用 ${server.name}`}
+                                    label={`啟用 ${server.name}`}
                                     checked={server.enabled}
                                     onChange={next => {
                                         if (next && !ready) {
@@ -344,14 +344,14 @@ const McpConnectionConsole: React.FC<{
                                                         value={header.name}
                                                         onChange={event => update(server.id, { customHeaders: (server.customHeaders || []).map((item, itemIndex) => itemIndex === index ? { ...item, name: event.target.value } : item) })}
                                                         placeholder="X-API-Key"
-                                                        aria-label={`自定义请求头 ${index + 1} 名称`}
+                                                        aria-label={`自訂請求標頭 ${index + 1} 名稱`}
                                                     />
                                                     <ApiSecretInput
                                                         className={`${inputClass} min-w-0 px-2 font-mono text-[10px]`}
                                                         value={header.value}
                                                         onApply={next => update(server.id, { customHeaders: (server.customHeaders || []).map((item, itemIndex) => itemIndex === index ? { ...item, value: next } : item) })}
                                                         placeholder="value"
-                                                        aria-label={`自定义请求头 ${index + 1} 值`}
+                                                        aria-label={`自訂請求標頭 ${index + 1} 值`}
                                                     />
                                                     <button
                                                         type="button"

@@ -279,7 +279,7 @@ export const DietModuleCard: React.FC<DietModuleCardProps> = ({
                             onClick={() => setShowMetricConfig(v => !v)}
                             className="px-2.5 py-1 rounded-xl text-[10.5px] font-bold lf-btn-brass"
                         >
-                            {visibleMetrics.length === 0 ? '純手賬模式 ▾' : `只看 ${visibleMetrics.length} 項指標 ▾`}
+                            {visibleMetrics.length === 0 ? '純手帳模式 ▾' : `只看 ${visibleMetrics.length} 項指標 ▾`}
                         </button>
                     }
                 />
@@ -287,7 +287,7 @@ export const DietModuleCard: React.FC<DietModuleCardProps> = ({
                 <div className="flex flex-wrap items-center gap-1.5">
                     {visibleMetrics.length === 0 ? (
                         <span className="text-[11px] italic" style={{ color: 'var(--lf-muted)' }}>
-                            已開啟「零數字純手賬模式」——只記三餐風味，不顯示任何熱量與克重。
+                            已開啟「零數字純手帳模式」——只記三餐風味，不顯示任何熱量與克重。
                         </span>
                     ) : (
                         totals.map(t => (

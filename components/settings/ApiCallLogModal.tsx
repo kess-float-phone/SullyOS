@@ -109,9 +109,9 @@ const ApiCallLogModal: React.FC<ApiCallLogModalProps> = ({ isOpen, onClose, embe
 
     const handleClear = useCallback(async () => {
         const ok = await requestConfirm({
-            title: '清空 API 调用记录？',
-            message: '将清空所有本地 API 调用记录，此操作不可撤销。',
-            confirmText: '确认清空',
+            title: '清空 API 呼叫紀錄？',
+            message: '將清空所有本機 API 呼叫紀錄，此操作無法復原。',
+            confirmText: '確認清空',
             variant: 'danger',
         });
         if (!ok) return;
@@ -128,9 +128,9 @@ const ApiCallLogModal: React.FC<ApiCallLogModalProps> = ({ isOpen, onClose, embe
 
     const handleCaptureClear = useCallback(async () => {
         const ok = await requestConfirm({
-            title: '清除本次发送统计？',
-            message: '将清除已抓取的这一次完整发送内容。',
-            confirmText: '确认清除',
+            title: '清除本次傳送統計？',
+            message: '將清除已擷取的這一次完整傳送內容。',
+            confirmText: '確認清除',
             variant: 'danger',
         });
         if (!ok) return;
@@ -600,7 +600,7 @@ const OneShotCapturePanel: React.FC<{
                 {capture && (
                     <div className="mt-3">
                         <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-[10px]">
-                            <Field label="时间" value={`${capturedTime?.day} ${capturedTime?.time}`} />
+                            <Field label="時間"value={`${capturedTime?.day} ${capturedTime?.time}`} />
                             <Field label="App" value={capture.meta.appName} />
                             <Field label="用途" value={capture.meta.purpose} />
                             <Field label="角色" value={capture.meta.charName} />
@@ -778,7 +778,7 @@ const CaptureSectionContent: React.FC<{ content: string; mono?: boolean; onCopy:
             tabIndex={0}
             className={`max-h-72 overflow-auto whitespace-pre-wrap break-all rounded-lg border border-slate-200/70 bg-white p-3 text-[10px] leading-5 text-slate-700 select-text ${mono ? 'font-mono' : 'font-sans'}`}
         >
-            {content || '（空内容）'}
+            {content || '（空內容）'}
         </pre>
     </div>
 );

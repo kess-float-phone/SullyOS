@@ -105,7 +105,7 @@ const PwaAppIconEditor: React.FC = () => {
   const performReset = useCallback(async () => {
     await setCustomIcon(PWA_ICON_APP_ID, undefined);
     clearPwaIcon();
-    addToast('PWA 图标已恢复默认', 'info');
+    addToast('PWA 圖示已還原預設', 'info');
   }, [setCustomIcon, addToast]);
 
   const handleReset = useCallback(async () => {
@@ -114,9 +114,9 @@ const PwaAppIconEditor: React.FC = () => {
       return;
     }
     const ok = await requestConfirm({
-      title: '恢复默认 PWA 图标？',
-      message: '将清除当前自定义或已选的 PWA 图标，恢复为默认水母图标。',
-      confirmText: '确认重置',
+      title: '還原預設 PWA 圖示？',
+      message: '將清除目前自訂或已選的 PWA 圖示，還原為預設水母圖示。',
+      confirmText: '確認重設',
       variant: 'warning',
     });
     if (!ok) return;

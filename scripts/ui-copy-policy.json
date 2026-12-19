@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "rules": [
+    { "id": "default", "terms": ["默认"], "preferred": "預設" },
+    { "id": "account", "terms": ["账号", "賬號"], "preferred": "帳號" },
+    { "id": "handbook", "terms": ["手账", "手賬"], "preferred": "手帳" },
+    { "id": "video-call", "terms": ["视频通话", "視頻通話"], "preferred": "視訊通話" }
+  ]
+}

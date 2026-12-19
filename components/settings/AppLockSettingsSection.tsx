@@ -48,8 +48,8 @@ export default function AppLockSettingsSection() {
 
     const releaseAll = async () => {
         const ok = await requestConfirm({
-            title: '解除全部应用锁？',
-            message: '所有角色设下的锁都会立刻解开，并在各自的聊天里留一条记录。',
+            title: '解除全部應用程式鎖？',
+            message: '所有角色設下的鎖都會立刻解開，並在各自的聊天裡留一則紀錄。',
             confirmText: '全部解除',
             variant: 'warning',
         });
@@ -60,7 +60,7 @@ export default function AppLockSettingsSection() {
             trackAppLockReleaseAll(lockCount, true);
         } catch {
             trackAppLockReleaseAll(lockCount, false);
-            addToast('锁已解除，但聊天记录没写进去', 'error');
+            addToast('鎖已解除，但聊天紀錄沒寫進去', 'error');
         }
     };
 
@@ -108,7 +108,7 @@ export default function AppLockSettingsSection() {
                         <div key={`${lock.byCharId}:${lock.kind}:${lock.targetId}`} className="flex items-center justify-between gap-3 text-sm">
                             <span className="min-w-0 truncate text-slate-600">
                                 {appLockTargetLabel(lock, { characters, apps: INSTALLED_APPS })}
-                                <span className="text-slate-400"> · {characters.find(c => c.id === lock.byCharId)?.name || '已删除的角色'}</span>
+                                <span className="text-slate-400"> · {characters.find(c => c.id === lock.byCharId)?.name || '已刪除的角色'}</span>
                             </span>
                             <span className="shrink-0 text-xs text-slate-400 tabular-nums">還剩 {formatMinutesLeft(lock.until - now)}</span>
                         </div>

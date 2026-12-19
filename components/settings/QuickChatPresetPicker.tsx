@@ -22,7 +22,7 @@ export default function QuickChatPresetPicker({ onDismiss }: { onDismiss: () => 
       }
       trackApiSlotCommit({ slot: '主对话', mode: '绑定预设', result: '已生效' });
       trackQuickPreset('切换成功');
-      addToast(`已切换到「${preset.name}」`, 'success');
+      addToast(`已切換到「${preset.name}」`, 'success');
       onDismiss();
     }}><span className="api-preset-name">{preset.name}</span>
       {preset.id === current && <span className="api-preset-selected">✓<span className="sr-only">使用中</span></span>}

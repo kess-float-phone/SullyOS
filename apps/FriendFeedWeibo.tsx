@@ -46,7 +46,7 @@ export function FriendFeedWeiboConnection({circleId,onTimeline}:{circleId?:strin
     };
     return <section className="friend-feed-weibo-connection">
         <header className="ff-settings-intro"><span className="ff-settings-kicker">帳號與來源</span><h2>連線微博</h2><p>掃碼後，同步我的微博和首頁關注動態。</p></header>
-        <div className="ff-connection-route"><LinkSimple size={20} aria-hidden="true"/><div><span>目前連線服務</span><code className="friend-feed-proxy">{proxy}</code><small>跟隨系統「網路代理」設定</small></div><span className="ff-connection-state" data-connected={!!connection}>{connection?'已连接':'未連線'}</span></div>
+        <div className="ff-connection-route"><LinkSimple size={20} aria-hidden="true"/><div><span>目前連線服務</span><code className="friend-feed-proxy">{proxy}</code><small>跟隨系統「網路代理」設定</small></div><span className="ff-connection-state" data-connected={!!connection}>{connection?'已連線':'未連線'}</span></div>
         <details className="friend-feed-privacy ff-disclosure"><summary><span>這會涉及哪些隱私？</span><CaretDown size={16} aria-hidden="true"/></summary>
             <p>掃碼會產生微博登入憑據，相當於登入狀態，屬於敏感資訊。目前代理會處理這份憑據，以及讀取到的主頁、關注動態、原評論和你主動讀取的關註名單；代理運營者在技術上能夠接觸這些資料。</p>
             <p>登入憑據只儲存在本機目前瀏覽器對話，讀取時透過 HTTPS 傳送給上述代理轉發。公共代理不儲存帳號或憑據，不需要每位使用者配置伺服器；同步內容儲存在本機。本專案沒有檢視帳號的管理後臺，部署者仍需避免記錄敏感請求日誌。</p>
