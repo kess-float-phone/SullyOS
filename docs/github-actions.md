@@ -11,7 +11,7 @@
 | `pr-lockfile-guard.yml` | `pull_request`（动到 `pnpm-lock.yaml`） | 拦截指向仓库外部目录的本地 `link:` 依赖 |
 | `test-amsg-relay.yml` | `push` / `pull_request`（动到 `infra/amsg-relay/**`） | 在 Python 3.12 + aiohttp 3.9.1 下跑主动消息中转单测 |
 | `deploy-cloudflare-worker.yml` | `master` 推送 / 手动触发 | 构建正式版静态站并部署到 Cloudflare Workers（`sully-os-site`） |
-| `deploy-pages.yml` | 默认分支推送 / 手动触发 | 构建相对路径版静态站并部署到 GitHub Pages |
+| `deploy-pages.yml` | 手动触发（本仓库没启用 Pages，不随推送运行） | 构建相对路径版静态站并部署到 GitHub Pages |
 | `deploy-canary.yml` | `canary` 推送 / 手动触发 | 先把 Worker 包同步到部署仓库 `canary` 分支，再部署 `friedsully.com/canary*` |
 | `sync-workers-repo.yml` | `master` 推送（命中 Worker 相关路径）/ `canary` 调用 / 手动触发 | 从源码重打 `amsg`、`mcp-proxy` 等用户自部署包并同步到 `Tosd0/sullyos-workers` |
 | `deploy-proxy-worker.yml` | `master` 推送（动到 `worker/index.js` 或部署脚本）/ 手动触发 | 更新主代理 Worker 正文并保留线上已有绑定；支持手动只读 `list` 盘点 |

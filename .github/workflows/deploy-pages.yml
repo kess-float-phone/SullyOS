@@ -1,8 +1,8 @@
 name: Deploy to GitHub Pages
 
+# 這個 fork 沒有啟用 GitHub Pages，正式站走 Cloudflare 和 Vercel，所以不跟著推送跑。
+# 要恢復：先在 Settings → Pages 啟用，再把 push: branches: [master] 加回來。
 on:
-  push:
-    branches: [main, master]
   workflow_dispatch:
 
 permissions:
