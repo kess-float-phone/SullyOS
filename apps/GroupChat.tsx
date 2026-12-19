@@ -138,8 +138,8 @@ const GroupPacketCard = ({ msg, nameOf, onOpen }: {
     const status = effectivePacketStatus(m, Date.now());
     const opened = status !== 'pending';
     const statusText = m.packetType === 'lucky'
-        ? (status === 'pending' ? `剩 ${m.shares - m.claims.length} 份可抢` : status === 'done' ? '已领完' : '已过期')
-        : (status === 'pending' ? `待 ${nameOf(m.targetId || '')} 领取` : status === 'done' ? '已收下' : status === 'returned' ? '已退回' : '已过期');
+        ? (status === 'pending' ? `剩 ${m.shares - m.claims.length} 份可搶` : status === 'done' ? '已領完' : '已過期')
+        : (status === 'pending' ? `待 ${nameOf(m.targetId || '')} 領取` : status === 'done' ? '已收下' : status === 'returned' ? '已退回' : '已過期');
 
     return (
         <div
@@ -799,7 +799,7 @@ const GroupChat: React.FC = () => {
         navigator.clipboard.writeText(selectedMessage.content);
         setModalType('none');
         setSelectedMessage(null);
-        addToast('已复制到剪贴板', 'success');
+        addToast('已複製到剪貼簿', 'success');
         trackEvent('复制一条群消息文字');
     };
 
@@ -866,7 +866,7 @@ const GroupChat: React.FC = () => {
         setMessages(prev => prev.filter(m => !deletedSet.has(m.id)));
         setSelectionMode(false);
         setSelectedMsgIds(new Set());
-        addToast(`已刪除 ${ids.length} 条消息`, 'success');
+        addToast(`已刪除 ${ids.length} 則訊息`, 'success');
         trackEvent('批量删除选中的消息');
     };
 
@@ -898,7 +898,7 @@ const GroupChat: React.FC = () => {
         await DB.deleteMessages(toDeleteIds);
         const newHistory = messages.slice(0, index + 1);
         setMessages(newHistory);
-        addToast('回溯对话中...', 'info');
+        addToast('回溯對話中...', 'info');
         trackEvent('重新生成群聊回复');
 
         triggerGroupAI(newHistory);
@@ -948,7 +948,7 @@ const GroupChat: React.FC = () => {
             // 否则只改了本地 activeGroup，退出回列表/再次进群会读回旧头像（恢复默认）
             await updateGroup(activeGroup.id, { avatar });
             setActiveGroup({ ...activeGroup, avatar });
-            addToast('群头像已修改', 'success');
+            addToast('群組頭像已修改', 'success');
         } catch (err: any) {
             addToast('圖片處理失敗', 'error');
         }
@@ -1004,7 +1004,7 @@ const GroupChat: React.FC = () => {
         }
 
         if (msgsToDelete.length === 0) {
-            addToast('消息太少，无需清理', 'info');
+            addToast('訊息太少，無需清理', 'info');
             return;
         }
 
@@ -1026,7 +1026,7 @@ const GroupChat: React.FC = () => {
         // 用 invalidate 是因为没有待触发任务的成员轮不到重传，普通打脏会被门丢掉。
         markGroupMembersDirty(activeGroup.members || [], 'invalidate');
 
-        addToast(`已清理 ${msgsToDelete.length} 条记录${preserveContext ? ' (保留最近10条)' : ''}`, 'success');
+        addToast(`已清理 ${msgsToDelete.length} 則記錄${preserveContext ? ' (保留最近10則)' : ''}`, 'success');
         trackEvent('清空群聊记录', { preserve: preserveContext ? 'on' : 'off' });
         setModalType('none');
     };
@@ -1115,11 +1115,11 @@ const GroupChat: React.FC = () => {
         let meta: GroupPacketMeta;
         if (packetTab === 'lucky') {
             const shares = parseInt(packetShares, 10);
-            if (!Number.isFinite(shares) || shares < 1) { addToast('份数至少 1 份', 'error'); return; }
-            if (total / shares < 0.01) { addToast('每份至少 0.01，份数太多啦', 'error'); return; }
+            if (!Number.isFinite(shares) || shares < 1) { addToast('份數至少 1 份', 'error'); return; }
+            if (total / shares < 0.01) { addToast('每份至少 0.01，份數太多啦', 'error'); return; }
             meta = makePacketMeta({ packetType: 'lucky', totalAmount: total, shares, note: packetNote, now: Date.now() });
         } else {
-            if (!packetTargetId) { addToast('选一位成员作为专属红包对象', 'error'); return; }
+            if (!packetTargetId) { addToast('選一位成員作為專屬紅包對象', 'error'); return; }
             meta = makePacketMeta({ packetType: 'direct', totalAmount: total, targetId: packetTargetId, note: packetNote, now: Date.now() });
         }
         handleSendMessage('[红包]', 'transfer', meta);
@@ -1151,11 +1151,11 @@ const GroupChat: React.FC = () => {
         } catch { /* 消息被删——按失败处理 */ }
         if (!outcome.ok) {
             const reasonText: Record<string, string> = {
-                expired: '红包已过期',
-                already_claimed: '你已经抢过这个红包了',
-                sold_out: '手慢了，红包已被领完',
-                not_target: '这个红包不是发给你的',
-                not_pending: '红包已经被处理过了',
+                expired: '紅包已過期',
+                already_claimed: '你已經搶過這個紅包了',
+                sold_out: '手慢了，紅包已被領完',
+                not_target: '這個紅包不是發給你的',
+                not_pending: '紅包已經被處理過了',
             };
             addToast(reasonText[outcome.reason] || '操作失敗', 'info');
         } else {
@@ -1175,7 +1175,7 @@ const GroupChat: React.FC = () => {
                 content: outcome.action === 'claimed' ? '[领取红包]' : '[退回红包]',
                 metadata: receipt,
             });
-            addToast(outcome.action === 'claimed' ? `你抢到了 ¥${outcome.amount}` : '已退回红包', 'success');
+            addToast(outcome.action === 'claimed' ? `你搶到了 ¥${outcome.amount}` : '已退回紅包', 'success');
             trackEvent('领取或退回群红包', { action });
         }
         await refreshMessages(activeGroup.id);
@@ -1391,11 +1391,11 @@ ${memberTimeline || '(暂无互动记录)'}
             const batchPlan = planGroupTopicBatch(allMsgs, groupForArchive.archivedThroughMessageId || 0, force);
             setTopicPendingCount(groupTopicPendingCount(allMsgs, groupForArchive.archivedThroughMessageId || 0));
             if (!batchPlan) {
-                if (force) addToast(`最近 ${GROUP_TOPIC_HOT_ZONE} 条会保留原文；热区以前暂无可整理记录`, 'info');
+                if (force) addToast(`最近 ${GROUP_TOPIC_HOT_ZONE} 則會保留原文；熱區以前暫無可整理記錄`, 'info');
                 return false;
             }
-            setGroupPalaceStatus(`正在把 ${batchPlan.messages.length} 条旧群聊整理成公共话题盒…`);
-            setSummaryProgress(`正在整理 ${batchPlan.messages.length} 条旧群聊…`);
+            setGroupPalaceStatus(`正在把 ${batchPlan.messages.length} 則舊群聊整理成公共話題盒…`);
+            setSummaryProgress(`正在整理 ${batchPlan.messages.length} 則舊群聊…`);
             const prompt = buildGroupTopicPrompt(groupForArchive, batchPlan.messages, charactersRef.current, userProfile.name);
             const response = await fetch(`${apiConfig.baseUrl.replace(/\/+$/, '')}/chat/completions`, {
                 method: 'POST',
@@ -1406,7 +1406,7 @@ ${memberTimeline || '(暂无互动记录)'}
             if (!response.ok) throw new Error(`API 返回 ${response.status}`);
             const data = await safeResponseJson(response);
             const parsed = parseGroupTopicBox(data.choices?.[0]?.message?.content || '');
-            if (!parsed) throw new Error('总结格式无法解析');
+            if (!parsed) throw new Error('總結格式無法解析');
 
             const box = makeGroupTopicBox(groupForArchive, batchPlan.messages, parsed.title, parsed.summary);
             const updatedGroup: GroupProfile = {
@@ -1433,7 +1433,7 @@ ${memberTimeline || '(暂无互动记录)'}
             markGroupMembersDirty(groupForArchive.members);
             const remaining = groupTopicPendingCount(allMsgs, box.sourceEndMessageId);
             setTopicPendingCount(remaining);
-            addToast(`「${box.title}」已成盒，并送达 ${groupForArchive.members.length} 位成员私聊`, 'success');
+            addToast(`「${box.title}」已成盒，並送達 ${groupForArchive.members.length} 位成員私聊`, 'success');
             return true;
         } catch (err: any) {
             console.warn('[GroupChat] 公共话题盒整理失败:', err);
@@ -1934,7 +1934,7 @@ ${memberTimeline || '(暂无互动记录)'}
                 tokenBreakdown={tokenBreakdown}
                 statusText={`${activeGroup?.members.length ?? 0} 位成員`}
                 extraAction={{
-                    label: '群聊记忆规则',
+                    label: '群聊記憶規則',
                     icon: <Question className="w-5 h-5" weight="bold" />,
                     onClick: () => setModalType('help'),
                 }}
@@ -2317,7 +2317,7 @@ ${memberTimeline || '(暂无互动记录)'}
                                         {editing ? (
                                             <div className="space-y-2">
                                                 <input value={topicTitleDraft} onChange={e => setTopicTitleDraft(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800 placeholder:text-slate-400" placeholder="話題盒標題" />
-                                                <textarea value={topicSummaryDraft} onChange={e => setTopicSummaryDraft(e.target.value)} className="w-full min-h-28 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800 placeholder:text-slate-400 leading-5 resize-y" placeholder="共同回忆总结" />
+                                                <textarea value={topicSummaryDraft} onChange={e => setTopicSummaryDraft(e.target.value)} className="w-full min-h-28 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800 placeholder:text-slate-400 leading-5 resize-y" placeholder="共同回憶總結" />
                                                 <div className="flex gap-2">
                                                     <button onClick={() => setEditingTopicBoxId(null)} className="flex-1 py-2 rounded-xl bg-slate-100 text-slate-500 text-[11px] font-bold">取消</button>
                                                     <button onClick={() => void saveTopicBoxEdit(box.id)} className="flex-1 py-2 rounded-xl bg-primary text-white text-[11px] font-bold">儲存並同步卡片</button>
@@ -2432,7 +2432,7 @@ ${memberTimeline || '(暂无互动记录)'}
 
                     <div className="text-center py-2 animate-bounce"><img src={twemojiUrl('1f9e7')} alt="red envelope" className="w-12 h-12 mx-auto" /></div>
 
-                    <TransferAmountInput value={transferAmount} onChange={setTransferAmount} label={packetTab === 'lucky' ? '總金額' : '金额'} autoFocus />
+                    <TransferAmountInput value={transferAmount} onChange={setTransferAmount} label={packetTab === 'lucky' ? '總金額' : '金額'} autoFocus />
 
                     {packetTab === 'lucky' ? (
                         <div>
@@ -2483,7 +2483,7 @@ ${memberTimeline || '(暂无互动记录)'}
                                     <div className="text-[10px] text-slate-400 mt-1">共 {meta.shares} 份 · 已領 {meta.claims.length} 份{status === 'expired' ? ' · 已過期' : ''}</div>
                                 )}
                                 {meta.packetType === 'direct' && (
-                                    <div className="text-[10px] text-slate-400 mt-1">发给 {nameOf(meta.targetId || '')} · {status === 'pending' ? '待領取' : status === 'done' ? '已收下' : status === 'returned' ? '已退回' : '已過期'}</div>
+                                    <div className="text-[10px] text-slate-400 mt-1">發給 {nameOf(meta.targetId || '')} · {status === 'pending' ? '待領取' : status === 'done' ? '已收下' : status === 'returned' ? '已退回' : '已過期'}</div>
                                 )}
                             </div>
 
@@ -2572,7 +2572,7 @@ ${memberTimeline || '(暂无互动记录)'}
                                 onClick={(e) => {
                                     e.stopPropagation();
                                     applyGroup({ chromeCustomCss: '' });
-                                    addToast('已还原本群白框', 'success');
+                                    addToast('已還原本群白框', 'success');
                                 }}
                                 style={{ padding: '7px 12px', borderRadius: 20, background: '#272537', color: '#fff', border: '1px solid #fff6', fontSize: 11 }}
                             >還原本群白框</button>
@@ -2616,7 +2616,7 @@ ${memberTimeline || '(暂无互动记录)'}
                     <textarea
                         value={tempHtmlPrompt}
                         onChange={e => setTempHtmlPrompt(e.target.value)}
-                        placeholder="例如：卡片统一用暖色系、圆角 16px；多用进度条和标签组……"
+                        placeholder="例如：卡片統一用暖色系、圓角 16px；多用進度條和標籤組……"
                         className="w-full h-36 bg-slate-100 rounded-2xl p-4 resize-none focus:ring-1 focus:ring-fuchsia-300 transition-all text-sm text-slate-800 placeholder:text-slate-400 leading-relaxed"
                     />
                 </div>

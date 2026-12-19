@@ -142,7 +142,7 @@ export const ScheduleCardView: React.FC<ScheduleCardProps & {theme:OSTheme;previ
         try {
             // Store original pixels once; each day's schedule keeps a durable token.
             await onCoverImageChange(await putImageBlob(file));
-        } catch { setCoverUploadError('头图保存失败，请重试'); }
+        } catch { setCoverUploadError('頭圖儲存失敗，請重試'); }
     };
 
     const chosenPalette = resolveScheduleCardPalette(

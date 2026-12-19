@@ -30,15 +30,15 @@ export default function ProfileTextField({ expandable, label, className, ...fiel
     if (!expandable) return <textarea aria-label={label} className={className} {...field} />;
     return <div className="chat-profile-text-field">
         <textarea aria-label={label} ref={inline} className={className} {...field} />
-        <button type="button" ref={trigger} className="chat-profile-expand" aria-label={'展开编辑' + label} onClick={() => {
+        <button type="button" ref={trigger} className="chat-profile-expand" aria-label={'展開編輯' + label} onClick={() => {
             if (inline.current) selection.current = [inline.current.selectionStart, inline.current.selectionEnd];
             setExpanded(true);
             trackEvent('展开角色设定编辑');
         }}><ArrowsOutSimple size={15} />展開</button>
-        {expanded && <dialog className="chat-profile-text-dialog" ref={dialog} aria-label={'全屏编辑' + label}
+        {expanded && <dialog className="chat-profile-text-dialog" ref={dialog} aria-label={'全螢幕編輯' + label}
             onCancel={event => { event.preventDefault(); event.stopPropagation(); close(); }}>
             <header><h2>{label}</h2><button type="button" onClick={close}><Check size={17} />完成</button></header>
-            <textarea ref={editor} aria-label={'编辑' + label} {...field} />
+            <textarea ref={editor} aria-label={'編輯' + label} {...field} />
         </dialog>}
     </div>;
 }

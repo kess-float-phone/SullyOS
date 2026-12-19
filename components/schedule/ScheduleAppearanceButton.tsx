@@ -150,7 +150,7 @@ const ScheduleAppearanceButton: React.FC<{ compact?: boolean }> = ({ compact = f
 
     const reset = async () => {
         await updateTheme({ scheduleCardAppearance: undefined });
-        addToast('已还原原版日程卡片', 'success');
+        addToast('已還原原版日程卡片', 'success');
         setOpen(false);
     };
 
@@ -268,7 +268,7 @@ const ScheduleAppearanceButton: React.FC<{ compact?: boolean }> = ({ compact = f
                                 {([
                                     ['background', '背景', draft.background || '#21192b'],
                                     ['textColor', '文字', draft.textColor || '#f8f3ff'],
-                                    ['accentColor', '强调', draft.accentColor || '#c9a7ff'],
+                                    ['accentColor', '強調', draft.accentColor || '#c9a7ff'],
                                 ] as const).map(([key, label, value]) => (
                                     <label key={key} className="text-[11px] text-slate-500">
                                         <span className="block mb-1.5">{label}</span>
@@ -395,7 +395,7 @@ const ScheduleAppearanceButton: React.FC<{ compact?: boolean }> = ({ compact = f
             {confirmReset && (
                 <BeautyConfirmDialog
                     title="還原日程卡片預設樣式？"
-                    confirm="还原"
+                    confirm="還原"
                     danger
                     onClose={() => setConfirmReset(false)}
                     onConfirm={reset}
