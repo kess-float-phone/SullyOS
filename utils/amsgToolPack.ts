@@ -1,4 +1,4 @@
-import {cleanCharacterWeatherCities} from './characterWeather';
+import {cleanCharacterWeatherCities, cleanOwnWeather, cleanWeatherPlaceName, type OwnWeather} from './characterWeather';
 import { normalizeFreeWeatherSource, type FreeWeatherSource } from './weatherSources';
 /**
  * amsgToolPack — 满血 v2 服务端工具循环的云端状态数据形状（前端 / amsg worker 共用）
@@ -40,6 +40,8 @@ export interface AmsgToolPack {
    * 也不给今日节日——这个字段不上云的话，前台守着的开关一到主动消息就失效。
    */
   timeAwarenessEnabled: boolean;
+  /** 角色自己所在地的天氣設定；沒設就不帶。 */
+  ownWeather?: OwnWeather;
 }
 
 /**
@@ -61,6 +63,7 @@ export interface AmsgToolConfig extends AgenticToolRealtimeConfig {
   weatherEnabled: boolean;
   weatherCities?: Record<string, string>;
   weatherCity?: string;
+  weatherPlaceName?: string;
   weatherApiKey?: string;
   weatherFreeSource?: FreeWeatherSource;
   /** 热榜要拉哪几个平台（继承来的 newsEnabled 管开关）。留空 worker 用内置默认。 */
@@ -125,6 +128,7 @@ export const buildToolPack = (char: CharacterProfile): AmsgToolPack => ({
   })),
   // 前台的判定是「没显式关就算开」，这边照抄同一句，别让同一个开关两处读出不同结果。
   timeAwarenessEnabled: char.timeAwarenessEnabled !== false,
+  ...(cleanOwnWeather(char.ownWeather) ? { ownWeather: cleanOwnWeather(char.ownWeather) } : {}),
 });
 
 /**
@@ -144,6 +148,7 @@ export const buildToolConfig = (
     ...(rc?.userHolidays ? { userHolidays: { ...rc.userHolidays, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone } } : {}),
     ...(rc?.weatherCities ? {weatherCities: cleanCharacterWeatherCities(rc.weatherCities)} : {}),
     ...(rc?.weatherCity ? { weatherCity: rc.weatherCity } : {}),
+    ...(cleanWeatherPlaceName(rc?.weatherPlaceName) ? { weatherPlaceName: cleanWeatherPlaceName(rc?.weatherPlaceName) } : {}),
     ...(rc?.weatherApiKey ? { weatherApiKey: rc.weatherApiKey } : {}),
     weatherFreeSource: normalizeFreeWeatherSource(rc?.weatherFreeSource),
     newsEnabled: !!rc?.newsEnabled,

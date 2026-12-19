@@ -14,7 +14,7 @@ it('keeps the raw Taiwan headline unchanged and reports the actual source instea
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT',true);
     const raw='原標題：台灣用了「這個字」　不轉換';
     const snap={id:'slot',date:'2026-12-17',slot:0,slotLabel:'凌晨',fetchedAt:1,
-        platforms:['google_tw','yahoo_tw'],items:[{title:raw,publisher:'範例報社',source:'Google 新聞（台灣）',url:'https://example.invalid/report'}]};
+        platforms:['yahoo_tw'],items:[{title:raw,publisher:'範例報社',source:'Google 新聞（台灣）',url:'https://example.invalid/report'}]};
     const spy=vi.spyOn(DB,'getHotNewsSnapshot').mockResolvedValue(snap);
     const host=document.createElement('div');document.body.append(host);const root=createRoot(host);
     try {

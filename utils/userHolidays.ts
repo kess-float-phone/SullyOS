@@ -1,6 +1,7 @@
 /** User-local public holidays. Shared by browser and amsg; never infer a user's actual work schedule. */
 import countries from '../presets/holidays/countries.json';
 import china2026 from '../presets/holidays/cn-2026.json';
+import taiwan from '../presets/holidays/tw.json';
 import { nowInTimeZone } from './timezone';
 import { getLocalDateKey } from './localDate';
 import { MALAYSIA_HOLIDAY_REGIONS, malaysiaHolidayRegion } from './malaysiaHolidayRegions';
@@ -36,8 +37,14 @@ export function hasChosenHolidayIntro(): boolean {
     } catch { return true; } // Storage unavailable: do not repeatedly interrupt startup.
 }
 // Nager v3 does not serve MY; countries with a dedicated provider belong here too.
-export const HOLIDAY_COUNTRIES = [...countries, { countryCode: 'MY', name: 'Malaysia' }];
+export const HOLIDAY_COUNTRIES = [...countries, { countryCode: 'MY', name: 'Malaysia' }, { countryCode: 'TW', name: 'Taiwan 臺灣' }];
+/** 隨版本內建、離線可用的官方年曆；其他年份才上網取。 */
+const bundledCalendar = (country: string, year: number, now: number): HolidayCalendar | null => {
+    const raw = country === 'CN' && year === 2026 ? china2026 : country === 'TW' ? taiwan.find(item => item.year === year) : undefined;
+    return raw ? parseHolidayCalendar(country, year, raw, now) : null;
+};
 export function holidayCountryName(code: string): string {
+    if (code === 'TW') return '台灣';
     try { return new Intl.DisplayNames(['zh-CN'], { type: 'region' }).of(code) || code; }
     catch { return HOLIDAY_COUNTRIES.find(c => c.countryCode === code)?.name || code; }
 }
@@ -65,7 +72,15 @@ export function parseHolidayCalendar(country: string, year: number, raw: any, no
                 ...(regions.length === states.size ? {} : { regions }) };
         }) };
     }
-    if (country === 'CN') {
+    if (country === 'TW' && Array.isArray(raw)) {
+        // ruyut/TaiwanCalendar：整年逐日列出，只留有名目的放假日與週末補班；缺天數就當沒有資料。
+        if (raw.length < 365 || !raw.every((d: any) => typeof d?.date === 'string' && d.date.startsWith(String(year))
+            && /^\d{8}$/.test(d.date) && typeof d.isHoliday === 'boolean')) return null;
+        return { country, year, fetchedAt: now, days: raw
+            .filter((d: any) => d.isHoliday ? cleanName(d.description) : ['六', '日'].includes(d.week))
+            .map((d: any) => ({ date: `${d.date.slice(0, 4)}-${d.date.slice(4, 6)}-${d.date.slice(6)}`, name: cleanName(d.description) || '補行上班', off: d.isHoliday })) };
+    }
+    if (country === 'CN' || country === 'TW') {
         // No annual announcement yet is unknown, not an empty official work calendar.
         if (raw?.year !== year || !Array.isArray(raw.papers) || !raw.papers.length || !Array.isArray(raw.days)) return null;
         if (!raw.days.every((d: any) => validDate(d?.date) && cleanName(d?.name) && typeof d?.isOffDay === 'boolean')) return null;
@@ -103,7 +118,7 @@ export function getCachedUserHolidayReminder(userName?: string, config = readUse
     const years = config.countryCode === 'CN' && local.getMonth() === 11 ? [year, year + 1] : [year];
     for (const y of years) {
         const key = `${HOLIDAY_CACHE_PREFIX}${config.countryCode}_${y}`;
-        let calendar = config.countryCode === 'CN' && y === 2026 ? parseHolidayCalendar('CN', y, china2026, now) : memory.get(key);
+        let calendar = bundledCalendar(config.countryCode, y, now) ?? memory.get(key);
         if (!calendar) {
             try { const raw = JSON.parse(localStorage.getItem(key) || 'null'); if (validCached(raw, config.countryCode, y)) calendar = raw; } catch { /* unavailable */ }
         }
@@ -137,8 +152,9 @@ export function insertUserHolidayInProfile(prompt: string, reminder: string, use
 
 export async function loadHolidayCalendar(country: string, year: number, cache?: HolidayCache, now = Date.now()): Promise<HolidayCalendar | null> {
     if (!HOLIDAY_COUNTRIES.some(c => c.countryCode === country) || !Number.isInteger(year) || year < 2000 || year > 2200) return null;
-    // The published 2026 CN schedule works offline, including make-up working weekends.
-    if (country === 'CN' && year === 2026) return parseHolidayCalendar(country, year, china2026, now);
+    // Published annual schedules work offline, including make-up working weekends.
+    const bundled = bundledCalendar(country, year, now);
+    if (bundled) return bundled;
     const key = `${HOLIDAY_CACHE_PREFIX}${country}_${year}`;
     let saved = memory.get(key);
     if (!saved && cache) {
@@ -154,6 +170,7 @@ export async function loadHolidayCalendar(country: string, year: number, cache?:
         try {
             const url = country === 'CN'
                 ? `https://cdn.jsdelivr.net/gh/NateScarlet/holiday-cn@master/${year}.json`
+                : country === 'TW' ? `https://cdn.jsdelivr.net/gh/ruyut/TaiwanCalendar@master/data/${year}.json`
                 : country === 'MY' ? `https://malaysia-holiday.dydxsoft.my/api/v1/holidays?year=${year}`
                 : `https://date.nager.at/api/v3/PublicHolidays/${year}/${country}`;
             const res = await fetch(url, { signal: controller.signal });

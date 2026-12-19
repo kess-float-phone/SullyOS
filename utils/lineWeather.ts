@@ -4,7 +4,7 @@
  * 天氣感知關著、沒填城市或取不到就不帶；Worker 過了 expiresAt 就不提
  * （App 進背景後快照不一定來得及更新，設定關掉後的重傳也可能失敗）。
  */
-import { weatherForCharacter } from './characterWeather';
+import { cleanOwnWeather, cleanWeatherPlaceName, nameWeatherPlace, weatherForCharacter, type OwnWeather } from './characterWeather';
 import { defaultRealtimeConfig, RealtimeContextManager, type RealtimeConfig } from './realtimeContext';
 import { normalizeFreeWeatherSource, renderRealtimeWorldBlock, type FreeWeatherSource } from './realtimeWorldCore';
 
@@ -16,8 +16,6 @@ export interface LineWeather {
   /** 過了就不再拼進提示詞。 */
   expiresAt: number;
 }
-
-export const LINE_WEATHER_PLACE_NOTE = '（这是她所在地的天气，不是你那边的；别把它说成你自己身边的天气。）';
 
 /** 讀數取得後多久還算數。 */
 export const LINE_WEATHER_TTL_MS = 2 * 60 * 60 * 1000;
@@ -35,31 +33,45 @@ export function readStoredRealtimeConfig(): RealtimeConfig {
 export async function buildLineWeather(
   characterId: string,
   config: RealtimeConfig = readStoredRealtimeConfig(),
+  own?: OwnWeather,
 ): Promise<LineWeather | undefined> {
   const cfg = weatherForCharacter(config, characterId);
-  if (!cfg.weatherEnabled || !cfg.weatherCity?.trim()) return undefined;
-  const reading = await RealtimeContextManager.fetchWeatherReading(cfg).catch(() => null);
-  if (!reading) return undefined;
-  const block = renderRealtimeWorldBlock({ weather: reading.data }).trim().slice(0, 900);
-  if (!block) return undefined;
-  // 預設城市是她填的所在地；替這個角色另外指定的城市不一定，照原樣只寫城市名。
-  const text = cfg.weatherCity === config.weatherCity ? `${block}\n${LINE_WEATHER_PLACE_NOTE}` : block;
-  return { text, fetchedAt: reading.fetchedAt, expiresAt: reading.fetchedAt + LINE_WEATHER_TTL_MS };
+  if (!cfg.weatherEnabled) return undefined;
+  const place = cleanOwnWeather(own);
+  const [reading, ownReading] = await Promise.all([
+    cfg.weatherCity?.trim() ? RealtimeContextManager.fetchWeatherReading(cfg).catch(() => null) : null,
+    place ? RealtimeContextManager.fetchWeatherReading({ ...cfg, weatherCity: place.city }).catch(() => null) : null,
+  ]);
+  const times = [reading, ownReading].flatMap(item => item ? [item.fetchedAt] : []);
+  if (!times.length) return undefined;
+  const text = renderRealtimeWorldBlock({
+    weather: nameWeatherPlace(reading?.data ?? null, cfg.weatherPlaceName),
+    ownWeather: nameWeatherPlace(ownReading?.data ?? null, place?.name),
+  }).trim().slice(0, 1000);
+  if (!text) return undefined;
+  const fetchedAt = Math.min(...times);
+  return { text, fetchedAt, expiresAt: fetchedAt + LINE_WEATHER_TTL_MS };
 }
 
 /** T-58 補強：讓 Worker 在 App 關著、weatherText 過期後自己取天氣。只帶城市與免費源，不帶 OpenWeatherMap Key。 */
 export interface LineWeatherSource {
   city: string;
   freeSource: FreeWeatherSource;
+  /** 她所在地的虛擬地名。 */
+  name?: string;
+  /** 角色自己所在地（實際城市＋虛擬地名）。 */
+  own?: OwnWeather;
 }
 
 export function buildLineWeatherSource(
   characterId: string,
   config: RealtimeConfig = readStoredRealtimeConfig(),
+  ownIn?: OwnWeather,
 ): LineWeatherSource | undefined {
   const cfg = weatherForCharacter(config, characterId);
-  const city = cfg.weatherCity?.trim().slice(0, 100);
-  if (!cfg.weatherEnabled || !city) return undefined;
-  return { city, freeSource: normalizeFreeWeatherSource(cfg.weatherFreeSource) };
+  const city = cfg.weatherCity?.trim().slice(0, 100) || '';
+  const own = cleanOwnWeather(ownIn), name = cleanWeatherPlaceName(cfg.weatherPlaceName);
+  if (!cfg.weatherEnabled || (!city && !own)) return undefined;
+  return { city, freeSource: normalizeFreeWeatherSource(cfg.weatherFreeSource), ...(name ? { name } : {}), ...(own ? { own } : {}) };
 }
 

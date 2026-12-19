@@ -33,34 +33,34 @@ describe('Taiwan RSS', () => {
         await expect(fetchTaiwanNews('yahoo_tw', 1)).resolves.toEqual([]);
     });
 
-    it('uses Yahoo directly even if the older App proxy lacks the Google route', async () => {
-        const fetch = vi.fn().mockResolvedValueOnce(new Response('not found', { status: 404 }))
-            .mockResolvedValueOnce(response(feed(item('台灣頭條'))));
+    it('a saved Google choice no longer calls the proxy route that answers 404; Yahoo still loads directly', async () => {
+        const fetch = vi.fn().mockResolvedValueOnce(response(feed(item('台灣頭條'))));
         vi.stubGlobal('fetch', fetch);
-        await expect(fetchHotNews(undefined, 12, 60, { browserProxy: 'https://proxy.test/self-hosted/worker/' })).resolves.toEqual([
+        await expect(fetchHotNews(['google_tw', 'yahoo_tw'], 12, 60, { browserProxy: 'https://proxy.test/self-hosted/worker/', explicitPlatforms: true })).resolves.toEqual([
             { title: '台灣頭條', url: 'https://example.test/news', source: SOURCES.yahoo_tw.label },
         ]);
-        expect(fetch.mock.calls.map(([url]) => url)).toEqual([
-            'https://proxy.test/self-hosted/worker/taiwan-news?platform=google_tw', SOURCES.yahoo_tw.url,
-        ]);
+        expect(fetch.mock.calls.map(([url]) => url)).toEqual([SOURCES.yahoo_tw.url]);
         expect(fetch.mock.calls.every(([, options]) => options.credentials === 'omit' && options.redirect === 'error')).toBe(true);
     });
 
     it('uses the same feeds directly in AMSG, with no App proxy needed', async () => {
         const fetch = vi.fn().mockImplementation(async () => response(feed(item('台灣頭條'))));
         vi.stubGlobal('fetch', fetch);
-        expect((await fetchHotNews()).map(item => item.source)).toEqual([SOURCES.google_tw.label, SOURCES.yahoo_tw.label]);
-        expect(fetch.mock.calls.map(([url]) => url)).toEqual([SOURCES.google_tw.url, SOURCES.yahoo_tw.url]);
+        expect((await fetchHotNews(['yahoo_tw', 'twreporter', 'dw_zh', 'nyt_world'])).map(item => item.source))
+            .toEqual([SOURCES.yahoo_tw.label, SOURCES.twreporter.label, SOURCES.dw_zh.label, SOURCES.nyt_world.label]);
+        expect(fetch.mock.calls.map(([url]) => url)).toEqual([SOURCES.yahoo_tw.url, SOURCES.twreporter.url, SOURCES.dw_zh.url, SOURCES.nyt_world.url]);
     });
 
     it('resolves the exact old implicit order without touching custom or marked explicit choices', () => {
         const old = ['weibo', 'zhihu', 'baidu', 'bilibili', 'douyin'];
-        expect(resolveHotNewsPlatforms()).toEqual(['google_tw', 'yahoo_tw']);
-        expect(resolveHotNewsPlatforms([])).toEqual(['google_tw', 'yahoo_tw']);
-        expect(resolveHotNewsPlatforms(old)).toEqual(['google_tw', 'yahoo_tw']);
+        expect(resolveHotNewsPlatforms()).toEqual(['yahoo_tw']);
+        expect(resolveHotNewsPlatforms([])).toEqual(['yahoo_tw']);
+        expect(resolveHotNewsPlatforms(old)).toEqual(['yahoo_tw']);
         expect(resolveHotNewsPlatforms(old, true)).toEqual(old);
         expect(resolveHotNewsPlatforms([...old].reverse())).toEqual([...old].reverse());
         expect(resolveHotNewsPlatforms(['weibo', 'yahoo_tw'])).toEqual(['weibo', 'yahoo_tw']);
+        expect(resolveHotNewsPlatforms(['google_tw', 'weibo'], true)).toEqual(['weibo']);
+        expect(resolveHotNewsPlatforms(['google_tw'], true)).toEqual(['yahoo_tw']);
         expect(old).toEqual(['weibo', 'zhihu', 'baidu', 'bilibili', 'douyin']);
     });
 });

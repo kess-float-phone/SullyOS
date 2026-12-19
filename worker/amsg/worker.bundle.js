@@ -787,9 +787,20 @@ function cleanCharacterWeatherCities(value) {
   if (!value || typeof value !== "object" || Array.isArray(value)) return {};
   return Object.fromEntries(Object.entries(value).filter(([id, city]) => id && typeof city === "string" && city.trim()).map(([id, city]) => [id, city.trim().slice(0, 100)]));
 }
+var placeText = (value, max) => typeof value === "string" ? value.replace(/[\r\n<>【】]/g, " ").trim().slice(0, max) : "";
+var cleanWeatherPlaceName = (value) => placeText(value, 40);
+function cleanOwnWeather(value) {
+  if (!value || typeof value !== "object") return void 0;
+  const city = placeText(value.city, 100), name = cleanWeatherPlaceName(value.name);
+  return city ? { city, ...name ? { name } : {} } : void 0;
+}
+function nameWeatherPlace(weather, name) {
+  const label = cleanWeatherPlaceName(name);
+  return weather && label ? { ...weather, city: label } : weather;
+}
 function weatherForCharacter(config, charId) {
   const city = charId && Object.prototype.hasOwnProperty.call(config.weatherCities || {}, charId) ? config.weatherCities?.[charId] : void 0;
-  return typeof city === "string" && city.trim() ? { ...config, weatherCity: city.trim().slice(0, 100) } : config;
+  return typeof city === "string" && city.trim() ? { ...config, weatherCity: city.trim().slice(0, 100), ...config.weatherPlaceName ? { weatherPlaceName: void 0 } : {} } : config;
 }
 
 // utils/weatherSources.ts
@@ -16289,7 +16300,15 @@ var TAIWAN_HOT_NEWS_SOURCES = {
   yahoo_tw: {
     label: "Yahoo \u5947\u6469\u65B0\u805E",
     url: "https://tw.news.yahoo.com/rss/"
-  }
+  },
+  // 以下都是允許瀏覽器直連的公開 RSS（2026-12 實測），不需要 Key 也不走代理。
+  yahoo_tw_life: { label: "Yahoo \u5947\u6469\u30FB\u751F\u6D3B", url: "https://tw.news.yahoo.com/rss/lifestyle" },
+  yahoo_tw_ent: { label: "Yahoo \u5947\u6469\u30FB\u5A1B\u6A02", url: "https://tw.news.yahoo.com/rss/entertainment" },
+  yahoo_tw_tech: { label: "Yahoo \u5947\u6469\u30FB\u79D1\u6280", url: "https://tw.news.yahoo.com/rss/technology" },
+  yahoo_tw_finance: { label: "Yahoo \u5947\u6469\u30FB\u8CA1\u7D93", url: "https://tw.news.yahoo.com/rss/finance" },
+  twreporter: { label: "\u5831\u5C0E\u8005", url: "https://public.twreporter.org/rss/twreporter-rss.xml" },
+  dw_zh: { label: "\u5FB7\u570B\u4E4B\u8072\u4E2D\u6587", url: "https://rss.dw.com/xml/rss-chi-all" },
+  nyt_world: { label: "\u7D10\u7D04\u6642\u5831\u570B\u969B\uFF08\u82F1\u6587\uFF09", url: "https://rss.nytimes.com/services/xml/rss/nyt/World.xml" }
 };
 var isTaiwanNewsPlatform = (id) => Object.prototype.hasOwnProperty.call(TAIWAN_HOT_NEWS_SOURCES, id);
 var LIMIT = 512 * 1024;
@@ -16774,8 +16793,7 @@ var checkSpecialDates = (tz, nowMs) => {
 };
 var HOTNEWS_API_BASE_URL = "https://news.orz.ai/api/v1/dailynews";
 var HOTNEWS_PLATFORM_LABELS = {
-  google_tw: TAIWAN_HOT_NEWS_SOURCES.google_tw.label,
-  yahoo_tw: TAIWAN_HOT_NEWS_SOURCES.yahoo_tw.label,
+  ...Object.fromEntries(Object.entries(TAIWAN_HOT_NEWS_SOURCES).map(([key, source]) => [key, source.label])),
   baidu: "\u767E\u5EA6",
   sspai: "\u5C11\u6570\u6D3E",
   weibo: "\u5FAE\u535A",
@@ -16800,8 +16818,10 @@ var HOTNEWS_PLATFORM_LABELS = {
   tenxunwang: "\u817E\u8BAF\u7F51"
 };
 var OLD_IMPLICIT_HOTNEWS_PLATFORMS = ["weibo", "zhihu", "baidu", "bilibili", "douyin"];
-var DEFAULT_HOTNEWS_PLATFORMS = ["google_tw", "yahoo_tw"];
-var resolveHotNewsPlatforms = (platforms, explicitlySelected = false) => {
+var DEFAULT_HOTNEWS_PLATFORMS = ["yahoo_tw"];
+var RETIRED_HOTNEWS_PLATFORMS = ["google_tw"];
+var resolveHotNewsPlatforms = (saved, explicitlySelected = false) => {
+  const platforms = saved?.filter((p) => !RETIRED_HOTNEWS_PLATFORMS.includes(p));
   if (!platforms?.length || !explicitlySelected && platforms.length === OLD_IMPLICIT_HOTNEWS_PLATFORMS.length && platforms.every((p, i) => p === OLD_IMPLICIT_HOTNEWS_PLATFORMS[i])) return [...DEFAULT_HOTNEWS_PLATFORMS];
   return [...platforms];
 };
@@ -16865,8 +16885,9 @@ var renderRealtimeWorldBlock = (input) => {
   const specialDates = input.specialDates?.filter(Boolean) ?? [];
   const weather = input.weather ?? null;
   const news = input.news ?? [];
+  const ownWeather = input.ownWeather ?? null;
   const userLocationText = input.userLocationText?.trim();
-  if (!timeLine && specialDates.length === 0 && !weather && news.length === 0 && !userLocationText) {
+  if (!timeLine && specialDates.length === 0 && !weather && !ownWeather && news.length === 0 && !userLocationText) {
     return "";
   }
   const parts = [];
@@ -16881,9 +16902,14 @@ var renderRealtimeWorldBlock = (input) => {
   }
   if (weather) {
     parts.push("");
-    parts.push(`\u{1F324}\uFE0F \u3010${weather.city}\u5B9E\u65F6\u5929\u6C14\u3011`);
+    parts.push(ownWeather ? `\u{1F324}\uFE0F \u3010\u5BF9\u65B9\u6240\u5728\u5730 \xB7 ${weather.city}\u5B9E\u65F6\u5929\u6C14\u3011` : `\u{1F324}\uFE0F \u3010${weather.city}\u5B9E\u65F6\u5929\u6C14\u3011`);
     parts.push(`\u73B0\u5728\u5916\u9762: ${weather.description}\uFF0C\u6C14\u6E29 ${weather.temp}\xB0C\uFF08\u4F53\u611F ${weather.feelsLike}\xB0C\uFF09\uFF0C\u6E7F\u5EA6 ${weather.humidity}%`);
     parts.push(`\u4F60\u7684\u5EFA\u8BAE: ${generateWeatherAdvice(weather)}`);
+  }
+  if (ownWeather) {
+    parts.push("");
+    parts.push(`\u{1F324}\uFE0F \u3010\u4F60\u81EA\u5DF1\u6240\u5728\u5730 \xB7 ${ownWeather.city}\u5B9E\u65F6\u5929\u6C14\u3011`);
+    parts.push(`\u73B0\u5728\u5916\u9762: ${ownWeather.description}\uFF0C\u6C14\u6E29 ${ownWeather.temp}\xB0C\uFF08\u4F53\u611F ${ownWeather.feelsLike}\xB0C\uFF09\uFF0C\u6E7F\u5EA6 ${ownWeather.humidity}%`);
   }
   if (userLocationText) {
     parts.push("");
@@ -16913,6 +16939,7 @@ var renderRealtimeWorldBlock = (input) => {
   if (weather) {
     tips.push(`\u5929\u6C14\u662F\u771F\u5B9E\u7684\uFF0C\u53EF\u4EE5\u81EA\u7136\u5730\u5173\u5FC3\u5BF9\u65B9\uFF08"\u5916\u9762\u5728\u4E0B\u96E8\uFF0C\u5E26\u4F1E\u4E86\u5417\uFF1F"\uFF09\u3002`);
   }
+  if (ownWeather) tips.push(`\u4F60\u548C\u5BF9\u65B9\u4E0D\u5728\u540C\u4E00\u4E2A\u5730\u65B9\uFF0C\u804A\u5929\u6C14\u65F6\u5206\u6E05\u662F\u4F60\u8FD9\u8FB9\uFF08${ownWeather.city}\uFF09\u8FD8\u662F\u5BF9\u65B9\u90A3\u8FB9\u3002`);
   tips.push(`\u522B\u5047\u88C5\u4E0D\u77E5\u9053\u8FD9\u4E9B\uFF0C\u8FD9\u662F\u4F60\u771F\u80FD\u611F\u77E5\u5230\u7684\u5916\u90E8\u4E16\u754C\u3002`);
   tips.forEach((t, i) => parts.push(`${i + 1}. ${t}`));
   return parts.join("\n");
@@ -17128,6 +17155,258 @@ var cn_2026_default = {
   ]
 };
 
+// presets/holidays/tw.json
+var tw_default = [
+  {
+    year: 2026,
+    papers: [
+      "https://data.gov.tw/dataset/14718",
+      "https://www.dgpa.gov.tw/FileConversion?filename=dgpa/files/202506/a52331bd-a189-466b-b0f0-cae3062bbf74.csv"
+    ],
+    days: [
+      {
+        name: "\u958B\u570B\u7D00\u5FF5\u65E5",
+        date: "2026-01-01",
+        isOffDay: true
+      },
+      {
+        name: "\u5C0F\u5E74\u591C",
+        date: "2026-02-15",
+        isOffDay: true
+      },
+      {
+        name: "\u8FB2\u66C6\u9664\u5915",
+        date: "2026-02-16",
+        isOffDay: true
+      },
+      {
+        name: "\u6625\u7BC0",
+        date: "2026-02-17",
+        isOffDay: true
+      },
+      {
+        name: "\u6625\u7BC0",
+        date: "2026-02-18",
+        isOffDay: true
+      },
+      {
+        name: "\u6625\u7BC0",
+        date: "2026-02-19",
+        isOffDay: true
+      },
+      {
+        name: "\u88DC\u5047",
+        date: "2026-02-20",
+        isOffDay: true
+      },
+      {
+        name: "\u88DC\u5047",
+        date: "2026-02-27",
+        isOffDay: true
+      },
+      {
+        name: "\u548C\u5E73\u7D00\u5FF5\u65E5",
+        date: "2026-02-28",
+        isOffDay: true
+      },
+      {
+        name: "\u88DC\u5047",
+        date: "2026-04-03",
+        isOffDay: true
+      },
+      {
+        name: "\u5152\u7AE5\u7BC0",
+        date: "2026-04-04",
+        isOffDay: true
+      },
+      {
+        name: "\u6E05\u660E\u7BC0",
+        date: "2026-04-05",
+        isOffDay: true
+      },
+      {
+        name: "\u88DC\u5047",
+        date: "2026-04-06",
+        isOffDay: true
+      },
+      {
+        name: "\u52DE\u52D5\u7BC0",
+        date: "2026-05-01",
+        isOffDay: true
+      },
+      {
+        name: "\u7AEF\u5348\u7BC0",
+        date: "2026-06-19",
+        isOffDay: true
+      },
+      {
+        name: "\u4E2D\u79CB\u7BC0",
+        date: "2026-09-25",
+        isOffDay: true
+      },
+      {
+        name: "\u5B54\u5B50\u8A95\u8FB0\u7D00\u5FF5\u65E5/\u6559\u5E2B\u7BC0",
+        date: "2026-09-28",
+        isOffDay: true
+      },
+      {
+        name: "\u88DC\u5047",
+        date: "2026-10-09",
+        isOffDay: true
+      },
+      {
+        name: "\u570B\u6176\u65E5",
+        date: "2026-10-10",
+        isOffDay: true
+      },
+      {
+        name: "\u81FA\u7063\u5149\u5FA9\u66A8\u91D1\u9580\u53E4\u5BE7\u982D\u5927\u6377\u7D00\u5FF5\u65E5",
+        date: "2026-10-25",
+        isOffDay: true
+      },
+      {
+        name: "\u88DC\u5047",
+        date: "2026-10-26",
+        isOffDay: true
+      },
+      {
+        name: "\u884C\u61B2\u7D00\u5FF5\u65E5",
+        date: "2026-12-25",
+        isOffDay: true
+      }
+    ]
+  },
+  {
+    year: 2027,
+    papers: [
+      "https://data.gov.tw/dataset/14718",
+      "https://www.dgpa.gov.tw/FileConversion?filename=dgpa/files/202607/f538b1ff-ba60-4c63-9477-10db8e6612d1.csv"
+    ],
+    days: [
+      {
+        name: "\u958B\u570B\u7D00\u5FF5\u65E5",
+        date: "2027-01-01",
+        isOffDay: true
+      },
+      {
+        name: "\u5C0F\u5E74\u591C",
+        date: "2027-02-04",
+        isOffDay: true
+      },
+      {
+        name: "\u8FB2\u66C6\u9664\u5915",
+        date: "2027-02-05",
+        isOffDay: true
+      },
+      {
+        name: "\u6625\u7BC0",
+        date: "2027-02-06",
+        isOffDay: true
+      },
+      {
+        name: "\u6625\u7BC0",
+        date: "2027-02-07",
+        isOffDay: true
+      },
+      {
+        name: "\u6625\u7BC0",
+        date: "2027-02-08",
+        isOffDay: true
+      },
+      {
+        name: "\u88DC\u5047",
+        date: "2027-02-09",
+        isOffDay: true
+      },
+      {
+        name: "\u88DC\u5047",
+        date: "2027-02-10",
+        isOffDay: true
+      },
+      {
+        name: "\u548C\u5E73\u7D00\u5FF5\u65E5",
+        date: "2027-02-28",
+        isOffDay: true
+      },
+      {
+        name: "\u88DC\u5047",
+        date: "2027-03-01",
+        isOffDay: true
+      },
+      {
+        name: "\u5152\u7AE5\u7BC0",
+        date: "2027-04-04",
+        isOffDay: true
+      },
+      {
+        name: "\u6E05\u660E\u7BC0",
+        date: "2027-04-05",
+        isOffDay: true
+      },
+      {
+        name: "\u88DC\u5047",
+        date: "2027-04-06",
+        isOffDay: true
+      },
+      {
+        name: "\u88DC\u5047",
+        date: "2027-04-30",
+        isOffDay: true
+      },
+      {
+        name: "\u52DE\u52D5\u7BC0",
+        date: "2027-05-01",
+        isOffDay: true
+      },
+      {
+        name: "\u7AEF\u5348\u7BC0",
+        date: "2027-06-09",
+        isOffDay: true
+      },
+      {
+        name: "\u4E2D\u79CB\u7BC0",
+        date: "2027-09-15",
+        isOffDay: true
+      },
+      {
+        name: "\u5B54\u5B50\u8A95\u8FB0\u7D00\u5FF5\u65E5/\u6559\u5E2B\u7BC0",
+        date: "2027-09-28",
+        isOffDay: true
+      },
+      {
+        name: "\u570B\u6176\u65E5",
+        date: "2027-10-10",
+        isOffDay: true
+      },
+      {
+        name: "\u88DC\u5047",
+        date: "2027-10-11",
+        isOffDay: true
+      },
+      {
+        name: "\u81FA\u7063\u5149\u5FA9\u66A8\u91D1\u9580\u53E4\u5BE7\u982D\u5927\u6377\u7D00\u5FF5\u65E5",
+        date: "2027-10-25",
+        isOffDay: true
+      },
+      {
+        name: "\u88DC\u5047",
+        date: "2027-12-24",
+        isOffDay: true
+      },
+      {
+        name: "\u884C\u61B2\u7D00\u5FF5\u65E5",
+        date: "2027-12-25",
+        isOffDay: true
+      },
+      {
+        name: "\u88DC\u5047",
+        date: "2027-12-31",
+        isOffDay: true
+      }
+    ]
+  }
+];
+
 // utils/malaysiaHolidayRegions.ts
 var MALAYSIA_HOLIDAY_REGIONS = [
   { sourceCode: "JHR", code: "MY-01", name: "\u67D4\u4F5B", english: "Johor" },
@@ -17151,8 +17430,13 @@ var malaysiaHolidayRegion = (code) => MALAYSIA_HOLIDAY_REGIONS.find((r) => r.cod
 
 // utils/userHolidays.ts
 var HOLIDAY_CACHE_PREFIX = "user_holidays_v1_";
-var HOLIDAY_COUNTRIES = [...countries_default, { countryCode: "MY", name: "Malaysia" }];
+var HOLIDAY_COUNTRIES = [...countries_default, { countryCode: "MY", name: "Malaysia" }, { countryCode: "TW", name: "Taiwan \u81FA\u7063" }];
+var bundledCalendar = (country, year, now) => {
+  const raw = country === "CN" && year === 2026 ? cn_2026_default : country === "TW" ? tw_default.find((item) => item.year === year) : void 0;
+  return raw ? parseHolidayCalendar(country, year, raw, now) : null;
+};
 function holidayCountryName(code) {
+  if (code === "TW") return "\u53F0\u7063";
   try {
     return new Intl.DisplayNames(["zh-CN"], { type: "region" }).of(code) || code;
   } catch {
@@ -17180,7 +17464,11 @@ function parseHolidayCalendar(country, year, raw, now) {
       };
     }) };
   }
-  if (country === "CN") {
+  if (country === "TW" && Array.isArray(raw)) {
+    if (raw.length < 365 || !raw.every((d) => typeof d?.date === "string" && d.date.startsWith(String(year)) && /^\d{8}$/.test(d.date) && typeof d.isHoliday === "boolean")) return null;
+    return { country, year, fetchedAt: now, days: raw.filter((d) => d.isHoliday ? cleanName(d.description) : ["\u516D", "\u65E5"].includes(d.week)).map((d) => ({ date: `${d.date.slice(0, 4)}-${d.date.slice(4, 6)}-${d.date.slice(6)}`, name: cleanName(d.description) || "\u88DC\u884C\u4E0A\u73ED", off: d.isHoliday })) };
+  }
+  if (country === "CN" || country === "TW") {
     if (raw?.year !== year || !Array.isArray(raw.papers) || !raw.papers.length || !Array.isArray(raw.days)) return null;
     if (!raw.days.every((d) => validDate(d?.date) && cleanName(d?.name) && typeof d?.isOffDay === "boolean")) return null;
     return { country, year, fetchedAt: now, days: raw.days.map((d) => ({ date: d.date, name: cleanName(d.name), off: d.isOffDay })) };
@@ -17214,7 +17502,8 @@ ${prompt.slice(bioEnd + 2)}`;
 }
 async function loadHolidayCalendar(country, year, cache, now = Date.now()) {
   if (!HOLIDAY_COUNTRIES.some((c) => c.countryCode === country) || !Number.isInteger(year) || year < 2e3 || year > 2200) return null;
-  if (country === "CN" && year === 2026) return parseHolidayCalendar(country, year, cn_2026_default, now);
+  const bundled = bundledCalendar(country, year, now);
+  if (bundled) return bundled;
   const key = `${HOLIDAY_CACHE_PREFIX}${country}_${year}`;
   let saved = memory.get(key);
   if (!saved && cache) {
@@ -17232,7 +17521,7 @@ async function loadHolidayCalendar(country, year, cache, now = Date.now()) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 3e3);
     try {
-      const url = country === "CN" ? `https://cdn.jsdelivr.net/gh/NateScarlet/holiday-cn@master/${year}.json` : country === "MY" ? `https://malaysia-holiday.dydxsoft.my/api/v1/holidays?year=${year}` : `https://date.nager.at/api/v3/PublicHolidays/${year}/${country}`;
+      const url = country === "CN" ? `https://cdn.jsdelivr.net/gh/NateScarlet/holiday-cn@master/${year}.json` : country === "TW" ? `https://cdn.jsdelivr.net/gh/ruyut/TaiwanCalendar@master/data/${year}.json` : country === "MY" ? `https://malaysia-holiday.dydxsoft.my/api/v1/holidays?year=${year}` : `https://date.nager.at/api/v3/PublicHolidays/${year}/${country}`;
       const res = await fetch(url, { signal: controller.signal });
       if (!res.ok) throw new Error("holiday unavailable");
       const fresh = parseHolidayCalendar(country, year, await res.json(), now);
@@ -17289,6 +17578,7 @@ async function getUserHolidayReminder(config, cache, now = Date.now(), userName)
 
 // worker/amsg/src/realtimeWorld.ts
 var AMSG_WEATHER_SNAPSHOT_KEY = "world_weather";
+var AMSG_OWN_WEATHER_SNAPSHOT_KEY = "world_weather_own";
 var AMSG_HOTNEWS_SNAPSHOT_KEY = "world_hotnews";
 var WEATHER_TTL_MS = 30 * 60 * 1e3;
 var WEATHER_FALLBACK_MAX_AGE_MS = 3 * 60 * 60 * 1e3;
@@ -17324,13 +17614,13 @@ var withBudget = async (job, ms, fallback2, label) => {
     if (timer !== void 0) clearTimeout(timer);
   }
 };
-var loadWeather = async (cfg, nowMs, globalRows, pendingWrites) => {
+var loadWeather = async (cfg, nowMs, globalRows, pendingWrites, snapshotKey = AMSG_WEATHER_SNAPSHOT_KEY) => {
   const city = cfg.weatherCity?.trim();
   if (!city) return null;
   const freeSource = normalizeFreeWeatherSource(cfg.weatherFreeSource);
   const snap = parseSnapshot(
     globalRows,
-    AMSG_WEATHER_SNAPSHOT_KEY,
+    snapshotKey,
     (v) => v && typeof v.city === "string" && v.data && typeof v.fetchedAt === "number"
   );
   const matches = snap && snap.city === city && (snap.freeSource ?? "open-meteo") === freeSource;
@@ -17341,7 +17631,7 @@ var loadWeather = async (cfg, nowMs, globalRows, pendingWrites) => {
   const fresh = await fetchWeatherWithFallback(city, cfg.weatherApiKey, freeSource);
   if (fresh) {
     pendingWrites.push({
-      key: AMSG_WEATHER_SNAPSHOT_KEY,
+      key: snapshotKey,
       value: JSON.stringify({ city, freeSource, data: fresh, fetchedAt: nowMs })
     });
     return fresh;
@@ -17402,13 +17692,15 @@ var buildRealtimeWorldBlock = async (args) => {
     return renderRealtimeWorldBlock({ specialDates });
   }
   const pendingWrites = [];
-  const [weather, news] = await withBudget(
+  const own = cfg.weatherEnabled ? cleanOwnWeather(args.ownWeather) : void 0;
+  const [weather, news, ownWeather] = await withBudget(
     Promise.all([
       cfg.weatherEnabled ? loadWeather(cfg, nowMs, globalRows, pendingWrites) : Promise.resolve(null),
-      cfg.newsEnabled ? loadHotNews(cfg, nowMs, globalRows, pendingWrites) : Promise.resolve([])
+      cfg.newsEnabled ? loadHotNews(cfg, nowMs, globalRows, pendingWrites) : Promise.resolve([]),
+      own ? loadWeather({ ...cfg, weatherCity: own.city }, nowMs, globalRows, pendingWrites, AMSG_OWN_WEATHER_SNAPSHOT_KEY) : Promise.resolve(null)
     ]),
     FETCH_BUDGET_MS,
-    [null, []],
+    [null, [], null],
     "\u5B9E\u65F6\u4E16\u754C"
   );
   if (pendingWrites.length > 0 && typeof args.writeState === "function") {
@@ -17420,7 +17712,8 @@ var buildRealtimeWorldBlock = async (args) => {
   }
   const block = renderRealtimeWorldBlock({
     specialDates,
-    weather,
+    weather: nameWeatherPlace(weather, cfg.weatherPlaceName),
+    ownWeather: nameWeatherPlace(ownWeather, own?.name),
     news: pickRandomNews(news, REALTIME_NEWS_PICK_COUNT)
   });
   console.log("[amsg:world] \u672C\u6B21\u6CE8\u5165", {
@@ -23463,6 +23756,7 @@ var amsgHooks = {
     const worldArgs = {
       charId,
       toolConfig,
+      ownWeather: toolPack.ownWeather,
       userName: pack.targetName,
       timeAwarenessEnabled: toolPack.timeAwarenessEnabled,
       tzId: pack.tzId,

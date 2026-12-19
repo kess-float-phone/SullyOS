@@ -9,8 +9,8 @@ import { BackupMissingAssetsNotice } from '../components/BackupMissingAssetsNoti
 import type { BackupMissingAsset } from '../utils/backupMissingAssets';
 import { isBackupImportCancelled } from '../utils/backupImportPolicy';
 import { readBackupPreferences, updateBackupPreferences } from '../utils/backupPreferences';
-import {CharacterWeatherCities} from '../components/settings/CharacterAwarenessSettings';
-import {cleanCharacterWeatherCities} from '../utils/characterWeather';
+import {CharacterOwnWeatherList, CharacterWeatherCities} from '../components/settings/CharacterAwarenessSettings';
+import {cleanCharacterWeatherCities, cleanOwnWeather, cleanWeatherPlaceName, type OwnWeather} from '../utils/characterWeather';
 import NavigationBallSettings from '../components/settings/NavigationBallSettings';
 import AmsgTabBar from '../components/settings/AmsgTabBar';
 import '../components/settings/amsgSettings.css';
@@ -133,9 +133,11 @@ const UsageStatsPage = React.lazy(() => import('../components/settings/UsageStat
 import UsageLoading from '../components/settings/UsageLoading';
 
 // hot_news（news.orz.ai）可选热榜平台。key 必须与 API 的 ?platform= 完全一致。
-const HOTNEWS_PLATFORM_OPTIONS: { key: string; label: string }[] = [
-    { key: 'google_tw', label: HOTNEWS_PLATFORM_LABELS.google_tw },
-    { key: 'yahoo_tw', label: HOTNEWS_PLATFORM_LABELS.yahoo_tw },
+const HOTNEWS_PLATFORM_OPTIONS: { key: string; label: string; group?: '台灣' | '國際' }[] = [
+    ...['yahoo_tw', 'yahoo_tw_life', 'yahoo_tw_ent', 'yahoo_tw_tech', 'yahoo_tw_finance', 'twreporter'].map(key => ({ key, label: HOTNEWS_PLATFORM_LABELS[key], group: '台灣' as const })),
+    ...['dw_zh', 'nyt_world'].map(key => ({ key, label: HOTNEWS_PLATFORM_LABELS[key], group: '國際' as const })),
+    { key: 'hackernews', label: 'Hacker News', group: '國際' },
+    { key: 'github', label: 'GitHub', group: '國際' },
     { key: 'weibo', label: '微博' },
     { key: 'zhihu', label: '知乎' },
     { key: 'baidu', label: '百度' },
@@ -149,8 +151,6 @@ const HOTNEWS_PLATFORM_OPTIONS: { key: string; label: string }[] = [
     { key: 'juejin', label: '掘金' },
     { key: 'sspai', label: '少數派' },
     { key: 'vtex', label: 'V2EX' },
-    { key: 'github', label: 'GitHub' },
-    { key: 'hackernews', label: 'Hacker News' },
     { key: 'sina_finance', label: '新浪財經' },
     { key: 'eastmoney', label: '東方財富' },
     { key: 'xueqiu', label: '雪球' },
@@ -916,6 +916,9 @@ const Settings: React.FC = () => {
       setRtWeatherFreeSource(normalizeFreeWeatherSource(realtimeConfig.weatherFreeSource));
       setRtWeatherCities(cleanCharacterWeatherCities(realtimeConfig.weatherCities));
       setRtWeatherCity(realtimeConfig.weatherCity);
+      setRtWeatherPlaceName(realtimeConfig.weatherPlaceName || '');
+      setRtWeatherFollow(realtimeConfig.weatherFollowLocation === true);
+      setRtOwnWeather({});
       setRtNewsEnabled(realtimeConfig.newsEnabled);
       setRtNewsApiKey(realtimeConfig.newsApiKey || '');
       setRtNewsPlatforms(resolveHotNewsPlatforms(realtimeConfig.newsPlatforms, realtimeConfig.newsPlatformsExplicit));
@@ -954,6 +957,10 @@ const Settings: React.FC = () => {
   const [rtWeatherFreeSource, setRtWeatherFreeSource] = useState(() => normalizeFreeWeatherSource(realtimeConfig.weatherFreeSource));
   const [rtWeatherCities, setRtWeatherCities] = useState(()=>cleanCharacterWeatherCities(realtimeConfig.weatherCities));
   const [rtWeatherCity, setRtWeatherCity] = useState(realtimeConfig.weatherCity);
+  const [rtWeatherPlaceName, setRtWeatherPlaceName] = useState(realtimeConfig.weatherPlaceName || '');
+  const [rtWeatherFollow, setRtWeatherFollow] = useState(realtimeConfig.weatherFollowLocation === true);
+  /** 這次有改過的角色天氣；沒動過的直接讀角色資料。 */
+  const [rtOwnWeather, setRtOwnWeather] = useState<Record<string, OwnWeather>>({});
   const [rtNewsEnabled, setRtNewsEnabled] = useState(realtimeConfig.newsEnabled);
   const [rtNewsApiKey, setRtNewsApiKey] = useState(realtimeConfig.newsApiKey || '');
   const [rtBraveOpen, setRtBraveOpen] = useState(false);
@@ -2266,6 +2273,8 @@ const Settings: React.FC = () => {
           weatherFreeSource: rtWeatherFreeSource,
           weatherCity: rtWeatherCity.trim(),
           weatherCities: cleanCharacterWeatherCities(rtWeatherCities),
+          weatherPlaceName: cleanWeatherPlaceName(rtWeatherPlaceName),
+          weatherFollowLocation: rtWeatherFollow,
           newsEnabled: rtNewsEnabled,
           newsApiKey: rtNewsApiKey,
           ...(!sameHotNewsPlatforms(rtNewsPlatforms, resolveHotNewsPlatforms(realtimeConfig.newsPlatforms, realtimeConfig.newsPlatformsExplicit))
@@ -2295,6 +2304,11 @@ const Settings: React.FC = () => {
           } : {}),
       };
       updateRealtimeConfig(updates);
+      for (const [id, own] of Object.entries(rtOwnWeather)) {
+          const next = cleanOwnWeather(own);
+          if (JSON.stringify(next) !== JSON.stringify(cleanOwnWeather(characters.find(c => c.id === id)?.ownWeather))) updateCharacter(id, { ownWeather: next });
+      }
+      setRtOwnWeather({});
       RealtimeContextManager.clearCache();
       const nextRealtimeConfig = { ...realtimeConfig, ...updates };
       // 云端凭据 + 按配置裁剪过的提示词一起刷，否则角色到点会照着旧提示词调已关掉的工具。
@@ -3890,11 +3904,21 @@ const Settings: React.FC = () => {
                               <ApiSecretInput value={rtWeatherKey} onApply={next => setRtWeatherKey(next)} className="w-full bg-white/80 border border-slate-200 rounded-xl px-3 py-2 text-sm font-mono" placeholder="不填也能用免費天氣服務" />
                           </div>
                           <div>
-                              <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">預設天氣城市</label>
+                              <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">{rtWeatherFollow ? '你的天氣城市（自動更新）' : '你的天氣城市'}</label>
                               <ApiInput type="text" value={rtWeatherCity} onChange={e => setRtWeatherCity(e.target.value)} className="w-full bg-white/80 border border-slate-200 rounded-xl px-3 py-2 text-sm" placeholder="例如：台北、Tokyo" />
                           </div>
+                          <div>
+                              <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">虛擬地名（可選）</label>
+                              <ApiInput type="text" aria-label="你所在地的虛擬地名" maxLength={40} value={rtWeatherPlaceName} onChange={e => setRtWeatherPlaceName(e.target.value)} className="w-full bg-white/80 border border-slate-200 rounded-xl px-3 py-2 text-sm" placeholder="例如：臨空" />
+                          </div>
+                          <label className="flex items-center justify-between gap-3 py-1 text-xs font-bold text-slate-700"><span>跟隨真實定位</span>
+                              <AwarenessSwitch aria-label="天氣城市跟隨真實定位" checked={rtWeatherFollow} onChange={e => setRtWeatherFollow(e.target.checked)} /></label>
+                          {rtWeatherFollow && <p className="text-xs leading-relaxed text-slate-500">{rtUserLocation.enabled
+                              ? '開著糯米時自動更新成你所在的城市。只存城市名，所有角色、主動訊息後台和 LINE 的天氣都會用到；在隱藏地點或查不到時，沿用上次的城市。'
+                              : '真實定位還沒開啟。到「定位」開啟後才會自動更新，現在先用上面填的城市。'}</p>}
                           <WeatherSourceSettings city={rtWeatherCity} apiKey={rtWeatherKey} value={rtWeatherFreeSource} onChange={setRtWeatherFreeSource}
                               onTestResult={ok => trackEvent('测试天气数据源连接', { result: ok ? 'ok' : 'failed' })} />
+                          <CharacterOwnWeatherList characters={characters} value={{ ...Object.fromEntries(characters.flatMap(c => c.ownWeather ? [[c.id, c.ownWeather]] : [])), ...rtOwnWeather }} onChange={setRtOwnWeather}/>
                           <CharacterWeatherCities characters={characters} value={rtWeatherCities} defaultCity={rtWeatherCity} onChange={setRtWeatherCities}/>
                       </div>
                   )}
@@ -3913,9 +3937,11 @@ const Settings: React.FC = () => {
                   </div>
                   {rtNewsEnabled && (
                       <div className="space-y-2">
-                          <p className="text-xs text-slate-400">預設使用 Google 新聞（台灣）和 Yahoo 奇摩新聞。選擇你要看的來源：</p>
+                          <p className="text-xs text-slate-400">預設使用 Yahoo 奇摩新聞。選擇你要看的來源：</p>
+                          {(['台灣', '國際', undefined] as const).map(group => <React.Fragment key={group ?? 'cn'}>
+                          <p className="text-[11px] font-bold text-slate-500">{group ?? '中國大陸'}</p>
                           <div className="flex flex-wrap gap-1.5">
-                              {HOTNEWS_PLATFORM_OPTIONS.map(p => {
+                              {HOTNEWS_PLATFORM_OPTIONS.filter(p => p.group === group).map(p => {
                                   const active = rtNewsPlatforms.includes(p.key);
                                   return (
                                       <button
@@ -3929,8 +3955,9 @@ const Settings: React.FC = () => {
                                   );
                               })}
                           </div>
+                          </React.Fragment>)}
                           {rtNewsPlatforms.length === 0 && (
-                              <p className="text-[10px] text-rose-500/80">未選來源時會使用預設的台灣新聞。</p>
+                              <p className="text-[10px] text-rose-500/80">未選來源時會使用 Yahoo 奇摩新聞。</p>
                           )}
                           <div className="border-t border-slate-200/50 pt-2 mt-1">
                               <button type="button" aria-expanded={rtBraveOpen} onClick={() => setRtBraveOpen(open => !open)} className="w-full text-left text-[10px] font-bold text-slate-400 select-none flex items-center gap-1.5">

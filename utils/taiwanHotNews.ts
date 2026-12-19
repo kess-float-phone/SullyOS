@@ -8,6 +8,14 @@ export const TAIWAN_HOT_NEWS_SOURCES = {
         label: 'Yahoo 奇摩新聞',
         url: 'https://tw.news.yahoo.com/rss/',
     },
+    // 以下都是允許瀏覽器直連的公開 RSS（2026-12 實測），不需要 Key 也不走代理。
+    yahoo_tw_life: { label: 'Yahoo 奇摩・生活', url: 'https://tw.news.yahoo.com/rss/lifestyle' },
+    yahoo_tw_ent: { label: 'Yahoo 奇摩・娛樂', url: 'https://tw.news.yahoo.com/rss/entertainment' },
+    yahoo_tw_tech: { label: 'Yahoo 奇摩・科技', url: 'https://tw.news.yahoo.com/rss/technology' },
+    yahoo_tw_finance: { label: 'Yahoo 奇摩・財經', url: 'https://tw.news.yahoo.com/rss/finance' },
+    twreporter: { label: '報導者', url: 'https://public.twreporter.org/rss/twreporter-rss.xml' },
+    dw_zh: { label: '德國之聲中文', url: 'https://rss.dw.com/xml/rss-chi-all' },
+    nyt_world: { label: '紐約時報國際（英文）', url: 'https://rss.nytimes.com/services/xml/rss/nyt/World.xml' },
 } as const;
 
 export type TaiwanNewsPlatform = keyof typeof TAIWAN_HOT_NEWS_SOURCES;

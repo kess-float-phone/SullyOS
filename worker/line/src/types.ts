@@ -137,7 +137,7 @@ export interface LineSnapshot {
    *  Worker 不查天氣，只在她本人的 1 對 1 由呼叫方傳入才拼進提示詞，過了 expiresAt 不提。 */
   weatherText?: { text: string; fetchedAt: number; expiresAt: number };
   /** T-58 補強：天氣感知開著時的城市與免費源（不含 Key）。weatherText 過期後 Worker 自己取、快取在 D1。不可信，用時再驗。 */
-  weatherSource?: { city: string; freeSource: 'open-meteo' | 'wttr' };
+  weatherSource?: { city: string; freeSource: 'open-meteo' | 'wttr'; name?: string; own?: { city: string; name?: string } };
 }
 
 export interface LineOutboxRow {

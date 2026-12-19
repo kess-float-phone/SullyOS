@@ -1,9 +1,9 @@
 import { migrateFreeWeatherPreference } from './weatherSources';
 import {beforeEach,expect,it,vi} from 'vitest';
-import {cleanCharacterWeatherCities,weatherForCharacter} from './characterWeather';
+import {cleanCharacterWeatherCities,cleanOwnWeather,weatherForCharacter} from './characterWeather';
 import {RealtimeContextManager,defaultRealtimeConfig} from './realtimeContext';
 import {fetchWeatherWithFallback} from './realtimeWorldCore';
-import {buildToolConfig,parseToolConfig} from './amsgToolPack';
+import {buildToolConfig,buildToolPack,parseToolConfig} from './amsgToolPack';
 vi.mock('./realtimeWorldCore',async original=>({...await original<any>(),fetchWeatherWithFallback:vi.fn()}));
 beforeEach(()=>{vi.clearAllMocks();RealtimeContextManager.clearCache();});
 it('resolves by stable ID and preserves default city for new characters',()=>{
@@ -12,6 +12,14 @@ it('resolves by stable ID and preserves default city for new characters',()=>{
     expect(weatherForCharacter(cfg,'new').weatherCity).toBe('北京');expect(cfg.weatherCity).toBe('北京');
     expect(cleanCharacterWeatherCities({a:' 上海 ',b:' ',c:2})).toEqual({a:'上海'});
     expect(parseToolConfig(JSON.stringify(buildToolConfig(cfg)))?.weatherCities).toEqual({a:'上海',b:'London'});
+});
+it('carries display names to the cloud and drops them when the city is replaced or blank',()=>{
+    const cfg={...defaultRealtimeConfig,weatherEnabled:true,weatherCity:'台北',weatherPlaceName:' 臨空 ',weatherCities:{a:'高雄'}} as any;
+    expect(buildToolConfig(cfg).weatherPlaceName).toBe('臨空');expect('weatherPlaceName' in buildToolConfig({...cfg,weatherPlaceName:''})).toBe(false);
+    expect(weatherForCharacter(cfg,'a').weatherPlaceName).toBeUndefined();expect(weatherForCharacter(cfg,'b')).toBe(cfg);
+    expect(cleanOwnWeather({city:' ',name:'天行'})).toBeUndefined();
+    expect(buildToolPack({id:'a',name:'A',ownWeather:{city:'東京',name:'天行'}} as any).ownWeather).toEqual({city:'東京',name:'天行'});
+    expect('ownWeather' in buildToolPack({id:'a',name:'A'} as any)).toBe(false);
 });
 it('isolates cached weather by city and key, including failed city switches',async()=>{
     vi.mocked(fetchWeatherWithFallback).mockImplementation(async city=>({city,temp:20}) as any);

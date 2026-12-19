@@ -37,9 +37,20 @@ describe('buildLineWeather', () => {
     const tokyo = await buildLineWeather('c2');
     expect(fetchWeatherWithFallback.mock.calls[0][0]).toBe('東京');
     expect(tokyo).toEqual({ text: renderRealtimeWorldBlock({ weather: reading('東京') }), fetchedAt: 1_000_000, expiresAt: 1_000_000 + LINE_WEATHER_TTL_MS });
-    const home = (await buildLineWeather('c1'))?.text;
-    expect(home).toContain('【台北实时天气】');
-    expect(home).toContain('这是她所在地的天气，不是你那边的');
+    expect((await buildLineWeather('c1'))?.text).toContain('【台北实时天气】');
+  });
+
+  it('她與角色各有所在地：分開標明，只用虛擬地名稱呼；Worker 拿到實際城市自己查', async () => {
+    saveConfig({ weatherEnabled: true, weatherCity: '台北', weatherPlaceName: '臨空', weatherFreeSource: 'wttr' });
+    const { buildLineWeather, buildLineWeatherSource } = await import('./lineWeather');
+    const own = { city: '東京', name: '天行' };
+    const text = (await buildLineWeather('c1', undefined, own))?.text ?? '';
+    expect(text).toContain('【对方所在地 · 臨空实时天气】');
+    expect(text).toContain('【你自己所在地 · 天行实时天气】');
+    expect(text).not.toMatch(/台北|東京/);
+    expect(fetchWeatherWithFallback.mock.calls.map(call => call[0]).sort()).toEqual(['台北', '東京'].sort());
+    expect(buildLineWeatherSource('c1', undefined, own)).toEqual({ city: '台北', freeSource: 'wttr', name: '臨空', own });
+    expect((await buildLineWeather('c1', undefined, { city: ' ' }))?.text).toContain('【臨空实时天气】');
   });
 
   it('快取內再取：同一份讀數、同一個取得時間，不重查', async () => {

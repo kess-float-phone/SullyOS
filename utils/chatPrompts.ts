@@ -465,6 +465,7 @@ export const ChatPrompts = {
                     const realtimeContext = await RealtimeContextManager.buildFullContext(config, charTz, {
                         includeTime: char.timeAwarenessEnabled !== false,
                         userLocation: userLocationPromise,
+                        ownWeather: char.ownWeather,
                     });
                     return `\n${realtimeContext}\n`;
                 }
