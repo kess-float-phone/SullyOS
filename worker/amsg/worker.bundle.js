@@ -2324,7 +2324,7 @@ function pickStaleStoppedReplyKeys(rows, nowMs = Date.now(), protectKey) {
   return [...stale];
 }
 
-// node_modules/.pnpm/@rei-standard+amsg-server@4.0.0_@neondatabase+serverless@1.1.0_pg@8.22.0/node_modules/@rei-standard/amsg-server/dist/chunk-R2CRPRKR.mjs
+// node_modules/.pnpm/@rei-standard+amsg-server@4_86c92d6a6f99aa911858ddd3d6a1562c/node_modules/@rei-standard/amsg-server/dist/chunk-R2CRPRKR.mjs
 var CLEANUP_BATCH_LIMIT = 100;
 var UPDATABLE_COLUMNS = /* @__PURE__ */ new Set([
   "user_id",
@@ -3628,7 +3628,7 @@ function stringifyDecisionForError(value) {
   }
 }
 
-// node_modules/.pnpm/@rei-standard+amsg-server@4.0.0_@neondatabase+serverless@1.1.0_pg@8.22.0/node_modules/@rei-standard/amsg-server/dist/chunk-QET334UA.mjs
+// node_modules/.pnpm/@rei-standard+amsg-server@4_86c92d6a6f99aa911858ddd3d6a1562c/node_modules/@rei-standard/amsg-server/dist/chunk-QET334UA.mjs
 var DAY_MS2 = 24 * 60 * 60 * 1e3;
 var MAX_LISTED_SKIPPED_OCCURRENCES = 32;
 var MAX_ADJUST_STEPS = 32;
@@ -15240,6 +15240,24 @@ var isSegmentRepeatedInLater = (earlier, later) => {
   }
   return false;
 };
+var bigramsOf = (line) => {
+  const chars = Array.from(line.replace(/[\s\p{P}\p{S}]/gu, "").toLowerCase());
+  return new Set(chars.slice(1).map((char, i) => chars[i] + char));
+};
+var sharedCount = (a, b) => [...a].filter((pair) => b.has(pair)).length;
+var isReplyRestatedInLater = (earlier, later) => {
+  if (/\[\[|\[\/?html\]|<\/?[a-z]|```/i.test(earlier)) return false;
+  const speech = (text2) => text2.split("\n").filter((line) => meaningfulCharCount(line) > 0);
+  const before = speech(earlier);
+  const after = speech(later);
+  if (!before.length || !after.length || meaningfulCharCount(before[0]) < 6) return false;
+  const beforePairs = before.map(bigramsOf);
+  const afterPairs = after.map(bigramsOf);
+  const opening2 = 2 * sharedCount(beforePairs[0], afterPairs[0]) / (beforePairs[0].size + afterPairs[0].size);
+  if (opening2 < 0.75) return false;
+  const matched = beforePairs.filter((pairs) => pairs.size > 0 && afterPairs.some((other) => sharedCount(pairs, other) / pairs.size >= 0.5)).length;
+  return matched * 2 > before.length;
+};
 var appendWithoutBoundaryOverlap = (accLines, nextText) => {
   const nextLines = nextText.split("\n");
   if (accLines.length === 0) {
@@ -15270,7 +15288,7 @@ var mergeToolRoundLeadIns = (leadIns, finalContent) => {
   for (let i = 0; i < segments.length; i++) {
     const text2 = segments[i];
     if (kept.includes(text2)) continue;
-    if (segments.slice(i + 1).some((later) => isSegmentRepeatedInLater(text2, later))) continue;
+    if (segments.slice(i + 1).some((later) => isSegmentRepeatedInLater(text2, later) || isReplyRestatedInLater(text2, later))) continue;
     kept.push(text2);
   }
   const mergedLines = [];
@@ -15723,7 +15741,7 @@ function buildScheduledPush(message, build, extraMeta, bannerBody) {
 }
 
 // utils/amsgBundleVersion.ts
-var AMSG_BUNDLE_VERSION = "2026-12-18.3";
+var AMSG_BUNDLE_VERSION = "2026-12-19";
 
 // worker/amsg/src/reproduction.ts
 async function writeDiagnosticStage(writeState, runId, event, fields = {}) {
