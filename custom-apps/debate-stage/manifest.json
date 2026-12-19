@@ -1,0 +1,14 @@
+{
+  "id": "nuomi.debate-stage",
+  "name": "歪理辯論台",
+  "version": "1.0.0",
+  "author": "我",
+  "description": "抽一個沒營養的題目，挑一位角色當對手，辯三回合，再請評審宣判誰的歪理比較有道理。",
+  "api": 1,
+  "permissions": ["characters", "user.profile", "chat.read", "model"],
+  "requiredPermissions": ["characters"],
+  "modelPurposes": [
+    { "id": "argue", "label": "讓對手回一段辯詞", "trigger": "user" },
+    { "id": "judge", "label": "請評審看完三回合後宣判", "trigger": "user" }
+  ]
+}

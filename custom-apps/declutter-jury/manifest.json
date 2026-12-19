@@ -1,0 +1,14 @@
+{
+  "id": "nuomi.declutter-jury",
+  "name": "斷捨離陪審團",
+  "version": "1.0.0",
+  "author": "我",
+  "description": "把捨不得丟的東西送上法庭，讓你的角色們投票：留著、送人還是丟掉。不服可以上訴一次。",
+  "api": 1,
+  "permissions": ["characters", "user.profile", "chat.read", "model"],
+  "requiredPermissions": ["characters"],
+  "modelPurposes": [
+    { "id": "verdict", "label": "請陪審團對這件東西投票", "trigger": "user" },
+    { "id": "appeal", "label": "聽你上訴後重新投票", "trigger": "user" }
+  ]
+}
