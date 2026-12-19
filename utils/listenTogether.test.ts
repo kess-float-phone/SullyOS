@@ -10,7 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     MUSIC_ACTION_MISS_TTL_MS, PENDING_LISTEN_INVITE_TTL_MS,
     __resetMusicActionMisses, buildListenTogetherHint, clearMusicActionMiss,
-    asksToListenTogether, instantReplyMusicTurn, noteMusicActionMiss, peekMusicActionMiss, pendingListenInviteStep,
+    asksToListenTogether, instantReplyMusicTurn, listenInviteCardMessage, noteMusicActionMiss, peekMusicActionMiss, pendingListenInviteStep,
 } from './listenTogether';
 import { listenOfferCardState } from '../components/chat/ListenOfferCard';
 import { ChatParser, type MusicTurnContext } from './chatParser';
@@ -18,6 +18,7 @@ import { buildChatRequestPayload } from './chatRequestPayload';
 import { listenPickCardState } from '../components/chat/ListenPickCard';
 import { ContextBuilder } from './context';
 import { DB } from './db';
+import { normalizeMessageContent } from './messageFormat';
 
 const song = (songId: number, videoId: string) => ({
     songId, name: `歌${songId}`, artists: '歌手', album: '', albumPic: '',
@@ -149,6 +150,33 @@ describe('chatParser：卡片與提示對得上播放器', () => {
         await ChatParser.parseAndExecuteActions('[[MUSIC_ACTION:join]]', cid, '角色', vi.fn(), hooks,
             undefined, undefined, undefined, undefined, undefined, turn(song(1, 'aaaaaaaaaaa')));
         expect((await cards(cid)).map(c => c.metadata?.intent)).toEqual(['join']);
+    });
+
+    it('她剛發了同一首的邀請卡：角色加入就標在那張卡上，不再多一張（標籤和工具都一樣）', async () => {
+        const current = song(1, 'aaaaaaaaaaa');
+        for (const [cid, reply] of [['lt-invited-tag', '好啊[[MUSIC_ACTION:join]]'], ['lt-invited-tool', '好啊\n' + tool({ tool: 'music_invite_listening' })]]) {
+            await DB.saveMessage(listenInviteCardMessage(cid, { ...current, id: 1 } as never));
+            const join = vi.fn();
+            const hooks = {
+                getListeningSnapshot: () => current, joinListeningTogether: join, addSongToCharPlaylist: vi.fn(), isListeningWith: () => false,
+                getCurrentTrack: () => ({ id: 'yt:aaaaaaaaaaa', source: 'youtube' as const, title: '歌1', artist: '歌手', videoId: 'aaaaaaaaaaa' }),
+            };
+            await ChatParser.parseAndExecuteActions(reply, cid, '角色', vi.fn(), hooks,
+                undefined, undefined, undefined, undefined, undefined, turn(current));
+            expect(join).toHaveBeenCalledWith(cid);
+            const all = await cards(cid);
+            expect(all.map(c => [c.metadata?.intent, c.metadata?.status])).toEqual([['invite', 'accepted']]);
+            expect(normalizeMessageContent(all[0], '角色', '她')).toContain('（角色已加入）');
+        }
+    });
+
+    it('邀請卡是另一首、或已經答應過：照舊出新的「一起聽」卡', async () => {
+        const hooks = { getListeningSnapshot: () => song(1, 'aaaaaaaaaaa'), joinListeningTogether: vi.fn(), addSongToCharPlaylist: vi.fn(), isListeningWith: () => false };
+        const cid = 'lt-invited-other';
+        await DB.saveMessage(listenInviteCardMessage(cid, { ...song(2, 'bbbbbbbbbbb'), id: 2 } as never));
+        await ChatParser.parseAndExecuteActions('[[MUSIC_ACTION:join]]', cid, '角色', vi.fn(), hooks,
+            undefined, undefined, undefined, undefined, undefined, turn(song(1, 'aaaaaaaaaaa')));
+        expect((await cards(cid)).map(c => c.metadata?.intent)).toEqual(['invite', 'join']);
     });
 
     it('用工具加入一起聽：留一張「一起聽」卡，和標籤那條路一樣', async () => {

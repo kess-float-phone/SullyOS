@@ -37,7 +37,9 @@ describe('buildLineWeather', () => {
     const tokyo = await buildLineWeather('c2');
     expect(fetchWeatherWithFallback.mock.calls[0][0]).toBe('東京');
     expect(tokyo).toEqual({ text: renderRealtimeWorldBlock({ weather: reading('東京') }), fetchedAt: 1_000_000, expiresAt: 1_000_000 + LINE_WEATHER_TTL_MS });
-    expect((await buildLineWeather('c1'))?.text).toContain('【台北实时天气】');
+    const home = (await buildLineWeather('c1'))?.text;
+    expect(home).toContain('【台北实时天气】');
+    expect(home).toContain('这是她所在地的天气，不是你那边的');
   });
 
   it('快取內再取：同一份讀數、同一個取得時間，不重查', async () => {

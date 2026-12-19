@@ -8,9 +8,10 @@
  * playing 也是 false，自動收合會誤殺載入中的播放。
  *
  * 尺寸：YouTube 規定播放器至少 200×200，16:9 影片要沒有黑邊，高 200 就得寬 356。
- * - slim（精簡列）：356×200，剛好 16:9，下面只有一條細的控制列；離開音樂 App 自動切換。
+ * - slim 在音樂 App 的子頁：356×200，剛好 16:9。
+ * - slim 在其他畫面：角落小窗，影片 200×200（規定的最小尺寸），上有拖曳條、下有控制列；離開音樂 App 自動切換。
  * - full／floating：最寬 384、高度照 16:9，控制列較完整。floating 是在其他 App 手動展開。
- * 影片不能再小：窄於 356 就會出現 YouTube 自己畫的黑邊，而控制列也不准疊在影片上。
+ * 角落小窗的上下黑邊是 YouTube 自己畫的，不能裁掉，控制列也不准疊在影片上；要沒黑邊就展開。
  */
 
 export type MusicSubview = 'search' | 'player' | 'settings' | 'local' | 'youtube' | 'playlists' | 'my-playlists';
@@ -18,7 +19,7 @@ export type MusicSubview = 'search' | 'player' | 'settings' | 'local' | 'youtube
 /**
  * full：音樂播放主頁全寬。
  * floating：在其他 App 手動展開的完整版播放器。
- * slim：356×200 精簡播放器（離開音樂 App 自動切換／手動收合）。
+ * slim：精簡播放器（離開音樂 App 自動切換成角落小窗／手動收合）。
  * bar：暫停時使用者手動收合的細條（只留標題＋播放＋關閉，影片已暫停拆卸）。
  * hidden：不呈現，宿主移除 iframe 暫停（通話中且非一起聽）。
  */
@@ -29,6 +30,12 @@ export type YoutubePlayerSurface = 'music' | 'chat' | 'call' | 'other';
 
 /** 精簡播放器寬度：高 200 時剛好 16:9，沒有黑邊。 */
 export const YOUTUBE_SLIM_WIDTH = 356;
+
+/** 音樂 App 以外的角落小窗與細條寬度。影片槽 200×200，是 YouTube 准許的最小尺寸。 */
+export const YOUTUBE_CORNER_WIDTH = 200;
+export const YOUTUBE_BAR_WIDTH = 240;
+/** 影片槽上方拖曳條的高度。 */
+export const YOUTUBE_DRAG_STRIP = 24;
 
 /** 完整播放器（音樂播放頁、手動展開）的最大寬度與對應的 16:9 高度。 */
 export const YOUTUBE_FLOATING_WIDTH = 384;
@@ -60,7 +67,7 @@ export const YOUTUBE_CHAT_PLAYER_TOP = 104;
 /** 影片槽下方控制列高度（控制列不可疊在播放器上，見 YouTube Required Minimum Functionality）。 */
 export const YOUTUBE_PLAYER_FOOTER = 42;
 
-export const YOUTUBE_CHAT_RESERVE = YOUTUBE_CHAT_PLAYER_TOP + YOUTUBE_COMPACT_HEIGHT + YOUTUBE_PLAYER_FOOTER - 64 + 4;
+export const YOUTUBE_CHAT_RESERVE = YOUTUBE_CHAT_PLAYER_TOP + YOUTUBE_DRAG_STRIP + YOUTUBE_COMPACT_HEIGHT + YOUTUBE_PLAYER_FOOTER - 64 + 4;
 
 /**
  * 16:9 影片放進寬 width、高 200 的槽時，上下各有多少黑邊。

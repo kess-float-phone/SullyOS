@@ -17,6 +17,8 @@ export interface LineWeather {
   expiresAt: number;
 }
 
+export const LINE_WEATHER_PLACE_NOTE = '（这是她所在地的天气，不是你那边的；别把它说成你自己身边的天气。）';
+
 /** 讀數取得後多久還算數。 */
 export const LINE_WEATHER_TTL_MS = 2 * 60 * 60 * 1000;
 
@@ -38,8 +40,10 @@ export async function buildLineWeather(
   if (!cfg.weatherEnabled || !cfg.weatherCity?.trim()) return undefined;
   const reading = await RealtimeContextManager.fetchWeatherReading(cfg).catch(() => null);
   if (!reading) return undefined;
-  const text = renderRealtimeWorldBlock({ weather: reading.data }).trim().slice(0, 1000);
-  if (!text) return undefined;
+  const block = renderRealtimeWorldBlock({ weather: reading.data }).trim().slice(0, 900);
+  if (!block) return undefined;
+  // 預設城市是她填的所在地；替這個角色另外指定的城市不一定，照原樣只寫城市名。
+  const text = cfg.weatherCity === config.weatherCity ? `${block}\n${LINE_WEATHER_PLACE_NOTE}` : block;
   return { text, fetchedAt: reading.fetchedAt, expiresAt: reading.fetchedAt + LINE_WEATHER_TTL_MS };
 }
 

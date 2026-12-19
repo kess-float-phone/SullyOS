@@ -26,7 +26,7 @@ import {
     type MusicToolRuntime,
     type RoleMusicProvider,
 } from './musicTools';
-import { noteMusicActionMiss } from './listenTogether';
+import { acceptListenInviteCard, noteMusicActionMiss } from './listenTogether';
 import { ADD_EVENT_TAG_RE, ADD_EVENT_WHEN_RE } from './addEventTag';
 import { CollaborationStore } from '../features/collaboration/store';
 import {
@@ -510,19 +510,23 @@ export const ChatParser = {
                 const showJoin = wantsJoin && !alreadyTogether;
                 const shownIntent = wantsAdd && addedToPlaylistTitle !== undefined
                     ? intent : showJoin ? 'join' : null;
-                if (shownIntent) {
+                // 她发的邀请卡就是这次的「一起听」卡：标成已加入，只有还收了歌才另出一张收歌卡
+                const inviteAccepted = showJoin && await replyStep(async () => acceptListenInviteCard(charId, snap));
+                if (shownIntent && !(inviteAccepted && shownIntent === 'join')) {
                     await replyStep(async () => persist({
                         charId,
                         role: 'assistant',
                         type: 'music_card',
                         content: '[音乐卡片]',
                         metadata: {
-                            intent: shownIntent,
+                            intent: inviteAccepted ? 'add' : shownIntent,
                             song: snap,
                             addedToPlaylistTitle,
                             playlistCreated,
                         },
                     }));
+                }
+                if (shownIntent) {
                     const playlistSuffix = addedToPlaylistTitle
                         ? (playlistCreated ? `（新建《${addedToPlaylistTitle}》）` : `《${addedToPlaylistTitle}》`)
                         : '';
@@ -640,7 +644,7 @@ export const ChatParser = {
                         && command.charId === charId) {
                         // 角色用工具加入：和标签那条路一样留一张「一起听」卡，聊天记录才对得上播放器
                         const snap = musicTurn?.currentSong ?? musicHooks.getListeningSnapshot();
-                        if (snap) {
+                        if (snap && !await replyStep(async () => acceptListenInviteCard(charId, snap))) {
                             await replyStep(async () => persist({
                                 charId, role: 'assistant', type: 'music_card', content: '[音乐卡片]',
                                 metadata: { intent: 'join', song: snap },

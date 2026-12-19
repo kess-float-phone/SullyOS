@@ -3,6 +3,8 @@ import {
   YOUTUBE_CHAT_PLAYER_TOP,
   YOUTUBE_CHAT_RESERVE,
   YOUTUBE_COMPACT_HEIGHT,
+  YOUTUBE_CORNER_WIDTH,
+  YOUTUBE_DRAG_STRIP,
   YOUTUBE_FLOATING_WIDTH,
   YOUTUBE_FULL_HEIGHT,
   YOUTUBE_PLAYER_FOOTER,
@@ -102,6 +104,7 @@ describe('T-38 跨 App 播放器模式', () => {
 
   it('精簡列／浮動窗寬高不低於影片 200×200 下限', () => {
     expect(YOUTUBE_SLIM_WIDTH).toBeGreaterThanOrEqual(200);
+    expect(YOUTUBE_CORNER_WIDTH).toBe(200);
     expect(YOUTUBE_FLOATING_WIDTH).toBeGreaterThan(YOUTUBE_SLIM_WIDTH);
     expect(YOUTUBE_COMPACT_HEIGHT).toBeGreaterThanOrEqual(200);
   });
@@ -131,7 +134,7 @@ describe('T-38 跨 App 播放器模式', () => {
     // 頂欄 min-height 96：播放器上緣須在其下。
     expect(YOUTUBE_CHAT_PLAYER_TOP).toBeGreaterThanOrEqual(96);
     // 預留＋頂欄底緣（約 chrome+64）須達播放器下緣（104+200）再加間隔。
-    expect(YOUTUBE_CHAT_RESERVE + 64).toBeGreaterThanOrEqual(YOUTUBE_CHAT_PLAYER_TOP + YOUTUBE_COMPACT_HEIGHT + YOUTUBE_PLAYER_FOOTER);
+    expect(YOUTUBE_CHAT_RESERVE + 64).toBeGreaterThanOrEqual(YOUTUBE_CHAT_PLAYER_TOP + YOUTUBE_DRAG_STRIP + YOUTUBE_COMPACT_HEIGHT + YOUTUBE_PLAYER_FOOTER);
   });
 
   it('子視圖信號：寫入通知訂閱者，同值不重複通知，取消訂閱後不再通知', () => {

@@ -13,6 +13,7 @@
 import { SESSION_SPACE_ID } from './userSpaces';
 import type { CharPlaylist } from '../types';
 import type { Song } from '../context/MusicContext';
+import { DB } from './db';
 import type { MusicActionSnapshot, MusicTurnContext } from './chatParser';
 import type { RoleMusicProvider } from './musicTools';
 
@@ -31,6 +32,24 @@ export function listenInviteCardMessage(charId: string, song: Song) {
             },
         },
     };
+}
+
+/**
+ * 角色答應了她剛發的邀請卡：把那張卡標成已加入，不再另出一張「一起聽」卡。
+ * 只認最近 30 則裡最後一張音樂卡，而且要是同一首、還沒答應過的邀請；對不上回 false，照舊出新卡。
+ */
+export async function acceptListenInviteCard(charId: string, song: { songId: number; videoId?: string }): Promise<boolean> {
+    try {
+        const recent = await DB.getRecentMessagesByCharId(charId, 30);
+        const card = [...recent].reverse().find(message => message.type === 'music_card');
+        const invited = card?.metadata?.song;
+        if (!card || card.role !== 'user' || card.metadata?.intent !== 'invite' || card.metadata.status === 'accepted'
+            || !(song.videoId ? invited?.videoId === song.videoId : invited?.songId === song.songId)) return false;
+        await DB.updateMessageMetadata(card.id, previous => ({ ...previous, status: 'accepted' }));
+        return true;
+    } catch {
+        return false;
+    }
 }
 
 export const MUSIC_ACTION_MISS_TTL_MS = 10 * 60 * 1000;
