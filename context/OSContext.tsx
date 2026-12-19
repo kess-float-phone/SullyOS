@@ -86,6 +86,8 @@ import { captureApiRequestOnce, getApiCallAmbientContext, recordApiCall, setApiC
 import { beginLocalGen, endLocalGen } from '../utils/localGenInterruption';
 import { isUserLocationLookupUrl } from '../utils/userLocationPrivacy';
 import { SUPPORT_RECEIPT_LOOKUP, SUPPORT_RECEIPT_NAMES } from '../utils/supportReceiptEndpoint';
+import { refreshUserLocation } from '../utils/userLocation';
+import { WEATHER_CITY_LOCATED_EVENT, WEATHER_CITY_REFRESH_MS } from '../utils/weatherFollowLocation';
 import { exportUserLocationSettings } from '../utils/userLocationBackup';
 import { isGlobalStreamEnabled, shouldUpgradeChatRequestToStream, upgradeChatBodyToStream, assembleUpgradedResponse } from '../utils/streamUpgrade';
 import type { LlmRequestInit } from '../utils/llmEndpoint';
@@ -3452,6 +3454,33 @@ export const OSProvider: React.FC<{ children: React.ReactNode }> = ({ children }
     }
   };
   const updateRealtimeConfig = (updates: Partial<RealtimeConfig>) => { const newConfig = { ...storedRealtimeConfig, ...updates }; setRealtimeConfig(newConfig); localStorage.setItem('os_realtime_config', JSON.stringify(newConfig)); };
+
+  // 天氣城市跟隨真實定位：只收城市名，寫進跟手填同一格，雲端照原本的設定同步走。
+  const onLocatedCityRef = useRef<(city: string) => void>(() => {});
+  onLocatedCityRef.current = city => {
+      if (!isDataLoaded || !storedRealtimeConfig.weatherFollowLocation || city === storedRealtimeConfig.weatherCity) return;
+      updateRealtimeConfig({ weatherCity: city });
+      syncAmsgToolConfigAndPrompts({ ...realtimeConfig, weatherCity: city }, { characters, userProfile, groups });
+  };
+  useEffect(() => {
+      const onLocated = (event: Event) => onLocatedCityRef.current((event as CustomEvent<string>).detail);
+      window.addEventListener(WEATHER_CITY_LOCATED_EVENT, onLocated);
+      return () => window.removeEventListener(WEATHER_CITY_LOCATED_EVENT, onLocated);
+  }, []);
+  const followWeatherLocation = isDataLoaded && realtimeConfig.weatherEnabled && realtimeConfig.weatherFollowLocation === true;
+  useEffect(() => {
+      if (!followWeatherLocation) return;
+      let last = 0;
+      const refresh = () => {
+          if (document.visibilityState !== 'visible' || Date.now() - last < WEATHER_CITY_REFRESH_MS) return;
+          last = Date.now();
+          void refreshUserLocation().catch(() => {});
+      };
+      refresh();
+      const timer = setInterval(refresh, WEATHER_CITY_REFRESH_MS);
+      document.addEventListener('visibilitychange', refresh);
+      return () => { clearInterval(timer); document.removeEventListener('visibilitychange', refresh); };
+  }, [followWeatherLocation]);
 
   // Cloud Backup functions
   const updateCloudBackupConfig = (updates: Partial<CloudBackupConfig>) => {

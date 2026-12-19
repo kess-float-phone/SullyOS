@@ -62,6 +62,20 @@ describe('工具轮里说过的话', () => {
     )).toBe('[html]<div class="outer"><div class="inner">上半卡</div>\n</div>[/html]');
   });
 
+  it('工具轮已经答完，收尾轮换几个字从头又答一遍 → 一则消息只回一份，留后面那份', () => {
+    const first = '玄關旁邊的木頭抽屜裡。\n今天在 LINE 上你才說過。\n出門前記得拿。';
+    const second = '玄關旁邊的木頭抽屜。\n你今天在 LINE 上才跟我說過，忘了？\n出門前記得先拿好。';
+    expect(mergeToolRoundLeadIns([first], second)).toBe(second);
+    expect(mergeToolRoundLeadIns([first, second], '')).toBe(second);
+  });
+
+  it('真的在接着说、只有开头像、或带着动作标签 → 照常都保留', () => {
+    const keep = (a: string, b: string) => expect(mergeToolRoundLeadIns([a], b)).toBe(`${a}\n${b}`);
+    keep('玄關旁邊的木頭抽屜裡。\n今天在 LINE 上你才說過。', '我剛去看了一眼，鑰匙還在。\n要我拿給你嗎？');
+    keep('我幫你看看車鑰匙在哪。\n你先別急。\n先把外套穿上。', '我幫你看看車鑰匙在哪。找到了！\n在玄關。');
+    keep('玄關旁邊的木頭抽屜裡。[[ACTION:POKE]]', '玄關旁邊的木頭抽屜。');
+  });
+
   it('短语气词或单标点气泡（「好」「？」「……」），后文句子出现同字也不被误删', () => {
     expect(mergeToolRoundLeadIns(['好'], '好啦，明早你自己定个闹钟哈')).toBe('好\n好啦，明早你自己定个闹钟哈');
     expect(mergeToolRoundLeadIns(['？'], '怎么突然让我半夜三点叫你？')).toBe('？\n怎么突然让我半夜三点叫你？');

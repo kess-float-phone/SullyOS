@@ -52,6 +52,19 @@ describe('T-58 LINE weather after the App closes', () => {
     expect(fetchWeather).toHaveBeenCalledTimes(2);
   });
 
+  it('fetches her city and his own city, names both by display name, and survives one side failing', async () => {
+    fetchWeather.mockImplementation(async (city: string) => ({ ...reading, city }));
+    const source = { city: '台北', freeSource: 'wttr' as const, name: '臨空', own: { city: '東京', name: '天行' } };
+    const text = (await resolveLineWeather(memoryDb(), snap({ weatherSource: source }), now))?.text ?? '';
+    expect(text).toContain('【对方所在地 · 臨空实时天气】');
+    expect(text).toContain('【你自己所在地 · 天行实时天气】');
+    expect(text).not.toMatch(/台北|東京/);
+    fetchWeather.mockImplementation(async (city: string) => city === '東京' ? { ...reading, city } : null);
+    const one = (await resolveLineWeather(memoryDb(), snap({ weatherSource: source }), now))?.text ?? '';
+    expect(one).toContain('天行');
+    expect(one).not.toContain('臨空');
+  });
+
   it('a failed fetch keeps the last reading up to 3 hours, then says nothing', async () => {
     const db = memoryDb();
     const s = snap({ weatherSource: { city: '台北', freeSource: 'wttr' } });

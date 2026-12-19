@@ -1,3 +1,4 @@
+import { announceLocatedCity } from './weatherFollowLocation';
 import { describeDevicePositionError, getCurrentPositionSmart } from './geo';
 import { AmapLocationError, parseAmapLocation, queryAmapLocation } from './amapUserLocation';
 import { GeoapifyLocationError, parseGeoapifyLocation, queryGeoapifyLocation } from './geoapifyUserLocation';
@@ -76,10 +77,12 @@ async function locate(signal: AbortSignal, deadline: number, force: boolean): Pr
                     const data = await queryAmapLocation(fix, config.amapKey!, controller.signal);
                     if (!allowed()) return null;
                     place = parseAmapLocation(data);
+                    announceLocatedCity(provider, data);
                 } else if (provider === 'geoapify') {
                     const data = await queryGeoapifyLocation(fix, config.geoapifyKey!, controller.signal);
                     if (!allowed()) return null;
                     place = parseGeoapifyLocation(data);
+                    announceLocatedCity(provider, data);
                 } else {
                     const url = new URL(USER_LOCATION_LOOKUP_URL);
                     url.searchParams.set('latitude', String(fix.latitude));
@@ -91,6 +94,7 @@ async function locate(signal: AbortSignal, deadline: number, force: boolean): Pr
                     const data = await response.json();
                     if (!allowed()) return null;
                     place = userLocationPlaceName(data);
+                    announceLocatedCity(provider, data);
                 }
                 if (config.cacheMinutes !== 0) placeCache = { fix, place, at: Date.now(), provider };
             } finally {

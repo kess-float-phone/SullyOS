@@ -8,7 +8,7 @@
  */
 
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
-import { buildRealtimeWorldBlock, AMSG_HOTNEWS_SNAPSHOT_KEY, AMSG_WEATHER_SNAPSHOT_KEY } from './realtimeWorld';
+import { buildRealtimeWorldBlock, AMSG_HOTNEWS_SNAPSHOT_KEY, AMSG_WEATHER_SNAPSHOT_KEY, AMSG_OWN_WEATHER_SNAPSHOT_KEY } from './realtimeWorld';
 import type { AmsgToolConfig } from '../../../utils/amsgToolPack';
 
 /** 上海时间 2026-12-25 12:00（圣诞节，用来验节日那一行）。 */
@@ -277,6 +277,13 @@ describe('全拉挂也不断链', () => {
         });
         expect(out).toContain('实时天气');
     });
+});
+
+it('角色自己所在地另存一格快照，兩邊互不覆蓋，提示詞只用虛擬地名',async()=>{
+    const own=weatherSnapshot('東京',NOW);own.key=AMSG_OWN_WEATHER_SNAPSHOT_KEY;
+    const out=await buildRealtimeWorldBlock({toolConfig:cfg({weatherEnabled:true,weatherCity:'上海',weatherPlaceName:'臨空'}),ownWeather:{city:'東京',name:'天行'},timeAwarenessEnabled:false,tzId:TZ,nowMs:NOW,globalRows:[weatherSnapshot('上海',NOW),own],globalNamespace:'amsg:global'});
+    expect(out).toContain('【对方所在地 · 臨空实时天气】');expect(out).toContain('【你自己所在地 · 天行实时天气】');
+    expect(out).not.toMatch(/上海|東京/);expect(fetchMock).not.toHaveBeenCalled();
 });
 
 it('selects a character city on the worker and never borrows another city’s cached weather',async()=>{

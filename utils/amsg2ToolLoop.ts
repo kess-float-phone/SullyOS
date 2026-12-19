@@ -94,6 +94,32 @@ export const isSegmentRepeatedInLater = (earlier: string, later: string): boolea
   return false;
 };
 
+const bigramsOf = (line: string): Set<string> => {
+  const chars = Array.from(line.replace(/[\s\p{P}\p{S}]/gu, '').toLowerCase());
+  return new Set(chars.slice(1).map((char, i) => chars[i] + char));
+};
+const sharedCount = (a: Set<string>, b: Set<string>): number => [...a].filter((pair) => b.has(pair)).length;
+
+/**
+ * 判断 `later` 是不是把 `earlier` 换几个字从头又答了一遍（工具轮已经答完，拿到结果后重新开口）。
+ * 两个条件都要满足：第一句几乎一样（从头重说的特征，接着往下说不会这样开头），并且 `earlier`
+ * 过半的句子在 `later` 里有对应。带标签、卡片或代码的不判，免得把动作一起丢掉。
+ */
+export const isReplyRestatedInLater = (earlier: string, later: string): boolean => {
+  if (/\[\[|\[\/?html\]|<\/?[a-z]|```/i.test(earlier)) return false;
+  const speech = (text: string) => text.split('\n').filter((line) => meaningfulCharCount(line) > 0);
+  const before = speech(earlier);
+  const after = speech(later);
+  if (!before.length || !after.length || meaningfulCharCount(before[0]) < 6) return false;
+  const beforePairs = before.map(bigramsOf);
+  const afterPairs = after.map(bigramsOf);
+  const opening = 2 * sharedCount(beforePairs[0], afterPairs[0]) / (beforePairs[0].size + afterPairs[0].size);
+  if (opening < 0.75) return false;
+  const matched = beforePairs.filter((pairs) => pairs.size > 0
+    && afterPairs.some((other) => sharedCount(pairs, other) / pairs.size >= 0.5)).length;
+  return matched * 2 > before.length;
+};
+
 /** 合并相邻两段在首尾逐行重叠的对白（如上一段末尾「晚安」与下一段开头「晚安」）。 */
 const appendWithoutBoundaryOverlap = (accLines: string[], nextText: string): void => {
   const nextLines = nextText.split('\n');
@@ -125,6 +151,7 @@ const appendWithoutBoundaryOverlap = (accLines: string[], nextText: string): voi
  *
  * 后面的轮次若已经按整行（或完整长句）重抄了前面某轮的对白，被包含的那一段不再重复保留；
  * 相邻轮次在衔接处重复抄写的尾行/首行也在拼接时去重。
+ * 换几个字从头重答的也只留后面那份：它看过工具结果，有改口的话以它为准。
  */
 export const mergeToolRoundLeadIns = (leadIns: string[], finalContent: string): string => {
   const segments = [...leadIns, finalContent]
@@ -134,7 +161,7 @@ export const mergeToolRoundLeadIns = (leadIns: string[], finalContent: string): 
   for (let i = 0; i < segments.length; i++) {
     const text = segments[i];
     if (kept.includes(text)) continue;
-    if (segments.slice(i + 1).some((later) => isSegmentRepeatedInLater(text, later))) continue;
+    if (segments.slice(i + 1).some((later) => isSegmentRepeatedInLater(text, later) || isReplyRestatedInLater(text, later))) continue;
     kept.push(text);
   }
   const mergedLines: string[] = [];

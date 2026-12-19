@@ -220,7 +220,7 @@ export const buildLineSnapshot = async (
     ContextBuilder.todayAnniversaryHint(char.id).catch(() => ''),
     tombstones ?? readLineReplayTombstones(),
     palace ?? readOwnerDmPalaceNodes(char),
-    weatherIn === undefined ? buildLineWeather(char.id) : weatherIn ?? undefined,
+    weatherIn === undefined ? buildLineWeather(char.id, undefined, char.ownWeather) : weatherIn ?? undefined,
     scheduleIn === undefined ? buildLineScheduleBoundaries(char) : scheduleIn ?? undefined,
   ]);
   const recentMessages: LineSnapshotPayload['recentMessages'] = [];
@@ -239,7 +239,7 @@ export const buildLineSnapshot = async (
   try { holidayReminder = getCachedUserHolidayReminder(user.name) || ''; } catch { /* 留空 */ }
   let deviceTimeZone = '';
   try { deviceTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch { /* 留空 */ }
-  const weatherSource = buildLineWeatherSource(char.id);
+  const weatherSource = buildLineWeatherSource(char.id, undefined, char.ownWeather);
   const generatedAt = Date.now();
   const content = {
     characterId: char.id,

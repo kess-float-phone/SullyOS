@@ -47,7 +47,7 @@ enabled = true
 #   LINE_OWNER_USER_ID         選填：Kess 的 LINE userId；不填則等第一位傳訊者自動鎖定
 #   LINE_ACTIVITY_ENABLED    'true' 才開啟共用角色活動；未設時不改舊的 LINE 回覆路由。
 #   LINE_ACTIVITY_GROUP_IDS  已獲准的群組／聊天室 ID，逗號分隔；不允許任意群取得私人上下文。
-#   LINE_ACTIVITY_GROUP_PERSONA  可公開使用的角色簡介（可選）。絕不複用 App 私聊角色快照。
+#   LINE_ACTIVITY_GROUP_PERSONA  群組專用的補充說明（可選）。群組回覆共用角色設定、世界書（群聊場景）、時鐘與日程；記憶、私聊紀錄、使用者資料、天氣、位置不帶。
 #   LINE_BURST_QUIET_MS        選填：連續訊息合併的安靜期（毫秒；預設 30000）。
 #   LINE_BURST_MAX_WAIT_MS     選填：合併最長等待（毫秒；預設 300000）。
 #   兩者都不填就是 Kess 定的 30 秒規則：相鄰兩則間隔 ≤30 秒算同一批，單則訊息

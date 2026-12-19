@@ -39,6 +39,7 @@ import {
     type WeatherData,
     type NewsItem,
 } from './realtimeWorldCore';
+import { cleanOwnWeather, nameWeatherPlace, type OwnWeather } from './characterWeather';
 import { getLocalDateKey } from './localDate';
 import { browserHolidayCache, deviceTimeZone, getUserHolidayReminder, type UserHolidayConfig } from './userHolidays';
 
@@ -62,6 +63,8 @@ export interface RealtimeConfig {
     weatherFreeSourceMigration?: 1;
     weatherFreeSource?: import('./weatherSources').FreeWeatherSource;
     weatherCities?: Record<string, string>; // Per-character override; missing/blank inherits weatherCity.
+    weatherPlaceName?: string; // 用戶所在地的虛擬地名，空白就用真實城市名
+    weatherFollowLocation?: boolean; // 真實定位查到城市時，同步成 weatherCity
     weatherCity: string;    // 城市名 (如 "北京"、"Beijing"，Open-Meteo 支持中文)
 
     // 新闻配置
@@ -140,6 +143,16 @@ export const RealtimeContextManager = {
      */
     fetchWeather: async (config: RealtimeConfig): Promise<WeatherData | null> =>
         (await RealtimeContextManager.fetchWeatherReading(config))?.data ?? null,
+
+    /** 用戶那邊與角色自己那邊（有設才查）的天氣，虛擬地名已換好。 */
+    fetchWeatherPair: async (config: RealtimeConfig, own?: OwnWeather): Promise<[WeatherData | null, WeatherData | null]> => {
+        const place = cleanOwnWeather(own);
+        const [weather, ownWeather] = await Promise.all([
+            RealtimeContextManager.fetchWeather(config),
+            place ? RealtimeContextManager.fetchWeather({ ...config, weatherCity: place.city }) : null,
+        ]);
+        return [nameWeatherPlace(weather, config.weatherPlaceName), nameWeatherPlace(ownWeather, place?.name)];
+    },
 
     /** 同 fetchWeather（同一份快取），多帶這份讀數實際取得的時間：LINE 快照要靠它判斷新鮮度與失效。 */
     fetchWeatherReading: async (config: RealtimeConfig): Promise<{ data: WeatherData; fetchedAt: number } | null> => {
@@ -437,7 +450,7 @@ export const RealtimeContextManager = {
         tz: string | undefined,
         // includeTime=false：角色关掉了「时间感知」。天气/新闻还要，但当前时间和今日节日
         // 属于时间感知的范畴，这个开关关着就不该从这一段里漏出去。
-        opts: { includeTime: boolean; userLocation?: Promise<string> },
+        opts: { includeTime: boolean; userLocation?: Promise<string>; ownWeather?: OwnWeather },
     ): Promise<string> => {
         const includeTime = opts.includeTime;
 
@@ -449,14 +462,14 @@ export const RealtimeContextManager = {
         const specialDates = includeTime ? RealtimeContextManager.checkSpecialDates(tz) : [];
 
         // 2. 天气（有没有 OWM key 都能取：无 key 走 Open-Meteo）
-        const weather = config.weatherEnabled ? await RealtimeContextManager.fetchWeather(config) : null;
+        const [weather, ownWeather] = config.weatherEnabled ? await RealtimeContextManager.fetchWeatherPair(config, opts.ownWeather) : [null, null];
 
         // 3. 新闻热点（背景认知）
         //    完整快照存 IndexedDB 给「热点」App；这里每轮随机抽几条打散注入，控 token + 保持新鲜感。
         const newsPool = config.newsEnabled ? await RealtimeContextManager.fetchNews(config) : [];
         const picks = pickRandomNews(newsPool, REALTIME_NEWS_PICK_COUNT);
 
-        const fullContext = renderRealtimeWorldBlock({ timeLine, specialDates, weather, news: picks, userLocationText: await opts.userLocation });
+        const fullContext = renderRealtimeWorldBlock({ timeLine, specialDates, weather, ownWeather, news: picks, userLocationText: await opts.userLocation });
 
         // ── F12 探针：本轮真正注入 prompt 的热点 + 文本量（评估 token 用）──
         try {

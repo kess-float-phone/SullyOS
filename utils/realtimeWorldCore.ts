@@ -622,7 +622,7 @@ export const HOTNEWS_API_BASE_URL = 'https://news.orz.ai/api/v1/dailynews';
 
 // hot_news（news.orz.ai）平台 key → 中文展示名。用于 source 标注，让提示词读起来自然。
 export const HOTNEWS_PLATFORM_LABELS: Record<string, string> = {
-    google_tw: TAIWAN_HOT_NEWS_SOURCES.google_tw.label, yahoo_tw: TAIWAN_HOT_NEWS_SOURCES.yahoo_tw.label,
+    ...Object.fromEntries(Object.entries(TAIWAN_HOT_NEWS_SOURCES).map(([key, source]) => [key, source.label])),
     baidu: '百度', sspai: '少数派', weibo: '微博', zhihu: '知乎', tskr: '36氪',
     ftpojie: '吾爱破解', bilibili: 'B站', douban: '豆瓣', hupu: '虎扑', tieba: '贴吧',
     juejin: '掘金', douyin: '抖音', vtex: 'V2EX', jinritoutiao: '今日头条',
@@ -632,10 +632,13 @@ export const HOTNEWS_PLATFORM_LABELS: Record<string, string> = {
 };
 
 const OLD_IMPLICIT_HOTNEWS_PLATFORMS = ['weibo', 'zhihu', 'baidu', 'bilibili', 'douyin'];
-export const DEFAULT_HOTNEWS_PLATFORMS = ['google_tw', 'yahoo_tw'];
+export const DEFAULT_HOTNEWS_PLATFORMS = ['yahoo_tw'];
+/** Google 新聞要靠預設代理的 /taiwan-news，線上一直是 404；已存的選擇直接略過。 */
+const RETIRED_HOTNEWS_PLATFORMS = ['google_tw'];
 
 /** An exact, ordered copy of the old default has no provenance. Keep custom lists intact. */
-export const resolveHotNewsPlatforms = (platforms?: string[], explicitlySelected = false): string[] => {
+export const resolveHotNewsPlatforms = (saved?: string[], explicitlySelected = false): string[] => {
+    const platforms = saved?.filter(p => !RETIRED_HOTNEWS_PLATFORMS.includes(p));
     if (!platforms?.length || (!explicitlySelected && platforms.length === OLD_IMPLICIT_HOTNEWS_PLATFORMS.length
         && platforms.every((p, i) => p === OLD_IMPLICIT_HOTNEWS_PLATFORMS[i]))) return [...DEFAULT_HOTNEWS_PLATFORMS];
     return [...platforms];
@@ -741,6 +744,8 @@ export interface RealtimeWorldRenderInput {
     specialDates?: string[];
     /** 天气读数；没拉到传 null，天气那段连同它的用法提示一起消失。 */
     weather?: WeatherData | null;
+    /** 角色自己所在地的天氣（有另外設定才傳）；不傳時輸出跟以前一字不差。 */
+    ownWeather?: WeatherData | null;
     /** Already privacy-filtered device text, only supplied for foreground requests. */
     userLocationText?: string;
     /** 本轮要注入的热点（抽样交给调用方，渲染保持纯净好测）。 */
@@ -757,9 +762,10 @@ export const renderRealtimeWorldBlock = (input: RealtimeWorldRenderInput): strin
     const specialDates = input.specialDates?.filter(Boolean) ?? [];
     const weather = input.weather ?? null;
     const news = input.news ?? [];
+    const ownWeather = input.ownWeather ?? null;
     const userLocationText = input.userLocationText?.trim();
 
-    if (!timeLine && specialDates.length === 0 && !weather && news.length === 0 && !userLocationText) {
+    if (!timeLine && specialDates.length === 0 && !weather && !ownWeather && news.length === 0 && !userLocationText) {
         return '';
     }
 
@@ -784,9 +790,15 @@ export const renderRealtimeWorldBlock = (input: RealtimeWorldRenderInput): strin
     // 3. 天气信息
     if (weather) {
         parts.push('');
-        parts.push(`🌤️ 【${weather.city}实时天气】`);
+        parts.push(ownWeather ? `🌤️ 【对方所在地 · ${weather.city}实时天气】` : `🌤️ 【${weather.city}实时天气】`);
         parts.push(`现在外面: ${weather.description}，气温 ${weather.temp}°C（体感 ${weather.feelsLike}°C），湿度 ${weather.humidity}%`);
         parts.push(`你的建议: ${generateWeatherAdvice(weather)}`);
+    }
+
+    if (ownWeather) {
+        parts.push('');
+        parts.push(`🌤️ 【你自己所在地 · ${ownWeather.city}实时天气】`);
+        parts.push(`现在外面: ${ownWeather.description}，气温 ${ownWeather.temp}°C（体感 ${ownWeather.feelsLike}°C），湿度 ${ownWeather.humidity}%`);
     }
 
     // Device location sits next to weather, never inside permanent profile/history.
@@ -819,6 +831,7 @@ export const renderRealtimeWorldBlock = (input: RealtimeWorldRenderInput): strin
     if (weather) {
         tips.push(`天气是真实的，可以自然地关心对方（"外面在下雨，带伞了吗？"）。`);
     }
+    if (ownWeather) tips.push(`你和对方不在同一个地方，聊天气时分清是你这边（${ownWeather.city}）还是对方那边。`);
     tips.push(`别假装不知道这些，这是你真能感知到的外部世界。`);
     tips.forEach((t, i) => parts.push(`${i + 1}. ${t}`));
 

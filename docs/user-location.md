@@ -99,6 +99,14 @@ Umami 只在 `当前功能启用` 冷启动快照中报告「真实定位」开�
 
 验收：`test/fixtures/character-awareness.html` 使用模拟角色与本地组件；`characterWeather.test.ts`、`characterAwarenessSettings.test.ts`、`userLocationContext.test.ts` 与 Worker realtimeWorld 测试覆盖选择、恢复默认、未授权零查询、在途撤权和多城市隔离。
 
+### 用戶天氣、角色天氣與虛擬地名（2026-12-19）
+
+`weatherCity` 是用戶所在地，可選 `weatherPlaceName` 當虛擬地名；角色自己的所在地存在角色資料 `ownWeather = { city, name? }`。查天氣一律用實際城市，提示詞只出現虛擬地名。沒設 `ownWeather` 也沒填虛擬地名時，提示詞與以前一字不差；設了就分成「对方所在地」與「你自己所在地」兩段。`weatherCities`（個別角色改看別的城市）照舊，另設城市的角色不套用用戶的虛擬地名。`ownWeather` 隨角色備份，到主動訊息後台走 `tool_pack`，天氣快照另存 `world_weather_own`；到 LINE 走 `weatherSource.own`。
+
+### 天氣城市跟隨真實定位
+
+`weatherFollowLocation` 預設關閉，需要真實定位也開著。地點查詢成功後只取城市名（[`weatherFollowLocation.ts`](../utils/weatherFollowLocation.ts)），寫進同一個 `weatherCity`，因此會和手填的城市一樣進備份、主動訊息後台與 LINE 快照，且不受「可見角色」限制。座標、街道與店名不離開定位查詢。隱藏地點、精度不足或查詢失敗時不更新，沿用上次的城市。開著 App 時每 30 分鐘最多主動確認一次，聊天本來就會做的定位也會順帶更新。
+
 ### 免费天气双源与故障切换
 
 天气 Key 留空时可选择首选免费源：**免费源 1 · Open-Meteo**、**免费源 2 · wttr.in（默认）**。偏好 `weatherFreeSource` 随实时配置保存并同步至后台 `tool_config`，首次加载旧配置时，无天气 Key 的用户迁移到源 2；之后手动选回源 1 会保留。两源都查询手填的城市，与设备真实定位无关，不读取 GPS、不走公共代理。源 2 直接按城市查询，不依赖源 1 的城市接口；拒绝空路径及特殊路径，避免 wttr.in 回退按 IP 定位。接口与 JSON 格式见 [wttr.in 官方文档](https://github.com/chubin/wttr.in#json-output)，天气码按 [WorldWeatherOnline 码表](https://www.worldweatheronline.com/weather-api/api/docs/weather-icons.aspx)转换为中文，未知码保留服务商文字。

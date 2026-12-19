@@ -1,4 +1,4 @@
-import {weatherForCharacter} from '../../../utils/characterWeather';
+import {cleanOwnWeather, nameWeatherPlace, weatherForCharacter, type OwnWeather} from '../../../utils/characterWeather';
 /**
  * 到点现拉「外面的世界」：今日节日 + 实时天气 + 热搜，填进 fire_pack 的
  * AMSG_SLOT_REALTIME_WORLD 槽位。
@@ -32,6 +32,8 @@ import { getUserHolidayReminder } from '../../../utils/userHolidays';
 
 /** 两份快照都放全局命名空间：天气按城市、热榜按时段，本来就是所有角色共用一份。 */
 export const AMSG_WEATHER_SNAPSHOT_KEY = 'world_weather';
+/** 角色自己所在地的天氣另存一格，免得跟用戶那邊的城市互相蓋掉。 */
+export const AMSG_OWN_WEATHER_SNAPSHOT_KEY = 'world_weather_own';
 export const AMSG_HOTNEWS_SNAPSHOT_KEY = 'world_hotnews';
 
 /** 天气快照的保鲜期，与前台默认的缓存时长一致。 */
@@ -124,12 +126,13 @@ const loadWeather = async (
   nowMs: number,
   globalRows: StateRow[],
   pendingWrites: Array<{ key: string; value: string }>,
+  snapshotKey = AMSG_WEATHER_SNAPSHOT_KEY,
 ): Promise<WeatherData | null> => {
   const city = cfg.weatherCity?.trim();
   if (!city) return null;
   const freeSource = normalizeFreeWeatherSource(cfg.weatherFreeSource);
 
-  const snap = parseSnapshot<WeatherSnapshot>(globalRows, AMSG_WEATHER_SNAPSHOT_KEY,
+  const snap = parseSnapshot<WeatherSnapshot>(globalRows, snapshotKey,
     (v) => v && typeof v.city === 'string' && v.data && typeof v.fetchedAt === 'number');
   const matches = snap && snap.city === city && (snap.freeSource ?? 'open-meteo') === freeSource;
   if (matches && nowMs - snap.fetchedAt < WEATHER_TTL_MS) {
@@ -140,7 +143,7 @@ const loadWeather = async (
   const fresh = await fetchWeatherWithFallback(city, cfg.weatherApiKey, freeSource);
   if (fresh) {
     pendingWrites.push({
-      key: AMSG_WEATHER_SNAPSHOT_KEY,
+      key: snapshotKey,
       value: JSON.stringify({ city, freeSource, data: fresh, fetchedAt: nowMs } satisfies WeatherSnapshot),
     });
     return fresh;
@@ -202,6 +205,8 @@ type RealtimeWorldArgs = {
   charId?: string;
   userName?: string;
   toolConfig: AmsgToolConfig;
+  /** 角色自己所在地的天氣設定（tool_pack 帶上來的）。 */
+  ownWeather?: OwnWeather;
   /** 角色的时间感知开关（tool_pack 带上来的）：关掉就连今日节日一起不给。 */
   timeAwarenessEnabled: boolean;
   /** 角色的时区，判「今天几号」用。 */
@@ -235,13 +240,15 @@ export const buildRealtimeWorldBlock = async (args: RealtimeWorldArgs): Promise<
   }
 
   const pendingWrites: Array<{ key: string; value: string }> = [];
-  const [weather, news] = await withBudget(
+  const own = cfg.weatherEnabled ? cleanOwnWeather(args.ownWeather) : undefined;
+  const [weather, news, ownWeather] = await withBudget(
     Promise.all([
       cfg.weatherEnabled ? loadWeather(cfg, nowMs, globalRows, pendingWrites) : Promise.resolve(null),
       cfg.newsEnabled ? loadHotNews(cfg, nowMs, globalRows, pendingWrites) : Promise.resolve([] as NewsItem[]),
+      own ? loadWeather({ ...cfg, weatherCity: own.city }, nowMs, globalRows, pendingWrites, AMSG_OWN_WEATHER_SNAPSHOT_KEY) : Promise.resolve(null),
     ]),
     FETCH_BUDGET_MS,
-    [null, [] as NewsItem[]] as [WeatherData | null, NewsItem[]],
+    [null, [] as NewsItem[], null] as [WeatherData | null, NewsItem[], WeatherData | null],
     '实时世界',
   );
 
@@ -256,7 +263,8 @@ export const buildRealtimeWorldBlock = async (args: RealtimeWorldArgs): Promise<
 
   const block = renderRealtimeWorldBlock({
     specialDates,
-    weather,
+    weather: nameWeatherPlace(weather, cfg.weatherPlaceName),
+    ownWeather: nameWeatherPlace(ownWeather, own?.name),
     news: pickRandomNews(news, REALTIME_NEWS_PICK_COUNT),
   });
   console.log('[amsg:world] 本次注入', {

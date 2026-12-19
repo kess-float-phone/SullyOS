@@ -791,6 +791,8 @@ export interface RealtimeConfig {
   weatherFreeSourceMigration?: 1;
   weatherFreeSource?: import('./utils/weatherSources').FreeWeatherSource;
   weatherCities?: Record<string, string>; // Per-character override; missing/blank inherits weatherCity.
+    weatherPlaceName?: string; // 用戶所在地的虛擬地名，空白就用真實城市名
+    weatherFollowLocation?: boolean; // 真實定位查到城市時，同步成 weatherCity
     weatherCity: string;    // 城市名（如 "北京"、"Beijing"）
 
   // 新闻配置
@@ -3204,6 +3206,8 @@ export interface MemoryPalaceWaterlineConfig {
 }
 
 export interface CharacterProfile {
+  /** 角色自己所在地的天氣（實際城市＋可選虛擬地名）；沒設就跟以前一樣只有用戶那邊的天氣。 */
+  ownWeather?: import('./utils/characterWeather').OwnWeather;
   /** 私聊裡 LINE 訊息怎麼畫：折疊（預設）、隱藏或完整顯示。只是本機呈現偏好，分享角色時不帶。 */
   lineChatDisplay?: import('./utils/lineChatDisplay').LineChatDisplay;
   /** 世界認知編輯器第一期 A（T-27）：本地表單＋範圍預覽，尚未接入生成。分享角色時不帶。 */

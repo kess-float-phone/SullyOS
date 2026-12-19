@@ -2662,6 +2662,7 @@ export const amsgHooks = {
     const worldArgs = {
       charId,
       toolConfig,
+      ownWeather: toolPack.ownWeather,
       userName: pack.targetName,
       timeAwarenessEnabled: toolPack.timeAwarenessEnabled,
       tzId: pack.tzId,

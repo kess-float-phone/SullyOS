@@ -1936,6 +1936,7 @@ const MessageItem = React.memo(({
     if (m.type === 'music_card' && m.metadata?.song) {
         const song = m.metadata.song as { songId: number; name: string; artists: string; albumPic: string };
         const intent = (m.metadata.intent || 'join') as 'join' | 'add' | 'join_and_add' | 'invite';
+        const inviting = intent === 'invite' && m.metadata.status !== 'accepted';
         const isTogether = intent !== 'add';
         const addedTo = m.metadata.addedToPlaylistTitle as string | undefined;
 
@@ -2006,9 +2007,9 @@ const MessageItem = React.memo(({
                         <div className="relative mt-0.5 text-center text-[11px]"
                             style={{ color: '#5a49a8', fontFamily: `'Noto Serif','Georgia',serif` }}>
                             <span className="font-medium">你</span>
-                            <span className="mx-1.5 opacity-50">{intent === 'invite' ? '邀' : '×'}</span>
+                            <span className="mx-1.5 opacity-50">{inviting ? '邀' : '×'}</span>
                             <span className="font-medium">{charName || 'Ta'}</span>
-                            {intent === 'invite' && <span className="ml-1.5">一起聽</span>}
+                            {inviting && <span className="ml-1.5">一起聽</span>}
                             {intent === 'join_and_add' && (
                                 <span className="ml-1.5 text-[9px] px-1.5 py-0.5 rounded-full align-middle"
                                     style={{ background: 'rgba(195,178,255,0.3)', color: '#7a5db0', border: '1px solid rgba(195,178,255,0.5)' }}>

@@ -366,8 +366,8 @@ const loadLocalTimelyBlocks = async (
 ): Promise<{ realtimeWorldBlock: string; userHoliday: string }> => {
   const cfg = weatherForCharacter(realtimeConfig || defaultRealtimeConfig, char.id);
   const timeAware = char.timeAwarenessEnabled !== false;
-  const [weather, news, userHoliday] = await Promise.all([
-    cfg.weatherEnabled ? RealtimeContextManager.fetchWeather(cfg).catch(() => null) : null,
+  const [[weather, ownWeather], news, userHoliday] = await Promise.all([
+    cfg.weatherEnabled ? RealtimeContextManager.fetchWeatherPair(cfg, char.ownWeather).catch(() => [null, null]) : [null, null],
     cfg.newsEnabled ? RealtimeContextManager.fetchNews(cfg).catch(() => []) : [],
     // 与私聊同一份取法（设备时区），只是按模板的「现在」取，和角色那边的节日同一个时刻。
     timeAware && cfg.userHolidays?.enabled
@@ -379,6 +379,7 @@ const loadLocalTimelyBlocks = async (
     realtimeWorldBlock: renderRealtimeWorldBlock({
       specialDates: timeAware ? checkSpecialDates(pack.tzId, nowMs) : [],
       weather,
+      ownWeather,
       news: pickRandomNews(news, REALTIME_NEWS_PICK_COUNT),
     }),
     userHoliday,

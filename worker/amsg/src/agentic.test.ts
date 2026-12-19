@@ -124,6 +124,17 @@ describe('processLLMRound — 数据标签 tool-request 与跨轮累积', () => 
     ]);
   });
 
+  it('工具轮已经答完、拿到结果又从头答一遍 → 只推一份回复', () => {
+    const state = createFireSessionState();
+    processLLMRound(state, '玄關旁邊的木頭抽屜裡。\n今天在 LINE 上你才說過。\n出門前記得拿。[[RECALL: 2026-12]]', build);
+    const decision = processLLMRound(state, '玄關旁邊的木頭抽屜。\n你今天在 LINE 上才跟我說過，忘了？\n出門前記得先拿好。', build);
+    expect(decision.decision).toBe('finish');
+    if (decision.decision !== 'finish') return;
+    expect(decision.pushPayloads.map((p) => p.message)).toEqual([
+      '玄關旁邊的木頭抽屜。', '你今天在 LINE 上才跟我說過，忘了？', '出門前記得先拿好。',
+    ]);
+  });
+
   it('tool-request 轮旁白里的副作用标签也被结构化累积，finish 时挂上', () => {
     const state = createFireSessionState();
 

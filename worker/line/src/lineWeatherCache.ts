@@ -5,6 +5,8 @@
  * 只用免費源（不經手 OpenWeatherMap Key）；呼叫方只在她本人的 1 對 1 呼叫。
  */
 import { fetchWeatherWithFallback, normalizeFreeWeatherSource, renderRealtimeWorldBlock } from '../../../utils/realtimeWorldCore';
+import { cleanOwnWeather, nameWeatherPlace } from '../../../utils/characterWeather';
+import type { WeatherData } from '../../../utils/realtimeWorldCore';
 import type { SqlExecutor } from './db';
 import type { LineSnapshot } from './types';
 
@@ -15,9 +17,10 @@ const FALLBACK_MAX_AGE_MS = 3 * 60 * 60_000;
 /** LINE 回覆還要等模型，取數最多等這麼久，拉不到就這輪不帶。 */
 const FETCH_BUDGET_MS = 5_000;
 
+interface Reading { data: WeatherData; fetchedAt: number; maxAge: number }
 /** 只放在這個 isolate 的記憶體，不寫 D1（正式結構不為快取加表）。isolate 換掉就重取一次。 */
 const MAX_ENTRIES = 50;
-const caches = new WeakMap<object, Map<string, { text: string; fetchedAt: number }>>();
+const caches = new WeakMap<object, Map<string, Reading>>();
 
 const withBudget = async <T>(job: Promise<T>, fallback: T): Promise<T> => {
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -26,7 +29,24 @@ const withBudget = async <T>(job: Promise<T>, fallback: T): Promise<T> => {
   } finally { if (timer !== undefined) clearTimeout(timer); }
 };
 
-const asWeather = (text: string, fetchedAt: number, maxAge: number): Weather => ({ text, fetchedAt, expiresAt: fetchedAt + maxAge });
+/** 一個城市的讀數：記憶體快取或現取，取不到時舊讀數撐到期限。 */
+async function readCity(db: SqlExecutor, city: string, freeSource: ReturnType<typeof normalizeFreeWeatherSource>, now: number): Promise<Reading | undefined> {
+  if (!city) return undefined;
+  const key = JSON.stringify([city, freeSource]);
+  let cache = caches.get(db);
+  if (!cache) caches.set(db, cache = new Map());
+  const cached = cache.get(key);
+  if (cached && now - cached.fetchedAt < TTL_MS && cached.fetchedAt <= now) return { ...cached, maxAge: TTL_MS };
+  const data = await withBudget(fetchWeatherWithFallback(city, undefined, freeSource), null);
+  if (data) {
+    if (cache.size >= MAX_ENTRIES) cache.clear();
+    const fresh = { data, fetchedAt: now, maxAge: TTL_MS };
+    cache.set(key, fresh);
+    return fresh;
+  }
+  return cached && cached.fetchedAt <= now && now - cached.fetchedAt <= FALLBACK_MAX_AGE_MS
+    ? { ...cached, maxAge: FALLBACK_MAX_AGE_MS } : undefined;
+}
 
 /** 快照的 weatherText 還有效就用它；否則看 weatherSource 取記憶體快取或現取。設定關掉（快照沒有 weatherSource）就不取。 */
 export async function resolveLineWeather(db: SqlExecutor, snapshot: LineSnapshot, now: number): Promise<Weather | undefined> {
@@ -34,24 +54,19 @@ export async function resolveLineWeather(db: SqlExecutor, snapshot: LineSnapshot
   if (fromApp && Number(fromApp.expiresAt) > now && Number(fromApp.fetchedAt) <= now + 60_000) return fromApp;
   const source = snapshot.weatherSource;
   const city = typeof source?.city === 'string' ? source.city.trim().slice(0, 100) : '';
-  if (!city) return undefined;
+  const own = cleanOwnWeather(source?.own);
+  if (!city && !own) return undefined;
   const freeSource = normalizeFreeWeatherSource(source?.freeSource);
-  const key = JSON.stringify([city, freeSource]);
   try {
-    let cache = caches.get(db);
-    if (!cache) caches.set(db, cache = new Map());
-    const cached = cache.get(key);
-    if (cached && now - cached.fetchedAt < TTL_MS && cached.fetchedAt <= now) return asWeather(cached.text, cached.fetchedAt, TTL_MS);
-    const fresh = await withBudget(fetchWeatherWithFallback(city, undefined, freeSource), null);
-    const text = fresh ? renderRealtimeWorldBlock({ weather: fresh }).trim().slice(0, 1000) : '';
-    if (text) {
-      if (cache.size >= MAX_ENTRIES) cache.clear();
-      cache.set(key, { text, fetchedAt: now });
-      return asWeather(text, now, TTL_MS);
-    }
-    if (cached && cached.fetchedAt <= now && now - cached.fetchedAt <= FALLBACK_MAX_AGE_MS) {
-      return asWeather(cached.text, cached.fetchedAt, FALLBACK_MAX_AGE_MS);
-    }
+    const [hers, his] = await Promise.all([readCity(db, city, freeSource, now), readCity(db, own?.city || '', freeSource, now)]);
+    const used = [hers, his].flatMap(item => item ? [item] : []);
+    if (!used.length) return undefined;
+    const text = renderRealtimeWorldBlock({
+      weather: nameWeatherPlace(hers?.data ?? null, source?.name),
+      ownWeather: nameWeatherPlace(his?.data ?? null, own?.name),
+    }).trim().slice(0, 1000);
+    const fetchedAt = Math.min(...used.map(item => item.fetchedAt));
+    if (text) return { text, fetchedAt, expiresAt: Math.min(...used.map(item => item.fetchedAt + item.maxAge)) };
   } catch (error) {
     console.warn('[sullyos-line] weather unavailable', String((error as Error)?.message || error).slice(0, 120));
   }

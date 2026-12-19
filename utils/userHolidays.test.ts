@@ -21,6 +21,24 @@ describe('用户所在地节假日', () => {
         expect(await getUserHolidayReminder({ ...china, enabled: false })).toBe('');
         expect(fetcher).not.toHaveBeenCalled();
     });
+    it('台灣官方辦公日曆表 2026／2027 離線可用，名稱顯示台灣', async () => {
+        const fetcher = vi.fn(); vi.stubGlobal('fetch', fetcher);
+        const tw: UserHolidayConfig = { enabled: true, countryCode: 'TW', timeZone: 'Asia/Taipei' };
+        const on = (day: string) => getUserHolidayReminder(tw, undefined, Date.parse(`${day}T04:00Z`));
+        expect(await on('2026-12-25')).toContain('台灣 2026-12-25 为行憲紀念日公共假期');
+        expect(await on('2026-10-09')).toContain('補假');
+        expect(await on('2027-02-05')).toContain('農曆除夕');
+        expect(await on('2026-12-24')).toBe('');
+        expect(getCachedUserHolidayReminder(undefined, tw, Date.parse('2027-01-01T04:00Z'))).toContain('開國紀念日');
+        expect(fetcher).not.toHaveBeenCalled();
+    });
+    it('台灣其他年份：只收整年資料，留名目放假日與週末補班', () => {
+        const year = Array.from({ length: 365 }, (_, i) => { const d = new Date(Date.UTC(2025, 0, 1 + i)); return { date: d.toISOString().slice(0, 10).replaceAll('-', ''), week: '日一二三四五六'[d.getUTCDay()], isHoliday: [0, 6].includes(d.getUTCDay()), description: '' }; });
+        year[0] = { ...year[0], isHoliday: true, description: '開國紀念日' };
+        const saturday = year.findIndex(d => d.date === '20250208'); year[saturday] = { ...year[saturday], isHoliday: false };
+        expect(parseHolidayCalendar('TW', 2025, year, 1)?.days).toEqual([{ date: '2025-01-01', name: '開國紀念日', off: true }, { date: '2025-02-08', name: '補行上班', off: false }]);
+        expect(parseHolidayCalendar('TW', 2025, year.slice(1), 1)).toBeNull();
+    });
     it('使用用户日历日，与角色和服务器的日历日无关', async () => {
         const at = Date.parse('2026-09-24T17:00Z');
         expect(await getUserHolidayReminder(china, undefined, at)).toContain('2026-09-25');

@@ -57,6 +57,7 @@ export default function UserHolidaySettings({ value, onChange }: { value: UserHo
             </div>}
             <p className="text-[10px] text-amber-800/60">{value.countryCode === 'MY'
                 ? '馬來西亞使用 Malaysia Holiday API 整理的政府公告資料。建議選擇州屬以顯示當地假期；僅提醒資料來源已收錄的日期，不自行推算補假或臨時安排。'
+                : value.countryCode === 'TW' ? '台灣使用行政院人事行政總處公布的辦公日曆表，含補假；教師節等只有部分人放假的日子也以此為準。'
                 : '中國年度安排據國務院公告整理，其他國家／地區使用 Nager.Date；未選地區時不包含僅在部分地區適用的假期。'}</p>
         </>}
     </section>;

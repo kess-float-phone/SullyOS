@@ -67,7 +67,7 @@ import {
   verifyLineSignature,
   type ParsedLineEvent,
 } from './line-protocol';
-import { activeListeningSong, buildLineCharacterRequest, type ContextMessage } from './context';
+import { activeListeningSong, buildLineCharacterRequest, buildPublicGroupRequest, type ContextMessage } from './context';
 import { buildDialogueRequestBody, callLineChat, LlmError } from './llm';
 import { ensureProviderBindingPolicy, LineProviderError, readLineProvider, validateLineProvider, writeLineProvider } from './provider';
 import { analyseIncomingMedia, extractThreadsUrl } from './media';
@@ -77,7 +77,7 @@ import { resolveLineWeather } from './lineWeatherCache';
 import { deriveActivityScope, ensureActivitySchema, pruneActivityTimeline, readActivityFacts } from './activity-store';
 import { protectSchema } from './schemaGuard';
 import {
-  activeOwner, activityEnabled, activityLineRoute, groupActivityMessages,
+  activeOwner, activityEnabled, activityLineRoute,
   handleLineActivity, recoverConfirmedLineActivity, sendBurstWithActivity, type TimelineProcessResult,
 } from './activity-line-adapter';
 import { listVerifiedOwnerDmOutbox, readVerifiedOwnerDmHistory, withoutReplayTombstones } from './activity-line-history';
@@ -550,17 +550,20 @@ export const processBurstRows = async (
     const chatKind = rowChatKind(primary);
     const targetId = route?.targetId ?? primary.target_id ?? primary.user_id;
     for (const row of rows) {
-      if (ownerUserId && row.user_id === ownerUserId) continue;
+      const isOwner = !!ownerUserId && row.user_id === ownerUserId;
+      // 活動時間線模式：她也用群裡看得到的 LINE 名稱，不帶快照裡的名字。
+      if (isOwner && !route) continue;
       if (displayNames.has(row.user_id)) continue;
       const name = await fetchSenderDisplayName(env, targetId, row.user_id, chatKind, fetchFn);
       if (name) {
         displayNames.set(row.user_id, name);
-        await setSenderName(env.DB, row.id, name, now()).catch(() => {});
+        if (!isOwner) await setSenderName(env.DB, row.id, name, now()).catch(() => {});
       }
     }
   }
+  const ownerLabel = route ? displayNames.get(ownerUserId ?? '') || '使用者' : snapshot.user.name || 'Kess';
   const labelOf = (row: InboxRow): string | null =>
-    isGroup ? speakerLabel(row.user_id, ownerUserId, route ? '擁有者' : snapshot.user.name || 'Kess', displayNames) : null;
+    isGroup ? speakerLabel(row.user_id, ownerUserId, ownerLabel, displayNames) : null;
   const labeledSummary = (row: InboxRow, summary: string): string => {
     const label = labelOf(row);
     return label ? `${label}：${summary}` : summary;
@@ -657,7 +660,7 @@ export const processBurstRows = async (
     : route || cutover !== undefined ? [] : snapshot.recentMessages;
   const incoming: ContextMessage[] = userContents.map(content => ({ role: 'user', content }));
   const messages = route?.origin === 'line_group'
-    ? groupActivityMessages(env, incoming)
+    ? buildPublicGroupRequest(snapshot, incoming, { ownerLabel, publicNote: env.LINE_ACTIVITY_GROUP_PERSONA })
     : buildLineCharacterRequest({
       ...snapshot, recentMessages: dmHistory,
       // Date-proven memory reaches the owner's own 1:1 prompt only, never a group or room.

@@ -62,12 +62,12 @@ function button(label: string): HTMLButtonElement {
 }
 
 describe('T-38 跨 App YouTube 浮動播放器', () => {
-  it('其他 App（含桌面）播中自動精簡控制列 356 靠右，不隱藏', async () => {
+  it('其他 App（含桌面）播中自動縮成 200 的角落小窗靠右，不隱藏', async () => {
     for (const app of [AppID.Launcher, AppID.Journal, AppID.Bank]) {
       osStub.activeApp = app;
       await renderPlayer();
       expect(surface().dataset.youtubePlayerMode).toBe('slim');
-      expect(surface().style.width).toContain('356px');
+      expect(surface().style.width).toContain('200px');
       expect(surface().className).toContain('right-3');
     }
   });
@@ -136,6 +136,26 @@ describe('T-38 跨 App YouTube 浮動播放器', () => {
     await fire('pointermove', 300, 500, play);
     await fire('pointerup', 300, 500, play);
     expect(surface().style.left).toBe('23px');
+  });
+
+  it('小窗和展開版上方都有拖曳條；展開再收回，小窗回到原本的位置', async () => {
+    osStub.activeApp = AppID.Chat;
+    localStorage.setItem('youtubeMiniPlayer.pos.v1', JSON.stringify({ x: 160, y: 300 }));
+    await renderPlayer();
+    const wrap = surface();
+    const size = () => (wrap.dataset.youtubePlayerMode === 'floating' ? 351 : 200);
+    const rect = (left: number, top: number, width: number, height: number) => ({ left, top, right: left + width, bottom: top + height, width, height, x: left, y: top, toJSON: () => ({}) }) as DOMRect;
+    (wrap.parentElement as HTMLElement).getBoundingClientRect = () => rect(0, 0, 375, 667);
+    wrap.getBoundingClientRect = () => rect(parseFloat(wrap.style.left) || 0, parseFloat(wrap.style.top) || 0, size(), 260);
+    const strip = () => el.querySelector('[data-youtube-host]')!.previousElementSibling as HTMLElement;
+    expect(strip().hasAttribute('data-youtube-drag-handle')).toBe(true);
+    await act(async () => { button('展開浮動播放器').click(); });
+    expect(wrap.style.left).toBe('16px');
+    const fire = async (type: string, x: number, y: number) => { await act(async () => { strip().dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 1, clientX: x, clientY: y })); }); };
+    await fire('pointerdown', 100, 310); await fire('pointermove', 100, 210); await fire('pointerup', 100, 210);
+    expect(wrap.style.top).toBe('200px');
+    await act(async () => { button('收合成精簡控制列').click(); });
+    expect([wrap.style.left, wrap.style.top]).toEqual(['160px', '200px']);
   });
 
   it('通話中非一起聽 hidden；一起聽期間 compact 不套 hidden', async () => {
