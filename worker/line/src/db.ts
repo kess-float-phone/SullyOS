@@ -119,6 +119,11 @@ export const newClaimId = (): string => {
 
 const ensuredDbs = new WeakMap<object, boolean>();
 
+/** 舊設定列還沒有 memory_epoch 時，讀取端一律用這個固定值（不寫回資料庫）。 */
+export const UNSET_MEMORY_EPOCH = '0'.repeat(32);
+/** 回覆目標：target_id 是後補欄位，舊列為 NULL，代表私訊本人。 */
+const rowTarget = 'COALESCE(target_id, user_id)';
+
 export const ensureSchema = async (db: SqlExecutor): Promise<void> => {
   // 同一個 D1 連線只建一次表：每次請求都重跑 10 句 DDL 會讓 webhook
   // 回 200 變慢，LINE 的 Verify 逾時就是這樣來的。WeakMap 以 db 實例
@@ -160,8 +165,8 @@ export const ensureSchema = async (db: SqlExecutor): Promise<void> => {
       if (!/duplicate column/i.test(String((error as Error)?.message || error))) throw error;
     }
   }
-  // 舊列回填：沒有 target_id 的列一律是私訊，目標就是傳訊者本人。
-  await db.prepare(`UPDATE line_inbox SET target_id = user_id WHERE target_id IS NULL`).bind().run();
+  // 啟動只加表、加欄、加索引，不改任何既有資料列（正式 D1 的規矩）。沒有 target_id 的舊列
+  // 一律是私訊，讀取時以 user_id 補上（見 rowTarget）。
   try { await db.prepare('ALTER TABLE line_sync_outbox ADD COLUMN audience TEXT').bind().run(); }
   catch (error) {
     if (!/duplicate column/i.test(String((error as Error)?.message || error))) throw error;
@@ -172,10 +177,6 @@ export const ensureSchema = async (db: SqlExecutor): Promise<void> => {
   await db.prepare(
     `CREATE INDEX IF NOT EXISTS idx_line_inbox_processing ON line_inbox(status, claim_expires_at) WHERE status = 'processing'`,
   ).bind().run();
-  await db.prepare(
-    `INSERT OR IGNORE INTO line_bot_config (id, owner_user_id, whitelist, character_id, enabled, updated_at)
-     VALUES ('default', NULL, '[]', NULL, 1, ?)`,
-  ).bind(Date.now()).run();
   for (const column of ['line_bot_config ADD COLUMN memory_epoch TEXT',
     'line_sync_outbox ADD COLUMN memory_text TEXT', 'line_sync_outbox ADD COLUMN verified_kind TEXT',
     'line_sync_outbox ADD COLUMN memory_scope TEXT', 'line_sync_outbox ADD COLUMN memory_replay_source TEXT',
@@ -184,7 +185,12 @@ export const ensureSchema = async (db: SqlExecutor): Promise<void> => {
     try { await db.prepare('ALTER TABLE ' + column).bind().run(); }
     catch (error) { if (!/duplicate column/i.test(String(error))) throw error; }
   }
-  await db.prepare('UPDATE line_bot_config SET memory_epoch = lower(hex(randomblob(16))) WHERE memory_epoch IS NULL').bind().run();
+  // 新庫才會插入這一列，同時給它 memory_epoch。既有的列不動：沒有 epoch 的舊列讀取時視為
+  // UNSET_MEMORY_EPOCH，換擁有者或角色時才照常換成隨機值。
+  await db.prepare(
+    `INSERT OR IGNORE INTO line_bot_config (id, owner_user_id, whitelist, character_id, enabled, updated_at, memory_epoch)
+     VALUES ('default', NULL, '[]', NULL, 1, ?, lower(hex(randomblob(16))))`,
+  ).bind(Date.now()).run();
   ensuredDbs.set(db as object, true);
 };
 
@@ -207,7 +213,7 @@ export const getBotConfig = async (db: SqlExecutor): Promise<BotConfig> => {
     if (Array.isArray(parsed)) whitelist = parsed.filter((v): v is string => typeof v === 'string');
   } catch { whitelist = []; }
   return {
-    memory_epoch: row.memory_epoch,
+    memory_epoch: row.memory_epoch ?? UNSET_MEMORY_EPOCH,
     owner_user_id: row.owner_user_id ?? null,
     whitelist,
     character_id: row.character_id ?? null,
@@ -286,7 +292,7 @@ export interface InboxRow {
    *  單則訊息也寫自己的 id；未分組（舊列）為 null。 */
   burst_id: string | null;
   /** 回覆目標：私訊＝user_id；群組／聊天室＝groupId／roomId（Push 發到這裡）。
-   *  舊列遷移時由 ensureSchema 回填為 user_id；新列由 toInboxRow 寫入。 */
+   *  舊列可能為 NULL，讀取時視同 user_id；新列由 toInboxRow 寫入。 */
   target_id: string | null;
   /** 傳訊者顯示名稱（群組 speaker 標示用；抓不到時為 null）。 */
   sender_name: string | null;
@@ -509,7 +515,7 @@ export const listPendingBurstChainCandidates = async (
 ): Promise<InboxRow[]> => {
   const { results } = await db.prepare(
     `SELECT * FROM line_inbox
-     WHERE target_id = ? AND status = 'pending' AND event_type = 'message'
+     WHERE ${rowTarget} = ? AND status = 'pending' AND event_type = 'message'
        AND reply_attempts < ?
        AND event_timestamp_ms >= ?
      ORDER BY event_timestamp_ms ASC LIMIT ?`,
@@ -533,7 +539,7 @@ export const hasRecentGroupActivity = async (
 ): Promise<boolean> => {
   const row = await db.prepare(
     `SELECT id FROM line_inbox
-     WHERE target_id = ? AND status IN ('pending', 'processing', 'done')
+     WHERE ${rowTarget} = ? AND status IN ('pending', 'processing', 'done')
        AND event_timestamp_ms >= ? AND event_timestamp_ms <= ?
      LIMIT 1`,
   ).bind(targetId, ts - windowMs, ts + windowMs).first<{ id: string }>();

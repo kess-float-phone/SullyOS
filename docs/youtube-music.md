@@ -63,8 +63,8 @@ start-seconds 入口，留待以后。
 **播放器必须保持可见，影片视窗至少 200×200 CSS px**：不能藏起来只放背景音、
 不能拆音频视频、不能挡广告。音乐页与聊天共用一个在 `PhoneShell` 固定挂载的
 `YoutubeMiniPlayer` 宿主（`registerYoutubePlayerContainer(el)`）；导航不搬动 iframe，
-音乐页只预留空间。音乐页和聊天切换时，只要宿主仍在前景且尺寸足够，就持续使用同一播放实例。音樂 App 以子視圖信號（`utils/musicPlayerSurface.ts`）告訴宿主目前頁面：播放主頁全寬，其他子視圖（搜尋／連線設定／本機／YouTube 連接／角色歌單／我的歌單）與聊天室精簡收合——寬度收至 200 下限、控制列只留播放／暫停、標題與關閉，影片不縮小不隱藏；各子視圖預留 246px 避免遮擋，搜尋／本機頁的切歌控制走頁內既有 MiniPlayer。浮動播放器 UI（T-51）：16:9 影片在 200×200 收合槽上下各約 44px 黑邊，標題疊上黑邊、圖示控制列疊下黑邊，卡片總高由 242 收回 200（影片槽仍 200×200 不縮）；聊天室播放器上緣下移到 chrome-top+104 避開頂欄與 token 用量，訊息區頂部預留 244px，訊息捲到最上不被蓋住。
-跨 App 持續播放（T-38）：切到糯米內部其他 App（含桌面）時，宿主以同一精簡收合形態浮動在右上（200×200 可見），單獨聽歌與一起聽都不中斷、不搬 iframe；其他 App 不逐頁預留空間，播放器浮動覆蓋、可捲動避開。暫停時可在其他 App 手動「收合」成細條（只留標題＋播放＋關閉，影片已暫停拆卸、記斷點），細條點「播放」先展開再從斷點續播；播中永遠維持 200×200 可見，不會自動收合。通話中沿「不打擾」慣例隱藏＝暫停，但一起聽期間不套用隱藏。點 × 一律真的停掉並清掉目前這首。
+音乐页只预留空间。音乐页和聊天切换时，只要宿主仍在前景且尺寸足够，就持续使用同一播放实例。音樂 App 以子視圖信號（`utils/musicPlayerSurface.ts`）告訴宿主目前頁面：播放主頁全寬，其他子視圖（搜尋／連線設定／本機／YouTube 連接／角色歌單／我的歌單）精簡控制列；各子視圖預留 246px 避免遮擋，搜尋／本機頁的切歌控制走頁內既有 MiniPlayer。浮動播放器（T-51 重修，實機驗收不通過後改版）：舊 200×200 正方形 compact 讓 16:9 影片上下黑邊各約 43.75px、播中無收合入口、離開音樂 App 也看不出切換。現分兩級且高度都守 200 下限（真正的細條會拆 iframe 暫停，違反不中斷播放，故精簡在寬度不在高度）：精簡控制列 260×200（黑邊各約 26.9px），浮動窗 320×200（黑邊各約 10px）；加寬的代價是橫向遮擋變多，故預設精簡列、手動展開才用浮動窗。控制列一律放在影片槽下方：YouTube Required Minimum Functionality 不准任何元素疊在嵌入播放器前面（含黑邊與控制列），所以不疊進黑邊。兩者皆可拖曳（影片下方控制列空白處為把手，iframe 本體跨來源收不到 pointer 事件；按鈕不啟動拖曳，位置夾在外殼可視範圍並存 localStorage `youtubeMiniPlayer.pos.v1`，裝置狀態不進備份，比照 GlobalMiniPlayer），可互相收合／展開且不卸載 iframe、不中斷播放。聊天室精簡列上緣下移到 chrome-top+104 避開頂欄與 token 用量，訊息區頂部預留 286px（含影片下方控制列），訊息捲到最上不被蓋住；拖走後預留仍在（保守空間，避免訊息跳動）。
+跨 App 持續播放（T-38＋T-51 重修）：切到糯米內部其他 App（含桌面／聊天）時自動切換為精簡控制列（重置手動展開），回音樂播放主頁恢復全寬，單獨聽歌與一起聽都不中斷、不搬 iframe；其他 App 不逐頁預留空間，播放器浮動覆蓋、可拖曳避開。暫停時可再手動「收合成細條」（只留標題＋播放＋關閉，影片已暫停拆卸、記斷點），細條點「播放」或展開鈕先展開精簡列再從斷點續播；播中永遠維持至少 200×200 可見，不會自動收合成細條。通話中沿「不打擾」慣例隱藏＝暫停，但一起聽期間不套用隱藏。點 × 一律真的停掉並清掉目前這首。
 锁屏／切后台，或键盘／视窗导致空间不足时，停止并移除 iframe，保留曲目和
 可取得的进度；恢复可见后不会自动播放。拆掉时的进度记在适配器的续播锚点 `resumeAtSec`：
 拆掉期间 `getCurrentTime()` 回传它（进度条、歌词和角色看到的位置都停在断点，不归 0），
@@ -140,8 +140,12 @@ ListeningSession {
   （`utils/listenTogether.ts` 的 `buildListenTogetherHint`、`ContextBuilder.buildMusicActionGuide`）。
 - **角色发起**：模型发出 `[[MUSIC_ACTION:join]]` 标签，或调 `music_invite_listening`
   工具 → `__musicHooks.joinListeningTogether(charId)` → `addListeningPartner(charId)`。
-  角色自己放的歌（`music_search_and_play` / `music_play`）经 `listenTogetherOnTrack`：
-  那首成为目前歌曲才加入（切歌清名单之后），已经在放就直接加入、不重播；同样留一张「一起听」卡。
+  角色自己挑的歌（`music_search_and_play` / `music_play`）**不直接放**：手机浏览器（iOS Safari／PWA）
+  拦下没有点击的有声播放（IFrame API `onAutoplayBlocked`），模型回覆里放歌在手机上只会卡在暂停。
+  执行器只回 `offeredTrack`，聊天里留一张「他挑了这首」卡（`components/chat/ListenOfferCard.tsx`，
+  `music_card` 的 `intent: 'offer'`）：她按「一起听」在点击里开播，再经 `listenTogetherOnTrack`
+  在那首成为目前歌曲时加入；按「不要这首」写回 `offerDeclined`，并 `noteMusicActionMiss` 让角色下一轮知道。
+  她这一轮亲口邀一起听（`asksToListenTogether`）时，提示词要角色真的出指令或婉拒，并写明是隔着手机线上一起听。
   prompt 里写的是「绝大多数时候什么都不做」，所以角色很少主动加入；想一起听就点
   播放页的邀请按钮，或在私聊里直接说。两条路都会留一张「一起听」卡；已经在一起听的
   角色不会再刷第二张卡。
@@ -307,7 +311,7 @@ iOS 上首次播放仍需用户点一下（自动播放限制），切出音乐 
 - `utils/musicListenTogether.test.ts`：收歌单守门、join/add 指南分支、一起听反应邀请、氛围位置行。
 - `utils/listenTogether.test.ts`：没歌／看不到歌名时的一起听提示、没做成的动作下一轮更正、不重复出卡、工具加入留卡、角色自己放歌出卡／放不起来要更正、请她挑歌；歌单歌曲列表与 Apple Music 只请她挑。
 - `utils/listenTogetherPendingInvite.test.ts`：没歌时按一起听，选好歌才邀请、只邀一次；角色请她挑歌或自己放歌时，那首成为目前歌曲才加入（不算她邀请的）。
-- `utils/musicTools.test.ts`：各工具的校验、代码块提取、执行器的状态流转；角色自己挑歌放（搜尋後直接放、放搜到的或歌單裡的）、請她挑歌、Apple Music 不替她放。
+- `utils/musicTools.test.ts`：各工具的校验、代码块提取、执行器的状态流转；角色自己挑歌（只出卡不直接放、挑搜到的或歌單裡的）、請她挑歌、Apple Music 不替她放。
 - `worker/youtubeSearch.test.ts`：代理路由的参数、Key 来源、归一化、边缘缓存。
 - `utils/backupSecrets.test.ts`：`sully_music_cfg_v1` 导出时去掉 `youtubeApiKey`、留住其余设置。
 - `utils/youtubeOAuth.test.ts`：Token Model 只带 Client ID 与唯读范围要 token（不带 secret）、点击当下就开授权、没填 ID 不开窗、取消／没勾范围／彈窗被挡或关掉／Client ID 错各自回报。

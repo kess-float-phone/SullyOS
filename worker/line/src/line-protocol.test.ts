@@ -7,6 +7,7 @@ import {
   buildReplyPayload,
   isLineSenderAllowed,
   LINE_REPLY_MAX_CHARS,
+  mentionsBot,
   mentionsHim,
   parseLineWebhookBody,
   shouldAutoLockOwner,
@@ -213,6 +214,20 @@ describe('payloads', () => {
       to: 'U111',
       messages: [{ type: 'text', text: 'hi' }],
     });
+  });
+});
+
+describe('mentionsBot', () => {
+  const ev = (text: string, mentionees?: Array<{ type?: string; isSelf?: boolean }>) =>
+    ({ text, raw: { type: 'message' as const, message: { type: 'text', text, ...(mentionees ? { mention: { mentionees } } : {}) } } });
+  it('名字或官方 @bot（isSelf）都算', () => {
+    expect(mentionsBot(ev('以晝你看'))).toBe(true);
+    expect(mentionsBot(ev('@小助理 你看', [{ type: 'user', isSelf: true }]))).toBe(true);
+  });
+  it('@ 別人、@all 或沒 @ 都不算', () => {
+    expect(mentionsBot(ev('@阿明 你看', [{ type: 'user', isSelf: false }]))).toBe(false);
+    expect(mentionsBot(ev('@All 開會', [{ type: 'all' }]))).toBe(false);
+    expect(mentionsBot(ev('今天天氣真好'))).toBe(false);
   });
 });
 

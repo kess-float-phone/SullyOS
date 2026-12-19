@@ -211,6 +211,8 @@ var newClaimId = () => {
   return `claim-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 };
 var ensuredDbs = /* @__PURE__ */ new WeakMap();
+var UNSET_MEMORY_EPOCH = "0".repeat(32);
+var rowTarget = "COALESCE(target_id, user_id)";
 var ensureSchema = async (db) => {
   if (ensuredDbs.has(db)) return;
   for (const statement of SCHEMA_STATEMENTS) {
@@ -243,7 +245,6 @@ var ensureSchema = async (db) => {
       if (!/duplicate column/i.test(String(error?.message || error))) throw error;
     }
   }
-  await db.prepare(`UPDATE line_inbox SET target_id = user_id WHERE target_id IS NULL`).bind().run();
   try {
     await db.prepare("ALTER TABLE line_sync_outbox ADD COLUMN audience TEXT").bind().run();
   } catch (error) {
@@ -252,10 +253,6 @@ var ensureSchema = async (db) => {
   await db.prepare(
     `CREATE INDEX IF NOT EXISTS idx_line_inbox_processing ON line_inbox(status, claim_expires_at) WHERE status = 'processing'`
   ).bind().run();
-  await db.prepare(
-    `INSERT OR IGNORE INTO line_bot_config (id, owner_user_id, whitelist, character_id, enabled, updated_at)
-     VALUES ('default', NULL, '[]', NULL, 1, ?)`
-  ).bind(Date.now()).run();
   for (const column of [
     "line_bot_config ADD COLUMN memory_epoch TEXT",
     "line_sync_outbox ADD COLUMN memory_text TEXT",
@@ -271,7 +268,10 @@ var ensureSchema = async (db) => {
       if (!/duplicate column/i.test(String(error))) throw error;
     }
   }
-  await db.prepare("UPDATE line_bot_config SET memory_epoch = lower(hex(randomblob(16))) WHERE memory_epoch IS NULL").bind().run();
+  await db.prepare(
+    `INSERT OR IGNORE INTO line_bot_config (id, owner_user_id, whitelist, character_id, enabled, updated_at, memory_epoch)
+     VALUES ('default', NULL, '[]', NULL, 1, ?, lower(hex(randomblob(16))))`
+  ).bind(Date.now()).run();
   ensuredDbs.set(db, true);
 };
 var getBotConfig = async (db) => {
@@ -287,7 +287,7 @@ var getBotConfig = async (db) => {
     whitelist = [];
   }
   return {
-    memory_epoch: row.memory_epoch,
+    memory_epoch: row.memory_epoch ?? UNSET_MEMORY_EPOCH,
     owner_user_id: row.owner_user_id ?? null,
     whitelist,
     character_id: row.character_id ?? null,
@@ -473,7 +473,7 @@ var setBurstId = async (db, id, claimId, burstId, nowMs4) => {
 var listPendingBurstChainCandidates = async (db, targetId, anchorTs, windowMs, limit = 10) => {
   const { results } = await db.prepare(
     `SELECT * FROM line_inbox
-     WHERE target_id = ? AND status = 'pending' AND event_type = 'message'
+     WHERE ${rowTarget} = ? AND status = 'pending' AND event_type = 'message'
        AND reply_attempts < ?
        AND event_timestamp_ms >= ?
      ORDER BY event_timestamp_ms ASC LIMIT ?`
@@ -483,7 +483,7 @@ var listPendingBurstChainCandidates = async (db, targetId, anchorTs, windowMs, l
 var hasRecentGroupActivity = async (db, targetId, ts, windowMs) => {
   const row = await db.prepare(
     `SELECT id FROM line_inbox
-     WHERE target_id = ? AND status IN ('pending', 'processing', 'done')
+     WHERE ${rowTarget} = ? AND status IN ('pending', 'processing', 'done')
        AND event_timestamp_ms >= ? AND event_timestamp_ms <= ?
      LIMIT 1`
   ).bind(targetId, ts - windowMs, ts + windowMs).first();
@@ -1429,6 +1429,9 @@ var MENTION_NAMES = ["\u590F\u4EE5\u665D", "\u590F\u4EE5\u663C", "\u4EE5\u665D",
 function mentionsHim(text) {
   if (!text) return false;
   return MENTION_NAMES.some((name) => text.includes(name));
+}
+function mentionsBot(event) {
+  return mentionsHim(event.text) || !!event.raw?.message?.mention?.mentionees?.some((m) => m?.isSelf === true);
 }
 var SENTENCE_END = /* @__PURE__ */ new Set(["\u3002", "\uFF01", "\uFF1F", "!", "?", "\uFF1B", ";", "\u2026", "\n"]);
 var PAUSE_MARK = /* @__PURE__ */ new Set(["\uFF0C", ",", "\u3001", "\uFF1A", ":", "\uFF1B", ";"]);
@@ -4767,7 +4770,8 @@ var LEGACY_MEMORY_MIGRATION = [
 var fenced = `EXISTS (
     SELECT 1 FROM line_bot_config AS cfg
     WHERE cfg.id = 'default' AND cfg.enabled = 1
-      AND cfg.owner_user_id = ? AND cfg.character_id = ? AND cfg.memory_epoch = ?
+      AND cfg.owner_user_id = ? AND cfg.character_id = ?
+      AND COALESCE(cfg.memory_epoch, '${UNSET_MEMORY_EPOCH}') = ?
 )`;
 var untombstoned = `NOT EXISTS (
     SELECT 1 FROM memory_item_tombstones AS tomb
@@ -6635,7 +6639,7 @@ var handleWebhook = async (request, env, ctx) => {
   for (const event of events) {
     if (event.kind !== "message" && event.kind !== "follow") continue;
     if (event.kind === "message" && eventChatKind(event) !== "user") {
-      if (mentionsHim(event.text)) {
+      if (mentionsBot(event)) {
         mentionedTargets.add(event.targetId);
         toQueue.push(event);
         continue;
@@ -6738,7 +6742,7 @@ var ingestAndProcessEvent = async (env, event, deps = {}) => {
       return { ok: true, note: "\u975E\u767D\u540D\u55AE\uFF0C\u4E0D\u56DE\u8986" };
     }
   } else {
-    const mentioned = mentionsHim(event.text);
+    const mentioned = mentionsBot(event);
     let continuation = false;
     if (!mentioned && effectiveOwner && event.userId === effectiveOwner) {
       continuation = await hasRecentGroupActivity(env.DB, event.targetId, event.timestampMs, BURST_WINDOW_MS);

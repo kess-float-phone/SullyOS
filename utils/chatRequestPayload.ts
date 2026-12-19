@@ -34,7 +34,7 @@ import { buildMcpSystemBlock, MCP_TAIL_REMINDER } from './mcpToolBridge';
 import type { Song, LyricLine, MusicPlaybackSnapshot, RecentTrackChange, RecentUserInvite } from '../context/MusicContext';
 import { estimatePosition } from './youtubeMusic';
 import { listenInviteAnswered, noteListenInviteReply } from './listenInviteReply';
-import { buildListenTogetherHint, clearMusicActionMiss, peekMusicActionMiss } from './listenTogether';
+import { asksToListenTogether, buildListenTogetherHint, clearMusicActionMiss, peekMusicActionMiss } from './listenTogether';
 import { cleanListeningText, getListeningVideoSummary } from './musicConversationMetadata';
 import { isPromptBuildSkipped, isSystemMessageMergeEnabled } from './devDebug';
 import { mergeSystemMessages } from './systemMessageMerge';
@@ -257,6 +257,17 @@ export function deriveListeningFromSnapshot(
 }
 
 /** Only a participant can cause a lookup for a missing description on the frozen track. */
+/** 這一輪還沒回的她的文字訊息（角色回過之後就不算這一輪了）。 */
+function pendingUserText(history: readonly Message[]): string {
+    const texts: string[] = [];
+    for (let i = history.length - 1; i >= 0; i--) {
+        const message = history[i];
+        if (message.role === 'assistant') break;
+        if (message.role === 'user' && message.type === 'text' && typeof message.content === 'string') texts.push(message.content);
+    }
+    return texts.join('\n');
+}
+
 export async function prepareListeningForChat(snap: MusicPlaybackSnapshot | null | undefined, charId: string) {
     const derived = deriveListeningFromSnapshot(snap, charId);
     const current = snap?.current;
@@ -524,6 +535,7 @@ export async function buildChatRequestPayload(input: BuildChatPayloadInput): Pro
             provider: input.musicSnapshot?.cfg?.onlineSource ?? 'youtube',
             playlists: char.musicProfile?.playlists,
             miss,
+            askedNow: asksToListenTogether(pendingUserText(chronologicalHistory)),
         });
         if (listenHint) volatileTail += `\n${listenHint}\n`;
         if (miss) clearMusicActionMiss(char.id);

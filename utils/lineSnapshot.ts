@@ -375,7 +375,11 @@ export async function migrateLegacyLineMirrors(config: LineChannelConfig, charac
       const query = new URLSearchParams({ characterId, memory: LINE_CUTOVER_PROTOCOL });
       const started = performance.now();
       const request = await fetch(`${url}/line-sync/binding?${query}`, { headers, cache:'no-store', redirect:'error' });
-      if (!request.ok) throw Error('Worker 尚未準備好遷移，沒有改動本機資料');
+      if (!request.ok) throw Error(request.status === 409
+        ? 'LINE Worker 沒有設定切換時間（LINE_MEMORY_CUTOVER_MS），沒有改動本機資料'
+        : request.status === 403
+        ? 'LINE Worker 的切換時間不是有效的 13 位毫秒時間戳，或綁定尚未啟用（403），沒有改動本機資料'
+        : `Worker 尚未準備好遷移（${request.status}），沒有改動本機資料`);
       const body = await request.json();
       if (body?.ok !== true || body.protocol !== LINE_CUTOVER_PROTOCOL || body.characterId !== characterId ||
           !/^[a-f0-9]{64}$/.test(body.scope || '') || !Number.isSafeInteger(body.cutover) ||
@@ -465,11 +469,27 @@ export const syncLineMessages = async (
 
   let excluded = 0;
   const endpoint = `${workerUrl}/line-sync`;
+  // 409 = this device and the Worker speak different protocols. Ask the binding route with the
+  // other protocol (read-only, no import) so the message says which side to fix, and with what.
+  const explainProtocolMismatch = async (): Promise<string> => {
+    const other = migration ? legacyProtocol : LINE_CUTOVER_PROTOCOL;
+    try {
+      const probe = await fetch(`${endpoint}/binding?${new URLSearchParams({ characterId, memory: other })}`,
+        { headers, cache: 'no-store', redirect: 'error' });
+      if (probe.ok && (await probe.json())?.protocol === other) {
+        return migration
+          ? `LINE Worker 少了切換時間設定，同步已停止、沒有改動資料。請在 Worker 把 LINE_MEMORY_CUTOVER_MS 設回 ${migration.cutoff}（這台裝置遷移時記下的時間），LINE_MEMORY_GENERATION 維持遷移時的值`
+          : 'LINE Worker 已設切換時間，但這台裝置還沒保存舊 LINE 紀錄。請先在「舊 LINE 記憶遷移」完成保存再同步';
+      }
+    } catch { /* fall through to the generic message */ }
+    return 'LINE Worker 尚未啟用可信私訊協議（409）：請確認 Worker 已設 LINE_MEMORY_GENERATION，且切換時間設定與這台裝置一致';
+  };
   // A legacy GET can have side effects. Probe a dedicated non-consuming route first.
   const readScope = async ():Promise<string> => {
     if (!current()) throw Error('LINE 綁定已變更');
     const query = new URLSearchParams({characterId, memory:protocol});
     const res = await fetch(`${endpoint}/binding?${query}`, {headers, cache:'no-store', redirect:'error'});
+    if (res.status === 409) throw Error(await explainProtocolMismatch());
     if (!res.ok) throw Error(`未確認 LINE 私訊協議或綁定（${res.status}），請確認版本相符`);
     const body = await res.json();
     if (body?.ok !== true || body.protocol !== protocol || body.characterId !== characterId
@@ -490,7 +510,7 @@ export const syncLineMessages = async (
       if (cursor) params.set('cursor', `${cursor.createdAt}:${cursor.id}`);
       else params.set('since', String(since));
       const res = await fetch(`${endpoint}?${params}`, { headers, cache: 'no-store', redirect:'error' });
-      if (res.status === 409) throw Error('LINE Worker 尚未啟用可信私訊協議（409）');
+      if (res.status === 409) throw Error(await explainProtocolMismatch());
       if (!res.ok) throw new Error(`同步失败（${res.status}）`);
       const data = await res.json();
       if (data?.protocol !== protocol || data.characterId !== characterId || scope !== data.scope || !current())

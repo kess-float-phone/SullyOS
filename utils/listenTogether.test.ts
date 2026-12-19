@@ -10,8 +10,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     MUSIC_ACTION_MISS_TTL_MS, PENDING_LISTEN_INVITE_TTL_MS,
     __resetMusicActionMisses, buildListenTogetherHint, clearMusicActionMiss,
-    instantReplyMusicTurn, noteMusicActionMiss, peekMusicActionMiss, pendingListenInviteStep,
+    asksToListenTogether, instantReplyMusicTurn, noteMusicActionMiss, peekMusicActionMiss, pendingListenInviteStep,
 } from './listenTogether';
+import { listenOfferCardState } from '../components/chat/ListenOfferCard';
 import { ChatParser, type MusicTurnContext } from './chatParser';
 import { buildChatRequestPayload } from './chatRequestPayload';
 import { listenPickCardState } from '../components/chat/ListenPickCard';
@@ -70,6 +71,20 @@ describe('buildListenTogetherHint', () => {
     it('上一輪沒做成：要求更正', () => {
         const hint = buildListenTogetherHint({ hasTrack: true, visible: true, together: true, miss: { action: '加入一起聽', reason: '她換了歌' } });
         expect(hint).toContain('你上一輪想「加入一起聽」，但沒做成：她換了歌');
+    });
+});
+
+describe('角色挑歌卡與邀請判斷', () => {
+    it('只看字面判斷她在邀一起聽', () => {
+        for (const t of ['一起聽歌', '陪我听', '要不要一起聽', '想聽歌']) expect(asksToListenTogether(t)).toBe(true);
+        for (const t of ['', '你聽到了嗎', '今天好累', undefined]) expect(asksToListenTogether(t)).toBe(false);
+    });
+    it('卡片狀態：播著這首且角色在一起聽＝一起聽中；按過不要＝沒選；其他都等她按', () => {
+        expect(listenOfferCardState('c', 'v1', false, 'v1', ['c'])).toBe('together');
+        expect(listenOfferCardState('c', 'v1', true, 'v1', ['c'])).toBe('together');
+        expect(listenOfferCardState('c', 'v1', true, undefined, [])).toBe('declined');
+        expect(listenOfferCardState('c', 'v1', false, 'v2', ['c'])).toBe('open');
+        expect(listenOfferCardState('c', 'v1', false, 'v1', ['other'])).toBe('open');
     });
 });
 
@@ -153,35 +168,36 @@ describe('chatParser：卡片與提示對得上播放器', () => {
         expect(toast).toHaveBeenCalledWith('角色 和你一起听', 'info');
     });
 
-    it('角色自己搜歌放：放起來才出「一起聽」卡，並把角色加進一起聽', async () => {
+    it('角色自己挑歌：出「他挑了這首」卡，不自己放、不先加入（等她按一起聽）', async () => {
         const cid = 'lt-pick';
-        const toast = vi.fn(), together = vi.fn();
+        const toast = vi.fn(), together = vi.fn(), queue = vi.fn(async () => true);
         const hooks = {
             getListeningSnapshot: () => null, joinListeningTogether: vi.fn(), addSongToCharPlaylist: vi.fn(), getCurrentTrack: () => null,
             searchYoutube: vi.fn(async () => [{ videoId: 'ccccccccccc', title: '雨天', channelTitle: '某人', coverUrl: '' }]),
-            queueYoutubeTrack: vi.fn(async () => true), listenTogetherOnTrack: together,
+            queueYoutubeTrack: queue, listenTogetherOnTrack: together,
         };
         const cleaned = await ChatParser.parseAndExecuteActions('放一首下雨天聽的給你\n' + tool({ tool: 'music_search_and_play', query: '下雨天 安靜' }),
             cid, '角色', toast, hooks, undefined, undefined, undefined, undefined, undefined, turn(null));
         expect(cleaned).toBe('放一首下雨天聽的給你');
-        expect(together).toHaveBeenCalledWith(cid, expect.objectContaining({ videoId: 'ccccccccccc' }));
-        expect((await cards(cid))[0]?.metadata).toMatchObject({ intent: 'join', song: { videoId: 'ccccccccccc', name: '雨天' } });
-        expect(toast).toHaveBeenCalledWith('角色 放了《雨天》，和你一起听', 'info');
+        expect(queue).not.toHaveBeenCalled();
+        expect(together).not.toHaveBeenCalled();
+        expect((await cards(cid))[0]?.metadata).toMatchObject({
+            intent: 'offer', track: { videoId: 'ccccccccccc', title: '雨天' }, song: { videoId: 'ccccccccccc', name: '雨天' },
+        });
+        expect(toast).toHaveBeenCalledWith('角色 挑了《雨天》，按「一起聽」就開始', 'info');
         expect(peekMusicActionMiss(cid)).toBeNull();
     });
 
-    it('角色想放歌但放不起來：不出卡，下一輪要更正', async () => {
+    it('角色想挑歌但搜不到：不出卡，下一輪要更正', async () => {
         const cid = 'lt-pick-fail';
         const hooks = {
             getListeningSnapshot: () => null, joinListeningTogether: vi.fn(), addSongToCharPlaylist: vi.fn(), getCurrentTrack: () => null,
-            searchYoutube: vi.fn(async () => [{ videoId: 'ccccccccccc', title: '雨天', channelTitle: '某人', coverUrl: '' }]),
-            queueYoutubeTrack: vi.fn(async () => false), listenTogetherOnTrack: vi.fn(),
+            searchYoutube: vi.fn(async () => []), queueYoutubeTrack: vi.fn(async () => true), listenTogetherOnTrack: vi.fn(),
         };
         await ChatParser.parseAndExecuteActions(tool({ tool: 'music_search_and_play', query: '雨天' }), cid, '角色', vi.fn(), hooks,
             undefined, undefined, undefined, undefined, undefined, turn(null));
         expect(await cards(cid)).toHaveLength(0);
-        expect(hooks.listenTogetherOnTrack).not.toHaveBeenCalled();
-        expect(peekMusicActionMiss(cid)).toMatchObject({ action: '放歌一起聽', reason: '播放失败' });
+        expect(peekMusicActionMiss(cid)).toMatchObject({ action: '放歌一起聽' });
     });
 
     it('請她挑歌：記下等她選，提示她選好就會一起聽', async () => {
@@ -232,6 +248,18 @@ describe('前景私聊提示詞', () => {
         expect(first).toContain('現在播放器裡沒有歌');
         expect(first).toContain('你上一輪想「加入一起聽」');
         expect(await sent(null)).not.toContain('你上一輪想');
+    });
+    it('Kess 實機：停掉歌後說「一起聽歌」，提示要角色真的出指令或婉拒，並說明是隔著手機線上聽', async () => {
+        const ask = (content: string, role: 'user' | 'assistant' = 'user', id = 1) =>
+            ({ id, charId: 'lt-prompt', role, type: 'text', content, timestamp: 1_765_800_000_000 + id }) as never;
+        const text = async (historyMsgs: never[]) => (await buildChatRequestPayload({ ...input(null), historyMsgs })).fullMessages
+            .map(m => (typeof m.content === 'string' ? m.content : JSON.stringify(m.content))).join('\n');
+        const asked = await text([ask('一起聽歌')]);
+        expect(asked).toContain('她這一輪在邀你一起聽歌');
+        expect(asked).toContain('不要寫塞耳機');
+        // 角色已經回過那句，就不是這一輪的邀請
+        expect(await text([ask('一起聽歌'), ask('好啊', 'assistant', 2)])).not.toContain('她這一輪在邀你一起聽歌');
+        expect(await text([ask('今天好累')])).not.toContain('她這一輪在邀你一起聽歌');
     });
     it('雲端即時對話（timelyByWorker）也帶一起聽提示：自然語言邀請接得上工具', async () => {
         const payload = await buildChatRequestPayload({ ...input(null), timelyByWorker: true } as never);

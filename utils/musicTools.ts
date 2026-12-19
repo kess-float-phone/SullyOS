@@ -22,8 +22,8 @@
  *   music_queue_track       把一首 YouTube 曲目排进队列并播放
  *   music_pause             暂停当前播放
  *   music_end_session       结束这次一起听
- *   music_search_and_play   搜歌并直接放第一条可用结果，角色跟着一起听（T-34）
- *   music_play              放这个角色上一轮搜到的、或自己歌单里的某首（按 videoId），一起听
+ *   music_search_and_play   搜歌挑第一条可用结果，出卡请她按「一起听」才播（T-34）
+ *   music_play              挑这个角色上一轮搜到的、或自己歌单里的某首（按 videoId），同样出卡
  *   music_offer_pick        请对方挑歌：她选好（10 分钟内）角色就自动加入一起听
  *
  * 注意：角色只能知道元数据，听不到声音本身；它也不知道用户是不是真的
@@ -94,8 +94,8 @@ export interface MusicToolResult {
   data?: unknown;
   savedTrack?: MusicToolSavedTrack;
   sharedAppleUrl?: string;
-  /** music_search_and_play / music_play 放出去的那首（chatParser 用来出「一起听」卡） */
-  playedTrack?: MusicTrack;
+  /** music_search_and_play / music_play 角色挑的那首（还没放；chatParser 出「他挑了这首」卡，她按了才播） */
+  offeredTrack?: MusicTrack;
 }
 
 /** 执行器依赖的运行时：由 MusicContext 提供，不直接 import Context。 */
@@ -518,10 +518,10 @@ export async function executeMusicToolCommand(
           track = item ? youtubeSearchItemToTrack(item) : (await runtime.findPlaylistTrack?.(actorId, command.videoId)) ?? null;
           if (!track) return fail('找不到这首：只能放你搜到的或你歌单里的歌，不能猜 videoId');
         }
-        if (!(await runtime.queueTrack(track, { autoplay: true }))) return fail('播放失败');
-        runtime.listenTogetherOnTrack?.(actorId, track);
+        // 不在這裡放：手機瀏覽器擋沒有點擊的有聲播放（IFrame API onAutoplayBlocked），
+        // 角色挑好的歌出一張卡，她按「一起聽」才開始播並加入一起聽（見 ListenOfferCard）。
         recordMusicToolEvent(command.tool, 'executed', track.title);
-        return { tool: command.tool, status: 'executed', data: { title: track.title }, playedTrack: track };
+        return { tool: command.tool, status: 'executed', data: { title: track.title }, offeredTrack: track };
       }
       case 'music_offer_pick': {
         if (!actorId || !runtime.offerPick) return fail('只有正在进行的私聊可以请对方挑歌');

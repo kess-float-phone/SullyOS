@@ -1,29 +1,51 @@
 /**
  * The single YouTube host lives outside the keyed app stage. Never move its iframe
  * between DOM nodes: ordinary reparenting destroys the iframe's browsing context.
+ *
+ * T-51 重修：精簡控制列（slim 260×200）／浮動窗（floating 320×200）皆可拖曳
+ * （影片槽下方控制列的空白處為拖曳把手；控制列不疊在影片上，YouTube 規範不准
+ * 任何元素蓋在嵌入播放器前面，iframe 本體跨來源也收不到 pointer 事件）、可互相收合／展開且不中斷播放；離開音樂 App 自動切
+ * 精簡列，回播放主頁恢復 full。位置比照 GlobalMiniPlayer 存 localStorage
+ * （裝置狀態、不進備份），夾在外殼可視範圍內。
  */
-import React, { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { ArrowClockwise, ArrowSquareOut, CaretDown, Pause, Play, X } from '@phosphor-icons/react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { ArrowClockwise, ArrowSquareOut, ArrowsOutSimple, CaretDown, DotsSixVertical, Minus, Pause, Play, X } from '@phosphor-icons/react';
 import { useOS } from '../../context/OSContext';
 import { useMusic } from '../../context/MusicContext';
 import { trackEvent } from '../../utils/analytics';
 import { AppID } from '../../types';
 import {
   YOUTUBE_CHAT_PLAYER_TOP,
-  YOUTUBE_COMPACT_WIDTH,
+  YOUTUBE_FLOATING_WIDTH,
+  YOUTUBE_PLAYER_FOOTER,
   YOUTUBE_PLAYER_TOP,
+  YOUTUBE_SLIM_WIDTH,
+  clampYoutubePlayerPos,
   getMusicSubview,
   resolveYoutubePlayerMode,
   subscribeMusicSubview,
+  type YoutubePlayerPos,
 } from '../../utils/musicPlayerSurface';
 
 const MIN_SIZE = 200;
-const MIN_FOOTER = 42;
+const MIN_FOOTER = YOUTUBE_PLAYER_FOOTER;
 const TOP = YOUTUBE_PLAYER_TOP;
+const POS_STORAGE_KEY = 'youtubeMiniPlayer.pos.v1';
+const DRAG_THRESHOLD = 4;
 /** 播放器下緣離 --chrome-top 的距離。蓋在播放器下面的全螢幕面板（例如選歌詞版本）要從這裡往下排。 */
 export const YOUTUBE_PLAYER_BOTTOM = TOP + MIN_SIZE + MIN_FOOTER;
 /** 子視圖在頁首下方預留的高度（影片＋控制列＋4px 間隔），與播放頁一致。 */
 export const YOUTUBE_PLAYER_RESERVE = MIN_SIZE + MIN_FOOTER + 4;
+
+const readPos = (): YoutubePlayerPos | null => {
+  try {
+    const raw = localStorage.getItem(POS_STORAGE_KEY);
+    if (!raw) return null;
+    const p = JSON.parse(raw);
+    if (typeof p?.x === 'number' && typeof p?.y === 'number') return p;
+  } catch { /* 讀不到就用預設位置 */ }
+  return null;
+};
 
 const YoutubeMiniPlayer: React.FC = () => {
   const { activeApp } = useOS();
@@ -37,15 +59,26 @@ const YoutubeMiniPlayer: React.FC = () => {
   const availableRef = useRef(false);
   const [fits, setFits] = useState(false);
   const videoId = current?.source === 'youtube' ? current.videoId : undefined;
-  // 暫停時使用者手動收合成細條（只在其他 App 提供）；播中永遠不收合，
-  // buffering 時 playing 也是 false，自動收合會誤殺載入中的播放。
+  // 暫停時使用者手動收合成細條；播中永遠不收合到細條（buffering 時
+  // playing 也是 false，自動收合會誤殺載入中的播放）。播中收合是收回
+  // 精簡控制列（slim），不拆 iframe、不中斷播放。
   const [collapsedToBar, setCollapsedToBar] = useState(false);
-  // 細條點「播放」：先展開 compact，等容器重新註冊後才續播，
+  // 細條點「播放」：先展開 slim，等容器重新註冊後才續播，
   // 否則 adapter 還沒有容器，retryOrPlay 會落空。
   const [resumeRequested, setResumeRequested] = useState(false);
-  // Music 子視圖信號：播放主頁全寬置中，其他子視圖、聊天室與其他 App 精簡收合
-  // （寬 200 靠右，右緣與全寬版 12px 邊距對齊；影片不縮小、不隱藏，跨 App
-  // 不卸載 iframe 持續播放）；搜尋／本地頁控制走既有 MiniPlayer。
+  // 音樂 App 外手動展開浮動窗；離開音樂 App 時重置（自動切精簡控制列）。
+  const [expanded, setExpanded] = useState(false);
+  // 拖曳位置（父容器座標）；null＝預設右上。記住位置沿用 GlobalMiniPlayer
+  // 的 localStorage 做法，不另建持久化系統。
+  const [pos, setPos] = useState<YoutubePlayerPos | null>(() => readPos());
+  const [measureTick, setMeasureTick] = useState(0);
+  const dragRef = useRef<{
+    pointerId: number; startX: number; startY: number;
+    originX: number; originY: number; moved: boolean;
+  } | null>(null);
+  // Music 子視圖信號：播放主頁全寬置中，其他子視圖 slim；聊天室與其他
+  // App 自動 slim 精簡控制列、手動展開 floating（影片不縮小、不隱藏，
+  // 跨 App 不卸載 iframe 持續播放）；搜尋／本地頁控制走既有 MiniPlayer。
   // 通話中非一起聽維持 hidden（＝暫停）；一起聽期間不套 hidden。
   const musicSubview = useSyncExternalStore(subscribeMusicSubview, getMusicSubview, getMusicSubview);
   const surface = activeApp === AppID.Music ? 'music'
@@ -57,16 +90,101 @@ const YoutubeMiniPlayer: React.FC = () => {
     listeningTogether: listeningTogetherWith.length > 0,
     playing,
     collapsedToBar,
+    expanded,
   });
-  const compact = mode === 'compact';
+  const slim = mode === 'slim';
+  const floating = mode === 'floating';
   const bar = mode === 'bar';
-  // 只有 full/compact 是可註冊容器的可見宿主；bar（暫停收合）與 hidden
-  // 都讓 measure 不合格 → register(null) → suspend 記斷點。
-  const supported = mode === 'full' || compact;
+  const overlayControls = slim || floating;
+  // 只有 full/slim/floating 是可註冊容器的可見宿主；bar（暫停收合）與
+  // hidden 都讓 measure 不合格 → register(null) → suspend 記斷點。
+  const supported = mode === 'full' || overlayControls;
 
   useEffect(() => {
     if (playing) { setCollapsedToBar(false); setResumeRequested(false); }
   }, [playing]);
+
+  // 離開音樂 App 自動切精簡控制列：重置手動展開。舊版播中沒有收合入口、
+  // 也永遠不自動收合，使用者感受不到切換（T-51 實機驗收不通過根因）。
+  const prevSurfaceRef = useRef(surface);
+  useEffect(() => {
+    if (prevSurfaceRef.current === 'music' && surface !== 'music') setExpanded(false);
+    prevSurfaceRef.current = surface;
+  }, [surface]);
+
+  useEffect(() => {
+    if (!pos) return;
+    try { localStorage.setItem(POS_STORAGE_KEY, JSON.stringify(pos)); } catch { /* 存不進去本次照舊 */ }
+  }, [pos]);
+
+  const clampToParent = useCallback((next: YoutubePlayerPos): YoutubePlayerPos => {
+    const wrap = wrapRef.current;
+    const parent = wrap?.parentElement;
+    if (!wrap || !parent) return next;
+    const parentRect = parent.getBoundingClientRect();
+    const rect = wrap.getBoundingClientRect();
+    if (parentRect.width <= 0 || parentRect.height <= 0 || rect.width <= 0) return next;
+    const cs = window.getComputedStyle(parent);
+    return clampYoutubePlayerPos(next, {
+      parentW: parentRect.width,
+      parentH: parentRect.height,
+      width: rect.width,
+      height: rect.height,
+      insetTop: parseFloat(cs.paddingTop) || 0,
+      insetBottom: parseFloat(cs.paddingBottom) || 0,
+    });
+  }, []);
+
+  // 形態切換（slim↔floating 寬度不同）或視窗變小時，把記住的位置重新夾回可視範圍。
+  useLayoutEffect(() => {
+    if (pos) setPos(prev => (prev ? clampToParent(prev) : prev));
+    // 只在形態切換時夾一次；pos 本身的變化由拖曳處理，避免迴圈。
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode, clampToParent]);
+
+  const onDragPointerDown = useCallback((e: React.PointerEvent<HTMLElement>) => {
+    // 按鈕／連結不啟動拖曳，避免拖曳誤觸播放與控制。
+    if ((e.target as HTMLElement).closest('button, a')) return;
+    const wrap = wrapRef.current;
+    const parent = wrap?.parentElement;
+    if (!wrap || !parent) return;
+    const parentRect = parent.getBoundingClientRect();
+    const rect = wrap.getBoundingClientRect();
+    dragRef.current = {
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      originX: rect.left - parentRect.left,
+      originY: rect.top - parentRect.top,
+      moved: false,
+    };
+    try { e.currentTarget.setPointerCapture?.(e.pointerId); } catch { /* 不支援就靠 move/up */ }
+  }, []);
+
+  const onDragPointerMove = useCallback((e: React.PointerEvent<HTMLElement>) => {
+    const drag = dragRef.current;
+    if (!drag || e.pointerId !== drag.pointerId) return;
+    const dx = e.clientX - drag.startX;
+    const dy = e.clientY - drag.startY;
+    if (!drag.moved && Math.hypot(dx, dy) <= DRAG_THRESHOLD) return;
+    drag.moved = true;
+    setPos(clampToParent({ x: drag.originX + dx, y: drag.originY + dy }));
+  }, [clampToParent]);
+
+  const onDragPointerEnd = useCallback((e: React.PointerEvent<HTMLElement>) => {
+    const drag = dragRef.current;
+    dragRef.current = null;
+    try { e.currentTarget.releasePointerCapture?.(e.pointerId); } catch { /* 已釋放 */ }
+    // 拖完重新量測資格（位置改變可能影響可見判定），不靠 ResizeObserver。
+    if (drag?.moved) setMeasureTick(t => t + 1);
+  }, []);
+
+  const dragHandlers = {
+    onPointerDown: onDragPointerDown,
+    onPointerMove: onDragPointerMove,
+    onPointerUp: onDragPointerEnd,
+    onPointerCancel: onDragPointerEnd,
+  };
 
   useLayoutEffect(() => {
     function measure() {
@@ -78,8 +196,8 @@ const YoutubeMiniPlayer: React.FC = () => {
       if (box && slot && parent && videoId && supported && document.visibilityState === 'visible') {
         const outer = parent.getBoundingClientRect();
         const rect = slot.getBoundingClientRect();
-        // compact 控制列疊在影片槽內的下黑邊，不佔槽外高度；full/bar 才在槽下方。
-        const footer = compact ? 0 : controlsRef.current?.getBoundingClientRect().height ?? MIN_FOOTER;
+        // 控制列都在影片槽下方（不疊在播放器上），一起算進可見範圍。
+        const footer = controlsRef.current?.getBoundingClientRect().height ?? MIN_FOOTER;
         const scrollTop = viewport?.offsetTop ?? 0;
         const scrollLeft = viewport?.offsetLeft ?? 0;
         const bottom = Math.min(outer.bottom, scrollTop + (viewport?.height ?? window.innerHeight));
@@ -87,7 +205,7 @@ const YoutubeMiniPlayer: React.FC = () => {
         eligible = slot.clientWidth >= MIN_SIZE && slot.clientHeight >= MIN_SIZE
           && rect.left >= Math.max(outer.left, scrollLeft) - 0.5 && rect.right <= right + 0.5
           && rect.top >= Math.max(outer.top, scrollTop) - 0.5
-          && rect.bottom + (compact ? 0 : Math.max(footer, MIN_FOOTER)) <= bottom + 0.5;
+          && rect.bottom + Math.max(footer, MIN_FOOTER) <= bottom + 0.5;
       }
       // Remove an ineligible player before hiding the slot. Never continue invisible playback.
       availableRef.current = eligible;
@@ -112,7 +230,7 @@ const YoutubeMiniPlayer: React.FC = () => {
       window.visualViewport?.removeEventListener('resize', measure);
       window.visualViewport?.removeEventListener('scroll', measure);
     };
-  }, [registerYoutubePlayerContainer, supported, videoId, compact]);
+  }, [registerYoutubePlayerContainer, supported, videoId, overlayControls, measureTick]);
 
   useLayoutEffect(() => {
     if (fits && availableRef.current && supported && videoId && document.visibilityState === 'visible') {
@@ -131,26 +249,29 @@ const YoutubeMiniPlayer: React.FC = () => {
 
   useLayoutEffect(() => () => registerYoutubePlayerContainer(null), [registerYoutubePlayerContainer]);
 
+  const dragged = pos !== null && mode !== 'full';
   return (
     <div ref={wrapRef} data-youtube-player-surface data-youtube-player-mode={mode}
-      className={`absolute z-[54] pointer-events-none ${compact || bar ? 'right-3' : 'left-1/2 -translate-x-1/2'}`}
+      className={`absolute z-[54] pointer-events-none ${dragged ? '' : overlayControls || bar ? 'right-3' : 'left-1/2 -translate-x-1/2'}`}
       style={{
-        top: `calc(var(--chrome-top, 0px) + ${surface === 'chat' ? YOUTUBE_CHAT_PLAYER_TOP : TOP}px)`,
-        width: compact ? YOUTUBE_COMPACT_WIDTH : 'min(calc(100% - 24px), 384px)',
+        ...(dragged
+          ? { left: pos.x, top: pos.y }
+          : { top: `calc(var(--chrome-top, 0px) + ${surface === 'chat' ? YOUTUBE_CHAT_PLAYER_TOP : TOP}px)` }),
+        width: slim ? `min(${YOUTUBE_SLIM_WIDTH}px, calc(100% - 24px))`
+          : floating || bar ? `min(${YOUTUBE_FLOATING_WIDTH}px, calc(100% - 24px))`
+          : 'min(calc(100% - 24px), 384px)',
         visibility: videoId && (bar || (supported && fits)) ? 'visible' : 'hidden',
       }}
     >
       <section aria-label="YouTube 播放器"
         className="pointer-events-auto relative rounded-xl overflow-hidden bg-black text-white shadow-lg">
         <div ref={slotRef} data-youtube-host className="w-full" style={{ height: bar ? 0 : MIN_SIZE }} />
-        {compact &&
-          <p className="pointer-events-none absolute inset-x-0 top-0 truncate bg-gradient-to-b from-black/70 to-transparent px-2 pb-3 pt-1.5 text-xs"
-            role="status" title={youtubePlaybackIssue ?? current?.name ?? undefined}>
-            {youtubePlaybackIssue ?? (playing ? current?.name : '沒開始播放？點一下影片或播放鈕。')}
-          </p>}
-        <div ref={controlsRef}
-          className={compact
-            ? 'absolute inset-x-0 bottom-0 flex items-center justify-between gap-1 bg-gradient-to-t from-black/80 to-transparent px-1.5 pb-1 pt-3 text-xs'
+        {/* 控制列一律在影片槽下方：YouTube 規範不准任何元素疊在嵌入播放器前面（含黑邊）。
+            精簡列／浮動窗／細條時，控制列空白處就是拖曳把手。 */}
+        <div ref={controlsRef} {...(overlayControls || bar ? dragHandlers : {})}
+          data-youtube-drag-handle={overlayControls || bar ? '' : undefined}
+          className={overlayControls || bar
+            ? 'flex cursor-grab touch-none select-none items-center justify-between gap-1 px-1.5 text-xs active:cursor-grabbing'
             : 'flex items-center justify-between px-2 gap-2 text-xs'}
           style={{ minHeight: MIN_FOOTER }}>
           <button type="button"
@@ -163,19 +284,32 @@ const YoutubeMiniPlayer: React.FC = () => {
             className="shrink-0 rounded-full p-2 hover:bg-white/15">
             {playing ? <Pause size={16} weight="fill" /> : youtubePlaybackIssue ? <ArrowClockwise size={16} weight="bold" /> : <Play size={16} weight="fill" />}
           </button>
-          {!compact &&
-            <p className="min-w-0 flex-1 truncate" role="status" title={youtubePlaybackIssue ?? current?.name ?? undefined}>
-              {youtubePlaybackIssue ?? (playing || bar ? current?.name : '沒開始播放？點一下影片或播放鈕。')}
-            </p>}
-          {compact && <span className="min-w-0 flex-1" />}
+          <p className="min-w-0 flex-1 truncate" role="status" title={youtubePlaybackIssue ?? current?.name ?? undefined}>
+            {youtubePlaybackIssue ?? (playing || bar ? current?.name : '沒開始播放？點一下影片或播放鈕。')}
+          </p>
           {videoId && mode === 'full' && <a href={`https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}`} target="_blank" rel="noopener noreferrer"
             aria-label="開啟原影片" title="原影片"
             className="shrink-0 rounded-full p-2 hover:bg-white/15"><ArrowSquareOut size={16} weight="bold" /></a>}
-          {compact && surface === 'other' && !playing &&
-            <button type="button" aria-label="收合成細條"
-              title="收合"
-              onClick={() => setCollapsedToBar(true)}
+          {slim && surface !== 'music' &&
+            <button type="button" aria-label="展開浮動播放器"
+              title="展開浮動播放器"
+              onClick={() => setExpanded(true)}
+              className="shrink-0 rounded-full p-2 hover:bg-white/15"><ArrowsOutSimple size={16} weight="bold" /></button>}
+          {floating &&
+            <button type="button" aria-label="收合成精簡控制列"
+              title="收合成精簡控制列"
+              onClick={() => setExpanded(false)}
               className="shrink-0 rounded-full p-2 hover:bg-white/15"><CaretDown size={16} weight="bold" /></button>}
+          {overlayControls && surface !== 'music' && !playing &&
+            <button type="button" aria-label="收合成細條"
+              title="收合成細條"
+              onClick={() => setCollapsedToBar(true)}
+              className="shrink-0 rounded-full p-2 hover:bg-white/15"><Minus size={16} weight="bold" /></button>}
+          {bar &&
+            <button type="button" aria-label="展開精簡控制列"
+              title="展開精簡控制列"
+              onClick={() => setCollapsedToBar(false)}
+              className="shrink-0 rounded-full p-2 hover:bg-white/15"><ArrowsOutSimple size={16} weight="bold" /></button>}
           <button type="button" aria-label="停止播放並關閉"
             onClick={() => {
               // 真的停掉並清掉目前這首（不是只藏起來）：結束一起聽的話沿用既有事件計數。

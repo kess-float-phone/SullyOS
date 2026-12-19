@@ -57,7 +57,7 @@ import {
   buildPushPayload,
   buildReplyPayload,
   isLineSenderAllowed,
-  mentionsHim,
+  mentionsBot,
   parseLineEvent,
   parseLineWebhookBody,
   shouldAutoLockOwner,
@@ -938,7 +938,7 @@ const handleWebhook = async (request: Request, env: LineEnv, ctx: ExecutionConte
   for (const event of events) {
     if (event.kind !== 'message' && event.kind !== 'follow') continue;
     if (event.kind === 'message' && eventChatKind(event) !== 'user') {
-      if (mentionsHim(event.text)) {
+      if (mentionsBot(event)) {
         mentionedTargets.add(event.targetId);
         toQueue.push(event);
         continue;
@@ -1087,7 +1087,7 @@ export const ingestAndProcessEvent = async (
     // 不要跳進朋友的對話。例外：擁有者本人在 30 秒內才剛叫過他——
     // 那是同一輪對話的續聊（她不會每句都重複叫名字），併進來一起回。
     // 朋友沒點名的閒聊一律忽略（不合併、不生成）。
-    const mentioned = mentionsHim(event.text);
+    const mentioned = mentionsBot(event);
     let continuation = false;
     if (!mentioned && effectiveOwner && event.userId === effectiveOwner) {
       continuation = await hasRecentGroupActivity(env.DB, event.targetId, event.timestampMs, BURST_WINDOW_MS);

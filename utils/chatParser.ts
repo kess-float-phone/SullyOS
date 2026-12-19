@@ -647,14 +647,15 @@ export const ChatParser = {
                             }));
                         }
                         addToast(`${charName} 和你一起听`, 'info');
-                    } else if (result.playedTrack) {
-                        // 角色自己挑歌放：出一张「一起听」卡（和加入一样），聊天记录才对得上播放器
-                        const track = result.playedTrack;
+                    } else if (result.offeredTrack) {
+                        // 角色挑了一首：出「他挑了这首」卡，她按「一起听」才播并加入（手机浏览器不让没点击就有声播放）
+                        const track = result.offeredTrack;
                         const song = musicTrackToSong(track);
                         await replyStep(async () => persist({
                             charId, role: 'assistant', type: 'music_card', content: '[音乐卡片]',
                             metadata: {
-                                intent: 'join',
+                                intent: 'offer',
+                                track,
                                 song: {
                                     songId: song.id, name: song.name, artists: song.artists, album: song.album,
                                     albumPic: song.albumPic, duration: song.duration, fee: song.fee,
@@ -662,7 +663,7 @@ export const ChatParser = {
                                 },
                             },
                         }));
-                        addToast(`${charName} 放了《${track.title}》，和你一起听`, 'info');
+                        addToast(`${charName} 挑了《${track.title}》，按「一起聽」就開始`, 'info');
                     } else if (command.tool === 'music_offer_pick') {
                         // 留一张「去挑一首」卡：点了打开音乐 App，她选好歌角色自己加入（只有 toast 的话一闪就没了）
                         await replyStep(async () => persist({

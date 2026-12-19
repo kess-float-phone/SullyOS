@@ -624,14 +624,14 @@ export const ContextBuilder = {
 - {"tool": "music_invite_listening"} — 邀请对方一起听当前这首
 - {"tool": "music_suggest_track", "track": {"videoId": "…", "title": "…", "artist": "…"}} — 推荐一首（进队列，不自动切歌）
 - {"tool": "music_queue_track", "track": {"videoId": "…", "title": "…", "artist": "…"}} — 直接排进队列并播放（只用来换别的歌；想一起听正在放的这首用加入，不要再排同一首）
-- {"tool": "music_search_and_play", "query": "歌名＋歌手或风格"} — 想换一首时自己挑一首：搜到就直接放、你跟着一起听（照话题、她的心情、你的口味来选，别随便抓）
+- {"tool": "music_search_and_play", "query": "歌名＋歌手或风格"} — 想换一首时自己挑一首：会出一张你挑的歌卡，她按「一起听」才换过去、你们一起听；她也可以说不要（照话题、她的心情、你的口味来选，别随便抓）
 - {"tool": "music_pause"} — 暂停当前播放
 - {"tool": "music_end_session"} — 结束这次一起听
 - {"tool": "music_get_current_track"} — 看当前在放什么
 你只知道歌名、艺人、来源、状态和进度这些信息，听不到声音本身；别假装听到了，也别编造没搜到的歌。
 ` : '';
         // T-34 擴充：她明確開口邀請時不算「偶尔」，直接加入；加入不重播。
-        const explicitInvite = `例外：对方明确邀你一起听（比如说「一起听」「陪我听这首」）时，就在这一轮用 \`[[MUSIC_ACTION:join]]\` 加入——会接着目前的进度一起听，不会从头放，也不用再把同一首排进队列。加入成功会出「一起听」卡片；没出卡就是没加入，别说成已经在一起听。`;
+        const explicitInvite = `例外：对方明确邀你一起听（比如说「一起听」「陪我听这首」）时，就在这一轮用 \`[[MUSIC_ACTION:join]]\` 加入——会接着目前的进度一起听，不会从头放，也不用再把同一首排进队列。加入成功会出「一起听」卡片；没出卡就是没加入，别说成已经在一起听。你们是隔着手机、各自在糯米里同时听同一首，不是待在同一个地方：别写塞耳机、分你一边耳机这类当面的动作。`;
         if (!canAddToPlaylist) {
             if (isListeningTogether) return ytTools;
             return `### 【音乐互动工具】
