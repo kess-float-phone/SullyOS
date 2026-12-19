@@ -11,7 +11,6 @@ export interface ThreadsReadingSettings {
 }
 export interface ThreadsStatus extends Partial<ThreadsReadingSettings> {
     enabled: boolean;
-    publishEnabled?: boolean;
     herUsername: string | null;
     himUsername?: string | null;
     lastPullAt: number;
@@ -81,6 +80,8 @@ export async function fetchThreadsStatus(workerUrl: string, workerToken: string)
 export async function fetchThreadsAuthorizeUrl(
     workerUrl: string, workerToken: string, account: ThreadsAccount, includePublic = false,
 ): Promise<{ authorizeUrl: string }> {
+    // External Threads is read-only: only the reading account may authorize.
+    if (account !== 'her') throw new Error('Threads 外部唯讀，不授權發布帳號。');
     const body = await callWorker(workerUrl, workerToken, `/threads-oauth-url?account=${account}${account === 'her' && includePublic ? '&public=1' : ''}`);
     const url = new URL(body.authorizeUrl);
     if (url.protocol !== 'https:' || url.port || url.username || url.password ||
@@ -230,17 +231,6 @@ export async function getLocalThreadsPosts(workerUrl: string): Promise<ThreadsPo
     const scope = currentScopes.get(url);
     if (!scope) return [];
     return posts.filter(post => matchesScope(post, scope)).sort((a, b) => (b.postedAt || 0) - (a.postedAt || 0));
-}
-
-/** 發文（他的帳號，手動觸發）。超長文案 Worker 會自動拆成串文。 */
-export async function publishThreadsPost(
-    workerUrl: string, workerToken: string, text: string, replyToId?: string | null,
-): Promise<{ taskId: string; publishedIds: string[]; permalinks: (string | undefined)[] }> {
-    return callWorker(workerUrl, workerToken, '/threads-publish', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text, replyToId: replyToId ?? null }),
-    });
 }
 
 export function isThreadsPostInScope(workerUrl: string, post: ThreadsPost): boolean {

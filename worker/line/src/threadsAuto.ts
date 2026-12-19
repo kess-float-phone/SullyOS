@@ -1,5 +1,9 @@
 /**
- * Threads 自主回覆引擎（第二階段）。
+ * Threads 自主回覆決策（外部唯讀定案後僅 dry-run）。
+ *
+ * 角色回覆只在糯米 App 內本機生成（utils/threadsLocalReply.ts）。本模組
+ * 不再真實留言：cron 入口 no-op，autoReplyToPost 恆 dry-run（只決策／起草
+ * 供診斷），舊 threads_auto_reply_enabled='1' 也不能開啟外部寫入。
  *
  * 他回她的貼文時，不再由人手寫回覆，改由模型用 D1 快照裡的
  * 角色卡＋世界書＋使用者畫像生成（見 context.ts buildThreadsCharacterRequest）。
@@ -26,7 +30,7 @@
  *
  * 決策（§7.2：由模型判斷，不是隨機機率）：一次模型呼叫同時做決策＋起草，
  * 只輸出 JSON {"decision":"reply"|"skip"|"dm"|"remember","reason","reply"}。
- * reply 才走既有的 publishPost（去重、每日上限、容器預檢都在那裡）；
+ * reply 決策也只記錄 dry-run 結果，不呼叫任何 Threads 寫入；
  * skip／dm／remember 只記 threads_auto_log，不發文。dm／remember 是給
  * 之後的主動訊息／記憶互通留的意圖記錄，本階段不自動發 LINE 私訊。
  *
@@ -43,7 +47,6 @@ import { truncateLineReply } from './line-protocol';
 import { arrayBufferToBase64, fetchExternalImage } from './media';
 import {
     ensureThreadsSchema,
-    publishPost,
     resolveToken,
     stateGet,
     stateSet,
@@ -424,9 +427,9 @@ export interface AutoReplyResult {
 }
 
 /**
- * 對一則她的貼文跑一次自主回覆：取貼文 → 節流 → 快照 → 媒體 → 模型決策＋起草
- * → reply 才發佈（既有 publishPost 路徑）。dryRun 只決策不發文、不吃節流額度。
- * 發佈失敗不重試：垃圾信息／限制類錯誤立刻進 24 小時（429 進 1 小時）backoff。
+ * 對一則她的貼文跑一次自主回覆決策：取貼文 → 快照 → 媒體 → 模型決策＋起草。
+ * 外部唯讀定案：恆 dry-run，只決策不發文、不吃節流額度，opts.dryRun=false
+ * 或舊 auto config enabled=true 都不能開啟真實留言。
  */
 export async function autoReplyToPost(
     env: ThreadsAutoEnv,
@@ -438,7 +441,7 @@ export async function autoReplyToPost(
     const now = nowMs(deps);
     const random = deps.random ?? Math.random;
     await ensureThreadsSchema(env.DB);
-    const dryRun = opts?.dryRun === true;
+    const dryRun = true; // hard read-only: never publish, whatever opts/config say
 
     const post = await getPostRow(env.DB, postId);
     if (!post) return { ok: false, postId, action: 'error', reason: 'post_not_found', replyText: null, publishedId: null, dryRun };
@@ -521,59 +524,21 @@ export async function autoReplyToPost(
     if (parsed.decision !== 'reply') {
         return { ok: true, postId, action: parsed.decision, reason: parsed.reason, replyText, publishedId: null, dryRun, rawPreview, media: { imagesSeen: media.imagesSeen, mediaFailed: media.mediaFailed } };
     }
-    if (dryRun) {
-        return { ok: true, postId, action: 'reply', reason: `${parsed.reason} (dry run，未發佈)`, replyText, publishedId: null, dryRun: true, media: { imagesSeen: media.imagesSeen, mediaFailed: media.mediaFailed } };
-    }
-
-    // 發佈（既有路徑：回覆去重、每日軟上限、容器預檢都在裡面）。
-    try {
-        const pub = await publishPost(env, { text: replyText as string, replyToId: post.id, taskId: `auto_${post.id}` });
-        const publishedId = pub.publishedIds[pub.publishedIds.length - 1];
-        await updateAutoLogReason(env.DB, logId, parsed.reason, publishedId);
-        await setNextAllowedAt(env.DB, now, random);
-        return { ok: true, postId, action: 'reply', reason: parsed.reason, replyText, publishedId, dryRun, media: { imagesSeen: media.imagesSeen, mediaFailed: media.mediaFailed } };
-    } catch (e) {
-        // 發佈失敗不重試；垃圾信息／限制類立刻冷卻，否則也先佔住間隔、別立刻再試。
-        const message = e instanceof Error ? e.message : String(e);
-        if (isSpamRestrictionError(e)) {
-            await setAutoBackoff(env.DB, now + THREADS_AUTO_SPAM_BACKOFF_MS, `spam_restriction:${message}`.slice(0, 500));
-            await updateAutoLogReason(env.DB, logId, `${parsed.reason} | publish_failed_spam:${message}`.slice(0, 500));
-            return { ok: false, postId, action: 'error', reason: `publish_failed_spam_backoff_24h:${message}`.slice(0, 500), replyText, publishedId: null, dryRun };
-        }
-        if (isRateLimitError(e)) {
-            await setAutoBackoff(env.DB, now + THREADS_AUTO_RATE_BACKOFF_MS, `rate_limited:${message}`.slice(0, 500));
-        }
-        await setNextAllowedAt(env.DB, now, random);
-        await updateAutoLogReason(env.DB, logId, `${parsed.reason} | publish_failed:${message}`.slice(0, 500));
-        return { ok: false, postId, action: 'error', reason: `publish_failed:${message}`.slice(0, 500), replyText, publishedId: null, dryRun };
-    }
+    return { ok: true, postId, action: 'reply', reason: `${parsed.reason} (dry run，未發佈)`, replyText, publishedId: null, dryRun: true, media: { imagesSeen: media.imagesSeen, mediaFailed: media.mediaFailed } };
 }
 
 /**
- * 12 小時拉取後接著跑：新貼文按時間由舊到新，最多看 3 則候選，
- * 第一則真正嘗試回覆（成功或發佈失敗）就停；節流擋住就整批停；
- * skip（太舊／空白／模型說不回）則繼續看下一則。一次拉取最多一則回覆。
+ * 外部唯讀定案：cron 不再自主留言。保留入口供 index.ts 既有接線呼叫，
+ * 直接 no-op；角色回覆改在糯米 App 內本機生成。
  */
 export async function runThreadsAutoReplies(
-    env: ThreadsAutoEnv,
-    newPosts: ThreadsPost[],
-    deps: AutoReplyDeps = {},
+    _env: ThreadsAutoEnv,
+    _newPosts: ThreadsPost[],
+    _deps: AutoReplyDeps = {},
 ): Promise<{ attempted: number; results: AutoReplyResult[] }> {
-    await ensureThreadsSchema(env.DB);
-    const candidates = [...newPosts]
-        .filter((p) => p.account === 'her')
-        .sort((a, b) => a.postedAt - b.postedAt)
-        .slice(0, THREADS_AUTO_MAX_CANDIDATES_PER_RUN);
-    const results: AutoReplyResult[] = [];
-    for (const post of candidates) {
-        const r = await autoReplyToPost(env, post.id, {}, deps);
-        results.push(r);
-        // 節流／開關／冷卻擋住：後面的也不用試了。
-        if (!r.ok && r.action === 'error' && /disabled|backoff|daily_cap|spacing/.test(r.reason)) break;
-        // 真的嘗試回覆過（發出去了，或發佈失敗）：這輪就到這裡，一則就好。
-        if (r.action === 'reply' || (r.action === 'error' && r.reason.startsWith('publish_failed'))) break;
-    }
-    return { attempted: results.length, results };
+    // External read-only: cron never generates or posts a Threads reply.
+    // The character's reply happens locally in the app instead.
+    return { attempted: 0, results: [] };
 }
 
 // ─── HTTP 路由（掛進 worker/line/src/index.ts，放在 handleThreadsRequest 之前：
@@ -582,7 +547,7 @@ export async function runThreadsAutoReplies(
  * 路由（全部要 LINE_WORKER_TOKEN）：
  *   GET  /threads-auto-status                  開關、每日上限、間隔、冷卻、今日已自動回覆數
  *   POST /threads-auto-config {enabled?, dailyCap?}  開／關、改每日上限（不用重新部署）
- *   POST /threads-auto-reply {postId, dryRun?, force?}  手動觸發一則（dryRun 只決策不發文）
+ *   POST /threads-auto-reply {postId, dryRun?, force?}  手動觸發一則（恆 dry-run，只決策不發文）
  *   GET  /threads-auto-log?limit=              最近的自主決策記錄
  */
 export async function handleThreadsAutoRequest(req: Request, env: ThreadsAutoEnv): Promise<Response | null> {
@@ -600,6 +565,7 @@ export async function handleThreadsAutoRequest(req: Request, env: ThreadsAutoEnv
             ok: true,
             autoReply: {
                 ...config,
+                externalReadOnly: true,
                 nextAllowedAtIso: config.nextAllowedAt ? new Date(config.nextAllowedAt).toISOString() : null,
                 backoffUntilIso: config.backoffUntil ? new Date(config.backoffUntil).toISOString() : null,
             },
@@ -632,7 +598,7 @@ export async function handleThreadsAutoRequest(req: Request, env: ThreadsAutoEnv
         }
         try {
             const r = await autoReplyToPost(env, body.postId, {
-                dryRun: body.dryRun === true,
+                dryRun: true,
                 force: body.force === true,
             });
             return json({ ok: r.ok, ...r }, r.ok ? 200 : 502);

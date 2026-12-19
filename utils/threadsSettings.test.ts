@@ -3,12 +3,12 @@ import React, {act} from 'react';
 import {createRoot, type Root} from 'react-dom/client';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {ThreadsSettings} from '../components/settings/ThreadsSettings';
-import {disconnectThreads, fetchThreadsAuthorizeUrl, fetchThreadsStatus, pullThreadsNow, publishThreadsPost, saveThreadsSettings, type ThreadsStatus} from './threadsSync';
+import {disconnectThreads, fetchThreadsAuthorizeUrl, fetchThreadsStatus, pullThreadsNow, saveThreadsSettings, type ThreadsStatus} from './threadsSync';
 import {isThreadsFeedVisible} from './threadsChatDraft';
 
 vi.mock('./threadsSync', () => ({
     disconnectThreads: vi.fn(), fetchThreadsStatus: vi.fn(), fetchThreadsAuthorizeUrl: vi.fn(),
-    pullThreadsNow: vi.fn(), publishThreadsPost: vi.fn(), saveThreadsSettings: vi.fn(),
+    pullThreadsNow: vi.fn(), saveThreadsSettings: vi.fn(),
 }));
 const status: ThreadsStatus = {enabled:true,
     tokens:{her:{configured:true,status:'valid',expiresAt:null}, him:{configured:false,status:'missing',expiresAt:null}},
@@ -43,18 +43,19 @@ async function render() {
 }
 
 describe('Threads in-app settings', () => {
-    it.each([undefined, false])('does not offer publisher authorization when publishing is %s', async publishEnabled => {
-        vi.mocked(fetchThreadsStatus).mockResolvedValue({...status, publishEnabled});
+    it.each([undefined, false, true])('never offers publisher authorization or posting, even with legacy publishEnabled=%s', async publishEnabled => {
+        vi.mocked(fetchThreadsStatus).mockResolvedValue({...status, publishEnabled} as ThreadsStatus);
         await render();
-        expect(host.textContent).toContain('唯讀模式');
+        expect(host.textContent).toContain('外部唯讀');
+        expect(host.textContent).toContain('不會在 Threads 發文、留言或按讚');
         expect(host.textContent).toContain('Meta 審查通過才能用，目前未申請。');
         expect(host.querySelector('textarea')).toBeNull();
         expect(button('授權發布帳號')).toBeUndefined();
+        expect(button('公開發布')).toBeUndefined();
         const toggle = host.querySelector<HTMLInputElement>('input[type=checkbox]')!;
         expect(toggle.checked).toBe(false);
         act(() => toggle.click());
         expect(isThreadsFeedVisible()).toBe(true);
-        expect(publishThreadsPost).not.toHaveBeenCalled();
     });
 
     it('only exposes own-account OAuth and disables public discovery even with a legacy username', async () => {
@@ -98,12 +99,24 @@ describe('Threads in-app settings', () => {
         expect(host.querySelector('a[href*="/settings/website_permissions"]')).toBeTruthy();
     });
 
-    it('preserves the existing publisher controls only when deployment allows them', async () => {
-        vi.mocked(fetchThreadsStatus).mockResolvedValue({...status, publishEnabled:true, himUsername:'actual.publisher'});
+    it('keeps only disconnect cleanup for a legacy publisher connection, even if legacy status claims publishing', async () => {
+        vi.mocked(fetchThreadsStatus).mockResolvedValue({
+            ...status, publishEnabled:true, himUsername:'actual.publisher',
+            tokens:{...status.tokens, him:{configured:true,status:'valid',expiresAt:null}},
+        } as ThreadsStatus);
+        vi.mocked(disconnectThreads).mockResolvedValue(undefined);
         await render();
-        expect(host.textContent).toContain('@actual.publisher');
-        expect(button('授權發布帳號')).toBeTruthy();
-        expect(host.querySelector('textarea')?.disabled).toBe(false);
+        expect(host.textContent).toContain('舊的發布帳號連線');
+        expect(button('授權發布帳號')).toBeUndefined();
+        expect(button('公開發布')).toBeUndefined();
+        expect(host.querySelector('textarea')).toBeNull();
+        const disconnectButtons = [...host.querySelectorAll('button')].filter(b => b.textContent?.trim() === '斷開連線');
+        expect(disconnectButtons).toHaveLength(2);
+        await act(async () => { disconnectButtons[1].click(); });
+        vi.mocked(fetchThreadsStatus).mockResolvedValue(status);
+        await click('確認斷開連線');
+        expect(disconnectThreads).toHaveBeenCalledWith('https://worker.example','fixture','him');
+        expect(host.textContent).not.toContain('舊的發布帳號連線');
     });
 
     it('updates auto-sync independently from visibility and refreshes after manual sync', async () => {
