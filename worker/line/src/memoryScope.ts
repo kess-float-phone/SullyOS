@@ -1,6 +1,6 @@
 // T-52: storage fence for Worker memory_items only, independent of the App's native engine.
 import type { D1Database } from './types';
-import type { BotConfig, SqlExecutor } from './db';
+import { UNSET_MEMORY_EPOCH, type BotConfig, type SqlExecutor } from './db';
 
 export interface MemoryBinding {
     readonly owner: string;
@@ -52,7 +52,8 @@ export const LEGACY_MEMORY_MIGRATION = [
 const fenced = `EXISTS (
     SELECT 1 FROM line_bot_config AS cfg
     WHERE cfg.id = 'default' AND cfg.enabled = 1
-      AND cfg.owner_user_id = ? AND cfg.character_id = ? AND cfg.memory_epoch = ?
+      AND cfg.owner_user_id = ? AND cfg.character_id = ?
+      AND COALESCE(cfg.memory_epoch, '${UNSET_MEMORY_EPOCH}') = ?
 )`;
 const untombstoned = `NOT EXISTS (
     SELECT 1 FROM memory_item_tombstones AS tomb

@@ -36,6 +36,7 @@ import {
   type SqlExecutor,
 } from './db';
 import type { LineSnapshot } from './types';
+import { currentMemoryBinding, memoryBinding } from './memoryScope';
 import { writeLineProvider } from './provider';
 
 // index.test.ts 同款 fixture key：32 字元 → 32 bytes AES-GCM key。
@@ -435,6 +436,44 @@ describe('line db', () => {
     await insertInboxIgnore(adapter, inboxRow('ev-g', NOW, 'U999', 'C999'));
     expect((await getInboxById(adapter, 'ev-g'))?.target_id).toBe('C999');
   });
+});
+
+it('啟動遷移不改任何既有資料列：舊私訊與舊設定照樣能用，重跑也不寫', async () => {
+  const { adapter, db } = makeDb();
+  await ensureSchema(adapter);
+  await setBotConfigFields(adapter, { owner_user_id: 'owner', character_id: 'c' }, NOW);
+  await insertInboxIgnore(adapter, inboxRow('old-dm', NOW));
+  db.exec("UPDATE line_inbox SET target_id = NULL");
+  db.exec('UPDATE line_bot_config SET memory_epoch = NULL');
+  const dump = () => ['line_inbox', 'line_bot_config', 'line_sync_outbox', 'line_context_snapshots', 'line_sent_log']
+    .map(table => db.prepare('SELECT * FROM ' + table).all());
+  const before = dump();
+  const writes: string[] = [];
+  const recording: SqlExecutor = { prepare: sql => {
+    const stmt = adapter.prepare(sql);
+    return { bind: (...params) => {
+      const bound = stmt.bind(...params);
+      return { ...bound, run: async () => {
+        if (!/^\s*(CREATE|ALTER)/i.test(sql)) writes.push(sql);
+        return bound.run();
+      } };
+    } };
+  } };
+  await ensureSchema(recording);
+  expect(dump()).toEqual(before);
+  expect(writes).toHaveLength(1);
+  expect(writes[0]).toMatch(/INSERT OR IGNORE INTO line_bot_config/);
+
+  const { user_id } = inboxRow('old-dm', NOW);
+  expect((await listPendingBurstChainCandidates(adapter, user_id, NOW, 1000)).map(row => row.id)).toEqual(['old-dm']);
+  expect(await hasRecentGroupActivity(adapter, user_id, NOW, 1000)).toBe(true);
+  // 沒有 epoch 的舊設定：綁定穩定可用，換角色才換新值、舊綁定隨即失效。
+  const binding = memoryBinding(await getBotConfig(adapter))!;
+  expect(binding.epoch).toBe('0'.repeat(32));
+  expect(await currentMemoryBinding(adapter, binding)).toBe(true);
+  await setBotConfigFields(adapter, { character_id: 'other' }, NOW);
+  expect((await getBotConfig(adapter)).memory_epoch).not.toBe(binding.epoch);
+  expect(await currentMemoryBinding(adapter, binding)).toBe(false);
 });
 
 it('upgrades legacy rows without inventing proof; identical snapshot preserves epoch, owner reset rotates',async()=>{
