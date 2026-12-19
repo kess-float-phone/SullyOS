@@ -1,7 +1,7 @@
 import { isVisibleChatMessage } from './chatMessageVisibility';
 import type { LineChannelConfig } from './lineChannel';
 import type { ReplyRun } from './chatReplyCancellation';
-import { ACTIVITY_KINDS, ACTIVITY_ORIGINS, ACTIVITY_TTL_MS, ACTIVITY_MAX_FACTS, guardActivityReply, type ActivityFact, type ActivityKind } from '../worker/line/src/activity-timeline';
+import { ACTIVITY_KINDS, ACTIVITY_ORIGINS, ACTIVITY_TTL_MS, ACTIVITY_MAX_FACTS, activityPhaseFields, guardActivityReply, type ActivityFact, type ActivityKind } from '../worker/line/src/activity-timeline';
 
 /** Additive Instant Chat transport: accept only canonical facts, not source text or extra fields. */
 export function sanitizeLineActivityFacts(value: unknown, now: number): ActivityFact[] | undefined {
@@ -11,7 +11,9 @@ export function sanitizeLineActivityFacts(value: unknown, now: number): Activity
         const {kind, origin, at} = item as ActivityFact;
         if (!ACTIVITY_KINDS.includes(kind) || !ACTIVITY_ORIGINS.includes(origin)
             || !Number.isSafeInteger(at) || at > now + 5_000 || at < now - ACTIVITY_TTL_MS) return [];
-        return [{kind, origin, at: Math.min(at, now)}];
+        const clamped = Math.min(at, now);
+        // T-56：進行中的活動帶 phase／until，換到 App 私聊也知道角色正在做什麼。
+        return [{kind, origin, at: clamped, ...activityPhaseFields(item as ActivityFact, clamped)}];
     }).sort((a, b) => b.at - a.at);
 }
 

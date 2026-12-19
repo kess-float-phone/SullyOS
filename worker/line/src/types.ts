@@ -109,6 +109,8 @@ export interface LineSnapshot {
   };
   thinkingActive?: boolean;
   scheduleText?: string;
+  /** T-56：今天原生日程各段的開始時刻（ms）。角色說要去做某事時，用來決定「正在做」到幾點；不可信，用時再驗。 */
+  scheduleBoundaries?: number[];
   anniversaryHint?: string;
   innerState?: string;
   holidayReminder?: string;

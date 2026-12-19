@@ -92,3 +92,16 @@ it('reports only a recent cloud-attested completion confirmed by the durable vis
     expect(bodies[0]).toEqual(bodies[1]);
     expect(JSON.stringify(bodies)).not.toContain('reply-fixture');
 });
+
+describe('T-56 in-progress activity reaches App private chat', () => {
+    it('keeps a sane starting phase from the Worker and drops a bogus one', async () => {
+        const { sanitizeLineActivityFacts } = await import('./lineActivityBridge');
+        expect(sanitizeLineActivityFacts([
+            { kind: 'shower', origin: 'line_dm', at: now - 60_000, phase: 'starting', until: now + 20 * 60_000 },
+            { kind: 'meal', origin: 'line_dm', at: now - 120_000, phase: 'starting', until: now + 9e9 },
+        ], now)).toEqual([
+            { kind: 'shower', origin: 'line_dm', at: now - 60_000, phase: 'starting', until: now + 20 * 60_000 },
+            { kind: 'meal', origin: 'line_dm', at: now - 120_000 },
+        ]);
+    });
+});

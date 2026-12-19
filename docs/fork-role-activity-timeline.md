@@ -19,3 +19,11 @@
 - `utils/chatMessageVisibility.ts`、`utils/lineMemoryBridge.ts`、`utils/lineSnapshotProjection.ts`：LINE 原文不顯示在糯米私聊或傳回 Worker 快照；同步成功後仍讓原生記憶宮殿看到相同的原始資料，並走既有摘要、Embedding 與召回。
 
 發布後需保留配對版本：新 App 的 LINE 快照會清空 `recentMessages`，新 Worker 僅用驗證過的 LINE 私訊歷史回補 owner DM；群組沒有這些原文。此功能與匯入 ACK、水位及 Threads 發布權限是不同層。不要以舊 Worker 編排完整功能，也不要為了合併而把 group／DM 歷史映射回同一份快照。
+
+## 進行中的活動（T-56）
+
+- `role_activity_v1` 加 `phase`（`complete`／`starting`，舊列預設 complete）與 `until_at`。`ensureActivitySchema` 以 ALTER 補欄，舊表不必遷移資料。
+- 送出確認（`prepareActivityPublication().confirm()`、已送出恢復路徑）同時記 `starting`：`activityUntil` 依活動性質給預設長度，快照 `scheduleBoundaries`（App 算好的今天原生日程換段時刻）落在上下限內就在換段時結束。
+- `buildActivityPrompt` 對未到期、之後沒有同類「做完了」的 starting 加約束句；公開頻道只給中性句，不帶時間與私下狀態。送出前安全網擋「再說一次要去」，不擋「做完了」。
+- `/line-activity` GET、App 的 `sanitizeLineActivityFacts`、AMSG 的 `readInstantActivityFacts` 都用 `activityPhaseFields` 驗 phase／until，換到 App 私聊與雲端即時對話也看得到。App 私聊自己說的 starting 尚未上傳（POST 仍只收已完成的 kinds，見 T-57）。
+

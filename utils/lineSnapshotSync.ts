@@ -34,6 +34,7 @@ import { MEMORY_NODES_CHANGED } from './memoryPalace/nodeChanges';
 import { MUSIC_PLAYBACK_CHANGED } from './musicPlaybackStatus';
 import { buildLineListeningNow, type LineListeningNow } from './lineListeningNow';
 import { readLineDiaryKind } from './lineNativeActions';
+import { buildLineScheduleBoundaries } from './lineScheduleBoundaries';
 import { buildLineWeather, type LineWeather } from './lineWeather';
 import type { APIConfig, ApiPreset, CharacterProfile, UserProfile } from '../types';
 import { LineProviderSyncError, clearLineProviderSyncCache, resolveLineProvider, safeLineHttpsUrl, sameLineProvider, syncLineProvider } from './lineProvider';
@@ -131,6 +132,7 @@ export function computeLineSnapshotFingerprint(
   listeningNow?: LineListeningNow,
   diaryKind?: 'notion' | 'feishu',
   weather?: LineWeather,
+  scheduleBoundaries?: readonly number[],
 ): string {
   const char = state.characters.find(item => item.id === channel.characterId) ?? null;
   return stableStringify({
@@ -159,6 +161,8 @@ export function computeLineSnapshotFingerprint(
     ...(diaryKind ? { diaryKind } : {}),
     // T-58：天氣讀數換了（含快取到期重取，順便延長 Worker 端的期限）或設定關掉才重傳；沒有就不帶。
     ...(weather ? { weather } : {}),
+    // T-56：今天的日程換段時刻變了（換日、改日程）才重傳；沒有日程就不帶，舊指紋不受影響。
+    ...(scheduleBoundaries?.length ? { scheduleBoundaries } : {}),
   });
 }
 
@@ -251,11 +255,12 @@ async function attemptSync(reason: string, expectedFingerprint: string | null, p
     const listening = buildLineListeningNow(char.id);
     const diaryKind = readLineDiaryKind();
     const weather = await buildLineWeather(char.id);
-    const fingerprint = expectedFingerprint ?? computeLineSnapshotFingerprint(state, channel, tombstones, palace, listening, diaryKind, weather);
+    const schedule = await buildLineScheduleBoundaries(char).catch(() => undefined);
+    const fingerprint = expectedFingerprint ?? computeLineSnapshotFingerprint(state, channel, tombstones, palace, listening, diaryKind, weather, schedule);
     const meta = readLineSnapshotSyncMeta();
     const upToDate = meta.lastFingerprint === fingerprint && meta.lastContentHash !== '';
     if (!upToDate) {
-      snapshot = await buildLineSnapshot(char, state.userProfile, state.apiConfig, state.apiPresets, tombstones, palace, listening, diaryKind ?? null, weather ?? null);
+      snapshot = await buildLineSnapshot(char, state.userProfile, state.apiConfig, state.apiPresets, tombstones, palace, listening, diaryKind ?? null, weather ?? null, schedule ?? null);
       await uploadLineSnapshot(channel, snapshot);
       recordLineSnapshotSynced(snapshot.contentHash, snapshot.revision, fingerprint);
       lastSyncAt = Date.now();

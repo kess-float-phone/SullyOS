@@ -2,7 +2,7 @@ import type { ContextMessage } from './context';
 import { getBotConfig, setGeneratedReply, setStage, type BotConfig, type InboxRow } from './db';
 import { readLineProvider } from './provider';
 import type { LineEnv } from './types';
-import { ACTIVITY_KINDS, ACTIVITY_TTL_MS, detectActivityClaims, type ActivityKind } from './activity-timeline';
+import { ACTIVITY_KINDS, ACTIVITY_TTL_MS, activityUntil, guardActivityReply, type ActivityKind } from './activity-timeline';
 import {
   activityEmissionId, deriveActivityScope, ensureActivitySchema, prepareActivityPublication,
   readActivityFacts, recordConfirmedActivities, releaseActivityLease, tryAcquireActivityLease,
@@ -63,10 +63,12 @@ export async function sendBurstWithActivity(env: LineEnv, input: {
   primary: InboxRow; deliveryRow: InboxRow; now: () => number; fetchFn: typeof fetch; burstSize: number; log?: StageLog; send: Send;
   /** BYOK：發送前重驗 provider 綁定（生成前授權過，不等於現在還能發）。 */
   characterId: string;
+  /** 快照的原生日程換段時刻（T-56 進行中活動的到期）。 */
+  scheduleBoundaries?: readonly unknown[];
 }): Promise<{ ok: true; text: string; kind: 'reply' | 'push' | null } | { ok: false; note: string; deferred?: boolean }> {
-  const { draft, recovered, wasSending, route, activityScope, primary, deliveryRow, now, fetchFn, burstSize, log, send, characterId } = input;
+  const { draft, recovered, wasSending, route, activityScope, primary, deliveryRow, now, fetchFn, burstSize, log, send, characterId, scheduleBoundaries } = input;
   const publication = route && activityScope ? await prepareActivityPublication(env.DB, {
-    scope: activityScope, origin: route.origin, emissionId: primary.id, draft, now,
+    scope: activityScope, origin: route.origin, emissionId: primary.id, draft, now, scheduleBoundaries,
   }) : null;
   if (route && !publication) return { ok: false, deferred: true, note: '角色正在確認另一個頻道的回覆，稍候重試' };
   const text = publication?.text ?? draft;
@@ -109,18 +111,20 @@ export async function sendBurstWithActivity(env: LineEnv, input: {
 /** If LINE already confirmed the send but finalization was interrupted, recover only typed facts. */
 export async function recoverConfirmedLineActivity(env: LineEnv, input: {
   scope: string; route: ActivityLineRoute; primaryId: string; sendId: string; replyText: string; now: () => number; log?: StageLog;
+  scheduleBoundaries?: readonly unknown[];
 }): Promise<boolean> {
-  const { scope, route, primaryId, sendId, replyText, now, log } = input;
+  const { scope, route, primaryId, sendId, replyText, now, log, scheduleBoundaries } = input;
   const at = now();
   const token = await tryAcquireActivityLease(env.DB, scope, at);
   if (!token) return false;
   try {
-    const kinds = (replyText.match(/[^。！？!?；;\n]+[。！？!?；;\n]*/gu) ?? [replyText])
-      .flatMap(detectActivityClaims).filter(claim => claim.phase === 'complete').map(claim => claim.kind);
+    // Same claim split as the send guard, without facts: the text already went out as is.
+    const { completed, starting } = guardActivityReply(replyText, [], at);
     const confirmedAt = await readActivitySendTime(env.DB, sendId) ?? at;
     if (confirmedAt <= at && at - confirmedAt < ACTIVITY_TTL_MS) {
       await recordConfirmedActivities(env.DB, scope, route.origin,
-        await activityEmissionId(route.origin, primaryId), kinds, confirmedAt, token, at);
+        await activityEmissionId(route.origin, primaryId), completed, confirmedAt, token, at,
+        starting.map(kind => ({ kind, until: activityUntil(kind, confirmedAt, scheduleBoundaries) })));
     }
     return true;
   } finally {
