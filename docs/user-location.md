@@ -101,7 +101,7 @@ Umami 只在 `当前功能启用` 冷启动快照中报告「真实定位」开�
 
 ### 用戶天氣、角色天氣與虛擬地名（2026-12-19）
 
-`weatherCity` 是用戶所在地，可選 `weatherPlaceName` 當虛擬地名；角色自己的所在地存在角色資料 `ownWeather = { city, name? }`。查天氣一律用實際城市，提示詞只出現虛擬地名。沒設 `ownWeather` 也沒填虛擬地名時，提示詞與以前一字不差；設了就分成「对方所在地」與「你自己所在地」兩段。設定頁把兩邊合成「每個角色的地區」：TA 的地區寫進 `ownWeather`；你的地區寫進 `weatherCities`（城市）與 `weatherPlaceNames`（虛擬地名），可以只填其中一項，另設城市又沒填名字的角色不套用預設的虛擬地名，留空沿用預設。`ownWeather` 隨角色備份，到主動訊息後台走 `tool_pack`，天氣快照另存 `world_weather_own`；到 LINE 走 `weatherSource.own`。
+`weatherCity` 是用戶所在地，可選 `weatherPlaceName` 當虛擬地名；角色自己的所在地存在角色資料 `ownWeather = { city, name? }`。查天氣一律用實際城市，提示詞只出現虛擬地名。填了虛擬地名時，`weatherPlaceNote` 另外寫明怎麼稱呼（沒查到天氣也寫），定位段落只寫虛擬地名、不帶查到的街區與商家（隱藏地點的名字仍保留），時差說明也不寫時區城市名；私聊、主動訊息後台與 LINE 私訊同一套，驗收見 `utils/virtualPlaceNames.test.ts`。沒設 `ownWeather` 也沒填虛擬地名時，提示詞與以前一字不差；設了就分成「对方所在地」與「你自己所在地」兩段。設定頁把兩邊合成「每個角色的地區」：TA 的地區寫進 `ownWeather`；你的地區寫進 `weatherCities`（城市）與 `weatherPlaceNames`（虛擬地名），可以只填其中一項，另設城市又沒填名字的角色不套用預設的虛擬地名，留空沿用預設。`ownWeather` 隨角色備份，到主動訊息後台走 `tool_pack`，天氣快照另存 `world_weather_own`；到 LINE 走 `weatherSource.own`。
 
 ### 台灣災害警報（2026-12-19）
 
@@ -109,7 +109,7 @@ Umami 只在 `当前功能启用` 冷启动快照中报告「真实定位」开�
 
 ### 天氣城市跟隨真實定位
 
-`weatherFollowLocation` 預設關閉，需要真實定位也開著。地點查詢成功後只取城市名（[`weatherFollowLocation.ts`](../utils/weatherFollowLocation.ts)），寫進同一個 `weatherCity`，因此會和手填的城市一樣進備份、主動訊息後台與 LINE 快照，且不受「可見角色」限制。座標、街道與店名不離開定位查詢。隱藏地點、精度不足或查詢失敗時不更新，沿用上次的城市。開著 App 時每 30 分鐘最多主動確認一次，聊天本來就會做的定位也會順帶更新。
+`weatherFollowLocation` 預設關閉，需要真實定位也開著。地點查詢成功後只取城市名（[`weatherFollowLocation.ts`](../utils/weatherFollowLocation.ts)），寫進同一個 `weatherCity`，因此會和手填的城市一樣進備份、主動訊息後台與 LINE 快照，且不受「可見角色」限制。座標、街道與店名不離開定位查詢。隱藏地點、精度不足或查詢失敗時不更新，沿用上次的城市；設定頁存檔時空白欄位不會清掉已有的城市，城市還沒有時會當場查一次並寫出查不到的原因。開著 App 時每 30 分鐘最多主動確認一次，聊天本來就會做的定位也會順帶更新。
 
 ### 免费天气双源与故障切换
 

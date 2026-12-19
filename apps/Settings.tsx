@@ -53,7 +53,7 @@ import { ActiveMsgSettingsEntry, ActiveMsgSettingsPages, type AmsgSettingsPage }
 import { LineSettingsEntry, LineSettingsPages } from '../components/settings/LineSettings';
 import { loadLineChannel } from '../utils/lineChannel';
 import { loadUserLocationConfig, type UserLocationConfig } from '../utils/userLocationPrivacy';
-import { saveUserLocationConfig } from '../utils/userLocation';
+import { refreshUserLocation, saveUserLocationConfig } from '../utils/userLocation';
 import { consumeHolidaySettings, hasHolidaySettingsRequest, type UserHolidayConfig } from '../utils/userHolidays';
 import { NotionManager, FeishuManager, RealtimeContextManager } from '../utils/realtimeContext';
 import { HOTNEWS_PLATFORM_LABELS, normalizeFreeWeatherSource, resolveHotNewsPlatforms, sameHotNewsPlatforms } from '../utils/realtimeWorldCore';
@@ -963,6 +963,25 @@ const Settings: React.FC = () => {
   const [rtWeatherPlaceNames, setRtWeatherPlaceNames] = useState(() => cleanWeatherPlaceNames(realtimeConfig.weatherPlaceNames));
   const [rtWeatherAlerts, setRtWeatherAlerts] = useState(realtimeConfig.weatherAlerts === true);
   const [rtWeatherFollow, setRtWeatherFollow] = useState(realtimeConfig.weatherFollowLocation === true);
+  // 定位在設定頁開著時更新了城市：草稿跟著換，免得按儲存又寫回舊的。
+  useEffect(() => {
+      if (realtimeConfig.weatherFollowLocation && realtimeConfig.weatherCity) setRtWeatherCity(realtimeConfig.weatherCity);
+  }, [realtimeConfig.weatherCity, realtimeConfig.weatherFollowLocation]);
+  // 城市還是空的：現在就查一次，查不到把原因寫出來。
+  const [rtWeatherFollowHint, setRtWeatherFollowHint] = useState('');
+  const needsLocatedCity = showRealtimeModal && rtUserLocationPage === 'weather' && realtimeConfig.weatherEnabled
+      && realtimeConfig.weatherFollowLocation === true && !realtimeConfig.weatherCity?.trim() && rtUserLocation.enabled;
+  useEffect(() => {
+      setRtWeatherFollowHint('');
+      if (!needsLocatedCity) return;
+      let live = true;
+      void refreshUserLocation('manual').then(found => {
+          if (!live || !found || found.kind === 'place') return;
+          setRtWeatherFollowHint(found.kind === 'private' ? `你現在在隱藏地點「${found.location}」，為了隱私不會查城市。先在上面填一次，離開後會自動更新。`
+              : `${(found as { failureHint?: string }).failureHint || found.description}先在上面填一次城市，定位成功後會自動更新。`);
+      }).catch(() => {});
+      return () => { live = false; };
+  }, [needsLocatedCity]);
   /** 這次有改過的角色天氣；沒動過的直接讀角色資料。 */
   const [rtOwnWeather, setRtOwnWeather] = useState<Record<string, OwnWeather>>({});
   const [rtNewsEnabled, setRtNewsEnabled] = useState(realtimeConfig.newsEnabled);
@@ -2275,7 +2294,8 @@ const Settings: React.FC = () => {
           userHolidays: { ...rtUserHolidays, introChoice: rtUserHolidays.enabled ? 'configured' as const : 'declined' as const },
           weatherApiKey: rtWeatherKey,
           weatherFreeSource: rtWeatherFreeSource,
-          weatherCity: rtWeatherCity.trim(),
+          // 跟隨定位時欄位空著不代表要清掉：沿用上次的城市，等定位更新。
+          weatherCity: rtWeatherCity.trim() || (rtWeatherFollow ? realtimeConfig.weatherCity?.trim() || '' : ''),
           weatherCities: cleanCharacterWeatherCities(rtWeatherCities),
           weatherPlaceName: cleanWeatherPlaceName(rtWeatherPlaceName),
           weatherPlaceNames: cleanWeatherPlaceNames(rtWeatherPlaceNames),
@@ -3922,6 +3942,7 @@ const Settings: React.FC = () => {
                           {rtWeatherFollow && <p className="text-xs leading-relaxed text-slate-500">{rtUserLocation.enabled
                               ? '開著糯米時自動更新成你所在的城市。只存城市名，所有角色、主動訊息後台和 LINE 的天氣都會用到；在隱藏地點或查不到時，沿用上次的城市。'
                               : '真實定位還沒開啟。到「定位」開啟後才會自動更新，現在先用上面填的城市。'}</p>}
+                          {rtWeatherFollow && rtWeatherFollowHint && <p role="status" className="text-xs leading-relaxed text-amber-700">{rtWeatherFollowHint}</p>}
                           <label className="flex items-center justify-between gap-3 py-1 text-xs font-bold text-slate-700"><span>台灣災害警報</span>
                               <AwarenessSwitch aria-label="台灣災害警報" checked={rtWeatherAlerts} onChange={e => setRtWeatherAlerts(e.target.checked)} /></label>
                           {rtWeatherAlerts && <p className="text-xs leading-relaxed text-slate-500">你的城市在台灣時，角色會知道中央氣象署生效中的地震、颱風和豪雨警報，聊天或主動找你時會關心你。經你的主動訊息後台和 LINE 後台取得，不用金鑰。這不是即時警報，避難請以政府通知為準。</p>}

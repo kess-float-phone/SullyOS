@@ -83,6 +83,7 @@ import { runWorldEpisode, rerollWorldCharBeat } from '../utils/worldHome/engine'
 import { migrateWorldDaySegs } from '../utils/worldHome/prompts';
 import { extractSseStreamError, isChatCompletionUrl, isSseResponseText, safeFetchJson } from '../utils/safeApi';
 import { captureApiRequestOnce, getApiCallAmbientContext, recordApiCall, setApiCallAmbientContext, updateApiRequestCaptureUsage } from '../utils/apiCallLog';
+import { createLlmRelayTransport, resolveLlmRelayTarget } from '../utils/llmRelay';
 import { beginLocalGen, endLocalGen, waitToResendLocalGen } from '../utils/localGenInterruption';
 import { isUserLocationLookupUrl } from '../utils/userLocationPrivacy';
 import { SUPPORT_RECEIPT_LOOKUP, SUPPORT_RECEIPT_NAMES } from '../utils/supportReceiptEndpoint';
@@ -1429,7 +1430,9 @@ export const OSProvider: React.FC<{ children: React.ReactNode }> = ({ children }
           try {
               const modelTransport = isDemoModelUrl(urlStr) ? demoModelFetch
                   : useAndroidModelHttp(sendArgs[0], sendArgs[1], routesAtStart.apiConfig.baseUrl)
-                  ? androidModelHttp : originalFetch;
+                  ? androidModelHttp
+                  : localGen ? createLlmRelayTransport(originalFetch, { resolveTarget: resolveLlmRelayTarget(originalFetch) }, (explicitMetaAtStart || ambientMetaAtStart)?.purpose)
+                  : originalFetch;
               const sendOnce = async () => {
                   const received = await fetchLlm(sendArgs[0], sendArgs[1], modelTransport, true);
                   receivedResponseHeaders = {
@@ -3474,6 +3477,7 @@ export const OSProvider: React.FC<{ children: React.ReactNode }> = ({ children }
       window.addEventListener(WEATHER_CITY_LOCATED_EVENT, onLocated);
       return () => window.removeEventListener(WEATHER_CITY_LOCATED_EVENT, onLocated);
   }, []);
+  const weatherCityMissing = !storedRealtimeConfig.weatherCity?.trim();
   const followWeatherLocation = isDataLoaded && realtimeConfig.weatherEnabled && realtimeConfig.weatherFollowLocation === true;
   useEffect(() => {
       if (!followWeatherLocation) return;
@@ -3487,7 +3491,7 @@ export const OSProvider: React.FC<{ children: React.ReactNode }> = ({ children }
       const timer = setInterval(refresh, WEATHER_CITY_REFRESH_MS);
       document.addEventListener('visibilitychange', refresh);
       return () => { clearInterval(timer); document.removeEventListener('visibilitychange', refresh); };
-  }, [followWeatherLocation]);
+  }, [followWeatherLocation, weatherCityMissing]);
 
   // Cloud Backup functions
   const updateCloudBackupConfig = (updates: Partial<CloudBackupConfig>) => {

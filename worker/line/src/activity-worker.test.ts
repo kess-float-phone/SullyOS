@@ -656,3 +656,12 @@ describe('LINE Worker activity continuity, production entrypoint with isolated S
   });
 });
 
+
+it('群組：他自己先前在群裡編的聚餐不當成事實，沒有前文時不多說', async () => {
+  const { buildPublicGroupRequest } = await import('./context');
+  const snapshot = { version: 1, characterId: 'c', snapshotVersion: 1, uploadedAt: 0, char: { id: 'c', name: '阿澤' }, user: { name: 'O' }, recentMessages: [], scheduleText: '今日日程：在家看書' } as never;
+  const system = (history: Array<{ role: 'user' | 'assistant'; content: string }>) => String(buildPublicGroupRequest(snapshot, [{ role: 'user', content: 'O：你們吃什麼' }], { ownerLabel: 'O', history })[0].content);
+  const withOwn = system([{ role: 'assistant', content: '在等他們決定要吃哪一家而已' }]);
+  expect(withOwn).toContain('不是事實'); expect(withOwn).toContain('只要日程沒寫');
+  expect(system([])).not.toContain('不是事實');
+});

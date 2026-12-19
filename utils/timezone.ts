@@ -100,9 +100,9 @@ export const wallClockToTimestamp = (wallClockText: string, tz?: string): number
 };
 
 /** 注入聊天 prompt 的时差提示（异国恋核心）。tz 为空时返回空串。 */
-export const tzAwarenessNote = (tz?: string): string => {
+export const tzAwarenessNote = (tz?: string, placeName?: string): string => {
     if (!tz) return '';
-    return `\n⏳ 注意：你身处「${tzLabel(tz)}」时区，上面的「当前时间」是你那边的本地时间。`
+    return `\n⏳ 注意：${placeName ? `你身处「${placeName}」` : `你身处「${tzLabel(tz)}」时区`}，上面的「当前时间」是你那边的本地时间。`
         + `对方（用户）可能在不同的时区，你们之间存在时差——聊天时把这点考虑进去`
         + `（比如你这边已是深夜要睡了，对方那边也许才下午）。\n`;
 };

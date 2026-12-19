@@ -41,7 +41,7 @@ import { KeepAlive } from './keepAlive';
 import { ActiveMsgStore } from './activeMsgStore';
 import { checkSpecialDates, pickRandomNews, renderRealtimeWorldBlock, REALTIME_NEWS_PICK_COUNT } from './realtimeWorldCore';
 import { defaultRealtimeConfig, RealtimeContextManager } from './realtimeContext';
-import { weatherForCharacter } from './characterWeather';
+import { cleanOwnWeather, weatherForCharacter, weatherPlaceNote } from './characterWeather';
 import { isScheduleFeatureOn } from './scheduleFeature';
 import { isEmotionEvalSkipped } from './devDebug';
 import { resolveCharTimeZone } from './timezone';
@@ -381,6 +381,7 @@ const loadLocalTimelyBlocks = async (
       specialDates: timeAware ? checkSpecialDates(pack.tzId, nowMs) : [],
       weather,
       ownWeather,
+      placeNote: cfg.weatherEnabled ? weatherPlaceNote(cfg.weatherPlaceName, cleanOwnWeather(char.ownWeather)?.name) : '',
       alerts,
       news: pickRandomNews(news, REALTIME_NEWS_PICK_COUNT),
     }),

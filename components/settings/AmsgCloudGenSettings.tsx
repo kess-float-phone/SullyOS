@@ -24,6 +24,9 @@ type Props = {
   instantOn: boolean;
   instantDisabled: boolean;
   onToggleInstant: () => void;
+  /** 其餘文字生成由自己的後台代發（llmRelayEnabled，缺省開）。 */
+  relayOn: boolean;
+  onToggleRelay: () => void;
   cloudGen: ActiveMsg2GlobalConfig['cloudGen'];
   disabled: boolean;
   onChangeCloudGen: (purpose: CloudGenPurpose, patch: Partial<CloudGenFeatureSwitches>) => void;
@@ -37,7 +40,7 @@ const Switch = ({ id, label, checked, disabled, onClick }: { id?: string; label:
  * 「云端生成」按功能的开关列表：私聊一个开关；日程、人格模拟、梦境各有「云端生成」和「完成时通知」。
  * 功能关着时「完成时通知」置灰但保留原值，重新打开还是原来的选择。
  */
-export default function AmsgCloudGenSettings({ prefix, instantOn, instantDisabled, onToggleInstant, cloudGen, disabled, onChangeCloudGen }: Props) {
+export default function AmsgCloudGenSettings({ prefix, instantOn, instantDisabled, onToggleInstant, relayOn, onToggleRelay, cloudGen, disabled, onChangeCloudGen }: Props) {
   // 「本功能不再提醒」存在这台设备的 localStorage；说明页那边点了也会经 subscribeCloudGenSheet 通知过来。
   const [hintOff, setHintOff] = useState(() => CLOUD_GEN_PURPOSES.filter(isCloudGenHintOff));
   useEffect(() => subscribeCloudGenSheet(() => setHintOff(CLOUD_GEN_PURPOSES.filter(isCloudGenHintOff))), []);
@@ -47,6 +50,10 @@ export default function AmsgCloudGenSettings({ prefix, instantOn, instantDisable
     <div className="amsg-overview-control">
       <h4>私聊</h4>
       <Switch id={cloudGenSwitchId(prefix, 'instant')} label="私聊雲端生成" checked={instantOn} disabled={instantDisabled} onClick={onToggleInstant} />
+    </div>
+    <div className="amsg-overview-control">
+      <h4>其他所有功能</h4>
+      <Switch label="其他所有功能雲端代收" checked={relayOn} disabled={disabled} onClick={onToggleRelay} />
     </div>
     {CLOUD_GEN_PURPOSES.map((purpose) => {
       const { label } = CLOUD_GEN_PURPOSE_META[purpose];

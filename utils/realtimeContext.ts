@@ -39,7 +39,7 @@ import {
     type WeatherData,
     type NewsItem,
 } from './realtimeWorldCore';
-import { cleanOwnWeather, nameWeatherPlace, type OwnWeather } from './characterWeather';
+import { cleanOwnWeather, nameWeatherPlace, weatherPlaceNote, type OwnWeather } from './characterWeather';
 import { getLocalDateKey } from './localDate';
 import { resolveTaiwanCounty, taiwanAlertLines, TAIWAN_ALERTS_TTL_MS, type TaiwanAlertLine, type TaiwanAlertSnapshot } from './taiwanAlerts';
 import { browserHolidayCache, deviceTimeZone, getUserHolidayReminder, type UserHolidayConfig } from './userHolidays';
@@ -487,7 +487,8 @@ export const RealtimeContextManager = {
         const newsPool = config.newsEnabled ? await RealtimeContextManager.fetchNews(config) : [];
         const picks = pickRandomNews(newsPool, REALTIME_NEWS_PICK_COUNT);
 
-        const fullContext = renderRealtimeWorldBlock({ timeLine, specialDates, weather, ownWeather, alerts, news: picks, userLocationText: await opts.userLocation });
+        const fullContext = renderRealtimeWorldBlock({ timeLine, specialDates, weather, ownWeather, alerts, news: picks,
+            placeNote: config.weatherEnabled ? weatherPlaceNote(config.weatherPlaceName, cleanOwnWeather(opts.ownWeather)?.name) : '', userLocationText: await opts.userLocation });
 
         // ── F12 探针：本轮真正注入 prompt 的热点 + 文本量（评估 token 用）──
         try {

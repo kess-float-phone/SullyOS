@@ -25,6 +25,14 @@ export function cleanWeatherPlaceNames(value: unknown): Record<string, string> {
     return Object.fromEntries(Object.entries(value).map(([id, name]) => [id, cleanWeatherPlaceName(name)]).filter(([id, name]) => id && name));
 }
 
+/** 填了虛擬地名就說死怎麼稱呼，跟這一輪有沒有查到天氣無關；真實城市名不寫進提示詞。 */
+export function weatherPlaceNote(userName?: string, ownName?: string): string {
+    const hers = cleanWeatherPlaceName(userName), his = cleanWeatherPlaceName(ownName);
+    if (!hers && !his) return '';
+    return `📍 【地名】${[his && `你現在在「${his}」`, hers && `對方現在在「${hers}」`].filter(Boolean).join('，')}。`
+        + `提到${his && hers ? '這兩個地方' : '這個地方'}時只用這個名字。先前的對話、記憶或資料裡如果叫它別的城市名，那是舊稱呼，不要再說出口。`;
+}
+
 /** 每個角色可以各自設定「用戶在哪」：城市、虛擬地名都能只填一個，空白沿用預設。
  *  另設了城市卻沒另取名時，預設城市的虛擬地名不套上去。 */
 export function weatherForCharacter<T extends {weatherCity?: string; weatherCities?: Record<string, string>; weatherPlaceName?: string; weatherPlaceNames?: Record<string, string>}>(config: T, charId?: string): T {

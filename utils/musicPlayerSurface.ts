@@ -81,6 +81,46 @@ export function youtubeCompactLetterbox(
   return { videoHeight, barHeight: Math.max(0, (YOUTUBE_COMPACT_HEIGHT - videoHeight) / 2) };
 }
 
+/** 聊天室裡停靠的一起聽卡片：影片 200×200 在左、歌名歌詞按鈕在右；暫停收合後剩一條。 */
+export const YOUTUBE_DOCK_HEIGHT = YOUTUBE_COMPACT_HEIGHT;
+export const YOUTUBE_DOCK_BAR_HEIGHT = 44;
+
+let dockSlot: HTMLElement | null = null;
+let dockHeight = 0;
+const dockListeners = new Set<() => void>();
+const notifyDock = () => dockListeners.forEach(listener => listener());
+export const subscribeChatDock = (listener: () => void): (() => void) => {
+  dockListeners.add(listener);
+  return () => { dockListeners.delete(listener); };
+};
+/** 聊天室留給播放器的空位；不在聊天室時是 null。 */
+export const getChatDockSlot = (): HTMLElement | null => dockSlot;
+export const setChatDockSlot = (el: HTMLElement | null): void => { if (el !== dockSlot) { dockSlot = el; notifyDock(); } };
+export const getChatDockHeight = (): number => dockHeight;
+export const setChatDockHeight = (height: number): void => { if (height !== dockHeight) { dockHeight = height; notifyDock(); } };
+
+/** 空位上蓋了別的頁面（例如聊天設定）時不停靠，免得播放器擋住那一頁又移不開。半透明遮罩不算。 */
+export function isChatDockCovered(slot: HTMLElement, player: HTMLElement): boolean {
+  const rect = slot.getBoundingClientRect();
+  if (!rect.height || typeof document.elementsFromPoint !== 'function') return false;
+  return [0.1, 0.5, 0.9].some(part => {
+    const top = document.elementsFromPoint(rect.left + rect.width / 2, rect.top + rect.height * part).filter(el => !player.contains(el));
+    for (const el of top) {
+      if (el === slot || el.contains(slot)) return false;
+      const style = window.getComputedStyle(el);
+      const color = /^rgba\(.*,\s*([\d.]+)\)$/.exec(style.backgroundColor);
+      if (style.backgroundImage !== 'none' || (color ? Number(color[1]) > 0.9 : style.backgroundColor.startsWith('rgb('))) return true;
+    }
+    return false;
+  });
+}
+
+/** 從聊天室卡片進音樂 App 看歌詞：返回鍵直接回聊天室。 */
+let returnToChat = false;
+export const requestMusicReturnToChat = (): void => { returnToChat = true; };
+export const peekMusicReturnToChat = (): boolean => returnToChat;
+export const clearMusicReturnToChat = (): void => { returnToChat = false; };
+
 export interface YoutubePlayerPos { x: number; y: number }
 
 export interface YoutubePlayerBounds {

@@ -29,6 +29,9 @@ type Props = {
   instantCapabilityBlocked: string;
   /** 日程 / 人格模拟 / 梦境的云端生成开关（ActiveMsg2GlobalConfig.cloudGen） */
   cloudGen: ActiveMsg2GlobalConfig['cloudGen'];
+  /** 其他功能的文字生成由自己的后台代收（llmRelayEnabled，缺省开）。 */
+  relayOn: boolean;
+  onToggleRelay: () => void;
   onChangeCloudGen: (purpose: CloudGenPurpose, patch: Partial<CloudGenFeatureSwitches>) => void;
   characters: CharacterProfile[];
   characterGroups: CharacterGroup[];
@@ -40,7 +43,7 @@ type Props = {
   onConfigureCharacter?: (id: string) => void;
 };
 
-export default function AmsgOverview({ connected, active, enabled, cronEnabled, instantEnabled, busy, instantBlockedReason, worker, push, instantCapabilityBlocked, cloudGen, onChangeCloudGen, characters, characterGroups, onToggleEnabled, onToggleInstant, onToggleCron, onOpenMaintenance, onOpenPush, onConfigureCharacter }: Props) {
+export default function AmsgOverview({ connected, active, enabled, cronEnabled, instantEnabled, busy, instantBlockedReason, worker, push, instantCapabilityBlocked, cloudGen, relayOn, onToggleRelay, onChangeCloudGen, characters, characterGroups, onToggleEnabled, onToggleInstant, onToggleCron, onOpenMaintenance, onOpenPush, onConfigureCharacter }: Props) {
   const prefix = useId();
   const characterList = useRef<HTMLDivElement>(null);
   // MCP 存在 localStorage，换角色列表或回到总览时重读一次就够了。
@@ -101,7 +104,7 @@ export default function AmsgOverview({ connected, active, enabled, cronEnabled, 
       </section>}
     </section>
     <AmsgCloudGenSettings prefix={prefix} instantOn={instantEnabled} instantDisabled={busy || !connected || !enabled || (!instantEnabled && !!instantBlockedReason)} onToggleInstant={onToggleInstant}
-      cloudGen={cloudGen} disabled={busy || !connected || !enabled} onChangeCloudGen={onChangeCloudGen} />
+      relayOn={relayOn} onToggleRelay={onToggleRelay} cloudGen={cloudGen} disabled={busy || !connected || !enabled} onChangeCloudGen={onChangeCloudGen} />
     {/* 暂停、未就绪的原因统一由下方能力表的红字说明，这里只留几句简介。 */}
     <div className="amsg-overview-footnote">
       <p id={`${prefix}-master-description`}>主動訊息：讓 TA 定時來找你。</p>

@@ -1407,6 +1407,14 @@ const ActiveMsgGlobalSettingsModal: React.FC<ActiveMsgGlobalSettingsModalProps> 
     addToast(next ? '私聊已開啟雲端生成，角色各自關閉的設定會保留。' : '私聊已關閉雲端生成，所有角色的聊天回到本機生成。', 'success');
   };
 
+  /** 其他功能的文字生成交自己的後台代收（utils/llmRelay.ts）。關掉就回本機直連。 */
+  const handleToggleLlmRelay = async () => {
+    const next = config?.llmRelayEnabled === false;
+    patchConfig({ llmRelayEnabled: next });
+    await ActiveMsgStore.saveGlobalConfig({ llmRelayEnabled: next });
+    addToast(next ? '其他功能也由你的後台代收回覆，切到後台不會中斷。' : '其他功能回到本機直接生成，切到後台可能中斷。', 'success');
+  };
+
   /**
    * 日程 / 人格模拟 / 梦境的「云端生成」「完成时通知」。和私聊开关一样点完立刻落盘；
    * saveGlobalConfig 只做浅合并，所以把整份 cloudGen 合好再写，别的功能的开关原样带上。
@@ -2465,6 +2473,8 @@ const ActiveMsgGlobalSettingsModal: React.FC<ActiveMsgGlobalSettingsModalProps> 
         instantOn={instantChatOn}
         instantDisabled={loading || (!globallyPaused && !instantChatOn && !!instantChatBlockedReason)}
         onToggleInstant={() => void handleToggleInstantChat()}
+        relayOn={config.llmRelayEnabled !== false}
+        onToggleRelay={() => void handleToggleLlmRelay()}
         cloudGen={config.cloudGen}
         disabled={loading}
         onChangeCloudGen={(purpose, patch) => void handleCloudGenChange(purpose, patch)}
@@ -2764,6 +2774,7 @@ const ActiveMsgGlobalSettingsModal: React.FC<ActiveMsgGlobalSettingsModalProps> 
       <AmsgVisitedPanel active={isOpen && workspaceSection === 'overview'}>
       <AmsgConnectionGate connected={isConnected} onConnect={() => onSelectWorkspace?.('config')}>
         <AmsgOverview connected={isConnected} active={isOpen && !covered && workspaceSection === 'overview'} enabled={globallyEnabled} cronEnabled={cronState ? cronState.kind === 'token-missing' || cronState.enabled : null} instantEnabled={instantChatOn} busy={loading || provisioning} instantBlockedReason={instantChatBlockedReason}
+          relayOn={config.llmRelayEnabled !== false} onToggleRelay={() => void handleToggleLlmRelay()}
           cloudGen={config.cloudGen} onChangeCloudGen={(purpose, patch) => void handleCloudGenChange(purpose, patch)}
           worker={capabilityWorker} push={capabilityPush} instantCapabilityBlocked={instantChatBlocker === 'Worker太旧' ? '後台版本還不支援，需要更新' : ''} onOpenPush={() => onSelectWorkspace?.('push')}
           characters={characters} characterGroups={characterGroups} onConfigureCharacter={isConnected ? onConfigureCharacter : undefined} onToggleEnabled={() => void handleToggleMasterSwitch()} onToggleInstant={() => void handleToggleInstantChat()}

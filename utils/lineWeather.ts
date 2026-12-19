@@ -4,7 +4,7 @@
  * 天氣感知關著、沒填城市或取不到就不帶；Worker 過了 expiresAt 就不提
  * （App 進背景後快照不一定來得及更新，設定關掉後的重傳也可能失敗）。
  */
-import { cleanOwnWeather, cleanWeatherPlaceName, nameWeatherPlace, weatherForCharacter, type OwnWeather } from './characterWeather';
+import { cleanOwnWeather, cleanWeatherPlaceName, nameWeatherPlace, weatherForCharacter, weatherPlaceNote, type OwnWeather } from './characterWeather';
 import { defaultRealtimeConfig, RealtimeContextManager, type RealtimeConfig } from './realtimeContext';
 import { normalizeFreeWeatherSource, renderRealtimeWorldBlock, type FreeWeatherSource } from './realtimeWorldCore';
 
@@ -47,6 +47,7 @@ export async function buildLineWeather(
   const text = renderRealtimeWorldBlock({
     weather: nameWeatherPlace(reading?.data ?? null, cfg.weatherPlaceName),
     ownWeather: nameWeatherPlace(ownReading?.data ?? null, place?.name),
+    placeNote: weatherPlaceNote(cfg.weatherPlaceName, place?.name),
   }).trim().slice(0, 1000);
   if (!text) return undefined;
   const fetchedAt = Math.min(...times);
@@ -73,7 +74,7 @@ export function buildLineWeatherSource(
   const cfg = weatherForCharacter(config, characterId);
   const city = cfg.weatherCity?.trim().slice(0, 100) || '';
   const own = cleanOwnWeather(ownIn), name = cleanWeatherPlaceName(cfg.weatherPlaceName);
-  if (!cfg.weatherEnabled || (!city && !own)) return undefined;
+  if (!cfg.weatherEnabled || (!city && !own && !name)) return undefined;
   return { city, freeSource: normalizeFreeWeatherSource(cfg.weatherFreeSource), ...(cfg.weatherAlerts ? { alerts: true } : {}), ...(name ? { name } : {}), ...(own ? { own } : {}) };
 }
 

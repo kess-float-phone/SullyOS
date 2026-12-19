@@ -1,4 +1,5 @@
-import { announceLocatedCity } from './weatherFollowLocation';
+import { announceLocatedCity, locatedCityName, announceCity } from './weatherFollowLocation';
+import { cleanWeatherPlaceName, weatherForCharacter } from './characterWeather';
 import { describeDevicePositionError, getCurrentPositionSmart } from './geo';
 import { AmapLocationError, parseAmapLocation, queryAmapLocation } from './amapUserLocation';
 import { GeoapifyLocationError, parseGeoapifyLocation, queryGeoapifyLocation } from './geoapifyUserLocation';
@@ -18,7 +19,7 @@ const pending = new Map<LocationRequestMode, Promise<UserLocationSnapshot | null
 const activeRequests = new Set<AbortController>();
 let revision = 0;
 // Memory only. Always obtain a fresh device fix and check circles before using this cache.
-let placeCache: { fix: LocationFix; place: string; at: number; provider: string } | undefined;
+let placeCache: { fix: LocationFix; place: string; at: number; provider: string; city: string } | undefined;
 
 export function saveUserLocationConfig(value: UserLocationConfig): void {
     const config = validateUserLocationConfig(value);
@@ -62,10 +63,11 @@ async function locate(signal: AbortSignal, deadline: number, force: boolean): Pr
             ? `现在可能在${hit.region.name}附近，具体地址已隐藏。`
             : `现在在${hit.region.name}附近。` };
         if (fix.accuracy > 1000) return { kind: 'unavailable', description: '设备定位精度不足，本次不提供具体位置。' };
-        let place: string;
+        let place: string, city = '';
         const provider = config.provider || 'basic';
         if (!force && placeCache && placeCache.provider === provider && Date.now() - placeCache.at < (config.cacheMinutes ?? 10) * 60000 && locationDistanceMeters(placeCache.fix, fix) < 50) {
             place = placeCache.place;
+            announceCity(placeCache.city);
         } else {
             stage = 'map';
             const controller = new AbortController();
@@ -77,11 +79,13 @@ async function locate(signal: AbortSignal, deadline: number, force: boolean): Pr
                     const data = await queryAmapLocation(fix, config.amapKey!, controller.signal);
                     if (!allowed()) return null;
                     place = parseAmapLocation(data);
+                    city = locatedCityName(provider, data);
                     announceLocatedCity(provider, data);
                 } else if (provider === 'geoapify') {
                     const data = await queryGeoapifyLocation(fix, config.geoapifyKey!, controller.signal);
                     if (!allowed()) return null;
                     place = parseGeoapifyLocation(data);
+                    city = locatedCityName(provider, data);
                     announceLocatedCity(provider, data);
                 } else {
                     const url = new URL(USER_LOCATION_LOOKUP_URL);
@@ -94,9 +98,10 @@ async function locate(signal: AbortSignal, deadline: number, force: boolean): Pr
                     const data = await response.json();
                     if (!allowed()) return null;
                     place = userLocationPlaceName(data);
+                    city = locatedCityName(provider, data);
                     announceLocatedCity(provider, data);
                 }
-                if (config.cacheMinutes !== 0) placeCache = { fix, place, at: Date.now(), provider };
+                if (config.cacheMinutes !== 0) placeCache = { fix, place, at: Date.now(), provider, city };
             } finally {
                 clearTimeout(timeout);
                 signal.removeEventListener('abort', onAbort);
@@ -154,11 +159,21 @@ export async function refreshUserLocation(mode: LocationRequestMode = 'preview')
     return request;
 }
 
-function renderUserLocationContext(snapshot: UserLocationSnapshot | null, userName?: string): string {
+/** 這個角色眼中用戶所在地的虛擬地名；天氣感知沒開或沒填就是空的。 */
+function virtualPlaceFor(charId?: string): string {
+    try {
+        const config = JSON.parse(localStorage.getItem('os_realtime_config') || 'null');
+        return config?.weatherEnabled === true ? cleanWeatherPlaceName(weatherForCharacter(config, charId).weatherPlaceName) : '';
+    } catch { return ''; }
+}
+
+function renderUserLocationContext(snapshot: UserLocationSnapshot | null, userName?: string, virtualPlace = ''): string {
     if (!snapshot) return '';
     const name = userName?.trim() || '对方';
-    const location = snapshot.kind === 'unavailable' ? '未知' : `${snapshot.uncertain ? '可能' : ''}在${snapshot.location}`;
-    const attribution = snapshot.kind !== 'unavailable' && snapshot.attribution === 'geoapify' ? '\n地图数据：Geoapify / OpenStreetMap contributors。' : '';
+    // 填了虛擬地名：查到的真實地點不進提示詞，只留虛擬地名；隱藏地點的名字是用戶自己取的，照用。
+    const location = virtualPlace ? `在「${virtualPlace}」${snapshot.kind === 'private' ? `，${snapshot.uncertain ? '可能在' : ''}${snapshot.location}` : ''}`
+        : snapshot.kind === 'unavailable' ? '未知' : `${snapshot.uncertain ? '可能' : ''}在${snapshot.location}`;
+    const attribution = !virtualPlace && snapshot.kind !== 'unavailable' && snapshot.attribution === 'geoapify' ? '\n地图数据：Geoapify / OpenStreetMap contributors。' : '';
     return `\n### ${name}当前的位置\n${name}现在的定位${location}，作为辅助参考背景信息，具体以${name}的说明为准。${attribution}\n`;
 }
 
@@ -196,7 +211,7 @@ export async function getUserLocationContext(userName?: string, charId?: string,
             pins.set(charId, { snapshot }); notifyPins();
         }
         // Selection may have changed while the device/provider was answering.
-        return canCharacterSeeUserLocation(loadUserLocationConfig(), charId) ? renderUserLocationContext(snapshot, userName) : '';
+        return canCharacterSeeUserLocation(loadUserLocationConfig(), charId) ? renderUserLocationContext(snapshot, userName, virtualPlaceFor(charId)) : '';
     } catch { return ''; }
 }
 
@@ -204,7 +219,7 @@ export async function getUserLocationContext(userName?: string, charId?: string,
 export function getBackgroundUserLocationContext(userName?: string, charId?: string): string {
     try {
         return canCharacterSeeUserLocation(loadUserLocationConfig(), charId)
-            ? renderUserLocationContext({ kind: 'unavailable', description: '' }, userName) : '';
+            ? renderUserLocationContext({ kind: 'unavailable', description: '' }, userName, virtualPlaceFor(charId)) : '';
     } catch { return ''; }
 }
 
