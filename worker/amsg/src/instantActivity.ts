@@ -52,19 +52,24 @@ export function guardInstantActivityPayload(
   const metadata = { ...payload.metadata as Record<string, unknown> | undefined };
   // Task metadata is caller-supplied; only this post-classification path attests kinds.
   delete metadata.amsgActivityKinds;
+  delete metadata.amsgActivityStartingKinds;
   if (!facts || typeof payload.message !== 'string') return { ...payload, metadata };
   const canonical = guardActivityReply(payload.message, facts, now);
   const safeMessage = canonical.blocked.length ? canonical.text : payload.message;
   let visibleKinds = canonical.completed;
+  // T-57：即時喚醒自己說的「要去」也由 Worker 背書，App 落庫後上傳 starting。
+  let visibleStartingKinds = canonical.starting.filter(kind => !visibleKinds.includes(kind));
   let displayBlocked = canonical.blocked.length > 0;
   const surface = metadata.amsgSarSurface as { surface?: unknown } | undefined;
   if (typeof surface?.surface === 'string') {
     const display = guardActivityReply(surface.surface, facts, now);
     displayBlocked = display.blocked.length > 0;
     visibleKinds = visibleKinds.filter(kind => display.completed.includes(kind));
+    visibleStartingKinds = visibleStartingKinds.filter(kind => display.starting.includes(kind));
     if (display.blocked.length) metadata.amsgSarSurface = { ...surface, surface: display.text };
   }
   if (visibleKinds.length) metadata.amsgActivityKinds = visibleKinds;
+  if (visibleStartingKinds.length) metadata.amsgActivityStartingKinds = visibleStartingKinds;
   const notification = payload.notification as { body?: unknown } | undefined;
   const safeBanner = typeof notification?.body === 'string'
     ? guardActivityReply(notification.body, facts, now) : null;

@@ -153,20 +153,30 @@ export const handleLineActivity = async (request: Request, env: LineEnv): Promis
   if (raw.length > 1024) return json({ error: 'invalid activity' }, 400);
   let body: Record<string, unknown>;
   try { body = JSON.parse(raw); } catch { return json({ error: 'invalid activity' }, 400); }
+  // T-57：App 私聊／即時喚醒自己說的「要去」也上傳（startingKinds）。
+  // origin 不收用戶端自帶、一律伺服器固定 app_private：Threads 使用者貼文
+  // 或其他頻道內容不能借這個端點冒記成角色活動。
   if (!body || typeof body !== 'object' || Array.isArray(body)
-    || Object.keys(body).some(key => !['characterId', 'emissionId', 'kinds'].includes(key))) {
+    || Object.keys(body).some(key => !['characterId', 'emissionId', 'kinds', 'startingKinds'].includes(key))) {
     return json({ error: 'typed activity only' }, 400);
   }
   if (body.characterId !== config.character_id) return json({ error: 'character mismatch' }, 403);
+  const kinds = body.kinds ?? [];
+  const startingKinds = body.startingKinds ?? [];
+  const validKinds = (value: unknown): value is ActivityKind[] => Array.isArray(value)
+    && value.length <= ACTIVITY_KINDS.length
+    && value.every(kind => ACTIVITY_KINDS.includes(kind));
   if (typeof body.emissionId !== 'string' || !/^[A-Za-z0-9_:-]{1,120}$/.test(body.emissionId)
-    || !Array.isArray(body.kinds) || body.kinds.length < 1 || body.kinds.length > ACTIVITY_KINDS.length
-    || !body.kinds.every(kind => ACTIVITY_KINDS.includes(kind))) return json({ error: 'invalid activity' }, 400);
+    || !validKinds(kinds) || !validKinds(startingKinds)
+    || kinds.length + startingKinds.length < 1) return json({ error: 'invalid activity' }, 400);
   await ensureActivitySchema(env.DB);
   const lease = await tryAcquireActivityLease(env.DB, scope, now);
   if (!lease) return json({ error: 'activity busy' }, 409);
   try {
     await recordConfirmedActivities(env.DB, scope, 'app_private',
-      await activityEmissionId('app_private', body.emissionId), body.kinds as ActivityKind[], now, lease);
+      await activityEmissionId('app_private', body.emissionId), kinds, now, lease, now,
+      // App 端不帶日程換段時刻，到期用 T-56 的活動預設長度（activityUntil）。
+      [...new Set(startingKinds)].map(kind => ({ kind, until: activityUntil(kind, now) })));
     return json({ ok: true });
   } finally {
     try { await releaseActivityLease(env.DB, scope, lease); } catch { /* short lease expires on its own */ }

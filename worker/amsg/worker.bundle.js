@@ -294,19 +294,23 @@ function renderInstantActivities(messages, facts, now, timeZone, insertion) {
 function guardInstantActivityPayload(payload, facts, now) {
   const metadata = { ...payload.metadata };
   delete metadata.amsgActivityKinds;
+  delete metadata.amsgActivityStartingKinds;
   if (!facts || typeof payload.message !== "string") return { ...payload, metadata };
   const canonical = guardActivityReply(payload.message, facts, now);
   const safeMessage = canonical.blocked.length ? canonical.text : payload.message;
   let visibleKinds = canonical.completed;
+  let visibleStartingKinds = canonical.starting.filter((kind) => !visibleKinds.includes(kind));
   let displayBlocked = canonical.blocked.length > 0;
   const surface = metadata.amsgSarSurface;
   if (typeof surface?.surface === "string") {
     const display = guardActivityReply(surface.surface, facts, now);
     displayBlocked = display.blocked.length > 0;
     visibleKinds = visibleKinds.filter((kind) => display.completed.includes(kind));
+    visibleStartingKinds = visibleStartingKinds.filter((kind) => display.starting.includes(kind));
     if (display.blocked.length) metadata.amsgSarSurface = { ...surface, surface: display.text };
   }
   if (visibleKinds.length) metadata.amsgActivityKinds = visibleKinds;
+  if (visibleStartingKinds.length) metadata.amsgActivityStartingKinds = visibleStartingKinds;
   const notification = payload.notification;
   const safeBanner = typeof notification?.body === "string" ? guardActivityReply(notification.body, facts, now) : null;
   return {
