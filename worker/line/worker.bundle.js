@@ -1352,11 +1352,14 @@ var handleLineActivity = async (request, env) => {
   } catch {
     return json({ error: "invalid activity" }, 400);
   }
-  if (!body || typeof body !== "object" || Array.isArray(body) || Object.keys(body).some((key) => !["characterId", "emissionId", "kinds"].includes(key))) {
+  if (!body || typeof body !== "object" || Array.isArray(body) || Object.keys(body).some((key) => !["characterId", "emissionId", "kinds", "startingKinds"].includes(key))) {
     return json({ error: "typed activity only" }, 400);
   }
   if (body.characterId !== config.character_id) return json({ error: "character mismatch" }, 403);
-  if (typeof body.emissionId !== "string" || !/^[A-Za-z0-9_:-]{1,120}$/.test(body.emissionId) || !Array.isArray(body.kinds) || body.kinds.length < 1 || body.kinds.length > ACTIVITY_KINDS.length || !body.kinds.every((kind) => ACTIVITY_KINDS.includes(kind))) return json({ error: "invalid activity" }, 400);
+  const kinds = body.kinds ?? [];
+  const startingKinds = body.startingKinds ?? [];
+  const validKinds = (value) => Array.isArray(value) && value.length <= ACTIVITY_KINDS.length && value.every((kind) => ACTIVITY_KINDS.includes(kind));
+  if (typeof body.emissionId !== "string" || !/^[A-Za-z0-9_:-]{1,120}$/.test(body.emissionId) || !validKinds(kinds) || !validKinds(startingKinds) || kinds.length + startingKinds.length < 1) return json({ error: "invalid activity" }, 400);
   await ensureActivitySchema(env.DB);
   const lease = await tryAcquireActivityLease(env.DB, scope, now);
   if (!lease) return json({ error: "activity busy" }, 409);
@@ -1366,9 +1369,12 @@ var handleLineActivity = async (request, env) => {
       scope,
       "app_private",
       await activityEmissionId("app_private", body.emissionId),
-      body.kinds,
+      kinds,
       now,
-      lease
+      lease,
+      now,
+      // App 端不帶日程換段時刻，到期用 T-56 的活動預設長度（activityUntil）。
+      [...new Set(startingKinds)].map((kind) => ({ kind, until: activityUntil(kind, now) }))
     );
     return json({ ok: true });
   } finally {

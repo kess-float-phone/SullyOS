@@ -543,6 +543,19 @@ describe('flushInboxToChat 落库时间戳（走真库）', () => {
       const [visible] = await DB.getRecentMessagesByCharId(charId, 8, true);
       expect(visible.metadata).not.toHaveProperty('amsgActivityKinds');
 
+      // T-57：即時喚醒說「要去」也上傳 starting，背書不落進可見氣泡。
+      await ActiveMsgStore.saveInboxMessage(inboxMsg({
+        charId, messageId: 'instant-activity-starting', taskUuid: 'instant-activity-starting-uuid',
+        messageType: 'instant', source: 'instant',
+        body: '我先去吃飯。', sentAt: now - 1_000,
+        metadata: { amsgInstantChat: true, amsgActivityStartingKinds: ['meal'] },
+      }));
+      await flushInboxToChat('回到前台');
+      await vi.waitFor(() => expect(writes).toHaveLength(2));
+      expect(writes[1]).toEqual({ characterId: charId, emissionId: expect.stringMatching(/^app-/), kinds: [], startingKinds: ['meal'] });
+      const [startingVisible] = await DB.getRecentMessagesByCharId(charId, 8, true);
+      expect(startingVisible.metadata).not.toHaveProperty('amsgActivityStartingKinds');
+
       for (const [messageId, sentAt, metadata] of [
         ['instant-activity-old-worker', now - 3_000, { amsgInstantChat: true }],
         ['instant-activity-stale', now - 3_600_000, { amsgInstantChat: true, amsgActivityKinds: ['shower'] }],
@@ -553,7 +566,7 @@ describe('flushInboxToChat 落库时间戳（走真库）', () => {
         }));
       }
       await flushInboxToChat('回到前台');
-      expect(writes).toHaveLength(1);
+      expect(writes).toHaveLength(2);
     } finally {
       mock.mockRestore();
       saveLineChannel(prior);

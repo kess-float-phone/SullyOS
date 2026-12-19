@@ -53,6 +53,26 @@ describe('cloud Instant Activity', () => {
   });
 });
 
+describe('T-57 instant starting attestation', () => {
+  it('attests a starting claim, strips forged ones, and filters by the SAR surface', () => {
+    expect(guardInstantActivityPayload(
+      { message: '我先去洗澡。', metadata: { amsgActivityStartingKinds: ['meeting'] } }, [], now,
+    ).metadata).toEqual({ amsgActivityStartingKinds: ['shower'] });
+    expect(guardInstantActivityPayload({
+      message: '我先去洗澡。',
+      metadata: { amsgSarSurface: { surface: '我來了。' } },
+    }, [], now).metadata).not.toHaveProperty('amsgActivityStartingKinds');
+    // 同一則也說做完：只背書完成。
+    expect(guardInstantActivityPayload(
+      { message: '我先去吃飯。吃完飯了。' }, [], now,
+    ).metadata).toEqual({ amsgActivityKinds: ['meal'] });
+    expect(guardInstantActivityPayload(
+      { message: '我先去洗澡。', metadata: { amsgActivityStartingKinds: ['shower'], keep: true } },
+      undefined, now,
+    )).toEqual({ message: '我先去洗澡。', metadata: { keep: true } });
+  });
+});
+
 describe('T-56 in-progress activity in a cloud instant turn', () => {
   it('carries the starting phase into the prompt row', () => {
     const going = { kind: 'shower', origin: 'line_dm', at: now - 60_000, phase: 'starting', until: now + 20 * 60_000 };
