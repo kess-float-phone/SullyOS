@@ -685,6 +685,14 @@ it('names the missing Worker cutover value when a redeploy drops it, and resumes
   await expect(f.sync()).resolves.toBeDefined();
 }, 30000);
 
+it('says which Worker setting blocks the one-time migration instead of a bare "not ready"', async () => {
+  const f = await setup('cutover-migrate-errors');
+  f.settings(true);
+  await expect(migrateLegacyLineMirrors(f.config, f.id)).rejects.toThrow('沒有設定切換時間');
+  f.env.LINE_MEMORY_CUTOVER_MS = 'not-a-timestamp';
+  await expect(migrateLegacyLineMirrors(f.config, f.id)).rejects.toThrow('13 位');
+}, 30000);
+
 it('tells a device without a local seal to save old LINE records first when the Worker already has a cutover', async () => {
   const f = await setup('cutover-no-seal');
   f.env.LINE_MEMORY_CUTOVER_MS = String(Date.now() - 360_000);

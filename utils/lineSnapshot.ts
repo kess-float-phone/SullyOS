@@ -371,7 +371,11 @@ export async function migrateLegacyLineMirrors(config: LineChannelConfig, charac
       const query = new URLSearchParams({ characterId, memory: LINE_CUTOVER_PROTOCOL });
       const started = performance.now();
       const request = await fetch(`${url}/line-sync/binding?${query}`, { headers, cache:'no-store', redirect:'error' });
-      if (!request.ok) throw Error('Worker 尚未準備好遷移，沒有改動本機資料');
+      if (!request.ok) throw Error(request.status === 409
+        ? 'LINE Worker 沒有設定切換時間（LINE_MEMORY_CUTOVER_MS），沒有改動本機資料'
+        : request.status === 403
+        ? 'LINE Worker 的切換時間不是有效的 13 位毫秒時間戳，或綁定尚未啟用（403），沒有改動本機資料'
+        : `Worker 尚未準備好遷移（${request.status}），沒有改動本機資料`);
       const body = await request.json();
       if (body?.ok !== true || body.protocol !== LINE_CUTOVER_PROTOCOL || body.characterId !== characterId ||
           !/^[a-f0-9]{64}$/.test(body.scope || '') || !Number.isSafeInteger(body.cutover) ||
