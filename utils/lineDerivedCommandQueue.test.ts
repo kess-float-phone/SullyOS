@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { applyUnclaimedLineReceiverExclusion, excludeLineMemoryReceipt, finishLineDerivedCommand, includeLineMemoryReceipt,
-  pendingLineDerivedCommands, pinLineDerivedRevision, receipts, receive, removeLineMemoryReceipt } from './lineReceipts';
+  pendingLineDerivedCommands, pinLineDerivedRevision, receipts, receive, removeLineMemoryReceipt,
+  restoreUnclaimedLineReceiverExclusion, retainLineMemoryReplayBackup } from './lineReceipts';
 import { spaceDatabaseName } from './userSpaces';
 import { lineDerivedBindingDigest, prepareLineDerivedCommand } from './lineDerivedCommandQueue';
 import { observeLineDerivedRevision } from './lineDerivedCommandTransport';
@@ -193,5 +194,54 @@ describe('T-53 isolated receiver applies an unclaimed exclusion', () => {
     expect(await applyUnclaimedLineReceiverExclusion(fresh, decision)).toBe('needs-reconciliation');
     expect(await receipts(id)).toEqual([fresh]);
     expect(await queued(id)).toEqual([pending]);
+  });
+});
+
+describe('T-53 guarded receiver restore', () => {
+  async function isolate(n: number) {
+    const id = 't53-guarded-restore-' + n;
+    await receive(fixture(n), scope, id, binding);
+    const before = (await receipts(id))[0];
+    const origin = (await prepareLineDerivedCommand(before, 'exclude'))!;
+    const decision = { status: 'observed', originKey: origin.key, revision: 4, excluded: true } as const;
+    expect(await applyUnclaimedLineReceiverExclusion(before, decision)).toBe('applied');
+    return { id, row: (await receipts(id))[0], restore: { ...decision, revision: 5, excluded: false as const } };
+  }
+
+  it('restores only a newer exact remote decision to the normal pending queue, with no echo', async () => {
+    const { id, row, restore } = await isolate(33);
+    expect(await restoreUnclaimedLineReceiverExclusion(row, { ...restore, revision: 4 })).toBe('unchanged');
+    expect(await restoreUnclaimedLineReceiverExclusion(row, { ...restore, originKey: 'different' })).toBe('needs-reconciliation');
+    expect(await receipts(id)).toEqual([row]);
+    expect(await restoreUnclaimedLineReceiverExclusion(row, restore)).toBe('applied');
+    const [restored] = await receipts(id);
+    expect(restored).toMatchObject({ state: 'pending', text: row.original, attempts: 0, due: 0 });
+    expect(restored.nodes).toBeUndefined();
+    expect(await restoreUnclaimedLineReceiverExclusion(row, restore)).toBe('needs-reconciliation');
+    expect(await receipts(id)).toEqual([restored]);
+    expect(await queued(id)).toEqual([]);
+  });
+
+  it('never clears a newer backup exclusion or a permanent tombstone', async () => {
+    const backup = await isolate(34);
+    const removed = await isolate(35);
+    const hash = backup.row.replayFingerprint!;
+    await retainLineMemoryReplayBackup({ deleted: [removed.row.replayFingerprint!],
+      decisions: [[hash, backup.row.derivedReceiverExclusion!.replayRevisions![1] + 1, true]] });
+    for (const { id, row, restore } of [backup, removed]) {
+      expect(await restoreUnclaimedLineReceiverExclusion(row, restore)).toBe('needs-reconciliation');
+      expect(await receipts(id)).toEqual([row]);
+      expect(await queued(id)).toEqual([]);
+    }
+  });
+
+  it('never undoes newer local choices that return the same quote to opted out', async () => {
+    const { id, row, restore } = await isolate(36);
+    await includeLineMemoryReceipt(row);
+    await excludeLineMemoryReceipt((await receipts(id))[0], options);
+    const [local] = await receipts(id);
+    expect(await restoreUnclaimedLineReceiverExclusion(local, restore)).toBe('needs-reconciliation');
+    expect(await receipts(id)).toEqual([local]);
+    expect(await queued(id)).toMatchObject([{ action: 'exclude' }]);
   });
 });

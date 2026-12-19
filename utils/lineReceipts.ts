@@ -31,7 +31,7 @@ export interface Receipt {
   /** Scoped character replies only: the paired owner quote's stable fingerprint. Read, never tombstoned here. */
   pairedFingerprint?: string;
   /** Proof of a reversible exclusion applied from this exact Worker origin. */
-  derivedReceiverExclusion?: { revision: number; localRevision: number };
+  derivedReceiverExclusion?: { revision: number; localRevision: number; replayRevisions?: readonly [number, number] };
   /** Local toggle generation; never part of backups or the native engine. */
   derivedReviewRevision?: number;
 }
@@ -396,7 +396,7 @@ export function retainLineMemoryDeletionKeys(keys: readonly LineMemoryDeletionKe
   }, space);
 }
 
-function putReplayDecision(store: IDBObjectStore, hash: string, excluded: boolean) {
+function putReplayDecision(store: IDBObjectStore, hash: string, excluded: boolean, saved?: (revision: number) => void) {
   const decisions = store.transaction.objectStore('lineReplayDecisions');
   const req = decisions.get(hash);
   req.onsuccess = () => {
@@ -404,6 +404,7 @@ function putReplayDecision(store: IDBObjectStore, hash: string, excluded: boolea
     const revision = (previous?.[1] ?? (excluded ? 0 : 1)) + 1;
     if (!Number.isSafeInteger(revision)) return store.transaction.abort();
     decisions.put([hash, revision, excluded] satisfies LineMemoryReplayDecision, hash);
+    saved?.(revision);
   };
 }
 
@@ -476,7 +477,8 @@ export async function readSuppressedLineMemoryNodeIds(charId: string): Promise<S
 
 type ReversibleReceiptOptions = { stageDerivedCommand: true; reviewedRevision?: LineDerivedReviewedRevision };
 
-function applyReceiptExclusion(store: IDBObjectStore, row: Receipt, hash: string) {
+function applyReceiptExclusion(store: IDBObjectStore, row: Receipt, hash: string,
+  saved?: (revisions: readonly [number, number]) => void) {
   const quote = row.original ?? row.text;
   row.state = 'opted_out';
   row.derivedReviewRevision = (row.derivedReviewRevision ?? 0) + 1;
@@ -486,8 +488,10 @@ function applyReceiptExclusion(store: IDBObjectStore, row: Receipt, hash: string
   delete row.digest;
   delete row.nodes;
   if (quote !== undefined) row.original = quote;
-  putReplayDecision(store, hash, true);
-  if (row.replayFingerprint) putReplayDecision(store, row.replayFingerprint, true);
+  let scopeRevision: number;
+  putReplayDecision(store, hash, true, revision => { scopeRevision = revision; });
+  if (row.replayFingerprint) putReplayDecision(store, row.replayFingerprint, true,
+    revision => saved?.([scopeRevision, revision]));
 }
 
 /** One message excluded from memory by the user: keep the quote and the dedup
@@ -550,11 +554,64 @@ export async function applyUnclaimedLineReceiverExclusion(job: Receipt, decision
           return finish('needs-reconciliation');
         readReplayPolicy(store, hash, row.replayFingerprint, policy => {
           if (policy !== 'include') return finish('needs-reconciliation');
-          applyReceiptExclusion(store, row, hash);
-          row.derivedReceiverExclusion = { revision: decision.revision, localRevision: row.derivedReviewRevision! };
-          store.put(row); // No outbound command for a received decision.
-          finish('applied');
+          applyReceiptExclusion(store, row, hash, replayRevisions => {
+            row.derivedReceiverExclusion = { revision: decision.revision, localRevision: row.derivedReviewRevision!, replayRevisions };
+            store.put(row); // No outbound command for a received decision.
+            finish('applied');
+          });
         });
+      };
+    };
+  });
+}
+
+function restoreReceiptForImport(store: IDBObjectStore, row: Receipt, hash: string, quote: string, digest: string) {
+  // Re-enter the existing inbox; only the normal claim/import writes native memory.
+  Object.assign(row, { state: 'pending', text: quote, digest, expires: Date.now() + RECEIPT_TTL_MS, attempts: 0, due: 0 });
+  delete row.nodes;
+  row.derivedReviewRevision = (row.derivedReviewRevision ?? 0) + 1;
+  putReplayDecision(store, hash, false);
+  if (row.replayFingerprint) putReplayDecision(store, row.replayFingerprint, false);
+}
+
+/** Undo only our exact unclaimed receiver exclusion. A backup can change the
+ * replay clock without changing the receipt, so verify both clocks before writing. */
+export async function restoreUnclaimedLineReceiverExclusion(job: Receipt, decision: RemoteReversibleReceiptDecision):
+  Promise<'applied' | 'unchanged' | 'needs-reconciliation'> {
+  const quote = job.original;
+  if (decision.status !== 'observed' || decision.excluded !== false || !Number.isSafeInteger(decision.revision) ||
+      decision.revision < 1 || job.state !== 'opted_out' || !quote || !job.replayFingerprint || job.pairedFingerprint)
+    return 'needs-reconciliation';
+  const origin = await prepareLineDerivedEventOrigin(job);
+  if (!origin || origin.key !== decision.originKey) return 'needs-reconciliation';
+  const [hash, digest] = await Promise.all([tombstoneId(job.key), contentDigest(quote)]);
+  return transaction<'applied' | 'unchanged' | 'needs-reconciliation'>((store, finish) => {
+    const found = store.get(job.key);
+    found.onsuccess = () => {
+      const row = found.result as Receipt | undefined;
+      const prior = row?.derivedReceiverExclusion;
+      if (!row || row.state !== 'opted_out' || row.original !== quote || row.attempts !== 0 ||
+          row.nodes?.length || row.pairedFingerprint || row.outboxId !== job.outboxId ||
+          !sameDerivedOrigin(row, job) || !row.replayFingerprint || row.replayFingerprint !== job.replayFingerprint ||
+          !prior?.replayRevisions || row.derivedReviewRevision !== prior.localRevision ||
+          row.derivedReviewRevision !== job.derivedReviewRevision) return finish('needs-reconciliation');
+      if (decision.revision <= prior.revision) return finish('unchanged');
+      const queue = store.transaction.objectStore(DERIVED_COMMANDS_STORE).get(origin.key);
+      const deleted = store.transaction.objectStore('deletedReceiptIds');
+      const decisions = store.transaction.objectStore('lineReplayDecisions');
+      const scopedDeleted = deleted.get(hash);
+      const sourceDeleted = deleted.get(row.replayFingerprint);
+      const scoped = decisions.get(hash);
+      const source = decisions.get(row.replayFingerprint);
+      source.onsuccess = () => {
+        const matches = (value: unknown, key: string, revision: number) =>
+          isLineReplayDecision(value) && value[0] === key && value[1] === revision && value[2] === true;
+        if (queue.result || scopedDeleted.result === true || sourceDeleted.result === true ||
+            !matches(scoped.result, hash, prior.replayRevisions![0]) ||
+            !matches(source.result, row.replayFingerprint!, prior.replayRevisions![1])) return finish('needs-reconciliation');
+        restoreReceiptForImport(store, row, hash, quote, digest);
+        store.put(row);
+        finish('applied');
       };
     };
   });
@@ -580,12 +637,7 @@ export async function includeLineMemoryReceipt(job: Receipt, options?: Reversibl
         store.transaction.abort();
         return;
       }
-      // A quote is only kept from a pending text, which was already within the 5000-character limit.
-      Object.assign(row, { state: 'pending', text: quote, digest, expires: Date.now() + RECEIPT_TTL_MS, attempts: 0, due: 0 });
-      delete row.nodes;
-      row.derivedReviewRevision = (row.derivedReviewRevision ?? 0) + 1;
-      putReplayDecision(store, hash, false);
-      if (row.replayFingerprint) putReplayDecision(store, row.replayFingerprint, false);
+      restoreReceiptForImport(store, row, hash, quote, digest);
       store.put(row);
       stageLineDerivedCommand(store.transaction, command);
       finish();
