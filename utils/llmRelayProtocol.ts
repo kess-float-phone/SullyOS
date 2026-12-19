@@ -8,6 +8,9 @@ export const LLM_RELAY_RETENTION_MS = 24 * 60 * 60_000;
 /** App 端：還沒收完的代發（localStorage）。只描述這台裝置的進度，不進備份。 */
 export const LLM_RELAY_PENDING_KEY = 'amsg2_llm_relay_pending_v1';
 
+/** App 端：上次確認支援代收的 Worker 地址。同樣不進備份。 */
+export const LLM_RELAY_SUPPORT_KEY = 'amsg2_llm_relay_support_v1';
+
 export interface LlmRelayRequest { url: string; headers: Record<string, string>; body: string }
 
 /** 每行一個 JSON；空行是心跳。data 的 text 依序相接就是上游回應原文，斷線後用已收字元數續傳。 */

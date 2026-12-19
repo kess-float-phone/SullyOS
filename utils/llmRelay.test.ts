@@ -26,12 +26,13 @@ function makeUpstream(status = 200) {
 
 /** 假 Durable Object：儲存留得住，evict() 只丟記憶體。alarm 到期就跑，跟請求無關。 */
 function makeNamespace(fetchFn: typeof fetch) {
-  const objects = new Map<string, { data: Map<string, unknown>; relay: LlmRelay; timer?: ReturnType<typeof setTimeout>; storage: LlmRelayStorage }>();
-  const open = (name: string) => {
+  interface Entry { data: Map<string, unknown>; relay: LlmRelay; timer?: ReturnType<typeof setTimeout>; storage: LlmRelayStorage }
+  const objects = new Map<string, Entry>();
+  const open = (name: string): Entry => {
     let entry = objects.get(name);
     if (!entry) {
       const data = new Map<string, unknown>();
-      const created = { data } as NonNullable<typeof entry>;
+      const created = { data } as Entry;
       created.storage = {
         get: async key => structuredClone(data.get(key)) as never,
         put: async (key, value) => { data.set(key, structuredClone(value)); },
@@ -244,6 +245,33 @@ describe('後台代收', () => {
     await (await boot(network, '记忆召回路由'))(URL_, init());
     await (await boot(network))('https://api.example.com/v1/embeddings', init());
     expect(log).toEqual(['direct-model', 'direct-model']);
+  });
+});
+
+describe('要不要走後台', () => {
+  const config = { userId: 'u', workerUrl: 'https://worker.example.com', serverToken: 't', enabled: true } as Record<string, unknown>;
+  const resolve = async (network: typeof fetch, overrides: Record<string, unknown> = {}) => {
+    vi.resetModules();
+    vi.doMock('./activeMsgStore', () => ({ ActiveMsgStore: { getGlobalConfig: async () => ({ ...config, ...overrides }) } }));
+    const mod = await import('./llmRelay');
+    return mod.resolveLlmRelayTarget(network)();
+  };
+  const answer = (llmRelay: boolean) => vi.fn(async () => Response.json({ success: true, data: { llmRelay } })) as unknown as typeof fetch;
+  const offline = vi.fn(async () => { throw new TypeError('Load failed'); }) as unknown as typeof fetch;
+  afterEach(() => { vi.doUnmock('./activeMsgStore'); });
+
+  it('沒開 2.0、沒設密鑰、關掉開關、Worker 太舊、第一次就問不到：都走直連', async () => {
+    expect(await resolve(answer(true), { enabled: false })).toBeNull();
+    expect(await resolve(answer(true), { serverToken: '' })).toBeNull();
+    expect(await resolve(answer(true), { llmRelayEnabled: false })).toBeNull();
+    expect(await resolve(answer(false))).toBeNull();
+    expect(await resolve(offline)).toBeNull();
+  });
+
+  it('確認過一次之後，重開 App 那一下問不到也照樣走後台；換了地址不算數', async () => {
+    expect(await resolve(answer(true))).toMatchObject({ base: 'https://worker.example.com' });
+    expect(await resolve(offline)).toMatchObject({ base: 'https://worker.example.com' });
+    expect(await resolve(offline, { workerUrl: 'https://other.example.com' })).toBeNull();
   });
 });
 

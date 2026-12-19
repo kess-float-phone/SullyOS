@@ -10,7 +10,7 @@
  */
 import { isRelayActive, resolveWorkerFetchBase } from './amsgRelay';
 import { subscribePageForeground } from './pageForeground';
-import { LLM_RELAY_MAX_BODY, LLM_RELAY_PENDING_KEY, LLM_RELAY_RETENTION_MS, isRelayableModelUrl, type LlmRelayFrame } from './llmRelayProtocol';
+import { LLM_RELAY_MAX_BODY, LLM_RELAY_PENDING_KEY, LLM_RELAY_RETENTION_MS, LLM_RELAY_SUPPORT_KEY, isRelayableModelUrl, type LlmRelayFrame } from './llmRelayProtocol';
 
 /** 等幾秒就放棄的小判斷，多一趟路反而會逾時；中斷了也幾乎不花錢。 */
 const DIRECT_PURPOSES: ReadonlySet<string> = new Set(['测试连接', '记忆召回路由']);
@@ -281,6 +281,11 @@ export const createLlmRelayTransport = (direct: typeof fetch, deps: LlmRelayDeps
 
 // ─── 能不能代發 ───────────────────────────────────────
 
+/** 上次確認過支援代收的 Worker 地址。冷啟動第一筆不必等體檢，也不會因為那一下問不到就退回直連。 */
+const rememberedBase = (): string | null => { try { return localStorage.getItem(LLM_RELAY_SUPPORT_KEY); } catch { return null; } };
+const rememberBase = (base: string | null) => {
+  try { if (base) localStorage.setItem(LLM_RELAY_SUPPORT_KEY, base); else localStorage.removeItem(LLM_RELAY_SUPPORT_KEY); } catch { /* 下次再問 */ }
+};
 let support: { key: string; ok: boolean; at: number } | null = null;
 let probing: Promise<void> | null = null;
 /** 舊版 Worker 會自己更新，所以「不支援」隔一陣子再問；「支援」也定期背景確認。 */
@@ -300,9 +305,13 @@ export const resolveLlmRelayTarget = (direct: typeof fetch) => async (): Promise
     try {
       const response = await direct(`${base}/config-check`, { headers, cache: 'no-store', signal: AbortSignal.timeout(4_000) });
       const body = await response.json() as { success?: boolean; data?: { llmRelay?: boolean } };
-      if (response.ok && body.success === true) support = { key: base, ok: body.data?.llmRelay === true, at: Date.now() };
+      if (response.ok && body.success === true) {
+        support = { key: base, ok: body.data?.llmRelay === true, at: Date.now() };
+        rememberBase(support.ok ? base : null);
+      }
     } catch { /* 這一刻問不到：不記結論 */ }
   })().finally(() => { probing = null; });
+  if (support?.key !== base && rememberedBase() === base) support = { key: base, ok: true, at: 0 };
   if (support?.key !== base) await probe();
   else if (Date.now() - support.at > RECHECK_MS) { if (support.ok) void probe(); else await probe(); }
   return support?.key === base && support.ok ? { base, headers } : null;
