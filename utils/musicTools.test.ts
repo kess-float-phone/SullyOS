@@ -234,22 +234,20 @@ describe('T-34 擴充：角色自己挑歌放、請她挑', () => {
     expect(parseMusicToolCommand({ tool: 'music_offer_pick', charId: 'other' }).ok).toBe(false);
   });
 
-  it('搜尋後直接放：放搜到的第一首，並把角色加進一起聽', async () => {
+  it('搜尋後挑一首：只挑不放（手機擋沒點擊的播放），她按卡片才播、才加入一起聽', async () => {
     const runtime = makeRuntime({ listenTogetherOnTrack: vi.fn() });
     const result = await executeMusicToolCommand({ tool: 'music_search_and_play', query: '晴天' }, runtime, 'c1');
     expect(result.status).toBe('executed');
-    expect(result.playedTrack).toMatchObject({ videoId: 'dQw4w9WgXcQ', title: 'Song A' });
-    expect(runtime.queueTrack).toHaveBeenCalledWith(expect.objectContaining({ videoId: 'dQw4w9WgXcQ' }), { autoplay: true });
-    expect(runtime.listenTogetherOnTrack).toHaveBeenCalledWith('c1', expect.objectContaining({ videoId: 'dQw4w9WgXcQ' }));
+    expect(result.offeredTrack).toMatchObject({ videoId: 'dQw4w9WgXcQ', title: 'Song A' });
+    expect(runtime.queueTrack).not.toHaveBeenCalled();
+    expect(runtime.listenTogetherOnTrack).not.toHaveBeenCalled();
   });
 
-  it('搜尋後直接放：搜不到或放不起來就失敗，不加入一起聽', async () => {
+  it('搜尋後挑一首：搜不到就失敗', async () => {
     const empty = makeRuntime({ searchYouTube: vi.fn(async () => []), listenTogetherOnTrack: vi.fn() });
-    expect((await executeMusicToolCommand({ tool: 'music_search_and_play', query: 'x' }, empty, 'c1')).status).toBe('failed');
-    const broken = makeRuntime({ queueTrack: vi.fn(async () => false), listenTogetherOnTrack: vi.fn() });
-    expect((await executeMusicToolCommand({ tool: 'music_search_and_play', query: 'x' }, broken, 'c1')).status).toBe('failed');
-    expect(empty.listenTogetherOnTrack).not.toHaveBeenCalled();
-    expect(broken.listenTogetherOnTrack).not.toHaveBeenCalled();
+    const result = await executeMusicToolCommand({ tool: 'music_search_and_play', query: 'x' }, empty, 'c1');
+    expect(result.status).toBe('failed');
+    expect(result.offeredTrack).toBeUndefined();
   });
 
   it('music_play：可以放上一輪搜到的、或自己歌單裡的；猜的 videoId 不放', async () => {
@@ -259,12 +257,12 @@ describe('T-34 擴充：角色自己挑歌放、請她挑', () => {
         ? { id: 'yt:PLAYLISTaaa', source: 'youtube' as const, title: '歌單裡的歌', artist: '某人', videoId: 'PLAYLISTaaa' } : null),
     });
     await executeMusicToolCommand({ tool: 'music_search', query: '晴天' }, runtime, 'c1');
-    expect((await executeMusicToolCommand({ tool: 'music_play', videoId: 'dQw4w9WgXcQ' }, runtime, 'c1')).playedTrack?.title).toBe('Song A');
-    expect((await executeMusicToolCommand({ tool: 'music_play', videoId: 'PLAYLISTaaa' }, runtime, 'c1')).playedTrack?.title).toBe('歌單裡的歌');
+    expect((await executeMusicToolCommand({ tool: 'music_play', videoId: 'dQw4w9WgXcQ' }, runtime, 'c1')).offeredTrack?.title).toBe('Song A');
+    expect((await executeMusicToolCommand({ tool: 'music_play', videoId: 'PLAYLISTaaa' }, runtime, 'c1')).offeredTrack?.title).toBe('歌單裡的歌');
     const guessed = await executeMusicToolCommand({ tool: 'music_play', videoId: 'GUESSEDzzzz' }, runtime, 'c1');
     expect(guessed.status).toBe('failed');
     expect(guessed.detail).toContain('不能猜');
-    expect(runtime.queueTrack).toHaveBeenCalledTimes(2);
+    expect(runtime.queueTrack).not.toHaveBeenCalled();
   });
 
   it('請她挑：記下等她選歌；沒有私聊角色時失敗', async () => {
