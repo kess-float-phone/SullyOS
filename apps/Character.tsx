@@ -246,7 +246,7 @@ const Character: React.FC<{ profileCharacterId?: string }> = ({ profileCharacter
               voice_cloning: result.voice_cloning,
               voice_generation: result.voice_generation,
           });
-          addToast(`已拉取音色：系统 ${result.system_voice.length} / 复刻 ${result.voice_cloning.length} / 文生 ${result.voice_generation.length}`, 'success');
+          addToast(`已拉取音色：系統 ${result.system_voice.length} / 複刻 ${result.voice_cloning.length} / 文生 ${result.voice_generation.length}`, 'success');
       } catch (e: any) {
           console.error('[MiniMax Voice] load failed', e);
           addToast(e?.message || '拉取 MiniMax 音色失敗', 'error');
@@ -266,7 +266,7 @@ const Character: React.FC<{ profileCharacterId?: string }> = ({ profileCharacter
           model: formData.voiceProfile?.model || 'speech-2.8-hd',
           notes: formData.voiceProfile?.notes || '',
       });
-      addToast(`已应用音色：${voice.voice_name || voice.voice_id}`, 'success');
+      addToast(`已套用音色：${voice.voice_name || voice.voice_id}`, 'success');
       trackEvent('应用音色到角色', { source });
   };
 
@@ -348,7 +348,7 @@ const Character: React.FC<{ profileCharacterId?: string }> = ({ profileCharacter
       const name = newGroupName.trim();
       if (!name) return;
       if (characterGroups.some(g => g.name === name)) {
-          addToast('已有同名分组', 'error');
+          addToast('已有同名分組', 'error');
           return;
       }
       await createCharacterGroup(name);
@@ -399,7 +399,7 @@ const Character: React.FC<{ profileCharacterId?: string }> = ({ profileCharacter
               timeAwarenessEnabled: false,
               activeMsg2Config: outcome.applyToConfig(prev.activeMsg2Config),
           }));
-          addToast(`已关闭聊天时间感知。${outcome.toastMessage}`, outcome.toastType);
+          addToast(`已關閉聊天時間感知。${outcome.toastMessage}`, outcome.toastType);
           setShowTimeAwareAmsgModal(false);
       } finally {
           setIsDisablingAmsgFromTimeAware(false);
@@ -427,7 +427,7 @@ const Character: React.FC<{ profileCharacterId?: string }> = ({ profileCharacter
 
       const currentBooks = formData.mountedWorldbooks || [];
       if (currentBooks.some(b => b.id === book.id)) {
-          addToast('已挂载该世界书', 'info');
+          addToast('已掛載該世界書', 'info');
           return;
       }
 
@@ -435,7 +435,7 @@ const Character: React.FC<{ profileCharacterId?: string }> = ({ profileCharacter
       const newBookEntry = toMountedWorldbook(book);
       handleChange('mountedWorldbooks', [...currentBooks, newBookEntry]);
       setShowWorldbookModal(false);
-      addToast(`已挂载: ${book.title}`, 'success');
+      addToast(`已掛載: ${book.title}`, 'success');
       trackEvent('给角色挂载世界书');
   };
 
@@ -458,9 +458,9 @@ const Character: React.FC<{ profileCharacterId?: string }> = ({ profileCharacter
 
       if (addedCount > 0) {
           handleChange('mountedWorldbooks', [...currentBooks, ...newEntries]);
-          addToast(`已挂载「${category}」共 ${addedCount} 条词条`, 'success');
+          addToast(`已掛載「${category}」共 ${addedCount} 條詞條`, 'success');
       } else {
-          addToast('该本世界书已全部挂载', 'info');
+          addToast('該本世界書已全部掛載', 'info');
       }
       setShowWorldbookModal(false);
   };
@@ -484,9 +484,9 @@ const Character: React.FC<{ profileCharacterId?: string }> = ({ profileCharacter
 
       if (addedCount > 0) {
           handleChange('mountedWorldbooks', [...currentBooks, ...newEntries]);
-          addToast(`已整组挂载「${groupName}」共 ${addedCount} 条词条`, 'success');
+          addToast(`已整組掛載「${groupName}」共 ${addedCount} 條詞條`, 'success');
       } else {
-          addToast('该分组内的世界书已全部挂载', 'info');
+          addToast('該分組內的世界書已全部掛載', 'info');
       }
       setShowWorldbookModal(false);
   };
@@ -604,7 +604,7 @@ const Character: React.FC<{ profileCharacterId?: string }> = ({ profileCharacter
               const rawContent = typeof msg?.content === 'string' ? msg.content : '';
               const finishReason = data?.choices?.[0]?.finish_reason;
               console.warn(`🧠 [Refine ${year}-${month}] 模型返回空: dt=${dt}ms finish=${finishReason} content.length=${rawContent.length} preview=${rawContent.slice(0, 120)} usage=`, data?.usage);
-              addToast(`精煉失敗: 模型返回為空 (${dt}ms, finish=${finishReason || 'n/a'})，详情见控制台`, 'error');
+              addToast(`精煉失敗: 模型返回為空 (${dt}ms, finish=${finishReason || 'n/a'})，詳情見主控台`, 'error');
               return;
           }
           const key = `${year}-${month}`;
@@ -613,31 +613,31 @@ const Character: React.FC<{ profileCharacterId?: string }> = ({ profileCharacter
           if (editingIdRef.current === targetId) {
               // Still on same page
               handleChange('refinedMemories', { ...(formData.refinedMemories || {}), [key]: summary });
-              addToast(`${year}年${month}月记忆精炼完成`, 'success');
+              addToast(`${year}年${month}月記憶精煉完成`, 'success');
           } else {
               // Switched page - Save to DB directly
               const currentRefined = characters.find(c => c.id === targetId)?.refinedMemories || {};
               updateCharacter(targetId, { refinedMemories: { ...currentRefined, [key]: summary } });
-              addToast('后台任务完成：记忆已保存到原角色', 'success');
+              addToast('背景任務完成：記憶已儲存到原角色', 'success');
           }
       } catch (e: any) { addToast(`精煉失敗: ${e.message}`, 'error'); }
   };
 
-  const handleDeleteMemories = (ids: string[]) => { if (!formData) return; handleChange('memories', (formData.memories || []).filter(m => !ids.includes(m.id))); addToast(`已刪除 ${ids.length} 条记忆`, 'success'); };
+  const handleDeleteMemories = (ids: string[]) => { if (!formData) return; handleChange('memories', (formData.memories || []).filter(m => !ids.includes(m.id))); addToast(`已刪除 ${ids.length} 條記憶`, 'success'); };
   const handleUpdateMemory = async (id: string, newSummary: string) => {
       if (!formData) return;
       const targetId = formData.id;
       const memory = formData.memories?.find(item => item.id === id);
       if (linkedMemoryEnabled && memory?.palaceMemoryId) {
           const source = await MemoryNodeDB.getById(memory.palaceMemoryId);
-          if (!source || source.charId !== targetId) throw new Error('关联的宫殿记忆已不存在，档案文本仍保留；关闭宫殿后可按传统档案编辑');
+          if (!source || source.charId !== targetId) throw new Error('關聯的宮殿記憶已不存在，檔案文字仍保留；關閉宮殿後可按傳統檔案編輯');
           await updateStoredMemoryNode(memory.palaceMemoryId, { content: newSummary }, memoryPalaceConfig.embedding, remoteVectorConfig);
       }
       // In traditional mode an edit becomes an independent archive; re-enabling must not undo it.
       const update = (memories: MemoryFragment[]) => memories.map(item => item.id === id
           ? { ...item, summary: newSummary, palaceMemoryId: linkedMemoryEnabled ? item.palaceMemoryId : undefined } : item);
       updateCharacter(targetId, previous => ({ memories: update(previous.memories || []) }));
-      addToast('记忆已更新', 'success');
+      addToast('記憶已更新', 'success');
   };
 
   /**
@@ -687,7 +687,7 @@ const Character: React.FC<{ profileCharacterId?: string }> = ({ profileCharacter
               body: JSON.stringify({ model: apiConfig.model, messages: (await ContextBuilder.buildCharacterRequest({ ...characterContextInput, scene: 'memory.summary' }, [{ role: 'user', content: prompt }])), temperature: 0.5, max_tokens: 8000, stream: false }),
           }, 0, 0, { appId: 'character', appName: '神经链接', charId: targetId, charName: formData.name, purpose: '单日记忆强制归档' });
           let summary = extractContent(data).replace(/^["']|["']$/g, '');
-          if (!summary) throw new Error('空响应');
+          if (!summary) throw new Error('空回應');
 
           // upsert：同日期的 mood='archive' 替换；'palace' 自动归档不碰
           const existing = formData.memories || [];
@@ -707,7 +707,7 @@ const Character: React.FC<{ profileCharacterId?: string }> = ({ profileCharacter
               const curKept = currentMems.filter(m => !(m.date === dateStr && (m.mood === 'archive' || !m.mood)));
               updateCharacter(targetId, { memories: [...curKept, newFrag] });
           }
-          addToast(`${dateStr} 已强制重新总结`, 'success');
+          addToast(`${dateStr} 已強制重新總結`, 'success');
       } catch (e: any) {
           addToast(`重總結失敗: ${e.message || '未知错误'}`, 'error');
       }
@@ -718,7 +718,7 @@ const Character: React.FC<{ profileCharacterId?: string }> = ({ profileCharacter
       if (!formData) return;
       const key = `${year}-${month}`;
       handleChange('refinedMemories', { ...(formData.refinedMemories || {}), [key]: newContent });
-      addToast('核心记忆已更新', 'success');
+      addToast('核心記憶已更新', 'success');
   };
 
   const handleDeleteRefinedMemory = (year: string, month: string) => {
@@ -730,7 +730,7 @@ const Character: React.FC<{ profileCharacterId?: string }> = ({ profileCharacter
       addToast('核心記憶已刪除', 'success');
   };
 
-  const handleExportPreview = async () => { if (!formData) return; let mems: MemoryFragment[]; try { mems = linkedMemoryEnabled ? await resolveLinkedArchives(formData.id, formData.memories || [], true) : (formData.memories || []); } catch { addToast("讀取關聯記憶失敗，請再試一次", "error"); return; } if (!mems || mems.length === 0) { addToast('暫無記憶資料可匯出', 'info'); return; } const sortedMemories = [...mems].sort((a, b) => a.date.localeCompare(b.date)); let text = `【角色档案】\nName: ${formData.name}\nExported: ${new Date().toLocaleString()}\n\n`; if (formData.refinedMemories) { text += `=== 核心记忆 ===\n`; Object.entries(formData.refinedMemories).sort().forEach(([k, v]) => { text += `[${k}]: ${v}\n`; }); text += `\n=== 详细日志 ===\n`; } let currentYear = '', currentMonth = ''; sortedMemories.forEach(mem => { const match = mem.date.match(/(\d{4})[-/年](\d{1,2})/); if (match) { const y = match[1], m = match[2]; if (y !== currentYear) { text += `\n[ ${y}年 ]\n`; currentYear = y; currentMonth = ''; } if (m !== currentMonth) { text += `\n-- ${parseInt(m)}月 --\n\n`; currentMonth = m; } } text += `${mem.date} ${mem.mood ? `(#${mem.mood})` : ''}\n${mem.summary}\n\n--------------------------\n\n`; }); setExportText(text); setShowExportModal(true); navigator.clipboard.writeText(text).then(() => addToast('内容已自动复制到剪贴板', 'info')).catch(() => {}); };
+  const handleExportPreview = async () => { if (!formData) return; let mems: MemoryFragment[]; try { mems = linkedMemoryEnabled ? await resolveLinkedArchives(formData.id, formData.memories || [], true) : (formData.memories || []); } catch { addToast("讀取關聯記憶失敗，請再試一次", "error"); return; } if (!mems || mems.length === 0) { addToast('暫無記憶資料可匯出', 'info'); return; } const sortedMemories = [...mems].sort((a, b) => a.date.localeCompare(b.date)); let text = `【角色档案】\nName: ${formData.name}\nExported: ${new Date().toLocaleString()}\n\n`; if (formData.refinedMemories) { text += `=== 核心记忆 ===\n`; Object.entries(formData.refinedMemories).sort().forEach(([k, v]) => { text += `[${k}]: ${v}\n`; }); text += `\n=== 详细日志 ===\n`; } let currentYear = '', currentMonth = ''; sortedMemories.forEach(mem => { const match = mem.date.match(/(\d{4})[-/年](\d{1,2})/); if (match) { const y = match[1], m = match[2]; if (y !== currentYear) { text += `\n[ ${y}年 ]\n`; currentYear = y; currentMonth = ''; } if (m !== currentMonth) { text += `\n-- ${parseInt(m)}月 --\n\n`; currentMonth = m; } } text += `${mem.date} ${mem.mood ? `(#${mem.mood})` : ''}\n${mem.summary}\n\n--------------------------\n\n`; }); setExportText(text); setShowExportModal(true); navigator.clipboard.writeText(text).then(() => addToast('內容已自動複製到剪貼簿', 'info')).catch(() => {}); };
   const handleExportMemoryFile = async () => {
       if (!exportText) return;
       try {
@@ -738,7 +738,7 @@ const Character: React.FC<{ profileCharacterId?: string }> = ({ profileCharacter
               content: exportText,
               fileName: `${formData?.name || 'character'}_memories.txt`,
               mimeType: 'text/plain;charset=utf-8',
-              shareTitle: '记忆档案',
+              shareTitle: '記憶檔案',
           });
           addToast(result === 'shared' ? '已開啟記憶檔案分享面板' : '記憶檔案已匯出', 'success');
       } catch (error) {
@@ -753,13 +753,13 @@ const Character: React.FC<{ profileCharacterId?: string }> = ({ profileCharacter
       if (importLengthInfo.overLimit) {
           const message = getExternalMemoryOverLimitMessage(importText);
           setImportStatus(message);
-          addToast(`內容超過 5 萬字，建议分 ${importLengthInfo.suggestedBatches} 批匯入`, 'error');
+          addToast(`內容超過 5 萬字，建議分 ${importLengthInfo.suggestedBatches} 批匯入`, 'error');
           return;
       }
       
       const targetId = formData.id; // LOCK ID
       setIsProcessingMemory(true); 
-      setImportStatus('准备清洗：只整理时间和结构，不压缩内容…');
+      setImportStatus('準備清洗：只整理時間和結構，不壓縮內容…');
       trackEvent('执行记忆导入清洗');
       
       try { 
@@ -778,11 +778,11 @@ const Character: React.FC<{ profileCharacterId?: string }> = ({ profileCharacter
           const failedBatch = result.batches.find(batch => !batch.ok);
           if (failedBatch) {
               throw new Error(
-                  `第 ${failedBatch.index}/${failedBatch.total} 批未能无损清洗：${failedBatch.error || '完整性校验失败'}。本次没有写入任何记忆`,
+                  `第 ${failedBatch.index}/${failedBatch.total} 批未能無損清洗：${failedBatch.error || '完整性校驗失敗'}。本次沒有寫入任何記憶`,
               );
           }
           if (result.memories.length === 0) {
-              throw new Error('没有整理出可导入的记忆');
+              throw new Error('沒有整理出可匯入的記憶');
           }
 
           const pad2 = (value: number) => String(value).padStart(2, '0');
@@ -800,14 +800,14 @@ const Character: React.FC<{ profileCharacterId?: string }> = ({ profileCharacter
               handleChange('memories', [...(formData.memories || []), ...newMems]);
               setShowImportModal(false);
               setImportText('');
-              addToast(`成功匯入 ${newMems.length} 条记忆`, 'success');
+              addToast(`成功匯入 ${newMems.length} 條記憶`, 'success');
           } else {
               // Background update
               const currentMems = characters.find(c => c.id === targetId)?.memories || [];
               updateCharacter(targetId, { memories: [...currentMems, ...newMems] });
-              addToast(`后台任务完成：已保存 ${newMems.length} 條匯入記憶`, 'success');
+              addToast(`背景任務完成：已儲存 ${newMems.length} 條匯入記憶`, 'success');
           }
-      } catch (e: any) { setImportStatus(`错误: ${e.message || '未知错误'}`); addToast('記憶清洗失敗', 'error'); } finally { setIsProcessingMemory(false); }
+      } catch (e: any) { setImportStatus(`錯誤: ${e.message || '未知錯誤'}`); addToast('記憶清洗失敗', 'error'); } finally { setIsProcessingMemory(false); }
   };
   
   const handleBatchSummarize = async () => {
@@ -901,10 +901,10 @@ const Character: React.FC<{ profileCharacterId?: string }> = ({ profileCharacter
             const toastLevel: 'success' | 'info' | 'error' =
                 okCount === 0 ? 'error' : okCount < totalDays ? 'info' : 'success';
             const toastMsg = okCount === 0
-                ? `批量总结失败：${totalDays} 天均未生成记忆（请检查 API/模型）`
+                ? `批次總結失敗：${totalDays} 天均未生成記憶（請檢查 API/模型）`
                 : okCount < totalDays
-                    ? `批量总结完成：${okCount}/${totalDays} 天成功（部分失败）`
-                    : `批量总结完成：已生成 ${okCount} 条记忆`;
+                    ? `批次總結完成：${okCount}/${totalDays} 天成功（部分失敗）`
+                    : `批次總結完成：已生成 ${okCount} 條記憶`;
 
             if (editingIdRef.current === targetId) {
                 if (okCount > 0) handleChange('memories', [...(formData.memories || []), ...newMemories]);
@@ -1070,10 +1070,10 @@ ${isInitialGeneration ? `
 
           if (editingIdRef.current === targetId) {
               handleChange('impression', parsed);
-              addToast(isInitialGeneration ? '印象檔案已生成' : '印象档案已更新', 'success');
+              addToast(isInitialGeneration ? '印象檔案已生成' : '印象檔案已更新', 'success');
           } else {
               updateCharacter(targetId, { impression: parsed });
-              addToast('后台任务完成：印象已更新到原角色', 'success');
+              addToast('背景任務完成：印象已更新到原角色', 'success');
           }
 
       } catch (e: any) {
@@ -1160,7 +1160,7 @@ ${isInitialGeneration ? `
               content: json,
               fileName,
               mimeType: 'application/json;charset=utf-8',
-              shareTitle: '导出角色卡',
+              shareTitle: '匯出角色卡',
           });
           if (result === 'cancelled') return;
           addToast(result === 'shared' ? '已開啟角色卡分享面板' : '角色卡已生成並匯出', 'success');
@@ -1177,7 +1177,7 @@ ${isInitialGeneration ? `
               data = JSON.parse(await readShareText(file, 'character'));
               if (data?.type !== 'sully_character_card') throw new Error();
           } catch {
-              throw new Error('糯米机仅支持导入糯米机专用格式角色卡，无法导入酒馆角色卡。');
+              throw new Error('糯米機僅支援匯入糯米機專用格式角色卡，無法匯入酒館角色卡。');
           }
 
           // 导入侧同样剥离凭据 / 美化 / 语言 / 运行时状态：即便对方给的是旧版
@@ -1239,7 +1239,7 @@ ${isInitialGeneration ? `
 
       } catch (err: any) {
           console.error(err);
-          addToast(err.message || '导入失败', 'error');
+          addToast(err.message || '匯入失敗', 'error');
       } finally {
           if (cardImportRef.current) cardImportRef.current.value = '';
       }
@@ -1430,7 +1430,7 @@ ${isInitialGeneration ? `
                                            if (!v) {
                                                if (/^https?:\/\//i.test(formData.avatar || '')) {
                                                    handleChange('avatar', '');
-                                                   addToast('头像 URL 已移除', 'info');
+                                                   addToast('頭像 URL 已移除', 'info');
                                                }
                                                return;
                                            }
@@ -1687,8 +1687,8 @@ ${isInitialGeneration ? `
                                    </div>
                                    <div className="grid grid-cols-2 gap-1 rounded-xl bg-white/80 p-1">
                                        {([
-                                           ['legacy', '经典参数'],
-                                           ['natural-v2', '新版自然参数'],
+                                           ['legacy', '經典參數'],
+                                           ['natural-v2', '新版自然參數'],
                                        ] as const).map(([version, label]) => {
                                            const activeVersion = formData.voiceProfile?.minimaxParamVersion === 'natural-v2' ? 'natural-v2' : 'legacy';
                                            return (
@@ -1812,8 +1812,8 @@ ${isInitialGeneration ? `
                                {(voiceOptions.system.length + voiceOptions.voice_cloning.length + voiceOptions.voice_generation.length) > 0 && (
                                    <div className="space-y-2 pt-1">
                                        {([
-                                           ['system', '系统音色'],
-                                           ['voice_cloning', '复刻音色'],
+                                           ['system', '系統音色'],
+                                           ['voice_cloning', '複刻音色'],
                                            ['voice_generation', '文生音色'],
                                        ] as const).map(([source, label]) => {
                                            const list = voiceOptions[source];
@@ -1883,7 +1883,7 @@ ${isInitialGeneration ? `
                                                            </summary>
                                                            {expandedMountedBookIds.has(wb.id) && <p className="mt-2 whitespace-pre-wrap break-words text-[11px] leading-relaxed text-slate-500">{wb.content}</p>}
                                                        </details>
-                                                       <button type="button" aria-label={'取消挂载 ' + wb.title} onClick={() => unmountWorldbook(wb.id)} className="shrink-0 px-2 text-slate-400">×</button>
+                                                       <button type="button" aria-label={'取消掛載 ' + wb.title} onClick={() => unmountWorldbook(wb.id)} className="shrink-0 px-2 text-slate-400">×</button>
                                                    </div>)}
                                                </div>
                                            </details>
@@ -1992,7 +1992,7 @@ ${isInitialGeneration ? `
                <textarea
                    value={importText}
                    onChange={e => setImportText(e.target.value)}
-                   placeholder="在此粘贴从别处带来的记忆文本…"
+                   placeholder="在此貼上從別處帶來的記憶文字…"
                    className="w-full h-40 bg-slate-100 border-none rounded-2xl px-4 py-3 text-sm text-slate-700 resize-none focus:ring-2 focus:ring-primary/20 transition-all"
                />
                {importLengthInfo.overLimit && (
@@ -2079,7 +2079,7 @@ ${isInitialGeneration ? `
                    value={editingPrompt?.content || ''}
                    onChange={e => setEditingPrompt(prev => prev ? {...prev, content: e.target.value} : null)}
                    className="w-full h-64 bg-slate-100 rounded-xl p-3 text-xs font-mono resize-none focus:outline-none focus:ring-2 focus:ring-primary/20 leading-relaxed"
-                   placeholder="输入提示词内容..."
+                   placeholder="輸入提示詞內容..."
                    readOnly={editingPrompt?.id.startsWith('preset_')}
                />
                {editingPrompt?.id.startsWith('preset_') && (
@@ -2088,7 +2088,7 @@ ${isInitialGeneration ? `
            </div>
        </Modal>
 
-       <Modal isOpen={showExportModal} title="匯出文字" onClose={() => setShowExportModal(false)} footer={<div className="flex gap-2 w-full"><button onClick={() => { navigator.clipboard.writeText(exportText); addToast('已复制', 'success'); }} className="flex-1 py-3 bg-slate-100 text-slate-600 font-bold rounded-2xl">複製全文</button><button onClick={handleExportMemoryFile} className="flex-1 py-3 bg-slate-800 text-white font-bold rounded-2xl shadow-lg flex items-center justify-center gap-2"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-4 h-4"><path strokeLinecap="round" strokeLinejoin="round" d="M7.217 10.907a2.25 2.25 0 1 0 0 2.186m0-2.186c.18.324.283.696.283 1.093s-.103.77-.283 1.093m0-2.186 9.566-5.314m-9.566 7.5 9.566 5.314m0 0a2.25 2.25 0 1 0 3.935 2.186 2.25 2.25 0 0 0-3.935-2.186Zm0-12.814a2.25 2.25 0 1 0 3.933-2.185 2.25 2.25 0 0 0-3.933 2.185Z" /></svg>匯出檔案</button></div>}>
+       <Modal isOpen={showExportModal} title="匯出文字" onClose={() => setShowExportModal(false)} footer={<div className="flex gap-2 w-full"><button onClick={() => { navigator.clipboard.writeText(exportText); addToast('已複製', 'success'); }} className="flex-1 py-3 bg-slate-100 text-slate-600 font-bold rounded-2xl">複製全文</button><button onClick={handleExportMemoryFile} className="flex-1 py-3 bg-slate-800 text-white font-bold rounded-2xl shadow-lg flex items-center justify-center gap-2"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-4 h-4"><path strokeLinecap="round" strokeLinejoin="round" d="M7.217 10.907a2.25 2.25 0 1 0 0 2.186m0-2.186c.18.324.283.696.283 1.093s-.103.77-.283 1.093m0-2.186 9.566-5.314m-9.566 7.5 9.566 5.314m0 0a2.25 2.25 0 1 0 3.935 2.186 2.25 2.25 0 0 0-3.935-2.186Zm0-12.814a2.25 2.25 0 1 0 3.933-2.185 2.25 2.25 0 0 0-3.933 2.185Z" /></svg>匯出檔案</button></div>}>
            <div className="bg-slate-50 rounded-2xl p-3 border border-slate-100 space-y-2"><div className="text-[10px] text-slate-400">已自動複製到剪貼簿。如果分享失敗，請直接手動複製。</div><textarea value={exportText} readOnly className="w-full h-40 bg-transparent border-none text-[10px] font-mono text-slate-600 resize-none focus:ring-0 leading-relaxed select-all" onClick={(e) => e.currentTarget.select()}/></div>
        </Modal>
 
@@ -2293,7 +2293,7 @@ ${isInitialGeneration ? `
         >
             <p className="text-sm text-slate-600 leading-relaxed py-2">
                 TA 的雲端資料還沒能確認清理（可能是斷網或 Worker 沒響應），本地角色暫時沒有刪除。<br/>
-                <span className="text-xs text-red-400 font-bold">选「仍然删除」的话，残留的任务之后可能仍会到点推送</span>
+                <span className="text-xs text-red-400 font-bold">選「仍然刪除」的話，殘留的任務之後可能仍會到點推送</span>
                 <span className="text-xs text-slate-400">——可以去設定 → 主動訊息 2.0 → 雲端資料管理繼續檢查。</span>
             </p>
         </Modal>

@@ -757,8 +757,8 @@ const CallApp: React.FC = () => {
   };
   const removeFakeUserCameraImage = async () => {
     const confirmed = await requestConfirm({
-      title: '移除虚拟摄像头图片？',
-      message: '确定移除当前保存的虚拟摄像头静态图片吗？',
+      title: '移除虛擬攝影機圖片？',
+      message: '確定移除目前儲存的虛擬攝影機靜態圖片嗎？',
       confirmText: '移除',
       variant: 'danger',
     });
@@ -2676,8 +2676,8 @@ ${sentencePlan}`;
     const prevUser = bubbles[idx - 1];
     if (!prevUser || prevUser.role !== 'user') return;
     const confirmed = await requestConfirm({
-      title: '换个说法？',
-      message: '将重新生成这句回复，并覆盖当前的台词和语音。',
+      title: '換個說法？',
+      message: '將重新生成這句回覆，並覆蓋目前的台詞和語音。',
       confirmText: '重新生成',
       variant: 'warning',
     });

@@ -40,8 +40,8 @@ it('offers an explicit copy-only retry for missing recordings and leaves other r
 });
 it('selects whole groups, includes orphaned groups as ungrouped, and preserves independent choices', () => {
     act(() => group('朋友').click()); expect(button('繼承 2 位').disabled).toBe(false);
-    act(() => group('未分组').click()); expect(button('繼承 3 位').disabled).toBe(false);
-    act(() => group('朋友').click()); expect(button('繼承 1 位').disabled).toBe(false); expect(group('未分组').checked).toBe(true);
+    act(() => group('未分組').click()); expect(button('繼承 3 位').disabled).toBe(false);
+    act(() => group('朋友').click()); expect(button('繼承 1 位').disabled).toBe(false); expect(group('未分組').checked).toBe(true);
     const all = document.querySelector<HTMLInputElement>('input[type="checkbox"]')!;
     expect(all.indeterminate).toBe(true); act(() => all.click()); expect(button('繼承 3 位').disabled).toBe(false);
 });

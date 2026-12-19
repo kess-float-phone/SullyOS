@@ -248,7 +248,7 @@ export const ScheduleHomeWidget: React.FC<ScheduleHomeWidgetProps> = ({
                             <div className="flex items-center gap-1.5 mb-1">
                                 <span className="text-[9px] font-extrabold tracking-wide px-2 py-0.5 rounded-full"
                                     style={{ background: currentSlot ? '#dff0c8' : '#efe7d4', color: currentSlot ? '#5a9e1e' : '#9f927d' }}>
-                                    {currentSlot ? '现在' : '休息'}
+                                    {currentSlot ? '現在' : '休息'}
                                 </span>
                                 <span className="sully-schedule-time text-[10px] font-bold" style={{ color: '#9f927d' }}>{currentSlot ? currentSlot.startTime : timeLabel}</span>
                                 <span className="text-[9px] ml-auto shrink-0 truncate max-w-[40%] font-bold" style={{ color: '#b3a88e' }}>{character?.name || '—'}</span>

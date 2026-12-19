@@ -768,9 +768,9 @@ const DateApp: React.FC = () => {
     const handleHistoryDelete = async (msg: Message) => {
         setHistoryMenuMsg(null);
         const ok = await requestConfirm({
-            title: '删除这条见面记录？',
-            message: '删除后无法恢复，对应对话片段也会从见面记录里移除。',
-            confirmText: '确认删除',
+            title: '刪除這則見面記錄？',
+            message: '刪除後無法復原，對應對話片段也會從見面記錄裡移除。',
+            confirmText: '確認刪除',
             variant: 'danger',
         });
         if (!ok) return;

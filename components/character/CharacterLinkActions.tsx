@@ -28,7 +28,7 @@ export default function CharacterLinkActions({ onCreate }: { onCreate: () => voi
         openSpaceDB(source).then(db => Promise.all([readSpaceStore<CharacterProfile>(db, 'characters'), readSpaceStore<CharacterGroup>(db, 'character_groups')])).then(([rows, folders]) => { if (!cancelled) { setChars(rows); setGroups(folders); } }).catch(e => { if (!cancelled) setError(String(e)); }).finally(() => { if (!cancelled) setLoading(false); });
         return () => { cancelled = true; };
     }, [open, source]);
-    const sections = [...sortCharacterGroups(groups).map(g => ({ id: g.id, name: g.name })), { id: GROUP_FILTER_UNGROUPED, name: '未分组' }]
+    const sections = [...sortCharacterGroups(groups).map(g => ({ id: g.id, name: g.name })), { id: GROUP_FILTER_UNGROUPED, name: '未分組' }]
         .map(g => ({ ...g, characters: filterCharactersByGroup(chars, groups, g.id) })).filter(g => g.characters.length);
     const toggle = (ids: string[], checked: boolean) => {
         setError('');
@@ -49,7 +49,7 @@ export default function CharacterLinkActions({ onCreate }: { onCreate: () => voi
             window.location.reload();
         } catch (e) {
             trackEvent('跨用户角色载入失败');
-            setError(e instanceof MissingCompanionRecordingsError ? e : e instanceof Error ? e.message : '继承失败');
+            setError(e instanceof MissingCompanionRecordingsError ? e : e instanceof Error ? e.message : '繼承失敗');
         } finally {
             setBusy(false);
         }

@@ -135,20 +135,20 @@ export default function ScheduleApp() {
             return true;
         } catch (err) {
             trackDiaryEvent('保存时光契约条目', { kind: type, action, outcome: 'failed' });
-            const message = err instanceof Error ? err.message : '保存失败，请重试';
+            const message = err instanceof Error ? err.message : '儲存失敗，請重試';
             if (onError) onError(message); else addToast(message, 'error');
             return false;
         } finally { writeLocks.current.delete(key); }
     }
     async function save(entry: SavedEntry, isEdit: boolean, onError?: (message: string) => void, original?: ContractEntry) {
         return persist(entry.type, isEdit ? 'update' : 'create', entry.record.id, async () => {
-            if (findContractConflict(entry.record, tasks, anniversaries)) throw new Error('这位角色在同一时刻已有约定，请调整时间');
+            if (findContractConflict(entry.record, tasks, anniversaries)) throw new Error('這位角色在同一時刻已有約定，請調整時間');
             if (entry.type === 'task') await DB.saveContractTask(entry.record, original?.type === 'task' ? original.record : isEdit ? tasks.find(t => t.id === entry.record.id) : undefined);
             else await DB.saveAnniversary(entry.record, isEdit, original?.type === 'anniversary' ? original.record : undefined);
         }, onError);
     }
     async function remove(entry: SavedEntry) {
-        const noun = entry.type === 'task' ? '约定' : '纪念日';
+        const noun = entry.type === 'task' ? '約定' : '紀念日';
         if (!await requestConfirm({ title: '刪除' + noun + '？', message: '確定刪除「' + entry.record.title + '」嗎？', confirmText: '刪除', variant: 'danger' })) return;
         await persist(entry.type, 'delete', entry.record.id, () => entry.type === 'task' ? DB.deleteTask(entry.record.id) : DB.deleteAnniversary(entry.record.id));
     }
@@ -157,7 +157,7 @@ export default function ScheduleApp() {
         if (!await requestConfirm({title:'刪除這段留言？',message:'對應的未歸檔私聊卡片也會刪除。',confirmText:'刪除',variant:'danger'})) return;
         try {
             const saved = entry.type === 'task' ? await DB.saveTaskWitness(entry.record) : await DB.saveAnniversaryThought(entry.record);
-            if (!saved) throw new Error('条目已变更，请重新打开');
+            if (!saved) throw new Error('項目已變更，請重新開啟');
             notifyTimeContractChanged();
             trackDiaryEvent('删除时光契约留言', { outcome: 'success' });
         } catch { addToast('未能刪除，請重新開啟後重試','error'); trackDiaryEvent('删除时光契约留言', { outcome: 'failed' }); }
@@ -182,7 +182,7 @@ export default function ScheduleApp() {
                 title: '讓' + source.name + '再說一句？', message: '這會使用對話 API 額度。收到新留言後會替換原來那句。', confirmText: '再聽一句', variant: 'danger',
             })) return;
             if (isTask && entry.record.witnessNote && !await requestConfirm({title:'重新寫見證？', message:'新回覆會替換履約冊中的這段見證。',confirmText:'重新寫'})) return;
-            finish = startContractActivity(source.name + (isTask ? '正在读你的完成记录…' : '正在为你写纪念日留言…'));
+            finish = startContractActivity(source.name + (isTask ? '正在讀你的完成記錄…' : '正在為你寫紀念日留言…'));
             setAIError(null);
             trackDiaryEvent(isTask ? '手动生成待办评价' : '手动生成纪念日留言');
             const char = structuredClone(source);
@@ -202,7 +202,7 @@ export default function ScheduleApp() {
                 body: JSON.stringify({ model: api.model, messages, temperature: api.temperature ?? (isTask ? 0.9 : 0.8), max_tokens: dialogueMaxTokens(api), stream: !!api.stream }),
             }, 0, 0, meta);
             const text = extractContent(data).replace(/^["']|["']$/g, '').trim();
-            if (!text) throw new Error('AI 未返回正文，请重试');
+            if (!text) throw new Error('AI 未回傳內文，請重試');
             if (isTask) {
                 if (!await DB.saveTaskWitness(entry.record, text)) {
                     trackDiaryEvent('丢弃过期待办评价'); addToast('待辦已變更，本次評價未儲存', 'info'); return;
@@ -219,7 +219,7 @@ export default function ScheduleApp() {
                 addToast('角色留言已儲存', 'success');
             }
         } catch (err) {
-            const message = err instanceof Error ? err.message : '生成失败，请重试';
+            const message = err instanceof Error ? err.message : '生成失敗，請重試';
             setAIError({ key, message }); addToast(message, 'error');
             if (finish) trackDiaryEvent(isTask ? '生成待办评价失败' : '生成纪念日留言失败');
         } finally { finish?.(); pendingAI.delete(key); notifyAI(); }
@@ -306,7 +306,6 @@ export default function ScheduleApp() {
         </div>;
     }
     function rowActions(entry: SavedEntry, alarmDate?: string) {
-        const noun = entry.type === 'task' ? '约定' : '纪念日';
         const displayNoun = entry.type === 'task' ? '約定' : '紀念日';
         return <>
             {entry.type === 'anniversary' && <button onClick={async () => {
@@ -319,7 +318,7 @@ export default function ScheduleApp() {
                 catch { trackDiaryEvent('选择分册封面',{mode:pins[scope] ? 'pinned' : 'auto',outcome:'failed'}); addToast('封面選擇未儲存，請再試一次','error'); }
             }}>{theme.timeContractPinnedCovers?.[scope] === entry.record.id ? '取消置頂' : '設為封面'}</button>}
             <button aria-label={'編輯' + displayNoun + ' ' + entry.record.title} autoFocus onClick={() => { setMenu(null); setEditor(entry); }}><PencilSimple size={17} />編輯</button>
-            {android && !(entry.type === 'task' && entry.record.isCompleted) && <button aria-label={'为' + noun + ' ' + entry.record.title + ' 设置系统闹钟'} onClick={() => { setMenu(null); setAlarm({ title: entry.record.title, date: alarmDate, kind: entry.type }); }}><Bell size={17} />鬧鐘</button>}
+            {android && !(entry.type === 'task' && entry.record.isCompleted) && <button aria-label={'為' + displayNoun + ' ' + entry.record.title + ' 設定系統鬧鐘'} onClick={() => { setMenu(null); setAlarm({ title: entry.record.title, date: alarmDate, kind: entry.type }); }}><Bell size={17} />鬧鐘</button>}
             <button className="tc-trash" title={'刪除' + displayNoun} aria-label={'刪除' + (entry.type === 'task' && entry.record.isCompleted ? '已完成' : '') + displayNoun + ' ' + entry.record.title} onClick={() => { setMenu(null); void remove(entry); }}><Trash size={17} />刪除</button>
         </>;
     }
@@ -328,7 +327,7 @@ export default function ScheduleApp() {
         const doing = pendingAI.has(entry.type + ':' + entry.record.id);
         const note = splitInlineThinking((entry.type === 'anniversary' ? entry.record.aiThought : entry.record.witnessNote) || '').content.trim();
         if (!role) return note ? <div className="tc-speech"><ContractNote text={note} /><div className="tc-note-actions"><button className="tc-reinvite is-danger" onClick={()=>void deleteNote(entry)}>刪除留言</button></div></div> : null;
-        const invite = entry.type === 'task' && entry.record.pactKind === 'capsule' ? '请 TA 结合当下回信' : note ? '听' + role.name + '再说一句' : '让' + role.name + '说点什么';
+        const invite = entry.type === 'task' && entry.record.pactKind === 'capsule' ? '請 TA 結合當下回信' : note ? '聽' + role.name + '再說一句' : '讓' + role.name + '說點什麼';
         return <div className={'tc-role-line' + (note ? ' has-note' : '')}>
             <span className="tc-role-face" aria-hidden="true">{role.avatar ? <TokenImg value={role.avatar} alt="" loading="lazy" /> : Array.from(role.name)[0]}</span>
             <div className="tc-speech">
@@ -369,11 +368,11 @@ export default function ScheduleApp() {
         const pastAppointment = !!task.appointment && contractTimestamp(task.deadline?.slice(0,10) || '', task.appointment.time, task.appointment.timeZone) <= Date.now();
         const finish = () => save({type:'task',record:{...task,isCompleted:true,completedAt:Date.now()}},true);
         const tone = kind === 'habit' && !task.isCompleted ? 'upcoming' : taskDeadlineTone(task);
-        const metaText = [kind === 'capsule' && (task.createdBy === 'char' ? 'TA 写给我' : '我写给 TA'), task.deadline?.slice(0, 10), characters.find(c => c.id === pactCharId(task))?.name].filter(Boolean).join(' · ');
+        const metaText = [kind === 'capsule' && (task.createdBy === 'char' ? 'TA 寫給我' : '我寫給 TA'), task.deadline?.slice(0, 10), characters.find(c => c.id === pactCharId(task))?.name].filter(Boolean).join(' · ');
         return <ContractEntryRow key={task.id} id={id} title={task.title} onOptions={() => setMenu({entry, alarmDate:task.deadline})}>
             <div className={'tc-task-layout' + (task.isCompleted ? ' is-done' : '')}>
                 {kind === 'goal' ? (
-                    <button className="tc-complete" aria-pressed={task.isCompleted} aria-label={(task.isCompleted ? '恢复约定 ' : '完成约定 ') + task.title}
+                    <button className="tc-complete" aria-pressed={task.isCompleted} aria-label={(task.isCompleted ? '恢復約定 ' : '完成約定 ') + task.title}
                         onClick={() => void save({ type: 'task', record: { ...task, isCompleted: !task.isCompleted, completedAt: task.isCompleted ? undefined : Date.now() } }, true)}>{task.isCompleted && <Check size={12} weight="bold" />}</button>
                 ) : (
                     <span className={'tc-pact-emblem' + (task.isCompleted ? ' is-done' : '')} data-kind={kind} aria-hidden="true">
@@ -513,7 +512,7 @@ export default function ScheduleApp() {
                 </div>
                 {loadError && <p className="tc-error" role="alert">讀取失敗 <button onClick={notifyTimeContractChanged}>重新讀取</button></p>}
                 {tab === 'quest' ? <>
-                    <div className="tc-filters" aria-label="約定分類">{([['active','进行中'],['capsules','时光胶囊'],['history','履约册']] as const).map(([key,label]) =>
+                    <div className="tc-filters" aria-label="約定分類">{([['active','進行中'],['capsules','時光膠囊'],['history','履約冊']] as const).map(([key,label]) =>
                         <button key={key} aria-pressed={section === key} onClick={()=>setSection(key)}>{label}</button>)}</div>
                     {section === 'history' ? <ContractChronicle key={scope} focusId={focus?.id} onFocused={()=>setFocus(null)} tasks={completed} renderTask={taskRow} /> :
                         section === 'capsules' ? <>{[false,true].map(done => {
