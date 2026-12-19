@@ -61,6 +61,43 @@ describe('用途白名单', () => {
     });
 });
 
+describe('切到后台断线后重发', () => {
+    it('回到前台才重发，每个请求只重发一次', async () => {
+        const mod = await boot();
+        const req = mod.beginLocalGen({ url: REQ_URL, method: 'POST', purpose: '交换日记回信' });
+        setVisibility('hidden');
+        let resent: boolean | undefined;
+        const waiting = mod.waitToResendLocalGen(req, networkError()).then(value => { resent = value; });
+        await new Promise(resolve => setTimeout(resolve, 5));
+        expect(resent).toBeUndefined();
+        setVisibility('visible');
+        await waiting;
+        expect(resent).toBe(true);
+        expect(reported()).toEqual([{ 用途: '交换日记', 情形: '回来后重发' }]);
+        setVisibility('hidden'); setVisibility('visible');
+        expect(await mod.waitToResendLocalGen(req, networkError())).toBe(false);
+    });
+    it('没进过后台、主动取消、上游报错都不重发', async () => {
+        const mod = await boot();
+        const begin = () => mod.beginLocalGen({ url: REQ_URL, method: 'POST', purpose: '聊天回复' });
+        expect(await mod.waitToResendLocalGen(begin(), networkError())).toBe(false);
+        const req = begin();
+        setVisibility('hidden'); setVisibility('visible');
+        expect(await mod.waitToResendLocalGen(req, new DOMException('x', 'AbortError'))).toBe(false);
+        expect(await mod.waitToResendLocalGen(req, Object.assign(networkError(), { __sullyUpstreamStreamError: true }))).toBe(false);
+        expect(await mod.waitToResendLocalGen(req, networkError(), AbortSignal.abort())).toBe(false);
+        expect(reported()).toEqual([]);
+    });
+    it('生成期间占着保活，收尾就放开', async () => {
+        const mod = await boot();
+        const { KeepAlive } = await import('./keepAlive');
+        const a = mod.beginLocalGen({ url: REQ_URL, method: 'POST', purpose: '记忆提取' });
+        expect(KeepAlive.isActive()).toBe(true);
+        mod.endLocalGen(a); mod.endLocalGen(a);
+        expect(KeepAlive.isActive()).toBe(false);
+    });
+});
+
 describe('回来后报错', () => {
     it('期间进过后台的网络错误报一次', async () => {
         const mod = await boot();

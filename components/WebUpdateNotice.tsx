@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { useOS } from '../context/OSContext';
+import { AppID } from '../types';
 import { UPDATE_READY_MESSAGE, webUpdateSession } from '../utils/webUpdateSession';
 import { RELEASE_CHANNEL } from '../utils/releaseChannel';
 import { CanaryBird } from './CanaryBird';
@@ -12,7 +13,8 @@ export default function WebUpdateNotice() {
   const [confirming, setConfirming] = useState(false);
   useEffect(() => {
     webUpdateSession.setBlocked(sysOperation.status === 'processing' || Boolean(suspendedCall) || Boolean(suspendedDate) || activeApp === 'call');
-    return () => webUpdateSession.setBlocked(false);
+    webUpdateSession.setOnHome(activeApp === AppID.Launcher);
+    return () => { webUpdateSession.setBlocked(false); webUpdateSession.setOnHome(false); };
   }, [sysOperation.status, suspendedCall, suspendedDate, activeApp]);
   if (!state.available || state.dismissed) return null;
   return createPortal(

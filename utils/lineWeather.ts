@@ -57,6 +57,8 @@ export async function buildLineWeather(
 export interface LineWeatherSource {
   city: string;
   freeSource: FreeWeatherSource;
+  /** 帶上台灣災害警報（Worker 自己抓）。 */
+  alerts?: boolean;
   /** 她所在地的虛擬地名。 */
   name?: string;
   /** 角色自己所在地（實際城市＋虛擬地名）。 */
@@ -72,6 +74,6 @@ export function buildLineWeatherSource(
   const city = cfg.weatherCity?.trim().slice(0, 100) || '';
   const own = cleanOwnWeather(ownIn), name = cleanWeatherPlaceName(cfg.weatherPlaceName);
   if (!cfg.weatherEnabled || (!city && !own)) return undefined;
-  return { city, freeSource: normalizeFreeWeatherSource(cfg.weatherFreeSource), ...(name ? { name } : {}), ...(own ? { own } : {}) };
+  return { city, freeSource: normalizeFreeWeatherSource(cfg.weatherFreeSource), ...(cfg.weatherAlerts ? { alerts: true } : {}), ...(name ? { name } : {}), ...(own ? { own } : {}) };
 }
 

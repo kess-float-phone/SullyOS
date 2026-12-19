@@ -20,8 +20,17 @@ export function nameWeatherPlace<T extends { city: string }>(weather: T | null, 
     return weather && label ? { ...weather, city: label } : weather;
 }
 
-/** 逐角色另設城市時，預設城市的虛擬地名不套上去。 */
-export function weatherForCharacter<T extends {weatherCity?: string; weatherCities?: Record<string, string>; weatherPlaceName?: string}>(config: T, charId?: string): T {
-    const city = charId && Object.prototype.hasOwnProperty.call(config.weatherCities || {}, charId) ? config.weatherCities?.[charId] : undefined;
-    return typeof city === 'string' && city.trim() ? {...config, weatherCity: city.trim().slice(0, 100), ...(config.weatherPlaceName ? {weatherPlaceName: undefined} : {})} : config;
+export function cleanWeatherPlaceNames(value: unknown): Record<string, string> {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
+    return Object.fromEntries(Object.entries(value).map(([id, name]) => [id, cleanWeatherPlaceName(name)]).filter(([id, name]) => id && name));
+}
+
+/** 每個角色可以各自設定「用戶在哪」：城市、虛擬地名都能只填一個，空白沿用預設。
+ *  另設了城市卻沒另取名時，預設城市的虛擬地名不套上去。 */
+export function weatherForCharacter<T extends {weatherCity?: string; weatherCities?: Record<string, string>; weatherPlaceName?: string; weatherPlaceNames?: Record<string, string>}>(config: T, charId?: string): T {
+    const own = (map?: Record<string, string>) => charId && Object.prototype.hasOwnProperty.call(map || {}, charId) ? map?.[charId] : undefined;
+    const rawCity = own(config.weatherCities), city = typeof rawCity === 'string' ? rawCity.trim().slice(0, 100) : '';
+    const name = cleanWeatherPlaceName(own(config.weatherPlaceNames));
+    if (!city && !name) return config;
+    return {...config, ...(city ? {weatherCity: city} : {}), ...(name ? {weatherPlaceName: name} : city && config.weatherPlaceName ? {weatherPlaceName: undefined} : {})};
 }

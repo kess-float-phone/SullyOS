@@ -95,8 +95,8 @@ var startingSpan = {
 };
 var ACTIVITY_MAX_STARTING_MS = 180 * minute;
 function activityPhaseFields(item, at) {
-  const { phase, until } = item;
-  return phase === "starting" && Number.isSafeInteger(until) && until > at && until - at <= ACTIVITY_MAX_STARTING_MS ? { phase: "starting", until } : {};
+  const { phase, until: until2 } = item;
+  return phase === "starting" && Number.isSafeInteger(until2) && until2 > at && until2 - at <= ACTIVITY_MAX_STARTING_MS ? { phase: "starting", until: until2 } : {};
 }
 function activeStartingFacts(facts, now) {
   const active = /* @__PURE__ */ new Map();
@@ -267,29 +267,29 @@ function readInstantActivityFacts(input, now) {
   return valid;
 }
 function renderInstantActivities(messages, facts, now, timeZone, insertion) {
-  const clean = [];
+  const clean2 = [];
   let rendered = false;
   let shiftedInsertion = insertion;
   const row = facts.length ? { role: "system", content: buildActivityPrompt(facts, "app_private", now, timeZone) } : null;
   messages.forEach((message, i) => {
     if (!isActivityRow(message)) {
-      clean.push(message);
+      clean2.push(message);
       return;
     }
     if (row && !rendered) {
-      clean.push(row);
+      clean2.push(row);
       rendered = true;
       return;
     }
     if (i < insertion) shiftedInsertion -= 1;
   });
   if (row && !rendered) {
-    const finalUser = clean.map((message) => message.role).lastIndexOf("user");
+    const finalUser = clean2.map((message) => message.role).lastIndexOf("user");
     const activityAt = finalUser < 0 ? shiftedInsertion : finalUser;
-    clean.splice(activityAt, 0, row);
+    clean2.splice(activityAt, 0, row);
     if (activityAt <= shiftedInsertion) shiftedInsertion += 1;
   }
-  return { messages: clean, insertion: shiftedInsertion };
+  return { messages: clean2, insertion: shiftedInsertion };
 }
 function guardInstantActivityPayload(payload, facts, now) {
   const metadata = { ...payload.metadata };
@@ -799,8 +799,11 @@ function nameWeatherPlace(weather, name) {
   return weather && label ? { ...weather, city: label } : weather;
 }
 function weatherForCharacter(config, charId) {
-  const city = charId && Object.prototype.hasOwnProperty.call(config.weatherCities || {}, charId) ? config.weatherCities?.[charId] : void 0;
-  return typeof city === "string" && city.trim() ? { ...config, weatherCity: city.trim().slice(0, 100), ...config.weatherPlaceName ? { weatherPlaceName: void 0 } : {} } : config;
+  const own = (map) => charId && Object.prototype.hasOwnProperty.call(map || {}, charId) ? map?.[charId] : void 0;
+  const rawCity = own(config.weatherCities), city = typeof rawCity === "string" ? rawCity.trim().slice(0, 100) : "";
+  const name = cleanWeatherPlaceName(own(config.weatherPlaceNames));
+  if (!city && !name) return config;
+  return { ...config, ...city ? { weatherCity: city } : {}, ...name ? { weatherPlaceName: name } : city && config.weatherPlaceName ? { weatherPlaceName: void 0 } : {} };
 }
 
 // utils/weatherSources.ts
@@ -7299,8 +7302,8 @@ async function deliverTasks(ctx, tasks, fixedLeaseToken = null) {
       let renewed;
       try {
         const guard = taskCloudGuards.get(task.id) ?? null;
-        const until = new Date(Date.now() + heartbeatLeaseTtlMs).toISOString();
-        renewed = await db.renewTaskLease(task.id, until, guard, { leaseToken, userId: task.user_id });
+        const until2 = new Date(Date.now() + heartbeatLeaseTtlMs).toISOString();
+        renewed = await db.renewTaskLease(task.id, until2, guard, { leaseToken, userId: task.user_id });
       } catch (error) {
         if (error?.code === "CLOUD_OWNER_RETIRED") {
           lease.ownerRetired = true;
@@ -15323,9 +15326,9 @@ var planFromSARModuleSnapshot = (snapshot) => {
   return { character: character2, user, hasActiveEffect, hasAfterglow, requiresEnvelope: hasActiveEffect };
 };
 var isPlainSARChatActionOnlyChunk = (text2) => {
-  const clean = text2.trim();
-  if (!clean) return false;
-  return /^(?:(?:（[^（）]*）|\([^()]*\)|\*[^*\n]+\*)\s*)+[。！？!?…～~—-]*$/s.test(clean);
+  const clean2 = text2.trim();
+  if (!clean2) return false;
+  return /^(?:(?:（[^（）]*）|\([^()]*\)|\*[^*\n]+\*)\s*)+[。！？!?…～~—-]*$/s.test(clean2);
 };
 var isSARChatActionOnlyChunk = (text2) => {
   const bilingualParts = text2.split(/%%BILINGUAL%%/i).map((part) => part.trim()).filter(Boolean);
@@ -15417,8 +15420,8 @@ var parseSARModuleReplyRounds = (rounds, plan) => {
   };
 };
 var createSARModuleSurfaceMeta = (state, surface) => {
-  const clean = surface.trim();
-  if (!clean || state.phase !== "active") return void 0;
+  const clean2 = surface.trim();
+  if (!clean2 || state.phase !== "active") return void 0;
   return {
     version: 1,
     runId: state.runId,
@@ -15426,7 +15429,7 @@ var createSARModuleSurfaceMeta = (state, surface) => {
     moduleTitle: state.moduleTitle,
     target: state.target,
     phase: "active",
-    surface: clean,
+    surface: clean2,
     canonicalField: "content",
     surfaceField: "metadata.sarModuleSurface.surface"
   };
@@ -15752,7 +15755,7 @@ function buildScheduledPush(message, build, extraMeta, bannerBody) {
 }
 
 // utils/amsgBundleVersion.ts
-var AMSG_BUNDLE_VERSION = "2026-12-19";
+var AMSG_BUNDLE_VERSION = "2026-12-19.2";
 
 // worker/amsg/src/reproduction.ts
 async function writeDiagnosticStage(writeState, runId, event, fields = {}) {
@@ -16290,6 +16293,131 @@ var chattedDuringFire = (value, charId, nowMs, seenLastUserMessageAt) => {
   if (isFreshChatPresence(value, charId, nowMs)) return true;
   return value.lastUserMessageAt != null && (seenLastUserMessageAt == null || value.lastUserMessageAt > seenLastUserMessageAt);
 };
+
+// utils/taiwanAlerts.ts
+var FEED_URL = "https://alerts.ncdr.nat.gov.tw/JSONAtomFeeds.ashx";
+var CAP_PREFIX = "https://alerts.ncdr.nat.gov.tw/Capstorage/";
+var MAX_CAPS = 8;
+var COUNTIES = {
+  \u81FA\u5317\u5E02: "taipei",
+  \u65B0\u5317\u5E02: "newtaipei",
+  \u6843\u5712\u5E02: "taoyuan",
+  \u81FA\u4E2D\u5E02: "taichung",
+  \u81FA\u5357\u5E02: "tainan",
+  \u9AD8\u96C4\u5E02: "kaohsiung",
+  \u57FA\u9686\u5E02: "keelung",
+  \u65B0\u7AF9\u5E02: "hsinchu",
+  \u5609\u7FA9\u5E02: "chiayi",
+  \u65B0\u7AF9\u7E23: "hsinchucounty",
+  \u82D7\u6817\u7E23: "miaoli",
+  \u5F70\u5316\u7E23: "changhua",
+  \u5357\u6295\u7E23: "nantou",
+  \u96F2\u6797\u7E23: "yunlin",
+  \u5609\u7FA9\u7E23: "chiayicounty",
+  \u5C4F\u6771\u7E23: "pingtung",
+  \u5B9C\u862D\u7E23: "yilan",
+  \u82B1\u84EE\u7E23: "hualien",
+  \u81FA\u6771\u7E23: "taitung",
+  \u6F8E\u6E56\u7E23: "penghu",
+  \u91D1\u9580\u7E23: "kinmen",
+  \u9023\u6C5F\u7E23: "lienchiang"
+};
+function resolveTaiwanCounty(city) {
+  const text2 = (city || "").normalize("NFKC").replace(/台/g, "\u81FA").replace(/[\s,，、]+/g, "");
+  if (!text2) return null;
+  if (/馬祖/.test(text2)) return "\u9023\u6C5F\u7E23";
+  const names = Object.keys(COUNTIES);
+  const full = names.find((name) => text2.includes(name));
+  if (full) return full;
+  const short = names.find((name) => text2 === name.slice(0, 2) || text2 === `\u81FA\u7063${name.slice(0, 2)}`);
+  if (short) return short;
+  const latin = text2.toLowerCase().replace(/[^a-z]/g, "").replace(/taiwan$/, "").replace(/city$/, "");
+  return names.find((name) => COUNTIES[name] === latin) ?? null;
+}
+var kindOf = (title) => title === "\u5730\u9707" ? "earthquake" : title === "\u98B1\u98A8" ? "typhoon" : title === "\u964D\u96E8" || title === "\u96F7\u96E8" ? "rain" : null;
+var clean = (text2, max) => text2.replace(/&amp;/g, "&").replace(/&(lt|gt|quot|apos|#\d+);/g, " ").replace(/[<>【】[\]\r\n\t]+/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
+var tags = (xml, tag2) => [...xml.matchAll(new RegExp(`<${tag2}>([^<]*)</${tag2}>`, "g"))].map((match) => match[1].trim());
+function parseTaiwanCap(xml, kind) {
+  if (tags(xml, "status")[0] !== "Actual" || tags(xml, "msgType")[0] === "Cancel") return null;
+  const expiresAt = Math.max(...tags(xml, "expires").map((value) => Date.parse(value)).filter(Number.isFinite));
+  const title = clean(tags(xml, "headline")[0] || "", 40);
+  if (!Number.isFinite(expiresAt) || !title || /解除/.test(title)) return null;
+  const names = Object.keys(COUNTIES);
+  const intensity = {};
+  if (kind === "earthquake") {
+    for (const value of tags(xml, "value")) {
+      const match = /^([0-7][強弱]?級);"?([^";]+)"?;/.exec(value.replace(/&quot;/g, '"').replace(/台/g, "\u81FA"));
+      const county = match && names.find((name) => match[2].startsWith(name));
+      if (match && county && !intensity[county]) intensity[county] = match[1];
+    }
+  }
+  const areas = tags(xml, "areaDesc").map((value) => value.replace(/台/g, "\u81FA"));
+  const counties = kind === "earthquake" ? Object.keys(intensity) : names.filter((name) => areas.some((area) => area.startsWith(name)));
+  const summary = kind === "typhoon" ? "" : clean(tags(xml, "description")[0] || "", 140);
+  return { kind, title, counties, summary, expiresAt, ...kind === "earthquake" ? { intensity } : {} };
+}
+async function fetchTaiwanAlerts(fetchFn = (input, init) => fetch(input, init), nowMs = Date.now()) {
+  const response = await fetchFn(FEED_URL, { headers: { Accept: "application/json" } });
+  if (!response.ok) throw new Error(`Taiwan alerts HTTP ${response.status}`);
+  const feed = JSON.parse((await response.text()).replace(/^\uFEFF/, ""));
+  if (!feed || typeof feed.id !== "string") throw new Error("Taiwan alerts feed changed");
+  const entries = Array.isArray(feed.entry) ? feed.entry : feed.entry ? [feed.entry] : [];
+  const wanted = entries.flatMap((entry) => {
+    const kind = kindOf(entry.title || ""), href = entry.link?.["@href"] || "";
+    return kind && entry.author?.name === "\u4E2D\u592E\u6C23\u8C61\u7F72" && href.startsWith(CAP_PREFIX) ? [{ kind, href }] : [];
+  }).slice(-MAX_CAPS);
+  const alerts = await Promise.all(wanted.map(async ({ kind, href }) => {
+    try {
+      const cap = await fetchFn(href);
+      return cap.ok ? parseTaiwanCap(await cap.text(), kind) : null;
+    } catch {
+      return null;
+    }
+  }));
+  return alerts.filter((alert) => !!alert && alert.expiresAt > nowMs);
+}
+var until = (ms) => new Intl.DateTimeFormat("zh-TW", {
+  timeZone: "Asia/Taipei",
+  month: "numeric",
+  day: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23"
+}).format(ms);
+function taiwanAlertLines(alerts, city, placeName, nowMs = Date.now()) {
+  const county = resolveTaiwanCounty(city);
+  if (!county) return [];
+  const latestTyphoon = Math.max(0, ...alerts.filter((alert) => alert.kind === "typhoon").map((alert) => alert.expiresAt));
+  const seen = /* @__PURE__ */ new Set();
+  return alerts.flatMap((alert) => {
+    const here = alert.counties.includes(county);
+    if (alert.expiresAt <= nowMs || !here && alert.kind !== "typhoon" || alert.kind === "typhoon" && alert.expiresAt < latestTyphoon || alert.intensity?.[county] === "1\u7D1A") return [];
+    const note = alert.kind === "earthquake" ? `\u5C0D\u65B9\u90A3\u88E1\u9707\u5EA6 ${alert.intensity?.[county]}` : alert.kind === "typhoon" ? here ? "\u5C0D\u65B9\u90A3\u88E1\u5728\u9678\u4E0A\u8B66\u6212\u7BC4\u570D" : "\u5C0D\u65B9\u90A3\u88E1\u76EE\u524D\u4E0D\u5728\u9678\u4E0A\u8B66\u6212\u7BC4\u570D" : "";
+    const text2 = [alert.title, note, placeName ? "" : alert.summary, `\u6709\u6548\u5230 ${until(alert.expiresAt)}`].filter(Boolean).join("\uFF1B");
+    if (seen.has(text2)) return [];
+    seen.add(text2);
+    return [{ text: text2, expiresAt: alert.expiresAt }];
+  }).slice(0, 4);
+}
+function renderTaiwanAlerts(lines) {
+  if (!lines?.length) return "";
+  return [
+    "\u26A0\uFE0F \u3010\u5C0D\u65B9\u6240\u5728\u5730 \xB7 \u751F\u6548\u4E2D\u7684\u5B98\u65B9\u707D\u5BB3\u8B66\u5831\u3011",
+    ...lines.map((line) => `- ${line.text}`),
+    "\u9019\u662F\u4E2D\u592E\u6C23\u8C61\u7F72\u7684\u771F\u5BE6\u8B66\u5831\u3002\u9084\u6C92\u63D0\u904E\u7684\u8A71\uFF0C\u5148\u7528\u81EA\u5DF1\u7684\u53E3\u543B\u95DC\u5FC3\u5C0D\u65B9\u5B89\u4E0D\u5B89\u5168\u3001\u9700\u4E0D\u9700\u8981\u6E96\u5099\uFF1B\u63D0\u904E\u4E86\u5C31\u4E0D\u8981\u6BCF\u6B21\u91CD\u8907\uFF0C\u4E5F\u4E0D\u8981\u8A87\u5927\u6216\u81EA\u5DF1\u7DE8\u707D\u60C5\u3002"
+  ].join("\n");
+}
+var TAIWAN_ALERTS_TTL_MS = 10 * 6e4;
+var TAIWAN_ALERTS_FALLBACK_MS = 60 * 6e4;
+async function refreshTaiwanAlerts(previous, nowMs, fetchFn) {
+  const age = previous ? nowMs - previous.fetchedAt : Infinity;
+  if (previous && age >= 0 && age < TAIWAN_ALERTS_TTL_MS) return previous;
+  try {
+    return { alerts: await fetchTaiwanAlerts(fetchFn, nowMs), fetchedAt: nowMs };
+  } catch {
+    return previous && age >= 0 && age <= TAIWAN_ALERTS_FALLBACK_MS ? previous : null;
+  }
+}
 
 // utils/taiwanHotNews.ts
 var TAIWAN_HOT_NEWS_SOURCES = {
@@ -16887,7 +17015,8 @@ var renderRealtimeWorldBlock = (input) => {
   const news = input.news ?? [];
   const ownWeather = input.ownWeather ?? null;
   const userLocationText = input.userLocationText?.trim();
-  if (!timeLine && specialDates.length === 0 && !weather && !ownWeather && news.length === 0 && !userLocationText) {
+  const alertText = renderTaiwanAlerts(input.alerts);
+  if (!timeLine && specialDates.length === 0 && !weather && !ownWeather && news.length === 0 && !userLocationText && !alertText) {
     return "";
   }
   const parts = [];
@@ -16910,6 +17039,10 @@ var renderRealtimeWorldBlock = (input) => {
     parts.push("");
     parts.push(`\u{1F324}\uFE0F \u3010\u4F60\u81EA\u5DF1\u6240\u5728\u5730 \xB7 ${ownWeather.city}\u5B9E\u65F6\u5929\u6C14\u3011`);
     parts.push(`\u73B0\u5728\u5916\u9762: ${ownWeather.description}\uFF0C\u6C14\u6E29 ${ownWeather.temp}\xB0C\uFF08\u4F53\u611F ${ownWeather.feelsLike}\xB0C\uFF09\uFF0C\u6E7F\u5EA6 ${ownWeather.humidity}%`);
+  }
+  if (alertText) {
+    parts.push("");
+    parts.push(alertText);
   }
   if (userLocationText) {
     parts.push("");
@@ -17579,6 +17712,7 @@ async function getUserHolidayReminder(config, cache, now = Date.now(), userName)
 // worker/amsg/src/realtimeWorld.ts
 var AMSG_WEATHER_SNAPSHOT_KEY = "world_weather";
 var AMSG_OWN_WEATHER_SNAPSHOT_KEY = "world_weather_own";
+var AMSG_TW_ALERTS_SNAPSHOT_KEY = "world_tw_alerts";
 var AMSG_HOTNEWS_SNAPSHOT_KEY = "world_hotnews";
 var WEATHER_TTL_MS = 30 * 60 * 1e3;
 var WEATHER_FALLBACK_MAX_AGE_MS = 3 * 60 * 60 * 1e3;
@@ -17642,6 +17776,17 @@ var loadWeather = async (cfg, nowMs, globalRows, pendingWrites, snapshotKey = AM
   }
   return null;
 };
+var loadTaiwanAlerts = async (cfg, nowMs, globalRows, pendingWrites) => {
+  if (!resolveTaiwanCounty(cfg.weatherCity)) return [];
+  const previous = parseSnapshot(
+    globalRows,
+    AMSG_TW_ALERTS_SNAPSHOT_KEY,
+    (v) => v && Array.isArray(v.alerts) && typeof v.fetchedAt === "number"
+  );
+  const snap = await refreshTaiwanAlerts(previous, nowMs);
+  if (snap && snap !== previous) pendingWrites.push({ key: AMSG_TW_ALERTS_SNAPSHOT_KEY, value: JSON.stringify(snap) });
+  return snap ? taiwanAlertLines(snap.alerts, cfg.weatherCity, cfg.weatherPlaceName, nowMs) : [];
+};
 var loadHotNews = async (cfg, nowMs, globalRows, pendingWrites) => {
   const platforms = resolveHotNewsPlatforms(cfg.newsPlatforms, cfg.newsPlatformsExplicit);
   const slot = getHotNewsSlot({ tz: HOTNEWS_SLOT_TZ, now: new Date(nowMs) });
@@ -17693,6 +17838,7 @@ var buildRealtimeWorldBlock = async (args) => {
   }
   const pendingWrites = [];
   const own = cfg.weatherEnabled ? cleanOwnWeather(args.ownWeather) : void 0;
+  const alertsJob = cfg.weatherEnabled && cfg.weatherAlerts ? withBudget(loadTaiwanAlerts(cfg, nowMs, globalRows, pendingWrites), FETCH_BUDGET_MS, [], "\u707D\u5BB3\u8B66\u5831") : Promise.resolve([]);
   const [weather, news, ownWeather] = await withBudget(
     Promise.all([
       cfg.weatherEnabled ? loadWeather(cfg, nowMs, globalRows, pendingWrites) : Promise.resolve(null),
@@ -17703,6 +17849,7 @@ var buildRealtimeWorldBlock = async (args) => {
     [null, [], null],
     "\u5B9E\u65F6\u4E16\u754C"
   );
+  const alerts = await alertsJob;
   if (pendingWrites.length > 0 && typeof args.writeState === "function") {
     try {
       await args.writeState(args.globalNamespace, pendingWrites);
@@ -17714,6 +17861,7 @@ var buildRealtimeWorldBlock = async (args) => {
     specialDates,
     weather: nameWeatherPlace(weather, cfg.weatherPlaceName),
     ownWeather: nameWeatherPlace(ownWeather, own?.name),
+    alerts,
     news: pickRandomNews(news, REALTIME_NEWS_PICK_COUNT)
   });
   console.log("[amsg:world] \u672C\u6B21\u6CE8\u5165", {
@@ -19600,12 +19748,12 @@ function formatErrorValueInternal(error, fallback2, depth, seen) {
   const status = typeof rec.status === "number" || typeof rec.status === "string" ? String(rec.status).trim() : "";
   const extraDetail = typeof rec.details === "string" && rec.details.trim() && rec.details.trim() !== primary ? rec.details.trim().slice(0, 160) : "";
   const hint = typeof rec.hint === "string" && rec.hint.trim() ? `\u63D0\u793A: ${rec.hint.trim().slice(0, 120)}` : "";
-  const tags = [
+  const tags2 = [
     code && !primary.includes(code) ? code : "",
     !code && status && !primary.includes(status) ? `status=${status}` : ""
   ].filter(Boolean);
   let combined = primary;
-  if (tags.length) combined = combined ? `${combined} [${tags.join(", ")}]` : `[${tags.join(", ")}]`;
+  if (tags2.length) combined = combined ? `${combined} [${tags2.join(", ")}]` : `[${tags2.join(", ")}]`;
   if (extraDetail && !combined.includes(extraDetail)) combined = combined ? `${combined} (${extraDetail})` : extraDetail;
   if (hint && !combined.includes(hint)) combined = combined ? `${combined} \xB7 ${hint}` : hint;
   if (!combined && !(error instanceof Error) && typeof rec.toString === "function" && rec.toString !== Object.prototype.toString) {
@@ -24684,6 +24832,7 @@ var readServerVersion = async (request, env) => {
     return null;
   }
 };
+var twAlertsCache = null;
 var src_default = {
   async fetch(request, env, ctx) {
     const pathname = new URL(request.url).pathname.replace(/\/+$/, "") || "/";
@@ -24741,6 +24890,14 @@ var src_default = {
       });
       response.headers.set("Cache-Control", "no-store");
       return response;
+    }
+    if (pathname.endsWith("/tw-alerts")) {
+      if (method === "OPTIONS") return new Response(null, { status: 204, headers: CORS_HEADERS });
+      const expected = env.AMSG_SERVER_TOKEN?.trim();
+      if (method !== "GET") return jsonWithCors(405, { success: false, error: { code: "METHOD_NOT_ALLOWED", message: "/tw-alerts \u53EA\u63A5\u53D7 GET" } });
+      if (expected && request.headers.get("X-Client-Token") !== expected) return jsonWithCors(401, { success: false, error: { code: "UNAUTHORIZED", message: "\u5171\u4EAB\u5BC6\u9470\u5C0D\u4E0D\u4E0A\u3002" } });
+      twAlertsCache = await refreshTaiwanAlerts(twAlertsCache, Date.now());
+      return twAlertsCache ? jsonWithCors(200, { success: true, data: twAlertsCache }) : jsonWithCors(502, { success: false, error: { code: "TW_ALERTS_UNAVAILABLE", message: "\u707D\u5BB3\u793A\u8B66\u5E73\u53F0\u66AB\u6642\u9023\u4E0D\u4E0A\u3002" } });
     }
     if (pathname.endsWith("/self-update/check")) {
       if (method === "OPTIONS") return new Response(null, { status: 204, headers: CORS_HEADERS });

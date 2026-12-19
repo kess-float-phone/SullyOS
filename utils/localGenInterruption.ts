@@ -6,6 +6,8 @@
  */
 import { trackEvent } from './analytics';
 import { classifyFetchFailure, type FetchFailureKind } from './networkFailureDiagnosis';
+import { KeepAlive } from './keepAlive';
+import { subscribePageForeground } from './pageForeground';
 
 export const LOCAL_GEN_INTERRUPTED_EVENT = '本机生成被切走打断';
 /** 进后台那一刻还在飞的本机生成用途。sullyos_notice_ 前缀让各用户空间共用；属于设备状态，不进备份。 */
@@ -51,7 +53,17 @@ export function localGenPurposeLabel(purpose: unknown): LocalGenLabel {
     return LABEL_BY_PURPOSE.get(purpose) ?? '其他';
 }
 
-export interface LocalGenRequest { label: LocalGenLabel; url: string; hiddenCountAtStart: number }
+export interface LocalGenRequest { label: LocalGenLabel; url: string; hiddenCountAtStart: number; resent?: boolean; releaseKeepAlive?: () => void }
+
+/** 响应副本偶尔读不到结尾（部分 WebView），保活不能因此一直占着。 */
+const KEEP_ALIVE_MAX_MS = 10 * 60_000;
+function holdKeepAlive(): () => void {
+    let held = true;
+    const release = () => { if (!held) return; held = false; clearTimeout(timer); KeepAlive.stop(); };
+    const timer = setTimeout(release, KEEP_ALIVE_MAX_MS);
+    void KeepAlive.start().catch(() => undefined);
+    return release;
+}
 
 let hiddenCount = 0;
 const inFlight = new Set<LocalGenRequest>();
@@ -75,6 +87,8 @@ function snapshotInFlight(): void {
 export function beginLocalGen(input: { url: string; method: string; purpose: unknown }): LocalGenRequest | undefined {
     if (input.method.toUpperCase() !== 'POST' || input.purpose === '测试连接') return undefined;
     const request: LocalGenRequest = { label: localGenPurposeLabel(input.purpose), url: input.url, hiddenCountAtStart: hiddenCount };
+    // 所有本机生成都挂上保活，不只聊天：系统允许时，切到后台也能收完。
+    request.releaseKeepAlive = holdKeepAlive();
     inFlight.add(request);
     return request;
 }
@@ -82,13 +96,38 @@ export function beginLocalGen(input: { url: string; method: string; purpose: unk
 // 只算没拿到可用响应的断连；AbortError 是代码主动中止，unknown 多半是本地处理出错。
 const NETWORK_KINDS: ReadonlySet<FetchFailureKind> = new Set(['blocked', 'timeout', 'offline']);
 
+function cutByBackground(request: LocalGenRequest, error: unknown): boolean {
+    return request.hiddenCountAtStart !== hiddenCount
+        && !(error as { __sullyUpstreamStreamError?: unknown } | null)?.__sullyUpstreamStreamError
+        && NETWORK_KINDS.has(classifyFetchFailure({ url: request.url, error }));
+}
+
+/**
+ * 请求因为切到后台断线、调用方还什么都没收到时，等页面回到前台再返回 true，由拦截器原样重发一次。
+ * 每个请求最多一次；主动取消、上游报错、没进过后台的断线都不重发。上游可能已经为断掉的那次计费。
+ */
+export async function waitToResendLocalGen(request: LocalGenRequest | undefined, error: unknown, signal?: AbortSignal | null): Promise<boolean> {
+    if (!request || request.resent || signal?.aborted || !inFlight.has(request) || !cutByBackground(request, error)) return false;
+    request.resent = true;
+    if (document.visibilityState !== 'visible') {
+        await new Promise<void>(resolve => {
+            const done = () => { unsubscribe(); signal?.removeEventListener('abort', done); resolve(); };
+            const unsubscribe = subscribePageForeground(done);
+            signal?.addEventListener('abort', done, { once: true });
+        });
+    }
+    if (signal?.aborted) return false;
+    request.hiddenCountAtStart = hiddenCount;
+    trackEvent(LOCAL_GEN_INTERRUPTED_EVENT, { 用途: request.label, 情形: '回来后重发' });
+    return true;
+}
+
 /** 请求收尾时调一次；只有请求抛错时传 error。有 HTTP 状态的失败（含流里的上游报错）按正常收尾处理。 */
 export function endLocalGen(request: LocalGenRequest | undefined, error?: unknown): void {
     if (!request || !inFlight.delete(request)) return;
+    request.releaseKeepAlive?.();
     if (markedAtHide.delete(request)) writeMarker();
-    if (error === undefined || request.hiddenCountAtStart === hiddenCount) return;
-    if ((error as { __sullyUpstreamStreamError?: unknown } | null)?.__sullyUpstreamStreamError) return;
-    if (!NETWORK_KINDS.has(classifyFetchFailure({ url: request.url, error }))) return;
+    if (error === undefined || !cutByBackground(request, error)) return;
     trackEvent(LOCAL_GEN_INTERRUPTED_EVENT, { 用途: request.label, 情形: '回来后报错' });
 }
 

@@ -81,3 +81,24 @@ describe('T-58 LINE weather after the App closes', () => {
     expect(fetchWeather).not.toHaveBeenCalled();
   });
 });
+
+describe('LINE 的台灣災害警報', () => {
+  it('開了就附在天氣後面，十分鐘內不重抓；沒開不抓', async () => {
+    const cap = '<alert><status>Actual</status><msgType>Alert</msgType><expires>2026-12-19T12:00:00+08:00</expires><headline>大雨特報</headline><areaDesc>臺北市信義區</areaDesc></alert>';
+    const fetchMock = vi.fn(async (url: string) => url.endsWith('.ashx')
+      ? Response.json({ id: 'x', entry: { title: '降雨', author: { name: '中央氣象署' }, link: { '@href': 'https://alerts.ncdr.nat.gov.tw/Capstorage/a.cap' } } }) : new Response(cap));
+    vi.stubGlobal('fetch', fetchMock);
+    try {
+      const db = memoryDb();
+      const weatherText = { text: 'APP-WEATHER', fetchedAt: now - 10 * min, expiresAt: now + 60 * min };
+      const source = { city: '台北', freeSource: 'wttr' as const };
+      await resolveLineWeather(db, snap({ weatherText, weatherSource: source }), now);
+      expect(fetchMock).not.toHaveBeenCalled();
+      const s = snap({ weatherText, weatherSource: { ...source, alerts: true } });
+      const text = (await resolveLineWeather(db, s, now))?.text ?? '';
+      expect(text).toMatch(/^APP-WEATHER[\s\S]*大雨特報/);
+      await resolveLineWeather(db, s, now + 5 * min);
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+    } finally { vi.unstubAllGlobals(); }
+  });
+});

@@ -109,8 +109,8 @@ function splitSettings(key: string, input: any): { shared: any; private: any } |
         return { shared, private: { characterIds: characterIds ?? null } };
     }
     if (key === 'os_realtime_config') {
-        const { weatherCities, ...shared } = input;
-        return { shared, private: { weatherCities: weatherCities || {} } };
+        const { weatherCities, weatherPlaceNames, ...shared } = input;
+        return { shared, private: { weatherCities: weatherCities || {}, ...(weatherPlaceNames ? { weatherPlaceNames } : {}) } };
     }
     if (key === 'aetheros.mcp.servers' && Array.isArray(input)) {
         return { shared: input.map(({ charIds, ...s }) => s), private: Object.fromEntries(input.map(s => [s.id, s.charIds])) };
@@ -144,7 +144,10 @@ export function createSpaceStorage(storage: Storage, id: string): Storage {
                     const ids = own ? JSON.parse(own).characterIds : id === DEFAULT_SPACE_ID ? parsed.characterIds : [];
                     return JSON.stringify({ ...parsed, characterIds: ids === null ? undefined : ids });
                 }
-                if (key === 'os_realtime_config') return JSON.stringify({ ...parsed, weatherCities: own ? JSON.parse(own).weatherCities : id === DEFAULT_SPACE_ID ? parsed.weatherCities : {} });
+                if (key === 'os_realtime_config') {
+                    const mine = own ? JSON.parse(own) : id === DEFAULT_SPACE_ID ? parsed : { weatherCities: {} };
+                    return JSON.stringify({ ...parsed, weatherCities: mine.weatherCities, weatherPlaceNames: mine.weatherPlaceNames });
+                }
                 const selections = own ? JSON.parse(own) : null;
                 return JSON.stringify(parsed.map((s: any) => ({ ...s, charIds: selections && Object.prototype.hasOwnProperty.call(selections, s.id) ? selections[s.id] : id === DEFAULT_SPACE_ID ? s.charIds : ['__space_unselected__'] })));
             }

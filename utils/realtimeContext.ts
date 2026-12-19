@@ -41,6 +41,7 @@ import {
 } from './realtimeWorldCore';
 import { cleanOwnWeather, nameWeatherPlace, type OwnWeather } from './characterWeather';
 import { getLocalDateKey } from './localDate';
+import { resolveTaiwanCounty, taiwanAlertLines, TAIWAN_ALERTS_TTL_MS, type TaiwanAlertLine, type TaiwanAlertSnapshot } from './taiwanAlerts';
 import { browserHolidayCache, deviceTimeZone, getUserHolidayReminder, type UserHolidayConfig } from './userHolidays';
 
 // 两份环境无关叶子，amsg worker 共用同一份，这里的 Manager 方法委托过去；
@@ -64,6 +65,8 @@ export interface RealtimeConfig {
     weatherFreeSource?: import('./weatherSources').FreeWeatherSource;
     weatherCities?: Record<string, string>; // Per-character override; missing/blank inherits weatherCity.
     weatherPlaceName?: string; // 用戶所在地的虛擬地名，空白就用真實城市名
+    weatherPlaceNames?: Record<string, string>; // 逐角色的用戶虛擬地名，空白沿用 weatherPlaceName
+    weatherAlerts?: boolean; // 台灣災害警報（地震、颱風、豪雨），跟著用戶的天氣城市；要先連上主動訊息後台
     weatherFollowLocation?: boolean; // 真實定位查到城市時，同步成 weatherCity
     weatherCity: string;    // 城市名 (如 "北京"、"Beijing"，Open-Meteo 支持中文)
 
@@ -136,7 +139,19 @@ const weatherCache = new Map<string, {data: WeatherData; timestamp: number}>();
 let newsCache: { data: NewsItem[]; timestamp: number } = { data: [], timestamp: 0 };
 
 
+let alertCache: { snapshot: TaiwanAlertSnapshot | null; checkedAt: number } = { snapshot: null, checkedAt: 0 };
+
 export const RealtimeContextManager = {
+
+    /** 她所在地的台灣災害警報；城市不在台灣、沒開或後台沒連上就是空的。config 要先過 weatherForCharacter。 */
+    fetchAlerts: async (config: RealtimeConfig): Promise<TaiwanAlertLine[]> => {
+        if (!config.weatherEnabled || !config.weatherAlerts || !resolveTaiwanCounty(config.weatherCity)) return [];
+        if (Date.now() - alertCache.checkedAt >= TAIWAN_ALERTS_TTL_MS) {
+            const { ActiveMsgClient } = await import('./activeMsgClient');
+            alertCache = { snapshot: await ActiveMsgClient.fetchTaiwanAlerts(), checkedAt: Date.now() };
+        }
+        return alertCache.snapshot ? taiwanAlertLines(alertCache.snapshot.alerts, config.weatherCity, config.weatherPlaceName) : [];
+    },
 
     /**
      * 获取天气信息。OWM（有 key 时）→ 所选免费源 → 另一免费源，缓存按城市、Key 与首选源隔离。
@@ -462,14 +477,17 @@ export const RealtimeContextManager = {
         const specialDates = includeTime ? RealtimeContextManager.checkSpecialDates(tz) : [];
 
         // 2. 天气（有没有 OWM key 都能取：无 key 走 Open-Meteo）
-        const [weather, ownWeather] = config.weatherEnabled ? await RealtimeContextManager.fetchWeatherPair(config, opts.ownWeather) : [null, null];
+        const [[weather, ownWeather], alerts] = await Promise.all([
+            config.weatherEnabled ? RealtimeContextManager.fetchWeatherPair(config, opts.ownWeather) : [null, null],
+            RealtimeContextManager.fetchAlerts(config).catch(() => []),
+        ]);
 
         // 3. 新闻热点（背景认知）
         //    完整快照存 IndexedDB 给「热点」App；这里每轮随机抽几条打散注入，控 token + 保持新鲜感。
         const newsPool = config.newsEnabled ? await RealtimeContextManager.fetchNews(config) : [];
         const picks = pickRandomNews(newsPool, REALTIME_NEWS_PICK_COUNT);
 
-        const fullContext = renderRealtimeWorldBlock({ timeLine, specialDates, weather, ownWeather, news: picks, userLocationText: await opts.userLocation });
+        const fullContext = renderRealtimeWorldBlock({ timeLine, specialDates, weather, ownWeather, alerts, news: picks, userLocationText: await opts.userLocation });
 
         // ── F12 探针：本轮真正注入 prompt 的热点 + 文本量（评估 token 用）──
         try {

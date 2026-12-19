@@ -41,6 +41,8 @@ interface Dependencies {
   container?: ServiceWorkerContainer;
   reload: () => void;
   canReload: () => boolean;
+  /** The user has only just opened the app or come back to it. */
+  justOpened?: () => boolean;
   request: (worker: ServiceWorker, type: string) => Promise<ResourceCacheStats>;
 }
 
@@ -59,6 +61,7 @@ export function createWebUpdateSession(deps: Dependencies) {
   let activationTimer: ReturnType<typeof setTimeout> | undefined;
   let lastCheck = 0;
   let blocked = false;
+  let onHome = false;
   let checking = false;
   let autoPrepared = false;
   let userAsked = false;
@@ -91,6 +94,11 @@ export function createWebUpdateSession(deps: Dependencies) {
     const release = userAsked ? null : await deps.request(worker, 'SULLY_CACHE_STATUS').catch(() => null);
     if (worker.state === 'redundant') return;
     if (release?.appVersion !== deps.appVersion) available();
+    // Just opened and still on the home screen: nothing to lose, so switch now instead of next time.
+    else if (release.buildId !== deps.buildId && onHome && deps.justOpened?.() && !blocked && deps.canReload()) {
+      followingUntil = Date.now() + 15000;
+      activate(worker);
+    }
     else if (release.buildId !== deps.buildId || blocked || !deps.canReload()) {
       update({ working: false, message: '新版本已下載，下次開啟或重新整理時生效' });
     } else {
@@ -228,6 +236,7 @@ export function createWebUpdateSession(deps: Dependencies) {
     attach, check, apply, refreshStats, clearRuntime, prepareOffline,
     dismiss: () => update({ dismissed: true }),
     setBlocked: (value: boolean) => { blocked = value; },
+    setOnHome: (value: boolean) => { onHome = value; },
   };
 }
 
@@ -239,13 +248,16 @@ function serviceWorkerContainer(): ServiceWorkerContainer | undefined {
   try { return typeof navigator !== 'undefined' ? navigator.serviceWorker : undefined; }
   catch { return undefined; }
 }
+let openedAt = Date.now();
 const pageBuildId = typeof __APP_BUILD_ID__ === 'undefined' ? 'development' : __APP_BUILD_ID__;
 export const webUpdateSession = createWebUpdateSession({
   buildId: pageBuildId,
   // 与 vite.config.ts 写进 SW 清单的同一个式子：canary 每个构建都算新版本，会弹更新提示。
   appVersion: releaseUpdateVersion(APP_VERSION_TAG, RELEASE_CHANNEL, pageBuildId),
   container: serviceWorkerContainer(),
-  reload: () => window.location.reload(), canReload: () => runningRequests === 0, request: requestResourceCache,
+  reload: () => window.location.reload(), canReload: () => runningRequests === 0,
+  justOpened: () => Date.now() - openedAt < 60_000 && document.visibilityState === 'visible' && !document.querySelector('[aria-modal="true"], dialog[open]'),
+  request: requestResourceCache,
 });
 
 export function watchWebUpdates(registration: ServiceWorkerRegistration) {
@@ -254,6 +266,7 @@ export function watchWebUpdates(registration: ServiceWorkerRegistration) {
   void webUpdateSession.attach(registration);
   if (watchingUpdates) return;
   watchingUpdates = true;
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') openedAt = Date.now(); });
   const check = () => { if (document.visibilityState === 'visible' && navigator.onLine) void webUpdateSession.check(false); };
   document.addEventListener('visibilitychange', check);
   window.addEventListener('online', check);

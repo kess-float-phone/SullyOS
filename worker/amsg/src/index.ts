@@ -180,6 +180,7 @@ import {
   runAutoUpdate,
   runScheduledAfterUpdate,
 } from './autoUpdate';
+import { refreshTaiwanAlerts, type TaiwanAlertSnapshot } from '../../../utils/taiwanAlerts';
 import { handleCronTriggerRead, handleCronTriggerWrite, isCronTriggerAuthFailure } from './cronTrigger';
 import {
   buildMcpDirectHeaders,
@@ -4073,6 +4074,9 @@ const readServerVersion = async (request: Request, env: Env) => {
   }
 };
 
+/** /tw-alerts 的清單，只留在這個 isolate 的記憶體。 */
+let twAlertsCache: TaiwanAlertSnapshot | null = null;
+
 /**
  * 在上游 worker 外面包一层配置自检。多出来的四个行为：
  *   GET  /config-check  配置齐不齐（只读 env，前端「连接并验证」用的就是它）
@@ -4081,6 +4085,7 @@ const readServerVersion = async (request: Request, env: Env) => {
  *   POST /instant-chat  即时对话：一个请求受理一轮聊天（见 ./instantChat）
  *   POST /self-update   自己去取最新代码覆盖自己（见 ./selfUpdate，要共享密钥 + CF_API_TOKEN）
  *   POST /self-update/check  App 冷启动时顺手问一句「该更新了没」，有节流（见 ./autoUpdate，认证同上）
+ *   GET  /tw-alerts     台灣災害警報清單（公開資料，見 utils/taiwanAlerts，要共享密鑰）
  *   GET/POST /cron-trigger  查看 / 暂停 / 恢复自己的 cron trigger（见 ./cronTrigger，认证同上）
  *   GET  /rescue  POST /rescue/manifest  POST /rescue/item  救援导出（见 ./rescue，只在设了 AMSG_RESCUE_TOKEN 时存在）
  *   其它请求            配置不全时直接 503 + 说明缺什么，不进上游
@@ -4169,6 +4174,17 @@ export default {
       });
       response.headers.set('Cache-Control', 'no-store');
       return response;
+    }
+
+    if (pathname.endsWith('/tw-alerts')) {
+      // 給本機生成用：警報平台不讓網頁跨網域讀。只回公開清單，不收城市。
+      if (method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS_HEADERS });
+      const expected = env.AMSG_SERVER_TOKEN?.trim();
+      if (method !== 'GET') return jsonWithCors(405, { success: false, error: { code: 'METHOD_NOT_ALLOWED', message: '/tw-alerts 只接受 GET' } });
+      if (expected && request.headers.get('X-Client-Token') !== expected) return jsonWithCors(401, { success: false, error: { code: 'UNAUTHORIZED', message: '共享密鑰對不上。' } });
+      twAlertsCache = await refreshTaiwanAlerts(twAlertsCache, Date.now());
+      return twAlertsCache ? jsonWithCors(200, { success: true, data: twAlertsCache })
+        : jsonWithCors(502, { success: false, error: { code: 'TW_ALERTS_UNAVAILABLE', message: '災害示警平台暫時連不上。' } });
     }
 
     if (pathname.endsWith('/self-update/check')) {

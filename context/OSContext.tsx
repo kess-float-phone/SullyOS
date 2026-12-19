@@ -83,7 +83,7 @@ import { runWorldEpisode, rerollWorldCharBeat } from '../utils/worldHome/engine'
 import { migrateWorldDaySegs } from '../utils/worldHome/prompts';
 import { extractSseStreamError, isChatCompletionUrl, isSseResponseText, safeFetchJson } from '../utils/safeApi';
 import { captureApiRequestOnce, getApiCallAmbientContext, recordApiCall, setApiCallAmbientContext, updateApiRequestCaptureUsage } from '../utils/apiCallLog';
-import { beginLocalGen, endLocalGen } from '../utils/localGenInterruption';
+import { beginLocalGen, endLocalGen, waitToResendLocalGen } from '../utils/localGenInterruption';
 import { isUserLocationLookupUrl } from '../utils/userLocationPrivacy';
 import { SUPPORT_RECEIPT_LOOKUP, SUPPORT_RECEIPT_NAMES } from '../utils/supportReceiptEndpoint';
 import { refreshUserLocation } from '../utils/userLocation';
@@ -1430,23 +1430,30 @@ export const OSProvider: React.FC<{ children: React.ReactNode }> = ({ children }
               const modelTransport = isDemoModelUrl(urlStr) ? demoModelFetch
                   : useAndroidModelHttp(sendArgs[0], sendArgs[1], routesAtStart.apiConfig.baseUrl)
                   ? androidModelHttp : originalFetch;
-              let response = await fetchLlm(sendArgs[0], sendArgs[1], modelTransport, true);
-              receivedResponseHeaders = {
-                  status: response.status,
-                  headersMs: Date.now() - fetchStartedAt,
-                  contentType: response.headers.get('content-type') || undefined,
-                  streamUpgraded,
+              const sendOnce = async () => {
+                  const received = await fetchLlm(sendArgs[0], sendArgs[1], modelTransport, true);
+                  receivedResponseHeaders = {
+                      status: received.status,
+                      headersMs: Date.now() - fetchStartedAt,
+                      contentType: received.headers.get('content-type') || undefined,
+                      streamUpgraded,
+                  };
+                  return streamUpgraded && received.ok
+                      ? assembleUpgradedResponse(received, (config as LlmRequestInit | undefined)?.__sullyResponseInfo) : received;
               };
+              // 唯一的自动重发：切到后台被系统断线、调用方还什么都没收到时，回到前台再发一次。
+              const response = await sendOnce().catch(async (error) => {
+                  if (sendArgs[0] instanceof Request || !await waitToResendLocalGen(localGen, error, sendArgs[1]?.signal)) throw error;
+                  receivedResponseHeaders = undefined;
+                  return sendOnce();
+              });
 
               // /chat/completions 是可能已经开始计费的请求。拿到任何 HTTP 响应后都不在
               // 兼容层静默重发：中转站可能在返回错误前已经把任务交给上游，重发会让用户
               // 只看到一条调用记录却被扣两到三次。已知模型的采样参数仍在发送前清理；
               // 未知兼容问题和流式 4xx 原样交给调用方，由用户明确决定是否重试。
-              // 流式升级的响应归一化：SSE 攒齐拼回标准 chat.completion JSON——
+              // 流式升级的响应在 sendOnce 里归一化：SSE 攒齐拼回标准 chat.completion JSON——
               // 调用方（safeResponseJson / res.json() 均可）拿到与升级前等价的响应。
-              if (streamUpgraded && response.ok) {
-                  response = await assembleUpgradedResponse(response, (config as LlmRequestInit | undefined)?.__sullyResponseInfo);
-              }
 
               // 「API 调用记录」统一记录入口：所有对话生成接口（裸 fetch + safeFetchJson
               // 内部 fetch 都会经过这里）都记一笔。meta 优先取调用方挂在 init 上的 __sullyMeta

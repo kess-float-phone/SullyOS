@@ -71,6 +71,34 @@ export async function listVerifiedOwnerDmOutbox(
   return results;
 }
 
+const GROUP_HISTORY_MS = 24 * 60 * 60_000;
+
+/** 同一個群組最近的對話（不跨群、不含私訊），讓角色在群裡接得上前文。只給群組提示詞用，不進 App 也不進記憶。 */
+export async function readGroupHistory(
+  db: SqlExecutor, targetId: string, excludeIds: readonly string[], nowMs: number, sinceMs: number,
+  labelOf: (userId: string, senderName: string | null) => string, limit = 20,
+): Promise<Array<{ role: 'user' | 'assistant'; content: string }>> {
+  const { results } = await db.prepare(
+    `SELECT id, user_id, sender_name, message_type, message_text, generated_reply, burst_id FROM line_inbox
+     WHERE target_id = ? AND target_id <> user_id AND event_type = 'message' AND status = 'done'
+       AND event_timestamp_ms > ? AND event_timestamp_ms <= ?
+     ORDER BY event_timestamp_ms DESC, id DESC LIMIT ?`,
+  ).bind(targetId, Math.max(sinceMs, nowMs - GROUP_HISTORY_MS), nowMs, limit + excludeIds.length)
+    .all<{ id: string; user_id: string; sender_name: string | null; message_type: string; message_text: string; generated_reply: string | null; burst_id: string | null }>();
+  const rows = results.filter(row => !excludeIds.includes(row.id)).slice(0, limit).reverse();
+  const out: Array<{ role: 'user' | 'assistant'; content: string }> = [];
+  rows.forEach((row, index) => {
+    const text = row.message_text.trim().slice(0, 500) || (row.message_type === 'text' ? '' : `（傳了${{ image: '圖片', sticker: '貼圖', video: '影片', audio: '語音' }[row.message_type] ?? '檔案'}）`);
+    if (text) out.push({ role: 'user', content: `${labelOf(row.user_id, row.sender_name)}：${text}` });
+    // 一批訊息只回一次，回覆存在首列：等這批最後一則之後才放。
+    const burst = row.burst_id ?? row.id;
+    if ((rows[index + 1]?.burst_id ?? rows[index + 1]?.id) === burst) return;
+    const reply = rows.find(other => (other.burst_id ?? other.id) === burst && other.generated_reply?.trim())?.generated_reply;
+    if (reply) out.push({ role: 'assistant', content: reply.trim().slice(0, 500) });
+  });
+  return out;
+}
+
 export async function readActivitySendTime(db: SqlExecutor, inboxId: string): Promise<number | null> {
   const row = await db.prepare(`SELECT MIN(created_at) AS at FROM line_sent_log
     WHERE inbox_id = ? AND send_kind IN ('reply','push')`).bind(inboxId).first<{ at: number | null }>();

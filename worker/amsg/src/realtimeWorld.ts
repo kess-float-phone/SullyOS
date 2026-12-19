@@ -1,3 +1,4 @@
+import { refreshTaiwanAlerts, resolveTaiwanCounty, taiwanAlertLines, type TaiwanAlertLine, type TaiwanAlertSnapshot } from '../../../utils/taiwanAlerts';
 import {cleanOwnWeather, nameWeatherPlace, weatherForCharacter, type OwnWeather} from '../../../utils/characterWeather';
 /**
  * 到点现拉「外面的世界」：今日节日 + 实时天气 + 热搜，填进 fire_pack 的
@@ -34,6 +35,8 @@ import { getUserHolidayReminder } from '../../../utils/userHolidays';
 export const AMSG_WEATHER_SNAPSHOT_KEY = 'world_weather';
 /** 角色自己所在地的天氣另存一格，免得跟用戶那邊的城市互相蓋掉。 */
 export const AMSG_OWN_WEATHER_SNAPSHOT_KEY = 'world_weather_own';
+/** 台灣災害警報清單（公開資料，不含她的城市）。 */
+export const AMSG_TW_ALERTS_SNAPSHOT_KEY = 'world_tw_alerts';
 export const AMSG_HOTNEWS_SNAPSHOT_KEY = 'world_hotnews';
 
 /** 天气快照的保鲜期，与前台默认的缓存时长一致。 */
@@ -157,6 +160,18 @@ const loadWeather = async (
   return null;
 };
 
+/** 台灣災害警報：十分鐘內重用快照，只給天氣城市在台灣的人。 */
+const loadTaiwanAlerts = async (
+  cfg: AmsgToolConfig, nowMs: number, globalRows: StateRow[], pendingWrites: Array<{ key: string; value: string }>,
+): Promise<TaiwanAlertLine[]> => {
+  if (!resolveTaiwanCounty(cfg.weatherCity)) return [];
+  const previous = parseSnapshot<TaiwanAlertSnapshot>(globalRows, AMSG_TW_ALERTS_SNAPSHOT_KEY,
+    (v) => v && Array.isArray(v.alerts) && typeof v.fetchedAt === 'number');
+  const snap = await refreshTaiwanAlerts(previous, nowMs);
+  if (snap && snap !== previous) pendingWrites.push({ key: AMSG_TW_ALERTS_SNAPSHOT_KEY, value: JSON.stringify(snap) });
+  return snap ? taiwanAlertLines(snap.alerts, cfg.weatherCity, cfg.weatherPlaceName, nowMs) : [];
+};
+
 /** 热榜：同一时段 + 同一批平台复用快照，换时段才真去拉。 */
 const loadHotNews = async (
   cfg: AmsgToolConfig,
@@ -241,6 +256,9 @@ export const buildRealtimeWorldBlock = async (args: RealtimeWorldArgs): Promise<
 
   const pendingWrites: Array<{ key: string; value: string }> = [];
   const own = cfg.weatherEnabled ? cleanOwnWeather(args.ownWeather) : undefined;
+  // 單獨計時：警報平台慢的時候不能連累天氣和熱點。
+  const alertsJob = cfg.weatherEnabled && cfg.weatherAlerts
+    ? withBudget(loadTaiwanAlerts(cfg, nowMs, globalRows, pendingWrites), FETCH_BUDGET_MS, [] as TaiwanAlertLine[], '災害警報') : Promise.resolve([] as TaiwanAlertLine[]);
   const [weather, news, ownWeather] = await withBudget(
     Promise.all([
       cfg.weatherEnabled ? loadWeather(cfg, nowMs, globalRows, pendingWrites) : Promise.resolve(null),
@@ -251,6 +269,8 @@ export const buildRealtimeWorldBlock = async (args: RealtimeWorldArgs): Promise<
     [null, [] as NewsItem[], null] as [WeatherData | null, NewsItem[], WeatherData | null],
     '实时世界',
   );
+
+  const alerts = await alertsJob;
 
   // 快照写回是 best-effort：写不进去只是下次还得重拉，不能连累这次触发。
   if (pendingWrites.length > 0 && typeof args.writeState === 'function') {
@@ -265,6 +285,7 @@ export const buildRealtimeWorldBlock = async (args: RealtimeWorldArgs): Promise<
     specialDates,
     weather: nameWeatherPlace(weather, cfg.weatherPlaceName),
     ownWeather: nameWeatherPlace(ownWeather, own?.name),
+    alerts,
     news: pickRandomNews(news, REALTIME_NEWS_PICK_COUNT),
   });
   console.log('[amsg:world] 本次注入', {

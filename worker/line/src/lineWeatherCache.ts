@@ -5,7 +5,8 @@
  * 只用免費源（不經手 OpenWeatherMap Key）；呼叫方只在她本人的 1 對 1 呼叫。
  */
 import { fetchWeatherWithFallback, normalizeFreeWeatherSource, renderRealtimeWorldBlock } from '../../../utils/realtimeWorldCore';
-import { cleanOwnWeather, nameWeatherPlace } from '../../../utils/characterWeather';
+import { refreshTaiwanAlerts, renderTaiwanAlerts, resolveTaiwanCounty, taiwanAlertLines, type TaiwanAlertSnapshot } from '../../../utils/taiwanAlerts';
+import { cleanOwnWeather, cleanWeatherPlaceName, nameWeatherPlace } from '../../../utils/characterWeather';
 import type { WeatherData } from '../../../utils/realtimeWorldCore';
 import type { SqlExecutor } from './db';
 import type { LineSnapshot } from './types';
@@ -21,6 +22,7 @@ interface Reading { data: WeatherData; fetchedAt: number; maxAge: number }
 /** 只放在這個 isolate 的記憶體，不寫 D1（正式結構不為快取加表）。isolate 換掉就重取一次。 */
 const MAX_ENTRIES = 50;
 const caches = new WeakMap<object, Map<string, Reading>>();
+const alertCaches = new WeakMap<object, TaiwanAlertSnapshot>();
 
 const withBudget = async <T>(job: Promise<T>, fallback: T): Promise<T> => {
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -48,8 +50,25 @@ async function readCity(db: SqlExecutor, city: string, freeSource: ReturnType<ty
     ? { ...cached, maxAge: FALLBACK_MAX_AGE_MS } : undefined;
 }
 
-/** 快照的 weatherText 還有效就用它；否則看 weatherSource 取記憶體快取或現取。設定關掉（快照沒有 weatherSource）就不取。 */
+/** 天氣加上她所在地生效中的台灣災害警報。警報另外抓：快照的天氣字最多兩小時舊，警報不能跟著舊。 */
 export async function resolveLineWeather(db: SqlExecutor, snapshot: LineSnapshot, now: number): Promise<Weather | undefined> {
+  const source = snapshot.weatherSource;
+  const wanted = source?.alerts === true && typeof source.city === 'string' && !!resolveTaiwanCounty(source.city);
+  const [weather, snap] = await Promise.all([
+    resolveWeatherText(db, snapshot, now),
+    wanted ? withBudget(refreshTaiwanAlerts(alertCaches.get(db), now), null) : null,
+  ]);
+  if (!snap) return weather;
+  alertCaches.set(db, snap);
+  const lines = taiwanAlertLines(snap.alerts, source?.city, cleanWeatherPlaceName(source?.name), now);
+  const alertText = renderTaiwanAlerts(lines);
+  if (!alertText) return weather;
+  return weather ? { ...weather, text: `${weather.text}\n\n${alertText}` }
+    : { text: alertText, fetchedAt: now, expiresAt: Math.min(...lines.map(line => line.expiresAt)) };
+}
+
+/** 快照的 weatherText 還有效就用它；否則看 weatherSource 取記憶體快取或現取。設定關掉（快照沒有 weatherSource）就不取。 */
+async function resolveWeatherText(db: SqlExecutor, snapshot: LineSnapshot, now: number): Promise<Weather | undefined> {
   const fromApp = snapshot.weatherText;
   if (fromApp && Number(fromApp.expiresAt) > now && Number(fromApp.fetchedAt) <= now + 60_000) return fromApp;
   const source = snapshot.weatherSource;

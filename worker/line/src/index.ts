@@ -80,7 +80,7 @@ import {
   activeOwner, activityEnabled, activityLineRoute,
   handleLineActivity, recoverConfirmedLineActivity, sendBurstWithActivity, type TimelineProcessResult,
 } from './activity-line-adapter';
-import { listVerifiedOwnerDmOutbox, readVerifiedOwnerDmHistory, withoutReplayTombstones } from './activity-line-history';
+import { readGroupHistory, listVerifiedOwnerDmOutbox, readVerifiedOwnerDmHistory, withoutReplayTombstones } from './activity-line-history';
 import { handleThreadsAutoRequest, runThreadsAutoReplies } from './threadsAuto';
 import { handleProactiveRequest, newUuidV4 } from './proactive';
 import { handleEnginesRequest } from './engines';
@@ -659,8 +659,11 @@ export const processBurstRows = async (
         .map(message => ({ role: message.role, content: message.content, timestamp: message.created_at }))
     : route || cutover !== undefined ? [] : snapshot.recentMessages;
   const incoming: ContextMessage[] = userContents.map(content => ({ role: 'user', content }));
+  const groupHistory = route?.origin === 'line_group' && cutover !== null
+    ? await readGroupHistory(env.DB, route.targetId, rows.map(row => row.id), now(), cutover ?? 0,
+        (userId, name) => userId !== ownerUserId && name ? name : speakerLabel(userId, ownerUserId, ownerLabel, displayNames)) : [];
   const messages = route?.origin === 'line_group'
-    ? buildPublicGroupRequest(snapshot, incoming, { ownerLabel, publicNote: env.LINE_ACTIVITY_GROUP_PERSONA })
+    ? buildPublicGroupRequest(snapshot, incoming, { ownerLabel, publicNote: env.LINE_ACTIVITY_GROUP_PERSONA, history: groupHistory })
     : buildLineCharacterRequest({
       ...snapshot, recentMessages: dmHistory,
       // Date-proven memory reaches the owner's own 1:1 prompt only, never a group or room.
