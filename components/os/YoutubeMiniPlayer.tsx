@@ -3,8 +3,8 @@
  * between DOM nodes: ordinary reparenting destroys the iframe's browsing context.
  *
  * T-51 重修：精簡控制列（slim 260×200）／浮動窗（floating 320×200）皆可拖曳
- * （標題列與控制列空白處為拖曳把手，iframe 本體跨來源收不到 pointer 事件，
- * 不能靠拖影片移動）、可互相收合／展開且不中斷播放；離開音樂 App 自動切
+ * （影片槽下方控制列的空白處為拖曳把手；控制列不疊在影片上，YouTube 規範不准
+ * 任何元素蓋在嵌入播放器前面，iframe 本體跨來源也收不到 pointer 事件）、可互相收合／展開且不中斷播放；離開音樂 App 自動切
  * 精簡列，回播放主頁恢復 full。位置比照 GlobalMiniPlayer 存 localStorage
  * （裝置狀態、不進備份），夾在外殼可視範圍內。
  */
@@ -17,6 +17,7 @@ import { AppID } from '../../types';
 import {
   YOUTUBE_CHAT_PLAYER_TOP,
   YOUTUBE_FLOATING_WIDTH,
+  YOUTUBE_PLAYER_FOOTER,
   YOUTUBE_PLAYER_TOP,
   YOUTUBE_SLIM_WIDTH,
   clampYoutubePlayerPos,
@@ -27,7 +28,7 @@ import {
 } from '../../utils/musicPlayerSurface';
 
 const MIN_SIZE = 200;
-const MIN_FOOTER = 42;
+const MIN_FOOTER = YOUTUBE_PLAYER_FOOTER;
 const TOP = YOUTUBE_PLAYER_TOP;
 const POS_STORAGE_KEY = 'youtubeMiniPlayer.pos.v1';
 const DRAG_THRESHOLD = 4;
@@ -195,8 +196,8 @@ const YoutubeMiniPlayer: React.FC = () => {
       if (box && slot && parent && videoId && supported && document.visibilityState === 'visible') {
         const outer = parent.getBoundingClientRect();
         const rect = slot.getBoundingClientRect();
-        // slim/floating 控制列疊在影片槽內的下黑邊，不佔槽外高度；full 才在槽下方。
-        const footer = overlayControls ? 0 : controlsRef.current?.getBoundingClientRect().height ?? MIN_FOOTER;
+        // 控制列都在影片槽下方（不疊在播放器上），一起算進可見範圍。
+        const footer = controlsRef.current?.getBoundingClientRect().height ?? MIN_FOOTER;
         const scrollTop = viewport?.offsetTop ?? 0;
         const scrollLeft = viewport?.offsetLeft ?? 0;
         const bottom = Math.min(outer.bottom, scrollTop + (viewport?.height ?? window.innerHeight));
@@ -204,7 +205,7 @@ const YoutubeMiniPlayer: React.FC = () => {
         eligible = slot.clientWidth >= MIN_SIZE && slot.clientHeight >= MIN_SIZE
           && rect.left >= Math.max(outer.left, scrollLeft) - 0.5 && rect.right <= right + 0.5
           && rect.top >= Math.max(outer.top, scrollTop) - 0.5
-          && rect.bottom + (overlayControls ? 0 : Math.max(footer, MIN_FOOTER)) <= bottom + 0.5;
+          && rect.bottom + Math.max(footer, MIN_FOOTER) <= bottom + 0.5;
       }
       // Remove an ineligible player before hiding the slot. Never continue invisible playback.
       availableRef.current = eligible;
@@ -265,18 +266,12 @@ const YoutubeMiniPlayer: React.FC = () => {
       <section aria-label="YouTube 播放器"
         className="pointer-events-auto relative rounded-xl overflow-hidden bg-black text-white shadow-lg">
         <div ref={slotRef} data-youtube-host className="w-full" style={{ height: bar ? 0 : MIN_SIZE }} />
-        {overlayControls &&
-          <div data-youtube-drag-handle {...dragHandlers}
-            className="absolute inset-x-0 top-0 flex cursor-grab touch-none select-none items-center gap-1 bg-gradient-to-b from-black/70 to-transparent px-2 pb-3 pt-1.5 text-xs active:cursor-grabbing"
-            title="拖曳移動播放器">
-            <DotsSixVertical size={14} weight="bold" className="shrink-0 opacity-70" />
-            <p className="min-w-0 flex-1 truncate" role="status" title={youtubePlaybackIssue ?? current?.name ?? undefined}>
-              {youtubePlaybackIssue ?? (playing ? current?.name : '沒開始播放？點一下影片或播放鈕。')}
-            </p>
-          </div>}
+        {/* 控制列一律在影片槽下方：YouTube 規範不准任何元素疊在嵌入播放器前面（含黑邊）。
+            精簡列／浮動窗／細條時，控制列空白處就是拖曳把手。 */}
         <div ref={controlsRef} {...(overlayControls || bar ? dragHandlers : {})}
-          className={overlayControls
-            ? 'absolute inset-x-0 bottom-0 flex cursor-grab touch-none select-none items-center justify-between gap-1 bg-gradient-to-t from-black/80 to-transparent px-1.5 pb-1 pt-3 text-xs active:cursor-grabbing'
+          data-youtube-drag-handle={overlayControls || bar ? '' : undefined}
+          className={overlayControls || bar
+            ? 'flex cursor-grab touch-none select-none items-center justify-between gap-1 px-1.5 text-xs active:cursor-grabbing'
             : 'flex items-center justify-between px-2 gap-2 text-xs'}
           style={{ minHeight: MIN_FOOTER }}>
           <button type="button"
@@ -289,11 +284,9 @@ const YoutubeMiniPlayer: React.FC = () => {
             className="shrink-0 rounded-full p-2 hover:bg-white/15">
             {playing ? <Pause size={16} weight="fill" /> : youtubePlaybackIssue ? <ArrowClockwise size={16} weight="bold" /> : <Play size={16} weight="fill" />}
           </button>
-          {!overlayControls &&
-            <p className="min-w-0 flex-1 truncate" role="status" title={youtubePlaybackIssue ?? current?.name ?? undefined}>
-              {youtubePlaybackIssue ?? (playing || bar ? current?.name : '沒開始播放？點一下影片或播放鈕。')}
-            </p>}
-          {overlayControls && <span className="min-w-0 flex-1" />}
+          <p className="min-w-0 flex-1 truncate" role="status" title={youtubePlaybackIssue ?? current?.name ?? undefined}>
+            {youtubePlaybackIssue ?? (playing || bar ? current?.name : '沒開始播放？點一下影片或播放鈕。')}
+          </p>
           {videoId && mode === 'full' && <a href={`https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}`} target="_blank" rel="noopener noreferrer"
             aria-label="開啟原影片" title="原影片"
             className="shrink-0 rounded-full p-2 hover:bg-white/15"><ArrowSquareOut size={16} weight="bold" /></a>}

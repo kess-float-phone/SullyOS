@@ -4,6 +4,7 @@ import {
   YOUTUBE_CHAT_RESERVE,
   YOUTUBE_COMPACT_HEIGHT,
   YOUTUBE_FLOATING_WIDTH,
+  YOUTUBE_PLAYER_FOOTER,
   YOUTUBE_SLIM_WIDTH,
   clampYoutubePlayerPos,
   YOUTUBE_PLAYER_TOP,
@@ -127,7 +128,7 @@ describe('T-38 跨 App 播放器模式', () => {
     // 頂欄 min-height 96：播放器上緣須在其下。
     expect(YOUTUBE_CHAT_PLAYER_TOP).toBeGreaterThanOrEqual(96);
     // 預留＋頂欄底緣（約 chrome+64）須達播放器下緣（104+200）再加間隔。
-    expect(YOUTUBE_CHAT_RESERVE + 64).toBeGreaterThanOrEqual(YOUTUBE_CHAT_PLAYER_TOP + YOUTUBE_COMPACT_HEIGHT);
+    expect(YOUTUBE_CHAT_RESERVE + 64).toBeGreaterThanOrEqual(YOUTUBE_CHAT_PLAYER_TOP + YOUTUBE_COMPACT_HEIGHT + YOUTUBE_PLAYER_FOOTER);
   });
 
   it('子視圖信號：寫入通知訂閱者，同值不重複通知，取消訂閱後不再通知', () => {

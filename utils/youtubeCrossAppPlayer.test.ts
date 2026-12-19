@@ -182,21 +182,22 @@ describe('T-38 跨 App YouTube 浮動播放器', () => {
     expect(button('收合成細條')).toBeTruthy();
   });
 
-  it('T-51：聊天室播放器下移避開頂欄，精簡列控制列疊入槽內、按鈕改圖示', async () => {
+  it('T-51：聊天室播放器下移避開頂欄；控制列在影片槽下方、不疊在播放器上（YouTube 規範）', async () => {
     osStub.activeApp = AppID.Chat;
     await renderPlayer();
     // 上緣 chrome-top+104（頂欄 96 之下），不再壓 token／右上按鈕。
     expect(surface().style.top).toContain('104px');
-    // 影片槽仍 200 高（下限不縮），控制列 absolute 疊在下黑邊，卡片總高 200。
+    // 影片槽仍 200 高（下限不縮）；控制列是槽後面的兄弟元素，不是疊在槽上的 absolute 層。
     const host = el.querySelector('[data-youtube-host]') as HTMLElement;
     expect(host.style.height).toBe('200px');
     const controls = button('暫停 YouTube').parentElement as HTMLElement;
-    expect(controls.className).toContain('absolute');
-    expect(controls.className).toContain('bottom-0');
-    // 底部不再是文字按鈕：播放/暫停與關閉皆圖示（aria-label 保留）。
+    expect(controls.className).not.toContain('absolute');
+    expect(host.nextElementSibling).toBe(controls);
+    expect(el.querySelectorAll('[data-youtube-player-surface] section .absolute')).toHaveLength(0);
+    // 底部按鈕皆圖示（aria-label 保留），控制列也是拖曳把手。
     expect(button('暫停 YouTube').textContent?.trim()).toBe('');
     expect(button('停止播放並關閉').textContent?.trim()).toBe('');
-    // 標題改疊上黑邊。
+    expect(controls.hasAttribute('data-youtube-drag-handle')).toBe(true);
     expect(el.textContent).toContain('沒有如果');
   });
 

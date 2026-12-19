@@ -11,11 +11,11 @@
  * 上下黑邊各約 43.75px，且播中沒有任何收合入口、離開音樂 App 也只變成
  * 同一個正方形，使用者感受不到「切換精簡控制列」。新形態分兩級，兩者
  * 高度都守 200 下限（真正的細條會拆 iframe 暫停，違反不中斷播放）：
- * - slim（精簡控制列）：260×200，黑邊各約 26.9px，標題／控制列疊入黑邊；
+ * - slim（精簡控制列）：260×200，黑邊各約 26.9px，控制列在影片下方（不疊在播放器上）；
  *   離開音樂 App（含桌面／聊天）自動切換，音樂其他子視圖亦同。
  * - floating（浮動窗）：320×200，黑邊各約 10px；使用者在精簡列手動展開，
  *   可再收合回精簡列，兩者切換不卸載 iframe、不中斷播放。
- * 精簡在寬度與控制列疊入，不在高度：高度低於 200 即違反可見下限。
+ * 精簡在寬度，不在高度：高度低於 200 即違反可見下限；控制列也不能疊進黑邊（YouTube 規範不准蓋住播放器任何部分）。
  */
 
 export type MusicSubview = 'search' | 'player' | 'settings' | 'local' | 'youtube' | 'playlists' | 'my-playlists';
@@ -55,13 +55,16 @@ export const YOUTUBE_PLAYER_TOP = 52;
 export const YOUTUBE_CHAT_PLAYER_TOP = 104;
 
 /**
- * 聊天訊息區頂部預留（T-51）：播放器下緣（104＋200）減去頂欄底緣
+ * 聊天訊息區頂部預留（T-51）：播放器下緣（104＋200＋控制列 42）減去頂欄底緣
  * 約 chrome-top+64，再加 4px 間隔。頂欄因 buff／主題更高時預留只會
  * 多留、不會不足；訊息捲到最上時不被精簡列蓋住（比照音樂子視圖
  * 預留 246 的既有做法）。使用者拖走播放器後預留仍在，屬保守空間，
  * 不因拖曳即時改版面（避免訊息跳動）。
  */
-export const YOUTUBE_CHAT_RESERVE = YOUTUBE_CHAT_PLAYER_TOP + YOUTUBE_COMPACT_HEIGHT - 64 + 4;
+/** 影片槽下方控制列高度（控制列不可疊在播放器上，見 YouTube Required Minimum Functionality）。 */
+export const YOUTUBE_PLAYER_FOOTER = 42;
+
+export const YOUTUBE_CHAT_RESERVE = YOUTUBE_CHAT_PLAYER_TOP + YOUTUBE_COMPACT_HEIGHT + YOUTUBE_PLAYER_FOOTER - 64 + 4;
 
 /**
  * 16:9 影片放進寬 width、高 200 槽的黑邊高度（T-51 重修盤點）。
