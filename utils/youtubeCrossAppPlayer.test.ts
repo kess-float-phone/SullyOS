@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
-// T-38 跨 App 持續播放：其他 App 播中 compact 浮動不隱藏；暫停可手動收合成
-// 細條、點播放先展開；通話中非一起聽 hidden、一起聽不套 hidden。
+// T-38 跨 App 持續播放＋T-51 重修：離開音樂 App 自動精簡控制列（slim）、
+// 手動展開浮動窗／收合回精簡列不中斷、可拖曳；暫停可再收合成細條、
+// 點播放先展開；通話中非一起聽 hidden、一起聽不套 hidden。
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -33,6 +34,7 @@ beforeEach(() => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   osStub.activeApp = AppID.Chat;
   musicStub = baseMusic();
+  localStorage.clear();
   el = document.createElement('div');
   document.body.append(el);
   root = createRoot(el);
@@ -60,14 +62,74 @@ function button(label: string): HTMLButtonElement {
 }
 
 describe('T-38 跨 App YouTube 浮動播放器', () => {
-  it('其他 App（含桌面）播中 compact 200 靠右，不隱藏', async () => {
+  it('其他 App（含桌面）播中自動精簡控制列 260 靠右，不隱藏', async () => {
     for (const app of [AppID.Launcher, AppID.Journal, AppID.Bank]) {
       osStub.activeApp = app;
       await renderPlayer();
-      expect(surface().dataset.youtubePlayerMode).toBe('compact');
-      expect(surface().style.width).toBe('200px');
+      expect(surface().dataset.youtubePlayerMode).toBe('slim');
+      expect(surface().style.width).toContain('260px');
       expect(surface().className).toContain('right-3');
     }
+  });
+
+  it('T-51 重修：播中可展開浮動窗再收合回精簡列，不觸發播放/暫停', async () => {
+    osStub.activeApp = AppID.Chat;
+    await renderPlayer();
+    expect(surface().dataset.youtubePlayerMode).toBe('slim');
+    await act(async () => { button('展開浮動播放器').click(); });
+    expect(surface().dataset.youtubePlayerMode).toBe('floating');
+    expect(surface().style.width).toContain('320px');
+    await act(async () => { button('收合成精簡控制列').click(); });
+    expect(surface().dataset.youtubePlayerMode).toBe('slim');
+    expect(musicStub.togglePlay).not.toHaveBeenCalled();
+    expect(musicStub.stopCurrentTrack).not.toHaveBeenCalled();
+  });
+
+  it('T-51 重修：離開音樂 App 自動切精簡列（重置手動展開），回音樂恢復', async () => {
+    const { setMusicSubview } = await import('./musicPlayerSurface');
+    await act(async () => { setMusicSubview('player'); });
+    osStub.activeApp = AppID.Music;
+    await renderPlayer();
+    expect(surface().dataset.youtubePlayerMode).toBe('full');
+    osStub.activeApp = AppID.Chat;
+    await renderPlayer();
+    expect(surface().dataset.youtubePlayerMode).toBe('slim');
+    await act(async () => { button('展開浮動播放器').click(); });
+    expect(surface().dataset.youtubePlayerMode).toBe('floating');
+    osStub.activeApp = AppID.Music;
+    await renderPlayer();
+    expect(surface().dataset.youtubePlayerMode).toBe('full');
+    osStub.activeApp = AppID.Journal;
+    await renderPlayer();
+    expect(surface().dataset.youtubePlayerMode).toBe('slim');
+    await act(async () => { setMusicSubview('search'); });
+  });
+
+  it('T-51 重修：標題把手可拖曳移動並記住位置，按鈕不啟動拖曳', async () => {
+    osStub.activeApp = AppID.Chat;
+    await renderPlayer();
+    const wrap = surface();
+    const parent = wrap.parentElement as HTMLElement;
+    parent.getBoundingClientRect = () => ({ left: 0, top: 0, right: 375, bottom: 667, width: 375, height: 667, x: 0, y: 0, toJSON: () => ({}) }) as DOMRect;
+    wrap.getBoundingClientRect = () => ({ left: 103, top: 104, right: 363, bottom: 304, width: 260, height: 200, x: 103, y: 104, toJSON: () => ({}) }) as DOMRect;
+    const handle = el.querySelector('[data-youtube-drag-handle]') as HTMLElement;
+    const fire = async (type: string, x: number, y: number, target: HTMLElement = handle) => {
+      await act(async () => {
+        target.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 1, clientX: x, clientY: y }));
+      });
+    };
+    await fire('pointerdown', 200, 110);
+    await fire('pointermove', 120, 300);
+    await fire('pointerup', 120, 300);
+    expect(surface().style.left).toBe('23px');
+    expect(surface().style.top).toBe('294px');
+    expect(JSON.parse(localStorage.getItem('youtubeMiniPlayer.pos.v1')!)).toEqual({ x: 23, y: 294 });
+    expect(musicStub.togglePlay).not.toHaveBeenCalled();
+    const play = button('暫停 YouTube');
+    await fire('pointerdown', 120, 300, play);
+    await fire('pointermove', 300, 500, play);
+    await fire('pointerup', 300, 500, play);
+    expect(surface().style.left).toBe('23px');
   });
 
   it('通話中非一起聽 hidden；一起聽期間 compact 不套 hidden', async () => {
@@ -78,14 +140,14 @@ describe('T-38 跨 App YouTube 浮動播放器', () => {
 
     musicStub.listeningTogetherWith = ['char-1'];
     await renderPlayer();
-    expect(surface().dataset.youtubePlayerMode).toBe('compact');
+    expect(surface().dataset.youtubePlayerMode).toBe('slim');
   });
 
-  it('其他 App 暫停可收合成細條，細條點播放先展開 compact', async () => {
+  it('其他 App 暫停可收合成細條，細條點播放先展開精簡列', async () => {
     osStub.activeApp = AppID.Journal;
     musicStub.playing = false;
     await renderPlayer();
-    expect(surface().dataset.youtubePlayerMode).toBe('compact');
+    expect(surface().dataset.youtubePlayerMode).toBe('slim');
 
     await act(async () => { button('收合成細條').click(); });
     expect(surface().dataset.youtubePlayerMode).toBe('bar');
@@ -97,28 +159,30 @@ describe('T-38 跨 App YouTube 浮動播放器', () => {
     expect(button('停止播放並關閉')).toBeTruthy();
 
     await act(async () => { button('播放或重試 YouTube').click(); });
-    // 先展開回 compact；jsdom 量不到尺寸（fits=false），續播等容器註冊後才觸發，
+    // 先展開回精簡列；jsdom 量不到尺寸（fits=false），續播等容器註冊後才觸發，
     // 此刻不得直接 togglePlay（adapter 尚無容器會落空）。
-    expect(surface().dataset.youtubePlayerMode).toBe('compact');
+    expect(surface().dataset.youtubePlayerMode).toBe('slim');
     expect(musicStub.togglePlay).not.toHaveBeenCalled();
   });
 
-  it('播中不提供收合鈕，細條只用於暫停', async () => {
+  it('播中不提供細條鈕（細條只用於暫停），但可展開浮動窗', async () => {
     osStub.activeApp = AppID.Journal;
     musicStub.playing = true;
     await renderPlayer();
     expect(el.querySelector('button[aria-label="收合成細條"]')).toBeNull();
+    expect(button('展開浮動播放器')).toBeTruthy();
   });
 
-  it('聊天室暫停維持 compact，不出現收合鈕（T-37 行為不變）', async () => {
+  it('聊天室暫停維持精簡列，可展開浮動窗或收合成細條', async () => {
     osStub.activeApp = AppID.Chat;
     musicStub.playing = false;
     await renderPlayer();
-    expect(surface().dataset.youtubePlayerMode).toBe('compact');
-    expect(el.querySelector('button[aria-label="收合成細條"]')).toBeNull();
+    expect(surface().dataset.youtubePlayerMode).toBe('slim');
+    expect(button('展開浮動播放器')).toBeTruthy();
+    expect(button('收合成細條')).toBeTruthy();
   });
 
-  it('T-51：聊天室播放器下移避開頂欄，compact 控制列疊入槽內、按鈕改圖示', async () => {
+  it('T-51：聊天室播放器下移避開頂欄，精簡列控制列疊入槽內、按鈕改圖示', async () => {
     osStub.activeApp = AppID.Chat;
     await renderPlayer();
     // 上緣 chrome-top+104（頂欄 96 之下），不再壓 token／右上按鈕。
@@ -136,7 +200,7 @@ describe('T-38 跨 App YouTube 浮動播放器', () => {
     expect(el.textContent).toContain('沒有如果');
   });
 
-  it('T-51：其他 App compact 上緣維持 chrome-top+52', async () => {
+  it('T-51：其他 App 精簡列上緣維持 chrome-top+52', async () => {
     osStub.activeApp = AppID.Journal;
     await renderPlayer();
     expect(surface().style.top).toContain('52px');
