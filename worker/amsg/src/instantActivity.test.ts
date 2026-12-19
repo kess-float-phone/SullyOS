@@ -52,3 +52,14 @@ describe('cloud Instant Activity', () => {
     }, undefined, now)).toEqual({ message: '剛洗完澡。', metadata: { keep: true } });
   });
 });
+
+describe('T-56 in-progress activity in a cloud instant turn', () => {
+  it('carries the starting phase into the prompt row', () => {
+    const going = { kind: 'shower', origin: 'line_dm', at: now - 60_000, phase: 'starting', until: now + 20 * 60_000 };
+    const parsed = readInstantActivityFacts([going, { ...going, until: 'later' }], now);
+    expect(parsed).toEqual([going, { kind: 'shower', origin: 'line_dm', at: now - 60_000 }]);
+    const row = renderInstantActivities([user], parsed!.slice(0, 1), now, 'Asia/Taipei', 0).messages
+      .find(m => m.role === 'system');
+    expect(String(row?.content)).toContain('你現在還在洗澡');
+  });
+});

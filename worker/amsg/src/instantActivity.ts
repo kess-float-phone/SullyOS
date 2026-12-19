@@ -1,6 +1,6 @@
 import {
   ACTIVITY_KINDS, ACTIVITY_MAX_FACTS, ACTIVITY_ORIGINS, ACTIVITY_TTL_MS,
-  buildActivityPrompt, guardActivityReply, type ActivityFact,
+  activityPhaseFields, buildActivityPrompt, guardActivityReply, type ActivityFact,
 } from '../../line/src/activity-timeline';
 
 const HEADING = '【角色活動時間線，生成正文前先對照】';
@@ -16,7 +16,7 @@ export function readInstantActivityFacts(input: unknown, now: number): ActivityF
     const { kind, origin, at } = item;
     if (!ACTIVITY_KINDS.includes(kind) || !ACTIVITY_ORIGINS.includes(origin)
       || !Number.isSafeInteger(at) || at <= 0 || at > now || now - at >= ACTIVITY_TTL_MS) continue;
-    valid.push({ kind, origin, at });
+    valid.push({ kind, origin, at, ...activityPhaseFields(item, at) });
     if (valid.length === ACTIVITY_MAX_FACTS) break;
   }
   return valid;

@@ -567,7 +567,7 @@ export const processBurstRows = async (
   const publish = (draft: string, wasSending: boolean, recovered: boolean) =>
     sendBurstWithActivity(env, {
       draft, wasSending, recovered, route, activityScope, primary, deliveryRow, now, fetchFn,
-      characterId,
+      characterId, scheduleBoundaries: snapshot.scheduleBoundaries,
       burstSize: rows.length, log: deps.log, send: sendReply,
     });
 
@@ -602,6 +602,7 @@ export const processBurstRows = async (
       // Recover only already confirmed delivery, not drafts. Stable emission key dedupes.
       if (route && activityScope && !await recoverConfirmedLineActivity(env, {
         scope: activityScope, route, primaryId: primary.id, sendId: sendRow.id, replyText, now, log: deps.log,
+        scheduleBoundaries: snapshot.scheduleBoundaries,
       })) return { ok: false, deferred: true, note: '稍候恢復已確認的活動' };
     }
     if (syncOwnerHistory) await writeOutboxBurst(env, characterId, rows, replyText, now(), rows.map(r => labeledSummary(r, r.message_text)), undefined, native.actions);
