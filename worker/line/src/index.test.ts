@@ -932,6 +932,28 @@ describe('sullyos-line 群組', () => {
     expect((await getStatusSummary(env.DB as unknown as SqlExecutor, 'char-1')).pending).toBe(0);
   });
 
+  it('用 LINE 的 @ 選了 bot（官方 mention isSelf），沒打名字也算叫他；@ 別人不算', async () => {
+    const mentionOf = (isSelf: boolean, id: string) => JSON.stringify({
+      destination: 'Uxxx',
+      events: [{
+        type: 'message', mode: 'active', timestamp: Date.now(),
+        source: { type: 'group', groupId: 'C999', userId: 'U999' },
+        replyToken: `rt-${id}`, webhookEventId: `ev-${id}`,
+        message: { id: `m-${id}`, type: 'text', text: '@小助理 你覺得呢',
+          mention: { mentionees: [{ index: 0, length: 4, type: 'user', userId: 'Ubot', isSelf }] } },
+      }],
+    });
+    const other = mentionOf(false, 'other');
+    await worker.fetch(webhookRequest(other, sign(other)), env, ctx(waitUntils));
+    expect(queued).toHaveLength(0);
+    const self = mentionOf(true, 'self');
+    await worker.fetch(webhookRequest(self, sign(self)), env, ctx(waitUntils));
+    expect(queued).toHaveLength(1);
+    const delivery = await deliverQueue(env, queued);
+    expect(delivery.acked).toHaveLength(1);
+    expect(calls.filter(c => c.url.includes('/v2/bot/message/reply'))).toHaveLength(1);
+  });
+
   it('朋友點名就回一次：prompt 帶說話者標籤（阿明），回覆只發一次', async () => {
     const body = webhookGroup([{ userId: 'U999', text: '以晝你看這個好不好笑' }]);
     const res = await worker.fetch(webhookRequest(body, sign(body)), env, ctx(waitUntils));

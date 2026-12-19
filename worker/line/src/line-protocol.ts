@@ -28,6 +28,8 @@ export type LineMessage = {
     /** 已讀 token：官方「Mark messages as read」用的 markAsReadToken（無有效期限），
      *  只有 message 事件的 message 物件裡有；follow 等事件沒有。 */
     markAsReadToken?: string;
+    /** 官方 mention：被 @ 的對象；@ 到本 bot 時該筆 isSelf 為 true。 */
+    mention?: { mentionees?: Array<{ type?: string; isSelf?: boolean }> };
 };
 
 export type LineEvent = {
@@ -84,6 +86,13 @@ export const MENTION_NAMES = ['夏以晝', '夏以昼', '以晝', '以昼', '哥
 export function mentionsHim(text: string): boolean {
   if (!text) return false;
   return MENTION_NAMES.some(name => text.includes(name));
+}
+
+/** 群組裡在叫他：叫了名字，或用 LINE 的 @ 選了這個 bot（官方 mention.mentionees[].isSelf，
+ *  bot 顯示名稱不含上面那些稱呼時也認得）。只看驗過簽名的原始事件。 */
+export function mentionsBot(event: Pick<ParsedLineEvent, 'text' | 'raw'>): boolean {
+  return mentionsHim(event.text)
+    || !!event.raw?.message?.mention?.mentionees?.some(m => m?.isSelf === true);
 }
 
 const SENTENCE_END = new Set(['。', '！', '？', '!', '?', '；', ';', '…', '\n']);
