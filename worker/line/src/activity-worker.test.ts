@@ -53,7 +53,11 @@ async function setup(envOverrides: Partial<LineEnv> = {}, protectedSchema = fals
   await writeLineProvider(env, char, { baseUrl: 'https://juziqishui.org/v1', apiKey: 'fixture-provider-key', model: '[热红酒]gemini-3.1-pro-preview' });
   await putSnapshot(db, {
     version: 1, characterId: char, snapshotVersion: 1, uploadedAt: at('09:00'),
-    char: { id: char, name: '角色', systemPrompt: 'PRIVATE-PERSONA-FIXTURE' },
+    char: { id: char, name: '角色', systemPrompt: 'CHARACTER-VOICE-FIXTURE', description: 'PRIVATE-NICKNAME-FIXTURE',
+      impression: { personality_core: { summary: 'PRIVATE-IMPRESSION-FIXTURE' } },
+      refinedMemories: { '2026-11': 'PRIVATE-MEMORY-FIXTURE' }, selfInsights: ['PRIVATE-INSIGHT-FIXTURE'] },
+    scheduleText: 'SCHEDULE-FIXTURE', innerState: 'PRIVATE-INNER-FIXTURE', recallSummary: 'PRIVATE-RECALL-FIXTURE',
+    anniversaryHint: 'PRIVATE-ANNIVERSARY-FIXTURE', weatherText: { text: 'PRIVATE-WEATHER-FIXTURE', fetchedAt: at('09:00'), expiresAt: at('23:00') },
     user: { name: 'PRIVATE-OWNER-FIXTURE' }, deviceTimeZone: 'Asia/Taipei',
     recentMessages: [{ role: 'assistant', content: 'PRIVATE-SNAPSHOT-FIXTURE' }],
     // A legacy D1 row from before T-59 may still carry location text.
@@ -133,7 +137,11 @@ describe('LINE Worker activity continuity, production entrypoint with isolated S
       expect(f.prompts[2]).toMatch(/10:58.*洗完澡/u);
       expect(f.prompts[2]).toMatch(/11:05.*看完復測報告/u);
       expect(f.prompts[0]).toContain('PUBLIC-CHARACTER-FIXTURE');
-      expect(f.prompts[0]).not.toMatch(/PRIVATE-(?:PERSONA|OWNER|SNAPSHOT|LOCATION)-FIXTURE/);
+      // 群組跟私聊是同一個人：角色設定與日程要在，私人內容一項都不能進去。
+      expect(f.prompts[0]).toContain('CHARACTER-VOICE-FIXTURE');
+      expect(f.prompts[0]).toContain('SCHEDULE-FIXTURE');
+      expect(f.prompts[0]).toContain('日程沒寫的聚餐');
+      expect(JSON.stringify(f.requests[0])).not.toContain('PRIVATE-');
       const outbox = f.sqlite.prepare('SELECT content FROM line_sync_outbox ORDER BY id').all();
       expect(outbox.map(r => r.content)).toEqual(['合成輸入', '你慢慢說，我在聽。']);
       expect(f.sqlite.prepare('SELECT kind, origin FROM role_activity_v1 ORDER BY occurred_at').all())
