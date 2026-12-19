@@ -1,4 +1,4 @@
-import {cleanCharacterWeatherCities, cleanOwnWeather, cleanWeatherPlaceName, type OwnWeather} from './characterWeather';
+import {cleanCharacterWeatherCities, cleanOwnWeather, cleanWeatherPlaceName, cleanWeatherPlaceNames, type OwnWeather} from './characterWeather';
 import { normalizeFreeWeatherSource, type FreeWeatherSource } from './weatherSources';
 /**
  * amsgToolPack — 满血 v2 服务端工具循环的云端状态数据形状（前端 / amsg worker 共用）
@@ -64,6 +64,10 @@ export interface AmsgToolConfig extends AgenticToolRealtimeConfig {
   weatherCities?: Record<string, string>;
   weatherCity?: string;
   weatherPlaceName?: string;
+  /** 台灣災害警報，跟著用戶的天氣城市。 */
+  weatherAlerts?: boolean;
+  /** 逐角色的用戶虛擬地名。 */
+  weatherPlaceNames?: Record<string, string>;
   weatherApiKey?: string;
   weatherFreeSource?: FreeWeatherSource;
   /** 热榜要拉哪几个平台（继承来的 newsEnabled 管开关）。留空 worker 用内置默认。 */
@@ -149,6 +153,8 @@ export const buildToolConfig = (
     ...(rc?.weatherCities ? {weatherCities: cleanCharacterWeatherCities(rc.weatherCities)} : {}),
     ...(rc?.weatherCity ? { weatherCity: rc.weatherCity } : {}),
     ...(cleanWeatherPlaceName(rc?.weatherPlaceName) ? { weatherPlaceName: cleanWeatherPlaceName(rc?.weatherPlaceName) } : {}),
+    ...(Object.keys(cleanWeatherPlaceNames(rc?.weatherPlaceNames)).length ? { weatherPlaceNames: cleanWeatherPlaceNames(rc?.weatherPlaceNames) } : {}),
+    ...(rc?.weatherEnabled && rc.weatherAlerts ? { weatherAlerts: true } : {}),
     ...(rc?.weatherApiKey ? { weatherApiKey: rc.weatherApiKey } : {}),
     weatherFreeSource: normalizeFreeWeatherSource(rc?.weatherFreeSource),
     newsEnabled: !!rc?.newsEnabled,

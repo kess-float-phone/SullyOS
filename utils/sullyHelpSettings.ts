@@ -169,7 +169,7 @@ export async function readHelpDeskSettings(os: SettingsSource, char?: CharacterP
             远程向量: os.remoteVectorConfig?.enabled ? (os.remoteVectorConfig.initialized ? '已配置' : '待验证') : '关闭',
             手动分步维护: memoryPalaceConfig.manualMaintenance === true,
         },
-        实时感知: { 天气开关: !!realtimeConfig.weatherEnabled, 热点开关: !!realtimeConfig.newsEnabled },
+        实时感知: { 天气开关: !!realtimeConfig.weatherEnabled, 台灣災害警報開關: !!realtimeConfig.weatherAlerts, 热点开关: !!realtimeConfig.newsEnabled },
         // 减弱模糊：「自动」= 开关没开，但浏览器（Firefox）或系统「减弱透明度」已经关掉了毛玻璃。
         外观: { 深色模式: !!os.theme.darkMode, 减弱模糊: reducedBlurSetting(), 时光契约与桌面日历: resolveTimeContractTheme(os.theme.scheduleAppTheme), 桌面组件: launcherWidgetSummary(os.theme) },
         // 设置 → 使用提醒：连续使用每满 2 小时弹窗提醒一次。只有 iOS 安装包有这个开关。

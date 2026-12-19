@@ -21,7 +21,7 @@ export async function allSpaceCharacters(): Promise<CharacterProfile[]> {
 export async function collectSpaceToolSettings(realtime: RealtimeConfig | undefined, servers: McpFireServer[]) {
     if (listUserSpaces().length === 1 || !rawSpaceStorage) return { realtime, servers };
     const audiences = new Map(servers.map(server => [server.id, new Set<string>()]));
-    const weatherCities: Record<string, string> = {};
+    const weatherCities: Record<string, string> = {}, weatherPlaceNames: Record<string, string> = {};
     for (const space of listUserSpaces()) {
         if (isUserSpaceDeleting(space.id)) continue;
         const db = await openSpaceDB(space.id);
@@ -34,6 +34,8 @@ export async function collectSpaceToolSettings(realtime: RealtimeConfig | undefi
         for (const charId of charIds) {
             const city = config?.weatherCities?.[String(charId)];
             if (typeof city === 'string') weatherCities[String(charId)] = city;
+            const name = config?.weatherPlaceNames?.[String(charId)];
+            if (typeof name === 'string') weatherPlaceNames[String(charId)] = name;
         }
         const scopedServers = space.id === SESSION_SPACE_ID ? servers : JSON.parse(view.getItem('aetheros.mcp.servers') || '[]');
         for (const server of scopedServers) {
@@ -43,7 +45,7 @@ export async function collectSpaceToolSettings(realtime: RealtimeConfig | undefi
         }
     }
     return {
-        realtime: realtime ? { ...realtime, weatherCities } : realtime,
+        realtime: realtime ? { ...realtime, weatherCities, weatherPlaceNames } : realtime,
         servers: servers.map(server => ({ ...server, charIds: audiences.get(server.id)!.size ? [...audiences.get(server.id)!] : ['__space_unselected__'] })),
     };
 }

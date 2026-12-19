@@ -101,7 +101,11 @@ Umami 只在 `当前功能启用` 冷启动快照中报告「真实定位」开�
 
 ### 用戶天氣、角色天氣與虛擬地名（2026-12-19）
 
-`weatherCity` 是用戶所在地，可選 `weatherPlaceName` 當虛擬地名；角色自己的所在地存在角色資料 `ownWeather = { city, name? }`。查天氣一律用實際城市，提示詞只出現虛擬地名。沒設 `ownWeather` 也沒填虛擬地名時，提示詞與以前一字不差；設了就分成「对方所在地」與「你自己所在地」兩段。`weatherCities`（個別角色改看別的城市）照舊，另設城市的角色不套用用戶的虛擬地名。`ownWeather` 隨角色備份，到主動訊息後台走 `tool_pack`，天氣快照另存 `world_weather_own`；到 LINE 走 `weatherSource.own`。
+`weatherCity` 是用戶所在地，可選 `weatherPlaceName` 當虛擬地名；角色自己的所在地存在角色資料 `ownWeather = { city, name? }`。查天氣一律用實際城市，提示詞只出現虛擬地名。沒設 `ownWeather` 也沒填虛擬地名時，提示詞與以前一字不差；設了就分成「对方所在地」與「你自己所在地」兩段。設定頁把兩邊合成「每個角色的地區」：TA 的地區寫進 `ownWeather`；你的地區寫進 `weatherCities`（城市）與 `weatherPlaceNames`（虛擬地名），可以只填其中一項，另設城市又沒填名字的角色不套用預設的虛擬地名，留空沿用預設。`ownWeather` 隨角色備份，到主動訊息後台走 `tool_pack`，天氣快照另存 `world_weather_own`；到 LINE 走 `weatherSource.own`。
+
+### 台灣災害警報（2026-12-19）
+
+`RealtimeConfig.weatherAlerts`，預設關，跟著 `weatherForCharacter` 算出的用戶城市走（`utils/taiwanAlerts.ts`）。來源是國家災害防救科技中心示警平台的公開清單（中央氣象署發布，免金鑰），該平台不給網頁跨網域讀，所以本機聊天經主動訊息後台的 `GET /tw-alerts` 取整份清單（請求不帶城市），到點生成與 LINE Worker 各自直接抓；清單重用 10 分鐘，失敗最多沿用 1 小時，過期的警報一律不出。縣市比對在自己的程式裡做。有虛擬地名時不附官方描述。LINE 群組不帶。
 
 ### 天氣城市跟隨真實定位
 

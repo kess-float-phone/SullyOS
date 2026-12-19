@@ -792,6 +792,8 @@ export interface RealtimeConfig {
   weatherFreeSource?: import('./utils/weatherSources').FreeWeatherSource;
   weatherCities?: Record<string, string>; // Per-character override; missing/blank inherits weatherCity.
     weatherPlaceName?: string; // 用戶所在地的虛擬地名，空白就用真實城市名
+    weatherPlaceNames?: Record<string, string>; // 逐角色的用戶虛擬地名，空白沿用 weatherPlaceName
+    weatherAlerts?: boolean; // 台灣災害警報（地震、颱風、豪雨），跟著用戶的天氣城市；要先連上主動訊息後台
     weatherFollowLocation?: boolean; // 真實定位查到城市時，同步成 weatherCity
     weatherCity: string;    // 城市名（如 "北京"、"Beijing"）
 

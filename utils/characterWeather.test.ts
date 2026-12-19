@@ -21,6 +21,12 @@ it('carries display names to the cloud and drops them when the city is replaced 
     expect(buildToolPack({id:'a',name:'A',ownWeather:{city:'東京',name:'天行'}} as any).ownWeather).toEqual({city:'東京',name:'天行'});
     expect('ownWeather' in buildToolPack({id:'a',name:'A'} as any)).toBe(false);
 });
+it('lets each character have a separate display name for her place, with or without its own city',()=>{
+    const cfg={...defaultRealtimeConfig,weatherEnabled:true,weatherCity:'台北',weatherPlaceName:'臨空',weatherCities:{a:'高雄'},weatherPlaceNames:{a:' 港區 ',b:'花浦',c:' '}} as any;
+    expect(weatherForCharacter(cfg,'a')).toMatchObject({weatherCity:'高雄',weatherPlaceName:'港區'});
+    expect(weatherForCharacter(cfg,'b')).toMatchObject({weatherCity:'台北',weatherPlaceName:'花浦'});expect(weatherForCharacter(cfg,'c')).toBe(cfg);
+    expect(parseToolConfig(JSON.stringify(buildToolConfig(cfg)))?.weatherPlaceNames).toEqual({a:'港區',b:'花浦'});
+});
 it('isolates cached weather by city and key, including failed city switches',async()=>{
     vi.mocked(fetchWeatherWithFallback).mockImplementation(async city=>({city,temp:20}) as any);
     const cfg={...defaultRealtimeConfig,weatherEnabled:true,weatherCity:'上海'};

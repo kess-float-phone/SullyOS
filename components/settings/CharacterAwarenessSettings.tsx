@@ -39,25 +39,29 @@ export function CharacterLocationAudience({characters, value, onChange}: {charac
     </div>;
 }
 
-export function CharacterOwnWeatherList({characters, value, onChange}: {characters:Character[];value:Record<string,OwnWeather>;onChange:(value:Record<string,OwnWeather>)=>void}) {
+/** 每個角色一張卡：TA 在哪、TA 眼中的你在哪，各有實際城市與可選虛擬地名。 */
+export function CharacterWeatherPlaces({characters, own, onOwn, cities, onCities, names, onNames, defaultCity, defaultName}: {
+    characters:Character[]; own:Record<string,OwnWeather>; onOwn:(value:Record<string,OwnWeather>)=>void;
+    cities:Record<string,string>; onCities:(value:Record<string,string>)=>void;
+    names:Record<string,string>; onNames:(value:Record<string,string>)=>void; defaultCity:string; defaultName?:string;
+}) {
     const [editing,setEditing] = useState('');
-    const count=characters.filter(c=>value[c.id]?.city.trim()).length;
-    const update=(id:string,patch:Partial<OwnWeather>)=>onChange({...value,[id]:{...(value[id]||{city:''}),...patch}});
-    const summary=(own?:OwnWeather)=>own?.city.trim()?(own.name?.trim()?`${own.name.trim()} · 實際查${own.city.trim()}`:own.city.trim()):'未設定';
-    return <details className="character-awareness ca-weather"><summary><span><strong>角色天氣</strong><small>{count?`${count} 位角色有自己的所在地`:'替角色設定自己的所在地'}</small></span><span aria-hidden="true">＋</span></summary>
-        <p className="ca-note">角色會同時知道自己這邊和你那邊的天氣。填了虛擬地名，他只會用那個名字稱呼；沒設定的角色維持原樣。</p>
-        <CharacterList characters={characters}>{c=><div className="ca-weather-person"><button type="button" className="ca-row" aria-label={`設定 ${c.name} 自己的天氣`} aria-expanded={editing===c.id} onClick={()=>setEditing(editing===c.id?'':c.id)}><Avatar character={c}/><span className="ca-name">{c.name}<small>{summary(value[c.id])}</small></span><PencilSimple size={17}/></button>
-            {editing===c.id&&<div className="ca-city-editor"><label>實際城市<input aria-label={`${c.name}所在地的實際城市`} value={value[c.id]?.city||''} maxLength={100} placeholder="例如：東京" onChange={e=>update(c.id,{city:e.target.value})}/></label><label>虛擬地名（可選）<input aria-label={`${c.name}所在地的虛擬地名`} value={value[c.id]?.name||''} maxLength={40} placeholder="例如：天行" onChange={e=>update(c.id,{name:e.target.value})}/></label><div><button type="button" onClick={()=>update(c.id,{city:'',name:''})}>清除</button><button type="button" onClick={()=>setEditing('')}>完成</button></div></div>}</div>}</CharacterList>
-    </details>;
-}
-
-export function CharacterWeatherCities({characters, value, defaultCity, onChange}: {characters:Character[];value:Record<string,string>;defaultCity:string;onChange:(cities:Record<string,string>)=>void}) {
-    const [editing,setEditing] = useState('');
-    const setCity = (id:string, city:string) => {const next={...value};if(city)next[id]=city;else delete next[id];onChange(next);};
-    const count=characters.filter(c=>value[c.id]?.trim()).length;
-    return <details className="character-awareness ca-weather"><summary><span><strong>個別角色改看別的城市</strong><small>{count?`${count} 位角色使用專屬城市`:'所有角色沿用預設城市'}</small></span><span aria-hidden="true">＋</span></summary>
-        <p className="ca-note">預設：{defaultCity.trim()||'尚未設定'}。填了之後，這位角色看到的「你的天氣」會換成這座城市；不改變角色時區。</p>
-        <CharacterList characters={characters}>{c=><div className="ca-weather-person"><button type="button" className="ca-row" aria-label={`設定 ${c.name} 的天氣城市`} aria-expanded={editing===c.id} onClick={()=>setEditing(editing===c.id?'':c.id)}><Avatar character={c}/><span className="ca-name">{c.name}<small>{value[c.id]?.trim()||`預設 · ${defaultCity.trim()||'尚未設定'}`}</small></span><PencilSimple size={17}/></button>
-            {editing===c.id&&<div className="ca-city-editor"><label>天氣城市<input aria-label={`${c.name}的天氣城市`} value={value[c.id]||''} maxLength={100} placeholder={defaultCity||'例如：臺北、London'} onChange={e=>setCity(c.id,e.target.value)}/></label><div><button type="button" onClick={()=>setCity(c.id,'')}>改用預設城市</button><button type="button" onClick={()=>setEditing('')}>完成</button></div></div>}</div>}</CharacterList>
+    const count=characters.filter(c=>own[c.id]?.city.trim()||cities[c.id]?.trim()||names[c.id]?.trim()).length;
+    const setOwn=(id:string,patch:Partial<OwnWeather>)=>onOwn({...own,[id]:{...(own[id]||{city:''}),...patch}});
+    const put=(map:Record<string,string>,id:string,text:string)=>{const next={...map};if(text)next[id]=text;else delete next[id];return next;};
+    const place=(city?:string,name?:string)=>name?.trim()?`${name.trim()}${city?.trim()?` · 實際查${city.trim()}`:''}`:city?.trim()||'';
+    const hers=(id:string)=>cities[id]?.trim()||names[id]?.trim()
+        ? place(cities[id]?.trim()||defaultCity,names[id]) : `預設 · ${place(defaultCity,defaultName)||'尚未設定'}`;
+    return <details className="character-awareness ca-weather"><summary><span><strong>每個角色的地區</strong><small>{count?`${count} 位角色有自己的設定`:'分別設定 TA 的地區和你的地區'}</small></span><span aria-hidden="true">＋</span></summary>
+        <p className="ca-note">填了虛擬地名，角色只會用那個名字稱呼。沒填的沿用上面的預設，不影響角色時區。</p>
+        <CharacterList characters={characters}>{c=><div className="ca-weather-person"><button type="button" className="ca-row" aria-label={`設定 ${c.name} 的地區`} aria-expanded={editing===c.id} onClick={()=>setEditing(editing===c.id?'':c.id)}><Avatar character={c}/><span className="ca-name">{c.name}<small>TA：{place(own[c.id]?.city,own[c.id]?.city.trim()?own[c.id]?.name:'')||'未設定'}</small><small>你：{hers(c.id)}</small></span><PencilSimple size={17}/></button>
+            {editing===c.id&&<div className="ca-city-editor">
+                <strong>TA 的地區</strong>
+                <label>實際城市<input aria-label={`${c.name}所在地的實際城市`} value={own[c.id]?.city||''} maxLength={100} placeholder="例如：東京" onChange={e=>setOwn(c.id,{city:e.target.value})}/></label>
+                <label>虛擬地名（可選）<input aria-label={`${c.name}所在地的虛擬地名`} value={own[c.id]?.name||''} maxLength={40} placeholder="例如：天行" onChange={e=>setOwn(c.id,{name:e.target.value})}/></label>
+                <strong>你的地區</strong>
+                <label>實際城市<input aria-label={`${c.name}看到的你的城市`} value={cities[c.id]||''} maxLength={100} placeholder={defaultCity.trim()?`預設：${defaultCity.trim()}`:'例如：台北'} onChange={e=>onCities(put(cities,c.id,e.target.value))}/></label>
+                <label>虛擬地名（可選）<input aria-label={`${c.name}看到的你的虛擬地名`} value={names[c.id]||''} maxLength={40} placeholder={defaultName?.trim()&&!cities[c.id]?.trim()?`預設：${defaultName.trim()}`:'例如：臨空'} onChange={e=>onNames(put(names,c.id,e.target.value))}/></label>
+                <div><button type="button" onClick={()=>{setOwn(c.id,{city:'',name:''});onCities(put(cities,c.id,''));onNames(put(names,c.id,''));}}>清除</button><button type="button" onClick={()=>setEditing('')}>完成</button></div></div>}</div>}</CharacterList>
     </details>;
 }

@@ -171,6 +171,7 @@ import { collectMcpFireServers, getMcpUseNativeTools } from './mcpClient';
 import { safeResponseJson } from './safeApi';
 import { ActiveMsgStore } from './activeMsgStore';
 import { KeepAlive } from './keepAlive';
+import type { TaiwanAlertSnapshot } from './taiwanAlerts';
 import {
   bytesToB64u,
   describePushCapabilityGap,
@@ -4732,6 +4733,15 @@ export const ActiveMsgClient = {
     } finally {
       if (timer) clearTimeout(timer);
     }
+  },
+
+  /** 台灣災害警報清單，經自己的後台取（平台不讓網頁直接讀）；沒連後台或舊版後台回 null。 */
+  async fetchTaiwanAlerts(): Promise<TaiwanAlertSnapshot | null> {
+    try {
+      const config = await ensureWorkerReady();
+      const { status, body } = await fetchWithAuthRaw('tw-alerts', config, { method: 'GET', signal: AbortSignal.timeout(6_000) }, '災害警報');
+      return status === 200 && Array.isArray(body?.data?.alerts) ? body.data : null;
+    } catch { return null; }
   },
 
   /**

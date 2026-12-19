@@ -9,8 +9,8 @@ import { BackupMissingAssetsNotice } from '../components/BackupMissingAssetsNoti
 import type { BackupMissingAsset } from '../utils/backupMissingAssets';
 import { isBackupImportCancelled } from '../utils/backupImportPolicy';
 import { readBackupPreferences, updateBackupPreferences } from '../utils/backupPreferences';
-import {CharacterOwnWeatherList, CharacterWeatherCities} from '../components/settings/CharacterAwarenessSettings';
-import {cleanCharacterWeatherCities, cleanOwnWeather, cleanWeatherPlaceName, type OwnWeather} from '../utils/characterWeather';
+import {CharacterWeatherPlaces} from '../components/settings/CharacterAwarenessSettings';
+import {cleanCharacterWeatherCities, cleanOwnWeather, cleanWeatherPlaceName, cleanWeatherPlaceNames, type OwnWeather} from '../utils/characterWeather';
 import NavigationBallSettings from '../components/settings/NavigationBallSettings';
 import AmsgTabBar from '../components/settings/AmsgTabBar';
 import '../components/settings/amsgSettings.css';
@@ -917,7 +917,9 @@ const Settings: React.FC = () => {
       setRtWeatherCities(cleanCharacterWeatherCities(realtimeConfig.weatherCities));
       setRtWeatherCity(realtimeConfig.weatherCity);
       setRtWeatherPlaceName(realtimeConfig.weatherPlaceName || '');
+      setRtWeatherPlaceNames(cleanWeatherPlaceNames(realtimeConfig.weatherPlaceNames));
       setRtWeatherFollow(realtimeConfig.weatherFollowLocation === true);
+      setRtWeatherAlerts(realtimeConfig.weatherAlerts === true);
       setRtOwnWeather({});
       setRtNewsEnabled(realtimeConfig.newsEnabled);
       setRtNewsApiKey(realtimeConfig.newsApiKey || '');
@@ -958,6 +960,8 @@ const Settings: React.FC = () => {
   const [rtWeatherCities, setRtWeatherCities] = useState(()=>cleanCharacterWeatherCities(realtimeConfig.weatherCities));
   const [rtWeatherCity, setRtWeatherCity] = useState(realtimeConfig.weatherCity);
   const [rtWeatherPlaceName, setRtWeatherPlaceName] = useState(realtimeConfig.weatherPlaceName || '');
+  const [rtWeatherPlaceNames, setRtWeatherPlaceNames] = useState(() => cleanWeatherPlaceNames(realtimeConfig.weatherPlaceNames));
+  const [rtWeatherAlerts, setRtWeatherAlerts] = useState(realtimeConfig.weatherAlerts === true);
   const [rtWeatherFollow, setRtWeatherFollow] = useState(realtimeConfig.weatherFollowLocation === true);
   /** 這次有改過的角色天氣；沒動過的直接讀角色資料。 */
   const [rtOwnWeather, setRtOwnWeather] = useState<Record<string, OwnWeather>>({});
@@ -2274,7 +2278,9 @@ const Settings: React.FC = () => {
           weatherCity: rtWeatherCity.trim(),
           weatherCities: cleanCharacterWeatherCities(rtWeatherCities),
           weatherPlaceName: cleanWeatherPlaceName(rtWeatherPlaceName),
+          weatherPlaceNames: cleanWeatherPlaceNames(rtWeatherPlaceNames),
           weatherFollowLocation: rtWeatherFollow,
+          weatherAlerts: rtWeatherAlerts,
           newsEnabled: rtNewsEnabled,
           newsApiKey: rtNewsApiKey,
           ...(!sameHotNewsPlatforms(rtNewsPlatforms, resolveHotNewsPlatforms(realtimeConfig.newsPlatforms, realtimeConfig.newsPlatformsExplicit))
@@ -3916,10 +3922,14 @@ const Settings: React.FC = () => {
                           {rtWeatherFollow && <p className="text-xs leading-relaxed text-slate-500">{rtUserLocation.enabled
                               ? '開著糯米時自動更新成你所在的城市。只存城市名，所有角色、主動訊息後台和 LINE 的天氣都會用到；在隱藏地點或查不到時，沿用上次的城市。'
                               : '真實定位還沒開啟。到「定位」開啟後才會自動更新，現在先用上面填的城市。'}</p>}
+                          <label className="flex items-center justify-between gap-3 py-1 text-xs font-bold text-slate-700"><span>台灣災害警報</span>
+                              <AwarenessSwitch aria-label="台灣災害警報" checked={rtWeatherAlerts} onChange={e => setRtWeatherAlerts(e.target.checked)} /></label>
+                          {rtWeatherAlerts && <p className="text-xs leading-relaxed text-slate-500">你的城市在台灣時，角色會知道中央氣象署生效中的地震、颱風和豪雨警報，聊天或主動找你時會關心你。經你的主動訊息後台和 LINE 後台取得，不用金鑰。這不是即時警報，避難請以政府通知為準。</p>}
                           <WeatherSourceSettings city={rtWeatherCity} apiKey={rtWeatherKey} value={rtWeatherFreeSource} onChange={setRtWeatherFreeSource}
                               onTestResult={ok => trackEvent('测试天气数据源连接', { result: ok ? 'ok' : 'failed' })} />
-                          <CharacterOwnWeatherList characters={characters} value={{ ...Object.fromEntries(characters.flatMap(c => c.ownWeather ? [[c.id, c.ownWeather]] : [])), ...rtOwnWeather }} onChange={setRtOwnWeather}/>
-                          <CharacterWeatherCities characters={characters} value={rtWeatherCities} defaultCity={rtWeatherCity} onChange={setRtWeatherCities}/>
+                          <CharacterWeatherPlaces characters={characters} defaultCity={rtWeatherCity} defaultName={rtWeatherPlaceName}
+                              own={{ ...Object.fromEntries(characters.flatMap(c => c.ownWeather ? [[c.id, c.ownWeather]] : [])), ...rtOwnWeather }} onOwn={setRtOwnWeather}
+                              cities={rtWeatherCities} onCities={setRtWeatherCities} names={rtWeatherPlaceNames} onNames={setRtWeatherPlaceNames}/>
                       </div>
                   )}
               </div>

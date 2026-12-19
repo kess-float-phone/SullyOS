@@ -149,6 +149,23 @@ describe('LINE Worker activity continuity, production entrypoint with isolated S
     } finally { f.sqlite.close(); }
   });
 
+  it('gives the group prompt that group\'s own recent turns only: no DM, no other group, nothing older than a day', async () => {
+    const f = await setup({ LINE_ACTIVITY_GROUP_IDS: `${group},Cother` });
+    try {
+      await f.process('g1', '09:30', 'group', '第一句群回覆。');
+      await f.process('d1', '09:40', 'user', '私訊回覆不外流。');
+      await f.process('o1', '09:50', 'group', '別群的回覆。', { groupId: 'Cother' });
+      f.sqlite.prepare("INSERT INTO line_inbox (id,user_id,event_type,message_type,message_text,event_timestamp_ms,status,target_id,sender_name,created_at,updated_at) VALUES ('old','Ufriend','message','text','前天的話',?,'done',?,'阿明',0,0),('pal','Ufriend','message','text','朋友剛說的話',?,'done',?,'阿明',0,0)")
+        .run(at('10:00') - 2 * 86_400_000, group, at('09:55'), group);
+      await f.process('g2', '10:00', 'group', '接得上。');
+      const turns = f.requests.at(-1)!.slice(1);
+      expect(turns.map(m => m.role)).toEqual(['user', 'assistant', 'user', 'user']);
+      expect(turns[1].content).toBe('第一句群回覆。');
+      expect(turns[2].content).toBe('阿明：朋友剛說的話');
+      expect(JSON.stringify(f.requests.at(-1))).not.toMatch(/私訊回覆不外流|別群的回覆|前天的話/);
+    } finally { f.sqlite.close(); }
+  });
+
   it('passes both completed facts into generation first, so a context-aware stub never needs the guard', async () => {
     const f = await setup();
     try {

@@ -16,6 +16,7 @@ import { fetchTaiwanNews, isTaiwanNewsPlatform, TAIWAN_HOT_NEWS_SOURCES } from '
 
 import { nowInTimeZone } from './timezone';
 
+import { renderTaiwanAlerts, type TaiwanAlertLine } from './taiwanAlerts';
 import { WEATHER_SOURCE_LABELS, weatherSourceOrder, type FreeWeatherSource, type WeatherSource } from './weatherSources';
 export { normalizeFreeWeatherSource, WEATHER_SOURCE_LABELS, type FreeWeatherSource, type WeatherSource } from './weatherSources';
 
@@ -746,6 +747,8 @@ export interface RealtimeWorldRenderInput {
     weather?: WeatherData | null;
     /** 角色自己所在地的天氣（有另外設定才傳）；不傳時輸出跟以前一字不差。 */
     ownWeather?: WeatherData | null;
+    /** 用戶所在地生效中的台灣災害警報（已挑好、沒過期）。 */
+    alerts?: TaiwanAlertLine[];
     /** Already privacy-filtered device text, only supplied for foreground requests. */
     userLocationText?: string;
     /** 本轮要注入的热点（抽样交给调用方，渲染保持纯净好测）。 */
@@ -764,8 +767,9 @@ export const renderRealtimeWorldBlock = (input: RealtimeWorldRenderInput): strin
     const news = input.news ?? [];
     const ownWeather = input.ownWeather ?? null;
     const userLocationText = input.userLocationText?.trim();
+    const alertText = renderTaiwanAlerts(input.alerts);
 
-    if (!timeLine && specialDates.length === 0 && !weather && !ownWeather && news.length === 0 && !userLocationText) {
+    if (!timeLine && specialDates.length === 0 && !weather && !ownWeather && news.length === 0 && !userLocationText && !alertText) {
         return '';
     }
 
@@ -800,6 +804,8 @@ export const renderRealtimeWorldBlock = (input: RealtimeWorldRenderInput): strin
         parts.push(`🌤️ 【你自己所在地 · ${ownWeather.city}实时天气】`);
         parts.push(`现在外面: ${ownWeather.description}，气温 ${ownWeather.temp}°C（体感 ${ownWeather.feelsLike}°C），湿度 ${ownWeather.humidity}%`);
     }
+
+    if (alertText) { parts.push(''); parts.push(alertText); }
 
     // Device location sits next to weather, never inside permanent profile/history.
     if (userLocationText) { parts.push(''); parts.push(userLocationText); }

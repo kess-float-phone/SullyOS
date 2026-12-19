@@ -13,7 +13,7 @@ const NEXT_BUILD = 'mg000002-bbbbbbb';
 const PREVIOUS_BUILD = 'mg000000-ccccccc';
 const PAGE_VERSION = 'v3.12';
 
-function fixture(controllerBuild = PAGE_BUILD, offlineReady = true, nextVersion = 'v3.13', pageBuild = PAGE_BUILD) {
+function fixture(controllerBuild = PAGE_BUILD, offlineReady = true, nextVersion = 'v3.13', pageBuild = PAGE_BUILD, justOpened?: () => boolean) {
   const worker = new FakeWorker();
   const container = new EventTarget() as ServiceWorkerContainer;
   Object.defineProperty(container, 'controller', { writable: true, value: new FakeWorker() });
@@ -24,7 +24,7 @@ function fixture(controllerBuild = PAGE_BUILD, offlineReady = true, nextVersion 
   const requests: string[] = [];
   const asked: unknown[] = [];
   const session = createWebUpdateSession({
-    buildId: pageBuild, appVersion: PAGE_VERSION, container, reload: () => { reloads++; }, canReload: () => !busy,
+    buildId: pageBuild, appVersion: PAGE_VERSION, container, reload: () => { reloads++; }, canReload: () => !busy, justOpened,
     request: async (asked_, type) => {
       requests.push(type); asked.push(asked_);
       const next = asked_ === (worker as unknown as ServiceWorker);
@@ -85,6 +85,21 @@ describe('web update consent', () => {
     await f.session.attach(f.registration as unknown as ServiceWorkerRegistration);
     expect(f.session.getSnapshot().available).toBe(false);
     expect(f.worker.messages).toEqual([]);
+  });
+  it('applies a same-version release at once only when just opened, on the home screen and idle', async () => {
+    const run = async (home: boolean, opened: boolean, busy: boolean) => {
+      const f = fixture(PAGE_BUILD, true, PAGE_VERSION, PAGE_BUILD, () => opened);
+      f.session.setOnHome(home); f.setBusy(busy);
+      await f.session.attach(f.registration as unknown as ServiceWorkerRegistration);
+      return f;
+    };
+    for (const [home, opened, busy] of [[false, true, false], [true, false, false], [true, true, true]]) expect((await run(home, opened, busy)).worker.messages).toEqual([]);
+    const f = await run(true, true, false);
+    expect(f.worker.messages).toEqual([{ type: 'SULLY_ACTIVATE_UPDATE' }]);
+    expect(f.asked).toEqual([f.worker]);
+    Object.assign(f.container, { controller: f.worker });
+    f.container.dispatchEvent(new Event('controllerchange'));
+    expect(f.reloads()).toBe(1);
   });
   it('lets the waiting worker follow quietly when the page already runs its release', async () => {
     const f = fixture(PREVIOUS_BUILD, true, PAGE_VERSION, NEXT_BUILD);

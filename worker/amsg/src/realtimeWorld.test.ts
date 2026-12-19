@@ -8,7 +8,7 @@
  */
 
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
-import { buildRealtimeWorldBlock, AMSG_HOTNEWS_SNAPSHOT_KEY, AMSG_WEATHER_SNAPSHOT_KEY, AMSG_OWN_WEATHER_SNAPSHOT_KEY } from './realtimeWorld';
+import { buildRealtimeWorldBlock, AMSG_HOTNEWS_SNAPSHOT_KEY, AMSG_WEATHER_SNAPSHOT_KEY, AMSG_OWN_WEATHER_SNAPSHOT_KEY, AMSG_TW_ALERTS_SNAPSHOT_KEY } from './realtimeWorld';
 import type { AmsgToolConfig } from '../../../utils/amsgToolPack';
 
 /** 上海时间 2026-12-25 12:00（圣诞节，用来验节日那一行）。 */
@@ -290,4 +290,14 @@ it('selects a character city on the worker and never borrows another city’s ca
     const args={toolConfig:cfg({weatherEnabled:true,weatherCity:'北京',weatherCities:{a:'London'}}),timeAwarenessEnabled:false,tzId:TZ,nowMs:NOW,globalRows:[weatherSnapshot('London',NOW)],globalNamespace:'amsg:global'};
     expect(await buildRealtimeWorldBlock({...args,charId:'a'})).toContain('London');expect(fetchMock).not.toHaveBeenCalled();
     expect(await buildRealtimeWorldBlock({...args,charId:'b'})).not.toContain('London');expect(fetchMock).toHaveBeenCalled();
+});
+
+describe('台灣災害警報', () => {
+    const alerts = { key: AMSG_TW_ALERTS_SNAPSHOT_KEY, value: JSON.stringify({ fetchedAt: NOW - 60_000, alerts: [{ kind: 'rain', title: '豪雨特報', counties: ['臺北市'], summary: '', expiresAt: NOW + 3_600_000 }] }) };
+    it('開了才帶、城市在台灣才帶，天氣拿不到也照樣帶', async () => {
+        const on = { weatherEnabled: true, weatherAlerts: true };
+        expect(await run({ toolConfig: cfg({ ...on, weatherCity: '台北' }), globalRows: [alerts] })).toContain('豪雨特報');
+        expect(await run({ toolConfig: cfg({ weatherEnabled: true, weatherCity: '台北' }), globalRows: [alerts, weatherSnapshot('台北', NOW)] })).not.toContain('豪雨特報');
+        expect(await run({ toolConfig: cfg({ ...on, weatherCity: '東京' }), globalRows: [alerts, weatherSnapshot('東京', NOW)] })).not.toContain('豪雨特報');
+    });
 });
