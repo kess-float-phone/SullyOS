@@ -127,10 +127,12 @@ ListeningSession {
 - **用户发起**：播放页的「♪ 一起听」区（`apps/MusicApp.tsx` 的
   `TogetherListenSection`）——点「邀请他一起听这首」，再点角色头像就把 TA 加进来；
   已加入的角色显示在下面，可踢出、可结束。YouTube 和本地的歌都能邀请。
-  私聊里也可以直接邀：聊天页 ＋ 号菜单的「一起听」——有歌在播就直接邀他，
-  没歌就先打开音乐 App 选歌，选好歌（10 分钟内）就自动邀他，角色用自己的方式回应
-  （`apps/Chat.tsx` 的 `handlePanelAction`，`listen-together` →
-  `MusicContext.requestListenInviteAfterPick`；超时或已经换过歌就作废）。
+  私聊里也可以直接邀：聊天页 ＋ 号菜单的「一起听」发一张邀请卡（`music_card` 的 `intent: 'invite'`，
+  `listenInviteCardMessage`）并触发一次回复；发卡不等于加入，角色用 `[[MUSIC_ACTION:join]]` 答应或婉拒。
+  有歌在播用那首；没歌、或已经在一起听，先在聊天室里挑歌（`components/chat/ListenSongPicker.tsx`，
+  搜索、最近、收藏和歌单都沿用音乐 App 的元件与资料），选的歌成为目前这首才发卡。
+  角色请她挑歌的卡片（`intent: 'pick'`）也用这个面板，选完留在聊天室。
+  面板层级低于播放器（z-53 < z-54），不盖住 YouTube。
   也可以直接在私聊里说「一起听」：前景私聊会告诉角色现在的状态——没歌时角色看当下自然选：
   自己挑一首放（照话题、她的心情、自己的个性口味、自己的歌单来选：`music_search_and_play`，
   或用 `music_play` 放上一轮搜到的／自己歌单里的歌，提示词里列出歌单里可直接放的 videoId），

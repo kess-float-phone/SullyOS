@@ -265,7 +265,7 @@ function pendingUserText(history: readonly Message[]): string {
     for (let i = history.length - 1; i >= 0; i--) {
         const message = history[i];
         if (message.role === 'assistant') break;
-        if (message.role === 'user' && message.type === 'text' && typeof message.content === 'string') texts.push(message.content);
+        if (message.role === 'user' && (message.type === 'text' || message.metadata?.intent === 'invite') && typeof message.content === 'string') texts.push(message.content);
     }
     return texts.join('\n');
 }
