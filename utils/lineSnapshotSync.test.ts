@@ -120,6 +120,15 @@ describe('SnapshotSyncService', () => {
     expect(withConfig).not.toContain('SYNTHETIC-ROLE-TOKEN');
   });
 
+  it('T-56：今天的日程換段時刻變了才重推；沒有日程時指紋與舊版相同', async () => {
+    const sync = await loadSync();
+    const base = sync.computeLineSnapshotFingerprint(state, channel);
+    expect(sync.computeLineSnapshotFingerprint(state, channel, [], [], undefined, undefined, undefined, [])).toBe(base);
+    const today = sync.computeLineSnapshotFingerprint(state, channel, [], [], undefined, undefined, undefined, [1, 2]);
+    expect(today).not.toBe(base);
+    expect(sync.computeLineSnapshotFingerprint(state, channel, [], [], undefined, undefined, undefined, [1, 3])).not.toBe(today);
+  });
+
   it('T-01-2：接上日記本就重推快照並帶上種類；沒接時指紋與快照都不帶', async () => {
     const sync = await loadSync();
     expect(sync.computeLineSnapshotFingerprint(state, channel, [], [], undefined, undefined)).toBe(sync.computeLineSnapshotFingerprint(state, channel));

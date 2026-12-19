@@ -1,8 +1,8 @@
 import { createRequire } from 'node:module';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import worker, { processInboxRow } from './index';
 import { requestLinePush } from './proactive';
-import { deriveActivityScope, prepareActivityPublication } from './activity-store';
+import { deriveActivityScope, ensureActivitySchema, prepareActivityPublication, readActivityFacts } from './activity-store';
 import { claimInboxById, ensureSchema, getInboxById, insertInboxIgnore, insertOutbox, markInbox, putSnapshot, setBotConfigFields, type InboxRow, type SqlExecutor } from './db';
 import { writeLineProvider } from './provider';
 import type { ExecutionContext, LineEnv, LineSnapshot } from './types';
@@ -278,6 +278,74 @@ describe('LINE Worker activity continuity, production entrypoint with isolated S
       f.env.LINE_OWNER_USER_ID = 'Ualternate-owner';
       expect(await (await f.request(path)).json()).toEqual({ ok: true, facts: [] });
     } finally { f.sqlite.close(); }
+  });
+
+  describe('T-56: an activity the role says it is starting stays known until it expires', () => {
+    const shower = /你現在還在洗澡（預計到 [^）]*(\d\d:\d\d)）/u;
+
+    it('"先去洗澡" in LINE DM: the next turn, a group and the App still know; the constraint ends on expiry', async () => {
+      const f = await setup();
+      try {
+        expect((await f.process('s1', '22:00', 'user', '好，我先去洗澡。')).ok).toBe(true);
+        expect(f.sqlite.prepare('SELECT kind, origin, phase, until_at FROM role_activity_v1').all())
+          .toEqual([{ kind: 'shower', origin: 'line_dm', phase: 'starting', until_at: at('22:30') }]);
+        await f.process('s2', '22:10', 'user', '嗯。');
+        expect(f.prompts.at(-1)!.match(shower)?.[1]).toBe('22:30');
+        await f.process('s3', '22:12', 'group', '嗯。');
+        expect(f.prompts.at(-1)!).toContain('本輪不要寫「正要去洗澡」');
+        expect(f.prompts.at(-1)!).not.toMatch(/22:00|22:30|還在洗澡/u);
+        vi.useFakeTimers({ toFake: ['Date'] });
+        vi.setSystemTime(at('22:12'));
+        const app = await (await f.request(`/line-activity?characterId=${char}`)).json() as { facts: unknown[] };
+        vi.useRealTimers();
+        expect(app.facts).toEqual([{ kind: 'shower', origin: 'line_dm', at: at('22:00'), phase: 'starting', until: at('22:30') }]);
+        await f.process('s4', '22:31', 'user', '嗯。');
+        expect(f.prompts.at(-1)!).not.toContain('你現在還在洗澡');
+      } finally { vi.useRealTimers(); f.sqlite.close(); }
+    });
+
+    it('saying it again while still in progress is dropped before sending; finishing it ends the constraint', async () => {
+      const f = await setup();
+      try {
+        await f.process('r1', '22:00', 'user', '我先去洗澡。');
+        await f.process('r2', '22:05', 'user', '我先去洗個澡。你慢慢說。');
+        expect(f.sent.at(-1)!.text).toBe('你慢慢說。');
+        await f.process('r3', '22:20', 'user', '洗完澡了。');
+        await f.process('r4', '22:22', 'user', '嗯。');
+        expect(f.prompts.at(-1)!).not.toContain('你現在還在洗澡');
+        expect(f.prompts.at(-1)!).toMatch(/22:20（LINE 私訊）　洗完澡/u);
+      } finally { f.sqlite.close(); }
+    });
+
+    it('the expiry follows the native schedule from the snapshot', async () => {
+      const f = await setup();
+      try {
+        await putSnapshot(f.db, {
+          version: 1, characterId: char, snapshotVersion: 2, uploadedAt: at('21:00'),
+          char: { id: char, name: '角色', systemPrompt: 'P' }, user: { name: 'O' }, recentMessages: [], deviceTimeZone: 'Asia/Taipei',
+          scheduleBoundaries: [at('21:00'), at('22:20'), at('23:00')],
+        } satisfies LineSnapshot, at('21:00'));
+        await f.process('n1', '22:00', 'user', '我先去洗澡。');
+        await f.process('n2', '22:10', 'user', '嗯。');
+        expect(f.prompts.at(-1)!.match(shower)?.[1]).toBe('22:20');
+      } finally { f.sqlite.close(); }
+    });
+
+    it('an existing role_activity_v1 table gains the phase columns; old rows read as completed', async () => {
+      const sqlite = new DatabaseSync(':memory:');
+      sqlite.exec(`CREATE TABLE role_activity_v1 (scope TEXT NOT NULL, emission_id TEXT NOT NULL, origin TEXT NOT NULL,
+        kind TEXT NOT NULL, occurred_at INTEGER NOT NULL, PRIMARY KEY (scope, emission_id, kind))`);
+      sqlite.prepare('INSERT INTO role_activity_v1 VALUES (?, ?, ?, ?, ?)').run('s', 'e', 'line_dm', 'meal', at('12:00'));
+      const db: SqlExecutor = { prepare(sql) { const p = sqlite.prepare(sql); return { bind(...args: unknown[]) { return {
+        async run() { return { success: true, meta: { changes: Number(p.run(...args as never[]).changes) } }; },
+        async all<T>() { return { results: p.all(...args as never[]) as T[] }; },
+        async first<T>() { return (p.get(...args as never[]) as T | undefined) ?? null; },
+      }; } }; } };
+      try {
+        await ensureActivitySchema(db);
+        expect(await readActivityFacts(db, 's', at('12:30'))).toEqual([{ kind: 'meal', origin: 'line_dm', at: at('12:00') }]);
+      } finally { sqlite.close(); }
+    });
   });
 
   describe('owner 1:1 continuity reads verified LINE history whatever the activity flag', () => {

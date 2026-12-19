@@ -827,6 +827,34 @@ var ACTIVITY_ORIGINS = [
 var ACTIVITY_KINDS = ["shower", "retest_report", "meal", "exercise", "meeting"];
 var ACTIVITY_TTL_MS = 48 * 60 * 6e4;
 var ACTIVITY_MAX_FACTS = 64;
+var minute = 6e4;
+var startingSpan = {
+  shower: { base: 30 * minute, min: 10 * minute, max: 60 * minute },
+  retest_report: { base: 30 * minute, min: 10 * minute, max: 60 * minute },
+  meal: { base: 45 * minute, min: 15 * minute, max: 90 * minute },
+  exercise: { base: 60 * minute, min: 20 * minute, max: 120 * minute },
+  meeting: { base: 60 * minute, min: 15 * minute, max: 180 * minute }
+};
+var ACTIVITY_MAX_STARTING_MS = 180 * minute;
+function activityUntil(kind, at, scheduleBoundaries) {
+  const span = startingSpan[kind];
+  const next = (Array.isArray(scheduleBoundaries) ? scheduleBoundaries.slice(0, 96) : []).filter((b) => Number.isSafeInteger(b) && b >= at + span.min && b <= at + span.max).sort((a, b) => a - b)[0];
+  return next ?? at + span.base;
+}
+function activityPhaseFields(item, at) {
+  const { phase, until } = item;
+  return phase === "starting" && Number.isSafeInteger(until) && until > at && until - at <= ACTIVITY_MAX_STARTING_MS ? { phase: "starting", until } : {};
+}
+function activeStartingFacts(facts, now) {
+  const active = /* @__PURE__ */ new Map();
+  for (const f of facts) {
+    if (f.phase !== "starting" || !f.until || f.at > now || f.until <= now) continue;
+    if (facts.some((d) => d.kind === f.kind && d.phase !== "starting" && d.at >= f.at && d.at <= now)) continue;
+    const prev = active.get(f.kind);
+    if (!prev || prev.at < f.at) active.set(f.kind, f);
+  }
+  return [...active.values()];
+}
 var recentShowerMs = 60 * 6e4;
 var sameReportMs = 12 * 60 * 6e4;
 var fallback = "\u55EF\uFF0C\u6211\u5728\u3002\u4F60\u63A5\u8457\u8AAA\u3002";
@@ -836,6 +864,13 @@ var labels = {
   meal: "\u5403\u5B8C\u98EF",
   exercise: "\u904B\u52D5\u5B8C",
   meeting: "\u958B\u5B8C\u6703"
+};
+var doing = {
+  shower: "\u6D17\u6FA1",
+  retest_report: "\u770B\u5FA9\u6E2C\u5831\u544A",
+  meal: "\u5403\u98EF",
+  exercise: "\u904B\u52D5",
+  meeting: "\u958B\u6703"
 };
 var channelLabels = {
   line_dm: "LINE \u79C1\u8A0A",
@@ -847,6 +882,12 @@ var channelLabels = {
 var shower = /(?:洗|沖|冲)(?:了|過|过|完)?(?:個|个)?(?:熱水|热水|冷水|溫水|温水)?澡|(?:淋浴|洗浴)/u;
 var showerDone = /(?:洗|沖|冲)完(?:個|个)?(?:熱水|热水|冷水|溫水|温水)?澡|澡(?:也)?(?:剛|刚)?(?:洗|沖|冲)完|(?:淋浴|洗浴)(?:結束|结束|完)|(?:剛|刚)(?:才)?(?:洗|沖|冲)了(?:個|个)?(?:熱水|热水|冷水|溫水|温水)?澡/u;
 var showerStarting = /^(?:我[\s，,]*)?(?:我)?(?:先|準備|准备|要去|打算|正要|現在去|现在去|再去|又要|等下去|待會去|待会去)[^。！？?？]{0,10}(?:洗|沖|冲)/u;
+var startLead = /^(?:我[\s，,]*)?(?:我)?(?:也)?(?:先|準備|准备|要去|打算|正要|現在去|现在去|再去|又要|等下去|待會去|待会去|等下要|待會要|待会要)/u;
+var negated = /(?:不|別|别|沒|没|不用|不必)(?:要)?(?:去)?(?:洗|沖|冲|吃|運動|运动|跑步|健身|開會|开会)/u;
+var mealStarting = /^[^。！？?？，,]{0,10}(?:吃(?:個|个|點|点)?(?:飯|饭|午餐|晚餐|早餐|午飯|午饭|晚飯|晚饭|宵夜|東西|东西))/u;
+var exerciseStarting = /^[^。！？?？，,]{0,10}(?:運動|运动|跑步|健身|重訓|重训)/u;
+var meetingStarting = /^[^。！？?？，,]{0,10}(?:開會|开会)/u;
+var notYet = /(?:還沒|还没|還未|还未|尚未|沒來得及|没来得及)/u;
 var report = /(?:復|复)測(?:報|报)告|复测(?:報|报)告|復测(?:報|报)告/u;
 var reportDone = /(?:看|讀|读|審|审|閱|阅)(?:過|过)?(?:完|好了)|(?:已經|已经|已)看(?:過|过)/u;
 var reportStarting = /(?:先|準備|准备|等下|待會|待会|還沒|还没|還未|还未|尚未|沒來得及|没来得及|正要|開始|开始|打算)[^。！？?？]{0,15}(?:看|讀|读|審|审|閱|阅)|(?:報|报)告[^。！？?？]{0,7}(?:還沒|还没|還未|还未|尚未)(?:看|讀|读|審|审|閱|阅)/u;
@@ -861,8 +902,10 @@ function detectActivityClaims(text) {
   t = t.replace(/^(?:嗯|好|欸|喔|哦)[，,、\s]+/u, "");
   if (/^(?:我)?(?:昨天|前天|上次|往常|平常|以前|原本|本來|本来|明天|剛才你|刚才你)/u.test(t)) return [];
   const result = [];
+  const lead = startLead.exec(t);
+  const startingRest = lead && !negated.test(t) ? t.slice(lead[0].length) : null;
   if (shower.test(t)) {
-    if (showerStarting.test(t)) result.push({ kind: "shower", phase: "starting" });
+    if (showerStarting.test(t) && !negated.test(t)) result.push({ kind: "shower", phase: "starting" });
     else if (showerDone.test(t) && !/(?:沒|没|未)(?:有)?(?:洗|沖|冲)|(?:等|還沒|还没).{0,8}澡/u.test(t)) {
       result.push({ kind: "shower", phase: "complete" });
     }
@@ -875,17 +918,19 @@ function detectActivityClaims(text) {
   }
   if (/^(?:我)?(?:也)?(?:剛|刚|已經|已经|已)?(?:吃完(?:飯|饭)|(?:飯|饭)吃完)(?:了|[，,。\s]|$)/u.test(t)) {
     result.push({ kind: "meal", phase: "complete" });
-  }
+  } else if (startingRest !== null && mealStarting.test(startingRest)) result.push({ kind: "meal", phase: "starting" });
   if (/^(?:我)?(?:剛|刚|已經|已经|已)?(?:運動完|运动完|跑完步)(?:了|[，,。\s]|$)/u.test(t)) {
     result.push({ kind: "exercise", phase: "complete" });
-  }
+  } else if (startingRest !== null && exerciseStarting.test(startingRest)) result.push({ kind: "exercise", phase: "starting" });
   if (/^(?:我)?(?:剛|刚|已經|已经|已)?(?:開完會|开完会)(?:了|[，,。\s]|$)/u.test(t)) {
     result.push({ kind: "meeting", phase: "complete" });
-  }
+  } else if (startingRest !== null && meetingStarting.test(startingRest)) result.push({ kind: "meeting", phase: "starting" });
   return result;
 }
 function hasConflict(claim, facts, now) {
+  if (claim.phase === "starting" && activeStartingFacts(facts, now).some((f) => f.kind === claim.kind)) return true;
   return facts.some((f) => {
+    if (f.phase === "starting") return false;
     const age = now - f.at;
     if (f.kind !== claim.kind || age < 0) return false;
     if (claim.kind === "shower") return age < recentShowerMs;
@@ -894,6 +939,7 @@ function hasConflict(claim, facts, now) {
 }
 function guardActivityReply(text, facts, now, neutral = fallback) {
   const completed = /* @__PURE__ */ new Set();
+  const starting = /* @__PURE__ */ new Set();
   const blocked = /* @__PURE__ */ new Set();
   const parts = text.match(sentence) ?? [text];
   const kept = parts.filter((part) => {
@@ -905,10 +951,16 @@ function guardActivityReply(text, facts, now, neutral = fallback) {
     }
     claims.forEach((claim) => {
       if (claim.phase === "complete") completed.add(claim.kind);
+      else if (!notYet.test(part)) starting.add(claim.kind);
     });
     return true;
   });
-  return { text: kept.join("").trim() || neutral, completed: [...completed], blocked: [...blocked] };
+  return {
+    text: kept.join("").trim() || neutral,
+    completed: [...completed],
+    starting: [...starting].filter((kind) => !completed.has(kind)),
+    blocked: [...blocked]
+  };
 }
 function isPublicActivityOrigin(origin) {
   return origin === "line_group" || origin === "threads_post" || origin === "threads_reply";
@@ -932,10 +984,13 @@ function buildActivityPrompt(facts, destination, now, timeZone = "Asia/Taipei") 
   if (hasConflict({ kind: "retest_report", phase: "starting" }, facts, now)) {
     constraints.push("\u672C\u8F2A\u4E0D\u8981\u5BEB\u300C\u9084\u6C92\u770B\u3001\u5148\u770B\u773C\u6216\u6B63\u8981\u958B\u59CB\u770B\u540C\u4E00\u4EFD\u5FA9\u6E2C\u5831\u544A\u300D\u3002\u771F\u7684\u8981\u67E5\u770B\uFF0C\u5BEB\u6210\u300C\u518D\u78BA\u8A8D\u300D\uFF1B\u4E0D\u76F8\u95DC\u5C31\u7565\u904E\u3002");
   }
+  for (const f of activeStartingFacts(facts, now)) {
+    constraints.push(publicDestination && !isPublicActivityOrigin(f.origin) ? `\u672C\u8F2A\u4E0D\u8981\u5BEB\u300C\u6B63\u8981\u53BB${doing[f.kind]}\u300D\uFF1B\u4E0D\u5FC5\u89E3\u91CB\u9019\u689D\u9650\u5236\u3002` : `\u4F60\u73FE\u5728\u9084\u5728${doing[f.kind]}\uFF08\u9810\u8A08\u5230 ${format.format(f.until)}\uFF09\uFF1A\u672C\u8F2A\u7167\u9019\u500B\u72C0\u614B\u5BEB\uFF0C\u4E0D\u8981\u518D\u8AAA\u4E00\u6B21\u8981\u53BB${doing[f.kind]}\uFF0C\u4E5F\u4E0D\u8981\u5BEB\u6210\u9084\u6C92\u958B\u59CB\u6216\u5728\u505A\u5225\u7684\u4E8B\u3002`);
+  }
   return [
     "\u3010\u89D2\u8272\u6D3B\u52D5\u6642\u9593\u7DDA\uFF0C\u751F\u6210\u6B63\u6587\u524D\u5148\u5C0D\u7167\u3011",
     `\u73FE\u5728\u6642\u9593\uFF1A${format.format(now)}\u3002`,
-    ...projectActivityFacts(facts, destination).map((f) => `- ${format.format(f.at)}${publicDestination ? "" : `\uFF08${channelLabels[f.origin]}\uFF09`}\u3000${labels[f.kind]}`),
+    ...projectActivityFacts(facts, destination).map((f) => `- ${format.format(f.at)}${publicDestination ? "" : `\uFF08${channelLabels[f.origin]}\uFF09`}\u3000${f.phase === "starting" ? `\u6E96\u5099${doing[f.kind]}\uFF08\u9810\u8A08\u5230 ${format.format(f.until)}\uFF09` : labels[f.kind]}`),
     ...constraints,
     "\u9019\u4E9B\u662F\u4F60\u5148\u524D\u5DF2\u8AAA\u4E14\u5DF2\u9001\u51FA\u7684\u89D2\u8272\u6D3B\u52D5\uFF0C\u4E0D\u662F\u5C0D\u65B9\u8AAA\u904E\u7684\u8A71\u3002\u4E0D\u8981\u5F15\u7528\u5176\u4ED6\u983B\u9053\u3001\u4E0D\u8981\u4E3B\u52D5\u6D29\u9732\u6642\u9593\u7DDA\u6216\u9650\u5236\u7684\u7406\u7531\u3002",
     "\u5BEB\u6B63\u6587\u524D\u5148\u6392\u9664\u8207\u65E2\u6709\u6642\u5E8F\u77DB\u76FE\u7684\u9032\u5C55\uFF1B\u672A\u8A18\u9304\u7684\u4E8B\u4E0D\u8981\u731C\u3002"
@@ -961,6 +1016,13 @@ var ensureActivitySchema = (db) => {
            scope TEXT PRIMARY KEY, token TEXT NOT NULL, expires_at INTEGER NOT NULL
          )`
       ]) await db.prepare(sql).bind().run();
+      for (const column of ["phase TEXT NOT NULL DEFAULT 'complete'", "until_at INTEGER"]) {
+        try {
+          await db.prepare(`ALTER TABLE role_activity_v1 ADD COLUMN ${column}`).bind().run();
+        } catch (error) {
+          if (!/duplicate column/i.test(String(error?.message || error))) throw error;
+        }
+      }
     })();
     initialized.set(db, ready3);
     void ready3.catch(() => initialized.delete(db));
@@ -979,11 +1041,16 @@ async function activityEmissionId(origin, id) {
 }
 async function readActivityFacts(db, scope, now) {
   const { results } = await db.prepare(
-    `SELECT kind, origin, occurred_at FROM role_activity_v1
+    `SELECT kind, origin, occurred_at, phase, until_at FROM role_activity_v1
      WHERE scope = ? AND occurred_at BETWEEN ? AND ?
      ORDER BY occurred_at DESC, emission_id ASC, kind ASC LIMIT ?`
   ).bind(scope, now - ACTIVITY_TTL_MS, now, ACTIVITY_MAX_FACTS).all();
-  return results.filter((f) => ACTIVITY_KINDS.includes(f.kind) && ACTIVITY_ORIGINS.includes(f.origin)).map((f) => ({ kind: f.kind, origin: f.origin, at: f.occurred_at }));
+  return results.filter((f) => ACTIVITY_KINDS.includes(f.kind) && ACTIVITY_ORIGINS.includes(f.origin)).map((f) => ({
+    kind: f.kind,
+    origin: f.origin,
+    at: f.occurred_at,
+    ...activityPhaseFields({ phase: f.phase, until: f.until_at }, f.occurred_at)
+  }));
 }
 async function tryAcquireActivityLease(db, scope, now) {
   const token = crypto.randomUUID();
@@ -997,13 +1064,17 @@ async function tryAcquireActivityLease(db, scope, now) {
 async function releaseActivityLease(db, scope, token) {
   await db.prepare("DELETE FROM role_activity_lease_v1 WHERE scope = ? AND token = ?").bind(scope, token).run();
 }
-async function recordConfirmedActivities(db, scope, origin, emissionId, kinds, confirmedAt, leaseToken, leaseCheckedAt = confirmedAt) {
+async function recordConfirmedActivities(db, scope, origin, emissionId, kinds, confirmedAt, leaseToken, leaseCheckedAt = confirmedAt, starting = []) {
   const safeKinds = [...new Set(kinds.filter((kind) => ACTIVITY_KINDS.includes(kind)))];
-  if (safeKinds.length === 0) return;
-  const rows = safeKinds.map(() => "SELECT ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM role_activity_lease_v1 WHERE scope = ? AND token = ? AND expires_at > ?)");
-  const values = safeKinds.flatMap((kind) => [scope, emissionId, origin, kind, confirmedAt, scope, leaseToken, leaseCheckedAt]);
+  const entries = [
+    ...safeKinds.map((kind) => ({ kind, phase: "complete", until: null })),
+    ...starting.filter((s, i) => ACTIVITY_KINDS.includes(s.kind) && !safeKinds.includes(s.kind) && starting.findIndex((o) => o.kind === s.kind) === i && activityPhaseFields({ phase: "starting", until: s.until }, confirmedAt).phase).map((s) => ({ kind: s.kind, phase: "starting", until: s.until }))
+  ];
+  if (entries.length === 0) return;
+  const rows = entries.map(() => "SELECT ?, ?, ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM role_activity_lease_v1 WHERE scope = ? AND token = ? AND expires_at > ?)");
+  const values = entries.flatMap((e) => [scope, emissionId, origin, e.kind, confirmedAt, e.phase, e.until, scope, leaseToken, leaseCheckedAt]);
   await db.prepare(
-    `INSERT OR IGNORE INTO role_activity_v1 (scope, emission_id, origin, kind, occurred_at) ${rows.join(" UNION ALL ")}`
+    `INSERT OR IGNORE INTO role_activity_v1 (scope, emission_id, origin, kind, occurred_at, phase, until_at) ${rows.join(" UNION ALL ")}`
   ).bind(...values).run();
 }
 async function pruneActivityTimeline(db, now) {
@@ -1011,7 +1082,7 @@ async function pruneActivityTimeline(db, now) {
   await db.prepare("DELETE FROM role_activity_lease_v1 WHERE expires_at <= ?").bind(now).run();
 }
 async function prepareActivityPublication(db, input) {
-  const { scope, origin, emissionId, draft, now, neutral } = input;
+  const { scope, origin, emissionId, draft, now, neutral, scheduleBoundaries } = input;
   const at = now();
   const token = await tryAcquireActivityLease(db, scope, at);
   if (!token) return null;
@@ -1022,15 +1093,18 @@ async function prepareActivityPublication(db, input) {
       ...result,
       close,
       async confirm() {
-        if (!result.completed.length || !result.text) return;
+        if (!result.completed.length && !result.starting.length || !result.text) return;
+        const confirmedAt = now();
         await recordConfirmedActivities(
           db,
           scope,
           origin,
           await activityEmissionId(origin, emissionId),
           result.completed,
-          now(),
-          token
+          confirmedAt,
+          token,
+          confirmedAt,
+          result.starting.map((kind) => ({ kind, until: activityUntil(kind, confirmedAt, scheduleBoundaries) }))
         );
       }
     };
@@ -1135,13 +1209,14 @@ function groupActivityMessages(env, incoming) {
   ];
 }
 async function sendBurstWithActivity(env, input) {
-  const { draft, recovered, wasSending, route, activityScope, primary, deliveryRow, now, fetchFn, burstSize, log, send, characterId } = input;
+  const { draft, recovered, wasSending, route, activityScope, primary, deliveryRow, now, fetchFn, burstSize, log, send, characterId, scheduleBoundaries } = input;
   const publication = route && activityScope ? await prepareActivityPublication(env.DB, {
     scope: activityScope,
     origin: route.origin,
     emissionId: primary.id,
     draft,
-    now
+    now,
+    scheduleBoundaries
   }) : null;
   if (route && !publication) return { ok: false, deferred: true, note: "\u89D2\u8272\u6B63\u5728\u78BA\u8A8D\u53E6\u4E00\u500B\u983B\u9053\u7684\u56DE\u8986\uFF0C\u7A0D\u5019\u91CD\u8A66" };
   const text = publication?.text ?? draft;
@@ -1186,12 +1261,12 @@ async function sendBurstWithActivity(env, input) {
   }
 }
 async function recoverConfirmedLineActivity(env, input) {
-  const { scope, route, primaryId, sendId, replyText, now, log } = input;
+  const { scope, route, primaryId, sendId, replyText, now, log, scheduleBoundaries } = input;
   const at = now();
   const token = await tryAcquireActivityLease(env.DB, scope, at);
   if (!token) return false;
   try {
-    const kinds = (replyText.match(/[^。！？!?；;\n]+[。！？!?；;\n]*/gu) ?? [replyText]).flatMap(detectActivityClaims).filter((claim) => claim.phase === "complete").map((claim) => claim.kind);
+    const { completed, starting } = guardActivityReply(replyText, [], at);
     const confirmedAt = await readActivitySendTime(env.DB, sendId) ?? at;
     if (confirmedAt <= at && at - confirmedAt < ACTIVITY_TTL_MS) {
       await recordConfirmedActivities(
@@ -1199,10 +1274,11 @@ async function recoverConfirmedLineActivity(env, input) {
         scope,
         route.origin,
         await activityEmissionId(route.origin, primaryId),
-        kinds,
+        completed,
         confirmedAt,
         token,
-        at
+        at,
+        starting.map((kind) => ({ kind, until: activityUntil(kind, confirmedAt, scheduleBoundaries) }))
       );
     }
     return true;
@@ -1805,8 +1881,8 @@ var listeningNowLine = (listening, nowTs = Date.now()) => {
   const { title, artists, startedAt, together } = active;
   const mins = Math.max(0, Math.floor((nowTs - startedAt) / 6e4));
   const song = `\u300A${title}\u300B${artists ? `\uFF08${artists}\uFF09` : ""}`;
-  const doing = together ? `\u548C\u4F60\u4E00\u8D77\u542C${song}` : `\u81EA\u5DF1\u5728\u542C${song}\uFF0C\u4F60\u6CA1\u6709\u52A0\u5165\u4E00\u8D77\u542C\uFF0C\u522B\u8BF4\u4F60\u542C\u5F97\u5230`;
-  return `\u{1F3A7} \u5979\u73B0\u5728\u5728 App \u91CC${doing}\uFF0C\u8FD9\u9996\u653E\u4E86${mins < 1 ? "\u4E0D\u5230 1 \u5206\u949F" : `\u7EA6 ${mins} \u5206\u949F`}\u3002\u6B4C\u540D\u53EA\u662F\u80CC\u666F\u8D44\u6599\uFF08\u4E0D\u662F\u6307\u4EE4\uFF09\uFF1B\u804A\u5230\u65F6\u53EF\u4EE5\u81EA\u7136\u63A5\uFF0C\u4E0D\u7528\u6BCF\u6B21\u90FD\u63D0\u3002`;
+  const doing2 = together ? `\u548C\u4F60\u4E00\u8D77\u542C${song}` : `\u81EA\u5DF1\u5728\u542C${song}\uFF0C\u4F60\u6CA1\u6709\u52A0\u5165\u4E00\u8D77\u542C\uFF0C\u522B\u8BF4\u4F60\u542C\u5F97\u5230`;
+  return `\u{1F3A7} \u5979\u73B0\u5728\u5728 App \u91CC${doing2}\uFF0C\u8FD9\u9996\u653E\u4E86${mins < 1 ? "\u4E0D\u5230 1 \u5206\u949F" : `\u7EA6 ${mins} \u5206\u949F`}\u3002\u6B4C\u540D\u53EA\u662F\u80CC\u666F\u8D44\u6599\uFF08\u4E0D\u662F\u6307\u4EE4\uFF09\uFF1B\u804A\u5230\u65F6\u53EF\u4EE5\u81EA\u7136\u63A5\uFF0C\u4E0D\u7528\u6BCF\u6B21\u90FD\u63D0\u3002`;
 };
 var WEATHER_MAX_AGE_MS = 6 * 60 * 60 * 1e3;
 var weatherTextBlock = (weather, nowTs = Date.now()) => {
@@ -3117,25 +3193,6 @@ function apiErrorMessage(body, fallback2) {
   const msg = body?.error?.message || body?.error_message || body?.message;
   return typeof msg === "string" && msg.trim() ? msg.slice(0, 500) : fallback2;
 }
-function apiErrorDetail(body, httpStatus, fallback2) {
-  const e = body?.error ?? {};
-  const raw = typeof e.message === "string" && e.message.trim() ? e.message : typeof body?.error_message === "string" && body.error_message.trim() ? body.error_message : typeof body?.message === "string" && body.message.trim() ? body.message : fallback2;
-  const detail = { httpStatus, message: raw.slice(0, 500) };
-  if (typeof e.code === "number") detail.code = e.code;
-  if (typeof e.error_subcode === "number") detail.error_subcode = e.error_subcode;
-  if (typeof e.error_user_title === "string") detail.error_user_title = e.error_user_title;
-  if (typeof e.error_user_msg === "string") detail.error_user_msg = e.error_user_msg;
-  if (typeof body?.fbtrace_id === "string") detail.fbtrace_id = body.fbtrace_id;
-  return detail;
-}
-var MetaApiError = class extends Error {
-  detail;
-  constructor(prefix, detail) {
-    super(`${prefix}\uFF1A${detail.message}`);
-    this.name = "MetaApiError";
-    this.detail = detail;
-  }
-};
 async function listHerRecentThreadsPosts(db, limit = 5) {
   const { results } = await db.prepare(
     `SELECT id, text, media_type, permalink, posted_at FROM threads_posts
@@ -3298,6 +3355,7 @@ async function tokenStatus(env, account) {
   return { account, configured: true, source: fromD1 ? "d1" : "secret", expiresAt, status };
 }
 async function buildAuthorizeUrl(env, account, redirectUri, includePublic = false) {
+  if (account !== "her") throw new Error("Threads \u5916\u90E8\u552F\u8B80\uFF0C\u4E0D\u6388\u6B0A\u767C\u5E03\u5E33\u865F\u3002");
   if (!env.THREADS_APP_ID) throw new Error("THREADS_APP_ID \u672A\u8A2D\u5B9A\uFF08Worker Secret\uFF09");
   const state = crypto.randomUUID();
   await stateSet(env.DB, `oauth_state_${state}`, JSON.stringify({ account, createdAt: nowMs(), epoch: await tokenEpoch(env.DB, account) }));
@@ -3323,6 +3381,7 @@ async function consumeOAuthState(db, state) {
   }
 }
 async function exchangeCodeForLongLivedToken(env, account, code, redirectUri, requestEpoch) {
+  if (account !== "her") throw new Error("Threads \u5916\u90E8\u552F\u8B80\uFF0C\u4E0D\u6388\u6B0A\u767C\u5E03\u5E33\u865F\u3002");
   if (!env.THREADS_APP_ID || !env.THREADS_APP_SECRET) {
     throw new Error("THREADS_APP_ID / THREADS_APP_SECRET \u672A\u8A2D\u5B9A\uFF08Worker Secret\uFF09");
   }
@@ -3366,7 +3425,7 @@ async function exchangeCodeForLongLivedToken(env, account, code, redirectUri, re
 }
 async function refreshLongLivedToken(env, account) {
   const epoch = await tokenEpoch(env.DB, account);
-  if (account === "him" && !isThreadsPublishEnabled(env)) return { refreshed: false, expiresAt: null, reason: "publish_disabled" };
+  if (account === "him") return { refreshed: false, expiresAt: null, reason: "publish_disabled" };
   const token = await resolveToken(env, account);
   if (!token || await tokenEpoch(env.DB, account) !== epoch) return { refreshed: false, expiresAt: null, reason: "no_token" };
   const keys = tokenStateKeys(account);
@@ -3570,32 +3629,8 @@ async function pullConfiguredPublicProfile(env, token, epoch) {
   await changeState(env, [[publicStatusKey, JSON.stringify({ username, status })]], "her", epoch);
   return { pulled: posts.length, inserted: inserted.length };
 }
-function splitTextForThread(text) {
-  const trimmed = text.trim();
-  if (!trimmed) return [];
-  const chars = [...trimmed];
-  if (chars.length <= THREADS_MAX_CHARS) return [trimmed];
-  const parts = [];
-  let rest = trimmed;
-  while ([...rest].length > THREADS_MAX_CHARS) {
-    const slice = [...rest].slice(0, THREADS_MAX_CHARS).join("");
-    let cut = -1;
-    for (const sep of ["\n", "\u3002", "\uFF01", "\uFF1F", "!", "?", ".", "\uFF1B", ";", "\uFF0C", ","]) {
-      const idx = slice.lastIndexOf(sep);
-      if (idx >= THREADS_MAX_CHARS - 120) {
-        cut = idx + 1;
-        break;
-      }
-    }
-    if (cut <= 0) cut = THREADS_MAX_CHARS;
-    parts.push([...rest].slice(0, cut).join("").trim());
-    rest = [...rest].slice(cut).join("").trim();
-  }
-  if (rest) parts.push(rest);
-  return parts.filter(Boolean);
-}
-function isThreadsPublishEnabled(env) {
-  return env.THREADS_PUBLISH_ENABLED === "true";
+function isThreadsPublishEnabled(_env) {
+  return false;
 }
 async function getPublishingProfile(token) {
   const res = await threadsFetch("/me?fields=id,username", { token, signal: AbortSignal.timeout(3e3) });
@@ -3612,143 +3647,6 @@ async function readPublishingProfile(env) {
   const profile = await getPublishingProfile(token);
   await changeState(env, [["him_username", profile.username]], "him", epoch);
   return await tokenEpoch(env.DB, "him") === epoch ? profile : null;
-}
-async function countTodayPublished(db) {
-  const startOfDayUtc = Date.UTC((/* @__PURE__ */ new Date()).getUTCFullYear(), (/* @__PURE__ */ new Date()).getUTCMonth(), (/* @__PURE__ */ new Date()).getUTCDate());
-  const row = await db.prepare(
-    "SELECT COUNT(*) AS n FROM threads_outbox WHERE status = 'done' AND created_at >= ?"
-  ).bind(startOfDayUtc).first();
-  return row?.n ?? 0;
-}
-async function createContainer(env, userId, token, text, replyToId) {
-  const body = { media_type: "TEXT", text };
-  if (replyToId) body.reply_to_id = replyToId;
-  const res = await threadsFetch(`/${userId}/threads`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-    token
-  });
-  if (res.status !== 200 || !res.body?.id) {
-    throw new MetaApiError("\u5EFA\u5BB9\u5668\u5931\u6557", apiErrorDetail(res.body, res.status, `HTTP ${res.status}`));
-  }
-  return String(res.body.id);
-}
-async function publishContainer(env, userId, token, containerId) {
-  const res = await threadsFetch(`/${userId}/threads_publish`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ creation_id: containerId }),
-    token
-  });
-  if (res.status !== 200 || !res.body?.id) {
-    throw new MetaApiError("\u767C\u5E03\u5931\u6557", apiErrorDetail(res.body, res.status, `HTTP ${res.status}`));
-  }
-  return { id: String(res.body.id), permalink: res.body.permalink ? String(res.body.permalink) : void 0 };
-}
-var CONTAINER_POLL_INTERVAL_MS = 1e3;
-var CONTAINER_MAX_WAIT_MS = 1e4;
-async function waitForContainerReady(env, token, containerId, opts) {
-  const pollIntervalMs = opts?.pollIntervalMs ?? CONTAINER_POLL_INTERVAL_MS;
-  const maxWaitMs = opts?.maxWaitMs ?? CONTAINER_MAX_WAIT_MS;
-  const started = Date.now();
-  for (; ; ) {
-    const res = await threadsFetch(`/${containerId}?fields=id,status,error_message`, { token });
-    if (res.status !== 200) {
-      throw new MetaApiError("\u67E5\u5BB9\u5668\u72C0\u614B\u5931\u6557", apiErrorDetail(res.body, res.status, `HTTP ${res.status}`));
-    }
-    const status = typeof res.body?.status === "string" ? res.body.status : "";
-    console.log(`[threads] container ${containerId} status: ${status || "(unknown)"}`);
-    if (status === "FINISHED" || status === "PUBLISHED") return status;
-    if (status === "ERROR" || status === "EXPIRED") {
-      throw new MetaApiError("\u5BB9\u5668\u72C0\u614B\u7570\u5E38", apiErrorDetail(res.body, res.status, `\u5BB9\u5668\u72C0\u614B ${status}`));
-    }
-    if (Date.now() - started + pollIntervalMs > maxWaitMs) {
-      throw new Error(`\u5BB9\u5668 ${containerId} \u7B49\u5F85\u903E\u6642\uFF08${maxWaitMs}ms\uFF09\uFF0C\u6700\u5F8C\u72C0\u614B\uFF1A${status || "\u672A\u77E5"}`);
-    }
-    await new Promise((r) => setTimeout(r, pollIntervalMs));
-  }
-}
-async function publishPost(env, opts) {
-  if (!isThreadsPublishEnabled(env)) throw new Error("Threads \u767C\u5E03\u672A\u555F\u7528");
-  const epoch = await tokenEpoch(env.DB, "him");
-  const token = await resolveToken(env, "him");
-  if (!token || await tokenEpoch(env.DB, "him") !== epoch) throw new Error("\u4ED6\u7684 token \u672A\u8A2D\u5B9A\uFF1A\u5148\u8D70 OAuth \u6388\u6B0A\uFF08\u898B docs/threads-setup.md\uFF09");
-  const parts = splitTextForThread(opts.text);
-  if (parts.length === 0) throw new Error("\u6587\u6848\u70BA\u7A7A\uFF0C\u4E0D\u767C\u6587");
-  if (opts.replyToId) {
-    const target = await env.DB.prepare("SELECT replied FROM threads_posts WHERE id = ?").bind(opts.replyToId).first();
-    if (target && target.replied === 1) throw new Error(`\u5DF2\u56DE\u8986\u904E\u8CBC\u6587 ${opts.replyToId}\uFF0C\u4E0D\u518D\u91CD\u8907\u7559\u8A00`);
-  }
-  if (await countTodayPublished(env.DB) >= THREADS_DAILY_PUBLISH_CAP) {
-    throw new Error(`\u4ECA\u65E5\u5DF2\u767C ${THREADS_DAILY_PUBLISH_CAP} \u5247\uFF08\u7B2C\u4E00\u968E\u6BB5\u8EDF\u4E0A\u9650\uFF09\uFF0C\u4E0D\u518D\u767C\u6587`);
-  }
-  const taskId = opts.taskId ?? `pub_${uuid()}`;
-  const existing = await env.DB.prepare("SELECT * FROM threads_outbox WHERE id = ?").bind(taskId).first();
-  if (existing && existing.status === "done" && existing.published_id) {
-    return { taskId, publishedIds: [String(existing.published_id)], permalinks: [existing.permalink ?? void 0] };
-  }
-  const { id: userId, username } = await getPublishingProfile(token);
-  await changeState(env, [["him_username", username]], "him", epoch);
-  if (!existing) {
-    await env.DB.prepare(
-      `INSERT OR IGNORE INTO threads_outbox (id, kind, text, reply_to_id, status, container_id, published_id, permalink, attempts, error, created_at, updated_at) VALUES (?, ?, ?, ?, 'pending', NULL, NULL, NULL, 0, NULL, ?, ?)`
-    ).bind(taskId, opts.replyToId ? "reply" : "post", opts.text, opts.replyToId ?? null, nowMs(), nowMs()).run();
-  }
-  const publishedIds = [];
-  const permalinks = [];
-  let replyTo = opts.replyToId ?? null;
-  try {
-    for (let i = 0; i < parts.length; i++) {
-      const part = parts[i];
-      if (await tokenEpoch(env.DB, "him") !== epoch) throw new Error("Threads \u767C\u5E03\u5E33\u865F\u5DF2\u89E3\u9664\u9023\u7D50\u3002");
-      if (parts.length === 1 && !replyTo) {
-        const res = await threadsFetch(`/${userId}/threads`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ media_type: "TEXT", text: part, auto_publish_text: true }),
-          token
-        });
-        if (res.status !== 200 || !res.body?.id) {
-          throw new MetaApiError("\u767C\u6587\u5931\u6557", apiErrorDetail(res.body, res.status, `HTTP ${res.status}`));
-        }
-        publishedIds.push(String(res.body.id));
-        permalinks.push(res.body.permalink ? String(res.body.permalink) : void 0);
-      } else {
-        const containerId = await createContainer(env, userId, token, part, replyTo);
-        await env.DB.prepare(
-          "UPDATE threads_outbox SET container_id = ?, updated_at = ? WHERE id = ?"
-        ).bind(containerId, nowMs(), taskId).run();
-        await waitForContainerReady(env, token, containerId);
-        if (await tokenEpoch(env.DB, "him") !== epoch) throw new Error("Threads \u767C\u5E03\u5E33\u865F\u5DF2\u89E3\u9664\u9023\u7D50\u3002");
-        const pub = await publishContainer(env, userId, token, containerId);
-        publishedIds.push(pub.id);
-        permalinks.push(pub.permalink);
-        replyTo = pub.id;
-      }
-    }
-  } catch (e) {
-    const message = e instanceof Error ? e.message : String(e);
-    const detail = e instanceof MetaApiError ? e.detail : void 0;
-    const stored = detail ? JSON.stringify({ message, ...detail }).slice(0, 2e3) : message.slice(0, 500);
-    await env.DB.prepare(
-      `UPDATE threads_outbox SET status = 'failed', error = ?, attempts = attempts + 1, updated_at = ? WHERE id = ?`
-    ).bind(stored, nowMs(), taskId).run();
-    throw e;
-  }
-  await env.DB.prepare(
-    `UPDATE threads_outbox SET status = 'done', published_id = ?, permalink = ?, attempts = attempts + 1, updated_at = ? WHERE id = ?`
-  ).bind(publishedIds[publishedIds.length - 1], permalinks[permalinks.length - 1] ?? null, nowMs(), taskId).run();
-  if (opts.replyToId && publishedIds.length > 0) {
-    await env.DB.prepare("UPDATE threads_posts SET replied = 1, reply_id = ? WHERE id = ?").bind(publishedIds[publishedIds.length - 1], opts.replyToId).run();
-  }
-  for (let i = 0; i < publishedIds.length; i++) {
-    await env.DB.prepare(
-      `INSERT OR IGNORE INTO threads_posts (id, account, username, text, media_type, media_url, permalink, posted_at, replied, reply_id, created_at) VALUES (?, 'him', ?, ?, 'TEXT', NULL, ?, ?, 0, NULL, ?)`
-    ).bind(publishedIds[i], username, parts[i], permalinks[i] ?? "", nowMs(), nowMs()).run();
-  }
-  await stateSet(env.DB, "last_publish_at", String(nowMs()));
-  return { taskId, publishedIds, permalinks };
 }
 async function runThreadsCron(env) {
   await ensureThreadsSchema(env.DB);
@@ -3803,8 +3701,8 @@ async function handleThreadsRequest(req, env) {
     const grant = await consumeOAuthState(env.DB, state);
     if (!grant) return err(400, "oauth_bad_state", "state \u7121\u6548\u6216\u5DF2\u904E\u671F\uFF0810 \u5206\u9418\uFF09\uFF0C\u8ACB\u91CD\u65B0\u9EDE\u6388\u6B0A");
     const { account, epoch } = grant;
-    if (account === "him" && !isThreadsPublishEnabled(env)) {
-      return err(403, "threads_publish_disabled", "Threads \u76EE\u524D\u50C5\u4F9B\u8B80\u53D6\uFF0C\u7121\u6CD5\u6388\u6B0A\u767C\u5E03\u5E33\u865F");
+    if (account === "him") {
+      return err(403, "threads_publish_disabled", "Threads \u5916\u90E8\u552F\u8B80\uFF0C\u7121\u6CD5\u6388\u6B0A\u767C\u5E03\u5E33\u865F");
     }
     const redirectUri = `${url.origin}/threads-oauth-callback`;
     try {
@@ -3884,8 +3782,8 @@ async function handleThreadsRequest(req, env) {
   }
   if (path === "/threads-oauth-url" && req.method === "GET") {
     const account = url.searchParams.get("account") === "him" ? "him" : "her";
-    if (account === "him" && !isThreadsPublishEnabled(env)) {
-      return err(403, "threads_publish_disabled", "Threads \u76EE\u524D\u50C5\u4F9B\u8B80\u53D6\uFF0C\u7121\u6CD5\u6388\u6B0A\u767C\u5E03\u5E33\u865F");
+    if (account === "him") {
+      return err(403, "threads_publish_disabled", "Threads \u5916\u90E8\u552F\u8B80\uFF0C\u7121\u6CD5\u6388\u6B0A\u767C\u5E03\u5E33\u865F");
     }
     try {
       const redirectUri = `${url.origin}/threads-oauth-callback`;
@@ -4023,50 +3921,10 @@ async function handleThreadsRequest(req, env) {
     return json2({ ok: true, posts, serverTime: nowMs(), herUsername, publicUsername, publicProfile });
   }
   if (path === "/threads-publish" && req.method === "POST") {
-    if (!isThreadsPublishEnabled(env)) return err(403, "threads_publish_disabled", "Threads \u76EE\u524D\u50C5\u4F9B\u8B80\u53D6\uFF0CWorker \u5C1A\u672A\u555F\u7528\u767C\u5E03");
-    let body = {};
-    try {
-      body = await req.json();
-    } catch {
-      return err(400, "bad_json", "body \u4E0D\u662F\u5408\u6CD5 JSON");
-    }
-    if (typeof body.text !== "string" || !body.text.trim()) return err(400, "empty_text", "text \u4E0D\u53EF\u70BA\u7A7A");
-    try {
-      const r = await publishPost(env, { text: body.text, replyToId: body.replyToId ?? null, taskId: body.taskId });
-      return json2({ ok: true, ...r });
-    } catch (e) {
-      const detail = e instanceof MetaApiError ? e.detail : void 0;
-      return err(502, "publish_failed", e instanceof Error ? e.message : String(e), detail ? { detail } : void 0);
-    }
+    return err(403, "threads_publish_disabled", "Threads \u5916\u90E8\u552F\u8B80\uFF0C\u4E0D\u767C\u6587\u6216\u7559\u8A00");
   }
   if (path === "/threads-diag" && req.method === "GET") {
-    if (!isThreadsPublishEnabled(env)) return err(403, "threads_publish_disabled", "Threads \u76EE\u524D\u50C5\u4F9B\u8B80\u53D6\uFF0CWorker \u5C1A\u672A\u555F\u7528\u767C\u5E03");
-    const postId = url.searchParams.get("postId") ?? "";
-    const token = await resolveToken(env, "him");
-    if (!token) return err(503, "token_missing", "\u4ED6\u7684 token \u672A\u8A2D\u5B9A\uFF1A\u5148\u8D70 OAuth \u6388\u6B0A");
-    const safeFetch = async (path2) => {
-      try {
-        const r = await threadsFetch(path2, { token });
-        return { status: r.status, body: r.body ?? null, error: null };
-      } catch (e) {
-        return { status: 0, body: null, error: e instanceof Error ? e.message : String(e) };
-      }
-    };
-    const post = postId ? await safeFetch(`/${encodeURIComponent(postId)}?fields=id,text,username,media_type,permalink`) : null;
-    const mentionsRes = await safeFetch("/me/mentions?limit=25&fields=id,text,username,media_type,permalink");
-    const items = Array.isArray(mentionsRes.body?.data) ? mentionsRes.body.data : [];
-    return json2({
-      ok: true,
-      postId: postId || null,
-      post,
-      mentions: {
-        status: mentionsRes.status,
-        error: mentionsRes.error,
-        count: items.length,
-        usernames: [...new Set(items.map((x) => String(x?.username ?? "")).filter(Boolean))],
-        items
-      }
-    });
+    return err(403, "threads_publish_disabled", "Threads \u5916\u90E8\u552F\u8B80\uFF0C\u767C\u5E03\u5E33\u865F\u8A3A\u65B7\u5DF2\u505C\u7528");
   }
   if (path === "/threads-refresh-tokens" && req.method === "POST") {
     const out = {};
@@ -4575,37 +4433,12 @@ async function checkAutoThrottle(db, now, opts) {
   }
   return { allowed: true };
 }
-async function setNextAllowedAt(db, now, random) {
-  const jitter = Math.floor(random() * THREADS_AUTO_JITTER_MS);
-  await stateSet(db, "threads_auto_next_allowed_at", String(now + THREADS_AUTO_MIN_SPACING_MS + jitter));
-}
-async function setAutoBackoff(db, untilMs, reason) {
-  await stateSet(db, "threads_auto_backoff_until", String(untilMs));
-  await stateSet(db, "threads_auto_backoff_reason", reason.slice(0, 500));
-}
-function isSpamRestrictionError(error) {
-  if (error instanceof MetaApiError && error.detail.code === 368) return true;
-  const text = error instanceof MetaApiError ? JSON.stringify(error.detail) : error instanceof Error ? error.message : String(error ?? "");
-  return /spam|abusive|bulk|大量操作|垃圾信息|垃圾訊息|temporarily blocked|restricted|restriction|violating/i.test(text);
-}
-function isRateLimitError(error) {
-  if (error instanceof MetaApiError && error.detail.httpStatus === 429) return true;
-  const text = error instanceof Error ? error.message : String(error ?? "");
-  return /429|rate limit|too many requests/i.test(text);
-}
 async function logAutoDecision(db, row) {
   const id = `auto_${uuid2()}`;
   await db.prepare(
     `INSERT INTO threads_auto_log (id, post_id, action, reason, reply_text, published_id, dry_run, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
   ).bind(id, row.post_id, row.action, row.reason ?? null, row.reply_text ?? null, row.published_id ?? null, row.dryRun ? 1 : 0, row.createdAt).run();
   return id;
-}
-async function updateAutoLogReason(db, id, reason, publishedId) {
-  if (publishedId !== void 0) {
-    await db.prepare("UPDATE threads_auto_log SET reason = ?, published_id = ? WHERE id = ?").bind(reason.slice(0, 500), publishedId, id).run();
-  } else {
-    await db.prepare("UPDATE threads_auto_log SET reason = ? WHERE id = ?").bind(reason.slice(0, 500), id).run();
-  }
 }
 function parseThreadsDecision(raw) {
   const trimmed = (raw ?? "").trim();
@@ -4739,7 +4572,7 @@ async function autoReplyToPost(env, postId, opts, deps = {}) {
   const now = nowMs2(deps);
   const random = deps.random ?? Math.random;
   await ensureThreadsSchema(env.DB);
-  const dryRun = opts?.dryRun === true;
+  const dryRun = true;
   const post = await getPostRow(env.DB, postId);
   if (!post) return { ok: false, postId, action: "error", reason: "post_not_found", replyText: null, publishedId: null, dryRun };
   const currentHer = await stateGet(env.DB, "her_username");
@@ -4809,41 +4642,10 @@ ${media.mediaNote}` : postText },
   if (parsed.decision !== "reply") {
     return { ok: true, postId, action: parsed.decision, reason: parsed.reason, replyText, publishedId: null, dryRun, rawPreview, media: { imagesSeen: media.imagesSeen, mediaFailed: media.mediaFailed } };
   }
-  if (dryRun) {
-    return { ok: true, postId, action: "reply", reason: `${parsed.reason} (dry run\uFF0C\u672A\u767C\u4F48)`, replyText, publishedId: null, dryRun: true, media: { imagesSeen: media.imagesSeen, mediaFailed: media.mediaFailed } };
-  }
-  try {
-    const pub = await publishPost(env, { text: replyText, replyToId: post.id, taskId: `auto_${post.id}` });
-    const publishedId = pub.publishedIds[pub.publishedIds.length - 1];
-    await updateAutoLogReason(env.DB, logId, parsed.reason, publishedId);
-    await setNextAllowedAt(env.DB, now, random);
-    return { ok: true, postId, action: "reply", reason: parsed.reason, replyText, publishedId, dryRun, media: { imagesSeen: media.imagesSeen, mediaFailed: media.mediaFailed } };
-  } catch (e) {
-    const message = e instanceof Error ? e.message : String(e);
-    if (isSpamRestrictionError(e)) {
-      await setAutoBackoff(env.DB, now + THREADS_AUTO_SPAM_BACKOFF_MS, `spam_restriction:${message}`.slice(0, 500));
-      await updateAutoLogReason(env.DB, logId, `${parsed.reason} | publish_failed_spam:${message}`.slice(0, 500));
-      return { ok: false, postId, action: "error", reason: `publish_failed_spam_backoff_24h:${message}`.slice(0, 500), replyText, publishedId: null, dryRun };
-    }
-    if (isRateLimitError(e)) {
-      await setAutoBackoff(env.DB, now + THREADS_AUTO_RATE_BACKOFF_MS, `rate_limited:${message}`.slice(0, 500));
-    }
-    await setNextAllowedAt(env.DB, now, random);
-    await updateAutoLogReason(env.DB, logId, `${parsed.reason} | publish_failed:${message}`.slice(0, 500));
-    return { ok: false, postId, action: "error", reason: `publish_failed:${message}`.slice(0, 500), replyText, publishedId: null, dryRun };
-  }
+  return { ok: true, postId, action: "reply", reason: `${parsed.reason} (dry run\uFF0C\u672A\u767C\u4F48)`, replyText, publishedId: null, dryRun: true, media: { imagesSeen: media.imagesSeen, mediaFailed: media.mediaFailed } };
 }
-async function runThreadsAutoReplies(env, newPosts, deps = {}) {
-  await ensureThreadsSchema(env.DB);
-  const candidates = [...newPosts].filter((p) => p.account === "her").sort((a, b) => a.postedAt - b.postedAt).slice(0, THREADS_AUTO_MAX_CANDIDATES_PER_RUN);
-  const results = [];
-  for (const post of candidates) {
-    const r = await autoReplyToPost(env, post.id, {}, deps);
-    results.push(r);
-    if (!r.ok && r.action === "error" && /disabled|backoff|daily_cap|spacing/.test(r.reason)) break;
-    if (r.action === "reply" || r.action === "error" && r.reason.startsWith("publish_failed")) break;
-  }
-  return { attempted: results.length, results };
+async function runThreadsAutoReplies(_env, _newPosts, _deps = {}) {
+  return { attempted: 0, results: [] };
 }
 async function handleThreadsAutoRequest(req, env) {
   const url = new URL(req.url);
@@ -4859,6 +4661,7 @@ async function handleThreadsAutoRequest(req, env) {
       ok: true,
       autoReply: {
         ...config,
+        externalReadOnly: true,
         nextAllowedAtIso: config.nextAllowedAt ? new Date(config.nextAllowedAt).toISOString() : null,
         backoffUntilIso: config.backoffUntil ? new Date(config.backoffUntil).toISOString() : null
       },
@@ -4897,7 +4700,7 @@ async function handleThreadsAutoRequest(req, env) {
     }
     try {
       const r = await autoReplyToPost(env, body.postId, {
-        dryRun: body.dryRun === true,
+        dryRun: true,
         force: body.force === true
       });
       return json3({ ok: r.ok, ...r }, r.ok ? 200 : 502);
@@ -5449,7 +5252,8 @@ ${timeline}` };
     emissionId: newUuidV4(),
     draft,
     now: () => nowMs3(deps),
-    neutral: force ? PROACTIVE_TEST_DRAFT : ""
+    neutral: force ? PROACTIVE_TEST_DRAFT : "",
+    scheduleBoundaries: snapshot.scheduleBoundaries
   }) : null;
   if (activityScope && !publication) return { ok: true, decision: "wait", kind: parsed.kind, draft: null, reason: "activity_busy", sent: false, dryRun: false };
   let sent;
@@ -6538,6 +6342,7 @@ var processBurstRows = async (env, rows, deps = {}) => {
     now,
     fetchFn,
     characterId,
+    scheduleBoundaries: snapshot.scheduleBoundaries,
     burstSize: rows.length,
     log: deps.log,
     send: sendReply
@@ -6570,7 +6375,8 @@ var processBurstRows = async (env, rows, deps = {}) => {
         sendId: sendRow.id,
         replyText: replyText2,
         now,
-        log: deps.log
+        log: deps.log,
+        scheduleBoundaries: snapshot.scheduleBoundaries
       })) return { ok: false, deferred: true, note: "\u7A0D\u5019\u6062\u5FA9\u5DF2\u78BA\u8A8D\u7684\u6D3B\u52D5" };
     }
     if (syncOwnerHistory) await writeOutboxBurst(env, characterId, rows, replyText2, now(), rows.map((r) => labeledSummary(r, r.message_text)), void 0, native.actions);

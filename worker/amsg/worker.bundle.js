@@ -85,6 +85,29 @@ var ACTIVITY_ORIGINS = [
 var ACTIVITY_KINDS = ["shower", "retest_report", "meal", "exercise", "meeting"];
 var ACTIVITY_TTL_MS = 48 * 60 * 6e4;
 var ACTIVITY_MAX_FACTS = 64;
+var minute = 6e4;
+var startingSpan = {
+  shower: { base: 30 * minute, min: 10 * minute, max: 60 * minute },
+  retest_report: { base: 30 * minute, min: 10 * minute, max: 60 * minute },
+  meal: { base: 45 * minute, min: 15 * minute, max: 90 * minute },
+  exercise: { base: 60 * minute, min: 20 * minute, max: 120 * minute },
+  meeting: { base: 60 * minute, min: 15 * minute, max: 180 * minute }
+};
+var ACTIVITY_MAX_STARTING_MS = 180 * minute;
+function activityPhaseFields(item, at) {
+  const { phase, until } = item;
+  return phase === "starting" && Number.isSafeInteger(until) && until > at && until - at <= ACTIVITY_MAX_STARTING_MS ? { phase: "starting", until } : {};
+}
+function activeStartingFacts(facts, now) {
+  const active = /* @__PURE__ */ new Map();
+  for (const f of facts) {
+    if (f.phase !== "starting" || !f.until || f.at > now || f.until <= now) continue;
+    if (facts.some((d) => d.kind === f.kind && d.phase !== "starting" && d.at >= f.at && d.at <= now)) continue;
+    const prev = active.get(f.kind);
+    if (!prev || prev.at < f.at) active.set(f.kind, f);
+  }
+  return [...active.values()];
+}
 var recentShowerMs = 60 * 6e4;
 var sameReportMs = 12 * 60 * 6e4;
 var fallback = "\u55EF\uFF0C\u6211\u5728\u3002\u4F60\u63A5\u8457\u8AAA\u3002";
@@ -94,6 +117,13 @@ var labels = {
   meal: "\u5403\u5B8C\u98EF",
   exercise: "\u904B\u52D5\u5B8C",
   meeting: "\u958B\u5B8C\u6703"
+};
+var doing = {
+  shower: "\u6D17\u6FA1",
+  retest_report: "\u770B\u5FA9\u6E2C\u5831\u544A",
+  meal: "\u5403\u98EF",
+  exercise: "\u904B\u52D5",
+  meeting: "\u958B\u6703"
 };
 var channelLabels = {
   line_dm: "LINE \u79C1\u8A0A",
@@ -105,6 +135,12 @@ var channelLabels = {
 var shower = /(?:洗|沖|冲)(?:了|過|过|完)?(?:個|个)?(?:熱水|热水|冷水|溫水|温水)?澡|(?:淋浴|洗浴)/u;
 var showerDone = /(?:洗|沖|冲)完(?:個|个)?(?:熱水|热水|冷水|溫水|温水)?澡|澡(?:也)?(?:剛|刚)?(?:洗|沖|冲)完|(?:淋浴|洗浴)(?:結束|结束|完)|(?:剛|刚)(?:才)?(?:洗|沖|冲)了(?:個|个)?(?:熱水|热水|冷水|溫水|温水)?澡/u;
 var showerStarting = /^(?:我[\s，,]*)?(?:我)?(?:先|準備|准备|要去|打算|正要|現在去|现在去|再去|又要|等下去|待會去|待会去)[^。！？?？]{0,10}(?:洗|沖|冲)/u;
+var startLead = /^(?:我[\s，,]*)?(?:我)?(?:也)?(?:先|準備|准备|要去|打算|正要|現在去|现在去|再去|又要|等下去|待會去|待会去|等下要|待會要|待会要)/u;
+var negated = /(?:不|別|别|沒|没|不用|不必)(?:要)?(?:去)?(?:洗|沖|冲|吃|運動|运动|跑步|健身|開會|开会)/u;
+var mealStarting = /^[^。！？?？，,]{0,10}(?:吃(?:個|个|點|点)?(?:飯|饭|午餐|晚餐|早餐|午飯|午饭|晚飯|晚饭|宵夜|東西|东西))/u;
+var exerciseStarting = /^[^。！？?？，,]{0,10}(?:運動|运动|跑步|健身|重訓|重训)/u;
+var meetingStarting = /^[^。！？?？，,]{0,10}(?:開會|开会)/u;
+var notYet = /(?:還沒|还没|還未|还未|尚未|沒來得及|没来得及)/u;
 var report = /(?:復|复)測(?:報|报)告|复测(?:報|报)告|復测(?:報|报)告/u;
 var reportDone = /(?:看|讀|读|審|审|閱|阅)(?:過|过)?(?:完|好了)|(?:已經|已经|已)看(?:過|过)/u;
 var reportStarting = /(?:先|準備|准备|等下|待會|待会|還沒|还没|還未|还未|尚未|沒來得及|没来得及|正要|開始|开始|打算)[^。！？?？]{0,15}(?:看|讀|读|審|审|閱|阅)|(?:報|报)告[^。！？?？]{0,7}(?:還沒|还没|還未|还未|尚未)(?:看|讀|读|審|审|閱|阅)/u;
@@ -119,8 +155,10 @@ function detectActivityClaims(text2) {
   t = t.replace(/^(?:嗯|好|欸|喔|哦)[，,、\s]+/u, "");
   if (/^(?:我)?(?:昨天|前天|上次|往常|平常|以前|原本|本來|本来|明天|剛才你|刚才你)/u.test(t)) return [];
   const result = [];
+  const lead = startLead.exec(t);
+  const startingRest = lead && !negated.test(t) ? t.slice(lead[0].length) : null;
   if (shower.test(t)) {
-    if (showerStarting.test(t)) result.push({ kind: "shower", phase: "starting" });
+    if (showerStarting.test(t) && !negated.test(t)) result.push({ kind: "shower", phase: "starting" });
     else if (showerDone.test(t) && !/(?:沒|没|未)(?:有)?(?:洗|沖|冲)|(?:等|還沒|还没).{0,8}澡/u.test(t)) {
       result.push({ kind: "shower", phase: "complete" });
     }
@@ -133,17 +171,19 @@ function detectActivityClaims(text2) {
   }
   if (/^(?:我)?(?:也)?(?:剛|刚|已經|已经|已)?(?:吃完(?:飯|饭)|(?:飯|饭)吃完)(?:了|[，,。\s]|$)/u.test(t)) {
     result.push({ kind: "meal", phase: "complete" });
-  }
+  } else if (startingRest !== null && mealStarting.test(startingRest)) result.push({ kind: "meal", phase: "starting" });
   if (/^(?:我)?(?:剛|刚|已經|已经|已)?(?:運動完|运动完|跑完步)(?:了|[，,。\s]|$)/u.test(t)) {
     result.push({ kind: "exercise", phase: "complete" });
-  }
+  } else if (startingRest !== null && exerciseStarting.test(startingRest)) result.push({ kind: "exercise", phase: "starting" });
   if (/^(?:我)?(?:剛|刚|已經|已经|已)?(?:開完會|开完会)(?:了|[，,。\s]|$)/u.test(t)) {
     result.push({ kind: "meeting", phase: "complete" });
-  }
+  } else if (startingRest !== null && meetingStarting.test(startingRest)) result.push({ kind: "meeting", phase: "starting" });
   return result;
 }
 function hasConflict(claim, facts, now) {
+  if (claim.phase === "starting" && activeStartingFacts(facts, now).some((f) => f.kind === claim.kind)) return true;
   return facts.some((f) => {
+    if (f.phase === "starting") return false;
     const age = now - f.at;
     if (f.kind !== claim.kind || age < 0) return false;
     if (claim.kind === "shower") return age < recentShowerMs;
@@ -152,6 +192,7 @@ function hasConflict(claim, facts, now) {
 }
 function guardActivityReply(text2, facts, now, neutral = fallback) {
   const completed = /* @__PURE__ */ new Set();
+  const starting = /* @__PURE__ */ new Set();
   const blocked = /* @__PURE__ */ new Set();
   const parts = text2.match(sentence) ?? [text2];
   const kept = parts.filter((part) => {
@@ -163,10 +204,16 @@ function guardActivityReply(text2, facts, now, neutral = fallback) {
     }
     claims.forEach((claim) => {
       if (claim.phase === "complete") completed.add(claim.kind);
+      else if (!notYet.test(part)) starting.add(claim.kind);
     });
     return true;
   });
-  return { text: kept.join("").trim() || neutral, completed: [...completed], blocked: [...blocked] };
+  return {
+    text: kept.join("").trim() || neutral,
+    completed: [...completed],
+    starting: [...starting].filter((kind) => !completed.has(kind)),
+    blocked: [...blocked]
+  };
 }
 function isPublicActivityOrigin(origin) {
   return origin === "line_group" || origin === "threads_post" || origin === "threads_reply";
@@ -190,10 +237,13 @@ function buildActivityPrompt(facts, destination, now, timeZone = "Asia/Taipei") 
   if (hasConflict({ kind: "retest_report", phase: "starting" }, facts, now)) {
     constraints.push("\u672C\u8F2A\u4E0D\u8981\u5BEB\u300C\u9084\u6C92\u770B\u3001\u5148\u770B\u773C\u6216\u6B63\u8981\u958B\u59CB\u770B\u540C\u4E00\u4EFD\u5FA9\u6E2C\u5831\u544A\u300D\u3002\u771F\u7684\u8981\u67E5\u770B\uFF0C\u5BEB\u6210\u300C\u518D\u78BA\u8A8D\u300D\uFF1B\u4E0D\u76F8\u95DC\u5C31\u7565\u904E\u3002");
   }
+  for (const f of activeStartingFacts(facts, now)) {
+    constraints.push(publicDestination && !isPublicActivityOrigin(f.origin) ? `\u672C\u8F2A\u4E0D\u8981\u5BEB\u300C\u6B63\u8981\u53BB${doing[f.kind]}\u300D\uFF1B\u4E0D\u5FC5\u89E3\u91CB\u9019\u689D\u9650\u5236\u3002` : `\u4F60\u73FE\u5728\u9084\u5728${doing[f.kind]}\uFF08\u9810\u8A08\u5230 ${format.format(f.until)}\uFF09\uFF1A\u672C\u8F2A\u7167\u9019\u500B\u72C0\u614B\u5BEB\uFF0C\u4E0D\u8981\u518D\u8AAA\u4E00\u6B21\u8981\u53BB${doing[f.kind]}\uFF0C\u4E5F\u4E0D\u8981\u5BEB\u6210\u9084\u6C92\u958B\u59CB\u6216\u5728\u505A\u5225\u7684\u4E8B\u3002`);
+  }
   return [
     "\u3010\u89D2\u8272\u6D3B\u52D5\u6642\u9593\u7DDA\uFF0C\u751F\u6210\u6B63\u6587\u524D\u5148\u5C0D\u7167\u3011",
     `\u73FE\u5728\u6642\u9593\uFF1A${format.format(now)}\u3002`,
-    ...projectActivityFacts(facts, destination).map((f) => `- ${format.format(f.at)}${publicDestination ? "" : `\uFF08${channelLabels[f.origin]}\uFF09`}\u3000${labels[f.kind]}`),
+    ...projectActivityFacts(facts, destination).map((f) => `- ${format.format(f.at)}${publicDestination ? "" : `\uFF08${channelLabels[f.origin]}\uFF09`}\u3000${f.phase === "starting" ? `\u6E96\u5099${doing[f.kind]}\uFF08\u9810\u8A08\u5230 ${format.format(f.until)}\uFF09` : labels[f.kind]}`),
     ...constraints,
     "\u9019\u4E9B\u662F\u4F60\u5148\u524D\u5DF2\u8AAA\u4E14\u5DF2\u9001\u51FA\u7684\u89D2\u8272\u6D3B\u52D5\uFF0C\u4E0D\u662F\u5C0D\u65B9\u8AAA\u904E\u7684\u8A71\u3002\u4E0D\u8981\u5F15\u7528\u5176\u4ED6\u983B\u9053\u3001\u4E0D\u8981\u4E3B\u52D5\u6D29\u9732\u6642\u9593\u7DDA\u6216\u9650\u5236\u7684\u7406\u7531\u3002",
     "\u5BEB\u6B63\u6587\u524D\u5148\u6392\u9664\u8207\u65E2\u6709\u6642\u5E8F\u77DB\u76FE\u7684\u9032\u5C55\uFF1B\u672A\u8A18\u9304\u7684\u4E8B\u4E0D\u8981\u731C\u3002"
@@ -211,7 +261,7 @@ function readInstantActivityFacts(input, now) {
     if (!item || typeof item !== "object") continue;
     const { kind, origin, at } = item;
     if (!ACTIVITY_KINDS.includes(kind) || !ACTIVITY_ORIGINS.includes(origin) || !Number.isSafeInteger(at) || at <= 0 || at > now || now - at >= ACTIVITY_TTL_MS) continue;
-    valid.push({ kind, origin, at });
+    valid.push({ kind, origin, at, ...activityPhaseFields(item, at) });
     if (valid.length === ACTIVITY_MAX_FACTS) break;
   }
   return valid;
@@ -3609,8 +3659,8 @@ function isValidTimeZoneId(tzId) {
     return false;
   }
 }
-function utcFromParts(year, month, day, hour, minute, second, ms) {
-  const t = Date.UTC(year, month - 1, day, hour, minute, second, ms);
+function utcFromParts(year, month, day, hour, minute2, second, ms) {
+  const t = Date.UTC(year, month - 1, day, hour, minute2, second, ms);
   if (year >= 0 && year < 100) {
     const d = new Date(t);
     d.setUTCFullYear(year);
@@ -3631,8 +3681,8 @@ function tzOffsetMsAt(epochMs, tzId) {
   const wallAsUtc = utcFromParts(p.year, p.month, p.day, p.hour, p.minute, p.second, 0);
   return wallAsUtc - Math.floor(epochMs / 1e3) * 1e3;
 }
-function epochFromWallParts({ year, month, day, hour, minute, second, ms }, tzId) {
-  const wallAsUtc = utcFromParts(year, month, day, hour, minute, second, ms);
+function epochFromWallParts({ year, month, day, hour, minute: minute2, second, ms }, tzId) {
+  const wallAsUtc = utcFromParts(year, month, day, hour, minute2, second, ms);
   const firstGuess = wallAsUtc - tzOffsetMsAt(wallAsUtc, tzId);
   const refined = wallAsUtc - tzOffsetMsAt(firstGuess, tzId);
   if (tzOffsetMsAt(refined, tzId) !== tzOffsetMsAt(firstGuess, tzId)) return firstGuess;
@@ -13839,8 +13889,8 @@ var parseDirectiveBody = (input) => {
   const time = rest.match(/[（(]?\s*(\d{1,2})\s*(?:[:：点时])\s*(\d{1,2})?\s*(?:分)?\s*[）)]?/u);
   if (!time || time.index == null) return { recognized: true, directive: null };
   const hour = Number(time[1]);
-  const minute = time[2] == null || time[2] === "" ? 0 : Number(time[2]);
-  if (!Number.isInteger(hour) || !Number.isInteger(minute) || hour < 0 || hour > 23 || minute < 0 || minute > 59) {
+  const minute2 = time[2] == null || time[2] === "" ? 0 : Number(time[2]);
+  if (!Number.isInteger(hour) || !Number.isInteger(minute2) || hour < 0 || hour > 23 || minute2 < 0 || minute2 > 59) {
     return { recognized: true, directive: null };
   }
   const activity = rest.slice(time.index + time[0].length).replace(/^\s*(?:[:：|=→>\-]+)\s*/u, "").replace(/[】\]]+\s*$/gu, "").trim();
@@ -13848,7 +13898,7 @@ var parseDirectiveBody = (input) => {
   return {
     recognized: true,
     directive: {
-      startTime: `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`,
+      startTime: `${String(hour).padStart(2, "0")}:${String(minute2).padStart(2, "0")}`,
       // 日程卡本来就是短标题；截断异常长输出，避免一条标签撑坏 UI / prompt。
       activity: activity.slice(0, 120)
     }
@@ -17376,8 +17426,8 @@ var readAwayQuietHours = (value) => {
 var awayQuietHoursEndAt = (ms, quiet, clocks) => {
   if (!quiet) return null;
   const tzId = quiet.zone === "char" ? clocks.charTzId : clocks.userTzId;
-  const { hour, minute } = wallClockPartsInZone(ms, { tzId });
-  const m = hour * 60 + minute;
+  const { hour, minute: minute2 } = wallClockPartsInZone(ms, { tzId });
+  const m = hour * 60 + minute2;
   const inside = quiet.start < quiet.end ? m >= quiet.start && m < quiet.end : m >= quiet.start || m < quiet.end;
   if (!inside) return null;
   return ms - ms % 6e4 + (quiet.end - m + 1440) % 1440 * 6e4;

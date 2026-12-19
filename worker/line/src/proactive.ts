@@ -605,6 +605,7 @@ export async function runProactive(
     // 真發送：LINE Push 到擁有者（私訊）。冪等：同一 log id 一把 X-Line-Retry-Key。
     const publication = activityScope && draft ? await prepareActivityPublication(env.DB, {
         scope: activityScope, origin: 'line_dm', emissionId: newUuidV4(), draft, now: () => nowMs(deps), neutral: force ? PROACTIVE_TEST_DRAFT : '',
+        scheduleBoundaries: snapshot.scheduleBoundaries,
     }) : null;
     if (activityScope && !publication) return { ok: true, decision: 'wait', kind: parsed.kind, draft: null, reason: 'activity_busy', sent: false, dryRun: false };
     let sent: Awaited<ReturnType<typeof sendProactivePush>>;

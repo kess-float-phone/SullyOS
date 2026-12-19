@@ -1,9 +1,9 @@
 import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {
-    disconnectThreads, fetchThreadsAuthorizeUrl, fetchThreadsStatus, pullThreadsNow, publishThreadsPost,
+    disconnectThreads, fetchThreadsAuthorizeUrl, fetchThreadsStatus, pullThreadsNow,
     saveThreadsSettings, type ThreadsAccount, type ThreadsStatus,
 } from '../../utils/threadsSync';
-import {isThreadsFeedVisible, setThreadsFeedVisible, threadsPermalink} from '../../utils/threadsChatDraft';
+import {isThreadsFeedVisible, setThreadsFeedVisible} from '../../utils/threadsChatDraft';
 
 const actionClass = 'ff-setting-button ff-setting-secondary';
 
@@ -15,8 +15,6 @@ export function ThreadsSettings({workerUrl, workerToken}: {workerUrl: string; wo
     const [notice, setNotice] = useState('');
     const [oauth, setOAuth] = useState<{account: ThreadsAccount; url: string} | null>(null);
     const [confirmDisconnect, setConfirmDisconnect] = useState<ThreadsAccount | null>(null);
-    const [draft, setDraft] = useState('');
-    const [publishedLink, setPublishedLink] = useState<string | null>(null);
     const configured = Boolean(workerUrl.trim() && workerToken.trim());
     const refresh = useCallback(async () => {
         const next = await fetchThreadsStatus(workerUrl, workerToken);
@@ -53,8 +51,10 @@ export function ThreadsSettings({workerUrl, workerToken}: {workerUrl: string; wo
         await disconnectThreads(workerUrl, workerToken, account);
         setConfirmDisconnect(null);
         setOAuth(null);
-        if (account === 'her') setStatus(previous => previous && ({
-            ...previous, herUsername: null, tokens: {...previous.tokens, her: {configured: false, status: 'missing', expiresAt: null}},
+        setStatus(previous => previous && ({
+            ...previous,
+            ...(account === 'her' ? {herUsername: null} : {himUsername: null}),
+            tokens: {...previous.tokens, [account]: {configured: false, status: 'missing', expiresAt: null}},
         }));
         await refresh().catch(() => undefined);
         setNotice('已斷開糯米連線。若要從 Meta 撤銷授權，請到 Threads 帳號設定。');
@@ -67,8 +67,11 @@ export function ThreadsSettings({workerUrl, workerToken}: {workerUrl: string; wo
     }, '無法儲存同步設定，請重新檢查連線。');
     const her = status?.tokens.her;
     const connected = Boolean(her?.configured && her.status !== 'expired');
-    const canPublish = status?.publishEnabled === true;
-    const publisher = canPublish ? status.himUsername : null;
+    // External Threads is read-only by final design: no publish/comment/like
+    // entry exists here, even if a legacy Worker status claims otherwise.
+    // A previously connected publishing account only keeps its disconnect
+    // cleanup entry below.
+    const legacyPublisherConnected = Boolean(status?.tokens.him.configured);
 
     const oauthLink = (account: ThreadsAccount) => oauth?.account === account &&
         <a className="ff-setting-button ff-setting-primary" href={oauth.url} target="_blank" rel="noopener noreferrer">前往 Threads 授權</a>;
@@ -140,25 +143,11 @@ export function ThreadsSettings({workerUrl, workerToken}: {workerUrl: string; wo
         </section>
 
         <section className="ff-settings-section">
-            <h2>公開發布</h2>
-            {!canPublish ? <p>唯讀模式。公開發布預設關閉，閱讀不需要他的授權。</p> : <>
-                <p>只有以他的帳號發布時才需要他的授權。{publisher ? `發布帳號：@${publisher}` : ''}</p>
-                <div className="ff-setting-actions">
-                    <button type="button" className={actionClass} disabled={busy} onClick={() => void prepareOAuth('him')}>授權發布帳號</button>
-                    {oauthLink('him')}
-                </div>
-                {status.tokens.him.configured && disconnectButtons('him')}
-                <label className="ff-setting-field">發文<textarea value={draft} disabled={busy || !publisher} onChange={event => setDraft(event.currentTarget.value)}/></label>
-                <button type="button" className={actionClass} disabled={busy || !publisher || !draft.trim()} onClick={() => {
-                    if (!publisher || !window.confirm(`確定以 @${publisher} 公開發布？`)) return;
-                    void run(async () => {
-                        const result = await publishThreadsPost(workerUrl, workerToken, draft.trim());
-                        setDraft('');
-                        setPublishedLink(threadsPermalink(result.permalinks[0] ?? ''));
-                        setNotice('已發布。');
-                    }, '發布未完成，請先到 Threads 確認。');
-                }}>公開發布</button>
-                {publishedLink && <a href={publishedLink} target="_blank" rel="noopener noreferrer">查看剛發的貼文</a>}
+            <h2>外部唯讀</h2>
+            <p>糯米只讀取 Threads 貼文與留言，不會在 Threads 發文、留言或按讚。角色的回覆只留在糯米內。</p>
+            {legacyPublisherConnected && <>
+                <p>偵測到舊的發布帳號連線；它不會被用來發布，可在此斷開清理。</p>
+                {disconnectButtons('him')}
             </>}
         </section>
         {notice && <p className="ff-setting-status" role="status">{notice}</p>}

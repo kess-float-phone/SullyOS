@@ -1,5 +1,8 @@
 import type { SqlExecutor } from './db';
-import { ACTIVITY_KINDS, ACTIVITY_MAX_FACTS, ACTIVITY_ORIGINS, ACTIVITY_TTL_MS, guardActivityReply, type ActivityFact, type ActivityKind, type ActivityOrigin } from './activity-timeline';
+import {
+  ACTIVITY_KINDS, ACTIVITY_MAX_FACTS, ACTIVITY_ORIGINS, ACTIVITY_TTL_MS, activityPhaseFields, activityUntil, guardActivityReply,
+  type ActivityFact, type ActivityKind, type ActivityOrigin,
+} from './activity-timeline';
 
 const initialized = new WeakMap<object, Promise<void>>();
 const LEASE_MS = 90_000;
@@ -20,6 +23,11 @@ export const ensureActivitySchema = (db: SqlExecutor): Promise<void> => {
            scope TEXT PRIMARY KEY, token TEXT NOT NULL, expires_at INTEGER NOT NULL
          )`,
       ]) await db.prepare(sql).bind().run();
+      // T-56：舊表補欄；舊列 phase＝complete。新庫也走 ALTER，duplicate column 照 db.ts 的做法接住。
+      for (const column of ["phase TEXT NOT NULL DEFAULT 'complete'", 'until_at INTEGER']) {
+        try { await db.prepare(`ALTER TABLE role_activity_v1 ADD COLUMN ${column}`).bind().run(); }
+        catch (error) { if (!/duplicate column/i.test(String((error as Error)?.message || error))) throw error; }
+      }
     })();
     initialized.set(db, ready);
     void ready.catch(() => initialized.delete(db));
@@ -43,13 +51,14 @@ export async function activityEmissionId(origin: ActivityOrigin, id: string): Pr
 
 export async function readActivityFacts(db: SqlExecutor, scope: string, now: number): Promise<ActivityFact[]> {
   const { results } = await db.prepare(
-    `SELECT kind, origin, occurred_at FROM role_activity_v1
+    `SELECT kind, origin, occurred_at, phase, until_at FROM role_activity_v1
      WHERE scope = ? AND occurred_at BETWEEN ? AND ?
      ORDER BY occurred_at DESC, emission_id ASC, kind ASC LIMIT ?`,
   ).bind(scope, now - ACTIVITY_TTL_MS, now, ACTIVITY_MAX_FACTS)
-    .all<{ kind: ActivityKind; origin: ActivityOrigin; occurred_at: number }>();
+    .all<{ kind: ActivityKind; origin: ActivityOrigin; occurred_at: number; phase: string | null; until_at: number | null }>();
   return results.filter(f => ACTIVITY_KINDS.includes(f.kind) && ACTIVITY_ORIGINS.includes(f.origin))
-    .map(f => ({ kind: f.kind, origin: f.origin, at: f.occurred_at }));
+    .map(f => ({ kind: f.kind, origin: f.origin, at: f.occurred_at,
+      ...activityPhaseFields({ phase: f.phase, until: f.until_at }, f.occurred_at) }));
 }
 
 export async function tryAcquireActivityLease(db: SqlExecutor, scope: string, now: number): Promise<string | null> {
@@ -66,17 +75,25 @@ export async function releaseActivityLease(db: SqlExecutor, scope: string, token
   await db.prepare('DELETE FROM role_activity_lease_v1 WHERE scope = ? AND token = ?').bind(scope, token).run();
 }
 
-/** Reuse for App/Threads after those trusted senders are wired. Call only after confirmed send. */
+/** Reuse for App/Threads after those trusted senders are wired. Call only after confirmed send.
+ *  starting（T-56）：說了要去做的活動與預計結束時刻；同一則也說做完的以做完為準。 */
 export async function recordConfirmedActivities(
   db: SqlExecutor, scope: string, origin: ActivityOrigin,
   emissionId: string, kinds: readonly ActivityKind[], confirmedAt: number, leaseToken: string, leaseCheckedAt = confirmedAt,
+  starting: readonly { kind: ActivityKind; until: number }[] = [],
 ): Promise<void> {
   const safeKinds = [...new Set(kinds.filter(kind => ACTIVITY_KINDS.includes(kind)))];
-  if (safeKinds.length === 0) return;
-  const rows = safeKinds.map(() => 'SELECT ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM role_activity_lease_v1 WHERE scope = ? AND token = ? AND expires_at > ?)');
-  const values = safeKinds.flatMap(kind => [scope, emissionId, origin, kind, confirmedAt, scope, leaseToken, leaseCheckedAt]);
+  const entries: Array<{ kind: ActivityKind; phase: 'complete' | 'starting'; until: number | null }> = [
+    ...safeKinds.map(kind => ({ kind, phase: 'complete' as const, until: null })),
+    ...starting.filter((s, i) => ACTIVITY_KINDS.includes(s.kind) && !safeKinds.includes(s.kind)
+      && starting.findIndex(o => o.kind === s.kind) === i && activityPhaseFields({ phase: 'starting', until: s.until }, confirmedAt).phase)
+      .map(s => ({ kind: s.kind, phase: 'starting' as const, until: s.until })),
+  ];
+  if (entries.length === 0) return;
+  const rows = entries.map(() => 'SELECT ?, ?, ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM role_activity_lease_v1 WHERE scope = ? AND token = ? AND expires_at > ?)');
+  const values = entries.flatMap(e => [scope, emissionId, origin, e.kind, confirmedAt, e.phase, e.until, scope, leaseToken, leaseCheckedAt]);
   await db.prepare(
-    `INSERT OR IGNORE INTO role_activity_v1 (scope, emission_id, origin, kind, occurred_at) ${rows.join(' UNION ALL ')}`,
+    `INSERT OR IGNORE INTO role_activity_v1 (scope, emission_id, origin, kind, occurred_at, phase, until_at) ${rows.join(' UNION ALL ')}`,
   ).bind(...values).run();
 }
 
@@ -92,9 +109,13 @@ export async function pruneActivityTimeline(db: SqlExecutor, now: number): Promi
  */
 export async function prepareActivityPublication(
   db: SqlExecutor,
-  input: { scope: string; origin: ActivityOrigin; emissionId: string; draft: string; now: () => number; neutral?: string },
+  input: {
+    scope: string; origin: ActivityOrigin; emissionId: string; draft: string; now: () => number; neutral?: string;
+    /** 快照的原生日程換段時刻，決定進行中活動何時到期。 */
+    scheduleBoundaries?: readonly unknown[];
+  },
 ) {
-  const { scope, origin, emissionId, draft, now, neutral } = input;
+  const { scope, origin, emissionId, draft, now, neutral, scheduleBoundaries } = input;
   const at = now();
   const token = await tryAcquireActivityLease(db, scope, at);
   if (!token) return null;
@@ -104,9 +125,11 @@ export async function prepareActivityPublication(
     return {
       ...result, close,
       async confirm() {
-        if (!result.completed.length || !result.text) return;
+        if ((!result.completed.length && !result.starting.length) || !result.text) return;
+        const confirmedAt = now();
         await recordConfirmedActivities(db, scope, origin, await activityEmissionId(origin, emissionId),
-          result.completed, now(), token);
+          result.completed, confirmedAt, token, confirmedAt,
+          result.starting.map(kind => ({ kind, until: activityUntil(kind, confirmedAt, scheduleBoundaries) })));
       },
     };
   } catch (error) {

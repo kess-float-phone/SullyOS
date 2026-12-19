@@ -26,6 +26,7 @@ import { SESSION_SPACE_ID } from './userSpaces';
 export { buildLineSnapshotChar, type LineSnapshotCharacter } from './lineSnapshotProjection';
 import { buildLineListeningNow, type LineListeningNow } from './lineListeningNow';
 import { buildLineWeather, buildLineWeatherSource, type LineWeather, type LineWeatherSource } from './lineWeather';
+import { buildLineScheduleBoundaries } from './lineScheduleBoundaries';
 import {
   importLineOutbox,
   isLineOutboxCursor,
@@ -58,6 +59,8 @@ export interface LineSnapshotPayload {
   dialogueApi?: { baseUrl?: string; model?: string; temperature?: number; maxTokens?: number };
   thinkingActive?: boolean;
   scheduleText?: string;
+  /** T-56：今天原生日程各段的開始時刻（ms），Worker 用來決定角色「正在做」的事到幾點；沒有日程就不帶。 */
+  scheduleBoundaries?: number[];
   anniversaryHint?: string;
   innerState?: string;
   holidayReminder?: string;
@@ -209,14 +212,16 @@ export const buildLineSnapshot = async (
   listening: LineListeningNow | undefined = buildLineListeningNow(char.id),
   diaryKindIn?: 'notion' | 'feishu' | null,
   weatherIn?: LineWeather | null,
+  scheduleIn?: number[] | null,
 ): Promise<LineSnapshotPayload> => {
   const diaryKind = diaryKindIn === undefined ? readLineDiaryKind() : diaryKindIn ?? undefined;
-  const [scheduleText, anniversaryHint, replayTombstones, ownerDmPalace, weatherText] = await Promise.all([
+  const [scheduleText, anniversaryHint, replayTombstones, ownerDmPalace, weatherText, scheduleBoundaries] = await Promise.all([
     ContextBuilder.buildCurrentScheduleContext(char).catch(() => ''),
     ContextBuilder.todayAnniversaryHint(char.id).catch(() => ''),
     tombstones ?? readLineReplayTombstones(),
     palace ?? readOwnerDmPalaceNodes(char),
     weatherIn === undefined ? buildLineWeather(char.id) : weatherIn ?? undefined,
+    scheduleIn === undefined ? buildLineScheduleBoundaries(char) : scheduleIn ?? undefined,
   ]);
   const recentMessages: LineSnapshotPayload['recentMessages'] = [];
   const lastInteractionTs = Date.now();
@@ -259,6 +264,7 @@ export const buildLineSnapshot = async (
     ...(diaryKind ? { diaryKind } : {}),
     ...(weatherText ? { weatherText } : {}),
     ...(weatherSource ? { weatherSource } : {}),
+    ...(scheduleBoundaries ? { scheduleBoundaries } : {}),
     // 世界認知開關開啟才帶片段；關閉時 undefined、快照與現行一致。
     worldCognitionText: (() => {
       const linePrivate = buildWorldCognitionPrompt(char.worldCognition, 'line-private');
