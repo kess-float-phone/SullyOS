@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { applyUnclaimedLineReceiverExclusion, excludeLineMemoryReceipt, finishLineDerivedCommand, includeLineMemoryReceipt,
+import { applyUnclaimedLineReceiverExclusion, applyUnclaimedLineReceiverWithdrawal, excludeLineMemoryReceipt, finishLineDerivedCommand, includeLineMemoryReceipt,
   pendingLineDerivedCommands, pinLineDerivedRevision, receipts, receive, removeLineMemoryReceipt,
   restoreUnclaimedLineReceiverExclusion, retainLineMemoryReplayBackup } from './lineReceipts';
 import { spaceDatabaseName } from './userSpaces';
@@ -243,5 +243,47 @@ describe('T-53 guarded receiver restore', () => {
     expect(await restoreUnclaimedLineReceiverExclusion(local, restore)).toBe('needs-reconciliation');
     expect(await receipts(id)).toEqual([local]);
     expect(await queued(id)).toMatchObject([{ action: 'exclude' }]);
+  });
+});
+
+describe('T-53 guarded unclaimed receiver withdrawal', () => {
+  const otherScope = '3'.repeat(64);
+  it('records both existing tombstones, blocks replay and does not queue an outbound command', async () => {
+    const id = 't53-receiver-withdraw-1';
+    await receive(fixture(40), scope, id, binding);
+    await receive(fixture(41), scope, id, binding);
+    const [row, neighbor] = await receipts(id);
+    const origin = (await prepareLineDerivedCommand(row, 'delete'))!;
+    const withdrawal = { status: 'deleted', originKey: origin.key } as const;
+    expect(await applyUnclaimedLineReceiverWithdrawal(neighbor, withdrawal)).toBe('needs-reconciliation');
+    expect(await applyUnclaimedLineReceiverWithdrawal(row, withdrawal)).toBe('applied');
+    expect(await applyUnclaimedLineReceiverWithdrawal(row, withdrawal)).toBe('unchanged');
+    expect(await receive(fixture(40), scope, id, binding)).toMatchObject({ deleted: true });
+    expect(await receive(fixture(40), otherScope, id, 'fixture-rebinding')).toMatchObject({ deleted: true });
+    expect(await receipts(id)).toEqual([neighbor]);
+    expect(await queued(id)).toEqual([]);
+  });
+
+  it('defers an existing replay and does not overwrite a pending local choice', async () => {
+    const id = 't53-receiver-withdraw-2';
+    await receive(fixture(42), scope, id, binding);
+    await receive(fixture(42), otherScope, id, 'fixture-rebinding');
+    const before = await receipts(id);
+    const row = before.find(item => item.scope === scope)!;
+    const origin = (await prepareLineDerivedCommand(row, 'delete'))!;
+    expect(await applyUnclaimedLineReceiverWithdrawal(row, { status: 'deleted', originKey: origin.key }))
+      .toBe('needs-reconciliation');
+    expect(await receipts(id)).toEqual(before);
+    const local = 't53-receiver-withdraw-3';
+    await receive(fixture(43), scope, local, binding);
+    const [initial] = await receipts(local);
+    await excludeLineMemoryReceipt(initial, options);
+    await includeLineMemoryReceipt((await receipts(local))[0], options);
+    const [pending] = await queued(local);
+    const [fresh] = await receipts(local);
+    expect(await applyUnclaimedLineReceiverWithdrawal(fresh, { status: 'deleted', originKey: pending.key }))
+      .toBe('needs-reconciliation');
+    expect(await receipts(local)).toEqual([fresh]);
+    expect(await queued(local)).toEqual([pending]);
   });
 });

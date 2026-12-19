@@ -357,6 +357,13 @@ export function discardPendingLineMemoryReceipts(charId?: string, resumeAt?: num
   });
 }
 
+function recordReceiptDeletion(store: IDBObjectStore, row: Receipt, tombstoneKey: string) {
+  const deleted = store.transaction.objectStore('deletedReceiptIds');
+  deleted.put(true, tombstoneKey);
+  if (row.replayFingerprint) deleted.put(true, row.replayFingerprint);
+  store.delete(row.key);
+}
+
 export async function removeLineMemoryReceipt(job: Receipt, options?: { stageDerivedCommand: true }) {
   const tombstoneKey = await tombstoneId(job.key);
   const command = options && await prepareLineDerivedCommand(job, 'delete');
@@ -370,10 +377,7 @@ export async function removeLineMemoryReceipt(job: Receipt, options?: { stageDer
         store.transaction.abort();
         return;
       }
-      const deleted = store.transaction.objectStore('deletedReceiptIds');
-      deleted.put(true, tombstoneKey);
-      if (row.replayFingerprint) deleted.put(true, row.replayFingerprint);
-      store.delete(job.key);
+      recordReceiptDeletion(store, row, tombstoneKey);
       stageLineDerivedCommand(store.transaction, command);
       finish();
     };
@@ -560,6 +564,56 @@ export async function applyUnclaimedLineReceiverExclusion(job: Receipt, decision
             finish('applied');
           });
         });
+      };
+    };
+  });
+}
+
+/** Apply an observed permanent withdrawal only where the inbox proves no
+ * native import ever started and no existing replay needs import-lock cleanup. */
+export async function applyUnclaimedLineReceiverWithdrawal(job: Receipt,
+    decision: { status: 'deleted'; originKey: string }):
+  Promise<'applied' | 'unchanged' | 'needs-reconciliation'> {
+  if (decision.status !== 'deleted' || job.attempts !== 0 || job.nodes?.length || job.pairedFingerprint)
+    return 'needs-reconciliation';
+  const origin = await prepareLineDerivedEventOrigin(job);
+  const fingerprint = job.replayFingerprint;
+  if (!origin || origin.key !== decision.originKey || !fingerprint) return 'needs-reconciliation';
+  const hash = await tombstoneId(job.key);
+  return transaction<'applied' | 'unchanged' | 'needs-reconciliation'>((store, finish) => {
+    const found = store.get(job.key);
+    found.onsuccess = () => {
+      const row = found.result as Receipt | undefined;
+      if (!row) {
+        const deleted = store.transaction.objectStore('deletedReceiptIds');
+        const scoped = deleted.get(hash);
+        const stable = deleted.get(fingerprint);
+        stable.onsuccess = () => finish(scoped.result === true && stable.result === true ? 'unchanged' : 'needs-reconciliation');
+        return;
+      }
+      const untouched = row.state === 'pending' && row.derivedReviewRevision === undefined && !row.derivedReceiverExclusion;
+      const receiverExcluded = row.state === 'opted_out' && !!row.derivedReceiverExclusion?.replayRevisions
+        && row.derivedReceiverExclusion.localRevision === row.derivedReviewRevision;
+      if ((!untouched && !receiverExcluded) || row.state !== job.state || !sameDerivedOrigin(row, job) ||
+          row.replayFingerprint !== fingerprint || row.pairedFingerprint || row.attempts !== 0 || row.nodes?.length ||
+          row.outboxId !== job.outboxId || row.derivedReviewRevision !== job.derivedReviewRevision)
+        return finish('needs-reconciliation');
+      const queue = store.transaction.objectStore(DERIVED_COMMANDS_STORE).get(origin.key);
+      queue.onsuccess = () => {
+        if (queue.result) return finish('needs-reconciliation');
+        const scan = store.index('charId').openCursor(row.charId);
+        scan.onsuccess = () => {
+          const cursor = scan.result;
+          if (cursor) {
+            const other = cursor.value as Receipt;
+            if (other.key !== row.key && other.replayFingerprint === fingerprint)
+              return finish('needs-reconciliation');
+            cursor.continue();
+            return;
+          }
+          recordReceiptDeletion(store, row, hash);
+          finish('applied');
+        };
       };
     };
   });
