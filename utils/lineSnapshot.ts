@@ -354,8 +354,14 @@ export const uploadCurrentLineSnapshot = async (
 
 const legacyProtocol = 'owner-text-v1';
 
+/** 這台裝置還沒保存舊 LINE 紀錄，而 Worker 已過切換時間：先保存再同步。 */
+class LegacySealNeeded extends Error {}
+
+/**
+ * 把舊版拉回私聊的 LINE 副本原樣搬到唯讀保存區（同一筆資料庫交易，失敗就全部不動）。
+ * 期間鎖住這個角色的記憶整理，跨分頁也只有一邊能做，所以不需要她先開手動維護。
+ */
 export async function migrateLegacyLineMirrors(config: LineChannelConfig, characterId: string) {
-  const { readMaintenanceSettings } = await import('./memoryPalace/maintenanceMode');
   const { lockMemoryForTurnRevision } = await import('./memoryPalace/pipeline');
   const headers = lineAuthHeaders(config);
   const url = config.workerUrl.trim().replace(/\/+$/, '');
@@ -364,10 +370,10 @@ export async function migrateLegacyLineMirrors(config: LineChannelConfig, charac
   const binding = bindingVersion();
   const current = () => {
     const live = loadLineChannel();
-    return readMaintenanceSettings().enabled && config.enabled && live.enabled && live.characterId === characterId &&
+    return config.enabled && live.enabled && live.characterId === characterId &&
       live.workerUrl === url && live.token === config.token.trim() && bindingVersion() === binding;
   };
-  if (!current()) throw Error('請先確認 LINE 綁定並開啟記憶宮殿手動維護');
+  if (!current()) throw Error('LINE 綁定已變更，或 LINE 已停用；沒有改動本機資料');
   return navigator.locks.request(lineImportLock(SESSION_SPACE_ID, characterId), async () => {
     const unlock = lockMemoryForTurnRevision(characterId);
     if (!unlock) throw Error('正在整理記憶，尚未移動任何舊資料');
@@ -444,6 +450,20 @@ export const syncLineMessages = async (
   characterId: string,
   since = 0,
 ): Promise<{ pulled: number; saved: number; excluded: number }> => {
+  try {
+    return await pullLineMessages(config, characterId, since);
+  } catch (error) {
+    if (!(error instanceof LegacySealNeeded)) throw error;
+    await migrateLegacyLineMirrors(config, characterId);
+    return pullLineMessages(config, characterId, since);
+  }
+};
+
+const pullLineMessages = async (
+  config: LineChannelConfig,
+  characterId: string,
+  since: number,
+): Promise<{ pulled: number; saved: number; excluded: number }> => {
   const headers = lineAuthHeaders(config);
   if (!config.workerUrl.trim() || !headers) throw new Error('请先填 Worker 地址和 LINE_WORKER_TOKEN');
   if (!characterId) throw new Error('请先绑定角色');
@@ -452,7 +472,7 @@ export const syncLineMessages = async (
   const version = bindingVersion();
   const migration = await readLineLegacyCutover(characterId);
   const protocol = migration ? LINE_CUTOVER_PROTOCOL : legacyProtocol;
-  if (migration && migration.binding !== version) throw Error('遷移綁定已變更；先核對保存收據，停止同步');
+  if (migration && migration.binding !== version) throw Error('遷移綁定已變更。請在「舊 LINE 紀錄」按一次「保存舊 LINE 紀錄」，再同步');
   const current = () => {
     const live = loadLineChannel();
     return config.enabled && config.characterId === characterId && live.enabled && live.characterId === characterId
@@ -476,12 +496,17 @@ export const syncLineMessages = async (
     try {
       const probe = await fetch(`${endpoint}/binding?${new URLSearchParams({ characterId, memory: other })}`,
         { headers, cache: 'no-store', redirect: 'error' });
-      if (probe.ok && (await probe.json())?.protocol === other) {
+      const body = probe.ok ? await probe.json() : null;
+      if (body?.protocol === other) {
+        if (!migration && body.serverTime > body.cutover) throw new LegacySealNeeded();
         return migration
           ? `LINE Worker 少了切換時間設定，同步已停止、沒有改動資料。請在 Worker 把 LINE_MEMORY_CUTOVER_MS 設回 ${migration.cutoff}（這台裝置遷移時記下的時間），LINE_MEMORY_GENERATION 維持遷移時的值`
-          : 'LINE Worker 已設切換時間，但這台裝置還沒保存舊 LINE 紀錄。請先在「舊 LINE 記憶遷移」完成保存再同步';
+          : 'LINE Worker 的切換時間還沒到，時間到後會自動保存舊 LINE 紀錄並同步';
       }
-    } catch { /* fall through to the generic message */ }
+    } catch (error) {
+      if (error instanceof LegacySealNeeded) throw error;
+      // Otherwise fall through to the generic message.
+    }
     return 'LINE Worker 尚未啟用可信私訊協議（409）：請確認 Worker 已設 LINE_MEMORY_GENERATION，且切換時間設定與這台裝置一致';
   };
   // A legacy GET can have side effects. Probe a dedicated non-consuming route first.

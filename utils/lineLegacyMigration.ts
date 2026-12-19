@@ -37,13 +37,19 @@ export async function readLineLegacyCutover(charId: string): Promise<Receipt | u
     return entry;
 }
 
+/** 舊版從 LINE 拉回私聊的副本。角色從 App 發去 LINE 的、在 LINE 上用原生功能留下的提示／卡片
+ *  也標 source: 'line'，但那是 App 自己的訊息，不搬移、不擋同步。 */
+export const isLegacyLineMirror = (row: Message): boolean => row.metadata?.source === 'line'
+    && !row.groupId && row.metadata.linePush !== true && !row.metadata.lineAction;
+
 const singleKeys = new Set(['messageId', 'sourceMessageId', 'anchorMessageId', 'lastMessageId']);
 const listKeys = new Set(['messageIds', 'sourceMessageIds', 'basisMessageIds']);
 function linksAny(row: any, removed: Set<number>, visited = new WeakSet<object>()): boolean {
     if (!row || typeof row !== 'object' || visited.has(row)) return false;
     visited.add(row);
     if (row.replyTo && removed.has(row.replyTo.id)) return true;
-    if (Number.isSafeInteger(row.sourceStartMessageId) && Number.isSafeInteger(row.sourceEndMessageId)
+    // 群聊話題盒的起訖編號和私聊共用流水號，範圍蓋到不等於引用：舊副本都是私聊。
+    if (!row.groupId && Number.isSafeInteger(row.sourceStartMessageId) && Number.isSafeInteger(row.sourceEndMessageId)
         && [...removed].some(id => id >= row.sourceStartMessageId && id <= row.sourceEndMessageId)) return true;
     return Object.entries(row).some(([key, item]) =>
         (singleKeys.has(key) && typeof item === 'number' && removed.has(item)) ||
@@ -51,7 +57,7 @@ function linksAny(row: any, removed: Set<number>, visited = new WeakSet<object>(
         (item && typeof item === 'object' && !ArrayBuffer.isView(item) && linksAny(item, removed, visited)));
 }
 
-/** Atomically move historical mirrors. Never runs on upgrade or ordinary sync. */
+/** Atomically move historical mirrors. Runs once, when a sync first meets a Worker past its cutover. */
 export async function sealLineLegacyMirrors(charId: string, cutover: Cutover, isCurrent: () => boolean) {
     const db = await openDB();
     const parents = ['messages', 'characters', 'memory_nodes', 'topic_boxes', 'event_boxes', 'anticipations',
@@ -70,7 +76,7 @@ export async function sealLineLegacyMirrors(charId: string, cutover: Cutover, is
             valueOf(messages.index('charId').getAll(charId)) as Promise<Message[]>,
         ]);
         if (!character || !isCurrent()) throw Error('LINE 綁定或角色已變更');
-        const mirrors = ownMessages.filter(row => row.metadata?.source === 'line');
+        const mirrors = ownMessages.filter(isLegacyLineMirror);
         if (prior) {
             if (prior.version !== 1 || prior.cutoff !== cutover.cutoff || mirrors.length)
                 throw Error('LINE 保存收據與綁定不符，或切換後仍有舊版寫入');
@@ -89,7 +95,7 @@ export async function sealLineLegacyMirrors(charId: string, cutover: Cutover, is
                 const table = tx.objectStore(store);
                 return valueOf(table.getAll());
             }));
-            if (references.flat().some(row => row.metadata?.source !== 'line' && linksAny(row, removed)))
+            if (references.flat().some(row => !removed.has(row.id) && linksAny(row, removed)))
                 throw Error('舊 LINE 鏡像仍被其他記錄直接引用，尚未搬移；請先離線核對引用');
         }
         if (!isCurrent()) throw Error('LINE 綁定已變更，尚未保存');
@@ -118,7 +124,7 @@ export async function hasLegacyLineMirror(charId: string) {
     req.onsuccess = () => {
       const cursor = req.result;
       if (!cursor) return resolve(false);
-      if (cursor.value.metadata?.source === 'line') return resolve(true);
+      if (isLegacyLineMirror(cursor.value)) return resolve(true);
       cursor.continue();
     };
   });
