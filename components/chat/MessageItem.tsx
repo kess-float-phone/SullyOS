@@ -4,6 +4,7 @@ import { renderContent } from './renderChatText';
 import { ChatLocationPin } from './ChatLocationPin';
 import { SullyHelpCard } from './SullyHelpCard';
 import ListenPickCard from './ListenPickCard';
+import ListenOfferCard from './ListenOfferCard';
 import { BUILTIN_SULLY_ID } from '../../utils/sullyIdentity';
 import { avatarDecorationImageStyle, isAnniversaryFrame } from '../../utils/anniversaryGifts';
 
@@ -1925,6 +1926,11 @@ const MessageItem = React.memo(({
     if (m.type === 'music_card' && m.metadata?.intent === 'pick') {
         return commonLayout(<ListenPickCard charId={m.charId} charName={charName}
             inviteAt={typeof m.metadata?.inviteAt === 'number' ? m.metadata.inviteAt : undefined} />);
+    }
+
+    if (m.type === 'music_card' && m.metadata?.intent === 'offer' && m.metadata?.track?.videoId) {
+        return commonLayout(<ListenOfferCard messageId={m.id} charId={m.charId} charName={charName}
+            track={m.metadata.track} declined={m.metadata.offerDeclined === true} />);
     }
 
     if (m.type === 'music_card' && m.metadata?.song) {

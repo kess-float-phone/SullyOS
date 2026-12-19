@@ -184,14 +184,14 @@ const burst = buildLineCharacterRequest(snapshot, [
 { role: 'user', content: '第三句'},
 ], { burstCount: 3 });
 const burstSystem = String(burst[0].content);
-expect(burstSystem).toContain('一次连发了好几则讯息');
-expect(burstSystem).toContain('一次统一回覆');
+expect(burstSystem).toContain('一次連發了好幾則訊息');
+expect(burstSystem).toContain('一次統一回覆');
 expect(burst.filter(m => m.role === 'user').slice(-3).map(m => m.content)).toEqual(['第一句', '第二句', '第三句']);
 const single = buildLineCharacterRequest(snapshot, [
 ...history.map(m => ({ role: m.role, content: m.content})),
 { role: 'user', content: '在嗎'},
 ]);
-expect(String(single[0].content)).not.toContain('一次连发了好几则讯息');
+expect(String(single[0].content)).not.toContain('一次連發了好幾則訊息');
 });
 
 it('簡短＋群組：私訊與群組都教「回得像真人傳訊息一樣短」；群組改成群組版教法', () => {

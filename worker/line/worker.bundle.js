@@ -211,6 +211,8 @@ var newClaimId = () => {
   return `claim-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 };
 var ensuredDbs = /* @__PURE__ */ new WeakMap();
+var UNSET_MEMORY_EPOCH = "0".repeat(32);
+var rowTarget = "COALESCE(target_id, user_id)";
 var ensureSchema = async (db) => {
   if (ensuredDbs.has(db)) return;
   for (const statement of SCHEMA_STATEMENTS) {
@@ -243,7 +245,6 @@ var ensureSchema = async (db) => {
       if (!/duplicate column/i.test(String(error?.message || error))) throw error;
     }
   }
-  await db.prepare(`UPDATE line_inbox SET target_id = user_id WHERE target_id IS NULL`).bind().run();
   try {
     await db.prepare("ALTER TABLE line_sync_outbox ADD COLUMN audience TEXT").bind().run();
   } catch (error) {
@@ -252,10 +253,6 @@ var ensureSchema = async (db) => {
   await db.prepare(
     `CREATE INDEX IF NOT EXISTS idx_line_inbox_processing ON line_inbox(status, claim_expires_at) WHERE status = 'processing'`
   ).bind().run();
-  await db.prepare(
-    `INSERT OR IGNORE INTO line_bot_config (id, owner_user_id, whitelist, character_id, enabled, updated_at)
-     VALUES ('default', NULL, '[]', NULL, 1, ?)`
-  ).bind(Date.now()).run();
   for (const column of [
     "line_bot_config ADD COLUMN memory_epoch TEXT",
     "line_sync_outbox ADD COLUMN memory_text TEXT",
@@ -271,7 +268,10 @@ var ensureSchema = async (db) => {
       if (!/duplicate column/i.test(String(error))) throw error;
     }
   }
-  await db.prepare("UPDATE line_bot_config SET memory_epoch = lower(hex(randomblob(16))) WHERE memory_epoch IS NULL").bind().run();
+  await db.prepare(
+    `INSERT OR IGNORE INTO line_bot_config (id, owner_user_id, whitelist, character_id, enabled, updated_at, memory_epoch)
+     VALUES ('default', NULL, '[]', NULL, 1, ?, lower(hex(randomblob(16))))`
+  ).bind(Date.now()).run();
   ensuredDbs.set(db, true);
 };
 var getBotConfig = async (db) => {
@@ -287,7 +287,7 @@ var getBotConfig = async (db) => {
     whitelist = [];
   }
   return {
-    memory_epoch: row.memory_epoch,
+    memory_epoch: row.memory_epoch ?? UNSET_MEMORY_EPOCH,
     owner_user_id: row.owner_user_id ?? null,
     whitelist,
     character_id: row.character_id ?? null,
@@ -473,7 +473,7 @@ var setBurstId = async (db, id, claimId, burstId, nowMs4) => {
 var listPendingBurstChainCandidates = async (db, targetId, anchorTs, windowMs, limit = 10) => {
   const { results } = await db.prepare(
     `SELECT * FROM line_inbox
-     WHERE target_id = ? AND status = 'pending' AND event_type = 'message'
+     WHERE ${rowTarget} = ? AND status = 'pending' AND event_type = 'message'
        AND reply_attempts < ?
        AND event_timestamp_ms >= ?
      ORDER BY event_timestamp_ms ASC LIMIT ?`
@@ -483,7 +483,7 @@ var listPendingBurstChainCandidates = async (db, targetId, anchorTs, windowMs, l
 var hasRecentGroupActivity = async (db, targetId, ts, windowMs) => {
   const row = await db.prepare(
     `SELECT id FROM line_inbox
-     WHERE target_id = ? AND status IN ('pending', 'processing', 'done')
+     WHERE ${rowTarget} = ? AND status IN ('pending', 'processing', 'done')
        AND event_timestamp_ms >= ? AND event_timestamp_ms <= ?
      LIMIT 1`
   ).bind(targetId, ts - windowMs, ts + windowMs).first();
@@ -1429,6 +1429,9 @@ var MENTION_NAMES = ["\u590F\u4EE5\u665D", "\u590F\u4EE5\u663C", "\u4EE5\u665D",
 function mentionsHim(text) {
   if (!text) return false;
   return MENTION_NAMES.some((name) => text.includes(name));
+}
+function mentionsBot(event) {
+  return mentionsHim(event.text) || !!event.raw?.message?.mention?.mentionees?.some((m) => m?.isSelf === true);
 }
 var SENTENCE_END = /* @__PURE__ */ new Set(["\u3002", "\uFF01", "\uFF1F", "!", "?", "\uFF1B", ";", "\u2026", "\n"]);
 var PAUSE_MARK = /* @__PURE__ */ new Set(["\uFF0C", ",", "\u3001", "\uFF1A", ":", "\uFF1B", ";"]);
@@ -3193,25 +3196,6 @@ function apiErrorMessage(body, fallback2) {
   const msg = body?.error?.message || body?.error_message || body?.message;
   return typeof msg === "string" && msg.trim() ? msg.slice(0, 500) : fallback2;
 }
-function apiErrorDetail(body, httpStatus, fallback2) {
-  const e = body?.error ?? {};
-  const raw = typeof e.message === "string" && e.message.trim() ? e.message : typeof body?.error_message === "string" && body.error_message.trim() ? body.error_message : typeof body?.message === "string" && body.message.trim() ? body.message : fallback2;
-  const detail = { httpStatus, message: raw.slice(0, 500) };
-  if (typeof e.code === "number") detail.code = e.code;
-  if (typeof e.error_subcode === "number") detail.error_subcode = e.error_subcode;
-  if (typeof e.error_user_title === "string") detail.error_user_title = e.error_user_title;
-  if (typeof e.error_user_msg === "string") detail.error_user_msg = e.error_user_msg;
-  if (typeof body?.fbtrace_id === "string") detail.fbtrace_id = body.fbtrace_id;
-  return detail;
-}
-var MetaApiError = class extends Error {
-  detail;
-  constructor(prefix, detail) {
-    super(`${prefix}\uFF1A${detail.message}`);
-    this.name = "MetaApiError";
-    this.detail = detail;
-  }
-};
 async function listHerRecentThreadsPosts(db, limit = 5) {
   const { results } = await db.prepare(
     `SELECT id, text, media_type, permalink, posted_at FROM threads_posts
@@ -3374,6 +3358,7 @@ async function tokenStatus(env, account) {
   return { account, configured: true, source: fromD1 ? "d1" : "secret", expiresAt, status };
 }
 async function buildAuthorizeUrl(env, account, redirectUri, includePublic = false) {
+  if (account !== "her") throw new Error("Threads \u5916\u90E8\u552F\u8B80\uFF0C\u4E0D\u6388\u6B0A\u767C\u5E03\u5E33\u865F\u3002");
   if (!env.THREADS_APP_ID) throw new Error("THREADS_APP_ID \u672A\u8A2D\u5B9A\uFF08Worker Secret\uFF09");
   const state = crypto.randomUUID();
   await stateSet(env.DB, `oauth_state_${state}`, JSON.stringify({ account, createdAt: nowMs(), epoch: await tokenEpoch(env.DB, account) }));
@@ -3399,6 +3384,7 @@ async function consumeOAuthState(db, state) {
   }
 }
 async function exchangeCodeForLongLivedToken(env, account, code, redirectUri, requestEpoch) {
+  if (account !== "her") throw new Error("Threads \u5916\u90E8\u552F\u8B80\uFF0C\u4E0D\u6388\u6B0A\u767C\u5E03\u5E33\u865F\u3002");
   if (!env.THREADS_APP_ID || !env.THREADS_APP_SECRET) {
     throw new Error("THREADS_APP_ID / THREADS_APP_SECRET \u672A\u8A2D\u5B9A\uFF08Worker Secret\uFF09");
   }
@@ -3442,7 +3428,7 @@ async function exchangeCodeForLongLivedToken(env, account, code, redirectUri, re
 }
 async function refreshLongLivedToken(env, account) {
   const epoch = await tokenEpoch(env.DB, account);
-  if (account === "him" && !isThreadsPublishEnabled(env)) return { refreshed: false, expiresAt: null, reason: "publish_disabled" };
+  if (account === "him") return { refreshed: false, expiresAt: null, reason: "publish_disabled" };
   const token = await resolveToken(env, account);
   if (!token || await tokenEpoch(env.DB, account) !== epoch) return { refreshed: false, expiresAt: null, reason: "no_token" };
   const keys = tokenStateKeys(account);
@@ -3646,32 +3632,8 @@ async function pullConfiguredPublicProfile(env, token, epoch) {
   await changeState(env, [[publicStatusKey, JSON.stringify({ username, status })]], "her", epoch);
   return { pulled: posts.length, inserted: inserted.length };
 }
-function splitTextForThread(text) {
-  const trimmed = text.trim();
-  if (!trimmed) return [];
-  const chars = [...trimmed];
-  if (chars.length <= THREADS_MAX_CHARS) return [trimmed];
-  const parts = [];
-  let rest = trimmed;
-  while ([...rest].length > THREADS_MAX_CHARS) {
-    const slice = [...rest].slice(0, THREADS_MAX_CHARS).join("");
-    let cut = -1;
-    for (const sep of ["\n", "\u3002", "\uFF01", "\uFF1F", "!", "?", ".", "\uFF1B", ";", "\uFF0C", ","]) {
-      const idx = slice.lastIndexOf(sep);
-      if (idx >= THREADS_MAX_CHARS - 120) {
-        cut = idx + 1;
-        break;
-      }
-    }
-    if (cut <= 0) cut = THREADS_MAX_CHARS;
-    parts.push([...rest].slice(0, cut).join("").trim());
-    rest = [...rest].slice(cut).join("").trim();
-  }
-  if (rest) parts.push(rest);
-  return parts.filter(Boolean);
-}
-function isThreadsPublishEnabled(env) {
-  return env.THREADS_PUBLISH_ENABLED === "true";
+function isThreadsPublishEnabled(_env) {
+  return false;
 }
 async function getPublishingProfile(token) {
   const res = await threadsFetch("/me?fields=id,username", { token, signal: AbortSignal.timeout(3e3) });
@@ -3688,143 +3650,6 @@ async function readPublishingProfile(env) {
   const profile = await getPublishingProfile(token);
   await changeState(env, [["him_username", profile.username]], "him", epoch);
   return await tokenEpoch(env.DB, "him") === epoch ? profile : null;
-}
-async function countTodayPublished(db) {
-  const startOfDayUtc = Date.UTC((/* @__PURE__ */ new Date()).getUTCFullYear(), (/* @__PURE__ */ new Date()).getUTCMonth(), (/* @__PURE__ */ new Date()).getUTCDate());
-  const row = await db.prepare(
-    "SELECT COUNT(*) AS n FROM threads_outbox WHERE status = 'done' AND created_at >= ?"
-  ).bind(startOfDayUtc).first();
-  return row?.n ?? 0;
-}
-async function createContainer(env, userId, token, text, replyToId) {
-  const body = { media_type: "TEXT", text };
-  if (replyToId) body.reply_to_id = replyToId;
-  const res = await threadsFetch(`/${userId}/threads`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-    token
-  });
-  if (res.status !== 200 || !res.body?.id) {
-    throw new MetaApiError("\u5EFA\u5BB9\u5668\u5931\u6557", apiErrorDetail(res.body, res.status, `HTTP ${res.status}`));
-  }
-  return String(res.body.id);
-}
-async function publishContainer(env, userId, token, containerId) {
-  const res = await threadsFetch(`/${userId}/threads_publish`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ creation_id: containerId }),
-    token
-  });
-  if (res.status !== 200 || !res.body?.id) {
-    throw new MetaApiError("\u767C\u5E03\u5931\u6557", apiErrorDetail(res.body, res.status, `HTTP ${res.status}`));
-  }
-  return { id: String(res.body.id), permalink: res.body.permalink ? String(res.body.permalink) : void 0 };
-}
-var CONTAINER_POLL_INTERVAL_MS = 1e3;
-var CONTAINER_MAX_WAIT_MS = 1e4;
-async function waitForContainerReady(env, token, containerId, opts) {
-  const pollIntervalMs = opts?.pollIntervalMs ?? CONTAINER_POLL_INTERVAL_MS;
-  const maxWaitMs = opts?.maxWaitMs ?? CONTAINER_MAX_WAIT_MS;
-  const started = Date.now();
-  for (; ; ) {
-    const res = await threadsFetch(`/${containerId}?fields=id,status,error_message`, { token });
-    if (res.status !== 200) {
-      throw new MetaApiError("\u67E5\u5BB9\u5668\u72C0\u614B\u5931\u6557", apiErrorDetail(res.body, res.status, `HTTP ${res.status}`));
-    }
-    const status = typeof res.body?.status === "string" ? res.body.status : "";
-    console.log(`[threads] container ${containerId} status: ${status || "(unknown)"}`);
-    if (status === "FINISHED" || status === "PUBLISHED") return status;
-    if (status === "ERROR" || status === "EXPIRED") {
-      throw new MetaApiError("\u5BB9\u5668\u72C0\u614B\u7570\u5E38", apiErrorDetail(res.body, res.status, `\u5BB9\u5668\u72C0\u614B ${status}`));
-    }
-    if (Date.now() - started + pollIntervalMs > maxWaitMs) {
-      throw new Error(`\u5BB9\u5668 ${containerId} \u7B49\u5F85\u903E\u6642\uFF08${maxWaitMs}ms\uFF09\uFF0C\u6700\u5F8C\u72C0\u614B\uFF1A${status || "\u672A\u77E5"}`);
-    }
-    await new Promise((r) => setTimeout(r, pollIntervalMs));
-  }
-}
-async function publishPost(env, opts) {
-  if (!isThreadsPublishEnabled(env)) throw new Error("Threads \u767C\u5E03\u672A\u555F\u7528");
-  const epoch = await tokenEpoch(env.DB, "him");
-  const token = await resolveToken(env, "him");
-  if (!token || await tokenEpoch(env.DB, "him") !== epoch) throw new Error("\u4ED6\u7684 token \u672A\u8A2D\u5B9A\uFF1A\u5148\u8D70 OAuth \u6388\u6B0A\uFF08\u898B docs/threads-setup.md\uFF09");
-  const parts = splitTextForThread(opts.text);
-  if (parts.length === 0) throw new Error("\u6587\u6848\u70BA\u7A7A\uFF0C\u4E0D\u767C\u6587");
-  if (opts.replyToId) {
-    const target = await env.DB.prepare("SELECT replied FROM threads_posts WHERE id = ?").bind(opts.replyToId).first();
-    if (target && target.replied === 1) throw new Error(`\u5DF2\u56DE\u8986\u904E\u8CBC\u6587 ${opts.replyToId}\uFF0C\u4E0D\u518D\u91CD\u8907\u7559\u8A00`);
-  }
-  if (await countTodayPublished(env.DB) >= THREADS_DAILY_PUBLISH_CAP) {
-    throw new Error(`\u4ECA\u65E5\u5DF2\u767C ${THREADS_DAILY_PUBLISH_CAP} \u5247\uFF08\u7B2C\u4E00\u968E\u6BB5\u8EDF\u4E0A\u9650\uFF09\uFF0C\u4E0D\u518D\u767C\u6587`);
-  }
-  const taskId = opts.taskId ?? `pub_${uuid()}`;
-  const existing = await env.DB.prepare("SELECT * FROM threads_outbox WHERE id = ?").bind(taskId).first();
-  if (existing && existing.status === "done" && existing.published_id) {
-    return { taskId, publishedIds: [String(existing.published_id)], permalinks: [existing.permalink ?? void 0] };
-  }
-  const { id: userId, username } = await getPublishingProfile(token);
-  await changeState(env, [["him_username", username]], "him", epoch);
-  if (!existing) {
-    await env.DB.prepare(
-      `INSERT OR IGNORE INTO threads_outbox (id, kind, text, reply_to_id, status, container_id, published_id, permalink, attempts, error, created_at, updated_at) VALUES (?, ?, ?, ?, 'pending', NULL, NULL, NULL, 0, NULL, ?, ?)`
-    ).bind(taskId, opts.replyToId ? "reply" : "post", opts.text, opts.replyToId ?? null, nowMs(), nowMs()).run();
-  }
-  const publishedIds = [];
-  const permalinks = [];
-  let replyTo = opts.replyToId ?? null;
-  try {
-    for (let i = 0; i < parts.length; i++) {
-      const part = parts[i];
-      if (await tokenEpoch(env.DB, "him") !== epoch) throw new Error("Threads \u767C\u5E03\u5E33\u865F\u5DF2\u89E3\u9664\u9023\u7D50\u3002");
-      if (parts.length === 1 && !replyTo) {
-        const res = await threadsFetch(`/${userId}/threads`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ media_type: "TEXT", text: part, auto_publish_text: true }),
-          token
-        });
-        if (res.status !== 200 || !res.body?.id) {
-          throw new MetaApiError("\u767C\u6587\u5931\u6557", apiErrorDetail(res.body, res.status, `HTTP ${res.status}`));
-        }
-        publishedIds.push(String(res.body.id));
-        permalinks.push(res.body.permalink ? String(res.body.permalink) : void 0);
-      } else {
-        const containerId = await createContainer(env, userId, token, part, replyTo);
-        await env.DB.prepare(
-          "UPDATE threads_outbox SET container_id = ?, updated_at = ? WHERE id = ?"
-        ).bind(containerId, nowMs(), taskId).run();
-        await waitForContainerReady(env, token, containerId);
-        if (await tokenEpoch(env.DB, "him") !== epoch) throw new Error("Threads \u767C\u5E03\u5E33\u865F\u5DF2\u89E3\u9664\u9023\u7D50\u3002");
-        const pub = await publishContainer(env, userId, token, containerId);
-        publishedIds.push(pub.id);
-        permalinks.push(pub.permalink);
-        replyTo = pub.id;
-      }
-    }
-  } catch (e) {
-    const message = e instanceof Error ? e.message : String(e);
-    const detail = e instanceof MetaApiError ? e.detail : void 0;
-    const stored = detail ? JSON.stringify({ message, ...detail }).slice(0, 2e3) : message.slice(0, 500);
-    await env.DB.prepare(
-      `UPDATE threads_outbox SET status = 'failed', error = ?, attempts = attempts + 1, updated_at = ? WHERE id = ?`
-    ).bind(stored, nowMs(), taskId).run();
-    throw e;
-  }
-  await env.DB.prepare(
-    `UPDATE threads_outbox SET status = 'done', published_id = ?, permalink = ?, attempts = attempts + 1, updated_at = ? WHERE id = ?`
-  ).bind(publishedIds[publishedIds.length - 1], permalinks[permalinks.length - 1] ?? null, nowMs(), taskId).run();
-  if (opts.replyToId && publishedIds.length > 0) {
-    await env.DB.prepare("UPDATE threads_posts SET replied = 1, reply_id = ? WHERE id = ?").bind(publishedIds[publishedIds.length - 1], opts.replyToId).run();
-  }
-  for (let i = 0; i < publishedIds.length; i++) {
-    await env.DB.prepare(
-      `INSERT OR IGNORE INTO threads_posts (id, account, username, text, media_type, media_url, permalink, posted_at, replied, reply_id, created_at) VALUES (?, 'him', ?, ?, 'TEXT', NULL, ?, ?, 0, NULL, ?)`
-    ).bind(publishedIds[i], username, parts[i], permalinks[i] ?? "", nowMs(), nowMs()).run();
-  }
-  await stateSet(env.DB, "last_publish_at", String(nowMs()));
-  return { taskId, publishedIds, permalinks };
 }
 async function runThreadsCron(env) {
   await ensureThreadsSchema(env.DB);
@@ -3879,8 +3704,8 @@ async function handleThreadsRequest(req, env) {
     const grant = await consumeOAuthState(env.DB, state);
     if (!grant) return err(400, "oauth_bad_state", "state \u7121\u6548\u6216\u5DF2\u904E\u671F\uFF0810 \u5206\u9418\uFF09\uFF0C\u8ACB\u91CD\u65B0\u9EDE\u6388\u6B0A");
     const { account, epoch } = grant;
-    if (account === "him" && !isThreadsPublishEnabled(env)) {
-      return err(403, "threads_publish_disabled", "Threads \u76EE\u524D\u50C5\u4F9B\u8B80\u53D6\uFF0C\u7121\u6CD5\u6388\u6B0A\u767C\u5E03\u5E33\u865F");
+    if (account === "him") {
+      return err(403, "threads_publish_disabled", "Threads \u5916\u90E8\u552F\u8B80\uFF0C\u7121\u6CD5\u6388\u6B0A\u767C\u5E03\u5E33\u865F");
     }
     const redirectUri = `${url.origin}/threads-oauth-callback`;
     try {
@@ -3960,8 +3785,8 @@ async function handleThreadsRequest(req, env) {
   }
   if (path === "/threads-oauth-url" && req.method === "GET") {
     const account = url.searchParams.get("account") === "him" ? "him" : "her";
-    if (account === "him" && !isThreadsPublishEnabled(env)) {
-      return err(403, "threads_publish_disabled", "Threads \u76EE\u524D\u50C5\u4F9B\u8B80\u53D6\uFF0C\u7121\u6CD5\u6388\u6B0A\u767C\u5E03\u5E33\u865F");
+    if (account === "him") {
+      return err(403, "threads_publish_disabled", "Threads \u5916\u90E8\u552F\u8B80\uFF0C\u7121\u6CD5\u6388\u6B0A\u767C\u5E03\u5E33\u865F");
     }
     try {
       const redirectUri = `${url.origin}/threads-oauth-callback`;
@@ -4099,50 +3924,10 @@ async function handleThreadsRequest(req, env) {
     return json2({ ok: true, posts, serverTime: nowMs(), herUsername, publicUsername, publicProfile });
   }
   if (path === "/threads-publish" && req.method === "POST") {
-    if (!isThreadsPublishEnabled(env)) return err(403, "threads_publish_disabled", "Threads \u76EE\u524D\u50C5\u4F9B\u8B80\u53D6\uFF0CWorker \u5C1A\u672A\u555F\u7528\u767C\u5E03");
-    let body = {};
-    try {
-      body = await req.json();
-    } catch {
-      return err(400, "bad_json", "body \u4E0D\u662F\u5408\u6CD5 JSON");
-    }
-    if (typeof body.text !== "string" || !body.text.trim()) return err(400, "empty_text", "text \u4E0D\u53EF\u70BA\u7A7A");
-    try {
-      const r = await publishPost(env, { text: body.text, replyToId: body.replyToId ?? null, taskId: body.taskId });
-      return json2({ ok: true, ...r });
-    } catch (e) {
-      const detail = e instanceof MetaApiError ? e.detail : void 0;
-      return err(502, "publish_failed", e instanceof Error ? e.message : String(e), detail ? { detail } : void 0);
-    }
+    return err(403, "threads_publish_disabled", "Threads \u5916\u90E8\u552F\u8B80\uFF0C\u4E0D\u767C\u6587\u6216\u7559\u8A00");
   }
   if (path === "/threads-diag" && req.method === "GET") {
-    if (!isThreadsPublishEnabled(env)) return err(403, "threads_publish_disabled", "Threads \u76EE\u524D\u50C5\u4F9B\u8B80\u53D6\uFF0CWorker \u5C1A\u672A\u555F\u7528\u767C\u5E03");
-    const postId = url.searchParams.get("postId") ?? "";
-    const token = await resolveToken(env, "him");
-    if (!token) return err(503, "token_missing", "\u4ED6\u7684 token \u672A\u8A2D\u5B9A\uFF1A\u5148\u8D70 OAuth \u6388\u6B0A");
-    const safeFetch = async (path2) => {
-      try {
-        const r = await threadsFetch(path2, { token });
-        return { status: r.status, body: r.body ?? null, error: null };
-      } catch (e) {
-        return { status: 0, body: null, error: e instanceof Error ? e.message : String(e) };
-      }
-    };
-    const post = postId ? await safeFetch(`/${encodeURIComponent(postId)}?fields=id,text,username,media_type,permalink`) : null;
-    const mentionsRes = await safeFetch("/me/mentions?limit=25&fields=id,text,username,media_type,permalink");
-    const items = Array.isArray(mentionsRes.body?.data) ? mentionsRes.body.data : [];
-    return json2({
-      ok: true,
-      postId: postId || null,
-      post,
-      mentions: {
-        status: mentionsRes.status,
-        error: mentionsRes.error,
-        count: items.length,
-        usernames: [...new Set(items.map((x) => String(x?.username ?? "")).filter(Boolean))],
-        items
-      }
-    });
+    return err(403, "threads_publish_disabled", "Threads \u5916\u90E8\u552F\u8B80\uFF0C\u767C\u5E03\u5E33\u865F\u8A3A\u65B7\u5DF2\u505C\u7528");
   }
   if (path === "/threads-refresh-tokens" && req.method === "POST") {
     const out = {};
@@ -4220,37 +4005,12 @@ async function checkAutoThrottle(db, now, opts) {
   }
   return { allowed: true };
 }
-async function setNextAllowedAt(db, now, random) {
-  const jitter = Math.floor(random() * THREADS_AUTO_JITTER_MS);
-  await stateSet(db, "threads_auto_next_allowed_at", String(now + THREADS_AUTO_MIN_SPACING_MS + jitter));
-}
-async function setAutoBackoff(db, untilMs, reason) {
-  await stateSet(db, "threads_auto_backoff_until", String(untilMs));
-  await stateSet(db, "threads_auto_backoff_reason", reason.slice(0, 500));
-}
-function isSpamRestrictionError(error) {
-  if (error instanceof MetaApiError && error.detail.code === 368) return true;
-  const text = error instanceof MetaApiError ? JSON.stringify(error.detail) : error instanceof Error ? error.message : String(error ?? "");
-  return /spam|abusive|bulk|大量操作|垃圾信息|垃圾訊息|temporarily blocked|restricted|restriction|violating/i.test(text);
-}
-function isRateLimitError(error) {
-  if (error instanceof MetaApiError && error.detail.httpStatus === 429) return true;
-  const text = error instanceof Error ? error.message : String(error ?? "");
-  return /429|rate limit|too many requests/i.test(text);
-}
 async function logAutoDecision(db, row) {
   const id = `auto_${uuid2()}`;
   await db.prepare(
     `INSERT INTO threads_auto_log (id, post_id, action, reason, reply_text, published_id, dry_run, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
   ).bind(id, row.post_id, row.action, row.reason ?? null, row.reply_text ?? null, row.published_id ?? null, row.dryRun ? 1 : 0, row.createdAt).run();
   return id;
-}
-async function updateAutoLogReason(db, id, reason, publishedId) {
-  if (publishedId !== void 0) {
-    await db.prepare("UPDATE threads_auto_log SET reason = ?, published_id = ? WHERE id = ?").bind(reason.slice(0, 500), publishedId, id).run();
-  } else {
-    await db.prepare("UPDATE threads_auto_log SET reason = ? WHERE id = ?").bind(reason.slice(0, 500), id).run();
-  }
 }
 function parseThreadsDecision(raw) {
   const trimmed = (raw ?? "").trim();
@@ -4384,7 +4144,7 @@ async function autoReplyToPost(env, postId, opts, deps = {}) {
   const now = nowMs2(deps);
   const random = deps.random ?? Math.random;
   await ensureThreadsSchema(env.DB);
-  const dryRun = opts?.dryRun === true;
+  const dryRun = true;
   const post = await getPostRow(env.DB, postId);
   if (!post) return { ok: false, postId, action: "error", reason: "post_not_found", replyText: null, publishedId: null, dryRun };
   const currentHer = await stateGet(env.DB, "her_username");
@@ -4454,41 +4214,10 @@ ${media.mediaNote}` : postText },
   if (parsed.decision !== "reply") {
     return { ok: true, postId, action: parsed.decision, reason: parsed.reason, replyText, publishedId: null, dryRun, rawPreview, media: { imagesSeen: media.imagesSeen, mediaFailed: media.mediaFailed } };
   }
-  if (dryRun) {
-    return { ok: true, postId, action: "reply", reason: `${parsed.reason} (dry run\uFF0C\u672A\u767C\u4F48)`, replyText, publishedId: null, dryRun: true, media: { imagesSeen: media.imagesSeen, mediaFailed: media.mediaFailed } };
-  }
-  try {
-    const pub = await publishPost(env, { text: replyText, replyToId: post.id, taskId: `auto_${post.id}` });
-    const publishedId = pub.publishedIds[pub.publishedIds.length - 1];
-    await updateAutoLogReason(env.DB, logId, parsed.reason, publishedId);
-    await setNextAllowedAt(env.DB, now, random);
-    return { ok: true, postId, action: "reply", reason: parsed.reason, replyText, publishedId, dryRun, media: { imagesSeen: media.imagesSeen, mediaFailed: media.mediaFailed } };
-  } catch (e) {
-    const message = e instanceof Error ? e.message : String(e);
-    if (isSpamRestrictionError(e)) {
-      await setAutoBackoff(env.DB, now + THREADS_AUTO_SPAM_BACKOFF_MS, `spam_restriction:${message}`.slice(0, 500));
-      await updateAutoLogReason(env.DB, logId, `${parsed.reason} | publish_failed_spam:${message}`.slice(0, 500));
-      return { ok: false, postId, action: "error", reason: `publish_failed_spam_backoff_24h:${message}`.slice(0, 500), replyText, publishedId: null, dryRun };
-    }
-    if (isRateLimitError(e)) {
-      await setAutoBackoff(env.DB, now + THREADS_AUTO_RATE_BACKOFF_MS, `rate_limited:${message}`.slice(0, 500));
-    }
-    await setNextAllowedAt(env.DB, now, random);
-    await updateAutoLogReason(env.DB, logId, `${parsed.reason} | publish_failed:${message}`.slice(0, 500));
-    return { ok: false, postId, action: "error", reason: `publish_failed:${message}`.slice(0, 500), replyText, publishedId: null, dryRun };
-  }
+  return { ok: true, postId, action: "reply", reason: `${parsed.reason} (dry run\uFF0C\u672A\u767C\u4F48)`, replyText, publishedId: null, dryRun: true, media: { imagesSeen: media.imagesSeen, mediaFailed: media.mediaFailed } };
 }
-async function runThreadsAutoReplies(env, newPosts, deps = {}) {
-  await ensureThreadsSchema(env.DB);
-  const candidates = [...newPosts].filter((p) => p.account === "her").sort((a, b) => a.postedAt - b.postedAt).slice(0, THREADS_AUTO_MAX_CANDIDATES_PER_RUN);
-  const results = [];
-  for (const post of candidates) {
-    const r = await autoReplyToPost(env, post.id, {}, deps);
-    results.push(r);
-    if (!r.ok && r.action === "error" && /disabled|backoff|daily_cap|spacing/.test(r.reason)) break;
-    if (r.action === "reply" || r.action === "error" && r.reason.startsWith("publish_failed")) break;
-  }
-  return { attempted: results.length, results };
+async function runThreadsAutoReplies(_env, _newPosts, _deps = {}) {
+  return { attempted: 0, results: [] };
 }
 async function handleThreadsAutoRequest(req, env) {
   const url = new URL(req.url);
@@ -4504,6 +4233,7 @@ async function handleThreadsAutoRequest(req, env) {
       ok: true,
       autoReply: {
         ...config,
+        externalReadOnly: true,
         nextAllowedAtIso: config.nextAllowedAt ? new Date(config.nextAllowedAt).toISOString() : null,
         backoffUntilIso: config.backoffUntil ? new Date(config.backoffUntil).toISOString() : null
       },
@@ -4542,7 +4272,7 @@ async function handleThreadsAutoRequest(req, env) {
     }
     try {
       const r = await autoReplyToPost(env, body.postId, {
-        dryRun: body.dryRun === true,
+        dryRun: true,
         force: body.force === true
       });
       return json3({ ok: r.ok, ...r }, r.ok ? 200 : 502);
@@ -4609,7 +4339,8 @@ var LEGACY_MEMORY_MIGRATION = [
 var fenced = `EXISTS (
     SELECT 1 FROM line_bot_config AS cfg
     WHERE cfg.id = 'default' AND cfg.enabled = 1
-      AND cfg.owner_user_id = ? AND cfg.character_id = ? AND cfg.memory_epoch = ?
+      AND cfg.owner_user_id = ? AND cfg.character_id = ?
+      AND COALESCE(cfg.memory_epoch, '${UNSET_MEMORY_EPOCH}') = ?
 )`;
 var untombstoned = `NOT EXISTS (
     SELECT 1 FROM memory_item_tombstones AS tomb
@@ -6477,7 +6208,7 @@ var handleWebhook = async (request, env, ctx) => {
   for (const event of events) {
     if (event.kind !== "message" && event.kind !== "follow") continue;
     if (event.kind === "message" && eventChatKind(event) !== "user") {
-      if (mentionsHim(event.text)) {
+      if (mentionsBot(event)) {
         mentionedTargets.add(event.targetId);
         toQueue.push(event);
         continue;
@@ -6580,7 +6311,7 @@ var ingestAndProcessEvent = async (env, event, deps = {}) => {
       return { ok: true, note: "\u975E\u767D\u540D\u55AE\uFF0C\u4E0D\u56DE\u8986" };
     }
   } else {
-    const mentioned = mentionsHim(event.text);
+    const mentioned = mentionsBot(event);
     let continuation = false;
     if (!mentioned && effectiveOwner && event.userId === effectiveOwner) {
       continuation = await hasRecentGroupActivity(env.DB, event.targetId, event.timestampMs, BURST_WINDOW_MS);

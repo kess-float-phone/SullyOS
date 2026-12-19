@@ -41,7 +41,8 @@ interface LineStatus {
   processing: number;
   failed: number;
   lastError: string | null;
-  snapshot: { version: number; uploadedAt: number } | null;
+  // Worker /line-status 回的是 D1 欄位名（snapshot_version 恆為 1，看上傳時間才有用）。
+  snapshot: { snapshot_version: number; updated_at: number } | null;
 }
 
 export function LineSettingsPages({ onClose, addToast, characters, userProfile, apiConfig }: {
@@ -443,7 +444,7 @@ export function LineSettingsPages({ onClose, addToast, characters, userProfile, 
           <li>狀態：{status.enabled ? '開啟中' : '已停用'}</li>
           <li>擁有者：{status.ownerUserId ? '已鎖定' : '還沒人傳過訊息，第一次傳訊息的人會自動鎖定'}</li>
           <li>待處理：{status.pending} 則{status.failed ? `，失敗 ${status.failed} 則` : ''}</li>
-          <li>快照：{status.snapshot ? `第 ${status.snapshot.version} 版，${new Date(status.snapshot.uploadedAt).toLocaleString()}` : '還沒上傳'}</li>
+          <li>快照：{status.snapshot ? `最後上傳 ${new Date(status.snapshot.updated_at).toLocaleString()}` : '還沒上傳'}</li>
           {status.lastError ? <li className="text-rose-500">最近錯誤：{status.lastError}</li> : null}
         </ul> : <p className="text-xs text-slate-400">連不上 Worker：檢查地址和 Token 是否填對、Worker 是否已部署。</p>}
         <div className="flex flex-wrap gap-2 pt-1">
