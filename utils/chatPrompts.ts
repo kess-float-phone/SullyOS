@@ -403,8 +403,9 @@ export const ChatPrompts = {
         // 世界認知（T-27 方向修正）：同一份設定統一作用各平台，此處是原生私聊
         // 接點（原生群聊見 GroupChat、LINE／Threads 公開經快照、Threads 本機
         // 草稿見 threadsLocalReply）。開關預設關，關閉時片段為空、提示與現行
-        // 完全一致；以 appRules 替換聊天規則的表面、主動消息模板不接入。
-        if (!forFirePack && promptOptions?.scene === 'chat.private' && promptOptions?.appRules === undefined) {
+        // 完全一致；以 appRules 替換聊天規則的表面不接入。主動消息也是私聊，
+        // 內容不隨時間變，打包時就烤進模板，免得他主動找人時忘了世界關係。
+        if ((forFirePack || promptOptions?.scene === 'chat.private') && promptOptions?.appRules === undefined) {
             const worldCognitionFragment = buildWorldCognitionPrompt(char.worldCognition, 'app-private');
             if (worldCognitionFragment) baseSystemPrompt += '\n\n' + worldCognitionFragment;
         }
