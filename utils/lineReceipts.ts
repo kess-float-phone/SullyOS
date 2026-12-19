@@ -345,7 +345,7 @@ export function discardPendingLineMemoryReceipts(charId?: string, resumeAt?: num
       const rowCursor = request.result;
       if (!rowCursor) return finish();
       const row = rowCursor.value as Receipt;
-      if (['pending','provider','lock','legacy','review','over_limit'].includes(row.state)
+      if (!row.derivedWithdrawalOrigin && ['pending','provider','lock','legacy','review','over_limit'].includes(row.state)
         && (resumeAt === undefined || row.eventAt === undefined || row.eventAt <= resumeAt)) {
         row.state = 'opted_out';
         row.due = -1;
@@ -373,7 +373,7 @@ export async function removeLineMemoryReceipt(job: Receipt, options?: { stageDer
     const request = store.get(job.key);
     request.onsuccess = () => {
       const row = request.result as Receipt | undefined;
-      if (!row || row.charId !== job.charId || row.state !== job.state
+      if (!row || row.derivedWithdrawalOrigin || row.charId !== job.charId || row.state !== job.state
         || JSON.stringify(row.nodes) !== JSON.stringify(job.nodes) || row.attempts !== job.attempts
         || row.replayFingerprint !== job.replayFingerprint || (command && !sameDerivedOrigin(row, job))) {
         store.transaction.abort();
@@ -511,7 +511,7 @@ export async function excludeLineMemoryReceipt(job: Receipt, options?: Reversibl
     const request = store.get(job.key);
     request.onsuccess = () => {
       const row = request.result as Receipt | undefined;
-      if (!row || row.charId !== job.charId || row.state !== job.state
+      if (!row || row.derivedWithdrawalOrigin || row.charId !== job.charId || row.state !== job.state
         || JSON.stringify(row.nodes) !== JSON.stringify(job.nodes) || row.attempts !== job.attempts
         || row.replayFingerprint !== job.replayFingerprint || (command && !sameDerivedOrigin(row, job))
         || row.derivedReviewRevision !== job.derivedReviewRevision) {
@@ -543,7 +543,7 @@ export async function applyUnclaimedLineReceiverExclusion(job: Receipt, decision
     const found = store.get(job.key);
     found.onsuccess = () => {
       const row = found.result as Receipt | undefined;
-      if (!row || row.charId !== job.charId || !sameDerivedOrigin(row, job) || row.replayFingerprint !== job.replayFingerprint)
+      if (!row || row.derivedWithdrawalOrigin || row.charId !== job.charId || !sameDerivedOrigin(row, job) || row.replayFingerprint !== job.replayFingerprint)
         return finish('needs-reconciliation');
       const queue = store.transaction.objectStore(DERIVED_COMMANDS_STORE).get(origin.key);
       queue.onsuccess = () => {
@@ -596,7 +596,7 @@ export async function applyUnclaimedLineReceiverWithdrawal(job: Receipt,
       const untouched = row.state === 'pending' && row.derivedReviewRevision === undefined && !row.derivedReceiverExclusion;
       const receiverExcluded = row.state === 'opted_out' && !!row.derivedReceiverExclusion?.replayRevisions
         && row.derivedReceiverExclusion.localRevision === row.derivedReviewRevision;
-      if ((!untouched && !receiverExcluded) || row.state !== job.state || !sameDerivedOrigin(row, job) ||
+      if (row.derivedWithdrawalOrigin || (!untouched && !receiverExcluded) || row.state !== job.state || !sameDerivedOrigin(row, job) ||
           row.replayFingerprint !== fingerprint || row.pairedFingerprint || row.attempts !== 0 || row.nodes?.length ||
           row.outboxId !== job.outboxId || row.derivedReviewRevision !== job.derivedReviewRevision)
         return finish('needs-reconciliation');
@@ -674,10 +674,44 @@ export async function stageVerifiedLineReceiverWithdrawal(job: Receipt, evidence
       for (const {row, hash} of checked) {
         deleted.put(true, hash);
         row.derivedWithdrawalOrigin = evidence.originKey;
+        row.due = -1; // Preserve even an otherwise claimable sibling until native cleanup finishes.
         store.put(row); // Retain exact links for resumable native cleanup.
       }
       for (const key of nodeKeys) nodes.put(true, [...key]);
       finish('staged');
+    };
+  });
+}
+
+/** Finish only the exact marked set, after the caller verified native removal
+ * under the same role import lock. Existing tombstones are not cleared. */
+export function finishVerifiedLineReceiverWithdrawal(charId: string, originKey: string, sources: readonly Receipt[]):
+  Promise<boolean> {
+  if (!sources.length || sources.some(row => row.charId !== charId || !row.replayFingerprint)) return Promise.resolve(false);
+  const expected = new Map(sources.map(row => [row.key, row]));
+  return transaction<boolean>((store, finish) => {
+    const found = new Set<string>();
+    const request = store.index('charId').openCursor(charId);
+    request.onsuccess = () => {
+      const cursor = request.result;
+      if (cursor) {
+        const row = cursor.value as Receipt;
+        const before = expected.get(row.key);
+        if (before) {
+          if (row.derivedWithdrawalOrigin !== originKey || !sameDerivedOrigin(row, before) ||
+              row.outboxId !== before.outboxId || row.state !== before.state || row.replayFingerprint !== before.replayFingerprint ||
+              row.derivedReviewRevision !== before.derivedReviewRevision || row.attempts !== before.attempts ||
+              JSON.stringify(row.nodes) !== JSON.stringify(before.nodes)) return finish(false);
+          found.add(row.key);
+        } else if (row.derivedWithdrawalOrigin === originKey || row.replayFingerprint === sources[0].replayFingerprint) {
+          return finish(false);
+        }
+        cursor.continue();
+        return;
+      }
+      if (found.size !== expected.size) return finish(false);
+      for (const key of found) store.delete(key);
+      finish(true);
     };
   });
 }
@@ -707,7 +741,7 @@ export async function restoreUnclaimedLineReceiverExclusion(job: Receipt, decisi
     found.onsuccess = () => {
       const row = found.result as Receipt | undefined;
       const prior = row?.derivedReceiverExclusion;
-      if (!row || row.state !== 'opted_out' || row.original !== quote || row.attempts !== 0 ||
+      if (!row || row.derivedWithdrawalOrigin || row.state !== 'opted_out' || row.original !== quote || row.attempts !== 0 ||
           row.nodes?.length || row.pairedFingerprint || row.outboxId !== job.outboxId ||
           !sameDerivedOrigin(row, job) || !row.replayFingerprint || row.replayFingerprint !== job.replayFingerprint ||
           !prior?.replayRevisions || row.derivedReviewRevision !== prior.localRevision ||
@@ -748,7 +782,7 @@ export async function includeLineMemoryReceipt(job: Receipt, options?: Reversibl
     const request = store.get(job.key);
     request.onsuccess = () => {
       const row = request.result as Receipt | undefined;
-      if (!row || row.charId !== job.charId || row.state !== 'opted_out' || row.original !== quote
+      if (!row || row.derivedWithdrawalOrigin || row.charId !== job.charId || row.state !== 'opted_out' || row.original !== quote
         || row.replayFingerprint !== job.replayFingerprint || (command && !sameDerivedOrigin(row, job))
         || row.derivedReviewRevision !== job.derivedReviewRevision) {
         store.transaction.abort();

@@ -1,10 +1,10 @@
 import { DB } from './db';
 import { deleteLineLegacyArchiveRows, lineImportLock, listLineLegacyArchive } from './lineLegacyMigration';
-import { excludeLineMemoryReceipt, includeLineMemoryReceipt, lineQuoteLabel, receipts, removeLineMemoryReceipt, stageVerifiedLineReceiverWithdrawal, suppressRemovedLineMemoryNodes, type Receipt, type State } from './lineReceipts';
+import { excludeLineMemoryReceipt, finishVerifiedLineReceiverWithdrawal, includeLineMemoryReceipt, lineQuoteLabel, receipts, removeLineMemoryReceipt, readSuppressedLineMemoryNodeIds, stageVerifiedLineReceiverWithdrawal, suppressRemovedLineMemoryNodes, type Receipt, type State } from './lineReceipts';
 import { prepareLineDerivedEventOrigin } from './lineDerivedCommandQueue';
 import { SESSION_SPACE_ID } from './userSpaces';
 import { markLineSnapshotDirty } from './lineSnapshotSync';
-import { MemoryNodeDB } from './memoryPalace/db';
+import { MemoryNodeDB, MemoryVectorDB } from './memoryPalace/db';
 import { deleteNodeAndLinkedArchive } from './memoryPalace/linkedArchiveDeletion';
 import type { MemoryNode } from './memoryPalace/types';
 export { discardPendingLineMemoryReceipts } from './lineReceipts';
@@ -144,7 +144,7 @@ function includeVerifiedReplays<T extends OwnRow>(all: T[], selected: T[], allow
 
 type RemoteWithdrawal = { status: 'deleted'; originKey: string };
 
-async function selectVerifiedWithdrawalReceipts(job: Receipt, evidence: RemoteWithdrawal): Promise<OwnReceipt[] | undefined> {
+async function selectVerifiedWithdrawalReceipts(job: Receipt, evidence: RemoteWithdrawal, resume = false): Promise<OwnReceipt[] | undefined> {
     if (evidence.status !== 'deleted' || !job.replayFingerprint) return;
     const origin = await prepareLineDerivedEventOrigin(job);
     if (!origin || evidence.originKey !== origin.key) return;
@@ -156,15 +156,21 @@ async function selectVerifiedWithdrawalReceipts(job: Receipt, evidence: RemoteWi
     const affected = includeVerifiedReplays(all, [anchor], () => true);
     const known = new Set(affected.map(item => item.source.key));
     if (raw.some(source => source.replayFingerprint === job.replayFingerprint && !known.has(source.key))) return;
+    const nativeAbsent = (id: string) => nativeWithdrawalNodeAbsent(job.charId, id);
+    const staged = resume && affected.every(({source}) => source.derivedWithdrawalOrigin === evidence.originKey)
+        ? await readSuppressedLineMemoryNodeIds(job.charId) : undefined;
     for (const {source, nodes} of affected) {
         // Only exact owner events. A reused ID, ambiguous node, untracked partial import
         // or missing node requires reconciliation, not inferred ownership.
         if (!(await prepareLineDerivedEventOrigin(source)) || source.state === 'running') return;
         if (source.state === 'stored') {
             const ids = source.nodes;
-            if (!ids?.length || ids.length !== nodes.length || new Set(ids).size !== ids.length ||
+            if (!ids?.length || new Set(ids).size !== ids.length ||
                 !nodes.every(node => ids.includes(node.id)) ||
                 raw.some(other => other.key !== source.key && other.nodes?.some(id => ids.includes(id)))) return;
+            for (const id of ids) {
+                if (!nodes.some(node => node.id === id) && (!staged?.has(id) || !(await nativeAbsent(id)))) return;
+            }
         } else if (source.attempts !== 0 || source.nodes?.length) return;
     }
     return affected;
@@ -191,6 +197,33 @@ export async function stageLinkedLineReceiverWithdrawal(job: Receipt, evidence: 
     });
 }
 
+async function nativeWithdrawalNodeAbsent(charId: string, id: string) {
+    const [node, vector, character] = await Promise.all([
+        MemoryNodeDB.getById(id), MemoryVectorDB.getByMemoryId(id), DB.getCharacter(charId),
+    ]);
+    return !node && !vector && !!character && !character.memories?.some(fragment => fragment.palaceMemoryId === id);
+}
+
+/** Isolated only. Native node/vector/archive deletion remains on the existing
+ * atomic API. Receipts are retained if recovery cannot prove full removal. */
+export async function applyLinkedLineReceiverWithdrawal(job: Receipt, evidence: RemoteWithdrawal):
+    Promise<'applied' | 'needs-reconciliation'> {
+    return underImportLock(job.charId, async () => {
+        const affected = await selectVerifiedWithdrawalReceipts(job, evidence, true);
+        if (!affected?.some(item => item.source.nodes?.length)) return 'needs-reconciliation';
+        const sources = affected.map(item => item.source);
+        if (await stageVerifiedLineReceiverWithdrawal(job, evidence, sources) !== 'staged') return 'needs-reconciliation';
+        for (const item of affected) await dropNodes(job.charId, item.nodes);
+        for (const source of sources) {
+            for (const id of source.nodes ?? []) {
+                if (!(await nativeWithdrawalNodeAbsent(job.charId, id))) return 'needs-reconciliation';
+            }
+        }
+        return await finishVerifiedLineReceiverWithdrawal(job.charId, evidence.originKey, sources)
+            ? 'applied' : 'needs-reconciliation';
+    });
+}
+
 async function deleteMatching(charId: string, ids: readonly string[], exact: boolean): Promise<number> {
     if (!charId || !ids.length || new Set(ids).size !== ids.length) throw Error('缺少可核對的 LINE 記憶清單');
     return underImportLock(charId, async () => {
@@ -198,7 +231,10 @@ async function deleteMatching(charId: string, ids: readonly string[], exact: boo
         const selected = all.filter(({row}) => ids.includes(row.id));
         if (selected.length !== ids.length || (exact && all.length !== ids.length))
             throw Error('LINE 記憶清單已變更，請重新整理並確認');
-        for (const item of includeVerifiedReplays(all, selected, () => true)) {
+        const targets = includeVerifiedReplays(all, selected, () => true);
+        if (targets.some(item => 'source' in item && item.source.derivedWithdrawalOrigin))
+            throw Error('LINE 撤回尚未完成，暫不變更收據');
+        for (const item of targets) {
             if (!('source' in item)) continue;
             await dropNodes(charId, item.nodes);
             await removeLineMemoryReceipt(item.source);
@@ -225,7 +261,10 @@ async function changeEach(charId: string, ids: readonly string[], allowed: (row:
         const selected = all.filter(({row}) => ids.includes(row.id));
         if (selected.length !== ids.length || selected.some(item => !('source' in item) || !allowed(item.row)))
             throw Error('LINE 記憶清單已變更，請重新整理並確認');
-        for (const item of includeVerifiedReplays(all, selected, allowed)) {
+        const targets = includeVerifiedReplays(all, selected, allowed);
+        if (targets.some(item => 'source' in item && item.source.derivedWithdrawalOrigin))
+            throw Error('LINE 撤回尚未完成，暫不變更收據');
+        for (const item of targets) {
             if ('source' in item) await change(item);
         }
         markLineSnapshotDirty('line-memory-excluded');

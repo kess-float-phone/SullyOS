@@ -5,12 +5,13 @@ import { MemoryNodeDB, MemoryVectorDB } from './memoryPalace/db';
 import type { MemoryNode } from './memoryPalace/types';
 import { claim, exportLineMemoryTombstones, receipts, receive, settle } from './lineReceipts';
 import { lineImportLock, sealLineLegacyMirrors } from './lineLegacyMigration';
-import { deleteAllLineConversationMemories, deleteLineConversationMemories, deleteLineConversationMemory, discardPendingLineMemoryReceipts, excludeLineConversationMemories, groupLineConversationRuns, includeLineConversationMemories, listLineChatRecord, listLineConversationMemories, preflightLineReceiverWithdrawal, stageLinkedLineReceiverWithdrawal, type LineConversationMemoryRow } from './lineConversationMemory';
+import { applyLinkedLineReceiverWithdrawal, deleteAllLineConversationMemories, deleteLineConversationMemories, deleteLineConversationMemory, discardPendingLineMemoryReceipts, excludeLineConversationMemories, groupLineConversationRuns, includeLineConversationMemories, listLineChatRecord, listLineConversationMemories, preflightLineReceiverWithdrawal, stageLinkedLineReceiverWithdrawal, type LineConversationMemoryRow } from './lineConversationMemory';
 import { SESSION_SPACE_ID } from './userSpaces';
 import { readLineReplayTombstones } from './lineSnapshot';
 import { fetchRemoteByRoom, searchVectors } from './memoryPalace/supabaseVector';
 import { loadLineChannel, saveLineChannel } from './lineChannel';
 import { prepareLineDerivedEventOrigin } from './lineDerivedCommandQueue';
+import { deleteNodeAndLinkedArchive } from './memoryPalace/linkedArchiveDeletion';
 
 const scope = '1'.repeat(64), binding = 'fixture';
 const row = (id: number, content = '合成 LINE 原文') =>
@@ -368,5 +369,60 @@ describe('T-53 stages recoverable linked withdrawal', () => {
         expect(backup?.nodes ?? []).not.toContainEqual([id, linked]);
         expect(backup?.replay?.deleted ?? []).not.toContain(current.replayFingerprint);
         expect(await MemoryNodeDB.getById(linked)).toBeDefined();
+    });
+});
+
+describe('T-53 resumes isolated native withdrawal', () => {
+    async function prepare(n: number) {
+        locks();
+        const id = 't53-resume-native-' + n, another = '3'.repeat(64);
+        const event = { ...row(n), replaySource: 'c'.repeat(64) };
+        const keys = ['first', 'second', 'unrelated'].map(label => id + '-' + label);
+        await seed(id, keys.map(fragment));
+        await MemoryNodeDB.saveVectorizedMany(keys.map(key => ({
+            node: node(key, id), vector: { memoryId:key, charId:id, model:'fake', vector:new Float32Array([1,0]), dimensions:2 },
+        })));
+        await receive(event, scope, id, binding);
+        await settle((await claim(scope, id, binding))!, 'stored', keys.slice(0, 2));
+        await receive(event, another, id, 'other-binding');
+        const job = (await receipts(id)).find(receipt => receipt.scope === scope)!;
+        const evidence = { status: 'deleted', originKey: (await prepareLineDerivedEventOrigin(job))!.key } as const;
+        return { id, another, job, evidence, event, keys };
+    }
+
+    it('resumes after a native deletion committed, preserves the sibling until finish and leaves unrelated data', async () => {
+        const { id, another, job, evidence, event, keys } = await prepare(360);
+        const [first, second, unrelated] = keys;
+        expect(await stageLinkedLineReceiverWithdrawal(job, evidence)).toBe('staged');
+        await deleteNodeAndLinkedArchive((await MemoryNodeDB.getById(first))!, 'delete', { lineLocalVector: true });
+        expect(await claim(another, id, 'other-binding')).toBeUndefined();
+        const staged = await receipts(id);
+        expect(staged).toHaveLength(2);
+        expect(staged.every(source => source.derivedWithdrawalOrigin === evidence.originKey)).toBe(true);
+        await expect(deleteLineConversationMemory(id, 'receipt:' + job.key)).rejects.toThrow('撤回尚未完成');
+        expect(await MemoryNodeDB.getById(second)).toBeDefined();
+        expect(await applyLinkedLineReceiverWithdrawal(job, evidence)).toBe('applied');
+        expect(await receipts(id)).toEqual([]);
+        expect(await MemoryNodeDB.getById(second)).toBeUndefined();
+        expect(await MemoryVectorDB.getByMemoryId(second)).toBeUndefined();
+        expect(await MemoryNodeDB.getById(unrelated)).toBeDefined();
+        expect((await DB.getCharacter(id))?.memories).toEqual([fragment(unrelated)]);
+        expect(await receive(event, another, id, 'other-binding')).toMatchObject({ deleted: true });
+    });
+
+    it('does not infer success from a missing node if the native vector or archive remains', async () => {
+        const { id, job, evidence, keys } = await prepare(361);
+        expect(await stageLinkedLineReceiverWithdrawal(job, evidence)).toBe('staged');
+        const db = await openDB();
+        await new Promise<void>((resolve, reject) => {
+            const tx = db.transaction('memory_nodes', 'readwrite');
+            tx.objectStore('memory_nodes').delete(keys[0]);
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => reject(tx.error);
+        });
+        expect(await applyLinkedLineReceiverWithdrawal(job, evidence)).toBe('needs-reconciliation');
+        expect(await MemoryNodeDB.getById(keys[1])).toBeDefined();
+        expect(await MemoryVectorDB.getByMemoryId(keys[0])).toBeDefined();
+        expect((await receipts(id)).find(receipt => receipt.key === job.key)?.nodes).toEqual(keys.slice(0, 2));
     });
 });
