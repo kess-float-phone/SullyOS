@@ -798,6 +798,11 @@ function nameWeatherPlace(weather, name) {
   const label = cleanWeatherPlaceName(name);
   return weather && label ? { ...weather, city: label } : weather;
 }
+function weatherPlaceNote(userName, ownName) {
+  const hers = cleanWeatherPlaceName(userName), his = cleanWeatherPlaceName(ownName);
+  if (!hers && !his) return "";
+  return `\u{1F4CD} \u3010\u5730\u540D\u3011${[his && `\u4F60\u73FE\u5728\u5728\u300C${his}\u300D`, hers && `\u5C0D\u65B9\u73FE\u5728\u5728\u300C${hers}\u300D`].filter(Boolean).join("\uFF0C")}\u3002\u63D0\u5230${his && hers ? "\u9019\u5169\u500B\u5730\u65B9" : "\u9019\u500B\u5730\u65B9"}\u6642\u53EA\u7528\u9019\u500B\u540D\u5B57\u3002\u5148\u524D\u7684\u5C0D\u8A71\u3001\u8A18\u61B6\u6216\u8CC7\u6599\u88E1\u5982\u679C\u53EB\u5B83\u5225\u7684\u57CE\u5E02\u540D\uFF0C\u90A3\u662F\u820A\u7A31\u547C\uFF0C\u4E0D\u8981\u518D\u8AAA\u51FA\u53E3\u3002`;
+}
 function weatherForCharacter(config, charId) {
   const own = (map) => charId && Object.prototype.hasOwnProperty.call(map || {}, charId) ? map?.[charId] : void 0;
   const rawCity = own(config.weatherCities), city = typeof rawCity === "string" ? rawCity.trim().slice(0, 100) : "";
@@ -15755,7 +15760,7 @@ function buildScheduledPush(message, build, extraMeta, bannerBody) {
 }
 
 // utils/amsgBundleVersion.ts
-var AMSG_BUNDLE_VERSION = "2026-12-19.3";
+var AMSG_BUNDLE_VERSION = "2026-12-19.4";
 
 // worker/amsg/src/reproduction.ts
 async function writeDiagnosticStage(writeState, runId, event, fields = {}) {
@@ -17016,7 +17021,8 @@ var renderRealtimeWorldBlock = (input) => {
   const ownWeather = input.ownWeather ?? null;
   const userLocationText = input.userLocationText?.trim();
   const alertText = renderTaiwanAlerts(input.alerts);
-  if (!timeLine && specialDates.length === 0 && !weather && !ownWeather && news.length === 0 && !userLocationText && !alertText) {
+  const placeNote = input.placeNote?.trim();
+  if (!timeLine && specialDates.length === 0 && !weather && !ownWeather && news.length === 0 && !userLocationText && !alertText && !placeNote) {
     return "";
   }
   const parts = [];
@@ -17029,6 +17035,7 @@ var renderRealtimeWorldBlock = (input) => {
   if (specialDates.length > 0) {
     parts.push(`\u{1F389} \u4ECA\u65E5\u7279\u6B8A: ${specialDates.join("\u3001")}`);
   }
+  if (placeNote) parts.push(placeNote);
   if (weather) {
     parts.push("");
     parts.push(ownWeather ? `\u{1F324}\uFE0F \u3010\u5BF9\u65B9\u6240\u5728\u5730 \xB7 ${weather.city}\u5B9E\u65F6\u5929\u6C14\u3011` : `\u{1F324}\uFE0F \u3010${weather.city}\u5B9E\u65F6\u5929\u6C14\u3011`);
@@ -17861,6 +17868,7 @@ var buildRealtimeWorldBlock = async (args) => {
     specialDates,
     weather: nameWeatherPlace(weather, cfg.weatherPlaceName),
     ownWeather: nameWeatherPlace(ownWeather, own?.name),
+    placeNote: cfg.weatherEnabled ? weatherPlaceNote(cfg.weatherPlaceName, own?.name) : "",
     alerts,
     news: pickRandomNews(news, REALTIME_NEWS_PICK_COUNT)
   });

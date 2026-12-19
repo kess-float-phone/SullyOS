@@ -28,9 +28,11 @@ export function weatherFollowsLocation(): boolean {
     } catch { return false; }
 }
 
+export function announceCity(city: string): void {
+    if (city && typeof window !== 'undefined' && weatherFollowsLocation()) window.dispatchEvent(new CustomEvent(WEATHER_CITY_LOCATED_EVENT, { detail: city }));
+}
+
 /** 只在地點查詢成功後呼叫：隱藏地點、精度不足或失敗都走不到這裡，城市沿用上次的。 */
 export function announceLocatedCity(provider: 'basic' | 'amap' | 'geoapify', data: unknown): void {
-    if (typeof window === 'undefined' || !weatherFollowsLocation()) return;
-    const city = locatedCityName(provider, data);
-    if (city) window.dispatchEvent(new CustomEvent(WEATHER_CITY_LOCATED_EVENT, { detail: city }));
+    announceCity(locatedCityName(provider, data));
 }

@@ -749,6 +749,8 @@ export interface RealtimeWorldRenderInput {
     ownWeather?: WeatherData | null;
     /** 用戶所在地生效中的台灣災害警報（已挑好、沒過期）。 */
     alerts?: TaiwanAlertLine[];
+    /** 虛擬地名的稱呼說明（weatherPlaceNote）；沒填虛擬地名時是空字串。 */
+    placeNote?: string;
     /** Already privacy-filtered device text, only supplied for foreground requests. */
     userLocationText?: string;
     /** 本轮要注入的热点（抽样交给调用方，渲染保持纯净好测）。 */
@@ -768,8 +770,9 @@ export const renderRealtimeWorldBlock = (input: RealtimeWorldRenderInput): strin
     const ownWeather = input.ownWeather ?? null;
     const userLocationText = input.userLocationText?.trim();
     const alertText = renderTaiwanAlerts(input.alerts);
+    const placeNote = input.placeNote?.trim();
 
-    if (!timeLine && specialDates.length === 0 && !weather && !ownWeather && news.length === 0 && !userLocationText && !alertText) {
+    if (!timeLine && specialDates.length === 0 && !weather && !ownWeather && news.length === 0 && !userLocationText && !alertText && !placeNote) {
         return '';
     }
 
@@ -790,6 +793,8 @@ export const renderRealtimeWorldBlock = (input: RealtimeWorldRenderInput): strin
     if (specialDates.length > 0) {
         parts.push(`🎉 今日特殊: ${specialDates.join('、')}`);
     }
+
+    if (placeNote) parts.push(placeNote);
 
     // 3. 天气信息
     if (weather) {

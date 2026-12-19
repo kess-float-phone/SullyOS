@@ -12,11 +12,15 @@ import { ArrowClockwise, ArrowSquareOut, ArrowsOutSimple, CaretDown, DotsSix, Do
 import { useOS } from '../../context/OSContext';
 import { useMusic } from '../../context/MusicContext';
 import { trackEvent } from '../../utils/analytics';
+import YoutubeChatDockPanel from './YoutubeChatDock';
+import { C } from '../../apps/music/MusicUI';
 import { AppID } from '../../types';
 import {
   YOUTUBE_BAR_WIDTH,
   YOUTUBE_CHAT_PLAYER_TOP,
   YOUTUBE_CORNER_WIDTH,
+  YOUTUBE_DOCK_BAR_HEIGHT,
+  YOUTUBE_DOCK_HEIGHT,
   YOUTUBE_DRAG_STRIP,
   YOUTUBE_FLOATING_WIDTH,
   YOUTUBE_FULL_HEIGHT,
@@ -24,8 +28,12 @@ import {
   YOUTUBE_PLAYER_TOP,
   YOUTUBE_SLIM_WIDTH,
   clampYoutubePlayerPos,
+  getChatDockSlot,
   getMusicSubview,
+  isChatDockCovered,
   resolveYoutubePlayerMode,
+  setChatDockHeight,
+  subscribeChatDock,
   subscribeMusicSubview,
   type YoutubePlayerPos,
 } from '../../utils/musicPlayerSurface';
@@ -99,11 +107,16 @@ const YoutubeMiniPlayer: React.FC = () => {
     collapsedToBar,
     expanded,
   });
-  const slim = mode === 'slim';
-  const floating = mode === 'floating';
+  // 聊天室裡停靠在頂欄下方的空位，不用懸浮窗；空位被別的頁面蓋住時才退回角落小窗。
+  const chatSlot = useSyncExternalStore(subscribeChatDock, getChatDockSlot, getChatDockSlot);
+  const dockSlot = surface === 'chat' && videoId ? chatSlot : null;
+  const [dockRect, setDockRect] = useState<{ left: number; top: number; width: number } | null>(null);
+  const docked = !!dockSlot && !!dockRect;
+  const slim = mode === 'slim' || (docked && mode === 'floating');
+  const floating = mode === 'floating' && !docked;
   const bar = mode === 'bar';
   const overlayControls = slim || floating;
-  const dragStrip = overlayControls && surface !== 'music';
+  const dragStrip = overlayControls && surface !== 'music' && !docked;
   // 只有 full/slim/floating 是可註冊容器的可見宿主；bar（暫停收合）與
   // hidden 都讓 measure 不合格 → register(null) → suspend 記斷點。
   const supported = mode === 'full' || overlayControls;
@@ -119,6 +132,29 @@ const YoutubeMiniPlayer: React.FC = () => {
     if (prevSurfaceRef.current === 'music' && surface !== 'music') setExpanded(false);
     prevSurfaceRef.current = surface;
   }, [surface]);
+
+  useLayoutEffect(() => {
+    setChatDockHeight(dockSlot ? (bar ? YOUTUBE_DOCK_BAR_HEIGHT : YOUTUBE_DOCK_HEIGHT) : 0);
+    return () => setChatDockHeight(0);
+  }, [dockSlot, bar]);
+  useLayoutEffect(() => {
+    if (!dockSlot) { setDockRect(null); return; }
+    const place = () => {
+      const player = wrapRef.current, parent = player?.parentElement;
+      if (!player || !parent) return;
+      const rect = dockSlot.getBoundingClientRect(), outer = parent.getBoundingClientRect();
+      const next = rect.width && !isChatDockCovered(dockSlot, player)
+        ? { left: rect.left - outer.left, top: rect.top - outer.top, width: rect.width } : null;
+      setDockRect(prev => prev && next && prev.left === next.left && prev.top === next.top && prev.width === next.width ? prev : next);
+    };
+    place();
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(place) : undefined;
+    observer?.observe(dockSlot);
+    window.addEventListener('resize', place);
+    // 頂欄高度、開關面板都會影響空位，沒有單一事件可聽。
+    const timer = window.setInterval(place, 300);
+    return () => { observer?.disconnect(); window.removeEventListener('resize', place); window.clearInterval(timer); };
+  }, [dockSlot]);
 
   useEffect(() => {
     if (!pos) return;
@@ -229,7 +265,7 @@ const YoutubeMiniPlayer: React.FC = () => {
         const outer = parent.getBoundingClientRect();
         const rect = slot.getBoundingClientRect();
         // 控制列都在影片槽下方（不疊在播放器上），一起算進可見範圍。
-        const footer = controlsRef.current?.getBoundingClientRect().height ?? MIN_FOOTER;
+        const footer = docked ? 0 : Math.max(controlsRef.current?.getBoundingClientRect().height ?? MIN_FOOTER, MIN_FOOTER);
         const scrollTop = viewport?.offsetTop ?? 0;
         const scrollLeft = viewport?.offsetLeft ?? 0;
         const bottom = Math.min(outer.bottom, scrollTop + (viewport?.height ?? window.innerHeight));
@@ -237,7 +273,7 @@ const YoutubeMiniPlayer: React.FC = () => {
         eligible = slot.clientWidth >= MIN_SIZE && slot.clientHeight >= MIN_SIZE
           && rect.left >= Math.max(outer.left, scrollLeft) - 0.5 && rect.right <= right + 0.5
           && rect.top >= Math.max(outer.top, scrollTop) - 0.5
-          && rect.bottom + Math.max(footer, MIN_FOOTER) <= bottom + 0.5;
+          && rect.bottom + footer <= bottom + 0.5;
       }
       // Remove an ineligible player before hiding the slot. Never continue invisible playback.
       availableRef.current = eligible;
@@ -262,7 +298,7 @@ const YoutubeMiniPlayer: React.FC = () => {
       window.visualViewport?.removeEventListener('resize', measure);
       window.visualViewport?.removeEventListener('scroll', measure);
     };
-  }, [registerYoutubePlayerContainer, supported, videoId, overlayControls, dragStrip, measureTick]);
+  }, [registerYoutubePlayerContainer, supported, videoId, overlayControls, dragStrip, docked, dockRect, measureTick]);
 
   useLayoutEffect(() => {
     if (fits && availableRef.current && supported && videoId && document.visibilityState === 'visible') {
@@ -281,34 +317,47 @@ const YoutubeMiniPlayer: React.FC = () => {
 
   useLayoutEffect(() => () => registerYoutubePlayerContainer(null), [registerYoutubePlayerContainer]);
 
-  const dragged = pos !== null && mode !== 'full';
+  const dragged = !docked && pos !== null && mode !== 'full';
+  const stopPlayback = () => {
+    // 真的停掉並清掉目前這首（不是只藏起來）：結束一起聽的話沿用既有事件計數。
+    if (listeningTogetherWith.length > 0) trackEvent('結束和角色的一起聽');
+    stopCurrentTrack();
+  };
   return (
     <div ref={wrapRef} data-youtube-player-surface data-youtube-player-mode={mode}
-      className={`absolute z-[54] pointer-events-none ${dragged ? '' : overlayControls || bar ? 'right-3' : 'left-1/2 -translate-x-1/2'}`}
+      className={`absolute z-[54] pointer-events-none ${dragged || docked ? '' : overlayControls || bar ? 'right-3' : 'left-1/2 -translate-x-1/2'}`}
       style={{
-        ...(dragged
+        ...(docked ? { left: dockRect!.left, top: dockRect!.top } : dragged
           ? { left: pos.x, top: pos.y }
           : { top: `calc(var(--chrome-top, 0px) + ${surface === 'chat' ? YOUTUBE_CHAT_PLAYER_TOP : TOP}px)` }),
-        width: `min(${bar ? YOUTUBE_BAR_WIDTH : !slim ? YOUTUBE_FLOATING_WIDTH : surface === 'music' ? YOUTUBE_SLIM_WIDTH : YOUTUBE_CORNER_WIDTH}px, calc(100% - 24px))`,
+        width: docked ? dockRect!.width : `min(${bar ? YOUTUBE_BAR_WIDTH : !slim ? YOUTUBE_FLOATING_WIDTH : surface === 'music' ? YOUTUBE_SLIM_WIDTH : YOUTUBE_CORNER_WIDTH}px, calc(100% - 24px))`,
         visibility: videoId && (bar || (supported && fits)) ? 'visible' : 'hidden',
       }}
     >
-      <section ref={sectionRef} aria-label="YouTube 播放器" {...(overlayControls || bar ? dragHandlers : {})}
-        className="pointer-events-auto relative rounded-xl overflow-hidden bg-white text-slate-700 shadow-lg ring-1 ring-primary/30">
+      <section ref={sectionRef} aria-label="YouTube 播放器" {...(!docked && (overlayControls || bar) ? dragHandlers : {})}
+        className={`pointer-events-auto relative rounded-xl overflow-hidden text-slate-700 ${docked ? 'flex' : ''}`}
+        style={{
+          // 外框用陰影畫：真的 border 會把影片槽擠到 200 以下。
+          background: C.bg, boxShadow: `0 0 0 1px ${C.bgTint}, ${docked ? '0 1px 3px rgba(15,23,42,0.08)' : '0 8px 20px rgba(15,23,42,0.18)'}`,
+          height: docked ? (bar ? YOUTUBE_DOCK_BAR_HEIGHT : YOUTUBE_DOCK_HEIGHT) : undefined,
+        }}>
         {dragStrip && <div data-youtube-drag-handle aria-hidden="true"
-          className="flex cursor-grab touch-none select-none items-center justify-center text-primary active:cursor-grabbing"
-          style={{ height: YOUTUBE_DRAG_STRIP }}><DotsSix size={22} weight="bold" /></div>}
-        <div ref={slotRef} data-youtube-host className="w-full bg-black"
+          className="flex cursor-grab touch-none select-none items-center justify-center active:cursor-grabbing"
+          style={{ height: YOUTUBE_DRAG_STRIP, color: C.faint }}><DotsSix size={22} weight="bold" /></div>}
+        <div ref={slotRef} data-youtube-host className={docked ? `shrink-0 bg-black ${bar ? 'w-0' : 'w-[200px]'}` : 'w-full bg-black'}
           style={slim || bar ? { height: bar ? 0 : MIN_SIZE } : { aspectRatio: '16 / 9', minHeight: MIN_SIZE }} />
         {/* 控制列一律在影片槽下方：YouTube 規範不准任何元素疊在嵌入播放器前面（含黑邊）。
             非播放主頁時，整條控制列（按鈕以外）都是拖曳把手。 */}
-        <div ref={controlsRef}
+        {docked ? <YoutubeChatDockPanel bar={bar}
+          onPlay={() => { if (bar) { setCollapsedToBar(false); setResumeRequested(true); } else togglePlay(); }}
+          onCollapse={() => setCollapsedToBar(true)} onExpand={() => setCollapsedToBar(false)} onStop={stopPlayback} />
+        : <div ref={controlsRef}
           data-youtube-drag-handle={overlayControls || bar ? '' : undefined}
           className={overlayControls || bar
             ? 'flex cursor-grab touch-none select-none items-center justify-between gap-0.5 pl-1 pr-1.5 text-xs active:cursor-grabbing'
             : 'flex items-center justify-between px-2 gap-2 text-xs'}
           style={{ minHeight: slim ? SLIM_FOOTER : MIN_FOOTER }}>
-          {(bar || (overlayControls && !dragStrip)) && <DotsSixVertical size={20} weight="bold" aria-hidden="true" className="shrink-0 text-primary" />}
+          {(bar || (overlayControls && !dragStrip)) && <DotsSixVertical size={20} weight="bold" aria-hidden="true" className="shrink-0" style={{ color: C.faint }} />}
           <button type="button"
             onClick={() => {
               if (bar) { setCollapsedToBar(false); setResumeRequested(true); }
@@ -316,7 +365,7 @@ const YoutubeMiniPlayer: React.FC = () => {
             }}
             aria-label={playing ? '暫停 YouTube' : '播放或重試 YouTube'}
             title={playing ? '暫停' : youtubePlaybackIssue ? '重試' : '播放'}
-            className="shrink-0 rounded-full p-2 text-primary hover:bg-primary-light">
+            className="shrink-0 rounded-full p-2 hover:bg-slate-100" style={{ color: C.primary }}>
             {playing ? <Pause size={16} weight="fill" /> : youtubePlaybackIssue ? <ArrowClockwise size={16} weight="bold" /> : <Play size={16} weight="fill" />}
           </button>
           <p className="min-w-0 flex-1 truncate" role="status" title={youtubePlaybackIssue ?? current?.name ?? undefined}>
@@ -324,44 +373,40 @@ const YoutubeMiniPlayer: React.FC = () => {
           </p>
           {videoId && mode === 'full' && <a href={`https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}`} target="_blank" rel="noopener noreferrer"
             aria-label="開啟原影片" title="原影片"
-            className="shrink-0 rounded-full p-2 hover:bg-primary-light"><ArrowSquareOut size={16} weight="bold" /></a>}
+            className="shrink-0 rounded-full p-2 hover:bg-slate-100"><ArrowSquareOut size={16} weight="bold" /></a>}
           {floating && <>
             <button type="button" aria-label="上一首" title="上一首" onClick={prevSong}
-              className="shrink-0 rounded-full p-2 hover:bg-primary-light"><SkipBack size={16} weight="fill" /></button>
+              className="shrink-0 rounded-full p-2 hover:bg-slate-100"><SkipBack size={16} weight="fill" /></button>
             <button type="button" aria-label="下一首" title="下一首" onClick={nextSong}
-              className="shrink-0 rounded-full p-2 hover:bg-primary-light"><SkipForward size={16} weight="fill" /></button>
+              className="shrink-0 rounded-full p-2 hover:bg-slate-100"><SkipForward size={16} weight="fill" /></button>
           </>}
           {slim && surface !== 'music' &&
             <button type="button" aria-label="展開浮動播放器"
               title="展開浮動播放器"
               onClick={() => { cornerPosRef.current = pos; setExpanded(true); }}
-              className="shrink-0 rounded-full p-2 hover:bg-primary-light"><ArrowsOutSimple size={16} weight="bold" /></button>}
+              className="shrink-0 rounded-full p-2 hover:bg-slate-100"><ArrowsOutSimple size={16} weight="bold" /></button>}
           {floating &&
             <button type="button" aria-label="收合成精簡控制列"
               title="收合成精簡控制列"
               onClick={() => setExpanded(false)}
-              className="shrink-0 rounded-full p-2 hover:bg-primary-light"><CaretDown size={16} weight="bold" /></button>}
+              className="shrink-0 rounded-full p-2 hover:bg-slate-100"><CaretDown size={16} weight="bold" /></button>}
           {overlayControls && surface !== 'music' && !playing &&
             <button type="button" aria-label="收合成細條"
               title="收合成細條"
               onClick={() => setCollapsedToBar(true)}
-              className="shrink-0 rounded-full p-2 hover:bg-primary-light"><Minus size={16} weight="bold" /></button>}
+              className="shrink-0 rounded-full p-2 hover:bg-slate-100"><Minus size={16} weight="bold" /></button>}
           {bar &&
             <button type="button" aria-label="展開精簡控制列"
               title="展開精簡控制列"
               onClick={() => setCollapsedToBar(false)}
-              className="shrink-0 rounded-full p-2 hover:bg-primary-light"><ArrowsOutSimple size={16} weight="bold" /></button>}
+              className="shrink-0 rounded-full p-2 hover:bg-slate-100"><ArrowsOutSimple size={16} weight="bold" /></button>}
           <button type="button" aria-label="停止播放並關閉"
-            onClick={() => {
-              // 真的停掉並清掉目前這首（不是只藏起來）：結束一起聽的話沿用既有事件計數。
-              if (listeningTogetherWith.length > 0) trackEvent('結束和角色的一起聽');
-              stopCurrentTrack();
-            }}
+            onClick={stopPlayback}
             title="停止播放並關閉"
-            className="shrink-0 rounded-full p-2 hover:bg-primary-light">
+            className="shrink-0 rounded-full p-2 hover:bg-slate-100">
             <X size={16} weight="bold" />
           </button>
-        </div>
+        </div>}
       </section>
       {videoId && supported && !fits &&
         <aside role="status" className="pointer-events-auto absolute top-0 w-full rounded bg-white p-2 text-xs text-slate-800 shadow"

@@ -1,5 +1,5 @@
 import { refreshTaiwanAlerts, resolveTaiwanCounty, taiwanAlertLines, type TaiwanAlertLine, type TaiwanAlertSnapshot } from '../../../utils/taiwanAlerts';
-import {cleanOwnWeather, nameWeatherPlace, weatherForCharacter, type OwnWeather} from '../../../utils/characterWeather';
+import {cleanOwnWeather, nameWeatherPlace, weatherForCharacter, weatherPlaceNote, type OwnWeather} from '../../../utils/characterWeather';
 /**
  * 到点现拉「外面的世界」：今日节日 + 实时天气 + 热搜，填进 fire_pack 的
  * AMSG_SLOT_REALTIME_WORLD 槽位。
@@ -285,6 +285,7 @@ export const buildRealtimeWorldBlock = async (args: RealtimeWorldArgs): Promise<
     specialDates,
     weather: nameWeatherPlace(weather, cfg.weatherPlaceName),
     ownWeather: nameWeatherPlace(ownWeather, own?.name),
+    placeNote: cfg.weatherEnabled ? weatherPlaceNote(cfg.weatherPlaceName, own?.name) : '',
     alerts,
     news: pickRandomNews(news, REALTIME_NEWS_PICK_COUNT),
   });

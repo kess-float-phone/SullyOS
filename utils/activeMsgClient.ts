@@ -172,6 +172,7 @@ import { safeResponseJson } from './safeApi';
 import { ActiveMsgStore } from './activeMsgStore';
 import { KeepAlive } from './keepAlive';
 import { forgetLlmRelaySupport } from './llmRelay';
+import { cleanOwnWeather } from './characterWeather';
 import type { TaiwanAlertSnapshot } from './taiwanAlerts';
 import {
   bytesToB64u,
@@ -1343,7 +1344,7 @@ export const buildFirePack = async (
   // 不随时间变，所以打包时就烤进模板；到点由 AMSG_SLOT_USER_CLOCK 补上「对方那边现在
   // 几点」。fire 侧的角色设定是 skipTimeAwareness 建的，整块时间感知都被抹掉了，
   // 不在这里补回来的话，最容易撞用户睡觉的恰恰是主动消息。
-  const tzNote = timeAware ? tzAwarenessNote(charTz).trim() : '';
+  const tzNote = timeAware ? tzAwarenessNote(charTz, cleanOwnWeather(char.ownWeather)?.name).trim() : '';
   // 按角色可见性过滤表情包：主动消息不经过 Chat.tsx 的 aiVisibleEmojis/visibleCategories，
   // 必须在这里复用同一套过滤，否则角色会用到只对其他角色开放的表情包。
   const { emojis, categories } = ChatPrompts.filterVisibleEmojis(

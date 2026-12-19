@@ -23,7 +23,8 @@ import YouTubeConnectPanel from './music/YouTubeConnectPanel';
 import AppleMusicSearchPanel from './music/AppleMusicSearchPanel';
 import LyricVersionSheet from './music/LyricVersionSheet';
 import { YOUTUBE_PLAYER_BOTTOM, YOUTUBE_PLAYER_RESERVE } from '../components/os/YoutubeMiniPlayer';
-import { setMusicSubview } from '../utils/musicPlayerSurface';
+import { AppID } from '../types';
+import { clearMusicReturnToChat, peekMusicReturnToChat, setMusicSubview } from '../utils/musicPlayerSurface';
 import { guessSongFromYouTube } from '../utils/lrclib';
 import { shareOrDownloadBlob } from '../utils/shareExport';
 
@@ -110,7 +111,10 @@ const TogetherListenSection: React.FC<{
 
 // ========================= 主组件 =========================
 const MusicApp: React.FC = () => {
-  const { closeApp, addToast, characters, userProfile } = useOS();
+  const { closeApp, openApp, addToast, characters, userProfile } = useOS();
+  // 從聊天室的一起聽卡片點進來看歌詞：播放頁的返回直接回聊天室。
+  const [fromChat] = useState(peekMusicReturnToChat);
+  useEffect(() => { clearMusicReturnToChat(); }, []);
   const {
     cfg, setCfg, disconnectAppleMusic,
     current, playing, progress, duration, loadingSong,
@@ -426,7 +430,7 @@ const MusicApp: React.FC = () => {
       <div className="flex flex-col h-full relative"
         style={{ background: `linear-gradient(180deg, #ffffff 0%, ${C.bg} 60%, ${C.bgDeep} 100%)` }}>
         <BokehBg />
-        <MizuHeader title="正在播放" onBack={() => setView('search')}
+        <MizuHeader title="正在播放" onBack={() => { if (fromChat) openApp(AppID.Chat); else setView('search'); }}
           right={
             <button
               type="button"

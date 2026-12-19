@@ -8,6 +8,7 @@ import {getLastInnerState} from './emotionState';
 import { readableContextMemories } from './contextMemories';
 import { getCachedUserHolidayReminder, type UserHolidayConfig } from './userHolidays';
 import { getUserLocationContext } from './userLocation';
+import { cleanOwnWeather } from './characterWeather';
 
 import { CharacterProfile, UserProfile, DailySchedule, MountedWorldbook } from '../types';
 import { normalizeUserImpression } from './impression';
@@ -287,7 +288,7 @@ export const ContextBuilder = {
         if (timeOptions?.conversational) {
             context += `${TIME_FRAMING_CONVERSATIONAL}\n`;
         }
-        const tzNote = tzAwarenessNote(charTz);
+        const tzNote = tzAwarenessNote(charTz, cleanOwnWeather(char.ownWeather)?.name);
         if (tzNote) context += `${tzNote.trim()}\n`;
         // 对方那边几点：与即时对话云端时效块同一个函数，两个时区相同时不出。
         const userClock = timeOptions?.includeUserClock ? buildUserClockHint(

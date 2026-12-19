@@ -6,7 +6,7 @@
  */
 import { fetchWeatherWithFallback, normalizeFreeWeatherSource, renderRealtimeWorldBlock } from '../../../utils/realtimeWorldCore';
 import { refreshTaiwanAlerts, renderTaiwanAlerts, resolveTaiwanCounty, taiwanAlertLines, type TaiwanAlertSnapshot } from '../../../utils/taiwanAlerts';
-import { cleanOwnWeather, cleanWeatherPlaceName, nameWeatherPlace } from '../../../utils/characterWeather';
+import { cleanOwnWeather, cleanWeatherPlaceName, nameWeatherPlace, weatherPlaceNote } from '../../../utils/characterWeather';
 import type { WeatherData } from '../../../utils/realtimeWorldCore';
 import type { SqlExecutor } from './db';
 import type { LineSnapshot } from './types';
@@ -74,15 +74,18 @@ async function resolveWeatherText(db: SqlExecutor, snapshot: LineSnapshot, now: 
   const source = snapshot.weatherSource;
   const city = typeof source?.city === 'string' ? source.city.trim().slice(0, 100) : '';
   const own = cleanOwnWeather(source?.own);
-  if (!city && !own) return undefined;
+  const placeNote = weatherPlaceNote(source?.name, own?.name);
+  if (!city && !own && !placeNote) return undefined;
   const freeSource = normalizeFreeWeatherSource(source?.freeSource);
   try {
     const [hers, his] = await Promise.all([readCity(db, city, freeSource, now), readCity(db, own?.city || '', freeSource, now)]);
     const used = [hers, his].flatMap(item => item ? [item] : []);
-    if (!used.length) return undefined;
+    // 沒查到天氣，稱呼照樣要交代，免得照舊對話說出真實城市。
+    if (!used.length) return placeNote ? { text: placeNote, fetchedAt: now, expiresAt: now + 60_000 } : undefined;
     const text = renderRealtimeWorldBlock({
       weather: nameWeatherPlace(hers?.data ?? null, source?.name),
       ownWeather: nameWeatherPlace(his?.data ?? null, own?.name),
+      placeNote: weatherPlaceNote(hers ? source?.name : '', his ? own?.name : ''),
     }).trim().slice(0, 1000);
     const fetchedAt = Math.min(...used.map(item => item.fetchedAt));
     if (text) return { text, fetchedAt, expiresAt: Math.min(...used.map(item => item.fetchedAt + item.maxAge)) };

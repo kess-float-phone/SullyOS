@@ -3,7 +3,7 @@ import { CHAT_BUBBLE_FORMAT_RULES } from './chatOutputStylePrompt';
 import { resolveCharacterUser } from './userPersona';
 import { isMonthlyRecallEnabled } from './monthlyRecall';
 import { stripDateVoiceTranslations } from './dateVoiceText';
-import {weatherForCharacter} from './characterWeather';
+import {cleanOwnWeather, weatherForCharacter} from './characterWeather';
 import {secretNoteContext} from './secretNote';
 import { buildCharacterResponsePrinciples } from './characterResponsePrinciples';
 import { expandHomeContextHistory } from './homeContextSegments';
@@ -421,7 +421,7 @@ export const ChatPrompts = {
         // worker 补的时钟（时效块就插在这一段前面）。worker 不知道角色开没开自定义时区，
         // 由它来补只能按时区 id 猜。
         const timelyTzNote = timelyByWorker && char.timeAwarenessEnabled !== false
-            ? tzAwarenessNote(resolveCharTimeZone(char)).trim()
+            ? tzAwarenessNote(resolveCharTimeZone(char), cleanOwnWeather(char.ownWeather)?.name).trim()
             : '';
         if (timelyTzNote) volatileState += `${timelyTzNote}\n\n`;
         volatileState += (await ContextBuilder.buildVolatileCoreState(char, {

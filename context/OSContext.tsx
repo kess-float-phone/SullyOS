@@ -3477,6 +3477,7 @@ export const OSProvider: React.FC<{ children: React.ReactNode }> = ({ children }
       window.addEventListener(WEATHER_CITY_LOCATED_EVENT, onLocated);
       return () => window.removeEventListener(WEATHER_CITY_LOCATED_EVENT, onLocated);
   }, []);
+  const weatherCityMissing = !storedRealtimeConfig.weatherCity?.trim();
   const followWeatherLocation = isDataLoaded && realtimeConfig.weatherEnabled && realtimeConfig.weatherFollowLocation === true;
   useEffect(() => {
       if (!followWeatherLocation) return;
@@ -3490,7 +3491,7 @@ export const OSProvider: React.FC<{ children: React.ReactNode }> = ({ children }
       const timer = setInterval(refresh, WEATHER_CITY_REFRESH_MS);
       document.addEventListener('visibilitychange', refresh);
       return () => { clearInterval(timer); document.removeEventListener('visibilitychange', refresh); };
-  }, [followWeatherLocation]);
+  }, [followWeatherLocation, weatherCityMissing]);
 
   // Cloud Backup functions
   const updateCloudBackupConfig = (updates: Partial<CloudBackupConfig>) => {
