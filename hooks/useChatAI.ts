@@ -991,6 +991,7 @@ export const useChatAI = ({
                 : withChatContinuation(payload.fullMessages, userProfile.name, {
                     // 生成前收进来的主动消息落在用户刚发的那句之后：该回的是用户那句。
                     unansweredUserTurn: hasUnansweredUserTurn(currentMsgs, contextMsgs),
+                    listenInviteSong: payload.listenInviteSong,
                 });
             if (initialActivity !== null) {
                 // This continuity block is independent of the optional persona-prompt pass.

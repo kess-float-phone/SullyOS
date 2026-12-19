@@ -587,8 +587,12 @@ it('seals existing mirrors once, rejects delayed signed legacy events and recall
   await setReliableMemoryPalaceHighWaterMark(id,archived);
   // No V1 ACK or pull under a cutover Worker, before the local receipt exists.
   await expect(f.sync()).rejects.toThrow();
-  expect(await migrateLegacyLineMirrors(f.config,id).catch(error=>String(error))).toContain('手動維護');
-  f.settings(true);
+  // 正在整理記憶時不搬，也不動任何資料；她不必自己開手動維護。
+  const { lockMemoryForTurnRevision }=await import('./memoryPalace/pipeline');
+  const unlock=lockMemoryForTurnRevision(id)!;
+  await expect(migrateLegacyLineMirrors(f.config,id)).rejects.toThrow('正在整理記憶');
+  unlock();
+  expect(await DB.getMessagesByCharId(id,true)).toHaveLength(3);
   const sealed=await migrateLegacyLineMirrors(f.config,id);
   expect(sealed).toMatchObject({cutoff, archived:2});
   expect(await migrateLegacyLineMirrors(f.config,id)).toEqual(sealed);
@@ -693,11 +697,29 @@ it('says which Worker setting blocks the one-time migration instead of a bare "n
   await expect(migrateLegacyLineMirrors(f.config, f.id)).rejects.toThrow('13 位');
 }, 30000);
 
-it('tells a device without a local seal to save old LINE records first when the Worker already has a cutover', async () => {
+it('an old device saves its LINE records by itself on the first sync, then pulls new ones; a pre-cutover Worker waits', async () => {
   const f = await setup('cutover-no-seal');
-  f.env.LINE_MEMORY_CUTOVER_MS = String(Date.now() - 360_000);
+  const { readLineLegacyCutover } = await import('./lineLegacyMigration');
   f.settings();
-  expect(String(await f.sync().catch(e => e))).toContain('舊 LINE 記憶遷移');
+  const old = await DB.saveMessage({charId: f.id, role: 'user', type: 'text', content: '舊副本', metadata: {source: 'line', lineEventId: 'old'}});
+  const pushed = await DB.saveMessage({charId: f.id, role: 'assistant', type: 'text', content: 'App 發去 LINE 的', metadata: {source: 'line', linePush: true}});
+  const card = await DB.saveMessage({charId: f.id, role: 'system', type: 'text', content: '已加日程', metadata: {source: 'line', lineAction: 'd:0'}});
+  const db = await openDB();
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction('topic_boxes', 'readwrite');
+    tx.objectStore('topic_boxes').put({id: 'group-topic-fixture', charId: 'g', groupId: 'g', sourceStartMessageId: old - 1, sourceEndMessageId: old + 1});
+    tx.oncomplete = () => resolve(); tx.onabort = () => reject(tx.error);
+  });
+  f.env.LINE_MEMORY_CUTOVER_MS = String(Date.now() + 360_000);
+  await expect(f.sync()).rejects.toThrow('切換時間還沒到');
+  expect(await readLineLegacyCutover(f.id)).toBeUndefined();
+  f.env.LINE_MEMORY_CUTOVER_MS = String(Date.now() - 360_000);
+  await f.signed('after-seal');
+  expect((await f.sync()).pulled).toBeGreaterThan(0);
+  expect(await readLineLegacyCutover(f.id)).toMatchObject({archived: 1});
+  // App 自己的訊息留在私聊，也不會擋住下一次同步。
+  expect((await DB.getMessagesByCharId(f.id, true)).map(m => m.id)).toEqual([pushed, card]);
+  await expect(f.sync()).resolves.toMatchObject({pulled: 0});
 }, 30000);
 
 it('requires explicit maintenance to verify a rotated cutover binding and keeps the original boundary', async () => {

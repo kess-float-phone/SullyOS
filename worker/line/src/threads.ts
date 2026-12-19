@@ -676,7 +676,7 @@ async function getPublicProfile(env: ThreadsEnv, connected: boolean): Promise<{ 
 async function getThreadsSettings(env: ThreadsEnv, connected?: boolean) {
     return {
         publicProfile: await getPublicProfile(env, connected ?? !!await resolveToken(env, 'her')),
-        autoSyncEnabled: (await stateGet(env.DB, autoSyncKey)) !== '0',
+        autoSyncEnabled: (await stateGet(env.DB, autoSyncKey)) === '1',
     };
 }
 
@@ -950,7 +950,8 @@ export async function runThreadsCron(env: ThreadsEnv): Promise<{
     let newPosts: ThreadsPost[] = [];
     const lastPullRaw = await stateGet(env.DB, 'last_pull_at');
     const lastPull = lastPullRaw ? Number(lastPullRaw) : 0;
-    if ((await stateGet(env.DB, autoSyncKey)) !== '0' && nowMs() - lastPull >= THREADS_PULL_INTERVAL_MS) {
+    // 沒有設定紀錄＝關閉：只有她自己打開過才照時間同步，手動同步不受影響。
+    if ((await stateGet(env.DB, autoSyncKey)) === '1' && nowMs() - lastPull >= THREADS_PULL_INTERVAL_MS) {
         try {
             const r = await pullHerPosts(env);
             pulled = r.pulled;

@@ -288,7 +288,7 @@ LINE 与 Threads 共用一台用户自己部署的 Worker（`worker/line/`，脚
 触发：
 
 - 没填 Worker 地址时一个请求都不发。填了地址、总开关（`line_bot_config.enabled`）没被关掉才跑。
-- 拉取：Worker 的 cron 按自动同步开关拉她的最新贴文（路线 A，用她的 token）；设置页或 Threads 分页的「立即同步」可手动触发一次。打开 Threads 分页只读本机，最多向 Worker 确认一次读取范围（`/threads-sync?limit=1`，不下载贴文）。每次拉取只写入新贴文、更新变了的图片网址，并删除最新一页里已在 Threads 删掉的贴文。
+- 拉取：Worker 的 cron 按自动同步开关（默认关）拉她的最新贴文（路线 A，用她的 token）；设置页或 Threads 分页的「立即同步」可手动触发一次。打开 Threads 分页只读本机，最多向 Worker 确认一次读取范围（`/threads-sync?limit=1`，不下载贴文）。每次拉取只写入新贴文、更新变了的图片网址，并删除最新一页里已在 Threads 删掉的贴文。
 - 留言：只在贴文下按「看留言」时，经 Worker 即时读那一篇的第一层留言（`/threads-replies`），不写进 D1 也不存本机。
 - 让角色回贴文：贴文的图片（最多 4 张）照哔哔识图的路径处理：开了识图就先送识图 API 转成文字，没开就把 Threads CDN 图片网址交给对话模型。影片不送。
 - 发文：只在设置页按「发布」时发，第一阶段不自动发文。

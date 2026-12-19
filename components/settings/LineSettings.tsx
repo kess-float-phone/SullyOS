@@ -243,9 +243,8 @@ export function LineSettingsPages({ onClose, addToast, characters, userProfile, 
 
   const migrateMirrors = () => run('保存舊 LINE 鏡像', async () => {
     if (!config.characterId) throw new Error('請先選一個角色');
-    if (!window.confirm('確認已備份、關閉其他裝置和分頁，並開啟記憶宮殿手動維護？舊 LINE 紀錄只保存，不會重新整理。')) return '未搬移';
     const result = await migrateLegacyLineMirrors(config, config.characterId);
-    return `已保存 ${result.archived} 則舊紀錄。切換時間到後，再關閉手動維護並同步新私訊。`;
+    return `已保存 ${result.archived} 則舊紀錄，可以同步了`;
   });
 
   const toggleEnabled = async (next: boolean) => {
@@ -457,10 +456,10 @@ export function LineSettingsPages({ onClose, addToast, characters, userProfile, 
         </div>
         {syncInfo ? <p className="text-xs text-slate-400">{syncInfo}</p> : null}
         <details className="text-xs text-slate-500">
-          <summary>舊 LINE 記憶遷移</summary>
-          <p className="py-1">先備份，再關閉其他裝置和分頁、開啟記憶宮殿手動維護。Worker 必須先設定切換時間。</p>
+          <summary>舊 LINE 紀錄</summary>
+          <p className="py-1">第一次同步會自動把舊紀錄原樣保存，不會刪除。</p>
           <button type="button" className="rounded-lg border border-slate-300 px-3 py-2 disabled:opacity-50"
-            disabled={!ready || busy !== null} onClick={migrateMirrors}>唯讀保存舊 LINE 紀錄</button>
+            disabled={!ready || busy !== null} onClick={migrateMirrors}>保存舊 LINE 紀錄</button>
         </details>
         {webhookUrl ? <p className="break-all text-xs text-slate-400">Webhook：{webhookUrl}</p> : null}
       </section>

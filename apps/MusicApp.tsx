@@ -443,7 +443,7 @@ const MusicApp: React.FC = () => {
         <div className="flex-1 flex flex-col items-center px-5 pt-4 pb-3 relative z-10 overflow-hidden">
           {current.source === 'youtube' ? (
             // The stable PhoneShell overlay sits in this space; never mount another iframe here.
-            <div aria-hidden="true" className="shrink-0" style={{ height: 246 }} />
+            <div aria-hidden="true" className="shrink-0" style={{ height: YOUTUBE_PLAYER_RESERVE }} />
           ) : (
             <div className="shrink-0 mt-1 relative">
               <VinylDisc albumPic={current.albumPic} playing={playing} size={150} />

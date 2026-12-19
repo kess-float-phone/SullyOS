@@ -23,7 +23,7 @@ await runThreadsCron(env);
 
 | 任務 | 節流方式 | 頻率 |
 |---|---|---|
-| 拉取 Threads 貼文 | 自動同步開啟時檢查 `last_pull_at` | 每 12 小時；可手動同步 |
+| 拉取 Threads 貼文 | 預設關閉；她自己打開「自動同步新貼文」後才檢查 `last_pull_at` | 每 12 小時；可手動同步 |
 | token 刷新檢查 | 效期剩不到 7 天才刷新 | 每次 cron 檢查 |
 | LINE 重試／回收 | LINE 組的邏輯 | 沿用現有觸發器 |
 

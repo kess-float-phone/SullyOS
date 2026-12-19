@@ -178,6 +178,9 @@ import { foldLineChatMessages, LINE_RECORD_CHANGED_EVENT } from '../utils/lineCh
 import LineFoldRow, { LineRecordRows } from '../components/chat/LineFoldRow';
 import { listLineChatRecord, type LineChatRecordItem } from '../utils/lineConversationMemory';
 import { shouldAutoReplyToListenInvite } from '../utils/listenInviteReply';
+import { listenInviteCardMessage } from '../utils/listenTogether';
+import ListenSongPicker from '../components/chat/ListenSongPicker';
+import type { Song } from '../context/MusicContext';
 
 const CollaborationWindow = React.lazy(() => import('../features/collaboration/CollaborationWindow'));
 
@@ -200,7 +203,9 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
     const osAppearanceFonts = useMemo(() => appearancePresets.flatMap(preset => preset.theme.customFont?.startsWith('data:')
         ? [{ name: preset.name, source: preset.theme.customFont }] : []), [appearancePresets]);
     const { activeApp, characters, activeCharacterId: osActiveCharacterId, setActiveCharacterId, addCharacter, updateCharacter, updateUserProfile, apiConfig, updateApiConfig, apiPresets, availableModels, addApiPreset, closeApp, openApp, customThemes, addCustomTheme, removeCustomTheme, worldbooks, addWorldbook, updateTheme, saveAppearancePreset, addToast, showError, userProfile, lastMsgTimestamp, groups, characterGroups, clearUnread, unreadMessages, realtimeConfig, memoryPalaceConfig, updateMemoryPalaceConfig, remoteVectorConfig, theme: baseOsTheme, openDateWithChar, openAppManagerToInstall } = useOS();
-    const { current: musicCurrent, inviteListeningPartner, requestListenInviteAfterPick, listeningTogetherWith, recentUserInvite } = useMusic();
+    const { current: musicCurrent, playSong, listeningTogetherWith, recentUserInvite } = useMusic();
+    const [listenPickerCharId, setListenPickerCharId] = useState<string | null>(null);
+    const [listenInvite, setListenInvite] = useState<{ charId: string; song: Song } | null>(null);
     const wardrobeCharacter = characters.find(c=>c.id===osActiveCharacterId) || characters[0];
     const [trial,setTrial] = useState<(ChatDecorationTrial & {ownerId:string}) | null>(null);
     // 装扮试用能换一个角色预览聊天；那个角色的窗口被锁着时不给预览，否则锁被绕过、未读也会被清掉。
@@ -589,6 +594,24 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
         // 只看邀請本身與守門條件；messages 變動不該再觸發。
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [recentUserInvite, char?.id, listeningTogetherWith, isTyping, activeApp, homePhone, messages.length > 0]);
+
+    // ＋ 號選單的一起聽：歌真的成為目前這首才發卡，角色那一輪才看得到是哪首、也才加入得了。
+    useEffect(() => {
+        if (!listenInvite || musicCurrent?.id !== listenInvite.song.id) return;
+        setListenInvite(null);
+        if (!char || char.id !== listenInvite.charId) return;
+        void (async () => {
+            await DB.saveMessage(listenInviteCardMessage(char.id, listenInvite.song));
+            trackEvent('邀请角色一起听');
+            const recent = await DB.getRecentMessagesByCharId(char.id, 200);
+            if (activeCharIdRef.current !== char.id) return;
+            setMessages(recent);
+            // 正在回覆就不插隊，卡片留在對話裡，下一輪他會看到。
+            if (!isTypingRef.current) void triggerAI(recent);
+        })().catch(() => addToast('邀請卡沒發出去，請再試一次', 'error'));
+        // 只看邀請與目前這首；其餘變動不該重發。
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [listenInvite, musicCurrent?.id]);
 
     // --- Voice TTS for chat messages ---
     interface VoiceData { url: string; originalText: string; spokenText?: string; lang?: string; favorite?: boolean; recording?: StreamedVoice; }
@@ -2060,26 +2083,12 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
             case 'delete-category-req': setSelectedCategory(payload); setModalType('delete-category'); break;
             case 'meetup': if (char) { setShowPanel('none'); openDateWithChar(char.id); } break;
             case 'listen-together': {
-                // 聊天頁 ＋ 號選單的「一起聽」：有歌在播就直接邀他（走現有的
-                // inviteListeningPartner，他會自己回應這個邀請）；
-                // 沒歌就打開音樂 App 讓她先選歌，選好（10 分鐘內）就自動邀他；
-                // 已經在聽就去播放頁看狀態。
-                // Kess 2026-12-16：＋ 號選單裡沒有一起聽入口。
+                // 聊天頁 ＋ 號選單的「一起聽」：發一張邀請卡給角色，要不要加入由他回覆決定。
+                // 有歌在播就用那首；沒歌、或已經在一起聽（想換一首）就在聊天室裡先挑歌。
                 if (!char) break;
                 setShowPanel('none');
-                if (!musicCurrent) {
-                    requestListenInviteAfterPick(char.id);
-                    openApp(AppID.Music);
-                    addToast(`選好歌就會邀${char.name}一起聽`, 'info');
-                    break;
-                }
-                if (listeningTogetherWith.includes(char.id)) {
-                    openApp(AppID.Music);
-                    break;
-                }
-                inviteListeningPartner(char.id);
-                trackEvent('邀請角色一起聽');
-                addToast(`已邀請${char.name}一起聽《${musicCurrent.name}》`, 'success');
+                if (!musicCurrent || listeningTogetherWith.includes(char.id)) setListenPickerCharId(char.id);
+                else setListenInvite({ charId: char.id, song: musicCurrent });
                 break;
             }
             case 'active-msg-2': setShowActiveMsg2Modal(true); break;
@@ -4682,6 +4691,8 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
                 onConfirm={() => answerLinkCard(false)} onCancel={() => answerLinkCard(true)} />
             {recordManagerOpen && char && <ChatRecordManager owner={{ id: char.id }} name={char.name} onClose={() => setRecordManagerOpen(false)} onImported={() => { void reloadMessages(visibleCountRef.current); }} />}
             {confirmDialog}
+            {char && listenPickerCharId === char.id && <ListenSongPicker charName={char.name} onClose={() => setListenPickerCharId(null)}
+                onPick={song => { if (song.id !== musicCurrent?.id) void playSong(song); setListenInvite({ charId: char.id, song }); }} />}
             {showSelfHarmNotice && <SelfHarmNoticeCard onClose={() => { dismissSelfHarmNotice(); setShowSelfHarmNotice(false); }} />}
             <ChatModals
                 compactHome={!!homePhone}

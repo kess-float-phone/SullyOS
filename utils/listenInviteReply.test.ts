@@ -4,6 +4,7 @@ import {
     LISTEN_INVITE_WINDOW_MS, __resetListenInviteReplies, noteListenInviteReply, shouldAutoReplyToListenInvite,
 } from './listenInviteReply';
 import { buildChatRequestPayload, deriveJustInvitedToListen } from './chatRequestPayload';
+import { withChatContinuation } from './chatContinuation';
 
 const NOW = 1_800_000_000_000;
 const base = (over: Partial<Parameters<typeof shouldAutoReplyToListenInvite>[0]> = {}) => ({
@@ -65,5 +66,32 @@ describe('prompt layer', () => {
         expect(JSON.stringify((await build()).fullMessages)).toContain(hint);
         expect(JSON.stringify((await build('chat_app')).fullMessages)).toContain(hint);
         expect(JSON.stringify((await build('chat_app')).fullMessages)).not.toContain(hint);
+    });
+
+    it('上一句是角色說的：最後一條提示要他回應邀請和這首歌，不是接著講舊話題；下一輪恢復續說', async () => {
+        vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('offline'); }));
+        const musicSnapshot: any = {
+            current: { id: 1, name: '死磕到底', artists: '張齊山DanieL', local: true, duration: 200 },
+            playing: true, lyric: [], listeningTogetherWith: ['c1'], cfg: {}, progress: 10, duration: 200,
+            listeningSession: null, recentUserInvite: { charId: 'c1', at: Date.now() - 1000 },
+        };
+        const last = async () => {
+            const payload = await buildChatRequestPayload({
+                scene: 'chat.private', char: { id: 'c1', name: '測試角色' } as never, userProfile: { name: '測試者' } as never,
+                groups: [], emojis: [], categories: [], contextLimit: 10, musicSnapshot, recallEntryPoint: 'chat_app',
+                historyMsgs: [
+                    { id: 1, charId: 'c1', role: 'user', type: 'text', content: '我的鑰匙不見了', timestamp: Date.now() - 60_000 },
+                    { id: 2, charId: 'c1', role: 'assistant', type: 'text', content: '找找看外套口袋', timestamp: Date.now() - 50_000 },
+                ],
+            } as never);
+            const messages = withChatContinuation(payload.fullMessages, '測試者', { listenInviteSong: payload.listenInviteSong });
+            expect(JSON.stringify(payload.fullMessages)).toContain('別像沒有這首歌一樣');
+            return messages[messages.length - 1];
+        };
+        const invited = await last();
+        expect(invited.role).toBe('user');
+        expect(invited.content).toContain('《死磕到底》');
+        expect(invited.content).not.toContain('顺着刚才的话自然继续');
+        expect((await last()).content).toContain('顺着刚才的话自然继续');
     });
 });

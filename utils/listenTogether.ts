@@ -12,8 +12,26 @@
  */
 import { SESSION_SPACE_ID } from './userSpaces';
 import type { CharPlaylist } from '../types';
+import type { Song } from '../context/MusicContext';
 import type { MusicActionSnapshot, MusicTurnContext } from './chatParser';
 import type { RoleMusicProvider } from './musicTools';
+
+/**
+ * ＋ 號選單「一起聽」發給角色的邀請卡：沿用音樂卡。內文寫明在邀，asksToListenTogether 認得，
+ * 角色這一輪自己決定要不要加入（[[MUSIC_ACTION:join]]）或婉拒；發卡不等於他已經加入。
+ */
+export function listenInviteCardMessage(charId: string, song: Song) {
+    return {
+        charId, role: 'user' as const, type: 'music_card' as const, content: `邀你一起聽《${song.name}》`,
+        metadata: {
+            intent: 'invite',
+            song: {
+                songId: song.id, name: song.name, artists: song.artists, album: song.album, albumPic: song.albumPic,
+                duration: song.duration, fee: song.fee, source: song.source, videoId: song.videoId,
+            },
+        },
+    };
+}
 
 export const MUSIC_ACTION_MISS_TTL_MS = 10 * 60 * 1000;
 

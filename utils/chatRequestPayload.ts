@@ -176,6 +176,8 @@ export interface BuildChatPayloadResult {
     recallTrace?: RecallTrace;
     /** 本轮召回正文、门牌与智能语境分析，供主动消息模板在同输入同配置时复用。 */
     palaceRecall?: PreparedPalaceRecall;
+    /** 这一轮带了「她刚邀你一起听」时的歌名；续说提示要改成回应邀请（见 withChatContinuation）。 */
+    listenInviteSong?: string;
     /** 调试用：bilingual / mcd 是否实际注入 */
     flags: {
         bilingualActive: boolean;
@@ -263,7 +265,7 @@ function pendingUserText(history: readonly Message[]): string {
     for (let i = history.length - 1; i >= 0; i--) {
         const message = history[i];
         if (message.role === 'assistant') break;
-        if (message.role === 'user' && message.type === 'text' && typeof message.content === 'string') texts.push(message.content);
+        if (message.role === 'user' && (message.type === 'text' || message.metadata?.intent === 'invite') && typeof message.content === 'string') texts.push(message.content);
     }
     return texts.join('\n');
 }
@@ -724,6 +726,7 @@ export async function buildChatRequestPayload(input: BuildChatPayloadInput): Pro
             trace: recallTrace,
             inputKey: palaceRecallInputKey(char, recentMsgsHint, userProfile?.name, input.recallQueryHint),
         },
+        listenInviteSong: justInvitedToListen ? userListeningContext?.songName : undefined,
         flags: { bilingualActive, mcdActive, luckinActive, luckinChatActive, mcpChatActive, htmlActive, thinkingActive, sarModuleActive: !!sarModuleBlock, promptBuildSkipped: false },
     };
 }
