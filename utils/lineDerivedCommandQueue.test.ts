@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { excludeLineMemoryReceipt, finishLineDerivedCommand, includeLineMemoryReceipt,
+import { applyUnclaimedLineReceiverExclusion, excludeLineMemoryReceipt, finishLineDerivedCommand, includeLineMemoryReceipt,
   pendingLineDerivedCommands, pinLineDerivedRevision, receipts, receive, removeLineMemoryReceipt } from './lineReceipts';
 import { spaceDatabaseName } from './userSpaces';
 import { lineDerivedBindingDigest, prepareLineDerivedCommand } from './lineDerivedCommandQueue';
@@ -150,5 +150,48 @@ describe('T-53 local receipt command outbox', () => {
     await excludeLineMemoryReceipt(current.find(r => r.role === 'assistant')!, options);
     await removeLineMemoryReceipt(current.find(r => r.role !== 'assistant')!);
     expect(await queued(id)).toEqual([]);
+  });
+});
+
+
+describe('T-53 isolated receiver applies an unclaimed exclusion', () => {
+  it('retains the exact quote, records the version once and never queues an outbound echo', async () => {
+    const id = 't53-receiver-apply';
+    await receive(fixture(30), scope, id, binding);
+    await receive(fixture(31), scope, id, binding);
+    const before = await receipts(id);
+    const row = before.find(r => r.eventId === 'source-30')!;
+    const other = before.find(r => r.eventId === 'source-31')!;
+    const origin = (await prepareLineDerivedCommand(row, 'exclude'))!;
+    const decision = { status: 'observed', originKey: origin.key, revision: 2, excluded: true } as const;
+    expect(await applyUnclaimedLineReceiverExclusion(other, decision)).toBe('needs-reconciliation');
+    expect(await applyUnclaimedLineReceiverExclusion(row, decision)).toBe('applied');
+    const after = await receipts(id);
+    expect(after.find(r => r.eventId === other.eventId)).toEqual(other);
+    expect(after.find(r => r.eventId === row.eventId)).toMatchObject({
+      state: 'opted_out', original: row.text, derivedReceiverExclusion: { revision: 2, localRevision: 1 },
+    });
+    expect(await applyUnclaimedLineReceiverExclusion(row, { ...decision, revision: 1 })).toBe('unchanged');
+    await includeLineMemoryReceipt(after.find(r => r.eventId === row.eventId)!);
+    const restored = (await receipts(id)).find(r => r.eventId === row.eventId)!;
+    expect(await applyUnclaimedLineReceiverExclusion(restored, decision)).toBe('needs-reconciliation');
+    expect((await receipts(id)).find(r => r.eventId === row.eventId)).toEqual(restored);
+    expect(await queued(id)).toEqual([]);
+  });
+
+  it('cannot override a pending local decision or infer an exclusion from revision zero', async () => {
+    const id = 't53-receiver-local-wins';
+    await receive(fixture(32), scope, id, binding);
+    const row = (await receipts(id))[0];
+    const origin = (await prepareLineDerivedCommand(row, 'exclude'))!;
+    const decision = { status: 'observed', originKey: origin.key, revision: 1, excluded: true } as const;
+    expect(await applyUnclaimedLineReceiverExclusion(row, { ...decision, revision: 0 })).toBe('needs-reconciliation');
+    await excludeLineMemoryReceipt(row, options);
+    await includeLineMemoryReceipt((await receipts(id))[0], options);
+    const [pending] = await queued(id);
+    const fresh = (await receipts(id))[0];
+    expect(await applyUnclaimedLineReceiverExclusion(fresh, decision)).toBe('needs-reconciliation');
+    expect(await receipts(id)).toEqual([fresh]);
+    expect(await queued(id)).toEqual([pending]);
   });
 });

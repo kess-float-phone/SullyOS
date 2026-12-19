@@ -2,7 +2,7 @@ import { spaceDatabaseName, SESSION_SPACE_ID } from './userSpaces';
 import { isLineReplayFingerprint, isLineReplayDecision, isLineMemoryDeletionKey, type LineMemoryBackupTombstones, type LineMemoryDeletionKey, type LineMemoryReplayBackup, type LineMemoryReplayDecision } from './lineMemoryBackup';
 import type { LineOutboxImportRow } from './lineOutboxImport';
 
-import { DERIVED_COMMANDS_STORE, prepareLineDerivedCommand, stageLineDerivedCommand,
+import { DERIVED_COMMANDS_STORE, prepareLineDerivedCommand, prepareLineDerivedEventOrigin, stageLineDerivedCommand,
   pinLineDerivedRevisionInTransaction, prepareReviewedLineDerivedCommand, settleLineDerivedCommand,
   type LineDerivedPendingCommand, type LineDerivedReviewedRevision } from './lineDerivedCommandQueue';
 
@@ -30,6 +30,8 @@ export interface Receipt {
   display?: string;
   /** Scoped character replies only: the paired owner quote's stable fingerprint. Read, never tombstoned here. */
   pairedFingerprint?: string;
+  /** Proof of a reversible exclusion applied from this exact Worker origin. */
+  derivedReceiverExclusion?: { revision: number; localRevision: number };
   /** Local toggle generation; never part of backups or the native engine. */
   derivedReviewRevision?: number;
 }
@@ -474,6 +476,20 @@ export async function readSuppressedLineMemoryNodeIds(charId: string): Promise<S
 
 type ReversibleReceiptOptions = { stageDerivedCommand: true; reviewedRevision?: LineDerivedReviewedRevision };
 
+function applyReceiptExclusion(store: IDBObjectStore, row: Receipt, hash: string) {
+  const quote = row.original ?? row.text;
+  row.state = 'opted_out';
+  row.derivedReviewRevision = (row.derivedReviewRevision ?? 0) + 1;
+  row.due = -1;
+  delete row.text;
+  delete row.expires;
+  delete row.digest;
+  delete row.nodes;
+  if (quote !== undefined) row.original = quote;
+  putReplayDecision(store, hash, true);
+  if (row.replayFingerprint) putReplayDecision(store, row.replayFingerprint, true);
+}
+
 /** One message excluded from memory by the user: keep the quote and the dedup
  * row, never claim it again. Same compare-and-swap as removal. */
 export async function excludeLineMemoryReceipt(job: Receipt, options?: ReversibleReceiptOptions) {
@@ -492,20 +508,54 @@ export async function excludeLineMemoryReceipt(job: Receipt, options?: Reversibl
         store.transaction.abort();
         return;
       }
-      const quote = row.original ?? row.text;
-      row.state = 'opted_out';
-      row.derivedReviewRevision = (row.derivedReviewRevision ?? 0) + 1;
-      row.due = -1;
-      delete row.text;
-      delete row.expires;
-      delete row.digest;
-      delete row.nodes;
-      if (quote !== undefined) row.original = quote;
-      putReplayDecision(store, hash, true);
-      if (row.replayFingerprint) putReplayDecision(store, row.replayFingerprint, true);
+      applyReceiptExclusion(store, row, hash);
       store.put(row);
       stageLineDerivedCommand(store.transaction, command);
       finish();
+    };
+  });
+}
+
+type RemoteReversibleReceiptDecision = { status: 'observed'; originKey: string; revision: number; excluded: boolean };
+
+/** Isolated receiver application for an exact, untouched receipt only. Anything that may
+ * already own native nodes or local intent goes to the later import-lock reconciliation.
+ */
+export async function applyUnclaimedLineReceiverExclusion(job: Receipt, decision: RemoteReversibleReceiptDecision):
+  Promise<'applied' | 'unchanged' | 'needs-reconciliation'> {
+  if (decision.status !== 'observed' || decision.excluded !== true ||
+      !Number.isSafeInteger(decision.revision) || decision.revision < 1)
+    return 'needs-reconciliation';
+  const origin = await prepareLineDerivedEventOrigin(job);
+  if (!origin || origin.key !== decision.originKey) return 'needs-reconciliation';
+  const hash = await tombstoneId(job.key);
+  return transaction<'applied' | 'unchanged' | 'needs-reconciliation'>((store, finish) => {
+    const found = store.get(job.key);
+    found.onsuccess = () => {
+      const row = found.result as Receipt | undefined;
+      if (!row || row.charId !== job.charId || !sameDerivedOrigin(row, job) || row.replayFingerprint !== job.replayFingerprint)
+        return finish('needs-reconciliation');
+      const queue = store.transaction.objectStore(DERIVED_COMMANDS_STORE).get(origin.key);
+      queue.onsuccess = () => {
+        if (queue.result) return finish('needs-reconciliation');
+        const prior = row.derivedReceiverExclusion;
+        if (prior) {
+          if (row.state === 'opted_out' && row.derivedReviewRevision === prior.localRevision &&
+              prior.revision >= decision.revision) return finish('unchanged');
+          return finish('needs-reconciliation');
+        }
+        if (row.derivedReviewRevision !== undefined || row.state !== 'pending' || job.state !== 'pending' || row.attempts !== 0 || job.attempts !== 0 ||
+            row.nodes?.length || job.nodes?.length || !row.text || row.text !== job.text ||
+            row.outboxId !== job.outboxId || row.derivedReviewRevision !== job.derivedReviewRevision)
+          return finish('needs-reconciliation');
+        readReplayPolicy(store, hash, row.replayFingerprint, policy => {
+          if (policy !== 'include') return finish('needs-reconciliation');
+          applyReceiptExclusion(store, row, hash);
+          row.derivedReceiverExclusion = { revision: decision.revision, localRevision: row.derivedReviewRevision! };
+          store.put(row); // No outbound command for a received decision.
+          finish('applied');
+        });
+      };
     };
   });
 }
