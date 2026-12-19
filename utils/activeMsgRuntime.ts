@@ -1036,6 +1036,7 @@ async function applyRemoteTaskMutations(message: ActiveMsg2InboxMessage): Promis
 function chatDeliveryMetadata(metadata: ActiveMsg2InboxMessage['metadata']) {
   const next = stripAmsgSarTransportKeys(metadata);
   delete next.amsgActivityKinds;
+  delete next.amsgActivityStartingKinds;
   if (Array.isArray(next.directives)) next.directives = next.directives.filter((d: any) => d?.type !== 'contract');
   return next;
 }
@@ -1709,8 +1710,10 @@ const flushInboxToChatImpl = async (trigger: FlushTrigger, charId?: string): Pro
       ? createReplyRun(message.charId, message.taskUuid) : undefined;
     const attestedActivityKinds = replyRun
       ? readInstantActivityReceiptKinds(message.metadata?.amsgActivityKinds, message.sentAt, Date.now()) : [];
+    const attestedActivityStartingKinds = replyRun
+      ? readInstantActivityReceiptKinds(message.metadata?.amsgActivityStartingKinds, message.sentAt, Date.now()) : [];
     const activitySavedIds: number[] = [];
-    if (replyRun && attestedActivityKinds.length) {
+    if (replyRun && (attestedActivityKinds.length || attestedActivityStartingKinds.length)) {
       const save = replyRun.saveMessage;
       replyRun.saveMessage = async row => {
         const id = await save(row);
@@ -1988,7 +1991,8 @@ const flushInboxToChatImpl = async (trigger: FlushTrigger, charId?: string): Pro
         const bridge = createLineActivityBridge(channel, message.charId);
         if (bridge) void syncInstantActivityReceipt({
           characterId: message.charId, messageId: message.messageId,
-          sentAt: message.sentAt, attestedKinds: attestedActivityKinds, durableIds: activitySavedIds,
+          sentAt: message.sentAt, attestedKinds: attestedActivityKinds,
+          attestedStartingKinds: attestedActivityStartingKinds, durableIds: activitySavedIds,
           readMessage: DB.getMessageById,
           bridge,
           isCurrent: () => {

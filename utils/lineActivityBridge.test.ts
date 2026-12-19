@@ -105,3 +105,71 @@ describe('T-56 in-progress activity reaches App private chat', () => {
         ]);
     });
 });
+
+describe('T-57 App private starting upload', () => {
+    it('posts startingKinds (completed wins) and falls back for an old Worker', async () => {
+        const stub = vi.fn(async (_url: URL, _opts: RequestInit) => Response.json({ok:true}));
+        const bridge = createLineActivityBridge(config,'charA',stub)!;
+        expect(await bridge.commit('space', 7, [], ['shower','shower'])).toBe(true);
+        expect(await bridge.commit('space', 8, ['meal'], ['meal','exercise'])).toBe(true);
+        const bodies = stub.mock.calls.map(call => JSON.parse(String(call[1].body)));
+        expect(bodies[0]).toEqual({characterId:'charA', emissionId:expect.stringMatching(/^app-/), kinds:[], startingKinds:['shower']});
+        expect(bodies[1]).toEqual({characterId:'charA', emissionId:expect.stringMatching(/^app-/), kinds:['meal'], startingKinds:['exercise']});
+
+        // Old Worker rejects the unknown field wholesale; completed must still land.
+        const oldWorker = vi.fn(async (_url: URL, opts: RequestInit) =>
+            String(opts.body).includes('startingKinds')
+                ? Response.json({error:'typed activity only'}, {status:400})
+                : Response.json({ok:true}));
+        const oldBridge = createLineActivityBridge(config,'charA',oldWorker)!;
+        expect(await oldBridge.commit('space', 9, ['meal'], ['exercise'])).toBe(true);
+        expect(oldWorker).toHaveBeenCalledTimes(2);
+        expect(JSON.parse(String(oldWorker.mock.calls[1][1].body)))
+            .toEqual({characterId:'charA', emissionId:expect.stringMatching(/^app-/), kinds:['meal']});
+        // Starting-only against an old Worker simply does not land.
+        expect(await oldBridge.commit('space', 10, [], ['shower'])).toBe(false);
+    });
+
+    it('local private guard uploads a starting claim only after the bubble lands; user text never does', async () => {
+        const controller = new AbortController();
+        const save = vi.fn(async () => 43);
+        const run = { signal: controller.signal, saveMessage: save } as unknown as ReplyRun;
+        const calls = vi.fn(async (_url: URL, init: RequestInit) =>
+            init.method === 'POST' ? Response.json({ok:true}) : Response.json({ok:true, facts:[]}));
+        const bridge = createLineActivityBridge(config, 'charA', calls)!;
+        const flush = installLocalActivityGuard(run, bridge, []);
+        // 使用者自己說要去洗澡，不是角色活動。
+        await run.saveMessage({charId:'charA', role:'user', type:'text', content:'我先去洗澡。'} as any);
+        await run.saveMessage({charId:'charA', role:'assistant', type:'text', content:'好，我先去洗澡。你慢慢說。'});
+        // 同輪再說一次要去：被本輪進行中事實擋下，不重複上傳。
+        await run.saveMessage({charId:'charA', role:'assistant', type:'text', content:'我先去洗個澡。等我一下。'});
+        expect(save).toHaveBeenLastCalledWith(expect.objectContaining({ content:'等我一下。' }));
+        expect(calls.mock.calls.filter(c => c[1].method === 'POST')).toHaveLength(0);
+        await flush('fixture-space');
+        const posts = calls.mock.calls.filter(c => c[1].method === 'POST');
+        expect(posts).toHaveLength(1);
+        expect(JSON.parse(String(posts[0][1].body))).toEqual({
+            characterId:'charA', emissionId:expect.stringMatching(/^app-/), kinds:[], startingKinds:['shower'],
+        });
+    });
+
+    it('instant receipt uploads an attested starting claim confirmed by the visible bubble', async () => {
+        const fetcher = vi.fn(async (_url: URL, _init: RequestInit) => Response.json({ok:true}));
+        const bridge = createLineActivityBridge(config, 'charA', fetcher)!;
+        const row = {
+            id: 1, charId: 'charA', role: 'assistant' as const, type: 'text' as const,
+            content: '我先去吃飯。', timestamp: Date.now(),
+            metadata: {activeMsg2: {messageId: 'reply-starting'} as any},
+        };
+        await syncInstantActivityReceipt({
+            characterId: 'charA', messageId: 'reply-starting', sentAt: Date.now() - 1_000,
+            attestedKinds: [], attestedStartingKinds: ['meal', 'wrong'], durableIds: [1],
+            readMessage: async () => row, bridge, isCurrent: () => true,
+        });
+        expect(fetcher).toHaveBeenCalledTimes(1);
+        expect(JSON.parse(String(fetcher.mock.calls[0][1].body))).toEqual({
+            characterId:'charA', emissionId:expect.stringMatching(/^app-/), kinds:[], startingKinds:['meal'],
+        });
+        expect(JSON.stringify(fetcher.mock.calls[0][1].body)).not.toContain('reply-starting');
+    });
+});

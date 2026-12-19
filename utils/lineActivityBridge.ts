@@ -1,7 +1,7 @@
 import { isVisibleChatMessage } from './chatMessageVisibility';
 import type { LineChannelConfig } from './lineChannel';
 import type { ReplyRun } from './chatReplyCancellation';
-import { ACTIVITY_KINDS, ACTIVITY_ORIGINS, ACTIVITY_TTL_MS, ACTIVITY_MAX_FACTS, activityPhaseFields, guardActivityReply, type ActivityFact, type ActivityKind } from '../worker/line/src/activity-timeline';
+import { ACTIVITY_KINDS, ACTIVITY_ORIGINS, ACTIVITY_TTL_MS, ACTIVITY_MAX_FACTS, activityPhaseFields, activityUntil, guardActivityReply, type ActivityFact, type ActivityKind } from '../worker/line/src/activity-timeline';
 
 /** Additive Instant Chat transport: accept only canonical facts, not source text or extra fields. */
 export function sanitizeLineActivityFacts(value: unknown, now: number): ActivityFact[] | undefined {
@@ -37,17 +37,30 @@ export function createLineActivityBridge(config: LineChannelConfig, characterId:
         } catch { return null; }
         finally { clearTimeout(timer); signal?.removeEventListener('abort', abort); }
     };
-    async function commitWithKey(key: readonly (string | number)[], kinds: readonly ActivityKind[]): Promise<boolean> {
+    async function commitWithKey(
+        key: readonly (string | number)[], kinds: readonly ActivityKind[],
+        startingKinds: readonly ActivityKind[] = [],
+    ): Promise<boolean> {
         const accepted = [...new Set(kinds.filter(kind => ACTIVITY_KINDS.includes(kind)))];
-        if (!accepted.length) return false;
+        // 同一則也說做完的以做完為準，不再記進行中。
+        const starting = [...new Set(startingKinds.filter(kind => ACTIVITY_KINDS.includes(kind) && !accepted.includes(kind)))];
+        if (!accepted.length && !starting.length) return false;
         try {
             const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(key)));
             const emissionId = 'app-' + [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, '0')).join('');
-            const result = await request(url, {
+            const post = (withStarting: boolean) => request(url, {
                 method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' },
-                body: JSON.stringify({ characterId, emissionId, kinds: accepted }),
+                body: JSON.stringify({
+                    characterId, emissionId, kinds: accepted,
+                    ...(withStarting && starting.length ? { startingKinds: starting } : {}),
+                }),
             });
-            return result?.ok === true;
+            if ((await post(true))?.ok === true) return true;
+            // 舊版 Worker 不認 startingKinds 會整包拒收；同 emissionId 退回只送
+            // 已完成 kinds，至少不讓升級順序把原本能記的完成活動一起弄丟。
+            // 若第一包其實已落地只是回應遺失，重送是 INSERT OR IGNORE 冪等。
+            if (starting.length && accepted.length) return (await post(false))?.ok === true;
+            return false;
         } catch { return false; }
     }
     return {
@@ -58,15 +71,21 @@ export function createLineActivityBridge(config: LineChannelConfig, characterId:
             if (result?.ok !== true) return null;
             return sanitizeLineActivityFacts(result.facts, now) ?? null;
         },
-        async commit(space: string, id: number, kinds: readonly ActivityKind[]): Promise<boolean> {
+        async commit(
+            space: string, id: number, kinds: readonly ActivityKind[],
+            startingKinds: readonly ActivityKind[] = [],
+        ): Promise<boolean> {
             if (!Number.isSafeInteger(id) || id <= 0) return false;
-            return commitWithKey([space, characterId, id], kinds);
+            return commitWithKey([space, characterId, id], kinds, startingKinds);
         },
-        async commitInstantDelivery(messageId: string, kinds: readonly ActivityKind[]): Promise<boolean> {
+        async commitInstantDelivery(
+            messageId: string, kinds: readonly ActivityKind[],
+            startingKinds: readonly ActivityKind[] = [],
+        ): Promise<boolean> {
             if (!messageId || messageId.length > 512) return false;
             // Delivery IDs survive local replay and are shared by online push and
             // outbox recovery, unlike IndexedDB row IDs. Only the opaque hash leaves App.
-            return commitWithKey(['instant-delivery-v1', characterId, messageId], kinds);
+            return commitWithKey(['instant-delivery-v1', characterId, messageId], kinds, startingKinds);
         },
     };
 }
@@ -78,7 +97,7 @@ export function installLocalActivityGuard(
 ) {
     const save = run.saveMessage;
     const ownFacts: ActivityFact[] = [];
-    const writes: {id: number; kinds: ActivityKind[]}[] = [];
+    const writes: {id: number; kinds: ActivityKind[]; startingKinds: ActivityKind[]}[] = [];
     let fresh: Promise<ActivityFact[] | null> | undefined;
     run.saveMessage = async message => {
         if (message.role !== 'assistant' || message.type !== 'text'
@@ -88,19 +107,25 @@ export function installLocalActivityGuard(
         const now = Date.now();
         const guarded = guardActivityReply(message.content, [...ownFacts, ...facts], now);
         const id = await save(guarded.blocked.length ? { ...message, content: guarded.text } : message);
-        if (guarded.completed.length) {
+        if (guarded.completed.length || guarded.starting.length) {
             ownFacts.push(...guarded.completed.map(kind => ({kind, origin: 'app_private' as const, at: now})));
-            writes.push({id, kinds: guarded.completed});
+            // T-57：本輪自己說的「要去」也進時間線；同輪後續氣泡先以進行中
+            // 事實擋重複宣告，確認落庫後 flush 才上傳。
+            ownFacts.push(...guarded.starting.map(kind => ({
+                kind, origin: 'app_private' as const, at: now,
+                phase: 'starting' as const, until: activityUntil(kind, now),
+            })));
+            writes.push({id, kinds: guarded.completed, startingKinds: guarded.starting});
         }
         return id;
     };
     return async (space: string) => {
         if (run.signal.aborted) return;
         for (const item of writes) {
-            if (!await bridge.commit(space, item.id, item.kinds) && !run.signal.aborted) {
+            if (!await bridge.commit(space, item.id, item.kinds, item.startingKinds) && !run.signal.aborted) {
                 // Retry once with the same idempotency key, without re-sending the chat turn.
                 await new Promise(resolve => setTimeout(resolve, 350));
-                if (!run.signal.aborted) await bridge.commit(space, item.id, item.kinds);
+                if (!run.signal.aborted) await bridge.commit(space, item.id, item.kinds, item.startingKinds);
             }
         }
     };
@@ -115,7 +140,7 @@ export function readInstantActivityReceiptKinds(value: unknown, sentAt: unknown,
 }
 
 /**
- * Reconcile Worker-attested completions once a visible assistant bubble actually commits.
+ * Reconcile Worker-attested completions/startings once a visible assistant bubble actually commits.
  * This is not another guard and must not mutate the delivered message or block its display.
  */
 export async function syncInstantActivityReceipt(args: {
@@ -123,6 +148,7 @@ export async function syncInstantActivityReceipt(args: {
     messageId: string;
     sentAt: unknown;
     attestedKinds: unknown;
+    attestedStartingKinds?: unknown;
     durableIds: readonly number[];
     readMessage: (id: number) => Promise<import('../types').Message | null | undefined>;
     bridge: NonNullable<ReturnType<typeof createLineActivityBridge>>;
@@ -130,23 +156,29 @@ export async function syncInstantActivityReceipt(args: {
 }): Promise<void> {
     const { characterId, messageId, readMessage, bridge, isCurrent } = args;
     const remaining = new Set(readInstantActivityReceiptKinds(args.attestedKinds, args.sentAt, Date.now()));
-    if (!remaining.size || !messageId || !isCurrent()) return;
+    const remainingStarting = new Set(
+        readInstantActivityReceiptKinds(args.attestedStartingKinds, args.sentAt, Date.now())
+            .filter(kind => !remaining.has(kind)));
+    if ((!remaining.size && !remainingStarting.size) || !messageId || !isCurrent()) return;
     for (const id of args.durableIds) {
-        if (!remaining.size || !isCurrent()) return;
+        if ((!remaining.size && !remainingStarting.size) || !isCurrent()) return;
         const row = await readMessage(id);
         if (!row || row.charId !== characterId || row.metadata?.activeMsg2?.messageId !== messageId
             || row.role !== 'assistant' || row.type !== 'text' || !isVisibleChatMessage(row)) continue;
         const visibleText = row.content.split('%%BILINGUAL%%', 1)[0];
-        const completed = guardActivityReply(visibleText, [], Date.now()).completed.filter(kind => remaining.has(kind));
-        if (!completed.length || !isCurrent()) continue;
-        const send = () => readInstantActivityReceiptKinds(completed, args.sentAt, Date.now()).length > 0
-            && isCurrent() ? bridge.commitInstantDelivery(messageId, completed) : Promise.resolve(false);
+        const guarded = guardActivityReply(visibleText, [], Date.now());
+        const completed = guarded.completed.filter(kind => remaining.has(kind));
+        const starting = guarded.starting.filter(kind => remainingStarting.has(kind) && !completed.includes(kind));
+        if ((!completed.length && !starting.length) || !isCurrent()) continue;
+        const send = () => readInstantActivityReceiptKinds([...completed, ...starting], args.sentAt, Date.now()).length > 0
+            && isCurrent() ? bridge.commitInstantDelivery(messageId, completed, starting) : Promise.resolve(false);
         const ok = await send();
         if (!ok && isCurrent()) {
             await new Promise(resolve => setTimeout(resolve, 350));
             await send();
         }
         // At most one durable id per activity kind in the same Worker segment.
-        completed.forEach(kind => remaining.delete(kind));
+        completed.forEach(kind => { remaining.delete(kind); remainingStarting.delete(kind); });
+        starting.forEach(kind => remainingStarting.delete(kind));
     }
 }
