@@ -708,7 +708,7 @@ describe('sullyos-line queue consumer', () => {
     expect(juzi).toHaveLength(1);
     const llmBody = JSON.parse(juzi[0].body) as { messages: Array<{ role: string; content: unknown }> };
     expect(llmBody.messages.filter(m => m.role === 'user').map(m => String(m.content))).toEqual(['第一句', '第二句', '第三句']);
-    expect(String(llmBody.messages[0].content)).toContain('一次连发了好几则讯息');
+    expect(String(llmBody.messages[0].content)).toContain('一次連發了好幾則訊息');
     expect(String(llmBody.messages[0].content).split(TAIWAN_TRADITIONAL_CHINESE_OUTPUT)).toHaveLength(2);
     // 只發一次回覆（用最新一則的 reply token），兩段＝兩個氣泡。
     const replies = calls.filter(c => c.url.includes('/v2/bot/message/reply'));
