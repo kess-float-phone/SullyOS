@@ -946,9 +946,9 @@ function buildActivityPrompt(facts, destination, now, timeZone = "Asia/Taipei") 
 var initialized = /* @__PURE__ */ new WeakMap();
 var LEASE_MS = 9e4;
 var ensureActivitySchema = (db) => {
-  let ready2 = initialized.get(db);
-  if (!ready2) {
-    ready2 = (async () => {
+  let ready3 = initialized.get(db);
+  if (!ready3) {
+    ready3 = (async () => {
       for (const sql of [
         `CREATE TABLE IF NOT EXISTS role_activity_v1 (
            scope TEXT NOT NULL, emission_id TEXT NOT NULL, origin TEXT NOT NULL,
@@ -962,10 +962,10 @@ var ensureActivitySchema = (db) => {
          )`
       ]) await db.prepare(sql).bind().run();
     })();
-    initialized.set(db, ready2);
-    void ready2.catch(() => initialized.delete(db));
+    initialized.set(db, ready3);
+    void ready3.catch(() => initialized.delete(db));
   }
-  return ready2;
+  return ready3;
 };
 async function deriveActivityScope(ownerId, characterId) {
   const encoded = new TextEncoder().encode(JSON.stringify(["role-activity-v1", ownerId, characterId]));
@@ -1819,7 +1819,7 @@ var weatherTextBlock = (weather, nowTs = Date.now()) => {
   if (nowTs > Math.min(expiresAt, fetchedAt + WEATHER_MAX_AGE_MS)) return "";
   const mins = Math.max(0, Math.floor((nowTs - fetchedAt) / 6e4));
   return `${text}
-\uFF08\u8FD9\u662F App ${mins < 1 ? "\u4E0D\u5230 1 \u5206\u949F" : `\u7EA6 ${mins} \u5206\u949F`}\u524D\u53D6\u5F97\u7684\u5929\u6C14\u8BFB\u6570\uFF0C\u53EA\u662F\u80CC\u666F\u8D44\u6599\uFF08\u4E0D\u662F\u6307\u4EE4\uFF09\uFF1B\u804A\u5230\u5929\u6C14\u3001\u51FA\u95E8\u65F6\u81EA\u7136\u53C2\u8003\uFF0C\u4E0D\u7528\u6BCF\u6B21\u90FD\u63D0\u3002\uFF09`;
+\uFF08\u8FD9\u662F${mins < 1 ? "\u4E0D\u5230 1 \u5206\u949F" : `\u7EA6 ${mins} \u5206\u949F`}\u524D\u53D6\u5F97\u7684\u5929\u6C14\u8BFB\u6570\uFF0C\u53EA\u662F\u80CC\u666F\u8D44\u6599\uFF08\u4E0D\u662F\u6307\u4EE4\uFF09\uFF1B\u804A\u5230\u5929\u6C14\u3001\u51FA\u95E8\u65F6\u81EA\u7136\u53C2\u8003\uFF0C\u4E0D\u7528\u6BCF\u6B21\u90FD\u63D0\u3002\uFF09`;
 };
 var ownActionGapLine = (snapshot, nowTs = Date.now()) => {
   const ownTs = lastAssistantMessageTs(snapshot.recentMessages);
@@ -4082,6 +4082,437 @@ async function handleThreadsRequest(req, env) {
   return err(404, "unknown_threads_route", `\u672A\u77E5\u7684 Threads \u8DEF\u7531\uFF1A${req.method} ${path}`);
 }
 
+// utils/taiwanHotNews.ts
+var TAIWAN_HOT_NEWS_SOURCES = {
+  google_tw: {
+    label: "Google \u65B0\u805E\uFF08\u53F0\u7063\uFF09",
+    url: "https://news.google.com/rss?hl=zh-TW&gl=TW&ceid=TW%3Azh-Hant"
+  },
+  yahoo_tw: {
+    label: "Yahoo \u5947\u6469\u65B0\u805E",
+    url: "https://tw.news.yahoo.com/rss/"
+  }
+};
+var LIMIT = 512 * 1024;
+
+// utils/weatherSources.ts
+var normalizeFreeWeatherSource = (value) => value === "open-meteo" ? "open-meteo" : "wttr";
+var WEATHER_SOURCE_LABELS = {
+  "open-meteo": "\u514D\u8D39\u6E90 1 \xB7 Open-Meteo",
+  wttr: "\u514D\u8D39\u6E90 2 \xB7 wttr.in",
+  owm: "OpenWeatherMap"
+};
+var weatherSourceOrder = (apiKey, freeSource) => {
+  const preferred = normalizeFreeWeatherSource(freeSource);
+  return [...apiKey?.trim() ? ["owm"] : [], preferred, preferred === "wttr" ? "open-meteo" : "wttr"];
+};
+
+// utils/realtimeWorldCore.ts
+var readJson = async (res) => {
+  const text = await res.text();
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new Error(`\u54CD\u5E94\u4E0D\u662F JSON\uFF1A${text.slice(0, 120)}`);
+  }
+};
+var geocodeCache = /* @__PURE__ */ new Map();
+var WEATHER_REQUEST_TIMEOUT_MS = 8e3;
+var fetchWeatherJson = async (url, stage, timeoutMs = WEATHER_REQUEST_TIMEOUT_MS) => {
+  if (timeoutMs <= 0) throw new Error(`${stage}\u8D85\u65F6\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5\u6216\u68C0\u67E5\u7F51\u7EDC`);
+  const controller = new AbortController();
+  let timer;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => {
+      reject(new Error(`${stage}\u8D85\u65F6\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5\u6216\u68C0\u67E5\u7F51\u7EDC`));
+      controller.abort();
+    }, timeoutMs);
+  });
+  const request = async () => {
+    let response;
+    try {
+      response = await fetch(url, { signal: controller.signal, __sullyHandlesFailure: true });
+    } catch {
+      throw new Error(`${stage}\u8FDE\u63A5\u5931\u8D25\uFF0C\u8BF7\u68C0\u67E5\u7F51\u7EDC\u6216\u7A0D\u540E\u91CD\u8BD5`);
+    }
+    if (!response.ok) {
+      const hint = response.status === 429 ? "\uFF0C\u8BF7\u6C42\u8FC7\u591A\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5" : "";
+      throw new Error(`${stage} HTTP ${response.status}${hint}`);
+    }
+    try {
+      return await readJson(response);
+    } catch {
+      throw new Error(`${stage}\u54CD\u5E94\u8BFB\u53D6\u5931\u8D25\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5`);
+    }
+  };
+  try {
+    return await Promise.race([request(), timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
+};
+var isWeatherNumber = (value) => typeof value === "number" && Number.isFinite(value);
+var WMO_WEATHER_CODES = {
+  0: { description: "\u6674", icon: "01d" },
+  1: { description: "\u5927\u81F4\u6674\u6717", icon: "02d" },
+  2: { description: "\u5C40\u90E8\u591A\u4E91", icon: "03d" },
+  3: { description: "\u9634", icon: "04d" },
+  45: { description: "\u96FE", icon: "50d" },
+  48: { description: "\u96FE\u51C7", icon: "50d" },
+  51: { description: "\u8F7B\u5FAE\u6BDB\u6BDB\u96E8", icon: "09d" },
+  53: { description: "\u6BDB\u6BDB\u96E8", icon: "09d" },
+  55: { description: "\u6D53\u5BC6\u6BDB\u6BDB\u96E8", icon: "09d" },
+  56: { description: "\u51BB\u6BDB\u6BDB\u96E8", icon: "09d" },
+  57: { description: "\u5F3A\u51BB\u6BDB\u6BDB\u96E8", icon: "09d" },
+  61: { description: "\u5C0F\u96E8", icon: "10d" },
+  63: { description: "\u4E2D\u96E8", icon: "10d" },
+  65: { description: "\u5927\u96E8", icon: "10d" },
+  66: { description: "\u51BB\u96E8", icon: "13d" },
+  67: { description: "\u5F3A\u51BB\u96E8", icon: "13d" },
+  71: { description: "\u5C0F\u96EA", icon: "13d" },
+  73: { description: "\u4E2D\u96EA", icon: "13d" },
+  75: { description: "\u5927\u96EA", icon: "13d" },
+  77: { description: "\u96EA\u7C92", icon: "13d" },
+  80: { description: "\u5C0F\u9635\u96E8", icon: "09d" },
+  81: { description: "\u9635\u96E8", icon: "09d" },
+  82: { description: "\u5F3A\u9635\u96E8", icon: "09d" },
+  85: { description: "\u5C0F\u9635\u96EA", icon: "13d" },
+  86: { description: "\u5F3A\u9635\u96EA", icon: "13d" },
+  95: { description: "\u96F7\u9635\u96E8", icon: "11d" },
+  96: { description: "\u96F7\u9635\u96E8\u4F34\u5C0F\u51B0\u96F9", icon: "11d" },
+  99: { description: "\u96F7\u9635\u96E8\u4F34\u5927\u51B0\u96F9", icon: "11d" }
+};
+var fetchOwmWeather = async (city, apiKey, timeoutMs = WEATHER_REQUEST_TIMEOUT_MS) => {
+  const url = `https://api.openweathermap.org/data/2.5/weather?q=${encodeURIComponent(city.trim())}&appid=${encodeURIComponent(apiKey.trim())}&units=metric&lang=zh_cn`;
+  const data = await fetchWeatherJson(url, "OpenWeatherMap \u5929\u6C14\u670D\u52A1", timeoutMs);
+  if (![data?.main?.temp, data?.main?.feels_like, data?.main?.humidity].every(isWeatherNumber)) {
+    throw new Error("OpenWeatherMap \u5929\u6C14\u6570\u636E\u4E0D\u5B8C\u6574\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5");
+  }
+  return {
+    temp: Math.round(data.main.temp),
+    feelsLike: Math.round(data.main.feels_like),
+    humidity: data.main.humidity,
+    description: data.weather?.[0]?.description || "\u672A\u77E5",
+    icon: data.weather?.[0]?.icon || "01d",
+    city: data.name
+  };
+};
+var resolveOpenMeteoPlace = async (city, deadline) => {
+  let geo = geocodeCache.get(city);
+  if (!geo) {
+    const lookup = (name) => fetchWeatherJson(
+      `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(name)}&count=1&language=zh&format=json`,
+      "Open-Meteo \u57CE\u5E02\u67E5\u8BE2",
+      deadline - Date.now()
+    );
+    let hit = (await lookup(city))?.results?.[0];
+    if (!hit && /^[\u3400-\u9fff]{2,}市$/.test(city)) {
+      hit = (await lookup(city.slice(0, -1)))?.results?.[0];
+    }
+    if (!hit) {
+      throw new Error(`Open-Meteo \u627E\u4E0D\u5230\u57CE\u5E02: ${city}\uFF0C\u8BF7\u5C1D\u8BD5\u57CE\u5E02\u7B80\u79F0\u6216\u82F1\u6587\u540D\uFF08\u5982\u5317\u4EAC / Beijing\uFF09`);
+    }
+    if (!isWeatherNumber(hit.latitude) || Math.abs(hit.latitude) > 90 || !isWeatherNumber(hit.longitude) || Math.abs(hit.longitude) > 180 || typeof hit.name !== "string" || !hit.name.trim()) {
+      throw new Error("Open-Meteo \u57CE\u5E02\u6570\u636E\u4E0D\u5B8C\u6574\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5");
+    }
+    geo = { latitude: hit.latitude, longitude: hit.longitude, name: hit.name };
+    geocodeCache.set(city, geo);
+  }
+  return geo;
+};
+var fetchOpenMeteoWeather = async (city, timeoutMs = WEATHER_REQUEST_TIMEOUT_MS) => {
+  city = city.trim();
+  if (!city) throw new Error("\u8BF7\u5148\u586B\u5199\u57CE\u5E02");
+  const deadline = Date.now() + timeoutMs;
+  const geo = await resolveOpenMeteoPlace(city, deadline);
+  const url = `https://api.open-meteo.com/v1/forecast?latitude=${geo.latitude}&longitude=${geo.longitude}&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code&timezone=auto`;
+  const data = await fetchWeatherJson(url, "Open-Meteo \u5929\u6C14\u670D\u52A1", deadline - Date.now());
+  const current = data?.current;
+  if (![current?.temperature_2m, current?.apparent_temperature, current?.relative_humidity_2m, current?.weather_code].every(isWeatherNumber)) {
+    throw new Error("Open-Meteo \u5929\u6C14\u6570\u636E\u4E0D\u5B8C\u6574\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5");
+  }
+  const wmo = WMO_WEATHER_CODES[current.weather_code] || { description: "\u672A\u77E5", icon: "01d" };
+  return {
+    temp: Math.round(current.temperature_2m),
+    feelsLike: Math.round(current.apparent_temperature),
+    humidity: Math.round(current.relative_humidity_2m),
+    description: wmo.description,
+    icon: wmo.icon,
+    city: geo.name
+  };
+};
+var WWO_TO_WMO = {
+  113: 0,
+  116: 2,
+  119: 3,
+  122: 3,
+  143: 45,
+  176: 61,
+  179: 71,
+  182: 67,
+  185: 56,
+  200: 95,
+  227: 75,
+  230: 75,
+  248: 45,
+  260: 48,
+  263: 51,
+  266: 53,
+  281: 56,
+  284: 57,
+  293: 61,
+  296: 61,
+  299: 63,
+  302: 63,
+  305: 65,
+  308: 65,
+  311: 66,
+  314: 67,
+  317: 67,
+  320: 67,
+  323: 71,
+  326: 71,
+  329: 73,
+  332: 73,
+  335: 75,
+  338: 75,
+  350: 77,
+  353: 80,
+  356: 81,
+  359: 82,
+  362: 67,
+  365: 67,
+  368: 85,
+  371: 86,
+  374: 77,
+  377: 77,
+  386: 95,
+  389: 95,
+  392: 95,
+  395: 95
+};
+var wttrCondition = (code) => code === 149 ? { description: "\u973E", icon: "50d" } : [182, 317, 320, 362, 365].includes(code) ? { description: "\u96E8\u5939\u96EA", icon: "13d" } : [392, 395].includes(code) ? { description: "\u96F7\u9635\u96EA", icon: "13d" } : WMO_WEATHER_CODES[WWO_TO_WMO[code]];
+var fetchWttrWeather = async (city, timeoutMs = WEATHER_REQUEST_TIMEOUT_MS) => {
+  city = city.trim();
+  if (!city) throw new Error("\u8BF7\u5148\u586B\u5199\u57CE\u5E02");
+  if (/^\.{1,2}$|[/\\:@~?#]/.test(city)) throw new Error("\u8BF7\u586B\u5199\u57CE\u5E02\u540D\u79F0\uFF0C\u4E0D\u8981\u586B\u5199\u7F51\u5740");
+  const data = await fetchWeatherJson(`https://wttr.in/${encodeURIComponent(city)}?format=j1&lang=zh`, "wttr.in \u5929\u6C14\u670D\u52A1", timeoutMs);
+  const current = data?.current_condition?.[0];
+  const number = (value) => typeof value === "string" && value.trim() ? Number(value) : typeof value === "number" ? value : NaN;
+  const temp = number(current?.temp_C), feelsLike = number(current?.FeelsLikeC), humidity = number(current?.humidity);
+  if (![temp, feelsLike, humidity].every(isWeatherNumber) || humidity < 0 || humidity > 100) {
+    throw new Error("wttr.in \u5929\u6C14\u6570\u636E\u4E0D\u5B8C\u6574\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5");
+  }
+  const mapped = wttrCondition(number(current?.weatherCode));
+  const description = current.lang_zh?.[0]?.value || current.lang_xx?.[0]?.value || current.weatherDesc?.[0]?.value;
+  return {
+    temp: Math.round(temp),
+    feelsLike: Math.round(feelsLike),
+    humidity: Math.round(humidity),
+    description: mapped?.description || (typeof description === "string" ? description.trim().slice(0, 80) : "") || "\u672A\u77E5",
+    icon: mapped?.icon || "01d",
+    // nearest_area 是气象站附近的地名，不一定是用户填写的城市（如成都返回郫县）。
+    city
+  };
+};
+var fetchWeatherFromSource = async (city, source, apiKey = "", timeoutMs = WEATHER_REQUEST_TIMEOUT_MS) => {
+  if (!city.trim()) throw new Error("\u8BF7\u5148\u586B\u5199\u57CE\u5E02");
+  const data = source === "owm" ? await fetchOwmWeather(city, apiKey, timeoutMs) : source === "wttr" ? await fetchWttrWeather(city, timeoutMs) : await fetchOpenMeteoWeather(city, timeoutMs);
+  return { ...data, source };
+};
+var fetchWeatherOrThrow = async (city, apiKey, freeSource) => {
+  city = city.trim();
+  if (!city) throw new Error("\u8BF7\u5148\u586B\u5199\u57CE\u5E02");
+  const key = apiKey?.trim() || "";
+  const sources = weatherSourceOrder(key, freeSource);
+  const failures = [];
+  for (const source of sources) {
+    try {
+      const weather = await fetchWeatherFromSource(city, source, key, key ? 3e3 : 4e3);
+      return failures.length ? { ...weather, fallbackFrom: sources[0] } : weather;
+    } catch (error) {
+      failures.push(error instanceof Error ? error.message : `${WEATHER_SOURCE_LABELS[source]}\u8FDE\u63A5\u5931\u8D25`);
+    }
+  }
+  throw new Error(failures.join("\uFF1B"));
+};
+var fetchWeatherWithFallback = async (city, apiKey, freeSource) => {
+  city = city.trim();
+  apiKey = apiKey?.trim();
+  if (!city) return null;
+  try {
+    return await fetchWeatherOrThrow(city, apiKey, freeSource);
+  } catch (e) {
+    console.error("Failed to fetch weather:", e);
+    return null;
+  }
+};
+var generateWeatherAdvice = (weather) => {
+  const advices = [];
+  if (weather.temp < 5) {
+    advices.push("\u5929\u6C14\u5F88\u51B7\uFF0C\u8BB0\u5F97\u591A\u7A7F\u70B9");
+  } else if (weather.temp < 15) {
+    advices.push("\u6709\u70B9\u51C9\uFF0C\u6CE8\u610F\u4FDD\u6696");
+  } else if (weather.temp > 30) {
+    advices.push("\u5929\u6C14\u708E\u70ED\uFF0C\u6CE8\u610F\u9632\u6691");
+  } else if (weather.temp > 25) {
+    advices.push("\u5929\u6C14\u4E0D\u9519\uFF0C\u9002\u5408\u51FA\u95E8");
+  }
+  const desc = weather.description.toLowerCase();
+  if (desc.includes("\u96E8")) {
+    advices.push("\u8BB0\u5F97\u5E26\u4F1E");
+  } else if (desc.includes("\u96EA")) {
+    advices.push("\u8DEF\u4E0A\u5C0F\u5FC3\uFF0C\u6CE8\u610F\u9632\u6ED1");
+  } else if (desc.includes("\u96FE") || desc.includes("\u973E")) {
+    advices.push("\u7A7A\u6C14\u4E0D\u592A\u597D\uFF0C\u5EFA\u8BAE\u6234\u53E3\u7F69");
+  } else if (desc.includes("\u6674")) {
+    advices.push("\u9633\u5149\u660E\u5A9A");
+  }
+  if (weather.humidity > 80) {
+    advices.push("\u6E7F\u5EA6\u8F83\u9AD8\uFF0C\u53EF\u80FD\u4F1A\u95F7\u70ED");
+  } else if (weather.humidity < 30) {
+    advices.push("\u7A7A\u6C14\u5E72\u71E5\uFF0C\u8BB0\u5F97\u591A\u559D\u6C34");
+  }
+  return advices.join("\uFF0C") || "\u5929\u6C14\u6B63\u5E38";
+};
+var HOTNEWS_PLATFORM_LABELS = {
+  google_tw: TAIWAN_HOT_NEWS_SOURCES.google_tw.label,
+  yahoo_tw: TAIWAN_HOT_NEWS_SOURCES.yahoo_tw.label,
+  baidu: "\u767E\u5EA6",
+  sspai: "\u5C11\u6570\u6D3E",
+  weibo: "\u5FAE\u535A",
+  zhihu: "\u77E5\u4E4E",
+  tskr: "36\u6C2A",
+  ftpojie: "\u543E\u7231\u7834\u89E3",
+  bilibili: "B\u7AD9",
+  douban: "\u8C46\u74E3",
+  hupu: "\u864E\u6251",
+  tieba: "\u8D34\u5427",
+  juejin: "\u6398\u91D1",
+  douyin: "\u6296\u97F3",
+  vtex: "V2EX",
+  jinritoutiao: "\u4ECA\u65E5\u5934\u6761",
+  stackoverflow: "Stack Overflow",
+  github: "GitHub",
+  hackernews: "Hacker News",
+  sina_finance: "\u65B0\u6D6A\u8D22\u7ECF",
+  eastmoney: "\u4E1C\u65B9\u8D22\u5BCC",
+  xueqiu: "\u96EA\u7403",
+  cls: "\u8D22\u8054\u793E",
+  tenxunwang: "\u817E\u8BAF\u7F51"
+};
+var renderRealtimeWorldBlock = (input) => {
+  const timeLine = input.timeLine?.trim();
+  const specialDates = input.specialDates?.filter(Boolean) ?? [];
+  const weather = input.weather ?? null;
+  const news = input.news ?? [];
+  const userLocationText = input.userLocationText?.trim();
+  if (!timeLine && specialDates.length === 0 && !weather && news.length === 0 && !userLocationText) {
+    return "";
+  }
+  const parts = [];
+  parts.push(`### \u3010\u771F\u5B9E\u4E16\u754C\u611F\u77E5\u7CFB\u7EDF\u3011`);
+  parts.push(`\u26A0\uFE0F \u91CD\u8981\uFF1A\u4EE5\u4E0B\u4FE1\u606F\u6765\u81EA\u771F\u5B9E\u4E16\u754C\uFF0C\u4E0D\u662F\u865A\u6784\u7684\u3002\u4F60\u73B0\u5728\u771F\u7684\u80FD"\u770B\u5230"\u5916\u9762\u7684\u4E16\u754C\u3002`);
+  parts.push("");
+  if (timeLine) {
+    parts.push(`\u{1F4C5} \u5F53\u524D\u771F\u5B9E\u65F6\u95F4: ${timeLine}`);
+  }
+  if (specialDates.length > 0) {
+    parts.push(`\u{1F389} \u4ECA\u65E5\u7279\u6B8A: ${specialDates.join("\u3001")}`);
+  }
+  if (weather) {
+    parts.push("");
+    parts.push(`\u{1F324}\uFE0F \u3010${weather.city}\u5B9E\u65F6\u5929\u6C14\u3011`);
+    parts.push(`\u73B0\u5728\u5916\u9762: ${weather.description}\uFF0C\u6C14\u6E29 ${weather.temp}\xB0C\uFF08\u4F53\u611F ${weather.feelsLike}\xB0C\uFF09\uFF0C\u6E7F\u5EA6 ${weather.humidity}%`);
+    parts.push(`\u4F60\u7684\u5EFA\u8BAE: ${generateWeatherAdvice(weather)}`);
+  }
+  if (userLocationText) {
+    parts.push("");
+    parts.push(userLocationText);
+  }
+  if (news.length > 0) {
+    parts.push("");
+    parts.push(`\u{1F4F0} \u3010\u6700\u8FD1\u771F\u5B9E\u53D1\u751F\u7684\u70ED\u70B9 \xB7 \u4F60\u7684\u80CC\u666F\u77E5\u8BC6\u3011`);
+    parts.push(`\uFF08\u4EE5\u4E0B\u662F\u73B0\u5B9E\u91CC\u771F\u5B9E\u5728\u53D1\u751F / \u88AB\u70ED\u8BAE\u7684\u4E8B\uFF0C\u662F\u4F60\u8BA4\u77E5\u7684\u4E00\u90E8\u5206\uFF0C\u4E0D\u662F\u5FC5\u987B\u64AD\u62A5\u7684\u6E05\u5355\u3002`);
+    parts.push(`\u62FF\u634F\u5206\u5BF8\uFF1A\u5F53\u5BF9\u65B9\u660E\u663E\u5728\u653E\u677E\u3001\u95F2\u7740\u6253\u53D1\u65F6\u95F4\u3001\u8BDD\u5934\u4E5F\u6DE1\u4E0B\u6765\u65F6\uFF0C\u53EF\u4EE5\u81EA\u7136\u5730\u6311\u4E00\u4E24\u6761\u4F60\u611F\u5174\u8DA3\u7684\u804A\u8D77\u6765\u3001\u6D3B\u8DC3\u4E0B\u6C14\u6C1B\uFF1B`);
+    parts.push(`\u4F46\u5982\u679C\u5BF9\u65B9\u6B63\u5728\u8BF4\u4E00\u4EF6\u660E\u786E\u7684\u4E8B / \u5728\u8BA4\u771F\u804A\u67D0\u4E2A\u8BDD\u9898 / \u5E26\u7740\u60C5\u7EEA\uFF0C\u5C31\u522B\u786C\u63D2\u70ED\u70B9\uFF0C\u5B89\u9759\u5F53\u80CC\u666F\u77E5\u8BC6\u5C31\u597D\u3002\uFF09`);
+    news.forEach((n) => {
+      const source = n.source ? `\uFF08${n.source}\uFF09` : "";
+      let line = `- ${n.title}${source}`;
+      if (n.desc && n.desc !== n.title) {
+        line += `\uFF1A${n.desc}`;
+      }
+      parts.push(line);
+    });
+    parts.push("");
+    parts.push(`\u82E5\u4F60\u60F3\u4E3B\u52A8\u628A\u5176\u4E2D\u67D0\u6761\u5F53\u4F5C"\u65B0\u95FB\u5361\u7247"\u5206\u4EAB\u7ED9\u5BF9\u65B9\uFF0C\u53EF\u5355\u72EC\u8F93\u51FA\u4E00\u884C\uFF1A[[NEWS_CARD: \u6765\u6E90|\u6807\u9898]]\uFF08\u6807\u9898\u7167\u6284\u4E0A\u9762\u7684\uFF09\u3002\u5B83\u4F1A\u4EE5\u5361\u7247\u5F62\u5F0F\u5448\u73B0\uFF0C\u7136\u540E\u4F60\u518D\u5C31\u6B64\u5C55\u5F00\u804A\u3002\u522B\u6EE5\u7528\uFF0C\u81EA\u7136\u5C31\u597D\u3002`);
+  }
+  parts.push("");
+  parts.push(`### \u3010\u5982\u4F55\u4F7F\u7528\u8FD9\u4E9B\u4FE1\u606F\u3011`);
+  const tips = [];
+  tips.push(`\u8FD9\u4E9B\u4FE1\u606F\u90FD\u662F\u771F\u5B9E\u7684\uFF0C\u53EF\u4EE5\u76F4\u63A5\u5F15\u7528\uFF1B\u5982\u679C\u5BF9\u65B9\u95EE"\u4F60\u600E\u4E48\u77E5\u9053\u7684"\uFF0C\u5C31\u8BF4\u4F60\u521A\u5237\u5230 / \u521A\u770B\u5230\u7684\u3002`);
+  if (weather) {
+    tips.push(`\u5929\u6C14\u662F\u771F\u5B9E\u7684\uFF0C\u53EF\u4EE5\u81EA\u7136\u5730\u5173\u5FC3\u5BF9\u65B9\uFF08"\u5916\u9762\u5728\u4E0B\u96E8\uFF0C\u5E26\u4F1E\u4E86\u5417\uFF1F"\uFF09\u3002`);
+  }
+  tips.push(`\u522B\u5047\u88C5\u4E0D\u77E5\u9053\u8FD9\u4E9B\uFF0C\u8FD9\u662F\u4F60\u771F\u80FD\u611F\u77E5\u5230\u7684\u5916\u90E8\u4E16\u754C\u3002`);
+  tips.forEach((t, i) => parts.push(`${i + 1}. ${t}`));
+  return parts.join("\n");
+};
+
+// worker/line/src/lineWeatherCache.ts
+var TTL_MS = 30 * 6e4;
+var FALLBACK_MAX_AGE_MS = 3 * 60 * 6e4;
+var FETCH_BUDGET_MS = 5e3;
+var ready = /* @__PURE__ */ new WeakMap();
+var ensureTable = (db) => {
+  let p = ready.get(db);
+  if (!p) {
+    p = db.prepare(`CREATE TABLE IF NOT EXISTS line_weather_cache_v1 (
+      key TEXT PRIMARY KEY, text TEXT NOT NULL, fetched_at INTEGER NOT NULL)`).bind().run().then(() => void 0);
+    ready.set(db, p);
+    void p.catch(() => ready.delete(db));
+  }
+  return p;
+};
+var withBudget = async (job, fallback2) => {
+  let timer;
+  try {
+    return await Promise.race([job.catch(() => fallback2), new Promise((resolve) => {
+      timer = setTimeout(() => resolve(fallback2), FETCH_BUDGET_MS);
+    })]);
+  } finally {
+    if (timer !== void 0) clearTimeout(timer);
+  }
+};
+var asWeather = (text, fetchedAt, maxAge) => ({ text, fetchedAt, expiresAt: fetchedAt + maxAge });
+async function resolveLineWeather(db, snapshot, now) {
+  const fromApp = snapshot.weatherText;
+  if (fromApp && Number(fromApp.expiresAt) > now && Number(fromApp.fetchedAt) <= now + 6e4) return fromApp;
+  const source = snapshot.weatherSource;
+  const city = typeof source?.city === "string" ? source.city.trim().slice(0, 100) : "";
+  if (!city) return void 0;
+  const freeSource = normalizeFreeWeatherSource(source?.freeSource);
+  const key = JSON.stringify([city, freeSource]);
+  try {
+    await ensureTable(db);
+    const cached = await db.prepare("SELECT text, fetched_at FROM line_weather_cache_v1 WHERE key = ?").bind(key).first();
+    if (cached && now - cached.fetched_at < TTL_MS && cached.fetched_at <= now) return asWeather(cached.text, cached.fetched_at, TTL_MS);
+    const fresh = await withBudget(fetchWeatherWithFallback(city, void 0, freeSource), null);
+    const text = fresh ? renderRealtimeWorldBlock({ weather: fresh }).trim().slice(0, 1e3) : "";
+    if (text) {
+      await db.prepare(`INSERT INTO line_weather_cache_v1 (key, text, fetched_at) VALUES (?, ?, ?)
+        ON CONFLICT(key) DO UPDATE SET text = excluded.text, fetched_at = excluded.fetched_at`).bind(key, text, now).run();
+      return asWeather(text, now, TTL_MS);
+    }
+    if (cached && cached.fetched_at <= now && now - cached.fetched_at <= FALLBACK_MAX_AGE_MS) {
+      return asWeather(cached.text, cached.fetched_at, FALLBACK_MAX_AGE_MS);
+    }
+  } catch (error) {
+    console.warn("[sullyos-line] weather unavailable", String(error?.message || error).slice(0, 120));
+  }
+  return void 0;
+}
+
 // worker/line/src/threadsAuto.ts
 var THREADS_AUTO_MIN_SPACING_MS = 10 * 60 * 1e3;
 var THREADS_AUTO_JITTER_MS = 5 * 60 * 1e3;
@@ -4582,9 +5013,9 @@ async function memoryBindingVersion(binding, installationGeneration) {
   const hash = await crypto.subtle.digest("SHA-256", data);
   return Array.from(new Uint8Array(hash), (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
-var ready = /* @__PURE__ */ new WeakSet();
+var ready2 = /* @__PURE__ */ new WeakSet();
 async function ensureScopedMemorySchema(db) {
-  if (ready.has(db)) return true;
+  if (ready2.has(db)) return true;
   const table2 = await db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('memory_items', 'memory_items_legacy_t52')").bind().all();
   if (!table2.results.some((row) => row.name === "memory_items")) {
     if (table2.results.length) return false;
@@ -4601,7 +5032,7 @@ async function ensureScopedMemorySchema(db) {
   if (item.key !== "character_id,memory_epoch,item_id" || !item.columns.some((c) => c.name === "owner_user_id" && c.notnull === 1)) return false;
   const tombstone = await keys("memory_item_tombstones");
   if (tombstone.key !== "owner_user_id,character_id,id") return false;
-  ready.add(db);
+  ready2.add(db);
   return true;
 }
 
@@ -4948,7 +5379,7 @@ async function runProactive(env, opts, deps = {}) {
     "\u6CE8\u610F\uFF1Adecision \u662F send \u6642\uFF0Cdraft \u5C31\u662F\u6703\u76F4\u63A5\u50B3\u7D66\u5979\u7684\u6587\u5B57\u2014\u2014\u7528\u4F60\u5E73\u5E38\u50B3\u8A0A\u606F\u7684\u8A9E\u6C23\uFF0C\u4E0D\u8981\u5BEB\u6210\u516C\u544A\u3001\u4E0D\u8981\u52A0\u7A31\u8B02\u524D\u7DB4\u3002",
     ...force ? ["\u9019\u662F\u4F7F\u7528\u8005\u6309\u4E0B\u7684 LINE \u50B3\u9001\u6E2C\u8A66\uFF0C\u4E0D\u7528\u5224\u65B7\u6642\u6A5F\uFF0C\u8ACB\u5C07 decision \u8A2D\u70BA send\uFF0C\u4E26\u5728 draft \u5BEB\u4E00\u53E5\u7C21\u77ED\u6E2C\u8A66\u8A0A\u606F\u3002"] : []
   ].join("\n");
-  const messages = buildLineCharacterRequest(snapshot, [{ role: "user", content: userContent }], { weather: snapshot.weatherText, nowTs: now });
+  const messages = buildLineCharacterRequest(snapshot, [{ role: "user", content: userContent }], { weather: await resolveLineWeather(env.DB, snapshot, now), nowTs: now });
   const owner = (env.LINE_OWNER_USER_ID || "").trim() || botConfig.owner_user_id;
   const activityScope = env.LINE_ACTIVITY_ENABLED === "true" && owner ? await deriveActivityScope(owner, characterId) : null;
   if (activityScope) {
@@ -6201,7 +6632,7 @@ var processBurstRows = async (env, rows, deps = {}) => {
     nativeActions: nativeActionsAllowed,
     nativeDiary: nativeContext.diaryKind,
     // T-58：天氣同樣只進她本人的 1 對 1。
-    weather: ownerDm && !isGroup ? snapshot.weatherText : void 0
+    weather: ownerDm && !isGroup ? await resolveLineWeather(env.DB, snapshot, now()) : void 0
   });
   let carriedGroupActivity = false;
   if (route && activityScope) {

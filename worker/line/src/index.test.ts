@@ -7,7 +7,7 @@ import { writeLineProvider } from './provider';
 // cron 是 watchdog（本檔用 processNextPending 模擬）。
 import { createRequire } from 'node:module';
 import { createHmac } from 'node:crypto';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import worker, {
   BURST_MAX_WAIT_MS,
   BURST_QUIET_MS,
@@ -1527,6 +1527,35 @@ describe('T-01-2：LINE 角色自主寫日記、收歌', () => {
     await worker.fetch(webhookRequest(body, sign(body)), env, ctx(waitUntils));
     expect((await deliverQueue(env, queued)).acked).toHaveLength(1);
     expect(llmSystem()).not.toContain('实时天气');
+  });
+
+  it('T-58 補強：App 的讀數過期後 Worker 自己用原生免費源取天氣，只進 1 對 1；群組不取', async () => {
+    const weatherCalls: string[] = [];
+    const setupWithWeather = async () => {
+      await setup('好喔', { weatherText: weather(3 * 3_600_000), weatherSource: { city: '台北', freeSource: 'wttr' } });
+      const realFetch = globalThis.fetch;
+      vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        if (!url.startsWith('https://wttr.in/')) return realFetch(input, init);
+        weatherCalls.push(url);
+        return Response.json({ current_condition: [{ temp_C: '17', FeelsLikeC: '16', humidity: '80', weatherCode: '296' }] });
+      });
+    };
+    try {
+      await setupWithWeather();
+      const body = webhookGroup([{ userId: 'U111', text: '以晝在幹嘛' }]);
+      await worker.fetch(webhookRequest(body, sign(body)), env, ctx(waitUntils));
+      expect((await deliverQueue(env, queued)).acked).toHaveLength(1);
+      expect(llmSystem()).not.toContain('实时天气');
+      expect(weatherCalls).toEqual([]);
+      vi.unstubAllGlobals();
+      await setupWithWeather();
+      await ownerSays('外面怎樣');
+      expect(weatherCalls).toHaveLength(1);
+      expect(llmSystem()).toContain('台北');
+      expect(llmSystem()).toContain('气温 17°C');
+      expect(llmSystem()).toContain('不到 1 分钟前取得的天气读数');
+    } finally { vi.unstubAllGlobals(); }
   });
 
   // T-59／T-61：快照存 D1，位置不能搭快照；沒有不留存的單次路徑，LINE 照常回覆、不帶位置。

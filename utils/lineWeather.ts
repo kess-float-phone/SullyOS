@@ -6,7 +6,7 @@
  */
 import { weatherForCharacter } from './characterWeather';
 import { defaultRealtimeConfig, RealtimeContextManager, type RealtimeConfig } from './realtimeContext';
-import { renderRealtimeWorldBlock } from './realtimeWorldCore';
+import { normalizeFreeWeatherSource, renderRealtimeWorldBlock, type FreeWeatherSource } from './realtimeWorldCore';
 
 export interface LineWeather {
   /** 原生 renderRealtimeWorldBlock 只給天氣時的那一段。 */
@@ -42,3 +42,20 @@ export async function buildLineWeather(
   if (!text) return undefined;
   return { text, fetchedAt: reading.fetchedAt, expiresAt: reading.fetchedAt + LINE_WEATHER_TTL_MS };
 }
+
+/** T-58 補強：讓 Worker 在 App 關著、weatherText 過期後自己取天氣。只帶城市與免費源，不帶 OpenWeatherMap Key。 */
+export interface LineWeatherSource {
+  city: string;
+  freeSource: FreeWeatherSource;
+}
+
+export function buildLineWeatherSource(
+  characterId: string,
+  config: RealtimeConfig = readStoredRealtimeConfig(),
+): LineWeatherSource | undefined {
+  const cfg = weatherForCharacter(config, characterId);
+  const city = cfg.weatherCity?.trim().slice(0, 100);
+  if (!cfg.weatherEnabled || !city) return undefined;
+  return { city, freeSource: normalizeFreeWeatherSource(cfg.weatherFreeSource) };
+}
+

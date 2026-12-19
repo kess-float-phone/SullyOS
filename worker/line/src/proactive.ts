@@ -30,6 +30,7 @@
 import { buildDialogueRequestBody, callLineChat } from './llm';
 import { buildLineCharacterRequest } from './context';
 import { buildActivityPrompt, guardActivityReply } from './activity-timeline';
+import { resolveLineWeather } from './lineWeatherCache';
 import { deriveActivityScope, ensureActivitySchema, prepareActivityPublication, readActivityFacts } from './activity-store';
 import { ensureSchema, getBotConfig, getSnapshot, insertOutbox, insertSentLog, type SqlExecutor } from './db';
 import { buildPushPayload, splitLineTextMessages, truncateLineReply } from './line-protocol';
@@ -530,7 +531,7 @@ export async function runProactive(
         ...(force ? ['這是使用者按下的 LINE 傳送測試，不用判斷時機，請將 decision 設為 send，並在 draft 寫一句簡短測試訊息。'] : []),
     ].join('\n');
     // 主動訊息只傳給她本人，跟原生主動訊息一樣帶天氣（T-58）。
-    const messages = buildLineCharacterRequest(snapshot, [{ role: 'user', content: userContent }], { weather: snapshot.weatherText, nowTs: now });
+    const messages = buildLineCharacterRequest(snapshot, [{ role: 'user', content: userContent }], { weather: await resolveLineWeather(env.DB, snapshot, now), nowTs: now });
     const owner = (env.LINE_OWNER_USER_ID || '').trim() || botConfig.owner_user_id;
     const activityScope = env.LINE_ACTIVITY_ENABLED === 'true' && owner
         ? await deriveActivityScope(owner, characterId) : null;

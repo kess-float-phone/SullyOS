@@ -25,7 +25,7 @@ import { LINE_CUTOVER_PROTOCOL, hasLegacyLineMirror, lineImportLock, readLineLeg
 import { SESSION_SPACE_ID } from './userSpaces';
 export { buildLineSnapshotChar, type LineSnapshotCharacter } from './lineSnapshotProjection';
 import { buildLineListeningNow, type LineListeningNow } from './lineListeningNow';
-import { buildLineWeather, type LineWeather } from './lineWeather';
+import { buildLineWeather, buildLineWeatherSource, type LineWeather, type LineWeatherSource } from './lineWeather';
 import {
   importLineOutbox,
   isLineOutboxCursor,
@@ -79,6 +79,8 @@ export interface LineSnapshotPayload {
   diaryKind?: 'notion' | 'feishu';
   /** T-58：原生天氣感知算好的這個角色的天氣（關著、沒城市或取不到就不帶）。Worker 只拼進她本人的 1 對 1，過期不提。 */
   weatherText?: LineWeather;
+  /** T-58 補強：天氣感知開著時的城市與免費源（不含 Key）。weatherText 過期後 Worker 用它自己取、快取在 D1。 */
+  weatherSource?: LineWeatherSource;
 }
 
 /** 同步水位（localStorage）：只在後端 ACK 之後更新，絕不在上傳前寫。 */
@@ -232,6 +234,7 @@ export const buildLineSnapshot = async (
   try { holidayReminder = getCachedUserHolidayReminder(user.name) || ''; } catch { /* 留空 */ }
   let deviceTimeZone = '';
   try { deviceTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch { /* 留空 */ }
+  const weatherSource = buildLineWeatherSource(char.id);
   const generatedAt = Date.now();
   const content = {
     characterId: char.id,
@@ -255,6 +258,7 @@ export const buildLineSnapshot = async (
     ...(listening ? { listeningNow: listening } : {}),
     ...(diaryKind ? { diaryKind } : {}),
     ...(weatherText ? { weatherText } : {}),
+    ...(weatherSource ? { weatherSource } : {}),
     // 世界認知開關開啟才帶片段；關閉時 undefined、快照與現行一致。
     worldCognitionText: (() => {
       const linePrivate = buildWorldCognitionPrompt(char.worldCognition, 'line-private');

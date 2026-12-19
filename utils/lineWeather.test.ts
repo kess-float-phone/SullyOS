@@ -58,3 +58,16 @@ describe('buildLineWeather', () => {
     expect(await buildLineWeather('c1')).toBeUndefined();
   });
 });
+
+describe('buildLineWeatherSource（T-58 補強）', () => {
+  it('開著才帶逐角色城市與免費源，不帶 OpenWeatherMap Key', async () => {
+    const { buildLineWeatherSource } = await import('./lineWeather');
+    expect(buildLineWeatherSource('c1')).toBeUndefined();
+    saveConfig({ weatherEnabled: true, weatherCity: '台北', weatherCities: { c1: '高雄' }, weatherApiKey: 'OWM-SECRET', weatherFreeSource: 'open-meteo' });
+    expect(buildLineWeatherSource('c1')).toEqual({ city: '高雄', freeSource: 'open-meteo' });
+    expect(buildLineWeatherSource('c2')).toEqual({ city: '台北', freeSource: 'open-meteo' });
+    expect(JSON.stringify(buildLineWeatherSource('c1'))).not.toContain('OWM-SECRET');
+    saveConfig({ weatherEnabled: false, weatherCity: '台北' });
+    expect(buildLineWeatherSource('c1')).toBeUndefined();
+  });
+});
