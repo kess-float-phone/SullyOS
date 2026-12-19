@@ -1,6 +1,6 @@
 import { DB } from './db';
 import { deleteLineLegacyArchiveRows, lineImportLock, listLineLegacyArchive } from './lineLegacyMigration';
-import { excludeLineMemoryReceipt, includeLineMemoryReceipt, lineQuoteLabel, receipts, removeLineMemoryReceipt, suppressRemovedLineMemoryNodes, type Receipt, type State } from './lineReceipts';
+import { excludeLineMemoryReceipt, includeLineMemoryReceipt, lineQuoteLabel, receipts, removeLineMemoryReceipt, stageVerifiedLineReceiverWithdrawal, suppressRemovedLineMemoryNodes, type Receipt, type State } from './lineReceipts';
 import { prepareLineDerivedEventOrigin } from './lineDerivedCommandQueue';
 import { SESSION_SPACE_ID } from './userSpaces';
 import { markLineSnapshotDirty } from './lineSnapshotSync';
@@ -177,6 +177,17 @@ export async function preflightLineReceiverWithdrawal(job: Receipt, evidence: Re
     return underImportLock(job.charId, async () => {
         const affected = await selectVerifiedWithdrawalReceipts(job, evidence);
         return affected?.some(item => item.nodes.length) ? 'linked-receipts-verified' : 'needs-reconciliation';
+    });
+}
+
+/** Isolation only: persist a recoverable withdrawal without touching native
+ * nodes. No production caller may be wired until resume/finish is implemented. */
+export async function stageLinkedLineReceiverWithdrawal(job: Receipt, evidence: RemoteWithdrawal):
+    Promise<'staged' | 'needs-reconciliation'> {
+    return underImportLock(job.charId, async () => {
+        const affected = await selectVerifiedWithdrawalReceipts(job, evidence);
+        if (!affected?.some(item => item.nodes.length)) return 'needs-reconciliation';
+        return stageVerifiedLineReceiverWithdrawal(job, evidence, affected.map(item => item.source));
     });
 }
 

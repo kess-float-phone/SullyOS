@@ -5,7 +5,7 @@ import { MemoryNodeDB, MemoryVectorDB } from './memoryPalace/db';
 import type { MemoryNode } from './memoryPalace/types';
 import { claim, exportLineMemoryTombstones, receipts, receive, settle } from './lineReceipts';
 import { lineImportLock, sealLineLegacyMirrors } from './lineLegacyMigration';
-import { deleteAllLineConversationMemories, deleteLineConversationMemories, deleteLineConversationMemory, discardPendingLineMemoryReceipts, excludeLineConversationMemories, groupLineConversationRuns, includeLineConversationMemories, listLineChatRecord, listLineConversationMemories, preflightLineReceiverWithdrawal, type LineConversationMemoryRow } from './lineConversationMemory';
+import { deleteAllLineConversationMemories, deleteLineConversationMemories, deleteLineConversationMemory, discardPendingLineMemoryReceipts, excludeLineConversationMemories, groupLineConversationRuns, includeLineConversationMemories, listLineChatRecord, listLineConversationMemories, preflightLineReceiverWithdrawal, stageLinkedLineReceiverWithdrawal, type LineConversationMemoryRow } from './lineConversationMemory';
 import { SESSION_SPACE_ID } from './userSpaces';
 import { readLineReplayTombstones } from './lineSnapshot';
 import { fetchRemoteByRoom, searchVectors } from './memoryPalace/supabaseVector';
@@ -323,5 +323,50 @@ describe('T-53 linked withdrawal ownership preflight', () => {
         for (const job of before) expect(await preflightLineReceiverWithdrawal(job, await formEvidence(job))).toBe('needs-reconciliation');
         expect(await receipts(id)).toEqual(before);
         expect(await MemoryNodeDB.getById('t53-shared-341')).toBeDefined();
+    });
+});
+
+describe('T-53 stages recoverable linked withdrawal', () => {
+    it('stages both kinds of existing tombstones, retains cleanup links and exposes no marker in backups', async () => {
+        locks();
+        const id = 't53-recoverable-stage', original = { ...row(350), replaySource: 'b'.repeat(64) };
+        const linked = 't53-recoverable-stage-node';
+        await seed(id, [fragment(linked)]);
+        await receive(original, scope, id, binding);
+        await MemoryNodeDB.save(node(linked, id));
+        await settle((await claim(scope, id, binding))!, 'stored', [linked]);
+        const [before] = await receipts(id);
+        const origin = (await prepareLineDerivedEventOrigin(before))!;
+        const evidence = { status: 'deleted', originKey: origin.key } as const;
+        expect(await stageLinkedLineReceiverWithdrawal(before, evidence)).toBe('staged');
+        const [staged] = await receipts(id);
+        expect(staged).toMatchObject({ nodes: [linked], derivedWithdrawalOrigin: origin.key });
+        expect(await stageLinkedLineReceiverWithdrawal(staged, evidence)).toBe('staged');
+        expect(await receive(original, '7'.repeat(64), id, 'fixture-renewed')).toMatchObject({ deleted: true });
+        expect(await MemoryNodeDB.getById(linked)).toBeDefined();
+        const backup = await exportLineMemoryTombstones();
+        expect(backup?.nodes).toContainEqual([id, linked]);
+        expect(backup?.replay?.deleted).toContain(before.replayFingerprint);
+        expect(JSON.stringify(backup)).not.toContain(origin.key);
+        expect((await DB.getCharacter(id))?.memories).toContainEqual(fragment(linked));
+    });
+
+    it('rejects changed binding evidence without writing tombstones or touching native memory', async () => {
+        locks();
+        const id = 't53-recoverable-stale', original = { ...row(351), replaySource: 'b'.repeat(64) };
+        const linked = 't53-recoverable-stale-node';
+        await seed(id);
+        await receive(original, scope, id, binding);
+        await MemoryNodeDB.save(node(linked, id));
+        await settle((await claim(scope, id, binding))!, 'stored', [linked]);
+        const [current] = await receipts(id);
+        const old = { ...current, binding: 'stale' };
+        const evidence = { status: 'deleted', originKey: (await prepareLineDerivedEventOrigin(old))!.key } as const;
+        expect(await stageLinkedLineReceiverWithdrawal(old, evidence)).toBe('needs-reconciliation');
+        expect(await receipts(id)).toEqual([current]);
+        const backup = await exportLineMemoryTombstones();
+        expect(backup?.nodes ?? []).not.toContainEqual([id, linked]);
+        expect(backup?.replay?.deleted ?? []).not.toContain(current.replayFingerprint);
+        expect(await MemoryNodeDB.getById(linked)).toBeDefined();
     });
 });

@@ -32,6 +32,8 @@ export interface Receipt {
   pairedFingerprint?: string;
   /** Proof of a reversible exclusion applied from this exact Worker origin. */
   derivedReceiverExclusion?: { revision: number; localRevision: number; replayRevisions?: readonly [number, number] };
+  /** Exact withdrawal staged before native cleanup; never exported with backups. */
+  derivedWithdrawalOrigin?: string;
   /** Local toggle generation; never part of backups or the native engine. */
   derivedReviewRevision?: number;
 }
@@ -615,6 +617,67 @@ export async function applyUnclaimedLineReceiverWithdrawal(job: Receipt,
           finish('applied');
         };
       };
+    };
+  });
+}
+
+/** Stage only a plan checked under the role's native LINE import lock. All
+ * portable tombstones and receipt-local recovery markers commit together. */
+export async function stageVerifiedLineReceiverWithdrawal(job: Receipt, evidence: { status: 'deleted'; originKey: string },
+    sources: readonly Receipt[]): Promise<'staged' | 'needs-reconciliation'> {
+  const anchor = await prepareLineDerivedEventOrigin(job);
+  const fingerprint = job.replayFingerprint;
+  if (evidence.status !== 'deleted' || !anchor || evidence.originKey !== anchor.key || !fingerprint ||
+      !sources.some(source => source.key === job.key && sameDerivedOrigin(source, job)
+        && source.derivedReviewRevision === job.derivedReviewRevision && source.outboxId === job.outboxId) ||
+      new Set(sources.map(source => source.key)).size !== sources.length) return 'needs-reconciliation';
+  const prepared = await Promise.all(sources.map(async source => ({
+    source, origin: await prepareLineDerivedEventOrigin(source), hash: await tombstoneId(source.key),
+  })));
+  if (prepared.some(({source, origin}) => !origin || source.charId !== job.charId || source.replayFingerprint !== fingerprint ||
+      source.state === 'running' || (source.state === 'stored' ? !source.nodes?.length : source.attempts !== 0 || source.nodes?.length)))
+    return 'needs-reconciliation';
+  const nodeKeys = prepared.flatMap(({source}) => (source.nodes ?? []).map(id => [job.charId, id] as const));
+  if (!nodeKeys.length || !nodeKeys.every(isLineMemoryDeletionKey) || new Set(nodeKeys.map(key => key[1])).size !== nodeKeys.length)
+    return 'needs-reconciliation';
+  const exact = new Map(prepared.map(item => [item.source.key, item]));
+  const affectedNodes = new Set(nodeKeys.map(key => key[1]));
+  return transaction<'staged' | 'needs-reconciliation'>((store, finish) => {
+    const checked: { row: Receipt; hash: string }[] = [];
+    const queues = prepared.map(({origin}) => store.transaction.objectStore(DERIVED_COMMANDS_STORE).get(origin!.key));
+    const request = store.index('charId').openCursor(job.charId);
+    request.onsuccess = () => {
+      const cursor = request.result;
+      if (queues.some(queue => queue.result)) return finish('needs-reconciliation');
+      if (cursor) {
+        const row = cursor.value as Receipt;
+        const item = exact.get(row.key);
+        if (item) {
+          const source = item.source;
+          if (row.replayFingerprint !== fingerprint || !sameDerivedOrigin(row, source) ||
+              row.derivedReviewRevision !== source.derivedReviewRevision || row.outboxId !== source.outboxId ||
+              row.state !== source.state || row.attempts !== source.attempts ||
+              JSON.stringify(row.nodes) !== JSON.stringify(source.nodes) ||
+              (row.derivedWithdrawalOrigin && row.derivedWithdrawalOrigin !== evidence.originKey))
+            return finish('needs-reconciliation');
+          checked.push({ row, hash: item.hash });
+        } else if (row.replayFingerprint === fingerprint || row.nodes?.some(id => affectedNodes.has(id))) {
+          return finish('needs-reconciliation');
+        }
+        cursor.continue();
+        return;
+      }
+      if (checked.length !== prepared.length) return finish('needs-reconciliation');
+      const deleted = store.transaction.objectStore('deletedReceiptIds');
+      const nodes = store.transaction.objectStore('deletedMemoryNodeIds');
+      deleted.put(true, fingerprint);
+      for (const {row, hash} of checked) {
+        deleted.put(true, hash);
+        row.derivedWithdrawalOrigin = evidence.originKey;
+        store.put(row); // Retain exact links for resumable native cleanup.
+      }
+      for (const key of nodeKeys) nodes.put(true, [...key]);
+      finish('staged');
     };
   });
 }
