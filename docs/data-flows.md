@@ -328,6 +328,8 @@ LINE 与 Threads 共用一台用户自己部署的 Worker（`worker/line/`，脚
 | 本机程序（`localhost:6677`、`localhost:3001`、QQ 桥） | 外置大脑、工具箱、QQ 桥 | QQ 桥会把聊天内容发给本机 NapCat | `utils/brainAgent.ts:38`，`utils/toolbox.ts:3`，`apps/QQBridge.tsx:60` |
 | 假模型 | 调试 | 完整提示词；配了口令时在内存留最近 20 条请求体 | `utils/fakeLlmSwitch.ts`，`worker/fake-llm/src/index.ts:34-57` |
 
+角色开启「世界認知」后，见面生成、电话主对话（含图片被拒后的纯文字重试）、交换日记回信（含重写）会在发给模型的系统提示里带上世界关系和定位说明，不带进阶规则（`utils/worldCognition.ts`，`utils/datePrompts.ts`、`apps/CallApp.tsx`、`apps/JournalApp.tsx`）。开关默认关闭。
+
 模型请求由浏览器直连用户填的地址，没有经官方后端的路径（`utils/anthropicApi.ts:222`）。安卓包的非流式请求走系统网络栈直连（`utils/androidModelHttp.ts:6-40`）。Embedding 输入框默认预填 `api.siliconflow.cn`（`apps/MemoryPalaceApp.tsx:1013`）。
 
 ## 第三方服务

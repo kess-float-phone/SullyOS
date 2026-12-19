@@ -7,6 +7,7 @@ import type { CallRolePlacement } from '../types';
 import { allowedLive2DCallActions, roleCameraReplyFormat, roleChibi } from '../utils/roleCamera';
 import { resolveCharacterUser } from '../utils/userPersona';
 import { resolveDialogueApi } from '../utils/characterApi';
+import { buildWorldCognitionPrompt } from '../utils/worldCognition';
 import { loadCharacterContextMessages } from '../utils/chatContextRange';
 import { canAnalyzeVoiceSource, isVoiceAudioPriming, primeVoiceAudio, voicePlaybackErrorMessage } from '../utils/voicePlayback';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -1814,6 +1815,7 @@ ${sentencePlan}`;
         ?? buildCallPrompt(userName, undefined, undefined, voiceLang || undefined, callMode);
       const baseSystemPrompt = [
         baseCallPrompt,
+        buildWorldCognitionPrompt(selectedChar?.worldCognition, 'app-call'),
         callMode === 'video' && !highQualityPerformance
           ? (roleCamera.view === 'model' ? buildAvatarPerformancePrompt(allowedModelActions) : roleCameraReplyFormat(roleCamera.view, selectedChar)) : '',
         userCameraEmotionContext,
