@@ -136,6 +136,8 @@ export interface LineSnapshot {
   /** T-58：App 用原生天氣感知（開關、逐角色城市、天氣源、快取）算好的天氣段落與讀數時間。
    *  Worker 不查天氣，只在她本人的 1 對 1 由呼叫方傳入才拼進提示詞，過了 expiresAt 不提。 */
   weatherText?: { text: string; fetchedAt: number; expiresAt: number };
+  /** T-58 補強：天氣感知開著時的城市與免費源（不含 Key）。weatherText 過期後 Worker 自己取、快取在 D1。不可信，用時再驗。 */
+  weatherSource?: { city: string; freeSource: 'open-meteo' | 'wttr' };
 }
 
 export interface LineOutboxRow {

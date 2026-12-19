@@ -31,7 +31,7 @@
 | 静态站托管（Cloudflare、GitHub Pages 等） | 官方 | 加载网页 | 打开网页版 | 平台的普通访问记录 | 平台侧 | 安装包从本机读页面 |
 | `api/*` serverless | 仅 Vercel 类部署 | 语音合成与识别 | 该部署形态下用语音 | 用户 Key、文本、录音 | 函数日志里有部分文本 | 不适用 |
 | 用户自己的主动消息 Worker | 用户自部署 | 主动消息、即时对话、云端生成 | 填了 Worker 地址后默认每轮 | 完整提示词、聊天、图片、模型凭据、工具凭据、推送订阅 | 用户的 D1；部分无期限 | 保留，推送走 APNs 转发点 |
-| 用户自己的 LINE Worker（`sullyos-line`） | 用户自部署 | LINE 私讯的服务器端生成、记忆写回 | LINE 收到消息时；App 打开 LINE 设置页时上传快照、拉回对话；她在 App 里叫他用 LINE 发讯息时调 `/line-push` | 快照：角色设定、世界书、记忆、最近 30 轮对话、对话 API 参数（不含 apiKey）；开着天气感知时，App 已取好的这位角色天气城市的天气段落和取得时间（不含坐标，2 小时后 Worker 不再用，只进本人私讯和主动消息）；开着日程功能时，这位角色今天各段日程的开始时刻（只有时刻，不含活动内容，用来判断角色说要去做的事做到几点）；不带用户位置（Worker 收到位置字段也丢掉，不写 D1）；LINE 消息全文、图片、语音转写；回给 LINE 的是生成回复；`/line-push` 只带她要他发的那一句原文 | 用户的 D1（`sullyos-line`，收件、快照、发送记录、同步发件箱）；原始媒体不存库、不长期留 | 保留 |
+| 用户自己的 LINE Worker（`sullyos-line`） | 用户自部署 | LINE 私讯的服务器端生成、记忆写回 | LINE 收到消息时；App 打开 LINE 设置页时上传快照、拉回对话；她在 App 里叫他用 LINE 发讯息时调 `/line-push` | 快照：角色设定、世界书、记忆、最近 30 轮对话、对话 API 参数（不含 apiKey）；开着天气感知时，App 已取好的这位角色天气城市的天气段落和取得时间（不含坐标，2 小时后 Worker 不再用，只进本人私讯和主动消息），以及这座城市名和所选免费天气源（不含 OpenWeatherMap Key；App 那份过期后 Worker 自己去 wttr.in／Open-Meteo 查，结果在 D1 `line_weather_cache_v1` 按城市＋源缓存 30 分钟，失败时最多沿用 3 小时）；开着日程功能时，这位角色今天各段日程的开始时刻（只有时刻，不含活动内容，用来判断角色说要去做的事做到几点）；不带用户位置（Worker 收到位置字段也丢掉，不写 D1）；LINE 消息全文、图片、语音转写；回给 LINE 的是生成回复；`/line-push` 只带她要他发的那一句原文 | 用户的 D1（`sullyos-line`，收件、快照、发送记录、同步发件箱）；原始媒体不存库、不长期留 | 保留 |
 | 用户自配 MCP 与其代理 | 用户自部署或第三方 | 工具调用 | 用户添加后 | 工具参数、用户的 token | 用户侧 | 保留 |
 | 用户填的模型、向量、Supabase、WebDAV、GitHub 地址 | 用户选择 | 对话生成、记忆、备份 | 用户配置后；自定义 App 调模型时经用户确认 | 聊天全文、记忆、备份文件、Key；自定义 App 的提示词和已授权的角色数据 | 服务商侧 | 保留（iOS 包没有自定义 App） |
 | 决策模型（默认 `generativelanguage.googleapis.com` 或 `openrouter.ai`，地址可改） | 第三方，用户配置 | 自习室填空题批改时复核同义答案；开着智能语境时判断每条私聊消息的语境；日常记忆整理时判断记忆之间的关联 | 用户配了决策模型，且对应用途开关开着（三项默认开，可在决策模型设置里逐项关掉）；交卷时有没精确对上的填空题（自习室填空题）／开着智能语境发私聊消息（聊天智能语境）／自动整理出新记忆（记忆关联） | 题目的题干、标准答案和用户答案；或最近几轮对话（当前用户轮和之前 6 条，用「用户 / 角色」标注，不带名字）；或新旧记忆的房间、心情和正文前 80 字；Key 在请求头 | 服务商侧；Gemini 免费额度的请求内容会被服务商用于改进产品 | 保留 |
@@ -354,7 +354,7 @@ ElevenLabs、Fish Audio、MiniMax（识别）、Replicate、Brave Search、Notio
 | BigDataCloud | 开启真实定位，选免费档 | 设备坐标（URL 参数）；`credentials: 'omit'`，不带 Referer | `utils/userLocation.ts:85-89` |
 | 高德 | 开启真实定位，选高德 | 用户的高德 Key、GCJ02 坐标（URL 参数） | `utils/amapUserLocation.ts:32-47` |
 | Geoapify | 开启真实定位，选 Geoapify | 用户的 Key、坐标（URL 参数） | `utils/geoapifyUserLocation.ts:16-29` |
-| wttr.in、Open-Meteo、OpenWeatherMap | 开启天气后聊天取天气；桌面放了天气组件时，组件挂载或回到前台、缓存满 30 分钟才再取一次（失败后也隔 30 分钟，多个组件只发一个请求） | 用户手填的城市名；OpenWeatherMap 的 Key 在 URL 参数里。不带设备坐标，直连、不经过 Worker 或代理 | `utils/realtimeWorldCore.ts:132`、`:152`、`:185`、`:226`（当前天气），`:340`、`:382`、`:421`（桌面组件的预报），频率控制在 `components/launcher/widgetData/online.ts` |
+| wttr.in、Open-Meteo、OpenWeatherMap | 开启天气后聊天取天气；LINE 本人私讯和主动消息在 App 的读数过期后，由用户自己的 LINE Worker 按城市查免费源（只带城市名，30 分钟最多一次）；桌面放了天气组件时，组件挂载或回到前台、缓存满 30 分钟才再取一次（失败后也隔 30 分钟，多个组件只发一个请求） | 用户手填的城市名；OpenWeatherMap 的 Key 在 URL 参数里。不带设备坐标，直连、不经过 Worker 或代理 | `utils/realtimeWorldCore.ts:132`、`:152`、`:185`、`:226`（当前天气），`:340`、`:382`、`:421`（桌面组件的预报），频率控制在 `components/launcher/widgetData/online.ts` |
 | `news.orz.ai`、Hacker News | 开启新闻 | 平台名 | `utils/realtimeWorldCore.ts:619`、`:649` |
 | jsDelivr（holiday-cn）、`date.nager.at`、`malaysia-holiday.dydxsoft.my` | 开启节日 | 国家代码、年份 | `utils/userHolidays.ts:155-159` |
 | `v1.apizero.cn` | 聊天里发链接（默认开，首次询问） | 用户分享的链接、项目方共享的 Key（URL 参数） | `utils/videoParser.ts:96-103`，`utils/webpageExtractor.ts:379-386` |

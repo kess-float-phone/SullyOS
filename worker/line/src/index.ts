@@ -73,6 +73,7 @@ import { ensureProviderBindingPolicy, LineProviderError, readLineProvider, valid
 import { analyseIncomingMedia, extractThreadsUrl } from './media';
 import { handleThreadsRequest, runThreadsCron } from './threads';
 import { buildActivityPrompt, projectActivityFacts } from './activity-timeline';
+import { resolveLineWeather } from './lineWeatherCache';
 import { deriveActivityScope, ensureActivitySchema, pruneActivityTimeline, readActivityFacts } from './activity-store';
 import {
   activeOwner, activityEnabled, activityLineRoute, groupActivityMessages,
@@ -668,7 +669,7 @@ export const processBurstRows = async (
         listeningNow: ownerDm && !isGroup ? snapshot.listeningNow : undefined, nowTs: now(),
         nativeActions: nativeActionsAllowed, nativeDiary: nativeContext.diaryKind,
         // T-58：天氣同樣只進她本人的 1 對 1。
-        weather: ownerDm && !isGroup ? snapshot.weatherText : undefined });
+        weather: ownerDm && !isGroup ? await resolveLineWeather(env.DB, snapshot, now()) : undefined });
   let carriedGroupActivity = false;
   if (route && activityScope) {
     const at = now();

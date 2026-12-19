@@ -1108,7 +1108,7 @@ LINE 的「主動訊息」預設關閉。開啟後，角色可以在安靜時段
 核对：[Settings.tsx](../apps/Settings.tsx)、[UserLocationSettings.tsx](../components/settings/UserLocationSettings.tsx)、[CharacterAwarenessSettings.tsx](../components/settings/CharacterAwarenessSettings.tsx)、[WeatherSourceSettings.tsx](../components/settings/WeatherSourceSettings.tsx)、[lineWeather.ts](../utils/lineWeather.ts)
 
 ### 角色天气城市
-桌面「设置 → 扩展连接」→「实时感知」分頁 →「配置实时感知」。想讓 TA 知道某座城市的天氣 →「环境感知 → 天气」→ 開「天气感知」→ 填「默认天气城市」。只改一位 → 展開「按角色设置城市」→ 點 TA 的名字 → 填天氣城市 →「完成」→ 底部「保存配置」。天氣城市可以手填，無需開啟裝置定位。開著天氣感知時，LINE 本人私訊和 TA 主動傳的 LINE 也會帶 TA 那座城市的天氣：App 開著時隨快照更新，讀數超過 2 小時就不再用；關掉天氣感知或清空城市後，下次同步就不帶。群組裡不帶。
+桌面「设置 → 扩展连接」→「实时感知」分頁 →「配置实时感知」。想讓 TA 知道某座城市的天氣 →「环境感知 → 天气」→ 開「天气感知」→ 填「默认天气城市」。只改一位 → 展開「按角色设置城市」→ 點 TA 的名字 → 填天氣城市 →「完成」→ 底部「保存配置」。天氣城市可以手填，無需開啟裝置定位。開著天氣感知時，LINE 本人私訊和 TA 主動傳的 LINE 也會帶 TA 那座城市的天氣：App 開著時隨快照更新；App 關著、讀數超過 2 小時後，改由 LINE 那邊自己用所選的免費天氣源查（每 30 分鐘最多查一次，查不到時最多沿用 3 小時前的讀數，再舊就不提）。填了 OpenWeatherMap Key 也一樣用免費源，Key 不會傳過去。關掉天氣感知或清空城市後，下次同步就不帶也不查。群組裡不帶。
 
 ### 天气源预览
 想測試天氣源 → 同一「天气」頁，開天氣感知後可點「预览天气（自动切换）」看預設城市的結果；OpenWeatherMap Key 留空時，可在「首选免费天气源」切換。想選聊天可用的新聞平臺 →「资讯动态 → 新闻与网页读取」→ 開「新闻热点」，選平臺後「保存配置」。
