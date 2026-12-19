@@ -1,5 +1,5 @@
 -- 糯米（SullyOS）LINE 伺服器端生成 · D1 schema
--- 預設無需手動執行：Worker 啟動時會自動建表（加性、不破壞老資料）。
+-- 預設無需手動執行：全新的空資料庫會自動建表；已有資料表時 Worker 不改結構（見 wrangler.toml 的 LINE_SCHEMA_CHANGES）。
 -- 想提前建表／排查時可手動：
 --   wrangler d1 create sullyos-line
 --   wrangler d1 execute sullyos-line --file schema.sql

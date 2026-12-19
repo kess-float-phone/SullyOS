@@ -44,4 +44,4 @@ await runThreadsCron(env);
 
 `publicProfile.status` 可能為 `disabled`（未指定）、`not_connected`（未連結讀取帳號）、`pending`（等同步）、`ready`、`permission_required` 或 `unavailable`。公開貼文用讀取帳號權杖呼叫 Meta 的 `/profile_posts`，需額外的 `threads_profile_discovery`。實際可存取的公開帳號仍以 Meta 的 App 權限及帳號可見性為準，未獲准不影響讀自己的貼文。公開貼文不會送進自主回覆；自主回覆 cron 為 no-op，`/threads-auto-reply` 恆 dry-run，角色回覆只在糯米 App 內本機生成。
 
-斷開連結不是撤銷 Meta 授權；若需要撤銷，請使用 Threads/Meta 帳號中的授權管理。`threads_posts` 會自動補一個 `media_urls` 欄位（存多圖網址）；在 Threads 刪掉的貼文，下次同步時若仍在最新一頁範圍內會從 D1 移除。後續發布此版本時，使用既有 `pnpm run build:workers` 重新產生 `worker/line/worker.bundle.js`；這次驗證不部署。
+斷開連結不是撤銷 Meta 授權；若需要撤銷，請使用 Threads/Meta 帳號中的授權管理。`threads_posts` 需要 `media_urls` 欄位（存多圖網址；既有資料庫缺欄時，要設 `LINE_SCHEMA_CHANGES=allow` 才會補）；在 Threads 刪掉的貼文，下次同步時若仍在最新一頁範圍內會從 D1 移除。後續發布此版本時，使用既有 `pnpm run build:workers` 重新產生 `worker/line/worker.bundle.js`；這次驗證不部署。

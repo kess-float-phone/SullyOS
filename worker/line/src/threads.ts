@@ -241,9 +241,9 @@ export const THREADS_SCHEMA_STATEMENTS: string[] = [
     `CREATE INDEX IF NOT EXISTS idx_threads_auto_log_created ON threads_auto_log (created_at DESC)`,
 ];
 
-let schemaReady = false;
+const schemaReady = new WeakSet<object>();
 export async function ensureThreadsSchema(db: D1Database): Promise<void> {
-    if (schemaReady) return;
+    if (schemaReady.has(db)) return;
     for (const statement of THREADS_SCHEMA_STATEMENTS) {
         await db.prepare(statement).bind().run();
     }
@@ -256,7 +256,7 @@ export async function ensureThreadsSchema(db: D1Database): Promise<void> {
     try {
         await db.prepare('ALTER TABLE threads_posts ADD COLUMN media_urls TEXT').bind().run();
     } catch { /* 欄位已存在 */ }
-    schemaReady = true;
+    schemaReady.add(db);
 }
 
 export async function stateGet(db: D1Database, key: string): Promise<string | null> {

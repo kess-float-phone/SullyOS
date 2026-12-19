@@ -34,7 +34,11 @@ enabled = true
 #   2) 把 database_id 填到下面（或走 Cloudflare 面板的 Build 變數 D1_DATABASE_ID，
 #      由 deploy-prepare.sh 在部署前填入）
 #   3) 設祕密（見文末），然後 wrangler deploy
-#   （表結構 Worker 啟動時自動建，加性、不破壞老資料；不必手動跑 schema.sql）
+#   （全新的空資料庫，Worker 第一次收到請求時自動建表；不必手動跑 schema.sql）
+#
+# 已經有資料表的 D1，Worker 一律不改結構（src/schemaGuard.ts）：不建表、不補欄、不加索引或觸發器。
+# 以後某版真的需要改結構時，由擁有者加明文變數 LINE_SCHEMA_CHANGES=allow，升級後再拿掉。
+# 首次建表若中途失敗，也用同一個變數補齊。
 #
 # Secrets（用 `wrangler secret put <名字>` 或面板設定，別寫進本檔案）：
 #   LINE_CHANNEL_SECRET        LINE Developers → channel → Messaging API → Channel secret（驗簽，必填）
