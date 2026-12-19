@@ -233,6 +233,7 @@ iOS 和安卓安装包从本机读页面，不从这里加载。安卓包的更�
 - 即时对话：连接验证成功过就默认开（`utils/activeMsgStore.ts:231-236`）。除非某个角色被显式关掉（`utils/amsgInstantChat.ts:476-480`），每次发消息都 POST `/instant-chat`（`hooks/useChatAI.ts:828-844`），包括从没打开过主动消息面板的角色。
 - 定时主动消息：角色开启主动消息并有待发任务时上传角色快照（`utils/amsgStateSync.ts:188-196`）。
 - 云端生成（日程、人格模拟、梦境）：各有开关，默认开（`utils/cloudGen/settings.ts:21-24`）。
+- 其他文字生成的代收：默认开（`llmRelayEnabled`），记忆整理、日记、见面等所有主 API、副 API 的文字生成先发给用户自己的 Worker，由它转给用户填的模型接口并暂存回复（`utils/llmRelay.ts`、`worker/amsg/src/llmRelay.ts`）。请求含完整提示词和模型密钥，只在 Durable Object 内存里，不落库；模型回复存在该实例的存储里，App 收完即删，没取的 24 小时后清。没设共享密钥、开着大陆连接优化时不走。
 - 启动时自动补传快照和凭据、补收消息、检查 Worker 更新（`context/OSContext.tsx:2222`、`utils/activeMsgRuntime.ts:3097`、`:3101`）。
 
 上传的内容：

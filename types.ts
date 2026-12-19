@@ -575,6 +575,8 @@ export interface ActiveMsg2GlobalConfig {
    * undefined = 用户没点过：Worker 连接验证成功过就算开（判定统一走 isInstantChatSwitchedOn）。
    */
   instantChatEnabled?: boolean;
+  /** 其餘文字生成由自己的 Worker 代發，切到後台也收得完（utils/llmRelay.ts）。缺省開。 */
+  llmRelayEnabled?: boolean;
   /**
    * 云端生成（本机拼、云端代跑）按功能的两个开关。缺省时：「云端生成」都开；
    * 「完成时通知」人格模拟和梦境开、日程关。取值统一走 utils/cloudGen/settings.ts。

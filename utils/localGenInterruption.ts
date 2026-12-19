@@ -107,7 +107,7 @@ function cutByBackground(request: LocalGenRequest, error: unknown): boolean {
  * 每个请求最多一次；主动取消、上游报错、没进过后台的断线都不重发。上游可能已经为断掉的那次计费。
  */
 export async function waitToResendLocalGen(request: LocalGenRequest | undefined, error: unknown, signal?: AbortSignal | null): Promise<boolean> {
-    if (!request || request.resent || signal?.aborted || !inFlight.has(request) || !cutByBackground(request, error)) return false;
+    if (!request || request.resent || (error as { __sullyNoResend?: unknown } | null)?.__sullyNoResend || signal?.aborted || !inFlight.has(request) || !cutByBackground(request, error)) return false;
     request.resent = true;
     if (document.visibilityState !== 'visible') {
         await new Promise<void>(resolve => {

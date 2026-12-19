@@ -171,6 +171,7 @@ import { collectMcpFireServers, getMcpUseNativeTools } from './mcpClient';
 import { safeResponseJson } from './safeApi';
 import { ActiveMsgStore } from './activeMsgStore';
 import { KeepAlive } from './keepAlive';
+import { forgetLlmRelaySupport } from './llmRelay';
 import type { TaiwanAlertSnapshot } from './taiwanAlerts';
 import {
   bytesToB64u,
@@ -611,7 +612,7 @@ const BACKGROUND_JOB_UNSUPPORTED_RECHECK_MS = 5 * 60_000;
  *
  * 从零部署那条路不用调：它换的是 workerUrl 本身，键一变旧缓存自然作废。
  */
-export const forgetBackgroundJobProbe = (): void => { backgroundJobProbe = null; };
+export const forgetBackgroundJobProbe = (): void => { backgroundJobProbe = null; forgetLlmRelaySupport(); };
 
 /**
  * 后台任务能力探测的三种结论。

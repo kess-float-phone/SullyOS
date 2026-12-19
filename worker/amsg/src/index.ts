@@ -180,6 +180,7 @@ import {
   runAutoUpdate,
   runScheduledAfterUpdate,
 } from './autoUpdate';
+import { LlmRelay, forwardLlmRelay, matchLlmRelayJob, type LlmRelayStorage } from './llmRelay';
 import { refreshTaiwanAlerts, type TaiwanAlertSnapshot } from '../../../utils/taiwanAlerts';
 import { handleCronTriggerRead, handleCronTriggerWrite, isCronTriggerAuthFailure } from './cronTrigger';
 import {
@@ -4052,7 +4053,23 @@ const inspectSchema = async (env: Env): Promise<{ schema: SchemaProbe; error: Am
  * 上线那一刻还没跑完的旧实例把 uuid 存在 `taskUuid` 键下，上游读的是 `uuid`：那几条醒来
  * 认不出任务，留给 cron 接手。
  */
-export const InstantTickDO = upstream.InstantTick;
+export class InstantTickDO extends upstream.InstantTick {
+  private readonly llmRelay: LlmRelay;
+
+  constructor(state: { storage: unknown }, env: Env) {
+    super(state as never, env as never);
+    this.llmRelay = new LlmRelay(state.storage as LlmRelayStorage);
+  }
+
+  /** 同一個類別兩種用途：`/llm-job` 是模型請求代發（實例名帶 llm: 前綴），其餘照上游叫醒任務。 */
+  async fetch(request: Request): Promise<Response> {
+    return new URL(request.url).pathname === '/llm-job' ? this.llmRelay.fetch(request) : super.fetch(request);
+  }
+
+  async alarm(info?: { retryCount?: number }): Promise<void> {
+    return await this.llmRelay.owns() ? this.llmRelay.alarm() : super.alarm(info);
+  }
+}
 
 /**
  * 版本号只有上游的 capabilities 才给，转手问它一次；问不到不算错，报 null。
@@ -4085,6 +4102,7 @@ let twAlertsCache: TaiwanAlertSnapshot | null = null;
  *   POST /instant-chat  即时对话：一个请求受理一轮聊天（见 ./instantChat）
  *   POST /self-update   自己去取最新代码覆盖自己（见 ./selfUpdate，要共享密钥 + CF_API_TOKEN）
  *   POST /self-update/check  App 冷启动时顺手问一句「该更新了没」，有节流（见 ./autoUpdate，认证同上）
+ *   /llm-job/<編號>      模型請求代發：切到後台也收得完（見 ./llmRelay，要共享密鑰）
  *   GET  /tw-alerts     台灣災害警報清單（公開資料，見 utils/taiwanAlerts，要共享密鑰）
  *   GET/POST /cron-trigger  查看 / 暂停 / 恢复自己的 cron trigger（见 ./cronTrigger，认证同上）
  *   GET  /rescue  POST /rescue/manifest  POST /rescue/item  救援导出（见 ./rescue，只在设了 AMSG_RESCUE_TOKEN 时存在）
@@ -4155,6 +4173,8 @@ export default {
           // 这份代码认不认识代跑任务（amsgKind: 'cloud-gen'，见 cloudGenFire.ts）。前端据此决定
           // 日程、人格模拟、梦境能不能交云端生成；报的是这份代码有没有，不是版本号。
           cloudGen: true,
+          // 模型請求代發（/llm-job/<編號>，見 llmRelay.ts）：要有起跳器，也要設了共享密鑰才開。
+          llmRelay: !!env.INSTANT_TICK && !!env.AMSG_SERVER_TOKEN?.trim(),
           thirdPartyPush: true,
           diagnosticReproduction: 1,
           workerVersion: AMSG_BUNDLE_VERSION,
@@ -4174,6 +4194,21 @@ export default {
       });
       response.headers.set('Cache-Control', 'no-store');
       return response;
+    }
+
+    // 模型請求代發。請求裡帶著模型金鑰，所以不進官方中轉的路徑白名單（開中轉時 App 也不走這條）。
+    const llmJobId = matchLlmRelayJob(pathname);
+    if (llmJobId) {
+      if (method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS_HEADERS });
+      const expected = env.AMSG_SERVER_TOKEN?.trim();
+      const given = request.headers.get('X-Client-Token');
+      if (!expected || !given || !(await constantTimeEqual(given, expected))) {
+        return jsonWithCors(401, { success: false, error: { code: 'UNAUTHORIZED', message: '共享密鑰對不上。' } });
+      }
+      const relayed = await forwardLlmRelay(request, env.INSTANT_TICK, llmJobId);
+      const headers = new Headers(relayed.headers);
+      for (const [name, value] of Object.entries(CORS_HEADERS)) headers.set(name, value);
+      return new Response(relayed.body, { status: relayed.status, headers });
     }
 
     if (pathname.endsWith('/tw-alerts')) {

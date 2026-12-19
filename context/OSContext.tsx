@@ -83,6 +83,7 @@ import { runWorldEpisode, rerollWorldCharBeat } from '../utils/worldHome/engine'
 import { migrateWorldDaySegs } from '../utils/worldHome/prompts';
 import { extractSseStreamError, isChatCompletionUrl, isSseResponseText, safeFetchJson } from '../utils/safeApi';
 import { captureApiRequestOnce, getApiCallAmbientContext, recordApiCall, setApiCallAmbientContext, updateApiRequestCaptureUsage } from '../utils/apiCallLog';
+import { createLlmRelayTransport, resolveLlmRelayTarget } from '../utils/llmRelay';
 import { beginLocalGen, endLocalGen, waitToResendLocalGen } from '../utils/localGenInterruption';
 import { isUserLocationLookupUrl } from '../utils/userLocationPrivacy';
 import { SUPPORT_RECEIPT_LOOKUP, SUPPORT_RECEIPT_NAMES } from '../utils/supportReceiptEndpoint';
@@ -1429,7 +1430,9 @@ export const OSProvider: React.FC<{ children: React.ReactNode }> = ({ children }
           try {
               const modelTransport = isDemoModelUrl(urlStr) ? demoModelFetch
                   : useAndroidModelHttp(sendArgs[0], sendArgs[1], routesAtStart.apiConfig.baseUrl)
-                  ? androidModelHttp : originalFetch;
+                  ? androidModelHttp
+                  : localGen ? createLlmRelayTransport(originalFetch, { resolveTarget: resolveLlmRelayTarget(originalFetch) }, (explicitMetaAtStart || ambientMetaAtStart)?.purpose)
+                  : originalFetch;
               const sendOnce = async () => {
                   const received = await fetchLlm(sendArgs[0], sendArgs[1], modelTransport, true);
                   receivedResponseHeaders = {

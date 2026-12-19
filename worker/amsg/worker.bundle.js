@@ -1987,8 +1987,8 @@ ${roomBlocks}
 [{"room": "user_room", "text": "\u2026\u2026", "basedOn": "U0", "tag": "\u5BB6\u5EAD"}, {"room": "bedroom", "text": "\u2026\u2026", "basedOn": null, "tag": "\u9ED8\u5951"}]`;
 }
 var PLATE_USER_TURN = "\u8ACB\u958B\u59CB\u6574\u7406\u3002";
-function parsePlateLlmReply(reply) {
-  return safeParseJsonArray(reply || "").filter((item) => item && typeof item.text === "string" && isPlateRoom(item.room));
+function parsePlateLlmReply(reply2) {
+  return safeParseJsonArray(reply2 || "").filter((item) => item && typeof item.text === "string" && isPlateRoom(item.room));
 }
 
 // utils/amsgPlateJob.ts
@@ -15755,7 +15755,7 @@ function buildScheduledPush(message, build, extraMeta, bannerBody) {
 }
 
 // utils/amsgBundleVersion.ts
-var AMSG_BUNDLE_VERSION = "2026-12-19.2";
+var AMSG_BUNDLE_VERSION = "2026-12-19.3";
 
 // worker/amsg/src/reproduction.ts
 async function writeDiagnosticStage(writeState, runId, event, fields = {}) {
@@ -19223,6 +19223,271 @@ var ensureSchemaOnce = async (db, schemaVersion, ensure, nowMs = Date.now()) => 
   }
 };
 
+// utils/llmRelayProtocol.ts
+var LLM_RELAY_MAX_BODY = 24e6;
+var LLM_RELAY_RETENTION_MS = 24 * 60 * 6e4;
+var isRelayableModelUrl = (raw) => {
+  try {
+    const url = new URL(raw);
+    return url.protocol === "https:" && !url.username && !url.password && url.hostname.includes(".") && !/^[\d.]+$/.test(url.hostname) && !url.hostname.startsWith("[") && !/\.(?:local|localhost|internal|lan|test)$/i.test(url.hostname) && /\/(?:chat\/completions|messages)\/?$/.test(url.pathname);
+  } catch {
+    return false;
+  }
+};
+var parseLlmRelayRequest = (raw) => {
+  try {
+    const value = JSON.parse(raw);
+    if (!value || typeof value.url !== "string" || typeof value.body !== "string" || !value.headers || typeof value.headers !== "object") return null;
+    const headers = {};
+    for (const [name, content] of Object.entries(value.headers)) {
+      if (typeof content === "string" && !/^(?:host|content-length|connection|cookie|cf-.*|x-forwarded-.*)$/i.test(name)) headers[name] = content;
+    }
+    return { url: value.url, headers, body: value.body };
+  } catch {
+    return null;
+  }
+};
+
+// worker/amsg/src/llmRelay.ts
+var STATE_KEY = "llm:state";
+var partKey = (index) => `llm:part:${index}`;
+var PART_CHARS = 5e5;
+var MAX_RESPONSE_CHARS = 2e7;
+var STASH_TTL_MS = 10 * 6e4;
+var RUN_LIMIT_MS = 14 * 6e4;
+var HEARTBEAT_MS = 1e4;
+var reply = (status, body) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+var LlmRelay = class {
+  job = null;
+  head = null;
+  text = "";
+  ended = null;
+  running = false;
+  cancelled = false;
+  abort = null;
+  waiters = /* @__PURE__ */ new Set();
+  storage;
+  fetchFn;
+  constructor(storage, fetchFn = (input, init) => fetch(input, init)) {
+    this.storage = storage;
+    this.fetchFn = fetchFn;
+  }
+  async owns() {
+    return this.running || this.job !== null || !!(await this.storage.get(STATE_KEY))?.phase;
+  }
+  async fetch(request) {
+    if (request.method === "POST") return this.stash(await request.text());
+    if (request.method === "DELETE") {
+      await this.discard();
+      return new Response(null, { status: 204 });
+    }
+    const from = Number(new URL(request.url).searchParams.get("from") ?? 0);
+    return this.open(Number.isSafeInteger(from) && from >= 0 ? from : 0);
+  }
+  async stash(raw) {
+    const saved = await this.storage.get(STATE_KEY);
+    if (saved && saved.phase !== "stashed") return reply(202, { state: saved.phase });
+    const job = parseLlmRelayRequest(raw);
+    if (!job) return reply(400, { error: "bad-request" });
+    this.job = job;
+    this.cancelled = false;
+    this.ended = null;
+    this.head = null;
+    this.text = "";
+    await this.storage.put(STATE_KEY, { phase: "stashed" });
+    await this.storage.setAlarm(Date.now() + STASH_TTL_MS);
+    return reply(202, { state: "stashed" });
+  }
+  async open(from) {
+    let saved = await this.storage.get(STATE_KEY);
+    if (saved?.phase === "stashed") {
+      if (!this.job) {
+        await this.storage.deleteAll();
+        saved = void 0;
+      } else {
+        saved = { phase: "running" };
+        this.running = true;
+        await this.storage.put(STATE_KEY, saved);
+        await this.storage.setAlarm(Date.now());
+      }
+    }
+    if (!saved) return reply(404, { state: "missing" });
+    if (saved.phase === "running" && !this.running && !this.ended) await this.markLost();
+    else if (saved.phase === "done" && !this.ended) await this.load(saved);
+    return new Response(this.stream(from), {
+      status: 200,
+      headers: { "Content-Type": "application/x-ndjson; charset=utf-8", "Cache-Control": "no-store, no-transform" }
+    });
+  }
+  async load(saved) {
+    let text2 = "";
+    for (let i = 0; i < (saved.parts ?? 0); i++) text2 += await this.storage.get(partKey(i)) ?? "";
+    this.text = text2;
+    this.head = saved.head ?? null;
+    this.ended = saved.error ? { error: saved.error } : {};
+  }
+  async markLost() {
+    this.ended = { error: "lost" };
+    await this.storage.put(STATE_KEY, { phase: "done", error: "lost" });
+    await this.storage.setAlarm(Date.now() + LLM_RELAY_RETENTION_MS);
+  }
+  stream(from) {
+    const encoder3 = new TextEncoder();
+    let offset = from;
+    let headSent = false;
+    let closed = false;
+    let beat;
+    let pump = () => void 0;
+    const finish = () => {
+      closed = true;
+      clearInterval(beat);
+      this.waiters.delete(pump);
+    };
+    return new ReadableStream({
+      start: (controller) => {
+        const send = (frame) => controller.enqueue(encoder3.encode(`${JSON.stringify(frame)}
+`));
+        pump = () => {
+          if (closed) return;
+          try {
+            if (this.head && !headSent) {
+              headSent = true;
+              send({ t: "head", ...this.head });
+            }
+            while (offset < this.text.length) {
+              const chunk = this.text.slice(offset, offset + 64e3);
+              offset += chunk.length;
+              send({ t: "data", text: chunk });
+            }
+            if (this.ended) {
+              send(this.ended.error ? { t: "error", message: this.ended.error } : { t: "end" });
+              finish();
+              controller.close();
+            }
+          } catch {
+            finish();
+          }
+        };
+        this.waiters.add(pump);
+        beat = setInterval(() => {
+          try {
+            controller.enqueue(encoder3.encode("\n"));
+          } catch {
+            finish();
+          }
+        }, HEARTBEAT_MS);
+        pump();
+      },
+      cancel: () => finish()
+    });
+  }
+  wake() {
+    for (const waiter of [...this.waiters]) waiter();
+  }
+  /** 只在 alarm 裡呼叫。絕不往外拋：拋了平台會自動重跑 alarm。 */
+  async alarm() {
+    const saved = await this.storage.get(STATE_KEY);
+    const job = this.job;
+    if (saved?.phase === "running") {
+      if (job) {
+        this.job = null;
+        await this.run(job);
+      } else if (!this.running) await this.markLost();
+      return;
+    }
+    this.job = null;
+    await this.storage.deleteAll();
+  }
+  async run(job) {
+    const abort = new AbortController();
+    this.abort = abort;
+    let overtime = false;
+    const limit = setTimeout(() => {
+      overtime = true;
+      abort.abort();
+    }, RUN_LIMIT_MS);
+    let error;
+    try {
+      const response = await this.fetchFn(job.url, {
+        method: "POST",
+        headers: job.headers,
+        body: job.body,
+        signal: abort.signal,
+        redirect: "manual"
+      });
+      this.head = { status: response.status, type: response.headers.get("content-type") || "application/json" };
+      this.wake();
+      const reader = response.body?.getReader();
+      const decoder = new TextDecoder();
+      while (reader) {
+        const { done, value } = await reader.read();
+        this.text += done ? decoder.decode() : decoder.decode(value, { stream: true });
+        if (this.text.length > MAX_RESPONSE_CHARS) throw new Error("response too large");
+        this.wake();
+        if (done) break;
+      }
+    } catch (cause) {
+      error = overtime ? "overtime" : `upstream: ${cause instanceof Error ? cause.message.slice(0, 200) : "failed"}`;
+    } finally {
+      clearTimeout(limit);
+    }
+    if (this.cancelled) return;
+    this.ended = error ? { error } : {};
+    this.wake();
+    try {
+      let parts = 0;
+      for (let at = 0; at < this.text.length; at += PART_CHARS) {
+        await this.storage.put(partKey(parts++), this.text.slice(at, at + PART_CHARS));
+      }
+      if (!this.cancelled) {
+        await this.storage.put(STATE_KEY, {
+          phase: "done",
+          ...this.head ? { head: this.head } : {},
+          parts,
+          ...error ? { error } : {}
+        });
+        await this.storage.setAlarm(Date.now() + LLM_RELAY_RETENTION_MS);
+      }
+      if (this.cancelled) await this.clear();
+    } catch (cause) {
+      console.warn("[amsg:llm-relay] \u7D50\u679C\u6C92\u5B58\u4E0B\u4F86\uFF0C\u53EA\u5269\u8A18\u61B6\u9AD4\u88E1\u9019\u4EFD", cause instanceof Error ? cause.name : "error");
+    }
+    this.running = false;
+  }
+  async clear() {
+    await this.storage.deleteAlarm?.();
+    await this.storage.deleteAll();
+  }
+  async discard() {
+    this.cancelled = true;
+    this.job = null;
+    this.running = false;
+    this.abort?.abort();
+    if (!this.ended) {
+      this.ended = { error: "cancelled" };
+      this.wake();
+    }
+    await this.clear();
+  }
+};
+var matchLlmRelayJob = (pathname) => /\/llm-job\/([0-9a-f]{8}-[0-9a-f-]{27})$/.exec(pathname)?.[1] ?? null;
+async function forwardLlmRelay(request, namespace, jobId) {
+  const ns = namespace;
+  if (!ns || typeof ns.idFromName !== "function") return reply(503, { error: "not-configured" });
+  const method = request.method.toUpperCase();
+  if (method !== "POST" && method !== "GET" && method !== "DELETE") return reply(405, { error: "method" });
+  const url = new URL(request.url);
+  let body;
+  if (method === "POST") {
+    body = await request.text();
+    if (body.length > LLM_RELAY_MAX_BODY) return reply(413, { error: "too-large" });
+    const job = parseLlmRelayRequest(body);
+    if (!job || !isRelayableModelUrl(job.url) || new URL(job.url).host === url.host) return reply(400, { error: "bad-request" });
+  }
+  const stub = ns.get(ns.idFromName(`llm:${jobId}`));
+  return stub.fetch(new Request(`https://llm-relay.internal/llm-job${url.search}`, { method, ...body !== void 0 ? { body } : {} }));
+}
+
 // worker/amsg/src/cronTrigger.ts
 var AMSG_CRON_EXPRESSION = "* * * * *";
 var isCronTriggerAuthFailure = (code) => code === "SERVER_TOKEN_REQUIRED" || code === "UNAUTHORIZED";
@@ -20713,7 +20978,7 @@ var normalizeXhsComments = (payload) => {
       content: String(comment?.content || "").trim(),
       likes: parseXhsCount(comment?.likeCount ?? comment?.like_count ?? comment?.likes ?? 0),
       parentCommentId,
-      subComments: replies.map((reply) => normalizeComment(reply, commentId || parentCommentId))
+      subComments: replies.map((reply2) => normalizeComment(reply2, commentId || parentCommentId))
     };
   };
   return rawComments.map((comment) => normalizeComment(comment));
@@ -24817,7 +25082,20 @@ var inspectSchema = async (env) => {
     return { schema: null, error: kind };
   }
 };
-var InstantTickDO = upstream.InstantTick;
+var InstantTickDO = class extends upstream.InstantTick {
+  llmRelay;
+  constructor(state, env) {
+    super(state, env);
+    this.llmRelay = new LlmRelay(state.storage);
+  }
+  /** 同一個類別兩種用途：`/llm-job` 是模型請求代發（實例名帶 llm: 前綴），其餘照上游叫醒任務。 */
+  async fetch(request) {
+    return new URL(request.url).pathname === "/llm-job" ? this.llmRelay.fetch(request) : super.fetch(request);
+  }
+  async alarm(info) {
+    return await this.llmRelay.owns() ? this.llmRelay.alarm() : super.alarm(info);
+  }
+};
 var readServerVersion = async (request, env) => {
   if (!inspectWorkerEnv(env).ok) return null;
   try {
@@ -24871,6 +25149,8 @@ var src_default = {
           // 这份代码认不认识代跑任务（amsgKind: 'cloud-gen'，见 cloudGenFire.ts）。前端据此决定
           // 日程、人格模拟、梦境能不能交云端生成；报的是这份代码有没有，不是版本号。
           cloudGen: true,
+          // 模型請求代發（/llm-job/<編號>，見 llmRelay.ts）：要有起跳器，也要設了共享密鑰才開。
+          llmRelay: !!env.INSTANT_TICK && !!env.AMSG_SERVER_TOKEN?.trim(),
           thirdPartyPush: true,
           diagnosticReproduction: 1,
           workerVersion: AMSG_BUNDLE_VERSION,
@@ -24890,6 +25170,19 @@ var src_default = {
       });
       response.headers.set("Cache-Control", "no-store");
       return response;
+    }
+    const llmJobId = matchLlmRelayJob(pathname);
+    if (llmJobId) {
+      if (method === "OPTIONS") return new Response(null, { status: 204, headers: CORS_HEADERS });
+      const expected = env.AMSG_SERVER_TOKEN?.trim();
+      const given = request.headers.get("X-Client-Token");
+      if (!expected || !given || !await constantTimeEqual2(given, expected)) {
+        return jsonWithCors(401, { success: false, error: { code: "UNAUTHORIZED", message: "\u5171\u4EAB\u5BC6\u9470\u5C0D\u4E0D\u4E0A\u3002" } });
+      }
+      const relayed = await forwardLlmRelay(request, env.INSTANT_TICK, llmJobId);
+      const headers = new Headers(relayed.headers);
+      for (const [name, value] of Object.entries(CORS_HEADERS)) headers.set(name, value);
+      return new Response(relayed.body, { status: relayed.status, headers });
     }
     if (pathname.endsWith("/tw-alerts")) {
       if (method === "OPTIONS") return new Response(null, { status: 204, headers: CORS_HEADERS });
