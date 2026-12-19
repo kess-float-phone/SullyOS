@@ -30,12 +30,13 @@ export function hasUnansweredUserTurn(messagesAtSend: Speaker[], historyForReque
 /**
  * 历史以角色发言结尾时补一条仅本次请求可见的提示，不伪造或持久化用户聊天记录。
  * 平时是续说；unansweredUserTurn 为真时末尾那几条是角色先前主动发出、刚送达的消息，
- * 提示改成回应用户刚说的话。
+ * 提示改成回应用户刚说的话。listenInviteSong 有值时，这一轮是用户刚点了「一起听」触发的：
+ * 要回应的是邀请和这首歌，不能再叫角色接着讲前面的话题。
  */
 export function withChatContinuation<T extends { role: string; content: any }>(
     messages: T[],
     userName?: string,
-    options: { unansweredUserTurn?: boolean } = {},
+    options: { unansweredUserTurn?: boolean; listenInviteSong?: string } = {},
 ): Array<T | { role: string; content: string }> {
     if (lastSpeakerRole(messages) !== 'assistant') return messages;
     const name = userName?.trim() || '对方';
@@ -43,6 +44,8 @@ export function withChatContinuation<T extends { role: string; content: any }>(
         role: 'user',
         content: options.unansweredUserTurn
             ? `[上面最后这几句是你先前主动发给${name}的消息，刚刚才送达，不是对${name}那句话的回应。${name}刚才说的话还没有人回，现在回应它；不要重复或续写那几句。]`
+            : options.listenInviteSong
+            ? `[${name}剛按了「一起聽」，邀你一起聽《${options.listenInviteSong}》，你們現在聽的就是這首。這一輪回應這個邀請和這首歌，用你自己的方式說，不要接著講前面的話題；說完就等${name}回應。]`
             : `[${name}还想听你接着说。顺着刚才的话自然继续，只写你自己的话，说完就等${name}回应。]`,
     }];
 }

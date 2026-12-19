@@ -4,6 +4,7 @@ import {
   YOUTUBE_CHAT_RESERVE,
   YOUTUBE_COMPACT_HEIGHT,
   YOUTUBE_FLOATING_WIDTH,
+  YOUTUBE_FULL_HEIGHT,
   YOUTUBE_PLAYER_FOOTER,
   YOUTUBE_SLIM_WIDTH,
   clampYoutubePlayerPos,
@@ -105,11 +106,13 @@ describe('T-38 跨 App 播放器模式', () => {
     expect(YOUTUBE_COMPACT_HEIGHT).toBeGreaterThanOrEqual(200);
   });
 
-  it('T-51 重修黑邊：260 精簡列各約 26.9、320 浮動窗各 10，皆小於舊 200 正方形 43.75', () => {
+  it('精簡列與完整版都剛好 16:9、沒有黑邊；窄螢幕放不下時才剩一點', () => {
     expect(youtubeCompactLetterbox(200).barHeight).toBeCloseTo(43.75);
-    expect(youtubeCompactLetterbox(YOUTUBE_SLIM_WIDTH).barHeight).toBeCloseTo(26.875);
-    expect(youtubeCompactLetterbox(YOUTUBE_FLOATING_WIDTH).barHeight).toBeCloseTo(10);
-    expect(youtubeCompactLetterbox().barHeight).toBeCloseTo(26.875);
+    expect(youtubeCompactLetterbox(YOUTUBE_SLIM_WIDTH).barHeight).toBe(0);
+    expect(youtubeCompactLetterbox(YOUTUBE_FLOATING_WIDTH).barHeight).toBe(0);
+    expect(youtubeCompactLetterbox().barHeight).toBe(0);
+    expect(youtubeCompactLetterbox(351).barHeight).toBeLessThan(1.5);
+    expect(YOUTUBE_FLOATING_WIDTH / YOUTUBE_FULL_HEIGHT).toBeCloseTo(16 / 9);
     expect(youtubeCompactLetterbox(YOUTUBE_SLIM_WIDTH, 9 / 16).barHeight).toBe(0);
     expect(youtubeCompactLetterbox(200, 4 / 3).barHeight).toBeCloseTo(25);
   });

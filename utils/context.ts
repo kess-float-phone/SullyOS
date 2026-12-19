@@ -526,6 +526,7 @@ export const ContextBuilder = {
                 }
             }
             if (isListeningTogether) {
+                lines.push('（這首歌是你們此刻正在一起做的事，你一直知道它在放。聊別的也可以，但別像沒有這首歌一樣：讓它自然影響你這一輪的心情、語氣或說的話，話題合適時主動提到它；不必每句都提。）');
                 if (userListening.lyricWindow.length > 0) {
                     lines.push('（一起聽時，可以就已提供的歌詞摘錄聊意思、情緒或跟這一刻的關聯。不要整段複誦；你沒有收到音訊，別假裝聽到旋律或唱法。）');
                 } else if (userListening.description) {

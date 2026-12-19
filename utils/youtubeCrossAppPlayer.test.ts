@@ -62,12 +62,12 @@ function button(label: string): HTMLButtonElement {
 }
 
 describe('T-38 跨 App YouTube 浮動播放器', () => {
-  it('其他 App（含桌面）播中自動精簡控制列 260 靠右，不隱藏', async () => {
+  it('其他 App（含桌面）播中自動精簡控制列 356 靠右，不隱藏', async () => {
     for (const app of [AppID.Launcher, AppID.Journal, AppID.Bank]) {
       osStub.activeApp = app;
       await renderPlayer();
       expect(surface().dataset.youtubePlayerMode).toBe('slim');
-      expect(surface().style.width).toContain('260px');
+      expect(surface().style.width).toContain('356px');
       expect(surface().className).toContain('right-3');
     }
   });
@@ -78,7 +78,7 @@ describe('T-38 跨 App YouTube 浮動播放器', () => {
     expect(surface().dataset.youtubePlayerMode).toBe('slim');
     await act(async () => { button('展開浮動播放器').click(); });
     expect(surface().dataset.youtubePlayerMode).toBe('floating');
-    expect(surface().style.width).toContain('320px');
+    expect(surface().style.width).toContain('384px');
     await act(async () => { button('收合成精簡控制列').click(); });
     expect(surface().dataset.youtubePlayerMode).toBe('slim');
     expect(musicStub.togglePlay).not.toHaveBeenCalled();
@@ -125,6 +125,12 @@ describe('T-38 跨 App YouTube 浮動播放器', () => {
     expect(surface().style.top).toBe('294px');
     expect(JSON.parse(localStorage.getItem('youtubeMiniPlayer.pos.v1')!)).toEqual({ x: 23, y: 294 });
     expect(musicStub.togglePlay).not.toHaveBeenCalled();
+    // 拖曳中攔下原生手勢，放開後不攔（否則快速拖曳後的點擊會被瀏覽器吃掉）。
+    const touchMove = () => { const e = new Event('touchmove', { bubbles: true, cancelable: true }); handle.dispatchEvent(e); return e.defaultPrevented; };
+    expect(touchMove()).toBe(false);
+    await fire('pointerdown', 120, 300);
+    expect(touchMove()).toBe(true);
+    await fire('pointerup', 120, 300);
     const play = button('暫停 YouTube');
     await fire('pointerdown', 120, 300, play);
     await fire('pointermove', 300, 500, play);
