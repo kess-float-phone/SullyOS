@@ -59,6 +59,16 @@ export interface ListenTogetherHintState {
     /** 角色自己的歌單（只取有 videoId 的歌），讓他依口味和歌單挑歌。 */
     playlists?: ReadonlyArray<CharPlaylist>;
     miss?: Pick<Miss, 'action' | 'reason'> | null;
+    /** 她最新一則訊息在邀一起聽（asksToListenTogether）。 */
+    askedNow?: boolean;
+}
+
+/** 她這一輪親口邀一起聽：答應就要真的動手，而且是隔著手機在糯米裡一起聽同一首。 */
+const ASKED_NOW = '她這一輪在邀你一起聽歌。你們是隔著手機、各自在糯米裡同時聽同一首，不是待在同一個地方：不要寫塞耳機、分你一邊耳機、靠過來一起聽這類當面的動作。想答應就在這一輪用下面的指令真的挑歌或請她挑；不想就自然地婉拒。只用嘴說好、不放指令，等於什麼都沒發生。';
+
+/** 她最新一則訊息是不是在邀一起聽（只看字面，不猜）。 */
+export function asksToListenTogether(text: string | undefined | null): boolean {
+    return !!text && /一起(?:聽|听)|陪我(?:聽|听)|(?:聽|听)(?:首|點|点|一下)?歌/.test(text);
 }
 
 const PLAYLIST_SONG_LIMIT = 24;
@@ -88,12 +98,13 @@ export function buildListenTogetherHint(state: ListenTogetherHintState): string 
     const lines: string[] = [];
     if (!state.hasTrack) {
         lines.push('### 【一起聽】', '現在播放器裡沒有歌。聊到想一起聽（她提的、或你自己想找她聽）時，看當下自然選一種：');
+        if (state.askedNow) lines.push(ASKED_NOW);
         if (state.provider !== 'apple-music') {
             lines.push(
-                '1. 你挑一首直接放：照你們正在聊的事、她現在的心情、你自己的個性和口味，或你歌單裡貼切的歌來選；不要隨便抓一首，也別每次都放同一首。',
-                `   - 搜尋後直接放（一輪完成，放搜到的第一首可用影片）：${tool({ tool: 'music_search_and_play', query: '歌名＋歌手，或風格描述' })}`,
-                `   - 放你歌單裡、或上一輪搜到的某一首：${tool({ tool: 'music_play', videoId: '從清單複製' })}（禁止猜 videoId）`,
-                '   放成功會出「一起聽」卡，你就在跟她一起聽了。',
+                '1. 你挑一首給她：照你們正在聊的事、她現在的心情、你自己的個性和口味，或你歌單裡貼切的歌來選；不要隨便抓一首，也別每次都放同一首。',
+                `   - 搜尋後挑一首（一輪完成，挑搜到的第一首可用影片）：${tool({ tool: 'music_search_and_play', query: '歌名＋歌手，或風格描述' })}`,
+                `   - 挑你歌單裡、或上一輪搜到的某一首：${tool({ tool: 'music_play', videoId: '從清單複製' })}（禁止猜 videoId）`,
+                '   會出一張你挑的歌卡，她按「一起聽」才開始播、你們才在一起聽；她也可以說不要這首。',
                 `2. 請她挑：${tool({ tool: 'music_offer_pick' })}，並在回覆裡請她去音樂 App 挑一首，或從你的某個歌單裡挑；她選好歌你就會自動加入一起聽。`,
             );
         } else {
@@ -105,6 +116,7 @@ export function buildListenTogetherHint(state: ListenTogetherHintState): string 
     } else if (!state.visible && !state.together) {
         lines.push(
             '### 【一起聽】',
+            ...(state.askedNow ? [ASKED_NOW] : []),
             '對方的播放器裡有歌，但你看不到是哪首。她明確邀你一起聽時，可以在這一輪插入一次 `[[MUSIC_ACTION:join]]` 加入，會接著目前的進度一起聽，不會從頭放；加入後你才知道是哪首。沒被邀請就不要加入，也別猜歌名。',
         );
     }

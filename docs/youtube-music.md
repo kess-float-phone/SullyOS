@@ -140,8 +140,12 @@ ListeningSession {
   （`utils/listenTogether.ts` 的 `buildListenTogetherHint`、`ContextBuilder.buildMusicActionGuide`）。
 - **角色发起**：模型发出 `[[MUSIC_ACTION:join]]` 标签，或调 `music_invite_listening`
   工具 → `__musicHooks.joinListeningTogether(charId)` → `addListeningPartner(charId)`。
-  角色自己放的歌（`music_search_and_play` / `music_play`）经 `listenTogetherOnTrack`：
-  那首成为目前歌曲才加入（切歌清名单之后），已经在放就直接加入、不重播；同样留一张「一起听」卡。
+  角色自己挑的歌（`music_search_and_play` / `music_play`）**不直接放**：手机浏览器（iOS Safari／PWA）
+  拦下没有点击的有声播放（IFrame API `onAutoplayBlocked`），模型回覆里放歌在手机上只会卡在暂停。
+  执行器只回 `offeredTrack`，聊天里留一张「他挑了这首」卡（`components/chat/ListenOfferCard.tsx`，
+  `music_card` 的 `intent: 'offer'`）：她按「一起听」在点击里开播，再经 `listenTogetherOnTrack`
+  在那首成为目前歌曲时加入；按「不要这首」写回 `offerDeclined`，并 `noteMusicActionMiss` 让角色下一轮知道。
+  她这一轮亲口邀一起听（`asksToListenTogether`）时，提示词要角色真的出指令或婉拒，并写明是隔着手机线上一起听。
   prompt 里写的是「绝大多数时候什么都不做」，所以角色很少主动加入；想一起听就点
   播放页的邀请按钮，或在私聊里直接说。两条路都会留一张「一起听」卡；已经在一起听的
   角色不会再刷第二张卡。
@@ -307,7 +311,7 @@ iOS 上首次播放仍需用户点一下（自动播放限制），切出音乐 
 - `utils/musicListenTogether.test.ts`：收歌单守门、join/add 指南分支、一起听反应邀请、氛围位置行。
 - `utils/listenTogether.test.ts`：没歌／看不到歌名时的一起听提示、没做成的动作下一轮更正、不重复出卡、工具加入留卡、角色自己放歌出卡／放不起来要更正、请她挑歌；歌单歌曲列表与 Apple Music 只请她挑。
 - `utils/listenTogetherPendingInvite.test.ts`：没歌时按一起听，选好歌才邀请、只邀一次；角色请她挑歌或自己放歌时，那首成为目前歌曲才加入（不算她邀请的）。
-- `utils/musicTools.test.ts`：各工具的校验、代码块提取、执行器的状态流转；角色自己挑歌放（搜尋後直接放、放搜到的或歌單裡的）、請她挑歌、Apple Music 不替她放。
+- `utils/musicTools.test.ts`：各工具的校验、代码块提取、执行器的状态流转；角色自己挑歌（只出卡不直接放、挑搜到的或歌單裡的）、請她挑歌、Apple Music 不替她放。
 - `worker/youtubeSearch.test.ts`：代理路由的参数、Key 来源、归一化、边缘缓存。
 - `utils/backupSecrets.test.ts`：`sully_music_cfg_v1` 导出时去掉 `youtubeApiKey`、留住其余设置。
 - `utils/youtubeOAuth.test.ts`：Token Model 只带 Client ID 与唯读范围要 token（不带 secret）、点击当下就开授权、没填 ID 不开窗、取消／没勾范围／彈窗被挡或关掉／Client ID 错各自回报。
