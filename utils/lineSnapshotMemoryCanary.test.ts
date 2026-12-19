@@ -668,6 +668,30 @@ it('allows a late first migration when the cutover already passed',async()=>{
   expect(await DB.getMessagesByCharId(id,true)).toHaveLength(1);
 },30000);
 
+it('names the missing Worker cutover value when a redeploy drops it, and resumes once it is set back', async () => {
+  const f = await setup('cutover-var-dropped');
+  const cutoff = Date.now() - 360_000;
+  f.env.LINE_MEMORY_CUTOVER_MS = String(cutoff);
+  f.settings(true);
+  await migrateLegacyLineMirrors(f.config, f.id);
+  f.settings();
+  await f.sync();
+  // A redeploy that wipes the variable leaves the Worker on v1: this device must stop, and say how to fix it.
+  delete f.env.LINE_MEMORY_CUTOVER_MS;
+  const error = String(await f.sync().catch(e => e));
+  expect(error).toContain('LINE_MEMORY_CUTOVER_MS');
+  expect(error).toContain(String(cutoff));
+  f.env.LINE_MEMORY_CUTOVER_MS = String(cutoff);
+  await expect(f.sync()).resolves.toBeDefined();
+}, 30000);
+
+it('tells a device without a local seal to save old LINE records first when the Worker already has a cutover', async () => {
+  const f = await setup('cutover-no-seal');
+  f.env.LINE_MEMORY_CUTOVER_MS = String(Date.now() - 360_000);
+  f.settings();
+  expect(String(await f.sync().catch(e => e))).toContain('舊 LINE 記憶遷移');
+}, 30000);
+
 it('requires explicit maintenance to verify a rotated cutover binding and keeps the original boundary', async () => {
   const f = await setup('replay-cutover-rebind');
   const cutoff = Date.now() - 360_000;
