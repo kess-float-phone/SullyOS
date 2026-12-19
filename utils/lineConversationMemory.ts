@@ -1,6 +1,7 @@
 import { DB } from './db';
 import { deleteLineLegacyArchiveRows, lineImportLock, listLineLegacyArchive } from './lineLegacyMigration';
 import { excludeLineMemoryReceipt, includeLineMemoryReceipt, lineQuoteLabel, receipts, removeLineMemoryReceipt, suppressRemovedLineMemoryNodes, type Receipt, type State } from './lineReceipts';
+import { prepareLineDerivedEventOrigin } from './lineDerivedCommandQueue';
 import { SESSION_SPACE_ID } from './userSpaces';
 import { markLineSnapshotDirty } from './lineSnapshotSync';
 import { MemoryNodeDB } from './memoryPalace/db';
@@ -34,10 +35,10 @@ function verifiedReceipt(receipt: Receipt, charId: string): boolean {
         && receipt.key === JSON.stringify([receipt.scope, charId, receipt.role === 'assistant' ? 'reply' : 'event', receipt.eventId]);
 }
 
-async function listVerified(charId: string): Promise<OwnRow[]> {
+async function listVerified(charId: string, includeLegacy = true, sourceSnapshot?: Receipt[]): Promise<OwnRow[]> {
     if (!charId || !(await DB.getCharacter(charId))) return [];
     const [source, nodes, archive] = await Promise.all([
-        receipts(charId), MemoryNodeDB.getByCharId(charId), listLineLegacyArchive(charId),
+        sourceSnapshot ?? receipts(charId), MemoryNodeDB.getByCharId(charId), includeLegacy ? listLineLegacyArchive(charId) : [],
     ]);
     const own = source.filter(row => verifiedReceipt(row, charId));
     const claims = new Map<string, Receipt | null>();
@@ -132,13 +133,51 @@ async function dropNodes(charId: string, nodes: MemoryNode[]) {
     for (const node of nodes) await deleteNodeAndLinkedArchive(node, 'delete', { lineLocalVector: true });
 }
 
-function includeVerifiedReplays(all: OwnRow[], selected: OwnRow[], allowed: (row: LineConversationMemoryRow) => boolean) {
+function includeVerifiedReplays<T extends OwnRow>(all: T[], selected: T[], allowed: (row: LineConversationMemoryRow) => boolean): T[] {
     const hashes = new Set(selected.flatMap(item => 'source' in item && item.source.replayFingerprint
         ? [item.source.replayFingerprint] : []));
     if (!hashes.size) return selected;
     const ids = new Set(selected.map(item => item.row.id));
     return all.filter(item => ids.has(item.row.id) || ('source' in item && item.source.replayFingerprint
         && hashes.has(item.source.replayFingerprint) && allowed(item.row)));
+}
+
+type RemoteWithdrawal = { status: 'deleted'; originKey: string };
+
+async function selectVerifiedWithdrawalReceipts(job: Receipt, evidence: RemoteWithdrawal): Promise<OwnReceipt[] | undefined> {
+    if (evidence.status !== 'deleted' || !job.replayFingerprint) return;
+    const origin = await prepareLineDerivedEventOrigin(job);
+    if (!origin || evidence.originKey !== origin.key) return;
+    const raw = await receipts(job.charId);
+    const all = (await listVerified(job.charId, false, raw)).filter((item): item is OwnReceipt => 'source' in item);
+    const anchor = all.find(({source}) => source.key === job.key);
+    if (!anchor || anchor.source.binding !== job.binding || anchor.source.replayFingerprint !== job.replayFingerprint ||
+        anchor.source.outboxId !== job.outboxId || anchor.source.derivedReviewRevision !== job.derivedReviewRevision) return;
+    const affected = includeVerifiedReplays(all, [anchor], () => true);
+    const known = new Set(affected.map(item => item.source.key));
+    if (raw.some(source => source.replayFingerprint === job.replayFingerprint && !known.has(source.key))) return;
+    for (const {source, nodes} of affected) {
+        // Only exact owner events. A reused ID, ambiguous node, untracked partial import
+        // or missing node requires reconciliation, not inferred ownership.
+        if (!(await prepareLineDerivedEventOrigin(source)) || source.state === 'running') return;
+        if (source.state === 'stored') {
+            const ids = source.nodes;
+            if (!ids?.length || ids.length !== nodes.length || new Set(ids).size !== ids.length ||
+                !nodes.every(node => ids.includes(node.id)) ||
+                raw.some(other => other.key !== source.key && other.nodes?.some(id => ids.includes(id)))) return;
+        } else if (source.attempts !== 0 || source.nodes?.length) return;
+    }
+    return affected;
+}
+
+/** Isolation preflight; never a capability to delete later. Recompute under the
+ * same import lock when applying withdrawal and persist tombstones before unlinking. */
+export async function preflightLineReceiverWithdrawal(job: Receipt, evidence: RemoteWithdrawal):
+    Promise<'linked-receipts-verified' | 'needs-reconciliation'> {
+    return underImportLock(job.charId, async () => {
+        const affected = await selectVerifiedWithdrawalReceipts(job, evidence);
+        return affected?.some(item => item.nodes.length) ? 'linked-receipts-verified' : 'needs-reconciliation';
+    });
 }
 
 async function deleteMatching(charId: string, ids: readonly string[], exact: boolean): Promise<number> {

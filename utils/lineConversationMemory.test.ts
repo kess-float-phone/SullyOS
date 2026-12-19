@@ -5,11 +5,12 @@ import { MemoryNodeDB, MemoryVectorDB } from './memoryPalace/db';
 import type { MemoryNode } from './memoryPalace/types';
 import { claim, exportLineMemoryTombstones, receipts, receive, settle } from './lineReceipts';
 import { lineImportLock, sealLineLegacyMirrors } from './lineLegacyMigration';
-import { deleteAllLineConversationMemories, deleteLineConversationMemories, deleteLineConversationMemory, discardPendingLineMemoryReceipts, excludeLineConversationMemories, groupLineConversationRuns, includeLineConversationMemories, listLineChatRecord, listLineConversationMemories, type LineConversationMemoryRow } from './lineConversationMemory';
+import { deleteAllLineConversationMemories, deleteLineConversationMemories, deleteLineConversationMemory, discardPendingLineMemoryReceipts, excludeLineConversationMemories, groupLineConversationRuns, includeLineConversationMemories, listLineChatRecord, listLineConversationMemories, preflightLineReceiverWithdrawal, type LineConversationMemoryRow } from './lineConversationMemory';
 import { SESSION_SPACE_ID } from './userSpaces';
 import { readLineReplayTombstones } from './lineSnapshot';
 import { fetchRemoteByRoom, searchVectors } from './memoryPalace/supabaseVector';
 import { loadLineChannel, saveLineChannel } from './lineChannel';
+import { prepareLineDerivedEventOrigin } from './lineDerivedCommandQueue';
 
 const scope = '1'.repeat(64), binding = 'fixture';
 const row = (id: number, content = '合成 LINE 原文') =>
@@ -278,5 +279,49 @@ describe('LINE run folding', () => {
             ['excluded', -1, undefined, undefined], ['excluded', -1, undefined, undefined],
         ]);
         expect((await listLineConversationMemories(id)).map(r => r.original)).toEqual([null, null]);
+    });
+});
+
+describe('T-53 linked withdrawal ownership preflight', () => {
+    const verified = (i: number) => ({ ...row(i), replaySource: 'a'.repeat(64) });
+    const formEvidence = async (job: NonNullable<Awaited<ReturnType<typeof claim>>>) =>
+        ({ status: 'deleted', originKey: (await prepareLineDerivedEventOrigin(job))!.key } as const);
+    it('checks exact stored receipts and their cross-scope replay links without changing memory', async () => {
+        locks();
+        const id = 't53-linked-preflight-good', another = '3'.repeat(64);
+        await seed(id);
+        await receive(verified(340), scope, id, binding);
+        const first = (await claim(scope, id, binding))!;
+        await MemoryNodeDB.save(node('t53-exact-340', id));
+        await settle(first, 'stored', ['t53-exact-340']);
+        await receive(verified(340), another, id, 'fixture-2');
+        const replay = (await claim(another, id, 'fixture-2'))!;
+        await MemoryNodeDB.save(node('t53-replay-340', id));
+        await settle(replay, 'stored', ['t53-replay-340']);
+        const before = await receipts(id);
+        const job = before.find(receipt => receipt.key === first.key)!;
+        const evidence = await formEvidence(job);
+        expect(await preflightLineReceiverWithdrawal(job, { ...evidence, originKey: 'unverified' })).toBe('needs-reconciliation');
+        expect(await preflightLineReceiverWithdrawal(job, evidence)).toBe('linked-receipts-verified');
+        expect(await receipts(id)).toEqual(before);
+        expect(await MemoryNodeDB.getById('t53-exact-340')).toBeDefined();
+        expect(await MemoryNodeDB.getById('t53-replay-340')).toBeDefined();
+    });
+
+    it('does not authorize ambiguous or missing native ownership', async () => {
+        locks();
+        const id = 't53-linked-preflight-ambiguous';
+        await seed(id);
+        await MemoryNodeDB.save(node('t53-shared-341', id));
+        for (const number of [341, 342]) {
+            await receive(verified(number), scope, id, binding);
+            await settle((await claim(scope, id, binding))!, 'stored', ['t53-shared-341']);
+        }
+        await receive(verified(343), scope, id, binding);
+        await settle((await claim(scope, id, binding))!, 'stored', ['t53-missing-343']);
+        const before = await receipts(id);
+        for (const job of before) expect(await preflightLineReceiverWithdrawal(job, await formEvidence(job))).toBe('needs-reconciliation');
+        expect(await receipts(id)).toEqual(before);
+        expect(await MemoryNodeDB.getById('t53-shared-341')).toBeDefined();
     });
 });
