@@ -2,8 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "git": {
     "deploymentEnabled": {
-      "*": false,
-      "rafayel/t12-phase2-lease-cancel": false,
+      "**": false,
       "master": true
     }
   },
