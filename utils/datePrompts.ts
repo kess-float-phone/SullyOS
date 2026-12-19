@@ -35,6 +35,13 @@ import { voiceLanguagePromptLabel } from './voiceLanguage';
 import { buildDateActionChoicesPrompt } from './dateActionChoices';
 import { resolveCharacterUser } from './userPersona';
 import { DATE_STYLE_PRESETS, dateStyleDisplayCopy, type DateStylePreset } from './dateStylePresets';
+import { buildWorldCognitionPrompt } from './worldCognition';
+
+const buildDateSystemInstructions = (char: CharacterProfile, userName: string, opening?: true | 'invite'): string => [
+    buildDateInteractionPrinciples(char.name, userName, opening),
+    buildWorldCognitionPrompt(char.worldCognition, 'app-date'),
+    TAIWAN_TRADITIONAL_CHINESE_OUTPUT,
+].filter(Boolean).join('\n\n');
 
 const buildDateVoiceTranslationGuide = (char: CharacterProfile, isPeek = false): string => {
     if (!char.dateVoiceEnabled || !char.dateVoiceLang) return '';
@@ -658,7 +665,7 @@ ${buildDateVoiceTranslationGuide(char, true)}${buildDateActionChoicesPrompt(char
             messages: [
                 ...context.messages,
                 { role: 'user', content: `[最近记录 (Previous Context)] 见以上消息历史。${contextSeparator}${peekInstructions}\n\n(Start sensing...)` },
-                { role: 'system', content: buildDateInteractionPrinciples(char.name, userProfile?.name || '对方', invite ? 'invite' : true) + '\n\n' + TAIWAN_TRADITIONAL_CHINESE_OUTPUT },
+                { role: 'system', content: buildDateSystemInstructions(char, userProfile?.name || '对方', invite ? 'invite' : true) },
             ],
         };
     },
@@ -723,7 +730,7 @@ ${buildDateVoiceTranslationGuide(char, true)}${buildDateActionChoicesPrompt(char
                     ? { ...message, content: `${userText}\n\n${note}` }
                     : message),
                 ...(input.inPersonNotes ? [{ role: 'system', content: input.inPersonNotes }] : []),
-                { role: 'system', content: buildDateInteractionPrinciples(char.name, userProfile?.name || '对方') + '\n\n' + TAIWAN_TRADITIONAL_CHINESE_OUTPUT },
+                { role: 'system', content: buildDateSystemInstructions(char, userProfile?.name || '对方') },
             ],
         };
     },

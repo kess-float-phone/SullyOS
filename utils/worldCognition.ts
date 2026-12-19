@@ -16,6 +16,8 @@ export type WorldRelation = 'same' | 'parallel' | 'fictional' | 'custom';
 export type WorldCognitionWorld = 'original' | 'phone' | 'real';
 export type WorldCognitionChannel =
   | 'app-private' | 'app-group' | 'line-private' | 'line-group' | 'threads-draft' | 'threads-public';
+/** 私人生成入口，不是可儲存的進階規則場景；不能當作原生私聊。 */
+type NativeWorldCognitionPromptChannel = 'app-date' | 'app-call' | 'app-journal';
 export type WorldCognitionShareLimit = 'private' | 'group' | 'public';
 
 export interface WorldPositioning {
@@ -229,14 +231,24 @@ const positioningLines = (pos: WorldPositioning): string[] => {
  */
 export function buildWorldCognitionPrompt(
   settings: WorldCognitionSettings | undefined,
-  channel: WorldCognitionChannel = 'app-private',
+  channel: WorldCognitionChannel | NativeWorldCognitionPromptChannel = 'app-private',
 ): string {
   if (!isWorldCognitionEnabled(settings)) return '';
-  const normalized = normalizeWorldCognition(settings);
-  const rules = applicableRules(normalized, channel);
+  const relationOnly = channel === 'app-date' || channel === 'app-call' || channel === 'app-journal';
+  // 舊編輯器可能已把僅限未知場景的規則儲存成 channels: []。新入口無法區分，
+  // 因此不讀取任何進階規則，也不從這些規則推斷關係；舊入口照原樣解析。
+  const normalized = normalizeWorldCognition(relationOnly ? { ...settings, rules: [] } : settings);
+  const rules = relationOnly ? [] : applicableRules(normalized, channel);
   const posLines = positioningLines(normalized.positioning!);
   if (!normalized.relation && posLines.length === 0 && rules.length === 0) return '';
   const parts: string[] = ['【世界認知】'];
+  // 見面是面對面想像場景：關係的遠端預設（靠手機聯繫等）會與場景衝突，只給標籤與定位。
+  if (channel === 'app-date') {
+    if (normalized.relation) parts.push(`世界關係：${RELATION_LABELS[normalized.relation]}`);
+    parts.push(...posLines);
+    parts.push('以上只是世界背景，不覆寫目前的面對面想像場景，也不代表現實中真的跨世界見面。');
+    return parts.join('\n');
+  }
   if (normalized.relation) {
     parts.push(`世界關係：${RELATION_LABELS[normalized.relation]}。${RELATION_PROMPT[normalized.relation]}`);
   }

@@ -5,6 +5,7 @@ import { useOS } from '../context/OSContext';
 import { DB } from '../utils/db';
 import { CharacterProfile, DiaryEntry, StickerData, DiaryPage, MemoryFragment, type JournalAppearance } from '../types';
 import { ContextBuilder } from '../utils/context';
+import { buildWorldCognitionPrompt } from '../utils/worldCognition';
 import { processImage } from '../utils/file';
 import Modal from '../components/os/Modal';
 import TokenImg from '../components/os/TokenImg';
@@ -98,9 +99,13 @@ const JournalApp: React.FC = () => {
 
     const [mode, setMode] = useState<'select' | 'calendar' | 'write'>('select');
     const [selectedChar, setSelectedChar] = useState<CharacterProfile | null>(null);
+    const selectedCharIdRef = useRef<string | undefined>(undefined);
+    selectedCharIdRef.current = selectedChar?.id;
     const [journalGroupId, setJournalGroupId] = useState<string>(GROUP_FILTER_ALL); // 选日记本页的分组筛选
     const [diaries, setDiaries] = useState<DiaryEntry[]>([]);
     const [currentEntry, setCurrentEntry] = useState<DiaryEntry | null>(null);
+    const currentEntryIdRef = useRef<string | undefined>(undefined);
+    currentEntryIdRef.current = currentEntry?.id;
     const [selectedDate, setSelectedDate] = useState<string>(getLocalDateStr());
 
 
@@ -145,8 +150,9 @@ const JournalApp: React.FC = () => {
         DB.getJournalStickers().then(setCustomStickers);
     }, [activeCharacterId]);
 
-    const loadDiaries = async (charId: string) => {
+    const loadDiaries = async (charId: string, isCurrent?: () => boolean) => {
         const list = await DB.getDiariesByCharId(charId);
+        if (isCurrent && !isCurrent()) return;
         setDiaries(list.sort((a, b) => b.date.localeCompare(a.date)));
     };
 
@@ -329,8 +335,8 @@ const JournalApp: React.FC = () => {
             toSave = await syncDiaryCardToChat(currentEntry, selectedChar);
         }
         await DB.saveDiary(toSave);
-        if (toSave !== currentEntry) setCurrentEntry(toSave);
-        await loadDiaries(toSave.charId);
+        if (toSave !== currentEntry) setCurrentEntry(prev => prev?.id === toSave.id ? toSave : prev);
+        await loadDiaries(toSave.charId, () => selectedCharIdRef.current === toSave.charId);
         if (!options.silent) addToast('日記已儲存', 'success');
     };
 
@@ -460,6 +466,11 @@ const JournalApp: React.FC = () => {
             addToast('設定錯誤或內容為空', 'error');
             return;
         }
+        // 日記的角色 ID 對不上時整個停下：不保存、不召回、不送模型、不同步卡片。
+        if (currentEntry.charId !== selectedChar.id) {
+            addToast('這篇日記不屬於目前的角色，請回日記列表重新打開', 'error');
+            return;
+        }
         if (!currentEntry.userPage.text.trim()) {
             addToast('請先寫下今天的日記', 'info');
             return;
@@ -543,7 +554,7 @@ Structure:
                 body: JSON.stringify({
                     model: apiConfig.model,
                     messages: (await ContextBuilder.buildCharacterRequest({ ...characterContextInput, scene: 'apps.journal' }, [
-                        { role: 'system', content: systemPrompt },
+                        { role: 'system', content: [systemPrompt, buildWorldCognitionPrompt(selectedChar.worldCognition, 'app-journal')].filter(Boolean).join('\n\n') },
                         { role: 'user', content: `Users Diary:\n${currentEntry.userPage.text}` }
                     ])),
                     temperature: 0.85
@@ -591,10 +602,15 @@ Structure:
             // 自动发送 / 同步到聊天：char 有回复 → 卡片落地到对应角色的聊天历史。
             // 重交换（同一日记重新让 char 写回复）会复用已有 chatCardMessageId 走更新而不是再创建一条。
             const synced = await syncDiaryCardToChat(updatedEntry, selectedChar);
-            setCurrentEntry(synced);
+            // 回信期間可能已切到別的角色／日記：仍存回原篇，但不蓋掉目前畫面。
+            setCurrentEntry(prev => prev?.id === synced.id && prev.charId === synced.charId ? synced : prev);
             await DB.saveDiary(synced);
-            await loadDiaries(selectedChar.id);
-            setActiveTab('char');
+            const isSameChar = () => selectedCharIdRef.current === selectedChar.id;
+            if (isSameChar()) {
+                await loadDiaries(selectedChar.id, isSameChar);
+                // 讀列表期間也可能切走，所以讀完才判斷要不要切頁籤。
+                if (isSameChar() && currentEntryIdRef.current === synced.id) setActiveTab('char');
+            }
             addToast(isRewrite ? '角色日記已重新寫好 · 已同步到聊天' : '對方已回覆 · 已同步到聊天', 'success');
 
         } catch (e: any) {
