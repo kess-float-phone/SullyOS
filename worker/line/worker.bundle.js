@@ -3632,7 +3632,7 @@ async function getPublicProfile(env, connected) {
 async function getThreadsSettings(env, connected) {
   return {
     publicProfile: await getPublicProfile(env, connected ?? !!await resolveToken(env, "her")),
-    autoSyncEnabled: await stateGet(env.DB, autoSyncKey) !== "0"
+    autoSyncEnabled: await stateGet(env.DB, autoSyncKey) === "1"
   };
 }
 async function pullConfiguredPublicProfile(env, token, epoch) {
@@ -3688,7 +3688,7 @@ async function runThreadsCron(env) {
   let newPosts = [];
   const lastPullRaw = await stateGet(env.DB, "last_pull_at");
   const lastPull = lastPullRaw ? Number(lastPullRaw) : 0;
-  if (await stateGet(env.DB, autoSyncKey) !== "0" && nowMs() - lastPull >= THREADS_PULL_INTERVAL_MS) {
+  if (await stateGet(env.DB, autoSyncKey) === "1" && nowMs() - lastPull >= THREADS_PULL_INTERVAL_MS) {
     try {
       const r = await pullHerPosts(env);
       pulled = r.pulled;

@@ -805,10 +805,27 @@ describe('拉取頻率（每天兩次／12 小時）', () => {
 });
 
 describe('runThreadsCron 節流', () => {
+    const call = async (env: ThreadsEnv, path: string, body?: unknown) =>
+        (await handleThreadsRequest(new Request(`https://worker.test${path}`, {
+            method: body === undefined ? 'GET' : 'POST',
+            headers: { Authorization: 'Bearer worker-token' },
+            ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+        }), env))!;
+    it('沒有設定紀錄＝關閉：排程不拉取、不寫設定，手動同步照常', async () => {
+        installFetch();
+        const env = makeEnv(new FakeD1());
+        const result = await runThreadsCron(env);
+        expect(result).toMatchObject({ enabled: true, pulled: 0, inserted: 0 });
+        expect(result.refreshed).toEqual(['her']);
+        await expect((await call(env, '/threads-status')).json()).resolves.toMatchObject({ autoSyncEnabled: false });
+        expect((await pullHerPosts(env)).pulled).toBe(2);
+    });
+
     it('12 小時內第二次呼叫不重拉；token 效期還久不刷新', async () => {
         installFetch();
         const db = new FakeD1();
         const env = makeEnv(db);
+        await call(env, '/threads-settings', { autoSyncEnabled: true });
         const first = await runThreadsCron(env);
         expect(first.pulled).toBe(2);
         expect(first.inserted).toBe(2);
