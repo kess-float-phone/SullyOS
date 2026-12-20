@@ -136,10 +136,10 @@ async function checkTouchPhone(browser) {
     const preview = await stage(page).boundingBox(), panel = await page.getByTestId('live2d-floating-settings-panel').boundingBox();
     assert.ok(preview && panel && preview.y + preview.height <= panel.y + 2, 'portrait actions keep the model above the settings');
   };
-  const zoneText = { '头部': /头发|头顶/, '脸': /脸/, '手臂和手': /手臂|結果 · 手$/, '身体': /身体|肩膀|胸口|腰部/, '其他': /其他|身邊/ };
+  const zoneText = { '頭部': /頭髮|頭頂/, '臉': /臉/, '手臂和手': /手臂|結果 · 手$/, '身體': /身體|肩膀|胸口|腰部/, '其他': /其他|身邊/ };
   const cases = [
-    { clockwise: true, size: portrait, targetY: .26, zone: '头部', part: 'waist', label: '腰部' },
-    { clockwise: false, size: landscape, targetY: .75, zone: '身体', part: 'arm', label: '手臂' },
+    { clockwise: true, size: portrait, targetY: .26, zone: '頭部', part: 'waist', label: '腰部' },
+    { clockwise: false, size: landscape, targetY: .75, zone: '身體', part: 'arm', label: '手臂' },
   ];
   const expectedRegion = item => '試點結果 · ' + item.label + '（手畫區域優先）';
   try {
@@ -260,7 +260,7 @@ try {
   const hair = page.getByRole('checkbox', { name: '選擇分組 头发', exact: true });
   const face = page.getByRole('checkbox', { name: '選擇分組 五官', exact: true });
   await hair.check();
-  await findPaintedPoint(page, .26, '头部');
+  await findPaintedPoint(page, .26, '頭部');
   await page.waitForFunction(() => {
     const canvas = document.querySelector('[data-live2d-ready="true"] > canvas[aria-hidden]');
     const rgba = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
@@ -273,7 +273,7 @@ try {
   if (process.env.LIVE2D_SCREENSHOT) {
     await page.setViewportSize({ width: 900, height: 560 });
     await page.getByLabel('批次分配部位').selectOption('hair');
-    await findPaintedPoint(page, .26, '头部');
+    await findPaintedPoint(page, .26, '頭部');
     await page.screenshot({ path: process.env.LIVE2D_SCREENSHOT });
     await page.setViewportSize({ width: 960, height: 640 });
   }
