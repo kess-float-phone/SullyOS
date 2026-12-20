@@ -47,7 +47,7 @@ describe('iOS 安装包的调试面板入口', () => {
 
         const row = await mount(DevDebugAboutRow);
         const rowButton = row.host.querySelector('button')!;
-        expect(rowButton.textContent).toContain('打开');
+        expect(rowButton.querySelector(':scope > span:last-child')?.textContent).toBe('開啟');
         await act(async () => { rowButton.click(); });
         expect(isDevDebugAvailable()).toBe(true);
         expect(rowButton.textContent).toContain('已開啟');

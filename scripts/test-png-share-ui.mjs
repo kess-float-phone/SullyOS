@@ -49,7 +49,7 @@ const download = async (name, target) => {
 };
 try {
     await page.goto(`${base}/test/fixtures/png-share.html`);
-    for (const [label, style] of [['留白相纸', 'paper'], ['全幅海报', 'poster'], ['横版名片', 'business']]) {
+    for (const [label, style] of [['留白相紙', 'paper'], ['滿版海報', 'poster'], ['橫式名片', 'business']]) {
         await open();
         await page.getByRole('button', { name: label, exact: true }).click();
         await page.getByLabel('作者名', { exact: true }).fill('Sully 创作室');
@@ -84,7 +84,7 @@ try {
     await page.getByRole('button', { name: '更换预览图', exact: true }).waitFor();
     await assertSimultaneousPreview();
     await page.screenshot({ animations: 'disabled', path: `${out}/mobile-320-layout.png` });
-    for (const name of ['横版名片', '全幅海报', '留白相纸']) {
+    for (const name of ['橫式名片', '滿版海報', '留白相紙']) {
         await page.getByRole('button', { name, exact: true }).click();
         await assertSimultaneousPreview();
     }

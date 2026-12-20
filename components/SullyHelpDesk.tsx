@@ -309,7 +309,7 @@ export function SullyHelpDesk({ knowledge }: { knowledge: ReturnType<typeof buil
                             e.preventDefault();
                             if (!e.repeat) e.currentTarget.form?.requestSubmit();
                         }} />
-                    <button className="s11-send" type="submit" aria-label={attachment ? '傳送附件' : '发送文字'} title="傳送訊息" disabled={busy || !ready || (!draft.trim() && !attachment)}><PaperPlaneTilt weight="fill" /></button>
+                    <button className="s11-send" type="submit" aria-label={attachment ? '傳送附件' : '傳送文字'} title="傳送訊息" disabled={busy || !ready || (!draft.trim() && !attachment)}><PaperPlaneTilt weight="fill" /></button>
                     <button className="s11-generate" type="button" aria-label="生成回覆" title="讓 11 號回覆已傳送的訊息" disabled={busy || !ready || !configured || last?.role !== 'user'} onClick={() => void run(true)}><Lightning weight="fill" /></button>
                 </div>
                 <p className="s11-disclosure">{!configured ? '生成前請在設定中配置對話 API' : last?.role === 'user'

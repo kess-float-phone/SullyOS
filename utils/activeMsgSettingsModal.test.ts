@@ -433,7 +433,7 @@ describe('主动消息 2.0 配置入口', () => {
 
     await act(async () => { relayBox()!.click(); });
     // 滥用后果必须写在打开前那道提醒里
-    expect(host.textContent).toContain('移出社區');
+    expect(host.textContent).toContain('移出社群');
     expect(confirmButton()?.disabled).toBe(true);
     await tick(4);
     expect(confirmButton()?.disabled).toBe(true);

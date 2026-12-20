@@ -21,7 +21,7 @@ function CatalogReport({code}:{code:string}){
   const [notice,setNotice]=useState('');
   const copy=async(label:string,text:string)=>{try{await navigator.clipboard.writeText(text);setNotice('已複製'+label);}catch{setNotice('複製失敗，請長按文字後手動複製');}};
   return <details className="catalog-report"><summary>檢舉這個作品</summary>
-    <p>作品涉及侵權、盜用或不當內容時，請寄信說明，並附上作品代碼。</p>
+    <p>作品涉及侵權、盜用或不當內容時，請寄信說明，並附上作品程式碼。</p>
     <p>聯絡信箱：<span className="catalog-report-value">{BEAUTY_REPORT_EMAIL}</span><button type="button" onClick={()=>void copy('信箱',BEAUTY_REPORT_EMAIL)}>複製</button></p>
     <p>作品代碼：<span className="catalog-report-value">{code}</span><button type="button" onClick={()=>void copy('作品代碼',code)}>複製</button></p>
     <p><a href={beautyReportMailto(code)}>開啟郵件 App</a></p>

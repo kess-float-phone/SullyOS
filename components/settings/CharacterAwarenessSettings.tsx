@@ -28,7 +28,7 @@ export function CharacterLocationAudience({characters, value, onChange}: {charac
     const all = value === undefined;
     const selected = new Set(value || []);
     const count = characters.filter(c=>selected.has(c.id)).length;
-    return <div className="character-awareness" aria-label="可查看定位的角色">
+    return <div className="character-awareness" aria-label="可檢視定位的角色">
         <div className="ca-intro"><span className="ca-symbol"><MapPin size={23}/></span><h3>把位置分享給誰</h3><p>只向你允許的角色提供本次位置。<br/>隱藏地點規則對所有角色生效。</p></div>
         <div className="ca-segments" aria-label="定位分享範圍"><button type="button" aria-pressed={all} onClick={()=>onChange(undefined)}>所有角色</button><button type="button" aria-pressed={!all} onClick={()=>{if(all)onChange([]);}}>只分享給選取的角色</button></div>
         {all?<p className="ca-note">目前及之後新增的角色都可見。想單獨授權，請選擇「只分享給選取的角色」。</p>:<>
