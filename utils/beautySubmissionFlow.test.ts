@@ -56,7 +56,7 @@ it('submits the confirmed snapshot and preserves it for retry after a failed upl
  try{
   await ui.click('就是這份');value.name='changed-after-confirmation';
   mocks.request.mockRejectedValueOnce(Error('暂时无法上传'));
-  await ui.click('送交審核');expect(ui.host.textContent).toContain('暂时无法上传');expect(ui.host.textContent).toContain('已確認');
+  await ui.click('送交審核');await settle(()=>{expect(ui.host.textContent).toContain('暂时无法上传');expect(ui.host.textContent).toContain('已確認');});
   mocks.request.mockResolvedValueOnce({}).mockResolvedValueOnce({submissions:[],offset:0,total:0,pageSize:12,nextOffset:null});
   await ui.click('送交審核');await settle(()=>expect(ui.host.textContent).toContain('作品已送达'));
   expect(mocks.request.mock.calls[1][1].body.package.name).toBe('奶油气泡');expect(read).toHaveBeenCalledTimes(1);expect(ui.host.textContent).toContain('作品已送达');

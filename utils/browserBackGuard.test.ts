@@ -5,6 +5,7 @@ import {
     isBrowserBackGuardState,
     makeBrowserBackGuardState,
     listenForAppBrowserBack,
+    releaseAppBrowserBack,
 } from './browserBackGuard';
 
 describe('browser back guard history state', () => {
@@ -25,6 +26,21 @@ describe('browser back guard history state', () => {
             }
         } finally { stop?.(); }
     });
+    it('does not treat its own in-flight release as a user back when an app reopens at once', async () => {
+        const back = vi.fn();
+        listenForAppBrowserBack(window, back)?.();
+        const release = releaseAppBrowserBack(window);
+        release?.(); // 退回還沒落地就又打開 App
+        const stop = listenForAppBrowserBack(window, back);
+        try {
+            await new Promise(resolve => setTimeout(resolve, 50));
+            expect(back).not.toHaveBeenCalled();
+            expect(isBrowserBackGuardState(history.state)).toBe(true);
+            history.back(); // 之後真正的返回照常生效
+            await vi.waitFor(() => expect(back).toHaveBeenCalledTimes(1));
+        } finally { stop?.(); }
+    });
+
     it('preserves existing nested-view history markers', () => {
         const state = makeBrowserBackGuardState({ storyAppearancePanel: true });
 

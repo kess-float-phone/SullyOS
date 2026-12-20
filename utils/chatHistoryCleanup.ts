@@ -1,6 +1,7 @@
 import { deleteMessageVoice } from './messageVoiceStorage';
 import type { Message } from '../types';
 import { openDB } from './db';
+import { isChatPreviewMessage } from './chatMessageVisibility';
 import { getMemoryPalaceHighWaterMarkForContext } from './chatContextRange';
 import { preserveContentFavoritesBeforeMessageDeletion } from './contentFavorites';
 import {deleteLinkedSecretNotes, announceSecretNotesChanged} from './secretNote';
@@ -17,6 +18,8 @@ export interface ChatCleanupPlan {
     firstTimestamp: number;
     lastTimestamp: number;
     afterWaterlineCount: number;
+    /** 刪除提交後才寫入：同一交易內確認已沒有可預覽的私聊。未確認或仍有訊息（含確認期間新到的）都不是 true。 */
+    emptied?: boolean;
 }
 
 // 只保存 ID 和记录指纹，不把整个待删区间的正文/图片留在内存里。
@@ -96,7 +99,18 @@ export async function deleteChatHistoryCleanup(plan: ChatCleanupPlan, confirmati
         const noteParents: Message[] = [];
         let failure: Error | undefined;
         const fail = () => { failure = new Error('選取的記錄已變更，請重新選擇範圍並完成兩次確認'); tx.abort(); };
-        tx.oncomplete = () => {announceSecretNotesChanged(plan.charId); resolve(deleted);};
+        let emptied = false;
+        // 排在所有刪除請求之後，由新到舊找到第一則可預覽的私聊就停；讀取失敗只當作未確認，不影響刪除。
+        const checkEmptied = () => {
+            const remaining = store.index('charId').openCursor(IDBKeyRange.only(plan.charId), 'prev');
+            remaining.onsuccess = () => {
+                const cursor = remaining.result;
+                if (!cursor) { emptied = true; return; }
+                if (!isChatPreviewMessage(cursor.value as Message)) cursor.continue();
+            };
+            remaining.onerror = event => { event.preventDefault(); event.stopPropagation(); };
+        };
+        tx.oncomplete = () => {plan.emptied = emptied; announceSecretNotesChanged(plan.charId); resolve(deleted);};
         tx.onerror = () => reject(tx.error);
         tx.onabort = () => reject(failure || tx.error || new Error('清理未完成，已保留選取的記錄'));
         const applyDeletion = () => {
@@ -112,6 +126,7 @@ export async function deleteChatHistoryCleanup(plan: ChatCleanupPlan, confirmati
                     lastRequest = store.delete(IDBKeyRange.bound(first, last));
                 }
                 if (lastRequest && index < plan.ids.length) lastRequest.onsuccess = deleteBatch;
+                else checkEmptied();
             };
             deleteBatch();
             // 只访问实际存在的语音缓存，避免为十万条文字记录创建十万个空删除请求。

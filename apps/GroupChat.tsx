@@ -27,6 +27,7 @@ import type { DialogueLine } from '../utils/elevenLabsStream';
 import { ContextBuilder } from '../utils/context';
 import { injectMemoryPalace } from '../utils/memoryPalace/pipeline';
 import { deleteGroupMemoriesByGroupId } from '../utils/memoryPalace/groupPipeline';
+import DeletionImpact from '../components/os/DeletionImpact';
 import { processImage } from '../utils/file';
 import { stickerNameFromUrl } from '../utils/messageFormat';
 import { PRESET_THEMES } from '../components/chat/ChatConstants';
@@ -558,7 +559,7 @@ const GroupMessageItem = React.memo(({
 
 // --- Main Component ---
 
-const GroupChat: React.FC = () => {
+const GroupChat: React.FC<{ onExitRoom?: () => void }> = ({ onExitRoom }) => {
     const playChatNotificationSound = useChatNotificationSound();
     const { closeApp, groups, createGroup, updateGroup, deleteGroup, characters, apiConfig, addToast, userProfile, virtualTime, characterGroups, theme: osTheme, customThemes, realtimeConfig } = useOS();
     const reducedBlur = useReducedBlur();
@@ -572,6 +573,9 @@ const GroupChat: React.FC = () => {
         setModalType('none'); setShowPanel('none'); setReplyTarget(null);
         if (activeGroup?.id !== target?.id) setMessages([]);
         if (intent.resourceId && !target) addToast('這個群聊已不存在，請重新設定槽位', 'error');
+        // 合併列表的刪除入口只導到這裡；清空與解散仍由群設定裡的按鈕各自確認。
+        if (target && intent.entryId === 'settings') showGroupSettings(target);
+        setOpenedForSettings(!!target && intent.entryId === 'settings');
     });
     const [messages, setMessages] = useState<Message[]>([]);
     const [totalMsgCount, setTotalMsgCount] = useState(0);
@@ -696,6 +700,8 @@ const GroupChat: React.FC = () => {
         }
     }, [activeGroup]);
 
+    const setOpenedForSettings = useGroupReadMark(view === 'chat' ? activeGroup?.id : undefined, messages, modalType === 'settings');
+
     // Auto Scroll
     useLayoutEffect(() => {
         if (scrollRef.current && !selectionMode) {
@@ -780,6 +786,8 @@ const GroupChat: React.FC = () => {
             setMessages(msgs);
             setTotalMsgCount(totalCount);
         }
+        // 離開房間後回覆仍會繼續落庫，通知合併列表重讀。
+        window.dispatchEvent(new Event(GROUP_MESSAGES_CHANGED));
         return msgs;
     };
 
@@ -965,7 +973,10 @@ const GroupChat: React.FC = () => {
         const targetGroup = groups.find(g => g.id === id);
         if (!(await requestConfirm({
             title: `解散群聊「${targetGroup?.name || ''}」？`,
-            message: '群訊息、群記憶以及成員私聊裡關聯的話題盒卡片都會被永久清除。',
+            message: <DeletionImpact
+                removed="群聊本身和群設定、公共話題盒、成員私聊裡的話題盒卡片，以及這台裝置上標記為這個群的群記憶。"
+                kept="群聊訊息原文仍留在這台裝置，但解散後無法再從群聊列表打開；成員已經整理進個人記憶的內容，以及遠端向量庫裡的群記憶副本也不會清除。"
+            />,
             confirmText: '解散群聊',
         }))) return;
         // 清理旧版本可能留下的群记忆副本，以及公共话题盒投递到成员私聊的卡片。
@@ -1010,7 +1021,7 @@ const GroupChat: React.FC = () => {
 
         if (!(await requestConfirm({
             title: '清空群聊記錄？',
-            message: `將永久刪除 ${msgsToDelete.length} 條群訊息${preserveContext ? '（保留最近 10 條）' : ''}。`,
+            message: `將永久刪除 ${msgsToDelete.length} 條群訊息${preserveContext ? '（保留最近 10 條）' : ''}。公共話題盒、成員私聊裡的話題盒卡片和已存入的記憶會保留。`,
             confirmText: '確認清空',
         }))) return;
 
@@ -1236,19 +1247,20 @@ const GroupChat: React.FC = () => {
         }
     };
 
-    const openGroupSettings = () => {
+    const showGroupSettings = (group: GroupProfile | null) => {
         setSettingsInputPreferences(loadChatInputPreferences());
-        setTempGroupName(activeGroup?.name || '');
-        setTempPrivateContextCap(activeGroup?.privateContextCap ?? 80);
-        setTempMemberTimelineCap(activeGroup?.memberTimelineCap ?? DEFAULT_MEMBER_TIMELINE_CAP);
-        setTempReplyMode(activeGroup?.replyMode ?? 'director');
-        setTempMemberBubbleIndependent(activeGroup?.memberBubbleIndependent ?? false);
-        setTempUserBubbleThemeId(activeGroup?.userBubbleThemeId ?? '');
-        if (activeGroup) void loadTopicBoxStats(activeGroup);
+        setTempGroupName(group?.name || '');
+        setTempPrivateContextCap(group?.privateContextCap ?? 80);
+        setTempMemberTimelineCap(group?.memberTimelineCap ?? DEFAULT_MEMBER_TIMELINE_CAP);
+        setTempReplyMode(group?.replyMode ?? 'director');
+        setTempMemberBubbleIndependent(group?.memberBubbleIndependent ?? false);
+        setTempUserBubbleThemeId(group?.userBubbleThemeId ?? '');
+        if (group) void loadTopicBoxStats(group);
         setModalType('settings');
         setShowPanel('none');
         trackEvent('打开群设置面板');
     };
+    const openGroupSettings = () => showGroupSettings(activeGroup);
 
     // ChatInputArea 的面板动作：群聊只处理表情发送/分类切换，
     // 表情包管理（导入/改名/删除/建分类）引导去私聊做——那套 Modal 全在 ChatModals 里
@@ -1940,7 +1952,7 @@ ${memberTimeline || '(暂无互动记录)'}
                 }}
                 triggerIcon={isTyping ? 'stop' : 'lightning'}
                 hideTrigger={inputPreferences.sendButtonGenerates && !isTyping}
-                onClose={() => setView('list')}
+                onClose={onExitRoom ?? (() => setView('list'))}
                 onTriggerAI={() => triggerGroupAI(messages)}
                 onShowCharsPanel={openGroupSettings}
                 hideBuffs
@@ -2630,4 +2642,6 @@ ${memberTimeline || '(暂无互动记录)'}
 
 export default GroupChat;
 import { useAppShortcut } from '../utils/appShortcutLaunch';
+import { GROUP_MESSAGES_CHANGED } from '../utils/groupUnread';
+import { useGroupReadMark } from '../hooks/useGroupReadMark';
 import { AppID as ShortcutAppID } from '../types';

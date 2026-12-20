@@ -4,10 +4,12 @@
  */
 import { AppID } from '../types';
 import { findAppLock, type AppLock } from './appLock';
+import { isChatInboxOpen } from './chatInbox';
 
 export const isViewingChatWith = (
     view: { activeApp: string; activeCharId: string | null | undefined },
     charId: string,
     locks: AppLock[],
     now: number,
-): boolean => view.activeApp === AppID.Chat && view.activeCharId === charId && !findAppLock(locks, 'chat', charId, now);
+): boolean => view.activeApp === AppID.Chat && !isChatInboxOpen() // 停在合併列表時沒有在看任何一間
+    && view.activeCharId === charId && !findAppLock(locks, 'chat', charId, now);
