@@ -5,6 +5,9 @@ import { drainPendingDiaries, enqueuePendingDiary, isPendingDiaryQueued } from '
 import { applyLineNativeActions, readLineDiaryKind, type LineNativeAction } from './lineNativeActions';
 import { __resetMusicActionMisses, peekMusicActionMiss } from './listenTogether';
 import type { MusicActionHooks, MusicActionSnapshot } from './chatParser';
+// applyLineNativeActions 用到才動態載入這兩個重模組；在收集階段先載好真模組，首次轉譯不算進第一條案例的逾時。
+import './chatParser';
+import './activeMsgRuntime';
 
 const music = vi.hoisted(() => ({ hooks: null as unknown }));
 vi.mock('../context/MusicContext', () => ({ loadMusicHooks: () => music.hooks }));
