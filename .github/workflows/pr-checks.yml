@@ -12,10 +12,14 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  # Keep in sync with the test-shard matrix.
+  SHARD_TOTAL: 4
+
 jobs:
-  test:
+  ui-copy:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
         with:
@@ -32,22 +36,82 @@ jobs:
         run: node --test --test-name-pattern='CI 門檻' test/ui-copy-scan.test.mjs
       - name: Check Taiwan Traditional UI vocabulary
         run: node scripts/ui-copy-scan.mjs --check
-      - name: Run tests (JSON report)
-        run: pnpm exec vitest run --reporter=json --outputFile=test-results.json > test-output.log 2>&1 || echo "vitest exited non-zero; see test-output.log"
-      - name: Show report head (debug)
+
+  test-shard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 10
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # A non-zero vitest exit is recorded, not fatal: the test job judges it.
+      - name: Run test shard
+        env:
+          SHARD_RUN_FILE: shard-results/run.json
         run: |
-          ls -l test-results.json test-output.log || true
-          head -c 1000 test-results.json || echo "(no test-results.json)"
-          echo
-          tail -c 2000 test-output.log || true
+          set +e
+          mkdir -p shard-results
+          pnpm exec vitest run --shard=${{ matrix.shard }}/$SHARD_TOTAL --reporter=json --reporter=./.github/scripts/shard-reporter.mjs --outputFile=shard-results/report.json > shard-results/output.log 2>&1
+          code=$?
+          printf '{"shard":%s,"total":%s,"exitCode":%s,"sha":"%s"}\n' "${{ matrix.shard }}" "$SHARD_TOTAL" "$code" "$GITHUB_SHA" > shard-results/meta.json
+          echo "vitest exit code: $code"
+          tail -n 100 shard-results/output.log
+      - uses: actions/upload-artifact@v7
+        with:
+          name: test-shard-${{ matrix.shard }}
+          path: shard-results/
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 3
+
+  # Aggregate gate. It keeps the original check name, and always() matters:
+  # a skipped required check would count as passing.
+  test:
+    needs: [ui-copy, test-shard]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: test-shard-*
+          path: shard-results
+      - name: List tracked files for the shard merge
+        run: git ls-files -z > "$RUNNER_TEMP/tracked-files.nul"
+      - name: Merge shard reports (every test file ran exactly once)
+        run: node .github/scripts/merge-test-shards.mjs shard-results "$SHARD_TOTAL" "$RUNNER_TEMP/tracked-files.nul" test-results.json
       - name: Check baseline (no new failures) and no deleted tests
+        if: ${{ !cancelled() }}
         run: node .github/scripts/check-baseline.mjs test-results.json .github/test-baseline.json
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-      # No upload-artifact step: this repo's scripts/github-workflows.test.ts
-      # forbids actions/upload-artifact (it flags @v1-v6 as old). The failure
-      # list is printed in the log by the check step above.
+      - name: Require every upstream job to succeed
+        if: ${{ always() }}
+        env:
+          UI_COPY: ${{ needs.ui-copy.result }}
+          SHARDS: ${{ needs.test-shard.result }}
+        run: |
+          echo "ui-copy=$UI_COPY test-shard=$SHARDS"
+          [ "$UI_COPY" = success ] && [ "$SHARDS" = success ]
 
   build:
     runs-on: ubuntu-latest

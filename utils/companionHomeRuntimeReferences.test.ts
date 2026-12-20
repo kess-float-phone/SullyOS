@@ -407,7 +407,7 @@ describe('CompanionHome touch request boundaries', () => {
     expect(source).not.toContain('data-testid="companion-generate-startup"');
     expect(source).toContain('中文原文（介面顯示）');
     expect(source).toContain('語音譯文（實際朗讀）');
-    expect(source).toContain("label: '开场预演'");
+    expect(source).toContain("label: '開場預演'");
     expect(source).toContain('onModelReady={handleStageModelReady}');
     expect(source).toContain('COMPANION_BOOT_LOCK_PERFORMANCE');
     expect(source).toContain('const companionStartupPlayedThisSession = new Set<string>()');
@@ -482,7 +482,7 @@ describe('CompanionHome touch request boundaries', () => {
     expect(companionDirectorSource).toContain('充分调动头部 XYZ、身体 XYZ 和手臂');
     expect(source).toContain('kind: action.kind');
     expect(source).toContain('tags: action.tags');
-    expect(startupSource).toContain('不要替桌面主题说话');
+    expect(startupSource).toContain('不要替桌面主題說話');
     expect(tamagotchiSource).not.toContain('POKE_FALLBACK');
   });
 });
