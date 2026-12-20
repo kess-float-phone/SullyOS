@@ -234,7 +234,36 @@ function convert(candidates) {
   return converter;
 }
 
-function gate(candidates, baselinePath) {
+const keyFor = f => JSON.stringify([f.path, f.kind, f.rule, f.original]);
+
+// Exact per-entry counts: repeated entries are repeated allowances.
+function readBaseline(path) {
+  const baseline = JSON.parse(readFileSync(path, 'utf8'));
+  if (baseline.schemaVersion !== 1 || baseline.mode !== 'check' || baseline.baseline !== null || !Array.isArray(baseline.violations)) throw new Error('基準必須是未套用其他基準的 --check JSON 報告');
+  const budget = new Map();
+  for (const f of baseline.violations) {
+    if (![f.path, f.kind, f.rule, f.original].every(s => typeof s === 'string' && s.length)) throw new Error('基準含無效的違規項目');
+    const key = keyFor(f);
+    budget.set(key, (budget.get(key) ?? 0) + 1);
+  }
+  return budget;
+}
+
+const entries = budget => [...budget].filter(([, count]) => count > 0).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0)
+  .map(([key, count]) => {
+    const [path, kind, rule, original] = JSON.parse(key);
+    return { path, kind, rule, original, count };
+  });
+
+// One line per occurrence, without line numbers or the local root, so that
+// retiring existing copy shows up as deleted lines only.
+function formatBaseline(findings) {
+  const lines = findings.map(f => ({ path: f.path, kind: f.kind, rule: f.rule, original: f.original }))
+    .map(f => [keyFor(f), JSON.stringify(f)]).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0).map(([, line]) => line);
+  return `{"schemaVersion":1,"mode":"check","baseline":null,"violations":[${lines.length ? `\n${lines.join(',\n')}\n` : ''}]}\n`;
+}
+
+function gate(candidates, baselinePath, previousPath) {
   const { rules } = JSON.parse(readFileSync(join(here, 'ui-copy-policy.json'), 'utf8'));
   const findings = [];
   for (const candidate of candidates) {
@@ -243,34 +272,39 @@ function gate(candidates, baselinePath) {
     // Match literal runs only; never match across or inside interpolation.
     const original = parts.map(p => p.text ?? p.interpolation).join('').replaceAll('\r\n', '\n');
     for (const rule of rules) {
-      const terms = rule.terms.filter(term => parts.some(p => p.text?.includes(term)));
+      const terms = (rule.terms ?? []).filter(term => parts.some(p => p.text?.includes(term)));
+      if (rule.characters) {
+        const listed = new Set(rule.characters);
+        terms.push(...new Set(parts.flatMap(p => [...(p.text ?? '')].filter(char => listed.has(char)))));
+      }
       if (terms.length) findings.push({ path, kind, line, column, original, rule: rule.id, terms, preferred: rule.preferred });
     }
   }
-  const budget = new Map();
-  const keyFor = f => JSON.stringify([f.path, f.kind, f.rule, f.original]);
-  if (baselinePath) {
-    const baseline = JSON.parse(readFileSync(baselinePath, 'utf8'));
-    if (baseline.schemaVersion !== 1 || baseline.mode !== 'check' || baseline.baseline !== null || !Array.isArray(baseline.violations)) throw new Error('基準必須是未套用其他基準的 --check JSON 報告');
-    for (const f of baseline.violations) {
-      if (![f.path, f.kind, f.rule, f.original].every(s => typeof s === 'string' && s.length)) throw new Error('基準含無效的違規項目');
-      const key = keyFor(f);
-      budget.set(key, (budget.get(key) ?? 0) + 1);
-    }
+  const budget = baselinePath ? readBaseline(baselinePath) : new Map();
+  // A baseline may only shrink relative to what the trusted tree still contains.
+  const grown = [];
+  if (previousPath) {
+    const previous = readBaseline(previousPath);
+    grown.push(...entries(new Map([...budget].map(([key, count]) => [key, count - (previous.get(key) ?? 0)]))));
   }
+  const matched = [];
   const violations = findings.filter(f => {
     const key = keyFor(f);
     const allowed = budget.get(key) ?? 0;
     if (!allowed) return true;
     budget.set(key, allowed - 1);
+    matched.push(f);
     return false;
   });
-  return { violations, allowed: findings.length - violations.length };
+  // Unused allowances must be removed, or retired copy could silently return.
+  return { findings, matched, violations, stale: entries(budget), grown };
 }
 
 function main() {
-  const { values } = parseArgs({ options: { root: { type: 'string' }, check: { type: 'boolean' }, baseline: { type: 'string' } } });
+  const { values } = parseArgs({ options: { root: { type: 'string' }, check: { type: 'boolean' }, baseline: { type: 'string' }, previous: { type: 'string' }, 'emit-baseline': { type: 'boolean' } } });
   if (values.baseline && !values.check) throw new Error('--baseline 必須和 --check 一起使用');
+  if (values.previous && (!values.baseline || values['emit-baseline'])) throw new Error('--previous 只能和 --check --baseline 一起使用');
+  if (values['emit-baseline'] && !values.check) throw new Error('--emit-baseline 必須和 --check 一起使用');
   const root = realpathSync(values.root ?? join(here, '..'));
   if (!statSync(root).isDirectory()) throw new Error('掃描根目錄不是資料夾');
   const files = discover(root);
@@ -309,9 +343,18 @@ function main() {
   skippedFiles.sort(compare);
   const header = { schemaVersion: 1, root, typescript: ts.version };
   if (values.check) {
-    const { violations, allowed } = gate(results.candidates, values.baseline);
-    process.stdout.write(`${JSON.stringify({ ...header, mode: 'check', baseline: values.baseline ? resolve(values.baseline) : null, scannedFiles: scannedFiles.length, allowed, violations }, null, 2)}\n`);
-    process.exitCode = violations.length ? 1 : 0;
+    const { findings, matched, violations, stale, grown } = gate(results.candidates, values.baseline, values.previous);
+    if (values['emit-baseline']) {
+      // With --baseline, emit only what is both allowed and still present: it can never grow.
+      process.stdout.write(formatBaseline(values.baseline ? matched : findings));
+      if (values.baseline && violations.length) {
+        process.stderr.write(`另有 ${violations.length} 筆不在原基準內，未寫入；請用不含 --emit-baseline 的 --check 查看。\n`);
+        process.exitCode = 1;
+      }
+      return;
+    }
+    process.stdout.write(`${JSON.stringify({ ...header, mode: 'check', baseline: values.baseline ? resolve(values.baseline) : null, scannedFiles: scannedFiles.length, allowed: matched.length, violations, stale, grown }, null, 2)}\n`);
+    process.exitCode = violations.length || stale.length || grown.length ? 1 : 0;
     return;
   }
   const converter = convert(results.candidates);

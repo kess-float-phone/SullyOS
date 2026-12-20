@@ -37,10 +37,10 @@ const XhsStockApp: React.FC = () => {
     const handleAdd = async () => {
         const url = newUrl.trim();
         if (!url) { addToast('請填寫圖片URL', 'error'); return; }
-        if (!/^https?:\/\//i.test(url)) { addToast('URL必须以 http(s):// 开头', 'error'); return; }
+        if (!/^https?:\/\//i.test(url)) { addToast('URL必須以 http(s):// 開頭', 'error'); return; }
 
         const tags = newTags.split(/[,，\s#]+/).map(t => t.trim()).filter(Boolean);
-        if (tags.length === 0) { addToast('至少填一个标签', 'error'); return; }
+        if (tags.length === 0) { addToast('至少填一個標籤', 'error'); return; }
 
         const img: XhsStockImage = {
             id: `xhs_stock_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
@@ -56,7 +56,7 @@ const XhsStockApp: React.FC = () => {
         setPreviewOk(null);
         setView('list');
         await loadImages();
-        addToast('图片已入库', 'success');
+        addToast('圖片已入庫', 'success');
     };
 
     const handleDelete = (img: XhsStockImage) => {
