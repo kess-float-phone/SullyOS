@@ -34,8 +34,15 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Test the UI vocabulary guard
         run: node --test --test-name-pattern='CI 門檻' test/ui-copy-scan.test.mjs
+      # The committed baseline lists existing copy only. It must not allow more
+      # than the trusted base commit still contains (scanned with these rules).
       - name: Check Taiwan Traditional UI vocabulary
-        run: node scripts/ui-copy-scan.mjs --check
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/ui-copy-base" "$BASE_SHA"
+          node scripts/ui-copy-scan.mjs --check --emit-baseline --root "$RUNNER_TEMP/ui-copy-base" > "$RUNNER_TEMP/ui-copy-previous.json"
+          node scripts/ui-copy-scan.mjs --check --baseline scripts/ui-copy-baseline.json --previous "$RUNNER_TEMP/ui-copy-previous.json"
 
   test-shard:
     runs-on: ubuntu-latest

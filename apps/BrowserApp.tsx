@@ -123,7 +123,7 @@ const BrowserApp: React.FC = () => {
     // Browser State
     const [urlInput, setUrlInput] = useState('');
     const [currentUrl, setCurrentUrl] = useState('home://start');
-    const [pageTitle, setPageTitle] = useState('新标签页');
+    const [pageTitle, setPageTitle] = useState('新分頁');
     const [content, setContent] = useState('');
     const [searchResults, setSearchResults] = useState<any[] | null>(null); // New: Store raw search results
     const [isLoading, setIsLoading] = useState(false);
@@ -144,7 +144,7 @@ const BrowserApp: React.FC = () => {
         if (currentUrl === 'home://start') {
             setContent(""); 
             setSearchResults(null);
-            setPageTitle("新标签页");
+            setPageTitle("新分頁");
             setIsRealNet(false);
         }
     }, [currentUrl]);
@@ -187,7 +187,7 @@ const BrowserApp: React.FC = () => {
         }
 
         if (targetUrl === 'home://start') {
-            setPageTitle("新标签页");
+            setPageTitle("新分頁");
             setContent("");
             setSearchResults(null);
             return;
@@ -204,7 +204,7 @@ const BrowserApp: React.FC = () => {
             setCurrentUrl(prevUrl);
             setUrlInput(prevUrl);
             if (prevUrl === 'home://start') {
-                setPageTitle("新标签页");
+                setPageTitle("新分頁");
                 setContent("");
                 setSearchResults(null);
             } else {
@@ -265,7 +265,7 @@ const BrowserApp: React.FC = () => {
                         
                         setSearchResults(results); // RAW RESULTS
                         setIsRealNet(true);
-                        setPageTitle(`${query} - 搜索`);
+                        setPageTitle(`${query} - 搜尋`);
                         setIsLoading(false);
                         return; // STOP HERE! NO AI.
                     }
@@ -327,7 +327,7 @@ Generate realistic results linking to hypothetical URLs.`;
                 __sullyMeta: { appId: 'browser', appName: '浏览器', purpose: '生成虚拟网页' },
             } as RequestInit);
 
-            if (!response.ok) throw new Error('网络请求失败');
+            if (!response.ok) throw new Error('網路請求失敗');
             
             const data = await safeResponseJson(response);
             const raw = data.choices[0].message.content;
@@ -346,7 +346,7 @@ Generate realistic results linking to hypothetical URLs.`;
             setContent(body);
 
         } catch (e: any) {
-            setContent(`# 无法访问此网站\n\n**错误信息**: ${e.message}\n\n请检查网络连接或 API 设置。`);
+            setContent(`# 無法連上這個網站\n\n**錯誤訊息**: ${e.message}\n\n請檢查網路連線或 API 設定。`);
             setPageTitle("Error");
         } finally {
             setIsLoading(false);
@@ -517,7 +517,7 @@ Generate realistic results linking to hypothetical URLs.`;
                 
                 {currentUrl === 'home://start' ? renderStartPage() : (
                     <div className="p-4 pb-24 min-h-full">
-                        {isRealNet && !searchResults && <div className="text-[10px] text-green-600 font-bold bg-green-50 p-2 rounded mb-4 flex items-center gap-2 border border-green-100"><Lightning size={12} weight="fill" /> 已連線 Brave Search 實時網路</div>}
+                        {isRealNet && !searchResults && <div className="text-[10px] text-green-600 font-bold bg-green-50 p-2 rounded mb-4 flex items-center gap-2 border border-green-100"><Lightning size={12} weight="fill" /> 已連線 Brave Search 即時網路</div>}
                         
                         {searchResults ? renderSearchResults() : (
                             <WebRenderer content={content} />

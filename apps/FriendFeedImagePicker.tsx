@@ -16,17 +16,17 @@ export default function FriendFeedImagePicker({value,onChange,disabled,onBusy,on
     const select=async(event:React.ChangeEvent<HTMLInputElement>)=>{
         const files=Array.from(event.target.files||[]);event.target.value='';
         if(!files.length||working.current)return;
-        if(value.length+files.length>FRIEND_POST_IMAGE_LIMIT){onError('一条动态最多添加 9 张图片');return;}
+        if(value.length+files.length>FRIEND_POST_IMAGE_LIMIT){onError('一則動態最多新增 9 張圖片');return;}
         if(files.some(f=>!['image/jpeg','image/png','image/webp','image/gif','image/avif'].includes(f.type)||f.size>10*1024*1024)){
-            onError('请选择 JPG、PNG、WebP、GIF 或 AVIF 图片，每张不超过 10 MB');return;
+            onError('請選擇 JPG、PNG、WebP、GIF 或 AVIF 圖片，每張不超過 10 MB');return;
         }
         working.current=true;setProcessing(true);onBusy(true);onError('');
         try {
             const next:Blob[]=[];
             for(const file of files)next.push(await processImageToBlob(file,{maxWidth:1600,quality:.85}));
-            if([...value,...next].reduce((sum,b)=>sum+b.size,0)>24*1024*1024)throw Error('配图合计不能超过 24 MB，请减少图片');
+            if([...value,...next].reduce((sum,b)=>sum+b.size,0)>24*1024*1024)throw Error('配圖合計不能超過 24 MB，請減少圖片');
             if(alive.current)onChange([...value,...next]);
-        }catch(e){if(alive.current)onError(e instanceof Error?e.message:'图片读取失败');}
+        }catch(e){if(alive.current)onError(e instanceof Error?e.message:'圖片讀取失敗');}
         finally{working.current=false;if(alive.current){setProcessing(false);onBusy(false);}}
     };
     return <div className="ff-compose-images">

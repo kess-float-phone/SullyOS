@@ -82,7 +82,7 @@ export function SARCollectionView({ market, owner, actors, onOwnerChange, onClos
         </nav>
         {section==='roster'?<SARFamiliarityRoster onOpenScene={(npc,sceneId)=>onOpenFamiliarity?.(npc,sceneId)}/>:section==='keepsakes'?<SARExclusiveKeepsakes market={market} backRef={keepsakeBack} onDetailChange={setKeepsakeTitle}/>:<>
         <main ref={scroll} className="sar-hub-warehouse sar-collection">
-            <div className="sar-hub-owner"><span>正在檢視</span><label><select aria-label="圖鑑主人" value={owner.id} onChange={event => onOwnerChange(event.target.value)}>{actors.map(actor => <option key={actor.id} value={actor.id}>{actor.id === 'user' && actor.name === '用户' ? '用戶' : actor.name}</option>)}</select><CaretDown size={16}/></label></div>
+            <div className="sar-hub-owner"><span>正在檢視</span><label><select aria-label="圖鑑主人" value={owner.id} onChange={event => onOwnerChange(event.target.value)}>{actors.map(actor => <option key={actor.id} value={actor.id}>{actor.id === 'user' && actor.name === '用户' ? '使用者' : actor.name}</option>)}</select><CaretDown size={16}/></label></div>
             {selected ? <article className="sar-collection-entry">
                 <div className={`sar-collection-large-art ${selected.collected ? 'is-collected' : ''}`}><CollectionArt entry={selected} size={100}/></div>
                 <div className="sar-collection-entry-status">{selected.collected ? <Check size={15}/> : <BookOpen size={15}/>}<span>{selected.collected ? '已收錄' : '尚未收錄'} · {selected.tag}</span></div>

@@ -178,7 +178,7 @@ const XhsFreeRoamApp: React.FC = () => {
                 await DB.clearXhsActivities(char.id);
                 setActivities([]);
                 setConfirmDialog(null);
-                addToast('记录已清除', 'success');
+                addToast('記錄已清除', 'success');
             }
         });
     };
@@ -325,7 +325,7 @@ const XhsFreeRoamApp: React.FC = () => {
                     {/* Content details */}
                     {a.content.title && (
                         <div className="bg-slate-50 rounded-2xl p-3">
-                            <p className="text-[10px] font-bold text-slate-400 mb-1">标题</p>
+                            <p className="text-[10px] font-bold text-slate-400 mb-1">標題</p>
                             <p className="text-sm text-slate-800 font-medium">{a.content.title}</p>
                         </div>
                     )}
@@ -471,7 +471,7 @@ const XhsFreeRoamApp: React.FC = () => {
                         <div className="flex items-start justify-between gap-4">
                             <div>
                                 <h2 className="text-base font-bold text-slate-900">認領舊帖子</h2>
-                                <p className="text-[11px] text-slate-500 mt-1">從共享真實帳號中，選擇由{char?.name || '该角色'}釋出的帖子。</p>
+                                <p className="text-[11px] text-slate-500 mt-1">從共享真實帳號中，選擇由{char?.name || '該角色'}釋出的帖子。</p>
                             </div>
                             <button onClick={() => setShowClaimPicker(false)} className="text-xs text-slate-400 px-2 py-1 active:text-slate-700">關閉</button>
                         </div>
@@ -581,7 +581,7 @@ const XhsFreeRoamApp: React.FC = () => {
                     </div>
 
                     <p className="text-[11px] text-slate-500 leading-relaxed mt-4 border-l-2 border-rose-200 pl-3">
-                        真實帳號可以與其他角色共用；這裡只收{char?.name || '该角色'}親自發布的筆記。清除活動記錄不會刪除主頁歸屬。
+                        真實帳號可以與其他角色共用；這裡只收{char?.name || '該角色'}親自發布的筆記。清除活動記錄不會刪除主頁歸屬。
                     </p>
                     <button
                         onClick={handleLoadClaimCandidates}
@@ -752,7 +752,7 @@ const XhsFreeRoamApp: React.FC = () => {
                 <div className="mx-4 mt-3 bg-amber-50 border border-amber-200 rounded-2xl p-3">
                     <p className="text-xs text-amber-700 font-medium">小紅書 MCP 未開啟</p>
                     <p className="text-[10px] text-amber-500 mt-1">
-                        請前往 設定 → 擴充套件連線 → 實時感知 → 小紅書 MCP，開啟並設定 Server URL。
+                        請前往 設定 → 擴充套件連線 → 即時感知 → 小紅書 MCP，開啟並設定 Server URL。
                     </p>
                 </div>
             )}
