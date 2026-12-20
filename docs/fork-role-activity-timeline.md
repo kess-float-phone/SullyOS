@@ -25,5 +25,11 @@
 - `role_activity_v1` 加 `phase`（`complete`／`starting`，舊列預設 complete）與 `until_at`。`ensureActivitySchema` 以 ALTER 補欄，舊表不必遷移資料。
 - 送出確認（`prepareActivityPublication().confirm()`、已送出恢復路徑）同時記 `starting`：`activityUntil` 依活動性質給預設長度，快照 `scheduleBoundaries`（App 算好的今天原生日程換段時刻）落在上下限內就在換段時結束。
 - `buildActivityPrompt` 對未到期、之後沒有同類「做完了」的 starting 加約束句；公開頻道只給中性句，不帶時間與私下狀態。送出前安全網擋「再說一次要去」，不擋「做完了」。
-- `/line-activity` GET、App 的 `sanitizeLineActivityFacts`、AMSG 的 `readInstantActivityFacts` 都用 `activityPhaseFields` 驗 phase／until，換到 App 私聊與雲端即時對話也看得到。App 私聊自己說的 starting 尚未上傳（POST 仍只收已完成的 kinds，見 T-57）。
+- `/line-activity` GET、App 的 `sanitizeLineActivityFacts`、AMSG 的 `readInstantActivityFacts` 都用 `activityPhaseFields` 驗 phase／until，換到 App 私聊與雲端即時對話也看得到。
+
+## App 私聊／即時喚醒上傳（T-57）
+
+- POST `/line-activity` 收已完成的 `kinds` 與進行中的 `startingKinds`（至少一項），origin 不收用戶端自帶、一律伺服器固定 `app_private`；帶原文或 `origin` 等多餘欄位整包拒收，Threads 使用者貼文不能借此冒記成角色活動。starting 的到期用 `activityUntil` 預設長度（App 不帶日程換段時刻）。
+- App 私聊本機生成：`installLocalActivityGuard` 在角色回覆氣泡確認落庫後，flush 時把 completed＋starting 一起送；使用者訊息不進這條路。舊版 Worker 不認 `startingKinds` 時，同 emissionId 退回只送 completed。
+- 雲端即時對話：AMSG Worker 以 `amsgActivityKinds`／`amsgActivityStartingKinds` 背書（偽造值先剝除、SAR 顯示面再過濾），App 確認可見氣泡落庫後才上傳，背書不落進可見氣泡 metadata。
 

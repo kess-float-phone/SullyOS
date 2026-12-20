@@ -319,6 +319,33 @@ describe('LINE Worker activity continuity, production entrypoint with isolated S
     } finally { f.sqlite.close(); }
   });
 
+  it('T-57: App POST accepts startingKinds as app_private in-progress; Threads origin/raw still rejected', async () => {
+    const f = await setup();
+    try {
+      const path = `/line-activity?characterId=${char}`;
+      // 使用者 Threads 貼文不能借 App 端點冒記：origin 自帶整包拒收。
+      expect((await f.request(path, { characterId: char, emissionId: 'threads-user', kinds: [], startingKinds: ['shower'], origin: 'threads_post' })).status).toBe(400);
+      expect((await f.request(path, { characterId: char, emissionId: 'app-bad', kinds: [], startingKinds: ['nap'] })).status).toBe(400);
+      expect((await f.request(path, { characterId: char, emissionId: 'app-empty', kinds: [], startingKinds: [] })).status).toBe(400);
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(at('22:00'));
+      const body = { characterId: char, emissionId: 'app-starting', kinds: [], startingKinds: ['shower'] };
+      expect((await f.request(path, body)).status).toBe(200);
+      expect((await f.request(path, body)).status).toBe(200); // 冪等重送
+      const got = await (await f.request(path)).json() as { facts: unknown[] };
+      vi.useRealTimers();
+      expect(got.facts).toEqual([
+        { kind: 'shower', origin: 'app_private', at: at('22:00'), phase: 'starting', until: at('22:30') },
+      ]);
+      expect(f.sqlite.prepare('SELECT kind, origin, phase, until_at FROM role_activity_v1').all())
+        .toEqual([{ kind: 'shower', origin: 'app_private', phase: 'starting', until_at: at('22:30') }]);
+      // 同一則也說做完：只記完成，不留進行中。
+      expect((await f.request(path, { characterId: char, emissionId: 'app-both', kinds: ['meal'], startingKinds: ['meal'] })).status).toBe(200);
+      expect(f.sqlite.prepare("SELECT phase, until_at FROM role_activity_v1 WHERE kind = 'meal'").all())
+        .toEqual([{ phase: 'complete', until_at: null }]);
+    } finally { vi.useRealTimers(); f.sqlite.close(); }
+  });
+
   describe('T-56: an activity the role says it is starting stays known until it expires', () => {
     const shower = /你現在還在洗澡（預計到 [^）]*(\d\d:\d\d)）/u;
 
