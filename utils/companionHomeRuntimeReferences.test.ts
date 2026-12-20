@@ -61,6 +61,21 @@ describe('CompanionHome touch request boundaries', () => {
     expect(source).toContain("label: launcherDisplayName(app.id, app.name)");
     expect(constantsSource).toContain("{ id: AppID.Songwriting, name: '写歌'");
   });
+  it('keeps the dialogue frame mounted between touches and ties the ripple to the touch banner', () => {
+    const source = readFileSync(path.resolve(__dirname, '../components/os/CompanionHome.tsx'), 'utf8');
+    const touchStart = source.indexOf('const respondToTouch =');
+    const beforeReactionLookup = source.slice(touchStart, source.indexOf('const settings = character.companionTouchSettings;', touchStart));
+
+    expect(touchStart).toBeGreaterThan(-1);
+    expect(beforeReactionLookup).toContain('showTouchBanner(hit,');
+    expect(beforeReactionLookup).not.toContain('setLine(null)');
+    expect(source).toContain('key={line?.touchNonce ?? displayLineText}');
+    expect(source).toContain("kind: 'touch', touchNonce: hit.nonce");
+    expect(source).toContain('key={`ripple-${touchBanner.nonce}`}');
+    expect(source).toContain('key={`banner-${touchBanner.nonce}`}');
+    expect(source).not.toContain('setRipple');
+    expect(source).toContain('換一句 · 本地輪播');
+  });
   it('renders an ornate flat action rail and clips only the dialogue background', () => {
     const source = readFileSync(path.resolve(__dirname, '../components/os/CompanionHome.tsx'), 'utf8');
     const dialogueStart = source.indexOf('data-testid="companion-dialogue"');
