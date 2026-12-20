@@ -11,7 +11,8 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import PhoneShell from '../components/PhoneShell';
 import { AppID } from '../types';
-import { DB } from './db';
+import { CHAT_CLEANUP_CONFIRMATION } from './chatHistoryCleanup';
+import { DB, openDB } from './db';
 import { isBrowserBackGuardState } from './browserBackGuard';
 import { handleLocalBack } from './localBackHandlers';
 import { launchNavigationShortcut } from './navigationShortcutLaunch';
@@ -83,8 +84,9 @@ vi.mock('../apps/GroupChat', async () => {
     return {
         default: ({ onExitRoom }: { onExitRoom?: () => void }) => {
             const [groupId, setGroupId] = useState('');
-            useAppShortcut(AppID.GroupChat, intent => setGroupId(intent.resourceId || ''));
-            return createElement('div', null, groupId ? `群聊室:${groupId}` : '舊群聊列表',
+            const [entry, setEntry] = useState('');
+            useAppShortcut(AppID.GroupChat, intent => { setGroupId(intent.resourceId || ''); setEntry(intent.entryId || ''); });
+            return createElement('div', null, groupId ? `群聊室:${groupId}` : '舊群聊列表', entry && `/${entry}`,
                 createElement('button', { 'aria-label': '房內返回', onClick: onExitRoom ?? (() => setGroupId('')) }));
         },
     };
@@ -139,6 +141,12 @@ vi.mock('./analytics', async importOriginal => ({
     trackEvent: vi.fn(),
     shouldShowAnalyticsNotice: () => false,
     whenAnalyticsNoticeResolved: () => Promise.resolve(),
+}));
+
+const markDirty = vi.hoisted(() => vi.fn());
+vi.mock('./amsgStateSync', async importOriginal => ({
+    ...await importOriginal<typeof import('./amsgStateSync')>(),
+    markAmsgStateDirty: markDirty,
 }));
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
@@ -668,6 +676,153 @@ it('群聊已讀：只清那一群、只前進不後退，各使用者空間分�
     } finally {
         useStorage(original);
     }
+});
+
+// ── 刪除入口：私聊走既有清理視窗，群聊只導到那個群的設定 ──
+
+/** 隔離資料：兩位角色、一個群，各有訊息與記憶；回傳整庫內容供前後比對。 */
+async function seedDeletion(prefix: string) {
+    const [a, b, g] = [`${prefix}-a`, `${prefix}-b`, `${prefix}-g`];
+    const characters = [{ id: a, name: '刪甲', avatar: '' }, { id: b, name: '刪乙', avatar: '' }];
+    const group = { id: g, name: '刪群', members: [a, b], avatar: '', createdAt: 1 };
+    for (const character of characters) await DB.saveCharacter({ ...character, description: '', systemPrompt: '', memories: [] } as any);
+    await DB.saveGroup(group as any);
+    const base = { role: 'assistant' as const, type: 'text' as const };
+    await DB.saveMessage({ ...base, charId: a, content: '刪甲第一句', timestamp: 100 });
+    await DB.saveMessage({ ...base, charId: b, content: '刪乙的話', timestamp: 200 });
+    await DB.saveMessage({ ...base, charId: a, groupId: g, content: '刪群的話', timestamp: 300 });
+    await DB.saveMessage({ ...base, charId: a, content: '刪甲最後一句', timestamp: 400 });
+    const db = await openDB();
+    await new Promise<void>((done, reject) => {
+        const tx = db.transaction('memory_nodes', 'readwrite');
+        tx.objectStore('memory_nodes').put({ id: `${prefix}-own`, charId: a, content: '個人記憶' });
+        tx.objectStore('memory_nodes').put({ id: `${prefix}-group`, charId: a, groupId: g, content: '群記憶' });
+        tx.oncomplete = () => done();
+        tx.onerror = () => reject(tx.error);
+    });
+    markDirty.mockClear();
+    os.set({ characters, groups: [group] });
+    return { a, b, g };
+}
+const snapshot = async () => Object.fromEntries(await Promise.all(
+    ['characters', 'groups', 'messages', 'memory_nodes'].map(async name => [name, await DB.getRawStoreData(name)]),
+));
+const button = (label: string) => Array.from(host.querySelectorAll<HTMLButtonElement>('button'))
+    .find(item => item.getAttribute('aria-label') === label || item.textContent?.trim() === label);
+const press = (label: string) => vi.waitFor(async () => {
+    await act(() => new Promise<void>(done => setTimeout(done, 10)));
+    const target = button(label);
+    expect(target, `找不到「${label}」`).toBeTruthy();
+    expect(target!.disabled, `「${label}」不能按`).toBe(false);
+    await act(async () => target!.click());
+}, { timeout: 3_000 });
+
+it('刪除入口：說明會刪與會保留的項目，取消時資料庫完全不變', async () => {
+    await seedDeletion('cancel');
+    const before = await snapshot();
+    await tapChatIcon();
+    await waitForText('刪甲最後一句');
+
+    await press('清理 刪甲 的聊天記錄');
+    await waitForText('清理與「刪甲」的聊天記錄？');
+    for (const text of ['會刪除：', '語音快取', '會保留：', '已存入的記憶']) expect(host.textContent).toContain(text);
+    await press('取消');
+    expect(host.querySelector('[role="dialog"]')).toBeNull();
+
+    await press('清空或解散 刪群');
+    await waitForText('清空或解散「刪群」？');
+    for (const text of ['公共話題盒', '這台裝置上的群記憶', '群訊息原文、成員的個人記憶']) expect(host.textContent).toContain(text);
+    await press('取消');
+    expect(host.querySelector('[role="dialog"]')).toBeNull();
+    expect(os.get().activeApp).toBe(AppID.Chat);
+
+    // 進到清理視窗、看過預覽後才取消，也不寫入。
+    await press('清理 刪甲 的聊天記錄');
+    await press('選擇清理範圍');
+    await press('從最早一則開始');
+    await press('選到最新一則');
+    await press('預覽清理範圍');
+    await waitForText('永久刪除 2 則');
+    await press('取消，返回選擇');
+    await press('取消');
+    expect(host.querySelector('[role="dialog"]')).toBeNull();
+
+    expect(await snapshot()).toEqual(before);
+    expect(markDirty).not.toHaveBeenCalled();
+});
+
+it('刪除入口：私聊完成兩次確認後只刪那位角色的私聊，列表立即更新', async () => {
+    const { a } = await seedDeletion('confirm');
+    const before = await snapshot();
+    await tapChatIcon();
+    await waitForText('刪甲最後一句');
+
+    await press('清理 刪甲 的聊天記錄');
+    await press('選擇清理範圍');
+    await press('從最早一則開始');
+    await press('選到最新一則');
+    await press('預覽清理範圍');
+    await waitForText('角色：刪甲');
+    await press('繼續第二次確認');
+    const input = host.querySelector<HTMLInputElement>('[aria-label="永久刪除確認文字"]')!;
+    expect(button('永久刪除 2 則')!.disabled).toBe(true);
+    await act(async () => {
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, CHAT_CLEANUP_CONFIRMATION);
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await press('永久刪除 2 則');
+    await waitForText('清理完成');
+    await press('關閉');
+
+    await vi.waitFor(async () => {
+        await act(() => new Promise<void>(done => setTimeout(done, 10)));
+        expect(rowOf('刪甲').textContent).not.toContain('刪甲最後一句');
+    });
+    expect(rowOf('刪乙').textContent).toContain('刪乙的話');
+    expect(rowOf('刪群').textContent).toContain('刪群的話');
+    // 除了刪甲的私聊原文，其他訊息、角色、群和記憶都原封不動。
+    expect(await snapshot()).toEqual({
+        ...before, messages: before.messages.filter((m: any) => m.charId !== a || m.groupId),
+    });
+    expect(markDirty).toHaveBeenCalledTimes(1);
+    expect(markDirty).toHaveBeenCalledWith(expect.objectContaining({ char: expect.objectContaining({ id: a }) }), 'invalidate');
+});
+
+it('刪除入口：群聊確認後只打開同一群的設定，不直接刪任何資料', async () => {
+    const { g } = await seedDeletion('group');
+    const before = await snapshot();
+    await tapChatIcon();
+    await waitForText('刪群的話');
+
+    await press('清空或解散 刪群');
+    await press('前往群組設定');
+    await waitForText(`群聊室:${g}/settings`);
+    expect(os.get().activeApp).toBe(AppID.GroupChat);
+    expect(await snapshot()).toEqual(before);
+
+    // 群在設定裡解散後，回到列表就不再有這一列。
+    await act(async () => os.set({ groups: [] }));
+    await tapRoomBack();
+    await waitForText('刪甲最後一句');
+    expect(button('清空或解散 刪群')).toBeUndefined();
+});
+
+it('刪除入口：聊天上鎖時不能從列表打開清理視窗', async () => {
+    const { a } = await seedDeletion('locked');
+    localStorage.setItem('os_app_locks_v1', JSON.stringify([
+        { kind: 'chat', targetId: a, byCharId: a, until: Date.now() + 3_600_000, at: Date.now() },
+    ]));
+    await tapChatIcon();
+    await waitForText('已上鎖');
+    expect(button('清理 刪甲 的聊天記錄')!.disabled).toBe(true);
+    expect(button('清理 刪乙 的聊天記錄')!.disabled).toBe(false);
+});
+
+// 上面的群聊室是替身；這裡靜態確認真正的 GroupChat 以目標群打開設定，且列表沒有自己的刪除呼叫。
+it('真正的 GroupChat 接住設定入口，列表不直接呼叫刪除', () => {
+    const source = (path: string) => readFileSync(resolve(process.cwd(), path), 'utf8');
+    expect(source('apps/GroupChat.tsx')).toContain("if (target && intent.entryId === 'settings') showGroupSettings(target);");
+    expect(source('components/chat/ChatInbox.tsx')).not.toMatch(/DB\.(delete|clear)|deleteGroup|deleteCharacter/);
 });
 
 it('真正的 GroupChat 以畫面上本群的訊息推進已讀，並在重讀後通知列表', () => {

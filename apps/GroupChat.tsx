@@ -573,6 +573,8 @@ const GroupChat: React.FC<{ onExitRoom?: () => void }> = ({ onExitRoom }) => {
         setModalType('none'); setShowPanel('none'); setReplyTarget(null);
         if (activeGroup?.id !== target?.id) setMessages([]);
         if (intent.resourceId && !target) addToast('這個群聊已不存在，請重新設定槽位', 'error');
+        // 合併列表的刪除入口只導到這裡；清空與解散仍由群設定裡的按鈕各自確認。
+        if (target && intent.entryId === 'settings') showGroupSettings(target);
     });
     const [messages, setMessages] = useState<Message[]>([]);
     const [totalMsgCount, setTotalMsgCount] = useState(0);
@@ -1249,19 +1251,20 @@ const GroupChat: React.FC<{ onExitRoom?: () => void }> = ({ onExitRoom }) => {
         }
     };
 
-    const openGroupSettings = () => {
+    const showGroupSettings = (group: GroupProfile | null) => {
         setSettingsInputPreferences(loadChatInputPreferences());
-        setTempGroupName(activeGroup?.name || '');
-        setTempPrivateContextCap(activeGroup?.privateContextCap ?? 80);
-        setTempMemberTimelineCap(activeGroup?.memberTimelineCap ?? DEFAULT_MEMBER_TIMELINE_CAP);
-        setTempReplyMode(activeGroup?.replyMode ?? 'director');
-        setTempMemberBubbleIndependent(activeGroup?.memberBubbleIndependent ?? false);
-        setTempUserBubbleThemeId(activeGroup?.userBubbleThemeId ?? '');
-        if (activeGroup) void loadTopicBoxStats(activeGroup);
+        setTempGroupName(group?.name || '');
+        setTempPrivateContextCap(group?.privateContextCap ?? 80);
+        setTempMemberTimelineCap(group?.memberTimelineCap ?? DEFAULT_MEMBER_TIMELINE_CAP);
+        setTempReplyMode(group?.replyMode ?? 'director');
+        setTempMemberBubbleIndependent(group?.memberBubbleIndependent ?? false);
+        setTempUserBubbleThemeId(group?.userBubbleThemeId ?? '');
+        if (group) void loadTopicBoxStats(group);
         setModalType('settings');
         setShowPanel('none');
         trackEvent('打开群设置面板');
     };
+    const openGroupSettings = () => showGroupSettings(activeGroup);
 
     // ChatInputArea 的面板动作：群聊只处理表情发送/分类切换，
     // 表情包管理（导入/改名/删除/建分类）引导去私聊做——那套 Modal 全在 ChatModals 里

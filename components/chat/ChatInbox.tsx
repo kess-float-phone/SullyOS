@@ -4,7 +4,13 @@ import { useOS } from '../../context/OSContext';
 import { AppID, type Message } from '../../types';
 import { DB } from '../../utils/db';
 import { chatPreviewText, isChatPreviewMessage } from '../../utils/chatMessageVisibility';
-import { PushPin } from '@phosphor-icons/react';
+import { PushPin, Trash } from '@phosphor-icons/react';
+import { useConfirmDialog } from '../../hooks/useConfirmDialog';
+import { useLocalBackHandler } from '../../hooks/useLocalBackHandler';
+import { markAmsgStateDirty } from '../../utils/amsgStateSync';
+import { trackEvent } from '../../utils/analytics';
+import DeletionImpact from '../os/DeletionImpact';
+import ChatHistoryCleanupModal from './ChatHistoryCleanupModal';
 import { enterChatRoomFromInbox } from '../../utils/chatInbox';
 import { readChatPins, toggleChatPin } from '../../utils/chatPins';
 import { countGroupUnread, ensureGroupReadBaselines, GROUP_MESSAGES_CHANGED, isGroupPreviewMessage } from '../../utils/groupUnread';
@@ -35,12 +41,15 @@ const RowAvatar: React.FC<{ value?: string; name: string }> = ({ value, name }) 
 type Latest =Record<string, Message | undefined>;
 
 const ChatInbox: React.FC = () => {
-    const { characters, groups, userProfile, unreadMessages, lastMsgTimestamp, openApp, closeApp, setActiveCharacterId } = useOS();
+    const { characters, groups, userProfile, unreadMessages, lastMsgTimestamp, openApp, closeApp, setActiveCharacterId, realtimeConfig } = useOS();
     const locks = useAppLocks();
     const reducedBlur = useReducedBlur();
     const [latest, setLatest] = useState<Latest | null>(null);
     const [groupUnread, setGroupUnread] = useState<Record<string, number>>({});
     const [pins, setPins] = useState(readChatPins);
+    const [cleanupId, setCleanupId] = useState<string | null>(null);
+    const [cleanedCount, setCleanedCount] = useState(0);
+    const { requestConfirm, confirmDialog } = useConfirmDialog();
     const idsKey = JSON.stringify([characters.map(c => c.id), groups.map(g => g.id)]);
 
     useEffect(() => {
@@ -88,17 +97,47 @@ const ChatInbox: React.FC = () => {
             window.removeEventListener('focus', refresh);
             window.removeEventListener(GROUP_MESSAGES_CHANGED, refresh);
         };
-    }, [idsKey, lastMsgTimestamp]);
+    }, [idsKey, lastMsgTimestamp, cleanedCount]);
 
-    const open = (appId: AppID.Chat | AppID.GroupChat, id: string) => {
-        launchNavigationShortcut(appId === AppID.Chat ? { appId, characterId: id } : { appId, resourceId: id }, {
+    const open = (appId: AppID.Chat | AppID.GroupChat, id: string, entryId?: 'settings') => {
+        launchNavigationShortcut(appId === AppID.Chat ? { appId, characterId: id } : { appId, resourceId: id, entryId }, {
             characters, openApp, setActiveCharacterId, onMissingTarget: () => {}, openSettingsPanel: () => {},
         });
         // 進房路由會清掉來源，所以要在它之後記。
         enterChatRoomFromInbox(appId);
     };
 
+    // 列表本身不刪任何東西：私聊交給既有的清理視窗（選範圍＋兩次確認），群聊導到那個群的設定。
+    const cleanPrivate = async (id: string, name: string) => {
+        if (await requestConfirm({
+            title: `清理與「${name}」的聊天記錄？`,
+            message: <>
+                <DeletionImpact
+                    removed="你在下一步選取的聊天、見面、通話與劇情陪伴記錄原文，以及對應的聊天語音快取。"
+                    kept="角色和角色設定、已存入的記憶、收藏、劇情正文，以及沒有選取的記錄。角色仍會留在聊天列表。"
+                />
+                <p className="mt-2">下一步先選範圍，再經過兩次確認才會刪除。</p>
+            </>,
+            confirmText: '選擇清理範圍',
+        })) setCleanupId(id);
+    };
+    const manageGroup = async (id: string, name: string) => {
+        if (await requestConfirm({
+            title: `清空或解散「${name}」？`,
+            message: <div className="space-y-2">
+                <p><b className="text-slate-700">清空聊天：</b>刪除群訊息原文，可選擇保留最後 10 條。群聊、公共話題盒、成員私聊裡的話題盒卡片和已存入的記憶會保留。</p>
+                <p><b className="text-slate-700">解散群聊：</b>刪除群聊和群設定、公共話題盒、成員私聊裡的話題盒卡片，以及這台裝置上的群記憶。群訊息原文、成員的個人記憶和遠端向量庫裡的群記憶副本會保留，但無法再從列表打開這個群。</p>
+                <p>兩個操作都在群組設定最下方，按下後會再確認一次。</p>
+            </div>,
+            confirmText: '前往群組設定',
+            variant: 'warning',
+        })) open(AppID.GroupChat, id, 'settings');
+    };
+
     const now = Date.now();
+    // 清理視窗會顯示訊息原文，上鎖期間不開。
+    const cleanupCharacter = characters.find(c => c.id === cleanupId && !findAppLock(locks, 'chat', c.id, now));
+    useLocalBackHandler(() => { setCleanupId(null); return true; }, 40, !!cleanupCharacter);
     const rows = latest === null ? [] : [
         ...characters.map(c => {
             const message = latest[`c:${c.id}`];
@@ -108,6 +147,8 @@ const ChatInbox: React.FC = () => {
                 text: locked ? '已上鎖' : message ? previewText(message) : '',
                 unread: unreadMessages[c.id] || 0,
                 onClick: () => open(AppID.Chat, c.id),
+                locked, deleteLabel: `清理 ${c.name} 的聊天記錄`,
+                onDelete: () => cleanPrivate(c.id, c.name),
             };
         }),
         ...groups.map(g => {
@@ -121,6 +162,8 @@ const ChatInbox: React.FC = () => {
                 text: message ? `${sender ? `${sender}：` : ''}${previewText(message)}` : '',
                 unread: groupUnread[g.id] || 0,
                 onClick: () => open(AppID.GroupChat, g.id),
+                locked: false, deleteLabel: `清空或解散 ${g.name}`,
+                onDelete: () => manageGroup(g.id, g.name),
             };
         }),
     ].map(row => ({ ...row, pinned: pins.includes(row.key) }))
@@ -172,15 +215,36 @@ const ChatInbox: React.FC = () => {
                                 type="button"
                                 aria-label={`${row.pinned ? '取消置頂' : '置頂'} ${row.name}`}
                                 onClick={() => setPins(current => toggleChatPin(current, row.key))}
-                                className={`shrink-0 mr-1 w-11 h-11 flex items-center justify-center rounded-full hover:bg-black/5 active:scale-90 transition-transform ${row.pinned ? 'text-primary' : 'text-slate-500'}`}
+                                className={`shrink-0 w-11 h-11 flex items-center justify-center rounded-full hover:bg-black/5 active:scale-90 transition-transform ${row.pinned ? 'text-primary' : 'text-slate-500'}`}
                             >
                                 <PushPin aria-hidden="true" className="w-5 h-5" weight={row.pinned ? 'fill' : 'regular'} />
+                            </button>
+                            <button
+                                type="button"
+                                aria-label={row.deleteLabel}
+                                disabled={row.locked}
+                                onClick={() => void row.onDelete()}
+                                className="shrink-0 mr-1 w-11 h-11 flex items-center justify-center rounded-full text-slate-500 hover:bg-red-50 hover:text-red-500 active:scale-90 transition-transform disabled:opacity-30"
+                            >
+                                <Trash aria-hidden="true" className="w-5 h-5" />
                             </button>
                         </li>
                     ))}
                 </ul>
                 {latest !== null && rows.length === 0 && <p className="text-center text-slate-500 text-xs py-10">還沒有聊天</p>}
             </div>
+            {cleanupCharacter && <ChatHistoryCleanupModal
+                key={cleanupCharacter.id}
+                character={cleanupCharacter}
+                onClose={() => setCleanupId(null)}
+                onDeleted={() => {
+                    trackEvent('清空聊天记录');
+                    // 同 Chat.tsx：雲端快照裡也有剛刪掉的原文，要一併作廢。
+                    markAmsgStateDirty({ char: cleanupCharacter, userProfile, groups, realtimeConfig }, 'invalidate');
+                    setCleanedCount(count => count + 1);
+                }}
+            />}
+            {confirmDialog}
         </div>
     );
 };
