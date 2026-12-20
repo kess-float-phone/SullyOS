@@ -215,7 +215,7 @@ const Gallery: React.FC = () => {
 
     const handleReview = async () => {
         if (!selectedImage || !activeCharId || !apiConfig.apiKey) {
-            addToast('缺少配置或图片信息', 'error');
+            addToast('缺少配置或圖片資訊', 'error');
             return;
         }
 
@@ -401,7 +401,7 @@ CRITICAL: Stay in character. If there's conversation context, your comment shoul
             <div className="flex flex-col shrink-0 min-h-0 max-h-[60%] w-full bg-[#161616] border-t border-white/10 z-40 pb-safe">
                 {selectedImage.review ? (
                     <div className="flex flex-col min-h-0 p-4 animate-slide-up">
-                        <div role="region" aria-label="照片点评" tabIndex={0} className="flex items-start gap-3 min-h-0 overflow-y-auto overscroll-contain touch-pan-y">
+                        <div role="region" aria-label="照片點評" tabIndex={0} className="flex items-start gap-3 min-h-0 overflow-y-auto overscroll-contain touch-pan-y">
                             <TokenImg value={characters.find(c => c.id === activeCharId)?.avatar} className="w-9 h-9 rounded-full border border-white/20 object-cover shadow-sm" />
                             <div className="flex-1 min-w-0 [overflow-wrap:anywhere]">
                                 <div className="text-xs font-bold text-white/50 mb-1.5 uppercase tracking-wide">{characters.find(c => c.id === activeCharId)?.name} 的點評</div>

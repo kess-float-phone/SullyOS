@@ -55,7 +55,7 @@ const CharCreatorDevApp: React.FC = () => {
     };
 
     const save = async () => {
-        if (!src) { addToast?.('先选一张图', 'error'); return; }
+        if (!src) { addToast?.('先選一張圖', 'error'); return; }
         const part: CustomCreatorPart = {
             id: `${categoryKey}_cc_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
             categoryKey,
@@ -124,7 +124,7 @@ const CharCreatorDevApp: React.FC = () => {
             const result = await parseCreatorPsd(await f.arrayBuffer());
             setPsdParts(result.parts);
             setPsdWarnings(result.warnings);
-            if (!result.parts.length) addToast?.('没解析出部件，检查图层组结构', 'error');
+            if (!result.parts.length) addToast?.('沒解析出部件，檢查圖層組結構', 'error');
         } catch (err) {
             console.error('[CharCreatorDev] PSD 解析失败', err);
             addToast?.('PSD 解析失败：' + String((err as Error)?.message || err), 'error');
@@ -140,7 +140,7 @@ const CharCreatorDevApp: React.FC = () => {
 
     const savePsdParts = async () => {
         const ready = psdParts.filter(p => p.categoryKey);
-        if (ready.length < psdParts.length) { addToast?.('还有部件没选类目', 'error'); return; }
+        if (ready.length < psdParts.length) { addToast?.('還有部件沒選類目', 'error'); return; }
         for (const p of ready) {
             const part: CustomCreatorPart = {
                 id: `${p.categoryKey}_cc_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,

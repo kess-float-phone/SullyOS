@@ -327,7 +327,7 @@ export const SARModuleShopOverlay: React.FC<{
             }
             setInstallPhase('done');
             addToast?.(`${installing.title} 已装载到 ${installTarget.name}`, 'success');
-            } catch(cause) { setInstallPhase('confirm');addToast?.(cause instanceof Error?cause.message:'装载未完成','error'); }
+            } catch(cause) { setInstallPhase('confirm');addToast?.(cause instanceof Error?cause.message:'裝載未完成','error'); }
         }, 920);
     };
 

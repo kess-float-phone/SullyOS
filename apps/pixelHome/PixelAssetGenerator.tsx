@@ -514,7 +514,7 @@ const PixelAssetGenerator: React.FC<Props> = ({ onGenerated }) => {
         <div className="space-y-2">
           <h4 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
             預覽 ({pending.length})
-            <span className="text-slate-500 font-normal ml-1">調整參數實時重新整理</span>
+            <span className="text-slate-500 font-normal ml-1">調整參數時即時更新</span>
           </h4>
           <div className="grid grid-cols-2 gap-2">
             {pending.map(item => (
