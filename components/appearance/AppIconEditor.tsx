@@ -40,7 +40,7 @@ const PwaAppIconEditor: React.FC = () => {
     } catch (e) {
       console.warn('[AppIconEditor] injectPwaIcon 失败', e);
     }
-    addToast('PWA 图标已更新 ✨', 'success');
+    addToast('PWA 圖示已更新 ✨', 'success');
   }, [setCustomIcon, addToast]);
 
   // ── 上传 ───────────────────────────────────────────────────
@@ -74,17 +74,17 @@ const PwaAppIconEditor: React.FC = () => {
       return;
     }
     if (trimmed.length > 2048) {
-      addToast('链接太长，最多 2048 个字符', 'error');
+      addToast('連結太長，最多 2048 個字元', 'error');
       return;
     }
 
     setProcessing(true);
     try {
       const resp = await fetch(trimmed, { mode: 'cors' });
-      if (!resp.ok) throw new Error(`服务器返回 ${resp.status}`);
+      if (!resp.ok) throw new Error(`伺服器回傳 ${resp.status}`);
       const contentType = resp.headers.get('content-type') || '';
       if (!contentType.startsWith('image/')) {
-        throw new Error('该链接指向的不是图片文件，请填写图片直链');
+        throw new Error('此連結指向的不是圖片檔案，請填寫圖片直接連結');
       }
       const fetchedBlob = await resp.blob();
       // 通过 processImageToBlob 统一压缩到 512px
@@ -129,9 +129,9 @@ const PwaAppIconEditor: React.FC = () => {
     if (classic && currentValue === PWA_CLASSIC_ICON_VALUE) return;
     if (hasCustomUpload) {
       const ok = await requestConfirm({
-        title: `切换为「${classic ? '经典' : '水母'}」图标？`,
-        message: '将清除当前上传的自定义 PWA 图标。',
-        confirmText: '确认切换',
+        title: `切換為「${classic ? '經典' : '水母'}」圖示？`,
+        message: '將清除目前上傳的自訂 PWA 圖示。',
+        confirmText: '確認切換',
         variant: 'warning',
       });
       if (!ok) return;
@@ -157,7 +157,7 @@ const PwaAppIconEditor: React.FC = () => {
       </div>
 
       <div className="grid grid-cols-2 gap-3" role="group" aria-label="內建 PWA 圖示">
-        {[{ classic: false, name: '水母', image: PWA_DEFAULT_ICON_URL }, { classic: true, name: '经典', image: PWA_CLASSIC_ICON_URL }].map(option => {
+        {[{ classic: false, name: '水母', image: PWA_DEFAULT_ICON_URL }, { classic: true, name: '經典', image: PWA_CLASSIC_ICON_URL }].map(option => {
           const selected = option.classic ? currentValue === PWA_CLASSIC_ICON_VALUE : !currentValue;
           return <button key={option.name} type="button" disabled={processing} aria-pressed={selected}
             onClick={()=>void chooseBuiltin(option.classic)} className={`flex flex-col items-center gap-2 p-3 rounded-2xl border transition-colors disabled:opacity-50 ${selected ? 'border-primary bg-primary/5' : 'border-slate-200'}`}>

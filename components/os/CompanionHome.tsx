@@ -157,7 +157,7 @@ interface DayPeriod {
 const DAY_PERIODS: DayPeriod[] = [
   {
     key: 'dawn',
-    label: '夜半独处',
+    label: '夜半獨處',
     skyGlow: 'rgba(96,104,182,0.34)',
     tint: '#8d9bea',
   },
@@ -169,13 +169,13 @@ const DAY_PERIODS: DayPeriod[] = [
   },
   {
     key: 'day',
-    label: '午后',
+    label: '午後',
     skyGlow: 'rgba(168,214,255,0.36)',
     tint: '#b4dcff',
   },
   {
     key: 'dusk',
-    label: '黄昏',
+    label: '黃昏',
     skyGlow: 'rgba(255,158,120,0.4)',
     tint: '#ffb08d',
   },
@@ -209,24 +209,24 @@ const STARTUP_POSE_CONTROLS: Array<{
 }> = [
   { key: 'eyeX', label: '眼睛左右', hint: '左 − / 右 +' },
   { key: 'eyeY', label: '眼睛高低', hint: '低 − / 高 +' },
-  { key: 'bodyX', label: '身体左右', hint: '左 − / 右 +' },
-  { key: 'bodyY', label: '身体俯仰', hint: '后 − / 前 +' },
-  { key: 'bodyZ', label: '身体侧倾', hint: '右 − / 左 +' },
+  { key: 'bodyX', label: '身體左右', hint: '左 − / 右 +' },
+  { key: 'bodyY', label: '身體俯仰', hint: '後 − / 前 +' },
+  { key: 'bodyZ', label: '身體側傾', hint: '右 − / 左 +' },
 ];
 
 const STARTUP_EMOTION_LABELS: Record<string, string> = {
-  neutral: '自然', happy: '开心', sad: '低落', angry: '生气', fearful: '害怕',
-  disgusted: '嫌弃', surprised: '惊讶', calm: '平静', relaxed: '放松',
+  neutral: '自然', happy: '開心', sad: '低落', angry: '生氣', fearful: '害怕',
+  disgusted: '嫌棄', surprised: '驚訝', calm: '平靜', relaxed: '放鬆',
 };
 
 const STARTUP_GESTURE_LABELS: Record<string, string> = {
-  idle: '静止入场', talk: '自然说话', nod: '点头', shake: '摇头', tilt: '歪头',
-  explain: '解释', wave: '挥手', shy: '害羞', 'lean-in': '靠近', 'lean-back': '后退',
+  idle: '靜止入場', talk: '自然說話', nod: '點頭', shake: '搖頭', tilt: '歪頭',
+  explain: '解釋', wave: '揮手', shy: '害羞', 'lean-in': '靠近', 'lean-back': '後退',
 };
 
 const STARTUP_FACE_LABELS: Record<string, string> = {
-  wink: '眨眼', grin: '咧嘴', pout: '撅嘴', blush: '脸红', 'eyes-closed': '闭眼',
-  'smile-eyes': '笑眼', 'brow-up': '挑眉', 'brow-sad': '忧眉', 'brow-angry': '压眉',
+  wink: '眨眼', grin: '咧嘴', pout: '噘嘴', blush: '臉紅', 'eyes-closed': '閉眼',
+  'smile-eyes': '笑眼', 'brow-up': '挑眉', 'brow-sad': '憂眉', 'brow-angry': '壓眉',
 };
 // ── 背景预设：华丽渐变场景（companionBackground = `preset:<id>`）──
 interface CompanionBgPreset {
@@ -256,7 +256,7 @@ const COMPANION_BG_PRESETS: CompanionBgPreset[] = [
   },
   {
     id: 'aurora',
-    name: '极光',
+    name: '極光',
     tint: '#8ef0d0',
     css: [
       'radial-gradient(60% 42% at 32% 18%, rgba(84,230,180,.34), transparent 68%)',
@@ -267,7 +267,7 @@ const COMPANION_BG_PRESETS: CompanionBgPreset[] = [
   },
   {
     id: 'sakura',
-    name: '樱夜',
+    name: '櫻夜',
     tint: '#ffb7cf',
     css: [
       'radial-gradient(2px 2px at 24% 26%, rgba(255,183,207,.85), transparent 60%)',
@@ -300,7 +300,7 @@ const COMPANION_BG_PRESETS: CompanionBgPreset[] = [
   },
   {
     id: 'velvet',
-    name: '丝绒',
+    name: '絲絨',
     tint: '#e0b8ff',
     css: [
       'radial-gradient(80% 55% at 50% 0%, rgba(190,120,255,.35), transparent 66%)',
@@ -880,7 +880,7 @@ const CompanionHome: React.FC = () => {
       }
       setStartupHeadLocked(true);
       setPortraitPerformance(normalizeCompanionStartupPerformance(cues?.[0]?.direction || startup.performance));
-      setLine({ text, translation: translation || undefined, label: '开场演出', kind: 'startup' });
+      setLine({ text, translation: translation || undefined, label: '開場演出', kind: 'startup' });
       setPerformance(normalizeCompanionStartupPerformance(cues?.[0]?.direction || startup.performance));
       setMotionState('speaking');
       scheduleCompanionPerformanceCues(cues, companionLineFallbackDuration(text.length));
@@ -902,8 +902,8 @@ const CompanionHome: React.FC = () => {
     [character, portraitPerformance],
   );
   const touchPackContentLabel = activeCompanionSource === 'upload'
-    ? '台词'
-    : activeCompanionSource === 'date' ? '台词与表情' : '台词与动作';
+    ? '台詞'
+    : activeCompanionSource === 'date' ? '台詞與表情' : '台詞與動作';
   const modelActions = useMemo<AvatarTouchModelAction[]>(() => {
     if (staticCompanionActive) return [];
     if (character?.videoAvatar?.format === 'live2d') {
@@ -931,7 +931,7 @@ const CompanionHome: React.FC = () => {
       : activeCompanionSource === 'upload'
         ? listUploadedCompanionOutfits(character?.companionAvatar).map(outfit => ({
             id: outfit.imageRef,
-            name: outfit.fileName || '图片 / GIF',
+            name: outfit.fileName || '圖片 / GIF',
             preview: outfit.imageRef,
             expressionCount: 1,
           }))
@@ -948,7 +948,7 @@ const CompanionHome: React.FC = () => {
     updateCharacter(character.id, {
       videoAvatar: { ...character.videoAvatar, activeWardrobeActionId: action.id },
     });
-    addToast(`已手动切换：${action.name}`, 'success');
+    addToast(`已手動切換：${action.name}`, 'success');
   };
 
   const selectStaticOutfit = (outfitId: string) => {
@@ -957,7 +957,7 @@ const CompanionHome: React.FC = () => {
       const companionAvatar = selectUploadedCompanionOutfit(character.companionAvatar, outfitId);
       if (!companionAvatar) return;
       updateCharacter(character.id, { companionAvatar });
-      addToast('静态衣服已切换', 'success');
+      addToast('靜態衣服已切換', 'success');
       return;
     }
     if (activeCompanionSource !== 'date') return;
@@ -970,7 +970,7 @@ const CompanionHome: React.FC = () => {
       },
     });
     trackEvent('切换桌面见面立绘衣服');
-    addToast('桌面衣服已切换', 'success');
+    addToast('桌面衣服已切換', 'success');
   };
 
   const selectModelOutfit = (assetId: string) => {
@@ -983,7 +983,7 @@ const CompanionHome: React.FC = () => {
       ...patch,
       companionAvatar: { version: 1, ...character.companionAvatar, source: 'model' },
     });
-    addToast(`已切换模型：${patch.videoAvatar?.fileName || '当前外观'}`, 'success');
+    addToast(`已切換模型：${patch.videoAvatar?.fileName || '目前外觀'}`, 'success');
   };
 
   const deleteModelOutfit = async (assetId: string) => {
@@ -1016,7 +1016,7 @@ const CompanionHome: React.FC = () => {
       || (item.videoAvatarWardrobe || []).some(model => model.assetId === assetId)
     ));
     if (!usedElsewhere) await deleteAvatarModel(removed);
-    addToast(`${removed.fileName} 已从衣橱删除${usedElsewhere ? '（共享模型文件仍保留）' : ''}`, 'success');
+    addToast(`${removed.fileName} 已從衣櫥刪除${usedElsewhere ? '（共用模型檔案仍保留）' : ''}`, 'success');
   };
 
   const deleteStaticOutfit = async (imageRef: string) => {
@@ -1035,7 +1035,7 @@ const CompanionHome: React.FC = () => {
       || (item.dateSkinSets || []).some(skin => Object.values(skin.sprites).includes(imageRef))
     ));
     if (!usedElsewhere) await deleteBlobRefIfUnreferenced(imageRef);
-    addToast(`${removed.fileName || '图片 / GIF'} 已从衣橱删除${usedElsewhere ? '（共享图片文件仍保留）' : ''}`, 'success');
+    addToast(`${removed.fileName || '圖片 / GIF'} 已從衣櫥刪除${usedElsewhere ? '（共用圖片檔案仍保留）' : ''}`, 'success');
   };
 
   const deleteWardrobeAction = async (actionId: string) => {
@@ -1047,7 +1047,7 @@ const CompanionHome: React.FC = () => {
       ? { id: videoAvatar.activeWardrobeActionId, nonce: Date.now() + Math.random() }
       : null);
     updateCharacter(character.id, { videoAvatar });
-    addToast(`${action.name} 已从衣橱移除；动作库仍保留`, 'success');
+    addToast(`${action.name} 已從衣櫥移除；動作庫仍保留`, 'success');
   };
 
   const importWardrobeOutfit = () => {
@@ -1072,9 +1072,9 @@ const CompanionHome: React.FC = () => {
         if (activeCompanionSource === 'upload') {
           const extension = file.name.split('.').pop()?.toLowerCase();
           if (!['png', 'gif'].includes(extension || '') || !['image/png', 'image/gif'].includes(file.type)) {
-            throw new Error('图片衣橱只支持 PNG / GIF');
+            throw new Error('圖片衣櫥只支援 PNG / GIF');
           }
-          if (file.size > 20 * 1024 * 1024) throw new Error('图片超过 20 MB，请压缩后再导入');
+          if (file.size > 20 * 1024 * 1024) throw new Error('圖片超過 20 MB，請壓縮後再匯入');
           const imageRef = await putImageBlob(file);
           updateCharacter(character.id, {
             companionAvatar: addUploadedCompanionOutfit(character.companionAvatar, {
@@ -1085,15 +1085,15 @@ const CompanionHome: React.FC = () => {
               importedAt: Date.now(),
             }),
           });
-          addToast(`${file.name} 已加入图片衣橱`, 'success');
+          addToast(`${file.name} 已加入圖片衣櫥`, 'success');
           return;
         }
 
         const currentModel = character.videoAvatar;
-        if (!currentModel) throw new Error('请先设置一个动态模型');
+        if (!currentModel) throw new Error('請先設定一個動態模型');
         if (currentModel.format === 'live2d') {
-          if (!/\.zip$/i.test(file.name)) throw new Error('Live2D 衣橱只能继续导入 Live2D ZIP');
-          if (file.size > 200 * 1024 * 1024) throw new Error('Live2D ZIP 超过 200 MB');
+          if (!/\.zip$/i.test(file.name)) throw new Error('Live2D 衣櫥只能繼續匯入 Live2D ZIP');
+          if (file.size > 200 * 1024 * 1024) throw new Error('Live2D ZIP 超過 200 MB');
           const model = await saveLive2DModelFromZip(file);
           const patch = storeCompanionModelOutfit(character, model);
           updateCharacter(character.id, {
@@ -1102,12 +1102,12 @@ const CompanionHome: React.FC = () => {
           });
           closeWardrobe();
           setWardrobeLive2DSettings(model);
-          addToast(`${file.name} 已加入 Live2D 衣橱，请设置它的换装按键`, 'success');
+          addToast(`${file.name} 已加入 Live2D 衣櫥，請設定它的換裝按鍵`, 'success');
           return;
         }
 
-        if (!/\.vrm$/i.test(file.name)) throw new Error('VRM 衣橱只能继续导入 VRM');
-        if (file.size > 80 * 1024 * 1024) throw new Error('VRM 超过 80 MB，请降低纹理尺寸后再导入');
+        if (!/\.vrm$/i.test(file.name)) throw new Error('VRM 衣櫥只能繼續匯入 VRM');
+        if (file.size > 80 * 1024 * 1024) throw new Error('VRM 超過 80 MB，請降低紋理尺寸後再匯入');
         const model = await saveAvatarModel(file);
         const patch = storeCompanionModelOutfit(character, model);
         updateCharacter(character.id, {
@@ -1115,7 +1115,7 @@ const CompanionHome: React.FC = () => {
           companionAvatar: { version: 1, ...character.companionAvatar, source: 'model' },
         });
         closeWardrobe();
-        addToast(`${file.name} 已加入 VRM 衣橱`, 'success');
+        addToast(`${file.name} 已加入 VRM 衣櫥`, 'success');
       } catch (error: any) {
         addToast(error?.message || '衣櫥匯入失敗', 'error');
       } finally {
@@ -1233,7 +1233,7 @@ const CompanionHome: React.FC = () => {
   const chooseBuiltinSullyQuality = (quality: BuiltinSullyLive2DQuality) => {
     if (!character || !builtinSullyAvatar || builtinSullyAvatar.builtinQuality === quality) return;
     updateCharacter(character.id, { videoAvatar: setBuiltinSullyLive2DQuality(builtinSullyAvatar, quality) });
-    addToast(quality === 'hd' ? 'Sully 已切到高清 4K；低端设备建议使用 2K' : 'Sully 已切回轻量 2K', quality === 'hd' ? 'info' : 'success');
+    addToast(quality === 'hd' ? 'Sully 已切到高畫質 4K；低階裝置建議使用 2K' : 'Sully 已切回輕量 2K', quality === 'hd' ? 'info' : 'success');
   };
   const chooseImportedLive2DTextureQuality = (quality: 'balanced' | 'hd') => {
     if (!character?.videoAvatar || character.videoAvatar.format !== 'live2d' || character.videoAvatar.builtIn) return;
@@ -1248,7 +1248,7 @@ const CompanionHome: React.FC = () => {
     setStageCurtainPhase('covered');
     addToast(
       quality === 'hd'
-        ? '模型已切到高清 4K；首次切换会建立独立运行缓存'
+        ? '模型已切到高畫質 4K；首次切換會建立獨立執行快取'
         : '模型已切回預設的輕量 2K，較省記憶體且較不容易當機',
       quality === 'hd' ? 'info' : 'success',
     );
@@ -1263,9 +1263,9 @@ const CompanionHome: React.FC = () => {
     const previous = character.companionBackground;
     if (!skipConfirm && previous && isBlobRef(previous) && previous !== value) {
       const ok = await requestConfirm({
-        title: value ? '替换自定义舞台背景？' : '移除自定义舞台背景？',
-        message: '当前的本地背景图片将被删除，且无法恢复。',
-        confirmText: value ? '确认替换' : '确认移除',
+        title: value ? '替換自訂舞台背景？' : '移除自訂舞台背景？',
+        message: '目前的本機背景圖片將被刪除，且無法復原。',
+        confirmText: value ? '確認替換' : '確認移除',
         variant: 'danger',
       });
       if (!ok) return;
@@ -1396,7 +1396,7 @@ const CompanionHome: React.FC = () => {
     loadStartupDraft(preset.startup);
     setSelectedStartupPresetId(preset.id);
     setStartupPresetName(preset.name);
-    addToast(`已切换开场预设「${preset.name}」`, 'success');
+    addToast(`已切換開場預設「${preset.name}」`, 'success');
   };
 
   const selectTouchPreset = (presetId: string) => {
@@ -1418,7 +1418,7 @@ const CompanionHome: React.FC = () => {
     setSelectedTouchPresetId(preset.id);
     setTouchPresetName(preset.name);
     touchCursorRef.current = {};
-    addToast(`已切换触摸预设「${preset.name}」`, 'success');
+    addToast(`已切換觸控預設「${preset.name}」`, 'success');
   };
 
   const deleteStartupPreset = async () => {
@@ -1426,9 +1426,9 @@ const CompanionHome: React.FC = () => {
     const preset = character.companionTouchSettings?.startupPresets?.find(item => item.id === selectedStartupPresetId);
     if (!preset) return;
     const ok = await requestConfirm({
-      title: `删除开场预设「${preset.name}」？`,
-      message: '将删除这条已保存的开场预设，当前编辑器里的草稿内容仍会保留。',
-      confirmText: '确认删除',
+      title: `刪除開場預設「${preset.name}」？`,
+      message: '將刪除這筆已儲存的開場預設，目前編輯器裡的草稿內容仍會保留。',
+      confirmText: '確認刪除',
       variant: 'danger',
     });
     if (!ok) return;
@@ -1446,9 +1446,9 @@ const CompanionHome: React.FC = () => {
     const preset = character.companionTouchSettings?.touchPresets?.find(item => item.id === selectedTouchPresetId);
     if (!preset) return;
     const ok = await requestConfirm({
-      title: `删除触摸预设「${preset.name}」？`,
-      message: '将删除这条已保存的触摸预设，当前反馈配置仍会保留。',
-      confirmText: '确认删除',
+      title: `刪除觸控預設「${preset.name}」？`,
+      message: '將刪除這筆已儲存的觸控預設，目前的回饋設定仍會保留。',
+      confirmText: '確認刪除',
       variant: 'danger',
     });
     if (!ok) return;
@@ -1580,7 +1580,7 @@ const CompanionHome: React.FC = () => {
     setStartupPerformance(normalizeCompanionStartupPerformance(startup.performance));
     setSelectedStartupPresetId(saved.preset.id);
     setStartupPresetName(saved.preset.name);
-    addToast(`已保存新的开场预设「${saved.preset.name}」`, 'success');
+    addToast(`已儲存新的開場預設「${saved.preset.name}」`, 'success');
   };
 
   const previewStartup = () => {
@@ -1593,12 +1593,12 @@ const CompanionHome: React.FC = () => {
       return;
     }
     if (startupVoiceLanguage && !translation) {
-      addToast(`請填寫 ${voiceLanguageLabel(startupVoiceLanguage)} 语音译文`, 'error');
+      addToast(`請填寫 ${voiceLanguageLabel(startupVoiceLanguage)} 語音譯文`, 'error');
       return;
     }
     setTouchSettingsOpen(false);
     setStartupHeadLocked(true);
-    setLine({ text, translation: translation || undefined, label: '开场预演', kind: 'startup' });
+    setLine({ text, translation: translation || undefined, label: '開場預演', kind: 'startup' });
     const cues = companionPerformanceCuePackMatches(
       text,
       translation,
@@ -1629,7 +1629,7 @@ const CompanionHome: React.FC = () => {
       return;
     }
     if (startupVoiceLanguage && !translation) {
-      addToast(`請填寫 ${voiceLanguageLabel(startupVoiceLanguage)} 语音译文`, 'error');
+      addToast(`請填寫 ${voiceLanguageLabel(startupVoiceLanguage)} 語音譯文`, 'error');
       return;
     }
     const requestToken = ++requestTokenRef.current;
@@ -1658,7 +1658,7 @@ const CompanionHome: React.FC = () => {
       setStartupPerformanceCuePhase('start');
       setStartupPerformance(cues[0].direction);
       setSelectedStartupPresetId('');
-      addToast(`已按台词编排 ${cues.length} 個動作拍點；點選“儲存為新預設”後永久沿用`, 'success');
+      addToast(`已依台詞編排 ${cues.length} 個動作拍點；點選“儲存為新預設”後永久沿用`, 'success');
     } catch (error: any) {
       if (!mountedRef.current || requestToken !== requestTokenRef.current) return;
       console.warn('[companion] startup performance direction failed:', error);
@@ -1680,7 +1680,7 @@ const CompanionHome: React.FC = () => {
       return;
     }
     if (startupVoiceLanguage && !translation) {
-      addToast(`請填寫 ${voiceLanguageLabel(startupVoiceLanguage)} 语音译文`, 'error');
+      addToast(`請填寫 ${voiceLanguageLabel(startupVoiceLanguage)} 語音譯文`, 'error');
       return;
     }
     const spokenText = translation || originalText;
@@ -1817,8 +1817,8 @@ const CompanionHome: React.FC = () => {
           : activeCompanionSource === 'date' ? '见面立绘' : '动态模型',
         语音: touchGenerateVoice,
       });
-      const voiceSummary = touchGenerateVoice ? ` · 本地语音 ${voiceGenerated}/${voiceTotal}` : '';
-      addToast(`已保存新的触摸预设「${saved.preset.name}」${voiceSummary}`, 'success');
+      const voiceSummary = touchGenerateVoice ? ` · 本機語音 ${voiceGenerated}/${voiceTotal}` : '';
+      addToast(`已儲存新的觸控預設「${saved.preset.name}」${voiceSummary}`, 'success');
       if (voiceFailures) {
         addToast(`${voiceFailures} 條語音未能儲存，觸控時只演動作與台詞，不會臨時呼叫 TTS`, 'info');
       }
@@ -1960,7 +1960,7 @@ const CompanionHome: React.FC = () => {
     touchDialogueTimerRef.current = window.setTimeout(() => {
       if (!mountedRef.current) return;
       setPortraitPerformance(reaction.performance || buildImmediateTouchPerformance(hit.zone));
-      setLine({ text, translation: translation || undefined, label: `触摸 · ${avatarTouchZoneLabel(hit.zone)}`, kind: 'touch' });
+      setLine({ text, translation: translation || undefined, label: `觸控 · ${avatarTouchZoneLabel(hit.zone)}`, kind: 'touch' });
       setPerformance(applyAvatarTouchForce(
         keepBuiltinSullyHeadClose(reaction.performance || buildImmediateTouchPerformance(hit.zone)),
         hit,
@@ -2509,7 +2509,7 @@ const CompanionHome: React.FC = () => {
           openWardrobe={openWardrobe}
           openTouchSettings={openTouchSettings}
           openAllApps={() => setAppStarOpen(open => !open)}
-          onHome={() => addToast('已经在月庭主页了', 'info')}
+          onHome={() => addToast('已經在月庭主頁了', 'info')}
         />
       )}
 
@@ -2523,7 +2523,7 @@ const CompanionHome: React.FC = () => {
           openWardrobe={openWardrobe}
           openTouchSettings={openTouchSettings}
           openAllApps={() => setAppStarOpen(open => !open)}
-          onHome={() => addToast('已经在夜巡主页了', 'info')}
+          onHome={() => addToast('已經在夜巡主頁了', 'info')}
         />
       )}
 
@@ -2728,7 +2728,7 @@ const CompanionHome: React.FC = () => {
           </button>
 
           {[
-            { id: AppID.Call, icon: 'Call' as const, label: '通话' },
+            { id: AppID.Call, icon: 'Call' as const, label: '通話' },
             { id: AppID.Character, icon: 'Character' as const, label: '角色' },
           ].map(item => {
             const Icon = Icons[item.icon];
@@ -2866,7 +2866,7 @@ const CompanionHome: React.FC = () => {
                   setSelectedStartupPresetId('');
                   setStartupLine(event.target.value);
                 }}
-                placeholder="手动填写一句只有这个角色会说的话。"
+                placeholder="手動填寫一句只有這個角色會說的話。"
                 className="mt-1 min-h-[72px] w-full resize-y border border-white/12 bg-black/15 px-3 py-2 text-[11px] leading-relaxed text-white outline-none placeholder:text-white/24 focus:border-white/30 disabled:opacity-45"
               />
               <label className="mt-3 block text-[8px] tracking-[0.12em] text-white/48" htmlFor="companion-startup-voice-language">
@@ -2902,7 +2902,7 @@ const CompanionHome: React.FC = () => {
                   setSelectedStartupPresetId('');
                   setStartupTranslation(event.target.value);
                 }}
-                placeholder={startupVoiceLanguage ? `手动填写 ${voiceLanguageLabel(startupVoiceLanguage)} 译文。` : '默认中文时可留空，将直接朗读上面的中文原文。'}
+                placeholder={startupVoiceLanguage ? `手動填寫 ${voiceLanguageLabel(startupVoiceLanguage)} 譯文。` : '預設中文時可留空，將直接朗讀上面的中文原文。'}
                 className="mt-1 min-h-[64px] w-full resize-y border border-white/12 bg-black/15 px-3 py-2 text-[11px] leading-relaxed text-white outline-none placeholder:text-white/24 focus:border-white/30 disabled:opacity-45"
               />
 
@@ -2940,7 +2940,7 @@ const CompanionHome: React.FC = () => {
                   <div className="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar">
                     {startupPerformanceCues.map((cue, index) => {
                       const selected = index === selectedStartupCueIndex;
-                      const sentence = startupCueSentences[index]?.text || `动作 ${index + 1}`;
+                      const sentence = startupCueSentences[index]?.text || `動作 ${index + 1}`;
                       return (
                         <button
                           key={`${cue.at}-${index}`}
@@ -3527,7 +3527,7 @@ const CompanionHome: React.FC = () => {
             </button>
             {[
               { id: AppID.VRWorld, icon: Icons.VRWorld, label: '彼方' },
-              { id: AppID.Settings, icon: Icons.Settings, label: '设置' },
+              { id: AppID.Settings, icon: Icons.Settings, label: '設定' },
             ].map(item => (
               <button key={item.id} onClick={() => launchCompanionApp(item.id)} className="companion-dock-item flex h-full flex-col items-center justify-center gap-1 text-white/90 active:scale-[.97]">
                 <span className="companion-dock-shape flex h-10 w-10 rotate-45 items-center justify-center rounded-[0.7rem] border bg-black/15 sm:h-12 sm:w-12" style={{ borderColor: `${uiTint}72` }}>
@@ -3630,8 +3630,8 @@ const CompanionHome: React.FC = () => {
                           </div>
                           <div className="mt-2 grid grid-cols-2 gap-1.5">
                             {([
-                              { value: 'balanced' as const, label: '轻量 2K' },
-                              { value: 'hd' as const, label: '高清 4K' },
+                              { value: 'balanced' as const, label: '輕量 2K' },
+                              { value: 'hd' as const, label: '高畫質 4K' },
                             ]).map(option => {
                               const active = builtinSullyAvatar.builtinQuality === option.value;
                               return (
@@ -3654,8 +3654,8 @@ const CompanionHome: React.FC = () => {
                           </div>
                           <div className="mt-2 grid grid-cols-2 gap-1.5">
                             {([
-                              { value: 'balanced' as const, label: '轻量 2K' },
-                              { value: 'hd' as const, label: '高清 4K' },
+                              { value: 'balanced' as const, label: '輕量 2K' },
+                              { value: 'hd' as const, label: '高畫質 4K' },
                             ]).map(option => {
                               const currentQuality = character.videoAvatar?.format === 'live2d' && character.videoAvatar.textureQuality === 'hd' ? 'hd' : 'balanced';
                               const active = currentQuality === option.value;
@@ -3715,10 +3715,10 @@ const CompanionHome: React.FC = () => {
                           </div>
                           <div className="mt-2 grid grid-cols-5 gap-1">
                             {([
-                              { zone: 'head', label: '头', color: '#f5c86a' },
-                              { zone: 'face', label: '脸', color: '#ff8fb7' },
+                              { zone: 'head', label: '頭', color: '#f5c86a' },
+                              { zone: 'face', label: '臉', color: '#ff8fb7' },
                               { zone: 'hand', label: '手', color: '#77d9dd' },
-                              { zone: 'body', label: '身体', color: '#9ba8ff' },
+                              { zone: 'body', label: '身體', color: '#9ba8ff' },
                               { zone: 'other', label: '其他', color: '#c6cbd5' },
                             ] as const).map(item => {
                               const count = touchRegionsDraft.filter(region => region.zone === item.zone).length;
@@ -3807,7 +3807,7 @@ const CompanionHome: React.FC = () => {
                         </div>
                         <div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-2">
                           {([
-                            ['top', '上边'], ['bottom', '下边'], ['left', '左边'], ['right', '右边'],
+                            ['top', '上邊'], ['bottom', '下邊'], ['left', '左邊'], ['right', '右邊'],
                           ] as const).map(([edge, label]) => (
                             <label key={edge} className="block">
                               <span className="flex justify-between text-[8px] text-white/52"><span>{label}</span><b className="font-mono text-white/75">{Math.round(cropDraft[edge] * 100)}%</b></span>
@@ -3842,7 +3842,7 @@ const CompanionHome: React.FC = () => {
                       <span className="flex h-14 w-[4.5rem] items-center justify-center rounded-xl border bg-white/[0.06] text-white/60" style={{ borderColor: backgroundImageUrl ? uiTint : 'rgba(255,255,255,.14)', borderWidth: backgroundImageUrl ? 2 : 1, ...(backgroundImageUrl ? { backgroundImage: `url(${backgroundImageUrl})`, backgroundSize: 'cover', backgroundPosition: 'center' } : {}) }}>
                         {!backgroundImageUrl && <UploadSimple size={16} weight="bold" />}
                       </span>
-                      <span className="text-[9px] text-white/60">{backgroundImageUrl ? '換一張' : '自定义'}</span>
+                      <span className="text-[9px] text-white/60">{backgroundImageUrl ? '換一張' : '自訂'}</span>
                     </button>
                     {backgroundImageUrl && (
                       <button onClick={() => { void applyCompanionBackground(undefined); }} className="flex shrink-0 flex-col items-center gap-1 active:scale-95">

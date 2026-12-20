@@ -19,7 +19,7 @@ export default function NativeAppIconEditor() {
             const state = await getNativeAppIcon();
             if (mounted.current) { setIcon(state.icon); setReady(true); }
         } catch (e) {
-            if (mounted.current) { setReady(false); setError(e instanceof Error ? e.message : '读取桌面图标失败，请重试。'); }
+            if (mounted.current) { setReady(false); setError(e instanceof Error ? e.message : '讀取桌面圖示失敗，請再試一次。'); }
         } finally { pending.current = false; if (mounted.current) setBusy(false); }
     };
     useEffect(() => {
@@ -33,9 +33,9 @@ export default function NativeAppIconEditor() {
         pending.current = true; setBusy(true); setError(''); setNotice('');
         try {
             const result = await setNativeAppIcon(next);
-            if (mounted.current) { setIcon(result.icon); setNotice('已请求切换桌面图标，桌面刷新可能稍有延迟。'); }
+            if (mounted.current) { setIcon(result.icon); setNotice('已要求切換桌面圖示，桌面重新整理可能稍有延遲。'); }
         } catch (e) {
-            if (mounted.current) setError(e instanceof Error ? e.message : '图标切换失败，请重试。');
+            if (mounted.current) setError(e instanceof Error ? e.message : '圖示切換失敗，請再試一次。');
             // A failed/partially applied system operation is not a successful selection.
             try {
                 const actual = await getNativeAppIcon();
@@ -47,7 +47,7 @@ export default function NativeAppIconEditor() {
     return <section className="bg-white rounded-3xl p-5 shadow-sm border border-slate-100 space-y-4">
         <h3 className="text-sm font-medium text-slate-700">Android 桌面圖示</h3>
         <div className="grid grid-cols-2 gap-3" role="group" aria-label="Android 桌面圖示">
-            {([{id:'jellyfish', name:'水母', image:PWA_DEFAULT_ICON_URL}, {id:'classic', name:'经典', image:PWA_CLASSIC_ICON_URL}] as const).map(option =>
+            {([{id:'jellyfish', name:'水母', image:PWA_DEFAULT_ICON_URL}, {id:'classic', name:'經典', image:PWA_CLASSIC_ICON_URL}] as const).map(option =>
                 <button key={option.id} type="button" disabled={busy || !ready} aria-pressed={icon === option.id}
                     onClick={() => void choose(option.id)}
                     className={`flex flex-col items-center gap-2 p-3 rounded-2xl border transition-colors disabled:opacity-50 ${icon === option.id ? 'border-primary bg-primary/5' : 'border-slate-200'}`}>
