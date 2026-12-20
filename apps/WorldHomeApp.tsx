@@ -1304,7 +1304,7 @@ const WorldView: React.FC<{
         try {
             await injectWorldCard(world, beat, latest.round, latest.storyTime);
             trackEvent('补发观测到聊天');
-            addToast(`已把這段觀測傳到和 ${beat.charName} 的聊天裡`, 'success');
+            addToast(`已把这段观测发到和 ${beat.charName} 的聊天里`, 'success');
         } catch {
             addToast('傳送失敗，稍後再試', 'error');
         }
@@ -1492,7 +1492,7 @@ const WorldView: React.FC<{
                     <div className="w-full max-w-[320px] rounded-2xl bg-[#f6f2fb] shadow-2xl overflow-hidden" onClick={e => e.stopPropagation()}>
                         <div className="px-4 pt-4 pb-3">
                             <div className="text-[14px] font-black text-stone-800 flex items-center gap-1.5"><Sparkle size={15} weight="fill" className="text-violet-500" />重演 {rerollTarget.charName} 這一段</div>
-                            <p className="text-[10.5px] text-stone-400 mt-1.5 leading-relaxed">會替換 TA 這一輪的劇情、發出的私訊與群組訊息、伏筆及關係變化，並同步聊天裡的觀測卡片。其他人的這一段保持原樣。可以給個重寫方向（選填）。</p>
+                            <p className="text-[10.5px] text-stone-400 mt-1.5 leading-relaxed">會替換 TA 這一輪的劇情、發出的私信與群訊息、伏筆及關係變化，並同步聊天裡的觀測卡片。其他人的這一段保持原樣。可以給個重寫方向（選填）。</p>
                             <textarea value={rerollDir} onChange={e => setRerollDir(e.target.value)} rows={3}
                                 className="mt-2.5 w-full px-3 py-2 rounded-xl bg-white border border-stone-200 text-[12px] text-stone-800 focus:outline-none focus:border-violet-300 resize-none"
                                 placeholder="例如：讓 TA 這次主動去找 XX 攤牌 / 心情寫得更低落些 / 別提工作的事…" />
