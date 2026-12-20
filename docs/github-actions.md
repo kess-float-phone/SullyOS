@@ -6,6 +6,7 @@
 
 | 文件 | 触发时机 | 作用 |
 |------|----------|------|
+| `pr-checks.yml` | `pull_request` / `master` 推送 | 界面用词检查、4 片并行单测加汇总门禁（`test`）、构建、记忆引擎守卫 |
 | `pr-labeler.yml` | `pull_request`（打开、更新、重开） | 按改动路径贴模块与平台标签，按有效改动行数贴五档规模标签 |
 | `on-close-cleanup.yml` | `issues` / `pull_request`（关闭） | 摘除 `needs triage`、`needs info`、`needs design` 流程标签 |
 | `pr-lockfile-guard.yml` | `pull_request`（动到 `pnpm-lock.yaml`） | 拦截指向仓库外部目录的本地 `link:` 依赖 |
@@ -17,6 +18,14 @@
 | `deploy-proxy-worker.yml` | `master` 推送（动到 `worker/index.js` 或部署脚本）/ 手动触发 | 更新主代理 Worker 正文并保留线上已有绑定；支持手动只读 `list` 盘点 |
 | `deploy-apns-relay.yml` | `master` 或 `dev` 推送（动到 `worker/apns-relay/**`）/ 手动触发 | 部署 iOS 原生推送转发点；`dev` 同步触发供 TestFlight 内测联调 |
 | `privacy-audit.yml` | 每日定时 / `master` 动到审计配置与脚本 / 手动触发 | 公网外部核对与 SSH 受限通道内部核对 Umami 实例隐私约束 |
+
+## PR checks 的分片与汇总
+
+`test-shard` 用 `vitest --shard` 按文件分 4 片，只记录结果；`test` 汇总后交给 `.github/scripts/check-baseline.mjs` 判定新失败与删除的测试。`merge-test-shards.mjs` 在缺片、漏跑或重跑文件、收集到却没执行、未捕获错误、退出码与报告对不上时直接失败。预期文件清单由 workflow 用 `git ls-files -z` 写到 `$RUNNER_TEMP`，聚合脚本只读这份清单，缺失、为空或格式不对同样失败。
+
+- 改分片数要同时改 `SHARD_TOTAL` 和矩阵。
+- 改 `vitest.config.ts` 的 `include` 要同时改 `merge-test-shards.mjs` 的 `INCLUDE`。
+- `test` 必须保留 `if: always()`：被跳过的必过检查会算作通过。
 
 ## PR 触发器与外部 Fork 边界
 
