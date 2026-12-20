@@ -371,7 +371,7 @@ it('opens from chat, looks up missing areas once, and resumes the same local que
             field.dispatchEvent(new Event('input', { bubbles: true }));
         });
         const music = helpDeskCatalog.find(page => page.title === '音乐')!;
-        expect(music.areas[0]).toMatchObject({ id: '40.1', label: '本地音乐：导入、播放与删除' });
+        expect(music.areas[0]).toMatchObject({ id: '41.1', label:'本地音乐：导入、播放与删除' });
         await filterCatalog('本地音乐');
         const names = () => [...host.querySelectorAll('.s11-catalog-row strong')].map(node => node.textContent);
         expect(names()).toContain('音樂');
