@@ -391,6 +391,6 @@ describe('MUSIC_ACTION 用推送里冻结的那首歌重放', () => {
         expect(cards).toHaveLength(0);
         expect(join).not.toHaveBeenCalled();
         expect(addSong).toHaveBeenCalledTimes(1);
-        expect(toast).toHaveBeenCalledWith(expect.stringContaining('本地导入的歌不能加入角色歌单'), 'info');
+        expect(toast).toHaveBeenCalledWith(expect.stringContaining('本地匯入的歌不能加入角色歌單'), 'info');
     });
 });

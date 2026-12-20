@@ -26,25 +26,25 @@ it('remounts mid-download with the same progress and resumes install without dow
   try {
     await act(async () => { root.render(React.createElement(AndroidUpdateControl)); });
     await act(async () => { button().click(); });
-    expect(button().textContent).toBe('下载并安装 3.5.4');
+    expect(button().textContent).toBe('下載並安裝 3.5.4');
     await act(async () => { button().click(); });
     const progress = api.downloadAndVerifyAndroidUpdate.mock.calls[0][1];
     act(() => { progress(0.4); root.unmount(); });
     progress(0.65);
     root = createRoot(container);
     await act(async () => { root.render(React.createElement(AndroidUpdateControl)); });
-    expect(button().textContent).toBe('下载中 65%');
+    expect(button().textContent).toBe('下載中 65%');
     expect(button().disabled).toBe(true);
     await act(async () => { button().click(); });
     expect(api.downloadAndVerifyAndroidUpdate).toHaveBeenCalledTimes(1);
     await act(async () => { resolve('file:///verified.apk'); });
-    expect(button().textContent).toBe('继续安装');
+    expect(button().textContent).toBe('繼續安裝');
     act(() => { root.unmount(); });
     root = createRoot(container);
     await act(async () => { root.render(React.createElement(AndroidUpdateControl)); });
     api.installVerifiedAndroidUpdate.mockResolvedValue({ status: 'installer_opened' });
     await act(async () => { button().click(); });
-    expect(button().textContent).toBe('再次打开安装器');
+    expect(button().textContent).toBe('再次開啟安裝器');
     expect(button().disabled).toBe(false);
     expect(api.downloadAndVerifyAndroidUpdate).toHaveBeenCalledTimes(1);
   } finally {
