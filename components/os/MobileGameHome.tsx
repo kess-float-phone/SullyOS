@@ -5,6 +5,7 @@ import { AppID, CharacterProfile } from '../../types';
 import { DB } from '../../utils/db';
 import { isChatPreviewMessage } from '../../utils/chatMessageVisibility';
 import AppIcon from './AppIcon';
+import { openChatInbox } from '../../utils/chatInbox';
 import TokenImg from './TokenImg';
 import { getMobileGameArt } from './mobilegameArt';
 import { SCHEMES, hsl, schemePreview, type TgStyle } from './gotchiScheme';
@@ -539,7 +540,7 @@ const MobileGameHome: React.FC = () => {
             <div className="absolute bottom-0 left-0 w-full px-3.5 z-30 pointer-events-none" style={{ paddingBottom: 'calc(var(--safe-bottom, 0px) + 0.75rem)' }}>
                 <div className="relative pointer-events-auto rounded-[1.9rem] px-3 py-2.5 flex items-end justify-between"
                     style={{ background: 'var(--mg-dock)', border: '1px solid var(--mg-dock-line)', boxShadow: '0 -6px 30px var(--mg-glow20), inset 0 1px 0 var(--mg-dock-line)', backdropFilter: 'blur(18px)', WebkitBackdropFilter: 'blur(18px)' }}>
-                    <DockItem id={AppID.Chat} cn="訊息" badge={totalUnread} onClick={() => openApp(AppID.Chat)} />
+                    <DockItem id={AppID.Chat} cn="訊息" badge={totalUnread} onClick={() => { openChatInbox(); openApp(AppID.Chat); }} />
                     <DockItem id={AppID.Character} cn="好友" onClick={() => openApp(AppID.Character)} />
                     {/* 中央罗盘 */}
                     <button onClick={() => setDrawerOpen(true)} aria-label="全部應用" className="-mt-8 w-[4.2rem] h-[4.2rem] rounded-full flex items-center justify-center active:scale-95 transition-transform shrink-0"

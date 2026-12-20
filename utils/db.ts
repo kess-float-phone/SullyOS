@@ -1843,7 +1843,8 @@ export const DB = {
       });
   },
 
-  getRecentGroupMessagesWithCount: async (groupId: string, limit: number): Promise<{ messages: Message[], totalCount: number }> => {
+  // afterId：只看 id 大於它的訊息，游標碰到就停，不往回掃舊訊息。
+  getRecentGroupMessagesWithCount: async (groupId: string, limit: number, accept?: (message: Message) => boolean, afterId = -Infinity): Promise<{ messages: Message[], totalCount: number }> => {
       const db = await openDB();
       return new Promise((resolve, reject) => {
           const transaction = db.transaction(STORE_MESSAGES, 'readonly');
@@ -1856,8 +1857,8 @@ export const DB = {
               const cursorReq = index.openCursor(IDBKeyRange.only(groupId), 'prev');
               cursorReq.onsuccess = () => {
                   const cursor = cursorReq.result;
-                  if (cursor && collected.length < limit) {
-                      collected.push(cursor.value as Message);
+                  if (cursor && collected.length < limit && !(Number(cursor.primaryKey) <= afterId)) {
+                      if (!accept || accept(cursor.value as Message)) collected.push(cursor.value as Message);
                       cursor.continue();
                   } else {
                       resolve({ messages: collected.reverse(), totalCount });

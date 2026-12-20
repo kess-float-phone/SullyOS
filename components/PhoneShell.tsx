@@ -140,6 +140,11 @@ import { canHideShellBackdropWhenSettled, useReducedBlur } from '../utils/blurPo
 import AppErrorBoundary from './os/AppErrorBoundary';
 import AppLockScreen from './os/AppLockScreen';
 import { findAppLock, useAppLocks } from '../utils/appLock';
+import ChatInbox from './chat/ChatInbox';
+import { openChatInbox, syncChatInboxApp, useChatInboxOpen, useChatInboxRoom } from '../utils/chatInbox';
+import { ensureGroupReadBaselines } from '../utils/groupUnread';
+import { registerLocalBackHandler } from '../utils/localBackHandlers';
+import { flushSync } from 'react-dom';
 import GlobalMiniPlayer from './os/GlobalMiniPlayer';
 import YoutubeMiniPlayer from './os/YoutubeMiniPlayer';
 import NavigationBall from './os/NavigationBall';
@@ -151,7 +156,7 @@ import ErrorDialog from './os/ErrorDialog';
 import BootSequence from './os/BootSequence';
 import { setAppPayloadWarmer, shouldUseIdleAppPreload } from './os/appPreload';
 import { errorDetails } from '../utils/errorSelfCheck';
-import { isBrowserBackGuardState, listenForAppBrowserBack } from '../utils/browserBackGuard';
+import { listenForAppBrowserBack, releaseAppBrowserBack } from '../utils/browserBackGuard';
 
 /*
 // Internal Error Boundary Component
@@ -504,6 +509,29 @@ const PhoneShell: React.FC = () => {
   const deploymentNotice = useDeploymentNotice();
   const [settledApp, setSettledApp] = useState<AppID>(activeApp);
   const appLocks = useAppLocks();
+  const chatInboxOpen = useChatInboxOpen();
+  // 離開聊天（或圖示在整理模式沒真的打開）就收掉列表，之後的直接進房深連結不受影響。
+  useEffect(() => {
+    syncChatInboxApp(activeApp, AppID.Chat);
+  }, [activeApp, chatInboxOpen]);
+  // 開機與新增群時就定好群未讀的起點，不必等使用者先打開列表。
+  const groupIdsKey = JSON.stringify(groups.map(g => g.id));
+  useEffect(() => {
+    if (isDataLoaded) void ensureGroupReadBaselines(JSON.parse(groupIdsKey) as string[]);
+  }, [isDataLoaded, groupIdsKey]);
+  // 從列表進的房，系統返回與左上返回都回列表。
+  const inboxRoom = useChatInboxRoom();
+  const returnToChatInbox = () => {
+    // 兩個狀態要在同一次渲染生效，否則會先收掉列表或先掛上私聊室。
+    flushSync(() => { openChatInbox(); openApp(AppID.Chat); });
+  };
+  const returnToChatInboxRef = useRef(returnToChatInbox);
+  returnToChatInboxRef.current = returnToChatInbox;
+  useEffect(() => {
+    if (inboxRoom !== activeApp) return;
+    // 最低層：房內面板先吃返回，都沒有才回列表。
+    return registerLocalBackHandler(() => { returnToChatInboxRef.current(); return true; }, -1);
+  }, [inboxRoom, activeApp]);
   // 通话 App 卸载时不会挂起正在打的电话。进来时没锁的那一次就不再中途换成遮罩页，否则通话直接丢；下次进来再拦。
   const callOpenedUnlockedRef = useRef(false);
 
@@ -810,24 +838,9 @@ const PhoneShell: React.FC = () => {
   useEffect(() => {
     if (typeof window === 'undefined' || Capacitor.isNativePlatform()) return;
 
-    const guardIsCurrent = isBrowserBackGuardState(window.history.state);
-    if (activeApp === AppID.Launcher) {
-      if (!guardIsCurrent) return;
-
-      // A nested view can inherit our marker. Unwind every marked same-page entry
-      // and stop as soon as the original browser entry is current again.
-      let disposed = false;
-      const releaseGuardEntries = () => {
-        if (disposed || !isBrowserBackGuardState(window.history.state)) return;
-        try { window.history.back(); } catch { /* leave browser history untouched */ }
-      };
-      window.addEventListener('popstate', releaseGuardEntries);
-      releaseGuardEntries();
-      return () => {
-        disposed = true;
-        window.removeEventListener('popstate', releaseGuardEntries);
-      };
-    }
+    // A nested view can inherit our marker. Unwind every marked same-page entry
+    // and stop as soon as the original browser entry is current again.
+    if (activeApp === AppID.Launcher) return releaseAppBrowserBack(window);
 
     return listenForAppBrowserBack(window, () => {
       if (!deploymentNotice.blocked) handleBack();
@@ -1038,12 +1051,14 @@ const PhoneShell: React.FC = () => {
       case AppID.Settings: return <Settings />;
       case AppID.Character: return <Character />;
       case AppID.Chat: {
+        // 新手引導要的是聊天室本身。
+        if (chatInboxOpen && !firstUseGuideActive) return <ChatInbox />;
         // 和 Chat 内部同一条规则算出会显示的角色；被锁时 Chat 不能挂载，它一挂载就清未读、跑自动回复。
         const chatCharId = (characters.find(c => c.id === activeCharacterId) || characters[0])?.id;
         const chatLock = chatCharId ? findAppLock(appLocks, 'chat', chatCharId, now) : null;
-        return chatLock ? <AppLockScreen lock={chatLock} /> : <Chat />;
+        return chatLock ? <AppLockScreen lock={chatLock} /> : <Chat onExit={inboxRoom === AppID.Chat ? returnToChatInbox : undefined} />;
       }
-      case AppID.GroupChat: return <GroupChat />; 
+      case AppID.GroupChat: return <GroupChat onExitRoom={inboxRoom === AppID.GroupChat ? returnToChatInbox : undefined} />;
       case AppID.ThemeMaker: return <ThemeMaker />;
       case AppID.Appearance: return <Appearance />;
       case AppID.Gallery: return <Gallery />;

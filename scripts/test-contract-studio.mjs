@@ -62,7 +62,7 @@ try {
     await button('桌面小卡').click();
     await page.locator('.tc-picker-toggle').first().click();
     await page.getByLabel('搜索小卡纪念日').fill('旧书市');
-    await page.getByRole('group',{name:'筛选纪念日角色'}).getByRole('button',{name:'凯安'}).click();
+    await page.getByRole('group',{name:'篩選紀念日角色'}).getByRole('button',{name:'凯安'}).click();
     await button('周末去逛旧书市').click();
     await view('widgets');
     for (const style of ['paper','classic','photo']) await page.locator('.anniversary-'+style).first().waitFor();

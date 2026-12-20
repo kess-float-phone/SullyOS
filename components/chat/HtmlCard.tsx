@@ -68,7 +68,7 @@ const HtmlCard: React.FC<{ html: string }> = ({ html }) => {
                 // AI 输出里的 <script> 不会执行, 表单 / 弹窗 / 顶层跳转 也都被拦。
                 sandbox="allow-same-origin"
                 referrerPolicy="no-referrer"
-                className="block w-full min-h-[120px] border-0 bg-transparent"
+                className="block w-full min-h-[60px] border-0 bg-transparent"
                 style={{ height: 200 }}
                 onLoad={(e) => {
                     try {
@@ -78,16 +78,40 @@ const HtmlCard: React.FC<{ html: string }> = ({ html }) => {
                         // 量内容真实高度并把 iframe 调成等高，避免内部滚动。
                         // 上限放宽到 2400，足够长卡片完整展开；真正超长的才会兜底滚动。
                         const fit = () => {
+                            // 量的时候 iframe 会瞬间变矮：先把外层撑在当前高度，聊天列表的总高度不变，滚动位置不受测量影响
+                            const wrap = f.parentElement;
+                            if (wrap) wrap.style.minHeight = wrap.offsetHeight + 'px';
+                            const root = doc.documentElement;
+                            const previousHeight = f.style.height;
+                            let fitted = false;
                             try {
-                                const root = doc.documentElement;
                                 const body = doc.body;
+                                // 量之前先收起滚动条：初始高度放不下内容时会出滚动条，占掉的宽度让按宽度排的图片变矮，
+                                // 量出来的高度在全宽下又不够，滚动条就一直留着
+                                if (root) root.style.overflowY = 'hidden';
+                                // 先收到最矮（min-h 60px）再量：用 100vh 排版的卡片高度跟著 iframe 走，不收的話每量一次就再長 4px
+                                f.style.height = '0px';
+                                // 根元素用 offsetHeight：它的 scrollHeight 不会小于 iframe 当前的高度，矮卡片量出来永远缩不回去
                                 const natural = Math.max(
                                     body.scrollHeight, body.offsetHeight,
-                                    root ? root.scrollHeight : 0,
+                                    root ? root.offsetHeight : 0,
                                 );
+                                // 高寬都是 0 代表還沒排版（例如卡片被隱藏），不是真的空卡片：保留原高度，等下次量到再調
+                                if (natural <= 0 && !root?.clientWidth) return;
                                 const h = Math.min(2400, Math.max(60, natural + 4));
                                 f.style.height = h + 'px';
-                            } catch { /* 同源读不到时静默 */ }
+                                fitted = true;
+                                // 超过上限的才恢复滚动
+                                if (root && natural + 4 > 2400) root.style.overflowY = '';
+                            } catch { /* 同源读不到时静默 */ } finally {
+                                // 沒量成就還原原高度，並恢復捲動，免得超出的內容被裁掉又捲不到
+                                if (!fitted) {
+                                    f.style.height = previousHeight;
+                                    if (root) root.style.overflowY = '';
+                                }
+                                // 高度定下來之後才放開外層
+                                if (wrap) wrap.style.minHeight = '';
+                            }
                         };
                         fit();
                         // 交互卡片（:checked 展开 / 折叠）、动画、字体晚到都会改变高度，
