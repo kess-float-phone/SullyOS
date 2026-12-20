@@ -648,7 +648,7 @@ const ReviewStep: React.FC<{
         if (ctx.orderType === 2 && ctx.beCode) args.beCode = ctx.beCode;
         callMcdTool('calculate-price', args).then((r: any) => {
             if (cancelled) return;
-            if (!r.success) { setPriceErr(r.error || '算价失败'); setPriceData(null); }
+            if (!r.success) { setPriceErr(r.error || '算價失敗'); setPriceData(null); }
             else setPriceData(r.data || {});
             setPriceLoading(false);
         }).catch((e: any) => {

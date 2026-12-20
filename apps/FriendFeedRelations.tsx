@@ -23,7 +23,7 @@ export default function FriendFeedRelations({feed,characters,groups=[],user,onPr
         searchText:name(a)+(!preview?` ${ownerName(a.ownerId)}`:'')}));
     const change=async(value:Parameters<typeof updateFriendRelation>[0])=>{
         if(busy)return;setBusy(true);setError('');
-        try{await onChange(value);}catch(e){setError(e instanceof Error?e.message:'保存失败');}finally{setBusy(false);}
+        try{await onChange(value);}catch(e){setError(e instanceof Error?e.message:'儲存失敗');}finally{setBusy(false);}
     };
     return <div className="ff-relations">
         <FriendFeedCharacterPicker label="關係所屬人物" characters={characters} groups={groups} value={owner} includeUser disabled={busy}

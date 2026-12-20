@@ -27,7 +27,7 @@ export default function BeautyRepoInbox({ token }: { token: string }) {
     }).catch(reason => {
       if (!active) return;
       setPage(null);
-      setError(reason instanceof Error ? reason.message : '收件箱拉取失败，请重试');
+      setError(reason instanceof Error ? reason.message : '收件箱載入失敗，請重試');
       trackBeautyInbox('failure');
     }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };

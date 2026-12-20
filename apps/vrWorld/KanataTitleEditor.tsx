@@ -20,7 +20,7 @@ export function KanataTitleEditor({ ownerId, unlocked = true, earnedTitles = [] 
             if (ownerId === 'user') await updateUserProfile(current => ({ vrState: { ...(current.vrState || { enabled: false }), ...change } }));
             else await updateCharacter(ownerId, current => ({ vrState: { ...(current.vrState || { enabled: false, intervalMinutes: 120 }), ...change } }));
             setEditing(false);
-        } catch { setError('称号没有保存成功，请重试。'); }
+        } catch { setError('稱號沒有儲存成功，請重試。'); }
         finally { setSaving(false); }
     };
     if (!sarNpcContentEnabled()) return null;

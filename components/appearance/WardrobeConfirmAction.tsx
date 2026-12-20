@@ -24,7 +24,7 @@ export default function WardrobeConfirmAction({ label, confirm, children, disabl
             await onConfirm();
             setOpen(false);
         } catch (e) {
-            setError(e instanceof Error ? e.message : '操作失败，请重试');
+            setError(e instanceof Error ? e.message : '操作失敗，請重試');
         } finally {
             pending.current = false;
             setBusy(false);

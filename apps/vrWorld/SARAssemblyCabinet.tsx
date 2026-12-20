@@ -224,7 +224,7 @@ const CharacterNoteView: React.FC<{ note: CharacterCabinetNoteRecord; actor?: Ch
                 if (!controller.signal.aborted) onChanged({ ...note, notes });
             }
         } catch (cause) {
-            if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : '操作失败，请重试。');
+            if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : '操作失敗，請重試。');
         } finally { request.current = null; if (!controller.signal.aborted) setBusy(false); }
     };
     return (
@@ -301,7 +301,7 @@ export const SARAssemblyCabinetOverlay: React.FC<{
                 });
                 if (alive && request === revision) setCharacterNotes(notes.sort((a, b) => b.createdAt - a.createdAt));
             } catch {
-                if (alive && request === revision) setNotesError('读取出了点问题，可以再试一次。已有记录不会因此被删除。');
+                if (alive && request === revision) setNotesError('讀取出了點問題，可以再試一次。已有記錄不會因此被刪除。');
             } finally { if (alive && request === revision) setNotesLoading(false); }
         };
         const refresh = () => { void loadNotes(); };
@@ -368,7 +368,7 @@ export const SARAssemblyCabinetOverlay: React.FC<{
             setSimulationState(readSARSimulationState());
             setView('session');
         } catch (cause: any) {
-            setError(cause?.message || '人格实例启动失败');
+            setError(cause?.message || '人格實例啟動失敗');
         }
     };
 

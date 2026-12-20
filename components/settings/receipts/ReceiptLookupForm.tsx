@@ -33,17 +33,17 @@ export function ReceiptLookupForm({ byMemo, onChangeMethod, busy, error, clearEr
         const query: ReceiptQuery = {};
         if (showAmount) {
             query.cents = receiptCents(amount);
-            if (!query.cents) { setFormError('请填写账单上的实付金额，最多两位小数。'); return; }
+            if (!query.cents) { setFormError('請填寫帳單上的實付金額，最多兩位小數。'); return; }
         }
         if (!byMemo && stamp) { query.minute = stamp; query.zone = zone; }
         if (byMemo) {
             query.prefix = receiptMemoPrefix(prefix);
-            if (!query.prefix) { setFormError('请填写原始留言开头；只有一个字就填一个。'); return; }
+            if (!query.prefix) { setFormError('請填寫原始留言開頭；只有一個字就填一個。'); return; }
             if (memoClue === 'signature') {
                 query.signature = signature.trim();
-                if (!query.signature) { setFormError('请填写打赏时留下的完整署名。'); return; }
+                if (!query.signature) { setFormError('請填寫打賞時留下的完整署名。'); return; }
             }
-        } else if (!query.minute) { setFormError('请填写付款时间。'); return; }
+        } else if (!query.minute) { setFormError('請填寫付款時間。'); return; }
         onLookup(query);
     }
 

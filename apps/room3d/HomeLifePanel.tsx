@@ -99,10 +99,10 @@ export default function HomeLifePanel({editor,character,user,api,conversationCon
     update([...latest,committedReply]);
     const actionIds=result.actionIds??(result.actionId?[result.actionId]:[]);
     const now=editor.getHomeScene();
-    if(actionIds.length&&(!now.present||now.roomId!==snapshot.roomId||now.manualRevision!==snapshot.manualRevision)){actionLog.info('动作未执行：现场已变化',{present:now.present,sameRoom:now.roomId===snapshot.roomId,sameRevision:now.manualRevision===snapshot.manualRevision});setError('回复已收到，但等待期间现场发生变化，本次动作未执行');}
+    if(actionIds.length&&(!now.present||now.roomId!==snapshot.roomId||now.manualRevision!==snapshot.manualRevision)){actionLog.info('动作未执行：现场已变化',{present:now.present,sameRoom:now.roomId===snapshot.roomId,sameRevision:now.manualRevision===snapshot.manualRevision});setError('回覆已收到，但等待期間現場發生變化，本次動作未執行');}
     if(now.present&&now.roomId===snapshot.roomId)editor.showHomeBubble?.(character.id,result.text);
     if(!actionIds.length&&now.present&&now.roomId===snapshot.roomId&&now.manualRevision===snapshot.manualRevision){speakingSeconds=Math.min(12,Math.max(3,result.text.length/6));editor.playHomeResponse?.('model',userId);}
-    if(actionIds.length&&now.present&&now.roomId===snapshot.roomId&&now.manualRevision===snapshot.manualRevision){if(editor.performHomeActions){void editor.performHomeActions(actionIds,userId).then(outcome=>{actionLog.info('动作计划结束',{outcome});if(alive.current&&outcome==='unavailable')setError('回复已收到，动作计划有一步无法执行，已停在该步骤');}).catch(()=>{if(alive.current)setError('动作计划未能完成');});}else{const outcome=editor.performHomeAction(actionIds[0],'model',userId);if(outcome==='unavailable')setError('回复已收到，不过现在的空间没能执行这个动作');}}
+    if(actionIds.length&&now.present&&now.roomId===snapshot.roomId&&now.manualRevision===snapshot.manualRevision){if(editor.performHomeActions){void editor.performHomeActions(actionIds,userId).then(outcome=>{actionLog.info('动作计划结束',{outcome});if(alive.current&&outcome==='unavailable')setError('回覆已收到，動作計畫有一步無法執行，已停在該步驟');}).catch(()=>{if(alive.current)setError('動作計畫未能完成');});}else{const outcome=editor.performHomeAction(actionIds[0],'model',userId);if(outcome==='unavailable')setError('回覆已收到，不過現在的空間沒能執行這個動作');}}
    }
    savedReply=true;
    void waitForHomeSecretOrigin(character.id,[input,committedReply],abort.signal).then(resolveOrigin);
@@ -117,7 +117,7 @@ export default function HomeLifePanel({editor,character,user,api,conversationCon
  },[initiative?.id]);
  const send=()=>{
   const text=draft.trim();if(!text||busy||controller.current||!scene.present)return;
-  if(!api||!character||!user){setError('请从角色家园入口进入，并在系统设置配置聊天 API');return;}
+  if(!api||!character||!user){setError('請從角色家園入口進入，並在系統設定中設定聊天 API');return;}
   const record=makeHomeRecord({kind:'message',source:'user',actor:'user',text,roomId:scene.roomId,roomName:scene.roomName});update([...current(),record]);editor.showHomeBubble?.('user',text);editor.playUserSpeech?.(text);setDraft('');void reply(record.id);
  };
  const remove=(record:HomeRecord)=>{controller.current?.abort(new DOMException('家园记录已修改，取消旧回复','AbortError'));const all=current();setRemoved({record,index:all.findIndex(e=>e.id===record.id)});update(all.filter(e=>e.id!==record.id));};

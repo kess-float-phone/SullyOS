@@ -142,7 +142,7 @@ export function SullyHelpDesk({ knowledge }: { knowledge: ReturnType<typeof buil
             const item = await readHelpFile(file);
             if (alive.current) setAttachment(item);
         } catch (cause) {
-            if (alive.current) setError(cause instanceof Error ? cause.message : '读取附件失败，请重新选择。');
+            if (alive.current) setError(cause instanceof Error ? cause.message : '讀取附件失敗，請重新選擇。');
         } finally {
             working.current = false;
             if (alive.current) setBusy(false);

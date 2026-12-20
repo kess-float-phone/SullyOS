@@ -26,7 +26,7 @@ export function LibraryView({ novels, categories, characters, onOpen, onAdd, onD
     async function run(action: () => Promise<void>) {
         if (busy) return;
         setBusy(true); setError('');
-        try { await action(); } catch (e) { setError(e instanceof Error ? e.message : '保存失败，请重试'); }
+        try { await action(); } catch (e) { setError(e instanceof Error ? e.message : '儲存失敗，請重試'); }
         finally { setBusy(false); }
     }
     return <section className="vr-library" aria-label="彼方書庫">

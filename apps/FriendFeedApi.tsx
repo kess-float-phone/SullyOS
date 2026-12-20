@@ -20,7 +20,7 @@ export default function FriendFeedApi(_props: { onSaved?: () => void; onBack?: (
         })
         .catch((e) => {
           if (alive) {
-            setError(e instanceof Error ? e.message : '读取失败');
+            setError(e instanceof Error ? e.message : '讀取失敗');
             setLoaded(true);
           }
         });
@@ -51,7 +51,7 @@ export default function FriendFeedApi(_props: { onSaved?: () => void; onBack?: (
               try {
                 await saveFriendFeedApi(next ?? null);
               } catch (e) {
-                setError(e instanceof Error ? e.message : '保存失败');
+                setError(e instanceof Error ? e.message : '儲存失敗');
               }
             }}
             followButtonLabel="恢复跟随角色与全局设置"

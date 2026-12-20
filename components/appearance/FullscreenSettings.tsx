@@ -27,7 +27,7 @@ export default function FullscreenSettings() {
             if (document.fullscreenElement) await document.exitFullscreen();
             else await document.documentElement.requestFullscreen();
         } catch {
-            setError('浏览器暂时无法切换全屏，可以继续正常使用。');
+            setError('瀏覽器暫時無法切換全螢幕，可以繼續正常使用。');
         } finally {
             setActive(!!document.fullscreenElement);
             requesting.current = false;

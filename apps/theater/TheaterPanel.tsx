@@ -261,7 +261,7 @@ const StageView: React.FC<{ script: VRScript; ctx: TheaterCtx; apiConfig: any; a
         const npc = await rollNpcChibi();
         setAssign(a => ({ ...a, [role.name]: { roleName: role.name, actorId: existing?.isNpc ? existing.actorId : tid('npc'), actorName: name, isNpc: true, npcChibi: npc?.img } }));
         setRolling('');
-        addToast?.(npc ? `捏了个 NPC：${name}` : `NPC ${name}（立绘没出来，用占位）`, npc ? 'success' : 'error');
+        addToast?.(npc ? `捏了个 NPC：${name}` : `NPC ${name}（立繪沒出來，用佔位圖）`, npc ? 'success' : 'error');
     };
     /** 打开捏脸器手动捏这个角色的 NPC（不满意 roll 就进去自己捏）。 */
     const openNpcEdit = (role: VRPlayRole) => {
