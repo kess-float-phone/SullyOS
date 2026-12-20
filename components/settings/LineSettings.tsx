@@ -236,6 +236,7 @@ export function LineSettingsPages({ onClose, addToast, characters, userProfile, 
 
   const syncNow = () => run('同步', async () => {
     if (!config.characterId) throw new Error('請先選一個角色');
+    if (!config.enabled) throw new Error('LINE 目前已停用，沒有同步對話。請先開啟 LINE 再試一次。');
     const result = await syncLineMessages(config, config.characterId);
     setSyncInfo(result.pulled ? `收到 ${result.pulled} 筆，排除 ${result.excluded} 筆，新增 ${result.saved} 筆收據` : '沒有新訊息');
     return result.pulled ? '已確認收件，記憶整理依角色設定另行處理' : 'LINE 上沒有新訊息';
