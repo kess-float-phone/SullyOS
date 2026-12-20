@@ -112,7 +112,7 @@ export const WorkoutRoutineStudio: React.FC<WorkoutRoutineStudioProps> = ({
         const curCount = draftMoves[idx]?.thumbRefs.length || 0;
         const remain = MAX_MOVE_THUMBS - curCount;
         if (remain <= 0) {
-            addToast(`每组动作最多配 ${MAX_MOVE_THUMBS} 张图哦`, 'info');
+            addToast(`每組動作最多配 ${MAX_MOVE_THUMBS} 張圖喔`, 'info');
             return;
         }
 
@@ -128,7 +128,7 @@ export const WorkoutRoutineStudio: React.FC<WorkoutRoutineStudioProps> = ({
                     i === idx ? { ...m, thumbRefs: [...m.thumbRefs, ...addedRefs].slice(0, MAX_MOVE_THUMBS) } : m,
                 ),
             );
-            addToast(`已添加 ${addedRefs.length} 张动作参考图`, 'success');
+            addToast(`已新增 ${addedRefs.length} 張動作參考圖`, 'success');
         } catch (err: any) {
             addToast(err?.message || '動作配圖處理失敗', 'error');
         }
@@ -160,7 +160,7 @@ export const WorkoutRoutineStudio: React.FC<WorkoutRoutineStudioProps> = ({
         const existing = getMoveThumbs(move);
         const remain = MAX_MOVE_THUMBS - existing.length;
         if (remain <= 0) {
-            addToast(`每组动作最多配 ${MAX_MOVE_THUMBS} 张图哦`, 'info');
+            addToast(`每組動作最多配 ${MAX_MOVE_THUMBS} 張圖喔`, 'info');
             return;
         }
 
@@ -182,7 +182,7 @@ export const WorkoutRoutineStudio: React.FC<WorkoutRoutineStudioProps> = ({
                 ),
             };
             await onSaveRoutine(updated);
-            addToast(`已为「${move.name}」添加配图（${nextThumbs.length}/${MAX_MOVE_THUMBS}）`, 'success');
+            addToast(`已為「${move.name}」新增配圖（${nextThumbs.length}/${MAX_MOVE_THUMBS}）`, 'success');
         } catch (err: any) {
             addToast(err?.message || '配圖儲存失敗', 'error');
         }
@@ -269,7 +269,7 @@ export const WorkoutRoutineStudio: React.FC<WorkoutRoutineStudioProps> = ({
         setShowComposer(false);
         setEditingRoutine(null);
         setExpandedId(saved.id);
-        addToast(editingRoutine ? `已更新「${saved.title}」` : `已保存动作单「${saved.title}」`, 'success');
+        addToast(editingRoutine ? `已更新「${saved.title}」` : `已儲存動作單「${saved.title}」`, 'success');
     };
 
     const handleAiTextToDraft = async () => {
@@ -277,7 +277,7 @@ export const WorkoutRoutineStudio: React.FC<WorkoutRoutineStudioProps> = ({
             addToast('請先貼上動作清單或訓練筆記', 'error');
             return;
         }
-        setBusyStage('正在将文字整理进编排草稿…');
+        setBusyStage('正在將文字整理進編排草稿…');
         try {
             const parsed = await extractWorkoutRoutineFromText({
                 rawText,
@@ -309,7 +309,7 @@ export const WorkoutRoutineStudio: React.FC<WorkoutRoutineStudioProps> = ({
         const file = e.target.files?.[0];
         e.target.value = '';
         if (!file) return;
-        setBusyStage('正在抽帧整理跟练草稿…');
+        setBusyStage('正在抽幀整理跟練草稿…');
         try {
             const parsed = await extractWorkoutRoutineFromVideo({
                 file,
@@ -398,7 +398,7 @@ export const WorkoutRoutineStudio: React.FC<WorkoutRoutineStudioProps> = ({
                                     <textarea
                                         value={rawText}
                                         onChange={e => setRawText(e.target.value)}
-                                        placeholder="粘贴训练清单（如：天鹅臂45秒、扩胸40秒、休息15秒…），自动拆入下方列表后再自由配图"
+                                        placeholder="貼上訓練清單（如：天鵝臂45秒、擴胸40秒、休息15秒…），自動拆入下方清單後再自由配圖"
                                         className="w-full h-16 p-2.5 rounded-xl text-xs outline-none resize-none"
                                         style={{ background: 'var(--lf-card-alt)', color: 'var(--lf-ink)', border: '1px solid var(--lf-rule)' }}
                                     />
@@ -456,7 +456,7 @@ export const WorkoutRoutineStudio: React.FC<WorkoutRoutineStudioProps> = ({
                                     <input
                                         value={mv.name}
                                         onChange={e => setDraftMoves(list => list.map((x, i) => (i === idx ? { ...x, name: e.target.value } : x)))}
-                                        placeholder={`动作 ${idx + 1} 名称`}
+                                        placeholder={`動作 ${idx + 1} 名稱`}
                                         className="lf-ruled-input flex-1 min-w-0 font-bold !py-0.5"
                                     />
                                     <label className="flex items-baseline gap-0.5 text-[11px] shrink-0" style={{ color: 'var(--lf-muted)' }}>
@@ -486,7 +486,7 @@ export const WorkoutRoutineStudio: React.FC<WorkoutRoutineStudioProps> = ({
                                         <div key={`${ref}-${ti}`} className="relative group">
                                             <TokenImg
                                                 value={ref}
-                                                alt={`${mv.name || '动作'} 图${ti + 1}`}
+                                                alt={`${mv.name || '動作'} 圖${ti + 1}`}
                                                 className="w-16 h-14 rounded-xl object-cover"
                                                 style={{ border: '1px solid var(--lf-rule-strong)' }}
                                             />
@@ -645,7 +645,7 @@ export const WorkoutRoutineStudio: React.FC<WorkoutRoutineStudioProps> = ({
                                                             <div key={`${ref}-${ti}`} className="relative">
                                                                 <TokenImg
                                                                     value={ref}
-                                                                    alt={`${mv.name} 图${ti + 1}`}
+                                                                    alt={`${mv.name} 圖${ti + 1}`}
                                                                     className="w-16 h-12 rounded-lg object-cover"
                                                                     style={{ border: '1px solid var(--lf-rule-strong)' }}
                                                                 />
