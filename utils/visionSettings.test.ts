@@ -67,6 +67,20 @@ describe('识图设置开关', () => {
         expect(urlInput.value).toBe('https://draft.test/v1');
     });
 
+    it('页签只显示名称，接入状态显示在识图面板内', async () => {
+        saved = { baseUrl: 'https://main.test/v1', apiKey: 'main-key', model: 'main',
+            visionApi: { enabled: true, baseUrl: 'https://vision.test/v1', apiKey: 'vision-key', model: 'vision' } };
+        await act(async () => { root.render(createElement(Harness)); });
+        await openVision();
+        const tabText = () => visionSection().querySelector('[role="tab"][aria-selected="true"]')!.textContent;
+        const panelText = () => visionSection().querySelector('[data-vision-settings]')!.textContent;
+        expect(tabText()).toBe('圖片辨識');
+        expect(panelText()).toContain('已啟用');
+        await act(async () => { visionSection().querySelector<HTMLButtonElement>('[role="switch"]')!.click(); });
+        expect(tabText()).toBe('圖片辨識');
+        expect(panelText()).toContain('未啟用');
+    });
+
     it('关掉立即改变徽标并落盘，重新打开设置保持关闭，凭据保留', async () => {
         saved = { baseUrl: 'https://main.test/v1', apiKey: 'main-key', model: 'main',
             visionApi: { enabled: true, baseUrl: 'https://vision.test/v1', apiKey: 'vision-key', model: 'vision' } };

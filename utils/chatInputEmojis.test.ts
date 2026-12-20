@@ -102,7 +102,7 @@ describe('表情面板的记录身份与图片复用', () => {
             button('確認清除 2 張').click();
             await vi.waitFor(async () => expect((await DB.getEmojis()).some(e => e.name === 'broken')).toBe(false));
         });
-        expect(dialog.textContent).toContain('已从表情库清除 1 张。其余 1 张已跳过。');
+        expect(dialog.textContent).toContain('已從表情庫清除 1 張。其餘 1 張已跳過。');
         expect(await DB.getEmojis()).toEqual(expect.arrayContaining(items.slice(1)));
     });
     it.each([true, false])('图床整批失效时就地占位（缓存可用 %s）', async cacheEnabled => {
