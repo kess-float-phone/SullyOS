@@ -20,12 +20,12 @@ export default function FriendFeedWeiboBrowser({post,theme,user,onConnect}:{post
             if(abort.signal.aborted)return;
             setComments(current=>[...new Map([...(more?current:[]),...result.rows].map(c=>[c.id,c])).values()].slice(0,200));
             setCursor(result.cursor===cursor&&more?null:result.cursor);setLoaded(true);
-        }catch(e){if(!abort.signal.aborted)setError(e instanceof Error?e.message:'微博原评论读取失败');}
+        }catch(e){if(!abort.signal.aborted)setError(e instanceof Error?e.message:'微博原評論讀取失敗');}
         finally{if(!abort.signal.aborted){running.current=false;setBusy(false);}}
     };
     useEffect(()=>{
         void load();
-        const changed=()=>{controller.current?.abort();running.current=false;setBusy(false);setComments([]);setLoaded(false);setCursor('0');setError('微博连接已变化，请重新读取');};
+        const changed=()=>{controller.current?.abort();running.current=false;setBusy(false);setComments([]);setLoaded(false);setCursor('0');setError('微博連線已變更，請重新讀取');};
         window.addEventListener(WEIBO_CONNECTION_CHANGED,changed);
         return()=>{controller.current?.abort();running.current=false;window.removeEventListener(WEIBO_CONNECTION_CHANGED,changed);};
     },[post.externalId]);

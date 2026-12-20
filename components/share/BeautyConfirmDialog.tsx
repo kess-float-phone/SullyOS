@@ -10,7 +10,7 @@ export default function BeautyConfirmDialog({title,children,confirm='确认',dan
  useLocalBackHandler(()=>{if(!inFlight.current)onClose();return true;}, 60);
  useModalOpenMarker(true);
  useEffect(()=>{ref.current?.showModal();return()=>ref.current?.close();},[]);
- const run=async()=>{if(inFlight.current)return;inFlight.current=true;setBusy(true);setError('');try{await onConfirm();onClose();}catch(e){setError(e instanceof Error?e.message:'操作失败，请重试');}finally{inFlight.current=false;setBusy(false);}};
+ const run=async()=>{if(inFlight.current)return;inFlight.current=true;setBusy(true);setError('');try{await onConfirm();onClose();}catch(e){setError(e instanceof Error?e.message:'操作失敗，請重試');}finally{inFlight.current=false;setBusy(false);}};
  return createPortal(<dialog ref={ref} className="beauty-confirm-dialog beauty-confirm-card" aria-label={title} onCancel={e=>{e.preventDefault();if(!inFlight.current)onClose();}}>
   <ConfirmDialogCard title={title} variant={danger?'danger':'info'} actions={<>
    <button type="button" className={CONFIRM_CANCEL_BUTTON_CLASS} disabled={busy} onClick={onClose}>取消</button>

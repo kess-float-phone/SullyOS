@@ -39,7 +39,7 @@ const LuckinLocationModal: React.FC<{
             const r = await getCurrentPositionSmart(); // 原生走 Capacitor 插件(弹权限), 浏览器走 navigator
             setGeo({ lng: r.longitude, lat: r.latitude, acc: r.accuracy });
         } catch (e: any) {
-            setErr(e?.message || '定位失败, 直接选城市也行');
+            setErr(e?.message || '定位失敗, 直接選城市也行');
         } finally {
             setLocating(false);
         }

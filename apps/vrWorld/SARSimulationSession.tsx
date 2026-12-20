@@ -134,7 +134,7 @@ export const SARSimulationSession: React.FC<{
         setLoading(true);
         loadSARSimulationMessages(run.id)
             .then(items => { if (live) setMessages(items); })
-            .catch(cause => { if (live) setError(cause?.message || '推演记录读取失败'); })
+            .catch(cause => { if (live) setError(cause?.message || '推演記錄讀取失敗'); })
             .finally(() => { if (live) setLoading(false); });
         return () => { live = false; };
     }, [run.id]);
@@ -178,7 +178,7 @@ export const SARSimulationSession: React.FC<{
             setMessages(result.messages);
             onRunChange(result.run);
         } catch (cause: any) {
-            setError(cause?.message || '本轮推演中断，没有消耗互动次数');
+            setError(cause?.message || '本輪推演中斷，沒有消耗互動次數');
             if (retryId === undefined) setDraft(text);
         } finally {
             setPendingText('');
@@ -200,14 +200,14 @@ export const SARSimulationSession: React.FC<{
             setMessages(await loadSARSimulationMessages(run.id));
             setReplyAction(null);
             setArchiveAction(deleted ? '回复已删除，可从这一幕重新生成' : '修改已保存');
-        } catch (cause: any) { setError(cause?.message || '保存失败，原文未改动'); }
+        } catch (cause: any) { setError(cause?.message || '儲存失敗，原文未變動'); }
         finally { busyRef.current = false; setSending(false); }
     };
     const copyReply = async (message: Message) => {
         try {
             await navigator.clipboard.writeText([getSARWorldNarration(message), message.content].filter(Boolean).join('\n\n'));
             setArchiveAction('已复制这条回复'); setReplyAction(null);
-        } catch { setError('复制失败，请检查剪贴板权限'); }
+        } catch { setError('複製失敗，請檢查剪貼簿權限'); }
     };
 
     const archive = () => {
@@ -216,7 +216,7 @@ export const SARSimulationSession: React.FC<{
             onRunChange(archived);
             setArchiveConfirm(false);
         } catch (cause: any) {
-            setError(cause?.message || '紧急封存失败');
+            setError(cause?.message || '緊急封存失敗');
         }
     };
 
@@ -237,7 +237,7 @@ export const SARSimulationSession: React.FC<{
             });
             setArchiveAction(result === 'shared' ? '已打开系统文件保存/分享' : result === 'downloaded' ? '完整档案已下载' : '已取消导出');
         } catch (cause: any) {
-            setError(cause?.message || '档案下载失败');
+            setError(cause?.message || '檔案下載失敗');
         }
     };
 
@@ -250,7 +250,7 @@ export const SARSimulationSession: React.FC<{
             onRunChange(updated);
             setArchiveAction(`返航简报已分享给${card.charName}`);
         } catch (cause: any) {
-            setError(cause?.message || '返航简报分享失败');
+            setError(cause?.message || '返航簡報分享失敗');
         } finally {
             setSharing(false);
         }

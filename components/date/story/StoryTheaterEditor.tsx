@@ -38,14 +38,14 @@ const StoryTheaterEditor: React.FC<Props> = ({ initial, characters, user, masks,
             const pending = rows.filter(row => row.metadata?.source === 'story_theater' && !row.metadata.theaterArchived).sort((a, b) => a.id - b.id);
             setPendingLayers(pending.length);
             setHasCompleteReply(pending[pending.length - 1]?.role === 'assistant');
-        }).catch(() => { if (!cancelled) setSummaryError('剧情读取失败，请重新打开'); });
+        }).catch(() => { if (!cancelled) setSummaryError('劇情讀取失敗，請重新開啟'); });
         return () => { cancelled = true; };
     }, [initial.id, initial.updatedAt]);
     const summarize = async () => {
         if (summaryLock.current || saving) return;
         summaryLock.current = true; setSummarizing(true); setSummaryError('');
         try { setDraft(await onManualArchive(draft)); setPendingLayers(0); }
-        catch (error) { setSummaryError(error instanceof Error ? error.message : '总结失败，原文已保留'); }
+        catch (error) { setSummaryError(error instanceof Error ? error.message : '總結失敗，原文已保留'); }
         finally { summaryLock.current = false; setSummarizing(false); }
     };
     const fileInput = useRef<HTMLInputElement>(null);

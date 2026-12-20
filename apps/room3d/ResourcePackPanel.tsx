@@ -24,7 +24,7 @@ function DownloadDialog({pack,update,onClose}:{pack:ResourcePack;update:boolean;
  const confirm=async()=>{
   setBusy(true);setError('');
   try{await downloadResourcePack(pack);if(alive.current)onClose(true);}
-  catch(e){if(alive.current)setError(e instanceof DOMException&&e.name==='QuotaExceededError'?'本機空間不足，已下載的部分會保留。':e instanceof DOMException&&e.name==='AbortError'?'已暫停，點選確定繼續下載。':e instanceof Error?e.message:'下载失败，点击确定继续下载。');}
+  catch(e){if(alive.current)setError(e instanceof DOMException&&e.name==='QuotaExceededError'?'本機空間不足，已下載的部分會保留。':e instanceof DOMException&&e.name==='AbortError'?'已暫停，點選確定繼續下載。':e instanceof Error?e.message:'下載失敗，點選確定繼續下載。');}
   finally{if(alive.current)setBusy(false);}
  };
  return <dialog ref={dialog} className="home-resource-dialog" aria-label="下載萬聖節資源包" onCancel={event=>{event.preventDefault();cancel();}}>

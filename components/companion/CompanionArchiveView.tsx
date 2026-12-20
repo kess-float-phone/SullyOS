@@ -43,7 +43,7 @@ export function CompanionArchiveView({ characters, store, close, onHistoryChange
         if (current) setList(outings.flat().sort((a, b) => order(b.first, a.first)));
       }
     };
-    void load().catch(() => { if (current) setError('同行记录读取失败。'); }).finally(() => { if (current) setBusy(false); });
+    void load().catch(() => { if (current) setError('同行記錄讀取失敗。'); }).finally(() => { if (current) setBusy(false); });
     return () => { current = false; };
   }, [characters, store, outing, revision]);
 

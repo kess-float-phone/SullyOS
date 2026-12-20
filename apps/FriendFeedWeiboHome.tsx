@@ -25,7 +25,7 @@ export default function FriendFeedWeiboHome({circleId,mode,theme,user,cache,scro
     const running=useRef(false),controller=useRef<AbortController>();
     const load=async(more=false)=>{
         if(running.current)return;
-        const connection=readWeiboConnection();if(!connection){setError('请先连接微博');return;}
+        const connection=readWeiboConnection();if(!connection){setError('請先連線微博');return;}
         const old=saved();if(more&&!old?.cursor)return;
         running.current=true;const abort=new AbortController();controller.current=abort;setBusy(true);setError('');setStatus('正在读取微博首页…');
         try{
@@ -42,7 +42,7 @@ export default function FriendFeedWeiboHome({circleId,mode,theme,user,cache,scro
     };
     useEffect(()=>{
         const current=saved();setBatch(current);if(!current)void load();
-        const changed=()=>{controller.current?.abort();cache.current=undefined;setBatch(undefined);running.current=false;setBusy(false);setStatus('');setError('微博连接已变化，请重新读取');};
+        const changed=()=>{controller.current?.abort();cache.current=undefined;setBatch(undefined);running.current=false;setBusy(false);setStatus('');setError('微博連線已變更，請重新讀取');};
         window.addEventListener(WEIBO_CONNECTION_CHANGED,changed);
         return()=>{controller.current?.abort();running.current=false;window.removeEventListener(WEIBO_CONNECTION_CHANGED,changed);};
     },[circleId,mode]);

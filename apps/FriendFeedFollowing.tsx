@@ -28,7 +28,7 @@ export function useWeiboFollowing() {
     }, []);
     const load = async (more=false) => {
         if(running.current || more&&!next)return;
-        const current=readWeiboConnection(); if(!current){setConnection(undefined);setError('请先连接微博');return;}
+        const current=readWeiboConnection(); if(!current){setConnection(undefined);setError('請先連線微博');return;}
         const version=generation.current; running.current=true;setBusy(true);setError('');
         try {
             const data=await fetchWeibo('followingAccounts',more?next:{page:1,cursor:''});
@@ -38,7 +38,7 @@ export function useWeiboFollowing() {
             const old=more?accounts:[], merged=[...new Map([...old,...rows].map(a=>[a.uid,a])).values()];
             setAccounts(merged);setLoaded(true);setFiltered(data.filtered===true || more&&filtered);
             setNext(data.nextPage&&data.nextCursor&&(!more||merged.length>old.length)?{page:data.nextPage,cursor:data.nextCursor}:undefined);
-        } catch(e) {if(version===generation.current)setError(e instanceof Error?e.message:'关注名单读取失败');}
+        } catch(e) {if(version===generation.current)setError(e instanceof Error?e.message:'關注名單讀取失敗');}
         finally {if(version===generation.current){running.current=false;setBusy(false);}}
     };
     return {connection,accounts,next,loaded,busy,error,filtered,load};

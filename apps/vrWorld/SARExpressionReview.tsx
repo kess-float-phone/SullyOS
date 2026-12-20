@@ -40,8 +40,8 @@ export function SARExpressionReview({scene,nodeId,lineIndex,sentence,text,speake
     const selected=cast[target]||'normal',original=originalCast[target]||'normal';
     const hasLine=!!scene.nodes[nodeId]?.lines[lineIndex];
     const canEdit=scene.nodes[nodeId]?.lines[lineIndex]?.speaker===target;
-    const change=(expression:SARExpression)=>{try{writeExpressionEdit(address,original,expression);setError('');}catch(e){setError(e instanceof Error?e.message:'修改没有保存，请重试');}};
-    const reset=()=>{try{resetExpressionEdit(address);setError('');}catch(e){setError(e instanceof Error?e.message:'恢复失败，请重试');}};
+    const change=(expression:SARExpression)=>{try{writeExpressionEdit(address,original,expression);setError('');}catch(e){setError(e instanceof Error?e.message:'修改沒有儲存，請重試');}};
+    const reset=()=>{try{resetExpressionEdit(address);setError('');}catch(e){setError(e instanceof Error?e.message:'恢復失敗，請重試');}};
     return <aside className="sar-expression-review" aria-label="表情校對" onKeyDown={e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();onClose();}}}>
         <header><div><small>臨時校對</small><strong>這一句的表情</strong></div><button type="button" onClick={onClose} aria-label="收起表情校對"><X size={19}/></button></header>
         <div className="sar-expression-review-scroll">

@@ -897,6 +897,14 @@ it('真正的 GroupChat 接住設定入口，列表不直接呼叫刪除', () =>
     expect(source('components/chat/ChatInbox.tsx')).not.toMatch(/DB\.(delete|clear)|deleteGroup|deleteCharacter/);
 });
 
+it('從列表解散群聊後回合併列表，刪除入口會捲到清空與解散', () => {
+    const source = readFileSync(resolve(process.cwd(), 'apps/GroupChat.tsx'), 'utf8').replace(/\r\n/g, '\n');
+    const dissolve = source.slice(source.indexOf('const handleDeleteGroup = async'), source.indexOf('const handleClearHistory = async'));
+    expect(dissolve).toContain("if (activeGroup?.id === id) (onExitRoom ?? (() => setView('list')))();");
+    expect(source).toContain("scrollToDangerZone.current = !!target && intent.entryId === 'settings';");
+    expect(source).toMatch(/<div ref=\{dangerZoneRef\}[^>]*>\n\s*<label[^>]*>危險區域/);
+});
+
 // 已讀推進本身的行為測試在 groupReadMark.test.ts。
 it('真正的 GroupChat 以畫面上本群的訊息推進已讀，並在重讀後通知列表', () => {
     const source = readFileSync(resolve(process.cwd(), 'apps/GroupChat.tsx'), 'utf8');

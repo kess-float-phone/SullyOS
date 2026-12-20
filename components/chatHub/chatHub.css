@@ -57,3 +57,6 @@
 .hub-accents :is([aria-pressed=true],[data-on=true]) > span { box-shadow:0 0 0 2px var(--hub-surface),0 0 0 4px var(--hub-text); }
 .hub-accents input { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; }
 .hub-accents label:focus-within { outline:2px solid var(--hub-accent-text); }
+
+/* 一起聽卡片掛在聊天室外層，用它自己的顏色變數換成深色。 */
+html[data-chat-hub=dark] { --chat-dock-bg:var(--hub-surface); --chat-dock-line:var(--hub-line); --chat-dock-text:var(--hub-text); --chat-dock-muted:var(--hub-muted); --chat-dock-primary:var(--hub-soft); }
