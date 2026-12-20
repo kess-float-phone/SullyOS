@@ -482,7 +482,7 @@ describe('CompanionHome touch request boundaries', () => {
     expect(companionDirectorSource).toContain('充分调动头部 XYZ、身体 XYZ 和手臂');
     expect(source).toContain('kind: action.kind');
     expect(source).toContain('tags: action.tags');
-    expect(startupSource).toContain('不要替桌面主题说话');
+    expect(startupSource).toContain('不要替桌面主題說話');
     expect(tamagotchiSource).not.toContain('POKE_FALLBACK');
   });
 });
