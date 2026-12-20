@@ -99,7 +99,7 @@ export function SocialPost({theme,post,user,characters,onProfile,onComment,onDel
             {theme==='twitter'&&post.synced&&<span className="ff-real-label">來自真實微博</span>}
         </div>
         <footer className="ff-post-actions">
-            <button onClick={onComment}><ChatCircle size={19}/><span>{theme==='weibo'?'評論':''}{post.comments.length ? ` ${post.comments.length}` : theme==='twitter'?'回复':''}</span></button>
+            <button onClick={onComment}><ChatCircle size={19}/><span>{theme==='weibo'?'評論':''}{post.comments.length ? ` ${post.comments.length}` : theme==='twitter'?'回覆':''}</span></button>
             {post.source&&<a href={post.source.url} target="_blank" rel="noopener noreferrer"><ArrowSquareOut size={18}/><span>檢視原文</span></a>}
         </footer>
         {!!visible.length&&<div className="ff-post-replies">{visible.map(c=><div className="ff-post-reply" key={c.id}>

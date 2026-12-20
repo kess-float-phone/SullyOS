@@ -1,0 +1,331 @@
+#!/usr/bin/env node
+import { readFileSync, readdirSync, statSync, realpathSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { dirname, extname, join, relative, resolve, sep } from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const require = createRequire(import.meta.url);
+const han = /\p{Script=Han}/u;
+const dirs = ['apps', 'components', 'context', 'features', 'hooks', 'utils', 'test', 'tests', 'ios', 'native', 'presets', 'custom-apps', 'experiments', 'prototypes'];
+const activeDirs = new Set(dirs.slice(0, 6));
+const extensions = new Set(['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.mts', '.cts']);
+const rootEntries = ['App.tsx', 'appEntry.tsx', 'index.tsx', 'constants.tsx', 'index.html'];
+const generatedDir = /^(?:node_modules|\.git|dist|build|coverage|vendor|Pods)$/i;
+const tests = /(?:^|\/)(?:__tests__|__mocks__|test|tests|fixtures|mocks|fake[-_]?llm)(?:\/|$)|\.(?:test|spec|fixture|mock)\.|(?:fakeLlm|demoData|sampleData)/i;
+const memoryName = /mem(?:ory|ories)|monthlyRecall|archivist|digestReport|waterlineCalibrat|eventBox|roomPlates?|vector(?:store|search|memory|upgrade|embed)|[記记][憶忆]|神[經经][連连][結结接]|月度(?:精煉|精炼|總結|总结)|[線线][脈脉].{0,8}[歸归][檔档]/i;
+const promptName = /prompt|(?:system|developer)(?:Instruction|Message|Text|Content)|提示(?:詞|词)/i;
+const memoryModule = /(?:^|\/)(?:memoryPalace|lineConversationMemory|lineMemoryBridge|monthlyRecall|memoryDive[^/]*|linkedArchive[^/]*|storyTheater(?:Archive|VectorMemory)[^/]*|homeMemoryPostHook|memoryGuide|roomPlate[^/]*)(?:$|\/|\.)/i;
+const userName = /^(?:userContent|userInput|userText|rawContent|originalContent|messageContent|systemPrompt|modelPrompt)$/i;
+const attrs = new Set(['title', 'placeholder', 'alt', 'aria-label', 'aria-description', 'aria-placeholder', 'aria-roledescription', 'label', 'description', 'helperText', 'emptyText', 'loadingText', 'errorText', 'tooltip', 'heading', 'subtitle', 'confirmText', 'cancelText', 'children']);
+const confirmFields = new Set(['title', 'message', 'confirmText', 'cancelText']);
+const confirmComponents = new Set(['ConfirmDialog', 'ConfirmDialogCard', 'BeautyConfirmDialog']);
+
+function classifyFile(path) {
+  const top = path.split('/')[0];
+  if (tests.test(path) || top === 'presets') return 'test-fixture-or-seed';
+  if (top === 'ios' || top === 'native') return 'native-or-memory';
+  if (memoryName.test(path) || /^(?:context\/OSContext\.tsx|utils\/(?:context|db)\.ts|components\/launcher\/widgetData\/archive\.ts|components\/date\/story\/StoryArchivePanel\.tsx)$/.test(path)) return 'native-or-memory';
+  if (promptName.test(path)) return 'model-prompt';
+  if (top === 'custom-apps') return 'user-content-or-third-party';
+  if (!extensions.has(extname(path)) || (!activeDirs.has(top) && !rootEntries.includes(path)) || /\.d\.[cm]?ts$/.test(path)) return 'outside-ast-scope';
+  return null;
+}
+
+function discover(root) {
+  const found = [];
+  const walk = (base = '', allowed) => {
+    for (const entry of readdirSync(join(root, base), { withFileTypes: true })) {
+      if (allowed && !allowed.has(entry.name)) continue;
+      const path = base ? `${base}/${entry.name}` : entry.name;
+      if (entry.isDirectory() && !generatedDir.test(entry.name) && !entry.name.startsWith('.')) walk(path);
+      if (entry.isFile() && (extensions.has(extname(path)) || /\.(swift|kt|java|html)$/i.test(path))) found.push(path);
+    }
+  };
+  walk('', new Set([...dirs, ...rootEntries]));
+  return found.sort();
+}
+
+function scanFile(ts, file, path, results, checker) {
+  const { candidates, skippedNodes } = results;
+  const claimed = new Set();
+  const named = node => node && (ts.isIdentifier(node) || ts.isStringLiteral(node)) ? node.text : '';
+  const tag = node => ts.isJsxElement(node) ? named(node.openingElement.tagName) : node.tagName ? named(node.tagName) : '';
+  const literal = node => ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node) || ts.isTemplateExpression(node) || ts.isJsxText(node);
+  const location = node => {
+    const start = ts.isJsxText(node) ? node.pos : node.getStart(file);
+    const end = node.end;
+    const { line, character } = file.getLineAndCharacterOfPosition(start);
+    return { path, line: line + 1, column: character + 1, start, end };
+  };
+  const raw = node => node.getText(file);
+  const member = node => ts.isPropertyAccessExpression(node) ? node.name.text : named(node);
+  const declaration = node => {
+    const symbol = checker.getSymbolAtLocation(node);
+    return symbol?.valueDeclaration ?? symbol?.declarations?.[0];
+  };
+  const hookKind = expression => {
+    if (!ts.isCallExpression(expression) || !ts.isIdentifier(expression.expression)) return null;
+    const spec = declaration(expression.expression);
+    if (!spec || !ts.isImportSpecifier(spec) || spec.isTypeOnly || spec.parent.parent.isTypeOnly) return null;
+    const moduleName = named(spec.parent.parent.parent.moduleSpecifier);
+    const importName = named(spec.propertyName ?? spec.name);
+    if (importName === 'useOS' && /(?:^|\/)context\/OSContext(?:\.tsx?)?$/.test(moduleName)) return 'toast';
+    if (importName === 'useConfirmDialog' && /(?:^|\/)hooks\/useConfirmDialog(?:\.tsx?)?$/.test(moduleName)) return 'confirm';
+    return null;
+  };
+  const callKind = node => {
+    const expr = node.expression;
+    if (ts.isIdentifier(expr)) {
+      const binding = declaration(expr);
+      if (binding && ts.isBindingElement(binding) && ts.isObjectBindingPattern(binding.parent) && !binding.dotDotDotToken && !binding.initializer) {
+        const variable = binding.parent.parent;
+        if (ts.isVariableDeclaration(variable) && variable.initializer && (variable.parent.flags & ts.NodeFlags.Const)) {
+          const key = named(binding.propertyName ?? binding.name);
+          const hook = hookKind(variable.initializer);
+          if (hook === 'toast' && key === 'addToast') return 'toast';
+          if (hook === 'confirm' && key === 'requestConfirm') return 'confirm';
+        }
+      }
+    }
+    return null;
+  };
+  const attributeKind = node => {
+    const name = raw(node.name);
+    const element = tag(node.parent.parent);
+    if (!attrs.has(name) && !(confirmComponents.has(element) && confirmFields.has(name))) return null;
+    return { kind: `jsx:attr:${name}`, confidence: /^[a-z][a-z0-9]*$/.test(element) || confirmComponents.has(element) ? 'direct' : 'review' };
+  };
+  const skip = (node, reason) => {
+    if (claimed.has(node)) return;
+    claimed.add(node);
+    if (han.test(file.text.slice(ts.isJsxText(node) ? node.pos : node.getStart(file), node.end)) || han.test(node.text ?? '')) skippedNodes.push({ ...location(node), reason });
+  };
+  const protectedReason = node => {
+    for (let p = node; p && p !== file; p = p.parent) {
+      // A declaration's name can label a protected scope. An arbitrary string
+      // literal, e.g. a role marker used in a comparison, cannot name a scope.
+      const name = named(p.name) || tag(p) || (ts.isCallExpression(p) ? member(p.expression) : '');
+      if (memoryName.test(name)) return 'native-or-memory';
+      if (promptName.test(name)) return 'model-prompt';
+      if (ts.isTemplateSpan(p)) return 'template-interpolation';
+      if (ts.isCallExpression(p) && /^track(?:Event|Pageview)|^analytics$/i.test(name)) return 'analytics';
+      if (ts.isBinaryExpression(p) && [ts.SyntaxKind.EqualsEqualsToken, ts.SyntaxKind.EqualsEqualsEqualsToken, ts.SyntaxKind.ExclamationEqualsToken, ts.SyntaxKind.ExclamationEqualsEqualsToken, ts.SyntaxKind.LessThanToken, ts.SyntaxKind.LessThanEqualsToken, ts.SyntaxKind.GreaterThanToken, ts.SyntaxKind.GreaterThanEqualsToken].includes(p.operatorToken.kind) || ts.isCaseClause(p) && p.expression === node) return 'comparison';
+      if (userName.test(name) || ['script', 'style', 'textarea'].includes(name) || ts.isJsxAttribute(p) && /^(?:data-|key$|value$|defaultValue$|name$|id$)/.test(name)) return 'user-content-or-data';
+      if (ts.isJsxElement(p) && tag(p) === 'option' && !p.openingElement.attributes.properties.some(a => ts.isJsxAttribute(a) && named(a.name) === 'value')) return 'implicit-option-value';
+    }
+    return null;
+  };
+  // The nearest JSX tree must actually be returned or nested in visible copy.
+  // Do not assume JSX created as a data object, unknown prop or call argument is UI.
+  const placed = start => {
+    for (let child = start, p = start.parent; p; child = p, p = p.parent) {
+      if (ts.isJsxAttribute(p)) {
+        if (!attributeKind(p)) return false;
+      } else if (ts.isPropertyAssignment(p)) {
+        const call = p.parent.parent;
+        return ts.isCallExpression(call) && call.arguments[0] === p.parent && callKind(call) === 'confirm' && confirmFields.has(named(p.name));
+      } else if (ts.isFunctionLike(p)) {
+        const parent = p.parent;
+        if (ts.isCallExpression(parent)) {
+          const callee = parent.expression;
+          if (!(ts.isPropertyAccessExpression(callee) && ['map', 'flatMap'].includes(callee.name.text))) return false;
+          // Ignore the known map/flatMap call but still require that its output is rendered.
+          p = parent;
+        } else {
+          return ts.isFunctionDeclaration(p) || (ts.isVariableDeclaration(parent) && ts.isIdentifier(parent.name));
+        }
+      } else if (ts.isConditionalExpression(p)) {
+        if (p.condition === child) return false;
+      } else if (ts.isBinaryExpression(p)) {
+        const op = p.operatorToken.kind;
+        if (![ts.SyntaxKind.AmpersandAmpersandToken, ts.SyntaxKind.BarBarToken, ts.SyntaxKind.QuestionQuestionToken].includes(op) || (op === ts.SyntaxKind.AmpersandAmpersandToken && p.left === child)) return false;
+      } else if (!(ts.isJsxElement(p) || ts.isJsxSelfClosingElement(p) || ts.isJsxOpeningElement(p) || ts.isJsxAttributes(p) || ts.isJsxFragment(p) || ts.isJsxExpression(p) || ts.isParenthesizedExpression(p) || ts.isAsExpression(p) || ts.isSatisfiesExpression(p) || ts.isNonNullExpression(p) || ts.isReturnStatement(p) || ts.isBlock(p) || ts.isIfStatement(p) || ts.isSwitchStatement(p) || ts.isCaseBlock(p) || ts.isCaseClause(p) || ts.isDefaultClause(p) || ts.isTryStatement(p) || ts.isCatchClause(p) || ts.isArrayLiteralExpression(p))) {
+        return false;
+      }
+    }
+    return false;
+  };
+  const partsFor = node => {
+    if (!ts.isTemplateExpression(node)) return [{ text: node.text }];
+    const parts = [{ text: node.head.text }];
+    let from = node.head.end - 2;
+    for (const span of node.templateSpans) {
+      parts.push({ interpolation: file.text.slice(from, span.literal.getStart(file) + 1) }, { text: span.literal.text });
+      from = span.literal.end - 2;
+    }
+    return parts;
+  };
+  const add = (node, kind, confidence) => {
+    if (claimed.has(node)) return;
+    const parts = partsFor(node);
+    if (!parts.some(p => p.text && han.test(p.text))) return;
+    const reason = protectedReason(node) ?? (parts.some(p => memoryName.test(p.text ?? p.interpolation)) ? 'native-or-memory' : null)
+      ?? (parts.some(p => /提示[詞词]/.test(p.text ?? '')) ? 'model-prompt' : null)
+      ?? (kind.startsWith('jsx:') && !placed(node) ? 'non-display-or-unresolved' : null);
+    if (reason) return skip(node, reason);
+    claimed.add(node);
+    const loc = location(node);
+    candidates.push({ ...loc, kind, confidence, source: file.text.slice(loc.start, loc.end), parts });
+  };
+  const display = (node, kind, confidence) => {
+    if (!node) return;
+    if (literal(node)) add(node, kind, confidence);
+    else if (ts.isConditionalExpression(node)) {
+      display(node.whenTrue, kind, confidence);
+      display(node.whenFalse, kind, confidence);
+    } else if (ts.isParenthesizedExpression(node) || ts.isJsxExpression(node) || ts.isAsExpression(node) || ts.isSatisfiesExpression(node) || ts.isNonNullExpression(node)) {
+      display(node.expression, kind, confidence);
+    } else if (ts.isBinaryExpression(node)) {
+      const op = node.operatorToken.kind;
+      if (op === ts.SyntaxKind.AmpersandAmpersandToken) display(node.right, kind, confidence);
+      if (op === ts.SyntaxKind.QuestionQuestionToken || op === ts.SyntaxKind.BarBarToken) {
+        display(node.left, kind, confidence);
+        display(node.right, kind, confidence);
+      }
+    }
+  };
+
+  // Call and structural JSX handlers are deliberately positive allowlists.
+  ts.forEachChild(file, function visit(node) {
+    if (ts.isJsxText(node)) add(node, 'jsx:text', 'direct');
+    if (ts.isJsxExpression(node) && !ts.isJsxAttribute(node.parent)) display(node, 'jsx:expression', 'direct');
+    if (ts.isJsxAttribute(node)) {
+      const attr = attributeKind(node);
+      if (attr) display(node.initializer, attr.kind, attr.confidence);
+    }
+    if (ts.isCallExpression(node)) {
+      const kind = callKind(node);
+      const first = node.arguments[0];
+      if (kind === 'toast') display(first, 'toast', 'direct');
+      if (kind === 'confirm' && first && ts.isObjectLiteralExpression(first)) {
+        for (const property of first.properties) {
+          if (ts.isPropertyAssignment(property) && confirmFields.has(named(property.name))) display(property.initializer, `confirm:${named(property.name)}`, 'direct');
+        }
+      }
+    }
+    ts.forEachChild(node, visit);
+  });
+  ts.forEachChild(file, function record(node) {
+    if (literal(node)) skip(node, protectedReason(node) ?? 'non-display-or-unresolved');
+    ts.forEachChild(node, record);
+  });
+}
+
+function convert(candidates) {
+  const list = [...new Set(candidates.flatMap(c => c.parts.flatMap(p => p.text && han.test(p.text) ? [p.text] : [])))];
+  const result = spawnSync(process.env.UI_COPY_PYTHON || 'python', [join(here, 'ui-copy-opencc.py')], {
+    input: JSON.stringify(list), encoding: 'utf8', maxBuffer: 32 * 1024 * 1024, timeout: 60_000,
+  });
+  if (result.error || result.status !== 0) throw new Error(`OpenCC 批次轉換失敗：${result.error ?? result.stderr.trim()}`);
+  const { texts, ...converter } = JSON.parse(result.stdout);
+  if (texts.length !== list.length || texts.some(text => typeof text !== 'string')) throw new Error('OpenCC 回傳筆數或格式不符');
+  const translated = new Map(list.map((text, i) => [text, texts[i]]));
+  const taiwan = text => text.replaceAll('手賬', '手帳').replaceAll('賬號', '帳號');
+  for (const candidate of candidates) {
+    candidate.parts = candidate.parts.map(p => Object.hasOwn(p, 'text') ? { ...p, opencc: translated.get(p.text) ?? p.text, suggested: taiwan(translated.get(p.text) ?? p.text) } : p);
+    candidate.original = candidate.parts.map(p => p.text ?? p.interpolation).join('');
+    candidate.opencc = candidate.parts.map(p => p.opencc ?? p.interpolation).join('');
+    candidate.suggested = candidate.parts.map(p => p.suggested ?? p.interpolation).join('');
+    candidate.changed = candidate.original !== candidate.suggested;
+  }
+  return converter;
+}
+
+function gate(candidates, baselinePath) {
+  const { rules } = JSON.parse(readFileSync(join(here, 'ui-copy-policy.json'), 'utf8'));
+  const findings = [];
+  for (const candidate of candidates) {
+    if (candidate.confidence !== 'direct') continue;
+    const { path, kind, line, column, parts } = candidate;
+    // Match literal runs only; never match across or inside interpolation.
+    const original = parts.map(p => p.text ?? p.interpolation).join('').replaceAll('\r\n', '\n');
+    for (const rule of rules) {
+      const terms = rule.terms.filter(term => parts.some(p => p.text?.includes(term)));
+      if (terms.length) findings.push({ path, kind, line, column, original, rule: rule.id, terms, preferred: rule.preferred });
+    }
+  }
+  const budget = new Map();
+  const keyFor = f => JSON.stringify([f.path, f.kind, f.rule, f.original]);
+  if (baselinePath) {
+    const baseline = JSON.parse(readFileSync(baselinePath, 'utf8'));
+    if (baseline.schemaVersion !== 1 || baseline.mode !== 'check' || baseline.baseline !== null || !Array.isArray(baseline.violations)) throw new Error('基準必須是未套用其他基準的 --check JSON 報告');
+    for (const f of baseline.violations) {
+      if (![f.path, f.kind, f.rule, f.original].every(s => typeof s === 'string' && s.length)) throw new Error('基準含無效的違規項目');
+      const key = keyFor(f);
+      budget.set(key, (budget.get(key) ?? 0) + 1);
+    }
+  }
+  const violations = findings.filter(f => {
+    const key = keyFor(f);
+    const allowed = budget.get(key) ?? 0;
+    if (!allowed) return true;
+    budget.set(key, allowed - 1);
+    return false;
+  });
+  return { violations, allowed: findings.length - violations.length };
+}
+
+function main() {
+  const { values } = parseArgs({ options: { root: { type: 'string' }, check: { type: 'boolean' }, baseline: { type: 'string' } } });
+  if (values.baseline && !values.check) throw new Error('--baseline 必須和 --check 一起使用');
+  const root = realpathSync(values.root ?? join(here, '..'));
+  if (!statSync(root).isDirectory()) throw new Error('掃描根目錄不是資料夾');
+  const files = discover(root);
+  const parseFiles = [];
+  const scannedFiles = [];
+  const skippedFiles = [];
+  for (const path of files) {
+    const reason = classifyFile(path);
+    if (reason) skippedFiles.push({ path, reason });
+    else parseFiles.push(path);
+  }
+  if (!parseFiles.length) throw new Error('找不到掃描範圍內的來源檔');
+  const ts = require(process.env.UI_COPY_TYPESCRIPT ? resolve(process.env.UI_COPY_TYPESCRIPT) : 'typescript');
+  const options = { allowJs: true, noResolve: true, noLib: true, jsx: ts.JsxEmit.Preserve };
+  const host = ts.createCompilerHost(options, true);
+  // The default TS reader strips the BOM, shifting every reported offset by 1.
+  host.readFile = path => readFileSync(path, 'utf8');
+  const program = ts.createProgram(parseFiles.map(path => join(root, path)), options, host);
+  const results = { candidates: [], skippedNodes: [] };
+  const checker = program.getTypeChecker();
+  for (const path of parseFiles) {
+    const file = program.getSourceFile(join(root, path));
+    if (!file) throw new Error(`無法讀取來源：${path}`);
+    if (file.parseDiagnostics.length) throw new Error(`無法解析來源：${path}：${ts.flattenDiagnosticMessageText(file.parseDiagnostics[0].messageText, ' ')}`);
+    if (file.statements.some(n => (ts.isImportDeclaration(n) || ts.isExportDeclaration(n)) && n.moduleSpecifier && ts.isStringLiteral(n.moduleSpecifier) && memoryModule.test(n.moduleSpecifier.text))) {
+      skippedFiles.push({ path, reason: 'shared-with-native-memory' });
+      continue;
+    }
+    scannedFiles.push(path);
+    scanFile(ts, file, path, results, checker);
+  }
+  if (!scannedFiles.length) throw new Error('所有來源檔都已排除，掃描沒有涵蓋任何檔案');
+  const compare = (a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : a.start - b.start;
+  results.candidates.sort(compare);
+  results.skippedNodes.sort(compare);
+  skippedFiles.sort(compare);
+  const header = { schemaVersion: 1, root, typescript: ts.version };
+  if (values.check) {
+    const { violations, allowed } = gate(results.candidates, values.baseline);
+    process.stdout.write(`${JSON.stringify({ ...header, mode: 'check', baseline: values.baseline ? resolve(values.baseline) : null, scannedFiles: scannedFiles.length, allowed, violations }, null, 2)}\n`);
+    process.exitCode = violations.length ? 1 : 0;
+    return;
+  }
+  const converter = convert(results.candidates);
+  const tally = entries => entries.reduce((counts, entry) => (counts[entry.reason] = (counts[entry.reason] ?? 0) + 1, counts), {});
+  const summary = {
+    scannedFiles: scannedFiles.length, skippedFiles: tally(skippedFiles), skippedNodes: tally(results.skippedNodes),
+    candidates: results.candidates.length, changed: results.candidates.filter(c => c.changed).length,
+  };
+  process.stdout.write(`${JSON.stringify({ ...header, mode: 'dry-run', converter, summary, scannedFiles, skippedFiles, ...results }, null, 2)}\n`);
+}
+
+try {
+  main();
+} catch (error) {
+  process.stderr.write(`UI 文案掃描失敗：${error.message}\n`);
+  process.exitCode = 2;
+}

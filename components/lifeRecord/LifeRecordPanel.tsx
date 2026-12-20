@@ -761,7 +761,7 @@ const LifeRecordPanel: React.FC<LifeRecordPanelProps> = ({
     if (!loaded) {
         return (
             <div className="py-16 text-center text-xs" style={{ color: 'var(--lf-muted)' }}>
-                {loadFailed ? <button type="button" onClick={loadDiary}>生活記錄讀取失敗 · 點此重試</button> : '✦ 正在翻開手賬頁… ✦'}
+                {loadFailed ? <button type="button" onClick={loadDiary}>生活記錄讀取失敗 · 點此重試</button> : '✦ 正在翻開手帳頁… ✦'}
             </div>
         );
     }
@@ -843,7 +843,7 @@ const LifeRecordPanel: React.FC<LifeRecordPanelProps> = ({
                         className="text-[10.5px] px-2 py-0.5 rounded-full font-semibold tabular-nums whitespace-nowrap"
                         style={{ background: 'var(--lf-chip-bg)', color: 'var(--lf-crimson)' }}
                     >
-                        {dayOpenTodoCount > 0 ? `${dayOpenTodoCount} 項待辦` : (dayAllTodos.length > 0 ? '全部達成 ✓' : '輕手賬')}
+                        {dayOpenTodoCount > 0 ? `${dayOpenTodoCount} 項待辦` : (dayAllTodos.length > 0 ? '全部達成 ✓' : '輕手帳')}
                     </span>
                     {asHero && !hiddenModules.includes('period') && periodStatus.inPeriod && (
                         <button

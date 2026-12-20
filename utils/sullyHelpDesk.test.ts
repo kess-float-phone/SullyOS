@@ -258,8 +258,8 @@ it('shows Taiwan Traditional release labels and memory help without changing rel
         expect(host.textContent).toContain('檢視原文範圍／設定閱讀起點');
         expect(host.textContent).not.toContain('不开全自动，怎样手动整理？');
         await act(async () => buttons().find(button => button.textContent?.trim() === '更新日誌')!.click());
-        expect(host.textContent).toContain('2026 年 11 月 24 日 · 主动消息 2.0 · 同一个人');
-        expect(host.textContent).toContain('情绪 buff 也接入 Instant Push');
+        expect(host.textContent).toContain('2026 年 11 月 24 日 · 主動訊息 2.0 · 同一個人');
+        expect(host.textContent).toContain('情緒 buff 也接入 Instant Push');
         const house = buttons().find(button => button.textContent?.includes('3D 家園測試版 · 住進同一個日常'));
         expect(house?.textContent).toContain('面對面聊天會帶入先前的對話');
         await act(async () => house!.click());

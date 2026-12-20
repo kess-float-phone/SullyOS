@@ -1249,7 +1249,7 @@ const CompanionHome: React.FC = () => {
     addToast(
       quality === 'hd'
         ? '模型已切到高清 4K；首次切换会建立独立运行缓存'
-        : '模型已切回默认轻量 2K；更省内存、更不易闪退',
+        : '模型已切回預設的輕量 2K，較省記憶體且較不容易當機',
       quality === 'hd' ? 'info' : 'success',
     );
   };

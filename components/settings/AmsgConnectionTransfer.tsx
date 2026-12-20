@@ -93,45 +93,45 @@ export default function AmsgConnectionTransfer({ config, onApply, receive = fals
       const checked = parseAmsgConnectionCode(createAmsgConnectionCode(preview));
       await verifyAmsgConnection(checked, { useRelay: config.useRelay, relayToken: config.relayToken });
       await onApply(checked);
-      setCode(''); setToken(''); setPreview(null); setMode(null); setNotice('已接回原後台。請到「通知與設備」檢查這台設備的通知。');
+      setCode(''); setToken(''); setPreview(null); setMode(null); setNotice('已接回原後台。請到「通知與設備」檢查這台裝置的通知。');
     } catch (e) { setError(e instanceof Error ? e.message : '連線失敗，請重試。'); }
     finally { setBusy(false); }
   };
   return <section ref={section} className="amsg-transfer">
     {!receive && <>
-      <h3>在另一台設備使用</h3>
+      <h3>在另一台裝置使用</h3>
       <p className="amsg-caption">只遷移後台連線，無須匯出聊天記錄。</p>
       <div className="amsg-action-list">
-        <button type="button" disabled={busy || !config.initializedAt} onClick={() => { setMode('send'); setError(''); }}><span>給新設備一份連線碼<small>在當前設備生成</small></span><span aria-hidden>↗</span></button>
-        <button type="button" disabled={busy} onClick={() => { setMode('receive'); setExportCode(''); setError(''); }}><span>接入已有後台<small>在新設備貼上連線碼</small></span><span aria-hidden>→</span></button>
+        <button type="button" disabled={busy || !config.initializedAt} onClick={() => { setMode('send'); setError(''); }}><span>給新裝置一份連線碼<small>在目前裝置產生</small></span><span aria-hidden>↗</span></button>
+        <button type="button" disabled={busy} onClick={() => { setMode('receive'); setExportCode(''); setError(''); }}><span>接入已有後台<small>在新裝置貼上連線碼</small></span><span aria-hidden>→</span></button>
       </div>
     </>}
     {mode === 'send' && <div className="amsg-transfer-form">
-      <p>連線碼包含後台地址、密鑰和原使用者身份，拿到它就能訪問你的後台。請只傳給自己的設備。</p>
+      <p>連線碼包含後台地址、密鑰和原使用者身份，拿到它就能存取你的後台。請只傳給自己的裝置。</p>
       <button type="button" className="amsg-button-primary" onClick={() => {
         try { setExportCode(createAmsgConnectionCode(config)); setError(''); } catch (e) { setError((e as Error).message); }
       }}>生成連線碼</button>
       {exportCode && <><textarea aria-label="本機連線碼" readOnly value={exportCode} rows={3} spellCheck={false} />
         <button type="button" className="amsg-button-secondary" onClick={async () => {
-          try { await navigator.clipboard.writeText(exportCode); setNotice('連線碼已複製，請在新設備的「換設備／接回已有後台」中貼上。'); }
+          try { await navigator.clipboard.writeText(exportCode); setNotice('連線碼已複製，請在新裝置的「換設備／接回已有後台」中貼上。'); }
           catch { setError('無法自動複製，請長按上方連線碼全選複製。'); }
         }}>複製連線碼</button><button type="button" className="amsg-text-button" onClick={() => setExportCode('')}>隱藏連線碼</button></>}
     </div>}
     {mode === 'receive' && <div className="amsg-transfer-form">
       {((!found?.length && intent === 'connect') || recovering) && <div ref={codeForm} className="amsg-transfer-form">
       <h3>接回原來的後台</h3>
-      <p>在原設備的「後台管理 › 換機與遷移」生成連線碼，貼上到這裡。</p>
+      <p>在原裝置的「後台管理 › 換機與遷移」生成連線碼，貼上到這裡。</p>
       <ApiTextarea aria-label="貼上連線碼" placeholder="SULLY-AMSG2:…" value={code} rows={3} disabled={busy} onChange={e => { setCode(e.target.value); setPreview(null); setError(''); }} />
       {!preview ? <button type="button" className="amsg-button-primary" disabled={busy || !code.trim()} onClick={() => {
         try { setPreview(parseAmsgConnectionCode(code)); setError(''); } catch (e) { setError((e as Error).message); }
       }}>讀取連線碼</button> : <div className="amsg-connection-preview">
         <span className="amsg-eyebrow">即將連線</span><strong className="break-all">{preview.workerUrl.replace(/^https:\/\//, '')}</strong>
-        <label>後台地址（可換成自己的域名）<ApiInput type="url" value={preview.workerUrl} disabled={busy} onChange={e => setPreview({ ...preview, workerUrl: e.target.value })} /></label>
-        <p>會沿用原使用者身份和雲端任務。這台設備登記通知後會替換原設備的通知接收位置，原設備仍可重新登記。</p>
-        <p>連線碼不包含角色和聊天記錄；沒有原角色的設備不能自動恢復它們。需要完整接續聊天時，請恢復個人備份。</p>
+        <label>後台地址（可換成自己的網域）<ApiInput type="url" value={preview.workerUrl} disabled={busy} onChange={e => setPreview({ ...preview, workerUrl: e.target.value })} /></label>
+        <p>會沿用原使用者身份和雲端任務。這台裝置登記通知後會替換原裝置的通知接收位置，原裝置仍可重新登記。</p>
+        <p>連線碼不包含角色和聊天記錄；沒有原角色的裝置不能自動恢復它們。需要完整接續聊天時，請恢復個人備份。</p>
         <button type="button" className="amsg-button-primary" disabled={busy} onClick={() => {
           try { parseAmsgConnectionCode(createAmsgConnectionCode(preview)); void apply(); } catch (e) { setError((e as Error).message); }
-        }}>{busy ? '正在連線…' : '驗證並連線這台設備'}</button>
+        }}>{busy ? '正在連線…' : '驗證並連線這台裝置'}</button>
       </div>}
       {recovering && <button type="button" className="amsg-text-button" disabled={busy} onClick={() => { setRecovering(false); setPreview(null); setDiscoveryOpen(true); setFocusTarget('results'); }}>返回查找結果</button>}
       </div>}
@@ -143,7 +143,7 @@ export default function AmsgConnectionTransfer({ config, onApply, receive = fals
           {pendingRedeploy ? <div className="amsg-redeploy-confirm" aria-label="重新部署確認">
             <h4>重新部署 {pendingRedeploy.scriptName}？</h4>
             <p>先停止這個後台接收和執行新任務，等待舊任務結束，再換新密鑰和資料庫。首次等待約 31 分鐘，可以關閉頁面後回來繼續。</p>
-            <p className="amsg-caption">舊資料庫和本機聊天保留，舊設備需要重新連線。已經發出的通知可能晚到；其他獨立部署的後台不會被停用。</p>
+            <p className="amsg-caption">舊資料庫和本機聊天保留，舊裝置需要重新連線。已經發出的通知可能晚到；其他獨立部署的後台不會被停用。</p>
             <p className="amsg-caption">使用這個後台的所有使用者空間都會受影響。角色設定保留，部署後繼續檢查通知和角色開關。</p>
             <button type="button" className="amsg-button-primary" disabled={busy} onClick={async () => {
               if (!onRedeploy || !token) return;
@@ -164,23 +164,23 @@ export default function AmsgConnectionTransfer({ config, onApply, receive = fals
           <p className="amsg-caption">Token 僅在本次頁面內使用，退出後清除。</p>
         </div> : <>
         <div className="amsg-transfer-form">
-          {automaticDiscovery && <p className="amsg-caption">檢測到已有部署，已為你轉到查找，並帶入剛才填寫的 Token。</p>}
-          <p>查找這枚 Token 有權限訪問的後台。此操作只讀取部署資訊，不會重新安裝或清空資料。</p>
+          {automaticDiscovery && <p className="amsg-caption">偵測到已有部署，已為你轉到查找，並帶入剛才填寫的 Token。</p>}
+          <p>查找這枚 Token 有權限存取的後台。此操作只讀取部署資訊，不會重新安裝或清空資料。</p>
           <label>Cloudflare API Token<ApiSecretInput value={token} disabled={busy} onApply={next => { setToken(next); setFound(null); setWarnings([]); }} placeholder="貼上 Cloudflare API Token" /></label>
           <label>Worker 名稱<ApiInput value={scriptName} disabled={busy} onChange={e => { setScriptName(e.target.value); setFound(null); setWarnings([]); }} /></label>
           <p className="amsg-caption">一鍵部署預設是 sullyos-amsg。Token 經當前網路代理查詢 Cloudflare，本頁不儲存。</p>
           <button type="button" className="amsg-button-secondary" disabled={busy || !token.trim()} onClick={() => void find(token, scriptName)}>{busy ? '正在查找…' : '查找已有後台'}</button>
           {found && <div role="status" className="amsg-discovery-results">
             <h4>{found.length ? `找到 ${found.length} 個已有後台` : '沒有找到可確認的後台'}</h4>
-            {found.map(item => <div key={item.account.id}><strong>{item.account.name} · {item.scriptName}</strong>{item.urls.length ? item.urls.map(url => <p key={url} className="break-all">{url}</p>) : <p>已找到部署，訪問地址請從原設備的連線碼獲取。</p>}</div>)}
-            <p>{found.length ? '接下來：在原設備複製連線碼，或恢復包含後端連線的個人備份。Cloudflare 不返回已儲存的密鑰，Token 本身不能恢復原使用者身份。' : '請確認 Token 的帳號範圍、Worker 名稱和讀取權限。沒有找到並不代表原後台已刪除。'}</p>
+            {found.map(item => <div key={item.account.id}><strong>{item.account.name} · {item.scriptName}</strong>{item.urls.length ? item.urls.map(url => <p key={url} className="break-all">{url}</p>) : <p>已找到部署，存取網址請從原裝置的連線碼取得。</p>}</div>)}
+            <p>{found.length ? '接下來：在原裝置複製連線碼，或恢復包含後端連線的個人備份。Cloudflare 不返回已儲存的密鑰，Token 本身不能恢復原使用者身份。' : '請確認 Token 的帳號範圍、Worker 名稱和讀取權限。沒有找到並不代表原後台已刪除。'}</p>
           </div>}
         </div>
         </>}
         {discoveryError && <p role="alert" className="amsg-form-error">{discoveryError}</p>}
         {warnings.map(warning => <p key={warning} role="status">{warning}</p>)}
       </details>}
-      {intent === 'connect' && (!found?.length || recovering) && <details className="amsg-disclosure amsg-details"><summary>原設備不在身邊，或已經匯入備份<AmsgIcon name="chevron" className="amsg-details-chevron ml-auto" /></summary><p>個人備份匯出時需勾選「包含主動訊息 2.0 的後端連線」，恢復時同意恢復連線。如果沒帶上，可回原設備複製連線碼。只憑 Token 和地址無法恢復舊密鑰；沒有連線碼、原設備或帶連線的備份時，可選擇重新部署。</p>{onRestoreBackup && <button type="button" className="amsg-button-secondary" disabled={busy} onClick={onRestoreBackup}>從備份恢復</button>}<p>「遷入獨立使用者」會保留目的地的後台連線，不接續來源任務。</p></details>}
+      {intent === 'connect' && (!found?.length || recovering) && <details className="amsg-disclosure amsg-details"><summary>原裝置不在身邊，或已經匯入備份<AmsgIcon name="chevron" className="amsg-details-chevron ml-auto" /></summary><p>個人備份匯出時需勾選「包含主動訊息 2.0 的後端連線」，恢復時同意恢復連線。如果沒帶上，可回原裝置複製連線碼。只憑 Token 和地址無法恢復舊密鑰；沒有連線碼、原裝置或帶連線的備份時，可選擇重新部署。</p>{onRestoreBackup && <button type="button" className="amsg-button-secondary" disabled={busy} onClick={onRestoreBackup}>從備份恢復</button>}<p>「遷入獨立使用者」會保留目的地的後台連線，不接續來源任務。</p></details>}
     </div>}
     {error && <p role="alert" className="amsg-form-error">{error}</p>}
     {notice && <p role="status" className="amsg-form-notice">{notice}</p>}

@@ -28,6 +28,10 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Test the UI vocabulary guard
+        run: node --test --test-name-pattern='CI 門檻' test/ui-copy-scan.test.mjs
+      - name: Check Taiwan Traditional UI vocabulary
+        run: node scripts/ui-copy-scan.mjs --check
       - name: Run tests (JSON report)
         run: pnpm exec vitest run --reporter=json --outputFile=test-results.json > test-output.log 2>&1 || echo "vitest exited non-zero; see test-output.log"
       - name: Show report head (debug)

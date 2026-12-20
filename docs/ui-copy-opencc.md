@@ -1,0 +1,35 @@
+# 台灣繁體 UI 文案：OpenCC 乾跑與回歸門檻
+
+掃描器只讀原始碼、輸出 JSON 到 stdout；沒有寫回模式，不啟動 App，也不讀取執行時資料、不連線。乾跑建議不是改動許可，不能把報告當取代清單。審閱時先確認文案只由 UI 顯示，以及不與提示詞、資料契約、測試假資料、使用者內容或原生記憶共用；有疑問就保留原文。
+
+## 使用方式
+
+在工作樹根目錄執行。需要 Node.js 18.11+ 和專案的 TypeScript（由 `pnpm install --frozen-lockfile` 安裝）；只有乾跑和合成測試會用 Python/OpenCC。請在獨立 Python 環境安裝 `python -m pip install OpenCC==1.4.2`。`UI_COPY_TYPESCRIPT` 可指定 TypeScript 模組的絕對路徑；`UI_COPY_PYTHON` 可指定 Python 執行檔。工具不會自行安裝套件。
+
+```sh
+node scripts/ui-copy-scan.mjs > "$TMPDIR/ui-copy-dry-run.json"
+node --test test/ui-copy-scan.test.mjs
+```
+
+`--root <目錄>` 可掃描另一份工作樹或合成資料。報告逐筆提供相對路徑、起訖位置（`start`、`end` 為 UTF-16 索引，不含 `end`；`line`、`column` 從 1 起算）、原始切片 `source`、顯示文字 `original`、OpenCC 原結果 `opencc` 及台灣覆寫後的 `suggested`。`changed: true` 可篩出待審項目。`direct` 表示命中結構規則，不代表已證明無其他用途；`review` 是用途可能不明的自訂元件屬性。略過的檔案或含漢字節點只記位置及原因，不複製被排除的原文。
+
+OpenCC 在同一個本機 Python 程序中以 `s2twp.json` 轉換去重後的靜態文字片段；JS 模板的 `${…}` 原樣保留、整段不送入 OpenCC，也不比對門檻詞組。掃描器另將 `手賬` 改為 `手帳`、`賬號` 改為 `帳號`。例如 `默认账号 → 預設賬號 → 預設帳號`、`视频通话 → 視訊通話`。建議是顯示文字，不是可直接貼回 JSX/JS 的原始碼；換行、跳脫字元、HTML 實體、品牌及上下文都要人工確認。
+
+## CI 回歸門檻
+
+```sh
+node scripts/ui-copy-scan.mjs --check
+node scripts/ui-copy-scan.mjs --check --baseline "$TMPDIR/ui-copy-base.json"
+```
+
+`--check` 不需要 Python/OpenCC，只對 `direct` 候選套用 [`ui-copy-policy.json`](../scripts/ui-copy-policy.json) 的明確詞組；未知或有語境歧義的字不設為硬性門檻。退出碼 `0` 表示無違規，`1` 表示有違規，`2` 表示工具或設定錯誤。擴充規則前應審核詞組，並加正、負測試。
+
+PR 工作流程會先執行不依賴 OpenCC 的門檻規格測試，再掃描整個工作樹。目前不使用例外基準。涵蓋乾跑與 OpenCC 轉換的測試仍需在安裝此套件的環境執行。
+
+過渡期間，可使用同一版掃描器對受信任的基準工作樹執行 `node scripts/ui-copy-scan.mjs --check --root /可信任的基準工作樹 > "$TMPDIR/ui-copy-base.json"`。基準含既有問題時會回傳 `1`，但仍輸出有效 JSON；若回傳 `2` 不得繼續。比對以同一檔案、同一類文案、同一規則及同一原文逐筆扣除既有數量，不把同一詞組在其他位置全面放行，也不以固定行號造成重排誤報。相同文案在同檔同類位置互換仍無法區分。CI 應使用受保護基準或人工審核過的例外清單，不可用待檢分支自行重建基準來消除違規。清完既有問題即可不用基準。
+
+## 覆蓋範圍
+
+- 批次掃描 `apps/`、`components/`、`context/`、`features/`、`hooks/`、`utils/` 及根目錄入口的 JS/TS/JSX/TSX。抽取回傳 JSX 的文字、簡單條件分支、常見顯示／無障礙屬性，以及從 `useOS`／`useConfirmDialog` 解構的 `addToast` 首參數、`requestConfirm` 的 `title`、`message`、`confirmText`、`cancelText`。支援解構別名，未解析或被區域變數遮蔽的同名函式不收。未指定 `value` 的 `<option>` 文字同時是資料值，不收。
+- 略過測試、假模型及 fixture、預設資料、原生平台、提示詞檔、原生記憶檔、明確匯入／轉匯出記憶模組的整個共用檔，以及已辨識為記憶／提示詞的區塊或文案。埋點、比較值、表單值、資料鍵、未知用途與動態內容不轉。掃描以檔案系統為準，不追蹤符號連結，不依賴 Git 或網路。
+- 不做跨檔資料流分析或完整 JSX 資料流追蹤。未涵蓋 HTML 文件、DOM 賦值、字典／常數引用、行內 HTML、原生 UI、未登記的 UI 包裝函式或外部套件。對間接共用依賴、同一 render 輸出又被用作資料、名稱無法辨識的原生記憶功能，不能以 AST 候選當安全證明。靜態詞組不等同完整台灣用語或簡繁檢測；OpenCC 沒有提出改動也不代表文案已符合台灣用語。

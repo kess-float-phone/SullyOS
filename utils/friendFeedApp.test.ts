@@ -934,7 +934,7 @@ it.each(['island','moments','insta','journal','weibo','twitter'] as const)('open
         await click(host,'寫評論');expect(host.querySelector('textarea')).not.toBeNull();await click(host,'取消');
         expect(host.querySelector('.ff-post-detail')).not.toBeNull();await click(host,'回到上一頁');
     }
-    await click(host,theme==='twitter'?'回复':'評論');await click(host,'重新整理評論區');expect(refreshFriendFeed).toHaveBeenCalledTimes(1);
+    await click(host,theme==='twitter'?'回覆':'評論');await click(host,'重新整理評論區');expect(refreshFriendFeed).toHaveBeenCalledTimes(1);
     expect(vi.mocked(refreshFriendFeed).mock.calls[0][5]).toBeTruthy();
 });
 

@@ -591,7 +591,7 @@ const Appearance: React.FC = () => {
       trackEvent('切换桌面陪伴形象来源', {
           来源: source === 'model' ? '动态模型' : source === 'upload' ? '静态图片' : '见面立绘',
       });
-      addToast(source === 'model' ? '桌面已使用动态模型' : source === 'date' ? '已沿用見面模式立繪' : '已使用匯入圖片', 'success');
+      addToast(source === 'model' ? '桌面已使用動態模型' : source === 'date' ? '已沿用見面模式立繪' : '已使用匯入圖片', 'success');
   };
 
   const handleCompanionPortraitUpload = async (file: File) => {
@@ -740,7 +740,7 @@ const Appearance: React.FC = () => {
     try {
       const dataUrl = await processImage(file, { maxWidth: 400, quality: 0.85 });
       addDecoration(dataUrl, 'image');
-      addToast('装饰已添加', 'success');
+      addToast('裝飾已新增', 'success');
     } catch (e: any) {
       addToast(e.message, 'error');
     }
@@ -782,11 +782,11 @@ const Appearance: React.FC = () => {
 
   const handleLockWallpaperUpload = async (file: File) => {
       try {
-          addToast('正在处理锁屏壁纸 (原画质)...', 'info');
+          addToast('正在處理鎖定畫面桌布 (原畫質)...', 'info');
           const blob = await processImageToBlob(file, { skipCompression: true });
           const ref = await putImageBlob(blob);
           await updateTheme({ lockWallpaper: ref });
-          addToast('锁屏壁纸更新成功', 'success');
+          addToast('鎖定畫面桌布更新成功', 'success');
       } catch (e: any) {
           addToast(e.message, 'error');
       }
@@ -812,13 +812,13 @@ const Appearance: React.FC = () => {
           const ref = await putImageBlob(blob);
           const current = theme.launcherWidgets || {};
           updateTheme({ launcherWidgets: { ...current, [activeWidgetSlot]: ref } });
-          addToast('小组件已更新', 'success');
+          addToast('小元件已更新', 'success');
       } catch (e: any) {
           addToast(e.message, 'error');
       }
   };
 
-  const removeWidget = async (slot: string, label = '小组件') => {
+  const removeWidget = async (slot: string, label = '小元件') => {
       const ok = await requestConfirm({
           title: `移除${label}？`,
           message: `將從桌面移除該${label}圖片，之後可以隨時重新上傳。`,
@@ -844,7 +844,7 @@ const Appearance: React.FC = () => {
           const font = await importFontFile(file);
           await updateTheme({ customFont: font.id });
           setFontLibraryVersion(version => version + 1);
-          addToast('系统字体已更新', 'success');
+          addToast('系統字型已更新', 'success');
       } catch (err) {
           addToast(err instanceof Error ? err.message : '字型載入失敗', 'error');
       }
@@ -1432,22 +1432,22 @@ const Appearance: React.FC = () => {
                 {/* Lock Screen Wallpaper Section */}
                 <section className="bg-white rounded-3xl p-5 shadow-sm border border-slate-100">
                     <div className="flex items-center justify-between mb-1">
-                        <h2 className="text-sm font-bold text-slate-400 uppercase tracking-widest">鎖屏桌布</h2>
+                        <h2 className="text-sm font-bold text-slate-400 uppercase tracking-widest">鎖定畫面桌布</h2>
                         <span className="text-[9px] px-2 py-0.5 rounded-full bg-stone-100 text-stone-500 font-bold">
                             {theme.lockWallpaper ? '獨立設定' : '跟隨桌面'}
                         </span>
                     </div>
-                    <p className="text-[10px] text-slate-400 mb-4">單獨設定鎖屏畫面，不會修改桌面桌布。</p>
+                    <p className="text-[10px] text-slate-400 mb-4">單獨設定鎖定畫面，不會修改桌面桌布。</p>
                     <LongPressArea
                         className="aspect-[9/16] w-1/2 mx-auto bg-slate-100 rounded-2xl overflow-hidden relative shadow-inner mb-4 group cursor-pointer"
                         onClick={() => lockWallpaperInputRef.current?.click()}
                         onLongPress={async () => {
                             if (!theme.lockWallpaper) {
-                                addToast('锁屏当前已跟随桌面壁纸', 'info');
+                                addToast('鎖定畫面目前已跟隨桌面桌布', 'info');
                                 return;
                             }
                             await updateTheme({ lockWallpaper: undefined });
-                            addToast('锁屏已恢复跟随桌面壁纸', 'success');
+                            addToast('鎖定畫面已恢復跟隨桌面桌布', 'success');
                         }}
                     >
                         <div
@@ -1463,7 +1463,7 @@ const Appearance: React.FC = () => {
                             }}
                         />
                         <div className="absolute inset-0 bg-black/30 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                            <span className="text-white text-xs font-bold bg-black/20 px-3 py-1 rounded-full backdrop-blur-md">更換鎖屏</span>
+                            <span className="text-white text-xs font-bold bg-black/20 px-3 py-1 rounded-full backdrop-blur-md">更換鎖定畫面</span>
                         </div>
                     </LongPressArea>
                     <input
@@ -1484,7 +1484,7 @@ const Appearance: React.FC = () => {
                             value={lockWallpaperUrl}
                             onChange={e => setLockWallpaperUrl(e.target.value)}
                             onKeyDown={e => { if (e.key === 'Enter') applyLockWallpaperUrl(); }}
-                            placeholder="输入锁屏图片地址 (https://...)"
+                            placeholder="輸入鎖定畫面圖片網址 (https://...)"
                             className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-xs outline-none focus:border-primary transition-all"
                         />
                         <button
@@ -1492,7 +1492,7 @@ const Appearance: React.FC = () => {
                             disabled={!lockWallpaperUrl.trim()}
                             className="w-full py-2 bg-primary text-white font-bold text-xs rounded-xl shadow-md active:scale-95 transition-transform disabled:opacity-40 disabled:active:scale-100"
                         >
-                            應用網路鎖屏桌布
+                            套用網路鎖定畫面桌布
                         </button>
                     </div>
                 <BootAnimationSettings theme={theme} updateTheme={updateTheme} />
@@ -1513,8 +1513,8 @@ const Appearance: React.FC = () => {
                                         className={`flex-1 aspect-square rounded-xl overflow-hidden relative cursor-pointer transition-transform active:scale-95 ${img ? 'shadow-sm' : 'border-2 border-dashed border-slate-200 bg-white flex items-center justify-center'}`}
                                         onClick={() => { setActiveWidgetSlot(slot); widgetInputRef.current?.click(); }}
                                         onLongPress={async () => {
-                                            if (img && await removeWidget(slot, '小组件图片')) {
-                                                addToast('已移除小组件', 'success');
+                                            if (img && await removeWidget(slot, '小元件圖片')) {
+                                                addToast('已移除小元件', 'success');
                                             }
                                         }}
                                     >
@@ -1543,8 +1543,8 @@ const Appearance: React.FC = () => {
                                     className={`w-full h-20 rounded-xl overflow-hidden relative cursor-pointer transition-transform active:scale-[0.98] ${img ? 'shadow-sm' : 'border-2 border-dashed border-slate-200 bg-white flex items-center justify-center'}`}
                                     onClick={() => { setActiveWidgetSlot(slot); widgetInputRef.current?.click(); }}
                                     onLongPress={async () => {
-                                        if (img && await removeWidget(slot, '桌面横幅')) {
-                                            addToast('已移除横幅', 'success');
+                                        if (img && await removeWidget(slot, '桌面橫幅')) {
+                                            addToast('已移除橫幅', 'success');
                                         }
                                     }}
                                 >

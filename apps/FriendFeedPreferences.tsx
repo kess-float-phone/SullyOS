@@ -49,7 +49,7 @@ export default function FriendFeedPreferences({value, onChange, disabled, embedd
         <label className="ff-toggle-row"><span>顯示首頁封面<small>收起後直接閱讀動態</small></span><input type="checkbox" checked={value.showCover} disabled={disabled}
             onChange={e => change({showCover: e.target.checked})}/></label>
         <div className="friend-feed-layout-preview" aria-label="排版預覽"><small>排版預覽</small>
-            <article className="friend-feed-post"><div className="friend-feed-post-heading"><span className="friend-feed-avatar">友</span><div><strong>一位朋友</strong><time>刚刚</time></div></div>
+            <article className="friend-feed-post"><div className="friend-feed-post-heading"><span className="friend-feed-avatar">友</span><div><strong>一位朋友</strong><time>剛剛</time></div></div>
                 <p className="friend-feed-post-body">今天的咖啡，終於沒有煮糊。<br/>誰要來嘗第一口？</p>
                 <div className="friend-feed-comments"><p><strong>另一個朋友</strong>：杯子已經準備好了。</p></div>
             </article>

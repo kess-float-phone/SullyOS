@@ -76,7 +76,7 @@ export function ThreadsSettings({workerUrl, workerToken}: {workerUrl: string; wo
     const oauthLink = (account: ThreadsAccount) => oauth?.account === account &&
         <a className="ff-setting-button ff-setting-primary" href={oauth.url} target="_blank" rel="noopener noreferrer">前往 Threads 授權</a>;
     const disconnectButtons = (account: ThreadsAccount) => confirmDisconnect === account ? <>
-        <p>斷開後會停止使用此授權，不會刪除已保存的本機資料。</p>
+        <p>斷開後會停止使用此授權，不會刪除已儲存的本機資料。</p>
         <div className="ff-setting-actions">
             <button type="button" className={actionClass} disabled={busy} onClick={() => void disconnect(account)}>確認斷開連線</button>
             <button type="button" className="ff-setting-link" disabled={busy} onClick={() => setConfirmDisconnect(null)}>取消</button>

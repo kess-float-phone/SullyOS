@@ -376,7 +376,7 @@ const HandbookApp: React.FC = () => {
                                 HANDBOOK
                             </div>
                             <div className="text-[14px] font-bold" style={{ color: PAPER_TONES.ink }}>
-                                手賬
+                                手帳
                             </div>
                         </>
                     )}
