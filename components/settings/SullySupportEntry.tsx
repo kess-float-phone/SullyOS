@@ -14,7 +14,7 @@ export function SupportIcon({ name }: { name: 'back' | 'arrow' | 'heart' | 'down
 
 const SullySupportEntry = forwardRef<HTMLButtonElement, { onOpen: () => void }>(function SullySupportEntry({ onOpen }, ref) {
     return <div className="sully-support support-entry-wrap">
-        <button ref={ref} className="support-entry" type="button" onClick={onOpen} aria-label="打开打赏 Sully 页面">
+        <button ref={ref} className="support-entry" type="button" onClick={onOpen} aria-label="開啟打賞 Sully 頁面">
             <span className="gingham entry-gingham" aria-hidden="true" /><span className="paper-tape" aria-hidden="true" />
             <span className="entry-copy">
                 <span className="entry-kicker">SULLY-08 · SNACK STATION</span>

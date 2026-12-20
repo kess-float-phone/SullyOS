@@ -110,7 +110,7 @@ function ShareCardDialog({ options, card, onDone }: Props) {
         try {
             const canvas = renderShareCard(design, image);
             canvas.setAttribute('role', 'img');
-            canvas.setAttribute('aria-label', `${SHARE_KINDS[card.kind]}分享卡预览：${title}，作者 ${author || '未署名'}，使用限制 ${restrictions || '未注明'}`);
+            canvas.setAttribute('aria-label', `${SHARE_KINDS[card.kind]}分享卡預覽：${title}，作者 ${author || '未署名'}，使用限制 ${restrictions || '未註明'}`);
             preview.current?.replaceChildren(canvas); setRenderError('');
         } catch (e) { setRenderError((e as Error).message); }
     }, [title, author, restrictions, style, image, card.kind]);
@@ -146,7 +146,7 @@ function ShareCardDialog({ options, card, onDone }: Props) {
         }}>
         <header className="sully-share-header">
             <div><span className="sully-share-eyebrow">SullyOS·糯米機 / {SHARE_KINDS[card.kind]}</span><h2 id="sully-share-heading">製作分享圖片</h2></div>
-            <button type="button" className="sully-share-close" aria-label="关闭分享编辑器" disabled={busy} onClick={() => onDone('cancelled')}>×</button>
+            <button type="button" className="sully-share-close" aria-label="關閉分享編輯器" disabled={busy} onClick={() => onDone('cancelled')}>×</button>
         </header>
         <div className="sully-share-body">
             <section className="sully-share-preview-pane" aria-label="圖片預覽"><div ref={preview} className={`sully-share-preview sully-share-preview-${style}`} />

@@ -692,7 +692,7 @@ const CallApp: React.FC = () => {
         return;
       }
       const track = stream.getVideoTracks()[0];
-      if (!track) throw new Error('没有可用的视频轨道');
+      if (!track) throw new Error('沒有可用的視訊軌道');
       track.addEventListener('ended', () => {
         if (userCameraStreamRef.current === stream) stopUserCamera();
       }, { once: true });

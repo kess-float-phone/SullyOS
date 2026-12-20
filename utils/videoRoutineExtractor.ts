@@ -85,7 +85,7 @@ export function normalizeRoutinePayload(
     });
 
     if (moves.length === 0) {
-        throw new Error('未能从内容中整理出有效的跟练动作，请换一段更清晰的视频或补充文字说明');
+        throw new Error('未能從內容中整理出有效的跟練動作，請換一段更清晰的影片或補充文字說明');
     }
 
     const totalDurationSec = moves.reduce((sum, m) => sum + m.durationSec, 0);
@@ -116,7 +116,7 @@ function seekVideoFrame(video: HTMLVideoElement, timeSec: number): Promise<void>
             resolve();
         }, 2500);
         const onSeeked = () => { cleanup(); resolve(); };
-        const onError = () => { cleanup(); reject(new Error('视频抽帧解码失败，请确认浏览器支持该视频格式（推荐 MP4）')); };
+        const onError = () => { cleanup(); reject(new Error('影片抽幀解碼失敗，請確認瀏覽器支援該影片格式（建議 MP4）')); };
         const cleanup = () => {
             window.clearTimeout(timer);
             video.removeEventListener('seeked', onSeeked);
@@ -136,19 +136,19 @@ function loadOffscreenVideo(objectUrl: string): Promise<HTMLVideoElement> {
         video.preload = 'auto';
         const timer = window.setTimeout(() => {
             cleanup();
-            reject(new Error('读取本地视频超时，请尝试较短或常见 MP4 格式的视频'));
+            reject(new Error('讀取本機影片逾時，請嘗試較短或常見 MP4 格式的影片'));
         }, 12_000);
         const onLoaded = () => {
             cleanup();
             if (!video.videoWidth || !video.videoHeight || !Number.isFinite(video.duration) || video.duration <= 0) {
-                reject(new Error('无法读取该视频的画面或时长，请换用标准 MP4 视频或改用文字整理'));
+                reject(new Error('無法讀取該影片的畫面或時長，請換用標準 MP4 影片或改用文字整理'));
                 return;
             }
             resolve(video);
         };
         const onError = () => {
             cleanup();
-            reject(new Error('浏览器无法解码此视频文件（如 HEVC 编码），可改用标准 MP4 或直接粘贴动作文字'));
+            reject(new Error('瀏覽器無法解碼此影片檔案（如 HEVC 編碼），可改用標準 MP4 或直接貼上動作文字'));
         };
         const cleanup = () => {
             window.clearTimeout(timer);
@@ -200,12 +200,12 @@ export async function extractWorkoutRoutineFromVideo(opts: {
     const objectUrl = URL.createObjectURL(opts.file);
     let video: HTMLVideoElement | null = null;
     try {
-        opts.onStage?.('正在本地读取视频时长与画面…');
+        opts.onStage?.('正在本機讀取影片時長與畫面…');
         video = await loadOffscreenVideo(objectUrl);
         const duration = video.duration;
         const timestamps = computeSampleTimestamps(duration, 24);
 
-        opts.onStage?.(`正在本地抽样 ${timestamps.length} 个时间点拼图（原视频不上传、不存库）…`);
+        opts.onStage?.(`正在本機抽樣 ${timestamps.length} 個時間點拼圖（原影片不上傳、不儲存）…`);
         const cols = 3;
         const tileW = 240;
         const tileH = 135;

@@ -75,7 +75,7 @@ export function CompanionArchiveView({ characters, store, close, onHistoryChange
             : <button disabled={removing || !rows.length} onClick={() => void remove(true)}>刪除整段</button>}
         </div>
         <ul>{rows.map(row => {
-          const source = row.metadata?.companionKind === 'video' ? '视频摘要' : row.role === 'user' ? '我' : outing.name;
+          const source = row.metadata?.companionKind === 'video' ? '影片摘要' : row.role === 'user' ? '我' : outing.name;
           const content = <><small>{source}　{clipClock(row.timestamp)}</small><span>{row.content}</span></>;
           return <li key={row.id}>{selected ? <label><input type="checkbox" disabled={removing} checked={selected.has(row.id)} onChange={event => {
             const next = new Set(selected); if (event.target.checked) next.add(row.id); else next.delete(row.id); setSelected(next);

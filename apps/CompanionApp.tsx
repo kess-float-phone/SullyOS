@@ -116,7 +116,7 @@ function CompanionCall({ archive, char, returnToPartners, user, api: storedApi, 
       unsavedSummaries.current.delete(clip.from);
       archivedRef.current?.(charId, 'system');
     }).catch(() => {
-      if (mounted.current) { setAnalysisPaused(true); setAnalysisProblem('视频摘要暂未保存，请检查本机存储后重试。'); }
+      if (mounted.current) { setAnalysisPaused(true); setAnalysisProblem('影片摘要暫未儲存，請檢查本機儲存空間後重試。'); }
     }).finally(() => pendingSummaries.current.delete(work));
     pendingSummaries.current.add(work);
   };
@@ -268,7 +268,7 @@ function CompanionCall({ archive, char, returnToPartners, user, api: storedApi, 
     if (camera && companionVideoReady(videoApi)) {
       visionAbort.current?.abort();
       setObserving(false); setAnalysisClip(undefined); setAnalysisPaused(true);
-      setAnalysisProblem('配置或测试期间暂停视频理解，实时镜头仍然开启。');
+      setAnalysisProblem('設定或測試期間暫停影片理解，即時鏡頭仍然開啟。');
     }
   };
   const stopAll = () => { stopConversation(); stopCamera(); };
@@ -461,7 +461,7 @@ function CompanionCall({ archive, char, returnToPartners, user, api: storedApi, 
     const stream = mediaRef.current;
     const failAnalysis = (err: unknown, fatal: boolean) => {
       if (abort.signal.aborted) return;
-      setAnalysisProblem(`${err instanceof Error ? err.message : '视频理解失败'}${fatal ? '' : '；将尝试下一段视频。'}`);
+      setAnalysisProblem(`${err instanceof Error ? err.message : '影片理解失敗'}${fatal ? '' : '；將嘗試下一段影片。'}`);
       if (fatal) {
         // Cancel recording and model work, but keep the SAME preview stream alive.
         abort.abort(); setAnalysisPaused(true); setObserving(false); setAnalysisClip(undefined);

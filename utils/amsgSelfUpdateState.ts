@@ -87,10 +87,10 @@ export const parseAmsgSelfUpdateState = (raw: unknown): AmsgSelfUpdateState | nu
 const describeAgo = (iso: string, nowMs: number): string => {
   const diffMs = Math.max(0, nowMs - Date.parse(iso));
   const minutes = Math.floor(diffMs / 60_000);
-  if (minutes < 1) return '刚刚';
-  if (minutes < 60) return `${minutes} 分钟前`;
+  if (minutes < 1) return '剛剛';
+  if (minutes < 60) return `${minutes} 分鐘前`;
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours} 小时前`;
+  if (hours < 24) return `${hours} 小時前`;
   return `${Math.floor(hours / 24)} 天前`;
 };
 
@@ -104,15 +104,15 @@ const describeAgo = (iso: string, nowMs: number): string => {
 export const describeAmsgSelfUpdate = (report: AmsgSelfUpdateReport | null, nowMs = Date.now()): string | null => {
   if (!report?.supported) return null;
   const state = report.state;
-  if (!state) return '自动更新已开启：后端会自己定期检查新代码，打开 App 时也会顺手看一眼。还没检查过。';
-  const checked = `上次检查 ${describeAgo(state.lastCheckAt, nowMs)}`;
+  if (!state) return '自動更新已開啟：後端會自己定期檢查新程式，開啟 App 時也會順便看一下。還沒檢查過。';
+  const checked = `上次檢查 ${describeAgo(state.lastCheckAt, nowMs)}`;
   if (state.lastOutcome === 'failed') {
     const error = state.lastError;
-    return `自动更新已开启。${checked}，没成功${error ? `（${error.code}：${explainCfTokenRejection(error.message)}）` : ''}，到点会再试。`;
+    return `自動更新已開啟。${checked}，沒有成功${error ? `（${error.code}：${explainCfTokenRejection(error.message)}）` : ''}，時間到了會再試。`;
   }
   if (state.lastOutcome === 'updated') {
-    return `自动更新已开启。${checked}，换上了新代码${state.lastUpdatedAt ? `（${describeAgo(state.lastUpdatedAt, nowMs)}）` : ''}。`;
+    return `自動更新已開啟。${checked}，換上了新程式${state.lastUpdatedAt ? `（${describeAgo(state.lastUpdatedAt, nowMs)}）` : ''}。`;
   }
-  const updated = state.lastUpdatedAt ? `上次换代码是 ${describeAgo(state.lastUpdatedAt, nowMs)}。` : '';
-  return `自动更新已开启。${checked}，已经是最新。${updated}`;
+  const updated = state.lastUpdatedAt ? `上次更新程式是 ${describeAgo(state.lastUpdatedAt, nowMs)}。` : '';
+  return `自動更新已開啟。${checked}，已經是最新版。${updated}`;
 };

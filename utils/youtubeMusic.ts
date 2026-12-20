@@ -138,16 +138,16 @@ const makeEmitter = <T>() => {
 
 /** IFrame Player API 的错误码 → 可读提示（见 docs/youtube-music.md）。 */
 export const YOUTUBE_IFRAME_ERRORS: Record<number, string> = {
-  2: '视频参数无效（YouTube 错误 2）',
-  5: 'HTML5 播放器出错（YouTube 错误 5），请重试',
-  100: '该视频不存在或已被设为私享（YouTube 错误 100）',
-  101: '视频所有者禁止在其他网站播放（YouTube 错误 101）',
-  150: '视频所有者禁止在其他网站播放（YouTube 错误 150）',
-  153: '该视频不可嵌入播放（YouTube 错误 153）',
+  2: '影片參數無效（YouTube 錯誤 2）',
+  5: 'HTML5 播放器出錯（YouTube 錯誤 5），請重試',
+  100: '該影片不存在或已被設為私人（YouTube 錯誤 100）',
+  101: '影片擁有者禁止在其他網站播放（YouTube 錯誤 101）',
+  150: '影片擁有者禁止在其他網站播放（YouTube 錯誤 150）',
+  153: '該影片無法嵌入播放（YouTube 錯誤 153）',
 };
 
 export const youtubeIframeErrorMessage = (code: number): string =>
-  YOUTUBE_IFRAME_ERRORS[code] || `YouTube 播放出错（错误 ${code}）`;
+  YOUTUBE_IFRAME_ERRORS[code] || `YouTube 播放出錯（錯誤 ${code}）`;
 
 // YT 官方状态码：-1 未开始，0 结束，1 播放中，2 暂停，3 缓冲，5 已提示播放位置
 const YT_STATE_MAP: Record<number, AdapterPlayerState> = {
