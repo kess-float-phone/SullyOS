@@ -46,7 +46,7 @@ const YouTubeConnectPanel: React.FC<Props> = ({ onBack, reserveYouTubeSpace }) =
       style={{ background: `linear-gradient(180deg, #ffffff 0%, ${C.bg} 50%, ${C.bgDeep} 100%)` }}>
       <BokehBg />
       <MizuHeader title="設定 YouTube 搜歌" onBack={onBack} />
-      <div className="relative z-10 flex-1 overflow-y-auto px-4 pt-4 pb-24 shizuku-scrollbar">
+      <div className="relative z-10 flex-1 overflow-y-auto px-4 pt-4 pb-[calc(6rem+var(--home-indicator-inset,0px))] shizuku-scrollbar">
         {reserveYouTubeSpace && <div aria-hidden="true" className="shrink-0" style={{ height: 246 }} />}
         <div className="rounded-2xl p-4 shizuku-glass" style={{ boxShadow: `0 2px 16px ${C.glow}08` }}>
           <div className="text-[10px] mb-2 tracking-wider flex items-center justify-between" style={{ color: C.muted }}>

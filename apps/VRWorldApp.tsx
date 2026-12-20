@@ -1409,7 +1409,7 @@ const PastEventsWorldPage: React.FC<{ onOpenSignal: () => void; onBackPage: () =
             <p className="mt-2 max-w-[280px] text-[10px] leading-5 text-white/38">結束的活動留在這裡供回看。它們不會再主動出現，也不會再接收新內容。</p>
             <div className="mt-6"><SignalBanner onOpen={onOpenSignal} /></div>
         </div>
-        <div className="absolute inset-x-0 bottom-3 z-20 flex items-center justify-center gap-3">
+        <div className="absolute inset-x-0 bottom-[max(.75rem,var(--home-indicator-inset,0px))] z-20 flex items-center justify-center gap-3">
             <button type="button" onClick={onBackPage} aria-label="返回世界房間" className="grid h-8 w-8 place-items-center rounded-full text-white/75 backdrop-blur-md active:bg-white/15" style={{ background: 'rgba(7,8,16,.42)', border: '1px solid rgba(255,255,255,.14)' }}><CaretLeft size={14} weight="bold" /></button>
             <span className="rounded-full px-3 py-1 text-[10px] tracking-[0.15em] text-white/48 backdrop-blur-md" style={{ background: 'rgba(7,8,16,.36)', border: '1px solid rgba(255,255,255,.08)' }}>2 / 2</span>
             <button type="button" disabled aria-label="已經是最後一頁" className="grid h-8 w-8 place-items-center rounded-full text-white/20" style={{ border: '1px solid rgba(255,255,255,.07)' }}><CaretRight size={14} weight="bold" /></button>

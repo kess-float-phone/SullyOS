@@ -7,7 +7,7 @@
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 4px 12px max(10px, var(--live2d-footer-inset, env(safe-area-inset-bottom, 0px)));
+  padding: 4px 12px max(10px, var(--live2d-footer-inset, var(--safe-bottom,0px)));
   color: #f2eff7;
   color-scheme: dark;
   font-size: 13px;

@@ -273,7 +273,7 @@ const TrackerEntrySheet: React.FC<Props> = ({
 
                 {/* 底部操作 */}
                 <div
-                    className="sticky bottom-0 px-5 py-3 flex gap-2"
+                    className="sticky bottom-0 px-5 pt-3 pb-[max(.75rem,var(--home-indicator-inset,0px))] flex gap-2"
                     style={{
                         background: PAPER_TONES.paper,
                         borderTop: `1.5px solid ${tracker.color}`,

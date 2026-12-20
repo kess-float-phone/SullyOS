@@ -527,7 +527,7 @@ Generate realistic results linking to hypothetical URLs.`;
             </div>
 
             {/* Bottom Toolbar */}
-            <div className="h-12 bg-slate-50 border-t border-slate-200 flex justify-between items-center px-6 pb-safe shrink-0 z-20">
+            <div className="min-h-12 bg-slate-50 border-t border-slate-200 flex justify-between items-center px-6 pb-safe shrink-0 z-20">
                 <button onClick={handleBack} disabled={historyIndex <= 0} className="p-2 text-slate-500 disabled:opacity-30 active:scale-90 transition-transform"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-5 h-5"><path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" /></svg></button>
                 <button onClick={handleForward} disabled={historyIndex >= history.length - 1} className="p-2 text-slate-500 disabled:opacity-30 active:scale-90 transition-transform rotate-180"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-5 h-5"><path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" /></svg></button>
                 <button className="p-2 text-slate-500 active:scale-90 transition-transform"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-5 h-5"><path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5m-13.5-9L12 3m0 0 4.5 4.5M12 3v13.5" /></svg></button>

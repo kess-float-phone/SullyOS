@@ -95,7 +95,7 @@ const InstallPage: React.FC<{ pkg: CustomAppPackage; existing?: CustomAppSummary
           檢視原始碼 <CaretRight size={16} className="text-slate-400" />
         </button>
       </div>
-      <div className="shrink-0 flex gap-3 border-t border-slate-100 bg-white p-4">
+      <div className="shrink-0 flex gap-3 border-t border-slate-100 bg-white p-4 pb-[max(1rem,var(--home-indicator-inset,0px))]">
         <button onClick={onCancel} disabled={busy} className="flex-1 py-3 rounded-2xl bg-slate-100 text-sm font-bold text-slate-600 active:scale-[0.98] transition-transform disabled:opacity-40">取消</button>
         <button onClick={onInstall} disabled={busy} className="flex-1 py-3 rounded-2xl bg-primary text-sm font-bold text-white active:scale-[0.98] transition-transform disabled:opacity-40">
           {busy ? '正在安裝…' : existing ? '更新' : '安裝'}
