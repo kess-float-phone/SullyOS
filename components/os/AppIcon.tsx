@@ -1,6 +1,7 @@
 
 import React from 'react';
-import { AppConfig } from '../../types';
+import { AppConfig, AppID } from '../../types';
+import { openChatInbox } from '../../utils/chatInbox';
 import { Icons } from '../../constants';
 import { isPaperWallpaper, useOS } from '../../context/OSContext';
 import { launcherDisplayName } from '../../utils/launcherDisplayNames';
@@ -43,6 +44,8 @@ const AppIcon: React.FC<AppIconProps> = React.memo(({ app, onClick, size = 'md',
   const isNook = theme.skin === 'animalcrossing';
   const isPaperDesktop = theme.skin !== 'animalcrossing' && theme.skin !== 'mobilegame' && theme.skin !== 'tamagotchi' && isPaperWallpaper(theme.wallpaper);
   const preserveCustomOutline = !!customIconUrl && theme.preserveCustomIconOutlines === true;
+  // 桌面的聊天圖示是一般入口：先看合併列表。
+  const handleClick = () => { if (app.id === AppID.Chat) openChatInbox(); onClick(); };
   // 动森皮肤下标签用深棕色，其余优先采用宿主皮肤传入的 contentColorOverride，其次沿用主题 contentColor。
   const contentColor = contentColorOverride ?? (isNook ? '#725d42' : (theme.contentColor || '#ffffff'));
 
@@ -58,7 +61,7 @@ const AppIcon: React.FC<AppIconProps> = React.memo(({ app, onClick, size = 'md',
     return (
       <button
         aria-label={displayName}
-        onClick={onClick}
+        onClick={handleClick}
         onPointerDown={() => preloadApp(app.id)}
         className="flex flex-col items-center gap-1.5 group relative active:scale-95 transition-transform duration-200"
         style={{ WebkitTapHighlightColor: 'transparent' }}
@@ -91,7 +94,7 @@ const AppIcon: React.FC<AppIconProps> = React.memo(({ app, onClick, size = 'md',
   return (
     <button
       aria-label={displayName}
-      onClick={onClick}
+      onClick={handleClick}
       onPointerDown={() => preloadApp(app.id)}
       className="flex flex-col items-center gap-1.5 group relative active:scale-95 transition-transform duration-200"
       style={{ WebkitTapHighlightColor: 'transparent' }}
