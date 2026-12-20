@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { useOS } from '../context/OSContext';
 import Modal from './os/Modal';
 import ConfirmDialog from './os/ConfirmDialog';
+import { CharacterDeletionImpact } from './os/DeletionImpact';
 import { ActiveMsgStore } from '../utils/activeMsgStore';
 import { AMSG_GLOBAL_CONFIG_EVENT, isAmsg2GloballyEnabled, isAmsg2WorkerActive } from '../utils/amsgGlobalGate';
 import { flushAmsgState, markAmsgStateDirty, syncAmsgLlmCredentials } from '../utils/amsgStateSync';
@@ -153,9 +154,9 @@ export default function AmsgOwnerConflictNotice() {
       </Modal>
       <ConfirmDialog
         isOpen={!!confirmDelete}
-        title={`删除本机的「${confirmDelete?.name ?? ''}」？`}
-        message="会删除这台设备上 ta 的聊天记录、记忆和设置，删除后无法恢复。"
-        confirmText="删除"
+        title={`刪除本機的「${confirmDelete?.name ?? ''}」？`}
+        message={<CharacterDeletionImpact />}
+        confirmText="刪除"
         variant="danger"
         onConfirm={() => { if (confirmDelete) void deleteLocal(confirmDelete); }}
         onCancel={() => setConfirmDelete(null)}
