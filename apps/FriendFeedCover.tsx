@@ -21,12 +21,12 @@ export default function FriendFeedCoverEditor({ownerId,value,onBack,onSaved,onBu
     useEffect(()=>{alive.current=true;return()=>{alive.current=false;};},[]);
     useEffect(()=>{if(!blob){setPreview('');return;}const url=URL.createObjectURL(blob);setPreview(url);return()=>URL.revokeObjectURL(url);},[blob]);
     const run=async(action:()=>Promise<void>)=>{if(working.current)return;working.current=true;setBusy(true);onBusy(true);setError('');
-        try{await action();}catch(e){if(alive.current)setError(e instanceof Error?e.message:'封面保存失败');}
+        try{await action();}catch(e){if(alive.current)setError(e instanceof Error?e.message:'封面儲存失敗');}
         finally{working.current=false;onBusy(false);if(alive.current)setBusy(false);}
     };
     const select=(event:React.ChangeEvent<HTMLInputElement>)=>{
         const file=event.target.files?.[0];event.target.value='';if(!file)return;
-        if(!['image/jpeg','image/png','image/webp','image/gif','image/avif'].includes(file.type)||file.size>10*1024*1024){setError('请选择 10 MB 以内的图片');return;}
+        if(!['image/jpeg','image/png','image/webp','image/gif','image/avif'].includes(file.type)||file.size>10*1024*1024){setError('請選擇 10 MB 以內的圖片');return;}
         void run(async()=>{const next=await processImageToBlob(file,{maxWidth:1600,quality:.85});if(alive.current){setBlob(next);setReset(false);}});
     };
     const save=()=>void run(async()=>{
