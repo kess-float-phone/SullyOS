@@ -1951,7 +1951,7 @@ const CompanionHome: React.FC = () => {
     const spokenText = translation || text;
     if (!text) {
       settleAfter(18);
-      addToast('這條快取台詞為空，請在觸控設定中補生成回饋包', 'error');
+      addToast('這句快取的台詞是空的，請在觸控設定中補生成回饋包', 'error');
       return;
     }
 

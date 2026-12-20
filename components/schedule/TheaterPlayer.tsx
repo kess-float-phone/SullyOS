@@ -182,7 +182,7 @@ const TheaterPlayer: React.FC<TheaterPlayerProps> = ({
                     <button
                         onClick={onClose}
                         className="flex-shrink-0 w-8 h-8 rounded-xl flex items-center justify-center text-white/55 hover:text-white border border-white/10 hover:bg-white/10 transition-colors"
-                        aria-label="关闭"
+                        aria-label="關閉"
                     >
                         ✕
                     </button>

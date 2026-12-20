@@ -41,7 +41,7 @@ export function usePhotoPicker(onPicked: (token: string) => void) {
         try {
             onPickedRef.current(await savePhotoWidgetImage(file));
         } catch (err) {
-            addToast(err instanceof Error && err.message ? err.message : '图片没能读取，换一张试试', 'error');
+            addToast(err instanceof Error && err.message ? err.message : '圖片沒能讀取，換一張試試', 'error');
         } finally { setReading(false); }
     };
     return {

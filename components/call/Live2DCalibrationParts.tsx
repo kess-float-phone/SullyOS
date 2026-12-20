@@ -41,7 +41,7 @@ function SinglePart({ c, options }: { c: Calibration; options: React.ReactNode }
   const binding = c.byId.get(c.selectedId);
   const visible = selected && !list.visible.some(item => item.id === selected.id) ? [selected, ...list.visible] : list.visible;
   return <div className="live2d-calibration__single">
-    <ElementSearch label="搜索模型部件" value={list.query} change={list.search} />
+    <ElementSearch label="搜尋模型部件" value={list.query} change={list.search} />
     <label className="live2d-calibration__field">模型部件
       <select aria-label="模型部件" value={selected?.id || ''} onChange={e => c.selectElement(e.target.value)}>
         <option value="">{list.count ? '選擇部件' : '沒有匹配的部件'}</option>
@@ -64,15 +64,15 @@ function GroupMembers({ members, checked, toggle }: {
   const searchActive = Boolean(list.query.trim()) && list.count > 0;
   const matchedChecked = searchActive ? list.matched.reduce((sum, item) => sum + Number(checked.has(item.id)), 0) : 0;
   return <div className="live2d-calibration__members">
-    <ElementSearch label="搜索组内成员" value={list.query} change={list.search} />
+    <ElementSearch label="搜尋組內成員" value={list.query} change={list.search} />
     {searchActive && <label className="live2d-calibration__member">
-      <input type="checkbox" aria-label="全选搜索结果" checked={matchedChecked === list.count}
+      <input type="checkbox" aria-label="全選搜尋結果" checked={matchedChecked === list.count}
         ref={el => { if (el) el.indeterminate = matchedChecked > 0 && matchedChecked < list.count; }}
         onChange={e => toggle(list.matched.map(item => item.id), e.target.checked)} />
       全選搜尋結果 · {list.count} 件
     </label>}
     {list.visible.map(item => <label className="live2d-calibration__member" key={item.id}>
-      <input type="checkbox" aria-label={'选择成员 ' + item.id} aria-description={item.name} checked={checked.has(item.id)} onChange={e => toggle([item.id], e.target.checked)} />
+      <input type="checkbox" aria-label={'選擇成員 ' + item.id} aria-description={item.name} checked={checked.has(item.id)} onChange={e => toggle([item.id], e.target.checked)} />
       <span>{item.name || item.id}<small>{[item.parentName, item.id].filter(Boolean).join(' · ')}</small></span>
     </label>)}
     {!list.count && <p className="live2d-calibration__hint">沒有匹配的成員</p>}
@@ -91,7 +91,7 @@ export function Live2DCalibrationParts({ c, options, probeLabel }: { c: Calibrat
     const assigned = new Set(c.groups.flatMap(group => group.elementIds));
     const pending = c.groupCandidates.filter(item => !assigned.has(item.id)).map(item => item.id);
     const result = c.groups.map(group => ({ ...group, key: group.elementIds[0] }));
-    return pending.length ? [...result, { label: '待分组', key: 'pending', elementIds: pending }] : result;
+    return pending.length ? [...result, { label: '待分組', key: 'pending', elementIds: pending }] : result;
   }, [c.groups, c.groupCandidates]);
   const page = Math.min(requestedPage, Math.max(0, Math.ceil(groups.length / PAGE_SIZE) - 1));
   const selected = useMemo(() => [...checked].filter(id => members.has(id)), [checked, members]);
@@ -112,7 +112,7 @@ export function Live2DCalibrationParts({ c, options, probeLabel }: { c: Calibrat
   function apply() {
     if (!target || !selected.length) return;
     c.setParts(selected, target === 'default' ? '' : target);
-    setApplied(`已将 ${selected.length} 件设为${target === 'default' ? '模型默认' : avatarTouchPartLabel(target)}`);
+    setApplied(`已將 ${selected.length} 件設為${target === 'default' ? '模型預設' : avatarTouchPartLabel(target)}`);
     setChecked(new Set()); setTarget('');
   }
   function classify() {
@@ -133,7 +133,7 @@ export function Live2DCalibrationParts({ c, options, probeLabel }: { c: Calibrat
       {(confirmRegroup || !c.classified) && <p className="live2d-calibration__hint">{confirmRegroup ? '重新傳送部件及上級名稱，替換分組並保留手動分配。' : '僅傳送部件及上級名稱'}</p>}
       {(applied || c.report) && <p role="status">{applied || c.report}</p>}
     </div>
-    {c.probe !== undefined && <p role="status">{c.probe === null ? '這裡沒有點到模型。' : `試點結果 · ${probeLabel}${c.probe.source === 'live2d-custom-region' ? '（手画区域优先）' : ''}`}</p>}
+    {c.probe !== undefined && <p role="status">{c.probe === null ? '這裡沒有點到模型。' : `試點結果 · ${probeLabel}${c.probe.source === 'live2d-custom-region' ? '（手畫區域優先）' : ''}`}</p>}
     {singleOpen && <SinglePart c={c} options={options} />}
     {groups.length > 0 && <div className="live2d-calibration__groups" aria-label="部件分組" role="group">
       {selected.length > 0 && <div className="live2d-calibration__batch">
@@ -150,20 +150,20 @@ export function Live2DCalibrationParts({ c, options, probeLabel }: { c: Calibrat
         for (const id of elementIds) {
           if (checked.has(id)) totalChecked++;
           const value = c.byId.get(id);
-          parts.add(value ? avatarTouchPartLabel(value.part || partForTouchZone(value.zone)) : '默认');
+          parts.add(value ? avatarTouchPartLabel(value.part || partForTouchZone(value.zone)) : '預設');
         }
         const expanded = openGroup === key;
-        const currentPart = parts.size === 1 ? [...parts][0] : '多个部位';
+        const currentPart = parts.size === 1 ? [...parts][0] : '多個部位';
         return <div key={key} className="live2d-calibration__group">
           <div className="live2d-calibration__group-row">
             <label>
-              <input type="checkbox" aria-label={'选择分组 ' + label} checked={totalChecked === elementIds.length}
+              <input type="checkbox" aria-label={'選擇分組 ' + label} checked={totalChecked === elementIds.length}
                 ref={el => { if (el) el.indeterminate = totalChecked > 0 && totalChecked < elementIds.length; }}
                 onChange={e => toggle(elementIds, e.target.checked)} />
               <span title={label}>{label}</span>
             </label>
             <span className="live2d-calibration__group-meta">{elementIds.length} 件 · {currentPart}</span>
-            <button type="button" aria-expanded={expanded} aria-label={(expanded ? '收起' : '展开') + label + '成员'} onClick={() => setOpenGroup(expanded ? '' : key)}>
+            <button type="button" aria-expanded={expanded} aria-label={(expanded ? '收合' : '展開') + label + '成員'} onClick={() => setOpenGroup(expanded ? '' : key)}>
               {expanded ? <CaretDown size={14} aria-hidden /> : <CaretRight size={14} aria-hidden />}
             </button>
           </div>

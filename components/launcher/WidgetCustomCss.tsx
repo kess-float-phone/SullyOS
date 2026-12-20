@@ -52,7 +52,7 @@ export function LauncherWidgetCssEditor() {
         if (saved) {
             await updateTheme({ launcherWidgetCss: undefined });
             trackEvent('保存桌面组件样式', { 结果: '清空' });
-            addToast('组件样式已清空', 'success');
+            addToast('元件樣式已清空', 'success');
         }
     };
 

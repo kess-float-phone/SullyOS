@@ -3,13 +3,13 @@ import { CircleDashed, CursorClick } from '@phosphor-icons/react';
 import { Live2DCalibrationParts } from './Live2DCalibrationParts';
 import type { APIConfig, AvatarTouchRegion, Live2DTouchBinding, Live2DTouchElement, Live2DTouchGroup } from '../../types';
 import {
-  AVATAR_TOUCH_PARTS, AVATAR_TOUCH_ZONES, avatarTouchPartLabel, avatarTouchTargetLabel,
+  AVATAR_TOUCH_PARTS, AVATAR_TOUCH_ZONES, avatarTouchPartLabel,
   partForTouchZone, zoneForTouchPart, type AvatarTouchHit, type AvatarTouchPart,
 } from '../../utils/avatarTouch';
 import { trackEvent } from '../../utils/analytics';
 import type { Live2DAvatarConfig } from '../../utils/live2dModelStore';
 import { groupLive2DTouchElements } from '../../utils/live2dTouchClassifier';
-import { LIVE2D_TOUCH_ZONE_COLORS, LIVE2D_TOUCH_ZONE_LABELS } from '../../utils/live2dTouchGeometry';
+import { LIVE2D_TOUCH_ZONE_COLORS } from '../../utils/live2dTouchGeometry';
 import './live2dTouchCalibration.css';
 
 const noBindings: Live2DTouchBinding[] = [];
@@ -110,16 +110,16 @@ export function useLive2DTouchCalibration(config: Live2DAvatarConfig, characterI
         });
         const count = result.reduce((sum, group) => sum + group.elementIds.length, 0);
         const pending = groupCandidates.length - count;
-        setReport(`已归纳 ${result.length} 组，共 ${count} 件。${pending ? `另有 ${pending} 件待分组。` : ''}`);
+        setReport(`已歸納 ${result.length} 組，共 ${count} 件。${pending ? `另有 ${pending} 件待分組。` : ''}`);
         trackEvent('AI 识别 Live2D 触摸部位', { 结果: '已识别' });
       } else {
         if (!effectiveGroups.length) setDraftGroups([]);
-        setReport(effectiveGroups.length ? '这次没识别出分组，已保留原来的分组。' : '这些名称看不出部位，可以在「待分组」里勾选后一起改。');
+        setReport(effectiveGroups.length ? '這次沒辨識出分組，已保留原來的分組。' : '這些名稱看不出部位，可以在「待分組」裡勾選後一起改。');
         trackEvent('AI 识别 Live2D 触摸部位', { 结果: '无匹配' });
       }
     } catch (error) {
       if (controller.signal.aborted) return;
-      setReport(error instanceof Error ? error.message : '识别失败。可以重试，或手动指定部位。');
+      setReport(error instanceof Error ? error.message : '辨識失敗。可以重試，或手動指定部位。');
       trackEvent('AI 识别 Live2D 触摸部位', { 结果: '失败' });
     } finally {
       if (activeRequest.current === controller) { activeRequest.current = null; setBusy(false); }
@@ -146,12 +146,28 @@ export function useLive2DTouchCalibration(config: Live2DAvatarConfig, characterI
 }
 
 type Calibration = ReturnType<typeof useLive2DTouchCalibration>;
-const partOptions = AVATAR_TOUCH_PARTS.map(part => <option key={part} value={part}>{part === 'other' ? '其他（角色身边）' : avatarTouchPartLabel(part)}</option>);
+// 僅供校準面板顯示；共用標籤另用於模型提示與畫布，不在這裡改動。
+const PART_DISPLAY_LABELS: Record<AvatarTouchPart, string> = {
+  hair: '頭髮', head: '頭頂', face: '臉', shoulder: '肩膀', arm: '手臂',
+  hand: '手', chest: '胸口', waist: '腰部', body: '身體', other: '其他（角色身邊）',
+};
+const ZONE_PROBE_LABELS: Record<AvatarTouchHit['zone'], string> = {
+  head: '頭髮', face: '臉頰', hand: '手', body: '肩膀', other: '其他（角色身邊）',
+};
+const ZONE_LEGEND_LABELS: Record<AvatarTouchHit['zone'], string> = {
+  head: '頭部', face: '臉', hand: '手臂和手', body: '身體', other: '其他',
+};
+const partOptions = AVATAR_TOUCH_PARTS.map(part => <option key={part} value={part}>{PART_DISPLAY_LABELS[part]}</option>);
 
 export function Live2DTouchCalibrationPanel({ calibration: c }: { calibration: Calibration }) {
   const [confirmRemove, setConfirmRemove] = useState('');
   useEffect(() => { trackEvent('打开 Live2D 触摸校准'); }, []);
-  const probeLabel = c.probe?.zone === 'other' ? '其他（角色身边）' : c.probe ? avatarTouchTargetLabel(c.probe) : '';
+  const probeLabel = !c.probe ? ''
+      : c.probe.zone !== 'other' && typeof c.probe.part === 'string' && Object.prototype.hasOwnProperty.call(PART_DISPLAY_LABELS, c.probe.part)
+        ? PART_DISPLAY_LABELS[c.probe.part]
+        : typeof c.probe.zone === 'string' && Object.prototype.hasOwnProperty.call(ZONE_PROBE_LABELS, c.probe.zone)
+          ? ZONE_PROBE_LABELS[c.probe.zone]
+          : '未辨識部位';
   return (
     <section className="live2d-calibration" aria-label="觸控校準">
       <div className="live2d-calibration__toolbar">
@@ -167,8 +183,8 @@ export function Live2DTouchCalibrationPanel({ calibration: c }: { calibration: C
           <input type="checkbox" checked={c.canvasProps.showTouchOverlay} disabled={c.mode === 'draw'} onChange={e => c.setColorsVisible(e.target.checked)} /> 顯示色塊
         </label>
       </div>
-      <div className="live2d-calibration__legend" aria-label="色块对应部位">
-        {AVATAR_TOUCH_ZONES.map(zone => <span key={zone}><i aria-hidden="true" style={{ background: LIVE2D_TOUCH_ZONE_COLORS[zone] }} />{LIVE2D_TOUCH_ZONE_LABELS[zone]}</span>)}
+      <div className="live2d-calibration__legend" aria-label="色塊對應部位">
+        {AVATAR_TOUCH_ZONES.map(zone => <span key={zone}><i aria-hidden="true" style={{ background: LIVE2D_TOUCH_ZONE_COLORS[zone] }} />{ZONE_LEGEND_LABELS[zone]}</span>)}
       </div>
       <Live2DCalibrationParts c={c} options={partOptions} probeLabel={probeLabel} />
       {c.mode === 'draw' && <>

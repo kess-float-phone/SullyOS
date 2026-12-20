@@ -133,7 +133,7 @@ export const FoodQuickLookupModal: React.FC<FoodQuickLookupModalProps> = ({
         }
 
         // 2. 查询 Open Food Facts 全球与中国开源商品库
-        setBusyMsg(`正在公开库检索条码 ${code}…`);
+        setBusyMsg(`正在公開資料庫查詢條碼 ${code}…`);
         try {
             const remote = await lookupOpenFoodFacts(code);
             if (remote) {
@@ -146,7 +146,7 @@ export const FoodQuickLookupModal: React.FC<FoodQuickLookupModalProps> = ({
             }
         } catch (err: any) {
             setNotFoundCode(code);
-            addToast(err?.message || '公開條碼庫暫時無法連線，可直接拍包裝背面營養成分表識讀', 'info');
+            addToast(err?.message || '公開條碼庫暫時無法連線，可直接拍下包裝背面的營養標示來辨識', 'info');
         } finally {
             setBusyMsg(null);
         }
@@ -182,7 +182,7 @@ export const FoodQuickLookupModal: React.FC<FoodQuickLookupModalProps> = ({
             }, 380);
         } catch {
             stopCamera();
-            addToast('無法取得鏡頭使用權限，可改點「拍條碼或營養表照片」', 'info');
+            addToast('無法取得鏡頭使用權限，可改點「拍包裝或營養標示」。', 'info');
         }
     };
 
@@ -191,7 +191,7 @@ export const FoodQuickLookupModal: React.FC<FoodQuickLookupModalProps> = ({
         e.target.value = '';
         if (!file) return;
 
-        setBusyMsg('正在识读照片中的条码或营养成分表…');
+        setBusyMsg('正在辨識照片中的條碼或營養標示…');
         try {
             // 第一步：先尝试本机原生条码解码（不耗 Token）
             const localCode = await detectBarcodeFromFile(file);
@@ -201,7 +201,7 @@ export const FoodQuickLookupModal: React.FC<FoodQuickLookupModalProps> = ({
                 if (cached) {
                     applyFoundItem(cached);
                     setBusyMsg(null);
-                    addToast(`扫码命中缓存：${cached.name}`, 'success');
+                    addToast(`掃碼命中快取：${cached.name}`, 'success');
                     return;
                 }
                 const offHit = await lookupOpenFoodFacts(localCode).catch(() => null);
@@ -238,9 +238,9 @@ export const FoodQuickLookupModal: React.FC<FoodQuickLookupModalProps> = ({
                 setBarcodeInput(finalCode);
                 await cacheBarcodeItem(item);
             }
-            addToast(`已识读营养表：${item.name}${finalCode ? '（已记住该条码）' : ''}`, 'success');
+            addToast(`已辨識營養標示：${item.name}${finalCode ? '（已記住這個條碼）' : ''}`, 'success');
         } catch (err: any) {
-            addToast(err?.message || '包裝照片識讀未成功，請靠近營養表重試', 'error');
+            addToast(err?.message || '包裝照片辨識失敗，請靠近營養標示後重試', 'error');
         } finally {
             setBusyMsg(null);
         }
@@ -288,7 +288,7 @@ export const FoodQuickLookupModal: React.FC<FoodQuickLookupModalProps> = ({
             metrics: scaled,
             source: 'quick_db',
         });
-        addToast(`已记入：${label}`, 'success');
+        addToast(`已記下：${label}`, 'success');
         onClose();
     };
 
@@ -342,7 +342,7 @@ export const FoodQuickLookupModal: React.FC<FoodQuickLookupModalProps> = ({
                         className={`py-1.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 ${tab === 'barcode' ? 'lf-btn-primary' : 'lf-btn-brass'}`}
                     >
                         {LifeIcons.barcode('currentColor')}
-                        <span>條碼 / 包裝營養表</span>
+                        <span>條碼／包裝營養標示</span>
                     </button>
                     <button
                         type="button"
@@ -370,7 +370,7 @@ export const FoodQuickLookupModal: React.FC<FoodQuickLookupModalProps> = ({
                                     className="py-2 px-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 lf-btn-primary disabled:opacity-50"
                                 >
                                     {LifeIcons.barcode('currentColor')}
-                                    <span>{cameraActive ? '停止鏡頭' : (canLiveScan ? '鏡頭掃條碼' : '拍條碼識讀')}</span>
+                                    <span>{cameraActive ? '停止鏡頭' : (canLiveScan ? '鏡頭掃條碼' : '拍條碼辨識')}</span>
                                 </button>
                                 <button
                                     type="button"
@@ -379,7 +379,7 @@ export const FoodQuickLookupModal: React.FC<FoodQuickLookupModalProps> = ({
                                     className="py-2 px-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 lf-btn-brass disabled:opacity-50"
                                 >
                                     {LifeIcons.camera('currentColor')}
-                                    <span>拍包裝 / 營養表</span>
+                                    <span>拍包裝或營養標示</span>
                                 </button>
                                 <input
                                     ref={labelFileRef}
@@ -450,7 +450,7 @@ export const FoodQuickLookupModal: React.FC<FoodQuickLookupModalProps> = ({
                                 <OrnateFanCard className="space-y-2.5">
                                     <div>
                                         <div className="flex items-center justify-between gap-2 text-[10px]" style={{ color: 'var(--lf-muted)' }}>
-                                            <span>{matchedItem.barcode ? describeBarcodeRegion(matchedItem.barcode) : '包裝營養識讀'}</span>
+                                            <span>{matchedItem.barcode ? describeBarcodeRegion(matchedItem.barcode) : '包裝營養標示辨識'}</span>
                                             <span>基準：{matchedItem.servingHint || (matchedItem.basis === '100g' ? '每100g' : '每1份')}</span>
                                         </div>
                                         <div className="text-[13.5px] font-bold mt-0.5" style={{ color: 'var(--lf-ink)' }}>
