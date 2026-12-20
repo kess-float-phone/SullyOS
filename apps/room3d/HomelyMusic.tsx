@@ -18,7 +18,7 @@ export default function HomelyMusic({editor,visible=true,active=true}:{editor:Ho
     <button className="homely-music-collapse" aria-label="收起音樂播放器" aria-expanded={true} onClick={()=>setExpanded(false)}><Minus size={18}/></button>
     <button className="homely-music-track" onClick={()=>openApp(AppID.Music)} aria-label={`開啟音樂：${current.name}`}>
       <span className="homely-music-cover">{current.albumPic?<TokenImg value={current.albumPic}/>:<MusicNotes size={20}/>}</span>
-      <span><strong>{current.name}</strong><small>{current.artists||'音乐'}</small></span>
+      <span><strong>{current.name}</strong><small>{current.artists||'音樂'}</small></span>
     </button>
     <div className="homely-music-controls"><span>{loadingSong?'載入中':playing?'一起聽著':'已暫停'}</span><button onClick={togglePlay} disabled={loadingSong} aria-label={playing?'暫停音樂':'播放音樂'}>{playing?<Pause size={19} weight="fill"/>:<Play size={19} weight="fill"/>}</button><button onClick={nextSong} disabled={loadingSong||queue.length<2} aria-label="下一首"><SkipForward size={19} weight="fill"/></button></div>
     <progress aria-label="音樂播放進度" max={Math.max(1,duration)} value={Math.min(progress,Math.max(1,duration))}/>

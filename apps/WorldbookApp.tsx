@@ -204,7 +204,7 @@ const WorldbookApp: React.FC = () => {
         const primaryKeywords = splitWorldbookKeywords(tempKeywords);
         const secondaryKeywords = splitWorldbookKeywords(tempSecondaryKeywords);
         if (!tempConstant && primaryKeywords.length === 0) {
-            addToast('关键词触发模式至少需要一个主要关键词', 'error');
+            addToast('關鍵詞觸發模式至少需要一個主要關鍵詞', 'error');
             return;
         }
         const entryConfig = {

@@ -59,7 +59,7 @@ export default function AppleMusicSearchPanel({ developerToken, openSettings, cu
         }, '無法登出 Apple Music。'); }}>登出</button>
       </>}
       <p>使用自己的 Apple Music 訂閱帳號。只有按下「顯示我的歌單」才會向 Apple 讀取私人歌單，不會自動送給角色。</p>
-      <p>自動找歌詞會把歌名、歌手與時長送給 LRCLIB，不會傳送 Apple 帳號、權杖或歌單。</p>
+      <p>自動找歌詞會把歌名、歌手與歌曲長度送給 LRCLIB，不會傳送 Apple 帳號、權杖或歌單。</p>
     </div>
     {player && authorized && <>
       <SearchBar value={query} onChange={setQuery} searching={busy} onSearch={() => { void run(async id => {

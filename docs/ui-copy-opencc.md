@@ -24,9 +24,30 @@ node scripts/ui-copy-scan.mjs --check --baseline "$TMPDIR/ui-copy-base.json"
 
 `--check` 不需要 Python/OpenCC，只對 `direct` 候選套用 [`ui-copy-policy.json`](../scripts/ui-copy-policy.json) 的明確詞組；未知或有語境歧義的字不設為硬性門檻。退出碼 `0` 表示無違規，`1` 表示有違規，`2` 表示工具或設定錯誤。擴充規則前應審核詞組，並加正、負測試。
 
-PR 工作流程會先執行不依賴 OpenCC 的門檻規格測試，再掃描整個工作樹。目前不使用例外基準。涵蓋乾跑與 OpenCC 轉換的測試仍需在安裝此套件的環境執行。
+`simplified` 規則分兩部分：`characters` 是不在 Big5 內的簡體單字（有測試把關），`terms` 是單字有歧義、整詞才能確定的簡體詞。不以 OpenCC 轉換差異判定簡體；清單外的簡體字會漏過，發現後再加。
 
-過渡期間，可使用同一版掃描器對受信任的基準工作樹執行 `node scripts/ui-copy-scan.mjs --check --root /可信任的基準工作樹 > "$TMPDIR/ui-copy-base.json"`。基準含既有問題時會回傳 `1`，但仍輸出有效 JSON；若回傳 `2` 不得繼續。比對以同一檔案、同一類文案、同一規則及同一原文逐筆扣除既有數量，不把同一詞組在其他位置全面放行，也不以固定行號造成重排誤報。相同文案在同檔同類位置互換仍無法區分。CI 應使用受保護基準或人工審核過的例外清單，不可用待檢分支自行重建基準來消除違規。清完既有問題即可不用基準。
+PR 工作流程會先執行不依賴 OpenCC 的門檻規格測試，再以 [`ui-copy-baseline.json`](../scripts/ui-copy-baseline.json) 掃描整個工作樹。涵蓋乾跑與 OpenCC 轉換的測試仍需在安裝此套件的環境執行。
+
+基準逐筆記錄既有文案，以同一檔案、同一類文案、同一規則及同一原文扣除數量，不以行號比對。相同文案在同檔同類位置互換仍無法區分。下列情況都會失敗：
+
+- `violations`：基準以外的文案，包括改了內容的舊文案、搬到別檔的舊文案。
+- `stale`：基準裡已經用不到的筆數；清掉舊文案時要同批縮小基準。
+- `grown`：基準超過 PR 基底實際含有的筆數。
+
+首次產生（在 Bash 或 PowerShell 7 執行，Windows PowerShell 5.1 的 `>` 會寫成 UTF-16）：
+
+```sh
+git worktree add --detach ../ui-copy-d51d69ac d51d69ac
+node scripts/ui-copy-scan.mjs --check --emit-baseline --root ../ui-copy-d51d69ac > scripts/ui-copy-baseline.json
+git worktree remove ../ui-copy-d51d69ac
+```
+
+之後每批只縮小基準。先輸出到暫存檔再覆蓋，避免重新導向清空正在讀的基準；退出碼 `1` 表示仍有基準外的文案：
+
+```sh
+node scripts/ui-copy-scan.mjs --check --baseline scripts/ui-copy-baseline.json --emit-baseline > "$TMPDIR/ui-copy-baseline.json"
+cp "$TMPDIR/ui-copy-baseline.json" scripts/ui-copy-baseline.json
+```
 
 ## 覆蓋範圍
 

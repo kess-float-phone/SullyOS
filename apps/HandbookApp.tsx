@@ -178,7 +178,7 @@ const HandbookApp: React.FC = () => {
 
             if (result.pages.length === 0) {
                 // 所有人都 pass 了 + user 也没素材 → 真的"今天空"
-                addToast('今天大家都没什么想写的 — 留张白纸吧', 'info');
+                addToast('今天大家都沒什麼想寫的 — 留張白紙吧', 'info');
                 return;
             }
 

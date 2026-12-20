@@ -115,13 +115,102 @@ test('CI 門檻只擋列出的詞組，基準只放行同檔同類文案的既�
   const root = fixture(t, { [path]: sample(1) });
   const checked = run(root, '--check');
   assert.equal(checked.status, 1);
-  assert.deepEqual(checked.report.violations.map(x => x.rule), ['default', 'account']);
+  assert.deepEqual(checked.report.violations.map(x => x.rule), ['default', 'account', 'simplified']);
   const base = join(root, 'base.json');
   writeFileSync(base, JSON.stringify(checked.report), 'utf8');
   assert.equal(run(root, '--check', '--baseline', base).status, 0);
   writeFileSync(join(root, path), sample(2), 'utf8');
   const newCopy = run(root, '--check', '--baseline', base);
   assert.equal(newCopy.status, 1);
-  assert.deepEqual(newCopy.report.violations.map(x => x.rule), ['default', 'account']);
+  assert.deepEqual(newCopy.report.violations.map(x => x.rule), ['default', 'account', 'simplified']);
   assert.ok(newCopy.report.violations.every(x => x.path === path && x.column > checked.report.violations[0].column));
+});
+
+const page = (...texts) => `export const Example = () => <div>${texts.map(text => `<p>${text}</p>`).join('')}</div>;`;
+
+test('CI 門檻擋下舊詞組以外的常見簡體字詞', (t) => {
+  const texts = ['设置', '删除', '保存设置', '开启', '发送', '关闭', '编辑', '导入', '选择', '确认', '时间', '图片', '手机', '网络', '无法', '稍后'];
+  const root = fixture(t, { 'apps/Example.tsx': page(...texts) });
+  const { status, report } = run(root, '--check');
+  assert.equal(status, 1);
+  assert.deepEqual(report.violations.map(x => x.original), texts);
+  assert.ok(report.violations.every(x => x.rule === 'simplified' && x.terms.length));
+});
+
+test('CI 門檻不誤判台灣繁體常用字詞', (t) => {
+  const texts = [
+    '權限設定', '皇后與公里', '只有一台', '干擾與若干', '批准出版', '划船比賽', '了解范例', '占卜面板', '才能制服',
+    '余先生的山谷', '茶几與斗笠', '手機網路', '預設帳號', '舞臺著作', '準備好了嗎？稍後再試', '裡外鄰里', '群組峰值',
+  ];
+  const root = fixture(t, { 'apps/Example.tsx': page(...texts) });
+  const { status, report } = run(root, '--check');
+  assert.deepEqual(report.violations, []);
+  assert.equal(status, 0);
+});
+
+test('CI 門檻的簡體單字不含任何 Big5 漢字', () => {
+  const { rules } = JSON.parse(readFileSync(new URL('../scripts/ui-copy-policy.json', import.meta.url), 'utf8'));
+  const decoder = new TextDecoder('big5');
+  const big5 = new Set();
+  const range = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
+  for (const lead of [...range(0xa4, 0xc6), ...range(0xc9, 0xf9)]) {
+    for (const trail of [...range(0x40, 0x7e), ...range(0xa1, 0xfe)]) big5.add(decoder.decode(new Uint8Array([lead, trail])));
+  }
+  assert.ok(big5.has('權') && big5.has('臺') && !big5.has('权'), 'Big5 解碼表異常');
+  assert.deepEqual([...rules.find(rule => rule.id === 'simplified').characters].filter(char => big5.has(char)), []);
+});
+
+test('CI 門檻不檢查提示詞、使用者內容、比對字串與鍵值', (t) => {
+  const source = `export function Example({ saved, userInput }) {
+  const systemPrompt = '请删除设置';
+  const table = { '设置': '删除' };
+  return <div data-id="设置" key="设置">
+    {saved === '设置' ? saved : userInput}
+    <input value="设置" /><textarea>删除设置</textarea>
+    <Editor systemPrompt={<span>请删除设置</span>} />
+    <p>{\`哈囉 \${"设置"}\`}</p>
+  </div>;
+}`;
+  const root = fixture(t, { 'apps/Example.tsx': source });
+  const { status, report } = run(root, '--check');
+  assert.deepEqual(report.violations, []);
+  assert.equal(status, 0);
+});
+
+test('CI 門檻的基準逐筆計數、改值不放行，且只能縮小', (t) => {
+  const path = 'apps/Example.tsx';
+  const root = fixture(t, { [path]: page('设置', '设置', '删除') });
+  const file = name => join(root, name);
+  const emit = (...args) => {
+    const result = spawnSync(process.execPath, [cli, '--root', root, '--check', '--emit-baseline', ...args], { encoding: 'utf8', timeout: 25_000 });
+    assert.ifError(result.error);
+    return { status: result.status, text: result.stdout, violations: JSON.parse(result.stdout).violations };
+  };
+  const first = emit();
+  assert.equal(first.status, 0);
+  assert.equal(first.violations.length, 3);
+  assert.ok(!first.text.includes('sully-ui-copy-'), '基準不得含本機路徑');
+  writeFileSync(file('base.json'), first.text, 'utf8');
+  assert.equal(run(root, '--check', '--baseline', file('base.json'), '--previous', file('base.json')).status, 0);
+
+  writeFileSync(file(path), page('设置', '设置', '删除全部'), 'utf8');
+  const changed = run(root, '--check', '--baseline', file('base.json'));
+  assert.equal(changed.status, 1);
+  assert.deepEqual(changed.report.violations.map(x => x.original), ['删除全部']);
+  assert.deepEqual(changed.report.stale.map(x => [x.original, x.count]), [['删除', 1]]);
+
+  writeFileSync(file(path), page('设置', '刪除'), 'utf8');
+  const retired = run(root, '--check', '--baseline', file('base.json'));
+  assert.equal(retired.status, 1);
+  assert.deepEqual(retired.report.violations, []);
+  assert.equal(retired.report.stale.length, 2);
+  const shrunk = emit('--baseline', file('base.json'));
+  assert.equal(shrunk.status, 0);
+  assert.deepEqual(shrunk.violations.map(x => x.original), ['设置']);
+  writeFileSync(file('shrunk.json'), shrunk.text, 'utf8');
+  assert.equal(run(root, '--check', '--baseline', file('shrunk.json'), '--previous', file('base.json')).status, 0);
+
+  const grown = run(root, '--check', '--baseline', file('base.json'), '--previous', file('shrunk.json'));
+  assert.equal(grown.status, 1);
+  assert.deepEqual(grown.report.grown.map(x => [x.original, x.count]), [['删除', 1], ['设置', 1]]);
 });
