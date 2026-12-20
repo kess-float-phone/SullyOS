@@ -37,7 +37,7 @@ export default function FriendFeedNotification(){
     },[]);
     if(!items.length)return null;
     const first=items[0],samePost=items.every(r=>r.notice.postId===first.notice.postId);
-    const message=items.length>1?`收到了 ${items.length} 条新互动`:`${first.comment.authorName}${first.notice.kind==='reply'?'回复了你的评论':'评论了你的动态'}`;
+    const message=items.length>1?`收到了 ${items.length} 條新互動`:`${first.comment.authorName}${first.notice.kind==='reply'?'回复了你的评论':'评论了你的动态'}`;
     return <aside className="bibi-global-notification" role="status" aria-label="嗶嗶新互動提醒">
         <BibiIcon size={30}/><button className="bibi-notification-open" onClick={()=>{requestFriendInbox(samePost?{postId:first.notice.postId,commentId:first.notice.commentId}:{});openApp(AppID.FriendFeed);setItems([]);}}><strong>嗶嗶 · 新回覆</strong><span>{message}</span><small>查看 →</small></button>
         <button className="bibi-notification-close" aria-label="收起哔哔提醒" onClick={()=>setItems([])}><X size={17}/></button>

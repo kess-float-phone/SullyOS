@@ -26,8 +26,8 @@ export const BackupReminderPopup: React.FC<BackupReminderPopupProps> = ({ onDism
     const interval = getBackupReminderState().intervalDays;
     // 顶部那句"多久没备份了"——从未备份 vs 已过 N 天，说人话。
     const gapLine = days == null
-        ? '你还没有导出过备份'
-        : `距离上次备份已经过去 ${days} 天`;
+        ? '你還沒有匯出過備份'
+        : `距離上次備份已經過去 ${days} 天`;
 
     return (
         <div className="fixed inset-0 z-[9998] flex items-center justify-center p-5 animate-fade-in">

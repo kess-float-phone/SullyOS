@@ -133,7 +133,7 @@ export function SARFamiliarityDialog({ npc, sceneId, onClose, onEditUserChibi, o
         else if(node&&!waitingForEffect)advance();
         else if(!node){if(canSellFish)setServiceText(text);else onClose();}
     };
-    const nextHint=serviceText!==null?'请选择回应':busy?'保存中…':finished?(sceneId?'点击返回名册':canSellFish?'点击继续':'点击返回活动室'):waitingForEffect&&lastSentence?'先完成上方操作':node&&lastLine&&lastSentence&&!node.next&&!node.choices?.length?'点击收好这段回忆':visual&&visual.kind!=='confetti'&&lastSentence?'点击收起，继续对话':'点击继续';
+    const nextHint=serviceText!==null?'請選擇回應':busy?'保存中…':finished?(sceneId?'點選返回名冊':canSellFish?'點選繼續':'點選返回活動室'):waitingForEffect&&lastSentence?'先完成上方操作':node&&lastLine&&lastSentence&&!node.next&&!node.choices?.length?'點選收好這段回憶':visual&&visual.kind!=='confetti'&&lastSentence?'點選收起，繼續對話':'點選繼續';
     useEffect(()=>{
         const target=window as Window&{render_game_to_text?:()=>string;advanceTime?:(ms:number)=>void};
         const render=()=>JSON.stringify({mode:'sar-familiarity',npc,replay:!!sceneId,preview,stars:progress?.stars,scene:scene?.id,node:cursor?.nodeId,line:cursor?.line,sentence:pageIndex,text,choices:serviceText!==null?['卖鱼','离开']:showChoices?node?.choices?.map(c=>familiarityText(c.label,userName,cursor?.flags)):[],effect:visual?.kind,confirmed:!!draft.confirmed,busy,error,finished,...(reviewEnabled&&sceneId?{reviewOpen,expressionEdits:edits.length,expressions:cast}:{})});

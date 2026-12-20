@@ -845,7 +845,7 @@ export const executeLifeDirectives = async (
                         recordedByName: char.name, duplicate: true, duplicateBy: dup.byName,
                     }),
                 }));
-                addToast(`${char.name} 想记「${summary}」，已有记录`, 'info');
+                addToast(`${char.name} 想記「${summary}」，已有記錄`, 'info');
                 continue;
             }
 
@@ -884,7 +884,7 @@ export const executeLifeDirectives = async (
                     dateStr: today, recordedByName: char.name, reviewStatus: 'active',
                 }),
             }));
-            addToast(`${char.name} 帮你记录了「${summary}」`, 'success');
+            addToast(`${char.name} 幫你記錄了「${summary}」`, 'success');
         } catch (e) {
             replyRun?.check();
             console.error('[LifeRecord] directive failed:', verb, e);

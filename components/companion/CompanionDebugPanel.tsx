@@ -41,7 +41,7 @@ function TurnDetails({ turn, elapsed }: { turn: CompanionDebugTurn; elapsed: num
   const audioGap = turn.delivery.quick?.mode === 'audio' && turn.delivery.full?.mode === 'audio' && quickEnd !== undefined && fullStart !== undefined
     ? Math.max(0, fullStart - quickEnd) : undefined;
   const textMode = turn.delivery.quick?.mode === 'text' || turn.delivery.full?.mode === 'text';
-  const unavailableAudio = textMode ? '不适用（文字模式）' : turn.status === 'running' ? '等待实际出声' : '未完成两段语音播放';
+  const unavailableAudio = textMode ? '不適用（文字模式）' : turn.status === 'running' ? '等待實際出聲' : '未完成兩段語音播放';
   return <>
     <p className="companion-debug-input">{turn.input}</p>
     {turn.quickEnabled ? <p className="companion-debug-metrics">短回覆 × 召回重疊：{turn.stages.memory?.status === 'skipped' ? '召回已跳過' : recallOverlap === undefined ? '尚未觀測到兩階段' : seconds(recallOverlap)}<br/>

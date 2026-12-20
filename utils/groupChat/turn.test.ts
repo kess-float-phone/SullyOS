@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { APIConfig, CharacterProfile, Message, UserProfile } from '../../types';
 import { DB } from '../db';
-import { TAIWAN_TRADITIONAL_CHINESE_OUTPUT } from '../modelOutputLanguage';
+import { TAIWAN_CHAT_REPLY_RULE, TAIWAN_TRADITIONAL_CHINESE_OUTPUT } from '../modelOutputLanguage';
 import { dispatchMemberActions } from './dispatch';
 import { completeGroupChatWithMcp } from './mcp';
 import { parseDirectorActions, stripSkipMarker, type DirectorAction } from './parse';
@@ -175,6 +175,7 @@ describe('native group plain-text turns', () => {
         expect(system.match(/PRIVATE_\w+/g)).toEqual(['PRIVATE_first', 'PRIVATE_skip', 'PRIVATE_fail', 'PRIVATE_last']);
         expect(system.match(/WORLD_\w+/g)).toEqual(['WORLD_first', 'WORLD_skip', 'WORLD_fail', 'WORLD_last']);
         expect(system.endsWith(TAIWAN_TRADITIONAL_CHINESE_OUTPUT)).toBe(true);
+        expect(JSON.stringify(body.messages)).not.toContain(TAIWAN_CHAT_REPLY_RULE);
         expect(body.messages.slice(1).map(message => message.role)).toEqual(['user', 'user', 'user']);
         const requestText = JSON.stringify(body.messages);
         expect(requestText).toContain('LIVE_OLDER');
@@ -213,6 +214,7 @@ describe('native group plain-text turns', () => {
         cloud.calls.forEach(({ body }, index) => {
             const system = String(body.messages[0].content);
             expect(system).toContain('場景名單 甲、乙、丙、丁');
+            expect(system.endsWith(`${TAIWAN_TRADITIONAL_CHINESE_OUTPUT}\n\n${TAIWAN_CHAT_REPLY_RULE}`)).toBe(true);
             expect(system).toContain(`本輪任務：以「${['甲', '乙', '丙', '丁'][index]}」的身分在群組發言`);
             expect(system.match(/PRIVATE_\w+/g)).toEqual([`PRIVATE_${cloud.privateReads[index]}`]);
             expect(system.match(/WORLD_\w+/g)).toEqual([`WORLD_${cloud.privateReads[index]}`]);

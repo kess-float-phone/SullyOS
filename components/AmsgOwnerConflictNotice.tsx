@@ -93,7 +93,7 @@ export default function AmsgOwnerConflictNotice() {
       syncAmsgLlmCredentials(api);
       settle(conflict.id);
       addToast(conflict.retired
-        ? `「${conflict.name}」已在云端恢复。之前排的主动消息不会回来，需要的话重新设置`
+        ? `「${conflict.name}」已在雲端恢復。之前排的主動訊息不會回來，需要的話重新設定`
         : `「${conflict.name}」已在本机接入云端`, 'success');
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -108,7 +108,7 @@ export default function AmsgOwnerConflictNotice() {
       // 云端已经停用，停用屏障在；云端善后成不成功都不该拦住本地删除。
       await deleteCharacter(conflict.id, { force: true });
       settle(conflict.id);
-      addToast(`已删除本机的「${conflict.name}」`, 'info');
+      addToast(`已刪除本機的「${conflict.name}」`, 'info');
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {

@@ -398,13 +398,13 @@ export default function BeautyShareChannel({ presets, onExport, onImport, onBusy
         setNotice('已應用劇情介面美化');
       } else if(isAppDecoration(received.preset)){
         const p=validateDecoration(received.preset).parts;await updateTheme({...p.schedule?{scheduleCardAppearance:p.schedule}:{},...p.journal?{journalAppearance:p.journal}:{}});
-        const key=await decorationSourceKey(received.preset);for(const part of ['schedule','journal'] as const)if(p[part]){await DB.saveAsset('decoration_global_'+part,key);await startBeautyUsage(key,'appearance:'+part);}setNotice('已同步全局 App 样式，内容保持不变');
+        const key=await decorationSourceKey(received.preset);for(const part of ['schedule','journal'] as const)if(p[part]){await DB.saveAsset('decoration_global_'+part,key);await startBeautyUsage(key,'appearance:'+part);}setNotice('已同步全域性 App 樣式，內容保持不變');
       } else {
         const targets=applyAll?characters:characters.filter(item=>item.id===target);
         if (!targets.length) throw Error('请选择要应用的角色');
         const origin=await readDecorationOrigin(await decorationSourceKey(received.preset));
         await applyToCharacters(received.preset,targets,origin,avatarTarget);
-        setNotice(applyAll?`已应用到全部 ${targets.length} 个角色`:`已应用给 ${targets[0].name}`);
+        setNotice(applyAll?`已應用到全部 ${targets.length} 個角色`:`已應用給 ${targets[0].name}`);
       }
       if (received.kind === 'chat-decoration' && received.builtinSilverHalo) trackEvent('应用内置银晕白框');
       trackBeauty('apply',received.kind==='appearance'?'appearance':received.preset.parts.collaboration?'collaboration':isAppDecoration(received.preset)?(received.preset.parts.schedule?'schedule':'journal'):'chat');
@@ -471,7 +471,7 @@ export default function BeautyShareChannel({ presets, onExport, onImport, onBusy
       if(!old||old.code!==validateDecoration(await entry.read()).parts.css)throw Error('預設清單已變更，請重新開啟後再刪除。');
       const next=list.filter((item:any)=>item!==old);await DB.saveAssetRaw('chrome_css_presets',next);localStorage.setItem('sully_chrome_css_presets_v1',JSON.stringify(next));setLegacyCss(items=>items.filter((_,i)=>i!==index));
     } else throw Error('找不到這份收藏，請重新開啟裝扮清單。');
-    setNotice('已从本机收藏删除。');
+    setNotice('已從本機收藏刪除。');
   };
   const goBack = () => {
     if (busy || applying) return;

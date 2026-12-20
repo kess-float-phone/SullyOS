@@ -12,16 +12,16 @@ const AndroidUpdateControl: React.FC = () => {
 
   const busy = phase === 'checking' || phase === 'downloading' || phase === 'installing';
   const label = phase === 'checking'
-    ? '检查中…'
+    ? '檢查中…'
     : phase === 'downloading'
-      ? `下载中 ${Math.round(progress * 100)}%`
+      ? `下載中 ${Math.round(progress * 100)}%`
       : phase === 'installing'
-        ? '正在打开安装器…'
+        ? '正在開啟安裝器…'
         : phase === 'available'
-          ? `下载并安装 ${manifest?.versionName || '新版本'}`
+          ? `下載並安裝 ${manifest?.versionName || '新版本'}`
           : canContinue
-            ? phase === 'ready' ? '再次打开安装器' : '继续安装'
-            : '检查更新';
+            ? phase === 'ready' ? '再次開啟安裝器' : '繼續安裝'
+            : '檢查更新';
   const onClick = phase === 'available' ? download : canContinue ? continueInstall : check;
 
   return (

@@ -140,7 +140,7 @@ it('explains missing-file NotReadableError and runs two-step rescue export + chu
   });
 
   await mount(React.createElement('p', null, '桌面'));
-  expect(host.textContent).toContain('浏览器報告本地資料檔案缺失');
+  expect(host.textContent).toContain('瀏覽器報告本地資料檔案缺失');
 
   const generateBtn = Array.from(host.querySelectorAll('button')).find(b => b.textContent?.includes('生成搶救備份包'))!;
   expect(generateBtn).toBeTruthy();

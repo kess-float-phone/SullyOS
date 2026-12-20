@@ -981,7 +981,7 @@ const TamagotchiHome: React.FC = () => {
                 const h = isUrl ? await hueFromImage(cand) : hueFromGradient(cand);
                 if (h !== null) {
                     applyStyle({ ...style, id: 'custom', name: '小窝色', hue: ((Math.round(h) % 360) + 360) % 360, gold: false, mute: false });
-                    addToast('已提取小窝主色 ✦', 'success');
+                    addToast('已提取小窩主色 ✦', 'success');
                     return;
                 }
             }

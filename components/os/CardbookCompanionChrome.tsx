@@ -29,16 +29,16 @@ const CardbookCompanionChrome: React.FC<CardbookCompanionChromeProps> = ({
     .format(new Date())
     .replace('/', ' · ');
   const tools = [
-    { id: 'appearance', label: '外观', en: 'APPEARANCE', Icon: Icons.Appearance, action: () => openApp(AppID.Appearance) },
+    { id: 'appearance', label: '外觀', en: 'APPEARANCE', Icon: Icons.Appearance, action: () => openApp(AppID.Appearance) },
     { id: 'touch', label: '触摸', en: 'TOUCH', Icon: HandTap, action: openTouchSettings },
     { id: 'wardrobe', label: '衣橱', en: 'WARDROBE', Icon: TShirt, action: openWardrobe, testId: 'companion-cardbook-wardrobe-button' },
   ];
   const nav = [
-    { id: AppID.Chat, label: '对话', Icon: Icons.Chat, action: () => openApp(AppID.Chat) },
-    { id: AppID.Date, label: '见面', Icon: Icons.Date, action: () => openApp(AppID.Date) },
+    { id: AppID.Chat, label: '對話', Icon: Icons.Chat, action: () => openApp(AppID.Chat) },
+    { id: AppID.Date, label: '見面', Icon: Icons.Date, action: () => openApp(AppID.Date) },
     { id: 'all', label: '星章', Icon: Sparkle, action: openAllApps, primary: true },
-    { id: AppID.SpecialMoments, label: '时光', Icon: Icons.SpecialMoments, action: () => openApp(AppID.SpecialMoments) },
-    { id: AppID.Settings, label: '设置', Icon: Icons.Settings, action: () => openApp(AppID.Settings) },
+    { id: AppID.SpecialMoments, label: '時光', Icon: Icons.SpecialMoments, action: () => openApp(AppID.SpecialMoments) },
+    { id: AppID.Settings, label: '設定', Icon: Icons.Settings, action: () => openApp(AppID.Settings) },
   ];
 
   return (

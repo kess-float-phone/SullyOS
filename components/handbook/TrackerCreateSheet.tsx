@@ -36,10 +36,10 @@ const COLOR_SWATCHES = [
 const ICON_SUGGEST = ['🌸','🌷','🌼','🌻','🌹','🍰','🍵','💧','🪶','📖','✨','🤒','💖','🐱','☕','🌙','🍓','🌿','📷','🏃'];
 
 const FIELD_KINDS: { kind: TrackerFieldKind; label: string; hint: string }[] = [
-    { kind: 'rating',  label: '评分',     hint: '1~5 星 / 5 个 emoji' },
-    { kind: 'text',    label: '一句话',   hint: '随手写一句' },
-    { kind: 'number',  label: '数字',     hint: '比如杯数 / 体重' },
-    { kind: 'boolean', label: '是 / 否',  hint: '简单打个钩' },
+    { kind: 'rating',  label: '評分',     hint: '1~5 星 / 5 个 emoji' },
+    { kind: 'text',    label: '一句話',   hint: '随手写一句' },
+    { kind: 'number',  label: '數字',     hint: '比如杯數 / 體重' },
+    { kind: 'boolean', label: '是 / 否',  hint: '簡單打個鉤' },
 ];
 
 const TrackerCreateSheet: React.FC<Props> = ({ visible, existingTrackers, onCancel, onCreated }) => {

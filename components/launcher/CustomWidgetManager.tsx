@@ -110,7 +110,7 @@ export function CustomWidgetManager() {
                 launcherCustomWidgets: exists ? list.map(item => (item?.id === widget.id ? widget : item)) : [...list, widget],
             });
         } catch {
-            setError('模板没能保存，请稍后再试一次。');
+            setError('模板沒能儲存，請稍後再試一次。');
             trackEvent('导入桌面组件模板', { 结果: '失败', 原因: '保存失败' });
             return;
         }

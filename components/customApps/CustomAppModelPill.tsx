@@ -40,7 +40,7 @@ const CustomAppModelPill: React.FC = () => {
           </p>
         )}
         <div className="mt-2.5 flex gap-2">
-          <button onClick={() => answer('deny')} className={`${button} bg-slate-100 text-slate-600`}>拒绝</button>
+          <button onClick={() => answer('deny')} className={`${button} bg-slate-100 text-slate-600`}>拒絕</button>
           <button onClick={() => answer('session')} className={`${button} bg-slate-100 text-slate-600`}>這次開啟期間都同意</button>
           <button onClick={() => answer('once')} className={`${button} bg-primary text-white`}>同意這一次</button>
         </div>

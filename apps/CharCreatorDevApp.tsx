@@ -48,7 +48,7 @@ const CharCreatorDevApp: React.FC = () => {
 
     const onFile = (f: File | undefined) => {
         if (!f) return;
-        if (!/png|webp|image/.test(f.type)) { addToast?.('建议用透明 PNG', 'info'); }
+        if (!/png|webp|image/.test(f.type)) { addToast?.('建議用透明 PNG', 'info'); }
         const reader = new FileReader();
         reader.onload = () => setSrc(String(reader.result || ''));
         reader.readAsDataURL(f);
@@ -200,7 +200,7 @@ const CharCreatorDevApp: React.FC = () => {
                         <div className="text-[10px] text-white/55 leading-relaxed space-y-2 rounded-lg bg-black/25 p-2.5 border border-white/10">
                             <div>
                                 <b className="text-white/85">① 結構</b>：頂層<b>圖層組 = 一個類目</b>，<b>組內每個圖層 = 一個部件</b>。<br />
-                                例：<code>眼睛</code> 組裡放 <code>杏眼</code> / <code>圆眼</code> / <code>狐狸眼</code> 各一層 → 拆成三個眼睛部件。
+                                例：<code>眼睛</code> 組裡放 <code>杏眼</code> / <code>圓眼</code> / <code>狐狸眼</code> 各一層 → 拆成三個眼睛部件。
                             </div>
                             <div>
                                 <b className="text-white/85">② 組名 = 類目</b>（下面任一名字都認，中文英文都行）：

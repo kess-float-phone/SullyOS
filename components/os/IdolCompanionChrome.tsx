@@ -40,16 +40,16 @@ const IdolCompanionChrome: React.FC<IdolCompanionChromeProps> = ({
 }) => {
   const time = `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
   const stageTools = [
-    { id: 'touch', label: '互动', eyebrow: 'TOUCH', Icon: HandTap, action: openTouchSettings },
-    { id: 'wardrobe', label: '换装', eyebrow: 'STYLE', Icon: TShirt, action: openWardrobe, testId: 'companion-idol-wardrobe-button' },
+    { id: 'touch', label: '互動', eyebrow: 'TOUCH', Icon: HandTap, action: openTouchSettings },
+    { id: 'wardrobe', label: '換裝', eyebrow: 'STYLE', Icon: TShirt, action: openWardrobe, testId: 'companion-idol-wardrobe-button' },
     { id: 'appearance', label: '舞美', eyebrow: 'SCENE', Icon: Sparkle, action: () => openApp(AppID.Appearance) },
   ];
   const dock = [
-    { id: AppID.Chat, label: '对话', Icon: ChatCircleDots, action: () => openApp(AppID.Chat) },
-    { id: AppID.Call, label: '通话', Icon: VideoCamera, action: () => openApp(AppID.Call) },
+    { id: AppID.Chat, label: '對話', Icon: ChatCircleDots, action: () => openApp(AppID.Chat) },
+    { id: AppID.Call, label: '通話', Icon: VideoCamera, action: () => openApp(AppID.Call) },
     { id: 'live', label: '舞台', Icon: Broadcast, action: openAllApps, primary: true },
-    { id: AppID.SpecialMoments, label: '时光', Icon: Heart, action: () => openApp(AppID.SpecialMoments) },
-    { id: AppID.Music, label: '音乐', Icon: Icons.Music, action: () => openApp(AppID.Music) },
+    { id: AppID.SpecialMoments, label: '時光', Icon: Heart, action: () => openApp(AppID.SpecialMoments) },
+    { id: AppID.Music, label: '音樂', Icon: Icons.Music, action: () => openApp(AppID.Music) },
   ];
 
   return (

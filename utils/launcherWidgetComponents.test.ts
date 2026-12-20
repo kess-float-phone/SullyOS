@@ -128,7 +128,7 @@ describe('自制模板管理面板', () => {
         };
 
         await pick(new File([JSON.stringify(TEMPLATE_B)], 'b.json', { type: 'application/json' }));
-        expect(container.querySelector('[role="alert"]')!.textContent).toContain('没能保存');
+        expect(container.querySelector('[role="alert"]')!.textContent).toContain('沒能儲存');
         expect(hoisted.track).toContainEqual(['导入桌面组件模板', { 结果: '失败', 原因: '保存失败' }]);
 
         const unreadable = new File(['x'], 'bad.json');

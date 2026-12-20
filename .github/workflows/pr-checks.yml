@@ -33,7 +33,9 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: Test the UI vocabulary guard
-        run: node --test --test-name-pattern='CI 門檻' test/ui-copy-scan.test.mjs
+        run: node --test --test-name-pattern='CI 門檻' test/ui-copy-scan.test.mjs test/ui-copy-apply.test.mjs
+      - name: No mechanically convertible Simplified UI copy left
+        run: node scripts/ui-copy-apply.mjs --check
       # The committed baseline lists existing copy only. It must not allow more
       # than the trusted base commit still contains (scanned with these rules).
       - name: Check Taiwan Traditional UI vocabulary

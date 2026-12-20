@@ -36,7 +36,7 @@ const BankTodayWidget: React.FC<LauncherWidgetProps> = ({ size, editing, staticP
     const valueOpacity = today ? undefined : 0.35;
     const ratio = goalRatio(spent, budget);
     const remaining = budget - spent;
-    const remainingLabel = remaining < 0 ? '超支' : '还剩';
+    const remainingLabel = remaining < 0 ? '超支' : '還剩';
     const open = () => openApp(AppID.Bank);
 
     if (size.h < 2) {

@@ -34,7 +34,7 @@ const GuidebookProgressWidget: React.FC<LauncherWidgetProps> = ({ size, config, 
 
     if (!view) {
         return (
-            <WidgetCard kind={KIND} size={size} label={`${char.name}的攻略进度`} editing={editing} onClick={open}
+            <WidgetCard kind={KIND} size={size} label={`${char.name}的攻略進度`} editing={editing} onClick={open}
                 className="flex flex-col gap-2 p-3.5">
                 {header}
                 {view === null && <WidgetPlaceholder className="flex-1 flex items-center">還沒玩過攻略本</WidgetPlaceholder>}

@@ -365,7 +365,7 @@ const MenuStep: React.FC<{
     return (
         <div className="flex flex-col h-full">
             <div className="flex items-center justify-between px-3 py-2 border-b border-yellow-200/60 bg-yellow-50/60">
-                <button onClick={onBack} className="text-[12px] text-yellow-700 active:scale-95">‹ 換{ctx.orderType === 2 ? '地址' : '门店'}</button>
+                <button onClick={onBack} className="text-[12px] text-yellow-700 active:scale-95">‹ 換{ctx.orderType === 2 ? '地址' : '門店'}</button>
                 <div className="text-[12px] font-bold text-yellow-900 truncate mx-2">
                     {ctx.storeName || ctx.storeCode}
                     <span className="text-[10px] text-yellow-700/60 font-normal ml-1.5">{ctx.orderType === 2 ? '外送' : '到店'}</span>
@@ -844,7 +844,7 @@ const SuccessStep: React.FC<{
                     )}
                     {detail.storeName && (
                         <div>
-                            <div className="text-[10px] text-slate-400">门店</div>
+                            <div className="text-[10px] text-slate-400">門店</div>
                             <div>{detail.storeName}</div>
                         </div>
                     )}

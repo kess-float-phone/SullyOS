@@ -112,7 +112,7 @@ export function CompanionHistory({ lines, charId, charName, userName, liveSpeaki
           <button disabled={busy !== undefined} onClick={() => void save(line, true)}>下載</button>
           {(line.voiceFailed || line.status === 'interrupted') && <small>已合成片段</small>}
         </> : <small>{line.status === 'speaking' ? '正在回覆' : '本條無錄音'}</small>}
-        {line.language && !line.translation && <small>未收到{voiceLanguageLabel(line.language)}译文</small>}
+        {line.language && !line.translation && <small>未收到{voiceLanguageLabel(line.language)}譯文</small>}
       </div>}
     </article>)}
     <div ref={latest}/>{message && <p role="status">{message}</p>}

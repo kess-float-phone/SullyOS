@@ -163,7 +163,7 @@ const NarrativeReplayOverlay: React.FC<{
                     {/* Result */}
                     <div className="retro-inset" style={{ padding: '6px 8px' }}>
                         <p style={{ fontSize: 9, fontWeight: 600, color: '#888', marginBottom: 3, display: 'flex', alignItems: 'center', gap: 3 }}>
-                            <Lightning size={10} weight="bold" /> 结果
+                            <Lightning size={10} weight="bold" /> 結果
                         </p>
                         <p style={{ fontSize: 11, color: '#444', lineHeight: 1.4 }}>{action.immediateResult}</p>
                     </div>
