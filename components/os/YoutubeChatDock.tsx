@@ -24,6 +24,7 @@ export const DOCK_COLORS = {
   line: `var(--chat-dock-line, ${MUSIC.bgTint})`,
   text: `var(--chat-dock-text, ${MUSIC.text})`,
   muted: `var(--chat-dock-muted, ${MUSIC.muted})`,
+  faint: `var(--chat-dock-muted, ${MUSIC.faint})`,
   primary: `var(--chat-dock-primary, ${MUSIC.primary})`,
 };
 const C = DOCK_COLORS;
