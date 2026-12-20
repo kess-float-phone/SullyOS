@@ -86,6 +86,7 @@ pnpm run build
 - 在候選工作樹比對：`node scripts/compare-vitest-baseline.mjs <master 工作樹>/output/agent/test-results.json output/agent/test-results.json --base-root <master 工作樹>`；相關測試的兩份報告同樣比對。全套另外照「指令」一節對 `.github/test-baseline.json` 比對（CI 用的是這份清單）。
 - 腳本比對的是個別案例與 suite 失敗；unhandled error 要逐一對照兩邊紀錄。結束碼 `1` 是有新失敗，`2` 是報告不可用，兩者都不算通過；缺報告、中途中斷也不算。
 - CI 會擋刪除測試檔，本機比對腳本不會；用 `git diff --name-only --diff-filter=D <master-SHA> <候選-SHA>` 自行確認。
+- 檢查失敗時先查明原因。若證據清楚顯示只是斷言過時（例如介面文字已改繁體、測試仍比對舊簡體，或定位用的名稱已改），且預期行為沒變，就只更新該斷言或定位條件，保留全部有意義的覆蓋，重跑受影響的檢查；全部正常門檻通過後，依既有的限定範圍常設授權合併與部署，不必為此另發 Discord 通知或詢問。PR 說明記下過時之處、確切修法與重跑結果。只有證據分不出是測試過時還是真的回歸，或修法會改變正式行為時，才停下來詢問。任何情況都不得豁免必要檢查或弱化測試。
 
 ### 3. build
 
@@ -102,6 +103,7 @@ pnpm run build
 - 逐一指定路徑暫存（`git add -- <路徑…>`），不用 `git add -A`；提交前核對 `git diff --cached --name-only`。
 - 推送功能分支，不強推；PR 目標是 `master`。已有對應的 PR 就更新它，不另開。
 - PR 說明寫實際改動、兩邊的 SHA、結束碼、新失敗數、build 與文案檢查結果，以及沒執行的項目。
+- 開啟中的 PR（含 draft）最多 5 個；先合併並部署已驗證的 PR，再開始新工作（仍依「合併與部署」的條件與授權範圍）。發布分支與 `master` 衝突時，對目前的 `master` rebase（分支已推送時改為合併 `master`，維持不強推），重新測試並重跑必要檢查。
 
 ### 6. 合併與部署
 
