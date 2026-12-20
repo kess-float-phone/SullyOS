@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { isTestFile, mergeShards, readManifest } from '../.github/scripts/merge-test-shards.mjs';
 
 const ROOT = resolve('/repo');
@@ -88,6 +89,10 @@ describe('merge-test-shards', () => {
     ['測試數與明細不符', (s) => { s[0].report.numTotalTests = 2; }],
     ['檔案漏跑', (s) => { s[0].report.testResults = []; s[0].report.numTotalTests = 0; s[0].run.files = 0; }],
     ['同一檔案跑兩次', (s) => { s[0].report.testResults[0].name = resolve(ROOT, 'worker/b.test.ts'); }],
+    ['檔案沒有 status', (s) => { delete s[0].report.testResults[0].status; }],
+    ['檔案 status 不認得', (s) => { s[0].report.testResults[0].status = 'unknown'; }],
+    ['測試沒有 status', (s) => { delete s[0].report.testResults[0].assertionResults[0].status; }],
+    ['測試 status 不認得', (s) => { s[0].report.testResults[0].assertionResults[0].status = 'unknown'; }],
   ];
 
   it.each(broken)('%s 時擋下', (_label, mutate) => {
@@ -95,6 +100,95 @@ describe('merge-test-shards', () => {
     mutate(shards);
     expect(merge(shards).errors.length).toBeGreaterThan(0);
   });
+
+  it.each(['skipped', 'pending', 'todo'])('檔內部分測試是 %s 時放行', (status) => {
+    const shards = good();
+    shards[0].report.testResults[0].assertionResults.push({ status: status as any });
+    shards[0].report.numTotalTests = 2;
+    expect(merge(shards).errors).toEqual([]);
+  });
+
+  // 單一分片、單一檔案，每個測試的 status 依序給定。
+  const mergeFile = (file: string, statuses: string[]) => {
+    const one = shard(1, file);
+    one.meta.total = 1;
+    one.report.numTotalTests = statuses.length;
+    one.report.testResults[0].assertionResults = statuses.map((status) => ({ status: status as any }));
+    return mergeShards({ shards: [one], total: 1, expectedFiles: [file], root: ROOT, sha: 'abc' });
+  };
+
+  const optIn = ['utils/wardrobeAcceptance.test.ts', 'scripts/privacy-maintenance.integration.test.ts'];
+
+  it.each(optIn)('選擇性測試 %s 整檔 skipped 時放行', (file) => {
+    expect(mergeFile(file, ['skipped', 'skipped']).errors).toEqual([]);
+  });
+
+  it.each<[string, string[]]>([
+    ['utils/a.test.ts', ['skipped']],
+    ['utils/a.test.ts', ['pending']],
+    ['utils/a.test.ts', ['todo']],
+    ['utils/a.test.ts', ['skipped', 'todo']],
+    ['utils/x/wardrobeAcceptance.test.ts', ['skipped']],
+    [optIn[0], ['pending']],
+    [optIn[1], ['todo']],
+    [optIn[1], ['skipped', 'pending']],
+  ])('%s 整檔沒執行（%j）時擋下', (file, statuses) => {
+    expect(mergeFile(file, statuses).errors).toEqual([`shard 1/1: every test was skipped, pending or todo: ${file}`]);
+  });
+
+  it.each(optIn)('選擇性測試 %s 沒有任何測試明細時仍擋下', (file) => {
+    expect(mergeFile(file, []).errors).toEqual([`shard 1/1: collected but ran no tests: ${file}`]);
+  });
+
+  // 在暫存 git 庫裡刪一個檔，跑真正的 check-baseline.mjs。
+  const checkDeletion = (file: string) => {
+    const dir = mkdtempSync(join(tmpdir(), 'baseline-delete-'));
+    const git = (...args: string[]) =>
+      execFileSync(
+        'git',
+        ['-c', 'user.name=ci', '-c', 'user.email=ci@example.invalid', '-c', 'commit.gpgsign=false', '-c', 'core.hooksPath=no-hooks', ...args],
+        { cwd: dir, encoding: 'utf8' },
+      ).trim();
+    try {
+      git('init', '-q');
+      mkdirSync(dirname(join(dir, file)), { recursive: true });
+      writeFileSync(join(dir, file), 'x\n');
+      writeFileSync(join(dir, 'results.json'), '{"testResults":[]}');
+      writeFileSync(join(dir, 'baseline.json'), '[]');
+      git('add', '.');
+      git('commit', '-qm', 'base');
+      const base = git('rev-parse', 'HEAD');
+      git('rm', '-q', file);
+      git('commit', '-qm', 'delete');
+      return spawnSync(
+        process.execPath,
+        [resolve(import.meta.dirname, '../.github/scripts/check-baseline.mjs'), 'results.json', 'baseline.json'],
+        { cwd: dir, encoding: 'utf8', env: { ...process.env, BASE_SHA: base, HEAD_SHA: git('rev-parse', 'HEAD') } },
+      );
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  };
+
+  it.each([
+    'art/chibi/arm-qa.ts',
+    'utils/a.test.ts',
+    'components/a.test.tsx',
+    'utils/中文 說明.test.ts',
+    ' leading-space/a.test.ts',
+  ])('刪除測試檔 %s 時擋下', (file) => {
+    const result = checkDeletion(file);
+    expect(result.status, result.stderr).toBe(1);
+    expect(result.stdout).toContain(`DELETED TEST FILES:\n - ${file}`);
+  });
+
+  it.each(['art/chibi/pose.ts', 'art/chibi/fixtures/pose.json', 'utils/arm-qa.ts', 'test/fixtures/inbox-qa.html'])(
+    '刪除非測試檔 %s 時放行',
+    (file) => {
+      const result = checkDeletion(file);
+      expect(result.status, result.stderr).toBe(0);
+    },
+  );
 
   it('預期清單沿用 vitest.config.ts 的收錄範圍', () => {
     for (const file of ['utils/a.test.ts', 'utils/x/y.test.ts', 'utils/contractActivity.test.tsx', 'art/chibi/arm-qa.ts']) {

@@ -19,6 +19,21 @@ const INCLUDE = [
 ];
 const EXCLUDE = /(?:^|\/)node_modules\/|^\.worktrees\/|^dist\//;
 
+// Statuses the Vitest JSON report can carry. Anything else means the report is
+// not what this script understands.
+const FILE_STATUSES = new Set(['passed', 'failed']);
+const TEST_STATUSES = new Set(['passed', 'failed', 'skipped', 'pending', 'todo']);
+const NOT_RUN_STATUSES = new Set(['skipped', 'pending', 'todo']);
+
+// The only files allowed to skip every test, keyed by exact repo-relative path.
+// Both are opt-in suites that need something CI does not provide.
+const FULL_SKIP_ALLOWED = new Set([
+  // Manual wardrobe check: runs only when WARDROBE_CHECK_IDS names items.
+  'utils/wardrobeAcceptance.test.ts',
+  // Needs a PostgreSQL host reachable over SSH: runs only with PRIVACY_TEST_SSH.
+  'scripts/privacy-maintenance.integration.test.ts',
+]);
+
 export function isTestFile(path) {
   return !EXCLUDE.test(path) && INCLUDE.some((re) => re.test(path));
 }
@@ -107,8 +122,22 @@ export function mergeShards({ shards, total, expectedFiles, root, sha }) {
       const name = relative(root, String(file.name)).replace(/\\/g, '/');
       const results = file.assertionResults ?? [];
       assertions += results.length;
+      if (!FILE_STATUSES.has(file.status)) {
+        errors.push(`${tag}: invalid file status ${JSON.stringify(file.status)}: ${name}`);
+      }
+      for (const result of results) {
+        if (!TEST_STATUSES.has(result?.status)) {
+          errors.push(`${tag}: invalid test status ${JSON.stringify(result?.status)}: ${name}`);
+        }
+      }
       if (file.status === 'failed') failedFiles += 1;
       else if (results.length === 0) errors.push(`${tag}: collected but ran no tests: ${name}`);
+      else if (
+        results.every((r) => NOT_RUN_STATUSES.has(r?.status)) &&
+        !(FULL_SKIP_ALLOWED.has(name) && results.every((r) => r.status === 'skipped'))
+      ) {
+        errors.push(`${tag}: every test was skipped, pending or todo: ${name}`);
+      }
       if (seenFiles.has(name)) errors.push(`${tag}: ${name} also ran in shard ${seenFiles.get(name)}`);
       seenFiles.set(name, index);
       // Repo-relative, so check-baseline.mjs matches the baseline on any platform.

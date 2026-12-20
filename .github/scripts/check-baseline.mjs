@@ -4,6 +4,7 @@
 // Env: BASE_SHA, HEAD_SHA (git SHAs for the deleted-test diff; skipped if unset).
 import { readFileSync } from 'node:fs';
 import { execSync } from 'node:child_process';
+import { isTestFile } from './merge-test-shards.mjs';
 
 const [resultsPath, baselinePath] = process.argv.slice(2);
 if (!resultsPath || !baselinePath) {
@@ -99,13 +100,14 @@ const head = process.env.HEAD_SHA;
 let deleted = [];
 if (base && head && !/^0+$/.test(base)) {
   try {
-    const out = execSync(`git diff --name-only --diff-filter=D ${base} ${head}`, {
+    // -z: paths arrive verbatim, not quoted or escaped.
+    const out = execSync(`git diff -z --name-only --diff-filter=D ${base} ${head}`, {
       encoding: 'utf8',
     });
     deleted = out
-      .split('\n')
-      .map((s) => s.trim())
-      .filter((p) => /\.test\.(ts|tsx|js|jsx)$/.test(p));
+      .split('\0')
+      // isTestFile adds what Vitest runs under other names (art/**/*-qa.ts).
+      .filter((p) => /\.test\.(ts|tsx|js|jsx)$/.test(p) || isTestFile(p));
   } catch (e) {
     console.error(`git diff for deleted tests failed: ${e.message}`);
     process.exit(1);
