@@ -282,7 +282,7 @@ const MobileGameHome: React.FC = () => {
 
     const charName = widgetChar?.name || 'SullyOS·糯米机';
     const tagline = (widgetChar?.description || '不知名种草姬').slice(0, 36);
-    const announcement = lastMessage || widgetChar?.description || '一切如常，等待新的故事发生。';
+    const announcement = lastMessage || widgetChar?.description || '一切如常，等待新的故事發生。';
     const expPct = Math.min(100, Math.round((stats.exp / stats.expMax) * 100));
     // 时钟卡角色：优先彼方 chibi 小贴纸（透明立绘），没有就头像融合
     const chibi = widgetChar ? getChibi(widgetChar) : null;

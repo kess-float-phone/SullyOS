@@ -71,7 +71,7 @@ export default function HomeLifePanel({editor,character,user,api,conversationCon
   const all=current(),input=all.find(e=>e.id===userId),old=replyId?all.find(e=>e.id===replyId):undefined;
   if(!input)return;
   const snapshot=editor.getResidentScene?.(character.id)??editor.getHomeScene();
-  if(!replyId&&!snapshot.present){setError('到角色所在的房间，再当面聊聊吧');return;}
+  if(!replyId&&!snapshot.present){setError('到角色所在的房間，再當面聊聊吧');return;}
   setConfirmingRetryId(null);
   const abort=new AbortController();automaticRequest.current=input.automatic===true;controller.current=abort;setBusy(true);setError('');setRetry(undefined);
   conversationEnd.current?.();const endConversation=replyId?undefined:editor.beginHomeConversation?.();conversationEnd.current=endConversation;let speakingSeconds=0;
@@ -106,7 +106,7 @@ export default function HomeLifePanel({editor,character,user,api,conversationCon
    }
    savedReply=true;
    void waitForHomeSecretOrigin(character.id,[input,committedReply],abort.signal).then(resolveOrigin);
-  }catch(e){if(alive.current){setError(abort.signal.aborted?(abort.signal.reason?.message||'回复已停止，可重试'):e instanceof Error?e.message:'暂时没收到回复');setRetry({userId,replyId});if(input.initiative)onPanel('chat');}}
+  }catch(e){if(alive.current){setError(abort.signal.aborted?(abort.signal.reason?.message||'回覆已停止，可重試'):e instanceof Error?e.message:'暫時沒收到回覆');setRetry({userId,replyId});if(input.initiative)onPanel('chat');}}
   finally{editor.setSocialReplyBusy?.(false);if(!savedReply)resolveOrigin(undefined);endConversation?.(abort.signal.aborted?0:speakingSeconds);clearTimeout(timeout);if(controller.current===abort)controller.current=undefined;if(alive.current){setBusy(false);refresh(n=>n+1);}}
  };
  const handledInitiative=useRef<string>();

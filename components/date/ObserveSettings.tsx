@@ -73,7 +73,7 @@ const ObserveSettings: React.FC<ObserveSettingsProps> = ({ char }) => {
 
     // —— 自定义维度 ——
     const addCustom = () => {
-        if (customs.length >= MAX_CUSTOM) { addToast(`最多 ${MAX_CUSTOM} 个自定义维度`, 'info'); return; }
+        if (customs.length >= MAX_CUSTOM) { addToast(`最多 ${MAX_CUSTOM} 個自定義維度`, 'info'); return; }
         const id = genId();
         patchObserve({ custom: [...customs, { id, label: '', hint: '', enabled: true }] });
         setCustomDraft(d => ({ ...d, [id]: { label: '', hint: '' } }));
@@ -175,7 +175,7 @@ const ObserveSettings: React.FC<ObserveSettingsProps> = ({ char }) => {
                                     <div key={dim.key} className={`rounded-xl border p-2.5 transition-opacity ${on ? 'border-slate-200 bg-slate-50/60' : 'border-slate-100 bg-slate-50/30 opacity-60'}`}>
                                         <div className="flex items-center justify-between mb-2">
                                             <span className="text-[11px] font-bold text-slate-600 flex items-center gap-1.5"><span className="text-slate-400">{dim.glyph}</span>{dim.label}</span>
-                                            <DateSettingSwitch small label={`观测${dim.label}`} checked={on} onChange={enabled => patchField(dim.key, { enabled })} />
+                                            <DateSettingSwitch small label={`觀測${dim.label}`} checked={on} onChange={enabled => patchField(dim.key, { enabled })} />
                                         </div>
                                         {on && (
                                             <div className="space-y-1.5">
@@ -229,7 +229,7 @@ const ObserveSettings: React.FC<ObserveSettingsProps> = ({ char }) => {
                                                     placeholder="維度名（如 穿著 / 天氣）"
                                                     className="flex-1 min-w-0 text-[12px] font-bold px-2.5 py-1.5 rounded-lg border border-slate-200 focus:border-primary focus:outline-none bg-white text-slate-800 placeholder:text-slate-400"
                                                 />
-                                                <DateSettingSwitch small label={`观测${c.label || '自定义维度'}`} checked={on} onChange={enabled => toggleCustom(c.id, enabled)} />
+                                                <DateSettingSwitch small label={`觀測${c.label || '自定义维度'}`} checked={on} onChange={enabled => toggleCustom(c.id, enabled)} />
                                                 <button onClick={() => void delCustom(c.id)} title="刪除" className="text-slate-300 hover:text-red-400 transition-colors shrink-0 p-0.5">
                                                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-4 h-4"><path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" /></svg>
                                                 </button>

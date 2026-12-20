@@ -9,7 +9,9 @@ import { parseArgs } from 'node:util';
 const here = dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
 const han = /\p{Script=Han}/u;
-const dirs = ['apps', 'components', 'context', 'features', 'hooks', 'utils', 'test', 'tests', 'ios', 'native', 'presets', 'custom-apps', 'experiments', 'prototypes'];
+const dirs = ['apps', 'components', 'context', 'features', 'hooks', 'utils', 'test', 'tests', 'ios', 'native', 'presets', 'custom-apps', 'experiments', 'prototypes', 'worker'];
+// 唯一例外進入掃描的記憶頁：只收 JSX 純呈現文字與原生元素的顯示屬性。
+const displayOnlyPage = 'components/settings/LineConversationMemoryPage.tsx';
 const activeDirs = new Set(dirs.slice(0, 6));
 const extensions = new Set(['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.mts', '.cts']);
 const rootEntries = ['App.tsx', 'appEntry.tsx', 'index.tsx', 'constants.tsx', 'index.html'];
@@ -27,10 +29,12 @@ function classifyFile(path) {
   const top = path.split('/')[0];
   if (tests.test(path) || top === 'presets') return 'test-fixture-or-seed';
   if (top === 'ios' || top === 'native') return 'native-or-memory';
+  if (path === displayOnlyPage) return null;
+  if (top === 'worker' && /\.bundle\.js$/.test(path)) return 'generated-bundle';
   if (memoryName.test(path) || /^(?:context\/OSContext\.tsx|utils\/(?:context|db)\.ts|components\/launcher\/widgetData\/archive\.ts|components\/date\/story\/StoryArchivePanel\.tsx)$/.test(path)) return 'native-or-memory';
   if (promptName.test(path)) return 'model-prompt';
   if (top === 'custom-apps') return 'user-content-or-third-party';
-  if (!extensions.has(extname(path)) || (!activeDirs.has(top) && !rootEntries.includes(path)) || /\.d\.[cm]?ts$/.test(path)) return 'outside-ast-scope';
+  if (!extensions.has(extname(path)) || (!activeDirs.has(top) && top !== 'worker' && !rootEntries.includes(path)) || /\.d\.[cm]?ts$/.test(path)) return 'outside-ast-scope';
   return null;
 }
 
@@ -51,6 +55,11 @@ function discover(root) {
 function scanFile(ts, file, path, results, checker) {
   const { candidates, skippedNodes } = results;
   const claimed = new Set();
+  const displayOnly = path === displayOnlyPage;
+  const worker = path.startsWith('worker/');
+  // 同檔中被拿來比對的字面值；追蹤出來的字串若撞名，視為混用。
+  const compared = new Set();
+  const identifiers = new Map();
   const named = node => node && (ts.isIdentifier(node) || ts.isStringLiteral(node)) ? node.text : '';
   const tag = node => ts.isJsxElement(node) ? named(node.openingElement.tagName) : node.tagName ? named(node.tagName) : '';
   const literal = node => ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node) || ts.isTemplateExpression(node) || ts.isJsxText(node);
@@ -108,7 +117,9 @@ function scanFile(ts, file, path, results, checker) {
       // A declaration's name can label a protected scope. An arbitrary string
       // literal, e.g. a role marker used in a comparison, cannot name a scope.
       const name = named(p.name) || tag(p) || (ts.isCallExpression(p) ? member(p.expression) : '');
-      if (memoryName.test(name)) return 'native-or-memory';
+      // 記憶頁自己的元件名稱不代表其中的固定畫面文字是記憶資料。
+      const pageScope = displayOnly && name === 'LineConversationMemoryPage' && (ts.isFunctionDeclaration(p) || ts.isVariableDeclaration(p));
+      if (!pageScope && memoryName.test(name)) return 'native-or-memory';
       if (promptName.test(name)) return 'model-prompt';
       if (ts.isTemplateSpan(p)) return 'template-interpolation';
       if (ts.isCallExpression(p) && /^track(?:Event|Pageview)|^analytics$/i.test(name)) return 'analytics';
@@ -158,35 +169,195 @@ function scanFile(ts, file, path, results, checker) {
     }
     return parts;
   };
-  const add = (node, kind, confidence) => {
+  // 最近的 JSX 容器是原生標籤：文字只進 DOM，不會以 props 傳給其他元件。
+  const rendered = node => {
+    for (let p = node.parent; p && p !== file; p = p.parent) {
+      if (ts.isJsxAttribute(p)) return /^[a-z][a-z0-9]*$/.test(tag(p.parent.parent));
+      if (ts.isJsxElement(p)) return /^[a-z][a-z0-9]*$/.test(tag(p));
+    }
+    return false;
+  };
+  // dom：字面值只會被畫出來，不會以資料離開本檔。callKind 已證明 toast／confirm 來自
+  // useOS／useConfirmDialog，兩者只把訊息交給畫面渲染。
+  const add = (node, kind, confidence, batch = confidence === 'direct', dom = /^(?:toast$|confirm:)/.test(kind) || (kind.startsWith('jsx:') && rendered(node))) => {
     if (claimed.has(node)) return;
     const parts = partsFor(node);
     if (!parts.some(p => p.text && han.test(p.text))) return;
     const reason = protectedReason(node) ?? (parts.some(p => memoryName.test(p.text ?? p.interpolation)) ? 'native-or-memory' : null)
       ?? (parts.some(p => /提示[詞词]/.test(p.text ?? '')) ? 'model-prompt' : null)
-      ?? (kind.startsWith('jsx:') && !placed(node) ? 'non-display-or-unresolved' : null);
+      ?? (kind.startsWith('jsx:') && !placed(node) ? 'non-display-or-unresolved' : null)
+      ?? (displayOnly && !(kind.startsWith('jsx:') && confidence === 'direct') ? 'native-or-memory' : null)
+      ?? (/^(?:alias|response):/.test(kind) && parts.some(p => compared.has(p.text)) ? 'mixed-use' : null);
     if (reason) return skip(node, reason);
     claimed.add(node);
     const loc = location(node);
-    candidates.push({ ...loc, kind, confidence, source: file.text.slice(loc.start, loc.end), parts });
+    candidates.push({ ...loc, kind, confidence, batch, rendered: dom, source: file.text.slice(loc.start, loc.end), parts });
   };
-  const display = (node, kind, confidence) => {
+  const eachLiteral = (node, visit) => {
     if (!node) return;
-    if (literal(node)) add(node, kind, confidence);
+    if (literal(node)) visit(node);
     else if (ts.isConditionalExpression(node)) {
-      display(node.whenTrue, kind, confidence);
-      display(node.whenFalse, kind, confidence);
+      eachLiteral(node.whenTrue, visit);
+      eachLiteral(node.whenFalse, visit);
     } else if (ts.isParenthesizedExpression(node) || ts.isJsxExpression(node) || ts.isAsExpression(node) || ts.isSatisfiesExpression(node) || ts.isNonNullExpression(node)) {
-      display(node.expression, kind, confidence);
+      eachLiteral(node.expression, visit);
     } else if (ts.isBinaryExpression(node)) {
       const op = node.operatorToken.kind;
-      if (op === ts.SyntaxKind.AmpersandAmpersandToken) display(node.right, kind, confidence);
+      if (op === ts.SyntaxKind.AmpersandAmpersandToken) eachLiteral(node.right, visit);
       if (op === ts.SyntaxKind.QuestionQuestionToken || op === ts.SyntaxKind.BarBarToken) {
-        display(node.left, kind, confidence);
-        display(node.right, kind, confidence);
+        eachLiteral(node.left, visit);
+        eachLiteral(node.right, visit);
       }
     }
   };
+  const display = (node, kind, confidence, batch) => eachLiteral(node, n => add(n, kind, confidence, batch));
+
+  // 非 JSX 追蹤：只跟同一檔案內、未匯出的 const，且每個用途都要能證明是畫面顯示。
+  const symbolOf = id => ts.isShorthandPropertyAssignment(id.parent) && id.parent.name === id ? checker.getShorthandAssignmentValueSymbol(id.parent)
+    : ts.isExportSpecifier(id.parent) ? checker.getExportSpecifierLocalTargetSymbol(id.parent) : checker.getSymbolAtLocation(id);
+  const references = name => {
+    const symbol = checker.getSymbolAtLocation(name);
+    return (identifiers.get(name.text) ?? []).filter(id => id !== name && !ts.isTypeQueryNode(id.parent) && symbolOf(id) === symbol);
+  };
+  const displayUse = ref => {
+    let child = ref;
+    let p = ref.parent;
+    for (; p; child = p, p = p.parent) {
+      if (ts.isParenthesizedExpression(p) || ts.isAsExpression(p) || ts.isSatisfiesExpression(p) || ts.isNonNullExpression(p)) continue;
+      if (ts.isConditionalExpression(p)) {
+        if (p.condition === child) return false;
+      } else if (ts.isBinaryExpression(p)) {
+        const op = p.operatorToken.kind;
+        if (![ts.SyntaxKind.AmpersandAmpersandToken, ts.SyntaxKind.BarBarToken, ts.SyntaxKind.QuestionQuestionToken].includes(op)) return false;
+        if (op === ts.SyntaxKind.AmpersandAmpersandToken && p.left === child) return false;
+      } else break;
+    }
+    if (!p || !ts.isJsxExpression(p)) return false;
+    const holder = p.parent;
+    if (ts.isJsxAttribute(holder)) {
+      if (attributeKind(holder)?.confidence !== 'direct') return false;
+    } else if (ts.isJsxElement(holder)) {
+      const element = tag(holder);
+      if (['textarea', 'script', 'style'].includes(element)) return false;
+      if (element === 'option' && !holder.openingElement.attributes.properties.some(a => ts.isJsxAttribute(a) && named(a.name) === 'value')) return false;
+    } else if (!ts.isJsxFragment(holder)) return false;
+    return !protectedReason(ref) && placed(ref);
+  };
+  // const 物件陣列：只在以 map／flatMap 逐項渲染時，按欄位判斷用途。
+  const traceRows = (array, refs) => {
+    const uses = new Map();
+    let escaped = false;
+    const record = (key, node) => {
+      const use = uses.get(key) ?? { shown: false, other: false, dom: true };
+      use[displayUse(node) ? 'shown' : 'other'] = true;
+      use.dom &&= rendered(node);
+      uses.set(key, use);
+    };
+    for (const ref of refs) {
+      const access = ref.parent;
+      if (!ts.isPropertyAccessExpression(access) || access.expression !== ref) { escaped = true; continue; }
+      if (access.name.text === 'length') continue;
+      const call = access.parent;
+      const callback = ts.isCallExpression(call) && call.expression === access && ['map', 'flatMap'].includes(access.name.text) ? call.arguments[0] : null;
+      if (!callback || !(ts.isArrowFunction(callback) || ts.isFunctionExpression(callback)) || callback.parameters.length > 2) { escaped = true; continue; }
+      const row = callback.parameters[0]?.name;
+      if (!row) continue;
+      if (ts.isIdentifier(row)) {
+        for (const use of references(row)) {
+          if (ts.isPropertyAccessExpression(use.parent) && use.parent.expression === use) record(use.parent.name.text, use.parent);
+          else escaped = true;
+        }
+      } else if (ts.isObjectBindingPattern(row)) {
+        for (const element of row.elements) {
+          if (element.dotDotDotToken || !ts.isIdentifier(element.name)) { escaped = true; continue; }
+          for (const use of references(element.name)) record(named(element.propertyName ?? element.name), use);
+        }
+      } else escaped = true;
+    }
+    for (const element of array.elements) {
+      for (const property of element.properties) {
+        if (!ts.isPropertyAssignment(property)) continue;
+        const use = uses.get(named(property.name));
+        if (!use?.shown) continue;
+        eachLiteral(property.initializer, n => escaped || use.other ? skip(n, protectedReason(n) ?? 'mixed-use') : add(n, 'alias:field', 'direct', true, use.dom));
+      }
+    }
+  };
+  const traceAlias = node => {
+    const { name, initializer, parent } = node;
+    if (!ts.isIdentifier(name) || !initializer || !(parent.flags & ts.NodeFlags.Const)) return;
+    // 匯出值與非模組的頂層值可能被其他檔案使用，無法在單檔內確認。
+    if (ts.getCombinedModifierFlags(node) & ts.ModifierFlags.Export) return;
+    if (ts.isSourceFile(parent.parent?.parent) && !ts.isExternalModule(file)) return;
+    const refs = references(name);
+    if (!refs.length) return;
+    if (ts.isArrayLiteralExpression(initializer) && initializer.elements.every(e => ts.isObjectLiteralExpression(e))) return traceRows(initializer, refs);
+    const shown = refs.filter(displayUse).length;
+    if (!shown) return;
+    eachLiteral(initializer, n => shown === refs.length ? add(n, 'alias:text', 'direct', true, refs.every(rendered)) : skip(n, protectedReason(n) ?? 'mixed-use'));
+  };
+  // Worker：只認通知 API，以及明確標示 text/plain 的回應本文。
+  const property = (object, key) => object && ts.isObjectLiteralExpression(object)
+    ? object.properties.find(p => ts.isPropertyAssignment(p) && named(p.name) === key)?.initializer : undefined;
+  const plainText = init => {
+    const headers = property(init, 'headers');
+    if (!headers || !ts.isObjectLiteralExpression(headers)) return false;
+    let type = null;
+    for (const header of headers.properties) {
+      if (ts.isSpreadAssignment(header)) type = null;
+      else if (ts.isPropertyAssignment(header) && named(header.name).toLowerCase() === 'content-type') type = named(header.initializer);
+    }
+    return /^text\/plain\b/i.test(type ?? '');
+  };
+  // 圖片端點：同一函式的成功回應，其 Content-Type 變數已用純 image/* 白名單檢查。
+  // 使用端是 <img> 或只看狀態碼與 MIME 的下載，錯誤本文不會顯示。
+  const imageEndpoint = node => {
+    let owner = node.parent;
+    while (owner && !ts.isFunctionLike(owner)) owner = owner.parent;
+    if (!owner?.body) return false;
+    const checked = new Set();
+    const served = new Set();
+    ts.forEachChild(owner.body, function visit(n) {
+      if (ts.isFunctionLike(n)) return;
+      if (ts.isCallExpression(n) && ts.isPropertyAccessExpression(n.expression) && n.expression.name.text === 'includes') {
+        const list = n.expression.expression;
+        const value = n.arguments[0];
+        if (ts.isArrayLiteralExpression(list) && list.elements.length && list.elements.every(e => ts.isStringLiteral(e) && e.text.startsWith('image/'))
+          && value && ts.isIdentifier(value)) checked.add(declaration(value));
+      }
+      if (ts.isNewExpression(n) && named(n.expression) === 'Response') {
+        const headers = property(n.arguments?.[1], 'headers');
+        const type = headers && ts.isObjectLiteralExpression(headers)
+          ? headers.properties.find(p => ts.isPropertyAssignment(p) && named(p.name).toLowerCase() === 'content-type')?.initializer : undefined;
+        if (type && ts.isIdentifier(type)) served.add(declaration(type));
+      }
+      ts.forEachChild(n, visit);
+    });
+    return [...served].some(d => d && checked.has(d));
+  };
+  const workerUi = node => {
+    if (ts.isCallExpression(node) && /(?:^|\.)registration\.showNotification$/.test(raw(node.expression))) {
+      const [title, options] = node.arguments;
+      display(title, 'notification:title', 'direct');
+      display(property(options, 'body'), 'notification:body', 'direct');
+    }
+    // 回應本文可能被客戶端解析或比對：納入門檻偵測，但不得批次套用。
+    if (ts.isNewExpression(node) && named(node.expression) === 'Response' && plainText(node.arguments?.[1])) {
+      if (imageEndpoint(node)) eachLiteral(node.arguments[0], n => skip(n, 'image-endpoint-error'));
+      else display(node.arguments[0], 'response:text', 'direct', false);
+    }
+  };
+
+  ts.forEachChild(file, function index(node) {
+    if (ts.isIdentifier(node)) {
+      if (!identifiers.has(node.text)) identifiers.set(node.text, []);
+      identifiers.get(node.text).push(node);
+    }
+    const comparedNodes = ts.isCaseClause(node) ? [node.expression]
+      : ts.isBinaryExpression(node) && [ts.SyntaxKind.EqualsEqualsToken, ts.SyntaxKind.EqualsEqualsEqualsToken, ts.SyntaxKind.ExclamationEqualsToken, ts.SyntaxKind.ExclamationEqualsEqualsToken].includes(node.operatorToken.kind) ? [node.left, node.right] : [];
+    for (const side of comparedNodes) if (ts.isStringLiteral(side) || ts.isNoSubstitutionTemplateLiteral(side)) compared.add(side.text);
+    ts.forEachChild(node, index);
+  });
 
   // Call and structural JSX handlers are deliberately positive allowlists.
   ts.forEachChild(file, function visit(node) {
@@ -206,6 +377,8 @@ function scanFile(ts, file, path, results, checker) {
         }
       }
     }
+    if (worker) workerUi(node);
+    else if (!displayOnly && ts.isVariableDeclaration(node)) traceAlias(node);
     ts.forEachChild(node, visit);
   });
   ts.forEachChild(file, function record(node) {
@@ -301,7 +474,7 @@ function gate(candidates, baselinePath, previousPath) {
 }
 
 function main() {
-  const { values } = parseArgs({ options: { root: { type: 'string' }, check: { type: 'boolean' }, baseline: { type: 'string' }, previous: { type: 'string' }, 'emit-baseline': { type: 'boolean' } } });
+  const { values } = parseArgs({ options: { root: { type: 'string' }, 'no-convert': { type: 'boolean' }, check: { type: 'boolean' },baseline: { type: 'string' }, previous: { type: 'string' }, 'emit-baseline': { type: 'boolean' } } });
   if (values.baseline && !values.check) throw new Error('--baseline 必須和 --check 一起使用');
   if (values.previous && (!values.baseline || values['emit-baseline'])) throw new Error('--previous 只能和 --check --baseline 一起使用');
   if (values['emit-baseline'] && !values.check) throw new Error('--emit-baseline 必須和 --check 一起使用');
@@ -328,8 +501,13 @@ function main() {
   for (const path of parseFiles) {
     const file = program.getSourceFile(join(root, path));
     if (!file) throw new Error(`無法讀取來源：${path}`);
+    // 記憶頁例外只在能解析時成立；否則維持整檔排除。
+    if (path === displayOnlyPage && file.parseDiagnostics.length) {
+      skippedFiles.push({ path, reason: 'native-or-memory' });
+      continue;
+    }
     if (file.parseDiagnostics.length) throw new Error(`無法解析來源：${path}：${ts.flattenDiagnosticMessageText(file.parseDiagnostics[0].messageText, ' ')}`);
-    if (file.statements.some(n => (ts.isImportDeclaration(n) || ts.isExportDeclaration(n)) && n.moduleSpecifier && ts.isStringLiteral(n.moduleSpecifier) && memoryModule.test(n.moduleSpecifier.text))) {
+    if (path !== displayOnlyPage && file.statements.some(n => (ts.isImportDeclaration(n) || ts.isExportDeclaration(n)) && n.moduleSpecifier && ts.isStringLiteral(n.moduleSpecifier) && memoryModule.test(n.moduleSpecifier.text))) {
       skippedFiles.push({ path, reason: 'shared-with-native-memory' });
       continue;
     }
@@ -355,6 +533,11 @@ function main() {
     }
     process.stdout.write(`${JSON.stringify({ ...header, mode: 'check', baseline: values.baseline ? resolve(values.baseline) : null, scannedFiles: scannedFiles.length, allowed: matched.length, violations, stale, grown }, null, 2)}\n`);
     process.exitCode = violations.length || stale.length || grown.length ? 1 : 0;
+    return;
+  }
+  // --no-convert：只要範圍與候選位置（ui-copy-apply.mjs 用），不需要 Python/OpenCC。
+  if (values['no-convert']) {
+    process.stdout.write(`${JSON.stringify({ ...header, mode: 'dry-run', scannedFiles, ...results })}\n`);
     return;
   }
   const converter = convert(results.candidates);

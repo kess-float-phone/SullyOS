@@ -986,9 +986,9 @@ const DateSession: React.FC<DateSessionProps> = ({
     const handleBatchDelete = async () => {
         if (selectedMsgIds.size === 0) return;
         const ok = await requestConfirm({
-            title: `删除选中的 ${selectedMsgIds.size} 条记录？`,
-            message: '删除后无法恢复。',
-            confirmText: '确认删除',
+            title: `刪除選中的 ${selectedMsgIds.size} 條記錄？`,
+            message: '刪除後無法恢復。',
+            confirmText: '確認刪除',
             variant: 'danger',
         });
         if (!ok) return;
@@ -1121,7 +1121,7 @@ const DateSession: React.FC<DateSessionProps> = ({
 
                         <button onClick={() => { setShowMenu(false); setShowVoiceLangPicker(false); onExit(); }} className="h-9 px-3.5 rounded-full flex items-center gap-2 text-xs font-bold border shadow-lg active:scale-95 transition-all bg-red-500/70 backdrop-blur-md border-white/20 text-white hover:bg-red-600">
                             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-4 h-4"><path strokeLinecap="round" strokeLinejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0 0 13.5 3h-6a2.25 2.25 0 0 0-2.25 2.25v13.5A2.25 2.25 0 0 0 7.5 21h6a2.25 2.25 0 0 0 2.25-2.25V15M12 9l-3 3m0 0 3 3m-3-3h12.75" /></svg>
-                            离开
+                            離開
                         </button>
                     </div>
                 )}
@@ -1478,9 +1478,9 @@ const DateSession: React.FC<DateSessionProps> = ({
                         setModalType('none');
                         if (!target) return;
                         const ok = await requestConfirm({
-                            title: '删除这条见面记录？',
-                            message: '删除后无法恢复。',
-                            confirmText: '确认删除',
+                            title: '刪除這條見面記錄？',
+                            message: '刪除後無法恢復。',
+                            confirmText: '確認刪除',
                             variant: 'danger',
                         });
                         if (ok) onDeleteMessage(target);

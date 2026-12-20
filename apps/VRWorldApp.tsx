@@ -527,7 +527,7 @@ const VRWorldApp: React.FC = () => {
             } as any);
         }
         const action = replyTo ? `已回复 ${replyTo.authorName}` : '已留言';
-        addToast?.(enabled.length > 0 ? `${action}，并广播给 ${enabled.length} 位接入角色` : action, 'success');
+        addToast?.(enabled.length > 0 ? `${action}，並廣播給 ${enabled.length} 位接入角色` : action, 'success');
     }, [characters, userName, addToast]);
 
     // 用户更新自己的彼方状态：以行为卡片广播给所有接入彼方的角色（机制同留言簿发言）
@@ -543,7 +543,7 @@ const VRWorldApp: React.FC = () => {
                 metadata: { vrCard: true, room, userBoardPost: true, activity: line },
             } as any);
         }
-        addToast?.(enabled.length > 0 ? `已更新状态，并广播给 ${enabled.length} 位接入角色` : '已更新彼方狀態', 'success');
+        addToast?.(enabled.length > 0 ? `已更新狀態，並廣播給 ${enabled.length} 位接入角色` : '已更新彼方狀態', 'success');
     }, [characters, userName, addToast]);
 
     const onDeleteFeed = useCallback(async (msgId: number) => {
@@ -555,7 +555,7 @@ const VRWorldApp: React.FC = () => {
         await DB.deleteMessages(ids);
         const idSet = new Set(ids);
         setFeed(prev => prev.filter(f => !idSet.has(f.msgId)));
-        addToast?.(`已刪除 ${ids.length} 条彼方动态`, 'success');
+        addToast?.(`已刪除 ${ids.length} 條彼方動態`, 'success');
     }, [addToast]);
 
     // 启用某角色（带 chibi 设定门槛）
@@ -1579,7 +1579,7 @@ const WorldView: React.FC<{
         </div>
         <ConfirmDialog open={!!confirmDel} title="刪除這條動態？" message={confirmDel ? (confirmDel.meta.room === 'library'
                 ? `${confirmDel.charName} 在图书馆的这条记录、聊天里的对应卡片及该轮书内批注将被一并移除。`
-                : `${confirmDel.charName} 在${getRoom(confirmDel.meta.room).name}的这条记录将被移除。`) : ''}
+                : `${confirmDel.charName} 在${getRoom(confirmDel.meta.room).name}的這條記錄將被移除。`) : ''}
             onConfirm={() => { if (confirmDel) onDeleteFeed(confirmDel.msgId); setConfirmDel(null); }} onCancel={() => setConfirmDel(null)} />
         <ConfirmDialog open={confirmBatch} title={`刪除選取的 ${selectedIds.size} 則動態？`} message="這也會移除聊天記錄中的對應卡片，以及與圖書館動態相連的批註。"
             onConfirm={() => { onDeleteFeedMany(Array.from(selectedIds)); setSelectedIds(new Set()); setConfirmBatch(false); }} onCancel={() => setConfirmBatch(false)} />
@@ -1784,7 +1784,7 @@ export const PostOfficePanel: React.FC<{ addToast?: (m: string, t?: any) => void
             if (updates.length) await DB.saveVRLetters(updates);
             await load();
             addToast?.(updates.length
-                ? `收到回复（${newlyArchived ? `${newlyArchived} 封新留档` : '已更新'}${addedReplies ? ` · 新增 ${addedReplies} 条` : ''}），等角色去邮局读`
+                ? `收到回覆（${newlyArchived ? `${newlyArchived} 封新留档` : '已更新'}${addedReplies ? ` · 新增 ${addedReplies} 条` : ''}），等角色去郵局讀`
                 : '回复还没匹配到你的信', 'success');
         } catch (e: any) { addToast?.('收取失敗：' + (e?.message || '檢查網路'), 'error'); } finally { setBusy(null); }
     };
@@ -1805,7 +1805,7 @@ export const PostOfficePanel: React.FC<{ addToast?: (m: string, t?: any) => void
         if (!assignFor) return;
         VRScheduler.triggerNow(charId, 'postoffice', assignFor.id);
         const cname = enabledChars.find(c => c.id === charId)?.name;
-        addToast?.(`${cname ?? '角色'} 正在去邮局回这封信…`, 'info');
+        addToast?.(`${cname ?? '角色'} 正在去郵局回這封信…`, 'info');
         trackEvent('指定角色去邮局回这封来信');
         setAssignFor(null);
         setTimeout(() => void load(), 5000);
@@ -2414,7 +2414,7 @@ const SignalPanel: React.FC<{ addToast?: (m: string, t?: any) => void; character
         setSignalWhisper(c.id, whisper);              // 取即焚：runSession 里读一次就删
         setWhisper('');
         VRScheduler.triggerNow(c.id, 'signal');
-        addToast?.(whisper.trim() ? `${c.name} 带着你的话，正在信号坠落处落笔…` : `${c.name} 正在信号坠落处落笔…`, 'info');
+        addToast?.(whisper.trim() ? `${c.name} 帶著你的話，正在訊號墜落處落筆…` : `${c.name} 正在訊號墜落處落筆…`, 'info');
     };
 
     const stateRead = useRef(0);
@@ -2891,7 +2891,7 @@ const RoomScene: React.FC<{
         setReplyingTo(null);
         setConfirmClear(false);
         trackEvent('清空彼方留言墙');
-        addToast?.('留言墙已清空', 'success');
+        addToast?.('留言牆已清空', 'success');
     };
 
     useEffect(() => {

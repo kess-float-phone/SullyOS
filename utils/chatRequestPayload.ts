@@ -1,4 +1,5 @@
 import { isAppPrivateContextMessage } from './chatMessageVisibility';
+import { TAIWAN_CHAT_REPLY_RULE } from './modelOutputLanguage';
 import { buildMusicPlaylistPrompt } from './musicTools';
 import { getMemoryPalaceHighWaterMarkForContext, selectCharacterContextMessages } from './chatContextRange';
 import type { ThinkingChainSettings } from './thinkingChainPrompt';
@@ -149,6 +150,8 @@ export interface BuildChatPayloadInput {
      * 出现两个钟、两份热搜、两套工具名。
      */
     timelyByWorker?: boolean;
+    /** 這一輪由 Worker 代跑情緒評估：它會把 fullMessages 還原進評估提示詞，聊天專用的語言規則不能放進去。 */
+    workerEvaluatesEmotion?: boolean;
 }
 
 export type ChatPreparationStage='vision'|'memory'|'prompt'|'collaboration'|'tasks';
@@ -640,8 +643,14 @@ export async function buildChatRequestPayload(input: BuildChatPayloadInput): Pro
     // 注意：即时对话的 worker 端情绪评估把 messages[0] 当 system、messages[1..]
     // 展平为对话历史 —— 易变尾段会以「[系统]: …」行出现在历史末尾，信息不丢。
     if(input.homePhoneContext) volatileTail += `\n\n${input.homePhoneContext}`;
+    // 只給私聊主請求的純文字回覆。雙語、HTML、SAR 與指定語種的語音各有輸出格式與語言約定，不追加；
+    // 回傳的 systemPrompt 供情緒評估（JSON）使用，也不帶這句。雲端評估直接讀 messages[0]，
+    // 所以 Worker 會代跑評估的那一輪不追加，主回覆沿用 systemPrompt 既有的語言約定。
+    const plainChatReply = input.recallEntryPoint === 'chat_app' && !input.appPrompt && !input.workerEvaluatesEmotion
+        && !bilingualActive && !htmlActive && !sarEnvelopeActive && !sarModuleBlock
+        && !(char.chatVoiceEnabled && char.chatVoiceLang);
     let fullMessages: Array<{ role: string; content: any }> = [
-        { role: 'system', content: systemPrompt },
+        { role: 'system', content: plainChatReply ? `${systemPrompt}\n\n${TAIWAN_CHAT_REPLY_RULE}` : systemPrompt },
         ...messagesWithWorldbookDepth,
         { role: 'system', content: volatileTail },
     ];

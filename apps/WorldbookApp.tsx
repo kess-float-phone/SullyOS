@@ -311,7 +311,7 @@ const WorldbookApp: React.FC = () => {
             const imported = parseStandardWorldbook(text, category).map(book => ({ ...book, ...targetMeta }));
             for (const book of imported) await addWorldbook(book);
             trackEvent('导入世界书文件');
-            addToast(`已导入 ${imported.length} 条世界书词条`, 'success');
+            addToast(`已匯入 ${imported.length} 條世界書詞條`, 'success');
             setExpandedCategory(category);
         } catch (error: any) {
             addToast(error?.message || '世界書匯入失敗', 'error');
@@ -339,7 +339,7 @@ const WorldbookApp: React.FC = () => {
         });
         if (result === 'cancelled') return;
         const verb = result === 'shared' ? '已调起分享' : '已导出';
-        addToast(`${verb}「${category}」共 ${books.length} 条`, 'success');
+        addToast(`${verb}「${category}」共 ${books.length} 條`, 'success');
         trackEvent('导出分组为标准世界书', { 格式: '糯米机 v1' });
     };
 
@@ -485,7 +485,7 @@ const WorldbookApp: React.FC = () => {
             }
             trackEvent('保存世界书分组', { 动作: folderEditor.mode === 'create' ? '新建' : '编辑' });
             setFolderEditor(null);
-            addToast(`已保存分组「${name}」`, 'success');
+            addToast(`已儲存分組「${name}」`, 'success');
         } catch (error: any) {
             addToast(error?.message || '分組儲存失敗', 'error');
         } finally {
@@ -510,7 +510,7 @@ const WorldbookApp: React.FC = () => {
             }
             if (folderEditor?.previousName === groupName) setFolderEditor(null);
             trackEvent('保存世界书分组', { 动作: '解散' });
-            addToast(`已解散分组「${groupName}」`, 'success');
+            addToast(`已解散分組「${groupName}」`, 'success');
         } catch (error: any) {
             addToast(error?.message || '解散分組失敗', 'error');
         } finally {

@@ -3045,7 +3045,7 @@ const CompanionHome: React.FC = () => {
                 </summary>
                 <div className="mt-3 grid grid-cols-2 gap-2">
                   <label className="text-[8px] text-white/46">
-                    情绪
+                    情緒
                     <select
                       value={startupEditorPerformance.emotion}
                       disabled={settingsGenerating}

@@ -151,7 +151,7 @@ const McpConnectionConsole: React.FC<{
 
     const discover = async (server: McpServerConfig) => {
         if (!server.url.trim()) {
-            addToast('先填写 MCP 端点 URL', 'error');
+            addToast('先填寫 MCP 端點 URL', 'error');
             return;
         }
         setTestingId(server.id);

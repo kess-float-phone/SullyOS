@@ -302,7 +302,7 @@ const ChibiStudio: React.FC<{ charId: string; onClose: () => void }> = ({ charId
                     return updates;
                 });
             }
-            addToast(`${SLOTS.find(s => s.id === slot)?.label}的手办已上架 ✓`, 'success');
+            addToast(`${SLOTS.find(s => s.id === slot)?.label}的手辦已上架 ✓`, 'success');
         } catch (e: any) {
             addToast(`儲存失敗：${e?.message || e}`, 'error');
         }

@@ -155,7 +155,7 @@ const TheaterPanel: React.FC<{ addToast?: (m: string, t?: any) => void }> = ({ a
                             <div className="flex gap-2 mb-3 flex-wrap">
                                 <TButton size="sm" variant="primary" icon={<Plus size={13} weight="bold" />} onClick={() => setWriteOpen(true)}>我來寫</TButton>
                                 <TButton size="sm" icon={<Sparkle size={13} weight="bold" />} onClick={() => setLlmOpen(true)}>AI 代寫</TButton>
-                                <UploadButton onParsed={async (p) => { const s: VRScript = { id: tid('scr'), ...p, authorId: 'user', authorName: userProfile?.name || '我', source: 'upload', createdAt: Date.now() }; await DB.saveVRScript(s); await reload(); addToast?.(`已收录《${s.title}》`, 'success'); }} />
+                                <UploadButton onParsed={async (p) => { const s: VRScript = { id: tid('scr'), ...p, authorId: 'user', authorName: userProfile?.name || '我', source: 'upload', createdAt: Date.now() }; await DB.saveVRScript(s); await reload(); addToast?.(`已收錄《${s.title}》`, 'success'); }} />
                             </div>
                             {scripts.length === 0 ? (
                                 <p style={{ fontSize: 12, color: TH.sub, textAlign: 'center', padding: '44px 0', lineHeight: 1.9 }}>戲單還空著。<br />讓角色逛進劇院寫一齣，或你自己投一稿。</p>
@@ -227,7 +227,7 @@ const ScriptView: React.FC<{ script: VRScript; onBack: () => void; onStage: () =
         {script.logline && <p style={{ fontSize: 11.5, color: TH.sub, marginBottom: 8, fontStyle: 'italic' }}>{script.logline}</p>}
         <div style={{ fontSize: 10.5, color: TH.goldSoft, marginBottom: 8 }}>登場：{script.roles.map(r => `${r.name}（${r.persona}）`).join('、') || '—'}</div>
         <pre style={{ fontSize: 12, color: TH.text, whiteSpace: 'pre-wrap', lineHeight: 1.75, borderRadius: 10, padding: 12, marginBottom: 12, background: TH.bg2, border: `1px solid ${TH.line}`, fontFamily: SERIF }}>{script.body}</pre>
-        <TButton variant="primary" block icon={<FilmSlate size={14} weight="fill" />} onClick={onStage}>編排這出戏</TButton>
+        <TButton variant="primary" block icon={<FilmSlate size={14} weight="fill" />} onClick={onStage}>編排這出戲</TButton>
     </div>
 );
 
@@ -276,7 +276,7 @@ const StageView: React.FC<{ script: VRScript; ctx: TheaterCtx; apiConfig: any; a
 
     const runStaging = async () => {
         const api = await resolveTheaterApi(apiConfig);
-        if (!api) { addToast?.('没配 API，去「API」标签填一下', 'error'); return; }
+        if (!api) { addToast?.('沒配 API，去「API」標籤填一下', 'error'); return; }
         setBusy(mode === 'two-call' ? '演员们在读剧本（固定生成2段）…' : `${charCount} 位演员在各自读剧本…`);
         try {
             const result = await collectActorNotes(script, cast, mode, ctx, api);
@@ -380,7 +380,7 @@ const StageView: React.FC<{ script: VRScript; ctx: TheaterCtx; apiConfig: any; a
                 </>
             )}
 
-            <PolishModal open={polishOpen} onClose={() => setPolishOpen(false)} apiConfig={apiConfig} body={script.body} addToast={addToast} onPolished={(body) => { onPolished(body); setPolishOpen(false); addToast?.('润色好啦', 'success'); }} />
+            <PolishModal open={polishOpen} onClose={() => setPolishOpen(false)} apiConfig={apiConfig} body={script.body} addToast={addToast} onPolished={(body) => { onPolished(body); setPolishOpen(false); addToast?.('潤色好啦', 'success'); }} />
 
             {/* NPC 捏脸器：roll 得不满意就进来自己捏 */}
             {npcEdit && (() => {

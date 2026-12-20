@@ -979,6 +979,7 @@ export const useChatAI = ({
                 luckinMiniSnap: luckinMiniOpen ? luckinMiniSnap : undefined,
                 luckinChat: luckinChatOn ? luckinChatRef?.current : undefined,
                 timelyByWorker: instantChatRoute,
+                workerEvaluatesEmotion: instantChatRoute && !isEmotionEvalSkipped() && isScheduleFeatureOn(char) && !!char.emotionConfig?.enabled,
                 recallEntryPoint: 'chat_app',
                 onPreparationStage:event=>{if(event.status==='end')perfStages['payload.'+event.stage]=event.ms;},
             })));

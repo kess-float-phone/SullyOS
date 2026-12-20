@@ -117,7 +117,7 @@ export const FishingMarketOverlay:React.FC<Props> = ({initialEntry='water',apiCo
     },[actors,realtimeConfig,refresh,characters,initialEntry]);
     const commit=async(change:(s:FishingMarketState)=>FishingMarketState)=>{
         const next=await mutateFishingMarket(change);setState(next);
-        try{await flushFishingDeliveries(characters);await flushMarketReceipts(characters);}catch{setError('交易已保存；角色回执暂未同步，下次进入水域或布告板会重试。');}
+        try{await flushFishingDeliveries(characters);await flushMarketReceipts(characters);}catch{setError('交易已儲存；角色回執暫未同步，下次進入水域或佈告板會重試。');}
         return next;
     };
     const actionInFlight=useRef(false);
@@ -237,7 +237,7 @@ export const FishingMarketOverlay:React.FC<Props> = ({initialEntry='water',apiCo
         <p className="board-note-excerpt">{('note' in p?p.note:(p as MarketRequest).body)||'點開看看這張便箋。'}</p>
         <div className="board-note-foot"><span>{isFreeNote(p)?'留句話':`${amountLabel(p)} ${postAmount(p)} 鱗幣`}</span><CaretRight size={15} aria-hidden/></div>
     </button>;
-    const boardTitle=tab==='more'?'更多':tab==='prices'?'当日行情':tab==='archive'?'往期便笺':tab==='visit'?'邀请角色':'布告板';
+    const boardTitle=tab==='more'?'更多':tab==='prices'?'當日行情':tab==='archive'?'往期便笺':tab==='visit'?'邀請角色':'布告板';
     return <div className={`fishing-shell ${tab==='water'?'fishing-water-shell':''} ${!atWater||compose?'fishing-board-shell':''} fixed inset-0 z-[380] flex flex-col overflow-hidden`} role="dialog" aria-modal="true" aria-label={atWater?'彼方水域':'彼方佈告板'}>
         <div className="fish-page-underlay flex min-h-0 flex-1 flex-col" hidden={!!compose||!!activePost}>
         {atWater?<header className="flex shrink-0 items-center gap-3 px-4 pb-3" data-statusbar-tone={compose||activePost?undefined:'light'} style={{paddingTop:'calc(var(--chrome-top) + .5rem)'}}>

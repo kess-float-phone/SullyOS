@@ -6,9 +6,9 @@ import React from 'react';
 import { parseSparkRefresh, SPARK_INTERVAL_HOURS, type SparkRefreshMode } from '../../../utils/launcherWidgetData/online';
 
 const MODES: { mode: SparkRefreshMode; label: string; detail: string }[] = [
-    { mode: 'cache', label: '只显示缓存', detail: '只显示 Spark 里已有的帖子，从不发请求' },
-    { mode: 'manual', label: '手动刷新', detail: '卡片右上角放一个刷新按钮，点了才生成' },
-    { mode: 'auto', label: '自动刷新', detail: '组件在桌面上显示时，隔一段时间自动生成一次' },
+    { mode: 'cache', label: '只顯示快取', detail: '只顯示 Spark 裡已有的帖子，從不發請求' },
+    { mode: 'manual', label: '手動重新整理', detail: '卡片右上角放一個重新整理按鈕，點了才生成' },
+    { mode: 'auto', label: '自動重新整理', detail: '元件在桌面上顯示時，隔一段時間自動生成一次' },
 ];
 
 export const SparkRefreshFieldEditor = ({ config, onChange }: {

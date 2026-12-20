@@ -393,9 +393,9 @@ export const SARAssemblyCabinetOverlay: React.FC<{
     };
 
     const headerTitle = view === 'session' ? '异世界推演'
-        : view === 'card' ? '异格档案'
-            : view === 'note' ? '角色随笔'
-                : view === 'assemble' ? '异格铸造'
+        : view === 'card' ? '異格檔案'
+            : view === 'note' ? '角色隨筆'
+                : view === 'assemble' ? '異格鑄造'
                     : shelf === 'mine' ? '我的异界史册' : '角色的柜子';
     const paperSurface = view !== 'assemble' && !(view === 'session' && sessionTheme === 'dark');
 

@@ -1184,10 +1184,10 @@ export const QixiDemoSession: React.FC<QixiDemoSessionProps> = ({ char, user, ap
     };
 
     const attitudeLine = game.attitude === 'shout'
-        ? '你喊出的名字在字缝里弹了一下，几句还没发出的日常话题跟着亮起。'
+        ? '你喊出的名字在字縫裡彈了一下，幾句還沒發出的日常話題跟著亮起。'
         : game.attitude === 'stay'
-            ? '你等了一秒，输入框把几句还没说的话推到面前。'
-            : '第一步落下时，几件还想继续聊的小事在远处亮起。';
+            ? '你等了一秒，輸入框把幾句還沒說的話推到面前。'
+            : '第一步落下時，幾件還想繼續聊的小事在遠處亮起。';
 
     const wishCardText = currentSceneId === 'doubleWish'
         ? selectedSceneOption?.label.replace(/^(?:写|许愿)[：:]\s*/, '')

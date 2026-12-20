@@ -82,7 +82,7 @@ export default function HomePhotoMode({editor,onClose}:{editor:HomeEditor;onClos
   const source=previewSource.current ||= document.createElement('canvas'),quality=moving?'moving':'preview';
   editor.renderPhoto(source,original?photoLooks.natural:look,{aspect:photoCaptureAspect(format),quality});composePhoto(source,canvas.current,format,quality,lettering);
  }catch{setError('取景暂时失败，请调整镜头重试');}});return()=>cancelAnimationFrame(frame);},[editor,look,camera,revision,original,format,moving,letteringLibrary]);
- useEffect(()=>{if(!isPhotoPaper(format))return;let active=true;loadPhotoFont(lettering).then(()=>{if(active)refresh(n=>n+1);}).catch(()=>{if(active)setError('所选字体未能加载，请换一种字体重试');});return()=>{active=false;};},[format,letteringLibrary]);
+ useEffect(()=>{if(!isPhotoPaper(format))return;let active=true;loadPhotoFont(lettering).then(()=>{if(active)refresh(n=>n+1);}).catch(()=>{if(active)setError('所選字型未能載入，請換一種字型重試');});return()=>{active=false;};},[format,letteringLibrary]);
  useEffect(()=>{const resize=()=>refresh(n=>n+1);window.addEventListener('resize',resize);const esc=(e:KeyboardEvent)=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();onClose();}};window.addEventListener('keydown',esc);return()=>{window.removeEventListener('resize',resize);window.removeEventListener('keydown',esc);};},[onClose]);
  const pose=poses[actor]||{motion:'original',time:1,turn:0};
  const changePose=(v:Partial<typeof pose>)=>{const next={...pose,...v};setPoses(p=>({...p,[actor]:next}));editor.setPhotoTurn(actor,next.turn);refresh(n=>n+1);};

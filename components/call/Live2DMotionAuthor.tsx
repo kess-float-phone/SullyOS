@@ -149,7 +149,7 @@ export function Live2DMotionAuthorPanel({ author, ready, loading, canPlay, back,
         </div>
         <div className="live2d-author__version-tools">
           <button type="button" onClick={author.replay} disabled={!canPlay || saving} aria-label="重新試播"><Play size={13} weight="fill" aria-hidden />重播</button>
-          <button type="button" onClick={tune} disabled={!ready || saving || busy} ref={tuningButtonRef}><SlidersHorizontal size={14} aria-hidden />高级微调</button>
+          <button type="button" onClick={tune} disabled={!ready || saving || busy} ref={tuningButtonRef}><SlidersHorizontal size={14} aria-hidden />高階微調</button>
         </div>
       </div>}
       {draft.clarification && <div className="live2d-author__question">

@@ -135,7 +135,7 @@ const LocationStep: React.FC<{ onPick: (lng: number, lat: number) => void }> = (
 
     const submitManual = () => {
         const a = parseFloat(lng), b = parseFloat(lat);
-        if (!isFinite(a) || !isFinite(b)) { setErr('经纬度格式不对'); return; }
+        if (!isFinite(a) || !isFinite(b)) { setErr('經緯度格式不對'); return; }
         onPick(a, b);
     };
 

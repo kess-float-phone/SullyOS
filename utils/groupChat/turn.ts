@@ -1,7 +1,7 @@
 import type { APIConfig, CharacterProfile, Message, UserProfile } from '../../types';
 import { resolveDialogueApi } from '../characterApi';
 import { ContextBuilder } from '../context';
-import { TAIWAN_TRADITIONAL_CHINESE_OUTPUT } from '../modelOutputLanguage';
+import { TAIWAN_CHAT_REPLY_RULE, TAIWAN_TRADITIONAL_CHINESE_OUTPUT } from '../modelOutputLanguage';
 import { buildDirectorInstruction, buildRoundRobinInstruction, type GroupHistoryBlock } from './prompts';
 
 export function selectGroupMembers(characters: CharacterProfile[], memberIds: string[]): CharacterProfile[] {
@@ -34,7 +34,7 @@ interface GroupTurnInput {
     htmlPromptExt: string;
 }
 
-function buildGroupRequestMessages(input: GroupTurnInput, instruction: string) {
+function buildGroupRequestMessages(input: GroupTurnInput, instruction: string, replyRule = '') {
     const { context, user, history, htmlPromptExt } = input;
     const prompt = `${context.text}\n\n${instruction}${htmlPromptExt}\n`;
     const leadIn = '请按以上规则继续本轮群聊。';
@@ -49,7 +49,7 @@ function buildGroupRequestMessages(input: GroupTurnInput, instruction: string) {
         scene: 'group.groupChat',
         members: context.members, user, history: history.messages || [],
         render: (slots, messages) => [
-            { role: 'system', content: slots.before + prompt + slots.after + '\n\n' + TAIWAN_TRADITIONAL_CHINESE_OUTPUT },
+            { role: 'system', content: slots.before + prompt + slots.after + '\n\n' + TAIWAN_TRADITIONAL_CHINESE_OUTPUT + replyRule },
             ...messages,
             { role: 'user', content: userContent },
         ],
@@ -84,11 +84,13 @@ export function resolveGroupMemberApi(globalApi: APIConfig, member: CharacterPro
 
 export function buildRoundRobinRequest(api: APIConfig, member: CharacterProfile, input: GroupTurnInput) {
     const instruction = buildRoundRobinInstruction(member.name, { ...input.history, text: '（见下方独立消息历史）' }, input.emojiContext);
+    // 成員輪流發言是純文字；導演模式回 JSON、HTML 卡片另有語言約定，都不追加。
+    const replyRule = input.htmlPromptExt ? '' : `\n\n${TAIWAN_CHAT_REPLY_RULE}`;
     return {
         ...completionEndpoint(api, api.apiKey || 'sk-none'),
         body: {
             model: api.model,
-            messages: buildGroupRequestMessages(input, instruction),
+            messages: buildGroupRequestMessages(input, instruction, replyRule),
             temperature: api.temperature ?? 0.9,
             stream: api.stream ?? false,
             max_tokens: 2000,

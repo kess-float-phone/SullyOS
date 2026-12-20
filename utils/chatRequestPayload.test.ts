@@ -2,6 +2,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 import { buildChatRequestPayload } from './chatRequestPayload';
 import { LINE_CHANNEL_STORAGE_KEY } from './lineChannel';
+import { EMOTION_EVAL_HISTORY_SLOT, EMOTION_EVAL_SYSTEM_SLOT, restoreEvalPrompt } from './emotionEvalCore';
+import { TAIWAN_CHAT_REPLY_RULE, TAIWAN_TRADITIONAL_CHINESE_OUTPUT } from './modelOutputLanguage';
 import type { BuildChatPayloadInput } from './chatRequestPayload';
 import { RealtimeContextManager } from './realtimeContext';
 import { installSARModuleOnCharacter, installSARModuleOnUser } from './vrWorld/sarModuleRuntime';
@@ -198,10 +200,13 @@ describe('timelyByWorker —— 时效段交给 worker，前端这份不重复�
         const payload = await buildChatRequestPayload({ ...baseInput() });
         const systemPrompt = String(payload.fullMessages[0]?.content || '');
         const topRule = '【TOP 1｜手机聊天模式（最高优先级）】';
-        expect(systemPrompt).toContain(topRule);
-        expect(systemPrompt.indexOf(topRule)).toBeLessThan(systemPrompt.indexOf('1. 格式与功能'));
-        expect(systemPrompt).toContain('气泡间直接实际换行（不要输出 "\\n" 字样）');
-        expect(systemPrompt).toContain('长短完全遵循你自己的说话习惯');
+        const formatSection = '1. 格式與功能：';
+        // TOP 1 緊接在規範標題之後；兩段都要先確認存在，免得 indexOf 的 -1 讓順序檢查失準。
+        expect(systemPrompt).toContain(`### 聊天 App 行为规范 (Chat App Rules)\n${topRule}`);
+        expect(systemPrompt).toContain(formatSection);
+        expect(systemPrompt.indexOf(topRule)).toBeLessThan(systemPrompt.indexOf(formatSection));
+        expect(systemPrompt).toContain('用實際換行分隔（不要輸出 "\\n" 字樣）');
+        expect(systemPrompt).toContain('長短照你自己的說話習慣');
         expect(systemPrompt).toContain('语气、语速、温度和句长 100% 归 阿一 自己');
         expect(systemPrompt).not.toContain('任性');
         expect(systemPrompt).not.toContain('相对更浓烈的表达');
@@ -578,6 +583,45 @@ describe('line_send 工具說明（LINE 發訊息）', () => {
         setChannel(true);
         const payload = await buildChatRequestPayload({ ...baseInput(), recallEntryPoint: 'home_3d' });
         expect(payload.systemPrompt).not.toContain('line_send');
+    });
+});
+
+describe('私聊繁體回覆規則只追加在自然語言主請求', () => {
+    it.each([false, true])('接在第一條 system 末尾，原提示詞與情緒評估用的 systemPrompt 不變（worker=%s）', async timelyByWorker => {
+        expect(TAIWAN_CHAT_REPLY_RULE).toBe('一律用台灣繁體中文回覆');
+        const payload = await buildChatRequestPayload({ ...baseInput(), timelyByWorker, recallEntryPoint: 'chat_app' });
+        const suffix = `\n\n${TAIWAN_CHAT_REPLY_RULE}`;
+        const system = String(payload.fullMessages[0].content);
+        expect(system.endsWith(suffix)).toBe(true);
+        expect(payload.systemPrompt.startsWith(system.slice(0, -suffix.length))).toBe(true);
+        expect(payload.systemPrompt).not.toContain(TAIWAN_CHAT_REPLY_RULE);
+        expect(joinMessages(payload.fullMessages).split(TAIWAN_CHAT_REPLY_RULE)).toHaveLength(2);
+    });
+
+    it('Worker 代跑情緒評估時，還原出的評估提示詞不含這句，既有語言約定仍在', async () => {
+        const payload = await buildChatRequestPayload({
+            ...baseInput(), timelyByWorker: true, workerEvaluatesEmotion: true, recallEntryPoint: 'chat_app',
+        });
+        const prompt = restoreEvalPrompt(`${EMOTION_EVAL_SYSTEM_SLOT}\n${EMOTION_EVAL_HISTORY_SLOT}`, payload.fullMessages, '阿一');
+        expect(prompt).toContain(String(payload.fullMessages[0].content));
+        expect(prompt).not.toContain(TAIWAN_CHAT_REPLY_RULE);
+        expect(payload.fullMessages[0].content).toContain(TAIWAN_TRADITIONAL_CHINESE_OUTPUT);
+    });
+
+    it.each<[string, Partial<BuildChatPayloadInput>]>([
+        ['其他入口', { recallEntryPoint: 'world_home' }],
+        ['App 自訂輸出', { appPrompt: { rules: '只輸出 JSON', scene: '' } }],
+        ['雙語標籤', { translationConfig: { enabled: true, sourceLang: '日本語', targetLang: '中文' } }],
+        ['HTML 卡片', { htmlMode: { enabled: true } }],
+        ['指定語種的語音', { char: { ...baseInput().char, chatVoiceEnabled: true, chatVoiceLang: 'ja' } }],
+        ['SAR 封套', {
+            char: { id: 'char-timely', name: '阿一', memoryPalaceEnabled: false,
+                vrState: { enabled: true, intervalMinutes: 120, sarModule: installSARModuleOnCharacter(SAR_MODULE_CATALOG[0], 1) } } as any,
+            userProfile: { ...userProfile, vrState: { enabled: true } } as any,
+        }],
+    ])('%s不追加', async (_name, overrides) => {
+        const payload = await buildChatRequestPayload({ ...baseInput(), recallEntryPoint: 'chat_app', ...overrides });
+        expect(joinMessages(payload.fullMessages)).not.toContain(TAIWAN_CHAT_REPLY_RULE);
     });
 });
 

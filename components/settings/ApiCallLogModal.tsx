@@ -519,7 +519,7 @@ const OneShotCapturePanel: React.FC<{
     const exportTxt = useCallback(async () => {
         if (!capture || !txtReport) return;
         await downloadCaptureTxt(capture, txtReport);
-        setCopyNotice('TXT 已导出');
+        setCopyNotice('TXT 已匯出');
         window.setTimeout(() => setCopyNotice(''), 1600);
     }, [capture, txtReport]);
 

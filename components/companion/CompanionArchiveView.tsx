@@ -50,8 +50,8 @@ export function CompanionArchiveView({ characters, store, close, onHistoryChange
   const remove = async (whole: boolean) => {
     if (!outing || removing || busy) return;
     const ids = rows.filter(row => whole || selected?.has(row.id)).map(row => row.id);
-    if (!ids.length || !await requestConfirm({ title: whole ? '删除整段同行记录？' : '删除所选记录？',
-      message: '将从同行记录和角色聊天原文中移除这 ' + ids.length + ' 条记录。已经整理的长期记忆会保留。', confirmText: '删除', variant: 'danger' })) return;
+    if (!ids.length || !await requestConfirm({ title: whole ? '刪除整段同行記錄？' : '刪除所選記錄？',
+      message: '将从同行记录和角色聊天原文中移除这 ' + ids.length + ' 条记录。已经整理的长期记忆会保留。', confirmText: '刪除', variant: 'danger' })) return;
     setRemoving(true);
     try {
       await store.remove(ids);
@@ -60,7 +60,7 @@ export function CompanionArchiveView({ characters, store, close, onHistoryChange
       setSelected(undefined);
       if (ids.length === rows.length) setOuting(undefined);
       else reload(n => n + 1);
-    } catch { setError('删除未完成，请重试。'); }
+    } catch { setError('刪除未完成，請重試。'); }
     finally { setRemoving(false); }
   };
   return <section className="companion-app companion-picker companion-archive" aria-label="同行記錄">
