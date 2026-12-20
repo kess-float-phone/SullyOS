@@ -108,6 +108,7 @@ if (base && head && !/^0+$/.test(base)) {
       .filter((p) => /\.test\.(ts|tsx|js|jsx)$/.test(p));
   } catch (e) {
     console.error(`git diff for deleted tests failed: ${e.message}`);
+    process.exit(1);
   }
 } else {
   console.log('BASE_SHA/HEAD_SHA not set; skipping deleted-test check.');
