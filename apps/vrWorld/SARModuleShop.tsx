@@ -168,7 +168,7 @@ export const SARModuleShopOverlay: React.FC<{
     };
     useEffect(() => {
         let live=true;
-        const refresh=()=>{try{const value=readSARCommerce();if(live)acceptCommerce(value);}catch(cause){if(live)setPaymentError(cause instanceof Error?cause.message:'余额读取失败');}};
+        const refresh=()=>{try{const value=readSARCommerce();if(live)acceptCommerce(value);}catch(cause){if(live)setPaymentError(cause instanceof Error?cause.message:'餘額讀取失敗');}};
         void ensureSARCommerce().then(value=>{if(live){acceptCommerce(value);setReady(true);}}).catch(cause=>{if(live)setPaymentError(cause.message);});
         const onStorage=(event:StorageEvent)=>{if(event.key===FISHING_MARKET_STORAGE_KEY)refresh();};
         window.addEventListener('vr-fishing-market-updated',refresh);window.addEventListener('storage',onStorage);window.addEventListener('focus',refresh);
@@ -257,7 +257,7 @@ export const SARModuleShopOverlay: React.FC<{
         if (state.market.rollsRemaining <= 0 || payingRef.current || !ready) return;
         payingRef.current=true;setPaying(true);setPaymentError('');
         try { const next=await refreshSARModuleShelf();acceptCommerce(next);setSelectedId(null); }
-        catch(cause){setPaymentError(cause instanceof Error?cause.message:'货架刷新失败');}
+        catch(cause){setPaymentError(cause instanceof Error?cause.message:'貨架重新整理失敗');}
         finally{payingRef.current=false;setPaying(false);}
     };
 
@@ -266,7 +266,7 @@ export const SARModuleShopOverlay: React.FC<{
         payingRef.current=true;setPaying(true);setPaymentError('');
         try { const result=await buySARModuleWithPayment(module.id,{requestId:newSARPurchaseId(),maxCost:shownPrice});
             acceptCommerce(result);setReceipt({title:module.title,count:result.shop.inventory[module.id]||1});
-        }catch(cause){setPaymentError(cause instanceof Error?cause.message:'购买未完成，没有扣款');try { acceptCommerce(readSARCommerce()); } catch { /* Keep the original transaction error. */ }}
+        }catch(cause){setPaymentError(cause instanceof Error?cause.message:'購買未完成，沒有扣款');try { acceptCommerce(readSARCommerce()); } catch { /* Keep the original transaction error. */ }}
         finally{payingRef.current=false;setPaying(false);}
     };
 

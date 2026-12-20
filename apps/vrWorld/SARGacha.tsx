@@ -218,7 +218,7 @@ export const SARGachaOverlay: React.FC<{
     }, []);
     useEffect(() => {
         let live = true;
-        const refresh = () => { try { const value = readSARCommerce(); if (live) { applySnapshot(value); } } catch (cause) { if(live)setError(cause instanceof Error ? cause.message : '余额读取失败'); } };
+        const refresh = () => { try { const value = readSARCommerce(); if (live) { applySnapshot(value); } } catch (cause) { if(live)setError(cause instanceof Error ? cause.message : '餘額讀取失敗'); } };
         void ensureSARCommerce().then(value => { if(live){applySnapshot(value);setReady(true);} }).catch(cause=>{if(live)setError(cause.message);});
         const onStorage = (event: StorageEvent) => { if(event.key === FISHING_MARKET_STORAGE_KEY)refresh(); };
         window.addEventListener('vr-fishing-market-updated',refresh);window.addEventListener('storage',onStorage);window.addEventListener('focus',refresh);
@@ -276,7 +276,7 @@ export const SARGachaOverlay: React.FC<{
             const draw = await drawSARModuleWithPayment(pool,{requestId:newSARPurchaseId(),maxCost:isSARFreeDrawAvailable(pool,state)?0:SAR_EXTRA_DRAW_PRICE});
             applySnapshot(draw);setResult(draw.module);setFirstCopy(draw.firstCopy);
             setPhase('drawing');schedule(() => setPhase('capsule'), 1550);
-        } catch(cause) { setError(cause instanceof Error?cause.message:'抽取未完成，没有扣款'); }
+        } catch(cause) { setError(cause instanceof Error?cause.message:'抽取未完成，沒有扣款'); }
         finally { payingRef.current=false;setPaying(false); }
     };
 

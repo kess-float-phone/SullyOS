@@ -35,7 +35,7 @@ export function useDateMessageHistory(charId: string | undefined, encounterId: s
             if (!older.length) setReachedEnd(page.length <= DATE_MESSAGE_PAGE_SIZE);
             setError('');
         } catch {
-            if (currentKey.current === key && generation.current === epoch) setError('见面记录读取失败，请重试');
+            if (currentKey.current === key && generation.current === epoch) setError('見面記錄讀取失敗，請重試');
         }
     }, [key, charId, setMessages]);
     useEffect(() => {
@@ -56,7 +56,7 @@ export function useDateMessageHistory(charId: string | undefined, encounterId: s
             setMessages(merge(page.slice(-DATE_MESSAGE_PAGE_SIZE), rows.current));
             setReachedEnd(page.length <= DATE_MESSAGE_PAGE_SIZE);
         } catch {
-            if (currentKey.current === key && generation.current === epoch) setError('更早记录读取失败，请重试');
+            if (currentKey.current === key && generation.current === epoch) setError('更早記錄讀取失敗，請重試');
         } finally {
             if (currentKey.current === key && generation.current === epoch) {
                 olderBusy.current = false; setLoading(false);

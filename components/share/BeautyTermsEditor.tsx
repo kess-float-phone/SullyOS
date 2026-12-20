@@ -38,7 +38,7 @@ export default function BeautyTermsEditor({items,session,onClose,onDone}:{items:
       const terms:Partial<BeautyMetadata>={};
       if(remix!=='keep')terms.allowRemix=remix==='true';if(redistribute!=='keep')terms.allowRedistribute=redistribute==='true';
       if(feedback!=='keep')terms.bugFeedback=feedback as BeautyMetadata['bugFeedback'];if(editMessage)terms.message=message;
-      if(!Object.keys(terms).length){setError('请至少选择一项需要修改的约定');return;}
+      if(!Object.keys(terms).length){setError('請至少選擇一項需要修改的約定');return;}
       inFlight.current=true;setBusy(true);setError('');
       try{
         // Sequential requests bound backend load. Successful items are not resubmitted on retry.
@@ -50,7 +50,7 @@ export default function BeautyTermsEditor({items,session,onClose,onDone}:{items:
             setResults(v=>({...v,[item.id]:{ok:true,message:result.unchanged?'协议未变化，无需提交':bindingWarning?'已送审；本机关联更新失败，请勿重复提交':'已送交人工审核'}}));
           }catch(e){setResults(v=>({...v,[item.id]:{ok:false,message:e instanceof Error?e.message:'提交失败，可重试'}}));}
         }
-        try{await onDone();}catch{setError('提交结果已列出，列表刷新失败，请稍后手动刷新。');}
+        try{await onDone();}catch{setError('提交結果已列出，列表重新整理失敗，請稍後手動重新整理。');}
       }finally{inFlight.current=false;setBusy(false);}
     }}>{busy?'正在提交…':completed?'已處理':Object.keys(results).length?'重試未成功的作品':'提交協議修改'}</button></footer>
   </dialog>,document.body);

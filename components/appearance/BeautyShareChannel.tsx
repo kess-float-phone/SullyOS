@@ -190,7 +190,7 @@ export default function BeautyShareChannel({ presets, onExport, onImport, onBusy
   const editEntry=async(entry:WardrobeEntry)=>{
     setBusy(true);onBusyChange(true);setError('');
     try{const key=await entry.attributionKey();const origin=await readDecorationOrigin(key);if(!canEditDecoration(origin))throw Error('作者禁止二改，这份作品已锁定编辑');if(entry.kind==='appearance'){setDesktopEdit({entry,name:entry.name,origin,useCurrent:false});return;}const preset=validateDecoration(await (entry.readLocal || entry.read)());const categories=decorationCategories(preset).filter(item=>item!=='chat');const maker=(categories.length===1?categories[0]:'whitebox') as DecorationWorkshop;setDraft({preset:projectWorkshopPreset(preset,maker),origin,originalKey:entry.id.startsWith('local-chat-')?key:undefined,originalEntryId:entry.id,maker});}
-    catch(e){setError(e instanceof Error?e.message:'无法打开编辑');}finally{setBusy(false);onBusyChange(false);}
+    catch(e){setError(e instanceof Error?e.message:'無法開啟編輯');}finally{setBusy(false);onBusyChange(false);}
   };
   const customize=async()=>{setBusy(true);setError('');try{
     if(!targetCharacter)throw Error('请先选择角色');
@@ -206,7 +206,7 @@ export default function BeautyShareChannel({ presets, onExport, onImport, onBusy
     const bubbleId=targetCharacter.bubbleStyle||theme.chatDefaultBubbleStyle||'default';
     const preset=await snapshotDecoration(`${targetCharacter.name}的搭配`,theme,targetCharacter,customThemes.find(item=>item.id===bubbleId)||PRESET_THEMES[bubbleId]||PRESET_THEMES.default);
     setDraft({preset,origin,initialOrigins:slotOrigins});if(guideStep!==null)setGuideStep(2);
-  }catch(e){setError(e instanceof Error?e.message:'无法创建草稿');}finally{setBusy(false);}};
+  }catch(e){setError(e instanceof Error?e.message:'無法建立草稿');}finally{setBusy(false);}};
   const importFile=async(file:File)=>{setBusy(true);onBusyChange(true);setError('');setApplyAll(false);setApplyError('');try{
     if(file.size>40*1024*1024)throw Error('檔案超過 40 MB，請縮小檔案後再試一次。');
     const bytes=new Uint8Array(await file.arrayBuffer());
@@ -409,7 +409,7 @@ export default function BeautyShareChannel({ presets, onExport, onImport, onBusy
       if (received.kind === 'chat-decoration' && received.builtinSilverHalo) trackEvent('应用内置银晕白框');
       trackBeauty('apply',received.kind==='appearance'?'appearance':received.preset.parts.collaboration?'collaboration':isAppDecoration(received.preset)?(received.preset.parts.schedule?'schedule':'journal'):'chat');
       setReceived(null);
-    } catch (error) { setApplyError(error instanceof Error ? error.message : '应用失败，请重试'); }
+    } catch (error) { setApplyError(error instanceof Error ? error.message : '套用失敗，請重試'); }
     finally { setApplying(false); onBusyChange(false); }
   };
   const entries: (WardrobeEntry & { categories: BeautyCategory[] })[] = [
@@ -449,7 +449,7 @@ export default function BeautyShareChannel({ presets, onExport, onImport, onBusy
         setApplyError('');setApplyAll(false);
         setReceived({ kind: 'chat-decoration', preset, name: preset.name, builtinSilverHalo: builtinWhitebox.includes(entry) && entry.id === 'builtin-silver-halo' });
       }
-    } catch (e) { setError(e instanceof Error ? e.message : '应用失败，请重试'); }
+    } catch (e) { setError(e instanceof Error ? e.message : '套用失敗，請重試'); }
     finally { setBusy(false); onBusyChange(false); }
   };
   const checkUpdate=async(entry:WardrobeEntry)=>{setBusy(true);onBusyChange(true);setError('');setNotice('');try{
@@ -457,7 +457,7 @@ export default function BeautyShareChannel({ presets, onExport, onImport, onBusy
     if(origin.kind!=='imported'||!origin.share)throw Error('只有用分享碼匯入的原始作品才能檢查更新。');
     if(!entry.kind)throw Error('更新来源不匹配');
     const share=await updateHints.check(origin.share.code,entry.kind,true);
-    if(share.revision===origin.share.revision){setNotice('已经是最新审核通过的版本。');return;}
+    if(share.revision===origin.share.revision){setNotice('已經是最新審核通過的版本。');return;}
     setUpdateEntry({entry,share,previous:origin.share.revision});
   }catch(e){setError(e instanceof Error?e.message:'無法檢查更新');}finally{setBusy(false);onBusyChange(false);}};
   const removeEntry=async(entry:WardrobeEntry)=>{

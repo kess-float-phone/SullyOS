@@ -74,7 +74,7 @@ export function BeautyRepoDialog({ share, onClose }: { share: BeautyShare; onClo
   useEffect(() => { dialog.current?.showModal(); return () => dialog.current?.close(); }, []);
   const submit = async () => {
     if (busy) return; setError('');
-    if (!consent || !signature.trim() || !message.trim()) { setError('请填写署名和 Repo，并确认人工转达说明。'); return; }
+    if (!consent || !signature.trim() || !message.trim()) { setError('請填寫署名和 Repo，並確認人工轉達說明。'); return; }
     setBusy(true);
     try {
       // Keep the same payload and idempotency key after an uncertain network result.
@@ -82,7 +82,7 @@ export function BeautyRepoDialog({ share, onClose }: { share: BeautyShare; onClo
       await beautyRequest('/repos', { method: 'POST', body: pendingBody.current });
       try { setBeautyRepoStatus(share.code, 'submitted'); markBeautyRepoPrompt(share.code); } catch { /* Server receipt already succeeded. */ }
       setMode('done');
-    } catch (e) { setError(e instanceof Error ? e.message : '提交失败，请重试'); }
+    } catch (e) { setError(e instanceof Error ? e.message : '提交失敗，請重試'); }
     finally { setBusy(false); }
   };
   return createPortal(<dialog ref={dialog} className="beauty-repo-dialog" onCancel={e => { e.preventDefault(); if (!busy) onClose(); }} aria-labelledby="beauty-repo-title">
@@ -91,7 +91,7 @@ export function BeautyRepoDialog({ share, onClose }: { share: BeautyShare; onClo
       <p className="beauty-repo-work">{share.metadata.name}</p>
       {mode === 'invitation' && <><p>{repoStatus === 'submitted' ? '管理員已收到你的小紙條，謝謝你願意把感受告訴作者。' : '喜歡這份美化的話，可以留下一點使用感受。不著急，什麼時候想說都可以。'}</p><div className="beauty-repo-choices"><button className="primary" onClick={() => setMode('write')}>{repoStatus ? '再留一點感受 · 請 Sully 轉達' : '寫一份 Repo · 請 Sully 轉達'}</button><button onClick={() => setMode('platform')}>自己去作者的平臺 Repo</button></div><button className="quiet" onClick={onClose}>先收好，以後再說</button></>}
       {mode === 'platform' && <><p>可以在這些平臺找到作者：</p><strong>{share.metadata.platforms.join(' / ')}</strong><p className="beauty-share-message">{share.metadata.contact || '作者沒有補充暱稱，可憑作品名和署名在發放平臺尋找。'}</p><p>署名：{share.metadata.credit}<br/>美化碼：{share.code}</p><button onClick={() => setMode('write')}>也可以請 Sully 轉達 →</button></>}
-      {(mode === 'invitation' || mode === 'platform') && repoStatus !== 'submitted' && <div className="beauty-repo-personal"><label className="beauty-share-check"><Checkbox className={BEAUTY_CHECKBOX_CLASS} checked={repoStatus === 'manual'} onChange={next => { try { setBeautyRepoStatus(share.code, next ? 'manual' : null); setError(''); } catch { setError('这次没能保存标记，请稍后重试。'); } }}/>我已當面完成 Repo</label><p className="beauty-repo-footnote">只在這臺裝置記一下，也可以取消勾選。不會通知作者，不影響美化的使用。</p>{repoStatus === 'manual' && <p>心意已經送到，就不再為這份美化提醒你啦。</p>}{error && <p role="alert">{error}</p>}</div>}
+      {(mode === 'invitation' || mode === 'platform') && repoStatus !== 'submitted' && <div className="beauty-repo-personal"><label className="beauty-share-check"><Checkbox className={BEAUTY_CHECKBOX_CLASS} checked={repoStatus === 'manual'} onChange={next => { try { setBeautyRepoStatus(share.code, next ? 'manual' : null); setError(''); } catch { setError('這次沒能儲存標記，請稍後重試。'); } }}/>我已當面完成 Repo</label><p className="beauty-repo-footnote">只在這臺裝置記一下，也可以取消勾選。不會通知作者，不影響美化的使用。</p>{repoStatus === 'manual' && <p>心意已經送到，就不再為這份美化提醒你啦。</p>}{error && <p role="alert">{error}</p>}</div>}
       {mode === 'write' && <><p>管理員會先審核這張小紙條，透過後可投遞到作品作者的私密收件箱，也可透過 QQ 轉交。</p><fieldset disabled={busy || !!pendingBody.current}><label>你的署名<input autoComplete="off" value={signature} maxLength={60} placeholder="作者會看到這個名字" onChange={e => setSignature(e.target.value)}/></label><label>想對作者說<textarea rows={5} maxLength={1200} value={message} placeholder="喜欢的细节、使用感受，或想说的一声谢谢……" onChange={e => setMessage(e.target.value)}/></label><small>{message.length} / 1200</small><label className="beauty-share-check"><Checkbox className={BEAUTY_CHECKBOX_CLASS} checked={consent} onChange={setConsent}/>我同意讓管理員審核我的署名和文字，並轉交給這份美化的作者。</label></fieldset><p className="beauty-repo-footnote">小紙條只包含你填寫的署名和文字，僅供管理員和這份作品的作者檢視。</p>{error && <p role="alert" className="beauty-share-error">{error}</p>}{pendingBody.current && error && <p>為避免重複，重試會傳送同一份內容。</p>}<button className="primary" disabled={busy || !consent || !signature.trim() || !message.trim()} onClick={submit}>{busy ? '正在提交…' : '提交私密 Repo'}</button></>}
       {mode === 'done' && <><p>管理員已收到這張小紙條，審核後會轉達給作者。謝謝你願意把喜歡告訴作者。</p><button className="primary" onClick={onClose}>好，辛苦 Sully 啦</button></>}
     </div>

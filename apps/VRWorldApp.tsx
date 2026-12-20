@@ -1578,7 +1578,7 @@ const WorldView: React.FC<{
             )}
         </div>
         <ConfirmDialog open={!!confirmDel} title="刪除這條動態？" message={confirmDel ? (confirmDel.meta.room === 'library'
-                ? `${confirmDel.charName} 在图书馆的这条记录、聊天里的对应卡片及该轮书内批注将被一并移除。`
+                ? `${confirmDel.charName} 在圖書館的這條記錄、聊天裡的對應卡片及該輪書內批註將被一併移除。`
                 : `${confirmDel.charName} 在${getRoom(confirmDel.meta.room).name}的這條記錄將被移除。`) : ''}
             onConfirm={() => { if (confirmDel) onDeleteFeed(confirmDel.msgId); setConfirmDel(null); }} onCancel={() => setConfirmDel(null)} />
         <ConfirmDialog open={confirmBatch} title={`刪除選取的 ${selectedIds.size} 則動態？`} message="這也會移除聊天記錄中的對應卡片，以及與圖書館動態相連的批註。"
@@ -1785,7 +1785,7 @@ export const PostOfficePanel: React.FC<{ addToast?: (m: string, t?: any) => void
             await load();
             addToast?.(updates.length
                 ? `收到回覆（${newlyArchived ? `${newlyArchived} 封新留档` : '已更新'}${addedReplies ? ` · 新增 ${addedReplies} 条` : ''}），等角色去郵局讀`
-                : '回复还没匹配到你的信', 'success');
+                : '回覆還沒配對到你的信', 'success');
         } catch (e: any) { addToast?.('收取失敗：' + (e?.message || '檢查網路'), 'error'); } finally { setBusy(null); }
     };
 

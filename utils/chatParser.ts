@@ -278,7 +278,7 @@ export const ChatParser = {
             } catch (error) {
                 replyRun?.check();
                 trackDiaryEvent('角色发起时光契约', { outcome: 'write_failed' });
-                addToast(error instanceof Error ? error.message : '约定保存失败', 'error');
+                addToast(error instanceof Error ? error.message : '約定儲存失敗', 'error');
             }
         }
 
@@ -308,7 +308,7 @@ export const ChatParser = {
                     for (const requestedTitle of fileDirectives.requestedTitles) {
                         const file = resolveCollaborationFileByTitle(files, requestedTitle);
                         if (!file) {
-                            addToast(`文件柜里找不到《${requestedTitle}》，已跳过发送`, 'error');
+                            addToast(`檔案櫃裡找不到《${requestedTitle}》，已略過傳送`, 'error');
                             continue;
                         }
                         await replyStep(async () => persist({
@@ -323,7 +323,7 @@ export const ChatParser = {
             } catch (error) {
                 replyRun?.check();
                 console.warn('[CollaborationFileCabinet] 发送文件失败:', error);
-                addToast('协同文件柜暂时读取失败', 'error');
+                addToast('協同檔案櫃暫時讀取失敗', 'error');
             }
         }
 
@@ -537,7 +537,7 @@ export const ChatParser = {
                         'info'
                     );
                 }
-                if (alreadySavedTitle) addToast(`这首已在《${alreadySavedTitle}》`, 'info');
+                if (alreadySavedTitle) addToast(`這首已在《${alreadySavedTitle}》`, 'info');
                 if (refusedLocalFile) addToast(`${charName} 想收進歌單，但本地匯入的歌不能加入角色歌單`, 'info');
             } else {
                 // 两头都空：推送里没冻歌（比如那一刻角色的日程不在听歌的时段，或者是本地
@@ -638,7 +638,7 @@ export const ChatParser = {
                         command, runtime, musicTurn?.allowSearchPlaylist ? charId : undefined,
                     ));
                     if (result.status === 'failed') {
-                        addToast(`音乐工具失败：${result.detail || command.tool}`, 'error');
+                        addToast(`音樂工具失敗：${result.detail || command.tool}`, 'error');
                         noteMusicActionMiss(charId, toolLabel, result.detail || '沒有做成');
                     } else if (command.tool === 'music_invite_listening' && !alreadyTogether && !joinedThisTurn
                         && command.charId === charId) {
@@ -694,7 +694,7 @@ export const ChatParser = {
                                 },
                             }));
                         }
-                        addToast(alreadySaved ? `这首已在《${playlistTitle}》` : `已收藏到《${playlistTitle}》`, 'success');
+                        addToast(alreadySaved ? `這首已在《${playlistTitle}》` : `已收藏到《${playlistTitle}》`, 'success');
                     }
                 }
             }
@@ -769,7 +769,7 @@ export const ChatParser = {
                 const stamp = contractTimestamp(date, when[2], charTz || timeZone);
                 const local = deviceContractMinute(stamp);
                 if (!local || stamp <= Date.now()) {
-                    addToast('这项约定的时间无效或已过，未加入日历', 'info');
+                    addToast('這項約定的時間無效或已過，未加入行事曆', 'info');
                     continue;
                 }
                 // 设备时区回拨时同一分钟出现两次。固定约定取第一次，第二次不能悄悄提前一小时。
@@ -793,7 +793,7 @@ export const ChatParser = {
             const note = proposedAppointment
                 ? `${charName} 提议在 ${date} ${proposedAppointment.time}（${proposedAppointment.timeZone}）「${title}」。可在时光契约确认加入 TA 的日程。`
                 : `${charName} 新增了日程 "${title}" (${date})`;
-            addToast(proposedAppointment ? '收到角色的约定提议，可在时光契约确认' : `${charName} 添加了新日程: ${title}`, 'success');
+            addToast(proposedAppointment ? '收到角色的約定提議，可在時光契約確認' : `${charName} 添加了新日程: ${title}`, 'success');
             await replyStep(() => persist({ charId, role: 'system', type: 'text', content: `[系统: ${note}]` }));
         }
 
