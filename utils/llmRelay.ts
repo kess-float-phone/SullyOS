@@ -174,6 +174,13 @@ export const createLlmRelayTransport = (direct: typeof fetch, deps: LlmRelayDeps
   // 只取回：只准拿這個操作的原 job，任何會送出新請求的路（含直連）都改成報錯。沒有有效操作身分時不生效。
   const recoverOnly = !!operation && (init as { __sullyRelayRecoverOnly?: unknown }).__sullyRelayRecoverOnly === true;
   const onDelivered = (init as { __sullyRelayOnDelivered?: unknown } | undefined)?.__sullyRelayOnDelivered;
+  // 告訴宿主後台是否可能留著這個操作的結果：登記時 true；改走直連、或結果已定案且不必取回時 false。
+  // 取件 404、斷線、逾時不回報，宿主維持原狀。
+  const onOutstanding = (init as { __sullyRelayOnOutstanding?: unknown } | undefined)?.__sullyRelayOnOutstanding;
+  const outstanding = (value: boolean) => {
+    if (!operation || typeof onOutstanding !== 'function') return;
+    try { (onOutstanding as (value: boolean) => void)(value); } catch { /* 宿主維持原紀錄 */ }
+  };
   const registeredRows = () => operation ? readPending(source).filter(row => row.op?.id === operation.id) : [];
   // 這個操作已有登記時，不論這次的請求長什麼樣都不能走下面的直連。
   if (!recoverOnly && !registeredRows().length && (!url || typeof body !== 'string' || body.length > LLM_RELAY_MAX_BODY * 0.8 || (init?.method || 'GET').toUpperCase() !== 'POST'
@@ -217,7 +224,7 @@ export const createLlmRelayTransport = (direct: typeof fetch, deps: LlmRelayDeps
   const unregister = () => writePending(source, readPending(source).filter(row => row.id !== id));
   const forget = () => { inUse.delete(id); unregister(); };
   const discard = () => { void direct(endpoint, { method: 'DELETE', headers: target.headers, keepalive: true }).catch(() => undefined); };
-  const remove = () => { forget(); discard(); };
+  const remove = () => { forget(); discard(); outstanding(false); };
   // ack 可能很晚、重複才被呼叫：只認當下仍是同一操作＋同一 job 的登記，也不碰 inUse（那時可能是新一次取件佔著）。
   const ack = () => {
     if (!operation || !readPending(source).some(row => row.id === id && row.op?.id === operation.id && sameScope(row.op, operation))) return;
@@ -365,9 +372,11 @@ export const createLlmRelayTransport = (direct: typeof fetch, deps: LlmRelayDeps
     if (!resumed) {
       // 先登記再交：交出去之後頁面就算被關掉，也留得下線索。
       writePending(source, [...readPending(source), { fp, id, at: Date.now(), source, ctx, op: operation }]);
+      outstanding(true);
       if (!await stash()) {
         cleanup();
         forget();
+        outstanding(false);
         if (stopped) throw stopped;
         return direct(input, init);
       }
@@ -436,15 +445,24 @@ let probing: Promise<void> | null = null;
 const RECHECK_MS = 5 * 60_000;
 export const forgetLlmRelaySupport = (): void => { support = null; };
 
-/** 開著主動訊息 2.0、設了共享密鑰、Worker 認得代發、開關沒關。開中轉時不走：金鑰不經第三方。 */
-export const resolveLlmRelayTarget = (direct: typeof fetch) => async (): Promise<LlmRelayTarget | null> => {
+/** 只讀本機設定、不連線：代收有可能啟用時回它的地址與標頭。 */
+const configuredTarget = async (): Promise<LlmRelayTarget | null> => {
   const [{ ActiveMsgStore }, { isAmsg2WorkerActive }] = await Promise.all([import('./activeMsgStore'), import('./amsgGlobalGate')]);
   const config = await ActiveMsgStore.getGlobalConfig();
   if (!isAmsg2WorkerActive(config) || config.llmRelayEnabled === false || !config.serverToken
     || isRelayActive(config.useRelay, config.relayToken)) return null;
   const base = resolveWorkerFetchBase(config.workerUrl, false);
   if (!/^https:/.test(base)) return null;
-  const headers = { 'X-Client-Token': config.serverToken, 'X-User-Id': config.userId };
+  return { base, headers: { 'X-Client-Token': config.serverToken, 'X-User-Id': config.userId } };
+};
+/** 不問 Worker 支不支援：探測這次失敗、下一次可能成功。 */
+export const isLlmRelayConfigured = async (): Promise<boolean> => !!await configuredTarget();
+
+/** 開著主動訊息 2.0、設了共享密鑰、Worker 認得代發、開關沒關。開中轉時不走：金鑰不經第三方。 */
+export const resolveLlmRelayTarget = (direct: typeof fetch) => async (): Promise<LlmRelayTarget | null> => {
+  const configured = await configuredTarget();
+  if (!configured) return null;
+  const { base, headers } = configured;
   const probe = () => probing ??= (async () => {
     try {
       const response = await direct(`${base}/config-check`, { headers, cache: 'no-store', signal: AbortSignal.timeout(4_000) });

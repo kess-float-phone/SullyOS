@@ -3913,6 +3913,8 @@ export interface DiaryEntry {
     /** 标记这条日记是"自动同步聊天"时代产生的 (本次更新后新建的). 老日记 (字段未设)
      *  才会在列表里看到手动归档按钮. 防止用户对已经在自动同步上的新日记再点归档造成重复. */
     autoSync?: boolean;
+    /** 目前 charPage 來自哪一次回信操作（utils/journalExchange.ts 用它確認已存好）。 */
+    exchangeOperationId?: string;
 }
 
 // ─── HANDBOOK / 手账 (跨角色聚合·零负担留痕本) ───
