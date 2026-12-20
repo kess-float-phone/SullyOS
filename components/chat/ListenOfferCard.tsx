@@ -55,32 +55,32 @@ const ListenOfferCard: React.FC<{
 
     return (
         <div className="sully-chat-card-face w-64 rounded-2xl overflow-hidden shadow-sm border"
-            style={{ borderColor: '#f3d9e6', background: 'linear-gradient(135deg, #fff2f7 0%, #f5edff 55%, #eaf1ff 100%)' }}>
+            style={{ borderColor: 'var(--hub-listen-line, #f3d9e6)', background: 'var(--hub-listen-face, linear-gradient(135deg, #fff2f7 0%, #f5edff 55%, #eaf1ff 100%))' }}>
             <div className="flex gap-3 px-3 pt-3">
                 {track.coverUrl
                     ? <img src={track.coverUrl} alt="" referrerPolicy="no-referrer" className="h-14 w-14 shrink-0 rounded-lg object-cover" />
                     : <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg text-white"
                         style={{ background: 'linear-gradient(135deg, #8b7ab8 0%, #6b95c7 100%)' }}>♪</div>}
                 <div className="min-w-0">
-                    <div className="text-[9px] tracking-[0.3em] uppercase font-semibold" style={{ color: '#9c6fc2', opacity: 0.8 }}>
+                    <div className="text-[9px] tracking-[0.3em] uppercase font-semibold" style={{ color: 'var(--hub-listen-label, #9c6fc2)', opacity: 0.8 }}>
                         Listening Together
                     </div>
-                    <div className="mt-0.5 text-[11px]" style={{ color: '#6b5b8f' }}>{name} 挑了這首</div>
-                    <div className="text-sm font-bold leading-snug line-clamp-2" style={{ color: '#2a1f4d', fontFamily: `'Noto Serif','Georgia',serif` }}>
+                    <div className="mt-0.5 text-[11px]" style={{ color: 'var(--hub-listen-text, #6b5b8f)' }}>{name} 挑了這首</div>
+                    <div className="text-sm font-bold leading-snug line-clamp-2" style={{ color: 'var(--hub-listen-title, #2a1f4d)', fontFamily: `'Noto Serif','Georgia',serif` }}>
                         {track.title || '未命名'}
                     </div>
-                    <div className="text-[10px] truncate" style={{ color: '#6b5b8f' }}>{track.artist || '—'}</div>
+                    <div className="text-[10px] truncate" style={{ color: 'var(--hub-listen-text, #6b5b8f)' }}>{track.artist || '—'}</div>
                 </div>
             </div>
             <div className="p-3" data-testid="listen-offer-state">
                 {state === 'together'
-                    ? <div className="rounded-xl py-2 text-center text-[13px] font-semibold" style={{ color: '#5a49a8', background: 'rgba(195,178,255,0.25)' }}>
+                    ? <div className="rounded-xl py-2 text-center text-[13px] font-semibold" style={{ color: 'var(--hub-listen-strong, #5a49a8)', background: 'rgba(195,178,255,0.25)' }}>
                         正在和 {name} 一起聽
                     </div>
                     : state === 'declined'
-                    ? <div className="flex items-center justify-between text-[12px]" style={{ color: '#a89bc5' }}>
+                    ? <div className="flex items-center justify-between text-[12px]" style={{ color: 'var(--hub-listen-muted, #a89bc5)' }}>
                         <span>沒選這首</span>
-                        <button type="button" onClick={accept} disabled={busy} className="font-semibold" style={{ color: '#7a5db0' }}>還是聽</button>
+                        <button type="button" onClick={accept} disabled={busy} className="font-semibold" style={{ color: 'var(--hub-listen-strong, #7a5db0)' }}>還是聽</button>
                     </div>
                     : <div className="flex gap-2">
                         <button type="button" onClick={accept} disabled={busy}
@@ -90,7 +90,7 @@ const ListenOfferCard: React.FC<{
                         </button>
                         <button type="button" onClick={decline}
                             className="rounded-xl border px-3 py-2 text-[13px] font-semibold active:opacity-80"
-                            style={{ borderColor: '#e0d9f0', color: '#6b5b8f' }}>
+                            style={{ borderColor: 'var(--hub-listen-line, #e0d9f0)', color: 'var(--hub-listen-text, #6b5b8f)' }}>
                             不要這首
                         </button>
                     </div>}

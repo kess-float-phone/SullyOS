@@ -13,7 +13,6 @@ import { useOS } from '../../context/OSContext';
 import { useMusic } from '../../context/MusicContext';
 import { trackEvent } from '../../utils/analytics';
 import YoutubeChatDockPanel, { DOCK_COLORS } from './YoutubeChatDock';
-import { C } from '../../apps/music/MusicUI';
 import { AppID } from '../../types';
 import {
   YOUTUBE_BAR_WIDTH,
@@ -338,12 +337,12 @@ const YoutubeMiniPlayer: React.FC = () => {
         className={`pointer-events-auto relative rounded-xl overflow-hidden text-slate-700 ${docked ? 'flex' : ''}`}
         style={{
           // 外框用陰影畫：真的 border 會把影片槽擠到 200 以下。
-          background: docked ? DOCK_COLORS.bg : C.bg, boxShadow: `0 0 0 1px ${docked ? DOCK_COLORS.line : C.bgTint}, ${docked ? '0 1px 3px rgba(15,23,42,0.08)' : '0 8px 20px rgba(15,23,42,0.18)'}`,
+          background: DOCK_COLORS.bg, boxShadow: `0 0 0 1px ${DOCK_COLORS.line}, ${docked ? '0 1px 3px rgba(15,23,42,0.08)' : '0 8px 20px rgba(15,23,42,0.18)'}`,
           height: docked ? (bar ? YOUTUBE_DOCK_BAR_HEIGHT : YOUTUBE_DOCK_HEIGHT) : undefined,
         }}>
         {dragStrip && <div data-youtube-drag-handle aria-hidden="true"
           className="flex cursor-grab touch-none select-none items-center justify-center active:cursor-grabbing"
-          style={{ height: YOUTUBE_DRAG_STRIP, color: C.faint }}><DotsSix size={22} weight="bold" /></div>}
+          style={{ height: YOUTUBE_DRAG_STRIP, color: DOCK_COLORS.faint }}><DotsSix size={22} weight="bold" /></div>}
         <div ref={slotRef} data-youtube-host className={docked ? `shrink-0 bg-black ${bar ? 'w-0' : 'w-[200px]'}` : 'w-full bg-black'}
           style={slim || bar ? { height: bar ? 0 : MIN_SIZE } : { aspectRatio: '16 / 9', minHeight: MIN_SIZE }} />
         {/* 控制列一律在影片槽下方：YouTube 規範不准任何元素疊在嵌入播放器前面（含黑邊）。
@@ -357,7 +356,7 @@ const YoutubeMiniPlayer: React.FC = () => {
             ? 'flex cursor-grab touch-none select-none items-center justify-between gap-0.5 pl-1 pr-1.5 text-xs active:cursor-grabbing'
             : 'flex items-center justify-between px-2 gap-2 text-xs'}
           style={{ minHeight: slim ? SLIM_FOOTER : MIN_FOOTER }}>
-          {(bar || (overlayControls && !dragStrip)) && <DotsSixVertical size={20} weight="bold" aria-hidden="true" className="shrink-0" style={{ color: C.faint }} />}
+          {(bar || (overlayControls && !dragStrip)) && <DotsSixVertical size={20} weight="bold" aria-hidden="true" className="shrink-0" style={{ color: DOCK_COLORS.faint }} />}
           <button type="button"
             onClick={() => {
               if (bar) { setCollapsedToBar(false); setResumeRequested(true); }
@@ -365,7 +364,7 @@ const YoutubeMiniPlayer: React.FC = () => {
             }}
             aria-label={playing ? '暫停 YouTube' : '播放或重試 YouTube'}
             title={playing ? '暫停' : youtubePlaybackIssue ? '重試' : '播放'}
-            className="shrink-0 rounded-full p-2 hover:bg-slate-100" style={{ color: C.primary }}>
+            className="shrink-0 rounded-full p-2 hover:bg-slate-100" style={{ color: DOCK_COLORS.primary }}>
             {playing ? <Pause size={16} weight="fill" /> : youtubePlaybackIssue ? <ArrowClockwise size={16} weight="bold" /> : <Play size={16} weight="fill" />}
           </button>
           <p className="min-w-0 flex-1 truncate" role="status" title={youtubePlaybackIssue ?? current?.name ?? undefined}>

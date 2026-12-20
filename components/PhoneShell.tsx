@@ -9,7 +9,7 @@ import { useFirstUseGuideStep } from '../utils/firstUseGuide';
 
 
 
-import React, { useState, useEffect, useLayoutEffect, useMemo, useRef, Suspense } from 'react';
+import React, { useState, useCallback, useEffect, useLayoutEffect, useMemo, useRef, Suspense } from 'react';
 import { IMPORT_IN_PROGRESS_KEY, useOS } from '../context/OSContext';
 import { importPhaseLabel, type ImportProgressMarker } from '../utils/backupImportPolicy';
 import { RestoreDamagedAssetsStartupNotice } from './BackupMissingAssetsNotice';
@@ -45,6 +45,7 @@ const Gallery = lazyApp(() => import('../apps/Gallery'));
 const DateApp = lazyApp(() => import('../apps/DateApp'));
 const UserApp = lazyApp(() => import('../apps/UserApp'));
 const LifeRecordApp = lazyApp(() => import('../apps/LifeRecordApp'));
+const ChatHubApp = lazyApp(() => import('../apps/ChatHubApp'));
 const JournalApp = lazyApp(() => import('../apps/JournalApp'));
 const ScheduleApp = lazyApp(() => import('../apps/ScheduleApp'));
 const RoomApp = lazyApp(() => import('../apps/RoomApp'));
@@ -101,6 +102,7 @@ const APP_BY_ID: Partial<Record<AppID, PreloadableLazy>> = {
   [AppID.Settings]: Settings, [AppID.Character]: Character, [AppID.Chat]: Chat,
   [AppID.GroupChat]: GroupChat, [AppID.ThemeMaker]: ThemeMaker, [AppID.Appearance]: Appearance,
   [AppID.Gallery]: Gallery, [AppID.Date]: DateApp, [AppID.User]: UserApp, [AppID.LifeRecord]: LifeRecordApp,
+  [AppID.ChatHub]: ChatHubApp,
   [AppID.Journal]: JournalApp, [AppID.Schedule]: ScheduleApp, [AppID.Room]: RoomApp,
   [AppID.CheckPhone]: CheckPhone, [AppID.Social]: SocialApp, [AppID.Study]: StudyApp,
   [AppID.FriendFeed]: FriendFeedApp,
@@ -141,6 +143,8 @@ import AppErrorBoundary from './os/AppErrorBoundary';
 import AppLockScreen from './os/AppLockScreen';
 import { findAppLock, useAppLocks } from '../utils/appLock';
 import ChatInbox from './chat/ChatInbox';
+import { ChatHubReturn, ChatHubTone } from './chatHub/ChatHubScope';
+import { isChatHubRoom, returnsToChatHub, syncChatHubApp, useChatHub } from '../utils/chatHub';
 import { openChatInbox, syncChatInboxApp, useChatInboxOpen, useChatInboxRoom } from '../utils/chatInbox';
 import { ensureGroupReadBaselines } from '../utils/groupUnread';
 import { registerLocalBackHandler } from '../utils/localBackHandlers';
@@ -512,6 +516,7 @@ const PhoneShell: React.FC = () => {
   const chatInboxOpen = useChatInboxOpen();
   // 離開聊天（或圖示在整理模式沒真的打開）就收掉列表，之後的直接進房深連結不受影響。
   useEffect(() => {
+    syncChatHubApp(activeApp, chatInboxOpen);
     syncChatInboxApp(activeApp, AppID.Chat);
   }, [activeApp, chatInboxOpen]);
   // 開機與新增群時就定好群未讀的起點，不必等使用者先打開列表。
@@ -532,6 +537,13 @@ const PhoneShell: React.FC = () => {
     // 最低層：房內面板先吃返回，都沒有才回列表。
     return registerLocalBackHandler(() => { returnToChatInboxRef.current(); return true; }, -1);
   }, [inboxRoom, activeApp]);
+  // 從整合聊天打開的 App，關閉時回到原本的分頁。
+  const chatHub = useChatHub();
+  const inChatHubRoom = isChatHubRoom(chatHub, activeApp) && !(activeApp === AppID.Chat && chatInboxOpen);
+  const backToChatHub = inChatHubRoom || returnsToChatHub(chatHub, activeApp);
+  const openAppRef = useRef(openApp);
+  openAppRef.current = openApp;
+  const returnToChatHub = useCallback(() => openAppRef.current(AppID.ChatHub), []);
   // 通话 App 卸载时不会挂起正在打的电话。进来时没锁的那一次就不再中途换成遮罩页，否则通话直接丢；下次进来再拦。
   const callOpenedUnlockedRef = useRef(false);
 
@@ -1046,7 +1058,7 @@ const PhoneShell: React.FC = () => {
     const appLock = findAppLock(appLocks, 'app', activeApp, now);
     if (activeApp !== AppID.Call) callOpenedUnlockedRef.current = false;
     else if (!appLock) callOpenedUnlockedRef.current = true;
-    if (appLock && !callOpenedUnlockedRef.current) return <AppLockScreen lock={appLock} />;
+    if (appLock && !callOpenedUnlockedRef.current) return <AppLockScreen lock={appLock} onBack={backToChatHub ? returnToChatHub : undefined} />;
     switch (activeApp) {
       case AppID.Settings: return <Settings />;
       case AppID.Character: return <Character />;
@@ -1056,15 +1068,16 @@ const PhoneShell: React.FC = () => {
         // 和 Chat 内部同一条规则算出会显示的角色；被锁时 Chat 不能挂载，它一挂载就清未读、跑自动回复。
         const chatCharId = (characters.find(c => c.id === activeCharacterId) || characters[0])?.id;
         const chatLock = chatCharId ? findAppLock(appLocks, 'chat', chatCharId, now) : null;
-        return chatLock ? <AppLockScreen lock={chatLock} /> : <Chat onExit={inboxRoom === AppID.Chat ? returnToChatInbox : undefined} />;
+        return chatLock ? <AppLockScreen lock={chatLock} onBack={inChatHubRoom ? returnToChatHub : undefined} /> : <Chat onExit={inboxRoom === AppID.Chat ? returnToChatInbox : undefined} />;
       }
-      case AppID.GroupChat: return <GroupChat onExitRoom={inboxRoom === AppID.GroupChat ? returnToChatInbox : undefined} />;
+      case AppID.GroupChat: return <GroupChat onExitRoom={inChatHubRoom ? returnToChatHub : inboxRoom === AppID.GroupChat ? returnToChatInbox : undefined} />;
       case AppID.ThemeMaker: return <ThemeMaker />;
       case AppID.Appearance: return <Appearance />;
       case AppID.Gallery: return <Gallery />;
       case AppID.Date: return <DateApp />; 
       case AppID.User: return <UserApp />;
       case AppID.LifeRecord: return <LifeRecordApp />;
+      case AppID.ChatHub: return <ChatHubApp />;
       case AppID.Journal: return <JournalApp />; 
       case AppID.Schedule: return <ScheduleApp />;
       case AppID.Room: return <RoomApp />; 
@@ -1100,6 +1113,14 @@ const PhoneShell: React.FC = () => {
       case AppID.Launcher:
       default: return <Launcher />;
     }
+  };
+
+  const renderStage = () => {
+    const app = renderApp();
+    if (activeApp === AppID.ChatHub) return <ChatHubTone>{app}</ChatHubTone>;
+    if (!backToChatHub) return app;
+    const returning = <ChatHubReturn onReturn={returnToChatHub}>{app}</ChatHubReturn>;
+    return inChatHubRoom ? <ChatHubTone>{returning}</ChatHubTone> : returning;
   };
 
   // 安全区策略（方案 B）：自理名单里的 App 已全屏铺底、自己给控件让位，外壳不再加 padding；
@@ -1180,7 +1201,7 @@ const PhoneShell: React.FC = () => {
                     App 子树栅格化进 transform 图层，角色列表类 App 首帧会卡顿一下（停顿一秒）。
                     时长也压短，进重 App 时不至于多等。 */}
                 <AppEnterStage key={appStageKey} appId={activeApp} onSettled={setSettledApp}>
-                  {renderApp()}
+                  {renderStage()}
                 </AppEnterStage>
               </Suspense>
             </AppErrorBoundary>

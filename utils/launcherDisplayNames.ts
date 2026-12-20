@@ -13,6 +13,7 @@ const builtinNames = new Map<string, string>([
     [AppID.Date, '見面'],
     [AppID.User, '個人檔案'],
     [AppID.LifeRecord, '生活記錄'],
+    [AppID.ChatHub, '糯米聊天'],
     [AppID.Bank, '存錢罐'],
     [AppID.Journal, '交換日記'],
     [AppID.Study, '自習室'],
