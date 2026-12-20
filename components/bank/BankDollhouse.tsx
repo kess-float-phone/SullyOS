@@ -40,10 +40,10 @@ const DECOR_TAB_ICONS: Record<DecorTab, PhosphorIcon> = {
 };
 
 const DECOR_TABS: { id: DecorTab; label: string }[] = [
-    { id: 'furniture', label: '家具' },
-    { id: 'wallpaper', label: '墙纸' },
+    { id: 'furniture', label: '傢俱' },
+    { id: 'wallpaper', label: '牆紙' },
     { id: 'floor', label: '地板' },
-    { id: 'roomTexture', label: '全屋贴图' },
+    { id: 'roomTexture', label: '全屋貼圖' },
     { id: 'layout', label: '房型' },
     { id: 'rename', label: '改名' },
 ];
@@ -312,12 +312,12 @@ const BankDollhouse: React.FC<Props> = ({
             actionPoints: prev.actionPoints - cost,
         }));
         setShowUnlockConfirm(null);
-        addToast(`房间已解锁！-${cost} AP`, 'success');
+        addToast(`房間已解鎖！-${cost} AP`, 'success');
     };
 
     const handleRenameRoom = (room: DollhouseRoom) => {
         if (room.id === MAIN_ROOM_ID) {
-            addToast('初始房间固定为「咖啡店」', 'error');
+            addToast('初始房間固定為「咖啡店」', 'error');
             return;
         }
         setRenameValue(room.name);
@@ -333,7 +333,7 @@ const BankDollhouse: React.FC<Props> = ({
             rooms: prev.rooms.map(r => r.id === renameTarget.id ? { ...r, name } : r)
         }));
         setRenameTarget(null);
-        addToast('房间名已更新', 'success');
+        addToast('房間名稱已更新', 'success');
     };
 
     const persistActorPosition = async (actorId: string, x: number, y: number, isVisitor: boolean) => {
@@ -407,7 +407,7 @@ const BankDollhouse: React.FC<Props> = ({
             ...prev,
             rooms: prev.rooms.map(r => r.id === roomId ? { ...r, wallpaperLeft: style, wallpaperRight: style } : r)
         }));
-        addToast('墙纸已更换', 'success');
+        addToast('牆紙已更換', 'success');
     };
 
     const handleSetFloor = async (roomId: string, style: string) => {
@@ -415,7 +415,7 @@ const BankDollhouse: React.FC<Props> = ({
             ...prev,
             rooms: prev.rooms.map(r => r.id === roomId ? { ...r, floorStyle: style } : r)
         }));
-        addToast('地板已更换', 'success');
+        addToast('地板已更換', 'success');
     };
 
     const handleAddFurniture = async (roomId: string, stickerUrl: string, surface: 'floor' | 'leftWall', pos?: { x: number; y: number }) => {
@@ -433,7 +433,7 @@ const BankDollhouse: React.FC<Props> = ({
             ...prev,
             rooms: prev.rooms.map(r => r.id === roomId ? { ...r, stickers: [...r.stickers, newSticker] } : r)
         }));
-        addToast('已放置家具', 'success');
+        addToast('已放置傢俱', 'success');
     };
 
     const handleDeleteSticker = async (roomId: string, stickerId: string) => {
@@ -567,7 +567,7 @@ const BankDollhouse: React.FC<Props> = ({
                 actionPoints: prev.actionPoints - layout.apCost,
             }));
         }
-        addToast('房型已更换！', 'success');
+        addToast('房型已更換！', 'success');
     };
 
     const goPrevRoom = () => {
@@ -628,7 +628,7 @@ const BankDollhouse: React.FC<Props> = ({
                 ...prev,
                 rooms: prev.rooms.map(r => r.id === activeRoom.id ? { ...r, roomTextureUrl: url, roomTextureScale: textureScale } : r)
             }));
-            addToast('全屋贴图已更新', 'success');
+            addToast('全屋貼圖已更新', 'success');
         } else if (textureTarget === 'wallpaper') {
             await handleSetWallpaper(activeRoom.id, url);
         } else {
@@ -997,7 +997,7 @@ const BankDollhouse: React.FC<Props> = ({
                         >
                             <div className="bg-white/90 backdrop-blur-sm px-5 py-4 rounded-2xl shadow-lg text-center">
                                 <div className="text-2xl mb-1">🔒</div>
-                                <div className="text-sm font-bold text-[#8A5A3D]">解锁 {ROOM_UNLOCK_COSTS[room.id] || 150} AP</div>
+                                <div className="text-sm font-bold text-[#8A5A3D]">解鎖 {ROOM_UNLOCK_COSTS[room.id] || 150} AP</div>
                             </div>
                         </button>
                     )}
@@ -1009,11 +1009,11 @@ const BankDollhouse: React.FC<Props> = ({
     const builtinFurniture = STICKER_LIBRARY.map(s => ({ id: s.id, name: s.name, url: s.url, category: s.category }));
     const furnitureCategories = [
         { id: 'all', label: '全部' },
-        { id: 'furniture', label: '家具' },
-        { id: 'decor', label: '装饰' },
-        { id: 'wall', label: '挂饰' },
+        { id: 'furniture', label: '傢俱' },
+        { id: 'decor', label: '裝飾' },
+        { id: 'wall', label: '掛飾' },
         { id: 'food', label: '美食' },
-        { id: 'pet', label: '宠物' },
+        { id: 'pet', label: '寵物' },
     ];
     const [furnitureFilter, setFurnitureFilter] = useState('all');
 
@@ -1313,7 +1313,7 @@ const BankDollhouse: React.FC<Props> = ({
                                                         });
                                                         if (!confirmed) return;
                                                         await saveDollhouse(prev => ({ ...prev, rooms: prev.rooms.map(r => r.id === activeRoom.id ? { ...r, roomTextureUrl: undefined, roomTextureScale: 1 } : r) }));
-                                                        addToast('已清除全屋贴图', 'success');
+                                                        addToast('已清除全屋貼圖', 'success');
                                                     }}
                                                     className="text-[10px] text-[#E53935] font-bold px-2 py-1 rounded-lg hover:bg-[#FFEBEE] transition-colors"
                                                 >
@@ -1684,7 +1684,7 @@ const BankDollhouse: React.FC<Props> = ({
                                     className="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-[#FF8E6B] to-[#FF6B55] text-white text-xs font-bold shadow-sm active:scale-95 transition-transform"
                                     onClick={() => handleUnlockRoom(showUnlockConfirm)}
                                 >
-                                    解锁
+                                    解鎖
                                 </button>
                             </div>
                         </div>

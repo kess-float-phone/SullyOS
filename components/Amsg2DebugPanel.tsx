@@ -76,13 +76,13 @@ const NextUp: React.FC<{ view: Amsg2DebugTaskView; nowMs: number }> = ({ view, n
     const { task, state, occurrenceMs, cronTickMs } = view;
     return (
         <div className="px-1 pt-1 pb-3">
-            <div className="text-xs font-bold text-slate-500">{view.charName}的下一条</div>
+            <div className="text-xs font-bold text-slate-500">{view.charName}的下一則</div>
             {occurrenceMs == null ? (
-                <div className="mt-2 text-sm text-rose-500">时间读不出来：{task.firstSendTime}</div>
+                <div className="mt-2 text-sm text-rose-500">時間讀不出來：{task.firstSendTime}</div>
             ) : state === 'firing' ? (
                 <div className="mt-1.5 flex items-center gap-2 text-primary">
                     <span className="w-2 h-2 rounded-full bg-primary animate-pulse" />
-                    <span className="text-2xl font-light">正在准备</span>
+                    <span className="text-2xl font-light">正在準備</span>
                 </div>
             ) : (
                 <div className="mt-1 text-primary"><Countdown text={formatCountdown(occurrenceMs - nowMs)} /></div>
@@ -91,8 +91,8 @@ const NextUp: React.FC<{ view: Amsg2DebugTaskView; nowMs: number }> = ({ view, n
             {occurrenceMs != null && (
                 <p className="mt-1.5 text-xs text-slate-500">
                     {state === 'firing'
-                        ? `原定 ${hhmm(occurrenceMs)}，写好就推送`
-                        : `${whenLabel(cronTickMs ?? occurrenceMs, nowMs)} 开始写，写好就推送`}
+                        ? `原定 ${hhmm(occurrenceMs)}，寫好就推播`
+                        : `${whenLabel(cronTickMs ?? occurrenceMs, nowMs)} 開始寫，寫好就推播`}
                 </p>
             )}
             <div className="mt-2.5 flex flex-wrap gap-1.5 text-[11px]">
@@ -100,8 +100,8 @@ const NextUp: React.FC<{ view: Amsg2DebugTaskView; nowMs: number }> = ({ view, n
                 <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-500">{describeExpirePolicy(task.expirePolicy)}</span>
                 <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 max-w-full truncate">{describeTaskMode(task)}</span>
             </div>
-            {!view.charEnabled && <p className="mt-2 text-xs text-amber-600">这个角色的主动消息关着，到点也不会发。</p>}
-            {task.lastError && <p className="mt-2 text-xs text-rose-500 break-all">上次出错：{task.lastError}</p>}
+            {!view.charEnabled && <p className="mt-2 text-xs text-amber-600">這個角色的主動訊息關著，時間到也不會傳送。</p>}
+            {task.lastError && <p className="mt-2 text-xs text-rose-500 break-all">上次出錯：{task.lastError}</p>}
         </div>
     );
 };
@@ -113,14 +113,14 @@ const TaskRow: React.FC<{ view: Amsg2DebugTaskView; nowMs: number }> = ({ view, 
         <li className="py-2 flex items-baseline justify-between gap-3 text-[13px]">
             <span className={`min-w-0 truncate ${dead ? 'text-slate-400' : 'text-slate-700'}`}>
                 {view.charName}
-                {!view.charEnabled && <span className="ml-1.5 text-[11px] text-amber-600">已关</span>}
-                {task.lastError && <span className="ml-1.5 text-[11px] text-rose-500">出过错</span>}
+                {!view.charEnabled && <span className="ml-1.5 text-[11px] text-amber-600">已關</span>}
+                {task.lastError && <span className="ml-1.5 text-[11px] text-rose-500">出過錯</span>}
             </span>
             {/* 过点的只说「原定几点」，不说「没发」：这里纯本地推算、不查远端，发没发它并不知道。
                 要分辨发没发，看设置面板里那条任务的进度（它会拿远端底账对账）。 */}
             <span className="shrink-0 tabular-nums text-slate-400">
-                {occurrenceMs == null ? '时间有误'
-                    : state === 'firing' ? <span className="text-primary">正在准备</span>
+                {occurrenceMs == null ? '時間有誤'
+                    : state === 'firing' ? <span className="text-primary">正在準備</span>
                         : dead ? `${state === 'cancelled' ? '已取消' : '原定'} ${whenLabel(occurrenceMs, nowMs)}`
                             : whenLabel(occurrenceMs, nowMs)}
             </span>
@@ -148,10 +148,10 @@ const HeaderButton: React.FC<{
 /** 通知通道一句话体检。iOS 上「实时提醒没接上」几乎是常态：App 不在最前台时 SW 喊不到页面。 */
 const HealthLine: React.FC<{ health: SwChannelHealth | null }> = ({ health }) => {
     const [dot, text] = health?.status === 'ok'
-        ? ['bg-emerald-500', '通知通道正常']
+        ? ['bg-emerald-500', '通知管道正常']
         : health?.status === 'fallback-only'
-            ? ['bg-amber-500', '实时提醒没接上，消息会晚几秒到，不会丢']
-            : ['bg-slate-300', '还没收到过消息，暂时看不出通道状况'];
+            ? ['bg-amber-500', '即時提醒沒接上，訊息會晚幾秒到，不會遺失']
+            : ['bg-slate-300', '還沒收到過訊息，暫時看不出管道狀況'];
     return (
         <div className="flex items-start gap-2 px-1 text-xs text-slate-500">
             <span className={`mt-[5px] w-1.5 h-1.5 rounded-full shrink-0 ${dot}`} />
@@ -337,8 +337,8 @@ const Amsg2DebugPanel: React.FC = () => {
 
     if (showReproduction) return createPortal(
         <div style={{ position: 'fixed', inset: 0, zIndex: 2147483645 }}>
-            <Modal isOpen title="测试推送" onClose={() => setShowReproduction(false)}>
-                <Suspense fallback={<div className="text-xs text-slate-400">正在打开…</div>}>
+            <Modal isOpen title="測試推播" onClose={() => setShowReproduction(false)}>
+                <Suspense fallback={<div className="text-xs text-slate-400">正在開啟…</div>}>
                     <AmsgReproductionPanel apiConfig={apiConfig} apiPresets={apiPresets} />
                 </Suspense>
             </Modal>
@@ -364,7 +364,7 @@ const Amsg2DebugPanel: React.FC = () => {
             }}
             className="flex flex-col font-sans text-slate-800 bg-white/90 backdrop-blur-xl rounded-[28px] ring-1 ring-slate-900/5 shadow-[0_16px_40px_-12px_rgba(15,23,42,0.35)] p-3"
             role="dialog"
-            aria-label="主动消息观察窗"
+            aria-label="主動訊息觀察窗"
         >
             {/* 标题栏固定，内容区自己滚——不然列表一长，切全屏 / 关闭的按钮就滚没了。
                 这一整条同时是拖动把手：touchAction none 让手机上按住横竖拖都归我们，不被页面滚动抢走。 */}
@@ -377,14 +377,14 @@ const Amsg2DebugPanel: React.FC = () => {
                 onPointerCancel={handlePointerUp}
             >
                 <span className="text-[13px] font-bold">
-                    主动消息
-                    {liveViews.length > 0 && <span className="ml-1.5 font-normal text-slate-400">{liveViews.length} 条待发</span>}
+                    主動訊息
+                    {liveViews.length > 0 && <span className="ml-1.5 font-normal text-slate-400">{liveViews.length} 則待傳送</span>}
                 </span>
                 <span className="flex items-center">
-                    <HeaderButton onClick={() => setFullscreen((v) => !v)} label={fullscreen ? '缩回小窗' : '铺满全屏'}>
+                    <HeaderButton onClick={() => setFullscreen((v) => !v)} label={fullscreen ? '縮回小視窗' : '展開至全螢幕'}>
                         {fullscreen ? <CornersIn size={14} weight="bold" /> : <CornersOut size={14} weight="bold" />}
                     </HeaderButton>
-                    <HeaderButton onClick={close} label="关闭主动消息观察窗">
+                    <HeaderButton onClick={close} label="關閉主動訊息觀察窗">
                         <X size={14} weight="bold" />
                     </HeaderButton>
                 </span>
@@ -393,8 +393,8 @@ const Amsg2DebugPanel: React.FC = () => {
             <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain no-scrollbar">
                 {next ? <NextUp view={next} nowMs={nowMs} /> : (
                     <div className="px-1 pt-2 pb-4">
-                        <p className="text-sm text-slate-600">现在没有排好的主动消息</p>
-                        <p className="mt-1 text-xs text-slate-400">角色排了消息后，倒计时会出现在这里。</p>
+                        <p className="text-sm text-slate-600">目前沒有排好的主動訊息</p>
+                        <p className="mt-1 text-xs text-slate-400">角色排定訊息後，倒數計時會出現在這裡。</p>
                     </div>
                 )}
 
@@ -411,7 +411,7 @@ const Amsg2DebugPanel: React.FC = () => {
                         {deadViews.length > 0 && (
                             <details className="group text-[13px]">
                                 <summary className="py-2 cursor-pointer list-none text-slate-400 flex justify-between">
-                                    <span>已过点 {deadViews.length} 条</span>
+                                    <span>已過時 {deadViews.length} 則</span>
                                     <span className="inline-block group-open:rotate-90 transition-transform">›</span>
                                 </summary>
                                 <ul className="divide-y divide-slate-100">
@@ -428,7 +428,7 @@ const Amsg2DebugPanel: React.FC = () => {
                         onClick={() => setShowReproduction(true)}
                         className="py-2.5 rounded-2xl bg-primary/15 text-primary text-xs font-bold active:scale-95 transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
                     >
-                        测试推送
+                        測試推播
                     </button>
                     {/* 屏幕上只放得下几行，缓冲里其实攒着几百条。远端排障要的是「一小时前
                         那会儿发生了什么」，全靠这个按钮把它们交出来；按钮上的数字就是交出去的全部条数。 */}
@@ -438,23 +438,23 @@ const Amsg2DebugPanel: React.FC = () => {
                         disabled={traceTotal === 0}
                         className={`py-2.5 rounded-2xl bg-slate-100 text-xs font-bold active:scale-95 transition-transform disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${traceExport === 'failed' ? 'text-rose-500' : 'text-slate-600'}`}
                     >
-                        {traceExport === 'done' ? '已导出'
-                            : traceExport === 'failed' ? '导出失败'
-                                : traceTotal === 0 ? '暂无记录' : `导出记录 ${traceTotal}`}
+                        {traceExport === 'done' ? '已匯出'
+                            : traceExport === 'failed' ? '匯出失敗'
+                                : traceTotal === 0 ? '暫無記錄' : `匯出記錄 ${traceTotal}`}
                     </button>
                 </div>
 
                 <details className="group mt-2 px-1">
                     <summary className="py-1.5 cursor-pointer list-none text-[11px] text-slate-400 flex justify-between">
-                        <span>技术记录</span>
+                        <span>技術記錄</span>
                         <span className="inline-block group-open:rotate-90 transition-transform">›</span>
                     </summary>
                     <div className="pb-1 font-mono text-[10.5px] leading-relaxed">
-                        {health?.lastSwMessageAt && <div className="text-slate-400">上次收到 SW 消息 {hhmmss(new Date(health.lastSwMessageAt).getTime())}</div>}
+                        {health?.lastSwMessageAt && <div className="text-slate-400">上次收到 SW 訊息 {hhmmss(new Date(health.lastSwMessageAt).getTime())}</div>}
                         {health && health.flushByTrigger.length > 0 && (
-                            <div className="text-slate-400">冲刷来源 {health.flushByTrigger.map((item) => `${item.trigger}×${item.count}`).join(' ')}</div>
+                            <div className="text-slate-400">清空佇列來源 {health.flushByTrigger.map((item) => `${item.trigger}×${item.count}`).join(' ')}</div>
                         )}
-                        {traces.length === 0 ? <div className="text-slate-400">暂无</div> : traces.map((entry, index) => (
+                        {traces.length === 0 ? <div className="text-slate-400">暫無</div> : traces.map((entry, index) => (
                             <div key={`${entry.ts ?? 'no-ts'}-${index}`} className={`truncate ${traceTone(entry.event ?? '')}`}>
                                 {entry.ts ? hhmmss(new Date(entry.ts).getTime()) : '--:--:--'} {entry.event ?? '?'}
                             </div>

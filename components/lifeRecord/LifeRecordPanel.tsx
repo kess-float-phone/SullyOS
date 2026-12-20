@@ -267,8 +267,8 @@ const LifeRecordPanel: React.FC<LifeRecordPanelProps> = ({
             ? '昨日'
             : fmtCN(recordDate);
     const recordMonthLabel = recordDate.slice(0, 7) === today.slice(0, 7)
-        ? '本月累计'
-        : `${parseInt(recordDate.slice(0, 4), 10)}年${parseInt(recordDate.slice(5, 7), 10)}月累计`;
+        ? '本月累計'
+        : `${parseInt(recordDate.slice(0, 4), 10)}年${parseInt(recordDate.slice(5, 7), 10)}月累計`;
 
     const dirty = () => markAmsgStateDirtyForAll({ characters, userProfile, groups, realtimeConfig });
     const readRecords = async () => setRecords((await DB.getAllLifeRecords()).sort((a, b) => b.timestamp - a.timestamp));
@@ -342,12 +342,12 @@ const LifeRecordPanel: React.FC<LifeRecordPanelProps> = ({
         if (m === 'todo') setShortcutTodo(false);
         await saveSettings({ hiddenModules: next });
         setHideCandidate(null);
-        addToast(m === 'todo' ? '已收起待办便签' : '已收起该便签，不再注入给任何角色', 'success');
+        addToast(m === 'todo' ? '已收起待辦便籤' : '已收起該便籤，不再注入給任何角色', 'success');
     };
 
     const restoreModule = async (m: BuiltinModule) => {
         await saveSettings({ hiddenModules: (settings?.hiddenModules || []).filter(x => x !== m) });
-        addToast(`已恢复「${MODULE_META[m].cn}」便签`, 'success');
+        addToast(`已恢復「${MODULE_META[m].cn}」便籤`, 'success');
     };
 
     const effectiveRecords = useMemo(() => records.filter(r => r.reviewStatus !== 'rejected'), [records]);
@@ -374,14 +374,14 @@ const LifeRecordPanel: React.FC<LifeRecordPanelProps> = ({
 
     const removeRecord = async (rec: LifeRecord) => {
         const label = rec.module === 'med'
-            ? (rec.payload?.name || '这条用药记录')
+            ? (rec.payload?.name || '這筆用藥記錄')
             : rec.module === 'diet'
-                ? (rec.payload?.text || '这餐饮食记录')
+                ? (rec.payload?.text || '這餐飲食記錄')
                 : rec.module === 'exercise'
-                    ? `${fmtCN(rec.date)} · ${rec.payload?.activity || '这条锻炼记录'}`
+                    ? `${fmtCN(rec.date)} · ${rec.payload?.activity || '這筆鍛鍊記錄'}`
                     : rec.module === 'custom'
-                        ? `${rec.payload?.name || '自定义记录'}（${rec.payload?.value ?? '已打卡'}）`
-                        : '这条记录';
+                        ? `${rec.payload?.name || '自訂記錄'}（${rec.payload?.value ?? '已打卡'}）`
+                        : '這筆記錄';
         const confirmed = await requestConfirm({
             title: '刪除這條記錄？',
             message: `確定刪除「${label}」嗎？`,
@@ -398,7 +398,7 @@ const LifeRecordPanel: React.FC<LifeRecordPanelProps> = ({
         addToast('記錄已刪除', 'success');
     };
 
-    const recordedByLabel = (r: LifeRecord) => r.recordedBy === 'user' ? '' : ` · ${r.recordedByName || '角色'}代记`;
+    const recordedByLabel = (r: LifeRecord) => r.recordedBy === 'user' ? '' : ` · ${r.recordedByName || '角色'}代記`;
 
     // ─── 各模块按选中日期过滤 ───
     const futureDay = recordDate > today;
@@ -449,7 +449,7 @@ const LifeRecordPanel: React.FC<LifeRecordPanelProps> = ({
         const s = quickTodoStart || recordDate;
         const e = quickTodoEnd || s;
         if (s && e && s > e) {
-            addToast('开始日期不能晚于截止日期', 'error');
+            addToast('開始日期不能晚於截止日期', 'error');
             return;
         }
         const created: Task = {
@@ -471,14 +471,14 @@ const LifeRecordPanel: React.FC<LifeRecordPanelProps> = ({
         notifyTimeContractChanged();
         markAmsgStateDirtyForAll({ characters, userProfile, groups, realtimeConfig });
         trackDiaryEvent('保存时光契约条目', { kind: 'task', action: 'create', outcome: 'success' });
-        addToast(`已记入${recordDateLabel}待办`, 'success');
+        addToast(`已記入${recordDateLabel}待辦`, 'success');
     };
 
     // ─── 自定义便签页签动作 ───
     const handleCreateCustomTab = async (tracker: CustomLifeTracker) => {
         await saveSettings({ customTrackers: [...customTrackers, tracker] });
         setTab(`custom:${tracker.id}`);
-        addToast(`已添加「${tracker.name}」便签`, 'success');
+        addToast(`已新增「${tracker.name}」便籤`, 'success');
     };
 
     const handleLogCustomTracker = async (tracker: CustomLifeTracker, value: string | number | boolean) => {
@@ -497,7 +497,7 @@ const LifeRecordPanel: React.FC<LifeRecordPanelProps> = ({
             });
             await readRecords();
             dirty();
-            addToast(`已记入：${tracker.name} · ${value}`, 'success');
+            addToast(`已記入：${tracker.name} · ${value}`, 'success');
             return;
         }
         await addUserRecord('custom', tracker.kind, {
@@ -506,7 +506,7 @@ const LifeRecordPanel: React.FC<LifeRecordPanelProps> = ({
             value,
             ...(tracker.unit ? { unit: tracker.unit } : {}),
         }, { date: recordDate });
-        addToast(`已记入：${tracker.name} · ${value}${tracker.unit || ''}`, 'success');
+        addToast(`已記入：${tracker.name} · ${value}${tracker.unit || ''}`, 'success');
     };
 
     const handleDeleteCustomTrackerDef = async (tracker: CustomLifeTracker) => {
@@ -521,7 +521,7 @@ const LifeRecordPanel: React.FC<LifeRecordPanelProps> = ({
             customTrackers: customTrackers.filter(t => t.id !== tracker.id),
         });
         if (tab === `custom:${tracker.id}`) setTab('overview');
-        addToast(`已取下「${tracker.name}」便签`, 'success');
+        addToast(`已取下「${tracker.name}」便籤`, 'success');
     };
 
     // ─── 生理期 ───
@@ -535,19 +535,19 @@ const LifeRecordPanel: React.FC<LifeRecordPanelProps> = ({
         if (periodBusy.current || !isRecordableLifeDate(date)) return;
         const existing = dayBoundaries(date);
         if (append && existing.some(r => r.kind === kind)) {
-            addToast('当天已记过这个节点，可以点「更正生理期记录」修改', 'info');
+            addToast('當天已記過這個節點，可以點選「更正生理期記錄」修改', 'info');
             return;
         }
-        const label = kind === 'start' ? '开始' : kind === 'end' ? '结束' : '清除';
+        const label = kind === 'start' ? '開始' : kind === 'end' ? '結束' : '清除';
         periodBusy.current = true;
         try {
             const previousStart = kind === 'end' && effectiveRecords.some(r => r.module === 'period' && r.kind === 'start'
                 && (r.date < date || (append && r.date === date)));
-            const endNote = kind === 'end' && !previousStart ? '此前没有开始记录，只会保存结束日期。' : '';
+            const endNote = kind === 'end' && !previousStart ? '先前沒有開始記錄，只會儲存結束日期。' : '';
             const ok = await requestConfirm({
                 title: kind === 'clear' ? '清除當日生理期記錄？' : '確認生理期日期',
                 message: kind === 'clear' ? `清除 ${date} 的生理期開始和結束記錄？`
-                    : `${date} · ${!append && existing.length ? '将当天已有节点更正为' : '记录生理期'}${label}。${endNote}`,
+                    : `${date} · ${!append && existing.length ? '將當天已有節點更正為' : '記錄生理期'}${label}。${endNote}`,
                 confirmText: kind === 'clear' ? '確認清除' : '確認儲存',
                 ...(kind === 'clear' ? { variant: 'danger' as const } : {}),
             });
@@ -596,12 +596,12 @@ const LifeRecordPanel: React.FC<LifeRecordPanelProps> = ({
             dirty();
         } else {
             await addUserRecord('med', 'taken', { name: p.name, planId: p.id, time: p.time }, { date: recordDate });
-            addToast(recordDate === today ? `已打卡：${p.name}` : `已补记：${fmtCN(recordDate)} ${p.name}`, 'success');
+            addToast(recordDate === today ? `已打卡：${p.name}` : `已補記：${fmtCN(recordDate)} ${p.name}`, 'success');
         }
     };
 
     const handleAddPlan = async () => {
-        if (!planName.trim()) { addToast('先填写药名或保健品名哦', 'error'); return; }
+        if (!planName.trim()) { addToast('請先填寫藥名或保健品名稱喔', 'error'); return; }
         if (planKind === 'course' && planEnd < planStart) { addToast('療程結束日期需不早於起始日期', 'error'); return; }
         await DB.saveMedPlan({
             id: newId('med'),
@@ -652,7 +652,7 @@ const LifeRecordPanel: React.FC<LifeRecordPanelProps> = ({
         trackDiaryEvent('记录生活条目', { module: 'expense' });
         await readTransactions();
         dirty();
-        addToast(recordDate === today ? '已入账' : `已补记至 ${fmtCN(recordDate)}`, 'success');
+        addToast(recordDate === today ? '已入帳' : `已補記至 ${fmtCN(recordDate)}`, 'success');
     };
 
     // ─── 锻炼与跟练 ───
@@ -680,7 +680,7 @@ const LifeRecordPanel: React.FC<LifeRecordPanelProps> = ({
         }, { date: recordDate });
         setExActivity('');
         setExDuration('');
-        addToast(recordDate === today ? '锻炼已记录' : `已补记：${fmtCN(recordDate)} 锻炼`, 'success');
+        addToast(recordDate === today ? '鍛鍊已記錄' : `已補記：${fmtCN(recordDate)} 鍛鍊`, 'success');
     };
 
     const handleSaveRoutine = async (routine: WorkoutRoutine) => {
@@ -720,13 +720,13 @@ const LifeRecordPanel: React.FC<LifeRecordPanelProps> = ({
         await readRoutines();
         trackDiaryEvent('完成原地跟练');
         setPlayingRoutine(null);
-        addToast(`已完成跟练「${routine.title}」 ✓`, 'success');
+        addToast(`已完成跟練「${routine.title}」 ✓`, 'success');
     };
 
     // ─── 手环截图导入落库 ───
     const handleConfirmBandImport = async (summary: ParsedBandSummary) => {
         const targetDate = summary.date;
-        if (!isRecordableLifeDate(targetDate)) throw new Error('请选择今天或更早的记录日期');
+        if (!isRecordableLifeDate(targetDate)) throw new Error('請選擇今天或更早的記錄日期');
         const entries: LifeRecord[] = [];
         const collect = (module: LifeRecordModule, kind: string, payload: LifeRecord['payload']) => entries.push({
             id: newId('life'), module, kind, date: targetDate, timestamp: Date.now(), payload,
@@ -749,13 +749,13 @@ const LifeRecordPanel: React.FC<LifeRecordPanelProps> = ({
                 source: 'band',
             });
         }
-        if (!entries.length) throw new Error('请至少填写一项运动或睡眠数据');
+        if (!entries.length) throw new Error('請至少填寫一項運動或睡眠資料');
         await DB.saveLifeRecords(entries);
         setRecords(current => [...entries, ...current]);
         dirty();
         trackDiaryEvent('导入手环健康截图');
         setRecordDate(targetDate);
-        addToast(`已将手环数据记入 ${fmtCN(targetDate)}`, 'success');
+        addToast(`已將手環資料記入 ${fmtCN(targetDate)}`, 'success');
     };
 
     if (!loaded) {
@@ -778,10 +778,10 @@ const LifeRecordPanel: React.FC<LifeRecordPanelProps> = ({
     type HeroModuleKey = 'todo' | 'water' | 'diet' | 'exercise' | 'sleep';
     const heroCandidates = (
         [
-            ['todo', '待办'],
-            ['water', '饮水'],
+            ['todo', '待辦'],
+            ['water', '飲水'],
             ['diet', '三餐'],
-            ['exercise', '跟练'],
+            ['exercise', '跟練'],
             ['sleep', '睡眠'],
         ] as Array<[HeroModuleKey, string]>
     ).filter(([k]) => !hiddenModules.includes(k));
@@ -790,7 +790,7 @@ const LifeRecordPanel: React.FC<LifeRecordPanelProps> = ({
     const effectiveHero: HeroModuleKey | null = heroCandidates.some(([k]) => k === preferredHero)
         ? preferredHero
         : (heroCandidates[0]?.[0] || null);
-    const effectiveHeroLabel = heroCandidates.find(([k]) => k === effectiveHero)?.[1] || '待办';
+    const effectiveHeroLabel = heroCandidates.find(([k]) => k === effectiveHero)?.[1] || '待辦';
 
     const renderHeroSwitcherBtn = () =>
         heroCandidates.length > 1 ? (
@@ -1103,7 +1103,7 @@ const LifeRecordPanel: React.FC<LifeRecordPanelProps> = ({
                                             type="button"
                                             onClick={async () => {
                                                 await addUserRecord('water', 'drink', { amountMl: 200, drinkType: '温水' }, { date: recordDate });
-                                                addToast('+200ml 饮水已打卡', 'success');
+                                                addToast('+200ml 飲水已打卡', 'success');
                                             }}
                                             className="px-4 py-2 text-xs font-bold lf-btn-primary"
                                         >
@@ -1282,7 +1282,7 @@ const LifeRecordPanel: React.FC<LifeRecordPanelProps> = ({
                                         type="button"
                                         onClick={async () => {
                                             await addUserRecord('water', 'drink', { amountMl: 200, drinkType: '温水' }, { date: recordDate });
-                                            addToast('+200ml 饮水已打卡', 'success');
+                                            addToast('+200ml 飲水已打卡', 'success');
                                         }}
                                         className="shrink-0 px-3 py-2 text-xs lf-btn-primary"
                                     >
@@ -1564,7 +1564,7 @@ const LifeRecordPanel: React.FC<LifeRecordPanelProps> = ({
                                         const v = e.target.value.trim();
                                         if (v !== (settings?.exercisePlanNote || '')) await saveSettings({ exercisePlanNote: v });
                                     }}
-                                    placeholder="写下每周运动约定（如：周二周四拉伸 / 周末散步）——开启注入的角色会自然陪伴督促"
+                                    placeholder="寫下每週運動約定（如：週二週四拉伸 / 週末散步）——開啟注入的角色會自然陪伴督促"
                                     className="w-full h-16 text-xs leading-relaxed rounded-xl p-2.5 outline-none resize-none bg-white"
                                     style={{ color: 'var(--lf-ink)', border: '1px solid var(--lf-rule)' }}
                                 />
@@ -1593,8 +1593,8 @@ const LifeRecordPanel: React.FC<LifeRecordPanelProps> = ({
                                 await saveSettings({ customTrackers: next });
                                 addToast(
                                     !activeCustomTracker.injectToChar
-                                        ? `已允许角色感知「${activeCustomTracker.name}」`
-                                        : `已将「${activeCustomTracker.name}」设为仅自己可见`,
+                                        ? `已允許角色感知「${activeCustomTracker.name}」`
+                                        : `已將「${activeCustomTracker.name}」設為僅自己可見`,
                                     'info',
                                 );
                             }}
@@ -1619,7 +1619,7 @@ const LifeRecordPanel: React.FC<LifeRecordPanelProps> = ({
                             onSaveSettings={saveSettings}
                             onAddDrink={async (ml, drinkType) => {
                                 await addUserRecord('water', 'drink', { amountMl: ml, ...(drinkType ? { drinkType } : {}) }, { date: recordDate });
-                                addToast(`+${ml}ml 已记入饮水`, 'success');
+                                addToast(`+${ml}ml 已記入飲水`, 'success');
                             }}
                             onDeleteRecord={removeRecord}
                         />
@@ -1657,7 +1657,7 @@ const LifeRecordPanel: React.FC<LifeRecordPanelProps> = ({
                                             <span className="text-sm ml-1">天</span>
                                         </div>
                                         <div className="mt-2">
-                                            <WaxSealStamp text="生理期中 · 多喝温热饮" active />
+                                            <WaxSealStamp text="生理期中 · 多喝溫熱飲" active />
                                         </div>
                                     </>
                                 ) : periodStatus.lastStart ? (
@@ -1681,7 +1681,7 @@ const LifeRecordPanel: React.FC<LifeRecordPanelProps> = ({
                                             style={{ color: 'var(--lf-crimson)', background: 'var(--lf-chip-bg)' }}
                                         >
                                             {periodStatus.daysUntilNext >= 0
-                                                ? `下次經期約 ${fmtCN(periodStatus.nextPredicted!)} · ${periodStatus.daysUntilNext} 天后`
+                                                ? `下次經期約 ${fmtCN(periodStatus.nextPredicted!)} · ${periodStatus.daysUntilNext} 天後`
                                                 : `較預測推遲 ${-periodStatus.daysUntilNext} 天`}
                                         </span>
                                         {periodStatus.ovulationDate && (
@@ -1701,7 +1701,7 @@ const LifeRecordPanel: React.FC<LifeRecordPanelProps> = ({
                                         onClick={() => void changePeriod(recordDate, periodStatus.inPeriod ? 'end' : 'start', true)}
                                         className="px-6 py-2.5 text-xs font-bold lf-btn-primary"
                                     >
-                                        {recordDateLabel} · 記錄{periodStatus.inPeriod ? '结束' : '開始'}
+                                        {recordDateLabel} · 記錄{periodStatus.inPeriod ? '結束' : '開始'}
                                     </button>
                                     <button
                                             type="button"
@@ -1835,7 +1835,7 @@ const LifeRecordPanel: React.FC<LifeRecordPanelProps> = ({
 
                                 <div className="space-y-2.5 pt-1">
                                     <div className="flex gap-1.5">
-                                        {([['longterm', '长期常服'], ['course', '短期疗程']] as const).map(([k, label]) => (
+                                        {([['longterm', '長期常服'], ['course', '短期療程']] as const).map(([k, label]) => (
                                             <button
                                                 key={k}
                                                 type="button"
@@ -2048,7 +2048,7 @@ const LifeRecordPanel: React.FC<LifeRecordPanelProps> = ({
                         <span aria-hidden className="lf-washi-tape" />
                         <div>
                             <h3 className="text-sm font-bold" style={{ color: 'var(--lf-ink)' }}>{fmtCN(periodBackfillDay)}</h3>
-                            <p className="text-xs mt-0.5" style={{ color: 'var(--lf-muted)' }}>目前記錄 · {editingBoundaries.length ? editingBoundaries.map(r => r.kind === 'start' ? '开始' : '结束').join('、') : '未記錄'}</p>
+                            <p className="text-xs mt-0.5" style={{ color: 'var(--lf-muted)' }}>目前記錄 · {editingBoundaries.length ? editingBoundaries.map(r => r.kind === 'start' ? '開始' : '結束').join('、') : '未記錄'}</p>
                         </div>
                         <label className="block text-xs">要更正的日期 <input type="date" max={today} value={periodBackfillDay}
                             onChange={e => { if (isRecordableLifeDate(e.target.value)) setPeriodBackfillDay(e.target.value); }} /></label>
