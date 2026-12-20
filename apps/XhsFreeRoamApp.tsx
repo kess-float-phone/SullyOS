@@ -780,7 +780,7 @@ const XhsFreeRoamApp: React.FC = () => {
             {isRunning ? renderLivePanel() : viewMode === 'profile' ? renderProfile() : renderHistory()}
 
             {/* Bottom action area */}
-            <div className="shrink-0 px-4 pb-5 pt-3 border-t border-slate-100 bg-white/80 backdrop-blur-sm">
+            <div className="shrink-0 px-4 pb-[max(1.25rem,var(--home-indicator-inset,0px))] pt-3 border-t border-slate-100 bg-white/80 backdrop-blur-sm">
                 <button
                     onClick={handleStart}
                     disabled={isRunning || !mcpEnabled || !char}

@@ -67,7 +67,7 @@ export default function AppleMusicSearchPanel({ developerToken, openSettings, cu
         const results = await searchAppleCatalog(player, query);
         if (operation.current === id) setSongs(results);
       }, '暫時無法搜尋 Apple Music。'); }} />
-      <div className="flex-1 overflow-y-auto px-2 pb-24 relative z-10">
+      <div className="flex-1 overflow-y-auto px-2 pb-[calc(6rem+var(--home-indicator-inset,0px))] relative z-10">
         {playlists && <section className="px-3 py-2 text-xs">
           <h3>我的 Apple Music 歌單</h3>
           <ul>{playlists.map(list => <li key={list.id}><label>

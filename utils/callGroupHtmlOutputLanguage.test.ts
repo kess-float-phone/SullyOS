@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { buildHtmlPrompt, extractHtmlBlocks } from './htmlPrompt';
 import { callVoiceTranslationPrompt, extractVoiceTag } from './callVoiceTranslation';
-import { TAIWAN_TRADITIONAL_CHINESE_OUTPUT } from './modelOutputLanguage';
+import { TAIWAN_CHAT_REPLY_RULE, TAIWAN_TRADITIONAL_CHINESE_OUTPUT } from './modelOutputLanguage';
 import { buildDirectorRequest, buildRoundRobinRequest } from './groupChat/turn';
 import type { APIConfig, CharacterProfile, UserProfile } from '../types';
 
@@ -54,6 +54,7 @@ describe('language defaults do not change established card or call protocols', (
       expect(system).toContain(customCard);
       expect(system).toContain('[html]<div>…</div>[/html]');
       expect(system).toContain(TAIWAN_TRADITIONAL_CHINESE_OUTPUT);
+      expect(JSON.stringify(request.body.messages)).not.toContain(TAIWAN_CHAT_REPLY_RULE);
     }
     const calls = readFileSync(new URL('../apps/CallApp.tsx', import.meta.url), 'utf8');
     expect(calls).toContain("nextSystemPrompt + '\\n\\n' + TAIWAN_TRADITIONAL_CHINESE_OUTPUT");

@@ -19,7 +19,7 @@ export default function HomeSecretsReveal({charId, active, ready = true}: {charI
         setSecrets([]); setIndex(0); setOpened(false); setError(''); setSaving(false); writing.current = false;
         if (active) readHomeSecrets(charId).then(rows => {
             if (entry.current === visit) setSecrets(rows.filter(row => !row.seen).slice(0, 2));
-        }).catch(() => {if (entry.current === visit) setError('秘密暂时没能读取，重新进入小屋可重试。');});
+        }).catch(() => {if (entry.current === visit) setError('秘密暫時沒能讀取，重新進入小屋可重試。');});
         return () => {++entry.current;};
     }, [charId, active]);
     const visible = active && ready && (!!secrets.length || !!error);
@@ -41,7 +41,7 @@ export default function HomeSecretsReveal({charId, active, ready = true}: {charI
             if (index + 1 < secrets.length) setIndex(index + 1);
             else setSecrets([]);
         } catch {
-            if (entry.current === visit) setError('阅读状态没能保存，请再试一次。');
+            if (entry.current === visit) setError('閱讀狀態沒能儲存，請再試一次。');
         } finally {
             if (entry.current === visit) {writing.current = false; setSaving(false);}
         }

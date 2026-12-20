@@ -39,7 +39,7 @@ export default function BeautyPresetPicker({ sources, source, file, kind, onSour
     setLoading(true);
     const read = reader.current;
     const load = source === 'file' ? readBeautyPackage(file!, kind) : Promise.resolve().then(() => read!());
-    load.then(value => { if (alive) {const normalized=normalizeBeautyPackage(value, kind);setPack(normalized);previewListener.current?.(normalized);} }).catch(e => { if (alive) setError(e instanceof Error ? e.message : '预览读取失败'); }).finally(() => { if (alive) setLoading(false); });
+    load.then(value => { if (alive) {const normalized=normalizeBeautyPackage(value, kind);setPack(normalized);previewListener.current?.(normalized);} }).catch(e => { if (alive) setError(e instanceof Error ? e.message : '預覽讀取失敗'); }).finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; };
   }, [source, file, kind, selected?.id, selected?.revision, refresh]);
   return <section>

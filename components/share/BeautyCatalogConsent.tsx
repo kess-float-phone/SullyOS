@@ -20,7 +20,7 @@ export default function BeautyCatalogConsent({pack,cover,onCover}:{pack:unknown;
         if(!preview.current)throw Error('请等待预览载入');
         const source=await preview.current.capture();
         if(alive.current&&latestPack.current===startedPack)onCover(encodeBeautyCatalogCover(source,source.width,source.height));
-      }catch(e){setError(e instanceof Error?e.message:'封面生成失败，请重试');}finally{setBusy(false);}
+      }catch(e){setError(e instanceof Error?e.message:'封面生成失敗，請重試');}finally{setBusy(false);}
     }}>{busy?'正在生成封面…':cover?'重新產生封面':'生成裝扮庫封面'}</button>
     <p>圖床限制導致生成失敗時，可擷取上方示例預覽，再上傳為封面。請只保留作品預覽，不要包含真實聊天或個人資訊；封面將隨作品一起審核。</p>
     <input ref={upload} type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={async event=>{
@@ -28,7 +28,7 @@ export default function BeautyCatalogConsent({pack,cover,onCover}:{pack:unknown;
       const startedPack=pack;
       setBusy(true);setError('');onCover('');
       try{const next=await readBeautyCatalogCover(file);if(alive.current&&latestPack.current===startedPack)onCover(next);}
-      catch(e){setError(e instanceof Error?e.message:'截图读取失败，请换一张图片');}
+      catch(e){setError(e instanceof Error?e.message:'截圖讀取失敗，請換一張圖片');}
       finally{setBusy(false);}
     }}/>
     <button type="button" disabled={busy} onClick={()=>upload.current?.click()}>上傳預覽截圖</button>

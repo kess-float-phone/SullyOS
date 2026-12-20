@@ -566,6 +566,14 @@ const GroupChat: React.FC<{ onExitRoom?: () => void }> = ({ onExitRoom }) => {
     const [view, setView] = useState<'list' | 'chat'>('list');
     const [activeGroup, setActiveGroup] = useState<GroupProfile | null>(null);
     const currentGroupId = useRef<string | undefined>(undefined);
+    // 從合併列表的刪除入口進來時，設定一打開就捲到最下方的清空與解散；只捲一次，不蓋掉使用者自己的捲動。
+    const scrollToDangerZone = useRef(false);
+    const dangerZoneRef = useCallback((zone: HTMLDivElement | null) => {
+        if (!zone || !scrollToDangerZone.current) return;
+        scrollToDangerZone.current = false;
+        const scroller = zone.closest('.overflow-y-auto');
+        if (scroller) scroller.scrollTop = scroller.scrollHeight;
+    }, []);
     currentGroupId.current = view === 'chat' ? activeGroup?.id : undefined;
     useAppShortcut(ShortcutAppID.GroupChat, intent => {
         const target = groups.find(group => group.id === intent.resourceId);
@@ -575,6 +583,7 @@ const GroupChat: React.FC<{ onExitRoom?: () => void }> = ({ onExitRoom }) => {
         if (intent.resourceId && !target) addToast('這個群聊已不存在，請重新設定槽位', 'error');
         // 合併列表的刪除入口只導到這裡；清空與解散仍由群設定裡的按鈕各自確認。
         if (target && intent.entryId === 'settings') showGroupSettings(target);
+        scrollToDangerZone.current = !!target && intent.entryId === 'settings';
         setOpenedForSettings(!!target && intent.entryId === 'settings');
     });
     const [messages, setMessages] = useState<Message[]>([]);
@@ -998,7 +1007,8 @@ const GroupChat: React.FC<{ onExitRoom?: () => void }> = ({ onExitRoom }) => {
         }
         await deleteGroup(id);
         setModalType('none');
-        if (activeGroup?.id === id) setView('list');
+        // 從合併列表進來的回合併列表，其他入口回群聊列表，與左上返回一致。
+        if (activeGroup?.id === id) (onExitRoom ?? (() => setView('list')))();
         addToast('群聊已解散', 'success');
     };
 
@@ -2362,7 +2372,7 @@ ${memberTimeline || '(暂无互动记录)'}
                     </div>
 
                     {/* Danger Zone */}
-                    <div className="pt-2 border-t border-slate-100">
+                    <div ref={dangerZoneRef} className="pt-2 border-t border-slate-100">
                         <label className="text-[10px] font-bold text-red-400 uppercase tracking-widest mb-3 block">危險區域</label>
                         
                         <div className="flex items-center justify-between gap-3 mb-3">

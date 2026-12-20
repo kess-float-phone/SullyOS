@@ -58,7 +58,7 @@ export function SARHubPanels({ panel, onClose, npcEnabled, onChangeNpc, caianMet
         let live = true;
         const refresh = () => {
             try { const state = readSARCommerce().market; if (live) { setMarket(ensureActorAccounts(state, actors)); setError(''); } }
-            catch (cause) { if (live) setError(cause instanceof Error ? cause.message : '仓库暂时无法读取'); }
+            catch (cause) { if (live) setError(cause instanceof Error ? cause.message : '倉庫暫時無法讀取'); }
         };
         void (async () => {
             try { await ensureSARCommerce(); await mutateFishingMarket(state => {
@@ -66,7 +66,7 @@ export function SARHubPanels({ panel, onClose, npcEnabled, onChangeNpc, caianMet
                 if(userProfile.vrState?.title||characters.some(c=>c.vrState?.title)){const familiarity=structuredClone(next.sarFamiliarity||freshFamiliarity());if(!familiarity.unlocks.includes('titles'))familiarity.unlocks.push('titles');next.sarFamiliarity=familiarity;}
                 return next;
             }); refresh(); }
-            catch (cause) { if (live) setError(cause instanceof Error ? cause.message : '仓库暂时无法读取'); }
+            catch (cause) { if (live) setError(cause instanceof Error ? cause.message : '倉庫暫時無法讀取'); }
         })();
         window.addEventListener('vr-fishing-market-updated', refresh);
         window.addEventListener('storage', refresh);

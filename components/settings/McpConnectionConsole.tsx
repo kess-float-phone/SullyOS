@@ -172,7 +172,7 @@ const McpConnectionConsole: React.FC<{
                     ...current,
                     [server.id]: { tone: 'ok', message: result.message },
                 }));
-                addToast(`${server.name || 'MCP 服务器'}已连接`, 'success');
+                addToast(`${server.name || 'MCP 伺服器'}已連線`, 'success');
                 trackEvent('测试 MCP 服务器连接', {
                     result: result.tools.length ? 'connected' : 'connected-no-tools',
                     protocol: result.connection.protocolVersion,

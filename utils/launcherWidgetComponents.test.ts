@@ -134,7 +134,7 @@ describe('自制模板管理面板', () => {
         const unreadable = new File(['x'], 'bad.json');
         Object.defineProperty(unreadable, 'text', { value: () => Promise.reject(new Error('io')) });
         await pick(unreadable);
-        expect(container.querySelector('[role="alert"]')!.textContent).toContain('读不了这个文件');
+        expect(container.querySelector('[role="alert"]')!.textContent).toContain('讀不了這個檔案');
         expect(hoisted.track).toContainEqual(['导入桌面组件模板', { 结果: '失败', 原因: '读不了文件' }]);
     });
 

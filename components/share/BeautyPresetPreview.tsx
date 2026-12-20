@@ -98,7 +98,7 @@ export default memo(forwardRef<BeautyPreviewHandle, Props>(function BeautyPreset
       // Preset :host selectors cannot resize, position or expose the host outside its clip.
       for (const [key, value] of Object.entries({ width: '360px', height: `${height}px`, display: 'block', position: 'relative', overflow: 'hidden', contain: 'strict', 'pointer-events': compact ? 'none' : 'auto' })) host.current.style.setProperty(key, value, 'important');
       setReady(true);
-    } catch (e) { releaseImages?.(); if(alive)setError(e instanceof Error ? e.message : '预览失败'); } };
+    } catch (e) { releaseImages?.(); if(alive)setError(e instanceof Error ? e.message : '預覽失敗'); } };
     const cancel=compact?enqueuePreviewBuild(build):undefined;
     if(!compact)void build();
     return () => {alive=false;cancel?.();cleanup?.();releaseImages?.();};

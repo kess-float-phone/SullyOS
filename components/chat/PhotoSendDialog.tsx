@@ -46,7 +46,7 @@ function PhotoViewer({ urls, files, originals, onToggle, onClose }: {
             {current > 0 && <button type="button" aria-label="上一張" onClick={() => goTo(current - 1)} className={`${PAGE_BUTTON} left-3`}><CaretLeft size={20} weight="bold" /></button>}
             {current < files.length - 1 && <button type="button" aria-label="下一張" onClick={() => goTo(current + 1)} className={`${PAGE_BUTTON} right-3`}><CaretRight size={20} weight="bold" /></button>}
         </div>
-        <div className="flex items-center justify-between px-5 pt-3" style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 16px)' }}>
+        <div className="flex items-center justify-between px-5 pt-3" style={{ paddingBottom: 'calc(var(--safe-bottom,0px) + 16px)' }}>
             <label className="flex items-center gap-2 text-sm">
                 <Switch size="sm" checked={originals[current]} onChange={next => onToggle(current, next)} />原圖
                 <span className="text-xs text-white/60">{formatBytes(files[current]?.size)}</span>

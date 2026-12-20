@@ -330,7 +330,7 @@ const JournalAppearanceButton: React.FC<JournalAppearanceButtonProps> = ({
         >
             <div
                 className="w-full max-w-[640px] max-h-[90vh] overflow-y-auto rounded-t-[30px] bg-[#fbfaf8] text-slate-800 shadow-2xl"
-                style={{ paddingBottom: 'max(22px, env(safe-area-inset-bottom))' }}
+                style={{ paddingBottom: 'max(22px, var(--safe-bottom,0px))' }}
                 onMouseDown={event => event.stopPropagation()}
             >
                 <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-stone-200/80 bg-[#fbfaf8]/95 px-5 py-4 backdrop-blur">

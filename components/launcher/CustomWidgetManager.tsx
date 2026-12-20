@@ -81,7 +81,7 @@ export function CustomWidgetManager() {
         try {
             parsed = JSON.parse(source);
         } catch {
-            setError('这段内容不是合法的 JSON。请粘贴完整的模板，从 { 开始到 } 结束。');
+            setError('這段內容不是有效的 JSON。請貼上完整的模板，從 { 開始到 } 結束。');
             trackEvent('导入桌面组件模板', { 结果: '失败', 原因: '不是JSON' });
             return;
         }
@@ -126,7 +126,7 @@ export function CustomWidgetManager() {
         try {
             content = await file.text();
         } catch {
-            setError('读不了这个文件，请换一个 .json 文件，或者把内容直接粘贴进来。');
+            setError('讀不了這個檔案，請換一個 .json 檔案，或者把內容直接貼上來。');
             trackEvent('导入桌面组件模板', { 结果: '失败', 原因: '读不了文件' });
             return;
         }

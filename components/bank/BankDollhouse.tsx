@@ -1116,7 +1116,7 @@ const BankDollhouse: React.FC<Props> = ({
 
             {/* Placement Mode Bar */}
             {placingFurniture && (
-                <div className="absolute bottom-0 left-0 right-0 z-[50] bg-gradient-to-t from-[#FFF5EB] via-[#FFF5EB] to-transparent pt-6 pb-4 px-4">
+                <div className="absolute bottom-0 left-0 right-0 z-[50] bg-gradient-to-t from-[#FFF5EB] via-[#FFF5EB] to-transparent pt-6 pb-[max(1rem,var(--home-indicator-inset,0px))] px-4">
                     <div className="bg-white rounded-2xl shadow-lg border border-[#F2D5BE] p-3 flex items-center gap-3">
                         <div className="w-10 h-10 rounded-xl bg-[#FFF4E8] border border-[#F2D2B6] flex items-center justify-center text-xl flex-shrink-0">
                             {placingFurniture.isEmoji ? placingFurniture.url : (

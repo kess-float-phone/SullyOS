@@ -138,7 +138,8 @@
         /* 安全区单一来源：原生 env 与 JS 探测值 --standalone-safe-area-*（见 utils/iosStandalone.ts）取大，
            iOS 全屏 PWA 下原生 env 偶发返回 0 时由探测值兜底。新增 App 一律引用这三个变量。 */
         --safe-top: max(env(safe-area-inset-top, 0px), var(--standalone-safe-area-top, 0px));
-        --safe-bottom: max(env(safe-area-inset-bottom, 0px), var(--standalone-safe-area-bottom, 0px));
+        /* --home-indicator-inset：iOS 27 contain 模式下系統把底部報成 0 時的補值（utils/iosStandalone.ts）。 */
+        --safe-bottom: max(env(safe-area-inset-bottom, 0px), var(--standalone-safe-area-bottom, 0px), var(--home-indicator-inset, 0px));
         /* 全屏界面顶栏让开「安全区 + SullyOS 顶部状态栏(时间/电量, 约 1.5rem)」；背景仍铺满，只挪控件。 */
         /* --sully-top-banners：通话中／见面中横条显示时由 PhoneShell 写在根节点上，横条并进顶部预留区，App 顶栏跟着下移、不被横条盖住。 */
         --chrome-top: calc(var(--safe-top) + 1.5rem + var(--sully-top-banners, 0px));

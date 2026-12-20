@@ -30,7 +30,7 @@
 .companion-picker header button {
   display: grid; place-items: center; width: 44px; height: 44px; background: transparent; color: inherit; border: 0;
 }
-.companion-picker main { flex: 1; min-height: 0; overflow: auto; padding: 0 22px max(24px,env(safe-area-inset-bottom)); }
+.companion-picker main { flex: 1; min-height: 0; overflow: auto; padding: 0 22px max(24px,var(--safe-bottom,0px)); }
 .companion-picker main > * { width: 100%; max-width: 34rem; margin-inline: auto; }
 .companion-picker h1 { margin-block: clamp(16px,5cqh,44px) 20px; font: 650 27px/1.35 "Noto Serif SC","Songti SC",serif; }
 .companion-picker ul { list-style: none; padding: 0; margin-block: 12px 0; border-top: 1px solid #d9cfdf; }
@@ -83,7 +83,7 @@
    The reference leaves room for the header and the two rows of call controls. */
 .companion-role-pane > .call-placement-host {
   inset: 50% auto auto 50%; translate: -50% -50%;
-  width: calc(100cqw - 20px); height: max(1px, calc(100cqh - 10.25rem - env(safe-area-inset-bottom)));
+  width: calc(100cqw - 20px); height: max(1px, calc(100cqh - 10.25rem - var(--safe-bottom,0px)));
 }
 .companion-stage[data-layout=overlay] .companion-role-pane > .call-placement-host,
 .companion-stage[data-layout=pip][data-camera-main=false] .companion-role-pane > .call-placement-host {
@@ -128,7 +128,7 @@
   .companion-caption p { font-size: 17px; }
   .companion-caption .companion-subtitle { font-size: 14px; }
 }
-.companion-controls { flex: none; padding: 8px 14px max(6px,env(safe-area-inset-bottom)); }
+.companion-controls { flex: none; padding: 8px 14px max(6px,var(--safe-bottom,0px)); }
 .companion-controls form { padding: 0 3px 0 14px; display: flex; align-items: center; border: 1px solid #847589; border-radius: 24px; background: #17131dd9; }
 .companion-controls form input { min-width: 0; flex: 1; color: #fff; background: transparent; border: 0; }
 .companion-controls form input::placeholder { color: #cfc5d6; }
@@ -150,7 +150,7 @@
 .companion-sheet { display: flex; flex-direction: column; }
 .companion-sheet > header { justify-content: flex-start; gap: 5px; border-bottom: 1px solid #d9cfdf; }
 .companion-sheet h2 { font-size: 18px; font-weight: 600; margin: 0; }
-.companion-sheet-content { overflow: auto; overscroll-behavior: contain; padding: 6px 20px max(24px,env(safe-area-inset-bottom)); }
+.companion-sheet-content { overflow: auto; overscroll-behavior: contain; padding: 6px 20px max(24px,var(--safe-bottom,0px)); }
 .companion-sheet section { padding: 15px 0; border-bottom: 1px solid #d9cfdf; }
 .companion-sheet h3 { margin: 0 0 7px; font-size: 13px; font-weight: 650; color: #64586d; }
 .companion-sheet p,.companion-sheet small { font-size: 12px; line-height: 1.65; color: #64586d; }
@@ -174,7 +174,7 @@
 .companion-setup{position:absolute;inset:0;z-index:10;display:flex;flex-direction:column;min-height:0;background:#f6f3fb;color:#30263b;animation:companion-arrive .2s ease-out}
 .companion-setup>header{display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid #d9cfdf;flex:none}
 .companion-setup h2{font-size:21px;letter-spacing:1px;font-weight:600;margin:0}.companion-setup>header p{margin:4px 0 0;font-size:11px;color:#64586d}
-.companion-setup-content{padding:0 22px max(24px,env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain;min-height:0}
+.companion-setup-content{padding:0 22px max(24px,var(--safe-bottom,0px));overflow-y:auto;overscroll-behavior:contain;min-height:0}
 .companion-setup-intro{font-size:14px;line-height:1.8;margin:20px 0 10px}.companion-setup-note{display:block;font-size:11px;color:#64586d;line-height:1.7}
 .companion-setup section{padding:22px 0;border-bottom:1px solid #d9cfdf}.companion-setup-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
 .companion-setup-heading h3{font-size:16px;margin:0;font-weight:600;white-space:nowrap}.companion-setup-heading h3 span{font-size:10px;color:#64586d;margin-right:8px;font-weight:400}
@@ -219,7 +219,7 @@
   --menu-tint: #f1dfef;
   --menu-display: "Noto Serif SC", "Songti SC", SimSun, serif;
   position: absolute; inset: 0; z-index: 6; display: flex; align-items: flex-end; justify-content: center;
-  padding: 8px 8px max(8px,env(safe-area-inset-bottom)); background: rgb(23 17 30 / 28%); box-sizing: border-box;
+  padding: 8px 8px max(8px,var(--safe-bottom,0px)); background: rgb(23 17 30 / 28%); box-sizing: border-box;
 }
 .companion-tools-scrim .companion-sheet {
   position: relative; inset: auto; width: 100%; max-width: 460px; max-height: 92%; overflow: hidden;

@@ -97,7 +97,7 @@ export default function RemoteVectorUpgradeNotice() {
     const dismissalKey = upgradeKey(config) + (notice?.failed ? ':failed' : ':info') + retry;
     if (!notice || !config.enabled || !isDataLoaded || dismissed === dismissalKey) return null;
     return createPortal(
-        <aside role="dialog" aria-label="遠端記憶更新" className="fixed left-4 right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-[250] mx-auto max-w-sm rounded-2xl border border-slate-200 bg-white p-4 text-slate-800 shadow-lg">
+        <aside role="dialog" aria-label="遠端記憶更新" className="fixed left-4 right-4 bottom-[max(1rem,var(--safe-bottom,0px))] z-[250] mx-auto max-w-sm rounded-2xl border border-slate-200 bg-white p-4 text-slate-800 shadow-lg">
             <h2 className="font-semibold">{notice.failed ? '遠端記憶同步已暫停' : '遠端記憶更新'}</h2>
             <p className="mt-1 text-sm">{notice.message}</p>
             <div className="mt-3 flex justify-end gap-4 text-sm">

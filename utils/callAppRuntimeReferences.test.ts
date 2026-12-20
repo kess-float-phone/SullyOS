@@ -107,7 +107,7 @@ describe('CallApp runtime references', () => {
     expect(source).toContain("? 'min-h-0'");
     expect(source).not.toContain('min-h-[260px]');
     expect(source).toContain('relative z-10 flex h-full min-h-0 flex-col overflow-hidden');
-    expect(source).toContain("'px-7 pb-2 pt-1.5'");
+    expect(source).toContain("'px-7 pb-[max(.5rem,var(--home-indicator-inset,0px))] pt-1.5'");
     expect(source).not.toContain('px-7 pb-7');
     expect(source).toContain("callMode === 'video' ? 'h-10 w-10'");
     expect(source).toContain("videoCallLayout === 'stage'");

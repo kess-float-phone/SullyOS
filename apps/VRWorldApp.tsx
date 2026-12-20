@@ -1409,7 +1409,7 @@ const PastEventsWorldPage: React.FC<{ onOpenSignal: () => void; onBackPage: () =
             <p className="mt-2 max-w-[280px] text-[10px] leading-5 text-white/38">結束的活動留在這裡供回看。它們不會再主動出現，也不會再接收新內容。</p>
             <div className="mt-6"><SignalBanner onOpen={onOpenSignal} /></div>
         </div>
-        <div className="absolute inset-x-0 bottom-3 z-20 flex items-center justify-center gap-3">
+        <div className="absolute inset-x-0 bottom-[max(.75rem,var(--home-indicator-inset,0px))] z-20 flex items-center justify-center gap-3">
             <button type="button" onClick={onBackPage} aria-label="返回世界房間" className="grid h-8 w-8 place-items-center rounded-full text-white/75 backdrop-blur-md active:bg-white/15" style={{ background: 'rgba(7,8,16,.42)', border: '1px solid rgba(255,255,255,.14)' }}><CaretLeft size={14} weight="bold" /></button>
             <span className="rounded-full px-3 py-1 text-[10px] tracking-[0.15em] text-white/48 backdrop-blur-md" style={{ background: 'rgba(7,8,16,.36)', border: '1px solid rgba(255,255,255,.08)' }}>2 / 2</span>
             <button type="button" disabled aria-label="已經是最後一頁" className="grid h-8 w-8 place-items-center rounded-full text-white/20" style={{ border: '1px solid rgba(255,255,255,.07)' }}><CaretRight size={14} weight="bold" /></button>
@@ -1578,7 +1578,7 @@ const WorldView: React.FC<{
             )}
         </div>
         <ConfirmDialog open={!!confirmDel} title="刪除這條動態？" message={confirmDel ? (confirmDel.meta.room === 'library'
-                ? `${confirmDel.charName} 在图书馆的这条记录、聊天里的对应卡片及该轮书内批注将被一并移除。`
+                ? `${confirmDel.charName} 在圖書館的這條記錄、聊天裡的對應卡片及該輪書內批註將被一併移除。`
                 : `${confirmDel.charName} 在${getRoom(confirmDel.meta.room).name}的這條記錄將被移除。`) : ''}
             onConfirm={() => { if (confirmDel) onDeleteFeed(confirmDel.msgId); setConfirmDel(null); }} onCancel={() => setConfirmDel(null)} />
         <ConfirmDialog open={confirmBatch} title={`刪除選取的 ${selectedIds.size} 則動態？`} message="這也會移除聊天記錄中的對應卡片，以及與圖書館動態相連的批註。"
@@ -1785,7 +1785,7 @@ export const PostOfficePanel: React.FC<{ addToast?: (m: string, t?: any) => void
             await load();
             addToast?.(updates.length
                 ? `收到回覆（${newlyArchived ? `${newlyArchived} 封新留档` : '已更新'}${addedReplies ? ` · 新增 ${addedReplies} 条` : ''}），等角色去郵局讀`
-                : '回复还没匹配到你的信', 'success');
+                : '回覆還沒配對到你的信', 'success');
         } catch (e: any) { addToast?.('收取失敗：' + (e?.message || '檢查網路'), 'error'); } finally { setBusy(null); }
     };
 

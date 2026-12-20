@@ -50,7 +50,7 @@ export function SARFamiliarityDialog({ npc, sceneId, onClose, onEditUserChibi, o
     const scene=cursor?familiarityScene(cursor.sceneId):undefined,node=scene&&cursor?scene.nodes[cursor.nodeId]:undefined;
     const line=node?.lines[cursor?.line||0],lastLine=!!node&&(!node.lines.length||(cursor?.line||0)>=node.lines.length-1);
     const name=npc==='caian'?'凯恩':'艾文';
-    const run=async(action:()=>Promise<void>)=>{if(lock.current)return;lock.current=true;setBusy(true);setError('');try{await action();}catch(cause){if(mounted.current)setError(cause instanceof Error?cause.message:'没有保存成功，请重试');}finally{lock.current=false;if(mounted.current)setBusy(false);}};
+    const run=async(action:()=>Promise<void>)=>{if(lock.current)return;lock.current=true;setBusy(true);setError('');try{await action();}catch(cause){if(mounted.current)setError(cause instanceof Error?cause.message:'沒有儲存成功，請重試');}finally{lock.current=false;if(mounted.current)setBusy(false);}};
     const open=async()=>{
         if(sceneId){
             const current=readFishingMarketState(),past=familiarityProgress(current,npc).completed[sceneId],s=familiarityScene(sceneId);
@@ -61,11 +61,11 @@ export function SARFamiliarityDialog({ npc, sceneId, onClose, onEditUserChibi, o
         const offer=current.sarFamiliarity?.npcs[npc].offerId;
         if(offer)current=await startFamiliarity(npc,offer,options);
         if(mounted.current){setMarket(current);opened.current=true;}
-        void deliverFamiliarityMessages().catch(()=>{if(mounted.current)setError('回忆已保存，私聊彩蛋待下次打开时重试');});
+        void deliverFamiliarityMessages().catch(()=>{if(mounted.current)setError('回憶已儲存，私聊彩蛋待下次開啟時重試');});
     };
     useEffect(()=>{
         if(!reviewEnabled||!sceneId)return;
-        const refresh=()=>{try{setEdits(readExpressionEdits());setReviewError('');}catch(e){setReviewError(e instanceof Error?e.message:'校对草稿无法读取');}};
+        const refresh=()=>{try{setEdits(readExpressionEdits());setReviewError('');}catch(e){setReviewError(e instanceof Error?e.message:'校對草稿無法讀取');}};
         refresh();return subscribeExpressionEdits(refresh);
     },[sceneId,reviewEnabled]);
     useEffect(()=>{
@@ -110,7 +110,7 @@ export function SARFamiliarityDialog({ npc, sceneId, onClose, onEditUserChibi, o
         }
         const next=await advanceFamiliarity(npc,cursor,{choice,draft:committedDraft});setMarket(next);
         if(!next.sarFamiliarity?.npcs[npc].pending){setFinished(true);if(scene.kind==='event'||canSellFish)setEndingCursor({...cursor,cast});if(scene.kind!=='event'){if(canSellFish)setServiceText(text);else onClose();}}
-        void deliverFamiliarityMessages().catch(()=>setError('回忆已保存，私聊彩蛋待重试'));
+        void deliverFamiliarityMessages().catch(()=>setError('回憶已儲存，私聊彩蛋待重試'));
     });
     // Props belong to one authored reveal, never the entire conversation branch.
     const propKey=`${cursor?.runId}:${cursor?.sceneId}:${cursor?.nodeId}`;

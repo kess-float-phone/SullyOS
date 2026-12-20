@@ -36,7 +36,7 @@ export default function UserSpaceDeleteDialog({ space, onClose, onDeleted }: {
                     if (stage === 1) { setStage(2); setRemaining(10); return; }
                     setBusy(true); setError('');
                     try { onDeleted(await deleteUserSpace(space.id, setProgress)); }
-                    catch (failure) { setError(failure instanceof Error ? failure.message : '删除失败，请重试'); setStage(1); setRemaining(10); setBusy(false); }
+                    catch (failure) { setError(failure instanceof Error ? failure.message : '刪除失敗，請重試'); setStage(1); setRemaining(10); setBusy(false); }
                 }}>{busy ? '正在刪除…' : `${stage === 1 ? '继续' : '永久删除'}${remaining > 0 ? `（${remaining}s）` : ''}`}</button>
             </div>
         </div>
