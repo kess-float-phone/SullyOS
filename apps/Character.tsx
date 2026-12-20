@@ -16,6 +16,7 @@ import { SlidersHorizontal, SpeakerHigh, Books, BookOpen } from '@phosphor-icons
 import Modal from '../components/os/Modal';
 import Switch from '../components/os/Switch';
 import BackButton from '../components/os/BackButton';
+import { CharacterDeletionImpact } from '../components/os/DeletionImpact';
 import { useConfirmDialog } from '../hooks/useConfirmDialog';
 import { processImage } from '../utils/file';
 import { DB } from '../utils/db';
@@ -1108,7 +1109,7 @@ ${isInitialGeneration ? `
       if (isDeleting) return;
       const confirmed = await requestConfirm({
           title: '斷開連線',
-          message: '確定要刪除與該角色的所有連線嗎？該操作無法復原，記憶將被清空，僅對 TA 可見的專屬表情分類也會一併刪除。',
+          message: <CharacterDeletionImpact />,
           confirmText: '斷開連線',
           variant: 'danger',
       });
