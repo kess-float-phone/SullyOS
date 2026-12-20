@@ -1,10 +1,64 @@
-# AGENTS.md
+# AGENTS.md / CLAUDE.md
 
 给 AI 编程助手（Claude Code 等）的项目导航。SullyOS 是装在浏览器里的虚拟手机系统（React + TS + Vite，local-first，IndexedDB 存储）。详细介绍见 [`README.md`](./README.md)。
 
 这份文件规定每次改动的工程约束，并告诉你遇到某类问题该去翻哪份文档。
 
 > 包管理器统一用 **pnpm**：装依赖 `pnpm install`、跑测试 `pnpm vitest run`、跑脚本 `pnpm <script>`。别用 npm / yarn（仓库里是 `pnpm-lock.yaml`）。
+
+## 代理開工流程
+
+根目錄的 `AGENTS.md` 與 `CLAUDE.md` 內容逐位元相同，讀任一份即可；修改時兩份同步。
+
+### 紅線
+
+- 禁止操作正式 D1（查詢、寫入、migration、部署都不行），也不動其他正式系統與 secrets。
+- 原生記憶的既有行為完全不動。`utils/memoryPalace/`、`apps/MemoryPalaceApp.tsx` 有 CI 守門；其他路徑也不得間接改變記憶行為。
+- 新功能做成獨立模組，對上游檔案只留最小接點，保持可合併。
+- 台灣繁體只轉換自有 UI 文案；使用者資料、模型提示詞、解析用字串、儲存鍵與第三方內容不轉。
+
+### 分支與審查
+
+- 每個分支都從最新 `master` 開，不疊 PR。
+- 純 UI 改動合成大批次。
+- 兩個代理交叉審查：合併前由另一個代理看完整 diff 與驗證輸出。
+
+### 指令（Node 22、pnpm 10，只用 pnpm）
+
+```bash
+# 安裝（依賴缺少或 lockfile 有變時）
+pnpm install --frozen-lockfile
+
+# 相關測試（擇一；pnpm test 是 watch 模式，不要用）
+pnpm exec vitest run <測試檔…>
+pnpm exec vitest related --run <改動的原始檔…>
+
+# 全套一次，輸出 JSON，再比對基底
+pnpm exec vitest run --reporter=json --outputFile=output/agent/test-results.json
+node scripts/compare-vitest-baseline.mjs .github/test-baseline.json output/agent/test-results.json
+
+# UI 用語檢查（CI 同款）
+node --test --test-name-pattern='CI 門檻' test/ui-copy-scan.test.mjs
+node scripts/ui-copy-scan.mjs --check
+
+# build
+pnpm run build
+```
+
+- 順序：相關測試 → 一次全套 → build。
+- 全套有失敗時 Vitest 本身會回傳非零，仍要跑比對腳本。Vitest 輸出裡的 unhandled error 不一定寫進 JSON，要另外看。
+- 不穩定的測試要找原因或如實回報，不靠重跑洗綠。
+- 要和某個 `master` 提交直接比較時，用它的 JSON 報告當基底，並加 `--base-root <該工作樹根目錄>`。
+- `build` 會重打 Worker bundle；結束後看 `git status`，不要帶入無關的產物差異。
+- 沒執行的步驟就寫沒執行，不得稱通過。
+
+### Windows
+
+- 可用 `bash scripts/agent-env.sh <命令> [參數…]` 啟動命令，關閉 Git、Git Credential Manager 與 GitHub CLI 的互動提示。
+- Git Bash 傳路徑給 Node 等原生程式時用 `C:/…` 形式（`cygpath -m <路徑>`），含空白要加引號。
+- Git Bash 可能自動改寫 `/` 開頭的參數，是否改寫視執行環境而定（Hermes Gateway 預設停用路徑轉換）；遇到改寫且參數不是檔案路徑時，單次加 `MSYS_NO_PATHCONV=1`。
+- `.github/scripts/check-baseline.mjs` 是給 Linux CI 用的；Windows 本機用上面的比對腳本。
+- `.sh` 保持 LF 換行。
 
 ## 主动探索与影响范围分析
 
