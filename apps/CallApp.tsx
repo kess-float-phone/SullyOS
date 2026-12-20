@@ -3453,7 +3453,7 @@ ${sentencePlan}`;
         @keyframes sully-camera-emotion-readout { 0% { opacity:0; transform:translate(-50%,6px) } 18%,72% { opacity:.78; transform:translate(-50%,0) } 100% { opacity:0; transform:translate(-50%,-3px) } }
         .sully-video-stage-shell { animation: sully-call-stage-in 420ms cubic-bezier(.2,.8,.2,1) both; transition: height 320ms cubic-bezier(.2,.8,.2,1), min-height 320ms cubic-bezier(.2,.8,.2,1); }
         [data-call-video-layout="stage"] .sully-video-stage-shell { max-height: none; }
-        [data-call-video-layout] [data-call-composer] { position: absolute; bottom: calc(3.25rem + env(safe-area-inset-bottom)); left: 0; right: 0; z-index: 12; }
+        [data-call-video-layout] [data-call-composer] { position: absolute; bottom: calc(3.25rem + var(--safe-bottom,0px)); left: 0; right: 0; z-index: 12; }
         [data-call-video-layout] { container-type: size; }
         [data-call-video-layout] [data-testid="video-call-compact-controls"] { margin-top: 3.25rem; }
         [data-call-video-layout][data-composing] [data-call-composer] > :first-child { background: #24252b; color: white; }
@@ -3873,7 +3873,7 @@ ${sentencePlan}`;
           )}
         </div>
       )}
-      <div className={`shrink-0 ${callMode === 'video' ? 'px-3 pb-2 pt-0.5' : 'px-7 pb-2 pt-1.5'}`} data-testid={callMode === 'video' ? 'video-call-compact-controls' : undefined}>
+      <div className={`shrink-0 ${callMode === 'video' ? 'px-3 pb-[max(.5rem,var(--home-indicator-inset,0px))] pt-0.5' : 'px-7 pb-[max(.5rem,var(--home-indicator-inset,0px))] pt-1.5'}`} data-testid={callMode === 'video' ? 'video-call-compact-controls' : undefined}>
         <div
           className={`${callMode === 'video' ? 'grid grid-cols-5 items-center gap-1 rounded-[1.35rem] border border-white/12 bg-black/30 px-1.5 py-1.5 backdrop-blur-xl' : 'flex items-start justify-between'}`}
           style={callMode === 'video' ? { boxShadow: `inset 0 1px 0 ${accentColor}32, 0 14px 32px rgba(0,0,0,.2)` } : undefined}

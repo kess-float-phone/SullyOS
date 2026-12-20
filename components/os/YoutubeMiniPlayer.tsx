@@ -12,7 +12,7 @@ import { ArrowClockwise, ArrowSquareOut, ArrowsOutSimple, CaretDown, DotsSix, Do
 import { useOS } from '../../context/OSContext';
 import { useMusic } from '../../context/MusicContext';
 import { trackEvent } from '../../utils/analytics';
-import YoutubeChatDockPanel from './YoutubeChatDock';
+import YoutubeChatDockPanel, { DOCK_COLORS } from './YoutubeChatDock';
 import { C } from '../../apps/music/MusicUI';
 import { AppID } from '../../types';
 import {
@@ -338,7 +338,7 @@ const YoutubeMiniPlayer: React.FC = () => {
         className={`pointer-events-auto relative rounded-xl overflow-hidden text-slate-700 ${docked ? 'flex' : ''}`}
         style={{
           // 外框用陰影畫：真的 border 會把影片槽擠到 200 以下。
-          background: C.bg, boxShadow: `0 0 0 1px ${C.bgTint}, ${docked ? '0 1px 3px rgba(15,23,42,0.08)' : '0 8px 20px rgba(15,23,42,0.18)'}`,
+          background: docked ? DOCK_COLORS.bg : C.bg, boxShadow: `0 0 0 1px ${docked ? DOCK_COLORS.line : C.bgTint}, ${docked ? '0 1px 3px rgba(15,23,42,0.08)' : '0 8px 20px rgba(15,23,42,0.18)'}`,
           height: docked ? (bar ? YOUTUBE_DOCK_BAR_HEIGHT : YOUTUBE_DOCK_HEIGHT) : undefined,
         }}>
         {dragStrip && <div data-youtube-drag-handle aria-hidden="true"
