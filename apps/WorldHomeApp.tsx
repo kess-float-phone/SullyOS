@@ -104,7 +104,7 @@ const WorldApiSettings: React.FC<{
                         slotName="家园"
                         value={current}
                         onCommit={(next) => onChoose(next ?? null)}
-                        followButtonLabel="跟随全局默认"
+                        followButtonLabel="跟隨全域預設"
                         helperText="家園演繹呼叫較多，可在此為所有世界指定獨立預設或自訂介面；未設定則跟隨全域主對話 API。"
                         meta={{ appId: 'world_home', appName: '家园' }}
                     />
@@ -117,20 +117,20 @@ const WorldApiSettings: React.FC<{
 const genId = (p: string) => `${p}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
 
 const MODE_INFO: Record<WorldHomeMode, { name: string; short: string; desc: string; badge: string }> = {
-    light: { name: '轻度 · 以你为主', short: '以你为主', desc: '只是观察角色生活的一个切面。世界里 TA 依旧以你为最重要的人——和聊天里完全一致。', badge: 'bg-sky-400/90 text-sky-950' },
-    medium: { name: '中度 · 你是一份子', short: '你是一份子', desc: '你是这个世界的普通一员，存在但不特殊，角色不围着你转。', badge: 'bg-amber-400/90 text-amber-950' },
-    heavy: { name: '重度 · 无你世界', short: '无你世界', desc: '你不存在（或只是透明的幽灵）。角色之间自行生活，演绎中完全无视你。', badge: 'bg-rose-400/90 text-rose-950' },
+    light: { name: '輕度 · 以你為主', short: '以你為主', desc: '只是觀察角色生活的一個切面。世界裡 TA 依舊以你為最重要的人——和聊天裡完全一致。', badge: 'bg-sky-400/90 text-sky-950' },
+    medium: { name: '中度 · 你是一分子', short: '你是一分子', desc: '你是這個世界的普通一員，存在但不特殊，角色不會繞著你轉。', badge: 'bg-amber-400/90 text-amber-950' },
+    heavy: { name: '重度 · 沒有你的世界', short: '沒有你的世界', desc: '你不存在（或只是透明的幽靈）。角色之間自行生活，演繹中完全無視你。', badge: 'bg-rose-400/90 text-rose-950' },
 };
 
 const TIME_MODE_INFO: Record<WorldTimeMode, { name: string; short: string; desc: string; hint: string; badge: string }> = {
     real: {
-        name: '真实时间', short: '真实时间',
+        name: '真實時間', short: '真實時間',
         desc: '早/中/晚/凌晨跟着现实时钟走，演绎写回各角色的聊天与记忆，和你平时的聊天连成一体。',
         hint: '适合「真实系角色」——只能补当天错过的段，过了今天就补不回来；卡片自然不会刷屏。',
         badge: 'bg-emerald-400/90 text-emerald-950',
     },
     sim: {
-        name: '模拟时间', short: '模拟时间',
+        name: '模擬時間', short: '模擬時間',
         desc: '自定义起始日期，演绎不进记忆、留在家园里。每 20 天自动结一卷小说体总结并归档原文。',
         hint: '适合给 OC 们开小剧场图一乐——攒一段时间回来读一卷「这些天发生了什么」。',
         badge: 'bg-violet-400/90 text-violet-950',
@@ -353,7 +353,7 @@ const PhoneModal: React.FC<{
                         </div>
                         {/* Tab */}
                         <div className="px-3 flex gap-1 shrink-0">
-                            {([['feed', '动态', Article, feed.length], ['dm', '私信', ChatCircleDots, dmCount], ['group', '群聊', UsersThree, group?.messages.length || 0], ['memo', '备忘', NotePencil, memos.length]] as const).map(([id, label, Icon, count]) => (
+                            {([['feed', '動態', Article, feed.length], ['dm', '私訊', ChatCircleDots, dmCount], ['group', '群聊', UsersThree, group?.messages.length || 0], ['memo', '備忘', NotePencil, memos.length]] as const).map(([id, label, Icon, count]) => (
                                 <button key={id} onClick={() => { setTab(id); trackEvent('切换角色手机分区', { tab: id }); }}
                                     className={`flex-1 py-1.5 rounded-xl text-[10px] font-bold flex items-center justify-center gap-0.5 transition-colors ${tab === id ? 'bg-white text-slate-900' : 'bg-white/10 text-white/60'}`}>
                                     <Icon size={11} weight="bold" />{label}
@@ -391,7 +391,7 @@ const PhoneModal: React.FC<{
                                                                 <span className="flex items-center gap-0.5 text-[9px]"><Heart size={11} weight={rx?.likes ? 'fill' : 'regular'} className={rx?.likes ? 'text-rose-400' : ''} /> {rx?.likes || 0}</span>
                                                                 <span className="flex items-center gap-0.5 text-[9px]"><ChatCircleDots size={11} /> {rx?.comments.length || 0}</span>
                                                                 {onEditContent && (
-                                                                    <button onClick={() => setEditing({ target: { type: 'post', round: f.round, charId: ownerId, idx: f.idx }, text: f.post, title: '编辑动态', canDelete: true })}
+                                                                    <button onClick={() => setEditing({ target: { type: 'post', round: f.round, charId: ownerId, idx: f.idx }, text: f.post, title: '編輯動態', canDelete: true })}
                                                                         className="flex items-center gap-0.5 text-[9px] font-bold text-slate-400 active:scale-95">
                                                                         <NotePencil size={11} />編輯
                                                                     </button>
@@ -440,7 +440,7 @@ const PhoneModal: React.FC<{
                             )}
                             {tab === 'dm' && (
                                 dmThreads.length === 0
-                                    ? <div className="text-center text-[11px] text-white/40 pt-16">私信裡還沒有對話</div>
+                                    ? <div className="text-center text-[11px] text-white/40 pt-16">私訊裡還沒有對話</div>
                                     : activeDm
                                         ? (() => {
                                             // 进了某条会话：顶部「← 联系人名」，下面是聊天内容
@@ -462,7 +462,7 @@ const PhoneModal: React.FC<{
                                                         </button>
                                                     )}
                                                     <ThreadBubbles thread={shownThread} selfId={ownerId} members={members} npcs={world.npcs}
-                                                        onPick={onEditContent ? m => setEditing({ target: { type: 'msg', threadId: activeDm.id, msgId: m.id }, text: m.text, title: '编辑这条私信', canDelete: true }) : undefined} />
+                                                        onPick={onEditContent ? m => setEditing({ target: { type: 'msg', threadId: activeDm.id, msgId: m.id }, text: m.text, title: '編輯這則私訊', canDelete: true }) : undefined} />
                                                 </div>
                                             );
                                         })()
@@ -510,7 +510,7 @@ const PhoneModal: React.FC<{
                                                     </button>
                                                 )}
                                                 <ThreadBubbles thread={shownGroup} selfId={ownerId} members={members} npcs={world.npcs} showNames
-                                                    onPick={onEditContent ? m => setEditing({ target: { type: 'msg', threadId: group.id, msgId: m.id }, text: m.text, title: '编辑这条群消息', canDelete: true }) : undefined} />
+                                                    onPick={onEditContent ? m => setEditing({ target: { type: 'msg', threadId: group.id, msgId: m.id }, text: m.text, title: '編輯這則群組訊息', canDelete: true }) : undefined} />
                                             </div>
                                         );
                                     })()
@@ -528,7 +528,7 @@ const PhoneModal: React.FC<{
                                                     <div className="flex items-center gap-1.5">
                                                         <div className="text-[8.5px] text-amber-500 font-bold">{m.storyTime}</div>
                                                         {onEditContent && (
-                                                            <button onClick={() => setEditing({ target: { type: 'memo', round: m.round, charId: ownerId, idx: m.idx }, text: m.text, title: '编辑备忘', canDelete: true })}
+                                                            <button onClick={() => setEditing({ target: { type: 'memo', round: m.round, charId: ownerId, idx: m.idx }, text: m.text, title: '編輯備忘', canDelete: true })}
                                                                 className="ml-auto flex items-center gap-0.5 text-[8.5px] font-bold text-amber-500 active:scale-95">
                                                                 <NotePencil size={10} />編輯
                                                             </button>
@@ -636,7 +636,7 @@ const WorldEditor: React.FC<{
             const rolled = parseRolledNpcs(data.choices?.[0]?.message?.content || '', w.npcs.map(n => n.name));
             if (rolled.length === 0) { addToast('這次沒 roll 出新的，再試一次？', 'error'); return; }
             upd({ npcs: [...w.npcs, ...rolled.map(n => ({ id: genId('npc'), name: n.name, persona: n.persona, emoji: n.emoji }))] });
-            addToast(`roll 到 ${rolled.length} 个 NPC，可以再改`, 'success');
+            addToast(`roll 到 ${rolled.length} 個 NPC，可以再修改`, 'success');
         } catch (e) {
             addToast('roll 失敗了，檢查下 API', 'error');
         } finally {
@@ -724,7 +724,7 @@ const WorldEditor: React.FC<{
                 <input className={inputCls} value={w.name} onChange={e => upd({ name: e.target.value })} placeholder="比如：栗子鎮" />
                 <div className={labelCls}>世界觀（這個世界是什麼樣的、大家以什麼身份生活）</div>
                 <textarea className={`${inputCls} h-28 resize-none`} value={w.worldview} onChange={e => upd({ worldview: e.target.value })}
-                    placeholder="一个海边小镇，大家是多年的老邻居。镇上有一家面包店和一座旧灯塔……" />
+                    placeholder="一個海邊小鎮，大家是多年的老鄰居。鎮上有一家麵包店和一座舊燈塔……" />
             </div>
 
             <div className={sectionCls}>
@@ -830,7 +830,7 @@ const WorldEditor: React.FC<{
                     <div className="space-y-2">
                         <textarea className={`${inputCls} h-20 resize-none`} value={w.narrativeStyleCustom || ''}
                             onChange={e => upd({ narrativeStyleCustom: e.target.value })}
-                            placeholder="描述你想要的文风：比如「古早港风言情，对白多，画面感强，带一点宿命感」" />
+                            placeholder="描述你想要的文風：例如「復古港風言情，對白多，畫面感強，帶一點宿命感」" />
                         <div className="flex items-center justify-between">
                             <span className="text-[10px] text-stone-400">收藏後下次建立世界能直接選用</span>
                             <button onClick={saveCurrentStyle} disabled={!(w.narrativeStyleCustom || '').trim()}
@@ -852,7 +852,7 @@ const WorldEditor: React.FC<{
                 <div className="pt-1">
                     <div className={`${labelCls} mb-1.5`}>敘述人稱（大段正文怎麼稱呼自己）</div>
                     <div className="grid grid-cols-2 gap-1.5">
-                        {([['first', '第一人称', '「我推开门…」'], ['third', '第三人称', `「${members[0]?.name || '名字'}推开门…」`]] as const).map(([p, name, hint]) => {
+                        {([['first', '第一人稱', '「我推開門…」'], ['third', '第三人稱', `「${members[0]?.name || '名字'}推開門…」`]] as const).map(([p, name, hint]) => {
                             const on = (w.narrationPerson || 'first') === p;
                             return (
                                 <button key={p} onClick={() => upd({ narrationPerson: p })}
@@ -1054,7 +1054,7 @@ const ImpulseCard: React.FC<{
                             <PaperPlaneTilt size={13} weight="fill" />
                         </button>
                     </div>
-                    <div className="text-[8.5px] text-violet-400 mt-1">會化作"心裡的聲音"在下一輪影響 TA 的選擇</div>
+                    <div className="text-[8.5px] text-violet-400 mt-1">會化作「心裡的聲音」，在下一輪影響 TA 的選擇</div>
                 </>
             )}
         </div>
@@ -1253,8 +1253,8 @@ const WorldView: React.FC<{
         const onBeat = (e: any) => { if (e.detail?.worldId === world.id) setProgress({ done: e.detail.done || 0, total: e.detail.total || members.length, charName: e.detail.charName }); };
         const onDone = (e: any) => { if (e.detail?.worldId === world.id) { loadEpisodes(); onWorldUpdated(); } };
         const onEnd = (e: any) => { if (e.detail?.worldId === world.id) setProgress(null); };
-        const onChapterStart = (e: any) => { if (e.detail?.worldId === world.id) addToast(`满 ${SIM_CHAPTER_DAYS} 天了，正在结第 ${e.detail.index} 卷…`, 'success'); };
-        const onChapterDone = (e: any) => { if (e.detail?.worldId === world.id) { addToast(`第 ${e.detail.index} 卷总结好了，去翻翻这些天的故事`, 'success'); onWorldUpdated(); } };
+        const onChapterStart = (e: any) => { if (e.detail?.worldId === world.id) addToast(`滿 ${SIM_CHAPTER_DAYS} 天了，正在結第 ${e.detail.index} 卷…`, 'success'); };
+        const onChapterDone = (e: any) => { if (e.detail?.worldId === world.id) { addToast(`第 ${e.detail.index} 卷總結好了，去翻翻這些天的故事`, 'success'); onWorldUpdated(); } };
         window.addEventListener('world-episode-start', onStart);
         window.addEventListener('world-beat-done', onBeat);
         window.addEventListener('world-episode-done', onDone);
@@ -1272,39 +1272,39 @@ const WorldView: React.FC<{
     }, [world.id, members.length, loadEpisodes, onWorldUpdated, addToast]);
 
     const observe = () => {
-        if (isWorldRunning(world.id)) { addToast('这一轮还在演绎中', 'error'); return; }
-        if (members.length === 0) { addToast('这个世界还没有住进角色', 'error'); return; }
+        if (isWorldRunning(world.id)) { addToast('這一輪還在演繹中', 'error'); return; }
+        if (members.length === 0) { addToast('這個世界還沒有角色入住', 'error'); return; }
         // 真实时间：跟着现实早/中/晚走，已追上现实就先等等（过去错过的当天可补、隔天补不了）
         if (world.timeMode !== 'sim' && !realObserveTarget(world)) {
-            addToast('已经跟上现实时间啦——等过了这一段（早/中/晚/凌晨）再来观测', 'info');
+            addToast('已經跟上現實時間啦——等過了這一段（早/中/晚/凌晨）再來觀測', 'info');
             return;
         }
         setProgress({ done: 0, total: members.length });
         WorldScheduler.triggerNow(world.id);
         trackEvent('触发一轮世界观测');
-        addToast(world.timeMode === 'sim' ? '观测开始——世界推进一段（早/中/晚/凌晨），可以先去做别的' : '观测开始——演绎现实中刚过去的这一段，可以先去做别的', 'success');
+        addToast(world.timeMode === 'sim' ? '觀測開始——世界推進一段（早/中/晚/凌晨），可以先去做別的事' : '觀測開始——演繹現實中剛過去的這一段，可以先去做別的事', 'success');
     };
 
     // 单个角色重 roll（仅对最新一轮）：派发事件给 OSContext 用完整 deps 重演这一拍
     const doReroll = (charId: string, charName: string, direction: string) => {
-        if (isWorldRunning(world.id)) { addToast('还在演绎中，稍等', 'error'); return; }
-        if (!latest) { addToast('还没有可重演的一轮', 'error'); return; }
+        if (isWorldRunning(world.id)) { addToast('還在演繹中，請稍等', 'error'); return; }
+        if (!latest) { addToast('還沒有可重演的一輪', 'error'); return; }
         setProgress({ done: 0, total: 1, charName });
         window.dispatchEvent(new CustomEvent('world-reroll-request', { detail: { worldId: world.id, charId, episodeId: latest.id, direction: direction.trim() || undefined } }));
         trackEvent('重演某个角色这一段');
-        addToast(`正在重演 ${charName} 这一段…`, 'success');
+        addToast(`正在重演 ${charName} 這一段…`, 'success');
         setRerollTarget(null); setRerollDir('');
     };
 
     // 手动补发漏掉的观测卡片；重演会自动原地同步已有卡片。
     const injectBeatToChat = async (charId: string) => {
-        if (!latest) { addToast('还没有可发送的观测', 'error'); return; }
+        if (!latest) { addToast('還沒有可傳送的觀測', 'error'); return; }
         const beat = latest.beats.find(b => b.charId === charId);
-        if (!beat) { addToast('这一轮 TA 还没演出来', 'error'); return; }
+        if (!beat) { addToast('這一輪 TA 還沒演出來', 'error'); return; }
         try {
             await injectWorldCard(world, beat, latest.round, latest.storyTime);
             trackEvent('补发观测到聊天');
-            addToast(`已把这段观测发到和 ${beat.charName} 的聊天里`, 'success');
+            addToast(`已把這段觀測傳到和 ${beat.charName} 的聊天裡`, 'success');
         } catch {
             addToast('傳送失敗，稍後再試', 'error');
         }
@@ -1401,13 +1401,13 @@ const WorldView: React.FC<{
         const d = { id: `wd_${Date.now().toString(36)}`, charId, impulseText, text, createdRound: world.storyClock };
         void mutateWorld({ directives: [...(world.directives || []), d] });
         trackEvent('给角色传一句心声');
-        addToast('心声已传达，下一轮生效', 'success');
+        addToast('心聲已傳達，下一輪生效', 'success');
     };
 
     const armSeed = (seedId: string) => {
         void mutateWorld({ seeds: (world.seeds || []).map(s => s.id === seedId ? { ...s, status: 'armed' as const } : s) });
         trackEvent('点燃一条伏笔');
-        addToast('伏笔已点燃——下一轮观测时爆发', 'success');
+        addToast('伏筆已點燃——下一輪觀測時爆發', 'success');
     };
 
     const deleteSeed = (seedId: string) => {
@@ -1492,10 +1492,10 @@ const WorldView: React.FC<{
                     <div className="w-full max-w-[320px] rounded-2xl bg-[#f6f2fb] shadow-2xl overflow-hidden" onClick={e => e.stopPropagation()}>
                         <div className="px-4 pt-4 pb-3">
                             <div className="text-[14px] font-black text-stone-800 flex items-center gap-1.5"><Sparkle size={15} weight="fill" className="text-violet-500" />重演 {rerollTarget.charName} 這一段</div>
-                            <p className="text-[10.5px] text-stone-400 mt-1.5 leading-relaxed">會替換 TA 這一輪的劇情、發出的私信與群訊息、伏筆及關係變化，並同步聊天裡的觀測卡片。其他人的這一段保持原樣。可以給個重寫方向（選填）。</p>
+                            <p className="text-[10.5px] text-stone-400 mt-1.5 leading-relaxed">會替換 TA 這一輪的劇情、發出的私訊與群組訊息、伏筆及關係變化，並同步聊天裡的觀測卡片。其他人的這一段保持原樣。可以給個重寫方向（選填）。</p>
                             <textarea value={rerollDir} onChange={e => setRerollDir(e.target.value)} rows={3}
                                 className="mt-2.5 w-full px-3 py-2 rounded-xl bg-white border border-stone-200 text-[12px] text-stone-800 focus:outline-none focus:border-violet-300 resize-none"
-                                placeholder="比如：让 TA 这次主动去找 XX 摊牌 / 心情写得更低落些 / 别提工作的事…" />
+                                placeholder="例如：讓 TA 這次主動去找 XX 攤牌 / 心情寫得更低落些 / 別提工作的事…" />
                         </div>
                         <div className="flex border-t border-stone-200">
                             <button onClick={() => { setRerollTarget(null); setRerollDir(''); }} className="flex-1 py-2.5 text-[13px] font-bold text-stone-500 active:bg-black/5">取消</button>
@@ -1668,7 +1668,7 @@ const WorldView: React.FC<{
                                                 <div className={`text-[10px] truncate mt-0.5 ${t.textSub}`}>
                                                     {residents.map(r => {
                                                         const b = beatOf(r.id);
-                                                        return b ? `${r.name} · ${b.location}` : `${r.name} · 还没动静`;
+                                                        return b ? `${r.name} · ${b.location}` : `${r.name} · 還沒動靜`;
                                                     }).join('　')}
                                                 </div>
                                             </div>
@@ -2007,9 +2007,9 @@ const WorldHomeApp: React.FC<{ embedded?: boolean; launchWorldId?: string; onLau
         addToast('世界已刪除', 'success');
     };
 
-    const headerTitle = view === 'edit' ? (draft && worlds.some(w => w.id === draft.id) ? '世界设置' : '创建世界')
-        : view === 'world' ? (active?.name || '家园')
-        : '家园';
+    const headerTitle = view === 'edit' ? (draft && worlds.some(w => w.id === draft.id) ? '世界設定' : '建立世界')
+        : view === 'world' ? (active?.name || '家園')
+        : '家園';
 
     const goBack = () => {
         if (view === 'edit') { setDraft(null); setView(activeId && worlds.some(w => w.id === activeId) ? 'world' : 'list'); }
