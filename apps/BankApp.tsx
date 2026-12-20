@@ -1,6 +1,7 @@
 import SettingsSelect from '../components/settings/SettingsSelect';
 import { CafePetDesigner } from '../components/bank/CafePetDesigner';
 import React, { useEffect, useRef, useState } from 'react';
+import { Capacitor } from '@capacitor/core';
 import { useOS } from '../context/OSContext';
 import { DB } from '../utils/db';
 import {
@@ -511,6 +512,7 @@ export default function BankApp() {
             data-theme={studio?.posterTheme || DEFAULT_POSTER_THEME}
             data-tab={activeTab}
             data-layout={layout}
+            data-android={(Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android') || undefined}
             style={posterStyle(studio?.posterTheme)}
         >
             <header className="cafe-head" data-statusbar-tone={studio?.posterTheme === 'band' || studio?.posterTheme === 'felt' ? 'dark' : 'light'}>
