@@ -49,14 +49,14 @@ const FontLibraryPanel: React.FC<{
     useEffect(() => { void reload(); }, [reload, refreshKey]);
 
     const usageOf = (id: string): FontUsage => collectFontUsage(id, { themeFont: currentFont, presets, subtitles: exportSubtitleSettings() });
-    const nameOf = (charId: string) => characters.find(character => character.id === charId)?.name || '已删除的角色';
+    const nameOf = (charId: string) => characters.find(character => character.id === charId)?.name || '已刪除的角色';
 
     const handleUse = async (font: SavedFont) => {
         setBusyId(font.id);
         try {
             await onUse(font.id);
             trackEvent('管理已导入字体', { 操作: '应用', 结果: '成功' });
-            addToast(`已换成「${font.name}」`, 'success');
+            addToast(`已換成「${font.name}」`, 'success');
         } catch (error) {
             trackEvent('管理已导入字体', { 操作: '应用', 结果: '失败', 原因: fontFailureReason(error) });
             addToast('字型切換失敗，請再試一次', 'error');
@@ -68,17 +68,17 @@ const FontLibraryPanel: React.FC<{
         const usage = usageOf(font.id);
         const referenced = usage.appearance || usage.subtitleCharIds.length > 0 || usage.presetNames.length > 0 ? '有' : '无';
         const effects = [
-            usage.appearance ? '外观正在用它，删除后换回默认字体。' : '',
-            usage.subtitleCharIds.length ? `${usage.subtitleCharIds.map(nameOf).join('、')}的外挂字幕在用它，删除后换回圆体。` : '',
-            usage.presetNames.length ? `外观预设「${usage.presetNames.join('」「')}」带着这个字体，之后应用这些预设时会用默认字体。` : '',
+            usage.appearance ? '外觀正在使用此字型，刪除後會換回預設字型。' : '',
+            usage.subtitleCharIds.length ? `${usage.subtitleCharIds.map(nameOf).join('、')}的外掛字幕正在使用此字型，刪除後會換回圓體。` : '',
+            usage.presetNames.length ? `外觀預設組「${usage.presetNames.join('」「')}」包含此字型，之後套用這些預設組時會使用預設字型。` : '',
         ].filter(Boolean);
         const ok = await requestConfirm({
-            title: `删除字体「${font.name}」？`,
+            title: `刪除字型「${font.name}」？`,
             message: <>
                 <p>字型檔案會從本機刪除，之後的備份裡也不再帶它。想再用需要重新上傳。</p>
                 {effects.map(text => <p key={text} className="mt-2">{text}</p>)}
             </>,
-            confirmText: '删除',
+            confirmText: '刪除',
             variant: 'danger',
         });
         if (!ok) { trackEvent('管理已导入字体', { 操作: '删除', 结果: '取消', 引用: referenced }); return; }
@@ -127,9 +127,9 @@ const FontLibraryPanel: React.FC<{
                         {fonts.map(font => {
                             const usage = usageOf(font.id);
                             const tags = [
-                                usage.appearance ? '外观在用' : '',
-                                usage.subtitleCharIds.length ? `${usage.subtitleCharIds.length} 个角色的字幕` : '',
-                                usage.presetNames.length ? `${usage.presetNames.length} 套预设` : '',
+                                usage.appearance ? '外觀使用中' : '',
+                                usage.subtitleCharIds.length ? `${usage.subtitleCharIds.length} 個角色的字幕` : '',
+                                usage.presetNames.length ? `${usage.presetNames.length} 套預設組` : '',
                             ].filter(Boolean);
                             const busy = busyId === font.id;
                             return (

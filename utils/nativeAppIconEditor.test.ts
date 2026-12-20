@@ -19,27 +19,27 @@ const mount=()=>act(async()=>root.render(React.createElement(NativeAppIconEditor
 const button=(name:string)=>Array.from(node.querySelectorAll('button')).find(b=>b.textContent?.startsWith(name))!;
 it('uses actual native selection, has two choices and no upload/reinstall instructions',async()=>{
     mocks.get.mockResolvedValue({icon:'classic'}); await mount();
-    expect(button('经典').getAttribute('aria-pressed')).toBe('true'); expect(node.querySelector('input[type=file]')).toBeNull();
+    expect(button('經典').getAttribute('aria-pressed')).toBe('true'); expect(node.querySelector('input[type=file]')).toBeNull();
     expect(node.textContent).toContain('不需要解除安裝'); expect(mocks.set).not.toHaveBeenCalled();
 });
 it('updates selection only after native success and prevents double submission',async()=>{
     let resolve!:(value:any)=>void; mocks.set.mockReturnValue(new Promise(r=>resolve=r)); await mount();
-    await act(async()=>{button('经典').click();button('经典').click();});
+    await act(async()=>{button('經典').click();button('經典').click();});
     expect(mocks.set).toHaveBeenCalledTimes(1); expect(button('水母').getAttribute('aria-pressed')).toBe('true');
-    await act(async()=>resolve({icon:'classic'})); expect(button('经典').getAttribute('aria-pressed')).toBe('true');
+    await act(async()=>resolve({icon:'classic'})); expect(button('經典').getAttribute('aria-pressed')).toBe('true');
 });
 it('shows failure and re-reads system state without a false success notice',async()=>{
-    await mount(); mocks.set.mockRejectedValue(new Error('系统拒绝')); await act(async()=>button('经典').click());
+    await mount(); mocks.set.mockRejectedValue(new Error('系统拒绝')); await act(async()=>button('經典').click());
     expect(node.querySelector('[role=alert]')?.textContent).toContain('系统拒绝');
-    expect(button('水母').getAttribute('aria-pressed')).toBe('true'); expect(node.textContent).not.toContain('已请求切换');
+    expect(button('水母').getAttribute('aria-pressed')).toBe('true'); expect(node.textContent).not.toContain('已要求切換');
 });
 it('disables choices on old APK and supports retry',async()=>{
-    mocks.get.mockRejectedValue(new Error('请先更新 APK')); await mount(); expect(button('经典').disabled).toBe(true);
-    mocks.get.mockResolvedValue({icon:'jellyfish'}); await act(async()=>button('重新讀取').click()); expect(button('经典').disabled).toBe(false);
+    mocks.get.mockRejectedValue(new Error('请先更新 APK')); await mount(); expect(button('經典').disabled).toBe(true);
+    mocks.get.mockResolvedValue({icon:'jellyfish'}); await act(async()=>button('重新讀取').click()); expect(button('經典').disabled).toBe(false);
 });
 it('unknown native state can be repaired by a deliberate choice',async()=>{
-    mocks.get.mockResolvedValue({icon:null}); await mount(); expect(button('经典').getAttribute('aria-pressed')).toBe('false');
-    await act(async()=>button('经典').click()); expect(mocks.set).toHaveBeenCalledWith('classic');
+    mocks.get.mockResolvedValue({icon:null}); await mount(); expect(button('經典').getAttribute('aria-pressed')).toBe('false');
+    await act(async()=>button('經典').click()); expect(mocks.set).toHaveBeenCalledWith('classic');
 });
 it('routes only Android APKs to native controls without changing PWA storage',()=>{
     const source=readFileSync(resolve('components/appearance/AppIconEditor.tsx'),'utf8');

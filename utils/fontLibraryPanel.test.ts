@@ -36,7 +36,7 @@ it('deletes only after confirmation, resets the settings that used the font and 
             onUse: vi.fn(), onCurrentDeleted, requestConfirm, addToast: vi.fn(),
         })));
         expect(host.textContent).toContain('2 個');
-        expect(host.textContent).toContain('外观在用');
+        expect(host.textContent).toContain('外觀使用中');
         const remove = () => host.querySelector<HTMLButtonElement>(`button[aria-label="刪除字型 ${FONT.name}"]`)!;
 
         await act(async () => remove().click());
