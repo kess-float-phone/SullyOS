@@ -13,6 +13,6 @@ export default function StreamingVoiceBar({ state, onStop }: { state: StreamingV
         : spoken || upcoming ? <><span className="text-emerald-700">{spoken}</span><span className="text-slate-400">{upcoming}</span></>
         : <span>正在播放…</span>}
     </div>
-    <button type="button" onClick={onStop} className="shrink-0 rounded-full bg-slate-100 px-3 py-1.5 text-xs">{state.status === 'error' ? '关闭' : '停止'}</button>
+    <button type="button" onClick={onStop} className="shrink-0 rounded-full bg-slate-100 px-3 py-1.5 text-xs">{state.status === 'error' ? '關閉' : '停止'}</button>
   </div>;
 }

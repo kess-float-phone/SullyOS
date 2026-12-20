@@ -23,7 +23,7 @@ const DevDebugAboutRow: React.FC = () => {
                 除錯工具
                 <span className="mt-0.5 block text-xs text-slate-400">排查問題用的診斷面板，重啟 App 後自動收起</span>
             </span>
-            <span className="text-xs text-slate-400">{available ? '已開啟' : '打开'}</span>
+            <span className="text-xs text-slate-400">{available ? '已開啟' : '開啟'}</span>
         </button>
     );
 };

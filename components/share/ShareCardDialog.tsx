@@ -8,9 +8,9 @@ import './shareCard.css';
 type Result = 'shared' | 'downloaded' | 'cancelled';
 interface Props { options: ShareOrDownloadBlobOptions; card: ShareCardOptions; onDone: (result: Result) => void; }
 const layouts: { value: ShareCardStyle; label: string; sample: string }[] = [
-    { value: 'paper', label: '留白相纸', sample: '▣' },
-    { value: 'poster', label: '全幅海报', sample: '▥' },
-    { value: 'business', label: '横版名片', sample: '▤' },
+    { value: 'paper', label: '留白相紙', sample: '▣' },
+    { value: 'poster', label: '滿版海報', sample: '▥' },
+    { value: 'business', label: '橫式名片', sample: '▤' },
 ];
 
 function ShareCardDialog({ options, card, onDone }: Props) {
@@ -42,14 +42,14 @@ function ShareCardDialog({ options, card, onDone }: Props) {
         let url: string | undefined;
         try {
             const blob = await blobPromise;
-            if (!/^image\/(png|jpeg|webp|gif|avif)$/i.test(blob.type)) throw new Error('请选择 PNG、JPG、WebP 或 GIF 图片');
-            if (blob.size > 20 * 1024 * 1024) throw new Error('预览图请小于 20 MB');
+            if (!/^image\/(png|jpeg|webp|gif|avif)$/i.test(blob.type)) throw new Error('請選擇 PNG、JPG、WebP、GIF 或 AVIF 圖片');
+            if (blob.size > 20 * 1024 * 1024) throw new Error('預覽圖不得超過 20 MB');
             url = URL.createObjectURL(blob);
             const next = await loadCardImage(url);
-            if (next.naturalWidth * next.naturalHeight > 40_000_000) throw new Error('预览图尺寸过大，请缩小后上传');
+            if (next.naturalWidth * next.naturalHeight > 40_000_000) throw new Error('預覽圖尺寸過大，請縮小後上傳');
             if (mounted.current && request === imageRequest.current) setImage(next);
         } catch (e) {
-            if (reportFailure && mounted.current && request === imageRequest.current) setError((e as Error).message || '图片读取失败');
+            if (reportFailure && mounted.current && request === imageRequest.current) setError((e as Error).message || '圖片讀取失敗');
         } finally {
             if (url) URL.revokeObjectURL(url);
             if (mounted.current && request === imageRequest.current) setLoadingImage(false);
@@ -125,7 +125,7 @@ function ShareCardDialog({ options, card, onDone }: Props) {
                 const metadata: ShareCardMetadata = { format: 'sullyos-share', version: 1, ...design, title: title.trim(),
                     author: author.trim(), restrictions: restrictions.trim(), fileName, mimeType: blob.type || 'application/octet-stream' };
                 const canvas = preview.current?.querySelector('canvas');
-                if (!canvas) throw new Error('图片预览尚未就绪，请重试');
+                if (!canvas) throw new Error('圖片預覽尚未就緒，請重試');
                 const png = await canvasToPng(canvas);
                 const bytes = embedShareInPng(new Uint8Array(await png.arrayBuffer()), metadata, new Uint8Array(await blob.arrayBuffer()));
                 blob = new Blob([new Uint8Array(bytes).buffer], { type: 'image/png' });
@@ -134,7 +134,7 @@ function ShareCardDialog({ options, card, onDone }: Props) {
             const result = await shareOrDownloadBlob({ ...options, card: undefined, blob, fileName, nativeChunked: true });
             if (result !== 'cancelled') onDone(result);
         } catch (e) {
-            if (mounted.current) setError((e as Error).message || '导出失败，请重试');
+            if (mounted.current) setError((e as Error).message || '匯出失敗，請重試');
         } finally { working.current = false; if (mounted.current) setBusy(false); }
     };
     return <dialog ref={dialog} className="sully-share-dialog" aria-labelledby="sully-share-heading"

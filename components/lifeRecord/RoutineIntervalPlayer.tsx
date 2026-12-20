@@ -148,7 +148,7 @@ export const RoutineIntervalPlayer: React.FC<RoutineIntervalPlayerProps> = ({
                         {routine.title}
                     </div>
                     <div className="text-[10.5px] mt-0.5 tabular-nums" style={{ color: 'var(--lf-muted)' }}>
-                        动作 {index + 1} / {moves.length}
+                        動作 {index + 1} / {moves.length}
                     </div>
                 </div>
                 <button
@@ -185,7 +185,7 @@ export const RoutineIntervalPlayer: React.FC<RoutineIntervalPlayerProps> = ({
                                 border: '1px solid var(--lf-rule-strong)',
                             }}
                         >
-                            {current.isRest ? '组间休息' : (current.tag || '動作進行中')}
+                            {current.isRest ? '組間休息' : (current.tag || '動作進行中')}
                         </span>
 
                         <h3 className="text-lg font-bold px-2 leading-snug" style={{ color: 'var(--lf-ink)' }}>
@@ -209,7 +209,7 @@ export const RoutineIntervalPlayer: React.FC<RoutineIntervalPlayerProps> = ({
                                         className="relative h-24 rounded-xl overflow-hidden p-0.5 bg-white"
                                         style={{ border: '1px solid var(--lf-rule-strong)' }}
                                     >
-                                        <TokenImg value={ref} alt={`${current.name} 步骤${ti + 1}`} className="w-full h-full object-cover rounded-[10px]" />
+                                        <TokenImg value={ref} alt={`${current.name} 步驟${ti + 1}`} className="w-full h-full object-cover rounded-[10px]" />
                                         <span className="absolute top-1 left-1.5 px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-black/50 text-white tabular-nums">
                                             步驟 {ti + 1}
                                         </span>

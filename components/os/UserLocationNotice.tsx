@@ -24,9 +24,9 @@ export default function UserLocationNotice({ onDone, onConfigure }: { onDone: ()
     onCancel={event => { event.preventDefault(); finish(onDone); }}>
     <button type="button" className="navigation-ball-notice-close" aria-label="關閉真實定位介紹" onClick={() => finish(onDone)}><X size={20} /></button>
     <div className="navigation-ball-notice-symbol" aria-hidden="true"><MapPin size={30} color="white" /></div>
-    <p className="navigation-ball-notice-eyebrow">糯米機 · 實時感知</p>
+    <p className="navigation-ball-notice-eyebrow">糯米機 · 即時感知</p>
     <h2 id={titleId}>真實定位來了</h2>
-    <p>讓角色知道你現在在哪。預設關閉，可在「設定 → 擴充套件連線 → 實時感知 → 真實定位」開啟。</p>
+    <p>讓角色知道你現在在哪。預設關閉，可在「設定 → 擴充套件連線 → 即時感知 → 真實定位」開啟。</p>
     <ul>
       <li>不用 Key 也能定位到區鎮；想顯示街道、附近地點，可設定高德 Key，申請時請選擇 <strong>Web服務</strong>。</li>
       <li>API 中轉站理論上能看到你發給角色的聊天內容。地址不想發出去，就設定隱藏地點：<br /><b>具體地址 → 在家附近</b>。</li>

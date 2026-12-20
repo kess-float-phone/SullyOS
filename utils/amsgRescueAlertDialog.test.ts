@@ -81,9 +81,9 @@ it('强制弹出：返回和 Esc 关不掉，10 秒后才能确认，确认后�
   await openAlert();
   expect(dialog()?.hasAttribute('open')).toBe(true);
   expect(dialog()?.textContent).toContain('救援模式（RESCUE）');
-  expect(dialog()?.textContent).toContain('2 台设备，成功 1 台');
+  expect(dialog()?.textContent).toContain('2 台裝置，成功送達 1 台');
   expect(confirmButton()?.disabled).toBe(true);
-  expect(confirmButton()?.textContent).toBe('请阅读（10）');
+  expect(confirmButton()?.textContent).toBe('請閱讀（10）');
 
   expect(handleLocalBack()).toBe(true);
   const cancel = new Event('cancel', { cancelable: true });
@@ -100,7 +100,7 @@ it('强制弹出：返回和 Esc 关不掉，10 秒后才能确认，确认后�
   expect(confirmButton()?.disabled).toBe(true);
   advance(1_250);
   expect(confirmButton()?.disabled).toBe(false);
-  expect(confirmButton()?.textContent).toBe('我已阅读并知晓');
+  expect(confirmButton()?.textContent).toBe('我已閱讀並了解');
 
   act(() => { confirmButton()!.click(); });
   expect(dialog()).toBeNull();

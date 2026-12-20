@@ -140,11 +140,11 @@ export const DietModuleCard: React.FC<DietModuleCardProps> = ({
                 attachment,
             );
             setMealText('');
-            addToast(`AI 已识图记入：${parsed.summaryText}`, 'success');
+            addToast(`AI 已辨識照片並記下：${parsed.summaryText}`, 'success');
         } catch (err: any) {
             // 即使识图未配置或报错，也把照片留在输入框方便点「直接记下」不白拍
             if (attachment) setPhoto(attachment);
-            addToast(err?.message || 'AI 识图未完成，已为你保留照片，可直接点「直接记下」', 'error');
+            addToast(err?.message || 'AI 照片辨識未完成，已為你保留照片，可直接點「直接記下」', 'error');
         } finally {
             setAiBusy(false);
         }
@@ -168,7 +168,7 @@ export const DietModuleCard: React.FC<DietModuleCardProps> = ({
 
     const handleDirectSave = async () => {
         if (!mealText.trim() && !photo) {
-            addToast('写一句吃了什么，或点上方「拍餐食直记 / 扫条码」吧', 'error');
+            addToast('寫一句吃了什麼，或點上方的「拍餐食」或「掃條碼」。', 'error');
             return;
         }
         setIsSaving(true);
@@ -184,7 +184,7 @@ export const DietModuleCard: React.FC<DietModuleCardProps> = ({
                 photo,
             );
             resetForm();
-            addToast('已记下这一餐', 'success');
+            addToast('已記下這一餐', 'success');
         } catch (err: any) {
             addToast(err?.message || '餐食儲存失敗，可重試', 'error');
         } finally {
@@ -194,7 +194,7 @@ export const DietModuleCard: React.FC<DietModuleCardProps> = ({
 
     const handleAiSave = async () => {
         if (!mealText.trim() && !photo) {
-            addToast('請先寫一句餐食或附圖，也可直接點「拍餐食 AI 直記」', 'error');
+            addToast('請先寫下吃了什麼或附上照片，也可以直接點「拍餐食」。', 'error');
             return;
         }
         setAiBusy(true);
@@ -214,7 +214,7 @@ export const DietModuleCard: React.FC<DietModuleCardProps> = ({
                 photo,
             );
             resetForm();
-            addToast('AI 已估算并记入饮食手札', 'success');
+            addToast('AI 已估算並記入飲食手札', 'success');
         } catch (err: any) {
             addToast(err?.message || 'AI 估算未完成，可直接點「直接記下」儲存文字', 'error');
         } finally {
@@ -229,14 +229,14 @@ export const DietModuleCard: React.FC<DietModuleCardProps> = ({
             ...(preset.metrics ? { metrics: preset.metrics } : {}),
             source: 'preset',
         });
-        addToast(`已一键复刻：${preset.name}`, 'success');
+        addToast(`已一鍵複製：${preset.name}`, 'success');
     };
 
     const handleSaveAsPreset = async (rec: LifeRecord) => {
         const name = (rec.payload?.text || '').trim();
         if (!name) return;
         if (presets.some(p => p.name === name)) {
-            addToast('已在「常吃清单」里啦', 'info');
+            addToast('已經在「常吃清單」裡了', 'info');
             return;
         }
         const next: MealPreset[] = [
@@ -342,7 +342,7 @@ export const DietModuleCard: React.FC<DietModuleCardProps> = ({
                 <div className="lf-luggage-tag">
                     <span className="lf-luggage-grommet" />
                     <div className="text-[9.5px] font-bold tracking-[0.16em] mb-1" style={{ color: 'var(--lf-rose)' }}>
-                        FAVORITES · 常吃一鍵復刻
+                        FAVORITES · 常吃一鍵複製
                     </div>
                     <div {...presetDragProps} className="lf-drag-strip flex items-center gap-1.5 py-0.5">
                         {presets.map(p => (
@@ -399,7 +399,7 @@ export const DietModuleCard: React.FC<DietModuleCardProps> = ({
                         className="rounded-xl text-[11px] font-bold lf-btn-primary disabled:opacity-60"
                     >
                         {LifeIcons.camera('currentColor')}
-                        <span>{aiBusy ? '識別中…' : '拍餐食'}</span>
+                        <span>{aiBusy ? '辨識中…' : '拍餐食'}</span>
                     </button>
                     <button
                         type="button"
@@ -531,13 +531,13 @@ export const DietModuleCard: React.FC<DietModuleCardProps> = ({
                                 })
                                 .filter(Boolean);
                             const srcTag = rec.recordedBy !== 'user'
-                                ? `${rec.recordedByName || '角色'}代记`
+                                ? `${rec.recordedByName || '角色'}代記`
                                 : rec.payload?.source === 'barcode'
-                                    ? '条码同步'
+                                    ? '條碼同步'
                                     : rec.payload?.source === 'ai_label'
-                                        ? '营养表识读'
+                                        ? '營養標示辨識'
                                         : rec.payload?.source === 'quick_db'
-                                            ? '常见食物库'
+                                            ? '常見食物庫'
                                             : (rec.payload?.source === 'ai' || rec.payload?.source === 'ai_photo')
                                                 ? 'AI 估算'
                                                 : '';

@@ -2891,7 +2891,7 @@ const ActiveMsgGlobalSettingsModal: React.FC<ActiveMsgGlobalSettingsModalProps> 
           <li>中轉要在中間解開加密，<strong className="font-bold text-slate-900">技術上看得到經過的全部內容</strong>：聊天訊息、提示詞、API Key 和後端密鑰。中轉<strong className="font-bold text-slate-900">不儲存這些內容</strong>，也不會把你的 IP 轉給 Worker。</li>
           <li>要先在 SullyOS 的 Discord 群裡，用<strong className="font-bold text-slate-900">已驗證的帳號</strong>發 /中轉令牌 領一個令牌。中轉<strong className="font-bold text-slate-900">只按帳號、按天記流量和請求次數</strong>，儲存 90 天，你隨時能查。令牌 30 天不用會失效，也可以隨時重領。</li>
           <li>這是<strong className="font-bold text-slate-900">維護者自費搭的</strong>，不保證一直能用，但會盡力維護。連不上的時候，關掉開關就恢復直連。</li>
-          <li className="text-red-600 marker:text-red-600"><strong className="font-bold">中轉只允許正常主動訊息使用。惡意濫用 Worker 會被禁止使用中轉，嚴重的會被移出社區！</strong></li>
+          <li className="text-red-600 marker:text-red-600"><strong className="font-bold">中轉只允許正常主動訊息使用。惡意濫用 Worker 會被禁止使用中轉，嚴重的會被移出社群！</strong></li>
           <li>介意的話請別開啟，可以看 Worker 地址下面的直連教程。</li>
         </ul>
       )}
