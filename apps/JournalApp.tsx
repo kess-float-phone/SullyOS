@@ -566,6 +566,7 @@ Structure:
                     charName: selectedChar.name,
                     purpose: '交换日记回信',
                 },
+                __sullyRelaySource: 'journal.exchange-reply',
             } as RequestInit);
 
             if (!response.ok) throw new Error('API Error');
