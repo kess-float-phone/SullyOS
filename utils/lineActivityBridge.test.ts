@@ -23,7 +23,7 @@ describe('foreground App activity connector', () => {
     });
     it('posts a stable hashed opaque id and enums only after receiving durable id', async () => {
         const stub = vi.fn(async (_url: URL, _opts: RequestInit) => Response.json({ok:true}));
-        const bridge = createLineActivityBridge(config,'charA',stub)!;
+        const bridge = createLineActivityBridge(config,'charA',stub as unknown as typeof fetch)!;
         expect(await bridge.commit('secret-space',0,['shower'])).toBe(false);
         expect(await bridge.commit('secret-space',12,['shower','shower'])).toBe(true);
         expect(await bridge.commit('secret-space',12,['shower'])).toBe(true);
@@ -47,7 +47,7 @@ it('uses fresh typed facts before the durable bubble and posts only later confir
         if (init.method === 'POST') return Response.json({ ok: true });
         return Response.json({ok:true, facts:[{kind:'shower',origin:'line_group',at:Date.now() - 120_000}]});
     });
-    const bridge = createLineActivityBridge(config, 'charA', calls)!;
+    const bridge = createLineActivityBridge(config, 'charA', calls as unknown as typeof fetch)!;
     const flush = installLocalActivityGuard(run, bridge, []);
     await run.saveMessage({charId:'charA', role:'assistant', type:'text', content:'剛洗完澡。你慢慢說。'});
     expect(save).toHaveBeenLastCalledWith(expect.objectContaining({ content:'你慢慢說。' }));
@@ -61,7 +61,7 @@ it('uses fresh typed facts before the durable bubble and posts only later confir
 
 it('reports only a recent cloud-attested completion confirmed by the durable visible bubble', async () => {
     const fetcher = vi.fn(async (_url: URL, _init: RequestInit) => Response.json({ok:true}));
-    const bridge = createLineActivityBridge(config, 'charA', fetcher)!;
+    const bridge = createLineActivityBridge(config, 'charA', fetcher as unknown as typeof fetch)!;
     const durable = (id: number, content: string, messageId = 'reply-fixture') => ({
         id, charId: 'charA', role: 'assistant' as const, type: 'text' as const, content,
         timestamp: Date.now(), metadata: {activeMsg2: {messageId} as any},
@@ -109,7 +109,7 @@ describe('T-56 in-progress activity reaches App private chat', () => {
 describe('T-57 App private starting upload', () => {
     it('posts startingKinds (completed wins) and falls back for an old Worker', async () => {
         const stub = vi.fn(async (_url: URL, _opts: RequestInit) => Response.json({ok:true}));
-        const bridge = createLineActivityBridge(config,'charA',stub)!;
+        const bridge = createLineActivityBridge(config,'charA',stub as unknown as typeof fetch)!;
         expect(await bridge.commit('space', 7, [], ['shower','shower'])).toBe(true);
         expect(await bridge.commit('space', 8, ['meal'], ['meal','exercise'])).toBe(true);
         const bodies = stub.mock.calls.map(call => JSON.parse(String(call[1].body)));
@@ -121,7 +121,7 @@ describe('T-57 App private starting upload', () => {
             String(opts.body).includes('startingKinds')
                 ? Response.json({error:'typed activity only'}, {status:400})
                 : Response.json({ok:true}));
-        const oldBridge = createLineActivityBridge(config,'charA',oldWorker)!;
+        const oldBridge = createLineActivityBridge(config,'charA',oldWorker as unknown as typeof fetch)!;
         expect(await oldBridge.commit('space', 9, ['meal'], ['exercise'])).toBe(true);
         expect(oldWorker).toHaveBeenCalledTimes(2);
         expect(JSON.parse(String(oldWorker.mock.calls[1][1].body)))
@@ -136,7 +136,7 @@ describe('T-57 App private starting upload', () => {
         const run = { signal: controller.signal, saveMessage: save } as unknown as ReplyRun;
         const calls = vi.fn(async (_url: URL, init: RequestInit) =>
             init.method === 'POST' ? Response.json({ok:true}) : Response.json({ok:true, facts:[]}));
-        const bridge = createLineActivityBridge(config, 'charA', calls)!;
+        const bridge = createLineActivityBridge(config, 'charA', calls as unknown as typeof fetch)!;
         const flush = installLocalActivityGuard(run, bridge, []);
         // 使用者自己說要去洗澡，不是角色活動。
         await run.saveMessage({charId:'charA', role:'user', type:'text', content:'我先去洗澡。'} as any);
@@ -155,7 +155,7 @@ describe('T-57 App private starting upload', () => {
 
     it('instant receipt uploads an attested starting claim confirmed by the visible bubble', async () => {
         const fetcher = vi.fn(async (_url: URL, _init: RequestInit) => Response.json({ok:true}));
-        const bridge = createLineActivityBridge(config, 'charA', fetcher)!;
+        const bridge = createLineActivityBridge(config, 'charA', fetcher as unknown as typeof fetch)!;
         const row = {
             id: 1, charId: 'charA', role: 'assistant' as const, type: 'text' as const,
             content: '我先去吃飯。', timestamp: Date.now(),
