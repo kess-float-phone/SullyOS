@@ -1867,12 +1867,14 @@ ${isInitialGeneration ? `
                                                    {group && <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-primary/5 text-primary">{group}</span>}
                                                    {bookDisabled && <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-50 text-amber-600">世界書已停用</span>}
                                                    <span className="font-normal text-slate-400">· {books.length} 條</span>
-                                               </summary>
-                                               <div className="px-4 pb-3">
-                                                   <div className="mb-2 flex justify-end"><button type="button" onClick={() => {
+                                                   {/* 只解除本角色的掛載、可再掛回，放在標題列不加二次確認；阻止冒泡以免順帶展開收合 */}
+                                                   <button type="button" onClick={event => {
+                                                       event.preventDefault(); event.stopPropagation();
                                                        const ids = new Set(books.map(book => book.id));
                                                        updateCharacter(formData.id, prev => ({ mountedWorldbooks: (prev.mountedWorldbooks || []).filter(book => !ids.has(book.id)) }));
-                                                   }} className="py-1 text-[11px] text-rose-400">整組取消掛載</button></div>
+                                                   }} className="ml-auto py-1 text-[11px] font-normal text-rose-400">整組取消掛載</button>
+                                               </summary>
+                                               <div className="px-4 pb-3">
                                                    {books.map(wb => <div key={wb.id} className="flex items-start gap-2 border-t border-slate-100 py-2">
                                                        <details className="min-w-0 flex-1" onToggle={event => {
                                                            const open = event.currentTarget.open;
@@ -1884,7 +1886,7 @@ ${isInitialGeneration ? `
                                                            </summary>
                                                            {expandedMountedBookIds.has(wb.id) && <p className="mt-2 whitespace-pre-wrap break-words text-[11px] leading-relaxed text-slate-500">{wb.content}</p>}
                                                        </details>
-                                                       <button type="button" aria-label={'取消掛載 ' + wb.title} onClick={() => unmountWorldbook(wb.id)} className="shrink-0 px-2 text-slate-400">×</button>
+                                                       <button type="button" aria-label={'取消掛載 ' + wb.title} onClick={() => unmountWorldbook(wb.id)} className="shrink-0 px-2 text-xs leading-4 text-slate-400">×</button>
                                                    </div>)}
                                                </div>
                                            </details>
