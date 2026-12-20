@@ -237,7 +237,7 @@ const PushSubscriptionPanel: React.FC<PushSubscriptionPanelProps> = ({ addToast,
     : !delivery.probed
       ? { value: delivery.reason === 'unsupported' ? '這台 Worker 還不查' : '沒查成', bad: false }
       : delivery.gone && deliveryVerdict
-        ? { value: `被推送服務退回（${delivery.gone.status}）`, bad: true }
+        ? { value: `被推播服務退回（${delivery.gone.status}）`, bad: true }
         // 有旧账但已经不算数了：说清楚「那是上一条订阅的事」，别让人以为从来没坏过。
         : { value: delivery.gone ? '這條訂閱登記之後沒被退回過' : '沒有被退回的記錄', bad: false };
 
@@ -288,8 +288,8 @@ const PushSubscriptionPanel: React.FC<PushSubscriptionPanelProps> = ({ addToast,
 
         {isThirdParty ? (
           <div className="space-y-1.5 text-[11px]">
-            <Row label="推送模式" value="第三方推播 App" />
-            <Row label="推送平台" value={(IS_IOS_PACKAGE ? thirdPartyMeta?.shortLabel : thirdPartyMeta?.label) || 'WxPusher（推薦）'} />
+            <Row label="推播模式" value="第三方推播 App" />
+            <Row label="推播平台" value={(IS_IOS_PACKAGE ? thirdPartyMeta?.shortLabel : thirdPartyMeta?.label) || 'WxPusher（推薦）'} />
             <Row
               label="本機設定"
               value={tpValidation?.ok ? '已填寫' : (tpValidation?.error || '未填寫')}
@@ -299,12 +299,12 @@ const PushSubscriptionPanel: React.FC<PushSubscriptionPanelProps> = ({ addToast,
             <Row label="上次投遞" value={deliveryText.value} bad={deliveryText.bad} />
             {registration === 'other-endpoint' && (
               <div className="mt-2 p-2 bg-rose-50 border border-rose-200 rounded-lg text-[10px] text-rose-700 leading-relaxed">
-                Worker 上登記的推送地址與目前本機設定不一致——點下面的「重新登記到 Worker」即可覆蓋更新。
+                Worker 上登記的推播網址與目前本機設定不一致——點下面的「重新登記到 Worker」即可覆蓋更新。
               </div>
             )}
             {registration === 'missing' && tpValidation?.ok && (
               <div className="mt-2 p-2 bg-rose-50 border border-rose-200 rounded-lg text-[10px] text-rose-700 leading-relaxed">
-                Worker 上還沒有登記這條推送通道，點下面的「重新登記到 Worker」登記即可。
+                Worker 上還沒有登記這條推播通道，點下面的「重新登記到 Worker」登記即可。
               </div>
             )}
           </div>
@@ -333,7 +333,7 @@ const PushSubscriptionPanel: React.FC<PushSubscriptionPanelProps> = ({ addToast,
               value={describeSubscription(browser)}
               bad={!browser.endpoint || browser.endpointDead}
             />
-            <Row label="推送通道" value={browser.channel} />
+            <Row label="推播通道" value={browser.channel} />
             <Row label="雲端登記" value={registrationText.value} bad={registrationText.bad} />
             {/* 上面每一行答的都是「配好了吗」，这一行答的是「实际推出去了吗」。前面全绿
                 后面照样能红——那正是「任务建得成、到点没消息」最难自己发现的一种坏法。 */}
@@ -365,7 +365,7 @@ const PushSubscriptionPanel: React.FC<PushSubscriptionPanelProps> = ({ addToast,
                   {(failure.kind === 'channel-unreachable' || failure.kind === 'no-subscription') && (
                     <p className="mt-1.5 pt-1.5 border-t border-rose-200">
                       這一類<b>重試多少次都是一樣的結果</b>，問題不在這個站點、也不在權限，
-                      換個瀏覽器、換個網路或換台裝置才有用，或者在「主動訊息 2.0」設定裡改用「第三方推送 App（WxPusher / Bark / MeoW）」。
+                      換個瀏覽器、換個網路或換台裝置才有用，或者在「主動訊息 2.0」設定裡改用「第三方推播 App（WxPusher / Bark / MeoW）」。
                     </p>
                   )}
                 </div>
@@ -374,8 +374,8 @@ const PushSubscriptionPanel: React.FC<PushSubscriptionPanelProps> = ({ addToast,
             {browser.endpointDead && (
               <div className="mt-2 p-2 bg-rose-50 border border-rose-200 rounded-lg text-[10px] text-rose-700 leading-relaxed">
                 訂閱網址變成了<code className="font-mono">permanently-removed.invalid</code>，
-                意思是瀏覽器把這條訂閱吊銷了（常見原因：很久沒開啟、通知權限被改過、站點資料被清過）。
-                這個網域全球都不會解析，推送發過去必然失敗。點下面的「重置訂閱」重建一條就行。
+                意思是瀏覽器把這條訂閱吊銷了（常見原因：很久沒開啟、通知權限被改過、網站資料被清過）。
+                這個網域全球都不會解析，推播傳過去必然失敗。點下面的「重置訂閱」重建一條就行。
               </div>
             )}
             {deliveryVerdict?.level === 'bad' && (
@@ -384,15 +384,15 @@ const PushSubscriptionPanel: React.FC<PushSubscriptionPanelProps> = ({ addToast,
                   ? 'bg-rose-50 border-rose-200 text-rose-700'
                   : 'bg-amber-50 border-amber-200 text-amber-700'
               }`}>
-                <p className="font-semibold mb-1">推送被退回了</p>
+                <p className="font-semibold mb-1">推播被退回了</p>
                 <p>{deliveryVerdict.what}。</p>
                 {/* 这段解释只在坐实了的时候说：warn 那档是 Worker 问不到，上面几行本来
                     就红着，再说一句「上面都没问题」只会自相矛盾。 */}
                 {deliveryVerdict.level === 'bad' && (
                   <p className="mt-1.5 pt-1.5 border-t border-current/20">
-                    上面每一行<b>都沒問題</b>，壞的是那條訂閱本身——它在推送服務
+                    上面每一行<b>都沒問題</b>，壞的是那條訂閱本身——它在推播服務
                     （Chrome 走 FCM、Firefox 走 Mozilla、iOS 走 Apple）那側已經作廢了，
-                    這件事只有推送服務知道，前面幾行誰都查不出來。點下面的「重置訂閱」換一條新的。
+                    這件事只有推播服務知道，前面幾行誰都查不出來。點下面的「重置訂閱」換一條新的。
                   </p>
                 )}
               </div>
@@ -414,7 +414,7 @@ const PushSubscriptionPanel: React.FC<PushSubscriptionPanelProps> = ({ addToast,
             {browser.iosNeedsPwa && (
               <div className="mt-2 p-2 bg-amber-50 border border-amber-200 rounded-lg text-[10px] text-amber-700 leading-relaxed">
                 偵測到 iOS Safari，但現在不是從主畫面圖示啟動的。
-                iOS 的網頁推送必須先「加入主畫面」、再從主畫面圖示開啟才能用；或者去「主動訊息 2.0」設定裡改用「第三方推送 App」。
+                iOS 的網頁推送必須先「加入主畫面」、再從主畫面圖示開啟才能用；或者去「主動訊息 2.0」設定裡改用「第三方推播 App」。
               </div>
             )}
           </div>
@@ -439,7 +439,7 @@ const PushSubscriptionPanel: React.FC<PushSubscriptionPanelProps> = ({ addToast,
         </button>
         <p className="text-[10px] text-slate-400 mt-2 leading-relaxed">
           {isThirdParty
-            ? '把目前填寫的第三方推送通道重新覆蓋登記到 Worker 上。'
+            ? '把目前填寫的第三方推播通道重新覆蓋登記到 Worker 上。'
             : '「重置訂閱」會清掉現在這條、重建一條，再登記到 Worker 上。換了瀏覽器、換了 Worker、或者訂閱被吊銷之後點它。'}
           {deepMode && <><br/>連著幾次都沒成，已經切到「深度重置」——它會把 Service Worker 整個裝一遍，更徹底。</>}
         </p>

@@ -24,7 +24,7 @@ async function findPaintedPoint(page, targetY, zone) {
     if (!canvas || canvas.width !== canvas.clientWidth || canvas.height !== canvas.clientHeight) return false;
     const { width, height } = canvas;
     const px = canvas.getContext('2d').getImageData(0, 0, width, height).data;
-    const colors = [...document.querySelectorAll('[aria-label="色块对应部位"] i')].map(swatch => ({
+    const colors = [...document.querySelectorAll('[aria-label="色塊對應部位"] i')].map(swatch => ({
       label: swatch.parentElement.textContent.trim(), rgb: getComputedStyle(swatch).backgroundColor.match(/\d+/g).map(Number),
     })).filter(swatch => swatch.label === zone);
     const matches = (x, y, rgb) => {
@@ -69,7 +69,7 @@ async function dragWithFinger(cdp, start, end) {
 }
 
 async function checkInspectorScroll(page, cdp, clockwise) {
-  const scroller = await page.getByLabel('触摸校准', { exact: true }).evaluateHandle(panel => {
+  const scroller = await page.getByLabel('觸控校準', { exact: true }).evaluateHandle(panel => {
     let el = panel;
     while (el && !(el.scrollHeight > el.clientHeight + 20 && ['auto', 'scroll'].includes(getComputedStyle(el).overflowY))) el = el.parentElement;
     if (!el) throw new Error('Expected a scrollable calibration inspector on a phone');
@@ -97,11 +97,11 @@ async function checkInspectorScroll(page, cdp, clockwise) {
 }
 
 async function checkDiscardDialog(page, clockwise) {
-  await page.getByRole('button', { name: '关闭模型调节' }).tap();
+  await page.getByRole('button', { name: '關閉模型調節' }).tap();
   const dialog = page.getByRole('dialog');
-  await dialog.getByText('放弃未保存的调整？').waitFor();
-  const cancel = dialog.getByRole('button', { name: '继续编辑' });
-  const discard = dialog.getByRole('button', { name: '放弃并退出' });
+  await dialog.getByText('放棄未儲存的調整？').waitFor();
+  const cancel = dialog.getByRole('button', { name: '繼續編輯' });
+  const discard = dialog.getByRole('button', { name: '放棄並退出' });
   const left = await cancel.boundingBox(), right = await discard.boundingBox();
   const { width, height } = page.viewportSize();
   for (const box of [left, right]) assert.ok(box && box.x >= 0 && box.y >= 0 && box.x + box.width <= width && box.y + box.height <= height);
@@ -130,44 +130,44 @@ async function checkTouchPhone(browser) {
   page.setDefaultTimeout(60_000);
   const button = name => page.getByRole('button', { name, exact: true });
   const canvas = stage(page).locator('canvas:not([aria-hidden])');
-  const status = page.getByRole('status').filter({ hasText: '试点结果' });
+  const status = page.getByRole('status').filter({ hasText: '試點結果' });
   const regions = page.getByRole('button', { name: '移除', exact: true });
   const checkPortraitActions = async () => {
     const preview = await stage(page).boundingBox(), panel = await page.getByTestId('live2d-floating-settings-panel').boundingBox();
     assert.ok(preview && panel && preview.y + preview.height <= panel.y + 2, 'portrait actions keep the model above the settings');
   };
-  const zoneText = { '头部': /头发|头顶/, '脸': /脸/, '手臂和手': /手臂|结果 · 手$/, '身体': /身体|肩膀|胸口|腰部/, '其他': /其他|身边/ };
+  const zoneText = { '头部': /头发|头顶/, '脸': /脸/, '手臂和手': /手臂|結果 · 手$/, '身体': /身体|肩膀|胸口|腰部/, '其他': /其他|身邊/ };
   const cases = [
     { clockwise: true, size: portrait, targetY: .26, zone: '头部', part: 'waist', label: '腰部' },
     { clockwise: false, size: landscape, targetY: .75, zone: '身体', part: 'arm', label: '手臂' },
   ];
-  const expectedRegion = item => '试点结果 · ' + item.label + '（手画区域优先）';
+  const expectedRegion = item => '試點結果 · ' + item.label + '（手畫區域優先）';
   try {
     await page.goto(fixtureUrl, { waitUntil: 'domcontentloaded' });
     await canvas.waitFor();
     const initialCanvas = await canvas.elementHandle();
     await checkPortraitActions();
-    await button('触摸校准').tap();
+    await button('觸控校準').tap();
     for (const [index, item] of cases.entries()) {
       await page.setViewportSize(item.size);
       await checkStageOrientation(page, item.clockwise);
-      const saveButton = page.locator('header').getByRole('button', { name: '保存并完成', exact: true });
+      const saveButton = page.locator('header').getByRole('button', { name: '儲存並完成', exact: true });
       assert.ok(await saveButton.evaluate(el => el.offsetHeight >= 44 && el.offsetWidth >= 44));
       assert.ok(await canvas.evaluate((el, original) => el === original, initialCanvas), 'rotation keeps the loaded model');
       item.point = await findPaintedPoint(page, item.targetY, item.zone);
       const center = await screenPoint(page, item.point, item.clockwise);
       await page.touchscreen.tap(center.x, center.y);
       await status.filter({ hasText: zoneText[item.zone] }).waitFor({ timeout: 6000 });
-      assert.doesNotMatch(await status.textContent(), /手画区域优先/);
+      assert.doesNotMatch(await status.textContent(), /手畫區域優先/);
       assert.ok(await page.getByLabel('模型部件', { exact: true }).inputValue());
-      await button('手动画圈').tap();
+      await button('手動畫圈').tap();
       assert.equal(await regions.count(), index, 'existing unsaved regions survive a physical screen rotation');
       await page.getByLabel('要圈的部位').selectOption(item.part);
       await page.getByTestId('live2d-touch-region-editor').waitFor();
       await dragWithFinger(cdp, { x: center.x - 14, y: center.y - 12 }, { x: center.x + 14, y: center.y + 12 });
       await regions.nth(index).waitFor({ state: 'attached' });
       await checkCircleCenter(page, item.label, center);
-      await button('点选部件').tap();
+      await button('點選部件').tap();
       await page.touchscreen.tap(center.x, center.y);
       await status.filter({ hasText: expectedRegion(item) }).waitFor({ state: 'attached', timeout: 6000 });
       await checkDiscardDialog(page, item.clockwise);
@@ -177,21 +177,21 @@ async function checkTouchPhone(browser) {
     assert.equal(unsaved.touchRegions?.length ?? 0, 0);
     // The compact inspector fits on many phones. Two saved-in-draft circles
     // on a shorter screen exercise actual overflow in each orientation.
-    await button('手动画圈').tap();
+    await button('手動畫圈').tap();
     for (const size of [{ width: 320, height: 568 }, { width: 568, height: 320 }]) {
       await page.setViewportSize(size);
       const clockwise = size.width < size.height;
       await checkStageOrientation(page, clockwise);
       await checkInspectorScroll(page, cdp, clockwise);
     }
-    await button('保存并完成').tap();
+    await button('儲存並完成').tap();
     await button('重新打开编辑器').waitFor({ timeout: 5000 });
     const saved = JSON.parse(await page.getByTestId('saved-config').textContent());
     assert.deepEqual(saved.touchRegions.map(region => region.part), cases.map(item => item.part));
     await page.setViewportSize(portrait);
     await button('重新打开编辑器').tap();
     await checkPortraitActions();
-    await button('触摸校准').tap();
+    await button('觸控校準').tap();
     for (const item of cases) {
       await page.setViewportSize(item.size);
       await checkStageOrientation(page, item.clockwise);
@@ -236,35 +236,35 @@ try {
   await page.goto(fixtureUrl, { waitUntil: 'domcontentloaded' });
   const button = name => page.getByRole('button', { name, exact: true });
   const parts = page.getByRole('combobox', { name: /^模型部件/ });
-  const assigned = page.getByLabel('这个部件算作');
-  await button('触摸校准').click();
-  await page.getByRole('checkbox', { name: '选择分组 待分组' }).waitFor();
-  const catalogSize = await page.getByRole('group', { name: '部件分组' }).innerText();
+  const assigned = page.getByLabel('這個部件算作');
+  await button('觸控校準').click();
+  await page.getByRole('checkbox', { name: '選擇分組 待分組' }).waitFor();
+  const catalogSize = await page.getByRole('group', { name: '部件分組' }).innerText();
   assert.match(catalogSize, /73 件/);
-  await button('单件修正').click();
-  await page.getByLabel('搜索模型部件').fill('发');
+  await button('單件修正').click();
+  await page.getByLabel('搜尋模型部件').fill('发');
   const hairIds = await parts.locator('option[value^="drawable:"]').evaluateAll(options => options.map(o => o.value));
   assert.ok(hairIds.length >= 2);
   const [manualId, aiId] = hairIds;
   await parts.selectOption(manualId);
   await assigned.selectOption('shoulder');
-  await button('AI 归纳分组').click();
-  await page.getByText(/^已归纳 .*组/).waitFor();
+  await button('AI 歸納分組').click();
+  await page.getByText(/^已歸納 .*組/).waitFor();
   assert.equal(requests.length, 1);
   assert.equal(await assigned.inputValue(), 'shoulder');
-  await button('单件修正').click();
-  const colors = page.getByLabel('显示色块');
+  await button('單件修正').click();
+  const colors = page.getByLabel('顯示色塊');
   await colors.uncheck();
   assert.equal(await colors.isChecked(), false);
   await colors.check();
-  const hair = page.getByRole('checkbox', { name: '选择分组 头发', exact: true });
-  const face = page.getByRole('checkbox', { name: '选择分组 五官', exact: true });
+  const hair = page.getByRole('checkbox', { name: '選擇分組 头发', exact: true });
+  const face = page.getByRole('checkbox', { name: '選擇分組 五官', exact: true });
   await hair.check();
   await findPaintedPoint(page, .26, '头部');
   await page.waitForFunction(() => {
     const canvas = document.querySelector('[data-live2d-ready="true"] > canvas[aria-hidden]');
     const rgba = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
-    const rgb = getComputedStyle(document.querySelectorAll('[aria-label="色块对应部位"] i')[1]).backgroundColor.match(/\d+/g).map(Number);
+    const rgb = getComputedStyle(document.querySelectorAll('[aria-label="色塊對應部位"] i')[1]).backgroundColor.match(/\d+/g).map(Number);
     for (let i = 0; i < rgba.length; i += 16) {
       if (rgba[i + 3] > 60 && rgb.every((channel, n) => Math.abs(rgba[i + n] - channel) < 3)) return false;
     }
@@ -272,24 +272,24 @@ try {
   }, undefined, { timeout: 12000 });
   if (process.env.LIVE2D_SCREENSHOT) {
     await page.setViewportSize({ width: 900, height: 560 });
-    await page.getByLabel('批量分配部位').selectOption('hair');
+    await page.getByLabel('批次分配部位').selectOption('hair');
     await findPaintedPoint(page, .26, '头部');
     await page.screenshot({ path: process.env.LIVE2D_SCREENSHOT });
     await page.setViewportSize({ width: 960, height: 640 });
   }
   await face.check();
-  await button('展开头发成员').click();
-  const searchMembers = page.getByLabel('搜索组内成员');
+  await button('展開头发成員').click();
+  const searchMembers = page.getByLabel('搜尋組內成員');
   for (const id of [manualId, aiId]) {
     await searchMembers.fill(id);
-    await page.getByRole('checkbox', { name: '选择成员 ' + id, exact: true }).uncheck();
+    await page.getByRole('checkbox', { name: '選擇成員 ' + id, exact: true }).uncheck();
   }
   assert.equal(await hair.evaluate(el => el.indeterminate), true);
-  await page.getByLabel('批量分配部位').selectOption('head');
-  await button('应用到所选部件').click();
-  await page.getByText(/^已将 .*头顶/).waitFor();
+  await page.getByLabel('批次分配部位').selectOption('head');
+  await button('應用到所選部件').click();
+  await page.getByText(/^已將 .*头顶/).waitFor();
   assert.equal(requests.length, 1);
-  await button('手动画圈').click();
+  await button('手動畫圈').click();
   await page.getByLabel('要圈的部位').selectOption('waist');
   const pad = await page.getByTestId('live2d-touch-region-editor').boundingBox();
   assert.ok(pad);
@@ -298,7 +298,7 @@ try {
   await page.mouse.move(pad.x + pad.width * .56, pad.y + pad.height * .52, { steps: 6 });
   await page.mouse.up();
   await button('移除').waitFor();
-  await button('保存并完成').click();
+  await button('儲存並完成').click();
   const saved = JSON.parse(await page.getByTestId('saved-config').textContent());
   assert.equal(saved.touchBindings.find(b => b.elementId === manualId)?.part, 'shoulder');
   assert.equal(saved.touchBindings.find(b => b.elementId === aiId)?.source, 'ai');
@@ -309,33 +309,33 @@ try {
   assert.ok(bulk.every(id => savedById.get(id)?.part === 'head' && savedById.get(id)?.source === 'manual'));
   assert.equal(saved.touchRegions.at(-1)?.part, 'waist');
   await button('重新打开编辑器').click();
-  await button('触摸校准').click();
+  await button('觸控校準').click();
   await hair.waitFor();
   assert.equal(requests.length, 1);
-  await button('展开五官成员').click();
+  await button('展開五官成員').click();
   await searchMembers.fill('五官');
-  const allFaces = page.getByRole('checkbox', { name: '全选搜索结果' });
+  const allFaces = page.getByRole('checkbox', { name: '全選搜尋結果' });
   await allFaces.check();
   const faceCount = saved.touchGroups.find(g => g.label === '五官').elementIds.length;
-  await page.getByText('已选 ' + faceCount + ' 件', { exact: true }).waitFor();
+  await page.getByText('已選 ' + faceCount + ' 件', { exact: true }).waitFor();
   await allFaces.uncheck();
-  await button('重新归纳分组').click();
-  await button('取消重新归纳').click();
+  await button('重新歸納分組').click();
+  await button('取消重新歸納').click();
   assert.equal(requests.length, 1);
-  await button('单件修正').click();
-  await page.getByLabel('搜索模型部件').fill(manualId);
+  await button('單件修正').click();
+  await page.getByLabel('搜尋模型部件').fill(manualId);
   await parts.selectOption(manualId);
   assert.equal(await assigned.inputValue(), 'shoulder');
   await assigned.selectOption('');
-  await button('重新归纳分组').click();
-  await button('确认重新归纳').click();
-  await page.getByText(/^已归纳 .*组/).waitFor();
+  await button('重新歸納分組').click();
+  await button('確認重新歸納').click();
+  await page.getByText(/^已歸納 .*組/).waitFor();
   assert.equal(requests.length, 2, 'only the explicitly confirmed rerun makes another request');
   assert.equal(await assigned.inputValue(), '', 'a manually cleared assignment is respected');
-  await button('手动画圈').click();
+  await button('手動畫圈').click();
   await button('移除').click();
-  await button('确认移除').click();
-  await button('保存并完成').click();
+  await button('確認移除').click();
+  await button('儲存並完成').click();
   const cleared = JSON.parse(await page.getByTestId('saved-config').textContent());
   assert.equal(cleared.touchBindings.some(b => b.elementId === manualId), false);
   const afterRegroup = new Map(cleared.touchBindings.map(b => [b.elementId, b]));
@@ -343,7 +343,7 @@ try {
   assert.equal(cleared.touchRegions.length, 0);
   await page.setViewportSize({ width: 375, height: 667 });
   await button('重新打开编辑器').click();
-  await button('触摸校准').click();
+  await button('觸控校準').click();
   await checkStageOrientation(page, false);
   assert.deepEqual(errors, []);
   console.log('PASS: Sully 73 drawable layers, ' + requests[0].length + ' name rows in one request, ' + bulk.length + ' bulk edits, member exceptions, saved groups and circles');
