@@ -44,7 +44,7 @@ export function SARUpdatePopup({ onDone, onVisit, onGuide }: {
                             <img className="sar-release-room" src={roomArt} alt="SAR 活動室原畫" draggable={false}/>
                             <div className="sar-release-orbit" aria-hidden="true"/>
                             <span className="sar-release-room-mark" aria-hidden="true">SAR</span>
-                            <img className="sar-release-caian" src={`${import.meta.env.BASE_URL}sar-portraits/Caian/normal.webp`} alt="凯恩" draggable={false}/>
+                            <img className="sar-release-caian" src={`${import.meta.env.BASE_URL}sar-portraits/Caian/normal.webp`} alt="凱恩" draggable={false}/>
                             <img className="sar-release-aiven" src={`${import.meta.env.BASE_URL}sar-portraits/Aiven/normal.webp`} alt="艾文" draggable={false}/>
                             <span className="sar-release-seal">ACTIVITY<br/>ROOM<br/><b>✦</b></span>
                         </div>

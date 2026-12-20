@@ -16,7 +16,7 @@ const PersonaSimIndicator: React.FC = () => {
 
     // 云端代跑在 React 外落地，提示与本机生成完、生成失败时一样。
     useEffect(() => {
-        const onLanded = () => addToast('演出已就绪', 'success');
+        const onLanded = () => addToast('演出已就緒', 'success');
         const onFailed = () => addToast('演出生成失敗，請再試一次', 'error');
         window.addEventListener(PERSONA_SIM_LOG_LANDED, onLanded);
         window.addEventListener(PERSONA_SIM_CLOUD_FAILED, onFailed);

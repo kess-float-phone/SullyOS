@@ -1212,7 +1212,7 @@ const BankDollhouse: React.FC<Props> = ({
                                                 <div className={`text-[10px] font-bold px-2 py-1 rounded-lg ${
                                                     isActive ? 'bg-[#FF8E6B] text-white' : layout.apCost > 0 ? 'bg-[#FFF4E8] text-[#C4956A]' : 'bg-[#E8F5E9] text-[#4CAF50]'
                                                 }`}>
-                                                    {isActive ? '当前' : layout.apCost > 0 ? `${layout.apCost} AP` : '免費'}
+                                                    {isActive ? '當前' : layout.apCost > 0 ? `${layout.apCost} AP` : '免費'}
                                                 </div>
                                             </button>
                                         );

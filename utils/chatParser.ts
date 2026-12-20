@@ -532,13 +532,13 @@ export const ChatParser = {
                         : '';
                     addToast(
                         shownIntent === 'join' ? `${charName} 和你一起听` :
-                        shownIntent === 'add' ? `${charName} 把这首加到了${playlistSuffix || '自己歌单'}` :
+                        shownIntent === 'add' ? `${charName} 把這首加到了${playlistSuffix || '自己歌单'}` :
                         `${charName} 和你一起听，也加到了${playlistSuffix || '歌单'}`,
                         'info'
                     );
                 }
                 if (alreadySavedTitle) addToast(`这首已在《${alreadySavedTitle}》`, 'info');
-                if (refusedLocalFile) addToast(`${charName} 想收进歌单，但本地导入的歌不能加入角色歌单`, 'info');
+                if (refusedLocalFile) addToast(`${charName} 想收進歌單，但本地匯入的歌不能加入角色歌單`, 'info');
             } else {
                 // 两头都空：推送里没冻歌（比如那一刻角色的日程不在听歌的时段，或者是本地
                 // 聊天路径），用户此刻也没在放歌。剩下的选择只有跳过 —— 但静默跳过的结果是
@@ -675,7 +675,7 @@ export const ChatParser = {
                             // inviteAt 对应 MusicContext 那笔邀请：过期、被别的角色覆盖或 App 重开后卡片不再承诺加入
                             metadata: { intent: 'pick', ...(pickInviteAt != null ? { inviteAt: pickInviteAt } : {}) },
                         }));
-                        addToast(`选好歌，${charName} 就会和你一起听`, 'info');
+                        addToast(`選好歌，${charName} 就會和你一起聽`, 'info');
                     } else if (result.sharedAppleUrl) {
                         await replyStep(() => persist({ charId, role: 'assistant', type: 'text', content: result.sharedAppleUrl! }));
                     } else if (result.savedTrack) {
@@ -751,7 +751,7 @@ export const ChatParser = {
                         content: `[你分享了一个热点：「${title}」${source ? `（来源：${source}）` : ''}${desc ? `——${desc}` : ''}]`,
                         metadata: { source, title, url, desc },
                     }));
-                    addToast(`${charName} 分享了一条热点`, 'info');
+                    addToast(`${charName} 分享了一條熱點`, 'info');
                 }
             }
             content = content.replace(NEWS_CARD_GLOBAL_RE, '').trim();
@@ -831,7 +831,7 @@ export const ChatParser = {
                 }
             } catch (e) { replyRun?.check(); console.log("Notification schedule skipped (web mode)"); }
 
-            addToast(`${charName} 似乎打算一会儿找你...`, 'info');
+            addToast(`${charName} 似乎打算一會兒找你...`, 'info');
         }
         content = content.replace(scheduleRegex, '').trim();
 

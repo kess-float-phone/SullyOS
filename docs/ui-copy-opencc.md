@@ -49,6 +49,26 @@ node scripts/ui-copy-scan.mjs --check --baseline scripts/ui-copy-baseline.json -
 cp "$TMPDIR/ui-copy-baseline.json" scripts/ui-copy-baseline.json
 ```
 
+## 機械套用
+
+```sh
+node scripts/ui-copy-apply.mjs [--dir apps]                  # 乾跑，印出 planHash
+node scripts/ui-copy-apply.mjs [--dir apps] --apply --confirm <planHash>
+node scripts/ui-copy-apply.mjs --check                       # CI；不需要 Python/OpenCC
+```
+
+掃描器本身仍唯讀；只有這支腳本會寫檔。乾跑、套用與 `--check` 預設都只看 `apps`、`components`、`utils`、`context`、`hooks`、`worker`、`constants.tsx`、`App.tsx`；`features` 等其他目錄要用 `--dir` 指定（可重複）。
+
+收錄掃描器的候選（含自訂元件的顯示屬性），加上 `addToast`／`showToast`／`alert`／`window.confirm` 的字面訊息，以及 `set…Error`／`set…Err`／`set…Notice` 的字面訊息或 `message` 欄位，且靜態片段要命中 `ui-copy-policy.json`。署名、語言名稱與選擇器一律排除；掃描器已判定為提示詞、記憶、埋點或混用的節點也不收。文案若與任何檔案的比對值、case、物件鍵、Map／儲存鍵、型別字面值、純字串陣列相同，或命中同檔搜尋字串，也會排除。
+
+掃描器標為 `rendered` 的文案只進 DOM：直接寫在原生標籤裡的文字與屬性、每個用途都在原生標籤裡的同檔常數，以及從 `useOS`／`useConfirmDialog` 解構的 `addToast`、`requestConfirm` 訊息。別處同名的鍵或比對值碰不到這些文案，因此只比對會讀畫面的檔案（`textContent`／`innerText`／`nodeValue`，或以 `getAttribute` 讀 `title`、`alt`、`placeholder`、`aria-*`）。
+
+跨檔搜尋以 `searched-cross-file` 排除：任一來源檔（含原生記憶，只讀取）以字面字串呼叫 `includes`、`startsWith`、`split`、`replace` 等，或以正則字面值比對，且依賴會被轉換的字，命中的文案就不套用。來源不明的提示訊息、錯誤狀態、自訂元件的屬性與子文字會比對所有檔案；`rendered` 文案只比對上述會讀畫面的檔案。這是字面比對，不追蹤資料流，因此 `失败` 這類短搜尋字串會多擋；`crossFileNeedles` 列出哪個檔案的哪個搜尋字串擋下幾筆，`excluded` 逐筆附上 `needle` 與 `searchedIn`。被擋的文案不算 `--check` 的待處理項目。
+
+仍不涵蓋：經變數、常數或陣列傳入的搜尋字串、`new RegExp(…)`、含插值的搜尋模板，以及只在插值或拼接後才出現的詞。
+
+乾跑的 `excludedSummary` 若有 `opencc-unchanged`、`non-han-changed` 或 `structure-changed`，這幾筆不會寫入，但 `--check` 仍會擋，需依報告的位置人工修改。
+
 ## HTML 候選掃描（僅乾跑）
 
 ```sh
@@ -66,4 +86,5 @@ node --test test/ui-copy-scan-html.test.mjs
 
 - 批次掃描 `apps/`、`components/`、`context/`、`features/`、`hooks/`、`utils/` 及根目錄入口的 JS/TS/JSX/TSX。抽取回傳 JSX 的文字、簡單條件分支、常見顯示／無障礙屬性，以及從 `useOS`／`useConfirmDialog` 解構的 `addToast` 首參數、`requestConfirm` 的 `title`、`message`、`confirmText`、`cancelText`。支援解構別名，未解析或被區域變數遮蔽的同名函式不收。未指定 `value` 的 `<option>` 文字同時是資料值，不收。
 - 略過測試、假模型及 fixture、預設資料、原生平台、提示詞檔、原生記憶檔、明確匯入／轉匯出記憶模組的整個共用檔，以及已辨識為記憶／提示詞的區塊或文案。埋點、比較值、表單值、資料鍵、未知用途與動態內容不轉。掃描以檔案系統為準，不追蹤符號連結，不依賴 Git 或網路。
+- Worker 只收通知標題／內文與 `text/plain` 回應本文。圖片端點（同一函式以純 `image/*` 白名單檢查成功回應的 `Content-Type`）的錯誤本文不會顯示，記為 `image-endpoint-error` 後略過。
 - 不做跨檔資料流分析或完整 JSX 資料流追蹤。未涵蓋 HTML 文件、DOM 賦值、字典／常數引用、行內 HTML、原生 UI、未登記的 UI 包裝函式或外部套件。對間接共用依賴、同一 render 輸出又被用作資料、名稱無法辨識的原生記憶功能，不能以 AST 候選當安全證明。靜態詞組不等同完整台灣用語或簡繁檢測；OpenCC 沒有提出改動也不代表文案已符合台灣用語。

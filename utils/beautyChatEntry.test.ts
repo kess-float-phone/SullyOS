@@ -129,14 +129,14 @@ it('defaults to the entry character, supports switching and explicit apply to al
   expect(mocks.active).not.toHaveBeenCalled();
   expect(mocks.open).not.toHaveBeenCalled();
   expect(mocks.done).not.toHaveBeenCalled();
-  expect(host.textContent).toContain('已应用给 甲');
+  expect(host.textContent).toContain('已應用給 甲');
   await act(async()=>Simulate.change(host.querySelector('[aria-label="目前角色"]')!,{target:{value:'b'}} as any));
   await click('测试应用');await click('立即應用');
   expect(mocks.update).toHaveBeenLastCalledWith('b',{thinkingChainStyle:'echo'});
   mocks.update.mockClear();await click('测试应用');
   await act(async()=>host.querySelector<HTMLButtonElement>('[role=dialog] [role=checkbox]')!.click());
   await click('立即應用');expect(mocks.update).toHaveBeenCalledTimes(2);
-  expect(host.textContent).toContain('已应用到全部 2 个角色');
+  expect(host.textContent).toContain('已應用到全部 2 個角色');
  }finally{await act(async()=>root.unmount());}
 });
 

@@ -214,3 +214,111 @@ test('CI 門檻的基準逐筆計數、改值不放行，且只能縮小', (t) =
   assert.equal(grown.status, 1);
   assert.deepEqual(grown.report.grown.map(x => [x.original, x.count]), [['删除', 1], ['设置', 1]]);
 });
+
+const found = report => report.violations.map(x => `${x.path} ${x.original}`).sort();
+const expected = (path, ...texts) => texts.map(text => `${path} ${text}`);
+
+// '设置' 是現行掃描器就抓得到的對照組，證明 fixture 有被掃到。
+const nonJsxSource = `const ACTIONS = [{ id: '默认', label: '删除' }];
+export function Example({ busy, count, saved, userInput }) {
+  const buttonText = busy ? '发送中' : '开启';
+  const summary = \`删除 \${count} 项\`;
+  const picked = '选择';
+  const table = { '网络': 1 };
+  localStorage.setItem('mode', '编辑');
+  DB.saveThing({ name: '时间' });
+  post(JSON.stringify({ action: '确认' }));
+  const systemPrompt = '请导入图片';
+  if (saved === '关闭' || saved === picked) return null;
+  return <div>
+    <p>设置</p><p>{userInput}</p><p>{picked}</p><p>{summary}</p>
+    <button>{buttonText}</button>
+    {ACTIONS.map(action => <button key={action.id}>{action.label}</button>)}
+  </div>;
+}`;
+
+test('CI 門檻涵蓋非 JSX 的自有按鈕字串，保留鍵、比對、持久化、傳輸與提示詞', (t) => {
+  const path = 'apps/Example.tsx';
+  const root = fixture(t, { [path]: nonJsxSource });
+  const { status, report } = run(root, '--check');
+  assert.equal(status, 1);
+  assert.deepEqual(found(report), expected(path, '删除', '删除 ${count} 项', '发送中', '开启', '设置').sort());
+});
+
+test('CI 門檻涵蓋 Worker 渲染給使用者的訊息，保留比對、儲存與模型訊息', (t) => {
+  const path = 'worker/demo/src/index.ts';
+  const root = fixture(t, {
+    'apps/Control.tsx': page('设置'),
+    [path]: `export default {
+  async fetch(request, env) {
+    if (request.headers.get('x-mode') === '关闭') return new Response(null);
+    await env.KV.put('mode', '默认');
+    await callModel([{ role: 'system', content: '请删除设置' }]);
+    return new Response('无法处理请求', { status: 400, headers: { 'content-type': 'text/plain; charset=utf-8' } });
+  },
+};
+self.addEventListener('push', () => self.registration.showNotification('发送失败', { body: '请稍后再试' }));`,
+    'worker/demo/src/index.test.ts': `new Response('无法处理请求');`,
+  });
+  const { report } = run(root, '--check');
+  assert.deepEqual(found(report), [
+    ...expected('apps/Control.tsx', '设置'),
+    ...expected(path, '无法处理请求', '发送失败', '请稍后再试'),
+  ].sort());
+});
+
+test('CI 門檻不收圖片端點的錯誤本文，其他純文字回應照擋', (t) => {
+  const path = 'worker/relay.js';
+  const endpoint = (name, types, message) => `export async function ${name}(request) {
+  const headers = { 'Cache-Control': 'no-store' };
+  try {
+    const upstream = await fetch(request.url);
+    const mime = upstream.headers.get('content-type') || '';
+    if (!${JSON.stringify(types)}.includes(mime)) throw new Error('bad type');
+    return new Response(await upstream.arrayBuffer(), { headers: { ...headers, 'Content-Type': mime } });
+  } catch (e) {
+    return new Response(e.status ? e.message : '${message}', { status: 502, headers: { ...headers, 'Content-Type': 'text/plain; charset=utf-8' } });
+  }
+}
+`;
+  const root = fixture(t, {
+    [path]: endpoint('image', ['image/jpeg', 'image/png'], '图片暂时无法读取')
+      + endpoint('mixed', ['image/jpeg', 'text/html'], '网页无法读取')
+      + `export function plain() {
+  return new Response('无法处理请求', { status: 400, headers: { 'Content-Type': 'text/plain' } });
+}
+`,
+  });
+  const { status, report } = run(root, '--check');
+  assert.equal(status, 1);
+  assert.deepEqual(found(report), expected(path, '网页无法读取', '无法处理请求').sort());
+  const scan = run(root, '--no-convert').report;
+  assert.ok(scan.skippedNodes.some(n => n.path === path && n.reason === 'image-endpoint-error'));
+});
+
+test('CI 門檻只收記憶頁的純顯示文案，引擎與守門頁面不收', (t) => {
+  const path = 'components/settings/LineConversationMemoryPage.tsx';
+  const root = fixture(t, {
+    'apps/Control.tsx': page('设置'),
+    [path]: `export const View = ({ rows }) => {
+  const systemPrompt = '请导入图片';
+  save({ label: '默认' });
+  return <div><button>删除</button>{rows.map(row => <p key={row.id}>{row.content}</p>)}</div>;
+};`,
+    'apps/MemoryPalaceApp.tsx': page('删除'),
+    'utils/memoryPalace/labels.ts': `export const label = '删除';`,
+  });
+  const { report } = run(root, '--check');
+  assert.deepEqual(found(report), [...expected('apps/Control.tsx', '设置'), ...expected(path, '删除')].sort());
+});
+
+test('dry-run 反向盤點：可證實的顯示字串列為候選，混用字串列出位址與理由', (t) => {
+  const path = 'apps/Example.tsx';
+  const root = fixture(t, { [path]: nonJsxSource });
+  const { report } = run(root);
+  const originals = report.candidates.map(c => c.original);
+  for (const text of ['删除', '发送中', '开启']) assert.ok(originals.includes(text), `漏掉 ${text}`);
+  assert.ok(!originals.includes('选择'));
+  const mixed = report.skippedNodes.find(n => n.path === path && n.line === 5);
+  assert.ok(mixed?.column && mixed.reason, '混用字串須列出位址與理由');
+});

@@ -30,7 +30,7 @@ const UserApp: React.FC = () => {
             try {
                 const base64 = await processImage(file);
                 updateUserProfile({ avatar: await migrateDataUrlToRef(base64) });
-                addToast('头像已更新', 'success');
+                addToast('頭像已更新', 'success');
             } catch (err: any) {
                 addToast(err.message, 'error');
             }

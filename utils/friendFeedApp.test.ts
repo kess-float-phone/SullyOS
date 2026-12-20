@@ -530,7 +530,7 @@ it('aggregates global replies into one clickable banner and opens the target aft
     const visible=vi.spyOn(document,'visibilityState','get').mockReturnValue('visible');
     try{
         await seedUserNotices();const banner=await render(React.createElement(FriendFeedNotification));
-        await vi.waitFor(()=>expect(banner.textContent).toContain('收到了 3 条新互动'));
+        await vi.waitFor(()=>expect(banner.textContent).toContain('收到了 3 條新互動'));
         expect(banner.querySelectorAll('[aria-label="嗶嗶新互動提醒"]')).toHaveLength(1);
         expect(friendUserInbox(await readFriendFeed()).every(r=>r.notice.announced&&!r.notice.read)).toBe(true);
         await click(banner,'嗶嗶 · 新回覆');expect(m.open).toHaveBeenCalledWith(AppID.FriendFeed);

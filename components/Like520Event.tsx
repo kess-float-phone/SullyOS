@@ -3474,7 +3474,7 @@ export const Like520Session: React.FC<SessionProps> = ({ charId, onClose }) => {
                         onClick={onClose}
                         className="mt-4 text-xs text-[#9D7585]"
                     >
-                        以后再说
+                        以後再說
                     </button>
                 </div>
             )}
@@ -3697,12 +3697,12 @@ export const Like520Controller: React.FC<Like520ControllerProps> = ({ onClose, i
         const charName = defaultChar?.name || (characters.length === 0 ? '' : '...');
         const popupHeading = defaultChar
             ? (isSullyDefault ? 'Sully 好像有事找你？' : `${charName} 好像有事找你？`)
-            : '特别活动';
+            : '特別活動';
         const popupBody = defaultChar
             ? (isSullyDefault
-                ? 'TA 突然变得小小的——\n要不要去看看？'
-                : `${charName} 今天有点不一样——\nta 突然变得小小的。`)
-            : '今天是 5 月 20 号——\n但还没有可以陪你的角色。';
+                ? 'TA 突然變得小小的——\n要不要去看看？'
+                : `${charName} 今天有點不一樣——\nta 突然變得小小的。`)
+            : '今天是 5 月 20 號——\n但還沒有可以陪你的角色。';
 
         return (
             <div className="fixed inset-0 z-[9998] flex items-center justify-center p-5 animate-fade-in">

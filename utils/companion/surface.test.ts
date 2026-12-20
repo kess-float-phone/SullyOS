@@ -56,9 +56,9 @@ it('confirms a selection and a whole outing separately without removing another 
   await click('刪除所選（1）');
   const dialogButton = (label: string) => [...document.querySelectorAll<HTMLButtonElement>('button')].find(b => b.textContent === label)!;
   expect(remove).not.toHaveBeenCalled();
-  await act(async () => dialogButton('删除').click());
+  await act(async () => dialogButton('刪除').click());
   expect(remove).toHaveBeenLastCalledWith([2]);
-  await click('刪除整段'); await act(async () => dialogButton('删除').click());
+  await click('刪除整段'); await act(async () => dialogButton('刪除').click());
   expect(remove).toHaveBeenLastCalledWith([1]);
   expect(rows.map(row => row.id)).toEqual([3]);
 });

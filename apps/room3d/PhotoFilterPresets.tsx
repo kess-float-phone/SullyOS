@@ -6,7 +6,7 @@ import {readPhotoLooks,writePhotoLooks,samePhotoLook,type SavedPhotoLook} from '
 export default function PhotoLookLibrary({look,onApply}:{look:PhotoLook;onApply:(look:PhotoLook)=>void}){
  const [items,setItems]=useState(readPhotoLooks),[name,setName]=useState(''),[error,setError]=useState(''),[removed,setRemoved]=useState<SavedPhotoLook>();
  const commit=(next:SavedPhotoLook[])=>{try{writePhotoLooks(next);setItems(next);setError('');return true;}catch{setError('预设保存失败，本地存储可能已满。');return false;}};
- const save=()=>{const title=name.trim();if(!title)return;if(items.length>=60){setError('最多保存 60 组预设，请先移除不需要的预设。');return;}if(commit([...items,{id:createLocalId(),name:title,look:{...look}}]))setName('');};
+ const save=()=>{const title=name.trim();if(!title)return;if(items.length>=60){setError('最多儲存 60 組預設，請先移除不需要的預設。');return;}if(commit([...items,{id:createLocalId(),name:title,look:{...look}}]))setName('');};
  return <details className="photo-look-library"><summary>我的濾鏡庫 <span>{items.length} 組</span></summary>
   <p>儲存目前色調和四項參數，下次拍照也能用。</p>
   <form onSubmit={e=>{e.preventDefault();save();}}><input aria-label="濾鏡預設名稱" placeholder="給這組濾鏡起個名字" maxLength={24} value={name} onChange={e=>setName(e.target.value)}/><button disabled={!name.trim()} type="submit">儲存目前</button></form>

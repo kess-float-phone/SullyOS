@@ -229,7 +229,7 @@ const XhsFreeRoamApp: React.FC = () => {
         });
         setClaimCandidates(previous => previous.filter(candidate => candidate.noteId !== note.noteId));
         await loadActivities();
-        addToast(`已归入${char.name}的主页`, 'success');
+        addToast(`已歸入${char.name}的主頁`, 'success');
     };
 
     const formatTime = (ts: number) => {
@@ -532,7 +532,7 @@ const XhsFreeRoamApp: React.FC = () => {
                             <ActionIcon type={a.actionType} className="w-4 h-4 inline-block" />
                             <span className="text-xs font-bold text-slate-700">{ACTION_LABELS[a.actionType]}</span>
                         </div>
-                        <span className={`text-[10px] px-2 py-0.5 rounded-full font-medium ${RESULT_COLORS[a.result]}`}>{a.result === 'success' ? '完成' : a.result === 'failed' ? '失败' : '跳過'}</span>
+                        <span className={`text-[10px] px-2 py-0.5 rounded-full font-medium ${RESULT_COLORS[a.result]}`}>{a.result === 'success' ? '完成' : a.result === 'failed' ? '失敗' : '跳過'}</span>
                     </div>
                     {a.content.title && <p className="text-xs text-slate-600">{a.content.title}</p>}
                     {a.content.keyword && <p className="text-xs text-slate-500">搜尋: {a.content.keyword}</p>}

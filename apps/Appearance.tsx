@@ -748,9 +748,9 @@ const Appearance: React.FC = () => {
 
   // id 是埋点里的固定值，改显示名不影响统计口径
   const THEME_PRESETS: { id: string, name: string, config: Partial<OSTheme>, color: string }[] = [
-      { id: 'Indigo', name: '靛蓝', config: { hue: 245, saturation: 25, lightness: 65 }, color: 'hsl(245, 25%, 65%)' },
-      { id: 'Sakura', name: '樱花', config: { hue: 350, saturation: 70, lightness: 80, contentColor: '#334155' }, color: 'hsl(350, 70%, 80%)' },
-      { id: 'Cyber', name: '赛博', config: { hue: 170, saturation: 100, lightness: 45 }, color: 'hsl(170, 100%, 45%)' },
+      { id: 'Indigo', name: '靛藍', config: { hue: 245, saturation: 25, lightness: 65 }, color: 'hsl(245, 25%, 65%)' },
+      { id: 'Sakura', name: '櫻花', config: { hue: 350, saturation: 70, lightness: 80, contentColor: '#334155' }, color: 'hsl(350, 70%, 80%)' },
+      { id: 'Cyber', name: '賽博', config: { hue: 170, saturation: 100, lightness: 45 }, color: 'hsl(170, 100%, 45%)' },
       { id: 'Noir', name: '墨黑', config: { hue: 0, saturation: 0, lightness: 20 }, color: 'hsl(0, 0%, 20%)' },
       { id: 'Sunset', name: '日落', config: { hue: 20, saturation: 90, lightness: 60 }, color: 'hsl(20, 90%, 60%)' },
   ];

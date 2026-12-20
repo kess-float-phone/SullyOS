@@ -1304,7 +1304,7 @@ const WorldView: React.FC<{
         try {
             await injectWorldCard(world, beat, latest.round, latest.storyTime);
             trackEvent('补发观测到聊天');
-            addToast(`已把这段观测发到和 ${beat.charName} 的聊天里`, 'success');
+            addToast(`已把這段觀測發到和 ${beat.charName} 的聊天裡`, 'success');
         } catch {
             addToast('傳送失敗，稍後再試', 'error');
         }

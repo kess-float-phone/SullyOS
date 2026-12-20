@@ -330,13 +330,13 @@ const IconBtn: React.FC<{
 // ─── PaperPicker:编辑模式下的纸张 swatch 横条 ──────
 const PAPER_SWATCH_OPTIONS: { kind: keyof typeof PAPERS; label: string }[] = [
     { kind: 'plain', label: '素' },
-    { kind: 'lined', label: '横线' },
+    { kind: 'lined', label: '橫線' },
     { kind: 'grid', label: '方格' },
     { kind: 'dot', label: '点阵' },
     { kind: 'cream', label: '奶油' },
     { kind: 'mint', label: '薄荷' },
-    { kind: 'rose', label: '樱粉' },
-    { kind: 'sky', label: '雾蓝' },
+    { kind: 'rose', label: '櫻粉' },
+    { kind: 'sky', label: '霧藍' },
 ];
 
 const PaperPicker: React.FC<{

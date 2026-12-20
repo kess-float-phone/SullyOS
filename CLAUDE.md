@@ -51,8 +51,9 @@ pnpm exec vitest run --reporter=default --reporter=json --outputFile=output/agen
 node .github/scripts/check-baseline.mjs output/agent/test-results.json .github/test-baseline.json
 
 # UI 用語檢查（CI 同款）
-node --test --test-name-pattern='CI 門檻' test/ui-copy-scan.test.mjs
+node --test --test-name-pattern='CI 門檻' test/ui-copy-scan.test.mjs test/ui-copy-apply.test.mjs
 node scripts/ui-copy-scan.mjs --check
+node scripts/ui-copy-apply.mjs --check
 
 # build
 pnpm run build

@@ -47,10 +47,10 @@ const WorldBroadcast: React.FC = () => {
     if (!gen) return null;
     const pct = Math.round((gen.done / Math.max(1, gen.total)) * 100);
     const label = gen.chapter
-        ? `结第 ${gen.chapter} 卷总结中…`
+        ? `結第 ${gen.chapter} 卷總結中…`
         : gen.charName
-            ? `正在演绎 ${gen.charName} · ${gen.done}/${gen.total}`
-            : '世界引擎运转中…';
+            ? `正在演繹 ${gen.charName} · ${gen.done}/${gen.total}`
+            : '世界引擎運轉中…';
 
     return (
         <div className="fixed left-1/2 -translate-x-1/2 z-[999] pointer-events-none" style={{ top: 'calc(var(--safe-top) + 6px)' }}>

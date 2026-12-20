@@ -10,7 +10,7 @@ export default function FriendFeedWeiboComments({post,onReply,onProfile}:{post:F
     async function load(older=false) {
         if(running.current)return;running.current=true;setBusy(true);setError('');
         try{await syncWeiboComments(post.id,older);}
-        catch(e){if(active.current)setError(e instanceof Error?e.message:'暂时读不到原评论');}
+        catch(e){if(active.current)setError(e instanceof Error?e.message:'暫時讀不到原評論');}
         finally{running.current=false;if(active.current)setBusy(false);}
     }
     useEffect(()=>{active.current=true;

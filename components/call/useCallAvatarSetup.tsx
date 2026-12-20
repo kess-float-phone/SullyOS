@@ -91,7 +91,7 @@ export function useCallAvatarSetup(selectedChar: CharacterProfile | null, onSele
       if (!file) return removeInput();
       const extension = file.name.split('.').pop()?.toLowerCase();
       if (!['png', 'gif'].includes(extension || '') || !['image/png', 'image/gif'].includes(file.type)) {
-        addToast('静态形象仅支持 PNG / GIF', 'error');
+        addToast('靜態形象僅支援 PNG / GIF', 'error');
         return removeInput();
       }
       if (file.size > 20 * 1024 * 1024) {
@@ -116,7 +116,7 @@ export function useCallAvatarSetup(selectedChar: CharacterProfile | null, onSele
           onImported('upload');
         }
         trackEvent('导入桌面静态形象', { 格式: file.type === 'image/gif' ? 'GIF' : 'PNG' });
-        addToast(`${file.name} 已设为角色形象`, 'success');
+        addToast(`${file.name} 已設為角色形象`, 'success');
       } catch (error: any) {
         addToast(error?.message || '靜態形象匯入失敗', 'error');
       } finally {

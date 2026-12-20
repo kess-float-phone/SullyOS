@@ -2747,10 +2747,10 @@ const CollaborationWindow: React.FC<CollaborationWindowProps> = ({
     : '';
   const streamingRichOutput = parseCollaborationRichOutput(streamingArtifactText);
   const streamingRichLabel = streamingRichOutput.voice
-    ? '正在准备语音…'
+    ? '正在準備語音…'
     : streamingRichOutput.emojiNames.length > 0
-      ? '正在发送表情包…'
-      : '正在制作作品…';
+      ? '正在傳送表情包…'
+      : '正在製作作品…';
 
   if (!open) return null;
 

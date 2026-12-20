@@ -115,6 +115,8 @@ describe('useChatAI 的分流接缝', () => {
     // payload 就只能按全量构建，模型会同时读到前端快照和 worker 现拉的两份。
     expect(routingSrc()).toContain('const instantChatRoute =');
     expect(chatAiSrc).toMatch(/timelyByWorker:\s*instantChatRoute/);
+    // 雲端評估會讀到整份 messages：代跑評估的那一輪要讓 payload 知道，別放聊天專用的語言規則。
+    expect(chatAiSrc).toMatch(/workerEvaluatesEmotion:\s*instantChatRoute && /);
     const routeAt = chatAiSrc.indexOf('const instantChatRoute =');
     const payloadAt = chatAiSrc.indexOf('const payload = await replyStep(');
     expect(routeAt).toBeGreaterThan(-1);

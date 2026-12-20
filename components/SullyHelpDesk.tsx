@@ -82,7 +82,7 @@ export function SullyHelpDesk({ knowledge }: { knowledge: ReturnType<typeof buil
             }
             setReady(true);
             setError('');
-        }).catch(() => { if (current) setError('本机客服记录暂时打不开。'); });
+        }).catch(() => { if (current) setError('本機客服記錄暫時打不開。'); });
         const refresh = () => {
             if (!working.current) void loadHelpHistory().then(saved => { if (current && !working.current) setRows(saved); }).catch(() => {});
         };

@@ -39,8 +39,8 @@ type DramaFilter = 'all' | 'character' | 'main_plot' | 'system';
 const FILTERS: { value: DramaFilter; label: string }[] = [
     { value: 'all', label: '全部' },
     { value: 'character', label: '角色' },
-    { value: 'main_plot', label: '主线' },
-    { value: 'system', label: '系统' },
+    { value: 'main_plot', label: '主線' },
+    { value: 'system', label: '系統' },
 ];
 
 function getEventAccent(action: SimAction): string {

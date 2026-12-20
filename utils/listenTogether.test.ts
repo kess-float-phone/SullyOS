@@ -235,7 +235,7 @@ describe('chatParser：卡片與提示對得上播放器', () => {
         await ChatParser.parseAndExecuteActions('你挑一首吧\n' + tool({ tool: 'music_offer_pick' }), cid, '角色', toast, hooks,
             undefined, undefined, undefined, undefined, undefined, turn(null));
         expect(offer).toHaveBeenCalledWith(cid);
-        expect(toast).toHaveBeenCalledWith('选好歌，角色 就会和你一起听', 'info');
+        expect(toast).toHaveBeenCalledWith('選好歌，角色 就會和你一起聽', 'info');
         // Kess 實機：請她挑歌要有卡片入口，不只一句話
         const pick = await cards(cid);
         expect(pick).toHaveLength(1);

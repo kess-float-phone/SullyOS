@@ -14,7 +14,7 @@ const KIND = 'userCard';
 const UserCardWidget: React.FC<LauncherWidgetProps> = ({ size, editing, staticPreview }) => {
     const { openApp, userProfile } = useOS();
     const user = staticPreview ? PREVIEW_USER_CARD : { name: userProfile?.name || '', avatar: userProfile?.avatar || '', bio: userProfile?.bio || '' };
-    const name = user.name.trim() || '还没有名字';
+    const name = user.name.trim() || '還沒有名字';
     const bio = (clamp: string) => user.bio.trim()
         ? <span className={`sully-widget-text block max-w-full text-[11.5px] leading-snug opacity-75 break-words ${clamp}`}>{user.bio.trim()}</span>
         : <WidgetPlaceholder className={clamp}>還沒有寫簡介</WidgetPlaceholder>;

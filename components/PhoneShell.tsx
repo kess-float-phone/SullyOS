@@ -1022,7 +1022,7 @@ const PhoneShell: React.FC = () => {
                     <div className="flex-1 min-w-0 text-white text-left">
                         <div className="font-bold text-sm flex justify-between">
                             <span>{unreadChar ? unreadChar.name : 'Message'}</span>
-                            <span className="text-[10px] opacity-70">刚刚</span>
+                            <span className="text-[10px] opacity-70">剛剛</span>
                         </div>
                         <div className="text-xs opacity-90 truncate">
                             {unreadCount > 1 ? `收到 ${unreadCount} 條新訊息` : '發來了一條新訊息'}
