@@ -99,7 +99,7 @@ export default function DatabaseGuard({ children, readiness }: { children: React
       {/* iOS 包里数据在 App 自己的存储中，也没有网页更新可查（docs/ios-package.md），说法换成对 App 成立的。 */}
       <p role="alert">{IS_IOS_PACKAGE ? '讀取失敗不代表資料已被清空。主介面已暫停載入，請先不要刪除 App。' : '讀取失敗不代表資料已被清空。主介面已暫停載入，請先保留目前瀏覽器和原訪問網址。'}</p>
       {duplicateIndex && <p>{IS_IOS_PACKAGE ? '系統報告資料庫內部索引衝突。目前無法確認存檔是否完整；刪除 App 無法保留原存檔。' : '瀏覽器報告資料庫內部索引衝突。目前無法確認存檔是否完整；清理網站資料無法保留原存檔。'}</p>}
-      {missingFile && <p>{IS_IOS_PACKAGE ? '系统' : '浏览器'}報告本地資料檔案缺失，目前無法確認受損範圍。可先在下方生成搶救備份，儲存仍能讀取的資料；已經丟失的檔案無法保證恢復。</p>}
+      {missingFile && <p>{IS_IOS_PACKAGE ? '系統' : '浏览器'}報告本地資料檔案缺失，目前無法確認受損範圍。可先在下方生成搶救備份，儲存仍能讀取的資料；已經丟失的檔案無法保證恢復。</p>}
       <ul>
         <li>{IS_IOS_PACKAGE ? '不要刪除 App，也不要用空備份覆蓋已有備份。' : '不要解除安裝應用、清除網站資料或用空備份覆蓋已有備份。'}</li>
         <li>{IS_IOS_PACKAGE ? '可從後臺徹底關閉 App 後重新開啟再試' : '可關閉同站點的其他標籤頁與桌面入口，再重試'}；持續失敗請先匯出搶救備份並回饋診斷。</li>

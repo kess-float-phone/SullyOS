@@ -36,23 +36,23 @@ describe('复现面板默认沿用当前设置', () => {
     expect(host.querySelector('input[type=password]')).toBeNull();
     await render(latest);
     expect(host.textContent).toContain('latest-model');
-    await click('开始测试');
+    await click('開始測試');
     expect(startReproduction).toHaveBeenCalledWith(expect.objectContaining(latest), 'background', 60);
   });
   it('换预设只覆盖这轮，之后可以恢复跟随最新设置', async () => {
-    await click('更换 API');
+    await click('更換 API');
     await act(async () => (host.querySelector('.api-preset-trigger') as HTMLButtonElement).click());
     await click('便宜模型');
     await render(latest);
-    await click('开始测试');
+    await click('開始測試');
     expect(startReproduction).toHaveBeenLastCalledWith(expect.objectContaining(presets[0].config), 'background', 60);
-    await click('恢复使用当前配置');
-    await click('开始测试');
+    await click('恢復使用目前設定');
+    await click('開始測試');
     expect(startReproduction).toHaveBeenLastCalledWith(expect.objectContaining(latest), 'background', 60);
     expect(initial.apiKey).toBe('current-key');
   });
   it('自定义以当前配置为起点，编辑后不被设置更新覆盖', async () => {
-    await click('更换 API');
+    await click('更換 API');
     await click('複製主 API 設定再調整');
     const input = host.querySelector('[data-api-field="base-url"] input') as HTMLInputElement;
     expect(input.value).toBe(initial.baseUrl);
@@ -62,16 +62,16 @@ describe('复现面板默认沿用当前设置', () => {
     });
     await act(async () => input.dispatchEvent(new FocusEvent('focusout', { bubbles: true })));
     await render(latest);
-    await click('开始测试');
+    await click('開始測試');
     expect(startReproduction).toHaveBeenLastCalledWith(expect.objectContaining({ ...initial, baseUrl: 'https://custom.example/v1' }), 'background', 60);
   });
   it('本次选中的预设在编辑后使用最新模型，不冻结旧快照', async () => {
-    await click('更换 API');
+    await click('更換 API');
     await act(async () => (host.querySelector('.api-preset-trigger') as HTMLButtonElement).click());
     await click('便宜模型');
     const updated = [{ ...presets[0], config: { ...presets[0].config, model: 'updated-model' } }];
     await render(latest, updated);
-    await click('开始测试');
+    await click('開始測試');
     expect(startReproduction).toHaveBeenLastCalledWith(expect.objectContaining(updated[0].config), 'background', 60);
   });
 

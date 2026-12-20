@@ -223,7 +223,7 @@ export function Live2DMotionTuningPanel({ timeline, time, playing, dirty, error,
           <NumberField key={track.id + '-value-' + index} label="關鍵幀幅度數值" value={frame.value} disabled={valueLocked} onChange={changeValue} onPending={setPendingNumber} />
         </div>
         <div className="motion-tune__field">
-          <span>时间</span>
+          <span>時間</span>
           <TuningRange label="關鍵幀時間" disabled={endpoint} min={firstTime} max={lastTime}
             value={frame.time} onChange={changeTime} />
           <NumberField key={track.id + '-time-' + index} label="關鍵幀時間數值" value={frame.time} disabled={endpoint} unit="秒" onChange={changeTime} onPending={setPendingNumber} />

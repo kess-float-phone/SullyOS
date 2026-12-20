@@ -620,7 +620,7 @@ const DateSession: React.FC<DateSessionProps> = ({
                 blob,
             });
             setVoiceFavoriteSaved(true);
-            addToast('已收藏见面语音', 'success');
+            addToast('已收藏見面語音', 'success');
         } catch (error: any) {
             addToast(error?.message || '收藏失敗，請檢查瀏覽器儲存空間', 'error');
         } finally {
@@ -835,7 +835,7 @@ const DateSession: React.FC<DateSessionProps> = ({
         // Loop
         if (dialogueBatch.length > 0) {
             // Replay
-            addToast('重播对话', 'info');
+            addToast('重播對話', 'info');
             processNextDialogue(dialogueBatch[0], dialogueBatch.slice(1));
             return;
         }
@@ -885,8 +885,8 @@ const DateSession: React.FC<DateSessionProps> = ({
     const handleRerollClick = async () => {
         if (isTyping) return;
         const ok = await requestConfirm({
-            title: '重新生成上一条回复？',
-            message: '将替换当前最后一条回复并重新生成，本次会重新发起一次 API 请求。',
+            title: '重新生成上一條回覆？',
+            message: '將替換當前最後一條回覆並重新生成，本次會重新發起一次 API 請求。',
             confirmText: '重新生成',
             variant: 'warning',
         });
@@ -1468,7 +1468,7 @@ const DateSession: React.FC<DateSessionProps> = ({
                     <button onClick={() => {
                         if (selectedMessage) {
                             const clean = (selectedMessage.content || '').replace(/\[.*?\]/g, '').trim();
-                            navigator.clipboard.writeText(clean).then(() => addToast('已复制', 'success')).catch(() => addToast('複製失敗', 'error'));
+                            navigator.clipboard.writeText(clean).then(() => addToast('已複製', 'success')).catch(() => addToast('複製失敗', 'error'));
                         }
                         setModalType('none');
                     }} className="w-full py-3 bg-slate-50 text-slate-700 font-medium rounded-2xl">複製文字</button>

@@ -353,7 +353,7 @@ const ChibiStudio: React.FC<{ charId: string; onClose: () => void }> = ({ charId
                     },
                 };
             });
-            addToast('三处形象已对齐 ✓', 'success');
+            addToast('三處形象已對齊 ✓', 'success');
         } catch (e: any) {
             addToast(`同步失敗：${e?.message || e}`, 'error');
         }

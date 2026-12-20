@@ -223,7 +223,7 @@ const PerCharAvatarPicker: React.FC = () => {
                                 <input
                                     value={urlDraft}
                                     onChange={(e) => setUrlDraft(e.target.value)}
-                                    placeholder="https://… 图片直链"
+                                    placeholder="https://… 圖片直鏈"
                                     className="flex-1 min-w-0 bg-white border border-slate-200 focus:border-primary/40 rounded-xl px-3 py-2 text-xs text-slate-700 outline-none transition-all placeholder:text-slate-300"
                                 />
                                 <button onClick={applyUrl} className="shrink-0 rounded-xl bg-primary px-3 py-2 text-[11px] font-bold text-white active:scale-95 transition-transform">使用</button>
@@ -240,7 +240,7 @@ const PerCharAvatarPicker: React.FC = () => {
                             </button>
                             {editingOverride && (
                                 <button
-                                    onClick={() => { setOverride(editingChar.id, undefined); setUrlDraft(''); addToast('已恢复整体头像', 'success'); }}
+                                    onClick={() => { setOverride(editingChar.id, undefined); setUrlDraft(''); addToast('已恢復整體頭像', 'success'); }}
                                     className="flex-1 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-[11px] font-bold text-rose-500 active:scale-[0.98] transition-transform">
                                     恢復整體頭像
                                 </button>

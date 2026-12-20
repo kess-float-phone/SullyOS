@@ -10,13 +10,13 @@ import { resolveEffectiveSlot } from '../utils/apiSlots';
 
 const field = 'w-full min-w-0 bg-white border border-slate-200/60 rounded-xl px-3 py-2.5 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary/30';
 const button = 'px-3 py-2.5 rounded-xl text-xs font-bold active:scale-95 transition-transform disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40';
-const statusLabel = { preparing: '准备中', scheduled: '已安排', uncertain: '不确定有没有安排上', failed: '没安排上', cancelled: '已取消' };
-const scenarioLabel = { background: '切到其他应用', locked: '锁屏', closed: '关闭浏览器', foreground: '留在前台' };
-const observations = [['banner', '弹出来了'], ['center-only', '只在通知中心'], ['none', '完全没看到']] as const;
+const statusLabel = { preparing: '準備中', scheduled: '已排程', uncertain: '不確定是否排程成功', failed: '排程失敗', cancelled: '已取消' };
+const scenarioLabel = { background: '切換到其他應用程式', locked: '鎖定螢幕', closed: '關閉瀏覽器', foreground: '停留在前景' };
+const observations = [['banner', '跳出通知了'], ['center-only', '只在通知中心'], ['none', '完全沒看到']] as const;
 // 一条消息从云端到你眼前要走的路，按先后排。
 const stages = [
-  ['fire-start', '云端开始写'], ['llm-output', 'AI 写好了'], ['push-accepted', '推送已发出'],
-  ['sw-received', '手机收到了'], ['notification-resolved', '已请求系统弹通知'], ['page-received', '回到这里收到消息'],
+  ['fire-start', '雲端開始撰寫'], ['llm-output', 'AI 寫好了'], ['push-accepted', '推播已送出'],
+  ['sw-received', '手機收到了'], ['notification-resolved', '已要求系統顯示通知'], ['page-received', '回到這裡收到訊息'],
 ] as const;
 type Report = Awaited<ReturnType<typeof collectReproductionReport>>;
 // 已安排的任务过了这个窗口早就跑完了，再点取消云端只会回「不存在」，本机却被标成已取消。
@@ -45,7 +45,7 @@ export default function AmsgReproductionPanel({ apiConfig, apiPresets }: { apiCo
     return next;
   };
   useEffect(() => {
-    void refreshLocal().catch(() => setNotice('读不到本机的测试记录，请检查浏览器存储是否可用。'));
+    void refreshLocal().catch(() => setNotice('無法讀取本機的測試紀錄，請檢查瀏覽器儲存空間是否可用。'));
     const visible = () => { if (document.visibilityState === 'visible') void refreshLocal().catch(() => {}); };
     document.addEventListener('visibilitychange', visible);
     return () => document.removeEventListener('visibilitychange', visible);
@@ -55,7 +55,7 @@ export default function AmsgReproductionPanel({ apiConfig, apiPresets }: { apiCo
     if (busy) return;
     setBusy(true); setNotice('');
     try { await operation(); }
-    catch (error) { setNotice(error instanceof Error ? error.message : '操作失败，请稍后重试。'); }
+    catch (error) { setNotice(error instanceof Error ? error.message : '操作失敗，請稍後再試。'); }
     finally { setBusy(false); await refreshLocal().catch(() => {}); }
   };
   const collect = async () => {
@@ -65,29 +65,29 @@ export default function AmsgReproductionPanel({ apiConfig, apiPresets }: { apiCo
     return next;
   };
 
-  return <section aria-label="测试推送" className="space-y-5 text-sm text-slate-700 leading-relaxed">
+  return <section aria-label="測試推播" className="space-y-5 text-sm text-slate-700 leading-relaxed">
     <p className="text-xs text-slate-500 text-center">让 AI 真的发一条测试消息，看看它卡在哪一步。不会进聊天，也不会进记忆。</p>
 
     <fieldset disabled={busy} className="min-w-0 space-y-3 disabled:opacity-60">
       <div className="rounded-3xl bg-slate-50 p-4">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-xs font-bold text-slate-700">{apiOverride ? '本次测试使用单独选择的 API' : '用设置里的 API'}</p>
+            <p className="text-xs font-bold text-slate-700">{apiOverride ? '本次測試使用另外選擇的 API' : '使用設定中的 API'}</p>
             <p className="mt-0.5 text-xs text-slate-400 break-all">{describeDialogueApi(api)}</p>
           </div>
           <button type="button" aria-expanded={editingApi} onClick={() => setEditingApi(value => !value)} className="shrink-0 text-xs font-bold text-primary py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 rounded-lg">
-            {editingApi ? '收起配置' : '更换 API'}
+            {editingApi ? '收合設定' : '更換 API'}
           </button>
         </div>
-        {apiOverride && <button type="button" onClick={() => { setApiOverride(null); }} className="mt-2 text-xs text-primary font-medium">恢复使用当前配置</button>}
+        {apiOverride && <button type="button" onClick={() => { setApiOverride(null); }} className="mt-2 text-xs text-primary font-medium">恢復使用目前設定</button>}
         {editingApi && <div className="mt-3 space-y-3 border-t border-slate-200/60 pt-3">
           <ApiSlotEditor
             slotName="测试推送"
             value={apiOverride}
             onCommit={next => setApiOverride(next ?? null)}
-            followButtonLabel="恢复使用当前配置"
-            followSummary={`跟随全局 API：${describeDialogueApi(resolveEffectiveSlot(pickDialogueApi(apiConfig), apiPresets))}`}
-            helperText="默认跟随全局 API。在这里切换只用于本次测试；编辑预设会同时更新所有使用它的位置。"
+            followButtonLabel="恢復使用目前設定"
+            followSummary={`跟隨全域 API：${describeDialogueApi(resolveEffectiveSlot(pickDialogueApi(apiConfig), apiPresets))}`}
+            helperText="預設跟隨全域 API。在這裡切換只用於本次測試；編輯預設組合會同時更新所有使用它的位置。"
             meta={{ appId: 'settings', appName: '测试推送' }}
           />
         </div>}
@@ -95,18 +95,18 @@ export default function AmsgReproductionPanel({ apiConfig, apiPresets }: { apiCo
 
       <details className="group rounded-3xl bg-slate-50 px-4">
         <summary className="cursor-pointer flex items-center justify-between gap-3 text-xs list-none py-3">
-          <span className="text-slate-600">{delay / 60} 分钟后发，期间{scenarioLabel[scenario]}</span>
-          <span className="text-primary font-bold">调整</span>
+          <span className="text-slate-600">{delay / 60} 分鐘後傳送，期間{scenarioLabel[scenario]}</span>
+          <span className="text-primary font-bold">調整</span>
         </summary>
         <div className="grid gap-3 pb-4">
-          <label className="block space-y-1.5"><span className="text-xs text-slate-500">等消息的时候你打算</span>
+          <label className="block space-y-1.5"><span className="text-xs text-slate-500">等訊息的時候你打算</span>
             <select className={field} value={scenario} onChange={event => setScenario(event.target.value as NonNullable<DiagnosticRun['scenario']>)}>
               {Object.entries(scenarioLabel).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
             </select>
           </label>
-          <label className="block space-y-1.5"><span className="text-xs text-slate-500">多久后发</span>
+          <label className="block space-y-1.5"><span className="text-xs text-slate-500">多久後傳送</span>
             <select className={field} value={delay} onChange={event => setDelay(Number(event.target.value))}>
-              <option value={60}>1 分钟后</option><option value={120}>2 分钟后</option><option value={300}>5 分钟后</option>
+              <option value={60}>1 分鐘後</option><option value={120}>2 分鐘後</option><option value={300}>5 分鐘後</option>
             </select>
           </label>
         </div>
@@ -115,21 +115,21 @@ export default function AmsgReproductionPanel({ apiConfig, apiPresets }: { apiCo
       <button type="button" className="w-full py-3 bg-primary text-white font-bold rounded-2xl active:scale-95 transition-transform disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2" onClick={() => void perform(async () => {
         const run = await startReproduction(api, scenario, delay);
         setSelected(run.runId); setReport(null);
-        setNotice(`安排好了，${new Date(run.dueAt).toLocaleTimeString('zh-CN', { hour12: false, hour: '2-digit', minute: '2-digit' })} 发。现在就去${scenarioLabel[scenario]}，等两三分钟留意通知，再回来告诉我们看到了什么。`);
-      })}>{busy ? '处理中…' : '开始测试'}</button>
-      <p className="text-[11px] text-slate-400 text-center">会用掉一点所选 API 的额度，最多输出 512 tokens。</p>
+        setNotice(`排程好了，${new Date(run.dueAt).toLocaleTimeString('zh-CN', { hour12: false, hour: '2-digit', minute: '2-digit' })} 傳送。現在就去${scenarioLabel[scenario]}，接下來兩三分鐘留意通知，再回來告訴我們看到了什麼。`);
+      })}>{busy ? '處理中…' : '開始測試'}</button>
+      <p className="text-[11px] text-slate-400 text-center">會用掉一些所選 API 的額度，最多輸出 512 tokens。</p>
     </fieldset>
 
     {notice && <p role="status" className="rounded-2xl bg-primary/5 px-4 py-3 text-xs text-slate-600 whitespace-pre-wrap">{notice}</p>}
 
     {current && <div className="space-y-4 border-t border-slate-100 pt-5">
       <div className="flex items-center justify-between gap-3">
-        <span className="text-xs font-bold text-slate-700">这次测试</span>
-        <select aria-label="测试记录" className="min-w-0 max-w-[65%] bg-transparent text-right text-xs text-slate-400 focus:outline-none" value={current.runId} onChange={event => { setSelected(event.target.value); setReport(null); }}>
+        <span className="text-xs font-bold text-slate-700">這次測試</span>
+        <select aria-label="測試紀錄" className="min-w-0 max-w-[65%] bg-transparent text-right text-xs text-slate-400 focus:outline-none" value={current.runId} onChange={event => { setSelected(event.target.value); setReport(null); }}>
           {runs.map(run => <option key={run.runId} value={run.runId}>{new Date(run.createdAt).toLocaleString('zh-CN', { hour12: false, month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })} {statusLabel[run.status]}</option>)}
         </select>
       </div>
-      {current.status === 'uncertain' && <p className="text-xs text-amber-600">云端可能已经收下了这次测试。先看进度或取消，别重新开始，免得重复扣额度。</p>}
+      {current.status === 'uncertain' && <p className="text-xs text-amber-600">雲端可能已經收到這次測試。請先查看進度或取消，不要重新開始，以免重複扣額度。</p>}
 
       <div className="rounded-3xl bg-slate-50 p-4">
         {shownReport ? <>
@@ -144,12 +144,12 @@ export default function AmsgReproductionPanel({ apiConfig, apiPresets }: { apiCo
               </li>;
             })}
           </ol>
-          {Object.values(shownReport.collection).some(value => value === 'rejected') && <p className="mt-3 text-xs text-amber-600">有几处记录没拿到，已有的部分照样能导出。</p>}
-        </> : <p className="text-xs text-slate-400 text-center">到点后点「查看进度」，看消息走到了哪一步。</p>}
+          {Object.values(shownReport.collection).some(value => value === 'rejected') && <p className="mt-3 text-xs text-amber-600">有幾項紀錄沒取得，已有的部分仍可匯出。</p>}
+        </> : <p className="text-xs text-slate-400 text-center">時間到後點「查看進度」，看訊息走到哪一步。</p>}
       </div>
 
       <div className="space-y-2">
-        <p className="text-xs text-slate-500">你看到通知了吗？</p>
+        <p className="text-xs text-slate-500">你看到通知了嗎？</p>
         <div className="grid grid-cols-3 gap-2">
           {observations.map(([value, label]) => {
             const chosen = current.observation === value;
@@ -162,20 +162,20 @@ export default function AmsgReproductionPanel({ apiConfig, apiPresets }: { apiCo
         <button disabled={busy} type="button" className={`${button} flex-1 bg-primary/10 text-primary`} onClick={() => void perform(async () => {
           const result = await collect(); if (!result) return;
           const outcome = await shareOrDownloadBlob({ blob: new Blob([JSON.stringify(result, null, 2)], { type: 'application/json' }), fileName: `sullyos_amsg2_reproduction_${current.runId}.json` });
-          setNotice(outcome === 'cancelled' ? '已取消导出。' : '诊断报告已导出，发给开发者就行。');
-        })}>导出诊断报告</button>
-        <button disabled={busy} type="button" className={`${button} bg-slate-100 text-slate-600`} onClick={() => void perform(async () => { await collect(); })}>查看进度</button>
+          setNotice(outcome === 'cancelled' ? '已取消匯出。' : '診斷報告已匯出，傳給開發者即可。');
+        })}>匯出診斷報告</button>
+        <button disabled={busy} type="button" className={`${button} bg-slate-100 text-slate-600`} onClick={() => void perform(async () => { await collect(); })}>查看進度</button>
         {cancellable(current) && <button disabled={busy} type="button" className={`${button} bg-slate-100 text-slate-600`} onClick={() => void perform(async () => {
           await ActiveMsgClient.cancelTask(current.taskUuid || current.runId);
           await updateDiagnosticRun(current.runId, { status: 'cancelled' });
-          setNotice('已取消。如果推送已经发出，测试消息仍可能到达。');
+          setNotice('已取消。如果推播已經送出，測試訊息仍可能送達。');
         })}>取消</button>}
       </div>
 
-      {!!current.messages?.length && <details className="text-xs text-slate-500"><summary className="cursor-pointer py-1">收到的测试消息（{current.messages.length} 段）</summary>{current.messages.map(message => <p className="mt-2 whitespace-pre-wrap text-slate-700" key={message.messageId}>{message.text}</p>)}</details>}
-      <details className="text-xs text-slate-400"><summary className="cursor-pointer py-1">报告里有什么</summary>
-        <p className="mt-2">报告包含设备环境、测试用的模型、测试消息和每一步的记录，不含 API Key、完整订阅地址或平时的聊天内容。云端记录保留 7 天，本机保留最近 10 次。「已请求系统弹通知」不代表系统真的弹了，以你看到的为准。</p>
-        <p className="mt-2 break-all">{current.api.host} · {current.api.model}<br />测试编号：{current.runId}</p>
+      {!!current.messages?.length && <details className="text-xs text-slate-500"><summary className="cursor-pointer py-1">收到的測試訊息（{current.messages.length} 段）</summary>{current.messages.map(message => <p className="mt-2 whitespace-pre-wrap text-slate-700" key={message.messageId}>{message.text}</p>)}</details>}
+      <details className="text-xs text-slate-400"><summary className="cursor-pointer py-1">報告裡有什麼</summary>
+        <p className="mt-2">報告包含裝置環境、測試用的模型、測試訊息和每一步的紀錄，不含 API Key、完整訂閱網址或平時的聊天內容。雲端紀錄保留 7 天，本機保留最近 10 次。「已要求系統顯示通知」不代表系統真的顯示了，以你看到的為準。</p>
+        <p className="mt-2 break-all">{current.api.host} · {current.api.model}<br />測試編號：{current.runId}</p>
       </details>
     </div>}
   </section>;

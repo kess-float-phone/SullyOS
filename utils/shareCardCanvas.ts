@@ -11,7 +11,7 @@ export function renderShareCard(design: CardDesign, image?: HTMLImageElement | n
     canvas.width = wide ? 1440 : 1080;
     canvas.height = wide ? 960 : 1440;
     const ctx = canvas.getContext('2d');
-    if (!ctx) throw new Error('当前设备无法生成图片');
+    if (!ctx) throw new Error('目前裝置無法產生圖片');
     const w = canvas.width, h = canvas.height;
     const ink = poster ? '#fffdf9' : '#292b32';
     const muted = poster ? '#d4d0d9' : '#686670';
@@ -80,8 +80,8 @@ export function loadCardImage(url: string): Promise<HTMLImageElement> {
     return new Promise((resolve, reject) => {
         const image = new Image();
         image.onload = () => { clearTimeout(timer); resolve(image); };
-        image.onerror = () => { clearTimeout(timer); reject(new Error('预览图无法读取，请换一张图片')); };
-        const timer = setTimeout(() => { image.src = ''; reject(new Error('预览图读取超时，请重新上传')); }, 15000);
+        image.onerror = () => { clearTimeout(timer); reject(new Error('無法讀取預覽圖，請換一張圖片')); };
+        const timer = setTimeout(() => { image.src = ''; reject(new Error('預覽圖讀取逾時，請重新上傳')); }, 15000);
         image.src = url;
     });
 }

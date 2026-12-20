@@ -38,9 +38,9 @@ const CreatorPartsUploader: React.FC<{ onClose: () => void }> = ({ onClose }) =>
             const result = await parseCreatorPsd(await f.arrayBuffer());
             setPsdParts(result.parts);
             setPsdWarnings(result.warnings);
-            if (!result.parts.length) addToast('没解析出部件，看看「命名规则」里的结构要求', 'error');
+            if (!result.parts.length) addToast('沒解析出部件，請查看「命名規則」裡的結構要求', 'error');
         } catch (err) {
-            addToast('PSD 解析失败：' + String((err as Error)?.message || err), 'error');
+            addToast('PSD 解析失敗：' + String((err as Error)?.message || err), 'error');
         } finally {
             setPsdParsing(false);
             if (psdRef.current) psdRef.current.value = '';
@@ -52,8 +52,8 @@ const CreatorPartsUploader: React.FC<{ onClose: () => void }> = ({ onClose }) =>
 
     const savePsdParts = async () => {
         const ready = psdParts.filter(p => p.categoryKey);
-        if (!ready.length) { addToast('先给每个部件选好类目', 'error'); return; }
-        if (ready.length < psdParts.length) { addToast('还有部件没选类目', 'error'); return; }
+        if (!ready.length) { addToast('請先為每個部件選擇分類', 'error'); return; }
+        if (ready.length < psdParts.length) { addToast('還有部件未選擇分類', 'error'); return; }
         setBusy(true);
         try {
             for (const p of ready) {
@@ -70,9 +70,9 @@ const CreatorPartsUploader: React.FC<{ onClose: () => void }> = ({ onClose }) =>
             }
             setPsdParts([]); setPsdWarnings([]);
             await load();
-            addToast(`已加入 ${ready.length} 个部件，进捏人器就能用啦`, 'success');
+            addToast(`已加入 ${ready.length} 個部件，進捏人器就能用囉`, 'success');
         } catch (e) {
-            addToast('保存失败：' + String((e as Error)?.message || e), 'error');
+            addToast('儲存失敗：' + String((e as Error)?.message || e), 'error');
         } finally {
             setBusy(false);
         }
@@ -87,7 +87,7 @@ const CreatorPartsUploader: React.FC<{ onClose: () => void }> = ({ onClose }) =>
         });
         if (!ok) return;
         try { await DB.deleteCustomCreatorPart(part.id); await load(); addToast('已刪除', 'success'); }
-        catch (e) { addToast('删除失败：' + String((e as Error)?.message || e), 'error'); }
+        catch (e) { addToast('刪除失敗：' + String((e as Error)?.message || e), 'error'); }
     };
 
     // 按类目分组展示已有部件
