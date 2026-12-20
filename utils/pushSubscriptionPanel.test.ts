@@ -58,7 +58,7 @@ describe('通知状态按实际通道展示', () => {
     expect(host.textContent).toContain('已登記（就是這台裝置）');
     expect(host.querySelector('.text-rose-600')).toBeNull();
     expect(host.textContent).not.toContain('重置訂閱');
-    await click('打開設定與通知測試');
+    await click('開啟設定與通知測試');
     expect(onOpenSettings).toHaveBeenCalledOnce();
     expect(mock.reset).not.toHaveBeenCalled();
   });
