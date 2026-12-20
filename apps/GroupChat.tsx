@@ -575,6 +575,7 @@ const GroupChat: React.FC<{ onExitRoom?: () => void }> = ({ onExitRoom }) => {
         if (intent.resourceId && !target) addToast('這個群聊已不存在，請重新設定槽位', 'error');
         // 合併列表的刪除入口只導到這裡；清空與解散仍由群設定裡的按鈕各自確認。
         if (target && intent.entryId === 'settings') showGroupSettings(target);
+        setOpenedForSettings(!!target && intent.entryId === 'settings');
     });
     const [messages, setMessages] = useState<Message[]>([]);
     const [totalMsgCount, setTotalMsgCount] = useState(0);
@@ -699,12 +700,7 @@ const GroupChat: React.FC<{ onExitRoom?: () => void }> = ({ onExitRoom }) => {
         }
     }, [activeGroup]);
 
-    // 群未讀：畫面載入到哪一條就讀到哪一條。切群瞬間 messages 可能還是上一群的，只認本群的訊息。
-    useEffect(() => {
-        if (view !== 'chat' || !activeGroup) return;
-        const lastId = messages.reduce((max, m) => m.groupId === activeGroup.id && m.id > max ? m.id : max, 0);
-        if (lastId > 0) markGroupRead(activeGroup.id, lastId);
-    }, [messages, view, activeGroup?.id]);
+    const setOpenedForSettings = useGroupReadMark(view === 'chat' ? activeGroup?.id : undefined, messages, modalType === 'settings');
 
     // Auto Scroll
     useLayoutEffect(() => {
@@ -2646,5 +2642,6 @@ ${memberTimeline || '(暂无互动记录)'}
 
 export default GroupChat;
 import { useAppShortcut } from '../utils/appShortcutLaunch';
-import { GROUP_MESSAGES_CHANGED, markGroupRead } from '../utils/groupUnread';
+import { GROUP_MESSAGES_CHANGED } from '../utils/groupUnread';
+import { useGroupReadMark } from '../hooks/useGroupReadMark';
 import { AppID as ShortcutAppID } from '../types';

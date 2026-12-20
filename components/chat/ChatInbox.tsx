@@ -1,5 +1,5 @@
 /** 私聊與群聊合併列表。外觀沿用群聊列表；只讀每段對話最新一條可顯示的訊息。 */
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useOS } from '../../context/OSContext';
 import { AppID, type Message } from '../../types';
 import { DB } from '../../utils/db';
@@ -38,10 +38,11 @@ const RowAvatar: React.FC<{ value?: string; name: string }> = ({ value, name }) 
     return <span aria-hidden="true" className="w-full h-full flex items-center justify-center font-bold text-slate-500">{Array.from(name.trim())[0] || ''}</span>;
 };
 
-type Latest =Record<string, Message | undefined>;
+/** 有鍵但值為 undefined：已知沒有可預覽的訊息；沒有鍵：還沒讀成功過。 */
+type Latest = Record<string, Message | undefined>;
 
 const ChatInbox: React.FC = () => {
-    const { characters, groups, userProfile, unreadMessages, lastMsgTimestamp, openApp, closeApp, setActiveCharacterId, realtimeConfig } = useOS();
+    const { characters, groups, userProfile, unreadMessages, clearUnread, lastMsgTimestamp, openApp, closeApp, setActiveCharacterId, realtimeConfig } = useOS();
     const locks = useAppLocks();
     const reducedBlur = useReducedBlur();
     const [latest, setLatest] = useState<Latest | null>(null);
@@ -49,6 +50,10 @@ const ChatInbox: React.FC = () => {
     const [pins, setPins] = useState(readChatPins);
     const [cleanupId, setCleanupId] = useState<string | null>(null);
     const [cleanedCount, setCleanedCount] = useState(0);
+    // 連續通知會讓多次重讀重疊；只採用最後一次，較慢的舊結果不得蓋掉新的。清理完成時也會推進，作廢刪除前的讀取。
+    const latestRun = useRef(0);
+    /** 清理過、還沒重讀成功的角色：確認對話已空才清掉舊未讀。 */
+    const cleanedIds = useRef(new Set<string>());
     const { requestConfirm, confirmDialog } = useConfirmDialog();
     const idsKey = JSON.stringify([characters.map(c => c.id), groups.map(g => g.id)]);
 
@@ -72,10 +77,8 @@ const ChatInbox: React.FC = () => {
                 return null;
             }
         };
-        // 連續通知會讓多次重讀重疊；只採用最後一次，較慢的舊結果不得蓋掉新的。
-        let latestRun = 0;
         const refresh = async () => {
-            const run = ++latestRun;
+            const run = ++latestRun.current;
             await ensureGroupReadBaselines(groupIds);
             const [entries, unread] = await Promise.all([
                 Promise.all([
@@ -84,7 +87,13 @@ const ChatInbox: React.FC = () => {
                 ]),
                 Promise.all(groupIds.map(readUnread)),
             ]);
-            if (cancelled || run !== latestRun) return;
+            if (cancelled || run !== latestRun.current) return;
+            for (const id of [...cleanedIds.current]) {
+                const entry = entries.find(item => item?.[0] === `c:${id}`);
+                if (!entry) continue; // 重讀失敗：留到下次成功再判斷。
+                cleanedIds.current.delete(id);
+                if (!entry[1]) clearUnread(id);
+            }
             setLatest(previous => ({ ...previous, ...Object.fromEntries(entries.filter(entry => entry !== null)) }));
             setGroupUnread(previous => ({ ...previous, ...Object.fromEntries(unread.filter(entry => entry !== null)) }));
         };
@@ -97,7 +106,7 @@ const ChatInbox: React.FC = () => {
             window.removeEventListener('focus', refresh);
             window.removeEventListener(GROUP_MESSAGES_CHANGED, refresh);
         };
-    }, [idsKey, lastMsgTimestamp, cleanedCount]);
+    }, [idsKey, lastMsgTimestamp, cleanedCount, clearUnread]);
 
     const open = (appId: AppID.Chat | AppID.GroupChat, id: string, entryId?: 'settings') => {
         launchNavigationShortcut(appId === AppID.Chat ? { appId, characterId: id } : { appId, resourceId: id, entryId }, {
@@ -145,7 +154,8 @@ const ChatInbox: React.FC = () => {
             return {
                 key: `c:${c.id}`, name: c.name, avatar: c.avatar, members: [] as typeof characters, round: 'rounded-full', message,
                 text: locked ? '已上鎖' : message ? previewText(message) : '',
-                unread: unreadMessages[c.id] || 0,
+                // 已知沒有訊息的對話不顯示舊未讀；還沒讀成功過的照常顯示。
+                unread: !message && `c:${c.id}` in latest ? 0 : unreadMessages[c.id] || 0,
                 onClick: () => open(AppID.Chat, c.id),
                 locked, deleteLabel: `清理 ${c.name} 的聊天記錄`,
                 onDelete: () => cleanPrivate(c.id, c.name),
@@ -237,7 +247,15 @@ const ChatInbox: React.FC = () => {
                 key={cleanupCharacter.id}
                 character={cleanupCharacter}
                 onClose={() => setCleanupId(null)}
-                onDeleted={() => {
+                onDeleted={plan => {
+                    // 先同步作廢進行中的讀取並拿掉已刪的預覽，重讀失敗也不會再露出；沒被刪到的最新一條照留。
+                    const key = `c:${plan.charId}`;
+                    latestRun.current += 1;
+                    cleanedIds.current.add(plan.charId);
+                    setLatest(previous => {
+                        const shown = previous?.[key];
+                        return shown && !plan.ids.includes(shown.id) ? previous : { ...previous, [key]: undefined };
+                    });
                     trackEvent('清空聊天记录');
                     // 同 Chat.tsx：雲端快照裡也有剛刪掉的原文，要一併作廢。
                     markAmsgStateDirty({ char: cleanupCharacter, userProfile, groups, realtimeConfig }, 'invalidate');

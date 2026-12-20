@@ -12,6 +12,7 @@ import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import PhoneShell from '../components/PhoneShell';
 import { AppID } from '../types';
 import { CHAT_CLEANUP_CONFIRMATION } from './chatHistoryCleanup';
+import { isChatPreviewMessage } from './chatMessageVisibility';
 import { DB, openDB } from './db';
 import { isBrowserBackGuardState } from './browserBackGuard';
 import { handleLocalBack } from './localBackHandlers';
@@ -825,8 +826,106 @@ it('真正的 GroupChat 接住設定入口，列表不直接呼叫刪除', () =>
     expect(source('components/chat/ChatInbox.tsx')).not.toMatch(/DB\.(delete|clear)|deleteGroup|deleteCharacter/);
 });
 
+// 已讀推進本身的行為測試在 groupReadMark.test.ts。
 it('真正的 GroupChat 以畫面上本群的訊息推進已讀，並在重讀後通知列表', () => {
     const source = readFileSync(resolve(process.cwd(), 'apps/GroupChat.tsx'), 'utf8');
-    expect(source).toMatch(/if \(view !== 'chat' \|\| !activeGroup\) return;[\s\S]{0,200}m\.groupId === activeGroup\.id[\s\S]{0,120}markGroupRead\(activeGroup\.id, lastId\)/);
+    expect(source).toContain("useGroupReadMark(view === 'chat' ? activeGroup?.id : undefined, messages, modalType === 'settings')");
+    expect(source).toContain("setOpenedForSettings(!!target && intent.entryId === 'settings')");
     expect(source).toContain('window.dispatchEvent(new Event(GROUP_MESSAGES_CHANGED))');
+});
+
+// ── 清理後的預覽與未讀 ──
+
+const settle = () => act(() => new Promise<void>(done => setTimeout(done, 50)));
+const badgeOf = (name: string) => rowOf(name).querySelector('.bg-red-500')?.textContent ?? '';
+const setUnread = (unreadMessages: Record<string, number>) => os.set({
+    unreadMessages,
+    clearUnread: (id: string) => {
+        const { [id]: _removed, ...rest } = os.get().unreadMessages;
+        os.set({ unreadMessages: rest });
+    },
+});
+/** 已選好起點與終點後，走完兩次確認。 */
+async function confirmCleanup(count: number) {
+    await press('預覽清理範圍');
+    await press('繼續第二次確認');
+    const input = host.querySelector<HTMLInputElement>('[aria-label="永久刪除確認文字"]')!;
+    await act(async () => {
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, CHAT_CLEANUP_CONFIRMATION);
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await press(`永久刪除 ${count} 則`);
+    await waitForText('清理完成');
+    await press('關閉');
+}
+
+it('全部清空：刪除前的讀取不回寫、重讀失敗也不露出已刪內容與舊未讀，讀成功後才清掉未讀', async () => {
+    const { a, b } = await seedDeletion('stale');
+    setUnread({ [a]: 3, [b]: 2 });
+    await tapChatIcon();
+    await waitForText('刪甲最後一句');
+    expect([badgeOf('刪甲'), badgeOf('刪乙')]).toEqual(['3', '2']);
+
+    // 第一次重讀拿到刪除前的結果後卡住；之後刪甲的重讀一律失敗。
+    const load = DB.getRecentMessagesWithCount;
+    let release!: () => void;
+    const gate = new Promise<void>(done => { release = done; });
+    let held = false;
+    let failures = 0;
+    let failing = true;
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    vi.spyOn(DB, 'getRecentMessagesWithCount').mockImplementation(async (...args) => {
+        if (args[0] !== a || args[2] !== isChatPreviewMessage || !failing) return load(...args);
+        if (held) { failures += 1; throw new Error('讀取失敗'); }
+        held = true;
+        const result = await load(...args);
+        await gate;
+        return result;
+    });
+    try {
+        await act(async () => { window.dispatchEvent(new Event('focus')); });
+        await vi.waitFor(() => expect(held).toBe(true));
+        // 在 onDeleted 執行途中放行，舊結果會搶在重新渲染前回來。
+        markDirty.mockImplementationOnce(() => release());
+
+        await press('清理 刪甲 的聊天記錄');
+        await press('選擇清理範圍');
+        await press('從最早一則開始');
+        await press('選到最新一則');
+        await confirmCleanup(2);
+    } finally {
+        release();
+    }
+    await settle();
+    expect(failures).toBeGreaterThan(0);
+    expect(rowOf('刪甲').textContent).not.toContain('刪甲最後一句');
+    expect([badgeOf('刪甲'), badgeOf('刪乙')]).toEqual(['', '2']);
+    // 還沒確認對話已空，未讀資料先不動。
+    expect(os.get().unreadMessages).toEqual({ [a]: 3, [b]: 2 });
+
+    failing = false;
+    await act(async () => { window.dispatchEvent(new Event('focus')); });
+    await vi.waitFor(async () => {
+        await settle();
+        expect(os.get().unreadMessages).toEqual({ [b]: 2 });
+    });
+    expect(rowOf('刪甲').textContent).not.toContain('刪甲最後一句');
+});
+
+it('部分清理：沒刪到的最新預覽與所有未讀都保留', async () => {
+    const { a, b } = await seedDeletion('partial');
+    setUnread({ [a]: 3, [b]: 2 });
+    await tapChatIcon();
+    await waitForText('刪甲最後一句');
+
+    await press('清理 刪甲 的聊天記錄');
+    await press('選擇清理範圍');
+    await press('從最早一則開始');
+    await press('設為終點'); // 第一列就是最早一則
+    await confirmCleanup(1);
+    await settle();
+
+    expect(rowOf('刪甲').textContent).toContain('刪甲最後一句');
+    expect([badgeOf('刪甲'), badgeOf('刪乙')]).toEqual(['3', '2']);
+    expect(os.get().unreadMessages).toEqual({ [a]: 3, [b]: 2 });
 });
