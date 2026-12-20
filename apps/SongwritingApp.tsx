@@ -923,9 +923,9 @@ const SongwritingApp: React.FC = () => {
                 const raw = data.choices?.[0]?.message?.content?.trim() || '';
                 generated = extractGeneratedLyricLine(raw);
             }
-            if (!generated) throw new Error(`${collaborator.name} 连续两次没有返回完整歌词，已拦截异常内容，请再试一次`);
+            if (!generated) throw new Error(`${collaborator.name} 連續兩次沒有回傳完整歌詞，已攔截異常內容，請再試一次`);
             await saveNotebookLine(slot, generated, collaborator.id);
-            addToast(existing ? `第 ${slot.index + 1} 句已刷新` : `第 ${slot.index + 1} 句已生成`, 'success');
+            addToast(existing ? `第 ${slot.index + 1} 句已更新` : `第 ${slot.index + 1} 句已生成`, 'success');
         } catch (error: any) {
             addToast(`生成失敗: ${error?.message || error}`, 'error');
         } finally {
@@ -961,7 +961,7 @@ const SongwritingApp: React.FC = () => {
 
         setIsCompleting(true);
         setShowPreviewModal(true);
-        setCompletionReview('正在等搭档写评语...');
+        setCompletionReview('正在等搭檔寫評語...');
         trackEvent('完成乐谱并让搭档点评');
 
         try {
@@ -998,10 +998,10 @@ const SongwritingApp: React.FC = () => {
                 const data = await safeResponseJson(response);
                 setCompletionReview(data.choices[0].message.content.trim());
             } else {
-                setCompletionReview('(评价生成失败，但不影响保存)');
+                setCompletionReview('(評語生成失敗，但不影響儲存)');
             }
         } catch {
-            setCompletionReview('(网络错误，但不影响保存)');
+            setCompletionReview('(網路錯誤，但不影響儲存)');
         } finally {
             setIsCompleting(false);
         }
@@ -1198,7 +1198,7 @@ const SongwritingApp: React.FC = () => {
 
         // Cooldown gate — protects sfworker / MiniMax RPM
         if (cooldownSecsLeft > 0) {
-            addToast(`冷却中，再等 ${cooldownSecsLeft}s`, 'info');
+            addToast(`冷卻中，再等 ${cooldownSecsLeft}s`, 'info');
             return;
         }
 
@@ -1216,20 +1216,20 @@ const SongwritingApp: React.FC = () => {
 
         setIsGeneratingAudio(true);
         setAudioError(null);
-        setAudioGenStatus('排队中…');
+        setAudioGenStatus('排隊中…');
         const ctrl = new AbortController();
         audioAbortRef.current = ctrl;
 
         // Push regen state to MusicContext so MusicApp / MiniPlayer also show progress
         const localId = localSongIdFor(activeSong.id);
         const wasInAlbumBefore = localAlbumSongs.some(s => s.id === localId);
-        markRegenerating(localId, '排队中…');
+        markRegenerating(localId, '排隊中…');
 
         const statusMap: Record<string, string> = {
-            resolving: '查询模型版本…',
-            starting: '模型冷启动中…',
+            resolving: '查詢模型版本…',
+            starting: '模型冷啟動中…',
             processing: '生成中…',
-            downloading: '下载音频…',
+            downloading: '下載音訊…',
             done: '完成',
             cached: '用上次生成的版本',
         };
@@ -1404,7 +1404,7 @@ const SongwritingApp: React.FC = () => {
     const handleConfirmAndGenerate = async () => {
         if (!activeSong) return;
         if (cooldownSecsLeft > 0) {
-            addToast(`冷却中，再等 ${cooldownSecsLeft}s`, 'info');
+            addToast(`冷卻中，再等 ${cooldownSecsLeft}s`, 'info');
             return;
         }
         const tags = promptDraft.trim();
@@ -2384,9 +2384,9 @@ const SongwritingApp: React.FC = () => {
                         <div className="rounded-2xl p-4 shizuku-glass" style={{ border: `1px solid ${MusicC.faint}40` }}>
                             <div className="grid grid-cols-3 gap-3">
                                 {([
-                                    { label: '起点色', color: customCoverFrom, position: 'from' },
-                                    { label: '中间色', color: customCoverVia, position: 'via' },
-                                    { label: '终点色', color: customCoverTo,  position: 'to'   }
+                                    { label: '起點色', color: customCoverFrom, position: 'from' },
+                                    { label: '中間色', color: customCoverVia, position: 'via' },
+                                    { label: '終點色', color: customCoverTo,  position: 'to'   }
                                 ] as const).map(item => (
                                     <label key={item.label} className="space-y-1.5">
                                         <span className="block text-[10px]" style={{ color: MusicC.muted }}>{item.label}</span>
@@ -3032,9 +3032,9 @@ const SongwritingApp: React.FC = () => {
                             </div>
                             {(() => {
                                 const opts: { id: MusicProvider; title: string; sub: string; available: boolean; needs: string }[] = [
-                                    { id: 'minimax-free', title: 'MiniMax 免费', sub: '不花钱 · 完整长歌', available: hasMiniMaxKey, needs: 'MiniMax Key' },
-                                    { id: 'minimax-paid', title: 'MiniMax 付费', sub: 'Token Plan · 完整长歌', available: hasMiniMaxKey, needs: 'MiniMax Key' },
-                                    { id: 'ace-step',     title: 'ACE-Step',       sub: '~$0.015 · 完整长歌', available: hasReplicateKey, needs: 'Replicate Token' },
+                                    { id: 'minimax-free', title: 'MiniMax 免費', sub: '不花錢 · 完整長歌', available: hasMiniMaxKey, needs: 'MiniMax Key' },
+                                    { id: 'minimax-paid', title: 'MiniMax 付費', sub: 'Token Plan · 完整長歌', available: hasMiniMaxKey, needs: 'MiniMax Key' },
+                                    { id: 'ace-step',     title: 'ACE-Step',       sub: '~$0.015 · 完整長歌', available: hasReplicateKey, needs: 'Replicate Token' },
                                 ];
                                 return (
                                     <div className="grid grid-cols-3 gap-1.5">
@@ -3193,7 +3193,7 @@ const SongwritingApp: React.FC = () => {
                                 onChange={(e) => setPromptDraft(e.target.value)}
                                 placeholder={provider === 'ace-step'
                                     ? 'female vocal, breathy, dreamy pop, soft piano, 75 bpm, c minor'
-                                    : '女声, 气声, 梦幻流行, 钢琴轻柔, 黑胶噪点, 75bpm, c 小调'}
+                                    : '女聲, 氣聲, 夢幻流行, 鋼琴輕柔, 黑膠噪點, 75bpm, c 小調'}
                                 rows={3}
                                 className="w-full rounded-xl px-3 py-2 text-[12px] font-mono focus:outline-none transition-colors resize-none"
                                 style={{
@@ -3268,20 +3268,20 @@ const SongwritingApp: React.FC = () => {
         const filledCount = notebookSlots.filter(slot => !!lineAtSlot(activeSong, slot.index)?.content.trim()).length;
         const discussionSuggestions = filledCount === 0
             ? [
-                '先聊聊这首歌最想留下的一个画面',
-                '一起定下叙述者是谁、在对谁说话',
-                '这首歌的情绪应该从哪里走到哪里',
+                '先聊聊這首歌最想留下的一個畫面',
+                '一起定下敘述者是誰、在對誰說話',
+                '這首歌的情緒應該從哪裡走到哪裡',
             ]
             : [
                 '目前哪一句最像整首歌的核心',
-                '副歌的 Hook 够不够集中、好记',
-                '主歌有没有真的推进人物或事件',
-                '相邻几句的字数和呼吸是否顺口',
-                '现在的意象有没有跑出同一个世界',
-                `当前${SECTION_LABELS[currentSection]?.label || '段落'}应该承担什么作用`,
+                '副歌的 Hook 夠不夠集中、好記',
+                '主歌有沒有真的推進人物或事件',
+                '相鄰幾句的字數和呼吸是否順口',
+                '現在的意象有沒有跑出同一個世界',
+                `目前的${songwritingDisplayTw(SECTION_LABELS[currentSection]?.label) || '段落'}應該承擔什麼作用`,
                 coWritingStyle.id === 'adaptive'
-                    ? '这首歌更适合往哪一种写法继续'
-                    : `这几句是否真的符合「${coWritingStyle.shortLabel}」的写法`,
+                    ? '這首歌更適合往哪一種寫法繼續'
+                    : `這幾句是否真的符合「${songwritingDisplayTw(coWritingStyle.shortLabel)}」的寫法`,
             ];
         const discussionPlaceholder = `可以和 ${collaborator?.name || 'C'} 聊：${
             discussionSuggestions[(filledCount + activeSong.comments.length) % discussionSuggestions.length]
@@ -3538,7 +3538,7 @@ const SongwritingApp: React.FC = () => {
                                                         placeholder={`第 ${slot.index + 1} 句 · ${slot.chars === '不限' ? '自由寫' : `建議 ${slot.chars} 字`}`}
                                                         className="w-full bg-transparent resize-none outline-none py-4 pr-10 text-[15px] leading-6 placeholder:opacity-35"
                                                         style={{ color: paper.ink, fontFamily: 'Georgia, "Noto Serif SC", serif' }}
-                                                        aria-label={`第 ${slot.index + 1} 句歌词`}
+                                                        aria-label={`第 ${slot.index + 1} 句歌詞`}
                                                     />
                                                     <span className="absolute right-0 bottom-1.5 text-[8px] tabular-nums" style={{ color: paper.muted }}>
                                                         {charCount}{slot.chars !== '不限' ? `/${slot.chars}` : ''}

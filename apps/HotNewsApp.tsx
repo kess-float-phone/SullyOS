@@ -97,7 +97,7 @@ const HotNewsApp: React.FC = () => {
                             onClick={forceRefresh}
                             disabled={loading}
                             className="ml-auto p-2 rounded-full hover:bg-black/5 active:scale-90 transition-transform disabled:opacity-40"
-                            title="真·重新整理（強制重新拉取本時段）"
+                            title="真·重新整理（強制重新取得本時段）"
                         >
                             <ArrowClockwise size={20} weight="bold" className={`text-stone-700 ${loading ? 'animate-spin' : ''}`} />
                         </button>
@@ -125,13 +125,13 @@ const HotNewsApp: React.FC = () => {
                         當作背景認知自然存在；偶爾也會主動<b>分享成新聞卡片</b>找你聊。
                         {realtimeConfig.newsEnabled
                             ? '（已開啟：角色會真的看到這些）'
-                            : '（未開啟「實時感知 → 新聞熱點」，角色暫時看不到，去設定開啟後才會聊）'}
+                            : '（未開啟「即時感知 → 新聞熱點」，角色暫時看不到，去設定開啟後才會聊）'}
                     </span>
                 </div>
 
                 {/* 内容 */}
                 {loading && !snapshot && (
-                    <div className="text-center text-stone-400 py-16 text-sm">正在召回熱點…</div>
+                    <div className="text-center text-stone-400 py-16 text-sm">正在取得熱點…</div>
                 )}
 
                 {error && !snapshot && (

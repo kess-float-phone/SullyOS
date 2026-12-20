@@ -3312,7 +3312,7 @@ const Settings: React.FC = () => {
                         </button>
                     </div>
                     <ApiSecretInput name="ace-step-api-token" value={localAceStepKey} onApply={next => { setLocalAceStepKey(next); commitOtherApisNow({ aceStepApiKey: next }); }} placeholder="r8_xxx（寫歌 App 調 ACE-Step 出整首歌用）" className="w-full bg-white/50 border border-slate-200/60 rounded-xl px-4 py-2.5 text-sm font-mono focus:bg-white transition-all" />
-                    <p className="text-[11px] text-slate-400 mt-1 pl-1">填了之後，寫歌 App 的歌詞頁可以一鍵呼叫 ACE-Step 生成真人聲整首歌（約 ¥0.1/首）。生成時 Token、歌詞與風格參數會透過網路 Worker 轉貼給 Replicate，專案不主動留存。</p>
+                    <p className="text-[11px] text-slate-400 mt-1 pl-1">填寫後，寫歌 App 的歌詞頁就能一鍵呼叫 ACE-Step，生成含真人歌聲的完整歌曲（約 ¥0.1/首）。生成時，Token、歌詞與風格參數會透過網路 Worker 轉送給 Replicate，專案不會主動留存。</p>
 
                     {showAceStepGuide && (
                         <div className="mt-3 rounded-2xl overflow-hidden border border-rose-200/60 bg-gradient-to-br from-rose-50 via-orange-50 to-amber-50 shadow-sm animate-slide-down">
@@ -3940,7 +3940,7 @@ const Settings: React.FC = () => {
                           <label className="flex items-center justify-between gap-3 py-1 text-xs font-bold text-slate-700"><span>跟隨真實定位</span>
                               <AwarenessSwitch aria-label="天氣城市跟隨真實定位" checked={rtWeatherFollow} onChange={e => setRtWeatherFollow(e.target.checked)} /></label>
                           {rtWeatherFollow && <p className="text-xs leading-relaxed text-slate-500">{rtUserLocation.enabled
-                              ? '開著糯米時自動更新成你所在的城市。只存城市名，所有角色、主動訊息後台和 LINE 的天氣都會用到；在隱藏地點或查不到時，沿用上次的城市。'
+                              ? '開啟糯米時，自動更新為你所在的城市。只儲存城市名稱，所有角色、主動訊息背景服務和 LINE 的天氣功能都會用到；位於隱藏地點或查不到城市時，沿用上次的城市。'
                               : '真實定位還沒開啟。到「定位」開啟後才會自動更新，現在先用上面填的城市。'}</p>}
                           {rtWeatherFollow && rtWeatherFollowHint && <p role="status" className="text-xs leading-relaxed text-amber-700">{rtWeatherFollowHint}</p>}
                           <label className="flex items-center justify-between gap-3 py-1 text-xs font-bold text-slate-700"><span>台灣災害警報</span>

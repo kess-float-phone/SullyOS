@@ -14,7 +14,7 @@ const DEFAULT_MODEL = 'speech-2.8-hd';
 // 多语言试听样例：点一下切换试听文本 + 对应 language_boost，方便听不同语种下的发音
 const PREVIEW_SAMPLES: { code: string; label: string; boost: string; text: string }[] = [
   { code: 'zh', label: '中文', boost: 'Chinese', text: '你好呀，这是捏出来的新声音，听听看喜不喜欢？' },
-  { code: 'yue', label: '粤语', boost: 'Chinese,Yue', text: '你好呀，呢把聲係我啱啱整好嘅，聽下鍾唔鍾意？' },
+  { code: 'yue', label: '粵語',boost: 'Chinese,Yue', text: '你好呀，呢把聲係我啱啱整好嘅，聽下鍾唔鍾意？' },
   { code: 'en', label: 'English', boost: 'English', text: 'Hey, this is the new voice I just put together — what do you think?' },
   { code: 'ja', label: '日本語', boost: 'Japanese', text: 'こんにちは、これは新しく作った声だよ。気に入ってくれるといいな。' },
   { code: 'ko', label: '한국어', boost: 'Korean', text: '안녕, 이건 내가 새로 만든 목소리야. 마음에 들었으면 좋겠다.' },
@@ -23,10 +23,10 @@ const PREVIEW_SAMPLES: { code: string; label: string; boost: string; text: strin
 ];
 const PREVIEW_TEXT = PREVIEW_SAMPLES[0].text;
 const SOUND_EFFECTS_OPTIONS = [
-  { value: '', label: '无音效' },
-  { value: 'spacious_echo', label: '空旷回声' },
-  { value: 'auditorium_echo', label: '礼堂回声' },
-  { value: 'lofi_telephone', label: 'LoFi 电话' },
+  { value: '', label: '無音效' },
+  { value: 'spacious_echo', label: '空曠回聲' },
+  { value: 'auditorium_echo', label: '禮堂回聲' },
+  { value: 'lofi_telephone', label: 'LoFi 電話' },
 ];
 
 interface TimberWeight {
@@ -39,7 +39,7 @@ interface TimberWeight {
 const convertHexAudioToBlob = (hexAudio: string, mimeType = 'audio/mpeg'): Blob => {
   const cleanHex = hexAudio.trim().replace(/^0x/i, '');
   if (!cleanHex || cleanHex.length % 2 !== 0 || /[^\da-f]/i.test(cleanHex)) {
-    throw new Error('MiniMax 返回的 HEX 音频数据格式异常');
+    throw new Error('MiniMax 回傳的 HEX 音訊資料格式異常');
   }
   const bytes = new Uint8Array(cleanHex.length / 2);
   for (let i = 0; i < cleanHex.length; i += 2) {
@@ -50,9 +50,9 @@ const convertHexAudioToBlob = (hexAudio: string, mimeType = 'audio/mpeg'): Blob 
 
 const fetchRemoteAudioBlob = async (sourceUrl: string): Promise<Blob> => {
   const response = await fetch(sourceUrl, { cache: 'no-store' });
-  if (!response.ok) throw new Error(`音频下载失败（HTTP ${response.status}）`);
+  if (!response.ok) throw new Error(`音訊下載失敗（HTTP ${response.status}）`);
   const blob = await response.blob();
-  if (!blob.size) throw new Error('音频下载为空文件');
+  if (!blob.size) throw new Error('下載的音訊是空檔案');
   return blob;
 };
 
@@ -277,11 +277,11 @@ const VoiceDesignerEditor: React.FC = () => {
         const data = await response.json();
         const statusCode = data?.base_resp?.status_code;
         if (!response.ok || (typeof statusCode === 'number' && statusCode !== 0)) {
-          throw new Error(formatUnknownError(data, '') || `调用失败（HTTP ${response.status}）`);
+          throw new Error(formatUnknownError(data, '') || `呼叫失敗（HTTP ${response.status}）`);
         }
 
         const audioRaw = data?.data?.audio;
-        if (!audioRaw || typeof audioRaw !== 'string') throw new Error('接口没有返回音频数据');
+        if (!audioRaw || typeof audioRaw !== 'string') throw new Error('介面沒有回傳音訊資料');
 
         if (blobUrlRef.current) URL.revokeObjectURL(blobUrlRef.current);
         let blob: Blob;
@@ -339,12 +339,12 @@ const VoiceDesignerEditor: React.FC = () => {
       });
       const data = await safeResponseJson(res);
       if (!res.ok || data?.error) {
-        throw new Error(formatUnknownError(data, '') || `固定声音失败（HTTP ${res.status}）`);
+        throw new Error(formatUnknownError(data, '') || `固定聲音失敗（HTTP ${res.status}）`);
       }
 
       // Replace timber_weights with the new fixed voice_id
       setTimberWeights([{ id: `baked-${Date.now()}`, voice_id: customVoiceId, voice_name: `固定音色 (${customVoiceId})`, weight: 1 }]);
-      addToast(`声音已固定！voice_id: ${customVoiceId}`, 'success');
+      addToast(`聲音已固定！voice_id:${customVoiceId}`, 'success');
 
       // Play the clone preview if available
       const cloneAudio = data?.clone_data?.data?.audio;
@@ -370,7 +370,7 @@ const VoiceDesignerEditor: React.FC = () => {
 
   // ── Apply to character ──
   const handleApply = () => {
-    if (!selectedChar) return addToast('没有选中角色', 'error');
+    if (!selectedChar) return addToast('沒有選取角色', 'error');
     const validTimbers = timberWeights.filter(tw => tw.voice_id.trim());
     if (validTimbers.length === 0) return addToast('請至少新增一個音色', 'error');
 
@@ -408,7 +408,7 @@ const VoiceDesignerEditor: React.FC = () => {
     };
     updateCharacter(selectedChar.id, updatedProfile);
     trackEvent('把捏好的声音应用到角色');
-    addToast(`已将捏好的声音应用到「${selectedChar.name}」`, 'success');
+    addToast(`已將捏好的聲音套用到「${selectedChar.name}」`, 'success');
   };
 
   const filteredVoices = useMemo(() => {
@@ -489,7 +489,7 @@ const VoiceDesignerEditor: React.FC = () => {
           <p className="text-[10px] leading-relaxed text-slate-400">
             {minimaxParamVersion === 'natural-v2'
               ? '試聽與聊天、見面、電話統一參數；使用模型原生標點韻律，不再給每個標點自動硬塞停頓。'
-              : '完整保留原有參數、自動停頓和限幅規則，老角色預設繼續使用這一檔。'}
+              : '完整保留原有參數、自動停頓和限幅規則，既有角色預設繼續使用這個選項。'}
           </p>
         </div>
 
@@ -517,7 +517,7 @@ const VoiceDesignerEditor: React.FC = () => {
             <div className="flex items-start gap-1.5 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
               <Warning size={13} weight="fill" className="text-amber-500 shrink-0 mt-0.5" />
               <p className="text-[10px] text-amber-700 leading-relaxed">
-                建议<b>只融合同一種語言</b>的音色。比如想要韓語角色，就只挑韓語音色來融——混入其它語種的音色容易讓角色說話<b>帶口音</b>。融好後用上方多語種樣例分別試聽確認。
+                建議<b>只融合同一種語言</b>的音色。比如想要韓語角色，就只挑韓語音色來融——混入其他語種的音色容易讓角色說話<b>帶口音</b>。融好後用上方多語種樣例分別試聽確認。
               </p>
             </div>
 
@@ -591,7 +591,7 @@ const VoiceDesignerEditor: React.FC = () => {
                 {['', 'happy', 'sad', 'angry', 'fearful', 'disgusted', 'surprised', 'calm'].map(em => (
                   <button key={em} onClick={() => setEmotion(em)}
                     className={`text-[10px] px-2.5 py-1.5 rounded-full font-semibold transition-colors ${emotion === em ? 'bg-violet-500 text-white' : 'bg-slate-100 text-slate-500 hover:bg-slate-200'}`}>
-                    {em === '' ? '自动' : em === 'happy' ? '开心' : em === 'sad' ? '傷感' : em === 'angry' ? '生气' : em === 'fearful' ? '恐惧' : em === 'disgusted' ? '厭惡' : em === 'surprised' ? '惊讶' : '平靜'}
+                    {em === '' ? '自動' : em === 'happy' ? '開心' : em === 'sad' ? '傷感' : em === 'angry' ? '生氣' : em === 'fearful' ? '恐懼' : em === 'disgusted' ? '厭惡' : em === 'surprised' ? '驚訝' : '平靜'}
                   </button>
                 ))}
               </div>
@@ -623,7 +623,7 @@ const VoiceDesignerEditor: React.FC = () => {
           </div>
           <textarea value={previewText} onChange={e => setPreviewText(e.target.value)}
             rows={2} className="w-full bg-white rounded-xl px-3 py-2 text-xs border border-violet-200 resize-none"
-            placeholder="输入试听文本..." />
+            placeholder="輸入試聽文字..." />
           <div className="flex gap-2">
             <button onClick={handlePreview} disabled={isGenerating}
               className="flex-1 py-2 rounded-xl bg-violet-500 hover:bg-violet-400 disabled:opacity-50 text-white text-xs font-bold flex items-center justify-center gap-1.5 active:scale-[0.98] transition-transform">
@@ -641,7 +641,7 @@ const VoiceDesignerEditor: React.FC = () => {
           {audioUrl && timberWeights.filter(tw => tw.voice_id.trim()).length > 1 && (
             <div className="space-y-1.5">
               <p className="text-[10px] text-emerald-600/80 text-center">
-                <Check size={12} weight="bold" className="inline" /> 混合聲線已就緒，直接點「應用」即可使用。通話時會實時混合，效果與試聽一致。
+                <Check size={12} weight="bold" className="inline" /> 混合聲線已就緒，直接點「應用」即可使用。通話時會即時混合，效果與試聽一致。
               </p>
               <details className="group">
                 <summary className="text-[10px] text-slate-400 text-center cursor-pointer hover:text-slate-500 select-none">
