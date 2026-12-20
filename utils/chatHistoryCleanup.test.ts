@@ -58,6 +58,34 @@ describe('聊天记录区间永久清理', () => {
         expect((await prepareChatHistoryCleanup(plan.charId, { keepRecent: 200 })).ids).toEqual([]);
     });
 
+    it('交易內判斷是否已清空：部分清理與確認期間的新訊息都不算，群聊與不可預覽的記錄不影響', async () => {
+        const ids = await seed('cleanup-emptied');
+        const base = { charId: 'cleanup-emptied', role: 'assistant' as const, type: 'text' as const };
+        const partial = await prepareChatHistoryCleanup(base.charId, { fromId: ids[0], toId: ids[2] });
+        await deleteChatHistoryCleanup(partial, confirmed);
+        expect(partial.emptied).toBe(false);
+
+        const raced = await prepareChatHistoryCleanup(base.charId, { fromId: ids[3], toId: ids[5] });
+        expect(raced.emptied).toBeUndefined();
+        const arrival = await DB.saveMessage({ ...base, content: '確認期間新收到' });
+        await deleteChatHistoryCleanup(raced, confirmed);
+        expect(raced.emptied).toBe(false);
+
+        await DB.saveMessage({ ...base, groupId: 'g1', content: '群聊' });
+        await DB.saveMessage({ ...base, content: '見面', metadata: { source: 'date' } });
+        const full = await prepareChatHistoryCleanup(base.charId, { fromId: arrival, toId: arrival });
+        await deleteChatHistoryCleanup(full, confirmed);
+        expect(full.emptied).toBe(true);
+    });
+
+    it('刪除回滾時不標記為已清空', async () => {
+        const ids = await seed('cleanup-emptied-rollback', 2);
+        const plan = await prepareChatHistoryCleanup('cleanup-emptied-rollback', { fromId: ids[0], toId: ids[1] });
+        await DB.updateMessage(ids[1], '確認期間編輯');
+        await expect(deleteChatHistoryCleanup(plan, confirmed)).rejects.toThrow('記錄已變更');
+        expect(plan.emptied).toBeUndefined();
+    });
+
     it('选中原文被编辑时事务整体回滚，不留下删了一半的记录和语音', async () => {
         const ids = await seed('cleanup-edit');
         await DB.saveAssetRaw(`voice_msg_${ids[0]}`, { originalText: '语音' });

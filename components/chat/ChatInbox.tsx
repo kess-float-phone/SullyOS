@@ -52,8 +52,6 @@ const ChatInbox: React.FC = () => {
     const [cleanedCount, setCleanedCount] = useState(0);
     // 連續通知會讓多次重讀重疊；只採用最後一次，較慢的舊結果不得蓋掉新的。清理完成時也會推進，作廢刪除前的讀取。
     const latestRun = useRef(0);
-    /** 清理過、還沒重讀成功的角色：確認對話已空才清掉舊未讀。 */
-    const cleanedIds = useRef(new Set<string>());
     const { requestConfirm, confirmDialog } = useConfirmDialog();
     const idsKey = JSON.stringify([characters.map(c => c.id), groups.map(g => g.id)]);
 
@@ -88,12 +86,6 @@ const ChatInbox: React.FC = () => {
                 Promise.all(groupIds.map(readUnread)),
             ]);
             if (cancelled || run !== latestRun.current) return;
-            for (const id of [...cleanedIds.current]) {
-                const entry = entries.find(item => item?.[0] === `c:${id}`);
-                if (!entry) continue; // 重讀失敗：留到下次成功再判斷。
-                cleanedIds.current.delete(id);
-                if (!entry[1]) clearUnread(id);
-            }
             setLatest(previous => ({ ...previous, ...Object.fromEntries(entries.filter(entry => entry !== null)) }));
             setGroupUnread(previous => ({ ...previous, ...Object.fromEntries(unread.filter(entry => entry !== null)) }));
         };
@@ -106,7 +98,7 @@ const ChatInbox: React.FC = () => {
             window.removeEventListener('focus', refresh);
             window.removeEventListener(GROUP_MESSAGES_CHANGED, refresh);
         };
-    }, [idsKey, lastMsgTimestamp, cleanedCount, clearUnread]);
+    }, [idsKey, lastMsgTimestamp, cleanedCount]);
 
     const open = (appId: AppID.Chat | AppID.GroupChat, id: string, entryId?: 'settings') => {
         launchNavigationShortcut(appId === AppID.Chat ? { appId, characterId: id } : { appId, resourceId: id, entryId }, {
@@ -251,7 +243,8 @@ const ChatInbox: React.FC = () => {
                     // 先同步作廢進行中的讀取並拿掉已刪的預覽，重讀失敗也不會再露出；沒被刪到的最新一條照留。
                     const key = `c:${plan.charId}`;
                     latestRun.current += 1;
-                    cleanedIds.current.add(plan.charId);
+                    // 刪除交易已確認對話清空：當下就清舊未讀，不等重讀，離開列表或重讀失敗都不會漏；之後的新訊息從頭計數。
+                    if (plan.emptied) clearUnread(plan.charId);
                     setLatest(previous => {
                         const shown = previous?.[key];
                         return shown && !plan.ids.includes(shown.id) ? previous : { ...previous, [key]: undefined };

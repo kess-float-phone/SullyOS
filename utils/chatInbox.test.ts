@@ -859,7 +859,7 @@ async function confirmCleanup(count: number) {
     await press('關閉');
 }
 
-it('全部清空：刪除前的讀取不回寫、重讀失敗也不露出已刪內容與舊未讀，讀成功後才清掉未讀', async () => {
+it('全部清空：刪除前的讀取不回寫、重讀失敗也不露出已刪內容，並立即清掉舊未讀', async () => {
     const { a, b } = await seedDeletion('stale');
     setUnread({ [a]: 3, [b]: 2 });
     await tapChatIcon();
@@ -900,16 +900,51 @@ it('全部清空：刪除前的讀取不回寫、重讀失敗也不露出已刪�
     expect(failures).toBeGreaterThan(0);
     expect(rowOf('刪甲').textContent).not.toContain('刪甲最後一句');
     expect([badgeOf('刪甲'), badgeOf('刪乙')]).toEqual(['', '2']);
-    // 還沒確認對話已空，未讀資料先不動。
-    expect(os.get().unreadMessages).toEqual({ [a]: 3, [b]: 2 });
+    // 刪除交易已確認對話清空，不必等重讀成功。
+    expect(os.get().unreadMessages).toEqual({ [b]: 2 });
 
     failing = false;
     await act(async () => { window.dispatchEvent(new Event('focus')); });
-    await vi.waitFor(async () => {
-        await settle();
-        expect(os.get().unreadMessages).toEqual({ [b]: 2 });
-    });
+    await settle();
     expect(rowOf('刪甲').textContent).not.toContain('刪甲最後一句');
+    expect(os.get().unreadMessages).toEqual({ [b]: 2 });
+});
+
+it('全部清空後重讀失敗就離開：重新進入時，新訊息只算新的未讀', async () => {
+    const { a, b } = await seedDeletion('remount');
+    setUnread({ [a]: 3, [b]: 2 });
+    await tapChatIcon();
+    await waitForText('刪甲最後一句');
+
+    await press('清理 刪甲 的聊天記錄');
+    await press('選擇清理範圍');
+    await press('從最早一則開始');
+    await press('選到最新一則');
+    // 從這裡起刪甲的預覽重讀一律失敗。
+    const load = DB.getRecentMessagesWithCount;
+    let failures = 0;
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const spy = vi.spyOn(DB, 'getRecentMessagesWithCount').mockImplementation(async (...args) => {
+        if (args[0] !== a || args[2] !== isChatPreviewMessage) return load(...args);
+        failures += 1;
+        throw new Error('讀取失敗');
+    });
+    await confirmCleanup(2);
+    await settle();
+    expect(failures).toBeGreaterThan(0);
+
+    // 列表卸載期間收到新訊息，未讀照 OSContext 的做法累加。
+    await act(async () => os.get().closeApp());
+    expect(host.querySelector('[aria-label="聊天列表"]')).toBeNull();
+    await DB.saveMessage({ charId: a, role: 'assistant', type: 'text', content: '清空後的新訊息' });
+    const unread = os.get().unreadMessages;
+    await act(async () => os.set({ unreadMessages: { ...unread, [a]: (unread[a] || 0) + 1 }, lastMsgTimestamp: 1 }));
+    spy.mockImplementation(load);
+
+    await tapChatIcon();
+    await waitForText('清空後的新訊息');
+    expect([badgeOf('刪甲'), badgeOf('刪乙')]).toEqual(['1', '2']);
+    expect(os.get().unreadMessages).toEqual({ [a]: 1, [b]: 2 });
 });
 
 it('部分清理：沒刪到的最新預覽與所有未讀都保留', async () => {
