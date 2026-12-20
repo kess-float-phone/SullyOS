@@ -58,8 +58,8 @@ it('submits the confirmed snapshot and preserves it for retry after a failed upl
   mocks.request.mockRejectedValueOnce(Error('暂时无法上传'));
   await ui.click('送交審核');await settle(()=>{expect(ui.host.textContent).toContain('暂时无法上传');expect(ui.host.textContent).toContain('已確認');});
   mocks.request.mockResolvedValueOnce({}).mockResolvedValueOnce({submissions:[],offset:0,total:0,pageSize:12,nextOffset:null});
-  await ui.click('送交審核');await settle(()=>expect(ui.host.textContent).toContain('作品已送达'));
-  expect(mocks.request.mock.calls[1][1].body.package.name).toBe('奶油气泡');expect(read).toHaveBeenCalledTimes(1);expect(ui.host.textContent).toContain('作品已送达');
+  await ui.click('送交審核');await settle(()=>expect(ui.host.textContent).toContain('作品已送達'));
+  expect(mocks.request.mock.calls[1][1].body.package.name).toBe('奶油气泡');expect(read).toHaveBeenCalledTimes(1);expect(ui.host.textContent).toContain('作品已送達');
  }finally{await ui.close();}
 });
 
@@ -76,7 +76,7 @@ it('binds the submitted snapshot and sends a changed original only after confirm
   expect(value.parts.sound.src).toContain('private');
   const key='beauty_binding_test-author_work';expect(JSON.parse(mocks.assets.get(key)!)).toMatchObject({sourceId:'stable-original',revision:'r1',selection:{sound:false}});
   value.parts.sound.src='https://example.com/new-private.mp3';
-  await ui.click('一鍵更新');await vi.waitFor(async()=>{await act(async()=>{});expect(ui.host.textContent).toContain('没有变化');});expect(mocks.request).toHaveBeenCalledTimes(2);
+  await ui.click('一鍵更新');await vi.waitFor(async()=>{await act(async()=>{});expect(ui.host.textContent).toContain('沒有變化');});expect(mocks.request).toHaveBeenCalledTimes(2);
   value.parts.css='.sully-chat-header{color:blue}';await ui.click('一鍵更新');await vi.waitFor(async()=>{await act(async()=>{});expect(document.querySelector('dialog')).not.toBeNull();});
   expect(document.querySelector('dialog')?.textContent).toContain('原始裝扮已經更新');expect(mocks.request).toHaveBeenCalledTimes(2);
   value.parts.css='.sully-chat-header{color:green}';

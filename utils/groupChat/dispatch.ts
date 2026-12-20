@@ -73,7 +73,7 @@ export async function dispatchMemberActions(actions: DirectorAction[], ctx: Disp
                         type: 'text',
                         content: privateContent
                     });
-                    addToast(`${charName} 悄悄对你说: ${privateContent.substring(0, 15)}...`, 'info');
+                    addToast(`${charName} 悄悄對你說: ${privateContent.substring(0, 15)}...`, 'info');
                 }
                 // Strip the private command from the public content
                 publicContent = publicContent.replace(m[0], '');

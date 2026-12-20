@@ -13,7 +13,7 @@ export default function FriendFeedSharePanel({post,characters,groups=[],imagesEn
     async function send(){
         if(!post||!target||running.current)return;running.current=true;setBusy(true);onBusy(true);setError('');
         try{const result=await shareFriendPost(post.id,target,delivery.current);setWarning(result.warning||'');setSent(characters.find(c=>c.id===target)?.name||'角色');}
-        catch(e){setError(e instanceof Error?e.message:'分享失败，请重试');}
+        catch(e){setError(e instanceof Error?e.message:'分享失敗，請重試');}
         finally{running.current=false;setBusy(false);onBusy(false);}
     }
     return <div className="friend-feed-form ff-share-panel"><h2>分享給角色</h2>

@@ -611,7 +611,7 @@ export const QixiDemoSession: React.FC<QixiDemoSessionProps> = ({ char, user, ap
             })
             .catch((error: any) => {
                 setGenerationStatus(current => ({ ...current, part3: 'error' }));
-                setGenerationError({ part: 'part3', message: error?.message || '最终见面生成失败。' });
+                setGenerationError({ part: 'part3', message: error?.message || '最終見面生成失敗。' });
                 return null;
             })
             .finally(() => { reunionGenerationRef.current = null; });
@@ -639,7 +639,7 @@ export const QixiDemoSession: React.FC<QixiDemoSessionProps> = ({ char, user, ap
             })
             .catch((error: any) => {
                 setGenerationStatus(current => ({ ...current, part2: 'error', part3: 'idle' }));
-                setGenerationError({ part: 'part2', message: error?.message || '记忆鹊生成失败。' });
+                setGenerationError({ part: 'part2', message: error?.message || '記憶鵲生成失敗。' });
                 return null;
             })
             .finally(() => { bridgeGenerationRef.current = null; });
@@ -686,7 +686,7 @@ export const QixiDemoSession: React.FC<QixiDemoSessionProps> = ({ char, user, ap
             .catch((error: any) => {
                 setMemoryStatus('idle');
                 setGenerationStatus(current => ({ ...current, part1: 'error' }));
-                setGenerationError({ part: 'part1', message: error?.message || '记忆与开场生成失败。' });
+                setGenerationError({ part: 'part1', message: error?.message || '記憶與開場生成失敗。' });
                 throw error;
             })
             .finally(() => { materialGenerationRef.current = null; });

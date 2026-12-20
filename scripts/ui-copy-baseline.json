@@ -1,3 +1,1 @@
-{"schemaVersion":1,"mode":"check","baseline":null,"violations":[
-{"path":"apps/VRWorldApp.tsx","kind":"jsx:attr:message","rule":"simplified","original":"${confirmDel.charName} 在图书馆的这条记录、聊天里的对应卡片及该轮书内批注将被一并移除。"}
-]}
+{"schemaVersion":1,"mode":"check","baseline":null,"violations":[]}

@@ -34,7 +34,7 @@ function WardrobeTile({ entry, onOpen, getUsage, ...actions }: WardrobeActions &
   useEffect(() => {
     if (!visible) return;
     let alive = true; setLoaded(undefined); setError('');
-    loadEntry(latest.current).then(value => { if (alive) setLoaded(value); }).catch(e => { if (alive) setError(e instanceof Error ? e.message : '装扮读取失败'); });
+    loadEntry(latest.current).then(value => { if (alive) setLoaded(value); }).catch(e => { if (alive) setError(e instanceof Error ? e.message : '裝扮讀取失敗'); });
     return () => { alive = false; };
   }, [visible, entry.id, entry.revision]);
   const [usage,setUsage]=useState<WardrobeUsage>('');
@@ -96,7 +96,7 @@ function WardrobeDetail({ entry, initial, onClose, onApply,onEdit,onExport,onSha
   useEffect(() => {
     if (initial) return;
     let alive = true; setError('');
-    loadEntry(entry).then(value => { if (alive) setLoaded(value); }).catch(e => { if (alive) setError(e instanceof Error ? e.message : '预览读取失败'); });
+    loadEntry(entry).then(value => { if (alive) setLoaded(value); }).catch(e => { if (alive) setError(e instanceof Error ? e.message : '預覽讀取失敗'); });
     return () => { alive = false; };
   }, [entry, initial, attempt]);
   const metadata = loaded?.share?.metadata;
@@ -122,7 +122,7 @@ function WardrobeDetail({ entry, initial, onClose, onApply,onEdit,onExport,onSha
         if(!loaded)return;
         setStarting(true);setError('');
         try{await trial.start(validateDecoration(loaded.pack),loaded.origin);}
-        catch(e){setError(e instanceof Error?e.message:'试用失败');}
+        catch(e){setError(e instanceof Error?e.message:'試用失敗');}
         finally{setStarting(false);}
       }}>{starting?'準備中…':'試用'}</button>:<span>應用後檢視實際效果</span>}<button type="button" disabled={!loaded||starting} onClick={() => { onClose(); onApply(entry); }}>立即應用</button></footer>
   </dialog>, document.body);

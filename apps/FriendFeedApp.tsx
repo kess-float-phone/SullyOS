@@ -132,7 +132,7 @@ export default function FriendFeedApp({embedded = false, initialCharacterId, onB
             weiboRefreshRunning.current=true;setError('');
             try{const {refreshFriendWeibo}=await import('../utils/friendFeedRefresh');const result=await refreshFriendWeibo(status=>{if(alive.current)setRefreshStatus(status);});
                 if(alive.current){setRefreshStatus(result.message+'；角色 API 仍在处理');if(result.warnings.length)setError(result.warnings.join('；'));}}
-            catch(e){if(alive.current)setError(e instanceof Error?e.message:'微博刷新失败');}
+            catch(e){if(alive.current)setError(e instanceof Error?e.message:'微博重新整理失敗');}
             finally{weiboRefreshRunning.current=false;}
             return;
         }
@@ -140,7 +140,7 @@ export default function FriendFeedApp({embedded = false, initialCharacterId, onB
         setRefreshTarget(postId||'');setRefreshStatus('正在刷新…');
         try {const {refreshFriendFeed}=await import('../utils/friendFeedRefresh');const result=await refreshFriendFeed(userProfile,apiConfig,realtimeConfig,status=>{if(alive.current)setRefreshStatus(status);},Math.random,postId);
             if(alive.current){setRefreshStatus(result.message);if(result.warnings.length)setError([...new Set(result.warnings)].join('；'));setLimit(5);}}
-        catch(e){if(alive.current){setRefreshStatus('');setError(e instanceof Error?e.message:'刷新失败');}}
+        catch(e){if(alive.current){setRefreshStatus('');setError(e instanceof Error?e.message:'重新整理失敗');}}
         finally{refreshRunning.current=false;if(alive.current)setRefreshing(false);}
     };
     const [settingsDraft, setSettingsDraft] = useState(defaultFriendFeedSettings);
@@ -228,7 +228,7 @@ export default function FriendFeedApp({embedded = false, initialCharacterId, onB
         replyRunning.current = true; setReplying(postId); setError('');
         try {const result = await runImmediateFriendReplies(postId, userProfile, apiConfig, realtimeConfig, triggerId);
             if(alive.current)setRefreshStatus(result.commentCount ? '新回复已送达' : '这次没有人接话');}
-        catch (e) {if (alive.current) setError(e instanceof Error ? e.message : '接话失败，可稍后重试');}
+        catch (e) {if (alive.current) setError(e instanceof Error ? e.message : '接話失敗，可稍後重試');}
         finally {replyRunning.current = false; if (alive.current) setReplying('');}
     };
     useEffect(() => {
@@ -236,9 +236,9 @@ export default function FriendFeedApp({embedded = false, initialCharacterId, onB
         const refresh = async () => {
             const version = ++loadVersion.current;
             try { const next = await readFriendFeed(); if (alive.current && version === loadVersion.current) {setFeed(next); setLoaded(true);} }
-            catch (e) { if (alive.current && version === loadVersion.current) setError(e instanceof Error ? e.message : '读取失败，请重试'); }
+            catch (e) { if (alive.current && version === loadVersion.current) setError(e instanceof Error ? e.message : '讀取失敗，請重試'); }
         };
-        void ensurePublicFriendFeed().then(refresh).catch(e=>{if(alive.current)setError(e instanceof Error?e.message:'公共广场初始化失败');});
+        void ensurePublicFriendFeed().then(refresh).catch(e=>{if(alive.current)setError(e instanceof Error?e.message:'公共廣場初始化失敗');});
         const stop = subscribeFriendFeed(() => void refresh());
         return () => {alive.current = false; loadVersion.current++; stop();};
     }, [retry]);
@@ -328,7 +328,7 @@ export default function FriendFeedApp({embedded = false, initialCharacterId, onB
     const saveRealContent=async(next:typeof settings)=>{
         if(saving.current)return;saving.current=true;setBusy(true);setError('');
         try{await mutateFriendFeed(state=>{state.settings={...resolveFriendFeedSettings(state.settings),realContentEnabled:next.realContentEnabled,shareImagesEnabled:next.shareImagesEnabled,hideRealPosts:next.hideRealPosts};});}
-        catch(e){if(alive.current)setError(e instanceof Error?e.message:'保存失败');}
+        catch(e){if(alive.current)setError(e instanceof Error?e.message:'儲存失敗');}
         finally{saving.current=false;if(alive.current)setBusy(false);}
     };
     const inbox=friendUserInbox(feed), unread=inbox.filter(row=>!row.notice.read).length;
@@ -345,7 +345,7 @@ export default function FriendFeedApp({embedded = false, initialCharacterId, onB
         if(panel?.kind!=='detail'||!loaded)return;
         const visible=new Set(commentIds);
         const ids=friendUserInbox(feed).filter(row=>row.notice.postId===panel.postId&&!row.notice.read&&visible.has(row.notice.commentId)).map(row=>row.notice.id);
-        if(ids.length)void markFriendInboxRead(ids).catch(e=>{if(alive.current)setError(e instanceof Error?e.message:'标记已读失败');});
+        if(ids.length)void markFriendInboxRead(ids).catch(e=>{if(alive.current)setError(e instanceof Error?e.message:'標記已讀失敗');});
     },[panel,loaded,feed]);
     const inboxButton=<FriendFeedInboxButton unread={unread} onClick={()=>open({kind:'inbox'})}/>;
     const submit = async (event: React.FormEvent) => {
@@ -370,7 +370,7 @@ export default function FriendFeedApp({embedded = false, initialCharacterId, onB
             }
             else if (panel.kind === 'edit-comment') await editFriendComment(panel.postId, panel.commentId, body, panel.original);
             if (alive.current) {if (!restorePage()) setPanel(panel.kind==='comment'&&returnToPost?{kind:'detail',postId:returnToPost}:undefined); setReturnToPost('');setBody(''); actionButton.current?.focus();}
-        } catch (e) {if (alive.current) setError(e instanceof Error ? e.message : '保存失败，请重试');}
+        } catch (e) {if (alive.current) setError(e instanceof Error ? e.message : '儲存失敗，請重試');}
         finally {saving.current = false; if (alive.current) setBusy(false);}
     };
     // 删除走全站统一的确认弹窗（红色按钮）；挂到 body 上，避开好友圈对按钮的样式重置
@@ -380,7 +380,7 @@ export default function FriendFeedApp({embedded = false, initialCharacterId, onB
         if (!(await requestConfirm({title, message, confirmText: '刪除', variant: 'danger'})) || saving.current) return;
         saving.current = true; setBusy(true); setError('');
         try {await run();}
-        catch (e) {if (alive.current) setError(e instanceof Error ? e.message : '删除失败，请重试');}
+        catch (e) {if (alive.current) setError(e instanceof Error ? e.message : '刪除失敗，請重試');}
         finally {saving.current = false; if (alive.current) setBusy(false);}
     };
     const removePost = (postId: string) => void confirmDelete('删除动态', '这条动态和下面的评论会一起删除。', () => deleteFriendPost(postId));
@@ -394,7 +394,7 @@ export default function FriendFeedApp({embedded = false, initialCharacterId, onB
     const finishSetup=async()=>{
         if(saving.current)return;saving.current=true;setBusy(true);setError('');
         try{await mutateFriendFeed(state=>{state.setupSeen=true;});if(alive.current){if (!showSetup || !restorePage()) setShowSetup(false);}}
-        catch(e){if(alive.current)setError(e instanceof Error?e.message:'保存失败');}
+        catch(e){if(alive.current)setError(e instanceof Error?e.message:'儲存失敗');}
         finally{saving.current=false;if(alive.current)setBusy(false);}
     };
     return <FriendFeedDirectoryProvider><section className={`friend-feed${embedded ? ' friend-feed-embedded' : ''}`} aria-label="嗶嗶"
@@ -419,7 +419,7 @@ export default function FriendFeedApp({embedded = false, initialCharacterId, onB
             {loaded&&!panel&&(showSetup||!feed.setupSeen)&&<FriendFeedSetup characters={characters} api={apiConfig} appApi={appApi} settings={settings} busy={busy}
                 onApi={()=>open({kind:'api'})} onCharacters={()=>openApp(AppID.Character)}
                 onPreferences={section=>{open({kind:'settings',section});setSettingsSection(section);}} onWeibo={weiboInPackage?()=>open({kind:'weibo'}):undefined} onDone={()=>void finishSetup()}/>}
-            {panel?.kind==='inbox'?<FriendFeedInbox feed={feed} onOpen={(postId,commentId)=>open({kind:'detail',postId,focusComment:{id:commentId}})} onReadAll={ids=>{void markFriendInboxRead(ids).catch(e=>setError(e instanceof Error?e.message:'标记已读失败'));}}/>
+            {panel?.kind==='inbox'?<FriendFeedInbox feed={feed} onOpen={(postId,commentId)=>open({kind:'detail',postId,focusComment:{id:commentId}})} onReadAll={ids=>{void markFriendInboxRead(ids).catch(e=>setError(e instanceof Error?e.message:'標記已讀失敗'));}}/>
             : panel?.kind==='detail'?<FriendFeedPostDetail expanded={panel.expanded ?? collapsedThreads} onExpand={setThreadExpanded} onReadVisible={readVisibleComments} key={panel.postId} focusComment={panel.focusComment} post={feed.posts.find(p=>p.id===panel.postId&&syncedPostEnabled(feed,p)&&(!settings.hideRealPosts||sourceFilter==='weibo'||!(p.synced||p.authorKind==='external')))} characters={displayCharacters} user={displayUser}
                 onProfile={(id,accountId)=>{if(openRealProfile(id))return;setProfileReturnPost(panel.postId);setProfileId(accountProfile(id,accountId));setPanel(undefined);}} onComment={()=>open({kind:'comment',postId:panel.postId})}
                 onShare={()=>open({kind:'share',postId:panel.postId})}

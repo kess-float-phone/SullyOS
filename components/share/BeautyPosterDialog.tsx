@@ -22,7 +22,7 @@ function BeautyPosterDialog({ code, close }: { code: string; close: () => void }
         const approved = await beautyRequest<BeautyShare>(`/shares/${code}`);
         const data = await downloadBeauty(approved, approved.kind);
         if (alive) { setShare(approved); setPack(data); }
-      } catch (e) { if (alive) setError(e instanceof Error ? e.message : '预览读取失败'); }
+      } catch (e) { if (alive) setError(e instanceof Error ? e.message : '預覽讀取失敗'); }
     })();
     return () => { alive = false; };
   }, [code]);
@@ -35,7 +35,7 @@ function BeautyPosterDialog({ code, close }: { code: string; close: () => void }
       const canvas = await preview.current.capture();
       const blob = await beautyPoster(canvas, share);
       await shareOrDownloadBlob({ blob, fileName: `${safeShareFileName(share.metadata.name)}-${code}.png`, shareTitle: share.metadata.name });
-    } catch (e) { setError(e instanceof Error ? e.message : '预览图生成失败'); }
+    } catch (e) { setError(e instanceof Error ? e.message : '預覽圖生成失敗'); }
     finally { setBusy(false); }
   };
   return <dialog ref={dialog} className="beauty-poster-dialog" onCancel={e => { e.preventDefault(); if (!busy) close(); }}>
