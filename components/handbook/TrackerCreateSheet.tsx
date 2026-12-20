@@ -200,7 +200,7 @@ const TrackerCreateSheet: React.FC<Props> = ({ visible, existingTrackers, onCanc
 
                 {/* 底部 cancel */}
                 <div
-                    className="sticky bottom-0 px-5 py-3 flex justify-center"
+                    className="sticky bottom-0 px-5 pt-3 pb-[max(.75rem,var(--home-indicator-inset,0px))] flex justify-center"
                     style={{ background: PAPER_TONES.paper, borderTop: `1.5px solid ${PAPER_TONES.spine}` }}
                 >
                     <button

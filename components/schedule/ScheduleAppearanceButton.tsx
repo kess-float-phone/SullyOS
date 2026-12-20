@@ -174,7 +174,7 @@ const ScheduleAppearanceButton: React.FC<{ compact?: boolean }> = ({ compact = f
         >
             <div
                 className="w-full max-w-[620px] max-h-[88vh] overflow-y-auto rounded-t-[28px] bg-[#fbfafc] text-slate-800 shadow-2xl"
-                style={{ paddingBottom: 'max(24px, env(safe-area-inset-bottom))' }}
+                style={{ paddingBottom: 'max(24px, var(--safe-bottom,0px))' }}
                 onMouseDown={event => event.stopPropagation()}
             >
                 <div className="sticky top-0 z-10 flex items-center justify-between gap-3 px-5 py-4 bg-[#fbfafc]/95 backdrop-blur border-b border-slate-200/70">

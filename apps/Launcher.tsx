@@ -829,7 +829,8 @@ const Launcher: React.FC<{ staticPreview?: boolean }> = ({ staticPreview = false
   const paper = theme.skin !== 'animalcrossing' && theme.skin !== 'mobilegame' && theme.skin !== 'tamagotchi' && isPaperWallpaper(theme.wallpaper);
   // 已迁移 App 外壳已收回到可见 viewport 底边，dock 仅需自留视觉间距，无需再 + safe-bottom
   // （否则会比 home 条上方多让 34px，dock 看起来悬空）。
-  const launcherBottomInset = '1.25rem';
+  // 例外是 iOS 27 contain 模式：外殼到螢幕最底，Dock 要自己讓開 Home 橫條。
+  const launcherBottomInset = 'max(1.25rem, calc(var(--home-indicator-inset, 0px) + 4px))';
   
   const totalUnread = Object.values(unreadMessages).reduce((a, b) => a + b, 0);
 

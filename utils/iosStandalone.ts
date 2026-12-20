@@ -99,6 +99,13 @@ export const isStatusBarHidden = (
     platformDefaultHidden: boolean = isIOSStandaloneWebApp(),
 ): boolean => hideStatusBar ?? platformDefaultHidden;
 
+/**
+ * iOS 27 主畫面版改用 viewport-fit=contain 後，系統把底部安全區也報成 0，但網頁仍畫到螢幕最底，
+ * 固定在底部的按鈕會壓在 Home 橫條上。全面屏（長寬比大於 2）才有橫條；直向 34px、橫向 21px 是系統的固定值。
+ */
+export const homeIndicatorInset = (contained: boolean, reportedBottom: number, screenWidth: number, screenHeight: number, landscape: boolean): number =>
+    !contained || reportedBottom > 0 || Math.max(screenWidth, screenHeight) / Math.min(screenWidth, screenHeight) <= 2 ? 0 : landscape ? 21 : 34;
+
 const isTextEntryElement = (target: EventTarget | null): target is HTMLElement => {
     if (!(target instanceof HTMLElement)) return false;
     if (target.isContentEditable) return true;
@@ -195,6 +202,10 @@ const setViewportVars = () => {
     document.documentElement.style.setProperty('--keyboard-inset', `${keyboardInset}px`);
     document.documentElement.style.setProperty('--standalone-safe-area-bottom', `${bottomSafeInset}px`);
     document.documentElement.style.setProperty('--standalone-safe-area-top', `${topSafeInset}px`);
+    // 只加在 --safe-bottom，不進外殼高度的計算：contain 的可視高度已經到螢幕底邊，沒有多出來的那一段。
+    const homeInset = shouldStabilizeHeight && !keyboardOpen
+        ? homeIndicatorInset(containedStatusBar, bottomSafeInset, window.screen.width, window.screen.height, window.innerWidth > innerHeight) : 0;
+    document.documentElement.style.setProperty('--home-indicator-inset', `${homeInset}px`);
 };
 
 export const installIOSStandaloneWorkaround = () => {

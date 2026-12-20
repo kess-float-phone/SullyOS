@@ -24,6 +24,7 @@ import AppleMusicSearchPanel from './music/AppleMusicSearchPanel';
 import LyricVersionSheet from './music/LyricVersionSheet';
 import { YOUTUBE_PLAYER_BOTTOM, YOUTUBE_PLAYER_RESERVE } from '../components/os/YoutubeMiniPlayer';
 import { AppID } from '../types';
+import { centerActiveLyric } from '../utils/lyricScroll';
 import { clearMusicReturnToChat, peekMusicReturnToChat, setMusicSubview } from '../utils/musicPlayerSurface';
 import { guessSongFromYouTube } from '../utils/lrclib';
 import { shareOrDownloadBlob } from '../utils/shareExport';
@@ -243,17 +244,8 @@ const MusicApp: React.FC = () => {
   const lyricBoxRef = useRef<HTMLDivElement | null>(null);
 
   // 歌词自动滚动：把 current line 对齐到滚动容器视觉中心
-  // 注意 offsetTop 依赖 offsetParent，容器没 position:relative 时会跨到祖先节点、值偏大，
-  // 导致 current line 被推到中心上方。改用 getBoundingClientRect 对齐，和 DOM 嵌套解耦。
   useEffect(() => {
-    if (view !== 'player') return;
-    const box = lyricBoxRef.current; if (!box || activeLyricIdx < 0) return;
-    const el = box.querySelector<HTMLDivElement>(`[data-lyric-idx="${activeLyricIdx}"]`);
-    if (!el) return;
-    const boxRect = box.getBoundingClientRect();
-    const elRect = el.getBoundingClientRect();
-    const elTopInBox = elRect.top - boxRect.top + box.scrollTop;
-    box.scrollTo({ top: elTopInBox - box.clientHeight / 2 + el.clientHeight / 2, behavior: 'smooth' });
+    if (view === 'player') centerActiveLyric(lyricBoxRef.current, activeLyricIdx);
   }, [activeLyricIdx, view]);
 
   // ── YouTube 搜索 ──
@@ -359,7 +351,7 @@ const MusicApp: React.FC = () => {
       </div>
 
       {/* 歌曲列表 */}
-      <div className="flex-1 overflow-y-auto px-2 pb-24 relative z-10 shizuku-scrollbar">
+      <div className="flex-1 overflow-y-auto px-2 pb-[calc(6rem+var(--home-indicator-inset,0px))] relative z-10 shizuku-scrollbar">
         {ytResults.length === 0 && !ytSearching && (
           <div className="text-center mt-16 space-y-4">
             <div className="relative inline-block">

@@ -135,7 +135,7 @@ export default function StoryArchivePanel({entry,masks,onBack,onUpdated}:{entry:
    {error&&<p role='alert' className='text-xs leading-6 text-rose-600'>{error}</p>}
    {status&&<p role='status' className='flex gap-2 text-xs leading-6 text-violet-700'>{busy&&<SpinnerGap size={16} className='shrink-0 animate-spin mt-1'/>}{status}</p>}
   </div></main>
-  {!!boxes.length&&<footer className='shrink-0 px-5 pt-3 pb-[max(16px,env(safe-area-inset-bottom))] border-t border-slate-200 flex gap-3'>
+  {!!boxes.length&&<footer className='shrink-0 px-5 pt-3 pb-[max(16px,var(--safe-bottom,0px))] border-t border-slate-200 flex gap-3'>
    <button disabled={busy||!selected.length} onClick={()=>void exportSelected()} className='min-h-[44px] px-4 rounded-xl border border-slate-300 flex items-center gap-2 text-xs disabled:opacity-30'><DownloadSimple size={17}/>匯出選中</button>
    <button disabled={busy||!char||!chosen.length||chosen.some(box=>!dateValid(dates[box.id]))} onClick={()=>void convert()} className='min-h-[44px] flex-1 px-4 rounded-xl bg-violet-700 text-white text-xs font-semibold disabled:opacity-30'>{busy?(regeneratingId?'正在重新總結…':unpackingId?'正在拆開…':'正在轉化…'):`一鍵轉為記憶${chosen.length?`（${chosen.length} 个）`:''}`}</button>
   </footer>}

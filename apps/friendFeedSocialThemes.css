@@ -97,14 +97,14 @@
 .ff-twitter-post .ff-post-reply p {flex:1;min-width:0;padding-top:1px;}
 .ff-twitter-post .ff-post-reply strong {display:block;color:#0f1419;font-weight:650;}
 .ff-twitter-post .ff-expand-replies {margin-left:44px;}
-.ff-social-bottom {display:flex;align-items:center;justify-content:space-around;background:#fff;border-top:1px solid #e7e7e7;min-height:59px;padding:4px 4px max(4px,env(safe-area-inset-bottom));flex:none;z-index:4;}
+.ff-social-bottom {display:flex;align-items:center;justify-content:space-around;background:#fff;border-top:1px solid #e7e7e7;min-height:59px;padding:4px 4px max(4px,var(--safe-bottom,0px));flex:none;z-index:4;}
 .ff-social-bottom > button {display:flex;flex-direction:column;gap:3px;align-items:center;justify-content:center;min-width:44px;min-height:44px;color:#555;}
 .ff-social-bottom > button > span {font-size:9px;}
 .ff-weibo-bottom > button[aria-current] {color:#111;font-weight:700;}
 .ff-weibo-bottom .ff-weibo-write {min-width:44px;width:44px;min-height:38px;height:38px;background:#ff8200;color:#fff;border-radius:11px;}
 .ff-twitter-bottom > button > span {display:none;}
 .ff-twitter-bottom > button[aria-current] {color:#1d9bf0;}
-.friend-feed .ff-twitter-fab {position:absolute;right:18px;bottom:calc(76px + env(safe-area-inset-bottom));width:54px;height:54px;display:flex;align-items:center;justify-content:center;border-radius:50%;background:#1d9bf0;color:#fff;box-shadow:0 4px 12px #1a6f9e40;z-index:5;}
+.friend-feed .ff-twitter-fab {position:absolute;right:18px;bottom:calc(76px + var(--safe-bottom,0px));width:54px;height:54px;display:flex;align-items:center;justify-content:center;border-radius:50%;background:#1d9bf0;color:#fff;box-shadow:0 4px 12px #1a6f9e40;z-index:5;}
 .ff-twitter-fab svg:last-child {position:absolute;top:12px;left:12px;}
 .ff-social-profile {position:relative;background:var(--ff-paper);}
 .ff-profile-cover {height:110px;}

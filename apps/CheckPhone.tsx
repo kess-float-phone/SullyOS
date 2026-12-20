@@ -2948,7 +2948,7 @@ ${olderText}
                 </div>
                 {/* 互动输入：替 TA 问 / 潜入对戏（回车换行，点按钮发送） */}
                 <div className="shrink-0 w-full px-3 pt-2 flex items-end gap-2"
-                    style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 16px)' }}>
+                    style={{ paddingBottom: 'calc(var(--safe-bottom,0px) + 16px)' }}>
                     <textarea value={aiInput} onChange={e => setAiInput(e.target.value)}
                         rows={1} placeholder={inputHint}
                         className="flex-1 resize-none rounded-2xl px-3.5 py-2.5 text-[13px] max-h-24 no-scrollbar focus:outline-none"
@@ -3589,7 +3589,7 @@ ${olderText}
                 )}
 
                 {/* Floating glass nav */}
-                <nav className="absolute bottom-4 left-1/2 -translate-x-1/2 w-[90%] z-40">
+                <nav className="absolute bottom-[max(1rem,var(--home-indicator-inset,0px))] left-1/2 -translate-x-1/2 w-[90%] z-40">
                     <div className="bg-white/[0.06] backdrop-blur-2xl rounded-[26px] border border-white/[0.1] shadow-[0_8px_40px_rgba(0,0,0,0.5)] flex justify-around items-center px-3 py-2.5">
                         <button onClick={() => setActiveAppId('call')} className="flex items-center justify-center text-white/70 p-2.5 hover:text-white rounded-2xl transition active:scale-90">
                             <Phone size={22} weight="light" />

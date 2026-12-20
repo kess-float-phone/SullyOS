@@ -301,7 +301,7 @@ const CollaborationActionDialog: React.FC<{
   return (
     <div className="absolute inset-0 z-[140] flex items-end justify-center sm:items-center" role="dialog" aria-modal="true" aria-labelledby="collaboration-dialog-title">
       <button type="button" aria-label="關閉確認彈窗" onClick={() => onResolve('cancel')} className="absolute inset-0 bg-slate-950/35 backdrop-blur-[2px] animate-[collabFade_.16s_ease-out]" />
-      <section className="collab-action-dialog relative mx-3 mb-[max(.75rem,env(safe-area-inset-bottom))] w-[calc(100%-1.5rem)] max-w-[430px] overflow-hidden rounded-[26px] border border-white/65 bg-white/96 shadow-[0_28px_90px_rgba(15,23,42,.28)] backdrop-blur-2xl animate-[collabSheetIn_.22s_cubic-bezier(.2,.8,.2,1)] sm:mb-0">
+      <section className="collab-action-dialog relative mx-3 mb-[max(.75rem,var(--safe-bottom,0px))] w-[calc(100%-1.5rem)] max-w-[430px] overflow-hidden rounded-[26px] border border-white/65 bg-white/96 shadow-[0_28px_90px_rgba(15,23,42,.28)] backdrop-blur-2xl animate-[collabSheetIn_.22s_cubic-bezier(.2,.8,.2,1)] sm:mb-0">
         <div className="px-6 pb-5 pt-6 text-left">
           <span className={`grid h-11 w-11 place-items-center rounded-[15px] ${danger ? 'bg-rose-50 text-rose-600' : warning ? 'bg-amber-50 text-amber-600' : 'bg-slate-100 text-slate-700'}`}>
             {danger ? <Trash size={21} weight="fill" /> : <Archive size={21} weight="duotone" />}
@@ -348,7 +348,7 @@ const CollaborationMessageEditor: React.FC<{
   return (
     <div className="absolute inset-0 z-[140] flex items-end justify-center sm:items-center" role="dialog" aria-modal="true" aria-labelledby="collaboration-message-editor-title">
       <button type="button" aria-label="關閉訊息編輯" onClick={onCancel} className="absolute inset-0 bg-slate-950/35 backdrop-blur-[2px]" />
-      <section className="relative mx-3 mb-[max(.75rem,env(safe-area-inset-bottom))] w-[calc(100%-1.5rem)] max-w-[520px] rounded-[26px] border border-white/70 bg-white p-5 shadow-[0_28px_90px_rgba(15,23,42,.28)] sm:mb-0">
+      <section className="relative mx-3 mb-[max(.75rem,var(--safe-bottom,0px))] w-[calc(100%-1.5rem)] max-w-[520px] rounded-[26px] border border-white/70 bg-white p-5 shadow-[0_28px_90px_rgba(15,23,42,.28)] sm:mb-0">
         <h2 id="collaboration-message-editor-title" className="text-[17px] font-semibold text-slate-900">編輯{regenerates ? '自己的訊息' : '這條回覆'}</h2>
         <p className="mt-1.5 text-[11px] leading-relaxed text-slate-600">
           {regenerates ? '儲存後會從這裡重新生成，後面的舊回覆與後續分支會移除。' : '只修改顯示內容，不會重新呼叫模型。'}
@@ -1097,7 +1097,7 @@ const CharacterTargetPicker: React.FC<{
           {shownCharacters.length === 0 && <div className="grid h-[180px] place-items-center text-xs text-slate-400">沒有找到匹配的角色</div>}
         </div>
 
-        <footer className="flex shrink-0 items-center justify-between border-t border-slate-200/80 bg-white/80 px-4 pb-[max(.9rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur-xl">
+        <footer className="flex shrink-0 items-center justify-between border-t border-slate-200/80 bg-white/80 px-4 pb-[max(.9rem,var(--safe-bottom,0px))] pt-3 backdrop-blur-xl">
           <span className="text-[10px] tabular-nums text-slate-400">{filteredCharacters.length} 位角色 · 第 {safePage + 1}/{pageCount} 頁</span>
           <div className="flex gap-2">
             <button type="button" onClick={() => setPage(value => Math.max(0, value - 1))} disabled={safePage === 0} className="grid h-9 w-9 place-items-center rounded-full bg-slate-100 text-slate-600 disabled:opacity-30" aria-label="上一頁"><CaretLeft size={17} /></button>
@@ -1164,7 +1164,7 @@ const InstallablePreview: React.FC<{
           ? (launcherWidget ? <div className="mx-auto max-w-sm"><CustomWidgetPreview widget={launcherWidget} cell={64} /></div> : null)
           : chatPreview ? <div className="mx-auto max-w-sm rounded-2xl bg-white p-3 text-slate-700"><BeautyPresetPreview data={chatPreview}/></div> : <iframe title={`${artifact.title}預覽`} sandbox="" srcDoc={buildInstallablePreviewDocument(artifact)} className="h-full w-full rounded-[24px] border-0 bg-white shadow-2xl" />}
       </div>
-      <div className="shrink-0 border-t border-white/10 bg-[#11131a] px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
+      <div className="shrink-0 border-t border-white/10 bg-[#11131a] px-4 pb-[max(1rem,var(--safe-bottom,0px))] pt-3">
         {errors.length > 0 ? <div className="mb-3 rounded-xl bg-rose-500/12 px-3 py-2 text-[11px] leading-relaxed text-rose-200">{errors[0]}</div> : null}
         {(definition.target === 'character' || definition.target === 'optional-character') && (
           <div className="mb-3">
@@ -1515,7 +1515,7 @@ const CollaborationFileLibrary: React.FC<{
         </label>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+      <div className="min-h-0 flex-1 overflow-y-auto pb-[max(1.25rem,var(--safe-bottom,0px))]">
         {loading ? (
           <div className="flex items-center justify-center gap-2 px-6 py-20 text-xs text-slate-400"><SpinnerGap size={17} className="animate-spin" />正在讀取檔案庫</div>
         ) : shown.length > 0 ? (
@@ -1542,7 +1542,7 @@ const CollaborationFileLibrary: React.FC<{
       {actionFile && (
         <>
           <button type="button" aria-label="關閉檔案操作" onClick={() => setActionFile(null)} className="absolute inset-0 z-10 bg-slate-950/25" />
-          <div className="absolute inset-x-3 bottom-[max(.75rem,env(safe-area-inset-bottom))] z-20 overflow-hidden rounded-[22px] bg-white shadow-[0_20px_60px_rgba(15,23,42,.22)]">
+          <div className="absolute inset-x-3 bottom-[max(.75rem,var(--safe-bottom,0px))] z-20 overflow-hidden rounded-[22px] bg-white shadow-[0_20px_60px_rgba(15,23,42,.22)]">
             <div className="border-b border-slate-100 px-5 py-4">
               <p className="truncate text-[12px] font-semibold text-slate-700">{actionFile.name}</p>
               <p className="mt-1 text-[10px] text-slate-400">刪除後，聊天裡已經發出的同一檔案或作品也將無法再次開啟。</p>
@@ -2855,7 +2855,7 @@ const CollaborationWindow: React.FC<CollaborationWindowProps> = ({
             )}
           </div>
 
-          <div className="collab-ui-composer relative z-20 shrink-0 border-t border-white/70 bg-white/82 px-3 pb-[max(.75rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur-xl">
+          <div className="collab-ui-composer relative z-20 shrink-0 border-t border-white/70 bg-white/82 px-3 pb-[max(.75rem,var(--safe-bottom,0px))] pt-2 backdrop-blur-xl">
             {/* collab-composer-tools 放在外壳上：主题 CSS 给它限宽居中，箭头要贴着限宽后的边 */}
             <OverflowRow wrapperClassName="collab-composer-tools mb-2" className="flex items-center gap-2 overflow-x-auto no-scrollbar">
               <button type="button" onClick={() => setMakerOpen(true)} disabled={isGenerating} className="collab-primary-action flex shrink-0 items-center gap-1.5 rounded-full bg-slate-900 px-3 py-1.5 text-[10px] font-semibold text-white disabled:opacity-40"><Plus size={12} weight="bold" />製作</button>

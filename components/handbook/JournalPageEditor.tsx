@@ -235,7 +235,7 @@ const JournalPageEditor: React.FC<Props> = ({
 
                 {/* 操作行 */}
                 <div
-                    className="sticky bottom-0 px-5 py-3 flex flex-wrap gap-2"
+                    className="sticky bottom-0 px-5 pt-3 pb-[max(.75rem,var(--home-indicator-inset,0px))] flex flex-wrap gap-2"
                     style={{
                         background: PAPER_TONES.paper,
                         borderTop: `1.5px solid ${PAPER_TONES.accentRose}`,

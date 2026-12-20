@@ -149,6 +149,30 @@ describe('iOS 全屏 PWA 键盘态', () => {
         expect(appHeight()).toBe(`${SCREEN_H - 62}px`);
     });
 
+    it('contain 把底部報成 0 時補上 Home 橫條的高度，鍵盤打開時收掉，外殼高度不變', async () => {
+        const inset = () => document.documentElement.style.getPropertyValue('--home-indicator-inset');
+        vi.stubGlobal('screen', { width: 393, height: 852 });
+        Object.defineProperty(window, 'innerWidth', { value: 393, configurable: true, writable: true });
+        document.documentElement.setAttribute('data-ios-status-bar-contained', '');
+        vi.mocked(window.getComputedStyle).mockReturnValue({ paddingTop: '0px', paddingBottom: '0px' } as CSSStyleDeclaration);
+        await install();
+        emitViewportResize(SCREEN_H - 62);
+        expect(inset()).toBe('34px');
+        expect(appHeight()).toBe(`${SCREEN_H - 62}px`);
+        emitViewportResize(SCREEN_H - 62 - KEYBOARD_H);
+        expect(inset()).toBe('0px');
+        vi.unstubAllGlobals();
+    });
+
+    it('有回報底部安全區、有 Home 鍵的機型或不是 contain 時不補', async () => {
+        const { homeIndicatorInset } = await import('./iosStandalone');
+        expect(homeIndicatorInset(true, 0, 402, 874, false)).toBe(34);
+        expect(homeIndicatorInset(true, 0, 402, 874, true)).toBe(21);
+        expect(homeIndicatorInset(true, 34, 402, 874, false)).toBe(0);
+        expect(homeIndicatorInset(false, 0, 402, 874, false)).toBe(0);
+        expect(homeIndicatorInset(true, 0, 375, 667, false)).toBe(0);
+    });
+
     it('contain 只触发 visualViewport resize 时也丢弃启动前读到的 cover 安全区', async () => {
         document.documentElement.setAttribute('data-ios-status-bar-contained', '');
         await install();

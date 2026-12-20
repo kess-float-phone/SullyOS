@@ -109,7 +109,7 @@ const LocalLibraryPage: React.FC<Props> = ({ onBack, onOpenPlayer }) => {
       <MizuHeader title="本機音樂" onBack={onBack} right={pickButton} />
       <input ref={inputRef} type="file" accept={AUDIO_FILE_ACCEPT} multiple hidden onChange={onPick} />
 
-      <div className="relative z-10 flex-1 overflow-y-auto pb-24 px-3 pt-3 shizuku-scrollbar">
+      <div className="relative z-10 flex-1 overflow-y-auto pb-[calc(6rem+var(--home-indicator-inset,0px))] px-3 pt-3 shizuku-scrollbar">
         {current?.source === 'youtube' && <div aria-hidden="true" className="shrink-0" style={{ height: 246 }} />}
         {tracks?.length === 0 && (
           <div className="text-center mt-16 space-y-4">
