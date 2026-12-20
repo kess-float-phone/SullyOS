@@ -82,7 +82,7 @@ it('private chat search → first local collection → close, reopen saved playl
         await ChatParser.parseAndExecuteActions(duplicate, role.id, role.name, toast, hooks, undefined, undefined, undefined, undefined, undefined, turn);
         cards = (await DB.getMessagesByCharId(role.id, true)).filter(m => m.type === 'music_card');
         expect(cards).toHaveLength(1);
-        expect(toast).toHaveBeenCalledWith('这首已在《初次收藏》', 'success');
+        expect(toast).toHaveBeenCalledWith('這首已在《初次收藏》', 'success');
 
         await act(async () => root.unmount());
         __clearLastMusicSearch();

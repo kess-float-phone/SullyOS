@@ -14,7 +14,7 @@ const LegalAboutLinks: React.FC = () => {
     useLocalBackHandler(() => { setReading(null); return true; }, 30, reading !== null);
     const copyEmail = async () => {
         try { await navigator.clipboard.writeText(LEGAL_CONTACT_EMAIL); setNotice('已複製郵箱'); }
-        catch { setNotice('复制失败，请长按文字手动复制'); }
+        catch { setNotice('複製失敗，請長按文字手動複製'); }
     };
 
     return (<>

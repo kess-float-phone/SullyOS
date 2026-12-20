@@ -46,14 +46,14 @@ export default function Home3DSetupEntry(props: React.ComponentProps<typeof Home
         if (!char || !defined || !hasRooms) return;
         if (!isScheduleFeatureOn(char)) {setNeedsSchedule(false); return;}
         getDailyScheduleForChar(char).then(schedule => {if (!cancelled) setNeedsSchedule(!hasHomeSchedulePositions(schedule, char));})
-            .catch(() => {if (!cancelled) {setError('日程读取失败，请重试。'); setNeedsSchedule(null);}});
+            .catch(() => {if (!cancelled) {setError('日程讀取失敗，請重試。'); setNeedsSchedule(null);}});
         return () => {cancelled = true;};
     }, [char?.id, char?.scheduleFeatureEnabled, char?.scheduleStyle, defined, roomKey, retry]);
     const regenerate = async () => {
         if (!char || busy) return;
         // 聊天那边（含云端）正在生成这个角色的日程时不另起一份：晚到的那份会把这里刚生成的盖掉。
-        if (isScheduleGeneratingFor(char.id)) {setError('这个角色的日程正在生成，稍等片刻再试。'); return;}
-        if (!apiConfig.apiKey || !apiConfig.baseUrl || !apiConfig.model) {setError('请先在设置中配置聊天 API，再补全日程。'); return;}
+        if (isScheduleGeneratingFor(char.id)) {setError('這個角色的日程正在生成，稍等片刻再試。'); return;}
+        if (!apiConfig.apiKey || !apiConfig.baseUrl || !apiConfig.model) {setError('請先在設定中設定聊天 API，再補齊日程。'); return;}
         setBusy(true); setError('');
         try {
             const result = await generateDailyScheduleForChar(char, userProfile, apiConfig, true);

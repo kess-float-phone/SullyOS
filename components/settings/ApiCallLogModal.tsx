@@ -464,7 +464,7 @@ const OneShotCapturePanel: React.FC<{
             setCopyNotice(notice);
             window.setTimeout(() => setCopyNotice(''), 1600);
         } catch {
-            setCopyNotice('复制失败，请展开后手动复制');
+            setCopyNotice('複製失敗，請展開後手動複製');
         }
     }, []);
 

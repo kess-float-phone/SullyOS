@@ -1,6 +1,6 @@
 .qixi-launch-overlay{
     position:fixed;inset:0;z-index:9999;display:grid;place-items:center;
-    min-height:100dvh;padding:max(18px,env(safe-area-inset-top)) 18px max(18px,env(safe-area-inset-bottom));
+    min-height:100dvh;padding:max(18px,env(safe-area-inset-top)) 18px max(18px,var(--safe-bottom,0px));
     overflow-y:auto;background:radial-gradient(circle at 50% 36%,rgba(98,65,128,.27),transparent 35%),rgba(6,3,13,.84);
     color:#fff4f1;backdrop-filter:blur(14px);animation:qixi-launch-veil .36s ease both;
 }

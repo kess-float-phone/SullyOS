@@ -124,11 +124,11 @@ const LocationStep: React.FC<{ onPick: (lng: number, lat: number) => void }> = (
     const [lat, setLat] = useState('');
 
     const useGeo = () => {
-        if (!navigator.geolocation) { setErr('当前环境不支持定位, 请手动选城市或输入经纬度'); return; }
+        if (!navigator.geolocation) { setErr('目前環境不支援定位, 請手動選城市或輸入經緯度'); return; }
         setLocating(true); setErr(null);
         navigator.geolocation.getCurrentPosition(
             (pos) => { setLocating(false); onPick(pos.coords.longitude, pos.coords.latitude); },
-            (e) => { setLocating(false); setErr(`定位失败: ${e.message}。可手动选城市或输入经纬度`); },
+            (e) => { setLocating(false); setErr(`定位失敗: ${e.message}。可手動選城市或輸入經緯度`); },
             { enableHighAccuracy: true, timeout: 8000 }
         );
     };
@@ -559,7 +559,7 @@ const ReviewStep: React.FC<{
         setPriceLoading(true); setPriceErr(null);
         callLuckinTool('previewOrder', { deptId: ctx.deptId, productList: productList() }).then((r: any) => {
             if (cancelled) return;
-            if (!r.success) { setPriceErr(r.error || '算价失败'); setPreview(null); }
+            if (!r.success) { setPriceErr(r.error || '算價失敗'); setPreview(null); }
             else setPreview(r.data || {});
             setPriceLoading(false);
         }).catch((e: any) => {

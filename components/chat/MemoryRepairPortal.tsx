@@ -380,7 +380,7 @@ const MemoryRepairPortal: React.FC<MemoryRepairPortalProps> = ({
                 .memory-strip-copy { font-size: 15px; line-height: 1.7; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
                 .memory-suspect-reason { margin-top: 9px; color: #ffdca8; font: 12px/1.6 ui-sans-serif, system-ui; }
                 .memory-actions {
-                    position: fixed; z-index: 5; left: 50%; bottom: max(22px, env(safe-area-inset-bottom));
+                    position: fixed; z-index: 5; left: 50%; bottom: max(22px, var(--safe-bottom,0px));
                     transform: translateX(-50%); width: min(660px, calc(100% - 32px));
                     display: flex; gap: 10px; padding: 10px;
                     border: 1px solid rgba(222,201,255,.16); border-radius: 22px;
@@ -414,7 +414,7 @@ const MemoryRepairPortal: React.FC<MemoryRepairPortalProps> = ({
                 }
                 .memory-drawer-sheet {
                     width: min(760px, 100%); max-height: min(82vh, 820px); margin: 0 auto;
-                    overflow-y: auto; border-radius: 30px 30px 0 0; padding: 20px 20px max(28px, env(safe-area-inset-bottom));
+                    overflow-y: auto; border-radius: 30px 30px 0 0; padding: 20px 20px max(28px, var(--safe-bottom,0px));
                     border: 1px solid rgba(228,210,255,.14);
                     background: linear-gradient(170deg, rgba(39,32,52,.98), rgba(17,16,25,.99));
                     box-shadow: 0 -22px 80px rgba(0,0,0,.48); animation: memorySheetIn .42s cubic-bezier(.2,.8,.2,1) both;

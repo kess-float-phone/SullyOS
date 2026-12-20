@@ -11,7 +11,7 @@ export default function FriendFeedMyWeibo({feed,circleId,scroller,onSettings}:{f
         if(running.current||!connection||binding?.enabled===false)return;
         running.current=true;const abort=new AbortController();controller.current=abort;setBusy(true);setError('');setStatus('正在读取我的微博…');
         try{const result=await syncWeiboOwnPosts(circleId,older,abort.signal);if(!abort.signal.aborted)setStatus(weiboSyncMessage(result));}
-        catch(e){if(!abort.signal.aborted){setError(e instanceof Error?e.message:'我的微博读取失败');setStatus('');}}
+        catch(e){if(!abort.signal.aborted){setError(e instanceof Error?e.message:'我的微博讀取失敗');setStatus('');}}
         finally{if(controller.current===abort){running.current=false;setBusy(false);}}
     };
     useEffect(()=>{void load();return()=>{controller.current?.abort();running.current=false;};},[circleId,connection?.id]);

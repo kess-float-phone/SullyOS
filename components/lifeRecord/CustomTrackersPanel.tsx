@@ -59,7 +59,7 @@ export const AddCustomTabModal: React.FC<AddCustomTabModalProps> = ({
             return;
         }
         if (existingTrackers.some(t => t.name === trimmed)) {
-            addToast(`已经有「${trimmed}」便签啦`, 'info');
+            addToast(`已經有「${trimmed}」便籤啦`, 'info');
             return;
         }
         const parsedChoices = choicesRaw

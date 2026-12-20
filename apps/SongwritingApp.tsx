@@ -2203,7 +2203,7 @@ const SongwritingApp: React.FC = () => {
 
                 {/* "下一步" 大粉色游戏风按钮 */}
                 <div
-                    className="absolute bottom-0 w-full px-5 pt-4 pb-6 z-20"
+                    className="absolute bottom-0 w-full px-5 pt-4 pb-[max(1.5rem,var(--home-indicator-inset,0px))] z-20"
                     style={{
                         background: `linear-gradient(to top, ${MusicC.bg}f5 60%, ${MusicC.bg}cc 90%, ${MusicC.bg}00 100%)`,
                     }}
@@ -2409,7 +2409,7 @@ const SongwritingApp: React.FC = () => {
 
                 {/* "翻开新的第一页" 大紫色游戏风按钮 */}
                 <div
-                    className="absolute bottom-0 w-full px-5 pt-4 pb-6 z-20"
+                    className="absolute bottom-0 w-full px-5 pt-4 pb-[max(1.5rem,var(--home-indicator-inset,0px))] z-20"
                     style={{
                         background: `linear-gradient(to top, ${MusicC.bg}f5 60%, ${MusicC.bg}cc 90%, ${MusicC.bg}00 100%)`,
                     }}

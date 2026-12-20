@@ -74,14 +74,14 @@ const BankAnalytics: React.FC<Props> = ({ transactions, goals, currency, onDelet
         setExportBusy(true); setExportError('');
         try {
         const rows = scope === 'all' ? await DB.getAllTransactions() : filteredTx;
-        if (!rows.length) { setExportError('这个范围暂无记录'); return; }
+        if (!rows.length) { setExportError('這個範圍暫無記錄'); return; }
         await shareOrDownloadFile({
             content: formatLedgerCsv(rows, tx => CATEGORIES[categorizedTx[tx.id] || guessCategory(tx.note)]?.label || '其他'),
             fileName: `记账记录_${scope === 'all' ? '全部' : viewMode === 'month' ? selectedMonth : viewMode}_${today}.csv`,
             mimeType: 'text/csv;charset=utf-8',
             shareTitle: 'SullyOS·糯米机 记账记录',
         });
-        } catch { setExportError('导出失败，请重试'); }
+        } catch { setExportError('匯出失敗，請重試'); }
         finally { setExportBusy(false); }
     };
 

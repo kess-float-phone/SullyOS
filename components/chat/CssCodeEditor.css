@@ -392,7 +392,7 @@
     border: 0;
     margin: 0;
     outline: none;
-    padding: 14px max(14px, env(safe-area-inset-right, 0px)) max(22px, env(safe-area-inset-bottom, 0px)) max(14px, env(safe-area-inset-left, 0px));
+    padding: 14px max(14px, env(safe-area-inset-right, 0px)) max(22px, var(--safe-bottom,0px)) max(14px, env(safe-area-inset-left, 0px));
     background: var(--css-surface);
     color: var(--css-ink);
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
@@ -423,7 +423,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    padding: 8px max(14px, env(safe-area-inset-right, 0px)) max(10px, env(safe-area-inset-bottom, 0px)) max(14px, env(safe-area-inset-left, 0px));
+    padding: 8px max(14px, env(safe-area-inset-right, 0px)) max(10px, var(--safe-bottom,0px)) max(14px, env(safe-area-inset-left, 0px));
     border-top: 1px solid var(--css-border);
     background: var(--css-bar);
     font-size: 11px;

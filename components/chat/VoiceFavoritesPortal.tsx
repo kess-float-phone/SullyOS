@@ -530,7 +530,7 @@ const FavoritesPortal: React.FC<FavoritesPortalProps> = ({ onClose, onJumpToMess
                 </main>
 
                 {audioError && <div className="shrink-0 py-2 text-center text-[11px] text-rose-600">{audioError}</div>}
-                <footer className="shrink-0 min-h-[62px] pb-[max(12px,env(safe-area-inset-bottom))] pt-2 border-t border-slate-900/10 flex items-center justify-between">
+                <footer className="shrink-0 min-h-[62px] pb-[max(12px,var(--safe-bottom,0px))] pt-2 border-t border-slate-900/10 flex items-center justify-between">
                     <button type="button" disabled={page === 0} onClick={() => setPage(value => Math.max(0, value - 1))} className="w-10 h-10 grid place-items-center rounded-full text-slate-600 disabled:opacity-20 active:bg-black/5" aria-label="上一頁"><CaretLeft size={18} weight="bold" /></button>
                     <span className="text-[11px] tabular-nums text-slate-500">第 {page + 1} / {pageCount} 頁 · {searchActive ? `共 ${activeItems.length} 條` : `每頁 ${PAGE_SIZE} 條`}</span>
                     <button type="button" disabled={page >= pageCount - 1} onClick={() => setPage(value => Math.min(pageCount - 1, value + 1))} className="w-10 h-10 grid place-items-center rounded-full text-slate-600 disabled:opacity-20 active:bg-black/5" aria-label="下一頁"><CaretRight size={18} weight="bold" /></button>
