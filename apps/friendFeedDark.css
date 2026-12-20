@@ -1,0 +1,197 @@
+/* 整合聊天深色模式下的嗶嗶：只換底色、文字與線條，各版型的排版和主題色照舊。
+   獨立的嗶嗶 App 不受影響。嗶嗶樣式新增寫死的淺色時，這裡要一起補。 */
+html[data-chat-hub=dark] .friend-feed[class] { --ff-bg: #232323; --ff-paper: #2d2d2d; --ff-ink: #ededed; --ff-muted: #adadad; --ff-line: #424242; color-scheme: dark; }
+
+/* friendFeed.css */
+html[data-chat-hub=dark] .friend-feed { --ff-accent: var(--animal-primary-color, #9de7e0); }
+html[data-chat-hub=dark] .friend-feed-header h1 svg { color: #d6c8ad; }
+html[data-chat-hub=dark] .friend-feed-circles button[aria-pressed=true] { background: #4e4832; }
+html[data-chat-hub=dark] .friend-feed-circle { background: #324e44; }
+html[data-chat-hub=dark] .friend-feed-circle::after { background: radial-gradient(ellipse at 50% 0, #324e44 9px, transparent 9.5px) 0 0 / 20px 12px repeat-x; }
+html[data-chat-hub=dark] .friend-feed-circle-label { background: #3838387d; color: #b1d3c4; }
+html[data-chat-hub=dark] .friend-feed-circle > p { color: #b6cec0; }
+html[data-chat-hub=dark] .friend-feed-circle-members { color: #b3d1c2 !important; }
+html[data-chat-hub=dark] .friend-feed-member-faces span { border: 2px solid #457363; background: #4e4732; color: #dac8a9; }
+html[data-chat-hub=dark] .friend-feed-member-faces span:nth-child(2) { background: #444e32; color: #c5d4af; }
+html[data-chat-hub=dark] .friend-feed-member-faces span:nth-child(3) { background: #4e3c32; }
+html[data-chat-hub=dark] .friend-feed-compose { border: 1px dashed #736645 !important; background: #383838c9 !important; }
+html[data-chat-hub=dark] .friend-feed-compose > svg { background: #4e4732; color: #dec5a6; }
+html[data-chat-hub=dark] .friend-feed-avatar { border: 3px solid #424242; outline: 1px solid #736645; background: #4e4532; color: #dec3a6; }
+html[data-chat-hub=dark] .friend-feed-post { border: 1px solid #424242; box-shadow: 0 4px 0 #1b1b1b; }
+html[data-chat-hub=dark] .friend-feed-post-heading button { color: #cec5b5; }
+html[data-chat-hub=dark] .friend-feed-comment-button { color: #afd5c9 !important; background: #383838 !important; }
+html[data-chat-hub=dark] .friend-feed-comments { background: #383838; }
+html[data-chat-hub=dark] .friend-feed-comments::before { border-bottom: 8px solid #383838; }
+html[data-chat-hub=dark] .friend-feed-comments strong { color: #b9cabe; }
+html[data-chat-hub=dark] .friend-feed-comments p + p { border-top: 1px dashed #424242; }
+html[data-chat-hub=dark] .friend-feed-end { color: #cfc6b5; }
+html[data-chat-hub=dark] .friend-feed-primary { color: #1c1c1c !important; }
+html[data-chat-hub=dark] .friend-feed-empty > .friend-feed-letters { background: #324e44; }
+html[data-chat-hub=dark] .friend-feed-empty > svg:not(.friend-feed-letters) { color: #b5cec0; }
+html[data-chat-hub=dark] .friend-feed-form { box-shadow: 0 4px 0 #1b1b1b; }
+html[data-chat-hub=dark] .friend-feed-form :is(input:not([type=checkbox]):not([type=radio]), textarea):where(:not(.ff-system-ui *)) { background: #383838; }
+html[data-chat-hub=dark] .friend-feed-form blockquote { border-left: 3px solid #424242; background: #383838; }
+html[data-chat-hub=dark] .friend-feed-error { background: #4e3b32; color: #ddb6a7; }
+html[data-chat-hub=dark] .friend-feed-more { border: 1px dashed #736545 !important; }
+html[data-chat-hub=dark] .friend-feed-layout-options label { background: #383838; }
+html[data-chat-hub=dark] .friend-feed-layout-options label:has(:checked) { background: #383838; }
+html[data-chat-hub=dark] .friend-feed-layout-sample i { background: #4e4632; }
+html[data-chat-hub=dark] .sample-paper { box-shadow: 0 2px 0 #1b1b1b; }
+html[data-chat-hub=dark] .sample-timeline { border-left: 2px solid #424242; }
+html[data-chat-hub=dark] .friend-feed-font-options label { background: #383838; }
+html[data-chat-hub=dark] .friend-feed[data-layout=timeline] .friend-feed-post { border-left: 2px solid #424242; }
+html[data-chat-hub=dark] .friend-feed[data-layout=timeline] .friend-feed-comments { background: #383838; }
+html[data-chat-hub=dark] .friend-feed[data-layout=timeline] .friend-feed-comments::before { border-bottom-color: #383838; }
+html[data-chat-hub=dark] .friend-feed[data-layout=compact] .friend-feed-post { border-bottom: 1px dashed #424242; }
+@media (hover: hover) {
+    html[data-chat-hub=dark] .friend-feed-compose:hover { background: #383838!important; }
+    html[data-chat-hub=dark] .friend-feed-circle-members:hover { color: #acd8c3!important; }
+    html[data-chat-hub=dark] .friend-feed-post-heading button:hover { background: #383838; }
+}
+html[data-chat-hub=dark] .friend-feed-reply-status button { background: #383838; }
+html[data-chat-hub=dark] .friend-feed-theme-sample { background: #383838; }
+html[data-chat-hub=dark] .sample-cover { background: #324e44; }
+html[data-chat-hub=dark] .sample-face { background: #4e4432; }
+html[data-chat-hub=dark] .sample-copy { box-shadow: 0 9px 0 #1b1b1b; }
+html[data-chat-hub=dark] .sample-note { background: #4e4732; }
+html[data-chat-hub=dark] [data-sample=moments] .friend-feed-theme-sample { background: #2d2d2d; }
+html[data-chat-hub=dark] [data-sample=moments] .sample-copy { box-shadow: 0 9px 0 #1b1b1b; }
+html[data-chat-hub=dark] [data-sample=moments] .sample-note { background: #383838; }
+html[data-chat-hub=dark] [data-sample=insta] .friend-feed-theme-sample { background: #2d2d2d; }
+html[data-chat-hub=dark] [data-sample=insta] .sample-cover { border-bottom: 1px solid #424242; background: #2d2d2d; }
+html[data-chat-hub=dark] [data-sample=insta] .sample-face { background: #383838; }
+html[data-chat-hub=dark] [data-sample=insta] .sample-note { background: #383838; }
+html[data-chat-hub=dark] [data-sample=journal] .friend-feed-theme-sample { background: #383838; }
+html[data-chat-hub=dark] [data-sample=journal] .sample-copy { background: #353d4b; box-shadow: 0 9px 0 #1b1b1b; }
+html[data-chat-hub=dark] [data-sample=journal] .sample-note { border-bottom: 1px solid #424242; }
+html[data-chat-hub=dark] .friend-feed:where([data-theme]:not([data-theme=island])) { --ff-accent: #ededed; }
+html[data-chat-hub=dark] .friend-feed:where([data-theme]:not([data-theme=island])) .friend-feed-avatar { background: #383838; color: #b8c7cb; }
+html[data-chat-hub=dark] .friend-feed:where([data-theme]:not([data-theme=island])) .friend-feed-comments { background: #383838; }
+html[data-chat-hub=dark] .friend-feed[data-theme=moments] { --ff-accent: #9de7c3; }
+html[data-chat-hub=dark] .friend-feed[data-theme=moments] .friend-feed-member-faces span { border: 2px solid #424242; }
+html[data-chat-hub=dark] .friend-feed[data-theme=moments] .friend-feed-post-heading strong,
+html[data-chat-hub=dark] .friend-feed[data-theme=moments] .friend-feed-comments strong { color: #b2bed2; }
+html[data-chat-hub=dark] .friend-feed[data-theme=moments] .friend-feed-comments { background: #383838; }
+html[data-chat-hub=dark] .friend-feed[data-theme=moments] .friend-feed-comment-button { color: #b2bed2 !important; background: #383838 !important; }
+html[data-chat-hub=dark] .friend-feed[data-theme=insta] .friend-feed-member-faces .friend-feed-avatar { border: 3px solid #424242; background: #383838; color: #d2b2c9; }
+html[data-chat-hub=dark] .friend-feed[data-theme=insta] .friend-feed-post-body { background: #383838; }
+html[data-chat-hub=dark] .friend-feed[data-theme=insta] .friend-feed-post:nth-child(3n+2) .friend-feed-post-body { background: #383838; }
+html[data-chat-hub=dark] .friend-feed[data-theme=insta] .friend-feed-post:nth-child(3n+3) .friend-feed-post-body { background: #383838; }
+html[data-chat-hub=dark] .friend-feed[data-theme=journal] { --ff-accent: #9dabe7; }
+html[data-chat-hub=dark] .friend-feed[data-theme=journal] .friend-feed-post-heading > .friend-feed-avatar { background: #383838; }
+html[data-chat-hub=dark] [data-sample=journal] .friend-feed-theme-sample { background: #383838; }
+html[data-chat-hub=dark] [data-sample=journal] .sample-face { background: #32374e; }
+html[data-chat-hub=dark] [data-sample=journal] .sample-copy { box-shadow: 0 9px 0 #1b1b1b; }
+html[data-chat-hub=dark] [data-sample=journal] .sample-note { border-color: #424242; }
+
+/* friendFeedClassicThemes.css */
+html[data-chat-hub=dark] .friend-feed[data-theme=island] .ff-classic-expand { color: #a2e2d7 !important; }
+html[data-chat-hub=dark] .ff-island-header h1 { color: #ddc1a6; }
+html[data-chat-hub=dark] .ff-island-cover { background: #324e3f; }
+html[data-chat-hub=dark] .ff-island-cover p { color: #b8cbc1; }
+html[data-chat-hub=dark] .friend-feed[data-theme=island] .ff-home-tools button:first-child { color: #a2e2d7; }
+html[data-chat-hub=dark] .ff-island-entry { border: 1px solid #736945; box-shadow: 0 4px 0 #1b1b1b; }
+html[data-chat-hub=dark] .ff-island-entry .ff-classic-replies { background: #383838; }
+html[data-chat-hub=dark] .ff-island-entry .ff-classic-replies strong { color: #b9cbbc; }
+html[data-chat-hub=dark] .ff-island-profile { background: #383838; }
+html[data-chat-hub=dark] .friend-feed[data-theme=moments] .ff-classic-header { background: var(--ff-bg); }
+html[data-chat-hub=dark] .ff-moments-cover .friend-feed-avatar { border: 3px solid #424242; }
+html[data-chat-hub=dark] .ff-moments-entry { border-bottom: 1px solid #424242; }
+html[data-chat-hub=dark] .ff-moments-entry .ff-classic-byline strong { color: #b2bdd2; }
+html[data-chat-hub=dark] .ff-moments-entry .ff-classic-replies { background: #383838; }
+html[data-chat-hub=dark] .ff-moments-entry .ff-classic-replies:before { border-bottom: 6px solid #383838; }
+html[data-chat-hub=dark] .ff-moments-entry .ff-classic-replies strong { color: #b2bdd2; }
+html[data-chat-hub=dark] .ff-moments-entry .friend-feed-comment-button { color: #b2bdd2 !important; background: #383838 !important; }
+html[data-chat-hub=dark] .ff-moments-profile>.friend-feed-avatar { border: 3px solid #424242; }
+html[data-chat-hub=dark] .friend-feed[data-theme=insta] .ff-classic-header { background: var(--ff-bg); border-bottom: 1px solid #424242; }
+html[data-chat-hub=dark] .ff-insta-cover { border-bottom: 1px solid #424242; }
+html[data-chat-hub=dark] .ff-insta-cover .friend-feed-avatar { border: 2px solid #8a8a8a; outline: 2px solid #424242; }
+html[data-chat-hub=dark] .ff-insta-entry { border-bottom: 1px solid #424242; }
+html[data-chat-hub=dark] .ff-insta-entry:not(.has-media) .ff-classic-text { background: #383838; }
+html[data-chat-hub=dark] .ff-insta-entry .friend-feed-comment-button { color: #ededed !important; }
+html[data-chat-hub=dark] .ff-insta-entry .ff-classic-replies strong { color: #ededed; }
+html[data-chat-hub=dark] .ff-insta-profile>.friend-feed-avatar { border: 2px solid #8a8a8a; outline: 3px solid #424242; }
+html[data-chat-hub=dark] .ff-insta-profile>button { background: #383838; }
+html[data-chat-hub=dark] .friend-feed[data-theme=journal] { --ff-accent: #9daee7; }
+html[data-chat-hub=dark] .friend-feed[data-theme=journal] .friend-feed-scroll { background: var(--ff-bg); }
+html[data-chat-hub=dark] .ff-journal-header { background: var(--ff-bg); border-bottom: 2px solid #8a8a8a; }
+html[data-chat-hub=dark] .ff-journal-cover footer { border-top: 1px solid #42424270; }
+html[data-chat-hub=dark] .ff-journal-entry { border-bottom: 2px solid #8a8a8a; }
+html[data-chat-hub=dark] .ff-editorial-index { border-top: 1px solid #8a8a8a; }
+html[data-chat-hub=dark] .ff-editorial-index>span { color: #9daee7; }
+html[data-chat-hub=dark] .ff-journal-entry .ff-classic-actions { border-top: 1px solid #424242; }
+html[data-chat-hub=dark] .ff-journal-entry .friend-feed-comment-button { color: #9daee7 !important; }
+html[data-chat-hub=dark] .ff-journal-profile { border-bottom: 2px solid #8a8a8a; }
+
+/* friendFeedCompose.css */
+html[data-chat-hub=dark] .friend-feed .ff-add-photos { color: var(--ff-accent,#a2e2d2); }
+html[data-chat-hub=dark] .friend-feed .ff-setup { border-bottom: 1px solid var(--ff-line,#424242); }
+html[data-chat-hub=dark] .friend-feed .ff-setup li { border-top: 1px solid var(--ff-line,#424242); }
+html[data-chat-hub=dark] .friend-feed .ff-setup li button { color: var(--ff-accent,#a2e2d2); }
+
+/* friendFeedNavigation.css */
+html[data-chat-hub=dark] .friend-feed[data-theme=island] .ff-post-detail { background: var(--ff-bg); }
+html[data-chat-hub=dark] .friend-feed[data-theme=island] .ff-detail-discussion { border-top: 1px dashed #424242; }
+html[data-chat-hub=dark] .friend-feed[data-theme=moments] .ff-detail-comment strong { color: #b2bdd2; }
+
+/* friendFeedSettings.css */
+html[data-chat-hub=dark] .friend-feed[data-theme=island] { --ff-control-accent: #a2e1d2; }
+
+/* friendFeedSocialThemes.css */
+html[data-chat-hub=dark] .friend-feed[data-theme=weibo] { --ff-accent: #e7be9d; }
+html[data-chat-hub=dark] .friend-feed[data-theme=twitter] { --ff-accent: #9dcae7; border-inline: 1px solid #424242; }
+html[data-chat-hub=dark] .friend-feed:is([data-theme=weibo],[data-theme=twitter]) .friend-feed-avatar { background: #383838; color: #b8c3cb; }
+html[data-chat-hub=dark] .ff-weibo-top-tabs > button { color: #adadad; }
+html[data-chat-hub=dark] .ff-weibo-top-tabs > button.is-active { color: #ededed; }
+html[data-chat-hub=dark] .ff-weibo-toolbar { background: #2d2d2d; border-bottom: 1px solid #424242; }
+html[data-chat-hub=dark] .ff-weibo-toolbar .ff-social-context { color: #adadad; border-bottom: 1px solid #424242; }
+html[data-chat-hub=dark] .ff-weibo-toolbar .ff-social-filter > button { color: #adadad; background: #383838; }
+html[data-chat-hub=dark] .ff-weibo-toolbar .ff-social-filter > button[aria-pressed=true] { background: #4e3f32; color: #e7bf9d; }
+html[data-chat-hub=dark] .ff-twitter-toolbar .ff-social-filter > button { color: #b8c3cb; }
+html[data-chat-hub=dark] .ff-twitter-toolbar .ff-social-filter > button[aria-pressed=true] { color: #ededed; }
+html[data-chat-hub=dark] .ff-social-composer { background: #2d2d2d; }
+html[data-chat-hub=dark] .friend-feed .ff-compose-placeholder { color: #bdc2c7; }
+html[data-chat-hub=dark] .ff-weibo-composer { border-bottom: 1px solid #424242; }
+html[data-chat-hub=dark] .ff-weibo-composer .friend-feed-avatar { background: #383838 !important; color: #e7c39d !important; }
+html[data-chat-hub=dark] .friend-feed .ff-compose-pencil { color: #e7c19d; }
+html[data-chat-hub=dark] .ff-twitter-composer { border-bottom: 1px solid #424242; }
+html[data-chat-hub=dark] .ff-twitter-composer .ff-compose-placeholder { color: #b8c3cb; }
+html[data-chat-hub=dark] .ff-compose-bottom { border-top: 1px solid #424242; }
+html[data-chat-hub=dark] .ff-compose-bottom small { color: #b8c3cb; }
+html[data-chat-hub=dark] .ff-post-menu[open] > button { background: #2d2d2d; border: 1px solid #424242; color: #e3a1a1; }
+html[data-chat-hub=dark] .ff-weibo-post { background: #2d2d2d; }
+html[data-chat-hub=dark] .ff-weibo-post .ff-post-actions { border-top: 1px solid #424242; }
+html[data-chat-hub=dark] .ff-weibo-post .ff-post-actions > :is(button,a) { color: #adadad; }
+html[data-chat-hub=dark] .ff-weibo-post .ff-post-actions > :is(button,a)+:is(button,a) { border-left: 1px solid #424242; }
+html[data-chat-hub=dark] .ff-weibo-post .ff-post-replies { background: #383838; }
+html[data-chat-hub=dark] .ff-weibo-post .ff-post-replies::before { border-bottom: 6px solid #383838; }
+html[data-chat-hub=dark] .ff-weibo-post .ff-post-reply strong { color: #abc1d8; }
+html[data-chat-hub=dark] .ff-twitter-post { border-bottom: 1px solid #424242; background: #2d2d2d; }
+html[data-chat-hub=dark] .ff-twitter-post .ff-photo-grid { border: 1px solid #424242; }
+html[data-chat-hub=dark] .ff-twitter-post .ff-post-replies { border-top: 1px solid #424242; }
+html[data-chat-hub=dark] .ff-twitter-post .ff-post-reply::before { border-left: 2px solid #424242; }
+html[data-chat-hub=dark] .ff-twitter-post .ff-post-reply strong { color: #ededed; }
+html[data-chat-hub=dark] .ff-social-bottom { background: #2d2d2d; border-top: 1px solid #424242; }
+html[data-chat-hub=dark] .ff-social-bottom > button { color: #ededed; }
+html[data-chat-hub=dark] .ff-weibo-bottom > button[aria-current] { color: #ededed; }
+html[data-chat-hub=dark] .ff-twitter-bottom > button[aria-current] { color: #9dc9e7; }
+html[data-chat-hub=dark] .friend-feed .ff-profile-edit { border: 1px solid #424242; }
+html[data-chat-hub=dark] .ff-twitter-profile .ff-profile-cover { background: #32434e; }
+html[data-chat-hub=dark] .ff-twitter-profile .ff-profile-identity > .friend-feed-avatar { border: 4px solid #424242; background: #32434e; }
+html[data-chat-hub=dark] .ff-weibo-profile { background: #2d2d2d; }
+html[data-chat-hub=dark] .ff-weibo-profile .ff-profile-cover { background: #383838; }
+html[data-chat-hub=dark] .ff-weibo-profile .ff-profile-identity > .friend-feed-avatar { border: 3px solid #424242; background: #4e4232; color: #dcc3a8; }
+html[data-chat-hub=dark] .ff-weibo-profile .ff-profile-edit { border-color: #424242; }
+html[data-chat-hub=dark] .ff-weibo-profile .ff-profile-stats { border-block: 1px solid #424242; }
+html[data-chat-hub=dark] .ff-weibo-profile .ff-profile-stats > span + span { border-left: 1px solid #424242; }
+html[data-chat-hub=dark] [data-sample=weibo] .friend-feed-theme-sample { background: #383838; }
+html[data-chat-hub=dark] [data-sample=weibo] .sample-cover { background: #2d2d2d; }
+html[data-chat-hub=dark] [data-sample=weibo] .sample-face { background: #4e3f32; }
+html[data-chat-hub=dark] [data-sample=weibo] .sample-copy { box-shadow: 0 9px 0 #1b1b1b; }
+html[data-chat-hub=dark] [data-sample=weibo] .sample-note { background: #2d2d2d; }
+html[data-chat-hub=dark] [data-sample=twitter] .friend-feed-theme-sample { background: #2d2d2d; border: 1px solid #424242; }
+html[data-chat-hub=dark] [data-sample=twitter] .sample-cover { background: #2d2d2d; }
+html[data-chat-hub=dark] [data-sample=twitter] .sample-face { background: #32424e; }
+html[data-chat-hub=dark] [data-sample=twitter] .sample-copy { box-shadow: 0 9px 0 #1b1b1b; }
+html[data-chat-hub=dark] [data-sample=twitter] .sample-note { background: #383838; border: 1px solid #424242; }
+@media (hover:hover) {html[data-chat-hub=dark] .ff-twitter-toolbar .ff-social-filter > button:hover {background:#383838;}html[data-chat-hub=dark] .ff-social-header > button:hover {background:#383838;}html[data-chat-hub=dark] .ff-post-menu summary:hover {background:#383838;}}

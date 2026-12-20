@@ -38,7 +38,7 @@ export const DEFAULT_APP_LOCK_SETTINGS: AppLockSettings = { apps: [], chat: fals
  * 也就不该被角色凭名字锁上。
  */
 export const ALWAYS_OPEN_APP_IDS: ReadonlySet<string> = new Set<string>([
-    AppID.Launcher, AppID.Settings, AppID.AppManager, AppID.FAQ, AppID.Chat,
+    AppID.Launcher, AppID.Settings, AppID.AppManager, AppID.FAQ, AppID.Chat, AppID.ChatHub,
     AppID.ThemeMaker, AppID.Browser, AppID.Handbook, AppID.QQBridge, AppID.CharCreatorDev, AppID.WorldHome,
     AppID.CustomApp,
 ]);

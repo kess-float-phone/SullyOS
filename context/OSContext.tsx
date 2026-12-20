@@ -1290,7 +1290,7 @@ export const OSProvider: React.FC<{ children: React.ReactNode }> = ({ children }
 
   useEffect(() => {
       if (!isDataLoaded || !shouldReportSnapshot('sar')) return;
-      trackCurrentSARFeaturesOnce(collectSARFeatureFlags(apiConfig));
+      trackCurrentSARFeaturesOnce(collectSARFeatureFlags(apiConfig, theme));
   }, [isDataLoaded, apiConfig]);
 
   // --- Global Error Interception ---

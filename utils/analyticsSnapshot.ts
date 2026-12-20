@@ -56,6 +56,7 @@ import { isBuiltinSullyLive2D } from './builtinSullyLive2D';
 import { countAuthoredLive2DMotions } from './live2dMotionMetadata';
 import { loadUserLocationConfig } from './userLocationPrivacy';
 import { reducedBlurSetting } from './blurPolicy';
+import { CHAT_HUB_ACCENTS, CHAT_HUB_NEUTRAL, resolveChatHubAccent } from './chatHubTone';
 import { isUsageReminderEnabled } from './usageReminder';
 import { IS_IOS_PACKAGE, packageHas } from './iosPackage';
 import { autoBackupSnapshotValue, readAutoBackupState } from './autoBackupState';
@@ -500,7 +501,8 @@ function collectSARDialogueCounts(): Record<string, string> {
 }
 
 /** SAR 发布功能单独参与冷启动轮转，不加宽原有功能快照。 */
-export function collectSARFeatureFlags(api?: Partial<APIConfig>): Record<string, string> {
+export function collectSARFeatureFlags(api?: Partial<APIConfig>, theme?: Pick<OSTheme, 'chatHubAccent'>): Record<string, string> {
+    const accent = resolveChatHubAccent(theme?.chatHubAccent);
     const input = loadChatInputPreferences();
     const sar = readSARClubState();
     return {
@@ -511,6 +513,8 @@ export function collectSARFeatureFlags(api?: Partial<APIConfig>): Record<string,
         私聊语音键位置: input.voiceInMenuOnly ? '仅加号' : '输入框与加号',
         回车发送: onOff(input.enterToSend),
         自动回复: onOff(input.autoReply),
+        // 自選的色碼不外送，只分三類
+        整合聊天强调色: accent === CHAT_HUB_NEUTRAL ? '中性' : CHAT_HUB_ACCENTS.some(item => item.value === accent) ? '预设色' : '自定义',
         SAR角色: sar.npcPreference === 'show' ? '开' : sar.npcPreference === 'hide' ? '关' : '未选择',
         SAR房间显示: sarRoomView(sar) === 'names-hidden' ? '隐藏名字' : sarRoomView(sar) === 'text-hidden' ? '隐藏文字' : sarRoomView(sar) === 'characters-hidden' ? '隐藏角色' : '全部显示',
         SAR简易钓鱼: isLocalFlagOn('vr_fishing_simple_mode', 'true') ? '开' : '关',

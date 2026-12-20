@@ -55,16 +55,16 @@ const ListenPickCard: React.FC<{ charId: string; charName: string; inviteAt?: nu
             type="button"
             onClick={(e) => { e.stopPropagation(); if (music) setPicking(true); }}
             className="sully-chat-card-face w-64 rounded-2xl overflow-hidden shadow-sm border text-left active:opacity-90 transition-opacity"
-            style={{ borderColor: '#f3d9e6', background: 'linear-gradient(135deg, #fff2f7 0%, #f5edff 55%, #eaf1ff 100%)' }}
+            style={{ borderColor: 'var(--hub-listen-line, #f3d9e6)', background: 'var(--hub-listen-face, linear-gradient(135deg, #fff2f7 0%, #f5edff 55%, #eaf1ff 100%))' }}
         >
             <div className="px-3 pt-3 pb-2">
-                <div className="text-[9px] tracking-[0.3em] uppercase font-semibold" style={{ color: '#9c6fc2', opacity: 0.8 }}>
+                <div className="text-[9px] tracking-[0.3em] uppercase font-semibold" style={{ color: 'var(--hub-listen-label, #9c6fc2)', opacity: 0.8 }}>
                     Listening Together
                 </div>
-                <div className="mt-1 text-sm font-bold leading-snug" style={{ color: '#2a1f4d', fontFamily: `'Noto Serif','Georgia',serif` }}>
+                <div className="mt-1 text-sm font-bold leading-snug" style={{ color: 'var(--hub-listen-title, #2a1f4d)', fontFamily: `'Noto Serif','Georgia',serif` }}>
                     {name} 想聽你挑的歌
                 </div>
-                <div className="mt-0.5 text-[11px]" style={{ color: '#6b5b8f' }} data-testid="listen-pick-subtitle">
+                <div className="mt-0.5 text-[11px]" style={{ color: 'var(--hub-listen-text, #6b5b8f)' }} data-testid="listen-pick-subtitle">
                     {subtitle}
                 </div>
             </div>
