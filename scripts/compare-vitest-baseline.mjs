@@ -8,6 +8,8 @@ import { parseArgs } from 'node:util';
 const USAGE =
   'usage: node scripts/compare-vitest-baseline.mjs <baseline.json> <current.json> [--base-root <dir>] [--current-root <dir>]';
 const SUITE = '(suite failed to run)';
+// Same set as .github/scripts/merge-test-shards.mjs.
+const TEST_STATUSES = new Set(['passed', 'failed', 'skipped', 'pending', 'todo']);
 
 const toPosix = (p) => String(p).replace(/\\/g, '/').replace(/\/+$/, '');
 const isAbsolute = (p) => /^([A-Za-z]:)?\//.test(p);
@@ -37,7 +39,7 @@ function failuresFromReport(report, root) {
     isText(file?.name) &&
     ['passed', 'failed'].includes(file.status) &&
     Array.isArray(file.assertionResults) &&
-    file.assertionResults.every((a) => isText(a?.status) && isText(a.fullName ?? a.title));
+    file.assertionResults.every((a) => TEST_STATUSES.has(a?.status) && isText(a.fullName ?? a.title));
   if (!report.testResults.every(isFile)) {
     throw new Error('report has a malformed test file entry');
   }
@@ -58,8 +60,8 @@ function failuresFromReport(report, root) {
     }
   }
   const testCount = failures.filter((f) => f.type === 'test').length;
-  if (testCount < report.numFailedTests || (!report.success && failures.length === 0)) {
-    throw new Error('report says it failed, but not every failure could be extracted');
+  if (testCount !== report.numFailedTests || report.success !== (failures.length === 0)) {
+    throw new Error('report summary does not match the failures it lists');
   }
   return failures;
 }

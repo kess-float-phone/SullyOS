@@ -15,7 +15,7 @@ const write = (data: unknown, prefix = '') => {
   return file;
 };
 
-type Status = 'passed' | 'failed' | 'skipped';
+type Status = 'passed' | 'failed' | 'skipped' | 'pending' | 'todo';
 const test = (fullName: string, status: Status = 'failed') => ({ fullName, status });
 const file = (name: string, assertionResults: ReturnType<typeof test>[], message = '') => ({
   name,
@@ -73,7 +73,21 @@ describe('compare-vitest-baseline', () => {
     expect(run(base, current, '--base-root', 'c:/base').status).toBe(0);
   });
 
+  it('skipped、pending、todo 是可用的未執行狀態', () => {
+    const current = write(
+      report(
+        file('/repo/a.test.ts', [test('ok', 'passed'), test('s', 'skipped'), test('p', 'pending'), test('t', 'todo')]),
+      ),
+    );
+    expect(run(write([]), current).status).toBe(0);
+  });
+
   it.each([
+    ['未知的測試狀態', report(file('/repo/a.test.ts', [test('ok', 'passed'), test('x', 'disabled' as Status)]))],
+    ['失敗數多於實際', { ...report(file('/repo/a.test.ts', [test('x')])), numFailedTests: 2 }],
+    ['失敗數少於實際', { ...report(file('/repo/a.test.ts', [test('x')])), numFailedTests: 0 }],
+    ['標示成功卻有失敗案例', { ...report(file('/repo/a.test.ts', [test('x')])), success: true }],
+    ['標示成功卻有套件錯誤', { ...report(file('/repo/a.test.ts', [test('ok', 'passed')], 'boom')), success: true }],
     ['沒有任何測試被執行', report(file('/repo/a.test.ts', [test('later', 'skipped')]))],
     ['標示失敗卻抽不出失敗項', { ...report(file('/repo/a.test.ts', [test('ok', 'passed')])), success: false }],
     ['路徑在根目錄外', report(file('/elsewhere/a.test.ts', [test('x')]))],
