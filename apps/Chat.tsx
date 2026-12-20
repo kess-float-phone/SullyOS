@@ -197,7 +197,7 @@ function DontRemindAgain({ onChange }: { onChange: (next: boolean) => void }) {
 }
 
 export interface HomePhoneChatProps {characterId:string;getContext:()=>string;onBack:()=>void}
-const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
+const Chat: React.FC<{homePhone?:HomePhoneChatProps;onExit?:()=>void}> = ({homePhone, onExit}) => {
     const playChatNotificationSound = useChatNotificationSound();
     const { appearancePresets = [] } = useOS();
     const osAppearanceFonts = useMemo(() => appearancePresets.flatMap(preset => preset.theme.customFont?.startsWith('data:')
@@ -3235,7 +3235,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
         const deletedId = selectedMessage.id;
         if (!(await requestConfirm({
             title: '刪除這則訊息？',
-            message: '刪除後無法復原，這則訊息的合成語音也會一併刪除。',
+            message: '刪除後無法復原，這則訊息的合成語音也會一併刪除。已存入的記憶會保留。',
             confirmText: '刪除',
         }))) return;
         await DB.deleteMessage(deletedId);
@@ -3374,9 +3374,9 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
         if (msgIdsToDelete.size > 0) summaryParts.push(`刪除選取的 ${msgIdsToDelete.size} 則訊息`);
         if (thinkingIdsToClear.size > 0) summaryParts.push(`清除選取的 ${thinkingIdsToClear.size} 則思考內容`);
         const confirmMessage = msgIdsToDelete.size > 0 && thinkingIdsToClear.size > 0
-            ? `會永久刪除選取的 ${msgIdsToDelete.size} 則訊息，並清除 ${thinkingIdsToClear.size} 則思考內容。此操作無法復原。`
+            ? `會永久刪除選取的 ${msgIdsToDelete.size} 則訊息，並清除 ${thinkingIdsToClear.size} 則思考內容。已存入的記憶會保留。此操作無法復原。`
             : msgIdsToDelete.size > 0
-                ? `會永久刪除選取的 ${msgIdsToDelete.size} 則訊息和相應的合成語音。此操作無法復原。`
+                ? `會永久刪除選取的 ${msgIdsToDelete.size} 則訊息和相應的合成語音。已存入的記憶會保留。此操作無法復原。`
                 : `會清除選取的 ${thinkingIdsToClear.size} 則思考內容。此操作無法復原。`;
         if (!(await requestConfirm({
             title: `確認${summaryParts.join('並')}？`,
@@ -4172,7 +4172,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
                 memoryPalaceStatusText={memoryPalaceStatus}
                 lastTokenUsage={lastTokenUsage}
                 tokenBreakdown={tokenBreakdown}
-                onClose={closeApp}
+                onClose={onExit ?? closeApp}
                 onTriggerAI={handleManualTrigger}
                 triggerIcon={isTyping || instantChatPending ? 'stop' : 'lightning'}
                 hideTrigger={inputPreferences.sendButtonGenerates}

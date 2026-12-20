@@ -145,6 +145,7 @@ import {HOME_SECRETS_UPDATED} from '../utils/homeSecrets';
 import { CHAT_GEN_EVENTS, setChatViewSnapshot, isEmbeddedChatVisible } from '../utils/chatGenEvents';
 import { findAppLock, readAppLocks, readAppLockSettings, subscribeAppLocks, writeAppLockSettings } from '../utils/appLock';
 import { isViewingChatWith } from '../utils/appLockChatVisibility';
+import { closeChatInbox, isChatInboxOpen, subscribeChatInbox } from '../utils/chatInbox';
 import { runLocalAwayMessages } from '../utils/awayMessage';
 import { mergePalaceFragmentsIntoMemories } from '../utils/memoryPalace/pipeline';
 import { applyLinkedArchiveDeletion, LINKED_ARCHIVE_DELETED, type LinkedArchiveDeletionDetail } from '../utils/memoryPalace/linkedArchiveDeletion';
@@ -2475,13 +2476,14 @@ export const OSProvider: React.FC<{ children: React.ReactNode }> = ({ children }
           const charId = activeCharacterId ?? null;
           const now = Date.now();
           const lock = activeApp === AppID.Chat && charId ? findAppLock(readAppLocks(), 'chat', charId, now) : null;
-          setChatViewSnapshot(activeApp === AppID.Chat && !lock, charId);
+          setChatViewSnapshot(activeApp === AppID.Chat && !lock && !isChatInboxOpen(), charId);
           if (lock) expiryTimer = setTimeout(sync, lock.until - now + 1);
       };
       sync();
       // 另一个标签页上的锁只会以 storage 事件传过来，订阅两种都听。
       const unsubscribe = subscribeAppLocks(sync);
-      return () => { clearTimeout(expiryTimer); unsubscribe(); };
+      const unsubscribeInbox = subscribeChatInbox(sync);
+      return () => { clearTimeout(expiryTimer); unsubscribe(); unsubscribeInbox(); };
   }, [activeApp, activeCharacterId]);
   // 通话状态（含挂起到后台的通话）——主动消息流程读它来判断"是否正在通话"
   const suspendedCallRef = useRef(suspendedCall);
@@ -2549,6 +2551,7 @@ export const OSProvider: React.FC<{ children: React.ReactNode }> = ({ children }
                                   });
                                   notif.onclick = () => {
                                       window.focus();
+                                      closeChatInbox();
                                       setActiveApp(AppID.Chat);
                                       setActiveCharacterId(char.id);
                                   };
@@ -2618,6 +2621,7 @@ export const OSProvider: React.FC<{ children: React.ReactNode }> = ({ children }
               const { routeCharacterNotification } = await import('../utils/userSpaceNavigation');
               const result = await routeCharacterNotification(charId);
               if (result === 'current') {
+                  closeChatInbox();
                   setActiveApp(AppID.Chat);
                   setActiveCharacterId(charId);
               } else if (result === 'missing') addToast('这条通知的角色已不在本机', 'info');

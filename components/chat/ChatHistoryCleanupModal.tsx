@@ -110,6 +110,7 @@ export default function ChatHistoryCleanupModal({ character, onClose, onDeleted 
         <p>起點：{formatRangeTimestamp(plan.firstTimestamp)}</p>
         <p>終點：{formatRangeTimestamp(plan.lastTimestamp)}</p>
         <p>包含起點、終點及中間全部記錄。搜尋只用來找位置，不會縮小刪除範圍。</p>
+        <p>已存入的記憶會保留，角色之後仍可能提起。</p>
         {plan.afterWaterlineCount > 0 && <p className='font-bold'>其中 {plan.afterWaterlineCount.toLocaleString()} 則位於記憶宮殿整理水位之後，可能尚未整理成記憶。</p>}
     </div>;
     const cancelButton = <button type='button' onClick={backToSelection} className='flex-1 rounded-2xl bg-slate-100 p-3 text-sm font-bold text-slate-600'>取消，返回選擇</button>;

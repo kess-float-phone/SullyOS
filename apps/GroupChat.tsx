@@ -27,6 +27,7 @@ import type { DialogueLine } from '../utils/elevenLabsStream';
 import { ContextBuilder } from '../utils/context';
 import { injectMemoryPalace } from '../utils/memoryPalace/pipeline';
 import { deleteGroupMemoriesByGroupId } from '../utils/memoryPalace/groupPipeline';
+import DeletionImpact from '../components/os/DeletionImpact';
 import { processImage } from '../utils/file';
 import { stickerNameFromUrl } from '../utils/messageFormat';
 import { PRESET_THEMES } from '../components/chat/ChatConstants';
@@ -558,7 +559,7 @@ const GroupMessageItem = React.memo(({
 
 // --- Main Component ---
 
-const GroupChat: React.FC = () => {
+const GroupChat: React.FC<{ onExitRoom?: () => void }> = ({ onExitRoom }) => {
     const playChatNotificationSound = useChatNotificationSound();
     const { closeApp, groups, createGroup, updateGroup, deleteGroup, characters, apiConfig, addToast, userProfile, virtualTime, characterGroups, theme: osTheme, customThemes, realtimeConfig } = useOS();
     const reducedBlur = useReducedBlur();
@@ -696,6 +697,13 @@ const GroupChat: React.FC = () => {
         }
     }, [activeGroup]);
 
+    // 群未讀：畫面載入到哪一條就讀到哪一條。切群瞬間 messages 可能還是上一群的，只認本群的訊息。
+    useEffect(() => {
+        if (view !== 'chat' || !activeGroup) return;
+        const lastId = messages.reduce((max, m) => m.groupId === activeGroup.id && m.id > max ? m.id : max, 0);
+        if (lastId > 0) markGroupRead(activeGroup.id, lastId);
+    }, [messages, view, activeGroup?.id]);
+
     // Auto Scroll
     useLayoutEffect(() => {
         if (scrollRef.current && !selectionMode) {
@@ -780,6 +788,8 @@ const GroupChat: React.FC = () => {
             setMessages(msgs);
             setTotalMsgCount(totalCount);
         }
+        // 離開房間後回覆仍會繼續落庫，通知合併列表重讀。
+        window.dispatchEvent(new Event(GROUP_MESSAGES_CHANGED));
         return msgs;
     };
 
@@ -965,7 +975,10 @@ const GroupChat: React.FC = () => {
         const targetGroup = groups.find(g => g.id === id);
         if (!(await requestConfirm({
             title: `解散群聊「${targetGroup?.name || ''}」？`,
-            message: '群訊息、群記憶以及成員私聊裡關聯的話題盒卡片都會被永久清除。',
+            message: <DeletionImpact
+                removed="群聊本身和群設定、公共話題盒、成員私聊裡的話題盒卡片，以及這台裝置上標記為這個群的群記憶。"
+                kept="群聊訊息原文仍留在這台裝置，但解散後無法再從群聊列表打開；成員已經整理進個人記憶的內容，以及遠端向量庫裡的群記憶副本也不會清除。"
+            />,
             confirmText: '解散群聊',
         }))) return;
         // 清理旧版本可能留下的群记忆副本，以及公共话题盒投递到成员私聊的卡片。
@@ -1010,7 +1023,7 @@ const GroupChat: React.FC = () => {
 
         if (!(await requestConfirm({
             title: '清空群聊記錄？',
-            message: `將永久刪除 ${msgsToDelete.length} 條群訊息${preserveContext ? '（保留最近 10 條）' : ''}。`,
+            message: `將永久刪除 ${msgsToDelete.length} 條群訊息${preserveContext ? '（保留最近 10 條）' : ''}。公共話題盒、成員私聊裡的話題盒卡片和已存入的記憶會保留。`,
             confirmText: '確認清空',
         }))) return;
 
@@ -1940,7 +1953,7 @@ ${memberTimeline || '(暂无互动记录)'}
                 }}
                 triggerIcon={isTyping ? 'stop' : 'lightning'}
                 hideTrigger={inputPreferences.sendButtonGenerates && !isTyping}
-                onClose={() => setView('list')}
+                onClose={onExitRoom ?? (() => setView('list'))}
                 onTriggerAI={() => triggerGroupAI(messages)}
                 onShowCharsPanel={openGroupSettings}
                 hideBuffs
@@ -2630,4 +2643,5 @@ ${memberTimeline || '(暂无互动记录)'}
 
 export default GroupChat;
 import { useAppShortcut } from '../utils/appShortcutLaunch';
+import { GROUP_MESSAGES_CHANGED, markGroupRead } from '../utils/groupUnread';
 import { AppID as ShortcutAppID } from '../types';
