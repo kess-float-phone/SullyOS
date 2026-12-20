@@ -14,10 +14,11 @@ const OverflowRow = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDi
   arrowClassName?: string;
 }>(function OverflowRow({ className, style, wrapperClassName, arrowClassName = 'text-slate-400', children, ...rest }, forwardedRef) {
   const rowRef = React.useRef<HTMLDivElement>(null);
-  React.useImperativeHandle(forwardedRef, () => rowRef.current!);
+  React.useImperativeHandle(forwardedRef, () => rowRef.current!, []);
   const [edges, setEdges] = React.useState<Edges>({ start: false, end: false });
 
-  // 不带依赖：每次渲染后重测，换了标签文字、增减了项都能跟上
+  // 內容或外部版面變了才重新測量、綁定觀察器。箭頭和遮罩自身的更新
+  // 不能再觸發同步測量，否則寬度在溢出臨界點來回變化會遞迴更新（React #185）。
   React.useLayoutEffect(() => {
     const row = rowRef.current;
     if (!row) return;
@@ -32,7 +33,7 @@ const OverflowRow = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDi
     const resize = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(update);
     if (resize) { resize.observe(row); for (const child of Array.from(row.children)) resize.observe(child); }
     return () => { row.removeEventListener('scroll', update); resize?.disconnect(); };
-  });
+  }, [children, className, style, wrapperClassName]);
 
   const fade = edges.start || edges.end
     // 箭头底下（24px）完全透明，再往里渐显，箭头不压在字上
