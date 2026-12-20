@@ -3229,7 +3229,7 @@ export const Like520Session: React.FC<SessionProps> = ({ charId, onClose }) => {
             setCallA(result);
         } catch (err: any) {
             console.error('[520] Call A failed:', err);
-            setErrorMsg(`生成剧本失败：${err?.message || '请重试'}`);
+            setErrorMsg(`生成劇本失敗：${err?.message || '請重試'}`);
             setPhase('error');
         }
     }, [char, userProfile, apiConfig]);

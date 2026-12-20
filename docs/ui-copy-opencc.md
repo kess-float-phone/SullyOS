@@ -28,6 +28,19 @@ PR 工作流程會先執行不依賴 OpenCC 的門檻規格測試，再掃描整
 
 過渡期間，可使用同一版掃描器對受信任的基準工作樹執行 `node scripts/ui-copy-scan.mjs --check --root /可信任的基準工作樹 > "$TMPDIR/ui-copy-base.json"`。基準含既有問題時會回傳 `1`，但仍輸出有效 JSON；若回傳 `2` 不得繼續。比對以同一檔案、同一類文案、同一規則及同一原文逐筆扣除既有數量，不把同一詞組在其他位置全面放行，也不以固定行號造成重排誤報。相同文案在同檔同類位置互換仍無法區分。CI 應使用受保護基準或人工審核過的例外清單，不可用待檢分支自行重建基準來消除違規。清完既有問題即可不用基準。
 
+## HTML 候選掃描（僅乾跑）
+
+```sh
+node scripts/ui-copy-scan-html.mjs
+node --test test/ui-copy-scan-html.test.mjs
+```
+
+需要專案已安裝的 jsdom，以及上述 Python/OpenCC。只讀 `index.html`、`public/recover.html`、`public/changelogs/2026-12-17-fork.html`，不執行頁內腳本、不載入資源、不寫回，也不屬於 CI 門檻。`--root <目錄>` 可指定另一份工作樹。
+
+前兩份收 `<title>`、body 固定文字、`noscript` 與 `aria-label`；二改更新日誌只收腳本內逐一明列的段落（加上 `<title>`），筆數不符即以退出碼 `2` 停止，需人工複核 allowlist。同筆數的內容調換或改寫無法靠筆數察覺。記憶與署名詞組過濾只是輔助，不能辨識所有換句話說的描述。
+
+未涵蓋：其他 HTML（含原作者更新日誌）、`meta` 內容、`aria-label` 以外的屬性、CSS 產生文字、內嵌或外部腳本產生的文字（含 `startup-recovery.js` 的修復畫面）。不計算 CSS 可見性，只排除 `hidden`、`aria-hidden="true"`、`template`、`textarea`、`script`、`style`。
+
 ## 覆蓋範圍
 
 - 批次掃描 `apps/`、`components/`、`context/`、`features/`、`hooks/`、`utils/` 及根目錄入口的 JS/TS/JSX/TSX。抽取回傳 JSX 的文字、簡單條件分支、常見顯示／無障礙屬性，以及從 `useOS`／`useConfirmDialog` 解構的 `addToast` 首參數、`requestConfirm` 的 `title`、`message`、`confirmText`、`cancelText`。支援解構別名，未解析或被區域變數遮蔽的同名函式不收。未指定 `value` 的 `<option>` 文字同時是資料值，不收。

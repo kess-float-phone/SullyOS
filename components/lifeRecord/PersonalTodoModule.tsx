@@ -261,7 +261,7 @@ export default function PersonalTodoModule({ allTasks, day, onSelectDay }: { all
                             <button
                                 key={date}
                                 type="button"
-                                aria-label={date + (marked ? ' 有待办' : '')}
+                                aria-label={date + (marked ? ' 有待辦' : '')}
                                 aria-pressed={active}
                                 onClick={() => onSelectDay(date)}
                                 className="flex flex-col items-center gap-0.5 py-1.5 rounded-xl text-xs"
@@ -290,7 +290,7 @@ export default function PersonalTodoModule({ allTasks, day, onSelectDay }: { all
             <div className="rounded-2xl px-3.5 py-2.5" style={{ background: CARD_ALT, border: `1px solid ${RULE}` }}>
                 <div className="flex items-center justify-between mb-1">
                     <h3 className="text-xs font-bold" style={{ color: ACCENT }}>
-                        {day === today ? '今日排期' : `${day.slice(5).replace('-', '月')}日排期`}
+                        {day === today ? '今日行程' : `${day.slice(5).replace('-', '月')}日行程`}
                     </h3>
                     <span className="text-[10.5px] tabular-nums" style={{ color: FAINT }}>{dayTasks.length} 項</span>
                 </div>
@@ -298,7 +298,7 @@ export default function PersonalTodoModule({ allTasks, day, onSelectDay }: { all
                     <TodoList key={day} tasks={dayTasks} render={row} />
                 ) : (
                     <p className="py-3 text-center text-xs" style={{ color: FADE }}>
-                        當天暫無排期，點右上角「＋ 新建待辦」新增吧
+                        當天還沒有行程，點右上角「＋ 新建待辦」新增吧
                     </p>
                 )}
             </div>
