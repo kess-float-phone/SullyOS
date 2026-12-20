@@ -18,19 +18,20 @@ vi.mock('../analytics', async original => ({ ...await original<typeof import('..
 vi.mock('./doubaoListening', () => ({ canUseDoubaoListening: () => true, startDoubaoListening: vi.fn(() => vi.fn()) }));
 
 vi.mock('../../context/OSContext', () => ({ useOS: () => ({}) }));
-vi.mock('./voice', () => ({ CompanionVoice: class { prime() {} close() {} } }));
+const voiceStub = vi.hoisted(() => ({ available: false, primed: [] as unknown[] }));
+vi.mock('./voice', () => ({ CompanionVoice: class { prime(api: unknown) { voiceStub.primed.push(api); } close() {} } }));
 vi.mock('./requests', () => ({ createCompanionRequests: vi.fn() }));
 vi.mock('./vision', async importOriginal => ({ ...await importOriginal<typeof import('./vision')>(), observeCompanionVideo: vi.fn(), observationText: () => '尚无画面' }));
 vi.mock('./capture', async importOriginal => ({ ...await importOriginal<typeof import('./capture')>(), createCompanionClipRecorder: vi.fn(() => vi.fn()), startCompanionVideoLoop: vi.fn() }));
 vi.mock('../visionApi', () => ({ isVisionApiReady: (config: any) => !!config?.enabled }));
-vi.mock('../ttsRouter', () => ({ canSynthesizeSpeech: () => false, characterHasVoice: () => false, stripTtsMarkupForDisplay: (text: string) => text }));
+vi.mock('../ttsRouter', () => ({ canSynthesizeSpeech: () => voiceStub.available, characterHasVoice: () => false, stripTtsMarkupForDisplay: (text: string) => text }));
 vi.mock('../chatContextRange', () => ({ resolveContextRangeMode: () => 'manual', clampManualContextLimit: (value: number) => value || 500 }));
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 let root: Root, host: HTMLDivElement;
 const deferred = <T>() => { let resolve!: (value: T) => void; const promise = new Promise<T>(r => { resolve = r; }); return { promise, resolve }; };
 const props: any = { initialView: 'call', characters: [{ id: 'c', name: '同行伙伴', systemPrompt: '语气设定', contextLimit: 50 }], user: { name: '用户' }, api: {}, close: vi.fn() };
 beforeEach(() => { localStorage.setItem('sully_companion_intro_v1', 'seen'); host = document.createElement('div'); document.body.append(host); root = createRoot(host); });
-afterEach(() => { act(() => root.unmount()); host.remove(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+afterEach(() => { act(() => root.unmount()); host.remove(); vi.restoreAllMocks(); vi.unstubAllGlobals(); voiceStub.available = false; voiceStub.primed = []; });
 const click = async (label: string) => act(async () => {
   const button = [...host.querySelectorAll<HTMLElement>('button, input[type=checkbox]')].find(b => b.getAttribute('aria-label') === label || b.textContent?.trim() === label || b.querySelector('.companion-partner-name')?.textContent === label);
   expect(button).toBeTruthy(); button!.click();
@@ -645,6 +646,18 @@ it.each([
   await act(async () => voice.click());
   expect(navigateSetup).not.toHaveBeenCalled();
   expect(host.querySelector('[role=dialog]')?.getAttribute('aria-label')).toBe('角色語音');
+});
+
+it('unlocks the player only for gestures made while the role voice is on', async () => {
+  voiceStub.available = true;
+  await act(async () => root.render(React.createElement(CompanionSurface, { ...props,
+    api: { companionStt: { provider: 'doubao', apiKey: 'test-key' } } })));
+  await click('角色語音');
+  await click('麥克風');
+  expect(voiceStub.primed).toEqual([]);
+  await click('文字模式');
+  expect(voiceStub.primed).toHaveLength(1);
+  expect(voiceStub.primed[0]).toBeTruthy();
 });
 
 it('downloads and favorites the already played translation without another synthesis', async () => {
