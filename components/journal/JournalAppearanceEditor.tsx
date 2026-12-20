@@ -29,6 +29,7 @@ import { shareOrDownloadFile } from '../../utils/shareExport';
 import { readShareText } from '../../utils/pngShare';
 import { JournalThemeThumbnail } from './JournalThemeArtwork';
 import BeautyConfirmDialog from '../share/BeautyConfirmDialog';
+import OverflowRow from '../os/OverflowRow';
 
 const CSS_SNIPPETS = [
     {
@@ -412,7 +413,7 @@ const JournalAppearanceButton: React.FC<JournalAppearanceButtonProps> = ({
                             匯出會把內建主題展開成完整 CSS；匯入後自動切到「原本琥珀」，只執行檔案裡的樣式。匯入僅替換目前預覽，點選「儲存樣式」後才正式生效。
                         </p>
 
-                        <div className="mb-3 flex gap-2 overflow-x-auto no-scrollbar">
+                        <OverflowRow wrapperClassName="mb-3" className="flex gap-2 overflow-x-auto no-scrollbar">
                             {CSS_SNIPPETS.map(snippet => (
                                 <button
                                     key={snippet.name}
@@ -428,7 +429,7 @@ const JournalAppearanceButton: React.FC<JournalAppearanceButtonProps> = ({
                             >
                                 清空 CSS
                             </button>
-                        </div>
+                        </OverflowRow>
 
                         <textarea
                             value={draft.customCss || ''}
