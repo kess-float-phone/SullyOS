@@ -1,0 +1,62 @@
+.chat-hub { display:flex; flex-direction:column; height:100%; width:100%; background:var(--hub-ground); color:var(--hub-text); }
+.chat-hub-top { flex:none; padding:var(--chrome-top) 1.25rem 0; border-bottom:1px solid var(--hub-line); }
+.chat-hub-top > div { display:flex; align-items:center; gap:.25rem; min-height:3.5rem; }
+.chat-hub-top h1 { flex:1; min-width:0; font-size:1.25rem; font-weight:600; }
+.chat-hub-icon { display:flex; align-items:center; justify-content:center; width:2.75rem; height:2.75rem; margin-right:-.6rem; border-radius:999px; color:var(--hub-text); }
+.chat-hub-body { flex:1; min-height:0; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:none; }
+.chat-hub-body::-webkit-scrollbar { display:none; }
+.chat-hub-body.is-feed { overflow:hidden; --safe-bottom:0px; }
+.chat-hub :is(button,input):focus-visible { outline:2px solid var(--hub-accent-text); outline-offset:2px; }
+
+.chat-hub-nav { flex:none; padding:.5rem 1rem max(.5rem,var(--safe-bottom)); }
+.chat-hub-nav > div { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); height:3.75rem; border-radius:1.9rem; background:var(--hub-surface); border:1px solid var(--hub-line); }
+.chat-hub-nav button { position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:.1rem; font-size:.7rem; color:var(--hub-muted); border-radius:1.9rem; }
+.chat-hub-nav button[aria-current] { color:var(--hub-accent-text); font-weight:600; }
+.chat-hub-nav i { position:absolute; top:.35rem; left:calc(50% + .45rem); min-width:1.05rem; height:1.05rem; padding:0 .25rem; border-radius:999px; background:var(--hub-accent); color:var(--hub-on-accent); font-size:.62rem; font-style:normal; font-weight:700; line-height:1.05rem; text-align:center; }
+
+.hub-search { display:flex; align-items:center; gap:.6rem; height:2.85rem; margin:1rem 1.25rem 0; padding:0 1rem; border-radius:1.45rem; background:var(--hub-raised); color:var(--hub-muted); }
+.hub-search input { flex:1; min-width:0; background:none; outline:none; font-size:16px; color:var(--hub-text); }
+.hub-search input::placeholder { color:var(--hub-muted); opacity:1; }
+.hub-search:focus-within { outline:2px solid var(--hub-accent-text); }
+.chat-hub .hub-search input:focus-visible { outline:none; }
+.hub-chips { display:flex; gap:.6rem; padding:.9rem 1.25rem .4rem; }
+.hub-chips button { min-height:2.4rem; padding:0 1.1rem; border-radius:1.2rem; background:var(--hub-raised); color:var(--hub-soft); font-size:.9rem; font-weight:500; }
+.hub-chips button[aria-pressed=true] { background:var(--hub-accent); color:var(--hub-on-accent); }
+
+.hub-row { display:flex; align-items:center; width:100%; padding:0 .25rem; }
+.hub-row:active, .hub-person:active { background:var(--hub-raised); }
+.hub-person { display:flex; align-items:center; }
+.hub-person > button:first-child { flex:1; min-width:0; display:flex; align-items:center; gap:.9rem; padding:.45rem 0 .45rem 1.25rem; text-align:left; }
+.hub-person > button + button { flex:none; width:2.75rem; height:2.75rem; margin-right:.75rem; display:flex; align-items:center; justify-content:center; color:var(--hub-muted); }
+.hub-avatar { flex:none; display:flex; align-items:center; justify-content:center; width:3.25rem; height:3.25rem; border-radius:999px; overflow:hidden; background:var(--hub-raised); color:var(--hub-soft); font-size:1.15rem; font-weight:600; }
+.hub-avatar img { width:100%; height:100%; object-fit:cover; }
+.hub-avatar.is-accent { background:var(--hub-accent); color:var(--hub-on-accent); }
+.hub-lines { flex:1; min-width:0; display:flex; flex-direction:column; }
+.hub-lines > :first-child { font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.hub-lines > :nth-child(2) { font-size:.8rem; color:var(--hub-muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.hub-letter { margin:.9rem 0 .15rem 1.5rem; font-size:.85rem; font-weight:500; color:var(--hub-muted); }
+.hub-empty { padding:2.5rem 1rem; text-align:center; font-size:.8rem; color:var(--hub-muted); }
+
+.hub-me { display:flex; flex-direction:column; gap:1rem; padding:1.25rem 1.25rem 1.5rem; }
+.hub-me-head { display:flex; align-items:center; gap:1.1rem; text-align:left; }
+.hub-me-head .hub-avatar { width:5rem; height:5rem; font-size:1.9rem; }
+.hub-me-head strong { font-size:1.4rem; }
+.hub-card { border-radius:1.5rem; background:var(--hub-surface); border:1px solid var(--hub-line); overflow:hidden; }
+.hub-bank { display:block; width:100%; padding:1.1rem 1.35rem; text-align:left; background:color-mix(in srgb,var(--hub-accent) 16%,var(--hub-surface)); }
+.hub-bank span { display:flex; justify-content:space-between; align-items:center; font-size:.8rem; color:var(--hub-soft); }
+.hub-bank strong { display:block; margin:.3rem 0 .4rem; font-size:1.75rem; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.hub-quick { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); padding:1rem .5rem; }
+.hub-quick button { display:flex; flex-direction:column; align-items:center; gap:.5rem; font-size:.85rem; font-weight:500; }
+.hub-quick button > span:first-child { display:flex; align-items:center; justify-content:center; width:3.1rem; height:3.1rem; border-radius:.95rem; background:color-mix(in srgb,var(--hub-accent) 22%,var(--hub-surface)); color:var(--hub-accent-text); }
+.hub-item { display:flex; align-items:center; gap:.9rem; width:100%; min-height:3.4rem; padding:.6rem 1.1rem; text-align:left; }
+.hub-item + .hub-item { border-top:1px solid var(--hub-line); }
+.hub-item > svg { flex:none; color:var(--hub-muted); }
+.hub-accents { display:flex; flex-wrap:wrap; gap:.35rem; padding:.2rem .85rem 1rem; }
+.hub-accents :is(button,label) { position:relative; display:flex; align-items:center; justify-content:center; width:2.75rem; height:2.75rem; border-radius:999px; cursor:pointer; }
+.hub-accents :is(button,label) > span { display:flex; align-items:center; justify-content:center; width:2rem; height:2rem; border-radius:999px; border:1px solid var(--hub-line); }
+.hub-accents :is([aria-pressed=true],[data-on=true]) > span { box-shadow:0 0 0 2px var(--hub-surface),0 0 0 4px var(--hub-text); }
+.hub-accents input { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; }
+.hub-accents label:focus-within { outline:2px solid var(--hub-accent-text); }
+
+/* 一起聽卡片和懸浮播放器掛在聊天室外層，用它自己的顏色變數換成深色。 */
+html[data-chat-hub=dark] body { --chat-dock-bg:var(--hub-surface); --chat-dock-line:var(--hub-line); --chat-dock-text:var(--hub-text); --chat-dock-muted:var(--hub-muted); --chat-dock-primary:var(--hub-soft); }

@@ -18,6 +18,7 @@ const UserApp: React.FC = () => {
 
     // 兼容旧快捷入口：跳往已独立的「生活记录」App
     useAppShortcut(AppID.User, intent => {
+        if (intent.entryId === 'figures') { setShowFigures(true); return; }
         if (intent.entryId !== 'life_todo') return;
         setShowFigures(false);
         appShortcutLaunch.request({ appId: AppID.LifeRecord, entryId: 'life_todo', resourceId: intent.resourceId });

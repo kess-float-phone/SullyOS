@@ -1975,8 +1975,8 @@ const MessageItem = React.memo(({
         return commonLayout(
             <div className="sully-chat-card-face w-64 rounded-2xl overflow-hidden shadow-sm border cursor-pointer active:opacity-90 transition-opacity"
                 style={{
-                    borderColor: '#f3d9e6',
-                    background: 'linear-gradient(135deg, #fff2f7 0%, #f5edff 55%, #eaf1ff 100%)',
+                    borderColor: 'var(--hub-listen-line, #f3d9e6)',
+                    background: 'var(--hub-listen-face, linear-gradient(135deg, #fff2f7 0%, #f5edff 55%, #eaf1ff 100%))',
                 }}>
 
                 {/* 一起听 · 居中双头像头图（仅 join / join_and_add 显示）*/}
@@ -2001,18 +2001,18 @@ const MessageItem = React.memo(({
                         </div>
                         {/* 标签 */}
                         <div className="relative mt-1.5 text-center text-[9px] tracking-[0.3em] uppercase font-semibold"
-                            style={{ color: '#9c6fc2', opacity: 0.8 }}>
+                            style={{ color: 'var(--hub-listen-label, #9c6fc2)', opacity: 0.8 }}>
                             Listening Together
                         </div>
                         <div className="relative mt-0.5 text-center text-[11px]"
-                            style={{ color: '#5a49a8', fontFamily: `'Noto Serif','Georgia',serif` }}>
+                            style={{ color: 'var(--hub-listen-strong, #5a49a8)', fontFamily: `'Noto Serif','Georgia',serif` }}>
                             <span className="font-medium">你</span>
                             <span className="mx-1.5 opacity-50">{inviting ? '邀' : '×'}</span>
                             <span className="font-medium">{charName || 'Ta'}</span>
                             {inviting && <span className="ml-1.5">一起聽</span>}
                             {intent === 'join_and_add' && (
                                 <span className="ml-1.5 text-[9px] px-1.5 py-0.5 rounded-full align-middle"
-                                    style={{ background: 'rgba(195,178,255,0.3)', color: '#7a5db0', border: '1px solid rgba(195,178,255,0.5)' }}>
+                                    style={{ background: 'rgba(195,178,255,0.3)', color: 'var(--hub-listen-strong, #7a5db0)', border: '1px solid rgba(195,178,255,0.5)' }}>
                                     ＋ 歌單
                                 </span>
                             )}
@@ -2058,19 +2058,19 @@ const MessageItem = React.memo(({
                 </div>
                 <div className="p-3">
                     <div className="font-bold text-sm line-clamp-1 leading-snug"
-                        style={{ color: '#2a1f4d', fontFamily: `'Noto Serif','Georgia',serif` }}>
+                        style={{ color: 'var(--hub-listen-title, #2a1f4d)', fontFamily: `'Noto Serif','Georgia',serif` }}>
                         {song.name || '未命名'}
                     </div>
-                    <div className="text-[10px] mt-0.5 truncate" style={{ color: '#6b5b8f' }}>
+                    <div className="text-[10px] mt-0.5 truncate" style={{ color: 'var(--hub-listen-text, #6b5b8f)' }}>
                         {song.artists || '—'}
                     </div>
                     {addedTo && (
-                        <div className="text-[9px] mt-1.5 italic" style={{ color: '#5a49a8' }}>
+                        <div className="text-[9px] mt-1.5 italic" style={{ color: 'var(--hub-listen-strong, #5a49a8)' }}>
                             已加入《{addedTo}》
                         </div>
                     )}
-                    <div className="mt-2 pt-1.5 flex items-center gap-1 text-[9px] border-t" style={{ color: '#a89bc5', borderColor: '#e0d9f0' }}>
-                        <span style={{ color: '#5a49a8', fontWeight: 600 }}>Shizuku Music</span>
+                    <div className="mt-2 pt-1.5 flex items-center gap-1 text-[9px] border-t" style={{ color: 'var(--hub-listen-muted, #a89bc5)', borderColor: 'var(--hub-listen-line, #e0d9f0)' }}>
+                        <span style={{ color: 'var(--hub-listen-strong, #5a49a8)', fontWeight: 600 }}>Shizuku Music</span>
                         <span>·</span>
                         <span>{isUser ? '分享' : '互動'}</span>
                     </div>

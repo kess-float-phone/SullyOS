@@ -6,6 +6,7 @@ import {
   UserCircle,
   IdentificationCard,
   ChatTeardrop,
+  ChatsCircle,
   UsersThree,
   GearSix,
   Images,
@@ -83,6 +84,7 @@ export const Icons: Record<string, React.FC<{ className?: string }>> = {
   CharCreatorDev: ({ className }) => <Wrench className={className} weight="regular" />,
   WorldHome: ({ className }) => <HouseLine className={className} weight="regular" />,
   AppManager: ({ className }) => <SquaresFour className={className} weight="regular" />,
+  ChatHub: ({ className }) => <ChatsCircle className={className} weight="regular" />,
   LifeRecord: ({ className }) => <Leaf className={className} weight="regular" />,
 };
 
@@ -133,6 +135,7 @@ export const INSTALLED_APPS: AppConfig[] = [
     { id: AppID.AppManager, name: '应用管理', icon: 'AppManager', color: 'slate' },
   ] : []),
   { id: AppID.CharCreatorDev, name: '捏脸·开发', icon: 'CharCreatorDev', color: 'amber' }, // 仅开发模式显示（Launcher 过滤）
+  { id: AppID.ChatHub, name: '糯米聊天', icon: 'ChatHub', color: 'slate' },
   // { id: AppID.QQBridge, name: 'QQ 桥', icon: 'QQBridge', color: 'sky' }, // Hidden temporarily
 ];
 

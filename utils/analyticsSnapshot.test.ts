@@ -531,6 +531,11 @@ describe('当前外观 · 不泄漏用户自己捏的东西', () => {
         expect(flags.气泡字号).toBe('调过');
     });
 
+    it('整合聊天強調色只報三類，色碼不外送', () => {
+        const report = (chatHubAccent?: string) => collectSARFeatureFlags(undefined, { chatHubAccent }).整合聊天强调色;
+        expect([report(), report('#be3455'), report('#123456'), report(POISON.key)]).toEqual(['中性', '预设色', '自定义', '中性']);
+    });
+
     it('减弱模糊只报固定取值，键里存了别的内容也不原样带出去', () => {
         expect(collectAppearance({} as OSTheme, undefined).减弱模糊).toBe('关');
         localStorage.setItem(REDUCED_BLUR_PREF_KEY, '1');
@@ -860,7 +865,8 @@ describe('快照事件的属性宽度', () => {
     });
 
     it('SAR 发布功能保持小快照', () => {
-        expect(Object.keys(collectSARFeatureFlags()).length).toBeLessThanOrEqual(13);
+        // 14：整合聊天強調色，外觀快照已滿，放在聊天輸入這一組。
+        expect(Object.keys(collectSARFeatureFlags()).length).toBeLessThanOrEqual(14);
     });
 
     it('当前功能启用', () => {

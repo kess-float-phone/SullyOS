@@ -32,11 +32,13 @@ const os = vi.hoisted(() => {
 const none = vi.hoisted(() => () => ({ default: () => null }));
 
 vi.mock('../context/OSContext', async () => {
-    const { useSyncExternalStore } = await import('react');
+    const { createContext, createElement, useContext, useSyncExternalStore } = await import('react');
+    const Preview = createContext<any>(null);
     return {
         IMPORT_IN_PROGRESS_KEY: 'test_import_in_progress',
         isPaperWallpaper: () => false,
-        useOS: () => useSyncExternalStore(os.subscribe, os.get),
+        useOS: () => { const state = useSyncExternalStore(os.subscribe, os.get); return useContext(Preview) ?? state; },
+        OSPreviewProvider: ({ value, children }: any) => createElement(Preview.Provider, { value }, children),
     };
 });
 
@@ -458,6 +460,75 @@ const expectOrder = (...previews: string[]) => vi.waitFor(async () => {
 });
 
 /** 重新載入：丟掉模組內的記憶體狀態，只留下儲存空間與訊息庫。 */
+// ── 整合聊天：同一份列表與房間，返回時回到原本的分頁 ──
+
+async function openHub() {
+    await act(async () => os.get().openApp(AppID.ChatHub));
+    await waitForText(PRIVATE_A);
+}
+const pressButton = async (name: string) => {
+    const button = Array.from(host.querySelectorAll('button')).find(item => item.getAttribute('aria-label') === name || item.textContent?.trim() === name)!;
+    expect(button).toBeTruthy();
+    await act(async () => button.click());
+};
+const inHub = () => !!host.querySelector('.chat-hub');
+
+it.each([
+    ['私聊', PRIVATE_B, '私聊室:b'],
+    ['群聊', GROUP_LATEST, '群聊室:g'],
+])('從整合聊天進%s，房內返回與系統返回都回到整合聊天', async (_kind, preview, room) => {
+    await openHub();
+    for (const back of [() => pressButton('房內返回'), systemBack]) {
+        await tapRow(preview);
+        await waitForText(room);
+        expect(document.documentElement.dataset.chatHub).toBe('light');
+        await back();
+        await vi.waitFor(() => expect(inHub()).toBe(true));
+        await waitForText(preview);
+    }
+    await systemBack();
+    expect(os.get().activeApp).toBe(AppID.Launcher);
+    expect(document.documentElement.dataset.chatHub).toBeUndefined();
+});
+
+it('整合聊天的分類與搜尋只縮小列表，不改資料', async () => {
+    await openHub();
+    await pressButton('群組');
+    expect(host.textContent).toContain(GROUP_LATEST);
+    expect(host.textContent).not.toContain(PRIVATE_B);
+    await pressButton('全部');
+    const search = host.querySelector<HTMLInputElement>('input[type=search]')!;
+    await act(async () => {
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(search, PRIVATE_A);
+        search.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    expect(host.textContent).toContain(PRIVATE_A);
+    expect(host.textContent).not.toContain(GROUP_LATEST);
+});
+
+it('聯絡人進聊天室後返回聯絡人；其他分頁按系統返回先回訊息', async () => {
+    await openHub();
+    await pressButton('聯絡人');
+    await waitForText('新的朋友');
+    await tapRow('甲');
+    await waitForText('私聊室:a');
+    await pressButton('房內返回');
+    await waitForText('新的朋友');
+    await systemBack();
+    await waitForText(PRIVATE_A);
+    expect(os.get().activeApp).toBe(AppID.ChatHub);
+});
+
+it('從桌面直接開聊天室不算整合聊天，外觀與返回照舊', async () => {
+    await openHub();
+    await systemBack();
+    await act(async () => { launchNavigationShortcut({ appId: AppID.Chat, characterId: 'b' }, { characters: os.get().characters, openApp: os.get().openApp, setActiveCharacterId: os.get().setActiveCharacterId, onMissingTarget: () => {}, openSettingsPanel: () => {} }); });
+    await waitForText('私聊室:b');
+    expect(document.documentElement.dataset.chatHub).toBeUndefined();
+    await systemBack();
+    expect(os.get().activeApp).toBe(AppID.Launcher);
+});
+
 async function reload() {
     const before = await import('./chatInbox');
     expect(before.isChatInboxOpen()).toBe(true);

@@ -32,6 +32,7 @@ import { processImage } from '../utils/file';
 import { stickerNameFromUrl } from '../utils/messageFormat';
 import { PRESET_THEMES } from '../components/chat/ChatConstants';
 import { resolveChatTheme, scopeBubbleThemeCss } from '../utils/groupChat/theme';
+import { adaptBubbleToHub, useChatHubTone } from '../utils/chatHubTone';
 import { resolveBubbleCornerRadii, shouldHideBubbleTail } from '../utils/bubbleAppearance';
 import { computeTimeSegmentStarts, formatChatTimeDivider, formatChatTimestamp } from '../utils/chatMessageGrouping';
 import { buildChatFineTuneCss } from '../utils/chatFineTuneCss';
@@ -575,6 +576,7 @@ const GroupChat: React.FC<{ onExitRoom?: () => void }> = ({ onExitRoom }) => {
         if (scroller) scroller.scrollTop = scroller.scrollHeight;
     }, []);
     currentGroupId.current = view === 'chat' ? activeGroup?.id : undefined;
+    const openCreateGroup = () => { setModalType('create'); setSelectedMembers(new Set()); setTempGroupName(''); setMemberGroupId(GROUP_FILTER_ALL); trackEvent('打开创建群聊弹窗'); };
     useAppShortcut(ShortcutAppID.GroupChat, intent => {
         const target = groups.find(group => group.id === intent.resourceId);
         setActiveGroup(target || null); setView(target ? 'chat' : 'list');
@@ -583,6 +585,7 @@ const GroupChat: React.FC<{ onExitRoom?: () => void }> = ({ onExitRoom }) => {
         if (intent.resourceId && !target) addToast('這個群聊已不存在，請重新設定槽位', 'error');
         // 合併列表的刪除入口只導到這裡；清空與解散仍由群設定裡的按鈕各自確認。
         if (target && intent.entryId === 'settings') showGroupSettings(target);
+        if (!target && intent.entryId === 'create') openCreateGroup();
         scrollToDangerZone.current = !!target && intent.entryId === 'settings';
         setOpenedForSettings(!!target && intent.entryId === 'settings');
     });
@@ -1205,22 +1208,24 @@ const GroupChat: React.FC<{ onExitRoom?: () => void }> = ({ onExitRoom }) => {
 
     // --- Logic: 气泡体系 ---
     // 保留完整 ChatTheme：群聊不再只摘基础色值，气泡工坊 customCss 也一起复用。
-    const userBubbleTheme = useMemo<ChatTheme>(() => (
+    const hubTone = useChatHubTone();
+    const defaultBubbleTheme = useMemo(() => adaptBubbleToHub(PRESET_THEME_GROUP, hubTone), [hubTone]);
+    const userBubbleTheme = useMemo<ChatTheme>(() => adaptBubbleToHub(
         activeGroup?.userBubbleThemeId
             ? resolveChatTheme(activeGroup.userBubbleThemeId, customThemes, PRESET_THEMES)
-            : PRESET_THEME_GROUP
-    ), [activeGroup?.userBubbleThemeId, customThemes]);
+            : PRESET_THEME_GROUP, hubTone
+    ), [activeGroup?.userBubbleThemeId, customThemes, hubTone]);
 
     const memberBubbleThemes = useMemo(() => {
         const map = new Map<string, ChatTheme>();
         if (activeGroup?.memberBubbleIndependent) {
             for (const mid of activeGroup.members) {
                 const c = characters.find(ch => ch.id === mid);
-                map.set(mid, resolveChatTheme(c?.bubbleStyle, customThemes, PRESET_THEMES));
+                map.set(mid, adaptBubbleToHub(resolveChatTheme(c?.bubbleStyle, customThemes, PRESET_THEMES), hubTone));
             }
         }
         return map;
-    }, [activeGroup?.memberBubbleIndependent, activeGroup?.members, characters, customThemes]);
+    }, [activeGroup?.memberBubbleIndependent, activeGroup?.members, characters, customThemes, hubTone]);
 
     const memberThemeScopeClasses = useMemo(() => {
         const map = new Map<string, string>();
@@ -1768,7 +1773,7 @@ ${memberTimeline || '(暂无互动记录)'}
         const ownWhitebox = (osTheme.chatAvatarLayoutManual || osTheme.chatTimestampLayoutManual) && stripWhiteboxSoundDirective(activeGroup?.chromeCustomCss).trim();
         return buildChatFineTuneCss(ownWhitebox ? {...osTheme, chatAvatarLayoutManual:false, chatTimestampLayoutManual:false} : osTheme);
     }, [osTheme, activeGroup?.chromeCustomCss]);
-    const headerToneProbeKey = useMemo(() => ({}), [osTheme, activeGroup?.chromeCustomCss, groupBubbleCustomCss]);
+    const headerToneProbeKey = useMemo(() => ({}), [osTheme, activeGroup?.chromeCustomCss, groupBubbleCustomCss, hubTone]);
 
     if (view === 'list') {
         return (
@@ -1783,7 +1788,7 @@ ${memberTimeline || '(暂无互动记录)'}
                     </button>
                     <span className="font-medium text-slate-700 text-lg tracking-wide pl-2">群聊列表</span>
                     <div className="flex-1"></div>
-                    <button onClick={() => { setModalType('create'); setSelectedMembers(new Set()); setTempGroupName(''); setMemberGroupId(GROUP_FILTER_ALL); trackEvent('打开创建群聊弹窗'); }} className="p-2 -mr-2 text-primary bg-primary/10 hover:bg-primary/15 rounded-full transition-colors">
+                    <button onClick={openCreateGroup} className="p-2 -mr-2 text-primary bg-primary/10 hover:bg-primary/15 rounded-full transition-colors">
                         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-6 h-6"><path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>
                     </button>
                     </div>
@@ -2031,7 +2036,7 @@ ${memberTimeline || '(暂无互动记录)'}
                             onReply={handleGroupReply}
                             nameOf={nameOf}
                             onPacketClick={openPacketDetail}
-                            styleConfig={isUser ? userBubbleTheme.user : (memberTheme?.ai || PRESET_THEME_GROUP.ai)}
+                            styleConfig={isUser ? userBubbleTheme.user : (memberTheme?.ai || defaultBubbleTheme.ai)}
                             themeScopeClass={isUser ? 'sully-group-user-theme' : (memberThemeScopeClasses.get(m.charId) || 'sully-group-default-theme')}
                             isFirstInGroup={isFirstInGroup}
                             isLastInGroup={isLastInGroup}
