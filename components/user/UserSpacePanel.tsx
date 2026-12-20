@@ -40,7 +40,7 @@ export default function UserSpacePanel() {
         {deleting && <UserSpaceDeleteDialog key={deleting.id} space={deleting} onClose={() => { setDeleting(null); setSpaces(listUserSpaces()); }} onDeleted={result => {
             setDeleting(null); setSpaces(listUserSpaces());
             addToast(result.cloudPending ? '使用者已刪除，雲端正在繼續清理' : '使用者及其存檔已刪除', 'success');
-            if (result.assetsRetained) addToast('部分闲置素材暂时保留，未影响用户数据清理', 'info');
+            if (result.assetsRetained) addToast('部分閒置素材暫時保留，未影響使用者資料清理', 'info');
         }} />}
     </section>;
 }

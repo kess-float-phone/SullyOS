@@ -37,7 +37,7 @@ const permissionOptions: Array<{
   Icon: typeof Robot;
 }> = [
   { value: 'ai', label: 'AI 可用', Icon: Robot },
-  { value: 'manual', label: '仅手动', Icon: HandTap },
+  { value: 'manual', label: '僅手動', Icon: HandTap },
   { value: 'blocked', label: '禁用', Icon: Prohibit },
 ];
 
@@ -66,7 +66,7 @@ const Live2DActionSettings: React.FC<Live2DActionSettingsProps> = ({
   const [playbackError, setPlaybackError] = useState('');
   useEffect(() => setPlaybackError(''), [previewAction]);
   const [loading, setLoading] = useState(true);
-  const [loadingStage, setLoadingStage] = useState('正在准备预览…');
+  const [loadingStage, setLoadingStage] = useState('正在準備預覽…');
   const [framing, setFraming] = useState(config.framing || { scale: 1, offsetX: 0, offsetY: 0 });
   // VTS 风格自定义参数动作：模型参数表由预览画布加载完成后回传。
   const [modelParameters, setModelParameters] = useState<Live2DParameterInfo[]>([]);
@@ -228,7 +228,7 @@ const Live2DActionSettings: React.FC<Live2DActionSettingsProps> = ({
       setActions(current => withDraftAction(action, current));
       setCustomDraft(null);
     } catch (error) {
-      setParameterSaveError(error instanceof Error ? error.message : '保存失败，请重试。');
+      setParameterSaveError(error instanceof Error ? error.message : '儲存失敗，請重試。');
     } finally {
       savingParameterRef.current = false;
       setSavingParameter(false);
@@ -284,7 +284,7 @@ const Live2DActionSettings: React.FC<Live2DActionSettingsProps> = ({
   const goBack = () => tuningOpen ? leaveTuning() : author.draft ? returnToActions() : discardOrClose();
   useLocalBackHandler(() => { void goBack(); return true; }, 55);
 
-  const saveLabel = setupMode === 'import' ? '保存并完成导入' : '保存并完成';
+  const saveLabel = setupMode === 'import' ? '儲存並完成匯入' : '儲存並完成';
   const saveDisabled = savingParameter || Boolean(customDraft && !customDraft.params.length);
   const saveAndClose = () => {
     const draft = draftAction();
@@ -335,7 +335,7 @@ const Live2DActionSettings: React.FC<Live2DActionSettingsProps> = ({
             <span>{saveLabel}</span>
           </button>
         )}
-        <button type="button" disabled={author.saving || savingParameter} onClick={() => void discardOrClose()} aria-label="关闭模型调节"><X size={17} weight="bold" /></button>
+        <button type="button" disabled={author.saving || savingParameter} onClick={() => void discardOrClose()} aria-label="關閉模型調節"><X size={17} weight="bold" /></button>
       </header>}
 
       {setupMode === 'import' && !calibratingTouch && !author.draft && (
@@ -346,14 +346,14 @@ const Live2DActionSettings: React.FC<Live2DActionSettingsProps> = ({
       )}
 
       <div className="live2d-settings-workspace">
-      <div className="live2d-settings-preview" aria-label="模型实时预览">
+      <div className="live2d-settings-preview" aria-label="模型即時預覽">
         <div className="relative h-full overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-b from-[#171322] to-[#090810]">
           <div className="absolute inset-0 opacity-60" style={{ background: `radial-gradient(circle at 50% 55%, ${accentColor}38, transparent 64%)` }} />
           {rolePlacement ? <RolePlacementLayer control={rolePlacement} sceneModel>{preview}</RolePlacementLayer> : preview}
           {tuningOpen && <div className="live2d-tuning-stage-tools" data-statusbar-tone="light">
             {!settingsPanelOpen && <button type="button" onClick={() => void leaveTuning()} aria-label="退出微調"><ArrowLeft size={17} aria-hidden /></button>}
             <button type="button" onClick={() => setSettingsPanelOpen(open => !open)} aria-expanded={settingsPanelOpen}
-              aria-label={settingsPanelOpen ? '放大模型预览' : '返回微調面板'} title={settingsPanelOpen ? '放大模型预览' : '返回微調面板'}>
+              aria-label={settingsPanelOpen ? '放大模型預覽' : '返回微調面板'} title={settingsPanelOpen ? '放大模型預覽' : '返回微調面板'}>
               {settingsPanelOpen ? <ArrowsOutSimple size={17} aria-hidden /> : <><ArrowsInSimple size={17} aria-hidden />返回撥節</>}
             </button>
           </div>}
@@ -398,7 +398,7 @@ const Live2DActionSettings: React.FC<Live2DActionSettingsProps> = ({
             <div className="absolute inset-x-3 bottom-3 rounded-xl border border-rose-300/20 bg-rose-950/85 px-3 py-2 text-[10px] text-rose-100">
               <span className="line-clamp-3 break-all">{previewError}</span>
               <button
-                onClick={() => { setPreviewError(''); setLoading(true); setLoadingStage('正在重新加载模型…'); setPreviewRetryKey(key => key + 1); }}
+                onClick={() => { setPreviewError(''); setLoading(true); setLoadingStage('正在重新載入模型…'); setPreviewRetryKey(key => key + 1); }}
                 className="mt-1.5 rounded-full border border-rose-200/30 bg-rose-400/15 px-2.5 py-1 text-[10px] font-medium text-rose-50 active:scale-95"
               >
                 重新載入
@@ -411,7 +411,7 @@ const Live2DActionSettings: React.FC<Live2DActionSettingsProps> = ({
       {(settingsPanelOpen || tuningOpen) && (
       <section className="live2d-settings-controls" hidden={!settingsPanelOpen} data-testid="live2d-floating-settings-panel">
         {!author.draft && <div className="live2d-settings-tabs" role="group" aria-label="模型調節選項">
-          {([['actions', `动作按键 · ${actions.length}`], ['framing', '镜头构图'], ['touch', '触摸校准']] as const).map(([page, label]) => (
+          {([['actions', `動作按鍵 · ${actions.length}`], ['framing', '鏡頭構圖'], ['touch', '觸控校準']] as const).map(([page, label]) => (
             <button key={page} type="button" aria-pressed={settingsPage === page} onClick={() => setSettingsPage(page)}>
               <span>{label}</span>
             </button>
@@ -512,7 +512,7 @@ const Live2DActionSettings: React.FC<Live2DActionSettingsProps> = ({
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-sm text-white/85">{action.name}</div>
                     <div className="mt-0.5 truncate text-[9px] text-white/30">
-                      {action.authoredMotion ? ['AI 动作', authoredMotionDuration(action)].filter(Boolean).join(' · ') : action.kind === 'motion'
+                      {action.authoredMotion ? ['AI 動作', authoredMotionDuration(action)].filter(Boolean).join(' · ') : action.kind === 'motion'
                         ? `動作 · ${action.group || 'Motion'} #${(action.index ?? 0) + 1}`
                         : action.kind === 'params'
                           ? `參數動作 · ${(action.params || []).length} 項參數`
@@ -669,7 +669,7 @@ const Live2DActionSettings: React.FC<Live2DActionSettingsProps> = ({
 
                   <select
                     value={param.id}
-                    aria-label={`${semantics.label}参数`}
+                    aria-label={`${semantics.label}參數`}
                     onChange={event => {
                       const nextMeta = modelParameters.find(item => item.id === event.target.value);
                       updateDraftParam(index, {

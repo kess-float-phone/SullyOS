@@ -42,7 +42,7 @@ const READ_DELAY_MS = 10_000;
 const MAX_TICK_GAP_MS = 1_000;
 
 /** 主文案，弹窗和设置页共用开头。 */
-const RESCUE_ALERT_HEADLINE = '你的主动消息 Worker 已开启、或近 7 天内开启过救援模式（RESCUE）。若非本人操作，你的数据可能已被泄露！请立刻修改所有重要凭据，检查 Cloudflare 账号安全状态！';
+const RESCUE_ALERT_HEADLINE = '你的主動訊息 Worker 已開啟、或近 7 天內開啟過救援模式（RESCUE）。若非本人操作，你的資料可能已被洩露！請立刻修改所有重要憑據，檢查 Cloudflare 帳號安全狀態！';
 
 const AUDIT_LOG_URL = 'https://dash.cloudflare.com/?to=/:account/audit-log';
 
@@ -91,30 +91,30 @@ const useRescueAlertSnapshot = () =>
   useSyncExternalStore(subscribeRescueAlert, getRescueAlertSnapshot, getRescueAlertSnapshot);
 
 const statusText = (record: StoredRescueRecord): string => {
-  if (record.report.active) return '现在仍开着';
+  if (record.report.active) return '現在仍開著';
   const endedAt = record.report.episode?.endedAt ?? null;
-  if (endedAt) return `已于 ${formatLocalTime(endedAt)} 关闭`;
-  if (!record.report.episode && record.lastActiveSeenAt) return `最近一次确认开着是 ${formatLocalTime(record.lastActiveSeenAt)}`;
-  return '已关闭（关闭时间未知）';
+  if (endedAt) return `已於 ${formatLocalTime(endedAt)} 關閉`;
+  if (!record.report.episode && record.lastActiveSeenAt) return `最近一次確認開著是 ${formatLocalTime(record.lastActiveSeenAt)}`;
+  return '已關閉（關閉時間未知）';
 };
 
 const TraceList: React.FC<{ record: StoredRescueRecord }> = ({ record }) => {
   const episode = record.report.episode;
   const rows: Array<[string, string]> = [];
-  if (episode) rows.push(['首次发现', formatLocalTime(episode.firstSeenAt)]);
-  rows.push(['当前状态', statusText(record)]);
+  if (episode) rows.push(['首次發現', formatLocalTime(episode.firstSeenAt)]);
+  rows.push(['目前狀態', statusText(record)]);
   if (episode) {
     rows.push(['导出', episode.exportCount > 0 ? `${episode.exportCount} 次，最近一次 ${formatLocalTime(episode.lastExportAt)}` : '没有记录']);
     rows.push(['读取数据', episode.itemReads > 0 ? `${episode.itemReads} 条，最近一次 ${formatLocalTime(episode.lastReadAt)}` : '没有记录']);
-    rows.push(['口令错误', `${episode.failedAttempts} 次`]);
-    rows.push(['开启通知', episode.pushedAt
-      ? `推送给 ${episode.pushTargets} 台设备，成功 ${episode.pushDelivered} 台`
-      : '没有推送记录']);
+    rows.push(['救援密碼錯誤', `${episode.failedAttempts} 次`]);
+    rows.push(['開啟通知', episode.pushedAt
+      ? `推播給 ${episode.pushTargets} 台裝置，成功送達 ${episode.pushDelivered} 台`
+      : '沒有推播紀錄']);
   }
   return (
     <div className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 space-y-1.5">
-      <p className="text-xs font-bold text-slate-500">Worker 留下的记录</p>
-      {!episode && <p className="text-[13px] leading-relaxed text-slate-700">没有拿到具体记录，可能已被删除，也可能 Worker 暂时读不到。</p>}
+      <p className="text-xs font-bold text-slate-500">Worker 留下的記錄</p>
+      {!episode && <p className="text-[13px] leading-relaxed text-slate-700">沒有拿到具體記錄，可能已被刪除，也可能 Worker 暫時讀不到。</p>}
       <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[13px] leading-relaxed">
         {rows.map(([label, value]) => (
           <React.Fragment key={label}>
@@ -125,7 +125,7 @@ const TraceList: React.FC<{ record: StoredRescueRecord }> = ({ record }) => {
       </dl>
       {record.cloudRecordMismatch && (
         <p className="text-[13px] leading-relaxed text-amber-700">
-          Worker 这次报回的记录比这台设备之前保存的少，可能被人删改过，也可能只是暂时读不到。上面显示的是这台设备保存过的最完整的一份。
+          Worker 這次報回的記錄比這臺裝置之前儲存的少，可能被人刪改過，也可能只是暫時讀不到。上面顯示的是這臺裝置儲存過的最完整的一份。
         </p>
       )}
     </div>
@@ -222,19 +222,19 @@ export default function AmsgRescueAlert() {
           <p className="text-[15px] font-bold leading-relaxed text-red-600">{RESCUE_ALERT_HEADLINE}</p>
           {record.report.active && (
             <p className="text-[14px] leading-relaxed text-slate-800">
-              救援模式现在仍开着。如果是你本人在救数据，救完记得在 Cloudflare 面板删掉 <code className="rounded bg-slate-100 px-1 text-[13px]">AMSG_RESCUE_TOKEN</code>。
+              救援模式現在仍開著。如果是你本人在救資料，救完記得在 Cloudflare 面板刪掉<code className="rounded bg-slate-100 px-1 text-[13px]">AMSG_RESCUE_TOKEN</code>。
             </p>
           )}
           <TraceList record={record} />
           <div className="space-y-2">
-            <p className="text-sm font-bold text-slate-800">要做什么</p>
+            <p className="text-sm font-bold text-slate-800">要做什麼</p>
             <ol className="list-decimal space-y-1.5 pl-5 text-[13px] leading-relaxed text-slate-700">
-              <li>到各 AI 服务商后台，把 API Key 全部作废并重新生成。</li>
-              <li>工具凭据（Notion、飞书、小红书 Cookie 等）同样去对应服务作废重建。</li>
-              <li>修改 Cloudflare 密码，并开启两步验证。</li>
-              <li>作废所有不认识的 Cloudflare API Token。</li>
-              <li>到 Cloudflare 的审计日志（Audit Logs）查是谁、什么时候改了 Worker。审计日志不能被删除，是唯一可信的记录。</li>
-              <li>如果救援模式还开着、而且不是你开的，到 Worker 设置里删掉 <code className="rounded bg-slate-100 px-1 text-[12px]">AMSG_RESCUE_TOKEN</code>。</li>
+              <li>到各 AI 服務商的後台，撤銷所有 API 金鑰並重新建立。</li>
+              <li>工具憑據（Notion、飛書、小紅書 Cookie 等）同樣去對應服務作廢重建。</li>
+              <li>修改 Cloudflare 密碼，並開啟兩步驗證。</li>
+              <li>作廢所有不認識的 Cloudflare API Token。</li>
+              <li>到 Cloudflare 的稽核日誌（Audit Logs）查詢是誰、何時修改了 Worker。稽核日誌不能刪除，是唯一可信的紀錄。</li>
+              <li>如果救援模式還開著、而且不是你開的，到 Worker 設定裡刪掉<code className="rounded bg-slate-100 px-1 text-[12px]">AMSG_RESCUE_TOKEN</code>。</li>
             </ol>
             <a
               href={AUDIT_LOG_URL}
@@ -242,7 +242,7 @@ export default function AmsgRescueAlert() {
               rel="noopener noreferrer"
               className="inline-block text-[13px] font-bold text-red-700 underline underline-offset-2"
             >
-              打开 Cloudflare 审计日志
+              開啟 Cloudflare 稽核日誌
             </a>
           </div>
         </div>
@@ -253,7 +253,7 @@ export default function AmsgRescueAlert() {
             onClick={() => { if (!locked) acknowledgeRescueAlert(); }}
             className="w-full rounded-2xl bg-red-600 py-3 font-bold text-white transition-transform active:scale-95 disabled:bg-slate-200 disabled:text-slate-500 disabled:active:scale-100"
           >
-            {locked ? `请阅读（${Math.max(remaining, 1)}）` : '我已阅读并知晓'}
+            {locked ? `請閱讀（${Math.max(remaining, 1)}）` : '我已閱讀並了解'}
           </button>
         </div>
       </div>
@@ -272,14 +272,14 @@ export const AmsgRescueSettingsBanner: React.FC = () => {
   return (
     <div role="alert" className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 space-y-2 [color-scheme:light]">
       <p className="text-[13px] font-bold leading-relaxed text-red-700">
-        这台 Worker 已开启、或近 7 天内开启过救援模式。若非本人操作，数据可能已泄露，请立刻修改重要凭据。
+        這臺 Worker 已開啟、或近 7 天內開啟過救援模式。若非本人操作，資料可能已洩露，請立刻修改重要憑據。
       </p>
       <button
         type="button"
         onClick={() => requestRescueAlertDetails()}
         className="rounded-xl bg-red-600 px-3 py-1.5 text-xs font-bold text-white active:scale-95 transition-transform"
       >
-        查看详情
+        檢視詳情
       </button>
     </div>
   );

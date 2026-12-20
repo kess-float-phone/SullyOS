@@ -1178,7 +1178,7 @@ export const QixiDemoSession: React.FC<QixiDemoSessionProps> = ({ char, user, ap
                 <div>{currentSceneMaterialReady
                     ? lines.map((line, index) => <p key={`${line}-${index}`}><AnimatedText text={line} /></p>)
                     : <p><AnimatedText text="这一段还在从另一层赶来。" /></p>}</div>
-                <button type="button" data-qixi-action="enter-scene" disabled={!currentSceneMaterialReady} onClick={() => setGame(current => currentSceneMaterialReady ? ({ ...current, stage: 'scene' }) : current)}>{currentSceneMaterialReady ? '继续' : '正在等待'} <i>{currentSceneMaterialReady ? '→' : '···'}</i></button>
+                <button type="button" data-qixi-action="enter-scene" disabled={!currentSceneMaterialReady} onClick={() => setGame(current => currentSceneMaterialReady ? ({ ...current, stage: 'scene' }) : current)}>{currentSceneMaterialReady ? '繼續' : '正在等待'} <i>{currentSceneMaterialReady ? '→' : '···'}</i></button>
             </section>
         </main>;
     };

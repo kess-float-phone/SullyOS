@@ -137,7 +137,7 @@ export function useCallAvatarSetup(selectedChar: CharacterProfile | null, onSele
       return;
     }
     if (source === 'date' && !hasDatePortraits(selectedChar)) {
-      addToast('还没有见面立绘，先去见面模式补一套表情', 'info');
+      addToast('還沒有見面立繪，先去見面模式補一套表情', 'info');
       openApp(AppID.Date);
       return;
     }
@@ -149,7 +149,7 @@ export function useCallAvatarSetup(selectedChar: CharacterProfile | null, onSele
       },
     });
     onSelected();
-    addToast(source === 'model' ? '已使用动态模型' : source === 'date' ? '已沿用见面立绘' : '已使用静态图片', 'success');
+    addToast(source === 'model' ? '已使用動態模型' : source === 'date' ? '已沿用見面立繪' : '已使用靜態圖片', 'success');
   };
 
   const chooseAvatarModel = () => {

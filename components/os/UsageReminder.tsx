@@ -20,6 +20,6 @@ export default function UsageReminder() {
         };
     }, []);
     const close = () => setOpen(false);
-    return <ConfirmDialog isOpen={open} title="連續使用提醒" message="已经连续使用 2 小时了，休息一下吧。"
+    return <ConfirmDialog isOpen={open} title="連續使用提醒" message="已經連續使用 2 小時了，休息一下吧。"
         confirmText="知道了" cancelText="" onConfirm={close} onCancel={close} />;
 }

@@ -814,7 +814,7 @@ const TamagotchiHome: React.FC = () => {
             const ref = await putImageBlob(blob);
             setBoardImg(ref);
             try { localStorage.setItem(`tama_board_img_${charId}`, ref); } catch { /* 存不进也能用到刷新前 */ }
-            addToast('看板图已更新 ✦', 'success');
+            addToast('看板圖已更新 ✦', 'success');
         } catch (err: any) {
             addToast(err?.message || '圖片處理失敗', 'error');
         }
@@ -985,7 +985,7 @@ const TamagotchiHome: React.FC = () => {
                     return;
                 }
             }
-            addToast('没提取到明显的主色，试试选个方案', 'info');
+            addToast('沒提取到明顯的主色，試試選個方案', 'info');
         } finally {
             setExtracting(false);
         }

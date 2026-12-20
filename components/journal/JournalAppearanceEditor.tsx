@@ -32,14 +32,14 @@ import BeautyConfirmDialog from '../share/BeautyConfirmDialog';
 
 const CSS_SNIPPETS = [
     {
-        name: '纸张直角',
+        name: '紙張直角',
         code: `.sully-journal-paper{
   border-radius:4px!important;
   box-shadow:0 18px 48px rgba(20,14,10,.28)!important;
 }`,
     },
     {
-        name: '更像手写',
+        name: '更像手寫',
         code: `.sully-journal-textarea{
   font-family:"Kaiti SC","STKaiti",serif!important;
   font-size:17px!important;
@@ -48,7 +48,7 @@ const CSS_SNIPPETS = [
 }`,
     },
     {
-        name: '隐藏纸纹',
+        name: '隱藏紙紋',
         code: `.sully-journal-texture{display:none!important;}`,
     },
 ];
@@ -222,7 +222,7 @@ const JournalAppearanceButton: React.FC<JournalAppearanceButtonProps> = ({
             return;
         }
         onStartPreview({ ...draft });
-        addToast('已进入日记本预览，可自由翻页；顶部救援条可随时撤销', 'info');
+        addToast('已進入日記本預覽，可自由翻頁；頂部救援條可隨時撤銷', 'info');
         setOpen(false);
     };
 
@@ -230,7 +230,7 @@ const JournalAppearanceButton: React.FC<JournalAppearanceButtonProps> = ({
         await updateTheme({ journalAppearance: undefined });
         onCancelPreview();
         setDraft(normalizeAppearance());
-        addToast('已还原交换日记原版样式', 'success');
+        addToast('已還原交換日記原版樣式', 'success');
         setOpen(false);
     };
 
@@ -257,7 +257,7 @@ const JournalAppearanceButton: React.FC<JournalAppearanceButtonProps> = ({
     const makeStandalone = () => {
         const standalone = flattenJournalAppearance(draft);
         setDraft(standalone);
-        addToast('已转为独立 CSS，不再依赖内置主题', 'success');
+        addToast('已轉為獨立 CSS，不再依賴內建主題', 'success');
     };
 
     const importCss = async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -266,7 +266,7 @@ const JournalAppearanceButton: React.FC<JournalAppearanceButtonProps> = ({
         try {
             const css = (await readShareText(file, 'journal-css')).replace(/^\uFEFF/, '').trim();
             if (!css) {
-                addToast('CSS 文件是空的', 'error');
+                addToast('CSS 檔案是空的', 'error');
                 return;
             }
             const importedValidation = validateScopedCss(
@@ -299,11 +299,11 @@ const JournalAppearanceButton: React.FC<JournalAppearanceButtonProps> = ({
         const fileName = `sullyos-exchange-diary-${dateKey}.css`;
         try {
             const result = await shareOrDownloadFile({
-                card: { kind: 'journal-css', title: '交换日记样式' },
+                card: { kind: 'journal-css', title: '交換日記樣式' },
                 content: css,
                 fileName,
                 mimeType: 'text/css;charset=utf-8',
-                shareTitle: 'SullyOS·糯米机 交换日记样式',
+                shareTitle: 'SullyOS·糯米機 交換日記樣式',
             });
             if (result === 'cancelled') return;
             addToast(result === 'shared' ? '已開啟 CSS 分享面板' : '完整 CSS 已匯出', 'success');
@@ -349,7 +349,7 @@ const JournalAppearanceButton: React.FC<JournalAppearanceButtonProps> = ({
                 <div className="space-y-7 p-5">
                     <section>
                         <h3 className="text-sm font-bold">預設主題</h3>
-                        <p className="mt-1 text-[11px] text-slate-400">先選擇主題和 CSS，再點底部“預覽並瀏覽”；儲存後才會對所有角色生效。</p>
+                        <p className="mt-1 text-[11px] text-slate-400">先選擇主題和 CSS，再點底部「預覽並瀏覽」；儲存後才會對所有角色生效。</p>
                         <div className="mt-3 grid grid-cols-2 gap-2.5">
                             {JOURNAL_APPEARANCE_PRESETS.map(preset => {
                                 const selected = (draft.preset || 'original') === preset.id;
@@ -379,7 +379,7 @@ const JournalAppearanceButton: React.FC<JournalAppearanceButtonProps> = ({
                         <div className="mb-3 flex items-start justify-between gap-3">
                             <div>
                                 <h3 className="text-sm font-bold">自訂 CSS</h3>
-                                <p className="mt-1 text-[11px] text-slate-400">疊加在主題之後，只作用於交換日記，不會影響其它 App。</p>
+                                <p className="mt-1 text-[11px] text-slate-400">疊加在主題之後，只作用於交換日記，不會影響其他 App。</p>
                             </div>
                             <button
                                 onClick={copyPrompt}
@@ -409,7 +409,7 @@ const JournalAppearanceButton: React.FC<JournalAppearanceButtonProps> = ({
                             </button>
                         </div>
                         <p className="mb-3 rounded-xl bg-emerald-50 px-3 py-2 text-[10px] leading-4 text-emerald-700">
-                            匯出會把內建主題展開成完整 CSS；匯入後自動切到“原本琥珀”，只執行檔案裡的樣式。匯入僅替換目前預覽，點選“儲存樣式”後才正式生效。
+                            匯出會把內建主題展開成完整 CSS；匯入後自動切到「原本琥珀」，只執行檔案裡的樣式。匯入僅替換目前預覽，點選「儲存樣式」後才正式生效。
                         </p>
 
                         <div className="mb-3 flex gap-2 overflow-x-auto no-scrollbar">
@@ -536,7 +536,7 @@ const JournalAppearanceButton: React.FC<JournalAppearanceButtonProps> = ({
                         className="preview-cancel"
                         onClick={() => {
                             onCancelPreview();
-                            addToast('已撤销日记本预览，正式样式没有改动', 'success');
+                            addToast('已撤銷日記本預覽，正式樣式沒有改動', 'success');
                         }}
                     >
                         一鍵撤銷
@@ -603,7 +603,7 @@ const JournalAppearanceButton: React.FC<JournalAppearanceButtonProps> = ({
             {confirmReset && (
                 <BeautyConfirmDialog
                     title="恢復交換日記原版樣式？"
-                    confirm="恢复默认"
+                    confirm="恢復預設"
                     danger
                     onClose={() => setConfirmReset(false)}
                     onConfirm={reset}
