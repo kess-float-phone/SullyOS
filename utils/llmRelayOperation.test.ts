@@ -45,6 +45,10 @@ const record = (url: string, req: RequestInit) => {
   wire.push(JSON.stringify([url, [...new Headers(req.headers)], typeof req.body === 'string' ? req.body : null]));
 };
 
+/** 假上游的回覆，預設成功；個別測試可換成拒絕。 */
+const answer = (n: number) => new Response(`answer-${n}`);
+let upstreamReply = answer;
+
 /** 假 Durable Object；上游一被呼叫就回完整內容。 */
 const namespace = {
   idFromName: (name: string) => name,
@@ -63,7 +67,7 @@ const namespace = {
         };
         relay = new LlmRelay(storage, (async (url: string, req: RequestInit) => {
           record(url, req);
-          return new Response(`answer-${++upstreamCalls}`);
+          return upstreamReply(++upstreamCalls);
         }) as unknown as typeof fetch);
         objects.set(name as string, relay);
       }
@@ -120,18 +124,19 @@ async function expectOriginal(id: string, url = URL_, body = BODY) {
 }
 
 /** 擋下：不取件、不另送、不直連。 */
-async function expectBlocked(send: typeof fetch, url: string, init: RequestInit) {
+async function expectBlocked(send: typeof fetch, url: string, init: RequestInit, calls = 1) {
   const outcome = await send(url, init).then(r => r.text()).then(text => ({ text }), (error: unknown) => ({ error }));
   expect.soft(outcome).toMatchObject({ error: { name: 'LlmRelayError', __sullyNoResend: true } });
   expect.soft(log).toEqual([]);
   expect.soft(direct).not.toHaveBeenCalled();
-  expect.soft(upstreamCalls).toBe(1);
+  expect.soft(upstreamCalls).toBe(calls);
 }
 
 beforeEach(() => {
   localStorage.clear();
   objects.clear();
   upstreamCalls = 0;
+  upstreamReply = answer;
   wire = [];
   log = [];
   direct = vi.fn(async () => new Response('direct'));
@@ -246,6 +251,75 @@ describe('App 確認保存成功之前', () => {
     expect(kept.text).toBe('answer-2');
     expect(log).toEqual([{ method: 'GET', id: otherId }]);
     expect(upstreamCalls).toBe(2);
+  });
+});
+
+// 明確「取回」：init.__sullyRelayRecoverOnly === true，只搭有效的交換日記操作身分，只留在本機。
+// 只能取原 job；取不到就報不可重發的錯，不 POST、不直連。沒掛旗標的新送沿用上面各路徑。
+const recover = (operation: Operation = OPERATION, body = BODY) =>
+  ({ ...reply(operation, body), __sullyRelayRecoverOnly: true }) as RequestInit;
+
+describe('只取回（__sullyRelayRecoverOnly）', () => {
+  it('原 job 正常：只 GET，上游一次，旗標不出本機', async () => {
+    const id = await abandon();
+    const response = await (await boot())(URL_, recover(OPERATION, CHANGED_BODY));
+    expect(await response.text()).toBe('answer-1');
+    expect(log.filter(entry => entry.method !== 'DELETE')).toEqual([{ method: 'GET', id }]);
+    expect(upstreamCalls).toBe(1);
+    expect(direct).not.toHaveBeenCalled();
+    expect(wire.join('\n')).not.toContain('__sully');
+  });
+
+  it.each([
+    ['後台可用', HOME, URL_],
+    ['拿不到後台', null, URL_],
+    ['網址不能代發', HOME, 'http://localhost:11434/v1/chat/completions'],
+  ])('沒有任何登記、%s：不 POST、不直連、不叫上游', async (_label, where, url) => {
+    await expectBlocked(await boot(where), url, recover(), 0);
+  });
+
+  it('只有別的操作的登記：不領走、不另送', async () => {
+    await abandon();
+    const next = { ...OPERATION, id: 'b2d94c10-7e6a-4f3b-8a21-5d0c9e4f6a78', diaryId: 'diary_20261221_01' };
+    await expectBlocked(await boot(), URL_, recover(next));
+  });
+
+  it('有登記但拿不到後台：擋下，恢復後仍取原 job', async () => {
+    const id = await abandon();
+    await expectBlocked(await boot(null), URL_, recover());
+    await expectOriginal(id);
+  });
+
+  it('Worker 回 404：只 GET 一次；登記清掉後再取回也不 POST', async () => {
+    const id = await abandon();
+    objects.clear();
+    const error = { name: 'LlmRelayError', __sullyNoResend: true };
+    await expect((await boot())(URL_, recover())).rejects.toMatchObject(error);
+    expect(log).toEqual([{ method: 'GET', id }]);
+    expect(direct).not.toHaveBeenCalled();
+    expect(upstreamCalls).toBe(1);
+
+    log = [];
+    await expectBlocked(await boot(), URL_, recover());
+  });
+
+  it('原 job 的結果是上游拒絕地區：不直連、不另送', async () => {
+    upstreamReply = () => new Response('{"error":{"code":"unsupported_country_region_territory"}}', { status: 403 });
+    const id = await abandon();
+    await expect((await boot())(URL_, recover())).rejects.toMatchObject({ name: 'LlmRelayError', __sullyNoResend: true });
+    expect(log.filter(entry => entry.method !== 'DELETE')).toEqual([{ method: 'GET', id }]);
+    expect(direct).not.toHaveBeenCalled();
+    expect(upstreamCalls).toBe(1);
+  });
+
+  it.each([
+    ['沒有來源值', { __sullyRelaySource: undefined }],
+    ['操作身分無效', { __sullyRelayOperation: { ...OPERATION, diaryId: '' } }],
+  ])('%s：旗標不生效，照常新送', async (_label, override) => {
+    const response = await (await boot())(URL_, { ...recover(), ...override } as RequestInit);
+    expect(await response.text()).toBe('answer-1');
+    expect(log.filter(entry => entry.method === 'POST')).toHaveLength(1);
+    expect(direct).not.toHaveBeenCalled();
   });
 });
 

@@ -130,14 +130,16 @@ export const createLlmRelayTransport = (direct: typeof fetch, deps: LlmRelayDeps
     ? EXCHANGE_REPLY : undefined;
   const { inUse, directOrigins } = source ? exchangeReplyState : legacyState;
   const operation = source ? operationOf(init) : undefined;
+  // 只取回：只准拿這個操作的原 job，任何會送出新請求的路（含直連）都改成報錯。沒有有效操作身分時不生效。
+  const recoverOnly = !!operation && (init as { __sullyRelayRecoverOnly?: unknown }).__sullyRelayRecoverOnly === true;
   const onDelivered = (init as { __sullyRelayOnDelivered?: unknown } | undefined)?.__sullyRelayOnDelivered;
   const registeredRows = () => operation ? readPending(source).filter(row => row.op?.id === operation.id) : [];
   // 這個操作已有登記時，不論這次的請求長什麼樣都不能走下面的直連。
-  if (!registeredRows().length && (!url || typeof body !== 'string' || body.length > LLM_RELAY_MAX_BODY * 0.8 || (init?.method || 'GET').toUpperCase() !== 'POST'
+  if (!recoverOnly && !registeredRows().length && (!url || typeof body !== 'string' || body.length > LLM_RELAY_MAX_BODY * 0.8 || (init?.method || 'GET').toUpperCase() !== 'POST'
     || (purpose && DIRECT_PURPOSES.has(purpose)) || !isRelayableModelUrl(url) || directOrigins.has(new URL(url).origin))) return direct(input, init);
   const target = await deps.resolveTarget().catch(() => null);
   // 交換日記兩個鍵都要看：原始鍵裡可能還有舊版寫下的登記。
-  if (!target && !(source && (readPending(source).length || readPending(undefined).length))) return direct(input, init);
+  if (!recoverOnly && !target && !(source && (readPending(source).length || readPending(undefined).length))) return direct(input, init);
 
   const signal = init?.signal;
   const hiddenAtStart = hiddenCount;
@@ -153,6 +155,9 @@ export const createLlmRelayTransport = (direct: typeof fetch, deps: LlmRelayDeps
     : readPending(source).find(row => row.fp === fp && (!target || (row.ctx === ctx && !inUse.has(row.id))));
   if (registered.length && !resumed) {
     throw new LlmRelayError('這次回信已有一筆請求可能執行過，但目前不能取回（正在取件，或日記、角色、後台設定與送出時不同）。為避免重複扣款，糯米沒有重新送出。');
+  }
+  if (recoverOnly && !resumed) {
+    throw new LlmRelayError('找不到這次回信可取回的原請求。這次只取回結果，糯米沒有送出新請求。');
   }
   // 原始鍵對交換日記唯讀：相符就擋，不認領、不改、不刪。沒帶操作身分的登記對有操作身分的請求也一樣。
   if (source && !resumed && (readPending(undefined).some(row => row.fp === fp)
@@ -341,6 +346,7 @@ export const createLlmRelayTransport = (direct: typeof fetch, deps: LlmRelayDeps
         else if (settle(frame)) break;
       }
       if (regionBlocked(head.status, text)) {
+        if (recoverOnly) throw new LlmRelayError('原請求被模型接口以所在地區為由拒絕。這次只取回結果，糯米沒有改用直連重新送出。');
         // 按操作取回的舊工作可能是送到別的模型網址，不能拿這次的網址記成被擋。
         if (!(operation && resumed)) directOrigins.add(new URL(url).origin);
         return direct(input, init);
