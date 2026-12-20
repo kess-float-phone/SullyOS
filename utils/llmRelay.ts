@@ -117,6 +117,47 @@ const relayState = () => ({ inUse: new Set<string>(), directOrigins: new Set<str
 const legacyState = relayState();
 const exchangeReplyState = relayState();
 
+/**
+ * 給專用取回（utils/journalReplyRecovery.ts）的窄入口。查詢本身唯讀：只認交換日記自己的鍵裡，
+ * 操作、範圍、Worker／使用者全部相符的登記。ack 由呼叫端決定何時呼叫，只清仍相符的那一筆與它的 job。
+ * 不看 inUse：它只代表本頁有人在收，取回只 GET，不影響那一邊。
+ */
+export const findExchangeReplyJob = async (
+  operation: RelayOperation, target: LlmRelayTarget, transport: typeof fetch,
+): Promise<{ endpoint: string; headers: Record<string, string>; ack: () => void } | null> => {
+  // 先複製一份：呼叫端之後改動傳入的物件，不影響比對與 ack。
+  const wanted = operationOf({ __sullyRelayOperation: operation } as RequestInit);
+  const base = target.base;
+  const headers = { ...target.headers };
+  const userId = headers['X-User-Id'];
+  if (!wanted || !userId?.trim() || userId !== userId.trim()) return null;
+  // 不允許 URL 解析器默默修正反斜線、空白或分隔符號；保留合法的 Worker 路徑前綴。
+  const authority = /^https:\/\/([^/]+)/i.exec(base)?.[1];
+  if (!authority || /[?#\\\s]/.test(base) || authority.includes('@')) return null;
+  try { if (!new URL(base).hostname) return null; } catch { return null; }
+  const ctx = await fingerprint(base, userId);
+  const matches = (row: Pending) => row.ctx === ctx && row.op?.id === wanted.id && sameScope(row.op, wanted);
+  const id = readPending(EXCHANGE_REPLY).find(matches)?.id;
+  // 編號會拼進網址，只收 randomUUID 的格式。
+  if (!id || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(id)) return null;
+  const endpoint = `${base}/llm-job/${id}`;
+  const ack = () => {
+    const key = pendingKey(EXCHANGE_REPLY);
+    try {
+      // 確認保存只移除這筆，不能順便篩掉過期列或套用新增登記的 40 筆上限。
+      const rows: unknown = JSON.parse(localStorage.getItem(key) || '[]');
+      if (!Array.isArray(rows)) return;
+      const index = rows.findIndex(row => row?.id === id && matches(row));
+      if (index < 0) return;
+      rows.splice(index, 1);
+      if (rows.length) localStorage.setItem(key, JSON.stringify(rows));
+      else localStorage.removeItem(key);
+    } catch { return; } // 無法確認或更新本機登記時，不刪 Worker 結果。
+    void transport(endpoint, { method: 'DELETE', headers, redirect: 'error', keepalive: true }).catch(() => undefined);
+  };
+  return { endpoint, headers, ack };
+};
+
 export interface LlmRelayDeps {
   /** 沒開、連不上或 Worker 太舊時回 null。 */
   resolveTarget: () => Promise<LlmRelayTarget | null>;
