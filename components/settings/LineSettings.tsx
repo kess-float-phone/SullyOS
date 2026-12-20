@@ -249,21 +249,32 @@ export function LineSettingsPages({ onClose, addToast, characters, userProfile, 
   });
 
   const toggleEnabled = async (next: boolean) => {
-    const nextConfig = { ...config, enabled: next };
-    persist(nextConfig);
-    // 同步告訴 Worker：停用後他只收訊息不回覆，重新開啟才繼續。
-    const headers = lineAuthHeaders(nextConfig);
-    if (nextConfig.workerUrl.trim() && headers) {
-      try {
-        await fetch(`${nextConfig.workerUrl.trim().replace(/\/+$/, '')}/line-admin`, {
+    if (busy) return;
+    setBusy('切換');
+    try {
+      // 先讓 Worker 確認再切換本機：他回不回 LINE 由 Worker 決定，沒送到就不能顯示已停用。
+      const headers = lineAuthHeaders(config);
+      if (config.workerUrl.trim() && headers) {
+        const confirmed = await fetch(`${config.workerUrl.trim().replace(/\/+$/, '')}/line-admin`, {
           method: 'POST',
           headers: { ...headers, 'Content-Type': 'application/json' },
           body: JSON.stringify({ enabled: next }),
-        });
-      } catch { /* 伺服器沒連上時本機開關仍已存，下次打開頁面會再同步狀態 */ }
+        }).then(res => res.ok, () => false);
+        if (!confirmed) {
+          addToast(next
+            ? 'LINE Worker 沒有確認開啟，開關保持停用。請檢查連線後再試一次。'
+            : 'LINE Worker 沒有確認停用，他可能還會回覆。請檢查連線後再試一次。', 'error');
+          await fetchStatus();
+          return;
+        }
+      }
+      const nextConfig = { ...loadLineChannel(), enabled: next };
+      persist(nextConfig);
+      await fetchStatus(nextConfig);
+      addToast(next ? 'LINE 已開啟' : 'LINE 已停用（收到訊息也不會回）', 'info');
+    } finally {
+      setBusy(null);
     }
-    await fetchStatus(nextConfig);
-    addToast(next ? 'LINE 已開啟' : 'LINE 已停用（收到訊息也不會回）', 'info');
   };
 
   const toggleMemoryImport = async (disabled: boolean) => {
@@ -326,7 +337,7 @@ export function LineSettingsPages({ onClose, addToast, characters, userProfile, 
       <section className="space-y-2">
         <div className="flex items-center justify-between">
           <span className="text-xs font-semibold text-slate-500">LINE 總開關</span>
-          <Switch checked={config.enabled} aria-label="LINE 總開關" onChange={next => void toggleEnabled(next)} />
+          <Switch checked={config.enabled} disabled={busy !== null} aria-label="LINE 總開關" onChange={next => void toggleEnabled(next)} />
         </div>
         <p className="text-xs leading-5 text-slate-400">關閉後不會回覆 LINE 新訊息，上方連線狀態會顯示已停用。</p>
       </section>
