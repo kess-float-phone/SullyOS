@@ -339,7 +339,7 @@ const ScheduleAppearanceButton: React.FC<{ compact?: boolean }> = ({ compact = f
                             <p className="mt-2 leading-5">
                                 root、card、widget、header、cover、list、item、item-current、time、
                                 activity、description、timeline、settings，均以 <code>.sully-schedule-</code> 開頭。
-                                內聯顏色需要用 <code>!important</code> 覆蓋。
+                                行內顏色需要用 <code>!important</code> 覆蓋。
                             </p>
                         </details>
                     </section>
