@@ -148,6 +148,9 @@ function journal(char: CharacterProfile, { rewrite = false, entryCharId = char.i
         syncDiaryCardToChat: vi.fn(async (next: unknown) => next), DB: { saveDiary: vi.fn(async () => {}) },
         setCurrentEntry: vi.fn((next: any) => { state.current = typeof next === 'function' ? next(state.current) : next; }),
         loadDiaries: vi.fn(async () => {}), setActiveTab: vi.fn(),
+        beginJournalExchange: vi.fn(async () => ({
+            state: 'open', id: 'op', relayInit: {}, discard: vi.fn(), release: vi.fn(), commit: vi.fn(async () => {}),
+        })),
     };
     const run: () => Promise<void> = loadHandler('apps/JournalApp.tsx', '    const handleExchange = async () => {', '    // 手动归档', 'handleExchange', deps);
     return { deps, state, requests, release, run };

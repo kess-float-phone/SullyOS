@@ -88,6 +88,8 @@ const cut = () => { const lines = openConnections; openConnections = []; lines.f
 const setVisibility = (state: 'hidden' | 'visible') => { doc.visibilityState = state; doc.dispatchEvent(new Event('visibilitychange')); };
 const pending = () => JSON.parse(localStorage.getItem(LLM_RELAY_PENDING_KEY) || '[]') as unknown[];
 const tick = (ms = 20) => new Promise(resolve => setTimeout(resolve, ms));
+/** 交換日記回信的登記在另一個鍵。 */
+const replyPending = () => JSON.parse(localStorage.getItem('sullyos_notice_journal_exchange_reply_progress_v1') || '[]') as unknown[];
 
 /** 每次換一份新模組，相當於 App 重開。 */
 async function boot(network: typeof fetch, purpose?: string) {
@@ -245,6 +247,165 @@ describe('後台代收', () => {
     await (await boot(network, '记忆召回路由'))(URL_, init());
     await (await boot(network))('https://api.example.com/v1/embeddings', init());
     expect(log).toEqual(['direct-model', 'direct-model']);
+  });
+});
+
+describe('重開後的舊登記', () => {
+  /** 可以真的關掉的頁面：關掉後它發的請求永遠沒有下文，不會在背景搶著取件或刪除。 */
+  function closablePage(network: typeof fetch) {
+    let closed = false;
+    const fetchFn = ((input: string, req?: RequestInit) => closed ? new Promise<Response>(() => undefined) : network(input, req)) as unknown as typeof fetch;
+    return { fetchFn, close: () => { closed = true; } };
+  }
+
+  /** 交換日記回信的來源記號：404 不重交、拿不到後台不直連，只對它生效。 */
+  const replyInit = () => init({ __sullyRelaySource: 'journal.exchange-reply' } as RequestInit);
+
+  /** 送出、Worker 收完、頁面沒取到就被關掉；之後 Worker 上那筆被清掉。回傳重開後的傳輸。 */
+  async function reopenAfterJobGone() {
+    const upstream = makeUpstream();
+    const ns = makeNamespace(upstream.fetchFn);
+    const network = makeNetwork(ns);
+    const oldPage = closablePage(network);
+    void (await boot(oldPage.fetchFn))(URL_, replyInit()).then(r => r.text()).catch(() => undefined);
+    await tick(60);
+    oldPage.close(); setVisibility('hidden'); cut();
+    upstream.push('寫好的'); upstream.end();
+    await tick();
+    expect(upstream.calls).toHaveLength(1);
+    expect(replyPending()).toHaveLength(1);
+    await [...ns.objects.values()][0].relay.alarm(); // 做完的那筆走清除 alarm
+    // 舊頁面已經不在：它的 document 保持 hidden，新頁面換一份。
+    doc = Object.assign(new EventTarget(), { visibilityState: 'visible' });
+    vi.stubGlobal('document', doc);
+    vi.stubGlobal('window', new EventTarget());
+    log = [];
+    return { upstream, send: await boot(network) };
+  }
+
+  it('舊 pending 取件遇 404：不重交、不直連，模型維持只呼叫一次', async () => {
+    const { upstream, send } = await reopenAfterJobGone();
+    let failure: unknown;
+    const done = send(URL_, replyInit()).then(r => r.text()).catch(e => { failure = e; });
+    await tick(60);
+    // 現行程式會重交並開始第二次生成；讓它收得完，紅燈落在斷言而不是逾時。
+    if (upstream.calls.length > 1) { upstream.push('重跑的'); upstream.end(); }
+    await done;
+    expect.soft(log).not.toContain('POST');
+    expect.soft(log).not.toContain('direct-model');
+    expect.soft(upstream.calls).toHaveLength(1);
+    // OSContext 的通用 catch 靠這個記號擋住「回前台再發一次」。
+    expect(failure).toMatchObject({ name: 'LlmRelayError', __sullyNoResend: true });
+    expect((failure as Error).message).toContain('上一筆有可能已經執行過');
+    // 取不到件的登記清掉；清完這一輪也不能接著直連或重交。
+    await tick(60);
+    expect(replyPending()).toEqual([]);
+    expect(log).toEqual(['GET']);
+    expect(direct).not.toHaveBeenCalled();
+  });
+
+  /** 兩種「這次無法驗證 Worker」的情況。 */
+  const unverifiable: [string, () => Promise<null>][] = [
+    ['回 null', async () => null],
+    ['噴錯', async () => { throw new Error('config unavailable'); }],
+  ];
+  /** 重開一頁，但拿不到後台。 */
+  async function bootWithoutWorker(network: typeof fetch, resolveTarget: () => Promise<null>) {
+    vi.resetModules();
+    const mod = await import('./llmRelay');
+    return mod.createLlmRelayTransport(network, { resolveTarget });
+  }
+
+  it.each(unverifiable)('舊 pending 仍在、resolveTarget %s：不直連、保留登記，恢復後取同一個 job', async (_label, resolveTarget) => {
+    const upstream = makeUpstream();
+    const ns = makeNamespace(upstream.fetchFn);
+    const network = makeNetwork(ns);
+    const oldPage = closablePage(network);
+    void (await boot(oldPage.fetchFn))(URL_, replyInit()).then(r => r.text()).catch(() => undefined);
+    await tick(60);
+    oldPage.close(); setVisibility('hidden'); cut();
+    upstream.push('寫好的'); upstream.end();
+    await tick();
+    const before = replyPending();
+    expect(before).toHaveLength(1);
+    doc = Object.assign(new EventTarget(), { visibilityState: 'visible' });
+    vi.stubGlobal('document', doc);
+    vi.stubGlobal('window', new EventTarget());
+    log = [];
+
+    const blind = await bootWithoutWorker(network, resolveTarget);
+    let failure: unknown;
+    await blind(URL_, replyInit()).catch(e => { failure = e; });
+    expect.soft(failure).toMatchObject({ name: 'LlmRelayError', __sullyNoResend: true });
+    expect.soft(direct).not.toHaveBeenCalled();
+    expect.soft(log).toEqual([]);
+    expect.soft(replyPending()).toEqual(before);
+
+    log = [];
+    const recovered = await boot(network);
+    expect(await (await recovered(URL_, replyInit())).text()).toBe('寫好的');
+    expect(log).toContain('GET');
+    expect(log).not.toContain('POST');
+    expect(log).not.toContain('direct-model');
+    expect([...ns.objects.keys()]).toHaveLength(1);
+    expect(upstream.calls).toHaveLength(1);
+  });
+
+  it.each(unverifiable)('沒有舊登記、resolveTarget %s：照原本路徑直連一次', async (_label, resolveTarget) => {
+    const send = await bootWithoutWorker(makeNetwork(makeNamespace(makeUpstream().fetchFn)), resolveTarget);
+    expect(await (await send(URL_, init())).text()).toBe('direct');
+    expect(log).toEqual(['direct-model']);
+    expect(direct).toHaveBeenCalledTimes(1);
+    expect(pending()).toEqual([]);
+  });
+
+  it('沒有舊登記、POST 從未成功送達：照原本路徑直連一次', async () => {
+    const upstream = makeUpstream();
+    postDown = true;
+    const response = await (await boot(makeNetwork(makeNamespace(upstream.fetchFn))))(URL_, init());
+    expect(await response.text()).toBe('direct');
+    expect(log).not.toContain('GET');
+    expect(log.filter(entry => entry === 'direct-model')).toHaveLength(1);
+    expect(upstream.calls).toHaveLength(0);
+  });
+
+  it('模型接口自己回 404：原樣交還，不當成後台工作遺失', async () => {
+    const upstream = makeUpstream(404);
+    const response = (await boot(makeNetwork(makeNamespace(upstream.fetchFn))))(URL_, init());
+    await tick(60);
+    upstream.push('{"error":"model not found"}'); upstream.end();
+    const got = await response;
+    expect(got.status).toBe(404);
+    expect(await got.text()).toBe('{"error":"model not found"}');
+    expect(log.filter(entry => entry === 'POST')).toHaveLength(1);
+    expect(log).not.toContain('direct-model');
+    expect(upstream.calls).toHaveLength(1);
+  });
+
+  it('重開後取件暫時斷線：只用同一編號續 GET，不重交', async () => {
+    const upstream = makeUpstream();
+    const ns = makeNamespace(upstream.fetchFn);
+    const network = makeNetwork(ns);
+    const oldPage = closablePage(network);
+    void (await boot(oldPage.fetchFn))(URL_, init()).then(r => r.text()).catch(() => undefined);
+    await tick(60);
+    oldPage.close(); setVisibility('hidden'); cut();
+    upstream.push('寫好的'); upstream.end();
+    await tick();
+    doc = Object.assign(new EventTarget(), { visibilityState: 'visible' });
+    vi.stubGlobal('document', doc);
+    vi.stubGlobal('window', new EventTarget());
+    workerDown = true;
+    log = [];
+    const text = (await boot(network))(URL_, init()).then(r => r.text());
+    await tick(50); // 第一次 GET 失敗
+    workerDown = false;
+    expect(await text).toBe('寫好的');
+    expect(log.filter(entry => entry === 'GET').length).toBeGreaterThanOrEqual(2);
+    expect(log).not.toContain('POST');
+    expect(log).not.toContain('direct-model');
+    expect([...ns.objects.keys()]).toHaveLength(1);
+    expect(upstream.calls).toHaveLength(1);
   });
 });
 
