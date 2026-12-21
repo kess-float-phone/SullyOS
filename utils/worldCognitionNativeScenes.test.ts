@@ -130,6 +130,13 @@ function journal(char: CharacterProfile, { rewrite = false, entryCharId = char.i
         selectedCharIdRef: { current: char.id as string | undefined },
         currentEntryIdRef: { current: entry.id as string | undefined },
     };
+    // 回信寫進日記目前那一份（exchange.commit）；這裡記下寫進去的結果。
+    const saved = vi.fn();
+    const commit = vi.fn(async (patch: object) => {
+        const diary = { ...entry, ...patch, exchangeOperationId: 'op' };
+        saved(diary);
+        return { diary, edited: false };
+    });
     const deps = {
         buildWorldCognitionPrompt, currentEntry: entry, selectedChar: char, userProfile: user,
         selectedCharIdRef: state.selectedCharIdRef, currentEntryIdRef: state.currentEntryIdRef,
@@ -148,9 +155,13 @@ function journal(char: CharacterProfile, { rewrite = false, entryCharId = char.i
         syncDiaryCardToChat: vi.fn(async (next: unknown) => next), DB: { saveDiary: vi.fn(async () => {}) },
         setCurrentEntry: vi.fn((next: any) => { state.current = typeof next === 'function' ? next(state.current) : next; }),
         loadDiaries: vi.fn(async () => {}), setActiveTab: vi.fn(),
+        beginJournalExchange: vi.fn(async () => ({
+            state: 'open', id: 'op', relayInit: {}, markMalformed: vi.fn(), release: vi.fn(), close: vi.fn(),
+            latest: vi.fn(async () => entry), commit,
+        })),
     };
     const run: () => Promise<void> = loadHandler('apps/JournalApp.tsx', '    const handleExchange = async () => {', '    // 手动归档', 'handleExchange', deps);
-    return { deps, state, requests, release, run };
+    return { deps, state, requests, release, run, saved };
 }
 
 // 原始碼裡真正的 loadDiaries，只把資料庫讀取卡住，模擬讀到一半切換畫面。
@@ -175,8 +186,8 @@ describe('交換日記的遲到回信', () => {
         f.state.currentEntryIdRef.current = other.id;
         f.release();
         await pending;
-        expect(f.deps.DB.saveDiary).toHaveBeenCalledOnce();
-        expect(f.deps.DB.saveDiary).toHaveBeenCalledWith(expect.objectContaining({ id: 'diary-A', charId: 'A' }));
+        expect(f.saved).toHaveBeenCalledOnce();
+        expect(f.saved).toHaveBeenCalledWith(expect.objectContaining({ id: 'diary-A', charId: 'A' }));
         expect(f.deps.syncDiaryCardToChat).toHaveBeenCalledOnce();
         expect(f.state.current).toBe(other);
         expect(f.deps.loadDiaries).toHaveBeenCalledOnce(); // 同角色的列表仍要更新
@@ -238,8 +249,8 @@ describe('交換日記的世界認知', () => {
             expect(f.requests).toHaveLength(1);
             expectWorldPrompt(f.requests[0], id);
             expect(char.worldCognition).toEqual(before);
-            expect(f.deps.DB.saveDiary).toHaveBeenCalledOnce();
-            expect(JSON.stringify(f.deps.DB.saveDiary.mock.calls)).not.toMatch(/世界認知|PHONE-/);
+            expect(f.saved).toHaveBeenCalledOnce();
+            expect(JSON.stringify(f.saved.mock.calls)).not.toMatch(/世界認知|PHONE-/);
         }
     });
 
@@ -252,7 +263,7 @@ describe('交換日記的世界認知', () => {
         f.state.selectedCharIdRef.current = 'B';
         f.release();
         await pending;
-        expect(f.deps.DB.saveDiary).toHaveBeenCalledWith(expect.objectContaining({ id: 'diary-A', charId: 'A' }));
+        expect(f.saved).toHaveBeenCalledWith(expect.objectContaining({ id: 'diary-A', charId: 'A' }));
         expect(f.state.current).toBe(other);
         expect(f.deps.loadDiaries).not.toHaveBeenCalled();
         expect(f.deps.setActiveTab).not.toHaveBeenCalled();
@@ -265,7 +276,7 @@ describe('交換日記的世界認知', () => {
         expect(f.requests).toHaveLength(0);
         for (const effect of [
             f.deps.fetch, f.deps.saveEntry, f.deps.injectMemoryPalace, f.deps.loadCharacterContextMessages,
-            f.deps.ContextBuilder.buildCharacterRequest, f.deps.syncDiaryCardToChat, f.deps.DB.saveDiary,
+            f.deps.ContextBuilder.buildCharacterRequest, f.deps.syncDiaryCardToChat, f.saved,
             f.deps.requestConfirm, f.deps.setIsThinking, f.deps.trackEvent, f.deps.setCurrentEntry,
             f.deps.loadDiaries, f.deps.setActiveTab,
         ]) expect(effect).not.toHaveBeenCalled();

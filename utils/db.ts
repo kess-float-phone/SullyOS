@@ -2900,6 +2900,30 @@ export const DB = {
       transaction.objectStore(STORE_DIARIES).put(diary);
   },
 
+  /**
+   * 把回信寫進日記目前存著的那一份：同一個交易裡讀出、只換回信相關欄位、等交易完成才回來。
+   * 期間別處改過的使用者頁和其他欄位都保留；日記已被刪就不寫回，回 null。
+   */
+  applyDiaryReply: async (id: string, patch: Pick<DiaryEntry, 'charPage'> & Partial<Pick<DiaryEntry, 'chatCardMessageId' | 'exchangeOperationId'>>): Promise<DiaryEntry | null> => {
+      const db = await openDB();
+      return new Promise((resolve, reject) => {
+          const transaction = db.transaction(STORE_DIARIES, 'readwrite');
+          const store = transaction.objectStore(STORE_DIARIES);
+          let saved: DiaryEntry | null = null;
+          const request = store.get(id);
+          request.onsuccess = () => {
+              const stored = request.result as DiaryEntry | undefined;
+              if (!stored) return;
+              saved = { ...stored, ...patch };
+              store.put(saved);
+          };
+          const fail = () => reject(transaction.error ?? new Error('日記沒有存好，請再試一次'));
+          transaction.oncomplete = () => resolve(saved);
+          transaction.onerror = fail;
+          transaction.onabort = fail;
+      });
+  },
+
   deleteDiary: async (id: string): Promise<void> => {
       const db = await openDB();
       const transaction = db.transaction(STORE_DIARIES, 'readwrite');
