@@ -1504,6 +1504,14 @@ describe('T-01-2：LINE 角色自主寫日記、收歌', () => {
     expect((await synced()).find(m => m.role === 'assistant')?.nativeActions).toEqual([action]);
   });
 
+  it('昨天在 App 一起聽過的歌：她今天在 LINE 問歌名，提示詞裡有那首（實機回報 2026-12-21）', async () => {
+    const yesterday = Date.now() - 13 * 3_600_000;
+    await setup('是《晴天》啊。', { recentListening: [{ title: '晴天', artists: '周杰倫', at: yesterday, together: true }] });
+    await ownerSays('你還記得我們昨天聽的歌叫什麼嗎');
+    expect(llmSystem()).toContain('约 13 小时前，和你一起听《晴天》（周杰倫）');
+    expect(llmSystem()).not.toContain('🎧'); // 現在沒在放：不當成正在聽
+  });
+
   it('沒在放歌：不教收歌，標籤只剝不留', async () => {
     await setup('好聽。\n[[MUSIC_ACTION:add]]', { listeningNow: { ...playing(), startedAt: Date.now() - 3_600_000, endsAt: Date.now() - 3_000_000 } });
     await ownerSays('剛剛那首');

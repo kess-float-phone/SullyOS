@@ -16,6 +16,8 @@ export interface MusicPlaybackStatus {
   at: number;
 }
 
+import { recordListen } from './musicListenHistory';
+
 export const MUSIC_PLAYBACK_CHANGED = 'sully-music-playback-changed';
 
 let status: MusicPlaybackStatus | null = null;
@@ -26,5 +28,6 @@ export function readMusicPlaybackStatus(): MusicPlaybackStatus | null {
 
 export function publishMusicPlaybackStatus(next: MusicPlaybackStatus | null): void {
   status = next;
+  recordListen(next);
   try { window.dispatchEvent(new Event(MUSIC_PLAYBACK_CHANGED)); } catch { /* 非瀏覽器環境 */ }
 }

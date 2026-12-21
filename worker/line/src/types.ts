@@ -131,6 +131,8 @@ export interface LineSnapshot {
   replayTombstones?: string[];
   /** T-36：App 此刻在放的歌（沒在放就不帶）。只在她本人的 1 對 1 私訊由呼叫方明確傳入才拼進提示詞。 */
   listeningNow?: { title: string; artists?: string; together: boolean; startedAt: number; endsAt?: number };
+  /** App 最近三天放過的歌（新的在前，最多 8 首）。只在她本人的 1 對 1 私訊由呼叫方明確傳入才拼進提示詞。 */
+  recentListening?: Array<{ title: string; artists?: string; at: number; together: boolean }>;
   /** T-01-2：她 App 裡接好的日記本（只有種類，沒有憑證）。只在她本人的 1 對 1 教角色寫日記。 */
   diaryKind?: 'notion' | 'feishu';
   /** T-58：App 用原生天氣感知（開關、逐角色城市、天氣源、快取）算好的天氣段落與讀數時間。

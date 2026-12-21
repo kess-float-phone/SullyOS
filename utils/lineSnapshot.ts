@@ -24,7 +24,7 @@ import { runLineMemoryBridge } from './lineMemoryBridge';
 import { LINE_CUTOVER_PROTOCOL, hasLegacyLineMirror, lineImportLock, readLineLegacyCutover, sameCutover, sealLineLegacyMirrors } from './lineLegacyMigration';
 import { SESSION_SPACE_ID } from './userSpaces';
 export { buildLineSnapshotChar, type LineSnapshotCharacter } from './lineSnapshotProjection';
-import { buildLineListeningNow, type LineListeningNow } from './lineListeningNow';
+import { buildLineListeningNow, buildLineRecentListening, type LineListeningNow, type LineRecentListening } from './lineListeningNow';
 import { buildLineWeather, buildLineWeatherSource, type LineWeather, type LineWeatherSource } from './lineWeather';
 import { buildLineScheduleBoundaries } from './lineScheduleBoundaries';
 import {
@@ -78,6 +78,8 @@ export interface LineSnapshotPayload {
   worldCognitionText?: { linePrivate?: string; lineGroup?: string; threadsPublic?: string };
   /** T-36：她此刻在 App 放的歌（沒在放就不帶）。Worker 只拼進她本人的 1 對 1 私訊。 */
   listeningNow?: LineListeningNow;
+  /** 最近三天在 App 放過的歌（沒有就不帶）。Worker 只拼進她本人的 1 對 1 私訊。 */
+  recentListening?: LineRecentListening[];
   /** T-01-2：本機接好的日記本（沒接就不帶）。Worker 只在她本人的 1 對 1 私訊教角色寫日記。 */
   diaryKind?: 'notion' | 'feishu';
   /** T-58：原生天氣感知算好的這個角色的天氣（關著、沒城市或取不到就不帶）。Worker 只拼進她本人的 1 對 1，過期不提。 */
@@ -213,6 +215,7 @@ export const buildLineSnapshot = async (
   diaryKindIn?: 'notion' | 'feishu' | null,
   weatherIn?: LineWeather | null,
   scheduleIn?: number[] | null,
+  recentListening: LineRecentListening[] = buildLineRecentListening(char.id),
 ): Promise<LineSnapshotPayload> => {
   const diaryKind = diaryKindIn === undefined ? readLineDiaryKind() : diaryKindIn ?? undefined;
   const [scheduleText, anniversaryHint, replayTombstones, ownerDmPalace, weatherText, scheduleBoundaries] = await Promise.all([
@@ -261,6 +264,7 @@ export const buildLineSnapshot = async (
     replayTombstones,
     ...(ownerDmPalace.length ? { ownerDmPalace } : {}),
     ...(listening ? { listeningNow: listening } : {}),
+    ...(recentListening.length ? { recentListening } : {}),
     ...(diaryKind ? { diaryKind } : {}),
     ...(weatherText ? { weatherText } : {}),
     ...(weatherSource ? { weatherSource } : {}),
