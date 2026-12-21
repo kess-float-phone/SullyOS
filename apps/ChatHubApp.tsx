@@ -172,7 +172,7 @@ const Me: React.FC<{ go: (shortcut: NavigationShortcut) => void; onStickers: () 
         </div>
         <AccentPicker />
         <div className="hub-card">
-            <Item Icon={PaperPlaneTilt} title="主動訊息 2.0" detail="即時對話、定時主動訊息與推送" onClick={() => { requestSettingsFocus('amsg2'); openApp(AppID.Settings); }} />
+            <Item Icon={PaperPlaneTilt} title="主動訊息 2.0" detail="即時對話、定時主動訊息與推送" onClick={() => { requestSettingsFocus('amsg2'); openApp(AppID.Settings); launchFromChatHub(AppID.Settings, 'amsg2'); }} />
             <Item Icon={IdentificationCard} title="個人檔案" detail="名字、頭像與關於我" onClick={() => openApp(AppID.User)} />
             <Item Icon={Cube} title="我的手辦櫃" detail="Chibi 與 3D 家園形象" onClick={() => go({ appId: AppID.User, entryId: 'figures' })} />
             <Item Icon={SlidersHorizontal} title="全域聊天外觀" detail="頭像、氣泡、背景與白框" onClick={() => go({ appId: AppID.Appearance, entryId: 'theme' })} />
@@ -214,8 +214,10 @@ const ChatHubApp: React.FC = () => {
     const value = useMemo(() => ({ ...os, openApp: (id: AppID) => { launchFromChatHub(id); os.openApp(id); } }), [os]);
     const go = (shortcut: NavigationShortcut) => {
         if (shortcut.appId === AppID.Character && !shortcut.characterId) { characterLaunch.consume(); value.openApp(AppID.Character); return; }
+        // 直接打開到某一頁（角色、子頁）時記下來，離開那一頁就回通訊。
+        const entry = shortcut.characterId ?? shortcut.entryId ?? null;
         launchNavigationShortcut(shortcut, {
-            characters: os.characters, openApp: value.openApp, setActiveCharacterId: os.setActiveCharacterId, onMissingTarget: () => {}, openSettingsPanel: () => {},
+            characters: os.characters, openApp: id => { launchFromChatHub(id, entry); os.openApp(id); }, setActiveCharacterId: os.setActiveCharacterId, onMissingTarget: () => {}, openSettingsPanel: () => {},
         });
     };
     useLocalBackHandler(() => { setChatHubTab('chats'); return true; }, 0, tab !== 'chats');

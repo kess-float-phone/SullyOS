@@ -167,4 +167,10 @@ export const HIDDEN_APP_NAMES: Partial<Record<AppID, string>> = {
   [AppID.CustomApp]: '自定义 App',
 };
 
-export const DOCK_APPS = [AppID.Chat, AppID.GroupChat, AppID.Social, AppID.Settings];
+/**
+ * 已併進「通訊」、桌面不再放圖示的 App。App 本身照常，從通訊、通知、懸浮球捷徑和使用帮助都還進得去；
+ * 舊布局裡的格子原樣留在資料裡，只是不畫（docs/launcher-layout.md）。
+ */
+export const LAUNCHER_HIDDEN_APP_IDS: ReadonlySet<string> = new Set([AppID.Chat, AppID.GroupChat, AppID.FriendFeed]);
+
+export const DOCK_APPS = [AppID.ChatHub, AppID.Social, AppID.Settings];

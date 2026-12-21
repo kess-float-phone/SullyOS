@@ -133,6 +133,8 @@ App 图标占 1 × 1。组件的可选尺寸登记在 `utils/launcherWidgetKinds
 
 用户从应用管理装的自定义 App（[`custom-apps.md`](./custom-apps.md)），没停用的在网格里各占一格，条目 id 是 `capp:` 加包标识（`CUSTOM_APP_ENTRY_PREFIX`）。它们和内置 App 一样是 1 × 1 的图标，走同一套归一化、拖动和保存，不进底栏。`apps/Launcher.tsx` 把它们接在 `gridAppIds` 末尾，新装的按安装先后补到第一个空位。
 
+收进「通讯」的聊天、群聊、哔哔（`constants.tsx` 的 `LAUNCHER_HIDDEN_APP_IDS`）不进网格也不进底栏，五种桌面外观和方图迁移推布局时都略过；旧布局里它们的条目照旧留在数据里，只是不画。
+
 - **看不见的时候坐标原样留着。** 安装列表是异步读出来的（`utils/customApps/installed.ts`），桌面首帧还没有它们；停用的 App 不显示；卸载后再装回来要回到原来的格子。这三种情况下 `capp:` 条目都不在当前可用的 id 里，靠 `mergeLayoutForSave` 把看不见的条目原样写回。这一条对自定义 App 是硬依赖，`utils/launcherLayout.test.ts` 的「自定义 App 的条目」钉着。卸载不清布局里的条目。
 - **外观预设和美化分享不带 `capp:` 条目。** 布局存在主题里，原样分享出去等于告诉别人自己装了哪些 App。往外走的预设都经过 `exportAppearancePreset` 或 `selectBeautyShareContents`，两处都用 `withoutCustomAppEntries` 去掉两个方向布局和 `launcherAppOrder`、`launcherDockOrder` 里的 `capp:` 条目。本机保存的预设、各种备份照常带。
 - **应用别人的预设不丢自己的位置。** 预设里夹带的 `capp:` 条目不认（同样经过 `selectBeautyShareContents`）。换桌面布局时 `mergeAppliedTheme` 用 `carryCustomAppEntries` 把本机布局里的 `capp:` 条目接在预设布局后面：预设的条目先占位，自定义 App 原来的格子空着就回去，被占了补到第一个空位。预设在某个方向没存布局时，那个方向照旧从旧字段推，自定义 App 按顺序补在末尾，原来的坐标不留。
@@ -151,7 +153,7 @@ App 图标占 1 × 1。组件的可选尺寸登记在 `utils/launcherWidgetKinds
 |---|---|
 | 美化分享的桌面预览 `components/share/DesktopDecorationSample.tsx` | `<Launcher staticPreview />` 静态渲染；按 `.launcher-pages > div` 一页一个子元素分页；页码圆点是 `.launcher-desktop > div[aria-hidden="true"]` 下的结构 |
 | `components/share/BeautyPresetPreview.tsx` | 用 `.launcher-pages` 的子元素个数算预览页数 |
-| 新手引导 `components/FirstUseGuide.tsx` | `[data-launcher-item="chat"]`（聊天在底栏） |
+| 新手引导 `components/FirstUseGuide.tsx` | `[data-launcher-item="chat_hub"]`（通讯在底栏） |
 | `index.html` 的减弱模糊规则 | `.launcher-desktop [class*="drop-shadow"]` |
 | 日程皮肤 CSS（`utils/scheduleAppearance.ts`） | 日程卡上的 `sully-schedule-root sully-schedule-widget` |
 | `scripts/test-desktop-preview.cjs` | 预览页数至少 4 页、每次只显示一个 `.launcher-pages > div` |

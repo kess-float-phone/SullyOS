@@ -1,4 +1,5 @@
 import { TAIWAN_TRADITIONAL_CHINESE_OUTPUT } from '../utils/modelOutputLanguage';
+import { chatHubEntry } from '../utils/chatHub';
 import CharacterLinkActions from '../components/character/CharacterLinkActions';
 import CharacterApiPanel from '../components/character/CharacterApiPanel';
 import CharacterSettingsSection from '../components/character/CharacterSettingsSection';
@@ -340,7 +341,9 @@ const Character: React.FC<{ profileCharacterId?: string }> = ({ profileCharacter
   }, [editingId, formData?.avatar]);
 
   const handleBack = () => {
-      if (view === 'detail') {
+      // 從通訊的聯絡人直接打開這個角色：返回回通訊，不先回角色列表。
+      if (view === 'detail' && editingId && chatHubEntry(AppID.Character) === editingId) closeApp();
+      else if (view === 'detail') {
           setView('list');
           setEditingId(null);
       } else closeApp();

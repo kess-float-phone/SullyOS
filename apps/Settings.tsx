@@ -1,4 +1,5 @@
 import BackupProgressDialog from '../components/settings/BackupProgressDialog';
+import { chatHubEntry } from '../utils/chatHub';
 import AutoBackupSettings from '../components/settings/AutoBackupSettings';
 import { isAutoBackupSupported } from '../utils/autoBackup';
 import { ApiInput, ApiTextarea, ApiSecretInput } from '../components/settings/ApiInput';
@@ -4504,7 +4505,11 @@ const Settings: React.FC = () => {
 
       {amsgPage && <ActiveMsgSettingsPages
         initialPage={amsgPage}
-        onClose={() => { setAmsgPage(null); if (entry === 'amsg2') floating?.close(); }}
+        onClose={() => {
+            setAmsgPage(null);
+            if (entry === 'amsg2') floating?.close();
+            else if (chatHubEntry(AppID.Settings) === 'amsg2') closeApp();
+        }}
         onRestoreBackup={() => {
             // This is explicit navigation to restore, not a return to the AMSG entry.
             amsgEntryFocus.current = null;

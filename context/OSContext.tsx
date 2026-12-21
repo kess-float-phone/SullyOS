@@ -115,7 +115,7 @@ import {
 import { captureCallerHint, extractCallerHint, formatDiagnosticTimestamp, identifyNetworkRequestSource, readCompactBuildString, redactRelayTokensInText, sanitizeUrlForLog, setDiagnosticAmsgWorkerUrl } from '../utils/networkRequestSource';
 import { collectStartupTraceReports } from '../utils/taskTraceReport';
 import { DISCARD_TRACE_STORAGE, startStepTrace, type StepTraceWriter } from '../utils/taskTrace';
-import { INSTALLED_APPS, HIDDEN_APP_NAMES, DOCK_APPS, DEV_ONLY_APP_IDS, isAppInPackage } from '../constants';
+import { INSTALLED_APPS, HIDDEN_APP_NAMES, DOCK_APPS, DEV_ONLY_APP_IDS, LAUNCHER_HIDDEN_APP_IDS, isAppInPackage } from '../constants';
 import { isAnalyticsRequestUrl, trackDiaryEvent, trackEvent, shouldReportSnapshot, trackDataScaleOnce, trackCurrentAppearanceOnce, trackContractSettingsOnce, trackCurrentCharSettingsOnce, trackCurrentFeaturesOnce, trackCurrentSARFeaturesOnce } from '../utils/analytics';
 import { loadChatInputPreferences, saveChatInputPreferences } from '../utils/chatInputPreferences';
 import { isUsageReminderEnabled, setUsageReminderEnabled } from '../utils/usageReminder';
@@ -3444,7 +3444,7 @@ export const OSProvider: React.FC<{ children: React.ReactNode }> = ({ children }
   useEffect(() => {
       if (!isDataLoaded || !themeLoadedRef.current || squareImageMigratingRef.current || !needsSquareImageMigration(theme)) return;
       const gridAppIds = INSTALLED_APPS
-          .filter(app => !DOCK_APPS.includes(app.id) && (!DEV_ONLY_APP_IDS.has(app.id) || isDevDebugAvailable()))
+          .filter(app => !DOCK_APPS.includes(app.id) && !LAUNCHER_HIDDEN_APP_IDS.has(app.id) && (!DEV_ONLY_APP_IDS.has(app.id) || isDevDebugAvailable()))
           .map(app => app.id as string);
       const patch = squareImageMigrationPatch(theme, gridAppIds);
       if (!patch) return;

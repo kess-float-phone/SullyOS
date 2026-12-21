@@ -8,7 +8,7 @@ const m=vi.hoisted(()=>({open:vi.fn(),theme:vi.fn(),resident:{id:'qa',name:'Sull
 vi.mock('../context/OSContext',()=>({useOS:()=>({characters:[m.resident],activeCharacterId:'qa',setActiveCharacterId:vi.fn(),updateCharacter:vi.fn(),openApp:m.open,isLocked:false,theme:m.style,updateTheme:m.theme})}));
 vi.mock('../apps/room3d/Home3DSetupEntry',()=>({default:()=>null}));
 vi.mock('../components/os/TokenImg',()=>({default:()=>null}));
-vi.mock('../constants',async()=>{const {AppID}=await import('../types');return {INSTALLED_APPS:[{id:AppID.Launcher,name:'桌面'},{id:AppID.Chat,name:'聊聊'},{id:AppID.Music,name:'音乐'}]};});
+vi.mock('../constants',async()=>{const {AppID}=await import('../types');return {INSTALLED_APPS:[{id:AppID.Launcher,name:'桌面'},{id:AppID.Chat,name:'聊聊'},{id:AppID.Music,name:'音乐'},{id:AppID.FriendFeed,name:'哔哔'}],LAUNCHER_HIDDEN_APP_IDS:new Set([AppID.FriendFeed])};});
 vi.mock('../components/os/AppIcon',()=>({default:({app,onClick}:any)=>React.createElement('button',{onClick},app.name)}));
 let host:HTMLDivElement,root:ReturnType<typeof createRoot>;
 const click=(label:string)=>act(async()=>host.querySelector<HTMLButtonElement>(`[aria-label="${label}"]`)!.click());
@@ -17,6 +17,7 @@ beforeEach(()=>{vi.clearAllMocks();vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT',true
 afterEach(()=>{act(()=>root.unmount());host.remove();vi.unstubAllGlobals();});
 it('filters app names, handles empty results and opens the selected real app',async()=>{
  await click('開啟所有 App');
+ expect(host.textContent).not.toMatch(/哔哔|嗶嗶/); // 已併進通訊的 App 不在桌面列
  await input('不存在');expect(host.textContent).toContain('找不到這個 App');
  await input('  音樂  ');expect(host.textContent).toContain('音乐');
  await input('  音乐  ');expect(host.textContent).toContain('音乐');expect(host.textContent).not.toContain('聊聊');

@@ -1,6 +1,6 @@
 import React, { useMemo, useEffect, useLayoutEffect, useState, useRef, useCallback } from 'react';
 import { isPaperWallpaper, useOS } from '../context/OSContext';
-import { INSTALLED_APPS, DOCK_APPS, DEV_ONLY_APP_IDS } from '../constants';
+import { INSTALLED_APPS, DOCK_APPS, DEV_ONLY_APP_IDS, LAUNCHER_HIDDEN_APP_IDS } from '../constants';
 import { isDevDebugAvailable, subscribeDevDebugAvailability } from '../utils/devDebug';
 import AppIcon from '../components/os/AppIcon';
 import { AppID, type AppConfig, type OSTheme } from '../types';
@@ -233,6 +233,7 @@ const Launcher: React.FC<{ staticPreview?: boolean }> = ({ staticPreview = false
       ...INSTALLED_APPS
           .filter(app =>
               !DOCK_APPS.includes(app.id)
+              && !LAUNCHER_HIDDEN_APP_IDS.has(app.id)
               // 「捏脸·开发」这类开发用 App 仅在开发模式（右下角开发徽标可见或手动解锁时）显示
               && (!DEV_ONLY_APP_IDS.has(app.id) || devDebugVisible))
           .map(app => app.id as string),
@@ -1228,7 +1229,8 @@ const Launcher: React.FC<{ staticPreview?: boolean }> = ({ staticPreview = false
                {dockAppsConfig.map(app => (
                    <div key={app.id} data-launcher-item={app.id} data-launcher-kind="dock" className={`relative ${layoutEditing ? 'launcher-edit-item' : ''}`}>
                         <AppIcon app={app} onClick={() => { if (!layoutEditing) openApp(app.id); }} variant="dock" size="md" />
-                        {app.id === 'chat' && totalUnread > 0 && (
+                        {/* 聊天已併進通訊：未讀數跟著放在通訊上。 */}
+                        {app.id === AppID.ChatHub && totalUnread > 0 && (
                             <div className="absolute -top-1 -right-1 w-5 h-5 bg-red-500 rounded-full text-white text-[9px] flex items-center justify-center border-2 border-white/20 shadow-sm font-bold pointer-events-none animate-pop-in">
                                 {totalUnread > 9 ? '9+' : totalUnread}
                             </div>

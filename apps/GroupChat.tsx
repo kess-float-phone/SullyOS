@@ -1,4 +1,5 @@
 import { TAIWAN_TRADITIONAL_CHINESE_OUTPUT } from '../utils/modelOutputLanguage';
+import { chatHubEntry, clearChatHubEntry } from '../utils/chatHub';
 import { buildWorldCognitionPrompt } from '../utils/worldCognition';
 import ChatRecordManager from '../components/chat/ChatRecordManager';
 import { MessageReplyQuote } from '../components/chat/MessageReplyQuote';
@@ -932,6 +933,7 @@ const GroupChat: React.FC<{ onExitRoom?: () => void }> = ({ onExitRoom }) => {
             return;
         }
         createGroup(tempGroupName, Array.from(selectedMembers));
+        clearChatHubEntry();
         setModalType('none');
         setTempGroupName('');
         setSelectedMembers(new Set());
@@ -1828,7 +1830,7 @@ ${memberTimeline || '(暂无互动记录)'}
                     )}
                 </div>
 
-                <Modal isOpen={modalType === 'create'} title="建立群聊" onClose={() => setModalType('none')} footer={<button onClick={handleCreateGroup} className="w-full py-3 bg-primary text-white font-bold rounded-2xl">建立</button>}>
+                <Modal isOpen={modalType === 'create'} title="建立群聊" onClose={() => { if (chatHubEntry(ShortcutAppID.GroupChat) === 'create') closeApp(); else setModalType('none'); }} footer={<button onClick={handleCreateGroup} className="w-full py-3 bg-primary text-white font-bold rounded-2xl">建立</button>}>
                     <div className="space-y-4">
                         <input value={tempGroupName} onChange={e => setTempGroupName(e.target.value)} placeholder="群聊名稱" className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-primary/20 transition-all" />
                         <div>

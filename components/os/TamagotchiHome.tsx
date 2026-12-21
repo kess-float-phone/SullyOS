@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState, useRef, useCallback } from 'react';
 import { useOS } from '../../context/OSContext';
-import { INSTALLED_APPS, Icons } from '../../constants';
+import { INSTALLED_APPS, Icons, LAUNCHER_HIDDEN_APP_IDS } from '../../constants';
 import { createPortal } from 'react-dom';
 import { AppID, CharacterProfile, RoomItem, DailySchedule, ScheduleSlot } from '../../types';
 import { DB } from '../../utils/db';
@@ -1050,7 +1050,7 @@ const TamagotchiHome: React.FC = () => {
     }, [char, schedule, userProfile, apiConfig]);
 
     const drawerApps = useMemo(
-        () => INSTALLED_APPS.filter(a => a.id !== AppID.CharCreatorDev || devDebugVisible),
+        () => INSTALLED_APPS.filter(a => (a.id !== AppID.CharCreatorDev || devDebugVisible) && !LAUNCHER_HIDDEN_APP_IDS.has(a.id)),
         [devDebugVisible]
     );
 
