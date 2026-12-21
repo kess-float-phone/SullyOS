@@ -3,6 +3,7 @@ import { loadCharacterContextMessages } from '../utils/chatContextRange';
 import React, { useState, useEffect, useRef } from 'react';
 import { useOS } from '../context/OSContext';
 import { DB } from '../utils/db';
+import { beginJournalExchange } from '../utils/journalExchange';
 import { CharacterProfile, DiaryEntry, StickerData, DiaryPage, MemoryFragment, type JournalAppearance } from '../types';
 import { ContextBuilder } from '../utils/context';
 import { buildWorldCognitionPrompt } from '../utils/worldCognition';
@@ -317,14 +318,19 @@ const JournalApp: React.FC = () => {
                 console.warn('🗒 [Journal] 已存在的卡片更新失败, 重新创建:', e);
             }
         }
-        const newId = await DB.saveMessage({
+        // 一篇日記只建一張卡：卡片寫了、日記沒寫就中斷，或兩個分頁同時完成，都沿用同一張。
+        const { id: cardId, inserted } = await DB.saveMessageOnceWithResult(`journal-exchange:${entry.id}`, {
             charId: char.id,
             role: 'system',
             type: 'score_card',
             content: JSON.stringify(cardData),
             metadata: { scoreCard: cardData, source: 'journal-exchange' },
         });
-        return { ...entry, chatCardMessageId: newId };
+        if (!inserted) {
+            await DB.updateMessage(cardId, JSON.stringify(cardData));
+            await DB.updateMessageMetadata(cardId, prev => ({ ...(prev || {}), scoreCard: cardData }));
+        }
+        return { ...entry, chatCardMessageId: cardId };
     };
 
     const saveEntry = async (options: { silent?: boolean } = {}) => {
@@ -490,11 +496,32 @@ const JournalApp: React.FC = () => {
         addToast(isRewrite ? `正在請 ${selectedChar.name} 重新寫這篇日記…` : `正在請 ${selectedChar.name} 寫交換日記…`, 'info');
         trackEvent(isRewrite ? '重新生成角色日记' : '邀请角色交换日记');
 
+        let exchange: Awaited<ReturnType<typeof beginJournalExchange>> | undefined;
         try {
+            const endpoint = `${apiConfig.baseUrl.replace(/\/+$/, '')}/chat/completions`;
+            // 要在存草稿之前：畫面若是舊的，存下去會蓋掉別處寫好的回信。
+            exchange = await beginJournalExchange(currentEntry, endpoint);
+            if (exchange.state === 'busy') {
+                addToast('這篇日記正在生成回信，請稍候', 'info');
+                return;
+            }
+            if (exchange.state === 'unsafe') {
+                addToast('這個瀏覽器無法避免多個分頁重複生成，糯米沒有送出。請更新瀏覽器，或在設定關閉後台代收後再試', 'error');
+                return;
+            }
+            if (exchange.state === 'done') {
+                const done = exchange.diary;
+                setCurrentEntry(prev => prev?.id === done.id ? done : prev);
+                await loadDiaries(done.charId, () => selectedCharIdRef.current === done.charId);
+                if (currentEntryIdRef.current === done.id) setActiveTab('char');
+                return;
+            }
             // 生成前仍要把用户页草稿落库，但这是重写流程的内部步骤，不能冒充用户
             // 主动点了“保存”。旧代码在这里直接 saveEntry()，于是循环按钮先弹“日记已保存”。
             await saveEntry({ silent: true });
-            await injectMemoryPalace(selectedChar, undefined, currentEntry.userPage.text);
+            // 上一次回信還在後台：只取回，不召回記憶、不送模型。
+            const recovered = exchange.recover ? await exchange.recover() : undefined;
+            if (!recovered) await injectMemoryPalace(selectedChar, undefined, currentEntry.userPage.text);
             const characterContextInput = { char: selectedChar, user: userProfile };
             let systemPrompt = '';
 
@@ -548,7 +575,7 @@ Structure:
   "stickers": ["sticker1", "http://custom-sticker-url..."] (从默认列表或 Custom Stickers 中选0-3个)
 }`;
 
-            const response = await fetch(`${apiConfig.baseUrl.replace(/\/+$/, '')}/chat/completions`, {
+            const response = recovered ?? await fetch(endpoint, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiConfig.apiKey}` },
                 body: JSON.stringify({
@@ -566,11 +593,20 @@ Structure:
                     charName: selectedChar.name,
                     purpose: '交换日记回信',
                 },
+                __sullyRelaySource: 'journal.exchange-reply',
+                ...exchange.relayInit,
             } as RequestInit);
 
             if (!response.ok) throw new Error('API Error');
-            const data = await safeResponseJson(response);
-            let content = data.choices[0].message.content.trim();
+            let content: string;
+            try {
+                const data = await safeResponseJson(response);
+                content = data.choices[0].message.content.trim();
+            } catch (error) {
+                exchange.discard();
+                throw error;
+            }
+            exchange.release();
             content = content.replace(/```json/g, '').replace(/```/g, '').trim();
             
             // Claude 常返回未转义特殊字符（引号 / 反斜杠 / 换行）的 JSON，裸 JSON.parse 会炸。
@@ -598,13 +634,14 @@ Structure:
                 stickers: charStickers
             };
 
-            const updatedEntry = { ...currentEntry, charPage };
+            const updatedEntry = { ...currentEntry, charPage, exchangeOperationId: exchange.id };
             // 自动发送 / 同步到聊天：char 有回复 → 卡片落地到对应角色的聊天历史。
             // 重交换（同一日记重新让 char 写回复）会复用已有 chatCardMessageId 走更新而不是再创建一条。
             const synced = await syncDiaryCardToChat(updatedEntry, selectedChar);
             // 回信期間可能已切到別的角色／日記：仍存回原篇，但不蓋掉目前畫面。
             setCurrentEntry(prev => prev?.id === synced.id && prev.charId === synced.charId ? synced : prev);
             await DB.saveDiary(synced);
+            await exchange.commit(synced);
             const isSameChar = () => selectedCharIdRef.current === selectedChar.id;
             if (isSameChar()) {
                 await loadDiaries(selectedChar.id, isSameChar);
@@ -616,6 +653,7 @@ Structure:
         } catch (e: any) {
             addToast(`${isRewrite ? '重新寫日記' : '交換日記'}失敗: ${e.message}`, 'error');
         } finally {
+            if (exchange?.state === 'open') exchange.release();
             setIsThinking(false);
         }
     };
