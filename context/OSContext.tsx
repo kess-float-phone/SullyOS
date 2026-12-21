@@ -1,4 +1,5 @@
 import { bankMediaRow } from '../utils/bank/cafeBackupMedia';
+import { openViaChatHub } from '../utils/chatHub';
 import { isPlainBackupMessage } from '../utils/backupMessageRows';
 import { formatUnknownError, requestErrorAdvice, textErrorAdvice, type ErrorAdvice } from '../utils/errorSelfCheck';
 import { migrateFreeWeatherPreference } from '../utils/weatherSources';
@@ -2622,6 +2623,8 @@ export const OSProvider: React.FC<{ children: React.ReactNode }> = ({ children }
               const result = await routeCharacterNotification(charId);
               if (result === 'current') {
                   closeChatInbox();
+                  // 通知一律從「通訊」的聊天分頁進：返回回通訊（2026-12-21 Amber 要求）。
+                  openViaChatHub('chats');
                   setActiveApp(AppID.Chat);
                   setActiveCharacterId(charId);
               } else if (result === 'missing') addToast('这条通知的角色已不在本机', 'info');

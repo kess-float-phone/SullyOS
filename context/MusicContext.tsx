@@ -356,6 +356,11 @@ interface MusicContextType {
   inviteListeningPartner: (charId: string) => void;
   /** 还没在放歌时点「一起听」：记下要邀谁，她选好歌（10 分钟内）就自动邀请 */
   requestListenInviteAfterPick: (charId: string) => void;
+  /**
+   * 她在聊天室一起听卡片上自己换歌（上一首／下一首／换歌单）时先调：正在一起听的角色
+   * 跟着进下一首，不像别处换歌那样结束一起听。换歌的记录照记，角色下一轮仍会察觉换了歌。
+   */
+  keepListeningPartnerAcrossSwitch: () => void;
 
   // 一起听会话 — 共享的 now-playing 状态（曲目 / 状态 / 估算进度 / 修订号）。
   // 角色只能读到元数据，听不到声音。第一版只在本机维护、经快照进 prompt，
@@ -629,6 +634,11 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   }, []);
   const requestListenInviteAfterPick = useCallback((charId: string) => {
     setPendingListenInvite({ charId, at: Date.now(), fromSongId: previousSongRef.current?.id ?? null, by: 'user' });
+  }, [setPendingListenInvite]);
+  const keepListeningPartnerAcrossSwitch = useCallback(() => {
+    const charId = listeningTogetherRef.current[0];
+    if (!charId) return;
+    setPendingListenInvite({ charId, at: Date.now(), fromSongId: previousSongRef.current?.id ?? null, by: 'character' });
   }, [setPendingListenInvite]);
   /** 回传这笔邀请的时间，挑歌卡片记下它，只认同一笔。 */
   const offerListenPick = useCallback((charId: string): number => {
@@ -1432,7 +1442,7 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     playMode, setPlayMode,
     liked, toggleLike,
     listeningTogetherWith, addListeningPartner, removeListeningPartner, clearListeningPartners, pendingListenInvite,
-    recentTrackChange, recentUserInvite, inviteListeningPartner, requestListenInviteAfterPick,
+    recentTrackChange, recentUserInvite, inviteListeningPartner, requestListenInviteAfterPick, keepListeningPartnerAcrossSwitch,
     listeningSession, endListeningSession,
     registerYoutubePlayerContainer, youtubePlaybackIssue, searchYouTubeTracks, queueYoutubeTrack, getCurrentTrack,
     toast, setToastHandler,

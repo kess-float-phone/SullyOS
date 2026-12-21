@@ -34,8 +34,11 @@ const stripLiteralBackslashN = (t: string): string => t.replace(/\\n/g, '\n');
  * 元数据，不该作为角色正文展示。只对白名单中的三组来源词做容错，避免吞掉普通
  * 方括号内容。
  */
+// 模型照抄历史前缀时常多写一个括号（`[[聊天]`、`[ [聊天]`、`[聊天]]`），只剥内层会剩一个孤零零的
+// `[` 落成单独气泡（2026-12-21 实机回报），所以两侧多出来的括号一起吃掉。
+// `[LINE]`／`[家园]` 同是 buildMessageHistory 注入的来源标签，一并认。
 export const stripLeakedSourceTags = (t: string): string => t.replace(
-  /\s*\[\s*(?:聊\s*(?:天|chat)|chat|通\s*(?:话|call)|call|约\s*(?:会|date)|date)\s*\]\s*/giu,
+  /\s*(?:\[\s*)+(?:聊\s*(?:天|chat)|chat|通\s*(?:话|call)|call|约\s*(?:会|date)|date|LINE|家\s*[园園])\s*(?:\]\s*)+/giu,
   '\n',
 );
 
@@ -99,7 +102,7 @@ const stripAllDoubleBracketTags = (t: string): string => t.replace(/\[\[[\s\S]*?
 /** 引用类: `[[QUOTE|引用]] / [QUOTE|引用] / [回复 "..."] / 模仿历史渲染的 [xx引用了xx「…」…]` */
 const stripQuotes = (t: string): string =>
   t
-    .replace(/\[\[(?:QU[OA]TE|引用)[：:][\s\S]*?\]\]/gi, '')
+    .replace(/\[{2,}(?:QU[OA]TE|引用)[：:][\s\S]*?\]{2,}/gi, '')
     .replace(/^\s*\[(?:QU[OA]TE|引用)[：:][^\]]*\](?!\()/i, '')
     .replace(/\[回复\s*[""“][^""”]*?[""”](?:\.{0,3})\]\s*[：:]?\s*/g, '')
     // buildMessageHistory 把引用渲染成 [xx引用了xx说的「…」，并回复了 ↓]，模型会学这个格式输出。
@@ -645,7 +648,8 @@ export function sanitizeIntoSegments(text: string): Segment[] {
       // 再按客户端口径判一次空：剥光所有 `[[...]]` 后什么都不剩的段（模型现编的未知
       // 标签独占一行），客户端不会落成气泡，这边也就别发横幅——两端判空规则一致，
       // 横幅数才等于气泡数。攒着的引用不消费，会继续顺延到后面真有正文的那一段。
-      if (!stripAllDoubleBracketTags(sanitized).trim()) continue;
+      // 只剩括号（模型多写的 `[`）跟客户端 hasDisplayContent 同口径：不发横幅也不落气泡。
+      if (!stripAllDoubleBracketTags(sanitized).replace(/[\[\]［］【】]/g, '').trim()) continue;
       segments.push({
         raw: `${pendingQuoteRaw}${rawText}${pendingToolRaw ? `\n${pendingToolRaw.trim()}` : ''}`,
         sanitized,

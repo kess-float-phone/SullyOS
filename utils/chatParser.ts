@@ -886,7 +886,8 @@ export const ChatParser = {
             .replace(/^#{1,6}\s+/gm, '')
             .replace(/^\s*[-*+]\s*$/gm, '')
             .trim();
-        return stripped.length > 0;
+        // 只剩括号（模型多写的 `[`、标签剥完的残渣）不算正文，不能落成一个「[」气泡。
+        return stripped.replace(/[\[\]［］【】]/g, '').trim().length > 0;
     },
 
     // Split text into bubbles (text and emojis)

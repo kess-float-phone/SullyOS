@@ -77,6 +77,9 @@ describe('buildMusicAtmosphere 一起听时的反应邀请', () => {
         expect(block).toContain('聽的是同一首、播到同一個位置');
         expect(block).toContain('歌名、歌手或上傳頻道');
         expect(block).toContain('聽不到聲音');
+        // 2026-12-21 实机：角色把邀请说成「甩过来」「塞耳机」——要讲清楚是隔着手机线上一起听
+        expect(block).toContain('隔着手机、各自在听同一首');
+        expect(block).toContain('不是把歌甩過來、塞耳機或分你一邊耳機');
     });
 
     it('一起听但不是刚邀请 → 不提邀请，照样聊这首歌本身的內容', () => {

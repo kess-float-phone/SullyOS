@@ -235,6 +235,17 @@ describe('bubble vs notification differences', () => {
     ]);
   });
 
+  it('来源标签多写括号、LINE／家园标签也剥干净，不留孤立的「[」', () => {
+    expect(sanitizeForBubble('[[聊天] 早')).toBe('早');
+    expect(sanitizeForBubble('[ [聊天]] 早')).toBe('早');
+    expect(sanitizeForBubble('[LINE] 早 [家园] 好')).toBe('早\n好');
+    expect(sanitizeForBubble('[[[QUOTE: 你说的]]] 早')).toBe('早');
+    // 普通方括号内容不动
+    expect(sanitizeForBubble('我在 [线上] 等你')).toBe('我在 [线上] 等你');
+    expect(sanitizeIntoSegments('[[聊天] 早\n好').map(segment => segment.sanitized)).toEqual(['早', '好']);
+    expect(sanitizeIntoSegments('[\n早').map(segment => segment.sanitized)).toEqual(['早']);
+  });
+
   it('A8 bubble 路径: markdown link → text (无 [链接：] 包装)', () => {
     // notification 把 [text](url) → [链接：text]; bubble 保留老行为 → text
     expect(sanitizeForBubble('see [click](https://x.com)')).toBe('see click');

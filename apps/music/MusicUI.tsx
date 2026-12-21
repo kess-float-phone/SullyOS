@@ -30,6 +30,36 @@ export const C = {
   danger:   '#ba1a1a',
 } as const;
 
+/* ══════════ 歌词样式（音乐 App 播放页和聊天室一起听卡片共用） ══════════ */
+export const LYRIC_FONT = `'Noto Serif','Georgia',serif`;
+export interface LyricPalette { faint: string; gradient: readonly [string, string, string]; shadow: string }
+export const MUSIC_LYRIC_PALETTE: LyricPalette = {
+  faint: C.faint,
+  gradient: [C.primary, C.accent, '#9a6bc5'],
+  shadow: `drop-shadow(0 0 14px ${C.glow}a0) drop-shadow(0 0 4px ${C.sakura}80)`,
+};
+/** 行盒：目前句只用 transform 放大，不动字号字重（变了会重排换行）。 */
+export const lyricLineBoxStyle = (active: boolean): React.CSSProperties => ({
+  transform: active ? 'scale(1.05)' : 'scale(1)',
+  transformOrigin: 'center center',
+  opacity: active ? 1 : 0.45,
+});
+/** 文字：衬线字体；目前句是渐层字＋柔光，其余是淡色。 */
+export const lyricTextStyle = (active: boolean, palette: LyricPalette = MUSIC_LYRIC_PALETTE): React.CSSProperties => ({
+  fontFamily: LYRIC_FONT,
+  fontWeight: 400,
+  maxWidth: '100%',
+  wordBreak: 'break-word',
+  color: active ? undefined : palette.faint,
+  ...(active ? {
+    background: `linear-gradient(135deg, ${palette.gradient[0]} 0%, ${palette.gradient[1]} 50%, ${palette.gradient[2]} 100%)`,
+    WebkitBackgroundClip: 'text',
+    WebkitTextFillColor: 'transparent',
+    backgroundClip: 'text',
+    filter: palette.shadow,
+  } : {}),
+});
+
 /* ══════════ 全局 CSS 动画 (注入一次) ══════════ */
 const STYLE_ID = '__shizuku_anims';
 const injectStyles = () => {

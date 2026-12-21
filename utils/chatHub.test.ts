@@ -117,3 +117,27 @@ describe('聯絡人分組', () => {
         expect(groupContacts([{ name: '7號' }, { name: '林' }, { name: 'Amy' }, { name: '安' }]).map(group => [group.letter, group.people.length])).toEqual([['A', 2], ['L', 1], ['#', 1]]);
     });
 });
+
+describe('點通知進來也算從通訊打開（2026-12-21）', () => {
+    it('私聊通知：聊天室返回回通訊的聊天分頁', async () => {
+        const hub = await import('./chatHub');
+        hub.syncChatHubApp(AppID.Launcher, false);
+        hub.openViaChatHub('chats');
+        expect(hub.getChatHub()).toMatchObject({ active: true, tab: 'chats', launched: null });
+        expect(hub.returnsToChatHub(hub.getChatHub(), AppID.Chat)).toBe(true);
+    });
+    it('嗶嗶通知：返回回通訊的動態分頁', async () => {
+        const hub = await import('./chatHub');
+        hub.syncChatHubApp(AppID.Launcher, false);
+        hub.openViaChatHub('moments', AppID.FriendFeed);
+        expect(hub.getChatHub().tab).toBe('moments');
+        expect(hub.returnsToChatHub(hub.getChatHub(), AppID.FriendFeed)).toBe(true);
+        hub.syncChatHubApp(AppID.Launcher, false);
+        expect(hub.getChatHub().active).toBe(false);
+    });
+    it('通知的兩個入口都接上了', () => {
+        const read = (p: string) => readFileSync(p, 'utf8');
+        expect(read('context/OSContext.tsx')).toMatch(/openViaChatHub\('chats'\);\s*setActiveApp\(AppID\.Chat\)/);
+        expect(read('components/os/FriendFeedNotification.tsx')).toContain("openViaChatHub('moments',AppID.FriendFeed)");
+    });
+});

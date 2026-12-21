@@ -485,12 +485,13 @@ export const ContextBuilder = {
         if (seesUserListening && userListening) {
             lines.push(`### 【此刻的对话氛围】`);
             if (isListeningTogether) {
-                lines.push(`你正在和 ${userName || '对方'} 一起听${songTitle(userListening.songName, userListening.artists)}`);
+                // 一起听是隔着手机、各自在糯米里听同一首（2026-12-21 实机：角色把邀请说成「甩过来」「塞耳机」）。
+                lines.push(`你正在和 ${userName || '对方'} 一起听${songTitle(userListening.songName, userListening.artists)}（在糯米里线上一起听：你们隔着手机、各自在听同一首，不在同一个地方）`);
                 if (justInvitedToListen) {
                     // 一起聽是「聽同一首、播到同一個位置」，不是她把耳機塞過來：
                     // 你知道歌名和進度，但聽不到聲音本身。
                     // 不給固定台詞：怎麼回這個邀請由角色自己決定（T-34 擴充拆掉「來了」）。
-                    lines.push(`（${userName || '对方'} 剛邀請你一起聽這首歌 — 你們聽的是同一首、播到同一個位置；你知道歌名和進度，但聽不到聲音。用你自己的方式自然回應這個邀請，不用照固定的話說，也不用插卡。）`);
+                    lines.push(`（${userName || '对方'} 剛邀請你一起聽這首歌 — 你們聽的是同一首、播到同一個位置；你知道歌名和進度，但聽不到聲音。用你自己的方式自然回應這個邀請，不用照固定的話說，也不用插卡。她是在糯米裡按「一起听」線上邀你，不是把歌甩過來、塞耳機或分你一邊耳機，別把它寫成當面的動作。）`);
                 }
             } else {
                 lines.push(`${userName || '对方'} 正在听${songTitle(userListening.songName, userListening.artists)}`);

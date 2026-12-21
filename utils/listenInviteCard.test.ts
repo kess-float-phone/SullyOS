@@ -59,5 +59,5 @@ it('邀請卡是她發的音樂卡，角色讀得到誰邀誰聽哪首，也認�
   const card = listenInviteCardMessage('c', song(7, '死磕到底') as never);
   expect(card).toMatchObject({ role: 'user', type: 'music_card', metadata: { intent: 'invite', song: { name: '死磕到底' } } });
   expect(asksToListenTogether(card.content)).toBe(true);
-  expect(normalizeMessageContent(card as never, '角色', '她')).toBe('[音乐卡片] 她邀角色一起听：《死磕到底》— 歌手');
+  expect(normalizeMessageContent(card as never, '角色', '她')).toBe('[音乐卡片] 她在糯米里邀角色线上一起听：《死磕到底》— 歌手');
 });

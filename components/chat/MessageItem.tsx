@@ -3374,7 +3374,7 @@ const MessageItem = React.memo(({
         // stray bilingual XML tags — 容错版：全角括号/斜杠、标签内空格、简繁、少写 `>` 的截断形态
         // (如 `</译文`) 都吃掉。掉格式消息已经按破标签落过库，显示端不容错就会原样漏给用户。
         .replace(/[<＜]\s*[/／]?\s*(?:翻[译譯]|原文|[译譯]文)\s*[>＞]?/g, '')
-        .replace(/\[\[(?:QU[OA]TE|引用)[：:][\s\S]*?\]\]/gi, '')  // residual double-bracket quotes (incl. typos & Chinese)
+        .replace(/\[{2,}(?:QU[OA]TE|引用)[：:][\s\S]*?\]{2,}/gi, '')  // residual double-bracket quotes (incl. typos, Chinese, extra brackets)
         .replace(/^\s*\[(?:QU[OA]TE|引用)[：:][^\]]*\](?!\()/i, '')     // residual single-bracket quotes (incl. typos & Chinese)
         .replace(/\[[^\[\]\n「」]{0,24}引用了[^\[\]\n「」]{0,24}「[^」\n]*?」[^\[\]\n]{0,24}\]\s*/g, '')  // imitated history render [xx引用了xx说的「…」，并回复了 ↓]
         .replace(/\[回复\s*[""\u201C][^""\u201D]*?[""\u201D](?:\.{0,3})\]\s*[：:]?\s*/g, '')  // [回复 "content"]: format
