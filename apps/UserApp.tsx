@@ -1,4 +1,5 @@
 import { AppID } from '../types';
+import { chatHubEntry } from '../utils/chatHub';
 import { appShortcutLaunch, useAppShortcut } from '../utils/appShortcutLaunch';
 import UserSpacePanel from '../components/user/UserSpacePanel';
 import BackButton from '../components/os/BackButton';
@@ -38,7 +39,7 @@ const UserApp: React.FC = () => {
         }
     };
 
-    if (showFigures) return <HomeFigureStudio onClose={() => setShowFigures(false)} />;
+    if (showFigures) return <HomeFigureStudio onClose={() => { if (chatHubEntry(AppID.User) === 'figures') closeApp(); else setShowFigures(false); }} />;
     return (
         <div className="h-full w-full bg-slate-50 flex flex-col animate-fade-in">
             {/* Header */}

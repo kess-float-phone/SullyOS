@@ -12,7 +12,7 @@ const descriptions = [
     '在 Sully 卡片上先開啟「記憶宮殿」，再開啟「全自動記憶」。之後達到整理條件時會自動歸檔和召回，無需每次手動操作。自動整理會使用 API，並按服務商規則計費。',
     '點選 Sully，再點選角色詳情右上角的「發訊息」，就能進入 Sully 的聊天介面。神經連結也是日後查看和修改角色記憶的入口。',
     '圈出的閃電按鈕就是「生成」，預設在聊天頁右上角。先在底部輸入並傳送文字，再用它讓 Sully 回覆；也可在輸入設定中改為傳送按鈕代替生成。這裡只認識位置，不需要點選：生成會呼叫 API，可能扣費。',
-    '已經回到桌面，請點選「聊天」App，再次進入對話。以後退出聊天後，也可以這樣回來；聊天頁左上角的返回按鈕可以回到桌面。',
+    '已經回到桌面，請點選底部的「通訊」，再次進入對話。以後退出聊天後，也可以這樣回來；私聊和群聊都在「通訊」的訊息列表裡。',
     '以後可以在這裡和 Sully 聊天，點「完成引導」回到桌面。設定向量記憶並開啟全自動後，日常只管聊天，無需再主動整理。查看和更改記憶可到「神經連結」→ Sully →「記憶」或「門牌」；向量節點在「記憶宮殿」查看。原始記憶檔案是文字記錄，記憶宮殿負責按含義檢索，兩者不需要重複手動維護。',
 ];
 
@@ -46,7 +46,8 @@ export default function FirstUseGuide({ blocked = false }: { blocked?: boolean }
             pendingPage.current = null;
         }
         if (step === 3 && activeApp === AppID.Chat && activeCharacterId === GUIDE_SULLY_ID) setGuideStep(4);
-        if (step === 5 && activeApp === AppID.Chat) setGuideStep(6);
+        // 聊天已收進通訊：點通訊就算回來了，下一步會直接打開 Sully 的聊天。
+        if (step === 5 && (activeApp === AppID.Chat || activeApp === AppID.ChatHub)) setGuideStep(6);
     }, [step, activeApp, activeCharacterId]);
     useEffect(() => {
         setTargetHint(null);
@@ -102,7 +103,7 @@ export default function FirstUseGuide({ blocked = false }: { blocked?: boolean }
                 hint = selector.includes('sully-message') ? '點選「發訊息」進入聊天' : '點選 Sully，打開角色詳情';
             }
             if (step === 4) { selector = '[data-guide="generate"]'; hint = '生成按鈕 · 認識位置即可'; }
-            if (step === 5) { selector = '[data-launcher-item="chat"]'; hint = '點選「聊天」回到對話'; }
+            if (step === 5) { selector = '[data-launcher-item="chat_hub"]'; hint = '點選「通訊」回到對話'; }
             let next = selector ? document.querySelector(selector) : null;
             if (step === 2 && next) {
                 const toggle = next.querySelector<HTMLInputElement>('input:not(:checked):not(:disabled)');

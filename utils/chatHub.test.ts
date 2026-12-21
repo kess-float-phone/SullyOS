@@ -2,7 +2,9 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it } from 'vitest';
 import { AppID, type ChatTheme } from '../types';
-import { getChatHub, launchFromChatHub, returnsToChatHub, setChatHubTab, syncChatHubApp } from './chatHub';
+import { chatHubEntry, clearChatHubEntry, getChatHub, launchFromChatHub, returnsToChatHub, setChatHubTab, syncChatHubApp } from './chatHub';
+import { DOCK_APPS, INSTALLED_APPS, LAUNCHER_HIDDEN_APP_IDS } from '../constants';
+import { launcherDisplayName } from './launcherDisplayNames';
 import { contactLetter, groupContacts } from './chatHubContacts';
 import { accentText, adaptBubbleToHub, buildChatHubCss, CHAT_HUB_ACCENTS, CHAT_HUB_NEUTRAL, contrastRatio, DARK, LIGHT, resolveChatHubAccent, textOnAccent } from './chatHubTone';
 
@@ -23,10 +25,46 @@ describe('整合聊天的工作階段', () => {
         expect(getChatHub()).toMatchObject({ active: false, tab: 'chats', launched: null });
     });
 
+    it('直接打開到某一頁：只有那個 App、只在通訊工作階段內認得，回到通訊就清掉', () => {
+        launchFromChatHub(AppID.Settings, 'amsg2');
+        expect(chatHubEntry(AppID.Settings)).toBeNull(); // 還沒進通訊：不算
+        syncChatHubApp(AppID.ChatHub, false);
+        launchFromChatHub(AppID.Settings, 'amsg2');
+        syncChatHubApp(AppID.Settings, false);
+        expect(chatHubEntry(AppID.Settings)).toBe('amsg2');
+        expect(chatHubEntry(AppID.User)).toBeNull();
+        syncChatHubApp(AppID.ChatHub, false);
+        expect(chatHubEntry(AppID.Settings)).toBeNull();
+        launchFromChatHub(AppID.Bank);
+        expect(chatHubEntry(AppID.Bank)).toBeNull(); // 打開首頁不帶 entry
+        launchFromChatHub(AppID.GroupChat, 'create');
+        clearChatHubEntry();
+        expect(chatHubEntry(AppID.GroupChat)).toBeNull();
+        expect(returnsToChatHub(getChatHub(), AppID.GroupChat)).toBe(true); // 仍回通訊，只是照 App 自己的層級
+    });
+
     it('改走原本的合併列表就不再回整合聊天', () => {
         syncChatHubApp(AppID.ChatHub, false);
         syncChatHubApp(AppID.Chat, true);
         expect(returnsToChatHub(getChatHub(), AppID.Chat)).toBe(false);
+    });
+});
+
+describe('桌面只放「通訊」', () => {
+    it('聊天、群聊、嗶嗶不在桌面與底欄，通訊在底欄；App 本身仍在已安裝清單', () => {
+        expect(DOCK_APPS).toContain(AppID.ChatHub);
+        for (const id of [AppID.Chat, AppID.GroupChat, AppID.FriendFeed]) {
+            expect(LAUNCHER_HIDDEN_APP_IDS.has(id)).toBe(true);
+            expect(DOCK_APPS).not.toContain(id);
+            expect(INSTALLED_APPS.some(app => app.id === id)).toBe(true);
+        }
+        expect(launcherDisplayName(AppID.ChatHub, '糯米聊天')).toBe('通訊');
+    });
+
+    it('每種桌面外觀都略過併進通訊的 App', () => {
+        for (const file of ['apps/Launcher.tsx', 'components/os/CompanionHome.tsx', 'components/os/HomelyHome.tsx', 'components/os/MobileGameHome.tsx', 'components/os/TamagotchiHome.tsx', 'context/OSContext.tsx']) {
+            expect(readFileSync(file, 'utf8'), file).toContain('LAUNCHER_HIDDEN_APP_IDS.has(');
+        }
     });
 });
 

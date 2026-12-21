@@ -4,7 +4,7 @@ import {HOMELY_PALETTES, homelyPalette, homelyPaletteStyle} from './homelyPalett
 import {resolveHomelyResident} from '../../utils/homelyResident';
 import {useOS} from '../../context/OSContext';
 import {AppID} from '../../types';
-import {INSTALLED_APPS} from '../../constants';
+import {INSTALLED_APPS, LAUNCHER_HIDDEN_APP_IDS} from '../../constants';
 import Home3DSetupEntry from '../../apps/room3d/Home3DSetupEntry';
 import TokenImg from './TokenImg';
 import {roomLaunch} from '../../utils/roomLaunch';
@@ -21,7 +21,7 @@ export default function HomelyHome({onEditor}:{onEditor?:(editor:HomeEditor)=>vo
   const [appSearch, setAppSearch] = useState('');
   useEffect(() => {if(drawer!=='apps')setAppSearch('');}, [drawer]);
   const query = appSearch.trim().normalize('NFKC').toLocaleLowerCase();
-  const apps = INSTALLED_APPS.filter(app => app.id!==AppID.Launcher && [app.name, launcherDisplayName(app.id, app.name)]
+  const apps = INSTALLED_APPS.filter(app => app.id!==AppID.Launcher && !LAUNCHER_HIDDEN_APP_IDS.has(app.id) && [app.name, launcherDisplayName(app.id, app.name)]
     .some(label => label.normalize('NFKC').toLocaleLowerCase().includes(query)));
   const launchForResident = (app:AppID) => {
     if (!character) return;

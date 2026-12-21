@@ -187,6 +187,17 @@ describe('first-use memory guide', () => {
         expect(generate.classList.contains('first-use-highlight')).toBe(false);
         generate.remove();
     });
+
+    it('聊天收進通訊後：第 5 步圈通訊，點通訊就進下一步', async () => {
+        const hub = document.createElement('div');
+        hub.dataset.launcherItem = 'chat_hub';
+        document.body.append(hub);
+        setGuideStep(5); mocked.os.activeApp = AppID.Launcher; await render(); await render();
+        expect(hub.classList.contains('first-use-highlight')).toBe(true);
+        mocked.os.activeApp = AppID.ChatHub; await render();
+        expect(readGuideStep()).toBe(6);
+        hub.remove();
+    });
 });
 
 it('首次 API 引导从新建入口转到创建窗口地址栏', async () => {

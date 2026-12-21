@@ -13,9 +13,11 @@ export interface ChatHubState {
     filter: ChatHubFilter;
     /** 從分頁直接打開的原生 App；聊天室與群聊不必記，工作階段內一律算。 */
     launched: AppID | null;
+    /** 直接打開到 App 裡的哪一頁（設定區、子頁、角色）；離開那一頁就回通訊，不先回 App 首頁。 */
+    entry: string | null;
 }
 
-const idle: ChatHubState = { active: false, tab: 'chats', filter: 'all', launched: null };
+const idle: ChatHubState = { active: false, tab: 'chats', filter: 'all', launched: null, entry: null };
 let state = idle;
 const listeners = new Set<() => void>();
 const set = (patch: Partial<ChatHubState>) => {
@@ -28,8 +30,12 @@ const set = (patch: Partial<ChatHubState>) => {
 export const getChatHub = () => state;
 export const setChatHubTab = (tab: ChatHubTab) => set({ tab });
 export const setChatHubFilter = (filter: ChatHubFilter) => set({ filter });
-/** 在 openApp 之前呼叫：這個 App 關閉時回到目前的分頁。 */
-export const launchFromChatHub = (appId: AppID) => set({ launched: appId });
+/** 在 openApp 之前呼叫：這個 App 關閉時回到目前的分頁。entry 是直接打開的那一頁。 */
+export const launchFromChatHub = (appId: AppID, entry: string | null = null) => set({ launched: appId, entry });
+/** 這個 App 是從通訊直接打開到哪一頁；不是從通訊打開的回 null。 */
+export const chatHubEntry = (appId: AppID) => (state.active && state.launched === appId ? state.entry : null);
+/** 直接打開的那一頁已經往下走（例如建好群聊），之後的返回照 App 自己的層級。 */
+export const clearChatHubEntry = () => set({ entry: null });
 
 const ROOMS: readonly AppID[] = [AppID.Chat, AppID.GroupChat];
 export const isChatHubRoom = (hub: ChatHubState, appId: AppID) => hub.active && ROOMS.includes(appId);
@@ -39,7 +45,7 @@ export const returnsToChatHub = (hub: ChatHubState, appId: AppID) =>
 
 /** 切換 App 後呼叫。打開合併列表代表改走原本的 Message 入口，工作階段到此為止。 */
 export const syncChatHubApp = (activeApp: AppID, inboxOpen: boolean) => {
-    if (activeApp === AppID.ChatHub) set({ active: true, launched: null });
+    if (activeApp === AppID.ChatHub) set({ active: true, launched: null, entry: null });
     else if (activeApp === AppID.Launcher || (activeApp === AppID.Chat && inboxOpen)) set(idle);
 };
 

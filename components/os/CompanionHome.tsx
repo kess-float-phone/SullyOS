@@ -19,7 +19,7 @@ import {
 } from '@phosphor-icons/react';
 import { useOS } from '../../context/OSContext';
 import { AppID, type AvatarTouchRegion, type CompanionStartupSettings, type CompanionTouchReaction, type CompanionTouchSettings, type DailySchedule } from '../../types';
-import { Icons, INSTALLED_APPS } from '../../constants';
+import { Icons, INSTALLED_APPS, LAUNCHER_HIDDEN_APP_IDS } from '../../constants';
 import { launcherDisplayName } from '../../utils/launcherDisplayNames';
 import VRMVideoCallStage from '../call/VRMVideoCallStage';
 import { ScheduleFullscreenViewer } from '../schedule/ScheduleHomeWidget';
@@ -440,7 +440,7 @@ const COMPANION_STAR_APPS: Array<{
   label: string;
   icon: keyof typeof Icons;
 }> = INSTALLED_APPS
-  .filter(app => app.id !== AppID.CharCreatorDev || import.meta.env.DEV)
+  .filter(app => (app.id !== AppID.CharCreatorDev || import.meta.env.DEV) && !LAUNCHER_HIDDEN_APP_IDS.has(app.id))
   .map(app => ({ id: app.id, label: launcherDisplayName(app.id, app.name), icon: app.icon as keyof typeof Icons }));
 
 const CompanionHome: React.FC = () => {
