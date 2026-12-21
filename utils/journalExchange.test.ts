@@ -45,10 +45,11 @@ describe('操作紀錄', () => {
     const first = await open(diary);
     first.release();
     expect(records()).toEqual([]);
+    first.close();
     const second = await open(diary);
     expect(second.recover).toBeUndefined();
     expect(second.id).not.toBe(first.id);
-    second.release();
+    second.close();
   });
 
   it('後台可能有結果：留著，下次只能用同一操作取回', async () => {
@@ -56,19 +57,22 @@ describe('操作紀錄', () => {
     const first = await open(diary);
     report(first, true);
     first.release();
+    first.close();
     const second = await open(diary);
     expect(second.id).toBe(first.id);
     expect(second.recover).toBeTypeOf('function');
-    second.release();
+    second.close();
     expect(records()).toHaveLength(1);
   });
 
-  it('同一篇生成中：第二次是 busy', async () => {
+  it('同一篇生成中到寫好卡片前：第二次都是 busy', async () => {
     const diary = await newDiary();
     const first = await open(diary);
     expect((await beginJournalExchange(diary, URL_)).state).toBe('busy');
     first.release();
-    (await open(diary)).release();
+    expect((await beginJournalExchange(diary, URL_)).state).toBe('busy');
+    first.close();
+    (await open(diary)).close();
   });
 
   it('別處已寫好回信、手上是舊畫面：不開新操作', async () => {
@@ -78,27 +82,60 @@ describe('操作紀錄', () => {
     expect(records()).toEqual([]);
   });
 
-  it('日記回讀沒有這次回信：不 ack、紀錄保留；存好後才 ack 一次', async () => {
+  it('回信寫進日記目前那一份後才 ack 一次', async () => {
     const diary = await newDiary();
     const exchange = await open(diary);
     const ack = vi.fn();
     report(exchange, true);
     deliver(exchange, ack);
     exchange.release();
-    await expect(exchange.commit(diary)).rejects.toThrow('日記沒有存好');
     expect(ack).not.toHaveBeenCalled();
-    expect(records()).toHaveLength(1);
     expect(rawRecord(diary)).toMatchObject({ id: exchange.id, diaryId: diary.id, outstanding: true });
-    const reopened = await open(diary);
-    expect(reopened.id).toBe(exchange.id);
-    expect(reopened.recover).toBeTypeOf('function');
-    reopened.release();
-
-    const saved = { ...diary, charPage: PAGE, exchangeOperationId: exchange.id };
-    await DB.saveDiary(saved);
-    await exchange.commit(saved);
+    const result = await exchange.commit({ charPage: PAGE });
+    expect(result).toMatchObject({ edited: false, diary: { charPage: PAGE, exchangeOperationId: exchange.id } });
     expect(ack).toHaveBeenCalledOnce();
     expect(records()).toEqual([]);
+    exchange.close();
+  });
+
+  it('使用者頁在生成期間被改：保留改後內容，回報 edited', async () => {
+    const diary = await newDiary();
+    const exchange = await open(diary);
+    const edited = { ...diary, userPage: { ...PAGE, text: '改過了' } };
+    await DB.saveDiary(edited);
+    const result = await exchange.commit({ charPage: PAGE });
+    expect(result).toMatchObject({ edited: true, diary: { userPage: { text: '改過了' }, charPage: PAGE } });
+    exchange.close();
+  });
+
+  it('日記在生成期間被刪：不寫回、ack 並清掉紀錄', async () => {
+    const diary = await newDiary();
+    const exchange = await open(diary);
+    const ack = vi.fn();
+    report(exchange, true);
+    deliver(exchange, ack);
+    exchange.release();
+    await DB.deleteDiary(diary.id);
+    expect(await exchange.latest()).toBeNull();
+    expect(await exchange.commit({ charPage: PAGE })).toBeNull();
+    expect(ack).toHaveBeenCalled();
+    expect(records()).toEqual([]);
+    expect((await DB.getDiariesByCharId(diary.charId)).some(item => item.id === diary.id)).toBe(false);
+    exchange.close();
+  });
+
+  it('回覆讀不出內容：紀錄留著；下次按才放掉後台那份重寫', async () => {
+    const diary = await newDiary();
+    const exchange = await open(diary);
+    report(exchange, true);
+    deliver(exchange, vi.fn());
+    exchange.markMalformed();
+    exchange.close();
+    expect(rawRecord(diary)).toMatchObject({ id: exchange.id, outstanding: true, malformed: true });
+    const next = await open(diary);
+    expect(next.id).not.toBe(exchange.id);
+    expect(next.recover).toBeUndefined();
+    next.close();
   });
 
   it('卡片 metadata 沒寫進去：不 ack、紀錄保留', async () => {
@@ -111,16 +148,15 @@ describe('操作紀錄', () => {
     const { id: cardId } = await DB.saveMessageOnceWithResult(`journal-exchange:${diary.id}`, {
       charId: diary.charId, role: 'system', type: 'score_card', content: '{"text":"new"}', metadata: { scoreCard: { text: 'old' } },
     });
-    const saved = { ...diary, charPage: PAGE, exchangeOperationId: exchange.id, chatCardMessageId: cardId };
-    await DB.saveDiary(saved);
-    await expect(exchange.commit(saved)).rejects.toThrow('卡片沒有存好');
+    await expect(exchange.commit({ charPage: PAGE, chatCardMessageId: cardId })).rejects.toThrow('卡片沒有存好');
     expect(ack).not.toHaveBeenCalled();
     expect(rawRecord(diary)).toMatchObject({ id: exchange.id, outstanding: true });
 
     await DB.updateMessageMetadata(cardId, () => ({ scoreCard: { text: 'new' } }));
-    await exchange.commit(saved);
+    await exchange.commit({ charPage: PAGE, chatCardMessageId: cardId });
     expect(ack).toHaveBeenCalledOnce();
     expect(records()).toEqual([]);
+    exchange.close();
   });
 
   it('沒有 Web Locks 且代收有設定：不開新操作；已在後台的仍可取回', async () => {
@@ -128,13 +164,13 @@ describe('操作紀錄', () => {
     const diary = await newDiary();
     const first = await open(diary);
     report(first, true);
-    first.release();
+    first.close();
     await ActiveMsgStore.saveGlobalConfig({
       enabled: true, workerUrl: 'https://worker.example.com', serverToken: 't', userId: 'u', useRelay: false,
     });
     const resumed = await open(diary);
     expect(resumed.recover).toBeTypeOf('function');
-    resumed.release();
+    resumed.close();
     const other = await newDiary();
     expect((await beginJournalExchange(other, URL_)).state).toBe('unsafe');
     expect(rawRecord(other)).toBeNull();
@@ -145,13 +181,13 @@ describe('操作紀錄', () => {
     const diary = await newDiary();
     const first = await open(diary);
     report(first, true);
-    first.release();
+    first.close();
     const saved = { ...diary, charPage: PAGE, exchangeOperationId: first.id };
     await DB.saveDiary(saved);
     const second = await open(saved);
     expect(second.recover).toBeUndefined();
     expect(second.id).not.toBe(first.id);
-    second.release();
+    second.close();
   });
 });
 

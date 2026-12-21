@@ -602,9 +602,9 @@ Structure:
             try {
                 const data = await safeResponseJson(response);
                 content = data.choices[0].message.content.trim();
-            } catch (error) {
-                exchange.discard();
-                throw error;
+            } catch {
+                exchange.markMalformed();
+                throw new Error('回信的格式讀不出來。再按一次會重新請 TA 寫，可能會再計一次費用');
             }
             exchange.release();
             content = content.replace(/```json/g, '').replace(/```/g, '').trim();
@@ -634,26 +634,42 @@ Structure:
                 stickers: charStickers
             };
 
-            const updatedEntry = { ...currentEntry, charPage, exchangeOperationId: exchange.id };
+            // 回信寫進日記目前那一份：期間別處改過的使用者頁不會被送出時的舊內容蓋掉；日記已被刪就不寫回。
+            const latest = await exchange.latest();
+            if (!latest) {
+                addToast('這篇日記已經刪除，回信沒有存下來', 'info');
+                return;
+            }
+            const updatedEntry = { ...latest, charPage, exchangeOperationId: exchange.id };
             // 自动发送 / 同步到聊天：char 有回复 → 卡片落地到对应角色的聊天历史。
             // 重交换（同一日记重新让 char 写回复）会复用已有 chatCardMessageId 走更新而不是再创建一条。
             const synced = await syncDiaryCardToChat(updatedEntry, selectedChar);
+            const committed = await exchange.commit({ charPage, chatCardMessageId: synced.chatCardMessageId });
+            if (!committed) {
+                // 卡片寫到一半日記被刪：刪日記本來就會一起刪卡片，這次新寫的卡片也收掉。
+                if (synced.chatCardMessageId && synced.chatCardMessageId !== latest.chatCardMessageId) {
+                    await DB.deleteMessage(synced.chatCardMessageId).catch(() => {});
+                }
+                addToast('這篇日記已經刪除，回信沒有存下來', 'info');
+                return;
+            }
+            const saved = committed.diary;
             // 回信期間可能已切到別的角色／日記：仍存回原篇，但不蓋掉目前畫面。
-            setCurrentEntry(prev => prev?.id === synced.id && prev.charId === synced.charId ? synced : prev);
-            await DB.saveDiary(synced);
-            await exchange.commit(synced);
+            setCurrentEntry(prev => prev?.id === saved.id && prev.charId === saved.charId ? saved : prev);
             const isSameChar = () => selectedCharIdRef.current === selectedChar.id;
             if (isSameChar()) {
                 await loadDiaries(selectedChar.id, isSameChar);
                 // 讀列表期間也可能切走，所以讀完才判斷要不要切頁籤。
-                if (isSameChar() && currentEntryIdRef.current === synced.id) setActiveTab('char');
+                if (isSameChar() && currentEntryIdRef.current === saved.id) setActiveTab('char');
             }
-            addToast(isRewrite ? '角色日記已重新寫好 · 已同步到聊天' : '對方已回覆 · 已同步到聊天', 'success');
+            addToast(committed.edited
+                ? '對方已回覆 · 這封回信是依你送出時的內容寫的，可按「重新寫」'
+                : isRewrite ? '角色日記已重新寫好 · 已同步到聊天' : '對方已回覆 · 已同步到聊天', 'success');
 
         } catch (e: any) {
             addToast(`${isRewrite ? '重新寫日記' : '交換日記'}失敗: ${e.message}`, 'error');
         } finally {
-            if (exchange?.state === 'open') exchange.release();
+            if (exchange?.state === 'open') exchange.close();
             setIsThinking(false);
         }
     };

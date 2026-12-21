@@ -224,7 +224,7 @@ describe('交換日記：只有回信 opt-in，記憶回流不更動', () => {
       'await injectMemoryPalace(selectedChar, undefined, currentEntry.userPage.text);',
       "purpose: '交换日记回信'",
       'await syncDiaryCardToChat(updatedEntry, selectedChar);',
-      'await DB.saveDiary(synced);',
+      'await exchange.commit({ charPage, chatCardMessageId: synced.chatCardMessageId });',
     ];
     const from = source.indexOf(steps[0]);
     const positions = steps.map(step => source.indexOf(step, from));
