@@ -674,6 +674,8 @@ export const processBurstRows = async (
       ], { burstCount: rows.length, group: isGroup,
         // T-36：她在 App 放的歌只進她本人的 1 對 1，群組、聊天室、其他人一律不帶。
         listeningNow: ownerDm && !isGroup ? snapshot.listeningNow : undefined, nowTs: now(),
+        // 最近放過的歌同樣只進她本人的 1 對 1。
+        recentListening: ownerDm && !isGroup ? snapshot.recentListening : undefined,
         nativeActions: nativeActionsAllowed, nativeDiary: nativeContext.diaryKind,
         // T-58：天氣同樣只進她本人的 1 對 1。
         weather: ownerDm && !isGroup ? await resolveLineWeather(env.DB, snapshot, now()) : undefined });
