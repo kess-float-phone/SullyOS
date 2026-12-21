@@ -89,7 +89,7 @@ it('改色失焦后、传图完成后同步预览和悬浮球，换图取消、�
   const byText = (text: string) => [...document.querySelectorAll('button')].find(button => button.textContent === text)!;
   const draw = () => render(React.createElement(React.Fragment, null, React.createElement(NavigationBallSettings), React.createElement(NavigationBall)));
   await draw();
-  await click(byText('悬浮球设置'));
+  await click(byText('浮動快捷球設定'));
   await click(host.querySelector('[role=switch]')!);
   const color = host.querySelector<HTMLInputElement>('input[type=color]')!;
   const face = () => host.querySelector<HTMLElement>('.navigation-ball-toggle .navigation-ball-face')!;
@@ -113,7 +113,7 @@ it('改色失焦后、传图完成后同步预览和悬浮球，换图取消、�
   expect(face().querySelector('img')?.draggable).toBe(false);
   const saved = { color: '#ffffff', image: 'data:image/webp;base64,QUJD' };
   expect(readNavigationBallAppearance()).toEqual(saved);
-  await click(byText('悬浮球复位抢救'));
+  await click(byText('重設快捷球位置'));
   await click(host.querySelector('[role=switch]')!);
   await click(host.querySelector('[role=switch]')!);
   expect(face().querySelector('img')?.getAttribute('src')).toBe(saved.image);
@@ -124,13 +124,13 @@ it('改色失焦后、传图完成后同步预览和悬浮球，换图取消、�
   expect(readNavigationBallAppearance()).toEqual(saved);
   encode.mockRejectedValueOnce(new Error('private.png'));
   await upload();
-  expect(host.querySelector('[role=alert]')?.textContent).toContain('无法读取');
+  expect(host.querySelector('[role=alert]')?.textContent).toContain('無法讀取');
   expect(readNavigationBallAppearance()).toEqual(saved);
-  await click(byText('移除图片'));
+  await click(byText('移除圖片'));
   await click(byText('移除'));
   expect(face().querySelector('img')).toBeNull();
   expect(readNavigationBallAppearance().color).toBe('#ffffff');
-  await click(byText('恢复默认样式'));
+  await click(byText('恢復預設樣式'));
   expect(localStorage.getItem(NAV_APPEARANCE_KEY)).toBeNull();
   expect(face().style.backgroundColor).toBe('');
   expect(color.value).toBe('#23262b');
@@ -155,7 +155,7 @@ it('损坏或外链图片不会加载，跨页更新同步当前样式，存储�
     color.dispatchEvent(new Event('change', { bubbles: true }));
     color.dispatchEvent(new Event('blur'));
   });
-  expect(host.querySelector('[role=alert]')?.textContent).toContain('无法保存');
+  expect(host.querySelector('[role=alert]')?.textContent).toContain('無法儲存');
   expect(face.style.backgroundColor).toBe('rgb(18, 52, 86)');
   expect(color.value).toBe('#123456');
 });

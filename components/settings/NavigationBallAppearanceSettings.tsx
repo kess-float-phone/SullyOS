@@ -26,7 +26,7 @@ export default function NavigationBallAppearanceSettings() {
 
   function save(action: Parameters<typeof trackBallAppearance>[0], next: NavigationBallAppearance) {
     const saved = saveNavigationBallAppearance(next);
-    setError(saved ? '' : '无法保存悬浮球样式，请检查本机存储空间后重试。');
+    setError(saved ? '' : '無法儲存快捷球樣式，請檢查本機儲存空間後重試。');
     trackBallAppearance(action, saved ? '成功' : '保存失败');
   }
 
@@ -77,32 +77,32 @@ export default function NavigationBallAppearanceSettings() {
       }
       if (!fileInput.current) return;
       if (image && !await requestConfirm({
-        title: action === '传图' ? '更换悬浮球图片？' : action === '移除图片' ? '移除悬浮球图片？' : '恢复默认样式？',
-        message: action === '恢复默认' ? '将移除当前图片并恢复默认底色，位置和快捷入口会保留。'
-          : '当前悬浮球图片将被移除，手机相册里的原图会保留。',
-        confirmText: action === '传图' ? '更换' : action === '移除图片' ? '移除' : '恢复默认',
+        title: action === '传图' ? '更換快捷球圖片？' : action === '移除图片' ? '移除快捷球圖片？' : '恢復預設樣式？',
+        message: action === '恢复默认' ? '將移除目前圖片並恢復預設底色，位置和快捷入口會保留。'
+          : '目前快捷球圖片將被移除，手機相簿裡的原圖會保留。',
+        confirmText: action === '传图' ? '更換' : action === '移除图片' ? '移除' : '恢復預設',
       })) {
         trackBallAppearance(action, '取消');
         return;
       }
       const current = readNavigationBallAppearance();
       if (current.image !== image) {
-        setError('悬浮球图片已在其他页面更改，请重试。');
+        setError('快捷球圖片已在其他頁面更改，請重試。');
         trackBallAppearance(action, '取消');
         return;
       }
       save(action, action === '恢复默认' ? {} : { color: current.color, image: thumbnail });
     } catch {
-      setError('无法读取这张图片，请换一张 JPG、PNG 或 WebP 图片。');
+      setError('無法讀取這張圖片，請換一張 JPG、PNG 或 WebP 圖片。');
       trackBallAppearance(action, '处理失败');
     } finally { setBusy(false); }
   }
 
   return <div className="mt-4 border-t border-slate-100 pt-3">
     <div className="flex min-h-8 items-center justify-between gap-2">
-      <h3 className="text-xs font-medium text-slate-600">悬浮球样式</h3>
+      <h3 className="text-xs font-medium text-slate-600">快捷球樣式</h3>
       {(color || image) && <button type="button" disabled={busy} onClick={() => changeImage('恢复默认')}
-        className="py-2 text-xs text-slate-500">恢复默认样式</button>}
+        className="py-2 text-xs text-slate-500">恢復預設樣式</button>}
     </div>
     <div className="mt-2.5 flex items-center gap-3">
       <NavigationBallFace color={preview ?? color} image={image} />
@@ -110,7 +110,7 @@ export default function NavigationBallAppearanceSettings() {
         <label className={control + ' relative cursor-pointer focus-within:ring-2 focus-within:ring-slate-400'}>
           <span className="h-4 w-4 rounded-full border border-black/10" style={{ backgroundColor: preview ?? color ?? DEFAULT_COLOR }} />
           改底色
-          <input type="color" aria-label="悬浮球底色" ref={colorInput} disabled={busy}
+          <input type="color" aria-label="快捷球底色" ref={colorInput} disabled={busy}
             className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
             value={preview ?? color ?? DEFAULT_COLOR} onChange={event => {
               if (event.nativeEvent.type === 'input') setPreview(event.target.value);
@@ -119,19 +119,19 @@ export default function NavigationBallAppearanceSettings() {
         <button type="button" className={control} disabled={busy} onClick={() => {
           trackBallAppearance('传图', '开始');
           fileInput.current?.click();
-        }}><ImageSquare size={16} aria-hidden="true" />{image ? '更换图片' : '上传图片'}</button>
+        }}><ImageSquare size={16} aria-hidden="true" />{image ? '更換圖片' : '上傳圖片'}</button>
         {image && <button type="button" disabled={busy} onClick={() => changeImage('移除图片')}
-          className="min-h-10 text-xs text-slate-500">移除图片</button>}
+          className="min-h-10 text-xs text-slate-500">移除圖片</button>}
       </div>
     </div>
-    <input ref={fileInput} type="file" accept="image/*" hidden aria-label="选择悬浮球图片"
+    <input ref={fileInput} type="file" accept="image/*" hidden aria-label="選擇快捷球圖片"
       onChange={event => {
         const file = event.target.files?.[0];
         event.target.value = '';
         if (file) void changeImage('传图', file);
         else trackBallAppearance('传图', '取消');
       }} />
-    <p className="mt-2 text-[11px] leading-relaxed text-slate-500">图片会居中裁成方形。样式仅保存在这台设备的当前用户下。</p>
+    <p className="mt-2 text-[11px] leading-relaxed text-slate-500">圖片會置中裁成方形。樣式僅儲存在這台裝置的目前使用者下。</p>
     {error && <p role="alert" className="mt-1 text-xs text-rose-600">{error}</p>}
     {confirmDialog}
   </div>;

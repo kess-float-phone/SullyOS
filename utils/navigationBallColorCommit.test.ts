@@ -30,7 +30,7 @@ afterEach(() => { act(() => root.unmount()); host.remove(); vi.useRealTimers(); 
 
 // Safari 拖动取色时每选中一个颜色都会发 change
 async function dragThrough(colors: string[]) {
-  const picker = host.querySelector<HTMLInputElement>('input[aria-label="悬浮球底色"]')!;
+  const picker = host.querySelector<HTMLInputElement>('input[aria-label="快捷球底色"]')!;
   for (const color of colors) {
     await act(async () => {
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(picker, color);
