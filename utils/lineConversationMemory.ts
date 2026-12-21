@@ -4,7 +4,7 @@ import { excludeLineMemoryReceipt, includeLineMemoryReceipt, lineQuoteLabel, rec
 import { SESSION_SPACE_ID } from './userSpaces';
 import { markLineSnapshotDirty } from './lineSnapshotSync';
 import { MemoryNodeDB } from './memoryPalace/db';
-import { deleteNodeAndLinkedArchive } from './memoryPalace/linkedArchiveDeletion';
+import { deleteMemoryNode } from './memoryPalace/deleteMemoryNode';
 import type { MemoryNode } from './memoryPalace/types';
 export { discardPendingLineMemoryReceipts } from './lineReceipts';
 
@@ -129,7 +129,12 @@ async function underImportLock<T>(charId: string, work: () => Promise<T>): Promi
 // Delete only nodes whose receipt linkage is auditable.
 async function dropNodes(charId: string, nodes: MemoryNode[]) {
     await suppressRemovedLineMemoryNodes(charId, nodes.map(node => node.id));
-    for (const node of nodes) await deleteNodeAndLinkedArchive(node, 'delete', { lineLocalVector: true });
+    for (const node of nodes) {
+        // 原生刪除入口不核對角色，先確認這條仍屬於同一個角色，再整筆刪掉節點、向量、關聯和日度檔案備份。
+        const current = await MemoryNodeDB.getById(node.id);
+        if (!current || current.charId !== node.charId) throw Error('LINE 記憶來源已變更，請重新整理');
+        await deleteMemoryNode(node.id, { archiveChoice: 'delete' });
+    }
 }
 
 function includeVerifiedReplays(all: OwnRow[], selected: OwnRow[], allowed: (row: LineConversationMemoryRow) => boolean) {

@@ -150,6 +150,31 @@ jobs:
           HEAD="${{ github.event.pull_request.head.sha || github.sha }}"
           echo "base=$BASE head=$HEAD"
           CHANGED=$(git diff --name-only "$BASE" "$HEAD" -- 'utils/memoryPalace/' 'apps/MemoryPalaceApp.tsx' || true)
+          # One-time exception approved by Amber on 2026-12-21: the original author's upstream memory fixes
+          # (Tosd0 a7953281, bdeb4c62, bf8001c1, and the memory parts of 21155533, a82dad69).
+          # Only these exact file contents pass; any other content in these paths still fails.
+          APPROVED='
+            apps/MemoryPalaceApp.tsx:7c2f103215aa6a5c77d0ab98107fa6f071d5e0a5
+            utils/memoryPalace/db.ts:12b4ac8ab73af417a5b1eaf995bedcb36875c3ca
+            utils/memoryPalace/deleteMemoryNode.test.ts:76fd197945d9c494887c50ac4c6cc5767f5323c4
+            utils/memoryPalace/deleteMemoryNode.ts:b4f9f6cfd95cf8f382af2e2b739eee12157268e2
+            utils/memoryPalace/eventBox.ts:4d505b7050d1ee2ca230b60bf18ededcc954258f
+            utils/memoryPalace/groupPipeline.ts:ed6ad042ec0028c9fa001a9a1205d8098faca0fc
+            utils/memoryPalace/linkedArchiveDeletion.test.ts:69149c904ebaf0726f1d81161603d42f9fde14c3
+            utils/memoryPalace/linkedArchiveDeletion.ts:e714525f90956ddf2717d2e511dfcaa608d0486b
+            utils/memoryPalace/vectorArchiveSafety.test.ts:1da38f3d0d45d9b3fe8d27a6390a76bf8e00a8fb
+            utils/memoryPalace/vectorStore.ts:4af6ad9a9d3129dd61ba61ee067b4fd34d552df8
+          '
+          BLOCKED=''
+          for f in $CHANGED; do
+            BLOB=$(git rev-parse "$HEAD:$f" 2>/dev/null || echo deleted)
+            printf '%s\n' "$APPROVED" | sed 's/^ *//' | grep -qx "$f:$BLOB" || BLOCKED="$BLOCKED $f"
+          done
+          if [ -n "$CHANGED" ] && [ -z "$BLOCKED" ]; then
+            echo 'Only the approved one-time upstream memory update (2026-12-21) changed the engine core:'
+            echo "$CHANGED"
+            exit 0
+          fi
           if [ -n "$CHANGED" ]; then
             echo "Native memory engine core changed in this PR (forbidden):"
             echo "$CHANGED"

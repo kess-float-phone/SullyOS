@@ -6,7 +6,7 @@
 
 | 文件 | 触发时机 | 作用 |
 |------|----------|------|
-| `pr-checks.yml` | `pull_request` / `master` 推送 | 界面用词检查、4 片并行单测加汇总门禁（`test`）、构建、记忆引擎守卫 |
+| `pr-checks.yml` | `pull_request` / `master` 推送 | 界面用词检查、4 片并行单测加汇总门禁（`test`）、构建、记忆引擎守卫（2026-12-21 经 Amber 同意加了一次性例外：只放行原作者那批记忆修正的确切文件内容，按 blob 哈希比对，其他改动照样拦） |
 | `pr-labeler.yml` | `pull_request`（打开、更新、重开） | 按改动路径贴模块与平台标签，按有效改动行数贴五档规模标签 |
 | `on-close-cleanup.yml` | `issues` / `pull_request`（关闭） | 摘除 `needs triage`、`needs info`、`needs design` 流程标签 |
 | `pr-lockfile-guard.yml` | `pull_request`（动到 `pnpm-lock.yaml`） | 拦截指向仓库外部目录的本地 `link:` 依赖 |
