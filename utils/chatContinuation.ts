@@ -45,7 +45,7 @@ export function withChatContinuation<T extends { role: string; content: any }>(
         content: options.unansweredUserTurn
             ? `[上面最后这几句是你先前主动发给${name}的消息，刚刚才送达，不是对${name}那句话的回应。${name}刚才说的话还没有人回，现在回应它；不要重复或续写那几句。]`
             : options.listenInviteSong
-            ? `[${name}剛按了「一起聽」，邀你一起聽《${options.listenInviteSong}》，你們現在聽的就是這首。這一輪回應這個邀請和這首歌，用你自己的方式說，不要接著講前面的話題；說完就等${name}回應。]`
+            ? `[${name}剛在糯米裡按了「一起聽」，線上邀你一起聽《${options.listenInviteSong}》，你們現在隔著手機各自在聽這首（不是把歌甩過來、塞耳機或分你一邊耳機）。這一輪回應這個邀請和這首歌，用你自己的方式說，不要接著講前面的話題；說完就等${name}回應。]`
             : `[${name}还想听你接着说。顺着刚才的话自然继续，只写你自己的话，说完就等${name}回应。]`,
     }];
 }

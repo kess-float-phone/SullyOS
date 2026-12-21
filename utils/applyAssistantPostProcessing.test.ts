@@ -110,6 +110,28 @@ describe('renderAndPersist 引用解析', () => {
         expect(texts[0].replyTo?.id).toBe(101);
     }, 20000);
 
+    it('模型照抄历史多写括号时不落「[」气泡，引用仍挂到正文（2026-12-21 实机回报）', async () => {
+        const cases = [
+            '[[[QUOTE: 引用我说的话]]\n又把这首甩过来了？',
+            '[[聊天] [[QUOTE: 引用我说的话]]\n又把这首甩过来了？',
+            '[\n[[QUOTE: 引用我说的话]]\n又把这首甩过来了？',
+        ];
+        for (const [index, raw] of cases.entries()) {
+            const charId = `c-quote-bracket-${index}-${Date.now()}`;
+            await applyAssistantPostProcessing(raw, makeCtx(charId, [{ ...quotedUserMsg, charId }]));
+            const texts = (await DB.getRecentMessagesByCharId(charId, 50)).filter(m => m.role === 'assistant' && m.type === 'text');
+            expect(texts.map(m => m.content), raw).toEqual(['又把这首甩过来了？']);
+            expect(texts[0].replyTo?.id, raw).toBe(101);
+        }
+    }, 20000);
+
+    it('不是引用时多出来的括号或来源标签也不落成气泡', async () => {
+        const charId = `c-stray-bracket-${Date.now()}`;
+        await applyAssistantPostProcessing('[[聊天] 早啊\n[LINE] 今天也要上班', makeCtx(charId, []));
+        const texts = (await DB.getRecentMessagesByCharId(charId, 50)).filter(m => m.role === 'assistant' && m.type === 'text');
+        expect(texts.map(m => m.content)).toEqual(['早啊', '今天也要上班']);
+    }, 20000);
+
     it('引用只挂一次: 顺延目标落到首条气泡后, 后续气泡不带 replyTo', async () => {
         const charId = `c-quote-once-${Date.now()}`;
         const raw = '[[QUOTE: 引用我说的话]]\n第一句话\n第二句话';

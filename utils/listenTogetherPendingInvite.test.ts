@@ -92,3 +92,27 @@ it('requestListenInviteAfterPick waits for a song, then invites once', async () 
         host.remove();
     }
 });
+
+it('在聊天室卡片上自己換歌：一起聽的角色跟著進下一首，換歌的記錄照記（2026-12-21 實機回報）', async () => {
+    await withMusic(async m => {
+        await play(m, 9500);
+        await act(async () => m().addListeningPartner('char-e'));
+        await act(async () => m().keepListeningPartnerAcrossSwitch());
+        await play(m, 9501);
+        expect(m().current?.id).toBe(9501);
+        expect(m().listeningTogetherWith).toEqual(['char-e']);
+        expect(m().recentTrackChange?.previousSong.id).toBe(9500);
+        expect(m().recentUserInvite).toBeFalsy();
+    });
+});
+
+it('別處換歌照舊結束一起聽；沒人一起聽時按換歌不留任何邀請', async () => {
+    await withMusic(async m => {
+        await play(m, 9600);
+        await act(async () => m().addListeningPartner('char-f'));
+        await play(m, 9601);
+        expect(m().listeningTogetherWith).toEqual([]);
+        await act(async () => m().keepListeningPartnerAcrossSwitch());
+        expect(m().pendingListenInvite).toBeNull();
+    });
+});

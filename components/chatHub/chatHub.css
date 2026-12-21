@@ -59,4 +59,4 @@
 .hub-accents label:focus-within { outline:2px solid var(--hub-accent-text); }
 
 /* 一起聽卡片和懸浮播放器掛在聊天室外層，用它自己的顏色變數換成深色。 */
-html[data-chat-hub=dark] body { --chat-dock-bg:var(--hub-surface); --chat-dock-line:var(--hub-line); --chat-dock-text:var(--hub-text); --chat-dock-muted:var(--hub-muted); --chat-dock-primary:var(--hub-soft); }
+html[data-chat-hub=dark] body { --chat-dock-bg:var(--hub-surface); --chat-dock-line:var(--hub-line); --chat-dock-text:var(--hub-text); --chat-dock-muted:var(--hub-muted); --chat-dock-primary:var(--hub-soft); --chat-dock-lyric-faint:var(--hub-muted); --chat-dock-lyric-a:#e4dff3; --chat-dock-lyric-b:#cbbfec; --chat-dock-lyric-c:#b99be0; --chat-dock-lyric-glow:rgba(205,198,233,.35); }

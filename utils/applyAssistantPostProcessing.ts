@@ -915,7 +915,8 @@ export async function applyAssistantPostProcessing(
 
     // ── 渲染基础设施 (提前声明, 供"执行功能前先展示本轮正文 A" + 末尾展示二轮结果 B 复用) ──
     // 引用/回复标签的匹配 + 清理正则 (提前声明避免 lead-in 渲染时落入 TDZ)。
-    const QUOTE_RE_DOUBLE = /\[\[(?:QU[OA]TE|引用)[：:]\s*([\s\S]*?)\]\]/i;
+    // 模型照抄历史时偶尔多写括号（`[[[QUOTE: …]]`），多出来的一并吃掉，否则剩一个「[」气泡。
+    const QUOTE_RE_DOUBLE = /\[{2,}(?:QU[OA]TE|引用)[：:]\s*([\s\S]*?)\]{2,}/i;
     const QUOTE_RE_SINGLE = /^\s*\[(?:QU[OA]TE|引用)[：:]\s*([^\]]*)\](?!\()/i;
     const REPLY_RE_CN = /\[回复\s*[""“]([^""”]*?)[""”](?:\.{0,3})\]\s*[：:]?\s*/;
     // 历史里引用消息被渲染成 [xx引用了xx说的「…」，并回复了 ↓]（chatPrompts.buildMessageHistory），
@@ -923,7 +924,7 @@ export async function applyAssistantPostProcessing(
     // 又把整段方括号原样漏进气泡。「」是该渲染格式的硬锚点，配合"引用了"双锚降低误报。
     // 引用摘要被截断成单行，「」内用 [^」\n]*? 限制在同一行：缺闭合 」 时不会跨行吞掉正文段落。
     const QUOTE_RE_NL = /\[[^\[\]\n「」]{0,24}引用了[^\[\]\n「」]{0,24}「([^」\n]*?)」[^\[\]\n]{0,24}\]\s*/;
-    const QUOTE_CLEAN_DOUBLE = /\[\[(?:QU[OA]TE|引用)[：:][\s\S]*?\]\]/gi;
+    const QUOTE_CLEAN_DOUBLE = /\[{2,}(?:QU[OA]TE|引用)[：:][\s\S]*?\]{2,}/gi;
     const QUOTE_CLEAN_SINGLE = /^\s*\[(?:QU[OA]TE|引用)[：:][^\]]*\](?!\()/i;
     const REPLY_CLEAN_CN = /\[回复\s*[""“][^""”]*?[""”](?:\.{0,3})\]\s*[：:]?\s*/g;
     const QUOTE_CLEAN_NL = /\[[^\[\]\n「」]{0,24}引用了[^\[\]\n「」]{0,24}「[^」\n]*?」[^\[\]\n]{0,24}\]\s*/g;

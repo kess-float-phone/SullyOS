@@ -7,7 +7,7 @@ import { DB } from '../utils/db';
 import { trackEvent } from '../utils/analytics';
 import { Crosshair, Gear, Play as PlayIcon, Pause as PauseIcon } from '@phosphor-icons/react';
 import {
-  C, Sparkle, CrossStar, MizuHeader, SearchBar, SongRow, MiniPlayer,
+  C, Sparkle, CrossStar, MizuHeader, lyricLineBoxStyle, lyricTextStyle, SearchBar, SongRow, MiniPlayer,
   VinylDisc, GlassProgress, PlayControls, BokehBg, TinyAvatar,
   SubActions, FIELD_BORDER,
 } from './music/MusicUI';
@@ -528,11 +528,7 @@ const MusicApp: React.FC = () => {
                   return (
                     <div key={i} data-lyric-idx={i}
                       className="transition-transform duration-300 will-change-transform"
-                      style={{
-                        transform: active ? 'scale(1.05)' : 'scale(1)',
-                        transformOrigin: 'center center',
-                        opacity: active ? 1 : 0.45,
-                      }}>
+                      style={lyricLineBoxStyle(active)}>
                       <div className="flex items-center justify-center gap-2 px-3">
                         <CrossStar
                           size={12}
@@ -543,22 +539,7 @@ const MusicApp: React.FC = () => {
                         />
                         <div
                           className="text-[16px] leading-[1.65]"
-                          style={{
-                            fontFamily: `'Noto Serif','Georgia',serif`,
-                            fontWeight: 400,
-                            maxWidth: '100%',
-                            wordBreak: 'break-word',
-                            color: active ? undefined : C.faint,
-                            ...(active
-                              ? {
-                                  background: `linear-gradient(135deg, ${C.primary} 0%, ${C.accent} 50%, #9a6bc5 100%)`,
-                                  WebkitBackgroundClip: 'text',
-                                  WebkitTextFillColor: 'transparent',
-                                  backgroundClip: 'text',
-                                  filter: `drop-shadow(0 0 14px ${C.glow}a0) drop-shadow(0 0 4px ${C.sakura}80)`,
-                                }
-                              : {}),
-                          }}
+                          style={lyricTextStyle(active)}
                         >
                           {l.text}
                         </div>
